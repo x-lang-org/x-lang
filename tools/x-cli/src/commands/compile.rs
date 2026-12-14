@@ -14,8 +14,8 @@ use x_codegen_typescript::{TypeScriptBackend, TypeScriptBackendConfig};
 use x_codegen_zig::{ZigBackend, ZigBackendConfig, ZigTarget};
 
 /// 捆绑的 C 运行时源码（与 native 目标文件一并编译链接）。
-const X_RUNTIME_SRC: &str = include_str!("../../../../library/runtime/xrt.c");
-const X_RUNTIME_HDR: &str = include_str!("../../../../library/runtime/xrt.h");
+const X_RUNTIME_SRC: &str = include_str!("../../../../runtime/xrt.c");
+const X_RUNTIME_HDR: &str = include_str!("../../../../runtime/xrt.h");
 
 /// 把 `--target` 字符串解析为 Native 后端的 (架构, 操作系统)。
 /// 返回 None 表示这不是一个 Native 三元组（应交给其它后端处理）。
@@ -1824,7 +1824,7 @@ fn link_host_object(
                     xllvm,
                     temp.path(),
                     "string_hash",
-                    include_str!("../../../../library/libx/string_hash.x"),
+                    include_str!("../../../../runtime/libx/string_hash.x"),
                     &[],
                 )?);
                 replaced.push("-DX_LIBX_STRING_HASH");
@@ -1840,9 +1840,9 @@ fn link_host_object(
             }
             if needs_getline {
                 let source = if cfg!(windows) {
-                    include_str!("../../../../library/libx/getline_windows.x")
+                    include_str!("../../../../runtime/libx/getline_windows.x")
                 } else {
-                    include_str!("../../../../library/libx/getline_posix.x")
+                    include_str!("../../../../runtime/libx/getline_posix.x")
                 };
                 write_libx_memory(temp.path())?;
                 libx.push(compile_libx_module(xllvm, temp.path(), "getline_bridge", source, &["x_getline"])?);
@@ -1854,7 +1854,7 @@ fn link_host_object(
                     xllvm,
                     temp.path(),
                     "rust_numeric",
-                    include_str!("../../../../library/libx/rust_numeric.x"),
+                    include_str!("../../../../runtime/libx/rust_numeric.x"),
                     &["x_float_bits", "x_vec_add_d", "x_vec_sub_d", "x_vec_mul_d"],
                 )?);
                 replaced.push("-DX_LIBX_NUMERIC");
@@ -1862,15 +1862,15 @@ fn link_host_object(
             if needs_tasks && cfg!(target_pointer_width = "64") {
                 write_libx_memory(temp.path())?;
                 let platform = if cfg!(windows) {
-                    include_str!("../../../../library/libx/rust_task_windows.x")
+                    include_str!("../../../../runtime/libx/rust_task_windows.x")
                 } else {
-                    include_str!("../../../../library/libx/rust_task_posix.x")
+                    include_str!("../../../../runtime/libx/rust_task_posix.x")
                 };
                 std::fs::write(temp.path().join("rust_task_platform.x"), platform)
                     .map_err(|e| format!("无法写入 libx 任务池平台模块: {e}"))?;
                 let source = concat!(
                     "import rust_task_platform\n",
-                    include_str!("../../../../library/libx/rust_task.x"),
+                    include_str!("../../../../runtime/libx/rust_task.x"),
                 );
                 libx.push(compile_libx_module(
                     xllvm,
@@ -1883,11 +1883,11 @@ fn link_host_object(
             }
             if needs_stdio {
                 let source = if cfg!(windows) {
-                    include_str!("../../../../library/libx/rust_stdio_windows.x")
+                    include_str!("../../../../runtime/libx/rust_stdio_windows.x")
                 } else if cfg!(target_os = "macos") {
-                    include_str!("../../../../library/libx/rust_stdio_macos.x")
+                    include_str!("../../../../runtime/libx/rust_stdio_macos.x")
                 } else {
-                    include_str!("../../../../library/libx/rust_stdio_linux.x")
+                    include_str!("../../../../runtime/libx/rust_stdio_linux.x")
                 };
                 libx.push(compile_libx_module(
                     xllvm,
@@ -1905,7 +1905,7 @@ fn link_host_object(
                     xllvm,
                     temp.path(),
                     "rust_string",
-                    include_str!("../../../../library/libx/rust_string.x"),
+                    include_str!("../../../../runtime/libx/rust_string.x"),
                     &exports,
                 )?);
                 replaced.extend(string_exports.iter().map(|&(_, flag)| flag));
@@ -1921,42 +1921,42 @@ fn link_host_object(
         write_libx_memory(temp.path())?;
         std::fs::write(
             temp.path().join("rc_registry.x"),
-            include_str!("../../../../library/libx/rc_registry.x"),
+            include_str!("../../../../runtime/libx/rc_registry.x"),
         )
         .map_err(|e| format!("无法写入 libx 注册表模块: {e}"))?;
         std::fs::write(
             temp.path().join("rc_debug.x"),
-            include_str!("../../../../library/libx/rc_debug.x"),
+            include_str!("../../../../runtime/libx/rc_debug.x"),
         )
         .map_err(|e| format!("无法写入 libx 调试模块: {e}"))?;
         let rc_platform = if cfg!(windows) {
-            include_str!("../../../../library/libx/rc_platform_windows.x")
+            include_str!("../../../../runtime/libx/rc_platform_windows.x")
         } else {
-            include_str!("../../../../library/libx/rc_platform_posix.x")
+            include_str!("../../../../runtime/libx/rc_platform_posix.x")
         };
         std::fs::write(temp.path().join("rc_platform.x"), rc_platform)
             .map_err(|e| format!("无法写入 libx 平台模块: {e}"))?;
-        std::fs::write(temp.path().join("arena.x"), include_str!("../../../../library/libx/arena.x"))
+        std::fs::write(temp.path().join("arena.x"), include_str!("../../../../runtime/libx/arena.x"))
             .map_err(|e| format!("无法写入 libx arena 模块: {e}"))?;
-        std::fs::write(temp.path().join("value.x"), include_str!("../../../../library/libx/value.x"))
+        std::fs::write(temp.path().join("value.x"), include_str!("../../../../runtime/libx/value.x"))
             .map_err(|e| format!("无法写入 libx 盒装值模块: {e}"))?;
         std::fs::write(
             temp.path().join("rust_list.x"),
-            include_str!("../../../../library/libx/rust_list.x"),
+            include_str!("../../../../runtime/libx/rust_list.x"),
         )
         .map_err(|e| format!("无法写入 libx 列表模块: {e}"))?;
         for (name, source) in [
-            ("rust_map.x", include_str!("../../../../library/libx/rust_map.x")),
-            ("rust_format.x", include_str!("../../../../library/libx/rust_format.x")),
-            ("rust_builder.x", include_str!("../../../../library/libx/rust_builder.x")),
-            ("string_hash.x", include_str!("../../../../library/libx/string_hash.x")),
+            ("rust_map.x", include_str!("../../../../runtime/libx/rust_map.x")),
+            ("rust_format.x", include_str!("../../../../runtime/libx/rust_format.x")),
+            ("rust_builder.x", include_str!("../../../../runtime/libx/rust_builder.x")),
+            ("string_hash.x", include_str!("../../../../runtime/libx/string_hash.x")),
         ] {
             std::fs::write(temp.path().join(name), source)
                 .map_err(|e| format!("无法写入 libx 模块 {name}: {e}"))?;
         }
         let rc_source = concat!(
             "import rc_platform\nimport arena\nimport value\nimport rust_list\nimport rust_map\nimport rust_format\nimport rust_builder\n",
-            include_str!("../../../../library/libx/rc_header.x"),
+            include_str!("../../../../runtime/libx/rc_header.x"),
         );
         let exports = [
                 "xrt_header_of", "xrt_data", "xrt_rc", "xrt_rc_add",
@@ -2022,7 +2022,7 @@ fn link_host_object(
 fn write_libx_memory(dir: &std::path::Path) -> Result<(), String> {
     std::fs::write(
         dir.join("memory.x"),
-        include_str!("../../../../library/libx/memory.x"),
+        include_str!("../../../../runtime/libx/memory.x"),
     )
     .map_err(|e| format!("无法写入 libx 内存模块: {e}"))
 }
@@ -2031,13 +2031,13 @@ fn compile_libx_clock(
     xllvm: &std::path::Path,
     dir: &std::path::Path,
 ) -> Result<std::path::PathBuf, String> {
-    let posix = include_str!("../../../../library/libx/clock_posix.x");
+    let posix = include_str!("../../../../runtime/libx/clock_posix.x");
     let source = if cfg!(windows) {
-        include_str!("../../../../library/libx/clock_windows.x")
+        include_str!("../../../../runtime/libx/clock_windows.x")
     } else if cfg!(target_os = "macos") {
-        include_str!("../../../../library/libx/clock_macos.x")
+        include_str!("../../../../runtime/libx/clock_macos.x")
     } else {
-        include_str!("../../../../library/libx/clock_linux.x")
+        include_str!("../../../../runtime/libx/clock_linux.x")
     };
     write_libx_memory(dir)?;
     std::fs::write(dir.join("clock_posix.x"), posix)
@@ -2052,13 +2052,13 @@ fn compile_libx_benchmarks(
     regex: bool,
 ) -> Result<std::path::PathBuf, String> {
     for (name, source) in [
-        ("memory.x", include_str!("../../../../library/libx/memory.x")),
-        ("string_hash.x", include_str!("../../../../library/libx/string_hash.x")),
-        ("array.x", include_str!("../../../../library/libx/array.x")),
-        ("text.x", include_str!("../../../../library/libx/text.x")),
-        ("io.x", include_str!("../../../../library/libx/io.x")),
-        ("pi.x", include_str!("../../../../library/libx/pi.x")),
-        ("regex.x", include_str!("../../../../library/libx/regex.x")),
+        ("memory.x", include_str!("../../../../runtime/libx/memory.x")),
+        ("string_hash.x", include_str!("../../../../runtime/libx/string_hash.x")),
+        ("array.x", include_str!("../../../../runtime/libx/array.x")),
+        ("text.x", include_str!("../../../../runtime/libx/text.x")),
+        ("io.x", include_str!("../../../../runtime/libx/io.x")),
+        ("pi.x", include_str!("../../../../runtime/libx/pi.x")),
+        ("regex.x", include_str!("../../../../runtime/libx/regex.x")),
     ] {
         std::fs::write(dir.join(name), source)
             .map_err(|e| format!("无法写入 libx 模块 {name}: {e}"))?;

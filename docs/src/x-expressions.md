@@ -274,7 +274,7 @@ let scoreMap = {u.id: u.score | u in users}
 ```x
 type User = { id: Integer, name: String }
 
-function findUser(users: List<User>, id: Integer) -> Option<User> {
+function findUser(users: [User], id: Integer) -> Option<User> {
   users |> filter(.id == id) |> first
 }
 

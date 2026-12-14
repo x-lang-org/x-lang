@@ -882,7 +882,7 @@ comptime {{
 mod tests {
     use super::*;
 
-    const XRT_HEADER: &str = include_str!("../../../library/runtime/xrt.h");
+    const XRT_HEADER: &str = include_str!("../../../runtime/xrt.h");
 
     fn header_define(name: &str) -> usize {
         let prefix = format!("#define {name} ");

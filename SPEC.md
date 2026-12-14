@@ -213,7 +213,7 @@ let 变量名 = 42  // 支持 Unicode，但推荐英文
 ### 1.4 关键字
 
 ```ebnf
-keyword = "let" | "mutable" | "constant"
+keyword = "let" | "mutable" | "constant" | "const"
         | "function" | "->" | "async" | "await" | "return" | "yield"
         | "if" | "then" | "else" | "when" | "is" | "as"
         | "for" | "each" | "in" | "while" | "loop" | "break" | "continue"
@@ -224,12 +224,13 @@ keyword = "let" | "mutable" | "constant"
         | "with" | "perform" | "handle" | "operation" | "given" | "needs"
         | "concurrently" | "race" | "atomic" | "retry"
         | "and" | "or" | "not" | "extends" | "super" | "where"
-        | "true" | "false" | "self" | "Self" | "constructor" | "unsafe" ;
+        | "true" | "false" | "self" | "Self" | "constructor" | "unsafe"
+        | "any" ;
 ```
 
 | 类别 | 关键字 | 自然语言含义 |
 |------|--------|-------------|
-| 声明 | `let`, `mutable`, `constant` | 绑定、可变、常量 |
+| 声明 | `let`, `mutable`, `constant`, `const` | 绑定、可变、常量 |
 | 函数 | `function`, `async`, `await`, `return`, `yield` | 函数、异步、等待、返回、生成 |
 | 控制流 | `if`, `then`, `else`, `when`, `is` | 如果、则、否则、当、是 |
 | 模式匹配 | `when`, `is`, `as` | 当、是、类型转换 |
@@ -245,6 +246,7 @@ keyword = "let" | "mutable" | "constant"
 | 访问控制 | `public`, `private`, `static` | 公共成员、私有成员、静态成员 |
 | 安全 | `unsafe` | 不安全代码块（FFI） |
 | 字面量 | `true`, `false`, `self`, `Self`, `constructor` | 真、假、自身实例、自身类型、构造器 |
+| 类型 | `any` | 任意类型（顶层类型） |
 
 ### 1.5 字面量
 
@@ -268,7 +270,9 @@ boolean_literal = "true" | "false" ;
 
 (* 字符串 *)
 string_literal = `"` { string_char | escape_sequence } `"` ;
-escape_sequence = `\` ("n" | "t" | "r" | `\` | `"` | `'` | "0" | unicode_escape) ;
+escape_sequence = `\` ("n" | "t" | "r" | `\` | `"` | `'` | "0" | byte_escape | unicode_escape) ;
+byte_escape = "x" hex_digit hex_digit ;          (* 一个字节，值是 0x00–0xFF，不要求是合法 UTF-8 *)
+unicode_escape = "u" hex_digit hex_digit hex_digit hex_digit ;   (* 一个 Unicode 码点 *)
 
 (* 字符 *)
 char_literal = `'` (char_char | escape_sequence) `'` ;
@@ -572,6 +576,7 @@ let path: string = `C:\Users\Documents\file.txt`
 ```ebnf
 special_type = "unit"       (* 空值，无返回值 *)
              | "nothing"    (* 永不返回，底类型 *)
+             | "any"        (* 顶层类型，任意值；Go 的 interface{} / any *)
              | "void" ;     (* C FFI 兼容的无类型 *)
 ```
 
@@ -579,6 +584,7 @@ special_type = "unit"       (* 空值，无返回值 *)
 |------|------|------|
 | `unit` | 空值，表示无有意义的返回值 | `()` |
 | `nothing` | 永不返回（底类型），用于 `panic()`、无限循环等 | `panic("error")` |
+| `any` | 顶层类型：任何值都可以赋给它；使用前需 `as T` 收窄 | `let v: any = 42` |
 | `void` | C FFI 兼容的无类型 | `external function foo() -> void` |
 
 ```x
@@ -649,12 +655,15 @@ let r = true        // 推断为 boolean
 
 ## 2.2 复合类型：列表与定长数组
 
-X 区分两种数组表示：
+X 的复合类型一律把元素类型写在括号里：
 
-| 写法 | 名称 | 语义 | 表示 |
-|------|------|------|------|
-| `[T]` | 动态列表 | 引用语义、可变长度 | 运行时列表对象（堆上） |
-| `[T; N]` | 定长数组 | **值语义**、长度是类型的一部分 | 栈上内联存储（`N` 个 `T`） |
+| 写法 | 名称 | 语义 |
+|------|------|------|
+| `[T]` | 动态列表 | 引用语义、可变长度，运行时列表对象（堆上） |
+| `[T; N]` | 定长数组 | **值语义**、长度是类型的一部分，栈上内联存储（`N` 个 `T`） |
+| `{K: V}` | 映射 | 键 `K` 到值 `V` 的映射（见 §2.3） |
+| `{T}` | 集合 | 唯一值 `T` 的集合（见 §2.3） |
+| `(T, U)` | 元组 | 固定顺序的多个值（见 §2.3） |
 
 ```x
 // 动态列表：长度可变，按引用传递
@@ -666,6 +675,8 @@ let m: [float; 4] = [1.0, 2.0, 3.0, 4.0]
 m[1] = 10.0
 println(m[0] + m[1])   // 11.0
 ```
+
+长度可以是常量表达式：`` [`unsigned 8-bit integer`; BUFFER_SIZE] ``。
 
 `std.array` 还提供一次性分配并填充的构造：
 
@@ -699,3 +710,397 @@ let e: [float; 4] = a * b    // [10.0, 40.0, 90.0, 160.0]
 - **索引边界不做运行时检查**（与 C 数组一致）；越界读写是未定义行为。
 - **内存管理**：定长数组是值类型，随作用域结束而消失，不需要 Perceus 的 dup/drop（元素若需 drop 则随元素规则处理）。
 - **当前限制**：全局变量与类/记录字段中的定长数组尚未实现（需要内联布局），编译器给出明确诊断。
+
+---
+
+## 2.3 映射、集合与元组
+
+### 2.3.1 映射类型 `{K: V}`
+
+映射把键关联到值，写作 `{K: V}`——花括号里用冒号分隔键类型与值类型。
+
+```ebnf
+map_type = "{" type ":" type "}" ;
+```
+
+```x
+let ages: {string: integer} = { "alice": 30, "bob": 25 }
+let empty: {string: integer} = ({string: integer})::new()
+
+ages["carol"] = 41
+let age = ages["alice"]          // 取值
+let (age, found) = ages["dave"]  // 二值形式：值 + 是否存在
+
+for (name, age) in ages {        // 遍历给出 (键, 值)
+    println("$name is $age")
+}
+```
+
+- 键类型须实现 `Comparable`（哈希与相等）。
+- 字面量写作 `{ 键: 值, ... }`，与记录字面量的区别在于键是表达式而非字段名。
+- 索引返回 `V`；二值形式 `let (v, ok) = m[k]` 返回 `(V, boolean)`。
+- `for (k, v) in m` 遍历给出 `(键, 值)`；对 `[T]` 则是 `(下标, 元素)`。
+- 映射类型 `{K: V}` 与记录类型 `{ 字段: T }` 共用花括号：映射的键位置
+  写的是**类型**，记录里写的是**字段名**。空类型 `{}` 的含义由使用位置
+  （类型注解或字面量）确定。
+
+### 2.3.2 集合类型 `{T}`
+
+集合是没有关联值、只保留唯一元素的映射，写作 `{T}`：
+
+```ebnf
+set_type = "{" type "}" ;
+```
+
+```x
+let visited: {string} = { "a", "b" }
+let empty: {string} = ({string})::new()
+
+visited.add("c")                 // 加入元素；已存在时不变
+let has_a = visited.contains("a")
+```
+
+- 集合元素类型须实现 `Comparable`。
+- 字面量写作 `{ 值, ... }`；空集合写成 `{ }`（与空记录同形，由类型注解区分）。
+- 集合的遍历顺序不作保证。
+
+### 2.3.3 元组类型 `(T, U)`
+
+元组把固定数量的值按顺序组合成一个类型，写作 `(T, U)`：
+
+```ebnf
+tuple_type = "(" type "," type { "," type } [ "," ] ")" ;
+```
+
+```x
+let pair: (string, integer) = ("x", 1)
+function divmod(a: integer, b: integer) -> (integer, integer) { ... }
+
+let (quotient, remainder) = divmod(7, 2)
+```
+
+- 至少两个元素；`()` 是单元类型 `unit`，`(T)` 就是 `T`。
+- 多返回值就是元组：`-> (V, boolean)`。
+- 元组按值传递；元素可以是任意类型。
+
+---
+
+## 2.4 通道类型
+
+通道是并发任务之间传递值的队列，写作 `channel T` 与新式构造函数。
+
+```ebnf
+channel_type = "channel" type ;
+```
+
+```x
+let numbers: channel integer = channel integer::new()      // 无缓冲
+let queue: channel string = channel string::filled(8)      // 有缓冲，容量 8
+
+// 发送与接收
+numbers.send(42)
+let value = numbers.receive()
+let (value, ok) = numbers.try_receive()   // 通道已关闭且无数据时 ok 为 false
+numbers.close()
+
+// 遍历直到通道关闭
+for v in numbers {
+    println(v)
+}
+```
+
+接收是阻塞操作；在 `select` 风格的并发分支里用 `when` 表达（见第 16 章）。
+
+---
+
+## 2.5 无主语条件分支
+
+当分支条件本身就是布尔表达式时，`when` 可以省略主语，直接列出条件：
+
+```ebnf
+condition_when = "when" "{" condition_arm { condition_arm } "}" ;
+condition_arm  = expression "=>" block ;
+```
+
+```x
+when {
+    x < 0    => { return -1 }
+    x == 0   => { return 0 }
+    x <= MAX => { return 1 }
+    _        => { return 2 }
+}
+```
+
+- 分支从上到下求值，取第一个为真的条件；`_` 是兜底分支，必须放在最后。
+- 与带主语的 `when value is { 模式 => 分支 }` 是同一构造的两种写法，语义一致。
+- 这是 Go `switch { case cond: }` 的直接对应形式，比 `when true is` 更自然。
+
+---
+
+## 2.6 匿名类型与构造
+
+X 不要求每个结构形态都有名字。Go 里的匿名结构体在 X 中直接展开成**匿名记录
+类型**，字段名照写：
+
+```x
+// Go: var pull struct { v V; ok bool }
+let mutable pull: { v: V, ok: boolean, done: boolean }
+
+// 匿名记录字面量
+let p = { v: 1, ok: true, done: false }
+```
+
+指针指向接口或匿名记录时，类型必须加括号，否则 `&` 的归属读不清楚：
+
+```x
+let ptr: &(implement Reader)        // 指向接口的指针
+let rec_ptr: &{ a: integer }        // 指向匿名记录的指针
+```
+
+**构造**统一写成 `(类型)::构造子(参数)`：
+
+| 构造子 | 含义 | 示例 |
+|--------|------|------|
+| `::new()` | 空容器 | `({string: integer})::new()` |
+| `::filled(n)` | 预填 `n` 个零值的容器 | `([integer])::filled(8)` |
+| `::zero()` | 具名类型的零值（标量、数组、别名等；记录优先写 `T { }`） | `&integer::zero()` |
+
+复合类型**必须加括号**：`[integer]::filled(0)` 会被读成「空列表 `[]`，再取
+`integer::filled`」；`(channel ConnRequest)::filled(1)` 才明确是通道的构造。
+具名类型不需要括号（`Digest::new()`）。
+
+`new(T)` 表示在堆上分配一个零值并返回 `&T`：
+
+```x
+let p = &integer::zero()        // new(int)
+let q = &T { }                  // new(T)，T 是记录
+let r = &([integer])::filled(0) // new([]int)
+```
+
+---
+
+## 2.7 只声明不实现的函数
+
+汇编实现、外部符号、链接名转发的函数在 Go 里只有签名没有函数体。X 用同一写法
+表示「签名存在、实现不在本模块」，读作“声明了一个叫 assert 的函数”：
+
+```x
+function assert(x: boolean)
+function asm_block(digest: &Digest, p: [`unsigned 8-bit integer`])
+```
+
+- 与空函数体 `function f() { }` 的区别：后者是**有实现但什么也不做**，前者是
+  **实现来自别处**（装配器 `external assembly` 或运行时）。
+- 带条件的声明（平台变体）照常包在 `when` 块里。
+
+---
+
+## 2.8 顶层零值
+
+Go 的顶层 `var x T` 没有初值时，X 显式写出对应零值，不用悬空声明：
+
+```x
+let x: [integer] = []                     // nil 切片
+let y: {string: integer} = ({string: integer})::new()
+let z: [float; 4] = [float; 4] { }        // 定长数组，元素全为零
+let n: integer = 0
+let s: string = ""
+let p: &integer = None                    // 指针/接口/函数的零值是 None
+```
+
+`var x []int = nil` 与 `var x []int` 等价，都写成 `let x: [integer] = []`。
+
+---
+
+## 2.9 并发选择：`concurrently` 与 `when … receive`
+
+Go 的 `select` 在 X 中写作 `concurrently { … }`，每个分支以 `when` 开头，
+主体里用 `.receive()` / `.send()` 表达通信：
+
+```x
+concurrently {
+    when ch.receive() {
+        println("got a value")
+    }
+    when out.send(value) {
+        println("sent")
+    }
+    _ => {
+        // 所有分支都不可通信时走这里（对应 Go 的 default）
+    }
+}
+```
+
+接收结果需要绑定时，直接在分支条件里用 `let` 模式：
+
+```x
+concurrently {
+    when let mutable (v, ok) = ch.receive() {
+        if ok { use(v) }
+    }
+}
+```
+
+- 分支从上到下评估，取第一个可通信的分支；`_ =>` 是可选的兜底。
+- 这是编译期结构化的并发选择，不是运行时轮询。
+
+---
+
+## 2.10 内嵌文件：`embed`
+
+Go 的 `//go:embed` 指令在 X 中写成 `embed` 表达式，动词开头，读作
+“嵌入文件 …”：
+
+```x
+let hello: string = embed file "hello.txt"
+let icon: [`unsigned 8-bit integer`] = embed bytes "favicon.ico"
+let templates: `{string: string}` = embed directory "templates"
+let assets = embed files ("css/app.css", "js/app.js")   // 多个模式
+```
+
+| 写法 | 内容 | 对应 Go |
+|------|------|---------|
+| `embed file "路径"` | 单个文件的文本 | `//go:embed f` + `var s string` |
+| `embed bytes "路径"` | 单个文件的字节 | `//go:embed f` + `var b []byte` |
+| `embed directory "目录"` | 目录树 | `//go:embed dir` + `embed.FS` |
+| `embed files (…)` | 多个模式 | `//go:embed a b` + `embed.FS` |
+
+嵌入内容在编译期读入并生成常量数据；被嵌入的文件随源码一起放在模块目录下。
+
+---
+
+## 2.11 编译期平台条件
+
+Go 的 build tag（`//go:build windows && amd64`）在 X 中写成 `when` 条件块，
+条件是编译期的，不是运行时分支：
+
+```x
+when platform is windows {
+    function command(name: string) -> Command { WindowsCommand.create(name) }
+}
+
+when platform is linux or platform is darwin {
+    function command(name: string) -> Command { PosixCommand.create(name) }
+}
+
+when architecture is amd64 and not pure_go {
+    external assembly "assembly/md5block_amd64.s" as md5_block
+}
+```
+
+- `platform` 取值为 `windows`、`linux`、`darwin`、`freebsd`、`android`、`ios`、`js`、`wasip1` 等；
+- `architecture` 取值为 `amd64`、`arm64`、`386`、`riscv64`、`wasm` 等；
+- `unix`、`pure_go` 等聚合标签同样可用；
+- 同一名字的多个平台变体合并到同一个模块里，靠条件块区分。
+
+---
+
+## 2.12 汇编实现：`external assembly`
+
+Go 的 `.s` 文件在 X 中按符号声明，原文件随模块一起保存：
+
+```x
+when architecture is amd64 {
+    external assembly "assembly/asm_amd64.s" as asm_cgocall
+}
+```
+
+`as` 后面是汇编里 `TEXT ·名字(SB)` 的原始符号名；一个文件可声明多个符号。
+
+---
+
+## 2.13 标签与跳转
+
+Go 的 `goto` / `label:` / `break label` 写成自然语言形式（标签名与局部变量
+同一套拼法）：
+
+```x
+for attempt in 0..10 {
+    ...
+    jump to retry
+    label retry:
+    attempt = attempt + 1
+}
+
+label outer: for row in grid {
+    for cell in row {
+        if cell.is_wall { break outer }
+    }
+}
+```
+
+| Go | X |
+|----|----|
+| `goto L` | `jump to L` |
+| `L:` | `label L:` |
+| `break L` | `break L` |
+| `continue L` | `continue L` |
+
+---
+
+## 2.14 分组声明：`import` 与 `const`
+
+同一模块的多个导入、多个常量写成括号块，一项一行；块上的 `export`
+作用于整组。这比逐行重复关键字更接近自然语言的清单。
+
+```x
+module std.os.file
+
+import (
+    std.io,
+    std.os,
+    std.time,
+)
+
+export const (
+    SEEK_START = 0
+    SEEK_CURRENT = 1
+    SEEK_END = 2
+)
+
+const (
+    MIN_READ_BUFFER = 16
+    MAX_PATH_BYTES = 4096
+)
+```
+
+- `import` 的条目是完整模块名，用逗号分隔；`const` 的条目是
+  `名字: 类型 = 值`（类型可省略），不用逗号。
+- 单个常量仍写单行：`export const VERSION = "go1.27.5"`。
+- Go 允许同一 `const` 组里既有导出常量又有包内常量；X 的组只有一种
+  可见性，翻译时按可见性拆成 `export const ( ... )` 与 `const ( ... )`
+  两组，常量的值不受影响。
+- 空白标识符 `_` 的常量条目只用于跳过 `iota`；`iota` 在翻译时已展开成
+  字面量，这类条目直接省略。
+
+---
+
+## 2.15 测试声明与 `export`
+
+测试代码和被测包放在同一个模块里，测试入口（`TestXxx` 等）用
+`// @test` 注释标记，不加 `export`。只有 `export_test.go` 中特意暴露给
+外部测试模块（`package foo_test`）的名字才写 `export`：
+
+```x
+// 包内测试文件（package foo）
+export type TestHook = internalHook
+export let test_instance = new_test_instance
+
+// @test TestAdd
+function test_add(t: &testing::T) { ... }
+```
+
+外部测试模块用 `被测包::名字` 引用这些符号；未被外部测试引用的测试
+助手保持模块内可见。
+
+Go 的 `func init()` 用 `// @init` 注释标记，函数名按源文件名区分
+（`initialize_<文件名>`）；一个模块可以有多个，按声明顺序执行：
+
+```x
+// @init
+function initialize_match() {
+    set_up_match_tables()
+}
+```
+
+---

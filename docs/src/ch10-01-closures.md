@@ -144,7 +144,7 @@ println(add_five(3))  // 8
 
 ```x
 let numbers = [1, 2, 3, 4, 5]
-let doubled: List<integer> = numbers
+let doubled: [integer] = numbers
   .iter()
   .map(function(n) { n * 2 })
   .collect()

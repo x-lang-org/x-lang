@@ -14,7 +14,7 @@ use x_driver::{DiskModuleLoader, Session};
 use x_parser::ast::Declaration;
 
 fn stdlib_dir() -> PathBuf {
-    let stdlib = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../library/stdlib");
+    let stdlib = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../library");
     assert!(
         stdlib.join("prelude.x").exists(),
         "repository stdlib must exist at {}",

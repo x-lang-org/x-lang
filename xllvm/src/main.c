@@ -167,7 +167,7 @@ static bool stdlib_manifest_has(const char *root, const char *pkg) {
     return found;
 }
 
-/* argv[0] of this process, used to locate library/stdlib next to the tool. */
+/* argv[0] of this process, used to locate library next to the tool. */
 static const char *g_self_path;
 
 static bool root_has_manifest(const char *root) {
@@ -182,7 +182,7 @@ static bool root_has_manifest(const char *root) {
 /* First candidate root that actually holds a manifest (directories cannot be
  * probed with fopen, so the manifest file stands in for the directory). */
 static bool find_stdlib_root(char *out, size_t out_size) {
-    static const char *roots[] = { "library/stdlib", "../library/stdlib", "../../library/stdlib" };
+    static const char *roots[] = { "library", "../library", "../../library" };
     const char *env = getenv("XLLVM_STDLIB_DIR");
     if (env && *env) {
         StrBuf m; sb_init(&m);
@@ -196,10 +196,10 @@ static bool find_stdlib_root(char *out, size_t out_size) {
         if (root_has_manifest(roots[i])) { snprintf(out, out_size, "%s", roots[i]); return true; }
     }
     /* Repository layout relative to the driver binary: xllvm/bazel-bin/xllvm
-     * -> ../../library/stdlib, xllvm/xllvm -> ../library/stdlib. */
+     * -> ../../library, xllvm/xllvm -> ../library. */
     if (g_self_path && *g_self_path) {
-        static const char *rel[] = { "/../../library/stdlib", "/../library/stdlib",
-                                     "/library/stdlib" };
+        static const char *rel[] = { "/../../library", "/../library",
+                                     "/library" };
         char *dir = dir_of(g_self_path);
         for (size_t i = 0; i < sizeof(rel) / sizeof(rel[0]); i++) {
             StrBuf cand; sb_init(&cand);
@@ -344,12 +344,12 @@ static bool library_has_entry_code(const Program *prog) {
 static bool emit_libx(const char *executable, const char *output) {
     const char *root = getenv("XLLVM_LIBX_DIR");
     char *exe_dir = dir_of(executable);
-    const char *roots[] = { root, "library/libx", "../library/libx", exe_dir };
+    const char *roots[] = { root, "runtime/libx", "../runtime/libx", exe_dir };
     Program *prog = NULL;
     for (size_t i = root && *root ? 0 : 1; i < (root && *root ? 1 : 4); i++) {
         StrBuf path; sb_init(&path);
         sb_puts(&path, roots[i]);
-        if (i == 3) sb_puts(&path, "/../../library/libx");
+        if (i == 3) sb_puts(&path, "/../../runtime/libx");
         sb_puts(&path, "/libx.x");
         if (file_exists(path.buf)) {
             ModList mods = {0};

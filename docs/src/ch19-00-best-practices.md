@@ -11,7 +11,7 @@ X 语言的设计理念是「可读性第一」，因此代码风格应优先考
 - **变量和函数**：使用 `snake_case`（小写字母加下划线）
   ```x
   let user_name: string = "Alice"
-  function calculate_total_price(items: List<Product>) -> float { ... }
+  function calculate_total_price(items: [Product]) -> float { ... }
   ```
 
 - **类型**：使用 `PascalCase`（首字母大写）
@@ -45,7 +45,7 @@ X 语言的设计理念是「可读性第一」，因此代码风格应优先考
 - **行宽**：建议不超过 100 个字符
 - **花括号**：使用 K&R 风格（与代码同一行）
   ```x
-  function process_data(data: List<integer>) {
+  function process_data(data: [integer]) {
       for item in data {
           if item > 0 {
               println(item)
@@ -155,7 +155,7 @@ X 语言通过 Perceus 内存管理和多后端架构提供了良好的性能基
 - **避免不必要的复制**：当处理大型数据结构时，考虑使用引用类型
   ```x
   // 对于大型数据，使用引用类型避免复制
-  let large_data: List<integer> = generate_large_list()
+  let large_data: [integer] = generate_large_list()
   process_data(large_data) // 传递引用，避免复制
   ```
 
@@ -302,7 +302,7 @@ X 语言提供了强大的测试工具和框架，合理的测试策略可以确
 - **属性测试**：使用属性测试生成随机输入，发现边缘情况
   ```x
   test "sort is idempotent" {
-      property { (list: List<integer>) in
+      property { (list: [integer]) in
           let sorted = sort(list)
           assert_eq(sort(sorted), sorted)
       }

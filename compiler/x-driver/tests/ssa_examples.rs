@@ -13,7 +13,7 @@ use x_base::FileId;
 use x_driver::{DiskModuleLoader, Session};
 
 fn stdlib_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../library/stdlib")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../library")
 }
 
 fn examples_dir() -> PathBuf {

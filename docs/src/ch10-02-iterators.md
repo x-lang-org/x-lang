@@ -80,7 +80,7 @@ println(total)  // 6
 
 ```x
 let v = [1, 2, 3]
-let mapped: List<integer> = v.iter()
+let mapped: [integer] = v.iter()
   .map(function(x) { x + 1 })
   .collect()
 println(mapped)  // [2, 3, 4]
@@ -94,7 +94,7 @@ println(mapped)  // [2, 3, 4]
 
 ```x
 let v = [1, 2, 3, 4, 5, 6]
-let evens: List<integer> = v.iter()
+let evens: [integer] = v.iter()
   .filter(function(x) { x % 2 == 0 })
   .collect()
 println(evens)  // [2, 4, 6]
@@ -106,7 +106,7 @@ println(evens)  // [2, 4, 6]
 
 ```x
 let numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-let result: List<integer> = numbers.iter()
+let result: [integer] = numbers.iter()
   .filter(function(x) { x % 2 == 0 })      // [2, 4, 6, 8, 10]
   .map(function(x) { x * x })               // [4, 16, 36, 64, 100]
   .filter(function(x) { x > 10 })           // [16, 36, 64, 100]
@@ -127,7 +127,7 @@ println(result)  // [16, 36, 64]
 
 ```x
 let v = [1, 2, 3, 4, 5]
-let first_three: List<integer> = v.iter().take(3).collect()
+let first_three: [integer] = v.iter().take(3).collect()
 println(first_three)  // [1, 2, 3]
 ```
 
@@ -137,7 +137,7 @@ println(first_three)  // [1, 2, 3]
 
 ```x
 let v = [1, 2, 3, 4, 5]
-let after_two: List<integer> = v.iter().skip(2).collect()
+let after_two: [integer] = v.iter().skip(2).collect()
 println(after_two)  // [3, 4, 5]
 ```
 

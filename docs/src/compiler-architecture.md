@@ -350,8 +350,8 @@ use std::sync::{Arc, RwLock};
 
 /// 编译缓存 - 线程安全
 pub struct CompilationCache {
-    functions: RwLock<HashMap<String, Arc<CompiledFunction>>>,
-    modules: RwLock<HashMap<String, Arc<CompiledModule>>>,
+    functions: RwLock<Hash{String:  Arc<CompiledFunction>}>,
+    modules: RwLock<Hash{String:  Arc<CompiledModule>}>,
     stats: CacheStats,
 }
 
@@ -396,7 +396,7 @@ pub struct CacheStats {
 
 /// 性能分析器 - 收集调用信息用于分层编译
 pub struct Profiler {
-    function_calls: RwLock<HashMap<String, FunctionProfile>>,
+    function_calls: RwLock<Hash{String:  FunctionProfile}>,
     sampling_enabled: bool,
 }
 

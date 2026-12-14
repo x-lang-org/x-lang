@@ -58,14 +58,14 @@ fn discover_stdlib_dir() -> Option<PathBuf> {
             let mut candidates = Vec::new();
 
             if let Ok(root) = std::env::var("X_ROOT") {
-                candidates.push(PathBuf::from(root).join("library/stdlib"));
+                candidates.push(PathBuf::from(root).join("library"));
             }
 
             if let Ok(cwd) = std::env::current_dir() {
                 candidates.extend(
                     cwd.ancestors()
                         .take(6)
-                        .map(|ancestor| ancestor.join("library/stdlib")),
+                        .map(|ancestor| ancestor.join("library")),
                 );
             }
 
@@ -74,13 +74,13 @@ fn discover_stdlib_dir() -> Option<PathBuf> {
                     candidates.extend(
                         dir.ancestors()
                             .take(6)
-                            .map(|ancestor| ancestor.join("library/stdlib")),
+                            .map(|ancestor| ancestor.join("library")),
                     );
                 }
             }
 
             if let Ok(manifest_dir) = std::env::var("CARGO_MANIFEST_DIR") {
-                candidates.push(PathBuf::from(manifest_dir).join("../../library/stdlib"));
+                candidates.push(PathBuf::from(manifest_dir).join("../../library"));
             }
 
             candidates

@@ -383,7 +383,7 @@ pub trait Oracle {
     fn run(&self, source: &str) -> Result<Outcome, String>;
 }
 
-/// Locates the repository's `library/stdlib`.
+/// Locates the repository's `library`.
 ///
 /// Conformance cases are developed and run from the repository; an installed
 /// layout can point at its root with `X_ROOT`.
@@ -391,14 +391,14 @@ pub trait Oracle {
 pub fn find_stdlib_dir() -> Option<PathBuf> {
     let mut candidates = Vec::new();
     if let Ok(root) = std::env::var("X_ROOT") {
-        candidates.push(PathBuf::from(root).join("library/stdlib"));
+        candidates.push(PathBuf::from(root).join("library"));
     }
     if let Ok(manifest) = std::env::var("CARGO_MANIFEST_DIR") {
-        candidates.push(PathBuf::from(manifest).join("../../library/stdlib"));
+        candidates.push(PathBuf::from(manifest).join("../../library"));
     }
-    candidates.push(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../library/stdlib"));
-    candidates.push(PathBuf::from("library/stdlib"));
-    candidates.push(PathBuf::from("../library/stdlib"));
+    candidates.push(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../library"));
+    candidates.push(PathBuf::from("library"));
+    candidates.push(PathBuf::from("../library"));
     candidates
         .into_iter()
         .find(|candidate| candidate.is_dir())
@@ -439,7 +439,7 @@ where
 
 fn run_interpreter_on_big_stack(source: &str) -> Result<Outcome, String> {
     let stdlib_dir = find_stdlib_dir().ok_or_else(|| {
-        "cannot locate library/stdlib (set X_ROOT to the repository root)".to_string()
+        "cannot locate library (set X_ROOT to the repository root)".to_string()
     })?;
     let project_dir = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
     let session = Session::new();
@@ -510,7 +510,7 @@ enum LowerFailure {
 fn lower_source_to_xir(source: &str) -> Result<(x_xir::Context, x_xir::Module), LowerFailure> {
     let stdlib_dir = find_stdlib_dir().ok_or_else(|| {
         LowerFailure::Unsupported(
-            "cannot locate library/stdlib (set X_ROOT to the repository root)".to_string(),
+            "cannot locate library (set X_ROOT to the repository root)".to_string(),
         )
     })?;
     let project_dir = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));

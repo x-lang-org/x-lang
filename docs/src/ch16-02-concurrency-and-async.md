@@ -71,7 +71,7 @@ async function fetchUser(id: Integer) -> User with IO, Throws<NetworkError> {
     parseUser(response.body)?
 }
 
-async function fetchPosts(userId: Integer) -> List<Post> with IO, Throws<NetworkError> {
+async function fetchPosts(userId: Integer) -> [Post] with IO, Throws<NetworkError> {
     let response = await http.get("/api/users/{userId}/posts")?
     parsePosts(response.body)?
 }
@@ -90,7 +90,7 @@ async function loadProfile(id: Integer) -> Profile with IO, Throws<NetworkError>
 `race`表达式允许并行执行多个异步任务，并等待第一个完成的任务，同时取消其余任务：
 
 ```x
-async function fetchFastest(urls: List<String>) -> Response with IO, Throws<NetworkError> {
+async function fetchFastest(urls: [String]) -> Response with IO, Throws<NetworkError> {
     await race {
         http.get(urls[0]),
         http.get(urls[1]),

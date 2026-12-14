@@ -10,10 +10,10 @@ fn first_existing_path(candidates: impl IntoIterator<Item = PathBuf>) -> Option<
 
 fn cwd_stdlib_candidates() -> Vec<PathBuf> {
     vec![
-        PathBuf::from("../../library/stdlib"),
-        PathBuf::from("../library/stdlib"),
-        PathBuf::from("library/stdlib"),
-        PathBuf::from("/library/stdlib"),
+        PathBuf::from("../../library"),
+        PathBuf::from("../library"),
+        PathBuf::from("library"),
+        PathBuf::from("/library"),
     ]
 }
 
@@ -32,7 +32,7 @@ fn executable_stdlib_candidates() -> Vec<PathBuf> {
     exe_dir
         .ancestors()
         .take(6)
-        .map(|ancestor| ancestor.join("library/stdlib"))
+        .map(|ancestor| ancestor.join("library"))
         .collect()
 }
 
@@ -40,14 +40,14 @@ fn trusted_stdlib_candidates() -> Vec<PathBuf> {
     let mut candidates = Vec::new();
 
     if let Ok(x_root) = std::env::var("X_ROOT") {
-        candidates.push(PathBuf::from(x_root).join("library/stdlib"));
+        candidates.push(PathBuf::from(x_root).join("library"));
     }
 
     candidates.extend(managed_stdlib_candidates());
     candidates.extend(executable_stdlib_candidates());
 
     if let Ok(manifest_dir) = std::env::var("CARGO_MANIFEST_DIR") {
-        candidates.push(PathBuf::from(manifest_dir).join("../../library/stdlib"));
+        candidates.push(PathBuf::from(manifest_dir).join("../../library"));
     }
 
     candidates
@@ -61,7 +61,7 @@ pub fn find_trusted_stdlib_source() -> Result<PathBuf, String> {
     }
 
     Err(format!(
-        "无法找到可信标准库目录。请设置 X_ROOT，或确保 {} 存在，或从包含 library/stdlib 的已构建仓库环境运行 x。",
+        "无法找到可信标准库目录。请设置 X_ROOT，或确保 {} 存在，或从包含 library 的已构建仓库环境运行 x。",
         crate::config::managed_stdlib_root().display()
     ))
 }
@@ -70,7 +70,7 @@ pub fn find_trusted_stdlib_source() -> Result<PathBuf, String> {
 pub fn find_stdlib_path() -> Result<PathBuf, String> {
     // 显式环境变量优先于推断路径
     if let Ok(x_root) = std::env::var("X_ROOT") {
-        let path = PathBuf::from(x_root).join("library/stdlib");
+        let path = PathBuf::from(x_root).join("library");
         if path.exists() {
             return Ok(path);
         }
@@ -94,7 +94,7 @@ pub fn find_stdlib_path() -> Result<PathBuf, String> {
     // 对于开发构建，从 Cargo 环境查找
     if let Ok(manifest_dir) = std::env::var("CARGO_MANIFEST_DIR") {
         let path = PathBuf::from(manifest_dir)
-            .join("../../library/stdlib")
+            .join("../../library")
             .canonicalize()
             .map_err(|e| format!("无法定位标准库: {}", e))?;
         if path.exists() {
@@ -103,7 +103,7 @@ pub fn find_stdlib_path() -> Result<PathBuf, String> {
     }
 
     Err(format!(
-        "无法找到标准库目录。请设置 X_ROOT，或确保 {} 存在，或从包含 library/stdlib 的仓库相对位置运行 x。",
+        "无法找到标准库目录。请设置 X_ROOT，或确保 {} 存在，或从包含 library 的仓库相对位置运行 x。",
         crate::config::managed_stdlib_root().display()
     ))
 }

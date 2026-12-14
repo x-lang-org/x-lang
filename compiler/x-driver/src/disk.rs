@@ -145,7 +145,7 @@ mod tests {
     use super::*;
 
     fn stdlib() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../library/stdlib")
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../library")
     }
 
     fn project_dir() -> PathBuf {

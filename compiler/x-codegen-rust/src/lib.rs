@@ -2204,6 +2204,6 @@ mod tests {
 /// Bundled C runtime (xrt.c / xrt.h) so the Rust backend can link against the
 /// same boxed-value runtime used by the other native backends.
 pub mod runtime {
-    pub const XRT_C_SRC: &str = include_str!("../../../library/runtime/xrt.c");
-    pub const XRT_C_HDR: &str = include_str!("../../../library/runtime/xrt.h");
+    pub const XRT_C_SRC: &str = include_str!("../../../runtime/xrt.c");
+    pub const XRT_C_HDR: &str = include_str!("../../../runtime/xrt.h");
 }

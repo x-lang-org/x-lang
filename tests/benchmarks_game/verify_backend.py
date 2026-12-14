@@ -8,7 +8,7 @@ BENCHMARKS = ["binary-trees", "fannkuch-redux", "fasta", "k-nucleotide",
               "reverse-complement", "spectral-norm"]
 X = "/home/xiongdi/workspace/x-lang/tools/target/release/x"
 ZIG = "/home/xiongdi/workspace/x-lang/.toolchains/zig-linux-x86_64-0.13.0/zig"
-XRT = "/home/xiongdi/workspace/x-lang/library/runtime/xrt.c"
+XRT = "/home/xiongdi/workspace/x-lang/runtime/xrt.c"
 
 def run(cmd, stdin=None, timeout=300, cwd=None):
     try:

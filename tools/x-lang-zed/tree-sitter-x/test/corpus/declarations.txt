@@ -1,0 +1,159 @@
+================================================================================
+Module, Imports, Attributes, Structs, Interfaces, Types, Methods
+================================================================================
+
+module std.example
+
+import std.io
+import std.sync.atomic as sync_atomic
+
+@target(platform is linux and not architecture is 386)
+export struct Header {
+    export name: string,
+    size: int64,
+}
+
+export interface Reader {
+    function read(p: [byte]) -> (integer, Error)
+}
+
+export interface ReadWriter extends Reader, Writer {}
+
+export interface Ordered = integer | float | string
+
+export type HeaderError = [string]
+
+export alias FileInfo = fs::FileInfo
+
+export const MAX_SIZE: integer = 1024
+
+export let eof = errors::new("EOF")
+
+export function (he: HeaderError).error() -> string {
+    return he[0]
+}
+
+export function (mutable f: &File).close() -> Error {
+    return nil
+}
+
+export function (&NoCopy).lock() {
+}
+
+export extern function register_cache(_: unsafe::Pointer)
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (module_declaration
+    (module_path
+      (identifier)
+      (identifier)))
+  (import_declaration
+    (module_path
+      (identifier)
+      (identifier)))
+  (import_declaration
+    (module_path
+      (identifier)
+      (identifier)
+      (identifier))
+    (module_path
+      (identifier)))
+  (struct_declaration
+    (attribute
+      (identifier)
+      (attribute_binary_expression
+        (attribute_is_expression
+          (identifier))
+        (attribute_unary_expression
+          (attribute_is_expression
+            (int_literal)))))
+    (type_identifier)
+    (struct_field
+      (identifier)
+      (type_identifier))
+    (struct_field
+      (identifier)
+      (type_identifier)))
+  (interface_declaration
+    (type_identifier)
+    (interface_method
+      (identifier)
+      (parameter_list
+        (parameter
+          (identifier)
+          (slice_type
+            (type_identifier))))
+      (tuple_type
+        (type_identifier)
+        (type_identifier))))
+  (interface_declaration
+    (type_identifier)
+    (type_identifier)
+    (type_identifier))
+  (interface_declaration
+    (type_identifier)
+    (union_type
+      (type_identifier)
+      (type_identifier)
+      (type_identifier)))
+  (type_declaration
+    (type_identifier)
+    (slice_type
+      (type_identifier)))
+  (alias_declaration
+    (type_identifier)
+    (qualified_type
+      (identifier)
+      (type_identifier)))
+  (const_declaration
+    (identifier)
+    (type_identifier)
+    (int_literal))
+  (var_declaration
+    (identifier)
+    (call_expression
+      (static_path_expression
+        (identifier)
+        (identifier))
+      (argument_list
+        (string_literal))))
+  (function_declaration
+    (receiver
+      (identifier)
+      (type_identifier))
+    (identifier)
+    (parameter_list)
+    (type_identifier)
+    (block
+      (return_statement
+        (index_expression
+          (identifier)
+          (int_literal)))))
+  (function_declaration
+    (receiver
+      (identifier)
+      (pointer_type
+        (type_identifier)))
+    (identifier)
+    (parameter_list)
+    (type_identifier)
+    (block
+      (return_statement
+        (nil_literal))))
+  (function_declaration
+    (receiver
+      (pointer_type
+        (type_identifier)))
+    (identifier)
+    (parameter_list)
+    (block))
+  (extern_function_declaration
+    (identifier)
+    (parameter_list
+      (parameter
+        (identifier)
+        (qualified_type
+          (identifier)
+          (type_identifier))))))

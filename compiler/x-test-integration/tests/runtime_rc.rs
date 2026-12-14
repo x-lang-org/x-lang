@@ -1,6 +1,6 @@
 //! Reference-counted runtime tests.
 //!
-//! Compiles `library/runtime/xrt.c` together with a small C harness and runs
+//! Compiles `runtime/xrt.c` together with a small C harness and runs
 //! it under `XRT_DEBUG_ALLOC=1`. This is the first end-to-end check of the
 //! M4 runtime contract: an `xrt_alloc` object is reclaimed when its count
 //! reaches zero, the drop callback runs exactly once, static objects are
@@ -55,7 +55,7 @@ fn repo_root() -> PathBuf {
 
 fn build_harness(compiler: CCompiler, dir: &Path) -> PathBuf {
     let root = repo_root();
-    let runtime = root.join("library").join("runtime");
+    let runtime = root.join("runtime");
     let harness = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests")
         .join("fixtures")

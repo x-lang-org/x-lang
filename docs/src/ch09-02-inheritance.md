@@ -223,7 +223,7 @@ class Vehicle {
 // 使用组合（通常更好）
 class Vehicle {
   let engine: Engine
-  let wheels: List<Wheel>
+  let wheels: [Wheel]
   // ...
 }
 ```

@@ -5216,9 +5216,9 @@ mod tests {
         let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
         let parser = x_parser::parser::XParser::new();
         let types_src =
-            std::fs::read_to_string(root.join("library/stdlib/types.x")).expect("read types.x");
+            std::fs::read_to_string(root.join("library/types.x")).expect("read types.x");
         let prelude_src =
-            std::fs::read_to_string(root.join("library/stdlib/prelude.x")).expect("read prelude.x");
+            std::fs::read_to_string(root.join("library/prelude.x")).expect("read prelude.x");
         let prelude_src = prelude_src
             .lines()
             .filter(|l| !l.trim_start().starts_with("import "))

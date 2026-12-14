@@ -1,6 +1,6 @@
 # 使用 Set 存储唯一值
 
-我们将在本章讨论的最后一个常用集合是 `Set`。`Set<T>` 类型是唯一值的集合。与列表不同，Set 保证不包含重复元素。与 Map 一样，Set 是一个用于存储值的集合，但在 Set 中，每个值都是自己的键，并且没有关联的值。
+我们将在本章讨论的最后一个常用集合是 `Set`。`{T}` 类型是唯一值的集合。与列表不同，Set 保证不包含重复元素。与 Map 一样，Set 是一个用于存储值的集合，但在 Set 中，每个值都是自己的键，并且没有关联的值。
 
 当你想确保没有重复值时，Set 很有用。例如，你可以使用 Set 来跟踪访问过的网站、事件中的唯一访客，或单词在文档中出现的唯一单词。
 
@@ -9,7 +9,7 @@
 创建空 Set 的一种方法是使用 `Set::new`：
 
 ```x
-let unique_numbers: Set<integer> = Set::new()
+let unique_numbers: {integer} = ({integer})::new()
 ```
 
 请注意，我们需要显式注解类型，因为我们还没有插入任何值。
@@ -149,7 +149,7 @@ println("Set 大小: ", numbers.len())  // 打印 5
 我们可以使用 `is_empty` 方法检查 Set 是否为空：
 
 ```x
-let empty_set: Set<integer> = {}
+let empty_set: {integer} = {}
 println("Set 为空: ", empty_set.is_empty())  // true
 ```
 

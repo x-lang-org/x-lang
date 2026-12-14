@@ -1622,8 +1622,8 @@ fn __x_lv_set_ptrd_ok(__x_d: *anyopaque, __x_l: i64, __x_ok: bool, __x_i: i64, _
         // 捆绑的 C 运行时（与原生后端共用）。生成的 Zig 代码通过 extern 调用这些
         // 运行时函数（x_print/x_str_concat/x_from_* 等），因此需要一并编译链接，
         // 并链接 libc（运行时使用 printf/malloc 等）。
-        const X_RUNTIME_SRC: &str = include_str!("../../../library/runtime/xrt.c");
-        const X_RUNTIME_HDR: &str = include_str!("../../../library/runtime/xrt.h");
+        const X_RUNTIME_SRC: &str = include_str!("../../../runtime/xrt.c");
+        const X_RUNTIME_HDR: &str = include_str!("../../../runtime/xrt.h");
 
         // 首先写入 .zig 文件到输出目录
         let zig_file = output_file.with_extension("zig");

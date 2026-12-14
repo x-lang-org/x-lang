@@ -6,7 +6,7 @@ use x_base::FileId;
 use x_driver::{DiskModuleLoader, InterfaceStatus, Session};
 
 fn stdlib() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../library/stdlib")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../library")
 }
 
 fn temp_project() -> std::io::Result<PathBuf> {

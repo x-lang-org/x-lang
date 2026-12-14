@@ -315,7 +315,7 @@ class Rectangle extends Shape {
 }
 
 // 多态示例
-let shapes: List<Shape> = [Circle(5.0), Rectangle(3.0, 4.0)]
+let shapes: [Shape] = [Circle(5.0), Rectangle(3.0, 4.0)]
 for shape in shapes {
     println(shape.area())  // 运行时分发到对应子类的实现
 }

@@ -1,6 +1,6 @@
 # 使用 Map 存储键值对
 
-最后一个我们将讨论的常用集合是 `Map`。`Map<K, V>` 类型存储了 `K` 类型的键与 `V` 类型的值之间的映射。它通过一个称为哈希的过程来实现这一点，该过程决定了如何在内存中放置这些键和值。许多编程语言都支持这种数据结构，但通常使用不同的名称，例如 hash、map、object、hash table、dictionary 或 associative array，仅举几例。
+最后一个我们将讨论的常用集合是 `Map`。`{K: V}` 类型存储了 `K` 类型的键与 `V` 类型的值之间的映射。它通过一个称为哈希的过程来实现这一点，该过程决定了如何在内存中放置这些键和值。许多编程语言都支持这种数据结构，但通常使用不同的名称，例如 hash、map、object、hash table、dictionary 或 associative array，仅举几例。
 
 当你想使用键（可以是任何类型，而不仅仅是整数）查找数据时，Map 很有用，而不是像列表那样使用索引。例如，在游戏中，你可以将每个团队的分数保存在 Map 中，其中每个键是团队的名称，值是团队的分数。
 
@@ -9,7 +9,7 @@
 创建空 Map 的一种方法是使用 `Map::new`。让我们创建一个空 Map 来存储团队名称和分数：
 
 ```x
-let scores: Map<String, integer> = Map::new()
+let scores: {String: integer} = ({String: integer})::new()
 ```
 
 请注意，我们需要显式注解类型，因为我们还没有插入任何值。
@@ -18,8 +18,8 @@ let scores: Map<String, integer> = Map::new()
 
 ```x
 let scores = {
-  String::from("蓝队") => 10,
-  String::from("红队") => 50
+  String::from("蓝队"): 10,
+  String::from("红队"): 50
 }
 ```
 
@@ -31,8 +31,8 @@ let scores = {
 
 ```x
 let scores = {
-  String::from("蓝队") => 10,
-  String::from("红队") => 50
+  String::from("蓝队"): 10,
+  String::from("红队"): 50
 }
 
 let team_name = String::from("蓝队")
@@ -70,8 +70,8 @@ for (key, value) in scores {
 
 ```x
 let scores = {
-  String::from("蓝队") => 10,
-  String::from("红队") => 50
+  String::from("蓝队"): 10,
+  String::from("红队"): 50
 }
 let scores2 = Map::insert(scores, String::from("黄队"), 30)
 ```
@@ -111,8 +111,8 @@ let scores3 = Map::entry(scores2, String::from("黄队"), 50)  // 会插入新�
 
 ```x
 let scores = {
-  String::from("蓝队") => 10,
-  String::from("红队") => 50
+  String::from("蓝队"): 10,
+  String::from("红队"): 50
 }
 println("Map 大小: ", scores.len())  // 打印 2
 ```
@@ -133,8 +133,8 @@ println("有黄队吗? ", scores.contains_key(String::from("黄队")))  // false
 
 ```x
 let scores = {
-  String::from("蓝队") => 10,
-  String::from("红队") => 50
+  String::from("蓝队"): 10,
+  String::from("红队"): 50
 }
 let scores2 = Map::remove(scores, String::from("蓝队"))
 ```
@@ -145,8 +145,8 @@ let scores2 = Map::remove(scores, String::from("蓝队"))
 
 ```x
 let scores = {
-  String::from("蓝队") => 10,
-  String::from("红队") => 50
+  String::from("蓝队"): 10,
+  String::from("红队"): 50
 }
 let team_names = scores.keys()  // [String::from("蓝队"), String::from("红队")]
 let score_values = scores.values()  // [10, 50]

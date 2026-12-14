@@ -33,7 +33,7 @@ function main() {
 
 ```x
 let list_of_numbers = [1, 2, 3]
-let list_of_strings: List<String> = list_of_numbers
+let list_of_strings: [String] = list_of_numbers
   .iter()
   .map(integer::to_string)
   .collect()
@@ -43,7 +43,7 @@ let list_of_strings: List<String> = list_of_numbers
 
 ```x
 let list_of_numbers = [1, 2, 3]
-let list_of_strings: List<String> = list_of_numbers
+let list_of_strings: [String] = list_of_numbers
   .iter()
   .map(|i| i.to_string())
   .collect()

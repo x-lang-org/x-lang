@@ -1,0 +1,170 @@
+================================================================================
+Statements, Control Flow, Ranges, Slicing, Concurrency, Generics
+================================================================================
+
+export function demo<S: [E], E>(mutable s: S, p: &integer) -> E {
+    let (mutable a, b) = pair()
+    let mutable c = struct { x: integer, y: boolean } {}
+    let d = struct {}
+    for i in 0..<s.length() {
+        let sub = s[i..<i + 1].clip()
+        a += sub.length()
+    }
+    for v in s {
+        c.x = *p
+    }
+    when b is {
+        interface { function unwrap() -> Error } as err => {
+            defer err.close()
+        }
+        _ => {
+            jump 'done
+        }
+    }
+    wait race {
+        ch.receive() => {
+            concurrently { worker() }
+        }
+        _ => {}
+    }
+    label 'done:
+    let fn_val = call_cleanup<S>
+    return try_as<E>(d)
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (identifier)
+    (type_parameters
+      (type_parameter
+        (type_identifier)
+        (slice_type
+          (type_identifier)))
+      (type_parameter
+        (type_identifier)))
+    (parameter_list
+      (parameter
+        (identifier)
+        (type_identifier))
+      (parameter
+        (identifier)
+        (pointer_type
+          (type_identifier))))
+    (type_identifier)
+    (block
+      (let_statement
+        (tuple_pattern
+          (tuple_binding
+            (identifier))
+          (tuple_binding
+            (identifier)))
+        (call_expression
+          (identifier)
+          (argument_list)))
+      (let_statement
+        (identifier)
+        (struct_literal
+          (anonymous_struct_type
+            (struct_field
+              (identifier)
+              (type_identifier))
+            (struct_field
+              (identifier)
+              (type_identifier)))))
+      (let_statement
+        (identifier)
+        (struct_literal))
+      (for_statement
+        (identifier)
+        (range_expression
+          (int_literal)
+          (call_expression
+            (member_expression
+              (identifier)
+              (identifier))
+            (argument_list)))
+        (block
+          (let_statement
+            (identifier)
+            (call_expression
+              (member_expression
+                (slice_expression
+                  (identifier)
+                  (identifier)
+                  (binary_expression
+                    (identifier)
+                    (int_literal)))
+                (identifier))
+              (argument_list)))
+          (assignment_statement
+            (identifier)
+            (call_expression
+              (member_expression
+                (identifier)
+                (identifier))
+              (argument_list)))))
+      (for_statement
+        (identifier)
+        (identifier)
+        (block
+          (assignment_statement
+            (member_expression
+              (identifier)
+              (identifier))
+            (unary_expression
+              (identifier)))))
+      (when_statement
+        (identifier)
+        (when_arm
+          (inline_interface_type
+            (interface_method
+              (identifier)
+              (parameter_list)
+              (type_identifier)))
+          (identifier)
+          (block
+            (defer_statement
+              (call_expression
+                (member_expression
+                  (identifier)
+                  (identifier))
+                (argument_list)))))
+        (when_arm
+          (type_identifier)
+          (block
+            (jump_statement
+              (label)))))
+      (wait_race_statement
+        (wait_race_arm
+          (call_expression
+            (member_expression
+              (identifier)
+              (identifier))
+            (argument_list))
+          (block
+            (concurrently_statement
+              (block
+                (expression_statement
+                  (call_expression
+                    (identifier)
+                    (argument_list)))))))
+        (wait_race_arm
+          (block)))
+      (label_statement
+        (label))
+      (let_statement
+        (identifier)
+        (generic_instantiation_expression
+          (identifier)
+          (type_arguments
+            (type_identifier))))
+      (return_statement
+        (call_expression
+          (generic_instantiation_expression
+            (identifier)
+            (type_arguments
+              (type_identifier)))
+          (argument_list
+            (identifier)))))))

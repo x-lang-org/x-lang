@@ -39,7 +39,7 @@ println(result2)  // 11
 让我们看一个更复杂的例子，展示了好处：
 
 ```x
-function process_data(data: List<integer>) -> List<integer> {
+function process_data(data: [integer]) -> [integer] {
   data
     |> List::filter(function(x) { x > 0 })
     |> List::map(function(x) { x * 2 })
@@ -47,7 +47,7 @@ function process_data(data: List<integer>) -> List<integer> {
 }
 
 // 不使用管道的相同代码
-function process_data_without_pipe(data: List<integer>) -> List<integer> {
+function process_data_without_pipe(data: [integer]) -> [integer] {
   List::take(
     List::map(
       List::filter(data, function(x) { x > 0 }),

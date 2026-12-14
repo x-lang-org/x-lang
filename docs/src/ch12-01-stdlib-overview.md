@@ -102,7 +102,7 @@ import System.Collections.Generic.List
 import java.util.ArrayList
 
 function main() {
-    let list = ArrayList<string>()
+    let list = Array[string]()
     list.add("hello")
     println(list.get(0))
 }

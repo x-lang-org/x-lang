@@ -143,7 +143,7 @@ async function write_file_async(path: String, contents: String) needs Async, Fil
 ```x
 trait Database {
   async function connect(url: String) needs Async -> Result<Self, String>
-  async function query(self: &Self, sql: String) needs Async -> Result<List<Row>, String>
+  async function query(self: &Self, sql: String) needs Async -> Result<[Row], String>
 }
 ```
 

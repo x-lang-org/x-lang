@@ -5,7 +5,7 @@
 首先，让我们回顾一下如何编写一个找出列表中最大整数的函数。
 
 ```x
-function largest_integer(list: List<integer>) -> integer {
+function largest_integer(list: [integer]) -> integer {
   let mutable largest = list[0]
   for item in list {
     if item > largest {
@@ -16,7 +16,7 @@ function largest_integer(list: List<integer>) -> integer {
 }
 ```
 
-这个函数接受一个 `List<integer>` 作为参数，并返回列表中的最大 `integer`。如果我们想找出字符列表或浮点数列表中的最大值，该怎么办？我们必须为每种类型复制并粘贴相同的逻辑！
+这个函数接受一个 `[integer]` 作为参数，并返回列表中的最大 `integer`。如果我们想找出字符列表或浮点数列表中的最大值，该怎么办？我们必须为每种类型复制并粘贴相同的逻辑！
 
 为了避免这种重复，我们可以使用泛型类型参数来定义一个可以处理任何类型的函数。泛型允许我们抽象出处理特定类型的细节，使我们的代码更灵活和可重用。
 
@@ -27,7 +27,7 @@ function largest_integer(list: List<integer>) -> integer {
 让我们使用泛型重写 `largest` 函数，使其可以处理任何类型：
 
 ```x
-function largest<T>(list: List<T>) -> T {
+function largest<T>(list: [T]) -> T {
   let mutable largest = list[0]
   for item in list {
     if item > largest {

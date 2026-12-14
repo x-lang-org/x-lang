@@ -1,0 +1,5 @@
+/bin/
+/pkg/
+*.exe
+*.test
+src/cmd/dist/dist.exe

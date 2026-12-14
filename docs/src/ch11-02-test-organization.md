@@ -114,11 +114,11 @@ module math_tests {
 
 ```x
 // tests/helpers.x
-export function create_test_list() -> List<integer> {
+export function create_test_list() -> [integer] {
   [1, 2, 3, 4, 5]
 }
 
-export function assert_list_eq<T: Eq>(a: List<T>, b: List<T>) {
+export function assert_list_eq<T: Eq>(a: [T], b: [T]) {
   assert_eq!(a.len(), b.len())
   for (i, element) in a.iter().enumerate() {
     assert_eq!(element, b[i])

@@ -129,7 +129,7 @@ function testGetUser() {
 函数可以对效果进行参数化，实现效果多态：
 
 ```x
-function map<A, B, E>(list: List<A>, f: (A) -> B with E) -> List<B> with E {
+function map<A, B, E>(list: [A], f: (A) -> B with E) -> [B] with E {
     match list {
         [] => []
         [head, ...tail] => [f(head), ...map(tail, f)]
@@ -154,7 +154,7 @@ X 语言的依赖注入机制是通过效果系统实现的，使用 `needs` 和
 
 ```x
 trait Database {
-    function query(sql: String) -> List<Row> with Throws<DbError>
+    function query(sql: String) -> [Row] with Throws<DbError>
     function execute(sql: String) -> Integer with Throws<DbError>
 }
 
