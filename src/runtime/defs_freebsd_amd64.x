@@ -2,7 +2,7 @@
 // for the Go runtime.
 // go tool cgo -godefs defs_freebsd.go
 
-// X 0.0.1 — src/runtime/defs_freebsd_amd64.x
+// X 0.0.2 — src/runtime/defs_freebsd_amd64.x
 module runtime
 
 import unsafe

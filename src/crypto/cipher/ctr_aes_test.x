@@ -6,7 +6,7 @@
 // Special Publication 800-38A, ``Recommendation for Block Cipher
 // Modes of Operation,'' 2001 Edition, pp. 55-58.
 
-// X 0.0.1 — src/crypto/cipher/ctr_aes_test.x
+// X 0.0.2 — src/crypto/cipher/ctr_aes_test.x
 module cipher_test
 
 import bytes

@@ -5,7 +5,7 @@
 // In its own file so that a faster assembly or C version
 // can be substituted easily.
 
-// X 0.0.1 — src/crypto/internal/fips140/sha512/sha512block.x
+// X 0.0.2 — src/crypto/internal/fips140/sha512/sha512block.x
 module sha512
 
 import math.bits

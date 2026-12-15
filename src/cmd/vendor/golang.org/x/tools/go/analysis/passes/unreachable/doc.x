@@ -11,5 +11,5 @@
 // because they are preceded by a return statement, a call to panic, an
 // infinite loop, or similar constructs.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/unreachable/doc.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/unreachable/doc.x
 module unreachable

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build windows
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/windows/eventlog.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/windows/eventlog.x
 module windows
 
 export const EVENTLOG_SUCCESS = 0

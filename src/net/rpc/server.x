@@ -126,13 +126,13 @@
 // client.
 // 
 
-// X 0.0.1 — src/net/rpc/server.x
+// X 0.0.2 — src/net/rpc/server.x
 module rpc
 
 import bufio
 import encoding.gob
 import errors
-import go.token
+import x.token
 import io
 import log
 import net

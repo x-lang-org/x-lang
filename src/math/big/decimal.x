@@ -16,7 +16,7 @@
 // In contrast to strconv/decimal.go, only right shift is implemented in
 // decimal format - left shift can be done precisely in binary format.
 
-// X 0.0.1 — src/math/big/decimal.x
+// X 0.0.2 — src/math/big/decimal.x
 module big
 
 import unsafe as _

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Trace buffer management.
 
-// X 0.0.1 — src/runtime/tracebuf.x
+// X 0.0.2 — src/runtime/tracebuf.x
 module runtime
 
 import internal.runtime.sys

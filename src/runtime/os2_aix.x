@@ -7,7 +7,7 @@
 // Each syscall is made by calling its libc symbol using asmcgocall and asmsyscall6
 // assembly functions.
 
-// X 0.0.1 — src/runtime/os2_aix.x
+// X 0.0.2 — src/runtime/os2_aix.x
 module runtime
 
 import internal.runtime.sys

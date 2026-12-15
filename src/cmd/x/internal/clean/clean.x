@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package clean implements the “go clean” command.
 
-// X 0.0.1 — src/cmd/go/internal/clean/clean.x
+// X 0.0.2 — src/cmd/go/internal/clean/clean.x
 module clean
 
 import context

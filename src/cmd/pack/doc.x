@@ -37,5 +37,5 @@
 // For the x command, names are printed as files are extracted.
 // 
 
-// X 0.0.1 — src/cmd/pack/doc.x
+// X 0.0.2 — src/cmd/pack/doc.x
 module main

@@ -13,7 +13,7 @@
 // limitations under the License.
 // Package measurement export utility functions to manipulate/format performance profile sample values.
 
-// X 0.0.1 — src/cmd/vendor/github.com/google/pprof/internal/measurement/measurement.x
+// X 0.0.2 — src/cmd/vendor/github.com/google/pprof/internal/measurement/measurement.x
 module measurement
 
 import fmt

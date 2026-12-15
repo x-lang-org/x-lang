@@ -4,15 +4,15 @@
 // Package cgocall defines an Analyzer that detects some violations of
 // the cgo pointer passing rules.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/cgocall/cgocall.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/cgocall/cgocall.x
 module cgocall
 
 import fmt
-import go.ast
-import go.format
-import go.parser
-import go.token
-import go.types
+import x.ast
+import x.format
+import x.parser
+import x.token
+import x.types
 import log
 import os
 import strconv

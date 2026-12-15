@@ -22,7 +22,7 @@
 // enabling us to achieve good test coverage of the real debuglog implementation
 // even when the debuglog build tag is not set.
 
-// X 0.0.1 — src/runtime/debuglog.x
+// X 0.0.2 — src/runtime/debuglog.x
 module runtime
 
 import internal.abi

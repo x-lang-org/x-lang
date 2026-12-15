@@ -4,7 +4,7 @@
 // Infrastructure for testing ClientConn.RoundTrip.
 // Put actual tests in transport_test.go.
 
-// X 0.0.1 — src/net/http/internal/http2/clientconn_test.x
+// X 0.0.2 — src/net/http/internal/http2/clientconn_test.x
 module http2_test
 
 import bytes

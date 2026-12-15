@@ -2,11 +2,11 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/internal/typesinternal/qualifier.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/internal/typesinternal/qualifier.x
 module typesinternal
 
-import go.ast
-import go.types
+import x.ast
+import x.types
 import strconv
 
 // file_qualifier returns a `types::Qualifier` function that qualifies

@@ -6,7 +6,7 @@ We welcome contributions across the compiler, runtime, standard library, and `x`
 
 ## Before Filing an Issue
 
-If you are unsure whether you have found a bug, check reproducible steps against the current `x0.0.1` toolchain first.
+If you are unsure whether you have found a bug, check reproducible steps against the current `x0.0.2` toolchain first.
 
 ## Filing Issues
 

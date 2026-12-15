@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Export guts for testing on windows.
 
-// X 0.0.1 — src/internal/poll/export_windows_test.x
+// X 0.0.2 — src/internal/poll/export_windows_test.x
 module poll
 
 import unsafe as _

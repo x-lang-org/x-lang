@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build arm64
 
-// X 0.0.1 — src/internal/cpu/cpu_arm64_windows.x
+// X 0.0.2 — src/internal/cpu/cpu_arm64_windows.x
 module cpu
 
 import unsafe as _

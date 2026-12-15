@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package base32 implements base32 encoding as specified by RFC 4648.
 
-// X 0.0.1 — src/encoding/base32/base32.x
+// X 0.0.2 — src/encoding/base32/base32.x
 module base32
 
 import io

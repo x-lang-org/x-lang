@@ -9,7 +9,7 @@
 // Compared to the [net.IP] type, [Addr] type takes less memory, is immutable,
 // and is comparable (supports == and being a map key).
 
-// X 0.0.1 — src/net/netip/netip.x
+// X 0.0.2 — src/net/netip/netip.x
 module netip
 
 import cmp

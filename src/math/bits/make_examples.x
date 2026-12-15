@@ -4,7 +4,7 @@
 //x:build ignore
 // This program generates example_test.go.
 
-// X 0.0.1 — src/math/bits/make_examples.x
+// X 0.0.2 — src/math/bits/make_examples.x
 module main
 
 import bytes

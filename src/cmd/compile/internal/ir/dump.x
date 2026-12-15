@@ -5,7 +5,7 @@
 // for debugging purposes. The code is customized for Node graphs
 // and may be used for an alternative view of the node structure.
 
-// X 0.0.1 — src/cmd/compile/internal/ir/dump.x
+// X 0.0.2 — src/cmd/compile/internal/ir/dump.x
 module ir
 
 import crypto.sha256

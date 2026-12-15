@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package cryptotest provides deterministic random source testing.
 
-// X 0.0.1 — src/testing/cryptotest/rand.x
+// X 0.0.2 — src/testing/cryptotest/rand.x
 module cryptotest
 
 import crypto.rand as cryptorand

@@ -9,7 +9,7 @@
 // This library accepts either size of byte slice but always
 // returns 16-byte addresses.
 
-// X 0.0.1 — src/net/ip.x
+// X 0.0.2 — src/net/ip.x
 module net
 
 import internal.bytealg

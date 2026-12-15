@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build faketime
 
-// X 0.0.1 — src/syscall/time_fake.x
+// X 0.0.2 — src/syscall/time_fake.x
 module syscall
 
 import unsafe

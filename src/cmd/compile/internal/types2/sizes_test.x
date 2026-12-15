@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file contains tests for sizes.
 
-// X 0.0.1 — src/cmd/compile/internal/types2/sizes_test.x
+// X 0.0.2 — src/cmd/compile/internal/types2/sizes_test.x
 module types2_test
 
 import cmd.compile.internal.syntax

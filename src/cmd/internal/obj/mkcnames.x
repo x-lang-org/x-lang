@@ -6,7 +6,7 @@
 // This is a mini version of the stringer tool customized for the Cnames
 // table in the architecture support for obj.
 
-// X 0.0.1 — src/cmd/internal/obj/mkcnames.x
+// X 0.0.2 — src/cmd/internal/obj/mkcnames.x
 module main
 
 import bufio

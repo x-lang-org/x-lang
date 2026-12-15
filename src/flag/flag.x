@@ -80,7 +80,7 @@
 // flag set.
 // 
 
-// X 0.0.1 — src/flag/flag.x
+// X 0.0.2 — src/flag/flag.x
 module flag
 
 import encoding

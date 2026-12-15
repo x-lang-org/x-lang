@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build goexperiment.simd && arm64
 
-// X 0.0.1 — src/simd/archsimd/internal/simd_test/simd_arm64_test.x
+// X 0.0.2 — src/simd/archsimd/internal/simd_test/simd_arm64_test.x
 module simd_test
 
 import simd.archsimd

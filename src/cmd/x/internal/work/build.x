@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/go/internal/work/build.x
+// X 0.0.2 — src/cmd/go/internal/work/build.x
 module work
 
 import context
 import errors
 import flag
 import fmt
-import go.build
+import x.build
 import os
 import path.filepath
 import runtime

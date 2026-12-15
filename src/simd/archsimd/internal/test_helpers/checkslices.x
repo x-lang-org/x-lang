@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build goexperiment.simd
 
-// X 0.0.1 — src/simd/archsimd/internal/test_helpers/checkslices.x
+// X 0.0.2 — src/simd/archsimd/internal/test_helpers/checkslices.x
 module test_helpers
 
 import math

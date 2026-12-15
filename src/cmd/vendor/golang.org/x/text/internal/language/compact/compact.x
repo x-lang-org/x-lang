@@ -11,7 +11,7 @@
 // It may want to export this functionality at some point, but at this point
 // this is only available for use within x/text.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/text/internal/language/compact/compact.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/text/internal/language/compact/compact.x
 module compact
 
 import sort

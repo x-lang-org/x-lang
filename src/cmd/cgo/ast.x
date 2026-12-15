@@ -3,15 +3,15 @@
 // license that can be found in the LICENSE file.
 // Parse input AST and prepare Prog structure.
 
-// X 0.0.1 — src/cmd/cgo/ast.x
+// X 0.0.2 — src/cmd/cgo/ast.x
 module main
 
 import fmt
-import go.ast
-import go.format
-import go.parser
-import go.scanner
-import go.token
+import x.ast
+import x.format
+import x.parser
+import x.scanner
+import x.token
 import os
 import strings
 

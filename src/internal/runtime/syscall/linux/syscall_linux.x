@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package linux provides the syscall primitives required for the runtime.
 
-// X 0.0.1 — src/internal/runtime/syscall/linux/syscall_linux.x
+// X 0.0.2 — src/internal/runtime/syscall/linux/syscall_linux.x
 module linux
 
 import internal.goarch

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build hurd
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/syscall_hurd.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/syscall_hurd.x
 module unix
 
 import "C" as c

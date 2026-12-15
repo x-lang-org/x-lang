@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !fips140v1.0
 
-// X 0.0.1 — src/crypto/internal/fips140test/entropy_test.x
+// X 0.0.2 — src/crypto/internal/fips140test/entropy_test.x
 module fipstest
 
 import bytes
@@ -242,7 +242,7 @@ export function test_entropy_unchanged(mutable t: &testing::T) {
             t.fatalf("WalkDir: %v", err)
         }
     }
-    let exp = "dd4f23a74a2f9336022e1e2a3ecf158312b22ad3975c07fd4a35ac81f49172d2"
+    let exp = "85257a7737d98fbd0cc05db2c063c340728c0a18b39fcc7fa48023ce2a71e544"
     {
         let got = hex::encode_to_string(h.sum(nil))
         if got != exp {

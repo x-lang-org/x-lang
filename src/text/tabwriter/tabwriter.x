@@ -9,7 +9,7 @@
 //
 // The text/tabwriter package is frozen and is not accepting new features.
 
-// X 0.0.1 — src/text/tabwriter/tabwriter.x
+// X 0.0.2 — src/text/tabwriter/tabwriter.x
 module tabwriter
 
 import fmt

@@ -9,7 +9,7 @@
 // it in our own nicer implementation, either here or in
 // syscall_bsd.go or syscall_unix.go.
 
-// X 0.0.1 — src/syscall/syscall_netbsd.x
+// X 0.0.2 — src/syscall/syscall_netbsd.x
 module syscall
 
 import unsafe

@@ -8,7 +8,7 @@
 // to the Go team's test setup (on build.golang.org) and not
 // fundamental to tests in general.
 
-// X 0.0.1 — src/internal/testenv/testenv.x
+// X 0.0.2 — src/internal/testenv/testenv.x
 module testenv
 
 import bytes

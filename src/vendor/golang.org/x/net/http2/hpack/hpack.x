@@ -6,7 +6,7 @@
 //
 // See http://tools.ietf.org/html/draft-ietf-httpbis-header-compression-09
 
-// X 0.0.1 — src/vendor/golang.org/x/net/http2/hpack/hpack.x
+// X 0.0.2 — src/vendor/golang.org/x/net/http2/hpack/hpack.x
 module hpack
 
 import bytes

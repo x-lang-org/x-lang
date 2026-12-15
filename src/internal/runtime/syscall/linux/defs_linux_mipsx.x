@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build linux && (mips || mipsle)
 
-// X 0.0.1 — src/internal/runtime/syscall/linux/defs_linux_mipsx.x
+// X 0.0.2 — src/internal/runtime/syscall/linux/defs_linux_mipsx.x
 module linux
 
 export const SYS_CLOSE = 4006

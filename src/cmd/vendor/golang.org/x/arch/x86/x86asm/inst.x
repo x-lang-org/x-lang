@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package x86asm implements decoding of x86 machine code.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/arch/x86/x86asm/inst.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/arch/x86/x86asm/inst.x
 module x86asm
 
 import bytes

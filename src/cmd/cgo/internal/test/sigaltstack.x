@@ -4,7 +4,7 @@
 //x:build !windows && !android
 // Test that the Go runtime still works if C code changes the signal stack.
 
-// X 0.0.1 — src/cmd/cgo/internal/test/sigaltstack.x
+// X 0.0.2 — src/cmd/cgo/internal/test/sigaltstack.x
 module cgotest
 
 import "C" as c

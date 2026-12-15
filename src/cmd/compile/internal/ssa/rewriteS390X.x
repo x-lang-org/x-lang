@@ -1,6 +1,6 @@
 // Code generated from _gen/S390X.rules using 'go generate'; DO NOT EDIT.
 
-// X 0.0.1 — src/cmd/compile/internal/ssa/rewriteS390X.x
+// X 0.0.2 — src/cmd/compile/internal/ssa/rewriteS390X.x
 module ssa
 
 import math

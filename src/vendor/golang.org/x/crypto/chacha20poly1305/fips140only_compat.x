@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !go1.26
 
-// X 0.0.1 — src/vendor/golang.org/x/crypto/chacha20poly1305/fips140only_compat.x
+// X 0.0.2 — src/vendor/golang.org/x/crypto/chacha20poly1305/fips140only_compat.x
 module chacha20poly1305
 
 import unsafe as _

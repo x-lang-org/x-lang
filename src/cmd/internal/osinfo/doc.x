@@ -3,5 +3,5 @@
 // license that can be found in the LICENSE file.
 // Package osinfo provides OS metadata.
 
-// X 0.0.1 — src/cmd/internal/osinfo/doc.x
+// X 0.0.2 — src/cmd/internal/osinfo/doc.x
 module osinfo

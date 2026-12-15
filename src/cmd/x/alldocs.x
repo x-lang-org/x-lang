@@ -3785,5 +3785,5 @@
 // The 'go env -w' command (see 'go help env') can be used to set the GOVCS
 // variable for future go command invocations.
 
-// X 0.0.1 — src/cmd/go/alldocs.x
+// X 0.0.2 — src/cmd/go/alldocs.x
 module main

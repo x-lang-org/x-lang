@@ -13,7 +13,7 @@
 // For usage examples, see the wiki page at
 // https://golang.org/s/sqlwiki.
 
-// X 0.0.1 — src/database/sql/sql.x
+// X 0.0.2 — src/database/sql/sql.x
 module sql
 
 import context

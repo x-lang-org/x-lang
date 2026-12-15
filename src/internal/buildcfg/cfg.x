@@ -9,7 +9,7 @@
 // build the currently-running binary. For that, use runtime.GOOS etc
 // as well as internal/goexperiment.
 
-// X 0.0.1 — src/internal/buildcfg/cfg.x
+// X 0.0.2 — src/internal/buildcfg/cfg.x
 module buildcfg
 
 import fmt

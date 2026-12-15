@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build js && wasm
 
-// X 0.0.1 — src/internal/poll/fd_poll_js.x
+// X 0.0.2 — src/internal/poll/fd_poll_js.x
 module poll
 
 import syscall

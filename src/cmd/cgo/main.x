@@ -6,14 +6,14 @@
 //	Emit correct line number annotations.
 //	Make gc understand the annotations.
 
-// X 0.0.1 — src/cmd/cgo/main.x
+// X 0.0.2 — src/cmd/cgo/main.x
 module main
 
 import flag
 import fmt
-import go.ast
-import go.printer
-import go.token
+import x.ast
+import x.printer
+import x.token
 import internal.buildcfg
 import io
 import maps

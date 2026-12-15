@@ -5,7 +5,7 @@
 //
 // See malloc.go for overview.
 
-// X 0.0.1 — src/runtime/mfixalloc.x
+// X 0.0.2 — src/runtime/mfixalloc.x
 module runtime
 
 import internal.runtime.sys

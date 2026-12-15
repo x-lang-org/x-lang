@@ -8,7 +8,7 @@
 // gccgo's libgo and thus must not used a CGo method.
 //x:build aix && gccgo
 
-// X 0.0.1 — src/vendor/golang.org/x/sys/cpu/syscall_aix_gccgo.x
+// X 0.0.2 — src/vendor/golang.org/x/sys/cpu/syscall_aix_gccgo.x
 module cpu
 
 import syscall

@@ -315,5 +315,5 @@
 // may be a bug but is not considered a security issue.
 // 
 
-// X 0.0.1 — src/html/template/doc.x
+// X 0.0.2 — src/html/template/doc.x
 module template

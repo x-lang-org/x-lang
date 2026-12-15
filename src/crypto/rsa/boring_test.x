@@ -5,7 +5,7 @@
 // Note: Can run these tests against the non-BoringCrypto
 // version of the code by using "CGO_ENABLED=0 go test".
 
-// X 0.0.1 — src/crypto/rsa/boring_test.x
+// X 0.0.2 — src/crypto/rsa/boring_test.x
 module rsa
 
 import crypto

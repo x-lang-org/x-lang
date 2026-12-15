@@ -1,0 +1,49 @@
+// Copyright 2013 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+// To avoid a cyclic dependency with go/parser, this file is in a separate package.
+
+// X 0.0.2 — src/x/ast/filter_test.x
+module ast_test
+
+import x.ast
+import x.format
+import x.parser
+import x.token
+import strings
+import testing
+
+const INPUT = "package p\n\ntype t1 struct{}\ntype t2 struct{}\n\nfunc f1() {}\nfunc f1() {}\nfunc f2() {}\n\nfunc (*t1) f1() {}\nfunc (t1) f1() {}\nfunc (t1) f2() {}\n\nfunc (t2) f1() {}\nfunc (t2) f2() {}\nfunc (x *t2) f2() {}\n"
+
+// Calling ast.MergePackageFiles with ast.FilterFuncDuplicates
+// keeps a duplicate entry with attached documentation in favor
+// of one without, and it favors duplicate entries appearing
+// later in the source over ones appearing earlier. This is why
+// (*t2).f2 is kept and t2.f2 is eliminated in this test case.
+const GOLDEN = "package p\n\ntype t1 struct{}\ntype t2 struct{}\n\nfunc f1() {}\nfunc f2() {}\n\nfunc (t1) f1() {}\nfunc (t1) f2() {}\n\nfunc (t2) f1() {}\n\nfunc (x *t2) f2() {}\n"
+
+export function test_filter_duplicates(mutable t: &testing::T) {
+    let fset = token::new_file_set()
+    let (file, mutable err) = parser::parse_file(fset, "", INPUT, 0)
+    if err != nil {
+        t.fatal(err)
+    }
+    let files: {string: &ast::File} = { "": file }
+    let (pkg, _re_0_1) = ast::new_package(fset, files, nil, nil)
+    err = _re_0_1
+    if err != nil {
+        t.fatal(err)
+    }
+    let merged = ast::merge_package_files(pkg, ast::FILTER_FUNC_DUPLICATES)
+    let mutable buf = strings::Builder {}
+    {
+        let err = format::node(&buf, fset, merged)
+        if err != nil {
+            t.fatal(err)
+        }
+    }
+    let output = buf.string()
+    if output != GOLDEN {
+        t.errorf("incorrect output:\n%s", output)
+    }
+}

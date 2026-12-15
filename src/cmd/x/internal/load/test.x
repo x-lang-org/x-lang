@@ -2,18 +2,18 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/go/internal/load/test.x
+// X 0.0.2 — src/cmd/go/internal/load/test.x
 module load
 
 import bytes
 import context
 import errors
 import fmt
-import go.ast
-import go.build
-import go.doc
-import go.parser
-import go.token
+import x.ast
+import x.build
+import x.doc
+import x.parser
+import x.token
 import internal.lazytemplate
 import io
 import maps

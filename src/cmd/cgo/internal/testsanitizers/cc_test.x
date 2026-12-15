@@ -7,7 +7,7 @@
 // sanitizers_test checks the use of Go with sanitizers like msan, asan, etc.
 // See https://github.com/google/sanitizers.
 
-// X 0.0.1 — src/cmd/cgo/internal/testsanitizers/cc_test.x
+// X 0.0.2 — src/cmd/cgo/internal/testsanitizers/cc_test.x
 module sanitizers_test
 
 import bytes

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build windows
 
-// X 0.0.1 — src/testing/testing_windows.x
+// X 0.0.2 — src/testing/testing_windows.x
 module testing
 
 import errors

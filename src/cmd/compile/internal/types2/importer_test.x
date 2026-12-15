@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements the (temporary) plumbing to get importing to work.
 
-// X 0.0.1 — src/cmd/compile/internal/types2/importer_test.x
+// X 0.0.2 — src/cmd/compile/internal/types2/importer_test.x
 module types2_test
 
 import cmd.compile.internal.importer as gcimporter

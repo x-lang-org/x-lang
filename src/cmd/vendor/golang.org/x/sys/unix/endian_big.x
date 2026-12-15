@@ -4,7 +4,7 @@
 //
 //x:build armbe || arm64be || m68k || mips || mips64 || mips64p32 || ppc || ppc64 || s390 || s390x || shbe || sparc || sparc64
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/endian_big.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/endian_big.x
 module unix
 
 const IS_BIG_ENDIAN = true

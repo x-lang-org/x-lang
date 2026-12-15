@@ -3,15 +3,15 @@
 // license that can be found in the LICENSE file.
 // Package doc implements the “go doc” command.
 
-// X 0.0.1 — src/cmd/go/internal/doc/doc.x
+// X 0.0.2 — src/cmd/go/internal/doc/doc.x
 module doc
 
 import bytes
 import context
 import flag
 import fmt
-import go.build
-import go.token
+import x.build
+import x.token
 import io
 import log
 import os

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // SHA-1 hash algorithm. See RFC 3174.
 
-// X 0.0.1 — src/crypto/sha1/sha1_test.x
+// X 0.0.2 — src/crypto/sha1/sha1_test.x
 module sha1
 
 import bytes

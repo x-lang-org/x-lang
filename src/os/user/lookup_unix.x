@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build ((unix && !android) || (js && wasm) || wasip1) && ((!cgo && !darwin) || osusergo)
 
-// X 0.0.1 — src/os/user/lookup_unix.x
+// X 0.0.2 — src/os/user/lookup_unix.x
 module user
 
 import bufio

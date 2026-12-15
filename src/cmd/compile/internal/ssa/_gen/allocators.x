@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/compile/internal/ssa/_gen/allocators.x
+// X 0.0.2 — src/cmd/compile/internal/ssa/_gen/allocators.x
 module main
 
 import bytes
 import fmt
-import go.format
+import x.format
 import io
 import log
 import os

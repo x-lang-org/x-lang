@@ -10,7 +10,7 @@
 // See https://en.wikipedia.org/wiki/Mathematics_of_cyclic_redundancy_checks#Reversed_representations_and_reciprocal_polynomials
 // for information.
 
-// X 0.0.1 — src/hash/crc32/crc32.x
+// X 0.0.2 — src/hash/crc32/crc32.x
 module crc32
 
 import errors

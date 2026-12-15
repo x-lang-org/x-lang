@@ -2,10 +2,10 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/ast/astutil/util.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/ast/astutil/util.x
 module astutil
 
-import go.ast
+import x.ast
 
 // unparen returns e with any enclosing parentheses stripped.
 // Deprecated: use `ast::unparen`.

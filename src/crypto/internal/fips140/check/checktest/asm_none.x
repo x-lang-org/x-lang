@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (!386 && !amd64 && !arm && !arm64 && !loong64) || purego
 
-// X 0.0.1 — src/crypto/internal/fips140/check/checktest/asm_none.x
+// X 0.0.2 — src/crypto/internal/fips140/check/checktest/asm_none.x
 module checktest
 
 import unsafe

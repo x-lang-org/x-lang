@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Transport code.
 
-// X 0.0.1 — src/net/http/internal/http2/transport.x
+// X 0.0.2 — src/net/http/internal/http2/transport.x
 module http2
 
 import bufio

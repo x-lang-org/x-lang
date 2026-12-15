@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build linux
 
-// X 0.0.1 — src/runtime/cgo/clearenv.x
+// X 0.0.2 — src/runtime/cgo/clearenv.x
 module cgo
 
 import unsafe as _

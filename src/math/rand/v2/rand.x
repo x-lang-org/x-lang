@@ -18,7 +18,7 @@
 // seeded. For random numbers suitable for security-sensitive work, see the
 // [crypto/rand] package.
 
-// X 0.0.1 — src/math/rand/v2/rand.x
+// X 0.0.2 — src/math/rand/v2/rand.x
 module rand
 
 import math.bits

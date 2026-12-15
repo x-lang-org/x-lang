@@ -4,7 +4,7 @@
 // Use an external test to avoid os/exec -> internal/testenv -> os/exec
 // circular dependency.
 
-// X 0.0.1 — src/os/exec/lp_windows_test.x
+// X 0.0.2 — src/os/exec/lp_windows_test.x
 module exec_test
 
 import errors

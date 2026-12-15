@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package xcoff implements access to XCOFF (Extended Common Object File Format) files.
 
-// X 0.0.1 — src/internal/xcoff/file.x
+// X 0.0.2 — src/internal/xcoff/file.x
 module xcoff
 
 import debug.dwarf

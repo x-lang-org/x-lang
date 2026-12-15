@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Tests for package cgi
 
-// X 0.0.1 — src/net/http/cgi/host_test.x
+// X 0.0.2 — src/net/http/cgi/host_test.x
 module cgi
 
 import bufio

@@ -2,18 +2,18 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/go/internal/doc/pkg.x
+// X 0.0.2 — src/cmd/go/internal/doc/pkg.x
 module doc
 
 import bufio
 import bytes
 import fmt
-import go.ast
-import go.doc
-import go.format
-import go.parser
-import go.printer
-import go.token
+import x.ast
+import x.doc
+import x.format
+import x.parser
+import x.printer
+import x.token
 import io
 import io.fs
 import log

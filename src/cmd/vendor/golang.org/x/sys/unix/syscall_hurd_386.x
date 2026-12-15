@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build 386 && hurd
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/syscall_hurd_386.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/syscall_hurd_386.x
 module unix
 
 export const TIOCGETA = 0x62251713

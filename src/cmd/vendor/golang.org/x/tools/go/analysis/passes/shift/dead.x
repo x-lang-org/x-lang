@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/shift/dead.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/shift/dead.x
 module shift
 
-import go.ast
-import go.constant
-import go.types
+import x.ast
+import x.constant
+import x.types
 
 // update_dead puts unreachable "if" and "case" nodes into dead.
 function update_dead(info: &types::Info, mutable dead: {ast::Node: boolean}, node: ast::Node) {

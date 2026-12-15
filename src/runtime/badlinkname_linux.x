@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build amd64 || arm64
 
-// X 0.0.1 — src/runtime/badlinkname_linux.x
+// X 0.0.2 — src/runtime/badlinkname_linux.x
 module runtime
 
 import unsafe as _

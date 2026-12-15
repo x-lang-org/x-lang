@@ -5,7 +5,7 @@
 // Enhanced Mail. The most common use of PEM encoding today is in TLS keys and
 // certificates. See RFC 1421.
 
-// X 0.0.1 — src/encoding/pem/pem.x
+// X 0.0.2 — src/encoding/pem/pem.x
 module pem
 
 import bytes

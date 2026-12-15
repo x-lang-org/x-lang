@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (!amd64 && !s390x && !ppc64 && !ppc64le && !arm64) || purego
 
-// X 0.0.1 — src/crypto/internal/fips140/aes/gcm/gcm_noasm.x
+// X 0.0.2 — src/crypto/internal/fips140/aes/gcm/gcm_noasm.x
 module gcm
 
 import unsafe as _

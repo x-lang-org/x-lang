@@ -3,13 +3,13 @@
 // license that can be found in the LICENSE file.
 //x:build ignore
 
-// X 0.0.1 — src/image/internal/imageutil/gen.x
+// X 0.0.2 — src/image/internal/imageutil/gen.x
 module main
 
 import bytes
 import flag
 import fmt
-import go.format
+import x.format
 import log
 import os
 

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build linux && (mips || mipsle)
 
-// X 0.0.1 — src/syscall/syscall_linux_mipsx.x
+// X 0.0.2 — src/syscall/syscall_linux_mipsx.x
 module syscall
 
 import unsafe

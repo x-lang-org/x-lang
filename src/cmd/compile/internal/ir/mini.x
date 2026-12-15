@@ -3,13 +3,13 @@
 // license that can be found in the LICENSE file.
 //x:generate go run mknode.go
 
-// X 0.0.1 — src/cmd/compile/internal/ir/mini.x
+// X 0.0.2 — src/cmd/compile/internal/ir/mini.x
 module ir
 
 import cmd.compile.internal.types
 import cmd.internal.src
 import fmt
-import go.constant
+import x.constant
 
 // A miniNode is a minimal node implementation,
 // meant to be embedded as the first field in a larger node implementation,

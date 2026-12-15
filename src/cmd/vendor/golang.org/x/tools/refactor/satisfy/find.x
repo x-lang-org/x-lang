@@ -9,13 +9,13 @@
 //
 // It requires well-typed inputs.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/refactor/satisfy/find.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/refactor/satisfy/find.x
 module satisfy
 
 import fmt
-import go.ast
-import go.token
-import go.types
+import x.ast
+import x.token
+import x.types
 import "golang.org/x/tools/go/types/typeutil"
 import "golang.org/x/tools/internal/typeparams"
 

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Copied from Go distribution src/go/build/read.go.
 
-// X 0.0.1 — src/cmd/go/internal/imports/read_test.x
+// X 0.0.2 — src/cmd/go/internal/imports/read_test.x
 module imports
 
 import io

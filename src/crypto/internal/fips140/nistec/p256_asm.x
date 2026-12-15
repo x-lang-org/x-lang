@@ -10,7 +10,7 @@
 // https://eprint.iacr.org/2013/816.pdf
 //x:build (amd64 || arm64 || ppc64le || s390x) && !purego
 
-// X 0.0.1 — src/crypto/internal/fips140/nistec/p256_asm.x
+// X 0.0.2 — src/crypto/internal/fips140/nistec/p256_asm.x
 module nistec
 
 import crypto.internal.fips140deps.byteorder

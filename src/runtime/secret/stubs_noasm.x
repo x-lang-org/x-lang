@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build goexperiment.runtimesecret && !arm64 && !amd64
 
-// X 0.0.1 — src/runtime/secret/stubs_noasm.x
+// X 0.0.2 — src/runtime/secret/stubs_noasm.x
 module secret
 
 import unsafe

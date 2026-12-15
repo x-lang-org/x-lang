@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build cgo && (dragonfly || freebsd || linux || netbsd || openbsd || solaris)
 
-// X 0.0.1 — src/cmd/link/internal/ld/elf_test.x
+// X 0.0.2 — src/cmd/link/internal/ld/elf_test.x
 module ld
 
 import debug.elf

@@ -4,7 +4,7 @@
 // Package syslist stores tables of OS and ARCH names that are
 // (or at one point were) acceptable build targets.
 
-// X 0.0.1 — src/internal/syslist/syslist.x
+// X 0.0.2 — src/internal/syslist/syslist.x
 module syslist
 
 // known_os is the list of past, present, and future known GOOS values.

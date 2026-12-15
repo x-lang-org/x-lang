@@ -4,5 +4,5 @@
 // package sys contains system- and configuration- and architecture-specific
 // constants used by the runtime.
 
-// X 0.0.1 — src/internal/runtime/sys/sys.x
+// X 0.0.2 — src/internal/runtime/sys/sys.x
 module sys

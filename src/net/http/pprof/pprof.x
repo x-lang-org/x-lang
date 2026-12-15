@@ -68,7 +68,7 @@
 // For a study of the facility in action, visit
 // https://go.dev/blog/pprof.
 
-// X 0.0.1 — src/net/http/pprof/pprof.x
+// X 0.0.2 — src/net/http/pprof/pprof.x
 module pprof
 
 import bufio

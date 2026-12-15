@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build darwin || dragonfly || freebsd
 
-// X 0.0.1 — src/internal/routebsd/interface_multicast.x
+// X 0.0.2 — src/internal/routebsd/interface_multicast.x
 module routebsd
 
 function (w: &WireFormat).parse_interface_multicast_addr_message(b: [byte]) -> (Message, Error) {

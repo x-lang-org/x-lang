@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !faketime
 
-// X 0.0.1 — src/runtime/time_plan9.x
+// X 0.0.2 — src/runtime/time_plan9.x
 module runtime
 
 import unsafe as _

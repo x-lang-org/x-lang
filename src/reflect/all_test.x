@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/reflect/all_test.x
+// X 0.0.2 — src/reflect/all_test.x
 module reflect_test
 
 import bytes
 import encoding.base64
 import flag
 import fmt
-import go.token
+import x.token
 import internal.asan
 import internal.goarch
 import internal.msan

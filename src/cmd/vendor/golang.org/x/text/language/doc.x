@@ -92,5 +92,5 @@
 //
 // BCP 47 - Tags for Identifying Languages http://tools.ietf.org/html/bcp47
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/text/language/doc.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/text/language/doc.x
 module language

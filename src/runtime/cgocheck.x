@@ -4,7 +4,7 @@
 // Code to check that pointer writes follow the cgo rules.
 // These functions are invoked when GOEXPERIMENT=cgocheck2 is enabled.
 
-// X 0.0.1 — src/runtime/cgocheck.x
+// X 0.0.2 — src/runtime/cgocheck.x
 module runtime
 
 import internal.goarch

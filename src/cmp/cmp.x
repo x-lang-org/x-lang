@@ -4,7 +4,7 @@
 // Package cmp provides types and functions related to comparing
 // ordered values.
 
-// X 0.0.1 — src/cmp/cmp.x
+// X 0.0.2 — src/cmp/cmp.x
 module cmp
 
 // Ordered is a constraint that permits any ordered type: any type

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build ignore
 
-// X 0.0.1 — misc/cgo/gmp/pi.x
+// X 0.0.2 — misc/cgo/gmp/pi.x
 module main
 
 import "." as big

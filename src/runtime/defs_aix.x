@@ -28,7 +28,7 @@
 // 
 // 
 
-// X 0.0.1 — src/runtime/defs_aix.x
+// X 0.0.2 — src/runtime/defs_aix.x
 module runtime
 
 import "C" as c

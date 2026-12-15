@@ -4,7 +4,7 @@
 //x:build !math_big_pure_go
 //x:generate go test ./internal/asmgen -generate
 
-// X 0.0.1 — src/math/big/arith_decl.x
+// X 0.0.2 — src/math/big/arith_decl.x
 module big
 
 import unsafe as _

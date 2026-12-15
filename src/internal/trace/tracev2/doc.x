@@ -8,5 +8,5 @@
 // must not depend on any package that depends on the runtime (most packages).
 // 
 
-// X 0.0.1 — src/internal/trace/tracev2/doc.x
+// X 0.0.2 — src/internal/trace/tracev2/doc.x
 module tracev2

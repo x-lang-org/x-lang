@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !goexperiment.staticlockranking
 
-// X 0.0.1 — src/sync/runtime2.x
+// X 0.0.2 — src/sync/runtime2.x
 module sync
 
 import unsafe

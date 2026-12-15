@@ -5,7 +5,7 @@
 // In addition to the public API, this package also includes APIs to parse and
 // manage the counter files, needed by the upload package.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/telemetry/internal/counter/counter.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/telemetry/internal/counter/counter.x
 module counter
 
 import fmt

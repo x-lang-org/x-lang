@@ -287,5 +287,5 @@
 // addi  r3, r3, ...
 // 
 
-// X 0.0.1 — src/cmd/internal/obj/ppc64/doc.x
+// X 0.0.2 — src/cmd/internal/obj/ppc64/doc.x
 module ppc64

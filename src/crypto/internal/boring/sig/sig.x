@@ -5,7 +5,7 @@
 // and will result in certain code sequences being linked into
 // the final binary. The functions themselves are no-ops.
 
-// X 0.0.1 — src/crypto/internal/boring/sig/sig.x
+// X 0.0.2 — src/crypto/internal/boring/sig/sig.x
 module sig
 
 import unsafe as _

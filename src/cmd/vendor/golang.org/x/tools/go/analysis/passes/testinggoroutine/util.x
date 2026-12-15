@@ -2,11 +2,11 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/testinggoroutine/util.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/testinggoroutine/util.x
 module testinggoroutine
 
-import go.ast
-import go.types
+import x.ast
+import x.types
 import slices
 
 // local_function_decls returns a mapping from *types.Func to *ast.FuncDecl in files.

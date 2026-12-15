@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix
 
-// X 0.0.1 — src/internal/syscall/unix/eaccess.x
+// X 0.0.2 — src/internal/syscall/unix/eaccess.x
 module unix
 
 import runtime

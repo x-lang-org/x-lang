@@ -4,7 +4,7 @@
 // Created by cgo -godefs - DO NOT EDIT
 // cgo -godefs -- -maix32 _const.go
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/zerrors_aix_ppc.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/zerrors_aix_ppc.x
 module unix
 
 import syscall

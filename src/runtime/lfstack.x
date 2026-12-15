@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Lock-free stack.
 
-// X 0.0.1 — src/runtime/lfstack.x
+// X 0.0.2 — src/runtime/lfstack.x
 module runtime
 
 import internal.runtime.atomic

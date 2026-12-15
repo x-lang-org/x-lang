@@ -3,13 +3,13 @@
 // license that can be found in the LICENSE file.
 //x:build ignore
 
-// X 0.0.1 — src/net/url/gen_encoding_table.x
+// X 0.0.2 — src/net/url/gen_encoding_table.x
 module main
 
 import bytes
 import embed as _
 import fmt
-import go.format
+import x.format
 import io
 import log
 import maps

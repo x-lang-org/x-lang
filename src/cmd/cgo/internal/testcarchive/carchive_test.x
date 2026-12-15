@@ -5,7 +5,7 @@
 // platforms and Windows.
 //x:build unix || windows
 
-// X 0.0.1 — src/cmd/cgo/internal/testcarchive/carchive_test.x
+// X 0.0.2 — src/cmd/cgo/internal/testcarchive/carchive_test.x
 module carchive_test
 
 import bufio

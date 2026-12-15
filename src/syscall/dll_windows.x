@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/syscall/dll_windows.x
+// X 0.0.2 — src/syscall/dll_windows.x
 module syscall
 
 import internal.syscall.windows.sysdll

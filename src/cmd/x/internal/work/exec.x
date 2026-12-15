@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Action graph execution.
 
-// X 0.0.1 — src/cmd/go/internal/work/exec.x
+// X 0.0.2 — src/cmd/go/internal/work/exec.x
 module work
 
 import bytes
@@ -14,7 +14,7 @@ import crypto.sha256
 import encoding.json
 import errors
 import fmt
-import go.token
+import x.token
 import internal.lazyregexp
 import io
 import io.fs

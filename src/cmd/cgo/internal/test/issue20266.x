@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Issue 20266: use -I with a relative path.
 
-// X 0.0.1 — src/cmd/cgo/internal/test/issue20266.x
+// X 0.0.2 — src/cmd/cgo/internal/test/issue20266.x
 module cgotest
 
 import "C" as c

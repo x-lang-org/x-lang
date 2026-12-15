@@ -5,15 +5,15 @@
 // Note: this program must be run in this directory.
 //   go run mknode.go
 
-// X 0.0.1 — src/cmd/compile/internal/ir/mknode.x
+// X 0.0.2 — src/cmd/compile/internal/ir/mknode.x
 module main
 
 import bytes
 import fmt
-import go.ast
-import go.format
-import go.parser
-import go.token
+import x.ast
+import x.format
+import x.parser
+import x.token
 import io.fs
 import log
 import os

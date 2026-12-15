@@ -14,7 +14,7 @@
 // The hash functions are not cryptographically secure.
 // (See crypto/sha256 and crypto/sha512 for cryptographic use.)
 
-// X 0.0.1 — src/hash/maphash/maphash.x
+// X 0.0.2 — src/hash/maphash/maphash.x
 module maphash
 
 import hash

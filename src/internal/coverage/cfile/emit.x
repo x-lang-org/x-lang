@@ -6,7 +6,7 @@
 // additional functionality used directly by package testing
 // through testing/internal/testdeps.
 
-// X 0.0.1 — src/internal/coverage/cfile/emit.x
+// X 0.0.2 — src/internal/coverage/cfile/emit.x
 module cfile
 
 import fmt

@@ -5,7 +5,7 @@
 //
 //x:build !js && !wasip1
 
-// X 0.0.1 — src/cmd/go/internal/lockedfile/lockedfile_test.x
+// X 0.0.2 — src/cmd/go/internal/lockedfile/lockedfile_test.x
 module lockedfile_test
 
 import fmt

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Trace string management.
 
-// X 0.0.1 — src/runtime/tracestring.x
+// X 0.0.2 — src/runtime/tracestring.x
 module runtime
 
 import internal.trace.tracev2

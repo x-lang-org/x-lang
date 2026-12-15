@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build android
 
-// X 0.0.1 — src/os/user/lookup_android.x
+// X 0.0.2 — src/os/user/lookup_android.x
 module user
 
 import errors

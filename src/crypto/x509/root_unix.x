@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build aix || dragonfly || freebsd || (js && wasm) || linux || netbsd || openbsd || solaris || wasip1
 
-// X 0.0.1 — src/crypto/x509/root_unix.x
+// X 0.0.2 — src/crypto/x509/root_unix.x
 module x509
 
 function (c: &Certificate).system_verify(opts: &VerifyOptions) -> ([[&Certificate]], Error) {

@@ -4,14 +4,14 @@
 // Package copylock defines an Analyzer that checks for locks
 // erroneously passed by value.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/copylock/copylock.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/copylock/copylock.x
 module copylock
 
 import bytes
 import fmt
-import go.ast
-import go.token
-import go.types
+import x.ast
+import x.token
+import x.types
 import "golang.org/x/tools/go/analysis"
 import "golang.org/x/tools/go/analysis/passes/inspect"
 import "golang.org/x/tools/go/ast/inspector"

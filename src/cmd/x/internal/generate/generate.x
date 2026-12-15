@@ -3,15 +3,15 @@
 // license that can be found in the LICENSE file.
 // Package generate implements the “go generate” command.
 
-// X 0.0.1 — src/cmd/go/internal/generate/generate.x
+// X 0.0.2 — src/cmd/go/internal/generate/generate.x
 module generate
 
 import bufio
 import bytes
 import context
 import fmt
-import go.parser
-import go.token
+import x.parser
+import x.token
 import io
 import log
 import os
@@ -28,7 +28,7 @@ import cmd.x.internal.modload
 import cmd.x.internal.str
 import cmd.x.internal.work
 import cmd.internal.pathcache
-import go.ast
+import x.ast
 
 export let mutable cmd_generate = &base::Command {
     run: run_generate,

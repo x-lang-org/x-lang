@@ -10,7 +10,7 @@
 // file descriptors. Work around the problem by creating threads up front.
 // See issue 25628.
 
-// X 0.0.1 — src/os/exec/exec_linux_test.x
+// X 0.0.2 — src/os/exec/exec_linux_test.x
 module exec_test
 
 import os

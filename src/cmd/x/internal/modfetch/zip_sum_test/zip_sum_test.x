@@ -13,7 +13,7 @@
 // This test is very slow, and it depends on outside modules that change
 // frequently, so this is a manual test. To enable it, pass the -zipsum flag.
 
-// X 0.0.1 — src/cmd/go/internal/modfetch/zip_sum_test/zip_sum_test.x
+// X 0.0.2 — src/cmd/go/internal/modfetch/zip_sum_test/zip_sum_test.x
 module zip_sum_test
 
 import context

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements syntax tree walking.
 
-// X 0.0.1 — src/cmd/compile/internal/syntax/walk.x
+// X 0.0.2 — src/cmd/compile/internal/syntax/walk.x
 module syntax
 
 import fmt

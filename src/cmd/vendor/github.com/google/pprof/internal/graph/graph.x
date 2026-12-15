@@ -13,7 +13,7 @@
 // limitations under the License.
 // Package graph collects a set of samples into a directed graph.
 
-// X 0.0.1 — src/cmd/vendor/github.com/google/pprof/internal/graph/graph.x
+// X 0.0.2 — src/cmd/vendor/github.com/google/pprof/internal/graph/graph.x
 module graph
 
 import fmt

@@ -6,7 +6,7 @@
 // SHA-1 is cryptographically broken and should not be used for secure
 // applications.
 
-// X 0.0.1 — src/crypto/sha1/sha1.x
+// X 0.0.2 — src/crypto/sha1/sha1.x
 module sha1
 
 import crypto

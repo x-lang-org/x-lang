@@ -19,7 +19,7 @@
 // }
 // 
 
-// X 0.0.1 — src/crypto/hmac/hmac.x
+// X 0.0.2 — src/crypto/hmac/hmac.x
 module hmac
 
 import crypto.internal.boring

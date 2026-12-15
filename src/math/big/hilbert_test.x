@@ -5,7 +5,7 @@
 // Computes a Hilbert matrix, its inverse, multiplies them
 // and verifies that the product is the identity matrix.
 
-// X 0.0.1 — src/math/big/hilbert_test.x
+// X 0.0.2 — src/math/big/hilbert_test.x
 module big
 
 import fmt

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build gc && !purego && (amd64 || loong64 || ppc64 || ppc64le)
 
-// X 0.0.1 — src/vendor/golang.org/x/crypto/internal/poly1305/sum_asm.x
+// X 0.0.2 — src/vendor/golang.org/x/crypto/internal/poly1305/sum_asm.x
 module poly1305
 
 //x:noescape

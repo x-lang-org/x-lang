@@ -16,12 +16,12 @@
 //   - [golang.org/x/tools/internal/analysisinernal], for helpers for analyzers;
 //   - [golang.org/x/tools/internal/refactor], for operators to compute text edits.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/internal/typesinternal/types.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/internal/typesinternal/types.x
 module typesinternal
 
-import go.ast
-import go.token
-import go.types
+import x.ast
+import x.token
+import x.types
 import reflect
 import "golang.org/x/tools/go/ast/inspector"
 

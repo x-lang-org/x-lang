@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/arch/ppc64/ppc64asm/gnu.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/arch/ppc64/ppc64asm/gnu.x
 module ppc64asm
 
 import bytes

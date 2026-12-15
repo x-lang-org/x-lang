@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build freebsd && !amd64
 
-// X 0.0.1 — src/runtime/os_freebsd2.x
+// X 0.0.2 — src/runtime/os_freebsd2.x
 module runtime
 
 import internal.abi

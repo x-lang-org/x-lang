@@ -11,7 +11,7 @@
 // GOARCH=arm64 go tool cgo -godefs defs_openbsd.go
 // 
 
-// X 0.0.1 — src/runtime/defs_openbsd.x
+// X 0.0.2 — src/runtime/defs_openbsd.x
 module runtime
 
 import "C" as c

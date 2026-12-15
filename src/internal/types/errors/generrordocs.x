@@ -8,21 +8,21 @@
 //   go run generrordocs.go <dir>
 //x:generate go run generrordocs.go errors_markdown
 
-// X 0.0.1 — src/internal/types/errors/generrordocs.x
+// X 0.0.2 — src/internal/types/errors/generrordocs.x
 module main
 
 import bytes
 import fmt
-import go.ast
-import go.importer
-import go.parser
-import go.token
+import x.ast
+import x.importer
+import x.parser
+import x.token
 import log
 import os
 import path
 import strings
 import text.template
-import go.types as .
+import x.types as .
 
 function main() {
     if os::args.length() != 2 {

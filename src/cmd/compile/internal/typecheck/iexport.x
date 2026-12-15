@@ -232,7 +232,7 @@
 // they're expected to change much more rapidly, so they're omitted
 // here. See exportWriter's varExt/funcExt/etc methods for details.
 
-// X 0.0.1 — src/cmd/compile/internal/typecheck/iexport.x
+// X 0.0.2 — src/cmd/compile/internal/typecheck/iexport.x
 module typecheck
 
 const BLANK_MARKER = "$"

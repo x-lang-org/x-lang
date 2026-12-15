@@ -7,7 +7,7 @@
 // [errgroup.Group] is related to [sync.WaitGroup] but adds handling of tasks
 // returning errors.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/sync/errgroup/errgroup.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/sync/errgroup/errgroup.x
 module errgroup
 
 import context

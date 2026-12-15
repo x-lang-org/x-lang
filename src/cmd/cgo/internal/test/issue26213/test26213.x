@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/cgo/internal/test/issue26213/test26213.x
+// X 0.0.2 — src/cmd/cgo/internal/test/issue26213/test26213.x
 module issue26213
 
 import "C" as c

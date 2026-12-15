@@ -2,10 +2,10 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/internal/typesinternal/recv.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/internal/typesinternal/recv.x
 module typesinternal
 
-import go.types
+import x.types
 
 // receiver_named returns the named type (if any) associated with the
 // type of recv, which may be of the form N or *N, or aliases thereof.

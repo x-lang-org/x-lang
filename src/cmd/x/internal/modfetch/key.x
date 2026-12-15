@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !cmd_go_bootstrap
 
-// X 0.0.1 — src/cmd/go/internal/modfetch/key.x
+// X 0.0.2 — src/cmd/go/internal/modfetch/key.x
 module modfetch
 
 import crypto.fips140

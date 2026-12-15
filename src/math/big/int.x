@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements signed multi-precision integers.
 
-// X 0.0.1 — src/math/big/int.x
+// X 0.0.2 — src/math/big/int.x
 module big
 
 import fmt

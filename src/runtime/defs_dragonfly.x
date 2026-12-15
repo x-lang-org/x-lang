@@ -8,7 +8,7 @@
 // GOARCH=amd64 go tool cgo -cdefs defs_dragonfly.go >defs_dragonfly_amd64.h
 // 
 
-// X 0.0.1 — src/runtime/defs_dragonfly.x
+// X 0.0.2 — src/runtime/defs_dragonfly.x
 module runtime
 
 import "C" as c

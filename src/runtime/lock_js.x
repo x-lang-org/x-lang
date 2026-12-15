@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build js && wasm
 
-// X 0.0.1 — src/runtime/lock_js.x
+// X 0.0.2 — src/runtime/lock_js.x
 module runtime
 
 import internal.runtime.sys

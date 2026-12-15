@@ -5,7 +5,7 @@
 // See testdata/script/README for an overview.
 //x:generate go test cmd/go -v -run=TestScript/README --fixreadme
 
-// X 0.0.1 — src/cmd/go/script_test.x
+// X 0.0.2 — src/cmd/go/script_test.x
 module main_test
 
 import bufio

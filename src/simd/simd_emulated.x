@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build goexperiment.simd && !(amd64 || wasm || arm64)
 
-// X 0.0.1 — src/simd/simd_emulated.x
+// X 0.0.2 — src/simd/simd_emulated.x
 module simd
 
 import internal.strconv

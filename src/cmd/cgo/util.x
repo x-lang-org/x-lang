@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/cgo/util.x
+// X 0.0.2 — src/cmd/cgo/util.x
 module main
 
 import bytes
 import fmt
-import go.token
+import x.token
 import os
 import os.exec
 import path.filepath

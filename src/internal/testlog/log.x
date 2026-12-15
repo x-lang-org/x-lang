@@ -5,7 +5,7 @@
 // between tests and package os, so that cmd/go can see which
 // environment variables and files a test consults.
 
-// X 0.0.1 — src/internal/testlog/log.x
+// X 0.0.2 — src/internal/testlog/log.x
 module testlog
 
 import sync.atomic

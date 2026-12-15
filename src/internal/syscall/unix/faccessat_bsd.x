@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build dragonfly || freebsd || netbsd
 
-// X 0.0.1 — src/internal/syscall/unix/faccessat_bsd.x
+// X 0.0.2 — src/internal/syscall/unix/faccessat_bsd.x
 module unix
 
 import syscall

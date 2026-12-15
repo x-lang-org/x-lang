@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build gc
 
-// X 0.0.1 — src/vendor/golang.org/x/sys/cpu/cpu_gc_arm64.x
+// X 0.0.2 — src/vendor/golang.org/x/sys/cpu/cpu_gc_arm64.x
 module cpu
 
 extern function getisar0() -> uint64

@@ -6,7 +6,7 @@
 // (See golang.org/issue/32102)
 //x:build aix && ppc64 && gc
 
-// X 0.0.1 — src/vendor/golang.org/x/sys/cpu/syscall_aix_ppc64_gc.x
+// X 0.0.2 — src/vendor/golang.org/x/sys/cpu/syscall_aix_ppc64_gc.x
 module cpu
 
 import syscall

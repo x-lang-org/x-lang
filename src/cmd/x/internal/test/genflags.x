@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build ignore
 
-// X 0.0.1 — src/cmd/go/internal/test/genflags.x
+// X 0.0.2 — src/cmd/go/internal/test/genflags.x
 module main
 
 import bytes

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !purego
 
-// X 0.0.1 — src/crypto/sha1/sha1block_amd64.x
+// X 0.0.2 — src/crypto/sha1/sha1block_amd64.x
 module sha1
 
 import crypto.internal.impl

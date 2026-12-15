@@ -1,7 +1,7 @@
 // created by cgo -cdefs and then converted to Go
 // cgo -cdefs defs_linux.go defs3_linux.go
 
-// X 0.0.1 — src/runtime/defs_linux_ppc64le.x
+// X 0.0.2 — src/runtime/defs_linux_ppc64le.x
 module runtime
 
 import unsafe

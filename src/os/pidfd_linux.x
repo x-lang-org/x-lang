@@ -12,7 +12,7 @@
 // QEMU user mode 7.2 added pidfd_open, but CLONE_PIDFD was not added until
 // 8.0.
 
-// X 0.0.1 — src/os/pidfd_linux.x
+// X 0.0.2 — src/os/pidfd_linux.x
 module os
 
 import internal.syscall.unix

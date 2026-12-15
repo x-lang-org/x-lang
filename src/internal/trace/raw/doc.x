@@ -63,5 +63,5 @@
 // pc=7534345 func=6 file=3 line=64
 // 
 
-// X 0.0.1 — src/internal/trace/raw/doc.x
+// X 0.0.2 — src/internal/trace/raw/doc.x
 module raw

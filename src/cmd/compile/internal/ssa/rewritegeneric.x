@@ -1,6 +1,6 @@
 // Code generated from _gen/generic.rules using 'go generate'; DO NOT EDIT.
 
-// X 0.0.1 — src/cmd/compile/internal/ssa/rewritegeneric.x
+// X 0.0.2 — src/cmd/compile/internal/ssa/rewritegeneric.x
 module ssa
 
 import math

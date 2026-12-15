@@ -3,7 +3,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/arch/riscv64/riscv64asm/tables.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/arch/riscv64/riscv64asm/tables.x
 module riscv64asm
 
 export const ADD: Op = 1

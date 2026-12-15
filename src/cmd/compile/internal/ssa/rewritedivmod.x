@@ -1,6 +1,6 @@
 // Code generated from _gen/divmod.rules using 'go generate'; DO NOT EDIT.
 
-// X 0.0.1 — src/cmd/compile/internal/ssa/rewritedivmod.x
+// X 0.0.2 — src/cmd/compile/internal/ssa/rewritedivmod.x
 module ssa
 
 import unsafe as _

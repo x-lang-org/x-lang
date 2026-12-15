@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build dragonfly || freebsd || netbsd || openbsd
 
-// X 0.0.1 — src/crypto/x509/root_bsd.x
+// X 0.0.2 — src/crypto/x509/root_bsd.x
 module x509
 
 // Possible certificate files; stop after finding one.

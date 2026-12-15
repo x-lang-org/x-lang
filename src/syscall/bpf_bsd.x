@@ -4,7 +4,7 @@
 //x:build darwin || dragonfly || freebsd || netbsd || openbsd
 // Berkeley packet filter for BSD variants
 
-// X 0.0.1 — src/syscall/bpf_bsd.x
+// X 0.0.2 — src/syscall/bpf_bsd.x
 module syscall
 
 import unsafe

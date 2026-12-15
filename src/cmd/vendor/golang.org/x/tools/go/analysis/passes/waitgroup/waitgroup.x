@@ -4,11 +4,11 @@
 // Package waitgroup defines an Analyzer that detects simple misuses
 // of sync.WaitGroup.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/waitgroup/waitgroup.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/waitgroup/waitgroup.x
 module waitgroup
 
 import embed as _
-import go.ast
+import x.ast
 import reflect
 import "golang.org/x/tools/go/analysis"
 import "golang.org/x/tools/go/analysis/passes/inspect"

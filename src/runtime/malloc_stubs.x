@@ -17,7 +17,7 @@
 // The nextFreeFastStub, nextFreeFastTiny, heapSetTypeNoHeaderStub, and writeHeapBitsSmallStub
 // functions are also inlined by _mkmalloc.
 
-// X 0.0.1 — src/runtime/malloc_stubs.x
+// X 0.0.2 — src/runtime/malloc_stubs.x
 module runtime
 
 import internal.goarch

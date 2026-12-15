@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/internal/runtime/syscall/linux/defs_linux_arm.x
+// X 0.0.2 — src/internal/runtime/syscall/linux/defs_linux_arm.x
 module linux
 
 export const SYS_CLOSE = 6

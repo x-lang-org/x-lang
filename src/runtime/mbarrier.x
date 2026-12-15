@@ -10,7 +10,7 @@
 // assembly. This file contains write barrier entry points for bulk
 // operations. See also mwbbuf.go.
 
-// X 0.0.1 — src/runtime/mbarrier.x
+// X 0.0.2 — src/runtime/mbarrier.x
 module runtime
 
 import internal.abi

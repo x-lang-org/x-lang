@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !aix && !darwin && !dragonfly && !freebsd && !js && !netbsd && !openbsd && !solaris && !wasip1
 
-// X 0.0.1 — src/os/sticky_notbsd.x
+// X 0.0.2 — src/os/sticky_notbsd.x
 module os
 
 const SUPPORTS_CREATE_WITH_STICKY_BIT = true

@@ -18,5 +18,5 @@
 // with string(rune(x)). Otherwise, strconv.Itoa and its equivalents return the
 // string representation of the value in the desired base.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/stringintconv/doc.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/stringintconv/doc.x
 module stringintconv

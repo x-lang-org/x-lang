@@ -5,7 +5,7 @@
 //
 //x:build !race
 
-// X 0.0.1 — src/sync/pool_test.x
+// X 0.0.2 — src/sync/pool_test.x
 module sync_test
 
 import runtime

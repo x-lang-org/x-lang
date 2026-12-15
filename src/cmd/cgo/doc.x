@@ -579,7 +579,7 @@
 // Apply trims and rewrites to source file paths.
 // 
 
-// X 0.0.1 — src/cmd/cgo/doc.x
+// X 0.0.2 — src/cmd/cgo/doc.x
 module main
 
 import unsafe as _

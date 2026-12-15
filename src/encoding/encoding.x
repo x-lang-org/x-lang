@@ -15,7 +15,7 @@
 // The policy for packages maintained by the Go project is to only allow
 // the addition of marshaling functions if no existing, reasonable marshaling exists.
 
-// X 0.0.1 — src/encoding/encoding.x
+// X 0.0.2 — src/encoding/encoding.x
 module encoding
 
 // BinaryMarshaler is the interface implemented by an object that can

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build arm && netbsd
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/syscall_netbsd_arm.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/syscall_netbsd_arm.x
 module unix
 
 import unsafe as _

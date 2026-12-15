@@ -3,11 +3,11 @@
 // license that can be found in the LICENSE file.
 // “Abstract” syntax representation.
 
-// X 0.0.1 — src/cmd/compile/internal/ir/node.x
+// X 0.0.2 — src/cmd/compile/internal/ir/node.x
 module ir
 
 import fmt
-import go.constant
+import x.constant
 import cmd.compile.internal.base
 import cmd.compile.internal.types
 import cmd.internal.src

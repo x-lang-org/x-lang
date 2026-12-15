@@ -2,13 +2,13 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/compile/internal/walk/switch.x
+// X 0.0.2 — src/cmd/compile/internal/walk/switch.x
 module walk
 
 import cmp
 import fmt
-import go.constant
-import go.token
+import x.constant
+import x.token
 import math
 import math.bits
 import slices

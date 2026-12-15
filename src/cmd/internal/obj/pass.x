@@ -28,7 +28,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-// X 0.0.1 — src/cmd/internal/obj/pass.x
+// X 0.0.2 — src/cmd/internal/obj/pass.x
 module obj
 
 // brloop returns the ultimate destination of the series of unconditional jumps beginning at p.

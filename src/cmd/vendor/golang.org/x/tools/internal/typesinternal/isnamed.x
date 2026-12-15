@@ -2,10 +2,10 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/internal/typesinternal/isnamed.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/internal/typesinternal/isnamed.x
 module typesinternal
 
-import go.types
+import x.types
 import slices
 
 // is_type_named reports whether t is (or is an alias for) a

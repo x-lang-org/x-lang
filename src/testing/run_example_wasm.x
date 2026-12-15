@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build js || wasip1
 
-// X 0.0.1 — src/testing/run_example_wasm.x
+// X 0.0.2 — src/testing/run_example_wasm.x
 module testing
 
 import fmt

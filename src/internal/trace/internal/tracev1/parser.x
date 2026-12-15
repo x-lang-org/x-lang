@@ -9,7 +9,7 @@
 // been further modified for the specific purpose of converting traces to the
 // new 1.22+ format.
 
-// X 0.0.1 — src/internal/trace/internal/tracev1/parser.x
+// X 0.0.2 — src/internal/trace/internal/tracev1/parser.x
 module tracev1
 
 import bytes

@@ -7,7 +7,7 @@
 // optional GCs that can be performed at the end of each stage, so you
 // can get an accurate measurement of how each stage changes live memory.
 
-// X 0.0.1 — src/cmd/link/internal/benchmark/bench.x
+// X 0.0.2 — src/cmd/link/internal/benchmark/bench.x
 module benchmark
 
 import fmt

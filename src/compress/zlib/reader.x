@@ -21,7 +21,7 @@
 // r.Close()
 // 
 
-// X 0.0.1 — src/compress/zlib/reader.x
+// X 0.0.2 — src/compress/zlib/reader.x
 module zlib
 
 import bufio

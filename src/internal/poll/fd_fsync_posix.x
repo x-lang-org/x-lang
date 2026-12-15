@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build aix || dragonfly || freebsd || (js && wasm) || linux || netbsd || openbsd || solaris || wasip1
 
-// X 0.0.1 — src/internal/poll/fd_fsync_posix.x
+// X 0.0.2 — src/internal/poll/fd_fsync_posix.x
 module poll
 
 import syscall

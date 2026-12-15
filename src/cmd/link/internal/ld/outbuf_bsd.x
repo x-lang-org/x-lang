@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build freebsd || (netbsd && go1.25)
 
-// X 0.0.1 — src/cmd/link/internal/ld/outbuf_bsd.x
+// X 0.0.2 — src/cmd/link/internal/ld/outbuf_bsd.x
 module ld
 
 import internal.syscall.unix

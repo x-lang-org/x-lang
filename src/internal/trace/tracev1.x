@@ -24,7 +24,7 @@
 //
 // The conversion process is lossless.
 
-// X 0.0.1 — src/internal/trace/tracev1.x
+// X 0.0.2 — src/internal/trace/tracev1.x
 module trace
 
 import errors

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build cgo
 
-// X 0.0.1 — src/crypto/internal/sysrand/rand_linux_test.x
+// X 0.0.2 — src/crypto/internal/sysrand/rand_linux_test.x
 module sysrand_test
 
 import bytes

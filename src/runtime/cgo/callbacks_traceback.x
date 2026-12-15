@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build darwin || linux
 
-// X 0.0.1 — src/runtime/cgo/callbacks_traceback.x
+// X 0.0.2 — src/runtime/cgo/callbacks_traceback.x
 module cgo
 
 import unsafe as _

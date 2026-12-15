@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build goexperiment.simd && wasm
 
-// X 0.0.1 — src/simd/midway_wasm.x
+// X 0.0.2 — src/simd/midway_wasm.x
 module simd
 
 import unsafe as _

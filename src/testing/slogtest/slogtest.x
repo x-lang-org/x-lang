@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package slogtest implements support for testing implementations of log/slog.Handler.
 
-// X 0.0.1 — src/testing/slogtest/slogtest.x
+// X 0.0.2 — src/testing/slogtest/slogtest.x
 module slogtest
 
 import context

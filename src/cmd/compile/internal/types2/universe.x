@@ -3,10 +3,10 @@
 // license that can be found in the LICENSE file.
 // This file sets up the universe scope and the unsafe package.
 
-// X 0.0.1 — src/cmd/compile/internal/types2/universe.x
+// X 0.0.2 — src/cmd/compile/internal/types2/universe.x
 module types2
 
-import go.constant
+import x.constant
 import strings
 
 // The Universe scope contains all predeclared objects of Go.

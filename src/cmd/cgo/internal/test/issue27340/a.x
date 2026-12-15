@@ -5,7 +5,7 @@
 // No runtime test; just make sure it compiles.
 // In separate directory to isolate #pragma GCC diagnostic.
 
-// X 0.0.1 — src/cmd/cgo/internal/test/issue27340/a.x
+// X 0.0.2 — src/cmd/cgo/internal/test/issue27340/a.x
 module issue27340
 
 import "C" as c

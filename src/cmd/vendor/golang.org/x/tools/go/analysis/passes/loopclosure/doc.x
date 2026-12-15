@@ -72,5 +72,5 @@
 //
 // See: https://golang.org/doc/go_faq.html#closures_and_goroutines
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/loopclosure/doc.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/loopclosure/doc.x
 module loopclosure

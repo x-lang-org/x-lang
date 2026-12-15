@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build linux && (mips64 || mips64le)
 
-// X 0.0.1 — src/runtime/os_linux_mips64x.x
+// X 0.0.2 — src/runtime/os_linux_mips64x.x
 module runtime
 
 import internal.cpu

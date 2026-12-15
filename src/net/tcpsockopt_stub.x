@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build js || wasip1
 
-// X 0.0.1 — src/net/tcpsockopt_stub.x
+// X 0.0.2 — src/net/tcpsockopt_stub.x
 module net
 
 import syscall

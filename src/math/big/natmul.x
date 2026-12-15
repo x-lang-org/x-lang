@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Multiplication.
 
-// X 0.0.1 — src/math/big/natmul.x
+// X 0.0.2 — src/math/big/natmul.x
 module big
 
 import unsafe as _

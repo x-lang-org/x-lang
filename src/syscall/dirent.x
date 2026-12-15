@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix || (js && wasm) || wasip1
 
-// X 0.0.1 — src/syscall/dirent.x
+// X 0.0.2 — src/syscall/dirent.x
 module syscall
 
 import internal.byteorder

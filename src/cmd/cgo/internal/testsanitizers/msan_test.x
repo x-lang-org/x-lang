@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build linux || (freebsd && amd64)
 
-// X 0.0.1 — src/cmd/cgo/internal/testsanitizers/msan_test.x
+// X 0.0.2 — src/cmd/cgo/internal/testsanitizers/msan_test.x
 module sanitizers_test
 
 import internal.platform

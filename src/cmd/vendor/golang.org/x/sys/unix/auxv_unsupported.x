@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !go1.21 && (aix || darwin || dragonfly || freebsd || linux || netbsd || openbsd || solaris || zos)
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/auxv_unsupported.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/auxv_unsupported.x
 module unix
 
 import syscall

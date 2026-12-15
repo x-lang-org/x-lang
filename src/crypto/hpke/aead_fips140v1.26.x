@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !fips140v1.0
 
-// X 0.0.1 — src/crypto/hpke/aead_fips140v1.26.x
+// X 0.0.2 — src/crypto/hpke/aead_fips140v1.26.x
 module hpke
 
 import crypto.cipher

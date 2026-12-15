@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build dragonfly || linux || netbsd || openbsd
 
-// X 0.0.1 — src/net/unixsock_readmsg_cmsg_cloexec.x
+// X 0.0.2 — src/net/unixsock_readmsg_cmsg_cloexec.x
 module net
 
 import syscall

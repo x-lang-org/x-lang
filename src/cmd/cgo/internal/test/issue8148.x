@@ -5,7 +5,7 @@
 // with an exported Go function.  No runtime test; just make sure it
 // compiles.
 
-// X 0.0.1 — src/cmd/cgo/internal/test/issue8148.x
+// X 0.0.2 — src/cmd/cgo/internal/test/issue8148.x
 module cgotest
 
 import "C" as c

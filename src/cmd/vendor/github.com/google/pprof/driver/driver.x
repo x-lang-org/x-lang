@@ -13,7 +13,7 @@
 // limitations under the License.
 // Package driver provides an external entry point to the pprof driver.
 
-// X 0.0.1 — src/cmd/vendor/github.com/google/pprof/driver/driver.x
+// X 0.0.2 — src/cmd/vendor/github.com/google/pprof/driver/driver.x
 module driver
 
 import io

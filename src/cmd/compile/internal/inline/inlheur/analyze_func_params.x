@@ -2,13 +2,13 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/compile/internal/inline/inlheur/analyze_func_params.x
+// X 0.0.2 — src/cmd/compile/internal/inline/inlheur/analyze_func_params.x
 module inlheur
 
 import cmd.compile.internal.ir
 import fmt
 import os
-import go.constant
+import x.constant
 
 // ParamsAnalyzer holds state information for the phase that computes
 // flags for a Go functions parameters, for use in inline heuristics.

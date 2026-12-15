@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build windows
 
-// X 0.0.1 — src/internal/syscall/windows/exec_windows_test.x
+// X 0.0.2 — src/internal/syscall/windows/exec_windows_test.x
 module windows_test
 
 import fmt

@@ -6,7 +6,7 @@
 // which Windows DLL names are used by Go itself. These DLLs are then
 // only loaded from the System32 directory. See Issue 14959.
 
-// X 0.0.1 — src/internal/syscall/windows/sysdll/sysdll.x
+// X 0.0.2 — src/internal/syscall/windows/sysdll/sysdll.x
 module sysdll
 
 import unsafe as _

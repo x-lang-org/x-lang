@@ -4,7 +4,7 @@
 // For bootstrapping with gccgo.
 //x:build gccgo
 
-// X 0.0.1 — src/internal/abi/funcpc_gccgo.x
+// X 0.0.2 — src/internal/abi/funcpc_gccgo.x
 module abi
 
 import unsafe

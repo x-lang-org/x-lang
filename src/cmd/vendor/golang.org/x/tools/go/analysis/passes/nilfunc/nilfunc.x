@@ -4,13 +4,13 @@
 // Package nilfunc defines an Analyzer that checks for useless
 // comparisons against nil.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/nilfunc/nilfunc.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/nilfunc/nilfunc.x
 module nilfunc
 
 import embed as _
-import go.ast
-import go.token
-import go.types
+import x.ast
+import x.token
+import x.types
 import "golang.org/x/tools/go/analysis"
 import "golang.org/x/tools/go/analysis/passes/inspect"
 import "golang.org/x/tools/go/ast/inspector"

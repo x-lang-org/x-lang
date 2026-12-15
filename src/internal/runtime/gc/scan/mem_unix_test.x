@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix
 
-// X 0.0.1 — src/internal/runtime/gc/scan/mem_unix_test.x
+// X 0.0.2 — src/internal/runtime/gc/scan/mem_unix_test.x
 module scan_test
 
 import internal.runtime.gc

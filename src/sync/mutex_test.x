@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // GOMAXPROCS=10 go test
 
-// X 0.0.1 — src/sync/mutex_test.x
+// X 0.0.2 — src/sync/mutex_test.x
 module sync_test
 
 import fmt

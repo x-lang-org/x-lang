@@ -1,6 +1,6 @@
 // Code generated from _gen/allocators.go using 'go generate'; DO NOT EDIT.
 
-// X 0.0.1 — src/cmd/compile/internal/ssa/allocators.x
+// X 0.0.2 — src/cmd/compile/internal/ssa/allocators.x
 module ssa
 
 import internal.unsafeheader

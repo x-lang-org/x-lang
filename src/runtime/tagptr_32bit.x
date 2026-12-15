@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build 386 || arm || mips || mipsle || (gccgo && (ppc || s390))
 
-// X 0.0.1 — src/runtime/tagptr_32bit.x
+// X 0.0.2 — src/runtime/tagptr_32bit.x
 module runtime
 
 import unsafe

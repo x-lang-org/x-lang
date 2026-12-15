@@ -4,7 +4,7 @@
 // Tests whether the non vector routines are working, even when the tests are run on a
 // vector-capable machine.
 
-// X 0.0.1 — src/math/arith_s390x_test.x
+// X 0.0.2 — src/math/arith_s390x_test.x
 module math_test
 
 import math as .

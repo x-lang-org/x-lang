@@ -3,13 +3,13 @@
 // license that can be found in the LICENSE file.
 //x:build ignore
 
-// X 0.0.1 — src/image/color/palette/gen.x
+// X 0.0.2 — src/image/color/palette/gen.x
 module main
 
 import bytes
 import flag
 import fmt
-import go.format
+import x.format
 import io
 import log
 import os

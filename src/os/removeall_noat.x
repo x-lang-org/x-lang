@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (js && wasm) || plan9
 
-// X 0.0.1 — src/os/removeall_noat.x
+// X 0.0.2 — src/os/removeall_noat.x
 module os
 
 import io

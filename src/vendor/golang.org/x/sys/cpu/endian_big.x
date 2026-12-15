@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build armbe || arm64be || m68k || mips || mips64 || mips64p32 || ppc || ppc64 || s390 || s390x || shbe || sparc || sparc64
 
-// X 0.0.1 — src/vendor/golang.org/x/sys/cpu/endian_big.x
+// X 0.0.2 — src/vendor/golang.org/x/sys/cpu/endian_big.x
 module cpu
 
 // IS_BIG_ENDIAN records whether the GOARCH's byte order is big endian.

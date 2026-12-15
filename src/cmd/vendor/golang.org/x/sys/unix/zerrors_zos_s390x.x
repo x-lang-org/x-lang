@@ -5,7 +5,7 @@
 // Hand edited based on zerrors_linux_s390x.go
 // TODO: auto-generate.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/zerrors_zos_s390x.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/zerrors_zos_s390x.x
 module unix
 
 import unsafe as _

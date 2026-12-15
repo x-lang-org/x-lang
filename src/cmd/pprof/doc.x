@@ -13,5 +13,5 @@
 //
 // For an example, see https://go.dev/blog/pprof.
 
-// X 0.0.1 — src/cmd/pprof/doc.x
+// X 0.0.2 — src/cmd/pprof/doc.x
 module main

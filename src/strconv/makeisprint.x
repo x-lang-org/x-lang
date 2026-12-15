@@ -8,13 +8,13 @@
 // go run makeisprint.go -output isprint.go
 //
 
-// X 0.0.1 — src/strconv/makeisprint.x
+// X 0.0.2 — src/strconv/makeisprint.x
 module main
 
 import bytes
 import flag
 import fmt
-import go.format
+import x.format
 import log
 import os
 import slices

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build cmd_go_bootstrap
 
-// X 0.0.1 — src/cmd/go/internal/modfetch/bootstrap.x
+// X 0.0.2 — src/cmd/go/internal/modfetch/bootstrap.x
 module modfetch
 
 import "golang.org/x/mod/module" as module_val

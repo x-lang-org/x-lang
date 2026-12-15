@@ -7,7 +7,7 @@
 // cgo_unix_cgo.go or cgo_unix_syscall.go
 //x:build !netgo && ((cgo && unix) || darwin)
 
-// X 0.0.1 — src/net/cgo_unix.x
+// X 0.0.2 — src/net/cgo_unix.x
 module net
 
 import context

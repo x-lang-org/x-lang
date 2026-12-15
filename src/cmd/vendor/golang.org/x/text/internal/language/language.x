@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:generate go run gen.go gen_common.go -output tables.go
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/text/internal/language/language.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/text/internal/language/language.x
 module language
 
 import errors

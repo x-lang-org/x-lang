@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/compile/internal/ir/stmt.x
+// X 0.0.2 — src/cmd/compile/internal/ir/stmt.x
 module ir
 
 import cmd.compile.internal.base
 import cmd.compile.internal.types
 import cmd.internal.obj
 import cmd.internal.src
-import go.constant
+import x.constant
 
 // A Decl is a declaration of a const, type, or var. (A declared func is a Func.)
 export struct Decl {

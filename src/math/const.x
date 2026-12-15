@@ -5,7 +5,7 @@
 //
 // This package does not guarantee bit-identical results across architectures.
 
-// X 0.0.1 — src/math/const.x
+// X 0.0.2 — src/math/const.x
 module math
 
 export const E = 2.71828182845904523536028747135266249775724709369995957496696763

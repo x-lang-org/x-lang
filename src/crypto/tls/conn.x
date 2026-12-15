@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // TLS low level connection and record layer
 
-// X 0.0.1 — src/crypto/tls/conn.x
+// X 0.0.2 — src/crypto/tls/conn.x
 module tls
 
 import bytes

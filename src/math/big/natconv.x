@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements nat-to-string conversion functions.
 
-// X 0.0.1 — src/math/big/natconv.x
+// X 0.0.2 — src/math/big/natconv.x
 module big
 
 import errors

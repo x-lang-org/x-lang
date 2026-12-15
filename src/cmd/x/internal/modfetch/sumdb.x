@@ -4,7 +4,7 @@
 // Go checksum database lookup
 //x:build !cmd_go_bootstrap
 
-// X 0.0.1 — src/cmd/go/internal/modfetch/sumdb.x
+// X 0.0.2 — src/cmd/go/internal/modfetch/sumdb.x
 module modfetch
 
 import bytes

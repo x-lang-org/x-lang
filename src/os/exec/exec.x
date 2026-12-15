@@ -88,7 +88,7 @@
 // security implications of doing so.
 // See https://go.dev/blog/path-security for more information.
 
-// X 0.0.1 — src/os/exec/exec.x
+// X 0.0.2 — src/os/exec/exec.x
 module exec
 
 import bytes

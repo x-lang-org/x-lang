@@ -526,14 +526,14 @@
 // TODO: Could call runtime.deferrangefuncend after f.
 // 
 
-// X 0.0.1 — src/cmd/compile/internal/rangefunc/rewrite.x
+// X 0.0.2 — src/cmd/compile/internal/rangefunc/rewrite.x
 module rangefunc
 
 import cmd.compile.internal.base
 import cmd.compile.internal.syntax
 import cmd.compile.internal.types2
 import fmt
-import go.constant
+import x.constant
 import internal.abi
 import os
 

@@ -6,7 +6,7 @@
 // This file contains an implementation of a data structure which
 // manages ordered address ranges.
 
-// X 0.0.1 — src/runtime/mranges.x
+// X 0.0.2 — src/runtime/mranges.x
 module runtime
 
 import internal.goarch

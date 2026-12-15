@@ -4,7 +4,7 @@
 // res_search, for cgo systems where that is thread-safe.
 //x:build cgo && !netgo && (linux || openbsd)
 
-// X 0.0.1 — src/net/cgo_unix_cgo_res.x
+// X 0.0.2 — src/net/cgo_unix_cgo_res.x
 module net
 
 import "C" as c

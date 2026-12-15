@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !mips && !mipsle && !mips64 && !mips64le && !s390x && !ppc64 && linux
 
-// X 0.0.1 — src/runtime/os_linux_generic.x
+// X 0.0.2 — src/runtime/os_linux_generic.x
 module runtime
 
 const SS_DISABLE = 2

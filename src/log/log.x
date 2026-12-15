@@ -12,7 +12,7 @@
 // The Fatal functions call [os.Exit](1) after writing the log message.
 // The Panic functions call panic after writing the log message.
 
-// X 0.0.1 — src/log/log.x
+// X 0.0.2 — src/log/log.x
 module log
 
 import fmt

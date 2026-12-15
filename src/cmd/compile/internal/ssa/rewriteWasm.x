@@ -1,6 +1,6 @@
 // Code generated from _gen/Wasm.rules using 'go generate'; DO NOT EDIT.
 
-// X 0.0.1 — src/cmd/compile/internal/ssa/rewriteWasm.x
+// X 0.0.2 — src/cmd/compile/internal/ssa/rewriteWasm.x
 module ssa
 
 import math

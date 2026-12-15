@@ -5,7 +5,7 @@
 // The format is lifted from ZoneInfoDB.java and ZoneInfo.java in
 // java/libcore/util in the AOSP.
 
-// X 0.0.1 — src/time/zoneinfo_android.x
+// X 0.0.2 — src/time/zoneinfo_android.x
 module time
 
 import errors

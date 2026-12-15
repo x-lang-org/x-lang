@@ -19,7 +19,7 @@
 // stack frame (since we don't know the types of the spilled
 // registers).
 
-// X 0.0.1 — src/runtime/mwbbuf.x
+// X 0.0.2 — src/runtime/mwbbuf.x
 module runtime
 
 import internal.goarch

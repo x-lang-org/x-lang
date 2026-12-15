@@ -105,5 +105,5 @@
 // contained in the http package.
 // 
 
-// X 0.0.1 — src/net/http/doc.x
+// X 0.0.2 — src/net/http/doc.x
 module http

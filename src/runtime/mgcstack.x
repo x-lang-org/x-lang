@@ -90,7 +90,7 @@
 // dead (meaning that foo() never accesses B again after it calls
 // bar()), then B's pointers into the heap are not considered live.
 
-// X 0.0.1 — src/runtime/mgcstack.x
+// X 0.0.2 — src/runtime/mgcstack.x
 module runtime
 
 import internal.goarch

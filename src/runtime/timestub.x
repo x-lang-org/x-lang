@@ -5,7 +5,7 @@
 // indirectly, in terms of walltime and nanotime assembly.
 //x:build !faketime && !windows && !(linux && amd64) && !plan9
 
-// X 0.0.1 — src/runtime/timestub.x
+// X 0.0.2 — src/runtime/timestub.x
 module runtime
 
 import unsafe as _

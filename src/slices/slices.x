@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package slices defines various functions useful with slices of any type.
 
-// X 0.0.1 — src/slices/slices.x
+// X 0.0.2 — src/slices/slices.x
 module slices
 
 import cmp

@@ -4,7 +4,7 @@
 //x:build !msan
 // Dummy MSan support API, used when not built with -msan.
 
-// X 0.0.1 — src/runtime/msan0.x
+// X 0.0.2 — src/runtime/msan0.x
 module runtime
 
 import unsafe

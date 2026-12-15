@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/math/big/internal/asmgen/mul.x
+// X 0.0.2 — src/math/big/internal/asmgen/mul.x
 module asmgen
 
 // mul_add_vww generates mulAddVWW, which does z, c = x*m + a.

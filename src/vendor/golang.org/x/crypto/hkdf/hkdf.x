@@ -8,7 +8,7 @@
 // expanding limited input keying material into one or more cryptographically
 // strong secret keys.
 
-// X 0.0.1 — src/vendor/golang.org/x/crypto/hkdf/hkdf.x
+// X 0.0.2 — src/vendor/golang.org/x/crypto/hkdf/hkdf.x
 module hkdf
 
 import crypto.hkdf

@@ -9,7 +9,7 @@
 //		// do something with e.Value
 //	}
 
-// X 0.0.1 — src/container/list/list.x
+// X 0.0.2 — src/container/list/list.x
 module list
 
 // Element is an element of a linked list.

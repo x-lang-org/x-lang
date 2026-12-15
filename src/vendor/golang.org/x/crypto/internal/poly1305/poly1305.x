@@ -15,7 +15,7 @@
 // However, in this package AES isn't used and the one-time key is specified
 // directly.
 
-// X 0.0.1 — src/vendor/golang.org/x/crypto/internal/poly1305/poly1305.x
+// X 0.0.2 — src/vendor/golang.org/x/crypto/internal/poly1305/poly1305.x
 module poly1305
 
 import crypto.subtle

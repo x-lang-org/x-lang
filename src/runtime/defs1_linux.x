@@ -8,7 +8,7 @@
 // GOARCH=amd64 cgo -cdefs defs.go defs1.go >amd64/defs.h
 // 
 
-// X 0.0.1 — src/runtime/defs1_linux.x
+// X 0.0.2 — src/runtime/defs1_linux.x
 module runtime
 
 import "C" as c

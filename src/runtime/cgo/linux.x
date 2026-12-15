@@ -5,7 +5,7 @@
 // corresponding cgo->libc (nptl) wrappers for various system calls.
 //x:build linux
 
-// X 0.0.1 — src/runtime/cgo/linux.x
+// X 0.0.2 — src/runtime/cgo/linux.x
 module cgo
 
 import unsafe

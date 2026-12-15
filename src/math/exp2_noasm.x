@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !arm64 && !loong64 && !riscv64
 
-// X 0.0.1 — src/math/exp2_noasm.x
+// X 0.0.2 — src/math/exp2_noasm.x
 module math
 
 import unsafe as _

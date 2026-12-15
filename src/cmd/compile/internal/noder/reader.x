@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/compile/internal/noder/reader.x
+// X 0.0.2 — src/cmd/compile/internal/noder/reader.x
 module noder
 
 import encoding.hex
 import fmt
-import go.constant
+import x.constant
 import internal.buildcfg
 import internal.pkgbits
 import path.filepath

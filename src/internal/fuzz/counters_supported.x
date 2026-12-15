@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (darwin || linux || windows || freebsd || openbsd) && (amd64 || arm64 || loong64)
 
-// X 0.0.1 — src/internal/fuzz/counters_supported.x
+// X 0.0.2 — src/internal/fuzz/counters_supported.x
 module fuzz
 
 import unsafe

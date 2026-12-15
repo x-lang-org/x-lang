@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package load loads packages.
 
-// X 0.0.1 — src/cmd/go/internal/load/pkg.x
+// X 0.0.2 — src/cmd/go/internal/load/pkg.x
 module load
 
 import bytes
@@ -11,9 +11,9 @@ import context
 import encoding.json
 import errors
 import fmt
-import go.build
-import go.scanner
-import go.token
+import x.build
+import x.scanner
+import x.token
 import internal.godebug
 import internal.platform
 import io.fs

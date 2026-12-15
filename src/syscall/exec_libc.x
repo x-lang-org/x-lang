@@ -4,7 +4,7 @@
 //x:build aix || solaris
 // This file handles forkAndExecInChild function for OS using libc syscall like AIX or Solaris.
 
-// X 0.0.1 — src/syscall/exec_libc.x
+// X 0.0.2 — src/syscall/exec_libc.x
 module syscall
 
 import runtime

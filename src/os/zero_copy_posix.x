@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix || js || wasip1 || windows
 
-// X 0.0.1 — src/os/zero_copy_posix.x
+// X 0.0.2 — src/os/zero_copy_posix.x
 module os
 
 import io

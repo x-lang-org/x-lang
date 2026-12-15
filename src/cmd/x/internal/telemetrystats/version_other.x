@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !cmd_go_bootstrap && !unix && !windows
 
-// X 0.0.1 — src/cmd/go/internal/telemetrystats/version_other.x
+// X 0.0.2 — src/cmd/go/internal/telemetrystats/version_other.x
 module telemetrystats
 
 import cmd.internal.telemetry.counter

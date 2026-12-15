@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build gccgo
 
-// X 0.0.1 — src/cmd/cgo/internal/test/issue9400/gccgo.x
+// X 0.0.2 — src/cmd/cgo/internal/test/issue9400/gccgo.x
 module issue9400
 
 import runtime

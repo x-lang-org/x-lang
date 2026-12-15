@@ -5,7 +5,7 @@
 // based on ChaCha8. It is used by both runtime and math/rand/v2
 // and must have minimal dependencies.
 
-// X 0.0.1 — src/internal/chacha8rand/chacha8.x
+// X 0.0.2 — src/internal/chacha8rand/chacha8.x
 module chacha8rand
 
 import internal.byteorder

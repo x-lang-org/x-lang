@@ -5,7 +5,7 @@
 // (cmd/dist must not import go/build because we do not want it to be
 // sensitive to the specific version of go/build present in $GOROOT_BOOTSTRAP.)
 
-// X 0.0.1 — src/cmd/dist/imports.x
+// X 0.0.2 — src/cmd/dist/imports.x
 module main
 
 import bufio

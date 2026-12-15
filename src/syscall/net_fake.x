@@ -4,7 +4,7 @@
 // Fake networking for js/wasm and wasip1/wasm.
 //x:build js || wasip1
 
-// X 0.0.1 — src/syscall/net_fake.x
+// X 0.0.2 — src/syscall/net_fake.x
 module syscall
 
 export const AF_UNSPEC = 0

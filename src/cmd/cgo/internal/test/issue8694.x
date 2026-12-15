@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !android && !((ppc64 || ppc64le) && internal)
 
-// X 0.0.1 — src/cmd/cgo/internal/test/issue8694.x
+// X 0.0.2 — src/cmd/cgo/internal/test/issue8694.x
 module cgotest
 
 import "C" as c

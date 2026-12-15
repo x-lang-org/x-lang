@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !(darwin || freebsd || linux || netbsd || openbsd)
 
-// X 0.0.1 — src/internal/sysinfo/cpuinfo_stub.x
+// X 0.0.2 — src/internal/sysinfo/cpuinfo_stub.x
 module sysinfo
 
 function os_cpu_info_name() -> string {

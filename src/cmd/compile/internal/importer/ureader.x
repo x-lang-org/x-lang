@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // package importer implements package reading for gc-generated object files.
 
-// X 0.0.1 — src/cmd/compile/internal/importer/ureader.x
+// X 0.0.2 — src/cmd/compile/internal/importer/ureader.x
 module importer
 
 import cmp
@@ -14,7 +14,7 @@ import cmd.compile.internal.syntax
 import cmd.compile.internal.types2
 import cmd.internal.src
 import internal.pkgbits
-import go.constant
+import x.constant
 
 struct PkgReader {
     export pkg_decoder: pkgbits::PkgDecoder,

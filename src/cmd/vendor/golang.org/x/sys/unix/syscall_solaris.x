@@ -9,7 +9,7 @@
 // it in our own nicer implementation, either here or in
 // syscall_solaris.go or syscall_unix.go.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/syscall_solaris.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/syscall_solaris.x
 module unix
 
 import fmt

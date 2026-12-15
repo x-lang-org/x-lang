@@ -10,7 +10,7 @@
 //
 // Each level includes the earlier output as well.
 
-// X 0.0.1 — src/cmd/compile/internal/liveness/plive.x
+// X 0.0.2 — src/cmd/compile/internal/liveness/plive.x
 module liveness
 
 import cmp

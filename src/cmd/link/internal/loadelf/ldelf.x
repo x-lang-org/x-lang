@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package loadelf implements an ELF file reader.
 
-// X 0.0.1 — src/cmd/link/internal/loadelf/ldelf.x
+// X 0.0.2 — src/cmd/link/internal/loadelf/ldelf.x
 module loadelf
 
 import bytes

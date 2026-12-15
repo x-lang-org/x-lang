@@ -6,12 +6,12 @@
 //
 // This package should not use features of the analysis API other than [Edit].
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/internal/refactor/refactor.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/internal/refactor/refactor.x
 module refactor
 
 import fmt
-import go.token
-import go.types
+import x.token
+import x.types
 
 // fresh_name returns the name of an identifier that is undefined
 // at the specified position, based on the preferred name.

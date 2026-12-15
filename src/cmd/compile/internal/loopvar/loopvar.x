@@ -4,7 +4,7 @@
 // Package loopvar applies the proper variable capture, according
 // to experiment, flags, language version, etc.
 
-// X 0.0.1 — src/cmd/compile/internal/loopvar/loopvar.x
+// X 0.0.2 — src/cmd/compile/internal/loopvar/loopvar.x
 module loopvar
 
 import cmd.compile.internal.base

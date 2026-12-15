@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // The deadlocals pass removes assignments to unused local variables.
 
-// X 0.0.1 — src/cmd/compile/internal/deadlocals/deadlocals.x
+// X 0.0.2 — src/cmd/compile/internal/deadlocals/deadlocals.x
 module deadlocals
 
 import cmd.compile.internal.base
@@ -11,7 +11,7 @@ import cmd.compile.internal.ir
 import cmd.compile.internal.types
 import cmd.internal.src
 import fmt
-import go.constant
+import x.constant
 
 // funcs applies the deadlocals pass to fns.
 export function funcs(fns: [&ir::Func]) {

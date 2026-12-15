@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package vet implements the “go vet” and “go fix” commands.
 
-// X 0.0.1 — src/cmd/go/internal/vet/vet.x
+// X 0.0.2 — src/cmd/go/internal/vet/vet.x
 module vet
 
 import archive.zip

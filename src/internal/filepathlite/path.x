@@ -6,7 +6,7 @@
 //
 // Tests for these functions are in path/filepath.
 
-// X 0.0.1 — src/internal/filepathlite/path.x
+// X 0.0.2 — src/internal/filepathlite/path.x
 module filepathlite
 
 import errors

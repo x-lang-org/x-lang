@@ -24,7 +24,7 @@
 // For really small sizes, alignment constraints force the
 // overhead higher.
 
-// X 0.0.1 — src/runtime/_mkmalloc/mksizeclasses.x
+// X 0.0.2 — src/runtime/_mkmalloc/mksizeclasses.x
 module main
 
 import bytes

@@ -11,5 +11,5 @@
 // and not subject to the Go 1 compatibility promise.
 // It only exists when building with the GOEXPERIMENT=runtimesecret environment variable set.
 
-// X 0.0.1 — src/runtime/secret/doc.x
+// X 0.0.2 — src/runtime/secret/doc.x
 module secret

@@ -59,5 +59,5 @@
 // For more information, see https://golang.org/doc/asm.
 // 
 
-// X 0.0.1 — src/cmd/asm/doc.x
+// X 0.0.2 — src/cmd/asm/doc.x
 module main

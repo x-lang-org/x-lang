@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build mips64 || mips64le
 
-// X 0.0.1 — src/internal/runtime/atomic/atomic_mips64x.x
+// X 0.0.2 — src/internal/runtime/atomic/atomic_mips64x.x
 module atomic
 
 import unsafe

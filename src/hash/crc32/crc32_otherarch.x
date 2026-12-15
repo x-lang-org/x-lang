@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !amd64 && !s390x && !ppc64le && !arm64 && !loong64
 
-// X 0.0.1 — src/hash/crc32/crc32_otherarch.x
+// X 0.0.2 — src/hash/crc32/crc32_otherarch.x
 module crc32
 
 import unsafe as _

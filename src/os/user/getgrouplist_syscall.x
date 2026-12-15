@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !osusergo && darwin
 
-// X 0.0.1 — src/os/user/getgrouplist_syscall.x
+// X 0.0.2 — src/os/user/getgrouplist_syscall.x
 module user
 
 import internal.syscall.unix

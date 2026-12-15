@@ -2,7 +2,7 @@
 // To change the information in this file, edit the cgoEnabled and/or firstClass
 // maps in cmd/dist/build.go, then run 'go generate internal/platform'.
 
-// X 0.0.1 — src/internal/platform/zosarch.x
+// X 0.0.2 — src/internal/platform/zosarch.x
 module platform
 
 // list is the list of all valid GOOS/GOARCH combinations,

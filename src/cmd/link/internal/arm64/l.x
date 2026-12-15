@@ -28,7 +28,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-// X 0.0.1 — src/cmd/link/internal/arm64/l.x
+// X 0.0.2 — src/cmd/link/internal/arm64/l.x
 module arm64
 
 const MAX_ALIGN = 32

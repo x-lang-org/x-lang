@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build amd64 && goexperiment.simd && !boringcrypto
 
-// X 0.0.1 — src/cmd/compile/internal/amd64/versions_simd_test.x
+// X 0.0.2 — src/cmd/compile/internal/amd64/versions_simd_test.x
 module amd64_test
 
 import simd.archsimd

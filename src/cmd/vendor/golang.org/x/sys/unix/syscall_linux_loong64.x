@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build loong64 && linux
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/syscall_linux_loong64.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/syscall_linux_loong64.x
 module unix
 
 import unsafe

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build js && wasm
 
-// X 0.0.1 — src/time/zoneinfo_js.x
+// X 0.0.2 — src/time/zoneinfo_js.x
 module time
 
 import internal.strconv

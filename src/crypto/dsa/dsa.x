@@ -11,7 +11,7 @@
 // bigger keys are not widely supported. Note that FIPS 186-5 no longer approves
 // DSA for signature generation.
 
-// X 0.0.1 — src/crypto/dsa/dsa.x
+// X 0.0.2 — src/crypto/dsa/dsa.x
 module dsa
 
 import errors

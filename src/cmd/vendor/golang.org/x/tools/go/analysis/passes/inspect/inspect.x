@@ -26,7 +26,7 @@
 //		return nil, nil
 //	}
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/inspect/inspect.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/inspect/inspect.x
 module inspect
 
 import reflect

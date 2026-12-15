@@ -4,7 +4,7 @@
 // Package compare contains code for generating comparison
 // routines for structs, strings and interfaces.
 
-// X 0.0.1 — src/cmd/compile/internal/compare/compare.x
+// X 0.0.2 — src/cmd/compile/internal/compare/compare.x
 module compare
 
 import cmd.compile.internal.base

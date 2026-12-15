@@ -11,7 +11,7 @@
 // functions are implemented by the compiler depends on the
 // architecture and the Go release.
 
-// X 0.0.1 — src/math/bits/bits.x
+// X 0.0.2 — src/math/bits/bits.x
 module bits
 
 import unsafe as _

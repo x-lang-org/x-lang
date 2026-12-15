@@ -8,7 +8,7 @@
 // temporary files that have been edited but not yet saved into their
 // final locations.
 
-// X 0.0.1 — src/cmd/go/internal/fsys/fsys.x
+// X 0.0.2 — src/cmd/go/internal/fsys/fsys.x
 module fsys
 
 import cmd.x.internal.str

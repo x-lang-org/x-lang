@@ -7,7 +7,7 @@
 // This package is shared by the standard library (which vendors it)
 // and x/net/http2. It comes with no API stability promise.
 
-// X 0.0.1 — src/vendor/golang.org/x/net/http/httpguts/guts.x
+// X 0.0.2 — src/vendor/golang.org/x/net/http/httpguts/guts.x
 module httpguts
 
 import net.textproto

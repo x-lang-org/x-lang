@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix
 
-// X 0.0.1 — src/net/conf_test.x
+// X 0.0.2 — src/net/conf_test.x
 module net
 
 import io.fs

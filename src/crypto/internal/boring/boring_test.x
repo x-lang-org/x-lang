@@ -4,7 +4,7 @@
 // Most functionality in this package is tested by replacing existing code
 // and inheriting that code's tests.
 
-// X 0.0.1 — src/crypto/internal/boring/boring_test.x
+// X 0.0.2 — src/crypto/internal/boring/boring_test.x
 module boring
 
 import testing

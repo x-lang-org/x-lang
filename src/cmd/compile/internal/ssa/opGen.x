@@ -1,6 +1,6 @@
 // Code generated from _gen/*Ops.go using 'go generate'; DO NOT EDIT.
 
-// X 0.0.1 — src/cmd/compile/internal/ssa/opGen.x
+// X 0.0.2 — src/cmd/compile/internal/ssa/opGen.x
 module ssa
 
 import cmd.internal.obj

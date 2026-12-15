@@ -6,14 +6,14 @@
 // one without the other. Determine if we can factor out functionality
 // in a public API. See also #11844 for context.
 
-// X 0.0.1 — src/cmd/gofmt/internal.x
+// X 0.0.2 — src/cmd/gofmt/internal.x
 module main
 
 import bytes
-import go.ast
-import go.parser
-import go.printer
-import go.token
+import x.ast
+import x.parser
+import x.printer
+import x.token
 import strings
 
 // parse parses src, which was read from the named file,

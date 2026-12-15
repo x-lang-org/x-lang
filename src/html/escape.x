@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package html provides functions for escaping and unescaping HTML text.
 
-// X 0.0.1 — src/html/escape.x
+// X 0.0.2 — src/html/escape.x
 module html
 
 import strings

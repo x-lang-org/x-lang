@@ -4,7 +4,7 @@
 // Package cpu implements processor feature detection
 // used by the Go standard library.
 
-// X 0.0.1 — src/internal/cpu/cpu.x
+// X 0.0.2 — src/internal/cpu/cpu.x
 module cpu
 
 import unsafe as _

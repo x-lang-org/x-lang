@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build wasip1
 
-// X 0.0.1 — src/syscall/fs_wasip1_test.x
+// X 0.0.2 — src/syscall/fs_wasip1_test.x
 module syscall_test
 
 import syscall

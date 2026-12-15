@@ -6,5 +6,5 @@
 // for a number of future versions, APIs exposed by crypto/internal/fips140deps/...
 // must not be changed until the modules that use them are no longer supported.
 
-// X 0.0.1 — src/crypto/internal/fips140deps/fipsdeps.x
+// X 0.0.2 — src/crypto/internal/fips140deps/fipsdeps.x
 module fipsdeps

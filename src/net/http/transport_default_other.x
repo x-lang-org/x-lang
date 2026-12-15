@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !wasm
 
-// X 0.0.1 — src/net/http/transport_default_other.x
+// X 0.0.2 — src/net/http/transport_default_other.x
 module http
 
 import context

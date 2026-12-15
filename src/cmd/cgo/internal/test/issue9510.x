@@ -5,7 +5,7 @@
 // Test that we can link together two different cgo packages that both
 // use the same libgcc function.
 
-// X 0.0.1 — src/cmd/cgo/internal/test/issue9510.x
+// X 0.0.2 — src/cmd/cgo/internal/test/issue9510.x
 module cgotest
 
 import runtime

@@ -16,7 +16,7 @@
 // After that, the go command will send a stream of [Request] messages and the
 // subprocess should reply to each [Request] with a [Response] message.
 
-// X 0.0.1 — src/cmd/go/internal/cacheprog/cacheprog.x
+// X 0.0.2 — src/cmd/go/internal/cacheprog/cacheprog.x
 module cacheprog
 
 import io

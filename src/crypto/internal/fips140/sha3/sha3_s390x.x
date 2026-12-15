@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !purego
 
-// X 0.0.1 — src/crypto/internal/fips140/sha3/sha3_s390x.x
+// X 0.0.2 — src/crypto/internal/fips140/sha3/sha3_s390x.x
 module sha3
 
 import crypto.internal.fips140.subtle

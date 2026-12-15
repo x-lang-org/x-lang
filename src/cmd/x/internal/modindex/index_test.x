@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/go/internal/modindex/index_test.x
+// X 0.0.2 — src/cmd/go/internal/modindex/index_test.x
 module modindex
 
 import encoding.hex
 import encoding.json
-import go.build
+import x.build
 import internal.diff
 import path.filepath
 import reflect

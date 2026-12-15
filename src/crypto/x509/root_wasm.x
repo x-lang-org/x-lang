@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build wasm
 
-// X 0.0.1 — src/crypto/x509/root_wasm.x
+// X 0.0.2 — src/crypto/x509/root_wasm.x
 module x509
 
 // Possible certificate files; stop after finding one.

@@ -2,10 +2,10 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/internal/typeparams/free.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/internal/typeparams/free.x
 module typeparams
 
-import go.types
+import x.types
 
 // Free is a memoization of the set of free type parameters within a
 // type. It makes a sequence of calls to `Free.has` for overlapping

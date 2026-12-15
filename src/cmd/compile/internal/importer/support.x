@@ -3,12 +3,12 @@
 // license that can be found in the LICENSE file.
 // This file implements support functionality for iimport.go.
 
-// X 0.0.1 — src/cmd/compile/internal/importer/support.x
+// X 0.0.2 — src/cmd/compile/internal/importer/support.x
 module importer
 
 import cmd.compile.internal.base
 import cmd.compile.internal.types2
-import go.token
+import x.token
 import internal.pkgbits
 
 function assert(p: boolean) {

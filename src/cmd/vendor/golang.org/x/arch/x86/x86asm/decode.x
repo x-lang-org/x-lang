@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Table-driven decoding of x86 instructions.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/arch/x86/x86asm/decode.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/arch/x86/x86asm/decode.x
 module x86asm
 
 import encoding.binary

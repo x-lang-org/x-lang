@@ -3,10 +3,10 @@
 // license that can be found in the LICENSE file.
 //x:build go1.23
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/ast/inspector/iter.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/ast/inspector/iter.x
 module inspector
 
-import go.ast
+import x.ast
 import iter
 
 // Inspector.preorder_seq returns an iterator that visits all the

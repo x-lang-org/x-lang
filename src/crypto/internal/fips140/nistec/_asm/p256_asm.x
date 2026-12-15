@@ -8,7 +8,7 @@
 // https://link.springer.com/article/10.1007%2Fs13389-014-0090-x
 // https://eprint.iacr.org/2013/816.pdf
 
-// X 0.0.1 — src/crypto/internal/fips140/nistec/_asm/p256_asm.x
+// X 0.0.2 — src/crypto/internal/fips140/nistec/_asm/p256_asm.x
 module main
 
 import os

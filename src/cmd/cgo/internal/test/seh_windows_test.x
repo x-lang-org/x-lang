@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build cgo && windows
 
-// X 0.0.1 — src/cmd/cgo/internal/test/seh_windows_test.x
+// X 0.0.2 — src/cmd/cgo/internal/test/seh_windows_test.x
 module cgotest
 
 import testing

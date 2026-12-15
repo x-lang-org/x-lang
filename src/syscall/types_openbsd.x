@@ -8,7 +8,7 @@
 // +godefs map struct_in_addr [4]byte /* in_addr */
 // +godefs map struct_in6_addr [16]byte /* in6_addr */
 
-// X 0.0.1 — src/syscall/types_openbsd.x
+// X 0.0.2 — src/syscall/types_openbsd.x
 module syscall
 
 import "C" as c

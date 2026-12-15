@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/unicode/utf8/example_test.x
+// X 0.0.2 — src/unicode/utf8/example_test.x
 module utf8_test
 
 import fmt

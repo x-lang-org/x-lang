@@ -4,7 +4,7 @@
 // Minimal copy from internal/cpu and runtime to make sysctl calls.
 //x:build darwin && arm64 && gc
 
-// X 0.0.1 — src/vendor/golang.org/x/sys/cpu/syscall_darwin_arm64_gc.x
+// X 0.0.2 — src/vendor/golang.org/x/sys/cpu/syscall_darwin_arm64_gc.x
 module cpu
 
 import syscall

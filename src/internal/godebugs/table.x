@@ -5,7 +5,7 @@
 // for use by a variety of other packages, including internal/godebug,
 // runtime, runtime/metrics, and cmd/go/internal/load.
 
-// X 0.0.1 — src/internal/godebugs/table.x
+// X 0.0.2 — src/internal/godebugs/table.x
 module godebugs
 
 // An Info describes a single known GODEBUG setting.

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // SHA512 hash algorithm. See FIPS 180-4.
 
-// X 0.0.1 — src/crypto/sha512/sha512_test.x
+// X 0.0.2 — src/crypto/sha512/sha512_test.x
 module sha512
 
 import bytes

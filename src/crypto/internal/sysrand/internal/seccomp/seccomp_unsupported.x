@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !linux || !cgo
 
-// X 0.0.1 — src/crypto/internal/sysrand/internal/seccomp/seccomp_unsupported.x
+// X 0.0.2 — src/crypto/internal/sysrand/internal/seccomp/seccomp_unsupported.x
 module seccomp
 
 import errors

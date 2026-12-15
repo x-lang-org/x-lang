@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build aix || solaris
 
-// X 0.0.1 — src/internal/syscall/unix/at_libc.x
+// X 0.0.2 — src/internal/syscall/unix/at_libc.x
 module unix
 
 import syscall

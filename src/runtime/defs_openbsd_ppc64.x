@@ -7,7 +7,7 @@
 //
 // Then converted to the form used by the runtime.
 
-// X 0.0.1 — src/runtime/defs_openbsd_ppc64.x
+// X 0.0.2 — src/runtime/defs_openbsd_ppc64.x
 module runtime
 
 import unsafe

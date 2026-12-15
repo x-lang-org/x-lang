@@ -101,7 +101,7 @@
 //
 // See the "Security Considerations" section in [encoding/json/v2].
 
-// X 0.0.1 — src/encoding/json/jsontext/doc.x
+// X 0.0.2 — src/encoding/json/jsontext/doc.x
 module jsontext
 
 // RequireKeyedLiterals can be embedded in a struct to require keyed literals.

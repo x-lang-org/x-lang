@@ -9,7 +9,7 @@
 // Each mcentral is two lists of mspans: those with free objects (c->nonempty)
 // and those that are completely allocated (c->empty).
 
-// X 0.0.1 — src/runtime/mcentral.x
+// X 0.0.2 — src/runtime/mcentral.x
 module runtime
 
 import internal.runtime.atomic

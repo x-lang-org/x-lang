@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build darwin && !ios
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/ptrace_darwin.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/ptrace_darwin.x
 module unix
 
 function ptrace(request: integer, pid: integer, addr: uintptr, data: uintptr) -> Error {

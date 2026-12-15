@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/compress/flate/level4.x
+// X 0.0.2 — src/compress/flate/level4.x
 module flate
 
 // Level 4 uses two tables, one for short (4 bytes) and one for long (7 bytes) matches.

@@ -20,7 +20,7 @@
 // inject any necessary functions from std.
 // TODO: Generate this
 
-// X 0.0.1 — src/runtime/import_test.x
+// X 0.0.2 — src/runtime/import_test.x
 module runtime_test
 
 import fmt

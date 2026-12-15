@@ -4,7 +4,7 @@
 //x:build go1.27 && !fips140v1.0
 // The implementation is adapted from filippo.io/torchwood v0.10.0.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/mod/sumdb/note/mldsa.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/mod/sumdb/note/mldsa.x
 module note
 
 import crypto.mldsa

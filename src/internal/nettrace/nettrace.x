@@ -6,7 +6,7 @@
 // net/http/httptrace package and has no stable API exposed to end
 // users.
 
-// X 0.0.1 — src/internal/nettrace/nettrace.x
+// X 0.0.2 — src/internal/nettrace/nettrace.x
 module nettrace
 
 // TraceKey is a context.Context Value key. Its associated value should

@@ -4,7 +4,7 @@
 // This file contains data types that all implementations of the trace format
 // parser need to provide to the rest of the package.
 
-// X 0.0.1 — src/internal/trace/base.x
+// X 0.0.2 — src/internal/trace/base.x
 module trace
 
 import fmt

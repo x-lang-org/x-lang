@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build freebsd
 
-// X 0.0.1 — src/runtime/vdso_freebsd.x
+// X 0.0.2 — src/runtime/vdso_freebsd.x
 module runtime
 
 import internal.runtime.atomic

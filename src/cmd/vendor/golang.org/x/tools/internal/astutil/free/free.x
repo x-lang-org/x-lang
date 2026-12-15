@@ -6,11 +6,11 @@
 // heuristic because of the T{f: x} ambiguity, in which f may or may
 // not be a lexical reference depending on whether T is a struct type.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/internal/astutil/free/free.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/internal/astutil/free/free.x
 module free
 
-import go.ast
-import go.token
+import x.ast
+import x.token
 
 // names computes an approximation to the set of free names of the AST
 // at node n based solely on syntax.

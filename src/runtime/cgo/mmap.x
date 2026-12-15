@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (linux && (amd64 || arm64 || loong64)) || (freebsd && amd64)
 
-// X 0.0.1 — src/runtime/cgo/mmap.x
+// X 0.0.2 — src/runtime/cgo/mmap.x
 module cgo
 
 import unsafe as _

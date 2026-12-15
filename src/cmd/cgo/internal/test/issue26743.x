@@ -5,7 +5,7 @@
 // Issue 26743: typedef of uint leads to inconsistent typedefs error.
 // No runtime test; just make sure it compiles.
 
-// X 0.0.1 — src/cmd/cgo/internal/test/issue26743.x
+// X 0.0.2 — src/cmd/cgo/internal/test/issue26743.x
 module cgotest
 
 import cmd.cgo.internal.test.issue26743 as _

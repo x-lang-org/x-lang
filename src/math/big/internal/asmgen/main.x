@@ -12,7 +12,7 @@
 //
 //	go generate math/big
 
-// X 0.0.1 — src/math/big/internal/asmgen/main.x
+// X 0.0.2 — src/math/big/internal/asmgen/main.x
 module asmgen
 
 let arches: [&Arch] = [

@@ -3,10 +3,10 @@
 // license that can be found in the LICENSE file.
 // This file implements a cache of method sets.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/types/typeutil/methodsetcache.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/types/typeutil/methodsetcache.x
 module typeutil
 
-import go.types
+import x.types
 import sync
 
 // A MethodSetCache records the method set of each type T for which

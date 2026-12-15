@@ -6,7 +6,7 @@
 // This package does not have any special handling for non-reflexive keys
 // (keys k where k != k), such as floating-point NaNs.
 
-// X 0.0.1 — src/maps/maps.x
+// X 0.0.2 — src/maps/maps.x
 module maps
 
 import unsafe as _

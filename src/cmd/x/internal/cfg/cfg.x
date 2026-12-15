@@ -4,13 +4,13 @@
 // Package cfg holds configuration shared by multiple parts
 // of the go command.
 
-// X 0.0.1 — src/cmd/go/internal/cfg/cfg.x
+// X 0.0.2 — src/cmd/go/internal/cfg/cfg.x
 module cfg
 
 import bytes
 import context
 import fmt
-import go.build
+import x.build
 import internal.buildcfg
 import internal.cfg
 import internal.platform

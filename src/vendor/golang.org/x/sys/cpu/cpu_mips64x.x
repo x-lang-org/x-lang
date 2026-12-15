@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build mips64 || mips64le
 
-// X 0.0.1 — src/vendor/golang.org/x/sys/cpu/cpu_mips64x.x
+// X 0.0.2 — src/vendor/golang.org/x/sys/cpu/cpu_mips64x.x
 module cpu
 
 import unsafe as _

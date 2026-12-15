@@ -8,7 +8,7 @@
 // GOARCH=386 go tool cgo -cdefs defs_netbsd.go defs_netbsd_386.go >defs_netbsd_386.h
 // 
 
-// X 0.0.1 — src/runtime/defs_netbsd_386.x
+// X 0.0.2 — src/runtime/defs_netbsd_386.x
 module runtime
 
 import "C" as c

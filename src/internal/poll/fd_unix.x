@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix || (js && wasm) || wasip1
 
-// X 0.0.1 — src/internal/poll/fd_unix.x
+// X 0.0.2 — src/internal/poll/fd_unix.x
 module poll
 
 import internal.strconv

@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/internal/typesinternal/fx.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/internal/typesinternal/fx.x
 module typesinternal
 
-import go.ast
-import go.token
-import go.types
+import x.ast
+import x.token
+import x.types
 
 // no_effects reports whether the expression has no side effects, i.e., it
 // does not modify the memory state. This function is conservative: it may

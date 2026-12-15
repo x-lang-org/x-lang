@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix || (js && wasm)
 
-// X 0.0.1 — src/os/file_open_unix.x
+// X 0.0.2 — src/os/file_open_unix.x
 module os
 
 import internal.poll

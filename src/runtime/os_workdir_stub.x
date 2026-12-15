@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build darwin && !(ios && arm64)
 
-// X 0.0.1 — src/runtime/os_workdir_stub.x
+// X 0.0.2 — src/runtime/os_workdir_stub.x
 module runtime
 
 import unsafe as _

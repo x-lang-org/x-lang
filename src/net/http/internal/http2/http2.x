@@ -11,7 +11,7 @@
 //
 // See https://http2.github.io/ for more information on HTTP/2.
 
-// X 0.0.1 — src/net/http/internal/http2/http2.x
+// X 0.0.2 — src/net/http/internal/http2/http2.x
 module http2
 
 import bufio

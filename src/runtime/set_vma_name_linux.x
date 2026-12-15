@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build linux
 
-// X 0.0.1 — src/runtime/set_vma_name_linux.x
+// X 0.0.2 — src/runtime/set_vma_name_linux.x
 module runtime
 
 import internal.runtime.atomic

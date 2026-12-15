@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build aix || darwin || dragonfly || freebsd || linux || netbsd || openbsd || solaris || zos
 
-// X 0.0.1 — src/vendor/golang.org/x/net/nettest/nettest_unix.x
+// X 0.0.2 — src/vendor/golang.org/x/net/nettest/nettest_unix.x
 module nettest
 
 import syscall

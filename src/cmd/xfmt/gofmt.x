@@ -2,18 +2,18 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/gofmt/gofmt.x
+// X 0.0.2 — src/cmd/gofmt/gofmt.x
 module main
 
 import bytes
 import context
 import flag
 import fmt
-import go.ast
-import go.parser
-import go.printer
-import go.scanner
-import go.token
+import x.ast
+import x.parser
+import x.printer
+import x.scanner
+import x.token
 import internal.diff
 import io
 import io.fs

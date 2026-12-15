@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Build initialization (after flag parsing).
 
-// X 0.0.1 — src/cmd/go/internal/work/init.x
+// X 0.0.2 — src/cmd/go/internal/work/init.x
 module work
 
 import bytes

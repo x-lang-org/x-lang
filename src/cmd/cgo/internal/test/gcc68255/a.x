@@ -4,7 +4,7 @@
 // Test that it's OK to have C code that does nothing other than
 // initialize a global variable. This used to fail with gccgo.
 
-// X 0.0.1 — src/cmd/cgo/internal/test/gcc68255/a.x
+// X 0.0.2 — src/cmd/cgo/internal/test/gcc68255/a.x
 module gcc68255
 
 import "C" as c

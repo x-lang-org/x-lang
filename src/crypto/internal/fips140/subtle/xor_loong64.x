@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !purego
 
-// X 0.0.1 — src/crypto/internal/fips140/subtle/xor_loong64.x
+// X 0.0.2 — src/crypto/internal/fips140/subtle/xor_loong64.x
 module subtle
 
 import crypto.internal.fips140deps.cpu

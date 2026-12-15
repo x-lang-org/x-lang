@@ -2,11 +2,11 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/go/internal/base/tool.x
+// X 0.0.2 — src/cmd/go/internal/base/tool.x
 module base
 
 import fmt
-import go.build
+import x.build
 import os
 import path.filepath
 import cmd.x.internal.cfg

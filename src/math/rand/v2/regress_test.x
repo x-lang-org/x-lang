@@ -8,13 +8,13 @@
 // in the underlying code, find ways to fix them that do not affect the
 // outputs.
 
-// X 0.0.1 — src/math/rand/v2/regress_test.x
+// X 0.0.2 — src/math/rand/v2/regress_test.x
 module rand_test
 
 import bytes
 import flag
 import fmt
-import go.format
+import x.format
 import io
 import math.rand.v2 as .
 import os

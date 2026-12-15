@@ -6,7 +6,7 @@
 // See https://git-scm.com/docs/gitcredentials or run 'man gitcredentials' for
 // information on how to configure 'git credential'.
 
-// X 0.0.1 — src/cmd/go/internal/auth/gitauth.x
+// X 0.0.2 — src/cmd/go/internal/auth/gitauth.x
 module auth
 
 import bytes

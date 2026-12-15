@@ -10,7 +10,7 @@
 // handled and encoded according to SEC 1, Version 2.0, and invalid curve points
 // can't be represented.
 
-// X 0.0.1 — src/crypto/internal/fips140/nistec/nistec.x
+// X 0.0.2 — src/crypto/internal/fips140/nistec/nistec.x
 module nistec
 
 import crypto.internal.fips140.check as _

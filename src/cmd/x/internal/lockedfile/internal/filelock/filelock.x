@@ -5,7 +5,7 @@
 // locking. Calls to functions in this package on platforms that do not support
 // advisory locks will return errors for which IsNotSupported returns true.
 
-// X 0.0.1 — src/cmd/go/internal/lockedfile/internal/filelock/filelock.x
+// X 0.0.2 — src/cmd/go/internal/lockedfile/internal/filelock/filelock.x
 module filelock
 
 import io.fs

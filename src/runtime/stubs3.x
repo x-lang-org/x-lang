@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !aix && !darwin && !freebsd && !openbsd && !plan9 && !solaris && !wasip1
 
-// X 0.0.1 — src/runtime/stubs3.x
+// X 0.0.2 — src/runtime/stubs3.x
 module runtime
 
 //x:wasmimport gojs runtime.nanotime1

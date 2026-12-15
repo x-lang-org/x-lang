@@ -24,11 +24,11 @@
 // The Debug.m flag enables diagnostic output.  a single -m is useful for verifying
 // which calls get inlined or not, more is for debugging, and may go away at any point.
 
-// X 0.0.1 — src/cmd/compile/internal/inline/inl.x
+// X 0.0.2 — src/cmd/compile/internal/inline/inl.x
 module inline
 
 import fmt
-import go.constant
+import x.constant
 import internal.buildcfg
 import strconv
 import strings

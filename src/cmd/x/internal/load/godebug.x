@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/go/internal/load/godebug.x
+// X 0.0.2 — src/cmd/go/internal/load/godebug.x
 module load
 
 import errors
 import fmt
-import go.build
+import x.build
 import internal.godebugs
 import maps
 import sort

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build mips || mipsle
 
-// X 0.0.1 — src/internal/runtime/atomic/atomic_mipsx.x
+// X 0.0.2 — src/internal/runtime/atomic/atomic_mipsx.x
 module atomic
 
 import internal.cpu

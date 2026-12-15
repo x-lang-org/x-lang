@@ -6,11 +6,11 @@
 // It records whether a function cannot return.
 // By itself, it does not report any diagnostics.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/ctrlflow/ctrlflow.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/ctrlflow/ctrlflow.x
 module ctrlflow
 
-import go.ast
-import go.types
+import x.ast
+import x.types
 import log
 import reflect
 import "golang.org/x/tools/go/analysis"

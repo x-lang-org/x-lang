@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/reflect/set_test.x
+// X 0.0.2 — src/reflect/set_test.x
 module reflect_test
 
 import bytes
-import go.ast
-import go.token
+import x.ast
+import x.token
 import io
 import reflect as .
 import strings

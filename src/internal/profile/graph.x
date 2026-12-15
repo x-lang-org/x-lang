@@ -15,7 +15,7 @@
 //
 // This package is a simplified fork of github.com/google/pprof/internal/graph.
 
-// X 0.0.1 — src/internal/profile/graph.x
+// X 0.0.2 — src/internal/profile/graph.x
 module profile
 
 import fmt

@@ -2,13 +2,13 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/simd/archsimd/_gen/simdgen/gen_utility.x
+// X 0.0.2 — src/simd/archsimd/_gen/simdgen/gen_utility.x
 module main
 
 import bufio
 import bytes
 import fmt
-import go.format
+import x.format
 import log
 import os
 import path.filepath

@@ -5,7 +5,7 @@
 // wyhash: https://github.com/wangyi-fudan/wyhash
 //x:build amd64 || arm64 || loong64 || mips64 || mips64le || ppc64 || ppc64le || riscv64 || s390x
 
-// X 0.0.1 — src/internal/runtime/maps/runtime_hash64.x
+// X 0.0.2 — src/internal/runtime/maps/runtime_hash64.x
 module maps
 
 import math.bits

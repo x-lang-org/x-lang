@@ -4,7 +4,7 @@
 // Package cgrouptest provides best-effort helpers for running tests inside a
 // cgroup.
 
-// X 0.0.1 — src/internal/cgrouptest/cgrouptest_linux.x
+// X 0.0.2 — src/internal/cgrouptest/cgrouptest_linux.x
 module cgrouptest
 
 import fmt

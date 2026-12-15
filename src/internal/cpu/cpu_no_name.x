@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !386 && !amd64 && !ppc64 && !ppc64le
 
-// X 0.0.1 — src/internal/cpu/cpu_no_name.x
+// X 0.0.2 — src/internal/cpu/cpu_no_name.x
 module cpu
 
 import unsafe as _

@@ -2,10 +2,10 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/types/typeutil/ui.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/types/typeutil/ui.x
 module typeutil
 
-import go.types
+import x.types
 
 // intuitive_method_set returns the intuitive method set of a type T,
 // which is the set of methods you can call on an addressable value of

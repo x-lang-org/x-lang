@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !windows
 
-// X 0.0.1 — src/internal/testenv/testenv_notwin.x
+// X 0.0.2 — src/internal/testenv/testenv_notwin.x
 module testenv
 
 import fmt

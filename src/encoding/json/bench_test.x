@@ -8,7 +8,7 @@
 // and in-memory data structures.
 //x:build !goexperiment.jsonv2
 
-// X 0.0.1 — src/encoding/json/bench_test.x
+// X 0.0.2 — src/encoding/json/bench_test.x
 module json
 
 import bytes

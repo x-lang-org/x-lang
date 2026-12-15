@@ -5,7 +5,7 @@
 //
 // The testing/quick package is frozen and is not accepting new features.
 
-// X 0.0.1 — src/testing/quick/quick.x
+// X 0.0.2 — src/testing/quick/quick.x
 module quick
 
 import flag

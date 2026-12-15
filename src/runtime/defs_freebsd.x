@@ -10,7 +10,7 @@
 // GOARCH=arm go tool cgo -cdefs defs_freebsd.go >defs_freebsd_arm.h
 // 
 
-// X 0.0.1 — src/runtime/defs_freebsd.x
+// X 0.0.2 — src/runtime/defs_freebsd.x
 module runtime
 
 import "C" as c

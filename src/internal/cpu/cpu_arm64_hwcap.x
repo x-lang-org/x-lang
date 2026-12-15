@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build arm64 && linux
 
-// X 0.0.1 — src/internal/cpu/cpu_arm64_hwcap.x
+// X 0.0.2 — src/internal/cpu/cpu_arm64_hwcap.x
 module cpu
 
 import unsafe as _

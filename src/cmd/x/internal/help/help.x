@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package help implements the “go help” command.
 
-// X 0.0.1 — src/cmd/go/internal/help/help.x
+// X 0.0.2 — src/cmd/go/internal/help/help.x
 module help
 
 import bufio

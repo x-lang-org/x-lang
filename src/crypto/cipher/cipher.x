@@ -6,7 +6,7 @@
 // See https://csrc.nist.gov/groups/ST/toolkit/BCM/current_modes.html
 // and NIST Special Publication 800-38A.
 
-// X 0.0.1 — src/crypto/cipher/cipher.x
+// X 0.0.2 — src/crypto/cipher/cipher.x
 module cipher
 
 // A Block represents an implementation of block cipher

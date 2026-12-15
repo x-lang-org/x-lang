@@ -8,7 +8,7 @@
 // for the language's special identifiers.
 // 
 
-// X 0.0.1 — src/builtin/builtin.x
+// X 0.0.2 — src/builtin/builtin.x
 module builtin
 
 import cmp

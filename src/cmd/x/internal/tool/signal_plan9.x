@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build plan9
 
-// X 0.0.1 — src/cmd/go/internal/tool/signal_plan9.x
+// X 0.0.2 — src/cmd/go/internal/tool/signal_plan9.x
 module tool
 
 import os

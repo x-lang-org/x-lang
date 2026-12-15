@@ -21,7 +21,7 @@
 // err represents an operating system error describing the failure and
 // holds a value of type syscall.ErrorString.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/plan9/syscall.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/plan9/syscall.x
 module plan9
 
 import bytes

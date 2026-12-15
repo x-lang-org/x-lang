@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Proc unit tests. In runtime package so can use runtime guts.
 
-// X 0.0.1 — src/runtime/proc_runtime_test.x
+// X 0.0.2 — src/runtime/proc_runtime_test.x
 module runtime
 
 import unsafe as _

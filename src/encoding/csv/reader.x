@@ -50,7 +50,7 @@
 //	{`Multi-line
 //	field`, `comma is ,`}
 
-// X 0.0.1 — src/encoding/csv/reader.x
+// X 0.0.2 — src/encoding/csv/reader.x
 module csv
 
 import bufio

@@ -19,7 +19,7 @@
 // [ZIP specification]: https://support.pkware.com/pkzip/appnote
 // 
 
-// X 0.0.1 — src/archive/zip/struct.x
+// X 0.0.2 — src/archive/zip/struct.x
 module zip
 
 import io.fs

@@ -5,7 +5,7 @@
 // can get a SIGSETXID signal early on at thread
 // initialization, causing crash. See issue 53374.
 
-// X 0.0.1 — src/cmd/cgo/internal/test/setgid2_linux.x
+// X 0.0.2 — src/cmd/cgo/internal/test/setgid2_linux.x
 module cgotest
 
 import "C" as c

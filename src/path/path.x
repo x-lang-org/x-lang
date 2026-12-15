@@ -9,7 +9,7 @@
 // Windows paths with drive letters or backslashes; to manipulate
 // operating system paths, use the [path/filepath] package.
 
-// X 0.0.1 — src/path/path.x
+// X 0.0.2 — src/path/path.x
 module path
 
 import internal.bytealg

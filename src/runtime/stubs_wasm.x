@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/runtime/stubs_wasm.x
+// X 0.0.2 — src/runtime/stubs_wasm.x
 module runtime
 
 // pause sets SP to newsp and pauses the execution of Go's WebAssembly

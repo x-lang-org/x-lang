@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements printing of types.
 
-// X 0.0.1 — src/cmd/compile/internal/types2/typestring.x
+// X 0.0.2 — src/cmd/compile/internal/types2/typestring.x
 module types2
 
 import bytes

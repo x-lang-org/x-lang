@@ -7,7 +7,7 @@
 // those functions. These functions will never be called.
 //x:build !darwin && !plan9
 
-// X 0.0.1 — src/runtime/sigqueue_note.x
+// X 0.0.2 — src/runtime/sigqueue_note.x
 module runtime
 
 import unsafe as _

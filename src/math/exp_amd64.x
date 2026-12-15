@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build amd64
 
-// X 0.0.1 — src/math/exp_amd64.x
+// X 0.0.2 — src/math/exp_amd64.x
 module math
 
 import internal.cpu

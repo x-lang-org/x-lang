@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !race
 
-// X 0.0.1 — src/internal/race/norace.x
+// X 0.0.2 — src/internal/race/norace.x
 module race
 
 import internal.abi

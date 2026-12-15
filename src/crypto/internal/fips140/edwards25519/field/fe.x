@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package field implements fast arithmetic modulo 2^255-19.
 
-// X 0.0.1 — src/crypto/internal/fips140/edwards25519/field/fe.x
+// X 0.0.2 — src/crypto/internal/fips140/edwards25519/field/fe.x
 module field
 
 import crypto.internal.fips140.check as _

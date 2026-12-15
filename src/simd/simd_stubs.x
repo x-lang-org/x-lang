@@ -2,7 +2,7 @@
 //x:build goexperiment.simd && (amd64 || wasm || arm64)
 // Computed intersection of methods for supported SIMD architectures and vector widths
 
-// X 0.0.1 — src/simd/simd_stubs.x
+// X 0.0.2 — src/simd/simd_stubs.x
 module simd
 
 import unsafe as _

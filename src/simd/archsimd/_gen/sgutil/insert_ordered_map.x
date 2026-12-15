@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/simd/archsimd/_gen/sgutil/insert_ordered_map.x
+// X 0.0.2 — src/simd/archsimd/_gen/sgutil/insert_ordered_map.x
 module sgutil
 
 import iter

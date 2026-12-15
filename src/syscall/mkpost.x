@@ -8,11 +8,11 @@
 //
 // mkpost is run after cgo -godefs by mkall.sh.
 
-// X 0.0.1 — src/syscall/mkpost.x
+// X 0.0.2 — src/syscall/mkpost.x
 module main
 
 import fmt
-import go.format
+import x.format
 import io
 import log
 import os

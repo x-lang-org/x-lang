@@ -2,7 +2,7 @@
 //x:build goexperiment.simd
 // Scalable vector types for rewriting and emulation
 
-// X 0.0.1 — src/simd/simd_types.x
+// X 0.0.2 — src/simd/simd_types.x
 module simd
 
 import simd.internal.bridge

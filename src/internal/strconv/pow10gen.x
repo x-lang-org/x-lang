@@ -3,12 +3,12 @@
 // license that can be found in the LICENSE file.
 //x:build ignore
 
-// X 0.0.1 — src/internal/strconv/pow10gen.x
+// X 0.0.2 — src/internal/strconv/pow10gen.x
 module main
 
 import bytes
 import fmt
-import go.format
+import x.format
 import log
 import math.big
 import os

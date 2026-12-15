@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build cgo && !netgo && ((linux && !android) || netbsd || solaris)
 
-// X 0.0.1 — src/net/cgo_resnew.x
+// X 0.0.2 — src/net/cgo_resnew.x
 module net
 
 import "C" as c

@@ -8,7 +8,7 @@
 // GOARCH=amd64 go tool cgo -cdefs defs_solaris.go >defs_solaris_amd64.h
 // 
 
-// X 0.0.1 — src/runtime/defs_solaris.x
+// X 0.0.2 — src/runtime/defs_solaris.x
 module runtime
 
 import "C" as c

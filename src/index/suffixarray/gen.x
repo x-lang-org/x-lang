@@ -6,7 +6,7 @@
 // using different input types.
 // See the comment at the top of sais.go for details.
 
-// X 0.0.1 — src/index/suffixarray/gen.x
+// X 0.0.2 — src/index/suffixarray/gen.x
 module main
 
 import bytes

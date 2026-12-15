@@ -2,10 +2,10 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/compile/internal/syntax/type.x
+// X 0.0.2 — src/cmd/compile/internal/syntax/type.x
 module syntax
 
-import go.constant
+import x.constant
 
 // A Type represents a type of Go.
 // All types implement the Type interface.

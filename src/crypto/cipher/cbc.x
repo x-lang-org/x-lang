@@ -6,7 +6,7 @@
 // with the previous ciphertext block before applying the block cipher.
 // See NIST SP 800-38A, pp 10-11
 
-// X 0.0.1 — src/crypto/cipher/cbc.x
+// X 0.0.2 — src/crypto/cipher/cbc.x
 module cipher
 
 import bytes

@@ -29,7 +29,7 @@
 // like this:
 //   fun.blocks["entry"] or fun.values["deadval"]
 
-// X 0.0.1 — src/cmd/compile/internal/ssa/func_test.x
+// X 0.0.2 — src/cmd/compile/internal/ssa/func_test.x
 module ssa
 
 import cmd.compile.internal.types

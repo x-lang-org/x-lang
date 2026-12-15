@@ -4,7 +4,7 @@
 // Parallel cache.
 // This file is copied from cmd/go/internal/par.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/mod/sumdb/cache.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/mod/sumdb/cache.x
 module sumdb
 
 import sync

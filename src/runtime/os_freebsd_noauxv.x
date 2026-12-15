@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build freebsd && !arm
 
-// X 0.0.1 — src/runtime/os_freebsd_noauxv.x
+// X 0.0.2 — src/runtime/os_freebsd_noauxv.x
 module runtime
 
 function archauxv(tag: uintptr, val: uintptr) {

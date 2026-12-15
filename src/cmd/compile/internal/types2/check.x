@@ -3,12 +3,12 @@
 // license that can be found in the LICENSE file.
 // This file implements the Check function, which drives type-checking.
 
-// X 0.0.1 — src/cmd/compile/internal/types2/check.x
+// X 0.0.2 — src/cmd/compile/internal/types2/check.x
 module types2
 
 import cmd.compile.internal.syntax
 import fmt
-import go.constant
+import x.constant
 import internal.types.errors as .
 import os
 import strings

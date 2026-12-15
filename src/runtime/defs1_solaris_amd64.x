@@ -1,7 +1,7 @@
 // created by cgo -cdefs and then converted to Go
 // cgo -cdefs defs_solaris.go defs_solaris_amd64.go
 
-// X 0.0.1 — src/runtime/defs1_solaris_amd64.x
+// X 0.0.2 — src/runtime/defs1_solaris_amd64.x
 module runtime
 
 const EINTR = 0x4

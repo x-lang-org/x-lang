@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/compile/internal/inline/inlheur/analyze_func_callsites.x
+// X 0.0.2 — src/cmd/compile/internal/inline/inlheur/analyze_func_callsites.x
 module inlheur
 
 import cmd.compile.internal.ir
@@ -11,7 +11,7 @@ import cmd.compile.internal.typecheck
 import fmt
 import os
 import strings
-import go.constant
+import x.constant
 
 struct CallSiteAnalyzer {
     fn: &ir::Func,

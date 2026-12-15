@@ -4,7 +4,7 @@
 // Package subtle implements functions that are often useful in cryptographic
 // code but require careful thought to use correctly.
 
-// X 0.0.1 — src/crypto/subtle/constant_time.x
+// X 0.0.2 — src/crypto/subtle/constant_time.x
 module subtle
 
 import crypto.internal.constanttime

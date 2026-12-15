@@ -13,7 +13,7 @@
 // limitations under the License.
 // Implements methods to remove frames from profiles.
 
-// X 0.0.1 — src/cmd/vendor/github.com/google/pprof/profile/prune.x
+// X 0.0.2 — src/cmd/vendor/github.com/google/pprof/profile/prune.x
 module profile
 
 import fmt

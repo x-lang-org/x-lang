@@ -5,13 +5,13 @@
 // mkpreempt generates the asyncPreempt functions for each
 // architecture.
 
-// X 0.0.1 — src/runtime/mkpreempt.x
+// X 0.0.2 — src/runtime/mkpreempt.x
 module main
 
 import bytes
 import flag
 import fmt
-import go.format
+import x.format
 import io
 import log
 import os

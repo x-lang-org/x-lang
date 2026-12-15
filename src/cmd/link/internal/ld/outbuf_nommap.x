@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !unix && !windows
 
-// X 0.0.1 — src/cmd/link/internal/ld/outbuf_nommap.x
+// X 0.0.2 — src/cmd/link/internal/ld/outbuf_nommap.x
 module ld
 
 // OutBuf.mmap allocates an in-heap output buffer with the given size. It copies

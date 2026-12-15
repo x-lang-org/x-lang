@@ -2,11 +2,11 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/compile/internal/inline/inlheur/names.x
+// X 0.0.2 — src/cmd/compile/internal/inline/inlheur/names.x
 module inlheur
 
 import cmd.compile.internal.ir
-import go.constant
+import x.constant
 
 // NameFinder provides a set of "isXXX" query methods for clients to
 // ask whether a given AST node corresponds to a function, a constant

@@ -128,7 +128,7 @@
 //
 // [GODEBUG setting]: https://tip.golang.org/doc/godebug
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/cmd/bisect/main.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/cmd/bisect/main.x
 module main
 
 import context

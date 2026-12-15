@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix || js || wasip1 || windows
 
-// X 0.0.1 — src/net/sockaddr_posix.x
+// X 0.0.2 — src/net/sockaddr_posix.x
 module net
 
 import syscall

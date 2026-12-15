@@ -7,7 +7,7 @@
 // for details on using cgo.
 // 
 
-// X 0.0.1 — src/runtime/cgo/cgo.x
+// X 0.0.2 — src/runtime/cgo/cgo.x
 module cgo
 
 import "C" as c

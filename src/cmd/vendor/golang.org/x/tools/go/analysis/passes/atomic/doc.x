@@ -14,5 +14,5 @@
 //
 // which are not atomic.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/atomic/doc.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/atomic/doc.x
 module atomic

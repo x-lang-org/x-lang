@@ -208,7 +208,7 @@
 // [range loop]: https://go.dev/ref/spec#For_range
 // 
 
-// X 0.0.1 — src/iter/iter.x
+// X 0.0.2 — src/iter/iter.x
 module iter
 
 import internal.race

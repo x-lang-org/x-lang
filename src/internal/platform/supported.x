@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:generate go test . -run=^TestGenerated$ -fix
 
-// X 0.0.1 — src/internal/platform/supported.x
+// X 0.0.2 — src/internal/platform/supported.x
 module platform
 
 // An OSArch is a pair of GOOS and GOARCH values indicating a platform.

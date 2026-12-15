@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !plan9 && !js
 
-// X 0.0.1 — src/cmd/go/internal/tool/signal.x
+// X 0.0.2 — src/cmd/go/internal/tool/signal.x
 module tool
 
 import os

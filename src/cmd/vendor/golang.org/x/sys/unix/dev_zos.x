@@ -7,7 +7,7 @@
 //
 // The information below is extracted and adapted from <sys/stat.h> macros.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/dev_zos.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/dev_zos.x
 module unix
 
 import unsafe as _

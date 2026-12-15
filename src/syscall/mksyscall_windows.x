@@ -4,7 +4,7 @@
 //x:build ignore
 // mksyscall_windows wraps golang.org/x/sys/windows/mkwinsyscall.
 
-// X 0.0.1 — src/syscall/mksyscall_windows.x
+// X 0.0.2 — src/syscall/mksyscall_windows.x
 module main
 
 import bytes

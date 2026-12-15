@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build amd64 && (darwin || dragonfly || freebsd || linux || netbsd || openbsd || solaris)
 
-// X 0.0.1 — src/runtime/signal_amd64.x
+// X 0.0.2 — src/runtime/signal_amd64.x
 module runtime
 
 import internal.abi

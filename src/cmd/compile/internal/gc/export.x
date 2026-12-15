@@ -2,11 +2,11 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/compile/internal/gc/export.x
+// X 0.0.2 — src/cmd/compile/internal/gc/export.x
 module gc
 
 import fmt
-import go.constant
+import x.constant
 import cmd.compile.internal.base
 import cmd.compile.internal.ir
 import cmd.compile.internal.typecheck

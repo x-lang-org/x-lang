@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build windows || plan9 || (js && wasm) || wasip1
 
-// X 0.0.1 — src/internal/testenv/testenv_notunix.x
+// X 0.0.2 — src/internal/testenv/testenv_notunix.x
 module testenv
 
 import errors

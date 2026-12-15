@@ -4,10 +4,10 @@
 // Package framepointer defines an Analyzer that reports assembly code
 // that clobbers the frame pointer before saving it.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/framepointer/framepointer.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/framepointer/framepointer.x
 module framepointer
 
-import go.build
+import x.build
 import regexp
 import strings
 import unicode

@@ -5,7 +5,7 @@
 // This version used only for bootstrap (on this path we want
 // to avoid use of go:linkname as applied to variables).
 
-// X 0.0.1 — src/math/bits/bits_errors_bootstrap.x
+// X 0.0.2 — src/math/bits/bits_errors_bootstrap.x
 module bits
 
 import unsafe as _

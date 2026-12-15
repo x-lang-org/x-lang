@@ -5,7 +5,7 @@
 //
 // [FIPS 198-1]: https://doi.org/10.6028/NIST.FIPS.198-1
 
-// X 0.0.1 — src/crypto/internal/fips140/hmac/hmac.x
+// X 0.0.2 — src/crypto/internal/fips140/hmac/hmac.x
 module hmac
 
 import crypto.internal.fips140

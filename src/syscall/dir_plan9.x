@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Plan 9 directory marshaling. See intro(5).
 
-// X 0.0.1 — src/syscall/dir_plan9.x
+// X 0.0.2 — src/syscall/dir_plan9.x
 module syscall
 
 import errors

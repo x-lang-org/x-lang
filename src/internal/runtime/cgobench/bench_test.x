@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build cgo
 
-// X 0.0.1 — src/internal/runtime/cgobench/bench_test.x
+// X 0.0.2 — src/internal/runtime/cgobench/bench_test.x
 module cgobench_test
 
 import internal.runtime.cgobench

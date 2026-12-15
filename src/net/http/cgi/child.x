@@ -4,7 +4,7 @@
 // This file implements CGI from the perspective of a child
 // process.
 
-// X 0.0.1 — src/net/http/cgi/child.x
+// X 0.0.2 — src/net/http/cgi/child.x
 module cgi
 
 import bufio

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // go work sync
 
-// X 0.0.1 — src/cmd/go/internal/workcmd/sync.x
+// X 0.0.2 — src/cmd/go/internal/workcmd/sync.x
 module workcmd
 
 import cmd.x.internal.base

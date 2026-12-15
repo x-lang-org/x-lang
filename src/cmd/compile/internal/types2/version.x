@@ -2,11 +2,11 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/compile/internal/types2/version.x
+// X 0.0.2 — src/cmd/compile/internal/types2/version.x
 module types2
 
 import fmt
-import go.version
+import x.version
 import internal.goversion
 
 // A goVersion is a Go language version string of the form "go1.%d"

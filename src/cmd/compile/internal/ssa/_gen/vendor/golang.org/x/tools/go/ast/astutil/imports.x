@@ -3,12 +3,12 @@
 // license that can be found in the LICENSE file.
 // Package astutil contains common utilities for working with the Go AST.
 
-// X 0.0.1 — src/cmd/compile/internal/ssa/_gen/vendor/golang.org/x/tools/go/ast/astutil/imports.x
+// X 0.0.2 — src/cmd/compile/internal/ssa/_gen/vendor/golang.org/x/tools/go/ast/astutil/imports.x
 module astutil
 
 import fmt
-import go.ast
-import go.token
+import x.ast
+import x.token
 import strconv
 import strings
 

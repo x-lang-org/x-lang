@@ -3,13 +3,13 @@
 // license that can be found in the LICENSE file.
 // Package buildtag defines an Analyzer that checks build tags.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/buildtag/buildtag.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/buildtag/buildtag.x
 module buildtag
 
-import go.ast
-import go.build.constraint
-import go.parser
-import go.token
+import x.ast
+import x.build.constraint
+import x.parser
+import x.token
 import strings
 import unicode
 import "golang.org/x/tools/go/analysis"

@@ -10,12 +10,12 @@
 // An external version of these APIs is available in the
 // golang.org/x/exp/typeparams module.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/internal/typeparams/common.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/internal/typeparams/common.x
 module typeparams
 
-import go.ast
-import go.token
-import go.types
+import x.ast
+import x.token
+import x.types
 
 // unpack_index_expr extracts data from AST nodes that represent index
 // expressions.

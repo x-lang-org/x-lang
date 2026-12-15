@@ -3,5 +3,5 @@
 // license that can be found in the LICENSE file.
 //x:build linux && (386 || amd64 || mips || mipsle || mips64 || mipsle || ppc64 || ppc64le || ppc || s390x || sparc64)
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/syscall_linux_alarm.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/syscall_linux_alarm.x
 module unix

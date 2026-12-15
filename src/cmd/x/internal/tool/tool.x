@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package tool implements the “go tool” command.
 
-// X 0.0.1 — src/cmd/go/internal/tool/tool.x
+// X 0.0.2 — src/cmd/go/internal/tool/tool.x
 module tool
 
 import cmd.internal.telemetry.counter
@@ -12,7 +12,7 @@ import encoding.json
 import errors
 import flag
 import fmt
-import go.build
+import x.build
 import internal.platform
 import maps
 import os

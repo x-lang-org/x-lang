@@ -10,7 +10,7 @@
 //          changed (no 3-operand slice expressions). If that
 //          changes, alias needs to be updated for correctness.
 
-// X 0.0.1 — src/math/big/nat.x
+// X 0.0.2 — src/math/big/nat.x
 module big
 
 import internal.byteorder

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !(linux || (darwin && !ios) || dragonfly || freebsd || solaris || windows)
 
-// X 0.0.1 — src/net/sendfile_stub.x
+// X 0.0.2 — src/net/sendfile_stub.x
 module net
 
 import io

@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/dist/build.x
+// X 0.0.2 — src/cmd/dist/build.x
 module main
 
 import bytes
 import encoding.json
 import flag
 import fmt
-import go.build.constraint
+import x.build.constraint
 import io
 import io.fs
 import log

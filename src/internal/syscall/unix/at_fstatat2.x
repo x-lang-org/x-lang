@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build freebsd || (linux && (loong64 || mips64 || mips64le))
 
-// X 0.0.1 — src/internal/syscall/unix/at_fstatat2.x
+// X 0.0.2 — src/internal/syscall/unix/at_fstatat2.x
 module unix
 
 import syscall

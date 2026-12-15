@@ -14,7 +14,7 @@
 // Package symbolz symbolizes a profile using the output from the symbolz
 // service.
 
-// X 0.0.1 — src/cmd/vendor/github.com/google/pprof/internal/symbolz/symbolz.x
+// X 0.0.2 — src/cmd/vendor/github.com/google/pprof/internal/symbolz/symbolz.x
 module symbolz
 
 import bytes

@@ -38,5 +38,5 @@
 // and is only actively tested on that browser.
 // 
 
-// X 0.0.1 — src/cmd/trace/doc.x
+// X 0.0.2 — src/cmd/trace/doc.x
 module main

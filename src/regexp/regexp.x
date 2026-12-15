@@ -58,7 +58,7 @@
 //
 // (There are a few other methods that do not match this pattern.)
 
-// X 0.0.1 — src/regexp/regexp.x
+// X 0.0.2 — src/regexp/regexp.x
 module regexp
 
 import bytes

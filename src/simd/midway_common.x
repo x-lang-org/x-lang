@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build goexperiment.simd && (amd64 || arm64 || wasm)
 
-// X 0.0.1 — src/simd/midway_common.x
+// X 0.0.2 — src/simd/midway_common.x
 module simd
 
 import fmt

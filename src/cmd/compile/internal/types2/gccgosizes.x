@@ -4,7 +4,7 @@
 // This is a copy of the file generated during the gccgo build process.
 // Last update 2019-01-22.
 
-// X 0.0.1 — src/cmd/compile/internal/types2/gccgosizes.x
+// X 0.0.2 — src/cmd/compile/internal/types2/gccgosizes.x
 module types2
 
 let gccgo_arch_sizes: {string: &StdSizes} = {

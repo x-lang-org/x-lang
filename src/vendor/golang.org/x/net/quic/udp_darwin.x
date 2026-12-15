@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build darwin
 
-// X 0.0.1 — src/vendor/golang.org/x/net/quic/udp_darwin.x
+// X 0.0.2 — src/vendor/golang.org/x/net/quic/udp_darwin.x
 module quic
 
 import encoding.binary

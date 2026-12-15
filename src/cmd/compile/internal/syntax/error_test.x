@@ -25,7 +25,7 @@
 // token. If multiple error comments appear before a token, only
 // the last one is considered.
 
-// X 0.0.1 — src/cmd/compile/internal/syntax/error_test.x
+// X 0.0.2 — src/cmd/compile/internal/syntax/error_test.x
 module syntax
 
 import flag

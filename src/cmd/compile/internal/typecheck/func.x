@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/compile/internal/typecheck/func.x
+// X 0.0.2 — src/cmd/compile/internal/typecheck/func.x
 module typecheck
 
 import cmd.compile.internal.base
@@ -10,7 +10,7 @@ import cmd.compile.internal.ir
 import cmd.compile.internal.types
 import cmd.internal.src
 import fmt
-import go.constant
+import x.constant
 
 // make_dot_args package all the arguments that match a ... T parameter into a []T.
 export function make_dot_args(pos: src::XPos, typ: &types::Type, mutable args: [ir::Node]) -> ir::Node {

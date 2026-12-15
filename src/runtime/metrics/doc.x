@@ -592,5 +592,5 @@
 // for more detailed contention data.
 // 
 
-// X 0.0.1 — src/runtime/metrics/doc.x
+// X 0.0.2 — src/runtime/metrics/doc.x
 module metrics

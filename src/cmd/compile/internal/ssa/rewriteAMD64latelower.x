@@ -1,6 +1,6 @@
 // Code generated from _gen/AMD64latelower.rules using 'go generate'; DO NOT EDIT.
 
-// X 0.0.1 — src/cmd/compile/internal/ssa/rewriteAMD64latelower.x
+// X 0.0.2 — src/cmd/compile/internal/ssa/rewriteAMD64latelower.x
 module ssa
 
 import internal.buildcfg

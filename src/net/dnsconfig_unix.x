@@ -4,7 +4,7 @@
 //x:build !windows
 // Read system DNS config from /etc/resolv.conf
 
-// X 0.0.1 — src/net/dnsconfig_unix.x
+// X 0.0.2 — src/net/dnsconfig_unix.x
 module net
 
 import internal.bytealg

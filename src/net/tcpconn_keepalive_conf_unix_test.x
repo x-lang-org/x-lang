@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build aix || dragonfly || freebsd || illumos || linux || netbsd
 
-// X 0.0.1 — src/net/tcpconn_keepalive_conf_unix_test.x
+// X 0.0.2 — src/net/tcpconn_keepalive_conf_unix_test.x
 module net
 
 import syscall

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build ppc64 || ppc64le
 
-// X 0.0.1 — src/internal/runtime/atomic/atomic_ppc64x.x
+// X 0.0.2 — src/internal/runtime/atomic/atomic_ppc64x.x
 module atomic
 
 import unsafe

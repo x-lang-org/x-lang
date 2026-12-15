@@ -21,7 +21,7 @@
 // err represents an operating system error describing the failure and
 // holds a value of type syscall.Errno.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/syscall.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/syscall.x
 module unix
 
 import bytes

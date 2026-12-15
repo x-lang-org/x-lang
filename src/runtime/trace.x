@@ -178,7 +178,7 @@
 // we must behave as if the P was at some point stolen by the runtime, if the C thread
 // reenters Go with the same M (and thus, same P) once more.
 
-// X 0.0.1 — src/runtime/trace.x
+// X 0.0.2 — src/runtime/trace.x
 module runtime
 
 import internal.runtime.atomic

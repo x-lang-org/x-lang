@@ -1,4 +1,4 @@
-# X Programming Language (`x0.0.1`)
+# X Programming Language (`x0.0.2`)
 
 <p align="center">
   <img src="doc/x-logo.svg" alt="X Drone Logo" width="180" />
@@ -47,12 +47,12 @@ x test errors cmp slices
 
 ### Key Conventions
 
-| Concept | X (`x0.0.1`) |
+| Concept | X (`x0.0.2`) |
 |--------|--------------|
 | Source extension | `.x` |
 | CLI & formatter | `x`, `xfmt` |
 | Toolchain & packages | `src/cmd/x`, `src/cmd/xfmt` |
-| Module & workspace files | `x.mod` (`x 0.0.1`), `x.sum`, `x.work` |
+| Module & workspace files | `x.mod` (`x 0.0.2`), `x.sum`, `x.work` |
 | Default config file | `x.env` |
 | Environment variables | `XROOT`, `XPATH`, `XCACHE`, `XENV`, `XOS`, `XARCH`, `XTOOLCHAIN`, `XPROXY`, `XSUMDB` (with fallback compatibility) |
 | Compiler directives | `//x:build`, `//x:embed`, `//x:linkname`, `//x:noinline`, `//x:nosplit` |

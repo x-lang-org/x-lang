@@ -13,7 +13,7 @@
 // resources, or cause panics.
 // 
 
-// X 0.0.1 — src/debug/pe/file.x
+// X 0.0.2 — src/debug/pe/file.x
 module pe
 
 import bytes

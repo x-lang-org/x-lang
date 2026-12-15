@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Supporting definitions for os_uname.go on Solaris.
 
-// X 0.0.1 — src/cmd/internal/osinfo/os_solaris.x
+// X 0.0.2 — src/cmd/internal/osinfo/os_solaris.x
 module osinfo
 
 import syscall

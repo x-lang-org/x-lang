@@ -15,7 +15,7 @@
 // - A leading From line is permitted, as in mbox format (RFC 4155).
 // 
 
-// X 0.0.1 — src/net/mail/message.x
+// X 0.0.2 — src/net/mail/message.x
 module mail
 
 import bufio

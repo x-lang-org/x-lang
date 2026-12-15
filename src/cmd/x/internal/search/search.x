@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/go/internal/search/search.x
+// X 0.0.2 — src/cmd/go/internal/search/search.x
 module search
 
 import cmd.x.internal.base
@@ -11,7 +11,7 @@ import cmd.x.internal.fsys
 import cmd.x.internal.str
 import cmd.internal.pkgpattern
 import fmt
-import go.build
+import x.build
 import io.fs
 import os
 import path

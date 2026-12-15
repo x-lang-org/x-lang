@@ -8,7 +8,7 @@
 // GOARCH=arm go tool cgo -cdefs defs_netbsd.go defs_netbsd_arm.go >defs_netbsd_arm.h
 // 
 
-// X 0.0.1 — src/runtime/defs_netbsd_arm.x
+// X 0.0.2 — src/runtime/defs_netbsd_arm.x
 module runtime
 
 import "C" as c

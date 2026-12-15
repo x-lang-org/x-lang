@@ -284,5 +284,5 @@
 // sources, which may consume significant resources.
 // 
 
-// X 0.0.1 — src/encoding/gob/doc.x
+// X 0.0.2 — src/encoding/gob/doc.x
 module gob

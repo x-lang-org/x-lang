@@ -14,7 +14,7 @@
 //
 // If the object file format changes, they may (or may not) need to change.
 
-// X 0.0.1 — src/cmd/internal/goobj/objfile.x
+// X 0.0.2 — src/cmd/internal/goobj/objfile.x
 module goobj
 
 import cmd.internal.bio

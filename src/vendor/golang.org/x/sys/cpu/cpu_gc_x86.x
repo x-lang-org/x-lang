@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (386 || amd64 || amd64p32) && gc
 
-// X 0.0.1 — src/vendor/golang.org/x/sys/cpu/cpu_gc_x86.x
+// X 0.0.2 — src/vendor/golang.org/x/sys/cpu/cpu_gc_x86.x
 module cpu
 
 // cpuid is implemented in cpu_gc_x86.s for gc compiler

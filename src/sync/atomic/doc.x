@@ -50,7 +50,7 @@
 //
 // [the Go memory model]: https://go.dev/ref/mem
 
-// X 0.0.1 — src/sync/atomic/doc.x
+// X 0.0.2 — src/sync/atomic/doc.x
 module atomic
 
 import unsafe

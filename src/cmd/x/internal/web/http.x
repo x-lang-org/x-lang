@@ -7,7 +7,7 @@
 // to avoid needing to build net (and thus use cgo) during the
 // bootstrap process.
 
-// X 0.0.1 — src/cmd/go/internal/web/http.x
+// X 0.0.2 — src/cmd/go/internal/web/http.x
 module web
 
 import crypto.tls

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build cmd_go_bootstrap
 
-// X 0.0.1 — src/cmd/go/internal/telemetrystats/telemetrystats_bootstrap.x
+// X 0.0.2 — src/cmd/go/internal/telemetrystats/telemetrystats_bootstrap.x
 module telemetrystats
 
 export function increment() {

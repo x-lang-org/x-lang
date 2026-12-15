@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/os/export_freebsd_test.x
+// X 0.0.2 — src/os/export_freebsd_test.x
 module os
 
 import unsafe as _

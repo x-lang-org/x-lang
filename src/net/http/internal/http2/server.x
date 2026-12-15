@@ -21,7 +21,7 @@
 // the Handler ServeHTTP function means you're both done reading and
 // done writing, without a way to stop just one or the other.
 
-// X 0.0.1 — src/net/http/internal/http2/server.x
+// X 0.0.2 — src/net/http/internal/http2/server.x
 module http2
 
 import bufio

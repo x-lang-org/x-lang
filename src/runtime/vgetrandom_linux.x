@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build linux && (amd64 || arm64 || arm64be || ppc64 || ppc64le || loong64 || s390x)
 
-// X 0.0.1 — src/runtime/vgetrandom_linux.x
+// X 0.0.2 — src/runtime/vgetrandom_linux.x
 module runtime
 
 import internal.cpu

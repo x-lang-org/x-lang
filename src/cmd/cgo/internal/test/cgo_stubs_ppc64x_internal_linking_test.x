@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (ppc64 || ppc64le) && internal
 
-// X 0.0.1 — src/cmd/cgo/internal/test/cgo_stubs_ppc64x_internal_linking_test.x
+// X 0.0.2 — src/cmd/cgo/internal/test/cgo_stubs_ppc64x_internal_linking_test.x
 module cgotest
 
 import testing

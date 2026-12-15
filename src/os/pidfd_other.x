@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (unix && !linux) || (js && wasm) || wasip1 || windows
 
-// X 0.0.1 — src/os/pidfd_other.x
+// X 0.0.2 — src/os/pidfd_other.x
 module os
 
 import syscall

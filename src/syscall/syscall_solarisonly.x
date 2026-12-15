@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build solaris && !illumos
 
-// X 0.0.1 — src/syscall/syscall_solarisonly.x
+// X 0.0.2 — src/syscall/syscall_solarisonly.x
 module syscall
 
 // F_DUP2_FD_CLOEXEC has different values on Solaris and Illumos.

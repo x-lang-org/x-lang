@@ -4,7 +4,7 @@
 // Malloc profiling.
 // Patterned after tcmalloc's algorithms; shorter code.
 
-// X 0.0.1 — src/runtime/mprof.x
+// X 0.0.2 — src/runtime/mprof.x
 module runtime
 
 import internal.abi

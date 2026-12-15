@@ -164,7 +164,7 @@
 //
 // [encoding/json/v2 Migration Guide]: https://go.dev/doc/jsonv2-migration
 
-// X 0.0.1 — src/encoding/json/v2_options.x
+// X 0.0.2 — src/encoding/json/v2_options.x
 module json
 
 import encoding.json.internal.jsonflags

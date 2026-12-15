@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build goexperiment.simd
 
-// X 0.0.1 — src/simd/archsimd/cpu_other.x
+// X 0.0.2 — src/simd/archsimd/cpu_other.x
 module archsimd
 
 import internal.cpu

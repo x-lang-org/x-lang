@@ -82,7 +82,7 @@
 //
 // simdgen supports amd64 and arm64 architectures.
 
-// X 0.0.1 — src/simd/archsimd/_gen/simdgen/main.x
+// X 0.0.2 — src/simd/archsimd/_gen/simdgen/main.x
 module main
 
 import cmp

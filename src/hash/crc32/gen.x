@@ -3,5 +3,5 @@
 // license that can be found in the LICENSE file.
 //x:generate go run gen_const_ppc64le.go
 
-// X 0.0.1 — src/hash/crc32/gen.x
+// X 0.0.2 — src/hash/crc32/gen.x
 module crc32

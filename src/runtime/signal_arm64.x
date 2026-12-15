@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build darwin || freebsd || linux || netbsd || openbsd
 
-// X 0.0.1 — src/runtime/signal_arm64.x
+// X 0.0.2 — src/runtime/signal_arm64.x
 module runtime
 
 import internal.abi

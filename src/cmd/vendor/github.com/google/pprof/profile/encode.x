@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// X 0.0.1 — src/cmd/vendor/github.com/google/pprof/profile/encode.x
+// X 0.0.2 — src/cmd/vendor/github.com/google/pprof/profile/encode.x
 module profile
 
 import errors

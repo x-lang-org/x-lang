@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Trace stack table and acquisition.
 
-// X 0.0.1 — src/runtime/tracestack.x
+// X 0.0.2 — src/runtime/tracestack.x
 module runtime
 
 import internal.abi

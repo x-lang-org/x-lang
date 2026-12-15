@@ -2,13 +2,13 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/internal/refactor/inline/escape.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/internal/refactor/inline/escape.x
 module inline
 
 import fmt
-import go.ast
-import go.token
-import go.types
+import x.ast
+import x.token
+import x.types
 
 // escape implements a simple "address-taken" escape analysis. It
 // calls f for each local variable that appears on the left side of an

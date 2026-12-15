@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/os/root_test.x
+// X 0.0.2 — src/os/root_test.x
 module os_test
 
 import bytes
@@ -956,7 +956,7 @@ let root_consistency_test_cases: [RootConsistencyTest] = [RootConsistencyTest { 
     fs: ["target"],
     open: "target/.",
     detailed_error_mismatch: function(mutable t: &testing::T) -> boolean {
-        return runtime::GOOS == "freebsd" and strings::has_prefix(t.name(), "TestRootConsistencyRemove")
+        return runtime::GOOS == "freebsd" and strings::has_prefix(t.name(), "test_root_consistency_remove")
     },
 }, RootConsistencyTest { name: "dir slash", fs: ["target/file"], open: "target/" }, RootConsistencyTest { name: "dot slash", fs: ["file"], open: "./" }, RootConsistencyTest {
     name: "file slash",
@@ -970,10 +970,10 @@ let root_consistency_test_cases: [RootConsistencyTest] = [RootConsistencyTest { 
     fs: ["target/file", "link => target"],
     open: "link/",
     check: function(mutable t: &testing::T) {
-        if runtime::GOOS == "linux" and strings::has_prefix(t.name(), "TestRootConsistencyRename/") {
+        if runtime::GOOS == "linux" and strings::has_prefix(t.name(), "test_root_consistency_rename/") {
             t.skip("known inconsistency on linux")
         }
-        if strings::has_prefix(t.name(), "TestRootConsistencyRemoveAll/") {
+        if strings::has_prefix(t.name(), "test_root_consistency_remove_all/") {
             t.skip("known inconsistency in RemoveAll")
         }
     },
@@ -1000,7 +1000,7 @@ let root_consistency_test_cases: [RootConsistencyTest] = [RootConsistencyTest { 
         return runtime::GOOS == "windows"
     },
     check: function(mutable t: &testing::T) {
-        if strings::has_prefix(t.name(), "TestRootConsistencyRemoveAll/") {
+        if strings::has_prefix(t.name(), "test_root_consistency_remove_all/") {
             when runtime::GOOS is {
                 "windows" => {
                     t.skip("known inconsistency on windows")

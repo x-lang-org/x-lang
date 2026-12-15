@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build js || wasip1 || windows
 
-// X 0.0.1 — src/net/unixsock_readmsg_other.x
+// X 0.0.2 — src/net/unixsock_readmsg_other.x
 module net
 
 const READ_MSG_FLAGS = 0

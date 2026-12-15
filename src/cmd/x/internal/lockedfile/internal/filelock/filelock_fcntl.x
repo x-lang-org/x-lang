@@ -11,7 +11,7 @@
 // or an F_OFD_SETLK command for 'fcntl', that allows for better concurrency and
 // does not require per-inode bookkeeping in the application.
 
-// X 0.0.1 — src/cmd/go/internal/lockedfile/internal/filelock/filelock_fcntl.x
+// X 0.0.2 — src/cmd/go/internal/lockedfile/internal/filelock/filelock_fcntl.x
 module filelock
 
 import errors

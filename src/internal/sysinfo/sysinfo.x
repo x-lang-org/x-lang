@@ -4,7 +4,7 @@
 // Package sysinfo implements high level hardware information gathering
 // that can be used for debugging or information purposes.
 
-// X 0.0.1 — src/internal/sysinfo/sysinfo.x
+// X 0.0.2 — src/internal/sysinfo/sysinfo.x
 module sysinfo
 
 import internal.cpu

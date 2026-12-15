@@ -7,18 +7,18 @@
 // Ideas stolen from the Swift Java compiler:
 // https://bitsavers.org/pdf/dec/tech_reports/WRL-2000-2.pdf
 
-// X 0.0.1 — src/cmd/compile/internal/ssa/_gen/rulegen.x
+// X 0.0.2 — src/cmd/compile/internal/ssa/_gen/rulegen.x
 module main
 
 import bufio
 import bytes
 import flag
 import fmt
-import go.ast
-import go.format
-import go.parser
-import go.printer
-import go.token
+import x.ast
+import x.format
+import x.parser
+import x.printer
+import x.token
 import io
 import log
 import os

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:generate go run mkbuiltin.go
 
-// X 0.0.1 — src/cmd/compile/internal/typecheck/target.x
+// X 0.0.2 — src/cmd/compile/internal/typecheck/target.x
 module typecheck
 
 import cmd.compile.internal.ir

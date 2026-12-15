@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements the encoding of source positions.
 
-// X 0.0.1 — src/cmd/internal/src/pos.x
+// X 0.0.2 — src/cmd/internal/src/pos.x
 module src
 
 import bytes

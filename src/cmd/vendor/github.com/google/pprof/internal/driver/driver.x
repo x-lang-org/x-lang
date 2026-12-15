@@ -15,7 +15,7 @@
 // parameterized with a flag implementation, fetch and symbolize
 // mechanisms.
 
-// X 0.0.1 — src/cmd/vendor/github.com/google/pprof/internal/driver/driver.x
+// X 0.0.2 — src/cmd/vendor/github.com/google/pprof/internal/driver/driver.x
 module driver
 
 import bytes

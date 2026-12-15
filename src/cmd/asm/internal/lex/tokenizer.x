@@ -2,10 +2,10 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/asm/internal/lex/tokenizer.x
+// X 0.0.2 — src/cmd/asm/internal/lex/tokenizer.x
 module lex
 
-import go.build.constraint
+import x.build.constraint
 import io
 import os
 import strings
@@ -153,3 +153,4 @@ export function (mutable t: &Tokenizer).close() {
         t.file_field.close()
     }
 }
+

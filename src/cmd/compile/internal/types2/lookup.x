@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements various field and method lookup functions.
 
-// X 0.0.1 — src/cmd/compile/internal/types2/lookup.x
+// X 0.0.2 — src/cmd/compile/internal/types2/lookup.x
 module types2
 
 import bytes

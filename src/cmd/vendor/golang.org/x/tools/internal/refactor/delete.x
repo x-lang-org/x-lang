@@ -2,13 +2,13 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/internal/refactor/delete.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/internal/refactor/delete.x
 module refactor
 
 import fmt
-import go.ast
-import go.token
-import go.types
+import x.ast
+import x.token
+import x.types
 import slices
 import "golang.org/x/tools/go/ast/edge"
 import "golang.org/x/tools/go/ast/inspector"

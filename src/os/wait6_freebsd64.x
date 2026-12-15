@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build freebsd && (amd64 || arm64 || riscv64)
 
-// X 0.0.1 — src/os/wait6_freebsd64.x
+// X 0.0.2 — src/os/wait6_freebsd64.x
 module os
 
 import syscall

@@ -7,7 +7,7 @@
 // RC4 is cryptographically broken and should not be used for secure
 // applications.
 
-// X 0.0.1 — src/crypto/rc4/rc4.x
+// X 0.0.2 — src/crypto/rc4/rc4.x
 module rc4
 
 import crypto.internal.fips140.alias

@@ -3,7 +3,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/encoding/gob/dec_helpers.x
+// X 0.0.2 — src/encoding/gob/dec_helpers.x
 module gob
 
 import math

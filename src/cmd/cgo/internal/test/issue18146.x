@@ -4,7 +4,7 @@
 //x:build cgo && !windows
 // Issue 18146: pthread_create failure during syscall.Exec.
 
-// X 0.0.1 — src/cmd/cgo/internal/test/issue18146.x
+// X 0.0.2 — src/cmd/cgo/internal/test/issue18146.x
 module cgotest
 
 import bytes

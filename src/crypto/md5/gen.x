@@ -7,12 +7,12 @@
 //
 //	go run gen.go -output md5block.go
 
-// X 0.0.1 — src/crypto/md5/gen.x
+// X 0.0.2 — src/crypto/md5/gen.x
 module main
 
 import bytes
 import flag
-import go.format
+import x.format
 import log
 import os
 import strings

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build amd64 && dragonfly
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/syscall_dragonfly_amd64.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/syscall_dragonfly_amd64.x
 module unix
 
 import syscall as syscall_pkg

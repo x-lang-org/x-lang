@@ -4,7 +4,7 @@
 // Simple file i/o and string manipulation, to avoid
 // depending on strconv and bufio and strings.
 
-// X 0.0.1 — src/net/parse.x
+// X 0.0.2 — src/net/parse.x
 module net
 
 import internal.bytealg

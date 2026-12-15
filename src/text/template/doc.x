@@ -499,5 +499,5 @@
 // 
 // 
 
-// X 0.0.1 — src/text/template/doc.x
+// X 0.0.2 — src/text/template/doc.x
 module template

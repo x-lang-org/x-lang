@@ -6,5 +6,5 @@
 // This package exports the private msan routines in runtime unconditionally
 // but without the "msan" build tag they are no-ops.
 
-// X 0.0.1 — src/internal/msan/doc.x
+// X 0.0.2 — src/internal/msan/doc.x
 module msan

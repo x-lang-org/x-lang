@@ -7,7 +7,7 @@
 // and so it must NOT contain C definitions (only declarations).
 // See test.go for C definitions.
 
-// X 0.0.1 — src/cmd/cgo/internal/test/testx.x
+// X 0.0.2 — src/cmd/cgo/internal/test/testx.x
 module cgotest
 
 import internal.runtime.sys

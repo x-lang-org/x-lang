@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build aix || darwin || netbsd || openbsd || plan9 || solaris || windows
 
-// X 0.0.1 — src/runtime/lock_sema.x
+// X 0.0.2 — src/runtime/lock_sema.x
 module runtime
 
 import internal.runtime.atomic

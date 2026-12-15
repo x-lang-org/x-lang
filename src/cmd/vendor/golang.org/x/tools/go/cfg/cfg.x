@@ -39,14 +39,14 @@
 // nor abnormal control flow caused by panic.  If you need this
 // information, use golang.org/x/tools/go/ssa instead.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/cfg/cfg.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/cfg/cfg.x
 module cfg
 
 import bytes
 import fmt
-import go.ast
-import go.format
-import go.token
+import x.ast
+import x.format
+import x.token
 
 // A CFG represents the control-flow graph of a single function.
 // The entry point is Blocks[0]; there may be multiple return blocks.

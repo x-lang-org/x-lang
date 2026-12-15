@@ -49,7 +49,7 @@
 // is not designed to run from a signal handler, as it tends to
 // allocate memory and start threads in the preemption path.)
 
-// X 0.0.1 — src/runtime/preempt.x
+// X 0.0.2 — src/runtime/preempt.x
 module runtime
 
 import internal.abi

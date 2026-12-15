@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/compile/internal/ir/cfg.x
+// X 0.0.2 — src/cmd/compile/internal/ir/cfg.x
 module ir
 
 // max_stack_var_size is the maximum size variable which we will allocate on the stack.

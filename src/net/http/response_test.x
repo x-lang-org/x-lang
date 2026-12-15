@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/net/http/response_test.x
+// X 0.0.2 — src/net/http/response_test.x
 module http
 
 import bufio
@@ -10,7 +10,7 @@ import bytes
 import compress.gzip
 import crypto.rand
 import fmt
-import go.token
+import x.token
 import io
 import net.http.internal
 import net.url

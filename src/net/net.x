@@ -94,7 +94,7 @@
 // library functions, such as GetAddrInfo and DnsQuery.
 // 
 
-// X 0.0.1 — src/net/net.x
+// X 0.0.2 — src/net/net.x
 module net
 
 import context

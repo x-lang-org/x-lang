@@ -39,7 +39,7 @@
 //
 // Comments begin with #.
 
-// X 0.0.1 — src/internal/dag/parse.x
+// X 0.0.2 — src/internal/dag/parse.x
 module dag
 
 import cmp

@@ -5,7 +5,7 @@
 // This is a large group of functions that most architectures don't
 // implement in assembly.
 
-// X 0.0.1 — src/math/stubs.x
+// X 0.0.2 — src/math/stubs.x
 module math
 
 import unsafe as _

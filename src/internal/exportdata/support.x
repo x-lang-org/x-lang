@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file contains support functions for exportdata.
 
-// X 0.0.1 — src/internal/exportdata/support.x
+// X 0.0.2 — src/internal/exportdata/support.x
 module exportdata
 
 import bufio

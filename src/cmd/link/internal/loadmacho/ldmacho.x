@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package loadmacho implements a Mach-O file reader.
 
-// X 0.0.1 — src/cmd/link/internal/loadmacho/ldmacho.x
+// X 0.0.2 — src/cmd/link/internal/loadmacho/ldmacho.x
 module loadmacho
 
 import bytes

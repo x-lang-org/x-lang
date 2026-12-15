@@ -1,6 +1,6 @@
 module std
 
-x 0.0.1
+x 0.0.2
 
 require (
 	golang.org/x/crypto v0.52.1-0.20260526024921-9beb694f9766

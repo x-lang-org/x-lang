@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/compress/flate/dict_decoder.x
+// X 0.0.2 — src/compress/flate/dict_decoder.x
 module flate
 
 // DictDecoder implements the LZ77 sliding dictionary as used in decompression.

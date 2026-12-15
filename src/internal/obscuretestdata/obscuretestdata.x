@@ -5,7 +5,7 @@
 // work with testdata that must be obscured primarily due to
 // golang.org/issue/34986.
 
-// X 0.0.1 — src/internal/obscuretestdata/obscuretestdata.x
+// X 0.0.2 — src/internal/obscuretestdata/obscuretestdata.x
 module obscuretestdata
 
 import encoding.base64

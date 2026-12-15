@@ -67,7 +67,7 @@
 // procedure call (RPC), shared memory mappings, or file system
 // operations may be more suitable despite the performance overheads.
 
-// X 0.0.1 — src/plugin/plugin.x
+// X 0.0.2 — src/plugin/plugin.x
 module plugin
 
 // Plugin is a loaded Go plugin.

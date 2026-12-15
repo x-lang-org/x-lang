@@ -20,7 +20,7 @@
 //
 //	import _ "expvar"
 
-// X 0.0.1 — src/expvar/expvar.x
+// X 0.0.2 — src/expvar/expvar.x
 module expvar
 
 import encoding.json

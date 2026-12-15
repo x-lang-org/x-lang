@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package crypto collects common cryptographic constants.
 
-// X 0.0.1 — src/crypto/crypto.x
+// X 0.0.2 — src/crypto/crypto.x
 module crypto
 
 import hash

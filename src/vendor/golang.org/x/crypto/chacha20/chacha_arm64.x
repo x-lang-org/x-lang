@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build gc && !purego
 
-// X 0.0.1 — src/vendor/golang.org/x/crypto/chacha20/chacha_arm64.x
+// X 0.0.2 — src/vendor/golang.org/x/crypto/chacha20/chacha_arm64.x
 module chacha20
 
 import unsafe as _

@@ -14,7 +14,7 @@
 //
 // [RFC 9562]: https://www.rfc-editor.org/rfc/rfc9562.html
 
-// X 0.0.1 — src/uuid/uuid.x
+// X 0.0.2 — src/uuid/uuid.x
 module uuid
 
 import bytes

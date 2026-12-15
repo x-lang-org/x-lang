@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package mediatype parses MIME media types.
 
-// X 0.0.1 — src/internal/mediatype/mediatype.x
+// X 0.0.2 — src/internal/mediatype/mediatype.x
 module mediatype
 
 import errors

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Writes dwarf information to object files.
 
-// X 0.0.1 — src/cmd/internal/obj/dwarf.x
+// X 0.0.2 — src/cmd/internal/obj/dwarf.x
 module obj
 
 import cmd.internal.dwarf

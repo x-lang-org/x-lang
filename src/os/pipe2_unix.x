@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build dragonfly || freebsd || linux || netbsd || openbsd || solaris
 
-// X 0.0.1 — src/os/pipe2_unix.x
+// X 0.0.2 — src/os/pipe2_unix.x
 module os
 
 import syscall

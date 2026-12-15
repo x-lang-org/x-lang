@@ -2,10 +2,10 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/compile/internal/ir/const.x
+// X 0.0.2 — src/cmd/compile/internal/ir/const.x
 module ir
 
-import go.constant
+import x.constant
 import math
 import math.big
 import cmd.compile.internal.base

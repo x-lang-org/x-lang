@@ -8,7 +8,7 @@
 // expanding limited input keying material into one or more cryptographically
 // strong secret keys.
 
-// X 0.0.1 — src/crypto/hkdf/hkdf.x
+// X 0.0.2 — src/crypto/hkdf/hkdf.x
 module hkdf
 
 import crypto.internal.fips140.hkdf

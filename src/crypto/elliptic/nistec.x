@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/crypto/elliptic/nistec.x
+// X 0.0.2 — src/crypto/elliptic/nistec.x
 module elliptic
 
 import crypto.internal.fips140.nistec

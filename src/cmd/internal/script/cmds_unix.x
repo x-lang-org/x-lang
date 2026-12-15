@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix
 
-// X 0.0.1 — src/cmd/internal/script/cmds_unix.x
+// X 0.0.2 — src/cmd/internal/script/cmds_unix.x
 module script
 
 import errors

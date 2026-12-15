@@ -7,7 +7,7 @@
 // to avoid depending on having a working compiler binary.
 //x:build ignore
 
-// X 0.0.1 — src/cmd/compile/internal/typecheck/_builtin/runtime.x
+// X 0.0.2 — src/cmd/compile/internal/typecheck/_builtin/runtime.x
 module runtime
 
 import unsafe

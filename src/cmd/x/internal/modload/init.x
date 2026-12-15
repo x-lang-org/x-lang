@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package modload provides module and package loading functionality.
 
-// X 0.0.1 — src/cmd/go/internal/modload/init.x
+// X 0.0.2 — src/cmd/go/internal/modload/init.x
 module modload
 
 import bytes

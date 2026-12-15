@@ -9,7 +9,7 @@
 // should migrate to the more efficient and safer [crypto/ecdh], or to
 // third-party modules for lower-level functionality.
 
-// X 0.0.1 — src/crypto/elliptic/elliptic.x
+// X 0.0.2 — src/crypto/elliptic/elliptic.x
 module elliptic
 
 import io

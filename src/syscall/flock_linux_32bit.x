@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (linux && 386) || (linux && arm) || (linux && mips) || (linux && mipsle)
 
-// X 0.0.1 — src/syscall/flock_linux_32bit.x
+// X 0.0.2 — src/syscall/flock_linux_32bit.x
 module syscall
 
 function init() {

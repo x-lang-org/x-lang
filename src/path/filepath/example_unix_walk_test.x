@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !windows && !plan9
 
-// X 0.0.1 — src/path/filepath/example_unix_walk_test.x
+// X 0.0.2 — src/path/filepath/example_unix_walk_test.x
 module filepath_test
 
 import fmt

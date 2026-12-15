@@ -26,10 +26,10 @@
 // recommend using methods of Cursor in preference to Inspector where
 // possible.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/ast/inspector/inspector.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/ast/inspector/inspector.x
 module inspector
 
-import go.ast
+import x.ast
 import "golang.org/x/tools/go/ast/edge"
 
 // An Inspector provides methods for inspecting

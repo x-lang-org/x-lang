@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build boringcrypto
 
-// X 0.0.1 — src/crypto/tls/fipsonly/fipsonly_test.x
+// X 0.0.2 — src/crypto/tls/fipsonly/fipsonly_test.x
 module fipsonly
 
 import crypto.tls.internal.fips140tls

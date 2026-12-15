@@ -4,7 +4,7 @@
 //x:build !purego
 // Package alias implements memory aliasing tests.
 
-// X 0.0.1 — src/vendor/golang.org/x/crypto/internal/alias/alias.x
+// X 0.0.2 — src/vendor/golang.org/x/crypto/internal/alias/alias.x
 module alias
 
 import unsafe

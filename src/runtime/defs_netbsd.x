@@ -11,7 +11,7 @@
 // 
 // +godefs map __fpregset_t [644]byte
 
-// X 0.0.1 — src/runtime/defs_netbsd.x
+// X 0.0.2 — src/runtime/defs_netbsd.x
 module runtime
 
 import "C" as c

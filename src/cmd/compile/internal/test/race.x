@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !compiler_bootstrap
 
-// X 0.0.1 — src/cmd/compile/internal/test/race.x
+// X 0.0.2 — src/cmd/compile/internal/test/race.x
 module test
 
 // Issue 55357: data race when building multiple instantiations of

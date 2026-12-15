@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !linux
 
-// X 0.0.1 — src/runtime/stubs_nonlinux.x
+// X 0.0.2 — src/runtime/stubs_nonlinux.x
 module runtime
 
 // sbrk0 returns the current process brk, or 0 if not implemented.

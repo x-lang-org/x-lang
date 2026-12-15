@@ -8,7 +8,7 @@
 // Note that sometimes we use a lowercase //sys name and
 // wrap it in our own nicer implementation.
 
-// X 0.0.1 — src/syscall/syscall_plan9.x
+// X 0.0.2 — src/syscall/syscall_plan9.x
 module syscall
 
 import errors

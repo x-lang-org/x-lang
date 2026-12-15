@@ -99,5 +99,5 @@
 // This may result in changes that are incompatible with earlier versions of Go.
 // 
 
-// X 0.0.1 — src/cmd/gofmt/doc.x
+// X 0.0.2 — src/cmd/gofmt/doc.x
 module main

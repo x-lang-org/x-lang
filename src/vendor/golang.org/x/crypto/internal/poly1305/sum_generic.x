@@ -4,7 +4,7 @@
 // This file provides the generic implementation of Sum and MAC. Other files
 // might provide optimized assembly implementations of some of this code.
 
-// X 0.0.1 — src/vendor/golang.org/x/crypto/internal/poly1305/sum_generic.x
+// X 0.0.2 — src/vendor/golang.org/x/crypto/internal/poly1305/sum_generic.x
 module poly1305
 
 import encoding.binary

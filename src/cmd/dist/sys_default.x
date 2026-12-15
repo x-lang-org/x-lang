@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !windows
 
-// X 0.0.1 — src/cmd/dist/sys_default.x
+// X 0.0.2 — src/cmd/dist/sys_default.x
 module main
 
 function sysinit() {

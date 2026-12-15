@@ -4,7 +4,7 @@
 // Annotate Ref in Prog with C types by parsing gcc debug output.
 // Conversion of debug output to Go types.
 
-// X 0.0.1 — src/cmd/cgo/gcc.x
+// X 0.0.2 — src/cmd/cgo/gcc.x
 module main
 
 import bytes
@@ -16,9 +16,9 @@ import encoding.binary
 import errors
 import flag
 import fmt
-import go.ast
-import go.parser
-import go.token
+import x.ast
+import x.parser
+import x.token
 import internal.xcoff
 import math
 import os

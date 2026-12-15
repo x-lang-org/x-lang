@@ -83,5 +83,5 @@
 // see the test file sum_amd64_test.go.
 // 
 
-// X 0.0.1 — src/simd/doc.x
+// X 0.0.2 — src/simd/doc.x
 module simd

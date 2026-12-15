@@ -5,7 +5,7 @@
 // github.com/google/pprof/proto/profile.proto and
 // methods to encode/decode/merge profiles in this format.
 
-// X 0.0.1 — src/internal/profile/profile.x
+// X 0.0.2 — src/internal/profile/profile.x
 module profile
 
 import bytes

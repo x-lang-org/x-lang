@@ -231,5 +231,5 @@
 // channel when that string is posted as a note.
 // 
 
-// X 0.0.1 — src/os/signal/doc.x
+// X 0.0.2 — src/os/signal/doc.x
 module signal

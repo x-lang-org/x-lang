@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements typechecking of call and selector expressions.
 
-// X 0.0.1 — src/cmd/compile/internal/types2/call.x
+// X 0.0.2 — src/cmd/compile/internal/types2/call.x
 module types2
 
 import cmd.compile.internal.syntax

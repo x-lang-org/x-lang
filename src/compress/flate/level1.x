@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/compress/flate/level1.x
+// X 0.0.2 — src/compress/flate/level1.x
 module flate
 
 // Level 1 uses a single small table with 5 byte hashes.

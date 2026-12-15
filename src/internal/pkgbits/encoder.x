@@ -2,13 +2,13 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/internal/pkgbits/encoder.x
+// X 0.0.2 — src/internal/pkgbits/encoder.x
 module pkgbits
 
 import bytes
 import crypto.sha256
 import encoding.binary
-import go.constant
+import x.constant
 import io
 import math.big
 import runtime

@@ -7,7 +7,7 @@
 // concurrency, just threads and synchronization
 // and foreign code on multiple pthreads.
 
-// X 0.0.1 — misc/cgo/gmp/fib.x
+// X 0.0.2 — misc/cgo/gmp/fib.x
 module main
 
 import "." as big

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !amd64
 
-// X 0.0.1 — src/compress/flate/regmask_other.x
+// X 0.0.2 — src/compress/flate/regmask_other.x
 module flate
 
 // shiftMask is a no-op shift mask for non-x86-64.

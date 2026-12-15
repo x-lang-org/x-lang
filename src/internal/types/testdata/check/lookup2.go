@@ -5,7 +5,7 @@
 package p
 
 import (
-	"go/ast"
+	"x/ast"
 	"math/big"
 )
 

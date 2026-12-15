@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This example demonstrates decoding a JPEG image and examining its pixels.
 
-// X 0.0.1 — src/image/decode_example_test.x
+// X 0.0.2 — src/image/decode_example_test.x
 module image_test
 
 import bytes

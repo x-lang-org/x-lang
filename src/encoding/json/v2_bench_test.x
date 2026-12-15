@@ -8,7 +8,7 @@
 // We benchmark converting between the JSON form
 // and in-memory data structures.
 
-// X 0.0.1 — src/encoding/json/v2_bench_test.x
+// X 0.0.2 — src/encoding/json/v2_bench_test.x
 module json
 
 import bytes

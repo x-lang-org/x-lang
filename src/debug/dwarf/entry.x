@@ -7,7 +7,7 @@
 // calls the ``abbreviation table.''  An abbreviation is really
 // just a type descriptor: it's an array of attribute tag/value format pairs.
 
-// X 0.0.1 — src/debug/dwarf/entry.x
+// X 0.0.2 — src/debug/dwarf/entry.x
 module dwarf
 
 import encoding.binary

@@ -16,7 +16,7 @@
 // This package will be automatically imported if you build with
 // -tags timetzdata.
 
-// X 0.0.1 — src/time/tzdata/tzdata.x
+// X 0.0.2 — src/time/tzdata/tzdata.x
 module tzdata
 
 import errors

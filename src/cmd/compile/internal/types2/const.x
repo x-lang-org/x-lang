@@ -3,12 +3,12 @@
 // license that can be found in the LICENSE file.
 // This file implements functions for untyped constant operands.
 
-// X 0.0.1 — src/cmd/compile/internal/types2/const.x
+// X 0.0.2 — src/cmd/compile/internal/types2/const.x
 module types2
 
 import cmd.compile.internal.syntax
-import go.constant
-import go.token
+import x.constant
+import x.token
 import internal.types.errors as .
 import math
 

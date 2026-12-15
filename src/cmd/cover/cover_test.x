@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/cover/cover_test.x
+// X 0.0.2 — src/cmd/cover/cover_test.x
 module main_test
 
 import bufio
@@ -11,9 +11,9 @@ import cmd.cover as cmdcover
 import cmp
 import flag
 import fmt
-import go.ast
-import go.parser
-import go.token
+import x.ast
+import x.parser
+import x.token
 import internal.testenv
 import log
 import os

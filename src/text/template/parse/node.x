@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Parse nodes.
 
-// X 0.0.1 — src/text/template/parse/node.x
+// X 0.0.2 — src/text/template/parse/node.x
 module parse
 
 import fmt

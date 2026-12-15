@@ -5,7 +5,7 @@
 // and data objects. The compilers, assemblers, and linker must
 // all agree on these values.
 
-// X 0.0.1 — src/cmd/internal/obj/textflag.x
+// X 0.0.2 — src/cmd/internal/obj/textflag.x
 module obj
 
 // Don't profile the marked routine.

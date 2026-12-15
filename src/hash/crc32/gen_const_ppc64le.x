@@ -17,7 +17,7 @@
 // the vpmsum algorithm.  It is included to generate new constant tables if
 // new polynomial values are included in the future.
 
-// X 0.0.1 — src/hash/crc32/gen_const_ppc64le.x
+// X 0.0.2 — src/hash/crc32/gen_const_ppc64le.x
 module main
 
 import bytes

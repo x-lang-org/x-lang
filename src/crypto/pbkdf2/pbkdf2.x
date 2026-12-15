@@ -8,7 +8,7 @@
 // or any other not-fully-random data. It uses a pseudorandom function to derive
 // a secure encryption key based on the password.
 
-// X 0.0.1 — src/crypto/pbkdf2/pbkdf2.x
+// X 0.0.2 — src/crypto/pbkdf2/pbkdf2.x
 module pbkdf2
 
 import crypto.internal.fips140.pbkdf2

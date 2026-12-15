@@ -2,20 +2,20 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/internal/types/errors/codes_test.x
+// X 0.0.2 — src/internal/types/errors/codes_test.x
 module errors_test
 
 import fmt
-import go.ast
-import go.constant
-import go.importer
-import go.parser
-import go.token
+import x.ast
+import x.constant
+import x.importer
+import x.parser
+import x.token
 import internal.testenv
 import reflect
 import strings
 import testing
-import go.types as .
+import x.types as .
 
 export function test_error_code_examples(mutable t: &testing::T) {
     testenv::must_have_go_build(t)

@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/compile/internal/importer/gcimporter_test.x
+// X 0.0.2 — src/cmd/compile/internal/importer/gcimporter_test.x
 module importer
 
 import bytes
 import cmd.compile.internal.syntax
 import cmd.compile.internal.types2
 import fmt
-import go.build
+import x.build
 import internal.exportdata
 import internal.testenv
 import os

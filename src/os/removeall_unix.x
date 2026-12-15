@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix || wasip1
 
-// X 0.0.1 — src/os/removeall_unix.x
+// X 0.0.2 — src/os/removeall_unix.x
 module os
 
 import unsafe as _

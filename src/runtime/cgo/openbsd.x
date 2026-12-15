@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build openbsd
 
-// X 0.0.1 — src/runtime/cgo/openbsd.x
+// X 0.0.2 — src/runtime/cgo/openbsd.x
 module cgo
 
 import unsafe as _

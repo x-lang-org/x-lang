@@ -5,7 +5,7 @@
 // setting SetNonblock and CloseOnExec.
 //x:build dragonfly || freebsd || linux || netbsd || openbsd
 
-// X 0.0.1 — src/internal/poll/sock_cloexec.x
+// X 0.0.2 — src/internal/poll/sock_cloexec.x
 module poll
 
 import syscall

@@ -2,13 +2,13 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/modernize/slicesdelete.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/modernize/slicesdelete.x
 module modernize
 
-import go.ast
-import go.constant
-import go.token
-import go.types
+import x.ast
+import x.constant
+import x.token
+import x.types
 import "golang.org/x/tools/go/analysis"
 import "golang.org/x/tools/go/analysis/passes/inspect"
 import "golang.org/x/tools/internal/analysis/analyzerutil"

@@ -6,7 +6,7 @@
 // Don't run the test on Android because at least some versions of the
 // C library do not define the posix_openpt function.
 
-// X 0.0.1 — src/os/signal/signal_cgo_test.x
+// X 0.0.2 — src/os/signal/signal_cgo_test.x
 module signal_test
 
 import context

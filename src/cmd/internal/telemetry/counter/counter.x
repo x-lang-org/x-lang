@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !cmd_go_bootstrap && !compiler_bootstrap
 
-// X 0.0.1 — src/cmd/internal/telemetry/counter/counter.x
+// X 0.0.2 — src/cmd/internal/telemetry/counter/counter.x
 module counter
 
 import flag

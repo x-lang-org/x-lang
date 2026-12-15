@@ -5,16 +5,16 @@
 // analysis drivers such as unitchecker, {single,multi}checker, and
 // analysistest.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/internal/analysis/driverutil/fix.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/internal/analysis/driverutil/fix.x
 module driverutil
 
 import bytes
 import fmt
-import go.ast
-import go.parser
-import go.printer
-import go.token
-import go.types
+import x.ast
+import x.parser
+import x.printer
+import x.token
+import x.types
 import log
 import maps
 import os

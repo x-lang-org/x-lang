@@ -4,7 +4,7 @@
 //x:build aix || linux
 // Supporting definitions for os_uname.go on AIX and Linux.
 
-// X 0.0.1 — src/cmd/internal/osinfo/os_syscall.x
+// X 0.0.2 — src/cmd/internal/osinfo/os_syscall.x
 module osinfo
 
 import syscall

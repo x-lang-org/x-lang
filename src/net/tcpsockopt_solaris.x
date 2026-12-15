@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !illumos
 
-// X 0.0.1 — src/net/tcpsockopt_solaris.x
+// X 0.0.2 — src/net/tcpsockopt_solaris.x
 module net
 
 import internal.syscall.unix

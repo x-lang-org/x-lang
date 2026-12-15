@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build darwin || dragonfly || freebsd || linux || netbsd || openbsd
 
-// X 0.0.1 — src/syscall/syscall_ptrace_test.x
+// X 0.0.2 — src/syscall/syscall_ptrace_test.x
 module syscall_test
 
 import internal.testenv

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !linux && !windows
 
-// X 0.0.1 — src/os/exec_nohandle.x
+// X 0.0.2 — src/os/exec_nohandle.x
 module os
 
 function (ph: &ProcessHandle).close_handle() {

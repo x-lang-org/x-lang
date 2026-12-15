@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/html/template/content.x
+// X 0.0.2 — src/html/template/content.x
 module template
 
 import fmt

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !windows && !darwin
 
-// X 0.0.1 — src/runtime/pprof/proto_other.x
+// X 0.0.2 — src/runtime/pprof/proto_other.x
 module pprof
 
 import errors

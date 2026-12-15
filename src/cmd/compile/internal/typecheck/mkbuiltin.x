@@ -4,16 +4,16 @@
 //x:build ignore
 // Generate builtin.go from builtin/runtime.go.
 
-// X 0.0.1 — src/cmd/compile/internal/typecheck/mkbuiltin.x
+// X 0.0.2 — src/cmd/compile/internal/typecheck/mkbuiltin.x
 module main
 
 import bytes
 import flag
 import fmt
-import go.ast
-import go.format
-import go.parser
-import go.token
+import x.ast
+import x.format
+import x.parser
+import x.token
 import io
 import log
 import os

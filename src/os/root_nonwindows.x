@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !windows
 
-// X 0.0.1 — src/os/root_nonwindows.x
+// X 0.0.2 — src/os/root_nonwindows.x
 module os
 
 import unsafe as _

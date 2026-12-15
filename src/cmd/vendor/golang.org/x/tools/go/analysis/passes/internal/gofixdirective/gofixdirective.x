@@ -9,12 +9,12 @@
 // gofixdirective is separate from gofix to avoid depending on refactor/inline,
 // which is large.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/internal/gofixdirective/gofixdirective.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/internal/gofixdirective/gofixdirective.x
 module gofixdirective
 
-import go.ast
-import go.token
-import go.types
+import x.ast
+import x.token
+import x.types
 import "golang.org/x/tools/go/analysis"
 import "golang.org/x/tools/go/ast/inspector"
 import "golang.org/x/tools/internal/astutil" as internalastutil

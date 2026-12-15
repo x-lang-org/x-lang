@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (!cgo && !darwin && !windows && !plan9) || android || (osusergo && !windows && !plan9)
 
-// X 0.0.1 — src/os/user/lookup_stubs.x
+// X 0.0.2 — src/os/user/lookup_stubs.x
 module user
 
 import fmt

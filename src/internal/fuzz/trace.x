@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !libfuzzer
 
-// X 0.0.1 — src/internal/fuzz/trace.x
+// X 0.0.2 — src/internal/fuzz/trace.x
 module fuzz
 
 import unsafe as _

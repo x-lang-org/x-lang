@@ -9,7 +9,7 @@
 // because C libraries can open file descriptors behind our backs
 // and confuse the test. See issue 25628.
 
-// X 0.0.1 — src/os/exec/read3.x
+// X 0.0.2 — src/os/exec/read3.x
 module main
 
 import fmt

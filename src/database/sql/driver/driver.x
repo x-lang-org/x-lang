@@ -36,7 +36,7 @@
 // never returned to the connection pool but is immediately reused, then
 // ResetSession is called prior to reuse but IsValid is not called.
 
-// X 0.0.1 — src/database/sql/driver/driver.x
+// X 0.0.2 — src/database/sql/driver/driver.x
 module driver
 
 import context

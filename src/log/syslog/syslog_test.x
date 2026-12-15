@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !windows && !plan9 && !js && !wasip1
 
-// X 0.0.1 — src/log/syslog/syslog_test.x
+// X 0.0.2 — src/log/syslog/syslog_test.x
 module syslog
 
 import bufio

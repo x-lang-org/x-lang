@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build goexperiment.simd && (amd64 || wasm || arm64)
 
-// X 0.0.1 — src/simd/internal/bridge/simd_types_emulated.x
+// X 0.0.2 — src/simd/internal/bridge/simd_types_emulated.x
 module bridge
 
 struct Simd {

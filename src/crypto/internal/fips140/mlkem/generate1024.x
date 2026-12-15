@@ -3,14 +3,14 @@
 // license that can be found in the LICENSE file.
 //x:build ignore
 
-// X 0.0.1 — src/crypto/internal/fips140/mlkem/generate1024.x
+// X 0.0.2 — src/crypto/internal/fips140/mlkem/generate1024.x
 module main
 
 import flag
-import go.ast
-import go.format
-import go.parser
-import go.token
+import x.ast
+import x.format
+import x.parser
+import x.token
 import log
 import os
 import strings

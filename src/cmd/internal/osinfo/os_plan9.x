@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build plan9
 
-// X 0.0.1 — src/cmd/internal/osinfo/os_plan9.x
+// X 0.0.2 — src/cmd/internal/osinfo/os_plan9.x
 module osinfo
 
 import os

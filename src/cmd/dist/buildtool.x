@@ -8,11 +8,11 @@
 // invoke the Go bootstrap toolchains go command to build those sources,
 // and then copy the binaries back.
 
-// X 0.0.1 — src/cmd/dist/buildtool.x
+// X 0.0.2 — src/cmd/dist/buildtool.x
 module main
 
 import fmt
-import go.version
+import x.version
 import os
 import path.filepath
 import regexp

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build ppc64le || ppc64
 
-// X 0.0.1 — src/runtime/stubs_ppc64x.x
+// X 0.0.2 — src/runtime/stubs_ppc64x.x
 module runtime
 
 import unsafe

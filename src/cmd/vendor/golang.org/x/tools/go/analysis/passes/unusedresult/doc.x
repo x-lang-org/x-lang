@@ -16,5 +16,5 @@
 //
 // The set of functions may be controlled using flags.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/unusedresult/doc.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/unusedresult/doc.x
 module unusedresult

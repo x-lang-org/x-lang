@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/runtime/defs_plan9_amd64.x
+// X 0.0.2 — src/runtime/defs_plan9_amd64.x
 module runtime
 
 const PAGESIZE = 0x1000

@@ -4,11 +4,11 @@
 // Package httpresponse defines an Analyzer that checks for mistakes
 // using HTTP responses.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/httpresponse/httpresponse.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/httpresponse/httpresponse.x
 module httpresponse
 
-import go.ast
-import go.types
+import x.ast
+import x.types
 import slices
 import "golang.org/x/tools/go/analysis"
 import "golang.org/x/tools/go/analysis/passes/inspect"

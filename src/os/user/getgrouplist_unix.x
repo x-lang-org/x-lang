@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build cgo && !osusergo && unix && !android && !aix && !darwin
 
-// X 0.0.1 — src/os/user/getgrouplist_unix.x
+// X 0.0.2 — src/os/user/getgrouplist_unix.x
 module user
 
 import "C" as c

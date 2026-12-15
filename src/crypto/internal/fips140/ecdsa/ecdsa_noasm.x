@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !s390x || purego
 
-// X 0.0.1 — src/crypto/internal/fips140/ecdsa/ecdsa_noasm.x
+// X 0.0.2 — src/crypto/internal/fips140/ecdsa/ecdsa_noasm.x
 module ecdsa
 
 function sign_inner<P: Point<P>>(c: &Curve<P>, priv: &PrivateKey, drbg: &HmacDRBG, hash: [byte]) -> (&Signature, Error) {

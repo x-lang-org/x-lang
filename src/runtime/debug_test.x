@@ -8,7 +8,7 @@
 // point.
 //x:build (amd64 || arm64 || loong64 || ppc64 || ppc64le) && linux && !race
 
-// X 0.0.1 — src/runtime/debug_test.x
+// X 0.0.2 — src/runtime/debug_test.x
 module runtime_test
 
 import fmt

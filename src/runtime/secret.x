@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (amd64 || arm64) && linux
 
-// X 0.0.1 — src/runtime/secret.x
+// X 0.0.2 — src/runtime/secret.x
 module runtime
 
 import internal.goarch

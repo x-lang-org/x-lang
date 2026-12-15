@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Simple not-in-heap bump-pointer traceRegion allocator.
 
-// X 0.0.1 — src/runtime/traceregion.x
+// X 0.0.2 — src/runtime/traceregion.x
 module runtime
 
 import internal.runtime.atomic

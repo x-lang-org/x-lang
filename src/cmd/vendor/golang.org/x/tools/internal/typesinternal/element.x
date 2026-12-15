@@ -2,11 +2,11 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/internal/typesinternal/element.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/internal/typesinternal/element.x
 module typesinternal
 
 import fmt
-import go.types
+import x.types
 import "golang.org/x/tools/go/types/typeutil"
 
 // for_each_element calls f for type T and each type reachable from its

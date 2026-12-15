@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/compile/internal/ssa/uses.x
+// X 0.0.2 — src/cmd/compile/internal/ssa/uses.x
 module ssa
 
 // UseInfo provides a map from a value to the users of that value.

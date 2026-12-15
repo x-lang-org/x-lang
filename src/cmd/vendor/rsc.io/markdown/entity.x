@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:generate go run entity2go.go -o entity.go
 
-// X 0.0.1 — src/cmd/vendor/rsc.io/markdown/entity.x
+// X 0.0.2 — src/cmd/vendor/rsc.io/markdown/entity.x
 module markdown
 
 // html_entity maps known HTML entity sequences to their meanings.

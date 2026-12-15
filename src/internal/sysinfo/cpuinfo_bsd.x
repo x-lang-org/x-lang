@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build darwin || freebsd || netbsd || openbsd
 
-// X 0.0.1 — src/internal/sysinfo/cpuinfo_bsd.x
+// X 0.0.2 — src/internal/sysinfo/cpuinfo_bsd.x
 module sysinfo
 
 import syscall

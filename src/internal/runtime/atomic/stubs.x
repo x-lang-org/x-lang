@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !wasm
 
-// X 0.0.1 — src/internal/runtime/atomic/stubs.x
+// X 0.0.2 — src/internal/runtime/atomic/stubs.x
 module atomic
 
 import unsafe

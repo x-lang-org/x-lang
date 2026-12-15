@@ -28,7 +28,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-// X 0.0.1 — src/cmd/link/internal/ld/link.x
+// X 0.0.2 — src/cmd/link/internal/ld/link.x
 module ld
 
 import bufio

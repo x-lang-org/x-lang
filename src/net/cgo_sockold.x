@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build cgo && !netgo && (aix || dragonfly || freebsd || netbsd || openbsd)
 
-// X 0.0.1 — src/net/cgo_sockold.x
+// X 0.0.2 — src/net/cgo_sockold.x
 module net
 
 import "C" as c

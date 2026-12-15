@@ -4,18 +4,18 @@
 // This file is a lightly modified copy go/build/read.go with unused parts
 // removed.
 
-// X 0.0.1 — src/cmd/go/internal/modindex/build_read.x
+// X 0.0.2 — src/cmd/go/internal/modindex/build_read.x
 module modindex
 
 import bufio
 import bytes
 import errors
 import fmt
-import go.ast
-import go.build
-import go.parser
-import go.scanner
-import go.token
+import x.ast
+import x.build
+import x.parser
+import x.scanner
+import x.token
 import io
 import path
 import strconv

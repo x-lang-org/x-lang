@@ -4,7 +4,7 @@
 //x:build !asan
 // Dummy ASan support API, used when not built with -asan.
 
-// X 0.0.1 — src/runtime/asan0.x
+// X 0.0.2 — src/runtime/asan0.x
 module runtime
 
 import unsafe

@@ -2,16 +2,16 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/runtime/_mkmalloc/mkmalloc.x
+// X 0.0.2 — src/runtime/_mkmalloc/mkmalloc.x
 module main
 
 import bytes
 import flag
 import fmt
-import go.ast
-import go.format
-import go.parser
-import go.token
+import x.ast
+import x.format
+import x.parser
+import x.token
 import log
 import os
 import strings

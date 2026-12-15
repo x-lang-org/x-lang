@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // HTTP server. See RFC 7230 through 7235.
 
-// X 0.0.1 — src/net/http/server.x
+// X 0.0.2 — src/net/http/server.x
 module http
 
 import bufio

@@ -7,7 +7,7 @@
 // This package allows packages that cannot import "reflect" to use types that
 // are tested to be equivalent to reflect.SliceHeader and reflect.StringHeader.
 
-// X 0.0.1 — src/internal/unsafeheader/unsafeheader.x
+// X 0.0.2 — src/internal/unsafeheader/unsafeheader.x
 module unsafeheader
 
 import unsafe

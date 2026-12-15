@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package socktest provides utilities for socket testing.
 
-// X 0.0.1 — src/net/internal/socktest/switch.x
+// X 0.0.2 — src/net/internal/socktest/switch.x
 module socktest
 
 import fmt

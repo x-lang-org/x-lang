@@ -15,14 +15,14 @@
 // want to move the core parts of go/build into a top-level internal package.
 // These details change very infrequently, so the copy is fine.
 
-// X 0.0.1 — src/cmd/go/internal/imports/build.x
+// X 0.0.2 — src/cmd/go/internal/imports/build.x
 module imports
 
 import bytes
 import cmd.x.internal.cfg
 import errors
 import fmt
-import go.build.constraint
+import x.build.constraint
 import internal.syslist
 import strings
 import unicode

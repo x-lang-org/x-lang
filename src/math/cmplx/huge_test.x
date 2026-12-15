@@ -5,7 +5,7 @@
 // accurate for huge arguments.
 //x:build !s390x
 
-// X 0.0.1 — src/math/cmplx/huge_test.x
+// X 0.0.2 — src/math/cmplx/huge_test.x
 module cmplx
 
 import testing

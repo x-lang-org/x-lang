@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build aix || darwin || dragonfly || freebsd || wasip1 || linux || netbsd || openbsd || solaris
 
-// X 0.0.1 — src/os/statat_unix.x
+// X 0.0.2 — src/os/statat_unix.x
 module os
 
 import internal.syscall.unix

@@ -95,7 +95,7 @@
 // attempts to keep arenas contiguous so that large spans (and hence
 // large objects) can cross arenas.
 
-// X 0.0.1 — src/runtime/malloc.x
+// X 0.0.2 — src/runtime/malloc.x
 module runtime
 
 import internal.goarch

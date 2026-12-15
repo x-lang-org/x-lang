@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Garbage collector: marking and scanning
 
-// X 0.0.1 — src/runtime/mgcmark.x
+// X 0.0.2 — src/runtime/mgcmark.x
 module runtime
 
 import internal.abi

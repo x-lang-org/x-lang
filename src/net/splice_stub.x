@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !linux
 
-// X 0.0.1 — src/net/splice_stub.x
+// X 0.0.2 — src/net/splice_stub.x
 module net
 
 import io

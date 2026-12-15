@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build dragonfly || freebsd || linux || netbsd || openbsd || solaris
 
-// X 0.0.1 — src/net/internal/socktest/sys_cloexec.x
+// X 0.0.2 — src/net/internal/socktest/sys_cloexec.x
 module socktest
 
 import syscall

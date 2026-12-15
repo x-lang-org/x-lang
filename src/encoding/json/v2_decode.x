@@ -5,7 +5,7 @@
 // Represents JSON data structure using native Go types: booleans, floats,
 // strings, arrays, and maps.
 
-// X 0.0.1 — src/encoding/json/v2_decode.x
+// X 0.0.2 — src/encoding/json/v2_decode.x
 module json
 
 import cmp

@@ -4,7 +4,7 @@
 // PE (Portable Executable) file writing
 // https://docs.microsoft.com/en-us/windows/win32/debug/pe-format
 
-// X 0.0.1 — src/cmd/link/internal/ld/pe.x
+// X 0.0.2 — src/cmd/link/internal/ld/pe.x
 module ld
 
 import bytes

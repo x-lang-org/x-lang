@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build linux && !arm && !arm64 && !loong64 && !mips && !mipsle && !mips64 && !mips64le && !s390x && !ppc64 && !ppc64le
 
-// X 0.0.1 — src/runtime/os_linux_noauxv.x
+// X 0.0.2 — src/runtime/os_linux_noauxv.x
 module runtime
 
 function archauxv(tag: uintptr, val: uintptr) {

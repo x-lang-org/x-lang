@@ -4,7 +4,7 @@
 // This file defines tests of consistent behavior between assembly and Go versions of basic operators,
 // as well as tests of pure Go implementations.
 
-// X 0.0.1 — src/math/big/arith_test.x
+// X 0.0.2 — src/math/big/arith_test.x
 module big
 
 import fmt

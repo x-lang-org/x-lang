@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package objfile implements portable access to OS-specific executable files.
 
-// X 0.0.1 — src/cmd/internal/objfile/objfile.x
+// X 0.0.2 — src/cmd/internal/objfile/objfile.x
 module objfile
 
 import cmd.internal.archive

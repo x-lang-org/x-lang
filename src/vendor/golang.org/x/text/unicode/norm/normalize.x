@@ -6,7 +6,7 @@
 //x:generate go test -tags test
 // Package norm contains types and functions for normalizing Unicode strings.
 
-// X 0.0.1 — src/vendor/golang.org/x/text/unicode/norm/normalize.x
+// X 0.0.2 — src/vendor/golang.org/x/text/unicode/norm/normalize.x
 module norm
 
 import unicode.utf8

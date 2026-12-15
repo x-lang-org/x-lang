@@ -5,7 +5,7 @@
 // instruction set, to minimize its interaction with the core of the
 // assembler.
 
-// X 0.0.1 — src/cmd/asm/internal/arch/riscv64.x
+// X 0.0.2 — src/cmd/asm/internal/arch/riscv64.x
 module arch
 
 import cmd.internal.obj

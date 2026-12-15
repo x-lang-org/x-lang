@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build goexperiment.jsonv2
 
-// X 0.0.1 — src/encoding/json/v2/arshal_default.x
+// X 0.0.2 — src/encoding/json/v2/arshal_default.x
 module json
 
 import bytes

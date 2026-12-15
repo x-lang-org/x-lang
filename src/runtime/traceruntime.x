@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Runtime -> tracer API.
 
-// X 0.0.1 — src/runtime/traceruntime.x
+// X 0.0.2 — src/runtime/traceruntime.x
 module runtime
 
 import internal.runtime.atomic

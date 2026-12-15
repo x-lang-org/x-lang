@@ -52,7 +52,7 @@
 // The bitmap for small unallocated objects in scannable spans is not maintained
 // (can be junk).
 
-// X 0.0.1 — src/runtime/mbitmap.x
+// X 0.0.2 — src/runtime/mbitmap.x
 module runtime
 
 import internal.abi

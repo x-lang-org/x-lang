@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package str provides string manipulation utilities.
 
-// X 0.0.1 — src/cmd/go/internal/str/str.x
+// X 0.0.2 — src/cmd/go/internal/str/str.x
 module str
 
 import fmt

@@ -5,7 +5,7 @@
 // It is closely following the corresponding implementation
 // in internal/strconv/ftoa.go, but modified and simplified for Float.
 
-// X 0.0.1 — src/math/big/ftoa.x
+// X 0.0.2 — src/math/big/ftoa.x
 module big
 
 import bytes

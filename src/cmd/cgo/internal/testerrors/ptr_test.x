@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Tests that cgo detects invalid pointer passing at runtime.
 
-// X 0.0.1 — src/cmd/cgo/internal/testerrors/ptr_test.x
+// X 0.0.2 — src/cmd/cgo/internal/testerrors/ptr_test.x
 module errorstest
 
 import bytes

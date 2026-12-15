@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build js
 
-// X 0.0.1 — src/net/file_stub.x
+// X 0.0.2 — src/net/file_stub.x
 module net
 
 import os

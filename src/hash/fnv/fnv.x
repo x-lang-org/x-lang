@@ -10,7 +10,7 @@
 // implement encoding.BinaryMarshaler and encoding.BinaryUnmarshaler to
 // marshal and unmarshal the internal state of the hash.
 
-// X 0.0.1 — src/hash/fnv/fnv.x
+// X 0.0.2 — src/hash/fnv/fnv.x
 module fnv
 
 import errors

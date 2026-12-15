@@ -665,7 +665,7 @@ const (
 	// undeclared by the imported package.
 	//
 	// Example:
-	//  import "go/types"
+	//  import "x/types"
 	//
 	//  var _ = types.NotAnActualIdentifier
 	UndeclaredImportedName

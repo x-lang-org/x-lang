@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/internal/dwarf/dwarf_defs.x
+// X 0.0.2 — src/cmd/internal/dwarf/dwarf_defs.x
 module dwarf
 
 export const DW_TAG_ARRAY_TYPE = 0x01

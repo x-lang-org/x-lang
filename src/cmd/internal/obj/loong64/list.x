@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/internal/obj/loong64/list.x
+// X 0.0.2 — src/cmd/internal/obj/loong64/list.x
 module loong64
 
 import cmd.internal.obj

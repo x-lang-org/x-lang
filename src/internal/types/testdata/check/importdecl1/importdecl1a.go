@@ -6,7 +6,7 @@
 
 package importdecl1
 
-import "go/ast"
+import "x/ast"
 import . "unsafe"
 
 var _ Pointer // use dot-imported package unsafe

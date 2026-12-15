@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (!linux && !freebsd && !darwin) || !cgo
 
-// X 0.0.1 — src/plugin/plugin_stubs.x
+// X 0.0.2 — src/plugin/plugin_stubs.x
 module plugin
 
 import errors

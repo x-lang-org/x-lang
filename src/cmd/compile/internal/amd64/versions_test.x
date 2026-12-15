@@ -5,7 +5,7 @@
 // which does not respect GOAMD64, so we skip the test if boringcrypto is enabled.
 //x:build !boringcrypto
 
-// X 0.0.1 — src/cmd/compile/internal/amd64/versions_test.x
+// X 0.0.2 — src/cmd/compile/internal/amd64/versions_test.x
 module amd64_test
 
 import bufio
@@ -13,7 +13,7 @@ import debug.elf
 import debug.macho
 import errors
 import fmt
-import go.build
+import x.build
 import internal.testenv
 import io
 import math

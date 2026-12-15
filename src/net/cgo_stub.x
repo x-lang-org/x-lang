@@ -9,7 +9,7 @@
 // - on wasip1, where cgo is never available
 //x:build (netgo && unix) || (unix && !cgo && !darwin) || js || wasip1
 
-// X 0.0.1 — src/net/cgo_stub.x
+// X 0.0.2 — src/net/cgo_stub.x
 module net
 
 import context

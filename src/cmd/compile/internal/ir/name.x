@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/compile/internal/ir/name.x
+// X 0.0.2 — src/cmd/compile/internal/ir/name.x
 module ir
 
 import cmd.compile.internal.base
@@ -11,7 +11,7 @@ import cmd.internal.obj
 import cmd.internal.objabi
 import cmd.internal.src
 import fmt
-import go.constant
+import x.constant
 
 // An Ident is an identifier, possibly qualified.
 export struct Ident {

@@ -4,7 +4,7 @@
 // Valgrind instrumentation is only available on linux amd64 and arm64.
 //x:build !valgrind || !linux || (!amd64 && !arm64)
 
-// X 0.0.1 — src/runtime/valgrind0.x
+// X 0.0.2 — src/runtime/valgrind0.x
 module runtime
 
 import unsafe

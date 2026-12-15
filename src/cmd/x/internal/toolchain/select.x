@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package toolchain implements dynamic switching of Go toolchains.
 
-// X 0.0.1 — src/cmd/go/internal/toolchain/select.x
+// X 0.0.2 — src/cmd/go/internal/toolchain/select.x
 module toolchain
 
 import bytes
@@ -11,7 +11,7 @@ import context
 import errors
 import flag
 import fmt
-import go.build
+import x.build
 import internal.godebug
 import io
 import io.fs

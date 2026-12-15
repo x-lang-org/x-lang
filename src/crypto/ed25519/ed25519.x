@@ -13,7 +13,7 @@
 // Operations involving private keys are implemented using constant-time
 // algorithms.
 
-// X 0.0.1 — src/crypto/ed25519/ed25519.x
+// X 0.0.2 — src/crypto/ed25519/ed25519.x
 module ed25519
 
 import crypto

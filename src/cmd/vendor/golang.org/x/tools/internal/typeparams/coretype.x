@@ -2,11 +2,11 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/internal/typeparams/coretype.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/internal/typeparams/coretype.x
 module typeparams
 
 import fmt
-import go.types
+import x.types
 
 // core_type returns the core type of T or nil if T does not have a core type.
 // As of Go1.25, the notion of a core type has been removed from the language spec.

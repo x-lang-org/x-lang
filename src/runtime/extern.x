@@ -294,7 +294,7 @@
 // [Race Detector article]: https://go.dev/doc/articles/race_detector
 // 
 
-// X 0.0.1 — src/runtime/extern.x
+// X 0.0.2 — src/runtime/extern.x
 module runtime
 
 import internal.goarch

@@ -27,7 +27,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-// X 0.0.1 — src/cmd/internal/obj/mips/obj0.x
+// X 0.0.2 — src/cmd/internal/obj/mips/obj0.x
 module mips
 
 import cmd.internal.obj

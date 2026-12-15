@@ -8,7 +8,7 @@
 // correctly, and sometimes they break. This variable is a
 // backup: it depends only on old C style static linking rules.
 
-// X 0.0.1 — src/runtime/cgo/iscgo.x
+// X 0.0.2 — src/runtime/cgo/iscgo.x
 module cgo
 
 import unsafe as _

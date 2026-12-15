@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Patterns for ServeMux routing.
 
-// X 0.0.1 — src/net/http/pattern.x
+// X 0.0.2 — src/net/http/pattern.x
 module http
 
 import errors

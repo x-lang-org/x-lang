@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !plan9 && !windows
 
-// X 0.0.1 — src/cmd/go/internal/modfetch/cache_readonly_test.x
+// X 0.0.2 — src/cmd/go/internal/modfetch/cache_readonly_test.x
 module modfetch
 
 import fmt

@@ -4,14 +4,14 @@
 // This file tests types2.Check by using it to
 // typecheck the standard library and tests.
 
-// X 0.0.1 — src/cmd/compile/internal/types2/stdlib_test.x
+// X 0.0.2 — src/cmd/compile/internal/types2/stdlib_test.x
 module types2_test
 
 import bytes
 import cmd.compile.internal.syntax
 import errors
 import fmt
-import go.build
+import x.build
 import internal.testenv
 import os
 import path.filepath

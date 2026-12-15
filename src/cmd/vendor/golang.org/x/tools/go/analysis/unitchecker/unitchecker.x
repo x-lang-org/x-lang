@@ -18,7 +18,7 @@
 // which supports this mode but can also load packages
 // from source using go/packages.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/unitchecker/unitchecker.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/unitchecker/unitchecker.x
 module unitchecker
 
 import archive.zip
@@ -26,12 +26,12 @@ import encoding.gob
 import encoding.json
 import flag
 import fmt
-import go.ast
-import go.build
-import go.importer
-import go.parser
-import go.token
-import go.types
+import x.ast
+import x.build
+import x.importer
+import x.parser
+import x.token
+import x.types
 import io
 import log
 import os

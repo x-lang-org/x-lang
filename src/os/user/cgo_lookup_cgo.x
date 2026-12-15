@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build cgo && !osusergo && unix && !android && !darwin
 
-// X 0.0.1 — src/os/user/cgo_lookup_cgo.x
+// X 0.0.2 — src/os/user/cgo_lookup_cgo.x
 module user
 
 import syscall

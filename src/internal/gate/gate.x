@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package gate contains an alternative condition variable.
 
-// X 0.0.1 — src/internal/gate/gate.x
+// X 0.0.2 — src/internal/gate/gate.x
 module gate
 
 import context

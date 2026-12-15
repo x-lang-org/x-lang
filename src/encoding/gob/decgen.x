@@ -6,13 +6,13 @@
 // used with go generate; see the invocation in decode.go.
 // TODO: We could do more by being unsafe. Add a -unsafe flag?
 
-// X 0.0.1 — src/encoding/gob/decgen.x
+// X 0.0.2 — src/encoding/gob/decgen.x
 module main
 
 import bytes
 import flag
 import fmt
-import go.format
+import x.format
 import log
 import os
 

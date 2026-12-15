@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package bcache implements a GC-friendly cache (see [Cache]) for BoringCrypto.
 
-// X 0.0.1 — src/crypto/internal/boring/bcache/cache.x
+// X 0.0.2 — src/crypto/internal/boring/bcache/cache.x
 module bcache
 
 import sync.atomic

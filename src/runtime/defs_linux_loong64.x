@@ -2,7 +2,7 @@
 // for the Go runtime.
 // go tool cgo -godefs defs_linux.go defs1_linux.go defs2_linux.go
 
-// X 0.0.1 — src/runtime/defs_linux_loong64.x
+// X 0.0.2 — src/runtime/defs_linux_loong64.x
 module runtime
 
 import unsafe

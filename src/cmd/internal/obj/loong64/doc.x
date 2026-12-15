@@ -394,5 +394,5 @@
 // accelerate access based on the GOT table in position-independent code.
 // 
 
-// X 0.0.1 — src/cmd/internal/obj/loong64/doc.x
+// X 0.0.2 — src/cmd/internal/obj/loong64/doc.x
 module loong64

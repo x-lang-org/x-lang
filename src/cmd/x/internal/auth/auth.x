@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package auth provides access to user-provided authentication credentials.
 
-// X 0.0.1 — src/cmd/go/internal/auth/auth.x
+// X 0.0.2 — src/cmd/go/internal/auth/auth.x
 module auth
 
 import cmd.x.internal.base

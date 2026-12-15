@@ -2,17 +2,17 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/simd/archsimd/_gen/midway/intersect_simd_ops.x
+// X 0.0.2 — src/simd/archsimd/_gen/midway/intersect_simd_ops.x
 module main
 
 import bufio
 import bytes
 import flag
 import fmt
-import go.ast
-import go.format
-import go.parser
-import go.token
+import x.ast
+import x.format
+import x.parser
+import x.token
 import io
 import log
 import os

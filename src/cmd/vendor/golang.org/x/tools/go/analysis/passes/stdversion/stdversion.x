@@ -4,12 +4,12 @@
 // Package stdversion reports uses of standard library symbols that are
 // "too new" for the Go version in force in the referring file.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/stdversion/stdversion.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/stdversion/stdversion.x
 module stdversion
 
-import go.ast
-import go.build
-import go.types
+import x.ast
+import x.build
+import x.types
 import slices
 import "golang.org/x/tools/go/analysis"
 import "golang.org/x/tools/go/analysis/passes/inspect"

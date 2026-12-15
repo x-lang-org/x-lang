@@ -4,7 +4,7 @@
 // Defensive debug-only utility to track that functions run on the
 // goroutine that they're supposed to.
 
-// X 0.0.1 — src/net/http/internal/http2/gotrack.x
+// X 0.0.2 — src/net/http/internal/http2/gotrack.x
 module http2
 
 import bytes

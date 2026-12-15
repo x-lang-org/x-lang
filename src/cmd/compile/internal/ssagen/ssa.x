@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/compile/internal/ssagen/ssa.x
+// X 0.0.2 — src/cmd/compile/internal/ssagen/ssa.x
 module ssagen
 
 import bufio
 import bytes
 import cmp
 import fmt
-import go.constant
+import x.constant
 import html
 import internal.buildcfg
 import internal.goexperiment

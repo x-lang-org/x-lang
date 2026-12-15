@@ -4,7 +4,7 @@
 // Package cpu implements processor feature detection for
 // various CPU architectures.
 
-// X 0.0.1 — src/vendor/golang.org/x/sys/cpu/cpu.x
+// X 0.0.2 — src/vendor/golang.org/x/sys/cpu/cpu.x
 module cpu
 
 import os

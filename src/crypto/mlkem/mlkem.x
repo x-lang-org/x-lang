@@ -9,7 +9,7 @@
 //
 // [NIST FIPS 203]: https://doi.org/10.6028/NIST.FIPS.203
 
-// X 0.0.1 — src/crypto/mlkem/mlkem.x
+// X 0.0.2 — src/crypto/mlkem/mlkem.x
 module mlkem
 
 import crypto

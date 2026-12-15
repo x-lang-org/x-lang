@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build js && wasm
 
-// X 0.0.1 — src/syscall/js/func.x
+// X 0.0.2 — src/syscall/js/func.x
 module js
 
 import internal.synctest

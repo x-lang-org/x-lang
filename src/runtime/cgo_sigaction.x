@@ -6,7 +6,7 @@
 // when using cgo; see issue #75253.
 //x:build (linux && (386 || amd64 || arm64 || loong64 || ppc64 || ppc64le)) || (freebsd && amd64)
 
-// X 0.0.1 — src/runtime/cgo_sigaction.x
+// X 0.0.2 — src/runtime/cgo_sigaction.x
 module runtime
 
 import unsafe

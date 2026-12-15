@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package startlinetest contains helpers for runtime_test.TestStartLineAsm.
 
-// X 0.0.1 — src/internal/runtime/startlinetest/func_amd64.x
+// X 0.0.2 — src/internal/runtime/startlinetest/func_amd64.x
 module startlinetest
 
 import unsafe as _

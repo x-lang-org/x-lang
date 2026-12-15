@@ -5,7 +5,7 @@
 // rely on Wycheproof test vector schemas and JSON vector data.
 // See https://github.com/C2SP/wycheproof for more information.
 
-// X 0.0.1 — src/crypto/internal/cryptotest/wycheproof/wycheproof.x
+// X 0.0.2 — src/crypto/internal/cryptotest/wycheproof/wycheproof.x
 module wycheproof
 
 import crypto

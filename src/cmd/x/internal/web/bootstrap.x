@@ -7,7 +7,7 @@
 // trees that potentially require C linking,
 // like the use of "net/http" in vcs.go.
 
-// X 0.0.1 — src/cmd/go/internal/web/bootstrap.x
+// X 0.0.2 — src/cmd/go/internal/web/bootstrap.x
 module web
 
 import errors

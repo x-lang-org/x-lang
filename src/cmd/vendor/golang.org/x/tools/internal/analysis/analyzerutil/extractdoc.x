@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/internal/analysis/analyzerutil/extractdoc.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/internal/analysis/analyzerutil/extractdoc.x
 module analyzerutil
 
 import fmt
-import go.parser
-import go.token
+import x.parser
+import x.token
 import strings
 
 // must_extract_doc is like `extract_doc` but it panics on error.
@@ -71,7 +71,7 @@ export function extract_doc(content: string, name: string) -> (string, Error) {
         return ("", fmt::errorf("empty Go source file"))
     }
     let fset = token::new_file_set()
-    let src = strings::replace(strings::replace(content, "\n\n// X 0.0.1", "\n// X 0.0.1", -1), "\nmodule ", "\npackage ", -1)
+    let src = strings::replace(strings::replace(content, "\n\n// X 0.0.2", "\n// X 0.0.2", -1), "\nmodule ", "\npackage ", -1)
     let (mutable f, err) = parser::parse_file(fset, "", src, parser::PARSE_COMMENTS | parser::PACKAGE_CLAUSE_ONLY)
     if err != nil {
         return ("", fmt::errorf("not a Go source file"))

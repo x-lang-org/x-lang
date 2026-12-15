@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build gc
 
-// X 0.0.1 — src/cmd/dist/util_gc.x
+// X 0.0.2 — src/cmd/dist/util_gc.x
 module main
 
 import unsafe as _

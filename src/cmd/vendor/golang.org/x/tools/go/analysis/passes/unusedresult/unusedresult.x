@@ -4,13 +4,13 @@
 // Package unusedresult defines an analyzer that checks for unused
 // results of calls to certain functions.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/unusedresult/unusedresult.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/unusedresult/unusedresult.x
 module unusedresult
 
 import embed as _
-import go.ast
-import go.token
-import go.types
+import x.ast
+import x.token
+import x.types
 import sort
 import strings
 import "golang.org/x/tools/go/analysis"

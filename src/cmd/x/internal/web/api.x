@@ -7,7 +7,7 @@
 // If the cmd_go_bootstrap build tag is present, web avoids the use of the net
 // package and returns errors for all network operations.
 
-// X 0.0.1 — src/cmd/go/internal/web/api.x
+// X 0.0.2 — src/cmd/go/internal/web/api.x
 module web
 
 import bytes

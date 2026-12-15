@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements (error and trace) message formatting support.
 
-// X 0.0.1 — src/cmd/compile/internal/types2/format.x
+// X 0.0.2 — src/cmd/compile/internal/types2/format.x
 module types2
 
 import bytes

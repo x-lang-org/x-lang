@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !purego
 
-// X 0.0.1 — src/crypto/internal/fips140/notpurego.x
+// X 0.0.2 — src/crypto/internal/fips140/notpurego.x
 module fips140
 
 const PUREGO_ENABLED = false

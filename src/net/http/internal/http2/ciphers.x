@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/net/http/internal/http2/ciphers.x
+// X 0.0.2 — src/net/http/internal/http2/ciphers.x
 module http2
 
 const CIPHER_TLS_NULL_WITH_NULL_NULL: uint16 = 0x0000

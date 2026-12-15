@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build goexperiment.jsonv2
 
-// X 0.0.1 — src/encoding/json/v2_diff_test.x
+// X 0.0.2 — src/encoding/json/v2_diff_test.x
 module json_test
 
 import errors

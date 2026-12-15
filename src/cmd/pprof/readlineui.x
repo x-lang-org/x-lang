@@ -5,7 +5,7 @@
 // that provides the readline functionality if possible.
 //x:build (darwin || dragonfly || freebsd || linux || netbsd || openbsd || solaris || windows) && !appengine && !android
 
-// X 0.0.1 — src/cmd/pprof/readlineui.x
+// X 0.0.2 — src/cmd/pprof/readlineui.x
 module main
 
 import fmt

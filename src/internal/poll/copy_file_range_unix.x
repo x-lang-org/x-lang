@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build freebsd || linux
 
-// X 0.0.1 — src/internal/poll/copy_file_range_unix.x
+// X 0.0.2 — src/internal/poll/copy_file_range_unix.x
 module poll
 
 import internal.syscall.unix

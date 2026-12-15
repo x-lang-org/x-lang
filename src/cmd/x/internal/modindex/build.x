@@ -4,17 +4,17 @@
 // This file is a lightly modified copy go/build/build.go with unused parts
 // removed.
 
-// X 0.0.1 — src/cmd/go/internal/modindex/build.x
+// X 0.0.2 — src/cmd/go/internal/modindex/build.x
 module modindex
 
 import bytes
 import cmd.x.internal.fsys
 import errors
 import fmt
-import go.ast
-import go.build
-import go.build.constraint
-import go.token
+import x.ast
+import x.build
+import x.build.constraint
+import x.token
 import internal.syslist
 import io
 import io.fs

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !js && !wasip1
 
-// X 0.0.1 — src/cmd/go/internal/toolchain/exec.x
+// X 0.0.2 — src/cmd/go/internal/toolchain/exec.x
 module toolchain
 
 import cmd.x.internal.base

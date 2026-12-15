@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements commonly used type predicates.
 
-// X 0.0.1 — src/cmd/compile/internal/types2/predicates.x
+// X 0.0.2 — src/cmd/compile/internal/types2/predicates.x
 module types2
 
 import slices

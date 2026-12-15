@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This example demonstrates a priority queue built using the heap interface.
 
-// X 0.0.1 — src/container/heap/example_pq_test.x
+// X 0.0.2 — src/container/heap/example_pq_test.x
 module heap_test
 
 import container.heap

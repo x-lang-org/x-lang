@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix
 
-// X 0.0.1 — src/syscall/linkname_unix.x
+// X 0.0.2 — src/syscall/linkname_unix.x
 module syscall
 
 import unsafe as _

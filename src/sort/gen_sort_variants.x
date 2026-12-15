@@ -7,13 +7,13 @@
 // When passed the -generic flag it generates generic variants of sorting;
 // otherwise it generates the non-generic variants used by the sort package.
 
-// X 0.0.1 — src/sort/gen_sort_variants.x
+// X 0.0.2 — src/sort/gen_sort_variants.x
 module main
 
 import bytes
 import flag
 import fmt
-import go.format
+import x.format
 import log
 import os
 import text.template

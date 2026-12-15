@@ -5,7 +5,7 @@
 // fastlog2Table contains log2 approximations for 5 binary digits.
 // This is used to implement fastlog2, which is used for heap sampling.
 
-// X 0.0.1 — src/runtime/mkfastlog2table.x
+// X 0.0.2 — src/runtime/mkfastlog2table.x
 module main
 
 import bytes

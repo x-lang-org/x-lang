@@ -5,7 +5,7 @@
 // This is a copy of sync/rwmutex_test.go rewritten to test the
 // runtime rwmutex.
 
-// X 0.0.1 — src/runtime/rwmutex_test.x
+// X 0.0.2 — src/runtime/rwmutex_test.x
 module runtime_test
 
 import fmt

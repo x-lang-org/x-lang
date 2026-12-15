@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build cgo
 
-// X 0.0.1 — src/cmd/cgo/internal/test/issue9026.x
+// X 0.0.2 — src/cmd/cgo/internal/test/issue9026.x
 module cgotest
 
 import testing

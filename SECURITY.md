@@ -2,7 +2,7 @@
 
 ## Supported Versions
 
-Security fixes target the active `x` toolchain release branch (`x0.0.1`).
+Security fixes target the active `x` toolchain release branch (`x0.0.2`).
 
 ## Reporting a Vulnerability
 

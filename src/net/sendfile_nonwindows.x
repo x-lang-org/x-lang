@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build linux || (darwin && !ios) || dragonfly || freebsd || solaris
 
-// X 0.0.1 — src/net/sendfile_nonwindows.x
+// X 0.0.2 — src/net/sendfile_nonwindows.x
 module net
 
 // Always true except for workstation and client versions of Windows

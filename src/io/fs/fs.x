@@ -21,7 +21,7 @@
 // See the [testing/fstest] package for support with testing
 // implementations of file systems.
 
-// X 0.0.1 — src/io/fs/fs.x
+// X 0.0.2 — src/io/fs/fs.x
 module fs
 
 import internal.oserror

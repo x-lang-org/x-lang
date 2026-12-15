@@ -150,5 +150,5 @@
 // argument list. Otherwise it is assumed to be Print-like, taking a list
 // of arguments with no format string.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/printf/doc.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/printf/doc.x
 module printf

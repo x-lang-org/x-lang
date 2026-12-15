@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (amd64 || arm64 || ppc64 || ppc64le) && !purego
 
-// X 0.0.1 — src/crypto/internal/fips140/subtle/xor_asm.x
+// X 0.0.2 — src/crypto/internal/fips140/subtle/xor_asm.x
 module subtle
 
 import unsafe as _

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build boringcrypto && linux && (amd64 || arm64) && !android && !msan
 
-// X 0.0.1 — src/crypto/internal/boring/rsa.x
+// X 0.0.2 — src/crypto/internal/boring/rsa.x
 module boring
 
 import "C" as c

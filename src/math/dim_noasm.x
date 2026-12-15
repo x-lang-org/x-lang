@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !amd64 && !arm64 && !loong64 && !riscv64 && !s390x
 
-// X 0.0.1 — src/math/dim_noasm.x
+// X 0.0.2 — src/math/dim_noasm.x
 module math
 
 import unsafe as _

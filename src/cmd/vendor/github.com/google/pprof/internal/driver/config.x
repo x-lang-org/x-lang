@@ -1,4 +1,4 @@
-// X 0.0.1 — src/cmd/vendor/github.com/google/pprof/internal/driver/config.x
+// X 0.0.2 — src/cmd/vendor/github.com/google/pprof/internal/driver/config.x
 module driver
 
 import fmt

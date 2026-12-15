@@ -5,7 +5,7 @@
 // Excluded in darwin internal linking PIE (which is the default) mode,
 // as dynamic export is not supported.
 
-// X 0.0.1 — src/cmd/cgo/internal/test/issue4029.x
+// X 0.0.2 — src/cmd/cgo/internal/test/issue4029.x
 module cgotest
 
 import "C" as c

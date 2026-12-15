@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (cgo || darwin) && !osusergo && unix && !android && !aix
 
-// X 0.0.1 — src/os/user/cgo_listgroups_unix.x
+// X 0.0.2 — src/os/user/cgo_listgroups_unix.x
 module user
 
 import fmt

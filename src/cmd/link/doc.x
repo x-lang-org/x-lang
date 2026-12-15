@@ -131,7 +131,7 @@
 // Omit the DWARF symbol table.
 // 
 
-// X 0.0.1 — src/cmd/link/doc.x
+// X 0.0.2 — src/cmd/link/doc.x
 module main
 
 import unsafe as _

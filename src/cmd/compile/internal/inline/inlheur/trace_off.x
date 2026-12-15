@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !debugtrace
 
-// X 0.0.1 — src/cmd/compile/internal/inline/inlheur/trace_off.x
+// X 0.0.2 — src/cmd/compile/internal/inline/inlheur/trace_off.x
 module inlheur
 
 const DEBUG_TRACE = 0

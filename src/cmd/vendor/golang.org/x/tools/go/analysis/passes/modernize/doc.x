@@ -626,5 +626,5 @@
 // which was added in Go 1.25.
 // 
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/modernize/doc.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/modernize/doc.x
 module modernize

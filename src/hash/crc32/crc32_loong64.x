@@ -5,7 +5,7 @@
 // description of the interface that each architecture-specific file
 // implements.
 
-// X 0.0.1 — src/hash/crc32/crc32_loong64.x
+// X 0.0.2 — src/hash/crc32/crc32_loong64.x
 module crc32
 
 import internal.cpu

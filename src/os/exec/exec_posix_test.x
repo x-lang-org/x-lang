@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix
 
-// X 0.0.1 — src/os/exec/exec_posix_test.x
+// X 0.0.2 — src/os/exec/exec_posix_test.x
 module exec_test
 
 import fmt

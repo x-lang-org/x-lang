@@ -4,7 +4,7 @@
 // This code was translated into a form compatible with 6a from the public
 // domain sources at https://github.com/gvanas/KeccakCodePackage
 
-// X 0.0.1 — src/crypto/internal/fips140/sha3/_asm/keccakf_amd64_asm.x
+// X 0.0.2 — src/crypto/internal/fips140/sha3/_asm/keccakf_amd64_asm.x
 module main
 
 import os

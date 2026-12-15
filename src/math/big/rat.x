@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements multi-precision rational numbers.
 
-// X 0.0.1 — src/math/big/rat.x
+// X 0.0.2 — src/math/big/rat.x
 module big
 
 import fmt

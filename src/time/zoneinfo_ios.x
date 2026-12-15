@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build ios
 
-// X 0.0.1 — src/time/zoneinfo_ios.x
+// X 0.0.2 — src/time/zoneinfo_ios.x
 module time
 
 import syscall

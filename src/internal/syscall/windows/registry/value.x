@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build windows
 
-// X 0.0.1 — src/internal/syscall/windows/registry/value.x
+// X 0.0.2 — src/internal/syscall/windows/registry/value.x
 module registry
 
 import errors

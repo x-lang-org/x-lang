@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !darwin
 
-// X 0.0.1 — src/cmd/link/internal/ld/outbuf_notdarwin.x
+// X 0.0.2 — src/cmd/link/internal/ld/outbuf_notdarwin.x
 module ld
 
 function (out: &OutBuf).purge_signature_cache() {

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (ppc64 || ppc64le) && !purego
 
-// X 0.0.1 — src/crypto/internal/fips140/sha256/sha256block_ppc64x.x
+// X 0.0.2 — src/crypto/internal/fips140/sha256/sha256block_ppc64x.x
 module sha256
 
 import crypto.internal.fips140deps.godebug

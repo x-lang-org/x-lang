@@ -1,6 +1,6 @@
 // Code generated from _gen/ARM64.rules using 'go generate'; DO NOT EDIT.
 
-// X 0.0.1 — src/cmd/compile/internal/ssa/rewriteARM64.x
+// X 0.0.2 — src/cmd/compile/internal/ssa/rewriteARM64.x
 module ssa
 
 import cmd.compile.internal.types

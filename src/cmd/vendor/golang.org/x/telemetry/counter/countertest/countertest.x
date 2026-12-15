@@ -4,7 +4,7 @@
 // countertest provides testing utilities for counters.
 // This package cannot be used except for testing.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/telemetry/counter/countertest/countertest.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/telemetry/counter/countertest/countertest.x
 module countertest
 
 import sync

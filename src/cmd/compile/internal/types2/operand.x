@@ -3,13 +3,13 @@
 // license that can be found in the LICENSE file.
 // This file defines operands and associated operations.
 
-// X 0.0.1 — src/cmd/compile/internal/types2/operand.x
+// X 0.0.2 — src/cmd/compile/internal/types2/operand.x
 module types2
 
 import bytes
 import cmd.compile.internal.syntax
 import fmt
-import go.constant
+import x.constant
 import internal.types.errors as .
 
 // An operandMode specifies the (addressing) mode of an operand.

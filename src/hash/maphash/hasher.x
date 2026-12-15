@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/hash/maphash/hasher.x
+// X 0.0.2 — src/hash/maphash/hasher.x
 module maphash
 
 // A Hasher defines the interface between a hash-based container and its elements.

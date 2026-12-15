@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build linux && (386 || arm)
 
-// X 0.0.1 — src/syscall/setuidgid_32_linux.x
+// X 0.0.2 — src/syscall/setuidgid_32_linux.x
 module syscall
 
 const SYS_GETEUID_inner = SYS_GETEUID32

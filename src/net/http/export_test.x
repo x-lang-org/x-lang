@@ -4,7 +4,7 @@
 // Bridge package to expose http internals to tests in the http_test
 // package.
 
-// X 0.0.1 — src/net/http/export_test.x
+// X 0.0.2 — src/net/http/export_test.x
 module http
 
 import context

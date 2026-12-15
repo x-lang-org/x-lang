@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build linux
 
-// X 0.0.1 — src/internal/syscall/unix/fchmodat_linux.x
+// X 0.0.2 — src/internal/syscall/unix/fchmodat_linux.x
 module unix
 
 import internal.strconv

@@ -4,7 +4,7 @@
 // Fake networking for js/wasm. It is intended to allow tests of other package to pass.
 //x:build js
 
-// X 0.0.1 — src/net/fd_js.x
+// X 0.0.2 — src/net/fd_js.x
 module net
 
 import os

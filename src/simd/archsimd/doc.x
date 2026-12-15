@@ -55,5 +55,5 @@
 //     as values. It is not recommended to take the address of a vector type,
 //     allocate it in the heap, or put it in an aggregate type.
 
-// X 0.0.1 — src/simd/archsimd/doc.x
+// X 0.0.2 — src/simd/archsimd/doc.x
 module archsimd

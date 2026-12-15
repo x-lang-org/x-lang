@@ -4,7 +4,7 @@
 //x:build unix
 // Fork, exec, wait, etc.
 
-// X 0.0.1 — src/syscall/exec_unix.x
+// X 0.0.2 — src/syscall/exec_unix.x
 module syscall
 
 import errors as errorspkg

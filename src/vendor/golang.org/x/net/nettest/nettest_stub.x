@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !aix && !darwin && !dragonfly && !freebsd && !linux && !netbsd && !openbsd && !solaris && !windows && !zos
 
-// X 0.0.1 — src/vendor/golang.org/x/net/nettest/nettest_stub.x
+// X 0.0.2 — src/vendor/golang.org/x/net/nettest/nettest_stub.x
 module nettest
 
 function supports_raw_socket() -> boolean {

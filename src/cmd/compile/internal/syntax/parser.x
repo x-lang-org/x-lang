@@ -2,11 +2,11 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/compile/internal/syntax/parser.x
+// X 0.0.2 — src/cmd/compile/internal/syntax/parser.x
 module syntax
 
 import fmt
-import go.build.constraint
+import x.build.constraint
 import io
 import path.filepath
 import strconv

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build dragonfly || freebsd || linux || netbsd || openbsd || solaris
 
-// X 0.0.1 — src/internal/poll/hook_cloexec.x
+// X 0.0.2 — src/internal/poll/hook_cloexec.x
 module poll
 
 import syscall

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix || (js && wasm)
 
-// X 0.0.1 — src/mime/type_unix_test.x
+// X 0.0.2 — src/mime/type_unix_test.x
 module mime
 
 import testing

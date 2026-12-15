@@ -4,13 +4,13 @@
 // Package shift defines an Analyzer that checks for shifts that exceed
 // the width of an integer.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/shift/shift.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/shift/shift.x
 module shift
 
-import go.ast
-import go.constant
-import go.token
-import go.types
+import x.ast
+import x.constant
+import x.token
+import x.types
 import math
 import "golang.org/x/tools/go/analysis"
 import "golang.org/x/tools/go/analysis/passes/inspect"

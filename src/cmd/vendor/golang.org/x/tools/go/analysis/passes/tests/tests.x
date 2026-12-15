@@ -2,13 +2,13 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/tests/tests.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/tests/tests.x
 module tests
 
 import embed as _
-import go.ast
-import go.token
-import go.types
+import x.ast
+import x.token
+import x.types
 import regexp
 import strings
 import unicode

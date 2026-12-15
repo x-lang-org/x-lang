@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build dragonfly || freebsd || linux
 
-// X 0.0.1 — src/internal/syscall/unix/getrandom.x
+// X 0.0.2 — src/internal/syscall/unix/getrandom.x
 module unix
 
 import sync.atomic

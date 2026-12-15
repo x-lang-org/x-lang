@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/internal/sysinfo/sysinfo_test.x
+// X 0.0.2 — src/internal/sysinfo/sysinfo_test.x
 module sysinfo_test
 
 import internal.sysinfo as .

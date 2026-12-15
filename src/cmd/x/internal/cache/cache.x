@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package cache implements a build artifact cache.
 
-// X 0.0.1 — src/cmd/go/internal/cache/cache.x
+// X 0.0.2 — src/cmd/go/internal/cache/cache.x
 module cache
 
 import bytes

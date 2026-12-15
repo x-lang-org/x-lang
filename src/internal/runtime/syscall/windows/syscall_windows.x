@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package windows provides the syscall primitives required for the runtime.
 
-// X 0.0.1 — src/internal/runtime/syscall/windows/syscall_windows.x
+// X 0.0.2 — src/internal/runtime/syscall/windows/syscall_windows.x
 module windows
 
 import internal.abi

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build goexperiment.simd && wasm
 
-// X 0.0.1 — src/simd/archsimd/ops_emulated_wasm.x
+// X 0.0.2 — src/simd/archsimd/ops_emulated_wasm.x
 module archsimd
 
 let mutable nn = ([int64; 2]) { -1 << 63, -1 << 63 }

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build dragonfly || netbsd
 
-// X 0.0.1 — src/syscall/exec_bsd.x
+// X 0.0.2 — src/syscall/exec_bsd.x
 module syscall
 
 import runtime

@@ -4,7 +4,7 @@
 // Support for memory sanitizer. See runtime/cgo/mmap.go.
 //x:build (linux && (amd64 || arm64 || loong64)) || (freebsd && amd64)
 
-// X 0.0.1 — src/runtime/cgo_mmap.x
+// X 0.0.2 — src/runtime/cgo_mmap.x
 module runtime
 
 import unsafe

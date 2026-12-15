@@ -29,7 +29,7 @@
 // all mapped to the same original source file and line number.
 // This mode is intended for use by pprof.
 
-// X 0.0.1 — src/cmd/objdump/main.x
+// X 0.0.2 — src/cmd/objdump/main.x
 module main
 
 import flag

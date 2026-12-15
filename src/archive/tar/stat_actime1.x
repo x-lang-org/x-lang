@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build aix || linux || dragonfly || openbsd || solaris
 
-// X 0.0.1 — src/archive/tar/stat_actime1.x
+// X 0.0.2 — src/archive/tar/stat_actime1.x
 module tar
 
 import syscall

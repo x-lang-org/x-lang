@@ -5,7 +5,7 @@
 // so we can get access to the runtime guts.
 // The rest of the implementation of this test is in align_test.go.
 
-// X 0.0.1 — src/runtime/align_runtime_test.x
+// X 0.0.2 — src/runtime/align_runtime_test.x
 module runtime
 
 import unsafe

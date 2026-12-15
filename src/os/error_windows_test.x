@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build windows
 
-// X 0.0.1 — src/os/error_windows_test.x
+// X 0.0.2 — src/os/error_windows_test.x
 module os_test
 
 import io.fs

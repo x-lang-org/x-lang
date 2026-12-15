@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (loong64 || riscv64) && !purego
 
-// X 0.0.1 — src/crypto/internal/fips140/sha512/sha512block_asm.x
+// X 0.0.2 — src/crypto/internal/fips140/sha512/sha512block_asm.x
 module sha512
 
 //x:noescape

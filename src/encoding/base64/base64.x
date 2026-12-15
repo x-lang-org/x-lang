@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package base64 implements base64 encoding as specified by RFC 4648.
 
-// X 0.0.1 — src/encoding/base64/base64.x
+// X 0.0.2 — src/encoding/base64/base64.x
 module base64
 
 import internal.byteorder

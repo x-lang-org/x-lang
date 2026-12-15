@@ -21,12 +21,12 @@
 // and checks for compliance with the language specification.
 // Use Info.Types[expr].Type for the results of type inference.
 
-// X 0.0.1 — src/cmd/compile/internal/types2/api.x
+// X 0.0.2 — src/cmd/compile/internal/types2/api.x
 module types2
 
 import cmd.compile.internal.syntax
 import fmt
-import go.constant
+import x.constant
 import internal.types.errors as .
 import strings
 

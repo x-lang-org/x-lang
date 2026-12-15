@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build linux && (386 || arm)
 
-// X 0.0.1 — src/runtime/vdso_elf32.x
+// X 0.0.2 — src/runtime/vdso_elf32.x
 module runtime
 
 struct ElfSym {

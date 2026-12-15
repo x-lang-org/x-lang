@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements testing support.
 
-// X 0.0.1 — src/cmd/compile/internal/syntax/testing.x
+// X 0.0.2 — src/cmd/compile/internal/syntax/testing.x
 module syntax
 
 import io

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // End-to-end serving tests
 
-// X 0.0.1 — src/net/http/serve_test.x
+// X 0.0.2 — src/net/http/serve_test.x
 module http_test
 
 import bufio

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/link/internal/sym/reloc.x
+// X 0.0.2 — src/cmd/link/internal/sym/reloc.x
 module sym
 
 import cmd.internal.objabi

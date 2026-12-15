@@ -8,7 +8,7 @@
 //
 // Currently only the responder role is supported.
 
-// X 0.0.1 — src/net/http/fcgi/fcgi.x
+// X 0.0.2 — src/net/http/fcgi/fcgi.x
 module fcgi
 
 import bufio

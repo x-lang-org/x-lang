@@ -8,7 +8,7 @@
 // without making those packages direct dependencies of package testing.
 // Direct dependencies of package testing are harder to write tests for.
 
-// X 0.0.1 — src/testing/internal/testdeps/deps.x
+// X 0.0.2 — src/testing/internal/testdeps/deps.x
 module testdeps
 
 import bufio

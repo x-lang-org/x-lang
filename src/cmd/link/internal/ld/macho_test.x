@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build darwin
 
-// X 0.0.1 — src/cmd/link/internal/ld/macho_test.x
+// X 0.0.2 — src/cmd/link/internal/ld/macho_test.x
 module ld
 
 import debug.macho

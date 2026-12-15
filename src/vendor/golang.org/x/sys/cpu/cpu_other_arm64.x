@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !darwin && !linux && !netbsd && !openbsd && !windows && arm64
 
-// X 0.0.1 — src/vendor/golang.org/x/sys/cpu/cpu_other_arm64.x
+// X 0.0.2 — src/vendor/golang.org/x/sys/cpu/cpu_other_arm64.x
 module cpu
 
 function doinit() {

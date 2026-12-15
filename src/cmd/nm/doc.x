@@ -38,5 +38,5 @@
 //	-type
 //		print symbol type after name
 
-// X 0.0.1 — src/cmd/nm/doc.x
+// X 0.0.2 — src/cmd/nm/doc.x
 module main

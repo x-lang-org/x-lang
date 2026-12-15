@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/syscall/syscall_linux_386.x
+// X 0.0.2 — src/syscall/syscall_linux_386.x
 module syscall
 
 import unsafe

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Windows system calls.
 
-// X 0.0.1 — src/syscall/syscall_windows.x
+// X 0.0.2 — src/syscall/syscall_windows.x
 module syscall
 
 import errors as errorspkg

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !purego && (386 || amd64 || arm || arm64 || loong64 || ppc64 || ppc64le || riscv64 || s390x)
 
-// X 0.0.1 — src/crypto/internal/fips140/bigmod/nat_asm.x
+// X 0.0.2 — src/crypto/internal/fips140/bigmod/nat_asm.x
 module bigmod
 
 import crypto.internal.fips140deps.cpu

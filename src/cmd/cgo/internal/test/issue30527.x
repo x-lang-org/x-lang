@@ -5,7 +5,7 @@
 // Issue 30527: function call rewriting casts untyped
 // constants to int because of ":=" usage.
 
-// X 0.0.1 — src/cmd/cgo/internal/test/issue30527.x
+// X 0.0.2 — src/cmd/cgo/internal/test/issue30527.x
 module cgotest
 
 import cmd.cgo.internal.test.issue30527

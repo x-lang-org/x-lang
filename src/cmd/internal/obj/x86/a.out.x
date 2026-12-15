@@ -28,7 +28,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-// X 0.0.1 — src/cmd/internal/obj/x86/a.out.x
+// X 0.0.2 — src/cmd/internal/obj/x86/a.out.x
 module x86
 
 export const REG_NONE = 0

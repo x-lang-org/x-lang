@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build amd64 || arm64 || loong64 || mips64 || mips64le || ppc64 || ppc64le || riscv64 || s390x || wasm
 
-// X 0.0.1 — src/internal/runtime/atomic/types_64bit.x
+// X 0.0.2 — src/internal/runtime/atomic/types_64bit.x
 module atomic
 
 // Uint64.load_acquire is a partially unsynchronized version

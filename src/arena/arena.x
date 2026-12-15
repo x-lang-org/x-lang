@@ -25,7 +25,7 @@
 // reserves the right to occasionally do so for some Go values.
 // 
 
-// X 0.0.1 — src/arena/arena.x
+// X 0.0.2 — src/arena/arena.x
 module arena
 
 import internal.reflectlite

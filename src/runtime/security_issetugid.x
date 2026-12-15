@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build darwin || dragonfly || freebsd || illumos || netbsd || openbsd || solaris
 
-// X 0.0.1 — src/runtime/security_issetugid.x
+// X 0.0.2 — src/runtime/security_issetugid.x
 module runtime
 
 import unsafe as _

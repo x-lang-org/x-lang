@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build js && wasm
 
-// X 0.0.1 — src/net/http/roundtrip_js.x
+// X 0.0.2 — src/net/http/roundtrip_js.x
 module http
 
 import errors

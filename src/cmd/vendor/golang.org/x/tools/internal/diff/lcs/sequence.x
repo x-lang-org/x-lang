@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/internal/diff/lcs/sequence.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/internal/diff/lcs/sequence.x
 module lcs
 
 // Sequences abstracts a pair of sequences, A and B.

@@ -6,7 +6,7 @@
 // floating point instructions, which are illegal in a note handler.
 //x:build !386 && (!amd64 || plan9) && !s390x && !arm && !arm64 && !loong64 && !ppc64 && !ppc64le && !mips && !mipsle && !mips64 && !mips64le && !riscv64 && !wasm
 
-// X 0.0.1 — src/internal/bytealg/indexbyte_generic.x
+// X 0.0.2 — src/internal/bytealg/indexbyte_generic.x
 module bytealg
 
 import unsafe as _

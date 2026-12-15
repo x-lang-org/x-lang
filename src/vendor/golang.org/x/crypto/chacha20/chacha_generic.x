@@ -4,7 +4,7 @@
 // Package chacha20 implements the ChaCha20 and XChaCha20 encryption algorithms
 // as specified in RFC 8439 and draft-irtf-cfrg-xchacha-01.
 
-// X 0.0.1 — src/vendor/golang.org/x/crypto/chacha20/chacha_generic.x
+// X 0.0.2 — src/vendor/golang.org/x/crypto/chacha20/chacha_generic.x
 module chacha20
 
 import encoding.binary

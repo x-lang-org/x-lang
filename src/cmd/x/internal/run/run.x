@@ -3,11 +3,11 @@
 // license that can be found in the LICENSE file.
 // Package run implements the “go run” command.
 
-// X 0.0.1 — src/cmd/go/internal/run/run.x
+// X 0.0.2 — src/cmd/go/internal/run/run.x
 module run
 
 import context
-import go.build
+import x.build
 import path.filepath
 import strings
 import cmd.x.internal.base

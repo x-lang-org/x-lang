@@ -13,7 +13,7 @@
 // resources, or cause panics.
 // 
 
-// X 0.0.1 — src/debug/plan9obj/file.x
+// X 0.0.2 — src/debug/plan9obj/file.x
 module plan9obj
 
 import encoding.binary

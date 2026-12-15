@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package edit implements buffered position-based editing of byte slices.
 
-// X 0.0.1 — src/cmd/internal/edit/edit.x
+// X 0.0.2 — src/cmd/internal/edit/edit.x
 module edit
 
 import fmt

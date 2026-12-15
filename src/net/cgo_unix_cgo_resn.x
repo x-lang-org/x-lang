@@ -4,7 +4,7 @@
 // res_nsearch, for cgo systems where that's available.
 //x:build cgo && !netgo && unix && !(darwin || linux || openbsd)
 
-// X 0.0.1 — src/net/cgo_unix_cgo_resn.x
+// X 0.0.2 — src/net/cgo_unix_cgo_resn.x
 module net
 
 import "C" as c

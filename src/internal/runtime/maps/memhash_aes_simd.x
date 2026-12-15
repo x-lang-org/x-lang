@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build amd64 && goexperiment.simd
 
-// X 0.0.1 — src/internal/runtime/maps/memhash_aes_simd.x
+// X 0.0.2 — src/internal/runtime/maps/memhash_aes_simd.x
 module maps
 
 import simd.archsimd

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // CFB (Cipher Feedback) Mode.
 
-// X 0.0.1 — src/crypto/cipher/cfb.x
+// X 0.0.2 — src/crypto/cipher/cfb.x
 module cipher
 
 import crypto.internal.fips140.alias

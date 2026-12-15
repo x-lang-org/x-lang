@@ -4,7 +4,7 @@
 // This file implements a GCD benchmark.
 // Usage: go test math/big -test.bench GCD
 
-// X 0.0.1 — src/math/big/gcd_test.x
+// X 0.0.2 — src/math/big/gcd_test.x
 module big
 
 import math.rand

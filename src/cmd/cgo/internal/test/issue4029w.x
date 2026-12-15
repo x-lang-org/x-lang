@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build windows || static || (darwin && internal)
 
-// X 0.0.1 — src/cmd/cgo/internal/test/issue4029w.x
+// X 0.0.2 — src/cmd/cgo/internal/test/issue4029w.x
 module cgotest
 
 import testing

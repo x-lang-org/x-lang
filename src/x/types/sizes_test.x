@@ -1,0 +1,126 @@
+// Copyright 2016 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+// This file contains tests for sizes.
+
+// X 0.0.2 — src/x/types/sizes_test.x
+module types_test
+
+import x.ast
+import x.token
+import x.types
+import internal.testenv
+import testing
+
+// find_struct_type typechecks src and returns the first struct type encountered.
+function find_struct_type(t: &testing::T, src: string) -> &types::Struct {
+    return find_struct_type_config(t, src, &types::Config {})
+}
+
+function find_struct_type_config(mutable t: &testing::T, src: string, conf: &types::Config) -> &types::Struct {
+    let types_ = ({ast::Expr: types::TypeAndValue})::new()
+    must_typecheck(src, nil, &types::Info { types: types_ })
+    for tv in types_.values() {
+        {
+            let (ts, ok) = try_as<&types::Struct>(tv.type)
+            if ok {
+                return ts
+            }
+        }
+    }
+    t.fatalf("failed to find a struct type in src:\n%s\n", src)
+    return nil
+}
+
+// go.dev/issue/16316
+export function test_multiple_size_use(mutable t: &testing::T) {
+    const SRC = "\npackage main\n\ntype S struct {\n    i int\n    b bool\n    s string\n    n int\n}\n"
+    let ts = find_struct_type(t, SRC)
+    let mutable sizes = types::StdSizes { word_size: 4, max_align: 4 }
+    {
+        let got = sizes.sizeof(ts)
+        if got != 20 {
+            t.errorf("Sizeof(%v) with WordSize 4 = %d want 20", ts, got)
+        }
+    }
+    sizes = types::StdSizes { word_size: 8, max_align: 8 }
+    {
+        let got = sizes.sizeof(ts)
+        if got != 40 {
+            t.errorf("Sizeof(%v) with WordSize 8 = %d want 40", ts, got)
+        }
+    }
+}
+
+// go.dev/issue/16464
+export function test_alignof_nacl_slice(mutable t: &testing::T) {
+    const SRC = "\npackage main\n\nvar s struct {\n\tx *int\n\ty []byte\n}\n"
+    let mutable ts = find_struct_type(t, SRC)
+    let mutable sizes = &types::StdSizes { word_size: 4, max_align: 8 }
+    let mutable fields: [&types::Var] = nil
+    {
+        let mutable i = 0
+        while i < ts.num_fields() {
+            fields = fields.appending(ts.field(i))
+            i += 1
+        }
+    }
+    let offsets = sizes.offsetsof(fields)
+    if offsets[0] != 0 or offsets[1] != 4 {
+        t.errorf("OffsetsOf(%v) = %v want %v", ts, offsets, ([integer]) { 0, 4 })
+    }
+}
+
+export function test_issue16902(t: &testing::T) {
+    const SRC = "\npackage a\n\nimport \"unsafe\"\n\nconst _ = unsafe.Offsetof(struct{ x int64 }{}.x)\n"
+    let mutable info = types::Info { types: ({ast::Expr: types::TypeAndValue})::new() }
+    let mutable conf = types::Config { importer: default_importer(token::new_file_set()), sizes: &types::StdSizes { word_size: 8, max_align: 8 } }
+    must_typecheck(SRC, &conf, &info)
+    for tv in info.types.values() {
+        _ = conf.sizes.sizeof(tv.type)
+        _ = conf.sizes.alignof(tv.type)
+    }
+}
+
+// go.dev/issue/53884.
+export function test_atomic_align(mutable t: &testing::T) {
+    testenv::must_have_go_build(t)
+    const SRC = "\npackage main\n\nimport \"sync/atomic\"\n\nvar s struct {\n\tx int32\n\ty atomic.Int64\n\tz int64\n}\n"
+    let want: [int64] = [0, 8, 16]
+    for arch in (([string]) { "386", "amd64" }) {
+        t.run(arch, function(mutable t: &testing::T) {
+            let mutable conf = types::Config { importer: default_importer(token::new_file_set()), sizes: types::sizes_for("gc", arch) }
+            let mutable ts = find_struct_type_config(t, SRC, &conf)
+            let mutable fields: [&types::Var] = nil
+            {
+                let mutable i = 0
+                while i < ts.num_fields() {
+                    fields = fields.appending(ts.field(i))
+                    i += 1
+                }
+            }
+            let offsets = conf.sizes.offsetsof(fields)
+            if offsets[0] != want[0] or offsets[1] != want[1] or offsets[2] != want[2] {
+                t.errorf("OffsetsOf(%v) = %v want %v", ts, offsets, want)
+            }
+        })
+    }
+}
+
+struct GcSizeTest {
+    name: string,
+    src: string,
+}
+
+let gc_sizes_tests: [GcSizeTest] = [GcSizeTest { name: "issue60431", src: "\npackage main\n\nimport \"unsafe\"\n\n// The foo struct size is expected to be rounded up to 16 bytes.\ntype foo struct {\n\ta int64\n\tb bool\n}\n\nfunc main() {\n\tassert(unsafe.Sizeof(foo{}) == 16)\n}" }, GcSizeTest { name: "issue60734", src: "\npackage main\n\nimport (\n\t\"unsafe\"\n)\n\n// The Data struct size is expected to be rounded up to 16 bytes.\ntype Data struct {\n\tValue  uint32   // 4 bytes\n\tLabel  [10]byte // 10 bytes\n\tActive bool     // 1 byte\n\t// padded with 1 byte to make it align\n}\n\nfunc main() {\n\tassert(unsafe.Sizeof(Data{}) == 16)\n}\n" }]
+
+export function test_gc_sizes(mutable t: &testing::T) {
+    types::def_predeclared_test_funcs()
+    for tc in gc_sizes_tests {
+        t.run(tc.name, function(mutable t: &testing::T) {
+            t.parallel()
+            let mutable conf = types::Config { importer: default_importer(token::new_file_set()), sizes: types::sizes_for("gc", "amd64") }
+            must_typecheck(tc.src, &conf, nil)
+        })
+    }
+}

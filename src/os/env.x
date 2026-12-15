@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // General environment variables.
 
-// X 0.0.1 — src/os/env.x
+// X 0.0.2 — src/os/env.x
 module os
 
 import internal.testlog

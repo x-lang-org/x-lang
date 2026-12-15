@@ -4,7 +4,7 @@
 // Test that SIGSETXID runs on signal stack, since it's likely to
 // overflow if it runs on the Go stack.
 
-// X 0.0.1 — src/cmd/cgo/internal/test/issue9400_linux.x
+// X 0.0.2 — src/cmd/cgo/internal/test/issue9400_linux.x
 module cgotest
 
 import "C" as c

@@ -4,5 +4,5 @@
 // All of the actual test files have limited build constraints. This file
 // ensures there's at least one test file on every platform.
 
-// X 0.0.1 — src/cmd/cgo/internal/testsanitizers/empty_test.x
+// X 0.0.2 — src/cmd/cgo/internal/testsanitizers/empty_test.x
 module sanitizers_test

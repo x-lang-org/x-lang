@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package fstest implements support for testing implementations and users of file systems.
 
-// X 0.0.1 — src/testing/fstest/testfs.x
+// X 0.0.2 — src/testing/fstest/testfs.x
 module fstest
 
 import errors

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build darwin || freebsd || linux || netbsd || openbsd
 
-// X 0.0.1 — src/cmd/go/internal/toolchain/umask_unix.x
+// X 0.0.2 — src/cmd/go/internal/toolchain/umask_unix.x
 module toolchain
 
 import io.fs

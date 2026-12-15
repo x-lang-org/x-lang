@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package bzip2 implements bzip2 decompression.
 
-// X 0.0.1 — src/compress/bzip2/bzip2.x
+// X 0.0.2 — src/compress/bzip2/bzip2.x
 module bzip2
 
 import io

@@ -26,7 +26,7 @@
 // So out of paranoia, we reject @ at the beginning of every
 // flag argument that might be split into its own argument.
 
-// X 0.0.1 — src/cmd/go/internal/work/security.x
+// X 0.0.2 — src/cmd/go/internal/work/security.x
 module work
 
 import bytes

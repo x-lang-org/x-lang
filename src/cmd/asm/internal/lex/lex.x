@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package lex implements lexical analysis for the assembler.
 
-// X 0.0.1 — src/cmd/asm/internal/lex/lex.x
+// X 0.0.2 — src/cmd/asm/internal/lex/lex.x
 module lex
 
 import fmt

@@ -8,7 +8,7 @@
 // This program can be used as go_android_GOARCH_exec by the Go tool.
 // It executes binaries on an android device using adb.
 
-// X 0.0.1 — misc/go_android_exec/main.x
+// X 0.0.2 — misc/go_android_exec/main.x
 module main
 
 import bytes

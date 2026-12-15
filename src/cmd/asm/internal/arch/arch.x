@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package arch defines architecture-specific information and support functions.
 
-// X 0.0.1 — src/cmd/asm/internal/arch/arch.x
+// X 0.0.2 — src/cmd/asm/internal/arch/arch.x
 module arch
 
 import cmd.internal.obj

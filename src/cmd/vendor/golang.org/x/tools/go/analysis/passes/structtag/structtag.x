@@ -4,13 +4,13 @@
 // Package structtag defines an Analyzer that checks struct field tags
 // are well formed.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/structtag/structtag.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/structtag/structtag.x
 module structtag
 
 import errors
-import go.ast
-import go.token
-import go.types
+import x.ast
+import x.token
+import x.types
 import path.filepath
 import reflect
 import slices

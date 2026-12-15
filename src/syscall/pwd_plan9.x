@@ -8,7 +8,7 @@
 // Instead, track a Go process-wide intent of the current working directory,
 // and switch to it at important points.
 
-// X 0.0.1 — src/syscall/pwd_plan9.x
+// X 0.0.2 — src/syscall/pwd_plan9.x
 module syscall
 
 import runtime

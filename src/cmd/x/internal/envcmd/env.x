@@ -3,14 +3,14 @@
 // license that can be found in the LICENSE file.
 // Package envcmd implements the “go env” command.
 
-// X 0.0.1 — src/cmd/go/internal/envcmd/env.x
+// X 0.0.2 — src/cmd/go/internal/envcmd/env.x
 module envcmd
 
 import bytes
 import context
 import encoding.json
 import fmt
-import go.build
+import x.build
 import internal.buildcfg
 import io
 import os

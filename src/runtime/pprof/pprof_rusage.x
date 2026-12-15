@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix
 
-// X 0.0.1 — src/runtime/pprof/pprof_rusage.x
+// X 0.0.2 — src/runtime/pprof/pprof_rusage.x
 module pprof
 
 import fmt

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !amd64
 
-// X 0.0.1 — src/internal/runtime/gc/scan/scan_generic.x
+// X 0.0.2 — src/internal/runtime/gc/scan/scan_generic.x
 module scan
 
 import internal.runtime.gc

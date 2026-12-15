@@ -6,7 +6,7 @@
 // hand edited as appropriate, primarily to avoid exporting the types.
 //x:build ignore
 
-// X 0.0.1 — src/runtime/pprof/defs_darwin.x
+// X 0.0.2 — src/runtime/pprof/defs_darwin.x
 module pprof
 
 import "C" as c

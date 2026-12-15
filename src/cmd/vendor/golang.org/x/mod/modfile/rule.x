@@ -17,7 +17,7 @@
 // The [Format] function formats a File back to a byte slice which can be
 // written to a file.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/mod/modfile/rule.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/mod/modfile/rule.x
 module modfile
 
 import cmp

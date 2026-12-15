@@ -3,12 +3,12 @@
 // license that can be found in the LICENSE file.
 // Package astutil provides various AST utility functions for gopls.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/internal/astutil/purge.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/internal/astutil/purge.x
 module astutil
 
 import bytes
-import go.scanner
-import go.token
+import x.scanner
+import x.token
 
 // purge_func_bodies returns a copy of src in which the contents of each
 // outermost {...} region have been deleted, except for struct and

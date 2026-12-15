@@ -26,15 +26,15 @@
 //		_ = x /* ERROR "undeclared" */ + 1
 //	}
 
-// X 0.0.1 — src/cmd/compile/internal/types2/check_test.x
+// X 0.0.2 — src/cmd/compile/internal/types2/check_test.x
 module types2_test
 
 import bytes
 import cmd.compile.internal.syntax
 import flag
 import fmt
-import go.build
-import go.build.constraint
+import x.build
+import x.build.constraint
 import internal.buildcfg
 import internal.testenv
 import os

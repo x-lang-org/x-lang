@@ -13,7 +13,7 @@
 // limitations under the License.
 // Package binutils provides access to the GNU binutils.
 
-// X 0.0.1 — src/cmd/vendor/github.com/google/pprof/internal/binutils/binutils.x
+// X 0.0.2 — src/cmd/vendor/github.com/google/pprof/internal/binutils/binutils.x
 module binutils
 
 import debug.elf

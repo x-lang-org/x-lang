@@ -5,7 +5,7 @@
 // system call on Darwin without depending on x/sys/unix.
 //x:build darwin && amd64 && gc
 
-// X 0.0.1 — src/vendor/golang.org/x/sys/cpu/syscall_darwin_x86_gc.x
+// X 0.0.2 — src/vendor/golang.org/x/sys/cpu/syscall_darwin_x86_gc.x
 module cpu
 
 import syscall

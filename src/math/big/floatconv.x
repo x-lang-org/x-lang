@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements string-to-Float conversion functions.
 
-// X 0.0.1 — src/math/big/floatconv.x
+// X 0.0.2 — src/math/big/floatconv.x
 module big
 
 import fmt

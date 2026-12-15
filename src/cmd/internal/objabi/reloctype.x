@@ -28,7 +28,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-// X 0.0.1 — src/cmd/internal/objabi/reloctype.x
+// X 0.0.2 — src/cmd/internal/objabi/reloctype.x
 module objabi
 
 export type RelocType = int16

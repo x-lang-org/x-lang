@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Buffered reading and decoding of DWARF data streams.
 
-// X 0.0.1 — src/debug/dwarf/buf.x
+// X 0.0.2 — src/debug/dwarf/buf.x
 module dwarf
 
 import bytes

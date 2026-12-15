@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:generate go run $GOROOT/src/sort/gen_sort_variants.go -generic
 
-// X 0.0.1 — src/slices/sort.x
+// X 0.0.2 — src/slices/sort.x
 module slices
 
 import cmp

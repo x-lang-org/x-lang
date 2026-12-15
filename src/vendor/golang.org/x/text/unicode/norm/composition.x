@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/vendor/golang.org/x/text/unicode/norm/composition.x
+// X 0.0.2 — src/vendor/golang.org/x/text/unicode/norm/composition.x
 module norm
 
 import unicode.utf8

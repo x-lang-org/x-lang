@@ -5,7 +5,7 @@
 // setting SetNonblock and CloseOnExec.
 //x:build dragonfly || freebsd || linux || netbsd || openbsd
 
-// X 0.0.1 — src/net/sock_cloexec.x
+// X 0.0.2 — src/net/sock_cloexec.x
 module net
 
 import os

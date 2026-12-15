@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements the visitor that computes the (line, column)-(line-column) range for each function.
 
-// X 0.0.1 — src/cmd/cover/func.x
+// X 0.0.2 — src/cmd/cover/func.x
 module main
 
 import bufio
@@ -11,9 +11,9 @@ import bytes
 import encoding.json
 import errors
 import fmt
-import go.ast
-import go.parser
-import go.token
+import x.ast
+import x.parser
+import x.token
 import io
 import os
 import os.exec

@@ -4,12 +4,12 @@
 // Package errorsas defines an Analyzer that checks that the second argument to
 // [errors.As] is a pointer to a type implementing error.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/errorsas/errorsas.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/errorsas/errorsas.x
 module errorsas
 
 import errors
-import go.ast
-import go.types
+import x.ast
+import x.types
 import "golang.org/x/tools/go/analysis"
 import "golang.org/x/tools/internal/analysis/typeindex" as typeindexanalyzer
 import "golang.org/x/tools/internal/typesinternal/typeindex"

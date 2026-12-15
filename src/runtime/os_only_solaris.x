@@ -4,7 +4,7 @@
 // Solaris code that doesn't also apply to illumos.
 //x:build !illumos
 
-// X 0.0.1 — src/runtime/os_only_solaris.x
+// X 0.0.2 — src/runtime/os_only_solaris.x
 module runtime
 
 import unsafe as _

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Debug arguments, set by -d flag.
 
-// X 0.0.1 — src/cmd/compile/internal/base/debug.x
+// X 0.0.2 — src/cmd/compile/internal/base/debug.x
 module base
 
 // debug holds the parsed debugging configuration values.

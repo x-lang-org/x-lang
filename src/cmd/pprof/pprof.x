@@ -6,7 +6,7 @@
 // modifications specific to the Go distribution. Please consider
 // upstreaming any modifications to these packages.
 
-// X 0.0.1 — src/cmd/pprof/pprof.x
+// X 0.0.2 — src/cmd/pprof/pprof.x
 module main
 
 import crypto.tls

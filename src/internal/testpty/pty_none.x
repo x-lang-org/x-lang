@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !(cgo && (aix || dragonfly || freebsd || (linux && !android) || netbsd || openbsd)) && !darwin
 
-// X 0.0.1 — src/internal/testpty/pty_none.x
+// X 0.0.2 — src/internal/testpty/pty_none.x
 module testpty
 
 import os

@@ -6,7 +6,7 @@
 // Security.framework, similarly to how package syscall provides access to
 // libSystem.dylib.
 
-// X 0.0.1 — src/crypto/x509/internal/macos/corefoundation.x
+// X 0.0.2 — src/crypto/x509/internal/macos/corefoundation.x
 module macos
 
 import bytes

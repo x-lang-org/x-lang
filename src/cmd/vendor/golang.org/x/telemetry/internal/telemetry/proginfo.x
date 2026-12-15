@@ -2,10 +2,10 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/telemetry/internal/telemetry/proginfo.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/telemetry/internal/telemetry/proginfo.x
 module telemetry
 
-import go.version
+import x.version
 import os
 import path.filepath
 import runtime.debug

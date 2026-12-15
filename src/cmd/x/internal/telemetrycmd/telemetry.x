@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package telemetrycmd implements the "go telemetry" command.
 
-// X 0.0.1 — src/cmd/go/internal/telemetrycmd/telemetry.x
+// X 0.0.2 — src/cmd/go/internal/telemetrycmd/telemetry.x
 module telemetrycmd
 
 import context

@@ -4,7 +4,7 @@
 //x:build unix || js || wasip1
 // Read system port mappings from /etc/services
 
-// X 0.0.1 — src/net/port_unix.x
+// X 0.0.2 — src/net/port_unix.x
 module net
 
 import internal.bytealg

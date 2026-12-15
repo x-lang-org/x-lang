@@ -21,7 +21,7 @@
 //
 //   - We also test the built-in handlers, for comparison.
 
-// X 0.0.1 — src/log/slog/internal/benchmarks/benchmarks.x
+// X 0.0.2 — src/log/slog/internal/benchmarks/benchmarks.x
 module benchmarks
 
 import errors

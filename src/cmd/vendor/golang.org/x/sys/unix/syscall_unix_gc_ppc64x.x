@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build linux && (ppc64le || ppc64) && gc
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/syscall_unix_gc_ppc64x.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/syscall_unix_gc_ppc64x.x
 module unix
 
 import syscall as syscall_pkg

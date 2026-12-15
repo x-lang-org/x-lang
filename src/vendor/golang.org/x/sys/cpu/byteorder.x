@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/vendor/golang.org/x/sys/cpu/byteorder.x
+// X 0.0.2 — src/vendor/golang.org/x/sys/cpu/byteorder.x
 module cpu
 
 import runtime

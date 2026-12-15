@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build ppc64le || ppc64
 
-// X 0.0.1 — src/reflect/stubs_ppc64x.x
+// X 0.0.2 — src/reflect/stubs_ppc64x.x
 module reflect
 
 import unsafe as _

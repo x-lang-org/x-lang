@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !js
 
-// X 0.0.1 — src/net/http/roundtrip.x
+// X 0.0.2 — src/net/http/roundtrip.x
 module http
 
 import unsafe as _

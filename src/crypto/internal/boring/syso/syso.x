@@ -5,5 +5,5 @@
 // This package only exists with GOEXPERIMENT=boringcrypto.
 // It provides the actual syso file.
 
-// X 0.0.1 — src/crypto/internal/boring/syso/syso.x
+// X 0.0.2 — src/crypto/internal/boring/syso/syso.x
 module syso

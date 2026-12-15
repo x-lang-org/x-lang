@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // MakeFunc implementation.
 
-// X 0.0.1 — src/reflect/makefunc.x
+// X 0.0.2 — src/reflect/makefunc.x
 module reflect
 
 import internal.abi

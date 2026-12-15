@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (linux || freebsd || openbsd) && riscv64
 
-// X 0.0.1 — src/runtime/signal_riscv64.x
+// X 0.0.2 — src/runtime/signal_riscv64.x
 module runtime
 
 import internal.abi

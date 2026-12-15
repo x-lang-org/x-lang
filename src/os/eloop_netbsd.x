@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build netbsd
 
-// X 0.0.1 — src/os/eloop_netbsd.x
+// X 0.0.2 — src/os/eloop_netbsd.x
 module os
 
 import syscall

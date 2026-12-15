@@ -6,7 +6,7 @@
 // from Monotone Discrete Distributions"
 // http://eeyore.wu-wien.ac.at/papers/96-04-04.wh-der.ps.gz
 
-// X 0.0.1 — src/math/rand/v2/zipf.x
+// X 0.0.2 — src/math/rand/v2/zipf.x
 module rand
 
 import math

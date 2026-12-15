@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build go1.21
 
-// X 0.0.1 — src/vendor/golang.org/x/sys/cpu/runtime_auxv_go121.x
+// X 0.0.2 — src/vendor/golang.org/x/sys/cpu/runtime_auxv_go121.x
 module cpu
 
 import unsafe as _

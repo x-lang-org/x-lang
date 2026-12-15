@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package testdir_test runs tests in the GOROOT/test directory.
 
-// X 0.0.1 — src/cmd/internal/testdir/testdir_test.x
+// X 0.0.2 — src/cmd/internal/testdir/testdir_test.x
 module testdir_test
 
 import bytes
@@ -11,8 +11,8 @@ import encoding.json
 import errors
 import flag
 import fmt
-import go.build
-import go.build.constraint
+import x.build
+import x.build.constraint
 import hash.fnv
 import internal.testenv
 import io

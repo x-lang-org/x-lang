@@ -4,7 +4,7 @@
 // Package randutil contains internal randomness utilities for various
 // crypto packages.
 
-// X 0.0.1 — src/crypto/internal/randutil/randutil.x
+// X 0.0.2 — src/crypto/internal/randutil/randutil.x
 module randutil
 
 import io

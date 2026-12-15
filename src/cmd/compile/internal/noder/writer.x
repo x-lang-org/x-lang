@@ -2,13 +2,13 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/compile/internal/noder/writer.x
+// X 0.0.2 — src/cmd/compile/internal/noder/writer.x
 module noder
 
 import fmt
-import go.constant
-import go.token
-import go.version
+import x.constant
+import x.token
+import x.version
 import internal.buildcfg
 import internal.pkgbits
 import log

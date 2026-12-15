@@ -4,12 +4,12 @@
 //x:build ignore
 // This program generates bits_tables.go.
 
-// X 0.0.1 — src/math/bits/make_tables.x
+// X 0.0.2 — src/math/bits/make_tables.x
 module main
 
 import bytes
 import fmt
-import go.format
+import x.format
 import io
 import log
 import os

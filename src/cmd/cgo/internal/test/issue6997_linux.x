@@ -6,7 +6,7 @@
 // (NPTL uses SIGRTMIN to implement thread cancellation)
 // See https://golang.org/issue/6997
 
-// X 0.0.1 — src/cmd/cgo/internal/test/issue6997_linux.x
+// X 0.0.2 — src/cmd/cgo/internal/test/issue6997_linux.x
 module cgotest
 
 import "C" as c

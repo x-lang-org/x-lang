@@ -8,7 +8,7 @@
 // and for dealing with module.Versions that may use Go versions or semver
 // depending on the module path.
 
-// X 0.0.1 — src/cmd/go/internal/gover/gover.x
+// X 0.0.2 — src/cmd/go/internal/gover/gover.x
 module gover
 
 import internal.gover

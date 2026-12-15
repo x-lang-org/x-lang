@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !math_big_pure_go
 
-// X 0.0.1 — src/math/big/arith_amd64_test.x
+// X 0.0.2 — src/math/big/arith_amd64_test.x
 module big
 
 import testing

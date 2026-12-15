@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !unix && !plan9 && !windows
 
-// X 0.0.1 — src/cmd/go/internal/toolchain/path_none.x
+// X 0.0.2 — src/cmd/go/internal/toolchain/path_none.x
 module toolchain
 
 import io.fs

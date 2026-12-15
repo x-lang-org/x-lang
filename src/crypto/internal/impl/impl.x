@@ -4,7 +4,7 @@
 // Package impl is a registry of alternative implementations of cryptographic
 // primitives, to allow selecting them for testing.
 
-// X 0.0.1 — src/crypto/internal/impl/impl.x
+// X 0.0.2 — src/crypto/internal/impl/impl.x
 module impl
 
 import strings

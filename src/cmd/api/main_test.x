@@ -4,18 +4,18 @@
 // This package computes the exported API of a set of Go packages.
 // It is only a test, not a command, nor a usefully importable package.
 
-// X 0.0.1 — src/cmd/api/main_test.x
+// X 0.0.2 — src/cmd/api/main_test.x
 module main
 
 import bufio
 import bytes
 import encoding.json
 import fmt
-import go.ast
-import go.build
-import go.parser
-import go.token
-import go.types
+import x.ast
+import x.build
+import x.parser
+import x.token
+import x.types
 import internal.buildcfg
 import internal.testenv
 import io

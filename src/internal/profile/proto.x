@@ -18,7 +18,7 @@
 //
 // There is no support for groups, message sets, or "has" bits.
 
-// X 0.0.1 — src/internal/profile/proto.x
+// X 0.0.2 — src/internal/profile/proto.x
 module profile
 
 import errors

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/internal/coverage/defs.x
+// X 0.0.2 — src/internal/coverage/defs.x
 module coverage
 
 // cov_meta_magic holds the magic string for a meta-data file.

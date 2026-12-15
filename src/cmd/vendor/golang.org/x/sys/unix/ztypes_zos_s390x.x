@@ -5,7 +5,7 @@
 // Hand edited based on ztypes_linux_s390x.go
 // TODO: auto-generate.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/ztypes_zos_s390x.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/ztypes_zos_s390x.x
 module unix
 
 export const SIZEOF_PTR = 0x8

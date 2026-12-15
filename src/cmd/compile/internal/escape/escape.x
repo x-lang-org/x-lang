@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/compile/internal/escape/escape.x
+// X 0.0.2 — src/cmd/compile/internal/escape/escape.x
 module escape
 
 import fmt as fmt_pkg
-import go.constant
-import go.token
+import x.constant
+import x.token
 import internal.goexperiment
 import cmd.compile.internal.base
 import cmd.compile.internal.ir

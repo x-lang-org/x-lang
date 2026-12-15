@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !msan
 
-// X 0.0.1 — src/internal/msan/nomsan.x
+// X 0.0.2 — src/internal/msan/nomsan.x
 module msan
 
 import unsafe

@@ -17,7 +17,7 @@
 //
 // See go.dev/issues/59971 for more info.
 
-// X 0.0.1 — src/syscall/wtf8_windows.x
+// X 0.0.2 — src/syscall/wtf8_windows.x
 module syscall
 
 import unicode.utf16

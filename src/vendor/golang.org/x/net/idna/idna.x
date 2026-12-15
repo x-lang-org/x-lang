@@ -12,7 +12,7 @@
 // See https://unicode.org/cldr/utility/idna.jsp for a visualization of the
 // differences between these two standards.
 
-// X 0.0.1 — src/vendor/golang.org/x/net/idna/idna.x
+// X 0.0.2 — src/vendor/golang.org/x/net/idna/idna.x
 module idna
 
 import fmt

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/compile/internal/ir/expr.x
+// X 0.0.2 — src/cmd/compile/internal/ir/expr.x
 module ir
 
 import bytes
@@ -11,8 +11,8 @@ import cmd.compile.internal.types
 import cmd.internal.obj
 import cmd.internal.src
 import fmt
-import go.constant
-import go.token
+import x.constant
+import x.token
 
 // An Expr is a Node that can appear as an expression.
 export interface Expr extends Node {

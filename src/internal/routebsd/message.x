@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build darwin || dragonfly || freebsd || netbsd || openbsd
 
-// X 0.0.1 — src/internal/routebsd/message.x
+// X 0.0.2 — src/internal/routebsd/message.x
 module routebsd
 
 // A Message represents a routing message.

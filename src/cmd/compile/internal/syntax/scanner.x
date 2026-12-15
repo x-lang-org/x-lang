@@ -9,7 +9,7 @@
 // (`go tool compile scanner.go source.go tokens.go token_string.go` compiles)
 // and thus could be made into their own package.
 
-// X 0.0.1 — src/cmd/compile/internal/syntax/scanner.x
+// X 0.0.2 — src/cmd/compile/internal/syntax/scanner.x
 module syntax
 
 import fmt

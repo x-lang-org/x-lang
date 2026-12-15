@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build solaris
 
-// X 0.0.1 — src/internal/syscall/unix/kernel_version_solaris_test.x
+// X 0.0.2 — src/internal/syscall/unix/kernel_version_solaris_test.x
 module unix_test
 
 import internal.syscall.unix

@@ -3,5 +3,5 @@
 // license that can be found in the LICENSE file.
 // package goos contains GOOS-specific constants.
 
-// X 0.0.1 — src/internal/goos/goos.x
+// X 0.0.2 — src/internal/goos/goos.x
 module goos

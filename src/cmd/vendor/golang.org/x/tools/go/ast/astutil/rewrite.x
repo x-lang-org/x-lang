@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/ast/astutil/rewrite.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/ast/astutil/rewrite.x
 module astutil
 
 import fmt
-import go.ast
+import x.ast
 import reflect
 import sort
-import go.token
+import x.token
 
 // An ApplyFunc is invoked by Apply for each node n, even if n is nil,
 // before and/or after the node's children, using a Cursor describing

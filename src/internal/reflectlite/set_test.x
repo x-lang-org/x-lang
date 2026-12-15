@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/internal/reflectlite/set_test.x
+// X 0.0.2 — src/internal/reflectlite/set_test.x
 module reflectlite_test
 
 import bytes
-import go.ast
-import go.token
+import x.ast
+import x.token
 import internal.reflectlite as .
 import io
 import testing

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/cmd/go/internal/modindex/scan.x
+// X 0.0.2 — src/cmd/go/internal/modindex/scan.x
 module modindex
 
 import cmd.x.internal.base
@@ -11,10 +11,10 @@ import cmd.x.internal.str
 import encoding.json
 import errors
 import fmt
-import go.build
-import go.doc
-import go.scanner
-import go.token
+import x.build
+import x.doc
+import x.scanner
+import x.token
 import io.fs
 import path.filepath
 import strings

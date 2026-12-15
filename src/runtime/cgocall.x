@@ -81,7 +81,7 @@
 // crosscall2 restores the callee-save registers for gcc and returns
 // to GoF, which unpacks any result values and returns to f.
 
-// X 0.0.1 — src/runtime/cgocall.x
+// X 0.0.2 — src/runtime/cgocall.x
 module runtime
 
 import internal.abi

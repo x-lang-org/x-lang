@@ -80,5 +80,5 @@
 // emit analysis diagnostics (and errors) in JSON format
 // 
 
-// X 0.0.1 — src/cmd/vet/doc.x
+// X 0.0.2 — src/cmd/vet/doc.x
 module main

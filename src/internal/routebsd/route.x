@@ -6,7 +6,7 @@
 // This is a very stripped down version of x/net/route,
 // for use by the net package in the standard library.
 
-// X 0.0.1 — src/internal/routebsd/route.x
+// X 0.0.2 — src/internal/routebsd/route.x
 module routebsd
 
 import errors

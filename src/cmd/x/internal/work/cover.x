@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Action graph execution methods related to coverage.
 
-// X 0.0.1 — src/cmd/go/internal/work/cover.x
+// X 0.0.2 — src/cmd/go/internal/work/cover.x
 module work
 
 import cmd.x.internal.cfg

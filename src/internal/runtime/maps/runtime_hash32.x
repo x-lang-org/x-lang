@@ -5,7 +5,7 @@
 // wyhash: https://github.com/wangyi-fudan/wyhash/blob/ceb019b530e2c1c14d70b79bfa2bc49de7d95bc1/Modern%20Non-Cryptographic%20Hash%20Function%20and%20Pseudorandom%20Number%20Generator.pdf
 //x:build 386 || arm || mips || mipsle || wasm || (gccgo && (ppc || s390))
 
-// X 0.0.1 — src/internal/runtime/maps/runtime_hash32.x
+// X 0.0.2 — src/internal/runtime/maps/runtime_hash32.x
 module maps
 
 import unsafe

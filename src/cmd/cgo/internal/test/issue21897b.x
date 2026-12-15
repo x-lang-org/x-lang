@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !darwin || !cgo || internal
 
-// X 0.0.1 — src/cmd/cgo/internal/test/issue21897b.x
+// X 0.0.2 — src/cmd/cgo/internal/test/issue21897b.x
 module cgotest
 
 import testing

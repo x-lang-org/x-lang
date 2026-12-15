@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix || (js && wasm) || wasip1 || windows
 
-// X 0.0.1 — src/os/signal/signal_unix.x
+// X 0.0.2 — src/os/signal/signal_unix.x
 module signal
 
 import os

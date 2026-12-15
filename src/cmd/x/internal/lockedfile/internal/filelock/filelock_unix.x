@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build darwin || dragonfly || freebsd || illumos || linux || netbsd || openbsd
 
-// X 0.0.1 — src/cmd/go/internal/lockedfile/internal/filelock/filelock_unix.x
+// X 0.0.2 — src/cmd/go/internal/lockedfile/internal/filelock/filelock_unix.x
 module filelock
 
 import io.fs

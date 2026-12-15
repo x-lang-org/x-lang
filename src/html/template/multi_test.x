@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Tests for multiple-template execution, copied from text/template.
 
-// X 0.0.1 — src/html/template/multi_test.x
+// X 0.0.2 — src/html/template/multi_test.x
 module template
 
 import archive.zip

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package list implements the “go list” command.
 
-// X 0.0.1 — src/cmd/go/internal/list/list.x
+// X 0.0.2 — src/cmd/go/internal/list/list.x
 module list
 
 import bufio

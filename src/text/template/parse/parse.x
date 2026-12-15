@@ -6,7 +6,7 @@
 // rather than this one, which provides shared internal data structures not
 // intended for general use.
 
-// X 0.0.1 — src/text/template/parse/parse.x
+// X 0.0.2 — src/text/template/parse/parse.x
 module parse
 
 import bytes

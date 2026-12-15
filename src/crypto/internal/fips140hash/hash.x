@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/crypto/internal/fips140hash/hash.x
+// X 0.0.2 — src/crypto/internal/fips140hash/hash.x
 module fips140hash
 
 import crypto.internal.fips140.sha3 as fsha3

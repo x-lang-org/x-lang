@@ -10,7 +10,7 @@
 // as an ed25519.PrivateKey), or that can't be safely modified because it may be
 // concurrently copied (such as an ecdsa.PrivateKey).
 
-// X 0.0.1 — src/crypto/internal/fips140cache/cache.x
+// X 0.0.2 — src/crypto/internal/fips140cache/cache.x
 module fips140cache
 
 import runtime

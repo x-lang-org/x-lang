@@ -44,7 +44,7 @@
 // additional virtual address space. The choice of managing large arrays also means
 // that a large amount of virtual address space may be reserved by the runtime.
 
-// X 0.0.1 — src/runtime/mpagealloc.x
+// X 0.0.2 — src/runtime/mpagealloc.x
 module runtime
 
 import internal.goarch

@@ -8,7 +8,7 @@
 //	Random UDP source port (net.Dial should do that for us).
 //	Random request IDs.
 
-// X 0.0.1 — src/net/dnsclient_unix.x
+// X 0.0.2 — src/net/dnsclient_unix.x
 module net
 
 import context

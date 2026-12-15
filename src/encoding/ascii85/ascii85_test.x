@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.1 — src/encoding/ascii85/ascii85_test.x
+// X 0.0.2 — src/encoding/ascii85/ascii85_test.x
 module ascii85
 
 import bytes

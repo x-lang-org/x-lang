@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !android && cgo && !netgo
 
-// X 0.0.1 — src/net/cgo_linux.x
+// X 0.0.2 — src/net/cgo_linux.x
 module net
 
 import "C" as c

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build icu
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/text/cases/icu.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/text/cases/icu.x
 module cases
 
 import "C" as c

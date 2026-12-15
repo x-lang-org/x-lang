@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package browser provides utilities for interacting with users' browsers.
 
-// X 0.0.1 — src/cmd/internal/browser/browser.x
+// X 0.0.2 — src/cmd/internal/browser/browser.x
 module browser
 
 import os

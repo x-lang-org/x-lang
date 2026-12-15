@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (386 || loong64 || riscv64) && !purego
 
-// X 0.0.1 — src/crypto/internal/fips140/sha256/sha256block_asm.x
+// X 0.0.2 — src/crypto/internal/fips140/sha256/sha256block_asm.x
 module sha256
 
 //x:noescape

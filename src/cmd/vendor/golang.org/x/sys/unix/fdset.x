@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build aix || darwin || dragonfly || freebsd || linux || netbsd || openbsd || solaris || zos
 
-// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/fdset.x
+// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/fdset.x
 module unix
 
 // FdSet.set adds fd to the set fds.

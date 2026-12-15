@@ -7,7 +7,7 @@ package main
 import (
 	"bytes"
 	"fmt"
-	"go/token"
+	"x/token"
 	"internal/coverage"
 	"io"
 	"os"
@@ -144,6 +144,27 @@ func scanXTokens(src []byte) ([]xTok, *xLineIndex) {
 			continue
 		}
 		if b == '\'' {
+			// In X syntax an apostrophe also introduces a label
+			// ('label: and break 'label). Distinguish labels from
+			// rune literals by checking whether an identifier after
+			// the apostrophe is immediately closed by a quote.
+			r2, w2 := utf8.decode_rune(src[i+1:])
+			if i+1 < n && (r2 == '_' || unicode.is_letter(r2)) {
+				j := i + 1 + w2
+				for j < n {
+					rj, wj := utf8.decode_rune(src[j:])
+					if rj == '_' || unicode.is_letter(rj) || unicode.is_digit(rj) {
+						j += wj
+					} else {
+						break
+					}
+				}
+				if j >= n || src[j] != '\'' {
+					add(xtokOther, i, i+1, "'")
+					i++
+					continue
+				}
+			}
 			start := i
 			i++
 			for i < n {

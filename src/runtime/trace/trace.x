@@ -106,7 +106,7 @@
 // time between the task creation and the task end and provides
 // latency distributions for each task type found in the trace.
 
-// X 0.0.1 — src/runtime/trace/trace.x
+// X 0.0.2 — src/runtime/trace/trace.x
 module trace
 
 import io

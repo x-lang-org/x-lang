@@ -4,7 +4,7 @@
 //x:build unix || wasm
 // Package fdtest provides test helpers for working with file descriptors across exec.
 
-// X 0.0.1 — src/os/exec/internal/fdtest/exists_unix.x
+// X 0.0.2 — src/os/exec/internal/fdtest/exists_unix.x
 module fdtest
 
 import syscall

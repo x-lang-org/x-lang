@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !ios
 
-// X 0.0.1 — src/runtime/pprof/vminfo_darwin_test.x
+// X 0.0.2 — src/runtime/pprof/vminfo_darwin_test.x
 module pprof
 
 import bufio

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build darwin || openbsd
 
-// X 0.0.1 — src/runtime/sys_libc.x
+// X 0.0.2 — src/runtime/sys_libc.x
 module runtime
 
 import internal.runtime.sys

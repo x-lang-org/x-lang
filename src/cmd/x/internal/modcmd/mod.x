@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package modcmd implements the “go mod” command.
 
-// X 0.0.1 — src/cmd/go/internal/modcmd/mod.x
+// X 0.0.2 — src/cmd/go/internal/modcmd/mod.x
 module modcmd
 
 import cmd.x.internal.base

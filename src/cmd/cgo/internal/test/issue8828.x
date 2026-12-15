@@ -5,7 +5,7 @@
 // Issue 8828: compiling a file with -compiler=gccgo fails if a .c file
 // has the same name as compiled directory.
 
-// X 0.0.1 — src/cmd/cgo/internal/test/issue8828.x
+// X 0.0.2 — src/cmd/cgo/internal/test/issue8828.x
 module cgotest
 
 import cmd.cgo.internal.test.issue8828

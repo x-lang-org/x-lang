@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package entropy implements a CPU jitter-based SP 800-90B entropy source.
 
-// X 0.0.1 — src/crypto/internal/entropy/v1.0.0/entropy.x
+// X 0.0.2 — src/crypto/internal/entropy/v1.0.0/entropy.x
 module entropy
 
 import crypto.internal.fips140deps.time

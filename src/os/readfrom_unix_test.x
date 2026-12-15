@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build freebsd || linux || solaris
 
-// X 0.0.1 — src/os/readfrom_unix_test.x
+// X 0.0.2 — src/os/readfrom_unix_test.x
 module os_test
 
 import bytes

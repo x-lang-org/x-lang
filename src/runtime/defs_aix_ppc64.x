@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build aix
 
-// X 0.0.1 — src/runtime/defs_aix_ppc64.x
+// X 0.0.2 — src/runtime/defs_aix_ppc64.x
 module runtime
 
 const EPERM = 0x1

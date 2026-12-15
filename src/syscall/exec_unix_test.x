@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix
 
-// X 0.0.1 — src/syscall/exec_unix_test.x
+// X 0.0.2 — src/syscall/exec_unix_test.x
 module syscall_test
 
 import bytes
