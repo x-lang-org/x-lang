@@ -13,23 +13,23 @@ import time
 function get_current_keep_alive_settings(fd: FdType) -> (KeepAliveConfig, Error) {
     let mutable cfg = KeepAliveConfig {}
     let mutable err: Error = nil
-    let mutable tcp_keep_alive: integer = 0
-    (tcp_keep_alive, err) = syscall::getsockopt_int(fd, syscall::SOL_SOCKET, syscall::SO_KEEPALIVE)
+    let (tcp_keep_alive, _re_0_1) = syscall::getsockopt_int(fd, syscall::SOL_SOCKET, syscall::SO_KEEPALIVE)
+    err = _re_0_1
     if err != nil {
         return (cfg, err)
     }
-    let mutable tcp_keep_alive_idle: integer = 0
-    (tcp_keep_alive_idle, err) = syscall::getsockopt_int(fd, syscall::IPPROTO_TCP, SYSCALL_TCP_KEEPIDLE)
+    let (tcp_keep_alive_idle, _re_1_1) = syscall::getsockopt_int(fd, syscall::IPPROTO_TCP, SYSCALL_TCP_KEEPIDLE)
+    err = _re_1_1
     if err != nil {
         return (cfg, err)
     }
-    let mutable tcp_keep_alive_interval: integer = 0
-    (tcp_keep_alive_interval, err) = syscall::getsockopt_int(fd, syscall::IPPROTO_TCP, SYSCALL_TCP_KEEPINTVL)
+    let (tcp_keep_alive_interval, _re_2_1) = syscall::getsockopt_int(fd, syscall::IPPROTO_TCP, SYSCALL_TCP_KEEPINTVL)
+    err = _re_2_1
     if err != nil {
         return (cfg, err)
     }
-    let mutable tcp_keep_alive_count: integer = 0
-    (tcp_keep_alive_count, err) = syscall::getsockopt_int(fd, syscall::IPPROTO_TCP, SYSCALL_TCP_KEEPCNT)
+    let (tcp_keep_alive_count, _re_3_1) = syscall::getsockopt_int(fd, syscall::IPPROTO_TCP, SYSCALL_TCP_KEEPCNT)
+    err = _re_3_1
     if err != nil {
         return (cfg, err)
     }
@@ -79,40 +79,40 @@ function verify_keep_alive_settings(mutable t: &testing::T, fd: FdType, old_cfg:
     if (tcp_keep_alive != 0) != cfg.enable {
         t.fatalf("SO_KEEPALIVE: got %t; want %t", tcp_keep_alive != 0, cfg.enable)
     }
-    let mutable tcp_keep_alive_idle: integer = 0
-    (tcp_keep_alive_idle, err) = syscall::getsockopt_int(fd, syscall::IPPROTO_TCP, SYSCALL_TCP_KEEPIDLE)
+    let (tcp_keep_alive_idle, _re_4_1) = syscall::getsockopt_int(fd, syscall::IPPROTO_TCP, SYSCALL_TCP_KEEPIDLE)
+    err = _re_4_1
     if err != nil {
         t.fatal(err)
     }
     if (tcp_keep_alive_idle as time::Duration) * time::SECOND != cfg.idle {
         t.fatalf("TCP_KEEPIDLE: got %ds; want %v", tcp_keep_alive_idle, cfg.idle)
     }
-    let mutable tcp_keep_alive_threshold: integer = 0
-    (tcp_keep_alive_threshold, err) = syscall::getsockopt_int(fd, syscall::IPPROTO_TCP, syscall::TCP_KEEPALIVE_THRESHOLD)
+    let (tcp_keep_alive_threshold, _re_5_1) = syscall::getsockopt_int(fd, syscall::IPPROTO_TCP, syscall::TCP_KEEPALIVE_THRESHOLD)
+    err = _re_5_1
     if err != nil {
         t.fatal(err)
     }
     if (tcp_keep_alive_threshold as time::Duration) * time::MILLISECOND != cfg.idle {
         t.fatalf("TCP_KEEPALIVE_THRESHOLD: got %dms; want %v", tcp_keep_alive_threshold, cfg.idle)
     }
-    let mutable tcp_keep_alive_interval: integer = 0
-    (tcp_keep_alive_interval, err) = syscall::getsockopt_int(fd, syscall::IPPROTO_TCP, SYSCALL_TCP_KEEPINTVL)
+    let (tcp_keep_alive_interval, _re_6_1) = syscall::getsockopt_int(fd, syscall::IPPROTO_TCP, SYSCALL_TCP_KEEPINTVL)
+    err = _re_6_1
     if err != nil {
         t.fatal(err)
     }
     if (tcp_keep_alive_interval as time::Duration) * time::SECOND != cfg.interval {
         t.fatalf("TCP_KEEPINTVL: got %ds; want %v", tcp_keep_alive_interval, cfg.interval)
     }
-    let mutable tcp_keep_alive_count: integer = 0
-    (tcp_keep_alive_count, err) = syscall::getsockopt_int(fd, syscall::IPPROTO_TCP, SYSCALL_TCP_KEEPCNT)
+    let (tcp_keep_alive_count, _re_7_1) = syscall::getsockopt_int(fd, syscall::IPPROTO_TCP, SYSCALL_TCP_KEEPCNT)
+    err = _re_7_1
     if err != nil {
         t.fatal(err)
     }
     if tcp_keep_alive_count != cfg.count {
         t.fatalf("TCP_KEEPCNT: got %d; want %d", tcp_keep_alive_count, cfg.count)
     }
-    let mutable tcp_keep_alive_abort_interval: integer = 0
-    (tcp_keep_alive_abort_interval, err) = syscall::getsockopt_int(fd, syscall::IPPROTO_TCP, syscall::TCP_KEEPALIVE_ABORT_THRESHOLD)
+    let (tcp_keep_alive_abort_interval, _re_8_1) = syscall::getsockopt_int(fd, syscall::IPPROTO_TCP, syscall::TCP_KEEPALIVE_ABORT_THRESHOLD)
+    err = _re_8_1
     if err != nil {
         t.fatal(err)
     }

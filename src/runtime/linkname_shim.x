@@ -68,7 +68,7 @@ struct LinknameIter {
 // See go.dev/issue/67401.
 //x:linkname mapiterinit runtime.mapiterinit
 function mapiterinit(t: &abi::MapType, m: &maps::Map, mutable it: &LinknameIter) {
-    if RACEENABLED and m != nil {
+    if RACEENABLED_inner and m != nil {
         let callerpc = sys::get_caller_pc()
         racereadpc(m as unsafe::Pointer, callerpc, abi::func_pcabi_internal(mapiterinit))
     }
@@ -112,7 +112,7 @@ function reflect_mapiterinit(t: &abi::MapType, m: &maps::Map, it: &LinknameIter)
 // See go.dev/issue/67401.
 //x:linkname mapiternext runtime.mapiternext
 function mapiternext(mutable it: &LinknameIter) {
-    if RACEENABLED {
+    if RACEENABLED_inner {
         let callerpc = sys::get_caller_pc()
         racereadpc(it.it.map() as unsafe::Pointer, callerpc, abi::func_pcabi_internal(mapiternext))
     }

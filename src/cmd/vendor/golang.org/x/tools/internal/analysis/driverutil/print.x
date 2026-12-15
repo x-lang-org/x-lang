@@ -54,36 +54,36 @@ export type JSONTree = {string: {string: any}}
 // Start and End are zero-based half-open indices into the original byte
 // sequence of the file, and New is the new text.
 export struct JSONTextEdit {
-    export filename: string,
-    export start: integer,
-    export end: integer,
-    export new: string,
+    export filename: string `json:"filename"`,
+    export start: integer `json:"start"`,
+    export end: integer `json:"end"`,
+    export new: string `json:"new"`,
 }
 
 // A JSONSuggestedFix describes an edit that should be applied as a whole or not
 // at all. It might contain multiple TextEdits/text_edits if the SuggestedFix
 // consists of multiple non-contiguous edits.
 export struct JSONSuggestedFix {
-    export message: string,
-    export edits: [JSONTextEdit],
+    export message: string `json:"message"`,
+    export edits: [JSONTextEdit] `json:"edits"`,
 }
 
 // A JSONDiagnostic describes the JSON schema of an analysis.Diagnostic.
 export struct JSONDiagnostic {
-    export category: string,
-    export posn: string,
-    export end: string,
-    export message: string,
-    export suggested_fixes: [JSONSuggestedFix],
-    export related: [JSONRelatedInformation],
+    export category: string `json:"category,omitempty"`,
+    export posn: string `json:"posn"`,
+    export end: string `json:"end"`,
+    export message: string `json:"message"`,
+    export suggested_fixes: [JSONSuggestedFix] `json:"suggested_fixes,omitempty"`,
+    export related: [JSONRelatedInformation] `json:"related,omitempty"`,
 }
 
 // A JSONRelated describes a secondary position and message related to
 // a primary diagnostic.
 export struct JSONRelatedInformation {
-    export posn: string,
-    export end: string,
-    export message: string,
+    export posn: string `json:"posn"`,
+    export end: string `json:"end"`,
+    export message: string `json:"message"`,
 }
 
 // JSONTree.add adds the result of analysis 'name' on package 'id'.
@@ -92,7 +92,7 @@ export function (mutable tree: JSONTree).add(mutable fset: &token::FileSet, id: 
     let mutable v: any = nil
     if err != nil {
         struct JsonError {
-            export err: string,
+            export err: string `json:"error"`,
         }
         v = JsonError { err: err.error() }
     } else if diags.length() > 0 {

@@ -131,8 +131,8 @@ function load_xcoff_table(f: &xcoff::File, sname: string, ename: string) -> ([by
     if err != nil {
         return (nil, err)
     }
-    let mutable esym: &xcoff::Symbol = nil
-    (esym, err) = find_xcoff_symbol(f, ename)
+    let (esym, _re_0_1) = find_xcoff_symbol(f, ename)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
@@ -140,8 +140,8 @@ function load_xcoff_table(f: &xcoff::File, sname: string, ename: string) -> ([by
         return (nil, fmt::errorf("%s and %s symbols must be in the same section", sname, ename))
     }
     let mutable sect = f.sections[ssym.section_number - 1]
-    let mutable data: [byte] = nil
-    (data, err) = sect.data()
+    let (data, _re_1_1) = sect.data()
+    err = _re_1_1
     if err != nil {
         return (nil, err)
     }

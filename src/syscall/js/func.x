@@ -145,7 +145,7 @@ export function func_of(mutable fn: (Value, [Value]) -> any) -> Func {
     }
     funcs[id] = fn
     funcs_mu.unlock()
-    return Func { id: id, bubble: bubble, value: js_go.call("_makeFuncWrapper", id) }
+    return Func { id: id, bubble: bubble, value: js_go_inner.call("_makeFuncWrapper", id) }
 }
 
 // Func.release frees up resources allocated for the function.
@@ -170,11 +170,11 @@ function init() {
 // handle_event retrieves the pending event (window._pendingEvent) and calls the js.Func on it.
 // It returns true if an event was handled.
 function handle_event() -> boolean {
-    let cb = js_go.get("_pendingEvent")
+    let cb = js_go_inner.get("_pendingEvent")
     if cb.is_null() {
         return false
     }
-    js_go.set("_pendingEvent", null())
+    js_go_inner.set("_pendingEvent", null())
     let id = cb.get("id").int() as uint32
     if id == 0 {
         wait race {

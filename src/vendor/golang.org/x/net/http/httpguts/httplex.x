@@ -66,7 +66,7 @@ function header_value_contains_token(mutable v: string, token: string) -> boolea
 // lower_ascii returns the ASCII lowercase version of b.
 function lower_ascii(b: byte) -> byte {
     if 'A' <= b and b <= 'Z' {
-        return b + 'a' - 'A'
+        return b + ('a' - 'A')
     }
     return b
 }

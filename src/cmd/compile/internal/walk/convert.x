@@ -67,7 +67,7 @@ function walk_conv_interface(mutable n: &ir::ConvExpr, mutable init: &ir::Nodes)
         let mutable type_word = typecheck::temp_at(base::pos, ir::cur_func, types::new_ptr(types::types[types::TUINT8]))
         init.append(ir::new_assign_stmt(base::pos, type_word, typecheck::conv(typecheck::conv(itab, types::types[types::TUNSAFEPTR]), type_word.type())))
         let mutable nif = ir::new_if_stmt(base::pos, typecheck::expr(ir::new_binary_expr(base::pos, ir::ONE, type_word, typecheck::nod_nil())), nil, nil)
-        nif.body = [ir::new_assign_stmt(base::pos, type_word, itab_type(type_word))]
+        nif.body = ([ir::Node]) { ir::new_assign_stmt(base::pos, type_word, itab_type(type_word)) }
         init.append(nif)
         let mutable e = ir::new_binary_expr(base::pos, ir::OMAKEFACE, type_word, data)
         e.set_type(to_type)
@@ -289,13 +289,13 @@ function data_word_func_name(mutable from: &types::Type) -> (string, &types::Typ
         base::fatalf("can only handle non-interfaces")
     }
     when {
-        from.size() == 2 and from.alignment() as uint8 == 2 => {
+        from.size() == 2 and (from.alignment() as uint8) == 2 => {
             return ("convT16", types::types[types::TUINT16], false)
         }
-        from.size() == 4 and from.alignment() as uint8 == 4 and not from.has_pointers() => {
+        from.size() == 4 and (from.alignment() as uint8) == 4 and not from.has_pointers() => {
             return ("convT32", types::types[types::TUINT32], false)
         }
-        from.size() == 8 and from.alignment() as uint8 == types::types[types::TUINT64].alignment() as uint8 and not from.has_pointers() => {
+        from.size() == 8 and (from.alignment() as uint8) == (types::types[types::TUINT64].alignment() as uint8) and not from.has_pointers() => {
             return ("convT64", types::types[types::TUINT64], false)
         }
     }

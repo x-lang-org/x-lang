@@ -72,9 +72,9 @@ function elf_st_type(val: byte) -> byte {
 }
 
 struct VdsoSymbolKey {
-    name: string,
-    sym_hash: uint32,
-    gnu_hash: uint32,
+    name_field: string,
+    sym_hash_field: uint32,
+    gnu_hash_field: uint32,
     ptr: &uintptr,
 }
 
@@ -222,7 +222,7 @@ function vdso_parse_symbols(mutable info: &VdsoInfo, version: int32) {
         if (typ != STT_FUNC and typ != STT_NOTYPE) or (bind != STB_GLOBAL and bind != STB_WEAK) or sym.st_shndx == SHN_UNDEF {
             return false
         }
-        if k.name != gostringnocopy(&info.symstrings[sym.st_name]) {
+        if k.name_field != gostringnocopy(&info.symstrings[sym.st_name]) {
             return false
         }
         if info.versym != nil and version != 0 and (info.versym[sym_index] & 0x7fff) as int32 != version {
@@ -232,10 +232,10 @@ function vdso_parse_symbols(mutable info: &VdsoInfo, version: int32) {
         return true
     }
     if not info.is_gnu_hash {
-        for k in vdso_symbol_keys {
+        for k in vdso_symbol_keys_inner {
             if info.bucket.length() > 0 {
                 {
-                    let mutable chain = info.bucket[k.sym_hash % (info.bucket.length() as uint32)]
+                    let mutable chain = info.bucket[k.sym_hash_field % (info.bucket.length() as uint32)]
                     while chain != 0 {
                         if apply(chain, k) {
                             break
@@ -247,14 +247,14 @@ function vdso_parse_symbols(mutable info: &VdsoInfo, version: int32) {
         }
         return
     }
-    for k in vdso_symbol_keys {
-        let mutable sym_index = info.bucket[k.gnu_hash % (info.bucket.length() as uint32)]
+    for k in vdso_symbol_keys_inner {
+        let mutable sym_index = info.bucket[k.gnu_hash_field % (info.bucket.length() as uint32)]
         if sym_index < info.sym_off {
             continue
         }
         loop {
             let hash = info.chain[sym_index - info.sym_off]
-            if hash | 1 == k.gnu_hash | 1 {
+            if hash | 1 == k.gnu_hash_field | 1 {
                 if apply(sym_index, k) {
                     break
                 }

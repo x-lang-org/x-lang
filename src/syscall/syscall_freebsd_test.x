@@ -8,9 +8,7 @@ module syscall_test
 
 import os
 import testing
-import unsafe as _
 
-//x:linkname test_main syscall.TestMain
 export function test_main(mutable m: &testing::M) {
     if os::getenv("GO_DEATHSIG_PARENT") == "1" {
         death_signal_parent()

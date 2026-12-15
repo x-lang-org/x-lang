@@ -204,8 +204,8 @@ export function test_various_text_line_endings(mutable t: &testing::T) {
             t.errorf("Unexpected error on text %d: %v", test_num, err)
             continue
         }
-        let mutable written: int64 = 0
-        (written, err) = io::copy(buf, part)
+        let (written, _re_0_1) = io::copy(buf, part)
+        err = _re_0_1
         expect_eq(t, expected_body, buf.string(), fmt::sprintf("test %d", test_num))
         if err != nil {
             t.errorf("Error copying multipart; bytes=%v, error=%v", written, err)
@@ -252,7 +252,7 @@ export function test_line_limit(mutable t: &testing::T) {
 }
 
 export function test_multipart_truncated(mutable t: &testing::T) {
-    for body in ["\nThis is a multi-part message.  This line is ignored.\n--MyBoundary\nfoo-bar: baz\n\nOh no, premature EOF!\n", "\nThis is a multi-part message.  This line is ignored.\n--MyBoundary\nfoo-bar: baz\n\nOh no, premature EOF!\n--MyBoundary-"] {
+    for body in (([string]) { "\nThis is a multi-part message.  This line is ignored.\n--MyBoundary\nfoo-bar: baz\n\nOh no, premature EOF!\n", "\nThis is a multi-part message.  This line is ignored.\n--MyBoundary\nfoo-bar: baz\n\nOh no, premature EOF!\n--MyBoundary-" }) {
         body = strings::replace_all(body, "\n", "\r\n")
         let body_reader = strings::new_reader(body)
         let mutable r = new_reader(body_reader, "MyBoundary")
@@ -307,8 +307,8 @@ export function test_multipart_stream_readahead(mutable t: &testing::T) {
         if not reflect::deep_equal(part.header, hdr) {
             t.errorf("Part %d: part.Header = %v, want %v", i, part.header, hdr)
         }
-        let mutable data: [byte] = nil
-        (data, err) = io::read_all(part)
+        let (data, _re_1_1) = io::read_all(part)
+        err = _re_1_1
         expect_eq(t, body, data as string, fmt::sprintf("Part %d body", i))
         if err != nil {
             t.fatalf("Part %d: ReadAll failed: %v", i, err)
@@ -337,8 +337,8 @@ export function test_line_continuation(mutable t: &testing::T) {
                 t.fatalf("didn't get a part")
             }
             let mutable buf = strings::Builder {}
-            let mutable n: int64 = 0
-            (n, err) = io::copy(&buf, part)
+            let (n, _re_2_1) = io::copy(&buf, part)
+            err = _re_2_1
             if err != nil {
                 t.errorf("error reading part: %v\nread so far: %q", err, buf.string())
             }
@@ -351,7 +351,7 @@ export function test_line_continuation(mutable t: &testing::T) {
 }
 
 export function test_quoted_printable_encoding(mutable t: &testing::T) {
-    for cte in ["quoted-printable", "Quoted-PRINTABLE"] {
+    for cte in (([string]) { "quoted-printable", "Quoted-PRINTABLE" }) {
         t.run(cte, function(t: &testing::T) {
             test_quoted_printable_encoding_inner(t, cte)
         })
@@ -436,8 +436,8 @@ export function test_nested(mutable t: &testing::T) {
     }
     defer f.close()
     let mutable mr = new_reader(f, "e89a8ff1c1e83553e304be640612")
-    let mutable p: &Part = nil
-    (p, err) = mr.next_part()
+    let (mutable p, _re_3_1) = mr.next_part()
+    err = _re_3_1
     if err != nil {
         t.fatalf("error reading first section (alternative): %v", err)
     }
@@ -532,7 +532,7 @@ let parse_tests: [ParseTest] = [ParseTest {
     name: "no parts",
     sep: "----WebKitFormBoundaryQfEAfzFOiSemeHfA",
     in: "------WebKitFormBoundaryQfEAfzFOiSemeHfA--\r\n",
-    want: [],
+    want: ([HeaderBody])::with_length(0),
 }, ParseTest {
     name: "fake separator as data",
     sep: "sep",
@@ -594,7 +594,7 @@ export function test_parse(mutable t: &testing::T) {
     label 'cases:
     for tt in parse_tests {
         let mutable r = new_reader(strings::new_reader(tt.in), tt.sep)
-        let mutable got: [HeaderBody] = []
+        let mutable got = ([HeaderBody])::with_length(0)
         loop {
             let (p, mutable err) = r.next_part()
             if err == io::eof {
@@ -604,8 +604,8 @@ export function test_parse(mutable t: &testing::T) {
                 t.errorf("in test %q, NextPart: %v", tt.name, err)
                 continue 'cases
             }
-            let mutable pbody: [byte] = nil
-            (pbody, err) = io::read_all(p)
+            let (pbody, _re_4_1) = io::read_all(p)
+            err = _re_4_1
             if err != nil {
                 t.errorf("in test %q, error reading part: %v", tt.name, err)
                 continue 'cases
@@ -628,7 +628,7 @@ export function test_parse(mutable t: &testing::T) {
 }
 
 function parts_from_reader(mutable r: &Reader) -> ([HeaderBody], Error) {
-    let mutable got: [HeaderBody] = []
+    let mutable got = ([HeaderBody])::with_length(0)
     loop {
         let (p, mutable err) = r.next_part()
         if err == io::eof {
@@ -637,8 +637,8 @@ function parts_from_reader(mutable r: &Reader) -> ([HeaderBody], Error) {
         if err != nil {
             return (nil, fmt::errorf("NextPart: %v", err))
         }
-        let mutable pbody: [byte] = nil
-        (pbody, err) = io::read_all(p)
+        let (pbody, _re_5_1) = io::read_all(p)
+        err = _re_5_1
         if err != nil {
             return (nil, fmt::errorf("error reading part: %v", err))
         }

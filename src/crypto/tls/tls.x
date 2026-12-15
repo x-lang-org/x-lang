@@ -225,8 +225,8 @@ export function load_x509_key_pair(cert_file: string, key_file: string) -> (Cert
     if err != nil {
         return (Certificate {}, err)
     }
-    let mutable key_pem_block: [byte] = nil
-    (key_pem_block, err) = os::read_file(key_file)
+    let (key_pem_block, _re_0_1) = os::read_file(key_file)
+    err = _re_0_1
     if err != nil {
         return (Certificate {}, err)
     }

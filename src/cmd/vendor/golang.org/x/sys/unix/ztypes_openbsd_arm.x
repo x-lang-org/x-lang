@@ -26,13 +26,13 @@ type C_long_long = int64
 export struct Timespec {
     export sec: int64,
     export nsec: int32,
-    _pad0: [byte; 4],
+    _: [byte; 4],
 }
 
 export struct Timeval {
     export sec: int64,
     export usec: int32,
-    _pad0: [byte; 4],
+    _: [byte; 4],
 }
 
 export struct Rusage {
@@ -77,15 +77,15 @@ export struct Stat_t {
     export blksize: int32,
     export flags: uint32,
     export gen: uint32,
-    _pad0: [byte; 4],
-    _timespec_1: Timespec,
+    _: [byte; 4],
+    _: Timespec,
 }
 
 export struct Statfs_t {
     export f_flags: uint32,
     export f_bsize: uint32,
     export f_iosize: uint32,
-    _pad0: [byte; 4],
+    _: [byte; 4],
     export f_blocks: uint64,
     export f_bfree: uint64,
     export f_bavail: int64,
@@ -104,7 +104,7 @@ export struct Statfs_t {
     export f_mntonname: [byte; 90],
     export f_mntfromname: [byte; 90],
     export f_mntfromspec: [byte; 90],
-    _pad1: [byte; 2],
+    _: [byte; 2],
     export mount_info: [byte; 160],
 }
 
@@ -122,7 +122,7 @@ export struct Dirent {
     export reclen: uint16,
     export type: uint8,
     export namlen: uint8,
-    _pad0: [uint8; 4],
+    _: [uint8; 4],
     export name: [int8; 256],
 }
 
@@ -268,10 +268,10 @@ export struct Kevent_t {
     export filter: int16,
     export flags: uint16,
     export fflags: uint32,
-    _pad0: [byte; 4],
+    _: [byte; 4],
     export data: int64,
     export udata: &byte,
-    _pad1: [byte; 4],
+    _: [byte; 4],
 }
 
 export struct FdSet {
@@ -327,7 +327,7 @@ export struct IfData {
     export oqdrops: uint64,
     export noproto: uint64,
     export capabilities: uint32,
-    _pad0: [byte; 4],
+    _: [byte; 4],
     export lastchange: Timeval,
 }
 

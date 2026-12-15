@@ -264,7 +264,7 @@ function read_rune_segments(mutable t: &testing::T, segments: [string]) {
 }
 
 let segment_list: [[string]] = [
-    [], [""], ["日", "本語"], ["\u65e5", "\u672c", "\u8a9e"],
+    ([string])::with_length(0), [""], ["日", "本語"], ["\u65e5", "\u672c", "\u8a9e"],
     ["\U000065e5", "\U0000672c", "\U00008a9e"],
     ["\xe6", "\x97\xa5\xe6", "\x9c\xac\xe8\xaa\x9e"], ["Hello", ", ", "World", "!"],
     ["Hello", ", ", "", "World", "!"]
@@ -296,8 +296,8 @@ export function test_unread_rune(mutable t: &testing::T) {
                 t.fatal("unexpected error on UnreadRune:", err)
             }
         }
-        let mutable r2: int32 = '\0'
-        (r2, _, err) = r.read_rune()
+        let (r2, _, _re_0_2) = r.read_rune()
+        err = _re_0_2
         if err != nil {
             t.fatal("unexpected error reading after unreading:", err)
         }
@@ -400,8 +400,8 @@ export function test_unread_byte(mutable t: &testing::T) {
                 t.fatal("unexpected error on UnreadByte:", err)
             }
         }
-        let mutable b2: byte = 0
-        (b2, err) = r.read_byte()
+        let (b2, _re_1_1) = r.read_byte()
+        err = _re_1_1
         if err != nil {
             t.fatal("unexpected error reading after unreading:", err)
         }
@@ -630,7 +630,7 @@ export function test_read_write_rune(mutable t: &testing::T) {
 }
 
 export function test_write_invalid_rune(mutable t: &testing::T) {
-    for r in [-1, utf8::MAX_RUNE + 1] {
+    for r in (([character]) { -1, utf8::MAX_RUNE + 1 }) {
         let mutable buf = strings::Builder {}
         let mutable w = new_writer(&buf)
         w.write_rune(r)
@@ -1139,8 +1139,8 @@ export function test_read_after_lines(mutable t: &testing::T) {
     if is_prefix or err != nil or line as string != line1 {
         t.errorf("bad result for first line: isPrefix=%v err=%v line=%q", is_prefix, err, line as string)
     }
-    let mutable n: int64 = 0
-    (n, err) = io::copy(outbuf, l)
+    let (n, _re_2_1) = io::copy(outbuf, l)
+    err = _re_2_1
     if n as integer != rest_data.length() or err != nil {
         t.errorf("bad result for Read: n=%d err=%v", n, err)
     }
@@ -1164,9 +1164,8 @@ export function test_lines_after_read(mutable t: &testing::T) {
         t.error(err)
         return
     }
-    let mutable line: [byte] = nil
-    let mutable is_prefix: boolean = false
-    (line, is_prefix, err) = l.read_line()
+    let (line, is_prefix, _re_3_2) = l.read_line()
+    err = _re_3_2
     if err != io::eof {
         t.errorf("expected EOF from ReadLine, got '%s' %t %s", line, is_prefix, err)
     }
@@ -1508,8 +1507,8 @@ export function test_writer_read_from_while_full(mutable t: &testing::T) {
     if n != 10 or err != nil {
         t.fatalf("Write returned (%v, %v), want (10, nil)", n, err)
     }
-    let mutable n2: int64 = 0
-    (n2, err) = w.read_from(strings::new_reader("abcdef"))
+    let (n2, _re_4_1) = w.read_from(strings::new_reader("abcdef"))
+    err = _re_4_1
     if n2 != 6 or err != nil {
         t.fatalf("ReadFrom returned (%v, %v), want (6, nil)", n2, err)
     }
@@ -1537,8 +1536,8 @@ export function test_writer_read_from_until_eof(mutable t: &testing::T) {
         t.fatalf("Write returned (%v, %v), want (4, nil)", n, err)
     }
     let r = &EmptyThenNonEmptyReader { r: strings::new_reader("abcd"), n: 3 }
-    let mutable n2: int64 = 0
-    (n2, err) = w.read_from(r)
+    let (n2, _re_5_1) = w.read_from(r)
+    err = _re_5_1
     if n2 != 4 or err != nil {
         t.fatalf("ReadFrom returned (%v, %v), want (4, nil)", n2, err)
     }
@@ -1560,8 +1559,8 @@ export function test_writer_read_from_err_no_progress(mutable t: &testing::T) {
         t.fatalf("Write returned (%v, %v), want (4, nil)", n, err)
     }
     let r = &EmptyThenNonEmptyReader { r: strings::new_reader("abcd"), n: 100 }
-    let mutable n2: int64 = 0
-    (n2, err) = w.read_from(r)
+    let (n2, _re_6_1) = w.read_from(r)
+    err = _re_6_1
     if n2 != 0 or err != io::err_no_progress {
         t.fatalf("buf.Bytes() returned (%v, %v), want (0, io.ErrNoProgress)", n2, err)
     }
@@ -1630,7 +1629,7 @@ export function test_writer_read_from_with_buffered_data(mutable t: &testing::T)
 }
 
 export function test_read_zero(mutable t: &testing::T) {
-    for size in [100, 2] {
+    for size in (([integer]) { 100, 2 }) {
         t.run(fmt::sprintf("bufsize=%d", size), function(mutable t: &testing::T) {
             let r = io::multi_reader(strings::new_reader("abc"), &EmptyThenNonEmptyReader { r: strings::new_reader("def"), n: 1 })
             let mutable br = new_reader_size(r, size)
@@ -1835,7 +1834,7 @@ export function test_reader_discard(mutable t: &testing::T) {
 export function test_reader_size(mutable t: &testing::T) {
     {
         let got = new_reader(nil).size()
-        let want = default_buf_size
+        let want = DEFAULT_BUF_SIZE
         if got != want {
             t.errorf("NewReader's Reader.Size = %d; want %d", got, want)
         }
@@ -1852,7 +1851,7 @@ export function test_reader_size(mutable t: &testing::T) {
 export function test_writer_size(mutable t: &testing::T) {
     {
         let got = new_writer(nil).size()
-        let want = default_buf_size
+        let want = DEFAULT_BUF_SIZE
         if got != want {
             t.errorf("NewWriter's Writer.Size = %d; want %d", got, want)
         }
@@ -1944,7 +1943,7 @@ export function test_partial_read_eof(mutable t: &testing::T) {
             t.fatalf("got %d bytes buffered in bufio.Reader; want 5 bytes", n)
         }
     }
-    (read, err) = r.read([])
+    (read, err) = r.read(([byte])::with_length(0))
     if err != nil {
         t.fatalf("unexpected error: %v", err)
     }

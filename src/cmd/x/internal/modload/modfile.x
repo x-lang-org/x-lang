@@ -191,8 +191,7 @@ export function (e: &ExcludedError).is(err: Error) -> boolean {
 
 // Loader.check_retractions returns an error if module m has been retracted by
 // its author.
-export function (ld: &Loader).check_retractions(ctx: context::Context, m: module_val::Version) -> Error {
-    let mutable err: Error = nil
+export function (ld: &Loader).check_retractions(ctx: context::Context, m: module_val::Version) -> (mutable err: Error) {
     defer function() {
         if err == nil {
             return
@@ -309,8 +308,7 @@ export function short_message(mutable message: string, empty_default: string) ->
 // "Deprecated:" and run until the end of the paragraph.
 // CheckDeprecation returns an error if the message can't be loaded.
 // CheckDeprecation returns "", nil if there is no deprecation message.
-export function check_deprecation(ld: &Loader, ctx: context::Context, m: module_val::Version) -> (string, Error) {
-    let mutable err: Error = nil
+export function check_deprecation(ld: &Loader, ctx: context::Context, m: module_val::Version) -> (mutable deprecation: string, mutable err: Error) {
     defer function() {
         if err != nil {
             err = fmt::errorf("loading deprecation for %s: %w", m.path, err)

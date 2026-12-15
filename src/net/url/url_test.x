@@ -529,8 +529,8 @@ export function test_resolve_reference(mutable t: &testing::T) {
         if base == url {
             t.errorf("Expected URL.ResolveReference to return new URL instance.")
         }
-        let mutable err: Error = nil
-        (url, err) = base.parse(test.rel)
+        let (_re_0_0, mutable err) = base.parse(test.rel)
+        url = _re_0_0
         if err != nil {
             t.errorf("URL(%q).Parse(%q) failed: %v", test.base, test.rel, err)
         } else {
@@ -694,13 +694,7 @@ export function test_parse_query(mutable t: &testing::T) {
 }
 
 export function test_parse_query_limits(mutable t: &testing::T) {
-    for test in [
-        struct { params: integer, godebug: string, want_err: boolean } { params: 10, want_err: false },
-        struct { params: integer, godebug: string, want_err: boolean } { params: DEFAULT_MAX_PARAMS, want_err: false },
-        struct { params: integer, godebug: string, want_err: boolean } { params: DEFAULT_MAX_PARAMS + 1, want_err: true },
-        struct { params: integer, godebug: string, want_err: boolean } { params: 10, godebug: "urlmaxqueryparams=9", want_err: true },
-        struct { params: integer, godebug: string, want_err: boolean } { params: DEFAULT_MAX_PARAMS + 1, godebug: "urlmaxqueryparams=0", want_err: false }
-    ] {
+    for test in (([struct { params: integer, godebug: string, want_err: boolean }]) { struct { params: integer, godebug: string, want_err: boolean } { params: 10, want_err: false }, struct { params: integer, godebug: string, want_err: boolean } { params: DEFAULT_MAX_PARAMS, want_err: false }, struct { params: integer, godebug: string, want_err: boolean } { params: DEFAULT_MAX_PARAMS + 1, want_err: true }, struct { params: integer, godebug: string, want_err: boolean } { params: 10, godebug: "urlmaxqueryparams=9", want_err: true }, struct { params: integer, godebug: string, want_err: boolean } { params: DEFAULT_MAX_PARAMS + 1, godebug: "urlmaxqueryparams=0", want_err: false } }) {
         t.setenv("GODEBUG", test.godebug)
         let mutable want = Values::new()
         let mutable b = strings::Builder {}
@@ -1028,8 +1022,8 @@ export function test_json(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable js: [byte] = nil
-    (js, err) = json::marshal(u)
+    let (js, _re_1_1) = json::marshal(u)
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }
@@ -1251,8 +1245,8 @@ export function test_join_path(mutable t: &testing::T) {
         if out != tt.out or (err == nil) != (tt.out != "") {
             t.errorf("JoinPath(%q, %q) = %q, %v, want %q, %v", tt.base, tt.elem, out, err, tt.out, want_err)
         }
-        let mutable u: &URL = nil
-        (u, err) = parse(tt.base)
+        let (mutable u, _re_2_1) = parse(tt.base)
+        err = _re_2_1
         if err != nil {
             if tt.out != "" {
                 t.errorf("Parse(%q) = %v", tt.base, err)
@@ -1325,7 +1319,7 @@ export function test_values_clone(mutable t: &testing::T) {
         struct { name: string, in: Values } { name: "nil", in: nil },
         struct { name: string, in: Values } { name: "empty", in: Values::new() },
         struct { name: string, in: Values } { name: "1 key, nil values", in: { "1": nil } },
-        struct { name: string, in: Values } { name: "1 key, no values", in: { "1": [] } },
+        struct { name: string, in: Values } { name: "1 key, no values", in: { "1": ([string])::with_length(0) } },
         struct { name: string, in: Values } { name: "1 key, some values", in: { "1": ["a", "b"] } },
         struct { name: string, in: Values } { name: "multiple keys, diverse values", in: { "1": ["a", "b"], "X": nil, "B": ["abcdefghi"] } }
     ]

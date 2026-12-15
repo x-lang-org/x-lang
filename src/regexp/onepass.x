@@ -156,7 +156,7 @@ function new_queue(size: integer) -> &QueueOnePass {
 // The code assumes that both inputs contain ordered and non-intersecting character pairs.
 const MERGE_FAILED = 0xffffffff as uint32
 
-let no_rune: [character] = []
+let no_rune = ([character])::with_length(0)
 
 let no_next: [uint32] = [MERGE_FAILED]
 
@@ -325,7 +325,7 @@ function make_one_pass(mutable p: &OnePassProg) -> &OnePassProg {
             syntax::INST_CAPTURE | syntax::INST_NOP => {
                 ok = check(inst.inst.out, m)
                 m[pc] = m[inst.inst.out]
-                one_pass_runes[pc] = (nil as [character]).extend(one_pass_runes[inst.inst.out])
+                one_pass_runes[pc] = ([character])::with_length(0).extend(one_pass_runes[inst.inst.out])
                 inst.next = ([uint32])::with_length(one_pass_runes[pc].length() / 2 + 1)
                 for i in 0..<inst.next.length() {
                     inst.next[i] = inst.inst.out
@@ -334,7 +334,7 @@ function make_one_pass(mutable p: &OnePassProg) -> &OnePassProg {
             syntax::INST_EMPTY_WIDTH => {
                 ok = check(inst.inst.out, m)
                 m[pc] = m[inst.inst.out]
-                one_pass_runes[pc] = (nil as [character]).extend(one_pass_runes[inst.inst.out])
+                one_pass_runes[pc] = ([character])::with_length(0).extend(one_pass_runes[inst.inst.out])
                 inst.next = ([uint32])::with_length(one_pass_runes[pc].length() / 2 + 1)
                 for i in 0..<inst.next.length() {
                     inst.next[i] = inst.inst.out
@@ -350,7 +350,7 @@ function make_one_pass(mutable p: &OnePassProg) -> &OnePassProg {
                 }
                 inst_queue.insert(inst.inst.out)
                 if inst.inst.rune.length() == 0 {
-                    one_pass_runes[pc] = []
+                    one_pass_runes[pc] = ([character])::with_length(0)
                     inst.next = [inst.inst.out]
                     break
                 }
@@ -382,7 +382,7 @@ function make_one_pass(mutable p: &OnePassProg) -> &OnePassProg {
                     break
                 }
                 inst_queue.insert(inst.inst.out)
-                let mutable runes: [character] = []
+                let mutable runes = ([character])::with_length(0)
                 if (inst.inst.arg as syntax::Flags) & syntax::FOLD_CASE != 0 {
                     let r0 = inst.inst.rune[0]
                     runes = runes.appending_all([r0, r0])
@@ -410,7 +410,7 @@ function make_one_pass(mutable p: &OnePassProg) -> &OnePassProg {
                     break
                 }
                 inst_queue.insert(inst.inst.out)
-                one_pass_runes[pc] = (nil as [character]).extend(any_rune)
+                one_pass_runes[pc] = ([character])::with_length(0).extend(any_rune)
                 inst.next = [inst.inst.out]
             }
             syntax::INST_RUNE_ANY_NOT_NL => {
@@ -419,7 +419,7 @@ function make_one_pass(mutable p: &OnePassProg) -> &OnePassProg {
                     break
                 }
                 inst_queue.insert(inst.inst.out)
-                one_pass_runes[pc] = (nil as [character]).extend(any_rune_not_nl)
+                one_pass_runes[pc] = ([character])::with_length(0).extend(any_rune_not_nl)
                 inst.next = ([uint32])::with_length(one_pass_runes[pc].length() / 2 + 1)
                 for i in 0..<inst.next.length() {
                     inst.next[i] = inst.inst.out

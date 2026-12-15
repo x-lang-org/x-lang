@@ -165,8 +165,8 @@ function pick_ech_config(list: [EchConfig]) -> (&EchConfig, hpke::PublicKey, hpk
         if err != nil {
             continue
         }
-        let mutable pub: hpke::PublicKey = nil
-        (pub, err) = kem.new_public_key(ec.public_key)
+        let (pub, _re_0_1) = kem.new_public_key(ec.public_key)
+        err = _re_0_1
         if err != nil {
             continue
         }
@@ -178,8 +178,8 @@ function pick_ech_config(list: [EchConfig]) -> (&EchConfig, hpke::PublicKey, hpk
             if cs.aeadid == 0xFFFF {
                 continue
             }
-            let mutable aead: hpke::AEAD = nil
-            (aead, err) = hpke::new_aead(cs.aeadid)
+            let (aead, _re_1_1) = hpke::new_aead(cs.aeadid)
+            err = _re_1_1
             if err != nil {
                 continue
             }
@@ -335,8 +335,8 @@ function decode_inner_client_hello(outer: &ClientHelloMsg, encoded: [byte]) -> (
             }
         })
     })
-    let mutable recon_bytes: [byte] = nil
-    (recon_bytes, err) = recon.bytes()
+    let (recon_bytes, _re_2_1) = recon.bytes()
+    err = _re_2_1
     if err != nil {
         return (nil, err)
     }
@@ -398,14 +398,14 @@ function compute_and_update_outer_ech_extension(mutable outer: &ClientHelloMsg, 
     if err != nil {
         return err
     }
-    let mutable serialized_outer: [byte] = nil
-    (serialized_outer, err) = outer.marshal()
+    let (mutable serialized_outer, _re_3_1) = outer.marshal()
+    err = _re_3_1
     if err != nil {
         return err
     }
     serialized_outer = serialized_outer[4..]
-    let mutable encrypted_inner: [byte] = nil
-    (encrypted_inner, err) = ech.hpke_context.seal(serialized_outer, encoded_inner)
+    let (encrypted_inner, _re_4_1) = ech.hpke_context.seal(serialized_outer, encoded_inner)
+    err = _re_4_1
     if err != nil {
         return err
     }
@@ -546,43 +546,43 @@ function (mutable c: &Conn).process_ech_client_hello(outer: &ClientHelloMsg, ech
         if not kex_policy_allows_kem(config.kem_id) {
             continue
         }
-        let mutable kem: hpke::KEM = nil
-        (kem, err) = hpke::new_kem(config.kem_id)
+        let (kem, _re_5_1) = hpke::new_kem(config.kem_id)
+        err = _re_5_1
         if err != nil {
             c.send_alert(ALERT_INTERNAL_ERROR)
             return (nil, nil, fmt::errorf("tls: invalid EncryptedClientHelloKey Config KEM: %s", err))
         }
-        let mutable ech_priv: hpke::PrivateKey = nil
-        (ech_priv, err) = kem.new_private_key(ech_key.private_key)
+        let (ech_priv, _re_6_1) = kem.new_private_key(ech_key.private_key)
+        err = _re_6_1
         if err != nil {
             c.send_alert(ALERT_INTERNAL_ERROR)
             return (nil, nil, fmt::errorf("tls: invalid EncryptedClientHelloKey PrivateKey: %s", err))
         }
-        let mutable kdf: hpke::KDF = nil
-        (kdf, err) = hpke::new_kdf(ech_ciphersuite.kdfid)
+        let (kdf, _re_7_1) = hpke::new_kdf(ech_ciphersuite.kdfid)
+        err = _re_7_1
         if err != nil {
             c.send_alert(ALERT_INTERNAL_ERROR)
             return (nil, nil, fmt::errorf("tls: invalid EncryptedClientHelloKey Config KDF: %s", err))
         }
-        let mutable aead: hpke::AEAD = nil
-        (aead, err) = hpke::new_aead(ech_ciphersuite.aeadid)
+        let (aead, _re_8_1) = hpke::new_aead(ech_ciphersuite.aeadid)
+        err = _re_8_1
         if err != nil {
             c.send_alert(ALERT_INTERNAL_ERROR)
             return (nil, nil, fmt::errorf("tls: invalid EncryptedClientHelloKey Config AEAD: %s", err))
         }
         let info = ("tls ech\x00" as [byte]).extend(ech_key.config)
-        let mutable hpke_context: &hpke::Recipient = nil
-        (hpke_context, err) = hpke::new_recipient(encap, ech_priv, kdf, aead, info)
+        let (hpke_context, _re_9_1) = hpke::new_recipient(encap, ech_priv, kdf, aead, info)
+        err = _re_9_1
         if err != nil {
             continue
         }
-        let mutable encoded_inner: [byte] = nil
-        (encoded_inner, err) = decrypt_ech_payload(hpke_context, outer.original, payload)
+        let (encoded_inner, _re_10_1) = decrypt_ech_payload(hpke_context, outer.original, payload)
+        err = _re_10_1
         if err != nil {
             continue
         }
-        let mutable ech_inner: &ClientHelloMsg = nil
-        (ech_inner, err) = decode_inner_client_hello(outer, encoded_inner)
+        let (ech_inner, _re_11_1) = decode_inner_client_hello(outer, encoded_inner)
+        err = _re_11_1
         if err != nil {
             c.send_alert(ALERT_ILLEGAL_PARAMETER)
             return (nil, nil, err_invalid_ech_ext)

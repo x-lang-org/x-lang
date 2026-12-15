@@ -276,7 +276,7 @@ export function intel_syntax(mutable inst: Inst, pc: uint64, mutable symname: Sy
                 if not strings::has_prefix(inst.op.string(), "K") {
                     let is_pf = strings::has_prefix(inst.op.string(), "VGATHERPF") or strings::has_prefix(inst.op.string(), "VSCATTERPF")
                     if is_pf {
-                        args = [fmt::sprintf("{%s}", arg_str)].extend(args)
+                        args = ([string]) { fmt::sprintf("{%s}", arg_str) }.extend(args)
                     } else if args.length() > 0 {
                         args[args.length() - 1] += fmt::sprintf(" {%s}", arg_str)
                         if inst.zeroing {
@@ -289,7 +289,7 @@ export function intel_syntax(mutable inst: Inst, pc: uint64, mutable symname: Sy
                 if not strings::has_prefix(inst.op.string(), "K") {
                     let is_pf = strings::has_prefix(inst.op.string(), "VGATHERPF") or strings::has_prefix(inst.op.string(), "VSCATTERPF")
                     if is_pf {
-                        args = [fmt::sprintf("{%s}", arg_str)].extend(args)
+                        args = ([string]) { fmt::sprintf("{%s}", arg_str) }.extend(args)
                     } else if inst.zeroing and args.length() > 0 {
                         args[args.length() - 1] += " {z}"
                     }
@@ -640,7 +640,7 @@ function intel_arg(inst: &Inst, pc: uint64, symname: SymLookup, arg: Arg) -> str
     return strings::to_lower(arg.string())
 }
 
-let intel_op = {
+let intel_op: {Op: string} = {
     JAE: "jnb",
     JA: "jnbe",
     JGE: "jnl",

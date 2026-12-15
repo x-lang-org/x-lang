@@ -8,9 +8,10 @@ module mldsa_test
 
 import crypto.mldsa as .
 import testing
+import crypto.mldsa as mldsa_pkg
 
 export function test_unavailable(mutable t: &testing::T) {
-    for params in [mldsa44(), mldsa65(), mldsa87()] {
+    for params in (([Parameters]) { mldsa44(), mldsa65(), mldsa87() }) {
         t.run(params.string(), function(mutable t: &testing::T) {
             {
                 let (_, err) = generate_key(params)
@@ -78,17 +79,17 @@ export function test_methods_panic(mutable t: &testing::T) {
 }
 
 export function test_parameters_available(mutable t: &testing::T) {
-    let cases: [struct { params: Parameters, name: string, pk_size: integer, sig_size: integer }] = [struct { params: mldsa::Parameters, name: string, pk_size: integer, sig_size: integer } {
+    let cases: [struct { params: Parameters, name: string, pk_size: integer, sig_size: integer }] = [struct { params: mldsa_pkg::Parameters, name: string, pk_size: integer, sig_size: integer } {
         params: mldsa44(),
         name: "ML-DSA-44",
         pk_size: MLDSA44_PUBLIC_KEY_SIZE,
         sig_size: MLDSA44_SIGNATURE_SIZE,
-    }, struct { params: mldsa::Parameters, name: string, pk_size: integer, sig_size: integer } {
+    }, struct { params: mldsa_pkg::Parameters, name: string, pk_size: integer, sig_size: integer } {
         params: mldsa65(),
         name: "ML-DSA-65",
         pk_size: MLDSA65_PUBLIC_KEY_SIZE,
         sig_size: MLDSA65_SIGNATURE_SIZE,
-    }, struct { params: mldsa::Parameters, name: string, pk_size: integer, sig_size: integer } {
+    }, struct { params: mldsa_pkg::Parameters, name: string, pk_size: integer, sig_size: integer } {
         params: mldsa87(),
         name: "ML-DSA-87",
         pk_size: MLDSA87_PUBLIC_KEY_SIZE,

@@ -16,7 +16,7 @@ export interface AST {
     function traverse(_: (AST) -> boolean)
     function copy(copy: (AST) -> AST, skip: (AST) -> boolean) -> AST
     function go_string() -> string
-    private function go_string(indent: integer, field: string) -> string
+    private function go_string_inner(indent: integer, field: string) -> string
 }
 
 // ast_to_string returns the demangled name of the AST.
@@ -284,7 +284,7 @@ export function (mutable t: &Typed).go_string() -> string {
 }
 
 function (t: &Typed).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sTyped:\n%s\n%s", indent, "", field, t.name.go_string(indent + 2, "Name: "), t.type.go_string(indent + 2, "Type: "))
+    return fmt::sprintf("%*s%sTyped:\n%s\n%s", indent, "", field, t.name.go_string_inner(indent + 2, "Name: "), t.type.go_string_inner(indent + 2, "Type: "))
 }
 
 // Qualified is a name in a scope.
@@ -341,7 +341,7 @@ function (q: &Qualified).go_string_inner(indent: integer, field: string) -> stri
     if q.local_name {
         s = " LocalName: true"
     }
-    return fmt::sprintf("%*s%sQualified:%s\n%s\n%s", indent, "", field, s, q.scope.go_string(indent + 2, "Scope: "), q.name.go_string(indent + 2, "Name: "))
+    return fmt::sprintf("%*s%sQualified:%s\n%s\n%s", indent, "", field, s, q.scope.go_string_inner(indent + 2, "Scope: "), q.name.go_string_inner(indent + 2, "Name: "))
 }
 
 function (q: &Qualified).prec() -> Precedence {
@@ -431,10 +431,10 @@ function (t: &Template).go_string_inner(indent: integer, field: string) -> strin
         args = fmt::sprintf("%*sArgs:", indent + 2, "")
         for (i, a) in t.args {
             args += "\n"
-            args += a.go_string(indent + 4, fmt::sprintf("%d: ", i))
+            args += a.go_string_inner(indent + 4, fmt::sprintf("%d: ", i))
         }
     }
-    return fmt::sprintf("%*s%sTemplate (%p):\n%s\n%s", indent, "", field, t, t.name.go_string(indent + 2, "Name: "), args)
+    return fmt::sprintf("%*s%sTemplate (%p):\n%s\n%s", indent, "", field, t, t.name.go_string_inner(indent + 2, "Name: "), args)
 }
 
 // TemplateParam is a template parameter.  The Template field is
@@ -556,7 +556,7 @@ export function (mutable tpqa: &TemplateParamQualifiedArg).go_string() -> string
 }
 
 function (tpqa: &TemplateParamQualifiedArg).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sTemplateParamQualifiedArg:\n%s\n%s", indent, "", field, tpqa.param.go_string(indent + 2, "Param: "), tpqa.arg.go_string(indent + 2, "Arg: "))
+    return fmt::sprintf("%*s%sTemplateParamQualifiedArg:\n%s\n%s", indent, "", field, tpqa.param.go_string_inner(indent + 2, "Param: "), tpqa.arg.go_string_inner(indent + 2, "Arg: "))
 }
 
 // Qualifiers is an ordered list of type qualifiers.
@@ -619,7 +619,7 @@ function (qs: &Qualifiers).go_string_inner(indent: integer, field: string) -> st
     let mutable quals = fmt::sprintf("%*s%s", indent, "", field)
     for q in qs.qualifiers {
         quals += "\n"
-        quals += q.go_string(indent + 2, "")
+        quals += q.go_string_inner(indent + 2, "")
     }
     return quals
 }
@@ -697,7 +697,7 @@ function (q: &Qualifier).go_string_inner(indent: integer, field: string) -> stri
     if q.exprs.length() > 0 {
         for (i, e) in q.exprs {
             qs += "\n"
-            qs += e.go_string(indent + 2, fmt::sprintf("%d: ", i))
+            qs += e.go_string_inner(indent + 2, fmt::sprintf("%d: ", i))
         }
     }
     return qs
@@ -761,7 +761,7 @@ export function (mutable twq: &TypeWithQualifiers).go_string() -> string {
 }
 
 function (twq: &TypeWithQualifiers).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sTypeWithQualifiers:\n%s\n%s", indent, "", field, twq.qualifiers.go_string(indent + 2, "Qualifiers: "), twq.base.go_string(indent + 2, "Base: "))
+    return fmt::sprintf("%*s%sTypeWithQualifiers:\n%s\n%s", indent, "", field, twq.qualifiers.go_string_inner(indent + 2, "Qualifiers: "), twq.base.go_string_inner(indent + 2, "Base: "))
 }
 
 // MethodWithQualifiers is a method with qualifiers.
@@ -839,7 +839,7 @@ export function (mutable mwq: &MethodWithQualifiers).go_string() -> string {
 function (mwq: &MethodWithQualifiers).go_string_inner(indent: integer, field: string) -> string {
     let mutable q: string = ""
     if mwq.qualifiers != nil {
-        q += "\n" + mwq.qualifiers.go_string(indent + 2, "Qualifiers: ")
+        q += "\n" + mwq.qualifiers.go_string_inner(indent + 2, "Qualifiers: ")
     }
     if mwq.ref_qualifier != "" {
         if q != "" {
@@ -847,7 +847,7 @@ function (mwq: &MethodWithQualifiers).go_string_inner(indent: integer, field: st
         }
         q += fmt::sprintf("%*s%s%s", indent + 2, "", "RefQualifier: ", mwq.ref_qualifier)
     }
-    return fmt::sprintf("%*s%sMethodWithQualifiers:%s\n%s", indent, "", field, q, mwq.method.go_string(indent + 2, "Method: "))
+    return fmt::sprintf("%*s%sMethodWithQualifiers:%s\n%s", indent, "", field, q, mwq.method.go_string_inner(indent + 2, "Method: "))
 }
 
 // BuiltinType is a builtin type, like "int".
@@ -939,7 +939,7 @@ export function (mutable pt: &PointerType).go_string() -> string {
 }
 
 function (pt: &PointerType).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sPointerType:\n%s", indent, "", field, pt.base.go_string(indent + 2, ""))
+    return fmt::sprintf("%*s%sPointerType:\n%s", indent, "", field, pt.base.go_string_inner(indent + 2, ""))
 }
 
 // ReferenceType is a reference type.
@@ -984,7 +984,7 @@ export function (mutable rt: &ReferenceType).go_string() -> string {
 }
 
 function (rt: &ReferenceType).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sReferenceType:\n%s", indent, "", field, rt.base.go_string(indent + 2, ""))
+    return fmt::sprintf("%*s%sReferenceType:\n%s", indent, "", field, rt.base.go_string_inner(indent + 2, ""))
 }
 
 // RvalueReferenceType is an rvalue reference type.
@@ -1029,7 +1029,7 @@ export function (mutable rt: &RvalueReferenceType).go_string() -> string {
 }
 
 function (rt: &RvalueReferenceType).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sRvalueReferenceType:\n%s", indent, "", field, rt.base.go_string(indent + 2, ""))
+    return fmt::sprintf("%*s%sRvalueReferenceType:\n%s", indent, "", field, rt.base.go_string_inner(indent + 2, ""))
 }
 
 // ComplexType is a complex type.
@@ -1074,7 +1074,7 @@ export function (mutable ct: &ComplexType).go_string() -> string {
 }
 
 function (ct: &ComplexType).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sComplexType:\n%s", indent, "", field, ct.base.go_string(indent + 2, ""))
+    return fmt::sprintf("%*s%sComplexType:\n%s", indent, "", field, ct.base.go_string_inner(indent + 2, ""))
 }
 
 // ImaginaryType is an imaginary type.
@@ -1119,7 +1119,7 @@ export function (mutable it: &ImaginaryType).go_string() -> string {
 }
 
 function (it: &ImaginaryType).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sImaginaryType:\n%s", indent, "", field, it.base.go_string(indent + 2, ""))
+    return fmt::sprintf("%*s%sImaginaryType:\n%s", indent, "", field, it.base.go_string_inner(indent + 2, ""))
 }
 
 // SuffixType is an type with an arbitrary suffix.
@@ -1166,7 +1166,7 @@ export function (mutable st: &SuffixType).go_string() -> string {
 }
 
 function (st: &SuffixType).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sSuffixType: %s\n%s", indent, "", field, st.suffix, st.base.go_string(indent + 2, "Base: "))
+    return fmt::sprintf("%*s%sSuffixType: %s\n%s", indent, "", field, st.suffix, st.base.go_string_inner(indent + 2, "Base: "))
 }
 
 // TransformedType is a builtin type with a template argument.
@@ -1211,7 +1211,7 @@ export function (mutable tt: &TransformedType).go_string() -> string {
 }
 
 function (tt: &TransformedType).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sTransformedType: %s\n%s", indent, "", field, tt.name, tt.base.go_string(indent + 2, "Base: "))
+    return fmt::sprintf("%*s%sTransformedType: %s\n%s", indent, "", field, tt.name, tt.base.go_string_inner(indent + 2, "Base: "))
 }
 
 // VendorQualifier is a type qualified by a vendor-specific qualifier.
@@ -1275,7 +1275,7 @@ export function (mutable vq: &VendorQualifier).go_string() -> string {
 }
 
 function (vq: &VendorQualifier).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sVendorQualifier:\n%s\n%s", indent, "", field, vq.qualifier.go_string(indent + 2, "Qualifier: "), vq.type.go_string(indent + 2, "Type: "))
+    return fmt::sprintf("%*s%sVendorQualifier:\n%s\n%s", indent, "", field, vq.qualifier.go_string_inner(indent + 2, "Qualifier: "), vq.type.go_string_inner(indent + 2, "Type: "))
 }
 
 // ArrayType is an array type.
@@ -1369,7 +1369,7 @@ export function (mutable at: &ArrayType).go_string() -> string {
 }
 
 function (at: &ArrayType).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sArrayType:\n%s\n%s", indent, "", field, at.dimension.go_string(indent + 2, "Dimension: "), at.element.go_string(indent + 2, "Element: "))
+    return fmt::sprintf("%*s%sArrayType:\n%s\n%s", indent, "", field, at.dimension.go_string_inner(indent + 2, "Dimension: "), at.element.go_string_inner(indent + 2, "Element: "))
 }
 
 // FunctionType is a function type.
@@ -1424,7 +1424,7 @@ function (ft: &FunctionType).print_args(mutable ps: &PrintState) {
         }
     }
     if paren {
-        if not space and ps.last != '(' and ps.last != '*' {
+        if not space and (ps.last != '(' and ps.last != '*') {
             space = true
         }
         if space and ps.last != ' ' {
@@ -1516,7 +1516,7 @@ function (ft: &FunctionType).go_string_inner(indent: integer, field: string) -> 
     if ft.return == nil {
         r = fmt::sprintf("%*sReturn: nil", indent + 2, "")
     } else {
-        r = ft.return.go_string(indent + 2, "Return: ")
+        r = ft.return.go_string_inner(indent + 2, "Return: ")
     }
     let mutable args: string = ""
     if ft.args.length() == 0 {
@@ -1525,7 +1525,7 @@ function (ft: &FunctionType).go_string_inner(indent: integer, field: string) -> 
         args = fmt::sprintf("%*sArgs:", indent + 2, "")
         for (i, a) in ft.args {
             args += "\n"
-            args += a.go_string(indent + 4, fmt::sprintf("%d: ", i))
+            args += a.go_string_inner(indent + 4, fmt::sprintf("%d: ", i))
         }
     }
     return fmt::sprintf("%*s%sFunctionType:%s\n%s\n%s", indent, "", field, for_local_name, r, args)
@@ -1633,7 +1633,7 @@ export function (mutable pm: &PtrMem).go_string() -> string {
 }
 
 function (pm: &PtrMem).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sPtrMem:\n%s\n%s", indent, "", field, pm.class.go_string(indent + 2, "Class: "), pm.member.go_string(indent + 2, "Member: "))
+    return fmt::sprintf("%*s%sPtrMem:\n%s\n%s", indent, "", field, pm.class.go_string_inner(indent + 2, "Class: "), pm.member.go_string_inner(indent + 2, "Member: "))
 }
 
 // FixedType is a fixed numeric type of unknown size.
@@ -1691,7 +1691,7 @@ export function (mutable ft: &FixedType).go_string() -> string {
 }
 
 function (ft: &FixedType).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sFixedType: Accum: %t; Sat: %t\n%s", indent, "", field, ft.accum, ft.sat, ft.base.go_string(indent + 2, "Base: "))
+    return fmt::sprintf("%*s%sFixedType: Accum: %t; Sat: %t\n%s", indent, "", field, ft.accum, ft.sat, ft.base.go_string_inner(indent + 2, "Base: "))
 }
 
 // BinaryFP is a binary floating-point type.
@@ -1767,7 +1767,7 @@ export function (mutable bt: &BitIntType).go_string() -> string {
 }
 
 function (bt: &BitIntType).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sBitIntType: Signed: %t\n%s", indent, "", field, bt.signed, bt.size.go_string(indent + 2, "Size: "))
+    return fmt::sprintf("%*s%sBitIntType: Signed: %t\n%s", indent, "", field, bt.signed, bt.size.go_string_inner(indent + 2, "Size: "))
 }
 
 // VectorType is a vector type.
@@ -1833,7 +1833,7 @@ export function (mutable vt: &VectorType).go_string() -> string {
 }
 
 function (vt: &VectorType).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sVectorType:\n%s\n%s", indent, "", field, vt.dimension.go_string(indent + 2, "Dimension: "), vt.base.go_string(indent + 2, "Base: "))
+    return fmt::sprintf("%*s%sVectorType:\n%s\n%s", indent, "", field, vt.dimension.go_string_inner(indent + 2, "Dimension: "), vt.base.go_string_inner(indent + 2, "Base: "))
 }
 
 // ElaboratedType is an elaborated struct/union/enum type.
@@ -1877,7 +1877,7 @@ export function (mutable et: &ElaboratedType).go_string() -> string {
 }
 
 function (et: &ElaboratedType).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sElaboratedtype: Kind: %s\n%s", indent, "", field, et.kind, et.type.go_string(indent + 2, "Expr: "))
+    return fmt::sprintf("%*s%sElaboratedtype: Kind: %s\n%s", indent, "", field, et.kind, et.type.go_string_inner(indent + 2, "Expr: "))
 }
 
 // Decltype is the decltype operator.
@@ -1924,7 +1924,7 @@ export function (mutable dt: &Decltype).go_string() -> string {
 }
 
 function (dt: &Decltype).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sDecltype:\n%s", indent, "", field, dt.expr.go_string(indent + 2, "Expr: "))
+    return fmt::sprintf("%*s%sDecltype:\n%s", indent, "", field, dt.expr.go_string_inner(indent + 2, "Expr: "))
 }
 
 // Operator is an operator.
@@ -2021,9 +2021,9 @@ function (c: &Constructor).go_string_inner(indent: integer, field: string) -> st
     let mutable sb = strings::Builder {}
     fmt::fprintf(&sb, "%*s%sConstructor:\n", indent, "", field)
     if c.base != nil {
-        fmt::fprintf(&sb, "%s\n", c.base.go_string(indent + 2, "Base: "))
+        fmt::fprintf(&sb, "%s\n", c.base.go_string_inner(indent + 2, "Base: "))
     }
-    fmt::fprintf(&sb, "%s", c.name.go_string(indent + 2, "Name: "))
+    fmt::fprintf(&sb, "%s", c.name.go_string_inner(indent + 2, "Name: "))
     return sb.string()
 }
 
@@ -2066,7 +2066,7 @@ export function (mutable d: &Destructor).go_string() -> string {
 }
 
 function (d: &Destructor).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sDestructor:\n%s", indent, "", field, d.name.go_string(indent + 2, "Name: "))
+    return fmt::sprintf("%*s%sDestructor:\n%s", indent, "", field, d.name.go_string_inner(indent + 2, "Name: "))
 }
 
 // GlobalCDtor is a global constructor or destructor.
@@ -2115,7 +2115,7 @@ export function (mutable gcd: &GlobalCDtor).go_string() -> string {
 }
 
 function (gcd: &GlobalCDtor).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sGlobalCDtor: Ctor: %t\n%s", indent, "", field, gcd.ctor, gcd.key.go_string(indent + 2, "Key: "))
+    return fmt::sprintf("%*s%sGlobalCDtor: Ctor: %t\n%s", indent, "", field, gcd.ctor, gcd.key.go_string_inner(indent + 2, "Key: "))
 }
 
 // TaggedName is a name with an ABI tag.
@@ -2168,7 +2168,7 @@ export function (mutable t: &TaggedName).go_string() -> string {
 }
 
 function (t: &TaggedName).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sTaggedName:\n%s\n%s", indent, "", field, t.name.go_string(indent + 2, "Name: "), t.tag.go_string(indent + 2, "Tag: "))
+    return fmt::sprintf("%*s%sTaggedName:\n%s\n%s", indent, "", field, t.name.go_string_inner(indent + 2, "Name: "), t.tag.go_string_inner(indent + 2, "Tag: "))
 }
 
 // PackExpansion is a pack expansion.  The Pack field may be nil.
@@ -2219,7 +2219,7 @@ export function (mutable pe: &PackExpansion).go_string() -> string {
 }
 
 function (pe: &PackExpansion).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sPackExpansion: Pack: %p\n%s", indent, "", field, pe.pack, pe.base.go_string(indent + 2, "Base: "))
+    return fmt::sprintf("%*s%sPackExpansion: Pack: %p\n%s", indent, "", field, pe.pack, pe.base.go_string_inner(indent + 2, "Base: "))
 }
 
 // ArgumentPack is an argument pack.
@@ -2283,7 +2283,7 @@ function (ap: &ArgumentPack).go_string_inner(indent: integer, field: string) -> 
     let mutable s = fmt::sprintf("%*s%sArgumentPack:", indent, "", field)
     for (i, a) in ap.args {
         s += "\n"
-        s += a.go_string(indent + 2, fmt::sprintf("%d: ", i))
+        s += a.go_string_inner(indent + 2, fmt::sprintf("%d: ", i))
     }
     return s
 }
@@ -2406,7 +2406,7 @@ function (sa: &SizeofArgs).go_string_inner(indent: integer, field: string) -> st
         args = fmt::sprintf("%*sArgs:", indent + 2, "")
         for (i, a) in sa.args {
             args += "\n"
-            args += a.go_string(indent + 4, fmt::sprintf("%d: ", i))
+            args += a.go_string_inner(indent + 4, fmt::sprintf("%d: ", i))
         }
     }
     return fmt::sprintf("%*s%sSizeofArgs:\n%s", indent, "", field, args)
@@ -2491,7 +2491,7 @@ export function (mutable ttp: &TypeTemplateParam).go_string() -> string {
 }
 
 function (ttp: &TypeTemplateParam).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sTypeTemplateParam:\n%s", indent, "", field, ttp.name.go_string(indent + 2, "Name"))
+    return fmt::sprintf("%*s%sTypeTemplateParam:\n%s", indent, "", field, ttp.name.go_string_inner(indent + 2, "Name"))
 }
 
 // NonTypeTemplateParam is a non-type template parameter that appears
@@ -2552,7 +2552,7 @@ export function (mutable nttp: &NonTypeTemplateParam).go_string() -> string {
 }
 
 function (nttp: &NonTypeTemplateParam).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sNonTypeTemplateParam:\n%s\n%s", indent, "", field, nttp.name.go_string(indent + 2, "Name: "), nttp.type.go_string(indent + 2, "Type: "))
+    return fmt::sprintf("%*s%sNonTypeTemplateParam:\n%s\n%s", indent, "", field, nttp.name.go_string_inner(indent + 2, "Name: "), nttp.type.go_string_inner(indent + 2, "Type: "))
 }
 
 // TemplateTemplateParam is a template template parameter that appears
@@ -2641,15 +2641,15 @@ function (ttp: &TemplateTemplateParam).go_string_inner(indent: integer, field: s
     fmt::fprintf(&params, "%*sParams:", indent + 2, "")
     for (i, p) in ttp.params {
         params.write_byte('\n')
-        params.write_string(p.go_string(indent + 4, fmt::sprintf("%d: ", i)))
+        params.write_string(p.go_string_inner(indent + 4, fmt::sprintf("%d: ", i)))
     }
     let mutable constraint: string = ""
     if ttp.constraint == nil {
         constraint = fmt::sprintf("%*sConstraint: nil", indent + 2, "")
     } else {
-        constraint = ttp.constraint.go_string(indent + 2, "Constraint: ")
+        constraint = ttp.constraint.go_string_inner(indent + 2, "Constraint: ")
     }
-    return fmt::sprintf("%*s%sTemplateTemplateParam:\n%s\n%s\n%s", indent, "", field, ttp.name.go_string(indent + 2, "Name: "), params.string(), constraint)
+    return fmt::sprintf("%*s%sTemplateTemplateParam:\n%s\n%s\n%s", indent, "", field, ttp.name.go_string_inner(indent + 2, "Name: "), params.string(), constraint)
 }
 
 // ConstrainedTypeTemplateParam is a constrained template type
@@ -2710,7 +2710,7 @@ export function (mutable cttp: &ConstrainedTypeTemplateParam).go_string() -> str
 }
 
 function (cttp: &ConstrainedTypeTemplateParam).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sConstrainedTypeTemplateParam\n%s\n%s", indent, "", field, cttp.name.go_string(indent + 2, "Name: "), cttp.constraint.go_string(indent + 2, "Constraint: "))
+    return fmt::sprintf("%*s%sConstrainedTypeTemplateParam\n%s\n%s", indent, "", field, cttp.name.go_string_inner(indent + 2, "Name: "), cttp.constraint.go_string_inner(indent + 2, "Constraint: "))
 }
 
 // TemplateParamPack is a template parameter pack that appears in a
@@ -2777,7 +2777,7 @@ export function (mutable tpp: &TemplateParamPack).go_string() -> string {
 }
 
 function (tpp: &TemplateParamPack).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sTemplateParamPack:\n%s", indent, "", field, tpp.param.go_string(indent + 2, "Param: "))
+    return fmt::sprintf("%*s%sTemplateParamPack:\n%s", indent, "", field, tpp.param.go_string_inner(indent + 2, "Param: "))
 }
 
 // Cast is a type cast.
@@ -2819,7 +2819,7 @@ export function (mutable c: &Cast).go_string() -> string {
 }
 
 function (c: &Cast).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sCast\n%s", indent, "", field, c.to.go_string(indent + 2, "To: "))
+    return fmt::sprintf("%*s%sCast\n%s", indent, "", field, c.to.go_string_inner(indent + 2, "To: "))
 }
 
 function (c: &Cast).prec() -> Precedence {
@@ -2902,7 +2902,7 @@ export function (mutable n: &Nullary).go_string() -> string {
 }
 
 function (n: &Nullary).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sNullary:\n%s", indent, "", field, n.op.go_string(indent + 2, "Op: "))
+    return fmt::sprintf("%*s%sNullary:\n%s", indent, "", field, n.op.go_string_inner(indent + 2, "Op: "))
 }
 
 // Unary is a unary operation in an expression.
@@ -3079,7 +3079,7 @@ function (u: &Unary).go_string_inner(indent: integer, field: string) -> string {
     if u.sizeof_type {
         s += " SizeofType: true"
     }
-    return fmt::sprintf("%*s%sUnary:%s\n%s\n%s", indent, "", field, s, u.op.go_string(indent + 2, "Op: "), u.expr.go_string(indent + 2, "Expr: "))
+    return fmt::sprintf("%*s%sUnary:%s\n%s\n%s", indent, "", field, s, u.op.go_string_inner(indent + 2, "Op: "), u.expr.go_string_inner(indent + 2, "Expr: "))
 }
 
 function (u: &Unary).prec() -> Precedence {
@@ -3324,7 +3324,7 @@ export function (mutable b: &Binary).go_string() -> string {
 }
 
 function (b: &Binary).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sBinary:\n%s\n%s\n%s", indent, "", field, b.op.go_string(indent + 2, "Op: "), b.left.go_string(indent + 2, "Left: "), b.right.go_string(indent + 2, "Right: "))
+    return fmt::sprintf("%*s%sBinary:\n%s\n%s\n%s", indent, "", field, b.op.go_string_inner(indent + 2, "Op: "), b.left.go_string_inner(indent + 2, "Left: "), b.right.go_string_inner(indent + 2, "Right: "))
 }
 
 function (b: &Binary).prec() -> Precedence {
@@ -3487,7 +3487,7 @@ export function (mutable t: &Trinary).go_string() -> string {
 }
 
 function (t: &Trinary).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sTrinary:\n%s\n%s\n%s\n%s", indent, "", field, t.op.go_string(indent + 2, "Op: "), t.first.go_string(indent + 2, "First: "), t.second.go_string(indent + 2, "Second: "), t.third.go_string(indent + 2, "Third: "))
+    return fmt::sprintf("%*s%sTrinary:\n%s\n%s\n%s\n%s", indent, "", field, t.op.go_string_inner(indent + 2, "Op: "), t.first.go_string_inner(indent + 2, "First: "), t.second.go_string_inner(indent + 2, "Second: "), t.third.go_string_inner(indent + 2, "Third: "))
 }
 
 // Fold is a C++17 fold-expression.  Arg2 is nil for a unary operator.
@@ -3610,9 +3610,9 @@ export function (mutable f: &Fold).go_string() -> string {
 
 function (f: &Fold).go_string_inner(indent: integer, field: string) -> string {
     if f.arg2 == nil {
-        return fmt::sprintf("%*s%sFold: Left: %t\n%s\n%s", indent, "", field, f.left, f.op.go_string(indent + 2, "Op: "), f.arg1.go_string(indent + 2, "Arg1: "))
+        return fmt::sprintf("%*s%sFold: Left: %t\n%s\n%s", indent, "", field, f.left, f.op.go_string_inner(indent + 2, "Op: "), f.arg1.go_string_inner(indent + 2, "Arg1: "))
     } else {
-        return fmt::sprintf("%*s%sFold: Left: %t\n%s\n%s\n%s", indent, "", field, f.left, f.op.go_string(indent + 2, "Op: "), f.arg1.go_string(indent + 2, "Arg1: "), f.arg2.go_string(indent + 2, "Arg2: "))
+        return fmt::sprintf("%*s%sFold: Left: %t\n%s\n%s\n%s", indent, "", field, f.left, f.op.go_string_inner(indent + 2, "Op: "), f.arg1.go_string_inner(indent + 2, "Arg1: "), f.arg2.go_string_inner(indent + 2, "Arg2: "))
     }
 }
 
@@ -3676,7 +3676,7 @@ function (so: &Subobject).go_string_inner(indent: integer, field: string) -> str
     for s in so.selectors {
         selectors += fmt::sprintf(" %d", s)
     }
-    return fmt::sprintf("%*s%sSubobject:\n%s\n%s\n%*sOffset: %d\n%*sSelectors:%s\n%*sPastEnd: %t", indent, "", field, so.type.go_string(indent + 2, "Type: "), so.sub_expr.go_string(indent + 2, "SubExpr: "), indent + 2, "", so.offset, indent + 2, "", selectors, indent + 2, "", so.past_end)
+    return fmt::sprintf("%*s%sSubobject:\n%s\n%s\n%*sOffset: %d\n%*sSelectors:%s\n%*sPastEnd: %t", indent, "", field, so.type.go_string_inner(indent + 2, "Type: "), so.sub_expr.go_string_inner(indent + 2, "SubExpr: "), indent + 2, "", so.offset, indent + 2, "", selectors, indent + 2, "", so.past_end)
 }
 
 // PtrMemCast is a conversion of an expression to a pointer-to-member
@@ -3734,7 +3734,7 @@ export function (mutable pmc: &PtrMemCast).go_string() -> string {
 }
 
 function (pmc: &PtrMemCast).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sPtrMemCast:\n%s\n%s\n%*sOffset: %d", indent, "", field, pmc.type.go_string(indent + 2, "Type: "), pmc.expr.go_string(indent + 2, "Expr: "), indent + 2, "", pmc.offset)
+    return fmt::sprintf("%*s%sPtrMemCast:\n%s\n%s\n%*sOffset: %d", indent, "", field, pmc.type.go_string_inner(indent + 2, "Type: "), pmc.expr.go_string_inner(indent + 2, "Expr: "), indent + 2, "", pmc.offset)
 }
 
 // New is a use of operator new in an expression.
@@ -3830,15 +3830,15 @@ function (n: &New).go_string_inner(indent: integer, field: string) -> string {
     if n.place == nil {
         place = fmt::sprintf("%*sPlace: nil", indent, "")
     } else {
-        place = n.place.go_string(indent + 2, "Place: ")
+        place = n.place.go_string_inner(indent + 2, "Place: ")
     }
     let mutable ini: string = ""
     if n.init == nil {
         ini = fmt::sprintf("%*sInit: nil", indent, "")
     } else {
-        ini = n.init.go_string(indent + 2, "Init: ")
+        ini = n.init.go_string_inner(indent + 2, "Init: ")
     }
-    return fmt::sprintf("%*s%sNew:\n%s\n%s\n%s\n%s", indent, "", field, n.op.go_string(indent + 2, "Op: "), place, n.type.go_string(indent + 2, "Type: "), ini)
+    return fmt::sprintf("%*s%sNew:\n%s\n%s\n%s\n%s", indent, "", field, n.op.go_string_inner(indent + 2, "Op: "), place, n.type.go_string_inner(indent + 2, "Type: "), ini)
 }
 
 // Literal is a literal in an expression.
@@ -3849,7 +3849,7 @@ export struct Literal {
 }
 
 // Suffixes to use for constants of the given integer type.
-let builtin_type_suffix = {
+let builtin_type_suffix: {string: string} = {
     "int": "",
     "unsigned int": "u",
     "long": "l",
@@ -3859,7 +3859,7 @@ let builtin_type_suffix = {
 }
 
 // Builtin float types.
-let builtin_type_float = { "double": true, "long double": true, "float": true, "__float128": true, "half": true }
+let builtin_type_float: {string: boolean} = { "double": true, "long double": true, "float": true, "__float128": true, "half": true }
 
 function (l: &Literal).print(mutable ps: &PrintState) {
     let mutable is_float = false
@@ -3947,7 +3947,7 @@ function (l: &Literal).go_string_inner(indent: integer, field: string) -> string
     if l.neg {
         neg = " Neg: true"
     }
-    return fmt::sprintf("%*s%sLiteral:%s\n%s\n%*sVal: %s", indent, "", field, neg, l.type.go_string(indent + 2, "Type: "), indent + 2, "", l.val)
+    return fmt::sprintf("%*s%sLiteral:%s\n%s\n%*sVal: %s", indent, "", field, neg, l.type.go_string_inner(indent + 2, "Type: "), indent + 2, "", l.val)
 }
 
 function (l: &Literal).prec() -> Precedence {
@@ -3994,7 +3994,7 @@ export function (mutable sl: &StringLiteral).go_string() -> string {
 }
 
 function (sl: &StringLiteral).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sStringLiteral:\n%s", indent, "", field, sl.type.go_string(indent + 2, ""))
+    return fmt::sprintf("%*s%sStringLiteral:\n%s", indent, "", field, sl.type.go_string_inner(indent + 2, ""))
 }
 
 // LambdaExpr is a literal that is a lambda expression.
@@ -4042,7 +4042,7 @@ export function (mutable le: &LambdaExpr).go_string() -> string {
 }
 
 function (le: &LambdaExpr).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sLambdaExpr:\n%s", indent, "", field, le.type.go_string(indent + 2, ""))
+    return fmt::sprintf("%*s%sLambdaExpr:\n%s", indent, "", field, le.type.go_string_inner(indent + 2, ""))
 }
 
 // ExprList is a list of expressions, typically arguments to a
@@ -4102,7 +4102,7 @@ function (el: &ExprList).go_string_inner(indent: integer, field: string) -> stri
     let mutable s = fmt::sprintf("%*s%sExprList:", indent, "", field)
     for (i, e) in el.exprs {
         s += "\n"
-        s += e.go_string(indent + 2, fmt::sprintf("%d: ", i))
+        s += e.go_string_inner(indent + 2, fmt::sprintf("%d: ", i))
     }
     return s
 }
@@ -4173,9 +4173,9 @@ function (il: &InitializerList).go_string_inner(indent: integer, field: string) 
     if il.type == nil {
         t = fmt::sprintf("%*sType: nil", indent + 2, "")
     } else {
-        t = il.type.go_string(indent + 2, "Type: ")
+        t = il.type.go_string_inner(indent + 2, "Type: ")
     }
-    return fmt::sprintf("%*s%sInitializerList:\n%s\n%s", indent, "", field, t, il.exprs.go_string(indent + 2, "Exprs: "))
+    return fmt::sprintf("%*s%sInitializerList:\n%s\n%s", indent, "", field, t, il.exprs.go_string_inner(indent + 2, "Exprs: "))
 }
 
 // DefaultArg holds a default argument for a local name.
@@ -4220,7 +4220,7 @@ export function (mutable da: &DefaultArg).go_string() -> string {
 }
 
 function (da: &DefaultArg).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sDefaultArg: Num: %d\n%s", indent, "", field, da.num, da.arg.go_string(indent + 2, "Arg: "))
+    return fmt::sprintf("%*s%sDefaultArg: Num: %d\n%s", indent, "", field, da.num, da.arg.go_string_inner(indent + 2, "Arg: "))
 }
 
 // Closure is a closure, or lambda expression.
@@ -4362,12 +4362,12 @@ function (cl: &Closure).go_string_inner(indent: integer, field: string) -> strin
         fmt::fprintf(&args, "%*sTemplateArgs:", indent + 2, "")
         for (i, a) in cl.template_args {
             args.write_byte('\n')
-            args.write_string(a.go_string(indent + 4, fmt::sprintf("%d: ", i)))
+            args.write_string(a.go_string_inner(indent + 4, fmt::sprintf("%d: ", i)))
         }
     }
     let mutable template_args_constraint: string = ""
     if cl.template_args_constraint != nil {
-        template_args_constraint = "\n" + cl.template_args_constraint.go_string(indent + 2, "TemplateArgsConstraint: ")
+        template_args_constraint = "\n" + cl.template_args_constraint.go_string_inner(indent + 2, "TemplateArgsConstraint: ")
     }
     let mutable types = strings::Builder {}
     if cl.types.length() == 0 {
@@ -4376,12 +4376,12 @@ function (cl: &Closure).go_string_inner(indent: integer, field: string) -> strin
         fmt::fprintf(&types, "%*sTypes:", indent + 2, "")
         for (i, t) in cl.types {
             types.write_byte('\n')
-            types.write_string(t.go_string(indent + 4, fmt::sprintf("%d: ", i)))
+            types.write_string(t.go_string_inner(indent + 4, fmt::sprintf("%d: ", i)))
         }
     }
     let mutable call_constraint: string = ""
     if cl.call_constraint != nil {
-        call_constraint = "\n" + cl.call_constraint.go_string(indent + 2, "CallConstraint: ")
+        call_constraint = "\n" + cl.call_constraint.go_string_inner(indent + 2, "CallConstraint: ")
     }
     return fmt::sprintf("%*s%sClosure: Num: %d\n%s\n%s%s%s", indent, "", field, cl.num, args.string(), template_args_constraint, types.string(), call_constraint)
 }
@@ -4442,7 +4442,7 @@ function (sb: &StructuredBindings).go_string_inner(indent: integer, field: strin
     fmt::fprintf(&strb, "%*s%sStructuredBinding:", indent, "", field)
     for b in sb.bindings {
         strb.write_byte('\n')
-        strb.write_string(b.go_string(indent + 2, ""))
+        strb.write_string(b.go_string_inner(indent + 2, ""))
     }
     return strb.string()
 }
@@ -4530,7 +4530,7 @@ export function (mutable c: &Clone).go_string() -> string {
 }
 
 function (c: &Clone).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sClone: Suffix: %s\n%s", indent, "", field, c.suffix, c.base.go_string(indent + 2, "Base: "))
+    return fmt::sprintf("%*s%sClone: Suffix: %s\n%s", indent, "", field, c.suffix, c.base.go_string_inner(indent + 2, "Base: "))
 }
 
 // Special is a special symbol, printed as a prefix plus another
@@ -4585,7 +4585,7 @@ export function (mutable s: &Special).go_string() -> string {
 }
 
 function (s: &Special).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sSpecial: Prefix: %s\n%s", indent, "", field, s.prefix, s.val.go_string(indent + 2, "Val: "))
+    return fmt::sprintf("%*s%sSpecial: Prefix: %s\n%s", indent, "", field, s.prefix, s.val.go_string_inner(indent + 2, "Val: "))
 }
 
 // Special2 is like special, but uses two values.
@@ -4640,7 +4640,7 @@ export function (mutable s: &Special2).go_string() -> string {
 }
 
 function (s: &Special2).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sSpecial2: Prefix: %s\n%s\n%*sMiddle: %s\n%s", indent, "", field, s.prefix, s.val1.go_string(indent + 2, "Val1: "), indent + 2, "", s.middle, s.val2.go_string(indent + 2, "Val2: "))
+    return fmt::sprintf("%*s%sSpecial2: Prefix: %s\n%s\n%*sMiddle: %s\n%s", indent, "", field, s.prefix, s.val1.go_string_inner(indent + 2, "Val1: "), indent + 2, "", s.middle, s.val2.go_string_inner(indent + 2, "Val2: "))
 }
 
 // EnableIf is used by clang for an enable_if attribute.
@@ -4709,10 +4709,10 @@ function (ei: &EnableIf).go_string_inner(indent: integer, field: string) -> stri
         args = fmt::sprintf("%*sArgs:", indent + 2, "")
         for (i, a) in ei.args {
             args += "\n"
-            args += a.go_string(indent + 4, fmt::sprintf("%d: ", i))
+            args += a.go_string_inner(indent + 4, fmt::sprintf("%d: ", i))
         }
     }
-    return fmt::sprintf("%*s%sEnableIf:\n%s\n%s", indent, "", field, ei.type.go_string(indent + 2, "Type: "), args)
+    return fmt::sprintf("%*s%sEnableIf:\n%s\n%s", indent, "", field, ei.type.go_string_inner(indent + 2, "Type: "), args)
 }
 
 // ModuleName is a C++20 module.
@@ -4778,9 +4778,9 @@ function (mn: &ModuleName).go_string_inner(indent: integer, field: string) -> st
     if mn.parent == nil {
         parent = fmt::sprintf("%*sParent: nil", indent + 2, "")
     } else {
-        parent = mn.parent.go_string(indent + 2, "Parent: ")
+        parent = mn.parent.go_string_inner(indent + 2, "Parent: ")
     }
-    return fmt::sprintf("%*s%sModuleName: IsPartition: %t\n%s\n%s", indent, "", field, mn.is_partition, parent, mn.name.go_string(indent + 2, "Name: "))
+    return fmt::sprintf("%*s%sModuleName: IsPartition: %t\n%s\n%s", indent, "", field, mn.is_partition, parent, mn.name.go_string_inner(indent + 2, "Name: "))
 }
 
 // ModuleEntity is a name inside a module.
@@ -4832,7 +4832,7 @@ export function (mutable me: &ModuleEntity).go_string() -> string {
 }
 
 function (me: &ModuleEntity).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sModuleEntity:\n%s\n%s", indent, "", field, me.module.go_string(indent + 2, "Module: "), me.name.go_string(indent + 2, "Name: "))
+    return fmt::sprintf("%*s%sModuleEntity:\n%s\n%s", indent, "", field, me.module.go_string_inner(indent + 2, "Module: "), me.name.go_string_inner(indent + 2, "Name: "))
 }
 
 // Friend is a member like friend name.
@@ -4874,7 +4874,7 @@ export function (mutable f: &Friend).go_string() -> string {
 }
 
 function (f: &Friend).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sFriend:\n%s", indent, "", field, f.name.go_string(indent + 2, "Name: "))
+    return fmt::sprintf("%*s%sFriend:\n%s", indent, "", field, f.name.go_string_inner(indent + 2, "Name: "))
 }
 
 // Constraint represents an AST with a constraint.
@@ -4926,7 +4926,7 @@ export function (mutable c: &Constraint).go_string() -> string {
 }
 
 function (c: &Constraint).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sConstraint:\n%s\n%s", indent, "", field, c.name.go_string(indent + 2, "Name: "), c.requires.go_string(indent + 2, "Requires: "))
+    return fmt::sprintf("%*s%sConstraint:\n%s\n%s", indent, "", field, c.name.go_string_inner(indent + 2, "Name: "), c.requires.go_string_inner(indent + 2, "Requires: "))
 }
 
 // RequiresExpr is a C++20 requires expression.
@@ -5016,14 +5016,14 @@ function (re: &RequiresExpr).go_string_inner(indent: integer, field: string) -> 
         fmt::fprintf(&params, "%*sParams:", indent + 2, "")
         for (i, p) in re.params {
             params.write_byte('\n')
-            params.write_string(p.go_string(indent + 4, fmt::sprintf("%d: ", i)))
+            params.write_string(p.go_string_inner(indent + 4, fmt::sprintf("%d: ", i)))
         }
     }
     let mutable requirements = strings::Builder {}
     fmt::fprintf(&requirements, "%*sRequirements:", indent + 2, "")
     for (i, r) in re.requirements {
         requirements.write_byte('\n')
-        requirements.write_string(r.go_string(indent + 4, fmt::sprintf("%d: ", i)))
+        requirements.write_string(r.go_string_inner(indent + 4, fmt::sprintf("%d: ", i)))
     }
     return fmt::sprintf("%*s%sRequirements:\n%s\n%s", indent, "", field, params.string(), requirements.string())
 }
@@ -5099,9 +5099,9 @@ export function (mutable er: &ExprRequirement).go_string() -> string {
 function (er: &ExprRequirement).go_string_inner(indent: integer, field: string) -> string {
     let mutable type_req: string = ""
     if er.type_req != nil {
-        type_req = "\n" + er.type_req.go_string(indent + 2, "TypeReq: ")
+        type_req = "\n" + er.type_req.go_string_inner(indent + 2, "TypeReq: ")
     }
-    return fmt::sprintf("%*s%sExprRequirement: Noexcept: %t\n%s%s", indent, "", field, er.noexcept, er.expr.go_string(indent + 2, "Expr: "), type_req)
+    return fmt::sprintf("%*s%sExprRequirement: Noexcept: %t\n%s%s", indent, "", field, er.noexcept, er.expr.go_string_inner(indent + 2, "Expr: "), type_req)
 }
 
 // TypeRequirement is a type requirement in a requires expression.
@@ -5144,7 +5144,7 @@ export function (mutable tr: &TypeRequirement).go_string() -> string {
 }
 
 function (tr: &TypeRequirement).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sTypeRequirement:\n%s", indent, "", field, tr.type.go_string(indent + 2, ""))
+    return fmt::sprintf("%*s%sTypeRequirement:\n%s", indent, "", field, tr.type.go_string_inner(indent + 2, ""))
 }
 
 // NestedRequirement is a nested requirement in a requires expression.
@@ -5187,7 +5187,7 @@ export function (mutable nr: &NestedRequirement).go_string() -> string {
 }
 
 function (nr: &NestedRequirement).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sNestedRequirement:\n%s", indent, "", field, nr.constraint.go_string(indent + 2, ""))
+    return fmt::sprintf("%*s%sNestedRequirement:\n%s", indent, "", field, nr.constraint.go_string_inner(indent + 2, ""))
 }
 
 // ExplicitObjectParameter represents a C++23 explicit object parameter.
@@ -5229,7 +5229,7 @@ export function (mutable eop: &ExplicitObjectParameter).go_string() -> string {
 }
 
 function (eop: &ExplicitObjectParameter).go_string_inner(indent: integer, field: string) -> string {
-    return fmt::sprintf("%*s%sExplicitObjectParameter:\n%s", indent, "", field, eop.base.go_string(indent + 2, ""))
+    return fmt::sprintf("%*s%sExplicitObjectParameter:\n%s", indent, "", field, eop.base.go_string_inner(indent + 2, ""))
 }
 
 // Print the inner types.

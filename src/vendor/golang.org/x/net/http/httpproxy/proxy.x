@@ -136,8 +136,8 @@ function (cfg: &Config_inner).use_proxy(mutable addr: string) -> boolean {
     if host == "localhost" {
         return false
     }
-    let mutable nip = netip::Addr {}
-    (nip, err) = netip::parse_addr(host)
+    let (nip, _re_0_1) = netip::parse_addr(host)
+    err = _re_0_1
     let mutable ip: net::IP = nil
     if err == nil {
         ip = nip.as_slice() as net::IP
@@ -230,7 +230,7 @@ function (mutable c: &Config_inner).init() {
     }
 }
 
-let port_map = { "http": "80", "https": "443", "socks5": "1080" }
+let port_map: {string: string} = { "http": "80", "https": "443", "socks5": "1080" }
 
 // canonical_addr returns url.Host but always with a ":port" suffix
 function canonical_addr(mutable url: &url::URL) -> string {

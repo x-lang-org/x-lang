@@ -14,13 +14,13 @@ import net
 // handshake messages.
 export type QUICEncryptionLevel = integer
 
-export const QUIC_ENCRYPTION_LEVEL_INITIAL = 0
+export const QUIC_ENCRYPTION_LEVEL_INITIAL: QUICEncryptionLevel = 0
 
-export const QUIC_ENCRYPTION_LEVEL_EARLY = 1
+export const QUIC_ENCRYPTION_LEVEL_EARLY: QUICEncryptionLevel = 1
 
-export const QUIC_ENCRYPTION_LEVEL_HANDSHAKE = 2
+export const QUIC_ENCRYPTION_LEVEL_HANDSHAKE: QUICEncryptionLevel = 2
 
-export const QUIC_ENCRYPTION_LEVEL_APPLICATION = 3
+export const QUIC_ENCRYPTION_LEVEL_APPLICATION: QUICEncryptionLevel = 3
 
 export function (l: QUICEncryptionLevel).string() -> string {
     when l is {
@@ -332,7 +332,7 @@ export function (mutable q: &QUICConn).connection_state() -> ConnectionState {
 // receiving the client's transport parameters. See `QUIC_TRANSPORT_PARAMETERS_REQUIRED`.
 export function (mutable q: &QUICConn).set_transport_parameters(mutable params: [byte]) {
     if params == nil {
-        params = []
+        params = ([byte])::with_length(0)
     }
     q.conn.quic.transport_params = params
     if q.conn.quic.started {

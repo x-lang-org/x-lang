@@ -172,7 +172,7 @@ function (mutable r: &LineReader).read_header(comp_dir: string) -> Error {
                 break
             }
             if not path_is_abs(directory) {
-                directory = path_join(comp_dir, directory)
+                directory = path_join_inner(comp_dir, directory)
             }
             r.directories = r.directories.appending(directory)
         }
@@ -332,7 +332,7 @@ function (mutable r: &LineReader).read_lnct(s: [LnctForm], dwarf64: boolean) -> 
         }
     }
     if dir != "" and path != "" {
-        path = path_join(dir, path)
+        path = path_join_inner(dir, path)
     }
     return (path, mtime, size, nil)
 }
@@ -354,7 +354,7 @@ function (mutable r: &LineReader).read_file_entry() -> (boolean, Error) {
         if dir_index >= r.directories.length() {
             return (false, DecodeError { name: "line", offset: off, err: "directory index too large" })
         }
-        name = path_join(r.directories[dir_index], name)
+        name = path_join_inner(r.directories[dir_index], name)
     }
     let mtime = r.buf.uint()
     let length = r.buf.uint() as integer
@@ -404,7 +404,7 @@ export function (mutable r: &LineReader).next(entry: &LineEntry) -> Error {
 
 // known_opcode_lengths gives the opcode lengths (in varint arguments)
 // of known standard opcodes.
-let known_opcode_lengths = {
+let known_opcode_lengths: {integer: integer} = {
     LNS_COPY: 0,
     LNS_ADVANCE_PC: 1,
     LNS_ADVANCE_LINE: 1,
@@ -542,7 +542,7 @@ function (mutable r: &LineReader).step(mutable entry: &LineEntry) -> boolean {
 // and OpIndex) in r.state by opAdvance steps.
 function (mutable r: &LineReader).advance_pc(op_advance: integer) {
     let op_index = r.state.op_index + op_advance
-    r.state.address += (r.min_instruction_length * op_index / r.max_ops_per_instruction) as uint64
+    r.state.address += (r.min_instruction_length * (op_index / r.max_ops_per_instruction)) as uint64
     r.state.op_index = op_index % r.max_ops_per_instruction
 }
 
@@ -680,19 +680,19 @@ function path_is_abs(mutable path: string) -> boolean {
     return path.length() > 0 and (path[0] == '/' or path[0] == '\\')
 }
 
-// path_join joins dirname and filename. filename must be relative.
+// path_join_inner joins dirname and filename. filename must be relative.
 // DWARF paths can be UNIX-style or DOS-style, so this handles both.
-function path_join(mutable dirname: string, mutable filename: string) -> string {
+function path_join_inner(mutable dirname: string, mutable filename: string) -> string {
     if dirname.length() == 0 {
         return filename
     }
-    let mutable drive: string = ""
-    (drive, dirname) = split_drive(dirname)
+    let (drive, _re_0_1) = split_drive(dirname)
+    dirname = _re_0_1
     if drive == "" {
         return path::join(dirname, filename)
     }
-    let mutable drive2: string = ""
-    (drive2, filename) = split_drive(filename)
+    let (drive2, _re_1_1) = split_drive(filename)
+    filename = _re_1_1
     if drive2 != "" {
         if not strings::equal_fold(drive, drive2) {
             return drive2 + filename

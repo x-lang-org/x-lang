@@ -15,7 +15,7 @@ module unix
 import sync as sync_pkg
 import unsafe
 
-//x:linkname osreldate_once golang.org/x/sys/unix.osreldateOnce
+//x:linkname osreldate_once cmd/vendor/golang.org/x/sys/unix.osreldateOnce
 let mutable osreldate_once: sync_pkg::Once
 
 let mutable osreldate: uint32
@@ -24,7 +24,7 @@ let mutable osreldate: uint32
 // http://lists.dragonflybsd.org/pipermail/users/2019-September/358280.html
 const DRAGONFLY_ABI_CHANGE_VERSION = 500705
 
-//x:linkname supports_abi golang.org/x/sys/unix.supportsABI
+//x:linkname supports_abi cmd/vendor/golang.org/x/sys/unix.supportsABI
 function supports_abi(ver: uint32) -> boolean {
     osreldate_once.do(function() {
         (osreldate, _) = sysctl_uint32("kern.osreldate")
@@ -47,7 +47,7 @@ export struct SockaddrDatalink {
     raw: RawSockaddrDatalink,
 }
 
-//x:linkname any_to_sockaddr_goos golang.org/x/sys/unix.anyToSockaddrGOOS
+//x:linkname any_to_sockaddr_goos cmd/vendor/golang.org/x/sys/unix.anyToSockaddrGOOS
 function any_to_sockaddr_goos(fd: integer, rsa: &RawSockaddrAny) -> (Sockaddr, Error) {
     return (nil, EAFNOSUPPORT)
 }
@@ -60,8 +60,8 @@ function nametomib(name: string) -> ([C_int], Error) {
     let mutable buf: [C_int; CTL_MAXNAME + 2] = ([C_int; 14])::zero()
     let mutable n = (CTL_MAXNAME as uintptr) * SIZ
     let p = (&buf[0]) as unsafe::Pointer as &byte
-    let mutable bytes: [byte] = nil
-    (bytes, err) = byte_slice_from_string(name)
+    let (mutable bytes, _re_0_1) = byte_slice_from_string(name)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
@@ -74,12 +74,12 @@ function nametomib(name: string) -> ([C_int], Error) {
     return (buf[0..<n / SIZ], nil)
 }
 
-//x:linkname dirent_ino golang.org/x/sys/unix.direntIno
+//x:linkname dirent_ino cmd/vendor/golang.org/x/sys/unix.direntIno
 function dirent_ino(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(Dirent {}.fileno), unsafe::sizeof(Dirent {}.fileno))
 }
 
-//x:linkname dirent_reclen golang.org/x/sys/unix.direntReclen
+//x:linkname dirent_reclen cmd/vendor/golang.org/x/sys/unix.direntReclen
 function dirent_reclen(buf: [byte]) -> (uint64, boolean) {
     let (namlen, ok) = dirent_namlen(buf)
     if not ok {
@@ -88,53 +88,51 @@ function dirent_reclen(buf: [byte]) -> (uint64, boolean) {
     return ((16 + namlen + 1 + 7) & ~(7 as uint64), true)
 }
 
-//x:linkname dirent_namlen golang.org/x/sys/unix.direntNamlen
+//x:linkname dirent_namlen cmd/vendor/golang.org/x/sys/unix.direntNamlen
 function dirent_namlen(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(Dirent {}.namlen), unsafe::sizeof(Dirent {}.namlen))
 }
 
-//x:linkname pipe golang.org/x/sys/unix.Pipe
+//x:linkname pipe cmd/vendor/golang.org/x/sys/unix.Pipe
 export function pipe(mutable p: [integer]) -> Error {
     let mutable err: Error = nil
     if p.length() != 2 {
         return EINVAL
     }
-    let mutable r: integer = 0
-    let mutable w: integer = 0
-    (r, w, err) = pipe_inner()
+    let (r, w, _re_1_2) = pipe_inner()
+    err = _re_1_2
     if err == nil {
         (p[0], p[1]) = (r, w)
     }
     return err
 }
 
-//x:linkname pipe2 golang.org/x/sys/unix.Pipe2
+//x:linkname pipe2 cmd/vendor/golang.org/x/sys/unix.Pipe2
 export function pipe2(mutable p: [integer], flags: integer) -> Error {
     let mutable err: Error = nil
     if p.length() != 2 {
         return EINVAL
     }
     let mutable pp: [C_int; 2] = ([C_int; 2])::zero()
-    let mutable r: integer = 0
-    let mutable w: integer = 0
-    (r, w, err) = pipe2_inner(&pp, flags)
+    let (r, w, _re_2_2) = pipe2_inner(&pp, flags)
+    err = _re_2_2
     if err == nil {
         (p[0], p[1]) = (r, w)
     }
     return err
 }
 
-//x:linkname pread_inner golang.org/x/sys/unix.pread
+//x:linkname pread_inner cmd/vendor/golang.org/x/sys/unix.pread
 function pread_inner(fd: integer, p: [byte], offset: int64) -> (integer, Error) {
     return extpread(fd, p, 0, offset)
 }
 
-//x:linkname pwrite_inner golang.org/x/sys/unix.pwrite
+//x:linkname pwrite_inner cmd/vendor/golang.org/x/sys/unix.pwrite
 function pwrite_inner(fd: integer, p: [byte], offset: int64) -> (integer, Error) {
     return extpwrite(fd, p, 0, offset)
 }
 
-//x:linkname accept4 golang.org/x/sys/unix.Accept4
+//x:linkname accept4 cmd/vendor/golang.org/x/sys/unix.Accept4
 export function accept4(fd: integer, flags: integer) -> (integer, Sockaddr, Error) {
     let mutable nfd: integer = 0
     let mutable sa: Sockaddr = nil
@@ -156,7 +154,7 @@ export function accept4(fd: integer, flags: integer) -> (integer, Sockaddr, Erro
     return (nfd, sa, err)
 }
 
-//x:linkname getfsstat golang.org/x/sys/unix.Getfsstat
+//x:linkname getfsstat cmd/vendor/golang.org/x/sys/unix.Getfsstat
 export function getfsstat(mutable buf: [Statfs_t], flags: integer) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -174,7 +172,7 @@ export function getfsstat(mutable buf: [Statfs_t], flags: integer) -> (integer, 
     return (n, err)
 }
 
-//x:linkname sysctl_uname golang.org/x/sys/unix.sysctlUname
+//x:linkname sysctl_uname cmd/vendor/golang.org/x/sys/unix.sysctlUname
 function sysctl_uname(mib: [C_int], old: &byte, oldlen: &uintptr) -> Error {
     let mutable err = sysctl_inner(mib, old, oldlen, nil, 0)
     if err != nil {
@@ -185,7 +183,7 @@ function sysctl_uname(mib: [C_int], old: &byte, oldlen: &uintptr) -> Error {
     return err
 }
 
-//x:linkname uname golang.org/x/sys/unix.Uname
+//x:linkname uname cmd/vendor/golang.org/x/sys/unix.Uname
 export function uname(mutable uname: &Utsname) -> Error {
     let mutable mib: [C_int] = [CTL_KERN, KERN_OSTYPE]
     let mutable n = unsafe::sizeof(uname.sysname)
@@ -243,7 +241,7 @@ export function uname(mutable uname: &Utsname) -> Error {
     return nil
 }
 
-//x:linkname sendfile golang.org/x/sys/unix.Sendfile
+//x:linkname sendfile cmd/vendor/golang.org/x/sys/unix.Sendfile
 export function sendfile(outfd: integer, infd: integer, offset: &int64, count: integer) -> (integer, Error) {
     if RACEENABLED {
         race_release_merge((&io_sync) as unsafe::Pointer)
@@ -251,7 +249,7 @@ export function sendfile(outfd: integer, infd: integer, offset: &int64, count: i
     return sendfile_inner(outfd, infd, offset, count)
 }
 
-//x:linkname dup3 golang.org/x/sys/unix.Dup3
+//x:linkname dup3 cmd/vendor/golang.org/x/sys/unix.Dup3
 export function dup3(oldfd: integer, newfd: integer, flags: integer) -> Error {
     if oldfd == newfd or flags & ~O_CLOEXEC != 0 {
         return EINVAL

@@ -651,7 +651,7 @@ function (mutable c: &Certificate).build_chains(current_chain: [&Certificate], m
         }
     }
     label 'candidate_loop:
-    for parents in [struct { cert_type: integer, potentials: [PotentialParent] } { cert_type: ROOT_CERTIFICATE, potentials: opts.roots.find_potential_parents(c) }, struct { cert_type: integer, potentials: [PotentialParent] } { cert_type: INTERMEDIATE_CERTIFICATE, potentials: opts.intermediates.find_potential_parents(c) }] {
+    for parents in (([struct { cert_type: integer, potentials: [PotentialParent] }]) { struct { cert_type: integer, potentials: [PotentialParent] } { cert_type: ROOT_CERTIFICATE, potentials: opts.roots.find_potential_parents(c) }, struct { cert_type: integer, potentials: [PotentialParent] } { cert_type: INTERMEDIATE_CERTIFICATE, potentials: opts.intermediates.find_potential_parents(c) } }) {
         for parent in parents.potentials {
             consider_candidate(parents.cert_type, parent)
             if err == err_signature_limit {
@@ -1178,7 +1178,7 @@ function policies_valid(chain: [&Certificate], opts: VerifyOptions) -> boolean {
 // distrusted_spki_hashes contains hashes of SPKIs from certificates which
 // we don't consider to be trustworthy. We use these hashes to filter out
 // chains returned by Verify
-let distrusted_spki_hashes = {
+let distrusted_spki_hashes: {string: struct {}} = {
     "ebed6475c2c2d80fcb199f3fe8dd6e6b3ce60b77eb15d4e42c3dec0c6f5b5105": struct {},
     "49dd353dc2b919a3770645117d0e60c16115e7d1bc259eefe734b00ea434fe5f": struct {},
     "e0254c7fcdc265e2f0f8a428dabb75ab4ae039b4872d62f5ee57f0877d5a8a41": struct {},

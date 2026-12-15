@@ -195,7 +195,7 @@ function (dsi: &DwarfSecInfo).sec_sym() -> loader::Sym {
 // DwarfSecInfo.sub_syms returns a list of sub-symbols for the section.
 function (dsi: &DwarfSecInfo).sub_syms() -> [loader::Sym] {
     if dsi.syms.length() == 0 {
-        return []
+        return ([loader::Sym])::with_length(0)
     }
     return dsi.syms[1..]
 }
@@ -1149,7 +1149,7 @@ function (mutable d: &Dwctxt).write_dir_file_tables(unit_val: &sym::CompilationU
     let mutable dir_nums = ({string: integer})::new()
     let mutable dirs = ["."]
     dir_nums["."] = 0
-    let mutable files: [FileDir] = []
+    let mutable files = ([FileDir])::with_length(0)
     if buildcfg::experiment.flags.dwarf5 {
         files = files.appending(FileDir { base: "?", dir: 0 })
     }
@@ -1483,7 +1483,7 @@ function (mutable d: &Dwctxt).writeframes(fs: loader::Sym) -> DwarfSecInfo {
 }
 
 function (mutable d: &Dwctxt).write_unit_info(u: &sym::CompilationUnit, abbrevsym: loader::Sym, addrsym: loader::Sym, info_epilog: loader::Sym) -> [loader::Sym] {
-    let syms: [loader::Sym] = []
+    let syms = ([loader::Sym])::with_length(0)
     if u.textp.length() == 0 and u.dw_info.child == nil and u.var_di_es.length() == 0 {
         return syms
     }
@@ -1753,12 +1753,7 @@ function dwarf_generate_debug_info(mutable ctxt: &Link) {
         "type:internal/runtime/maps.table": nil,
         "type:internal/runtime/maps.groupsReference": nil,
     }
-    for typ in [
-        "type:internal/abi.Type", "type:internal/abi.ArrayType", "type:internal/abi.ChanType",
-        "type:internal/abi.FuncType", "type:internal/abi.MapType", "type:internal/abi.PtrType",
-        "type:internal/abi.SliceType", "type:internal/abi.StructType",
-        "type:internal/abi.InterfaceType", "type:internal/abi.ITab", "type:internal/abi.Imethod"
-    ] {
+    for typ in (([string]) { "type:internal/abi.Type", "type:internal/abi.ArrayType", "type:internal/abi.ChanType", "type:internal/abi.FuncType", "type:internal/abi.MapType", "type:internal/abi.PtrType", "type:internal/abi.SliceType", "type:internal/abi.StructType", "type:internal/abi.InterfaceType", "type:internal/abi.ITab", "type:internal/abi.Imethod" }) {
         d.defgotype(d.lookup_or_diag(typ))
     }
     let mutable dwroot = dwarf::DWDie {}
@@ -2140,7 +2135,7 @@ function (mutable d: &Dwctxt).dwarf_generate_debug_syms() {
 }
 
 function (mutable d: &Dwctxt).collect_unit_locs(u: &sym::CompilationUnit) -> [loader::Sym] {
-    let mutable syms: [loader::Sym] = []
+    let mutable syms = ([loader::Sym])::with_length(0)
     for fn in u.func_di_es {
         let mutable relocs = d.ldr.relocs(fn)
         {

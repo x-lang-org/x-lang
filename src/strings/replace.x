@@ -80,7 +80,7 @@ function (b: &Replacer).build() -> Replacer_inner {
             let o = oldnew[i][0]
             let n = oldnew[i + 1]
             if r.replacements[o] == nil {
-                r.to_replace = r.to_replace.appending([o] as string)
+                r.to_replace = r.to_replace.appending(([byte]) { o } as string)
             }
             r.replacements[o] = n as [byte]
             i -= 2

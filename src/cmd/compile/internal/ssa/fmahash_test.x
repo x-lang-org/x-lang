@@ -10,9 +10,7 @@ import path.filepath
 import regexp
 import runtime
 import testing
-import unsafe as _
 
-//x:linkname test_fma_hash cmd/compile/internal/ssa.TestFmaHash
 // test_fma_hash checks that the hash-test machinery works properly for a single case.
 // It also runs ssa/check and gccheck to be sure that those are checked at least a
 // little in each run.bash.  It does not check or run the generated code.

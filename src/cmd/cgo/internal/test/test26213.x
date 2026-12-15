@@ -9,6 +9,6 @@ module cgotest
 import testing
 import cmd.cgo.internal.test.issue26213
 
-function test26213(t: &testing::T) {
+function test26213_inner(t: &testing::T) {
     issue26213::test26213(t)
 }

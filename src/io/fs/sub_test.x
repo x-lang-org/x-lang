@@ -8,12 +8,13 @@ module fs_test
 import errors
 import io.fs as .
 import testing
+import io.fs as fs_pkg
 
 struct SubOnly {
     export sub_fs: SubFS,
 }
 
-export function (self_recv: SubOnly).sub(dir: string) -> (fs::FS, Error) {
+export function (self_recv: SubOnly).sub(dir: string) -> (fs_pkg::FS, Error) {
     return self_recv.sub_fs.sub(dir)
 }
 
@@ -22,19 +23,19 @@ export function (SubOnly).open(name: string) -> (File, Error) {
 }
 
 export function test_sub(mutable t: &testing::T) {
-    let check = function(desc: string, sub: FS, mutable err: Error) {
+    let check = function(desc: string, sub_1: FS, mutable err: Error) {
         t.helper()
         if err != nil {
             t.errorf("Sub(sub): %v", err)
             return
         }
-        let mutable data: [byte] = nil
-        (data, err) = read_file(sub, "goodbye.txt")
+        let (data, _re_0_1) = read_file(sub_1, "goodbye.txt")
+        err = _re_0_1
         if data as string != "goodbye, world" or err != nil {
             t.errorf("ReadFile(%s, \"goodbye.txt\" = %q, %v, want %q, nil", desc, data as string, err, "goodbye, world")
         }
-        let mutable dirs: [fs::DirEntry] = nil
-        (dirs, err) = read_dir(sub, ".")
+        let (dirs, _re_1_1) = read_dir(sub_1, ".")
+        err = _re_1_1
         if err != nil or dirs.length() != 1 or dirs[0].name() != "goodbye.txt" {
             let mutable names: [string] = nil
             for d in dirs {
@@ -43,11 +44,11 @@ export function test_sub(mutable t: &testing::T) {
             t.errorf("ReadDir(%s, \".\") = %v, %v, want %v, nil", desc, names, err, ([string]) { "goodbye.txt" })
         }
     }
-    let (mutable sub, mutable err) = sub(SubOnly { sub_fs: test_fsys }, "sub")
-    check("subOnly", sub, err)
-    (sub, err) = sub(OpenOnly { fs: test_fsys }, "sub")
-    check("openOnly", sub, err)
-    (_, err) = sub.open("nonexist")
+    let (mutable sub_1, mutable err) = sub(SubOnly { sub_fs: test_fsys }, "sub")
+    check("subOnly", sub_1, err)
+    (sub_1, err) = sub(OpenOnly { fs: test_fsys }, "sub")
+    check("openOnly", sub_1, err)
+    (_, err) = sub_1.open("nonexist")
     if err == nil {
         t.fatal("Open(nonexist): succeeded")
     }
@@ -58,7 +59,7 @@ export function test_sub(mutable t: &testing::T) {
     if pe.path != "nonexist" {
         t.fatalf("Open(nonexist): err.Path = %q, want %q", pe.path, "nonexist")
     }
-    (_, err) = sub.open("./")
+    (_, err) = sub_1.open("./")
     if not errors::is(err, err_invalid) {
         t.fatalf("Open(./): error is %v, want %v", err, err_invalid)
     }

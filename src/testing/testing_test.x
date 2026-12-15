@@ -116,8 +116,8 @@ function test_temp_dir_inner(mutable t: &testing::T) {
     if not fi.is_dir() {
         t.errorf("dir %q is not a dir", dir)
     }
-    let mutable files: [os::DirEntry] = nil
-    (files, err) = os::read_dir(dir)
+    let (files, _re_0_1) = os::read_dir(dir)
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -207,7 +207,7 @@ export function test_setenv(mutable t: &testing::T) {
 }
 
 function expect_parallel_conflict(mutable t: &testing::T) {
-    let want = testing::parallel_conflict
+    let want = testing::PARALLEL_CONFLICT
     {
         let got = recover()
         if got != want {
@@ -292,22 +292,22 @@ export function test_chdir(mutable t: &testing::T) {
         t.fatal(err)
     }
     defer os::chdir(old_dir)
-    let mutable tmp: string = ""
-    (tmp, err) = filepath::eval_symlinks(t.temp_dir())
+    let (tmp, _re_1_1) = filepath::eval_symlinks(t.temp_dir())
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }
-    let mutable rel: string = ""
-    (rel, err) = filepath::rel(old_dir, tmp)
+    let (mutable rel, _re_2_1) = filepath::rel(old_dir, tmp)
+    err = _re_2_1
     if err != nil {
         rel = "skip"
     }
-    for tc in [struct { name: string, dir: string, pwd: string, extra_chdir: boolean } { name: "absolute", dir: tmp, pwd: tmp }, struct { name: string, dir: string, pwd: string, extra_chdir: boolean } { name: "relative", dir: rel, pwd: tmp }, struct { name: string, dir: string, pwd: string, extra_chdir: boolean } { name: "current (absolute)", dir: old_dir, pwd: old_dir }, struct { name: string, dir: string, pwd: string, extra_chdir: boolean } {
+    for tc in (([struct { name: string, dir: string, pwd: string, extra_chdir: boolean }]) { struct { name: string, dir: string, pwd: string, extra_chdir: boolean } { name: "absolute", dir: tmp, pwd: tmp }, struct { name: string, dir: string, pwd: string, extra_chdir: boolean } { name: "relative", dir: rel, pwd: tmp }, struct { name: string, dir: string, pwd: string, extra_chdir: boolean } { name: "current (absolute)", dir: old_dir, pwd: old_dir }, struct { name: string, dir: string, pwd: string, extra_chdir: boolean } {
         name: "current (relative) with extra os.Chdir",
         dir: ".",
         pwd: old_dir,
         extra_chdir: true,
-    }] {
+    } }) {
         t.run(tc.name, function(mutable t: &testing::T) {
             if tc.dir == "skip" {
                 t.skipf("skipping test because there is no relative path between %s and %s", old_dir, tmp)
@@ -362,7 +362,7 @@ function init() {
     }
 }
 
-let testing_prog = "\npackage main\n\nimport (\n\t\"fmt\"\n\t\"testing\"\n)\n\nfunc main() {\n\tfmt.Println(testing.Testing())\n}\n"
+let testing_prog = "\nmodule main\n\nimport fmt\nimport testing\n\nexport function main() {\n\tfmt::println(testing::testing())\n}\n"
 
 export function test_testing(mutable t: &testing::T) {
     if not testing::testing() {
@@ -378,7 +378,7 @@ export function test_testing(mutable t: &testing::T) {
         t.skip("skipping building a binary in short mode")
     }
     testenv::must_have_go_run(t)
-    let fn = filepath::join(t.temp_dir(), "x.go")
+    let fn = filepath::join(t.temp_dir(), "x.x")
     {
         let err = os::write_file(fn, testing_prog as [byte], 0o644)
         if err != nil {
@@ -625,7 +625,7 @@ export function test_benchmark_race(mutable t: &testing::T) {
 }
 
 export function test_benchmark_race_b_loop(mutable t: &testing::T) {
-    let out = run_test(t, "BenchmarkBLoopRacy")
+    let out = run_test(t, "benchmark_b_loop_racy")
     let c = bytes::count(out, "race detected during execution of test" as [byte])
     let mutable want = 0
     if race::ENABLED {
@@ -659,7 +659,7 @@ export function benchmark_b_loop_racy(mutable b: &testing::B) {
 }
 
 export function test_benchmark_sub_race(mutable t: &testing::T) {
-    let out = run_test(t, "BenchmarkSubRacy")
+    let out = run_test(t, "benchmark_sub_racy")
     let c = bytes::count(out, "race detected during execution of test" as [byte])
     let mutable want = 0
     if race::ENABLED {
@@ -739,7 +739,7 @@ export function test_running_tests(mutable t: &testing::T) {
                 t.fatal(err)
             }
         }
-        let want = ["TestRunningTests/outer0/inner0", "TestRunningTests/outer0/inner1", "TestRunningTests/outer1/inner0", "TestRunningTests/outer1/inner1"]
+        let want = ["test_running_tests/outer0/inner0", "test_running_tests/outer0/inner1", "test_running_tests/outer1/inner0", "test_running_tests/outer1/inner1"]
         let (got, ok) = parse_running_tests(out)
         if slices::equal(got, want) {
             break
@@ -792,7 +792,7 @@ export function test_running_tests_in_cleanup(mutable t: &testing::T) {
                 t.fatal(err)
             }
         }
-        let want = ["TestRunningTestsInCleanup", "TestRunningTestsInCleanup/outer0"]
+        let want = ["test_running_tests_in_cleanup", "test_running_tests_in_cleanup/outer0"]
         let (got, ok) = parse_running_tests(out)
         if slices::equal(got, want) {
             break
@@ -901,8 +901,8 @@ export function test_attr_example(mutable t: &testing::T) {
 }
 
 export function test_attr_set(mutable t: &testing::T) {
-    let out = run_test(t, "TestAttrExample") as string
-    let want = "=== ATTR  TestAttrExample key value\n"
+    let out = run_test(t, "test_attr_example") as string
+    let want = "=== ATTR  test_attr_example key value\n"
     if not strings::contains(out, want) {
         t.errorf("expected output containing %q, got:\n%q", want, out)
     }
@@ -925,9 +925,9 @@ export function test_attr_invalid(mutable t: &testing::T) {
         }
         return
     }
-    let out = run_test(t, "TestAttrInvalid") as string
+    let out = run_test(t, "test_attr_invalid") as string
     for i in 0..<tests.length() {
-        let want = fmt::sprintf("--- FAIL: TestAttrInvalid/%v ", i)
+        let want = fmt::sprintf("--- FAIL: test_attr_invalid/%v ", i)
         if not strings::contains(out, want) {
             t.errorf("expected output containing %q, got:\n%q", want, out)
         }
@@ -943,19 +943,19 @@ export function test_artifact_dir_example(mutable t: &testing::T) {
 export function test_artifact_dir_default(mutable t: &testing::T) {
     let temp_dir = t.temp_dir()
     t.chdir(temp_dir)
-    let out = run_test(t, "TestArtifactDirExample", "-test.artifacts")
-    check_artifact_dir(t, out, "TestArtifactDirExample", temp_dir)
+    let out = run_test(t, "test_artifact_dir_example", "-test.artifacts")
+    check_artifact_dir(t, out, "test_artifact_dir_example", temp_dir)
 }
 
 export function test_artifact_dir_specified(mutable t: &testing::T) {
     let temp_dir = t.temp_dir()
-    let out = run_test(t, "TestArtifactDirExample", "-test.artifacts", "-test.outputdir=" + temp_dir)
-    check_artifact_dir(t, out, "TestArtifactDirExample", temp_dir)
+    let out = run_test(t, "test_artifact_dir_example", "-test.artifacts", "-test.outputdir=" + temp_dir)
+    check_artifact_dir(t, out, "test_artifact_dir_example", temp_dir)
 }
 
 export function test_artifact_dir_no_artifacts(mutable t: &testing::T) {
     t.chdir(t.temp_dir())
-    let out = run_test(t, "TestArtifactDirExample") as string
+    let out = run_test(t, "test_artifact_dir_example") as string
     if strings::contains(out, "=== ARTIFACTS") {
         t.errorf("expected output with no === ARTIFACTS, got\n%q", out)
     }
@@ -976,8 +976,8 @@ export function test_artifact_dir_subtest_example(mutable t: &testing::T) {
 
 export function test_artifact_dir_in_subtest(mutable t: &testing::T) {
     let temp_dir = t.temp_dir()
-    let out = run_test(t, "TestArtifactDirSubtestExample/Subtest", "-test.artifacts", "-test.outputdir=" + temp_dir)
-    check_artifact_dir(t, out, "TestArtifactDirSubtestExample/Subtest", temp_dir)
+    let out = run_test(t, "test_artifact_dir_subtest_example/Subtest", "-test.artifacts", "-test.outputdir=" + temp_dir)
+    check_artifact_dir(t, out, "test_artifact_dir_subtest_example/Subtest", temp_dir)
 }
 
 export function test_artifact_dir_long_test_name_example(mutable t: &testing::T) {
@@ -989,8 +989,8 @@ export function test_artifact_dir_long_test_name_example(mutable t: &testing::T)
 
 export function test_artifact_dir_with_long_test_name(mutable t: &testing::T) {
     let temp_dir = t.temp_dir()
-    let out = run_test(t, "TestArtifactDirLongTestNameExample", "-test.artifacts", "-test.outputdir=" + temp_dir)
-    check_artifact_dir(t, out, "TestArtifactDirLongTestNameExample/\\w+", temp_dir)
+    let out = run_test(t, "test_artifact_dir_long_test_name_example", "-test.artifacts", "-test.outputdir=" + temp_dir)
+    check_artifact_dir(t, out, "test_artifact_dir_long_test_name_example/\\w+", temp_dir)
 }
 
 export function test_artifact_dir_consistent(mutable t: &testing::T) {
@@ -1006,7 +1006,7 @@ export function test_artifact_directory_paths(mutable t: &testing::T) {
     t.parallel()
     let temp_dir = t.temp_dir()
     {
-        let err = os::write_file(filepath::join(temp_dir, "go.mod"), "module example.com/testmod\n" as [byte], 0o666)
+        let err = os::write_file(filepath::join(temp_dir, "x.mod"), "module example.com/testmod\n" as [byte], 0o666)
         if err != nil {
             t.fatal(err)
         }
@@ -1020,16 +1020,16 @@ export function test_artifact_directory_paths(mutable t: &testing::T) {
             }
         }
         {
-            let err = os::write_file(filepath::join(full_dir, "a_test.go"), content as [byte], 0o666)
+            let err = os::write_file(filepath::join(full_dir, "a_test.x"), content as [byte], 0o666)
             if err != nil {
                 t.fatal(err)
             }
         }
     }
-    write_tmpl(".", "package root_test\nimport \"testing\"\nfunc TestRootNiceName(t *testing.T) { t.ArtifactDir() }\n")
-    write_tmpl("subpkg", "package subpkg_test\nimport \"testing\"\nfunc TestSubNiceName(t *testing.T) { t.ArtifactDir() }\n")
-    write_tmpl("deep/nested/pkg", "package pkg_test\nimport \"testing\"\nfunc TestNiceName(t *testing.T) { t.ArtifactDir() }\nfunc TestParent(t *testing.T) {\n\tt.Run(\"SubTest\", func(t *testing.T) { t.ArtifactDir() })\n}\nfunc TestVeryLongNameThatExceedsSixtyFourCharactersAndThereforeMustBeTruncatedAndHashed(t *testing.T) { t.ArtifactDir() }\nfunc TestInvalid_Chars_In_Name(t *testing.T) { t.ArtifactDir() }\n")
-    write_tmpl("deep/nested/pkg2", "package pkg2_test\nimport \"testing\"\nfunc TestInvalid_Chars_In_Name(t *testing.T) {\n\tt.Run(\"SubTest:with*stars\", func(t *testing.T) { t.ArtifactDir() })\n}\n")
+    write_tmpl(".", "module root_test\nimport testing\nexport function test_root_nice_name(t: &testing::T) { t.artifact_dir() }\n")
+    write_tmpl("subpkg", "module subpkg_test\nimport testing\nexport function test_sub_nice_name(t: &testing::T) { t.artifact_dir() }\n")
+    write_tmpl("deep/nested/pkg", "module pkg_test\nimport testing\nexport function test_nice_name(t: &testing::T) { t.artifact_dir() }\nexport function test_parent(t: &testing::T) {\n\tt.run(\"SubTest\", function(t: &testing::T) { t.artifact_dir() })\n}\nexport function test_very_long_name_that_exceeds_sixty_four_characters_and_therefore_must_be_truncated_and_hashed(t: &testing::T) { t.artifact_dir() }\nexport function test_invalid_chars_in_name(t: &testing::T) { t.artifact_dir() }\n")
+    write_tmpl("deep/nested/pkg2", "module pkg2_test\nimport testing\nexport function test_invalid_chars_in_name(t: &testing::T) {\n\tt.run(\"SubTest:with*stars\", function(t: &testing::T) { t.artifact_dir() })\n}\n")
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "test", "-v", "-artifacts", "./...")
     cmd.dir = temp_dir
     cmd = testenv::clean_cmd_env(cmd)
@@ -1038,12 +1038,12 @@ export function test_artifact_directory_paths(mutable t: &testing::T) {
         t.fatalf("%v failed: %v\n%s", cmd, err, out)
     }
     let tests: [struct { name: string, want_prefix: string }] = [
-        struct { name: string, want_prefix: string } { name: "TestRootNiceName", want_prefix: "TestRootNiceName" },
-        struct { name: string, want_prefix: string } { name: "TestSubNiceName", want_prefix: "subpkg/TestSubNiceName" },
-        struct { name: string, want_prefix: string } { name: "TestNiceName", want_prefix: "deep/nested/pkg/TestNiceName" },
-        struct { name: string, want_prefix: string } { name: "TestParent/SubTest", want_prefix: "deep/nested/pkg/TestParent__SubTest" },
-        struct { name: string, want_prefix: string } { name: "TestVeryLongNameThatExceedsSixtyFourCharactersAndThereforeMustBeTruncatedAndHashed", want_prefix: "deep/nested/pkg/TestVeryLongNameThatExceedsSixtyFourCharactersAn[0-9a-f]+" },
-        struct { name: string, want_prefix: string } { name: "TestInvalid_Chars_In_Name/SubTest:with\\*stars", want_prefix: "deep/nested/pkg2/TestInvalid_Chars_In_Name__SubTestwithstars" }
+        struct { name: string, want_prefix: string } { name: "test_root_nice_name", want_prefix: "test_root_nice_name" },
+        struct { name: string, want_prefix: string } { name: "test_sub_nice_name", want_prefix: "subpkg/test_sub_nice_name" },
+        struct { name: string, want_prefix: string } { name: "test_nice_name", want_prefix: "deep/nested/pkg/test_nice_name" },
+        struct { name: string, want_prefix: string } { name: "test_parent/SubTest", want_prefix: "deep/nested/pkg/test_parent__SubTest" },
+        struct { name: string, want_prefix: string } { name: "test_very_long_name_that_exceeds_sixty_four_characters_and_therefore_must_be_truncated_and_hashed", want_prefix: "deep/nested/pkg/test_very_long_name_that_exceeds_sixty_four_char[0-9a-f]+" },
+        struct { name: string, want_prefix: string } { name: "test_invalid_chars_in_name/SubTest:with\\*stars", want_prefix: "deep/nested/pkg2/test_invalid_chars_in_name__SubTestwithstars" }
     ]
     for tt in tests {
         let mutable re = regexp::must_compile("=== ARTIFACTS " + tt.name + " ([^\\n]+)")
@@ -1083,15 +1083,15 @@ function check_artifact_dir(mutable t: &testing::T, out: [byte], test_name: stri
             t.errorf("artifact directory %q contains component >%v characters long: %q", rel_dir, MAX_SIZE, part)
         }
     }
-    let mutable got: [byte] = nil
-    (got, err) = os::read_file(filepath::join(artifact_dir, "artifact"))
+    let (got, _re_3_1) = os::read_file(filepath::join(artifact_dir, "artifact"))
+    err = _re_3_1
     if err != nil or got as string != ARTIFACT_CONTENT {
         t.errorf("reading artifact in %q: got %q, %v; want %q", artifact_dir, got, err, ARTIFACT_CONTENT)
     }
 }
 
 export function test_benchmark_b_loop_iteration_correct(mutable t: &testing::T) {
-    let out = run_test(t, "BenchmarkBLoopPrint")
+    let out = run_test(t, "benchmark_b_loop_print")
     let mutable c = bytes::count(out, "Printing from BenchmarkBLoopPrint" as [byte])
     let mutable want = 2
     if c != want {
@@ -1102,14 +1102,14 @@ export function test_benchmark_b_loop_iteration_correct(mutable t: &testing::T) 
     if c != want {
         t.errorf("got %d loop rampup; want %d", c, want)
     }
-    let mutable re = regexp::must_compile("BenchmarkBLoopPrint(-[0-9]+)?\\s+2\\s+[0-9]+\\s+ns/op")
+    let mutable re = regexp::must_compile("benchmark_b_loop_print(-[0-9]+)?\\s+2\\s+[0-9]+\\s+ns/op")
     if not re.match(out) {
         t.error("missing benchmark output")
     }
 }
 
 export function test_benchmark_bn_iteration_correct(mutable t: &testing::T) {
-    let out = run_test(t, "BenchmarkBNPrint")
+    let out = run_test(t, "benchmark_bn_print")
     let mutable c = bytes::count(out, "Printing from BenchmarkBNPrint" as [byte])
     let mutable want = 3
     if c != want {

@@ -298,10 +298,10 @@ function (mutable r: &Resolver).internet_addr_list(ctx: context::Context, net: s
         }
     }
     if host == "" {
-        return ([inetaddr(IPAddr {})], nil)
+        return (AddrList { inetaddr(IPAddr {}) }, nil)
     }
-    let mutable ips: [IPAddr] = nil
-    (ips, err) = r.lookup_ip_addr_inner(ctx, net, host)
+    let (mutable ips, _re_0_1) = r.lookup_ip_addr_inner(ctx, net, host)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
@@ -331,5 +331,5 @@ function loopback_ip(net: string) -> IP {
     if net != "" and net[net.length() - 1] == '6' {
         return i_pv6loopback
     }
-    return [127, 0, 0, 1]
+    return IP { 127, 0, 0, 1 }
 }

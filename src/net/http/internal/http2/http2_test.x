@@ -38,7 +38,7 @@ export function test_setting_string(mutable t: &testing::T) {
 }
 
 export function test_sorter_pool_allocs(mutable t: &testing::T) {
-    let h = { "a": nil, "b": nil, "c": nil }
+    let h: Header = { "a": nil, "b": nil, "c": nil }
     let mutable sorter = &Sorter {}
     {
         let allocs = testing::allocs_per_run(5, function() {
@@ -92,7 +92,7 @@ function equal_error(a: Error, b: Error) -> boolean {
     return a.error() == b.error()
 }
 
-let forbidden_strings_functions = {
+let forbidden_strings_functions: {string: boolean} = {
     "EqualFold": true,
     "Title": true,
     "ToLower": true,
@@ -121,8 +121,8 @@ export function test_no_unicode_strings(mutable t: &testing::T) {
             if not strings::has_suffix(path, ".go") or strings::has_suffix(path, "_test.go") or path == "ascii.go" or info.is_dir() {
                 return nil
             }
-            let mutable contents: [byte] = nil
-            (contents, err) = os::read_file(path)
+            let (contents, _re_0_1) = os::read_file(path)
+            err = _re_0_1
             if err != nil {
                 t.fatal(err)
             }

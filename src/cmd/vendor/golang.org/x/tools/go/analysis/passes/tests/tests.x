@@ -333,7 +333,7 @@ struct CommentMetadata {
 }
 
 function check_example_output(pass: &analysis::Pass, mutable fn: &ast::FuncDecl, file_comments: [&ast::CommentGroup]) {
-    let mutable comments_in_example: [CommentMetadata] = []
+    let mutable comments_in_example = ([CommentMetadata])::with_length(0)
     let mutable num_outputs = 0
     for cg in file_comments {
         if cg.pos() < fn.pos() {

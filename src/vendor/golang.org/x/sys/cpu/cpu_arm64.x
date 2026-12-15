@@ -13,7 +13,7 @@ import unsafe as _
 // It doesn't cost much and is much more future-proof.
 const CACHE_LINE_SIZE = 128
 
-//x:linkname init_options golang.org/x/sys/cpu.initOptions
+//x:linkname init_options vendor/golang.org/x/sys/cpu.initOptions
 function init_options() {
     options = [
         Option { name: "fp", feature: &arm64.has_fp },
@@ -46,7 +46,7 @@ function init_options() {
     ]
 }
 
-//x:linkname arch_init golang.org/x/sys/cpu.archInit
+//x:linkname arch_init vendor/golang.org/x/sys/cpu.archInit
 function arch_init() {
     if runtime::GOOS == "freebsd" {
         read_arm64_registers()
@@ -55,7 +55,7 @@ function arch_init() {
     }
 }
 
-//x:linkname set_minimal_features golang.org/x/sys/cpu.setMinimalFeatures
+//x:linkname set_minimal_features vendor/golang.org/x/sys/cpu.setMinimalFeatures
 // set_minimal_features fakes the minimal ARM64 features expected by
 // TestARM64minimalFeatures.
 function set_minimal_features() {
@@ -63,13 +63,13 @@ function set_minimal_features() {
     arm64.has_fp = true
 }
 
-//x:linkname read_arm64_registers golang.org/x/sys/cpu.readARM64Registers
+//x:linkname read_arm64_registers vendor/golang.org/x/sys/cpu.readARM64Registers
 function read_arm64_registers() {
     initialized = true
     parse_arm64_system_registers(getisar0(), getisar1(), getpfr0())
 }
 
-//x:linkname parse_arm64_system_registers golang.org/x/sys/cpu.parseARM64SystemRegisters
+//x:linkname parse_arm64_system_registers vendor/golang.org/x/sys/cpu.parseARM64SystemRegisters
 function parse_arm64_system_registers(isar0: uint64, isar1: uint64, pfr0: uint64) {
     when extract_bits(isar0, 4, 7) is {
         1 => {
@@ -185,7 +185,7 @@ function parse_arm64_system_registers(isar0: uint64, isar1: uint64, pfr0: uint64
     }
 }
 
-//x:linkname parse_arm64_sve_register golang.org/x/sys/cpu.parseARM64SVERegister
+//x:linkname parse_arm64_sve_register vendor/golang.org/x/sys/cpu.parseARM64SVERegister
 function parse_arm64_sve_register(zfr0: uint64) {
     when extract_bits(zfr0, 0, 3) is {
         1 => {
@@ -194,7 +194,7 @@ function parse_arm64_sve_register(zfr0: uint64) {
     }
 }
 
-//x:linkname extract_bits golang.org/x/sys/cpu.extractBits
+//x:linkname extract_bits vendor/golang.org/x/sys/cpu.extractBits
 function extract_bits(data: uint64, start: uint, end: uint) -> uint {
     return ((data >> start) as uint) & ((1 << (end - start + 1)) - 1)
 }

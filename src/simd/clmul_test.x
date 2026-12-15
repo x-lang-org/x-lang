@@ -11,7 +11,6 @@ import math.bits
 import math.rand
 import simd
 import testing
-import unsafe as _
 
 function vpsumd(xlo: uint64, xhi: uint64, ylo: uint64, yhi: uint64) -> (uint64, uint64) {
     let mutable lo: uint64 = 0
@@ -79,7 +78,6 @@ function em3(xlo: uint64, xhi: uint64, ylo: uint64, yhi: uint64) -> string {
     return fmt::sprintf("0x%08x%08x", hi, lo)
 }
 
-//x:linkname test_cl_mul simd.TestClMul
 export function test_cl_mul(mutable t: &testing::T) {
     fmt::println("Vector length:", simd::vector_bit_size())
     fmt::println("Emulated:", simd::emulated())
@@ -131,7 +129,6 @@ export struct T {
     b: uint64,
 }
 
-//x:linkname new_t simd.newT
 function new_t(lo: uint64, hi: uint64) -> T {
     return T { a: lo, b: hi }
 }

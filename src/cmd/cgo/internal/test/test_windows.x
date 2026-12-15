@@ -17,7 +17,7 @@ function uses_ucrt(mutable t: &testing::T) -> boolean {
     if err != nil {
         t.fatal(err)
     }
-    let mutable h: syscall::Handle = 0
-    (h, err) = windows::get_module_handle(name)
+    let (h, _re_0_1) = windows::get_module_handle(name)
+    err = _re_0_1
     return err == nil and h != 0
 }

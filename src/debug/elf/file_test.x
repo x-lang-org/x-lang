@@ -2619,7 +2619,7 @@ let mutable file_tests: [FileTest] = [FileTest {
         machine: EM_X86_64,
         entry: 0x0,
     },
-    sections: [],
+    sections: ([SectionHeader])::with_length(0),
     progs: [ProgHeader { type: PT_NOTE, flags: 0x0, off: 0x3f8, vaddr: 0x0, paddr: 0x0, filesz: 0x8ac, memsz: 0x0, align: 0x0 }, ProgHeader {
         type: PT_LOAD,
         flags: PF_X + PF_R,
@@ -3033,7 +3033,7 @@ let mutable file_tests: [FileTest] = [FileTest {
         entsize: 0x0,
         file_size: 0x13,
     }],
-    progs: [],
+    progs: ([ProgHeader])::with_length(0),
     needed: nil,
     symbols: [Symbol {
         name: "hello.c",
@@ -3467,7 +3467,7 @@ let mutable file_tests: [FileTest] = [FileTest {
         entsize: 0x0,
         file_size: 0x13,
     }],
-    progs: [],
+    progs: ([ProgHeader])::with_length(0),
     needed: nil,
     symbols: [Symbol {
         name: "hello.c",
@@ -3901,7 +3901,7 @@ let mutable file_tests: [FileTest] = [FileTest {
         entsize: 0x0,
         file_size: 0x13,
     }],
-    progs: [],
+    progs: ([ProgHeader])::with_length(0),
     needed: nil,
     symbols: [Symbol {
         name: "hello.c",
@@ -4544,16 +4544,16 @@ export function test_open(mutable t: &testing::T) {
             t.errorf("open %s: len(Progs) = %d, want %d", tt.file, fn, tn)
         }
         let tl = tt.needed
-        let mutable fl: [string] = nil
-        (fl, err) = f.imported_libraries()
+        let (fl, _re_0_1) = f.imported_libraries()
+        err = _re_0_1
         if err != nil {
             t.error(err)
         }
         if not reflect::deep_equal(tl, fl) {
             t.errorf("open %s: DT_NEEDED = %v, want %v", tt.file, tl, fl)
         }
-        let mutable symbols: [Symbol] = nil
-        (symbols, err) = f.symbols()
+        let (symbols, _re_1_1) = f.symbols()
+        err = _re_1_1
         if tt.symbols == nil {
             if not errors::is(err, err_no_symbols) {
                 t.errorf("open %s: Symbols() expected ErrNoSymbols, have nil", tt.file)
@@ -4580,8 +4580,8 @@ function decompress(gz: string) -> (io::ReaderAt, Error) {
         return (nil, err)
     }
     defer in.close()
-    let mutable r: &gzip::Reader = nil
-    (r, err) = gzip::new_reader(in)
+    let (r, _re_2_1) = gzip::new_reader(in)
+    err = _re_2_1
     if err != nil {
         return (nil, err)
     }
@@ -4878,8 +4878,8 @@ export function test_dwarf_relocations(mutable t: &testing::T) {
             if err != nil {
                 t.fatal(err)
             }
-            let mutable dwarf: &dwarf::Data = nil
-            (dwarf, err) = f.dwarf()
+            let (mutable dwarf, _re_3_1) = f.dwarf()
+            err = _re_3_1
             if err != nil {
                 t.fatal(err)
             }
@@ -4904,8 +4904,8 @@ export function test_dwarf_relocations(mutable t: &testing::T) {
                 if not reflect::deep_equal(test_entry.entry, entry) {
                     t.errorf("entry %d mismatch: got:%#v want:%#v", test_entry.entry_number, entry, test_entry.entry)
                 }
-                let mutable pc_ranges: [[uint64; 2]] = nil
-                (pc_ranges, err) = dwarf.ranges(entry)
+                let (pc_ranges, _re_4_1) = dwarf.ranges(entry)
+                err = _re_4_1
                 if err != nil {
                     t.fatal(err)
                 }
@@ -4922,8 +4922,8 @@ export function test_compressed_dwarf(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable dwarf: &dwarf::Data = nil
-    (dwarf, err) = f.dwarf()
+    let (mutable dwarf, _re_5_1) = f.dwarf()
+    err = _re_5_1
     if err != nil {
         t.fatal(err)
     }
@@ -4959,8 +4959,8 @@ export function test_compressed_section(mutable t: &testing::T) {
         0, 0, 0, 6, 0, 0, 0, 0, 1, 4, 87, 0, 0, 0, 2, 145, 108, 6, 0, 0, 0, 0, 1, 4, 179, 0, 0, 0,
         2, 145, 96, 0, 4, 8, 108, 0, 0, 0, 0
     ]
-    let mutable b: [byte] = nil
-    (b, err) = sec.data()
+    let (b, _re_6_1) = sec.data()
+    err = _re_6_1
     if err != nil {
         t.fatal(err)
     }
@@ -5270,8 +5270,8 @@ export function test_dyn_value(mutable t: &testing::T) {
         t.fatalf("could not read %s: %v", TESTDATA, err)
     }
     defer f.close()
-    let mutable vals: [uint64] = nil
-    (vals, err) = f.dyn_value(DT_VERNEEDNUM)
+    let (vals, _re_7_1) = f.dyn_value(DT_VERNEEDNUM)
+    err = _re_7_1
     if err != nil {
         t.fatalf("DynValue(DT_VERNEEDNUM): got unexpected error %v", err)
     }
@@ -5288,26 +5288,18 @@ export function test_issue59208(mutable t: &testing::T) {
         t.fatal(err)
     }
     let sec = f.section(".debug_info")
-    let mutable data: [byte] = nil
-    (data, err) = os::read_file(ORIG)
+    let (data, _re_8_1) = os::read_file(ORIG)
+    err = _re_8_1
     if err != nil {
         t.fatal(err)
     }
     let dn = ([byte])::with_length(data.length())
     let zoffset = sec.section_header.offset + (sec.compression_offset as uint64)
     dn.copy_from(data[..<zoffset])
-    dn[zoffset..].copy_from([
-        0x78, 0x9c, 0x5c, 0x4d, 0xb9, 0xd, 0x80, 0x30, 0xc, 0x3c, 0x7, 0x27, 0xdc, 0xe, 0xc, 0x46,
-        0x4b, 0x8b, 0x14, 0x51, 0x20, 0x16, 0xa1, 0x67, 0x8b, 0x2c, 0x88, 0xec, 0x44, 0xc2, 0xe2,
-        0x8a, 0xdc, 0x1b, 0x59, 0x0, 0x28, 0xc, 0x34, 0x9, 0x7f, 0x22, 0x96, 0xa0, 0x13, 0x67,
-        0x27, 0xa1, 0x53, 0xea, 0x4e, 0x47, 0x58, 0x7a, 0x98, 0x8d, 0x26, 0xcd, 0xfb, 0x71, 0x21,
-        0x31, 0x87, 0x7f, 0xca, 0xf3, 0x1b, 0x7a, 0x21, 0xfa, 0x3f, 0x23, 0x4f, 0x3, 0x50, 0x7a,
-        0xb9, 0xda, 0xfc, 0xae, 0xc3, 0x35, 0x77, 0x1b, 0x94, 0xd5, 0x82, 0x37, 0x0, 0x0, 0xff,
-        0xff, 0x65, 0xfb, 0x7, 0x6e
-    ])
+    dn[zoffset..].copy_from(([byte]) { 0x78, 0x9c, 0x5c, 0x4d, 0xb9, 0xd, 0x80, 0x30, 0xc, 0x3c, 0x7, 0x27, 0xdc, 0xe, 0xc, 0x46, 0x4b, 0x8b, 0x14, 0x51, 0x20, 0x16, 0xa1, 0x67, 0x8b, 0x2c, 0x88, 0xec, 0x44, 0xc2, 0xe2, 0x8a, 0xdc, 0x1b, 0x59, 0x0, 0x28, 0xc, 0x34, 0x9, 0x7f, 0x22, 0x96, 0xa0, 0x13, 0x67, 0x27, 0xa1, 0x53, 0xea, 0x4e, 0x47, 0x58, 0x7a, 0x98, 0x8d, 0x26, 0xcd, 0xfb, 0x71, 0x21, 0x31, 0x87, 0x7f, 0xca, 0xf3, 0x1b, 0x7a, 0x21, 0xfa, 0x3f, 0x23, 0x4f, 0x3, 0x50, 0x7a, 0xb9, 0xda, 0xfc, 0xae, 0xc3, 0x35, 0x77, 0x1b, 0x94, 0xd5, 0x82, 0x37, 0x0, 0x0, 0xff, 0xff, 0x65, 0xfb, 0x7, 0x6e })
     dn[sec.section_header.offset + sec.section_header.file_size..].copy_from(data[sec.section_header.offset + sec.section_header.file_size..])
-    let mutable nf: &File = nil
-    (nf, err) = new_file(bytes::new_reader(dn))
+    let (mutable nf, _re_9_1) = new_file(bytes::new_reader(dn))
+    err = _re_9_1
     if err != nil {
         t.error(err)
     }
@@ -5383,7 +5375,7 @@ export function test_open_empty_file(mutable t: &testing::T) {
 }
 
 export function test_new_file_short_reader(mutable t: &testing::T) {
-    let tests: [struct { name: string, data: [byte] }] = [struct { name: string, data: [byte] } { name: "empty", data: [] }, struct { name: string, data: [byte] } { name: "one byte", data: [0x7f] }, struct { name: string, data: [byte] } { name: "four bytes", data: [0x7f, 'E', 'L', 'F'] }, struct { name: string, data: [byte] } { name: "fifteen bytes", data: ([byte])::with_length(15) }]
+    let tests: [struct { name: string, data: [byte] }] = [struct { name: string, data: [byte] } { name: "empty", data: ([byte])::with_length(0) }, struct { name: string, data: [byte] } { name: "one byte", data: [0x7f] }, struct { name: string, data: [byte] } { name: "four bytes", data: [0x7f, 'E', 'L', 'F'] }, struct { name: string, data: [byte] } { name: "fifteen bytes", data: ([byte])::with_length(15) }]
     for tt in tests {
         t.run(tt.name, function(mutable t: &testing::T) {
             let (_, err) = new_file(bytes::new_reader(tt.data))
@@ -5451,16 +5443,16 @@ export function test_large_number_of_segments(mutable t: &testing::T) {
         cc = "gcc"
     }
     let o_file = filepath::join(temp_dir, "x.exe")
-    let mutable out: [byte] = nil
-    (out, err) = exec::command(cc, "-o", o_file, "-T", script_file, c_file).combined_output()
+    let (out, _re_10_1) = exec::command(cc, "-o", o_file, "-T", script_file, c_file).combined_output()
+    err = _re_10_1
     if out.length() > 0 {
         t.logf("%s", out)
     }
     if err != nil {
         t.skipf("skipping test because generating test case failed: %v", err)
     }
-    let mutable ef: &File = nil
-    (ef, err) = open(o_file)
+    let (ef, _re_11_1) = open(o_file)
+    err = _re_11_1
     if err != nil {
         t.fatalf("failed to open test file: %v", err)
     }

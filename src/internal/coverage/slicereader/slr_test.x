@@ -10,7 +10,7 @@ import io
 import testing
 
 export function test_slice_reader(mutable t: &testing::T) {
-    let mutable b: [byte] = []
+    let mutable b = ([byte])::with_length(0)
     let mutable bt = ([byte])::with_length(4)
     let e32 = 1030507 as uint32
     binary::little_endian.put_uint32(bt, e32)

@@ -253,7 +253,7 @@ function erfc_inner(mutable x: float) -> float {
             if x < 0.25 {
                 temp = x + x * y
             } else {
-                temp = 0.5 + x * y + x - 0.5
+                temp = 0.5 + (x * y + (x - 0.5))
             }
         }
         if sign {

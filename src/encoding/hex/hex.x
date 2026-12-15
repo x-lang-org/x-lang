@@ -102,8 +102,8 @@ export function decode(mutable dst: [byte], src: [byte]) -> (integer, Error) {
 export function append_decode(mutable dst: [byte], src: [byte]) -> ([byte], Error) {
     let mutable n = decoded_len(src.length())
     dst = slices::grow(dst, n)
-    let mutable err: Error = nil
-    (n, err) = decode(dst[dst.length()..][..<n], src)
+    let (_re_0_0, err) = decode(dst[dst.length()..][..<n], src)
+    n = _re_0_0
     return (dst[..<dst.length() + n], err)
 }
 
@@ -207,8 +207,8 @@ export function (mutable d: &Decoder).read(mutable p: [byte]) -> (integer, Error
             p = p[..<num_avail]
         }
     }
-    let mutable num_dec: integer = 0
-    (num_dec, err) = decode(p, d.in[..<p.length() * 2])
+    let (num_dec, _re_1_1) = decode(p, d.in[..<p.length() * 2])
+    err = _re_1_1
     d.in = d.in[2 * num_dec..]
     if err != nil {
         (d.in, d.err) = (nil, err)

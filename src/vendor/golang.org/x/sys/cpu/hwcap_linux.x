@@ -16,16 +16,16 @@ const PROC_AUXV = "/proc/self/auxv"
 
 const UINT_SIZE = (32 << (~(0 as uint) >> 63)) as integer
 
-//x:linkname hw_cap golang.org/x/sys/cpu.hwCap
+//x:linkname hw_cap vendor/golang.org/x/sys/cpu.hwCap
 // For those platforms don't have a 'cpuid' equivalent we use HWCAP/HWCAP2
 // These are initialized in cpu_$GOARCH.go
 // and should not be changed after they are initialized.
 let mutable hw_cap: uint
 
-//x:linkname hw_cap2 golang.org/x/sys/cpu.hwCap2
+//x:linkname hw_cap2 vendor/golang.org/x/sys/cpu.hwCap2
 let mutable hw_cap2: uint
 
-//x:linkname read_hwcap golang.org/x/sys/cpu.readHWCAP
+//x:linkname read_hwcap vendor/golang.org/x/sys/cpu.readHWCAP
 function read_hwcap() -> Error {
     {
         let mutable a = get_auxv()
@@ -51,7 +51,7 @@ function read_hwcap() -> Error {
         return err
     }
     let bo = host_byte_order()
-    while buf.length() >= 2 * UINT_SIZE / 8 {
+    while buf.length() >= 2 * (UINT_SIZE / 8) {
         let mutable tag: uint = 0
         let mutable val: uint = 0
         when UINT_SIZE is {

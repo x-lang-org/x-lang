@@ -27,14 +27,14 @@ export function parse_file(test_path: string) -> (io::Reader, version::Version, 
     if ar.files[1].name != "trace" {
         return (nil, 0, nil, fmt::errorf("malformed test %s: bad filename %s", test_path, ar.files[1].name))
     }
-    let mutable tr: &raw::TextReader = nil
-    (tr, err) = raw::new_text_reader(bytes::new_reader(ar.files[1].data))
+    let (mutable tr, _re_0_1) = raw::new_text_reader(bytes::new_reader(ar.files[1].data))
+    err = _re_0_1
     if err != nil {
         return (nil, 0, nil, fmt::errorf("malformed test %s: bad trace file: %v", test_path, err))
     }
     let mutable buf = bytes::Buffer {}
-    let mutable tw: &raw::Writer = nil
-    (tw, err) = raw::new_writer(&buf, tr.version())
+    let (mutable tw, _re_1_1) = raw::new_writer(&buf, tr.version())
+    err = _re_1_1
     if err != nil {
         return (nil, 0, nil, fmt::errorf("failed to create trace byte writer: %v", err))
     }
@@ -53,8 +53,8 @@ export function parse_file(test_path: string) -> (io::Reader, version::Version, 
             }
         }
     }
-    let mutable exp: &Expectation = nil
-    (exp, err) = parse_expectation(ar.files[0].data)
+    let (exp, _re_2_1) = parse_expectation(ar.files[0].data)
+    err = _re_2_1
     if err != nil {
         return (nil, 0, nil, fmt::errorf("internal error during %s: failed to parse expectation %q: %v", test_path, ar.files[0].data as string, err))
     }

@@ -38,7 +38,7 @@ function ascii_equal_fold(s: string, t: string) -> boolean {
 // lower returns the ASCII lowercase version of b.
 function lower(b: byte) -> byte {
     if 'A' <= b and b <= 'Z' {
-        return b + 'a' - 'A'
+        return b + ('a' - 'A')
     }
     return b
 }
@@ -182,8 +182,8 @@ export function encode_headers(ctx: context::Context, param: EncodeHeadersParam,
     if host == "" {
         host = req.url.host
     }
-    let mutable err: Error = nil
-    (host, err) = httpguts::punycode_host_port(host)
+    let (_re_0_0, mutable err) = httpguts::punycode_host_port(host)
+    host = _re_0_0
     if err != nil {
         return (res, err)
     }
@@ -230,8 +230,8 @@ export function encode_headers(ctx: context::Context, param: EncodeHeadersParam,
             return (res, fmt::errorf("invalid HTTP trailer %s", err))
         }
     }
-    let mutable trailers: string = ""
-    (trailers, err) = comma_separated_trailers(req.trailer)
+    let (trailers, _re_1_1) = comma_separated_trailers(req.trailer)
+    err = _re_1_1
     if err != nil {
         return (res, err)
     }
@@ -315,8 +315,8 @@ export function encode_headers(ctx: context::Context, param: EncodeHeadersParam,
     }
     let trace = httptrace::context_client_trace(ctx)
     enumerate_headers(function(mutable name: string, value: string) {
-        let mutable ascii: boolean = false
-        (name, ascii) = lower_header(name)
+        let (_re_2_0, ascii) = lower_header(name)
+        name = _re_2_0
         if not ascii {
             return
         }
@@ -347,7 +347,7 @@ export function is_request_gzip(method: string, header: {string: [string]}, disa
 function check_conn_headers(h: {string: [string]}) -> Error {
     {
         let vv = h["Upgrade"]
-        if vv.length() > 0 and vv[0] != "" and vv[0] != "chunked" {
+        if vv.length() > 0 and (vv[0] != "" and vv[0] != "chunked") {
             return fmt::errorf("invalid Upgrade request header: %q", vv)
         }
     }

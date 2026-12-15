@@ -212,7 +212,7 @@ export function marshal_pkcs8_private_key(key: any) -> ([byte], Error) {
                 return (nil, errors::new("x509: unknown ML-DSA parameters while marshaling to PKCS#8"))
             }
             priv_key.algo = pkix::AlgorithmIdentifier { algorithm: oid }
-            priv_key.private_key = [0x80, mldsa::PRIVATE_KEY_SIZE].extend(k.bytes())
+            priv_key.private_key = ([byte]) { 0x80, mldsa::PRIVATE_KEY_SIZE }.extend(k.bytes())
         }
         &ecdh::PrivateKey as k => {
             if k.curve() == ecdh::x25519() {

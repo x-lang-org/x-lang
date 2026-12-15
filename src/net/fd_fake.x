@@ -36,8 +36,8 @@ function (self_recv: NetFD).dup() -> (&os::File, Error) {
     return self_recv.fake_net_fd.dup()
 }
 
-function (self_recv: NetFD).read_from(p: [byte]) -> (integer, syscall::Sockaddr, Error) {
-    return self_recv.fake_net_fd.read_from(p)
+function (self_recv: NetFD).read_from_inner(p: [byte]) -> (integer, syscall::Sockaddr, Error) {
+    return self_recv.fake_net_fd.read_from_inner(p)
 }
 
 function (self_recv: NetFD).read_from_inet4(p: [byte], sa: &syscall::SockaddrInet4) -> (integer, Error) {
@@ -84,8 +84,8 @@ function (self_recv: NetFD).write_msg_inet6(p: [byte], oob: [byte], sa6: &syscal
     return self_recv.fake_net_fd.write_msg_inet6(p, oob, sa6)
 }
 
-function (self_recv: NetFD).write_to(p: [byte], sa: syscall::Sockaddr) -> (integer, Error) {
-    return self_recv.fake_net_fd.write_to(p, sa)
+function (self_recv: NetFD).write_to_inner(p: [byte], sa: syscall::Sockaddr) -> (integer, Error) {
+    return self_recv.fake_net_fd.write_to_inner(p, sa)
 }
 
 function (self_recv: NetFD).write_to_inet4(p: [byte], sa: &syscall::SockaddrInet4) -> (integer, Error) {
@@ -128,15 +128,14 @@ function (fd: &NetFD).name() -> string {
     return "unknown"
 }
 
-function (mutable fd: &NetFD).accept() -> (&NetFD, Error) {
+function (mutable fd: &NetFD).accept_inner() -> (&NetFD, Error) {
     let mutable netfd: &NetFD = nil
     let mutable err: Error = nil
     if fd.fake_net_fd != nil {
-        return fd.fake_net_fd.accept(fd.laddr)
+        return fd.fake_net_fd.accept_inner(fd.laddr)
     }
-    let mutable d: integer = 0
-    let mutable errcall: string = ""
-    (d, _, errcall, err) = fd.pfd.accept()
+    let (d, _, errcall, _re_0_3) = fd.pfd.accept()
+    err = _re_0_3
     if err != nil {
         if errcall != "" {
             err = wrap_syscall_error(errcall, err)

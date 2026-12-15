@@ -65,8 +65,8 @@ export function test_dot_slash_import(mutable t: &testing::T) {
     if p.imports.length() != 1 or p.imports[0] != "./file" {
         t.fatalf("testdata/other: Imports=%v, want [./file]", p.imports)
     }
-    let mutable p1: &Package = nil
-    (p1, err) = import_item("./file", "testdata/other", 0)
+    let (p1, _re_0_1) = import_item("./file", "testdata/other", 0)
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -140,8 +140,8 @@ export function test_local_directory(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable p: &Package = nil
-    (p, err) = import_dir(cwd, 0)
+    let (p, _re_1_1) = import_dir(cwd, 0)
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }
@@ -280,7 +280,7 @@ export function test_should_build(mutable t: &testing::T) {
 export function test_good_os_arch_file(mutable t: &testing::T) {
     let mutable ctx = &Context { build_tags: ["linux"], goos: "darwin" }
     let m = ({string: boolean})::new()
-    let want = { "linux": true }
+    let want: {string: boolean} = { "linux": true }
     if not ctx.good_os_arch_file("hello_linux.go", m) {
         t.errorf("goodOSArchFile(hello_linux.go) = false, want true")
     }
@@ -518,7 +518,7 @@ export function test_import_dir_not_exist(mutable t: &testing::T) {
         mode: FIND_ONLY,
     }]
     defer os::setenv("GO111MODULE", os::getenv("GO111MODULE"))
-    for go111_module in ["off", "on"] {
+    for go111_module in (([string]) { "off", "on" }) {
         t.run("GO111MODULE=" + go111_module, function(mutable t: &testing::T) {
             os::setenv("GO111MODULE", go111_module)
             for test in tests {
@@ -554,8 +554,8 @@ export function test_import_vendor(mutable t: &testing::T) {
         t.fatal(err)
     }
     ctxt.gopath = filepath::join(wd, "testdata/withvendor")
-    let mutable p: &Package = nil
-    (p, err) = ctxt.import("c/d", filepath::join(ctxt.gopath, "src/a/b"), 0)
+    let (p, _re_2_1) = ctxt.import("c/d", filepath::join(ctxt.gopath, "src/a/b"), 0)
+    err = _re_2_1
     if err != nil {
         t.fatalf("cannot find vendored c/d from testdata src/a/b directory: %v", err)
     }
@@ -597,8 +597,8 @@ export function test_import_vendor_failure(mutable t: &testing::T) {
         t.fatal(err)
     }
     ctxt.gopath = filepath::join(wd, "testdata/withvendor")
-    let mutable p: &Package = nil
-    (p, err) = ctxt.import("x.com/y/z", filepath::join(ctxt.gopath, "src/a/b"), 0)
+    let (p, _re_3_1) = ctxt.import("x.com/y/z", filepath::join(ctxt.gopath, "src/a/b"), 0)
+    err = _re_3_1
     if err == nil {
         t.fatalf("found made-up package x.com/y/z in %s", p.dir)
     }
@@ -617,8 +617,8 @@ export function test_import_vendor_parent_failure(mutable t: &testing::T) {
         t.fatal(err)
     }
     ctxt.gopath = filepath::join(wd, "testdata/withvendor")
-    let mutable p: &Package = nil
-    (p, err) = ctxt.import("c", filepath::join(ctxt.gopath, "src/a/b"), 0)
+    let (p, _re_4_1) = ctxt.import("c", filepath::join(ctxt.gopath, "src/a/b"), 0)
+    err = _re_4_1
     if err == nil {
         t.fatalf("found empty parent in %s", p.dir)
     }

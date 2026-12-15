@@ -134,23 +134,23 @@ let integer2_d = ["int64:2D", "uint64:2D"]
 
 let integer_up_to8_bits = ["int8:16B", "int8:8B", "uint8:16B", "uint8:8B"]
 
-let integer_up_to16_bits = ["int16:4H", "int16:8H", "uint16:4H", "uint16:8H"].extend(integer_up_to8_bits)
+let integer_up_to16_bits = ([string]) { "int16:4H", "int16:8H", "uint16:4H", "uint16:8H" }.extend(integer_up_to8_bits)
 
-let integer_up_to32_bits = ["int32:2S", "int32:4S", "uint32:2S", "uint32:4S"].extend(integer_up_to16_bits)
+let integer_up_to32_bits = ([string]) { "int32:2S", "int32:4S", "uint32:2S", "uint32:4S" }.extend(integer_up_to16_bits)
 
 let integer_wide_only = ["int16:8H", "int32:4S", "int64:2D", "uint16:8H", "uint32:4S", "uint64:2D"]
 
 let polynomial_arrngs = ["int8:8B", "int8:16B", "int64:1D", "int64:2D", "uint8:8B", "uint8:16B", "uint64:1D", "uint64:2D"]
 
-let integer32_and8_bits = ["int32:2S", "int32:4S", "uint32:2S", "uint32:4S"].extend(integer_up_to8_bits)
+let integer32_and8_bits = ([string]) { "int32:2S", "int32:4S", "uint32:2S", "uint32:4S" }.extend(integer_up_to8_bits)
 
-let addv_arngs = ["int32:4S", "uint32:4S"].extend(integer_up_to16_bits)
+let addv_arngs = ([string]) { "int32:4S", "uint32:4S" }.extend(integer_up_to16_bits)
 
-let integer_val = ["int64:2D", "uint64:2D"].extend(integer_up_to32_bits)
+let integer_val = ([string]) { "int64:2D", "uint64:2D" }.extend(integer_up_to32_bits)
 
-let integer_with1_d = ["int64:1D", "uint64:1D"].extend(integer_val)
+let integer_with1_d = ([string]) { "int64:1D", "uint64:1D" }.extend(integer_val)
 
-let all_arngs = (nil as [string]).extend(floating).extend(integer_val)
+let all_arngs = ([string])::with_length(0).extend(floating).extend(integer_val)
 
 let bitwise = [
     "int8:16B", "uint8:16B", "int8:8B", "uint8:8B", "int16:16B", "uint16:16B", "int16:8B",

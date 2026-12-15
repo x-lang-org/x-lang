@@ -378,7 +378,7 @@ export const REGSP = REG_SP
 export const REGG = REG_G
 
 // https://github.com/riscv-non-isa/riscv-elf-psabi-doc/blob/master/riscv-dwarf.adoc#dwarf-register-numbers
-export let riscv64_dwarf_registers = {
+export let riscv64_dwarf_registers: {int16: int16} = {
     REG_X0: 0,
     REG_X1: 1,
     REG_X2: 2,
@@ -476,2101 +476,2101 @@ export const NEED_GOT_PCREL_ITYPE_RELOC = 32
 export const NEED_RELOC = NEED_JAL_RELOC | NEED_CALL_RELOC | NEED_PCREL_ITYPE_RELOC | NEED_PCREL_STYPE_RELOC | NEED_GOT_PCREL_ITYPE_RELOC
 
 // 2.4: Integer Computational Instructions
-export const AADDI = 16399
+export const AADDI: obj::As = 16399
 
-export const ASLTI = 16400
+export const ASLTI: obj::As = 16400
 
-export const ASLTIU = 16401
+export const ASLTIU: obj::As = 16401
 
-export const AANDI = 16402
+export const AANDI: obj::As = 16402
 
-export const AORI = 16403
+export const AORI: obj::As = 16403
 
-export const AXORI = 16404
+export const AXORI: obj::As = 16404
 
-export const ASLLI = 16405
+export const ASLLI: obj::As = 16405
 
-export const ASRLI = 16406
+export const ASRLI: obj::As = 16406
 
-export const ASRAI = 16407
+export const ASRAI: obj::As = 16407
 
-export const ALUI = 16408
+export const ALUI: obj::As = 16408
 
-export const AAUIPC = 16409
+export const AAUIPC: obj::As = 16409
 
-export const AADD = 16410
+export const AADD: obj::As = 16410
 
-export const ASLT = 16411
+export const ASLT: obj::As = 16411
 
-export const ASLTU = 16412
+export const ASLTU: obj::As = 16412
 
-export const AAND = 16413
+export const AAND: obj::As = 16413
 
-export const AOR = 16414
+export const AOR: obj::As = 16414
 
-export const AXOR = 16415
+export const AXOR: obj::As = 16415
 
-export const ASLL = 16416
+export const ASLL: obj::As = 16416
 
-export const ASRL = 16417
+export const ASRL: obj::As = 16417
 
-export const ASUB = 16418
+export const ASUB: obj::As = 16418
 
-export const ASRA = 16419
+export const ASRA: obj::As = 16419
 
 // 2.5: Control Transfer Instructions
-export const AJAL = 16420
+export const AJAL: obj::As = 16420
 
-export const AJALR = 16421
+export const AJALR: obj::As = 16421
 
-export const ABEQ = 16422
+export const ABEQ: obj::As = 16422
 
-export const ABNE = 16423
+export const ABNE: obj::As = 16423
 
-export const ABLT = 16424
+export const ABLT: obj::As = 16424
 
-export const ABLTU = 16425
+export const ABLTU: obj::As = 16425
 
-export const ABGE = 16426
+export const ABGE: obj::As = 16426
 
-export const ABGEU = 16427
+export const ABGEU: obj::As = 16427
 
 // 2.6: Load and Store Instructions
-export const ALW = 16428
+export const ALW: obj::As = 16428
 
-export const ALWU = 16429
+export const ALWU: obj::As = 16429
 
-export const ALH = 16430
+export const ALH: obj::As = 16430
 
-export const ALHU = 16431
+export const ALHU: obj::As = 16431
 
-export const ALB = 16432
+export const ALB: obj::As = 16432
 
-export const ALBU = 16433
+export const ALBU: obj::As = 16433
 
-export const ASW = 16434
+export const ASW: obj::As = 16434
 
-export const ASH = 16435
+export const ASH: obj::As = 16435
 
-export const ASB = 16436
+export const ASB: obj::As = 16436
 
 // 2.7: Memory Ordering Instructions
-export const AFENCE = 16437
+export const AFENCE: obj::As = 16437
 
 // 4.2: Integer Computational Instructions (RV64I)
-export const AADDIW = 16438
+export const AADDIW: obj::As = 16438
 
-export const ASLLIW = 16439
+export const ASLLIW: obj::As = 16439
 
-export const ASRLIW = 16440
+export const ASRLIW: obj::As = 16440
 
-export const ASRAIW = 16441
+export const ASRAIW: obj::As = 16441
 
-export const AADDW = 16442
+export const AADDW: obj::As = 16442
 
-export const ASLLW = 16443
+export const ASLLW: obj::As = 16443
 
-export const ASRLW = 16444
+export const ASRLW: obj::As = 16444
 
-export const ASUBW = 16445
+export const ASUBW: obj::As = 16445
 
-export const ASRAW = 16446
+export const ASRAW: obj::As = 16446
 
 // 4.3: Load and Store Instructions (RV64I)
-export const ALD = 16447
+export const ALD: obj::As = 16447
 
-export const ASD = 16448
+export const ASD: obj::As = 16448
 
 // 6.1: CSR Instructions (Zicsr)
-export const ACSRRW = 16449
+export const ACSRRW: obj::As = 16449
 
-export const ACSRRS = 16450
+export const ACSRRS: obj::As = 16450
 
-export const ACSRRC = 16451
+export const ACSRRC: obj::As = 16451
 
-export const ACSRRWI = 16452
+export const ACSRRWI: obj::As = 16452
 
-export const ACSRRSI = 16453
+export const ACSRRSI: obj::As = 16453
 
-export const ACSRRCI = 16454
+export const ACSRRCI: obj::As = 16454
 
 // 11.1: Integer Conditional Operations (Zicond)
-export const ACZEROEQZ = 16455
+export const ACZEROEQZ: obj::As = 16455
 
-export const ACZERONEZ = 16456
+export const ACZERONEZ: obj::As = 16456
 
 // 12.1: Multiplication Operations
-export const AMUL = 16457
+export const AMUL: obj::As = 16457
 
-export const AMULH = 16458
+export const AMULH: obj::As = 16458
 
-export const AMULHU = 16459
+export const AMULHU: obj::As = 16459
 
-export const AMULHSU = 16460
+export const AMULHSU: obj::As = 16460
 
-export const AMULW = 16461
+export const AMULW: obj::As = 16461
 
 // 12.2: Division Operations
-export const ADIV = 16462
+export const ADIV: obj::As = 16462
 
-export const ADIVU = 16463
+export const ADIVU: obj::As = 16463
 
-export const AREM = 16464
+export const AREM: obj::As = 16464
 
-export const AREMU = 16465
+export const AREMU: obj::As = 16465
 
-export const ADIVW = 16466
+export const ADIVW: obj::As = 16466
 
-export const ADIVUW = 16467
+export const ADIVUW: obj::As = 16467
 
-export const AREMW = 16468
+export const AREMW: obj::As = 16468
 
-export const AREMUW = 16469
+export const AREMUW: obj::As = 16469
 
 // 13.2: Load-Reserved/Store-Conditional Instructions (Zalrsc)
-export const ALRD = 16470
+export const ALRD: obj::As = 16470
 
-export const ASCD = 16471
+export const ASCD: obj::As = 16471
 
-export const ALRW = 16472
+export const ALRW: obj::As = 16472
 
-export const ASCW = 16473
+export const ASCW: obj::As = 16473
 
 // 13.4: Atomic Memory Operations (Zaamo)
-export const AAMOSWAPD = 16474
+export const AAMOSWAPD: obj::As = 16474
 
-export const AAMOADDD = 16475
+export const AAMOADDD: obj::As = 16475
 
-export const AAMOANDD = 16476
+export const AAMOANDD: obj::As = 16476
 
-export const AAMOORD = 16477
+export const AAMOORD: obj::As = 16477
 
-export const AAMOXORD = 16478
+export const AAMOXORD: obj::As = 16478
 
-export const AAMOMAXD = 16479
+export const AAMOMAXD: obj::As = 16479
 
-export const AAMOMAXUD = 16480
+export const AAMOMAXUD: obj::As = 16480
 
-export const AAMOMIND = 16481
+export const AAMOMIND: obj::As = 16481
 
-export const AAMOMINUD = 16482
+export const AAMOMINUD: obj::As = 16482
 
-export const AAMOSWAPW = 16483
+export const AAMOSWAPW: obj::As = 16483
 
-export const AAMOADDW = 16484
+export const AAMOADDW: obj::As = 16484
 
-export const AAMOANDW = 16485
+export const AAMOANDW: obj::As = 16485
 
-export const AAMOORW = 16486
+export const AAMOORW: obj::As = 16486
 
-export const AAMOXORW = 16487
+export const AAMOXORW: obj::As = 16487
 
-export const AAMOMAXW = 16488
+export const AAMOMAXW: obj::As = 16488
 
-export const AAMOMAXUW = 16489
+export const AAMOMAXUW: obj::As = 16489
 
-export const AAMOMINW = 16490
+export const AAMOMINW: obj::As = 16490
 
-export const AAMOMINUW = 16491
+export const AAMOMINUW: obj::As = 16491
 
 // 21.5: Single-Precision Load and Store Instructions
-export const AFLW = 16492
+export const AFLW: obj::As = 16492
 
-export const AFSW = 16493
+export const AFSW: obj::As = 16493
 
 // 21.6: Single-Precision Floating-Point Computational Instructions
-export const AFADDS = 16494
+export const AFADDS: obj::As = 16494
 
-export const AFSUBS = 16495
+export const AFSUBS: obj::As = 16495
 
-export const AFMULS = 16496
+export const AFMULS: obj::As = 16496
 
-export const AFDIVS = 16497
+export const AFDIVS: obj::As = 16497
 
-export const AFMINS = 16498
+export const AFMINS: obj::As = 16498
 
-export const AFMAXS = 16499
+export const AFMAXS: obj::As = 16499
 
-export const AFSQRTS = 16500
+export const AFSQRTS: obj::As = 16500
 
-export const AFMADDS = 16501
+export const AFMADDS: obj::As = 16501
 
-export const AFMSUBS = 16502
+export const AFMSUBS: obj::As = 16502
 
-export const AFNMADDS = 16503
+export const AFNMADDS: obj::As = 16503
 
-export const AFNMSUBS = 16504
+export const AFNMSUBS: obj::As = 16504
 
 // 21.7: Single-Precision Floating-Point Conversion and Move Instructions
-export const AFCVTWS = 16505
+export const AFCVTWS: obj::As = 16505
 
-export const AFCVTLS = 16506
+export const AFCVTLS: obj::As = 16506
 
-export const AFCVTSW = 16507
+export const AFCVTSW: obj::As = 16507
 
-export const AFCVTSL = 16508
+export const AFCVTSL: obj::As = 16508
 
-export const AFCVTWUS = 16509
+export const AFCVTWUS: obj::As = 16509
 
-export const AFCVTLUS = 16510
+export const AFCVTLUS: obj::As = 16510
 
-export const AFCVTSWU = 16511
+export const AFCVTSWU: obj::As = 16511
 
-export const AFCVTSLU = 16512
+export const AFCVTSLU: obj::As = 16512
 
-export const AFSGNJS = 16513
+export const AFSGNJS: obj::As = 16513
 
-export const AFSGNJNS = 16514
+export const AFSGNJNS: obj::As = 16514
 
-export const AFSGNJXS = 16515
+export const AFSGNJXS: obj::As = 16515
 
-export const AFMVXS = 16516
+export const AFMVXS: obj::As = 16516
 
-export const AFMVSX = 16517
+export const AFMVSX: obj::As = 16517
 
-export const AFMVXW = 16518
+export const AFMVXW: obj::As = 16518
 
-export const AFMVWX = 16519
+export const AFMVWX: obj::As = 16519
 
 // 21.8: Single-Precision Floating-Point Compare Instructions
-export const AFEQS = 16520
+export const AFEQS: obj::As = 16520
 
-export const AFLTS = 16521
+export const AFLTS: obj::As = 16521
 
-export const AFLES = 16522
+export const AFLES: obj::As = 16522
 
 // 21.9: Single-Precision Floating-Point Classify Instruction
-export const AFCLASSS = 16523
+export const AFCLASSS: obj::As = 16523
 
 // 22.3: Double-Precision Load and Store Instructions
-export const AFLD = 16524
+export const AFLD: obj::As = 16524
 
-export const AFSD = 16525
+export const AFSD: obj::As = 16525
 
 // 22.4: Double-Precision Floating-Point Computational Instructions
-export const AFADDD = 16526
+export const AFADDD: obj::As = 16526
 
-export const AFSUBD = 16527
+export const AFSUBD: obj::As = 16527
 
-export const AFMULD = 16528
+export const AFMULD: obj::As = 16528
 
-export const AFDIVD = 16529
+export const AFDIVD: obj::As = 16529
 
-export const AFMIND = 16530
+export const AFMIND: obj::As = 16530
 
-export const AFMAXD = 16531
+export const AFMAXD: obj::As = 16531
 
-export const AFSQRTD = 16532
+export const AFSQRTD: obj::As = 16532
 
-export const AFMADDD = 16533
+export const AFMADDD: obj::As = 16533
 
-export const AFMSUBD = 16534
+export const AFMSUBD: obj::As = 16534
 
-export const AFNMADDD = 16535
+export const AFNMADDD: obj::As = 16535
 
-export const AFNMSUBD = 16536
+export const AFNMSUBD: obj::As = 16536
 
 // 22.5: Double-Precision Floating-Point Conversion and Move Instructions
-export const AFCVTWD = 16537
+export const AFCVTWD: obj::As = 16537
 
-export const AFCVTLD = 16538
+export const AFCVTLD: obj::As = 16538
 
-export const AFCVTDW = 16539
+export const AFCVTDW: obj::As = 16539
 
-export const AFCVTDL = 16540
+export const AFCVTDL: obj::As = 16540
 
-export const AFCVTWUD = 16541
+export const AFCVTWUD: obj::As = 16541
 
-export const AFCVTLUD = 16542
+export const AFCVTLUD: obj::As = 16542
 
-export const AFCVTDWU = 16543
+export const AFCVTDWU: obj::As = 16543
 
-export const AFCVTDLU = 16544
+export const AFCVTDLU: obj::As = 16544
 
-export const AFCVTSD = 16545
+export const AFCVTSD: obj::As = 16545
 
-export const AFCVTDS = 16546
+export const AFCVTDS: obj::As = 16546
 
-export const AFSGNJD = 16547
+export const AFSGNJD: obj::As = 16547
 
-export const AFSGNJND = 16548
+export const AFSGNJND: obj::As = 16548
 
-export const AFSGNJXD = 16549
+export const AFSGNJXD: obj::As = 16549
 
-export const AFMVXD = 16550
+export const AFMVXD: obj::As = 16550
 
-export const AFMVDX = 16551
+export const AFMVDX: obj::As = 16551
 
 // 22.6: Double-Precision Floating-Point Compare Instructions
-export const AFEQD = 16552
+export const AFEQD: obj::As = 16552
 
-export const AFLTD = 16553
+export const AFLTD: obj::As = 16553
 
-export const AFLED = 16554
+export const AFLED: obj::As = 16554
 
 // 22.7: Double-Precision Floating-Point Classify Instruction
-export const AFCLASSD = 16555
+export const AFCLASSD: obj::As = 16555
 
 // 23.1: Quad-Precision Load and Store Instructions
-export const AFLQ = 16556
+export const AFLQ: obj::As = 16556
 
-export const AFSQ = 16557
+export const AFSQ: obj::As = 16557
 
 // 23.2: Quad-Precision Computational Instructions
-export const AFADDQ = 16558
+export const AFADDQ: obj::As = 16558
 
-export const AFSUBQ = 16559
+export const AFSUBQ: obj::As = 16559
 
-export const AFMULQ = 16560
+export const AFMULQ: obj::As = 16560
 
-export const AFDIVQ = 16561
+export const AFDIVQ: obj::As = 16561
 
-export const AFMINQ = 16562
+export const AFMINQ: obj::As = 16562
 
-export const AFMAXQ = 16563
+export const AFMAXQ: obj::As = 16563
 
-export const AFSQRTQ = 16564
+export const AFSQRTQ: obj::As = 16564
 
-export const AFMADDQ = 16565
+export const AFMADDQ: obj::As = 16565
 
-export const AFMSUBQ = 16566
+export const AFMSUBQ: obj::As = 16566
 
-export const AFNMADDQ = 16567
+export const AFNMADDQ: obj::As = 16567
 
-export const AFNMSUBQ = 16568
+export const AFNMSUBQ: obj::As = 16568
 
 // 23.3: Quad-Precision Convert and Move Instructions
-export const AFCVTWQ = 16569
+export const AFCVTWQ: obj::As = 16569
 
-export const AFCVTLQ = 16570
+export const AFCVTLQ: obj::As = 16570
 
-export const AFCVTSQ = 16571
+export const AFCVTSQ: obj::As = 16571
 
-export const AFCVTDQ = 16572
+export const AFCVTDQ: obj::As = 16572
 
-export const AFCVTQW = 16573
+export const AFCVTQW: obj::As = 16573
 
-export const AFCVTQL = 16574
+export const AFCVTQL: obj::As = 16574
 
-export const AFCVTQS = 16575
+export const AFCVTQS: obj::As = 16575
 
-export const AFCVTQD = 16576
+export const AFCVTQD: obj::As = 16576
 
-export const AFCVTWUQ = 16577
+export const AFCVTWUQ: obj::As = 16577
 
-export const AFCVTLUQ = 16578
+export const AFCVTLUQ: obj::As = 16578
 
-export const AFCVTQWU = 16579
+export const AFCVTQWU: obj::As = 16579
 
-export const AFCVTQLU = 16580
+export const AFCVTQLU: obj::As = 16580
 
-export const AFSGNJQ = 16581
+export const AFSGNJQ: obj::As = 16581
 
-export const AFSGNJNQ = 16582
+export const AFSGNJNQ: obj::As = 16582
 
-export const AFSGNJXQ = 16583
+export const AFSGNJXQ: obj::As = 16583
 
 // 23.4: Quad-Precision Floating-Point Compare Instructions
-export const AFEQQ = 16584
+export const AFEQQ: obj::As = 16584
 
-export const AFLEQ = 16585
+export const AFLEQ: obj::As = 16585
 
-export const AFLTQ = 16586
+export const AFLTQ: obj::As = 16586
 
 // 23.5: Quad-Precision Floating-Point Classify Instruction
-export const AFCLASSQ = 16587
+export const AFCLASSQ: obj::As = 16587
 
 // 28.3.1: Compressed Stack-Pointer-Based Loads and Stores
-export const ACLWSP = 16588
+export const ACLWSP: obj::As = 16588
 
-export const ACLDSP = 16589
+export const ACLDSP: obj::As = 16589
 
-export const ACFLDSP = 16590
+export const ACFLDSP: obj::As = 16590
 
-export const ACSWSP = 16591
+export const ACSWSP: obj::As = 16591
 
-export const ACSDSP = 16592
+export const ACSDSP: obj::As = 16592
 
-export const ACFSDSP = 16593
+export const ACFSDSP: obj::As = 16593
 
 // 28.3.2: Compressed Register-Based Loads and Stores
-export const ACLW = 16594
+export const ACLW: obj::As = 16594
 
-export const ACLD = 16595
+export const ACLD: obj::As = 16595
 
-export const ACFLD = 16596
+export const ACFLD: obj::As = 16596
 
-export const ACSW = 16597
+export const ACSW: obj::As = 16597
 
-export const ACSD = 16598
+export const ACSD: obj::As = 16598
 
-export const ACFSD = 16599
+export const ACFSD: obj::As = 16599
 
 // 28.4: Compressed Control Transfer Instructions
-export const ACJ = 16600
+export const ACJ: obj::As = 16600
 
-export const ACJR = 16601
+export const ACJR: obj::As = 16601
 
-export const ACJALR = 16602
+export const ACJALR: obj::As = 16602
 
-export const ACBEQZ = 16603
+export const ACBEQZ: obj::As = 16603
 
-export const ACBNEZ = 16604
+export const ACBNEZ: obj::As = 16604
 
 // 28.5.1: Compressed Integer Constant-Generation Instructions
-export const ACLI = 16605
+export const ACLI: obj::As = 16605
 
-export const ACLUI = 16606
+export const ACLUI: obj::As = 16606
 
 // 28.5.2: Compressed Integer Register-Immediate Operations
-export const ACADDI = 16607
+export const ACADDI: obj::As = 16607
 
-export const ACADDIW = 16608
+export const ACADDIW: obj::As = 16608
 
-export const ACADDI16_SP = 16609
+export const ACADDI16_SP: obj::As = 16609
 
-export const ACADDI4_SPN = 16610
+export const ACADDI4_SPN: obj::As = 16610
 
-export const ACSLLI = 16611
+export const ACSLLI: obj::As = 16611
 
-export const ACSRLI = 16612
+export const ACSRLI: obj::As = 16612
 
-export const ACSRAI = 16613
+export const ACSRAI: obj::As = 16613
 
-export const ACANDI = 16614
+export const ACANDI: obj::As = 16614
 
 // 28.5.3: Compressed Integer Register-Register Operations
-export const ACMV = 16615
+export const ACMV: obj::As = 16615
 
-export const ACADD = 16616
+export const ACADD: obj::As = 16616
 
-export const ACAND = 16617
+export const ACAND: obj::As = 16617
 
-export const ACOR = 16618
+export const ACOR: obj::As = 16618
 
-export const ACXOR = 16619
+export const ACXOR: obj::As = 16619
 
-export const ACSUB = 16620
+export const ACSUB: obj::As = 16620
 
-export const ACADDW = 16621
+export const ACADDW: obj::As = 16621
 
-export const ACSUBW = 16622
+export const ACSUBW: obj::As = 16622
 
 // 28.5.5: Compressed NOP Instruction
-export const ACNOP = 16623
+export const ACNOP: obj::As = 16623
 
 // 28.5.6: Compressed Breakpoint Instruction
-export const ACEBREAK = 16624
+export const ACEBREAK: obj::As = 16624
 
 // 30.2: Address Generation Instructions (Zba)
-export const AADDUW = 16625
+export const AADDUW: obj::As = 16625
 
-export const ASH1_ADD = 16626
+export const ASH1_ADD: obj::As = 16626
 
-export const ASH1_ADDUW = 16627
+export const ASH1_ADDUW: obj::As = 16627
 
-export const ASH2_ADD = 16628
+export const ASH2_ADD: obj::As = 16628
 
-export const ASH2_ADDUW = 16629
+export const ASH2_ADDUW: obj::As = 16629
 
-export const ASH3_ADD = 16630
+export const ASH3_ADD: obj::As = 16630
 
-export const ASH3_ADDUW = 16631
+export const ASH3_ADDUW: obj::As = 16631
 
-export const ASLLIUW = 16632
+export const ASLLIUW: obj::As = 16632
 
 // 30.3: Basic Bit Manipulation (Zbb)
-export const AANDN = 16633
+export const AANDN: obj::As = 16633
 
-export const AORN = 16634
+export const AORN: obj::As = 16634
 
-export const AXNOR = 16635
+export const AXNOR: obj::As = 16635
 
-export const ACLZ = 16636
+export const ACLZ: obj::As = 16636
 
-export const ACLZW = 16637
+export const ACLZW: obj::As = 16637
 
-export const ACTZ = 16638
+export const ACTZ: obj::As = 16638
 
-export const ACTZW = 16639
+export const ACTZW: obj::As = 16639
 
-export const ACPOP = 16640
+export const ACPOP: obj::As = 16640
 
-export const ACPOPW = 16641
+export const ACPOPW: obj::As = 16641
 
-export const AMAX = 16642
+export const AMAX: obj::As = 16642
 
-export const AMAXU = 16643
+export const AMAXU: obj::As = 16643
 
-export const AMIN = 16644
+export const AMIN: obj::As = 16644
 
-export const AMINU = 16645
+export const AMINU: obj::As = 16645
 
-export const ASEXTB = 16646
+export const ASEXTB: obj::As = 16646
 
-export const ASEXTH = 16647
+export const ASEXTH: obj::As = 16647
 
-export const AZEXTH = 16648
+export const AZEXTH: obj::As = 16648
 
-export const AROL = 16649
+export const AROL: obj::As = 16649
 
-export const AROLW = 16650
+export const AROLW: obj::As = 16650
 
-export const AROR = 16651
+export const AROR: obj::As = 16651
 
-export const ARORI = 16652
+export const ARORI: obj::As = 16652
 
-export const ARORIW = 16653
+export const ARORIW: obj::As = 16653
 
-export const ARORW = 16654
+export const ARORW: obj::As = 16654
 
-export const AORCB = 16655
+export const AORCB: obj::As = 16655
 
-export const AREV8 = 16656
+export const AREV8: obj::As = 16656
 
 // 30.4: Carry-less multiplication (Zbc)
-export const ACLMUL = 16657
+export const ACLMUL: obj::As = 16657
 
-export const ACLMULH = 16658
+export const ACLMULH: obj::As = 16658
 
-export const ACLMULR = 16659
+export const ACLMULR: obj::As = 16659
 
 // 30.5: Single-bit Instructions (Zbs)
-export const ABCLR = 16660
+export const ABCLR: obj::As = 16660
 
-export const ABCLRI = 16661
+export const ABCLRI: obj::As = 16661
 
-export const ABEXT = 16662
+export const ABEXT: obj::As = 16662
 
-export const ABEXTI = 16663
+export const ABEXTI: obj::As = 16663
 
-export const ABINV = 16664
+export const ABINV: obj::As = 16664
 
-export const ABINVI = 16665
+export const ABINVI: obj::As = 16665
 
-export const ABSET = 16666
+export const ABSET: obj::As = 16666
 
-export const ABSETI = 16667
+export const ABSETI: obj::As = 16667
 
 // 31.6: Configuration-Setting Instructions
-export const AVSETVLI = 16668
+export const AVSETVLI: obj::As = 16668
 
-export const AVSETIVLI = 16669
+export const AVSETIVLI: obj::As = 16669
 
-export const AVSETVL = 16670
+export const AVSETVL: obj::As = 16670
 
 // 31.7.4: Vector Unit-Stride Instructions
-export const AVLE8_V = 16671
+export const AVLE8_V: obj::As = 16671
 
-export const AVLE16_V = 16672
+export const AVLE16_V: obj::As = 16672
 
-export const AVLE32_V = 16673
+export const AVLE32_V: obj::As = 16673
 
-export const AVLE64_V = 16674
+export const AVLE64_V: obj::As = 16674
 
-export const AVSE8_V = 16675
+export const AVSE8_V: obj::As = 16675
 
-export const AVSE16_V = 16676
+export const AVSE16_V: obj::As = 16676
 
-export const AVSE32_V = 16677
+export const AVSE32_V: obj::As = 16677
 
-export const AVSE64_V = 16678
+export const AVSE64_V: obj::As = 16678
 
-export const AVLMV = 16679
+export const AVLMV: obj::As = 16679
 
-export const AVSMV = 16680
+export const AVSMV: obj::As = 16680
 
 // 31.7.5: Vector Constant-Stride Instructions
-export const AVLSE8_V = 16681
+export const AVLSE8_V: obj::As = 16681
 
-export const AVLSE16_V = 16682
+export const AVLSE16_V: obj::As = 16682
 
-export const AVLSE32_V = 16683
+export const AVLSE32_V: obj::As = 16683
 
-export const AVLSE64_V = 16684
+export const AVLSE64_V: obj::As = 16684
 
-export const AVSSE8_V = 16685
+export const AVSSE8_V: obj::As = 16685
 
-export const AVSSE16_V = 16686
+export const AVSSE16_V: obj::As = 16686
 
-export const AVSSE32_V = 16687
+export const AVSSE32_V: obj::As = 16687
 
-export const AVSSE64_V = 16688
+export const AVSSE64_V: obj::As = 16688
 
 // 31.7.6: Vector Indexed Instructions
-export const AVLUXEI8_V = 16689
+export const AVLUXEI8_V: obj::As = 16689
 
-export const AVLUXEI16_V = 16690
+export const AVLUXEI16_V: obj::As = 16690
 
-export const AVLUXEI32_V = 16691
+export const AVLUXEI32_V: obj::As = 16691
 
-export const AVLUXEI64_V = 16692
+export const AVLUXEI64_V: obj::As = 16692
 
-export const AVLOXEI8_V = 16693
+export const AVLOXEI8_V: obj::As = 16693
 
-export const AVLOXEI16_V = 16694
+export const AVLOXEI16_V: obj::As = 16694
 
-export const AVLOXEI32_V = 16695
+export const AVLOXEI32_V: obj::As = 16695
 
-export const AVLOXEI64_V = 16696
+export const AVLOXEI64_V: obj::As = 16696
 
-export const AVSUXEI8_V = 16697
+export const AVSUXEI8_V: obj::As = 16697
 
-export const AVSUXEI16_V = 16698
+export const AVSUXEI16_V: obj::As = 16698
 
-export const AVSUXEI32_V = 16699
+export const AVSUXEI32_V: obj::As = 16699
 
-export const AVSUXEI64_V = 16700
+export const AVSUXEI64_V: obj::As = 16700
 
-export const AVSOXEI8_V = 16701
+export const AVSOXEI8_V: obj::As = 16701
 
-export const AVSOXEI16_V = 16702
+export const AVSOXEI16_V: obj::As = 16702
 
-export const AVSOXEI32_V = 16703
+export const AVSOXEI32_V: obj::As = 16703
 
-export const AVSOXEI64_V = 16704
+export const AVSOXEI64_V: obj::As = 16704
 
 // 31.7.7: Vector Unit-Stride Fault-Only-First Loads
-export const AVLE8_FFV = 16705
+export const AVLE8_FFV: obj::As = 16705
 
-export const AVLE16_FFV = 16706
+export const AVLE16_FFV: obj::As = 16706
 
-export const AVLE32_FFV = 16707
+export const AVLE32_FFV: obj::As = 16707
 
-export const AVLE64_FFV = 16708
+export const AVLE64_FFV: obj::As = 16708
 
 // 31.7.8.1: Vector Unit-Stride Segment Loads and Stores
-export const AVLSEG2_E8_V = 16709
+export const AVLSEG2_E8_V: obj::As = 16709
 
-export const AVLSEG3_E8_V = 16710
+export const AVLSEG3_E8_V: obj::As = 16710
 
-export const AVLSEG4_E8_V = 16711
+export const AVLSEG4_E8_V: obj::As = 16711
 
-export const AVLSEG5_E8_V = 16712
+export const AVLSEG5_E8_V: obj::As = 16712
 
-export const AVLSEG6_E8_V = 16713
+export const AVLSEG6_E8_V: obj::As = 16713
 
-export const AVLSEG7_E8_V = 16714
+export const AVLSEG7_E8_V: obj::As = 16714
 
-export const AVLSEG8_E8_V = 16715
+export const AVLSEG8_E8_V: obj::As = 16715
 
-export const AVLSEG2_E16_V = 16716
+export const AVLSEG2_E16_V: obj::As = 16716
 
-export const AVLSEG3_E16_V = 16717
+export const AVLSEG3_E16_V: obj::As = 16717
 
-export const AVLSEG4_E16_V = 16718
+export const AVLSEG4_E16_V: obj::As = 16718
 
-export const AVLSEG5_E16_V = 16719
+export const AVLSEG5_E16_V: obj::As = 16719
 
-export const AVLSEG6_E16_V = 16720
+export const AVLSEG6_E16_V: obj::As = 16720
 
-export const AVLSEG7_E16_V = 16721
+export const AVLSEG7_E16_V: obj::As = 16721
 
-export const AVLSEG8_E16_V = 16722
+export const AVLSEG8_E16_V: obj::As = 16722
 
-export const AVLSEG2_E32_V = 16723
+export const AVLSEG2_E32_V: obj::As = 16723
 
-export const AVLSEG3_E32_V = 16724
+export const AVLSEG3_E32_V: obj::As = 16724
 
-export const AVLSEG4_E32_V = 16725
+export const AVLSEG4_E32_V: obj::As = 16725
 
-export const AVLSEG5_E32_V = 16726
+export const AVLSEG5_E32_V: obj::As = 16726
 
-export const AVLSEG6_E32_V = 16727
+export const AVLSEG6_E32_V: obj::As = 16727
 
-export const AVLSEG7_E32_V = 16728
+export const AVLSEG7_E32_V: obj::As = 16728
 
-export const AVLSEG8_E32_V = 16729
+export const AVLSEG8_E32_V: obj::As = 16729
 
-export const AVLSEG2_E64_V = 16730
+export const AVLSEG2_E64_V: obj::As = 16730
 
-export const AVLSEG3_E64_V = 16731
+export const AVLSEG3_E64_V: obj::As = 16731
 
-export const AVLSEG4_E64_V = 16732
+export const AVLSEG4_E64_V: obj::As = 16732
 
-export const AVLSEG5_E64_V = 16733
+export const AVLSEG5_E64_V: obj::As = 16733
 
-export const AVLSEG6_E64_V = 16734
+export const AVLSEG6_E64_V: obj::As = 16734
 
-export const AVLSEG7_E64_V = 16735
+export const AVLSEG7_E64_V: obj::As = 16735
 
-export const AVLSEG8_E64_V = 16736
+export const AVLSEG8_E64_V: obj::As = 16736
 
-export const AVSSEG2_E8_V = 16737
+export const AVSSEG2_E8_V: obj::As = 16737
 
-export const AVSSEG3_E8_V = 16738
+export const AVSSEG3_E8_V: obj::As = 16738
 
-export const AVSSEG4_E8_V = 16739
+export const AVSSEG4_E8_V: obj::As = 16739
 
-export const AVSSEG5_E8_V = 16740
+export const AVSSEG5_E8_V: obj::As = 16740
 
-export const AVSSEG6_E8_V = 16741
+export const AVSSEG6_E8_V: obj::As = 16741
 
-export const AVSSEG7_E8_V = 16742
+export const AVSSEG7_E8_V: obj::As = 16742
 
-export const AVSSEG8_E8_V = 16743
+export const AVSSEG8_E8_V: obj::As = 16743
 
-export const AVSSEG2_E16_V = 16744
+export const AVSSEG2_E16_V: obj::As = 16744
 
-export const AVSSEG3_E16_V = 16745
+export const AVSSEG3_E16_V: obj::As = 16745
 
-export const AVSSEG4_E16_V = 16746
+export const AVSSEG4_E16_V: obj::As = 16746
 
-export const AVSSEG5_E16_V = 16747
+export const AVSSEG5_E16_V: obj::As = 16747
 
-export const AVSSEG6_E16_V = 16748
+export const AVSSEG6_E16_V: obj::As = 16748
 
-export const AVSSEG7_E16_V = 16749
+export const AVSSEG7_E16_V: obj::As = 16749
 
-export const AVSSEG8_E16_V = 16750
+export const AVSSEG8_E16_V: obj::As = 16750
 
-export const AVSSEG2_E32_V = 16751
+export const AVSSEG2_E32_V: obj::As = 16751
 
-export const AVSSEG3_E32_V = 16752
+export const AVSSEG3_E32_V: obj::As = 16752
 
-export const AVSSEG4_E32_V = 16753
+export const AVSSEG4_E32_V: obj::As = 16753
 
-export const AVSSEG5_E32_V = 16754
+export const AVSSEG5_E32_V: obj::As = 16754
 
-export const AVSSEG6_E32_V = 16755
+export const AVSSEG6_E32_V: obj::As = 16755
 
-export const AVSSEG7_E32_V = 16756
+export const AVSSEG7_E32_V: obj::As = 16756
 
-export const AVSSEG8_E32_V = 16757
+export const AVSSEG8_E32_V: obj::As = 16757
 
-export const AVSSEG2_E64_V = 16758
+export const AVSSEG2_E64_V: obj::As = 16758
 
-export const AVSSEG3_E64_V = 16759
+export const AVSSEG3_E64_V: obj::As = 16759
 
-export const AVSSEG4_E64_V = 16760
+export const AVSSEG4_E64_V: obj::As = 16760
 
-export const AVSSEG5_E64_V = 16761
+export const AVSSEG5_E64_V: obj::As = 16761
 
-export const AVSSEG6_E64_V = 16762
+export const AVSSEG6_E64_V: obj::As = 16762
 
-export const AVSSEG7_E64_V = 16763
+export const AVSSEG7_E64_V: obj::As = 16763
 
-export const AVSSEG8_E64_V = 16764
+export const AVSSEG8_E64_V: obj::As = 16764
 
-export const AVLSEG2_E8_FFV = 16765
+export const AVLSEG2_E8_FFV: obj::As = 16765
 
-export const AVLSEG3_E8_FFV = 16766
+export const AVLSEG3_E8_FFV: obj::As = 16766
 
-export const AVLSEG4_E8_FFV = 16767
+export const AVLSEG4_E8_FFV: obj::As = 16767
 
-export const AVLSEG5_E8_FFV = 16768
+export const AVLSEG5_E8_FFV: obj::As = 16768
 
-export const AVLSEG6_E8_FFV = 16769
+export const AVLSEG6_E8_FFV: obj::As = 16769
 
-export const AVLSEG7_E8_FFV = 16770
+export const AVLSEG7_E8_FFV: obj::As = 16770
 
-export const AVLSEG8_E8_FFV = 16771
+export const AVLSEG8_E8_FFV: obj::As = 16771
 
-export const AVLSEG2_E16_FFV = 16772
+export const AVLSEG2_E16_FFV: obj::As = 16772
 
-export const AVLSEG3_E16_FFV = 16773
+export const AVLSEG3_E16_FFV: obj::As = 16773
 
-export const AVLSEG4_E16_FFV = 16774
+export const AVLSEG4_E16_FFV: obj::As = 16774
 
-export const AVLSEG5_E16_FFV = 16775
+export const AVLSEG5_E16_FFV: obj::As = 16775
 
-export const AVLSEG6_E16_FFV = 16776
+export const AVLSEG6_E16_FFV: obj::As = 16776
 
-export const AVLSEG7_E16_FFV = 16777
+export const AVLSEG7_E16_FFV: obj::As = 16777
 
-export const AVLSEG8_E16_FFV = 16778
+export const AVLSEG8_E16_FFV: obj::As = 16778
 
-export const AVLSEG2_E32_FFV = 16779
+export const AVLSEG2_E32_FFV: obj::As = 16779
 
-export const AVLSEG3_E32_FFV = 16780
+export const AVLSEG3_E32_FFV: obj::As = 16780
 
-export const AVLSEG4_E32_FFV = 16781
+export const AVLSEG4_E32_FFV: obj::As = 16781
 
-export const AVLSEG5_E32_FFV = 16782
+export const AVLSEG5_E32_FFV: obj::As = 16782
 
-export const AVLSEG6_E32_FFV = 16783
+export const AVLSEG6_E32_FFV: obj::As = 16783
 
-export const AVLSEG7_E32_FFV = 16784
+export const AVLSEG7_E32_FFV: obj::As = 16784
 
-export const AVLSEG8_E32_FFV = 16785
+export const AVLSEG8_E32_FFV: obj::As = 16785
 
-export const AVLSEG2_E64_FFV = 16786
+export const AVLSEG2_E64_FFV: obj::As = 16786
 
-export const AVLSEG3_E64_FFV = 16787
+export const AVLSEG3_E64_FFV: obj::As = 16787
 
-export const AVLSEG4_E64_FFV = 16788
+export const AVLSEG4_E64_FFV: obj::As = 16788
 
-export const AVLSEG5_E64_FFV = 16789
+export const AVLSEG5_E64_FFV: obj::As = 16789
 
-export const AVLSEG6_E64_FFV = 16790
+export const AVLSEG6_E64_FFV: obj::As = 16790
 
-export const AVLSEG7_E64_FFV = 16791
+export const AVLSEG7_E64_FFV: obj::As = 16791
 
-export const AVLSEG8_E64_FFV = 16792
+export const AVLSEG8_E64_FFV: obj::As = 16792
 
 // 31.7.8.2: Vector Constant-Stride Segment Loads and Stores
-export const AVLSSEG2_E8_V = 16793
+export const AVLSSEG2_E8_V: obj::As = 16793
 
-export const AVLSSEG3_E8_V = 16794
+export const AVLSSEG3_E8_V: obj::As = 16794
 
-export const AVLSSEG4_E8_V = 16795
+export const AVLSSEG4_E8_V: obj::As = 16795
 
-export const AVLSSEG5_E8_V = 16796
+export const AVLSSEG5_E8_V: obj::As = 16796
 
-export const AVLSSEG6_E8_V = 16797
+export const AVLSSEG6_E8_V: obj::As = 16797
 
-export const AVLSSEG7_E8_V = 16798
+export const AVLSSEG7_E8_V: obj::As = 16798
 
-export const AVLSSEG8_E8_V = 16799
+export const AVLSSEG8_E8_V: obj::As = 16799
 
-export const AVLSSEG2_E16_V = 16800
+export const AVLSSEG2_E16_V: obj::As = 16800
 
-export const AVLSSEG3_E16_V = 16801
+export const AVLSSEG3_E16_V: obj::As = 16801
 
-export const AVLSSEG4_E16_V = 16802
+export const AVLSSEG4_E16_V: obj::As = 16802
 
-export const AVLSSEG5_E16_V = 16803
+export const AVLSSEG5_E16_V: obj::As = 16803
 
-export const AVLSSEG6_E16_V = 16804
+export const AVLSSEG6_E16_V: obj::As = 16804
 
-export const AVLSSEG7_E16_V = 16805
+export const AVLSSEG7_E16_V: obj::As = 16805
 
-export const AVLSSEG8_E16_V = 16806
+export const AVLSSEG8_E16_V: obj::As = 16806
 
-export const AVLSSEG2_E32_V = 16807
+export const AVLSSEG2_E32_V: obj::As = 16807
 
-export const AVLSSEG3_E32_V = 16808
+export const AVLSSEG3_E32_V: obj::As = 16808
 
-export const AVLSSEG4_E32_V = 16809
+export const AVLSSEG4_E32_V: obj::As = 16809
 
-export const AVLSSEG5_E32_V = 16810
+export const AVLSSEG5_E32_V: obj::As = 16810
 
-export const AVLSSEG6_E32_V = 16811
+export const AVLSSEG6_E32_V: obj::As = 16811
 
-export const AVLSSEG7_E32_V = 16812
+export const AVLSSEG7_E32_V: obj::As = 16812
 
-export const AVLSSEG8_E32_V = 16813
+export const AVLSSEG8_E32_V: obj::As = 16813
 
-export const AVLSSEG2_E64_V = 16814
+export const AVLSSEG2_E64_V: obj::As = 16814
 
-export const AVLSSEG3_E64_V = 16815
+export const AVLSSEG3_E64_V: obj::As = 16815
 
-export const AVLSSEG4_E64_V = 16816
+export const AVLSSEG4_E64_V: obj::As = 16816
 
-export const AVLSSEG5_E64_V = 16817
+export const AVLSSEG5_E64_V: obj::As = 16817
 
-export const AVLSSEG6_E64_V = 16818
+export const AVLSSEG6_E64_V: obj::As = 16818
 
-export const AVLSSEG7_E64_V = 16819
+export const AVLSSEG7_E64_V: obj::As = 16819
 
-export const AVLSSEG8_E64_V = 16820
+export const AVLSSEG8_E64_V: obj::As = 16820
 
-export const AVSSSEG2_E8_V = 16821
+export const AVSSSEG2_E8_V: obj::As = 16821
 
-export const AVSSSEG3_E8_V = 16822
+export const AVSSSEG3_E8_V: obj::As = 16822
 
-export const AVSSSEG4_E8_V = 16823
+export const AVSSSEG4_E8_V: obj::As = 16823
 
-export const AVSSSEG5_E8_V = 16824
+export const AVSSSEG5_E8_V: obj::As = 16824
 
-export const AVSSSEG6_E8_V = 16825
+export const AVSSSEG6_E8_V: obj::As = 16825
 
-export const AVSSSEG7_E8_V = 16826
+export const AVSSSEG7_E8_V: obj::As = 16826
 
-export const AVSSSEG8_E8_V = 16827
+export const AVSSSEG8_E8_V: obj::As = 16827
 
-export const AVSSSEG2_E16_V = 16828
+export const AVSSSEG2_E16_V: obj::As = 16828
 
-export const AVSSSEG3_E16_V = 16829
+export const AVSSSEG3_E16_V: obj::As = 16829
 
-export const AVSSSEG4_E16_V = 16830
+export const AVSSSEG4_E16_V: obj::As = 16830
 
-export const AVSSSEG5_E16_V = 16831
+export const AVSSSEG5_E16_V: obj::As = 16831
 
-export const AVSSSEG6_E16_V = 16832
+export const AVSSSEG6_E16_V: obj::As = 16832
 
-export const AVSSSEG7_E16_V = 16833
+export const AVSSSEG7_E16_V: obj::As = 16833
 
-export const AVSSSEG8_E16_V = 16834
+export const AVSSSEG8_E16_V: obj::As = 16834
 
-export const AVSSSEG2_E32_V = 16835
+export const AVSSSEG2_E32_V: obj::As = 16835
 
-export const AVSSSEG3_E32_V = 16836
+export const AVSSSEG3_E32_V: obj::As = 16836
 
-export const AVSSSEG4_E32_V = 16837
+export const AVSSSEG4_E32_V: obj::As = 16837
 
-export const AVSSSEG5_E32_V = 16838
+export const AVSSSEG5_E32_V: obj::As = 16838
 
-export const AVSSSEG6_E32_V = 16839
+export const AVSSSEG6_E32_V: obj::As = 16839
 
-export const AVSSSEG7_E32_V = 16840
+export const AVSSSEG7_E32_V: obj::As = 16840
 
-export const AVSSSEG8_E32_V = 16841
+export const AVSSSEG8_E32_V: obj::As = 16841
 
-export const AVSSSEG2_E64_V = 16842
+export const AVSSSEG2_E64_V: obj::As = 16842
 
-export const AVSSSEG3_E64_V = 16843
+export const AVSSSEG3_E64_V: obj::As = 16843
 
-export const AVSSSEG4_E64_V = 16844
+export const AVSSSEG4_E64_V: obj::As = 16844
 
-export const AVSSSEG5_E64_V = 16845
+export const AVSSSEG5_E64_V: obj::As = 16845
 
-export const AVSSSEG6_E64_V = 16846
+export const AVSSSEG6_E64_V: obj::As = 16846
 
-export const AVSSSEG7_E64_V = 16847
+export const AVSSSEG7_E64_V: obj::As = 16847
 
-export const AVSSSEG8_E64_V = 16848
+export const AVSSSEG8_E64_V: obj::As = 16848
 
 // 31.7.8.3: Vector Indexed Segment Loads and Stores
-export const AVLOXSEG2_EI8_V = 16849
+export const AVLOXSEG2_EI8_V: obj::As = 16849
 
-export const AVLOXSEG3_EI8_V = 16850
+export const AVLOXSEG3_EI8_V: obj::As = 16850
 
-export const AVLOXSEG4_EI8_V = 16851
+export const AVLOXSEG4_EI8_V: obj::As = 16851
 
-export const AVLOXSEG5_EI8_V = 16852
+export const AVLOXSEG5_EI8_V: obj::As = 16852
 
-export const AVLOXSEG6_EI8_V = 16853
+export const AVLOXSEG6_EI8_V: obj::As = 16853
 
-export const AVLOXSEG7_EI8_V = 16854
+export const AVLOXSEG7_EI8_V: obj::As = 16854
 
-export const AVLOXSEG8_EI8_V = 16855
+export const AVLOXSEG8_EI8_V: obj::As = 16855
 
-export const AVLOXSEG2_EI16_V = 16856
+export const AVLOXSEG2_EI16_V: obj::As = 16856
 
-export const AVLOXSEG3_EI16_V = 16857
+export const AVLOXSEG3_EI16_V: obj::As = 16857
 
-export const AVLOXSEG4_EI16_V = 16858
+export const AVLOXSEG4_EI16_V: obj::As = 16858
 
-export const AVLOXSEG5_EI16_V = 16859
+export const AVLOXSEG5_EI16_V: obj::As = 16859
 
-export const AVLOXSEG6_EI16_V = 16860
+export const AVLOXSEG6_EI16_V: obj::As = 16860
 
-export const AVLOXSEG7_EI16_V = 16861
+export const AVLOXSEG7_EI16_V: obj::As = 16861
 
-export const AVLOXSEG8_EI16_V = 16862
+export const AVLOXSEG8_EI16_V: obj::As = 16862
 
-export const AVLOXSEG2_EI32_V = 16863
+export const AVLOXSEG2_EI32_V: obj::As = 16863
 
-export const AVLOXSEG3_EI32_V = 16864
+export const AVLOXSEG3_EI32_V: obj::As = 16864
 
-export const AVLOXSEG4_EI32_V = 16865
+export const AVLOXSEG4_EI32_V: obj::As = 16865
 
-export const AVLOXSEG5_EI32_V = 16866
+export const AVLOXSEG5_EI32_V: obj::As = 16866
 
-export const AVLOXSEG6_EI32_V = 16867
+export const AVLOXSEG6_EI32_V: obj::As = 16867
 
-export const AVLOXSEG7_EI32_V = 16868
+export const AVLOXSEG7_EI32_V: obj::As = 16868
 
-export const AVLOXSEG8_EI32_V = 16869
+export const AVLOXSEG8_EI32_V: obj::As = 16869
 
-export const AVLOXSEG2_EI64_V = 16870
+export const AVLOXSEG2_EI64_V: obj::As = 16870
 
-export const AVLOXSEG3_EI64_V = 16871
+export const AVLOXSEG3_EI64_V: obj::As = 16871
 
-export const AVLOXSEG4_EI64_V = 16872
+export const AVLOXSEG4_EI64_V: obj::As = 16872
 
-export const AVLOXSEG5_EI64_V = 16873
+export const AVLOXSEG5_EI64_V: obj::As = 16873
 
-export const AVLOXSEG6_EI64_V = 16874
+export const AVLOXSEG6_EI64_V: obj::As = 16874
 
-export const AVLOXSEG7_EI64_V = 16875
+export const AVLOXSEG7_EI64_V: obj::As = 16875
 
-export const AVLOXSEG8_EI64_V = 16876
+export const AVLOXSEG8_EI64_V: obj::As = 16876
 
-export const AVSOXSEG2_EI8_V = 16877
+export const AVSOXSEG2_EI8_V: obj::As = 16877
 
-export const AVSOXSEG3_EI8_V = 16878
+export const AVSOXSEG3_EI8_V: obj::As = 16878
 
-export const AVSOXSEG4_EI8_V = 16879
+export const AVSOXSEG4_EI8_V: obj::As = 16879
 
-export const AVSOXSEG5_EI8_V = 16880
+export const AVSOXSEG5_EI8_V: obj::As = 16880
 
-export const AVSOXSEG6_EI8_V = 16881
+export const AVSOXSEG6_EI8_V: obj::As = 16881
 
-export const AVSOXSEG7_EI8_V = 16882
+export const AVSOXSEG7_EI8_V: obj::As = 16882
 
-export const AVSOXSEG8_EI8_V = 16883
+export const AVSOXSEG8_EI8_V: obj::As = 16883
 
-export const AVSOXSEG2_EI16_V = 16884
+export const AVSOXSEG2_EI16_V: obj::As = 16884
 
-export const AVSOXSEG3_EI16_V = 16885
+export const AVSOXSEG3_EI16_V: obj::As = 16885
 
-export const AVSOXSEG4_EI16_V = 16886
+export const AVSOXSEG4_EI16_V: obj::As = 16886
 
-export const AVSOXSEG5_EI16_V = 16887
+export const AVSOXSEG5_EI16_V: obj::As = 16887
 
-export const AVSOXSEG6_EI16_V = 16888
+export const AVSOXSEG6_EI16_V: obj::As = 16888
 
-export const AVSOXSEG7_EI16_V = 16889
+export const AVSOXSEG7_EI16_V: obj::As = 16889
 
-export const AVSOXSEG8_EI16_V = 16890
+export const AVSOXSEG8_EI16_V: obj::As = 16890
 
-export const AVSOXSEG2_EI32_V = 16891
+export const AVSOXSEG2_EI32_V: obj::As = 16891
 
-export const AVSOXSEG3_EI32_V = 16892
+export const AVSOXSEG3_EI32_V: obj::As = 16892
 
-export const AVSOXSEG4_EI32_V = 16893
+export const AVSOXSEG4_EI32_V: obj::As = 16893
 
-export const AVSOXSEG5_EI32_V = 16894
+export const AVSOXSEG5_EI32_V: obj::As = 16894
 
-export const AVSOXSEG6_EI32_V = 16895
+export const AVSOXSEG6_EI32_V: obj::As = 16895
 
-export const AVSOXSEG7_EI32_V = 16896
+export const AVSOXSEG7_EI32_V: obj::As = 16896
 
-export const AVSOXSEG8_EI32_V = 16897
+export const AVSOXSEG8_EI32_V: obj::As = 16897
 
-export const AVSOXSEG2_EI64_V = 16898
+export const AVSOXSEG2_EI64_V: obj::As = 16898
 
-export const AVSOXSEG3_EI64_V = 16899
+export const AVSOXSEG3_EI64_V: obj::As = 16899
 
-export const AVSOXSEG4_EI64_V = 16900
+export const AVSOXSEG4_EI64_V: obj::As = 16900
 
-export const AVSOXSEG5_EI64_V = 16901
+export const AVSOXSEG5_EI64_V: obj::As = 16901
 
-export const AVSOXSEG6_EI64_V = 16902
+export const AVSOXSEG6_EI64_V: obj::As = 16902
 
-export const AVSOXSEG7_EI64_V = 16903
+export const AVSOXSEG7_EI64_V: obj::As = 16903
 
-export const AVSOXSEG8_EI64_V = 16904
+export const AVSOXSEG8_EI64_V: obj::As = 16904
 
-export const AVLUXSEG2_EI8_V = 16905
+export const AVLUXSEG2_EI8_V: obj::As = 16905
 
-export const AVLUXSEG3_EI8_V = 16906
+export const AVLUXSEG3_EI8_V: obj::As = 16906
 
-export const AVLUXSEG4_EI8_V = 16907
+export const AVLUXSEG4_EI8_V: obj::As = 16907
 
-export const AVLUXSEG5_EI8_V = 16908
+export const AVLUXSEG5_EI8_V: obj::As = 16908
 
-export const AVLUXSEG6_EI8_V = 16909
+export const AVLUXSEG6_EI8_V: obj::As = 16909
 
-export const AVLUXSEG7_EI8_V = 16910
+export const AVLUXSEG7_EI8_V: obj::As = 16910
 
-export const AVLUXSEG8_EI8_V = 16911
+export const AVLUXSEG8_EI8_V: obj::As = 16911
 
-export const AVLUXSEG2_EI16_V = 16912
+export const AVLUXSEG2_EI16_V: obj::As = 16912
 
-export const AVLUXSEG3_EI16_V = 16913
+export const AVLUXSEG3_EI16_V: obj::As = 16913
 
-export const AVLUXSEG4_EI16_V = 16914
+export const AVLUXSEG4_EI16_V: obj::As = 16914
 
-export const AVLUXSEG5_EI16_V = 16915
+export const AVLUXSEG5_EI16_V: obj::As = 16915
 
-export const AVLUXSEG6_EI16_V = 16916
+export const AVLUXSEG6_EI16_V: obj::As = 16916
 
-export const AVLUXSEG7_EI16_V = 16917
+export const AVLUXSEG7_EI16_V: obj::As = 16917
 
-export const AVLUXSEG8_EI16_V = 16918
+export const AVLUXSEG8_EI16_V: obj::As = 16918
 
-export const AVLUXSEG2_EI32_V = 16919
+export const AVLUXSEG2_EI32_V: obj::As = 16919
 
-export const AVLUXSEG3_EI32_V = 16920
+export const AVLUXSEG3_EI32_V: obj::As = 16920
 
-export const AVLUXSEG4_EI32_V = 16921
+export const AVLUXSEG4_EI32_V: obj::As = 16921
 
-export const AVLUXSEG5_EI32_V = 16922
+export const AVLUXSEG5_EI32_V: obj::As = 16922
 
-export const AVLUXSEG6_EI32_V = 16923
+export const AVLUXSEG6_EI32_V: obj::As = 16923
 
-export const AVLUXSEG7_EI32_V = 16924
+export const AVLUXSEG7_EI32_V: obj::As = 16924
 
-export const AVLUXSEG8_EI32_V = 16925
+export const AVLUXSEG8_EI32_V: obj::As = 16925
 
-export const AVLUXSEG2_EI64_V = 16926
+export const AVLUXSEG2_EI64_V: obj::As = 16926
 
-export const AVLUXSEG3_EI64_V = 16927
+export const AVLUXSEG3_EI64_V: obj::As = 16927
 
-export const AVLUXSEG4_EI64_V = 16928
+export const AVLUXSEG4_EI64_V: obj::As = 16928
 
-export const AVLUXSEG5_EI64_V = 16929
+export const AVLUXSEG5_EI64_V: obj::As = 16929
 
-export const AVLUXSEG6_EI64_V = 16930
+export const AVLUXSEG6_EI64_V: obj::As = 16930
 
-export const AVLUXSEG7_EI64_V = 16931
+export const AVLUXSEG7_EI64_V: obj::As = 16931
 
-export const AVLUXSEG8_EI64_V = 16932
+export const AVLUXSEG8_EI64_V: obj::As = 16932
 
-export const AVSUXSEG2_EI8_V = 16933
+export const AVSUXSEG2_EI8_V: obj::As = 16933
 
-export const AVSUXSEG3_EI8_V = 16934
+export const AVSUXSEG3_EI8_V: obj::As = 16934
 
-export const AVSUXSEG4_EI8_V = 16935
+export const AVSUXSEG4_EI8_V: obj::As = 16935
 
-export const AVSUXSEG5_EI8_V = 16936
+export const AVSUXSEG5_EI8_V: obj::As = 16936
 
-export const AVSUXSEG6_EI8_V = 16937
+export const AVSUXSEG6_EI8_V: obj::As = 16937
 
-export const AVSUXSEG7_EI8_V = 16938
+export const AVSUXSEG7_EI8_V: obj::As = 16938
 
-export const AVSUXSEG8_EI8_V = 16939
+export const AVSUXSEG8_EI8_V: obj::As = 16939
 
-export const AVSUXSEG2_EI16_V = 16940
+export const AVSUXSEG2_EI16_V: obj::As = 16940
 
-export const AVSUXSEG3_EI16_V = 16941
+export const AVSUXSEG3_EI16_V: obj::As = 16941
 
-export const AVSUXSEG4_EI16_V = 16942
+export const AVSUXSEG4_EI16_V: obj::As = 16942
 
-export const AVSUXSEG5_EI16_V = 16943
+export const AVSUXSEG5_EI16_V: obj::As = 16943
 
-export const AVSUXSEG6_EI16_V = 16944
+export const AVSUXSEG6_EI16_V: obj::As = 16944
 
-export const AVSUXSEG7_EI16_V = 16945
+export const AVSUXSEG7_EI16_V: obj::As = 16945
 
-export const AVSUXSEG8_EI16_V = 16946
+export const AVSUXSEG8_EI16_V: obj::As = 16946
 
-export const AVSUXSEG2_EI32_V = 16947
+export const AVSUXSEG2_EI32_V: obj::As = 16947
 
-export const AVSUXSEG3_EI32_V = 16948
+export const AVSUXSEG3_EI32_V: obj::As = 16948
 
-export const AVSUXSEG4_EI32_V = 16949
+export const AVSUXSEG4_EI32_V: obj::As = 16949
 
-export const AVSUXSEG5_EI32_V = 16950
+export const AVSUXSEG5_EI32_V: obj::As = 16950
 
-export const AVSUXSEG6_EI32_V = 16951
+export const AVSUXSEG6_EI32_V: obj::As = 16951
 
-export const AVSUXSEG7_EI32_V = 16952
+export const AVSUXSEG7_EI32_V: obj::As = 16952
 
-export const AVSUXSEG8_EI32_V = 16953
+export const AVSUXSEG8_EI32_V: obj::As = 16953
 
-export const AVSUXSEG2_EI64_V = 16954
+export const AVSUXSEG2_EI64_V: obj::As = 16954
 
-export const AVSUXSEG3_EI64_V = 16955
+export const AVSUXSEG3_EI64_V: obj::As = 16955
 
-export const AVSUXSEG4_EI64_V = 16956
+export const AVSUXSEG4_EI64_V: obj::As = 16956
 
-export const AVSUXSEG5_EI64_V = 16957
+export const AVSUXSEG5_EI64_V: obj::As = 16957
 
-export const AVSUXSEG6_EI64_V = 16958
+export const AVSUXSEG6_EI64_V: obj::As = 16958
 
-export const AVSUXSEG7_EI64_V = 16959
+export const AVSUXSEG7_EI64_V: obj::As = 16959
 
-export const AVSUXSEG8_EI64_V = 16960
+export const AVSUXSEG8_EI64_V: obj::As = 16960
 
 // 31.7.9: Vector Load/Store Whole Register Instructions
-export const AVL1_RE8_V = 16961
+export const AVL1_RE8_V: obj::As = 16961
 
-export const AVL1_RE16_V = 16962
+export const AVL1_RE16_V: obj::As = 16962
 
-export const AVL1_RE32_V = 16963
+export const AVL1_RE32_V: obj::As = 16963
 
-export const AVL1_RE64_V = 16964
+export const AVL1_RE64_V: obj::As = 16964
 
-export const AVL2_RE8_V = 16965
+export const AVL2_RE8_V: obj::As = 16965
 
-export const AVL2_RE16_V = 16966
+export const AVL2_RE16_V: obj::As = 16966
 
-export const AVL2_RE32_V = 16967
+export const AVL2_RE32_V: obj::As = 16967
 
-export const AVL2_RE64_V = 16968
+export const AVL2_RE64_V: obj::As = 16968
 
-export const AVL4_RE8_V = 16969
+export const AVL4_RE8_V: obj::As = 16969
 
-export const AVL4_RE16_V = 16970
+export const AVL4_RE16_V: obj::As = 16970
 
-export const AVL4_RE32_V = 16971
+export const AVL4_RE32_V: obj::As = 16971
 
-export const AVL4_RE64_V = 16972
+export const AVL4_RE64_V: obj::As = 16972
 
-export const AVL8_RE8_V = 16973
+export const AVL8_RE8_V: obj::As = 16973
 
-export const AVL8_RE16_V = 16974
+export const AVL8_RE16_V: obj::As = 16974
 
-export const AVL8_RE32_V = 16975
+export const AVL8_RE32_V: obj::As = 16975
 
-export const AVL8_RE64_V = 16976
+export const AVL8_RE64_V: obj::As = 16976
 
-export const AVS1_RV = 16977
+export const AVS1_RV: obj::As = 16977
 
-export const AVS2_RV = 16978
+export const AVS2_RV: obj::As = 16978
 
-export const AVS4_RV = 16979
+export const AVS4_RV: obj::As = 16979
 
-export const AVS8_RV = 16980
+export const AVS8_RV: obj::As = 16980
 
 // 31.11.1: Vector Single-Width Integer Add and Subtract
-export const AVADDVV = 16981
+export const AVADDVV: obj::As = 16981
 
-export const AVADDVX = 16982
+export const AVADDVX: obj::As = 16982
 
-export const AVADDVI = 16983
+export const AVADDVI: obj::As = 16983
 
-export const AVSUBVV = 16984
+export const AVSUBVV: obj::As = 16984
 
-export const AVSUBVX = 16985
+export const AVSUBVX: obj::As = 16985
 
-export const AVRSUBVX = 16986
+export const AVRSUBVX: obj::As = 16986
 
-export const AVRSUBVI = 16987
+export const AVRSUBVI: obj::As = 16987
 
 // 31.11.2: Vector Widening Integer Add/Subtract
-export const AVWADDUVV = 16988
+export const AVWADDUVV: obj::As = 16988
 
-export const AVWADDUVX = 16989
+export const AVWADDUVX: obj::As = 16989
 
-export const AVWSUBUVV = 16990
+export const AVWSUBUVV: obj::As = 16990
 
-export const AVWSUBUVX = 16991
+export const AVWSUBUVX: obj::As = 16991
 
-export const AVWADDVV = 16992
+export const AVWADDVV: obj::As = 16992
 
-export const AVWADDVX = 16993
+export const AVWADDVX: obj::As = 16993
 
-export const AVWSUBVV = 16994
+export const AVWSUBVV: obj::As = 16994
 
-export const AVWSUBVX = 16995
+export const AVWSUBVX: obj::As = 16995
 
-export const AVWADDUWV = 16996
+export const AVWADDUWV: obj::As = 16996
 
-export const AVWADDUWX = 16997
+export const AVWADDUWX: obj::As = 16997
 
-export const AVWSUBUWV = 16998
+export const AVWSUBUWV: obj::As = 16998
 
-export const AVWSUBUWX = 16999
+export const AVWSUBUWX: obj::As = 16999
 
-export const AVWADDWV = 17000
+export const AVWADDWV: obj::As = 17000
 
-export const AVWADDWX = 17001
+export const AVWADDWX: obj::As = 17001
 
-export const AVWSUBWV = 17002
+export const AVWSUBWV: obj::As = 17002
 
-export const AVWSUBWX = 17003
+export const AVWSUBWX: obj::As = 17003
 
 // 31.11.3: Vector Integer Extension
-export const AVZEXTVF2 = 17004
+export const AVZEXTVF2: obj::As = 17004
 
-export const AVSEXTVF2 = 17005
+export const AVSEXTVF2: obj::As = 17005
 
-export const AVZEXTVF4 = 17006
+export const AVZEXTVF4: obj::As = 17006
 
-export const AVSEXTVF4 = 17007
+export const AVSEXTVF4: obj::As = 17007
 
-export const AVZEXTVF8 = 17008
+export const AVZEXTVF8: obj::As = 17008
 
-export const AVSEXTVF8 = 17009
+export const AVSEXTVF8: obj::As = 17009
 
 // 31.11.4: Vector Integer Add-with-Carry / Subtract-with-Borrow Instructions
-export const AVADCVVM = 17010
+export const AVADCVVM: obj::As = 17010
 
-export const AVADCVXM = 17011
+export const AVADCVXM: obj::As = 17011
 
-export const AVADCVIM = 17012
+export const AVADCVIM: obj::As = 17012
 
-export const AVMADCVVM = 17013
+export const AVMADCVVM: obj::As = 17013
 
-export const AVMADCVXM = 17014
+export const AVMADCVXM: obj::As = 17014
 
-export const AVMADCVIM = 17015
+export const AVMADCVIM: obj::As = 17015
 
-export const AVMADCVV = 17016
+export const AVMADCVV: obj::As = 17016
 
-export const AVMADCVX = 17017
+export const AVMADCVX: obj::As = 17017
 
-export const AVMADCVI = 17018
+export const AVMADCVI: obj::As = 17018
 
-export const AVSBCVVM = 17019
+export const AVSBCVVM: obj::As = 17019
 
-export const AVSBCVXM = 17020
+export const AVSBCVXM: obj::As = 17020
 
-export const AVMSBCVVM = 17021
+export const AVMSBCVVM: obj::As = 17021
 
-export const AVMSBCVXM = 17022
+export const AVMSBCVXM: obj::As = 17022
 
-export const AVMSBCVV = 17023
+export const AVMSBCVV: obj::As = 17023
 
-export const AVMSBCVX = 17024
+export const AVMSBCVX: obj::As = 17024
 
 // 31.11.5: Vector Bitwise Logical Instructions
-export const AVANDVV = 17025
+export const AVANDVV: obj::As = 17025
 
-export const AVANDVX = 17026
+export const AVANDVX: obj::As = 17026
 
-export const AVANDVI = 17027
+export const AVANDVI: obj::As = 17027
 
-export const AVORVV = 17028
+export const AVORVV: obj::As = 17028
 
-export const AVORVX = 17029
+export const AVORVX: obj::As = 17029
 
-export const AVORVI = 17030
+export const AVORVI: obj::As = 17030
 
-export const AVXORVV = 17031
+export const AVXORVV: obj::As = 17031
 
-export const AVXORVX = 17032
+export const AVXORVX: obj::As = 17032
 
-export const AVXORVI = 17033
+export const AVXORVI: obj::As = 17033
 
 // 31.11.6: Vector Single-Width Shift Instructions
-export const AVSLLVV = 17034
+export const AVSLLVV: obj::As = 17034
 
-export const AVSLLVX = 17035
+export const AVSLLVX: obj::As = 17035
 
-export const AVSLLVI = 17036
+export const AVSLLVI: obj::As = 17036
 
-export const AVSRLVV = 17037
+export const AVSRLVV: obj::As = 17037
 
-export const AVSRLVX = 17038
+export const AVSRLVX: obj::As = 17038
 
-export const AVSRLVI = 17039
+export const AVSRLVI: obj::As = 17039
 
-export const AVSRAVV = 17040
+export const AVSRAVV: obj::As = 17040
 
-export const AVSRAVX = 17041
+export const AVSRAVX: obj::As = 17041
 
-export const AVSRAVI = 17042
+export const AVSRAVI: obj::As = 17042
 
 // 31.11.7: Vector Narrowing Integer Right Shift Instructions
-export const AVNSRLWV = 17043
+export const AVNSRLWV: obj::As = 17043
 
-export const AVNSRLWX = 17044
+export const AVNSRLWX: obj::As = 17044
 
-export const AVNSRLWI = 17045
+export const AVNSRLWI: obj::As = 17045
 
-export const AVNSRAWV = 17046
+export const AVNSRAWV: obj::As = 17046
 
-export const AVNSRAWX = 17047
+export const AVNSRAWX: obj::As = 17047
 
-export const AVNSRAWI = 17048
+export const AVNSRAWI: obj::As = 17048
 
 // 31.11.8: Vector Integer Compare Instructions
-export const AVMSEQVV = 17049
+export const AVMSEQVV: obj::As = 17049
 
-export const AVMSEQVX = 17050
+export const AVMSEQVX: obj::As = 17050
 
-export const AVMSEQVI = 17051
+export const AVMSEQVI: obj::As = 17051
 
-export const AVMSNEVV = 17052
+export const AVMSNEVV: obj::As = 17052
 
-export const AVMSNEVX = 17053
+export const AVMSNEVX: obj::As = 17053
 
-export const AVMSNEVI = 17054
+export const AVMSNEVI: obj::As = 17054
 
-export const AVMSLTUVV = 17055
+export const AVMSLTUVV: obj::As = 17055
 
-export const AVMSLTUVX = 17056
+export const AVMSLTUVX: obj::As = 17056
 
-export const AVMSLTVV = 17057
+export const AVMSLTVV: obj::As = 17057
 
-export const AVMSLTVX = 17058
+export const AVMSLTVX: obj::As = 17058
 
-export const AVMSLEUVV = 17059
+export const AVMSLEUVV: obj::As = 17059
 
-export const AVMSLEUVX = 17060
+export const AVMSLEUVX: obj::As = 17060
 
-export const AVMSLEUVI = 17061
+export const AVMSLEUVI: obj::As = 17061
 
-export const AVMSLEVV = 17062
+export const AVMSLEVV: obj::As = 17062
 
-export const AVMSLEVX = 17063
+export const AVMSLEVX: obj::As = 17063
 
-export const AVMSLEVI = 17064
+export const AVMSLEVI: obj::As = 17064
 
-export const AVMSGTUVX = 17065
+export const AVMSGTUVX: obj::As = 17065
 
-export const AVMSGTUVI = 17066
+export const AVMSGTUVI: obj::As = 17066
 
-export const AVMSGTVX = 17067
+export const AVMSGTVX: obj::As = 17067
 
-export const AVMSGTVI = 17068
+export const AVMSGTVI: obj::As = 17068
 
 // 31.11.9: Vector Integer Min/Max Instructions
-export const AVMINUVV = 17069
+export const AVMINUVV: obj::As = 17069
 
-export const AVMINUVX = 17070
+export const AVMINUVX: obj::As = 17070
 
-export const AVMINVV = 17071
+export const AVMINVV: obj::As = 17071
 
-export const AVMINVX = 17072
+export const AVMINVX: obj::As = 17072
 
-export const AVMAXUVV = 17073
+export const AVMAXUVV: obj::As = 17073
 
-export const AVMAXUVX = 17074
+export const AVMAXUVX: obj::As = 17074
 
-export const AVMAXVV = 17075
+export const AVMAXVV: obj::As = 17075
 
-export const AVMAXVX = 17076
+export const AVMAXVX: obj::As = 17076
 
 // 31.11.10: Vector Single-Width Integer Multiply Instructions
-export const AVMULVV = 17077
+export const AVMULVV: obj::As = 17077
 
-export const AVMULVX = 17078
+export const AVMULVX: obj::As = 17078
 
-export const AVMULHVV = 17079
+export const AVMULHVV: obj::As = 17079
 
-export const AVMULHVX = 17080
+export const AVMULHVX: obj::As = 17080
 
-export const AVMULHUVV = 17081
+export const AVMULHUVV: obj::As = 17081
 
-export const AVMULHUVX = 17082
+export const AVMULHUVX: obj::As = 17082
 
-export const AVMULHSUVV = 17083
+export const AVMULHSUVV: obj::As = 17083
 
-export const AVMULHSUVX = 17084
+export const AVMULHSUVX: obj::As = 17084
 
 // 31.11.11: Vector Integer Divide Instructions
-export const AVDIVUVV = 17085
+export const AVDIVUVV: obj::As = 17085
 
-export const AVDIVUVX = 17086
+export const AVDIVUVX: obj::As = 17086
 
-export const AVDIVVV = 17087
+export const AVDIVVV: obj::As = 17087
 
-export const AVDIVVX = 17088
+export const AVDIVVX: obj::As = 17088
 
-export const AVREMUVV = 17089
+export const AVREMUVV: obj::As = 17089
 
-export const AVREMUVX = 17090
+export const AVREMUVX: obj::As = 17090
 
-export const AVREMVV = 17091
+export const AVREMVV: obj::As = 17091
 
-export const AVREMVX = 17092
+export const AVREMVX: obj::As = 17092
 
 // 31.11.12: Vector Widening Integer Multiply Instructions
-export const AVWMULVV = 17093
+export const AVWMULVV: obj::As = 17093
 
-export const AVWMULVX = 17094
+export const AVWMULVX: obj::As = 17094
 
-export const AVWMULUVV = 17095
+export const AVWMULUVV: obj::As = 17095
 
-export const AVWMULUVX = 17096
+export const AVWMULUVX: obj::As = 17096
 
-export const AVWMULSUVV = 17097
+export const AVWMULSUVV: obj::As = 17097
 
-export const AVWMULSUVX = 17098
+export const AVWMULSUVX: obj::As = 17098
 
 // 31.11.13: Vector Single-Width Integer Multiply-Add Instructions
-export const AVMACCVV = 17099
+export const AVMACCVV: obj::As = 17099
 
-export const AVMACCVX = 17100
+export const AVMACCVX: obj::As = 17100
 
-export const AVNMSACVV = 17101
+export const AVNMSACVV: obj::As = 17101
 
-export const AVNMSACVX = 17102
+export const AVNMSACVX: obj::As = 17102
 
-export const AVMADDVV = 17103
+export const AVMADDVV: obj::As = 17103
 
-export const AVMADDVX = 17104
+export const AVMADDVX: obj::As = 17104
 
-export const AVNMSUBVV = 17105
+export const AVNMSUBVV: obj::As = 17105
 
-export const AVNMSUBVX = 17106
+export const AVNMSUBVX: obj::As = 17106
 
 // 31.11.14: Vector Widening Integer Multiply-Add Instructions
-export const AVWMACCUVV = 17107
+export const AVWMACCUVV: obj::As = 17107
 
-export const AVWMACCUVX = 17108
+export const AVWMACCUVX: obj::As = 17108
 
-export const AVWMACCVV = 17109
+export const AVWMACCVV: obj::As = 17109
 
-export const AVWMACCVX = 17110
+export const AVWMACCVX: obj::As = 17110
 
-export const AVWMACCSUVV = 17111
+export const AVWMACCSUVV: obj::As = 17111
 
-export const AVWMACCSUVX = 17112
+export const AVWMACCSUVX: obj::As = 17112
 
-export const AVWMACCUSVX = 17113
+export const AVWMACCUSVX: obj::As = 17113
 
 // 31.11.15: Vector Integer Merge Instructions
-export const AVMERGEVVM = 17114
+export const AVMERGEVVM: obj::As = 17114
 
-export const AVMERGEVXM = 17115
+export const AVMERGEVXM: obj::As = 17115
 
-export const AVMERGEVIM = 17116
+export const AVMERGEVIM: obj::As = 17116
 
 // 31.11.16: Vector Integer Move Instructions
-export const AVMVVV = 17117
+export const AVMVVV: obj::As = 17117
 
-export const AVMVVX = 17118
+export const AVMVVX: obj::As = 17118
 
-export const AVMVVI = 17119
+export const AVMVVI: obj::As = 17119
 
 // 31.12.1: Vector Single-Width Saturating Add and Subtract
-export const AVSADDUVV = 17120
+export const AVSADDUVV: obj::As = 17120
 
-export const AVSADDUVX = 17121
+export const AVSADDUVX: obj::As = 17121
 
-export const AVSADDUVI = 17122
+export const AVSADDUVI: obj::As = 17122
 
-export const AVSADDVV = 17123
+export const AVSADDVV: obj::As = 17123
 
-export const AVSADDVX = 17124
+export const AVSADDVX: obj::As = 17124
 
-export const AVSADDVI = 17125
+export const AVSADDVI: obj::As = 17125
 
-export const AVSSUBUVV = 17126
+export const AVSSUBUVV: obj::As = 17126
 
-export const AVSSUBUVX = 17127
+export const AVSSUBUVX: obj::As = 17127
 
-export const AVSSUBVV = 17128
+export const AVSSUBVV: obj::As = 17128
 
-export const AVSSUBVX = 17129
+export const AVSSUBVX: obj::As = 17129
 
 // 31.12.2: Vector Single-Width Averaging Add and Subtract
-export const AVAADDUVV = 17130
+export const AVAADDUVV: obj::As = 17130
 
-export const AVAADDUVX = 17131
+export const AVAADDUVX: obj::As = 17131
 
-export const AVAADDVV = 17132
+export const AVAADDVV: obj::As = 17132
 
-export const AVAADDVX = 17133
+export const AVAADDVX: obj::As = 17133
 
-export const AVASUBUVV = 17134
+export const AVASUBUVV: obj::As = 17134
 
-export const AVASUBUVX = 17135
+export const AVASUBUVX: obj::As = 17135
 
-export const AVASUBVV = 17136
+export const AVASUBVV: obj::As = 17136
 
-export const AVASUBVX = 17137
+export const AVASUBVX: obj::As = 17137
 
 // 31.12.3: Vector Single-Width Fractional Multiply with Rounding and Saturation
-export const AVSMULVV = 17138
+export const AVSMULVV: obj::As = 17138
 
-export const AVSMULVX = 17139
+export const AVSMULVX: obj::As = 17139
 
 // 31.12.4: Vector Single-Width Scaling Shift Instructions
-export const AVSSRLVV = 17140
+export const AVSSRLVV: obj::As = 17140
 
-export const AVSSRLVX = 17141
+export const AVSSRLVX: obj::As = 17141
 
-export const AVSSRLVI = 17142
+export const AVSSRLVI: obj::As = 17142
 
-export const AVSSRAVV = 17143
+export const AVSSRAVV: obj::As = 17143
 
-export const AVSSRAVX = 17144
+export const AVSSRAVX: obj::As = 17144
 
-export const AVSSRAVI = 17145
+export const AVSSRAVI: obj::As = 17145
 
 // 31.12.5: Vector Narrowing Fixed-Point Clip Instructions
-export const AVNCLIPUWV = 17146
+export const AVNCLIPUWV: obj::As = 17146
 
-export const AVNCLIPUWX = 17147
+export const AVNCLIPUWX: obj::As = 17147
 
-export const AVNCLIPUWI = 17148
+export const AVNCLIPUWI: obj::As = 17148
 
-export const AVNCLIPWV = 17149
+export const AVNCLIPWV: obj::As = 17149
 
-export const AVNCLIPWX = 17150
+export const AVNCLIPWX: obj::As = 17150
 
-export const AVNCLIPWI = 17151
+export const AVNCLIPWI: obj::As = 17151
 
 // 31.13.2: Vector Single-Width Floating-Point Add/Subtract Instructions
-export const AVFADDVV = 17152
+export const AVFADDVV: obj::As = 17152
 
-export const AVFADDVF = 17153
+export const AVFADDVF: obj::As = 17153
 
-export const AVFSUBVV = 17154
+export const AVFSUBVV: obj::As = 17154
 
-export const AVFSUBVF = 17155
+export const AVFSUBVF: obj::As = 17155
 
-export const AVFRSUBVF = 17156
+export const AVFRSUBVF: obj::As = 17156
 
 // 31.13.3: Vector Widening Floating-Point Add/Subtract Instructions
-export const AVFWADDVV = 17157
+export const AVFWADDVV: obj::As = 17157
 
-export const AVFWADDVF = 17158
+export const AVFWADDVF: obj::As = 17158
 
-export const AVFWSUBVV = 17159
+export const AVFWSUBVV: obj::As = 17159
 
-export const AVFWSUBVF = 17160
+export const AVFWSUBVF: obj::As = 17160
 
-export const AVFWADDWV = 17161
+export const AVFWADDWV: obj::As = 17161
 
-export const AVFWADDWF = 17162
+export const AVFWADDWF: obj::As = 17162
 
-export const AVFWSUBWV = 17163
+export const AVFWSUBWV: obj::As = 17163
 
-export const AVFWSUBWF = 17164
+export const AVFWSUBWF: obj::As = 17164
 
 // 31.13.4: Vector Single-Width Floating-Point Multiply/Divide Instructions
-export const AVFMULVV = 17165
+export const AVFMULVV: obj::As = 17165
 
-export const AVFMULVF = 17166
+export const AVFMULVF: obj::As = 17166
 
-export const AVFDIVVV = 17167
+export const AVFDIVVV: obj::As = 17167
 
-export const AVFDIVVF = 17168
+export const AVFDIVVF: obj::As = 17168
 
-export const AVFRDIVVF = 17169
+export const AVFRDIVVF: obj::As = 17169
 
 // 31.13.5: Vector Widening Floating-Point Multiply
-export const AVFWMULVV = 17170
+export const AVFWMULVV: obj::As = 17170
 
-export const AVFWMULVF = 17171
+export const AVFWMULVF: obj::As = 17171
 
 // 31.13.6: Vector Single-Width Floating-Point Fused Multiply-Add Instructions
-export const AVFMACCVV = 17172
+export const AVFMACCVV: obj::As = 17172
 
-export const AVFMACCVF = 17173
+export const AVFMACCVF: obj::As = 17173
 
-export const AVFNMACCVV = 17174
+export const AVFNMACCVV: obj::As = 17174
 
-export const AVFNMACCVF = 17175
+export const AVFNMACCVF: obj::As = 17175
 
-export const AVFMSACVV = 17176
+export const AVFMSACVV: obj::As = 17176
 
-export const AVFMSACVF = 17177
+export const AVFMSACVF: obj::As = 17177
 
-export const AVFNMSACVV = 17178
+export const AVFNMSACVV: obj::As = 17178
 
-export const AVFNMSACVF = 17179
+export const AVFNMSACVF: obj::As = 17179
 
-export const AVFMADDVV = 17180
+export const AVFMADDVV: obj::As = 17180
 
-export const AVFMADDVF = 17181
+export const AVFMADDVF: obj::As = 17181
 
-export const AVFNMADDVV = 17182
+export const AVFNMADDVV: obj::As = 17182
 
-export const AVFNMADDVF = 17183
+export const AVFNMADDVF: obj::As = 17183
 
-export const AVFMSUBVV = 17184
+export const AVFMSUBVV: obj::As = 17184
 
-export const AVFMSUBVF = 17185
+export const AVFMSUBVF: obj::As = 17185
 
-export const AVFNMSUBVV = 17186
+export const AVFNMSUBVV: obj::As = 17186
 
-export const AVFNMSUBVF = 17187
+export const AVFNMSUBVF: obj::As = 17187
 
 // 31.13.7: Vector Widening Floating-Point Fused Multiply-Add Instructions
-export const AVFWMACCVV = 17188
+export const AVFWMACCVV: obj::As = 17188
 
-export const AVFWMACCVF = 17189
+export const AVFWMACCVF: obj::As = 17189
 
-export const AVFWNMACCVV = 17190
+export const AVFWNMACCVV: obj::As = 17190
 
-export const AVFWNMACCVF = 17191
+export const AVFWNMACCVF: obj::As = 17191
 
-export const AVFWMSACVV = 17192
+export const AVFWMSACVV: obj::As = 17192
 
-export const AVFWMSACVF = 17193
+export const AVFWMSACVF: obj::As = 17193
 
-export const AVFWNMSACVV = 17194
+export const AVFWNMSACVV: obj::As = 17194
 
-export const AVFWNMSACVF = 17195
+export const AVFWNMSACVF: obj::As = 17195
 
 // 31.13.8: Vector Floating-Point Square-Root Instruction
-export const AVFSQRTV = 17196
+export const AVFSQRTV: obj::As = 17196
 
 // 31.13.9: Vector Floating-Point Reciprocal Square-Root Estimate Instruction
-export const AVFRSQRT7_V = 17197
+export const AVFRSQRT7_V: obj::As = 17197
 
 // 31.13.10: Vector Floating-Point Reciprocal Estimate Instruction
-export const AVFREC7_V = 17198
+export const AVFREC7_V: obj::As = 17198
 
 // 31.13.11: Vector Floating-Point MIN/MAX Instructions
-export const AVFMINVV = 17199
+export const AVFMINVV: obj::As = 17199
 
-export const AVFMINVF = 17200
+export const AVFMINVF: obj::As = 17200
 
-export const AVFMAXVV = 17201
+export const AVFMAXVV: obj::As = 17201
 
-export const AVFMAXVF = 17202
+export const AVFMAXVF: obj::As = 17202
 
 // 31.13.12: Vector Floating-Point Sign-Injection Instructions
-export const AVFSGNJVV = 17203
+export const AVFSGNJVV: obj::As = 17203
 
-export const AVFSGNJVF = 17204
+export const AVFSGNJVF: obj::As = 17204
 
-export const AVFSGNJNVV = 17205
+export const AVFSGNJNVV: obj::As = 17205
 
-export const AVFSGNJNVF = 17206
+export const AVFSGNJNVF: obj::As = 17206
 
-export const AVFSGNJXVV = 17207
+export const AVFSGNJXVV: obj::As = 17207
 
-export const AVFSGNJXVF = 17208
+export const AVFSGNJXVF: obj::As = 17208
 
 // 31.13.13: Vector Floating-Point Compare Instructions
-export const AVMFEQVV = 17209
+export const AVMFEQVV: obj::As = 17209
 
-export const AVMFEQVF = 17210
+export const AVMFEQVF: obj::As = 17210
 
-export const AVMFNEVV = 17211
+export const AVMFNEVV: obj::As = 17211
 
-export const AVMFNEVF = 17212
+export const AVMFNEVF: obj::As = 17212
 
-export const AVMFLTVV = 17213
+export const AVMFLTVV: obj::As = 17213
 
-export const AVMFLTVF = 17214
+export const AVMFLTVF: obj::As = 17214
 
-export const AVMFLEVV = 17215
+export const AVMFLEVV: obj::As = 17215
 
-export const AVMFLEVF = 17216
+export const AVMFLEVF: obj::As = 17216
 
-export const AVMFGTVF = 17217
+export const AVMFGTVF: obj::As = 17217
 
-export const AVMFGEVF = 17218
+export const AVMFGEVF: obj::As = 17218
 
 // 31.13.14: Vector Floating-Point Classify Instruction
-export const AVFCLASSV = 17219
+export const AVFCLASSV: obj::As = 17219
 
 // 31.13.15: Vector Floating-Point Merge Instruction
-export const AVFMERGEVFM = 17220
+export const AVFMERGEVFM: obj::As = 17220
 
 // 31.13.16: Vector Floating-Point Move Instruction
-export const AVFMVVF = 17221
+export const AVFMVVF: obj::As = 17221
 
 // 31.13.17: Single-Width Floating-Point/Integer Type-Convert Instructions
-export const AVFCVTXUFV = 17222
+export const AVFCVTXUFV: obj::As = 17222
 
-export const AVFCVTXFV = 17223
+export const AVFCVTXFV: obj::As = 17223
 
-export const AVFCVTRTZXUFV = 17224
+export const AVFCVTRTZXUFV: obj::As = 17224
 
-export const AVFCVTRTZXFV = 17225
+export const AVFCVTRTZXFV: obj::As = 17225
 
-export const AVFCVTFXUV = 17226
+export const AVFCVTFXUV: obj::As = 17226
 
-export const AVFCVTFXV = 17227
+export const AVFCVTFXV: obj::As = 17227
 
 // 31.13.18: Widening Floating-Point/Integer Type-Convert Instructions
-export const AVFWCVTXUFV = 17228
+export const AVFWCVTXUFV: obj::As = 17228
 
-export const AVFWCVTXFV = 17229
+export const AVFWCVTXFV: obj::As = 17229
 
-export const AVFWCVTRTZXUFV = 17230
+export const AVFWCVTRTZXUFV: obj::As = 17230
 
-export const AVFWCVTRTZXFV = 17231
+export const AVFWCVTRTZXFV: obj::As = 17231
 
-export const AVFWCVTFXUV = 17232
+export const AVFWCVTFXUV: obj::As = 17232
 
-export const AVFWCVTFXV = 17233
+export const AVFWCVTFXV: obj::As = 17233
 
-export const AVFWCVTFFV = 17234
+export const AVFWCVTFFV: obj::As = 17234
 
 // 31.13.19: Narrowing Floating-Point/Integer Type-Convert Instructions
-export const AVFNCVTXUFW = 17235
+export const AVFNCVTXUFW: obj::As = 17235
 
-export const AVFNCVTXFW = 17236
+export const AVFNCVTXFW: obj::As = 17236
 
-export const AVFNCVTRTZXUFW = 17237
+export const AVFNCVTRTZXUFW: obj::As = 17237
 
-export const AVFNCVTRTZXFW = 17238
+export const AVFNCVTRTZXFW: obj::As = 17238
 
-export const AVFNCVTFXUW = 17239
+export const AVFNCVTFXUW: obj::As = 17239
 
-export const AVFNCVTFXW = 17240
+export const AVFNCVTFXW: obj::As = 17240
 
-export const AVFNCVTFFW = 17241
+export const AVFNCVTFFW: obj::As = 17241
 
-export const AVFNCVTRODFFW = 17242
+export const AVFNCVTRODFFW: obj::As = 17242
 
 // 31.14.1: Vector Single-Width Integer Reduction Instructions
-export const AVREDSUMVS = 17243
+export const AVREDSUMVS: obj::As = 17243
 
-export const AVREDMAXUVS = 17244
+export const AVREDMAXUVS: obj::As = 17244
 
-export const AVREDMAXVS = 17245
+export const AVREDMAXVS: obj::As = 17245
 
-export const AVREDMINUVS = 17246
+export const AVREDMINUVS: obj::As = 17246
 
-export const AVREDMINVS = 17247
+export const AVREDMINVS: obj::As = 17247
 
-export const AVREDANDVS = 17248
+export const AVREDANDVS: obj::As = 17248
 
-export const AVREDORVS = 17249
+export const AVREDORVS: obj::As = 17249
 
-export const AVREDXORVS = 17250
+export const AVREDXORVS: obj::As = 17250
 
 // 31.14.2: Vector Widening Integer Reduction Instructions
-export const AVWREDSUMUVS = 17251
+export const AVWREDSUMUVS: obj::As = 17251
 
-export const AVWREDSUMVS = 17252
+export const AVWREDSUMVS: obj::As = 17252
 
 // 31.14.3: Vector Single-Width Floating-Point Reduction Instructions
-export const AVFREDOSUMVS = 17253
+export const AVFREDOSUMVS: obj::As = 17253
 
-export const AVFREDUSUMVS = 17254
+export const AVFREDUSUMVS: obj::As = 17254
 
-export const AVFREDMAXVS = 17255
+export const AVFREDMAXVS: obj::As = 17255
 
-export const AVFREDMINVS = 17256
+export const AVFREDMINVS: obj::As = 17256
 
 // 31.14.4: Vector Widening Floating-Point Reduction Instructions
-export const AVFWREDOSUMVS = 17257
+export const AVFWREDOSUMVS: obj::As = 17257
 
-export const AVFWREDUSUMVS = 17258
+export const AVFWREDUSUMVS: obj::As = 17258
 
 // 31.15: Vector Mask Instructions
-export const AVMANDMM = 17259
+export const AVMANDMM: obj::As = 17259
 
-export const AVMNANDMM = 17260
+export const AVMNANDMM: obj::As = 17260
 
-export const AVMANDNMM = 17261
+export const AVMANDNMM: obj::As = 17261
 
-export const AVMXORMM = 17262
+export const AVMXORMM: obj::As = 17262
 
-export const AVMORMM = 17263
+export const AVMORMM: obj::As = 17263
 
-export const AVMNORMM = 17264
+export const AVMNORMM: obj::As = 17264
 
-export const AVMORNMM = 17265
+export const AVMORNMM: obj::As = 17265
 
-export const AVMXNORMM = 17266
+export const AVMXNORMM: obj::As = 17266
 
-export const AVCPOPM = 17267
+export const AVCPOPM: obj::As = 17267
 
-export const AVFIRSTM = 17268
+export const AVFIRSTM: obj::As = 17268
 
-export const AVMSBFM = 17269
+export const AVMSBFM: obj::As = 17269
 
-export const AVMSIFM = 17270
+export const AVMSIFM: obj::As = 17270
 
-export const AVMSOFM = 17271
+export const AVMSOFM: obj::As = 17271
 
-export const AVIOTAM = 17272
+export const AVIOTAM: obj::As = 17272
 
-export const AVIDV = 17273
+export const AVIDV: obj::As = 17273
 
 // 31.16.1: Integer Scalar Move Instructions
-export const AVMVXS = 17274
+export const AVMVXS: obj::As = 17274
 
-export const AVMVSX = 17275
+export const AVMVSX: obj::As = 17275
 
 // 31.16.2: Floating-Point Scalar Move Instructions
-export const AVFMVFS = 17276
+export const AVFMVFS: obj::As = 17276
 
-export const AVFMVSF = 17277
+export const AVFMVSF: obj::As = 17277
 
 // 31.16.3: Vector Slide Instructions
-export const AVSLIDEUPVX = 17278
+export const AVSLIDEUPVX: obj::As = 17278
 
-export const AVSLIDEUPVI = 17279
+export const AVSLIDEUPVI: obj::As = 17279
 
-export const AVSLIDEDOWNVX = 17280
+export const AVSLIDEDOWNVX: obj::As = 17280
 
-export const AVSLIDEDOWNVI = 17281
+export const AVSLIDEDOWNVI: obj::As = 17281
 
-export const AVSLIDE1_UPVX = 17282
+export const AVSLIDE1_UPVX: obj::As = 17282
 
-export const AVFSLIDE1_UPVF = 17283
+export const AVFSLIDE1_UPVF: obj::As = 17283
 
-export const AVSLIDE1_DOWNVX = 17284
+export const AVSLIDE1_DOWNVX: obj::As = 17284
 
-export const AVFSLIDE1_DOWNVF = 17285
+export const AVFSLIDE1_DOWNVF: obj::As = 17285
 
 // 31.16.4: Vector Register Gather Instructions
-export const AVRGATHERVV = 17286
+export const AVRGATHERVV: obj::As = 17286
 
-export const AVRGATHEREI16_VV = 17287
+export const AVRGATHEREI16_VV: obj::As = 17287
 
-export const AVRGATHERVX = 17288
+export const AVRGATHERVX: obj::As = 17288
 
-export const AVRGATHERVI = 17289
+export const AVRGATHERVI: obj::As = 17289
 
 // 31.16.5: Vector Compress Instruction
-export const AVCOMPRESSVM = 17290
+export const AVCOMPRESSVM: obj::As = 17290
 
 // 31.16.6: Whole Vector Register Move
-export const AVMV1_RV = 17291
+export const AVMV1_RV: obj::As = 17291
 
-export const AVMV2_RV = 17292
+export const AVMV2_RV: obj::As = 17292
 
-export const AVMV4_RV = 17293
+export const AVMV4_RV: obj::As = 17293
 
-export const AVMV8_RV = 17294
+export const AVMV8_RV: obj::As = 17294
 
 // 33.2.1: Vector Basic Bit-manipulation (Zvbb)
-export const AVANDNVV = 17295
+export const AVANDNVV: obj::As = 17295
 
-export const AVANDNVX = 17296
+export const AVANDNVX: obj::As = 17296
 
-export const AVBREVV = 17297
+export const AVBREVV: obj::As = 17297
 
-export const AVBREV8_V = 17298
+export const AVBREV8_V: obj::As = 17298
 
-export const AVREV8_V = 17299
+export const AVREV8_V: obj::As = 17299
 
-export const AVCLZV = 17300
+export const AVCLZV: obj::As = 17300
 
-export const AVCTZV = 17301
+export const AVCTZV: obj::As = 17301
 
-export const AVCPOPV = 17302
+export const AVCPOPV: obj::As = 17302
 
-export const AVROLVV = 17303
+export const AVROLVV: obj::As = 17303
 
-export const AVROLVX = 17304
+export const AVROLVX: obj::As = 17304
 
-export const AVRORVV = 17305
+export const AVRORVV: obj::As = 17305
 
-export const AVRORVX = 17306
+export const AVRORVX: obj::As = 17306
 
-export const AVRORVI = 17307
+export const AVRORVI: obj::As = 17307
 
-export const AVWSLLVV = 17308
+export const AVWSLLVV: obj::As = 17308
 
-export const AVWSLLVX = 17309
+export const AVWSLLVX: obj::As = 17309
 
-export const AVWSLLVI = 17310
+export const AVWSLLVI: obj::As = 17310
 
 // 33.2.2: Vector Carryless Multiplication (Zvbc)
-export const AVCLMULVV = 17311
+export const AVCLMULVV: obj::As = 17311
 
-export const AVCLMULVX = 17312
+export const AVCLMULVX: obj::As = 17312
 
-export const AVCLMULHVV = 17313
+export const AVCLMULHVV: obj::As = 17313
 
-export const AVCLMULHVX = 17314
+export const AVCLMULHVX: obj::As = 17314
 
 // 3.3.1: Environment Call and Breakpoint
-export const AECALL = 17315
+export const AECALL: obj::As = 17315
 
-export const ASCALL = 17316
+export const ASCALL: obj::As = 17316
 
-export const AEBREAK = 17317
+export const AEBREAK: obj::As = 17317
 
-export const ASBREAK = 17318
+export const ASBREAK: obj::As = 17318
 
 // 3.3.2: Trap-Return Instructions
-export const AMRET = 17319
+export const AMRET: obj::As = 17319
 
-export const ASRET = 17320
+export const ASRET: obj::As = 17320
 
-export const ADRET = 17321
+export const ADRET: obj::As = 17321
 
 // 3.3.3: Wait for Interrupt
-export const AWFI = 17322
+export const AWFI: obj::As = 17322
 
 // 12.2.1: Supervisor Memory-Management Fence Instruction
-export const ASFENCEVMA = 17323
+export const ASFENCEVMA: obj::As = 17323
 
 // The escape hatch. Inserts a single 32-bit word.
-export const AWORD = 17324
+export const AWORD: obj::As = 17324
 
 // Pseudo-instructions.  These get translated by the assembler into other
 // instructions, based on their operands.
-export const ABEQZ = 17325
+export const ABEQZ: obj::As = 17325
 
-export const ABGEZ = 17326
+export const ABGEZ: obj::As = 17326
 
-export const ABGT = 17327
+export const ABGT: obj::As = 17327
 
-export const ABGTU = 17328
+export const ABGTU: obj::As = 17328
 
-export const ABGTZ = 17329
+export const ABGTZ: obj::As = 17329
 
-export const ABLE = 17330
+export const ABLE: obj::As = 17330
 
-export const ABLEU = 17331
+export const ABLEU: obj::As = 17331
 
-export const ABLEZ = 17332
+export const ABLEZ: obj::As = 17332
 
-export const ABLTZ = 17333
+export const ABLTZ: obj::As = 17333
 
-export const ABNEZ = 17334
+export const ABNEZ: obj::As = 17334
 
-export const ACSRC = 17335
+export const ACSRC: obj::As = 17335
 
-export const ACSRCI = 17336
+export const ACSRCI: obj::As = 17336
 
-export const ACSRR = 17337
+export const ACSRR: obj::As = 17337
 
-export const ACSRS = 17338
+export const ACSRS: obj::As = 17338
 
-export const ACSRSI = 17339
+export const ACSRSI: obj::As = 17339
 
-export const ACSRW = 17340
+export const ACSRW: obj::As = 17340
 
-export const ACSRWI = 17341
+export const ACSRWI: obj::As = 17341
 
-export const AFABSD = 17342
+export const AFABSD: obj::As = 17342
 
-export const AFABSS = 17343
+export const AFABSS: obj::As = 17343
 
-export const AFNED = 17344
+export const AFNED: obj::As = 17344
 
-export const AFNEGD = 17345
+export const AFNEGD: obj::As = 17345
 
-export const AFNEGS = 17346
+export const AFNEGS: obj::As = 17346
 
-export const AFNES = 17347
+export const AFNES: obj::As = 17347
 
-export const AMOV = 17348
+export const AMOV: obj::As = 17348
 
-export const AMOVB = 17349
+export const AMOVB: obj::As = 17349
 
-export const AMOVBU = 17350
+export const AMOVBU: obj::As = 17350
 
-export const AMOVD = 17351
+export const AMOVD: obj::As = 17351
 
-export const AMOVF = 17352
+export const AMOVF: obj::As = 17352
 
-export const AMOVH = 17353
+export const AMOVH: obj::As = 17353
 
-export const AMOVHU = 17354
+export const AMOVHU: obj::As = 17354
 
-export const AMOVW = 17355
+export const AMOVW: obj::As = 17355
 
-export const AMOVWU = 17356
+export const AMOVWU: obj::As = 17356
 
-export const ANEG = 17357
+export const ANEG: obj::As = 17357
 
-export const ANEGW = 17358
+export const ANEGW: obj::As = 17358
 
-export const ANOT = 17359
+export const ANOT: obj::As = 17359
 
-export const APAUSE = 17360
+export const APAUSE: obj::As = 17360
 
-export const ARDCYCLE = 17361
+export const ARDCYCLE: obj::As = 17361
 
-export const ARDINSTRET = 17362
+export const ARDINSTRET: obj::As = 17362
 
-export const ARDTIME = 17363
+export const ARDTIME: obj::As = 17363
 
-export const ASEQZ = 17364
+export const ASEQZ: obj::As = 17364
 
-export const ASNEZ = 17365
+export const ASNEZ: obj::As = 17365
 
-export const AVFABSV = 17366
+export const AVFABSV: obj::As = 17366
 
-export const AVFNEGV = 17367
+export const AVFNEGV: obj::As = 17367
 
-export const AVL1_RV = 17368
+export const AVL1_RV: obj::As = 17368
 
-export const AVL2_RV = 17369
+export const AVL2_RV: obj::As = 17369
 
-export const AVL4_RV = 17370
+export const AVL4_RV: obj::As = 17370
 
-export const AVL8_RV = 17371
+export const AVL8_RV: obj::As = 17371
 
-export const AVMCLRM = 17372
+export const AVMCLRM: obj::As = 17372
 
-export const AVMFGEVV = 17373
+export const AVMFGEVV: obj::As = 17373
 
-export const AVMFGTVV = 17374
+export const AVMFGTVV: obj::As = 17374
 
-export const AVMMVM = 17375
+export const AVMMVM: obj::As = 17375
 
-export const AVMNOTM = 17376
+export const AVMNOTM: obj::As = 17376
 
-export const AVMSETM = 17377
+export const AVMSETM: obj::As = 17377
 
-export const AVMSGEUVI = 17378
+export const AVMSGEUVI: obj::As = 17378
 
-export const AVMSGEUVV = 17379
+export const AVMSGEUVV: obj::As = 17379
 
-export const AVMSGEVI = 17380
+export const AVMSGEVI: obj::As = 17380
 
-export const AVMSGEVV = 17381
+export const AVMSGEVV: obj::As = 17381
 
-export const AVMSGTUVV = 17382
+export const AVMSGTUVV: obj::As = 17382
 
-export const AVMSGTVV = 17383
+export const AVMSGTVV: obj::As = 17383
 
-export const AVMSLTUVI = 17384
+export const AVMSLTUVI: obj::As = 17384
 
-export const AVMSLTVI = 17385
+export const AVMSLTVI: obj::As = 17385
 
-export const AVNCVTXXW = 17386
+export const AVNCVTXXW: obj::As = 17386
 
-export const AVNEGV = 17387
+export const AVNEGV: obj::As = 17387
 
-export const AVNOTV = 17388
+export const AVNOTV: obj::As = 17388
 
-export const AVWCVTUXXV = 17389
+export const AVWCVTUXXV: obj::As = 17389
 
-export const AVWCVTXXV = 17390
+export const AVWCVTXXV: obj::As = 17390
 
 // End marker
-export const ALAST = 17391
+export const ALAST: obj::As = 17391
 
 // opSuffix encoding to uint8 which fit into p.Scond
-let rm_suffix_set = { "RNE": RM_RNE, "RTZ": RM_RTZ, "RDN": RM_RDN, "RUP": RM_RUP, "RMM": RM_RMM }
+let rm_suffix_set: {string: uint8} = { "RNE": RM_RNE, "RTZ": RM_RTZ, "RDN": RM_RDN, "RUP": RM_RUP, "RMM": RM_RMM }
 
 const FENCE_TSO_SUFFIX_BIT: uint8 = 1 << 0
 
@@ -2694,7 +2694,7 @@ export const SPOP_FENCE_END = SPOP_FENCE_BEGIN + 16
 
 export const SPOP_END = SPOP_FENCE_END + 1
 
-let special_operands = {
+let special_operands: {SpecialOperand: struct { encoding: uint32, name: string }} = {
     SPOP_MA: struct { encoding: uint32, name: string } { encoding: 1, name: "MA" },
     SPOP_MU: struct { encoding: uint32, name: string } { encoding: 0, name: "MU" },
     SPOP_TA: struct { encoding: uint32, name: string } { encoding: 1, name: "TA" },
@@ -2786,7 +2786,7 @@ export function (so: SpecialOperand).string() -> string {
 // its AST in a semantically reasonable way.
 // Any instructions not listed here are assumed to either be non-unary or to read
 // from its argument.
-let unary_dst = { ARDCYCLE: true, ARDTIME: true, ARDINSTRET: true }
+let unary_dst: {obj::As: boolean} = { ARDCYCLE: true, ARDTIME: true, ARDINSTRET: true }
 
 // B_TYPE_IMM_MASK is a mask including only the immediate portion of
 // B-type instructions.

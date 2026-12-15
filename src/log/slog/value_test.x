@@ -48,9 +48,7 @@ export function test_value_equal(mutable t: &testing::T) {
     }
 }
 
-function panics(f: () -> unit) -> boolean {
-    let mutable b: boolean = false
-    _ = b
+function panics(f: () -> unit) -> (mutable b: boolean) {
     defer function() {
         {
             let x = recover()
@@ -64,16 +62,7 @@ function panics(f: () -> unit) -> boolean {
 }
 
 export function test_value_string(mutable t: &testing::T) {
-    for test in [
-        struct { v: Value, want: string } { v: int64_value(-3), want: "-3" },
-        struct { v: Value, want: string } { v: uint64_value(1), want: "1" },
-        struct { v: Value, want: string } { v: float64_value(.15), want: "0.15" },
-        struct { v: Value, want: string } { v: bool_value(true), want: "true" },
-        struct { v: Value, want: string } { v: string_value("foo"), want: "foo" },
-        struct { v: Value, want: string } { v: time_value(test_time), want: "2000-01-02 03:04:05 +0000 UTC" },
-        struct { v: Value, want: string } { v: any_value((3 * time_pkg::SECOND) as time_pkg::Duration), want: "3s" },
-        struct { v: Value, want: string } { v: group_value(int_val("a", 1), bool_val("b", true)), want: "[a=1 b=true]" }
-    ] {
+    for test in (([struct { v: Value, want: string }]) { struct { v: Value, want: string } { v: int64_value(-3), want: "-3" }, struct { v: Value, want: string } { v: uint64_value(1), want: "1" }, struct { v: Value, want: string } { v: float64_value(.15), want: "0.15" }, struct { v: Value, want: string } { v: bool_value(true), want: "true" }, struct { v: Value, want: string } { v: string_value("foo"), want: "foo" }, struct { v: Value, want: string } { v: time_value(test_time), want: "2000-01-02 03:04:05 +0000 UTC" }, struct { v: Value, want: string } { v: any_value((3 * time_pkg::SECOND) as time_pkg::Duration), want: "3s" }, struct { v: Value, want: string } { v: group_value(int_val("a", 1), bool_val("b", true)), want: "[a=1 b=true]" } }) {
         {
             let got = test.v.string()
             if got != test.want {
@@ -127,27 +116,7 @@ export function test_any_level_alloc(t: &testing::T) {
 }
 
 export function test_any_value(mutable t: &testing::T) {
-    for test in [
-        struct { in: any, want: Value } { in: 1, want: int_value(1) },
-        struct { in: any, want: Value } { in: 1.5, want: float64_value(1.5) },
-        struct { in: any, want: Value } { in: 2.5 as float32, want: float64_value(2.5) },
-        struct { in: any, want: Value } { in: "s", want: string_value("s") },
-        struct { in: any, want: Value } { in: true, want: bool_value(true) },
-        struct { in: any, want: Value } { in: test_time, want: time_value(test_time) },
-        struct { in: any, want: Value } { in: time_pkg::HOUR, want: duration_value(time_pkg::HOUR) },
-        struct { in: any, want: Value } { in: ([Attr]) { int_val("i", 3) }, want: group_value(int_val("i", 3)) },
-        struct { in: any, want: Value } { in: int_value(4), want: int_value(4) },
-        struct { in: any, want: Value } { in: 2 as uint, want: uint64_value(2) },
-        struct { in: any, want: Value } { in: 3 as uint8, want: uint64_value(3) },
-        struct { in: any, want: Value } { in: 4 as uint16, want: uint64_value(4) },
-        struct { in: any, want: Value } { in: 5 as uint32, want: uint64_value(5) },
-        struct { in: any, want: Value } { in: 6 as uint64, want: uint64_value(6) },
-        struct { in: any, want: Value } { in: 7 as uintptr, want: uint64_value(7) },
-        struct { in: any, want: Value } { in: 8 as int8, want: int64_value(8) },
-        struct { in: any, want: Value } { in: 9 as int16, want: int64_value(9) },
-        struct { in: any, want: Value } { in: 10 as int32, want: int64_value(10) },
-        struct { in: any, want: Value } { in: 11 as int64, want: int64_value(11) }
-    ] {
+    for test in (([struct { in: any, want: Value }]) { struct { in: any, want: Value } { in: 1, want: int_value(1) }, struct { in: any, want: Value } { in: 1.5, want: float64_value(1.5) }, struct { in: any, want: Value } { in: 2.5 as float32, want: float64_value(2.5) }, struct { in: any, want: Value } { in: "s", want: string_value("s") }, struct { in: any, want: Value } { in: true, want: bool_value(true) }, struct { in: any, want: Value } { in: test_time, want: time_value(test_time) }, struct { in: any, want: Value } { in: time_pkg::HOUR, want: duration_value(time_pkg::HOUR) }, struct { in: any, want: Value } { in: ([Attr]) { int_val("i", 3) }, want: group_value(int_val("i", 3)) }, struct { in: any, want: Value } { in: int_value(4), want: int_value(4) }, struct { in: any, want: Value } { in: 2 as uint, want: uint64_value(2) }, struct { in: any, want: Value } { in: 3 as uint8, want: uint64_value(3) }, struct { in: any, want: Value } { in: 4 as uint16, want: uint64_value(4) }, struct { in: any, want: Value } { in: 5 as uint32, want: uint64_value(5) }, struct { in: any, want: Value } { in: 6 as uint64, want: uint64_value(6) }, struct { in: any, want: Value } { in: 7 as uintptr, want: uint64_value(7) }, struct { in: any, want: Value } { in: 8 as int8, want: int64_value(8) }, struct { in: any, want: Value } { in: 9 as int16, want: int64_value(9) }, struct { in: any, want: Value } { in: 10 as int32, want: int64_value(10) }, struct { in: any, want: Value } { in: 11 as int64, want: int64_value(11) } }) {
         let got = any_value(test.in)
         if not got.equal(test.want) {
             t.errorf("%v (%[1]T): got %v (kind %s), want %v (kind %s)", test.in, got, got.kind(), test.want, test.want.kind())
@@ -156,10 +125,7 @@ export function test_any_value(mutable t: &testing::T) {
 }
 
 export function test_value_any(mutable t: &testing::T) {
-    for want in [
-        nil, LEVEL_DEBUG + 100, time_pkg::utc, KIND_BOOL, ([Attr]) { int_val("a", 1) }, 2 as int64,
-        3 as uint64, true, time_pkg::MINUTE, time_pkg::Time {}, 3.14, "foo"
-    ] {
+    for want in (([any]) { nil, LEVEL_DEBUG + 100, time_pkg::utc, KIND_BOOL, ([Attr]) { int_val("a", 1) }, 2 as int64, 3 as uint64, true, time_pkg::MINUTE, time_pkg::Time {}, 3.14, "foo" }) {
         let v = any_value(want)
         let got = v.any()
         if not reflect::deep_equal(got, want) {
@@ -218,7 +184,7 @@ export function test_log_value(mutable t: &testing::T) {
 }
 
 export function test_value_time(mutable t: &testing::T) {
-    for tm in [time_pkg::Time {}, time_pkg::unix(0, 1e15), time_pkg::date(2300, 1, 1, 0, 0, 0, 0, time_pkg::utc)] {
+    for tm in (([time_pkg::Time]) { time_pkg::Time {}, time_pkg::unix(0, 1e15), time_pkg::date(2300, 1, 1, 0, 0, 0, 0, time_pkg::utc) }) {
         let got = time_value(tm).time()
         if not got.equal(tm) {
             t.errorf("got %s (%#[1]v), want %s (%#[2]v)", got, tm)

@@ -9,12 +9,12 @@ import reflect
 import unicode.utf8
 
 export struct AeadTestGroup {
-    export iv_size: integer,
-    export key_size: integer,
-    export source: Source,
-    export tag_size: integer,
-    export tests: [AeadTestVector],
-    export type: AeadTestGroupType,
+    export iv_size: integer `json:"ivSize"`,
+    export key_size: integer `json:"keySize"`,
+    export source: Source `json:"source"`,
+    export tag_size: integer `json:"tagSize"`,
+    export tests: [AeadTestVector] `json:"tests"`,
+    export type: AeadTestGroupType `json:"type"`,
 }
 
 export type AeadTestGroupType = string
@@ -104,13 +104,13 @@ export function (mutable j: &AeadTestGroup).unmarshal_json(value: [byte]) -> Err
 }
 
 export struct AeadTestSchemaV1Json {
-    export algorithm: string,
-    export generator_version: &string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: AeadTestSchemaV1JsonSchema,
-    export test_groups: [AeadTestGroup],
+    export algorithm: string `json:"algorithm"`,
+    export generator_version: &string `json:"generatorVersion,omitempty,omitzero"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: AeadTestSchemaV1JsonSchema `json:"schema"`,
+    export test_groups: [AeadTestGroup] `json:"testGroups"`,
 }
 
 export type AeadTestSchemaV1JsonSchema = string
@@ -200,16 +200,16 @@ export function (mutable j: &AeadTestSchemaV1Json).unmarshal_json(value: [byte])
 }
 
 export struct AeadTestVector {
-    export aad: string,
-    export comment: string,
-    export ct: string,
-    export flags: [string],
-    export iv: string,
-    export key: string,
-    export msg: string,
-    export result: Result,
-    export tag: string,
-    export tc_id: integer,
+    export aad: string `json:"aad"`,
+    export comment: string `json:"comment"`,
+    export ct: string `json:"ct"`,
+    export flags: [string] `json:"flags"`,
+    export iv: string `json:"iv"`,
+    export key: string `json:"key"`,
+    export msg: string `json:"msg"`,
+    export result: Result `json:"result"`,
+    export tag: string `json:"tag"`,
+    export tc_id: integer `json:"tcId"`,
 }
 
 // AeadTestVector.unmarshal_json implements json.Unmarshaler.
@@ -294,12 +294,12 @@ export function (mutable j: &AeadTestVector).unmarshal_json(value: [byte]) -> Er
 }
 
 export struct AsnSignatureTestVector {
-    export comment: string,
-    export flags: [string],
-    export msg: string,
-    export result: Result,
-    export sig: string,
-    export tc_id: integer,
+    export comment: string `json:"comment"`,
+    export flags: [string] `json:"flags"`,
+    export msg: string `json:"msg"`,
+    export result: Result `json:"result"`,
+    export sig: string `json:"sig"`,
+    export tc_id: integer `json:"tcId"`,
 }
 
 // AsnSignatureTestVector.unmarshal_json implements json.Unmarshaler.
@@ -360,12 +360,12 @@ export function (mutable j: &AsnSignatureTestVector).unmarshal_json(value: [byte
 }
 
 export struct BlsAggregateVerifySchemaJson {
-    export algorithm: string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: BlsAggregateVerifySchemaJsonSchema,
-    export test_groups: [BlsAggregateVerifyTestGroup],
+    export algorithm: string `json:"algorithm"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: BlsAggregateVerifySchemaJsonSchema `json:"schema"`,
+    export test_groups: [BlsAggregateVerifyTestGroup] `json:"testGroups"`,
 }
 
 export type BlsAggregateVerifySchemaJsonSchema = string
@@ -455,10 +455,10 @@ export function (mutable j: &BlsAggregateVerifySchemaJson).unmarshal_json(value:
 }
 
 export struct BlsAggregateVerifyTestGroup {
-    export ciphersuite: string,
-    export source: Source,
-    export tests: [BlsAggregateVerifyTestVector],
-    export type: BlsAggregateVerifyTestGroupType,
+    export ciphersuite: string `json:"ciphersuite"`,
+    export source: Source `json:"source"`,
+    export tests: [BlsAggregateVerifyTestVector] `json:"tests"`,
+    export type: BlsAggregateVerifyTestGroupType `json:"type"`,
 }
 
 export type BlsAggregateVerifyTestGroupType = string
@@ -536,13 +536,13 @@ export function (mutable j: &BlsAggregateVerifyTestGroup).unmarshal_json(value: 
 }
 
 export struct BlsAggregateVerifyTestVector {
-    export comment: string,
-    export flags: [string],
-    export messages: [string],
-    export pubkeys: [string],
-    export result: Result,
-    export sig: string,
-    export tc_id: integer,
+    export comment: string `json:"comment"`,
+    export flags: [string] `json:"flags"`,
+    export messages: [string] `json:"messages"`,
+    export pubkeys: [string] `json:"pubkeys"`,
+    export result: Result `json:"result"`,
+    export sig: string `json:"sig"`,
+    export tc_id: integer `json:"tcId"`,
 }
 
 // BlsAggregateVerifyTestVector.unmarshal_json implements json.Unmarshaler.
@@ -609,12 +609,12 @@ export function (mutable j: &BlsAggregateVerifyTestVector).unmarshal_json(value:
 }
 
 export struct BlsHashToG2SchemaJson {
-    export algorithm: string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: BlsHashToG2SchemaJsonSchema,
-    export test_groups: [BlsHashToG2TestGroup],
+    export algorithm: string `json:"algorithm"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: BlsHashToG2SchemaJsonSchema `json:"schema"`,
+    export test_groups: [BlsHashToG2TestGroup] `json:"testGroups"`,
 }
 
 export type BlsHashToG2SchemaJsonSchema = string
@@ -704,10 +704,10 @@ export function (mutable j: &BlsHashToG2SchemaJson).unmarshal_json(value: [byte]
 }
 
 export struct BlsHashToG2TestGroup {
-    export dst: string,
-    export source: Source,
-    export tests: [BlsHashToG2TestVector],
-    export type: BlsHashToG2TestGroupType,
+    export dst: string `json:"dst"`,
+    export source: Source `json:"source"`,
+    export tests: [BlsHashToG2TestVector] `json:"tests"`,
+    export type: BlsHashToG2TestGroupType `json:"type"`,
 }
 
 export type BlsHashToG2TestGroupType = string
@@ -785,12 +785,12 @@ export function (mutable j: &BlsHashToG2TestGroup).unmarshal_json(value: [byte])
 }
 
 export struct BlsHashToG2TestVector {
-    export comment: string,
-    export expected: string,
-    export flags: [string],
-    export msg: string,
-    export result: Result,
-    export tc_id: integer,
+    export comment: string `json:"comment"`,
+    export expected: string `json:"expected"`,
+    export flags: [string] `json:"flags"`,
+    export msg: string `json:"msg"`,
+    export result: Result `json:"result"`,
+    export tc_id: integer `json:"tcId"`,
 }
 
 // BlsHashToG2TestVector.unmarshal_json implements json.Unmarshaler.
@@ -851,9 +851,9 @@ export function (mutable j: &BlsHashToG2TestVector).unmarshal_json(value: [byte]
 }
 
 export struct BlsPublicKey {
-    export group: BlsPublicKeyGroup,
-    export key_size: integer,
-    export pk: string,
+    export group: BlsPublicKeyGroup `json:"group"`,
+    export key_size: integer `json:"keySize"`,
+    export pk: string `json:"pk"`,
 }
 
 export type BlsPublicKeyGroup = string
@@ -927,12 +927,12 @@ export function (mutable j: &BlsPublicKey).unmarshal_json(value: [byte]) -> Erro
 }
 
 export struct BlsSigVerifySchemaJson {
-    export algorithm: string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: BlsSigVerifySchemaJsonSchema,
-    export test_groups: [BlsSigVerifyTestGroup],
+    export algorithm: string `json:"algorithm"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: BlsSigVerifySchemaJsonSchema `json:"schema"`,
+    export test_groups: [BlsSigVerifyTestGroup] `json:"testGroups"`,
 }
 
 export type BlsSigVerifySchemaJsonSchema = string
@@ -1022,11 +1022,11 @@ export function (mutable j: &BlsSigVerifySchemaJson).unmarshal_json(value: [byte
 }
 
 export struct BlsSigVerifyTestGroup {
-    export ciphersuite: string,
-    export public_key: BlsPublicKey,
-    export source: Source,
-    export tests: [SignatureTestVector],
-    export type: BlsSigVerifyTestGroupType,
+    export ciphersuite: string `json:"ciphersuite"`,
+    export public_key: BlsPublicKey `json:"publicKey"`,
+    export source: Source `json:"source"`,
+    export tests: [SignatureTestVector] `json:"tests"`,
+    export type: BlsSigVerifyTestGroupType `json:"type"`,
 }
 
 export type BlsSigVerifyTestGroupType = string
@@ -1110,10 +1110,10 @@ export function (mutable j: &BlsSigVerifyTestGroup).unmarshal_json(value: [byte]
 }
 
 export struct DaeadTestGroup {
-    export key_size: integer,
-    export source: Source,
-    export tests: [DaeadTestVector],
-    export type: DaeadTestGroupType,
+    export key_size: integer `json:"keySize"`,
+    export source: Source `json:"source"`,
+    export tests: [DaeadTestVector] `json:"tests"`,
+    export type: DaeadTestGroupType `json:"type"`,
 }
 
 export type DaeadTestGroupType = string
@@ -1191,13 +1191,13 @@ export function (mutable j: &DaeadTestGroup).unmarshal_json(value: [byte]) -> Er
 }
 
 export struct DaeadTestSchemaV1Json {
-    export algorithm: string,
-    export generator_version: &string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: DaeadTestSchemaV1JsonSchema,
-    export test_groups: [DaeadTestGroup],
+    export algorithm: string `json:"algorithm"`,
+    export generator_version: &string `json:"generatorVersion,omitempty,omitzero"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: DaeadTestSchemaV1JsonSchema `json:"schema"`,
+    export test_groups: [DaeadTestGroup] `json:"testGroups"`,
 }
 
 export type DaeadTestSchemaV1JsonSchema = string
@@ -1287,14 +1287,14 @@ export function (mutable j: &DaeadTestSchemaV1Json).unmarshal_json(value: [byte]
 }
 
 export struct DaeadTestVector {
-    export aad: string,
-    export comment: string,
-    export ct: string,
-    export flags: [string],
-    export key: string,
-    export msg: string,
-    export result: Result,
-    export tc_id: integer,
+    export aad: string `json:"aad"`,
+    export comment: string `json:"comment"`,
+    export ct: string `json:"ct"`,
+    export flags: [string] `json:"flags,omitempty,omitzero"`,
+    export key: string `json:"key"`,
+    export msg: string `json:"msg"`,
+    export result: Result `json:"result"`,
+    export tc_id: integer `json:"tcId"`,
 }
 
 // DaeadTestVector.unmarshal_json implements json.Unmarshaler.
@@ -1361,13 +1361,13 @@ export function (mutable j: &DaeadTestVector).unmarshal_json(value: [byte]) -> E
 }
 
 export struct DsaP1363TestGroup {
-    export public_key: DsaPublicKey,
-    export public_key_der: string,
-    export public_key_pem: string,
-    export sha: string,
-    export source: Source,
-    export tests: [SignatureTestVector],
-    export type: DsaP1363TestGroupType,
+    export public_key: DsaPublicKey `json:"publicKey"`,
+    export public_key_der: string `json:"publicKeyDer"`,
+    export public_key_pem: string `json:"publicKeyPem"`,
+    export sha: string `json:"sha"`,
+    export source: Source `json:"source"`,
+    export tests: [SignatureTestVector] `json:"tests"`,
+    export type: DsaP1363TestGroupType `json:"type"`,
 }
 
 export type DsaP1363TestGroupType = string
@@ -1463,13 +1463,13 @@ export function (mutable j: &DsaP1363TestGroup).unmarshal_json(value: [byte]) ->
 }
 
 export struct DsaP1363VerifySchemaV1Json {
-    export algorithm: string,
-    export generator_version: &string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: DsaP1363VerifySchemaV1JsonSchema,
-    export test_groups: [DsaP1363TestGroup],
+    export algorithm: string `json:"algorithm"`,
+    export generator_version: &string `json:"generatorVersion,omitempty,omitzero"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: DsaP1363VerifySchemaV1JsonSchema `json:"schema"`,
+    export test_groups: [DsaP1363TestGroup] `json:"testGroups"`,
 }
 
 export type DsaP1363VerifySchemaV1JsonSchema = string
@@ -1559,12 +1559,12 @@ export function (mutable j: &DsaP1363VerifySchemaV1Json).unmarshal_json(value: [
 }
 
 export struct DsaPublicKey {
-    export g: string,
-    export key_size: integer,
-    export p: string,
-    export q: string,
-    export type: DsaPublicKeyType,
-    export y: string,
+    export g: string `json:"g"`,
+    export key_size: integer `json:"keySize"`,
+    export p: string `json:"p"`,
+    export q: string `json:"q"`,
+    export type: DsaPublicKeyType `json:"type"`,
+    export y: string `json:"y"`,
 }
 
 export type DsaPublicKeyType = string
@@ -1654,13 +1654,13 @@ export function (mutable j: &DsaPublicKey).unmarshal_json(value: [byte]) -> Erro
 }
 
 export struct DsaTestGroup {
-    export public_key: DsaPublicKey,
-    export public_key_der: string,
-    export public_key_pem: string,
-    export sha: string,
-    export source: Source,
-    export tests: [AsnSignatureTestVector],
-    export type: DsaTestGroupType,
+    export public_key: DsaPublicKey `json:"publicKey"`,
+    export public_key_der: string `json:"publicKeyDer"`,
+    export public_key_pem: string `json:"publicKeyPem"`,
+    export sha: string `json:"sha"`,
+    export source: Source `json:"source"`,
+    export tests: [AsnSignatureTestVector] `json:"tests"`,
+    export type: DsaTestGroupType `json:"type"`,
 }
 
 export type DsaTestGroupType = string
@@ -1756,13 +1756,13 @@ export function (mutable j: &DsaTestGroup).unmarshal_json(value: [byte]) -> Erro
 }
 
 export struct DsaVerifySchemaV1Json {
-    export algorithm: string,
-    export generator_version: &string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: DsaVerifySchemaV1JsonSchema,
-    export test_groups: [DsaTestGroup],
+    export algorithm: string `json:"algorithm"`,
+    export generator_version: &string `json:"generatorVersion,omitempty,omitzero"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: DsaVerifySchemaV1JsonSchema `json:"schema"`,
+    export test_groups: [DsaTestGroup] `json:"testGroups"`,
 }
 
 export type DsaVerifySchemaV1JsonSchema = string
@@ -1853,19 +1853,19 @@ export function (mutable j: &DsaVerifySchemaV1Json).unmarshal_json(value: [byte]
 
 // A test for checking elliptic curve domain parameters.
 export struct EcCurveTest {
-    export source: Source,
-    export tests: [EcCurveTestTestsElem],
-    export type: EcCurveTestType,
+    export source: Source `json:"source"`,
+    export tests: [EcCurveTestTestsElem] `json:"tests"`,
+    export type: EcCurveTestType `json:"type"`,
 }
 
 export struct EcCurveTestSchemaJson {
-    export algorithm: EcCurveTestSchemaJsonAlgorithm,
-    export generator_version: &string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: EcCurveTestSchemaJsonSchema,
-    export test_groups: [EcCurveTest],
+    export algorithm: EcCurveTestSchemaJsonAlgorithm `json:"algorithm"`,
+    export generator_version: &string `json:"generatorVersion,omitempty,omitzero"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: EcCurveTestSchemaJsonSchema `json:"schema"`,
+    export test_groups: [EcCurveTest] `json:"testGroups"`,
 }
 
 export type EcCurveTestSchemaJsonAlgorithm = string
@@ -1984,20 +1984,20 @@ export function (mutable j: &EcCurveTestSchemaJson).unmarshal_json(value: [byte]
 }
 
 export struct EcCurveTestTestsElem {
-    export a: string,
-    export b: string,
-    export comment: &string,
-    export flags: [string],
-    export gx: string,
-    export gy: string,
-    export h: integer,
-    export n: string,
-    export name: &string,
-    export oid: string,
-    export p: string,
-    export ref: &string,
-    export result: Result,
-    export tc_id: integer,
+    export a: string `json:"a"`,
+    export b: string `json:"b"`,
+    export comment: &string `json:"comment,omitempty,omitzero"`,
+    export flags: [string] `json:"flags,omitempty,omitzero"`,
+    export gx: string `json:"gx"`,
+    export gy: string `json:"gy"`,
+    export h: integer `json:"h"`,
+    export n: string `json:"n"`,
+    export name: &string `json:"name,omitempty,omitzero"`,
+    export oid: string `json:"oid"`,
+    export p: string `json:"p"`,
+    export ref: &string `json:"ref,omitempty,omitzero"`,
+    export result: Result `json:"result"`,
+    export tc_id: integer `json:"tcId"`,
 }
 
 // EcCurveTestTestsElem.unmarshal_json implements json.Unmarshaler.
@@ -2150,12 +2150,12 @@ export function (mutable j: &EcCurveTest).unmarshal_json(value: [byte]) -> Error
 }
 
 export struct EcPublicKey {
-    export curve: string,
-    export key_size: integer,
-    export type: EcPublicKeyType,
-    export uncompressed: string,
-    export wx: string,
-    export wy: string,
+    export curve: string `json:"curve"`,
+    export key_size: integer `json:"keySize"`,
+    export type: EcPublicKeyType `json:"type"`,
+    export uncompressed: string `json:"uncompressed"`,
+    export wx: string `json:"wx"`,
+    export wy: string `json:"wy"`,
 }
 
 export type EcPublicKeyType = string
@@ -2245,11 +2245,11 @@ export function (mutable j: &EcPublicKey).unmarshal_json(value: [byte]) -> Error
 }
 
 export struct EcdhEcpointTestGroup {
-    export curve: string,
-    export encoding: string,
-    export source: Source,
-    export tests: [EcdhEcpointTestVector],
-    export type: EcdhEcpointTestGroupType,
+    export curve: string `json:"curve"`,
+    export encoding: string `json:"encoding"`,
+    export source: Source `json:"source"`,
+    export tests: [EcdhEcpointTestVector] `json:"tests"`,
+    export type: EcdhEcpointTestGroupType `json:"type"`,
 }
 
 export type EcdhEcpointTestGroupType = string
@@ -2333,13 +2333,13 @@ export function (mutable j: &EcdhEcpointTestGroup).unmarshal_json(value: [byte])
 }
 
 export struct EcdhEcpointTestSchemaV1Json {
-    export algorithm: string,
-    export generator_version: &string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: EcdhEcpointTestSchemaV1JsonSchema,
-    export test_groups: [EcdhEcpointTestGroup],
+    export algorithm: string `json:"algorithm"`,
+    export generator_version: &string `json:"generatorVersion,omitempty,omitzero"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: EcdhEcpointTestSchemaV1JsonSchema `json:"schema"`,
+    export test_groups: [EcdhEcpointTestGroup] `json:"testGroups"`,
 }
 
 export type EcdhEcpointTestSchemaV1JsonSchema = string
@@ -2429,13 +2429,13 @@ export function (mutable j: &EcdhEcpointTestSchemaV1Json).unmarshal_json(value: 
 }
 
 export struct EcdhEcpointTestVector {
-    export comment: string,
-    export flags: [string],
-    export private: string,
-    export public: string,
-    export result: Result,
-    export shared: string,
-    export tc_id: integer,
+    export comment: string `json:"comment"`,
+    export flags: [string] `json:"flags"`,
+    export private: string `json:"private"`,
+    export public: string `json:"public"`,
+    export result: Result `json:"result"`,
+    export shared: string `json:"shared"`,
+    export tc_id: integer `json:"tcId"`,
 }
 
 // EcdhEcpointTestVector.unmarshal_json implements json.Unmarshaler.
@@ -2502,11 +2502,11 @@ export function (mutable j: &EcdhEcpointTestVector).unmarshal_json(value: [byte]
 }
 
 export struct EcdhPemTestGroup {
-    export curve: string,
-    export encoding: string,
-    export source: Source,
-    export tests: [EcdhPemTestVector],
-    export type: EcdhPemTestGroupType,
+    export curve: string `json:"curve"`,
+    export encoding: string `json:"encoding"`,
+    export source: Source `json:"source"`,
+    export tests: [EcdhPemTestVector] `json:"tests"`,
+    export type: EcdhPemTestGroupType `json:"type"`,
 }
 
 export type EcdhPemTestGroupType = string
@@ -2590,13 +2590,13 @@ export function (mutable j: &EcdhPemTestGroup).unmarshal_json(value: [byte]) -> 
 }
 
 export struct EcdhPemTestSchemaV1Json {
-    export algorithm: string,
-    export generator_version: &string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: EcdhPemTestSchemaV1JsonSchema,
-    export test_groups: [EcdhPemTestGroup],
+    export algorithm: string `json:"algorithm"`,
+    export generator_version: &string `json:"generatorVersion,omitempty,omitzero"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: EcdhPemTestSchemaV1JsonSchema `json:"schema"`,
+    export test_groups: [EcdhPemTestGroup] `json:"testGroups"`,
 }
 
 export type EcdhPemTestSchemaV1JsonSchema = string
@@ -2686,13 +2686,13 @@ export function (mutable j: &EcdhPemTestSchemaV1Json).unmarshal_json(value: [byt
 }
 
 export struct EcdhPemTestVector {
-    export comment: string,
-    export flags: [string],
-    export private: string,
-    export public: string,
-    export result: Result,
-    export shared: string,
-    export tc_id: integer,
+    export comment: string `json:"comment"`,
+    export flags: [string] `json:"flags"`,
+    export private: string `json:"private"`,
+    export public: string `json:"public"`,
+    export result: Result `json:"result"`,
+    export shared: string `json:"shared"`,
+    export tc_id: integer `json:"tcId"`,
 }
 
 // EcdhPemTestVector.unmarshal_json implements json.Unmarshaler.
@@ -2759,11 +2759,11 @@ export function (mutable j: &EcdhPemTestVector).unmarshal_json(value: [byte]) ->
 }
 
 export struct EcdhTestGroup {
-    export curve: string,
-    export encoding: string,
-    export source: Source,
-    export tests: [EcdhTestVector],
-    export type: EcdhTestGroupType,
+    export curve: string `json:"curve"`,
+    export encoding: string `json:"encoding"`,
+    export source: Source `json:"source"`,
+    export tests: [EcdhTestVector] `json:"tests"`,
+    export type: EcdhTestGroupType `json:"type"`,
 }
 
 export type EcdhTestGroupType = string
@@ -2847,13 +2847,13 @@ export function (mutable j: &EcdhTestGroup).unmarshal_json(value: [byte]) -> Err
 }
 
 export struct EcdhTestSchemaV1Json {
-    export algorithm: string,
-    export generator_version: &string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: EcdhTestSchemaV1JsonSchema,
-    export test_groups: [EcdhTestGroup],
+    export algorithm: string `json:"algorithm"`,
+    export generator_version: &string `json:"generatorVersion,omitempty,omitzero"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: EcdhTestSchemaV1JsonSchema `json:"schema"`,
+    export test_groups: [EcdhTestGroup] `json:"testGroups"`,
 }
 
 export type EcdhTestSchemaV1JsonSchema = string
@@ -2943,13 +2943,13 @@ export function (mutable j: &EcdhTestSchemaV1Json).unmarshal_json(value: [byte])
 }
 
 export struct EcdhTestVector {
-    export comment: string,
-    export flags: [string],
-    export private: string,
-    export public: string,
-    export result: Result,
-    export shared: string,
-    export tc_id: integer,
+    export comment: string `json:"comment"`,
+    export flags: [string] `json:"flags"`,
+    export private: string `json:"private"`,
+    export public: string `json:"public"`,
+    export result: Result `json:"result"`,
+    export shared: string `json:"shared"`,
+    export tc_id: integer `json:"tcId"`,
 }
 
 // EcdhTestVector.unmarshal_json implements json.Unmarshaler.
@@ -3016,11 +3016,11 @@ export function (mutable j: &EcdhTestVector).unmarshal_json(value: [byte]) -> Er
 }
 
 export struct EcdhWebcryptoTestGroup {
-    export curve: string,
-    export encoding: string,
-    export source: Source,
-    export tests: [EcdhWebcryptoTestVector],
-    export type: EcdhWebcryptoTestGroupType,
+    export curve: string `json:"curve"`,
+    export encoding: string `json:"encoding"`,
+    export source: Source `json:"source"`,
+    export tests: [EcdhWebcryptoTestVector] `json:"tests"`,
+    export type: EcdhWebcryptoTestGroupType `json:"type"`,
 }
 
 export type EcdhWebcryptoTestGroupType = string
@@ -3104,13 +3104,13 @@ export function (mutable j: &EcdhWebcryptoTestGroup).unmarshal_json(value: [byte
 }
 
 export struct EcdhWebcryptoTestSchemaV1Json {
-    export algorithm: string,
-    export generator_version: &string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: EcdhWebcryptoTestSchemaV1JsonSchema,
-    export test_groups: [EcdhWebcryptoTestGroup],
+    export algorithm: string `json:"algorithm"`,
+    export generator_version: &string `json:"generatorVersion,omitempty,omitzero"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: EcdhWebcryptoTestSchemaV1JsonSchema `json:"schema"`,
+    export test_groups: [EcdhWebcryptoTestGroup] `json:"testGroups"`,
 }
 
 export type EcdhWebcryptoTestSchemaV1JsonSchema = string
@@ -3200,13 +3200,13 @@ export function (mutable j: &EcdhWebcryptoTestSchemaV1Json).unmarshal_json(value
 }
 
 export struct EcdhWebcryptoTestVector {
-    export comment: string,
-    export flags: [string],
-    export private: EcdhWebcryptoTestVectorPrivate,
-    export public: EcdhWebcryptoTestVectorPublic,
-    export result: Result,
-    export shared: string,
-    export tc_id: integer,
+    export comment: string `json:"comment"`,
+    export flags: [string] `json:"flags"`,
+    export private: EcdhWebcryptoTestVectorPrivate `json:"private"`,
+    export public: EcdhWebcryptoTestVectorPublic `json:"public"`,
+    export result: Result `json:"result"`,
+    export shared: string `json:"shared"`,
+    export tc_id: integer `json:"tcId"`,
 }
 
 // Private key in webcrypto format
@@ -3279,14 +3279,14 @@ export function (mutable j: &EcdhWebcryptoTestVector).unmarshal_json(value: [byt
 }
 
 export struct EcdsaP1363TestGroup {
-    export public_key: EcPublicKey,
-    export public_key_der: string,
-    export public_key_jwk: &JsonWebKey,
-    export public_key_pem: string,
-    export sha: string,
-    export source: Source,
-    export tests: [SignatureTestVector],
-    export type: EcdsaP1363TestGroupType,
+    export public_key: EcPublicKey `json:"publicKey"`,
+    export public_key_der: string `json:"publicKeyDer"`,
+    export public_key_jwk: &JsonWebKey `json:"publicKeyJwk,omitempty,omitzero"`,
+    export public_key_pem: string `json:"publicKeyPem"`,
+    export sha: string `json:"sha"`,
+    export source: Source `json:"source"`,
+    export tests: [SignatureTestVector] `json:"tests"`,
+    export type: EcdsaP1363TestGroupType `json:"type"`,
 }
 
 export type EcdsaP1363TestGroupType = string
@@ -3382,13 +3382,13 @@ export function (mutable j: &EcdsaP1363TestGroup).unmarshal_json(value: [byte]) 
 }
 
 export struct EcdsaP1363VerifySchemaV1Json {
-    export algorithm: string,
-    export generator_version: &string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: EcdsaP1363VerifySchemaV1JsonSchema,
-    export test_groups: [EcdsaP1363TestGroup],
+    export algorithm: string `json:"algorithm"`,
+    export generator_version: &string `json:"generatorVersion,omitempty,omitzero"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: EcdsaP1363VerifySchemaV1JsonSchema `json:"schema"`,
+    export test_groups: [EcdsaP1363TestGroup] `json:"testGroups"`,
 }
 
 export type EcdsaP1363VerifySchemaV1JsonSchema = string
@@ -3478,13 +3478,13 @@ export function (mutable j: &EcdsaP1363VerifySchemaV1Json).unmarshal_json(value:
 }
 
 export struct EcdsaTestGroup {
-    export public_key: EcPublicKey,
-    export public_key_der: string,
-    export public_key_pem: string,
-    export sha: string,
-    export source: Source,
-    export tests: [AsnSignatureTestVector],
-    export type: EcdsaTestGroupType,
+    export public_key: EcPublicKey `json:"publicKey"`,
+    export public_key_der: string `json:"publicKeyDer"`,
+    export public_key_pem: string `json:"publicKeyPem"`,
+    export sha: string `json:"sha"`,
+    export source: Source `json:"source"`,
+    export tests: [AsnSignatureTestVector] `json:"tests"`,
+    export type: EcdsaTestGroupType `json:"type"`,
 }
 
 export type EcdsaTestGroupType = string
@@ -3580,13 +3580,13 @@ export function (mutable j: &EcdsaTestGroup).unmarshal_json(value: [byte]) -> Er
 }
 
 export struct EcdsaVerifySchemaV1Json {
-    export algorithm: string,
-    export generator_version: &string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: EcdsaVerifySchemaV1JsonSchema,
-    export test_groups: [EcdsaTestGroup],
+    export algorithm: string `json:"algorithm"`,
+    export generator_version: &string `json:"generatorVersion,omitempty,omitzero"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: EcdsaVerifySchemaV1JsonSchema `json:"schema"`,
+    export test_groups: [EcdsaTestGroup] `json:"testGroups"`,
 }
 
 export type EcdsaVerifySchemaV1JsonSchema = string
@@ -3676,13 +3676,13 @@ export function (mutable j: &EcdsaVerifySchemaV1Json).unmarshal_json(value: [byt
 }
 
 export struct EddsaTestGroup {
-    export public_key: PublicKey,
-    export public_key_der: string,
-    export public_key_jwk: &JsonWebKey,
-    export public_key_pem: string,
-    export source: Source,
-    export tests: [SignatureTestVector],
-    export type: EddsaTestGroupType,
+    export public_key: PublicKey `json:"publicKey"`,
+    export public_key_der: string `json:"publicKeyDer"`,
+    export public_key_jwk: &JsonWebKey `json:"publicKeyJwk,omitempty,omitzero"`,
+    export public_key_pem: string `json:"publicKeyPem"`,
+    export source: Source `json:"source"`,
+    export tests: [SignatureTestVector] `json:"tests"`,
+    export type: EddsaTestGroupType `json:"type"`,
 }
 
 export type EddsaTestGroupType = string
@@ -3772,13 +3772,13 @@ export function (mutable j: &EddsaTestGroup).unmarshal_json(value: [byte]) -> Er
 }
 
 export struct EddsaVerifySchemaV1Json {
-    export algorithm: string,
-    export generator_version: &string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: EddsaVerifySchemaV1JsonSchema,
-    export test_groups: [EddsaTestGroup],
+    export algorithm: string `json:"algorithm"`,
+    export generator_version: &string `json:"generatorVersion,omitempty,omitzero"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: EddsaVerifySchemaV1JsonSchema `json:"schema"`,
+    export test_groups: [EddsaTestGroup] `json:"testGroups"`,
 }
 
 export type EddsaVerifySchemaV1JsonSchema = string
@@ -3868,10 +3868,10 @@ export function (mutable j: &EddsaVerifySchemaV1Json).unmarshal_json(value: [byt
 }
 
 export struct HkdfTestGroup {
-    export key_size: integer,
-    export source: Source,
-    export tests: [HkdfTestVector],
-    export type: HkdfTestGroupType,
+    export key_size: integer `json:"keySize"`,
+    export source: Source `json:"source"`,
+    export tests: [HkdfTestVector] `json:"tests"`,
+    export type: HkdfTestGroupType `json:"type"`,
 }
 
 export type HkdfTestGroupType = string
@@ -3949,13 +3949,13 @@ export function (mutable j: &HkdfTestGroup).unmarshal_json(value: [byte]) -> Err
 }
 
 export struct HkdfTestSchemaV1Json {
-    export algorithm: string,
-    export generator_version: &string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: HkdfTestSchemaV1JsonSchema,
-    export test_groups: [HkdfTestGroup],
+    export algorithm: string `json:"algorithm"`,
+    export generator_version: &string `json:"generatorVersion,omitempty,omitzero"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: HkdfTestSchemaV1JsonSchema `json:"schema"`,
+    export test_groups: [HkdfTestGroup] `json:"testGroups"`,
 }
 
 export type HkdfTestSchemaV1JsonSchema = string
@@ -4045,15 +4045,15 @@ export function (mutable j: &HkdfTestSchemaV1Json).unmarshal_json(value: [byte])
 }
 
 export struct HkdfTestVector {
-    export comment: string,
-    export flags: [string],
-    export ikm: string,
-    export info: string,
-    export okm: string,
-    export result: Result,
-    export salt: string,
-    export size: integer,
-    export tc_id: integer,
+    export comment: string `json:"comment"`,
+    export flags: [string] `json:"flags"`,
+    export ikm: string `json:"ikm"`,
+    export info: string `json:"info"`,
+    export okm: string `json:"okm"`,
+    export result: Result `json:"result"`,
+    export salt: string `json:"salt"`,
+    export size: integer `json:"size"`,
+    export tc_id: integer `json:"tcId"`,
 }
 
 // HkdfTestVector.unmarshal_json implements json.Unmarshaler.
@@ -4132,11 +4132,11 @@ export function (mutable j: &HkdfTestVector).unmarshal_json(value: [byte]) -> Er
 }
 
 export struct IndCpaTestGroup {
-    export iv_size: integer,
-    export key_size: integer,
-    export source: Source,
-    export tests: [IndCpaTestVector],
-    export type: IndCpaTestGroupType,
+    export iv_size: integer `json:"ivSize"`,
+    export key_size: integer `json:"keySize"`,
+    export source: Source `json:"source"`,
+    export tests: [IndCpaTestVector] `json:"tests"`,
+    export type: IndCpaTestGroupType `json:"type"`,
 }
 
 export type IndCpaTestGroupType = string
@@ -4220,13 +4220,13 @@ export function (mutable j: &IndCpaTestGroup).unmarshal_json(value: [byte]) -> E
 }
 
 export struct IndCpaTestSchemaV1Json {
-    export algorithm: string,
-    export generator_version: &string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: IndCpaTestSchemaV1JsonSchema,
-    export test_groups: [IndCpaTestGroup],
+    export algorithm: string `json:"algorithm"`,
+    export generator_version: &string `json:"generatorVersion,omitempty,omitzero"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: IndCpaTestSchemaV1JsonSchema `json:"schema"`,
+    export test_groups: [IndCpaTestGroup] `json:"testGroups"`,
 }
 
 export type IndCpaTestSchemaV1JsonSchema = string
@@ -4316,14 +4316,14 @@ export function (mutable j: &IndCpaTestSchemaV1Json).unmarshal_json(value: [byte
 }
 
 export struct IndCpaTestVector {
-    export comment: string,
-    export ct: string,
-    export flags: [string],
-    export iv: string,
-    export key: string,
-    export msg: string,
-    export result: Result,
-    export tc_id: integer,
+    export comment: string `json:"comment"`,
+    export ct: string `json:"ct"`,
+    export flags: [string] `json:"flags"`,
+    export iv: string `json:"iv"`,
+    export key: string `json:"key"`,
+    export msg: string `json:"msg"`,
+    export result: Result `json:"result"`,
+    export tc_id: integer `json:"tcId"`,
 }
 
 // IndCpaTestVector.unmarshal_json implements json.Unmarshaler.
@@ -4396,12 +4396,12 @@ export function (mutable j: &IndCpaTestVector).unmarshal_json(value: [byte]) -> 
 }
 
 export struct JsonWebCryptoSchemaV1Json {
-    export generator_version: &string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: JsonWebCryptoSchemaV1JsonSchema,
-    export test_groups: [JsonWebCryptoTestGroup],
+    export generator_version: &string `json:"generatorVersion,omitempty,omitzero"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: JsonWebCryptoSchemaV1JsonSchema `json:"schema"`,
+    export test_groups: [JsonWebCryptoTestGroup] `json:"testGroups"`,
 }
 
 export type JsonWebCryptoSchemaV1JsonSchema = string
@@ -4485,12 +4485,12 @@ export function (mutable j: &JsonWebCryptoSchemaV1Json).unmarshal_json(value: [b
 }
 
 export struct JsonWebCryptoTestGroup {
-    export comment: &string,
-    export private: JsonWebKeyOrKeyset,
-    export public: JsonWebKeyOrKeyset,
-    export source: Source,
-    export tests: [JsonWebCryptoTestVector],
-    export type: &JsonWebCryptoTestGroupType,
+    export comment: &string `json:"comment,omitempty,omitzero"`,
+    export private: JsonWebKeyOrKeyset `json:"private,omitempty,omitzero"`,
+    export public: JsonWebKeyOrKeyset `json:"public,omitempty,omitzero"`,
+    export source: Source `json:"source"`,
+    export tests: [JsonWebCryptoTestVector] `json:"tests"`,
+    export type: &JsonWebCryptoTestGroupType `json:"type,omitempty,omitzero"`,
 }
 
 export type JsonWebCryptoTestGroupType = string
@@ -4556,13 +4556,13 @@ export function (mutable j: &JsonWebCryptoTestGroup).unmarshal_json(value: [byte
 }
 
 export struct JsonWebCryptoTestVector {
-    export comment: string,
-    export flags: [string],
-    export jwe: any,
-    export jws: any,
-    export pt: &string,
-    export result: Result,
-    export tc_id: integer,
+    export comment: string `json:"comment"`,
+    export flags: [string] `json:"flags"`,
+    export jwe: any `json:"jwe,omitempty,omitzero"`,
+    export jws: any `json:"jws,omitempty,omitzero"`,
+    export pt: &string `json:"pt,omitempty,omitzero"`,
+    export result: Result `json:"result"`,
+    export tc_id: integer `json:"tcId"`,
 }
 
 // JsonWebCryptoTestVector.unmarshal_json implements json.Unmarshaler.
@@ -4611,12 +4611,12 @@ export function (mutable j: &JsonWebCryptoTestVector).unmarshal_json(value: [byt
 }
 
 export struct JsonWebEncryptionSchemaV1Json {
-    export generator_version: &string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: JsonWebEncryptionSchemaV1JsonSchema,
-    export test_groups: [JsonWebEncryptionTestGroup],
+    export generator_version: &string `json:"generatorVersion,omitempty,omitzero"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: JsonWebEncryptionSchemaV1JsonSchema `json:"schema"`,
+    export test_groups: [JsonWebEncryptionTestGroup] `json:"testGroups"`,
 }
 
 export type JsonWebEncryptionSchemaV1JsonSchema = string
@@ -4700,12 +4700,12 @@ export function (mutable j: &JsonWebEncryptionSchemaV1Json).unmarshal_json(value
 }
 
 export struct JsonWebEncryptionTestGroup {
-    export comment: &string,
-    export private: &JsonWebKey,
-    export public: &JsonWebKey,
-    export source: Source,
-    export tests: [JsonWebEncryptionTestVector],
-    export type: &JsonWebEncryptionTestGroupType,
+    export comment: &string `json:"comment,omitempty,omitzero"`,
+    export private: &JsonWebKey `json:"private,omitempty,omitzero"`,
+    export public: &JsonWebKey `json:"public,omitempty,omitzero"`,
+    export source: Source `json:"source"`,
+    export tests: [JsonWebEncryptionTestVector] `json:"tests"`,
+    export type: &JsonWebEncryptionTestGroupType `json:"type,omitempty,omitzero"`,
 }
 
 export type JsonWebEncryptionTestGroupType = string
@@ -4771,13 +4771,13 @@ export function (mutable j: &JsonWebEncryptionTestGroup).unmarshal_json(value: [
 }
 
 export struct JsonWebEncryptionTestVector {
-    export comment: string,
-    export enc: string,
-    export flags: [string],
-    export jwe: string,
-    export pt: &string,
-    export result: Result,
-    export tc_id: integer,
+    export comment: string `json:"comment"`,
+    export enc: string `json:"enc"`,
+    export flags: [string] `json:"flags"`,
+    export jwe: string `json:"jwe"`,
+    export pt: &string `json:"pt,omitempty,omitzero"`,
+    export result: Result `json:"result"`,
+    export tc_id: integer `json:"tcId"`,
 }
 
 // JsonWebEncryptionTestVector.unmarshal_json implements json.Unmarshaler.
@@ -4840,23 +4840,23 @@ export function (mutable j: &JsonWebEncryptionTestVector).unmarshal_json(value: 
 // see https://tools.ietf.org/html/rfc7517#section-4 and
 // https://tools.ietf.org/html/rfc7518#section-6
 export struct JsonWebKey {
-    export alg: &string,
-    export crv: &JsonWebKeyCrv,
-    export d: &string,
-    export dp: &string,
-    export dq: &string,
-    export e: &string,
-    export k: &string,
-    export key_ops: [string],
-    export kid: &string,
-    export kty: &JsonWebKeyKty,
-    export n: &string,
-    export p: &string,
-    export q: &string,
-    export qi: &string,
-    export use: &JsonWebKeyUse,
-    export x: &string,
-    export y: &string,
+    export alg: &string `json:"alg,omitempty,omitzero"`,
+    export crv: &JsonWebKeyCrv `json:"crv,omitempty,omitzero"`,
+    export d: &string `json:"d,omitempty,omitzero"`,
+    export dp: &string `json:"dp,omitempty,omitzero"`,
+    export dq: &string `json:"dq,omitempty,omitzero"`,
+    export e: &string `json:"e,omitempty,omitzero"`,
+    export k: &string `json:"k,omitempty,omitzero"`,
+    export key_ops: [string] `json:"key_ops,omitempty,omitzero"`,
+    export kid: &string `json:"kid,omitempty,omitzero"`,
+    export kty: &JsonWebKeyKty `json:"kty,omitempty,omitzero"`,
+    export n: &string `json:"n,omitempty,omitzero"`,
+    export p: &string `json:"p,omitempty,omitzero"`,
+    export q: &string `json:"q,omitempty,omitzero"`,
+    export qi: &string `json:"qi,omitempty,omitzero"`,
+    export use: &JsonWebKeyUse `json:"use,omitempty,omitzero"`,
+    export x: &string `json:"x,omitempty,omitzero"`,
+    export y: &string `json:"y,omitempty,omitzero"`,
 }
 
 export type JsonWebKeyCrv = string
@@ -4944,12 +4944,12 @@ export function (mutable j: &JsonWebKeyKty).unmarshal_json(value: [byte]) -> Err
 export interface JsonWebKeyOrKeyset {}
 
 export struct JsonWebKeySchemaV1Json {
-    export generator_version: &string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: JsonWebKeySchemaV1JsonSchema,
-    export test_groups: [JsonWebKeyTestGroup],
+    export generator_version: &string `json:"generatorVersion,omitempty,omitzero"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: JsonWebKeySchemaV1JsonSchema `json:"schema"`,
+    export test_groups: [JsonWebKeyTestGroup] `json:"testGroups"`,
 }
 
 export type JsonWebKeySchemaV1JsonSchema = string
@@ -5033,12 +5033,12 @@ export function (mutable j: &JsonWebKeySchemaV1Json).unmarshal_json(value: [byte
 }
 
 export struct JsonWebKeyTestGroup {
-    export comment: &string,
-    export private: &JsonWebKeyset,
-    export public: &JsonWebKeyset,
-    export source: Source,
-    export tests: [JsonWebKeyTestVector],
-    export type: &JsonWebKeyTestGroupType,
+    export comment: &string `json:"comment,omitempty,omitzero"`,
+    export private: &JsonWebKeyset `json:"private,omitempty,omitzero"`,
+    export public: &JsonWebKeyset `json:"public,omitempty,omitzero"`,
+    export source: Source `json:"source"`,
+    export tests: [JsonWebKeyTestVector] `json:"tests"`,
+    export type: &JsonWebKeyTestGroupType `json:"type,omitempty,omitzero"`,
 }
 
 export type JsonWebKeyTestGroupType = string
@@ -5104,11 +5104,11 @@ export function (mutable j: &JsonWebKeyTestGroup).unmarshal_json(value: [byte]) 
 }
 
 export struct JsonWebKeyTestVector {
-    export comment: string,
-    export flags: [string],
-    export jws: string,
-    export result: Result,
-    export tc_id: integer,
+    export comment: string `json:"comment"`,
+    export flags: [string] `json:"flags"`,
+    export jws: string `json:"jws"`,
+    export result: Result `json:"result"`,
+    export tc_id: integer `json:"tcId"`,
 }
 
 // JsonWebKeyTestVector.unmarshal_json implements json.Unmarshaler.
@@ -5195,16 +5195,16 @@ export function (mutable j: &JsonWebKeyUse).unmarshal_json(value: [byte]) -> Err
 
 // see https://tools.ietf.org/html/rfc7517#section-5
 export struct JsonWebKeyset {
-    export keys: [JsonWebKey],
+    export keys: [JsonWebKey] `json:"keys,omitempty,omitzero"`,
 }
 
 export struct JsonWebSignatureSchemaV1Json {
-    export generator_version: &string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: JsonWebSignatureSchemaV1JsonSchema,
-    export test_groups: [JsonWebSignatureTestGroup],
+    export generator_version: &string `json:"generatorVersion,omitempty,omitzero"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: JsonWebSignatureSchemaV1JsonSchema `json:"schema"`,
+    export test_groups: [JsonWebSignatureTestGroup] `json:"testGroups"`,
 }
 
 export type JsonWebSignatureSchemaV1JsonSchema = string
@@ -5288,12 +5288,12 @@ export function (mutable j: &JsonWebSignatureSchemaV1Json).unmarshal_json(value:
 }
 
 export struct JsonWebSignatureTestGroup {
-    export comment: &string,
-    export private: &JsonWebKey,
-    export public: &JsonWebKey,
-    export source: Source,
-    export tests: [JsonWebSignatureTestVector],
-    export type: &JsonWebSignatureTestGroupType,
+    export comment: &string `json:"comment,omitempty,omitzero"`,
+    export private: &JsonWebKey `json:"private,omitempty,omitzero"`,
+    export public: &JsonWebKey `json:"public,omitempty,omitzero"`,
+    export source: Source `json:"source"`,
+    export tests: [JsonWebSignatureTestVector] `json:"tests"`,
+    export type: &JsonWebSignatureTestGroupType `json:"type,omitempty,omitzero"`,
 }
 
 export type JsonWebSignatureTestGroupType = string
@@ -5359,11 +5359,11 @@ export function (mutable j: &JsonWebSignatureTestGroup).unmarshal_json(value: [b
 }
 
 export struct JsonWebSignatureTestVector {
-    export comment: string,
-    export flags: [string],
-    export jws: string,
-    export result: Result,
-    export tc_id: integer,
+    export comment: string `json:"comment"`,
+    export flags: [string] `json:"flags"`,
+    export jws: string `json:"jws"`,
+    export result: Result `json:"result"`,
+    export tc_id: integer `json:"tcId"`,
 }
 
 // JsonWebSignatureTestVector.unmarshal_json implements json.Unmarshaler.
@@ -5418,10 +5418,10 @@ export function (mutable j: &JsonWebSignatureTestVector).unmarshal_json(value: [
 }
 
 export struct KeywrapTestGroup {
-    export key_size: integer,
-    export source: Source,
-    export tests: [KeywrapTestVector],
-    export type: KeywrapTestGroupType,
+    export key_size: integer `json:"keySize"`,
+    export source: Source `json:"source"`,
+    export tests: [KeywrapTestVector] `json:"tests"`,
+    export type: KeywrapTestGroupType `json:"type"`,
 }
 
 export type KeywrapTestGroupType = string
@@ -5499,13 +5499,13 @@ export function (mutable j: &KeywrapTestGroup).unmarshal_json(value: [byte]) -> 
 }
 
 export struct KeywrapTestSchemaV1Json {
-    export algorithm: string,
-    export generator_version: &string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: KeywrapTestSchemaV1JsonSchema,
-    export test_groups: [KeywrapTestGroup],
+    export algorithm: string `json:"algorithm"`,
+    export generator_version: &string `json:"generatorVersion,omitempty,omitzero"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: KeywrapTestSchemaV1JsonSchema `json:"schema"`,
+    export test_groups: [KeywrapTestGroup] `json:"testGroups"`,
 }
 
 export type KeywrapTestSchemaV1JsonSchema = string
@@ -5595,13 +5595,13 @@ export function (mutable j: &KeywrapTestSchemaV1Json).unmarshal_json(value: [byt
 }
 
 export struct KeywrapTestVector {
-    export comment: string,
-    export ct: string,
-    export flags: [string],
-    export key: string,
-    export msg: string,
-    export result: Result,
-    export tc_id: integer,
+    export comment: string `json:"comment"`,
+    export ct: string `json:"ct"`,
+    export flags: [string] `json:"flags"`,
+    export key: string `json:"key"`,
+    export msg: string `json:"msg"`,
+    export result: Result `json:"result"`,
+    export tc_id: integer `json:"tcId"`,
 }
 
 // KeywrapTestVector.unmarshal_json implements json.Unmarshaler.
@@ -5669,10 +5669,10 @@ export function (mutable j: &KeywrapTestVector).unmarshal_json(value: [byte]) ->
 
 // A test for ML-KEM decapsulation validation
 export struct MLKEMDecapsTestGroup {
-    export parameter_set: MLKEMDecapsTestGroupParameterSet,
-    export source: Source,
-    export tests: [MLKEMDecapsTestGroupTestsElem],
-    export type: MLKEMDecapsTestGroupType,
+    export parameter_set: MLKEMDecapsTestGroupParameterSet `json:"parameterSet"`,
+    export source: Source `json:"source"`,
+    export tests: [MLKEMDecapsTestGroupTestsElem] `json:"tests"`,
+    export type: MLKEMDecapsTestGroupType `json:"type"`,
 }
 
 export type MLKEMDecapsTestGroupParameterSet = string
@@ -5709,14 +5709,14 @@ export function (mutable j: &MLKEMDecapsTestGroupParameterSet).unmarshal_json(va
 }
 
 export struct MLKEMDecapsTestGroupTestsElem {
-    export k: &string,
-    export c: string,
-    export comment: &string,
-    export dk: string,
-    export ek: string,
-    export flags: [string],
-    export result: Result,
-    export tc_id: integer,
+    export k: &string `json:"K,omitempty,omitzero"`,
+    export c: string `json:"c"`,
+    export comment: &string `json:"comment,omitempty,omitzero"`,
+    export dk: string `json:"dk"`,
+    export ek: string `json:"ek"`,
+    export flags: [string] `json:"flags"`,
+    export result: Result `json:"result"`,
+    export tc_id: integer `json:"tcId"`,
 }
 
 // MLKEMDecapsTestGroupTestsElem.unmarshal_json implements json.Unmarshaler.
@@ -5852,10 +5852,10 @@ export function (mutable j: &MLKEMDecapsTestGroup).unmarshal_json(value: [byte])
 
 // A test for Encaps
 export struct MLKEMEncapsTestGroup {
-    export parameter_set: MLKEMEncapsTestGroupParameterSet,
-    export source: Source,
-    export tests: [MLKEMEncapsTestGroupTestsElem],
-    export type: &MLKEMEncapsTestGroupType,
+    export parameter_set: MLKEMEncapsTestGroupParameterSet `json:"parameterSet"`,
+    export source: Source `json:"source"`,
+    export tests: [MLKEMEncapsTestGroupTestsElem] `json:"tests"`,
+    export type: &MLKEMEncapsTestGroupType `json:"type,omitempty,omitzero"`,
 }
 
 export type MLKEMEncapsTestGroupParameterSet = string
@@ -5892,14 +5892,14 @@ export function (mutable j: &MLKEMEncapsTestGroupParameterSet).unmarshal_json(va
 }
 
 export struct MLKEMEncapsTestGroupTestsElem {
-    export k: string,
-    export c: string,
-    export comment: &string,
-    export ek: string,
-    export flags: [string],
-    export m: string,
-    export result: Result,
-    export tc_id: integer,
+    export k: string `json:"K"`,
+    export c: string `json:"c"`,
+    export comment: &string `json:"comment,omitempty,omitzero"`,
+    export ek: string `json:"ek"`,
+    export flags: [string] `json:"flags"`,
+    export m: string `json:"m"`,
+    export result: Result `json:"result"`,
+    export tc_id: integer `json:"tcId"`,
 }
 
 // MLKEMEncapsTestGroupTestsElem.unmarshal_json implements json.Unmarshaler.
@@ -6041,10 +6041,10 @@ export function (mutable j: &MLKEMEncapsTestGroup).unmarshal_json(value: [byte])
 
 // A test for KeyGen using seed format
 export struct MLKEMKeyGenTestGroup {
-    export parameter_set: MLKEMKeyGenTestGroupParameterSet,
-    export source: Source,
-    export tests: [MLKEMKeyGenTestGroupTestsElem],
-    export type: MLKEMKeyGenTestGroupType,
+    export parameter_set: MLKEMKeyGenTestGroupParameterSet `json:"parameterSet"`,
+    export source: Source `json:"source"`,
+    export tests: [MLKEMKeyGenTestGroupTestsElem] `json:"tests"`,
+    export type: MLKEMKeyGenTestGroupType `json:"type"`,
 }
 
 export type MLKEMKeyGenTestGroupParameterSet = string
@@ -6081,13 +6081,13 @@ export function (mutable j: &MLKEMKeyGenTestGroupParameterSet).unmarshal_json(va
 }
 
 export struct MLKEMKeyGenTestGroupTestsElem {
-    export comment: &string,
-    export dk: string,
-    export ek: string,
-    export flags: [string],
-    export result: Result,
-    export seed: string,
-    export tc_id: integer,
+    export comment: &string `json:"comment,omitempty,omitzero"`,
+    export dk: string `json:"dk"`,
+    export ek: string `json:"ek"`,
+    export flags: [string] `json:"flags,omitempty,omitzero"`,
+    export result: Result `json:"result"`,
+    export seed: string `json:"seed"`,
+    export tc_id: integer `json:"tcId"`,
 }
 
 // MLKEMKeyGenTestGroupTestsElem.unmarshal_json implements json.Unmarshaler.
@@ -6217,10 +6217,10 @@ export function (mutable j: &MLKEMKeyGenTestGroup).unmarshal_json(value: [byte])
 
 // A test for KeyGen and/or Decaps
 export struct MLKEMTestGroup {
-    export parameter_set: MLKEMTestGroupParameterSet,
-    export source: Source,
-    export tests: [MLKEMTestGroupTestsElem],
-    export type: MLKEMTestGroupType,
+    export parameter_set: MLKEMTestGroupParameterSet `json:"parameterSet"`,
+    export source: Source `json:"source"`,
+    export tests: [MLKEMTestGroupTestsElem] `json:"tests"`,
+    export type: MLKEMTestGroupType `json:"type"`,
 }
 
 export type MLKEMTestGroupParameterSet = string
@@ -6257,14 +6257,14 @@ export function (mutable j: &MLKEMTestGroupParameterSet).unmarshal_json(value: [
 }
 
 export struct MLKEMTestGroupTestsElem {
-    export k: string,
-    export c: string,
-    export comment: &string,
-    export ek: &string,
-    export flags: [string],
-    export result: Result,
-    export seed: string,
-    export tc_id: integer,
+    export k: string `json:"K"`,
+    export c: string `json:"c"`,
+    export comment: &string `json:"comment,omitempty,omitzero"`,
+    export ek: &string `json:"ek,omitempty,omitzero"`,
+    export flags: [string] `json:"flags"`,
+    export result: Result `json:"result"`,
+    export seed: string `json:"seed"`,
+    export tc_id: integer `json:"tcId"`,
 }
 
 // MLKEMTestGroupTestsElem.unmarshal_json implements json.Unmarshaler.
@@ -6399,11 +6399,11 @@ export function (mutable j: &MLKEMTestGroup).unmarshal_json(value: [byte]) -> Er
 }
 
 export struct MacTestGroup {
-    export key_size: integer,
-    export source: Source,
-    export tag_size: integer,
-    export tests: [MacTestVector],
-    export type: MacTestGroupType,
+    export key_size: integer `json:"keySize"`,
+    export source: Source `json:"source"`,
+    export tag_size: integer `json:"tagSize"`,
+    export tests: [MacTestVector] `json:"tests"`,
+    export type: MacTestGroupType `json:"type"`,
 }
 
 export type MacTestGroupType = string
@@ -6487,13 +6487,13 @@ export function (mutable j: &MacTestGroup).unmarshal_json(value: [byte]) -> Erro
 }
 
 export struct MacTestSchemaV1Json {
-    export algorithm: string,
-    export generator_version: &string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: MacTestSchemaV1JsonSchema,
-    export test_groups: [MacTestGroup],
+    export algorithm: string `json:"algorithm"`,
+    export generator_version: &string `json:"generatorVersion,omitempty,omitzero"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: MacTestSchemaV1JsonSchema `json:"schema"`,
+    export test_groups: [MacTestGroup] `json:"testGroups"`,
 }
 
 export type MacTestSchemaV1JsonSchema = string
@@ -6583,13 +6583,13 @@ export function (mutable j: &MacTestSchemaV1Json).unmarshal_json(value: [byte]) 
 }
 
 export struct MacTestVector {
-    export comment: string,
-    export flags: [string],
-    export key: string,
-    export msg: string,
-    export result: Result,
-    export tag: string,
-    export tc_id: integer,
+    export comment: string `json:"comment"`,
+    export flags: [string] `json:"flags"`,
+    export key: string `json:"key"`,
+    export msg: string `json:"msg"`,
+    export result: Result `json:"result"`,
+    export tag: string `json:"tag"`,
+    export tc_id: integer `json:"tcId"`,
 }
 
 // MacTestVector.unmarshal_json implements json.Unmarshaler.
@@ -6656,12 +6656,12 @@ export function (mutable j: &MacTestVector).unmarshal_json(value: [byte]) -> Err
 }
 
 export struct MacWithIvTestGroup {
-    export iv_size: integer,
-    export key_size: integer,
-    export source: Source,
-    export tag_size: integer,
-    export tests: [MacWithIvTestVector],
-    export type: MacWithIvTestGroupType,
+    export iv_size: integer `json:"ivSize"`,
+    export key_size: integer `json:"keySize"`,
+    export source: Source `json:"source"`,
+    export tag_size: integer `json:"tagSize"`,
+    export tests: [MacWithIvTestVector] `json:"tests"`,
+    export type: MacWithIvTestGroupType `json:"type"`,
 }
 
 export type MacWithIvTestGroupType = string
@@ -6751,13 +6751,13 @@ export function (mutable j: &MacWithIvTestGroup).unmarshal_json(value: [byte]) -
 }
 
 export struct MacWithIvTestSchemaV1Json {
-    export algorithm: string,
-    export generator_version: &string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: MacWithIvTestSchemaV1JsonSchema,
-    export test_groups: [MacWithIvTestGroup],
+    export algorithm: string `json:"algorithm"`,
+    export generator_version: &string `json:"generatorVersion,omitempty,omitzero"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: MacWithIvTestSchemaV1JsonSchema `json:"schema"`,
+    export test_groups: [MacWithIvTestGroup] `json:"testGroups"`,
 }
 
 export type MacWithIvTestSchemaV1JsonSchema = string
@@ -6847,14 +6847,14 @@ export function (mutable j: &MacWithIvTestSchemaV1Json).unmarshal_json(value: [b
 }
 
 export struct MacWithIvTestVector {
-    export comment: string,
-    export flags: [string],
-    export iv: string,
-    export key: string,
-    export msg: string,
-    export result: Result,
-    export tag: string,
-    export tc_id: integer,
+    export comment: string `json:"comment"`,
+    export flags: [string] `json:"flags"`,
+    export iv: string `json:"iv"`,
+    export key: string `json:"key"`,
+    export msg: string `json:"msg"`,
+    export result: Result `json:"result"`,
+    export tag: string `json:"tag"`,
+    export tc_id: integer `json:"tcId"`,
 }
 
 // MacWithIvTestVector.unmarshal_json implements json.Unmarshaler.
@@ -6927,11 +6927,11 @@ export function (mutable j: &MacWithIvTestVector).unmarshal_json(value: [byte]) 
 }
 
 export struct MlDsaSignNoSeedTestGroup {
-    export private_key: string,
-    export public_key: any,
-    export source: Source,
-    export tests: [MlDsaSignTestVector],
-    export type: MlDsaSignNoSeedTestGroupType,
+    export private_key: string `json:"privateKey"`,
+    export public_key: any `json:"publicKey"`,
+    export source: Source `json:"source"`,
+    export tests: [MlDsaSignTestVector] `json:"tests"`,
+    export type: MlDsaSignNoSeedTestGroupType `json:"type"`,
 }
 
 export type MlDsaSignNoSeedTestGroupType = string
@@ -7015,12 +7015,12 @@ export function (mutable j: &MlDsaSignNoSeedTestGroup).unmarshal_json(value: [by
 }
 
 export struct MlDsaSignTestGroup {
-    export private_key_pkcs8: &string,
-    export private_seed: string,
-    export public_key: any,
-    export source: Source,
-    export tests: [MlDsaSignTestVector],
-    export type: MlDsaSignTestGroupType,
+    export private_key_pkcs8: &string `json:"privateKeyPkcs8,omitempty,omitzero"`,
+    export private_seed: string `json:"privateSeed"`,
+    export public_key: any `json:"publicKey"`,
+    export source: Source `json:"source"`,
+    export tests: [MlDsaSignTestVector] `json:"tests"`,
+    export type: MlDsaSignTestGroupType `json:"type"`,
 }
 
 export type MlDsaSignTestGroupType = string
@@ -7104,15 +7104,15 @@ export function (mutable j: &MlDsaSignTestGroup).unmarshal_json(value: [byte]) -
 }
 
 export struct MlDsaSignTestVector {
-    export comment: string,
-    export ctx: &string,
-    export flags: [string],
-    export msg: &string,
-    export mu: &string,
-    export result: Result,
-    export rnd: &string,
-    export sig: string,
-    export tc_id: integer,
+    export comment: string `json:"comment"`,
+    export ctx: &string `json:"ctx,omitempty,omitzero"`,
+    export flags: [string] `json:"flags"`,
+    export msg: &string `json:"msg,omitempty,omitzero"`,
+    export mu: &string `json:"mu,omitempty,omitzero"`,
+    export result: Result `json:"result"`,
+    export rnd: &string `json:"rnd,omitempty,omitzero"`,
+    export sig: string `json:"sig"`,
+    export tc_id: integer `json:"tcId"`,
 }
 
 // MlDsaSignTestVector.unmarshal_json implements json.Unmarshaler.
@@ -7167,11 +7167,11 @@ export function (mutable j: &MlDsaSignTestVector).unmarshal_json(value: [byte]) 
 }
 
 export struct MlDsaVerifyTestGroup {
-    export public_key: string,
-    export public_key_der: string,
-    export source: &Source,
-    export tests: [MlDsaVerifyTestVector],
-    export type: MlDsaVerifyTestGroupType,
+    export public_key: string `json:"publicKey"`,
+    export public_key_der: string `json:"publicKeyDer"`,
+    export source: &Source `json:"source,omitempty,omitzero"`,
+    export tests: [MlDsaVerifyTestVector] `json:"tests"`,
+    export type: MlDsaVerifyTestGroupType `json:"type"`,
 }
 
 export type MlDsaVerifyTestGroupType = string
@@ -7249,13 +7249,13 @@ export function (mutable j: &MlDsaVerifyTestGroup).unmarshal_json(value: [byte])
 }
 
 export struct MlDsaVerifyTestVector {
-    export comment: string,
-    export ctx: &string,
-    export flags: [string],
-    export msg: string,
-    export result: Result,
-    export sig: string,
-    export tc_id: integer,
+    export comment: string `json:"comment"`,
+    export ctx: &string `json:"ctx,omitempty,omitzero"`,
+    export flags: [string] `json:"flags"`,
+    export msg: string `json:"msg"`,
+    export result: Result `json:"result"`,
+    export sig: string `json:"sig"`,
+    export tc_id: integer `json:"tcId"`,
 }
 
 // MlDsaVerifyTestVector.unmarshal_json implements json.Unmarshaler.
@@ -7316,12 +7316,12 @@ export function (mutable j: &MlDsaVerifyTestVector).unmarshal_json(value: [byte]
 }
 
 export struct MldsaSignNoseedSchemaJson {
-    export algorithm: string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: MldsaSignNoseedSchemaJsonSchema,
-    export test_groups: [MlDsaSignNoSeedTestGroup],
+    export algorithm: string `json:"algorithm"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: MldsaSignNoseedSchemaJsonSchema `json:"schema"`,
+    export test_groups: [MlDsaSignNoSeedTestGroup] `json:"testGroups"`,
 }
 
 export type MldsaSignNoseedSchemaJsonSchema = string
@@ -7411,12 +7411,12 @@ export function (mutable j: &MldsaSignNoseedSchemaJson).unmarshal_json(value: [b
 }
 
 export struct MldsaSignSeedSchemaJson {
-    export algorithm: string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: MldsaSignSeedSchemaJsonSchema,
-    export test_groups: [MlDsaSignTestGroup],
+    export algorithm: string `json:"algorithm"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: MldsaSignSeedSchemaJsonSchema `json:"schema"`,
+    export test_groups: [MlDsaSignTestGroup] `json:"testGroups"`,
 }
 
 export type MldsaSignSeedSchemaJsonSchema = string
@@ -7506,13 +7506,13 @@ export function (mutable j: &MldsaSignSeedSchemaJson).unmarshal_json(value: [byt
 }
 
 export struct MldsaVerifySchemaJson {
-    export algorithm: string,
-    export generator_version: &string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: MldsaVerifySchemaJsonSchema,
-    export test_groups: [MlDsaVerifyTestGroup],
+    export algorithm: string `json:"algorithm"`,
+    export generator_version: &string `json:"generatorVersion,omitempty,omitzero"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: MldsaVerifySchemaJsonSchema `json:"schema"`,
+    export test_groups: [MlDsaVerifyTestGroup] `json:"testGroups"`,
 }
 
 export type MldsaVerifySchemaJsonSchema = string
@@ -7602,12 +7602,12 @@ export function (mutable j: &MldsaVerifySchemaJson).unmarshal_json(value: [byte]
 }
 
 export struct MlkemEncapsTestSchemaJson {
-    export algorithm: MlkemEncapsTestSchemaJsonAlgorithm,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: MlkemEncapsTestSchemaJsonSchema,
-    export test_groups: [MLKEMEncapsTestGroup],
+    export algorithm: MlkemEncapsTestSchemaJsonAlgorithm `json:"algorithm"`,
+    export header: [string] `json:"header,omitempty,omitzero"`,
+    export notes: Notes `json:"notes,omitempty,omitzero"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: MlkemEncapsTestSchemaJsonSchema `json:"schema"`,
+    export test_groups: [MLKEMEncapsTestGroup] `json:"testGroups"`,
 }
 
 export type MlkemEncapsTestSchemaJsonAlgorithm = string
@@ -7714,12 +7714,12 @@ export function (mutable j: &MlkemEncapsTestSchemaJson).unmarshal_json(value: [b
 }
 
 export struct MlkemKeygenSeedTestSchemaJson {
-    export algorithm: MlkemKeygenSeedTestSchemaJsonAlgorithm,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: MlkemKeygenSeedTestSchemaJsonSchema,
-    export test_groups: [MLKEMKeyGenTestGroup],
+    export algorithm: MlkemKeygenSeedTestSchemaJsonAlgorithm `json:"algorithm"`,
+    export header: [string] `json:"header,omitempty,omitzero"`,
+    export notes: Notes `json:"notes,omitempty,omitzero"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: MlkemKeygenSeedTestSchemaJsonSchema `json:"schema"`,
+    export test_groups: [MLKEMKeyGenTestGroup] `json:"testGroups"`,
 }
 
 export type MlkemKeygenSeedTestSchemaJsonAlgorithm = string
@@ -7826,12 +7826,12 @@ export function (mutable j: &MlkemKeygenSeedTestSchemaJson).unmarshal_json(value
 }
 
 export struct MlkemSemiExpandedDecapsTestSchemaJson {
-    export algorithm: MlkemSemiExpandedDecapsTestSchemaJsonAlgorithm,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: MlkemSemiExpandedDecapsTestSchemaJsonSchema,
-    export test_groups: [MLKEMDecapsTestGroup],
+    export algorithm: MlkemSemiExpandedDecapsTestSchemaJsonAlgorithm `json:"algorithm"`,
+    export header: [string] `json:"header,omitempty,omitzero"`,
+    export notes: Notes `json:"notes,omitempty,omitzero"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: MlkemSemiExpandedDecapsTestSchemaJsonSchema `json:"schema"`,
+    export test_groups: [MLKEMDecapsTestGroup] `json:"testGroups"`,
 }
 
 export type MlkemSemiExpandedDecapsTestSchemaJsonAlgorithm = string
@@ -7938,12 +7938,12 @@ export function (mutable j: &MlkemSemiExpandedDecapsTestSchemaJson).unmarshal_js
 }
 
 export struct MlkemTestSchemaJson {
-    export algorithm: MlkemTestSchemaJsonAlgorithm,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: MlkemTestSchemaJsonSchema,
-    export test_groups: [MLKEMTestGroup],
+    export algorithm: MlkemTestSchemaJsonAlgorithm `json:"algorithm"`,
+    export header: [string] `json:"header,omitempty,omitzero"`,
+    export notes: Notes `json:"notes,omitempty,omitzero"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: MlkemTestSchemaJsonSchema `json:"schema"`,
+    export test_groups: [MLKEMTestGroup] `json:"testGroups"`,
 }
 
 export type MlkemTestSchemaJsonAlgorithm = string
@@ -8050,11 +8050,11 @@ export function (mutable j: &MlkemTestSchemaJson).unmarshal_json(value: [byte]) 
 }
 
 export struct NoteEntry {
-    export bug_type: string,
-    export cves: [string],
-    export description: &string,
-    export effect: &string,
-    export links: [string],
+    export bug_type: string `json:"bugType"`,
+    export cves: [string] `json:"cves,omitempty,omitzero"`,
+    export description: &string `json:"description,omitempty,omitzero"`,
+    export effect: &string `json:"effect,omitempty,omitzero"`,
+    export links: [string] `json:"links,omitempty,omitzero"`,
 }
 
 // NoteEntry.unmarshal_json implements json.Unmarshaler.
@@ -8087,9 +8087,9 @@ export function (mutable j: &NoteEntry).unmarshal_json(value: [byte]) -> Error {
 export type Notes = {string: NoteEntry}
 
 export struct PbkdfTestGroup {
-    export source: &Source,
-    export tests: [PbkdfTestVector],
-    export type: PbkdfTestGroupType,
+    export source: &Source `json:"source,omitempty,omitzero"`,
+    export tests: [PbkdfTestVector] `json:"tests"`,
+    export type: PbkdfTestGroupType `json:"type"`,
 }
 
 export type PbkdfTestGroupType = string
@@ -8155,13 +8155,13 @@ export function (mutable j: &PbkdfTestGroup).unmarshal_json(value: [byte]) -> Er
 }
 
 export struct PbkdfTestSchemaJson {
-    export algorithm: PbkdfTestSchemaJsonAlgorithm,
-    export generator_version: &string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: PbkdfTestSchemaJsonSchema,
-    export test_groups: [PbkdfTestGroup],
+    export algorithm: PbkdfTestSchemaJsonAlgorithm `json:"algorithm"`,
+    export generator_version: &string `json:"generatorVersion,omitempty,omitzero"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: PbkdfTestSchemaJsonSchema `json:"schema"`,
+    export test_groups: [PbkdfTestGroup] `json:"testGroups"`,
 }
 
 export type PbkdfTestSchemaJsonAlgorithm = string
@@ -8291,15 +8291,15 @@ export function (mutable j: &PbkdfTestSchemaJson).unmarshal_json(value: [byte]) 
 }
 
 export struct PbkdfTestVector {
-    export comment: string,
-    export dk: string,
-    export dk_len: integer,
-    export flags: [string],
-    export iteration_count: integer,
-    export password: string,
-    export result: Result,
-    export salt: string,
-    export tc_id: integer,
+    export comment: string `json:"comment"`,
+    export dk: string `json:"dk"`,
+    export dk_len: integer `json:"dkLen"`,
+    export flags: [string] `json:"flags"`,
+    export iteration_count: integer `json:"iterationCount"`,
+    export password: string `json:"password"`,
+    export result: Result `json:"result"`,
+    export salt: string `json:"salt"`,
+    export tc_id: integer `json:"tcId"`,
 }
 
 // PbkdfTestVector.unmarshal_json implements json.Unmarshaler.
@@ -8378,9 +8378,9 @@ export function (mutable j: &PbkdfTestVector).unmarshal_json(value: [byte]) -> E
 }
 
 export struct PrimalityTestGroup {
-    export source: Source,
-    export tests: [PrimalityTestVector],
-    export type: PrimalityTestGroupType,
+    export source: Source `json:"source"`,
+    export tests: [PrimalityTestVector] `json:"tests"`,
+    export type: PrimalityTestGroupType `json:"type"`,
 }
 
 export type PrimalityTestGroupType = string
@@ -8452,13 +8452,13 @@ export function (mutable j: &PrimalityTestGroup).unmarshal_json(value: [byte]) -
 }
 
 export struct PrimalityTestSchemaV1Json {
-    export algorithm: string,
-    export generator_version: &string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: PrimalityTestSchemaV1JsonSchema,
-    export test_groups: [PrimalityTestGroup],
+    export algorithm: string `json:"algorithm"`,
+    export generator_version: &string `json:"generatorVersion,omitempty,omitzero"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: PrimalityTestSchemaV1JsonSchema `json:"schema"`,
+    export test_groups: [PrimalityTestGroup] `json:"testGroups"`,
 }
 
 export type PrimalityTestSchemaV1JsonSchema = string
@@ -8548,11 +8548,11 @@ export function (mutable j: &PrimalityTestSchemaV1Json).unmarshal_json(value: [b
 }
 
 export struct PrimalityTestVector {
-    export comment: string,
-    export flags: [string],
-    export result: Result,
-    export tc_id: integer,
-    export value: string,
+    export comment: string `json:"comment"`,
+    export flags: [string] `json:"flags"`,
+    export result: Result `json:"result"`,
+    export tc_id: integer `json:"tcId"`,
+    export value: string `json:"value"`,
 }
 
 // PrimalityTestVector.unmarshal_json implements json.Unmarshaler.
@@ -8607,15 +8607,15 @@ export function (mutable j: &PrimalityTestVector).unmarshal_json(value: [byte]) 
 }
 
 export struct PrivateKey {
-    export coefficient: &string,
-    export exponent1: &string,
-    export exponent2: &string,
-    export modulus: string,
-    export other_prime_infos: [[string]],
-    export prime1: &string,
-    export prime2: &string,
-    export private_exponent: string,
-    export public_exponent: string,
+    export coefficient: &string `json:"coefficient,omitempty,omitzero"`,
+    export exponent1: &string `json:"exponent1,omitempty,omitzero"`,
+    export exponent2: &string `json:"exponent2,omitempty,omitzero"`,
+    export modulus: string `json:"modulus"`,
+    export other_prime_infos: [[string]] `json:"otherPrimeInfos,omitempty,omitzero"`,
+    export prime1: &string `json:"prime1,omitempty,omitzero"`,
+    export prime2: &string `json:"prime2,omitempty,omitzero"`,
+    export private_exponent: string `json:"privateExponent"`,
+    export public_exponent: string `json:"publicExponent"`,
 }
 
 // PrivateKey.unmarshal_json implements json.Unmarshaler.
@@ -8658,10 +8658,10 @@ export function (mutable j: &PrivateKey).unmarshal_json(value: [byte]) -> Error 
 }
 
 export struct PublicKey {
-    export curve: string,
-    export key_size: integer,
-    export pk: string,
-    export type: PublicKeyType,
+    export curve: string `json:"curve"`,
+    export key_size: integer `json:"keySize"`,
+    export pk: string `json:"pk"`,
+    export type: PublicKeyType `json:"type"`,
 }
 
 export type PublicKeyType = string
@@ -8742,8 +8742,8 @@ export function (mutable j: &PublicKey).unmarshal_json(value: [byte]) -> Error {
 
 // Recipient specific information Section 7.2.1 of RFC 7516
 export struct Recipient {
-    export encrypted_key: &string,
-    export header: RecipientHeader,
+    export encrypted_key: &string `json:"encrypted_key,omitempty,omitzero"`,
+    export header: RecipientHeader `json:"header,omitempty,omitzero"`,
 }
 
 // header information that is not integrity protected
@@ -8783,13 +8783,13 @@ export function (mutable j: &Result).unmarshal_json(value: [byte]) -> Error {
 }
 
 export struct RsaesOaepDecryptSchemaV1Json {
-    export algorithm: string,
-    export generator_version: &string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: RsaesOaepDecryptSchemaV1JsonSchema,
-    export test_groups: [RsaesOaepTestGroup],
+    export algorithm: string `json:"algorithm"`,
+    export generator_version: &string `json:"generatorVersion,omitempty,omitzero"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: RsaesOaepDecryptSchemaV1JsonSchema `json:"schema"`,
+    export test_groups: [RsaesOaepTestGroup] `json:"testGroups"`,
 }
 
 export type RsaesOaepDecryptSchemaV1JsonSchema = string
@@ -8879,17 +8879,17 @@ export function (mutable j: &RsaesOaepDecryptSchemaV1Json).unmarshal_json(value:
 }
 
 export struct RsaesOaepTestGroup {
-    export key_size: integer,
-    export mgf: string,
-    export mgf_sha: string,
-    export private_key: PrivateKey,
-    export private_key_jwk: &JsonWebKey,
-    export private_key_pem: string,
-    export private_key_pkcs8: string,
-    export sha: string,
-    export source: Source,
-    export tests: [RsaesOaepTestVector],
-    export type: RsaesOaepTestGroupType,
+    export key_size: integer `json:"keySize"`,
+    export mgf: string `json:"mgf"`,
+    export mgf_sha: string `json:"mgfSha"`,
+    export private_key: PrivateKey `json:"privateKey"`,
+    export private_key_jwk: &JsonWebKey `json:"privateKeyJwk,omitempty,omitzero"`,
+    export private_key_pem: string `json:"privateKeyPem"`,
+    export private_key_pkcs8: string `json:"privateKeyPkcs8"`,
+    export sha: string `json:"sha"`,
+    export source: Source `json:"source"`,
+    export tests: [RsaesOaepTestVector] `json:"tests"`,
+    export type: RsaesOaepTestGroupType `json:"type"`,
 }
 
 export type RsaesOaepTestGroupType = string
@@ -9003,13 +9003,13 @@ export function (mutable j: &RsaesOaepTestGroup).unmarshal_json(value: [byte]) -
 }
 
 export struct RsaesOaepTestVector {
-    export comment: string,
-    export ct: string,
-    export flags: [string],
-    export label: string,
-    export msg: string,
-    export result: Result,
-    export tc_id: integer,
+    export comment: string `json:"comment"`,
+    export ct: string `json:"ct"`,
+    export flags: [string] `json:"flags"`,
+    export label: string `json:"label"`,
+    export msg: string `json:"msg"`,
+    export result: Result `json:"result"`,
+    export tc_id: integer `json:"tcId"`,
 }
 
 // RsaesOaepTestVector.unmarshal_json implements json.Unmarshaler.
@@ -9076,13 +9076,13 @@ export function (mutable j: &RsaesOaepTestVector).unmarshal_json(value: [byte]) 
 }
 
 export struct RsaesPkcs1DecryptSchemaV1Json {
-    export algorithm: string,
-    export generator_version: &string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: RsaesPkcs1DecryptSchemaV1JsonSchema,
-    export test_groups: [RsaesPkcs1TestGroup],
+    export algorithm: string `json:"algorithm"`,
+    export generator_version: &string `json:"generatorVersion,omitempty,omitzero"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: RsaesPkcs1DecryptSchemaV1JsonSchema `json:"schema"`,
+    export test_groups: [RsaesPkcs1TestGroup] `json:"testGroups"`,
 }
 
 export type RsaesPkcs1DecryptSchemaV1JsonSchema = string
@@ -9172,14 +9172,14 @@ export function (mutable j: &RsaesPkcs1DecryptSchemaV1Json).unmarshal_json(value
 }
 
 export struct RsaesPkcs1TestGroup {
-    export key_size: integer,
-    export private_key: PrivateKey,
-    export private_key_jwk: &JsonWebKey,
-    export private_key_pem: string,
-    export private_key_pkcs8: string,
-    export source: Source,
-    export tests: [RsaesPkcs1TestVector],
-    export type: RsaesPkcs1TestGroupType,
+    export key_size: integer `json:"keySize"`,
+    export private_key: PrivateKey `json:"privateKey"`,
+    export private_key_jwk: &JsonWebKey `json:"privateKeyJwk,omitempty,omitzero"`,
+    export private_key_pem: string `json:"privateKeyPem"`,
+    export private_key_pkcs8: string `json:"privateKeyPkcs8"`,
+    export source: Source `json:"source"`,
+    export tests: [RsaesPkcs1TestVector] `json:"tests"`,
+    export type: RsaesPkcs1TestGroupType `json:"type"`,
 }
 
 export type RsaesPkcs1TestGroupType = string
@@ -9275,12 +9275,12 @@ export function (mutable j: &RsaesPkcs1TestGroup).unmarshal_json(value: [byte]) 
 }
 
 export struct RsaesPkcs1TestVector {
-    export comment: string,
-    export ct: string,
-    export flags: [string],
-    export msg: string,
-    export result: Result,
-    export tc_id: integer,
+    export comment: string `json:"comment"`,
+    export ct: string `json:"ct"`,
+    export flags: [string] `json:"flags"`,
+    export msg: string `json:"msg"`,
+    export result: Result `json:"result"`,
+    export tc_id: integer `json:"tcId"`,
 }
 
 // RsaesPkcs1TestVector.unmarshal_json implements json.Unmarshaler.
@@ -9341,19 +9341,19 @@ export function (mutable j: &RsaesPkcs1TestVector).unmarshal_json(value: [byte])
 }
 
 export struct RsassaPkcs1GenTestGroup {
-    export key_asn: string,
-    export key_der: string,
-    export key_jwk: &JsonWebKey,
-    export key_pem: string,
-    export key_size: integer,
-    export private_key: PrivateKey,
-    export private_key_jwk: &JsonWebKey,
-    export private_key_pem: string,
-    export private_key_pkcs8: string,
-    export sha: string,
-    export source: Source,
-    export tests: [SignatureTestVector],
-    export type: RsassaPkcs1GenTestGroupType,
+    export key_asn: string `json:"keyAsn"`,
+    export key_der: string `json:"keyDer"`,
+    export key_jwk: &JsonWebKey `json:"keyJwk,omitempty,omitzero"`,
+    export key_pem: string `json:"keyPem"`,
+    export key_size: integer `json:"keySize"`,
+    export private_key: PrivateKey `json:"privateKey"`,
+    export private_key_jwk: &JsonWebKey `json:"privateKeyJwk,omitempty,omitzero"`,
+    export private_key_pem: string `json:"privateKeyPem"`,
+    export private_key_pkcs8: string `json:"privateKeyPkcs8"`,
+    export sha: string `json:"sha"`,
+    export source: Source `json:"source"`,
+    export tests: [SignatureTestVector] `json:"tests"`,
+    export type: RsassaPkcs1GenTestGroupType `json:"type"`,
 }
 
 export type RsassaPkcs1GenTestGroupType = string
@@ -9473,12 +9473,12 @@ export function (mutable j: &RsassaPkcs1GenTestGroup).unmarshal_json(value: [byt
 }
 
 export struct RsassaPkcs1GenerateSchemaV1Json {
-    export algorithm: string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: RsassaPkcs1GenerateSchemaV1JsonSchema,
-    export test_groups: [RsassaPkcs1GenTestGroup],
+    export algorithm: string `json:"algorithm"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: RsassaPkcs1GenerateSchemaV1JsonSchema `json:"schema"`,
+    export test_groups: [RsassaPkcs1GenTestGroup] `json:"testGroups"`,
 }
 
 export type RsassaPkcs1GenerateSchemaV1JsonSchema = string
@@ -9568,21 +9568,21 @@ export function (mutable j: &RsassaPkcs1GenerateSchemaV1Json).unmarshal_json(val
 }
 
 export struct RsassaPkcs1TestGroup {
-    export key_jwk: &JsonWebKey,
-    export key_size: integer,
-    export public_key: RsassaPkcs1TestGroupPublicKey,
-    export public_key_asn: string,
-    export public_key_der: string,
-    export public_key_pem: string,
-    export sha: string,
-    export source: Source,
-    export tests: [SignatureTestVector],
-    export type: RsassaPkcs1TestGroupType,
+    export key_jwk: &JsonWebKey `json:"keyJwk,omitempty,omitzero"`,
+    export key_size: integer `json:"keySize"`,
+    export public_key: RsassaPkcs1TestGroupPublicKey `json:"publicKey"`,
+    export public_key_asn: string `json:"publicKeyAsn"`,
+    export public_key_der: string `json:"publicKeyDer"`,
+    export public_key_pem: string `json:"publicKeyPem"`,
+    export sha: string `json:"sha"`,
+    export source: Source `json:"source"`,
+    export tests: [SignatureTestVector] `json:"tests"`,
+    export type: RsassaPkcs1TestGroupType `json:"type"`,
 }
 
 export struct RsassaPkcs1TestGroupPublicKey {
-    export modulus: string,
-    export public_exponent: string,
+    export modulus: string `json:"modulus"`,
+    export public_exponent: string `json:"publicExponent"`,
 }
 
 // RsassaPkcs1TestGroupPublicKey.unmarshal_json implements json.Unmarshaler.
@@ -9723,13 +9723,13 @@ export function (mutable j: &RsassaPkcs1TestGroup).unmarshal_json(value: [byte])
 }
 
 export struct RsassaPkcs1VerifySchemaV1Json {
-    export algorithm: string,
-    export generator_version: &string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: RsassaPkcs1VerifySchemaV1JsonSchema,
-    export test_groups: [RsassaPkcs1TestGroup],
+    export algorithm: string `json:"algorithm"`,
+    export generator_version: &string `json:"generatorVersion,omitempty,omitzero"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: RsassaPkcs1VerifySchemaV1JsonSchema `json:"schema"`,
+    export test_groups: [RsassaPkcs1TestGroup] `json:"testGroups"`,
 }
 
 export type RsassaPkcs1VerifySchemaV1JsonSchema = string
@@ -9819,24 +9819,24 @@ export function (mutable j: &RsassaPkcs1VerifySchemaV1Json).unmarshal_json(value
 }
 
 export struct RsassaPssTestGroup {
-    export key_size: integer,
-    export mgf: string,
-    export mgf_sha: string,
-    export public_key: RsassaPssTestGroupPublicKey,
-    export public_key_asn: string,
-    export public_key_der: string,
-    export public_key_jwk: &JsonWebKey,
-    export public_key_pem: string,
-    export s_len: integer,
-    export sha: string,
-    export source: Source,
-    export tests: [RsassaPssTestVector],
-    export type: RsassaPssTestGroupType,
+    export key_size: integer `json:"keySize"`,
+    export mgf: string `json:"mgf"`,
+    export mgf_sha: string `json:"mgfSha"`,
+    export public_key: RsassaPssTestGroupPublicKey `json:"publicKey"`,
+    export public_key_asn: string `json:"publicKeyAsn"`,
+    export public_key_der: string `json:"publicKeyDer"`,
+    export public_key_jwk: &JsonWebKey `json:"publicKeyJwk,omitempty,omitzero"`,
+    export public_key_pem: string `json:"publicKeyPem"`,
+    export s_len: integer `json:"sLen"`,
+    export sha: string `json:"sha"`,
+    export source: Source `json:"source"`,
+    export tests: [RsassaPssTestVector] `json:"tests"`,
+    export type: RsassaPssTestGroupType `json:"type"`,
 }
 
 export struct RsassaPssTestGroupPublicKey {
-    export modulus: string,
-    export public_exponent: string,
+    export modulus: string `json:"modulus"`,
+    export public_exponent: string `json:"publicExponent"`,
 }
 
 // RsassaPssTestGroupPublicKey.unmarshal_json implements json.Unmarshaler.
@@ -9995,12 +9995,12 @@ export function (mutable j: &RsassaPssTestGroup).unmarshal_json(value: [byte]) -
 }
 
 export struct RsassaPssTestVector {
-    export comment: string,
-    export flags: [string],
-    export msg: string,
-    export result: Result,
-    export sig: string,
-    export tc_id: integer,
+    export comment: string `json:"comment"`,
+    export flags: [string] `json:"flags"`,
+    export msg: string `json:"msg"`,
+    export result: Result `json:"result"`,
+    export sig: string `json:"sig"`,
+    export tc_id: integer `json:"tcId"`,
 }
 
 // RsassaPssTestVector.unmarshal_json implements json.Unmarshaler.
@@ -10061,13 +10061,13 @@ export function (mutable j: &RsassaPssTestVector).unmarshal_json(value: [byte]) 
 }
 
 export struct RsassaPssVerifySchemaV1Json {
-    export algorithm: string,
-    export generator_version: &string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: RsassaPssVerifySchemaV1JsonSchema,
-    export test_groups: [RsassaPssTestGroup],
+    export algorithm: string `json:"algorithm"`,
+    export generator_version: &string `json:"generatorVersion,omitempty,omitzero"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: RsassaPssVerifySchemaV1JsonSchema `json:"schema"`,
+    export test_groups: [RsassaPssTestGroup] `json:"testGroups"`,
 }
 
 export type RsassaPssVerifySchemaV1JsonSchema = string
@@ -10157,12 +10157,12 @@ export function (mutable j: &RsassaPssVerifySchemaV1Json).unmarshal_json(value: 
 }
 
 export struct SignatureTestVector {
-    export comment: string,
-    export flags: [string],
-    export msg: string,
-    export result: Result,
-    export sig: string,
-    export tc_id: integer,
+    export comment: string `json:"comment"`,
+    export flags: [string] `json:"flags"`,
+    export msg: string `json:"msg"`,
+    export result: Result `json:"result"`,
+    export sig: string `json:"sig"`,
+    export tc_id: integer `json:"tcId"`,
 }
 
 // SignatureTestVector.unmarshal_json implements json.Unmarshaler.
@@ -10223,8 +10223,8 @@ export function (mutable j: &SignatureTestVector).unmarshal_json(value: [byte]) 
 }
 
 export struct Source {
-    export name: string,
-    export version: string,
+    export name: string `json:"name"`,
+    export version: string `json:"version"`,
 }
 
 // Source.unmarshal_json implements json.Unmarshaler.
@@ -10267,13 +10267,13 @@ export function (mutable j: &Source).unmarshal_json(value: [byte]) -> Error {
 }
 
 export struct XdhAsnCompSchemaV1Json {
-    export algorithm: string,
-    export generator_version: &string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: XdhAsnCompSchemaV1JsonSchema,
-    export test_groups: [XdhAsnTestGroup],
+    export algorithm: string `json:"algorithm"`,
+    export generator_version: &string `json:"generatorVersion,omitempty,omitzero"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: XdhAsnCompSchemaV1JsonSchema `json:"schema"`,
+    export test_groups: [XdhAsnTestGroup] `json:"testGroups"`,
 }
 
 export type XdhAsnCompSchemaV1JsonSchema = string
@@ -10363,10 +10363,10 @@ export function (mutable j: &XdhAsnCompSchemaV1Json).unmarshal_json(value: [byte
 }
 
 export struct XdhAsnTestGroup {
-    export curve: string,
-    export source: Source,
-    export tests: [XdhAsnTestVector],
-    export type: XdhAsnTestGroupType,
+    export curve: string `json:"curve"`,
+    export source: Source `json:"source"`,
+    export tests: [XdhAsnTestVector] `json:"tests"`,
+    export type: XdhAsnTestGroupType `json:"type"`,
 }
 
 export type XdhAsnTestGroupType = string
@@ -10444,13 +10444,13 @@ export function (mutable j: &XdhAsnTestGroup).unmarshal_json(value: [byte]) -> E
 }
 
 export struct XdhAsnTestVector {
-    export comment: string,
-    export flags: [string],
-    export private: string,
-    export public: string,
-    export result: Result,
-    export shared: string,
-    export tc_id: integer,
+    export comment: string `json:"comment"`,
+    export flags: [string] `json:"flags"`,
+    export private: string `json:"private"`,
+    export public: string `json:"public"`,
+    export result: Result `json:"result"`,
+    export shared: string `json:"shared"`,
+    export tc_id: integer `json:"tcId"`,
 }
 
 // XdhAsnTestVector.unmarshal_json implements json.Unmarshaler.
@@ -10517,13 +10517,13 @@ export function (mutable j: &XdhAsnTestVector).unmarshal_json(value: [byte]) -> 
 }
 
 export struct XdhCompSchemaV1Json {
-    export algorithm: string,
-    export generator_version: &string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: XdhCompSchemaV1JsonSchema,
-    export test_groups: [XdhTestGroup],
+    export algorithm: string `json:"algorithm"`,
+    export generator_version: &string `json:"generatorVersion,omitempty,omitzero"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: XdhCompSchemaV1JsonSchema `json:"schema"`,
+    export test_groups: [XdhTestGroup] `json:"testGroups"`,
 }
 
 export type XdhCompSchemaV1JsonSchema = string
@@ -10613,13 +10613,13 @@ export function (mutable j: &XdhCompSchemaV1Json).unmarshal_json(value: [byte]) 
 }
 
 export struct XdhJwkCompSchemaV1Json {
-    export algorithm: string,
-    export generator_version: &string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: XdhJwkCompSchemaV1JsonSchema,
-    export test_groups: [XdhJwkTestGroup],
+    export algorithm: string `json:"algorithm"`,
+    export generator_version: &string `json:"generatorVersion,omitempty,omitzero"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: XdhJwkCompSchemaV1JsonSchema `json:"schema"`,
+    export test_groups: [XdhJwkTestGroup] `json:"testGroups"`,
 }
 
 export type XdhJwkCompSchemaV1JsonSchema = string
@@ -10709,10 +10709,10 @@ export function (mutable j: &XdhJwkCompSchemaV1Json).unmarshal_json(value: [byte
 }
 
 export struct XdhJwkTestGroup {
-    export curve: string,
-    export source: Source,
-    export tests: [XdhJwkTestVector],
-    export type: XdhJwkTestGroupType,
+    export curve: string `json:"curve"`,
+    export source: Source `json:"source"`,
+    export tests: [XdhJwkTestVector] `json:"tests"`,
+    export type: XdhJwkTestGroupType `json:"type"`,
 }
 
 export type XdhJwkTestGroupType = string
@@ -10790,13 +10790,13 @@ export function (mutable j: &XdhJwkTestGroup).unmarshal_json(value: [byte]) -> E
 }
 
 export struct XdhJwkTestVector {
-    export comment: string,
-    export flags: [string],
-    export private: JsonWebKey,
-    export public: JsonWebKey,
-    export result: Result,
-    export shared: string,
-    export tc_id: integer,
+    export comment: string `json:"comment"`,
+    export flags: [string] `json:"flags"`,
+    export private: JsonWebKey `json:"private"`,
+    export public: JsonWebKey `json:"public"`,
+    export result: Result `json:"result"`,
+    export shared: string `json:"shared"`,
+    export tc_id: integer `json:"tcId"`,
 }
 
 // XdhJwkTestVector.unmarshal_json implements json.Unmarshaler.
@@ -10863,13 +10863,13 @@ export function (mutable j: &XdhJwkTestVector).unmarshal_json(value: [byte]) -> 
 }
 
 export struct XdhPemCompSchemaV1Json {
-    export algorithm: string,
-    export generator_version: &string,
-    export header: [string],
-    export notes: Notes,
-    export number_of_tests: integer,
-    export schema: XdhPemCompSchemaV1JsonSchema,
-    export test_groups: [XdhPemTestGroup],
+    export algorithm: string `json:"algorithm"`,
+    export generator_version: &string `json:"generatorVersion,omitempty,omitzero"`,
+    export header: [string] `json:"header"`,
+    export notes: Notes `json:"notes"`,
+    export number_of_tests: integer `json:"numberOfTests"`,
+    export schema: XdhPemCompSchemaV1JsonSchema `json:"schema"`,
+    export test_groups: [XdhPemTestGroup] `json:"testGroups"`,
 }
 
 export type XdhPemCompSchemaV1JsonSchema = string
@@ -10959,10 +10959,10 @@ export function (mutable j: &XdhPemCompSchemaV1Json).unmarshal_json(value: [byte
 }
 
 export struct XdhPemTestGroup {
-    export curve: string,
-    export source: Source,
-    export tests: [XdhPemTestVector],
-    export type: XdhPemTestGroupType,
+    export curve: string `json:"curve"`,
+    export source: Source `json:"source"`,
+    export tests: [XdhPemTestVector] `json:"tests"`,
+    export type: XdhPemTestGroupType `json:"type"`,
 }
 
 export type XdhPemTestGroupType = string
@@ -11040,13 +11040,13 @@ export function (mutable j: &XdhPemTestGroup).unmarshal_json(value: [byte]) -> E
 }
 
 export struct XdhPemTestVector {
-    export comment: string,
-    export flags: [string],
-    export private: string,
-    export public: string,
-    export result: Result,
-    export shared: string,
-    export tc_id: integer,
+    export comment: string `json:"comment"`,
+    export flags: [string] `json:"flags"`,
+    export private: string `json:"private"`,
+    export public: string `json:"public"`,
+    export result: Result `json:"result"`,
+    export shared: string `json:"shared"`,
+    export tc_id: integer `json:"tcId"`,
 }
 
 // XdhPemTestVector.unmarshal_json implements json.Unmarshaler.
@@ -11113,10 +11113,10 @@ export function (mutable j: &XdhPemTestVector).unmarshal_json(value: [byte]) -> 
 }
 
 export struct XdhTestGroup {
-    export curve: string,
-    export source: Source,
-    export tests: [XdhTestVector],
-    export type: XdhTestGroupType,
+    export curve: string `json:"curve"`,
+    export source: Source `json:"source"`,
+    export tests: [XdhTestVector] `json:"tests"`,
+    export type: XdhTestGroupType `json:"type"`,
 }
 
 export type XdhTestGroupType = string
@@ -11194,13 +11194,13 @@ export function (mutable j: &XdhTestGroup).unmarshal_json(value: [byte]) -> Erro
 }
 
 export struct XdhTestVector {
-    export comment: string,
-    export flags: [string],
-    export private: string,
-    export public: string,
-    export result: Result,
-    export shared: string,
-    export tc_id: integer,
+    export comment: string `json:"comment"`,
+    export flags: [string] `json:"flags"`,
+    export private: string `json:"private"`,
+    export public: string `json:"public"`,
+    export result: Result `json:"result"`,
+    export shared: string `json:"shared"`,
+    export tc_id: integer `json:"tcId"`,
 }
 
 // XdhTestVector.unmarshal_json implements json.Unmarshaler.

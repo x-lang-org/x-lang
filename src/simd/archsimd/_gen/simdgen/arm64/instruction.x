@@ -75,15 +75,15 @@ export struct Arrangement {
 // ArngShape makes certain vreg operands half or double bits wide.
 export type ArngShape = integer
 
-export const DEFAULT_ARNGS = 0
+export const DEFAULT_ARNGS: ArngShape = 0
 
-export const NARROW_ARNGS = 1
+export const NARROW_ARNGS: ArngShape = 1
 
-export const LONG_ARNGS = 2
+export const LONG_ARNGS: ArngShape = 2
 
-export const WIDE_ARNGS = 3
+export const WIDE_ARNGS: ArngShape = 3
 
-export const UNSUPPORTED_ARNGS = 4
+export const UNSUPPORTED_ARNGS: ArngShape = 4
 
 // Instruction.extract_doc_var searches for a docvar by key in the instruction's docvars
 function (instruction: &Instruction).extract_doc_var(key: string) -> string {
@@ -249,7 +249,7 @@ function (instruction: &Instruction).extract_fixed_arrangements() -> [string] {
             let mutable template_str: string = ""
             for (_, content) in encoding.asm_template.text_a {
                 if content.link == "sa_t" or content.link == "sa_ta" {
-                    return []
+                    return ([string])::with_length(0)
                 }
                 template_str += content.value
             }
@@ -502,7 +502,7 @@ export function (mutable instruction: &Instruction).arng_shape() -> ArngShape {
 // remove_duplicates removes duplicate strings from a slice
 function remove_duplicates(slice: [string]) -> [string] {
     let mutable keys = ({string: boolean})::new()
-    let mutable result: [string] = []
+    let mutable result = ([string])::with_length(0)
     for item in slice {
         {
             let (_, value) = keys[item]
@@ -524,8 +524,8 @@ function parse_arrangement(arrangement: string) -> (integer, integer, integer) {
     }
     let lanes_str = arrangement[..<arrangement.length() - 1]
     let elem_type = arrangement[arrangement.length() - 1..]
-    let mutable err: Error = nil
-    (lanes, err) = strconv::atoi(lanes_str)
+    let (_re_0_0, err) = strconv::atoi(lanes_str)
+    lanes = _re_0_0
     if err != nil {
         return (0, 0, 0)
     }

@@ -192,9 +192,8 @@ export function test_signature_selection(mutable t: &testing::T) {
             if test.expected_sig_alg != sig_alg {
                 t.errorf("expected signature scheme %v, got %v", test.expected_sig_alg, sig_alg)
             }
-            let mutable sig_type: byte = 0
-            let mutable hash_func: crypto::Hash = 0
-            (sig_type, hash_func, err) = type_and_hash_from_signature_scheme(sig_alg)
+            let (sig_type, hash_func, _re_0_2) = type_and_hash_from_signature_scheme(sig_alg)
+            err = _re_0_2
             if err != nil {
                 t.errorf("unexpected typeAndHashFromSignatureScheme error: %v", err)
             }
@@ -285,7 +284,7 @@ export function test_legacy_type_and_hash(mutable t: &testing::T) {
         t.errorf("Ed25519: unexpected success")
     }
     if fips140::version() != "v1.0.0" {
-        for key in [test_mldsa44_key, test_mldsa65_key, test_mldsa87_key] {
+        for key in (([&mldsa::PrivateKey]) { test_mldsa44_key, test_mldsa65_key, test_mldsa87_key }) {
             {
                 let (_, _, err) = legacy_type_and_hash_from_public_key(key.public_key())
                 if err == nil {

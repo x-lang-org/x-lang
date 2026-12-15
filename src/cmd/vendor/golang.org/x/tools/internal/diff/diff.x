@@ -28,9 +28,8 @@ export function (e: Edit).string() -> string {
 // Apply returns an error if any edit is out of bounds,
 // or if any pair of edits is overlapping.
 export function apply(src: string, mutable edits: [Edit]) -> (string, Error) {
-    let mutable size: integer = 0
-    let mutable err: Error = nil
-    (edits, size, err) = validate(src, edits)
+    let (_re_0_0, size, err) = validate(src, edits)
+    edits = _re_0_0
     if err != nil {
         return ("", err)
     }
@@ -113,8 +112,8 @@ export function (mutable a: EditsSort).swap(i: integer, j: integer) {
 // resulting edit replaces one or more complete lines.
 // See ApplyEdits for preconditions.
 function line_edits(src: string, mutable edits: [Edit]) -> ([Edit], Error) {
-    let mutable err: Error = nil
-    (edits, _, err) = validate(src, edits)
+    let (_re_1_0, _, err) = validate(src, edits)
+    edits = _re_1_0
     if err != nil {
         return (nil, err)
     }

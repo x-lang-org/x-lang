@@ -85,7 +85,7 @@ export struct CmdUsage {
     export args: string,
     export detail: [string],
     export async: boolean,
-    export regexp_args: ([string]) -> [integer],
+    export regexp_args: ([string]...) -> [integer],
 }
 
 // A Cond is a condition deciding whether a command should be run.
@@ -109,8 +109,7 @@ export struct CondUsage {
 // Execute does not stop background commands started by the script
 // before returning. To stop those, use `State.close_and_wait` or the
 // `wait` command.
-export function (mutable e: &Engine).execute(mutable s: &State, file: string, mutable script: &bufio::Reader, log: io::Writer) -> Error {
-    let mutable err: Error = nil
+export function (mutable e: &Engine).execute(mutable s: &State, file: string, mutable script: &bufio::Reader, log: io::Writer) -> (mutable err: Error) {
     defer function(prev: &Engine) {
         s.engine = prev
     }(s.engine)
@@ -184,8 +183,8 @@ export function (mutable e: &Engine).execute(mutable s: &State, file: string, mu
             }
             continue
         }
-        let mutable cmd: &Command = nil
-        (cmd, err) = parse(file, lineno, line)
+        let (mutable cmd, _re_0_1) = parse(file, lineno, line)
+        err = _re_0_1
         if cmd == nil and err == nil {
             continue
         }
@@ -193,8 +192,8 @@ export function (mutable e: &Engine).execute(mutable s: &State, file: string, mu
         if err != nil {
             return line_err(err)
         }
-        let mutable ok: boolean = false
-        (ok, err) = e.conditions_active(s, cmd.conds)
+        let (ok, _re_1_1) = e.conditions_active(s, cmd.conds)
+        err = _re_1_1
         if err != nil {
             return line_err(err)
         }

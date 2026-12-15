@@ -575,7 +575,7 @@ let cipher_suites_preference_order_no_aes: [uint16] = [
 
 //x:linkname disabled_cipher_suites crypto/tls.disabledCipherSuites
 // disabled_cipher_suites are not used unless explicitly listed in Config.CipherSuites.
-let disabled_cipher_suites = {
+let disabled_cipher_suites: {uint16: boolean} = {
     TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256: true,
     TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256: true,
     TLS_RSA_WITH_AES_128_CBC_SHA256: true,
@@ -607,7 +607,7 @@ let has_gcm_asm_ppc64 = runtime::GOARCH == "ppc64" or runtime::GOARCH == "ppc64l
 let has_aesgcm_hardware_support = has_gcm_asm_amd64 or has_gcm_asm_arm64 or has_gcm_asm_s390_x or has_gcm_asm_ppc64
 
 //x:linkname aesgcm_ciphers crypto/tls.aesgcmCiphers
-let aesgcm_ciphers = {
+let aesgcm_ciphers: {uint16: boolean} = {
     TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256: true,
     TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384: true,
     TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256: true,

@@ -205,7 +205,7 @@ let mutable req_write_tests: [ReqWriteTest] = [ReqWriteTest { req: Request {
     proto_major: 1,
     proto_minor: 1,
     header: { "ALL-CAPS": ["x"] },
-}, want_write: "GET / HTTP/1.1\r\n" + "Host: www.google.com\r\n" + "User-Agent: Go-http-client/1.1\r\n" + "ALL-CAPS: x\r\n" + "\r\n" }, ReqWriteTest { req: Request { method: "GET", url: &url::URL { host: "[fe80::1%en0]" } }, want_write: "GET / HTTP/1.1\r\n" + "Host: [fe80::1]\r\n" + "User-Agent: Go-http-client/1.1\r\n" + "\r\n" }, ReqWriteTest { req: Request { method: "GET", url: &url::URL { host: "www.example.com" }, host: "[fe80::1%en0]:8080" }, want_write: "GET / HTTP/1.1\r\n" + "Host: [fe80::1]:8080\r\n" + "User-Agent: Go-http-client/1.1\r\n" + "\r\n" }, ReqWriteTest { req: Request { method: "CONNECT", url: &url::URL { scheme: "https", host: "proxy.com" } }, want_write: "CONNECT proxy.com HTTP/1.1\r\n" + "Host: proxy.com\r\n" + "User-Agent: Go-http-client/1.1\r\n" + "\r\n" }, ReqWriteTest { req: Request { method: "CONNECT", url: &url::URL { scheme: "https", host: "proxy.com", opaque: "backend:443" } }, want_write: "CONNECT backend:443 HTTP/1.1\r\n" + "Host: proxy.com\r\n" + "User-Agent: Go-http-client/1.1\r\n" + "\r\n" }, ReqWriteTest { req: Request { method: "GET", url: must_parse_url("/foo"), header: { "X-Foo": ["X-Bar"], "X-Idempotency-Key": nil } }, want_write: "GET /foo HTTP/1.1\r\n" + "Host: \r\n" + "User-Agent: Go-http-client/1.1\r\n" + "X-Foo: X-Bar\r\n\r\n" }, ReqWriteTest { req: Request { method: "GET", url: must_parse_url("/foo"), header: { "X-Foo": ["X-Bar"], "X-Idempotency-Key": [] } }, want_write: "GET /foo HTTP/1.1\r\n" + "Host: \r\n" + "User-Agent: Go-http-client/1.1\r\n" + "X-Foo: X-Bar\r\n\r\n" }, ReqWriteTest { req: Request { method: "GET", url: &url::URL { host: "www.example.com", raw_query: "new\nline" } }, want_error: errors::new("net/http: can't write control character in Request.URL") }, ReqWriteTest {
+}, want_write: "GET / HTTP/1.1\r\n" + "Host: www.google.com\r\n" + "User-Agent: Go-http-client/1.1\r\n" + "ALL-CAPS: x\r\n" + "\r\n" }, ReqWriteTest { req: Request { method: "GET", url: &url::URL { host: "[fe80::1%en0]" } }, want_write: "GET / HTTP/1.1\r\n" + "Host: [fe80::1]\r\n" + "User-Agent: Go-http-client/1.1\r\n" + "\r\n" }, ReqWriteTest { req: Request { method: "GET", url: &url::URL { host: "www.example.com" }, host: "[fe80::1%en0]:8080" }, want_write: "GET / HTTP/1.1\r\n" + "Host: [fe80::1]:8080\r\n" + "User-Agent: Go-http-client/1.1\r\n" + "\r\n" }, ReqWriteTest { req: Request { method: "CONNECT", url: &url::URL { scheme: "https", host: "proxy.com" } }, want_write: "CONNECT proxy.com HTTP/1.1\r\n" + "Host: proxy.com\r\n" + "User-Agent: Go-http-client/1.1\r\n" + "\r\n" }, ReqWriteTest { req: Request { method: "CONNECT", url: &url::URL { scheme: "https", host: "proxy.com", opaque: "backend:443" } }, want_write: "CONNECT backend:443 HTTP/1.1\r\n" + "Host: proxy.com\r\n" + "User-Agent: Go-http-client/1.1\r\n" + "\r\n" }, ReqWriteTest { req: Request { method: "GET", url: must_parse_url("/foo"), header: { "X-Foo": ["X-Bar"], "X-Idempotency-Key": nil } }, want_write: "GET /foo HTTP/1.1\r\n" + "Host: \r\n" + "User-Agent: Go-http-client/1.1\r\n" + "X-Foo: X-Bar\r\n\r\n" }, ReqWriteTest { req: Request { method: "GET", url: must_parse_url("/foo"), header: { "X-Foo": ["X-Bar"], "X-Idempotency-Key": ([string])::with_length(0) } }, want_write: "GET /foo HTTP/1.1\r\n" + "Host: \r\n" + "User-Agent: Go-http-client/1.1\r\n" + "X-Foo: X-Bar\r\n\r\n" }, ReqWriteTest { req: Request { method: "GET", url: &url::URL { host: "www.example.com", raw_query: "new\nline" } }, want_error: errors::new("net/http: can't write control character in Request.URL") }, ReqWriteTest {
     req: Request {
         method: "PATCH",
         url: must_parse_url("/"),
@@ -484,7 +484,7 @@ export function test_request_write_error(mutable t: &testing::T) {
     let mutable fail_after = 0
     let mutable write_count = 0
     let err_fail = errors::new("fake write failure")
-    let w = struct { export byte_writer: io::ByteWriter, export writer: io::Writer } { byte_writer: nil, writer: function(p: [byte]) -> (integer, Error) {
+    let w = Anon_requestwrite_test_0 { byte_writer: nil, writer: function(p: [byte]) -> (integer, Error) {
         let mutable err: Error = nil
         write_count += 1
         if fail_after == 0 {
@@ -610,4 +610,17 @@ export function (c: &DumpConn).set_read_deadline(t: time::Time) -> Error {
 
 export function (c: &DumpConn).set_write_deadline(t: time::Time) -> Error {
     return nil
+}
+
+struct Anon_requestwrite_test_0 {
+    export byte_writer: io::ByteWriter,
+    export writer: io::Writer,
+}
+
+export function (self_recv: Anon_requestwrite_test_0).write(p: [byte]) -> (integer, Error) {
+    return self_recv.writer.write(p)
+}
+
+export function (self_recv: Anon_requestwrite_test_0).write_byte(c: byte) -> Error {
+    return self_recv.byte_writer.write_byte(c)
 }

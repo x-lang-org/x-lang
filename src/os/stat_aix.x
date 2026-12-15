@@ -54,7 +54,8 @@ function st_timespec_to_time(ts: syscall::StTimespec_t) -> time::Time {
     return time::unix(ts.sec as int64, ts.nsec as int64)
 }
 
+//x:linkname atime_inner os.atime
 // For testing.
-function atime(fi: FileInfo) -> time::Time {
+function atime_inner(fi: FileInfo) -> time::Time {
     return st_timespec_to_time((assert_as<&syscall::Stat_t>(fi.sys())).atim)
 }

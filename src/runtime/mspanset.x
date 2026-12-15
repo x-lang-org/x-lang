@@ -13,7 +13,7 @@ import unsafe
 // A spanSet is a set of *mspans.
 // spanSet is safe for concurrent push and pop operations.
 struct SpanSet {
-    spine_lock: Mutex,
+    spine_lock: Mutex_inner,
     spine: AtomicSpanSetSpinePointer,
     spine_len: atomic::Uintptr,
     spine_cap: uintptr,
@@ -31,7 +31,7 @@ struct SpanSetBlockHeader {
 
 struct SpanSetBlockHeader2 {
     span_set_block_header: SpanSetBlockHeader,
-    pad: [byte; TAG_ALIGN - unsafe::sizeof(SpanSetBlockHeader {})],
+    pad: [byte; TAG_ALIGN_inner - unsafe::sizeof(SpanSetBlockHeader {})],
 }
 
 struct SpanSetBlock {
@@ -51,10 +51,10 @@ function (mutable b: &SpanSet).push(s: &Mspan) {
     if top < spine_len {
         block = b.spine.load().lookup(top).load()
     } else {
-        lock(&b.spine_lock)
+        lock_inner(&b.spine_lock)
         spine_len = b.spine_len.load()
         if top < spine_len {
-            unlock(&b.spine_lock)
+            unlock_inner(&b.spine_lock)
             jump 'retry
         }
         let mutable spine = b.spine.load()
@@ -65,7 +65,7 @@ function (mutable b: &SpanSet).push(s: &Mspan) {
             }
             let new_spine = persistentalloc(new_cap * goarch::PTR_SIZE, cpu::cache_line_size, &memstats.gc_misc_sys)
             if b.spine_cap != 0 {
-                memmove(new_spine, spine.p, b.spine_cap * goarch::PTR_SIZE)
+                memmove_inner(new_spine, spine.p, b.spine_cap * goarch::PTR_SIZE)
             }
             spine = SpanSetSpinePointer { p: new_spine }
             b.spine.store_no_wb(spine)
@@ -74,7 +74,7 @@ function (mutable b: &SpanSet).push(s: &Mspan) {
         block = span_set_block_pool.alloc()
         spine.lookup(top).store_no_wb(block)
         b.spine_len.store(spine_len + 1)
-        unlock(&b.spine_lock)
+        unlock_inner(&b.spine_lock)
     }
     block.spans[bottom].store_no_wb(s)
 }
@@ -202,7 +202,7 @@ function (mutable p: &SpanSetBlockAlloc).alloc() -> &SpanSetBlock {
             return s
         }
     }
-    return persistentalloc(unsafe::sizeof(SpanSetBlock {}), max(cpu::cache_line_size, TAG_ALIGN), &memstats.gc_misc_sys) as &SpanSetBlock
+    return persistentalloc(unsafe::sizeof(SpanSetBlock {}), max(cpu::cache_line_size, TAG_ALIGN_inner), &memstats.gc_misc_sys) as &SpanSetBlock
 }
 
 // SpanSetBlockAlloc.free returns a spanSetBlock back to the pool.

@@ -29,20 +29,20 @@ let mutable tag_filter_range_rx = regexp::must_compile("([+-]?[[:digit:]]+)([[:a
 // apply_focus filters samples based on the focus/ignore options
 function apply_focus(mutable prof: &profile::Profile, num_label_units: {string: string}, cfg: Config, ui: plugin::UI) -> Error {
     let (focus, mutable err) = compile_regex_option("focus", cfg.focus, nil)
-    let mutable ignore: &regexp::Regexp = nil
-    (ignore, err) = compile_regex_option("ignore", cfg.ignore, err)
-    let mutable hide: &regexp::Regexp = nil
-    (hide, err) = compile_regex_option("hide", cfg.hide, err)
-    let mutable show: &regexp::Regexp = nil
-    (show, err) = compile_regex_option("show", cfg.show, err)
-    let mutable showfrom: &regexp::Regexp = nil
-    (showfrom, err) = compile_regex_option("show_from", cfg.show_from, err)
-    let mutable tagfocus: (&profile::Sample) -> boolean = nil
-    (tagfocus, err) = compile_tag_filter("tagfocus", cfg.tag_focus, num_label_units, ui, err)
-    let mutable tagignore: (&profile::Sample) -> boolean = nil
-    (tagignore, err) = compile_tag_filter("tagignore", cfg.tag_ignore, num_label_units, ui, err)
-    let mutable prunefrom: &regexp::Regexp = nil
-    (prunefrom, err) = compile_regex_option("prune_from", cfg.prune_from, err)
+    let (ignore, _re_0_1) = compile_regex_option("ignore", cfg.ignore, err)
+    err = _re_0_1
+    let (hide, _re_1_1) = compile_regex_option("hide", cfg.hide, err)
+    err = _re_1_1
+    let (show, _re_2_1) = compile_regex_option("show", cfg.show, err)
+    err = _re_2_1
+    let (showfrom, _re_3_1) = compile_regex_option("show_from", cfg.show_from, err)
+    err = _re_3_1
+    let (tagfocus, _re_4_1) = compile_tag_filter("tagfocus", cfg.tag_focus, num_label_units, ui, err)
+    err = _re_4_1
+    let (tagignore, _re_5_1) = compile_tag_filter("tagignore", cfg.tag_ignore, num_label_units, ui, err)
+    err = _re_5_1
+    let (prunefrom, _re_6_1) = compile_regex_option("prune_from", cfg.prune_from, err)
+    err = _re_6_1
     if err != nil {
         return err
     }
@@ -56,10 +56,10 @@ function apply_focus(mutable prof: &profile::Profile, num_label_units: {string: 
     let (tfm, tim) = prof.filter_samples_by_tag(tagfocus, tagignore)
     warn_no_matches(tagfocus == nil or tfm, "TagFocus", ui)
     warn_no_matches(tagignore == nil or tim, "TagIgnore", ui)
-    let mutable tagshow: &regexp::Regexp = nil
-    (tagshow, err) = compile_regex_option("tagshow", cfg.tag_show, err)
-    let mutable taghide: &regexp::Regexp = nil
-    (taghide, err) = compile_regex_option("taghide", cfg.tag_hide, err)
+    let (tagshow, _re_7_1) = compile_regex_option("tagshow", cfg.tag_show, err)
+    err = _re_7_1
+    let (taghide, _re_8_1) = compile_regex_option("taghide", cfg.tag_hide, err)
+    err = _re_8_1
     let (tns, tnh) = prof.filter_tags_by_name(tagshow, taghide)
     warn_no_matches(tagshow == nil or tns, "TagShow", ui)
     warn_no_matches(taghide == nil or tnh, "TagHide", ui)
@@ -73,8 +73,8 @@ function compile_regex_option(name: string, value: string, mutable err: Error) -
     if value == "" or err != nil {
         return (nil, err)
     }
-    let mutable rx: &regexp::Regexp = nil
-    (rx, err) = regexp::compile(value)
+    let (rx, _re_9_1) = regexp::compile(value)
+    err = _re_9_1
     if err != nil {
         return (nil, fmt::errorf("parsing %s regexp: %v", name, err))
     }

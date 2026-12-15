@@ -19,8 +19,8 @@ export function overlay_dir(mutable dst_root: string, mutable src_root: string) 
             return err
         }
     }
-    let mutable err: Error = nil
-    (src_root, err) = filepath::abs(src_root)
+    let (_re_0_0, err) = filepath::abs(src_root)
+    src_root = _re_0_0
     if err != nil {
         return err
     }
@@ -50,14 +50,14 @@ export function overlay_dir(mutable dst_root: string, mutable src_root: string) 
                 return nil
             }
         }
-        let mutable src: &os::File = nil
-        (src, err) = os::open(src_path)
+        let (mutable src, _re_1_1) = os::open(src_path)
+        err = _re_1_1
         if err != nil {
             return err
         }
         defer src.close()
-        let mutable dst: &os::File = nil
-        (dst, err) = os::open_file(dst_path, os::O_WRONLY | os::O_CREATE | os::O_EXCL, perm)
+        let (mutable dst, _re_2_1) = os::open_file(dst_path, os::O_WRONLY | os::O_CREATE | os::O_EXCL, perm)
+        err = _re_2_1
         if err != nil {
             return err
         }

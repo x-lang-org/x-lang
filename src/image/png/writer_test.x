@@ -73,14 +73,14 @@ export function test_writer(mutable t: &testing::T) {
             t.error(fn, err)
             continue
         }
-        let mutable m1: image::Image = nil
-        (m1, err) = read_png(qfn)
+        let (m1, _re_0_1) = read_png(qfn)
+        err = _re_0_1
         if err != nil {
             t.error(fn, err)
             continue
         }
-        let mutable m2: image::Image = nil
-        (m2, err) = encode_decode(m1)
+        let (m2, _re_1_1) = encode_decode(m1)
+        err = _re_1_1
         if err != nil {
             t.error(fn, err)
             continue
@@ -152,8 +152,8 @@ export function test_writer_paletted(mutable t: &testing::T) {
                             t.error(err)
                             return
                         }
-                        let mutable n: int64 = 0
-                        (n, err) = io::copy(io::discard, r)
+                        let (n, _re_2_1) = io::copy(io::discard, r)
+                        err = _re_2_1
                         if err != nil {
                             t.errorf("got error while reading image data: %v", err)
                         }
@@ -362,7 +362,7 @@ export function benchmark_encode_nrgba(mutable b: &testing::B) {
 }
 
 export function benchmark_encode_paletted(mutable b: &testing::B) {
-    let img = image::new_paletted(image::rect(0, 0, 640, 480), [color::RGBA { r: 0, g: 0, b: 0, a: 255 }, color::RGBA { r: 255, g: 255, b: 255, a: 255 }])
+    let img = image::new_paletted(image::rect(0, 0, 640, 480), color::Palette { color::RGBA { r: 0, g: 0, b: 0, a: 255 }, color::RGBA { r: 255, g: 255, b: 255, a: 255 } })
     b.set_bytes(640 * 480 * 1)
     b.report_allocs()
     b.reset_timer()

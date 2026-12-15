@@ -15,7 +15,7 @@ export struct TestConstantTimeCompareStruct {
 }
 
 let test_constant_time_compare_data: [TestConstantTimeCompareStruct] = [
-    TestConstantTimeCompareStruct { a: [], b: [], out: 1 },
+    TestConstantTimeCompareStruct { a: ([byte])::with_length(0), b: ([byte])::with_length(0), out: 1 },
     TestConstantTimeCompareStruct { a: [0x11], b: [0x11], out: 1 },
     TestConstantTimeCompareStruct { a: [0x12], b: [0x11], out: 0 },
     TestConstantTimeCompareStruct { a: [0x11], b: [0x11, 0x12], out: 0 },

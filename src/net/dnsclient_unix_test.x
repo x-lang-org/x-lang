@@ -103,8 +103,8 @@ export function test_dns_transport_no_fallback_on_tcp(mutable t: &testing::T) {
             t.errorf("got %v from %v; want %v", h.r_code, tt.server, tt.rcode)
             continue
         }
-        let mutable a: [dnsmessage::Resource] = nil
-        (a, err) = p.all_answers()
+        let (a, _re_0_1) = p.all_answers()
+        err = _re_0_1
         if err != nil {
             t.errorf("unexpected error %v getting all answers from %v", err, tt.server)
             continue
@@ -186,11 +186,11 @@ export function test_avoid_dns_name(mutable t: &testing::T) {
 export function test_name_list_avoid_dns(mutable t: &testing::T) {
     let mutable c = &DnsConfig { search: ["go.dev.", "onion."] }
     let mutable got = c.name_list("www")
-    if not slices::equal(got, ["www.", "www.go.dev."]) {
+    if not slices::equal(got, ([string]) { "www.", "www.go.dev." }) {
         t.fatalf("nameList(\"www\") = %v, want \"www.\", \"www.go.dev.\"", got)
     }
     got = c.name_list("www.onion")
-    if not slices::equal(got, ["www.onion.go.dev."]) {
+    if not slices::equal(got, ([string]) { "www.onion.go.dev." }) {
         t.fatalf("nameList(\"www.onion\") = %v, want \"www.onion.go.dev.\"", got)
     }
 }
@@ -253,7 +253,7 @@ function new_resolv_conf_test() -> (&ResolvConfTest, Error) {
     return (conf, nil)
 }
 
-function (conf: &ResolvConfTest).write(lines: [string]) -> Error {
+function (conf: &ResolvConfTest).write_inner(lines: [string]) -> Error {
     let (mutable f, err) = os::open_file(conf.path, os::O_CREATE | os::O_TRUNC | os::O_WRONLY, 0o600)
     if err != nil {
         return err
@@ -275,7 +275,7 @@ function (mutable conf: &ResolvConfTest).write_and_update(lines: [string]) -> Er
 
 function (mutable conf: &ResolvConfTest).write_and_update_with_last_checked_time(lines: [string], last_checked: time::Time) -> Error {
     {
-        let err = conf.write(lines)
+        let err = conf.write_inner(lines)
         if err != nil {
             return err
         }
@@ -535,7 +535,7 @@ export function test_go_lookup_ip_order_fallback_to_file(mutable t: &testing::T)
     }
     defer conf.teardown()
     {
-        let err = conf.write_and_update([])
+        let err = conf.write_and_update(([string])::with_length(0))
         if err != nil {
             t.fatal(err)
         }
@@ -544,15 +544,15 @@ export function test_go_lookup_ip_order_fallback_to_file(mutable t: &testing::T)
         hosts_file_path = orig
     }(hosts_file_path)
     hosts_file_path = "testdata/hosts"
-    for order in [HOST_LOOKUP_FILES_DNS, HOST_LOOKUP_DNS_FILES] {
+    for order in (([HostLookupOrder]) { HOST_LOOKUP_FILES_DNS, HOST_LOOKUP_DNS_FILES }) {
         let name = fmt::sprintf("order %v", order)
         let (_, _, mutable err) = r.go_lookup_ipcname_order(context::background(), "ip", "notarealhost", order, nil)
         if err == nil {
             t.errorf("%s: expected error while looking up name not in hosts file", name)
             continue
         }
-        let mutable addrs: [IPAddr] = nil
-        (addrs, _, err) = r.go_lookup_ipcname_order(context::background(), "ip", "thor", order, nil)
+        let (mutable addrs, _, _re_1_2) = r.go_lookup_ipcname_order(context::background(), "ip", "thor", order, nil)
+        err = _re_1_2
         if err != nil {
             t.errorf("%s: expected to successfully lookup host entry", name)
             continue
@@ -655,8 +655,8 @@ export function test_ignore_lame_referrals(mutable t: &testing::T) {
         return (r, nil)
     } }
     let mutable r = Resolver { prefer_go: true, dial: fake.dial_context }
-    let mutable addrs: [IP] = nil
-    (addrs, err) = r.lookup_ip(context::background(), "ip4", "www.golang.org")
+    let (addrs, _re_2_1) = r.lookup_ip(context::background(), "ip4", "www.golang.org")
+    err = _re_2_1
     if err != nil {
         t.fatal(err)
     }
@@ -912,14 +912,14 @@ export function test_ignore_dns_forgeries(mutable t: &testing::T) {
     if err != nil {
         t.fatal("Pack failed:", err)
     }
-    let mutable p = dnsmessage::Parser {}
-    (p, _, err) = dns_packet_round_trip(c, 42, msg.questions[0], b)
+    let (mutable p, _, _re_3_2) = dns_packet_round_trip(c, 42, msg.questions[0], b)
+    err = _re_3_2
     if err != nil {
         t.fatalf("dnsPacketRoundTrip failed: %v", err)
     }
     p.skip_all_questions()
-    let mutable as: [dnsmessage::Resource] = nil
-    (as, err) = p.all_answers()
+    let (as, _re_4_1) = p.all_answers()
+    err = _re_4_1
     if err != nil {
         t.fatal("AllAnswers failed:", err)
     }
@@ -1177,7 +1177,7 @@ export function test_strict_errors_lookup_ip(mutable t: &testing::T) {
             }
             return (r, nil)
         } }
-        for strict in [true, false] {
+        for strict in (([boolean]) { true, false }) {
             let mutable r = Resolver { prefer_go: true, strict_errors: strict, dial: fake.dial_context }
             let (ips, err) = r.lookup_ip_addr(context::background(), NAME)
             let mutable want_err: Error = nil
@@ -1241,7 +1241,7 @@ export function test_strict_errors_lookup_txt(mutable t: &testing::T) {
             }
         }
     } }
-    for strict in [true, false] {
+    for strict in (([boolean]) { true, false }) {
         let mutable r = Resolver { strict_errors: strict, dial: fake.dial_context }
         let (mutable p, _, mutable err) = r.lookup(context::background(), NAME, dnsmessage::TYPE_TXT, nil)
         let mutable want_err: Error = nil
@@ -1254,8 +1254,8 @@ export function test_strict_errors_lookup_txt(mutable t: &testing::T) {
         if not reflect::deep_equal(err, want_err) {
             t.errorf("strict=%v: got err %#v; want %#v", strict, err, want_err)
         }
-        let mutable a: [dnsmessage::Resource] = nil
-        (a, err) = p.all_answers()
+        let (mutable a, _re_5_1) = p.all_answers()
+        err = _re_5_1
         if err != nil {
             a = nil
         }
@@ -1487,7 +1487,7 @@ export function test_single_request_lookup(mutable t: &testing::T) {
             t.fatal(err)
         }
     }
-    for name in ["hostname.example.net", "slowipv4.example.net"] {
+    for name in (([string]) { "hostname.example.net", "slowipv4.example.net" }) {
         firstcalled = 0
         let (_, err) = r.lookup_ip_addr(context::background(), name)
         if err != nil {
@@ -1534,8 +1534,8 @@ export function test_dns_use_tcp_truncated(mutable t: &testing::T) {
     if err != nil {
         t.fatal("exchange failed:", err)
     }
-    let mutable a: [dnsmessage::Resource] = nil
-    (a, err) = p.all_answers()
+    let (a, _re_6_1) = p.all_answers()
+    err = _re_6_1
     if err != nil {
         t.fatalf("unexpected error %v getting all answers", err)
     }
@@ -1568,7 +1568,7 @@ export function test_cve202133195(mutable t: &testing::T) {
         let mutable r = dnsmessage::Message { header: dnsmessage::Header { id: q.header.id, response: true, r_code: dnsmessage::R_CODE_SUCCESS, recursion_available: true }, questions: q.questions }
         when q.questions[0].type is {
             dnsmessage::TYPE_CNAME => {
-                r.answers = []
+                r.answers = ([dnsmessage::Resource])::with_length(0)
             }
             dnsmessage::TYPE_A => {
                 r.answers = r.answers.appending(dnsmessage::Resource { header: dnsmessage::ResourceHeader {
@@ -1779,7 +1779,7 @@ export function test_null_mx(mutable t: &testing::T) {
     {
         let want: [&MX] = [&MX { host: "." }]
         if not reflect::deep_equal(rrset, want) {
-            let mutable records: [string] = []
+            let mutable records = ([string])::with_length(0)
             for rr in rrset {
                 records = records.appending(fmt::sprintf("%v", rr))
             }
@@ -1801,7 +1801,7 @@ export function test_root_ns(mutable t: &testing::T) {
     {
         let want: [&NS] = [&NS { host: "i.root-servers.net." }]
         if not reflect::deep_equal(rrset, want) {
-            let mutable records: [string] = []
+            let mutable records = ([string])::with_length(0)
             for rr in rrset {
                 records = records.appending(fmt::sprintf("%v", rr))
             }
@@ -2105,7 +2105,7 @@ export function test_dns_config_no_reload(mutable t: &testing::T) {
             t.fatal(err)
         }
     }
-    err = conf.write(["nameserver 192.0.2.200"])
+    err = conf.write_inner(["nameserver 192.0.2.200"])
     if err != nil {
         t.fatal(err)
     }
@@ -2139,7 +2139,7 @@ export function test_lookup_order_files_no_such_host(mutable t: &testing::T) {
     }
     let tmp_file = filepath::join(t.temp_dir(), "hosts")
     {
-        let err = os::write_file(tmp_file, [], 0o660)
+        let err = os::write_file(tmp_file, ([byte])::with_length(0), 0o660)
         if err != nil {
             t.fatal(err)
         }

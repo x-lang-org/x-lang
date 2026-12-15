@@ -103,8 +103,8 @@ function pvagenerate(mutable t: &testing::T) -> string {
     fmt::fprint(buf, "func putvarAbbrev(v *Var, concrete, withLoclist bool) int {\n")
     format::node(buf, &token::FileSet {}, funcs["putvarAbbrev"])
     fmt::fprint(buf, "}\n")
-    let mutable out: [byte] = nil
-    (out, err) = format::source(buf.bytes())
+    let (out, _re_0_1) = format::source(buf.bytes())
+    err = _re_0_1
     if err != nil {
         t.log(buf.bytes() as string)
         t.fatal(err)
@@ -254,8 +254,8 @@ function find_line_comment(cm: ast::CommentMap, mutable stmt: &ast::ExprStmt) ->
 // that picks the correct abbrev.
 function pvacfgvisit(pvacfg: &Pvacfgnode, abbrevs: {string: integer}) -> ast::Stmt {
     let mutable r = &ast::IfStmt { cond: &ast::BinaryExpr { op: token::EQL, x: &ast::SelectorExpr { x: &ast::Ident { name: "v" }, sel: &ast::Ident { name: "Tag" } }, y: &ast::Ident { name: "DW_TAG_variable" } } }
-    r.body = &ast::BlockStmt { list: [pvacfgvisitnode(pvacfg, "DW_TAG_variable", [], abbrevs)] }
-    r.else = &ast::BlockStmt { list: [pvacfgvisitnode(pvacfg, "DW_TAG_formal_parameter", [], abbrevs)] }
+    r.body = &ast::BlockStmt { list: [pvacfgvisitnode(pvacfg, "DW_TAG_variable", ([&Pvacfgnode])::with_length(0), abbrevs)] }
+    r.else = &ast::BlockStmt { list: [pvacfgvisitnode(pvacfg, "DW_TAG_formal_parameter", ([&Pvacfgnode])::with_length(0), abbrevs)] }
     return r
 }
 

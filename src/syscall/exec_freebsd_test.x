@@ -17,7 +17,6 @@ import unsafe
 
 const FLAG_JAIL_CREATE = 0x1 as uintptr
 
-//x:linkname prepare_jail syscall.prepareJail
 function prepare_jail(mutable t: &testing::T) -> (integer, string) {
     t.helper()
     let root = t.temp_dir()
@@ -49,7 +48,6 @@ function prepare_jail(mutable t: &testing::T) -> (integer, string) {
     return (id as integer, root)
 }
 
-//x:linkname test_jail_attach syscall.TestJailAttach
 export function test_jail_attach(mutable t: &testing::T) {
     if os::getenv("GO_WANT_HELPER_PROCESS") == "1" {
         let (jailed, err) = syscall::sysctl_uint32("security.jail.jailed")

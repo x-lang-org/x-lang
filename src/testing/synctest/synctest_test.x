@@ -23,7 +23,7 @@ export function test_fatal(t: &testing::T) {
         synctest::test(t, function(mutable t: &testing::T) {
             t.fatal("fatal")
         })
-    }, "^--- FAIL: TestFatal.*\n    synctest_test.go:.* fatal\nFAIL\n$")
+    }, "^--- FAIL: test_fatal.*\n    synctest_test.x:.* fatal\nFAIL\n$")
 }
 
 export function test_error(t: &testing::T) {
@@ -31,7 +31,7 @@ export function test_error(t: &testing::T) {
         synctest::test(t, function(mutable t: &testing::T) {
             t.error("error")
         })
-    }, "^--- FAIL: TestError.*\n    synctest_test.go:.* error\nFAIL\n$")
+    }, "^--- FAIL: test_error.*\n    synctest_test.x:.* error\nFAIL\n$")
 }
 
 export function test_verbose_error(t: &testing::T) {
@@ -39,7 +39,7 @@ export function test_verbose_error(t: &testing::T) {
         synctest::test(t, function(mutable t: &testing::T) {
             t.error("error")
         })
-    }, "^=== RUN   TestVerboseError\n    synctest_test.go:.* error\n--- FAIL: TestVerboseError.*\nFAIL\n$")
+    }, "^=== RUN   test_verbose_error\n    synctest_test.x:.* error\n--- FAIL: test_verbose_error.*\nFAIL\n$")
 }
 
 export function test_skip(t: &testing::T) {
@@ -55,7 +55,7 @@ export function test_verbose_skip(t: &testing::T) {
         synctest::test(t, function(mutable t: &testing::T) {
             t.skip("skip")
         })
-    }, "^=== RUN   TestVerboseSkip\n    synctest_test.go:.* skip\n--- PASS: TestVerboseSkip.*\nPASS\n$")
+    }, "^=== RUN   test_verbose_skip\n    synctest_test.x:.* skip\n--- PASS: test_verbose_skip.*\nPASS\n$")
 }
 
 export function test_cleanup(mutable t: &testing::T) {
@@ -128,7 +128,7 @@ export function test_helper(t: &testing::T) {
         synctest::test(t, function(t: &testing::T) {
             helper_log(t, "log in helper")
         })
-    }, "^=== RUN   TestHelper\n    synctest_test.go:.* log in helper\n--- PASS: TestHelper.*\nPASS\n$")
+    }, "^=== RUN   test_helper\n    synctest_test.x:.* log in helper\n--- PASS: test_helper.*\nPASS\n$")
 }
 
 function want_panic(mutable t: &testing::T, want: string) {

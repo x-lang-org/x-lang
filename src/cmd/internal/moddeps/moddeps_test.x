@@ -132,8 +132,8 @@ export function test_all_dependencies(mutable t: &testing::T) {
                 r.run(t, go_bin_copy, "generate", "syscall", "internal/syscall/...")
                 advice += "$ go generate syscall internal/syscall/...  # to regenerate syscall packages\n"
             }
-            let mutable diff: [byte] = nil
-            (diff, err) = testenv::command(t, "diff", "--recursive", "--unified", r.dir, m.dir).combined_output()
+            let (diff, _re_0_1) = testenv::command(t, "diff", "--recursive", "--unified", r.dir, m.dir).combined_output()
+            err = _re_0_1
             if err != nil or diff.length() != 0 {
                 t.errorf("Module %s in %s is not tidy (-want +got):\n\n%s\nTo fix it, run:\n\n%s\n(If module %[1]s is definitely tidy, this could mean\nthere's a problem in the go or bundle command.)", m.path, m.dir, diff, advice)
             }
@@ -168,8 +168,8 @@ function make_goroot_copy(mutable t: &testing::T) -> string {
         if info.is_dir() and src == filepath::join(testenv::goroot(t), ".git") {
             return filepath::skip_dir
         }
-        let mutable rel: string = ""
-        (rel, err) = filepath::rel(testenv::goroot(t), src)
+        let (rel, _re_1_1) = filepath::rel(testenv::goroot(t), src)
+        err = _re_1_1
         if err != nil {
             return fmt::errorf("filepath.Rel(%q, %q): %v", testenv::goroot(t), src, err)
         }
@@ -193,14 +193,14 @@ function make_goroot_copy(mutable t: &testing::T) -> string {
         if info.is_dir() {
             return os::mkdir_all(dst, perm | 0o200)
         }
-        let mutable s: &os::File = nil
-        (s, err) = os::open(src)
+        let (mutable s, _re_2_1) = os::open(src)
+        err = _re_2_1
         if err != nil {
             return err
         }
         defer s.close()
-        let mutable d: &os::File = nil
-        (d, err) = os::open_file(dst, os::O_WRONLY | os::O_CREATE | os::O_EXCL, perm)
+        let (mutable d, _re_3_1) = os::open_file(dst, os::O_WRONLY | os::O_CREATE | os::O_EXCL, perm)
+        err = _re_3_1
         if err != nil {
             return err
         }
@@ -341,8 +341,8 @@ function find_goroot_modules(mutable t: &testing::T) -> [GorootModule] {
             cmd.dir = dir
             cmd.env = cmd.environ().appending_all(["GO111MODULE=on", "GOWORK=off"])
             cmd.stderr = &strings::Builder {}
-            let mutable out: [byte] = nil
-            (out, err) = cmd.output()
+            let (out, _re_4_1) = cmd.output()
+            err = _re_4_1
             if err != nil {
                 return fmt::errorf("'go list -json -m' in %s: %w\n%s", dir, err, cmd.stderr)
             }

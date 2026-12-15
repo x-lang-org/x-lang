@@ -21,16 +21,16 @@ import unsafe
 // set using cmd/go/internal/modload.ModInfoProg
 let mutable modinfo: string
 
-let mutable m0: M
+let mutable m0: M_inner
 
-let mutable g0: G
+let mutable g0: G_inner
 
 let mutable mcache0: &Mcache
 
 let mutable raceprocctx0: uintptr
 
 //x:linkname race_fini_lock runtime.raceFiniLock
-let mutable race_fini_lock: Mutex
+let mutable race_fini_lock: Mutex_inner
 
 // This slice records the initializing tasks that need to be
 // done to start up the runtime. It is built by the linker.
@@ -64,7 +64,7 @@ let mutable init_sigmask: Sigset
 
 // The main task.
 function main() {
-    let mutable mp = getg().m
+    let mutable mp = getg_inner().m
     mp.g0.racectx = 0
     if goarch::PTR_SIZE == 8 {
         maxstacksize = 1000000000
@@ -82,12 +82,12 @@ function main() {
     if mp != &m0 {
         throw("runtime.main not on m0")
     }
-    runtime_init_time = nanotime()
+    runtime_init_time = nanotime_inner()
     if runtime_init_time == 0 {
         throw("nanotime returning zero")
     }
     if debug.inittrace != 0 {
-        inittrace.id = getg().goid
+        inittrace.id = getg_inner().goid
         inittrace.active = true
     }
     do_init(runtime_inittasks)
@@ -182,7 +182,7 @@ function main() {
     if not exit_hooks_run {
         run_exit_hooks(0)
     }
-    if RACEENABLED {
+    if RACEENABLED_inner {
         racefini()
     }
     exit(0)
@@ -196,7 +196,7 @@ function main() {
 //x:linkname os_before_exit os.runtime_beforeExit
 function os_before_exit(exit_code: integer) {
     run_exit_hooks(exit_code)
-    if exit_code == 0 and RACEENABLED {
+    if exit_code == 0 and RACEENABLED_inner {
         racefini()
     }
     if exit_code == 0 and ASANENABLED and (isarchive or islibrary or num_cgo_call() > 1) {
@@ -207,7 +207,7 @@ function os_before_exit(exit_code: integer) {
 function init() {
     exithook::gosched = gosched
     exithook::goid = function() -> uint64 {
-        return getg().goid
+        return getg_inner().goid
     }
     exithook::throw = throw
 }
@@ -223,10 +223,10 @@ function init() {
 }
 
 function forcegchelper() {
-    forcegc.g = getg()
+    forcegc.g = getg_inner()
     lock_init(&forcegc.lock, LOCK_RANK_FORCEGC)
     loop {
-        lock(&forcegc.lock)
+        lock_inner(&forcegc.lock)
         if forcegc.idle.load() {
             throw("forcegc: phase error")
         }
@@ -235,7 +235,7 @@ function forcegchelper() {
         if debug.gctrace > 0 {
             println("GC forced")
         }
-        gc_start(GcTrigger { kind: GC_TRIGGER_TIME, now: nanotime() })
+        gc_start(GcTrigger { kind: GC_TRIGGER_TIME, now: nanotime_inner() })
     }
 }
 
@@ -255,13 +255,13 @@ function goschedguarded() {
     mcall(goschedguarded_m)
 }
 
-//x:linkname gosched_if_busy runtime.goschedIfBusy
-// gosched_if_busy yields the processor like gosched, but only does so if
+//x:linkname gosched_if_busy_inner runtime.goschedIfBusy
+// gosched_if_busy_inner yields the processor like gosched, but only does so if
 // there are no idle Ps or if we're on the only P and there's nothing in
 // the run queue. In both cases, there is freely available idle time.
 //x:nosplit
-function gosched_if_busy() {
-    let gp = getg()
+function gosched_if_busy_inner() {
+    let gp = getg_inner()
     if not gp.preempt and sched.npidle.load() > 0 {
         return
     }
@@ -289,11 +289,11 @@ function gosched_if_busy() {
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
 //x:linkname gopark runtime.gopark
-function gopark(unlockf: (&G, unsafe::Pointer) -> boolean, lock: unsafe::Pointer, reason: WaitReason, trace_reason: TraceBlockReason, traceskip: integer) {
+function gopark(unlockf: (&G_inner, unsafe::Pointer) -> boolean, lock: unsafe::Pointer, reason: WaitReason, trace_reason: TraceBlockReason, traceskip: integer) {
     if reason != WAIT_REASON_SLEEP {
         check_timeouts()
     }
-    let mutable mp = acquirem()
+    let mutable mp = acquirem_inner()
     let mutable gp = mp.curg
     let status = readgstatus(gp)
     if status != GRUNNING and status != GSCANRUNNING {
@@ -304,13 +304,13 @@ function gopark(unlockf: (&G, unsafe::Pointer) -> boolean, lock: unsafe::Pointer
     gp.waitreason = reason
     mp.wait_trace_block_reason = trace_reason
     mp.wait_trace_skip = traceskip
-    releasem(mp)
+    releasem_inner(mp)
     mcall(park_m)
 }
 
 // Puts the current task into a waiting state and unlocks the lock.
 // The task can be made runnable again by calling goready(gp).
-function goparkunlock(lock: &Mutex, reason: WaitReason, trace_reason: TraceBlockReason, traceskip: integer) {
+function goparkunlock(lock: &Mutex_inner, reason: WaitReason, trace_reason: TraceBlockReason, traceskip: integer) {
     gopark(parkunlock_c, lock as unsafe::Pointer, reason, trace_reason, traceskip)
 }
 
@@ -322,7 +322,7 @@ function goparkunlock(lock: &Mutex, reason: WaitReason, trace_reason: TraceBlock
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
 //x:linkname goready runtime.goready
-function goready(gp: &G, traceskip: integer) {
+function goready(gp: &G_inner, traceskip: integer) {
     systemstack(function() {
         ready(gp, traceskip, true)
     })
@@ -331,17 +331,17 @@ function goready(gp: &G, traceskip: integer) {
 //x:linkname acquire_sudog runtime.acquireSudog
 //x:nosplit
 function acquire_sudog() -> &Sudog {
-    let mp = acquirem()
+    let mp = acquirem_inner()
     let mutable pp = mp.p.ptr()
     if pp.sudogcache.length() == 0 {
-        lock(&sched.sudoglock)
+        lock_inner(&sched.sudoglock)
         while pp.sudogcache.length() < pp.sudogcache.capacity() / 2 and sched.sudogcache != nil {
             let mutable s = sched.sudogcache
             sched.sudogcache = s.next
             s.next = nil
             pp.sudogcache = pp.sudogcache.appending(s)
         }
-        unlock(&sched.sudoglock)
+        unlock_inner(&sched.sudoglock)
         if pp.sudogcache.length() == 0 {
             pp.sudogcache = pp.sudogcache.appending(&Sudog {})
         }
@@ -353,7 +353,7 @@ function acquire_sudog() -> &Sudog {
     if s.elem.get() != nil {
         throw("acquireSudog: found s.elem != nil in cache")
     }
-    releasem(mp)
+    releasem_inner(mp)
     return s
 }
 
@@ -378,11 +378,11 @@ function release_sudog(mutable s: &Sudog) {
     if s.c.get() != nil {
         throw("runtime: sudog with non-nil c")
     }
-    let gp = getg()
+    let gp = getg_inner()
     if gp.param != nil {
         throw("runtime: releaseSudog with non-nil gp.param")
     }
-    let mp = acquirem()
+    let mp = acquirem_inner()
     let mutable pp = mp.p.ptr()
     if pp.sudogcache.length() == pp.sudogcache.capacity() {
         let mutable first: &Sudog = nil
@@ -399,21 +399,21 @@ function release_sudog(mutable s: &Sudog) {
             }
             last = p
         }
-        lock(&sched.sudoglock)
+        lock_inner(&sched.sudoglock)
         last.next = sched.sudogcache
         sched.sudogcache = first
-        unlock(&sched.sudoglock)
+        unlock_inner(&sched.sudoglock)
     }
     pp.sudogcache = pp.sudogcache.appending(s)
-    releasem(mp)
+    releasem_inner(mp)
 }
 
 // called from assembly.
-function badmcall(fn: (&G) -> unit) {
+function badmcall(fn: (&G_inner) -> unit) {
     throw("runtime: mcall called on m->g0 stack")
 }
 
-function badmcall2(fn: (&G) -> unit) {
+function badmcall2(fn: (&G_inner) -> unit) {
     throw("runtime: mcall function returned")
 }
 
@@ -424,11 +424,11 @@ function badreflectcall() {
 //x:nosplit
 //x:nowritebarrierrec
 function badmorestackg0() {
-    if not CRASH_STACK_IMPLEMENTED {
+    if not CRASH_STACK_IMPLEMENTED_inner {
         write_err_str("fatal: morestack on g0\n")
         return
     }
-    let mutable g = getg()
+    let mutable g = getg_inner()
     switch_to_crash_stack(function() {
         print("runtime: morestack on g0, stack [", g.stack.lo as Hex, " ", g.stack.hi as Hex, "], sp=", g.sched.sp as Hex, ", called from\n")
         g.m.traceback = 2
@@ -451,10 +451,10 @@ function badctxt() {
 
 // gcrash is a fake g that can be used when crashing due to bad
 // stack conditions.
-let mutable gcrash: G
+let mutable gcrash: G_inner
 
 //x:linkname crashing_g runtime.crashingG
-let mutable crashing_g: atomic::Pointer<G>
+let mutable crashing_g: atomic::Pointer<G_inner>
 
 //x:linkname switch_to_crash_stack runtime.switchToCrashStack
 // Switch to crashstack and call fn, with special handling of
@@ -464,7 +464,7 @@ let mutable crashing_g: atomic::Pointer<G>
 //x:nosplit
 //x:nowritebarrierrec
 function switch_to_crash_stack(fn: () -> unit) {
-    let me = getg()
+    let me = getg_inner()
     if crashing_g.compare_and_swap_no_wb(nil, me) {
         switch_to_crash_stack0(fn)
         abort()
@@ -481,14 +481,14 @@ function switch_to_crash_stack(fn: () -> unit) {
 // Disable crash stack on Windows for now. Apparently, throwing an exception
 // on a non-system-allocated crash stack causes EXCEPTION_STACK_OVERFLOW and
 // hangs the process (see issue 63938).
-const CRASH_STACK_IMPLEMENTED = GOOS != "windows"
+const CRASH_STACK_IMPLEMENTED_inner = GOOS != "windows"
 
 //x:linkname switch_to_crash_stack0 runtime.switchToCrashStack0
 //x:noescape
 extern function switch_to_crash_stack0(fn: () -> unit)
 
-function locked_os_thread() -> boolean {
-    let gp = getg()
+function locked_os_thread_inner() -> boolean {
+    let gp = getg_inner()
     return gp.lockedm != 0 and gp.m.lockedg != 0
 }
 
@@ -497,9 +497,9 @@ function locked_os_thread() -> boolean {
 // Access via the slice is protected by allglock or stop-the-world.
 // Readers that cannot take the lock may (carefully!) use the atomic
 // variables below.
-let mutable allglock: Mutex
+let mutable allglock: Mutex_inner
 
-let mutable allgs: [&G]
+let mutable allgs: [&G_inner]
 
 // allglen and allgptr are atomic variables that contain allgs.length() and
 // &allgs[0] respectively. Proper ordering depends on totally-ordered
@@ -513,59 +513,59 @@ let mutable allgs: [&G]
 // even if it points to a stale array.
 let mutable allglen: uintptr
 
-let mutable allgptr: &&G
+let mutable allgptr: &&G_inner
 
-function allgadd(gp: &G) {
+function allgadd(gp: &G_inner) {
     if readgstatus(gp) == GIDLE {
         throw("allgadd: bad status Gidle")
     }
-    lock(&allglock)
+    lock_inner(&allglock)
     allgs = allgs.appending(gp)
     if &allgs[0] != allgptr {
         atomicstorep((&allgptr) as unsafe::Pointer, (&allgs[0]) as unsafe::Pointer)
     }
     atomic::storeuintptr(&allglen, allgs.length() as uintptr)
-    unlock(&allglock)
+    unlock_inner(&allglock)
 }
 
 //x:linkname all_gs_snapshot runtime.allGsSnapshot
 // all_gs_snapshot returns a snapshot of the slice of all Gs.
 // The world must be stopped or allglock must be held.
-function all_gs_snapshot() -> [&G] {
+function all_gs_snapshot() -> [&G_inner] {
     assert_world_stopped_or_lock_held(&allglock)
     return allgs[..<allgs.length()].clip()
 }
 
 //x:linkname atomic_all_g runtime.atomicAllG
 // atomic_all_g returns &allgs[0] and allgs.length() for use with atomicAllGIndex.
-function atomic_all_g() -> (&&G, uintptr) {
+function atomic_all_g() -> (&&G_inner, uintptr) {
     let length = atomic::loaduintptr(&allglen)
-    let ptr = atomic::loadp((&allgptr) as unsafe::Pointer) as &&G
+    let ptr = atomic::loadp((&allgptr) as unsafe::Pointer) as &&G_inner
     return (ptr, length)
 }
 
 //x:linkname atomic_all_g_index runtime.atomicAllGIndex
 // atomic_all_g_index returns ptr[i] with the allgptr returned from atomicAllG.
-function atomic_all_g_index(ptr: &&G, i: uintptr) -> &G {
-    return *(add(ptr as unsafe::Pointer, i * goarch::PTR_SIZE) as &&G)
+function atomic_all_g_index(ptr: &&G_inner, i: uintptr) -> &G_inner {
+    return *(add(ptr as unsafe::Pointer, i * goarch::PTR_SIZE) as &&G_inner)
 }
 
 //x:linkname for_each_g runtime.forEachG
 // for_each_g calls fn on every G from allgs.
 // forEachG takes a lock to exclude concurrent addition of new Gs.
-function for_each_g(fn: (&G) -> unit) {
-    lock(&allglock)
+function for_each_g(fn: (&G_inner) -> unit) {
+    lock_inner(&allglock)
     for gp in allgs {
         fn(gp)
     }
-    unlock(&allglock)
+    unlock_inner(&allglock)
 }
 
 //x:linkname for_each_g_race runtime.forEachGRace
 // for_each_g_race calls fn on every G from allgs.
 // forEachGRace avoids locking, but does not exclude addition of new Gs during
 // execution, which may be missed.
-function for_each_g_race(fn: (&G) -> unit) {
+function for_each_g_race(fn: (&G_inner) -> unit) {
     let (ptr, length) = atomic_all_g()
     {
         let mutable i = 0 as uintptr
@@ -588,7 +588,7 @@ function cpuinit(env: string) {
     cpu::initialize(env)
     when GOARCH is {
         "386" | "amd64" => {
-            x86_has_avx = cpu::x86.has_avx
+            x86_has_avx_inner = cpu::x86.has_avx
             x86_has_fma = cpu::x86.has_fma
             x86_has_popcnt = cpu::x86.has_popcnt
             x86_has_sse41 = cpu::x86.has_sse41
@@ -670,9 +670,9 @@ function schedinit() {
     trace_lock_init()
     lock_init(&memstats.heap_stats.no_p_lock, LOCK_RANK_LEAF_RANK)
     lock_verify_m_size()
-    sched.midle.init(unsafe::offsetof(M {}.idle_node))
-    let mutable gp = getg()
-    if RACEENABLED {
+    sched.midle.init(unsafe::offsetof(M_inner {}.idle_node))
+    let mutable gp = getg_inner()
+    if RACEENABLED_inner {
         (gp.racectx, raceprocctx0) = raceinit()
     }
     sched.maxmcount = 10000
@@ -713,8 +713,8 @@ function schedinit() {
     }
     m_prof_stack_init(gp.m)
     default_gomaxprocs_init()
-    lock(&sched.lock)
-    sched.lastpoll.store(nanotime())
+    lock_inner(&sched.lock)
+    sched.lastpoll.store(nanotime_inner())
     let mutable procs: int32 = 0
     {
         let (n, err) = strconv::parse_int(gogetenv("GOMAXPROCS"), 10, 32)
@@ -728,7 +728,7 @@ function schedinit() {
     if procresize(procs) != nil {
         throw("unknown runnable goroutine during bootstrap")
     }
-    unlock(&sched.lock)
+    unlock_inner(&sched.lock)
     world_started()
     if build_version == "" {
         build_version = "unknown"
@@ -738,8 +738,8 @@ function schedinit() {
     }
 }
 
-function dumpgstatus(gp: &G) {
-    let thisg = getg()
+function dumpgstatus(gp: &G_inner) {
+    let thisg = getg_inner()
     print("runtime:   gp: gp=", gp, ", goid=", gp.goid, ", gp->atomicstatus=", readgstatus(gp), "\n")
     print("runtime: getg:  g=", thisg, ", goid=", thisg.goid, ",  g->atomicstatus=", readgstatus(thisg), "\n")
 }
@@ -770,12 +770,12 @@ function m_reserve_id() -> int64 {
 }
 
 // Pre-allocated ID may be passed as 'id', or omitted by passing -1.
-function mcommoninit(mutable mp: &M, id: int64) {
-    let gp = getg()
+function mcommoninit(mutable mp: &M_inner, id: int64) {
+    let gp = getg_inner()
     if gp != gp.m.g0 {
         callers_inner(1, mp.createstack[..])
     }
-    lock(&sched.lock)
+    lock_inner(&sched.lock)
     if id >= 0 {
         mp.id = id
     } else {
@@ -789,7 +789,7 @@ function mcommoninit(mutable mp: &M, id: int64) {
     }
     mp.alllink = allm
     atomicstorep((&allm) as unsafe::Pointer, mp as unsafe::Pointer)
-    unlock(&sched.lock)
+    unlock_inner(&sched.lock)
     if iscgo or GOOS == "solaris" or GOOS == "illumos" or GOOS == "windows" {
         mp.cgo_callers = &CgoCallers::zero()
     }
@@ -801,7 +801,7 @@ function mcommoninit(mutable mp: &M, id: int64) {
 // profiling. Lazy allocation would have to deal with reentrancy issues in
 // malloc and runtime locks for mLockProfile.
 // TODO(mknyszek): Implement lazy allocation if this becomes a problem.
-function m_prof_stack_init(mutable mp: &M) {
+function m_prof_stack_init(mutable mp: &M_inner) {
     if debug.profstackdepth == 0 {
         return
     }
@@ -829,7 +829,7 @@ function pprof_make_prof_stack() -> [uintptr] {
     return make_prof_stack()
 }
 
-function (mutable mp: &M).become_spinning() {
+function (mutable mp: &M_inner).become_spinning() {
     mp.spinning = true
     sched.nmspinning.add(1)
     sched.needspinning.store(0)
@@ -840,7 +840,7 @@ function (mutable mp: &M).become_spinning() {
 // the P. The M holds a reference on the snapshot to keep the backing array
 // alive.
 //x:yeswritebarrierrec
-function (mutable mp: &M).snapshot_allp() -> [&P] {
+function (mutable mp: &M_inner).snapshot_allp() -> [&P] {
     mp.allp_snapshot = allp
     return mp.allp_snapshot
 }
@@ -849,11 +849,11 @@ function (mutable mp: &M).snapshot_allp() -> [&P] {
 // no longer required.
 // Must be called after reacquiring a P, as it requires a write barrier.
 //x:yeswritebarrierrec
-function (mutable mp: &M).clear_allp_snapshot() {
+function (mutable mp: &M_inner).clear_allp_snapshot() {
     mp.allp_snapshot = nil
 }
 
-function (mp: &M).has_cgo_on_stack() -> boolean {
+function (mp: &M_inner).has_cgo_on_stack() -> boolean {
     return mp.ncgo > 0 or mp.isextra
 }
 
@@ -870,9 +870,9 @@ const OS_HAS_LOW_RES_CLOCK_INT = goos::IS_WINDOWS
 const OS_HAS_LOW_RES_CLOCK = OS_HAS_LOW_RES_CLOCK_INT > 0
 
 // Mark gp ready to run.
-function ready(gp: &G, traceskip: integer, next: boolean) {
+function ready(gp: &G_inner, traceskip: integer, next: boolean) {
     let status = readgstatus(gp)
-    let mp = acquirem()
+    let mp = acquirem_inner()
     if status & ~(GSCAN as uint32) != GWAITING {
         dumpgstatus(gp)
         throw("bad g->status in ready")
@@ -885,7 +885,7 @@ function ready(gp: &G, traceskip: integer, next: boolean) {
     }
     runqput(mp.p.ptr(), gp, next)
     wakep()
-    releasem(mp)
+    releasem_inner(mp)
 }
 
 // FREEZE_STOP_WAIT is a large value that freezetheworld sets
@@ -902,7 +902,7 @@ let mutable freezing: atomic::Bool
 function freezetheworld() {
     freezing.store(true)
     if debug.dontfreezetheworld > 0 {
-        usleep(1000)
+        usleep_inner(1000)
         return
     }
     {
@@ -913,19 +913,19 @@ function freezetheworld() {
             if not preemptall() {
                 break
             }
-            usleep(1000)
+            usleep_inner(1000)
             i += 1
         }
     }
-    usleep(1000)
+    usleep_inner(1000)
     preemptall()
-    usleep(1000)
+    usleep_inner(1000)
 }
 
 // All reads and writes of g's status go through readgstatus, casgstatus
 // castogscanstatus, casfrom_Gscanstatus.
 //x:nosplit
-function readgstatus(mutable gp: &G) -> uint32 {
+function readgstatus(mutable gp: &G_inner) -> uint32 {
     return gp.atomicstatus.load()
 }
 
@@ -934,7 +934,7 @@ function readgstatus(mutable gp: &G) -> uint32 {
 // If it proves to be a performance hit we should be able to make these
 // simple atomic stores but for now we are going to throw if
 // we see an inconsistent state.
-function casfrom_gscanstatus(mutable gp: &G, oldval: uint32, newval: uint32) {
+function casfrom_gscanstatus(mutable gp: &G_inner, oldval: uint32, newval: uint32) {
     let mutable success = false
     when oldval is {
         GSCANRUNNABLE | GSCANWAITING | GSCANRUNNING | GSCANSYSCALL | GSCANLEAKED | GSCANPREEMPTED | GSCANDEADEXTRA => {
@@ -958,7 +958,7 @@ function casfrom_gscanstatus(mutable gp: &G, oldval: uint32, newval: uint32) {
 
 // This will return false if the gp is not in the expected status and the cas fails.
 // This acts like a lock acquire while the casfromgstatus acts like a lock release.
-function castogscanstatus(mutable gp: &G, oldval: uint32, newval: uint32) -> boolean {
+function castogscanstatus(mutable gp: &G_inner, oldval: uint32, newval: uint32) -> boolean {
     when oldval is {
         GRUNNABLE | GRUNNING | GWAITING | GLEAKED | GSYSCALL | GDEADEXTRA => {
             if newval == oldval | GSCAN {
@@ -985,7 +985,7 @@ let casgstatus_always_track = false
 // casgstatus will loop if the g->atomicstatus is in a Gscan status until the routine that
 // put it in the Gscan state is finished.
 //x:nosplit
-function casgstatus(mutable gp: &G, oldval: uint32, newval: uint32) {
+function casgstatus(mutable gp: &G_inner, oldval: uint32, newval: uint32) {
     if oldval & GSCAN != 0 or newval & GSCAN != 0 or oldval == newval {
         systemstack(function() {
             print("runtime: casgstatus: oldval=", oldval as Hex, " newval=", newval as Hex, "\n")
@@ -1005,9 +1005,9 @@ function casgstatus(mutable gp: &G, oldval: uint32, newval: uint32) {
                 })
             }
             if i == 0 {
-                next_yield = nanotime() + YIELD_DELAY
+                next_yield = nanotime_inner() + YIELD_DELAY
             }
-            if nanotime() < next_yield {
+            if nanotime_inner() < next_yield {
                 {
                     let mutable x = 0
                     while x < 10 and gp.atomicstatus.load() != oldval {
@@ -1017,7 +1017,7 @@ function casgstatus(mutable gp: &G, oldval: uint32, newval: uint32) {
                 }
             } else {
                 osyield()
-                next_yield = nanotime() + YIELD_DELAY / 2
+                next_yield = nanotime_inner() + YIELD_DELAY / 2
             }
             i += 1
         }
@@ -1027,8 +1027,8 @@ function casgstatus(mutable gp: &G, oldval: uint32, newval: uint32) {
             gp.bubble.changegstatus(gp, oldval, newval)
         })
     }
-    if (oldval == GRUNNING or oldval == GSYSCALL) and newval != GRUNNING and newval != GSYSCALL {
-        if casgstatus_always_track or gp.tracking_seq % G_TRACKING_PERIOD == 0 {
+    if (oldval == GRUNNING or oldval == GSYSCALL) and (newval != GRUNNING and newval != GSYSCALL) {
+        if casgstatus_always_track or gp.tracking_seq % G_TRACKING_PERIOD_inner == 0 {
             gp.tracking = true
         }
         gp.tracking_seq += 1
@@ -1038,7 +1038,7 @@ function casgstatus(mutable gp: &G, oldval: uint32, newval: uint32) {
     }
     when oldval is {
         GRUNNABLE => {
-            let now = nanotime()
+            let now = nanotime_inner()
             gp.runnable_time += now - gp.tracking_stamp
             gp.tracking_stamp = 0
         }
@@ -1046,8 +1046,8 @@ function casgstatus(mutable gp: &G, oldval: uint32, newval: uint32) {
             if not gp.waitreason.is_mutex_wait() {
                 break
             }
-            let now = nanotime()
-            sched.total_mutex_wait_time.add((now - gp.tracking_stamp) * G_TRACKING_PERIOD)
+            let now = nanotime_inner()
+            sched.total_mutex_wait_time.add((now - gp.tracking_stamp) * G_TRACKING_PERIOD_inner)
             gp.tracking_stamp = 0
         }
     }
@@ -1056,16 +1056,16 @@ function casgstatus(mutable gp: &G, oldval: uint32, newval: uint32) {
             if not gp.waitreason.is_mutex_wait() {
                 break
             }
-            let now = nanotime()
+            let now = nanotime_inner()
             gp.tracking_stamp = now
         }
         GRUNNABLE => {
-            let now = nanotime()
+            let now = nanotime_inner()
             gp.tracking_stamp = now
         }
         GRUNNING => {
             gp.tracking = false
-            sched.time_to_run.record(gp.runnable_time)
+            sched.time_to_run.record_inner(gp.runnable_time)
             gp.runnable_time = 0
         }
     }
@@ -1074,7 +1074,7 @@ function casgstatus(mutable gp: &G, oldval: uint32, newval: uint32) {
 //x:linkname cas_g_to_waiting runtime.casGToWaiting
 // cas_g_to_waiting transitions gp from old to _Gwaiting, and sets the wait reason.
 // Use this over casgstatus when possible to ensure that a waitreason is set.
-function cas_g_to_waiting(mutable gp: &G, old: uint32, reason: WaitReason) {
+function cas_g_to_waiting(mutable gp: &G_inner, old: uint32, reason: WaitReason) {
     gp.waitreason = reason
     casgstatus(gp, old, GWAITING)
 }
@@ -1085,7 +1085,7 @@ function cas_g_to_waiting(mutable gp: &G, old: uint32, reason: WaitReason) {
 // While a task is in this state, it's stack is effectively pinned.
 // The garbage collector must not shrink or otherwise mutate the task's stack.
 // Use this over casgstatus when possible to ensure that a waitreason is set.
-function cas_g_to_waiting_for_suspend_g(gp: &G, old: uint32, reason: WaitReason) {
+function cas_g_to_waiting_for_suspend_g(gp: &G_inner, old: uint32, reason: WaitReason) {
     if not reason.is_waiting_for_suspend_g() {
         throw("casGToWaitingForSuspendG with non-isWaitingForSuspendG wait reason")
     }
@@ -1096,7 +1096,7 @@ function cas_g_to_waiting_for_suspend_g(gp: &G, old: uint32, reason: WaitReason)
 // cas_g_to_preempt_scan transitions gp from _Grunning to _Gscan|_Gpreempted.
 // TODO(austin): This is the only status operation that both changes
 // the status and locks the _Gscan bit. Rethink this.
-function cas_g_to_preempt_scan(mutable gp: &G, old: uint32, new: uint32) {
+function cas_g_to_preempt_scan(mutable gp: &G_inner, old: uint32, new: uint32) {
     if old != GRUNNING or new != GSCAN | GPREEMPTED {
         throw("bad g transition")
     }
@@ -1109,7 +1109,7 @@ function cas_g_to_preempt_scan(mutable gp: &G, old: uint32, new: uint32) {
 // cas_g_from_preempted attempts to transition gp from _Gpreempted to
 // _Gwaiting. If successful, the caller is responsible for
 // re-scheduling gp.
-function cas_g_from_preempted(mutable gp: &G, old: uint32, new: uint32) -> boolean {
+function cas_g_from_preempted(mutable gp: &G_inner, old: uint32, new: uint32) -> boolean {
     if old != GPREEMPTED or new != GWAITING {
         throw("bad g transition")
     }
@@ -1207,8 +1207,8 @@ let mutable stop_the_world_context: WorldStop
 // Returns the STW context. When starting the world, this context must be
 // passed to startTheWorld.
 function stop_the_world(reason: StwReason) -> WorldStop {
-    semacquire(&worldsema)
-    let mutable gp = getg()
+    semacquire_inner(&worldsema)
+    let mutable gp = getg_inner()
     gp.m.preemptoff = reason.string()
     systemstack(function() {
         stop_the_world_context = stop_the_world_with_sema(reason)
@@ -1223,10 +1223,10 @@ function start_the_world(w: WorldStop) {
     systemstack(function() {
         start_the_world_with_sema(0, w)
     })
-    let mutable mp = acquirem()
+    let mutable mp = acquirem_inner()
     mp.preemptoff = ""
-    semrelease1(&worldsema, true, 0)
-    releasem(mp)
+    semrelease1_inner(&worldsema, true, 0)
+    releasem_inner(mp)
 }
 
 //x:linkname stop_the_world_gc runtime.stopTheWorldGC
@@ -1234,7 +1234,7 @@ function start_the_world(w: WorldStop) {
 // until the GC is not running. It also blocks a GC from starting
 // until startTheWorldGC is called.
 function stop_the_world_gc(reason: StwReason) -> WorldStop {
-    semacquire(&gcsema)
+    semacquire_inner(&gcsema)
     return stop_the_world(reason)
 }
 
@@ -1284,18 +1284,18 @@ let mutable gcsema: uint32 = 1
 // passed to startTheWorldWithSema.
 //x:systemstack
 function stop_the_world_with_sema(reason: StwReason) -> WorldStop {
-    cas_g_to_waiting_for_suspend_g(getg().m.curg, GRUNNING, WAIT_REASON_STOPPING_THE_WORLD)
+    cas_g_to_waiting_for_suspend_g(getg_inner().m.curg, GRUNNING, WAIT_REASON_STOPPING_THE_WORLD)
     let trace = trace_acquire()
     if trace.ok() {
         trace.stw_start(reason)
         trace_release(trace)
     }
-    let gp = getg()
+    let gp = getg_inner()
     if gp.m.locks > 0 {
         throw("stopTheWorld: holding locks")
     }
-    lock(&sched.lock)
-    let start = nanotime()
+    lock_inner(&sched.lock)
+    let start = nanotime_inner()
     sched.stopwait = gomaxprocs_inner
     sched.gcwaiting.store(true)
     preemptall()
@@ -1311,18 +1311,18 @@ function stop_the_world_with_sema(reason: StwReason) -> WorldStop {
             }
         }
     }
-    let now = nanotime()
+    let now = nanotime_inner()
     loop {
         let (mutable pp, _) = pidleget(now)
         if pp == nil {
             break
         }
         pp.status = PGCSTOP
-        pp.gc_stop_time = nanotime()
+        pp.gc_stop_time = nanotime_inner()
         sched.stopwait -= 1
     }
     let wait = sched.stopwait > 0
-    unlock(&sched.lock)
+    unlock_inner(&sched.lock)
     if wait {
         loop {
             if notetsleep(&sched.stopnote, 100 * 1000) {
@@ -1332,12 +1332,12 @@ function stop_the_world_with_sema(reason: StwReason) -> WorldStop {
             preemptall()
         }
     }
-    let finish = nanotime()
+    let finish = nanotime_inner()
     let start_time = finish - start
     if reason.is_gc() {
-        sched.stw_stopping_time_gc.record(start_time)
+        sched.stw_stopping_time_gc.record_inner(start_time)
     } else {
-        sched.stw_stopping_time_other.record(start_time)
+        sched.stw_stopping_time_other.record_inner(start_time)
     }
     let mutable stopping_cpu_time = 0 as int64
     let mutable bad = ""
@@ -1356,14 +1356,14 @@ function stop_the_world_with_sema(reason: StwReason) -> WorldStop {
         }
     }
     if freezing.load() {
-        lock(&deadlock)
-        lock(&deadlock)
+        lock_inner(&deadlock)
+        lock_inner(&deadlock)
     }
     if bad != "" {
         throw(bad)
     }
     world_stopped()
-    casgstatus(getg().m.curg, GWAITING, GRUNNING)
+    casgstatus(getg_inner().m.curg, GWAITING, GRUNNING)
     return WorldStop { reason: reason, started_stopping: start, finished_stopping: finish, stopping_cpu_time: stopping_cpu_time }
 }
 
@@ -1374,13 +1374,13 @@ function stop_the_world_with_sema(reason: StwReason) -> WorldStop {
 // stattTheWorldWithSema returns now.
 function start_the_world_with_sema(mutable now: int64, w: WorldStop) -> int64 {
     assert_world_stopped()
-    let mp = acquirem()
+    let mp = acquirem_inner()
     if netpollinited() {
-        let (mutable list, delta) = netpoll(0)
+        let (mutable list, delta) = netpoll_inner(0)
         injectglist(&list)
         netpoll_adjust_waiters(delta)
     }
-    lock(&sched.lock)
+    lock_inner(&sched.lock)
     let mutable procs = gomaxprocs_inner
     if newprocs != 0 {
         procs = newprocs
@@ -1392,7 +1392,7 @@ function start_the_world_with_sema(mutable now: int64, w: WorldStop) -> int64 {
         sched.sysmonwait.store(false)
         notewakeup(&sched.sysmonnote)
     }
-    unlock(&sched.lock)
+    unlock_inner(&sched.lock)
     world_started()
     while p1 != nil {
         let mutable p = p1
@@ -1410,13 +1410,13 @@ function start_the_world_with_sema(mutable now: int64, w: WorldStop) -> int64 {
         }
     }
     if now == 0 {
-        now = nanotime()
+        now = nanotime_inner()
     }
     let total_time = now - w.started_stopping
     if w.reason.is_gc() {
-        sched.stw_total_time_gc.record(total_time)
+        sched.stw_total_time_gc.record_inner(total_time)
     } else {
-        sched.stw_total_time_other.record(total_time)
+        sched.stw_total_time_other.record_inner(total_time)
     }
     let trace = trace_acquire()
     if trace.ok() {
@@ -1424,7 +1424,7 @@ function start_the_world_with_sema(mutable now: int64, w: WorldStop) -> int64 {
         trace_release(trace)
     }
     wakep()
-    releasem(mp)
+    releasem_inner(mp)
     return now
 }
 
@@ -1464,7 +1464,7 @@ extern function mstart()
 //x:nosplit
 //x:nowritebarrierrec
 function mstart0() {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     let mutable os_stack = gp.stack.lo == 0
     if os_stack {
         let mutable size = gp.stack.hi
@@ -1487,7 +1487,7 @@ function mstart0() {
 // so that we can set up g0.sched to return to the call of mstart1 above.
 //x:noinline
 function mstart1() {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     if gp != gp.m.g0 {
         throw("bad runtime·mstart")
     }
@@ -1531,7 +1531,7 @@ function mstartm0() {
 // m_park causes a thread to park itself, returning once woken.
 //x:nosplit
 function m_park() {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     if goexperiment::RUNTIME_SECRET {
         erase_secrets_signal_stk()
     }
@@ -1547,13 +1547,13 @@ function m_park() {
 // will release the P before exiting.
 //x:yeswritebarrierrec
 function mexit(os_stack: boolean) {
-    let mutable mp = getg().m
+    let mutable mp = getg_inner().m
     if mp == &m0 {
         handoffp(releasep())
-        lock(&sched.lock)
+        lock_inner(&sched.lock)
         sched.nmfreed += 1
         checkdead()
-        unlock(&sched.lock)
+        unlock_inner(&sched.lock)
         m_park()
         throw("locked m0 woke up")
     }
@@ -1569,7 +1569,7 @@ function mexit(os_stack: boolean) {
     }
     vgetrandom_destroy(mp)
     mp.self.clear()
-    lock(&sched.lock)
+    lock_inner(&sched.lock)
     {
         let mutable pprev = &allm
         while *pprev != nil {
@@ -1585,14 +1585,14 @@ function mexit(os_stack: boolean) {
     mp.free_wait.store(FREE_M_WAIT)
     mp.freelink = sched.freem
     sched.freem = mp
-    unlock(&sched.lock)
+    unlock_inner(&sched.lock)
     atomic::xadd64(&ncgocall, mp.ncgocall as int64)
     sched.total_runtime_lock_wait_time.add(mp.m_lock_profile.wait_time.load())
     handoffp(releasep())
-    lock(&sched.lock)
+    lock_inner(&sched.lock)
     sched.nmfreed += 1
     checkdead()
-    unlock(&sched.lock)
+    unlock_inner(&sched.lock)
     if GOOS == "darwin" or GOOS == "ios" {
         if mp.signal_pending.load() != 0 {
             pending_preempt_signals.add(-1)
@@ -1618,7 +1618,7 @@ function mexit(os_stack: boolean) {
 // part of the current task's stack, since the GC may move it.
 function for_each_p(reason: WaitReason, fn: (&P) -> unit) {
     systemstack(function() {
-        let gp = getg().m.curg
+        let gp = getg_inner().m.curg
         cas_g_to_waiting_for_suspend_g(gp, GRUNNING, reason)
         for_each_p_internal(fn)
         casgstatus(gp, GWAITING, GRUNNING)
@@ -1634,9 +1634,9 @@ function for_each_p(reason: WaitReason, fn: (&P) -> unit) {
 // to the systemstack. Due to these restrictions, prefer forEachP when possible.
 //x:systemstack
 function for_each_p_internal(fn: (&P) -> unit) {
-    let mp = acquirem()
-    let pp = getg().m.p.ptr()
-    lock(&sched.lock)
+    let mp = acquirem_inner()
+    let pp = getg_inner().m.p.ptr()
+    lock_inner(&sched.lock)
     if sched.safe_point_wait != 0 {
         throw("forEachP: sched.safePointWait != 0")
     }
@@ -1659,7 +1659,7 @@ function for_each_p_internal(fn: (&P) -> unit) {
         }
     }
     let wait = sched.safe_point_wait > 0
-    unlock(&sched.lock)
+    unlock_inner(&sched.lock)
     fn(pp)
     for p2 in allp {
         if atomic::load(&p2.run_safe_point_fn) != 1 {
@@ -1691,10 +1691,10 @@ function for_each_p_internal(fn: (&P) -> unit) {
             throw("forEachP: P did not run fn")
         }
     }
-    lock(&sched.lock)
+    lock_inner(&sched.lock)
     sched.safe_point_fn = nil
-    unlock(&sched.lock)
-    releasem(mp)
+    unlock_inner(&sched.lock)
+    releasem_inner(mp)
 }
 
 //x:linkname run_safe_point_fn runtime.runSafePointFn
@@ -1708,17 +1708,17 @@ function for_each_p_internal(fn: (&P) -> unit) {
 // that the P is running just before the P goes into _Pidle/system call
 // and neither forEachP nor the P run the safe-point function.
 function run_safe_point_fn() {
-    let mutable p = getg().m.p.ptr()
+    let mutable p = getg_inner().m.p.ptr()
     if not atomic::cas(&p.run_safe_point_fn, 1, 0) {
         return
     }
     sched.safe_point_fn(p)
-    lock(&sched.lock)
+    lock_inner(&sched.lock)
     sched.safe_point_wait -= 1
     if sched.safe_point_wait == 0 {
         notewakeup(&sched.safe_point_note)
     }
-    unlock(&sched.lock)
+    unlock_inner(&sched.lock)
 }
 
 //x:linkname cgo_thread_start_inner runtime.cgoThreadStart
@@ -1740,25 +1740,27 @@ struct Cgothreadstart {
 // This function is allowed to have write barriers even if the caller
 // isn't because it borrows pp.
 //x:yeswritebarrierrec
-function allocm(pp: &P, fn: () -> unit, id: int64) -> &M {
+function allocm(pp: &P, fn: () -> unit, id: int64) -> &M_inner {
     allocm_lock.rlock()
-    acquirem()
-    let gp = getg()
+    acquirem_inner()
+    let gp = getg_inner()
     if gp.m.p == 0 {
         acquirep(pp)
     }
     if sched.freem != nil {
-        lock(&sched.lock)
-        let mutable new_list: &M = nil
+        lock_inner(&sched.lock)
+        let mutable new_list: &M_inner = nil
         {
-            let mutable freem = sched.freem
-            while freem != nil {
+            let mutable freem_iter_0 = sched.freem
+            while freem_iter_0 != nil {
+                let mutable freem = freem_iter_0
                 let wait = freem.free_wait.load()
                 if wait == FREE_M_WAIT {
                     let next = freem.freelink
                     freem.freelink = new_list
                     new_list = freem
                     freem = next
+                    freem_iter_0 = freem
                     continue
                 }
                 if trace_enabled() or trace_shutting_down() {
@@ -1774,10 +1776,11 @@ function allocm(pp: &P, fn: () -> unit, id: int64) -> &M {
                     })
                 }
                 freem = freem.freelink
+                freem_iter_0 = freem
             }
         }
         sched.freem = new_list
-        unlock(&sched.lock)
+        unlock_inner(&sched.lock)
     }
     let mutable mp = &(&MPadded {}).m
     mp.mstartfn = fn
@@ -1791,7 +1794,7 @@ function allocm(pp: &P, fn: () -> unit, id: int64) -> &M {
     if pp == gp.m.p.ptr() {
         releasep()
     }
-    releasem(gp.m)
+    releasem_inner(gp.m)
     allocm_lock.runlock()
     return mp
 }
@@ -1913,7 +1916,7 @@ function one_new_extra_m() {
     mp.lockedg.set(gp)
     gp.lockedm.set(mp)
     gp.goid = sched.goidgen.add(1)
-    if RACEENABLED {
+    if RACEENABLED_inner {
         gp.racectx = racegostart(abi::func_pcabi_internal(newextram) + sys::PC_QUANTUM)
     }
     allgadd(gp)
@@ -1949,7 +1952,7 @@ function one_new_extra_m() {
 //x:nowritebarrierrec
 //x:nosplit
 function dropm() {
-    let mutable mp = getg().m
+    let mutable mp = getg_inner().m
     let mutable trace = TraceLocker {}
     if not mp.is_extra_in_sig {
         trace = trace_acquire()
@@ -1967,9 +1970,9 @@ function dropm() {
     mp.syscalltick -= 1
     mp.curg.trace.reset()
     if trace_enabled() or trace_shutting_down() {
-        lock(&sched.lock)
+        lock_inner(&sched.lock)
         trace_thread_destroy(mp)
-        unlock(&sched.lock)
+        unlock_inner(&sched.lock)
     }
     mp.is_extra_in_sig = false
     let sigmask = mp.sigmask
@@ -2005,7 +2008,7 @@ function cgo_bind_m() {
     if GOOS == "windows" or GOOS == "plan9" {
         fatal("bindm in unexpected GOOS")
     }
-    let g = getg()
+    let g = getg_inner()
     if g.m.g0 != g {
         fatal("the current g is not g0")
     }
@@ -2023,13 +2026,13 @@ function cgo_bind_m() {
 // See go.dev/issue/67401.
 //x:linkname getm runtime.getm
 function getm() -> uintptr {
-    return getg().m as unsafe::Pointer as uintptr
+    return getg_inner().m as unsafe::Pointer as uintptr
 }
 
 //x:linkname extra_m runtime.extraM
 // Locking linked list of extra M's, via mp.schedlink. Must be accessed
 // only via lockextra/unlockextra.
-// Can't be atomic.Pointer`M` because we use an invalid pointer as a
+// Can't be atomic.Pointer`M_inner` because we use an invalid pointer as a
 // "locked" sentinel value. M's on this list remain visible to the GC
 // because their mp.curg is on allgs.
 let mutable extra_m: atomic::Uintptr
@@ -2051,7 +2054,7 @@ let mutable extra_m_in_use: atomic::Uint32
 // return a nil list head if that's what it finds. If nilokay is false,
 // lockextra will keep waiting until the list head is no longer nil.
 //x:nosplit
-function lockextra(nilokay: boolean) -> &M {
+function lockextra(nilokay: boolean) -> &M_inner {
     const LOCKED = 1
     let mutable incr = false
     loop {
@@ -2069,7 +2072,7 @@ function lockextra(nilokay: boolean) -> &M {
             continue
         }
         if extra_m.compare_and_swap(old, LOCKED) {
-            return old as unsafe::Pointer as &M
+            return old as unsafe::Pointer as &M_inner
         }
         osyield_no_g()
         continue
@@ -2077,7 +2080,7 @@ function lockextra(nilokay: boolean) -> &M {
 }
 
 //x:nosplit
-function unlockextra(mp: &M, delta: int32) {
+function unlockextra(mp: &M_inner, delta: int32) {
     extra_m_length.add(delta)
     extra_m.store(mp as unsafe::Pointer as uintptr)
 }
@@ -2088,8 +2091,8 @@ function unlockextra(mp: &M, delta: int32) {
 // Spins waiting for an extra M, so caller must ensure that the list always
 // contains or will soon contain at least one M.
 //x:nosplit
-function get_extra_m() -> (&M, boolean) {
-    let mutable mp: &M = nil
+function get_extra_m() -> (&M_inner, boolean) {
+    let mutable mp: &M_inner = nil
     mp = lockextra(false)
     extra_m_in_use.add(1)
     unlockextra(mp.schedlink.ptr(), -1)
@@ -2100,7 +2103,7 @@ function get_extra_m() -> (&M, boolean) {
 // Returns an extra M back to the list. mp must be from getExtraM. Newly
 // allocated M's should use addExtraM.
 //x:nosplit
-function put_extra_m(mp: &M) {
+function put_extra_m(mp: &M_inner) {
     extra_m_in_use.add(-1)
     add_extra_m(mp)
 }
@@ -2108,7 +2111,7 @@ function put_extra_m(mp: &M) {
 //x:linkname add_extra_m runtime.addExtraM
 // Adds a newly allocated M to the extra M list.
 //x:nosplit
-function add_extra_m(mutable mp: &M) {
+function add_extra_m(mutable mp: &M_inner) {
     let mnext = lockextra(true)
     mp.schedlink.set(mnext)
     unlockextra(mp, 1)
@@ -2134,7 +2137,7 @@ const FAILALLOCATESTACK = "runtime: failed to allocate stack for the new OS thre
 // newm_handoff contains a list of m structures that need new OS threads.
 // This is used by newm in situations where newm itself can't safely
 // start an OS thread.
-let mutable newm_handoff: struct { lock: Mutex, newm: Muintptr, waiting: boolean, wake: Note, have_template_thread: uint32 }
+let mutable newm_handoff: struct { lock: Mutex_inner, newm: Muintptr, waiting: boolean, wake: Note, have_template_thread: uint32 }
 
 // Create a new m. It will start off with a call to fn, or else the scheduler.
 // fn needs to be static and not a heap allocated closure.
@@ -2142,14 +2145,14 @@ let mutable newm_handoff: struct { lock: Mutex, newm: Muintptr, waiting: boolean
 // id is optional pre-allocated m ID. Omit by passing -1.
 //x:nowritebarrierrec
 function newm(fn: () -> unit, pp: &P, id: int64) {
-    acquirem()
+    acquirem_inner()
     let mutable mp = allocm(pp, fn, id)
     mp.nextp.set(pp)
     mp.sigmask = init_sigmask
     {
-        let gp = getg()
+        let gp = getg_inner()
         if gp != nil and gp.m != nil and (gp.m.locked_ext != 0 or gp.m.incgo) and GOOS != "plan9" {
-            lock(&newm_handoff.lock)
+            lock_inner(&newm_handoff.lock)
             if newm_handoff.have_template_thread == 0 {
                 throw("on a locked thread with no template thread")
             }
@@ -2159,16 +2162,16 @@ function newm(fn: () -> unit, pp: &P, id: int64) {
                 newm_handoff.waiting = false
                 notewakeup(&newm_handoff.wake)
             }
-            unlock(&newm_handoff.lock)
-            releasem(getg().m)
+            unlock_inner(&newm_handoff.lock)
+            releasem_inner(getg_inner().m)
             return
         }
     }
     newm1(mp)
-    releasem(getg().m)
+    releasem_inner(getg_inner().m)
 }
 
-function newm1(mutable mp: &M) {
+function newm1(mutable mp: &M_inner) {
     if iscgo and cgo_thread_start != nil {
         let mutable ts = Cgothreadstart {}
         ts.g.set(mp.g0)
@@ -2198,13 +2201,13 @@ function start_template_thread() {
     if GOARCH == "wasm" {
         return
     }
-    let mp = acquirem()
+    let mp = acquirem_inner()
     if not atomic::cas(&newm_handoff.have_template_thread, 0, 1) {
-        releasem(mp)
+        releasem_inner(mp)
         return
     }
     newm(template_thread, nil, -1)
-    releasem(mp)
+    releasem_inner(mp)
 }
 
 //x:linkname template_thread runtime.templateThread
@@ -2218,27 +2221,27 @@ function start_template_thread() {
 // barriers.
 //x:nowritebarrierrec
 function template_thread() {
-    lock(&sched.lock)
+    lock_inner(&sched.lock)
     sched.nmsys += 1
     checkdead()
-    unlock(&sched.lock)
+    unlock_inner(&sched.lock)
     loop {
-        lock(&newm_handoff.lock)
+        lock_inner(&newm_handoff.lock)
         while newm_handoff.newm != 0 {
             let mutable newm = newm_handoff.newm.ptr()
             newm_handoff.newm = 0
-            unlock(&newm_handoff.lock)
+            unlock_inner(&newm_handoff.lock)
             while newm != nil {
                 let next = newm.schedlink.ptr()
                 newm.schedlink = 0
                 newm1(newm)
                 newm = next
             }
-            lock(&newm_handoff.lock)
+            lock_inner(&newm_handoff.lock)
         }
         newm_handoff.waiting = true
         noteclear(&newm_handoff.wake)
-        unlock(&newm_handoff.lock)
+        unlock_inner(&newm_handoff.lock)
         notesleep(&newm_handoff.wake)
     }
 }
@@ -2246,7 +2249,7 @@ function template_thread() {
 // Stops execution of the current m until new work is available.
 // Returns with acquired P.
 function stopm() {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     if gp.m.locks != 0 {
         throw("stopm holding locks")
     }
@@ -2256,16 +2259,16 @@ function stopm() {
     if gp.m.spinning {
         throw("stopm spinning")
     }
-    lock(&sched.lock)
+    lock_inner(&sched.lock)
     mput(gp.m)
-    unlock(&sched.lock)
+    unlock_inner(&sched.lock)
     m_park()
     acquirep(gp.m.nextp.ptr())
     gp.m.nextp = 0
 }
 
 function mspinning() {
-    getg().m.spinning = true
+    getg_inner().m.spinning = true
 }
 
 // Schedules some M to run the p (creates an M if necessary).
@@ -2282,9 +2285,9 @@ function mspinning() {
 // Must not have write barriers because this may be called without a P.
 //x:nowritebarrierrec
 function startm(mutable pp: &P, spinning: boolean, lockheld: boolean) {
-    let mp = acquirem()
+    let mp = acquirem_inner()
     if not lockheld {
-        lock(&sched.lock)
+        lock_inner(&sched.lock)
     }
     if pp == nil {
         if spinning {
@@ -2293,29 +2296,29 @@ function startm(mutable pp: &P, spinning: boolean, lockheld: boolean) {
         (pp, _) = pidleget(0)
         if pp == nil {
             if not lockheld {
-                unlock(&sched.lock)
+                unlock_inner(&sched.lock)
             }
-            releasem(mp)
+            releasem_inner(mp)
             return
         }
     }
     let mutable nmp = mget()
     if nmp == nil {
         let id = m_reserve_id()
-        unlock(&sched.lock)
+        unlock_inner(&sched.lock)
         let mutable fn: () -> unit = nil
         if spinning {
             fn = mspinning
         }
         newm(fn, pp, id)
         if lockheld {
-            lock(&sched.lock)
+            lock_inner(&sched.lock)
         }
-        releasem(mp)
+        releasem_inner(mp)
         return
     }
     if not lockheld {
-        unlock(&sched.lock)
+        unlock_inner(&sched.lock)
     }
     if nmp.spinning {
         throw("startm: m is spinning")
@@ -2329,7 +2332,7 @@ function startm(mutable pp: &P, spinning: boolean, lockheld: boolean) {
     nmp.spinning = spinning
     nmp.nextp.set(pp)
     notewakeup(&nmp.park)
-    releasem(mp)
+    releasem_inner(mp)
 }
 
 // Hands off P from syscall or locked M.
@@ -2353,15 +2356,15 @@ function handoffp(mutable pp: &P) {
         startm(pp, true, false)
         return
     }
-    lock(&sched.lock)
+    lock_inner(&sched.lock)
     if sched.gcwaiting.load() {
         pp.status = PGCSTOP
-        pp.gc_stop_time = nanotime()
+        pp.gc_stop_time = nanotime_inner()
         sched.stopwait -= 1
         if sched.stopwait == 0 {
             notewakeup(&sched.stopnote)
         }
-        unlock(&sched.lock)
+        unlock_inner(&sched.lock)
         return
     }
     if pp.run_safe_point_fn != 0 and atomic::cas(&pp.run_safe_point_fn, 1, 0) {
@@ -2372,18 +2375,18 @@ function handoffp(mutable pp: &P) {
         }
     }
     if not sched.runq.empty() {
-        unlock(&sched.lock)
+        unlock_inner(&sched.lock)
         startm(pp, false, false)
         return
     }
     if sched.npidle.load() == gomaxprocs_inner - 1 and sched.lastpoll.load() != 0 {
-        unlock(&sched.lock)
+        unlock_inner(&sched.lock)
         startm(pp, false, false)
         return
     }
     let when_val = pp.timers.wake_time()
     pidleput(pp, 0)
-    unlock(&sched.lock)
+    unlock_inner(&sched.lock)
     if when_val != 0 {
         wake_net_poller(when_val)
     }
@@ -2403,27 +2406,27 @@ function wakep() {
     if sched.nmspinning.load() != 0 or not sched.nmspinning.compare_and_swap(0, 1) {
         return
     }
-    let mp = acquirem()
+    let mp = acquirem_inner()
     let mutable pp: &P = nil
-    lock(&sched.lock)
+    lock_inner(&sched.lock)
     (pp, _) = pidleget_spinning(0)
     if pp == nil {
         if sched.nmspinning.add(-1) < 0 {
             throw("wakep: negative nmspinning")
         }
-        unlock(&sched.lock)
-        releasem(mp)
+        unlock_inner(&sched.lock)
+        releasem_inner(mp)
         return
     }
-    unlock(&sched.lock)
+    unlock_inner(&sched.lock)
     startm(pp, true, false)
-    releasem(mp)
+    releasem_inner(mp)
 }
 
 // Stops execution of the current m that is locked to a g until the g is runnable again.
 // Returns with acquired P.
 function stoplockedm() {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     if gp.m.lockedg == 0 or gp.m.lockedg.ptr().lockedm.ptr() != gp.m {
         throw("stoplockedm: inconsistent locking")
     }
@@ -2446,9 +2449,9 @@ function stoplockedm() {
 // Schedules the locked m to run the locked gp.
 // May run during STW, so write barriers are not allowed.
 //x:nowritebarrierrec
-function startlockedm(gp: &G) {
+function startlockedm(gp: &G_inner) {
     let mutable mp = gp.lockedm.ptr()
-    if mp == getg().m {
+    if mp == getg_inner().m {
         throw("startlockedm: locked to me")
     }
     if mp.nextp != 0 {
@@ -2464,7 +2467,7 @@ function startlockedm(gp: &G) {
 // Stops the current m for stopTheWorld.
 // Returns when the world is restarted.
 function gcstopm() {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     if not sched.gcwaiting.load() {
         throw("gcstopm: not waiting for gc")
     }
@@ -2475,14 +2478,14 @@ function gcstopm() {
         }
     }
     let mutable pp = releasep()
-    lock(&sched.lock)
+    lock_inner(&sched.lock)
     pp.status = PGCSTOP
-    pp.gc_stop_time = nanotime()
+    pp.gc_stop_time = nanotime_inner()
     sched.stopwait -= 1
     if sched.stopwait == 0 {
         notewakeup(&sched.stopnote)
     }
-    unlock(&sched.lock)
+    unlock_inner(&sched.lock)
     stopm()
 }
 
@@ -2493,8 +2496,8 @@ function gcstopm() {
 // Write barriers are allowed because this is called immediately after
 // acquiring a P in several places.
 //x:yeswritebarrierrec
-function execute(mutable gp: &G, inherit_time: boolean) {
-    let mutable mp = getg().m
+function execute(mutable gp: &G_inner, inherit_time: boolean) {
+    let mutable mp = getg_inner().m
     if goroutine_profile_inner.active {
         try_record_goroutine_profile(gp, nil, osyield)
     }
@@ -2534,9 +2537,9 @@ function execute(mutable gp: &G, inherit_time: boolean) {
 // Tries to steal from other P's, get g from local or global queue, poll network.
 // tryWakeP indicates that the returned task is not normal (GC worker, trace
 // reader) so the caller should try to wake a P.
-function find_runnable() -> (&G, boolean, boolean) {
-    let mutable gp: &G = nil
-    let mutable mp = getg().m
+function find_runnable() -> (&G_inner, boolean, boolean) {
+    let mutable gp: &G_inner = nil
+    let mutable mp = getg_inner().m
     label 'top:
     mp.clear_allp_snapshot()
     let mutable pp = mp.p.ptr()
@@ -2568,9 +2571,9 @@ function find_runnable() -> (&G, boolean, boolean) {
         now = tnow
     }
     if pp.schedtick % 61 == 0 and not sched.runq.empty() {
-        lock(&sched.lock)
+        lock_inner(&sched.lock)
         let gp = globrunqget()
-        unlock(&sched.lock)
+        unlock_inner(&sched.lock)
         if gp != nil {
             return (gp, false, false)
         }
@@ -2596,9 +2599,9 @@ function find_runnable() -> (&G, boolean, boolean) {
         }
     }
     if not sched.runq.empty() {
-        lock(&sched.lock)
+        lock_inner(&sched.lock)
         let (gp, mutable q) = globrunqgetbatch((pp.runq.length() as int32) / 2)
-        unlock(&sched.lock)
+        unlock_inner(&sched.lock)
         if gp != nil {
             {
                 runqputbatch(pp, &q)
@@ -2610,7 +2613,7 @@ function find_runnable() -> (&G, boolean, boolean) {
         }
     }
     if netpollinited() and netpoll_any_waiters() and sched.lastpoll.load() != 0 and sched.polling_net.swap(1) == 0 {
-        let (mutable list, delta) = netpoll(0)
+        let (mutable list, delta) = netpoll_inner(0)
         sched.polling_net.store(0)
         if not list.empty() {
             let gp = list.pop()
@@ -2656,8 +2659,8 @@ function find_runnable() -> (&G, boolean, boolean) {
         }
         gc_controller.remove_idle_mark_worker()
     }
-    let mutable other_ready: boolean = false
-    (gp, other_ready) = before_idle(now, poll_until)
+    let (_re_1_0, other_ready) = before_idle(now, poll_until)
+    gp = _re_1_0
     if gp != nil {
         let trace = trace_acquire()
         casgstatus(gp, GWAITING, GRUNNABLE)
@@ -2673,14 +2676,14 @@ function find_runnable() -> (&G, boolean, boolean) {
     let allp_snapshot = mp.snapshot_allp()
     let idlep_mask_snapshot = idlep_mask
     let timerp_mask_snapshot = timerp_mask
-    lock(&sched.lock)
+    lock_inner(&sched.lock)
     if sched.gcwaiting.load() or pp.run_safe_point_fn != 0 {
-        unlock(&sched.lock)
+        unlock_inner(&sched.lock)
         jump 'top
     }
     if not sched.runq.empty() {
         let (gp, mutable q) = globrunqgetbatch((pp.runq.length() as int32) / 2)
-        unlock(&sched.lock)
+        unlock_inner(&sched.lock)
         if gp == nil {
             throw("global runq empty with non-zero runqsize")
         }
@@ -2694,26 +2697,26 @@ function find_runnable() -> (&G, boolean, boolean) {
     }
     if not mp.spinning and sched.needspinning.load() == 1 {
         mp.become_spinning()
-        unlock(&sched.lock)
+        unlock_inner(&sched.lock)
         jump 'top
     }
     if releasep() != pp {
         throw("findRunnable: wrong p")
     }
     now = pidleput(pp, now)
-    unlock(&sched.lock)
+    unlock_inner(&sched.lock)
     let was_spinning = mp.spinning
     if mp.spinning {
         mp.spinning = false
         if sched.nmspinning.add(-1) < 0 {
             throw("findRunnable: negative nmspinning")
         }
-        lock(&sched.lock)
+        lock_inner(&sched.lock)
         if not sched.runq.empty() {
             let (pp, _) = pidleget_spinning(0)
             if pp != nil {
                 let (gp, mutable q) = globrunqgetbatch((pp.runq.length() as int32) / 2)
-                unlock(&sched.lock)
+                unlock_inner(&sched.lock)
                 if gp == nil {
                     throw("global runq empty with non-zero runqsize")
                 }
@@ -2728,15 +2731,15 @@ function find_runnable() -> (&G, boolean, boolean) {
                 return (gp, false, false)
             }
         }
-        unlock(&sched.lock)
+        unlock_inner(&sched.lock)
         let mutable pp = check_runqs_no_p(allp_snapshot, idlep_mask_snapshot)
         if pp != nil {
             acquirep(pp)
             mp.become_spinning()
             jump 'top
         }
-        let mutable gp: &G = nil
-        (pp, gp) = check_idle_gc_no_p()
+        let (_re_2_0, gp) = check_idle_gc_no_p()
+        pp = _re_2_0
         if pp != nil {
             acquirep(pp)
             mp.become_spinning()
@@ -2762,7 +2765,7 @@ function find_runnable() -> (&G, boolean, boolean) {
         let mutable delay = (-1) as int64
         if poll_until != 0 {
             if now == 0 {
-                now = nanotime()
+                now = nanotime_inner()
             }
             delay = poll_until - now
             if delay < 0 {
@@ -2772,17 +2775,17 @@ function find_runnable() -> (&G, boolean, boolean) {
         if faketime != 0 {
             delay = 0
         }
-        let (mutable list, delta) = netpoll(delay)
-        now = nanotime()
+        let (mutable list, delta) = netpoll_inner(delay)
+        now = nanotime_inner()
         sched.poll_until.store(0)
         sched.lastpoll.store(now)
         if faketime != 0 and list.empty() {
             stopm()
             jump 'top
         }
-        lock(&sched.lock)
+        lock_inner(&sched.lock)
         let (pp, _) = pidleget(now)
-        unlock(&sched.lock)
+        unlock_inner(&sched.lock)
         if pp == nil {
             injectglist(&list)
             netpoll_adjust_waiters(delta)
@@ -2808,7 +2811,7 @@ function find_runnable() -> (&G, boolean, boolean) {
     } else if poll_until != 0 and netpollinited() {
         let poller_poll_until = sched.poll_until.load()
         if poller_poll_until == 0 or poller_poll_until > poll_until {
-            netpoll_break()
+            netpoll_break_inner()
         }
     }
     stopm()
@@ -2824,13 +2827,13 @@ function poll_work() -> boolean {
     if not sched.runq.empty() {
         return true
     }
-    let p = getg().m.p.ptr()
+    let p = getg_inner().m.p.ptr()
     if not runqempty(p) {
         return true
     }
     if netpollinited() and netpoll_any_waiters() and sched.lastpoll.load() != 0 {
         {
-            let (mutable list, delta) = netpoll(0)
+            let (mutable list, delta) = netpoll_inner(0)
             if not list.empty() {
                 injectglist(&list)
                 netpoll_adjust_waiters(delta)
@@ -2846,9 +2849,9 @@ function poll_work() -> boolean {
 // If newWork is true, new work may have been readied.
 // If now is not 0 it is the current time. stealWork returns the passed time or
 // the current time if now was passed as 0.
-function steal_work(mutable now: int64) -> (&G, boolean, int64, int64, boolean) {
+function steal_work(mutable now: int64) -> (&G_inner, boolean, int64, int64, boolean) {
     let mutable poll_until: int64 = 0
-    let pp = getg().m.p.ptr()
+    let pp = getg_inner().m.p.ptr()
     let mutable ran_timer = false
     const STEAL_TRIES = 4
     {
@@ -2856,7 +2859,7 @@ function steal_work(mutable now: int64) -> (&G, boolean, int64, int64, boolean) 
         while i < STEAL_TRIES {
             let steal_timers_or_run_next_g = i == STEAL_TRIES - 1
             {
-                let mutable enum_val = steal_order.start(cheaprand())
+                let mutable enum_val = steal_order.start(cheaprand_inner())
                 while not enum_val.done() {
                     if sched.gcwaiting.load() {
                         return (nil, false, now, poll_until, true)
@@ -2907,13 +2910,13 @@ function steal_work(mutable now: int64) -> (&G, boolean, int64, int64, boolean) 
 function check_runqs_no_p(allp_snapshot: [&P], idlep_mask_snapshot: PMask) -> &P {
     for (id, p2) in allp_snapshot {
         if not idlep_mask_snapshot.read(id as uint32) and not runqempty(p2) {
-            lock(&sched.lock)
+            lock_inner(&sched.lock)
             let (pp, _) = pidleget_spinning(0)
             if pp == nil {
-                unlock(&sched.lock)
+                unlock_inner(&sched.lock)
                 return nil
             }
-            unlock(&sched.lock)
+            unlock_inner(&sched.lock)
             return pp
         }
     }
@@ -2939,32 +2942,32 @@ function check_timers_no_p(allp_snapshot: [&P], timerp_mask_snapshot: PMask, mut
 // Check for idle-priority GC, without a P on entry.
 // If some GC work, a P, and a worker G are all available, the P and G will be
 // returned. The returned P has not been wired yet.
-function check_idle_gc_no_p() -> (&P, &G) {
+function check_idle_gc_no_p() -> (&P, &G_inner) {
     if atomic::load(&gc_blacken_enabled) == 0 or not gc_controller.need_idle_mark_worker() {
         return (nil, nil)
     }
     if not gc_should_schedule_worker(nil) {
         return (nil, nil)
     }
-    lock(&sched.lock)
+    lock_inner(&sched.lock)
     let (pp, now) = pidleget_spinning(0)
     if pp == nil {
-        unlock(&sched.lock)
+        unlock_inner(&sched.lock)
         return (nil, nil)
     }
     if gc_blacken_enabled == 0 or not gc_controller.add_idle_mark_worker() {
         pidleput(pp, now)
-        unlock(&sched.lock)
+        unlock_inner(&sched.lock)
         return (nil, nil)
     }
     let node = gc_bg_mark_worker_pool.pop() as &GcBgMarkWorkerNode
     if node == nil {
         pidleput(pp, now)
-        unlock(&sched.lock)
+        unlock_inner(&sched.lock)
         gc_controller.remove_idle_mark_worker()
         return (nil, nil)
     }
-    unlock(&sched.lock)
+    unlock_inner(&sched.lock)
     return (pp, node.gp.ptr())
 }
 
@@ -2976,7 +2979,7 @@ function wake_net_poller(when_val: int64) {
     if sched.lastpoll.load() == 0 {
         let poller_poll_until = sched.poll_until.load()
         if poller_poll_until == 0 or poller_poll_until > when_val {
-            netpoll_break()
+            netpoll_break_inner()
         }
     } else {
         if GOOS != "plan9" {
@@ -2986,7 +2989,7 @@ function wake_net_poller(when_val: int64) {
 }
 
 function resetspinning() {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     if not gp.m.spinning {
         throw("resetspinning: not a spinning m")
     }
@@ -3010,7 +3013,7 @@ function injectglist(mutable glist: &GList) {
     if glist.empty() {
         return
     }
-    let mutable tail: &G = nil
+    let mutable tail: &G_inner = nil
     let trace = trace_acquire()
     {
         let mutable gp = glist.head.ptr()
@@ -3030,26 +3033,26 @@ function injectglist(mutable glist: &GList) {
     *glist = GList {}
     let start_idle = function(mutable n: int32) {
         while n > 0 {
-            let mp = acquirem()
-            lock(&sched.lock)
+            let mp = acquirem_inner()
+            lock_inner(&sched.lock)
             let (pp, _) = pidleget_spinning(0)
             if pp == nil {
-                unlock(&sched.lock)
-                releasem(mp)
+                unlock_inner(&sched.lock)
+                releasem_inner(mp)
                 break
             }
             startm(pp, false, true)
-            unlock(&sched.lock)
-            releasem(mp)
+            unlock_inner(&sched.lock)
+            releasem_inner(mp)
             n -= 1
         }
     }
-    let pp = getg().m.p.ptr()
+    let pp = getg_inner().m.p.ptr()
     if pp == nil {
         let n = q.size
-        lock(&sched.lock)
+        lock_inner(&sched.lock)
         globrunqputbatch(&q)
-        unlock(&sched.lock)
+        unlock_inner(&sched.lock)
         start_idle(n)
         return
     }
@@ -3062,17 +3065,17 @@ function injectglist(mutable glist: &GList) {
     }
     if not globq.empty() {
         let n = globq.size
-        lock(&sched.lock)
+        lock_inner(&sched.lock)
         globrunqputbatch(&globq)
-        unlock(&sched.lock)
+        unlock_inner(&sched.lock)
         start_idle(n)
     }
     {
         runqputbatch(pp, &q)
         if not q.empty() {
-            lock(&sched.lock)
+            lock_inner(&sched.lock)
             globrunqputbatch(&q)
-            unlock(&sched.lock)
+            unlock_inner(&sched.lock)
         }
     }
     wakep()
@@ -3081,7 +3084,7 @@ function injectglist(mutable glist: &GList) {
 // One round of scheduler: find a runnable task and execute it.
 // Never returns.
 function schedule() {
-    let mutable mp = getg().m
+    let mutable mp = getg_inner().m
     if mp.locks != 0 {
         throw("schedule: holding locks")
     }
@@ -3103,19 +3106,19 @@ function schedule() {
     mp.clear_allp_snapshot()
     gc_controller.release_next_gc_mark_worker(pp)
     if debug.dontfreezetheworld > 0 and freezing.load() {
-        lock(&deadlock)
-        lock(&deadlock)
+        lock_inner(&deadlock)
+        lock_inner(&deadlock)
     }
     if mp.spinning {
         resetspinning()
     }
     if sched.disable.user and not sched_enabled(gp) {
-        lock(&sched.lock)
+        lock_inner(&sched.lock)
         if sched_enabled(gp) {
-            unlock(&sched.lock)
+            unlock_inner(&sched.lock)
         } else {
             sched.disable.runnable.push_back(gp)
-            unlock(&sched.lock)
+            unlock_inner(&sched.lock)
             jump 'top
         }
     }
@@ -3137,19 +3140,19 @@ function schedule() {
 // readied later, the caller can do other work but eventually should
 // call schedule to restart the scheduling of tasks on this m.
 function dropg() {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     set_m_no_wb(&gp.m.curg.m, nil)
     set_g_no_wb(&gp.m.curg, nil)
 }
 
-function parkunlock_c(gp: &G, lock: unsafe::Pointer) -> boolean {
-    unlock(lock as &Mutex)
+function parkunlock_c(gp: &G_inner, lock: unsafe::Pointer) -> boolean {
+    unlock_inner(lock as &Mutex_inner)
     return true
 }
 
 // park continuation on g0.
-function park_m(gp: &G) {
-    let mutable mp = getg().m
+function park_m(gp: &G_inner) {
+    let mutable mp = getg_inner().m
     let trace = trace_acquire()
     let mutable bubble = gp.bubble
     if bubble != nil {
@@ -3190,7 +3193,7 @@ function park_m(gp: &G) {
 }
 
 //x:linkname gosched_impl runtime.goschedImpl
-function gosched_impl(gp: &G, preempted: boolean) {
+function gosched_impl(gp: &G_inner, preempted: boolean) {
     let pp = gp.m.p.ptr()
     let trace = trace_acquire()
     let status = readgstatus(gp)
@@ -3213,9 +3216,9 @@ function gosched_impl(gp: &G, preempted: boolean) {
     if preempted and sched.gcwaiting.load() {
         runqput(pp, gp, true)
     } else {
-        lock(&sched.lock)
+        lock_inner(&sched.lock)
         globrunqput(gp)
-        unlock(&sched.lock)
+        unlock_inner(&sched.lock)
     }
     if main_started {
         wakep()
@@ -3224,26 +3227,26 @@ function gosched_impl(gp: &G, preempted: boolean) {
 }
 
 // Gosched continuation on g0.
-function gosched_m(gp: &G) {
+function gosched_m(gp: &G_inner) {
     gosched_impl(gp, false)
 }
 
 // goschedguarded is a forbidden-states-avoided version of gosched_m.
-function goschedguarded_m(mutable gp: &G) {
+function goschedguarded_m(mutable gp: &G_inner) {
     if not can_preempt_m(gp.m) {
         gogo(&gp.sched)
     }
     gosched_impl(gp, false)
 }
 
-function gopreempt_m(gp: &G) {
+function gopreempt_m(gp: &G_inner) {
     gosched_impl(gp, true)
 }
 
 //x:linkname preempt_park runtime.preemptPark
 // preempt_park parks gp and puts it in _Gpreempted.
 //x:systemstack
-function preempt_park(gp: &G) {
+function preempt_park(gp: &G_inner) {
     let status = readgstatus(gp)
     if status & ~(GSCAN as uint32) != GRUNNING {
         dumpgstatus(gp)
@@ -3288,7 +3291,7 @@ function goyield() {
     mcall(goyield_m)
 }
 
-function goyield_m(gp: &G) {
+function goyield_m(gp: &G_inner) {
     let trace = trace_acquire()
     let pp = gp.m.p.ptr()
     if trace.ok() {
@@ -3305,9 +3308,9 @@ function goyield_m(gp: &G) {
 
 // Finishes execution of the current task.
 function goexit1() {
-    if RACEENABLED {
+    if RACEENABLED_inner {
         {
-            let mutable gp = getg()
+            let mutable gp = getg_inner()
             if gp.bubble != nil {
                 racereleasemergeg(gp, gp.bubble.raceaddr())
             }
@@ -3323,16 +3326,16 @@ function goexit1() {
 }
 
 // goexit continuation on g0.
-function goexit0(gp: &G) {
+function goexit0(gp: &G_inner) {
     if goexperiment::RUNTIME_SECRET and gp.secret > 0 {
-        memclr_no_heap_pointers(gp.stack.lo as unsafe::Pointer, gp.stack.hi - gp.stack.lo)
+        memclr_no_heap_pointers_inner(gp.stack.lo as unsafe::Pointer, gp.stack.hi - gp.stack.lo)
     }
     gdestroy(gp)
     schedule()
 }
 
-function gdestroy(mutable gp: &G) {
-    let mutable mp = getg().m
+function gdestroy(mutable gp: &G_inner) {
+    let mutable mp = getg_inner().m
     let pp = mp.p.ptr()
     casgstatus(gp, GRUNNING, GDEAD)
     gc_controller.add_scannable_stack(pp, -((gp.stack.hi - gp.stack.lo) as int64))
@@ -3390,7 +3393,7 @@ function gdestroy(mutable gp: &G) {
 //x:nosplit
 //x:nowritebarrierrec
 function save(pc: uintptr, sp: uintptr, bp: uintptr) {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     if gp == gp.m.g0 or gp == gp.m.gsignal {
         throw("save on system g not allowed")
     }
@@ -3424,7 +3427,7 @@ function save(pc: uintptr, sp: uintptr, bp: uintptr) {
 // entry point for syscalls, which obtains the SP and PC from the caller.
 //x:nosplit
 function reentersyscall(pc: uintptr, sp: uintptr, bp: uintptr) {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     gp.m.locks += 1
     if goexperiment::RUNTIME_SECRET {
         erase_secrets_signal_stk()
@@ -3496,26 +3499,26 @@ const DEBUG_EXTEND_GRUNNING_NO_P = false
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
 //x:nosplit
-//x:linkname entersyscall runtime.entersyscall
-function entersyscall() {
+//x:linkname entersyscall_inner runtime.entersyscall
+function entersyscall_inner() {
     let fp = getcallerfp()
     reentersyscall(sys::get_caller_pc(), sys::get_caller_sp(), fp)
 }
 
 //x:linkname entersyscall_wake_sysmon runtime.entersyscallWakeSysmon
 function entersyscall_wake_sysmon() {
-    lock(&sched.lock)
+    lock_inner(&sched.lock)
     if sched.sysmonwait.load() {
         sched.sysmonwait.store(false)
         notewakeup(&sched.sysmonnote)
     }
-    unlock(&sched.lock)
+    unlock_inner(&sched.lock)
 }
 
 //x:linkname entersyscall_handle_gc_wait runtime.entersyscallHandleGCWait
 function entersyscall_handle_gc_wait(trace: TraceLocker) {
-    let mutable gp = getg()
-    lock(&sched.lock)
+    let mutable gp = getg_inner()
+    lock_inner(&sched.lock)
     if sched.stopwait > 0 {
         let mutable pp = gp.m.p.ptr()
         pp.m = 0
@@ -3525,7 +3528,7 @@ function entersyscall_handle_gc_wait(trace: TraceLocker) {
             trace.proc_stop(pp)
         }
         add_g_syscall_no_p(gp.m)
-        pp.gc_stop_time = nanotime()
+        pp.gc_stop_time = nanotime_inner()
         pp.syscalltick += 1
         {
             sched.stopwait -= 1
@@ -3534,7 +3537,7 @@ function entersyscall_handle_gc_wait(trace: TraceLocker) {
             }
         }
     }
-    unlock(&sched.lock)
+    unlock_inner(&sched.lock)
 }
 
 // entersyscallblock should be an internal detail,
@@ -3546,7 +3549,7 @@ function entersyscall_handle_gc_wait(trace: TraceLocker) {
 //x:linkname entersyscallblock runtime.entersyscallblock
 //x:nosplit
 function entersyscallblock() {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     gp.m.locks += 1
     gp.throwsplit = true
     gp.stackguard0 = STACK_PREEMPT
@@ -3577,7 +3580,7 @@ function entersyscallblock() {
         handoffp(releasep())
     })
     if DEBUG_EXTEND_GRUNNING_NO_P {
-        usleep(10)
+        usleep_inner(10)
     }
     casgstatus(gp, GRUNNING, GSYSCALL)
     if gp.syscallsp < gp.stack.lo or gp.stack.hi < gp.syscallsp {
@@ -3615,9 +3618,9 @@ function entersyscallblock() {
 // See go.dev/issue/67401.
 //x:nosplit
 //x:nowritebarrierrec
-//x:linkname exitsyscall runtime.exitsyscall
-function exitsyscall() {
-    let mutable gp = getg()
+//x:linkname exitsyscall_inner runtime.exitsyscall
+function exitsyscall_inner() {
+    let mutable gp = getg_inner()
     gp.m.locks += 1
     if sys::get_caller_sp() > gp.syscallsp {
         throw("exitsyscall: syscall frame is no longer valid")
@@ -3625,15 +3628,15 @@ function exitsyscall() {
     gp.waitsince = 0
     if sched.stopwait == FREEZE_STOP_WAIT {
         systemstack(function() {
-            lock(&deadlock)
-            lock(&deadlock)
+            lock_inner(&deadlock)
+            lock_inner(&deadlock)
         })
     }
     if gp.bubble != nil or not gp.atomicstatus.compare_and_swap(GSYSCALL, GRUNNING) {
         casgstatus(gp, GSYSCALL, GRUNNING)
     }
     if DEBUG_EXTEND_GRUNNING_NO_P {
-        usleep(10)
+        usleep_inner(10)
     }
     let oldp = gp.m.oldp.ptr()
     gp.m.oldp.set(nil)
@@ -3713,22 +3716,22 @@ function exitsyscall_try_get_p(oldp: &P) -> &P {
             let (thread, ok) = set_block_on_exit_syscall(oldp)
             if ok {
                 thread.take_p()
-                dec_g_syscall_no_p(getg().m)
+                dec_g_syscall_no_p(getg_inner().m)
                 thread.resume()
                 return oldp
             }
         }
     }
     if sched.pidle != 0 {
-        lock(&sched.lock)
+        lock_inner(&sched.lock)
         let (pp, _) = pidleget(0)
         if pp != nil and sched.sysmonwait.load() {
             sched.sysmonwait.store(false)
             notewakeup(&sched.sysmonnote)
         }
-        unlock(&sched.lock)
+        unlock_inner(&sched.lock)
         if pp != nil {
-            dec_g_syscall_no_p(getg().m)
+            dec_g_syscall_no_p(getg_inner().m)
             return pp
         }
     }
@@ -3740,7 +3743,7 @@ function exitsyscall_try_get_p(oldp: &P) -> &P {
 // Failed to acquire P, enqueue gp as runnable.
 // Called via mcall, so gp is the calling g from this M.
 //x:nowritebarrierrec
-function exitsyscall_no_p(gp: &G) {
+function exitsyscall_no_p(gp: &G_inner) {
     trace_exiting_syscall()
     let trace = trace_acquire()
     casgstatus(gp, GRUNNING, GRUNNABLE)
@@ -3749,9 +3752,9 @@ function exitsyscall_no_p(gp: &G) {
         trace.go_sys_exit(true)
         trace_release(trace)
     }
-    dec_g_syscall_no_p(getg().m)
+    dec_g_syscall_no_p(getg_inner().m)
     dropg()
-    lock(&sched.lock)
+    lock_inner(&sched.lock)
     let mutable pp: &P = nil
     if sched_enabled(gp) {
         (pp, _) = pidleget(0)
@@ -3764,7 +3767,7 @@ function exitsyscall_no_p(gp: &G) {
         sched.sysmonwait.store(false)
         notewakeup(&sched.sysmonnote)
     }
-    unlock(&sched.lock)
+    unlock_inner(&sched.lock)
     if pp != nil {
         acquirep(pp)
         execute(gp, false)
@@ -3782,7 +3785,7 @@ function exitsyscall_no_p(gp: &G) {
 // This function updates all relevant accounting.
 // nosplit because it's called on the syscall paths.
 //x:nosplit
-function add_g_syscall_no_p(mp: &M) {
+function add_g_syscall_no_p(mp: &M_inner) {
     if not mp.is_extra_in_c {
         sched.n_gsyscall_no_p.add(1)
     }
@@ -3793,7 +3796,7 @@ function add_g_syscall_no_p(mp: &M) {
 // a P exits the system call. This function updates all relevant accounting.
 // nosplit because it's called from dropm.
 //x:nosplit
-function dec_g_syscall_no_p(mp: &M) {
+function dec_g_syscall_no_p(mp: &M_inner) {
     if not mp.is_extra_in_c {
         sched.n_gsyscall_no_p.add(-1)
     }
@@ -3809,7 +3812,7 @@ function dec_g_syscall_no_p(mp: &M) {
 //x:linkname syscall_runtime_before_fork syscall.runtime_BeforeFork
 //x:nosplit
 function syscall_runtime_before_fork() {
-    let mutable gp = getg().m.curg
+    let mutable gp = getg_inner().m.curg
     gp.m.locks += 1
     sigsave(&gp.m.sigmask)
     sigblock(false)
@@ -3826,7 +3829,7 @@ function syscall_runtime_before_fork() {
 //x:linkname syscall_runtime_after_fork syscall.runtime_AfterFork
 //x:nosplit
 function syscall_runtime_after_fork() {
-    let mutable gp = getg().m.curg
+    let mutable gp = getg_inner().m.curg
     gp.stackguard0 = gp.stack.lo + STACK_GUARD
     msigrestore(gp.m.sigmask)
     gp.m.locks -= 1
@@ -3855,7 +3858,7 @@ let mutable in_forked_child: boolean
 function syscall_runtime_after_fork_in_child() {
     in_forked_child = true
     clear_signal_handlers()
-    msigrestore(getg().m.sigmask)
+    msigrestore(getg_inner().m.sigmask)
     in_forked_child = false
 }
 
@@ -3883,8 +3886,8 @@ function syscall_runtime_after_exec() {
 }
 
 // Allocate a new g, with a stack big enough for stacksize bytes.
-function malg(mutable stacksize: int32) -> &G {
-    let mutable newg = &G {}
+function malg(mutable stacksize: int32) -> &G_inner {
+    let mutable newg = &G_inner {}
     if stacksize >= 0 {
         stacksize = round2(STACK_SYSTEM + stacksize)
         systemstack(function() {
@@ -3904,11 +3907,11 @@ function malg(mutable stacksize: int32) -> &G {
 // Put it on the queue of g's waiting to run.
 // The compiler turns a go statement into a call to this.
 function newproc(fn: &Funcval) {
-    let gp = getg()
+    let gp = getg_inner()
     let pc = sys::get_caller_pc()
     systemstack(function() {
         let newg = newproc1(fn, gp, pc, false, WAIT_REASON_ZERO)
-        let pp = getg().m.p.ptr()
+        let pp = getg_inner().m.p.ptr()
         runqput(pp, newg, true)
         if main_started {
             wakep()
@@ -3919,11 +3922,11 @@ function newproc(fn: &Funcval) {
 // Create a new g in state _Grunnable (or _Gwaiting if parked is true), starting at fn.
 // callerpc is the address of the go statement that created this. The caller is responsible
 // for adding the new g to the scheduler. If parked is true, waitreason must be non-zero.
-function newproc1(fn: &Funcval, callergp: &G, callerpc: uintptr, parked: boolean, waitreason: WaitReason) -> &G {
+function newproc1(fn: &Funcval, callergp: &G_inner, callerpc: uintptr, parked: boolean, waitreason: WaitReason) -> &G_inner {
     if fn == nil {
         fatal("go of nil func value")
     }
-    let mp = acquirem()
+    let mp = acquirem_inner()
     let mutable pp = mp.p.ptr()
     let mutable newg = gfget(pp)
     if newg == nil {
@@ -3938,7 +3941,7 @@ function newproc1(fn: &Funcval, callergp: &G, callerpc: uintptr, parked: boolean
         throw("newproc1: new g is not Gdead")
     }
     let mutable total_size = (4 * goarch::PTR_SIZE + sys::MIN_FRAME_SIZE) as uintptr
-    total_size = align_up(total_size, sys::STACK_ALIGN)
+    total_size = align_up_inner(total_size, sys::STACK_ALIGN)
     let sp = newg.stack.hi - total_size
     if USES_LR {
         *(sp as unsafe::Pointer as &uintptr) = 0
@@ -3947,7 +3950,7 @@ function newproc1(fn: &Funcval, callergp: &G, callerpc: uintptr, parked: boolean
     if GOARCH == "arm64" {
         *((sp - goarch::PTR_SIZE) as unsafe::Pointer as &uintptr) = 0
     }
-    memclr_no_heap_pointers((&newg.sched) as unsafe::Pointer, unsafe::sizeof(newg.sched))
+    memclr_no_heap_pointers_inner((&newg.sched) as unsafe::Pointer, unsafe::sizeof(newg.sched))
     newg.sched.sp = sp
     newg.stktopsp = sp
     newg.sched.pc = abi::func_pcabi0(goexit_inner) + sys::PC_QUANTUM
@@ -3969,8 +3972,8 @@ function newproc1(fn: &Funcval, callergp: &G, callerpc: uintptr, parked: boolean
             newg.goroutine_profiled.store(GOROUTINE_PROFILE_SATISFIED)
         }
     }
-    newg.tracking_seq = cheaprand() as uint8
-    if newg.tracking_seq % G_TRACKING_PERIOD == 0 {
+    newg.tracking_seq = cheaprand_inner() as uint8
+    if newg.tracking_seq % G_TRACKING_PERIOD_inner == 0 {
         newg.tracking = true
     }
     gc_controller.add_scannable_stack(pp, (newg.stack.hi - newg.stack.lo) as int64)
@@ -3998,7 +4001,7 @@ function newproc1(fn: &Funcval, callergp: &G, callerpc: uintptr, parked: boolean
     if goexperiment::RUNTIME_SECRET and callergp.secret > 0 {
         newg.secret = 1
     }
-    if RACEENABLED {
+    if RACEENABLED_inner {
         newg.racectx = racegostart(callerpc)
         newg.raceignore = 0
         if newg.labels != nil {
@@ -4006,7 +4009,7 @@ function newproc1(fn: &Funcval, callergp: &G, callerpc: uintptr, parked: boolean
         }
     }
     pp.goroutines_created += 1
-    releasem(mp)
+    releasem_inner(mp)
     return newg
 }
 
@@ -4014,7 +4017,7 @@ function newproc1(fn: &Funcval, callergp: &G, callerpc: uintptr, parked: boolean
 // save_ancestors copies previous ancestors of the given caller g and
 // includes info for the current caller into a new set of tracebacks for
 // a g being created.
-function save_ancestors(callergp: &G) -> &[AncestorInfo] {
+function save_ancestors(callergp: &G_inner) -> &[AncestorInfo] {
     if debug.tracebackancestors <= 0 or callergp.goid == 0 {
         return nil
     }
@@ -4028,7 +4031,7 @@ function save_ancestors(callergp: &G) -> &[AncestorInfo] {
     }
     let mutable ancestors = ([AncestorInfo])::with_length(n)
     ancestors[1..].copy_from(caller_ancestors)
-    let pcs: [uintptr; TRACEBACK_INNER_FRAMES] = ([uintptr; 50])::zero()
+    let pcs: [uintptr; TRACEBACK_INNER_FRAMES_inner] = ([uintptr; 50])::zero()
     let npcs = gcallers(callergp, 0, pcs[..])
     let ipcs = ([uintptr])::with_length(npcs)
     ipcs.copy_from(pcs[..])
@@ -4040,7 +4043,7 @@ function save_ancestors(callergp: &G) -> &[AncestorInfo] {
 
 // Put on gfree list.
 // If local list is too long, transfer a batch to the global list.
-function gfput(mutable pp: &P, mutable gp: &G) {
+function gfput(mutable pp: &P, mutable gp: &G_inner) {
     if readgstatus(gp) != GDEAD {
         throw("gfput: bad status (not Gdead)")
     }
@@ -4067,19 +4070,19 @@ function gfput(mutable pp: &P, mutable gp: &G) {
                 stack_q.push(gp)
             }
         }
-        lock(&sched.g_free.lock)
+        lock_inner(&sched.g_free.lock)
         sched.g_free.no_stack.push_all(no_stack_q)
         sched.g_free.stack.push_all(stack_q)
-        unlock(&sched.g_free.lock)
+        unlock_inner(&sched.g_free.lock)
     }
 }
 
 // Get from gfree list.
 // If local list is empty, grab a batch from global list.
-function gfget(mutable pp: &P) -> &G {
+function gfget(mutable pp: &P) -> &G_inner {
     label 'retry:
     if pp.g_free.empty() and (not sched.g_free.stack.empty() or not sched.g_free.no_stack.empty()) {
-        lock(&sched.g_free.lock)
+        lock_inner(&sched.g_free.lock)
         while pp.g_free.size < 32 {
             let mutable gp = sched.g_free.stack.pop()
             if gp == nil {
@@ -4090,7 +4093,7 @@ function gfget(mutable pp: &P) -> &G {
             }
             pp.g_free.push(gp)
         }
-        unlock(&sched.g_free.lock)
+        unlock_inner(&sched.g_free.lock)
         jump 'retry
     }
     let mutable gp = pp.g_free.pop()
@@ -4118,7 +4121,7 @@ function gfget(mutable pp: &P) -> &G {
         })
         gp.stackguard0 = gp.stack.lo + STACK_GUARD
     } else {
-        if RACEENABLED {
+        if RACEENABLED_inner {
             racemalloc(gp.stack.lo as unsafe::Pointer, gp.stack.hi - gp.stack.lo)
         }
         if MSANENABLED {
@@ -4143,10 +4146,10 @@ function gfpurge(mutable pp: &P) {
             stack_q.push(gp)
         }
     }
-    lock(&sched.g_free.lock)
+    lock_inner(&sched.g_free.lock)
     sched.g_free.no_stack.push_all(no_stack_q)
     sched.g_free.stack.push_all(stack_q)
-    unlock(&sched.g_free.lock)
+    unlock_inner(&sched.g_free.lock)
 }
 
 //x:linkname breakpoint runtime.Breakpoint
@@ -4164,7 +4167,7 @@ function dolock_os_thread() {
     if GOARCH == "wasm" {
         return
     }
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     gp.m.lockedg.set(gp)
     gp.lockedm.set(gp.m)
 }
@@ -4187,7 +4190,7 @@ export function lock_os_thread() {
     if atomic::load(&newm_handoff.have_template_thread) == 0 and GOOS != "plan9" {
         start_template_thread()
     }
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     gp.m.locked_ext += 1
     if gp.m.locked_ext == 0 {
         gp.m.locked_ext -= 1
@@ -4199,7 +4202,7 @@ export function lock_os_thread() {
 //x:linkname lock_os_thread_inner runtime.lockOSThread
 //x:nosplit
 function lock_os_thread_inner() {
-    getg().m.locked_int += 1
+    getg_inner().m.locked_int += 1
     dolock_os_thread()
 }
 
@@ -4212,7 +4215,7 @@ function dounlock_os_thread() {
     if GOARCH == "wasm" {
         return
     }
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     if gp.m.locked_int != 0 or gp.m.locked_ext != 0 {
         return
     }
@@ -4234,7 +4237,7 @@ function dounlock_os_thread() {
 // hence the thread) exits.
 //x:nosplit
 export function unlock_os_thread() {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     if gp.m.locked_ext == 0 {
         return
     }
@@ -4245,7 +4248,7 @@ export function unlock_os_thread() {
 //x:linkname unlock_os_thread_inner runtime.unlockOSThread
 //x:nosplit
 function unlock_os_thread_inner() {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     if gp.m.locked_int == 0 {
         systemstack(badunlockosthread)
     }
@@ -4322,7 +4325,7 @@ function vdso() {
 // Called if we receive a SIGPROF signal.
 // Called by the signal handler, may run during STW.
 //x:nowritebarrierrec
-function sigprof(mutable pc: uintptr, sp: uintptr, lr: uintptr, mutable gp: &G, mutable mp: &M) {
+function sigprof(mutable pc: uintptr, sp: uintptr, lr: uintptr, mutable gp: &G_inner, mutable mp: &M_inner) {
     if prof.hz.load() == 0 {
         return
     }
@@ -4344,7 +4347,7 @@ function sigprof(mutable pc: uintptr, sp: uintptr, lr: uintptr, mutable gp: &G, 
             return
         }
     }
-    getg().m.mallocing += 1
+    getg_inner().m.mallocing += 1
     let mutable u = Unwinder {}
     let mutable stk: [uintptr; MAX_CPU_PROF_STACK] = ([uintptr; 64])::zero()
     let mutable n = 0
@@ -4387,7 +4390,7 @@ function sigprof(mutable pc: uintptr, sp: uintptr, lr: uintptr, mutable gp: &G, 
         }
         cpuprof.add(tag_ptr, stk[..<n])
         let mutable gprof = gp
-        let mutable mp: &M = nil
+        let mutable mp: &M_inner = nil
         let mutable pp: &P = nil
         if gp != nil and gp.m != nil {
             if gp.m.curg != nil {
@@ -4398,7 +4401,7 @@ function sigprof(mutable pc: uintptr, sp: uintptr, lr: uintptr, mutable gp: &G, 
         }
         trace_cpu_sample(gprof, mp, pp, stk[..<n])
     }
-    getg().m.mallocing -= 1
+    getg_inner().m.mallocing -= 1
 }
 
 // setcpuprofilerate sets the CPU profiling rate to hz times per second.
@@ -4407,7 +4410,7 @@ function setcpuprofilerate(mutable hz: int32) {
     if hz < 0 {
         hz = 0
     }
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     gp.m.locks += 1
     set_thread_cpu_profiler(0)
     while not prof.signal_lock.compare_and_swap(0, 1) {
@@ -4418,9 +4421,9 @@ function setcpuprofilerate(mutable hz: int32) {
         prof.hz.store(hz)
     }
     prof.signal_lock.store(0)
-    lock(&sched.lock)
+    lock_inner(&sched.lock)
     sched.profilehz = hz
-    unlock(&sched.lock)
+    unlock_inner(&sched.lock)
     if hz != 0 {
         set_thread_cpu_profiler(hz)
     }
@@ -4446,7 +4449,7 @@ function (mutable pp: &P).init(id: int32) {
             pp.mcache = allocmcache()
         }
     }
-    if RACEENABLED and pp.raceprocctx == 0 {
+    if RACEENABLED_inner and pp.raceprocctx == 0 {
         if id == 0 {
             pp.raceprocctx = raceprocctx0
             raceprocctx0 = 0
@@ -4474,7 +4477,7 @@ function (mutable pp: &P).destroy() {
         globrunqputhead(pp.runnext.ptr())
         pp.runnext = 0
     }
-    getg().m.p.ptr().timers.take(&pp.timers)
+    getg_inner().m.p.ptr().timers.take(&pp.timers)
     {
         let phase = gcphase
         if phase != G_COFF {
@@ -4497,16 +4500,16 @@ function (mutable pp: &P).destroy() {
             }
         }
         pp.mspancache.len = 0
-        lock(&mheap_.lock)
-        pp.pcache.flush(&mheap_.pages)
-        unlock(&mheap_.lock)
+        lock_inner(&mheap_.lock)
+        pp.pcache.flush_inner(&mheap_.pages)
+        unlock_inner(&mheap_.lock)
     })
     freemcache(pp.mcache)
     pp.mcache = nil
     gfpurge(pp)
-    if RACEENABLED {
+    if RACEENABLED_inner {
         if pp.timers.race_ctx != 0 {
-            let mutable mp = getg().m
+            let mutable mp = getg_inner().m
             let phold = mp.p.ptr()
             mp.p.set(pp)
             racectxend(pp.timers.race_ctx)
@@ -4542,13 +4545,13 @@ function procresize(nprocs: int32) -> &P {
         trace.gomaxprocs(nprocs)
         trace_release(trace)
     }
-    let now = nanotime()
+    let now = nanotime_inner()
     if sched.procresizetime != 0 {
         sched.totaltime += (old as int64) * (now - sched.procresizetime)
     }
     sched.procresizetime = now
     if nprocs > allp.length() as int32 {
-        lock(&allp_lock)
+        lock_inner(&allp_lock)
         if nprocs <= allp.capacity() as int32 {
             allp = allp[..<nprocs]
         } else {
@@ -4559,7 +4562,7 @@ function procresize(nprocs: int32) -> &P {
         idlep_mask = idlep_mask.resize(nprocs)
         timerp_mask = timerp_mask.resize(nprocs)
         work.spanq_mask = work.spanq_mask.resize(nprocs)
-        unlock(&allp_lock)
+        unlock_inner(&allp_lock)
     }
     {
         let mutable i = old
@@ -4573,7 +4576,7 @@ function procresize(nprocs: int32) -> &P {
             i += 1
         }
     }
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     if gp.m.p != 0 and gp.m.p.ptr().id < nprocs {
         gp.m.p.ptr().status = PRUNNING
         gp.m.p.ptr().mcache.prepare_for_sweep()
@@ -4608,12 +4611,12 @@ function procresize(nprocs: int32) -> &P {
         }
     }
     if allp.length() as int32 != nprocs {
-        lock(&allp_lock)
+        lock_inner(&allp_lock)
         allp = allp[..<nprocs]
         idlep_mask = idlep_mask.resize(nprocs)
         timerp_mask = timerp_mask.resize(nprocs)
         work.spanq_mask = work.spanq_mask.resize(nprocs)
-        unlock(&allp_lock)
+        unlock_inner(&allp_lock)
     }
     let mutable runnable_ps: &P = nil
     let mutable runnable_ps_need_m: &P = nil
@@ -4633,7 +4636,7 @@ function procresize(nprocs: int32) -> &P {
                 i -= 1
                 continue
             }
-            let mutable mp: &M = nil
+            let mutable mp: &M_inner = nil
             {
                 let oldm = pp.oldm.get()
                 if oldm != nil {
@@ -4716,7 +4719,7 @@ function acquirep_no_trace(mutable pp: &P) {
 //x:nowritebarrierrec
 //x:nosplit
 function wirep(mutable pp: &P) {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     if gp.m.p != 0 {
         systemstack(function() {
             throw("wirep: already in go")
@@ -4741,7 +4744,7 @@ function wirep(mutable pp: &P) {
 function releasep() -> &P {
     let trace = trace_acquire()
     if trace.ok() {
-        trace.proc_stop(getg().m.p.ptr())
+        trace.proc_stop(getg_inner().m.p.ptr())
         trace_release(trace)
     }
     return releasep_no_trace()
@@ -4750,7 +4753,7 @@ function releasep() -> &P {
 //x:linkname releasep_no_trace runtime.releasepNoTrace
 // Disassociate p and the current m without tracing an event.
 function releasep_no_trace() -> &P {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     if gp.m.p == 0 {
         throw("releasep: invalid arg")
     }
@@ -4767,12 +4770,12 @@ function releasep_no_trace() -> &P {
 }
 
 function incidlelocked(v: int32) {
-    lock(&sched.lock)
+    lock_inner(&sched.lock)
     sched.nmidlelocked += v
     if v > 0 {
         checkdead()
     }
-    unlock(&sched.lock)
+    unlock_inner(&sched.lock)
 }
 
 // Check for deadlock situation.
@@ -4796,11 +4799,11 @@ function checkdead() {
     }
     if run < 0 {
         print("runtime: checkdead: nmidle=", sched.nmidle, " nmidlelocked=", sched.nmidlelocked, " mcount=", mcount(), " nmsys=", sched.nmsys, "\n")
-        unlock(&sched.lock)
+        unlock_inner(&sched.lock)
         throw("checkdead: inconsistent counts")
     }
     let mutable grunning = 0
-    for_each_g(function(gp: &G) {
+    for_each_g(function(gp: &G_inner) {
         if is_system_goroutine(gp, false) {
             return
         }
@@ -4811,13 +4814,13 @@ function checkdead() {
             }
             GRUNNABLE | GRUNNING | GSYSCALL => {
                 print("runtime: checkdead: find g ", gp.goid, " in status ", s, "\n")
-                unlock(&sched.lock)
+                unlock_inner(&sched.lock)
                 throw("checkdead: runnable g")
             }
         }
     })
     if grunning == 0 {
-        unlock(&sched.lock)
+        unlock_inner(&sched.lock)
         fatal("no goroutines (main called runtime.Goexit) - deadlock!")
     }
     if faketime != 0 {
@@ -4827,12 +4830,12 @@ function checkdead() {
                 faketime = when_val
                 let (pp, _) = pidleget(faketime)
                 if pp == nil {
-                    unlock(&sched.lock)
+                    unlock_inner(&sched.lock)
                     throw("checkdead: no p for timer")
                 }
                 let mutable mp = mget()
                 if mp == nil {
-                    unlock(&sched.lock)
+                    unlock_inner(&sched.lock)
                     throw("checkdead: no m for timer")
                 }
                 sched.nmspinning.add(1)
@@ -4848,7 +4851,7 @@ function checkdead() {
             return
         }
     }
-    unlock(&sched.lock)
+    unlock_inner(&sched.lock)
     fatal("all goroutines are asleep - deadlock!")
 }
 
@@ -4865,10 +4868,10 @@ const HAVE_SYSMON = GOARCH != "wasm"
 // Always runs without a P, so write barriers are not allowed.
 //x:nowritebarrierrec
 function sysmon() {
-    lock(&sched.lock)
+    lock_inner(&sched.lock)
     sched.nmsys += 1
     checkdead()
-    unlock(&sched.lock)
+    unlock_inner(&sched.lock)
     let mutable lastgomaxprocs = 0 as int64
     let mutable lasttrace = 0 as int64
     let mutable idle = 0
@@ -4882,16 +4885,16 @@ function sysmon() {
         if delay > 10 * 1000 {
             delay = 10 * 1000
         }
-        usleep(delay)
-        let mutable now = nanotime()
+        usleep_inner(delay)
+        let mutable now = nanotime_inner()
         if debug.schedtrace <= 0 and (sched.gcwaiting.load() or sched.npidle.load() == gomaxprocs_inner) {
-            lock(&sched.lock)
+            lock_inner(&sched.lock)
             if sched.gcwaiting.load() or sched.npidle.load() == gomaxprocs_inner {
                 let mutable syscall_wake = false
                 let next = time_sleep_until()
                 if next > now {
                     sched.sysmonwait.store(true)
-                    unlock(&sched.lock)
+                    unlock_inner(&sched.lock)
                     let mutable sleep = forcegcperiod / 2
                     if next - now < sleep {
                         sleep = next - now
@@ -4904,7 +4907,7 @@ function sysmon() {
                     if should_relax {
                         os_relax(false)
                     }
-                    lock(&sched.lock)
+                    lock_inner(&sched.lock)
                     sched.sysmonwait.store(false)
                     noteclear(&sched.sysmonnote)
                 }
@@ -4913,17 +4916,17 @@ function sysmon() {
                     delay = 20
                 }
             }
-            unlock(&sched.lock)
+            unlock_inner(&sched.lock)
         }
-        lock(&sched.sysmonlock)
-        now = nanotime()
+        lock_inner(&sched.sysmonlock)
+        now = nanotime_inner()
         if *cgo_yield_inner != nil {
             asmcgocall(*cgo_yield_inner, nil)
         }
         let lastpoll = sched.lastpoll.load()
         if netpollinited() and lastpoll != 0 and lastpoll + 10 * 1000 * 1000 < now {
             sched.lastpoll.compare_and_swap(lastpoll, now)
-            let (mutable list, delta) = netpoll(0)
+            let (mutable list, delta) = netpoll_inner(0)
             if not list.empty() {
                 incidlelocked(-1)
                 injectglist(&list)
@@ -4946,19 +4949,19 @@ function sysmon() {
         {
             let t = GcTrigger { kind: GC_TRIGGER_TIME, now: now }
             if t.test() and forcegc.idle.load() {
-                lock(&forcegc.lock)
+                lock_inner(&forcegc.lock)
                 forcegc.idle.store(false)
                 let mutable list = GList {}
                 list.push(forcegc.g)
                 injectglist(&list)
-                unlock(&forcegc.lock)
+                unlock_inner(&forcegc.lock)
             }
         }
         if debug.schedtrace > 0 and lasttrace + (debug.schedtrace as int64) * 1000000 <= now {
             lasttrace = now
             schedtrace(debug.scheddetail > 0)
         }
-        unlock(&sched.sysmonlock)
+        unlock_inner(&sched.sysmonlock)
     }
 }
 
@@ -4975,7 +4978,7 @@ const FORCE_PREEMPT_NS = 10 * 1000 * 1000
 
 function retake(now: int64) -> uint32 {
     let mutable n = 0
-    lock(&allp_lock)
+    lock_inner(&allp_lock)
     {
         let mutable i = 0
         while i < allp.length() {
@@ -4994,7 +4997,7 @@ function retake(now: int64) -> uint32 {
                 preemptone(pp)
                 sysretake = true
             }
-            unlock(&allp_lock)
+            unlock_inner(&allp_lock)
             incidlelocked(-1)
             let (thread, ok) = set_block_on_exit_syscall(pp)
             if not ok {
@@ -5019,19 +5022,19 @@ function retake(now: int64) -> uint32 {
             handoffp(pp)
             label 'done:
             incidlelocked(1)
-            lock(&allp_lock)
+            lock_inner(&allp_lock)
             i += 1
         }
     }
-    unlock(&allp_lock)
+    unlock_inner(&allp_lock)
     return n as uint32
 }
 
 // SyscallingThread represents a thread in a system call that temporarily
 // cannot advance out of the system call.
 struct SyscallingThread {
-    gp: &G,
-    mp: &M,
+    gp: &G_inner,
+    mp: &M_inner,
     pp: &P,
     status: uint32,
 }
@@ -5081,7 +5084,7 @@ function set_block_on_exit_syscall(pp: &P) -> (SyscallingThread, boolean) {
 function (mutable s: SyscallingThread).gcstop_p() {
     assert_lock_held(&sched.lock)
     s.release_p(PGCSTOP)
-    s.pp.gc_stop_time = nanotime()
+    s.pp.gc_stop_time = nanotime_inner()
     sched.stopwait -= 1
 }
 
@@ -5145,7 +5148,7 @@ function preemptall() -> boolean {
 // Grunning
 function preemptone(mutable pp: &P) -> boolean {
     let mp = pp.m.ptr()
-    if mp == nil or mp == getg().m {
+    if mp == nil or mp == getg_inner().m {
         return false
     }
     let mutable gp = mp.curg
@@ -5157,7 +5160,7 @@ function preemptone(mutable pp: &P) -> boolean {
     }
     gp.preempt = true
     gp.stackguard0 = STACK_PREEMPT
-    if PREEMPT_M_SUPPORTED and debug.asyncpreemptoff == 0 {
+    if PREEMPT_M_SUPPORTED_inner and debug.asyncpreemptoff == 0 {
         pp.preempt = true
         preempt_m(mp)
     }
@@ -5167,11 +5170,11 @@ function preemptone(mutable pp: &P) -> boolean {
 let mutable starttime: int64
 
 function schedtrace(detailed: boolean) {
-    let now = nanotime()
+    let now = nanotime_inner()
     if starttime == 0 {
         starttime = now
     }
-    lock(&sched.lock)
+    lock_inner(&sched.lock)
     print("SCHED ", (now - starttime) / 1e6, "ms: gomaxprocs=", gomaxprocs_inner, " idleprocs=", sched.npidle.load(), " threads=", mcount(), " spinningthreads=", sched.nmspinning.load(), " needspinning=", sched.needspinning.load(), " idlethreads=", sched.nmidle, " runqueue=", sched.runq.size)
     if detailed {
         print(" gcwaiting=", sched.gcwaiting.load(), " nmidlelocked=", sched.nmidlelocked, " stopwait=", sched.stopwait, " sysmonwait=", sched.sysmonwait.load(), "\n")
@@ -5208,7 +5211,7 @@ function schedtrace(detailed: boolean) {
         print("]\n")
     }
     if not detailed {
-        unlock(&sched.lock)
+        unlock_inner(&sched.lock)
         return
     }
     {
@@ -5240,7 +5243,7 @@ function schedtrace(detailed: boolean) {
             mp = mp.alllink
         }
     }
-    for_each_g(function(gp: &G) {
+    for_each_g(function(gp: &G_inner) {
         print("  G", gp.goid, ": status=", readgstatus(gp), "(", gp.waitreason.string(), ") m=")
         if gp.m != nil {
             print(gp.m.id)
@@ -5258,12 +5261,12 @@ function schedtrace(detailed: boolean) {
         }
         print("\n")
     })
-    unlock(&sched.lock)
+    unlock_inner(&sched.lock)
 }
 
 struct UpdateMaxProcsGState {
-    lock: Mutex,
-    g: &G,
+    lock: Mutex_inner,
+    g: &G_inner,
     idle: atomic::Bool,
     procs: int32,
 }
@@ -5315,7 +5318,7 @@ let mutable update_max_procs_g: UpdateMaxProcsGState
 // N.B. computeMaxProcsLock could simply be sched.lock, but we want to
 // avoid holding that lock during the potentially slow
 // defaultGOMAXPROCS.
-let mutable compute_max_procs_lock: Mutex
+let mutable compute_max_procs_lock: Mutex_inner
 
 //x:linkname default_gomaxprocs_update_enable runtime.defaultGOMAXPROCSUpdateEnable
 // Start GOMAXPROCS update helper task.
@@ -5330,55 +5333,55 @@ function default_gomaxprocs_update_enable() {
 
 //x:linkname update_max_procs_goroutine runtime.updateMaxProcsGoroutine
 function update_max_procs_goroutine() {
-    update_max_procs_g.g = getg()
+    update_max_procs_g.g = getg_inner()
     lock_init(&update_max_procs_g.lock, LOCK_RANK_UPDATE_MAX_PROCS_G)
     loop {
-        lock(&update_max_procs_g.lock)
+        lock_inner(&update_max_procs_g.lock)
         if update_max_procs_g.idle.load() {
             throw("updateMaxProcsGoroutine: phase error")
         }
         update_max_procs_g.idle.store(true)
         goparkunlock(&update_max_procs_g.lock, WAIT_REASON_UPDATE_GOMAXPROCS_IDLE, TRACE_BLOCK_SYSTEM_GOROUTINE, 1)
         let stw = stop_the_world_gc(STW_GOMAXPROCS)
-        lock(&sched.lock)
+        lock_inner(&sched.lock)
         let custom = sched.custom_gomaxprocs
-        unlock(&sched.lock)
+        unlock_inner(&sched.lock)
         if custom {
             start_the_world_gc(stw)
             return
         }
         newprocs = update_max_procs_g.procs
-        lock(&sched.lock)
+        lock_inner(&sched.lock)
         sched.custom_gomaxprocs = false
-        unlock(&sched.lock)
+        unlock_inner(&sched.lock)
         start_the_world_gc(stw)
     }
 }
 
 //x:linkname sysmon_update_gomaxprocs runtime.sysmonUpdateGOMAXPROCS
 function sysmon_update_gomaxprocs() {
-    lock(&compute_max_procs_lock)
-    lock(&sched.lock)
+    lock_inner(&compute_max_procs_lock)
+    lock_inner(&sched.lock)
     let custom = sched.custom_gomaxprocs
     let curr = gomaxprocs_inner
-    unlock(&sched.lock)
+    unlock_inner(&sched.lock)
     if custom {
-        unlock(&compute_max_procs_lock)
+        unlock_inner(&compute_max_procs_lock)
         return
     }
     let procs = default_gomaxprocs(0)
-    unlock(&compute_max_procs_lock)
+    unlock_inner(&compute_max_procs_lock)
     if procs == curr {
         return
     }
     if update_max_procs_g.idle.load() {
-        lock(&update_max_procs_g.lock)
+        lock_inner(&update_max_procs_g.lock)
         update_max_procs_g.procs = procs
         update_max_procs_g.idle.store(false)
         let mutable list = GList {}
         list.push(update_max_procs_g.g)
         injectglist(&list)
-        unlock(&update_max_procs_g.lock)
+        unlock_inner(&update_max_procs_g.lock)
     }
 }
 
@@ -5388,22 +5391,22 @@ function sysmon_update_gomaxprocs() {
 // This does not stop already running user tasks, so the caller
 // should first stop the world when disabling user tasks.
 function sched_enable_user(enable: boolean) {
-    lock(&sched.lock)
+    lock_inner(&sched.lock)
     if sched.disable.user == not enable {
-        unlock(&sched.lock)
+        unlock_inner(&sched.lock)
         return
     }
     sched.disable.user = not enable
     if enable {
         let mutable n = sched.disable.runnable.size
         globrunqputbatch(&sched.disable.runnable)
-        unlock(&sched.lock)
+        unlock_inner(&sched.lock)
         while n != 0 and sched.npidle.load() != 0 {
             startm(nil, false, false)
             n -= 1
         }
     } else {
-        unlock(&sched.lock)
+        unlock_inner(&sched.lock)
     }
 }
 
@@ -5411,7 +5414,7 @@ function sched_enable_user(enable: boolean) {
 // sched_enabled reports whether gp should be scheduled. It returns
 // false is scheduling of gp is disabled.
 // sched.lock must be held.
-function sched_enabled(gp: &G) -> boolean {
+function sched_enabled(gp: &G_inner) -> boolean {
     assert_lock_held(&sched.lock)
     if sched.disable.user {
         return is_system_goroutine(gp, true)
@@ -5423,7 +5426,7 @@ function sched_enabled(gp: &G) -> boolean {
 // sched.lock must be held.
 // May run during STW, so write barriers are not allowed.
 //x:nowritebarrierrec
-function mput(mp: &M) {
+function mput(mp: &M_inner) {
     assert_lock_held(&sched.lock)
     sched.midle.push(mp as unsafe::Pointer)
     sched.nmidle += 1
@@ -5434,9 +5437,9 @@ function mput(mp: &M) {
 // sched.lock must be held.
 // May run during STW, so write barriers are not allowed.
 //x:nowritebarrierrec
-function mget() -> &M {
+function mget() -> &M_inner {
     assert_lock_held(&sched.lock)
-    let mp = sched.midle.pop() as &M
+    let mp = sched.midle.pop() as &M_inner
     if mp != nil {
         sched.nmidle -= 1
     }
@@ -5449,7 +5452,7 @@ function mget() -> &M {
 // sched.lock must be held.
 // May run during STW, so write barriers are not allowed.
 //x:nowritebarrierrec
-function mget_specific(mp: &M) -> &M {
+function mget_specific(mp: &M_inner) -> &M_inner {
     assert_lock_held(&sched.lock)
     if mp.idle_node.prev == 0 and mp.idle_node.next == 0 {
         return nil
@@ -5463,7 +5466,7 @@ function mget_specific(mp: &M) -> &M {
 // sched.lock must be held.
 // May run during STW, so write barriers are not allowed.
 //x:nowritebarrierrec
-function globrunqput(gp: &G) {
+function globrunqput(gp: &G_inner) {
     assert_lock_held(&sched.lock)
     sched.runq.push_back(gp)
 }
@@ -5472,7 +5475,7 @@ function globrunqput(gp: &G) {
 // sched.lock must be held.
 // May run during STW, so write barriers are not allowed.
 //x:nowritebarrierrec
-function globrunqputhead(gp: &G) {
+function globrunqputhead(gp: &G_inner) {
     assert_lock_held(&sched.lock)
     sched.runq.push(gp)
 }
@@ -5490,7 +5493,7 @@ function globrunqputbatch(mutable batch: &GQueue) {
 
 // Try get a single G from the global runnable queue.
 // sched.lock must be held.
-function globrunqget() -> &G {
+function globrunqget() -> &G_inner {
     assert_lock_held(&sched.lock)
     if sched.runq.size == 0 {
         return nil
@@ -5500,8 +5503,8 @@ function globrunqget() -> &G {
 
 // Try get a batch of G's from the global runnable queue.
 // sched.lock must be held.
-function globrunqgetbatch(mutable n: int32) -> (&G, GQueue) {
-    let mutable gp: &G = nil
+function globrunqgetbatch(mutable n: int32) -> (&G_inner, GQueue) {
+    let mutable gp: &G_inner = nil
     let mutable q = GQueue {}
     assert_lock_held(&sched.lock)
     if sched.runq.size == 0 {
@@ -5578,7 +5581,7 @@ function pidleput(mutable pp: &P, mutable now: int64) -> int64 {
         throw("pidleput: P has non-empty run queue")
     }
     if now == 0 {
-        now = nanotime()
+        now = nanotime_inner()
     }
     if pp.timers.len.load() == 0 {
         timerp_mask.clear(pp.id)
@@ -5602,7 +5605,7 @@ function pidleget(mutable now: int64) -> (&P, int64) {
     let mutable pp = sched.pidle.ptr()
     if pp != nil {
         if now == 0 {
-            now = nanotime()
+            now = nanotime_inner()
         }
         timerp_mask.set(pp.id)
         idlep_mask.clear(pp.id)
@@ -5623,8 +5626,8 @@ function pidleget(mutable now: int64) -> (&P, int64) {
 //x:nowritebarrierrec
 function pidleget_spinning(mutable now: int64) -> (&P, int64) {
     assert_lock_held(&sched.lock)
-    let mutable pp: &P = nil
-    (pp, now) = pidleget(now)
+    let (pp, _re_3_1) = pidleget(now)
+    now = _re_3_1
     if pp == nil {
         sched.needspinning.store(1)
         return (nil, now)
@@ -5654,14 +5657,14 @@ function runqempty(mutable pp: &P) -> boolean {
 // With the randomness here, as long as the tests pass
 // consistently with -race, they shouldn't have latent scheduling
 // assumptions.
-const RANDOMIZE_SCHEDULER = RACEENABLED
+const RANDOMIZE_SCHEDULER = RACEENABLED_inner
 
 // runqput tries to put g on the local runnable queue.
 // If next is false, runqput adds g to the tail of the runnable queue.
 // If next is true, runqput puts g in the pp.runnext slot.
 // If the run queue is full, runnext puts g on the global queue.
 // Executed only by the owner P.
-function runqput(mutable pp: &P, mutable gp: &G, mutable next: boolean) {
+function runqput(mutable pp: &P, mutable gp: &G_inner, mutable next: boolean) {
     if not HAVE_SYSMON and next {
         next = false
     }
@@ -5695,8 +5698,8 @@ function runqput(mutable pp: &P, mutable gp: &G, mutable next: boolean) {
 
 // Put g and a batch of work from local runnable queue on global queue.
 // Executed only by the owner P.
-function runqputslow(mutable pp: &P, gp: &G, h: uint32, t: uint32) -> boolean {
-    let mutable batch: [&G; pp.runq.length() / 2 + 1] = ([&G; 129])::zero()
+function runqputslow(mutable pp: &P, gp: &G_inner, h: uint32, t: uint32) -> boolean {
+    let mutable batch: [&G_inner; pp.runq.length() / 2 + 1] = ([&G_inner; 129])::zero()
     let mutable n = t - h
     n = n / 2
     if n != (pp.runq.length() / 2) as uint32 {
@@ -5731,9 +5734,9 @@ function runqputslow(mutable pp: &P, gp: &G, h: uint32, t: uint32) -> boolean {
         }
     }
     let mutable q = GQueue { head: batch[0].guintptr(), tail: batch[n].guintptr(), size: (n + 1) as int32 }
-    lock(&sched.lock)
+    lock_inner(&sched.lock)
     globrunqputbatch(&q)
-    unlock(&sched.lock)
+    unlock_inner(&sched.lock)
     return true
 }
 
@@ -5774,7 +5777,7 @@ function runqputbatch(mutable pp: &P, mutable q: &GQueue) {
 // If inheritTime is true, gp should inherit the remaining time in the
 // current time slice. Otherwise, it should start a new time slice.
 // Executed only by the owner P.
-function runqget(mutable pp: &P) -> (&G, boolean) {
+function runqget(mutable pp: &P) -> (&G_inner, boolean) {
     let next = pp.runnext
     if next != 0 and pp.runnext.cas(next, 0) {
         return (next.ptr(), true)
@@ -5847,7 +5850,7 @@ function runqgrab(mutable pp: &P, mutable batch: &[Guintptr; 256], batch_head: u
                                         let gp = mp.curg
                                         if gp == nil or readgstatus(gp) & ~(GSCAN as uint32) != GSYSCALL {
                                             if not OS_HAS_LOW_RES_TIMER {
-                                                usleep(3)
+                                                usleep_inner(3)
                                             } else {
                                                 osyield()
                                             }
@@ -5886,7 +5889,7 @@ function runqgrab(mutable pp: &P, mutable batch: &[Guintptr; 256], batch_head: u
 // Steal half of elements from local runnable queue of p2
 // and put onto local runnable queue of p.
 // Returns one of the stolen elements (or nil if failed).
-function runqsteal(mutable pp: &P, p2: &P, steal_run_next_g: boolean) -> &G {
+function runqsteal(mutable pp: &P, p2: &P, steal_run_next_g: boolean) -> &G_inner {
     let t = pp.runqtail
     let mutable n = runqgrab(p2, &pp.runq, t, steal_run_next_g)
     if n == 0 {
@@ -5919,7 +5922,7 @@ function (q: &GQueue).empty() -> boolean {
 }
 
 // GQueue.push adds gp to the head of q.
-function (mutable q: &GQueue).push(mutable gp: &G) {
+function (mutable q: &GQueue).push(mutable gp: &G_inner) {
     gp.schedlink = q.head
     q.head.set(gp)
     if q.tail == 0 {
@@ -5929,7 +5932,7 @@ function (mutable q: &GQueue).push(mutable gp: &G) {
 }
 
 // GQueue.push_back adds gp to the tail of q.
-function (mutable q: &GQueue).push_back(mutable gp: &G) {
+function (mutable q: &GQueue).push_back(mutable gp: &G_inner) {
     gp.schedlink = 0
     if q.tail != 0 {
         q.tail.ptr().schedlink.set(gp)
@@ -5958,7 +5961,7 @@ function (mutable q: &GQueue).push_back_all(q2: GQueue) {
 
 // GQueue.pop removes and returns the head of queue q. It returns nil if
 // q is empty.
-function (mutable q: &GQueue).pop() -> &G {
+function (mutable q: &GQueue).pop() -> &G_inner {
     let gp = q.head.ptr()
     if gp != nil {
         q.head = gp.schedlink
@@ -5990,7 +5993,7 @@ function (l: &GList).empty() -> boolean {
 }
 
 // GList.push adds gp to the head of l.
-function (mutable l: &GList).push(mutable gp: &G) {
+function (mutable l: &GList).push(mutable gp: &G_inner) {
     gp.schedlink = l.head
     l.head.set(gp)
     l.size += 1
@@ -6006,7 +6009,7 @@ function (mutable l: &GList).push_all(mutable q: GQueue) {
 }
 
 // GList.pop removes and returns the head of l. If l is empty, it returns nil.
-function (mutable l: &GList).pop() -> &G {
+function (mutable l: &GList).pop() -> &G_inner {
     let gp = l.head.ptr()
     if gp != nil {
         l.head = gp.schedlink
@@ -6018,7 +6021,7 @@ function (mutable l: &GList).pop() -> &G {
 //x:linkname set_max_threads runtime/debug.setMaxThreads
 function set_max_threads(in: integer) -> integer {
     let mutable out: integer = 0
-    lock(&sched.lock)
+    lock_inner(&sched.lock)
     out = sched.maxmcount as integer
     if in > 0x7fffffff {
         sched.maxmcount = 0x7fffffff
@@ -6026,7 +6029,7 @@ function set_max_threads(in: integer) -> integer {
         sched.maxmcount = in as int32
     }
     checkmcount()
-    unlock(&sched.lock)
+    unlock_inner(&sched.lock)
     return out
 }
 
@@ -6041,7 +6044,7 @@ function set_max_threads(in: integer) -> integer {
 //x:linkname proc_pin runtime.procPin
 //x:nosplit
 function proc_pin() -> integer {
-    let gp = getg()
+    let gp = getg_inner()
     let mutable mp = gp.m
     mp.locks += 1
     return mp.p.ptr().id as integer
@@ -6058,7 +6061,7 @@ function proc_pin() -> integer {
 //x:linkname proc_unpin runtime.procUnpin
 //x:nosplit
 function proc_unpin() {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     gp.m.locks -= 1
 }
 
@@ -6094,7 +6097,7 @@ function internal_sync_runtime_can_spin(i: integer) -> boolean {
         return false
     }
     {
-        let p = getg().m.p.ptr()
+        let p = getg_inner().m.p.ptr()
         if not runqempty(p) {
             return false
         }
@@ -6232,7 +6235,7 @@ function do_init1(mutable t: &InitTask) {
             let mutable start: int64 = 0
             let mutable before = Tracestat {}
             if inittrace.active {
-                start = nanotime()
+                start = nanotime_inner()
                 before = inittrace
             }
             if t.nfns == 0 {
@@ -6249,7 +6252,7 @@ function do_init1(mutable t: &InitTask) {
                 }
             }
             if inittrace.active {
-                let end = nanotime()
+                let end = nanotime_inner()
                 let after = inittrace
                 let f = *((&first_func) as unsafe::Pointer as &() -> unit)
                 let pkg = funcpkgpath(findfunc(abi::func_pcabi_internal(f)))

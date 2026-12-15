@@ -228,8 +228,8 @@ function unmarshal_object_any(mutable dec: &jsontext::Decoder, uo: &jsonopts::St
                 return (obj, err)
             }
         }
-        let mutable val: any = nil
-        (val, err) = unmarshal_value_any(dec, uo)
+        let (val, _re_0_1) = unmarshal_value_any(dec, uo)
+        err = _re_0_1
         obj[name] = val
         if err != nil {
             if is_fatal_error(err, uo.flags) {
@@ -311,7 +311,7 @@ function unmarshal_array_any(mutable dec: &jsontext::Decoder, uo: &jsonopts::Str
             }
         }
     }
-    let mutable arr: [any] = []
+    let mutable arr = ([any])::with_length(0)
     let mutable err_unmarshal: Error = nil
     while dec.peek_kind() != ']' {
         let (val, err) = unmarshal_value_any(dec, uo)

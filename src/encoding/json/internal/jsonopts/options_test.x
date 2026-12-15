@@ -12,6 +12,7 @@ import encoding.json.internal.jsonflags
 import encoding.json.internal.jsonopts as .
 import encoding.json.jsontext
 import encoding.json.v2 as json
+import encoding.json.internal.jsonopts as jsonopts_pkg
 
 function make_flags(f: [jsonflags::Bools]...) -> jsonflags::Flags {
     let mutable fs = jsonflags::Flags {}
@@ -22,19 +23,19 @@ function make_flags(f: [jsonflags::Bools]...) -> jsonflags::Flags {
 }
 
 export function test_join(mutable t: &testing::T) {
-    let tests: [struct { in: Options, want: &Struct }] = [struct { in: jsonopts::Options, want: &jsonopts::Struct } { in: jsonflags::ALLOW_INVALID_UTF8 | 1, want: &Struct { flags: make_flags(jsonflags::ALLOW_INVALID_UTF8 | 1) } }, struct { in: jsonopts::Options, want: &jsonopts::Struct } { in: jsonflags::MULTILINE | 0, want: &Struct { flags: make_flags(jsonflags::ALLOW_INVALID_UTF8 | 1, jsonflags::MULTILINE | 0) } }, struct { in: jsonopts::Options, want: &jsonopts::Struct } { in: "\t" as Indent, want: &Struct { flags: make_flags(jsonflags::ALLOW_INVALID_UTF8 | jsonflags::MULTILINE | jsonflags::INDENT | 1), coder_values: CoderValues { indent: "\t" } } }, struct { in: jsonopts::Options, want: &jsonopts::Struct } { in: &Struct { flags: make_flags(jsonflags::MULTILINE | jsonflags::ESCAPE_FOR_JS | 0, jsonflags::ALLOW_INVALID_UTF8 | 1) }, want: &Struct { flags: make_flags(jsonflags::ALLOW_INVALID_UTF8 | jsonflags::INDENT | 1, jsonflags::MULTILINE | jsonflags::ESCAPE_FOR_JS | 0), coder_values: CoderValues { indent: "\t" } } }, struct { in: jsonopts::Options, want: &jsonopts::Struct } { in: &default_options_v1, want: function() -> &Struct {
+    let tests: [struct { in: Options, want: &Struct }] = [struct { in: jsonopts_pkg::Options, want: &jsonopts_pkg::Struct } { in: jsonflags::ALLOW_INVALID_UTF8 | 1, want: &Struct { flags: make_flags(jsonflags::ALLOW_INVALID_UTF8 | 1) } }, struct { in: jsonopts_pkg::Options, want: &jsonopts_pkg::Struct } { in: jsonflags::MULTILINE | 0, want: &Struct { flags: make_flags(jsonflags::ALLOW_INVALID_UTF8 | 1, jsonflags::MULTILINE | 0) } }, struct { in: jsonopts_pkg::Options, want: &jsonopts_pkg::Struct } { in: "\t" as Indent, want: &Struct { flags: make_flags(jsonflags::ALLOW_INVALID_UTF8 | jsonflags::MULTILINE | jsonflags::INDENT | 1), coder_values: CoderValues { indent: "\t" } } }, struct { in: jsonopts_pkg::Options, want: &jsonopts_pkg::Struct } { in: &Struct { flags: make_flags(jsonflags::MULTILINE | jsonflags::ESCAPE_FOR_JS | 0, jsonflags::ALLOW_INVALID_UTF8 | 1) }, want: &Struct { flags: make_flags(jsonflags::ALLOW_INVALID_UTF8 | jsonflags::INDENT | 1, jsonflags::MULTILINE | jsonflags::ESCAPE_FOR_JS | 0), coder_values: CoderValues { indent: "\t" } } }, struct { in: jsonopts_pkg::Options, want: &jsonopts_pkg::Struct } { in: &default_options_v1, want: function() -> &Struct {
         let mutable v1 = default_options_v1
         v1.flags.set(jsonflags::INDENT | 1)
         v1.flags.set(jsonflags::MULTILINE | 0)
         v1.coder_values.indent = "\t"
         return &v1
-    }() }, struct { in: jsonopts::Options, want: &jsonopts::Struct } { in: &default_options_v2, want: function() -> &Struct {
+    }() }, struct { in: jsonopts_pkg::Options, want: &jsonopts_pkg::Struct } { in: &default_options_v2, want: function() -> &Struct {
         let mutable v2 = default_options_v2
         v2.flags.set(jsonflags::INDENT | 1)
         v2.flags.set(jsonflags::MULTILINE | 0)
         v2.coder_values.indent = "\t"
         return &v2
-    }() }, struct { in: jsonopts::Options, want: &jsonopts::Struct } { in: jsontext::with_indent_prefix("    "), want: function() -> &Struct {
+    }() }, struct { in: jsonopts_pkg::Options, want: &jsonopts_pkg::Struct } { in: jsontext::with_indent_prefix("    "), want: function() -> &Struct {
         let mutable v2 = default_options_v2
         v2.flags.set(jsonflags::INDENT | 1)
         v2.flags.set(jsonflags::INDENT_PREFIX | 1)
@@ -42,7 +43,7 @@ export function test_join(mutable t: &testing::T) {
         v2.coder_values.indent = "\t"
         v2.coder_values.indent_prefix = "    "
         return &v2
-    }() }, struct { in: jsonopts::Options, want: &jsonopts::Struct } { in: &Struct { flags: jsonflags::Flags { presence: (jsonflags::DETERMINISTIC | jsonflags::INDENT | jsonflags::INDENT_PREFIX) as uint64, values: (jsonflags::INDENT | jsonflags::INDENT_PREFIX) as uint64 }, coder_values: CoderValues { indent: "  ", indent_prefix: "  " } }, want: function() -> &Struct {
+    }() }, struct { in: jsonopts_pkg::Options, want: &jsonopts_pkg::Struct } { in: &Struct { flags: jsonflags::Flags { presence: (jsonflags::DETERMINISTIC | jsonflags::INDENT | jsonflags::INDENT_PREFIX) as uint64, values: (jsonflags::INDENT | jsonflags::INDENT_PREFIX) as uint64 }, coder_values: CoderValues { indent: "  ", indent_prefix: "  " } }, want: function() -> &Struct {
         let mutable v2 = default_options_v2
         v2.flags.set(jsonflags::INDENT | 1)
         v2.flags.set(jsonflags::INDENT_PREFIX | 1)
@@ -50,7 +51,7 @@ export function test_join(mutable t: &testing::T) {
         v2.coder_values.indent = "  "
         v2.coder_values.indent_prefix = "  "
         return &v2
-    }() }, struct { in: jsonopts::Options, want: &jsonopts::Struct } { in: experimental_support_format_tag(true), want: function() -> &Struct {
+    }() }, struct { in: jsonopts_pkg::Options, want: &jsonopts_pkg::Struct } { in: experimental_support_format_tag(true), want: function() -> &Struct {
         let mutable v2 = default_options_v2
         v2.flags.set(jsonflags::INDENT | 1)
         v2.flags.set(jsonflags::INDENT_PREFIX | 1)
@@ -59,7 +60,7 @@ export function test_join(mutable t: &testing::T) {
         v2.coder_values.indent = "  "
         v2.coder_values.indent_prefix = "  "
         return &v2
-    }() }, struct { in: jsonopts::Options, want: &jsonopts::Struct } { in: &Struct { flags: jsonflags::Flags { presence: jsonflags::FORMAT_TAG_SUPPORTED as uint64 } }, want: function() -> &Struct {
+    }() }, struct { in: jsonopts_pkg::Options, want: &jsonopts_pkg::Struct } { in: &Struct { flags: jsonflags::Flags { presence: jsonflags::FORMAT_TAG_SUPPORTED as uint64 } }, want: function() -> &Struct {
         let mutable v2 = default_options_v2
         v2.flags.set(jsonflags::INDENT | 1)
         v2.flags.set(jsonflags::INDENT_PREFIX | 1)

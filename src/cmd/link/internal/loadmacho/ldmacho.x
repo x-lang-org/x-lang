@@ -387,8 +387,8 @@ function macholoadsym(mutable m: &LdMachoObj, mutable symtab: &LdMachoSymtab) ->
     }
     let n = (symtab.nsym * (symsize as uint32)) as integer
     m.f.must_seek(m.base + (symtab.symoff as int64), 0)
-    let mutable symbuf: [byte] = nil
-    (symbuf, _, err) = m.f.slice(n as uint64)
+    let (symbuf, _, _re_0_2) = m.f.slice(n as uint64)
+    err = _re_0_2
     if err != nil {
         return -1
     }
@@ -429,8 +429,8 @@ export function load(mutable l: &loader::Loader, arch: &sys::Arch, local_sym_ver
         return (nil, fmt::errorf("loadmacho: %v: %v", pn, fmt::sprintf(str, args...)))
     }
     let base = f.offset()
-    let mutable hdr: [byte] = nil
-    (hdr, _, err) = f.slice(7 * 4)
+    let (hdr, _, _re_1_2) = f.slice(7 * 4)
+    err = _re_1_2
     if err != nil {
         return errorf("reading hdr: %v", err)
     }
@@ -480,8 +480,8 @@ export function load(mutable l: &loader::Loader, arch: &sys::Arch, local_sym_ver
         }
     }
     m.cmd = ([LdMachoCmd])::with_length(ncmd)
-    let mutable cmdp: [byte] = nil
-    (cmdp, _, err) = f.slice(cmdsz as uint64)
+    let (mutable cmdp, _, _re_2_2) = f.slice(cmdsz as uint64)
+    err = _re_2_2
     if err != nil {
         return errorf("reading cmds: %v", err)
     }
@@ -528,9 +528,8 @@ export function load(mutable l: &loader::Loader, arch: &sys::Arch, local_sym_ver
         return errorf("load segment out of range")
     }
     f.must_seek(m.base + (c.seg.fileoff as int64), 0)
-    let mutable dat: [byte] = nil
-    let mutable read_only: boolean = false
-    (dat, read_only, err) = f.slice(c.seg.filesz as uint64)
+    let (dat, read_only, _re_3_2) = f.slice(c.seg.filesz as uint64)
+    err = _re_3_2
     if err != nil {
         return errorf("cannot load object data: %v", err)
     }

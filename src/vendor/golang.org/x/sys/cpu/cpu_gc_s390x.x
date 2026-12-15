@@ -8,7 +8,7 @@ module cpu
 
 import unsafe as _
 
-//x:linkname have_asm_functions golang.org/x/sys/cpu.haveAsmFunctions
+//x:linkname have_asm_functions vendor/golang.org/x/sys/cpu.haveAsmFunctions
 // have_asm_functions reports whether the other functions in this file can
 // be safely called.
 function have_asm_functions() -> boolean {
@@ -19,20 +19,20 @@ function have_asm_functions() -> boolean {
 // They are likely to be expensive to call so the results should be cached.
 extern function stfle() -> FacilityList
 
-//x:linkname km_query golang.org/x/sys/cpu.kmQuery
+//x:linkname km_query vendor/golang.org/x/sys/cpu.kmQuery
 extern function km_query() -> QueryResult
 
-//x:linkname kmc_query golang.org/x/sys/cpu.kmcQuery
+//x:linkname kmc_query vendor/golang.org/x/sys/cpu.kmcQuery
 extern function kmc_query() -> QueryResult
 
-//x:linkname kmctr_query golang.org/x/sys/cpu.kmctrQuery
+//x:linkname kmctr_query vendor/golang.org/x/sys/cpu.kmctrQuery
 extern function kmctr_query() -> QueryResult
 
-//x:linkname kma_query golang.org/x/sys/cpu.kmaQuery
+//x:linkname kma_query vendor/golang.org/x/sys/cpu.kmaQuery
 extern function kma_query() -> QueryResult
 
-//x:linkname kimd_query golang.org/x/sys/cpu.kimdQuery
+//x:linkname kimd_query vendor/golang.org/x/sys/cpu.kimdQuery
 extern function kimd_query() -> QueryResult
 
-//x:linkname klmd_query golang.org/x/sys/cpu.klmdQuery
+//x:linkname klmd_query vendor/golang.org/x/sys/cpu.klmdQuery
 extern function klmd_query() -> QueryResult

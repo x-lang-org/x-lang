@@ -34,11 +34,11 @@ function len64(s: string) -> int64 {
 export struct T {
     export x: string,
     export y: integer,
-    export z: integer,
+    export z: integer `json:"-"`,
 }
 
 export struct U {
-    export alphabet: string,
+    export alphabet: string `json:"alpha"`,
 }
 
 export struct V {
@@ -91,18 +91,18 @@ export struct TOuter {
 
 // ifaceNumAsFloat64/ifaceNumAsNumber are used to test unmarshaling with and
 // without UseNumber
-let iface_num_as_float64 = {
+let iface_num_as_float64: {string: any} = {
     "k1": 1 as float,
     "k2": "s",
     "k3": ([any]) { 1 as float, 2.0 as float, 3e-3 as float },
-    "k4": { "kk1": "s", "kk2": 2 as float },
+    "k4": ({string: any}) { "kk1": "s", "kk2": 2 as float },
 }
 
-let iface_num_as_number = {
+let iface_num_as_number: {string: any} = {
     "k1": "1" as Number,
     "k2": "s",
     "k3": ([any]) { "1" as Number, "2.0" as Number, "3e-3" as Number },
-    "k4": { "kk1": "s", "kk2": "2" as Number },
+    "k4": ({string: any}) { "kk1": "s", "kk2": "2" as Number },
 }
 
 struct Tx {
@@ -180,7 +180,7 @@ let mutable umslice_xy: [UnmarshalerText] = [UnmarshalerText { a: "x", b: "y" }]
 
 let umstruct_xy = UstructText { m: UnmarshalerText { a: "x", b: "y" } }
 
-let ummap_xy = { UnmarshalerText { a: "x", b: "y" }: true }
+let ummap_xy: {UnmarshalerText: boolean} = { UnmarshalerText { a: "x", b: "y" }: true }
 
 export struct Point {
     export z: integer,
@@ -190,8 +190,8 @@ export struct Top {
     export level0: integer,
     export embed0: Embed0,
     export embed0a: &Embed0a,
-    export embed0b: &Embed0b,
-    export embed0c: Embed0c,
+    export embed0b: &Embed0b `json:"e,omitempty"`,
+    export embed0c: Embed0c `json:"-"`,
     export loop: Loop,
     export embed0p: Embed0p,
     export embed0q: Embed0q,
@@ -235,15 +235,15 @@ export struct Embed0 {
     export level1b: integer,
     export level1c: integer,
     export level1d: integer,
-    export level1e: integer,
+    export level1e: integer `json:"x"`,
 }
 
 export struct Embed0a {
-    export level1a: integer,
-    export level1b: integer,
-    export level1c: integer,
+    export level1a: integer `json:"Level1a,omitempty"`,
+    export level1b: integer `json:"LEVEL1B,omitempty"`,
+    export level1c: integer `json:"-"`,
     export level1d: integer,
-    export level1f: integer,
+    export level1f: integer `json:"x"`,
 }
 
 export type Embed0b = Embed0
@@ -295,8 +295,8 @@ struct Embed {
 }
 
 export struct Loop {
-    export loop1: integer,
-    export loop2: integer,
+    export loop1: integer `json:",omitempty"`,
+    export loop2: integer `json:",omitempty"`,
     export loop: &Loop,
 }
 
@@ -344,8 +344,8 @@ export struct S13 {
 }
 
 export struct Ambig {
-    export first: integer,
-    export second: integer,
+    export first: integer `json:"HELLO"`,
+    export second: integer `json:"Hello"`,
 }
 
 export struct XYZ {
@@ -472,11 +472,11 @@ export function (b: &IntWithPtrMarshalText).unmarshal_text(data: [byte]) -> Erro
 }
 
 struct MapStringToStringData {
-    export data: {string: string},
+    export data: {string: string} `json:"data"`,
 }
 
 export struct B {
-    export b: boolean,
+    export b: boolean `json:",string"`,
 }
 
 export struct DoublePtr {
@@ -758,7 +758,7 @@ let unmarshal_tests: [struct { export case_name: CaseName, in: string, ptr: any,
     case_name: name(""),
     in: "[]",
     ptr: &([any])::zero(),
-    out: nil as [any],
+    out: ([any])::with_length(0),
 }, struct { export case_name: CaseName, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "null",
@@ -768,12 +768,12 @@ let unmarshal_tests: [struct { export case_name: CaseName, in: string, ptr: any,
     case_name: name(""),
     in: "{\"T\":[]}",
     ptr: &({string: any})::zero(),
-    out: { "T": nil as [any] },
+    out: ({string: any}) { "T": ([any])::with_length(0) },
 }, struct { export case_name: CaseName, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "{\"T\":null}",
     ptr: &({string: any})::zero(),
-    out: { "T": nil as any },
+    out: ({string: any}) { "T": nil as any },
 }, struct { export case_name: CaseName, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: all_value_indent,
@@ -868,32 +868,32 @@ let unmarshal_tests: [struct { export case_name: CaseName, in: string, ptr: any,
     case_name: name(""),
     in: "{\"-1\":\"a\",\"0\":\"b\",\"1\":\"c\"}",
     ptr: &({integer: string})::zero(),
-    out: { -1: "a", 0: "b", 1: "c" },
+    out: ({integer: string}) { -1: "a", 0: "b", 1: "c" },
 }, struct { export case_name: CaseName, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "{\"0\":\"a\",\"10\":\"c\",\"9\":\"b\"}",
     ptr: &({U8: string})::zero(),
-    out: { 0: "a", 9: "b", 10: "c" },
+    out: ({U8: string}) { 0: "a", 9: "b", 10: "c" },
 }, struct { export case_name: CaseName, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "{\"-9223372036854775808\":\"min\",\"9223372036854775807\":\"max\"}",
     ptr: &({int64: string})::zero(),
-    out: { math::MIN_INT64: "min", math::MAX_INT64: "max" },
+    out: ({int64: string}) { math::MIN_INT64: "min", math::MAX_INT64: "max" },
 }, struct { export case_name: CaseName, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "{\"18446744073709551615\":\"max\"}",
     ptr: &({uint64: string})::zero(),
-    out: { math::MAX_UINT64: "max" },
+    out: ({uint64: string}) { math::MAX_UINT64: "max" },
 }, struct { export case_name: CaseName, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "{\"0\":false,\"10\":true}",
     ptr: &({uintptr: boolean})::zero(),
-    out: { 0: false, 10: true },
+    out: ({uintptr: boolean}) { 0: false, 10: true },
 }, struct { export case_name: CaseName, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "{\"u2\":4}",
     ptr: &({U8marshal: integer})::zero(),
-    out: { 2: 4 },
+    out: ({U8marshal: integer}) { 2: 4 },
 }, struct { export case_name: CaseName, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "{\"2\":4}",
@@ -928,7 +928,7 @@ let unmarshal_tests: [struct { export case_name: CaseName, in: string, ptr: any,
     case_name: name(""),
     in: "{\"F\":{\"a\":2,\"3\":4}}",
     ptr: &({string: {integer: integer}})::zero(),
-    out: { "F": { 3: 4 } },
+    out: ({string: {integer: integer}}) { "F": { 3: 4 } },
     err: &UnmarshalTypeError {
         value: "number a",
         type: reflect::type_for<integer>(),
@@ -939,7 +939,7 @@ let unmarshal_tests: [struct { export case_name: CaseName, in: string, ptr: any,
     case_name: name(""),
     in: "{\"F\":{\"a\":2,\"3\":4}}",
     ptr: &({string: {uint: integer}})::zero(),
-    out: { "F": { 3: 4 } },
+    out: ({string: {uint: integer}}) { "F": { 3: 4 } },
     err: &UnmarshalTypeError { value: "number a", type: reflect::type_for<uint>(), field: "F.a", offset: len64("{\"F\":{\"a\"") },
 }, struct { export case_name: CaseName, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
@@ -1038,7 +1038,7 @@ let unmarshal_tests: [struct { export case_name: CaseName, in: string, ptr: any,
     case_name: name(""),
     in: "{\"2009-11-10T23:00:00Z\": \"hello world\"}",
     ptr: &({time::Time: string})::zero(),
-    out: { time::date(2009, 11, 10, 23, 0, 0, 0, time::utc): "hello world" },
+    out: ({time::Time: string}) { time::date(2009, 11, 10, 23, 0, 0, 0, time::utc): "hello world" },
 }, struct { export case_name: CaseName, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "{\"2009-11-10T23:00:00Z\": \"hello world\"}",
@@ -1423,13 +1423,13 @@ let unmarshal_tests: [struct { export case_name: CaseName, in: string, ptr: any,
 }, struct { export case_name: CaseName, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "{\"A\":\"invalid\"}",
-    ptr: &struct { export a: Number } {},
+    ptr: &struct { export a: Number `json:",string"` } {},
     err: &UnmarshalTypeError { value: "string \"invalid\"", type: reflect::type_for<Number>(), err: strconv::err_syntax },
 }, struct { export case_name: CaseName, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "{\"A\":\"invalid\"}",
     ptr: &({string: Number})::zero(),
-    out: { "A": "" },
+    out: ({string: Number}) { "A": "" },
     err: &UnmarshalTypeError { value: "string \"invalid\"", type: reflect::type_for<Number>(), err: strconv::err_syntax },
 }, struct { export case_name: CaseName, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
@@ -1454,13 +1454,13 @@ let unmarshal_tests: [struct { export case_name: CaseName, in: string, ptr: any,
 }, struct { export case_name: CaseName, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "{\"N\":5}",
-    ptr: &struct { export n: Number } {},
+    ptr: &struct { export n: Number `json:",string"` } {},
     err: &UnmarshalTypeError { value: "number", type: reflect::type_for<Number>() },
 }, struct { export case_name: CaseName, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "{\"N\":\"5\"}",
-    ptr: &struct { export n: Number } {},
-    out: struct { export n: Number } { n: "5" },
+    ptr: &struct { export n: Number `json:",string"` } {},
+    out: struct { export n: Number `json:",string"` } { n: "5" },
 }, struct { export case_name: CaseName, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name(""),
     in: "[1,2,true,4,5}",
@@ -1475,13 +1475,13 @@ let unmarshal_tests: [struct { export case_name: CaseName, in: string, ptr: any,
 }, struct { export case_name: CaseName, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name("DashComma"),
     in: "{\"-\":\"hello\"}",
-    ptr: &struct { export f: string } {},
-    out: struct { export f: string } { f: "hello" },
+    ptr: &struct { export f: string `json:"-,"` } {},
+    out: struct { export f: string `json:"-,"` } { f: "hello" },
 }, struct { export case_name: CaseName, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name("DashCommaOmitEmpty"),
     in: "{\"-\":\"hello\"}",
-    ptr: &struct { export f: string } {},
-    out: struct { export f: string } { f: "hello" },
+    ptr: &struct { export f: string `json:"-,omitempty"` } {},
+    out: struct { export f: string `json:"-,omitempty"` } { f: "hello" },
 }, struct { export case_name: CaseName, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name("ErrorForNestedUnamed"),
     in: "{\"F\":{\"V\":\"s\"}}",
@@ -1509,12 +1509,12 @@ let unmarshal_tests: [struct { export case_name: CaseName, in: string, ptr: any,
 }, struct { export case_name: CaseName, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name("QuotedInt/GoSyntax"),
     in: "{\"X\": \"-0000123\"}",
-    ptr: &struct { export x: int64 } {},
-    out: struct { export x: int64 } { x: -123 },
+    ptr: &struct { export x: int64 `json:",string"` } {},
+    out: struct { export x: int64 `json:",string"` } { x: -123 },
 }, struct { export case_name: CaseName, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name("QuotedInt/Invalid"),
     in: "{\"X\": \"123 \"}",
-    ptr: &struct { export x: int64 } {},
+    ptr: &struct { export x: int64 `json:",string"` } {},
     err: &UnmarshalTypeError {
         value: "number 123 ",
         type: reflect::type_for<int64>(),
@@ -1524,12 +1524,12 @@ let unmarshal_tests: [struct { export case_name: CaseName, in: string, ptr: any,
 }, struct { export case_name: CaseName, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name("QuotedUint/GoSyntax"),
     in: "{\"X\": \"0000123\"}",
-    ptr: &struct { export x: uint64 } {},
-    out: struct { export x: uint64 } { x: 123 },
+    ptr: &struct { export x: uint64 `json:",string"` } {},
+    out: struct { export x: uint64 `json:",string"` } { x: 123 },
 }, struct { export case_name: CaseName, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name("QuotedUint/Invalid"),
     in: "{\"X\": \"0x123\"}",
-    ptr: &struct { export x: uint64 } {},
+    ptr: &struct { export x: uint64 `json:",string"` } {},
     err: &UnmarshalTypeError {
         value: "number 0x123",
         type: reflect::type_for<uint64>(),
@@ -1539,12 +1539,12 @@ let unmarshal_tests: [struct { export case_name: CaseName, in: string, ptr: any,
 }, struct { export case_name: CaseName, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name("QuotedFloat/GoSyntax"),
     in: "{\"X\": \"0x1_4p-2\"}",
-    ptr: &struct { export x: float } {},
-    out: struct { export x: float } { x: 0x1_4p-2 },
+    ptr: &struct { export x: float `json:",string"` } {},
+    out: struct { export x: float `json:",string"` } { x: 0x1_4p-2 },
 }, struct { export case_name: CaseName, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name("QuotedFloat/Invalid"),
     in: "{\"X\": \"1.5e1_\"}",
-    ptr: &struct { export x: float } {},
+    ptr: &struct { export x: float `json:",string"` } {},
     err: &UnmarshalTypeError {
         value: "number 1.5e1_",
         type: reflect::type_for<float>(),
@@ -1565,8 +1565,8 @@ let unmarshal_tests: [struct { export case_name: CaseName, in: string, ptr: any,
 }, struct { export case_name: CaseName, in: string, ptr: any, out: any, err: Error, use_number: boolean, golden: boolean, disallow_unknown_fields: boolean } {
     case_name: name("QuotedNull"),
     in: "{\"A\":\"null\", \"B\":\"null\", \"C\":\"null\", \"D\":\"null\"}",
-    ptr: &struct { export a: string, export b: integer, export c: float, export d: boolean } {},
-    out: struct { export a: string, export b: integer, export c: float, export d: boolean } {},
+    ptr: &struct { export a: string `json:"A,string"`, export b: integer `json:"B,string"`, export c: float `json:"C,string"`, export d: boolean `json:"D,string"` } {},
+    out: struct { export a: string `json:"A,string"`, export b: integer `json:"B,string"`, export c: float `json:"C,string"`, export d: boolean `json:"D,string"` } {},
 }]
 
 export function test_marshal(mutable t: &testing::T) {
@@ -1879,7 +1879,7 @@ export function test_escape(mutable t: &testing::T) {
 export function test_error_message_from_misused_string(mutable t: &testing::T) {
     // WrongString is a struct that's misusing the ,string modifier.
     struct WrongString {
-        export message: string,
+        export message: string `json:"result,string"`,
     }
     let tests: [struct { export case_name: CaseName, in: string, err: string }] = [
         struct { export case_name: CaseName, in: string, err: string } { case_name: name(""), in: "{\"result\":\"x\"}", err: "json: cannot unmarshal string into Go struct field WrongString.result of type string: invalid character 'x' looking for beginning of object key string" },
@@ -1917,10 +1917,10 @@ export struct All {
     export uintptr: uintptr,
     export float32: float32,
     export float64: float,
-    export foo: string,
-    export foo2: string,
-    export int_str: int64,
-    export uintptr_str: uintptr,
+    export foo: string `json:"bar"`,
+    export foo2: string `json:"bar2,dummyopt"`,
+    export int_str: int64 `json:",string"`,
+    export uintptr_str: uintptr `json:",string"`,
     export p_bool: &boolean,
     export p_int: &integer,
     export p_int8: &int8,
@@ -1956,7 +1956,7 @@ export struct All {
     export pp_small: &&Small,
     export interface: any,
     export p_interface: &any,
-    export invalid_embed: integer,
+    export invalid_embed: integer `json:",embed"`,
     unexported: integer,
 }
 
@@ -1989,7 +1989,7 @@ let mutable all_value = All {
     empty_map: ({string: Small})::new(),
     slice: [Small { tag: "tag20" }, Small { tag: "tag21" }],
     slice_p: [&Small { tag: "tag22" }, nil, &Small { tag: "tag23" }],
-    empty_slice: [],
+    empty_slice: ([Small])::with_length(0),
     string_slice: ["str24", "str25", "str26"],
     byte_slice: [27, 28, 29],
     small: Small { tag: "tag30" },
@@ -2056,8 +2056,8 @@ export function test_ref_unmarshal(mutable t: &testing::T) {
 // Issue 3450
 export function test_empty_string(mutable t: &testing::T) {
     struct T2 {
-        export number1: integer,
-        export number2: integer,
+        export number1: integer `json:",string"`,
+        export number2: integer `json:",string"`,
     }
     let data = "{\"Number1\":\"1\", \"Number2\":\"\"}"
     let mutable dec = new_decoder(strings::new_reader(data))
@@ -2079,9 +2079,9 @@ export function test_empty_string(mutable t: &testing::T) {
 // It should also not be an error (issue 2540, issue 8587).
 export function test_null_string(mutable t: &testing::T) {
     struct T {
-        export a: integer,
-        export b: integer,
-        export c: &integer,
+        export a: integer `json:",string"`,
+        export b: integer `json:",string"`,
+        export c: &integer `json:",string"`,
     }
     let data = "{\"A\": \"1\", \"B\": null, \"C\": null}" as [byte]
     let mutable s = T {}
@@ -2137,7 +2137,7 @@ export function test_interface_set(mutable t: &testing::T) {
         post: true,
     }, struct { export case_name: CaseName, pre: any, json: string, post: any } {
         case_name: name(""),
-        pre: nil as [string],
+        pre: ([string])::with_length(0),
         json: "true",
         post: true,
     }, struct { export case_name: CaseName, pre: any, json: string, post: any } {
@@ -2393,7 +2393,7 @@ export function test_unmarshal_nulls(mutable t: &testing::T) {
         string: "14",
         p_bool: &boolean::zero(),
         map: ({string: string})::new(),
-        slice: [],
+        slice: ([string])::with_length(0),
         interface: &MustNotUnmarshalJSON {},
         p_raw: &RawMessage::zero(),
         p_time: &time::Time {},
@@ -2468,7 +2468,7 @@ export function (x: MustNotUnmarshalText).unmarshal_text(text: [byte]) -> Error 
 
 export function test_string_kind(mutable t: &testing::T) {
     type StringKind = string
-    let want = { "foo": 42 }
+    let want: {StringKind: integer} = { "foo": 42 }
     let (data, mutable err) = marshal(want)
     if err != nil {
         t.fatalf("Marshal error: %v", err)
@@ -2546,15 +2546,7 @@ export function test_unmarshal_type_error(mutable t: &testing::T) {
 
 export function test_unmarshal_type_error_message(mutable t: &testing::T) {
     let mutable err = &UnmarshalTypeError { value: "number 5", type: reflect::type_for<integer>(), offset: 1234, struct: "Root" }
-    for tt in [
-        struct { field: string, want: string } { field: "", want: "json: cannot unmarshal number 5 into Go struct field Root. of type int" },
-        struct { field: string, want: string } { field: "1", want: "json: cannot unmarshal number 5 into Root.1 of type int" },
-        struct { field: string, want: string } { field: "foo", want: "json: cannot unmarshal number 5 into Go struct field Root.foo of type int" },
-        struct { field: string, want: string } { field: "foo.1", want: "json: cannot unmarshal number 5 into Root.foo.1 of type int" },
-        struct { field: string, want: string } { field: "foo.bar", want: "json: cannot unmarshal number 5 into Go struct field Root.foo.bar of type int" },
-        struct { field: string, want: string } { field: "foo.bar.1", want: "json: cannot unmarshal number 5 into Root.foo.bar.1 of type int" },
-        struct { field: string, want: string } { field: "foo.bar.baz", want: "json: cannot unmarshal number 5 into Go struct field Root.foo.bar.baz of type int" }
-    ] {
+    for tt in (([struct { field: string, want: string }]) { struct { field: string, want: string } { field: "", want: "json: cannot unmarshal number 5 into Go struct field Root. of type int" }, struct { field: string, want: string } { field: "1", want: "json: cannot unmarshal number 5 into Root.1 of type int" }, struct { field: string, want: string } { field: "foo", want: "json: cannot unmarshal number 5 into Go struct field Root.foo of type int" }, struct { field: string, want: string } { field: "foo.1", want: "json: cannot unmarshal number 5 into Root.foo.1 of type int" }, struct { field: string, want: string } { field: "foo.bar", want: "json: cannot unmarshal number 5 into Go struct field Root.foo.bar of type int" }, struct { field: string, want: string } { field: "foo.bar.1", want: "json: cannot unmarshal number 5 into Root.foo.bar.1 of type int" }, struct { field: string, want: string } { field: "foo.bar.baz", want: "json: cannot unmarshal number 5 into Go struct field Root.foo.bar.baz of type int" } }) {
         err.field = tt.field
         let got = err.error()
         if got != tt.want {
@@ -2592,9 +2584,9 @@ export function test_unmarshal_syntax(mutable t: &testing::T) {
 // Issue 4660
 struct UnexportedFields {
     export name: string,
-    m: {string: any},
-    m2: {string: any},
-    s: [integer],
+    m: {string: any} `json:"-"`,
+    m2: {string: any} `json:"abcd"`,
+    s: [integer] `json:"-"`,
 }
 
 export function test_unmarshal_unexported(mutable t: &testing::T) {
@@ -2665,18 +2657,18 @@ export function test_prefilled(mutable t: &testing::T) {
     }, struct { export case_name: CaseName, in: string, ptr: any, out: any, want_err: Error } {
         case_name: name(""),
         in: "{\"X\": 1, \"Y\": 2}",
-        ptr: &{ "X": 3 as float32, "Y": 4 as int16, "Z": 1.5 },
-        out: &{ "X": 1 as float, "Y": 2 as float, "Z": 1.5 },
+        ptr: &({string: any}) { "X": 3 as float32, "Y": 4 as int16, "Z": 1.5 },
+        out: &({string: any}) { "X": 1 as float, "Y": 2 as float, "Z": 1.5 },
     }, struct { export case_name: CaseName, in: string, ptr: any, out: any, want_err: Error } {
         case_name: name(""),
         in: "[2]",
-        ptr: &[1],
-        out: &[2],
+        ptr: &([integer]) { 1 },
+        out: &([integer]) { 2 },
     }, struct { export case_name: CaseName, in: string, ptr: any, out: any, want_err: Error } {
         case_name: name(""),
         in: "[2, 3]",
-        ptr: &[1],
-        out: &[2, 3],
+        ptr: &([integer]) { 1 },
+        out: &([integer]) { 2, 3 },
     }, struct { export case_name: CaseName, in: string, ptr: any, out: any, want_err: Error } {
         case_name: name(""),
         in: "[2, 3]",
@@ -2777,7 +2769,7 @@ export function test_invalid_unmarshal(mutable t: &testing::T) {
 // Issue 9812.
 export function test_invalid_string_option(mutable t: &testing::T) {
     let mutable num = 0
-    let mutable item = struct { export t: time::Time, export m: {string: string}, export s: [string], export a: [string; 1], export i: any, export p: &integer } {
+    let mutable item = struct { export t: time::Time `json:",string"`, export m: {string: string} `json:",string"`, export s: [string] `json:",string"`, export a: [string; 1] `json:",string"`, export i: any `json:",string"`, export p: &integer `json:",string"` } {
         m: ({string: string})::new(),
         s: ([string])::with_length(0),
         i: num,
@@ -2808,7 +2800,7 @@ export function test_unmarshal_embedded_unexported(mutable t: &testing::T) {
         export q: integer,
     }
     struct Embed3 {
-        export q: int64,
+        export q: int64 `json:",string"`,
     }
     struct S1 {
         export embed1: &Embed1,
@@ -2831,19 +2823,16 @@ export function test_unmarshal_embedded_unexported(mutable t: &testing::T) {
         export r: integer,
     }
     struct S6 {
-        export embed1: Embed1,
+        export embed1: Embed1 `json:"embed1"`,
     }
     struct S7 {
-        export embed1: Embed1,
+        export embed1: Embed1 `json:"embed1"`,
         export embed2: Embed2,
     }
     struct S8 {
-        export embed1: Embed1,
-        export embed2: Embed2,
+        export embed1: Embed1 `json:"embed1"`,
+        export embed2: Embed2 `json:"embed2"`,
         export q: integer,
-    }
-    struct S9 {
-        unexported_with_methods: UnexportedWithMethods,
     }
     let tests: [struct { export case_name: CaseName, in: string, ptr: any, out: any, err: Error }] = [struct { export case_name: CaseName, in: string, ptr: any, out: any, err: Error } {
         case_name: name(""),
@@ -2904,8 +2893,8 @@ export function test_unmarshal_embedded_unexported(mutable t: &testing::T) {
     }, struct { export case_name: CaseName, in: string, ptr: any, out: any, err: Error } {
         case_name: name(""),
         in: "{\"embed\": {}}",
-        ptr: &S9 {},
-        out: &S9 {},
+        ptr: &S9_v2_decode_test_0 {},
+        out: &S9_v2_decode_test_0 {},
     }]
     for tt in tests {
         t.run(tt.case_name.name, function(mutable t: &testing::T) {
@@ -3003,7 +2992,7 @@ export function test_unmarshal_rescan_literal_mangled_unquote(mutable t: &testin
     }
     // See golang.org/issues/38126.
     struct T {
-        export f1: string,
+        export f1: string `json:"F1,string"`,
     }
     let want_t = T { f1: "aaa\tbbb" }
     let (b, mutable err) = marshal(want_t)
@@ -3020,9 +3009,9 @@ export function test_unmarshal_rescan_literal_mangled_unquote(mutable t: &testin
     if got_t != want_t {
         t.errorf("Marshal/Unmarshal roundtrip:\n\tgot:  %q\n\twant: %q", got_t, want_t)
     }
-    let input = { "FOO": "", "\"": "" }
-    let mutable encoded: [byte] = nil
-    (encoded, err) = marshal(input)
+    let input: {TextUnmarshalerString: string} = { "FOO": "", "\"": "" }
+    let (encoded, _re_1_1) = marshal(input)
+    err = _re_1_1
     if err != nil {
         t.fatalf("Marshal error: %v", err)
     }
@@ -3033,7 +3022,7 @@ export function test_unmarshal_rescan_literal_mangled_unquote(mutable t: &testin
             t.fatalf("Unmarshal error: %v", err)
         }
     }
-    let want = { "foo": "", "\"": "" }
+    let want: {TextUnmarshalerString: string} = { "foo": "", "\"": "" }
     if not maps::equal(got, want) {
         t.errorf("Marshal/Unmarshal roundtrip:\n\tgot:  %q\n\twant: %q", got_t, want_t)
     }
@@ -3052,10 +3041,10 @@ export function test_unmarshal_max_depth(mutable t: &testing::T) {
         let mutable v: any = nil
         return &v
     } }, struct { export case_name: CaseName, new_value: () -> any } { case_name: name("typed named field"), new_value: function() -> any {
-        let mutable v = struct { export a: any } {}
+        let mutable v = struct { export a: any `json:"a"` } {}
         return &v
     } }, struct { export case_name: CaseName, new_value: () -> any } { case_name: name("typed missing field"), new_value: function() -> any {
-        let mutable v = struct { export b: any } {}
+        let mutable v = struct { export b: any `json:"b"` } {}
         return &v
     } }, struct { export case_name: CaseName, new_value: () -> any } { case_name: name("custom unmarshaler"), new_value: function() -> any {
         let mutable v = Unmarshaler_inner {}
@@ -3110,4 +3099,12 @@ export function test_unmarshal_repeated_error_allocs(mutable t: &testing::T) {
     if alloc_mb > 1 {
         t.errorf("Unmarshal %v-byte input allocated %.1fMB; want <1MB", in.length(), alloc_mb)
     }
+}
+
+struct S9_v2_decode_test_0 {
+    unexported_with_methods: UnexportedWithMethods `json:"embed"`,
+}
+
+export function (self_recv: S9_v2_decode_test_0).f() {
+    self_recv.unexported_with_methods.f()
 }

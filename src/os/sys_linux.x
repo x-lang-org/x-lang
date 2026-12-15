@@ -32,14 +32,14 @@ function hostname_inner() -> (string, Error) {
         }
         return ("localhost", nil)
     }
-    let mutable f: &File = nil
-    (f, err) = open("/proc/sys/kernel/hostname")
+    let (mutable f, _re_0_1) = open("/proc/sys/kernel/hostname")
+    err = _re_0_1
     if err != nil {
         return ("", err)
     }
     defer f.close()
-    let mutable n: integer = 0
-    (n, err) = f.read(buf[..])
+    let (mutable n, _re_1_1) = f.read(buf[..])
+    err = _re_1_1
     if err != nil {
         return ("", err)
     }

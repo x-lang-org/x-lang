@@ -9,7 +9,7 @@ import internal.runtime.sys
 import unsafe as _
 
 // PageBits is a bitmap representing one bit per page in a palloc chunk.
-type PageBits = [uint64; PALLOC_CHUNK_PAGES / 64]
+type PageBits = [uint64; PALLOC_CHUNK_PAGES_inner / 64]
 
 // PageBits.get returns the value of the i'th bit in the bitmap.
 function (b: &PageBits).get(i: uint) -> uint {
@@ -97,9 +97,9 @@ function (mutable b: &PageBits).clear_block64(i: uint, v: uint64) {
     b[i / 64] &= ~v
 }
 
-// PageBits.popcnt_range counts the number of set bits in the
+// PageBits.popcnt_range_inner counts the number of set bits in the
 // range [i, i+n).
-function (b: &PageBits).popcnt_range(i: uint, n: uint) -> uint {
+function (b: &PageBits).popcnt_range_inner(i: uint, n: uint) -> uint {
     let mutable s: uint = 0
     if n == 1 {
         return ((b[i / 64] >> (i % 64)) & 1) as uint
@@ -122,14 +122,14 @@ function (b: &PageBits).popcnt_range(i: uint, n: uint) -> uint {
     return s
 }
 
-// PallocBits is a bitmap that tracks page allocations for at most one
+// PallocBits_inner is a bitmap that tracks page allocations for at most one
 // palloc chunk.
 // The precise representation is an implementation detail, but for the
 // sake of documentation, 0s are free pages and 1s are allocated pages.
-type PallocBits = PageBits
+type PallocBits_inner = PageBits
 
 // PallocBits.summarize returns a packed summary of the bitmap in pallocBits.
-function (b: &PallocBits).summarize() -> PallocSum {
+function (b: &PallocBits_inner).summarize() -> PallocSum_inner {
     let mutable start: uint = 0
     let mutable most: uint = 0
     let mutable cur: uint = 0
@@ -158,11 +158,11 @@ function (b: &PallocBits).summarize() -> PallocSum {
     if start == NOT_SET_YET {
         // Made it all the way through without finding a single 1 bit.
         const N = (64 * b.length()) as uint
-        return pack_palloc_sum(N, N, N)
+        return pack_palloc_sum_inner(N, N, N)
     }
     most = max(most, cur)
     if most >= 64 - 2 {
-        return pack_palloc_sum(start, most, cur)
+        return pack_palloc_sum_inner(start, most, cur)
     }
     label 'outer:
     let mutable i = 0
@@ -206,7 +206,7 @@ function (b: &PallocBits).summarize() -> PallocSum {
         }
         i += 1
     }
-    return pack_palloc_sum(start, most, cur)
+    return pack_palloc_sum_inner(start, most, cur)
 }
 
 // PallocBits.find searches for npages contiguous free pages in pallocBits and returns
@@ -216,7 +216,7 @@ function (b: &PallocBits).summarize() -> PallocSum {
 // If find fails to find any free space, it returns an index of ^uint(0) and
 // the new searchIdx should be ignored.
 // Note that if npages == 1, the two returned values will always be identical.
-function (mutable b: &PallocBits).find(npages: uintptr, search_idx: uint) -> (uint, uint) {
+function (mutable b: &PallocBits_inner).find(npages: uintptr, search_idx: uint) -> (uint, uint) {
     if npages == 1 {
         let addr = b.find1(search_idx)
         return (addr, addr)
@@ -229,7 +229,7 @@ function (mutable b: &PallocBits).find(npages: uintptr, search_idx: uint) -> (ui
 // PallocBits.find1 is a helper for find which searches for a single free page
 // in the pallocBits and returns the index.
 // See find for an explanation of the searchIdx parameter.
-function (b: &PallocBits).find1(search_idx: uint) -> uint {
+function (b: &PallocBits_inner).find1(search_idx: uint) -> uint {
     _ = b[0]
     {
         let mutable i = search_idx / 64
@@ -253,7 +253,7 @@ function (b: &PallocBits).find1(search_idx: uint) -> uint {
 // Returns a ^uint(0) index on failure and the new searchIdx should be ignored.
 // findSmallN assumes npages <= 64, where any such contiguous run of pages
 // crosses at most one aligned 64-bit boundary in the bits.
-function (b: &PallocBits).find_small_n(npages: uintptr, search_idx: uint) -> (uint, uint) {
+function (b: &PallocBits_inner).find_small_n(npages: uintptr, search_idx: uint) -> (uint, uint) {
     let mutable end = 0 as uint
     let mutable new_search_idx = ~(0 as uint)
     {
@@ -272,7 +272,7 @@ function (b: &PallocBits).find_small_n(npages: uintptr, search_idx: uint) -> (ui
             if end + start >= npages as uint {
                 return (i * 64 - end, new_search_idx)
             }
-            let j = find_bit_range64(~bi, npages as uint)
+            let j = find_bit_range64_inner(~bi, npages as uint)
             if j < 64 {
                 return (i * 64 + j, new_search_idx)
             }
@@ -290,7 +290,7 @@ function (b: &PallocBits).find_small_n(npages: uintptr, search_idx: uint) -> (ui
 // Returns a ^uint(0) index on failure and the new searchIdx should be ignored.
 // findLargeN assumes npages > 64, where any such run of free pages
 // crosses at least one aligned 64-bit boundary in the bits.
-function (b: &PallocBits).find_large_n(npages: uintptr, search_idx: uint) -> (uint, uint) {
+function (b: &PallocBits_inner).find_large_n(npages: uintptr, search_idx: uint) -> (uint, uint) {
     let mutable start = ~(0 as uint)
     let mutable size = 0 as uint
     let mutable new_search_idx = ~(0 as uint)
@@ -333,49 +333,49 @@ function (b: &PallocBits).find_large_n(npages: uintptr, search_idx: uint) -> (ui
 }
 
 // PallocBits.alloc_range allocates the range [i, i+n).
-function (b: &PallocBits).alloc_range(i: uint, n: uint) {
+function (b: &PallocBits_inner).alloc_range(i: uint, n: uint) {
     (b as &PageBits).set_range(i, n)
 }
 
 // PallocBits.alloc_all allocates all the bits of b.
-function (b: &PallocBits).alloc_all() {
+function (b: &PallocBits_inner).alloc_all() {
     (b as &PageBits).set_all()
 }
 
 // PallocBits.free1 frees a single page in the pallocBits at i.
-function (b: &PallocBits).free1(i: uint) {
+function (b: &PallocBits_inner).free1(i: uint) {
     (b as &PageBits).clear(i)
 }
 
 // PallocBits.free frees the range [i, i+n) of pages in the pallocBits.
-function (b: &PallocBits).free(i: uint, n: uint) {
+function (b: &PallocBits_inner).free(i: uint, n: uint) {
     (b as &PageBits).clear_range(i, n)
 }
 
 // PallocBits.free_all frees all the bits of b.
-function (b: &PallocBits).free_all() {
+function (b: &PallocBits_inner).free_all() {
     (b as &PageBits).clear_all()
 }
 
 // PallocBits.pages64 returns a 64-bit bitmap representing a block of 64 pages aligned
 // to 64 pages. The returned block of pages is the one containing the i'th
 // page in this pallocBits. Each bit represents whether the page is in-use.
-function (b: &PallocBits).pages64(i: uint) -> uint64 {
+function (b: &PallocBits_inner).pages64(i: uint) -> uint64 {
     return (b as &PageBits).block64(i)
 }
 
 // PallocBits.alloc_pages64 allocates a 64-bit block of 64 pages aligned to 64 pages according
 // to the bits set in alloc. The block set is the one containing the i'th page.
-function (b: &PallocBits).alloc_pages64(i: uint, alloc: uint64) {
+function (b: &PallocBits_inner).alloc_pages64(i: uint, alloc: uint64) {
     (b as &PageBits).set_block64(i, alloc)
 }
 
-//x:linkname find_bit_range64 runtime.findBitRange64
-// find_bit_range64 returns the bit index of the first set of
+//x:linkname find_bit_range64_inner runtime.findBitRange64
+// find_bit_range64_inner returns the bit index of the first set of
 // n consecutive 1 bits. If no consecutive set of 1 bits of
 // size n may be found in c, then it returns an integer >= 64.
 // n must be > 0.
-function find_bit_range64(mutable c: uint64, n: uint) -> uint {
+function find_bit_range64_inner(mutable c: uint64, n: uint) -> uint {
     let mutable p = n - 1
     let mutable k = 1 as uint
     while p > 0 {
@@ -393,67 +393,67 @@ function find_bit_range64(mutable c: uint64, n: uint) -> uint {
     return sys::trailing_zeros64(c) as uint
 }
 
-// PallocData encapsulates pallocBits and a bitmap for
+// PallocData_inner encapsulates pallocBits and a bitmap for
 // whether or not a given page is scavenged in a single
 // structure. It's effectively a pallocBits with
 // additional functionality.
 // Update the comment on (*pageAlloc).chunks should this
 // structure change.
-struct PallocData {
-    palloc_bits: PallocBits,
-    scavenged: PageBits,
+struct PallocData_inner {
+    palloc_bits_field: PallocBits_inner,
+    scavenged_field: PageBits,
 }
 
-function (self_recv: &PallocData).alloc_pages64(i: uint, alloc: uint64) {
-    self_recv.palloc_bits.alloc_pages64(i, alloc)
+function (self_recv: &PallocData_inner).alloc_pages64(i: uint, alloc: uint64) {
+    self_recv.palloc_bits_field.alloc_pages64(i, alloc)
 }
 
-function (self_recv: &PallocData).find(npages: uintptr, search_idx: uint) -> (uint, uint) {
-    return self_recv.palloc_bits.find(npages, search_idx)
+function (self_recv: &PallocData_inner).find(npages: uintptr, search_idx: uint) -> (uint, uint) {
+    return self_recv.palloc_bits_field.find(npages, search_idx)
 }
 
-function (self_recv: &PallocData).find1(search_idx: uint) -> uint {
-    return self_recv.palloc_bits.find1(search_idx)
+function (self_recv: &PallocData_inner).find1(search_idx: uint) -> uint {
+    return self_recv.palloc_bits_field.find1(search_idx)
 }
 
-function (self_recv: &PallocData).find_large_n(npages: uintptr, search_idx: uint) -> (uint, uint) {
-    return self_recv.palloc_bits.find_large_n(npages, search_idx)
+function (self_recv: &PallocData_inner).find_large_n(npages: uintptr, search_idx: uint) -> (uint, uint) {
+    return self_recv.palloc_bits_field.find_large_n(npages, search_idx)
 }
 
-function (self_recv: &PallocData).find_small_n(npages: uintptr, search_idx: uint) -> (uint, uint) {
-    return self_recv.palloc_bits.find_small_n(npages, search_idx)
+function (self_recv: &PallocData_inner).find_small_n(npages: uintptr, search_idx: uint) -> (uint, uint) {
+    return self_recv.palloc_bits_field.find_small_n(npages, search_idx)
 }
 
-function (self_recv: &PallocData).free(i: uint, n: uint) {
-    self_recv.palloc_bits.free(i, n)
+function (self_recv: &PallocData_inner).free(i: uint, n: uint) {
+    self_recv.palloc_bits_field.free(i, n)
 }
 
-function (self_recv: &PallocData).free1(i: uint) {
-    self_recv.palloc_bits.free1(i)
+function (self_recv: &PallocData_inner).free1(i: uint) {
+    self_recv.palloc_bits_field.free1(i)
 }
 
-function (self_recv: &PallocData).free_all() {
-    self_recv.palloc_bits.free_all()
+function (self_recv: &PallocData_inner).free_all() {
+    self_recv.palloc_bits_field.free_all()
 }
 
-function (self_recv: &PallocData).pages64(i: uint) -> uint64 {
-    return self_recv.palloc_bits.pages64(i)
+function (self_recv: &PallocData_inner).pages64(i: uint) -> uint64 {
+    return self_recv.palloc_bits_field.pages64(i)
 }
 
-function (self_recv: &PallocData).summarize() -> PallocSum {
-    return self_recv.palloc_bits.summarize()
+function (self_recv: &PallocData_inner).summarize() -> PallocSum_inner {
+    return self_recv.palloc_bits_field.summarize()
 }
 
-// PallocData.alloc_range sets bits [i, i+n) in the bitmap to 1 and
+// PallocData.alloc_range_inner sets bits [i, i+n) in the bitmap to 1 and
 // updates the scavenged bits appropriately.
-function (mutable m: &PallocData).alloc_range(i: uint, n: uint) {
-    m.palloc_bits.alloc_range(i, n)
-    m.scavenged.clear_range(i, n)
+function (mutable m: &PallocData_inner).alloc_range_inner(i: uint, n: uint) {
+    m.palloc_bits_field.alloc_range(i, n)
+    m.scavenged_field.clear_range(i, n)
 }
 
 // PallocData.alloc_all sets every bit in the bitmap to 1 and updates
 // the scavenged bits appropriately.
-function (mutable m: &PallocData).alloc_all() {
-    m.palloc_bits.alloc_all()
-    m.scavenged.clear_all()
+function (mutable m: &PallocData_inner).alloc_all() {
+    m.palloc_bits_field.alloc_all()
+    m.scavenged_field.clear_all()
 }

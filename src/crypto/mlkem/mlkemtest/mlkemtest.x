@@ -25,8 +25,8 @@ export function encapsulate768(mutable ek: &mlkem::EncapsulationKey768, random: 
     if fips140only::enforced() {
         return (nil, nil, errors::new("crypto/mlkem/mlkemtest: use of derandomized encapsulation is not allowed in FIPS 140-only mode"))
     }
-    let mutable k: &fips140mlkem::EncapsulationKey768 = nil
-    (k, err) = fips140mlkem::new_encapsulation_key768(ek.bytes())
+    let (mutable k, _re_0_1) = fips140mlkem::new_encapsulation_key768(ek.bytes())
+    err = _re_0_1
     if err != nil {
         return (nil, nil, errors::new("mlkemtest: Encapsulate768: failed to reconstruct key: " + err.error()))
     }
@@ -48,8 +48,8 @@ export function encapsulate1024(mutable ek: &mlkem::EncapsulationKey1024, random
     if fips140only::enforced() {
         return (nil, nil, errors::new("crypto/mlkem/mlkemtest: use of derandomized encapsulation is not allowed in FIPS 140-only mode"))
     }
-    let mutable k: &fips140mlkem::EncapsulationKey1024 = nil
-    (k, err) = fips140mlkem::new_encapsulation_key1024(ek.bytes())
+    let (mutable k, _re_1_1) = fips140mlkem::new_encapsulation_key1024(ek.bytes())
+    err = _re_1_1
     if err != nil {
         return (nil, nil, errors::new("mlkemtest: Encapsulate1024: failed to reconstruct key: " + err.error()))
     }

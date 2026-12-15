@@ -53,8 +53,8 @@ export function fuzz_parse(mutable f: &testing::F) {
                 if err != nil {
                     t.fatal(err)
                 }
-                let mutable buf2: [byte] = nil
-                (buf2, err) = stdip.marshal_text()
+                let (buf2, _re_0_1) = stdip.marshal_text()
+                err = _re_0_1
                 if err != nil {
                     t.fatal(err)
                 }
@@ -104,8 +104,8 @@ export function fuzz_parse(mutable f: &testing::F) {
         port = addr_port_from(ip, 80)
         check_string_parse_round_trip(t, port, parse_addr_port)
         check_encoding(t, port)
-        let mutable ipp = netip::Prefix {}
-        (ipp, err) = parse_prefix(s)
+        let (mutable ipp, _re_1_1) = parse_prefix(s)
+        err = _re_1_1
         if err == nil {
             check_string_parse_round_trip(t, ipp, parse_prefix)
             check_encoding(t, ipp)
@@ -134,8 +134,8 @@ function check_text_marshaler(mutable t: &testing::T, x: encoding::TextMarshaler
         t.logf("(%T).UnmarshalText(%q) = %v", y, buf, y)
         t.fatalf("MarshalText/UnmarshalText failed to round trip: %#v != %#v", x, e)
     }
-    let mutable buf2: [byte] = nil
-    (buf2, err) = (assert_as<encoding::TextMarshaler>(y)).marshal_text()
+    let (buf2, _re_2_1) = (assert_as<encoding::TextMarshaler>(y)).marshal_text()
+    err = _re_2_1
     if err != nil {
         t.logf("(%v).MarshalText() = %q", x, buf)
         t.logf("(%T).UnmarshalText(%q) = %v", y, buf, y)
@@ -167,8 +167,8 @@ function check_binary_marshaler(mutable t: &testing::T, x: encoding::BinaryMarsh
         t.logf("(%T).UnmarshalBinary(%q) = %v", y, buf, y)
         t.fatalf("MarshalBinary/UnmarshalBinary failed to round trip: %#v != %#v", x, e)
     }
-    let mutable buf2: [byte] = nil
-    (buf2, err) = (assert_as<encoding::BinaryMarshaler>(y)).marshal_binary()
+    let (buf2, _re_3_1) = (assert_as<encoding::BinaryMarshaler>(y)).marshal_binary()
+    err = _re_3_1
     if err != nil {
         t.logf("(%v).MarshalBinary() = %q", x, buf)
         t.logf("(%T).UnmarshalBinary(%q) = %v", y, buf, y)

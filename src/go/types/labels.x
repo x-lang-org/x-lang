@@ -49,9 +49,9 @@ struct Block {
     labels: {string: &ast::LabeledStmt},
 }
 
-// Block.insert records a new label declaration for the current block.
+// Block.insert_inner records a new label declaration for the current block.
 // The label must not have been declared before in any block.
-function (mutable b: &Block).insert(s: &ast::LabeledStmt) {
+function (mutable b: &Block).insert_inner(s: &ast::LabeledStmt) {
     let name = s.label.name
     if DEBUG {
         assert(b.goto_target(name) == nil)
@@ -143,7 +143,7 @@ function (mutable check: &Checker).block_branches(mutable all: &Scope, parent: &
                                 err.add_alt_decl(alt)
                                 err.report()
                             } else {
-                                b.insert(s)
+                                b.insert_inner(s)
                                 check.record_def(s.label, lbl)
                             }
                         }

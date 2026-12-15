@@ -13,14 +13,14 @@ import internal.runtime.atomic
 // Like mutex, rwmutex blocks the calling M.
 // It does not interact with the task scheduler.
 struct Rwmutex {
-    r_lock: Mutex,
+    r_lock: Mutex_inner,
     readers: Muintptr,
     reader_pass: uint32,
-    w_lock: Mutex,
+    w_lock: Mutex_inner,
     writer: Muintptr,
     reader_count: atomic::Int32,
     reader_wait: atomic::Int32,
-    read_rank: LockRank,
+    read_rank: LockRank_inner,
 }
 
 // Lock ranking an rwmutex has two aspects:
@@ -46,7 +46,7 @@ struct Rwmutex {
 // belongs.
 // - writeRank is placed in the lock order wherever a write lock of this
 // rwmutex belongs.
-function (mutable rw: &Rwmutex).init(read_rank: LockRank, read_rank_internal: LockRank, write_rank: LockRank) {
+function (mutable rw: &Rwmutex).init(read_rank: LockRank_inner, read_rank_internal: LockRank_inner, write_rank: LockRank_inner) {
     rw.read_rank = read_rank
     lock_init(&rw.r_lock, read_rank_internal)
     lock_init(&rw.w_lock, write_rank)
@@ -60,15 +60,15 @@ function (mutable rw: &Rwmutex).rlock() {
     lock_with_rank_may_acquire(&rw.r_lock, get_lock_rank(&rw.r_lock))
     if rw.reader_count.add(1) < 0 {
         systemstack(function() {
-            lock(&rw.r_lock)
+            lock_inner(&rw.r_lock)
             if rw.reader_pass > 0 {
                 rw.reader_pass -= 1
-                unlock(&rw.r_lock)
+                unlock_inner(&rw.r_lock)
             } else {
-                let mutable m = getg().m
+                let mutable m = getg_inner().m
                 m.schedlink = rw.readers
                 rw.readers.set(m)
-                unlock(&rw.r_lock)
+                unlock_inner(&rw.r_lock)
                 notesleep(&m.park)
                 noteclear(&m.park)
             }
@@ -85,12 +85,12 @@ function (mutable rw: &Rwmutex).runlock() {
                 throw("runlock of unlocked rwmutex")
             }
             if rw.reader_wait.add(-1) == 0 {
-                lock(&rw.r_lock)
+                lock_inner(&rw.r_lock)
                 let mutable w = rw.writer.ptr()
                 if w != nil {
                     notewakeup(&w.park)
                 }
-                unlock(&rw.r_lock)
+                unlock_inner(&rw.r_lock)
             }
         }
     }
@@ -99,19 +99,19 @@ function (mutable rw: &Rwmutex).runlock() {
 
 // Rwmutex.lock locks rw for writing.
 function (mutable rw: &Rwmutex).lock() {
-    lock(&rw.w_lock)
-    let mutable m = getg().m
+    lock_inner(&rw.w_lock)
+    let mutable m = getg_inner().m
     let r = rw.reader_count.add(-RWMUTEX_MAX_READERS) + RWMUTEX_MAX_READERS
-    lock(&rw.r_lock)
+    lock_inner(&rw.r_lock)
     if r != 0 and rw.reader_wait.add(r) != 0 {
         systemstack(function() {
             rw.writer.set(m)
-            unlock(&rw.r_lock)
+            unlock_inner(&rw.r_lock)
             notesleep(&m.park)
             noteclear(&m.park)
         })
     } else {
-        unlock(&rw.r_lock)
+        unlock_inner(&rw.r_lock)
     }
 }
 
@@ -121,7 +121,7 @@ function (mutable rw: &Rwmutex).unlock() {
     if r >= RWMUTEX_MAX_READERS {
         throw("unlock of unlocked rwmutex")
     }
-    lock(&rw.r_lock)
+    lock_inner(&rw.r_lock)
     while rw.readers.ptr() != nil {
         let mutable reader = rw.readers.ptr()
         rw.readers = reader.schedlink
@@ -130,6 +130,6 @@ function (mutable rw: &Rwmutex).unlock() {
         r -= 1
     }
     rw.reader_pass += r as uint32
-    unlock(&rw.r_lock)
-    unlock(&rw.w_lock)
+    unlock_inner(&rw.r_lock)
+    unlock_inner(&rw.w_lock)
 }

@@ -44,19 +44,19 @@ function convert_dump(in_path: string, out_path: string) -> Error {
         return fmt::errorf("error opening input: %v", err)
     }
     defer in.close()
-    let mutable out: &os::File = nil
-    (out, err) = os::create(out_path)
+    let (mutable out, _re_0_1) = os::create(out_path)
+    err = _re_0_1
     if err != nil {
         return fmt::errorf("error creating output: %v", err)
     }
     defer out.close()
-    let mutable tr: &raw::TextReader = nil
-    (tr, err) = raw::new_text_reader(in)
+    let (mutable tr, _re_1_1) = raw::new_text_reader(in)
+    err = _re_1_1
     if err != nil {
         return fmt::errorf("error creating text reader: %v", err)
     }
-    let mutable tw: &raw::Writer = nil
-    (tw, err) = raw::new_writer(out, tr.version())
+    let (mutable tw, _re_2_1) = raw::new_writer(out, tr.version())
+    err = _re_2_1
     if err != nil {
         return fmt::errorf("error creating raw writer: %v", err)
     }

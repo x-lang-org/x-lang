@@ -49,7 +49,7 @@ struct MethodAlign {
     export align: integer,
 }
 
-let want_aligns = {
+let want_aligns: {string: integer} = {
     "ReturnEmpty": 1,
     "ReturnOnlyUint8": 1,
     "ReturnOnlyUint16": 2,

@@ -37,15 +37,15 @@ export struct DLL {
     export handle: Handle,
 }
 
-//x:linkname load_dll golang.org/x/sys/windows.LoadDLL
+//x:linkname load_dll cmd/vendor/golang.org/x/sys/windows.LoadDLL
 // load_dll loads DLL file into memory.
 // Warning: using LoadDLL without an absolute path name is subject to
 // DLL preloading attacks. To safely load a system DLL, use `new_lazy_system_dll`,
 // or use `load_library_ex` directly.
 export function load_dll(name: string) -> (&DLL, Error) {
     let mutable err: Error = nil
-    let mutable namep: &uint16 = nil
-    (namep, err) = utf16_ptr_from_string(name)
+    let (namep, _re_0_1) = utf16_ptr_from_string(name)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
@@ -57,7 +57,7 @@ export function load_dll(name: string) -> (&DLL, Error) {
     return (d, nil)
 }
 
-//x:linkname must_load_dll golang.org/x/sys/windows.MustLoadDLL
+//x:linkname must_load_dll cmd/vendor/golang.org/x/sys/windows.MustLoadDLL
 // must_load_dll is like LoadDLL but panics if load operation fails.
 export function must_load_dll(name: string) -> &DLL {
     let (d, e) = load_dll(name)
@@ -71,8 +71,8 @@ export function must_load_dll(name: string) -> &DLL {
 // if found. It returns an error if search fails.
 export function (d: &DLL).find_proc(name: string) -> (&Proc, Error) {
     let mutable err: Error = nil
-    let mutable namep: &byte = nil
-    (namep, err) = byte_ptr_from_string(name)
+    let (namep, _re_1_1) = byte_ptr_from_string(name)
+    err = _re_1_1
     if err != nil {
         return (nil, err)
     }
@@ -197,7 +197,7 @@ export function (d: &LazyDLL).new_proc(name: string) -> &LazyProc {
     return &LazyProc { l: d, name: name }
 }
 
-//x:linkname new_lazy_dll golang.org/x/sys/windows.NewLazyDLL
+//x:linkname new_lazy_dll cmd/vendor/golang.org/x/sys/windows.NewLazyDLL
 // new_lazy_dll creates new LazyDLL associated with DLL file.
 // Warning: using NewLazyDLL without an absolute path name is subject to
 // DLL preloading attacks. To safely load a system DLL, use `new_lazy_system_dll`.
@@ -205,7 +205,7 @@ export function new_lazy_dll(name: string) -> &LazyDLL {
     return &LazyDLL { name: name }
 }
 
-//x:linkname new_lazy_system_dll golang.org/x/sys/windows.NewLazySystemDLL
+//x:linkname new_lazy_system_dll cmd/vendor/golang.org/x/sys/windows.NewLazySystemDLL
 // new_lazy_system_dll is like NewLazyDLL, but will only
 // search Windows System directory for the DLL if name is
 // a base name (like "advapi32.dll").
@@ -234,8 +234,8 @@ export function (mutable p: &LazyProc).find() -> Error {
             if e != nil {
                 return e
             }
-            let mutable proc: &Proc = nil
-            (proc, e) = p.l.dll.find_proc(p.name)
+            let (proc, _re_2_1) = p.l.dll.find_proc(p.name)
+            e = _re_2_1
             if e != nil {
                 return e
             }
@@ -272,21 +272,21 @@ export function (mutable p: &LazyProc).call(a: [uintptr]...) -> (uintptr, uintpt
     return p.proc.call(a...)
 }
 
-//x:linkname can_do_search_system32_once golang.org/x/sys/windows.canDoSearchSystem32Once
+//x:linkname can_do_search_system32_once cmd/vendor/golang.org/x/sys/windows.canDoSearchSystem32Once
 let mutable can_do_search_system32_once: struct { export once: sync::Once, v: boolean }
 
-//x:linkname init_can_do_search_system32 golang.org/x/sys/windows.initCanDoSearchSystem32
+//x:linkname init_can_do_search_system32 cmd/vendor/golang.org/x/sys/windows.initCanDoSearchSystem32
 function init_can_do_search_system32() {
     can_do_search_system32_once.v = modkernel32.new_proc("AddDllDirectory").find() == nil
 }
 
-//x:linkname can_do_search_system32 golang.org/x/sys/windows.canDoSearchSystem32
+//x:linkname can_do_search_system32 cmd/vendor/golang.org/x/sys/windows.canDoSearchSystem32
 function can_do_search_system32() -> boolean {
     can_do_search_system32_once.once.do(init_can_do_search_system32)
     return can_do_search_system32_once.v
 }
 
-//x:linkname is_base_name golang.org/x/sys/windows.isBaseName
+//x:linkname is_base_name cmd/vendor/golang.org/x/sys/windows.isBaseName
 function is_base_name(name: string) -> boolean {
     for c in name {
         if c == ':' or c == '/' or c == '\\' {
@@ -296,7 +296,7 @@ function is_base_name(name: string) -> boolean {
     return true
 }
 
-//x:linkname load_library_ex_inner_2 golang.org/x/sys/windows.loadLibraryEx
+//x:linkname load_library_ex_inner_2 cmd/vendor/golang.org/x/sys/windows.loadLibraryEx
 // load_library_ex_inner_2 wraps the Windows LoadLibraryEx function.
 // See https://msdn.microsoft.com/en-us/library/windows/desktop/ms684179(v=vs.85).aspx
 // If name is not an absolute path, LoadLibraryEx searches for the DLL

@@ -863,7 +863,7 @@ function load_mod_file_inner(mutable ld: &Loader, ctx: context::Context, opts: &
         let mutable go_version: string = ""
         let mutable pruning: ModPruning = 0
         let mutable roots: [module_val::Version] = nil
-        let direct = { "go": true }
+        let direct: {string: boolean} = { "go": true }
         if ld.in_workspace_mode() {
             go_version = ld.main_modules.go_version(ld)
             pruning = WORKSPACE
@@ -1120,9 +1120,7 @@ function check_module_path(mod_path: string) {
 // and does nothing for versions that already appear to be canonical.
 // The VersionFixer sets 'fixed' if it ever returns a non-canonical version.
 function fix_version(ld: &Loader, ctx: context::Context, mutable fixed: &boolean) -> modfile::VersionFixer {
-    return function(path: string, mutable vers: string) -> (string, Error) {
-        let resolved: string = ""
-        let mutable err: Error = nil
+    return function(path: string, mutable vers: string) -> (mutable resolved: string, mutable err: Error) {
         defer function() {
             if err == nil and resolved != vers {
                 *fixed = true
@@ -1540,7 +1538,7 @@ function find_workspace_file(mutable dir: string) -> string {
     }
     dir = filepath::clean(dir)
     loop {
-        for wname in ["x.work", "go.work"] {
+        for wname in ([string]) { "x.work", "go.work" } {
             let f = filepath::join(dir, wname)
             {
                 let (fi, err) = fsys::stat(f)
@@ -1782,8 +1780,7 @@ export function update_go_mod_from_reqs(mutable ld: &Loader, ctx: context::Conte
 // In "readonly" and "vendor" modes, commitRequirements returns an error if
 // go.mod or go.sum are out of date in a semantically significant way.
 // In workspace mode, commitRequirements only writes changes to go.work.sum.
-function commit_requirements(mutable ld: &Loader, ctx: context::Context, opts: WriteOpts) -> Error {
-    let mutable err: Error = nil
+function commit_requirements(mutable ld: &Loader, ctx: context::Context, opts: WriteOpts) -> (mutable err: Error) {
     if ld.in_workspace_mode() {
         return ld.fetcher().write_go_sum(ctx, keep_sums(ld, ctx, ld.pkg_loader, ld.requirements, ADD_BUILD_LIST_ZIP_SUMS), must_have_complete_requirements(ld))
     }

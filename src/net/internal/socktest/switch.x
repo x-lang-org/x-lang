@@ -30,7 +30,7 @@ function (mutable sw: &Switch).init() {
 export function (mutable sw: &Switch).stats() -> [Stat] {
     let mutable st: [Stat] = nil
     sw.smu.r_lock()
-    for s in sw.stats_field.values() {
+    for (_, s) in sw.stats_field {
         let ns = *s
         st = st.appending(ns)
     }

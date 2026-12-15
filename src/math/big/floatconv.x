@@ -47,7 +47,7 @@ function (mutable z: &FloatValue).scan_inner(r: io::ByteScanner, base: integer) 
         return (f, b, err)
     }
     let mutable fcount: integer = 0
-    (z.mant, b, fcount, err) = z.mant.scan(r, base, true)
+    (z.mant, b, fcount, err) = z.mant.scan_inner(r, base, true)
     if err != nil {
         return (f, b, err)
     }

@@ -92,7 +92,7 @@ function build_list_inner(targets: [module_val::Version], reqs: Reqs, upgrade: (
         }
         if u != m {
             upgrades[m] = u
-            required = [u].extend(required)
+            required = ([module_val::Version]) { u }.extend(required)
         }
         g.require(m, required)
         mu.unlock()

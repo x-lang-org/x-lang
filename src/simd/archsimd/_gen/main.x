@@ -116,8 +116,8 @@ function do_simdgen() {
         fmt::fprintln(os::stderr, err)
         os::exit(1)
     }
-    let mutable arm_path: string = ""
-    (arm_path, err) = resolve_arm_path(*flag_arm64_path)
+    let (arm_path, _re_0_1) = resolve_arm_path(*flag_arm64_path)
+    err = _re_0_1
     if err != nil {
         fmt::fprintln(os::stderr, err)
         os::exit(1)
@@ -163,8 +163,8 @@ function resolve_goroot() -> (string, Error) {
     if go_root != "" {
         return (go_root, err)
     }
-    let mutable cwd: string = ""
-    (cwd, err) = os::getwd()
+    let (cwd, _re_1_1) = os::getwd()
+    err = _re_1_1
     if err != nil {
         return ("", fmt::errorf("Getwd error: %s", err))
     }
@@ -181,7 +181,7 @@ function resolve_goroot() -> (string, Error) {
 
 function go_run(args: [string]...) {
     let exe = "go"
-    let cmd = exec::command(exe, ["run"].extend(args)...)
+    let cmd = exec::command(exe, ([string]) { "run" }.extend(args)...)
     run(cmd)
 }
 
@@ -202,13 +202,13 @@ function run(mutable cmd: &exec::Cmd) {
 }
 
 function pretty_path(mutable base: string, path: string) -> string {
-    let mutable err: Error = nil
-    (base, err) = filepath::abs(base)
+    let (_re_2_0, mutable err) = filepath::abs(base)
+    base = _re_2_0
     if err != nil {
         return path
     }
-    let mutable p: string = ""
-    (p, err) = filepath::rel(base, path)
+    let (p, _re_3_1) = filepath::rel(base, path)
+    err = _re_3_1
     if err != nil {
         return path
     }

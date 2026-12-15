@@ -281,8 +281,8 @@ function parallel_subtest(info: &types::Info, call: &ast::CallExpr) -> [ast::Stm
         if not ok {
             continue
         }
-        let mutable call: &ast::CallExpr = nil
-        (call, ok) = try_as<&ast::CallExpr>(expr_stmt.x)
+        let (call, _re_0_1) = try_as<&ast::CallExpr>(expr_stmt.x)
+        ok = _re_0_1
         if not ok {
             continue
         }

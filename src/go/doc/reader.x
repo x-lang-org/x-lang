@@ -205,8 +205,8 @@ function (mutable r: &Reader).lookup_type(name: string) -> &NamedType {
 // The function returns the field name.
 function (mutable r: &Reader).record_anonymous_field(mutable parent: &NamedType, field_type: ast::Expr) -> string {
     let mutable fname: string = ""
-    let mutable imp: boolean = false
-    (fname, imp) = base_type_name(field_type)
+    let (_re_0_0, imp) = base_type_name(field_type)
+    fname = _re_0_0
     if parent == nil or imp {
         return fname
     }
@@ -646,7 +646,7 @@ function (mutable r: &Reader).collect_embedded_methods(mset: MethodSet, typ: &Na
     visited[typ] = true
     for (embedded, is_ptr) in typ.embedded {
         let this_embedded_is_ptr = embedded_is_ptr or is_ptr
-        for m in embedded.methods.values() {
+        for (_, m) in embedded.methods {
             if m.level == 0 {
                 mset.add(customize_recv(m, recv_type_name, this_embedded_is_ptr, level))
             }
@@ -777,7 +777,7 @@ function remove_star(s: string) -> string {
 function sorted_funcs(m: MethodSet, all_methods: boolean) -> [&Func] {
     let mutable list = ([&Func])::with_length(m.length())
     let mutable i = 0
-    for m in m.values() {
+    for (_, m) in m {
         when {
             m.decl == nil => {
             }
@@ -809,7 +809,7 @@ export function is_predeclared(s: string) -> boolean {
     return predeclared_types[s] or predeclared_funcs[s] or predeclared_constants[s]
 }
 
-let predeclared_types = {
+let predeclared_types: {string: boolean} = {
     "any": true,
     "bool": true,
     "byte": true,
@@ -834,7 +834,7 @@ let predeclared_types = {
     "uintptr": true,
 }
 
-let predeclared_funcs = {
+let predeclared_funcs: {string: boolean} = {
     "append": true,
     "cap": true,
     "clear": true,
@@ -855,7 +855,7 @@ let predeclared_funcs = {
     "recover": true,
 }
 
-let predeclared_constants = { "false": true, "iota": true, "nil": true, "true": true }
+let predeclared_constants: {string: boolean} = { "false": true, "iota": true, "nil": true, "true": true }
 
 // assumed_package_name returns the assumed package name
 // for a given import path. This is a copy of

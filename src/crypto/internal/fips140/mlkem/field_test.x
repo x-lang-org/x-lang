@@ -87,7 +87,7 @@ export function test_field_mul(mutable t: &testing::T) {
 }
 
 export function test_decompress_compress(mutable t: &testing::T) {
-    for bits in [1, 4, 10] {
+    for bits in (([uint8]) { 1, 4, 10 }) {
         {
             let mutable a = 0 as uint16
             while a < 1 << bits {

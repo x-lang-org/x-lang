@@ -128,8 +128,8 @@ function test_abs_date(t: TestingT) {
                     }
                 }
             }
-            let mutable yday: integer = 0
-            (year, yday) = days.year_yday()
+            let (_re_0_0, yday) = days.year_yday()
+            year = _re_0_0
             year += absolute_years as integer
             if year != want_year or yday != want_yday {
                 t.errorf("days(%d).yearYday() = %v, %v, want %v, %v, ", days, year, yday, want_year, want_yday)
@@ -225,7 +225,7 @@ function test_days_in(t: TestingT) {
 
 //x:linkname test_days_before time.testDaysBefore
 function test_days_before(t: TestingT) {
-    for (m, want) in [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365] {
+    for (m, want) in (([integer]) { 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365 }) {
         let d = days_before((m + 1) as Month)
         if d != want {
             t.errorf("daysBefore(%d) = %d, want %d", m, d, want)

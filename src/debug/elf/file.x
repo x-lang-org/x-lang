@@ -207,8 +207,8 @@ export function open(name: string) -> (&File, Error) {
     if err != nil {
         return (nil, err)
     }
-    let mutable ff: &File = nil
-    (ff, err) = new_file(f)
+    let (mutable ff, _re_0_1) = new_file(f)
+    err = _re_0_1
     if err != nil {
         f.close()
         return (nil, err)
@@ -507,8 +507,8 @@ export function new_file(r: io::ReaderAt) -> (&File, Error) {
     }
     f.sections = ([&Section])::with_capacity(c)
     let mutable names = ([uint32])::with_capacity(c)
-    let mutable shdata: [byte] = nil
-    (shdata, err) = saferio::read_data_at(sr, (shnum as uint64) * (shentsize as uint64), shoff)
+    let (shdata, _re_1_1) = saferio::read_data_at(sr, (shnum as uint64) * (shentsize as uint64), shoff)
+    err = _re_1_1
     if err != nil {
         return (nil, err)
     }
@@ -605,8 +605,8 @@ export function new_file(r: io::ReaderAt) -> (&File, Error) {
     if shstr.section_header.type != SHT_STRTAB {
         return (nil, &FormatError { off: shoff + ((shstrndx * shentsize) as int64), msg: "invalid ELF section name string table type", val: shstr.section_header.type })
     }
-    let mutable shstrtab: [byte] = nil
-    (shstrtab, err) = shstr.data()
+    let (shstrtab, _re_2_1) = shstr.data()
+    err = _re_2_1
     if err != nil {
         return (nil, err)
     }
@@ -653,8 +653,8 @@ function (mutable f: &File).get_symbols32(typ: SectionType) -> ([Symbol], [byte]
     if data.length() % SYM32_SIZE != 0 {
         return (nil, nil, errors::new("length of symbol section is not a multiple of SymSize"))
     }
-    let mutable strdata: [byte] = nil
-    (strdata, err) = f.string_table(symtab_section.section_header.link)
+    let (strdata, _re_3_1) = f.string_table(symtab_section.section_header.link)
+    err = _re_3_1
     if err != nil {
         return (nil, nil, fmt::errorf("cannot load string table section: %w", err))
     }
@@ -697,8 +697,8 @@ function (mutable f: &File).get_symbols64(typ: SectionType) -> ([Symbol], [byte]
     if data.length() % SYM64_SIZE != 0 {
         return (nil, nil, errors::new("length of symbol section is not a multiple of Sym64Size"))
     }
-    let mutable strdata: [byte] = nil
-    (strdata, err) = f.string_table(symtab_section.section_header.link)
+    let (strdata, _re_4_1) = f.string_table(symtab_section.section_header.link)
+    err = _re_4_1
     if err != nil {
         return (nil, nil, fmt::errorf("cannot load string table section: %w", err))
     }
@@ -1232,7 +1232,7 @@ export function (mutable f: &File).dwarf() -> (&dwarf::Data, Error) {
         }
         return (b, nil)
     }
-    let mutable dat = { "abbrev": nil, "info": nil, "str": nil, "line": nil, "ranges": nil }
+    let mutable dat: {string: [byte]} = { "abbrev": nil, "info": nil, "str": nil, "line": nil, "ranges": nil }
     for (i, s) in f.sections {
         let suffix = dwarf_suffix(s)
         if suffix == "" {
@@ -1310,8 +1310,8 @@ export function (mutable f: &File).dynamic_symbols() -> ([Symbol], Error) {
     if err != nil {
         return (nil, err)
     }
-    let mutable has_versions: boolean = false
-    (has_versions, err) = f.gnu_version_init(str)
+    let (has_versions, _re_5_1) = f.gnu_version_init(str)
+    err = _re_5_1
     if err != nil {
         return (nil, err)
     }
@@ -1479,8 +1479,8 @@ export function (mutable f: &File).dynamic_versions() -> ([DynamicVersion], Erro
         if err != nil {
             return (nil, err)
         }
-        let mutable has_versions: boolean = false
-        (has_versions, err) = f.gnu_version_init(str)
+        let (has_versions, _re_6_1) = f.gnu_version_init(str)
+        err = _re_6_1
         if err != nil {
             return (nil, err)
         }
@@ -1554,8 +1554,8 @@ export function (mutable f: &File).dynamic_version_needs() -> ([DynamicVersionNe
         if err != nil {
             return (nil, err)
         }
-        let mutable has_versions: boolean = false
-        (has_versions, err) = f.gnu_version_init(str)
+        let (has_versions, _re_7_1) = f.gnu_version_init(str)
+        err = _re_7_1
         if err != nil {
             return (nil, err)
         }
@@ -1656,8 +1656,8 @@ export function (mutable f: &File).dyn_string(tag: DynTag) -> ([string], Error) 
     if d.length() % dyn_size != 0 {
         return (nil, errors::new("length of dynamic section is not a multiple of dynamic entry size"))
     }
-    let mutable str: [byte] = nil
-    (str, err) = f.string_table(ds.section_header.link)
+    let (str, _re_8_1) = f.string_table(ds.section_header.link)
+    err = _re_8_1
     if err != nil {
         return (nil, err)
     }

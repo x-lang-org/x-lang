@@ -9,7 +9,6 @@ import math
 import math.rand
 import runtime as .
 import testing
-import unsafe as _
 
 // turn uint64 op into float64 op
 function fop(f: (uint64, uint64) -> uint64) -> (float, float) -> float {
@@ -36,15 +35,8 @@ function div(x: float, y: float) -> float {
     return x / y
 }
 
-//x:linkname test_float64 runtime.TestFloat64
 export function test_float64(t: &testing::T) {
-    let base = [
-        0, math::copysign(0, -1), -1, 1, math::nan(), math::inf(+1), math::inf(-1), 0.1, 1.5,
-        1.9999999999999998, 1.3333333333333333, 1.1428571428571428, 1.112536929253601e-308,
-        -2.662107816930723e-301, 2.662107858822336e-301, 2, 4, 8, 16, 32, 64, 128, 256, 3, 12,
-        1234, 123456, -0.1, -1.5, -1.9999999999999998, -1.3333333333333333, -1.1428571428571428,
-        -2, -3, 1e-200, 1e-300, 1e-310, 5e-324, 1e-105, 1e-305, 1e+200, 1e+306, 1e+307, 1e+308
-    ]
+    let base = ([float]) { 0, math::copysign(0, -1), -1, 1, math::nan(), math::inf(+1), math::inf(-1), 0.1, 1.5, 1.9999999999999998, 1.3333333333333333, 1.1428571428571428, 1.112536929253601e-308, -2.662107816930723e-301, 2.662107858822336e-301, 2, 4, 8, 16, 32, 64, 128, 256, 3, 12, 1234, 123456, -0.1, -1.5, -1.9999999999999998, -1.3333333333333333, -1.1428571428571428, -2, -3, 1e-200, 1e-300, 1e-310, 5e-324, 1e-105, 1e-305, 1e+200, 1e+306, 1e+307, 1e+308 }
     let mutable all = ([float])::with_length(200)
     all.copy_from(base)
     {

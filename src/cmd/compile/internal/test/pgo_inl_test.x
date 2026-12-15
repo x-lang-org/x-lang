@@ -50,7 +50,7 @@ function test_pgo_intended_inlining_inner(mutable t: &testing::T, dir: string, p
     const PKG = "example.com/pgo/inline"
     let want = ["(*BS).NS"]
     let want_not = ["A", "benchmarkB"]
-    let must = { "(*BS).NS": true }
+    let must: {string: boolean} = { "(*BS).NS": true }
     let mutable not_inlined_reason = ({string: string})::new()
     for fname in want {
         let full_name = PKG + "." + fname
@@ -145,7 +145,7 @@ export function test_pgo_intended_inlining(mutable t: &testing::T) {
     }
     let src_dir = filepath::join(wd, "testdata/pgo/inline")
     let dir = t.temp_dir()
-    for file in ["inline_hot.go", "inline_hot_test.go", PROF_FILE] {
+    for file in (([string]) { "inline_hot.go", "inline_hot_test.go", PROF_FILE }) {
         {
             let err = copy_file(filepath::join(dir, file), filepath::join(src_dir, file))
             if err != nil {
@@ -165,7 +165,7 @@ export function test_pgo_preprocess_inlining(mutable t: &testing::T) {
     }
     let src_dir = filepath::join(wd, "testdata/pgo/inline")
     let dir = t.temp_dir()
-    for file in ["inline_hot.go", "inline_hot_test.go", PRE_PROF_FILE] {
+    for file in (([string]) { "inline_hot.go", "inline_hot_test.go", PRE_PROF_FILE }) {
         {
             let err = copy_file(filepath::join(dir, file), filepath::join(src_dir, file))
             if err != nil {
@@ -185,7 +185,7 @@ export function test_pgo_intended_inlining_shifted_lines(mutable t: &testing::T)
     }
     let src_dir = filepath::join(wd, "testdata/pgo/inline")
     let dir = t.temp_dir()
-    for file in ["inline_hot_test.go", PROF_FILE] {
+    for file in (([string]) { "inline_hot_test.go", PROF_FILE }) {
         {
             let err = copy_file(filepath::join(dir, file), filepath::join(src_dir, file))
             if err != nil {
@@ -193,14 +193,14 @@ export function test_pgo_intended_inlining_shifted_lines(mutable t: &testing::T)
             }
         }
     }
-    let mutable src: &os::File = nil
-    (src, err) = os::open(filepath::join(src_dir, "inline_hot.go"))
+    let (mutable src, _re_0_1) = os::open(filepath::join(src_dir, "inline_hot.go"))
+    err = _re_0_1
     if err != nil {
         t.fatalf("error opening src inline_hot.go: %v", err)
     }
     defer src.close()
-    let mutable dst: &os::File = nil
-    (dst, err) = os::create(filepath::join(dir, "inline_hot.go"))
+    let (mutable dst, _re_1_1) = os::create(filepath::join(dir, "inline_hot.go"))
+    err = _re_1_1
     if err != nil {
         t.fatalf("error creating dst inline_hot.go: %v", err)
     }
@@ -225,7 +225,7 @@ export function test_pgo_intended_inlining_shifted_lines(mutable t: &testing::T)
 // will not fail. All it should care about is that the sample type is either
 // CPU nanoseconds or samples count, whichever it finds first.
 export function test_pgo_single_index(mutable t: &testing::T) {
-    for tc in [struct { original_index: integer } { original_index: 0 }, struct { original_index: integer } { original_index: 1 }] {
+    for tc in (([struct { original_index: integer }]) { struct { original_index: integer } { original_index: 0 }, struct { original_index: integer } { original_index: 1 } }) {
         t.run(fmt::sprintf("originalIndex=%d", tc.original_index), function(mutable t: &testing::T) {
             let (wd, mutable err) = os::getwd()
             if err != nil {
@@ -233,14 +233,14 @@ export function test_pgo_single_index(mutable t: &testing::T) {
             }
             let src_dir = filepath::join(wd, "testdata/pgo/inline")
             let dir = t.temp_dir()
-            let mutable original_pprof_file: &os::File = nil
-            (original_pprof_file, err) = os::open(filepath::join(src_dir, PROF_FILE))
+            let (mutable original_pprof_file, _re_2_1) = os::open(filepath::join(src_dir, PROF_FILE))
+            err = _re_2_1
             if err != nil {
                 t.fatalf("error opening %v: %v", PROF_FILE, err)
             }
             defer original_pprof_file.close()
-            let mutable p: &profile::Profile = nil
-            (p, err) = profile::parse(original_pprof_file)
+            let (mutable p, _re_3_1) = profile::parse(original_pprof_file)
+            err = _re_3_1
             if err != nil {
                 t.fatalf("error parsing %v: %v", PROF_FILE, err)
             }
@@ -248,8 +248,8 @@ export function test_pgo_single_index(mutable t: &testing::T) {
             for s in p.sample {
                 s.value = [s.value[tc.original_index]]
             }
-            let mutable modified_pprof_file: &os::File = nil
-            (modified_pprof_file, err) = os::create(filepath::join(dir, PROF_FILE))
+            let (mutable modified_pprof_file, _re_4_1) = os::create(filepath::join(dir, PROF_FILE))
+            err = _re_4_1
             if err != nil {
                 t.fatalf("error creating %v: %v", PROF_FILE, err)
             }
@@ -260,7 +260,7 @@ export function test_pgo_single_index(mutable t: &testing::T) {
                     t.fatalf("error writing %v: %v", PROF_FILE, err)
                 }
             }
-            for file in ["inline_hot.go", "inline_hot_test.go"] {
+            for file in (([string]) { "inline_hot.go", "inline_hot_test.go" }) {
                 {
                     let err = copy_file(filepath::join(dir, file), filepath::join(src_dir, file))
                     if err != nil {
@@ -279,8 +279,8 @@ function copy_file(dst: string, src: string) -> Error {
         return err
     }
     defer s.close()
-    let mutable d: &os::File = nil
-    (d, err) = os::create(dst)
+    let (mutable d, _re_5_1) = os::create(dst)
+    err = _re_5_1
     if err != nil {
         return err
     }
@@ -300,7 +300,7 @@ export function test_pgo_hash(mutable t: &testing::T) {
     }
     let src_dir = filepath::join(wd, "testdata/pgo/inline")
     let dir = t.temp_dir()
-    for file in ["inline_hot.go", "inline_hot_test.go", PROF_FILE] {
+    for file in (([string]) { "inline_hot.go", "inline_hot_test.go", PROF_FILE }) {
         {
             let err = copy_file(filepath::join(dir, file), filepath::join(src_dir, file))
             if err != nil {
@@ -337,14 +337,14 @@ export function test_pgo_zero_values(mutable t: &testing::T) {
     }
     let src_dir = filepath::join(wd, "testdata/pgo/inline")
     let dir = t.temp_dir()
-    let mutable original_pprof_file: &os::File = nil
-    (original_pprof_file, err) = os::open(filepath::join(src_dir, PROF_FILE))
+    let (mutable original_pprof_file, _re_6_1) = os::open(filepath::join(src_dir, PROF_FILE))
+    err = _re_6_1
     if err != nil {
         t.fatalf("error opening %v: %v", PROF_FILE, err)
     }
     defer original_pprof_file.close()
-    let mutable p: &profile::Profile = nil
-    (p, err) = profile::parse(original_pprof_file)
+    let (mutable p, _re_7_1) = profile::parse(original_pprof_file)
+    err = _re_7_1
     if err != nil {
         t.fatalf("error parsing %v: %v", PROF_FILE, err)
     }
@@ -353,8 +353,8 @@ export function test_pgo_zero_values(mutable t: &testing::T) {
             s.value[i] = 0
         }
     }
-    let mutable empty_prof: &os::File = nil
-    (empty_prof, err) = os::create(filepath::join(dir, PROF_FILE))
+    let (mutable empty_prof, _re_8_1) = os::create(filepath::join(dir, PROF_FILE))
+    err = _re_8_1
     if err != nil {
         t.fatalf("error creating %v: %v", PROF_FILE, err)
     }
@@ -365,7 +365,7 @@ export function test_pgo_zero_values(mutable t: &testing::T) {
             t.fatalf("error writing %v: %v", PROF_FILE, err)
         }
     }
-    for file in ["inline_hot.go", "inline_hot_test.go"] {
+    for file in (([string]) { "inline_hot.go", "inline_hot_test.go" }) {
         {
             let err = copy_file(filepath::join(dir, file), filepath::join(src_dir, file))
             if err != nil {

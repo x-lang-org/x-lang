@@ -56,9 +56,9 @@ import unsafe
 // in the bitmap at once. It is 4MB on most platforms, except on Wasm it is 512KB.
 // We use a smaller chuck size on Wasm for the same reason as the smaller arena
 // size (see heapArenaBytes).
-const PALLOC_CHUNK_PAGES = 1 << LOG_PALLOC_CHUNK_PAGES
+const PALLOC_CHUNK_PAGES_inner = 1 << LOG_PALLOC_CHUNK_PAGES
 
-const PALLOC_CHUNK_BYTES = PALLOC_CHUNK_PAGES * PAGE_SIZE_inner
+const PALLOC_CHUNK_BYTES = PALLOC_CHUNK_PAGES_inner * PAGE_SIZE_inner_2
 
 const LOG_PALLOC_CHUNK_PAGES = 9 * (1 - goarch::IS_WASM) + 6 * goarch::IS_WASM
 
@@ -102,18 +102,18 @@ function max_search_addr() -> OffAddr {
 // Represents an index into the leaf level of the radix tree.
 // Similar to arenaIndex, except instead of arenas, it divides the address
 // space into chunks.
-type ChunkIdx = uint
+type ChunkIdx_inner = uint
 
 //x:linkname chunk_index runtime.chunkIndex
 // chunk_index returns the global index of the palloc chunk containing the
 // pointer p.
-function chunk_index(p: uintptr) -> ChunkIdx {
-    return ((p - ARENA_BASE_OFFSET) / PALLOC_CHUNK_BYTES) as ChunkIdx
+function chunk_index(p: uintptr) -> ChunkIdx_inner {
+    return ((p - ARENA_BASE_OFFSET) / PALLOC_CHUNK_BYTES) as ChunkIdx_inner
 }
 
 //x:linkname chunk_base runtime.chunkBase
 // chunk_base returns the base address of the palloc chunk at index ci.
-function chunk_base(ci: ChunkIdx) -> uintptr {
+function chunk_base(ci: ChunkIdx_inner) -> uintptr {
     return (ci as uintptr) * PALLOC_CHUNK_BYTES + ARENA_BASE_OFFSET
 }
 
@@ -121,11 +121,11 @@ function chunk_base(ci: ChunkIdx) -> uintptr {
 // chunk_page_index computes the index of the page that contains p,
 // relative to the chunk which contains p.
 function chunk_page_index(p: uintptr) -> uint {
-    return (p % PALLOC_CHUNK_BYTES / PAGE_SIZE_inner) as uint
+    return (p % PALLOC_CHUNK_BYTES / PAGE_SIZE_inner_2) as uint
 }
 
 // ChunkIdx.l1 returns the index into the first level of (*pageAlloc).chunks.
-function (i: ChunkIdx).l1() -> uint {
+function (i: ChunkIdx_inner).l1() -> uint {
     if PALLOC_CHUNKS_L1_BITS == 0 {
         return 0
     } else {
@@ -134,7 +134,7 @@ function (i: ChunkIdx).l1() -> uint {
 }
 
 // ChunkIdx.l2 returns the index into the second level of (*pageAlloc).chunks.
-function (i: ChunkIdx).l2() -> uint {
+function (i: ChunkIdx_inner).l2() -> uint {
     if PALLOC_CHUNKS_L1_BITS == 0 {
         return i as uint
     } else {
@@ -175,32 +175,32 @@ function addrs_to_summary_range(level: integer, base: uintptr, limit: uintptr) -
 // and hi is exclusive, and so aligns them down and up respectively.
 function block_align_summary_range(level: integer, lo: integer, hi: integer) -> (integer, integer) {
     let e = (1 as uintptr) << level_bits[level]
-    return (align_down(lo as uintptr, e) as integer, align_up(hi as uintptr, e) as integer)
+    return (align_down(lo as uintptr, e) as integer, align_up_inner(hi as uintptr, e) as integer)
 }
 
-struct PageAlloc {
-    summary: [[PallocSum]; SUMMARY_LEVELS],
-    chunks: [&[PallocData; 1 << PALLOC_CHUNKS_L2_BITS]; 1 << PALLOC_CHUNKS_L1_BITS],
+struct PageAlloc_inner {
+    summary: [[PallocSum_inner]; SUMMARY_LEVELS],
+    chunks: [&[PallocData_inner; 1 << PALLOC_CHUNKS_L2_BITS]; 1 << PALLOC_CHUNKS_L1_BITS],
     search_addr: OffAddr,
-    start: ChunkIdx,
-    end: ChunkIdx,
-    in_use: AddrRanges,
-    scav: struct { index: ScavengeIndex, released_bg: atomic::Uintptr, released_eager: atomic::Uintptr },
-    mheap_lock: &Mutex,
+    start: ChunkIdx_inner,
+    end: ChunkIdx_inner,
+    in_use_field: AddrRanges_inner,
+    scav: struct { index: ScavengeIndex_inner, released_bg: atomic::Uintptr, released_eager: atomic::Uintptr },
+    mheap_lock: &Mutex_inner,
     sys_stat: &SysMemStat,
     summary_mapped_ready: uintptr,
     chunk_huge_pages: boolean,
     test: boolean,
 }
 
-function (mutable p: &PageAlloc).init(mheap_lock: &Mutex, sys_stat: &SysMemStat, test: boolean) {
+function (mutable p: &PageAlloc_inner).init(mheap_lock: &Mutex_inner, sys_stat: &SysMemStat, test: boolean) {
     if level_log_pages[0] > LOG_MAX_PACKED_VALUE {
         print("runtime: root level max pages = ", 1 << level_log_pages[0], "\n")
         print("runtime: summary max pages = ", MAX_PACKED_VALUE, "\n")
         throw("root level max pages doesn't fit in summary")
     }
     p.sys_stat = sys_stat
-    p.in_use.init(sys_stat)
+    p.in_use_field.init(sys_stat)
     p.sys_init(test)
     p.search_addr = max_search_addr()
     p.mheap_lock = mheap_lock
@@ -210,7 +210,7 @@ function (mutable p: &PageAlloc).init(mheap_lock: &Mutex, sys_stat: &SysMemStat,
 
 // PageAlloc.try_chunk_of returns the bitmap data for the given chunk.
 // Returns nil if the chunk data has not been mapped.
-function (p: &PageAlloc).try_chunk_of(ci: ChunkIdx) -> &PallocData {
+function (p: &PageAlloc_inner).try_chunk_of(ci: ChunkIdx_inner) -> &PallocData_inner {
     let mutable l2 = p.chunks[ci.l1()]
     if l2 == nil {
         return nil
@@ -220,16 +220,16 @@ function (p: &PageAlloc).try_chunk_of(ci: ChunkIdx) -> &PallocData {
 
 // PageAlloc.chunk_of returns the chunk at the given chunk index.
 // The chunk index must be valid or this method may throw.
-function (mutable p: &PageAlloc).chunk_of(ci: ChunkIdx) -> &PallocData {
+function (mutable p: &PageAlloc_inner).chunk_of(ci: ChunkIdx_inner) -> &PallocData_inner {
     return &p.chunks[ci.l1()][ci.l2()]
 }
 
 // PageAlloc.grow sets up the metadata for the address range [base, base+size).
 // It may allocate metadata, in which case *p.sysStat will be updated.
 // p.mheapLock must be held.
-function (mutable p: &PageAlloc).grow(mutable base: uintptr, size: uintptr) {
+function (mutable p: &PageAlloc_inner).grow(mutable base: uintptr, size: uintptr) {
     assert_lock_held(p.mheap_lock)
-    let limit = align_up(base + size, PALLOC_CHUNK_BYTES)
+    let limit = align_up_inner(base + size, PALLOC_CHUNK_BYTES)
     base = align_down(base, PALLOC_CHUNK_BYTES)
     p.sys_grow(base, limit)
     p.summary_mapped_ready += p.scav.index.grow(base, limit, p.sys_stat)
@@ -242,7 +242,7 @@ function (mutable p: &PageAlloc).grow(mutable base: uintptr, size: uintptr) {
     if end > p.end {
         p.end = end
     }
-    p.in_use.add(make_addr_range(base, limit))
+    p.in_use_field.add(make_addr_range_inner(base, limit))
     {
         let b = OffAddr { a: base }
         if b.less_than(p.search_addr) {
@@ -268,11 +268,11 @@ function (mutable p: &PageAlloc).grow(mutable base: uintptr, size: uintptr) {
                 }
                 *((&p.chunks[c.l1()]) as unsafe::Pointer as &uintptr) = r as uintptr
             }
-            p.chunk_of(c).scavenged.set_range(0, PALLOC_CHUNK_PAGES)
+            p.chunk_of(c).scavenged_field.set_range(0, PALLOC_CHUNK_PAGES_inner)
             c += 1
         }
     }
-    p.update(base, size / PAGE_SIZE_inner, true, false)
+    p.update(base, size / PAGE_SIZE_inner_2, true, false)
 }
 
 // PageAlloc.enable_chunk_huge_pages enables huge pages for the chunk bitmap mappings (disabled by default).
@@ -283,18 +283,18 @@ function (mutable p: &PageAlloc).grow(mutable base: uintptr, size: uintptr) {
 // the heap lock.
 // Must be called on the system stack because it acquires the heap lock.
 //x:systemstack
-function (mutable p: &PageAlloc).enable_chunk_huge_pages() {
-    lock(&mheap_.lock)
+function (mutable p: &PageAlloc_inner).enable_chunk_huge_pages() {
+    lock_inner(&mheap_.lock)
     if p.chunk_huge_pages {
-        unlock(&mheap_.lock)
+        unlock_inner(&mheap_.lock)
         return
     }
     p.chunk_huge_pages = true
-    let mutable in_use = AddrRanges {}
+    let mutable in_use = AddrRanges_inner {}
     in_use.sys_stat = p.sys_stat
-    p.in_use.clone_into(&in_use)
-    unlock(&mheap_.lock)
-    for r in p.in_use.ranges {
+    p.in_use_field.clone_into(&in_use)
+    unlock_inner(&mheap_.lock)
+    for r in p.in_use_field.ranges {
         {
             let mutable i = chunk_index(r.base.addr()).l1()
             while i < chunk_index(r.limit.addr() - 1).l1() {
@@ -311,21 +311,21 @@ function (mutable p: &PageAlloc).enable_chunk_huge_pages() {
 // a contiguous allocation or free between addr and addr+npages. alloc indicates
 // whether the operation performed was an allocation or a free.
 // p.mheapLock must be held.
-function (mutable p: &PageAlloc).update(base: uintptr, npages: uintptr, contig: boolean, alloc: boolean) {
+function (mutable p: &PageAlloc_inner).update(base: uintptr, npages: uintptr, contig: boolean, alloc: boolean) {
     assert_lock_held(p.mheap_lock)
-    let limit = base + npages * PAGE_SIZE_inner - 1
+    let limit = base + npages * PAGE_SIZE_inner_2 - 1
     let sc = chunk_index(base)
     let ec = chunk_index(limit)
     if sc == ec {
         let x = p.summary[p.summary.length() - 1][sc]
-        let y = p.chunk_of(sc).palloc_bits.summarize()
+        let y = p.chunk_of(sc).palloc_bits_field.summarize()
         if x == y {
             return
         }
         p.summary[p.summary.length() - 1][sc] = y
     } else if contig {
         let mutable summary = p.summary[p.summary.length() - 1]
-        summary[sc] = p.chunk_of(sc).palloc_bits.summarize()
+        summary[sc] = p.chunk_of(sc).palloc_bits_field.summarize()
         let mutable whole = p.summary[p.summary.length() - 1][sc + 1..<ec]
         if alloc {
             whole.clear()
@@ -334,13 +334,13 @@ function (mutable p: &PageAlloc).update(base: uintptr, npages: uintptr, contig: 
                 whole[i] = FREE_CHUNK_SUM
             }
         }
-        summary[ec] = p.chunk_of(ec).palloc_bits.summarize()
+        summary[ec] = p.chunk_of(ec).palloc_bits_field.summarize()
     } else {
         let mutable summary = p.summary[p.summary.length() - 1]
         {
             let mutable c = sc
             while c <= ec {
-                summary[c] = p.chunk_of(c).palloc_bits.summarize()
+                summary[c] = p.chunk_of(c).palloc_bits_field.summarize()
                 c += 1
             }
         }
@@ -377,9 +377,9 @@ function (mutable p: &PageAlloc).update(base: uintptr, npages: uintptr, contig: 
 // Returns the amount of scavenged memory in bytes present in the
 // allocated range.
 // p.mheapLock must be held.
-function (mutable p: &PageAlloc).alloc_range(base: uintptr, npages: uintptr) -> uintptr {
+function (mutable p: &PageAlloc_inner).alloc_range(base: uintptr, npages: uintptr) -> uintptr {
     assert_lock_held(p.mheap_lock)
-    let limit = base + npages * PAGE_SIZE_inner - 1
+    let limit = base + npages * PAGE_SIZE_inner_2 - 1
     let sc = chunk_index(base)
     let ec = chunk_index(limit)
     let si = chunk_page_index(base)
@@ -387,31 +387,31 @@ function (mutable p: &PageAlloc).alloc_range(base: uintptr, npages: uintptr) -> 
     let mutable scav = 0 as uint
     if sc == ec {
         let mutable chunk = p.chunk_of(sc)
-        scav += chunk.scavenged.popcnt_range(si, ei + 1 - si)
-        chunk.alloc_range(si, ei + 1 - si)
+        scav += chunk.scavenged_field.popcnt_range_inner(si, ei + 1 - si)
+        chunk.alloc_range_inner(si, ei + 1 - si)
         p.scav.index.alloc(sc, ei + 1 - si)
     } else {
         let mutable chunk = p.chunk_of(sc)
-        scav += chunk.scavenged.popcnt_range(si, PALLOC_CHUNK_PAGES - si)
-        chunk.alloc_range(si, PALLOC_CHUNK_PAGES - si)
-        p.scav.index.alloc(sc, PALLOC_CHUNK_PAGES - si)
+        scav += chunk.scavenged_field.popcnt_range_inner(si, PALLOC_CHUNK_PAGES_inner - si)
+        chunk.alloc_range_inner(si, PALLOC_CHUNK_PAGES_inner - si)
+        p.scav.index.alloc(sc, PALLOC_CHUNK_PAGES_inner - si)
         {
             let mutable c = sc + 1
             while c < ec {
                 let mutable chunk = p.chunk_of(c)
-                scav += chunk.scavenged.popcnt_range(0, PALLOC_CHUNK_PAGES)
+                scav += chunk.scavenged_field.popcnt_range_inner(0, PALLOC_CHUNK_PAGES_inner)
                 chunk.alloc_all()
-                p.scav.index.alloc(c, PALLOC_CHUNK_PAGES)
+                p.scav.index.alloc(c, PALLOC_CHUNK_PAGES_inner)
                 c += 1
             }
         }
         chunk = p.chunk_of(ec)
-        scav += chunk.scavenged.popcnt_range(0, ei + 1)
-        chunk.alloc_range(0, ei + 1)
+        scav += chunk.scavenged_field.popcnt_range_inner(0, ei + 1)
+        chunk.alloc_range_inner(0, ei + 1)
         p.scav.index.alloc(ec, ei + 1)
     }
     p.update(base, npages, true, true)
-    return (scav as uintptr) * PAGE_SIZE_inner
+    return (scav as uintptr) * PAGE_SIZE_inner_2
 }
 
 // PageAlloc.find_mapped_addr returns the smallest mapped offAddr that is
@@ -419,11 +419,11 @@ function (mutable p: &PageAlloc).alloc_range(base: uintptr, npages: uintptr) -> 
 // returned. If addr is higher than any mapped region, then
 // it returns maxOffAddr.
 // p.mheapLock must be held.
-function (mutable p: &PageAlloc).find_mapped_addr(addr: OffAddr) -> OffAddr {
+function (mutable p: &PageAlloc_inner).find_mapped_addr(addr: OffAddr) -> OffAddr {
     assert_lock_held(p.mheap_lock)
     let ai = arena_index(addr.addr())
     if p.test or mheap_.arenas[ai.l1()] == nil or mheap_.arenas[ai.l1()][ai.l2()] == nil {
-        let (v_addr, ok) = p.in_use.find_addr_greater_equal(addr.addr())
+        let (v_addr, ok) = p.in_use_field.find_addr_greater_equal(addr.addr())
         if ok {
             return OffAddr { a: v_addr }
         } else {
@@ -444,7 +444,7 @@ function (mutable p: &PageAlloc).find_mapped_addr(addr: OffAddr) -> OffAddr {
 // Returns a base address of 0 on failure, in which case the candidate
 // searchAddr returned is invalid and must be ignored.
 // p.mheapLock must be held.
-function (mutable p: &PageAlloc).find(npages: uintptr) -> (uintptr, OffAddr) {
+function (mutable p: &PageAlloc_inner).find(npages: uintptr) -> (uintptr, OffAddr) {
     assert_lock_held(p.mheap_lock)
     let mutable i = 0
     let mutable first_free = struct { base: OffAddr, bound: OffAddr } { base: min_off_addr, bound: max_off_addr }
@@ -458,7 +458,7 @@ function (mutable p: &PageAlloc).find(npages: uintptr) -> (uintptr, OffAddr) {
             throw("range partially overlaps")
         }
     }
-    let mutable last_sum = pack_palloc_sum(0, 0, 0)
+    let mutable last_sum = pack_palloc_sum_inner(0, 0, 0)
     let mutable last_sum_idx = -1
     label 'next_level:
     let mutable l = 0
@@ -485,7 +485,7 @@ function (mutable p: &PageAlloc).find(npages: uintptr) -> (uintptr, OffAddr) {
                     j += 1
                     continue
                 }
-                found_free(level_index_to_off_addr(l, i + j), ((1 as uintptr) << log_max_pages) * PAGE_SIZE_inner)
+                found_free(level_index_to_off_addr(l, i + j), ((1 as uintptr) << log_max_pages) * PAGE_SIZE_inner_2)
                 let s = sum.start()
                 if size + s >= npages as uint {
                     if size == 0 {
@@ -512,7 +512,7 @@ function (mutable p: &PageAlloc).find(npages: uintptr) -> (uintptr, OffAddr) {
             }
         }
         if size >= npages as uint {
-            let addr = level_index_to_off_addr(l, i).add((base as uintptr) * PAGE_SIZE_inner).addr()
+            let addr = level_index_to_off_addr(l, i).add((base as uintptr) * PAGE_SIZE_inner_2).addr()
             return (addr, p.find_mapped_addr(first_free.base))
         }
         if l == 0 {
@@ -533,21 +533,21 @@ function (mutable p: &PageAlloc).find(npages: uintptr) -> (uintptr, OffAddr) {
         throw("bad summary data")
         l += 1
     }
-    let ci = i as ChunkIdx
-    let (j, search_idx) = p.chunk_of(ci).palloc_bits.find(npages, 0)
+    let ci = i as ChunkIdx_inner
+    let (j, search_idx) = p.chunk_of(ci).palloc_bits_field.find(npages, 0)
     if j == ~(0 as uint) {
         let sum = p.summary[p.summary.length() - 1][i]
         print("runtime: summary[", p.summary.length() - 1, "][", i, "] = (", sum.start(), ", ", sum.max(), ", ", sum.end(), ")\n")
         print("runtime: npages = ", npages, "\n")
         throw("bad summary data")
     }
-    let addr = chunk_base(ci) + (j as uintptr) * PAGE_SIZE_inner
-    let search_addr = chunk_base(ci) + (search_idx as uintptr) * PAGE_SIZE_inner
+    let addr = chunk_base(ci) + (j as uintptr) * PAGE_SIZE_inner_2
+    let search_addr = chunk_base(ci) + (search_idx as uintptr) * PAGE_SIZE_inner_2
     found_free(OffAddr { a: search_addr }, chunk_base(ci + 1) - search_addr)
     return (addr, p.find_mapped_addr(first_free.base))
 }
 
-// PageAlloc.alloc allocates npages worth of memory from the page heap, returning the base
+// PageAlloc.alloc_inner allocates npages worth of memory from the page heap, returning the base
 // address for the allocation and the amount of scavenged memory in bytes
 // contained in the region [base address, base address + npages*pageSize).
 // Returns a 0 base address on failure, in which case other returned values
@@ -555,7 +555,7 @@ function (mutable p: &PageAlloc).find(npages: uintptr) -> (uintptr, OffAddr) {
 // p.mheapLock must be held.
 // Must run on the system stack because p.mheapLock must be held.
 //x:systemstack
-function (mutable p: &PageAlloc).alloc(npages: uintptr) -> (uintptr, uintptr) {
+function (mutable p: &PageAlloc_inner).alloc_inner(npages: uintptr) -> (uintptr, uintptr) {
     let mutable addr: uintptr = 0
     let mutable scav: uintptr = 0
     assert_lock_held(p.mheap_lock)
@@ -563,19 +563,19 @@ function (mutable p: &PageAlloc).alloc(npages: uintptr) -> (uintptr, uintptr) {
         return (0, 0)
     }
     let mutable search_addr = min_off_addr
-    if PALLOC_CHUNK_PAGES - chunk_page_index(p.search_addr.addr()) >= npages as uint {
+    if PALLOC_CHUNK_PAGES_inner - chunk_page_index(p.search_addr.addr()) >= npages as uint {
         let i = chunk_index(p.search_addr.addr())
         {
             let max = p.summary[p.summary.length() - 1][i].max()
             if max >= npages as uint {
-                let (j, search_idx) = p.chunk_of(i).palloc_bits.find(npages, chunk_page_index(p.search_addr.addr()))
+                let (j, search_idx) = p.chunk_of(i).palloc_bits_field.find(npages, chunk_page_index(p.search_addr.addr()))
                 if j == ~(0 as uint) {
                     print("runtime: max = ", max, ", npages = ", npages, "\n")
                     print("runtime: searchIdx = ", chunk_page_index(p.search_addr.addr()), ", p.searchAddr = ", p.search_addr.addr() as Hex, "\n")
                     throw("bad summary data")
                 }
-                addr = chunk_base(i) + (j as uintptr) * PAGE_SIZE_inner
-                search_addr = OffAddr { a: chunk_base(i) + (search_idx as uintptr) * PAGE_SIZE_inner }
+                addr = chunk_base(i) + (j as uintptr) * PAGE_SIZE_inner_2
+                search_addr = OffAddr { a: chunk_base(i) + (search_idx as uintptr) * PAGE_SIZE_inner_2 }
                 jump 'found
             }
         }
@@ -595,11 +595,11 @@ function (mutable p: &PageAlloc).alloc(npages: uintptr) -> (uintptr, uintptr) {
     return (addr, scav)
 }
 
-// PageAlloc.free returns npages worth of memory starting at base back to the page heap.
+// PageAlloc.free_inner returns npages worth of memory starting at base back to the page heap.
 // p.mheapLock must be held.
 // Must run on the system stack because p.mheapLock must be held.
 //x:systemstack
-function (mutable p: &PageAlloc).free(base: uintptr, npages: uintptr) {
+function (mutable p: &PageAlloc_inner).free_inner(base: uintptr, npages: uintptr) {
     assert_lock_held(p.mheap_lock)
     {
         let b = OffAddr { a: base }
@@ -607,11 +607,11 @@ function (mutable p: &PageAlloc).free(base: uintptr, npages: uintptr) {
             p.search_addr = b
         }
     }
-    let limit = base + npages * PAGE_SIZE_inner - 1
+    let limit = base + npages * PAGE_SIZE_inner_2 - 1
     if npages == 1 {
         let i = chunk_index(base)
         let pi = chunk_page_index(base)
-        p.chunk_of(i).palloc_bits.free1(pi)
+        p.chunk_of(i).palloc_bits_field.free1(pi)
         p.scav.index.free(i, pi, 1)
     } else {
         let sc = chunk_index(base)
@@ -619,20 +619,20 @@ function (mutable p: &PageAlloc).free(base: uintptr, npages: uintptr) {
         let si = chunk_page_index(base)
         let ei = chunk_page_index(limit)
         if sc == ec {
-            p.chunk_of(sc).palloc_bits.free(si, ei + 1 - si)
+            p.chunk_of(sc).palloc_bits_field.free(si, ei + 1 - si)
             p.scav.index.free(sc, si, ei + 1 - si)
         } else {
-            p.chunk_of(sc).palloc_bits.free(si, PALLOC_CHUNK_PAGES - si)
-            p.scav.index.free(sc, si, PALLOC_CHUNK_PAGES - si)
+            p.chunk_of(sc).palloc_bits_field.free(si, PALLOC_CHUNK_PAGES_inner - si)
+            p.scav.index.free(sc, si, PALLOC_CHUNK_PAGES_inner - si)
             {
                 let mutable c = sc + 1
                 while c < ec {
-                    p.chunk_of(c).palloc_bits.free_all()
-                    p.scav.index.free(c, 0, PALLOC_CHUNK_PAGES)
+                    p.chunk_of(c).palloc_bits_field.free_all()
+                    p.scav.index.free(c, 0, PALLOC_CHUNK_PAGES_inner)
                     c += 1
                 }
             }
-            p.chunk_of(ec).palloc_bits.free(0, ei + 1)
+            p.chunk_of(ec).palloc_bits_field.free(0, ei + 1)
             p.scav.index.free(ec, 0, ei + 1)
         }
     }
@@ -646,42 +646,42 @@ function (mutable p: &PageAlloc).free(base: uintptr, npages: uintptr) {
 // Similar to allocRange, it also updates the summaries to reflect the
 // newly-updated bitmap.
 // p.mheapLock must be held.
-function (mutable p: &PageAlloc).mark_random_padding_pages(base: uintptr, npages: uintptr) {
+function (mutable p: &PageAlloc_inner).mark_random_padding_pages(base: uintptr, npages: uintptr) {
     assert_lock_held(p.mheap_lock)
-    let limit = base + npages * PAGE_SIZE_inner - 1
+    let limit = base + npages * PAGE_SIZE_inner_2 - 1
     let sc = chunk_index(base)
     let ec = chunk_index(limit)
     let si = chunk_page_index(base)
     let ei = chunk_page_index(limit)
     if sc == ec {
         let mutable chunk = p.chunk_of(sc)
-        chunk.alloc_range(si, ei + 1 - si)
+        chunk.alloc_range_inner(si, ei + 1 - si)
         p.scav.index.alloc(sc, ei + 1 - si)
-        chunk.scavenged.set_range(si, ei + 1 - si)
+        chunk.scavenged_field.set_range(si, ei + 1 - si)
     } else {
         let mutable chunk = p.chunk_of(sc)
-        chunk.alloc_range(si, PALLOC_CHUNK_PAGES - si)
-        p.scav.index.alloc(sc, PALLOC_CHUNK_PAGES - si)
-        chunk.scavenged.set_range(si, PALLOC_CHUNK_PAGES - si)
+        chunk.alloc_range_inner(si, PALLOC_CHUNK_PAGES_inner - si)
+        p.scav.index.alloc(sc, PALLOC_CHUNK_PAGES_inner - si)
+        chunk.scavenged_field.set_range(si, PALLOC_CHUNK_PAGES_inner - si)
         {
             let mutable c = sc + 1
             while c < ec {
                 let mutable chunk = p.chunk_of(c)
                 chunk.alloc_all()
-                p.scav.index.alloc(c, PALLOC_CHUNK_PAGES)
-                chunk.scavenged.set_all()
+                p.scav.index.alloc(c, PALLOC_CHUNK_PAGES_inner)
+                chunk.scavenged_field.set_all()
                 c += 1
             }
         }
         chunk = p.chunk_of(ec)
-        chunk.alloc_range(0, ei + 1)
+        chunk.alloc_range_inner(0, ei + 1)
         p.scav.index.alloc(ec, ei + 1)
-        chunk.scavenged.set_range(0, ei + 1)
+        chunk.scavenged_field.set_range(0, ei + 1)
     }
     p.update(base, npages, true, true)
 }
 
-const PALLOC_SUM_BYTES = unsafe::sizeof(0 as PallocSum)
+const PALLOC_SUM_BYTES_inner = unsafe::sizeof(0 as PallocSum_inner)
 
 // MAX_PACKED_VALUE is the maximum value that any of the three fields in
 // the pallocSum may take on.
@@ -689,26 +689,26 @@ const MAX_PACKED_VALUE = 1 << LOG_MAX_PACKED_VALUE
 
 const LOG_MAX_PACKED_VALUE = LOG_PALLOC_CHUNK_PAGES + (SUMMARY_LEVELS - 1) * SUMMARY_LEVEL_BITS
 
-const FREE_CHUNK_SUM = ((PALLOC_CHUNK_PAGES as uint64) | ((PALLOC_CHUNK_PAGES << LOG_MAX_PACKED_VALUE) as uint64) | ((PALLOC_CHUNK_PAGES << (2 * LOG_MAX_PACKED_VALUE)) as uint64)) as PallocSum
+const FREE_CHUNK_SUM = ((PALLOC_CHUNK_PAGES_inner as uint64) | ((PALLOC_CHUNK_PAGES_inner << LOG_MAX_PACKED_VALUE) as uint64) | ((PALLOC_CHUNK_PAGES_inner << (2 * LOG_MAX_PACKED_VALUE)) as uint64)) as PallocSum_inner
 
-// PallocSum is a packed summary type which packs three numbers: start, max,
+// PallocSum_inner is a packed summary type which packs three numbers: start, max,
 // and end into a single 8-byte value. Each of these values are a summary of
 // a bitmap and are thus counts, each of which may have a maximum value of
 // 2^21 - 1, or all three may be equal to 2^21. The latter case is represented
 // by just setting the 64th bit.
-type PallocSum = uint64
+type PallocSum_inner = uint64
 
-//x:linkname pack_palloc_sum runtime.packPallocSum
-// pack_palloc_sum takes a start, max, and end value and produces a pallocSum.
-function pack_palloc_sum(start: uint, max: uint, end: uint) -> PallocSum {
+//x:linkname pack_palloc_sum_inner runtime.packPallocSum
+// pack_palloc_sum_inner takes a start, max, and end value and produces a pallocSum.
+function pack_palloc_sum_inner(start: uint, max: uint, end: uint) -> PallocSum_inner {
     if max == MAX_PACKED_VALUE {
-        return (1 << 63) as uint64 as PallocSum
+        return (1 << 63) as uint64 as PallocSum_inner
     }
-    return (((start as uint64) & (MAX_PACKED_VALUE - 1)) | (((max as uint64) & (MAX_PACKED_VALUE - 1)) << LOG_MAX_PACKED_VALUE) | (((end as uint64) & (MAX_PACKED_VALUE - 1)) << (2 * LOG_MAX_PACKED_VALUE))) as PallocSum
+    return (((start as uint64) & (MAX_PACKED_VALUE - 1)) | (((max as uint64) & (MAX_PACKED_VALUE - 1)) << LOG_MAX_PACKED_VALUE) | (((end as uint64) & (MAX_PACKED_VALUE - 1)) << (2 * LOG_MAX_PACKED_VALUE))) as PallocSum_inner
 }
 
 // PallocSum.start extracts the start value from a packed sum.
-function (p: PallocSum).start() -> uint {
+function (p: PallocSum_inner).start() -> uint {
     if (p as uint64) & ((1 << 63) as uint64) != 0 {
         return MAX_PACKED_VALUE
     }
@@ -716,7 +716,7 @@ function (p: PallocSum).start() -> uint {
 }
 
 // PallocSum.max extracts the max value from a packed sum.
-function (p: PallocSum).max() -> uint {
+function (p: PallocSum_inner).max() -> uint {
     if (p as uint64) & ((1 << 63) as uint64) != 0 {
         return MAX_PACKED_VALUE
     }
@@ -724,7 +724,7 @@ function (p: PallocSum).max() -> uint {
 }
 
 // PallocSum.end extracts the end value from a packed sum.
-function (p: PallocSum).end() -> uint {
+function (p: PallocSum_inner).end() -> uint {
     if (p as uint64) & ((1 << 63) as uint64) != 0 {
         return MAX_PACKED_VALUE
     }
@@ -732,7 +732,7 @@ function (p: PallocSum).end() -> uint {
 }
 
 // PallocSum.unpack unpacks all three values from the summary.
-function (p: PallocSum).unpack() -> (uint, uint, uint) {
+function (p: PallocSum_inner).unpack() -> (uint, uint, uint) {
     if (p as uint64) & ((1 << 63) as uint64) != 0 {
         return (MAX_PACKED_VALUE, MAX_PACKED_VALUE, MAX_PACKED_VALUE)
     }
@@ -742,7 +742,7 @@ function (p: PallocSum).unpack() -> (uint, uint, uint) {
 //x:linkname merge_summaries runtime.mergeSummaries
 // merge_summaries merges consecutive summaries which may each represent at
 // most 1 << logMaxPagesPerSum pages each together into one.
-function merge_summaries(sums: [PallocSum], log_max_pages_per_sum: uint) -> PallocSum {
+function merge_summaries(sums: [PallocSum_inner], log_max_pages_per_sum: uint) -> PallocSum_inner {
     let (mutable start, mutable most, mutable end) = sums[0].unpack()
     {
         let mutable i = 1
@@ -760,5 +760,5 @@ function merge_summaries(sums: [PallocSum], log_max_pages_per_sum: uint) -> Pall
             i += 1
         }
     }
-    return pack_palloc_sum(start, most, end)
+    return pack_palloc_sum_inner(start, most, end)
 }

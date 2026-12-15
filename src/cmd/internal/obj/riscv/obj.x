@@ -3279,8 +3279,8 @@ function instructions_for_prog(mutable p: &obj::Prog, compress: boolean) -> [&In
                 if not ok {
                     p.ctxt.diag("invalid FENCE predecessor operand: %v", p)
                 }
-                let mutable succ: uint32 = 0
-                (succ, ok) = encode_fence_operand(&p.to)
+                let (succ, _re_0_1) = encode_fence_operand(&p.to)
+                ok = _re_0_1
                 if not ok {
                     p.ctxt.diag("invalid FENCE successor operand: %v", p)
                 }

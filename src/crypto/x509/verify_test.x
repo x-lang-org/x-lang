@@ -370,8 +370,8 @@ function test_verify(mutable t: &testing::T, test: VerifyTest, use_system_roots:
     if err != nil {
         t.fatalf("failed to parse leaf: %v", err)
     }
-    let mutable chains: [[&Certificate]] = nil
-    (chains, err) = leaf.verify(opts)
+    let (chains, _re_0_1) = leaf.verify(opts)
+    err = _re_0_1
     if test.error_callback == nil and err != nil {
         if runtime::GOOS == "windows" and strings::has_suffix(testenv::builder(), "-2008") and err.error() == "x509: certificate signed by unknown authority" {
             testenv::skip_flaky(t, 19564)
@@ -470,17 +470,17 @@ function generate_pem_cert_with_repeat_san(current_time: int64, count: integer, 
     {
         let ip = net::parse_ip(san)
         if ip != nil {
-            cert.ip_addresses = slices::repeat([ip], count)
+            cert.ip_addresses = slices::repeat(([net::IP]) { ip }, count)
         } else {
-            cert.dns_names = slices::repeat([san], count)
+            cert.dns_names = slices::repeat(([string]) { san }, count)
         }
     }
     let (mutable priv_key, mutable err) = rsa::generate_key(rand::reader, 4096)
     if err != nil {
         log::fatal(err)
     }
-    let mutable cert_bytes: [byte] = nil
-    (cert_bytes, err) = create_certificate(rand::reader, &cert, &cert, &priv_key.public_key, priv_key)
+    let (cert_bytes, _re_1_1) = create_certificate(rand::reader, &cert, &cert, &priv_key.public_key, priv_key)
+    err = _re_1_1
     if err != nil {
         log::fatal(err)
     }
@@ -654,8 +654,8 @@ function generate_cert(cn: string, is_ca: boolean, mutable issuer: &Certificate,
     if err != nil {
         return (nil, nil, err)
     }
-    let mutable cert: &Certificate = nil
-    (cert, err) = parse_certificate(der_bytes)
+    let (cert, _re_2_1) = parse_certificate(der_bytes)
+    err = _re_2_1
     if err != nil {
         return (nil, nil, err)
     }
@@ -666,7 +666,7 @@ export function test_pathological_chains(mutable t: &testing::T) {
     if testing::short() {
         t.skip("skipping generation of a long chains of certificates in short mode")
     }
-    for test in [struct { same_subject: boolean, same_key: boolean } { same_subject: false, same_key: false }, struct { same_subject: boolean, same_key: boolean } { same_subject: true, same_key: false }, struct { same_subject: boolean, same_key: boolean } { same_subject: false, same_key: true }, struct { same_subject: boolean, same_key: boolean } { same_subject: true, same_key: true }] {
+    for test in (([struct { same_subject: boolean, same_key: boolean }]) { struct { same_subject: boolean, same_key: boolean } { same_subject: false, same_key: false }, struct { same_subject: boolean, same_key: boolean } { same_subject: true, same_key: false }, struct { same_subject: boolean, same_key: boolean } { same_subject: false, same_key: true }, struct { same_subject: boolean, same_key: boolean } { same_subject: true, same_key: true } }) {
         t.run(fmt::sprintf("sameSubject=%t,sameKey=%t", test.same_subject, test.same_key), function(mutable t: &testing::T) {
             let mutable intermediates = new_cert_pool()
             let mutable intermediate_key: crypto::PrivateKey = nil
@@ -751,8 +751,8 @@ function macos_major_version(t: &testing::T) -> (integer, Error) {
         return (0, fmt::errorf("%v: %v", cmd, err))
     }
     let (before, _, ok) = strings::cut(out as string, ".")
-    let mutable major: integer = 0
-    (major, err) = strconv::atoi(before)
+    let (major, _re_3_1) = strconv::atoi(before)
+    err = _re_3_1
     if not ok or err != nil {
         return (0, fmt::errorf("%v: unexpected output: %q", cmd, out))
     }
@@ -794,8 +794,8 @@ export function test_issue51759(mutable t: &testing::T) {
             t.fatalf("unexpected error: want %q, got %q", expected_err, err)
         }
     })
-    let mutable good_cert: &Certificate = nil
-    (good_cert, err) = certificate_from_pem(GOOGLE_LEAF)
+    let (mutable good_cert, _re_4_1) = certificate_from_pem(GOOGLE_LEAF)
+    err = _re_4_1
     if err != nil {
         t.fatal(err)
     }
@@ -855,13 +855,13 @@ function gen_cert_edge(mutable t: &testing::T, subject: string, key: crypto::Sig
         issuer = tmpl
         signer = key
     }
-    let mutable d: [byte] = nil
-    (d, err) = create_certificate(rand::reader, tmpl, issuer, key.public(), signer)
+    let (d, _re_5_1) = create_certificate(rand::reader, tmpl, issuer, key.public(), signer)
+    err = _re_5_1
     if err != nil {
         t.fatalf("failed to generate test cert: %s", err)
     }
-    let mutable c: &Certificate = nil
-    (c, err) = parse_certificate(d)
+    let (c, _re_6_1) = parse_certificate(d)
+    err = _re_6_1
     if err != nil {
         t.fatalf("failed to parse test cert: %s", err)
     }
@@ -894,13 +894,13 @@ function build_trust_graph(mutable t: &testing::T, d: TrustGraphDescription) -> 
         if not ok {
             t.fatalf("unknown issuer %s", e.issuer)
         }
-        let mutable issuer_key: crypto::Signer = nil
-        (issuer_key, ok) = keys[e.issuer]
+        let (issuer_key, _re_7_1) = keys[e.issuer]
+        ok = _re_7_1
         if not ok {
             t.fatalf("unknown issuer %s", e.issuer)
         }
-        let mutable k: crypto::Signer = nil
-        (k, ok) = keys[e.subject]
+        let (mutable k, _re_8_1) = keys[e.subject]
+        ok = _re_8_1
         if not ok {
             let mutable err: Error = nil
             (k, err) = ecdsa::generate_key(elliptic::p256(), rand::reader)
@@ -925,9 +925,9 @@ function build_trust_graph(mutable t: &testing::T, d: TrustGraphDescription) -> 
 }
 
 function chains_to_strings(chains: [[&Certificate]]) -> [string] {
-    let mutable chain_strings: [string] = []
+    let mutable chain_strings = ([string])::with_length(0)
     for chain in chains {
-        let mutable names: [string] = []
+        let mutable names = ([string])::with_length(0)
         for c in chain {
             names = names.appending(c.subject.string())
         }
@@ -1118,7 +1118,7 @@ export function test_eku_enforcement(mutable t: &testing::T) {
     }, struct { name: string, root: EkuDescs, inters: [EkuDescs], leaf: EkuDescs, verify_ek_us: [ExtKeyUsage], err: string } {
         name: "invalid, intermediate has unknown EKU",
         root: EkuDescs { ek_us: [EXT_KEY_USAGE_SERVER_AUTH] },
-        inters: [EkuDescs { unknown: [[1, 2, 3]] }],
+        inters: [EkuDescs { unknown: [asn1::ObjectIdentifier { 1, 2, 3 }] }],
         leaf: EkuDescs { ek_us: [EXT_KEY_USAGE_SERVER_AUTH] },
         verify_ek_us: [EXT_KEY_USAGE_SERVER_AUTH],
         err: "x509: certificate specifies an incompatible key usage",
@@ -1164,14 +1164,7 @@ export function test_verify_eku_root_as_leaf(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("failed to generate key: %s", err)
     }
-    for tc in [
-        struct { root_ek_us: [ExtKeyUsage], verify_ek_us: [ExtKeyUsage], succeed: boolean } { verify_ek_us: [EXT_KEY_USAGE_SERVER_AUTH], succeed: true },
-        struct { root_ek_us: [ExtKeyUsage], verify_ek_us: [ExtKeyUsage], succeed: boolean } { root_ek_us: [EXT_KEY_USAGE_SERVER_AUTH], succeed: true },
-        struct { root_ek_us: [ExtKeyUsage], verify_ek_us: [ExtKeyUsage], succeed: boolean } { root_ek_us: [EXT_KEY_USAGE_SERVER_AUTH], verify_ek_us: [EXT_KEY_USAGE_SERVER_AUTH], succeed: true },
-        struct { root_ek_us: [ExtKeyUsage], verify_ek_us: [ExtKeyUsage], succeed: boolean } { root_ek_us: [EXT_KEY_USAGE_SERVER_AUTH], verify_ek_us: [EXT_KEY_USAGE_ANY], succeed: true },
-        struct { root_ek_us: [ExtKeyUsage], verify_ek_us: [ExtKeyUsage], succeed: boolean } { root_ek_us: [EXT_KEY_USAGE_ANY], verify_ek_us: [EXT_KEY_USAGE_SERVER_AUTH], succeed: true },
-        struct { root_ek_us: [ExtKeyUsage], verify_ek_us: [ExtKeyUsage], succeed: boolean } { root_ek_us: [EXT_KEY_USAGE_CLIENT_AUTH], verify_ek_us: [EXT_KEY_USAGE_SERVER_AUTH], succeed: false }
-    ] {
+    for tc in (([struct { root_ek_us: [ExtKeyUsage], verify_ek_us: [ExtKeyUsage], succeed: boolean }]) { struct { root_ek_us: [ExtKeyUsage], verify_ek_us: [ExtKeyUsage], succeed: boolean } { verify_ek_us: [EXT_KEY_USAGE_SERVER_AUTH], succeed: true }, struct { root_ek_us: [ExtKeyUsage], verify_ek_us: [ExtKeyUsage], succeed: boolean } { root_ek_us: [EXT_KEY_USAGE_SERVER_AUTH], succeed: true }, struct { root_ek_us: [ExtKeyUsage], verify_ek_us: [ExtKeyUsage], succeed: boolean } { root_ek_us: [EXT_KEY_USAGE_SERVER_AUTH], verify_ek_us: [EXT_KEY_USAGE_SERVER_AUTH], succeed: true }, struct { root_ek_us: [ExtKeyUsage], verify_ek_us: [ExtKeyUsage], succeed: boolean } { root_ek_us: [EXT_KEY_USAGE_SERVER_AUTH], verify_ek_us: [EXT_KEY_USAGE_ANY], succeed: true }, struct { root_ek_us: [ExtKeyUsage], verify_ek_us: [ExtKeyUsage], succeed: boolean } { root_ek_us: [EXT_KEY_USAGE_ANY], verify_ek_us: [EXT_KEY_USAGE_SERVER_AUTH], succeed: true }, struct { root_ek_us: [ExtKeyUsage], verify_ek_us: [ExtKeyUsage], succeed: boolean } { root_ek_us: [EXT_KEY_USAGE_CLIENT_AUTH], verify_ek_us: [EXT_KEY_USAGE_SERVER_AUTH], succeed: false } }) {
         t.run(fmt::sprintf("root EKUs %#v, verify EKUs %#v", tc.root_ek_us, tc.verify_ek_us), function(mutable t: &testing::T) {
             let tmpl = &Certificate {
                 serial_number: big::new_int(1),
@@ -1185,8 +1178,8 @@ export function test_verify_eku_root_as_leaf(mutable t: &testing::T) {
             if err != nil {
                 t.fatalf("failed to create certificate: %s", err)
             }
-            let mutable root: &Certificate = nil
-            (root, err) = parse_certificate(root_der)
+            let (mutable root, _re_9_1) = parse_certificate(root_der)
+            err = _re_9_1
             if err != nil {
                 t.fatalf("failed to parse certificate: %s", err)
             }
@@ -1229,13 +1222,13 @@ export function test_verify_bare_wildcard(mutable t: &testing::T) {
         not_after: time::now().add(time::HOUR),
         dns_names: ["*"],
     }
-    let mutable c_der: [byte] = nil
-    (c_der, err) = create_certificate(rand::reader, tmpl, tmpl, k.public(), k)
+    let (c_der, _re_10_1) = create_certificate(rand::reader, tmpl, tmpl, k.public(), k)
+    err = _re_10_1
     if err != nil {
         t.fatalf("failed to create certificate: %s", err)
     }
-    let mutable c: &Certificate = nil
-    (c, err) = parse_certificate(c_der)
+    let (mutable c, _re_11_1) = parse_certificate(c_der)
+    err = _re_11_1
     if err != nil {
         t.fatalf("failed to parse certificate: %s", err)
     }
@@ -1259,8 +1252,8 @@ export function test_policies_valid(mutable t: &testing::T) {
             t.fatal(err)
         }
         let (p, _) = pem::decode(b)
-        let mutable c: &Certificate = nil
-        (c, err) = parse_certificate(p.bytes)
+        let (c, _re_12_1) = parse_certificate(p.bytes)
+        err = _re_12_1
         if err != nil {
             t.fatal(err)
         }
@@ -1338,7 +1331,7 @@ export function test_policies_valid(mutable t: &testing::T) {
         require_explicit_policy: true,
         valid: false,
     }]
-    for use_any in [false, true] {
+    for use_any in (([boolean]) { false, true }) {
         let mutable intermediate: &Certificate = nil
         if use_any {
             intermediate = intermediate_mapped_any
@@ -1385,8 +1378,8 @@ export function test_invalid_policy_with_any_key_usage(mutable t: &testing::T) {
             t.fatal(err)
         }
         let (p, _) = pem::decode(b)
-        let mutable c: &Certificate = nil
-        (c, err) = parse_certificate(p.bytes)
+        let (c, _re_13_1) = parse_certificate(p.bytes)
+        err = _re_13_1
         if err != nil {
             t.fatal(err)
         }
@@ -1428,8 +1421,8 @@ export function test_certificate_chain_signed_by_ecdsa(mutable t: &testing::T) {
         key_usage: KEY_USAGE_CERT_SIGN | KEY_USAGE_CRL_SIGN,
         basic_constraints_valid: true,
     }
-    let mutable ca_der: [byte] = nil
-    (ca_der, err) = create_certificate(rand::reader, root, root, &ca_key.public_key, ca_key)
+    let (ca_der, _re_14_1) = create_certificate(rand::reader, root, root, &ca_key.public_key, ca_key)
+    err = _re_14_1
     if err != nil {
         t.fatal(err)
     }
@@ -1447,8 +1440,8 @@ export function test_certificate_chain_signed_by_ecdsa(mutable t: &testing::T) {
         ext_key_usage: [EXT_KEY_USAGE_SERVER_AUTH],
         basic_constraints_valid: true,
     }
-    let mutable leaf_der: [byte] = nil
-    (leaf_der, err) = create_certificate(rand::reader, leaf, root, &leaf_key.public_key, ca_key)
+    let (leaf_der, _re_15_1) = create_certificate(rand::reader, leaf, root, &leaf_key.public_key, ca_key)
+    err = _re_15_1
     if err != nil {
         t.fatal(err)
     }
@@ -1456,8 +1449,8 @@ export function test_certificate_chain_signed_by_ecdsa(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable inter: &Certificate = nil
-    (inter, err) = parse_certificate(dsa_self_signed_cnx(t))
+    let (inter, _re_16_1) = parse_certificate(dsa_self_signed_cnx(t))
+    err = _re_16_1
     if err != nil {
         t.fatal(err)
     }
@@ -1504,15 +1497,15 @@ function dsa_self_signed_cnx(mutable t: &testing::T) -> [byte] {
     if err != nil {
         t.fatal(err)
     }
-    let mutable y_der: [byte] = nil
-    (y_der, err) = asn1::marshal(dsa_pub.y)
+    let (y_der, _re_17_1) = asn1::marshal(dsa_pub.y)
+    err = _re_17_1
     if err != nil {
         t.fatal(err)
     }
     let spki = PublicKeyInfo { algorithm: pkix::AlgorithmIdentifier { algorithm: oid_public_key_dsa, parameters: asn1::RawValue { full_bytes: param_der } }, public_key: asn1::BitString { bytes: y_der, bit_length: 8 * y_der.length() } }
     let rdn = pkix::Name { common_name: "X" }.to_rdn_sequence()
-    let mutable b: [byte] = nil
-    (b, err) = asn1::marshal(rdn)
+    let (b, _re_18_1) = asn1::marshal(rdn)
+    err = _re_18_1
     if err != nil {
         t.fatal(err)
     }
@@ -1528,8 +1521,8 @@ function dsa_self_signed_cnx(mutable t: &testing::T) -> [byte] {
         public_key: spki,
     }
     let c = Certificate_inner { tbs_certificate: tbs, signature_algorithm: algo_ident, signature_value: asn1::BitString { bytes: [0], bit_length: 8 } }
-    let mutable dsa_der: [byte] = nil
-    (dsa_der, err) = asn1::marshal(c)
+    let (dsa_der, _re_19_1) = asn1::marshal(c)
+    err = _re_19_1
     if err != nil {
         t.fatal(err)
     }

@@ -110,7 +110,7 @@ function (mutable rw: &RWMutex).r_unlock_slow(r: int32) {
         fatal("sync: RUnlock of unlocked RWMutex")
     }
     if rw.reader_wait.add(-1) == 0 {
-        runtime_semrelease(&rw.writer_sem, false, 1)
+        runtime_semrelease_inner(&rw.writer_sem, false, 1)
     }
 }
 
@@ -183,7 +183,7 @@ export function (mutable rw: &RWMutex).unlock() {
     {
         let mutable i = 0
         while i < r as integer {
-            runtime_semrelease(&rw.reader_sem, false, 0)
+            runtime_semrelease_inner(&rw.reader_sem, false, 0)
             i += 1
         }
     }

@@ -2655,6 +2655,14 @@ struct TypeDeclGen {
     implicits: [&types2::TypeParam],
 }
 
+export function (self_recv: TypeDeclGen).pos() -> syntax::Pos {
+    return self_recv.type_decl.pos()
+}
+
+export function (self_recv: TypeDeclGen).set_pos(pos: syntax::Pos) {
+    self_recv.type_decl.set_pos(pos)
+}
+
 export function (self_recv: TypeDeclGen).string() -> string {
     return self_recv.type_decl.string()
 }

@@ -24,5 +24,5 @@ function time_now() -> (int64, int32, int64) {
     let mutable sec: int64 = 0
     let mutable nsec: int32 = 0
     (sec, nsec) = walltime()
-    return (sec, nsec, nanotime())
+    return (sec, nsec, nanotime_inner())
 }

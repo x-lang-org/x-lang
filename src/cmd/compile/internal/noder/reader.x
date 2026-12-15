@@ -689,7 +689,12 @@ function (mutable pr: &PkgReader).obj_idx_may_fail(idx: Index, implicits: [&type
         return (nil, err)
     }
     sym = dict.base_sym
-    if not sym.is_blank() and sym.def != nil {
+    let mutable is_exported_init = sym.is_exported()
+    if has_obj_exported {
+        is_exported_init = obj_exported
+    }
+    let is_unexported_init = tag == pkgbits::OBJ_FUNC and sym.name == "init" and not is_exported_init
+    if not sym.is_blank() and not is_unexported_init and sym.def != nil {
         return (assert_as<&ir::Name>(sym.def), nil)
     }
     let mutable r = pr.new_reader(pkgbits::SECTION_OBJ, idx, pkgbits::SYNC_OBJECT1)
@@ -855,8 +860,8 @@ function (mutable dict: &ReaderDict).mangle(mutable sym: &types::Sym) -> &types:
     } else {
         j = dict.targs.length()
     }
-    let mutable ok: boolean = false
-    (n, ok) = strings::cut_suffix(n, ")")
+    let (_re_0_0, ok) = strings::cut_suffix(n, ")")
+    n = _re_0_0
     buf.write_string(n)
     if j > 0 {
         buf.write_byte('[')
@@ -1264,7 +1269,7 @@ function (mutable r: &Reader).func_body(mutable fn: &ir::Func) {
         }
         let mutable body = r.stmts()
         if body == nil {
-            body = [typecheck::stmt(ir::new_block_stmt(src::no_x_pos, nil))]
+            body = ([ir::Node]) { typecheck::stmt(ir::new_block_stmt(src::no_x_pos, nil)) }
         }
         fn.body = body
         fn.endlineno = r.pos()
@@ -1789,7 +1794,7 @@ function (mutable r: &Reader).select_stmt(label: &types::Sym) -> ir::Node {
                         tmp_as.ptr_init().append(ir::new_decl(pos, ir::ODCL, tmp))
                         comm = tmp_as
                         conv.x = tmp
-                        body = [as].extend(body)
+                        body = ([ir::Node]) { as }.extend(body)
                     }
                 }
             }
@@ -1800,7 +1805,7 @@ function (mutable r: &Reader).select_stmt(label: &types::Sym) -> ir::Node {
                 let init = ir::take_init(as2.rhs[0])
                 base::assertf_at(init.length() == 1 and init[0].op() == ir::OAS2_RECV, as2.pos(), "unexpected assignment: %+v", as2)
                 comm = init[0]
-                body = [as2].extend(body)
+                body = ([ir::Node]) { as2 }.extend(body)
             }
         }
         clauses[i] = ir::new_comm_stmt(pos, comm, body)
@@ -1884,7 +1889,7 @@ function (mutable r: &Reader).switch_stmt(label: &types::Sym) -> ir::Node {
     let mutable n = ir::new_switch_stmt(pos, tag, clauses)
     n.label = label
     if init != nil {
-        n.set_init([init])
+        n.set_init(([ir::Node]) { init })
     }
     return n
 }
@@ -1923,8 +1928,7 @@ function (r: &Reader).init_defn(defn: ir::InitNode, names: [&ir::Name]) -> boole
 }
 
 // Reader.expr reads and returns a typechecked expression.
-function (mutable r: &Reader).expr() -> ir::Node {
-    let res: ir::Node = nil
+function (mutable r: &Reader).expr() -> (mutable res: ir::Node) {
     defer function() {
         if res != nil and res.typecheck() == 0 {
             base::fatalf_at(res.pos(), "%v missed typecheck", res)
@@ -2187,7 +2191,7 @@ function (mutable r: &Reader).expr() -> ir::Node {
                 let pos = r.pos()
                 let typ = r.expr_type()
                 let extra = r.exprs()
-                let mutable n = assert_as<&ir::MakeExpr>(typecheck::expr(ir::new_call_expr(pos, ir::OMAKE, nil, [typ].extend(extra))))
+                let mutable n = assert_as<&ir::MakeExpr>(typecheck::expr(ir::new_call_expr(pos, ir::OMAKE, nil, ([ir::Node]) { typ }.extend(extra))))
                 n.r_type = r.rtype(pos)
                 return n
             }
@@ -3545,7 +3549,7 @@ function add_tail_call(pos: src::XPos, mutable fn: &ir::Func, recv: ir::Node, mu
         return
     }
     let mutable ret = ir::new_return_stmt(pos, nil)
-    ret.results = [call]
+    ret.results = ([ir::Node]) { call }
     fn.body.append(ret)
 }
 

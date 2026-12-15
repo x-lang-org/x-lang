@@ -432,8 +432,7 @@ export function (mutable b: &Writer).flush() -> Error {
 
 // Writer.flush_inner is the internal version of Flush, with a named return value which we
 // don't want to expose.
-function (mutable b: &Writer).flush_inner() -> Error {
-    let mutable err: Error = nil
+function (mutable b: &Writer).flush_inner() -> (mutable err: Error) {
     defer b.handle_panic(&err, "Flush")
     b.flush_no_defers()
     return nil
@@ -458,9 +457,7 @@ let hbar = "---\n" as [byte]
 // Writer.write writes buf to the writer b.
 // The only errors returned are ones encountered
 // while writing to the underlying output stream.
-export function (mutable b: &Writer).write(buf: [byte]) -> (integer, Error) {
-    let mutable n: integer = 0
-    let mutable err: Error = nil
+export function (mutable b: &Writer).write(buf: [byte]) -> (mutable n: integer, mutable err: Error) {
     defer b.handle_panic(&err, "Write")
     n = 0
     for (i, ch) in buf {
@@ -513,7 +510,7 @@ export function (mutable b: &Writer).write(buf: [byte]) -> (integer, Error) {
     }
     b.append(buf[n..])
     n = buf.length()
-    return (n, err)
+    return
 }
 
 // new_writer allocates and initializes a new `Writer`.

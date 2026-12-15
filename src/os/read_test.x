@@ -12,9 +12,7 @@ import path.filepath
 import runtime
 import syscall
 import testing
-import unsafe as _
 
-//x:linkname check_named_size os.checkNamedSize
 function check_named_size(mutable t: &testing::T, path: string, size: int64) {
     let (dir, err) = stat(path)
     if err != nil {
@@ -25,7 +23,6 @@ function check_named_size(mutable t: &testing::T, path: string, size: int64) {
     }
 }
 
-//x:linkname test_read_file os.TestReadFile
 export function test_read_file(mutable t: &testing::T) {
     t.parallel()
     let mutable filename = "rumpelstilzchen"
@@ -33,7 +30,7 @@ export function test_read_file(mutable t: &testing::T) {
     if err == nil {
         t.fatalf("ReadFile %s: error expected, none found", filename)
     }
-    filename = "read_test.go"
+    filename = "read_test.x"
     (contents, err) = read_file(filename)
     if err != nil {
         t.fatalf("ReadFile %s: %v", filename, err)
@@ -41,7 +38,6 @@ export function test_read_file(mutable t: &testing::T) {
     check_named_size(t, filename, contents.length() as int64)
 }
 
-//x:linkname test_write_file os.TestWriteFile
 export function test_write_file(mutable t: &testing::T) {
     t.parallel()
     let (mutable f, mutable err) = create_temp("", "os-test")
@@ -57,8 +53,8 @@ export function test_write_file(mutable t: &testing::T) {
             t.fatalf("WriteFile %s: %v", f.name(), err)
         }
     }
-    let mutable data: [byte] = nil
-    (data, err) = read_file(f.name())
+    let (data, _re_0_1) = read_file(f.name())
+    err = _re_0_1
     if err != nil {
         t.fatalf("ReadFile %s: %v", f.name(), err)
     }
@@ -67,7 +63,6 @@ export function test_write_file(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_read_only_write_file os.TestReadOnlyWriteFile
 export function test_read_only_write_file(mutable t: &testing::T) {
     if getuid() == 0 {
         t.skipf("Root can write to read-only files anyway, so skip the read-only test.")
@@ -87,8 +82,8 @@ export function test_read_only_write_file(mutable t: &testing::T) {
     if err == nil {
         t.fatalf("Expected an error when writing to read-only file %s", filename)
     }
-    let mutable got: [byte] = nil
-    (got, err) = read_file(filename)
+    let (got, _re_1_1) = read_file(filename)
+    err = _re_1_1
     if err != nil {
         t.fatalf("ReadFile %s: %v", filename, err)
     }
@@ -97,7 +92,6 @@ export function test_read_only_write_file(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_read_dir os.TestReadDir
 export function test_read_dir(mutable t: &testing::T) {
     t.parallel()
     let mutable dirname = "rumpelstilzchen"
@@ -120,8 +114,8 @@ export function test_read_dir(mutable t: &testing::T) {
         }
     }
     dirname = "."
-    let mutable list: [os::DirEntry] = nil
-    (list, err) = read_dir(dirname)
+    let (list, _re_2_1) = read_dir(dirname)
+    err = _re_2_1
     if err != nil {
         t.fatalf("ReadDir %s: %v", dirname, err)
     }
@@ -129,7 +123,7 @@ export function test_read_dir(mutable t: &testing::T) {
     let mutable found_sub_dir = false
     for dir in list {
         when {
-            not dir.is_dir() and dir.name() == "read_test.go" => {
+            not dir.is_dir() and dir.name() == "read_test.x" => {
                 found_file = true
             }
             dir.is_dir() and dir.name() == "exec" => {
@@ -138,14 +132,13 @@ export function test_read_dir(mutable t: &testing::T) {
         }
     }
     if not found_file {
-        t.fatalf("ReadDir %s: read_test.go file not found", dirname)
+        t.fatalf("ReadDir %s: read_test.x file not found", dirname)
     }
     if not found_sub_dir {
         t.fatalf("ReadDir %s: exec directory not found", dirname)
     }
 }
 
-//x:linkname test_read_dir_fd os.TestReadDirFD
 export function test_read_dir_fd(mutable t: &testing::T) {
     let mutable dir = "/dev/fd"
     if runtime::GOOS == "plan9" {

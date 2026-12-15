@@ -11,7 +11,6 @@ import os
 import path.filepath
 import runtime
 import testing
-import io.fs
 
 function check_size(mutable t: &testing::T, path: string, size: int64) {
     let (dir, err) = os::stat(path)
@@ -50,8 +49,8 @@ export function test_write_file(mutable t: &testing::T) {
             t.fatalf("WriteFile %s: %v", filename, err)
         }
     }
-    let mutable contents: [byte] = nil
-    (contents, err) = read_file(filename)
+    let (contents, _re_0_1) = read_file(filename)
+    err = _re_0_1
     if err != nil {
         t.fatalf("ReadFile %s: %v", filename, err)
     }
@@ -69,12 +68,12 @@ export function test_read_only_write_file(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {
         t.skip("file permissions are not supported by wasip1")
     }
-    let (temp_dir, mutable err) = temp_dir("", t.name())
+    let (temp_dir_1, mutable err) = temp_dir("", t.name())
     if err != nil {
         t.fatalf("TempDir %s: %v", t.name(), err)
     }
-    defer os::remove_all(temp_dir)
-    let filename = filepath::join(temp_dir, "blurp.txt")
+    defer os::remove_all(temp_dir_1)
+    let filename = filepath::join(temp_dir_1, "blurp.txt")
     let shmorp = "shmorp" as [byte]
     let florp = "florp" as [byte]
     err = write_file(filename, shmorp, 0o444)
@@ -85,8 +84,8 @@ export function test_read_only_write_file(mutable t: &testing::T) {
     if err == nil {
         t.fatalf("Expected an error when writing to read-only file %s", filename)
     }
-    let mutable got: [byte] = nil
-    (got, err) = read_file(filename)
+    let (got, _re_1_1) = read_file(filename)
+    err = _re_1_1
     if err != nil {
         t.fatalf("ReadFile %s: %v", filename, err)
     }
@@ -102,8 +101,8 @@ export function test_read_dir(mutable t: &testing::T) {
         t.fatalf("ReadDir %s: error expected, none found", dirname)
     }
     dirname = ".."
-    let mutable list: [fs::FileInfo] = nil
-    (list, err) = read_dir(dirname)
+    let (list, _re_2_1) = read_dir(dirname)
+    err = _re_2_1
     if err != nil {
         t.fatalf("ReadDir %s: %v", dirname, err)
     }

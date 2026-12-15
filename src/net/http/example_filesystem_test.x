@@ -52,8 +52,8 @@ export function (self_recv: DotFileHidingFile).stat() -> (fs::FileInfo, Error) {
 export function (f: DotFileHidingFile).readdir(n: integer) -> ([fs::FileInfo], Error) {
     let mutable fis: [fs::FileInfo] = nil
     let mutable err: Error = nil
-    let mutable files: [fs::FileInfo] = nil
-    (files, err) = f.file.readdir(n)
+    let (files, _re_0_1) = f.file.readdir(n)
+    err = _re_0_1
     for file in files {
         if not strings::has_prefix(file.name(), ".") {
             fis = fis.appending(file)

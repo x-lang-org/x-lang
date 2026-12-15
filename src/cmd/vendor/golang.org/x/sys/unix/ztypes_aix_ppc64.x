@@ -39,7 +39,7 @@ export struct Timespec {
 export struct Timeval {
     export sec: int64,
     export usec: int32,
-    _pad0: [byte; 4],
+    _: [byte; 4],
 }
 
 export struct Timeval32 {
@@ -127,7 +127,7 @@ export struct Dirent {
     export reclen: uint16,
     export namlen: uint16,
     export name: [uint8; 256],
-    _pad0: [byte; 4],
+    _: [byte; 4],
 }
 
 export struct RawSockaddrInet4 {
@@ -258,7 +258,7 @@ export struct IfMsgHdr {
     export flags: int32,
     export index: uint16,
     export addrlen: uint8,
-    _pad0: [byte; 1],
+    _: [byte; 1],
 }
 
 export struct FdSet {
@@ -300,7 +300,7 @@ export struct Termio {
     export lflag: uint16,
     export line: uint8,
     export cc: [uint8; 8],
-    _pad0: [byte; 1],
+    _: [byte; 1],
 }
 
 export struct Winsize {
@@ -373,7 +373,7 @@ export struct Statfs_t {
     export fname: [uint8; 32],
     export fpack: [uint8; 32],
     export name_max: int32,
-    _pad0: [byte; 4],
+    _: [byte; 4],
 }
 
 export const RNDGETENTCNT = 0x80045200

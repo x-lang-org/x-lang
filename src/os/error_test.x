@@ -11,9 +11,7 @@ import io.fs
 import os
 import path.filepath
 import testing
-import unsafe as _
 
-//x:linkname test_err_is_exist os.TestErrIsExist
 export function test_err_is_exist(mutable t: &testing::T) {
     t.parallel()
     let (mutable f, mutable err) = os::create_temp("", "_Go_ErrIsExist")
@@ -23,8 +21,8 @@ export function test_err_is_exist(mutable t: &testing::T) {
     }
     defer os::remove(f.name())
     defer f.close()
-    let mutable f2: &os::File = nil
-    (f2, err) = os::open_file(f.name(), os::O_RDWR | os::O_CREATE | os::O_EXCL, 0o600)
+    let (mutable f2, _re_0_1) = os::open_file(f.name(), os::O_RDWR | os::O_CREATE | os::O_EXCL, 0o600)
+    err = _re_0_1
     if err == nil {
         f2.close()
         t.fatal("Open should have failed")
@@ -37,14 +35,13 @@ export function test_err_is_exist(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_err_not_exist os.testErrNotExist
 function test_err_not_exist(mutable t: &testing::T, name: string) -> string {
     let (original_wd, mutable err) = os::getwd()
     if err != nil {
         t.fatal(err)
     }
-    let mutable f: &os::File = nil
-    (f, err) = os::open(name)
+    let (mutable f, _re_1_1) = os::open(name)
+    err = _re_1_1
     if err == nil {
         f.close()
         return "Open should have failed"
@@ -74,7 +71,6 @@ function test_err_not_exist(mutable t: &testing::T, name: string) -> string {
     return ""
 }
 
-//x:linkname test_err_is_not_exist os.TestErrIsNotExist
 export function test_err_is_not_exist(mutable t: &testing::T) {
     let tmp_dir = t.temp_dir()
     let mutable name = filepath::join(tmp_dir, "NotExists")
@@ -93,7 +89,6 @@ export function test_err_is_not_exist(mutable t: &testing::T) {
     }
 }
 
-//x:linkname check_error_predicate os.checkErrorPredicate
 function check_error_predicate(pred_name: string, pred: (Error) -> boolean, err: Error, target: Error) -> string {
     if not pred(err) {
         return fmt::sprintf("%s does not work as expected for %#v", pred_name, err)
@@ -110,7 +105,6 @@ struct IsExistTest {
     isnot: boolean,
 }
 
-//x:linkname is_exist_tests os.isExistTests
 let mutable is_exist_tests: [IsExistTest] = [
     IsExistTest { err: &fs::PathError { err: fs::err_invalid }, is: false, isnot: false },
     IsExistTest { err: &fs::PathError { err: fs::err_permission }, is: false, isnot: false },
@@ -127,7 +121,6 @@ let mutable is_exist_tests: [IsExistTest] = [
     IsExistTest { err: nil, is: false, isnot: false }
 ]
 
-//x:linkname test_is_exist os.TestIsExist
 export function test_is_exist(mutable t: &testing::T) {
     for tt in is_exist_tests {
         {
@@ -162,10 +155,8 @@ struct IsPermissionTest {
     want: boolean,
 }
 
-//x:linkname is_permission_tests os.isPermissionTests
 let mutable is_permission_tests: [IsPermissionTest] = [IsPermissionTest { err: nil, want: false }, IsPermissionTest { err: &fs::PathError { err: fs::err_permission }, want: true }, IsPermissionTest { err: &os::SyscallError { err: fs::err_permission }, want: true }]
 
-//x:linkname test_is_permission os.TestIsPermission
 export function test_is_permission(mutable t: &testing::T) {
     for tt in is_permission_tests {
         {
@@ -183,7 +174,6 @@ export function test_is_permission(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_err_path_nul os.TestErrPathNUL
 export function test_err_path_nul(mutable t: &testing::T) {
     t.parallel()
     let (mutable f, mutable err) = os::create_temp("", "_Go_ErrPathNUL\x00")
@@ -197,8 +187,8 @@ export function test_err_path_nul(mutable t: &testing::T) {
     }
     defer os::remove(f.name())
     defer f.close()
-    let mutable f2: &os::File = nil
-    (f2, err) = os::open_file(f.name(), os::O_RDWR, 0o600)
+    let (mutable f2, _re_2_1) = os::open_file(f.name(), os::O_RDWR, 0o600)
+    err = _re_2_1
     if err != nil {
         t.fatalf("open ErrPathNUL: %s", err)
     }
@@ -210,7 +200,6 @@ export function test_err_path_nul(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_path_error_unwrap os.TestPathErrorUnwrap
 export function test_path_error_unwrap(mutable t: &testing::T) {
     let pe = &fs::PathError { err: fs::err_invalid }
     if not errors::is(pe, fs::err_invalid) {
@@ -230,7 +219,6 @@ export function (e: MyErrorIs).is(target: Error) -> boolean {
     return target == e.error_field
 }
 
-//x:linkname test_error_is_methods os.TestErrorIsMethods
 export function test_error_is_methods(mutable t: &testing::T) {
     if os::is_permission(MyErrorIs { error_field: fs::err_permission }) {
         t.error("os.IsPermission(err) = true when err.Is(fs.ErrPermission), wanted false")

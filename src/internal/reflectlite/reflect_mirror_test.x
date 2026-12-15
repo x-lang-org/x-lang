@@ -17,9 +17,7 @@ import slices
 import strings
 import sync
 import testing
-import unsafe as _
 
-//x:linkname type_names internal/reflectlite.typeNames
 let type_names = [
     "uncommonType", "arrayType", "chanType", "funcType", "interfaceType", "ptrType",
     "sliceType", "structType"
@@ -29,7 +27,6 @@ struct Visitor {
     m: {string: {string: boolean}},
 }
 
-//x:linkname new_visitor internal/reflectlite.newVisitor
 function new_visitor() -> Visitor {
     let mutable v = Visitor {}
     v.m = ({string: {string: boolean}})::new()
@@ -63,7 +60,6 @@ export function (mutable v: Visitor).visit(n: ast::Node) -> ast::Visitor {
     return v
 }
 
-//x:linkname load_types internal/reflectlite.loadTypes
 function load_types(path: string, pkg_name: string, v: Visitor) {
     let fset = token::new_file_set()
     let filter = function(fi: fs::FileInfo) -> boolean {
@@ -79,7 +75,6 @@ function load_types(path: string, pkg_name: string, v: Visitor) {
     }
 }
 
-//x:linkname test_mirror_with_reflect internal/reflectlite.TestMirrorWithReflect
 export function test_mirror_with_reflect(mutable t: &testing::T) {
     t.skipf("reflect and reflectlite are out of sync for now")
     let reflect_dir = filepath::join(runtime::goroot(), "src", "reflect")
@@ -92,7 +87,7 @@ export function test_mirror_with_reflect(mutable t: &testing::T) {
     let mutable wg = sync::WaitGroup {}
     let rl = new_visitor()
     let r = new_visitor()
-    for tc in [struct { path: string, pkg: string, v: Visitor } { path: ".", pkg: "reflectlite", v: rl }, struct { path: string, pkg: string, v: Visitor } { path: reflect_dir, pkg: "reflect", v: r }] {
+    for tc in (([struct { path: string, pkg: string, v: Visitor }]) { struct { path: string, pkg: string, v: Visitor } { path: ".", pkg: "reflectlite", v: rl }, struct { path: string, pkg: string, v: Visitor } { path: reflect_dir, pkg: "reflect", v: r } }) {
         wg.add(1)
         concurrently { function() {
             defer wg.done()

@@ -8,7 +8,7 @@ module runtime
 import unsafe
 
 //x:nosplit
-function cputicks() -> int64 {
+function cputicks_inner() -> int64 {
     let mutable counter: int64 = 0
     stdcall(query_performance_counter, (&counter) as unsafe::Pointer as uintptr)
     return counter

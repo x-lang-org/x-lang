@@ -9,9 +9,7 @@ module time_test
 import os
 import testing
 import time
-import unsafe as _
 
-//x:linkname test_env_tz_usage time.TestEnvTZUsage
 export function test_env_tz_usage(mutable t: &testing::T) {
     const ENV = "TZ"
     let (tz, ok) = os::lookup_env(ENV)

@@ -642,7 +642,7 @@ export function (mutable po: &Poset).dot_dump(fn: string, title: string) -> Erro
         po.dfs(r, false, function(i: uint32) -> boolean {
             fmt::fprintf(f, "\t\tnode%d [label=<%s <font point-size=\"6\">[%d]</font>>]\n", i, names[i], i)
             let (chl, chr) = po.children(i)
-            for ch in [chl, chr] {
+            for ch in (([PosetEdge]) { chl, chr }) {
                 if ch != 0 {
                     if ch.strict() {
                         fmt::fprintf(f, "\t\tnode%d -> node%d [label=\" <\" color=\"red\"]\n", i, ch.target())

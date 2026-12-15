@@ -127,6 +127,10 @@ export function (self_recv: CommentPrinter).markdown(d: &Doc) -> [byte] {
     return self_recv.printer.markdown(d)
 }
 
+export function (self_recv: CommentPrinter).text(d: &Doc) -> [byte] {
+    return self_recv.printer.text(d)
+}
+
 function (self_recv: CommentPrinter).doc_link_url_inner(link: &DocLink) -> string {
     return self_recv.printer.doc_link_url_inner(link)
 }
@@ -195,12 +199,12 @@ function (mutable p: &CommentPrinter).block(mutable out: &bytes::Buffer, x: Bloc
                 fmt::fprintf(out, "?%T", x)
             }
             &Paragraph as x => {
-                p.text(out, "", x.text)
+                p.text_inner(out, "", x.text)
                 out.write_string("\n")
             }
             &Heading as x => {
                 out.write_string("# ")
-                p.text(out, "", x.text)
+                p.text_inner(out, "", x.text)
                 out.write_string("\n")
             }
             &Code as x => {
@@ -233,7 +237,7 @@ function (mutable p: &CommentPrinter).block(mutable out: &bytes::Buffer, x: Bloc
                         if i > 0 {
                             out.write_string("\n" + FOUR_SPACE)
                         }
-                        p.text(out, FOUR_SPACE, (assert_as<&Paragraph>(blk)).text)
+                        p.text_inner(out, FOUR_SPACE, (assert_as<&Paragraph>(blk)).text)
                         out.write_string("\n")
                     }
                 }
@@ -242,8 +246,8 @@ function (mutable p: &CommentPrinter).block(mutable out: &bytes::Buffer, x: Bloc
     }
 }
 
-// CommentPrinter.text prints the text sequence x to out.
-function (mutable p: &CommentPrinter).text(mutable out: &bytes::Buffer, indent: string, x: [Text]) {
+// CommentPrinter.text_inner prints the text sequence x to out.
+function (mutable p: &CommentPrinter).text_inner(mutable out: &bytes::Buffer, indent: string, x: [Text]) {
     for t in x {
         when t is {
             Plain as t => {
@@ -254,16 +258,16 @@ function (mutable p: &CommentPrinter).text(mutable out: &bytes::Buffer, indent: 
             }
             &Link as t => {
                 if t.auto {
-                    p.text(out, indent, t.text)
+                    p.text_inner(out, indent, t.text)
                 } else {
                     out.write_string("[")
-                    p.text(out, indent, t.text)
+                    p.text_inner(out, indent, t.text)
                     out.write_string("]")
                 }
             }
             &DocLink as t => {
                 out.write_string("[")
-                p.text(out, indent, t.text)
+                p.text_inner(out, indent, t.text)
                 out.write_string("]")
             }
         }

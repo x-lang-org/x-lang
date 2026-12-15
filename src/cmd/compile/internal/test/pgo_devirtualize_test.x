@@ -46,9 +46,8 @@ function test_pgo_devirtualize_inner(mutable t: &testing::T, dir: string, want: 
     let out = filepath::join(dir, "test.exe")
     cmd = testenv::clean_cmd_env(testenv::command(t, testenv::go_tool_path(t), "test", "-o", out, gcflag, "."))
     cmd.dir = dir
-    let mutable pr: &os::File = nil
-    let mutable pw: &os::File = nil
-    (pr, pw, err) = os::pipe()
+    let (mutable pr, mutable pw, _re_0_2) = os::pipe()
+    err = _re_0_2
     if err != nil {
         t.fatalf("error creating pipe: %v", err)
     }
@@ -136,7 +135,7 @@ export function test_pgo_devirtualize(mutable t: &testing::T) {
             t.fatalf("error creating dir: %v", err)
         }
     }
-    for file in ["devirt.go", "devirt_test.go", PROF_FILE_NAME, filepath::join("mult.pkg", "mult.go")] {
+    for file in (([string]) { "devirt.go", "devirt_test.go", PROF_FILE_NAME, filepath::join("mult.pkg", "mult.go") }) {
         {
             let err = copy_file(filepath::join(dir, file), filepath::join(src_dir, file))
             if err != nil {
@@ -171,7 +170,7 @@ export function test_pgo_preprocess_devirtualize(mutable t: &testing::T) {
             t.fatalf("error creating dir: %v", err)
         }
     }
-    for file in ["devirt.go", "devirt_test.go", PRE_PROF_FILE_NAME, filepath::join("mult.pkg", "mult.go")] {
+    for file in (([string]) { "devirt.go", "devirt_test.go", PRE_PROF_FILE_NAME, filepath::join("mult.pkg", "mult.go") }) {
         {
             let err = copy_file(filepath::join(dir, file), filepath::join(src_dir, file))
             if err != nil {
@@ -207,7 +206,7 @@ export function test_lookup_func_generic(mutable t: &testing::T) {
             t.fatalf("error creating dir: %v", err)
         }
     }
-    for file in ["devirt.go", "devirt_test.go", PROF_FILE_NAME, filepath::join("mult.pkg", "mult.go")] {
+    for file in (([string]) { "devirt.go", "devirt_test.go", PROF_FILE_NAME, filepath::join("mult.pkg", "mult.go") }) {
         {
             let err = copy_file(filepath::join(dir, file), filepath::join(src_dir, file))
             if err != nil {

@@ -39,7 +39,7 @@ let mutable mu: sync::Mutex
 
 let mutable html_writers = ({&syntax::FuncDecl: &HTMLWriter})::new()
 
-let mutable ordered_funcs: [&syntax::FuncDecl] = []
+let mutable ordered_funcs = ([&syntax::FuncDecl])::with_length(0)
 
 // dump_node_html dumps the node n to the HTML writer for fn.
 export function dump_node_html(pkg: &types2::Package, file: &syntax::File, info: &types2::Info, fn: &syntax::FuncDecl, why: string, n: syntax::Node) {

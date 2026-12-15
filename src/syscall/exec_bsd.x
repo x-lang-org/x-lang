@@ -52,7 +52,7 @@ function fork_and_exec_in_child(argv0: &byte, mutable argv: [&byte], mutable env
     let mutable cred: &Credential = nil
     let mutable ngroups: uintptr = 0
     let mutable groups: uintptr = 0
-    let rlim = orig_rlimit_nofile.load()
+    let rlim = orig_rlimit_nofile_inner.load()
     let mutable fd = ([integer])::with_length(attr.files.length())
     nextfd = attr.files.length()
     for (i, ufd) in attr.files {

@@ -421,9 +421,12 @@ function compute_message_hash(tr: [byte], msg: [byte], context: string) -> ([byt
 }
 
 function sign_internal(priv: &PrivateKey, μ: &[byte; 64], random: &[byte; 32]) -> [byte] {
-    let p = priv.pub.p
-    let k = priv.pub.p.k
-    let l = priv.pub.p.l
+    let _mdef_0_0 = priv.pub.p
+    let _mdef_0_1 = priv.pub.p.k
+    let _mdef_0_2 = priv.pub.p.l
+    let p = _mdef_0_0
+    let k = _mdef_0_1
+    let l = _mdef_0_2
     let a = priv.a[..<k * l]
     let s1 = priv.s1[..<l]
     let s2 = priv.s2[..<k]
@@ -638,9 +641,12 @@ export function verify_external_mu(pub: &PublicKey, μ: [byte], sig: [byte]) -> 
 }
 
 function verify_internal(pub: &PublicKey, μ: &[byte; 64], sig: [byte]) -> Error {
-    let p = pub.p
-    let k = pub.p.k
-    let l = pub.p.l
+    let _mdef_1_0 = pub.p
+    let _mdef_1_1 = pub.p.k
+    let _mdef_1_2 = pub.p.l
+    let p = _mdef_1_0
+    let k = _mdef_1_1
+    let l = _mdef_1_2
     let β = p.τ * p.η
     let γ1 = (1 << p.γ1) as uint32
     let γ1β = γ1 - (β as uint32)
@@ -655,8 +661,8 @@ function verify_internal(pub: &PublicKey, μ: &[byte; 64], sig: [byte]) -> Error
     compute_t1_hat(t1_hat, t1)
     let z = ([RingElement])::with_length_and_capacity(l, MAX_L)
     let h = ([[byte; N]])::with_length_and_capacity(k, MAX_K)
-    let mutable ch: [byte] = nil
-    (ch, err) = sig_decode(sig, z, h, p)
+    let (ch, _re_2_1) = sig_decode(sig, z, h, p)
+    err = _re_2_1
     if err != nil {
         return err
     }

@@ -104,12 +104,12 @@ export function (mutable f: &TestFile).seek(pos: int64, whence: integer) -> (int
 
 export function test_sparse_entries(mutable t: &testing::T) {
     let vectors: [struct { in: [SparseEntry], size: int64, want_valid: boolean, want_aligned: [SparseEntry], want_inverted: [SparseEntry] }] = [struct { in: [SparseEntry], size: int64, want_valid: boolean, want_aligned: [SparseEntry], want_inverted: [SparseEntry] } {
-        in: [],
+        in: ([SparseEntry])::with_length(0),
         size: 0,
         want_valid: true,
         want_inverted: [SparseEntry { offset: 0, length: 0 }],
     }, struct { in: [SparseEntry], size: int64, want_valid: boolean, want_aligned: [SparseEntry], want_inverted: [SparseEntry] } {
-        in: [],
+        in: ([SparseEntry])::with_length(0),
         size: 5000,
         want_valid: true,
         want_inverted: [SparseEntry { offset: 0, length: 5000 }],
@@ -182,11 +182,11 @@ export function test_sparse_entries(mutable t: &testing::T) {
         if not v.want_valid {
             continue
         }
-        let got_aligned = align_sparse_entries((nil as [SparseEntry]).extend(v.in), v.size)
+        let got_aligned = align_sparse_entries(([SparseEntry])::with_length(0).extend(v.in), v.size)
         if not slices::equal(got_aligned, v.want_aligned) {
             t.errorf("test %d, alignSparseEntries():\ngot  %v\nwant %v", i, got_aligned, v.want_aligned)
         }
-        let got_inverted = invert_sparse_entries((nil as [SparseEntry]).extend(v.in), v.size)
+        let got_inverted = invert_sparse_entries(([SparseEntry])::with_length(0).extend(v.in), v.size)
         if not slices::equal(got_inverted, v.want_inverted) {
             t.errorf("test %d, inverseSparseEntries():\ngot  %v\nwant %v", i, got_inverted, v.want_inverted)
         }
@@ -198,8 +198,8 @@ export function test_file_info_header(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable h: &Header = nil
-    (h, err) = file_info_header(fi, "")
+    let (h, _re_0_1) = file_info_header(fi, "")
+    err = _re_0_1
     if err != nil {
         t.fatalf("FileInfoHeader: %v", err)
     }
@@ -244,8 +244,8 @@ export function test_file_info_header_dir(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable h: &Header = nil
-    (h, err) = file_info_header(fi, "")
+    let (h, _re_1_1) = file_info_header(fi, "")
+    err = _re_1_1
     if err != nil {
         t.fatalf("FileInfoHeader: %v", err)
     }
@@ -294,8 +294,8 @@ export function test_file_info_header_symlink(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable h: &Header = nil
-    (h, err) = file_info_header(fi, target)
+    let (h, _re_2_1) = file_info_header(fi, target)
+    err = _re_2_1
     if err != nil {
         t.fatal(err)
     }
@@ -361,8 +361,8 @@ export function test_round_trip(mutable t: &testing::T) {
     if not reflect::deep_equal(r_hdr, hdr) {
         t.errorf("Header mismatch.\n got %+v\nwant %+v", r_hdr, hdr)
     }
-    let mutable r_data: [byte] = nil
-    (r_data, err) = io::read_all(tr)
+    let (r_data, _re_3_1) = io::read_all(tr)
+    err = _re_3_1
     if err != nil {
         t.fatalf("Read: %v", err)
     }

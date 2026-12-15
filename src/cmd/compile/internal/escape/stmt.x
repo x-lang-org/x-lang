@@ -85,7 +85,7 @@ function (mutable e: &Escape).stmt(n: ir::Node) {
             let mutable tmp = e.new_loc(nil, true)
             e.expr(tmp.as_hole(), n.x)
             e.loop_depth += 1
-            let ks = e.addrs([n.key, n.value])
+            let ks = e.addrs(([ir::Node]) { n.key, n.value })
             if n.x.type().is_array() {
                 e.batch.flow(ks[1].note(n, "range"), tmp)
             } else {

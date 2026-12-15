@@ -354,7 +354,7 @@ function wrap_err_unsupported(err: Error, what: string) -> Error {
 // The randomization is tied to the Hyrum-proofing already applied
 // on map iteration in Go.
 let error_modal_verb = sync::once_value(function() -> string {
-    for phrase in { "cannot": struct {}, "unable to": struct {} }.keys() {
+    for phrase in ({string: struct {}}) { "cannot": struct {}, "unable to": struct {} }.keys() {
         return phrase
     }
     return ""

@@ -10,6 +10,7 @@ import internal.asan
 import strings as .
 import testing
 import unicode.utf8
+import strings as strings_pkg
 
 function check(mutable t: &testing::T, mutable b: &Builder, want: string) {
     t.helper()
@@ -33,7 +34,7 @@ function check(mutable t: &testing::T, mutable b: &Builder, want: string) {
 }
 
 export function test_builder(mutable t: &testing::T) {
-    let mutable b: Builder = strings::Builder {}
+    let mutable b: Builder = strings_pkg::Builder {}
     check(t, &b, "")
     let (mutable n, mutable err) = b.write_string("hello")
     if err != nil or n != 5 {
@@ -55,7 +56,7 @@ export function test_builder(mutable t: &testing::T) {
 }
 
 export function test_builder_string(mutable t: &testing::T) {
-    let mutable b: Builder = strings::Builder {}
+    let mutable b: Builder = strings_pkg::Builder {}
     b.write_string("alpha")
     check(t, &b, "alpha")
     let s1 = b.string()
@@ -86,7 +87,7 @@ export function test_builder_string(mutable t: &testing::T) {
 }
 
 export function test_builder_reset(mutable t: &testing::T) {
-    let mutable b: Builder = strings::Builder {}
+    let mutable b: Builder = strings_pkg::Builder {}
     check(t, &b, "")
     b.write_string("aaa")
     let s = b.string()
@@ -104,14 +105,14 @@ export function test_builder_reset(mutable t: &testing::T) {
 }
 
 export function test_builder_grow(mutable t: &testing::T) {
-    for grow_len in [0, 100, 1000, 10000, 100000] {
+    for grow_len in (([integer]) { 0, 100, 1000, 10000, 100000 }) {
         if asan::ENABLED {
             t.logf("skipping allocs check for growLen %d: extra allocs with -asan; see #70079", grow_len)
             continue
         }
         let p = bytes::repeat(['a'], grow_len)
         let allocs = testing::allocs_per_run(100, function() {
-            let mutable b: Builder = strings::Builder {}
+            let mutable b: Builder = strings_pkg::Builder {}
             b.grow(grow_len)
             if b.cap() < grow_len {
                 t.fatalf("growLen=%d: Cap() is lower than growLen", grow_len)
@@ -133,7 +134,7 @@ export function test_builder_grow(mutable t: &testing::T) {
             }
         }
     }
-    let mutable a: Builder = strings::Builder {}
+    let mutable a: Builder = strings_pkg::Builder {}
     let n = -1
     defer function() {
         {
@@ -148,37 +149,37 @@ export function test_builder_grow(mutable t: &testing::T) {
 
 export function test_builder_write2(mutable t: &testing::T) {
     const S0 = "hello 世界"
-    for tt in [struct { name: string, fn: (&strings::Builder) -> (integer, Error), n: integer, want: string } {
+    for tt in (([struct { name: string, fn: (&Builder) -> (integer, Error), n: integer, want: string }]) { struct { name: string, fn: (&strings_pkg::Builder) -> (integer, Error), n: integer, want: string } {
         name: "Write",
         fn: function(mutable b: &Builder) -> (integer, Error) {
             return b.write(S0 as [byte])
         },
         n: S0.length(),
         want: S0,
-    }, struct { name: string, fn: (&strings::Builder) -> (integer, Error), n: integer, want: string } {
+    }, struct { name: string, fn: (&strings_pkg::Builder) -> (integer, Error), n: integer, want: string } {
         name: "WriteRune",
         fn: function(mutable b: &Builder) -> (integer, Error) {
             return b.write_rune('a')
         },
         n: 1,
         want: "a",
-    }, struct { name: string, fn: (&strings::Builder) -> (integer, Error), n: integer, want: string } {
+    }, struct { name: string, fn: (&strings_pkg::Builder) -> (integer, Error), n: integer, want: string } {
         name: "WriteRuneWide",
         fn: function(mutable b: &Builder) -> (integer, Error) {
             return b.write_rune('世')
         },
         n: 3,
         want: "世",
-    }, struct { name: string, fn: (&strings::Builder) -> (integer, Error), n: integer, want: string } {
+    }, struct { name: string, fn: (&strings_pkg::Builder) -> (integer, Error), n: integer, want: string } {
         name: "WriteString",
         fn: function(mutable b: &Builder) -> (integer, Error) {
             return b.write_string(S0)
         },
         n: S0.length(),
         want: S0,
-    }] {
+    } }) {
         t.run(tt.name, function(mutable t: &testing::T) {
-            let mutable b: Builder = strings::Builder {}
+            let mutable b: Builder = strings_pkg::Builder {}
             let (mutable n, mutable err) = tt.fn(&b)
             if err != nil {
                 t.fatalf("first call: got %s", err)
@@ -200,7 +201,7 @@ export function test_builder_write2(mutable t: &testing::T) {
 }
 
 export function test_builder_write_byte(mutable t: &testing::T) {
-    let mutable b: Builder = strings::Builder {}
+    let mutable b: Builder = strings_pkg::Builder {}
     {
         let err = b.write_byte('a')
         if err != nil {
@@ -221,7 +222,7 @@ export function test_builder_allocs(mutable t: &testing::T) {
         t.skip("test allocates more with -asan; see #70079")
     }
     let n = testing::allocs_per_run(10000, function() {
-        let mutable b: Builder = strings::Builder {}
+        let mutable b: Builder = strings_pkg::Builder {}
         b.grow(5)
         b.write_string("abcde")
         _ = b.string()
@@ -233,48 +234,48 @@ export function test_builder_allocs(mutable t: &testing::T) {
 
 export function test_builder_copy_panic(mutable t: &testing::T) {
     let tests: [struct { name: string, fn: () -> unit, want_panic: boolean }] = [struct { name: string, fn: () -> unit, want_panic: boolean } { name: "String", want_panic: false, fn: function() {
-        let mutable a: Builder = strings::Builder {}
+        let mutable a: Builder = strings_pkg::Builder {}
         a.write_byte('x')
         let mutable b = a
         _ = b.string()
     } }, struct { name: string, fn: () -> unit, want_panic: boolean } { name: "Len", want_panic: false, fn: function() {
-        let mutable a: Builder = strings::Builder {}
+        let mutable a: Builder = strings_pkg::Builder {}
         a.write_byte('x')
         let mutable b = a
         b.len()
     } }, struct { name: string, fn: () -> unit, want_panic: boolean } { name: "Cap", want_panic: false, fn: function() {
-        let mutable a: Builder = strings::Builder {}
+        let mutable a: Builder = strings_pkg::Builder {}
         a.write_byte('x')
         let mutable b = a
         b.cap()
     } }, struct { name: string, fn: () -> unit, want_panic: boolean } { name: "Reset", want_panic: false, fn: function() {
-        let mutable a: Builder = strings::Builder {}
+        let mutable a: Builder = strings_pkg::Builder {}
         a.write_byte('x')
         let mutable b = a
         b.reset()
         b.write_byte('y')
     } }, struct { name: string, fn: () -> unit, want_panic: boolean } { name: "Write", want_panic: true, fn: function() {
-        let mutable a: Builder = strings::Builder {}
+        let mutable a: Builder = strings_pkg::Builder {}
         a.write("x" as [byte])
         let mutable b = a
         b.write("y" as [byte])
     } }, struct { name: string, fn: () -> unit, want_panic: boolean } { name: "WriteByte", want_panic: true, fn: function() {
-        let mutable a: Builder = strings::Builder {}
+        let mutable a: Builder = strings_pkg::Builder {}
         a.write_byte('x')
         let mutable b = a
         b.write_byte('y')
     } }, struct { name: string, fn: () -> unit, want_panic: boolean } { name: "WriteString", want_panic: true, fn: function() {
-        let mutable a: Builder = strings::Builder {}
+        let mutable a: Builder = strings_pkg::Builder {}
         a.write_string("x")
         let mutable b = a
         b.write_string("y")
     } }, struct { name: string, fn: () -> unit, want_panic: boolean } { name: "WriteRune", want_panic: true, fn: function() {
-        let mutable a: Builder = strings::Builder {}
+        let mutable a: Builder = strings_pkg::Builder {}
         a.write_rune('x')
         let mutable b = a
         b.write_rune('y')
     } }, struct { name: string, fn: () -> unit, want_panic: boolean } { name: "Grow", want_panic: true, fn: function() {
-        let mutable a: Builder = strings::Builder {}
+        let mutable a: Builder = strings_pkg::Builder {}
         a.grow(1)
         let mutable b = a
         b.grow(2)
@@ -297,8 +298,8 @@ export function test_builder_copy_panic(mutable t: &testing::T) {
 }
 
 export function test_builder_write_invalid_rune(t: &testing::T) {
-    for r in [-1, utf8::MAX_RUNE + 1] {
-        let mutable b: Builder = strings::Builder {}
+    for r in (([character]) { -1, utf8::MAX_RUNE + 1 }) {
+        let mutable b: Builder = strings_pkg::Builder {}
         b.write_rune(r)
         check(t, &b, "\uFFFD")
     }
@@ -328,7 +329,7 @@ export function benchmark_build_string_builder(b: &testing::B) {
         {
             let mutable i = 0
             while i < b.n {
-                let mutable buf: Builder = strings::Builder {}
+                let mutable buf: Builder = strings_pkg::Builder {}
                 if grow {
                     buf.grow(some_bytes.length() * num_write)
                 }
@@ -352,7 +353,7 @@ export function benchmark_build_string_write_string(b: &testing::B) {
         {
             let mutable i = 0
             while i < b.n {
-                let mutable buf: Builder = strings::Builder {}
+                let mutable buf: Builder = strings_pkg::Builder {}
                 if grow {
                     buf.grow(some_string.length() * num_write)
                 }
@@ -399,7 +400,7 @@ export function test_builder_grow_sizeclasses(mutable t: &testing::T) {
     }
     let s = repeat("a", 19)
     let allocs = testing::allocs_per_run(100, function() {
-        let mutable b: Builder = strings::Builder {}
+        let mutable b: Builder = strings_pkg::Builder {}
         b.grow(18)
         b.write_string(s)
         _ = b.string()

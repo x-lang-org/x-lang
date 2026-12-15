@@ -52,7 +52,7 @@ export function test_cache_keys(mutable t: &testing::T) {
 }
 
 export function reset_proxy_env() {
-    for v in ["HTTP_PROXY", "http_proxy", "NO_PROXY", "no_proxy", "REQUEST_METHOD"] {
+    for v in (([string]) { "HTTP_PROXY", "http_proxy", "NO_PROXY", "no_proxy", "REQUEST_METHOD" }) {
         os::unsetenv(v)
     }
     reset_cached_environment()

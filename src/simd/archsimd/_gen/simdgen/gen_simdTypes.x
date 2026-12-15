@@ -350,8 +350,8 @@ function parse_simd_types(ops: [Operation]) -> SimdTypeMap {
 }
 
 function v_convert_from_type_map(type_map: SimdTypeMap) -> [SimdTypePair] {
-    let mutable v: [SimdTypePair] = []
-    for ts in type_map.values() {
+    let mutable v = ([SimdTypePair])::with_length(0)
+    for (_, ts) in type_map {
         for (i, tsrc) in ts {
             for (j, tdst) in ts {
                 if i != j and tsrc.type == tdst.type and tsrc.type == "vreg" and tsrc.lanes > 1 and tdst.lanes > 1 {
@@ -365,8 +365,8 @@ function v_convert_from_type_map(type_map: SimdTypeMap) -> [SimdTypePair] {
 }
 
 function masks_from_type_map(type_map: SimdTypeMap) -> [SimdType] {
-    let mutable m: [SimdType] = []
-    for ts in type_map.values() {
+    let mutable m = ([SimdType])::with_length(0)
+    for (_, ts) in type_map {
         for tsrc in ts {
             if tsrc.type == "mask" {
                 m = m.appending(tsrc)
@@ -378,8 +378,8 @@ function masks_from_type_map(type_map: SimdTypeMap) -> [SimdType] {
 }
 
 function types_from_type_map(type_map: SimdTypeMap) -> [SimdType] {
-    let mutable m: [SimdType] = []
-    for ts in type_map.values() {
+    let mutable m = ([SimdType])::with_length(0)
+    for (_, ts) in type_map {
         for tsrc in ts {
             if tsrc.lanes > 1 {
                 m = m.appending(tsrc)

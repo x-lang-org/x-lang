@@ -7,9 +7,7 @@ module reflect_test
 
 import reflect
 import testing
-import unsafe as _
 
-//x:linkname test_type_for reflect.TestTypeFor
 export function test_type_for(mutable t: &testing::T) {
     type Mystring = string
     type Myiface = any
@@ -29,7 +27,6 @@ export function test_type_for(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_struct_of_embedded_iface_method_call reflect.TestStructOfEmbeddedIfaceMethodCall
 export function test_struct_of_embedded_iface_method_call(t: &testing::T) {
     interface Named {
         function name() -> string
@@ -43,7 +40,6 @@ export function test_struct_of_embedded_iface_method_call(t: &testing::T) {
     })
 }
 
-//x:linkname test_is_regular_memory reflect.TestIsRegularMemory
 export function test_is_regular_memory(mutable t: &testing::T) {
     struct Args {
         t: reflect::Type,
@@ -57,11 +53,11 @@ export function test_is_regular_memory(mutable t: &testing::T) {
         struct { name: string, args: Args, want: boolean } { name: "struct{i int; s S}", args: Args { t: reflect::type_of(struct { i: integer, s: S } {}) }, want: true },
         struct { name: string, args: Args, want: boolean } { name: "map[int][int]", args: Args { t: reflect::type_of(({integer: integer})::new()) }, want: false },
         struct { name: string, args: Args, want: boolean } { name: "[4]chan int", args: Args { t: reflect::type_of(([Channel<integer>; 4])::zero()) }, want: true },
-        struct { name: string, args: Args, want: boolean } { name: "[0]struct{_ S}", args: Args { t: reflect::type_of(([struct { _s: S }; 0])::zero()) }, want: true },
-        struct { name: string, args: Args, want: boolean } { name: "struct{i int; _ S}", args: Args { t: reflect::type_of(struct { i: integer, _s: S } {}) }, want: false },
+        struct { name: string, args: Args, want: boolean } { name: "[0]struct{_ S}", args: Args { t: reflect::type_of(([struct { _: S }; 0])::zero()) }, want: true },
+        struct { name: string, args: Args, want: boolean } { name: "struct{i int; _ S}", args: Args { t: reflect::type_of(struct { i: integer, _: S } {}) }, want: false },
         struct { name: string, args: Args, want: boolean } { name: "struct{a int16; b int32}", args: Args { t: reflect::type_of(struct { a: int16, b: int32 } {}) }, want: false },
         struct { name: string, args: Args, want: boolean } { name: "struct {x int32; y int16}", args: Args { t: reflect::type_of(struct { x: int32, y: int16 } {}) }, want: false },
-        struct { name: string, args: Args, want: boolean } { name: "struct {_ int32 }", args: Args { t: reflect::type_of(struct { _int32: int32 } {}) }, want: false }
+        struct { name: string, args: Args, want: boolean } { name: "struct {_ int32 }", args: Args { t: reflect::type_of(struct { _: int32 } {}) }, want: false }
     ]
     for tt in tests {
         t.run(tt.name, function(mutable t: &testing::T) {
@@ -75,10 +71,8 @@ export function test_is_regular_memory(mutable t: &testing::T) {
     }
 }
 
-//x:linkname sink_type reflect.sinkType
 let mutable sink_type: reflect::Type
 
-//x:linkname benchmark_type_for_string reflect.BenchmarkTypeForString
 export function benchmark_type_for_string(b: &testing::B) {
     {
         let mutable i = 0
@@ -89,7 +83,6 @@ export function benchmark_type_for_string(b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_type_for_error reflect.BenchmarkTypeForError
 export function benchmark_type_for_error(b: &testing::B) {
     {
         let mutable i = 0
@@ -100,11 +93,10 @@ export function benchmark_type_for_error(b: &testing::B) {
     }
 }
 
-//x:linkname test_type_can_seq reflect.TestType_CanSeq
 export function test_type_can_seq(mutable t: &testing::T) {
     let tests: [struct { name: string, tr: reflect::Type, want: boolean }] = [struct { name: string, tr: reflect::Type, want: boolean } { name: "func(func(int) bool)", tr: reflect::type_of(function(_: (integer) -> boolean) {
     }), want: true }, struct { name: string, tr: reflect::Type, want: boolean } { name: "func(func(int))", tr: reflect::type_of(function(_: (integer) -> unit) {
-    }), want: false }, struct { name: string, tr: reflect::Type, want: boolean } { name: "methodIter.Seq", tr: reflect::value_of(MethodIter {}).method_by_name("Seq").type(), want: true }, struct { name: string, tr: reflect::Type, want: boolean } { name: "methodIter.NonSeq", tr: reflect::value_of(MethodIter {}).method_by_name("NonSeq").type(), want: false }, struct { name: string, tr: reflect::Type, want: boolean } { name: "int64", tr: reflect::type_of(1 as int64), want: true }, struct { name: string, tr: reflect::Type, want: boolean } { name: "uint64", tr: reflect::type_of(1 as uint64), want: true }, struct { name: string, tr: reflect::Type, want: boolean } { name: "*[4]int", tr: reflect::type_of(&([integer; 4])::zero()), want: true }, struct { name: string, tr: reflect::Type, want: boolean } { name: "chan int64", tr: reflect::type_of(Channel<int64>::new()), want: true }, struct { name: string, tr: reflect::Type, want: boolean } { name: "map[int]int", tr: reflect::type_of(({integer: integer})::new()), want: true }, struct { name: string, tr: reflect::Type, want: boolean } { name: "string", tr: reflect::type_of(""), want: true }, struct { name: string, tr: reflect::Type, want: boolean } { name: "[]int", tr: reflect::type_of(nil as [integer]), want: true }]
+    }), want: false }, struct { name: string, tr: reflect::Type, want: boolean } { name: "methodIter.Seq", tr: reflect::value_of(MethodIter {}).method_by_name("Seq").type(), want: true }, struct { name: string, tr: reflect::Type, want: boolean } { name: "methodIter.NonSeq", tr: reflect::value_of(MethodIter {}).method_by_name("NonSeq").type(), want: false }, struct { name: string, tr: reflect::Type, want: boolean } { name: "int64", tr: reflect::type_of(1 as int64), want: true }, struct { name: string, tr: reflect::Type, want: boolean } { name: "uint64", tr: reflect::type_of(1 as uint64), want: true }, struct { name: string, tr: reflect::Type, want: boolean } { name: "*[4]int", tr: reflect::type_of(&([integer; 4])::zero()), want: true }, struct { name: string, tr: reflect::Type, want: boolean } { name: "chan int64", tr: reflect::type_of(Channel<int64>::new()), want: true }, struct { name: string, tr: reflect::Type, want: boolean } { name: "map[int]int", tr: reflect::type_of(({integer: integer})::new()), want: true }, struct { name: string, tr: reflect::Type, want: boolean } { name: "string", tr: reflect::type_of(""), want: true }, struct { name: string, tr: reflect::Type, want: boolean } { name: "[]int", tr: reflect::type_of(([integer])::with_length(0)), want: true }]
     for tt in tests {
         t.run(tt.name, function(mutable t: &testing::T) {
             {
@@ -117,11 +109,10 @@ export function test_type_can_seq(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_type_can_seq2 reflect.TestType_CanSeq2
 export function test_type_can_seq2(mutable t: &testing::T) {
     let tests: [struct { name: string, tr: reflect::Type, want: boolean }] = [struct { name: string, tr: reflect::Type, want: boolean } { name: "func(func(int, int) bool)", tr: reflect::type_of(function(_: (integer, integer) -> boolean) {
     }), want: true }, struct { name: string, tr: reflect::Type, want: boolean } { name: "func(func(int, int))", tr: reflect::type_of(function(_: (integer, integer) -> unit) {
-    }), want: false }, struct { name: string, tr: reflect::Type, want: boolean } { name: "methodIter2.Seq2", tr: reflect::value_of(MethodIter2 {}).method_by_name("Seq2").type(), want: true }, struct { name: string, tr: reflect::Type, want: boolean } { name: "methodIter2.NonSeq2", tr: reflect::value_of(MethodIter2 {}).method_by_name("NonSeq2").type(), want: false }, struct { name: string, tr: reflect::Type, want: boolean } { name: "int64", tr: reflect::type_of(1 as int64), want: false }, struct { name: string, tr: reflect::Type, want: boolean } { name: "uint64", tr: reflect::type_of(1 as uint64), want: false }, struct { name: string, tr: reflect::Type, want: boolean } { name: "*[4]int", tr: reflect::type_of(&([integer; 4])::zero()), want: true }, struct { name: string, tr: reflect::Type, want: boolean } { name: "chan int64", tr: reflect::type_of(Channel<int64>::new()), want: false }, struct { name: string, tr: reflect::Type, want: boolean } { name: "map[int]int", tr: reflect::type_of(({integer: integer})::new()), want: true }, struct { name: string, tr: reflect::Type, want: boolean } { name: "string", tr: reflect::type_of(""), want: true }, struct { name: string, tr: reflect::Type, want: boolean } { name: "[]int", tr: reflect::type_of(nil as [integer]), want: true }]
+    }), want: false }, struct { name: string, tr: reflect::Type, want: boolean } { name: "methodIter2.Seq2", tr: reflect::value_of(MethodIter2 {}).method_by_name("Seq2").type(), want: true }, struct { name: string, tr: reflect::Type, want: boolean } { name: "methodIter2.NonSeq2", tr: reflect::value_of(MethodIter2 {}).method_by_name("NonSeq2").type(), want: false }, struct { name: string, tr: reflect::Type, want: boolean } { name: "int64", tr: reflect::type_of(1 as int64), want: false }, struct { name: string, tr: reflect::Type, want: boolean } { name: "uint64", tr: reflect::type_of(1 as uint64), want: false }, struct { name: string, tr: reflect::Type, want: boolean } { name: "*[4]int", tr: reflect::type_of(&([integer; 4])::zero()), want: true }, struct { name: string, tr: reflect::Type, want: boolean } { name: "chan int64", tr: reflect::type_of(Channel<int64>::new()), want: false }, struct { name: string, tr: reflect::Type, want: boolean } { name: "map[int]int", tr: reflect::type_of(({integer: integer})::new()), want: true }, struct { name: string, tr: reflect::Type, want: boolean } { name: "string", tr: reflect::type_of(""), want: true }, struct { name: string, tr: reflect::Type, want: boolean } { name: "[]int", tr: reflect::type_of(([integer])::with_length(0)), want: true }]
     for tt in tests {
         t.run(tt.name, function(mutable t: &testing::T) {
             {

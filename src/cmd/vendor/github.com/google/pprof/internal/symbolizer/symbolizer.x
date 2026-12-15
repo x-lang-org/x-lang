@@ -290,7 +290,7 @@ function demangler_mode_to_options(demangler_mode: string) -> [demangle_pkg::Opt
             return [demangle_pkg::NO_CLONES]
         }
         "none" => {
-            return []
+            return ([demangle_pkg::Option])::with_length(0)
         }
     }
     panic(fmt::sprintf("unknown demanglerMode %s", demangler_mode))

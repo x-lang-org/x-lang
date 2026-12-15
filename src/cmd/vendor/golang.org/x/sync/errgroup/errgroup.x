@@ -40,8 +40,8 @@ function (mutable g: &Group).done() {
 // returns a non-nil error or the first time Wait returns, whichever occurs
 // first.
 export function with_context(mutable ctx: context::Context) -> (&Group, context::Context) {
-    let mutable cancel: context::CancelCauseFunc = nil
-    (ctx, cancel) = context::with_cancel_cause(ctx)
+    let (_re_0_0, cancel) = context::with_cancel_cause(ctx)
+    ctx = _re_0_0
     return (&Group { cancel: cancel }, ctx)
 }
 

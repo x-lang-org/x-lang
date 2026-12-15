@@ -22,15 +22,15 @@ function secure_env() {
     let mutable has_traceback: boolean = false
     {
         let mutable i = 0
-        while i < envs.length() {
-            if stringslite::has_prefix(envs[i], "GOTRACEBACK=") {
+        while i < envs_inner.length() {
+            if stringslite::has_prefix(envs_inner[i], "GOTRACEBACK=") {
                 has_traceback = true
-                envs[i] = "GOTRACEBACK=none"
+                envs_inner[i] = "GOTRACEBACK=none"
             }
             i += 1
         }
     }
     if not has_traceback {
-        envs = envs.appending("GOTRACEBACK=none")
+        envs_inner = envs_inner.appending("GOTRACEBACK=none")
     }
 }

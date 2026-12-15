@@ -13,7 +13,6 @@ import syscall
 import testing
 import unsafe
 
-//x:linkname test_panic_on_fault runtime/debug.TestPanicOnFault
 export function test_panic_on_fault(mutable t: &testing::T) {
     if runtime::GOARCH == "s390x" {
         t.skip("s390x fault addresses are missing the low order bits")

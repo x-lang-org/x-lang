@@ -34,7 +34,7 @@ function parse_test_data(mutable t: &testing::T) -> &ParsedTestData {
     r.marker_to_input = ({integer: [string]})::new()
     r.marker_to_expected = ({integer: [string]})::new()
     let mutable marker = MARKER_START
-    let mutable input_insns: [string] = []
+    let mutable input_insns = ([string])::with_length(0)
     while scanner.scan() {
         let line = scanner.text()
         if strings::trim_space(line).length() == 0 {
@@ -79,8 +79,8 @@ function asm_output(mutable t: &testing::T, s: string) -> [byte] {
     }
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "tool", "asm", "-S", "-dynlink", "-o", filepath::join(tmpdir, "output.6"), tmpfile.name())
     cmd.env = os::environ().appending_all(["GOARCH=amd64", "GOOS=linux", "GOPATH=" + filepath::join(tmpdir, "_gopath")])
-    let mutable asmout: [byte] = nil
-    (asmout, err) = cmd.combined_output()
+    let (asmout, _re_0_1) = cmd.combined_output()
+    err = _re_0_1
     if err != nil {
         t.fatalf("error %s output %s", err, asmout)
     }

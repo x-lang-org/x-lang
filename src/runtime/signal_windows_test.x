@@ -15,10 +15,7 @@ import runtime
 import strings
 import syscall
 import testing
-import io
-import unsafe as _
 
-//x:linkname test_vectored_handler_exception_in_non_go_thread runtime.TestVectoredHandlerExceptionInNonGoThread
 export function test_vectored_handler_exception_in_non_go_thread(mutable t: &testing::T) {
     if *flag_quick {
         t.skip("-quick")
@@ -76,7 +73,6 @@ export function test_vectored_handler_exception_in_non_go_thread(mutable t: &tes
     }
 }
 
-//x:linkname test_vectored_handler_dont_crash_on_library runtime.TestVectoredHandlerDontCrashOnLibrary
 export function test_vectored_handler_dont_crash_on_library(mutable t: &testing::T) {
     if *flag_quick {
         t.skip("-quick")
@@ -116,26 +112,24 @@ export function test_vectored_handler_dont_crash_on_library(mutable t: &testing:
     }
 }
 
-//x:linkname send_ctrl_break runtime.sendCtrlBreak
 function send_ctrl_break(pid: integer) -> Error {
     let (mutable kernel32, mutable err) = syscall::load_dll("kernel32.dll")
     if err != nil {
         return fmt::errorf("LoadDLL: %v\n", err)
     }
-    let mutable generate_event: &syscall::Proc = nil
-    (generate_event, err) = kernel32.find_proc("GenerateConsoleCtrlEvent")
+    let (mutable generate_event, _re_0_1) = kernel32.find_proc("GenerateConsoleCtrlEvent")
+    err = _re_0_1
     if err != nil {
         return fmt::errorf("FindProc: %v\n", err)
     }
-    let mutable result: uintptr = 0
-    (result, _, err) = generate_event.call(syscall::CTRL_BREAK_EVENT, pid as uintptr)
+    let (result, _, _re_1_2) = generate_event.call(syscall::CTRL_BREAK_EVENT, pid as uintptr)
+    err = _re_1_2
     if result == 0 {
         return fmt::errorf("GenerateConsoleCtrlEvent: %v\n", err)
     }
     return nil
 }
 
-//x:linkname test_ctrl_handler runtime.TestCtrlHandler
 // test_ctrl_handler tests that Go can gracefully handle closing the console window.
 // See https://golang.org/issues/41884.
 export function test_ctrl_handler(mutable t: &testing::T) {
@@ -152,8 +146,8 @@ export function test_ctrl_handler(mutable t: &testing::T) {
     let mutable stderr = strings::Builder {}
     cmd.stdout = &stdout
     cmd.stderr = &stderr
-    let mutable in_pipe: io::WriteCloser = nil
-    (in_pipe, err) = cmd.stdin_pipe()
+    let (in_pipe, _re_2_1) = cmd.stdin_pipe()
+    err = _re_2_1
     if err != nil {
         t.fatalf("Failed to create stdin pipe: %v", err)
     }
@@ -186,7 +180,6 @@ export function test_ctrl_handler(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_library_ctrl_handler runtime.TestLibraryCtrlHandler
 // test_library_ctrl_handler tests that Go DLL allows calling program to handle console control events.
 // See https://golang.org/issues/35965.
 export function test_library_ctrl_handler(mutable t: &testing::T) {
@@ -217,8 +210,8 @@ export function test_library_ctrl_handler(mutable t: &testing::T) {
     cmd = exec::command(exe)
     let mutable stderr = bytes::Buffer {}
     cmd.stderr = &stderr
-    let mutable out_pipe: io::ReadCloser = nil
-    (out_pipe, err) = cmd.stdout_pipe()
+    let (out_pipe, _re_3_1) = cmd.stdout_pipe()
+    err = _re_3_1
     if err != nil {
         t.fatalf("Failed to create stdout pipe: %v", err)
     }
@@ -257,7 +250,6 @@ export function test_library_ctrl_handler(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_issue59213 runtime.TestIssue59213
 export function test_issue59213(mutable t: &testing::T) {
     if runtime::GOOS != "windows" {
         t.skip("skipping windows only test")

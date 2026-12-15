@@ -5,10 +5,10 @@
 // X 0.0.1 — src/go/types/named_test.x
 module types_test
 
-import go.ast
 import go.token
 import testing
 import go.types as .
+import go.types as types_pkg
 
 export function benchmark_named(mutable b: &testing::B) {
     const SRC = "\npackage p\n\ntype T struct {\n\tP int\n}\n\nfunc (T) M(int) {}\nfunc (T) N() (i int) { return }\n\ntype G[P any] struct {\n\tF P\n}\n\nfunc (G[P]) M(P) {}\nfunc (G[P]) N() (p P) { return }\n\ntype Inst = G[int]\n\t"
@@ -17,7 +17,7 @@ export function benchmark_named(mutable b: &testing::B) {
     let g = pkg.scope().lookup("G").type()
     let src_inst = pkg.scope().lookup("Inst").type()
     let user_inst = must_instantiate(b, g, typ[INT])
-    let tests: [struct { name: string, typ: Type }] = [struct { name: string, typ: types::Type } { name: "nongeneric", typ: t }, struct { name: string, typ: types::Type } { name: "generic", typ: g }, struct { name: string, typ: types::Type } { name: "src instance", typ: src_inst }, struct { name: string, typ: types::Type } { name: "user instance", typ: user_inst }]
+    let tests: [struct { name: string, typ: Type }] = [struct { name: string, typ: types_pkg::Type } { name: "nongeneric", typ: t }, struct { name: string, typ: types_pkg::Type } { name: "generic", typ: g }, struct { name: string, typ: types_pkg::Type } { name: "src instance", typ: src_inst }, struct { name: string, typ: types_pkg::Type } { name: "user instance", typ: user_inst }]
     b.run("Underlying", function(mutable b: &testing::B) {
         for test in tests {
             b.run(test.name, function(mutable b: &testing::B) {
@@ -95,7 +95,7 @@ export function test_method_ordering(mutable t: &testing::T) {
         while i < 5 {
             let mutable pkg = must_typecheck(SRC, nil, nil)
             let mutable t_1 = assert_as<&Named>(pkg.scope().lookup("T").type())
-            for name in ["foo", "bar", "bal"] {
+            for name in (([string]) { "foo", "bar", "bal" }) {
                 let m = new_func(nopos, pkg, name, nil)
                 t_1.add_method(m)
             }

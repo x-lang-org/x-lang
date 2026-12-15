@@ -114,8 +114,8 @@ export function test_interval_merge(mutable t: &testing::T) {
 
 export function test_intervals_overlap(mutable t: &testing::T) {
     let testcases: [struct { inp1: [integer], inp2: [integer], exp: boolean }] = [
-        struct { inp1: [integer], inp2: [integer], exp: boolean } { inp1: [], inp2: [1, 2], exp: false },
-        struct { inp1: [integer], inp2: [integer], exp: boolean } { inp1: [9, 10], inp2: [], exp: false },
+        struct { inp1: [integer], inp2: [integer], exp: boolean } { inp1: ([integer])::with_length(0), inp2: [1, 2], exp: false },
+        struct { inp1: [integer], inp2: [integer], exp: boolean } { inp1: [9, 10], inp2: ([integer])::with_length(0), exp: false },
         struct { inp1: [integer], inp2: [integer], exp: boolean } { inp1: [1, 2], inp2: [2, 3], exp: false },
         struct { inp1: [integer], inp2: [integer], exp: boolean } { inp1: [2, 3], inp2: [1, 2], exp: false },
         struct { inp1: [integer], inp2: [integer], exp: boolean } { inp1: [1, 2, 3, 4], inp2: [2, 3, 5, 6], exp: false },
@@ -188,8 +188,8 @@ export function test_random_intervals_overlap(mutable t: &testing::T) {
 
 export function test_intervals_merge(mutable t: &testing::T) {
     let testcases: [struct { inp1: [integer], inp2: [integer], exp: [integer] }] = [
-        struct { inp1: [integer], inp2: [integer], exp: [integer] } { inp1: [], inp2: [1, 2], exp: [1, 2] },
-        struct { inp1: [integer], inp2: [integer], exp: [integer] } { inp1: [1, 2], inp2: [], exp: [1, 2] },
+        struct { inp1: [integer], inp2: [integer], exp: [integer] } { inp1: ([integer])::with_length(0), inp2: [1, 2], exp: [1, 2] },
+        struct { inp1: [integer], inp2: [integer], exp: [integer] } { inp1: [1, 2], inp2: ([integer])::with_length(0), exp: [1, 2] },
         struct { inp1: [integer], inp2: [integer], exp: [integer] } { inp1: [1, 2], inp2: [2, 3], exp: [1, 3] },
         struct { inp1: [integer], inp2: [integer], exp: [integer] } { inp1: [1, 5], inp2: [2, 10], exp: [1, 10] },
         struct { inp1: [integer], inp2: [integer], exp: [integer] } { inp1: [1, 2], inp2: [11, 12], exp: [1, 2, 11, 12] },

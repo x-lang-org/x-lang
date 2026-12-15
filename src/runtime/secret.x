@@ -11,30 +11,30 @@ import unsafe
 
 //x:linkname secret_count runtime/secret.count
 function secret_count() -> int32 {
-    return getg().secret
+    return getg_inner().secret
 }
 
 //x:linkname secret_inc runtime/secret.inc
 function secret_inc() {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     gp.secret += 1
 }
 
 //x:linkname secret_dec runtime/secret.dec
 function secret_dec() {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     gp.secret -= 1
 }
 
 //x:linkname secret_erase_secrets runtime/secret.eraseSecrets
 function secret_erase_secrets() {
-    let lo = getg().stack.lo
+    let lo = getg_inner().stack.lo
     systemstack(function() {
-        let mp = acquirem()
+        let mp = acquirem_inner()
         let mutable sp = mp.curg.sched.sp
         sp -= goarch::PTR_SIZE
-        memclr_no_heap_pointers(lo as unsafe::Pointer, sp - lo)
-        releasem(mp)
+        memclr_no_heap_pointers_inner(lo as unsafe::Pointer, sp - lo)
+        releasem_inner(mp)
     })
 }
 
@@ -42,11 +42,11 @@ function secret_erase_secrets() {
 // add_secret records the fact that we need to zero p immediately
 // when it is freed.
 function add_secret(p: unsafe::Pointer, size: uintptr) {
-    lock(&mheap_.speciallock)
+    lock_inner(&mheap_.speciallock)
     let mutable s = mheap_.special_secret_alloc.alloc() as &SpecialSecret
     s.special.kind = KIND_SPECIAL_SECRET
     s.size = size
-    unlock(&mheap_.speciallock)
+    unlock_inner(&mheap_.speciallock)
     addspecial(p, &s.special, false)
 }
 
@@ -58,7 +58,7 @@ function add_secret(p: unsafe::Pointer, size: uintptr) {
 // point it may no longer be valid.
 //x:linkname secret_get_stack runtime/secret.getStack
 function secret_get_stack() -> (uintptr, uintptr) {
-    let gp = getg()
+    let gp = getg_inner()
     return (gp.stack.lo, gp.stack.hi)
 }
 
@@ -68,11 +68,11 @@ function secret_get_stack() -> (uintptr, uintptr) {
 // get rescheduled onto a different M.
 //x:nosplit
 function erase_secrets_signal_stk() {
-    let mutable mp = getg().m
+    let mutable mp = getg_inner().m
     if mp.signal_secret {
         mp.signal_secret = false
         let size = mp.gsignal.stack.hi - mp.gsignal.stack.lo
-        memclr_no_heap_pointers(mp.gsignal.stack.lo as unsafe::Pointer, size)
+        memclr_no_heap_pointers_inner(mp.gsignal.stack.lo as unsafe::Pointer, size)
     }
 }
 
@@ -82,7 +82,7 @@ function erase_secrets_signal_stk() {
 function secret_append_signal_stacks(mutable sigstacks: [Stack]) -> [Stack] {
     let stw = stop_the_world(STW_ALL_THREADS_SYSCALL)
     allocm_lock.lock()
-    acquirem()
+    acquirem_inner()
     {
         let mutable mp = allm
         while mp != nil {
@@ -90,7 +90,7 @@ function secret_append_signal_stacks(mutable sigstacks: [Stack]) -> [Stack] {
             mp = mp.alllink
         }
     }
-    releasem(getg().m)
+    releasem_inner(getg_inner().m)
     allocm_lock.unlock()
     start_the_world(stw)
     return sigstacks

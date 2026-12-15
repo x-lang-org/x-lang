@@ -89,11 +89,11 @@ export function new_gcmtls13(_: cipher::Block) -> (cipher::AEAD, Error) {
 }
 
 export struct PublicKeyECDSA {
-    _integer: integer,
+    _: integer,
 }
 
 export struct PrivateKeyECDSA {
-    _integer: integer,
+    _: integer,
 }
 
 export function generate_key_ecdsa(curve: string) -> (BigInt, BigInt, BigInt, Error) {
@@ -117,11 +117,11 @@ export function verify_ecdsa(pub: &PublicKeyECDSA, hash: [byte], sig: [byte]) ->
 }
 
 export struct PublicKeyRSA {
-    _integer: integer,
+    _: integer,
 }
 
 export struct PrivateKeyRSA {
-    _integer: integer,
+    _: integer,
 }
 
 export function decrypt_rsaoaep(h: hash::Hash, mgf_hash: hash::Hash, priv: &PrivateKeyRSA, ciphertext: [byte], label: [byte]) -> ([byte], Error) {

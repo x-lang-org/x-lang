@@ -219,11 +219,7 @@ export function (mutable t: Tag).parent() -> Tag {
 }
 
 // parse_extension parses s as an extension and returns it on success.
-export function parse_extension(s: string) -> (string, Error) {
-    let mutable ext: string = ""
-    _ = ext
-    let mutable err: Error = nil
-    _ = err
+export function parse_extension(s: string) -> (mutable ext: string, mutable err: Error) {
     defer function() {
         if recover() != nil {
             ext = ""
@@ -275,7 +271,7 @@ export function (t: Tag).extension(x: byte) -> (string, boolean) {
 
 // Tag.extensions returns all extensions of t.
 export function (t: Tag).extensions() -> [string] {
-    let mutable e: [string] = []
+    let mutable e = ([string])::with_length(0)
     {
         let mutable i = t.p_ext as integer
         while i < t.str.length() - 1 {
@@ -451,11 +447,7 @@ function (t: Tag).find_type_for_key(key: string) -> (integer, integer, integer, 
 // parse_base parses a 2- or 3-letter ISO 639 code.
 // It returns a ValueError if s is a well-formed but unknown language identifier
 // or another error if another error occurred.
-export function parse_base(s: string) -> (Language, Error) {
-    let mutable l: Language = 0
-    _ = l
-    let mutable err: Error = nil
-    _ = err
+export function parse_base(s: string) -> (mutable l: Language, mutable err: Error) {
     defer function() {
         if recover() != nil {
             l = 0
@@ -475,11 +467,7 @@ export function parse_base(s: string) -> (Language, Error) {
 // parse_script parses a 4-letter ISO 15924 code.
 // It returns a ValueError if s is a well-formed but unknown script identifier
 // or another error if another error occurred.
-export function parse_script(s: string) -> (Script, Error) {
-    let mutable scr: Script = 0
-    _ = scr
-    let mutable err: Error = nil
-    _ = err
+export function parse_script(s: string) -> (mutable scr: Script, mutable err: Error) {
     defer function() {
         if recover() != nil {
             scr = 0
@@ -502,11 +490,7 @@ export function encode_m49(r: integer) -> (Region, Error) {
 // parse_region parses a 2- or 3-letter ISO 3166-1 or a UN M.49 code.
 // It returns a ValueError if s is a well-formed but unknown region identifier
 // or another error if another error occurred.
-export function parse_region(s: string) -> (Region, Error) {
-    let mutable r: Region = 0
-    _ = r
-    let mutable err: Error = nil
-    _ = err
+export function parse_region(s: string) -> (mutable r: Region, mutable err: Error) {
     defer function() {
         if recover() != nil {
             r = 0
@@ -599,11 +583,7 @@ export struct Variant {
 
 // parse_variant parses and returns a Variant. An error is returned if s is not
 // a valid variant.
-export function parse_variant(mutable s: string) -> (Variant, Error) {
-    let mutable v = Variant {}
-    _ = v
-    let mutable err: Error = nil
-    _ = err
+export function parse_variant(mutable s: string) -> (mutable v: Variant, mutable err: Error) {
     defer function() {
         if recover() != nil {
             v = Variant {}

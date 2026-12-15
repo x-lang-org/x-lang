@@ -35,13 +35,7 @@ export function test_error(mutable t: &testing::T) {
 }
 
 export function test_strip_annotations(mutable t: &testing::T) {
-    for test in [
-        struct { in: string, want: string } { in: "", want: "" },
-        struct { in: string, want: string } { in: "   ", want: "   " },
-        struct { in: string, want: string } { in: "foo", want: "foo" },
-        struct { in: string, want: string } { in: "foo₀", want: "foo" },
-        struct { in: string, want: string } { in: "foo(T₀)", want: "foo(T)" }
-    ] {
+    for test in (([struct { in: string, want: string }]) { struct { in: string, want: string } { in: "", want: "" }, struct { in: string, want: string } { in: "   ", want: "   " }, struct { in: string, want: string } { in: "foo", want: "foo" }, struct { in: string, want: string } { in: "foo₀", want: "foo" }, struct { in: string, want: string } { in: "foo(T₀)", want: "foo(T)" } }) {
         let got = strip_annotations(test.in)
         if got != test.want {
             t.errorf("%q: got %q; want %q", test.in, got, test.want)

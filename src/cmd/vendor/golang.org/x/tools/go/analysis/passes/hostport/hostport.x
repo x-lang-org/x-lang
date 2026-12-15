@@ -74,7 +74,7 @@ function run(mutable pass: &analysis::Pass) -> (any, Error) {
                             if k_port >= 0 {
                                 edits = edits.appending(analysis::TextEdit { pos: port.pos(), end: port.end(), new_text: fmt::appendf(nil, "\"%d\"", k_port) })
                             } else {
-                                edits = edits.extend([analysis::TextEdit { pos: port.pos(), end: port.pos(), new_text: "fmt.Sprintf(\"%d\", " as [byte] }, analysis::TextEdit { pos: port.end(), end: port.end(), new_text: ")" as [byte] }])
+                                edits = edits.extend(([analysis::TextEdit]) { analysis::TextEdit { pos: port.pos(), end: port.pos(), new_text: "fmt.Sprintf(\"%d\", " as [byte] }, analysis::TextEdit { pos: port.end(), end: port.end(), new_text: ")" as [byte] } })
                             }
                         }
                         let mutable suffix = ""
@@ -92,7 +92,7 @@ function run(mutable pass: &analysis::Pass) -> (any, Error) {
             }
         }
     }
-    for callee in [index.object("net", "Dial"), index.object("net", "DialTimeout"), index.selection("net", "Dialer", "Dial")] {
+    for callee in (([types::Object]) { index.object("net", "Dial"), index.object("net", "DialTimeout"), index.selection("net", "Dialer", "Dial") }) {
         for cur_call in index.calls(callee) {
             let call = assert_as<&ast::CallExpr>(cur_call.node())
             when call.args[1] is {

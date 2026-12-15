@@ -42,7 +42,7 @@ struct Fixalloc {
 // the sweeper is placing an unmarked object on the free list it does not want the
 // write barrier to be called since that could result in the object being reachable.
 struct Mlink {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
     next: &Mlink,
 }
 
@@ -75,7 +75,7 @@ function (mutable f: &Fixalloc).alloc() -> unsafe::Pointer {
         f.list = f.list.next
         f.inuse += f.size
         if f.zero {
-            memclr_no_heap_pointers(v, f.size)
+            memclr_no_heap_pointers_inner(v, f.size)
         }
         return v
     }

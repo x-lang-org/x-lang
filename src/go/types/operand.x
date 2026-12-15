@@ -308,20 +308,20 @@ function (mutable x: &Operand).is_nil() -> boolean {
 // is only valid if the (first) result is false. The check parameter may be nil
 // if assignableTo is invoked through an exported API call, i.e., when all
 // methods have been type-checked.
-function (mutable x: &Operand).assignable_to(mutable check: &Checker, mutable t: Type, mutable cause: &string) -> (boolean, Code) {
-    if not x.is_valid() or not is_valid(t) {
+function (mutable x: &Operand).assignable_to(mutable check: &Checker, mutable t_1: Type, mutable cause: &string) -> (boolean, Code) {
+    if not x.is_valid() or not is_valid(t_1) {
         return (true, 0)
     }
-    let orig_t = t
+    let orig_t = t_1
     let v = unalias(x.typ())
-    t = unalias(t)
-    if identical(v, t) {
+    t_1 = unalias(t_1)
+    if identical(v, t_1) {
         return (true, 0)
     }
     let vu = v.underlying()
-    let tu = t.underlying()
+    let tu = t_1.underlying()
     let (mutable vp, _) = try_as<&TypeParam>(v)
-    let (mutable tp, _) = try_as<&TypeParam>(t)
+    let (mutable tp, _) = try_as<&TypeParam>(t_1)
     if is_untyped(vu) {
         assert(vp == nil)
         if tp != nil {
@@ -333,16 +333,16 @@ function (mutable x: &Operand).assignable_to(mutable check: &Checker, mutable t:
                 return new_type != nil
             }), INCOMPATIBLE_ASSIGN)
         }
-        let (new_type, _, _) = check.implicit_type_and_value(x, t)
+        let (new_type, _, _) = check.implicit_type_and_value(x, t_1)
         return (new_type != nil, INCOMPATIBLE_ASSIGN)
     }
-    if identical(vu, tu) and (not has_name(v) or not has_name(t)) and vp == nil and tp == nil {
+    if identical(vu, tu) and (not has_name(v) or not has_name(t_1)) and vp == nil and tp == nil {
         return (true, 0)
     }
     {
         let (_, ok) = try_as<&Interface>(tu)
         if (ok and tp == nil) or is_interface_ptr(tu) {
-            if check.implements(v, t, false, cause) {
+            if check.implements(v, t_1, false, cause) {
                 return (true, 0)
             }
             if vp == nil {
@@ -356,7 +356,7 @@ function (mutable x: &Operand).assignable_to(mutable check: &Checker, mutable t:
     {
         let (vi, _) = try_as<&Interface>(vu)
         if vi != nil and vp == nil {
-            if check.implements(t, v, false, nil) {
+            if check.implements(t_1, v, false, nil) {
                 if cause != nil {
                     *cause = "need type assertion"
                 }
@@ -370,7 +370,7 @@ function (mutable x: &Operand).assignable_to(mutable check: &Checker, mutable t:
             {
                 let (tc, ok) = try_as<&Chan>(tu)
                 if ok and identical(vc.elem_field, tc.elem_field) {
-                    return (not has_name(v) or not has_name(t), INVALID_CHAN_ASSIGN)
+                    return (not has_name(v) or not has_name(t_1), INVALID_CHAN_ASSIGN)
                 }
             }
         }
@@ -390,20 +390,20 @@ function (mutable x: &Operand).assignable_to(mutable check: &Checker, mutable t:
     if not has_name(v) and tp != nil {
         let mutable ok = false
         let mutable code = INCOMPATIBLE_ASSIGN
-        tp.is(function(t: &Term_inner) -> boolean {
-            if t == nil {
+        tp.is(function(t_1: &Term_inner) -> boolean {
+            if t_1 == nil {
                 return false
             }
-            (ok, code) = x.assignable_to(check, t.typ, cause)
+            (ok, code) = x.assignable_to(check, t_1.typ, cause)
             if not ok {
-                errorf("cannot assign %s to %s (in %s)", x.typ(), t.typ, tp)
+                errorf("cannot assign %s to %s (in %s)", x.typ(), t_1.typ, tp)
                 return false
             }
             return true
         })
         return (ok, code)
     }
-    if vp != nil and not has_name(t) {
+    if vp != nil and not has_name(t_1) {
         let mutable x = *x
         let mutable ok = false
         let mutable code = INCOMPATIBLE_ASSIGN
@@ -412,7 +412,7 @@ function (mutable x: &Operand).assignable_to(mutable check: &Checker, mutable t:
                 return false
             }
             x.typ_ = v.typ
-            (ok, code) = x.assignable_to(check, t, cause)
+            (ok, code) = x.assignable_to(check, t_1, cause)
             if not ok {
                 errorf("cannot assign %s (in %s) to %s", v.typ, vp, orig_t)
                 return false

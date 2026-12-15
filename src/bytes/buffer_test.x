@@ -13,6 +13,7 @@ import math.rand
 import strconv
 import testing
 import unicode.utf8
+import bytes as bytes_pkg
 
 export const N = 10000
 
@@ -141,7 +142,7 @@ function empty(mutable t: &testing::T, testname: string, mutable buf: &Buffer, m
 }
 
 export function test_basic_operations(mutable t: &testing::T) {
-    let mutable buf: Buffer = bytes::Buffer {}
+    let mutable buf: Buffer = bytes_pkg::Buffer {}
     {
         let mutable i = 0
         while i < 5 {
@@ -175,8 +176,8 @@ export function test_basic_operations(mutable t: &testing::T) {
             empty(t, "TestBasicOperations (9)", &buf, test_string[0..<20], ([byte])::with_length(5))
             empty(t, "TestBasicOperations (10)", &buf, "", ([byte])::with_length(100))
             buf.write_byte(test_string[1])
-            let mutable c: byte = 0
-            (c, err) = buf.read_byte()
+            let (mutable c, _re_0_1) = buf.read_byte()
+            err = _re_0_1
             {
                 let want = test_string[1]
                 if err != nil or c != want {
@@ -193,7 +194,7 @@ export function test_basic_operations(mutable t: &testing::T) {
 }
 
 export function test_large_string_writes(t: &testing::T) {
-    let mutable buf: Buffer = bytes::Buffer {}
+    let mutable buf: Buffer = bytes_pkg::Buffer {}
     let mutable limit = 30
     if testing::short() {
         limit = 9
@@ -210,7 +211,7 @@ export function test_large_string_writes(t: &testing::T) {
 }
 
 export function test_large_byte_writes(t: &testing::T) {
-    let mutable buf: Buffer = bytes::Buffer {}
+    let mutable buf: Buffer = bytes_pkg::Buffer {}
     let mutable limit = 30
     if testing::short() {
         limit = 9
@@ -227,7 +228,7 @@ export function test_large_byte_writes(t: &testing::T) {
 }
 
 export function test_large_string_reads(t: &testing::T) {
-    let mutable buf: Buffer = bytes::Buffer {}
+    let mutable buf: Buffer = bytes_pkg::Buffer {}
     {
         let mutable i = 3
         while i < 30 {
@@ -240,7 +241,7 @@ export function test_large_string_reads(t: &testing::T) {
 }
 
 export function test_large_byte_reads(t: &testing::T) {
-    let mutable buf: Buffer = bytes::Buffer {}
+    let mutable buf: Buffer = bytes_pkg::Buffer {}
     {
         let mutable i = 3
         while i < 30 {
@@ -253,7 +254,7 @@ export function test_large_byte_reads(t: &testing::T) {
 }
 
 export function test_mixed_reads_and_writes(t: &testing::T) {
-    let mutable buf: Buffer = bytes::Buffer {}
+    let mutable buf: Buffer = bytes_pkg::Buffer {}
     let mutable s = ""
     {
         let mutable i = 0
@@ -299,12 +300,12 @@ export function test_nil(mutable t: &testing::T) {
 }
 
 export function test_read_from(t: &testing::T) {
-    let mutable buf: Buffer = bytes::Buffer {}
+    let mutable buf: Buffer = bytes_pkg::Buffer {}
     {
         let mutable i = 3
         while i < 30 {
             let s = fill_bytes(t, "TestReadFrom (1)", &buf, "", 5, test_bytes[..<test_bytes.length() / i])
-            let mutable b: Buffer = bytes::Buffer {}
+            let mutable b: Buffer = bytes_pkg::Buffer {}
             b.read_from(&buf)
             empty(t, "TestReadFrom (2)", &b, s, ([byte])::with_length(test_string.length()))
             i += 3
@@ -326,7 +327,7 @@ export function (r: PanicReader).read(p: [byte]) -> (integer, Error) {
 // Make sure that an empty Buffer remains empty when
 // it is "grown" before a Read that panics
 export function test_read_from_panic_reader(mutable t: &testing::T) {
-    let mutable buf: Buffer = bytes::Buffer {}
+    let mutable buf: Buffer = bytes_pkg::Buffer {}
     let (i, err) = buf.read_from(PanicReader {})
     if err != nil {
         t.fatal(err)
@@ -335,7 +336,7 @@ export function test_read_from_panic_reader(mutable t: &testing::T) {
         t.fatalf("unexpected return from bytes.ReadFrom (1): got: %d, want %d", i, 0)
     }
     check(t, "TestReadFromPanicReader (1)", &buf, "")
-    let mutable buf2: Buffer = bytes::Buffer {}
+    let mutable buf2: Buffer = bytes_pkg::Buffer {}
     defer function() {
         recover()
         check(t, "TestReadFromPanicReader (2)", &buf2, "")
@@ -344,7 +345,7 @@ export function test_read_from_panic_reader(mutable t: &testing::T) {
 }
 
 export function test_read_from_negative_reader(mutable t: &testing::T) {
-    let mutable b: Buffer = bytes::Buffer {}
+    let mutable b: Buffer = bytes_pkg::Buffer {}
     defer function() {
         {
             let err = recover()
@@ -368,12 +369,12 @@ export function test_read_from_negative_reader(mutable t: &testing::T) {
 }
 
 export function test_write_to(t: &testing::T) {
-    let mutable buf: Buffer = bytes::Buffer {}
+    let mutable buf: Buffer = bytes_pkg::Buffer {}
     {
         let mutable i = 3
         while i < 30 {
             let s = fill_bytes(t, "TestWriteTo (1)", &buf, "", 5, test_bytes[..<test_bytes.length() / i])
-            let mutable b: Buffer = bytes::Buffer {}
+            let mutable b: Buffer = bytes_pkg::Buffer {}
             buf.write_to(&b)
             empty(t, "TestWriteTo (2)", &b, s, ([byte])::with_length(test_string.length()))
             i += 3
@@ -382,7 +383,7 @@ export function test_write_to(t: &testing::T) {
 }
 
 export function test_write_append(mutable t: &testing::T) {
-    let mutable got: Buffer = bytes::Buffer {}
+    let mutable got: Buffer = bytes_pkg::Buffer {}
     let mutable want: [byte] = nil
     {
         let mutable i = 0
@@ -417,7 +418,7 @@ export function test_write_append(mutable t: &testing::T) {
 export function test_rune_io(mutable t: &testing::T) {
     const N_RUNE = 1000
     let mutable b = ([byte])::with_length(utf8::UTF_MAX * N_RUNE)
-    let mutable buf: Buffer = bytes::Buffer {}
+    let mutable buf: Buffer = bytes_pkg::Buffer {}
     let mutable n = 0
     {
         let mutable r = 0 as character
@@ -490,8 +491,8 @@ export function test_rune_io(mutable t: &testing::T) {
 }
 
 export function test_write_invalid_rune(t: &testing::T) {
-    for r in [-1, utf8::MAX_RUNE + 1] {
-        let mutable buf: Buffer = bytes::Buffer {}
+    for r in (([character]) { -1, utf8::MAX_RUNE + 1 }) {
+        let mutable buf: Buffer = bytes_pkg::Buffer {}
         buf.write_rune(r)
         check(t, fmt::sprintf("TestWriteInvalidRune (%d)", r), &buf, "\uFFFD")
     }
@@ -704,8 +705,8 @@ export function test_grow(mutable t: &testing::T) {
     let x: [byte] = ['x']
     let y: [byte] = ['y']
     let tmp = ([byte])::with_length(72)
-    for grow_len in [0, 100, 1000, 10000, 100000] {
-        for start_len in [0, 100, 1000, 10000, 100000] {
+    for grow_len in (([integer]) { 0, 100, 1000, 10000, 100000 }) {
+        for start_len in (([integer]) { 0, 100, 1000, 10000, 100000 }) {
             let x_bytes = repeat(x, start_len)
             let mutable buf = new_buffer(x_bytes)
             let (read_bytes, _) = buf.read(tmp)
@@ -810,7 +811,7 @@ export function test_unread_byte(mutable t: &testing::T) {
 
 // Tests that we occasionally compact. Issue 5154.
 export function test_buffer_growth(mutable t: &testing::T) {
-    let mutable b: Buffer = bytes::Buffer {}
+    let mutable b: Buffer = bytes_pkg::Buffer {}
     let buf = ([byte])::with_length(1024)
     b.write(buf[0..<1])
     let mutable cap0: integer = 0
@@ -878,7 +879,7 @@ export function benchmark_buffer_not_empty_write_read(b: &testing::B) {
     {
         let mutable i = 0
         while i < b.n {
-            let mutable b: Buffer = bytes::Buffer {}
+            let mutable b: Buffer = bytes_pkg::Buffer {}
             b.write(buf[0..<1])
             {
                 let mutable i = 0
@@ -899,7 +900,7 @@ export function benchmark_buffer_full_small_reads(b: &testing::B) {
     {
         let mutable i = 0
         while i < b.n {
-            let mutable b: Buffer = bytes::Buffer {}
+            let mutable b: Buffer = bytes_pkg::Buffer {}
             b.write(buf)
             while b.len() + 20 < b.cap() {
                 b.write(buf[..<10])
@@ -919,13 +920,13 @@ export function benchmark_buffer_full_small_reads(b: &testing::B) {
 
 export function benchmark_buffer_write_block(mutable b: &testing::B) {
     let block = ([byte])::with_length(1024)
-    for n in [1 << 12, 1 << 16, 1 << 20] {
+    for n in (([integer]) { 1 << 12, 1 << 16, 1 << 20 }) {
         b.run(fmt::sprintf("N%d", n), function(mutable b: &testing::B) {
             b.report_allocs()
             {
                 let mutable i = 0
                 while i < b.n {
-                    let mutable bb: Buffer = bytes::Buffer {}
+                    let mutable bb: Buffer = bytes_pkg::Buffer {}
                     while bb.len() < n {
                         bb.write(block)
                     }
@@ -937,7 +938,7 @@ export function benchmark_buffer_write_block(mutable b: &testing::B) {
 }
 
 export function benchmark_buffer_append_no_copy(mutable b: &testing::B) {
-    let mutable bb: Buffer = bytes::Buffer {}
+    let mutable bb: Buffer = bytes_pkg::Buffer {}
     bb.grow(16 << 20)
     b.set_bytes(bb.available() as int64)
     b.report_allocs()

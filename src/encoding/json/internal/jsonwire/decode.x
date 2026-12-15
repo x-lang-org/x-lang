@@ -131,7 +131,7 @@ export function consume_string_resumable(mutable flags: &ValueFlags, b: [byte], 
         resume_offset > 0 => {
             n = resume_offset
         }
-        b.length() as uint == 0 => {
+        (b.length() as uint) == 0 => {
             return (n, io::err_unexpected_eof)
         }
         b[0] == '"' => {
@@ -276,7 +276,7 @@ export function append_unquote(mutable dst: [byte], src: [byte]) -> ([byte], Err
     let mutable i: integer = 0
     let mutable n: integer = 0
     when {
-        src.length() as uint == 0 => {
+        (src.length() as uint) == 0 => {
             return (dst, io::err_unexpected_eof)
         }
         src[0] == '"' => {
@@ -466,7 +466,7 @@ export function consume_simple_number(b: [byte]) -> integer {
             n += 1
         } else if '1' <= b[0] and b[0] <= '9' {
             n += 1
-            while b.length() > n and '0' <= b[n] and b[n] <= '9' {
+            while b.length() > n and ('0' <= b[n] and b[n] <= '9') {
                 n += 1
             }
         } else {
@@ -516,7 +516,7 @@ export function consume_number_resumable(b: [byte], mutable resume_offset: integ
     if state > CONSUME_NUMBER_INIT {
         when state is {
             WITHIN_INTEGER_DIGITS | WITHIN_FRACTIONAL_DIGITS | WITHIN_EXPONENT_DIGITS => {
-                while b.length() as uint > n as uint and '0' <= b[n] and b[n] <= '9' {
+                while b.length() as uint > n as uint and ('0' <= b[n] and b[n] <= '9') {
                     n += 1
                 }
                 if b.length() as uint <= n as uint {
@@ -546,7 +546,7 @@ export function consume_number_resumable(b: [byte], mutable resume_offset: integ
         n += 1
     }
     when {
-        b.length() as uint <= n as uint => {
+        (b.length() as uint) <= (n as uint) => {
             return (resume_offset, BEFORE_INTEGER_DIGITS, io::err_unexpected_eof)
         }
         b[n] == '0' => {
@@ -555,7 +555,7 @@ export function consume_number_resumable(b: [byte], mutable resume_offset: integ
         }
         '1' <= b[n] and b[n] <= '9' => {
             n += 1
-            while b.length() as uint > n as uint and '0' <= b[n] and b[n] <= '9' {
+            while b.length() as uint > n as uint and ('0' <= b[n] and b[n] <= '9') {
                 n += 1
             }
             state = WITHIN_INTEGER_DIGITS
@@ -569,7 +569,7 @@ export function consume_number_resumable(b: [byte], mutable resume_offset: integ
         resume_offset = n
         n += 1
         when {
-            b.length() as uint <= n as uint => {
+            (b.length() as uint) <= (n as uint) => {
                 return (resume_offset, BEFORE_FRACTIONAL_DIGITS, io::err_unexpected_eof)
             }
             '0' <= b[n] and b[n] <= '9' => {
@@ -579,7 +579,7 @@ export function consume_number_resumable(b: [byte], mutable resume_offset: integ
                 return (n, state, new_invalid_character_error(b[n..], "in number (expecting digit)"))
             }
         }
-        while b.length() as uint > n as uint and '0' <= b[n] and b[n] <= '9' {
+        while b.length() as uint > n as uint and ('0' <= b[n] and b[n] <= '9') {
             n += 1
         }
         state = WITHIN_FRACTIONAL_DIGITS
@@ -592,7 +592,7 @@ export function consume_number_resumable(b: [byte], mutable resume_offset: integ
             n += 1
         }
         when {
-            b.length() as uint <= n as uint => {
+            (b.length() as uint) <= (n as uint) => {
                 return (resume_offset, BEFORE_EXPONENT_DIGITS, io::err_unexpected_eof)
             }
             '0' <= b[n] and b[n] <= '9' => {
@@ -602,7 +602,7 @@ export function consume_number_resumable(b: [byte], mutable resume_offset: integ
                 return (n, state, new_invalid_character_error(b[n..], "in number (expecting digit)"))
             }
         }
-        while b.length() as uint > n as uint and '0' <= b[n] and b[n] <= '9' {
+        while b.length() as uint > n as uint and ('0' <= b[n] and b[n] <= '9') {
             n += 1
         }
         state = WITHIN_EXPONENT_DIGITS
@@ -647,12 +647,12 @@ export function parse_uint(b: [byte]) -> (uint64, boolean) {
     let mutable v: uint64 = 0
     const UNSAFE_WIDTH = 20
     let mutable n: integer = 0
-    while b.length() > n and '0' <= b[n] and b[n] <= '9' {
+    while b.length() > n and ('0' <= b[n] and b[n] <= '9') {
         v = 10 * v + ((b[n] - '0') as uint64)
         n += 1
     }
     when {
-        n == 0 or b.length() != n or (b[0] == '0' and b as string != "0") => {
+        n == 0 or b.length() != n or (b[0] == '0' and (b as string) != "0") => {
             return (0, false)
         }
         n >= UNSAFE_WIDTH and (b[0] != '1' or v < 1e19 or n > UNSAFE_WIDTH) => {

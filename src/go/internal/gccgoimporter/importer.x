@@ -35,7 +35,7 @@ function find_export_file(searchpaths: [string], pkgpath: string) -> (string, Er
     for spath in searchpaths {
         let pkgfullpath = filepath::join(spath, pkgpath)
         let (pkgdir, name) = filepath::split(pkgfullpath)
-        for filepath in ([string; 5]) { pkgfullpath, pkgfullpath + ".gox", pkgdir + "lib" + name + ".so", pkgdir + "lib" + name + ".a", pkgfullpath + ".o" } {
+        for filepath in (([string; 5]) { pkgfullpath, pkgfullpath + ".gox", pkgdir + "lib" + name + ".so", pkgdir + "lib" + name + ".a", pkgfullpath + ".o" }) {
             let (fi, err) = os::stat(filepath)
             if err == nil and not fi.is_dir() {
                 return (filepath, nil)
@@ -61,14 +61,11 @@ const AIXBIGAF_MAGIC = "<big"
 // searches for and opens the .go_export section. If this is an archive,
 // reads the export data from the first member, which is assumed to be an ELF file.
 // This is intended to replicate the logic in gofrontend.
-function open_export_file(fpath: string) -> (io::ReadSeeker, io::Closer, Error) {
-    let mutable reader: io::ReadSeeker = nil
-    let mutable closer: io::Closer = nil
-    let mutable err: Error = nil
-    let mutable f: &os::File = nil
-    (f, err) = os::open(fpath)
+function open_export_file(fpath: string) -> (mutable reader: io::ReadSeeker, mutable closer: io::Closer, mutable err: Error) {
+    let (mutable f, _re_0_1) = os::open(fpath)
+    err = _re_0_1
     if err != nil {
-        return (reader, closer, err)
+        return
     }
     closer = f
     defer function() {
@@ -79,46 +76,46 @@ function open_export_file(fpath: string) -> (io::ReadSeeker, io::Closer, Error) 
     let magic: [byte; 4] = ([byte; 4])::zero()
     (_, err) = f.read_at(magic[..], 0)
     if err != nil {
-        return (reader, closer, err)
+        return
     }
     let mutable objreader: io::ReaderAt = nil
     when magic[..] as string is {
         GCCGOV1_MAGIC | GCCGOV2_MAGIC | GCCGOV3_MAGIC | GOIMPORTER_MAGIC => {
             reader = f
-            return (reader, closer, err)
+            return
         }
         ARCHIVE_MAGIC | AIXBIGAF_MAGIC => {
             (reader, err) = ar_export_data(f)
-            return (reader, closer, err)
+            return
         }
         _ => {
             objreader = f
         }
     }
-    let mutable ef: &elf::File = nil
-    (ef, err) = elf::new_file(objreader)
+    let (mutable ef, _re_1_1) = elf::new_file(objreader)
+    err = _re_1_1
     if err == nil {
         let mutable sec = ef.section(".go_export")
         if sec == nil {
             err = fmt::errorf("%s: .go_export section not found", fpath)
-            return (reader, closer, err)
+            return
         }
         reader = sec.open()
-        return (reader, closer, err)
+        return
     }
-    let mutable xf: &xcoff::File = nil
-    (xf, err) = xcoff::new_file(objreader)
+    let (mutable xf, _re_2_1) = xcoff::new_file(objreader)
+    err = _re_2_1
     if err == nil {
         let sdat = xf.c_sect(".go_export")
         if sdat == nil {
             err = fmt::errorf("%s: .go_export section not found", fpath)
-            return (reader, closer, err)
+            return
         }
         reader = bytes::new_reader(sdat)
-        return (reader, closer, err)
+        return
     }
     err = fmt::errorf("%s: unrecognized file format", fpath)
-    return (reader, closer, err)
+    return
 }
 
 // An Importer resolves import paths to Packages. The imports map records

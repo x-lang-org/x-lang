@@ -11,9 +11,7 @@ import os
 import simd.archsimd
 import simd.archsimd.internal.test_helpers
 import testing
-import unsafe as _
 
-//x:linkname test_main simd/archsimd.TestMain
 export function test_main(mutable m: &testing::M) {
     if not archsimd::x86.avx() {
         fmt::fprintln(os::stderr, "Skipping tests: AVX is not available")
@@ -22,7 +20,6 @@ export function test_main(mutable m: &testing::M) {
     os::exit(m.run())
 }
 
-//x:linkname test_concat_selected_constant64 simd/archsimd.TestConcatSelectedConstant64
 export function test_concat_selected_constant64(t: &testing::T) {
     let a = ([int64])::with_length(2)
     let x = archsimd::load_int64x2([4, 5])
@@ -32,17 +29,15 @@ export function test_concat_selected_constant64(t: &testing::T) {
     test_helpers::check_slices<int64>(t, a, [4, 7])
 }
 
-//x:linkname test_concat_selected_constant_grouped64 simd/archsimd.TestConcatSelectedConstantGrouped64
 export function test_concat_selected_constant_grouped64(t: &testing::T) {
     let a = ([float])::with_length(4)
-    let x = archsimd::load_float64x4([4, 5, 8, 9])
-    let y = archsimd::load_float64x4([6, 7, 10, 11])
+    let x = archsimd::load_float64x4(([float]) { 4, 5, 8, 9 })
+    let y = archsimd::load_float64x4(([float]) { 6, 7, 10, 11 })
     let z = x.export_test_concat_selected_constant_grouped(0b_11_10, y)
     z.store(a)
-    test_helpers::check_slices<float>(t, a, [4, 7, 9, 11])
+    test_helpers::check_slices<float>(t, a, ([float]) { 4, 7, 9, 11 })
 }
 
-//x:linkname test_concat_selected_constant32 simd/archsimd.TestConcatSelectedConstant32
 export function test_concat_selected_constant32(t: &testing::T) {
     let a = ([float32])::with_length(4)
     let x = archsimd::load_float32x4([4, 5, 8, 9])
@@ -52,7 +47,6 @@ export function test_concat_selected_constant32(t: &testing::T) {
     test_helpers::check_slices<float32>(t, a, [4, 8, 7, 11])
 }
 
-//x:linkname test_concat_selected_constant_grouped32 simd/archsimd.TestConcatSelectedConstantGrouped32
 export function test_concat_selected_constant_grouped32(t: &testing::T) {
     let a = ([uint32])::with_length(8)
     let x = archsimd::load_uint32x8([0, 1, 2, 3, 8, 9, 10, 11])
@@ -62,7 +56,6 @@ export function test_concat_selected_constant_grouped32(t: &testing::T) {
     test_helpers::check_slices<uint32>(t, a, [2, 0, 5, 7, 10, 8, 13, 15])
 }
 
-//x:linkname test_tern simd/archsimd.TestTern
 export function test_tern(mutable t: &testing::T) {
     if not archsimd::x86.avx512() {
         t.skip("This test needs AVX512")
@@ -85,7 +78,6 @@ export function test_tern(mutable t: &testing::T) {
     foo(x.export_test_tern(0b1010_1010, y, z), 0b1010_1010)
 }
 
-//x:linkname test_select2x4x32 simd/archsimd.TestSelect2x4x32
 export function test_select2x4x32(mutable t: &testing::T) {
     {
         let mutable a: byte = 0
@@ -121,7 +113,6 @@ export function test_select2x4x32(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_select2x8x32_grouped simd/archsimd.TestSelect2x8x32Grouped
 export function test_select2x8x32_grouped(mutable t: &testing::T) {
     {
         let mutable a: byte = 0
@@ -164,63 +155,63 @@ function select2x4x32(x: archsimd::Int32x4, mutable a: uint8, mutable b: uint8, 
     let pattern = (a >> 2) + ((b & 4) >> 1) + (c & 4) + ((d & 4) << 1)
     (a, b, c, d) = (a & 3, b & 3, c & 3, d & 3)
     when pattern is {
-        archsimd::llll => {
+        archsimd::LLLL => {
             return x.export_test_concat_selected_constant(archsimd::export_test_csc_imm4(a, b, c, d), x)
         }
-        archsimd::hhhh => {
+        archsimd::HHHH => {
             return y.export_test_concat_selected_constant(archsimd::export_test_csc_imm4(a, b, c, d), y)
         }
-        archsimd::llhh => {
+        archsimd::LLHH => {
             return x.export_test_concat_selected_constant(archsimd::export_test_csc_imm4(a, b, c, d), y)
         }
-        archsimd::hhll => {
+        archsimd::HHLL => {
             return y.export_test_concat_selected_constant(archsimd::export_test_csc_imm4(a, b, c, d), x)
         }
-        archsimd::hlll => {
+        archsimd::HLLL => {
             let z = y.export_test_concat_selected_constant(archsimd::export_test_csc_imm4(a, a, b, b), x)
             return z.export_test_concat_selected_constant(archsimd::export_test_csc_imm4(0, 2, c, d), x)
         }
-        archsimd::lhll => {
+        archsimd::LHLL => {
             let z = x.export_test_concat_selected_constant(archsimd::export_test_csc_imm4(a, a, b, b), y)
             return z.export_test_concat_selected_constant(archsimd::export_test_csc_imm4(0, 2, c, d), x)
         }
-        archsimd::hlhh => {
+        archsimd::HLHH => {
             let z = y.export_test_concat_selected_constant(archsimd::export_test_csc_imm4(a, a, b, b), x)
             return z.export_test_concat_selected_constant(archsimd::export_test_csc_imm4(0, 2, c, d), y)
         }
-        archsimd::lhhh => {
+        archsimd::LHHH => {
             let z = x.export_test_concat_selected_constant(archsimd::export_test_csc_imm4(a, a, b, b), y)
             return z.export_test_concat_selected_constant(archsimd::export_test_csc_imm4(0, 2, c, d), y)
         }
-        archsimd::lllh => {
+        archsimd::LLLH => {
             let z = x.export_test_concat_selected_constant(archsimd::export_test_csc_imm4(c, c, d, d), y)
             return x.export_test_concat_selected_constant(archsimd::export_test_csc_imm4(a, b, 0, 2), z)
         }
-        archsimd::llhl => {
+        archsimd::LLHL => {
             let z = y.export_test_concat_selected_constant(archsimd::export_test_csc_imm4(c, c, d, d), x)
             return x.export_test_concat_selected_constant(archsimd::export_test_csc_imm4(a, b, 0, 2), z)
         }
-        archsimd::hhlh => {
+        archsimd::HHLH => {
             let z = x.export_test_concat_selected_constant(archsimd::export_test_csc_imm4(c, c, d, d), y)
             return y.export_test_concat_selected_constant(archsimd::export_test_csc_imm4(a, b, 0, 2), z)
         }
-        archsimd::hhhl => {
+        archsimd::HHHL => {
             let z = y.export_test_concat_selected_constant(archsimd::export_test_csc_imm4(c, c, d, d), x)
             return y.export_test_concat_selected_constant(archsimd::export_test_csc_imm4(a, b, 0, 2), z)
         }
-        archsimd::lhlh => {
+        archsimd::LHLH => {
             let z = x.export_test_concat_selected_constant(archsimd::export_test_csc_imm4(a, c, b, d), y)
             return z.export_test_concat_selected_constant(0b11_01_10_00, z)
         }
-        archsimd::hlhl => {
+        archsimd::HLHL => {
             let z = x.export_test_concat_selected_constant(archsimd::export_test_csc_imm4(b, d, a, c), y)
             return z.export_test_concat_selected_constant(0b01_11_00_10, z)
         }
-        archsimd::hllh => {
+        archsimd::HLLH => {
             let z = x.export_test_concat_selected_constant(archsimd::export_test_csc_imm4(b, c, a, d), y)
             return z.export_test_concat_selected_constant(0b11_01_00_10, z)
         }
-        archsimd::lhhl => {
+        archsimd::LHHL => {
             let z = x.export_test_concat_selected_constant(archsimd::export_test_csc_imm4(a, d, b, c), y)
             return z.export_test_concat_selected_constant(0b01_11_10_00, z)
         }
@@ -228,68 +219,67 @@ function select2x4x32(x: archsimd::Int32x4, mutable a: uint8, mutable b: uint8, 
     panic("missing case, switch should be exhaustive")
 }
 
-//x:linkname select2x8x32_grouped simd/archsimd.select2x8x32Grouped
 function select2x8x32_grouped(x: archsimd::Int32x8, mutable a: uint8, mutable b: uint8, mutable c: uint8, mutable d: uint8, y: archsimd::Int32x8) -> archsimd::Int32x8 {
     let pattern = (a >> 2) + ((b & 4) >> 1) + (c & 4) + ((d & 4) << 1)
     (a, b, c, d) = (a & 3, b & 3, c & 3, d & 3)
     when pattern is {
-        archsimd::llll => {
+        archsimd::LLLL => {
             return x.export_test_concat_selected_constant_grouped(archsimd::export_test_csc_imm4(a, b, c, d), x)
         }
-        archsimd::hhhh => {
+        archsimd::HHHH => {
             return y.export_test_concat_selected_constant_grouped(archsimd::export_test_csc_imm4(a, b, c, d), y)
         }
-        archsimd::llhh => {
+        archsimd::LLHH => {
             return x.export_test_concat_selected_constant_grouped(archsimd::export_test_csc_imm4(a, b, c, d), y)
         }
-        archsimd::hhll => {
+        archsimd::HHLL => {
             return y.export_test_concat_selected_constant_grouped(archsimd::export_test_csc_imm4(a, b, c, d), x)
         }
-        archsimd::hlll => {
+        archsimd::HLLL => {
             let z = y.export_test_concat_selected_constant_grouped(archsimd::export_test_csc_imm4(a, a, b, b), x)
             return z.export_test_concat_selected_constant_grouped(archsimd::export_test_csc_imm4(0, 2, c, d), x)
         }
-        archsimd::lhll => {
+        archsimd::LHLL => {
             let z = x.export_test_concat_selected_constant_grouped(archsimd::export_test_csc_imm4(a, a, b, b), y)
             return z.export_test_concat_selected_constant_grouped(archsimd::export_test_csc_imm4(0, 2, c, d), x)
         }
-        archsimd::hlhh => {
+        archsimd::HLHH => {
             let z = y.export_test_concat_selected_constant_grouped(archsimd::export_test_csc_imm4(a, a, b, b), x)
             return z.export_test_concat_selected_constant_grouped(archsimd::export_test_csc_imm4(0, 2, c, d), y)
         }
-        archsimd::lhhh => {
+        archsimd::LHHH => {
             let z = x.export_test_concat_selected_constant_grouped(archsimd::export_test_csc_imm4(a, a, b, b), y)
             return z.export_test_concat_selected_constant_grouped(archsimd::export_test_csc_imm4(0, 2, c, d), y)
         }
-        archsimd::lllh => {
+        archsimd::LLLH => {
             let z = x.export_test_concat_selected_constant_grouped(archsimd::export_test_csc_imm4(c, c, d, d), y)
             return x.export_test_concat_selected_constant_grouped(archsimd::export_test_csc_imm4(a, b, 0, 2), z)
         }
-        archsimd::llhl => {
+        archsimd::LLHL => {
             let z = y.export_test_concat_selected_constant_grouped(archsimd::export_test_csc_imm4(c, c, d, d), x)
             return x.export_test_concat_selected_constant_grouped(archsimd::export_test_csc_imm4(a, b, 0, 2), z)
         }
-        archsimd::hhlh => {
+        archsimd::HHLH => {
             let z = x.export_test_concat_selected_constant_grouped(archsimd::export_test_csc_imm4(c, c, d, d), y)
             return y.export_test_concat_selected_constant_grouped(archsimd::export_test_csc_imm4(a, b, 0, 2), z)
         }
-        archsimd::hhhl => {
+        archsimd::HHHL => {
             let z = y.export_test_concat_selected_constant_grouped(archsimd::export_test_csc_imm4(c, c, d, d), x)
             return y.export_test_concat_selected_constant_grouped(archsimd::export_test_csc_imm4(a, b, 0, 2), z)
         }
-        archsimd::lhlh => {
+        archsimd::LHLH => {
             let z = x.export_test_concat_selected_constant_grouped(archsimd::export_test_csc_imm4(a, c, b, d), y)
             return z.export_test_concat_selected_constant_grouped(0b11_01_10_00, z)
         }
-        archsimd::hlhl => {
+        archsimd::HLHL => {
             let z = x.export_test_concat_selected_constant_grouped(archsimd::export_test_csc_imm4(b, d, a, c), y)
             return z.export_test_concat_selected_constant_grouped(0b01_11_00_10, z)
         }
-        archsimd::hllh => {
+        archsimd::HLLH => {
             let z = x.export_test_concat_selected_constant_grouped(archsimd::export_test_csc_imm4(b, c, a, d), y)
             return z.export_test_concat_selected_constant_grouped(0b11_01_00_10, z)
         }
-        archsimd::lhhl => {
+        archsimd::LHHL => {
             let z = x.export_test_concat_selected_constant_grouped(archsimd::export_test_csc_imm4(a, d, b, c), y)
             return z.export_test_concat_selected_constant_grouped(0b01_11_10_00, z)
         }

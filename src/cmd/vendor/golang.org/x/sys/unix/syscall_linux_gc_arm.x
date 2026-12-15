@@ -9,7 +9,7 @@ module unix
 import syscall as syscall_pkg
 import unsafe as _
 
-//x:linkname seek_inner golang.org/x/sys/unix.seek
+//x:linkname seek_inner cmd/vendor/golang.org/x/sys/unix.seek
 // Underlying system call writes to newoffset via pointer.
 // Implemented in assembly to avoid allocation.
 extern function seek_inner(fd: integer, offset: int64, whence: integer) -> (int64, syscall_pkg::Errno)

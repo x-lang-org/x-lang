@@ -56,8 +56,8 @@ export function in_cgroup_v2(mutable t: &testing::T, fn: (&CgroupV2) -> unit) {
     if not slices::contains(strings::fields(b as string), "cpu") {
         t.skipf("Parent cgroup %s does not allow children to control cpu, only %q", parent, b as string)
     }
-    let mutable path: string = ""
-    (path, err) = os::mkdir_temp(parent, "go-cgrouptest")
+    let (path, _re_0_1) = os::mkdir_temp(parent, "go-cgrouptest")
+    err = _re_0_1
     if err != nil {
         t.skipf("unable to create cgroup directory: %v", err)
     }

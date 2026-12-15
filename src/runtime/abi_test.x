@@ -17,19 +17,15 @@ import runtime
 import strings
 import testing
 import time
-import unsafe as _
 
-//x:linkname reg_confirm_run runtime.regConfirmRun
 let mutable reg_confirm_run: atomic::Int32
 
-//x:linkname reg_finalizer_pointer runtime.regFinalizerPointer
 //x:registerparams
 function reg_finalizer_pointer(v: &TintPointer) -> (integer, float32, [byte; 10]) {
     reg_confirm_run.store((*(v.p as &integer)) as int32)
     return (5151, 4.0, ([byte; 10]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 })
 }
 
-//x:linkname reg_finalizer_iface runtime.regFinalizerIface
 //x:registerparams
 function reg_finalizer_iface(v: Tinter) -> (integer, float32, [byte; 10]) {
     reg_confirm_run.store((*((assert_as<&TintPointer>(v)).p as &integer)) as int32)
@@ -45,7 +41,6 @@ export struct TintPointer {
 function (&TintPointer).m() {
 }
 
-//x:linkname test_finalizer_register_abi runtime.TestFinalizerRegisterABI
 export function test_finalizer_register_abi(mutable t: &testing::T) {
     if os::getenv("TEST_FINALIZER_REGABI") != "1" {
         let mutable cmd = testenv::clean_cmd_env(exec::command(testenv::executable(t), "-test.run=^TestFinalizerRegisterABI$", "-test.v"))

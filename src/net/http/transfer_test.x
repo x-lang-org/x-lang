@@ -42,8 +42,8 @@ export function test_final_chunked_body_read_eof(mutable t: &testing::T) {
     }
     let want = "Body here\ncontinued"
     let buf = ([byte])::with_length(want.length())
-    let mutable n: integer = 0
-    (n, err) = res.body.read(buf)
+    let (n, _re_0_1) = res.body.read(buf)
+    err = _re_0_1
     if n != want.length() or err != io::eof {
         t.logf("body = %#v", res.body)
         t.errorf("Read = %v, %v; want %d, EOF", n, err, want.length())
@@ -95,8 +95,8 @@ export function test_transfer_writer_write_body_reader_types(mutable t: &testing
     let new_file_func = function() -> (io::Reader, () -> unit, Error) {
         let mutable done: () -> unit = nil
         let mutable err: Error = nil
-        let mutable f: &os::File = nil
-        (f, err) = os::create_temp("", "net-http-newfilefunc")
+        let (mutable f, _re_1_1) = os::create_temp("", "net-http-newfilefunc")
+        err = _re_1_1
         if err != nil {
             return (nil, nil, err)
         }

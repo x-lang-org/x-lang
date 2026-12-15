@@ -355,7 +355,7 @@ export function (mutable t: Tag).variants() -> [Variant] {
     if not (t as compact::Tag).may_have_variants() {
         return nil
     }
-    let mutable v: [Variant] = []
+    let mutable v = ([Variant])::with_length(0)
     let mutable x = ""
     let mutable str = t.tag().variants()
     while str != "" {
@@ -400,8 +400,8 @@ export function (e: Extension).string() -> string {
 // parse_extension parses s as an extension and returns it on success.
 export function parse_extension(s: string) -> (Extension, Error) {
     let mutable err: Error = nil
-    let mutable ext: string = ""
-    (ext, err) = language::parse_extension(s)
+    let (ext, _re_0_1) = language::parse_extension(s)
+    err = _re_0_1
     return (Extension { s: ext }, err)
 }
 
@@ -427,8 +427,8 @@ export function (mutable t: Tag).extension(x: byte) -> (Extension, boolean) {
     if not (t as compact::Tag).may_have_extensions() {
         return (Extension {}, false)
     }
-    let mutable e: string = ""
-    (e, ok) = t.tag().extension(x)
+    let (e, _re_1_1) = t.tag().extension(x)
+    ok = _re_1_1
     return (Extension { s: e }, ok)
 }
 
@@ -437,7 +437,7 @@ export function (mutable t: Tag).extensions() -> [Extension] {
     if not (t as compact::Tag).may_have_extensions() {
         return nil
     }
-    let mutable e: [Extension] = []
+    let mutable e = ([Extension])::with_length(0)
     for ext in t.tag().extensions() {
         e = e.appending(Extension { s: ext })
     }
@@ -480,8 +480,8 @@ export const NUM_COMPACT_TAGS = compact::NUM_COMPACT_TAGS
 // first match after repeatedly taking the Parent of t.
 export function compact_index(t: Tag) -> (integer, boolean) {
     let mutable exact: boolean = false
-    let mutable id: compact::ID = 0
-    (id, exact) = compact::language_id(t as compact::Tag)
+    let (id, _re_2_1) = compact::language_id(t as compact::Tag)
+    exact = _re_2_1
     return (id as integer, exact)
 }
 

@@ -41,8 +41,8 @@ export function test_issue75249(mutable t: &testing::T) {
         if name == nil or name.class != dwarf::CLASS_STRING or name.val != "main" {
             continue
         }
-        let mutable lr: &dwarf::LineReader = nil
-        (lr, err) = dwarf_data.line_reader(entry)
+        let (mutable lr, _re_0_1) = dwarf_data.line_reader(entry)
+        err = _re_0_1
         if err != nil {
             t.fatal(err)
         }

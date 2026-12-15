@@ -232,7 +232,7 @@ function (&Decl_inner).a_decl() {
 
 // All declarations belonging to the same group point to the same Group node.
 export struct Group {
-    _integer: integer,
+    _: integer,
 }
 
 export function new_name(pos: Pos, value: string) -> &Name {
@@ -1057,23 +1057,23 @@ function (self_recv: EmptyStmt).a_stmt() {
 export struct LabeledStmt {
     export label: &Name,
     export stmt: Stmt,
-    stmt: Stmt_inner,
+    stmt_2: Stmt_inner,
 }
 
 export function (self_recv: &LabeledStmt).pos() -> Pos {
-    return self_recv.stmt.node.pos()
+    return self_recv.stmt_2.node.pos()
 }
 
 export function (self_recv: &LabeledStmt).set_pos(pos: Pos) {
-    self_recv.stmt.node.set_pos(pos)
+    self_recv.stmt_2.node.set_pos(pos)
 }
 
 function (self_recv: &LabeledStmt).a_node() {
-    self_recv.stmt.node.a_node()
+    self_recv.stmt_2.node.a_node()
 }
 
 function (self_recv: LabeledStmt).a_stmt() {
-    self_recv.stmt.a_stmt()
+    self_recv.stmt_2.a_stmt()
 }
 
 export struct BlockStmt {

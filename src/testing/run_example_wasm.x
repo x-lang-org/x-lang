@@ -14,8 +14,7 @@ import time
 
 // TODO(@musiol, @odeke-em): unify this code back into
 // example.go when js/wasm gets an os.Pipe implementation.
-function run_example(mutable eg: InternalExample) -> boolean {
-    let mutable ok: boolean = false
+function run_example(mutable eg: InternalExample) -> (mutable ok: boolean) {
     if chatty.on {
         fmt::printf("%s=== RUN   %s\n", chatty.prefix(), eg.name)
     }
@@ -46,7 +45,7 @@ function run_example(mutable eg: InternalExample) -> boolean {
     }()
     eg.f()
     finished = true
-    return ok
+    return
 }
 
 function create_temp_file(example_name: string) -> &os::File {

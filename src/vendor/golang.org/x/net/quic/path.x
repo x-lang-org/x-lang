@@ -17,11 +17,11 @@ type PathChallengeData = [byte; 64 / 8]
 
 type PathResponseType = uint8
 
-const PATH_RESPONSE_NOT_NEEDED = 0
+const PATH_RESPONSE_NOT_NEEDED: PathResponseType = 0
 
-const PATH_RESPONSE_SMALL = 1
+const PATH_RESPONSE_SMALL: PathResponseType = 1
 
-const PATH_RESPONSE_EXPANDED = 2
+const PATH_RESPONSE_EXPANDED: PathResponseType = 2
 
 function (mutable c: &Conn).handle_path_challenge(_: time::Time, dgram: &Datagram, data: PathChallengeData) {
     if dgram.b.length() >= SMALLEST_MAX_DATAGRAM_SIZE {

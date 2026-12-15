@@ -17,8 +17,8 @@ export function (mutable sw: &Switch).wsa_socket(family: int32, sotype: int32, p
     sw.fmu.r_lock()
     let (f, _) = sw.fltab[FILTER_SOCKET]
     sw.fmu.r_unlock()
-    let mutable af: AfterFilter = nil
-    (af, err) = f.apply(so)
+    let (af, _re_0_1) = f.apply(so)
+    err = _re_0_1
     if err != nil {
         return (syscall::INVALID_HANDLE, err)
     }
@@ -53,8 +53,8 @@ export function (mutable sw: &Switch).closesocket(s: syscall::Handle) -> Error {
     sw.fmu.r_lock()
     let (f, _) = sw.fltab[FILTER_CLOSE]
     sw.fmu.r_unlock()
-    let mutable af: AfterFilter = nil
-    (af, err) = f.apply(so)
+    let (af, _re_1_1) = f.apply(so)
+    err = _re_1_1
     if err != nil {
         return err
     }
@@ -86,8 +86,8 @@ export function (mutable sw: &Switch).connect(s: syscall::Handle, sa: syscall::S
     sw.fmu.r_lock()
     let (f, _) = sw.fltab[FILTER_CONNECT]
     sw.fmu.r_unlock()
-    let mutable af: AfterFilter = nil
-    (af, err) = f.apply(so)
+    let (af, _re_2_1) = f.apply(so)
+    err = _re_2_1
     if err != nil {
         return err
     }
@@ -118,8 +118,8 @@ export function (mutable sw: &Switch).connect_ex(s: syscall::Handle, sa: syscall
     sw.fmu.r_lock()
     let (f, _) = sw.fltab[FILTER_CONNECT]
     sw.fmu.r_unlock()
-    let mutable af: AfterFilter = nil
-    (af, err) = f.apply(so)
+    let (af, _re_3_1) = f.apply(so)
+    err = _re_3_1
     if err != nil {
         return err
     }
@@ -150,8 +150,8 @@ export function (mutable sw: &Switch).listen(s: syscall::Handle, backlog: intege
     sw.fmu.r_lock()
     let (f, _) = sw.fltab[FILTER_LISTEN]
     sw.fmu.r_unlock()
-    let mutable af: AfterFilter = nil
-    (af, err) = f.apply(so)
+    let (af, _re_4_1) = f.apply(so)
+    err = _re_4_1
     if err != nil {
         return err
     }

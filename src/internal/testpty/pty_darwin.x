@@ -12,8 +12,8 @@ import syscall
 function open_inner() -> (&os::File, string, Error) {
     let mutable process_tty: string = ""
     let mutable err: Error = nil
-    let mutable m: integer = 0
-    (m, err) = unix::posix_openpt(syscall::O_RDWR)
+    let (m, _re_0_1) = unix::posix_openpt(syscall::O_RDWR)
+    err = _re_0_1
     if err != nil {
         return (nil, "", pty_error("posix_openpt", err))
     }

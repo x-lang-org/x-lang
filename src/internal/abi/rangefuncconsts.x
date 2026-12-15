@@ -7,12 +7,12 @@ module abi
 
 export type RF_State = integer
 
-export const RF_DONE = 0
+export const RF_DONE: RF_State = 0
 
-export const RF_READY = 1
+export const RF_READY: RF_State = 1
 
-export const RF_PANIC = 2
+export const RF_PANIC: RF_State = 2
 
-export const RF_EXHAUSTED = 3
+export const RF_EXHAUSTED: RF_State = 3
 
 export const RF_MISSING_PANIC = 4

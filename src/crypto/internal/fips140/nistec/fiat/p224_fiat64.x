@@ -845,7 +845,7 @@ function p224_from_montgomery(mutable out1: &P224NonMontgomeryDomainFieldElement
     (x44, x45) = bits::add64(x26, x36, x43 as P224Uint1 as uint64)
     let mutable x46: uint64 = 0
     let mutable x47: uint64 = 0
-    (x46, x47) = bits::add64((x27 as P224Uint1 as uint64) + (x21 as P224Uint1 as uint64) + (x13 as P224Uint1 as uint64) + x5, x38, x45 as P224Uint1 as uint64)
+    (x46, x47) = bits::add64((x27 as P224Uint1 as uint64) + ((x21 as P224Uint1 as uint64) + ((x13 as P224Uint1 as uint64) + x5)), x38, x45 as P224Uint1 as uint64)
     let mutable x48: uint64 = 0
     let mutable x49: uint64 = 0
     (x48, x49) = bits::add64(x42, arg1[2], 0x0 as uint64)
@@ -882,7 +882,7 @@ function p224_from_montgomery(mutable out1: &P224NonMontgomeryDomainFieldElement
     (x70, x71) = bits::add64(x52, x62, x69 as P224Uint1 as uint64)
     let mutable x72: uint64 = 0
     let mutable x73: uint64 = 0
-    (x72, x73) = bits::add64((x53 as P224Uint1 as uint64) + (x47 as P224Uint1 as uint64) + (x39 as P224Uint1 as uint64) + x31, x64, x71 as P224Uint1 as uint64)
+    (x72, x73) = bits::add64((x53 as P224Uint1 as uint64) + ((x47 as P224Uint1 as uint64) + ((x39 as P224Uint1 as uint64) + x31)), x64, x71 as P224Uint1 as uint64)
     let mutable x74: uint64 = 0
     let mutable x75: uint64 = 0
     (x74, x75) = bits::add64(x68, arg1[3], 0x0 as uint64)
@@ -919,8 +919,8 @@ function p224_from_montgomery(mutable out1: &P224NonMontgomeryDomainFieldElement
     (x96, x97) = bits::add64(x78, x88, x95 as P224Uint1 as uint64)
     let mutable x98: uint64 = 0
     let mutable x99: uint64 = 0
-    (x98, x99) = bits::add64((x79 as P224Uint1 as uint64) + (x73 as P224Uint1 as uint64) + (x65 as P224Uint1 as uint64) + x57, x90, x97 as P224Uint1 as uint64)
-    let x100 = (x99 as P224Uint1 as uint64) + (x91 as P224Uint1 as uint64) + x83
+    (x98, x99) = bits::add64((x79 as P224Uint1 as uint64) + ((x73 as P224Uint1 as uint64) + ((x65 as P224Uint1 as uint64) + x57)), x90, x97 as P224Uint1 as uint64)
+    let x100 = (x99 as P224Uint1 as uint64) + ((x91 as P224Uint1 as uint64) + x83)
     let mutable x101: uint64 = 0
     let mutable x102: uint64 = 0
     (x101, x102) = bits::sub64(x94, 0x1 as uint64, 0x0 as uint64)
@@ -1041,7 +1041,7 @@ function p224_to_montgomery(mutable out1: &P224MontgomeryDomainFieldElement, arg
     (x57, x58) = bits::add64(x37, x49, x56 as P224Uint1 as uint64)
     let mutable x59: uint64 = 0
     let mutable x60: uint64 = 0
-    (x59, x60) = bits::add64((x38 as P224Uint1 as uint64) + (x18 as P224Uint1 as uint64) + x6 + (x30 as P224Uint1 as uint64) + x22, x51, x58 as P224Uint1 as uint64)
+    (x59, x60) = bits::add64((x38 as P224Uint1 as uint64) + ((x18 as P224Uint1 as uint64) + x6) + ((x30 as P224Uint1 as uint64) + x22), x51, x58 as P224Uint1 as uint64)
     let mutable x61: uint64 = 0
     (_, x61) = bits::mul64(x53, 0xffffffffffffffff)
     let mutable x63: uint64 = 0
@@ -1102,7 +1102,7 @@ function p224_to_montgomery(mutable out1: &P224MontgomeryDomainFieldElement, arg
     (x99, x100) = bits::add64(x79, x91, x98 as P224Uint1 as uint64)
     let mutable x101: uint64 = 0
     let mutable x102: uint64 = 0
-    (x101, x102) = bits::add64((x80 as P224Uint1 as uint64) + (x60 as P224Uint1 as uint64) + (x52 as P224Uint1 as uint64) + x40 + (x72 as P224Uint1 as uint64) + x64, x93, x100 as P224Uint1 as uint64)
+    (x101, x102) = bits::add64((x80 as P224Uint1 as uint64) + ((x60 as P224Uint1 as uint64) + ((x52 as P224Uint1 as uint64) + x40)) + ((x72 as P224Uint1 as uint64) + x64), x93, x100 as P224Uint1 as uint64)
     let mutable x103: uint64 = 0
     (_, x103) = bits::mul64(x95, 0xffffffffffffffff)
     let mutable x105: uint64 = 0
@@ -1163,7 +1163,7 @@ function p224_to_montgomery(mutable out1: &P224MontgomeryDomainFieldElement, arg
     (x141, x142) = bits::add64(x121, x133, x140 as P224Uint1 as uint64)
     let mutable x143: uint64 = 0
     let mutable x144: uint64 = 0
-    (x143, x144) = bits::add64((x122 as P224Uint1 as uint64) + (x102 as P224Uint1 as uint64) + (x94 as P224Uint1 as uint64) + x82 + (x114 as P224Uint1 as uint64) + x106, x135, x142 as P224Uint1 as uint64)
+    (x143, x144) = bits::add64((x122 as P224Uint1 as uint64) + ((x102 as P224Uint1 as uint64) + ((x94 as P224Uint1 as uint64) + x82)) + ((x114 as P224Uint1 as uint64) + x106), x135, x142 as P224Uint1 as uint64)
     let mutable x145: uint64 = 0
     (_, x145) = bits::mul64(x137, 0xffffffffffffffff)
     let mutable x147: uint64 = 0
@@ -1192,7 +1192,7 @@ function p224_to_montgomery(mutable out1: &P224MontgomeryDomainFieldElement, arg
     let mutable x163: uint64 = 0
     let mutable x164: uint64 = 0
     (x163, x164) = bits::add64(x143, x155, x162 as P224Uint1 as uint64)
-    let x165 = (x164 as P224Uint1 as uint64) + (x144 as P224Uint1 as uint64) + (x136 as P224Uint1 as uint64) + x124 + (x156 as P224Uint1 as uint64) + x148
+    let x165 = (x164 as P224Uint1 as uint64) + ((x144 as P224Uint1 as uint64) + ((x136 as P224Uint1 as uint64) + x124)) + ((x156 as P224Uint1 as uint64) + x148)
     let mutable x166: uint64 = 0
     let mutable x167: uint64 = 0
     (x166, x167) = bits::sub64(x159, 0x1 as uint64, 0x0 as uint64)

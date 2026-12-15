@@ -23,7 +23,7 @@ export function test_undefined_reloc_errors(mutable t: &testing::T) {
     if err == nil {
         t.fatal("expected build to fail")
     }
-    let mutable want_errors = {
+    let mutable want_errors: {string: integer} = {
         "function main is undeclared in the main package": 1,
         "main.defined1: relocation target main.undefined not defined": 1,
         "main.defined2: relocation target main.undefined not defined": 1,
@@ -196,8 +196,8 @@ export function test_windows_buildmode_c_shared_trailing_dot_output(mutable t: &
     if err != nil {
         t.fatalf("build failure: %s\n%s\n", err, out as string)
     }
-    let mutable def: [byte] = nil
-    (def, err) = os::read_file(filepath::join(linktmp, "export_file.def"))
+    let (def, _re_0_1) = os::read_file(filepath::join(linktmp, "export_file.def"))
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -230,8 +230,8 @@ function test_windows_buildmode_c_shared_aslr_inner(mutable t: &testing::T, use_
     if err != nil {
         t.fatalf("build failure: %s\n%s\n", err, out as string)
     }
-    let mutable f: &pe::File = nil
-    (f, err) = pe::open(objfile)
+    let (mutable f, _re_1_1) = pe::open(objfile)
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }

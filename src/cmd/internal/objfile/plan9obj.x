@@ -14,7 +14,7 @@ import io
 import slices
 import sort
 
-let valid_sym_type = { 'T': true, 't': true, 'D': true, 'd': true, 'B': true, 'b': true }
+let valid_sym_type: {character: boolean} = { 'T': true, 't': true, 'D': true, 'd': true, 'B': true, 'b': true }
 
 struct Plan9File {
     plan9: &plan9obj::File,
@@ -110,8 +110,8 @@ function load_plan9_table(mutable f: &plan9obj::File, sname: string, ename: stri
     if err != nil {
         return (nil, err)
     }
-    let mutable esym: &plan9obj::Sym = nil
-    (esym, err) = find_plan9_symbol(f, ename)
+    let (esym, _re_0_1) = find_plan9_symbol(f, ename)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
@@ -119,8 +119,8 @@ function load_plan9_table(mutable f: &plan9obj::File, sname: string, ename: stri
     if sect == nil {
         return (nil, err)
     }
-    let mutable data: [byte] = nil
-    (data, err) = sect.data()
+    let (data, _re_1_1) = sect.data()
+    err = _re_1_1
     if err != nil {
         return (nil, err)
     }

@@ -318,7 +318,7 @@ let nan_inner = math::nan()
 
 let vc_abs_sc: [complex64] = [nan()]
 
-let abs_sc = [math::nan()]
+let abs_sc = ([float]) { math::nan() }
 
 let acos_sc: [struct { in: complex64, want: complex64 }] = [
     struct { in: complex64, want: complex64 } { in: complex(zero, zero), want: complex(math::PI / 2, -zero) },

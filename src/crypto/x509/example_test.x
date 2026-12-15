@@ -76,8 +76,8 @@ export function example_marshal_pkcs8_private_key_ml_dsa() {
     if err != nil {
         panic(err)
     }
-    let mutable der: [byte] = nil
-    (der, err) = x509::marshal_pkcs8_private_key(priv)
+    let (der, _re_0_1) = x509::marshal_pkcs8_private_key(priv)
+    err = _re_0_1
     if err != nil {
         panic(err)
     }
@@ -86,8 +86,8 @@ export function example_marshal_pkcs8_private_key_ml_dsa() {
     if block == nil {
         panic("failed to decode PEM block")
     }
-    let mutable parsed: any = nil
-    (parsed, err) = x509::parse_pkcs8_private_key(block.bytes)
+    let (parsed, _re_1_1) = x509::parse_pkcs8_private_key(block.bytes)
+    err = _re_1_1
     if err != nil {
         panic(err)
     }

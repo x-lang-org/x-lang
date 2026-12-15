@@ -29,7 +29,7 @@ export function equal_fold(s: string, t: string) -> boolean {
 // lower returns the ASCII lowercase version of b.
 function lower(b: byte) -> byte {
     if 'A' <= b and b <= 'Z' {
-        return b + 'a' - 'A'
+        return b + ('a' - 'A')
     }
     return b
 }

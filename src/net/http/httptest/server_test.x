@@ -19,7 +19,7 @@ import testing.synctest
 
 type NewServerFunc = (&testing::T, http::Handler) -> &Server
 
-let new_servers = {
+let new_servers: {string: NewServerFunc} = {
     "NewServer": function(t: &testing::T, h: http::Handler) -> &Server {
         return new_server(h)
     },
@@ -52,7 +52,7 @@ let new_servers = {
 }
 
 export function test_server(mutable t: &testing::T) {
-    for name in ["NewServer", "NewServerManual", "NewTestServerLoopback"] {
+    for name in (([string]) { "NewServer", "NewServerManual", "NewTestServerLoopback" }) {
         t.run(name, function(mutable t: &testing::T) {
             let new_server = new_servers[name]
             t.run("Server", function(t: &testing::T) {
@@ -72,7 +72,7 @@ export function test_server(mutable t: &testing::T) {
             })
         })
     }
-    for name in ["NewTLSServer", "NewTLSServerManual", "NewTestServerMemory", "NewTestServerLoopbackTLS"] {
+    for name in (([string]) { "NewTLSServer", "NewTLSServerManual", "NewTestServerMemory", "NewTestServerLoopbackTLS" }) {
         t.run(name, function(mutable t: &testing::T) {
             let new_server = new_servers[name]
             t.run("ServerClient", function(t: &testing::T) {
@@ -94,8 +94,8 @@ function test_server_inner(mutable t: &testing::T, new_server: NewServerFunc) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable got: [byte] = nil
-    (got, err) = io::read_all(res.body)
+    let (got, _re_0_1) = io::read_all(res.body)
+    err = _re_0_1
     res.body.close()
     if err != nil {
         t.fatal(err)
@@ -114,8 +114,8 @@ function test_get_after_close(mutable t: &testing::T, new_server: NewServerFunc)
     if err != nil {
         t.fatal(err)
     }
-    let mutable got: [byte] = nil
-    (got, err) = io::read_all(res.body)
+    let (got, _re_1_1) = io::read_all(res.body)
+    err = _re_1_1
     res.body.close()
     if err != nil {
         t.fatal(err)
@@ -180,8 +180,8 @@ function test_server_client(mutable t: &testing::T, new_tls_server: NewServerFun
     if err != nil {
         t.fatal(err)
     }
-    let mutable got: [byte] = nil
-    (got, err) = io::read_all(res.body)
+    let (got, _re_2_1) = io::read_all(res.body)
+    err = _re_2_1
     res.body.close()
     if err != nil {
         t.fatal(err)
@@ -269,8 +269,8 @@ export function test_close_hijacked_connection(mutable t: &testing::T) {
             t.log(err)
         }
         let mutable c = http::Client {}
-        let mutable resp: &http::Response = nil
-        (resp, err) = c.do(req)
+        let (resp, _re_3_1) = c.do(req)
+        err = _re_3_1
         if err != nil {
             t.log(err)
             return
@@ -360,10 +360,7 @@ export function test_server_in_memory_network(t: &testing::T) {
     synctest::test(t, function(mutable t: &testing::T) {
         let mutable ts = new_test_server(t, function(w: http::ResponseWriter, r: &http::Request) {
         } as http::HandlerFunc)
-        for u in [
-            "http://example.tld/", "https://example.tld/", "https://go.dev/", "http://127.0.0.1/",
-            "http://[::1]/", "https://127.0.0.1/"
-        ] {
+        for u in (([string]) { "http://example.tld/", "https://example.tld/", "https://go.dev/", "http://127.0.0.1/", "http://[::1]/", "https://127.0.0.1/" }) {
             let (resp, err) = ts.client().get(u)
             if err != nil {
                 t.errorf("Get(%q): %v", u, err)
@@ -421,7 +418,7 @@ export function test_server_panic_fails_test(t: &testing::T) {
             } as http::HandlerFunc)
             ts.client().get("http://example.com/")
         })
-    }, "--- FAIL: TestServerPanicFailsTest.*\n    .*: httptest: panic in server handler: PANIC MESSAGE\n")
+    }, "--- FAIL: test_server_panic_fails_test.*\n    .*: httptest: panic in server handler: PANIC MESSAGE\n")
 }
 
 function run_test(mutable t: &testing::T, f: () -> unit, pattern: string) {

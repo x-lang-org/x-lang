@@ -6,37 +6,37 @@
 // X 0.0.1 — src/simd/archsimd/shuffles_amd64.x
 module archsimd
 
-const LLLL = 0
+const LLLL_inner = 0
 
-const HLLL = 1
+const HLLL_inner = 1
 
-const LHLL = 2
+const LHLL_inner = 2
 
-const HHLL = 3
+const HHLL_inner = 3
 
-const LLHL = 4
+const LLHL_inner = 4
 
-const HLHL = 5
+const HLHL_inner = 5
 
-const LHHL = 6
+const LHHL_inner = 6
 
-const HHHL = 7
+const HHHL_inner = 7
 
-const LLLH = 8
+const LLLH_inner = 8
 
-const HLLH = 9
+const HLLH_inner = 9
 
-const LHLH = 10
+const LHLH_inner = 10
 
-const HHLH = 11
+const HHLH_inner = 11
 
-const LLHH = 12
+const LLHH_inner = 12
 
-const HLHH = 13
+const HLHH_inner = 13
 
-const LHHH = 14
+const LHHH_inner = 14
 
-const HHHH = 15
+const HHHH_inner = 15
 
 const LL = 0
 
@@ -63,63 +63,63 @@ export function (x: Int32x4).concat_permute_scalars(mutable a: uint8, mutable b:
     let pattern = (a >> 2) + ((b & 4) >> 1) + (c & 4) + ((d & 4) << 1)
     (a, b, c, d) = (a & 3, b & 3, c & 3, d & 3)
     when pattern is {
-        LLLL => {
+        LLLL_inner => {
             return x.concat_selected_constant(cscimm4(a, b, c, d), x)
         }
-        HHHH => {
+        HHHH_inner => {
             return y.concat_selected_constant(cscimm4(a, b, c, d), y)
         }
-        LLHH => {
+        LLHH_inner => {
             return x.concat_selected_constant(cscimm4(a, b, c, d), y)
         }
-        HHLL => {
+        HHLL_inner => {
             return y.concat_selected_constant(cscimm4(a, b, c, d), x)
         }
-        HLLL => {
+        HLLL_inner => {
             let z = y.concat_selected_constant(cscimm4(a, a, b, b), x)
             return z.concat_selected_constant(cscimm4(0, 2, c, d), x)
         }
-        LHLL => {
+        LHLL_inner => {
             let z = x.concat_selected_constant(cscimm4(a, a, b, b), y)
             return z.concat_selected_constant(cscimm4(0, 2, c, d), x)
         }
-        HLHH => {
+        HLHH_inner => {
             let z = y.concat_selected_constant(cscimm4(a, a, b, b), x)
             return z.concat_selected_constant(cscimm4(0, 2, c, d), y)
         }
-        LHHH => {
+        LHHH_inner => {
             let z = x.concat_selected_constant(cscimm4(a, a, b, b), y)
             return z.concat_selected_constant(cscimm4(0, 2, c, d), y)
         }
-        LLLH => {
+        LLLH_inner => {
             let z = x.concat_selected_constant(cscimm4(c, c, d, d), y)
             return x.concat_selected_constant(cscimm4(a, b, 0, 2), z)
         }
-        LLHL => {
+        LLHL_inner => {
             let z = y.concat_selected_constant(cscimm4(c, c, d, d), x)
             return x.concat_selected_constant(cscimm4(a, b, 0, 2), z)
         }
-        HHLH => {
+        HHLH_inner => {
             let z = x.concat_selected_constant(cscimm4(c, c, d, d), y)
             return y.concat_selected_constant(cscimm4(a, b, 0, 2), z)
         }
-        HHHL => {
+        HHHL_inner => {
             let z = y.concat_selected_constant(cscimm4(c, c, d, d), x)
             return y.concat_selected_constant(cscimm4(a, b, 0, 2), z)
         }
-        LHLH => {
+        LHLH_inner => {
             let z = x.concat_selected_constant(cscimm4(a, c, b, d), y)
             return z.concat_selected_constant(0b11_01_10_00, z)
         }
-        HLHL => {
+        HLHL_inner => {
             let z = x.concat_selected_constant(cscimm4(b, d, a, c), y)
             return z.concat_selected_constant(0b01_11_00_10, z)
         }
-        HLLH => {
+        HLLH_inner => {
             let z = x.concat_selected_constant(cscimm4(b, c, a, d), y)
             return z.concat_selected_constant(0b11_01_00_10, z)
         }
-        LHHL => {
+        LHHL_inner => {
             let z = x.concat_selected_constant(cscimm4(a, d, b, c), y)
             return z.concat_selected_constant(0b01_11_10_00, z)
         }
@@ -144,63 +144,63 @@ export function (x: Uint32x4).concat_permute_scalars(mutable a: uint8, mutable b
     let pattern = (a >> 2) + ((b & 4) >> 1) + (c & 4) + ((d & 4) << 1)
     (a, b, c, d) = (a & 3, b & 3, c & 3, d & 3)
     when pattern is {
-        LLLL => {
+        LLLL_inner => {
             return x.concat_selected_constant(cscimm4(a, b, c, d), x)
         }
-        HHHH => {
+        HHHH_inner => {
             return y.concat_selected_constant(cscimm4(a, b, c, d), y)
         }
-        LLHH => {
+        LLHH_inner => {
             return x.concat_selected_constant(cscimm4(a, b, c, d), y)
         }
-        HHLL => {
+        HHLL_inner => {
             return y.concat_selected_constant(cscimm4(a, b, c, d), x)
         }
-        HLLL => {
+        HLLL_inner => {
             let z = y.concat_selected_constant(cscimm4(a, a, b, b), x)
             return z.concat_selected_constant(cscimm4(0, 2, c, d), x)
         }
-        LHLL => {
+        LHLL_inner => {
             let z = x.concat_selected_constant(cscimm4(a, a, b, b), y)
             return z.concat_selected_constant(cscimm4(0, 2, c, d), x)
         }
-        HLHH => {
+        HLHH_inner => {
             let z = y.concat_selected_constant(cscimm4(a, a, b, b), x)
             return z.concat_selected_constant(cscimm4(0, 2, c, d), y)
         }
-        LHHH => {
+        LHHH_inner => {
             let z = x.concat_selected_constant(cscimm4(a, a, b, b), y)
             return z.concat_selected_constant(cscimm4(0, 2, c, d), y)
         }
-        LLLH => {
+        LLLH_inner => {
             let z = x.concat_selected_constant(cscimm4(c, c, d, d), y)
             return x.concat_selected_constant(cscimm4(a, b, 0, 2), z)
         }
-        LLHL => {
+        LLHL_inner => {
             let z = y.concat_selected_constant(cscimm4(c, c, d, d), x)
             return x.concat_selected_constant(cscimm4(a, b, 0, 2), z)
         }
-        HHLH => {
+        HHLH_inner => {
             let z = x.concat_selected_constant(cscimm4(c, c, d, d), y)
             return y.concat_selected_constant(cscimm4(a, b, 0, 2), z)
         }
-        HHHL => {
+        HHHL_inner => {
             let z = y.concat_selected_constant(cscimm4(c, c, d, d), x)
             return y.concat_selected_constant(cscimm4(a, b, 0, 2), z)
         }
-        LHLH => {
+        LHLH_inner => {
             let z = x.concat_selected_constant(cscimm4(a, c, b, d), y)
             return z.concat_selected_constant(0b11_01_10_00, z)
         }
-        HLHL => {
+        HLHL_inner => {
             let z = x.concat_selected_constant(cscimm4(b, d, a, c), y)
             return z.concat_selected_constant(0b01_11_00_10, z)
         }
-        HLLH => {
+        HLLH_inner => {
             let z = x.concat_selected_constant(cscimm4(b, c, a, d), y)
             return z.concat_selected_constant(0b11_01_00_10, z)
         }
-        LHHL => {
+        LHHL_inner => {
             let z = x.concat_selected_constant(cscimm4(a, d, b, c), y)
             return z.concat_selected_constant(0b01_11_10_00, z)
         }
@@ -225,63 +225,63 @@ export function (x: Float32x4).concat_permute_scalars(mutable a: uint8, mutable 
     let pattern = (a >> 2) + ((b & 4) >> 1) + (c & 4) + ((d & 4) << 1)
     (a, b, c, d) = (a & 3, b & 3, c & 3, d & 3)
     when pattern is {
-        LLLL => {
+        LLLL_inner => {
             return x.concat_selected_constant(cscimm4(a, b, c, d), x)
         }
-        HHHH => {
+        HHHH_inner => {
             return y.concat_selected_constant(cscimm4(a, b, c, d), y)
         }
-        LLHH => {
+        LLHH_inner => {
             return x.concat_selected_constant(cscimm4(a, b, c, d), y)
         }
-        HHLL => {
+        HHLL_inner => {
             return y.concat_selected_constant(cscimm4(a, b, c, d), x)
         }
-        HLLL => {
+        HLLL_inner => {
             let z = y.concat_selected_constant(cscimm4(a, a, b, b), x)
             return z.concat_selected_constant(cscimm4(0, 2, c, d), x)
         }
-        LHLL => {
+        LHLL_inner => {
             let z = x.concat_selected_constant(cscimm4(a, a, b, b), y)
             return z.concat_selected_constant(cscimm4(0, 2, c, d), x)
         }
-        HLHH => {
+        HLHH_inner => {
             let z = y.concat_selected_constant(cscimm4(a, a, b, b), x)
             return z.concat_selected_constant(cscimm4(0, 2, c, d), y)
         }
-        LHHH => {
+        LHHH_inner => {
             let z = x.concat_selected_constant(cscimm4(a, a, b, b), y)
             return z.concat_selected_constant(cscimm4(0, 2, c, d), y)
         }
-        LLLH => {
+        LLLH_inner => {
             let z = x.concat_selected_constant(cscimm4(c, c, d, d), y)
             return x.concat_selected_constant(cscimm4(a, b, 0, 2), z)
         }
-        LLHL => {
+        LLHL_inner => {
             let z = y.concat_selected_constant(cscimm4(c, c, d, d), x)
             return x.concat_selected_constant(cscimm4(a, b, 0, 2), z)
         }
-        HHLH => {
+        HHLH_inner => {
             let z = x.concat_selected_constant(cscimm4(c, c, d, d), y)
             return y.concat_selected_constant(cscimm4(a, b, 0, 2), z)
         }
-        HHHL => {
+        HHHL_inner => {
             let z = y.concat_selected_constant(cscimm4(c, c, d, d), x)
             return y.concat_selected_constant(cscimm4(a, b, 0, 2), z)
         }
-        LHLH => {
+        LHLH_inner => {
             let z = x.concat_selected_constant(cscimm4(a, c, b, d), y)
             return z.concat_selected_constant(0b11_01_10_00, z)
         }
-        HLHL => {
+        HLHL_inner => {
             let z = x.concat_selected_constant(cscimm4(b, d, a, c), y)
             return z.concat_selected_constant(0b01_11_00_10, z)
         }
-        HLLH => {
+        HLLH_inner => {
             let z = x.concat_selected_constant(cscimm4(b, c, a, d), y)
             return z.concat_selected_constant(0b11_01_00_10, z)
         }
-        LHHL => {
+        LHHL_inner => {
             let z = x.concat_selected_constant(cscimm4(a, d, b, c), y)
             return z.concat_selected_constant(0b01_11_10_00, z)
         }
@@ -307,63 +307,63 @@ export function (x: Int32x8).concat_permute_scalars_grouped(mutable a: uint8, mu
     let pattern = (a >> 2) + ((b & 4) >> 1) + (c & 4) + ((d & 4) << 1)
     (a, b, c, d) = (a & 3, b & 3, c & 3, d & 3)
     when pattern is {
-        LLLL => {
+        LLLL_inner => {
             return x.concat_selected_constant_grouped(cscimm4(a, b, c, d), x)
         }
-        HHHH => {
+        HHHH_inner => {
             return y.concat_selected_constant_grouped(cscimm4(a, b, c, d), y)
         }
-        LLHH => {
+        LLHH_inner => {
             return x.concat_selected_constant_grouped(cscimm4(a, b, c, d), y)
         }
-        HHLL => {
+        HHLL_inner => {
             return y.concat_selected_constant_grouped(cscimm4(a, b, c, d), x)
         }
-        HLLL => {
+        HLLL_inner => {
             let z = y.concat_selected_constant_grouped(cscimm4(a, a, b, b), x)
             return z.concat_selected_constant_grouped(cscimm4(0, 2, c, d), x)
         }
-        LHLL => {
+        LHLL_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(a, a, b, b), y)
             return z.concat_selected_constant_grouped(cscimm4(0, 2, c, d), x)
         }
-        HLHH => {
+        HLHH_inner => {
             let z = y.concat_selected_constant_grouped(cscimm4(a, a, b, b), x)
             return z.concat_selected_constant_grouped(cscimm4(0, 2, c, d), y)
         }
-        LHHH => {
+        LHHH_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(a, a, b, b), y)
             return z.concat_selected_constant_grouped(cscimm4(0, 2, c, d), y)
         }
-        LLLH => {
+        LLLH_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(c, c, d, d), y)
             return x.concat_selected_constant_grouped(cscimm4(a, b, 0, 2), z)
         }
-        LLHL => {
+        LLHL_inner => {
             let z = y.concat_selected_constant_grouped(cscimm4(c, c, d, d), x)
             return x.concat_selected_constant_grouped(cscimm4(a, b, 0, 2), z)
         }
-        HHLH => {
+        HHLH_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(c, c, d, d), y)
             return y.concat_selected_constant_grouped(cscimm4(a, b, 0, 2), z)
         }
-        HHHL => {
+        HHHL_inner => {
             let z = y.concat_selected_constant_grouped(cscimm4(c, c, d, d), x)
             return y.concat_selected_constant_grouped(cscimm4(a, b, 0, 2), z)
         }
-        LHLH => {
+        LHLH_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(a, c, b, d), y)
             return z.concat_selected_constant_grouped(0b11_01_10_00, z)
         }
-        HLHL => {
+        HLHL_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(b, d, a, c), y)
             return z.concat_selected_constant_grouped(0b01_11_00_10, z)
         }
-        HLLH => {
+        HLLH_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(b, c, a, d), y)
             return z.concat_selected_constant_grouped(0b11_01_00_10, z)
         }
-        LHHL => {
+        LHHL_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(a, d, b, c), y)
             return z.concat_selected_constant_grouped(0b01_11_10_00, z)
         }
@@ -389,63 +389,63 @@ export function (x: Uint32x8).concat_permute_scalars_grouped(mutable a: uint8, m
     let pattern = (a >> 2) + ((b & 4) >> 1) + (c & 4) + ((d & 4) << 1)
     (a, b, c, d) = (a & 3, b & 3, c & 3, d & 3)
     when pattern is {
-        LLLL => {
+        LLLL_inner => {
             return x.concat_selected_constant_grouped(cscimm4(a, b, c, d), x)
         }
-        HHHH => {
+        HHHH_inner => {
             return y.concat_selected_constant_grouped(cscimm4(a, b, c, d), y)
         }
-        LLHH => {
+        LLHH_inner => {
             return x.concat_selected_constant_grouped(cscimm4(a, b, c, d), y)
         }
-        HHLL => {
+        HHLL_inner => {
             return y.concat_selected_constant_grouped(cscimm4(a, b, c, d), x)
         }
-        HLLL => {
+        HLLL_inner => {
             let z = y.concat_selected_constant_grouped(cscimm4(a, a, b, b), x)
             return z.concat_selected_constant_grouped(cscimm4(0, 2, c, d), x)
         }
-        LHLL => {
+        LHLL_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(a, a, b, b), y)
             return z.concat_selected_constant_grouped(cscimm4(0, 2, c, d), x)
         }
-        HLHH => {
+        HLHH_inner => {
             let z = y.concat_selected_constant_grouped(cscimm4(a, a, b, b), x)
             return z.concat_selected_constant_grouped(cscimm4(0, 2, c, d), y)
         }
-        LHHH => {
+        LHHH_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(a, a, b, b), y)
             return z.concat_selected_constant_grouped(cscimm4(0, 2, c, d), y)
         }
-        LLLH => {
+        LLLH_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(c, c, d, d), y)
             return x.concat_selected_constant_grouped(cscimm4(a, b, 0, 2), z)
         }
-        LLHL => {
+        LLHL_inner => {
             let z = y.concat_selected_constant_grouped(cscimm4(c, c, d, d), x)
             return x.concat_selected_constant_grouped(cscimm4(a, b, 0, 2), z)
         }
-        HHLH => {
+        HHLH_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(c, c, d, d), y)
             return y.concat_selected_constant_grouped(cscimm4(a, b, 0, 2), z)
         }
-        HHHL => {
+        HHHL_inner => {
             let z = y.concat_selected_constant_grouped(cscimm4(c, c, d, d), x)
             return y.concat_selected_constant_grouped(cscimm4(a, b, 0, 2), z)
         }
-        LHLH => {
+        LHLH_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(a, c, b, d), y)
             return z.concat_selected_constant_grouped(0b11_01_10_00, z)
         }
-        HLHL => {
+        HLHL_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(b, d, a, c), y)
             return z.concat_selected_constant_grouped(0b01_11_00_10, z)
         }
-        HLLH => {
+        HLLH_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(b, c, a, d), y)
             return z.concat_selected_constant_grouped(0b11_01_00_10, z)
         }
-        LHHL => {
+        LHHL_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(a, d, b, c), y)
             return z.concat_selected_constant_grouped(0b01_11_10_00, z)
         }
@@ -471,63 +471,63 @@ export function (x: Float32x8).concat_permute_scalars_grouped(mutable a: uint8, 
     let pattern = (a >> 2) + ((b & 4) >> 1) + (c & 4) + ((d & 4) << 1)
     (a, b, c, d) = (a & 3, b & 3, c & 3, d & 3)
     when pattern is {
-        LLLL => {
+        LLLL_inner => {
             return x.concat_selected_constant_grouped(cscimm4(a, b, c, d), x)
         }
-        HHHH => {
+        HHHH_inner => {
             return y.concat_selected_constant_grouped(cscimm4(a, b, c, d), y)
         }
-        LLHH => {
+        LLHH_inner => {
             return x.concat_selected_constant_grouped(cscimm4(a, b, c, d), y)
         }
-        HHLL => {
+        HHLL_inner => {
             return y.concat_selected_constant_grouped(cscimm4(a, b, c, d), x)
         }
-        HLLL => {
+        HLLL_inner => {
             let z = y.concat_selected_constant_grouped(cscimm4(a, a, b, b), x)
             return z.concat_selected_constant_grouped(cscimm4(0, 2, c, d), x)
         }
-        LHLL => {
+        LHLL_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(a, a, b, b), y)
             return z.concat_selected_constant_grouped(cscimm4(0, 2, c, d), x)
         }
-        HLHH => {
+        HLHH_inner => {
             let z = y.concat_selected_constant_grouped(cscimm4(a, a, b, b), x)
             return z.concat_selected_constant_grouped(cscimm4(0, 2, c, d), y)
         }
-        LHHH => {
+        LHHH_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(a, a, b, b), y)
             return z.concat_selected_constant_grouped(cscimm4(0, 2, c, d), y)
         }
-        LLLH => {
+        LLLH_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(c, c, d, d), y)
             return x.concat_selected_constant_grouped(cscimm4(a, b, 0, 2), z)
         }
-        LLHL => {
+        LLHL_inner => {
             let z = y.concat_selected_constant_grouped(cscimm4(c, c, d, d), x)
             return x.concat_selected_constant_grouped(cscimm4(a, b, 0, 2), z)
         }
-        HHLH => {
+        HHLH_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(c, c, d, d), y)
             return y.concat_selected_constant_grouped(cscimm4(a, b, 0, 2), z)
         }
-        HHHL => {
+        HHHL_inner => {
             let z = y.concat_selected_constant_grouped(cscimm4(c, c, d, d), x)
             return y.concat_selected_constant_grouped(cscimm4(a, b, 0, 2), z)
         }
-        LHLH => {
+        LHLH_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(a, c, b, d), y)
             return z.concat_selected_constant_grouped(0b11_01_10_00, z)
         }
-        HLHL => {
+        HLHL_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(b, d, a, c), y)
             return z.concat_selected_constant_grouped(0b01_11_00_10, z)
         }
-        HLLH => {
+        HLLH_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(b, c, a, d), y)
             return z.concat_selected_constant_grouped(0b11_01_00_10, z)
         }
-        LHHL => {
+        LHHL_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(a, d, b, c), y)
             return z.concat_selected_constant_grouped(0b01_11_10_00, z)
         }
@@ -549,63 +549,63 @@ export function (x: Int32x16).concat_permute_scalars_grouped(mutable a: uint8, m
     let pattern = (a >> 2) + ((b & 4) >> 1) + (c & 4) + ((d & 4) << 1)
     (a, b, c, d) = (a & 3, b & 3, c & 3, d & 3)
     when pattern is {
-        LLLL => {
+        LLLL_inner => {
             return x.concat_selected_constant_grouped(cscimm4(a, b, c, d), x)
         }
-        HHHH => {
+        HHHH_inner => {
             return y.concat_selected_constant_grouped(cscimm4(a, b, c, d), y)
         }
-        LLHH => {
+        LLHH_inner => {
             return x.concat_selected_constant_grouped(cscimm4(a, b, c, d), y)
         }
-        HHLL => {
+        HHLL_inner => {
             return y.concat_selected_constant_grouped(cscimm4(a, b, c, d), x)
         }
-        HLLL => {
+        HLLL_inner => {
             let z = y.concat_selected_constant_grouped(cscimm4(a, a, b, b), x)
             return z.concat_selected_constant_grouped(cscimm4(0, 2, c, d), x)
         }
-        LHLL => {
+        LHLL_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(a, a, b, b), y)
             return z.concat_selected_constant_grouped(cscimm4(0, 2, c, d), x)
         }
-        HLHH => {
+        HLHH_inner => {
             let z = y.concat_selected_constant_grouped(cscimm4(a, a, b, b), x)
             return z.concat_selected_constant_grouped(cscimm4(0, 2, c, d), y)
         }
-        LHHH => {
+        LHHH_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(a, a, b, b), y)
             return z.concat_selected_constant_grouped(cscimm4(0, 2, c, d), y)
         }
-        LLLH => {
+        LLLH_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(c, c, d, d), y)
             return x.concat_selected_constant_grouped(cscimm4(a, b, 0, 2), z)
         }
-        LLHL => {
+        LLHL_inner => {
             let z = y.concat_selected_constant_grouped(cscimm4(c, c, d, d), x)
             return x.concat_selected_constant_grouped(cscimm4(a, b, 0, 2), z)
         }
-        HHLH => {
+        HHLH_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(c, c, d, d), y)
             return y.concat_selected_constant_grouped(cscimm4(a, b, 0, 2), z)
         }
-        HHHL => {
+        HHHL_inner => {
             let z = y.concat_selected_constant_grouped(cscimm4(c, c, d, d), x)
             return y.concat_selected_constant_grouped(cscimm4(a, b, 0, 2), z)
         }
-        LHLH => {
+        LHLH_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(a, c, b, d), y)
             return z.concat_selected_constant_grouped(0b11_01_10_00, z)
         }
-        HLHL => {
+        HLHL_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(b, d, a, c), y)
             return z.concat_selected_constant_grouped(0b01_11_00_10, z)
         }
-        HLLH => {
+        HLLH_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(b, c, a, d), y)
             return z.concat_selected_constant_grouped(0b11_01_00_10, z)
         }
-        LHHL => {
+        LHHL_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(a, d, b, c), y)
             return z.concat_selected_constant_grouped(0b01_11_10_00, z)
         }
@@ -627,63 +627,63 @@ export function (x: Uint32x16).concat_permute_scalars_grouped(mutable a: uint8, 
     let pattern = (a >> 2) + ((b & 4) >> 1) + (c & 4) + ((d & 4) << 1)
     (a, b, c, d) = (a & 3, b & 3, c & 3, d & 3)
     when pattern is {
-        LLLL => {
+        LLLL_inner => {
             return x.concat_selected_constant_grouped(cscimm4(a, b, c, d), x)
         }
-        HHHH => {
+        HHHH_inner => {
             return y.concat_selected_constant_grouped(cscimm4(a, b, c, d), y)
         }
-        LLHH => {
+        LLHH_inner => {
             return x.concat_selected_constant_grouped(cscimm4(a, b, c, d), y)
         }
-        HHLL => {
+        HHLL_inner => {
             return y.concat_selected_constant_grouped(cscimm4(a, b, c, d), x)
         }
-        HLLL => {
+        HLLL_inner => {
             let z = y.concat_selected_constant_grouped(cscimm4(a, a, b, b), x)
             return z.concat_selected_constant_grouped(cscimm4(0, 2, c, d), x)
         }
-        LHLL => {
+        LHLL_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(a, a, b, b), y)
             return z.concat_selected_constant_grouped(cscimm4(0, 2, c, d), x)
         }
-        HLHH => {
+        HLHH_inner => {
             let z = y.concat_selected_constant_grouped(cscimm4(a, a, b, b), x)
             return z.concat_selected_constant_grouped(cscimm4(0, 2, c, d), y)
         }
-        LHHH => {
+        LHHH_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(a, a, b, b), y)
             return z.concat_selected_constant_grouped(cscimm4(0, 2, c, d), y)
         }
-        LLLH => {
+        LLLH_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(c, c, d, d), y)
             return x.concat_selected_constant_grouped(cscimm4(a, b, 0, 2), z)
         }
-        LLHL => {
+        LLHL_inner => {
             let z = y.concat_selected_constant_grouped(cscimm4(c, c, d, d), x)
             return x.concat_selected_constant_grouped(cscimm4(a, b, 0, 2), z)
         }
-        HHLH => {
+        HHLH_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(c, c, d, d), y)
             return y.concat_selected_constant_grouped(cscimm4(a, b, 0, 2), z)
         }
-        HHHL => {
+        HHHL_inner => {
             let z = y.concat_selected_constant_grouped(cscimm4(c, c, d, d), x)
             return y.concat_selected_constant_grouped(cscimm4(a, b, 0, 2), z)
         }
-        LHLH => {
+        LHLH_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(a, c, b, d), y)
             return z.concat_selected_constant_grouped(0b11_01_10_00, z)
         }
-        HLHL => {
+        HLHL_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(b, d, a, c), y)
             return z.concat_selected_constant_grouped(0b01_11_00_10, z)
         }
-        HLLH => {
+        HLLH_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(b, c, a, d), y)
             return z.concat_selected_constant_grouped(0b11_01_00_10, z)
         }
-        LHHL => {
+        LHHL_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(a, d, b, c), y)
             return z.concat_selected_constant_grouped(0b01_11_10_00, z)
         }
@@ -705,63 +705,63 @@ export function (x: Float32x16).concat_permute_scalars_grouped(mutable a: uint8,
     let pattern = (a >> 2) + ((b & 4) >> 1) + (c & 4) + ((d & 4) << 1)
     (a, b, c, d) = (a & 3, b & 3, c & 3, d & 3)
     when pattern is {
-        LLLL => {
+        LLLL_inner => {
             return x.concat_selected_constant_grouped(cscimm4(a, b, c, d), x)
         }
-        HHHH => {
+        HHHH_inner => {
             return y.concat_selected_constant_grouped(cscimm4(a, b, c, d), y)
         }
-        LLHH => {
+        LLHH_inner => {
             return x.concat_selected_constant_grouped(cscimm4(a, b, c, d), y)
         }
-        HHLL => {
+        HHLL_inner => {
             return y.concat_selected_constant_grouped(cscimm4(a, b, c, d), x)
         }
-        HLLL => {
+        HLLL_inner => {
             let z = y.concat_selected_constant_grouped(cscimm4(a, a, b, b), x)
             return z.concat_selected_constant_grouped(cscimm4(0, 2, c, d), x)
         }
-        LHLL => {
+        LHLL_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(a, a, b, b), y)
             return z.concat_selected_constant_grouped(cscimm4(0, 2, c, d), x)
         }
-        HLHH => {
+        HLHH_inner => {
             let z = y.concat_selected_constant_grouped(cscimm4(a, a, b, b), x)
             return z.concat_selected_constant_grouped(cscimm4(0, 2, c, d), y)
         }
-        LHHH => {
+        LHHH_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(a, a, b, b), y)
             return z.concat_selected_constant_grouped(cscimm4(0, 2, c, d), y)
         }
-        LLLH => {
+        LLLH_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(c, c, d, d), y)
             return x.concat_selected_constant_grouped(cscimm4(a, b, 0, 2), z)
         }
-        LLHL => {
+        LLHL_inner => {
             let z = y.concat_selected_constant_grouped(cscimm4(c, c, d, d), x)
             return x.concat_selected_constant_grouped(cscimm4(a, b, 0, 2), z)
         }
-        HHLH => {
+        HHLH_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(c, c, d, d), y)
             return y.concat_selected_constant_grouped(cscimm4(a, b, 0, 2), z)
         }
-        HHHL => {
+        HHHL_inner => {
             let z = y.concat_selected_constant_grouped(cscimm4(c, c, d, d), x)
             return y.concat_selected_constant_grouped(cscimm4(a, b, 0, 2), z)
         }
-        LHLH => {
+        LHLH_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(a, c, b, d), y)
             return z.concat_selected_constant_grouped(0b11_01_10_00, z)
         }
-        HLHL => {
+        HLHL_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(b, d, a, c), y)
             return z.concat_selected_constant_grouped(0b01_11_00_10, z)
         }
-        HLLH => {
+        HLLH_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(b, c, a, d), y)
             return z.concat_selected_constant_grouped(0b11_01_00_10, z)
         }
-        LHHL => {
+        LHHL_inner => {
             let z = x.concat_selected_constant_grouped(cscimm4(a, d, b, c), y)
             return z.concat_selected_constant_grouped(0b01_11_10_00, z)
         }

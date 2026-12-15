@@ -51,7 +51,7 @@ import unsafe
 // referenced object. Typically, this batching only happens for tiny
 // (on the order of 16 bytes or less) and pointer-free objects.
 export struct Pointer<T> {
-    _pad0: [&T; 0],
+    _: [&T; 0],
     u: unsafe::Pointer,
 }
 

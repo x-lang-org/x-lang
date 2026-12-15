@@ -54,7 +54,7 @@ export function mmu_handler_func(ranges: [Range], f: MutatorUtilFunc) -> http::H
     }
 }
 
-let util_flag_names = {
+let util_flag_names: {string: trace::UtilFlags} = {
     "perProc": trace::UTIL_PER_PROC,
     "stw": trace::UTIL_STW,
     "background": trace::UTIL_BACKGROUND,
@@ -114,7 +114,7 @@ export function (mutable m: &Mmu).handle_plot(w: http::ResponseWriter, mutable r
     let mutable quantiles: [float] = nil
     for flag_str in strings::split_seq(r.form_value("flags"), "|") {
         if flag_str == "mut" {
-            quantiles = [0, 1 - .999, 1 - .99, 1 - .95]
+            quantiles = ([float]) { 0, 1 - .999, 1 - .99, 1 - .95 }
             break
         }
     }
@@ -164,7 +164,12 @@ export function (mutable m: &Mmu).handle_plot(w: http::ResponseWriter, mutable r
             i += 1
         }
     }
-    err = json::new_encoder(w).encode({ "xMin": x_min as int64, "xMax": x_max as int64, "quantiles": quantiles, "curve": plot })
+    err = json::new_encoder(w).encode(({string: any}) {
+        "xMin": x_min as int64,
+        "xMax": x_max as int64,
+        "quantiles": quantiles,
+        "curve": plot,
+    })
     if err != nil {
         log::printf("failed to serialize response: %v", err)
         return
@@ -181,8 +186,8 @@ export function (mutable m: &Mmu).handle_details(w: http::ResponseWriter, mutabl
         return
     }
     let window_str = r.form_value("window")
-    let mutable window: uint64 = 0
-    (window, err) = strconv::parse_uint(window_str, 10, 64)
+    let (window, _re_0_1) = strconv::parse_uint(window_str, 10, 64)
+    err = _re_0_1
     if err != nil {
         http::error_val(w, fmt::sprintf("failed to parse window parameter %q: %v", window_str, err), http::STATUS_BAD_REQUEST)
         return

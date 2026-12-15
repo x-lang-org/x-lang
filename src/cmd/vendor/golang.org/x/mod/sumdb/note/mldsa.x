@@ -47,15 +47,15 @@ function mldsa44_sign(name: string, key: [byte]) -> ([byte], ([byte]) -> ([byte]
     if err != nil {
         return (nil, nil, err_signer_id)
     }
-    let pubkey = [ALG_MLDSA44].extend(priv.public_key().bytes())
+    let pubkey = ([byte]) { ALG_MLDSA44 }.extend(priv.public_key().bytes())
     let sign = function(msg: [byte]) -> ([byte], Error) {
         let t = time::now().unix() as uint64
         let (m, mutable err) = format_subtree_v1(name, t, msg)
         if err != nil {
             return (nil, err)
         }
-        let mutable s: [byte] = nil
-        (s, err) = priv.sign(nil, m, nil)
+        let (s, _re_0_1) = priv.sign(nil, m, nil)
+        err = _re_0_1
         if err != nil {
             return (nil, err)
         }
@@ -141,8 +141,8 @@ function parse_checkpoint(text: string) -> (Checkpoint, Error) {
     if err != nil or n < 0 or lines[1] != strconv::format_int(n, 10) {
         return (Checkpoint {}, errors::new("malformed checkpoint"))
     }
-    let mutable h: [byte] = nil
-    (h, err) = base64::std_encoding.decode_string(lines[2])
+    let (h, _re_1_1) = base64::std_encoding.decode_string(lines[2])
+    err = _re_1_1
     if err != nil or h.length() != tlog::HASH_SIZE {
         return (Checkpoint {}, errors::new("malformed checkpoint"))
     }
@@ -175,13 +175,13 @@ function generate_mldsa44_key(rand: io::Reader, name: string) -> (string, string
             return ("", "", err)
         }
     }
-    let mutable priv: &mldsa::PrivateKey = nil
-    (priv, err) = mldsa::new_private_key(mldsa::mldsa44(), seed)
+    let (mutable priv, _re_2_1) = mldsa::new_private_key(mldsa::mldsa44(), seed)
+    err = _re_2_1
     if err != nil {
         return ("", "", err)
     }
-    let pubkey = [ALG_MLDSA44].extend(priv.public_key().bytes())
-    let privkey = [ALG_MLDSA44].extend(seed)
+    let pubkey = ([byte]) { ALG_MLDSA44 }.extend(priv.public_key().bytes())
+    let privkey = ([byte]) { ALG_MLDSA44 }.extend(seed)
     let h = key_hash(name, pubkey)
     skey = fmt::sprintf("PRIVATE+KEY+%s+%08x+%s", name, h, base64::std_encoding.encode_to_string(privkey))
     vkey = fmt::sprintf("%s+%08x+%s", name, h, base64::std_encoding.encode_to_string(pubkey))
@@ -194,7 +194,7 @@ function new_mldsa44_verifier_key(name: string, mutable key: &mldsa::PublicKey) 
     if key == nil or key.parameters() != mldsa::mldsa44() {
         return ("", fmt::errorf("invalid ML-DSA-44 public key"))
     }
-    let pubkey = [ALG_MLDSA44].extend(key.bytes())
+    let pubkey = ([byte]) { ALG_MLDSA44 }.extend(key.bytes())
     let hash = key_hash(name, pubkey)
     let b64_key = base64::std_encoding.encode_to_string(pubkey)
     return (fmt::sprintf("%s+%08x+%s", name, hash, b64_key), nil)

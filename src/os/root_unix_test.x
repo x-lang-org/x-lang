@@ -12,21 +12,19 @@ import path.filepath
 import runtime
 import syscall
 import testing
-import unsafe as _
 
-//x:linkname test_root_chown os.TestRootChown
 export function test_root_chown(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {
         t.skip("Chown not supported on " + runtime::GOOS)
     }
-    let mutable f = new_file(t)
+    let mutable f = new_file_local(t)
     let (dir, mutable err) = f.stat()
     if err != nil {
         t.fatal(err)
     }
     let sys = assert_as<&syscall::Stat_t>(dir.sys())
-    let mutable groups: [integer] = nil
-    (groups, err) = os::getgroups()
+    let (mutable groups, _re_0_1) = os::getgroups()
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -52,19 +50,18 @@ export function test_root_chown(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_root_lchown os.TestRootLchown
 export function test_root_lchown(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {
         t.skip("Lchown not supported on " + runtime::GOOS)
     }
-    let mutable f = new_file(t)
+    let mutable f = new_file_local(t)
     let (dir, mutable err) = f.stat()
     if err != nil {
         t.fatal(err)
     }
     let sys = assert_as<&syscall::Stat_t>(dir.sys())
-    let mutable groups: [integer] = nil
-    (groups, err) = os::getgroups()
+    let (mutable groups, _re_1_1) = os::getgroups()
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }
@@ -93,7 +90,6 @@ export function test_root_lchown(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_root_consistency_chown os.TestRootConsistencyChown
 export function test_root_consistency_chown(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {
         t.skip("Chown not supported on " + runtime::GOOS)
@@ -120,8 +116,8 @@ export function test_root_consistency_chown(mutable t: &testing::T) {
             if err != nil {
                 return ("", err)
             }
-            let mutable fi: os::FileInfo = nil
-            (fi, err) = lstat(path)
+            let (fi, _re_2_1) = lstat(path)
+            err = _re_2_1
             if err != nil {
                 return ("", err)
             }
@@ -131,7 +127,6 @@ export function test_root_consistency_chown(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_root_consistency_lchown os.TestRootConsistencyLchown
 export function test_root_consistency_lchown(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {
         t.skip("Lchown not supported on " + runtime::GOOS)
@@ -158,8 +153,8 @@ export function test_root_consistency_lchown(mutable t: &testing::T) {
             if err != nil {
                 return ("", err)
             }
-            let mutable fi: os::FileInfo = nil
-            (fi, err) = lstat(path)
+            let (fi, _re_3_1) = lstat(path)
+            err = _re_3_1
             if err != nil {
                 return ("", err)
             }

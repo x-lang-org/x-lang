@@ -746,7 +746,7 @@ struct Common {
     module_path: string,
     import_path: string,
     name_field: string,
-    start: HighPrecisionTime,
+    start: HighPrecisionTime_inner,
     duration: time::Duration,
     barrier: Channel<boolean>,
     signal: Channel<boolean>,
@@ -776,7 +776,6 @@ export function short() -> boolean {
     return *short_inner
 }
 
-//x:linkname test_binary testing.testBinary
 // test_binary is set by cmd/go to "1" if this is a binary built by "go test".
 // The value is set to "1" by a -X option to cmd/link. We assume that
 // because this is possible, the compiler will not optimize testBinary
@@ -905,8 +904,9 @@ function (mutable c: &Common).frame_skip(skip: integer) -> runtime::Frame {
                 }
             }
             {
+                let is_wrapper = (strings::has_prefix(fn_name, "testing.(*T).") or strings::has_prefix(fn_name, "testing.(*B).") or strings::has_prefix(fn_name, "testing.(*F).")) and (strings::has_suffix(fn_name, ".error") or strings::has_suffix(fn_name, ".errorf") or strings::has_suffix(fn_name, ".fatal") or strings::has_suffix(fn_name, ".fatalf") or strings::has_suffix(fn_name, ".log") or strings::has_suffix(fn_name, ".logf") or strings::has_suffix(fn_name, ".skip") or strings::has_suffix(fn_name, ".skipf") or strings::has_suffix(fn_name, ".fail_now") or strings::has_suffix(fn_name, ".skip_now") or strings::has_suffix(fn_name, ".helper") or strings::has_suffix(fn_name, ".cleanup"))
                 let (_, ok) = c.helper_names[fn_name]
-                if not ok {
+                if not ok and not is_wrapper {
                     return frame
                 }
             }
@@ -1057,7 +1057,7 @@ export function (self_recv: &T).fatalf(format: string, args: any...) {
 }
 
 export function (self_recv: &T).helper() {
-    self_recv.common.helper()
+    self_recv.common.helper_skip(3)
 }
 
 export function (self_recv: &T).log(args: any...) {
@@ -1502,6 +1502,10 @@ export function (mutable c: &Common).skipped() -> boolean {
 // When printing file and line information, that function will be skipped.
 // Helper may be called simultaneously from multiple tasks.
 export function (mutable c: &Common).helper() {
+    c.helper_skip(2)
+}
+
+function (mutable c: &Common).helper_skip(skip: integer) {
     if c.is_synctest {
         c = c.parent
     }
@@ -1511,7 +1515,7 @@ export function (mutable c: &Common).helper() {
         c.helper_p_cs = ({uintptr: struct {}})::new()
     }
     let pc: [uintptr; 1] = ([uintptr; 1])::zero()
-    let n = runtime::callers(2, pc[..])
+    let n = runtime::callers(skip, pc[..])
     if n == 0 {
         panic("testing: zero callers found")
     }
@@ -1626,8 +1630,8 @@ function (c: &Common).relative_artifact_base() -> string {
         base = pkg + "/" + name
     }
     base = remove_symbols_except(base, "!#$%&()+,-.=@^_{}~ /")
-    let mutable err: Error = nil
-    (base, err) = filepath::localize(base)
+    let (_re_0_0, err) = filepath::localize(base)
+    base = _re_0_0
     if err != nil {
         base = ""
     }
@@ -1850,9 +1854,7 @@ const RECOVER_AND_RETURN_PANIC: PanicHandling = 1
 // Common.run_cleanup is called at the end of the test.
 // If ph is recoverAndReturnPanic, it will catch panics, and return the
 // recovered value if any.
-function (mutable c: &Common).run_cleanup(ph: PanicHandling) -> any {
-    let mutable panic_val: any = nil
-    _ = panic_val
+function (mutable c: &Common).run_cleanup(ph: PanicHandling) -> (mutable panic_val: any) {
     c.cleanup_started.store(true)
     defer c.cleanup_started.store(false)
     if ph == RECOVER_AND_RETURN_PANIC {
@@ -1958,7 +1960,7 @@ function pc_to_name(pc: uintptr) -> string {
     return frame.function
 }
 
-const PARALLEL_CONFLICT = "testing: test using t.Setenv, t.Chdir, or cryptotest.SetGlobalRandom can not use t.Parallel"
+const PARALLEL_CONFLICT_inner = "testing: test using t.Setenv, t.Chdir, or cryptotest.SetGlobalRandom can not use t.Parallel"
 
 // T.parallel signals that this test is to be run in parallel with (and only with)
 // other parallel tests, and pauses until all non-parallel tests have finished.
@@ -1972,7 +1974,7 @@ export function (mutable t: &T).parallel() {
         panic("testing: t.Parallel called inside synctest bubble")
     }
     if t.deny_parallel {
-        panic(PARALLEL_CONFLICT)
+        panic(PARALLEL_CONFLICT_inner)
     }
     if t.common.parent.barrier == nil {
         return
@@ -1992,8 +1994,8 @@ export function (mutable t: &T).parallel() {
     if t.common.chatty != nil {
         t.common.chatty.updatef(t.common.name_field, "=== CONT  %s\n", t.common.name_field)
     }
-    running.store(t.common.name_field, high_precision_time_now())
-    t.common.start = high_precision_time_now()
+    running.store(t.common.name_field, high_precision_time_now_inner())
+    t.common.start = high_precision_time_now_inner()
     t.common.last_race_errors.store(race::errors() as int64)
 }
 
@@ -2008,7 +2010,7 @@ function (mutable t: &T).check_parallel() {
         let mutable c = &t.common
         while c != nil {
             if c.is_parallel {
-                panic(PARALLEL_CONFLICT)
+                panic(PARALLEL_CONFLICT_inner)
             }
             c = c.parent
         }
@@ -2141,7 +2143,7 @@ function t_runner(mutable t: &T, fn: (&T) -> unit) {
             for sub in t.common.sub {
                 sub.common.signal.receive()
             }
-            let cleanup_start = high_precision_time_now()
+            let cleanup_start = high_precision_time_now_inner()
             running.store(t.common.name_field, cleanup_start)
             let err = t.common.run_cleanup(RECOVER_AND_RETURN_PANIC)
             t.common.duration += high_precision_time_since(cleanup_start)
@@ -2176,7 +2178,7 @@ function t_runner(mutable t: &T, fn: (&T) -> unit) {
             t.common.run_cleanup(NORMAL_PANIC)
         }
     }()
-    t.common.start = high_precision_time_now()
+    t.common.start = high_precision_time_now_inner()
     t.common.reset_races()
     fn(t)
     t.common.mu.lock()
@@ -2222,7 +2224,7 @@ export function (mutable t: &T).run(name: string, f: (&T) -> unit) -> boolean {
     if t.common.chatty != nil {
         t.common.chatty.updatef(t.common.name_field, "=== RUN   %s\n", t.common.name_field)
     }
-    running.store(t.common.name_field, high_precision_time_now())
+    running.store(t.common.name_field, high_precision_time_now_inner())
     concurrently { t_runner(t, f) }
     if not (t.common.signal.receive()) {
         runtime::goexit()
@@ -2451,8 +2453,7 @@ let mutable real_stderr: &os::File
 // The exit code is zero when all tests pass, and non-zero for any kind
 // of failure. For machine readable test results, parse the output of
 // 'go test -json'.
-export function (mutable m: &M).run() -> integer {
-    let mutable code: integer = 0
+export function (mutable m: &M).run() -> (mutable code: integer) {
     defer function() {
         code = m.exit_code
     }()
@@ -2468,18 +2469,18 @@ export function (mutable m: &M).run() -> integer {
         fmt::fprintln(os::stderr, "testing: -parallel can only be given a positive integer")
         flag::usage()
         m.exit_code = 2
-        return code
+        return
     }
     if *match_fuzz != "" and *fuzz_cache_dir == "" {
         fmt::fprintln(os::stderr, "testing: -test.fuzzcachedir must be set if -test.fuzz is set")
         flag::usage()
         m.exit_code = 2
-        return code
+        return
     }
     if *match_list != "" {
         list_tests(m.deps.match_string, m.tests, m.benchmarks, m.fuzz_targets, m.examples)
         m.exit_code = 0
-        return code
+        return
     }
     if *shuffle != "off" {
         let mutable n: int64 = 0
@@ -2491,7 +2492,7 @@ export function (mutable m: &M).run() -> integer {
             if err != nil {
                 fmt::fprintln(os::stderr, "testing: -shuffle should be \"off\", \"on\", or a valid integer:", err)
                 m.exit_code = 2
-                return code
+                return
             }
         }
         fmt::println("-test.shuffle", n)
@@ -2528,7 +2529,7 @@ export function (mutable m: &M).run() -> integer {
         if any_failed {
             fmt::print(chatty.prefix(), "FAIL\n")
             m.exit_code = 1
-            return code
+            return
         }
     }
     let fuzzing_ok = run_fuzzing(m.deps, m.fuzz_targets)
@@ -2539,13 +2540,13 @@ export function (mutable m: &M).run() -> integer {
         } else {
             m.exit_code = 1
         }
-        return code
+        return
     }
     m.exit_code = 0
     if not (*is_fuzz_worker) {
         fmt::print(chatty.prefix(), "PASS\n")
     }
-    return code
+    return
 }
 
 function (mutable t: &T).report() {
@@ -2620,8 +2621,8 @@ export function run_tests(match_string: (string, string) -> (boolean, Error), te
     if *timeout > 0 {
         deadline = time::now().add(*timeout)
     }
-    let mutable ran: boolean = false
-    (ran, ok) = run_tests_inner("", "", match_string, tests, deadline)
+    let (ran, _re_1_1) = run_tests_inner("", "", match_string, tests, deadline)
+    ok = _re_1_1
     if not ran and not have_examples {
         fmt::fprintln(os::stderr, "testing: warning: no tests to run")
     }
@@ -2903,7 +2904,7 @@ function (mutable m: &M).start_alarm() -> time::Time {
 function running_list() -> [string] {
     let mutable list: [string] = nil
     running.range(function(k: any, v: any) -> boolean {
-        list = list.appending(fmt::sprintf("%s (%v)", assert_as<string>(k), high_precision_time_since(assert_as<HighPrecisionTime>(v)).round(time::SECOND)))
+        list = list.appending(fmt::sprintf("%s (%v)", assert_as<string>(k), high_precision_time_since(assert_as<HighPrecisionTime_inner>(v)).round(time::SECOND)))
         return true
     })
     slices::sort(list)

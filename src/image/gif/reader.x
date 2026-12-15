@@ -407,8 +407,8 @@ function (mutable d: &Decoder).read_image_descriptor(keep_all_frames: boolean) -
             }
         }
     }
-    let mutable lit_width: byte = 0
-    (lit_width, err) = read_byte(d.r)
+    let (lit_width, _re_0_1) = read_byte(d.r)
+    err = _re_0_1
     if err != nil {
         return fmt::errorf("gif: reading image data: %v", err)
     }

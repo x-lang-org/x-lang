@@ -356,13 +356,13 @@ function test_mul_inner(mutable t: &testing::T, n: integer) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable a_1: &Nat = nil
-    (a, err) = new_nat().set_bytes(a, m_1)
+    let (mutable a_1, _re_0_1) = new_nat().set_bytes(a, m_1)
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
-    let mutable b_1: &Nat = nil
-    (b, err) = new_nat().set_bytes(b, m_1)
+    let (b_1, _re_1_1) = new_nat().set_bytes(b, m_1)
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }
@@ -454,7 +454,7 @@ export function test_right_shift(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    for shift in [1, 32, 64, 128, 1024 - 128, 1024 - 64, 1024 - 32, 1024 - 1] {
+    for shift in (([uint]) { 1, 32, 64, 128, 1024 - 128, 1024 - 64, 1024 - 32, 1024 - 1 }) {
         let test_shift = function(mutable t: &testing::T, shift: uint) {
             let mutable n = new_nat().set_big(nb)
             let old_len = n.limbs.length()
@@ -651,7 +651,7 @@ export function benchmark_exp(mutable b: &testing::B) {
 //x:linkname test_new_modulus crypto/internal/fips140/bigmod.TestNewModulus
 export function test_new_modulus(mutable t: &testing::T) {
     let expected = "modulus must be > 1"
-    let (_, mutable err) = new_modulus([])
+    let (_, mutable err) = new_modulus(([byte])::with_length(0))
     if err == nil or err.error() != expected {
         t.errorf("NewModulus(0) got %q, want %q", err, expected)
     }
@@ -734,8 +734,8 @@ export function test_inverse(mutable t: &testing::T) {
                     if err != nil {
                         t.skip("modulus <= 1")
                     }
-                    let mutable a: &Nat = nil
-                    (a, err) = new_nat().set_bytes(decode_hex(t, a_1), m)
+                    let (a, _re_2_1) = new_nat().set_bytes(decode_hex(t, a_1), m)
+                    err = _re_2_1
                     if err != nil {
                         t.fatal(err)
                     }
@@ -743,8 +743,8 @@ export function test_inverse(mutable t: &testing::T) {
                     if not ok {
                         t.fatal("not invertible")
                     }
-                    let mutable exp: &Nat = nil
-                    (exp, err) = new_nat().set_bytes(decode_hex(t, mod_inv), m)
+                    let (exp, _re_3_1) = new_nat().set_bytes(decode_hex(t, mod_inv), m)
+                    err = _re_3_1
                     if err != nil {
                         t.fatal(err)
                     }

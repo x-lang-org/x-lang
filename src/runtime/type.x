@@ -220,7 +220,7 @@ function get_gc_mask_on_demand(t: &Type) -> &byte {
                 let bytes = goarch::PTR_SIZE * div_round_up(t.ptr_bytes / goarch::PTR_SIZE, 8 * goarch::PTR_SIZE)
                 p = persistentalloc(bytes, goarch::PTR_SIZE, &memstats.other_sys) as &byte
                 systemstack(function() {
-                    build_gc_mask(t, BitCursor { ptr: p, n: 0 })
+                    build_gc_mask(t, BitCursor_inner { ptr: p, n: 0 })
                 })
                 atomic::storep_no_wb(addr, p as unsafe::Pointer)
                 return p
@@ -234,14 +234,14 @@ function get_gc_mask_on_demand(t: &Type) -> &byte {
 
 // A bitCursor is a simple cursor to memory to which we
 // can write a set of bits.
-struct BitCursor {
+struct BitCursor_inner {
     ptr: &byte,
     n: uintptr,
 }
 
 // Write to b cnt bits starting at bit 0 of data.
 // Requires cnt>0.
-function (b: BitCursor).write(mutable data: &byte, mutable cnt: uintptr) {
+function (b: BitCursor_inner).write(mutable data: &byte, mutable cnt: uintptr) {
     let mutable p = addb(b.ptr, b.n / 8)
     let mutable n = b.n % 8
     let mutable buf = ((*p) as uintptr) & ((1 << n) - 1)
@@ -267,14 +267,14 @@ function (b: BitCursor).write(mutable data: &byte, mutable cnt: uintptr) {
     *p |= buf as byte
 }
 
-function (b: BitCursor).offset(cnt: uintptr) -> BitCursor {
-    return BitCursor { ptr: b.ptr, n: b.n + cnt }
+function (b: BitCursor_inner).offset(cnt: uintptr) -> BitCursor_inner {
+    return BitCursor_inner { ptr: b.ptr, n: b.n + cnt }
 }
 
 //x:linkname build_gc_mask runtime.buildGCMask
 // build_gc_mask writes the ptr/nonptr bitmap for t to dst.
 // t must have a pointer.
-function build_gc_mask(mutable t: &Type, mutable dst: BitCursor) {
+function build_gc_mask(mutable t: &Type, mutable dst: BitCursor_inner) {
     label 'top:
     if t.ptr_bytes == 0 {
         throw("pointerless type")
@@ -337,22 +337,22 @@ function build_gc_mask(mutable t: &Type, mutable dst: BitCursor) {
 // and treat the offset as an identifier. We use negative offsets that
 // do not overlap with any compile-time module offsets.
 // Entries are created by reflect.addReflectOff.
-let mutable reflect_offs: struct { lock: Mutex, next: int32, m: {int32: unsafe::Pointer}, minv: {unsafe::Pointer: int32} }
+let mutable reflect_offs: struct { lock: Mutex_inner, next: int32, m: {int32: unsafe::Pointer}, minv: {unsafe::Pointer: int32} }
 
 //x:linkname reflect_offs_lock runtime.reflectOffsLock
 function reflect_offs_lock() {
-    lock(&reflect_offs.lock)
-    if RACEENABLED {
+    lock_inner(&reflect_offs.lock)
+    if RACEENABLED_inner {
         raceacquire((&reflect_offs.lock) as unsafe::Pointer)
     }
 }
 
 //x:linkname reflect_offs_unlock runtime.reflectOffsUnlock
 function reflect_offs_unlock() {
-    if RACEENABLED {
+    if RACEENABLED_inner {
         racerelease((&reflect_offs.lock) as unsafe::Pointer)
     }
-    unlock(&reflect_offs.lock)
+    unlock_inner(&reflect_offs.lock)
 }
 
 //x:linkname resolve_name_off runtime.resolveNameOff
@@ -573,7 +573,7 @@ function typelinksinit() {
 let mutable module_to_typelinks: {&Moduledata: [&Type]}
 
 //x:linkname module_to_typelinks_lock runtime.moduleToTypelinksLock
-let mutable module_to_typelinks_lock: Mutex
+let mutable module_to_typelinks_lock: Mutex_inner
 
 //x:linkname module_typelinks runtime.moduleTypelinks
 // module_typelinks takes a moduledata and returns the type
@@ -584,17 +584,17 @@ let mutable module_to_typelinks_lock: Mutex
 // by type string; the sorting is done by the linker.
 // This slice is constructed as needed.
 function module_typelinks(md: &Moduledata) -> [&Type] {
-    lock(&module_to_typelinks_lock)
-    if RACEENABLED {
+    lock_inner(&module_to_typelinks_lock)
+    if RACEENABLED_inner {
         raceacquire((&module_to_typelinks_lock) as unsafe::Pointer)
     }
     {
         let (typelinks, ok) = module_to_typelinks[md]
         if ok {
-            if RACEENABLED {
+            if RACEENABLED_inner {
                 racerelease((&module_to_typelinks_lock) as unsafe::Pointer)
             }
-            unlock(&module_to_typelinks_lock)
+            unlock_inner(&module_to_typelinks_lock)
             return typelinks
         }
     }
@@ -603,7 +603,7 @@ function module_typelinks(md: &Moduledata) -> [&Type] {
     td += goarch::PTR_SIZE
     let etypedesc = md.types + md.typedesclen
     while td < etypedesc {
-        td = align_up(td, goarch::PTR_SIZE)
+        td = align_up_inner(td, goarch::PTR_SIZE)
         let mutable typ = td as unsafe::Pointer as &Type
         ret = ret.appending(typ)
         td += typ.descriptor_size() as uintptr
@@ -612,10 +612,10 @@ function module_typelinks(md: &Moduledata) -> [&Type] {
         module_to_typelinks = ({&Moduledata: [&Type]})::new()
     }
     module_to_typelinks[md] = ret
-    if RACEENABLED {
+    if RACEENABLED_inner {
         racerelease((&module_to_typelinks_lock) as unsafe::Pointer)
     }
-    unlock(&module_to_typelinks_lock)
+    unlock_inner(&module_to_typelinks_lock)
     return ret
 }
 

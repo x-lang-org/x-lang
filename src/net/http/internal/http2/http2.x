@@ -29,9 +29,9 @@ import "golang.org/x/net/http/httpguts"
 
 export let mutable verbose_logs: boolean
 
-let mutable log_frame_writes: boolean
+let mutable log_frame_writes_inner: boolean
 
-let mutable log_frame_reads: boolean
+let mutable log_frame_reads_inner: boolean
 
 // Enabling extended CONNECT by causes browsers to attempt to use
 // WebSockets-over-HTTP/2. This results in problems when the server's websocket
@@ -49,8 +49,8 @@ function init() {
     }
     if strings::contains(e, "http2debug=2") {
         verbose_logs = true
-        log_frame_writes = true
-        log_frame_reads = true
+        log_frame_writes_inner = true
+        log_frame_reads_inner = true
     }
     if strings::contains(e, "http2xconnect=1") {
         disable_extended_connect_protocol = false
@@ -70,29 +70,29 @@ const INITIAL_MAX_FRAME_SIZE = 16384
 export const NEXT_PROTO_TLS = "h2"
 
 // https://httpwg.org/specs/rfc7540.html#SettingValues
-const INITIAL_HEADER_TABLE_SIZE = 4096
+const INITIAL_HEADER_TABLE_SIZE_inner = 4096
 
-const INITIAL_WINDOW_SIZE = 65535
+const INITIAL_WINDOW_SIZE_inner = 65535
 
-const DEFAULT_MAX_READ_FRAME_SIZE = 1 << 20
+const DEFAULT_MAX_READ_FRAME_SIZE_inner = 1 << 20
 
 let client_preface = CLIENT_PREFACE as [byte]
 
-type StreamState = integer
+type StreamState_inner = integer
 
-const STATE_IDLE: StreamState = 0
+const STATE_IDLE_inner: StreamState_inner = 0
 
-const STATE_OPEN: StreamState = 1
+const STATE_OPEN_inner: StreamState_inner = 1
 
-const STATE_HALF_CLOSED_LOCAL: StreamState = 2
+const STATE_HALF_CLOSED_LOCAL_inner: StreamState_inner = 2
 
-const STATE_HALF_CLOSED_REMOTE: StreamState = 3
+const STATE_HALF_CLOSED_REMOTE_inner: StreamState_inner = 3
 
-const STATE_CLOSED: StreamState = 4
+const STATE_CLOSED_inner: StreamState_inner = 4
 
 let state_name = ([string; 5]) { "Idle", "Open", "HalfClosedLocal", "HalfClosedRemote", "Closed" }
 
-export function (st: StreamState).string() -> string {
+export function (st: StreamState_inner).string() -> string {
     return state_name[st]
 }
 
@@ -153,7 +153,7 @@ export const SETTING_ENABLE_CONNECT_PROTOCOL: SettingID = 0x8
 
 export const SETTING_NO_RFC7540_PRIORITIES: SettingID = 0x9
 
-let setting_name = {
+let setting_name: {SettingID: string} = {
     SETTING_HEADER_TABLE_SIZE: "HEADER_TABLE_SIZE",
     SETTING_ENABLE_PUSH: "ENABLE_PUSH",
     SETTING_MAX_CONCURRENT_STREAMS: "MAX_CONCURRENT_STREAMS",
@@ -222,7 +222,7 @@ export function (mutable cw: &CloseWaiter).init() {
 
 // CloseWaiter.close marks the closeWaiter as closed and unblocks any waiters.
 export function (cw: CloseWaiter).close() {
-    cw.close()
+    (cw as Channel<struct {}>).close()
 }
 
 // CloseWaiter.wait waits for the closeWaiter to become closed.
@@ -234,7 +234,7 @@ export function (cw: CloseWaiter).wait() {
 // Its buffered writer is lazily allocated as needed, to minimize
 // idle memory usage with many connections.
 struct BufferedWriter {
-    _incomparable: Incomparable,
+    _: Incomparable,
     conn: net::Conn,
     bw: &bufio::Writer,
     byte_timeout: time::Duration,
@@ -342,7 +342,7 @@ function body_allowed_for_status(status: integer) -> boolean {
 }
 
 struct HttpError {
-    _incomparable: Incomparable,
+    _: Incomparable,
     msg: string,
     timeout_field: boolean,
 }

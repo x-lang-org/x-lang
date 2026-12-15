@@ -12,11 +12,7 @@ import strings
 import unicode.utf8
 
 // rust_to_string demangles a Rust symbol.
-function rust_to_string(mutable name: string, options: [Option]) -> (string, Error) {
-    let mutable ret: string = ""
-    _ = ret
-    let mutable err: Error = nil
-    _ = err
+function rust_to_string(mutable name: string, options: [Option]) -> (mutable ret: string, mutable err: Error) {
     if not strings::has_prefix(name, "_R") {
         return ("", err_not_mangled_name)
     }
@@ -630,7 +626,7 @@ function (mutable rst: &RustState).demangle_type() {
     }
 }
 
-let rust_basic_types = {
+let rust_basic_types: {byte: string} = {
     'a': "i8",
     'b': "bool",
     'c': "char",
@@ -1092,7 +1088,7 @@ function old_rust_to_string(mutable name: string, options: [Option]) -> (string,
                 let c = id[0]
                 when c is {
                     '$' => {
-                        let codes = { "SP": '@', "BP": '*', "RF": '&', "LT": '<', "GT": '>', "LP": '(', "RP": ')' }
+                        let codes: {string: byte} = { "SP": '@', "BP": '*', "RF": '&', "LT": '<', "GT": '>', "LP": '(', "RP": ')' }
                         let mutable valid = true
                         if id.length() > 2 and id[1] == 'C' and id[2] == '$' {
                             sb.write_byte(',')

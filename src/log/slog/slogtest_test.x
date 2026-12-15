@@ -15,11 +15,11 @@ import testing
 import testing.slogtest
 
 export function test_slogtest(mutable t: &testing::T) {
-    for test in [struct { name: string, new: (io::Writer) -> slog::Handler, parse: ([byte]) -> ({string: any}, Error) } { name: "JSON", new: function(w: io::Writer) -> slog::Handler {
+    for test in (([struct { name: string, new: (io::Writer) -> slog::Handler, parse: ([byte]) -> ({string: any}, Error) }]) { struct { name: string, new: (io::Writer) -> slog::Handler, parse: ([byte]) -> ({string: any}, Error) } { name: "JSON", new: function(w: io::Writer) -> slog::Handler {
         return slog::new_json_handler(w, nil)
     }, parse: parse_json }, struct { name: string, new: (io::Writer) -> slog::Handler, parse: ([byte]) -> ({string: any}, Error) } { name: "Text", new: function(w: io::Writer) -> slog::Handler {
         return slog::new_text_handler(w, nil)
-    }, parse: parse_text }] {
+    }, parse: parse_text } }) {
         t.run(test.name, function(mutable t: &testing::T) {
             let mutable buf = bytes::Buffer {}
             let h = test.new(&buf)

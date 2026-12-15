@@ -5,7 +5,6 @@
 // X 0.0.1 — src/go/types/hash_test.x
 module types_test
 
-import go.ast
 import go.token
 import go.types
 import hash.maphash

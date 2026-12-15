@@ -50,8 +50,8 @@ export function (mutable s: &TestServer).signed(ctx: context::Context) -> ([byte
         return (nil, err)
     }
     let text = tlog::format_tree(tlog::Tree { n: size, hash: h })
-    let mutable signer: note::Signer = nil
-    (signer, err) = note::new_signer(s.signer)
+    let (signer, _re_0_1) = note::new_signer(s.signer)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
@@ -99,8 +99,8 @@ export function (mutable s: &TestServer).lookup(ctx: context::Context, m: module
         s.lookup_field = ({string: int64})::new()
     }
     s.lookup_field[key] = id
-    let mutable hashes: [tlog::Hash] = nil
-    (hashes, err) = tlog::stored_hashes_for_record_hash(id, tlog::record_hash(data), s.hashes)
+    let (hashes, _re_1_1) = tlog::stored_hashes_for_record_hash(id, tlog::record_hash(data), s.hashes)
+    err = _re_1_1
     if err != nil {
         panic(err)
     }

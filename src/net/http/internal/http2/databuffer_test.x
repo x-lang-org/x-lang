@@ -21,7 +21,7 @@ function fmt_data_chunk(chunk: [byte]) -> string {
                 out.write_string(fmt::sprintf(" x %d ", count))
                 count = 0
             }
-            out.write_string([c] as string)
+            out.write_string(([byte]) { c } as string)
             last = c
         }
         count += 1
@@ -41,7 +41,7 @@ function fmt_data_chunks(chunks: [[byte]]) -> string {
 }
 
 function test_data_buffer(mutable t: &testing::T, want_bytes: [byte], setup: (&testing::T) -> &DataBuffer) {
-    for read_size in [1, 2, 1 * 1024, 32 * 1024] {
+    for read_size in (([integer]) { 1, 2, 1 * 1024, 32 * 1024 }) {
         t.run(fmt::sprintf("ReadSize=%d", read_size), function(mutable t: &testing::T) {
             let mutable b = setup(t)
             let buf = ([byte])::with_length(read_size)

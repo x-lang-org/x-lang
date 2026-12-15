@@ -138,8 +138,8 @@ function main() {
         process_type(t)
     }
     generate_helpers()
-    let mutable out: [byte] = nil
-    (out, err) = format::source(buf.bytes())
+    let (mutable out, _re_0_1) = format::source(buf.bytes())
+    err = _re_0_1
     if err != nil {
         out = buf.bytes()
     }
@@ -326,7 +326,7 @@ function process_type(t: &ast::TypeSpec) {
 }
 
 function generate_helpers() {
-    for typ in ["CaseClause", "CommClause", "Name", "Node"] {
+    for typ in (([string]) { "CaseClause", "CommClause", "Name", "Node" }) {
         let mutable ptr = "*"
         if typ == "Node" {
             ptr = ""

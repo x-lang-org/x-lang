@@ -370,7 +370,7 @@ export function create_nodes(prof: &Profile, o: &Options) -> (Nodes, LocationMap
 
 function (nm: NodeMap).nodes() -> Nodes {
     let mutable nodes = Nodes::with_capacity(nm.length())
-    for n in nm.values() {
+    for (_, n) in nm {
         nodes = nodes.appending(n)
     }
     return nodes

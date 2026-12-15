@@ -549,8 +549,8 @@ function gen_op() {
         if err != nil {
             log::fatalf("bad opcode regexp %s: %v", pattern, err)
         }
-        let mutable src: [byte] = nil
-        (src, err) = os::read_file(a.genfile)
+        let (mutable src, _re_0_1) = os::read_file(a.genfile)
+        err = _re_0_1
         if err != nil {
             log::fatalf("can't read %s: %v", a.genfile, err)
         }

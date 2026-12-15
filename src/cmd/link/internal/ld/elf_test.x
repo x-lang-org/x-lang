@@ -42,8 +42,8 @@ export function test_dyn_sym_sh_info(mutable t: &testing::T) {
         t.fatalf("failed to open built file: %v", err)
     }
     defer fi.close()
-    let mutable elf_file: &elf::File = nil
-    (elf_file, err) = elf::new_file(fi)
+    let (mutable elf_file, _re_0_1) = elf::new_file(fi)
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -51,8 +51,8 @@ export function test_dyn_sym_sh_info(mutable t: &testing::T) {
     if section == nil {
         t.fatal("no dynsym")
     }
-    let mutable symbols: [elf::Symbol] = nil
-    (symbols, err) = elf_file.dynamic_symbols()
+    let (symbols, _re_1_1) = elf_file.dynamic_symbols()
+    err = _re_1_1
     if err != nil {
         t.fatalf("failed to get dynamic symbols: %v", err)
     }
@@ -87,13 +87,13 @@ export function test_no_duplicate_needed_entries(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("Build failure: %s\n%s\n", err, out as string)
     }
-    let mutable f: &elf::File = nil
-    (f, err) = elf::open(path)
+    let (mutable f, _re_2_1) = elf::open(path)
+    err = _re_2_1
     if err != nil {
         t.fatalf("Failed to open ELF file: %v", err)
     }
-    let mutable libs: [string] = nil
-    (libs, err) = f.imported_libraries()
+    let (libs, _re_3_1) = f.imported_libraries()
+    err = _re_3_1
     if err != nil {
         t.fatalf("Failed to read imported libraries: %v", err)
     }
@@ -137,8 +137,8 @@ export function test_sh_str_tab_attributes_issue62600(mutable t: &testing::T) {
         t.fatalf("failed to open built file: %v", err)
     }
     defer fi.close()
-    let mutable elf_file: &elf::File = nil
-    (elf_file, err) = elf::new_file(fi)
+    let (mutable elf_file, _re_4_1) = elf::new_file(fi)
+    err = _re_4_1
     if err != nil {
         t.fatal(err)
     }
@@ -244,7 +244,7 @@ export function test_elf_bind_now(mutable t: &testing::T) {
                     t.fatal(err)
                 }
             }
-            let cmd_args = ["build", "-o", bin_file].extend(test.args.appending(src))
+            let cmd_args = ([string]) { "build", "-o", bin_file }.extend(test.args.appending(src))
             let mutable cmd = testenv::command(t, testenv::go_tool_path(t), cmd_args...)
             {
                 let (out, err) = cmd.combined_output()
@@ -257,19 +257,19 @@ export function test_elf_bind_now(mutable t: &testing::T) {
                 t.fatalf("failed to open built file: %v", err)
             }
             defer fi.close()
-            let mutable elf_file: &elf::File = nil
-            (elf_file, err) = elf::new_file(fi)
+            let (mutable elf_file, _re_5_1) = elf::new_file(fi)
+            err = _re_5_1
             if err != nil {
                 t.fatal(err)
             }
             defer elf_file.close()
-            let mutable flags: [uint64] = nil
-            (flags, err) = elf_file.dyn_value(elf::DT_FLAGS)
+            let (flags, _re_6_1) = elf_file.dyn_value(elf::DT_FLAGS)
+            err = _re_6_1
             if err != nil {
                 t.fatalf("failed to get DT_FLAGS: %v", err)
             }
-            let mutable flags1: [uint64] = nil
-            (flags1, err) = elf_file.dyn_value(elf::DT_FLAGS_1)
+            let (flags1, _re_7_1) = elf_file.dyn_value(elf::DT_FLAGS_1)
+            err = _re_7_1
             if err != nil {
                 t.fatalf("failed to get DT_FLAGS_1: %v", err)
             }
@@ -305,7 +305,7 @@ export function test_elf_bind_now(mutable t: &testing::T) {
                         continue
                     }
                     let mutable found_ro = false
-                    let mutable found_segs: [&elf::Prog] = []
+                    let mutable found_segs = ([&elf::Prog])::with_length(0)
                     for p in elf_file.progs {
                         if seg_contains_sec(p, wsro) {
                             found_segs = found_segs.appending(p)
@@ -364,13 +364,13 @@ export function test_relro_section_overlap_issue67261(mutable t: &testing::T) {
         t.fatalf("failed to open built file: %v", err)
     }
     defer fi.close()
-    let mutable elf_file: &elf::File = nil
-    (elf_file, err) = elf::new_file(fi)
+    let (mutable elf_file, _re_8_1) = elf::new_file(fi)
+    err = _re_8_1
     if err != nil {
         t.fatal(err)
     }
     defer elf_file.close()
-    let mutable secs: [&elf::Section] = []
+    let mutable secs = ([&elf::Section])::with_length(0)
     for s in elf_file.sections {
         if s.section_header.type != elf::SHT_PROGBITS and s.section_header.type != elf::SHT_DYNAMIC {
             continue
@@ -417,7 +417,7 @@ export function test_relro_section_overlap_issue67261(mutable t: &testing::T) {
         }
     }
     testenv::must_have_cgo(t)
-    let mutable strip_execs: [string] = []
+    let mutable strip_execs = ([string])::with_length(0)
     let mutable ecmd = testenv::command(t, testenv::go_tool_path(t), "env", "CC")
     {
         let (out, err) = ecmd.combined_output()

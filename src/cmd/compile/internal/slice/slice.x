@@ -99,7 +99,7 @@ function analyze(fn: &ir::Func) {
                     if y.args[0] == i.s {
                         i.ok_uses += 2
                         i.appends = i.appends.appending(y)
-                        i.append_weight += 1 + loop_depth - i.decl_depth
+                        i.append_weight += 1 + (loop_depth - i.decl_depth)
                     }
                 }
             }

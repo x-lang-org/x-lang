@@ -325,7 +325,7 @@ function bulk_barrier_pre_write(dst: uintptr, src: uintptr, size: uintptr, typ: 
     } else if s.state.get() != M_SPAN_IN_USE or dst < s.base() or s.limit <= dst {
         return
     }
-    let mutable buf = &getg().m.p.ptr().wb_buf
+    let mutable buf = &getg_inner().m.p.ptr().wb_buf
     // Double-check that the bitmaps generated in the two possible paths match.
     const DOUBLE_CHECK = false
     if DOUBLE_CHECK {
@@ -360,7 +360,7 @@ function bulk_barrier_pre_write(dst: uintptr, src: uintptr, size: uintptr, typ: 
                 }
             }
             let dstx = addr as unsafe::Pointer as &uintptr
-            let srcx = (src + addr - dst) as unsafe::Pointer as &uintptr
+            let srcx = (src + (addr - dst)) as unsafe::Pointer as &uintptr
             let mutable p = buf.get2()
             p[0] = *dstx
             p[1] = *srcx
@@ -386,7 +386,7 @@ function bulk_barrier_pre_write_src_only(dst: uintptr, src: uintptr, size: uintp
     if not write_barrier.enabled {
         return
     }
-    let mutable buf = &getg().m.p.ptr().wb_buf
+    let mutable buf = &getg_inner().m.p.ptr().wb_buf
     let mutable s = span_of(dst)
     // Double-check that the bitmaps generated in the two possible paths match.
     const DOUBLE_CHECK = false
@@ -451,9 +451,9 @@ function (mutable span: &Mspan).heap_bits() -> [uintptr] {
         }
     }
     if span.npages == 1 {
-        return heap_bits_slice(span.base(), PAGE_SIZE_inner, span.elemsize)
+        return heap_bits_slice(span.base(), PAGE_SIZE_inner_2, span.elemsize)
     }
-    return heap_bits_slice(span.base(), span.npages * PAGE_SIZE_inner, span.elemsize)
+    return heap_bits_slice(span.base(), span.npages * PAGE_SIZE_inner_2, span.elemsize)
 }
 
 //x:linkname heap_bits_slice runtime.heapBitsSlice
@@ -485,7 +485,7 @@ function span_heap_bits_range(span_base: uintptr, span_size: uintptr, elemsize: 
 // must be true.
 //x:nosplit
 function (mutable span: &Mspan).heap_bits_small_for_addr(addr: uintptr) -> uintptr {
-    let (hbits_base, _) = span_heap_bits_range(span.base(), span.npages * PAGE_SIZE_inner, span.elemsize)
+    let (hbits_base, _) = span_heap_bits_range(span.base(), span.npages * PAGE_SIZE_inner_2, span.elemsize)
     let hbits = hbits_base as unsafe::Pointer as &byte
     let i = (addr - span.base()) / goarch::PTR_SIZE / PTR_BITS
     let j = (addr - span.base()) / goarch::PTR_SIZE % PTR_BITS
@@ -533,7 +533,7 @@ function (mutable span: &Mspan).write_heap_bits_small(x: uintptr, data_size: uin
             src &= (1 << (data_size / goarch::PTR_SIZE)) - 1
         }
     }
-    let (dst_base, _) = span_heap_bits_range(span.base(), PAGE_SIZE_inner, span.elemsize)
+    let (dst_base, _) = span_heap_bits_range(span.base(), PAGE_SIZE_inner_2, span.elemsize)
     let dst = dst_base as unsafe::Pointer
     let o = (x - span.base()) / goarch::PTR_SIZE
     let i = o / PTR_BITS
@@ -606,14 +606,14 @@ function double_check_heap_type(x: uintptr, data_size: uintptr, gctyp: &Type, he
     if header == nil {
         max_iter_bytes = data_size
     }
-    let mutable off = align_up((cheaprand() as uintptr) % data_size, goarch::PTR_SIZE)
+    let mutable off = align_up_inner((cheaprand_inner() as uintptr) % data_size, goarch::PTR_SIZE)
     let mutable size = data_size - off
     if size == 0 {
         off -= goarch::PTR_SIZE
         size += goarch::PTR_SIZE
     }
     let interior = x + off
-    size -= align_down((cheaprand() as uintptr) % size, goarch::PTR_SIZE)
+    size -= align_down((cheaprand_inner() as uintptr) % size, goarch::PTR_SIZE)
     if size == 0 {
         size = goarch::PTR_SIZE
     }
@@ -1063,9 +1063,9 @@ function (mutable m: &MarkBits).advance() {
     m.index += 1
 }
 
-// CLOBBERDEAD_PTR is a special value that is used by the compiler to
+// CLOBBERDEAD_PTR_inner is a special value that is used by the compiler to
 // clobber dead stack slots, when -clobberdead flag is set.
-const CLOBBERDEAD_PTR = (0xdeaddead | (0xdeaddead << ((~(0 as uintptr) >> 63) * 32))) as uintptr
+const CLOBBERDEAD_PTR_inner = (0xdeaddead | (0xdeaddead << ((~(0 as uintptr) >> 63) * 32))) as uintptr
 
 //x:linkname bad_pointer runtime.badPointer
 // bad_pointer throws bad pointer in heap panic.
@@ -1086,7 +1086,7 @@ function bad_pointer(mutable s: &Mspan, p: uintptr, ref_base: uintptr, ref_off: 
         print("runtime: found in object at *(", ref_base as Hex, "+", ref_off as Hex, ")\n")
         gc_dump_object("object", ref_base, ref_off)
     }
-    getg().m.traceback = 2
+    getg_inner().m.traceback = 2
     throw("found bad pointer in Go heap (incorrect use of unsafe or cgo?)")
 }
 
@@ -1114,7 +1114,7 @@ function find_object(p: uintptr, ref_base: uintptr, ref_off: uintptr) -> (uintpt
     let mutable obj_index: uintptr = 0
     s = span_of(p)
     if s == nil {
-        if (GOARCH == "amd64" or GOARCH == "arm64") and p == CLOBBERDEAD_PTR and debug.invalidptr != 0 {
+        if (GOARCH == "amd64" or GOARCH == "arm64") and p == CLOBBERDEAD_PTR_inner and debug.invalidptr != 0 {
             bad_pointer(s, p, ref_base, ref_off)
         }
         return (base, s, obj_index)
@@ -1139,7 +1139,7 @@ function find_object(p: uintptr, ref_base: uintptr, ref_off: uintptr) -> (uintpt
 // reflect_verify_not_in_heap_ptr reports whether converting the not-in-heap pointer into a unsafe.Pointer is ok.
 //x:linkname reflect_verify_not_in_heap_ptr reflect.verifyNotInHeapPtr
 function reflect_verify_not_in_heap_ptr(p: uintptr) -> boolean {
-    return span_of(p) == nil and p != CLOBBERDEAD_PTR
+    return span_of(p) == nil and p != CLOBBERDEAD_PTR_inner
 }
 
 const PTR_BITS = 8 * goarch::PTR_SIZE
@@ -1155,7 +1155,7 @@ function bulk_barrier_bitmap(dst: uintptr, src: uintptr, size: uintptr, mask_off
     let word = mask_offset / goarch::PTR_SIZE
     bits = addb(bits, word / 8)
     let mutable mask = (1 as uint8) << (word % 8)
-    let mutable buf = &getg().m.p.ptr().wb_buf
+    let mutable buf = &getg_inner().m.p.ptr().wb_buf
     {
         let mutable i = 0 as uintptr
         while i < size {
@@ -1209,7 +1209,7 @@ function type_bits_bulk_barrier(typ: &Type, dst: uintptr, src: uintptr, size: ui
         return
     }
     let mutable ptrmask = get_gc_mask(typ)
-    let mutable buf = &getg().m.p.ptr().wb_buf
+    let mutable buf = &getg_inner().m.p.ptr().wb_buf
     let mutable bits: uint32 = 0
     {
         let mutable i = 0 as uintptr
@@ -1263,7 +1263,7 @@ function read_uintptr(p: &byte) -> uintptr {
 }
 
 //x:linkname debug_ptrmask runtime.debugPtrmask
-let mutable debug_ptrmask: struct { lock: Mutex, data: &byte }
+let mutable debug_ptrmask: struct { lock: Mutex_inner, data: &byte }
 
 //x:linkname prog_to_pointer_mask runtime.progToPointerMask
 // prog_to_pointer_mask returns the 1-bit pointer mask output by the GC program prog.
@@ -1510,14 +1510,14 @@ function dump_gc_prog(mutable p: &byte) {
 // The result is the bitmap entries (0 or 1), one entry per byte.
 //x:linkname reflect_gcbits reflect.gcbits
 function reflect_gcbits(x: any) -> [byte] {
-    return pointer_mask(x)
+    return pointer_mask_inner(x)
 }
 
-//x:linkname pointer_mask runtime.pointerMask
+//x:linkname pointer_mask_inner runtime.pointerMask
 // Returns GC type info for the pointer stored in ep for testing.
 // If ep points to the stack, only static live information will be returned
 // (i.e. not for objects which are only dynamically live stack objects).
-function pointer_mask(mutable ep: any) -> [byte] {
+function pointer_mask_inner(mutable ep: any) -> [byte] {
     let mutable mask: [byte] = nil
     let e = *eface_of(&ep)
     let p = e.data
@@ -1628,7 +1628,7 @@ function pointer_mask(mutable ep: any) -> [byte] {
         }
     }
     {
-        let gp = getg()
+        let gp = getg_inner()
         if gp.m.curg.stack.lo <= p as uintptr and p as uintptr < gp.m.curg.stack.hi {
             let mutable found = false
             let mutable u = Unwinder {}

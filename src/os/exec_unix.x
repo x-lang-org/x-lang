@@ -35,20 +35,20 @@ function (mutable p: &Process).pid_wait() -> (&ProcessState, Error) {
         return (nil, err)
     }
     if ready {
-        p.do_release(STATUS_DONE)
+        p.do_release(STATUS_DONE_inner)
         p.sig_mu.lock()
         p.sig_mu.unlock()
     }
     let mutable status: syscall::WaitStatus = 0
     let mutable rusage = syscall::Rusage {}
-    let mutable pid1: integer = 0
-    (pid1, err) = ignoring_eintr2(function() -> (integer, Error) {
+    let (pid1, _re_0_1) = ignoring_eintr2(function() -> (integer, Error) {
         return syscall::wait4(p.pid, &status, 0, &rusage)
     })
+    err = _re_0_1
     if err != nil {
         return (nil, new_syscall_error("wait", err))
     }
-    p.do_release(STATUS_DONE)
+    p.do_release(STATUS_DONE_inner)
     return (&ProcessState { pid_field: pid1, status: status, rusage: &rusage }, nil)
 }
 
@@ -74,7 +74,7 @@ function (mutable p: &Process).pid_signal(s: syscall::Signal) -> Error {
     p.sig_mu.r_lock()
     defer p.sig_mu.r_unlock()
     when p.pid_status() is {
-        STATUS_DONE => {
+        STATUS_DONE_inner => {
             return err_process_done
         }
         STATUS_RELEASED => {
@@ -95,8 +95,8 @@ function convert_esrch(err: Error) -> Error {
 //x:linkname find_process_inner os.findProcess
 function find_process_inner(pid: integer) -> (&Process, Error) {
     let mutable err: Error = nil
-    let mutable h: uintptr = 0
-    (h, err) = pidfd_find(pid)
+    let (h, _re_1_1) = pidfd_find(pid)
+    err = _re_1_1
     if err == err_process_done {
         return (new_done_process(pid), nil)
     } else if err != nil {

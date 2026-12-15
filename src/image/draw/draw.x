@@ -723,7 +723,7 @@ function draw_gray_mask_over(mutable dst: &image::RGBA, r: image::Rectangle, mut
     let mutable my = mp.y + y0 - r.min.y
     let sx0 = sp.x + x0 - r.min.x
     let mx0 = mp.x + x0 - r.min.x
-    let sx1 = sx0 + x1 - x0
+    let sx1 = sx0 + (x1 - x0)
     let mutable i0 = dst.pix_offset(x0, y0)
     let di = dx * 4
     {
@@ -777,7 +777,7 @@ function draw_rgba_mask_over(mutable dst: &image::RGBA, r: image::Rectangle, mut
     let mutable my = mp.y + y0 - r.min.y
     let sx0 = sp.x + x0 - r.min.x
     let mx0 = mp.x + x0 - r.min.x
-    let sx1 = sx0 + x1 - x0
+    let sx1 = sx0 + (x1 - x0)
     let mutable i0 = dst.pix_offset(x0, y0)
     let di = dx * 4
     {
@@ -836,7 +836,7 @@ function draw_rgba64_image_mask_over(mutable dst: &image::RGBA, r: image::Rectan
     let mutable my = mp.y + y0 - r.min.y
     let sx0 = sp.x + x0 - r.min.x
     let mx0 = mp.x + x0 - r.min.x
-    let sx1 = sx0 + x1 - x0
+    let sx1 = sx0 + (x1 - x0)
     let mutable i0 = dst.pix_offset(x0, y0)
     let di = dx * 4
     {
@@ -887,7 +887,7 @@ function draw_rgba(mutable dst: &image::RGBA, r: image::Rectangle, src: image::I
     let mutable my = mp.y + y0 - r.min.y
     let sx0 = sp.x + x0 - r.min.x
     let mx0 = mp.x + x0 - r.min.x
-    let sx1 = sx0 + x1 - x0
+    let sx1 = sx0 + (x1 - x0)
     let mutable i0 = dst.pix_offset(x0, y0)
     let di = dx * 4
     {

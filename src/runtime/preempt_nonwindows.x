@@ -10,10 +10,10 @@ import unsafe as _
 
 //x:linkname os_preempt_ext_enter runtime.osPreemptExtEnter
 //x:nosplit
-function os_preempt_ext_enter(mp: &M) {
+function os_preempt_ext_enter(mp: &M_inner) {
 }
 
 //x:linkname os_preempt_ext_exit runtime.osPreemptExtExit
 //x:nosplit
-function os_preempt_ext_exit(mp: &M) {
+function os_preempt_ext_exit(mp: &M_inner) {
 }

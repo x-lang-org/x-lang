@@ -12,13 +12,13 @@ import testing
 import "golang.org/x/crypto/cryptobyte"
 
 export function test_decode_ech_config_lists(mutable t: &testing::T) {
-    for tc in [struct { list: string, num_configs: integer } { list: "0045fe0d0041590020002092a01233db2218518ccbbbbc24df20686af417b37388de6460e94011974777090004000100010012636c6f7564666c6172652d6563682e636f6d0000", num_configs: 1 }, struct { list: string, num_configs: integer } { list: "0105badd00050504030201fe0d0066000010004104e62b69e2bf659f97be2f1e0d948a4cd5976bb7a91e0d46fbdda9a91e9ddcba5a01e7d697a80a18f9c3c4a31e56e27c8348db161a1cf51d7ef1942d4bcf7222c1000c000100010001000200010003400e7075626c69632e6578616d706c650000fe0d003d00002000207d661615730214aeee70533366f36a609ead65c0c208e62322346ab5bcd8de1c000411112222400e7075626c69632e6578616d706c650000fe0d004d000020002085bd6a03277c25427b52e269e0c77a8eb524ba1eb3d2f132662d4b0ac6cb7357000c000100010001000200010003400e7075626c69632e6578616d706c650008aaaa000474657374", num_configs: 3 }] {
+    for tc in (([struct { list: string, num_configs: integer }]) { struct { list: string, num_configs: integer } { list: "0045fe0d0041590020002092a01233db2218518ccbbbbc24df20686af417b37388de6460e94011974777090004000100010012636c6f7564666c6172652d6563682e636f6d0000", num_configs: 1 }, struct { list: string, num_configs: integer } { list: "0105badd00050504030201fe0d0066000010004104e62b69e2bf659f97be2f1e0d948a4cd5976bb7a91e0d46fbdda9a91e9ddcba5a01e7d697a80a18f9c3c4a31e56e27c8348db161a1cf51d7ef1942d4bcf7222c1000c000100010001000200010003400e7075626c69632e6578616d706c650000fe0d003d00002000207d661615730214aeee70533366f36a609ead65c0c208e62322346ab5bcd8de1c000411112222400e7075626c69632e6578616d706c650000fe0d004d000020002085bd6a03277c25427b52e269e0c77a8eb524ba1eb3d2f132662d4b0ac6cb7357000c000100010001000200010003400e7075626c69632e6578616d706c650008aaaa000474657374", num_configs: 3 } }) {
         let (b, mutable err) = hex::decode_string(tc.list)
         if err != nil {
             t.fatal(err)
         }
-        let mutable configs: [EchConfig] = nil
-        (configs, err) = parse_ech_config_list(b)
+        let (configs, _re_0_1) = parse_ech_config_list(b)
+        err = _re_0_1
         if err != nil {
             t.fatal(err)
         }
@@ -33,8 +33,8 @@ export function test_skip_bad_configs(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable configs: [EchConfig] = nil
-    (configs, err) = parse_ech_config_list(b)
+    let (configs, _re_1_1) = parse_ech_config_list(b)
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }
@@ -50,8 +50,8 @@ export function test_pick_ech_config_with_invalid_aeadid(mutable t: &testing::T)
         t.fatal(err)
     }
     let buf = bytes::replace(b, [0x00, 0x01, 0x00, 0x01], [0x00, 0x01, 0xFF, 0xFF], 1)
-    let mutable configs: [EchConfig] = nil
-    (configs, err) = parse_ech_config_list(buf)
+    let (configs, _re_2_1) = parse_ech_config_list(buf)
+    err = _re_2_1
     if err != nil {
         t.fatal(err)
     }
@@ -65,7 +65,7 @@ export function test_pick_ech_config_with_invalid_aeadid(mutable t: &testing::T)
 
 export function test_ech_padding(mutable t: &testing::T) {
     const MAX_NAME_LENGTH = 64
-    for tc in [struct { name: string, server_name: string } { name: "Short", server_name: "a.test" }, struct { name: string, server_name: string } { name: "Medium", server_name: strings::repeat("a", 30) + ".test" }, struct { name: string, server_name: string } { name: "MaxLength", server_name: strings::repeat("a", MAX_NAME_LENGTH) + ".test" }, struct { name: string, server_name: string } { name: "NoSNI", server_name: "" }] {
+    for tc in (([struct { name: string, server_name: string }]) { struct { name: string, server_name: string } { name: "Short", server_name: "a.test" }, struct { name: string, server_name: string } { name: "Medium", server_name: strings::repeat("a", 30) + ".test" }, struct { name: string, server_name: string } { name: "MaxLength", server_name: strings::repeat("a", MAX_NAME_LENGTH) + ".test" }, struct { name: string, server_name: string } { name: "NoSNI", server_name: "" } }) {
         t.run(tc.name, function(mutable t: &testing::T) {
             let inner = &ClientHelloMsg {
                 vers: VERSION_TLS13,
@@ -158,7 +158,7 @@ export function test_decode_inner_client_hello_outer_extensions(mutable t: &test
             })
         })
     }
-    for tc in [struct { name: string, build_exts: (&cryptobyte::Builder) -> unit, want_err: string } { name: "valid order", build_exts: function(b: &cryptobyte::Builder) {
+    for tc in (([struct { name: string, build_exts: (&cryptobyte::Builder) -> unit, want_err: string }]) { struct { name: string, build_exts: (&cryptobyte::Builder) -> unit, want_err: string } { name: "valid order", build_exts: function(b: &cryptobyte::Builder) {
         outer_exts(b, EXTENSION_STATUS_REQUEST, EXTENSION_SUPPORTED_CURVES)
     } }, struct { name: string, build_exts: (&cryptobyte::Builder) -> unit, want_err: string } { name: "duplicate reference", build_exts: function(b: &cryptobyte::Builder) {
         outer_exts(b, EXTENSION_STATUS_REQUEST, EXTENSION_STATUS_REQUEST)
@@ -181,7 +181,7 @@ export function test_decode_inner_client_hello_outer_extensions(mutable t: &test
         b.add_uint16_length_prefixed(function(mutable b: &cryptobyte::Builder) {
             b.add_uint8(0)
         })
-    }, want_err: "tls: invalid inner client hello" }] {
+    }, want_err: "tls: invalid inner client hello" } }) {
         t.run(tc.name, function(mutable t: &testing::T) {
             let encoded = encode_inner(tc.build_exts)
             let (_, err) = decode_inner_client_hello(outer, encoded)

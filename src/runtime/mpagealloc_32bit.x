@@ -18,7 +18,7 @@ const SUMMARY_LEVELS = 4
 // Constants for testing.
 const PAGE_ALLOC32_BIT = 1
 
-const PAGE_ALLOC64_BIT = 0
+const PAGE_ALLOC64_BIT_inner = 0
 
 // Number of bits needed to represent all indices into the L1 of the
 // chunks map.
@@ -44,16 +44,16 @@ let level_log_pages = ([uint; SUMMARY_LEVELS]) { LOG_PALLOC_CHUNK_PAGES + 3 * SU
 let mutable scavenge_index_array: [AtomicScavChunkData; (1 << HEAP_ADDR_BITS) / PALLOC_CHUNK_BYTES]
 
 // See mpagealloc_64bit.go for details.
-function (mutable p: &PageAlloc).sys_init(test: boolean) {
+function (mutable p: &PageAlloc_inner).sys_init(test: boolean) {
     let mutable total_size = 0 as uintptr
     {
         let mutable l = 0
         while l < SUMMARY_LEVELS {
-            total_size += ((1 as uintptr) << (HEAP_ADDR_BITS - level_shift[l])) * PALLOC_SUM_BYTES
+            total_size += ((1 as uintptr) << (HEAP_ADDR_BITS - level_shift[l])) * PALLOC_SUM_BYTES_inner
             l += 1
         }
     }
-    total_size = align_up(total_size, phys_page_size)
+    total_size = align_up_inner(total_size, phys_page_size_inner)
     let mutable reservation = sys_reserve(nil, total_size, "page summary")
     if reservation == nil {
         throw("failed to reserve page summary memory")
@@ -64,13 +64,13 @@ function (mutable p: &PageAlloc).sys_init(test: boolean) {
     for (l, shift) in level_shift {
         let entries = 1 << (HEAP_ADDR_BITS - shift)
         let mutable sl = NotInHeapSlice { array: reservation as &NotInHeap, len: 0, cap: entries }
-        p.summary[l] = *((&sl) as unsafe::Pointer as &[PallocSum])
-        reservation = add(reservation, (entries as uintptr) * PALLOC_SUM_BYTES)
+        p.summary[l] = *((&sl) as unsafe::Pointer as &[PallocSum_inner])
+        reservation = add(reservation, (entries as uintptr) * PALLOC_SUM_BYTES_inner)
     }
 }
 
 // See mpagealloc_64bit.go for details.
-function (mutable p: &PageAlloc).sys_grow(base: uintptr, limit: uintptr) {
+function (mutable p: &PageAlloc_inner).sys_grow(base: uintptr, limit: uintptr) {
     if base % PALLOC_CHUNK_BYTES != 0 or limit % PALLOC_CHUNK_BYTES != 0 {
         print("runtime: base = ", base as Hex, ", limit = ", limit as Hex, "\n")
         throw("sysGrow bounds not aligned to pallocChunkBytes")
@@ -90,7 +90,7 @@ function (mutable p: &PageAlloc).sys_grow(base: uintptr, limit: uintptr) {
 
 // ScavengeIndex.sys_init initializes the scavengeIndex' chunks array.
 // Returns the amount of memory added to sysStat.
-function (mutable s: &ScavengeIndex).sys_init(test: boolean, sys_stat: &SysMemStat) -> uintptr {
+function (mutable s: &ScavengeIndex_inner).sys_init(test: boolean, sys_stat: &SysMemStat) -> uintptr {
     let mutable mapped_ready: uintptr = 0
     if test {
         let scav_index_size = (scavenge_index_array.length() as uintptr) * unsafe::sizeof(AtomicScavChunkData {})
@@ -105,6 +105,6 @@ function (mutable s: &ScavengeIndex).sys_init(test: boolean, sys_stat: &SysMemSt
 }
 
 // ScavengeIndex.sys_grow is a no-op on 32-bit platforms.
-function (s: &ScavengeIndex).sys_grow(base: uintptr, limit: uintptr, sys_stat: &SysMemStat) -> uintptr {
+function (s: &ScavengeIndex_inner).sys_grow(base: uintptr, limit: uintptr, sys_stat: &SysMemStat) -> uintptr {
     return 0
 }

@@ -34,10 +34,10 @@ import testing
 import time
 import unsafe
 import iter
+import reflect as reflect_pkg
 
 let mutable sink: any
 
-//x:linkname test_bool reflect.TestBool
 export function test_bool(mutable t: &testing::T) {
     let v = value_of(true)
     if v.bool() != true {
@@ -65,7 +65,6 @@ function assert(mutable t: &testing::T, s: string, want: string) {
     }
 }
 
-//x:linkname type_tests reflect.typeTests
 let type_tests: [Pair] = [
     Pair { i: struct { x: integer } {}, s: "int" },
     Pair { i: struct { x: int8 } {}, s: "int8" },
@@ -81,31 +80,30 @@ let type_tests: [Pair] = [
     Pair { i: struct { x: float } {}, s: "float64" },
     Pair { i: struct { x: int8 } {}, s: "int8" },
     Pair { i: struct { x: &&int8 } {}, s: "**int8" },
-    Pair { i: struct { x: &&IntegerValue } {}, s: "**reflect_test.integer" },
+    Pair { i: struct { x: &&IntegerValue } {}, s: "**reflect_test.IntegerValue" },
     Pair { i: struct { x: [int32; 32] } {}, s: "[32]int32" },
     Pair { i: struct { x: [int8] } {}, s: "[]int8" },
     Pair { i: struct { x: {string: int32} } {}, s: "map[string]int32" },
-    Pair { i: struct { x: Channel<string> } {}, s: "chan<- string" },
-    Pair { i: struct { x: Channel<Channel<string>> } {}, s: "chan<- chan string" },
-    Pair { i: struct { x: Channel<Channel<string>> } {}, s: "chan<- <-chan string" },
-    Pair { i: struct { x: Channel<Channel<string>> } {}, s: "<-chan <-chan string" },
-    Pair { i: struct { x: Channel<Channel<string>> } {}, s: "chan (<-chan string)" },
+    Pair { i: struct { x: Channel<in string> } {}, s: "chan<- string" },
+    Pair { i: struct { x: Channel<in Channel<string>> } {}, s: "chan<- chan string" },
+    Pair { i: struct { x: Channel<in Channel<out string>> } {}, s: "chan<- <-chan string" },
+    Pair { i: struct { x: Channel<out Channel<out string>> } {}, s: "<-chan <-chan string" },
+    Pair { i: struct { x: Channel<Channel<out string>> } {}, s: "chan (<-chan string)" },
     Pair { i: struct { x: struct { c: Channel<&int32>, d: float32 } } {}, s: "struct { c chan *int32; d float32 }" },
     Pair { i: struct { x: (int8, int32) -> unit } {}, s: "func(int8, int32)" },
-    Pair { i: struct { x: struct { c: (Channel<&IntegerValue>, &int8) -> unit } } {}, s: "struct { c func(chan *reflect_test.integer, *int8) }" },
+    Pair { i: struct { x: struct { c: (Channel<&IntegerValue>, &int8) -> unit } } {}, s: "struct { c func(chan *reflect_test.IntegerValue, *int8) }" },
     Pair { i: struct { x: struct { a: int8, b: int32 } } {}, s: "struct { a int8; b int32 }" },
     Pair { i: struct { x: struct { a: int8, b: int8, c: int32 } } {}, s: "struct { a int8; b int8; c int32 }" },
     Pair { i: struct { x: struct { a: int8, b: int8, c: int8, d: int32 } } {}, s: "struct { a int8; b int8; c int8; d int32 }" },
     Pair { i: struct { x: struct { a: int8, b: int8, c: int8, d: int8, e: int32 } } {}, s: "struct { a int8; b int8; c int8; d int8; e int32 }" },
     Pair { i: struct { x: struct { a: int8, b: int8, c: int8, d: int8, e: int8, f: int32 } } {}, s: "struct { a int8; b int8; c int8; d int8; e int8; f int32 }" },
-    Pair { i: struct { x: struct { a: int8 } } {}, s: "struct { a int8 \"reflect:\\\"hi there\\\"\" }" },
-    Pair { i: struct { x: struct { a: int8 } } {}, s: "struct { a int8 \"reflect:\\\"hi \\\\x00there\\\\t\\\\n\\\\\\\"\\\\\\\\\\\"\" }" },
-    Pair { i: struct { x: struct { f: ([integer]) -> unit } } {}, s: "struct { f func(...int) }" },
+    Pair { i: struct { x: struct { a: int8 `reflect:"hi there"` } } {}, s: "struct { a int8 \"reflect:\\\"hi there\\\"\" }" },
+    Pair { i: struct { x: struct { a: int8 `reflect:"hi \x00there\t\n\"\\"` } } {}, s: "struct { a int8 \"reflect:\\\"hi \\\\x00there\\\\t\\\\n\\\\\\\"\\\\\\\\\\\"\" }" },
+    Pair { i: struct { x: struct { f: ([integer]...) -> unit } } {}, s: "struct { f func(...int) }" },
     Pair { i: struct { x: interface { private function a(_: ((integer) -> integer) -> ((integer) -> unit) -> integer); private function b() } } {}, s: "interface { reflect_test.a(func(func(int) int) func(func(int)) int); reflect_test.b() }" },
-    Pair { i: struct { x: struct { int32: int32, int64: int64 } } {}, s: "struct { int32; int64 }" }
+    Pair { i: struct { x: struct { int32: int32, int64: int64 } } {}, s: "struct { int32 int32; int64 int64 }" }
 ]
 
-//x:linkname value_tests reflect.valueTests
 let mutable value_tests: [Pair] = [
     Pair { i: &integer::zero(), s: "132" }, Pair { i: &int8::zero(), s: "8" },
     Pair { i: &int16::zero(), s: "16" }, Pair { i: &int32::zero(), s: "32" },
@@ -118,17 +116,16 @@ let mutable value_tests: [Pair] = [
     Pair { i: &string::zero(), s: "stringy cheese" }, Pair { i: &boolean::zero(), s: "true" },
     Pair { i: &(&int8)::zero(), s: "*int8(0)" }, Pair { i: &(&&int8)::zero(), s: "**int8(0)" },
     Pair { i: &([int32; 5])::zero(), s: "[5]int32{0, 0, 0, 0, 0}" },
-    Pair { i: &(&&IntegerValue)::zero(), s: "**reflect_test.integer(0)" },
+    Pair { i: &(&&IntegerValue)::zero(), s: "**reflect_test.IntegerValue(0)" },
     Pair { i: &({string: int32})::zero(), s: "map[string]int32{<can't iterate on maps>}" },
-    Pair { i: &Channel<string>::zero(), s: "chan<- string" },
+    Pair { i: &Channel<in string>::zero(), s: "chan<- string" },
     Pair { i: &((int8, int32) -> unit)::zero(), s: "func(int8, int32)(0)" },
     Pair { i: &struct { c: Channel<&int32>, d: float32 } {}, s: "struct { c chan *int32; d float32 }{chan *int32, 0}" },
-    Pair { i: &struct { c: (Channel<&IntegerValue>, &int8) -> unit } {}, s: "struct { c func(chan *reflect_test.integer, *int8) }{func(chan *reflect_test.integer, *int8)(0)}" },
+    Pair { i: &struct { c: (Channel<&IntegerValue>, &int8) -> unit } {}, s: "struct { c func(chan *reflect_test.IntegerValue, *int8) }{func(chan *reflect_test.IntegerValue, *int8)(0)}" },
     Pair { i: &struct { a: int8, b: int32 } {}, s: "struct { a int8; b int32 }{0, 0}" },
     Pair { i: &struct { a: int8, b: int8, c: int32 } {}, s: "struct { a int8; b int8; c int32 }{0, 0, 0}" }
 ]
 
-//x:linkname test_type reflect.testType
 function test_type(mutable t: &testing::T, i: integer, typ: Type, want: string) {
     let s = typ.string()
     if s != want {
@@ -136,14 +133,12 @@ function test_type(mutable t: &testing::T, i: integer, typ: Type, want: string) 
     }
 }
 
-//x:linkname test_types reflect.TestTypes
 export function test_types(t: &testing::T) {
     for (i, tt) in type_tests {
         test_type(t, i, value_of(tt.i).field(0).type(), tt.s)
     }
 }
 
-//x:linkname test_set reflect.TestSet
 export function test_set(mutable t: &testing::T) {
     for (i, tt) in value_tests {
         let mutable v = value_of(tt.i)
@@ -205,7 +200,6 @@ export function test_set(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_set_value reflect.TestSetValue
 export function test_set_value(mutable t: &testing::T) {
     for (i, tt) in value_tests {
         let v = value_of(tt.i).elem()
@@ -266,7 +260,6 @@ export function test_set_value(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_map_iter_set reflect.TestMapIterSet
 export function test_map_iter_set(mutable t: &testing::T) {
     let mutable m = ({string: any})::with_capacity(value_tests.length())
     for tt in value_tests {
@@ -315,7 +308,6 @@ export function test_map_iter_set(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_can_int_uint_float_complex reflect.TestCanIntUintFloatComplex
 export function test_can_int_uint_float_complex(mutable t: &testing::T) {
     type IntegerValue = integer
     type Uinteger = uint
@@ -365,60 +357,59 @@ export function test_can_int_uint_float_complex(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_can_set_field reflect.TestCanSetField
 export function test_can_set_field(mutable t: &testing::T) {
     struct Embed {
-        x: integer,
+        x_2: integer,
         export x: integer,
     }
     struct Embed_1 {
-        x: integer,
+        x_2: integer,
         export x: integer,
     }
     struct S1 {
-        export embed: Embed,
-        x: integer,
+        embed: Embed,
+        x_2: integer,
         export x: integer,
     }
     struct S2 {
-        export embed: &Embed,
-        x: integer,
+        embed: &Embed,
+        x_2: integer,
         export x: integer,
     }
     struct S3 {
         export embed: Embed_1,
-        x: integer,
+        x_2: integer,
         export x: integer,
     }
     struct S4 {
         export embed: &Embed_1,
-        x: integer,
+        x_2: integer,
         export x: integer,
     }
     struct TestCase {
         index: [integer],
         can_set: boolean,
     }
-    let tests: [struct { val: Value, cases: [TestCase] }] = [struct { val: reflect::Value, cases: [TestCase] } { val: value_of(&S1 {}), cases: [
+    let tests: [struct { val: Value, cases: [TestCase] }] = [struct { val: reflect_pkg::Value, cases: [TestCase] } { val: value_of(&S1 {}), cases: [
         TestCase { index: [0], can_set: false }, TestCase { index: [0, -1], can_set: false },
         TestCase { index: [0, 0], can_set: false }, TestCase { index: [0, 0, -1], can_set: false },
         TestCase { index: [0, -1, 0], can_set: false },
         TestCase { index: [0, -1, 0, -1], can_set: false },
-        TestCase { index: [0, 1], can_set: true }, TestCase { index: [0, 1, -1], can_set: true },
-        TestCase { index: [0, -1, 1], can_set: true },
-        TestCase { index: [0, -1, 1, -1], can_set: true }, TestCase { index: [1], can_set: false },
+        TestCase { index: [0, 1], can_set: false }, TestCase { index: [0, 1, -1], can_set: false },
+        TestCase { index: [0, -1, 1], can_set: false },
+        TestCase { index: [0, -1, 1, -1], can_set: false }, TestCase { index: [1], can_set: false },
         TestCase { index: [1, -1], can_set: false }, TestCase { index: [2], can_set: true },
         TestCase { index: [2, -1], can_set: true }
-    ] }, struct { val: reflect::Value, cases: [TestCase] } { val: value_of(&S2 { embed: &Embed {} }), cases: [
+    ] }, struct { val: reflect_pkg::Value, cases: [TestCase] } { val: value_of(&S2 { embed: &Embed {} }), cases: [
         TestCase { index: [0], can_set: false }, TestCase { index: [0, -1], can_set: false },
         TestCase { index: [0, 0], can_set: false }, TestCase { index: [0, 0, -1], can_set: false },
         TestCase { index: [0, -1, 0], can_set: false },
         TestCase { index: [0, -1, 0, -1], can_set: false },
-        TestCase { index: [0, 1], can_set: true }, TestCase { index: [0, 1, -1], can_set: true },
-        TestCase { index: [0, -1, 1], can_set: true },
-        TestCase { index: [0, -1, 1, -1], can_set: true }, TestCase { index: [1], can_set: false },
+        TestCase { index: [0, 1], can_set: false }, TestCase { index: [0, 1, -1], can_set: false },
+        TestCase { index: [0, -1, 1], can_set: false },
+        TestCase { index: [0, -1, 1, -1], can_set: false }, TestCase { index: [1], can_set: false },
         TestCase { index: [2], can_set: true }
-    ] }, struct { val: reflect::Value, cases: [TestCase] } { val: value_of(&S3 {}), cases: [
+    ] }, struct { val: reflect_pkg::Value, cases: [TestCase] } { val: value_of(&S3 {}), cases: [
         TestCase { index: [0], can_set: true }, TestCase { index: [0, -1], can_set: true },
         TestCase { index: [0, 0], can_set: false }, TestCase { index: [0, 0, -1], can_set: false },
         TestCase { index: [0, -1, 0], can_set: false },
@@ -427,7 +418,7 @@ export function test_can_set_field(mutable t: &testing::T) {
         TestCase { index: [0, -1, 1], can_set: true },
         TestCase { index: [0, -1, 1, -1], can_set: true }, TestCase { index: [1], can_set: false },
         TestCase { index: [2], can_set: true }
-    ] }, struct { val: reflect::Value, cases: [TestCase] } { val: value_of(&S4 { embed: &Embed_1 {} }), cases: [
+    ] }, struct { val: reflect_pkg::Value, cases: [TestCase] } { val: value_of(&S4 { embed: &Embed_1 {} }), cases: [
         TestCase { index: [0], can_set: true }, TestCase { index: [0, -1], can_set: true },
         TestCase { index: [0, 0], can_set: false }, TestCase { index: [0, 0, -1], can_set: false },
         TestCase { index: [0, -1, 0], can_set: false },
@@ -462,10 +453,8 @@ export function test_can_set_field(mutable t: &testing::T) {
     }
 }
 
-//x:linkname i reflect._i
 let mutable i = 7
 
-//x:linkname value_to_string_tests reflect.valueToStringTests
 let value_to_string_tests: [Pair] = [
     Pair { i: 123, s: "123" }, Pair { i: 123.5, s: "123.5" },
     Pair { i: 123 as byte, s: "123" }, Pair { i: "abc", s: "abc" },
@@ -474,10 +463,9 @@ let value_to_string_tests: [Pair] = [
     Pair { i: ([integer; 10]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }, s: "[10]int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}" },
     Pair { i: &([integer; 10]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }, s: "*[10]int(&[10]int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10})" },
     Pair { i: ([integer]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }, s: "[]int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}" },
-    Pair { i: &[1, 2, 3, 4, 5, 6, 7, 8, 9, 10], s: "*[]int(&[]int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10})" }
+    Pair { i: &([integer]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }, s: "*[]int(&[]int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10})" }
 ]
 
-//x:linkname test_value_to_string reflect.TestValueToString
 export function test_value_to_string(mutable t: &testing::T) {
     for (i, test) in value_to_string_tests {
         let s = value_to_string(value_of(test.i))
@@ -487,7 +475,6 @@ export function test_value_to_string(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_array_elem_set reflect.TestArrayElemSet
 export function test_array_elem_set(mutable t: &testing::T) {
     let mutable v = value_of(&([integer; 10]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }).elem()
     v.index(4).set_int(123)
@@ -505,7 +492,6 @@ export function test_array_elem_set(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_ptr_point_to reflect.TestPtrPointTo
 export function test_ptr_point_to(mutable t: &testing::T) {
     let mutable ip: &int32 = nil
     let mutable i: int32 = 1234
@@ -523,7 +509,6 @@ export function test_ptr_point_to(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_ptr_set_nil reflect.TestPtrSetNil
 export function test_ptr_set_nil(mutable t: &testing::T) {
     let mutable i: int32 = 1234
     let mutable ip = &i
@@ -534,7 +519,6 @@ export function test_ptr_set_nil(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_map_set_nil reflect.TestMapSetNil
 export function test_map_set_nil(mutable t: &testing::T) {
     let mutable m = ({string: integer})::new()
     let vm = value_of(&m)
@@ -544,7 +528,6 @@ export function test_map_set_nil(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_all reflect.TestAll
 export function test_all(mutable t: &testing::T) {
     test_type(t, 1, type_of(0 as int8), "int8")
     test_type(t, 2, type_of(nil as &int8).elem(), "int8")
@@ -555,8 +538,8 @@ export function test_all(mutable t: &testing::T) {
     let styp = etyp
     let mutable f = styp.field(0)
     test_type(t, 5, f.type, "chan *int32")
-    let mutable present: boolean = false
-    (f, present) = styp.field_by_name("d")
+    let (_re_0_0, mutable present) = styp.field_by_name("d")
+    f = _re_0_0
     if not present {
         t.errorf("FieldByName says present field is absent")
     }
@@ -573,14 +556,13 @@ export function test_all(mutable t: &testing::T) {
     let mtyp = typ
     test_type(t, 10, mtyp.key(), "string")
     test_type(t, 11, mtyp.elem(), "*int32")
-    typ = type_of(nil as Channel<string>)
+    typ = type_of(nil as Channel<in string>)
     test_type(t, 12, typ, "chan<- string")
     test_type(t, 13, typ.elem(), "string")
-    typ = type_of(struct { d: [uint32] } {}).field(0).type
+    typ = type_of(struct { d: [uint32] `reflect:"TAG"` } {}).field(0).type
     test_type(t, 14, typ, "[]uint32")
 }
 
-//x:linkname test_interface_get reflect.TestInterfaceGet
 export function test_interface_get(t: &testing::T) {
     let mutable inter = struct { export e: any } {}
     inter.e = 123.456
@@ -592,7 +574,6 @@ export function test_interface_get(t: &testing::T) {
     assert(t, v3.type().string(), "float64")
 }
 
-//x:linkname test_interface_value reflect.TestInterfaceValue
 export function test_interface_value(mutable t: &testing::T) {
     let mutable inter = struct { export e: any } {}
     inter.e = 123.456
@@ -610,7 +591,6 @@ export function test_interface_value(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_function_value reflect.TestFunctionValue
 export function test_function_value(mutable t: &testing::T) {
     let x: any = function() {
     }
@@ -621,10 +601,9 @@ export function test_function_value(mutable t: &testing::T) {
     assert(t, v.type().string(), "func()")
 }
 
-//x:linkname test_grow reflect.TestGrow
 export function test_grow(mutable t: &testing::T) {
     let mutable v = value_of(nil as [integer])
-    should_panic("reflect.Value.Grow using unaddressable value", function() {
+    should_panic("reflect.Value.grow using unaddressable value", function() {
         v.grow(0)
     })
     v = value_of(&([integer])::zero()).elem()
@@ -652,12 +631,13 @@ export function test_grow(mutable t: &testing::T) {
             v.index(v.len() - 1).set(value_of(vt))
         }
         {
-            let mutable i = 0
-            while i < 10 {
+            let mutable i_iter_1 = 0
+            while i_iter_1 < 10 {
+                let mutable i = i_iter_1
                 let vt = T { a: i, b: i as float, c: strconv::itoa(i), d: &i }
                 append_value(vt)
                 want = want.appending(vt)
-                i += 1
+                i_iter_1 += 1
             }
         }
         if not deep_equal(got, want) {
@@ -701,21 +681,19 @@ export function test_grow(mutable t: &testing::T) {
     })
 }
 
-//x:linkname append_tests reflect.appendTests
 let append_tests: [struct { orig: [integer], extra: [integer] }] = [
     struct { orig: [integer], extra: [integer] } { orig: nil, extra: nil },
-    struct { orig: [integer], extra: [integer] } { orig: [], extra: nil },
-    struct { orig: [integer], extra: [integer] } { orig: nil, extra: [] },
-    struct { orig: [integer], extra: [integer] } { orig: [], extra: [] },
+    struct { orig: [integer], extra: [integer] } { orig: ([integer])::with_length(0), extra: nil },
+    struct { orig: [integer], extra: [integer] } { orig: nil, extra: ([integer])::with_length(0) },
+    struct { orig: [integer], extra: [integer] } { orig: ([integer])::with_length(0), extra: ([integer])::with_length(0) },
     struct { orig: [integer], extra: [integer] } { orig: nil, extra: [22] },
-    struct { orig: [integer], extra: [integer] } { orig: [], extra: [22] },
+    struct { orig: [integer], extra: [integer] } { orig: ([integer])::with_length(0), extra: [22] },
     struct { orig: [integer], extra: [integer] } { orig: ([integer])::with_length_and_capacity(2, 4), extra: nil },
-    struct { orig: [integer], extra: [integer] } { orig: ([integer])::with_length_and_capacity(2, 4), extra: [] },
+    struct { orig: [integer], extra: [integer] } { orig: ([integer])::with_length_and_capacity(2, 4), extra: ([integer])::with_length(0) },
     struct { orig: [integer], extra: [integer] } { orig: ([integer])::with_length_and_capacity(2, 4), extra: [22] },
     struct { orig: [integer], extra: [integer] } { orig: ([integer])::with_length_and_capacity(2, 4), extra: [22, 33, 44] }
 ]
 
-//x:linkname test_append reflect.TestAppend
 export function test_append(mutable t: &testing::T) {
     for (i, test) in append_tests {
         let orig_len = test.orig.length()
@@ -770,7 +748,6 @@ export function test_append(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_copy reflect.TestCopy
 export function test_copy(mutable t: &testing::T) {
     let a = [1, 2, 3, 4, 10, 9, 8, 7]
     let b = [11, 22, 33, 44, 1010, 99, 88, 77, 66, 55, 44]
@@ -823,7 +800,6 @@ export function test_copy(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_copy_string reflect.TestCopyString
 export function test_copy_string(mutable t: &testing::T) {
     t.run("Slice", function(mutable t: &testing::T) {
         let s = bytes::repeat(['_'], 8)
@@ -877,7 +853,6 @@ export function test_copy_string(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_copy_array reflect.TestCopyArray
 export function test_copy_array(mutable t: &testing::T) {
     let mutable a = ([integer; 8]) { 1, 2, 3, 4, 10, 9, 8, 7 }
     let mutable b = ([integer; 11]) { 11, 22, 33, 44, 1010, 99, 88, 77, 66, 55, 44 }
@@ -907,7 +882,6 @@ export function test_copy_array(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_big_unnamed_struct reflect.TestBigUnnamedStruct
 export function test_big_unnamed_struct(mutable t: &testing::T) {
     let b = struct { a: int64, b: int64, c: int64, d: int64 } { a: 1, b: 2, c: 3, d: 4 }
     let v = value_of(b)
@@ -925,7 +899,6 @@ struct Big {
     e: int64,
 }
 
-//x:linkname test_big_struct reflect.TestBigStruct
 export function test_big_struct(mutable t: &testing::T) {
     let b = Big { a: 1, b: 2, c: 3, d: 4, e: 5 }
     let v = value_of(b)
@@ -970,13 +943,10 @@ let mutable loopy1: Loopy
 
 let mutable loopy2: Loopy
 
-//x:linkname cycle_map1 reflect.cycleMap1
 let mutable cycle_map1: {string: any}
 
-//x:linkname cycle_map2 reflect.cycleMap2
 let mutable cycle_map2: {string: any}
 
-//x:linkname cycle_map3 reflect.cycleMap3
 let mutable cycle_map3: {string: any}
 
 struct StructWithSelfPtr {
@@ -997,7 +967,6 @@ function init() {
     cycle_map3["different"] = cycle_map3
 }
 
-//x:linkname deep_equal_tests reflect.deepEqualTests
 let deep_equal_tests: [DeepEqualTest] = [
     DeepEqualTest { a: nil, b: nil, eq: true }, DeepEqualTest { a: 1, b: 1, eq: true },
     DeepEqualTest { a: 1 as int32, b: 1 as int32, eq: true },
@@ -1008,7 +977,7 @@ let deep_equal_tests: [DeepEqualTest] = [
     DeepEqualTest { a: &([integer; 3]) { 1, 2, 3 }, b: &([integer; 3]) { 1, 2, 3 }, eq: true },
     DeepEqualTest { a: Basic { x: 1, y: 0.5 }, b: Basic { x: 1, y: 0.5 }, eq: true },
     DeepEqualTest { a: nil as Error, b: nil as Error, eq: true },
-    DeepEqualTest { a: { 1: "one", 2: "two" }, b: { 2: "two", 1: "one" }, eq: true },
+    DeepEqualTest { a: ({integer: string}) { 1: "one", 2: "two" }, b: ({integer: string}) { 2: "two", 1: "one" }, eq: true },
     DeepEqualTest { a: fn1, b: fn2, eq: true },
     DeepEqualTest { a: ([byte]) { 1, 2, 3 }, b: ([byte]) { 1, 2, 3 }, eq: true },
     DeepEqualTest { a: ([MyByte]) { 1, 2, 3 }, b: ([MyByte]) { 1, 2, 3 }, eq: true },
@@ -1022,10 +991,10 @@ let deep_equal_tests: [DeepEqualTest] = [
     DeepEqualTest { a: &([integer; 3]) { 1, 2, 3 }, b: &([integer; 3]) { 1, 2, 4 }, eq: false },
     DeepEqualTest { a: Basic { x: 1, y: 0.5 }, b: Basic { x: 1, y: 0.6 }, eq: false },
     DeepEqualTest { a: Basic { x: 1, y: 0 }, b: Basic { x: 2, y: 0 }, eq: false },
-    DeepEqualTest { a: { 1: "one", 3: "two" }, b: { 2: "two", 1: "one" }, eq: false },
-    DeepEqualTest { a: { 1: "one", 2: "txo" }, b: { 2: "two", 1: "one" }, eq: false },
-    DeepEqualTest { a: { 1: "one" }, b: { 2: "two", 1: "one" }, eq: false },
-    DeepEqualTest { a: { 2: "two", 1: "one" }, b: { 1: "one" }, eq: false },
+    DeepEqualTest { a: ({integer: string}) { 1: "one", 3: "two" }, b: ({integer: string}) { 2: "two", 1: "one" }, eq: false },
+    DeepEqualTest { a: ({integer: string}) { 1: "one", 2: "txo" }, b: ({integer: string}) { 2: "two", 1: "one" }, eq: false },
+    DeepEqualTest { a: ({integer: string}) { 1: "one" }, b: ({integer: string}) { 2: "two", 1: "one" }, eq: false },
+    DeepEqualTest { a: ({integer: string}) { 2: "two", 1: "one" }, b: ({integer: string}) { 1: "one" }, eq: false },
     DeepEqualTest { a: nil, b: 1, eq: false }, DeepEqualTest { a: 1, b: nil, eq: false },
     DeepEqualTest { a: fn1, b: fn3, eq: false }, DeepEqualTest { a: fn3, b: fn3, eq: false },
     DeepEqualTest { a: ([[integer]]) { [1] }, b: ([[integer]]) { [2] }, eq: false },
@@ -1035,10 +1004,10 @@ let deep_equal_tests: [DeepEqualTest] = [
     DeepEqualTest { a: &([float; 1]) { math::nan() }, b: Self {}, eq: true },
     DeepEqualTest { a: ([float]) { math::nan() }, b: ([float]) { math::nan() }, eq: false },
     DeepEqualTest { a: ([float]) { math::nan() }, b: Self {}, eq: true },
-    DeepEqualTest { a: { math::nan(): 1 }, b: { 1: 2 }, eq: false },
-    DeepEqualTest { a: { math::nan(): 1 }, b: Self {}, eq: true },
-    DeepEqualTest { a: nil as [integer], b: nil as [integer], eq: false },
-    DeepEqualTest { a: nil as [integer], b: nil as [integer], eq: true },
+    DeepEqualTest { a: ({float: float}) { math::nan(): 1 }, b: ({float: float}) { 1: 2 }, eq: false },
+    DeepEqualTest { a: ({float: float}) { math::nan(): 1 }, b: Self {}, eq: true },
+    DeepEqualTest { a: ([integer])::with_length(0), b: nil as [integer], eq: false },
+    DeepEqualTest { a: ([integer])::with_length(0), b: ([integer])::with_length(0), eq: true },
     DeepEqualTest { a: nil as [integer], b: nil as [integer], eq: true },
     DeepEqualTest { a: ({integer: integer})::new(), b: nil as {integer: integer}, eq: false },
     DeepEqualTest { a: ({integer: integer})::new(), b: ({integer: integer})::new(), eq: true },
@@ -1049,7 +1018,7 @@ let deep_equal_tests: [DeepEqualTest] = [
     DeepEqualTest { a: ([integer]) { 1, 2, 3 }, b: ([integer; 3]) { 1, 2, 3 }, eq: false },
     DeepEqualTest { a: &([any; 3]) { 1, 2, 4 }, b: &([any; 3]) { 1, 2, "s" }, eq: false },
     DeepEqualTest { a: Basic { x: 1, y: 0.5 }, b: NotBasic { x: 1, y: 0.5 }, eq: false },
-    DeepEqualTest { a: { 1: "one", 2: "two" }, b: { 2: "two", 1: "one" }, eq: false },
+    DeepEqualTest { a: ({uint: string}) { 1: "one", 2: "two" }, b: ({integer: string}) { 2: "two", 1: "one" }, eq: false },
     DeepEqualTest { a: ([byte]) { 1, 2, 3 }, b: ([MyByte]) { 1, 2, 3 }, eq: false },
     DeepEqualTest { a: ([MyByte]) { 1, 2, 3 }, b: MyBytes { 1, 2, 3 }, eq: false },
     DeepEqualTest { a: ([byte]) { 1, 2, 3 }, b: MyBytes { 1, 2, 3 }, eq: false },
@@ -1061,11 +1030,10 @@ let deep_equal_tests: [DeepEqualTest] = [
     DeepEqualTest { a: &cycle_map1, b: &cycle_map3, eq: false }
 ]
 
-//x:linkname test_deep_equal reflect.TestDeepEqual
 export function test_deep_equal(mutable t: &testing::T) {
     for (i, test) in deep_equal_tests {
         t.run(fmt::sprint(i), function(mutable t: &testing::T) {
-            if test.b == Self {} {
+            if test.b == (Self {}) {
                 test.b = test.a
             }
             {
@@ -1078,7 +1046,6 @@ export function test_deep_equal(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_type_of reflect.TestTypeOf
 export function test_type_of(mutable t: &testing::T) {
     {
         let typ = type_of(nil)
@@ -1103,7 +1070,6 @@ export struct Recursive {
     r: &Recursive,
 }
 
-//x:linkname test_deep_equal_recursive_struct reflect.TestDeepEqualRecursiveStruct
 export function test_deep_equal_recursive_struct(mutable t: &testing::T) {
     let mutable a = &Recursive {}
     let mutable b = &Recursive {}
@@ -1121,7 +1087,6 @@ struct Complex {
     d: {float: float},
 }
 
-//x:linkname test_deep_equal_complex_struct reflect.TestDeepEqualComplexStruct
 export function test_deep_equal_complex_struct(mutable t: &testing::T) {
     let m = ({float: float})::new()
     let mutable stra = "hello"
@@ -1135,7 +1100,6 @@ export function test_deep_equal_complex_struct(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_deep_equal_complex_struct_inequality reflect.TestDeepEqualComplexStructInequality
 export function test_deep_equal_complex_struct_inequality(mutable t: &testing::T) {
     let m = ({float: float})::new()
     let mutable stra = "hello"
@@ -1153,7 +1117,6 @@ export struct UnexpT {
     m: {integer: integer},
 }
 
-//x:linkname test_deep_equal_unexported_map reflect.TestDeepEqualUnexportedMap
 export function test_deep_equal_unexported_map(mutable t: &testing::T) {
     let mutable x1 = UnexpT { m: { 1: 2 } }
     let mutable x2 = UnexpT { m: { 1: 2 } }
@@ -1166,7 +1129,6 @@ export function test_deep_equal_unexported_map(mutable t: &testing::T) {
     }
 }
 
-//x:linkname deep_equal_perf_tests reflect.deepEqualPerfTests
 let deep_equal_perf_tests: [struct { x: any, y: any }] = [
     struct { x: any, y: any } { x: 99 as int8, y: 99 as int8 },
     struct { x: any, y: any } { x: ([int8]) { 99 }, y: ([int8]) { 99 } },
@@ -1208,7 +1170,6 @@ let deep_equal_perf_tests: [struct { x: any, y: any }] = [
     struct { x: any, y: any } { x: ([[byte; 6]]) { ([byte; 6]) { 'a', 'b', 'c', 'a', 'b', 'c' } }, y: ([[byte; 6]]) { ([byte; 6]) { 'a', 'b', 'c', 'a', 'b', 'c' } } }
 ]
 
-//x:linkname test_deep_equal_allocs reflect.TestDeepEqualAllocs
 export function test_deep_equal_allocs(mutable t: &testing::T) {
     if asan::ENABLED {
         t.skip("test allocates more with -asan; see #70079")
@@ -1227,7 +1188,6 @@ export function test_deep_equal_allocs(mutable t: &testing::T) {
     }
 }
 
-//x:linkname check2nd_field reflect.check2ndField
 function check2nd_field(x: any, offs: uintptr, mutable t: &testing::T) {
     let s = value_of(x)
     let f = s.type().field(1)
@@ -1236,7 +1196,6 @@ function check2nd_field(x: any, offs: uintptr, mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_alignment reflect.TestAlignment
 // Check that structure alignment & offsets viewed through reflect agree with those
 // from the compiler itself.
 export function test_alignment(t: &testing::T) {
@@ -1261,7 +1220,6 @@ export function test_alignment(t: &testing::T) {
     check2nd_field(x1, ((&x1.f) as unsafe::Pointer as uintptr) - ((&x1) as unsafe::Pointer as uintptr), t)
 }
 
-//x:linkname nil_val reflect.Nil
 export function nil_val(a: any, mutable t: &testing::T) {
     let n = value_of(a).field(0)
     if not n.is_nil() {
@@ -1269,7 +1227,6 @@ export function nil_val(a: any, mutable t: &testing::T) {
     }
 }
 
-//x:linkname not_nil reflect.NotNil
 export function not_nil(a: any, mutable t: &testing::T) {
     let n = value_of(a).field(0)
     if n.is_nil() {
@@ -1277,7 +1234,6 @@ export function not_nil(a: any, mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_is_nil reflect.TestIsNil
 export function test_is_nil(t: &testing::T) {
     let do_nil: [any] = [
         struct { x: &integer } {}, struct { x: any } {}, struct { x: {string: integer} } {},
@@ -1320,13 +1276,12 @@ function set_field<S, V>(mutable in: S, offset: uintptr, value: V) -> S {
     return in
 }
 
-//x:linkname test_is_zero reflect.TestIsZero
 export function test_is_zero(mutable t: &testing::T) {
-    for (i_1, tt) in [struct { x: any, want: boolean } { x: true, want: false }, struct { x: any, want: boolean } { x: false, want: true }, struct { x: any, want: boolean } { x: 0 as integer, want: true }, struct { x: any, want: boolean } { x: 1 as integer, want: false }, struct { x: any, want: boolean } { x: 0 as int8, want: true }, struct { x: any, want: boolean } { x: 1 as int8, want: false }, struct { x: any, want: boolean } { x: 0 as int16, want: true }, struct { x: any, want: boolean } { x: 1 as int16, want: false }, struct { x: any, want: boolean } { x: 0 as int32, want: true }, struct { x: any, want: boolean } { x: 1 as int32, want: false }, struct { x: any, want: boolean } { x: 0 as int64, want: true }, struct { x: any, want: boolean } { x: 1 as int64, want: false }, struct { x: any, want: boolean } { x: 0 as uint, want: true }, struct { x: any, want: boolean } { x: 1 as uint, want: false }, struct { x: any, want: boolean } { x: 0 as uint8, want: true }, struct { x: any, want: boolean } { x: 1 as uint8, want: false }, struct { x: any, want: boolean } { x: 0 as uint16, want: true }, struct { x: any, want: boolean } { x: 1 as uint16, want: false }, struct { x: any, want: boolean } { x: 0 as uint32, want: true }, struct { x: any, want: boolean } { x: 1 as uint32, want: false }, struct { x: any, want: boolean } { x: 0 as uint64, want: true }, struct { x: any, want: boolean } { x: 1 as uint64, want: false }, struct { x: any, want: boolean } { x: 0 as float32, want: true }, struct { x: any, want: boolean } { x: 1.2 as float32, want: false }, struct { x: any, want: boolean } { x: 0 as float, want: true }, struct { x: any, want: boolean } { x: 1.2 as float, want: false }, struct { x: any, want: boolean } { x: math::copysign(0, -1), want: true }, struct { x: any, want: boolean } { x: 0 as complex32, want: true }, struct { x: any, want: boolean } { x: 1.2 as complex32, want: false }, struct { x: any, want: boolean } { x: 0 as complex64, want: true }, struct { x: any, want: boolean } { x: 1.2 as complex64, want: false }, struct { x: any, want: boolean } { x: complex(math::copysign(0, -1), 0), want: true }, struct { x: any, want: boolean } { x: complex(0, math::copysign(0, -1)), want: true }, struct { x: any, want: boolean } { x: complex(math::copysign(0, -1), math::copysign(0, -1)), want: true }, struct { x: any, want: boolean } { x: 0 as uintptr, want: true }, struct { x: any, want: boolean } { x: 128 as uintptr, want: false }, struct { x: any, want: boolean } { x: zero(type_of(([string; 5])::zero())).interface(), want: true }, struct { x: any, want: boolean } { x: ([string; 5])::zero(), want: true }, struct { x: any, want: boolean } { x: ([string; 5]) { "", "", "", "a", "" }, want: false }, struct { x: any, want: boolean } { x: ([&integer; 1])::zero(), want: true }, struct { x: any, want: boolean } { x: ([&integer; 1]) { &integer::zero() }, want: false }, struct { x: any, want: boolean } { x: ([[integer]; 3])::zero(), want: true }, struct { x: any, want: boolean } { x: ([[integer]; 3]) { [1] }, want: false }, struct { x: any, want: boolean } { x: ([byte; 1 << 12])::zero(), want: true }, struct { x: any, want: boolean } { x: ([byte; 1 << 12]) { 1 }, want: false }, struct { x: any, want: boolean } { x: ([struct { p: &integer }; 1])::zero(), want: true }, struct { x: any, want: boolean } { x: ([struct { p: &integer }; 1]) { struct { p: &integer } { p: &integer::zero() } }, want: false }, struct { x: any, want: boolean } { x: ([Value; 3])::zero(), want: true }, struct { x: any, want: boolean } { x: ([Value; 3]) { reflect::Value {}, value_of(0), reflect::Value {} }, want: false }, struct { x: any, want: boolean } { x: nil as Channel<string>, want: true }, struct { x: any, want: boolean } { x: Channel<string>::new(), want: false }, struct { x: any, want: boolean } { x: time::after(1), want: false }, struct { x: any, want: boolean } { x: nil as () -> unit, want: true }, struct { x: any, want: boolean } { x: new, want: false }, struct { x: any, want: boolean } { x: new(type_of(&Error::zero()).elem()).elem(), want: true }, struct { x: any, want: boolean } { x: strings::new_reader("") as io::Reader, want: false }, struct { x: any, want: boolean } { x: nil as {string: string}, want: true }, struct { x: any, want: boolean } { x: ({string: string})::new(), want: false }, struct { x: any, want: boolean } { x: ({string: string})::new(), want: false }, struct { x: any, want: boolean } { x: nil as &() -> unit, want: true }, struct { x: any, want: boolean } { x: nil as &integer, want: true }, struct { x: any, want: boolean } { x: &integer::zero(), want: false }, struct { x: any, want: boolean } { x: nil as [string], want: false }, struct { x: any, want: boolean } { x: nil as [string], want: true }, struct { x: any, want: boolean } { x: ([string])::with_length(0), want: false }, struct { x: any, want: boolean } { x: "", want: true }, struct { x: any, want: boolean } { x: "not-zero", want: false }, struct { x: any, want: boolean } { x: T {}, want: true }, struct { x: any, want: boolean } { x: T { a: 123, b: 456.75, c: "hello", d: &i }, want: false }, struct { x: any, want: boolean } { x: struct { p: &integer } {}, want: true }, struct { x: any, want: boolean } { x: struct { p: &integer } { p: &integer::zero() }, want: false }, struct { x: any, want: boolean } { x: struct { s: [integer] } {}, want: true }, struct { x: any, want: boolean } { x: struct { s: [integer] } { s: [1] }, want: false }, struct { x: any, want: boolean } { x: Anon_all_test_0 {}, want: true }, struct { x: any, want: boolean } { x: Anon_all_test_1 { value: value_of(0) }, want: false }, struct { x: any, want: boolean } { x: struct { _uintptr: uintptr, a: uintptr, _uintptr_1: uintptr } {}, want: true }, struct { x: any, want: boolean } { x: set_field(struct { _uintptr: uintptr, a: uintptr, _uintptr_1: uintptr } {}, 0 * unsafe::sizeof(0 as uintptr), 1), want: true }, struct { x: any, want: boolean } { x: set_field(struct { _uintptr: uintptr, a: uintptr, _uintptr_1: uintptr } {}, 1 * unsafe::sizeof(0 as uintptr), 1), want: false }, struct { x: any, want: boolean } { x: set_field(struct { _uintptr: uintptr, a: uintptr, _uintptr_1: uintptr } {}, 2 * unsafe::sizeof(0 as uintptr), 1), want: true }, struct { x: any, want: boolean } { x: struct { _pad0: () -> unit, a: () -> unit, _pad1: () -> unit } {}, want: true }, struct { x: any, want: boolean } { x: set_field(struct { _pad0: () -> unit, a: () -> unit, _pad1: () -> unit } {}, 0 * unsafe::sizeof(nil as () -> unit), function() {
-    }), want: true }, struct { x: any, want: boolean } { x: set_field(struct { _pad0: () -> unit, a: () -> unit, _pad1: () -> unit } {}, 1 * unsafe::sizeof(nil as () -> unit), function() {
-    }), want: false }, struct { x: any, want: boolean } { x: set_field(struct { _pad0: () -> unit, a: () -> unit, _pad1: () -> unit } {}, 2 * unsafe::sizeof(nil as () -> unit), function() {
-    }), want: true }, struct { x: any, want: boolean } { x: struct { a: [S; 256] } {}, want: true }, struct { x: any, want: boolean } { x: struct { a: [S; 256] } { a: ([S; 256]) { S {}, S {}, S { i1: 1 }, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {} } }, want: false }, struct { x: any, want: boolean } { x: struct { a: [float32; 256] } {}, want: true }, struct { x: any, want: boolean } { x: struct { a: [float32; 256] } { a: ([float32; 256]) { 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 } }, want: false }, struct { x: any, want: boolean } { x: struct { _pad0: [S; 256], a: [S; 256] } {}, want: true }, struct { x: any, want: boolean } { x: set_field(struct { _pad0: [S; 256], a: [S; 256] } {}, 0 * unsafe::sizeof(0 as int64), 1 as int64), want: true }, struct { x: any, want: boolean } { x: nil as unsafe::Pointer, want: true }, struct { x: any, want: boolean } { x: (&integer::zero()) as unsafe::Pointer, want: false }] {
-        let mutable x: Value = reflect::Value {}
+    for (i_1, tt) in (([struct { x: any, want: boolean }]) { struct { x: any, want: boolean } { x: true, want: false }, struct { x: any, want: boolean } { x: false, want: true }, struct { x: any, want: boolean } { x: 0 as integer, want: true }, struct { x: any, want: boolean } { x: 1 as integer, want: false }, struct { x: any, want: boolean } { x: 0 as int8, want: true }, struct { x: any, want: boolean } { x: 1 as int8, want: false }, struct { x: any, want: boolean } { x: 0 as int16, want: true }, struct { x: any, want: boolean } { x: 1 as int16, want: false }, struct { x: any, want: boolean } { x: 0 as int32, want: true }, struct { x: any, want: boolean } { x: 1 as int32, want: false }, struct { x: any, want: boolean } { x: 0 as int64, want: true }, struct { x: any, want: boolean } { x: 1 as int64, want: false }, struct { x: any, want: boolean } { x: 0 as uint, want: true }, struct { x: any, want: boolean } { x: 1 as uint, want: false }, struct { x: any, want: boolean } { x: 0 as uint8, want: true }, struct { x: any, want: boolean } { x: 1 as uint8, want: false }, struct { x: any, want: boolean } { x: 0 as uint16, want: true }, struct { x: any, want: boolean } { x: 1 as uint16, want: false }, struct { x: any, want: boolean } { x: 0 as uint32, want: true }, struct { x: any, want: boolean } { x: 1 as uint32, want: false }, struct { x: any, want: boolean } { x: 0 as uint64, want: true }, struct { x: any, want: boolean } { x: 1 as uint64, want: false }, struct { x: any, want: boolean } { x: 0 as float32, want: true }, struct { x: any, want: boolean } { x: 1.2 as float32, want: false }, struct { x: any, want: boolean } { x: 0 as float, want: true }, struct { x: any, want: boolean } { x: 1.2 as float, want: false }, struct { x: any, want: boolean } { x: math::copysign(0, -1), want: true }, struct { x: any, want: boolean } { x: 0 as complex32, want: true }, struct { x: any, want: boolean } { x: 1.2 as complex32, want: false }, struct { x: any, want: boolean } { x: 0 as complex64, want: true }, struct { x: any, want: boolean } { x: 1.2 as complex64, want: false }, struct { x: any, want: boolean } { x: complex(math::copysign(0, -1), 0), want: true }, struct { x: any, want: boolean } { x: complex(0, math::copysign(0, -1)), want: true }, struct { x: any, want: boolean } { x: complex(math::copysign(0, -1), math::copysign(0, -1)), want: true }, struct { x: any, want: boolean } { x: 0 as uintptr, want: true }, struct { x: any, want: boolean } { x: 128 as uintptr, want: false }, struct { x: any, want: boolean } { x: zero(type_of(([string; 5])::zero())).interface(), want: true }, struct { x: any, want: boolean } { x: ([string; 5])::zero(), want: true }, struct { x: any, want: boolean } { x: ([string; 5]) { "", "", "", "a", "" }, want: false }, struct { x: any, want: boolean } { x: ([&integer; 1])::zero(), want: true }, struct { x: any, want: boolean } { x: ([&integer; 1]) { &integer::zero() }, want: false }, struct { x: any, want: boolean } { x: ([[integer]; 3])::zero(), want: true }, struct { x: any, want: boolean } { x: ([[integer]; 3]) { [1] }, want: false }, struct { x: any, want: boolean } { x: ([byte; 1 << 12])::zero(), want: true }, struct { x: any, want: boolean } { x: ([byte; 1 << 12]) { 1 }, want: false }, struct { x: any, want: boolean } { x: ([struct { p: &integer }; 1])::zero(), want: true }, struct { x: any, want: boolean } { x: ([struct { p: &integer }; 1]) { struct { p: &integer } { p: &integer::zero() } }, want: false }, struct { x: any, want: boolean } { x: ([Value; 3])::zero(), want: true }, struct { x: any, want: boolean } { x: ([Value; 3]) { reflect_pkg::Value {}, value_of(0), reflect_pkg::Value {} }, want: false }, struct { x: any, want: boolean } { x: nil as Channel<string>, want: true }, struct { x: any, want: boolean } { x: Channel<string>::new(), want: false }, struct { x: any, want: boolean } { x: time::after(1), want: false }, struct { x: any, want: boolean } { x: nil as () -> unit, want: true }, struct { x: any, want: boolean } { x: new, want: false }, struct { x: any, want: boolean } { x: new(type_of(&Error::zero()).elem()).elem(), want: true }, struct { x: any, want: boolean } { x: strings::new_reader("") as io::Reader, want: false }, struct { x: any, want: boolean } { x: nil as {string: string}, want: true }, struct { x: any, want: boolean } { x: ({string: string})::new(), want: false }, struct { x: any, want: boolean } { x: ({string: string})::new(), want: false }, struct { x: any, want: boolean } { x: nil as &() -> unit, want: true }, struct { x: any, want: boolean } { x: nil as &integer, want: true }, struct { x: any, want: boolean } { x: &integer::zero(), want: false }, struct { x: any, want: boolean } { x: ([string])::with_length(0), want: false }, struct { x: any, want: boolean } { x: nil as [string], want: true }, struct { x: any, want: boolean } { x: ([string])::with_length(0), want: false }, struct { x: any, want: boolean } { x: "", want: true }, struct { x: any, want: boolean } { x: "not-zero", want: false }, struct { x: any, want: boolean } { x: T {}, want: true }, struct { x: any, want: boolean } { x: T { a: 123, b: 456.75, c: "hello", d: &i }, want: false }, struct { x: any, want: boolean } { x: struct { p: &integer } {}, want: true }, struct { x: any, want: boolean } { x: struct { p: &integer } { p: &integer::zero() }, want: false }, struct { x: any, want: boolean } { x: struct { s: [integer] } {}, want: true }, struct { x: any, want: boolean } { x: struct { s: [integer] } { s: [1] }, want: false }, struct { x: any, want: boolean } { x: Anon_all_test_2 {}, want: true }, struct { x: any, want: boolean } { x: Anon_all_test_3 { value: value_of(0) }, want: false }, struct { x: any, want: boolean } { x: struct { _: uintptr, a: uintptr, _: uintptr } {}, want: true }, struct { x: any, want: boolean } { x: set_field(struct { _: uintptr, a: uintptr, _: uintptr } {}, 0 * unsafe::sizeof(0 as uintptr), 1), want: true }, struct { x: any, want: boolean } { x: set_field(struct { _: uintptr, a: uintptr, _: uintptr } {}, 1 * unsafe::sizeof(0 as uintptr), 1), want: false }, struct { x: any, want: boolean } { x: set_field(struct { _: uintptr, a: uintptr, _: uintptr } {}, 2 * unsafe::sizeof(0 as uintptr), 1), want: true }, struct { x: any, want: boolean } { x: struct { _: () -> unit, a: () -> unit, _: () -> unit } {}, want: true }, struct { x: any, want: boolean } { x: set_field(struct { _: () -> unit, a: () -> unit, _: () -> unit } {}, 0 * unsafe::sizeof(nil as () -> unit), function() {
+    }), want: true }, struct { x: any, want: boolean } { x: set_field(struct { _: () -> unit, a: () -> unit, _: () -> unit } {}, 1 * unsafe::sizeof(nil as () -> unit), function() {
+    }), want: false }, struct { x: any, want: boolean } { x: set_field(struct { _: () -> unit, a: () -> unit, _: () -> unit } {}, 2 * unsafe::sizeof(nil as () -> unit), function() {
+    }), want: true }, struct { x: any, want: boolean } { x: struct { a: [S; 256] } {}, want: true }, struct { x: any, want: boolean } { x: struct { a: [S; 256] } { a: ([S; 256]) { S {}, S {}, S { i1: 1 }, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {}, S {} } }, want: false }, struct { x: any, want: boolean } { x: struct { a: [float32; 256] } {}, want: true }, struct { x: any, want: boolean } { x: struct { a: [float32; 256] } { a: ([float32; 256]) { 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 } }, want: false }, struct { x: any, want: boolean } { x: struct { _: [S; 256], a: [S; 256] } {}, want: true }, struct { x: any, want: boolean } { x: set_field(struct { _: [S; 256], a: [S; 256] } {}, 0 * unsafe::sizeof(0 as int64), 1 as int64), want: true }, struct { x: any, want: boolean } { x: nil as unsafe::Pointer, want: true }, struct { x: any, want: boolean } { x: (&integer::zero()) as unsafe::Pointer, want: false } }) {
+        let mutable x: Value = reflect_pkg::Value {}
         {
             let (v, ok) = try_as<Value>(tt.x)
             if ok {
@@ -1362,7 +1317,6 @@ export function test_is_zero(mutable t: &testing::T) {
     }()
 }
 
-//x:linkname test_internal_is_zero reflect.TestInternalIsZero
 export function test_internal_is_zero(t: &testing::T) {
     let b = ([byte])::with_length(512)
     {
@@ -1380,7 +1334,6 @@ export function test_internal_is_zero(t: &testing::T) {
     }
 }
 
-//x:linkname test_interface_extraction reflect.TestInterfaceExtraction
 export function test_interface_extraction(mutable t: &testing::T) {
     let mutable s = struct { export w: io::Writer } {}
     s.w = os::stdout
@@ -1390,7 +1343,6 @@ export function test_interface_extraction(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_nil_ptr_value_sub reflect.TestNilPtrValueSub
 export function test_nil_ptr_value_sub(mutable t: &testing::T) {
     let pi: &integer = nil
     {
@@ -1401,9 +1353,8 @@ export function test_nil_ptr_value_sub(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_map reflect.TestMap
 export function test_map(mutable t: &testing::T) {
-    let mutable m = { "a": 1, "b": 2 }
+    let mutable m: {string: integer} = { "a": 1, "b": 2 }
     let mutable mv = value_of(m)
     {
         let n = mv.len()
@@ -1466,7 +1417,6 @@ export function test_map(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_nil_map reflect.TestNilMap
 export function test_nil_map(mutable t: &testing::T) {
     let m: {string: integer} = nil
     let mv = value_of(m)
@@ -1486,13 +1436,12 @@ export function test_nil_map(mutable t: &testing::T) {
     mv.set_map_index(value_of("hi"), Value {})
 }
 
-//x:linkname test_chan reflect.TestChan
 export function test_chan(mutable t: &testing::T) {
     {
         let mutable loop_count = 0
         while loop_count < 2 {
             let mutable c: Channel<integer> = nil
-            let mutable cv: Value = reflect::Value {}
+            let mutable cv: Value = reflect_pkg::Value {}
             when loop_count is {
                 1 => {
                     c = Channel<integer>::new(1)
@@ -1572,7 +1521,7 @@ export function test_chan(mutable t: &testing::T) {
                 }
             }
             should_panic("", function() {
-                let c = Channel<integer>::new(1)
+                let c = Channel<out integer>::new(1)
                 let cv = value_of(c)
                 cv.close()
             })
@@ -1621,7 +1570,6 @@ struct CaseInfo {
 
 let allselect = flag::bool_val("allselect", false, "exhaustive select test")
 
-//x:linkname test_select reflect.TestSelect
 export function test_select(mutable t: &testing::T) {
     select_watch.once.do(function() {
         concurrently { select_watcher() }
@@ -1629,8 +1577,8 @@ export function test_select(mutable t: &testing::T) {
     let mutable x = Exhaustive {}
     let mutable nch = 0
     let newop = function(n: integer, cap: integer) -> (Value, Value) {
-        let mutable ch: Value = reflect::Value {}
-        let mutable val: Value = reflect::Value {}
+        let mutable ch: Value = reflect_pkg::Value {}
+        let mutable val: Value = reflect_pkg::Value {}
         nch += 1
         if nch % 101 % 2 == 1 {
             let c = Channel<integer>::new(cap)
@@ -1693,7 +1641,7 @@ export function test_select(mutable t: &testing::T) {
                 }
             }
             if x.maybe() {
-                let mutable val: Value = reflect::Value {}
+                let mutable val: Value = reflect_pkg::Value {}
                 if x.maybe() {
                     val = value_of(100)
                 }
@@ -1730,7 +1678,7 @@ export function test_select(mutable t: &testing::T) {
             let mutable can_proceed = false
             let mutable can_block = true
             let mutable can_panic = false
-            let mutable helpers: [integer] = []
+            let mutable helpers = ([integer])::with_length(0)
             for (i, c) in info {
                 if c.can_select {
                     can_proceed = true
@@ -1816,7 +1764,6 @@ export function test_select(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_select_max_cases reflect.TestSelectMaxCases
 export function test_select_max_cases(mutable t: &testing::T) {
     let mutable s_cases: [SelectCase] = nil
     let channel = Channel<integer>::new()
@@ -1845,21 +1792,18 @@ export function test_select_max_cases(mutable t: &testing::T) {
     (_, _, _) = select(s_cases)
 }
 
-//x:linkname test_select_nop reflect.TestSelectNop
 export function test_select_nop(mutable t: &testing::T) {
-    let (chosen, _, _) = select([reflect::SelectCase { dir: SELECT_DEFAULT }])
+    let (chosen, _, _) = select([reflect_pkg::SelectCase { dir: SELECT_DEFAULT }])
     if chosen != 0 {
         t.fatalf("expected Select to return 0, but got %#v", chosen)
     }
 }
 
-//x:linkname select_watch reflect.selectWatch
 // select_watch and the selectWatcher are a watchdog mechanism for running Select.
 // If the selectWatcher notices that the select has been blocked for >1 second, it prints
 // an error describing the select and panics the entire test binary.
 let mutable select_watch: struct { export mutex: sync::Mutex, once: sync::Once, now: time::Time, info: [CaseInfo] }
 
-//x:linkname select_watcher reflect.selectWatcher
 function select_watcher() {
     loop {
         time::sleep(1 * time::SECOND)
@@ -1872,15 +1816,10 @@ function select_watcher() {
     }
 }
 
-//x:linkname run_select reflect.runSelect
 // run_select runs a single select test.
 // It returns the values returned by Select but also returns
 // a panic value if the Select panics.
-function run_select(cases: [SelectCase], info: [CaseInfo]) -> (integer, Value, boolean, any) {
-    let mutable chosen: integer = 0
-    let mutable recv: Value = reflect::Value {}
-    let mutable recv_ok: boolean = false
-    let mutable panic_err: any = nil
+function run_select(cases: [SelectCase], info: [CaseInfo]) -> (mutable chosen: integer, mutable recv: Value, mutable recv_ok: boolean, mutable panic_err: any) {
     defer function() {
         panic_err = recover()
         select_watch.mutex.lock()
@@ -1892,10 +1831,9 @@ function run_select(cases: [SelectCase], info: [CaseInfo]) -> (integer, Value, b
     select_watch.info = info
     select_watch.mutex.unlock()
     (chosen, recv, recv_ok) = select(cases)
-    return (chosen, recv, recv_ok, panic_err)
+    return
 }
 
-//x:linkname fmt_select reflect.fmtSelect
 // fmt_select formats the information about a single select test.
 function fmt_select(info: [CaseInfo]) -> string {
     let mutable buf = strings::Builder {}
@@ -1925,7 +1863,6 @@ function dummy(b: byte, c: integer, d: byte, e: Two, f: byte, g: float32, h: byt
     return (b, c, d, e, f, g, h)
 }
 
-//x:linkname test_func reflect.TestFunc
 export function test_func(mutable t: &testing::T) {
     let ret = value_of(dummy).call([
         value_of(10 as byte), value_of(20), value_of(30 as byte), value_of(Two { 40, 50 }),
@@ -1941,7 +1878,7 @@ export function test_func(mutable t: &testing::T) {
     let m = ret[4].uint() as byte
     let n = ret[5].float() as float32
     let o = ret[6].uint() as byte
-    if i != 10 or j != 20 or k != 30 or l != Two { 40, 50 } or m != 60 or n != 70 or o != 80 {
+    if i != 10 or j != 20 or k != 30 or l != (Two { 40, 50 }) or m != 60 or n != 70 or o != 80 {
         t.errorf("Call returned %d, %d, %d, %v, %d, %g, %d; want 10, 20, 30, [40, 50], 60, 70, 80", i, j, k, l, m, n, o)
     }
     for (i, v) in ret {
@@ -1951,7 +1888,6 @@ export function test_func(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_call_convert reflect.TestCallConvert
 export function test_call_convert(mutable t: &testing::T) {
     let v = value_of(&io::ReadWriter::zero()).elem()
     let f = value_of(function(r: io::Reader) -> io::Reader {
@@ -1969,26 +1905,21 @@ struct NonEmptyStruct {
     member: integer,
 }
 
-//x:linkname return_empty reflect.returnEmpty
 function return_empty() -> EmptyStruct {
     return EmptyStruct {}
 }
 
-//x:linkname takes_empty reflect.takesEmpty
 function takes_empty(e: EmptyStruct) {
 }
 
-//x:linkname return_non_empty reflect.returnNonEmpty
 function return_non_empty(i: integer) -> NonEmptyStruct {
     return NonEmptyStruct { member: i }
 }
 
-//x:linkname takes_non_empty reflect.takesNonEmpty
 function takes_non_empty(n: NonEmptyStruct) -> integer {
     return n.member
 }
 
-//x:linkname test_call_with_struct reflect.TestCallWithStruct
 export function test_call_with_struct(mutable t: &testing::T) {
     let mutable r = value_of(return_empty).call(nil)
     if r.length() != 1 or r[0].type() != type_of(EmptyStruct {}) {
@@ -2008,7 +1939,6 @@ export function test_call_with_struct(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_call_returns_empty reflect.TestCallReturnsEmpty
 export function test_call_returns_empty(mutable t: &testing::T) {
     runtime::gc()
     let mutable cleaned_up = atomic::Uint32 {}
@@ -2035,7 +1965,6 @@ export function test_call_returns_empty(mutable t: &testing::T) {
     runtime::keep_alive(v)
 }
 
-//x:linkname test_make_func reflect.TestMakeFunc
 export function test_make_func(mutable t: &testing::T) {
     let mutable f = dummy
     let fv = make_func(type_of(f), function(in: [Value]) -> [Value] {
@@ -2045,12 +1974,11 @@ export function test_make_func(mutable t: &testing::T) {
     let g = dummy
     g(1, 2, 3, Two { 4, 5 }, 6, 7, 8)
     let (i, j, k, l, m, n, o) = f(10, 20, 30, Two { 40, 50 }, 60, 70, 80)
-    if i != 10 or j != 20 or k != 30 or l != Two { 40, 50 } or m != 60 or n != 70 or o != 80 {
+    if i != 10 or j != 20 or k != 30 or l != (Two { 40, 50 }) or m != 60 or n != 70 or o != 80 {
         t.errorf("Call returned %d, %d, %d, %v, %d, %g, %d; want 10, 20, 30, [40, 50], 60, 70, 80", i, j, k, l, m, n, o)
     }
 }
 
-//x:linkname test_make_func_interface reflect.TestMakeFuncInterface
 export function test_make_func_interface(mutable t: &testing::T) {
     let mutable fn = function(i: integer) -> integer {
         return i
@@ -2080,7 +2008,6 @@ export function test_make_func_interface(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_make_func_variadic reflect.TestMakeFuncVariadic
 export function test_make_func_variadic(mutable t: &testing::T) {
     let mutable fn = function(_: integer, is: [integer]...) -> [integer] {
         return nil
@@ -2105,7 +2032,7 @@ export function test_make_func_variadic(mutable t: &testing::T) {
     if r[0] != 2 or r[1] != 3 {
         t.errorf("Call returned [%v, %v]; want 2, 3", r[0], r[1])
     }
-    let f = assert_as<(integer, [integer]) -> [integer]>(fv.interface())
+    let f = assert_as<(integer, [integer]...) -> [integer]>(fv.interface())
     r = f(1, 2, 3)
     if r[0] != 2 or r[1] != 3 {
         t.errorf("Call returned [%v, %v]; want 2, 3", r[0], r[1])
@@ -2127,7 +2054,6 @@ export function (w: &WC).close() -> Error {
     return nil
 }
 
-//x:linkname test_make_func_valid_return_assignments reflect.TestMakeFuncValidReturnAssignments
 export function test_make_func_valid_return_assignments(t: &testing::T) {
     let mutable f: () -> Error = nil
     f = assert_as<() -> Error>(make_func(type_of(f), function(_: [Value]) -> [Value] {
@@ -2158,7 +2084,6 @@ export function test_make_func_valid_return_assignments(t: &testing::T) {
     i()
 }
 
-//x:linkname test_make_func_invalid_return_assignments reflect.TestMakeFuncInvalidReturnAssignments
 export function test_make_func_invalid_return_assignments(t: &testing::T) {
     should_panic("", function() {
         let mutable f: () -> Error = nil
@@ -2178,7 +2103,7 @@ export function test_make_func_invalid_return_assignments(t: &testing::T) {
     should_panic("", function() {
         let mutable f: () -> Channel<integer> = nil
         f = assert_as<() -> Channel<integer>>(make_func(type_of(f), function(_: [Value]) -> [Value] {
-            let c: Channel<integer> = Channel<integer>::new()
+            let c: Channel<out integer> = Channel<integer>::new()
             return [value_of(c)]
         }).interface())
         f()
@@ -2248,14 +2173,13 @@ export function (p: &Point).int32_method(x: int32) -> int32 {
     return x
 }
 
-//x:linkname test_method reflect.TestMethod
 export function test_method(mutable t: &testing::T) {
     let mutable p = Point { x: 3, y: 4 }
     let mutable i = type_of(p).method(1).func.call([value_of(p), value_of(10)])[0].int()
     if i != 250 {
         t.errorf("Type Method returned %d; want 250", i)
     }
-    let (mutable m, mutable ok) = type_of(p).method_by_name("Dist")
+    let (mutable m, mutable ok) = type_of(p).method_by_name("dist")
     if not ok {
         t.fatalf("method by name failed")
     }
@@ -2263,7 +2187,7 @@ export function test_method(mutable t: &testing::T) {
     if i != 275 {
         t.errorf("Type MethodByName returned %d; want 275", i)
     }
-    (m, ok) = type_of(p).method_by_name("NoArgs")
+    (m, ok) = type_of(p).method_by_name("no_args")
     if not ok {
         t.fatalf("method by name failed")
     }
@@ -2275,7 +2199,7 @@ export function test_method(mutable t: &testing::T) {
     if i != 300 {
         t.errorf("Pointer Type Method returned %d; want 300", i)
     }
-    (m, ok) = type_of(&p).method_by_name("Dist")
+    (m, ok) = type_of(&p).method_by_name("dist")
     if not ok {
         t.fatalf("ptr method by name failed")
     }
@@ -2283,7 +2207,7 @@ export function test_method(mutable t: &testing::T) {
     if i != 325 {
         t.errorf("Pointer Type MethodByName returned %d; want 325", i)
     }
-    (m, ok) = type_of(&p).method_by_name("NoArgs")
+    (m, ok) = type_of(&p).method_by_name("no_args")
     if not ok {
         t.fatalf("method by name failed")
     }
@@ -2311,7 +2235,7 @@ export function test_method(mutable t: &testing::T) {
     if i != 350 {
         t.errorf("Value Method returned %d; want 350", i)
     }
-    v = value_of(p).method_by_name("Dist")
+    v = value_of(p).method_by_name("dist")
     {
         let tt = v.type()
         if tt != tfunc {
@@ -2322,7 +2246,7 @@ export function test_method(mutable t: &testing::T) {
     if i != 375 {
         t.errorf("Value MethodByName returned %d; want 375", i)
     }
-    v = value_of(p).method_by_name("NoArgs")
+    v = value_of(p).method_by_name("no_args")
     v.call(nil)
     v = value_of(&p).method(1)
     {
@@ -2335,7 +2259,7 @@ export function test_method(mutable t: &testing::T) {
     if i != 400 {
         t.errorf("Pointer Value Method returned %d; want 400", i)
     }
-    v = value_of(&p).method_by_name("Dist")
+    v = value_of(&p).method_by_name("dist")
     {
         let tt = v.type()
         if tt != tfunc {
@@ -2346,7 +2270,7 @@ export function test_method(mutable t: &testing::T) {
     if i != 425 {
         t.errorf("Pointer Value MethodByName returned %d; want 425", i)
     }
-    v = value_of(&p).method_by_name("NoArgs")
+    v = value_of(&p).method_by_name("no_args")
     v.call(nil)
     let mutable x: interface { function dist(_: integer) -> integer } = p
     let pv = value_of(&x).elem()
@@ -2361,7 +2285,7 @@ export function test_method(mutable t: &testing::T) {
     if i != 450 {
         t.errorf("Interface Method returned %d; want 450", i)
     }
-    v = pv.method_by_name("Dist")
+    v = pv.method_by_name("dist")
     {
         let tt = v.type()
         if tt != tfunc {
@@ -2374,7 +2298,6 @@ export function test_method(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_method_value reflect.TestMethodValue
 export function test_method_value(mutable t: &testing::T) {
     let mutable p = Point { x: 3, y: 4 }
     let mutable i: int64 = 0
@@ -2397,7 +2320,7 @@ export function test_method_value(mutable t: &testing::T) {
     if i != 250 {
         t.errorf("Value Method returned %d; want 250", i)
     }
-    v = value_of(p).method_by_name("Dist")
+    v = value_of(p).method_by_name("dist")
     {
         let tt = v.type()
         if tt != tfunc {
@@ -2408,7 +2331,7 @@ export function test_method_value(mutable t: &testing::T) {
     if i != 275 {
         t.errorf("Value MethodByName returned %d; want 275", i)
     }
-    v = value_of(p).method_by_name("NoArgs")
+    v = value_of(p).method_by_name("no_args")
     value_of(v.interface()).call(nil)
     (assert_as<() -> unit>(v.interface()))()
     v = value_of(&p).method(1)
@@ -2422,7 +2345,7 @@ export function test_method_value(mutable t: &testing::T) {
     if i != 300 {
         t.errorf("Pointer Value Method returned %d; want 300", i)
     }
-    v = value_of(&p).method_by_name("Dist")
+    v = value_of(&p).method_by_name("dist")
     {
         let tt = v.type()
         if tt != tfunc {
@@ -2433,7 +2356,7 @@ export function test_method_value(mutable t: &testing::T) {
     if i != 325 {
         t.errorf("Pointer Value MethodByName returned %d; want 325", i)
     }
-    v = value_of(&p).method_by_name("NoArgs")
+    v = value_of(&p).method_by_name("no_args")
     value_of(v.interface()).call(nil)
     (assert_as<() -> unit>(v.interface()))()
     let mutable pp = &p
@@ -2448,7 +2371,7 @@ export function test_method_value(mutable t: &testing::T) {
     if i != 350 {
         t.errorf("Pointer Pointer Value Method returned %d; want 350", i)
     }
-    v = value_of(&pp).elem().method_by_name("Dist")
+    v = value_of(&pp).elem().method_by_name("dist")
     {
         let tt = v.type()
         if tt != tfunc {
@@ -2472,7 +2395,7 @@ export function test_method_value(mutable t: &testing::T) {
     if i != 400 {
         t.errorf("Interface Method returned %d; want 400", i)
     }
-    v = pv.method_by_name("Dist")
+    v = pv.method_by_name("dist")
     {
         let tt = v.type()
         if tt != tfunc {
@@ -2483,14 +2406,14 @@ export function test_method_value(mutable t: &testing::T) {
     if i != 425 {
         t.errorf("Interface MethodByName returned %d; want 425", i)
     }
-    let m64 = assert_as<(int64) -> int64>(value_of(&p).method_by_name("Int64Method").interface())
+    let m64 = assert_as<(int64) -> int64>(value_of(&p).method_by_name("int64_method").interface())
     {
         let x = m64(123)
         if x != 123 {
             t.errorf("Int64Method returned %d; want 123", x)
         }
     }
-    let m32 = assert_as<(int32) -> int32>(value_of(&p).method_by_name("Int32Method").interface())
+    let m32 = assert_as<(int32) -> int32>(value_of(&p).method_by_name("int32_method").interface())
     {
         let x = m32(456)
         if x != 456 {
@@ -2499,19 +2422,18 @@ export function test_method_value(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_variadic_method_value reflect.TestVariadicMethodValue
 export function test_variadic_method_value(mutable t: &testing::T) {
     let p = Point { x: 3, y: 4 }
     let points: [Point] = [Point { x: 20, y: 21 }, Point { x: 22, y: 23 }, Point { x: 24, y: 25 }]
     let want = p.total_dist(points[0], points[1], points[2]) as int64
-    let mutable tfunc = type_of(nil as (Point, [Point]) -> integer)
+    let mutable tfunc = type_of(nil as (Point, [Point]...) -> integer)
     {
         let tt = type_of(p).method(4).type
         if tt != tfunc {
             t.errorf("Variadic Method Type from TypeOf is %s; want %s", tt, tfunc)
         }
     }
-    tfunc = type_of(nil as ([Point]) -> integer)
+    tfunc = type_of(nil as ([Point]...) -> integer)
     let v = value_of(p).method(4)
     {
         let tt = v.type()
@@ -2527,7 +2449,7 @@ export function test_variadic_method_value(mutable t: &testing::T) {
     if i != want {
         t.errorf("Variadic Method CallSlice returned %d; want %d", i, want)
     }
-    let f = assert_as<([Point]) -> integer>(v.interface())
+    let f = assert_as<([Point]...) -> integer>(v.interface())
     i = f(points[0], points[1], points[2]) as int64
     if i != want {
         t.errorf("Variadic Method Interface returned %d; want %d", i, want)
@@ -2546,12 +2468,11 @@ export function (d: DirectIfaceT).m() -> integer {
     return *d.p
 }
 
-//x:linkname test_direct_iface_method reflect.TestDirectIfaceMethod
 export function test_direct_iface_method(mutable t: &testing::T) {
     let mutable x = 42
     let mutable v = DirectIfaceT { p: &x }
     let mutable typ = type_of(v)
-    let (mutable m, mutable ok) = typ.method_by_name("M")
+    let (mutable m, mutable ok) = typ.method_by_name("m")
     if not ok {
         t.fatalf("cannot find method M")
     }
@@ -2565,7 +2486,7 @@ export function test_direct_iface_method(mutable t: &testing::T) {
     }
     let pv = &v
     typ = type_of(pv)
-    (m, ok) = typ.method_by_name("M")
+    (m, ok) = typ.method_by_name("m")
     if not ok {
         t.fatalf("cannot find method M")
     }
@@ -2653,7 +2574,6 @@ export function (t4: Tm4).m(x: integer, b: byte) -> (byte, integer) {
     return (b, x + 40)
 }
 
-//x:linkname test_method5 reflect.TestMethod5
 export function test_method5(mutable t: &testing::T) {
     let check_f = function(name: string, f: (integer, byte) -> (byte, integer), inc: integer) {
         let (b, x) = f(1000, 99)
@@ -2710,7 +2630,6 @@ export function test_method5(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_interface_set reflect.TestInterfaceSet
 export function test_interface_set(mutable t: &testing::T) {
     let p = &Point { x: 3, y: 4 }
     let mutable s = struct { export i: any, export p: interface { function dist(_: integer) -> integer } } {}
@@ -2741,9 +2660,8 @@ export struct T1 {
     int: integer,
 }
 
-//x:linkname test_anonymous_fields reflect.TestAnonymousFields
 export function test_anonymous_fields(mutable t: &testing::T) {
-    let mutable field: StructField = reflect::StructField {}
+    let mutable field: StructField = reflect_pkg::StructField {}
     let mutable ok: boolean = false
     let t1 = T1 {}
     let type1 = type_of(t1)
@@ -2777,46 +2695,46 @@ export struct S0 {
     export a: integer,
     export b: integer,
     export c: integer,
-    export d1: D1,
-    export d2: D2,
+    export D1,
+    export D2,
 }
 
 export struct S1 {
     export b: integer,
-    export s0: S0,
+    export S0,
 }
 
 export struct S2 {
     export a: integer,
-    export s1: &S1,
+    export &S1,
 }
 
 export struct S1x {
-    export s1: S1,
+    export S1,
 }
 
 export struct S1y {
-    export s1: S1,
+    export S1,
 }
 
 export struct S3 {
-    export s1x: S1x,
-    export s2: S2,
+    export S1x,
+    export S2,
     export d: integer,
     export e: integer,
-    export s1y: &S1y,
+    export &S1y,
 }
 
 export struct S4 {
-    export s4: &S4,
+    export &S4,
     export a: integer,
 }
 
 // The X in S6 and S7 annihilate, but they also block the X in S8.S9.
 export struct S5 {
-    export s6: S6,
-    export s7: S7,
-    export s8: S8,
+    export S6,
+    export S7,
+    export S8,
 }
 
 export struct S6 {
@@ -2826,7 +2744,7 @@ export struct S6 {
 export type S7 = S6
 
 export struct S8 {
-    export s9: S9,
+    export S9,
 }
 
 export struct S9 {
@@ -2836,67 +2754,65 @@ export struct S9 {
 
 // The X in S11.S6 and S12.S6 annihilate, but they also block the X in S13.S8.S9.
 export struct S10 {
-    export s11: S11,
-    export s12: S12,
-    export s13: S13,
+    export S11,
+    export S12,
+    export S13,
 }
 
 export struct S11 {
-    export s6: S6,
+    export S6,
 }
 
 export struct S12 {
-    export s6: S6,
+    export S6,
 }
 
 export struct S13 {
-    export s8: S8,
+    export S8,
 }
 
 // The X in S15.S11.S1 and S16.S11.S1 annihilate.
 export struct S14 {
-    export s15: S15,
-    export s16: S16,
+    export S15,
+    export S16,
 }
 
 export struct S15 {
-    export s11: S11,
+    export S11,
 }
 
 export struct S16 {
-    export s11: S11,
+    export S11,
 }
 
-//x:linkname field_tests reflect.fieldTests
 let field_tests: [FTest] = [
     FTest { s: struct {}, name: "", index: nil, value: 0 },
     FTest { s: struct {}, name: "Foo", index: nil, value: 0 },
-    FTest { s: S0 { a: 'a' }, name: "A", index: [0], value: 'a' },
-    FTest { s: S0 {}, name: "D", index: nil, value: 0 },
-    FTest { s: S1 { s0: S0 { a: 'a' } }, name: "A", index: [1, 0], value: 'a' },
-    FTest { s: S1 { b: 'b' }, name: "B", index: [0], value: 'b' },
+    FTest { s: S0 { a: 'a' }, name: "a", index: [0], value: 'a' },
+    FTest { s: S0 {}, name: "d", index: nil, value: 0 },
+    FTest { s: S1 { S0: S0 { a: 'a' } }, name: "a", index: [1, 0], value: 'a' },
+    FTest { s: S1 { b: 'b' }, name: "b", index: [0], value: 'b' },
     FTest { s: S1 {}, name: "S0", index: [1], value: 0 },
-    FTest { s: S1 { s0: S0 { c: 'c' } }, name: "C", index: [1, 2], value: 'c' },
-    FTest { s: S2 { a: 'a' }, name: "A", index: [0], value: 'a' },
+    FTest { s: S1 { S0: S0 { c: 'c' } }, name: "c", index: [1, 2], value: 'c' },
+    FTest { s: S2 { a: 'a' }, name: "a", index: [0], value: 'a' },
     FTest { s: S2 {}, name: "S1", index: [1], value: 0 },
-    FTest { s: S2 { s1: &S1 { b: 'b' } }, name: "B", index: [1, 0], value: 'b' },
-    FTest { s: S2 { s1: &S1 { s0: S0 { c: 'c' } } }, name: "C", index: [1, 1, 2], value: 'c' },
-    FTest { s: S2 {}, name: "D", index: nil, value: 0 },
+    FTest { s: S2 { S1: &S1 { b: 'b' } }, name: "b", index: [1, 0], value: 'b' },
+    FTest { s: S2 { S1: &S1 { S0: S0 { c: 'c' } } }, name: "c", index: [1, 1, 2], value: 'c' },
+    FTest { s: S2 {}, name: "d", index: nil, value: 0 },
     FTest { s: S3 {}, name: "S1", index: nil, value: 0 },
-    FTest { s: S3 { s2: S2 { a: 'a' } }, name: "A", index: [1, 0], value: 'a' },
-    FTest { s: S3 {}, name: "B", index: nil, value: 0 },
-    FTest { s: S3 { d: 'd' }, name: "D", index: [2], value: 0 },
-    FTest { s: S3 { e: 'e' }, name: "E", index: [3], value: 'e' },
-    FTest { s: S4 { a: 'a' }, name: "A", index: [1], value: 'a' },
-    FTest { s: S4 {}, name: "B", index: nil, value: 0 },
-    FTest { s: S5 {}, name: "X", index: nil, value: 0 },
-    FTest { s: S5 {}, name: "Y", index: [2, 0, 1], value: 0 },
-    FTest { s: S10 {}, name: "X", index: nil, value: 0 },
-    FTest { s: S10 {}, name: "Y", index: [2, 0, 0, 1], value: 0 },
-    FTest { s: S14 {}, name: "X", index: nil, value: 0 }
+    FTest { s: S3 { S2: S2 { a: 'a' } }, name: "a", index: [1, 0], value: 'a' },
+    FTest { s: S3 {}, name: "b", index: nil, value: 0 },
+    FTest { s: S3 { d: 'd' }, name: "d", index: [2], value: 0 },
+    FTest { s: S3 { e: 'e' }, name: "e", index: [3], value: 'e' },
+    FTest { s: S4 { a: 'a' }, name: "a", index: [1], value: 'a' },
+    FTest { s: S4 {}, name: "b", index: nil, value: 0 },
+    FTest { s: S5 {}, name: "x", index: nil, value: 0 },
+    FTest { s: S5 {}, name: "y", index: [2, 0, 1], value: 0 },
+    FTest { s: S10 {}, name: "x", index: nil, value: 0 },
+    FTest { s: S10 {}, name: "y", index: [2, 0, 0, 1], value: 0 },
+    FTest { s: S14 {}, name: "x", index: nil, value: 0 }
 ]
 
-//x:linkname test_field_by_index reflect.TestFieldByIndex
 export function test_field_by_index(mutable t: &testing::T) {
     for test in field_tests {
         let s = type_of(test.s)
@@ -2932,7 +2848,6 @@ export function test_field_by_index(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_field_by_name reflect.TestFieldByName
 export function test_field_by_name(mutable t: &testing::T) {
     for test in field_tests {
         let s = type_of(test.s)
@@ -2974,38 +2889,37 @@ export function test_field_by_name(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_import_path reflect.TestImportPath
 export function test_import_path(mutable t: &testing::T) {
     let tests: [struct { t: Type, path: string }] = [
-        struct { t: reflect::Type, path: string } { t: type_of(&base64::Encoding {}).elem(), path: "encoding/base64" },
-        struct { t: reflect::Type, path: string } { t: type_of(0 as integer), path: "" },
-        struct { t: reflect::Type, path: string } { t: type_of(0 as int8), path: "" },
-        struct { t: reflect::Type, path: string } { t: type_of(0 as int16), path: "" },
-        struct { t: reflect::Type, path: string } { t: type_of(0 as int32), path: "" },
-        struct { t: reflect::Type, path: string } { t: type_of(0 as int64), path: "" },
-        struct { t: reflect::Type, path: string } { t: type_of(0 as uint), path: "" },
-        struct { t: reflect::Type, path: string } { t: type_of(0 as uint8), path: "" },
-        struct { t: reflect::Type, path: string } { t: type_of(0 as uint16), path: "" },
-        struct { t: reflect::Type, path: string } { t: type_of(0 as uint32), path: "" },
-        struct { t: reflect::Type, path: string } { t: type_of(0 as uint64), path: "" },
-        struct { t: reflect::Type, path: string } { t: type_of(0 as uintptr), path: "" },
-        struct { t: reflect::Type, path: string } { t: type_of(0 as float32), path: "" },
-        struct { t: reflect::Type, path: string } { t: type_of(0 as float), path: "" },
-        struct { t: reflect::Type, path: string } { t: type_of(0 as complex32), path: "" },
-        struct { t: reflect::Type, path: string } { t: type_of(0 as complex64), path: "" },
-        struct { t: reflect::Type, path: string } { t: type_of(0 as byte), path: "" },
-        struct { t: reflect::Type, path: string } { t: type_of(0 as character), path: "" },
-        struct { t: reflect::Type, path: string } { t: type_of(nil as [byte]), path: "" },
-        struct { t: reflect::Type, path: string } { t: type_of(nil as [character]), path: "" },
-        struct { t: reflect::Type, path: string } { t: type_of("" as string), path: "" },
-        struct { t: reflect::Type, path: string } { t: type_of(nil as &any).elem(), path: "" },
-        struct { t: reflect::Type, path: string } { t: type_of(nil as &byte), path: "" },
-        struct { t: reflect::Type, path: string } { t: type_of(nil as &character), path: "" },
-        struct { t: reflect::Type, path: string } { t: type_of(nil as &int64), path: "" },
-        struct { t: reflect::Type, path: string } { t: type_of(({string: integer})::new()), path: "" },
-        struct { t: reflect::Type, path: string } { t: type_of(nil as &Error).elem(), path: "" },
-        struct { t: reflect::Type, path: string } { t: type_of(nil as &Point), path: "" },
-        struct { t: reflect::Type, path: string } { t: type_of(nil as &Point).elem(), path: "reflect_test" }
+        struct { t: reflect_pkg::Type, path: string } { t: type_of(&base64::Encoding {}).elem(), path: "encoding/base64" },
+        struct { t: reflect_pkg::Type, path: string } { t: type_of(0 as integer), path: "" },
+        struct { t: reflect_pkg::Type, path: string } { t: type_of(0 as int8), path: "" },
+        struct { t: reflect_pkg::Type, path: string } { t: type_of(0 as int16), path: "" },
+        struct { t: reflect_pkg::Type, path: string } { t: type_of(0 as int32), path: "" },
+        struct { t: reflect_pkg::Type, path: string } { t: type_of(0 as int64), path: "" },
+        struct { t: reflect_pkg::Type, path: string } { t: type_of(0 as uint), path: "" },
+        struct { t: reflect_pkg::Type, path: string } { t: type_of(0 as uint8), path: "" },
+        struct { t: reflect_pkg::Type, path: string } { t: type_of(0 as uint16), path: "" },
+        struct { t: reflect_pkg::Type, path: string } { t: type_of(0 as uint32), path: "" },
+        struct { t: reflect_pkg::Type, path: string } { t: type_of(0 as uint64), path: "" },
+        struct { t: reflect_pkg::Type, path: string } { t: type_of(0 as uintptr), path: "" },
+        struct { t: reflect_pkg::Type, path: string } { t: type_of(0 as float32), path: "" },
+        struct { t: reflect_pkg::Type, path: string } { t: type_of(0 as float), path: "" },
+        struct { t: reflect_pkg::Type, path: string } { t: type_of(0 as complex32), path: "" },
+        struct { t: reflect_pkg::Type, path: string } { t: type_of(0 as complex64), path: "" },
+        struct { t: reflect_pkg::Type, path: string } { t: type_of(0 as byte), path: "" },
+        struct { t: reflect_pkg::Type, path: string } { t: type_of(0 as character), path: "" },
+        struct { t: reflect_pkg::Type, path: string } { t: type_of(nil as [byte]), path: "" },
+        struct { t: reflect_pkg::Type, path: string } { t: type_of(nil as [character]), path: "" },
+        struct { t: reflect_pkg::Type, path: string } { t: type_of("" as string), path: "" },
+        struct { t: reflect_pkg::Type, path: string } { t: type_of(nil as &any).elem(), path: "" },
+        struct { t: reflect_pkg::Type, path: string } { t: type_of(nil as &byte), path: "" },
+        struct { t: reflect_pkg::Type, path: string } { t: type_of(nil as &character), path: "" },
+        struct { t: reflect_pkg::Type, path: string } { t: type_of(nil as &int64), path: "" },
+        struct { t: reflect_pkg::Type, path: string } { t: type_of(({string: integer})::new()), path: "" },
+        struct { t: reflect_pkg::Type, path: string } { t: type_of(nil as &Error).elem(), path: "" },
+        struct { t: reflect_pkg::Type, path: string } { t: type_of(nil as &Point), path: "" },
+        struct { t: reflect_pkg::Type, path: string } { t: type_of(nil as &Point).elem(), path: "reflect_test" }
     ]
     for test in tests {
         {
@@ -3017,10 +2931,9 @@ export function test_import_path(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_field_pkg_path reflect.TestFieldPkgPath
 export function test_field_pkg_path(mutable t: &testing::T) {
     type X = integer
-    let mutable typ = type_of(struct { export exported: string, unexported: string, export other_pkg_fields: OtherPkgFields, int: integer, x: &X } {})
+    let mutable typ = type_of(struct { export exported: string, unexported: string, export OtherPkgFields, integer, &X } {})
     struct PkgpathTest {
         index: [integer],
         pkg_path: string,
@@ -3067,14 +2980,13 @@ export function test_field_pkg_path(mutable t: &testing::T) {
     check_pkg_path("localOtherPkgFields", [PkgpathTest { index: [0], pkg_path: "", embedded: false, exported: true }, PkgpathTest { index: [1], pkg_path: "reflect", embedded: false, exported: false }])
 }
 
-//x:linkname test_method_pkg_path reflect.TestMethodPkgPath
 export function test_method_pkg_path(mutable t: &testing::T) {
     interface I {
-        private function x()
+        private function x_inner()
         function x()
     }
-    let typ = type_of(nil as &interface { I; private function y(); function y() }).elem()
-    let tests: [struct { name: string, pkg_path: string, exported: boolean }] = [struct { name: string, pkg_path: string, exported: boolean } { name: "X", pkg_path: "", exported: true }, struct { name: string, pkg_path: string, exported: boolean } { name: "Y", pkg_path: "", exported: true }, struct { name: string, pkg_path: string, exported: boolean } { name: "x", pkg_path: "reflect_test", exported: false }, struct { name: string, pkg_path: string, exported: boolean } { name: "y", pkg_path: "reflect_test", exported: false }]
+    let typ = type_of(nil as &interface { I; private function y_inner(); function y() }).elem()
+    let tests: [struct { name: string, pkg_path: string, exported: boolean }] = [struct { name: string, pkg_path: string, exported: boolean } { name: "x", pkg_path: "", exported: true }, struct { name: string, pkg_path: string, exported: boolean } { name: "y", pkg_path: "", exported: true }, struct { name: string, pkg_path: string, exported: boolean } { name: "x_inner", pkg_path: "reflect_test", exported: false }, struct { name: string, pkg_path: string, exported: boolean } { name: "y_inner", pkg_path: "reflect_test", exported: false }]
     for test in tests {
         let (m, _) = typ.method_by_name(test.name)
         {
@@ -3094,9 +3006,8 @@ export function test_method_pkg_path(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_variadic_type reflect.TestVariadicType
 export function test_variadic_type(mutable t: &testing::T) {
-    let f: (integer, [float]) -> unit = nil
+    let f: (integer, [float]...) -> unit = nil
     let typ = type_of(f)
     if typ.num_in() == 2 and typ.in(0) == type_of(0 as integer) {
         let sl = typ.in(1)
@@ -3133,7 +3044,6 @@ export function (&Inner_inner).m() {
 export function (&Outer_inner).m() {
 }
 
-//x:linkname test_nested_methods reflect.TestNestedMethods
 export function test_nested_methods(mutable t: &testing::T) {
     let typ = type_of(nil as &Outer_inner)
     if typ.num_method() != 1 or typ.method(0).func.unsafe_pointer() != value_of((&Outer_inner)::m).unsafe_pointer() {
@@ -3163,7 +3073,6 @@ interface UnexpI {
     private function f() -> (int32, int8)
 }
 
-//x:linkname test_unexported_methods reflect.TestUnexportedMethods
 export function test_unexported_methods(mutable t: &testing::T) {
     let mutable typ = type_of(&Unexp {})
     {
@@ -3198,7 +3107,6 @@ export function (i: &InnerInt).m() -> integer {
     return i.x
 }
 
-//x:linkname test_embedded_methods reflect.TestEmbeddedMethods
 export function test_embedded_methods(mutable t: &testing::T) {
     let typ = type_of(nil as &OuterInt)
     if typ.num_method() != 1 or typ.method(0).func.unsafe_pointer() != value_of((&OuterInt)::m).unsafe_pointer() {
@@ -3235,12 +3143,11 @@ export function test_embedded_methods(mutable t: &testing::T) {
     }
 }
 
-export type FuncDDD = ([any]) -> Error
+export type FuncDDD = ([any]...) -> Error
 
 export function (f: FuncDDD).m() {
 }
 
-//x:linkname test_num_method_on_ddd reflect.TestNumMethodOnDDD
 export function test_num_method_on_ddd(mutable t: &testing::T) {
     let rv = value_of(nil as FuncDDD)
     {
@@ -3251,7 +3158,6 @@ export function test_num_method_on_ddd(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_ptr_to reflect.TestPtrTo
 export function test_ptr_to(mutable t: &testing::T) {
     let mutable x: unsafe::Pointer = nil
     let mutable y = &x
@@ -3277,7 +3183,6 @@ export function test_ptr_to(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_ptr_to_gc reflect.TestPtrToGC
 export function test_ptr_to_gc(mutable t: &testing::T) {
     type T = &uintptr
     let tt = type_of(nil as T)
@@ -3305,7 +3210,6 @@ export function test_ptr_to_gc(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_addr reflect.TestAddr
 export function test_addr(mutable t: &testing::T) {
     let mutable p = struct { export x: integer, export y: integer } {}
     let mutable v = value_of(&p)
@@ -3351,7 +3255,6 @@ export function test_addr(mutable t: &testing::T) {
     }
 }
 
-//x:linkname no_alloc reflect.noAlloc
 function no_alloc(mutable t: &testing::T, n: integer, f: (integer) -> unit) {
     if testing::short() {
         t.skip("skipping malloc count in short mode")
@@ -3369,11 +3272,10 @@ function no_alloc(mutable t: &testing::T, n: integer, f: (integer) -> unit) {
     }
 }
 
-//x:linkname test_allocations reflect.TestAllocations
 export function test_allocations(t: &testing::T) {
     no_alloc(t, 100, function(j: integer) {
         let mutable i: any = nil
-        let mutable v: Value = reflect::Value {}
+        let mutable v: Value = reflect_pkg::Value {}
         i = 42 + j
         v = value_of(i)
         if v.int() as integer != 42 + j {
@@ -3382,7 +3284,7 @@ export function test_allocations(t: &testing::T) {
     })
     no_alloc(t, 100, function(j: integer) {
         let mutable i: any = nil
-        let mutable v: Value = reflect::Value {}
+        let mutable v: Value = reflect_pkg::Value {}
         i = ([integer; 3]) { j, j, j }
         v = value_of(i)
         if v.len() != 3 {
@@ -3391,7 +3293,7 @@ export function test_allocations(t: &testing::T) {
     })
     no_alloc(t, 100, function(j: integer) {
         let mutable i: any = nil
-        let mutable v: Value = reflect::Value {}
+        let mutable v: Value = reflect_pkg::Value {}
         i = function(j: integer) -> integer {
             return j
         }
@@ -3410,7 +3312,6 @@ export function test_allocations(t: &testing::T) {
     }
 }
 
-//x:linkname test_small_negative_int reflect.TestSmallNegativeInt
 export function test_small_negative_int(mutable t: &testing::T) {
     let i = (-1) as int16
     let v = value_of(i)
@@ -3419,7 +3320,6 @@ export function test_small_negative_int(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_index reflect.TestIndex
 export function test_index(mutable t: &testing::T) {
     let xs: [byte] = [1, 2, 3, 4, 5, 6, 7, 8]
     let mutable v = assert_as<byte>(value_of(xs).index(3).interface())
@@ -3438,7 +3338,6 @@ export function test_index(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_slice reflect.TestSlice
 export function test_slice(mutable t: &testing::T) {
     let mutable xs = [1, 2, 3, 4, 5, 6, 7, 8]
     let mutable v = assert_as<[integer]>(value_of(xs).slice(3, 5).interface())
@@ -3477,7 +3376,6 @@ export function test_slice(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_slice3 reflect.TestSlice3
 export function test_slice3(mutable t: &testing::T) {
     let mutable xs = [1, 2, 3, 4, 5, 6, 7, 8]
     let mutable v = assert_as<[integer]>(value_of(xs).slice3(3, 5, 7).interface())
@@ -3536,7 +3434,6 @@ export function test_slice3(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_set_len_cap reflect.TestSetLenCap
 export function test_set_len_cap(mutable t: &testing::T) {
     let mutable xs = [1, 2, 3, 4, 5, 6, 7, 8]
     let mutable xa = ([integer; 8]) { 10, 20, 30, 40, 50, 60, 70, 80 }
@@ -3575,15 +3472,14 @@ export function test_set_len_cap(mutable t: &testing::T) {
         vs.set_len(6)
     })
     let va = value_of(&xa).elem()
-    should_panic("SetLen", function() {
+    should_panic("set_len", function() {
         va.set_len(8)
     })
-    should_panic("SetCap", function() {
+    should_panic("set_cap", function() {
         va.set_cap(8)
     })
 }
 
-//x:linkname test_variadic reflect.TestVariadic
 export function test_variadic(mutable t: &testing::T) {
     let mutable b = strings::Builder {}
     let v = value_of
@@ -3599,7 +3495,6 @@ export function test_variadic(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_func_arg reflect.TestFuncArg
 export function test_func_arg(mutable t: &testing::T) {
     let f1 = function(i: integer, f: (integer) -> integer) -> integer {
         return f(i)
@@ -3613,7 +3508,6 @@ export function test_func_arg(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_struct_arg reflect.TestStructArg
 export function test_struct_arg(mutable t: &testing::T) {
     struct Padded {
         export b: string,
@@ -3632,18 +3526,16 @@ export function test_struct_arg(mutable t: &testing::T) {
     }
 }
 
-//x:linkname tag_get_tests reflect.tagGetTests
 let tag_get_tests: [struct { export tag: StructTag, export key: string, export value: string }] = [
-    struct { export tag: reflect::StructTag, export key: string, export value: string } { tag: "protobuf:\"PB(1,2)\"", key: "protobuf", value: "PB(1,2)" },
-    struct { export tag: reflect::StructTag, export key: string, export value: string } { tag: "protobuf:\"PB(1,2)\"", key: "foo", value: "" },
-    struct { export tag: reflect::StructTag, export key: string, export value: string } { tag: "protobuf:\"PB(1,2)\"", key: "rotobuf", value: "" },
-    struct { export tag: reflect::StructTag, export key: string, export value: string } { tag: "protobuf:\"PB(1,2)\" json:\"name\"", key: "json", value: "name" },
-    struct { export tag: reflect::StructTag, export key: string, export value: string } { tag: "protobuf:\"PB(1,2)\" json:\"name\"", key: "protobuf", value: "PB(1,2)" },
-    struct { export tag: reflect::StructTag, export key: string, export value: string } { tag: "k0:\"values contain spaces\" k1:\"and\\ttabs\"", key: "k0", value: "values contain spaces" },
-    struct { export tag: reflect::StructTag, export key: string, export value: string } { tag: "k0:\"values contain spaces\" k1:\"and\\ttabs\"", key: "k1", value: "and\ttabs" }
+    struct { export tag: reflect_pkg::StructTag, export key: string, export value: string } { tag: "protobuf:\"PB(1,2)\"", key: "protobuf", value: "PB(1,2)" },
+    struct { export tag: reflect_pkg::StructTag, export key: string, export value: string } { tag: "protobuf:\"PB(1,2)\"", key: "foo", value: "" },
+    struct { export tag: reflect_pkg::StructTag, export key: string, export value: string } { tag: "protobuf:\"PB(1,2)\"", key: "rotobuf", value: "" },
+    struct { export tag: reflect_pkg::StructTag, export key: string, export value: string } { tag: "protobuf:\"PB(1,2)\" json:\"name\"", key: "json", value: "name" },
+    struct { export tag: reflect_pkg::StructTag, export key: string, export value: string } { tag: "protobuf:\"PB(1,2)\" json:\"name\"", key: "protobuf", value: "PB(1,2)" },
+    struct { export tag: reflect_pkg::StructTag, export key: string, export value: string } { tag: "k0:\"values contain spaces\" k1:\"and\\ttabs\"", key: "k0", value: "values contain spaces" },
+    struct { export tag: reflect_pkg::StructTag, export key: string, export value: string } { tag: "k0:\"values contain spaces\" k1:\"and\\ttabs\"", key: "k1", value: "and\ttabs" }
 ]
 
-//x:linkname test_tag_get reflect.TestTagGet
 export function test_tag_get(mutable t: &testing::T) {
     for tt in tag_get_tests {
         {
@@ -3655,16 +3547,15 @@ export function test_tag_get(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_bytes reflect.TestBytes
 export function test_bytes(mutable t: &testing::T) {
     should_panic("on int Value", function() {
         value_of(0).bytes()
     })
     should_panic("of non-byte slice", function() {
-        value_of(nil as [string]).bytes()
+        value_of(([string])::with_length(0)).bytes()
     })
     type S = [byte]
-    let mutable x: S = [1, 2, 3, 4]
+    let mutable x = S { 1, 2, 3, 4 }
     let mutable y = value_of(x).bytes()
     if not bytes::equal(x, y) {
         t.fatalf("ValueOf(%v).Bytes() = %v", x, y)
@@ -3698,7 +3589,6 @@ export function test_bytes(mutable t: &testing::T) {
     value_of(&AB::zero()).elem().bytes()
 }
 
-//x:linkname test_set_bytes reflect.TestSetBytes
 export function test_set_bytes(mutable t: &testing::T) {
     type B = [byte]
     let mutable x: B = nil
@@ -3723,7 +3613,7 @@ function (p: &Private).m() {
 
 struct Private_inner {
     export z: integer,
-    z: integer,
+    z_2: integer,
     export s: string,
     export a: [Private; 1],
     export t: [Private],
@@ -3735,42 +3625,41 @@ export function (p: &Private_inner).p() {
 export struct Public {
     export x: integer,
     export y: &&integer,
-    export private: Private_inner,
+    private Private_inner,
 }
 
 export function (self_recv: &Public).p() {
-    self_recv.private.p()
+    self_recv.Private_inner.p()
 }
 
 export function (p: &Public).m() {
 }
 
-//x:linkname test_unexported reflect.TestUnexported
 export function test_unexported(t: &testing::T) {
     let mutable pub = Public {}
-    pub.private.s = "S"
-    pub.private.t = pub.private.a[..]
+    pub.Private_inner.s = "S"
+    pub.Private_inner.t = pub.Private_inner.a[..]
     let mutable v = value_of(&pub)
     is_valid(v.elem().field(0))
     is_valid(v.elem().field(1))
     is_valid(v.elem().field(2))
-    is_valid(v.elem().field_by_name("X"))
-    is_valid(v.elem().field_by_name("Y"))
-    is_valid(v.elem().field_by_name("Z"))
+    is_valid(v.elem().field_by_name("x"))
+    is_valid(v.elem().field_by_name("y"))
+    is_valid(v.elem().field_by_name("z"))
     is_valid(v.type().method(0).func)
-    let (mutable m, _) = v.type().method_by_name("M")
+    let (mutable m, _) = v.type().method_by_name("m")
     is_valid(m.func)
-    (m, _) = v.type().method_by_name("P")
+    (m, _) = v.type().method_by_name("p")
     is_valid(m.func)
     is_non_nil(v.elem().field(0).interface())
     is_non_nil(v.elem().field(1).interface())
     is_non_nil(v.elem().field(2).field(2).index(0))
-    is_non_nil(v.elem().field_by_name("X").interface())
-    is_non_nil(v.elem().field_by_name("Y").interface())
-    is_non_nil(v.elem().field_by_name("Z").interface())
-    is_non_nil(v.elem().field_by_name("S").index(0).interface())
+    is_non_nil(v.elem().field_by_name("x").interface())
+    is_non_nil(v.elem().field_by_name("y").interface())
+    is_non_nil(v.elem().field_by_name("z").interface())
+    is_non_nil(v.elem().field_by_name("s").index(0).interface())
     is_non_nil(v.type().method(0).func.interface())
-    (m, _) = v.type().method_by_name("P")
+    (m, _) = v.type().method_by_name("p")
     is_non_nil(m.func.interface())
     let mutable priv = Private {}
     v = value_of(&priv)
@@ -3795,13 +3684,12 @@ export function test_unexported(t: &testing::T) {
     })
 }
 
-//x:linkname test_set_panic reflect.TestSetPanic
 export function test_set_panic(t: &testing::T) {
     let ok = function(f: () -> unit) {
         f()
     }
     let bad = function(f: () -> unit) {
-        should_panic("Set", f)
+        should_panic("set", f)
     }
     let clear = function(v: Value) {
         v.set(zero(v.type()))
@@ -3811,7 +3699,7 @@ export function test_set_panic(t: &testing::T) {
     }
     struct T1 {
         export y: integer,
-        export t0: T0,
+        private T0,
     }
     struct T2 {
         export z: integer,
@@ -3819,12 +3707,12 @@ export function test_set_panic(t: &testing::T) {
     }
     struct T {
         export x: integer,
-        export t1: T1,
-        export t2: T2,
+        private T1,
+        export T2,
         export named_t1: T1,
         export named_t2: T2,
-        named_t1: T1,
-        named_t2: T2,
+        named_t1_2: T1,
+        named_t2_2: T2,
     }
     let mutable v = value_of(T {})
     bad(function() {
@@ -3994,35 +3882,34 @@ function (t: Timp).w_inner() {
 function (t: Timp).y_inner() {
 }
 
-//x:linkname test_call_panic reflect.TestCallPanic
 export function test_call_panic(t: &testing::T) {
     interface T0 {
         function w()
-        private function w()
+        private function w_inner()
     }
     interface T1 {
         function y()
-        private function y()
+        private function y_inner()
     }
     struct T2 {
         export t1: T1,
         t0: T0,
     }
     struct T {
-        t0: T0,
-        export t1: T1,
+        private T0,
+        export T1,
         export named_t0: T0,
         export named_t1: T1,
         export named_t2: T2,
-        named_t0: T0,
-        named_t1: T1,
-        named_t2: T2,
+        named_t0_2: T0,
+        named_t1_2: T1,
+        named_t2_2: T2,
     }
     let ok = function(f: () -> unit) {
         f()
     }
     let bad_call = function(f: () -> unit) {
-        should_panic("Call", f)
+        should_panic("call", f)
     }
     let bad_method = function(f: () -> unit) {
         should_panic("Method", f)
@@ -4032,14 +3919,14 @@ export function test_call_panic(t: &testing::T) {
     }
     let i = 0 as Timp
     let v = value_of(T {
-        t0: i,
-        t1: i,
+        T0: i,
+        T1: i,
         named_t0: i,
         named_t1: i,
         named_t2: T2 { t1: i, t0: i },
-        named_t0: i,
-        named_t1: i,
-        named_t2: T2 { t1: i, t0: i },
+        named_t0_2: i,
+        named_t1_2: i,
+        named_t2_2: T2 { t1: i, t0: i },
     })
     bad_call(function() {
         call(v.field(0).method(0))
@@ -4139,25 +4026,24 @@ export function test_call_panic(t: &testing::T) {
     })
 }
 
-//x:linkname test_value_panic reflect.TestValuePanic
 export function test_value_panic(t: &testing::T) {
     let vo = value_of
     should_panic("reflect.Value.Addr of unaddressable value", function() {
         vo(0).addr()
     })
-    should_panic("call of reflect.Value.Bool on float64 Value", function() {
+    should_panic("call of reflect.Value.bool on float64 Value", function() {
         vo(0.0).bool()
     })
     should_panic("call of reflect.Value.Bytes on string Value", function() {
         vo("").bytes()
     })
-    should_panic("call of reflect.Value.Call on bool Value", function() {
+    should_panic("call of reflect.Value.call on bool Value", function() {
         vo(true).call(nil)
     })
-    should_panic("call of reflect.Value.CallSlice on int Value", function() {
+    should_panic("call of reflect.Value.call_slice on int Value", function() {
         vo(0).call_slice(nil)
     })
-    should_panic("call of reflect.Value.Close on string Value", function() {
+    should_panic("call of reflect.Value.close on string Value", function() {
         vo("").close()
     })
     should_panic("call of reflect.Value.Complex on float64 Value", function() {
@@ -4184,19 +4070,19 @@ export function test_value_panic(t: &testing::T) {
     should_panic("call of reflect.Value.Len on bool Value", function() {
         vo(false).len()
     })
-    should_panic("call of reflect.Value.MapIndex on float64 Value", function() {
+    should_panic("call of reflect.Value.map_index on float64 Value", function() {
         vo(0.0).map_index(vo(0.0))
     })
-    should_panic("call of reflect.Value.MapKeys on string Value", function() {
+    should_panic("call of reflect.Value.map_keys on string Value", function() {
         vo("").map_keys()
     })
-    should_panic("call of reflect.Value.MapRange on int Value", function() {
+    should_panic("call of reflect.Value.map_range on int Value", function() {
         vo(0).map_range()
     })
     should_panic("call of reflect.Value.Method on zero Value", function() {
         vo(nil).method(0)
     })
-    should_panic("call of reflect.Value.NumField on string Value", function() {
+    should_panic("call of reflect.Value.num_field on string Value", function() {
         vo("").num_field()
     })
     should_panic("call of reflect.Value.NumMethod on zero Value", function() {
@@ -4214,22 +4100,22 @@ export function test_value_panic(t: &testing::T) {
     should_panic("call of reflect.Value.OverflowUint on complex64 Value", function() {
         vo(0 as complex32).overflow_uint(0)
     })
-    should_panic("call of reflect.Value.Recv on string Value", function() {
+    should_panic("call of reflect.Value.recv on string Value", function() {
         vo("").recv()
     })
-    should_panic("call of reflect.Value.Send on bool Value", function() {
+    should_panic("call of reflect.Value.send on bool Value", function() {
         vo(true).send(vo(true))
     })
     should_panic("value of type string is not assignable to type bool", function() {
         vo(&boolean::zero()).elem().set(vo(""))
     })
-    should_panic("call of reflect.Value.SetBool on string Value", function() {
+    should_panic("call of reflect.Value.set_bool on string Value", function() {
         vo(&string::zero()).elem().set_bool(false)
     })
-    should_panic("reflect.Value.SetBytes using unaddressable value", function() {
+    should_panic("reflect.Value.set_bytes using unaddressable value", function() {
         vo("").set_bytes(nil)
     })
-    should_panic("call of reflect.Value.SetCap on string Value", function() {
+    should_panic("call of reflect.Value.set_cap on string Value", function() {
         vo(&string::zero()).elem().set_cap(0)
     })
     should_panic("call of reflect.Value.SetComplex on string Value", function() {
@@ -4241,13 +4127,13 @@ export function test_value_panic(t: &testing::T) {
     should_panic("call of reflect.Value.SetInt on string Value", function() {
         vo(&string::zero()).elem().set_int(0)
     })
-    should_panic("call of reflect.Value.SetLen on string Value", function() {
+    should_panic("call of reflect.Value.set_len on string Value", function() {
         vo(&string::zero()).elem().set_len(0)
     })
-    should_panic("call of reflect.Value.SetString on int Value", function() {
+    should_panic("call of reflect.Value.set_string on int Value", function() {
         vo(&integer::zero()).elem().set_string("")
     })
-    should_panic("reflect.Value.SetUint using unaddressable value", function() {
+    should_panic("reflect.Value.set_uint using unaddressable value", function() {
         vo(0.0).set_uint(0)
     })
     should_panic("call of reflect.Value.Slice on bool Value", function() {
@@ -4256,10 +4142,10 @@ export function test_value_panic(t: &testing::T) {
     should_panic("call of reflect.Value.Slice3 on int Value", function() {
         vo(0).slice3(1, 2, 3)
     })
-    should_panic("call of reflect.Value.TryRecv on bool Value", function() {
+    should_panic("call of reflect.Value.try_recv on bool Value", function() {
         vo(true).try_recv()
     })
-    should_panic("call of reflect.Value.TrySend on string Value", function() {
+    should_panic("call of reflect.Value.try_send on string Value", function() {
         vo("").try_send(vo(""))
     })
     should_panic("call of reflect.Value.Uint on float64 Value", function() {
@@ -4267,7 +4153,6 @@ export function test_value_panic(t: &testing::T) {
     })
 }
 
-//x:linkname should_panic reflect.shouldPanic
 function should_panic(expect: string, f: () -> unit) {
     defer function() {
         let r = recover()
@@ -4301,21 +4186,18 @@ function should_panic(expect: string, f: () -> unit) {
     f()
 }
 
-//x:linkname is_non_nil reflect.isNonNil
 function is_non_nil(x: any) {
     if x == nil {
         panic("nil interface")
     }
 }
 
-//x:linkname is_valid reflect.isValid
 function is_valid(v: Value) {
     if not v.is_valid() {
         panic("zero Value")
     }
 }
 
-//x:linkname test_alias reflect.TestAlias
 export function test_alias(mutable t: &testing::T) {
     let mutable x = "hello" as string
     let v = value_of(&x).elem()
@@ -4327,20 +4209,16 @@ export function test_alias(mutable t: &testing::T) {
     }
 }
 
-//x:linkname v reflect.V
 export let v = value_of
 
-//x:linkname empty_interface_v reflect.EmptyInterfaceV
 export function empty_interface_v(mutable x: any) -> Value {
     return value_of(&x).elem()
 }
 
-//x:linkname reader_v reflect.ReaderV
 export function reader_v(mutable x: io::Reader) -> Value {
     return value_of(&x).elem()
 }
 
-//x:linkname read_writer_v reflect.ReadWriterV
 export function read_writer_v(mutable x: io::ReadWriter) -> Value {
     return value_of(&x).elem()
 }
@@ -4348,15 +4226,15 @@ export function read_writer_v(mutable x: io::ReadWriter) -> Value {
 export struct Empty {}
 
 export struct MyStruct {
-    x: integer,
+    x: integer `some:"tag"`,
 }
 
 export struct MyStruct1 {
-    x: struct { int: integer },
+    x: struct { int: integer `some:"bar"` },
 }
 
 export struct MyStruct2 {
-    x: struct { int: integer },
+    x: struct { int: integer `some:"foo"` },
 }
 
 export type MyString = string
@@ -4385,413 +4263,411 @@ export type MyRunes2 = [MyRune]
 
 export type IntChan = Channel<integer>
 
-export type IntChanRecv = Channel<integer>
+export type IntChanRecv = Channel<out integer>
 
-export type IntChanSend = Channel<integer>
+export type IntChanSend = Channel<in integer>
 
 export type BytesChan = Channel<[byte]>
 
-export type BytesChanRecv = Channel<[byte]>
+export type BytesChanRecv = Channel<out [byte]>
 
-export type BytesChanSend = Channel<[byte]>
+export type BytesChanSend = Channel<in [byte]>
 
-//x:linkname convert_tests reflect.convertTests
 let convert_tests: [struct { in: Value, out: Value }] = [
-    struct { in: reflect::Value, out: reflect::Value } { in: v(1 as int8), out: v(1 as int8) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(2 as int8), out: v(2 as uint8) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(3 as uint8), out: v(3 as int8) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(4 as int8), out: v(4 as int16) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(5 as int16), out: v(5 as int8) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(6 as int8), out: v(6 as uint16) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(7 as uint16), out: v(7 as int8) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(8 as int8), out: v(8 as int32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(9 as int32), out: v(9 as int8) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(10 as int8), out: v(10 as uint32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(11 as uint32), out: v(11 as int8) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(12 as int8), out: v(12 as int64) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(13 as int64), out: v(13 as int8) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(14 as int8), out: v(14 as uint64) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(15 as uint64), out: v(15 as int8) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(16 as int8), out: v(16 as integer) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(17 as integer), out: v(17 as int8) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(18 as int8), out: v(18 as uint) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(19 as uint), out: v(19 as int8) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(20 as int8), out: v(20 as uintptr) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(21 as uintptr), out: v(21 as int8) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(22 as int8), out: v(22 as float32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(23 as float32), out: v(23 as int8) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(24 as int8), out: v(24 as float) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(25 as float), out: v(25 as int8) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(26 as uint8), out: v(26 as uint8) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(27 as uint8), out: v(27 as int16) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(28 as int16), out: v(28 as uint8) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(29 as uint8), out: v(29 as uint16) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(30 as uint16), out: v(30 as uint8) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(31 as uint8), out: v(31 as int32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(32 as int32), out: v(32 as uint8) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(33 as uint8), out: v(33 as uint32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(34 as uint32), out: v(34 as uint8) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(35 as uint8), out: v(35 as int64) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(36 as int64), out: v(36 as uint8) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(37 as uint8), out: v(37 as uint64) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(38 as uint64), out: v(38 as uint8) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(39 as uint8), out: v(39 as integer) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(40 as integer), out: v(40 as uint8) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(41 as uint8), out: v(41 as uint) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(42 as uint), out: v(42 as uint8) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(43 as uint8), out: v(43 as uintptr) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(44 as uintptr), out: v(44 as uint8) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(45 as uint8), out: v(45 as float32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(46 as float32), out: v(46 as uint8) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(47 as uint8), out: v(47 as float) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(48 as float), out: v(48 as uint8) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(49 as int16), out: v(49 as int16) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(50 as int16), out: v(50 as uint16) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(51 as uint16), out: v(51 as int16) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(52 as int16), out: v(52 as int32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(53 as int32), out: v(53 as int16) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(54 as int16), out: v(54 as uint32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(55 as uint32), out: v(55 as int16) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(56 as int16), out: v(56 as int64) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(57 as int64), out: v(57 as int16) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(58 as int16), out: v(58 as uint64) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(59 as uint64), out: v(59 as int16) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(60 as int16), out: v(60 as integer) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(61 as integer), out: v(61 as int16) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(62 as int16), out: v(62 as uint) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(63 as uint), out: v(63 as int16) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(64 as int16), out: v(64 as uintptr) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(65 as uintptr), out: v(65 as int16) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(66 as int16), out: v(66 as float32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(67 as float32), out: v(67 as int16) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(68 as int16), out: v(68 as float) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(69 as float), out: v(69 as int16) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(70 as uint16), out: v(70 as uint16) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(71 as uint16), out: v(71 as int32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(72 as int32), out: v(72 as uint16) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(73 as uint16), out: v(73 as uint32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(74 as uint32), out: v(74 as uint16) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(75 as uint16), out: v(75 as int64) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(76 as int64), out: v(76 as uint16) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(77 as uint16), out: v(77 as uint64) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(78 as uint64), out: v(78 as uint16) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(79 as uint16), out: v(79 as integer) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(80 as integer), out: v(80 as uint16) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(81 as uint16), out: v(81 as uint) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(82 as uint), out: v(82 as uint16) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(83 as uint16), out: v(83 as uintptr) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(84 as uintptr), out: v(84 as uint16) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(85 as uint16), out: v(85 as float32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(86 as float32), out: v(86 as uint16) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(87 as uint16), out: v(87 as float) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(88 as float), out: v(88 as uint16) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(89 as int32), out: v(89 as int32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(90 as int32), out: v(90 as uint32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(91 as uint32), out: v(91 as int32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(92 as int32), out: v(92 as int64) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(93 as int64), out: v(93 as int32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(94 as int32), out: v(94 as uint64) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(95 as uint64), out: v(95 as int32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(96 as int32), out: v(96 as integer) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(97 as integer), out: v(97 as int32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(98 as int32), out: v(98 as uint) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(99 as uint), out: v(99 as int32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(100 as int32), out: v(100 as uintptr) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(101 as uintptr), out: v(101 as int32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(102 as int32), out: v(102 as float32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(103 as float32), out: v(103 as int32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(104 as int32), out: v(104 as float) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(105 as float), out: v(105 as int32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(106 as uint32), out: v(106 as uint32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(107 as uint32), out: v(107 as int64) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(108 as int64), out: v(108 as uint32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(109 as uint32), out: v(109 as uint64) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(110 as uint64), out: v(110 as uint32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(111 as uint32), out: v(111 as integer) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(112 as integer), out: v(112 as uint32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(113 as uint32), out: v(113 as uint) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(114 as uint), out: v(114 as uint32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(115 as uint32), out: v(115 as uintptr) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(116 as uintptr), out: v(116 as uint32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(117 as uint32), out: v(117 as float32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(118 as float32), out: v(118 as uint32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(119 as uint32), out: v(119 as float) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(120 as float), out: v(120 as uint32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(121 as int64), out: v(121 as int64) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(122 as int64), out: v(122 as uint64) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(123 as uint64), out: v(123 as int64) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(124 as int64), out: v(124 as integer) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(125 as integer), out: v(125 as int64) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(126 as int64), out: v(126 as uint) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(127 as uint), out: v(127 as int64) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(128 as int64), out: v(128 as uintptr) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(129 as uintptr), out: v(129 as int64) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(130 as int64), out: v(130 as float32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(131 as float32), out: v(131 as int64) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(132 as int64), out: v(132 as float) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(133 as float), out: v(133 as int64) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(134 as uint64), out: v(134 as uint64) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(135 as uint64), out: v(135 as integer) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(136 as integer), out: v(136 as uint64) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(137 as uint64), out: v(137 as uint) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(138 as uint), out: v(138 as uint64) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(139 as uint64), out: v(139 as uintptr) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(140 as uintptr), out: v(140 as uint64) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(141 as uint64), out: v(141 as float32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(142 as float32), out: v(142 as uint64) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(143 as uint64), out: v(143 as float) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(144 as float), out: v(144 as uint64) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(145 as integer), out: v(145 as integer) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(146 as integer), out: v(146 as uint) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(147 as uint), out: v(147 as integer) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(148 as integer), out: v(148 as uintptr) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(149 as uintptr), out: v(149 as integer) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(150 as integer), out: v(150 as float32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(151 as float32), out: v(151 as integer) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(152 as integer), out: v(152 as float) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(153 as float), out: v(153 as integer) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(154 as uint), out: v(154 as uint) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(155 as uint), out: v(155 as uintptr) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(156 as uintptr), out: v(156 as uint) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(157 as uint), out: v(157 as float32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(158 as float32), out: v(158 as uint) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(159 as uint), out: v(159 as float) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(160 as float), out: v(160 as uint) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(161 as uintptr), out: v(161 as uintptr) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(162 as uintptr), out: v(162 as float32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(163 as float32), out: v(163 as uintptr) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(164 as uintptr), out: v(164 as float) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(165 as float), out: v(165 as uintptr) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(166 as float32), out: v(166 as float32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(167 as float32), out: v(167 as float) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(168 as float), out: v(168 as float32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(169 as float), out: v(169 as float) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(1.5 as float), out: v(1 as integer) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(1i as complex32), out: v(1i as complex32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(2i as complex32), out: v(2i as complex64) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(3i as complex64), out: v(3i as complex32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(4i as complex64), out: v(4i as complex64) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("hello" as string), out: v("hello" as string) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("bytes1" as string), out: v("bytes1" as [byte]) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("bytes2" as [byte]), out: v("bytes2" as string) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("bytes3" as [byte]), out: v("bytes3" as [byte]) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("runes♝" as string), out: v("runes♝" as [character]) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("runes♕" as [character]), out: v("runes♕" as string) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("runes🙈🙉🙊" as [character]), out: v("runes🙈🙉🙊" as [character]) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v('a' as integer), out: v("a" as string) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v('a' as int8), out: v("a" as string) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v('a' as int16), out: v("a" as string) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v('a' as int32), out: v("a" as string) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v('a' as int64), out: v("a" as string) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v('a' as uint), out: v("a" as string) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v('a' as uint8), out: v("a" as string) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v('a' as uint16), out: v("a" as string) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v('a' as uint32), out: v("a" as string) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v('a' as uint64), out: v("a" as string) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v('a' as uintptr), out: v("a" as string) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v((-1) as integer), out: v("\uFFFD" as string) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v((-2) as int8), out: v("\uFFFD" as string) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v((-3) as int16), out: v("\uFFFD" as string) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v((-4) as int32), out: v("\uFFFD" as string) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v((-5) as int64), out: v("\uFFFD" as string) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v((-1 << 32) as int64), out: v("\uFFFD" as string) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v((1 << 32) as int64), out: v("\uFFFD" as string) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(0x110001 as uint), out: v("\uFFFD" as string) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(0x110002 as uint32), out: v("\uFFFD" as string) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(0x110003 as uint64), out: v("\uFFFD" as string) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v((1 << 32) as uint64), out: v("\uFFFD" as string) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(0x110004 as uintptr), out: v("\uFFFD" as string) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("hello" as MyString), out: v("hello" as string) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("hello" as string), out: v("hello" as MyString) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("hello" as string), out: v("hello" as string) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("hello" as MyString), out: v("hello" as MyString) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("bytes1" as MyString), out: v("bytes1" as [byte]) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("bytes2" as [byte]), out: v("bytes2" as MyString) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("bytes3" as [byte]), out: v("bytes3" as [byte]) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("runes♝" as MyString), out: v("runes♝" as [character]) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("runes♕" as [character]), out: v("runes♕" as MyString) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("runes🙈🙉🙊" as [character]), out: v("runes🙈🙉🙊" as [character]) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("runes🙈🙉🙊" as [character]), out: v("runes🙈🙉🙊" as MyRunes) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("runes🙈🙉🙊" as MyRunes), out: v("runes🙈🙉🙊" as [character]) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v('a' as integer), out: v("a" as MyString) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v('a' as int8), out: v("a" as MyString) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v('a' as int16), out: v("a" as MyString) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v('a' as int32), out: v("a" as MyString) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v('a' as int64), out: v("a" as MyString) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v('a' as uint), out: v("a" as MyString) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v('a' as uint8), out: v("a" as MyString) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v('a' as uint16), out: v("a" as MyString) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v('a' as uint32), out: v("a" as MyString) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v('a' as uint64), out: v("a" as MyString) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v('a' as uintptr), out: v("a" as MyString) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v((-1) as integer), out: v("\uFFFD" as MyString) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v((-2) as int8), out: v("\uFFFD" as MyString) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v((-3) as int16), out: v("\uFFFD" as MyString) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v((-4) as int32), out: v("\uFFFD" as MyString) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v((-5) as int64), out: v("\uFFFD" as MyString) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(0x110001 as uint), out: v("\uFFFD" as MyString) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(0x110002 as uint32), out: v("\uFFFD" as MyString) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(0x110003 as uint64), out: v("\uFFFD" as MyString) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(0x110004 as uintptr), out: v("\uFFFD" as MyString) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("bytes1" as string), out: v("bytes1" as MyBytes) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("bytes2" as MyBytes), out: v("bytes2" as string) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("bytes3" as MyBytes), out: v("bytes3" as MyBytes) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("bytes1" as MyString), out: v("bytes1" as MyBytes) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("bytes2" as MyBytes), out: v("bytes2" as MyString) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("runes♝" as string), out: v("runes♝" as MyRunes) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("runes♕" as MyRunes), out: v("runes♕" as string) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("runes🙈🙉🙊" as MyRunes), out: v("runes🙈🙉🙊" as MyRunes) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("runes♝" as MyString), out: v("runes♝" as MyRunes) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("runes♕" as MyRunes), out: v("runes♕" as MyString) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("namedByte1" as string), out: v("namedByte1" as [MyByte]) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("namedByte2" as MyString), out: v("namedByte2" as [MyByte]) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("namedByte3" as [MyByte]), out: v("namedByte3" as string) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("namedByte4" as [MyByte]), out: v("namedByte4" as MyString) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("namedRune1" as string), out: v("namedRune1" as [MyRune]) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("namedRune2" as MyString), out: v("namedRune2" as [MyRune]) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("namedRune3" as [MyRune]), out: v("namedRune3" as string) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("namedRune4" as [MyRune]), out: v("namedRune4" as MyString) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("namedByte5" as string), out: v("namedByte5" as MyBytes2) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("namedByte6" as MyString), out: v("namedByte6" as MyBytes2) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("namedByte7" as MyBytes2), out: v("namedByte7" as string) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("namedByte8" as MyBytes2), out: v("namedByte8" as MyString) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("namedRune5" as string), out: v("namedRune5" as MyRunes2) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("namedRune6" as MyString), out: v("namedRune6" as MyRunes2) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("namedRune7" as MyRunes2), out: v("namedRune7" as string) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("namedRune8" as MyRunes2), out: v("namedRune8" as MyString) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("" as MyBytes2), out: v(([MyByte; 0])::zero()) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("AA" as MyBytes2), out: v(([MyByte; 2]) { 65, 65 }) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("" as MyBytes2), out: v(nil as [MyByte]) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as [MyByte]), out: v("" as MyBytes2) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("namedRuneA" as [MyRune]), out: v("namedRuneA" as MyRunes2) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("namedRuneB" as MyRunes2), out: v("namedRuneB" as [MyRune]) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as [byte]), out: v(([byte; 0])::zero()) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as [byte]), out: v(([byte; 0])::zero()) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(([byte]) { 1 }), out: v(([byte; 1]) { 1 }) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(([byte]) { 1, 2 }), out: v(([byte; 2]) { 1, 2 }) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(([byte]) { 1, 2, 3 }), out: v(([byte; 3]) { 1, 2, 3 }) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as [byte] as MyBytes), out: v(([byte; 0])::zero()) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as MyBytes), out: v(([byte; 0])::zero()) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(MyBytes { 1 }), out: v(([byte; 1]) { 1 }) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(MyBytes { 1, 2 }), out: v(([byte; 2]) { 1, 2 }) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(MyBytes { 1, 2, 3 }), out: v(([byte; 3]) { 1, 2, 3 }) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as [byte]), out: v(MyBytesArray0::zero()) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as [byte]), out: v(([byte; 0])::zero() as MyBytesArray0) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(([byte]) { 1, 2, 3, 4 }), out: v(([byte; 4]) { 1, 2, 3, 4 } as MyBytesArray) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as MyBytes), out: v(([byte; 0])::zero() as MyBytesArray0) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(MyBytes { 5, 6, 7, 8 }), out: v(([byte; 4]) { 5, 6, 7, 8 } as MyBytesArray) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as [MyByte]), out: v(([MyByte; 0])::zero()) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(([MyByte]) { 1, 2 }), out: v(([MyByte; 2]) { 1, 2 }) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as [byte]), out: v(nil as &[byte; 0]) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as [byte]), out: v(&([byte; 0])::zero()) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(([byte]) { 7 }), out: v(&([byte; 1]) { 7 }) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as [byte] as MyBytes), out: v(nil as &[byte; 0]) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as [byte] as MyBytes), out: v(&([byte; 0])::zero()) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v([9] as MyBytes), out: v(&([byte; 1]) { 9 }) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as [byte]), out: v(nil as MyBytesArrayPtr0) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as [byte]), out: v((&([byte; 0])::zero()) as MyBytesArrayPtr0) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(([byte]) { 1, 2, 3, 4 }), out: v((&([byte; 4]) { 1, 2, 3, 4 }) as MyBytesArrayPtr) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as [byte] as MyBytes), out: v((&([byte; 0])::zero()) as MyBytesArrayPtr0) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v([5, 6, 7, 8] as MyBytes), out: v((&([byte; 4]) { 5, 6, 7, 8 }) as MyBytesArrayPtr) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as [byte]), out: v(nil as &MyBytesArray0) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as [byte]), out: v((&([byte; 0])::zero()) as &MyBytesArray0) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(([byte]) { 1, 2, 3, 4 }), out: v(&MyBytesArray { 1, 2, 3, 4 }) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as [byte] as MyBytes), out: v(nil as &MyBytesArray0) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as [byte] as MyBytes), out: v((&([byte; 0])::zero()) as &MyBytesArray0) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v([5, 6, 7, 8] as MyBytes), out: v(&MyBytesArray { 5, 6, 7, 8 }) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(&([byte; 0])::zero()), out: v(&MyBytesArray0::zero()) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(&MyBytesArray0::zero()), out: v(&([byte; 0])::zero()) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as MyBytesArrayPtr0), out: v(nil as &[byte; 0]) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as &[byte; 0]), out: v(nil as MyBytesArrayPtr0) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(&integer::zero()), out: v(&IntegerValue::zero()) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(&IntegerValue::zero()), out: v(&integer::zero()) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(Empty {}), out: v(struct {}) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(&Empty {}), out: v(&struct {}) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(struct {}), out: v(Empty {}) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(&struct {}), out: v(&Empty {}) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(Empty {}), out: v(Empty {}) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as MyBytes), out: v(nil as [byte]) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as [byte]), out: v(nil as MyBytes) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as () -> unit), out: v(nil as MyFunc) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as MyFunc), out: v(nil as () -> unit) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(struct { x: integer } {}), out: v(struct { x: integer } {}) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(struct { x: integer } {}), out: v(struct { x: integer } {}) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(MyStruct {}), out: v(struct { x: integer } {}) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(struct { x: integer } {}), out: v(MyStruct {}) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(MyStruct {}), out: v(struct { x: integer } {}) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(struct { x: integer } {}), out: v(MyStruct {}) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(MyStruct1 {}), out: v(MyStruct2 {}) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(MyStruct2 {}), out: v(MyStruct1 {}) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as &byte), out: v(nil as &MyByte) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as &MyByte), out: v(nil as &byte) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(([byte; 2])::zero()), out: v(([byte; 2])::zero()) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(([byte; 3])::zero()), out: v(([byte; 3])::zero()) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(MyBytesArray0::zero()), out: v(([byte; 0])::zero()) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(([byte; 0])::zero()), out: v(MyBytesArray0::zero()) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as &&byte), out: v(nil as &&byte) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as &&MyByte), out: v(nil as &&MyByte) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as Channel<byte>), out: v(nil as Channel<byte>) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as Channel<MyByte>), out: v(nil as Channel<MyByte>) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as [byte]), out: v(nil as [byte]) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as [MyByte]), out: v(nil as [MyByte]) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as {integer: byte}), out: v(nil as {integer: byte}) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as {integer: MyByte}), out: v(nil as {integer: MyByte}) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as {byte: integer}), out: v(nil as {byte: integer}) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as {MyByte: integer}), out: v(nil as {MyByte: integer}) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(([byte; 2])::zero()), out: v(([byte; 2])::zero()) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(([MyByte; 2])::zero()), out: v(([MyByte; 2])::zero()) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as &&&integer), out: v(nil as &&&integer) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as &&&byte), out: v(nil as &&&byte) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as &&&int32), out: v(nil as &&&int32) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as &&&int64), out: v(nil as &&&int64) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as Channel<byte>), out: v(nil as Channel<byte>) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as Channel<MyByte>), out: v(nil as Channel<MyByte>) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as {integer: boolean}), out: v(nil as {integer: boolean}) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as {integer: byte}), out: v(nil as {integer: byte}) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as {uint: boolean}), out: v(nil as {uint: boolean}) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as [uint]), out: v(nil as [uint]) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as [integer]), out: v(nil as [integer]) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(&any::zero()), out: v(&any::zero()) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(&io::Reader::zero()), out: v(&io::Reader::zero()) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(&io::Writer::zero()), out: v(&io::Writer::zero()) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as IntChan), out: v(nil as Channel<integer>) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as IntChan), out: v(nil as Channel<integer>) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as Channel<integer>), out: v(nil as IntChanRecv) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as Channel<integer>), out: v(nil as IntChanSend) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as IntChanRecv), out: v(nil as Channel<integer>) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as Channel<integer>), out: v(nil as IntChanRecv) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as IntChanSend), out: v(nil as Channel<integer>) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as Channel<integer>), out: v(nil as IntChanSend) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as IntChan), out: v(nil as Channel<integer>) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as Channel<integer>), out: v(nil as IntChan) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as Channel<integer>), out: v(nil as Channel<integer>) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as Channel<integer>), out: v(nil as Channel<integer>) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as BytesChan), out: v(nil as Channel<[byte]>) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as BytesChan), out: v(nil as Channel<[byte]>) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as Channel<[byte]>), out: v(nil as BytesChanRecv) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as Channel<[byte]>), out: v(nil as BytesChanSend) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as BytesChanRecv), out: v(nil as Channel<[byte]>) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as Channel<[byte]>), out: v(nil as BytesChanRecv) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as BytesChanSend), out: v(nil as Channel<[byte]>) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as Channel<[byte]>), out: v(nil as BytesChanSend) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as BytesChan), out: v(nil as Channel<[byte]>) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as Channel<[byte]>), out: v(nil as BytesChan) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as Channel<[byte]>), out: v(nil as Channel<[byte]>) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as Channel<[byte]>), out: v(nil as Channel<[byte]>) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as IntChan), out: v(nil as IntChan) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as IntChanRecv), out: v(nil as IntChanRecv) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as IntChanSend), out: v(nil as IntChanSend) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as BytesChan), out: v(nil as BytesChan) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as BytesChanRecv), out: v(nil as BytesChanRecv) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(nil as BytesChanSend), out: v(nil as BytesChanSend) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(1 as integer), out: empty_interface_v(1 as integer) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v("hello" as string), out: empty_interface_v("hello" as string) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(&bytes::Buffer {}), out: reader_v(&bytes::Buffer {}) },
-    struct { in: reflect::Value, out: reflect::Value } { in: read_writer_v(&bytes::Buffer {}), out: reader_v(&bytes::Buffer {}) },
-    struct { in: reflect::Value, out: reflect::Value } { in: v(&bytes::Buffer {}), out: read_writer_v(&bytes::Buffer {}) }
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(1 as int8), out: v(1 as int8) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(2 as int8), out: v(2 as uint8) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(3 as uint8), out: v(3 as int8) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(4 as int8), out: v(4 as int16) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(5 as int16), out: v(5 as int8) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(6 as int8), out: v(6 as uint16) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(7 as uint16), out: v(7 as int8) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(8 as int8), out: v(8 as int32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(9 as int32), out: v(9 as int8) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(10 as int8), out: v(10 as uint32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(11 as uint32), out: v(11 as int8) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(12 as int8), out: v(12 as int64) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(13 as int64), out: v(13 as int8) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(14 as int8), out: v(14 as uint64) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(15 as uint64), out: v(15 as int8) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(16 as int8), out: v(16 as integer) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(17 as integer), out: v(17 as int8) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(18 as int8), out: v(18 as uint) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(19 as uint), out: v(19 as int8) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(20 as int8), out: v(20 as uintptr) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(21 as uintptr), out: v(21 as int8) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(22 as int8), out: v(22 as float32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(23 as float32), out: v(23 as int8) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(24 as int8), out: v(24 as float) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(25 as float), out: v(25 as int8) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(26 as uint8), out: v(26 as uint8) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(27 as uint8), out: v(27 as int16) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(28 as int16), out: v(28 as uint8) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(29 as uint8), out: v(29 as uint16) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(30 as uint16), out: v(30 as uint8) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(31 as uint8), out: v(31 as int32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(32 as int32), out: v(32 as uint8) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(33 as uint8), out: v(33 as uint32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(34 as uint32), out: v(34 as uint8) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(35 as uint8), out: v(35 as int64) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(36 as int64), out: v(36 as uint8) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(37 as uint8), out: v(37 as uint64) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(38 as uint64), out: v(38 as uint8) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(39 as uint8), out: v(39 as integer) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(40 as integer), out: v(40 as uint8) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(41 as uint8), out: v(41 as uint) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(42 as uint), out: v(42 as uint8) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(43 as uint8), out: v(43 as uintptr) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(44 as uintptr), out: v(44 as uint8) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(45 as uint8), out: v(45 as float32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(46 as float32), out: v(46 as uint8) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(47 as uint8), out: v(47 as float) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(48 as float), out: v(48 as uint8) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(49 as int16), out: v(49 as int16) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(50 as int16), out: v(50 as uint16) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(51 as uint16), out: v(51 as int16) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(52 as int16), out: v(52 as int32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(53 as int32), out: v(53 as int16) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(54 as int16), out: v(54 as uint32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(55 as uint32), out: v(55 as int16) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(56 as int16), out: v(56 as int64) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(57 as int64), out: v(57 as int16) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(58 as int16), out: v(58 as uint64) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(59 as uint64), out: v(59 as int16) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(60 as int16), out: v(60 as integer) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(61 as integer), out: v(61 as int16) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(62 as int16), out: v(62 as uint) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(63 as uint), out: v(63 as int16) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(64 as int16), out: v(64 as uintptr) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(65 as uintptr), out: v(65 as int16) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(66 as int16), out: v(66 as float32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(67 as float32), out: v(67 as int16) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(68 as int16), out: v(68 as float) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(69 as float), out: v(69 as int16) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(70 as uint16), out: v(70 as uint16) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(71 as uint16), out: v(71 as int32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(72 as int32), out: v(72 as uint16) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(73 as uint16), out: v(73 as uint32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(74 as uint32), out: v(74 as uint16) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(75 as uint16), out: v(75 as int64) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(76 as int64), out: v(76 as uint16) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(77 as uint16), out: v(77 as uint64) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(78 as uint64), out: v(78 as uint16) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(79 as uint16), out: v(79 as integer) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(80 as integer), out: v(80 as uint16) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(81 as uint16), out: v(81 as uint) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(82 as uint), out: v(82 as uint16) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(83 as uint16), out: v(83 as uintptr) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(84 as uintptr), out: v(84 as uint16) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(85 as uint16), out: v(85 as float32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(86 as float32), out: v(86 as uint16) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(87 as uint16), out: v(87 as float) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(88 as float), out: v(88 as uint16) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(89 as int32), out: v(89 as int32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(90 as int32), out: v(90 as uint32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(91 as uint32), out: v(91 as int32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(92 as int32), out: v(92 as int64) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(93 as int64), out: v(93 as int32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(94 as int32), out: v(94 as uint64) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(95 as uint64), out: v(95 as int32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(96 as int32), out: v(96 as integer) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(97 as integer), out: v(97 as int32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(98 as int32), out: v(98 as uint) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(99 as uint), out: v(99 as int32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(100 as int32), out: v(100 as uintptr) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(101 as uintptr), out: v(101 as int32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(102 as int32), out: v(102 as float32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(103 as float32), out: v(103 as int32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(104 as int32), out: v(104 as float) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(105 as float), out: v(105 as int32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(106 as uint32), out: v(106 as uint32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(107 as uint32), out: v(107 as int64) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(108 as int64), out: v(108 as uint32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(109 as uint32), out: v(109 as uint64) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(110 as uint64), out: v(110 as uint32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(111 as uint32), out: v(111 as integer) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(112 as integer), out: v(112 as uint32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(113 as uint32), out: v(113 as uint) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(114 as uint), out: v(114 as uint32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(115 as uint32), out: v(115 as uintptr) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(116 as uintptr), out: v(116 as uint32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(117 as uint32), out: v(117 as float32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(118 as float32), out: v(118 as uint32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(119 as uint32), out: v(119 as float) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(120 as float), out: v(120 as uint32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(121 as int64), out: v(121 as int64) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(122 as int64), out: v(122 as uint64) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(123 as uint64), out: v(123 as int64) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(124 as int64), out: v(124 as integer) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(125 as integer), out: v(125 as int64) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(126 as int64), out: v(126 as uint) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(127 as uint), out: v(127 as int64) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(128 as int64), out: v(128 as uintptr) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(129 as uintptr), out: v(129 as int64) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(130 as int64), out: v(130 as float32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(131 as float32), out: v(131 as int64) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(132 as int64), out: v(132 as float) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(133 as float), out: v(133 as int64) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(134 as uint64), out: v(134 as uint64) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(135 as uint64), out: v(135 as integer) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(136 as integer), out: v(136 as uint64) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(137 as uint64), out: v(137 as uint) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(138 as uint), out: v(138 as uint64) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(139 as uint64), out: v(139 as uintptr) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(140 as uintptr), out: v(140 as uint64) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(141 as uint64), out: v(141 as float32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(142 as float32), out: v(142 as uint64) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(143 as uint64), out: v(143 as float) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(144 as float), out: v(144 as uint64) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(145 as integer), out: v(145 as integer) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(146 as integer), out: v(146 as uint) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(147 as uint), out: v(147 as integer) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(148 as integer), out: v(148 as uintptr) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(149 as uintptr), out: v(149 as integer) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(150 as integer), out: v(150 as float32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(151 as float32), out: v(151 as integer) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(152 as integer), out: v(152 as float) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(153 as float), out: v(153 as integer) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(154 as uint), out: v(154 as uint) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(155 as uint), out: v(155 as uintptr) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(156 as uintptr), out: v(156 as uint) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(157 as uint), out: v(157 as float32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(158 as float32), out: v(158 as uint) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(159 as uint), out: v(159 as float) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(160 as float), out: v(160 as uint) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(161 as uintptr), out: v(161 as uintptr) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(162 as uintptr), out: v(162 as float32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(163 as float32), out: v(163 as uintptr) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(164 as uintptr), out: v(164 as float) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(165 as float), out: v(165 as uintptr) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(166 as float32), out: v(166 as float32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(167 as float32), out: v(167 as float) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(168 as float), out: v(168 as float32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(169 as float), out: v(169 as float) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(1.5 as float), out: v(1 as integer) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(1i as complex32), out: v(1i as complex32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(2i as complex32), out: v(2i as complex64) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(3i as complex64), out: v(3i as complex32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(4i as complex64), out: v(4i as complex64) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("hello" as string), out: v("hello" as string) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("bytes1" as string), out: v("bytes1" as [byte]) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("bytes2" as [byte]), out: v("bytes2" as string) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("bytes3" as [byte]), out: v("bytes3" as [byte]) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("runes♝" as string), out: v("runes♝" as [character]) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("runes♕" as [character]), out: v("runes♕" as string) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("runes🙈🙉🙊" as [character]), out: v("runes🙈🙉🙊" as [character]) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v('a' as integer), out: v("a" as string) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v('a' as int8), out: v("a" as string) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v('a' as int16), out: v("a" as string) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v('a' as int32), out: v("a" as string) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v('a' as int64), out: v("a" as string) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v('a' as uint), out: v("a" as string) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v('a' as uint8), out: v("a" as string) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v('a' as uint16), out: v("a" as string) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v('a' as uint32), out: v("a" as string) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v('a' as uint64), out: v("a" as string) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v('a' as uintptr), out: v("a" as string) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v((-1) as integer), out: v("\uFFFD" as string) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v((-2) as int8), out: v("\uFFFD" as string) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v((-3) as int16), out: v("\uFFFD" as string) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v((-4) as int32), out: v("\uFFFD" as string) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v((-5) as int64), out: v("\uFFFD" as string) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v((-1 << 32) as int64), out: v("\uFFFD" as string) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v((1 << 32) as int64), out: v("\uFFFD" as string) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(0x110001 as uint), out: v("\uFFFD" as string) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(0x110002 as uint32), out: v("\uFFFD" as string) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(0x110003 as uint64), out: v("\uFFFD" as string) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v((1 << 32) as uint64), out: v("\uFFFD" as string) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(0x110004 as uintptr), out: v("\uFFFD" as string) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("hello" as MyString), out: v("hello" as string) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("hello" as string), out: v("hello" as MyString) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("hello" as string), out: v("hello" as string) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("hello" as MyString), out: v("hello" as MyString) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("bytes1" as MyString), out: v("bytes1" as [byte]) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("bytes2" as [byte]), out: v("bytes2" as MyString) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("bytes3" as [byte]), out: v("bytes3" as [byte]) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("runes♝" as MyString), out: v("runes♝" as [character]) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("runes♕" as [character]), out: v("runes♕" as MyString) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("runes🙈🙉🙊" as [character]), out: v("runes🙈🙉🙊" as [character]) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("runes🙈🙉🙊" as [character]), out: v("runes🙈🙉🙊" as MyRunes) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("runes🙈🙉🙊" as MyRunes), out: v("runes🙈🙉🙊" as [character]) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v('a' as integer), out: v("a" as MyString) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v('a' as int8), out: v("a" as MyString) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v('a' as int16), out: v("a" as MyString) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v('a' as int32), out: v("a" as MyString) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v('a' as int64), out: v("a" as MyString) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v('a' as uint), out: v("a" as MyString) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v('a' as uint8), out: v("a" as MyString) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v('a' as uint16), out: v("a" as MyString) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v('a' as uint32), out: v("a" as MyString) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v('a' as uint64), out: v("a" as MyString) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v('a' as uintptr), out: v("a" as MyString) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v((-1) as integer), out: v("\uFFFD" as MyString) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v((-2) as int8), out: v("\uFFFD" as MyString) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v((-3) as int16), out: v("\uFFFD" as MyString) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v((-4) as int32), out: v("\uFFFD" as MyString) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v((-5) as int64), out: v("\uFFFD" as MyString) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(0x110001 as uint), out: v("\uFFFD" as MyString) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(0x110002 as uint32), out: v("\uFFFD" as MyString) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(0x110003 as uint64), out: v("\uFFFD" as MyString) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(0x110004 as uintptr), out: v("\uFFFD" as MyString) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("bytes1" as string), out: v("bytes1" as MyBytes) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("bytes2" as MyBytes), out: v("bytes2" as string) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("bytes3" as MyBytes), out: v("bytes3" as MyBytes) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("bytes1" as MyString), out: v("bytes1" as MyBytes) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("bytes2" as MyBytes), out: v("bytes2" as MyString) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("runes♝" as string), out: v("runes♝" as MyRunes) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("runes♕" as MyRunes), out: v("runes♕" as string) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("runes🙈🙉🙊" as MyRunes), out: v("runes🙈🙉🙊" as MyRunes) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("runes♝" as MyString), out: v("runes♝" as MyRunes) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("runes♕" as MyRunes), out: v("runes♕" as MyString) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("namedByte1" as string), out: v("namedByte1" as [MyByte]) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("namedByte2" as MyString), out: v("namedByte2" as [MyByte]) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("namedByte3" as [MyByte]), out: v("namedByte3" as string) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("namedByte4" as [MyByte]), out: v("namedByte4" as MyString) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("namedRune1" as string), out: v("namedRune1" as [MyRune]) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("namedRune2" as MyString), out: v("namedRune2" as [MyRune]) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("namedRune3" as [MyRune]), out: v("namedRune3" as string) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("namedRune4" as [MyRune]), out: v("namedRune4" as MyString) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("namedByte5" as string), out: v("namedByte5" as MyBytes2) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("namedByte6" as MyString), out: v("namedByte6" as MyBytes2) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("namedByte7" as MyBytes2), out: v("namedByte7" as string) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("namedByte8" as MyBytes2), out: v("namedByte8" as MyString) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("namedRune5" as string), out: v("namedRune5" as MyRunes2) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("namedRune6" as MyString), out: v("namedRune6" as MyRunes2) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("namedRune7" as MyRunes2), out: v("namedRune7" as string) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("namedRune8" as MyRunes2), out: v("namedRune8" as MyString) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("" as MyBytes2), out: v(([MyByte; 0])::zero()) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("AA" as MyBytes2), out: v(([MyByte; 2]) { 65, 65 }) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("" as MyBytes2), out: v(([MyByte])::with_length(0)) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(([MyByte])::with_length(0)), out: v("" as MyBytes2) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("namedRuneA" as [MyRune]), out: v("namedRuneA" as MyRunes2) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("namedRuneB" as MyRunes2), out: v("namedRuneB" as [MyRune]) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as [byte]), out: v(([byte; 0])::zero()) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(([byte])::with_length(0)), out: v(([byte; 0])::zero()) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(([byte]) { 1 }), out: v(([byte; 1]) { 1 }) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(([byte]) { 1, 2 }), out: v(([byte; 2]) { 1, 2 }) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(([byte]) { 1, 2, 3 }), out: v(([byte; 3]) { 1, 2, 3 }) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as [byte] as MyBytes), out: v(([byte; 0])::zero()) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(MyBytes::with_length(0)), out: v(([byte; 0])::zero()) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(MyBytes { 1 }), out: v(([byte; 1]) { 1 }) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(MyBytes { 1, 2 }), out: v(([byte; 2]) { 1, 2 }) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(MyBytes { 1, 2, 3 }), out: v(([byte; 3]) { 1, 2, 3 }) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as [byte]), out: v(MyBytesArray0::zero()) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(([byte])::with_length(0)), out: v(([byte; 0])::zero() as MyBytesArray0) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(([byte]) { 1, 2, 3, 4 }), out: v(([byte; 4]) { 1, 2, 3, 4 } as MyBytesArray) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(MyBytes::with_length(0)), out: v(([byte; 0])::zero() as MyBytesArray0) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(MyBytes { 5, 6, 7, 8 }), out: v(([byte; 4]) { 5, 6, 7, 8 } as MyBytesArray) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(([MyByte])::with_length(0)), out: v(([MyByte; 0])::zero()) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(([MyByte]) { 1, 2 }), out: v(([MyByte; 2]) { 1, 2 }) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as [byte]), out: v(nil as &[byte; 0]) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(([byte])::with_length(0)), out: v(&([byte; 0])::zero()) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(([byte]) { 7 }), out: v(&([byte; 1]) { 7 }) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as [byte] as MyBytes), out: v(nil as &[byte; 0]) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(([byte])::with_length(0) as MyBytes), out: v(&([byte; 0])::zero()) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(([byte]) { 9 } as MyBytes), out: v(&([byte; 1]) { 9 }) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as [byte]), out: v(nil as MyBytesArrayPtr0) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(([byte])::with_length(0)), out: v((&([byte; 0])::zero()) as MyBytesArrayPtr0) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(([byte]) { 1, 2, 3, 4 }), out: v((&([byte; 4]) { 1, 2, 3, 4 }) as MyBytesArrayPtr) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(([byte])::with_length(0) as MyBytes), out: v((&([byte; 0])::zero()) as MyBytesArrayPtr0) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(([byte]) { 5, 6, 7, 8 } as MyBytes), out: v((&([byte; 4]) { 5, 6, 7, 8 }) as MyBytesArrayPtr) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as [byte]), out: v(nil as &MyBytesArray0) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(([byte])::with_length(0)), out: v((&([byte; 0])::zero()) as &MyBytesArray0) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(([byte]) { 1, 2, 3, 4 }), out: v(&MyBytesArray { 1, 2, 3, 4 }) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as [byte] as MyBytes), out: v(nil as &MyBytesArray0) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(([byte])::with_length(0) as MyBytes), out: v((&([byte; 0])::zero()) as &MyBytesArray0) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(([byte]) { 5, 6, 7, 8 } as MyBytes), out: v(&MyBytesArray { 5, 6, 7, 8 }) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(&([byte; 0])::zero()), out: v(&MyBytesArray0::zero()) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(&MyBytesArray0::zero()), out: v(&([byte; 0])::zero()) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as MyBytesArrayPtr0), out: v(nil as &[byte; 0]) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as &[byte; 0]), out: v(nil as MyBytesArrayPtr0) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(&integer::zero()), out: v(&IntegerValue::zero()) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(&IntegerValue::zero()), out: v(&integer::zero()) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(Empty {}), out: v(struct {}) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(&Empty {}), out: v(&struct {}) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(struct {}), out: v(Empty {}) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(&struct {}), out: v(&Empty {}) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(Empty {}), out: v(Empty {}) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(MyBytes::with_length(0)), out: v(([byte])::with_length(0)) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(([byte])::with_length(0)), out: v(MyBytes::with_length(0)) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as () -> unit), out: v(nil as MyFunc) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as MyFunc), out: v(nil as () -> unit) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(struct { x: integer `some:"foo"` } {}), out: v(struct { x: integer `some:"bar"` } {}) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(struct { x: integer `some:"bar"` } {}), out: v(struct { x: integer `some:"foo"` } {}) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(MyStruct {}), out: v(struct { x: integer `some:"foo"` } {}) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(struct { x: integer `some:"foo"` } {}), out: v(MyStruct {}) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(MyStruct {}), out: v(struct { x: integer `some:"bar"` } {}) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(struct { x: integer `some:"bar"` } {}), out: v(MyStruct {}) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(MyStruct1 {}), out: v(MyStruct2 {}) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(MyStruct2 {}), out: v(MyStruct1 {}) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as &byte), out: v(nil as &MyByte) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as &MyByte), out: v(nil as &byte) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(([byte; 2])::zero()), out: v(([byte; 2])::zero()) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(([byte; 3])::zero()), out: v(([byte; 3])::zero()) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(MyBytesArray0::zero()), out: v(([byte; 0])::zero()) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(([byte; 0])::zero()), out: v(MyBytesArray0::zero()) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as &&byte), out: v(nil as &&byte) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as &&MyByte), out: v(nil as &&MyByte) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as Channel<byte>), out: v(nil as Channel<byte>) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as Channel<MyByte>), out: v(nil as Channel<MyByte>) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as [byte]), out: v(nil as [byte]) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as [MyByte]), out: v(nil as [MyByte]) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as {integer: byte}), out: v(nil as {integer: byte}) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as {integer: MyByte}), out: v(nil as {integer: MyByte}) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as {byte: integer}), out: v(nil as {byte: integer}) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as {MyByte: integer}), out: v(nil as {MyByte: integer}) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(([byte; 2])::zero()), out: v(([byte; 2])::zero()) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(([MyByte; 2])::zero()), out: v(([MyByte; 2])::zero()) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as &&&integer), out: v(nil as &&&integer) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as &&&byte), out: v(nil as &&&byte) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as &&&int32), out: v(nil as &&&int32) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as &&&int64), out: v(nil as &&&int64) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as Channel<byte>), out: v(nil as Channel<byte>) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as Channel<MyByte>), out: v(nil as Channel<MyByte>) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as {integer: boolean}), out: v(nil as {integer: boolean}) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as {integer: byte}), out: v(nil as {integer: byte}) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as {uint: boolean}), out: v(nil as {uint: boolean}) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as [uint]), out: v(nil as [uint]) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as [integer]), out: v(nil as [integer]) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(&any::zero()), out: v(&any::zero()) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(&io::Reader::zero()), out: v(&io::Reader::zero()) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(&io::Writer::zero()), out: v(&io::Writer::zero()) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as IntChan), out: v(nil as Channel<out integer>) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as IntChan), out: v(nil as Channel<in integer>) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as Channel<integer>), out: v(nil as IntChanRecv) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as Channel<integer>), out: v(nil as IntChanSend) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as IntChanRecv), out: v(nil as Channel<out integer>) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as Channel<out integer>), out: v(nil as IntChanRecv) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as IntChanSend), out: v(nil as Channel<in integer>) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as Channel<in integer>), out: v(nil as IntChanSend) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as IntChan), out: v(nil as Channel<integer>) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as Channel<integer>), out: v(nil as IntChan) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as Channel<integer>), out: v(nil as Channel<out integer>) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as Channel<integer>), out: v(nil as Channel<in integer>) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as BytesChan), out: v(nil as Channel<out [byte]>) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as BytesChan), out: v(nil as Channel<in [byte]>) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as Channel<[byte]>), out: v(nil as BytesChanRecv) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as Channel<[byte]>), out: v(nil as BytesChanSend) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as BytesChanRecv), out: v(nil as Channel<out [byte]>) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as Channel<out [byte]>), out: v(nil as BytesChanRecv) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as BytesChanSend), out: v(nil as Channel<in [byte]>) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as Channel<in [byte]>), out: v(nil as BytesChanSend) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as BytesChan), out: v(nil as Channel<[byte]>) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as Channel<[byte]>), out: v(nil as BytesChan) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as Channel<[byte]>), out: v(nil as Channel<out [byte]>) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as Channel<[byte]>), out: v(nil as Channel<in [byte]>) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as IntChan), out: v(nil as IntChan) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as IntChanRecv), out: v(nil as IntChanRecv) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as IntChanSend), out: v(nil as IntChanSend) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as BytesChan), out: v(nil as BytesChan) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as BytesChanRecv), out: v(nil as BytesChanRecv) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(nil as BytesChanSend), out: v(nil as BytesChanSend) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(1 as integer), out: empty_interface_v(1 as integer) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v("hello" as string), out: empty_interface_v("hello" as string) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(&bytes::Buffer {}), out: reader_v(&bytes::Buffer {}) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: read_writer_v(&bytes::Buffer {}), out: reader_v(&bytes::Buffer {}) },
+    struct { in: reflect_pkg::Value, out: reflect_pkg::Value } { in: v(&bytes::Buffer {}), out: read_writer_v(&bytes::Buffer {}) }
 ]
 
-//x:linkname test_convert reflect.TestConvert
 export function test_convert(mutable t: &testing::T) {
     let mutable can_convert = ({[Type; 2]: boolean})::new()
     let mutable all = ({Type: boolean})::new()
@@ -4871,7 +4747,6 @@ export function test_convert(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_convert_panic reflect.TestConvertPanic
 export function test_convert_panic(mutable t: &testing::T) {
     let s = ([byte])::with_length(4)
     let p = &([byte; 8])::zero()
@@ -4894,167 +4769,6 @@ export function test_convert_panic(mutable t: &testing::T) {
     })
 }
 
-struct Issue80332ZeroLen {
-    export type: Type,
-}
-
-export function (self_recv: Issue80332ZeroLen).align() -> integer {
-    return self_recv.type.align()
-}
-
-export function (self_recv: Issue80332ZeroLen).assignable_to(u: reflect::Type) -> boolean {
-    return self_recv.type.assignable_to(u)
-}
-
-export function (self_recv: Issue80332ZeroLen).bits() -> integer {
-    return self_recv.type.bits()
-}
-
-export function (self_recv: Issue80332ZeroLen).can_seq() -> boolean {
-    return self_recv.type.can_seq()
-}
-
-export function (self_recv: Issue80332ZeroLen).can_seq2() -> boolean {
-    return self_recv.type.can_seq2()
-}
-
-export function (self_recv: Issue80332ZeroLen).chan_dir() -> reflect::ChanDir {
-    return self_recv.type.chan_dir()
-}
-
-export function (self_recv: Issue80332ZeroLen).comparable() -> boolean {
-    return self_recv.type.comparable()
-}
-
-export function (self_recv: Issue80332ZeroLen).convertible_to(u: reflect::Type) -> boolean {
-    return self_recv.type.convertible_to(u)
-}
-
-export function (self_recv: Issue80332ZeroLen).elem() -> reflect::Type {
-    return self_recv.type.elem()
-}
-
-export function (self_recv: Issue80332ZeroLen).field(i: integer) -> reflect::StructField {
-    return self_recv.type.field(i)
-}
-
-export function (self_recv: Issue80332ZeroLen).field_align() -> integer {
-    return self_recv.type.field_align()
-}
-
-export function (self_recv: Issue80332ZeroLen).field_by_index(index: [integer]) -> reflect::StructField {
-    return self_recv.type.field_by_index(index)
-}
-
-export function (self_recv: Issue80332ZeroLen).field_by_name(name: string) -> (reflect::StructField, boolean) {
-    return self_recv.type.field_by_name(name)
-}
-
-export function (self_recv: Issue80332ZeroLen).field_by_name_func(match: (string) -> boolean) -> (reflect::StructField, boolean) {
-    return self_recv.type.field_by_name_func(match)
-}
-
-export function (self_recv: Issue80332ZeroLen).fields() -> iter::Seq<reflect::StructField> {
-    return self_recv.type.fields()
-}
-
-export function (self_recv: Issue80332ZeroLen).implements(u: reflect::Type) -> boolean {
-    return self_recv.type.implements(u)
-}
-
-export function (self_recv: Issue80332ZeroLen).in(i: integer) -> reflect::Type {
-    return self_recv.type.in(i)
-}
-
-export function (self_recv: Issue80332ZeroLen).ins() -> iter::Seq<reflect::Type> {
-    return self_recv.type.ins()
-}
-
-export function (self_recv: Issue80332ZeroLen).is_variadic() -> boolean {
-    return self_recv.type.is_variadic()
-}
-
-export function (self_recv: Issue80332ZeroLen).key() -> reflect::Type {
-    return self_recv.type.key()
-}
-
-export function (self_recv: Issue80332ZeroLen).kind() -> reflect::Kind {
-    return self_recv.type.kind()
-}
-
-export function (self_recv: Issue80332ZeroLen).method(p_0: integer) -> reflect::Method {
-    return self_recv.type.method(p_0)
-}
-
-export function (self_recv: Issue80332ZeroLen).method_by_name(p_0: string) -> (reflect::Method, boolean) {
-    return self_recv.type.method_by_name(p_0)
-}
-
-export function (self_recv: Issue80332ZeroLen).methods() -> iter::Seq<reflect::Method> {
-    return self_recv.type.methods()
-}
-
-export function (self_recv: Issue80332ZeroLen).name() -> string {
-    return self_recv.type.name()
-}
-
-export function (self_recv: Issue80332ZeroLen).num_field() -> integer {
-    return self_recv.type.num_field()
-}
-
-export function (self_recv: Issue80332ZeroLen).num_in() -> integer {
-    return self_recv.type.num_in()
-}
-
-export function (self_recv: Issue80332ZeroLen).num_method() -> integer {
-    return self_recv.type.num_method()
-}
-
-export function (self_recv: Issue80332ZeroLen).num_out() -> integer {
-    return self_recv.type.num_out()
-}
-
-export function (self_recv: Issue80332ZeroLen).out(i: integer) -> reflect::Type {
-    return self_recv.type.out(i)
-}
-
-export function (self_recv: Issue80332ZeroLen).outs() -> iter::Seq<reflect::Type> {
-    return self_recv.type.outs()
-}
-
-export function (self_recv: Issue80332ZeroLen).overflow_complex(x: complex64) -> boolean {
-    return self_recv.type.overflow_complex(x)
-}
-
-export function (self_recv: Issue80332ZeroLen).overflow_float(x: float) -> boolean {
-    return self_recv.type.overflow_float(x)
-}
-
-export function (self_recv: Issue80332ZeroLen).overflow_int(x: int64) -> boolean {
-    return self_recv.type.overflow_int(x)
-}
-
-export function (self_recv: Issue80332ZeroLen).overflow_uint(x: uint64) -> boolean {
-    return self_recv.type.overflow_uint(x)
-}
-
-export function (self_recv: Issue80332ZeroLen).pkg_path() -> string {
-    return self_recv.type.pkg_path()
-}
-
-export function (self_recv: Issue80332ZeroLen).size() -> uintptr {
-    return self_recv.type.size()
-}
-
-export function (self_recv: Issue80332ZeroLen).string() -> string {
-    return self_recv.type.string()
-}
-
-export function (z: Issue80332ZeroLen).len() -> integer {
-    return 0
-}
-
-//x:linkname test_issue80332 reflect.TestIssue80332
 export function test_issue80332(t: &testing::T) {
     struct Helper {
         x: [integer; 1],
@@ -5068,327 +4782,6 @@ export function test_issue80332(t: &testing::T) {
     })
 }
 
-struct Issue80332FakeChan {
-    export type: Type,
-}
-
-export function (self_recv: Issue80332FakeChan).align() -> integer {
-    return self_recv.type.align()
-}
-
-export function (self_recv: Issue80332FakeChan).assignable_to(u: reflect::Type) -> boolean {
-    return self_recv.type.assignable_to(u)
-}
-
-export function (self_recv: Issue80332FakeChan).bits() -> integer {
-    return self_recv.type.bits()
-}
-
-export function (self_recv: Issue80332FakeChan).can_seq() -> boolean {
-    return self_recv.type.can_seq()
-}
-
-export function (self_recv: Issue80332FakeChan).can_seq2() -> boolean {
-    return self_recv.type.can_seq2()
-}
-
-export function (self_recv: Issue80332FakeChan).comparable() -> boolean {
-    return self_recv.type.comparable()
-}
-
-export function (self_recv: Issue80332FakeChan).convertible_to(u: reflect::Type) -> boolean {
-    return self_recv.type.convertible_to(u)
-}
-
-export function (self_recv: Issue80332FakeChan).elem() -> reflect::Type {
-    return self_recv.type.elem()
-}
-
-export function (self_recv: Issue80332FakeChan).field(i: integer) -> reflect::StructField {
-    return self_recv.type.field(i)
-}
-
-export function (self_recv: Issue80332FakeChan).field_align() -> integer {
-    return self_recv.type.field_align()
-}
-
-export function (self_recv: Issue80332FakeChan).field_by_index(index: [integer]) -> reflect::StructField {
-    return self_recv.type.field_by_index(index)
-}
-
-export function (self_recv: Issue80332FakeChan).field_by_name(name: string) -> (reflect::StructField, boolean) {
-    return self_recv.type.field_by_name(name)
-}
-
-export function (self_recv: Issue80332FakeChan).field_by_name_func(match: (string) -> boolean) -> (reflect::StructField, boolean) {
-    return self_recv.type.field_by_name_func(match)
-}
-
-export function (self_recv: Issue80332FakeChan).fields() -> iter::Seq<reflect::StructField> {
-    return self_recv.type.fields()
-}
-
-export function (self_recv: Issue80332FakeChan).implements(u: reflect::Type) -> boolean {
-    return self_recv.type.implements(u)
-}
-
-export function (self_recv: Issue80332FakeChan).in(i: integer) -> reflect::Type {
-    return self_recv.type.in(i)
-}
-
-export function (self_recv: Issue80332FakeChan).ins() -> iter::Seq<reflect::Type> {
-    return self_recv.type.ins()
-}
-
-export function (self_recv: Issue80332FakeChan).is_variadic() -> boolean {
-    return self_recv.type.is_variadic()
-}
-
-export function (self_recv: Issue80332FakeChan).key() -> reflect::Type {
-    return self_recv.type.key()
-}
-
-export function (self_recv: Issue80332FakeChan).len() -> integer {
-    return self_recv.type.len()
-}
-
-export function (self_recv: Issue80332FakeChan).method(p_0: integer) -> reflect::Method {
-    return self_recv.type.method(p_0)
-}
-
-export function (self_recv: Issue80332FakeChan).method_by_name(p_0: string) -> (reflect::Method, boolean) {
-    return self_recv.type.method_by_name(p_0)
-}
-
-export function (self_recv: Issue80332FakeChan).methods() -> iter::Seq<reflect::Method> {
-    return self_recv.type.methods()
-}
-
-export function (self_recv: Issue80332FakeChan).name() -> string {
-    return self_recv.type.name()
-}
-
-export function (self_recv: Issue80332FakeChan).num_field() -> integer {
-    return self_recv.type.num_field()
-}
-
-export function (self_recv: Issue80332FakeChan).num_in() -> integer {
-    return self_recv.type.num_in()
-}
-
-export function (self_recv: Issue80332FakeChan).num_method() -> integer {
-    return self_recv.type.num_method()
-}
-
-export function (self_recv: Issue80332FakeChan).num_out() -> integer {
-    return self_recv.type.num_out()
-}
-
-export function (self_recv: Issue80332FakeChan).out(i: integer) -> reflect::Type {
-    return self_recv.type.out(i)
-}
-
-export function (self_recv: Issue80332FakeChan).outs() -> iter::Seq<reflect::Type> {
-    return self_recv.type.outs()
-}
-
-export function (self_recv: Issue80332FakeChan).overflow_complex(x: complex64) -> boolean {
-    return self_recv.type.overflow_complex(x)
-}
-
-export function (self_recv: Issue80332FakeChan).overflow_float(x: float) -> boolean {
-    return self_recv.type.overflow_float(x)
-}
-
-export function (self_recv: Issue80332FakeChan).overflow_int(x: int64) -> boolean {
-    return self_recv.type.overflow_int(x)
-}
-
-export function (self_recv: Issue80332FakeChan).overflow_uint(x: uint64) -> boolean {
-    return self_recv.type.overflow_uint(x)
-}
-
-export function (self_recv: Issue80332FakeChan).pkg_path() -> string {
-    return self_recv.type.pkg_path()
-}
-
-export function (self_recv: Issue80332FakeChan).size() -> uintptr {
-    return self_recv.type.size()
-}
-
-export function (self_recv: Issue80332FakeChan).string() -> string {
-    return self_recv.type.string()
-}
-
-export function (c: Issue80332FakeChan).kind() -> Kind {
-    return CHAN
-}
-
-export function (c: Issue80332FakeChan).chan_dir() -> ChanDir {
-    return BOTH_DIR
-}
-
-struct Issue80332FakeMap {
-    export type: Type,
-}
-
-export function (self_recv: Issue80332FakeMap).align() -> integer {
-    return self_recv.type.align()
-}
-
-export function (self_recv: Issue80332FakeMap).assignable_to(u: reflect::Type) -> boolean {
-    return self_recv.type.assignable_to(u)
-}
-
-export function (self_recv: Issue80332FakeMap).bits() -> integer {
-    return self_recv.type.bits()
-}
-
-export function (self_recv: Issue80332FakeMap).can_seq() -> boolean {
-    return self_recv.type.can_seq()
-}
-
-export function (self_recv: Issue80332FakeMap).can_seq2() -> boolean {
-    return self_recv.type.can_seq2()
-}
-
-export function (self_recv: Issue80332FakeMap).chan_dir() -> reflect::ChanDir {
-    return self_recv.type.chan_dir()
-}
-
-export function (self_recv: Issue80332FakeMap).comparable() -> boolean {
-    return self_recv.type.comparable()
-}
-
-export function (self_recv: Issue80332FakeMap).convertible_to(u: reflect::Type) -> boolean {
-    return self_recv.type.convertible_to(u)
-}
-
-export function (self_recv: Issue80332FakeMap).elem() -> reflect::Type {
-    return self_recv.type.elem()
-}
-
-export function (self_recv: Issue80332FakeMap).field(i: integer) -> reflect::StructField {
-    return self_recv.type.field(i)
-}
-
-export function (self_recv: Issue80332FakeMap).field_align() -> integer {
-    return self_recv.type.field_align()
-}
-
-export function (self_recv: Issue80332FakeMap).field_by_index(index: [integer]) -> reflect::StructField {
-    return self_recv.type.field_by_index(index)
-}
-
-export function (self_recv: Issue80332FakeMap).field_by_name(name: string) -> (reflect::StructField, boolean) {
-    return self_recv.type.field_by_name(name)
-}
-
-export function (self_recv: Issue80332FakeMap).field_by_name_func(match: (string) -> boolean) -> (reflect::StructField, boolean) {
-    return self_recv.type.field_by_name_func(match)
-}
-
-export function (self_recv: Issue80332FakeMap).fields() -> iter::Seq<reflect::StructField> {
-    return self_recv.type.fields()
-}
-
-export function (self_recv: Issue80332FakeMap).implements(u: reflect::Type) -> boolean {
-    return self_recv.type.implements(u)
-}
-
-export function (self_recv: Issue80332FakeMap).in(i: integer) -> reflect::Type {
-    return self_recv.type.in(i)
-}
-
-export function (self_recv: Issue80332FakeMap).ins() -> iter::Seq<reflect::Type> {
-    return self_recv.type.ins()
-}
-
-export function (self_recv: Issue80332FakeMap).is_variadic() -> boolean {
-    return self_recv.type.is_variadic()
-}
-
-export function (self_recv: Issue80332FakeMap).key() -> reflect::Type {
-    return self_recv.type.key()
-}
-
-export function (self_recv: Issue80332FakeMap).len() -> integer {
-    return self_recv.type.len()
-}
-
-export function (self_recv: Issue80332FakeMap).method(p_0: integer) -> reflect::Method {
-    return self_recv.type.method(p_0)
-}
-
-export function (self_recv: Issue80332FakeMap).method_by_name(p_0: string) -> (reflect::Method, boolean) {
-    return self_recv.type.method_by_name(p_0)
-}
-
-export function (self_recv: Issue80332FakeMap).methods() -> iter::Seq<reflect::Method> {
-    return self_recv.type.methods()
-}
-
-export function (self_recv: Issue80332FakeMap).name() -> string {
-    return self_recv.type.name()
-}
-
-export function (self_recv: Issue80332FakeMap).num_field() -> integer {
-    return self_recv.type.num_field()
-}
-
-export function (self_recv: Issue80332FakeMap).num_in() -> integer {
-    return self_recv.type.num_in()
-}
-
-export function (self_recv: Issue80332FakeMap).num_method() -> integer {
-    return self_recv.type.num_method()
-}
-
-export function (self_recv: Issue80332FakeMap).num_out() -> integer {
-    return self_recv.type.num_out()
-}
-
-export function (self_recv: Issue80332FakeMap).out(i: integer) -> reflect::Type {
-    return self_recv.type.out(i)
-}
-
-export function (self_recv: Issue80332FakeMap).outs() -> iter::Seq<reflect::Type> {
-    return self_recv.type.outs()
-}
-
-export function (self_recv: Issue80332FakeMap).overflow_complex(x: complex64) -> boolean {
-    return self_recv.type.overflow_complex(x)
-}
-
-export function (self_recv: Issue80332FakeMap).overflow_float(x: float) -> boolean {
-    return self_recv.type.overflow_float(x)
-}
-
-export function (self_recv: Issue80332FakeMap).overflow_int(x: int64) -> boolean {
-    return self_recv.type.overflow_int(x)
-}
-
-export function (self_recv: Issue80332FakeMap).overflow_uint(x: uint64) -> boolean {
-    return self_recv.type.overflow_uint(x)
-}
-
-export function (self_recv: Issue80332FakeMap).pkg_path() -> string {
-    return self_recv.type.pkg_path()
-}
-
-export function (self_recv: Issue80332FakeMap).size() -> uintptr {
-    return self_recv.type.size()
-}
-
-export function (self_recv: Issue80332FakeMap).string() -> string {
-    return self_recv.type.string()
-}
-
-export function (m: Issue80332FakeMap).kind() -> Kind {
-    return MAP
-}
-
-//x:linkname test_issue80332_others reflect.TestIssue80332Others
 export function test_issue80332_others(t: &testing::T) {
     let fake_chan = Issue80332FakeChan { type: type_of(0) }
     should_panic("reflect.MakeChan of non-chan type", function() {
@@ -5400,7 +4793,6 @@ export function test_issue80332_others(t: &testing::T) {
     })
 }
 
-//x:linkname test_convert_slice2_array reflect.TestConvertSlice2Array
 export function test_convert_slice2_array(mutable t: &testing::T) {
     let s = ([integer])::with_length(4)
     let p = ([integer; 4])::zero()
@@ -5420,12 +4812,10 @@ export function test_convert_slice2_array(mutable t: &testing::T) {
     }
 }
 
-//x:linkname g_float32 reflect.gFloat32
 let mutable g_float32: float32
 
 const SNAN: uint32 = 0x7f800001
 
-//x:linkname test_convert_na_ns reflect.TestConvertNaNs
 export function test_convert_na_ns(mutable t: &testing::T) {
     g_float32 = math::float32frombits(SNAN)
     runtime::gosched()
@@ -5457,26 +4847,24 @@ export struct NonComparableStruct {
     export y: {string: integer},
 }
 
-//x:linkname comparable_tests reflect.comparableTests
 let comparable_tests: [struct { typ: Type, ok: boolean }] = [
-    struct { typ: reflect::Type, ok: boolean } { typ: type_of(1), ok: true },
-    struct { typ: reflect::Type, ok: boolean } { typ: type_of("hello"), ok: true },
-    struct { typ: reflect::Type, ok: boolean } { typ: type_of(&byte::zero()), ok: true },
-    struct { typ: reflect::Type, ok: boolean } { typ: type_of(nil as () -> unit), ok: false },
-    struct { typ: reflect::Type, ok: boolean } { typ: type_of(nil as [byte]), ok: false },
-    struct { typ: reflect::Type, ok: boolean } { typ: type_of(({string: integer})::new()), ok: false },
-    struct { typ: reflect::Type, ok: boolean } { typ: type_of(Channel<integer>::new()), ok: true },
-    struct { typ: reflect::Type, ok: boolean } { typ: type_of(1.5), ok: true },
-    struct { typ: reflect::Type, ok: boolean } { typ: type_of(false), ok: true },
-    struct { typ: reflect::Type, ok: boolean } { typ: type_of(1i), ok: true },
-    struct { typ: reflect::Type, ok: boolean } { typ: type_of(ComparableStruct {}), ok: true },
-    struct { typ: reflect::Type, ok: boolean } { typ: type_of(NonComparableStruct {}), ok: false },
-    struct { typ: reflect::Type, ok: boolean } { typ: type_of(([{string: integer}; 10])::zero()), ok: false },
-    struct { typ: reflect::Type, ok: boolean } { typ: type_of(([string; 10])::zero()), ok: true },
-    struct { typ: reflect::Type, ok: boolean } { typ: type_of(&any::zero()).elem(), ok: true }
+    struct { typ: reflect_pkg::Type, ok: boolean } { typ: type_of(1), ok: true },
+    struct { typ: reflect_pkg::Type, ok: boolean } { typ: type_of("hello"), ok: true },
+    struct { typ: reflect_pkg::Type, ok: boolean } { typ: type_of(&byte::zero()), ok: true },
+    struct { typ: reflect_pkg::Type, ok: boolean } { typ: type_of(nil as () -> unit), ok: false },
+    struct { typ: reflect_pkg::Type, ok: boolean } { typ: type_of(([byte])::with_length(0)), ok: false },
+    struct { typ: reflect_pkg::Type, ok: boolean } { typ: type_of(({string: integer})::new()), ok: false },
+    struct { typ: reflect_pkg::Type, ok: boolean } { typ: type_of(Channel<integer>::new()), ok: true },
+    struct { typ: reflect_pkg::Type, ok: boolean } { typ: type_of(1.5), ok: true },
+    struct { typ: reflect_pkg::Type, ok: boolean } { typ: type_of(false), ok: true },
+    struct { typ: reflect_pkg::Type, ok: boolean } { typ: type_of(1i), ok: true },
+    struct { typ: reflect_pkg::Type, ok: boolean } { typ: type_of(ComparableStruct {}), ok: true },
+    struct { typ: reflect_pkg::Type, ok: boolean } { typ: type_of(NonComparableStruct {}), ok: false },
+    struct { typ: reflect_pkg::Type, ok: boolean } { typ: type_of(([{string: integer}; 10])::zero()), ok: false },
+    struct { typ: reflect_pkg::Type, ok: boolean } { typ: type_of(([string; 10])::zero()), ok: true },
+    struct { typ: reflect_pkg::Type, ok: boolean } { typ: type_of(&any::zero()).elem(), ok: true }
 ]
 
-//x:linkname test_comparable reflect.TestComparable
 export function test_comparable(mutable t: &testing::T) {
     for tt in comparable_tests {
         {
@@ -5488,7 +4876,6 @@ export function test_comparable(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_value_overflow reflect.TestValueOverflow
 export function test_value_overflow(mutable t: &testing::T) {
     {
         let ovf = v(0 as float).overflow_float(1e300)
@@ -5552,7 +4939,6 @@ export function test_value_overflow(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_type_overflow reflect.TestTypeOverflow
 export function test_type_overflow(mutable t: &testing::T) {
     {
         let ovf = type_for<float>().overflow_float(1e300)
@@ -5616,14 +5002,12 @@ export function test_type_overflow(mutable t: &testing::T) {
     }
 }
 
-//x:linkname check_same_type reflect.checkSameType
 function check_same_type(mutable t: &testing::T, x: Type, y: any) {
     if x != type_of(y) or type_of(zero(x).interface()) != type_of(y) {
         t.errorf("did not find preexisting type for %s (vs %s)", type_of(x), type_of(y))
     }
 }
 
-//x:linkname test_array_of reflect.TestArrayOf
 export function test_array_of(mutable t: &testing::T) {
     let tests: [struct { n: integer, value: (integer) -> any, comparable: boolean, want: string }] = [struct { n: integer, value: (integer) -> any, comparable: boolean, want: string } {
         n: 0,
@@ -5767,7 +5151,6 @@ export function test_array_of(mutable t: &testing::T) {
     check_same_type(t, array_of(5, type_of(1 as T)), ([T; 5])::zero())
 }
 
-//x:linkname test_array_of_gc reflect.TestArrayOfGC
 export function test_array_of_gc(mutable t: &testing::T) {
     type T = &uintptr
     let tt = type_of(nil as T)
@@ -5806,7 +5189,6 @@ export function test_array_of_gc(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_array_of_alg reflect.TestArrayOfAlg
 export function test_array_of_alg(mutable t: &testing::T) {
     let mutable at = array_of(6, type_of(0 as byte))
     let mutable v1 = new(at).elem()
@@ -5829,7 +5211,6 @@ export function test_array_of_alg(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_array_of_generic_alg reflect.TestArrayOfGenericAlg
 export function test_array_of_generic_alg(mutable t: &testing::T) {
     let at1 = array_of(5, type_of("" as string))
     let at = array_of(6, at1)
@@ -5867,7 +5248,6 @@ export function test_array_of_generic_alg(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_array_of_direct_iface reflect.TestArrayOfDirectIface
 export function test_array_of_direct_iface(mutable t: &testing::T) {
     {
         type T = [&byte; 1]
@@ -5901,7 +5281,6 @@ export function test_array_of_direct_iface(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_array_of_panic_on_negative_length reflect.TestArrayOfPanicOnNegativeLength
 // Ensure passing in negative lengths panics.
 // See https://golang.org/issue/43603
 export function test_array_of_panic_on_negative_length(t: &testing::T) {
@@ -5910,7 +5289,6 @@ export function test_array_of_panic_on_negative_length(t: &testing::T) {
     })
 }
 
-//x:linkname test_slice_of reflect.TestSliceOf
 export function test_slice_of(mutable t: &testing::T) {
     // check construction and use of type not in binary
     type T = integer
@@ -5939,10 +5317,9 @@ export function test_slice_of(mutable t: &testing::T) {
     }
     // check that type already in binary is found
     type T1 = integer
-    check_same_type(t, slice_of(type_of(1 as T1)), nil as [T1])
+    check_same_type(t, slice_of(type_of(1 as T1)), ([T1])::with_length(0))
 }
 
-//x:linkname test_slice_overflow reflect.TestSliceOverflow
 export function test_slice_overflow(mutable t: &testing::T) {
     // check that MakeSlice panics when size of slice overflows uint
     const S = 1e6
@@ -5962,7 +5339,6 @@ export function test_slice_overflow(mutable t: &testing::T) {
     make_slice(st, l as integer, l as integer)
 }
 
-//x:linkname test_slice_of_gc reflect.TestSliceOfGC
 export function test_slice_of_gc(mutable t: &testing::T) {
     type T = &uintptr
     let tt = type_of(nil as T)
@@ -6002,18 +5378,17 @@ export function test_slice_of_gc(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_struct_of_field_name reflect.TestStructOfFieldName
 export function test_struct_of_field_name(mutable t: &testing::T) {
     should_panic("has invalid name", function() {
-        struct_of([reflect::StructField { name: "Valid", type: type_of("") }, reflect::StructField { name: "1nvalid", type: type_of("") }])
+        struct_of([reflect_pkg::StructField { name: "Valid", type: type_of("") }, reflect_pkg::StructField { name: "1nvalid", type: type_of("") }])
     })
     should_panic("has invalid name", function() {
-        struct_of([reflect::StructField { name: "Val1d", type: type_of("") }, reflect::StructField { name: "+", type: type_of("") }])
+        struct_of([reflect_pkg::StructField { name: "Val1d", type: type_of("") }, reflect_pkg::StructField { name: "+", type: type_of("") }])
     })
     should_panic("has no name", function() {
-        struct_of([reflect::StructField { name: "", type: type_of("") }])
+        struct_of([reflect_pkg::StructField { name: "", type: type_of("") }])
     })
-    let valid_fields: [StructField] = [reflect::StructField { name: "φ", type: type_of("") }, reflect::StructField { name: "ValidName", type: type_of("") }, reflect::StructField { name: "Val1dNam5", type: type_of("") }]
+    let valid_fields: [StructField] = [reflect_pkg::StructField { name: "φ", type: type_of("") }, reflect_pkg::StructField { name: "ValidName", type: type_of("") }, reflect_pkg::StructField { name: "Val1dNam5", type: type_of("") }]
     let valid_struct = struct_of(valid_fields)
     const STRUCT_STR = "struct { φ string; ValidName string; Val1dNam5 string }"
     {
@@ -6025,9 +5400,8 @@ export function test_struct_of_field_name(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_struct_of reflect.TestStructOf
 export function test_struct_of(mutable t: &testing::T) {
-    let fields: [StructField] = [reflect::StructField { name: "S", tag: "s", type: type_of("") }, reflect::StructField { name: "X", tag: "x", type: type_of(0 as byte) }, reflect::StructField { name: "Y", type: type_of(0 as uint64) }, reflect::StructField { name: "Z", type: type_of(([uint16; 3])::zero()) }]
+    let fields: [StructField] = [reflect_pkg::StructField { name: "S", tag: "s", type: type_of("") }, reflect_pkg::StructField { name: "X", tag: "x", type: type_of(0 as byte) }, reflect_pkg::StructField { name: "Y", type: type_of(0 as uint64) }, reflect_pkg::StructField { name: "Z", type: type_of(([uint16; 3])::zero()) }]
     let mutable st = struct_of(fields)
     let v = new(st).elem()
     runtime::gc()
@@ -6068,7 +5442,7 @@ export function test_struct_of(mutable t: &testing::T) {
             i += 1
         }
     }
-    st = struct_of([reflect::StructField { name: "F1", type: type_of(0 as byte) }, reflect::StructField { name: "F2", type: type_of(([&byte; 0])::zero()) }])
+    st = struct_of([reflect_pkg::StructField { name: "F1", type: type_of(0 as byte) }, reflect_pkg::StructField { name: "F2", type: type_of(([&byte; 0])::zero()) }])
     stt = type_of(struct { export g1: byte, export g2: [&byte; 0] } {})
     if st.size() != stt.size() {
         t.errorf("constructed zero-padded struct size = %v, want %v", st.size(), stt.size())
@@ -6091,21 +5465,20 @@ export function test_struct_of(mutable t: &testing::T) {
         }
     }
     should_panic("duplicate field", function() {
-        struct_of([reflect::StructField { name: "string", pkg_path: "p", type: type_of("") }, reflect::StructField { name: "string", pkg_path: "p", type: type_of("") }])
+        struct_of([reflect_pkg::StructField { name: "string", pkg_path: "p", type: type_of("") }, reflect_pkg::StructField { name: "string", pkg_path: "p", type: type_of("") }])
     })
     should_panic("has no name", function() {
-        struct_of([reflect::StructField { type: type_of("") }, reflect::StructField { name: "string", pkg_path: "p", type: type_of("") }])
+        struct_of([reflect_pkg::StructField { type: type_of("") }, reflect_pkg::StructField { name: "string", pkg_path: "p", type: type_of("") }])
     })
     should_panic("has no name", function() {
-        struct_of([reflect::StructField { type: type_of("") }, reflect::StructField { type: type_of("") }])
+        struct_of([reflect_pkg::StructField { type: type_of("") }, reflect_pkg::StructField { type: type_of("") }])
     })
-    check_same_type(t, struct_of(fields[2..<3]), struct { export y: uint64 } {})
+    check_same_type(t, struct_of(fields[2..<3]), struct { export Y: uint64 } {})
     // gccgo used to fail this test.
     type StructFieldType = any
-    check_same_type(t, struct_of([reflect::StructField { name: "F", type: type_of(nil as &StructFieldType).elem() }]), struct { export f: StructFieldType } {})
+    check_same_type(t, struct_of([reflect_pkg::StructField { name: "F", type: type_of(nil as &StructFieldType).elem() }]), struct { export F: StructFieldType } {})
 }
 
-//x:linkname test_struct_of_export_rules reflect.TestStructOfExportRules
 export function test_struct_of_export_rules(mutable t: &testing::T) {
     struct S1 {}
     struct S2 {}
@@ -6124,34 +5497,34 @@ export function test_struct_of_export_rules(mutable t: &testing::T) {
         f()
     }
     let tests: [struct { field: StructField, must_panic: boolean, exported: boolean }] = [
-        struct { field: reflect::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "S1", anonymous: true, type: type_of(S1 {}) }, exported: true },
-        struct { field: reflect::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "S1", anonymous: true, type: type_of(nil as &S1) }, exported: true },
-        struct { field: reflect::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "s2", anonymous: true, type: type_of(S2 {}) }, must_panic: true },
-        struct { field: reflect::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "s2", anonymous: true, type: type_of(nil as &S2) }, must_panic: true },
-        struct { field: reflect::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "Name", type: nil, pkg_path: "" }, must_panic: true },
-        struct { field: reflect::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "", type: type_of(S1 {}), pkg_path: "" }, must_panic: true },
-        struct { field: reflect::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "S1", anonymous: true, type: type_of(S1 {}), pkg_path: "other/pkg" }, must_panic: true },
-        struct { field: reflect::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "S1", anonymous: true, type: type_of(nil as &S1), pkg_path: "other/pkg" }, must_panic: true },
-        struct { field: reflect::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "s2", anonymous: true, type: type_of(S2 {}), pkg_path: "other/pkg" }, must_panic: true },
-        struct { field: reflect::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "s2", anonymous: true, type: type_of(nil as &S2), pkg_path: "other/pkg" }, must_panic: true },
-        struct { field: reflect::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "s2", type: type_of(0 as integer), pkg_path: "other/pkg" } },
-        struct { field: reflect::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "s2", type: type_of(0 as integer), pkg_path: "other/pkg" } },
-        struct { field: reflect::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "S", type: type_of(S1 {}) }, exported: true },
-        struct { field: reflect::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "S", type: type_of(nil as &S1) }, exported: true },
-        struct { field: reflect::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "S", type: type_of(S2 {}) }, exported: true },
-        struct { field: reflect::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "S", type: type_of(nil as &S2) }, exported: true },
-        struct { field: reflect::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "s", type: type_of(S1 {}) }, must_panic: true },
-        struct { field: reflect::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "s", type: type_of(nil as &S1) }, must_panic: true },
-        struct { field: reflect::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "s", type: type_of(S2 {}) }, must_panic: true },
-        struct { field: reflect::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "s", type: type_of(nil as &S2) }, must_panic: true },
-        struct { field: reflect::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "s", type: type_of(S1 {}), pkg_path: "other/pkg" } },
-        struct { field: reflect::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "s", type: type_of(nil as &S1), pkg_path: "other/pkg" } },
-        struct { field: reflect::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "s", type: type_of(S2 {}), pkg_path: "other/pkg" } },
-        struct { field: reflect::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "s", type: type_of(nil as &S2), pkg_path: "other/pkg" } },
-        struct { field: reflect::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "", type: type_of(ΦType {}) }, must_panic: true },
-        struct { field: reflect::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "", type: type_of(ΦType_1 {}) }, must_panic: true },
-        struct { field: reflect::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "Φ", type: type_of(0) }, exported: true },
-        struct { field: reflect::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "φ", type: type_of(0) }, exported: false }
+        struct { field: reflect_pkg::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "S1", anonymous: true, type: type_of(S1 {}) }, exported: true },
+        struct { field: reflect_pkg::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "S1", anonymous: true, type: type_of(nil as &S1) }, exported: true },
+        struct { field: reflect_pkg::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "s2", anonymous: true, type: type_of(S2 {}) }, must_panic: true },
+        struct { field: reflect_pkg::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "s2", anonymous: true, type: type_of(nil as &S2) }, must_panic: true },
+        struct { field: reflect_pkg::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "Name", type: nil, pkg_path: "" }, must_panic: true },
+        struct { field: reflect_pkg::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "", type: type_of(S1 {}), pkg_path: "" }, must_panic: true },
+        struct { field: reflect_pkg::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "S1", anonymous: true, type: type_of(S1 {}), pkg_path: "other/pkg" }, must_panic: true },
+        struct { field: reflect_pkg::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "S1", anonymous: true, type: type_of(nil as &S1), pkg_path: "other/pkg" }, must_panic: true },
+        struct { field: reflect_pkg::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "s2", anonymous: true, type: type_of(S2 {}), pkg_path: "other/pkg" }, must_panic: true },
+        struct { field: reflect_pkg::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "s2", anonymous: true, type: type_of(nil as &S2), pkg_path: "other/pkg" }, must_panic: true },
+        struct { field: reflect_pkg::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "s2", type: type_of(0 as integer), pkg_path: "other/pkg" } },
+        struct { field: reflect_pkg::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "s2", type: type_of(0 as integer), pkg_path: "other/pkg" } },
+        struct { field: reflect_pkg::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "S", type: type_of(S1 {}) }, exported: true },
+        struct { field: reflect_pkg::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "S", type: type_of(nil as &S1) }, exported: true },
+        struct { field: reflect_pkg::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "S", type: type_of(S2 {}) }, exported: true },
+        struct { field: reflect_pkg::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "S", type: type_of(nil as &S2) }, exported: true },
+        struct { field: reflect_pkg::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "s", type: type_of(S1 {}) }, must_panic: true },
+        struct { field: reflect_pkg::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "s", type: type_of(nil as &S1) }, must_panic: true },
+        struct { field: reflect_pkg::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "s", type: type_of(S2 {}) }, must_panic: true },
+        struct { field: reflect_pkg::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "s", type: type_of(nil as &S2) }, must_panic: true },
+        struct { field: reflect_pkg::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "s", type: type_of(S1 {}), pkg_path: "other/pkg" } },
+        struct { field: reflect_pkg::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "s", type: type_of(nil as &S1), pkg_path: "other/pkg" } },
+        struct { field: reflect_pkg::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "s", type: type_of(S2 {}), pkg_path: "other/pkg" } },
+        struct { field: reflect_pkg::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "s", type: type_of(nil as &S2), pkg_path: "other/pkg" } },
+        struct { field: reflect_pkg::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "", type: type_of(ΦType {}) }, must_panic: true },
+        struct { field: reflect_pkg::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "", type: type_of(ΦType_1 {}) }, must_panic: true },
+        struct { field: reflect_pkg::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "Φ", type: type_of(0) }, exported: true },
+        struct { field: reflect_pkg::StructField, must_panic: boolean, exported: boolean } { field: StructField { name: "φ", type: type_of(0) }, exported: false }
     ]
     for (i, test) in tests {
         test_panic(i, test.must_panic, function() {
@@ -6176,11 +5549,10 @@ export function test_struct_of_export_rules(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_struct_of_gc reflect.TestStructOfGC
 export function test_struct_of_gc(mutable t: &testing::T) {
     type T = &uintptr
     let tt = type_of(nil as T)
-    let fields: [StructField] = [reflect::StructField { name: "X", type: tt }, reflect::StructField { name: "Y", type: tt }]
+    let fields: [StructField] = [reflect_pkg::StructField { name: "X", type: tt }, reflect_pkg::StructField { name: "Y", type: tt }]
     let st = struct_of(fields)
     const N = 10000
     let mutable x: [any] = nil
@@ -6217,9 +5589,8 @@ export function test_struct_of_gc(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_struct_of_alg reflect.TestStructOfAlg
 export function test_struct_of_alg(mutable t: &testing::T) {
-    let mutable st = struct_of([reflect::StructField { name: "X", tag: "x", type: type_of(0 as integer) }])
+    let mutable st = struct_of([reflect_pkg::StructField { name: "X", tag: "x", type: type_of(0 as integer) }])
     let mutable v1 = new(st).elem()
     let v2 = new(st).elem()
     if not deep_equal(v1.interface(), v1.interface()) {
@@ -6233,27 +5604,26 @@ export function test_struct_of_alg(mutable t: &testing::T) {
             t.errorf("constructed structs %v and %v should not be equal", i1, i2)
         }
     }
-    st = struct_of([reflect::StructField { name: "X", tag: "x", type: type_of(nil as [integer]) }])
+    st = struct_of([reflect_pkg::StructField { name: "X", tag: "x", type: type_of(nil as [integer]) }])
     v1 = new(st).elem()
     should_panic("", function() {
         _ = v1.interface() == v1.interface()
     })
 }
 
-//x:linkname test_struct_of_generic_alg reflect.TestStructOfGenericAlg
 export function test_struct_of_generic_alg(mutable t: &testing::T) {
-    let st1 = struct_of([reflect::StructField { name: "X", tag: "x", type: type_of(0 as int64) }, reflect::StructField { name: "Y", type: type_of("" as string) }])
-    let st = struct_of([reflect::StructField { name: "S0", type: st1 }, reflect::StructField { name: "S1", type: st1 }])
+    let st1 = struct_of([reflect_pkg::StructField { name: "X", tag: "x", type: type_of(0 as int64) }, reflect_pkg::StructField { name: "Y", type: type_of("" as string) }])
+    let st = struct_of([reflect_pkg::StructField { name: "S0", type: st1 }, reflect_pkg::StructField { name: "S1", type: st1 }])
     let tests: [struct { rt: Type, idx: [integer] }] = [
-        struct { rt: reflect::Type, idx: [integer] } { rt: st, idx: [0, 1] },
-        struct { rt: reflect::Type, idx: [integer] } { rt: st1, idx: [1] },
-        struct { rt: reflect::Type, idx: [integer] } { rt: struct_of([reflect::StructField { name: "XX", type: type_of(([integer; 0])::zero()) }, reflect::StructField { name: "YY", type: type_of("") }]), idx: [1] },
-        struct { rt: reflect::Type, idx: [integer] } { rt: struct_of([reflect::StructField { name: "XX", type: type_of(([integer; 0])::zero()) }, reflect::StructField { name: "YY", type: type_of("") }, reflect::StructField { name: "ZZ", type: type_of(([integer; 2])::zero()) }]), idx: [1] },
-        struct { rt: reflect::Type, idx: [integer] } { rt: struct_of([reflect::StructField { name: "XX", type: type_of(([integer; 1])::zero()) }, reflect::StructField { name: "YY", type: type_of("") }]), idx: [1] },
-        struct { rt: reflect::Type, idx: [integer] } { rt: struct_of([reflect::StructField { name: "XX", type: type_of(([integer; 1])::zero()) }, reflect::StructField { name: "YY", type: type_of("") }, reflect::StructField { name: "ZZ", type: type_of(([integer; 1])::zero()) }]), idx: [1] },
-        struct { rt: reflect::Type, idx: [integer] } { rt: struct_of([reflect::StructField { name: "XX", type: type_of(([integer; 2])::zero()) }, reflect::StructField { name: "YY", type: type_of("") }, reflect::StructField { name: "ZZ", type: type_of(([integer; 2])::zero()) }]), idx: [1] },
-        struct { rt: reflect::Type, idx: [integer] } { rt: struct_of([reflect::StructField { name: "XX", type: type_of(0 as int64) }, reflect::StructField { name: "YY", type: type_of(0 as byte) }, reflect::StructField { name: "ZZ", type: type_of("") }]), idx: [2] },
-        struct { rt: reflect::Type, idx: [integer] } { rt: struct_of([reflect::StructField { name: "XX", type: type_of(0 as int64) }, reflect::StructField { name: "YY", type: type_of(0 as int64) }, reflect::StructField { name: "ZZ", type: type_of("") }, reflect::StructField { name: "AA", type: type_of(([int64; 1])::zero()) }]), idx: [2] }
+        struct { rt: reflect_pkg::Type, idx: [integer] } { rt: st, idx: [0, 1] },
+        struct { rt: reflect_pkg::Type, idx: [integer] } { rt: st1, idx: [1] },
+        struct { rt: reflect_pkg::Type, idx: [integer] } { rt: struct_of([reflect_pkg::StructField { name: "XX", type: type_of(([integer; 0])::zero()) }, reflect_pkg::StructField { name: "YY", type: type_of("") }]), idx: [1] },
+        struct { rt: reflect_pkg::Type, idx: [integer] } { rt: struct_of([reflect_pkg::StructField { name: "XX", type: type_of(([integer; 0])::zero()) }, reflect_pkg::StructField { name: "YY", type: type_of("") }, reflect_pkg::StructField { name: "ZZ", type: type_of(([integer; 2])::zero()) }]), idx: [1] },
+        struct { rt: reflect_pkg::Type, idx: [integer] } { rt: struct_of([reflect_pkg::StructField { name: "XX", type: type_of(([integer; 1])::zero()) }, reflect_pkg::StructField { name: "YY", type: type_of("") }]), idx: [1] },
+        struct { rt: reflect_pkg::Type, idx: [integer] } { rt: struct_of([reflect_pkg::StructField { name: "XX", type: type_of(([integer; 1])::zero()) }, reflect_pkg::StructField { name: "YY", type: type_of("") }, reflect_pkg::StructField { name: "ZZ", type: type_of(([integer; 1])::zero()) }]), idx: [1] },
+        struct { rt: reflect_pkg::Type, idx: [integer] } { rt: struct_of([reflect_pkg::StructField { name: "XX", type: type_of(([integer; 2])::zero()) }, reflect_pkg::StructField { name: "YY", type: type_of("") }, reflect_pkg::StructField { name: "ZZ", type: type_of(([integer; 2])::zero()) }]), idx: [1] },
+        struct { rt: reflect_pkg::Type, idx: [integer] } { rt: struct_of([reflect_pkg::StructField { name: "XX", type: type_of(0 as int64) }, reflect_pkg::StructField { name: "YY", type: type_of(0 as byte) }, reflect_pkg::StructField { name: "ZZ", type: type_of("") }]), idx: [2] },
+        struct { rt: reflect_pkg::Type, idx: [integer] } { rt: struct_of([reflect_pkg::StructField { name: "XX", type: type_of(0 as int64) }, reflect_pkg::StructField { name: "YY", type: type_of(0 as int64) }, reflect_pkg::StructField { name: "ZZ", type: type_of("") }, reflect_pkg::StructField { name: "AA", type: type_of(([int64; 1])::zero()) }]), idx: [2] }
     ]
     for table in tests {
         let v1 = new(table.rt).elem()
@@ -6308,7 +5678,6 @@ export function test_struct_of_generic_alg(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_struct_of_direct_iface reflect.TestStructOfDirectIface
 export function test_struct_of_direct_iface(mutable t: &testing::T) {
     {
         struct T {
@@ -6317,7 +5686,7 @@ export function test_struct_of_direct_iface(mutable t: &testing::T) {
         let mutable i1 = zero(type_of(T {})).interface()
         let v1 = value_of(&i1).elem()
         let p1 = v1.interface_data()[1]
-        let mutable i2 = zero(struct_of([reflect::StructField { name: "X", type: array_of(1, type_of(nil as &int8)) }])).interface()
+        let mutable i2 = zero(struct_of([reflect_pkg::StructField { name: "X", type: array_of(1, type_of(nil as &int8)) }])).interface()
         let v2 = value_of(&i2).elem()
         let p2 = v2.interface_data()[1]
         if p1 != 0 {
@@ -6334,7 +5703,7 @@ export function test_struct_of_direct_iface(mutable t: &testing::T) {
         let mutable i1 = zero(type_of(T {})).interface()
         let v1 = value_of(&i1).elem()
         let p1 = v1.interface_data()[1]
-        let mutable i2 = zero(struct_of([reflect::StructField { name: "X", type: array_of(0, type_of(nil as &int8)) }])).interface()
+        let mutable i2 = zero(struct_of([reflect_pkg::StructField { name: "X", type: array_of(0, type_of(nil as &int8)) }])).interface()
         let v2 = value_of(&i2).elem()
         let p2 = v2.interface_data()[1]
         if p1 == 0 {
@@ -6378,7 +5747,6 @@ export function (mutable p: &SettablePointer).set(v: integer) {
     *p.settable_field = v
 }
 
-//x:linkname test_struct_of_with_interface reflect.TestStructOfWithInterface
 export function test_struct_of_with_interface(mutable t: &testing::T) {
     const WANT = 42
     interface Iface {
@@ -6387,12 +5755,12 @@ export function test_struct_of_with_interface(mutable t: &testing::T) {
     interface IfaceSet {
         function set(_: integer)
     }
-    let tests: [struct { name: string, typ: Type, val: Value, impl: boolean }] = [struct { name: string, typ: reflect::Type, val: reflect::Value, impl: boolean } {
+    let tests: [struct { name: string, typ: Type, val: Value, impl: boolean }] = [struct { name: string, typ: reflect_pkg::Type, val: reflect_pkg::Value, impl: boolean } {
         name: "StructI",
         typ: type_of(WANT as StructI),
         val: value_of(WANT as StructI),
         impl: true,
-    }, struct { name: string, typ: reflect::Type, val: reflect::Value, impl: boolean } {
+    }, struct { name: string, typ: reflect_pkg::Type, val: reflect_pkg::Value, impl: boolean } {
         name: "StructI",
         typ: pointer_to(type_of(WANT as StructI)),
         val: value_of(function() -> any {
@@ -6400,7 +5768,7 @@ export function test_struct_of_with_interface(mutable t: &testing::T) {
             return &v
         }()),
         impl: true,
-    }, struct { name: string, typ: reflect::Type, val: reflect::Value, impl: boolean } {
+    }, struct { name: string, typ: reflect_pkg::Type, val: reflect_pkg::Value, impl: boolean } {
         name: "StructIPtr",
         typ: pointer_to(type_of(WANT as StructIPtr)),
         val: value_of(function() -> any {
@@ -6408,7 +5776,7 @@ export function test_struct_of_with_interface(mutable t: &testing::T) {
             return &v
         }()),
         impl: true,
-    }, struct { name: string, typ: reflect::Type, val: reflect::Value, impl: boolean } {
+    }, struct { name: string, typ: reflect_pkg::Type, val: reflect_pkg::Value, impl: boolean } {
         name: "StructIPtr",
         typ: type_of(WANT as StructIPtr),
         val: value_of(WANT as StructIPtr),
@@ -6416,8 +5784,9 @@ export function test_struct_of_with_interface(mutable t: &testing::T) {
     }]
     for (i, table) in tests {
         {
-            let mutable j = 0
-            while j < 2 {
+            let mutable j_iter_4 = 0
+            while j_iter_4 < 2 {
+                let mutable j = j_iter_4
                 let mutable fields: [StructField] = nil
                 if j == 1 {
                     fields = fields.appending(StructField { name: "Dummy", pkg_path: "", type: type_of(0 as integer) })
@@ -6435,7 +5804,7 @@ export function test_struct_of_with_interface(mutable t: &testing::T) {
                         }()
                         _ = struct_of(fields)
                     }()
-                    j += 1
+                    j_iter_4 += 1
                     continue
                 }
                 let rt = struct_of(fields)
@@ -6449,80 +5818,77 @@ export function test_struct_of_with_interface(mutable t: &testing::T) {
                         } else {
                             t.errorf("test-%d-%d: type=%v should NOT implement Iface\n", i, j, table.typ)
                         }
-                        j += 1
+                        j_iter_4 += 1
                         continue
                     }
                 }
                 if not table.impl {
-                    j += 1
+                    j_iter_4 += 1
                     continue
                 }
                 let v = (assert_as<Iface>(rv.interface())).get()
                 if v != WANT {
                     t.errorf("test-%d-%d: x.Get()=%v. want=%v\n", i, j, v, WANT)
                 }
-                let fct = rv.method_by_name("Get")
+                let fct = rv.method_by_name("get")
                 let out = fct.call(nil)
                 if not deep_equal(out[0].interface(), WANT) {
                     t.errorf("test-%d-%d: x.Get()=%v. want=%v\n", i, j, out[0].interface(), WANT)
                 }
-                j += 1
+                j_iter_4 += 1
             }
         }
     }
-    let mutable fields: [StructField] = [reflect::StructField { name: "StructIPtr", anonymous: true, type: pointer_to(type_of(WANT as StructIPtr)) }]
+    let mutable fields: [StructField] = [reflect_pkg::StructField { name: "StructIPtr", anonymous: true, type: pointer_to(type_of(WANT as StructIPtr)) }]
     let mutable rt = struct_of(fields)
     let mutable rv = new(rt).elem()
     should_panic("", function() {
         (assert_as<IfaceSet>(rv.interface())).set(WANT)
     })
-    fields = [reflect::StructField { name: "SettableStruct", anonymous: true, type: pointer_to(type_of(SettableStruct {})) }]
+    fields = [reflect_pkg::StructField { name: "SettableStruct", anonymous: true, type: pointer_to(type_of(SettableStruct {})) }]
     rt = struct_of(fields)
     rv = new(rt).elem()
     should_panic("", function() {
         (assert_as<IfaceSet>(rv.interface())).set(WANT)
     })
-    fields = [reflect::StructField { name: "SettableStruct", anonymous: true, type: pointer_to(type_of(SettableStruct {})) }, reflect::StructField { name: "EmptyStruct", anonymous: true, type: struct_of(nil) }]
+    fields = [reflect_pkg::StructField { name: "SettableStruct", anonymous: true, type: pointer_to(type_of(SettableStruct {})) }, reflect_pkg::StructField { name: "EmptyStruct", anonymous: true, type: struct_of(nil) }]
     should_panic("", function() {
         struct_of(fields)
     })
-    fields = [reflect::StructField { name: "SettablePointer", anonymous: true, type: type_of(SettablePointer {}) }, reflect::StructField { name: "EmptyStruct", anonymous: true, type: struct_of(nil) }]
+    fields = [reflect_pkg::StructField { name: "SettablePointer", anonymous: true, type: type_of(SettablePointer {}) }, reflect_pkg::StructField { name: "EmptyStruct", anonymous: true, type: struct_of(nil) }]
     should_panic("", function() {
         struct_of(fields)
     })
 }
 
-//x:linkname test_struct_of_too_many_fields reflect.TestStructOfTooManyFields
 export function test_struct_of_too_many_fields(mutable t: &testing::T) {
-    let tt = struct_of([reflect::StructField { name: "Time", type: type_of(time::Time {}), anonymous: true }])
+    let tt = struct_of([reflect_pkg::StructField { name: "Time", type: type_of(time::Time {}), anonymous: true }])
     {
-        let (_, present) = tt.method_by_name("After")
+        let (_, present) = tt.method_by_name("after")
         if not present {
             t.errorf("Expected method `After` to be found")
         }
     }
 }
 
-//x:linkname test_struct_of_different_pkg_path reflect.TestStructOfDifferentPkgPath
 export function test_struct_of_different_pkg_path(t: &testing::T) {
-    let fields: [StructField] = [reflect::StructField { name: "f1", pkg_path: "p1", type: type_of(0 as integer) }, reflect::StructField { name: "f2", pkg_path: "p2", type: type_of(0 as integer) }]
+    let fields: [StructField] = [reflect_pkg::StructField { name: "f1", pkg_path: "p1", type: type_of(0 as integer) }, reflect_pkg::StructField { name: "f2", pkg_path: "p2", type: type_of(0 as integer) }]
     should_panic("different PkgPath", function() {
         struct_of(fields)
     })
 }
 
-//x:linkname test_struct_of_too_large reflect.TestStructOfTooLarge
 export function test_struct_of_too_large(mutable t: &testing::T) {
     let t1 = type_of(0 as byte)
     let t2 = type_of(0 as int16)
     let t4 = type_of(0 as int32)
     let t0 = array_of(0, t1)
-    let big_type = struct_of([reflect::StructField { name: "F1", type: array_of((~(0 as uintptr) >> 1) as integer, t1) }, reflect::StructField { name: "F2", type: array_of(((~(0 as uintptr) >> 1) - 1) as integer, t1) }])
+    let big_type = struct_of([reflect_pkg::StructField { name: "F1", type: array_of((~(0 as uintptr) >> 1) as integer, t1) }, reflect_pkg::StructField { name: "F2", type: array_of(((~(0 as uintptr) >> 1) - 1) as integer, t1) }])
     struct Test {
         should_panic: boolean,
         fields: [StructField],
     }
-    let tests = ([Test; 5]) { Test { should_panic: false, fields: [reflect::StructField { name: "F1", type: big_type }, reflect::StructField { name: "F2", type: array_of(2, t1) }] }, Test { should_panic: true, fields: [reflect::StructField { name: "F1", type: big_type }, reflect::StructField { name: "F2", type: array_of(3, t1) }] }, Test { should_panic: true, fields: [reflect::StructField { name: "F1", type: big_type }, reflect::StructField { name: "F2", type: t4 }] }, Test { should_panic: true, fields: [reflect::StructField { name: "F1", type: big_type }, reflect::StructField { name: "F2", type: array_of(2, t1) }, reflect::StructField { name: "F3", type: t0 }] }, Test { should_panic: true, fields: [reflect::StructField { name: "F1", type: t2 }, reflect::StructField { name: "F2", type: big_type }] } }
+    let tests = ([Test; 5]) { Test { should_panic: false, fields: [reflect_pkg::StructField { name: "F1", type: big_type }, reflect_pkg::StructField { name: "F2", type: array_of(2, t1) }] }, Test { should_panic: true, fields: [reflect_pkg::StructField { name: "F1", type: big_type }, reflect_pkg::StructField { name: "F2", type: array_of(3, t1) }] }, Test { should_panic: true, fields: [reflect_pkg::StructField { name: "F1", type: big_type }, reflect_pkg::StructField { name: "F2", type: t4 }] }, Test { should_panic: true, fields: [reflect_pkg::StructField { name: "F1", type: big_type }, reflect_pkg::StructField { name: "F2", type: array_of(2, t1) }, reflect_pkg::StructField { name: "F3", type: t0 }] }, Test { should_panic: true, fields: [reflect_pkg::StructField { name: "F1", type: t2 }, reflect_pkg::StructField { name: "F2", type: big_type }] } }
     for (i, tt) in tests {
         function() {
             defer function() {
@@ -6548,9 +5914,8 @@ export function test_struct_of_too_large(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_struct_of_anonymous reflect.TestStructOfAnonymous
 export function test_struct_of_anonymous(mutable t: &testing::T) {
-    let s: any = struct { export d1: D1 } {}
+    let s: any = struct { export D1 } {}
     let f = type_of(s).field(0)
     let ds = struct_of([f])
     let st = type_of(s)
@@ -6558,10 +5923,9 @@ export function test_struct_of_anonymous(mutable t: &testing::T) {
     if st != dt.type() {
         t.errorf("StructOf returned %s, want %s", dt.type(), st)
     }
-    _ = assert_as<struct { export d1: D1 }>(dt.interface())
+    _ = assert_as<struct { export D1 }>(dt.interface())
 }
 
-//x:linkname test_chan_of reflect.TestChanOf
 export function test_chan_of(mutable t: &testing::T) {
     // check construction and use of type not in binary
     type T = string
@@ -6582,8 +5946,8 @@ export function test_chan_of(mutable t: &testing::T) {
     // check that type already in binary is found
     type T1 = integer
     check_same_type(t, chan_of(BOTH_DIR, type_of(1 as T1)), nil as Channel<T1>)
-    let left: Channel<Channel<T>> = nil
-    let right: Channel<Channel<T>> = nil
+    let left: Channel<in Channel<T>> = nil
+    let right: Channel<Channel<out T>> = nil
     let t_left = chan_of(SEND_DIR, chan_of(BOTH_DIR, type_of("" as T)))
     let t_right = chan_of(BOTH_DIR, chan_of(RECV_DIR, type_of("" as T)))
     if t_left != type_of(left) {
@@ -6594,7 +5958,6 @@ export function test_chan_of(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_chan_of_dir reflect.TestChanOfDir
 export function test_chan_of_dir(mutable t: &testing::T) {
     // check construction and use of type not in binary
     type T = string
@@ -6602,8 +5965,8 @@ export function test_chan_of_dir(mutable t: &testing::T) {
     let cst = chan_of(SEND_DIR, type_of("" as T))
     // check that type already in binary is found
     type T1 = integer
-    check_same_type(t, chan_of(RECV_DIR, type_of(1 as T1)), nil as Channel<T1>)
-    check_same_type(t, chan_of(SEND_DIR, type_of(1 as T1)), nil as Channel<T1>)
+    check_same_type(t, chan_of(RECV_DIR, type_of(1 as T1)), nil as Channel<out T1>)
+    check_same_type(t, chan_of(SEND_DIR, type_of(1 as T1)), nil as Channel<in T1>)
     if crt.chan_dir().string() != "<-chan" {
         t.errorf("chan dir: have %q, want %q", crt.chan_dir().string(), "<-chan")
     }
@@ -6612,7 +5975,6 @@ export function test_chan_of_dir(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_chan_of_gc reflect.TestChanOfGC
 export function test_chan_of_gc(mutable t: &testing::T) {
     type T = &uintptr
     let tt = type_of(nil as T)
@@ -6658,7 +6020,6 @@ export function test_chan_of_gc(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_map_of reflect.TestMapOf
 export function test_map_of(mutable t: &testing::T) {
     // check construction and use of type not in binary
     type K = string
@@ -6678,7 +6039,6 @@ export function test_map_of(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_map_of_gc_keys reflect.TestMapOfGCKeys
 export function test_map_of_gc_keys(mutable t: &testing::T) {
     type T = &uintptr
     let tt = type_of(nil as T)
@@ -6723,7 +6083,6 @@ export function test_map_of_gc_keys(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_map_of_gc_big_key reflect.TestMapOfGCBigKey
 // Test assignment and access to a map with keys larger than word size.
 export function test_map_of_gc_big_key(mutable t: &testing::T) {
     struct KV {
@@ -6755,7 +6114,6 @@ export function test_map_of_gc_big_key(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_map_of_gc_values reflect.TestMapOfGCValues
 export function test_map_of_gc_values(mutable t: &testing::T) {
     type T = &uintptr
     let tt = type_of(nil as T)
@@ -6800,7 +6158,6 @@ export function test_map_of_gc_values(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_typelinks_sorted reflect.TestTypelinksSorted
 export function test_typelinks_sorted(mutable t: &testing::T) {
     let mutable last: string = ""
     for (i, n) in type_links() {
@@ -6811,7 +6168,6 @@ export function test_typelinks_sorted(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_func_of reflect.TestFuncOf
 export function test_func_of(mutable t: &testing::T) {
     // check construction and use of type not in binary
     type K = string
@@ -6840,11 +6196,11 @@ export function test_func_of(mutable t: &testing::T) {
     // check that types already in binary are found
     type T1 = integer
     let test_cases: [struct { in: [Type], out: [Type], variadic: boolean, want: any }] = [
-        struct { in: [reflect::Type], out: [reflect::Type], variadic: boolean, want: any } { in: [type_of(0 as T1)], want: nil as (T1) -> unit },
-        struct { in: [reflect::Type], out: [reflect::Type], variadic: boolean, want: any } { in: [type_of(0 as integer)], want: nil as (integer) -> unit },
-        struct { in: [reflect::Type], out: [reflect::Type], variadic: boolean, want: any } { in: [slice_of(type_of(0 as integer))], variadic: true, want: nil as ([integer]) -> unit },
-        struct { in: [reflect::Type], out: [reflect::Type], variadic: boolean, want: any } { in: [type_of(0 as integer)], out: [type_of(false)], want: nil as (integer) -> boolean },
-        struct { in: [reflect::Type], out: [reflect::Type], variadic: boolean, want: any } { in: [type_of(0 as integer)], out: [type_of(false), type_of("")], want: nil as (integer) -> (boolean, string) }
+        struct { in: [reflect_pkg::Type], out: [reflect_pkg::Type], variadic: boolean, want: any } { in: [type_of(0 as T1)], want: nil as (T1) -> unit },
+        struct { in: [reflect_pkg::Type], out: [reflect_pkg::Type], variadic: boolean, want: any } { in: [type_of(0 as integer)], want: nil as (integer) -> unit },
+        struct { in: [reflect_pkg::Type], out: [reflect_pkg::Type], variadic: boolean, want: any } { in: [slice_of(type_of(0 as integer))], variadic: true, want: nil as ([integer]...) -> unit },
+        struct { in: [reflect_pkg::Type], out: [reflect_pkg::Type], variadic: boolean, want: any } { in: [type_of(0 as integer)], out: [type_of(false)], want: nil as (integer) -> boolean },
+        struct { in: [reflect_pkg::Type], out: [reflect_pkg::Type], variadic: boolean, want: any } { in: [type_of(0 as integer)], out: [type_of(false), type_of("")], want: nil as (integer) -> (boolean, string) }
     ]
     for tt in test_cases {
         check_same_type(t, func_of(tt.in, tt.out, tt.variadic), tt.want)
@@ -6949,7 +6305,6 @@ export type R23 = R21
 
 export type R24 = R21
 
-//x:linkname test_embed reflect.TestEmbed
 export function test_embed(mutable t: &testing::T) {
     let typ = type_of(R0 {})
     let (f, ok) = typ.field_by_name("X")
@@ -6958,7 +6313,6 @@ export function test_embed(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_allocs_interface_big reflect.TestAllocsInterfaceBig
 export function test_allocs_interface_big(mutable t: &testing::T) {
     if testing::short() {
         t.skip("skipping malloc count in short mode")
@@ -6974,7 +6328,6 @@ export function test_allocs_interface_big(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_allocs_interface_small reflect.TestAllocsInterfaceSmall
 export function test_allocs_interface_small(mutable t: &testing::T) {
     if testing::short() {
         t.skip("skipping malloc count in short mode")
@@ -7043,7 +6396,7 @@ export function (mutable x: &Exhaustive).next() -> boolean {
     }
     x.pos = 0
     if x.last == nil {
-        x.last = []
+        x.last = ([Choice])::with_length(0)
         return true
     }
     {
@@ -7077,30 +6430,26 @@ export function (mutable x: &Exhaustive).maybe() -> boolean {
     return x.choose(2) == 1
 }
 
-//x:linkname gc_func reflect.GCFunc
 export function gc_func(args: [Value]) -> [Value] {
     runtime::gc()
-    return []
+    return ([Value])::with_length(0)
 }
 
-//x:linkname test_reflect_func_traceback reflect.TestReflectFuncTraceback
 export function test_reflect_func_traceback(t: &testing::T) {
     let f = make_func(type_of(function() {
     }), gc_func)
-    f.call([])
+    f.call(([Value])::with_length(0))
 }
 
-//x:linkname test_reflect_method_traceback reflect.TestReflectMethodTraceback
 export function test_reflect_method_traceback(mutable t: &testing::T) {
     let p = Point { x: 3, y: 4 }
-    let m = value_of(p).method_by_name("GCMethod")
+    let m = value_of(p).method_by_name("gc_method")
     let i = value_of(m.interface()).call([value_of(5)])[0].int()
     if i != 8 {
         t.errorf("Call returned %d; want 8", i)
     }
 }
 
-//x:linkname test_small_zero reflect.TestSmallZero
 export function test_small_zero(mutable t: &testing::T) {
     type T = [byte; 10]
     let typ = type_of(T::zero())
@@ -7114,7 +6463,6 @@ export function test_small_zero(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_big_zero reflect.TestBigZero
 export function test_big_zero(mutable t: &testing::T) {
     const SIZE = 1 << 10
     let v: [byte; SIZE] = ([byte; 1024])::zero()
@@ -7130,7 +6478,6 @@ export function test_big_zero(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_zero_set reflect.TestZeroSet
 export function test_zero_set(mutable t: &testing::T) {
     type T = [byte; 16]
     struct S {
@@ -7140,18 +6487,17 @@ export function test_zero_set(mutable t: &testing::T) {
     }
     let mutable v = S { a: 0xaaaaaaaaaaaaaaaa, t: T { 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9 }, b: 0xbbbbbbbbbbbbbbbb }
     value_of(&v).elem().field(1).set(zero(type_of(T::zero())))
-    if v != S { a: 0xaaaaaaaaaaaaaaaa, b: 0xbbbbbbbbbbbbbbbb } {
+    if v != (S { a: 0xaaaaaaaaaaaaaaaa, b: 0xbbbbbbbbbbbbbbbb }) {
         t.fatalf("Setting a field to a Zero value didn't work")
     }
 }
 
-//x:linkname test_field_by_index_nil reflect.TestFieldByIndexNil
 export function test_field_by_index_nil(mutable t: &testing::T) {
     struct P {
         export f: integer,
     }
     struct T {
-        export p: &P,
+        export &P,
     }
     let v = value_of(T {})
     v.field_by_name("P")
@@ -7165,7 +6511,7 @@ export function test_field_by_index_nil(mutable t: &testing::T) {
             }
         }
     }()
-    v.field_by_name("F")
+    v.field_by_name("f")
     t.fatalf("did not panic")
 }
 
@@ -7190,7 +6536,6 @@ export function (mutable pi: &Inner).m() {
     pi.p2 = pi as unsafe::Pointer as uintptr
 }
 
-//x:linkname test_call_method_jump reflect.TestCallMethodJump
 export function test_call_method_jump(t: &testing::T) {
     *call_gc = true
     let mutable p = &Outer { inner: &Inner {} }
@@ -7199,7 +6544,6 @@ export function test_call_method_jump(t: &testing::T) {
     *call_gc = false
 }
 
-//x:linkname test_call_arg_live reflect.TestCallArgLive
 export function test_call_arg_live(mutable t: &testing::T) {
     struct T {
         export x: &string,
@@ -7220,7 +6564,6 @@ export function test_call_arg_live(mutable t: &testing::T) {
     *call_gc = false
 }
 
-//x:linkname test_make_func_stack_copy reflect.TestMakeFuncStackCopy
 export function test_make_func_stack_copy(mutable t: &testing::T) {
     let target = function(in: [Value]) -> [Value] {
         runtime::gc()
@@ -7236,7 +6579,6 @@ export function test_make_func_stack_copy(mutable t: &testing::T) {
     }
 }
 
-//x:linkname use_stack reflect.useStack
 // use about n KB of stack
 function use_stack(n: integer) {
     if n == 0 {
@@ -7251,7 +6593,6 @@ export struct Impl {}
 export function (Impl).f() {
 }
 
-//x:linkname test_value_string reflect.TestValueString
 export function test_value_string(mutable t: &testing::T) {
     let rv = value_of(Impl {})
     if rv.string() != "<reflect_test.Impl Value>" {
@@ -7263,7 +6604,6 @@ export function test_value_string(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_invalid reflect.TestInvalid
 export function test_invalid(mutable t: &testing::T) {
     // Used to have inconsistency between IsValid() and Kind() != Invalid.
     struct T {
@@ -7279,7 +6619,6 @@ export function test_invalid(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_large reflect.TestLarge
 // Issue 8917.
 export function test_large(t: &testing::T) {
     let fv = value_of(function(_: [&byte; 256]) {
@@ -7287,17 +6626,14 @@ export function test_large(t: &testing::T) {
     fv.call([value_of(([&byte; 256])::zero())])
 }
 
-//x:linkname field_index_recover reflect.fieldIndexRecover
-function field_index_recover(t: Type, i: integer) -> any {
-    let mutable recovered: any = nil
+function field_index_recover(t: Type, i: integer) -> (mutable recovered: any) {
     defer function() {
         recovered = recover()
     }()
     t.field(i)
-    return recovered
+    return
 }
 
-//x:linkname test_type_field_out_of_range_panic reflect.TestTypeFieldOutOfRangePanic
 // Issue 15046.
 export function test_type_field_out_of_range_panic(mutable t: &testing::T) {
     let typ = type_of(struct { export x: integer } { x: 10 })
@@ -7316,7 +6652,6 @@ export function test_type_field_out_of_range_panic(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_type_field_read_only reflect.TestTypeFieldReadOnly
 export function test_type_field_read_only(mutable t: &testing::T) {
     if runtime::GOOS == "js" or runtime::GOOS == "wasip1" {
         t.skip("test does not fault on GOOS=js")
@@ -7329,7 +6664,6 @@ export function test_type_field_read_only(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_call_gc reflect.TestCallGC
 // Issue 9179.
 export function test_call_gc(t: &testing::T) {
     let f = function(a: string, b: string, c: string, d: string, e: string) {
@@ -7343,7 +6677,6 @@ export function test_call_gc(t: &testing::T) {
     f2("four", "five5", "six666", "seven77", "eight888")
 }
 
-//x:linkname test_keep_func_live reflect.TestKeepFuncLive
 // Issue 18635 (function version).
 export function test_keep_func_live(t: &testing::T) {
     let typ = type_of(function(i: integer) {
@@ -7375,7 +6708,6 @@ export function (i: UnExportedFirst).φ_exported() {
 function (i: UnExportedFirst).unexported() {
 }
 
-//x:linkname test_method_by_name_un_exported_first reflect.TestMethodByNameUnExportedFirst
 // Issue 21177
 export function test_method_by_name_un_exported_first(mutable t: &testing::T) {
     defer function() {
@@ -7384,9 +6716,9 @@ export function test_method_by_name_un_exported_first(mutable t: &testing::T) {
         }
     }()
     let typ = type_of(0 as UnExportedFirst)
-    let (m, _) = typ.method_by_name("ΦExported")
-    if m.name != "ΦExported" {
-        t.errorf("got %s, expected ΦExported", m.name)
+    let (m, _) = typ.method_by_name("φ_exported")
+    if m.name != "φ_exported" {
+        t.errorf("got %s, expected φ_exported", m.name)
     }
 }
 
@@ -7396,16 +6728,15 @@ export struct KeepMethodLive {}
 export function (k: KeepMethodLive).method1(i: integer) {
     clobber()
     if i > 0 {
-        (assert_as<(integer) -> unit>(value_of(k).method_by_name("Method2").interface()))(i - 1)
+        (assert_as<(integer) -> unit>(value_of(k).method_by_name("method2").interface()))(i - 1)
     }
 }
 
 export function (k: KeepMethodLive).method2(i: integer) {
     clobber()
-    (assert_as<(integer) -> unit>(value_of(k).method_by_name("Method1").interface()))(i)
+    (assert_as<(integer) -> unit>(value_of(k).method_by_name("method1").interface()))(i)
 }
 
-//x:linkname test_keep_method_live reflect.TestKeepMethodLive
 export function test_keep_method_live(t: &testing::T) {
     KeepMethodLive {}.method1(10)
 }
@@ -7430,7 +6761,6 @@ function clobber() {
     runtime::gc()
 }
 
-//x:linkname test_func_layout reflect.TestFuncLayout
 export function test_func_layout(mutable t: &testing::T) {
     let align = function(x: uintptr) -> uintptr {
         return (x + goarch::PTR_SIZE - 1) & ~((goarch::PTR_SIZE - 1) as uintptr)
@@ -7509,8 +6839,8 @@ export function test_func_layout(mutable t: &testing::T) {
         size: goarch::PTR_SIZE,
         argsize: goarch::PTR_SIZE,
         ret_offset: goarch::PTR_SIZE,
-        stack: [],
-        gc: [],
+        stack: ([byte])::with_length(0),
+        gc: ([byte])::with_length(0),
     }, Test {
         typ: value_of(function() -> uintptr {
             return 0
@@ -7518,8 +6848,8 @@ export function test_func_layout(mutable t: &testing::T) {
         size: goarch::PTR_SIZE,
         argsize: 0,
         ret_offset: 0,
-        stack: [],
-        gc: [],
+        stack: ([byte])::with_length(0),
+        gc: ([byte])::with_length(0),
     }, Test {
         rcvr: value_of(0 as uintptr).type(),
         typ: value_of(function(a: uintptr) {
@@ -7566,7 +6896,6 @@ export function test_func_layout(mutable t: &testing::T) {
     }
 }
 
-//x:linkname trim_bitmap reflect.trimBitmap
 // trim_bitmap removes trailing 0 elements from b and returns the result.
 function trim_bitmap(mutable b: [byte]) -> [byte] {
     while b.length() > 0 and b[b.length() - 1] == 0 {
@@ -7575,7 +6904,6 @@ function trim_bitmap(mutable b: [byte]) -> [byte] {
     return b
 }
 
-//x:linkname verify_gc_bits reflect.verifyGCBits
 function verify_gc_bits(mutable t: &testing::T, typ: Type, mutable bits: [byte]) {
     let heap_bits = gc_bits(new(typ).interface())
     bits = trim_bitmap(bits)
@@ -7586,7 +6914,6 @@ function verify_gc_bits(mutable t: &testing::T, typ: Type, mutable bits: [byte])
     t.errorf("line %d: heapBits incorrect for %v\nhave %v\nwant %v", line, typ, heap_bits, bits)
 }
 
-//x:linkname verify_gc_bits_slice reflect.verifyGCBitsSlice
 function verify_gc_bits_slice(mutable t: &testing::T, typ: Type, cap: integer, mutable bits: [byte]) {
     let val = make_slice(typ, 0, cap)
     let data = new_at(typ.elem(), val.unsafe_pointer())
@@ -7624,26 +6951,20 @@ export struct Xscalarptr {
 }
 
 export struct Xbigptrscalar {
-    _pad0: [&byte; 100],
-    _pad1: [uintptr; 100],
+    _: [&byte; 100],
+    _: [uintptr; 100],
 }
 
-//x:linkname tscalar reflect.Tscalar
 export let mutable tscalar: Type
 
-//x:linkname tint64 reflect.Tint64
 export let mutable tint64: Type
 
-//x:linkname tptr reflect.Tptr
 export let mutable tptr: Type
 
-//x:linkname tscalarptr reflect.Tscalarptr
 export let mutable tscalarptr: Type
 
-//x:linkname tptrscalar reflect.Tptrscalar
 export let mutable tptrscalar: Type
 
-//x:linkname tbigptrscalar reflect.Tbigptrscalar
 export let mutable tbigptrscalar: Type
 
 function init() {
@@ -7669,8 +6990,8 @@ function init() {
         byte: &byte,
     }
     struct Bigptrscalar {
-        _pad0: [&byte; 100],
-        _pad1: [uintptr; 100],
+        _: [&byte; 100],
+        _: [uintptr; 100],
     }
     type Int64 = int64
     tscalar = type_of(Scalar {})
@@ -7681,9 +7002,8 @@ function init() {
     tbigptrscalar = type_of(Bigptrscalar {})
 }
 
-let empty: [byte] = []
+let empty = ([byte])::with_length(0)
 
-//x:linkname test_gc_bits reflect.TestGCBits
 export function test_gc_bits(t: &testing::T) {
     verify_gc_bits(t, type_of(nil as &byte), [1])
     verify_gc_bits(t, type_of(Xscalar {}), empty)
@@ -7720,31 +7040,31 @@ export function test_gc_bits(t: &testing::T) {
     verify_gc_bits(t, array_of(2, array_of(10000, tptrscalar)), rep(2 * 10000, lit(1, 0)))
     verify_gc_bits(t, type_of(([Xbigptrscalar; 4])::zero()), join(rep(3, join(rep(100, lit(1)), rep(100, lit(0)))), rep(100, lit(1))))
     verify_gc_bits(t, array_of(4, tbigptrscalar), join(rep(3, join(rep(100, lit(1)), rep(100, lit(0)))), rep(100, lit(1))))
-    verify_gc_bits_slice(t, type_of(nil as [Xptr]), 0, empty)
+    verify_gc_bits_slice(t, type_of(([Xptr])::with_length(0)), 0, empty)
     verify_gc_bits_slice(t, slice_of(tptr), 0, empty)
-    verify_gc_bits_slice(t, type_of(nil as [Xptrscalar]), 1, lit(1))
+    verify_gc_bits_slice(t, type_of(([Xptrscalar])::with_length(0)), 1, lit(1))
     verify_gc_bits_slice(t, slice_of(tptrscalar), 1, lit(1))
-    verify_gc_bits_slice(t, type_of(nil as [Xscalar]), 2, lit(0))
+    verify_gc_bits_slice(t, type_of(([Xscalar])::with_length(0)), 2, lit(0))
     verify_gc_bits_slice(t, slice_of(tscalar), 2, lit(0))
-    verify_gc_bits_slice(t, type_of(nil as [Xscalar]), 10000, lit(0))
+    verify_gc_bits_slice(t, type_of(([Xscalar])::with_length(0)), 10000, lit(0))
     verify_gc_bits_slice(t, slice_of(tscalar), 10000, lit(0))
-    verify_gc_bits_slice(t, type_of(nil as [Xptr]), 2, lit(1))
+    verify_gc_bits_slice(t, type_of(([Xptr])::with_length(0)), 2, lit(1))
     verify_gc_bits_slice(t, slice_of(tptr), 2, lit(1))
-    verify_gc_bits_slice(t, type_of(nil as [Xptr]), 10000, lit(1))
+    verify_gc_bits_slice(t, type_of(([Xptr])::with_length(0)), 10000, lit(1))
     verify_gc_bits_slice(t, slice_of(tptr), 10000, lit(1))
-    verify_gc_bits_slice(t, type_of(nil as [Xscalarptr]), 2, lit(0, 1))
+    verify_gc_bits_slice(t, type_of(([Xscalarptr])::with_length(0)), 2, lit(0, 1))
     verify_gc_bits_slice(t, slice_of(tscalarptr), 2, lit(0, 1))
-    verify_gc_bits_slice(t, type_of(nil as [Xscalarptr]), 10000, lit(0, 1))
+    verify_gc_bits_slice(t, type_of(([Xscalarptr])::with_length(0)), 10000, lit(0, 1))
     verify_gc_bits_slice(t, slice_of(tscalarptr), 10000, lit(0, 1))
-    verify_gc_bits_slice(t, type_of(nil as [Xptrscalar]), 2, lit(1, 0))
+    verify_gc_bits_slice(t, type_of(([Xptrscalar])::with_length(0)), 2, lit(1, 0))
     verify_gc_bits_slice(t, slice_of(tptrscalar), 2, lit(1, 0))
-    verify_gc_bits_slice(t, type_of(nil as [Xptrscalar]), 10000, lit(1, 0))
+    verify_gc_bits_slice(t, type_of(([Xptrscalar])::with_length(0)), 10000, lit(1, 0))
     verify_gc_bits_slice(t, slice_of(tptrscalar), 10000, lit(1, 0))
-    verify_gc_bits_slice(t, type_of(nil as [[Xptrscalar; 10000]]), 1, rep(10000, lit(1, 0)))
+    verify_gc_bits_slice(t, type_of(([[Xptrscalar; 10000]])::with_length(0)), 1, rep(10000, lit(1, 0)))
     verify_gc_bits_slice(t, slice_of(array_of(10000, tptrscalar)), 1, rep(10000, lit(1, 0)))
-    verify_gc_bits_slice(t, type_of(nil as [[Xptrscalar; 10000]]), 2, rep(10000, lit(1, 0)))
+    verify_gc_bits_slice(t, type_of(([[Xptrscalar; 10000]])::with_length(0)), 2, rep(10000, lit(1, 0)))
     verify_gc_bits_slice(t, slice_of(array_of(10000, tptrscalar)), 2, rep(10000, lit(1, 0)))
-    verify_gc_bits_slice(t, type_of(nil as [Xbigptrscalar]), 4, join(rep(100, lit(1)), rep(100, lit(0))))
+    verify_gc_bits_slice(t, type_of(([Xbigptrscalar])::with_length(0)), 4, join(rep(100, lit(1)), rep(100, lit(0))))
     verify_gc_bits_slice(t, slice_of(tbigptrscalar), 4, join(rep(100, lit(1)), rep(100, lit(0))))
     verify_gc_bits(t, type_of(nil as Channel<[Xscalar; 100]>), lit(1))
     verify_gc_bits(t, chan_of(BOTH_DIR, array_of(100, tscalar)), lit(1))
@@ -7770,13 +7090,12 @@ function lit(x: [byte]...) -> [byte] {
     return x
 }
 
-//x:linkname test_type_of_type_of reflect.TestTypeOfTypeOf
 export function test_type_of_type_of(mutable t: &testing::T) {
     let check = function(name: string, typ: Type) {
         {
             let underlying = type_of(typ).string()
-            if underlying != "*reflect.rtype" {
-                t.errorf("%v returned %v, not *reflect.rtype", name, underlying)
+            if underlying != "*reflect.Rtype" {
+                t.errorf("%v returned %v, not *reflect.Rtype", name, underlying)
             }
         }
     }
@@ -7793,16 +7112,15 @@ export function test_type_of_type_of(mutable t: &testing::T) {
 }
 
 export struct XM {
-    _boolean: boolean,
+    _: boolean,
 }
 
 export function (&XM).string() -> string {
     return ""
 }
 
-//x:linkname test_ptr_to_methods reflect.TestPtrToMethods
 export function test_ptr_to_methods(mutable t: &testing::T) {
-    let y = struct { export xm: XM } {}
+    let y = struct { export XM } {}
     let yp = new(type_of(y)).interface()
     let (_, ok) = try_as<fmt::Stringer>(yp)
     if not ok {
@@ -7810,7 +7128,6 @@ export function test_ptr_to_methods(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_map_alloc reflect.TestMapAlloc
 export function test_map_alloc(mutable t: &testing::T) {
     if asan::ENABLED {
         t.skip("test allocates more with -asan; see #70079")
@@ -7843,7 +7160,6 @@ export function test_map_alloc(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_chan_alloc reflect.TestChanAlloc
 export function test_chan_alloc(mutable t: &testing::T) {
     if asan::ENABLED {
         t.skip("test allocates more with -asan; see #70079")
@@ -7866,7 +7182,6 @@ struct NameTest {
     want: string,
 }
 
-//x:linkname name_tests reflect.nameTests
 let name_tests: [NameTest] = [
     NameTest { v: nil as &int32, want: "int32" }, NameTest { v: nil as &D1, want: "D1" },
     NameTest { v: nil as &[D1], want: "" }, NameTest { v: nil as &Channel<D1>, want: "" },
@@ -7876,7 +7191,6 @@ let name_tests: [NameTest] = [
     NameTest { v: nil as &TheNameOfThisTypeIsExactly255BytesLongSoWhenTheCompilerPrependsTheReflectTestPackageNameAndExtraStarTheLinkerRuntimeAndReflectPackagesWillHaveToCorrectlyDecodeTheSecondLengthByte0123456789_0123456789_0123456789_0123456789_0123456789_012345678, want: "TheNameOfThisTypeIsExactly255BytesLongSoWhenTheCompilerPrependsTheReflectTestPackageNameAndExtraStarTheLinkerRuntimeAndReflectPackagesWillHaveToCorrectlyDecodeTheSecondLengthByte0123456789_0123456789_0123456789_0123456789_0123456789_012345678" }
 ]
 
-//x:linkname test_names reflect.TestNames
 export function test_names(mutable t: &testing::T) {
     for test in name_tests {
         let typ = type_of(test.v).elem()
@@ -7889,15 +7203,14 @@ export function test_names(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_exported reflect.TestExported
 export function test_exported(mutable t: &testing::T) {
     struct ΦExported {}
-    struct ΦUnexported {}
+    struct φUnexported {}
     type BigP = &Big
     type P_1 = integer
-    type P = &P_1
-    type P2 = P
-    type P3 = P
+    type p_inner = &P_1
+    type P2 = p_inner
+    type p3_inner = p_inner
     struct ExportTest {
         v: any,
         want: boolean,
@@ -7907,9 +7220,9 @@ export function test_exported(mutable t: &testing::T) {
         ExportTest { v: Big {}, want: false }, ExportTest { v: nil as &Big, want: false },
         ExportTest { v: nil as BigP, want: true }, ExportTest { v: nil as &BigP, want: true },
         ExportTest { v: ΦExported {}, want: true },
-        ExportTest { v: ΦUnexported {}, want: false }, ExportTest { v: 0 as P_1, want: true },
-        ExportTest { v: nil as P, want: false }, ExportTest { v: nil as P2, want: true },
-        ExportTest { v: nil as P3, want: false }
+        ExportTest { v: φUnexported {}, want: false }, ExportTest { v: 0 as P_1, want: true },
+        ExportTest { v: nil as p_inner, want: false }, ExportTest { v: nil as P2, want: true },
+        ExportTest { v: nil as p3_inner, want: false }
     ]
     for (i, test) in export_tests {
         let typ = type_of(test.v)
@@ -7922,7 +7235,6 @@ export function test_exported(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_type_strings reflect.TestTypeStrings
 export function test_type_strings(mutable t: &testing::T) {
     struct StringTest {
         typ: Type,
@@ -7941,12 +7253,12 @@ export function test_type_strings(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_offset_lock reflect.TestOffsetLock
 export function test_offset_lock(t: &testing::T) {
     let mutable wg = sync::WaitGroup {}
     {
-        let mutable i = 0
-        while i < 4 {
+        let mutable i_iter_5 = 0
+        while i_iter_5 < 4 {
+            let mutable i = i_iter_5
             wg.add(1)
             concurrently { function() {
                 {
@@ -7958,13 +7270,12 @@ export function test_offset_lock(t: &testing::T) {
                 }
                 wg.done()
             }() }
-            i += 1
+            i_iter_5 += 1
         }
     }
     wg.wait()
 }
 
-//x:linkname test_swapper reflect.TestSwapper
 export function test_swapper(mutable t: &testing::T) {
     type I = integer
     let mutable a: I = 0
@@ -8035,13 +7346,12 @@ export function test_swapper(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_unaddressable_field reflect.TestUnaddressableField
 // test_unaddressable_field tests that the reflect package will not allow
 // a type from another package to be used as a named type with an
 // unexported field.
 // This ensures that unexported fields cannot be modified by other packages.
 export function test_unaddressable_field(t: &testing::T) {
-    let b: Buffer = any::zero()
+    let b: Buffer = reflect_pkg::Buffer {}
     let mutable local_buffer = struct { buf: [byte] } {}
     let lv = value_of(&local_buffer).elem()
     let rv = value_of(b)
@@ -8067,7 +7377,6 @@ export struct Talias2 {
     export tint2: Tint2,
 }
 
-//x:linkname test_alias_names reflect.TestAliasNames
 export function test_alias_names(mutable t: &testing::T) {
     let t1 = Talias1 { byte: 1, uint8: 2, int: 3, int32: 4, rune: 5 }
     let mutable out = fmt::sprintf("%#v", t1)
@@ -8077,13 +7386,12 @@ export function test_alias_names(mutable t: &testing::T) {
     }
     let t2 = Talias2 { tint: 1, tint2: 2 }
     out = fmt::sprintf("%#v", t2)
-    want = "reflect_test.Talias2{Tint:1, Tint2:2}"
+    want = "reflect_test.Talias2{tint:1, tint2:2}"
     if out != want {
         t.errorf("Talias2 print:\nhave: %s\nwant: %s", out, want)
     }
 }
 
-//x:linkname test_issue22031 reflect.TestIssue22031
 export function test_issue22031(mutable t: &testing::T) {
     type S = [struct { export c: integer }]
     struct T1 {
@@ -8092,7 +7400,7 @@ export function test_issue22031(mutable t: &testing::T) {
     struct T2 {
         f: S,
     }
-    let tests: [Value] = [value_of(T1 { s: [struct { export c: integer } {}] }).field(0).index(0).field(0), value_of(T2 { f: [struct { export c: integer } {}] }).field(0).index(0).field(0)]
+    let tests: [Value] = [value_of(T1 { s: S { struct { export c: integer } {} } }).field(0).index(0).field(0), value_of(T2 { f: S { struct { export c: integer } {} } }).field(0).index(0).field(0)]
     for (i, test) in tests {
         if test.can_set() {
             t.errorf("%d: CanSet: got true, want false", i)
@@ -8109,7 +7417,6 @@ function (i: NonExportedFirst).nonexported() -> integer {
     panic("wrong")
 }
 
-//x:linkname test_issue22073 reflect.TestIssue22073
 export function test_issue22073(mutable t: &testing::T) {
     let m = value_of(0 as NonExportedFirst).method(0)
     {
@@ -8121,9 +7428,8 @@ export function test_issue22073(mutable t: &testing::T) {
     m.call(nil)
 }
 
-//x:linkname test_map_iter_non_empty_map reflect.TestMapIterNonEmptyMap
 export function test_map_iter_non_empty_map(mutable t: &testing::T) {
-    let m = { "one": 1, "two": 2, "three": 3 }
+    let m: {string: integer} = { "one": 1, "two": 2, "three": 3 }
     let iter = value_of(m).map_range()
     {
         let got = iterate_to_string(iter)
@@ -8134,7 +7440,6 @@ export function test_map_iter_non_empty_map(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_map_iter_nil_map reflect.TestMapIterNilMap
 export function test_map_iter_nil_map(mutable t: &testing::T) {
     let m: {string: integer} = nil
     let iter = value_of(m).map_range()
@@ -8147,7 +7452,6 @@ export function test_map_iter_nil_map(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_map_iter_reset reflect.TestMapIterReset
 export function test_map_iter_reset(mutable t: &testing::T) {
     let mutable iter = &MapIter {}
     function() {
@@ -8157,7 +7461,7 @@ export function test_map_iter_reset(mutable t: &testing::T) {
         iter.next()
         t.error("Next did not panic")
     }()
-    let m = { "one": 1, "two": 2, "three": 3 }
+    let m: {string: integer} = { "one": 1, "two": 2, "three": 3 }
     iter.reset(value_of(m))
     {
         let got = iterate_to_string(iter)
@@ -8174,7 +7478,7 @@ export function test_map_iter_reset(mutable t: &testing::T) {
         iter.next()
         t.error("Next did not panic")
     }()
-    let m2 = { 1: "one", 2: "two", 3: "three" }
+    let m2: {integer: string} = { 1: "one", 2: "two", 3: "three" }
     iter.reset(value_of(m2))
     {
         let got = iterate_to_string(iter)
@@ -8183,7 +7487,7 @@ export function test_map_iter_reset(mutable t: &testing::T) {
             t.errorf("iterator returned %s (after sorting), want %s", got, want)
         }
     }
-    let m3 = { 1 << 0: 1 << 1, 1 << 1: 1 << 2, 1 << 2: 1 << 3 }
+    let m3: {uint64: uint64} = { 1 << 0: 1 << 1, 1 << 1: 1 << 2, 1 << 2: 1 << 3 }
     let kv = new(type_of(0 as uint64)).elem()
     {
         let mutable i = 0
@@ -8215,7 +7519,6 @@ export function test_map_iter_reset(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_map_iter_safety reflect.TestMapIterSafety
 export function test_map_iter_safety(mutable t: &testing::T) {
     function() {
         defer function() {
@@ -8278,7 +7581,6 @@ export function test_map_iter_safety(mutable t: &testing::T) {
     }()
 }
 
-//x:linkname test_map_iter_next reflect.TestMapIterNext
 export function test_map_iter_next(mutable t: &testing::T) {
     let mutable m = ({string: integer})::new()
     let iter = value_of(m).map_range()
@@ -8292,9 +7594,8 @@ export function test_map_iter_next(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_map_iter_delete0 reflect.TestMapIterDelete0
 export function test_map_iter_delete0(mutable t: &testing::T) {
-    let m = { "one": 1, "two": 2, "three": 3 }
+    let m: {string: integer} = { "one": 1, "two": 2, "three": 3 }
     let iter = value_of(m).map_range()
     m.remove("one")
     m.remove("two")
@@ -8308,9 +7609,8 @@ export function test_map_iter_delete0(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_map_iter_delete1 reflect.TestMapIterDelete1
 export function test_map_iter_delete1(mutable t: &testing::T) {
-    let m = { "one": 1, "two": 2, "three": 3 }
+    let m: {string: integer} = { "one": 1, "two": 2, "three": 3 }
     let mutable iter = value_of(m).map_range()
     let mutable got: [string] = nil
     while iter.next() {
@@ -8324,7 +7624,6 @@ export function test_map_iter_delete1(mutable t: &testing::T) {
     }
 }
 
-//x:linkname iterate_to_string reflect.iterateToString
 // iterate_to_string returns the set of elements
 // returned by an iterator in readable form.
 function iterate_to_string(mutable it: &MapIter) -> string {
@@ -8337,23 +7636,21 @@ function iterate_to_string(mutable it: &MapIter) -> string {
     return "[" + strings::join(got, ", ") + "]"
 }
 
-//x:linkname test_convertible_to reflect.TestConvertibleTo
 export function test_convertible_to(mutable t: &testing::T) {
     let t1 = value_of(example1::MyStruct {}).type()
     let t2 = value_of(example2::MyStruct {}).type()
     if t1.convertible_to(t2) {
         t.fatalf("(%s).ConvertibleTo(%s) = true, want false", t1, t2)
     }
-    let t3 = value_of(nil as [example1::MyStruct]).type()
-    let t4 = value_of(nil as [example2::MyStruct]).type()
+    let t3 = value_of(([example1::MyStruct])::with_length(0)).type()
+    let t4 = value_of(([example2::MyStruct])::with_length(0)).type()
     if t3.convertible_to(t4) {
         t.fatalf("(%s).ConvertibleTo(%s) = true, want false", t3, t4)
     }
 }
 
-//x:linkname test_set_iter reflect.TestSetIter
 export function test_set_iter(mutable t: &testing::T) {
-    let data = { "foo": 1, "bar": 2, "baz": 3 }
+    let data: {string: integer} = { "foo": 1, "bar": 2, "baz": 3 }
     let mutable m = value_of(data)
     let mutable i = m.map_range()
     let k = new(type_of("")).elem()
@@ -8381,10 +7678,10 @@ export function test_set_iter(mutable t: &testing::T) {
     })
     i.reset(m)
     i.next()
-    should_panic("Value.SetIterKey using unaddressable value", function() {
+    should_panic("Value.set_iter_key using unaddressable value", function() {
         value_of("").set_iter_key(i)
     })
-    should_panic("Value.SetIterValue using unaddressable value", function() {
+    should_panic("Value.set_iter_value using unaddressable value", function() {
         value_of(0).set_iter_value(i)
     })
     should_panic("value of type string is not assignable to type int", function() {
@@ -8408,7 +7705,7 @@ export function test_set_iter(mutable t: &testing::T) {
     }
     let mutable a = 88
     let mutable b = 99
-    let pp = { &a: &b }
+    let pp: {&integer: &integer} = { &a: &b }
     i = value_of(pp).map_range()
     i.next()
     y.set_iter_key(i)
@@ -8427,8 +7724,9 @@ export function test_set_iter(mutable t: &testing::T) {
     }
     m = value_of(struct { m: {string: integer} } { m: data }).field(0)
     {
-        let mutable iter = m.map_range()
-        while iter.next() {
+        let mutable iter_iter_6 = m.map_range()
+        while iter_iter_6.next() {
+            let mutable iter = iter_iter_6
             should_panic("using value obtained using unexported field", function() {
                 k.set_iter_key(iter)
             })
@@ -8439,7 +7737,6 @@ export function test_set_iter(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_method_call_value_code_ptr reflect.TestMethodCallValueCodePtr
 export function test_method_call_value_code_ptr(mutable t: &testing::T) {
     let m = value_of(Point {}).method(1)
     let want = method_value_call_code_ptr()
@@ -8461,7 +7758,6 @@ export struct A {}
 
 export struct B<T> {}
 
-//x:linkname test_issue50208 reflect.TestIssue50208
 export function test_issue50208(mutable t: &testing::T) {
     let want1 = "B[reflect_test.A]"
     {
@@ -8479,7 +7775,6 @@ export function test_issue50208(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_negative_kind_string reflect.TestNegativeKindString
 export function test_negative_kind_string(mutable t: &testing::T) {
     let x = -1
     let s = (x as Kind).string()
@@ -8493,7 +7788,6 @@ type NamedBool = boolean
 
 type NamedBytes = [byte]
 
-//x:linkname test_value_cap reflect.TestValue_Cap
 export function test_value_cap(mutable t: &testing::T) {
     let mutable a = &([integer; 3]) { 1, 2, 3 }
     let mutable v = value_of(a)
@@ -8505,8 +7799,7 @@ export function test_value_cap(mutable t: &testing::T) {
     if v.cap() != a.capacity() {
         t.errorf("Cap = %d want %d", v.cap(), a.capacity())
     }
-    let get_error = function(f: () -> unit) -> string {
-        let mutable error_str: string = ""
+    let get_error = function(f: () -> unit) -> (mutable error_str: string) {
         defer function() {
             let e = recover()
             {
@@ -8517,7 +7810,7 @@ export function test_value_cap(mutable t: &testing::T) {
             }
         }()
         f()
-        return error_str
+        return
     }
     let e = get_error(function() {
         let ptr: &integer = nil
@@ -8529,7 +7822,6 @@ export function test_value_cap(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_value_len reflect.TestValue_Len
 export function test_value_len(mutable t: &testing::T) {
     let mutable a = &([integer; 3]) { 1, 2, 3 }
     let mutable v = value_of(a)
@@ -8541,8 +7833,7 @@ export function test_value_len(mutable t: &testing::T) {
     if v.len() != a.length() {
         t.errorf("Len = %d want %d", v.len(), a.length())
     }
-    let get_error = function(f: () -> unit) -> string {
-        let mutable error_str: string = ""
+    let get_error = function(f: () -> unit) -> (mutable error_str: string) {
         defer function() {
             let e = recover()
             {
@@ -8553,7 +7844,7 @@ export function test_value_len(mutable t: &testing::T) {
             }
         }()
         f()
-        return error_str
+        return
     }
     let e = get_error(function() {
         let ptr: &integer = nil
@@ -8565,7 +7856,6 @@ export function test_value_len(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_value_comparable reflect.TestValue_Comparable
 export function test_value_comparable(mutable t: &testing::T) {
     let mutable a: integer = 0
     let mutable s: [integer] = nil
@@ -8575,38 +7865,38 @@ export function test_value_comparable(mutable t: &testing::T) {
     let mutable i_array_false: any = ([any; 2]) { 1, ({integer: integer})::new() }
     let mutable i_array_true: any = ([any; 2]) { 1, struct { export i: any } { i: 1 } }
     let testcases: [struct { value: Value, comparable: boolean, deref: boolean }] = [
-        struct { value: reflect::Value, comparable: boolean, deref: boolean } { value: value_of(&i_nil), comparable: true, deref: true },
-        struct { value: reflect::Value, comparable: boolean, deref: boolean } { value: value_of(32), comparable: true, deref: false },
-        struct { value: reflect::Value, comparable: boolean, deref: boolean } { value: value_of(1 as int8), comparable: true, deref: false },
-        struct { value: reflect::Value, comparable: boolean, deref: boolean } { value: value_of(1 as int16), comparable: true, deref: false },
-        struct { value: reflect::Value, comparable: boolean, deref: boolean } { value: value_of(1 as int32), comparable: true, deref: false },
-        struct { value: reflect::Value, comparable: boolean, deref: boolean } { value: value_of(1 as int64), comparable: true, deref: false },
-        struct { value: reflect::Value, comparable: boolean, deref: boolean } { value: value_of(1 as uint8), comparable: true, deref: false },
-        struct { value: reflect::Value, comparable: boolean, deref: boolean } { value: value_of(1 as uint16), comparable: true, deref: false },
-        struct { value: reflect::Value, comparable: boolean, deref: boolean } { value: value_of(1 as uint32), comparable: true, deref: false },
-        struct { value: reflect::Value, comparable: boolean, deref: boolean } { value: value_of(1 as uint64), comparable: true, deref: false },
-        struct { value: reflect::Value, comparable: boolean, deref: boolean } { value: value_of(1 as float32), comparable: true, deref: false },
-        struct { value: reflect::Value, comparable: boolean, deref: boolean } { value: value_of(1 as float), comparable: true, deref: false },
-        struct { value: reflect::Value, comparable: boolean, deref: boolean } { value: value_of(complex(1 as float32, 1 as float32)), comparable: true, deref: false },
-        struct { value: reflect::Value, comparable: boolean, deref: boolean } { value: value_of(complex(1 as float, 1 as float)), comparable: true, deref: false },
-        struct { value: reflect::Value, comparable: boolean, deref: boolean } { value: value_of("abc"), comparable: true, deref: false },
-        struct { value: reflect::Value, comparable: boolean, deref: boolean } { value: value_of(true), comparable: true, deref: false },
-        struct { value: reflect::Value, comparable: boolean, deref: boolean } { value: value_of(({integer: integer})::new()), comparable: false, deref: false },
-        struct { value: reflect::Value, comparable: boolean, deref: boolean } { value: value_of(nil as [integer]), comparable: false, deref: false },
-        struct { value: reflect::Value, comparable: boolean, deref: boolean } { value: Value {}, comparable: false, deref: false },
-        struct { value: reflect::Value, comparable: boolean, deref: boolean } { value: value_of(&a), comparable: true, deref: false },
-        struct { value: reflect::Value, comparable: boolean, deref: boolean } { value: value_of(&s), comparable: true, deref: false },
-        struct { value: reflect::Value, comparable: boolean, deref: boolean } { value: value_of(&i), comparable: true, deref: true },
-        struct { value: reflect::Value, comparable: boolean, deref: boolean } { value: value_of(&i_slice), comparable: false, deref: true },
-        struct { value: reflect::Value, comparable: boolean, deref: boolean } { value: value_of(([integer; 2])::zero()), comparable: true, deref: false },
-        struct { value: reflect::Value, comparable: boolean, deref: boolean } { value: value_of(([{integer: integer}; 2])::zero()), comparable: false, deref: false },
-        struct { value: reflect::Value, comparable: boolean, deref: boolean } { value: value_of(([() -> unit; 0])::zero()), comparable: false, deref: false },
-        struct { value: reflect::Value, comparable: boolean, deref: boolean } { value: value_of(([struct { export i: any }; 2]) { struct { export i: any } { i: 1 }, struct { export i: any } { i: 1 } }), comparable: true, deref: false },
-        struct { value: reflect::Value, comparable: boolean, deref: boolean } { value: value_of(([struct { export i: any }; 2]) { struct { export i: any } { i: nil as [integer] }, struct { export i: any } { i: 1 } }), comparable: false, deref: false },
-        struct { value: reflect::Value, comparable: boolean, deref: boolean } { value: value_of(([any; 2]) { 1, struct { export i: integer } { i: 1 } }), comparable: true, deref: false },
-        struct { value: reflect::Value, comparable: boolean, deref: boolean } { value: value_of(([any; 2]) { ([any; 1]) { ({integer: integer})::new() }, struct { export i: integer } { i: 1 } }), comparable: false, deref: false },
-        struct { value: reflect::Value, comparable: boolean, deref: boolean } { value: value_of(&i_array_false), comparable: false, deref: true },
-        struct { value: reflect::Value, comparable: boolean, deref: boolean } { value: value_of(&i_array_true), comparable: true, deref: true }
+        struct { value: reflect_pkg::Value, comparable: boolean, deref: boolean } { value: value_of(&i_nil), comparable: true, deref: true },
+        struct { value: reflect_pkg::Value, comparable: boolean, deref: boolean } { value: value_of(32), comparable: true, deref: false },
+        struct { value: reflect_pkg::Value, comparable: boolean, deref: boolean } { value: value_of(1 as int8), comparable: true, deref: false },
+        struct { value: reflect_pkg::Value, comparable: boolean, deref: boolean } { value: value_of(1 as int16), comparable: true, deref: false },
+        struct { value: reflect_pkg::Value, comparable: boolean, deref: boolean } { value: value_of(1 as int32), comparable: true, deref: false },
+        struct { value: reflect_pkg::Value, comparable: boolean, deref: boolean } { value: value_of(1 as int64), comparable: true, deref: false },
+        struct { value: reflect_pkg::Value, comparable: boolean, deref: boolean } { value: value_of(1 as uint8), comparable: true, deref: false },
+        struct { value: reflect_pkg::Value, comparable: boolean, deref: boolean } { value: value_of(1 as uint16), comparable: true, deref: false },
+        struct { value: reflect_pkg::Value, comparable: boolean, deref: boolean } { value: value_of(1 as uint32), comparable: true, deref: false },
+        struct { value: reflect_pkg::Value, comparable: boolean, deref: boolean } { value: value_of(1 as uint64), comparable: true, deref: false },
+        struct { value: reflect_pkg::Value, comparable: boolean, deref: boolean } { value: value_of(1 as float32), comparable: true, deref: false },
+        struct { value: reflect_pkg::Value, comparable: boolean, deref: boolean } { value: value_of(1 as float), comparable: true, deref: false },
+        struct { value: reflect_pkg::Value, comparable: boolean, deref: boolean } { value: value_of(complex(1 as float32, 1 as float32)), comparable: true, deref: false },
+        struct { value: reflect_pkg::Value, comparable: boolean, deref: boolean } { value: value_of(complex(1 as float, 1 as float)), comparable: true, deref: false },
+        struct { value: reflect_pkg::Value, comparable: boolean, deref: boolean } { value: value_of("abc"), comparable: true, deref: false },
+        struct { value: reflect_pkg::Value, comparable: boolean, deref: boolean } { value: value_of(true), comparable: true, deref: false },
+        struct { value: reflect_pkg::Value, comparable: boolean, deref: boolean } { value: value_of(({integer: integer})::new()), comparable: false, deref: false },
+        struct { value: reflect_pkg::Value, comparable: boolean, deref: boolean } { value: value_of(([integer])::with_length(0)), comparable: false, deref: false },
+        struct { value: reflect_pkg::Value, comparable: boolean, deref: boolean } { value: Value {}, comparable: false, deref: false },
+        struct { value: reflect_pkg::Value, comparable: boolean, deref: boolean } { value: value_of(&a), comparable: true, deref: false },
+        struct { value: reflect_pkg::Value, comparable: boolean, deref: boolean } { value: value_of(&s), comparable: true, deref: false },
+        struct { value: reflect_pkg::Value, comparable: boolean, deref: boolean } { value: value_of(&i), comparable: true, deref: true },
+        struct { value: reflect_pkg::Value, comparable: boolean, deref: boolean } { value: value_of(&i_slice), comparable: false, deref: true },
+        struct { value: reflect_pkg::Value, comparable: boolean, deref: boolean } { value: value_of(([integer; 2])::zero()), comparable: true, deref: false },
+        struct { value: reflect_pkg::Value, comparable: boolean, deref: boolean } { value: value_of(([{integer: integer}; 2])::zero()), comparable: false, deref: false },
+        struct { value: reflect_pkg::Value, comparable: boolean, deref: boolean } { value: value_of(([() -> unit; 0])::zero()), comparable: false, deref: false },
+        struct { value: reflect_pkg::Value, comparable: boolean, deref: boolean } { value: value_of(([struct { export i: any }; 2]) { struct { export i: any } { i: 1 }, struct { export i: any } { i: 1 } }), comparable: true, deref: false },
+        struct { value: reflect_pkg::Value, comparable: boolean, deref: boolean } { value: value_of(([struct { export i: any }; 2]) { struct { export i: any } { i: ([integer])::with_length(0) }, struct { export i: any } { i: 1 } }), comparable: false, deref: false },
+        struct { value: reflect_pkg::Value, comparable: boolean, deref: boolean } { value: value_of(([any; 2]) { 1, struct { export i: integer } { i: 1 } }), comparable: true, deref: false },
+        struct { value: reflect_pkg::Value, comparable: boolean, deref: boolean } { value: value_of(([any; 2]) { ([any; 1]) { ({integer: integer})::new() }, struct { export i: integer } { i: 1 } }), comparable: false, deref: false },
+        struct { value: reflect_pkg::Value, comparable: boolean, deref: boolean } { value: value_of(&i_array_false), comparable: false, deref: true },
+        struct { value: reflect_pkg::Value, comparable: boolean, deref: boolean } { value: value_of(&i_array_true), comparable: true, deref: true }
     ]
     for cas in testcases {
         let mutable v = cas.value
@@ -8628,19 +7918,14 @@ export struct ValueEqualTest {
     u_deref: boolean,
 }
 
-//x:linkname equal_i reflect.equalI
 let mutable equal_i: any = 1
 
-//x:linkname equal_slice reflect.equalSlice
 let equal_slice: any = ([integer]) { 1 }
 
-//x:linkname nil_interface reflect.nilInterface
 let mutable nil_interface: any
 
-//x:linkname map_interface reflect.mapInterface
 let map_interface: any = ({integer: integer})::new()
 
-//x:linkname value_equal_tests reflect.valueEqualTests
 let value_equal_tests: [ValueEqualTest] = [ValueEqualTest { v: Value {}, u: Value {}, eq: true, v_deref: false, u_deref: false }, ValueEqualTest { v: true, u: true, eq: true, v_deref: false, u_deref: false }, ValueEqualTest { v: 1, u: 1, eq: true, v_deref: false, u_deref: false }, ValueEqualTest { v: 1 as int8, u: 1 as int8, eq: true, v_deref: false, u_deref: false }, ValueEqualTest { v: 1 as int16, u: 1 as int16, eq: true, v_deref: false, u_deref: false }, ValueEqualTest { v: 1 as int32, u: 1 as int32, eq: true, v_deref: false, u_deref: false }, ValueEqualTest { v: 1 as int64, u: 1 as int64, eq: true, v_deref: false, u_deref: false }, ValueEqualTest { v: 1 as uint, u: 1 as uint, eq: true, v_deref: false, u_deref: false }, ValueEqualTest { v: 1 as uint8, u: 1 as uint8, eq: true, v_deref: false, u_deref: false }, ValueEqualTest { v: 1 as uint16, u: 1 as uint16, eq: true, v_deref: false, u_deref: false }, ValueEqualTest { v: 1 as uint32, u: 1 as uint32, eq: true, v_deref: false, u_deref: false }, ValueEqualTest { v: 1 as uint64, u: 1 as uint64, eq: true, v_deref: false, u_deref: false }, ValueEqualTest { v: 1 as float32, u: 1 as float32, eq: true, v_deref: false, u_deref: false }, ValueEqualTest { v: 1 as float, u: 1 as float, eq: true, v_deref: false, u_deref: false }, ValueEqualTest { v: complex(1, 1), u: complex(1, 1), eq: true, v_deref: false, u_deref: false }, ValueEqualTest { v: (1 + 1i) as complex64, u: (1 + 1i) as complex64, eq: true, v_deref: false, u_deref: false }, ValueEqualTest { v: function() {
 }, u: nil, eq: false, v_deref: false, u_deref: false }, ValueEqualTest { v: &equal_i, u: 1, eq: true, v_deref: true, u_deref: false }, ValueEqualTest { v: nil as Channel<integer>, u: nil, eq: false, v_deref: false, u_deref: false }, ValueEqualTest { v: nil as Channel<integer>, u: nil as Channel<integer>, eq: true, v_deref: false, u_deref: false }, ValueEqualTest { v: &equal_i, u: &equal_i, eq: true, v_deref: false, u_deref: false }, ValueEqualTest {
     v: struct { i: integer } { i: 1 },
@@ -8656,11 +7941,10 @@ let value_equal_tests: [ValueEqualTest] = [ValueEqualTest { v: Value {}, u: Valu
     u_deref: false,
 }, ValueEqualTest { v: &nil_interface, u: &nil_interface, eq: true, v_deref: true, u_deref: true }, ValueEqualTest { v: 1, u: value_of(struct { i: integer } { i: 1 }).field(0), eq: true, v_deref: false, u_deref: false }]
 
-//x:linkname test_value_equal reflect.TestValue_Equal
 export function test_value_equal(mutable t: &testing::T) {
     for test in value_equal_tests {
-        let mutable v: Value = reflect::Value {}
-        let mutable u: Value = reflect::Value {}
+        let mutable v: Value = reflect_pkg::Value {}
+        let mutable u: Value = reflect_pkg::Value {}
         {
             let (vv, ok) = try_as<Value>(test.v)
             if ok {
@@ -8692,11 +7976,10 @@ export function test_value_equal(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_value_equal_non_comparable reflect.TestValue_EqualNonComparable
 export function test_value_equal_non_comparable(mutable t: &testing::T) {
     let invalid = Value {}
-    let values: [Value] = [value_of(nil as [integer]), value_of(nil as [integer]), value_of(nil as {integer: integer}), value_of(({integer: integer})::new()), value_of(nil as () -> unit), value_of(function() {
-    }), value_of(NonComparableStruct {}), value_of(([{integer: integer}; 0])::zero()), value_of(([() -> unit; 0])::zero()), value_of(([struct { export i: any }; 1]) { struct { export i: any } { i: nil as [integer] } }), value_of(([any; 1]) { ([any; 1]) { ({integer: integer})::new() } })]
+    let values: [Value] = [value_of(nil as [integer]), value_of(([integer])::with_length(0)), value_of(nil as {integer: integer}), value_of(({integer: integer})::new()), value_of(nil as () -> unit), value_of(function() {
+    }), value_of(NonComparableStruct {}), value_of(([{integer: integer}; 0])::zero()), value_of(([() -> unit; 0])::zero()), value_of(([struct { export i: any }; 1]) { struct { export i: any } { i: ([integer])::with_length(0) } }), value_of(([any; 1]) { ([any; 1]) { ({integer: integer})::new() } })]
     for value in values {
         should_panic("are not comparable", function() {
             value.equal(value)
@@ -8710,7 +7993,6 @@ export function test_value_equal_non_comparable(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_init_func_types reflect.TestInitFuncTypes
 export function test_init_func_types(t: &testing::T) {
     let n = 100
     let mutable wg = sync::WaitGroup {}
@@ -8720,7 +8002,7 @@ export function test_init_func_types(t: &testing::T) {
         while i < n {
             concurrently { function() {
                 defer wg.done()
-                let ip_t = type_of(nil as net::IP)
+                let ip_t = type_of(net::IP::with_length(0))
                 for _ in ip_t.methods() {
                 }
             }() }
@@ -8730,7 +8012,6 @@ export function test_init_func_types(t: &testing::T) {
     wg.wait()
 }
 
-//x:linkname test_clear reflect.TestClear
 export function test_clear(mutable t: &testing::T) {
     let mutable m = ({string: any})::with_capacity(value_tests.length())
     for tt in value_tests {
@@ -8763,7 +8044,7 @@ export function test_clear(mutable t: &testing::T) {
         })
         return true
     }
-    let tests: [struct { name: string, value: Value, test_func: (Value) -> boolean }] = [struct { name: string, value: reflect::Value, test_func: (reflect::Value) -> boolean } { name: "map", value: value_of(m), test_func: map_test_fn }, struct { name: string, value: reflect::Value, test_func: (reflect::Value) -> boolean } { name: "slice no pointer", value: value_of(([integer]) { 1, 2, 3, 4, 5 }), test_func: slice_test_fn }, struct { name: string, value: reflect::Value, test_func: (reflect::Value) -> boolean } { name: "slice has pointer", value: value_of(s), test_func: slice_test_fn }, struct { name: string, value: reflect::Value, test_func: (reflect::Value) -> boolean } { name: "non-map/slice", value: value_of(1), test_func: panic_test_fn }]
+    let tests: [struct { name: string, value: Value, test_func: (Value) -> boolean }] = [struct { name: string, value: reflect_pkg::Value, test_func: (reflect_pkg::Value) -> boolean } { name: "map", value: value_of(m), test_func: map_test_fn }, struct { name: string, value: reflect_pkg::Value, test_func: (reflect_pkg::Value) -> boolean } { name: "slice no pointer", value: value_of(([integer]) { 1, 2, 3, 4, 5 }), test_func: slice_test_fn }, struct { name: string, value: reflect_pkg::Value, test_func: (reflect_pkg::Value) -> boolean } { name: "slice has pointer", value: value_of(s), test_func: slice_test_fn }, struct { name: string, value: reflect_pkg::Value, test_func: (reflect_pkg::Value) -> boolean } { name: "non-map/slice", value: value_of(1), test_func: panic_test_fn }]
     for tc in tests {
         t.run(tc.name, function(mutable t: &testing::T) {
             t.parallel()
@@ -8774,7 +8055,6 @@ export function test_clear(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_value_pointer_and_unsafe_pointer reflect.TestValuePointerAndUnsafePointer
 export function test_value_pointer_and_unsafe_pointer(mutable t: &testing::T) {
     let ptr = &integer::zero()
     let mutable ch = Channel<integer>::new()
@@ -8785,13 +8065,13 @@ export function test_value_pointer_and_unsafe_pointer(mutable t: &testing::T) {
     }
     let s = "foo"
     let tests: [struct { name: string, val: Value, want_unsafe_pointer: unsafe::Pointer }] = [
-        struct { name: string, val: reflect::Value, want_unsafe_pointer: unsafe::Pointer } { name: "pointer", val: value_of(ptr), want_unsafe_pointer: ptr as unsafe::Pointer },
-        struct { name: string, val: reflect::Value, want_unsafe_pointer: unsafe::Pointer } { name: "channel", val: value_of(ch), want_unsafe_pointer: *((&ch) as unsafe::Pointer as &unsafe::Pointer) },
-        struct { name: string, val: reflect::Value, want_unsafe_pointer: unsafe::Pointer } { name: "map", val: value_of(m), want_unsafe_pointer: *((&m) as unsafe::Pointer as &unsafe::Pointer) },
-        struct { name: string, val: reflect::Value, want_unsafe_pointer: unsafe::Pointer } { name: "unsafe.Pointer", val: value_of(unsafe_ptr), want_unsafe_pointer: unsafe_ptr },
-        struct { name: string, val: reflect::Value, want_unsafe_pointer: unsafe::Pointer } { name: "function", val: value_of(fn), want_unsafe_pointer: **((&fn) as unsafe::Pointer as &&unsafe::Pointer) },
-        struct { name: string, val: reflect::Value, want_unsafe_pointer: unsafe::Pointer } { name: "slice", val: value_of(slice), want_unsafe_pointer: unsafe::slice_data(slice) as unsafe::Pointer },
-        struct { name: string, val: reflect::Value, want_unsafe_pointer: unsafe::Pointer } { name: "string", val: value_of(s), want_unsafe_pointer: unsafe::string_data(s) as unsafe::Pointer }
+        struct { name: string, val: reflect_pkg::Value, want_unsafe_pointer: unsafe::Pointer } { name: "pointer", val: value_of(ptr), want_unsafe_pointer: ptr as unsafe::Pointer },
+        struct { name: string, val: reflect_pkg::Value, want_unsafe_pointer: unsafe::Pointer } { name: "channel", val: value_of(ch), want_unsafe_pointer: *((&ch) as unsafe::Pointer as &unsafe::Pointer) },
+        struct { name: string, val: reflect_pkg::Value, want_unsafe_pointer: unsafe::Pointer } { name: "map", val: value_of(m), want_unsafe_pointer: *((&m) as unsafe::Pointer as &unsafe::Pointer) },
+        struct { name: string, val: reflect_pkg::Value, want_unsafe_pointer: unsafe::Pointer } { name: "unsafe.Pointer", val: value_of(unsafe_ptr), want_unsafe_pointer: unsafe_ptr },
+        struct { name: string, val: reflect_pkg::Value, want_unsafe_pointer: unsafe::Pointer } { name: "function", val: value_of(fn), want_unsafe_pointer: **((&fn) as unsafe::Pointer as &&unsafe::Pointer) },
+        struct { name: string, val: reflect_pkg::Value, want_unsafe_pointer: unsafe::Pointer } { name: "slice", val: value_of(slice), want_unsafe_pointer: unsafe::slice_data(slice) as unsafe::Pointer },
+        struct { name: string, val: reflect_pkg::Value, want_unsafe_pointer: unsafe::Pointer } { name: "string", val: value_of(s), want_unsafe_pointer: unsafe::string_data(s) as unsafe::Pointer }
     ]
     for tc in tests {
         t.run(tc.name, function(mutable t: &testing::T) {
@@ -8811,7 +8091,6 @@ export function test_value_pointer_and_unsafe_pointer(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_slice_at reflect.TestSliceAt
 // Test cases copied from ../../test/unsafebuiltins.go
 export function test_slice_at(mutable t: &testing::T) {
     const MAX_UINTPTR = 1 << (8 * unsafe::sizeof(0 as uintptr))
@@ -8848,7 +8127,6 @@ export function test_slice_at(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_map_of_key_update reflect.TestMapOfKeyUpdate
 // Test that maps created with MapOf properly updates keys on overwrite as
 // expected (i.e., it sets the key update flag in the map).
 // This test is based on runtime.TestNegativeZero.
@@ -8870,7 +8148,6 @@ export function test_map_of_key_update(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_map_of_key_panic reflect.TestMapOfKeyPanic
 // Test that maps created with MapOf properly panic on unhashable keys, even if
 // the map is empty. (i.e., it sets the hash might panic flag in the map).
 // This test is a simplified version of runtime.TestEmptyMapWithInterfaceKey
@@ -8887,7 +8164,6 @@ export function test_map_of_key_panic(mutable t: &testing::T) {
     m.map_index(value_of(slice))
 }
 
-//x:linkname test_type_assert reflect.TestTypeAssert
 export function test_type_assert(t: &testing::T) {
     test_type_assert_inner(t, 123456789 as integer, 123456789 as integer, true)
     test_type_assert_inner(t, (-123456789) as integer, (-123456789) as integer, true)
@@ -8946,9 +8222,8 @@ export function (v: TestTypeWithMethod).string() -> string {
 export function (v: TestTypeWithMethod).m() {
 }
 
-//x:linkname test_type_assert_method reflect.TestTypeAssertMethod
 export function test_type_assert_method(mutable t: &testing::T) {
-    let method = value_of(&TestTypeWithMethod { val: "test value" }).method_by_name("String")
+    let method = value_of(&TestTypeWithMethod { val: "test value" }).method_by_name("string")
     let (f, ok) = type_assert<() -> string>(method)
     if not ok {
         t.fatalf("TypeAssert[func() string](method) = (,false); want = (,true)")
@@ -8959,7 +8234,6 @@ export function test_type_assert_method(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_type_assert_panic reflect.TestTypeAssertPanic
 export function test_type_assert_panic(mutable t: &testing::T) {
     t.run("zero val", function(mutable t: &testing::T) {
         defer function() {
@@ -8977,7 +8251,6 @@ export function test_type_assert_panic(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_type_assert_allocs reflect.TestTypeAssertAllocs
 export function test_type_assert_allocs(mutable t: &testing::T) {
     if race::ENABLED or asan::ENABLED or msan::ENABLED {
         t.skip("instrumentation breaks this optimization")
@@ -9007,7 +8280,6 @@ function type_assert_allocs<T>(mutable t: &testing::T, val: Value, want_allocs: 
     }
 }
 
-//x:linkname benchmark_type_assert reflect.BenchmarkTypeAssert
 export function benchmark_type_assert(b: &testing::B) {
     benchmark_type_assert_inner<integer>(b, value_of(1 as integer))
     benchmark_type_assert_inner<byte>(b, value_of(1 as integer))
@@ -9016,7 +8288,7 @@ export function benchmark_type_assert(b: &testing::B) {
     benchmark_type_assert_inner<any>(b, value_of(1 as integer))
     benchmark_type_assert_inner<any>(b, value_of(TestTypeWithMethod {}))
     benchmark_type_assert_inner<time::Time>(b, value_of(*(&time::Time {})))
-    benchmark_type_assert_inner<() -> string>(b, value_of(time::now()).method_by_name("String"))
+    benchmark_type_assert_inner<() -> string>(b, value_of(time::now()).method_by_name("string"))
 }
 
 function benchmark_type_assert_inner<T>(mutable b: &testing::B, val: Value) {
@@ -9027,642 +8299,642 @@ function benchmark_type_assert_inner<T>(mutable b: &testing::B, val: Value) {
     })
 }
 
-struct Anon_all_test_0 {
+struct Anon_all_test_2 {
     export value: Value,
 }
 
-export function (self_recv: Anon_all_test_0).addr() -> reflect::Value {
+export function (self_recv: Anon_all_test_2).addr() -> reflect_pkg::Value {
     return self_recv.value.addr()
 }
 
-export function (self_recv: Anon_all_test_0).bool() -> boolean {
+export function (self_recv: Anon_all_test_2).bool() -> boolean {
     return self_recv.value.bool()
 }
 
-export function (self_recv: Anon_all_test_0).bytes() -> [byte] {
+export function (self_recv: Anon_all_test_2).bytes() -> [byte] {
     return self_recv.value.bytes()
 }
 
-export function (self_recv: Anon_all_test_0).call(in: [reflect::Value]) -> [reflect::Value] {
+export function (self_recv: Anon_all_test_2).call(in: [reflect_pkg::Value]) -> [reflect_pkg::Value] {
     return self_recv.value.call(in)
 }
 
-export function (self_recv: Anon_all_test_0).call_slice(in: [reflect::Value]) -> [reflect::Value] {
+export function (self_recv: Anon_all_test_2).call_slice(in: [reflect_pkg::Value]) -> [reflect_pkg::Value] {
     return self_recv.value.call_slice(in)
 }
 
-export function (self_recv: Anon_all_test_0).can_addr() -> boolean {
+export function (self_recv: Anon_all_test_2).can_addr() -> boolean {
     return self_recv.value.can_addr()
 }
 
-export function (self_recv: Anon_all_test_0).can_complex() -> boolean {
+export function (self_recv: Anon_all_test_2).can_complex() -> boolean {
     return self_recv.value.can_complex()
 }
 
-export function (self_recv: Anon_all_test_0).can_convert(t: reflect::Type) -> boolean {
+export function (self_recv: Anon_all_test_2).can_convert(t: reflect_pkg::Type) -> boolean {
     return self_recv.value.can_convert(t)
 }
 
-export function (self_recv: Anon_all_test_0).can_float() -> boolean {
+export function (self_recv: Anon_all_test_2).can_float() -> boolean {
     return self_recv.value.can_float()
 }
 
-export function (self_recv: Anon_all_test_0).can_int() -> boolean {
+export function (self_recv: Anon_all_test_2).can_int() -> boolean {
     return self_recv.value.can_int()
 }
 
-export function (self_recv: Anon_all_test_0).can_interface() -> boolean {
+export function (self_recv: Anon_all_test_2).can_interface() -> boolean {
     return self_recv.value.can_interface()
 }
 
-export function (self_recv: Anon_all_test_0).can_set() -> boolean {
+export function (self_recv: Anon_all_test_2).can_set() -> boolean {
     return self_recv.value.can_set()
 }
 
-export function (self_recv: Anon_all_test_0).can_uint() -> boolean {
+export function (self_recv: Anon_all_test_2).can_uint() -> boolean {
     return self_recv.value.can_uint()
 }
 
-export function (self_recv: Anon_all_test_0).cap() -> integer {
+export function (self_recv: Anon_all_test_2).cap() -> integer {
     return self_recv.value.cap()
 }
 
-export function (self_recv: Anon_all_test_0).clear() {
+export function (self_recv: Anon_all_test_2).clear() {
     self_recv.value.clear()
 }
 
-export function (self_recv: Anon_all_test_0).close() {
+export function (self_recv: Anon_all_test_2).close() {
     self_recv.value.close()
 }
 
-export function (self_recv: Anon_all_test_0).comparable() -> boolean {
+export function (self_recv: Anon_all_test_2).comparable() -> boolean {
     return self_recv.value.comparable()
 }
 
-export function (self_recv: Anon_all_test_0).complex() -> complex64 {
+export function (self_recv: Anon_all_test_2).complex() -> complex64 {
     return self_recv.value.complex()
 }
 
-export function (self_recv: Anon_all_test_0).convert(t: reflect::Type) -> reflect::Value {
+export function (self_recv: Anon_all_test_2).convert(t: reflect_pkg::Type) -> reflect_pkg::Value {
     return self_recv.value.convert(t)
 }
 
-export function (self_recv: Anon_all_test_0).elem() -> reflect::Value {
+export function (self_recv: Anon_all_test_2).elem() -> reflect_pkg::Value {
     return self_recv.value.elem()
 }
 
-export function (self_recv: Anon_all_test_0).equal(u: reflect::Value) -> boolean {
+export function (self_recv: Anon_all_test_2).equal(u: reflect_pkg::Value) -> boolean {
     return self_recv.value.equal(u)
 }
 
-export function (self_recv: Anon_all_test_0).field(i: integer) -> reflect::Value {
+export function (self_recv: Anon_all_test_2).field(i: integer) -> reflect_pkg::Value {
     return self_recv.value.field(i)
 }
 
-export function (self_recv: Anon_all_test_0).field_by_index(index: [integer]) -> reflect::Value {
+export function (self_recv: Anon_all_test_2).field_by_index(index: [integer]) -> reflect_pkg::Value {
     return self_recv.value.field_by_index(index)
 }
 
-export function (self_recv: Anon_all_test_0).field_by_index_err(index: [integer]) -> (reflect::Value, Error) {
+export function (self_recv: Anon_all_test_2).field_by_index_err(index: [integer]) -> (reflect_pkg::Value, Error) {
     return self_recv.value.field_by_index_err(index)
 }
 
-export function (self_recv: Anon_all_test_0).field_by_name(name: string) -> reflect::Value {
+export function (self_recv: Anon_all_test_2).field_by_name(name: string) -> reflect_pkg::Value {
     return self_recv.value.field_by_name(name)
 }
 
-export function (self_recv: Anon_all_test_0).field_by_name_func(match: (string) -> boolean) -> reflect::Value {
+export function (self_recv: Anon_all_test_2).field_by_name_func(match: (string) -> boolean) -> reflect_pkg::Value {
     return self_recv.value.field_by_name_func(match)
 }
 
-export function (self_recv: Anon_all_test_0).fields() -> iter::Seq2<reflect::StructField, reflect::Value> {
+export function (self_recv: Anon_all_test_2).fields() -> iter::Seq2<reflect_pkg::StructField, reflect_pkg::Value> {
     return self_recv.value.fields()
 }
 
-export function (self_recv: Anon_all_test_0).float() -> float {
+export function (self_recv: Anon_all_test_2).float() -> float {
     return self_recv.value.float()
 }
 
-export function (self_recv: Anon_all_test_0).grow(n: integer) {
+export function (self_recv: Anon_all_test_2).grow(n: integer) {
     self_recv.value.grow(n)
 }
 
-export function (self_recv: Anon_all_test_0).index(i: integer) -> reflect::Value {
+export function (self_recv: Anon_all_test_2).index(i: integer) -> reflect_pkg::Value {
     return self_recv.value.index(i)
 }
 
-export function (self_recv: Anon_all_test_0).int() -> int64 {
+export function (self_recv: Anon_all_test_2).int() -> int64 {
     return self_recv.value.int()
 }
 
-export function (self_recv: Anon_all_test_0).interface() -> any {
+export function (self_recv: Anon_all_test_2).interface() -> any {
     return self_recv.value.interface()
 }
 
-export function (self_recv: Anon_all_test_0).interface_data() -> [uintptr; 2] {
+export function (self_recv: Anon_all_test_2).interface_data() -> [uintptr; 2] {
     return self_recv.value.interface_data()
 }
 
-export function (self_recv: Anon_all_test_0).is_nil() -> boolean {
+export function (self_recv: Anon_all_test_2).is_nil() -> boolean {
     return self_recv.value.is_nil()
 }
 
-export function (self_recv: Anon_all_test_0).is_valid() -> boolean {
+export function (self_recv: Anon_all_test_2).is_valid() -> boolean {
     return self_recv.value.is_valid()
 }
 
-export function (self_recv: Anon_all_test_0).is_zero() -> boolean {
+export function (self_recv: Anon_all_test_2).is_zero() -> boolean {
     return self_recv.value.is_zero()
 }
 
-export function (self_recv: Anon_all_test_0).kind() -> reflect::Kind {
+export function (self_recv: Anon_all_test_2).kind() -> reflect_pkg::Kind {
     return self_recv.value.kind()
 }
 
-export function (self_recv: Anon_all_test_0).len() -> integer {
+export function (self_recv: Anon_all_test_2).len() -> integer {
     return self_recv.value.len()
 }
 
-export function (self_recv: Anon_all_test_0).map_index(key: reflect::Value) -> reflect::Value {
+export function (self_recv: Anon_all_test_2).map_index(key: reflect_pkg::Value) -> reflect_pkg::Value {
     return self_recv.value.map_index(key)
 }
 
-export function (self_recv: Anon_all_test_0).map_keys() -> [reflect::Value] {
+export function (self_recv: Anon_all_test_2).map_keys() -> [reflect_pkg::Value] {
     return self_recv.value.map_keys()
 }
 
-export function (self_recv: Anon_all_test_0).map_range() -> &reflect::MapIter {
+export function (self_recv: Anon_all_test_2).map_range() -> &reflect_pkg::MapIter {
     return self_recv.value.map_range()
 }
 
-export function (self_recv: Anon_all_test_0).method(i: integer) -> reflect::Value {
+export function (self_recv: Anon_all_test_2).method(i: integer) -> reflect_pkg::Value {
     return self_recv.value.method(i)
 }
 
-export function (self_recv: Anon_all_test_0).method_by_name(name: string) -> reflect::Value {
+export function (self_recv: Anon_all_test_2).method_by_name(name: string) -> reflect_pkg::Value {
     return self_recv.value.method_by_name(name)
 }
 
-export function (self_recv: Anon_all_test_0).methods() -> iter::Seq2<reflect::Method, reflect::Value> {
+export function (self_recv: Anon_all_test_2).methods() -> iter::Seq2<reflect_pkg::Method, reflect_pkg::Value> {
     return self_recv.value.methods()
 }
 
-export function (self_recv: Anon_all_test_0).num_field() -> integer {
+export function (self_recv: Anon_all_test_2).num_field() -> integer {
     return self_recv.value.num_field()
 }
 
-export function (self_recv: Anon_all_test_0).num_method() -> integer {
+export function (self_recv: Anon_all_test_2).num_method() -> integer {
     return self_recv.value.num_method()
 }
 
-export function (self_recv: Anon_all_test_0).overflow_complex(x: complex64) -> boolean {
+export function (self_recv: Anon_all_test_2).overflow_complex(x: complex64) -> boolean {
     return self_recv.value.overflow_complex(x)
 }
 
-export function (self_recv: Anon_all_test_0).overflow_float(x: float) -> boolean {
+export function (self_recv: Anon_all_test_2).overflow_float(x: float) -> boolean {
     return self_recv.value.overflow_float(x)
 }
 
-export function (self_recv: Anon_all_test_0).overflow_int(x: int64) -> boolean {
+export function (self_recv: Anon_all_test_2).overflow_int(x: int64) -> boolean {
     return self_recv.value.overflow_int(x)
 }
 
-export function (self_recv: Anon_all_test_0).overflow_uint(x: uint64) -> boolean {
+export function (self_recv: Anon_all_test_2).overflow_uint(x: uint64) -> boolean {
     return self_recv.value.overflow_uint(x)
 }
 
-export function (self_recv: Anon_all_test_0).pointer() -> uintptr {
+export function (self_recv: Anon_all_test_2).pointer() -> uintptr {
     return self_recv.value.pointer()
 }
 
-export function (self_recv: Anon_all_test_0).recv() -> (reflect::Value, boolean) {
+export function (self_recv: Anon_all_test_2).recv() -> (reflect_pkg::Value, boolean) {
     return self_recv.value.recv()
 }
 
-export function (self_recv: Anon_all_test_0).send(x: reflect::Value) {
+export function (self_recv: Anon_all_test_2).send(x: reflect_pkg::Value) {
     self_recv.value.send(x)
 }
 
-export function (self_recv: Anon_all_test_0).seq() -> iter::Seq<reflect::Value> {
+export function (self_recv: Anon_all_test_2).seq() -> iter::Seq<reflect_pkg::Value> {
     return self_recv.value.seq()
 }
 
-export function (self_recv: Anon_all_test_0).seq2() -> iter::Seq2<reflect::Value, reflect::Value> {
+export function (self_recv: Anon_all_test_2).seq2() -> iter::Seq2<reflect_pkg::Value, reflect_pkg::Value> {
     return self_recv.value.seq2()
 }
 
-export function (self_recv: Anon_all_test_0).set(x: reflect::Value) {
+export function (self_recv: Anon_all_test_2).set(x: reflect_pkg::Value) {
     self_recv.value.set(x)
 }
 
-export function (self_recv: Anon_all_test_0).set_bool(x: boolean) {
+export function (self_recv: Anon_all_test_2).set_bool(x: boolean) {
     self_recv.value.set_bool(x)
 }
 
-export function (self_recv: Anon_all_test_0).set_bytes(x: [byte]) {
+export function (self_recv: Anon_all_test_2).set_bytes(x: [byte]) {
     self_recv.value.set_bytes(x)
 }
 
-export function (self_recv: Anon_all_test_0).set_cap(n: integer) {
+export function (self_recv: Anon_all_test_2).set_cap(n: integer) {
     self_recv.value.set_cap(n)
 }
 
-export function (self_recv: Anon_all_test_0).set_complex(x: complex64) {
+export function (self_recv: Anon_all_test_2).set_complex(x: complex64) {
     self_recv.value.set_complex(x)
 }
 
-export function (self_recv: Anon_all_test_0).set_float(x: float) {
+export function (self_recv: Anon_all_test_2).set_float(x: float) {
     self_recv.value.set_float(x)
 }
 
-export function (self_recv: Anon_all_test_0).set_int(x: int64) {
+export function (self_recv: Anon_all_test_2).set_int(x: int64) {
     self_recv.value.set_int(x)
 }
 
-export function (self_recv: Anon_all_test_0).set_iter_key(iter: &reflect::MapIter) {
+export function (self_recv: Anon_all_test_2).set_iter_key(iter: &reflect_pkg::MapIter) {
     self_recv.value.set_iter_key(iter)
 }
 
-export function (self_recv: Anon_all_test_0).set_iter_value(iter: &reflect::MapIter) {
+export function (self_recv: Anon_all_test_2).set_iter_value(iter: &reflect_pkg::MapIter) {
     self_recv.value.set_iter_value(iter)
 }
 
-export function (self_recv: Anon_all_test_0).set_len(n: integer) {
+export function (self_recv: Anon_all_test_2).set_len(n: integer) {
     self_recv.value.set_len(n)
 }
 
-export function (self_recv: Anon_all_test_0).set_map_index(key: reflect::Value, elem: reflect::Value) {
+export function (self_recv: Anon_all_test_2).set_map_index(key: reflect_pkg::Value, elem: reflect_pkg::Value) {
     self_recv.value.set_map_index(key, elem)
 }
 
-export function (self_recv: Anon_all_test_0).set_pointer(x: unsafe::Pointer) {
+export function (self_recv: Anon_all_test_2).set_pointer(x: unsafe::Pointer) {
     self_recv.value.set_pointer(x)
 }
 
-export function (self_recv: Anon_all_test_0).set_string(x: string) {
+export function (self_recv: Anon_all_test_2).set_string(x: string) {
     self_recv.value.set_string(x)
 }
 
-export function (self_recv: Anon_all_test_0).set_uint(x: uint64) {
+export function (self_recv: Anon_all_test_2).set_uint(x: uint64) {
     self_recv.value.set_uint(x)
 }
 
-export function (self_recv: Anon_all_test_0).set_zero() {
+export function (self_recv: Anon_all_test_2).set_zero() {
     self_recv.value.set_zero()
 }
 
-export function (self_recv: Anon_all_test_0).slice(i: integer, j: integer) -> reflect::Value {
+export function (self_recv: Anon_all_test_2).slice(i: integer, j: integer) -> reflect_pkg::Value {
     return self_recv.value.slice(i, j)
 }
 
-export function (self_recv: Anon_all_test_0).slice3(i: integer, j: integer, k: integer) -> reflect::Value {
+export function (self_recv: Anon_all_test_2).slice3(i: integer, j: integer, k: integer) -> reflect_pkg::Value {
     return self_recv.value.slice3(i, j, k)
 }
 
-export function (self_recv: Anon_all_test_0).string() -> string {
+export function (self_recv: Anon_all_test_2).string() -> string {
     return self_recv.value.string()
 }
 
-export function (self_recv: Anon_all_test_0).try_recv() -> (reflect::Value, boolean) {
+export function (self_recv: Anon_all_test_2).try_recv() -> (reflect_pkg::Value, boolean) {
     return self_recv.value.try_recv()
 }
 
-export function (self_recv: Anon_all_test_0).try_send(x: reflect::Value) -> boolean {
+export function (self_recv: Anon_all_test_2).try_send(x: reflect_pkg::Value) -> boolean {
     return self_recv.value.try_send(x)
 }
 
-export function (self_recv: Anon_all_test_0).type() -> reflect::Type {
+export function (self_recv: Anon_all_test_2).type() -> reflect_pkg::Type {
     return self_recv.value.type()
 }
 
-export function (self_recv: Anon_all_test_0).uint() -> uint64 {
+export function (self_recv: Anon_all_test_2).uint() -> uint64 {
     return self_recv.value.uint()
 }
 
-export function (self_recv: Anon_all_test_0).unsafe_addr() -> uintptr {
+export function (self_recv: Anon_all_test_2).unsafe_addr() -> uintptr {
     return self_recv.value.unsafe_addr()
 }
 
-export function (self_recv: Anon_all_test_0).unsafe_pointer() -> unsafe::Pointer {
+export function (self_recv: Anon_all_test_2).unsafe_pointer() -> unsafe::Pointer {
     return self_recv.value.unsafe_pointer()
 }
 
-struct Anon_all_test_1 {
+struct Anon_all_test_3 {
     export value: Value,
 }
 
-export function (self_recv: Anon_all_test_1).addr() -> reflect::Value {
+export function (self_recv: Anon_all_test_3).addr() -> reflect_pkg::Value {
     return self_recv.value.addr()
 }
 
-export function (self_recv: Anon_all_test_1).bool() -> boolean {
+export function (self_recv: Anon_all_test_3).bool() -> boolean {
     return self_recv.value.bool()
 }
 
-export function (self_recv: Anon_all_test_1).bytes() -> [byte] {
+export function (self_recv: Anon_all_test_3).bytes() -> [byte] {
     return self_recv.value.bytes()
 }
 
-export function (self_recv: Anon_all_test_1).call(in: [reflect::Value]) -> [reflect::Value] {
+export function (self_recv: Anon_all_test_3).call(in: [reflect_pkg::Value]) -> [reflect_pkg::Value] {
     return self_recv.value.call(in)
 }
 
-export function (self_recv: Anon_all_test_1).call_slice(in: [reflect::Value]) -> [reflect::Value] {
+export function (self_recv: Anon_all_test_3).call_slice(in: [reflect_pkg::Value]) -> [reflect_pkg::Value] {
     return self_recv.value.call_slice(in)
 }
 
-export function (self_recv: Anon_all_test_1).can_addr() -> boolean {
+export function (self_recv: Anon_all_test_3).can_addr() -> boolean {
     return self_recv.value.can_addr()
 }
 
-export function (self_recv: Anon_all_test_1).can_complex() -> boolean {
+export function (self_recv: Anon_all_test_3).can_complex() -> boolean {
     return self_recv.value.can_complex()
 }
 
-export function (self_recv: Anon_all_test_1).can_convert(t: reflect::Type) -> boolean {
+export function (self_recv: Anon_all_test_3).can_convert(t: reflect_pkg::Type) -> boolean {
     return self_recv.value.can_convert(t)
 }
 
-export function (self_recv: Anon_all_test_1).can_float() -> boolean {
+export function (self_recv: Anon_all_test_3).can_float() -> boolean {
     return self_recv.value.can_float()
 }
 
-export function (self_recv: Anon_all_test_1).can_int() -> boolean {
+export function (self_recv: Anon_all_test_3).can_int() -> boolean {
     return self_recv.value.can_int()
 }
 
-export function (self_recv: Anon_all_test_1).can_interface() -> boolean {
+export function (self_recv: Anon_all_test_3).can_interface() -> boolean {
     return self_recv.value.can_interface()
 }
 
-export function (self_recv: Anon_all_test_1).can_set() -> boolean {
+export function (self_recv: Anon_all_test_3).can_set() -> boolean {
     return self_recv.value.can_set()
 }
 
-export function (self_recv: Anon_all_test_1).can_uint() -> boolean {
+export function (self_recv: Anon_all_test_3).can_uint() -> boolean {
     return self_recv.value.can_uint()
 }
 
-export function (self_recv: Anon_all_test_1).cap() -> integer {
+export function (self_recv: Anon_all_test_3).cap() -> integer {
     return self_recv.value.cap()
 }
 
-export function (self_recv: Anon_all_test_1).clear() {
+export function (self_recv: Anon_all_test_3).clear() {
     self_recv.value.clear()
 }
 
-export function (self_recv: Anon_all_test_1).close() {
+export function (self_recv: Anon_all_test_3).close() {
     self_recv.value.close()
 }
 
-export function (self_recv: Anon_all_test_1).comparable() -> boolean {
+export function (self_recv: Anon_all_test_3).comparable() -> boolean {
     return self_recv.value.comparable()
 }
 
-export function (self_recv: Anon_all_test_1).complex() -> complex64 {
+export function (self_recv: Anon_all_test_3).complex() -> complex64 {
     return self_recv.value.complex()
 }
 
-export function (self_recv: Anon_all_test_1).convert(t: reflect::Type) -> reflect::Value {
+export function (self_recv: Anon_all_test_3).convert(t: reflect_pkg::Type) -> reflect_pkg::Value {
     return self_recv.value.convert(t)
 }
 
-export function (self_recv: Anon_all_test_1).elem() -> reflect::Value {
+export function (self_recv: Anon_all_test_3).elem() -> reflect_pkg::Value {
     return self_recv.value.elem()
 }
 
-export function (self_recv: Anon_all_test_1).equal(u: reflect::Value) -> boolean {
+export function (self_recv: Anon_all_test_3).equal(u: reflect_pkg::Value) -> boolean {
     return self_recv.value.equal(u)
 }
 
-export function (self_recv: Anon_all_test_1).field(i: integer) -> reflect::Value {
+export function (self_recv: Anon_all_test_3).field(i: integer) -> reflect_pkg::Value {
     return self_recv.value.field(i)
 }
 
-export function (self_recv: Anon_all_test_1).field_by_index(index: [integer]) -> reflect::Value {
+export function (self_recv: Anon_all_test_3).field_by_index(index: [integer]) -> reflect_pkg::Value {
     return self_recv.value.field_by_index(index)
 }
 
-export function (self_recv: Anon_all_test_1).field_by_index_err(index: [integer]) -> (reflect::Value, Error) {
+export function (self_recv: Anon_all_test_3).field_by_index_err(index: [integer]) -> (reflect_pkg::Value, Error) {
     return self_recv.value.field_by_index_err(index)
 }
 
-export function (self_recv: Anon_all_test_1).field_by_name(name: string) -> reflect::Value {
+export function (self_recv: Anon_all_test_3).field_by_name(name: string) -> reflect_pkg::Value {
     return self_recv.value.field_by_name(name)
 }
 
-export function (self_recv: Anon_all_test_1).field_by_name_func(match: (string) -> boolean) -> reflect::Value {
+export function (self_recv: Anon_all_test_3).field_by_name_func(match: (string) -> boolean) -> reflect_pkg::Value {
     return self_recv.value.field_by_name_func(match)
 }
 
-export function (self_recv: Anon_all_test_1).fields() -> iter::Seq2<reflect::StructField, reflect::Value> {
+export function (self_recv: Anon_all_test_3).fields() -> iter::Seq2<reflect_pkg::StructField, reflect_pkg::Value> {
     return self_recv.value.fields()
 }
 
-export function (self_recv: Anon_all_test_1).float() -> float {
+export function (self_recv: Anon_all_test_3).float() -> float {
     return self_recv.value.float()
 }
 
-export function (self_recv: Anon_all_test_1).grow(n: integer) {
+export function (self_recv: Anon_all_test_3).grow(n: integer) {
     self_recv.value.grow(n)
 }
 
-export function (self_recv: Anon_all_test_1).index(i: integer) -> reflect::Value {
+export function (self_recv: Anon_all_test_3).index(i: integer) -> reflect_pkg::Value {
     return self_recv.value.index(i)
 }
 
-export function (self_recv: Anon_all_test_1).int() -> int64 {
+export function (self_recv: Anon_all_test_3).int() -> int64 {
     return self_recv.value.int()
 }
 
-export function (self_recv: Anon_all_test_1).interface() -> any {
+export function (self_recv: Anon_all_test_3).interface() -> any {
     return self_recv.value.interface()
 }
 
-export function (self_recv: Anon_all_test_1).interface_data() -> [uintptr; 2] {
+export function (self_recv: Anon_all_test_3).interface_data() -> [uintptr; 2] {
     return self_recv.value.interface_data()
 }
 
-export function (self_recv: Anon_all_test_1).is_nil() -> boolean {
+export function (self_recv: Anon_all_test_3).is_nil() -> boolean {
     return self_recv.value.is_nil()
 }
 
-export function (self_recv: Anon_all_test_1).is_valid() -> boolean {
+export function (self_recv: Anon_all_test_3).is_valid() -> boolean {
     return self_recv.value.is_valid()
 }
 
-export function (self_recv: Anon_all_test_1).is_zero() -> boolean {
+export function (self_recv: Anon_all_test_3).is_zero() -> boolean {
     return self_recv.value.is_zero()
 }
 
-export function (self_recv: Anon_all_test_1).kind() -> reflect::Kind {
+export function (self_recv: Anon_all_test_3).kind() -> reflect_pkg::Kind {
     return self_recv.value.kind()
 }
 
-export function (self_recv: Anon_all_test_1).len() -> integer {
+export function (self_recv: Anon_all_test_3).len() -> integer {
     return self_recv.value.len()
 }
 
-export function (self_recv: Anon_all_test_1).map_index(key: reflect::Value) -> reflect::Value {
+export function (self_recv: Anon_all_test_3).map_index(key: reflect_pkg::Value) -> reflect_pkg::Value {
     return self_recv.value.map_index(key)
 }
 
-export function (self_recv: Anon_all_test_1).map_keys() -> [reflect::Value] {
+export function (self_recv: Anon_all_test_3).map_keys() -> [reflect_pkg::Value] {
     return self_recv.value.map_keys()
 }
 
-export function (self_recv: Anon_all_test_1).map_range() -> &reflect::MapIter {
+export function (self_recv: Anon_all_test_3).map_range() -> &reflect_pkg::MapIter {
     return self_recv.value.map_range()
 }
 
-export function (self_recv: Anon_all_test_1).method(i: integer) -> reflect::Value {
+export function (self_recv: Anon_all_test_3).method(i: integer) -> reflect_pkg::Value {
     return self_recv.value.method(i)
 }
 
-export function (self_recv: Anon_all_test_1).method_by_name(name: string) -> reflect::Value {
+export function (self_recv: Anon_all_test_3).method_by_name(name: string) -> reflect_pkg::Value {
     return self_recv.value.method_by_name(name)
 }
 
-export function (self_recv: Anon_all_test_1).methods() -> iter::Seq2<reflect::Method, reflect::Value> {
+export function (self_recv: Anon_all_test_3).methods() -> iter::Seq2<reflect_pkg::Method, reflect_pkg::Value> {
     return self_recv.value.methods()
 }
 
-export function (self_recv: Anon_all_test_1).num_field() -> integer {
+export function (self_recv: Anon_all_test_3).num_field() -> integer {
     return self_recv.value.num_field()
 }
 
-export function (self_recv: Anon_all_test_1).num_method() -> integer {
+export function (self_recv: Anon_all_test_3).num_method() -> integer {
     return self_recv.value.num_method()
 }
 
-export function (self_recv: Anon_all_test_1).overflow_complex(x: complex64) -> boolean {
+export function (self_recv: Anon_all_test_3).overflow_complex(x: complex64) -> boolean {
     return self_recv.value.overflow_complex(x)
 }
 
-export function (self_recv: Anon_all_test_1).overflow_float(x: float) -> boolean {
+export function (self_recv: Anon_all_test_3).overflow_float(x: float) -> boolean {
     return self_recv.value.overflow_float(x)
 }
 
-export function (self_recv: Anon_all_test_1).overflow_int(x: int64) -> boolean {
+export function (self_recv: Anon_all_test_3).overflow_int(x: int64) -> boolean {
     return self_recv.value.overflow_int(x)
 }
 
-export function (self_recv: Anon_all_test_1).overflow_uint(x: uint64) -> boolean {
+export function (self_recv: Anon_all_test_3).overflow_uint(x: uint64) -> boolean {
     return self_recv.value.overflow_uint(x)
 }
 
-export function (self_recv: Anon_all_test_1).pointer() -> uintptr {
+export function (self_recv: Anon_all_test_3).pointer() -> uintptr {
     return self_recv.value.pointer()
 }
 
-export function (self_recv: Anon_all_test_1).recv() -> (reflect::Value, boolean) {
+export function (self_recv: Anon_all_test_3).recv() -> (reflect_pkg::Value, boolean) {
     return self_recv.value.recv()
 }
 
-export function (self_recv: Anon_all_test_1).send(x: reflect::Value) {
+export function (self_recv: Anon_all_test_3).send(x: reflect_pkg::Value) {
     self_recv.value.send(x)
 }
 
-export function (self_recv: Anon_all_test_1).seq() -> iter::Seq<reflect::Value> {
+export function (self_recv: Anon_all_test_3).seq() -> iter::Seq<reflect_pkg::Value> {
     return self_recv.value.seq()
 }
 
-export function (self_recv: Anon_all_test_1).seq2() -> iter::Seq2<reflect::Value, reflect::Value> {
+export function (self_recv: Anon_all_test_3).seq2() -> iter::Seq2<reflect_pkg::Value, reflect_pkg::Value> {
     return self_recv.value.seq2()
 }
 
-export function (self_recv: Anon_all_test_1).set(x: reflect::Value) {
+export function (self_recv: Anon_all_test_3).set(x: reflect_pkg::Value) {
     self_recv.value.set(x)
 }
 
-export function (self_recv: Anon_all_test_1).set_bool(x: boolean) {
+export function (self_recv: Anon_all_test_3).set_bool(x: boolean) {
     self_recv.value.set_bool(x)
 }
 
-export function (self_recv: Anon_all_test_1).set_bytes(x: [byte]) {
+export function (self_recv: Anon_all_test_3).set_bytes(x: [byte]) {
     self_recv.value.set_bytes(x)
 }
 
-export function (self_recv: Anon_all_test_1).set_cap(n: integer) {
+export function (self_recv: Anon_all_test_3).set_cap(n: integer) {
     self_recv.value.set_cap(n)
 }
 
-export function (self_recv: Anon_all_test_1).set_complex(x: complex64) {
+export function (self_recv: Anon_all_test_3).set_complex(x: complex64) {
     self_recv.value.set_complex(x)
 }
 
-export function (self_recv: Anon_all_test_1).set_float(x: float) {
+export function (self_recv: Anon_all_test_3).set_float(x: float) {
     self_recv.value.set_float(x)
 }
 
-export function (self_recv: Anon_all_test_1).set_int(x: int64) {
+export function (self_recv: Anon_all_test_3).set_int(x: int64) {
     self_recv.value.set_int(x)
 }
 
-export function (self_recv: Anon_all_test_1).set_iter_key(iter: &reflect::MapIter) {
+export function (self_recv: Anon_all_test_3).set_iter_key(iter: &reflect_pkg::MapIter) {
     self_recv.value.set_iter_key(iter)
 }
 
-export function (self_recv: Anon_all_test_1).set_iter_value(iter: &reflect::MapIter) {
+export function (self_recv: Anon_all_test_3).set_iter_value(iter: &reflect_pkg::MapIter) {
     self_recv.value.set_iter_value(iter)
 }
 
-export function (self_recv: Anon_all_test_1).set_len(n: integer) {
+export function (self_recv: Anon_all_test_3).set_len(n: integer) {
     self_recv.value.set_len(n)
 }
 
-export function (self_recv: Anon_all_test_1).set_map_index(key: reflect::Value, elem: reflect::Value) {
+export function (self_recv: Anon_all_test_3).set_map_index(key: reflect_pkg::Value, elem: reflect_pkg::Value) {
     self_recv.value.set_map_index(key, elem)
 }
 
-export function (self_recv: Anon_all_test_1).set_pointer(x: unsafe::Pointer) {
+export function (self_recv: Anon_all_test_3).set_pointer(x: unsafe::Pointer) {
     self_recv.value.set_pointer(x)
 }
 
-export function (self_recv: Anon_all_test_1).set_string(x: string) {
+export function (self_recv: Anon_all_test_3).set_string(x: string) {
     self_recv.value.set_string(x)
 }
 
-export function (self_recv: Anon_all_test_1).set_uint(x: uint64) {
+export function (self_recv: Anon_all_test_3).set_uint(x: uint64) {
     self_recv.value.set_uint(x)
 }
 
-export function (self_recv: Anon_all_test_1).set_zero() {
+export function (self_recv: Anon_all_test_3).set_zero() {
     self_recv.value.set_zero()
 }
 
-export function (self_recv: Anon_all_test_1).slice(i: integer, j: integer) -> reflect::Value {
+export function (self_recv: Anon_all_test_3).slice(i: integer, j: integer) -> reflect_pkg::Value {
     return self_recv.value.slice(i, j)
 }
 
-export function (self_recv: Anon_all_test_1).slice3(i: integer, j: integer, k: integer) -> reflect::Value {
+export function (self_recv: Anon_all_test_3).slice3(i: integer, j: integer, k: integer) -> reflect_pkg::Value {
     return self_recv.value.slice3(i, j, k)
 }
 
-export function (self_recv: Anon_all_test_1).string() -> string {
+export function (self_recv: Anon_all_test_3).string() -> string {
     return self_recv.value.string()
 }
 
-export function (self_recv: Anon_all_test_1).try_recv() -> (reflect::Value, boolean) {
+export function (self_recv: Anon_all_test_3).try_recv() -> (reflect_pkg::Value, boolean) {
     return self_recv.value.try_recv()
 }
 
-export function (self_recv: Anon_all_test_1).try_send(x: reflect::Value) -> boolean {
+export function (self_recv: Anon_all_test_3).try_send(x: reflect_pkg::Value) -> boolean {
     return self_recv.value.try_send(x)
 }
 
-export function (self_recv: Anon_all_test_1).type() -> reflect::Type {
+export function (self_recv: Anon_all_test_3).type() -> reflect_pkg::Type {
     return self_recv.value.type()
 }
 
-export function (self_recv: Anon_all_test_1).uint() -> uint64 {
+export function (self_recv: Anon_all_test_3).uint() -> uint64 {
     return self_recv.value.uint()
 }
 
-export function (self_recv: Anon_all_test_1).unsafe_addr() -> uintptr {
+export function (self_recv: Anon_all_test_3).unsafe_addr() -> uintptr {
     return self_recv.value.unsafe_addr()
 }
 
-export function (self_recv: Anon_all_test_1).unsafe_pointer() -> unsafe::Pointer {
+export function (self_recv: Anon_all_test_3).unsafe_pointer() -> unsafe::Pointer {
     return self_recv.value.unsafe_pointer()
 }

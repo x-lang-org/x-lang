@@ -7,30 +7,30 @@
 // X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/env_unix.x
 module unix
 
-import syscall
+import syscall as syscall_pkg
 import unsafe as _
 
-//x:linkname getenv golang.org/x/sys/unix.Getenv
+//x:linkname getenv cmd/vendor/golang.org/x/sys/unix.Getenv
 export function getenv(key: string) -> (string, boolean) {
-    return syscall::getenv(key)
+    return syscall_pkg::getenv(key)
 }
 
-//x:linkname setenv golang.org/x/sys/unix.Setenv
+//x:linkname setenv cmd/vendor/golang.org/x/sys/unix.Setenv
 export function setenv(key: string, value: string) -> Error {
-    return syscall::setenv(key, value)
+    return syscall_pkg::setenv(key, value)
 }
 
-//x:linkname clearenv golang.org/x/sys/unix.Clearenv
+//x:linkname clearenv cmd/vendor/golang.org/x/sys/unix.Clearenv
 export function clearenv() {
-    syscall::clearenv()
+    syscall_pkg::clearenv()
 }
 
-//x:linkname environ golang.org/x/sys/unix.Environ
+//x:linkname environ cmd/vendor/golang.org/x/sys/unix.Environ
 export function environ() -> [string] {
-    return syscall::environ()
+    return syscall_pkg::environ()
 }
 
-//x:linkname unsetenv golang.org/x/sys/unix.Unsetenv
+//x:linkname unsetenv cmd/vendor/golang.org/x/sys/unix.Unsetenv
 export function unsetenv(key: string) -> Error {
-    return syscall::unsetenv(key)
+    return syscall_pkg::unsetenv(key)
 }

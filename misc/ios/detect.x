@@ -41,19 +41,19 @@ function main() {
         (_, err) = f.write(out)
         check(err)
         check(f.close())
-        let mutable cert: [byte] = nil
-        (cert, err) = plist_extract(fname, "DeveloperCertificates:0")
+        let (cert, _re_0_1) = plist_extract(fname, "DeveloperCertificates:0")
+        err = _re_0_1
         check(err)
-        let mutable pcert: &x509::Certificate = nil
-        (pcert, err) = x509::parse_certificate(cert)
+        let (pcert, _re_1_1) = x509::parse_certificate(cert)
+        err = _re_1_1
         check(err)
         fmt::printf("export GOIOS_DEV_ID=\"%s\"\n", pcert.subject.common_name)
-        let mutable app_id: [byte] = nil
-        (app_id, err) = plist_extract(fname, "Entitlements:application-identifier")
+        let (app_id, _re_2_1) = plist_extract(fname, "Entitlements:application-identifier")
+        err = _re_2_1
         check(err)
         fmt::printf("export GOIOS_APP_ID=%s\n", app_id)
-        let mutable team_id: [byte] = nil
-        (team_id, err) = plist_extract(fname, "Entitlements:com.apple.developer.team-identifier")
+        let (team_id, _re_3_1) = plist_extract(fname, "Entitlements:com.apple.developer.team-identifier")
+        err = _re_3_1
         check(err)
         fmt::printf("export GOIOS_TEAM_ID=%s\n", team_id)
     }

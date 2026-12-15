@@ -18,8 +18,8 @@ export function example() {
     }
     let msg = "hello, world"
     let hash = sha256::sum256(msg as [byte])
-    let mutable sig: [byte] = nil
-    (sig, err) = ecdsa::sign_asn1(rand::reader, private_key, hash[..])
+    let (sig, _re_0_1) = ecdsa::sign_asn1(rand::reader, private_key, hash[..])
+    err = _re_0_1
     if err != nil {
         panic(err)
     }

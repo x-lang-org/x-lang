@@ -46,7 +46,7 @@ function curve_preference_order() -> [CurveID] {
     if tlsdemote256ecc.value() == "0" {
         classical = [X25519, CURVE_P256, CURVE_P384, CURVE_P521]
     }
-    return slices::concat([X25519_MLKEM768, SEC_P256R1_MLKEM768, SEC_P384R1_MLKEM1024, MLKEM1024], classical)
+    return slices::concat(([CurveID]) { X25519_MLKEM768, SEC_P256R1_MLKEM768, SEC_P384R1_MLKEM1024, MLKEM1024 }, classical)
 }
 
 //x:linkname default_supported_signature_algorithms crypto/tls.defaultSupportedSignatureAlgorithms

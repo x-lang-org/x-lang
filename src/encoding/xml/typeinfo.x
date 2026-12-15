@@ -85,7 +85,7 @@ function get_type_info(typ: reflect::Type) -> (&TypeInfo, Error) {
                             tinfo.xmlname = inner.xmlname
                         }
                         for finfo in inner.fields {
-                            finfo.idx = [i].extend(finfo.idx)
+                            finfo.idx = ([integer]) { i }.extend(finfo.idx)
                             {
                                 let err = add_field_info(typ, tinfo, &finfo)
                                 if err != nil {

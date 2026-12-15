@@ -72,7 +72,7 @@ export function test_hash_grouping(mutable t: &testing::T) {
         }
     }
     let write_string_single_byte = function(mutable h: &Hash, b: byte) {
-        let (_, err) = h.write_string([b] as string)
+        let (_, err) = h.write_string(([byte]) { b } as string)
         if err != nil {
             t.fatalf("WriteString single byte: %v", err)
         }

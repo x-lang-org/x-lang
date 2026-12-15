@@ -40,49 +40,46 @@ function initxattrdest(mutable dest: [byte], idx: integer) -> unsafe::Pointer {
     return nil
 }
 
-//x:linkname getxattr golang.org/x/sys/unix.Getxattr
+//x:linkname getxattr cmd/vendor/golang.org/x/sys/unix.Getxattr
 export function getxattr(file: string, attr: string, dest: [byte]) -> (integer, Error) {
     let mutable err: Error = nil
     let d = initxattrdest(dest, 0)
     let destsize = dest.length()
-    let mutable nsid: integer = 0
-    let mutable a: string = ""
-    (nsid, a, err) = xattrnamespace(attr)
+    let (nsid, a, _re_0_2) = xattrnamespace(attr)
+    err = _re_0_2
     if err != nil {
         return (-1, err)
     }
     return extattr_get_file(file, nsid, a, d as uintptr, destsize)
 }
 
-//x:linkname fgetxattr golang.org/x/sys/unix.Fgetxattr
+//x:linkname fgetxattr cmd/vendor/golang.org/x/sys/unix.Fgetxattr
 export function fgetxattr(fd: integer, attr: string, dest: [byte]) -> (integer, Error) {
     let mutable err: Error = nil
     let d = initxattrdest(dest, 0)
     let destsize = dest.length()
-    let mutable nsid: integer = 0
-    let mutable a: string = ""
-    (nsid, a, err) = xattrnamespace(attr)
+    let (nsid, a, _re_1_2) = xattrnamespace(attr)
+    err = _re_1_2
     if err != nil {
         return (-1, err)
     }
     return extattr_get_fd(fd, nsid, a, d as uintptr, destsize)
 }
 
-//x:linkname lgetxattr golang.org/x/sys/unix.Lgetxattr
+//x:linkname lgetxattr cmd/vendor/golang.org/x/sys/unix.Lgetxattr
 export function lgetxattr(link: string, attr: string, dest: [byte]) -> (integer, Error) {
     let mutable err: Error = nil
     let d = initxattrdest(dest, 0)
     let destsize = dest.length()
-    let mutable nsid: integer = 0
-    let mutable a: string = ""
-    (nsid, a, err) = xattrnamespace(attr)
+    let (nsid, a, _re_2_2) = xattrnamespace(attr)
+    err = _re_2_2
     if err != nil {
         return (-1, err)
     }
     return extattr_get_link(link, nsid, a, d as uintptr, destsize)
 }
 
-//x:linkname fsetxattr golang.org/x/sys/unix.Fsetxattr
+//x:linkname fsetxattr cmd/vendor/golang.org/x/sys/unix.Fsetxattr
 export function fsetxattr(fd: integer, attr: string, mutable data: [byte], flags: integer) -> Error {
     let mutable err: Error = nil
     let mutable d: unsafe::Pointer = nil
@@ -90,9 +87,8 @@ export function fsetxattr(fd: integer, attr: string, mutable data: [byte], flags
         d = (&data[0]) as unsafe::Pointer
     }
     let datasiz = data.length()
-    let mutable nsid: integer = 0
-    let mutable a: string = ""
-    (nsid, a, err) = xattrnamespace(attr)
+    let (nsid, a, _re_3_2) = xattrnamespace(attr)
+    err = _re_3_2
     if err != nil {
         return err
     }
@@ -100,7 +96,7 @@ export function fsetxattr(fd: integer, attr: string, mutable data: [byte], flags
     return err
 }
 
-//x:linkname setxattr golang.org/x/sys/unix.Setxattr
+//x:linkname setxattr cmd/vendor/golang.org/x/sys/unix.Setxattr
 export function setxattr(file: string, attr: string, mutable data: [byte], flags: integer) -> Error {
     let mutable err: Error = nil
     let mutable d: unsafe::Pointer = nil
@@ -108,9 +104,8 @@ export function setxattr(file: string, attr: string, mutable data: [byte], flags
         d = (&data[0]) as unsafe::Pointer
     }
     let datasiz = data.length()
-    let mutable nsid: integer = 0
-    let mutable a: string = ""
-    (nsid, a, err) = xattrnamespace(attr)
+    let (nsid, a, _re_4_2) = xattrnamespace(attr)
+    err = _re_4_2
     if err != nil {
         return err
     }
@@ -118,7 +113,7 @@ export function setxattr(file: string, attr: string, mutable data: [byte], flags
     return err
 }
 
-//x:linkname lsetxattr golang.org/x/sys/unix.Lsetxattr
+//x:linkname lsetxattr cmd/vendor/golang.org/x/sys/unix.Lsetxattr
 export function lsetxattr(link: string, attr: string, mutable data: [byte], flags: integer) -> Error {
     let mutable err: Error = nil
     let mutable d: unsafe::Pointer = nil
@@ -126,9 +121,8 @@ export function lsetxattr(link: string, attr: string, mutable data: [byte], flag
         d = (&data[0]) as unsafe::Pointer
     }
     let datasiz = data.length()
-    let mutable nsid: integer = 0
-    let mutable a: string = ""
-    (nsid, a, err) = xattrnamespace(attr)
+    let (nsid, a, _re_5_2) = xattrnamespace(attr)
+    err = _re_5_2
     if err != nil {
         return err
     }
@@ -136,12 +130,11 @@ export function lsetxattr(link: string, attr: string, mutable data: [byte], flag
     return err
 }
 
-//x:linkname removexattr golang.org/x/sys/unix.Removexattr
+//x:linkname removexattr cmd/vendor/golang.org/x/sys/unix.Removexattr
 export function removexattr(file: string, attr: string) -> Error {
     let mutable err: Error = nil
-    let mutable nsid: integer = 0
-    let mutable a: string = ""
-    (nsid, a, err) = xattrnamespace(attr)
+    let (nsid, a, _re_6_2) = xattrnamespace(attr)
+    err = _re_6_2
     if err != nil {
         return err
     }
@@ -149,12 +142,11 @@ export function removexattr(file: string, attr: string) -> Error {
     return err
 }
 
-//x:linkname fremovexattr golang.org/x/sys/unix.Fremovexattr
+//x:linkname fremovexattr cmd/vendor/golang.org/x/sys/unix.Fremovexattr
 export function fremovexattr(fd: integer, attr: string) -> Error {
     let mutable err: Error = nil
-    let mutable nsid: integer = 0
-    let mutable a: string = ""
-    (nsid, a, err) = xattrnamespace(attr)
+    let (nsid, a, _re_7_2) = xattrnamespace(attr)
+    err = _re_7_2
     if err != nil {
         return err
     }
@@ -162,12 +154,11 @@ export function fremovexattr(fd: integer, attr: string) -> Error {
     return err
 }
 
-//x:linkname lremovexattr golang.org/x/sys/unix.Lremovexattr
+//x:linkname lremovexattr cmd/vendor/golang.org/x/sys/unix.Lremovexattr
 export function lremovexattr(link: string, attr: string) -> Error {
     let mutable err: Error = nil
-    let mutable nsid: integer = 0
-    let mutable a: string = ""
-    (nsid, a, err) = xattrnamespace(attr)
+    let (nsid, a, _re_8_2) = xattrnamespace(attr)
+    err = _re_8_2
     if err != nil {
         return err
     }
@@ -175,12 +166,12 @@ export function lremovexattr(link: string, attr: string) -> Error {
     return err
 }
 
-//x:linkname listxattr golang.org/x/sys/unix.Listxattr
+//x:linkname listxattr cmd/vendor/golang.org/x/sys/unix.Listxattr
 export function listxattr(file: string, dest: [byte]) -> (integer, Error) {
     let destsiz = dest.length()
     let mutable s = 0
     let mutable pos = 0
-    for nsid in ([integer; 2]) { EXTATTR_NAMESPACE_USER, EXTATTR_NAMESPACE_SYSTEM } {
+    for nsid in (([integer; 2]) { EXTATTR_NAMESPACE_USER, EXTATTR_NAMESPACE_SYSTEM }) {
         let (stmp, e) = listxattr_ns(file, nsid, dest[pos..])
         if e != nil {
             if e == EPERM and nsid != EXTATTR_NAMESPACE_USER {
@@ -197,7 +188,7 @@ export function listxattr(file: string, dest: [byte]) -> (integer, Error) {
     return (s, nil)
 }
 
-//x:linkname listxattr_ns golang.org/x/sys/unix.ListxattrNS
+//x:linkname listxattr_ns cmd/vendor/golang.org/x/sys/unix.ListxattrNS
 export function listxattr_ns(file: string, nsid: integer, dest: [byte]) -> (integer, Error) {
     let err: Error = nil
     let d = initxattrdest(dest, 0)
@@ -209,12 +200,12 @@ export function listxattr_ns(file: string, nsid: integer, dest: [byte]) -> (inte
     return (s, nil)
 }
 
-//x:linkname flistxattr golang.org/x/sys/unix.Flistxattr
+//x:linkname flistxattr cmd/vendor/golang.org/x/sys/unix.Flistxattr
 export function flistxattr(fd: integer, dest: [byte]) -> (integer, Error) {
     let destsiz = dest.length()
     let mutable s = 0
     let mutable pos = 0
-    for nsid in ([integer; 2]) { EXTATTR_NAMESPACE_USER, EXTATTR_NAMESPACE_SYSTEM } {
+    for nsid in (([integer; 2]) { EXTATTR_NAMESPACE_USER, EXTATTR_NAMESPACE_SYSTEM }) {
         let (stmp, e) = flistxattr_ns(fd, nsid, dest[pos..])
         if e != nil {
             if e == EPERM and nsid != EXTATTR_NAMESPACE_USER {
@@ -231,7 +222,7 @@ export function flistxattr(fd: integer, dest: [byte]) -> (integer, Error) {
     return (s, nil)
 }
 
-//x:linkname flistxattr_ns golang.org/x/sys/unix.FlistxattrNS
+//x:linkname flistxattr_ns cmd/vendor/golang.org/x/sys/unix.FlistxattrNS
 export function flistxattr_ns(fd: integer, nsid: integer, dest: [byte]) -> (integer, Error) {
     let err: Error = nil
     let d = initxattrdest(dest, 0)
@@ -243,12 +234,12 @@ export function flistxattr_ns(fd: integer, nsid: integer, dest: [byte]) -> (inte
     return (s, nil)
 }
 
-//x:linkname llistxattr golang.org/x/sys/unix.Llistxattr
+//x:linkname llistxattr cmd/vendor/golang.org/x/sys/unix.Llistxattr
 export function llistxattr(link: string, dest: [byte]) -> (integer, Error) {
     let destsiz = dest.length()
     let mutable s = 0
     let mutable pos = 0
-    for nsid in ([integer; 2]) { EXTATTR_NAMESPACE_USER, EXTATTR_NAMESPACE_SYSTEM } {
+    for nsid in (([integer; 2]) { EXTATTR_NAMESPACE_USER, EXTATTR_NAMESPACE_SYSTEM }) {
         let (stmp, e) = llistxattr_ns(link, nsid, dest[pos..])
         if e != nil {
             if e == EPERM and nsid != EXTATTR_NAMESPACE_USER {
@@ -265,7 +256,7 @@ export function llistxattr(link: string, dest: [byte]) -> (integer, Error) {
     return (s, nil)
 }
 
-//x:linkname llistxattr_ns golang.org/x/sys/unix.LlistxattrNS
+//x:linkname llistxattr_ns cmd/vendor/golang.org/x/sys/unix.LlistxattrNS
 export function llistxattr_ns(link: string, nsid: integer, dest: [byte]) -> (integer, Error) {
     let err: Error = nil
     let d = initxattrdest(dest, 0)

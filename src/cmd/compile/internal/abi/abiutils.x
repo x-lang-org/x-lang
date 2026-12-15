@@ -633,7 +633,7 @@ export function (mutable pa: &ABIParamAssignment).compute_padding(storage: [uint
     if types.length() != nr {
         panic("internal error")
     }
-    let (offsets, _) = append_param_offsets([], 0, pa.type)
+    let (offsets, _) = append_param_offsets(([int64])::with_length(0), 0, pa.type)
     for (idx, t) in types {
         let ts = t.size()
         let off = offsets[idx] + ts

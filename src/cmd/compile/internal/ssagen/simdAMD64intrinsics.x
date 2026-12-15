@@ -8,7 +8,7 @@ import cmd.compile.internal.ssa
 import cmd.compile.internal.types
 import cmd.internal.sys
 
-function simd_amd64_intrinsics(add_f: (string, string, IntrinsicBuilder, [sys::ArchFamily]) -> unit) {
+function simd_amd64_intrinsics(add_f: (string, string, IntrinsicBuilder, [sys::ArchFamily]...) -> unit) {
     add_f(SIMD_PACKAGE, "Uint8x16.AESDecryptLastRound", op_len2(ssa::OP_AES_DECRYPT_LAST_ROUND_UINT8X16, types::type_vec128), sys::AMD64)
     add_f(SIMD_PACKAGE, "Uint8x32.AESDecryptLastRound", op_len2(ssa::OP_AES_DECRYPT_LAST_ROUND_UINT8X32, types::type_vec256), sys::AMD64)
     add_f(SIMD_PACKAGE, "Uint8x64.AESDecryptLastRound", op_len2(ssa::OP_AES_DECRYPT_LAST_ROUND_UINT8X64, types::type_vec512), sys::AMD64)

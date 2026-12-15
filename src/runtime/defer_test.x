@@ -8,9 +8,7 @@ module runtime_test
 import runtime
 import slices
 import testing
-import unsafe as _
 
-//x:linkname test_unconditional_panic runtime.TestUnconditionalPanic
 // Make sure open-coded defer exit code is not lost, even when there is an
 // unconditional panic (hence no return from the function)
 export function test_unconditional_panic(mutable t: &testing::T) {
@@ -24,7 +22,6 @@ export function test_unconditional_panic(mutable t: &testing::T) {
 
 let glob: integer = 3
 
-//x:linkname test_open_and_non_open_defers runtime.TestOpenAndNonOpenDefers
 // Test an open-coded defer and non-open-coded defer - make sure both defers run
 // and call recover()
 export function test_open_and_non_open_defers(mutable t: &testing::T) {
@@ -42,7 +39,6 @@ export function test_open_and_non_open_defers(mutable t: &testing::T) {
     panic("testNonOpenDefer")
 }
 
-//x:linkname test_open runtime.testOpen
 //x:noinline
 function test_open(mutable t: &testing::T, arg: integer) {
     defer function(n: integer) {
@@ -55,7 +51,6 @@ function test_open(mutable t: &testing::T, arg: integer) {
     }
 }
 
-//x:linkname test_non_open_and_open_defers runtime.TestNonOpenAndOpenDefers
 // Test a non-open-coded defer and an open-coded defer - make sure both defers run
 // and call recover()
 export function test_non_open_and_open_defers(mutable t: &testing::T) {
@@ -75,7 +70,6 @@ export function test_non_open_and_open_defers(mutable t: &testing::T) {
 
 let mutable list: [integer]
 
-//x:linkname test_conditional_defers runtime.TestConditionalDefers
 // Make sure that conditional open-coded defers are activated correctly and run in
 // the correct order.
 export function test_conditional_defers(mutable t: &testing::T) {
@@ -92,7 +86,6 @@ export function test_conditional_defers(mutable t: &testing::T) {
     test_conditional_defers_inner(8)
 }
 
-//x:linkname test_conditional_defers_inner runtime.testConditionalDefers
 function test_conditional_defers_inner(n: integer) {
     let doappend = function(i: integer) {
         list = list.appending(i)
@@ -109,7 +102,6 @@ function test_conditional_defers_inner(n: integer) {
     panic("testConditional")
 }
 
-//x:linkname test_disappearing_defer runtime.TestDisappearingDefer
 // Test that there is no compile-time or run-time error if an open-coded defer
 // call is removed by constant propagation and dead-code elimination.
 export function test_disappearing_defer(mutable t: &testing::T) {
@@ -122,7 +114,6 @@ export function test_disappearing_defer(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_aborted_panic runtime.TestAbortedPanic
 // This tests an extra recursive panic behavior that is only specified in the
 // code. Suppose a first panic P1 happens and starts processing defer calls. If a
 // second panic P2 happens while processing defer call D in frame F, then defer
@@ -151,7 +142,6 @@ export function test_aborted_panic(mutable t: &testing::T) {
     panic("panic1")
 }
 
-//x:linkname test_recover_matching runtime.TestRecoverMatching
 // This tests that recover() does not succeed unless it is called directly from a
 // defer function that is directly called by the panic.  Here, we first call it
 // from a defer function that is created by the defer function called directly by
@@ -189,7 +179,6 @@ struct ContainsBigStruct {
     element: BigStruct_inner,
 }
 
-//x:linkname mknon_ss_aable runtime.mknonSSAable
 function mknon_ss_aable() -> NonSSAable {
     globint1 += 1
     return NonSSAable { 0, 0, 0, 0, 5 }
@@ -212,7 +201,6 @@ function sideeffect2(in: ContainsBigStruct) -> ContainsBigStruct {
     return in
 }
 
-//x:linkname test_non_ss_aable_args runtime.TestNonSSAableArgs
 // Test that nonSSAable arguments to defer are handled correctly and only evaluated once.
 export function test_non_ss_aable_args(mutable t: &testing::T) {
     globint1 = 0
@@ -261,13 +249,11 @@ export function test_non_ss_aable_args(mutable t: &testing::T) {
     }(sideeffect2(foo).element)
 }
 
-//x:linkname do_panic runtime.doPanic
 //x:noinline
 function do_panic() {
     panic("Test panic")
 }
 
-//x:linkname test_defer_for_func_with_no_exit runtime.TestDeferForFuncWithNoExit
 export function test_defer_for_func_with_no_exit(mutable t: &testing::T) {
     let mutable cond = 1
     defer function() {
@@ -286,7 +272,6 @@ export function test_defer_for_func_with_no_exit(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_defer_with_repeated_repanics runtime.TestDeferWithRepeatedRepanics
 // Test case approximating issue #37664, where a recursive function (interpreter)
 // may do repeated recovers/re-panics until it reaches the frame where the panic
 // can actually be handled. The recurseFnPanicRec() function is testing that there
@@ -319,7 +304,6 @@ function interpreter(level: integer, maxlevel: integer, rec: integer) {
     }
 }
 
-//x:linkname recurse_fn_panic_rec runtime.recurseFnPanicRec
 function recurse_fn_panic_rec(level: integer, maxlevel: integer) {
     defer function() {
         recover()
@@ -327,10 +311,8 @@ function recurse_fn_panic_rec(level: integer, maxlevel: integer) {
     recurse_fn(level, maxlevel)
 }
 
-//x:linkname save_int runtime.saveInt
 let mutable save_int: uint32
 
-//x:linkname recurse_fn runtime.recurseFn
 function recurse_fn(level: integer, maxlevel: integer) {
     let a = ([uint32; 40]) { 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff }
     if level + 1 < maxlevel {
@@ -341,7 +323,6 @@ function recurse_fn(level: integer, maxlevel: integer) {
     }
 }
 
-//x:linkname test_issue37688 runtime.TestIssue37688
 // Try to reproduce issue #37688, where a pointer to an open-coded defer struct is
 // mistakenly held, and that struct keeps a pointer to a stack-allocated defer
 // struct, and that stack-allocated struct gets overwritten or the stack gets
@@ -415,7 +396,6 @@ function rec1(max: integer) {
     }
 }
 
-//x:linkname test_issue43921 runtime.TestIssue43921
 export function test_issue43921(t: &testing::T) {
     defer function() {
         expect(t, 1, recover())
@@ -442,7 +422,6 @@ function expect(mutable t: &testing::T, n: integer, err: any) {
     }
 }
 
-//x:linkname test_issue43920 runtime.TestIssue43920
 export function test_issue43920(t: &testing::T) {
     let mutable steps: integer = 0
     defer function() {
@@ -476,7 +455,6 @@ function step(mutable t: &testing::T, mutable steps: &integer, want: integer) {
     }
 }
 
-//x:linkname test_issue43941 runtime.TestIssue43941
 export function test_issue43941(t: &testing::T) {
     let mutable steps: integer = 7
     defer function() {

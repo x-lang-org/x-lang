@@ -9,7 +9,7 @@ import internal.goarch
 import unsafe
 
 struct Sigctxt {
-    info: &Siginfo,
+    info: &Siginfo_inner,
     ctxt: unsafe::Pointer,
 }
 
@@ -195,7 +195,7 @@ function dump_sig_stack(s: string, sp: uintptr, stackhi: uintptr, ctx: uintptr) 
     println("SP:\t", sp as Hex)
     println("ctx:\t", ctx as Hex)
     let entries_start = (&(ctx as unsafe::Pointer as &Ucontext).uc_mcontext.reserved) as unsafe::Pointer as uintptr
-    hexdump_words(sp, stackhi, function(p: uintptr, hm: HexdumpMarker) {
+    hexdump_words_inner(sp, stackhi, function(p: uintptr, hm: HexdumpMarker) {
         when p is {
             ctx => {
                 hm.start()

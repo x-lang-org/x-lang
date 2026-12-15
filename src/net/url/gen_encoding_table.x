@@ -120,7 +120,7 @@ const ENCODE_FRAGMENT: Encoding = 64
 const HEX_CHAR: Encoding = 128
 
 // Keep this in sync with the definitions of encoding mode constants.
-let enc_names = {
+let enc_names: {Encoding: string} = {
     ENCODE_PATH: "encodePath",
     ENCODE_PATH_SEGMENT: "encodePathSegment",
     ENCODE_HOST: "encodeHost",

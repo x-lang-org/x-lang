@@ -1371,7 +1371,7 @@ export const SW_FORCEMINIMIZE = 11
 
 export struct StartupInfo {
     export cb: uint32,
-    _pad0: &uint16,
+    _: &uint16,
     export desktop: &uint16,
     export title: &uint16,
     export x: uint32,
@@ -1383,8 +1383,8 @@ export struct StartupInfo {
     export fill_attribute: uint32,
     export flags: uint32,
     export show_window: uint16,
-    _uint16_1: uint16,
-    _pad2: &byte,
+    _: uint16,
+    _: &byte,
     export std_input: Handle,
     export std_output: Handle,
     export std_err: Handle,
@@ -3496,7 +3496,7 @@ export struct OsVersionInfoEx {
     export service_pack_minor: uint16,
     export suite_mask: uint16,
     export product_type: byte,
-    _byte: byte,
+    _: byte,
 }
 
 export const EWX_LOGOFF = 0x00000000

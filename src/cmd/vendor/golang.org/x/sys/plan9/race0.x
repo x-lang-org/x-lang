@@ -10,18 +10,18 @@ import unsafe
 
 const RACEENABLED = false
 
-//x:linkname race_acquire golang.org/x/sys/plan9.raceAcquire
+//x:linkname race_acquire cmd/vendor/golang.org/x/sys/plan9.raceAcquire
 function race_acquire(addr: unsafe::Pointer) {
 }
 
-//x:linkname race_release_merge golang.org/x/sys/plan9.raceReleaseMerge
+//x:linkname race_release_merge cmd/vendor/golang.org/x/sys/plan9.raceReleaseMerge
 function race_release_merge(addr: unsafe::Pointer) {
 }
 
-//x:linkname race_read_range golang.org/x/sys/plan9.raceReadRange
+//x:linkname race_read_range cmd/vendor/golang.org/x/sys/plan9.raceReadRange
 function race_read_range(addr: unsafe::Pointer, len: integer) {
 }
 
-//x:linkname race_write_range golang.org/x/sys/plan9.raceWriteRange
+//x:linkname race_write_range cmd/vendor/golang.org/x/sys/plan9.raceWriteRange
 function race_write_range(addr: unsafe::Pointer, len: integer) {
 }

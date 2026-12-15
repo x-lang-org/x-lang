@@ -21,7 +21,7 @@ import log
 // considered, and arg can be used to further parameterize valfunc.
 function funcpctab(mutable ctxt: &Link, mutable func_: &LSym, desc: string, valfunc: (&Link, &LSym, int32, &Prog, int32, any) -> int32, arg: any) -> &LSym {
     let dbg = desc == ctxt.debugpcln
-    let mutable dst: [byte] = []
+    let mutable dst = ([byte])::with_length(0)
     let mutable sym = &LSym { type: objabi::SRODATA, attribute: ATTR_CONTENT_ADDRESSABLE | ATTR_PCDATA, align: 1 }
     if dbg {
         ctxt.logf("funcpctab %s [valfunc=%s]\n", func_.name, desc)
@@ -341,8 +341,8 @@ export function (mutable it: &PCIter).next() {
     }
     it.start = false
     it.value += val as int32
-    let mutable pc: uint64 = 0
-    (pc, n) = binary::uvarint(it.p)
+    let (pc, _re_0_1) = binary::uvarint(it.p)
+    n = _re_0_1
     if n <= 0 {
         log::fatalf("bad pc varint in pciterNext: read %v", n)
     }

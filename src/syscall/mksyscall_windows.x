@@ -28,7 +28,7 @@ function main() {
             os::stderr.write_string("WARNING: Please switch from using:\n    go run $GOROOT/src/syscall/mksyscall_windows.go\nto using:\n    go run golang.org/x/sys/windows/mkwinsyscall\n")
         }
     }
-    let mutable args = ["run"].extend(mod_args)
+    let mutable args = ([string]) { "run" }.extend(mod_args)
     args = args.appending("golang.org/x/sys/windows/mkwinsyscall")
     args = args.extend(os::args[1..])
     let mutable cmd = exec::command(go_tool, args...)

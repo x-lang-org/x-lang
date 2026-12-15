@@ -63,7 +63,7 @@ let next_prev_tests: [struct { ip: Addr, next: Addr, prev: Addr }] = [
 
 export function test_ip_next_prev(mutable t: &testing::T) {
     do_next_prev(t)
-    for ip in [must_ip("0.0.0.0"), must_ip("::")] {
+    for ip in (([Addr]) { must_ip("0.0.0.0"), must_ip("::") }) {
         let got = ip.prev()
         if not got.is_zero_inner() {
             t.errorf("IP(%v).Prev = %v; want zero", ip, got)
@@ -73,7 +73,7 @@ export function test_ip_next_prev(mutable t: &testing::T) {
     for i in 0..<all_ff.length() {
         all_ff[i] = 0xff
     }
-    for ip in [must_ip("255.255.255.255"), addr_from16(all_ff)] {
+    for ip in (([Addr]) { must_ip("255.255.255.255"), addr_from16(all_ff) }) {
         let got = ip.next()
         if not got.is_zero_inner() {
             t.errorf("IP(%v).Next = %v; want zero", ip, got)
@@ -240,8 +240,8 @@ export function test_parse_addr_port(mutable t: &testing::T) {
             if got != test.want {
                 t.errorf("got %v; want %v", got, test.want)
             }
-            let mutable gotb: [byte] = nil
-            (gotb, err) = json::marshal(got)
+            let (gotb, _re_0_1) = json::marshal(got)
+            err = _re_0_1
             if err != nil {
                 t.fatal(err)
             }

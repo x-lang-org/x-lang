@@ -317,7 +317,7 @@ function decompose_user_array_into(mutable f: &Func, name: &LocalSlot, slots: [&
 // by name where possible, and appends those new names to slots, which is then
 // returned.
 function decompose_user_struct_into(mutable f: &Func, mutable name: &LocalSlot, mutable slots: [&LocalSlot]) -> [&LocalSlot] {
-    let mutable fnames: [&LocalSlot] = []
+    let mutable fnames = ([&LocalSlot])::with_length(0)
     let mutable t = name.type
     let n = t.num_fields()
     {

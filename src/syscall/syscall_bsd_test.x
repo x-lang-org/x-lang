@@ -9,13 +9,11 @@ module syscall_test
 import os.exec
 import syscall
 import testing
-import unsafe as _
 
 export const MNT_WAIT = 1
 
 export const MNT_NOWAIT = 2
 
-//x:linkname test_getfsstat syscall.TestGetfsstat
 export function test_getfsstat(mutable t: &testing::T) {
     const FLAGS = MNT_NOWAIT
     let (n, mutable err) = syscall::getfsstat(nil, FLAGS)
@@ -24,8 +22,8 @@ export function test_getfsstat(mutable t: &testing::T) {
         t.fatal(err)
     }
     let data = ([syscall::Statfs_t])::with_length(n)
-    let mutable n2: integer = 0
-    (n2, err) = syscall::getfsstat(data, FLAGS)
+    let (n2, _re_0_1) = syscall::getfsstat(data, FLAGS)
+    err = _re_0_1
     t.logf("Getfsstat([]syscall.Statfs_t, %d) = (%v, %v)", FLAGS, n2, err)
     if err != nil {
         t.fatal(err)
@@ -34,7 +32,7 @@ export function test_getfsstat(mutable t: &testing::T) {
         t.errorf("Getfsstat(nil) = %d, but subsequent Getfsstat(slice) = %d", n, n2)
     }
     for (i, stat) in data {
-        if stat == syscall::Statfs_t {} {
+        if stat == (syscall::Statfs_t {}) {
             t.errorf("index %v is an empty Statfs_t struct", i)
         }
     }

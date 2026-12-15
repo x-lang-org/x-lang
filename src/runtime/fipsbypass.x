@@ -9,15 +9,15 @@ import unsafe as _
 
 //x:linkname fips140_set_bypass crypto/fips140.setBypass
 function fips140_set_bypass() {
-    getg().fips_only_bypass = true
+    getg_inner().fips_only_bypass = true
 }
 
 //x:linkname fips140_unset_bypass crypto/fips140.unsetBypass
 function fips140_unset_bypass() {
-    getg().fips_only_bypass = false
+    getg_inner().fips_only_bypass = false
 }
 
 //x:linkname fips140_is_bypassed crypto/fips140.isBypassed
 function fips140_is_bypassed() -> boolean {
-    return getg().fips_only_bypass
+    return getg_inner().fips_only_bypass
 }

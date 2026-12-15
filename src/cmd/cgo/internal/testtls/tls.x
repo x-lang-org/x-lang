@@ -9,7 +9,7 @@ import "C" as c
 import runtime
 import testing
 
-function test_tls(mutable t: &testing::T) {
+function test_tls_inner(mutable t: &testing::T) {
     {
         let skip = c::check_tls()
         if skip != nil {

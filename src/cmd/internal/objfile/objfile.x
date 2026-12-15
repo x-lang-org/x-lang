@@ -147,8 +147,8 @@ export function (e: &Entry).pc_line_table() -> (Liner, Error) {
     if err != nil {
         return (nil, err)
     }
-    let mutable syms: [Sym] = nil
-    (syms, err) = e.raw.symbols()
+    let (syms, _re_0_1) = e.raw.symbols()
+    err = _re_0_1
     if err == nil {
         for s in syms {
             if s.name == "runtime.text" {

@@ -32,8 +32,8 @@ export function example_writer_reader() {
             log::fatal(err)
         }
     }
-    let mutable zr: &gzip::Reader = nil
-    (zr, err) = gzip::new_reader(&buf)
+    let (mutable zr, _re_0_1) = gzip::new_reader(&buf)
+    err = _re_0_1
     if err != nil {
         log::fatal(err)
     }
@@ -167,8 +167,8 @@ export function example_compressing_reader() {
     if err != nil {
         log::fatal(err)
     }
-    let mutable resp: &http::Response = nil
-    (resp, err) = ts.client().do(req)
+    let (resp, _re_1_1) = ts.client().do(req)
+    err = _re_1_1
     if err != nil {
         log::fatal(err)
     }

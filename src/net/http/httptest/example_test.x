@@ -34,8 +34,8 @@ export function example_server() {
     if err != nil {
         log::fatal(err)
     }
-    let mutable greeting: [byte] = nil
-    (greeting, err) = io::read_all(res.body)
+    let (greeting, _re_0_1) = io::read_all(res.body)
+    err = _re_0_1
     res.body.close()
     if err != nil {
         log::fatal(err)
@@ -54,8 +54,8 @@ export function example_server_h_ttp2() {
     if err != nil {
         log::fatal(err)
     }
-    let mutable greeting: [byte] = nil
-    (greeting, err) = io::read_all(res.body)
+    let (greeting, _re_1_1) = io::read_all(res.body)
+    err = _re_1_1
     res.body.close()
     if err != nil {
         log::fatal(err)
@@ -73,8 +73,8 @@ export function example_new_tls_server() {
     if err != nil {
         log::fatal(err)
     }
-    let mutable greeting: [byte] = nil
-    (greeting, err) = io::read_all(res.body)
+    let (greeting, _re_2_1) = io::read_all(res.body)
+    err = _re_2_1
     res.body.close()
     if err != nil {
         log::fatal(err)

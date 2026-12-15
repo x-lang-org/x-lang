@@ -154,7 +154,7 @@ export function test_empty_string(mutable t: &testing::T) {
 
 export function test_import(mutable t: &testing::T) {
     let main = strings::new_reader("!import x/y.yaml")
-    let fs = { "x/y.yaml": &fstest::MapFile { data: "!import y/*.yaml" as [byte] }, "x/y/z.yaml": &fstest::MapFile { data: "42" as [byte] } }
+    let fs: fstest::MapFS = { "x/y.yaml": &fstest::MapFile { data: "!import y/*.yaml" as [byte] }, "x/y/z.yaml": &fstest::MapFile { data: "42" as [byte] } }
     let (cl, err) = read(main, "x.yaml", ReadOpts { fs: fs })
     if err != nil {
         t.fatal(err)
@@ -165,7 +165,7 @@ export function test_import(mutable t: &testing::T) {
 
 export function test_import_escape(mutable t: &testing::T) {
     let main = strings::new_reader("!import x/y.yaml")
-    let fs = { "x/y.yaml": &fstest::MapFile { data: "!import ../y/*.yaml" as [byte] }, "y/z.yaml": &fstest::MapFile { data: "42" as [byte] } }
+    let fs: fstest::MapFS = { "x/y.yaml": &fstest::MapFile { data: "!import ../y/*.yaml" as [byte] }, "y/z.yaml": &fstest::MapFile { data: "42" as [byte] } }
     let (_, err) = read(main, "x.yaml", ReadOpts { fs: fs })
     if err == nil {
         t.fatal("relative !import should have failed")
@@ -177,16 +177,16 @@ export function test_import_escape(mutable t: &testing::T) {
 
 export function test_import_scope(mutable t: &testing::T) {
     let main = strings::new_reader("[!import y.yaml, !import y.yaml]")
-    let fs = { "y.yaml": &fstest::MapFile { data: "$v" as [byte] } }
+    let fs: fstest::MapFS = { "y.yaml": &fstest::MapFile { data: "$v" as [byte] } }
     let (cl1, mutable err) = read(main, "x.yaml", ReadOpts { fs: fs })
     if err != nil {
         t.fatal(err)
     }
     let cl2 = must_parse("[1, 2]")
-    let mutable res = Closure {}
-    (res, err) = unify(cl1, cl2)
+    let (res, _re_0_1) = unify(cl1, cl2)
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
-    check_decode(t, one_value(t, res), [1, 2])
+    check_decode(t, one_value(t, res), ([integer]) { 1, 2 })
 }

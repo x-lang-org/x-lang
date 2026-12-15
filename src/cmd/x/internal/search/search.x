@@ -110,7 +110,7 @@ export function (mutable m: &Match).match_packages() {
         match = pkgpattern::match_pattern(m.pattern_field)
         tree_can_match = pkgpattern::tree_can_match_pattern(m.pattern_field)
     }
-    let mutable have = { "builtin": true }
+    let mutable have: {string: boolean} = { "builtin": true }
     if not cfg::build_context.cgo_enabled {
         have["runtime/cgo"] = true
     }

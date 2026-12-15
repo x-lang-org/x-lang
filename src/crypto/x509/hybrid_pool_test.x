@@ -58,23 +58,23 @@ export function test_hybrid_pool(mutable t: &testing::T) {
         not_before: time::now().add(-time::HOUR),
         not_after: time::now().add(time::HOUR * 10),
     }
-    let mutable k: &ecdsa::PrivateKey = nil
-    (k, err) = ecdsa::generate_key(elliptic::p256(), rand::reader)
+    let (mutable k, _re_0_1) = ecdsa::generate_key(elliptic::p256(), rand::reader)
+    err = _re_0_1
     if err != nil {
         t.fatalf("failed to generate test key: %s", err)
     }
-    let mutable root_der: [byte] = nil
-    (root_der, err) = x509::create_certificate(rand::reader, root_tmpl, root_tmpl, k.public(), k)
+    let (root_der, _re_1_1) = x509::create_certificate(rand::reader, root_tmpl, root_tmpl, k.public(), k)
+    err = _re_1_1
     if err != nil {
         t.fatalf("failed to create test cert: %s", err)
     }
-    let mutable root: &x509::Certificate = nil
-    (root, err) = x509::parse_certificate(root_der)
+    let (root, _re_2_1) = x509::parse_certificate(root_der)
+    err = _re_2_1
     if err != nil {
         t.fatalf("failed to parse test cert: %s", err)
     }
-    let mutable pool: &x509::CertPool = nil
-    (pool, err) = x509::system_cert_pool()
+    let (mutable pool, _re_3_1) = x509::system_cert_pool()
+    err = _re_3_1
     if err != nil {
         t.fatalf("SystemCertPool failed: %s", err)
     }
@@ -94,13 +94,13 @@ export function test_hybrid_pool(mutable t: &testing::T) {
         not_after: time::now().add(time::HOUR * 10),
         dns_names: ["example.com"],
     }
-    let mutable cert_der: [byte] = nil
-    (cert_der, err) = x509::create_certificate(rand::reader, cert_tmpl, root_tmpl, k.public(), k)
+    let (cert_der, _re_4_1) = x509::create_certificate(rand::reader, cert_tmpl, root_tmpl, k.public(), k)
+    err = _re_4_1
     if err != nil {
         t.fatalf("failed to create test cert: %s", err)
     }
-    let mutable cert: &x509::Certificate = nil
-    (cert, err) = x509::parse_certificate(cert_der)
+    let (mutable cert, _re_5_1) = x509::parse_certificate(cert_der)
+    err = _re_5_1
     if err != nil {
         t.fatalf("failed to parse test cert: %s", err)
     }

@@ -75,7 +75,7 @@ export struct Stat_t {
     export blksize: int32,
     export flags: uint32,
     export gen: uint32,
-    _timespec: Timespec,
+    _: Timespec,
 }
 
 export struct Statfs_t {
@@ -100,7 +100,7 @@ export struct Statfs_t {
     export f_mntonname: [byte; 90],
     export f_mntfromname: [byte; 90],
     export f_mntfromspec: [byte; 90],
-    _pad0: [byte; 2],
+    _: [byte; 2],
     export mount_info: [byte; 160],
 }
 
@@ -118,7 +118,7 @@ export struct Dirent {
     export reclen: uint16,
     export type: uint8,
     export namlen: uint8,
-    _pad0: [uint8; 4],
+    _: [uint8; 4],
     export name: [int8; 256],
 }
 

@@ -14,7 +14,7 @@ struct Xchacha20poly1305 {
     key: [byte; KEY_SIZE],
 }
 
-//x:linkname new_x golang.org/x/crypto/chacha20poly1305.NewX
+//x:linkname new_x vendor/golang.org/x/crypto/chacha20poly1305.NewX
 // new_x returns a XChaCha20-Poly1305 AEAD that uses the given 256-bit key.
 // XChaCha20-Poly1305 is a ChaCha20-Poly1305 variant that takes a longer nonce,
 // suitable to be generated randomly without risk of collisions. It should be

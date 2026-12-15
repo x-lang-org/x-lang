@@ -10,7 +10,7 @@ module runtime
 
 import unsafe as _
 
-struct XRegPerG {}
+struct XRegPerG_inner {}
 
 struct XRegPerP {}
 

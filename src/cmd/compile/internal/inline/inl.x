@@ -717,7 +717,7 @@ function inline_call_check(callerfn: &ir::Func, mutable call: &ir::CallExpr) -> 
             let mutable method = ir::method_expr_name(call.fun)
             if method != nil {
                 when types::reflect_sym_name(method.sym()) is {
-                    "Value.UnsafeAddr" | "Value.Pointer" => {
+                    "Value.UnsafeAddr" | "Value.Pointer" | "Value.unsafe_addr" | "Value.pointer" => {
                         return (false, false)
                     }
                 }
@@ -726,7 +726,7 @@ function inline_call_check(callerfn: &ir::Func, mutable call: &ir::CallExpr) -> 
     }
     {
         let mutable fn = ir::static_callee_name(call.fun)
-        if fn != nil and fn.sym().pkg.path == "internal/abi" and strings::has_prefix(fn.sym().name, "EscapeNonString[") {
+        if fn != nil and fn.sym().pkg.path == "internal/abi" and (strings::has_prefix(fn.sym().name, "EscapeNonString[") or strings::has_prefix(fn.sym().name, "escape_non_string[")) {
             return (false, true)
         }
     }

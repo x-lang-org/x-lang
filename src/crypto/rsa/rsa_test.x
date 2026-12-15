@@ -146,7 +146,7 @@ export function test_tiny_key_generation(mutable t: &testing::T) {
 // [crypto/internal/fips140/rsa.GenerateKey] for more details.
 export function test_key_generation_vectors(mutable t: &testing::T) {
     cryptotest::must_minimum_fips140_module_version(t, "v1.28.0")
-    let mutable vectors: [struct { export bits: integer, export seed: [byte], export pkcs8: [byte] }] = nil
+    let mutable vectors: [struct { export bits: integer, export seed: [byte], export pkcs8: [byte] `json:"private_key_pkcs8"` }] = nil
     let (mutable f, err) = os::open("testdata/det-keygen.json")
     if err != nil {
         t.fatalf("failed to open det-keygen.json: %v", err)
@@ -173,8 +173,8 @@ export function test_key_generation_vectors(mutable t: &testing::T) {
                 t.fatalf("GenerateKey: %v", err)
             }
             test_key_basics(t, priv)
-            let mutable der: [byte] = nil
-            (der, err) = x509::marshal_pkcs8_private_key(priv)
+            let (der, _re_0_1) = x509::marshal_pkcs8_private_key(priv)
+            err = _re_0_1
             if err != nil {
                 t.fatalf("MarshalPKCS8PrivateKey: %v", err)
             }
@@ -229,8 +229,8 @@ function test_key_basics(mutable t: &testing::T, mutable priv: &PrivateKey) {
         t.errorf("EncryptPKCS1v15: %v", err)
         return
     }
-    let mutable dec: [byte] = nil
-    (dec, err) = decrypt_pkcs1v15(nil, priv, enc)
+    let (dec, _re_1_1) = decrypt_pkcs1v15(nil, priv, enc)
+    err = _re_1_1
     if err != nil {
         t.errorf("DecryptPKCS1v15: %v", err)
         return
@@ -267,7 +267,7 @@ let all_flag = flag::bool_val("all", false, "test all key sizes up to 2048")
 
 export function test_everything(mutable t: &testing::T) {
     if testing::short() {
-        for key in [test1024_key, test2048_key] {
+        for key in (([&PrivateKey]) { test1024_key, test2048_key }) {
             t.run(fmt::sprintf("%d", key.public_key.n.bit_len()), function(mutable t: &testing::T) {
                 t.parallel()
                 test_everything_inner(t, key)
@@ -282,8 +282,9 @@ export function test_everything(mutable t: &testing::T) {
         max = 2048
     }
     {
-        let mutable size = min
-        while size <= max {
+        let mutable size_iter_2 = min
+        while size_iter_2 <= max {
+            let mutable size = size_iter_2
             t.run(fmt::sprintf("%d", size), function(mutable t: &testing::T) {
                 t.parallel()
                 let (mutable priv, err) = generate_key(rand::reader, size)
@@ -298,7 +299,7 @@ export function test_everything(mutable t: &testing::T) {
                 }
                 test_everything_inner(t, priv)
             })
-            size += 1
+            size_iter_2 += 1
         }
     }
 }
@@ -345,8 +346,8 @@ function test_everything_inner(mutable t: &testing::T, mutable priv: &PrivateKey
         }
     }
     const HASH_MSG = "crypto/rsa: input must be hashed message"
-    let mutable sig: [byte] = nil
-    (sig, err) = sign_pkcs1v15(nil, priv, crypto::SHA256, msg)
+    let (mutable sig, _re_3_1) = sign_pkcs1v15(nil, priv, crypto::SHA256, msg)
+    err = _re_3_1
     if err == nil or err.error() != HASH_MSG {
         t.errorf("SignPKCS1v15 with bad hash: err = %q, want %q", err, HASH_MSG)
     }
@@ -448,8 +449,8 @@ function test_everything_inner(mutable t: &testing::T, mutable priv: &PrivateKey
         if err != nil {
             t.errorf("MarshalPKCS8PrivateKey: %v", err)
         }
-        let mutable key: any = nil
-        (key, err) = x509::parse_pkcs8_private_key(der)
+        let (key, _re_4_1) = x509::parse_pkcs8_private_key(der)
+        err = _re_4_1
         if err != nil {
             t.errorf("ParsePKCS8PrivateKey: %v", err)
         }
@@ -457,13 +458,13 @@ function test_everything_inner(mutable t: &testing::T, mutable priv: &PrivateKey
             t.errorf("private key mismatch")
         }
     }
-    let mutable der: [byte] = nil
-    (der, err) = x509::marshal_pkix_public_key(&priv.public_key)
+    let (der, _re_5_1) = x509::marshal_pkix_public_key(&priv.public_key)
+    err = _re_5_1
     if err != nil {
         t.errorf("MarshalPKIXPublicKey: %v", err)
     }
-    let mutable pub: any = nil
-    (pub, err) = x509::parse_pkix_public_key(der)
+    let (pub, _re_6_1) = x509::parse_pkix_public_key(der)
+    err = _re_6_1
     if err != nil {
         t.errorf("ParsePKIXPublicKey: %v", err)
     }
@@ -955,8 +956,8 @@ export function test_encrypt_decrypt_oaep(mutable t: &testing::T) {
                 t.errorf("#%d,%d: EncryptOAEP: %v", i, j, err)
                 continue
             }
-            let mutable dec: [byte] = nil
-            (dec, err) = decrypt_oaep(sha256, rand::reader, priv, enc, label)
+            let (mutable dec, _re_7_1) = decrypt_oaep(sha256, rand::reader, priv, enc, label)
+            err = _re_7_1
             if err != nil {
                 t.errorf("#%d,%d: DecryptOAEP: %v", i, j, err)
                 continue

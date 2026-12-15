@@ -8,6 +8,7 @@ module importer
 
 import cmp
 import slices
+import strings
 import cmd.compile.internal.base
 import cmd.compile.internal.syntax
 import cmd.compile.internal.types2
@@ -513,6 +514,9 @@ function (mutable pr: &PkgReader).obj_idx(idx: pkgbits::Index) -> (&types2::Pack
     }
     if tag == pkgbits::OBJ_STUB {
         base::assertf(obj_pkg == nil or obj_pkg == types2::unsafe, "unexpected stub package: %v", obj_pkg)
+        return (obj_pkg, obj_name)
+    }
+    if tag == pkgbits::OBJ_FUNC and strings::contains(obj_name, ".") {
         return (obj_pkg, obj_name)
     }
     obj_pkg.scope().insert_lazy(obj_name, function() -> types2::Object {

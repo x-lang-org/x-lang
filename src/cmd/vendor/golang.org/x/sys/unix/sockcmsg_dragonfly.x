@@ -7,7 +7,7 @@ module unix
 
 import unsafe as _
 
-//x:linkname cmsg_align_of golang.org/x/sys/unix.cmsgAlignOf
+//x:linkname cmsg_align_of cmd/vendor/golang.org/x/sys/unix.cmsgAlignOf
 // Round the length of a raw sockaddr up to align it properly.
 function cmsg_align_of(salen: integer) -> integer {
     let mutable salign = SIZEOF_PTR

@@ -10,7 +10,7 @@ import debug.elf
 import os
 import testing
 
-function test_build_id(mutable t: &testing::T) {
+function test_build_id_inner(mutable t: &testing::T) {
     let (mutable f, err) = elf::open("/proc/self/exe")
     if err != nil {
         if os::is_not_exist(err) {

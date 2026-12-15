@@ -26,7 +26,7 @@ export function test_parse_directive_matches_is_directive(mutable t: &testing::T
 }
 
 export function test_parse_directive(mutable t: &testing::T) {
-    for test in [struct { name: string, in: string, pos: token::Pos, want: Directive, want_ok: boolean } {
+    for test in (([struct { name: string, in: string, pos: token::Pos, want: Directive, want_ok: boolean }]) { struct { name: string, in: string, pos: token::Pos, want: Directive, want_ok: boolean } {
         name: "valid",
         in: "//go:generate stringer -type Op -trimprefix Op",
         pos: 10,
@@ -98,7 +98,7 @@ export function test_parse_directive(mutable t: &testing::T) {
         pos: 100,
         want: Directive { tool: "go", name: "build", args: "foo", slash: 100, args_pos: (100 + "//go:build ".length()) as token::Pos },
         want_ok: true,
-    }] {
+    } }) {
         t.run(test.name, function(mutable t: &testing::T) {
             let (got, got_ok) = parse_directive(test.pos, test.in)
             if got_ok != test.want_ok {
@@ -112,16 +112,7 @@ export function test_parse_directive(mutable t: &testing::T) {
 }
 
 export function test_parse_args(mutable t: &testing::T) {
-    for test in [
-        struct { name: string, in: Directive, want: [DirectiveArg], want_err: boolean } { name: "simple", in: Directive { tool: "go", name: "generate", args: "stringer -type Op", args_pos: 10 }, want: [DirectiveArg { arg: "stringer", pos: 10 }, DirectiveArg { arg: "-type", pos: (10 + "stringer ".length()) as token::Pos }, DirectiveArg { arg: "Op", pos: (10 + "stringer -type ".length()) as token::Pos }] },
-        struct { name: string, in: Directive, want: [DirectiveArg], want_err: boolean } { name: "quoted", in: Directive { tool: "go", name: "generate", args: "\"foo bar\" baz", args_pos: 10 }, want: [DirectiveArg { arg: "foo bar", pos: 10 }, DirectiveArg { arg: "baz", pos: (10 + "\"foo bar\" ".length()) as token::Pos }] },
-        struct { name: string, in: Directive, want: [DirectiveArg], want_err: boolean } { name: "raw quoted", in: Directive { tool: "go", name: "generate", args: "`foo bar` baz", args_pos: 10 }, want: [DirectiveArg { arg: "foo bar", pos: 10 }, DirectiveArg { arg: "baz", pos: (10 + "`foo bar` ".length()) as token::Pos }] },
-        struct { name: string, in: Directive, want: [DirectiveArg], want_err: boolean } { name: "escapes", in: Directive { tool: "go", name: "generate", args: "\"foo\\U0001F60Abar\" `a\\tb`", args_pos: 10 }, want: [DirectiveArg { arg: "foo😊bar", pos: 10 }, DirectiveArg { arg: "a\\tb", pos: (10 + "\"foo\\U0001F60Abar\" ".length()) as token::Pos }] },
-        struct { name: string, in: Directive, want: [DirectiveArg], want_err: boolean } { name: "empty args", in: Directive { tool: "go", name: "build", args: "", args_pos: 10 }, want: [] },
-        struct { name: string, in: Directive, want: [DirectiveArg], want_err: boolean } { name: "spaces", in: Directive { tool: "go", name: "build", args: "  foo   bar  ", args_pos: 10 }, want: [DirectiveArg { arg: "foo", pos: (10 + "  ".length()) as token::Pos }, DirectiveArg { arg: "bar", pos: (10 + "  foo   ".length()) as token::Pos }] },
-        struct { name: string, in: Directive, want: [DirectiveArg], want_err: boolean } { name: "unterminated quote", in: Directive { tool: "go", name: "generate", args: "`foo" }, want_err: true },
-        struct { name: string, in: Directive, want: [DirectiveArg], want_err: boolean } { name: "no space after quote", in: Directive { tool: "go", name: "generate", args: "\"foo\"bar" }, want_err: true }
-    ] {
+    for test in (([struct { name: string, in: Directive, want: [DirectiveArg], want_err: boolean }]) { struct { name: string, in: Directive, want: [DirectiveArg], want_err: boolean } { name: "simple", in: Directive { tool: "go", name: "generate", args: "stringer -type Op", args_pos: 10 }, want: [DirectiveArg { arg: "stringer", pos: 10 }, DirectiveArg { arg: "-type", pos: (10 + "stringer ".length()) as token::Pos }, DirectiveArg { arg: "Op", pos: (10 + "stringer -type ".length()) as token::Pos }] }, struct { name: string, in: Directive, want: [DirectiveArg], want_err: boolean } { name: "quoted", in: Directive { tool: "go", name: "generate", args: "\"foo bar\" baz", args_pos: 10 }, want: [DirectiveArg { arg: "foo bar", pos: 10 }, DirectiveArg { arg: "baz", pos: (10 + "\"foo bar\" ".length()) as token::Pos }] }, struct { name: string, in: Directive, want: [DirectiveArg], want_err: boolean } { name: "raw quoted", in: Directive { tool: "go", name: "generate", args: "`foo bar` baz", args_pos: 10 }, want: [DirectiveArg { arg: "foo bar", pos: 10 }, DirectiveArg { arg: "baz", pos: (10 + "`foo bar` ".length()) as token::Pos }] }, struct { name: string, in: Directive, want: [DirectiveArg], want_err: boolean } { name: "escapes", in: Directive { tool: "go", name: "generate", args: "\"foo\\U0001F60Abar\" `a\\tb`", args_pos: 10 }, want: [DirectiveArg { arg: "foo😊bar", pos: 10 }, DirectiveArg { arg: "a\\tb", pos: (10 + "\"foo\\U0001F60Abar\" ".length()) as token::Pos }] }, struct { name: string, in: Directive, want: [DirectiveArg], want_err: boolean } { name: "empty args", in: Directive { tool: "go", name: "build", args: "", args_pos: 10 }, want: ([DirectiveArg])::with_length(0) }, struct { name: string, in: Directive, want: [DirectiveArg], want_err: boolean } { name: "spaces", in: Directive { tool: "go", name: "build", args: "  foo   bar  ", args_pos: 10 }, want: [DirectiveArg { arg: "foo", pos: (10 + "  ".length()) as token::Pos }, DirectiveArg { arg: "bar", pos: (10 + "  foo   ".length()) as token::Pos }] }, struct { name: string, in: Directive, want: [DirectiveArg], want_err: boolean } { name: "unterminated quote", in: Directive { tool: "go", name: "generate", args: "`foo" }, want_err: true }, struct { name: string, in: Directive, want: [DirectiveArg], want_err: boolean } { name: "no space after quote", in: Directive { tool: "go", name: "generate", args: "\"foo\"bar" }, want_err: true } }) {
         t.run(test.name, function(mutable t: &testing::T) {
             let (got, err) = test.in.parse_args()
             if err != nil and not test.want_err {

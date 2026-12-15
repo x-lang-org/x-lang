@@ -18,7 +18,7 @@ import time
 // Test CBC Blockmode against the general cipher.BlockMode interface tester
 export function test_cbc_block_mode(mutable t: &testing::T) {
     cryptotest::test_all_implementations(t, "aes", function(mutable t: &testing::T) {
-        for keylen in [128, 192, 256] {
+        for keylen in (([integer]) { 128, 192, 256 }) {
             t.run(fmt::sprintf("AES-%d", keylen), function(t: &testing::T) {
                 let rng = new_rand_reader(t)
                 let key = ([byte])::with_length(keylen / 8)
@@ -47,9 +47,9 @@ export function test_cbc_extra_methods(t: &testing::T) {
     let (block, _) = aes::new_cipher(([byte])::with_length(16))
     let iv = ([byte])::with_length(block.block_size())
     let mutable s = cipher::new_cbc_encrypter(block, iv)
-    cryptotest::no_extra_methods(t, &s, "SetIV")
+    cryptotest::no_extra_methods(t, &s, "set_iv")
     s = cipher::new_cbc_decrypter(block, iv)
-    cryptotest::no_extra_methods(t, &s, "SetIV")
+    cryptotest::no_extra_methods(t, &s, "set_iv")
 }
 
 function new_rand_reader(mutable t: &testing::T) -> io::Reader {

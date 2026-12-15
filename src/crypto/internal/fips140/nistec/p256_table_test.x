@@ -16,8 +16,9 @@ import unsafe as _
 export function test_p256_precomputed_table(mutable t: &testing::T) {
     let base = new_p256_point().set_generator()
     {
-        let mutable i = 0
-        while i < 43 {
+        let mutable i_iter_0 = 0
+        while i_iter_0 < 43 {
+            let mutable i = i_iter_0
             t.run(fmt::sprintf("table[%d]", i), function(t: &testing::T) {
                 test_p256_affine_table(t, base, &p256_generator_tables[i])
             })
@@ -28,7 +29,7 @@ export function test_p256_precomputed_table(mutable t: &testing::T) {
                     k += 1
                 }
             }
-            i += 1
+            i_iter_0 += 1
         }
     }
 }

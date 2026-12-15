@@ -18,9 +18,7 @@ import strconv
 import strings
 import testing
 import time
-import unsafe as _
 
-//x:linkname check_gdb_environment runtime.checkGdbEnvironment
 function check_gdb_environment(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     when runtime::GOOS is {
@@ -55,7 +53,6 @@ function check_gdb_environment(mutable t: &testing::T) {
     }
 }
 
-//x:linkname check_gdb_version runtime.checkGdbVersion
 function check_gdb_version(mutable t: &testing::T) {
     let (out, err) = exec::command("gdb", "--version").combined_output()
     if err != nil {
@@ -80,7 +77,6 @@ function check_gdb_version(mutable t: &testing::T) {
     t.logf("gdb version %d.%d", major, minor)
 }
 
-//x:linkname check_gdb_python runtime.checkGdbPython
 function check_gdb_python(mutable t: &testing::T) {
     if runtime::GOOS == "solaris" or runtime::GOOS == "illumos" {
         t.skip("skipping gdb python tests on illumos and solaris; see golang.org/issue/20821")
@@ -97,7 +93,6 @@ function check_gdb_python(mutable t: &testing::T) {
     }
 }
 
-//x:linkname check_clean_backtrace runtime.checkCleanBacktrace
 // check_clean_backtrace checks that the given backtrace is well formed and does
 // not contain any error messages from GDB.
 function check_clean_backtrace(mutable t: &testing::T, mutable backtrace: string) {
@@ -113,7 +108,6 @@ function check_clean_backtrace(mutable t: &testing::T, mutable backtrace: string
     }
 }
 
-//x:linkname check_ptrace_scope runtime.checkPtraceScope
 // check_ptrace_scope checks the value of the kernel parameter ptrace_scope,
 // skips the test when gdb cannot attach to the target process via ptrace.
 // See issue 69932
@@ -136,8 +130,8 @@ function check_ptrace_scope(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("failed to read file: %v", err)
     }
-    let mutable value: integer = 0
-    (value, err) = strconv::atoi(strings::trim_space(data as string))
+    let (value, _re_0_1) = strconv::atoi(strings::trim_space(data as string))
+    err = _re_0_1
     if err != nil {
         t.fatalf("failed converting value to int: %v", err)
     }
@@ -153,10 +147,8 @@ function check_ptrace_scope(mutable t: &testing::T) {
     }
 }
 
-//x:linkname hello_source runtime.helloSource
 let hello_source = "\nimport \"fmt\"\nimport \"runtime\"\nvar gslice []string\n// TODO(prattmic): Stack allocated maps initialized inline appear \"optimized out\" in GDB.\nvar smallmapvar map[string]string\nfunc main() {\n\tsmallmapvar = make(map[string]string)\n\t// NOTE: the maps below are allocated large to ensure that they are not\n\t// \"optimized out\".\n\tmapvar := make(map[string]string, 10)\n\tslicemap := make(map[string][]string, 10)\n\tchanint := make(chan int, 10)\n\tchanstr := make(chan string, 10)\n\tchanint <- 99\n\tchanint <- 11\n\tchanstr <- \"spongepants\"\n\tchanstr <- \"squarebob\"\n\tsmallmapvar[\"abc\"] = \"def\"\n\tmapvar[\"abc\"] = \"def\"\n\tmapvar[\"ghi\"] = \"jkl\"\n\tslicemap[\"a\"] = []string{\"b\",\"c\",\"d\"}\n\tslicemap[\"e\"] = []string{\"f\",\"g\",\"h\"}\n\tstrvar := \"abc\"\n\tptrvar := &strvar\n\tslicevar := make([]string, 0, 16)\n\tslicevar = append(slicevar, mapvar[\"abc\"])\n\tfmt.Println(\"hi\")\n\truntime.KeepAlive(ptrvar)\n\t_ = ptrvar // set breakpoint here\n\tgslice = slicevar\n\tfmt.Printf(\"%v, %v, %v\\n\", slicemap, <-chanint, <-chanstr)\n\truntime.KeepAlive(smallmapvar)\n\truntime.KeepAlive(mapvar)\n}  // END_OF_PROGRAM\n"
 
-//x:linkname last_line runtime.lastLine
 function last_line(src: [byte]) -> integer {
     let eop = "END_OF_PROGRAM" as [byte]
     for (i, l) in bytes::split(src, "\n" as [byte]) {
@@ -167,7 +159,6 @@ function last_line(src: [byte]) -> integer {
     return 0
 }
 
-//x:linkname gdb_args_fixup runtime.gdbArgsFixup
 function gdb_args_fixup(mutable args: [string]) {
     if runtime::GOOS != "windows" {
         return
@@ -185,12 +176,10 @@ function gdb_args_fixup(mutable args: [string]) {
     }
 }
 
-//x:linkname test_gdb_python runtime.TestGdbPython
 export function test_gdb_python(t: &testing::T) {
     test_gdb_python_inner(t, false)
 }
 
-//x:linkname test_gdb_python_cgo runtime.TestGdbPythonCgo
 export function test_gdb_python_cgo(t: &testing::T) {
     if strings::has_prefix(runtime::GOARCH, "mips") {
         testenv::skip_flaky(t, 37794)
@@ -198,7 +187,6 @@ export function test_gdb_python_cgo(t: &testing::T) {
     test_gdb_python_inner(t, true)
 }
 
-//x:linkname test_gdb_python_inner runtime.testGdbPython
 function test_gdb_python_inner(mutable t: &testing::T, cgo: boolean) {
     if cgo {
         testenv::must_have_cgo(t)
@@ -231,8 +219,8 @@ function test_gdb_python_inner(mutable t: &testing::T, cgo: boolean) {
     let n_lines = last_line(src)
     let mutable cmd = exec::command(testenv::go_tool_path(t), "build", "-o", "a.exe", "main.go")
     cmd.dir = dir
-    let mutable out: [byte] = nil
-    (out, err) = testenv::clean_cmd_env(cmd).combined_output()
+    let (out, _re_1_1) = testenv::clean_cmd_env(cmd).combined_output()
+    err = _re_1_1
     if err != nil {
         t.fatalf("building source %v\n%s", err, out)
     }
@@ -263,8 +251,8 @@ function test_gdb_python_inner(mutable t: &testing::T, cgo: boolean) {
         filepath::join(dir, "a.exe")
     ])
     gdb_args_fixup(args)
-    let mutable got: [byte] = nil
-    (got, err) = exec::command("gdb", args...).combined_output()
+    let (mutable got, _re_2_1) = exec::command("gdb", args...).combined_output()
+    err = _re_2_1
     t.logf("gdb output:\n%s", got)
     if err != nil {
         t.fatalf("gdb exited with error: %v", err)
@@ -358,7 +346,6 @@ function test_gdb_python_inner(mutable t: &testing::T, cgo: boolean) {
 
 const BACKTRACE_SOURCE = "\npackage main\n\n//go:noinline\nfunc aaa() bool { return bbb() }\n\n//go:noinline\nfunc bbb() bool { return ccc() }\n\n//go:noinline\nfunc ccc() bool { return ddd() }\n\n//go:noinline\nfunc ddd() bool { return f() }\n\n//go:noinline\nfunc eee() bool { return true }\n\nvar f = eee\n\nfunc main() {\n\t_ = aaa()\n}\n"
 
-//x:linkname test_gdb_backtrace runtime.TestGdbBacktrace
 // test_gdb_backtrace tests that gdb can unwind the stack correctly
 // using only the DWARF debug info.
 export function test_gdb_backtrace(mutable t: &testing::T) {
@@ -380,8 +367,8 @@ export function test_gdb_backtrace(mutable t: &testing::T) {
     }
     let mutable cmd = exec::command(testenv::go_tool_path(t), "build", "-o", "a.exe", "main.go")
     cmd.dir = dir
-    let mutable out: [byte] = nil
-    (out, err) = testenv::clean_cmd_env(cmd).combined_output()
+    let (out, _re_3_1) = testenv::clean_cmd_env(cmd).combined_output()
+    err = _re_3_1
     if err != nil {
         t.fatalf("building source %v\n%s", err, out)
     }
@@ -398,8 +385,8 @@ export function test_gdb_backtrace(mutable t: &testing::T) {
         t.logf("GDB command timed out after %v: %v", time::since(start), cmd)
         return cmd.process.kill()
     }
-    let mutable got: [byte] = nil
-    (got, err) = cmd.combined_output()
+    let (got, _re_4_1) = cmd.combined_output()
+    err = _re_4_1
     t.logf("gdb output:\n%s", got)
     if err != nil {
         let mutable no_process_re = regexp::must_compile("Couldn't get [a-zA-Z_ -]* ?registers: No such process\\.")
@@ -434,7 +421,6 @@ export function test_gdb_backtrace(mutable t: &testing::T) {
 
 const AUTOTMP_TYPE_SOURCE = "\npackage main\n\ntype astruct struct {\n\ta, b int\n}\n\nfunc main() {\n\tvar iface interface{} = map[string]astruct{}\n\tvar iface2 interface{} = []astruct{}\n\tprintln(iface, iface2)\n}\n"
 
-//x:linkname test_gdb_autotmp_types runtime.TestGdbAutotmpTypes
 // test_gdb_autotmp_types ensures that types of autotmp variables appear in .debug_info
 // See bug #17830.
 export function test_gdb_autotmp_types(mutable t: &testing::T) {
@@ -453,8 +439,8 @@ export function test_gdb_autotmp_types(mutable t: &testing::T) {
     }
     let mutable cmd = exec::command(testenv::go_tool_path(t), "build", "-gcflags=all=-N -l", "-o", "a.exe", "main.go")
     cmd.dir = dir
-    let mutable out: [byte] = nil
-    (out, err) = testenv::clean_cmd_env(cmd).combined_output()
+    let (out, _re_5_1) = testenv::clean_cmd_env(cmd).combined_output()
+    err = _re_5_1
     if err != nil {
         t.fatalf("building source %v\n%s", err, out)
     }
@@ -465,8 +451,8 @@ export function test_gdb_autotmp_types(mutable t: &testing::T) {
         "-ex", "run", "-ex", "step", "-ex", "info types astruct", filepath::join(dir, "a.exe")
     ]
     gdb_args_fixup(args)
-    let mutable got: [byte] = nil
-    (got, err) = exec::command("gdb", args...).combined_output()
+    let (got, _re_6_1) = exec::command("gdb", args...).combined_output()
+    err = _re_6_1
     t.logf("gdb output:\n%s", got)
     if err != nil {
         t.fatalf("gdb exited with error: %v", err)
@@ -486,7 +472,6 @@ export function test_gdb_autotmp_types(mutable t: &testing::T) {
 
 const CONSTS_SOURCE = "\npackage main\n\nconst aConstant int = 42\nconst largeConstant uint64 = ^uint64(0)\nconst minusOne int64 = -1\n\nfunc main() {\n\tprintln(\"hello world\")\n}\n"
 
-//x:linkname test_gdb_const runtime.TestGdbConst
 export function test_gdb_const(mutable t: &testing::T) {
     check_gdb_environment(t)
     t.parallel()
@@ -500,8 +485,8 @@ export function test_gdb_const(mutable t: &testing::T) {
     }
     let mutable cmd = exec::command(testenv::go_tool_path(t), "build", "-gcflags=all=-N -l", "-o", "a.exe", "main.go")
     cmd.dir = dir
-    let mutable out: [byte] = nil
-    (out, err) = testenv::clean_cmd_env(cmd).combined_output()
+    let (out, _re_7_1) = testenv::clean_cmd_env(cmd).combined_output()
+    err = _re_7_1
     if err != nil {
         t.fatalf("building source %v\n%s", err, out)
     }
@@ -514,8 +499,8 @@ export function test_gdb_const(mutable t: &testing::T) {
         filepath::join(dir, "a.exe")
     ]
     gdb_args_fixup(args)
-    let mutable got: [byte] = nil
-    (got, err) = exec::command("gdb", args...).combined_output()
+    let (got, _re_8_1) = exec::command("gdb", args...).combined_output()
+    err = _re_8_1
     t.logf("gdb output:\n%s", got)
     if err != nil {
         t.fatalf("gdb exited with error: %v", err)
@@ -528,7 +513,6 @@ export function test_gdb_const(mutable t: &testing::T) {
 
 const PANIC_SOURCE = "\npackage main\n\nimport \"runtime/debug\"\n\nfunc main() {\n\tdebug.SetTraceback(\"crash\")\n\tcrash()\n}\n\nfunc crash() {\n\tpanic(\"panic!\")\n}\n"
 
-//x:linkname test_gdb_panic runtime.TestGdbPanic
 // test_gdb_panic tests that gdb can unwind the stack correctly
 // from SIGABRTs from Go panics.
 export function test_gdb_panic(mutable t: &testing::T) {
@@ -547,8 +531,8 @@ export function test_gdb_panic(mutable t: &testing::T) {
     }
     let mutable cmd = exec::command(testenv::go_tool_path(t), "build", "-o", "a.exe", "main.go")
     cmd.dir = dir
-    let mutable out: [byte] = nil
-    (out, err) = testenv::clean_cmd_env(cmd).combined_output()
+    let (out, _re_9_1) = testenv::clean_cmd_env(cmd).combined_output()
+    err = _re_9_1
     if err != nil {
         t.fatalf("building source %v\n%s", err, out)
     }
@@ -558,8 +542,8 @@ export function test_gdb_panic(mutable t: &testing::T) {
         "set startup-with-shell off", "-ex", "run", "-ex", "backtrace", filepath::join(dir, "a.exe")
     ]
     gdb_args_fixup(args)
-    let mutable got: [byte] = nil
-    (got, err) = exec::command("gdb", args...).combined_output()
+    let (got, _re_10_1) = exec::command("gdb", args...).combined_output()
+    err = _re_10_1
     t.logf("gdb output:\n%s", got)
     if err != nil {
         t.fatalf("gdb exited with error: %v", err)
@@ -579,7 +563,6 @@ export function test_gdb_panic(mutable t: &testing::T) {
 
 export const INF_CALLSTACK_SOURCE = "\npackage main\nimport \"C\"\nimport \"time\"\n\nfunc loop() {\n        for i := 0; i < 1000; i++ {\n                time.Sleep(time.Millisecond*5)\n        }\n}\n\nfunc main() {\n        go loop()\n        time.Sleep(time.Second * 1)\n}\n"
 
-//x:linkname test_gdb_inf_callstack runtime.TestGdbInfCallstack
 // test_gdb_inf_callstack tests that gdb can unwind the callstack of cgo programs
 // on arm64 platforms without endless frames of function 'crossfunc1'.
 // https://golang.org/issue/37238
@@ -600,8 +583,8 @@ export function test_gdb_inf_callstack(mutable t: &testing::T) {
     }
     let mutable cmd = exec::command(testenv::go_tool_path(t), "build", "-o", "a.exe", "main.go")
     cmd.dir = dir
-    let mutable out: [byte] = nil
-    (out, err) = testenv::clean_cmd_env(cmd).combined_output()
+    let (out, _re_11_1) = testenv::clean_cmd_env(cmd).combined_output()
+    err = _re_11_1
     if err != nil {
         t.fatalf("building source %v\n%s", err, out)
     }
@@ -612,8 +595,8 @@ export function test_gdb_inf_callstack(mutable t: &testing::T) {
         "-ex", "disable 1", "-ex", "continue", filepath::join(dir, "a.exe")
     ]
     gdb_args_fixup(args)
-    let mutable got: [byte] = nil
-    (got, err) = exec::command("gdb", args...).combined_output()
+    let (got, _re_12_1) = exec::command("gdb", args...).combined_output()
+    err = _re_12_1
     t.logf("gdb output:\n%s", got)
     if err != nil {
         t.fatalf("gdb exited with error: %v", err)

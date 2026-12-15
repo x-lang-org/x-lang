@@ -315,8 +315,8 @@ function slice(mutable item: reflect::Value, indexes: [reflect::Value]...) -> (r
 
 // length returns the length of the item, with an error if it has no defined length.
 function length(mutable item: reflect::Value) -> (integer, Error) {
-    let mutable is_nil: boolean = false
-    (item, is_nil) = indirect(item)
+    let (_re_0_0, is_nil) = indirect(item)
+    item = _re_0_0
     if is_nil {
         return (0, fmt::errorf("len of nil pointer"))
     }
@@ -381,9 +381,7 @@ function call(name: string, mutable fn: reflect::Value, args: [reflect::Value]..
 
 // safe_call runs fun.Call(args), and returns the resulting value and error, if
 // any. If the call panics, the panic value is returned as an error.
-function safe_call(fun: reflect::Value, args: [reflect::Value]) -> (reflect::Value, Error) {
-    let mutable err: Error = nil
-    _ = err
+function safe_call(fun: reflect::Value, args: [reflect::Value]) -> (mutable val: reflect::Value, mutable err: Error) {
     defer function() {
         {
             let r = recover()
@@ -577,8 +575,8 @@ function lt(mutable arg1: reflect::Value, mutable arg2: reflect::Value) -> (bool
         return (false, err)
     }
     arg2 = indirect_interface(arg2)
-    let mutable k2: Kind = 0
-    (k2, err) = basic_kind(arg2)
+    let (k2, _re_1_1) = basic_kind(arg2)
+    err = _re_1_1
     if err != nil {
         return (false, err)
     }

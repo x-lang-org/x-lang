@@ -775,7 +775,7 @@ function (mutable check: &Checker).raw_expr(t: &Target, x: &Operand, e: ast::Exp
 // If x is a generic type, or a generic function whose type arguments cannot be inferred
 // from a non-nil target T, nonGeneric reports an error and invalidates x.mode and x.typ.
 // Otherwise it leaves x alone.
-function (mutable check: &Checker).non_generic(t: &Target, mutable x: &Operand) {
+function (mutable check: &Checker).non_generic(t_1: &Target, mutable x: &Operand) {
     if not x.is_valid() or x.mode() == NOVALUE {
         return
     }
@@ -788,8 +788,8 @@ function (mutable check: &Checker).non_generic(t: &Target, mutable x: &Operand) 
         }
         &Signature as t => {
             if t.tparams != nil {
-                if ENABLE_REVERSE_TYPE_INFERENCE and t != nil {
-                    check.func_inst(t, x.pos(), x, nil, true)
+                if ENABLE_REVERSE_TYPE_INFERENCE and t_1 != nil {
+                    check.func_inst(t_1, x.pos(), x, nil, true)
                     return
                 }
                 what = "function"

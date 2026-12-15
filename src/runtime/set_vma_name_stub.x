@@ -13,7 +13,7 @@ import unsafe
 function set_vma_name(start: unsafe::Pointer, len: uintptr, name: string) {
 }
 
-//x:linkname set_vma_name_supported runtime.setVMANameSupported
-function set_vma_name_supported() -> boolean {
+//x:linkname set_vma_name_supported_inner runtime.setVMANameSupported
+function set_vma_name_supported_inner() -> boolean {
     return false
 }

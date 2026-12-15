@@ -141,7 +141,7 @@ export const SVC_PARAM_OHTTP: SVCParamKey = 8
 
 export const SVC_PARAM_TLS_SUPPORTED_GROUPS: SVCParamKey = 9
 
-let svc_param_key_names = {
+let svc_param_key_names: {SVCParamKey: string} = {
     SVC_PARAM_MANDATORY: "Mandatory",
     SVC_PARAM_ALPN: "ALPN",
     SVC_PARAM_NO_DEFAULT_ALPN: "NoDefaultALPN",
@@ -179,8 +179,8 @@ export function (k: SVCParamKey).go_string() -> string {
 function (mutable r: &SVCBResource).pack(mutable msg: [byte], _: {string: uint16}, _: integer) -> ([byte], Error) {
     let old_msg = msg
     msg = pack_uint16(msg, r.priority)
-    let mutable err: Error = nil
-    (msg, err) = r.target.pack(msg, nil, 0)
+    let (_re_0_0, err) = r.target.pack(msg, nil, 0)
+    msg = _re_0_0
     if err != nil {
         return (old_msg, &NestedError { s: "SVCBResource.Target", err: err })
     }

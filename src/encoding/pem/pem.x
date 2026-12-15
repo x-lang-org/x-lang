@@ -147,7 +147,7 @@ export function decode(data: [byte]) -> (&Block, [byte]) {
                 continue
             }
         }
-        p.bytes = []
+        p.bytes = ([byte])::with_length(0)
         if end_index > 0 {
             let base64_data = remove_spaces_and_tabs(rest[..<end_index])
             p.bytes = ([byte])::with_length(base64::std_encoding.decoded_len(base64_data.length()))

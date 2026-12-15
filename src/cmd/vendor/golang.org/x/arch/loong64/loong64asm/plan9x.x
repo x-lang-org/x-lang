@@ -269,7 +269,7 @@ function offs_conv_int32(imm: int32, width: uint8) -> int32 {
     return signum_conv_int32(imm, rel_width)
 }
 
-let plan9_op_map = {
+let plan9_op_map: {Op: string} = {
     ADD_W: "ADD",
     ADD_D: "ADDV",
     SUB_W: "SUB",

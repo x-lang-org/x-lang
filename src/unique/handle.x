@@ -23,7 +23,7 @@ export struct Handle<T: Comparable> {
 // Handle.value returns a shallow copy of the T value that produced the Handle.
 // Value is safe for concurrent use by multiple tasks.
 export function (h: Handle<T>).value() -> T {
-    return *h.value
+    return *h.value_field
 }
 
 // make returns a globally unique handle for a value of type T. Handles
@@ -32,7 +32,7 @@ export function (h: Handle<T>).value() -> T {
 export function make<T: Comparable>(value: T) -> Handle<T> {
     let mutable typ = abi::type_for<T>()
     if typ.size() == 0 {
-        return Handle<T> { value: (&zero) as unsafe::Pointer as &T }
+        return Handle<T> { value_field: (&zero) as unsafe::Pointer as &T }
     }
     let (mutable ma, ok) = unique_maps.load(typ)
     if not ok {
@@ -44,7 +44,7 @@ export function make<T: Comparable>(value: T) -> Handle<T> {
     if ptr == nil {
         ptr = m.canon_map.load_or_store(clone(value, &m.clone_seq))
     }
-    return Handle<T> { value: ptr }
+    return Handle<T> { value_field: ptr }
 }
 
 // unique_maps is an index of type-specific concurrent maps used for unique.Make.

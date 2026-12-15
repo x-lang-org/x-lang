@@ -328,7 +328,7 @@ function (cs: &Cstate).gen_regions(cands: [&ir::Name]) -> ([&ir::Name], [CandReg
             continue
         }
         let pst = pruned.length()
-        let pen = pst + en - st
+        let pen = pst + (en - st)
         if cs.trace > 1 {
             fmt::fprintf(os::stderr, "=-= addregion st=%d en=%d: add part %d -> %d\n", st, en, pst, pen)
         }

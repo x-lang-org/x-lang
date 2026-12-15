@@ -22,4 +22,4 @@ const MIN_TAG_BITS = 16
 // so it is ok to waste space on them.
 const TAG_ALIGN_BITS = 9
 
-const TAG_ALIGN = 1 << TAG_ALIGN_BITS
+const TAG_ALIGN_inner = 1 << TAG_ALIGN_BITS

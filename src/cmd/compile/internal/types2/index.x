@@ -46,14 +46,14 @@ function (mutable check: &Checker).index_expr(mutable x: &Operand, mutable e: &s
         return false
     }
     when x.typ().underlying() is {
-        &Pointer as typ => {
-            if not check.is_complete(typ.base) {
+        &Pointer as typ_1 => {
+            if not check.is_complete(typ_1.base) {
                 x.invalidate()
                 return false
             }
         }
-        &Map as typ => {
-            if not check.is_complete(typ.elem_field) {
+        &Map as typ_1 => {
+            if not check.is_complete(typ_1.elem_field) {
                 x.invalidate()
                 return false
             }
@@ -62,8 +62,8 @@ function (mutable check: &Checker).index_expr(mutable x: &Operand, mutable e: &s
     let mutable valid = false
     let mutable length = (-1) as int64
     when x.typ().underlying() is {
-        &Basic as typ => {
-            if is_string(typ) {
+        &Basic as typ_1 => {
+            if is_string(typ_1) {
                 valid = true
                 if x.mode() == CONSTANT_ {
                     length = constant::string_len(x.val)
@@ -72,17 +72,17 @@ function (mutable check: &Checker).index_expr(mutable x: &Operand, mutable e: &s
                 x.typ_ = universe_byte
             }
         }
-        &Array as typ => {
+        &Array as typ_1 => {
             valid = true
-            length = typ.len_field
+            length = typ_1.len_field
             if x.mode() != VARIABLE {
                 x.mode_ = VALUE
             }
-            x.typ_ = typ.elem_field
+            x.typ_ = typ_1.elem_field
         }
-        &Pointer as typ => {
+        &Pointer as typ_1 => {
             {
-                let (typ_1, _) = try_as<&Array>(typ.base.underlying())
+                let (typ_1, _) = try_as<&Array>(typ_1.base.underlying())
                 if typ_1 != nil {
                     valid = true
                     length = typ_1.len_field
@@ -91,12 +91,12 @@ function (mutable check: &Checker).index_expr(mutable x: &Operand, mutable e: &s
                 }
             }
         }
-        &Slice as typ => {
+        &Slice as typ_1 => {
             valid = true
             x.mode_ = VARIABLE
-            x.typ_ = typ.elem_field
+            x.typ_ = typ_1.elem_field
         }
-        &Map as typ => {
+        &Map as typ_1 => {
             let index = check.single_index(e)
             if index == nil {
                 x.invalidate()
@@ -104,9 +104,9 @@ function (mutable check: &Checker).index_expr(mutable x: &Operand, mutable e: &s
             }
             let mutable key = Operand {}
             check.generic_expr(&key, index, nil)
-            check.assignment(&key, typ.key_field, "map index")
+            check.assignment(&key, typ_1.key_field, "map index")
             x.mode_ = MAPINDEX
-            x.typ_ = typ.elem_field
+            x.typ_ = typ_1.elem_field
             x.expr = e
             return false
         }

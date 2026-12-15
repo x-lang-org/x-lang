@@ -200,7 +200,7 @@ function (mutable ts: &Tstate).process_pod(p: pods::Pod, mutable importpaths: {s
         }
     }
     let np = mfr.num_packages() as uint32
-    let mutable payload: [byte] = []
+    let mutable payload = ([byte])::with_length(0)
     {
         let mutable pk_idx = 0 as uint32
         while pk_idx < np {

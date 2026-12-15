@@ -344,7 +344,7 @@ export function test_builtin_types(mutable t: &testing::T) {
         t.errorf("Map: expected %d got %d", args.b, reply_map[args.a])
     }
     args = &Args { a: 7, b: 8 }
-    let mutable reply_slice: [integer] = []
+    let mutable reply_slice = ([integer])::with_length(0)
     err = client.call("BuiltinTypes.Slice", args, &reply_slice)
     if err != nil {
         t.errorf("Slice: expected no error but got string %q", err.error())

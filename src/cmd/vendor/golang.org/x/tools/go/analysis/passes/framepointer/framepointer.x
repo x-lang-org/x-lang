@@ -42,7 +42,7 @@ function has_any_prefix(s: string, prefixes: [string]...) -> boolean {
     return false
 }
 
-let arches = { "amd64": Arch { is_fp_write: re(",\\s*BP$").match_string, is_fp_read: re("\\bBP\\b").match_string, is_unconditional_branch: function(s: string) -> boolean {
+let arches: {string: Arch} = { "amd64": Arch { is_fp_write: re(",\\s*BP$").match_string, is_fp_read: re("\\bBP\\b").match_string, is_unconditional_branch: function(s: string) -> boolean {
     return has_any_prefix(s, "JMP", "RET")
 } }, "arm64": Arch { is_fp_write: function(s: string) -> boolean {
     {

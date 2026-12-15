@@ -30,11 +30,11 @@ export const LN10 = 2.3025850929940456840179914546843642076011014886287729760333
 
 export const LOG10_E = 1 / LN10
 
-export const MAX_FLOAT32 = 0x1p127 * (1 + 1 - 0x1p-23)
+export const MAX_FLOAT32 = 0x1p127 * (1 + (1 - 0x1p-23))
 
 export const SMALLEST_NONZERO_FLOAT32 = 0x1p-126 * 0x1p-23
 
-export const MAX_FLOAT64 = 0x1p1023 * (1 + 1 - 0x1p-52)
+export const MAX_FLOAT64 = 0x1p1023 * (1 + (1 - 0x1p-52))
 
 export const SMALLEST_NONZERO_FLOAT64 = 0x1p-1022 * 0x1p-52
 

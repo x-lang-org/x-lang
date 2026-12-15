@@ -226,7 +226,7 @@ function (mutable w: &MonoGraph).local_named_vertex(mutable pkg: &Package, mutab
             for elem in scope.elems.values() {
                 {
                     let (mutable elem, ok) = try_as<&TypeName>(elem)
-                    if ok and not elem.is_alias() and cmp_pos(elem.object.pos(), obj.object.pos()) < 0 {
+                    if ok and not elem.is_alias() and cmp_pos_inner(elem.object.pos(), obj.object.pos()) < 0 {
                         {
                             let (tpar, ok) = try_as<&TypeParam>(elem.object.type())
                             if ok {

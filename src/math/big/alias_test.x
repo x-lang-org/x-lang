@@ -12,7 +12,6 @@ import reflect
 import testing
 import testing.quick
 import fmt
-import unsafe as _
 
 function equal(mutable z: &big::Int, x: &big::Int) -> boolean {
     return z.cmp(x) == 0
@@ -266,7 +265,6 @@ export function (self_recv: BigInt).xor(x: &big::Int, y: &big::Int) -> &big::Int
     return self_recv.int.xor(x, y)
 }
 
-//x:linkname generate_positive_int math/big.generatePositiveInt
 function generate_positive_int(mutable rand: &rand::Rand, size: integer) -> &big::Int {
     let mutable n = big::new_int(1)
     n.lsh(n, rand.intn(size * 8) as uint)
@@ -1066,7 +1064,6 @@ export function (SmallUint).generate(mutable rand: &rand::Rand, size: integer) -
     return reflect::value_of(SmallUint { uint: rand.intn(1024) as uint })
 }
 
-//x:linkname check_aliasing_one_arg math/big.checkAliasingOneArg
 // check_aliasing_one_arg checks if f returns a correct result when v and x alias.
 // f is a function that takes x as an argument, doesn't modify it, sets v to the
 // result, and returns v. It is the function signature of unbound methods like
@@ -1092,7 +1089,6 @@ function check_aliasing_one_arg(mutable t: &testing::T, f: (&big::Int, &big::Int
     return equal(x, x1)
 }
 
-//x:linkname check_aliasing_two_args math/big.checkAliasingTwoArgs
 // check_aliasing_two_args checks if f returns a correct result when any
 // combination of v, x and y alias.
 // f is a function that takes x and y as arguments, doesn't modify them, sets v
@@ -1157,9 +1153,8 @@ function check_aliasing_two_args(mutable t: &testing::T, f: (&big::Int, &big::In
     return equal(x, x1) and equal(y, y1)
 }
 
-//x:linkname test_aliasing math/big.TestAliasing
 export function test_aliasing(mutable t: &testing::T) {
-    for (name, f) in {
+    for (name, f) in (({string: any}) {
         "Abs": function(v: BigInt, x: BigInt) -> boolean {
             return check_aliasing_one_arg(t, (&big::Int)::abs, v.int, x.int)
         },
@@ -1271,7 +1266,7 @@ export function test_aliasing(mutable t: &testing::T) {
         "Xor": function(v: BigInt, x: BigInt, y: BigInt) -> boolean {
             return check_aliasing_two_args(t, (&big::Int)::xor, v.int, x.int, y.int)
         },
-    } {
+    }) {
         t.run(name, function(mutable t: &testing::T) {
             let mutable scale = 1.0
             when name is {

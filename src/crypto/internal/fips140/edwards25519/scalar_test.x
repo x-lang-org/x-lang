@@ -25,7 +25,7 @@ function quick_check_config(slow_scale: integer) -> &quick::Config {
 
 let sc_one_bytes = ([byte; 32]) { 1 }
 
-let mutable sc_one
+let (mutable sc_one, _) = (&Scalar {}).set_canonical_bytes(sc_one_bytes[..])
 
 let mutable sc_minus_one = (&Scalar {}).subtract(&Scalar {}, sc_one)
 

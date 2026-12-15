@@ -19,10 +19,10 @@ struct Pkcs1PrivateKey {
     export d: &big::Int,
     export p: &big::Int,
     export q: &big::Int,
-    export dp: &big::Int,
-    export dq: &big::Int,
-    export qinv: &big::Int,
-    export additional_primes: [Pkcs1AdditionalRSAPrime],
+    export dp: &big::Int `asn1:"optional"`,
+    export dq: &big::Int `asn1:"optional"`,
+    export qinv: &big::Int `asn1:"optional"`,
+    export additional_primes: [Pkcs1AdditionalRSAPrime] `asn1:"optional,omitempty"`,
 }
 
 struct Pkcs1AdditionalRSAPrime {

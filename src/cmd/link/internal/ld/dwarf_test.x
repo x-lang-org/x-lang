@@ -49,7 +49,7 @@ export function test_runtime_types_present(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("error reading DWARF: %v", err)
     }
-    let want = {
+    let want: {string: boolean} = {
         "internal/abi.Type": true,
         "internal/abi.ArrayType": true,
         "internal/abi.ChanType": true,
@@ -147,8 +147,8 @@ function gobuild(mutable t: &testing::T, dir: string, testfile: string, gcflags:
     if err != nil {
         t.fatalf("build error: %v", err)
     }
-    let mutable f: &objfilepkg::File = nil
-    (f, err) = objfilepkg::open(dst)
+    let (f, _re_0_1) = objfilepkg::open(dst)
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -213,7 +213,7 @@ export function test_embedded_struct_marker(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     must_have_dwarf(t)
     const PROG = "\npackage main\n\nimport \"fmt\"\n\ntype Foo struct { v int }\ntype Bar struct {\n\tFoo\n\tname string\n}\ntype Baz struct {\n\t*Foo\n\tname string\n}\n\nfunc main() {\n\tbar := Bar{ Foo: Foo{v: 123}, name: \"onetwothree\"}\n\tbaz := Baz{ Foo: &bar.Foo, name: \"123\" }\n\tfmt.Println(bar, baz)\n}"
-    let want = {
+    let want: {string: {string: boolean}} = {
         "main.Foo": { "v": false },
         "main.Bar": { "Foo": true, "name": false },
         "main.Baz": { "Foo": true, "name": false },
@@ -719,13 +719,13 @@ function test_runtime_type_attr(mutable t: &testing::T, flags: string) {
     if err != nil {
         t.fatalf("could not run test program: %v", err)
     }
-    let mutable addr: uint64 = 0
-    (addr, err) = strconv::parse_uint(out as string, 10, 64)
+    let (addr, _re_1_1) = strconv::parse_uint(out as string, 10, 64)
+    err = _re_1_1
     if err != nil {
         t.fatalf("could not parse type address from program output %q: %v", out, err)
     }
-    let mutable symbols: [objfilepkg::Sym] = nil
-    (symbols, err) = f.file.symbols()
+    let (symbols, _re_2_1) = f.file.symbols()
+    err = _re_2_1
     if err != nil {
         t.fatalf("error reading symbols: %v", err)
     }
@@ -739,8 +739,8 @@ function test_runtime_type_attr(mutable t: &testing::T, flags: string) {
     if types == nil {
         t.fatal("couldn't find runtime.types in symbols")
     }
-    let mutable d: &dwarf::Data = nil
-    (d, err) = f.file.dwarf()
+    let (mutable d, _re_3_1) = f.file.dwarf()
+    err = _re_3_1
     if err != nil {
         t.fatalf("error reading DWARF: %v", err)
     }
@@ -897,8 +897,8 @@ export function test_static_tmp(mutable t: &testing::T) {
     if not testenv::can_internal_link(false) {
         return
     }
-    let mutable syms: [objfilepkg::Sym] = nil
-    (syms, err) = f.file.symbols()
+    let (syms, _re_4_1) = f.file.symbols()
+    err = _re_4_1
     if err != nil {
         t.fatalf("error reading symbols: %v", err)
     }
@@ -985,8 +985,8 @@ export function test_windows_issue36495(mutable t: &testing::T) {
         t.fatalf("error opening pe file: %v", err)
     }
     defer exe.close()
-    let mutable dw: &dwarf::Data = nil
-    (dw, err) = exe.dwarf()
+    let (mutable dw, _re_5_1) = exe.dwarf()
+    err = _re_5_1
     if err != nil {
         t.fatalf("error parsing DWARF: %v", err)
     }
@@ -1002,8 +1002,8 @@ export function test_windows_issue36495(mutable t: &testing::T) {
         if e.tag != dwarf::TAG_COMPILE_UNIT {
             continue
         }
-        let mutable lnrdr: &dwarf::LineReader = nil
-        (lnrdr, err) = dw.line_reader(e)
+        let (mutable lnrdr, _re_6_1) = dw.line_reader(e)
+        err = _re_6_1
         if err != nil {
             t.fatalf("error creating DWARF line reader: %v", err)
         }
@@ -1032,7 +1032,7 @@ export function test_issue38192(mutable t: &testing::T) {
     t.parallel()
     let mutable f = gobuild_testdata(t, "testdata/issue38192", DEFAULT_OPT)
     defer f.file.close()
-    let mutable rows: [dwarf::LineEntry] = []
+    let mutable rows = ([dwarf::LineEntry])::with_length(0)
     let (mutable dw, err) = f.file.dwarf()
     if err != nil {
         t.fatalf("error parsing DWARF: %v", err)
@@ -1053,8 +1053,8 @@ export function test_issue38192(mutable t: &testing::T) {
         if name != "main" {
             continue
         }
-        let mutable lnrdr: &dwarf::LineReader = nil
-        (lnrdr, err) = dw.line_reader(e)
+        let (mutable lnrdr, _re_7_1) = dw.line_reader(e)
+        err = _re_7_1
         if err != nil {
             t.fatalf("error creating DWARF line reader: %v", err)
         }
@@ -1122,8 +1122,8 @@ export function test_issue39757(mutable t: &testing::T) {
     if addr == 0 {
         t.fatal("cannot find main.main in symbols")
     }
-    let mutable dw: &dwarf::Data = nil
-    (dw, err) = f.file.dwarf()
+    let (mutable dw, _re_8_1) = f.file.dwarf()
+    err = _re_8_1
     if err != nil {
         t.fatalf("error parsing DWARF: %v", err)
     }
@@ -1153,7 +1153,7 @@ export function test_issue39757(mutable t: &testing::T) {
     if lnrdr == nil {
         t.fatalf("no line table for main.main compilation unit")
     }
-    let mutable rows: [dwarf::LineEntry] = []
+    let mutable rows = ([dwarf::LineEntry])::with_length(0)
     let mutable mainrows = 0
     let mutable lne = dwarf::LineEntry {}
     loop {
@@ -1207,8 +1207,8 @@ export function test_issue42484(mutable t: &testing::T) {
         if e.tag != dwarf::TAG_COMPILE_UNIT {
             continue
         }
-        let mutable lnrdr: &dwarf::LineReader = nil
-        (lnrdr, err) = dw.line_reader(e)
+        let (mutable lnrdr, _re_9_1) = dw.line_reader(e)
+        err = _re_9_1
         if err != nil {
             t.fatalf("error creating DWARF line reader: %v", err)
         }
@@ -1326,7 +1326,7 @@ export function test_dict_index(mutable t: &testing::T) {
     if not found {
         t.fatalf("could not find main.testfn")
     }
-    let mutable offs: [dwarf::Offset] = []
+    let mutable offs = ([dwarf::Offset])::with_length(0)
     {
         let (mutable entry, mutable err) = rdr.next()
         while entry != nil {
@@ -1369,7 +1369,7 @@ export function test_dict_index(mutable t: &testing::T) {
             t.fatalf("error reading DWARF: %v", err)
         }
     }
-    for type_name in ["main.CustomInt", "map[int]main.CustomInt"] {
+    for type_name in (([string]) { "main.CustomInt", "map[int]main.CustomInt" }) {
         let mutable dies = ex.named(type_name)
         if dies.length() != 1 {
             t.errorf("wanted 1 DIE named %s, found %v", type_name, dies.length())
@@ -1434,8 +1434,8 @@ export function test_issue54320(mutable t: &testing::T) {
     if not found {
         t.fatalf("could not find main compile unit")
     }
-    let mutable lr: &dwarf::LineReader = nil
-    (lr, err) = d.line_reader(entry)
+    let (mutable lr, _re_10_1) = d.line_reader(entry)
+    err = _re_10_1
     if err != nil {
         t.fatalf("error obtaining linereader: %v", err)
     }
@@ -1474,7 +1474,7 @@ export function test_zero_sized_variable(mutable t: &testing::T) {
     if testing::short() {
         t.skip("skipping test in short mode.")
     }
-    for opt in [NO_OPT, DEFAULT_OPT] {
+    for opt in (([string]) { NO_OPT, DEFAULT_OPT }) {
         t.run(opt, function(mutable t: &testing::T) {
             let (_, mutable ex) = gobuild_and_examine(t, ZERO_SIZED_VAR_PROG, opt)
             let abcs = ex.named("zeroSizedVariable")

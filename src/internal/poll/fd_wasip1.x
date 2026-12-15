@@ -113,8 +113,8 @@ export function (mutable fd: &FD).read_dirent(buf: [byte]) -> (integer, Error) {
         if not ok {
             break
         }
-        let mutable size: uint64 = 0
-        (size, ok) = dirent_reclen(b)
+        let (size, _re_0_1) = dirent_reclen(b)
+        ok = _re_0_1
         if not ok {
             break
         }

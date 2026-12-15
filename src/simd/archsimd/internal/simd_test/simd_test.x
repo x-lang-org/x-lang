@@ -114,61 +114,61 @@ export function test_mask_conversion(t: &testing::T) {
 export function test_broadcast_uint32x4(t: &testing::T) {
     let s = ([uint32])::with_length_and_capacity(4, 4)
     archsimd::broadcast_uint32x4(123456789).store(s)
-    check_slices(t, s, [123456789, 123456789, 123456789, 123456789])
+    check_slices(t, s, ([uint32]) { 123456789, 123456789, 123456789, 123456789 })
 }
 
 export function test_broadcast_float32x4(t: &testing::T) {
     let s = ([float32])::with_length_and_capacity(4, 4)
     archsimd::broadcast_float32x4(3.14).store(s)
-    check_slices(t, s, [3.14, 3.14, 3.14, 3.14])
+    check_slices(t, s, ([float32]) { 3.14, 3.14, 3.14, 3.14 })
 }
 
 export function test_broadcast_float64x2(t: &testing::T) {
     let s = ([float])::with_length_and_capacity(2, 2)
     archsimd::broadcast_float64x2(3.14).store(s)
-    check_slices(t, s, [3.14, 3.14])
+    check_slices(t, s, ([float]) { 3.14, 3.14 })
 }
 
 export function test_broadcast_uint64x2(t: &testing::T) {
     let s = ([uint64])::with_length_and_capacity(2, 2)
     archsimd::broadcast_uint64x2(123456789012345).store(s)
-    check_slices(t, s, [123456789012345, 123456789012345])
+    check_slices(t, s, ([uint64]) { 123456789012345, 123456789012345 })
 }
 
 export function test_broadcast_uint16x8(t: &testing::T) {
     let s = ([uint16])::with_length_and_capacity(8, 8)
     archsimd::broadcast_uint16x8(12345).store(s)
-    check_slices(t, s, [12345, 12345, 12345, 12345, 12345, 12345, 12345, 12345])
+    check_slices(t, s, ([uint16]) { 12345, 12345, 12345, 12345, 12345, 12345, 12345, 12345 })
 }
 
 export function test_broadcast_int8x16(t: &testing::T) {
     let s = ([int8])::with_length_and_capacity(16, 16)
     archsimd::broadcast_int8x16(-123).store(s)
-    check_slices(t, s, [-123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123])
+    check_slices(t, s, ([int8]) { -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123 })
 }
 
 export function test_broadcast_uint8x16(t: &testing::T) {
     let s = ([uint8])::with_length_and_capacity(16, 16)
     archsimd::broadcast_uint8x16(200).store(s)
-    check_slices(t, s, [200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200])
+    check_slices(t, s, ([uint8]) { 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200 })
 }
 
 export function test_broadcast_int16x8(t: &testing::T) {
     let s = ([int16])::with_length_and_capacity(8, 8)
     archsimd::broadcast_int16x8(-12345).store(s)
-    check_slices(t, s, [-12345, -12345, -12345, -12345, -12345, -12345, -12345, -12345])
+    check_slices(t, s, ([int16]) { -12345, -12345, -12345, -12345, -12345, -12345, -12345, -12345 })
 }
 
 export function test_broadcast_int32x4(t: &testing::T) {
     let s = ([int32])::with_length_and_capacity(4, 4)
     archsimd::broadcast_int32x4(-123456789).store(s)
-    check_slices(t, s, [-123456789, -123456789, -123456789, -123456789])
+    check_slices(t, s, ([int32]) { -123456789, -123456789, -123456789, -123456789 })
 }
 
 export function test_broadcast_int64x2(t: &testing::T) {
     let s = ([int64])::with_length_and_capacity(2, 2)
     archsimd::broadcast_int64x2(-123456789).store(s)
-    check_slices(t, s, [-123456789, -123456789])
+    check_slices(t, s, ([int64]) { -123456789, -123456789 })
 }
 
 export function test_string(mutable t: &testing::T) {

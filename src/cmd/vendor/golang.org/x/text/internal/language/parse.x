@@ -149,7 +149,7 @@ function (mutable s: &Scanner).resize_range(old_start: integer, old_end: integer
             }
             b[end..].copy_from(s.b[old_end..])
             s.b = b
-            s.next = end + s.next - s.end
+            s.next = end + (s.next - s.end)
             s.end = end
         }
     }
@@ -244,11 +244,7 @@ function (mutable s: &Scanner).accept_min_size(min: integer) -> integer {
 // value. All other values are preserved. It accepts tags in the BCP 47 format
 // and extensions to this standard defined in
 // https://www.unicode.org/reports/tr35/#Unicode_Language_and_Locale_Identifiers.
-export function parse(s: string) -> (Tag, Error) {
-    let mutable t = Tag {}
-    _ = t
-    let mutable err: Error = nil
-    _ = err
+export function parse(s: string) -> (mutable t: Tag, mutable err: Error) {
     if s == "" {
         return (und, err_syntax)
     }
@@ -491,8 +487,8 @@ export function (b: BytesSort).less(i: integer, j: integer) -> boolean {
 // It also trims scan.b to remove excess parts accordingly.
 function parse_extensions(mutable scan: &Scanner) -> integer {
     let start = scan.start
-    let mutable exts: [[byte]] = []
-    let mutable private: [byte] = []
+    let mutable exts = ([[byte]])::with_length(0)
+    let mutable private = ([byte])::with_length(0)
     let mutable end = scan.end
     while scan.token.length() == 1 {
         let ext_start = scan.start
@@ -535,12 +531,12 @@ function parse_extension_inner(mutable scan: &Scanner) -> integer {
             let attr_start = end
             scan.scan()
             {
-                let mutable last: [byte] = []
+                let mutable last = ([byte])::with_length(0)
                 while scan.token.length() > 2 {
                     if bytes::compare(scan.token, last) != -1 {
                         let p = attr_start + 1
                         scan.next = p
-                        let mutable attrs: [[byte]] = []
+                        let mutable attrs = ([[byte]])::with_length(0)
                         {
                             scan.scan()
                             while scan.token.length() > 2 {
@@ -575,7 +571,7 @@ function parse_extension_inner(mutable scan: &Scanner) -> integer {
                     if bytes::compare(key, last) != 1 or scan.err != nil {
                         let p = attr_end + 1
                         scan.next = p
-                        let mutable keys: [[byte]] = []
+                        let mutable keys = ([[byte]])::with_length(0)
                         {
                             scan.scan()
                             while scan.token.length() == 2 {

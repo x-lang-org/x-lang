@@ -329,7 +329,7 @@ export function test_trace_stacks(t: &testing::T) {
             want = want.appending(gc_ev)
         }
         if runtime::GOOS != "windows" and runtime::GOOS != "plan9" {
-            want = want.extend([EvDesc { kind: trace::EVENT_STATE_TRANSITION, match: "Goroutine Running->Waiting", frames: [
+            want = want.extend(([EvDesc]) { EvDesc { kind: trace::EVENT_STATE_TRANSITION, match: "Goroutine Running->Waiting", frames: [
                 Frame { fn: "internal/poll.(*FD).Accept", line: 0 },
                 Frame { fn: "net.(*netFD).accept", line: 0 },
                 Frame { fn: "net.(*TCPListener).accept", line: 0 },
@@ -341,9 +341,9 @@ export function test_trace_stacks(t: &testing::T) {
                 Frame { fn: "internal/poll.(*FD).Read", line: 0 },
                 Frame { fn: "os.(*File).read", line: 0 }, Frame { fn: "os.(*File).Read", line: 0 },
                 Frame { fn: "main.main.func11", line: 0 }
-            ] }])
+            ] } })
             if runtime::GOOS == "darwin" {
-                want[want.length() - 1].frames = [Frame { fn: "syscall.syscall", line: 0 }].extend(want[want.length() - 1].frames)
+                want[want.length() - 1].frames = ([Frame]) { Frame { fn: "syscall.syscall", line: 0 } }.extend(want[want.length() - 1].frames)
             }
         }
         let stack_matches = function(stk: trace::Stack, frames: [Frame]) -> boolean {
@@ -515,8 +515,8 @@ function test_trace_prog(mutable t: &testing::T, prog_name: string, extra: (&tes
             build_cmd.args = build_cmd.args.appending("-race")
         }
         build_cmd.args = build_cmd.args.appending(test_path)
-        let mutable build_output: [byte] = nil
-        (build_output, err) = build_cmd.combined_output()
+        let (build_output, _re_0_1) = build_cmd.combined_output()
+        err = _re_0_1
         if err != nil {
             t.fatalf("failed to build %s: %v: output:\n%s", test_path, err, build_output)
         }

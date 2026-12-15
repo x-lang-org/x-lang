@@ -12,7 +12,7 @@ const EINTR = 0x4
 
 const EAGAIN = 0xb
 
-const ENOMEM = 0xc
+const ENOMEM_inner = 0xc
 
 const ENOSYS = 0x59
 
@@ -24,11 +24,11 @@ const PROT_WRITE = 0x2
 
 const PROT_EXEC = 0x4
 
-const MAP_ANON = 0x800
+const MAP_ANON_inner = 0x800
 
-const MAP_PRIVATE = 0x2
+const MAP_PRIVATE_inner = 0x2
 
-const MAP_FIXED = 0x10
+const MAP_FIXED_inner = 0x10
 
 const MADV_DONTNEED = 0x4
 
@@ -183,9 +183,9 @@ struct SiginfoFields {
     si_addr: uint64,
 }
 
-struct Siginfo {
+struct Siginfo_inner {
     siginfo_fields: SiginfoFields,
-    _pad0: [byte; SI_MAX_SIZE - unsafe::sizeof(SiginfoFields {})],
+    _: [byte; SI_MAX_SIZE - unsafe::sizeof(SiginfoFields {})],
 }
 
 struct Itimerspec {
@@ -205,18 +205,18 @@ struct SigeventFields {
     sigev_notify_thread_id: int32,
 }
 
-struct Sigevent {
+struct Sigevent_inner {
     sigevent_fields: SigeventFields,
-    _pad0: [byte; SIGEV_MAX_SIZE - unsafe::sizeof(SigeventFields {})],
+    _: [byte; SIGEV_MAX_SIZE - unsafe::sizeof(SigeventFields {})],
 }
 
 const O_RDONLY = 0x0
 
-const O_WRONLY = 0x1
+const O_WRONLY_inner = 0x1
 
-const O_CREAT = 0x100
+const O_CREAT_inner = 0x100
 
-const O_TRUNC = 0x200
+const O_TRUNC_inner = 0x200
 
 const O_NONBLOCK = 0x80
 

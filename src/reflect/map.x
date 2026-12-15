@@ -52,7 +52,7 @@ export function map_of(mutable key: Type, mutable elem: Type) -> Type {
     let group = group_of(key, elem)
     let mutable imap: any = nil as {unsafe::Pointer: unsafe::Pointer}
     let mutable mt = **((&imap) as unsafe::Pointer as &&abi::MapType)
-    mt.type.str = resolve_reflect_name(new_name(s, "", false, false))
+    mt.type.str = resolve_reflect_name_inner(new_name(s, "", false, false))
     mt.type.t_flag = abi::T_FLAG_DIRECT_IFACE
     mt.type.hash = fnv1(etyp.hash, 'm', (ktyp.hash >> 24) as byte, (ktyp.hash >> 16) as byte, (ktyp.hash >> 8) as byte, ktyp.hash as byte)
     mt.key = ktyp

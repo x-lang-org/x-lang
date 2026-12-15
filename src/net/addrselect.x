@@ -146,17 +146,7 @@ type PolicyTable = [PolicyTableEntry]
 
 // RFC 6724 section 2.1.
 // Items are sorted by the size of their Prefix.Mask.Size,
-let rfc6724policy_table: PolicyTable = [
-    PolicyTableEntry { prefix: netip::prefix_from(netip::addr_from16(([byte; 16]) { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x01 }), 128), precedence: 50, label: 0 },
-    PolicyTableEntry { prefix: netip::prefix_from(netip::addr_from16(([byte; 16]) { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff }), 96), precedence: 35, label: 4 },
-    PolicyTableEntry { prefix: netip::prefix_from(netip::addr_from16(([byte; 16])::zero()), 96), precedence: 1, label: 3 },
-    PolicyTableEntry { prefix: netip::prefix_from(netip::addr_from16(([byte; 16]) { 0x20, 0x01 }), 32), precedence: 5, label: 5 },
-    PolicyTableEntry { prefix: netip::prefix_from(netip::addr_from16(([byte; 16]) { 0x20, 0x02 }), 16), precedence: 30, label: 2 },
-    PolicyTableEntry { prefix: netip::prefix_from(netip::addr_from16(([byte; 16]) { 0x3f, 0xfe }), 16), precedence: 1, label: 12 },
-    PolicyTableEntry { prefix: netip::prefix_from(netip::addr_from16(([byte; 16]) { 0xfe, 0xc0 }), 10), precedence: 1, label: 11 },
-    PolicyTableEntry { prefix: netip::prefix_from(netip::addr_from16(([byte; 16]) { 0xfc }), 7), precedence: 3, label: 13 },
-    PolicyTableEntry { prefix: netip::prefix_from(netip::addr_from16(([byte; 16])::zero()), 0), precedence: 40, label: 1 }
-]
+let rfc6724policy_table = PolicyTable { PolicyTableEntry { prefix: netip::prefix_from(netip::addr_from16(([byte; 16]) { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x01 }), 128), precedence: 50, label: 0 }, PolicyTableEntry { prefix: netip::prefix_from(netip::addr_from16(([byte; 16]) { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff }), 96), precedence: 35, label: 4 }, PolicyTableEntry { prefix: netip::prefix_from(netip::addr_from16(([byte; 16])::zero()), 96), precedence: 1, label: 3 }, PolicyTableEntry { prefix: netip::prefix_from(netip::addr_from16(([byte; 16]) { 0x20, 0x01 }), 32), precedence: 5, label: 5 }, PolicyTableEntry { prefix: netip::prefix_from(netip::addr_from16(([byte; 16]) { 0x20, 0x02 }), 16), precedence: 30, label: 2 }, PolicyTableEntry { prefix: netip::prefix_from(netip::addr_from16(([byte; 16]) { 0x3f, 0xfe }), 16), precedence: 1, label: 12 }, PolicyTableEntry { prefix: netip::prefix_from(netip::addr_from16(([byte; 16]) { 0xfe, 0xc0 }), 10), precedence: 1, label: 11 }, PolicyTableEntry { prefix: netip::prefix_from(netip::addr_from16(([byte; 16]) { 0xfc }), 7), precedence: 3, label: 13 }, PolicyTableEntry { prefix: netip::prefix_from(netip::addr_from16(([byte; 16])::zero()), 0), precedence: 40, label: 1 } }
 
 // PolicyTable.classify returns the policyTableEntry of the entry with the longest
 // matching prefix that contains ip.

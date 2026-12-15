@@ -151,8 +151,7 @@ export function escaped_file_name(fn: string, suffix: string) -> string {
 
 // with_lock_and_file manages ast dump files for various function names
 // and invokes a dumping function to write output, under a lock.
-function with_lock_and_file(fn: &Func, dump: (io::Writer) -> unit) -> Error {
-    let mutable err: Error = nil
+function with_lock_and_file(fn: &Func, dump: (io::Writer) -> unit) -> (mutable err: Error) {
     let name = escaped_file_name_inner(fn, ".ast")
     mu.lock()
     defer mu.unlock()
@@ -162,8 +161,8 @@ function with_lock_and_file(fn: &Func, dump: (io::Writer) -> unit) -> Error {
         mode = os::O_CREATE | os::O_TRUNC | os::O_RDWR
         fmt::fprintf(os::stderr, "Writing text ast output for %s to %s\n", pkg_func_name(fn), name)
     }
-    let mutable fi: &os::File = nil
-    (fi, err) = os::open_file(name, mode, 0o777)
+    let (mutable fi, _re_0_1) = os::open_file(name, mode, 0o777)
+    err = _re_0_1
     if err != nil {
         return err
     }
@@ -171,12 +170,12 @@ function with_lock_and_file(fn: &Func, dump: (io::Writer) -> unit) -> Error {
         err = fi.close()
     }()
     dump(fi)
-    return err
+    return
 }
 
 let mutable html_writers = ({&Func: &HTMLWriter})::new()
 
-let mutable ordered_funcs: [&Func] = []
+let mutable ordered_funcs = ([&Func])::with_length(0)
 
 // dump_node_html dumps the node n to the HTML writer for fn.
 // It uses the same phase name as the text dump.

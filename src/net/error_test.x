@@ -25,7 +25,7 @@ function (e: &OpError).is_valid() -> Error {
     if e.net == "" {
         return fmt::errorf("OpError.Net is empty: %v", e)
     }
-    for addr in [e.source, e.addr] {
+    for addr in (([Addr]) { e.source, e.addr }) {
         {
             let addr = addr
             when addr is {
@@ -212,7 +212,7 @@ export function test_protocol_dial_error(mutable t: &testing::T) {
             t.skipf("not supported on %s", runtime::GOOS)
         }
     }
-    for network in ["tcp", "udp", "ip:4294967296", "unix", "unixpacket", "unixgram"] {
+    for network in (([string]) { "tcp", "udp", "ip:4294967296", "unix", "unixpacket", "unixgram" }) {
         let mutable err: Error = nil
         when network is {
             "tcp" => {
@@ -252,7 +252,7 @@ export function test_dial_addr_error(mutable t: &testing::T) {
     if not supports_i_pv4() or not supports_i_pv6() {
         t.skip("both IPv4 and IPv6 are required")
     }
-    for tt in [struct { network: string, lit: string, addr: &TCPAddr } { network: "tcp4", lit: "::1", addr: nil }, struct { network: string, lit: string, addr: &TCPAddr } { network: "tcp4", lit: "", addr: &TCPAddr { ip: i_pv6loopback } }, struct { network: string, lit: string, addr: &TCPAddr } { network: "tcp6", lit: "", addr: &TCPAddr { ip: [0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef] } }] {
+    for tt in (([struct { network: string, lit: string, addr: &TCPAddr }]) { struct { network: string, lit: string, addr: &TCPAddr } { network: "tcp4", lit: "::1", addr: nil }, struct { network: string, lit: string, addr: &TCPAddr } { network: "tcp4", lit: "", addr: &TCPAddr { ip: i_pv6loopback } }, struct { network: string, lit: string, addr: &TCPAddr } { network: "tcp6", lit: "", addr: &TCPAddr { ip: IP { 0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef } } } }) {
         let mutable desc = tt.lit
         if desc == "" {
             desc = tt.addr.string()
@@ -415,7 +415,7 @@ export function test_protocol_listen_error(mutable t: &testing::T) {
             t.skipf("not supported on %s", runtime::GOOS)
         }
     }
-    for network in ["tcp", "udp", "ip:4294967296", "unix", "unixpacket", "unixgram"] {
+    for network in (([string]) { "tcp", "udp", "ip:4294967296", "unix", "unixpacket", "unixgram" }) {
         let mutable err: Error = nil
         when network is {
             "tcp" => {
@@ -826,8 +826,8 @@ export function test_file_error(mutable t: &testing::T) {
     }
     defer os::remove(f.name())
     defer f.close()
-    let mutable c: Conn = nil
-    (c, err) = file_conn(f)
+    let (c, _re_0_1) = file_conn(f)
+    err = _re_0_1
     if err != nil {
         if c != nil {
             t.errorf("FileConn returned non-nil interface %T(%v) with err != nil", c, c)
@@ -842,8 +842,8 @@ export function test_file_error(mutable t: &testing::T) {
         c.close()
         t.error("should fail")
     }
-    let mutable ln: Listener = nil
-    (ln, err) = file_listener(f)
+    let (mutable ln, _re_1_1) = file_listener(f)
+    err = _re_1_1
     if err != nil {
         if ln != nil {
             t.errorf("FileListener returned non-nil interface %T(%v) with err != nil", ln, ln)
@@ -858,8 +858,8 @@ export function test_file_error(mutable t: &testing::T) {
         ln.close()
         t.error("should fail")
     }
-    let mutable pc: PacketConn = nil
-    (pc, err) = file_packet_conn(f)
+    let (pc, _re_2_1) = file_packet_conn(f)
+    err = _re_2_1
     if err != nil {
         if pc != nil {
             t.errorf("FilePacketConn returned non-nil interface %T(%v) with err != nil", pc, pc)

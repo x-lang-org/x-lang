@@ -581,7 +581,7 @@ function eat_attr_name(s: [byte], i: integer) -> (integer, &ErrorValue) {
     return (s.length(), nil)
 }
 
-let element_name_map = {
+let element_name_map: {string: Element} = {
     "script": ELEMENT_SCRIPT,
     "style": ELEMENT_STYLE,
     "textarea": ELEMENT_TEXTAREA,

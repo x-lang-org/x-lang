@@ -11,7 +11,6 @@ import syscall
 import testing
 import unsafe
 
-//x:linkname make_mem internal/runtime/gc/scan.makeMem
 function make_mem(t: testing::TB, n_pages: integer) -> ([uintptr], () -> unit) {
     let (mem, err) = syscall::mmap(-1, 0, (gc::PAGE_SIZE * n_pages) as integer, syscall::PROT_READ | syscall::PROT_WRITE, syscall::MAP_PRIVATE | syscall::MAP_ANON)
     if err != nil {

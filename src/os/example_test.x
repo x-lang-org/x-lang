@@ -14,9 +14,7 @@ import os
 import path.filepath
 import sync
 import time
-import unsafe as _
 
-//x:linkname example_open_file os.ExampleOpenFile
 export function example_open_file() {
     let (mutable f, err) = os::open_file("notes.txt", os::O_RDWR | os::O_CREATE, 0o644)
     if err != nil {
@@ -30,7 +28,6 @@ export function example_open_file() {
     }
 }
 
-//x:linkname example_open_file_append os.ExampleOpenFile_append
 export function example_open_file_append() {
     let (mutable f, err) = os::open_file("access.log", os::O_APPEND | os::O_CREATE | os::O_WRONLY, 0o644)
     if err != nil {
@@ -51,7 +48,6 @@ export function example_open_file_append() {
     }
 }
 
-//x:linkname example_chmod os.ExampleChmod
 export function example_chmod() {
     {
         let err = os::chmod("some-filename", 0o644)
@@ -61,7 +57,6 @@ export function example_chmod() {
     }
 }
 
-//x:linkname example_chtimes os.ExampleChtimes
 export function example_chtimes() {
     let mtime = time::date(2006, time::FEBRUARY, 1, 3, 4, 5, 0, time::utc)
     let atime = time::date(2007, time::MARCH, 2, 4, 5, 6, 0, time::utc)
@@ -73,7 +68,6 @@ export function example_chtimes() {
     }
 }
 
-//x:linkname example_file_mode os.ExampleFileMode
 export function example_file_mode() {
     let (fi, err) = os::lstat("some-filename")
     if err != nil {
@@ -99,7 +93,6 @@ export function example_file_mode() {
     }
 }
 
-//x:linkname example_err_not_exist os.ExampleErrNotExist
 export function example_err_not_exist() {
     let filename = "a-nonexistent-file"
     {
@@ -110,7 +103,6 @@ export function example_err_not_exist() {
     }
 }
 
-//x:linkname example_expand os.ExampleExpand
 export function example_expand() {
     let mapper = function(placeholder_name: string) -> string {
         when placeholder_name is {
@@ -126,14 +118,12 @@ export function example_expand() {
     fmt::println(os::expand("Good ${DAY_PART}, $NAME!", mapper))
 }
 
-//x:linkname example_expand_env os.ExampleExpandEnv
 export function example_expand_env() {
     os::setenv("NAME", "gopher")
     os::setenv("BURROW", "/usr/gopher")
     fmt::println(os::expand_env("$NAME lives in ${BURROW}."))
 }
 
-//x:linkname example_lookup_env os.ExampleLookupEnv
 export function example_lookup_env() {
     let show = function(key: string) {
         let (val, ok) = os::lookup_env(key)
@@ -150,20 +140,17 @@ export function example_lookup_env() {
     show("MISSING_KEY")
 }
 
-//x:linkname example_getenv os.ExampleGetenv
 export function example_getenv() {
     os::setenv("NAME", "gopher")
     os::setenv("BURROW", "/usr/gopher")
     fmt::printf("%s lives in %s.\n", os::getenv("NAME"), os::getenv("BURROW"))
 }
 
-//x:linkname example_unsetenv os.ExampleUnsetenv
 export function example_unsetenv() {
     os::setenv("TMPDIR", "/my/tmp")
     defer os::unsetenv("TMPDIR")
 }
 
-//x:linkname example_read_dir os.ExampleReadDir
 export function example_read_dir() {
     let (files, err) = os::read_dir(".")
     if err != nil {
@@ -174,7 +161,6 @@ export function example_read_dir() {
     }
 }
 
-//x:linkname example_mkdir_temp os.ExampleMkdirTemp
 export function example_mkdir_temp() {
     let (dir, err) = os::mkdir_temp("", "example")
     if err != nil {
@@ -190,7 +176,6 @@ export function example_mkdir_temp() {
     }
 }
 
-//x:linkname example_mkdir_temp_suffix os.ExampleMkdirTemp_suffix
 export function example_mkdir_temp_suffix() {
     let (logs_dir, mutable err) = os::mkdir_temp("", "*-logs")
     if err != nil {
@@ -198,8 +183,8 @@ export function example_mkdir_temp_suffix() {
     }
     defer os::remove_all(logs_dir)
     let glob_pattern = filepath::join(os::temp_dir(), "*-logs")
-    let mutable matches: [string] = nil
-    (matches, err) = filepath::glob(glob_pattern)
+    let (matches, _re_0_1) = filepath::glob(glob_pattern)
+    err = _re_0_1
     if err != nil {
         log::fatalf("Failed to match %q: %v", glob_pattern, err)
     }
@@ -213,7 +198,6 @@ export function example_mkdir_temp_suffix() {
     }
 }
 
-//x:linkname example_create_temp os.ExampleCreateTemp
 export function example_create_temp() {
     let (mutable f, err) = os::create_temp("", "example")
     if err != nil {
@@ -234,7 +218,6 @@ export function example_create_temp() {
     }
 }
 
-//x:linkname example_create_temp_suffix os.ExampleCreateTemp_suffix
 export function example_create_temp_suffix() {
     let (mutable f, err) = os::create_temp("", "example.*.txt")
     if err != nil {
@@ -256,7 +239,6 @@ export function example_create_temp_suffix() {
     }
 }
 
-//x:linkname example_read_file os.ExampleReadFile
 export function example_read_file() {
     let (data, err) = os::read_file("testdata/hello")
     if err != nil {
@@ -265,7 +247,6 @@ export function example_read_file() {
     os::stdout.write(data)
 }
 
-//x:linkname example_write_file os.ExampleWriteFile
 export function example_write_file() {
     let err = os::write_file("testdata/hello", "Hello, Gophers!" as [byte], 0o666)
     if err != nil {
@@ -273,7 +254,6 @@ export function example_write_file() {
     }
 }
 
-//x:linkname example_mkdir os.ExampleMkdir
 export function example_mkdir() {
     let mutable err = os::mkdir("testdir", 0o750)
     if err != nil and not os::is_exist(err) {
@@ -285,7 +265,6 @@ export function example_mkdir() {
     }
 }
 
-//x:linkname example_mkdir_all os.ExampleMkdirAll
 export function example_mkdir_all() {
     let mutable err = os::mkdir_all("test/subdir", 0o750)
     if err != nil {
@@ -297,7 +276,6 @@ export function example_mkdir_all() {
     }
 }
 
-//x:linkname example_readlink os.ExampleReadlink
 export function example_readlink() {
     let (d, mutable err) = os::mkdir_temp("", "")
     if err != nil {
@@ -322,8 +300,8 @@ export function example_readlink() {
             log::fatal(err)
         }
     }
-    let mutable dst: string = ""
-    (dst, err) = os::readlink(link_path)
+    let (dst, _re_1_1) = os::readlink(link_path)
+    err = _re_1_1
     if err != nil {
         log::fatal(err)
     }
@@ -334,13 +312,13 @@ export function example_readlink() {
     } else {
         dst_abs = filepath::join(filepath::dir(link_path), dst)
     }
-    let mutable dst_info: os::FileInfo = nil
-    (dst_info, err) = os::stat(dst_abs)
+    let (dst_info, _re_2_1) = os::stat(dst_abs)
+    err = _re_2_1
     if err != nil {
         log::fatal(err)
     }
-    let mutable target_info: os::FileInfo = nil
-    (target_info, err) = os::stat(target_path)
+    let (target_info, _re_3_1) = os::stat(target_path)
+    err = _re_3_1
     if err != nil {
         log::fatal(err)
     }
@@ -349,7 +327,6 @@ export function example_readlink() {
     }
 }
 
-//x:linkname example_user_cache_dir os.ExampleUserCacheDir
 export function example_user_cache_dir() {
     let (mutable dir, dir_err) = os::user_cache_dir()
     if dir_err == nil {
@@ -380,7 +357,6 @@ export function example_user_cache_dir() {
     _ = put_cache
 }
 
-//x:linkname example_user_config_dir os.ExampleUserConfigDir
 export function example_user_config_dir() {
     let (dir, dir_err) = os::user_config_dir()
     let mutable config_path: string = ""

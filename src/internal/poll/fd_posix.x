@@ -10,9 +10,9 @@ import io
 import syscall
 import unsafe as _
 
-// FD.eof_error returns io.EOF when fd is available for reading end of
+// FD.eof_error_inner returns io.EOF when fd is available for reading end of
 // file.
-function (fd: &FD).eof_error(n: integer, err: Error) -> Error {
+function (fd: &FD).eof_error_inner(n: integer, err: Error) -> Error {
     if n == 0 and err == nil and fd.zero_read_is_eof {
         return io::eof
     }

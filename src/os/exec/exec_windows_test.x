@@ -49,8 +49,8 @@ export function test_pipe_passing(mutable t: &testing::T) {
         t.error(err)
     }
     w.close()
-    let mutable response: [byte] = nil
-    (response, err) = io::read_all(r)
+    let (response, _re_0_1) = io::read_all(r)
+    err = _re_0_1
     if err != nil {
         t.error(err)
     }

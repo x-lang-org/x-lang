@@ -71,7 +71,7 @@ const ATOMIC_PACKAGE_PATH = "sync/atomic"
 
 const ATOMIC_PACKAGE_NAME = "_cover_atomic_"
 
-function main() {
+function main_inner() {
     counter::open()
     objabi::add_version_flag()
     flag::usage = usage
@@ -667,8 +667,8 @@ function (p: &Package).annotate_file(name: string, fd: io::Writer) {
     if err != nil {
         log::fatalf("cover: %s: %s", name, err)
     }
-    let mutable parsed_file: &ast::File = nil
-    (parsed_file, err) = parser::parse_file(fset, name, content, parser::PARSE_COMMENTS | parser::SKIP_OBJECT_RESOLUTION)
+    let (parsed_file, _re_0_1) = parser::parse_file(fset, name, content, parser::PARSE_COMMENTS | parser::SKIP_OBJECT_RESOLUTION)
+    err = _re_0_1
     if err != nil {
         log::fatalf("cover: %s: %s", name, err)
     }
@@ -1103,8 +1103,8 @@ function (mutable p: &Package).emit_meta_data(w: io::Writer) {
         counter_granularity: pkgconfig.granularity,
         counter_mode: *mode,
     }
-    let mutable fixdata: [byte] = nil
-    (fixdata, err) = json::marshal(fixcfg)
+    let (fixdata, _re_1_1) = json::marshal(fixcfg)
+    err = _re_1_1
     if err != nil {
         log::fatalf("marshal fixupcfg: %v", err)
     }
@@ -1148,8 +1148,8 @@ function (mutable p: &Package).emit_meta_file(outpath: string) {
         return
     }
     let mutable sws = slicewriter::WriteSeeker {}
-    let mutable digest: [byte; 16] = ([byte; 16])::zero()
-    (digest, err) = p.mdb.emit(&sws)
+    let (digest, _re_2_1) = p.mdb.emit(&sws)
+    err = _re_2_1
     if err != nil {
         log::fatalf("encoding meta-data: %v", err)
     }

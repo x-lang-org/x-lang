@@ -11,7 +11,6 @@ import os
 import os.exec
 import path.filepath
 import strings
-import io
 
 // Information about a specific installation of gccgo.
 export struct GccgoInstallation {
@@ -24,10 +23,10 @@ export struct GccgoInstallation {
 // The given arguments are passed directly to the call of the driver.
 export function (mutable inst: &GccgoInstallation).init_from_driver(gccgo_path: string, args: [string]...) -> Error {
     let mutable err: Error = nil
-    let mutable argv = ["-###", "-S", "-x", "go", "-"].extend(args)
+    let mutable argv = ([string]) { "-###", "-S", "-x", "go", "-" }.extend(args)
     let mutable cmd = exec::command(gccgo_path, argv...)
-    let mutable stderr: io::ReadCloser = nil
-    (stderr, err) = cmd.stderr_pipe()
+    let (stderr, _re_0_1) = cmd.stderr_pipe()
+    err = _re_0_1
     if err != nil {
         return err
     }
@@ -52,9 +51,9 @@ export function (mutable inst: &GccgoInstallation).init_from_driver(gccgo_path: 
             }
         }
     }
-    argv = ["-dumpversion"].extend(args)
-    let mutable stdout: [byte] = nil
-    (stdout, err) = exec::command(gccgo_path, argv...).output()
+    argv = ([string]) { "-dumpversion" }.extend(args)
+    let (stdout, _re_1_1) = exec::command(gccgo_path, argv...).output()
+    err = _re_1_1
     if err != nil {
         return err
     }

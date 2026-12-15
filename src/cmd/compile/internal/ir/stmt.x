@@ -1086,7 +1086,7 @@ export function new_for_stmt(pos: src::XPos, init: Node, cond: Node, post: Node,
     n.mini_stmt.mini_node.pos_field = pos
     n.mini_stmt.mini_node.op_field = OFOR
     if init != nil {
-        n.mini_stmt.init_field = [init]
+        n.mini_stmt.init_field = ([Node]) { init }
     }
     n.body = body
     n.distinct_vars = distinct_vars
@@ -1757,16 +1757,16 @@ export struct RangeStmt {
     export label: &types::Sym,
     export def: boolean,
     export x: Node,
-    export r_type: Node,
+    export r_type: Node `mknode:"-"`,
     export key: Node,
     export value: Node,
     export body: Nodes,
     export distinct_vars: boolean,
     export prealloc: &Name,
-    export key_type_word: Node,
-    export key_src_r_type: Node,
-    export value_type_word: Node,
-    export value_src_r_type: Node,
+    export key_type_word: Node `mknode:"-"`,
+    export key_src_r_type: Node `mknode:"-"`,
+    export value_type_word: Node `mknode:"-"`,
+    export value_src_r_type: Node `mknode:"-"`,
 }
 
 export function (self_recv: &RangeStmt).esc() -> uint16 {

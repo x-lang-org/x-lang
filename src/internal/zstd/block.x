@@ -35,8 +35,9 @@ function (mutable r: &Reader).compressed_block(block_size: integer) -> Error {
     }
     r.literals = litbuf
     off = litoff
-    let mutable seq_count: integer = 0
-    (seq_count, off, err) = r.init_seqs(data, off)
+    let (seq_count, _re_0_1, _re_1_2) = r.init_seqs(data, off)
+    off = _re_0_1
+    err = _re_1_2
     if err != nil {
         return err
     }
@@ -214,18 +215,18 @@ function (mutable r: &Reader).exec_seqs(data: Block, off: integer, mutable litbu
     if err != nil {
         return err
     }
-    let mutable literal_state: uint32 = 0
-    (literal_state, err) = rbr.val(r.seq_table_bits[SEQ_LITERAL])
+    let (mutable literal_state, _re_2_1) = rbr.val(r.seq_table_bits[SEQ_LITERAL])
+    err = _re_2_1
     if err != nil {
         return err
     }
-    let mutable offset_state: uint32 = 0
-    (offset_state, err) = rbr.val(r.seq_table_bits[SEQ_OFFSET])
+    let (mutable offset_state, _re_3_1) = rbr.val(r.seq_table_bits[SEQ_OFFSET])
+    err = _re_3_1
     if err != nil {
         return err
     }
-    let mutable match_state: uint32 = 0
-    (match_state, err) = rbr.val(r.seq_table_bits[SEQ_MATCH])
+    let (mutable match_state, _re_4_1) = rbr.val(r.seq_table_bits[SEQ_MATCH])
+    err = _re_4_1
     if err != nil {
         return err
     }

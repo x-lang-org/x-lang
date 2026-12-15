@@ -98,7 +98,7 @@ import unsafe
 // The background scavenger is paced according to these parameters.
 // scavengePercent represents the portion of mutator time we're willing
 // to spend on scavenging in percent.
-const SCAVENGE_PERCENT = 1
+const SCAVENGE_PERCENT_inner = 1
 
 // RETAIN_EXTRA_PERCENT represents the amount of memory over the heap goal
 // that the scavenger should keep as a buffer space for the allocator.
@@ -121,7 +121,7 @@ const REDUCE_EXTRA_PERCENT = 5
 
 // MAX_PAGES_PER_PHYS_PAGE is the maximum number of supported runtime pages per
 // physical page, based on maxPhysPageSize.
-const MAX_PAGES_PER_PHYS_PAGE = MAX_PHYS_PAGE_SIZE / PAGE_SIZE_inner
+const MAX_PAGES_PER_PHYS_PAGE = MAX_PHYS_PAGE_SIZE / PAGE_SIZE_inner_2
 
 // SCAVENGE_COST_RATIO is the approximate ratio between the costs of using previously
 // scavenged memory and scavenging memory.
@@ -136,7 +136,7 @@ const SCAVENGE_COST_RATIO = 0.7 * (goos::IS_DARWIN + goos::IS_IOS)
 // in the chunk in a single GC cycle for it to be considered high density.
 const SCAV_CHUNK_HI_OCC_FRAC = 0.96875
 
-const SCAV_CHUNK_HI_OCC_PAGES = (SCAV_CHUNK_HI_OCC_FRAC * PALLOC_CHUNK_PAGES) as uint16
+const SCAV_CHUNK_HI_OCC_PAGES = (SCAV_CHUNK_HI_OCC_FRAC * PALLOC_CHUNK_PAGES_inner) as uint16
 
 //x:linkname heap_retained runtime.heapRetained
 // heap_retained returns an estimate of the current heap RSS.
@@ -170,9 +170,9 @@ function gc_pace_scavenger(memory_limit: int64, heap_goal: uint64, last_heap_goa
     let goal_ratio = (heap_goal as float) / (last_heap_goal as float)
     let mutable gc_percent_goal = ((memstats.last_heap_in_use as float) * goal_ratio) as uint64
     gc_percent_goal += gc_percent_goal / (1.0 / (RETAIN_EXTRA_PERCENT / 100.0))
-    gc_percent_goal = (gc_percent_goal + (phys_page_size as uint64) - 1) & ~((phys_page_size as uint64) - 1)
+    gc_percent_goal = (gc_percent_goal + (phys_page_size_inner as uint64) - 1) & ~((phys_page_size_inner as uint64) - 1)
     let heap_retained_now = heap_retained()
-    if heap_retained_now <= gc_percent_goal or heap_retained_now - gc_percent_goal < phys_page_size as uint64 {
+    if heap_retained_now <= gc_percent_goal or heap_retained_now - gc_percent_goal < phys_page_size_inner as uint64 {
         scavenge.gc_percent_goal.store(~(0 as uint64))
     } else {
         scavenge.gc_percent_goal.store(gc_percent_goal)
@@ -195,8 +195,8 @@ const MIN_SCAV_WORK_TIME = 1e6
 let mutable scavenger: ScavengerState
 
 struct ScavengerState {
-    lock: Mutex,
-    g: &G,
+    lock: Mutex_inner,
+    g: &G_inner,
     timer: &Timer,
     sysmon_wake: atomic::Uint32,
     parked: boolean,
@@ -218,7 +218,7 @@ function (mutable s: &ScavengerState).init() {
         throw("scavenger state is already wired")
     }
     lock_init(&s.lock, LOCK_RANK_SCAVENGE)
-    s.g = getg()
+    s.g = getg_inner()
     s.timer = &Timer {}
     let f = function(s: any, _: uintptr, _: int64) {
         (assert_as<&ScavengerState>(s)).wake()
@@ -228,9 +228,9 @@ function (mutable s: &ScavengerState).init() {
     s.sleep_ratio = STARTING_SCAV_SLEEP_RATIO
     if s.scavenge == nil {
         s.scavenge = function(n: uintptr) -> (uintptr, int64) {
-            let start = nanotime()
-            let r = mheap_.pages.scavenge(n, nil, false)
-            let end = nanotime()
+            let start = nanotime_inner()
+            let r = mheap_.pages.scavenge_inner(n, nil, false)
+            let end = nanotime_inner()
             if start >= end {
                 return (r, 0)
             }
@@ -252,8 +252,8 @@ function (mutable s: &ScavengerState).init() {
 
 // ScavengerState.park parks the scavenger task.
 function (mutable s: &ScavengerState).park() {
-    lock(&s.lock)
-    if getg() != s.g {
+    lock_inner(&s.lock)
+    if getg_inner() != s.g {
         throw("tried to park scavenger from another goroutine")
     }
     s.parked = true
@@ -268,7 +268,7 @@ function (mutable s: &ScavengerState).ready() {
 // ScavengerState.wake immediately unparks the scavenger if necessary.
 // Safe to run without a P.
 function (mutable s: &ScavengerState).wake() {
-    lock(&s.lock)
+    lock_inner(&s.lock)
     if s.parked {
         s.sysmon_wake.store(0)
         s.parked = false
@@ -276,7 +276,7 @@ function (mutable s: &ScavengerState).wake() {
         list.push(s.g)
         injectglist(&list)
     }
-    unlock(&s.lock)
+    unlock_inner(&s.lock)
 }
 
 // ScavengerState.sleep puts the scavenger to sleep based on the amount of time that it worked
@@ -285,8 +285,8 @@ function (mutable s: &ScavengerState).wake() {
 // The scavenger may be woken up earlier by a pacing change, and it may not go
 // to sleep at all if there's a pending pacing change.
 function (mutable s: &ScavengerState).sleep(mutable worked: float) {
-    lock(&s.lock)
-    if getg() != s.g {
+    lock_inner(&s.lock)
+    if getg_inner() != s.g {
         throw("tried to sleep scavenger from another goroutine")
     }
     if worked < MIN_SCAV_WORK_TIME {
@@ -296,16 +296,16 @@ function (mutable s: &ScavengerState).sleep(mutable worked: float) {
     let sleep_time = (worked / s.sleep_ratio) as int64
     let mutable slept: int64 = 0
     if s.sleep_stub == nil {
-        let start = nanotime()
+        let start = nanotime_inner()
         s.timer.reset(start + sleep_time, 0)
         s.parked = true
         goparkunlock(&s.lock, WAIT_REASON_SLEEP, TRACE_BLOCK_SLEEP, 2)
-        slept = nanotime() - start
-        lock(&s.lock)
+        slept = nanotime_inner() - start
+        lock_inner(&s.lock)
         s.timer.stop()
-        unlock(&s.lock)
+        unlock_inner(&s.lock)
     } else {
-        unlock(&s.lock)
+        unlock_inner(&s.lock)
         slept = s.sleep_stub(sleep_time)
     }
     if s.controller_cooldown > 0 {
@@ -317,7 +317,7 @@ function (mutable s: &ScavengerState).sleep(mutable worked: float) {
         }
         return
     }
-    let ideal_fraction = (SCAVENGE_PERCENT as float) / 100.0
+    let ideal_fraction = (SCAVENGE_PERCENT_inner as float) / 100.0
     let cpu_fraction = worked / (((slept as float) + worked) * (s.gomaxprocs() as float))
     let mutable ok: boolean = false
     (s.sleep_ratio, ok) = s.sleep_controller.next(cpu_fraction, ideal_fraction, (slept as float) + worked)
@@ -331,9 +331,9 @@ function (mutable s: &ScavengerState).sleep(mutable worked: float) {
 // ScavengerState.controller_failed indicates that the scavenger's scheduling
 // controller failed.
 function (mutable s: &ScavengerState).controller_failed() {
-    lock(&s.lock)
+    lock_inner(&s.lock)
     s.print_controller_reset = true
-    unlock(&s.lock)
+    unlock_inner(&s.lock)
 }
 
 // ScavengerState.run is the body of the main scavenging loop.
@@ -343,11 +343,11 @@ function (mutable s: &ScavengerState).controller_failed() {
 function (mutable s: &ScavengerState).run() -> (uintptr, float) {
     let mutable released: uintptr = 0
     let mutable worked: float = 0.0
-    lock(&s.lock)
-    if getg() != s.g {
+    lock_inner(&s.lock)
+    if getg_inner() != s.g {
         throw("tried to run scavenger from another goroutine")
     }
-    unlock(&s.lock)
+    unlock_inner(&s.lock)
     while worked < MIN_SCAV_WORK_TIME {
         if s.should_stop() {
             break
@@ -371,7 +371,7 @@ function (mutable s: &ScavengerState).run() -> (uintptr, float) {
         // on timing.
         const APPROX_WORKED_NS_PER_PHYSICAL_PAGE = 10e3
         if duration == 0 {
-            worked += APPROX_WORKED_NS_PER_PHYSICAL_PAGE * ((r / phys_page_size) as float)
+            worked += APPROX_WORKED_NS_PER_PHYSICAL_PAGE * ((r / phys_page_size_inner) as float)
         } else {
             worked += duration as float
         }
@@ -383,7 +383,7 @@ function (mutable s: &ScavengerState).run() -> (uintptr, float) {
             break
         }
     }
-    if released > 0 and released < phys_page_size {
+    if released > 0 and released < phys_page_size_inner {
         throw("released less than one physical page of memory")
     }
     return (released, worked)
@@ -408,14 +408,14 @@ function bgscavenge(c: Channel<integer>) {
     }
 }
 
-// PageAlloc.scavenge scavenges nbytes worth of free pages, starting with the
+// PageAlloc.scavenge_inner scavenges nbytes worth of free pages, starting with the
 // highest address first. Successive calls continue from where it left
 // off until the heap is exhausted. force makes all memory available to
 // scavenge, ignoring huge page heuristics.
 // Returns the amount of memory scavenged in bytes.
 // scavenge always tries to scavenge nbytes worth of memory, and will
 // only fail to do so if the heap is exhausted for now.
-function (mutable p: &PageAlloc).scavenge(nbytes: uintptr, should_stop: () -> boolean, force: boolean) -> uintptr {
+function (mutable p: &PageAlloc_inner).scavenge_inner(nbytes: uintptr, should_stop: () -> boolean, force: boolean) -> uintptr {
     let mutable released = 0 as uintptr
     while released < nbytes {
         let (ci, page_idx) = p.scav.index.find(force)
@@ -461,26 +461,26 @@ function print_scav_trace(released_bg: uintptr, released_eager: uintptr, forced:
 // Returns the number of bytes scavenged.
 // Must run on the systemstack because it acquires p.mheapLock.
 //x:systemstack
-function (mutable p: &PageAlloc).scavenge_one(ci: ChunkIdx, search_idx: uint, max: uintptr) -> uintptr {
-    let mutable max_pages = max / PAGE_SIZE_inner
-    if max % PAGE_SIZE_inner != 0 {
+function (mutable p: &PageAlloc_inner).scavenge_one(ci: ChunkIdx_inner, search_idx: uint, max: uintptr) -> uintptr {
+    let mutable max_pages = max / PAGE_SIZE_inner_2
+    if max % PAGE_SIZE_inner_2 != 0 {
         max_pages += 1
     }
-    let mutable min_pages = phys_page_size / PAGE_SIZE_inner
+    let mutable min_pages = phys_page_size_inner / PAGE_SIZE_inner_2
     if min_pages < 1 {
         min_pages = 1
     }
-    lock(p.mheap_lock)
+    lock_inner(p.mheap_lock)
     if p.summary[p.summary.length() - 1][ci].max() >= min_pages as uint {
-        let (base, npages) = p.chunk_of(ci).find_scavenge_candidate(search_idx, min_pages, max_pages)
+        let (base, npages) = p.chunk_of(ci).find_scavenge_candidate_inner(search_idx, min_pages, max_pages)
         if npages != 0 {
-            let addr = chunk_base(ci) + (base as uintptr) * PAGE_SIZE_inner
-            p.chunk_of(ci).alloc_range(base, npages)
+            let addr = chunk_base(ci) + (base as uintptr) * PAGE_SIZE_inner_2
+            p.chunk_of(ci).alloc_range_inner(base, npages)
             p.update(addr, npages as uintptr, true, true)
-            unlock(p.mheap_lock)
+            unlock_inner(p.mheap_lock)
             if not p.test {
-                sys_unused(addr as unsafe::Pointer, (npages as uintptr) * PAGE_SIZE_inner)
-                let nbytes = (npages * PAGE_SIZE_inner) as int64
+                sys_unused(addr as unsafe::Pointer, (npages as uintptr) * PAGE_SIZE_inner_2)
+                let nbytes = (npages * PAGE_SIZE_inner_2) as int64
                 gc_controller.heap_released.add(nbytes)
                 gc_controller.heap_free.add(-nbytes)
                 let mutable stats = memstats.heap_stats.acquire()
@@ -488,32 +488,32 @@ function (mutable p: &PageAlloc).scavenge_one(ci: ChunkIdx, search_idx: uint, ma
                 atomic::xaddint64(&stats.released, nbytes)
                 memstats.heap_stats.release()
             }
-            lock(p.mheap_lock)
+            lock_inner(p.mheap_lock)
             {
                 let b = OffAddr { a: addr }
                 if b.less_than(p.search_addr) {
                     p.search_addr = b
                 }
             }
-            p.chunk_of(ci).palloc_bits.free(base, npages)
+            p.chunk_of(ci).palloc_bits_field.free(base, npages)
             p.update(addr, npages as uintptr, true, false)
-            p.chunk_of(ci).scavenged.set_range(base, npages)
-            unlock(p.mheap_lock)
-            return (npages as uintptr) * PAGE_SIZE_inner
+            p.chunk_of(ci).scavenged_field.set_range(base, npages)
+            unlock_inner(p.mheap_lock)
+            return (npages as uintptr) * PAGE_SIZE_inner_2
         }
     }
     p.scav.index.set_empty(ci)
-    unlock(p.mheap_lock)
+    unlock_inner(p.mheap_lock)
     return 0
 }
 
-//x:linkname fill_aligned runtime.fillAligned
-// fill_aligned returns x but with all zeroes in m-aligned
+//x:linkname fill_aligned_inner runtime.fillAligned
+// fill_aligned_inner returns x but with all zeroes in m-aligned
 // groups of m bits set to 1 if any bit in the group is non-zero.
 // For example, fillAligned(0x0100a3, 8) == 0xff00ff.
 // Note that if m == 1, this is a no-op.
 // m must be a power of 2 <= maxPagesPerPhysPage.
-function fill_aligned(mutable x: uint64, m: uint) -> uint64 {
+function fill_aligned_inner(mutable x: uint64, m: uint) -> uint64 {
     let apply = function(x: uint64, c: uint64) -> uint64 {
         return ~(((x & c) + c) | x | c)
     }
@@ -546,7 +546,7 @@ function fill_aligned(mutable x: uint64, m: uint) -> uint64 {
     return ~((x - (x >> (m - 1))) | x)
 }
 
-// PallocData.find_scavenge_candidate returns a start index and a size for this pallocData
+// PallocData.find_scavenge_candidate_inner returns a start index and a size for this pallocData
 // segment which represents a contiguous region of free and unscavenged memory.
 // searchIdx indicates the page index within this chunk to start the search, but
 // note that findScavengeCandidate searches backwards through the pallocData. As
@@ -563,7 +563,7 @@ function fill_aligned(mutable x: uint64, m: uint) -> uint64 {
 // will round up). That is, even if max is small, the returned size is not guaranteed
 // to be equal to max. max is allowed to be less than min, in which case it is as if
 // max == min.
-function (m: &PallocData).find_scavenge_candidate(search_idx: uint, minimum: uintptr, mutable max: uintptr) -> (uint, uint) {
+function (m: &PallocData_inner).find_scavenge_candidate_inner(search_idx: uint, minimum: uintptr, mutable max: uintptr) -> (uint, uint) {
     if minimum & (minimum - 1) != 0 or minimum == 0 {
         print("runtime: min = ", minimum, "\n")
         throw("min must be a non-zero power of 2")
@@ -574,11 +574,11 @@ function (m: &PallocData).find_scavenge_candidate(search_idx: uint, minimum: uin
     if max == 0 {
         max = minimum
     } else {
-        max = align_up(max, minimum)
+        max = align_up_inner(max, minimum)
     }
     let mutable i = (search_idx / 64) as integer
     while i >= 0 {
-        let x = fill_aligned(m.scavenged[i] | m.palloc_bits[i], minimum as uint)
+        let x = fill_aligned_inner(m.scavenged_field[i] | m.palloc_bits_field[i], minimum as uint)
         if x != ~(0 as uint64) {
             break
         }
@@ -587,10 +587,10 @@ function (m: &PallocData).find_scavenge_candidate(search_idx: uint, minimum: uin
     if i < 0 {
         return (0, 0)
     }
-    let x = fill_aligned(m.scavenged[i] | m.palloc_bits[i], minimum as uint)
+    let x = fill_aligned_inner(m.scavenged_field[i] | m.palloc_bits_field[i], minimum as uint)
     let z1 = sys::leading_zeros64(~x) as uint
     let mutable run = 0 as uint
-    let end = (i as uint) * 64 + 64 - z1
+    let end = (i as uint) * 64 + (64 - z1)
     if x << z1 != 0 {
         run = sys::leading_zeros64(x << z1) as uint
     } else {
@@ -598,7 +598,7 @@ function (m: &PallocData).find_scavenge_candidate(search_idx: uint, minimum: uin
         {
             let mutable j = i - 1
             while j >= 0 {
-                let x = fill_aligned(m.scavenged[j] | m.palloc_bits[j], minimum as uint)
+                let x = fill_aligned_inner(m.scavenged_field[j] | m.palloc_bits_field[j], minimum as uint)
                 run += sys::leading_zeros64(x) as uint
                 if x != 0 {
                     break
@@ -609,13 +609,13 @@ function (m: &PallocData).find_scavenge_candidate(search_idx: uint, minimum: uin
     }
     let mutable size = min(run, max as uint)
     let mutable start = end - size
-    if phys_huge_page_size > PAGE_SIZE_inner and phys_huge_page_size > phys_page_size {
-        let pages_per_huge_page = phys_huge_page_size / PAGE_SIZE_inner
-        let huge_page_above = align_up(start as uintptr, pages_per_huge_page) as uint
+    if phys_huge_page_size_inner > PAGE_SIZE_inner_2 and phys_huge_page_size_inner > phys_page_size_inner {
+        let pages_per_huge_page = phys_huge_page_size_inner / PAGE_SIZE_inner_2
+        let huge_page_above = align_up_inner(start as uintptr, pages_per_huge_page) as uint
         if huge_page_above <= end {
             let huge_page_below = align_down(start as uintptr, pages_per_huge_page) as uint
             if huge_page_below >= end - run {
-                size = size + start - huge_page_below
+                size = size + (start - huge_page_below)
                 start = huge_page_below
             }
         }
@@ -623,9 +623,9 @@ function (m: &PallocData).find_scavenge_candidate(search_idx: uint, minimum: uin
     return (start, size)
 }
 
-// ScavengeIndex is a structure for efficiently managing which pageAlloc chunks have
+// ScavengeIndex_inner is a structure for efficiently managing which pageAlloc chunks have
 // memory available to scavenge.
-struct ScavengeIndex {
+struct ScavengeIndex_inner {
     chunks: [AtomicScavChunkData],
     min: atomic::Uintptr,
     max: atomic::Uintptr,
@@ -639,7 +639,7 @@ struct ScavengeIndex {
 
 // ScavengeIndex.init initializes the scavengeIndex.
 // Returns the amount added to sysStat.
-function (mutable s: &ScavengeIndex).init(test: boolean, sys_stat: &SysMemStat) -> uintptr {
+function (mutable s: &ScavengeIndex_inner).init(test: boolean, sys_stat: &SysMemStat) -> uintptr {
     s.search_addr_bg.clear()
     s.search_addr_force.clear()
     s.free_hwm = min_off_addr
@@ -649,7 +649,7 @@ function (mutable s: &ScavengeIndex).init(test: boolean, sys_stat: &SysMemStat) 
 
 // sysGrow updates the index's backing store in response to a heap growth.
 // Returns the amount of memory added to sysStat.
-function (mutable s: &ScavengeIndex).grow(base: uintptr, limit: uintptr, sys_stat: &SysMemStat) -> uintptr {
+function (mutable s: &ScavengeIndex_inner).grow(base: uintptr, limit: uintptr, sys_stat: &SysMemStat) -> uintptr {
     let min_heap_idx = s.min_heap_idx.load()
     {
         let base_idx = chunk_index(base) as uintptr
@@ -662,7 +662,7 @@ function (mutable s: &ScavengeIndex).grow(base: uintptr, limit: uintptr, sys_sta
 
 // ScavengeIndex.find returns the highest chunk index that may contain pages available to scavenge.
 // It also returns an offset to start searching in the highest chunk.
-function (mutable s: &ScavengeIndex).find(force: boolean) -> (ChunkIdx, uint) {
+function (mutable s: &ScavengeIndex_inner).find(force: boolean) -> (ChunkIdx_inner, uint) {
     let mutable cursor = &s.search_addr_bg
     if force {
         cursor = &s.search_addr_force
@@ -672,7 +672,7 @@ function (mutable s: &ScavengeIndex).find(force: boolean) -> (ChunkIdx, uint) {
         return (0, 0)
     }
     let gen = s.gen
-    let min = s.min_heap_idx.load() as ChunkIdx
+    let min = s.min_heap_idx.load() as ChunkIdx_inner
     let start = chunk_index(search_addr)
     {
         let mutable i = start
@@ -684,13 +684,13 @@ function (mutable s: &ScavengeIndex).find(force: boolean) -> (ChunkIdx, uint) {
             if i == start {
                 return (i, chunk_page_index(search_addr))
             }
-            let new_search_addr = chunk_base(i) + PALLOC_CHUNK_BYTES - PAGE_SIZE_inner
+            let new_search_addr = chunk_base(i) + PALLOC_CHUNK_BYTES - PAGE_SIZE_inner_2
             if marked {
                 cursor.store_unmark(search_addr, new_search_addr)
             } else {
                 cursor.store_min(new_search_addr)
             }
-            return (i, PALLOC_CHUNK_PAGES - 1)
+            return (i, PALLOC_CHUNK_PAGES_inner - 1)
             i -= 1
         }
     }
@@ -705,7 +705,7 @@ function (mutable s: &ScavengeIndex).find(force: boolean) -> (ChunkIdx, uint) {
 // the allocation is part of a bigger one and it's probably not worth
 // eagerly collapsing).
 // alloc may only run concurrently with find.
-function (mutable s: &ScavengeIndex).alloc(ci: ChunkIdx, npages: uint) {
+function (mutable s: &ScavengeIndex_inner).alloc(ci: ChunkIdx_inner, npages: uint) {
     let mutable sc = s.chunks[ci].load()
     sc.alloc(npages, s.gen)
     s.chunks[ci].store(sc)
@@ -714,11 +714,11 @@ function (mutable s: &ScavengeIndex).alloc(ci: ChunkIdx, npages: uint) {
 // ScavengeIndex.free updates metadata for chunk at index ci with the fact that
 // a free of npages occurred.
 // free may only run concurrently with find.
-function (mutable s: &ScavengeIndex).free(ci: ChunkIdx, page: uint, npages: uint) {
+function (mutable s: &ScavengeIndex_inner).free(ci: ChunkIdx_inner, page: uint, npages: uint) {
     let mutable sc = s.chunks[ci].load()
     sc.free(npages, s.gen)
     s.chunks[ci].store(sc)
-    let addr = chunk_base(ci) + ((page + npages - 1) as uintptr) * PAGE_SIZE_inner
+    let addr = chunk_base(ci) + ((page + npages - 1) as uintptr) * PAGE_SIZE_inner_2
     if s.free_hwm.less_than(OffAddr { a: addr }) {
         s.free_hwm = OffAddr { a: addr }
     }
@@ -732,7 +732,7 @@ function (mutable s: &ScavengeIndex).free(ci: ChunkIdx, page: uint, npages: uint
 // once per GC cycle, but may be called more often to force more memory
 // to be released.
 // nextGen may only run concurrently with find.
-function (mutable s: &ScavengeIndex).next_gen() {
+function (mutable s: &ScavengeIndex_inner).next_gen() {
     s.gen += 1
     let (search_addr, _) = s.search_addr_bg.load()
     if OffAddr { a: search_addr }.less_than(s.free_hwm) {
@@ -745,7 +745,7 @@ function (mutable s: &ScavengeIndex).next_gen() {
 // for now to prevent the scavenger from getting stuck looking
 // at the same chunk.
 // setEmpty may only run concurrently with find.
-function (mutable s: &ScavengeIndex).set_empty(ci: ChunkIdx) {
+function (mutable s: &ScavengeIndex_inner).set_empty(ci: ChunkIdx_inner) {
     let mutable val = s.chunks[ci].load()
     val.scav_chunk_flags.set_empty()
     s.chunks[ci].store(val)
@@ -861,7 +861,7 @@ function (mutable sc: ScavChunkData).should_scavenge(curr_gen: uint32, force: bo
 
 // ScavChunkData.alloc updates sc given that npages were allocated in the corresponding chunk.
 function (mutable sc: &ScavChunkData).alloc(npages: uint, new_gen: uint32) {
-    if (sc.in_use as uint) + npages > PALLOC_CHUNK_PAGES {
+    if (sc.in_use as uint) + npages > PALLOC_CHUNK_PAGES_inner {
         print("runtime: inUse=", sc.in_use, " npages=", npages, "\n")
         throw("too many pages allocated in chunk?")
     }
@@ -870,7 +870,7 @@ function (mutable sc: &ScavChunkData).alloc(npages: uint, new_gen: uint32) {
         sc.gen = new_gen
     }
     sc.in_use += npages as uint16
-    if sc.in_use == PALLOC_CHUNK_PAGES {
+    if sc.in_use == PALLOC_CHUNK_PAGES_inner {
         sc.scav_chunk_flags.set_empty()
     }
 }

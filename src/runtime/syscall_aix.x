@@ -59,7 +59,7 @@ function syscall_syscall6(fn: uintptr, nargs: uintptr, mutable a1: uintptr, a2: 
     let mutable c = Libcall { fn: fn, n: nargs, args: (&a1) as unsafe::Pointer as uintptr }
     entersyscallblock()
     asmcgocall((&asmsyscall6) as unsafe::Pointer, (&c) as unsafe::Pointer)
-    exitsyscall()
+    exitsyscall_inner()
     return (c.r1, 0, c.err)
 }
 

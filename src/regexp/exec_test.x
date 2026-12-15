@@ -176,8 +176,8 @@ function test_re2(mutable t: &testing::T, mutable file: string) {
                             }
                             continue
                         }
-                        let mutable b: boolean = false
-                        (b, suffix) = match_inner[i](re, refull, text)
+                        let (b, _re_0_1) = match_inner[i](re, refull, text)
+                        suffix = _re_0_1
                         if b != (want != nil) {
                             t.errorf("%s:%d: %#q%s.MatchString(%#q) = %v, want %v", file, lineno, re, suffix, text, b, not b)
                             {
@@ -262,9 +262,7 @@ function is_single_bytes(s: string) -> boolean {
     return true
 }
 
-function try_compile(s: string) -> (&Regexp, Error) {
-    let mutable err: Error = nil
-    _ = err
+function try_compile(s: string) -> (mutable re: &Regexp, mutable err: Error) {
     defer function() {
         {
             let r = recover()

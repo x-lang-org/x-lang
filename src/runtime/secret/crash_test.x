@@ -37,8 +37,8 @@ function can_generate_core(mutable t: &testing::T) -> boolean {
     if lim.max < MIN_RLIMIT_CORE {
         t.skipf("RLIMIT_CORE max too low: %#+v", lim)
     }
-    let mutable b: [byte] = nil
-    (b, err) = os::read_file("/proc/sys/kernel/core_pattern")
+    let (mutable b, _re_0_1) = os::read_file("/proc/sys/kernel/core_pattern")
+    err = _re_0_1
     if err != nil {
         t.fatalf("error reading core_pattern: %v", err)
     }
@@ -102,8 +102,8 @@ export function test_core(mutable t: &testing::T) {
     }
     let mutable cmd = exec::command(testenv::go_tool_path(t), "mod", "init", "crashtest")
     cmd.dir = tmp_dir
-    let mutable out: [byte] = nil
-    (out, err) = testenv::clean_cmd_env(cmd).combined_output()
+    let (mutable out, _re_1_1) = testenv::clean_cmd_env(cmd).combined_output()
+    err = _re_1_1
     if err != nil {
         t.fatalf("error initing module %v\n%s", err, out)
     }
@@ -178,13 +178,13 @@ function rummage(mutable t: &testing::T, tmp_dir: string, pid: integer, core_use
     if err != nil {
         t.fatalf("core file not found: %v", err)
     }
-    let mutable b: [byte] = nil
-    (b, err) = io::read_all(core)
+    let (b, _re_2_1) = io::read_all(core)
+    err = _re_2_1
     if err != nil {
         t.fatalf("can't read core file: %v", err)
     }
-    let mutable core_elf: &elf::File = nil
-    (core_elf, err) = elf::new_file(core)
+    let (core_elf, _re_3_1) = elf::new_file(core)
+    err = _re_3_1
     if err != nil {
         t.fatalf("can't parse core file: %v", err)
     }
@@ -207,7 +207,7 @@ function rummage(mutable t: &testing::T, tmp_dir: string, pid: integer, core_use
             if v.off >= r.min and v.off < r.max {
                 let mutable addr: string = ""
                 if r.addr_min != 0 {
-                    addr = fmt::sprintf(" addr=%x", r.addr_min + v.off - r.min)
+                    addr = fmt::sprintf(" addr=%x", r.addr_min + (v.off - r.min))
                 }
                 t.logf("additional info: secret %d at offset %x in %s%s", v.id, v.off - r.min, r.name, addr)
             }

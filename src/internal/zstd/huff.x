@@ -40,18 +40,18 @@ function (mutable r: &Reader).read_huff(data: Block, mutable off: integer, mutab
         if off + (hdr as integer) > data.length() {
             return (0, 0, r.make_eof_error(off))
         }
-        let mutable rbr = ReverseBitReader {}
-        (rbr, err) = r.make_reverse_bit_reader(data, off + (hdr as integer) - 1, noff)
+        let (mutable rbr, _re_0_1) = r.make_reverse_bit_reader(data, off + (hdr as integer) - 1, noff)
+        err = _re_0_1
         if err != nil {
             return (0, 0, err)
         }
-        let mutable state1: uint32 = 0
-        (state1, err) = rbr.val(fse_bits as uint8)
+        let (mutable state1, _re_1_1) = rbr.val(fse_bits as uint8)
+        err = _re_1_1
         if err != nil {
             return (0, 0, err)
         }
-        let mutable state2: uint32 = 0
-        (state2, err) = rbr.val(fse_bits as uint8)
+        let (mutable state2, _re_2_1) = rbr.val(fse_bits as uint8)
+        err = _re_2_1
         if err != nil {
             return (0, 0, err)
         }

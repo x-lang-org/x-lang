@@ -312,8 +312,8 @@ function (mutable st: &RelocSymState).relocsym(s: loader::Sym, mutable p: [byte]
                     if target.is_external() {
                         n_ext_reloc += 1
                         let mutable rs = rs
-                        let mutable off: int64 = 0
-                        (rs, off) = fold_sub_symbol_offset(ldr, rs)
+                        let (_re_0_0, off) = fold_sub_symbol_offset(ldr, rs)
+                        rs = _re_0_0
                         let xadd = r.reloc.add() + off
                         let rst = ldr.sym_type(rs)
                         if rst != sym::SHOSTOBJ and rst != sym::SDYNIMPORT and rst != sym::SUNDEFEXT and ldr.sym_sect(rs) == nil {
@@ -472,8 +472,8 @@ function (mutable st: &RelocSymState).relocsym(s: loader::Sym, mutable p: [byte]
                         if target.is_external() and rs != 0 and (ldr.sym_sect(rs) != ldr.sym_sect(s) or rt == objabi::R_GOTPCREL) {
                             n_ext_reloc += 1
                             let mutable rs = rs
-                            let mutable off: int64 = 0
-                            (rs, off) = fold_sub_symbol_offset(ldr, rs)
+                            let (_re_1_0, off) = fold_sub_symbol_offset(ldr, rs)
+                            rs = _re_1_0
                             let xadd = r.reloc.add() + off - (siz as int64)
                             let rst = ldr.sym_type(rs)
                             if rst != sym::SHOSTOBJ and rst != sym::SDYNIMPORT and ldr.sym_sect(rs) == nil {
@@ -522,8 +522,8 @@ function (mutable st: &RelocSymState).relocsym(s: loader::Sym, mutable p: [byte]
                     if target.is_external() and rs != 0 and (ldr.sym_sect(rs) != ldr.sym_sect(s) or rt == objabi::R_GOTPCREL) {
                         n_ext_reloc += 1
                         let mutable rs = rs
-                        let mutable off: int64 = 0
-                        (rs, off) = fold_sub_symbol_offset(ldr, rs)
+                        let (_re_2_0, off) = fold_sub_symbol_offset(ldr, rs)
+                        rs = _re_2_0
                         let xadd = r.reloc.add() + off - (siz as int64)
                         let rst = ldr.sym_type(rs)
                         if rst != sym::SHOSTOBJ and rst != sym::SDYNIMPORT and ldr.sym_sect(rs) == nil {
@@ -690,8 +690,8 @@ function extreloc(mutable ctxt: &Link, mutable ldr: &loader::Loader, s: loader::
             if r.weak() and not ldr.attr_reachable(rs) {
                 rs = ctxt.arch_syms.unreachable_method
             }
-            let mutable off: int64 = 0
-            (rs, off) = fold_sub_symbol_offset(ldr, rs)
+            let (_re_3_0, off) = fold_sub_symbol_offset(ldr, rs)
+            rs = _re_3_0
             rr.xadd = r.reloc.add() + off
             rr.xsym = rs
         }
@@ -721,8 +721,8 @@ function extreloc(mutable ctxt: &Link, mutable ldr: &loader::Loader, s: loader::
             }
             if rs != 0 and (ldr.sym_sect(rs) != ldr.sym_sect(s) or rt == objabi::R_GOTPCREL) {
                 let mutable rs = rs
-                let mutable off: int64 = 0
-                (rs, off) = fold_sub_symbol_offset(ldr, rs)
+                let (_re_4_0, off) = fold_sub_symbol_offset(ldr, rs)
+                rs = _re_4_0
                 rr.xadd = r.reloc.add() + off
                 rr.xadd -= siz as int64
                 rr.xsym = rs
@@ -760,8 +760,8 @@ export function extreloc_simple(ldr: &loader::Loader, mutable r: loader::Reloc) 
 export function extreloc_via_outer_sym(mutable ldr: &loader::Loader, mutable r: loader::Reloc, s: loader::Sym) -> loader::ExtReloc {
     let mutable rr = loader::ExtReloc {}
     let mutable rs = r.sym()
-    let mutable off: int64 = 0
-    (rs, off) = fold_sub_symbol_offset(ldr, rs)
+    let (_re_5_0, off) = fold_sub_symbol_offset(ldr, rs)
+    rs = _re_5_0
     rr.xadd = r.reloc.add() + off
     let rst = ldr.sym_type(rs)
     if rst != sym::SHOSTOBJ and rst != sym::SDYNIMPORT and rst != sym::SUNDEFEXT and ldr.sym_sect(rs) == nil {
@@ -1469,7 +1469,7 @@ function (mutable state: &DodataState).make_relro_for_shared_lib(mutable target:
         return
     }
     let mutable ldr = target.loader
-    let mutable ro: [loader::Sym] = []
+    let mutable ro = ([loader::Sym])::with_length(0)
     let mutable relro = state.data[sym::SRODATARELRO]
     for s in state.data[sym::SRODATA] {
         let mutable relocs = ldr.relocs(s)
@@ -2015,7 +2015,7 @@ function (mutable state: &DodataState).allocate_dwarf_sections(ctxt: &Link) {
         let mutable i = 0
         while i < dwarfp.length() {
             let s = dwarfp[i].sec_sym()
-            let mutable sect = state.allocate_named_data_section(&segdwarf, ldr.sym_name(s), [], 0o4)
+            let mutable sect = state.allocate_named_data_section(&segdwarf, ldr.sym_name(s), ([sym::SymKind])::with_length(0), 0o4)
             ldr.set_sym_sect(s, sect)
             sect.sym = s
             let cur_type = ldr.sym_type(s)
@@ -2045,12 +2045,12 @@ function (mutable state: &DodataState).allocate_dwarf_sections(ctxt: &Link) {
 // symbols, and assigns symbols to sections.
 function (mutable state: &DodataState).allocate_seh_sections(ctxt: &Link) {
     if sehp.pdata.length() > 0 {
-        let sect = state.allocate_named_data_section(&segpdata, ".pdata", [], 0o4)
+        let sect = state.allocate_named_data_section(&segpdata, ".pdata", ([sym::SymKind])::with_length(0), 0o4)
         state.assign_dsyms_to_section(sect, sehp.pdata, sym::SRODATA, aligndatsize)
         state.checkdatsize(sym::SSEHSECT)
     }
     if sehp.xdata.length() > 0 {
-        let sect = state.allocate_named_data_section(&segxdata, ".xdata", [], 0o4)
+        let sect = state.allocate_named_data_section(&segxdata, ".xdata", ([sym::SymKind])::with_length(0), 0o4)
         state.assign_dsyms_to_section(sect, sehp.xdata, sym::SRODATA, aligndatsize)
         state.checkdatsize(sym::SSEHSECT)
     }

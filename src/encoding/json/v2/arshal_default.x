@@ -249,8 +249,8 @@ function make_string_arshaler(t: reflect::Type) -> &Arshaler {
         if OPTIMIZE_COMMON and not mo.flags.get(jsonflags::ANY_WHITESPACE) and not stringify and not xe.state.tokens.last.need_object_name() {
             let mutable b = xe.encode_buffer.buf
             b = xe.state.tokens.may_append_delim(b, '"')
-            let mutable err: Error = nil
-            (b, err) = jsonwire::append_quote(b, s as [byte], &mo.flags)
+            let (_re_0_0, err) = jsonwire::append_quote(b, s as [byte], &mo.flags)
+            b = _re_0_0
             if err == nil {
                 xe.encode_buffer.buf = b
                 xe.state.tokens.last.increment()
@@ -265,8 +265,8 @@ function make_string_arshaler(t: reflect::Type) -> &Arshaler {
             if err != nil {
                 return new_marshal_error_before(enc, t, &jsontext::SyntacticError { err: err })
             }
-            let mutable q: [byte] = nil
-            (q, err) = jsontext::append_quote(nil, b)
+            let (q, _re_1_1) = jsontext::append_quote(nil, b)
+            err = _re_1_1
             if err != nil {
                 panic("BUG: second AppendQuote should never fail: " + err.error())
             }
@@ -492,7 +492,7 @@ function make_bytes_arshaler(t: reflect::Type, mutable fncs: &Arshaler) -> &Arsh
                     }
                 } else {
                     if b == nil {
-                        b = []
+                        b = ([byte])::with_length(0)
                     }
                     va.value.set_bytes(b)
                 }
@@ -1944,16 +1944,16 @@ function make_interface_arshaler(t: reflect::Type) -> &Arshaler {
                 let v2 = new_addressable_value(which_marshaler)
                 when which_marshaler is {
                     json_marshaler_to_type => {
-                        v2.value.set(reflect::value_of(Anon_arshal_default_0 { marshaler_to: assert_as<MarshalerTo>(va.value.elem().interface()) }))
+                        v2.value.set(reflect::value_of(Anon_arshal_default_2 { marshaler_to: assert_as<MarshalerTo>(va.value.elem().interface()) }))
                     }
                     json_marshaler_type => {
-                        v2.value.set(reflect::value_of(Anon_arshal_default_1 { marshaler: assert_as<Marshaler>(va.value.elem().interface()) }))
+                        v2.value.set(reflect::value_of(Anon_arshal_default_3 { marshaler: assert_as<Marshaler>(va.value.elem().interface()) }))
                     }
                     text_appender_type => {
-                        v2.value.set(reflect::value_of(Anon_arshal_default_2 { text_appender: assert_as<encoding::TextAppender>(va.value.elem().interface()) }))
+                        v2.value.set(reflect::value_of(Anon_arshal_default_4 { text_appender: assert_as<encoding::TextAppender>(va.value.elem().interface()) }))
                     }
                     text_marshaler_type => {
-                        v2.value.set(reflect::value_of(Anon_arshal_default_3 { text_marshaler: assert_as<encoding::TextMarshaler>(va.value.elem().interface()) }))
+                        v2.value.set(reflect::value_of(Anon_arshal_default_5 { text_marshaler: assert_as<encoding::TextMarshaler>(va.value.elem().interface()) }))
                     }
                 }
                 va = v2
@@ -2153,34 +2153,34 @@ function (mutable s: &UintSet).insert(mutable i: uint) -> boolean {
     }
 }
 
-struct Anon_arshal_default_0 {
+struct Anon_arshal_default_2 {
     export marshaler_to: MarshalerTo,
 }
 
-export function (self_recv: Anon_arshal_default_0).marshal_json_to(p_0: &jsontext::Encoder) -> Error {
+export function (self_recv: Anon_arshal_default_2).marshal_json_to(p_0: &jsontext::Encoder) -> Error {
     return self_recv.marshaler_to.marshal_json_to(p_0)
 }
 
-struct Anon_arshal_default_1 {
+struct Anon_arshal_default_3 {
     export marshaler: Marshaler,
 }
 
-export function (self_recv: Anon_arshal_default_1).marshal_json() -> ([byte], Error) {
+export function (self_recv: Anon_arshal_default_3).marshal_json() -> ([byte], Error) {
     return self_recv.marshaler.marshal_json()
 }
 
-struct Anon_arshal_default_2 {
+struct Anon_arshal_default_4 {
     export text_appender: encoding::TextAppender,
 }
 
-export function (self_recv: Anon_arshal_default_2).append_text(b: [byte]) -> ([byte], Error) {
+export function (self_recv: Anon_arshal_default_4).append_text(b: [byte]) -> ([byte], Error) {
     return self_recv.text_appender.append_text(b)
 }
 
-struct Anon_arshal_default_3 {
+struct Anon_arshal_default_5 {
     export text_marshaler: encoding::TextMarshaler,
 }
 
-export function (self_recv: Anon_arshal_default_3).marshal_text() -> ([byte], Error) {
+export function (self_recv: Anon_arshal_default_5).marshal_text() -> ([byte], Error) {
     return self_recv.text_marshaler.marshal_text()
 }

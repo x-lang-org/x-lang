@@ -279,12 +279,13 @@ function benchmark_compare_bytes_big_unaligned_inner(mutable b: &testing::B, off
 
 export function benchmark_compare_bytes_big_unaligned(mutable b: &testing::B) {
     {
-        let mutable i = 1
-        while i < 8 {
+        let mutable i_iter_0 = 1
+        while i_iter_0 < 8 {
+            let mutable i = i_iter_0
             b.run(fmt::sprintf("offset=%d", i), function(b: &testing::B) {
                 benchmark_compare_bytes_big_unaligned_inner(b, i)
             })
-            i += 1
+            i_iter_0 += 1
         }
     }
 }
@@ -313,12 +314,13 @@ function benchmark_compare_bytes_big_both_unaligned_inner(mutable b: &testing::B
 
 export function benchmark_compare_bytes_big_both_unaligned(mutable b: &testing::B) {
     {
-        let mutable i = 0
-        while i < 8 {
+        let mutable i_iter_1 = 0
+        while i_iter_1 < 8 {
+            let mutable i = i_iter_1
             b.run(fmt::sprintf("offset=%d", i), function(b: &testing::B) {
                 benchmark_compare_bytes_big_both_unaligned_inner(b, i)
             })
-            i += 1
+            i_iter_1 += 1
         }
     }
 }
@@ -329,7 +331,7 @@ export function benchmark_compare_bytes_big(mutable b: &testing::B) {
     while b1.length() < 1 << 20 {
         b1 = b1.extend("Hello Gophers!")
     }
-    let b2 = (nil as [byte]).extend(b1)
+    let b2 = ([byte])::with_length(0).extend(b1)
     b.start_timer()
     {
         let mutable i = 0

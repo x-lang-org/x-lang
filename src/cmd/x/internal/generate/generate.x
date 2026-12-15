@@ -130,9 +130,7 @@ export struct Generator {
 }
 
 // Generator.run runs the generators in the current file.
-function (mutable g: &Generator).run() -> boolean {
-    let mutable ok: boolean = false
-    _ = ok
+function (mutable g: &Generator).run() -> (mutable ok: boolean) {
     defer function() {
         let e = recover()
         if e != nil {

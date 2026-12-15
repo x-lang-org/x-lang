@@ -36,8 +36,8 @@ let json_packages: [struct { export version: string, export marshal: (any) -> ([
 export function test_case_sensitivity(mutable t: &testing::T) {
     struct Fields {
         export field_a: boolean,
-        export field_b: boolean,
-        export field_c: boolean,
+        export field_b: boolean `json:"fooBar"`,
+        export field_c: boolean `json:"fizzBuzz,case:ignore"`,
     }
     for json in json_packages {
         t.run(path::join("Unmarshal", json.version), function(mutable t: &testing::T) {
@@ -47,7 +47,7 @@ export function test_case_sensitivity(mutable t: &testing::T) {
             alias JsonName = string
             let only_v1 = json.version == "v1"
             let only_v2 = json.version == "v2"
-            let all_matches = {
+            let all_matches: {GoName: {JsonName: boolean}} = {
                 "FieldA": {
                     "FieldA": true,
                     "fielda": only_v1,
@@ -122,35 +122,35 @@ export function test_case_sensitivity(mutable t: &testing::T) {
 // https://go.dev/issue/52803
 export function test_omit_empty_option(mutable t: &testing::T) {
     struct Struct {
-        export foo: string,
-        export bar: [integer],
-        export baz: &Struct,
+        export foo: string `json:",omitempty"`,
+        export bar: [integer] `json:",omitempty"`,
+        export baz: &Struct `json:",omitempty"`,
     }
     struct Types {
-        export bool: boolean,
-        export string_a: string,
-        export string_b: string,
-        export bytes_a: [byte],
-        export bytes_b: [byte],
-        export bytes_c: [byte],
-        export int: integer,
-        export map_a: {string: string},
-        export map_b: {string: string},
-        export map_c: {string: string},
-        export struct_a: Struct,
-        export struct_b: Struct,
-        export struct_c: Struct,
-        export slice_a: [string],
-        export slice_b: [string],
-        export slice_c: [string],
-        export array: [string; 1],
-        export pointer_a: &string,
-        export pointer_b: &string,
-        export pointer_c: &string,
-        export interface_a: any,
-        export interface_b: any,
-        export interface_c: any,
-        export interface_d: any,
+        export bool: boolean `json:",omitempty"`,
+        export string_a: string `json:",omitempty"`,
+        export string_b: string `json:",omitempty"`,
+        export bytes_a: [byte] `json:",omitempty"`,
+        export bytes_b: [byte] `json:",omitempty"`,
+        export bytes_c: [byte] `json:",omitempty"`,
+        export int: integer `json:",omitempty"`,
+        export map_a: {string: string} `json:",omitempty"`,
+        export map_b: {string: string} `json:",omitempty"`,
+        export map_c: {string: string} `json:",omitempty"`,
+        export struct_a: Struct `json:",omitempty"`,
+        export struct_b: Struct `json:",omitempty"`,
+        export struct_c: Struct `json:",omitempty"`,
+        export slice_a: [string] `json:",omitempty"`,
+        export slice_b: [string] `json:",omitempty"`,
+        export slice_c: [string] `json:",omitempty"`,
+        export array: [string; 1] `json:",omitempty"`,
+        export pointer_a: &string `json:",omitempty"`,
+        export pointer_b: &string `json:",omitempty"`,
+        export pointer_c: &string `json:",omitempty"`,
+        export interface_a: any `json:",omitempty"`,
+        export interface_b: any `json:",omitempty"`,
+        export interface_c: any `json:",omitempty"`,
+        export interface_d: any `json:",omitempty"`,
     }
     let mutable something = "something"
     for json in json_packages {
@@ -160,17 +160,17 @@ export function test_omit_empty_option(mutable t: &testing::T) {
                 string_a: "",
                 string_b: something,
                 bytes_a: nil,
-                bytes_b: [],
+                bytes_b: ([byte])::with_length(0),
                 bytes_c: something as [byte],
                 int: 0,
                 map_a: nil,
                 map_b: ({string: string})::new(),
                 map_c: { something: something },
                 struct_a: Struct {},
-                struct_b: Struct { bar: [], baz: &Struct {} },
+                struct_b: Struct { bar: ([integer])::with_length(0), baz: &Struct {} },
                 struct_c: Struct { foo: something },
                 slice_a: nil,
-                slice_b: [],
+                slice_b: ([string])::with_length(0),
                 slice_c: [something],
                 array: ([string; 1]) { something },
                 pointer_a: nil,
@@ -194,7 +194,7 @@ export function test_omit_empty_option(mutable t: &testing::T) {
             }
             let only_v1 = json.version == "v1"
             let only_v2 = json.version == "v2"
-            let want_present = {
+            let want_present: {string: boolean} = {
                 "Bool": only_v2,
                 "StringA": false,
                 "StringB": true,
@@ -272,24 +272,24 @@ function addr<T>(mutable v: T) -> &T {
 // https://go.dev/issue/79065
 export function test_string_option(mutable t: &testing::T) {
     struct AllTypes {
-        export string: string,
-        export bool: boolean,
-        export int: integer,
-        export float: float,
-        export map: {string: integer},
-        export struct: struct { export field: integer },
-        export slice: [integer],
-        export array: [integer; 1],
-        export pointer_a: &integer,
-        export pointer_b: &integer,
-        export pointer_c: &&integer,
-        export interface_a: any,
-        export interface_b: any,
+        export string: string `json:",string"`,
+        export bool: boolean `json:",string"`,
+        export int: integer `json:",string"`,
+        export float: float `json:",string"`,
+        export map: {string: integer} `json:",string"`,
+        export struct: struct { export field: integer } `json:",string"`,
+        export slice: [integer] `json:",string"`,
+        export array: [integer; 1] `json:",string"`,
+        export pointer_a: &integer `json:",string"`,
+        export pointer_b: &integer `json:",string"`,
+        export pointer_c: &&integer `json:",string"`,
+        export interface_a: any `json:",string"`,
+        export interface_b: any `json:",string"`,
     }
     struct V2Types {
-        export int: integer,
-        export float: float,
-        export pointer_a: &integer,
+        export int: integer `json:",string"`,
+        export float: float `json:",string"`,
+        export pointer_a: &integer `json:",string"`,
     }
     for json in json_packages {
         t.run(path::join("Marshal", json.version), function(mutable t: &testing::T) {
@@ -365,7 +365,7 @@ export function test_string_option(mutable t: &testing::T) {
         })
         t.run(path::join("Unmarshal/Bool", json.version), function(mutable t: &testing::T) {
             let mutable got = AllTypes {}
-            let want = { "v1": AllTypes { bool: true }, "v2": AllTypes { bool: false } }[json.version]
+            let want = ({string: AllTypes}) { "v1": AllTypes { bool: true }, "v2": AllTypes { bool: false } }[json.version]
             let err = json.unmarshal("{\"Bool\": \"true\"}" as [byte], &got)
             when {
                 json.version == "v1" and err != nil => {
@@ -419,8 +419,8 @@ export function test_nil_slices_and_maps(mutable t: &testing::T) {
     }
     for json in json_packages {
         t.run(path::join("Marshal", json.version), function(mutable t: &testing::T) {
-            let in: [Composites] = [Composites { b: nil as [byte], s: nil as [string], m: nil as {string: string} }, Composites { b: [], s: [], m: ({string: string})::new() }]
-            let want = { "v1": "[{\"B\":null,\"S\":null,\"M\":null},{\"B\":\"\",\"S\":[],\"M\":{}}]", "v2": "[{\"B\":\"\",\"S\":[],\"M\":{}},{\"B\":\"\",\"S\":[],\"M\":{}}]" }[json.version]
+            let in: [Composites] = [Composites { b: nil as [byte], s: nil as [string], m: nil as {string: string} }, Composites { b: ([byte])::with_length(0), s: ([string])::with_length(0), m: ({string: string})::new() }]
+            let want = ({string: string}) { "v1": "[{\"B\":null,\"S\":null,\"M\":null},{\"B\":\"\",\"S\":[],\"M\":{}}]", "v2": "[{\"B\":\"\",\"S\":[],\"M\":{}},{\"B\":\"\",\"S\":[],\"M\":{}}]" }[json.version]
             let (got, err) = json.marshal(in)
             if err != nil {
                 t.fatalf("json.Marshal error: %v", err)
@@ -488,7 +488,7 @@ export function test_byte_arrays(mutable t: &testing::T) {
             if err != nil {
                 t.fatalf("json.Marshal error: %v", err)
             }
-            let want = { "v1": "[1,2,3,4]", "v2": "\"AQIDBA==\"" }[json.version]
+            let want = ({string: string}) { "v1": "[1,2,3,4]", "v2": "\"AQIDBA==\"" }[json.version]
             if got as string != want {
                 t.fatalf("json.Marshal = %s, want %s", got, want)
             }
@@ -496,7 +496,7 @@ export function test_byte_arrays(mutable t: &testing::T) {
     }
     for json in json_packages {
         t.run(path::join("Unmarshal", json.version), function(mutable t: &testing::T) {
-            let in = { "v1": "[1,2,3,4]", "v2": "\"AQIDBA==\"" }[json.version]
+            let in = ({string: string}) { "v1": "[1,2,3,4]", "v2": "\"AQIDBA==\"" }[json.version]
             let mutable got: [byte; 4] = ([byte; 4])::zero()
             let err = json.unmarshal(in as [byte], &got)
             when {
@@ -550,7 +550,7 @@ export function test_pointer_receiver(mutable t: &testing::T) {
         t.run(path::join("Marshal", json.version), function(mutable t: &testing::T) {
             let cc: CallCheck = ""
             let in = Values { s: [cc], a: ([CallCheck; 1]) { cc }, m: { "": cc }, v: cc, i: cc }
-            let want = { "v1": "{\"S\":[\"CALLED\"],\"A\":[\"\"],\"M\":{\"\":\"\"},\"V\":\"\",\"I\":\"\"}", "v2": "{\"S\":[\"CALLED\"],\"A\":[\"CALLED\"],\"M\":{\"\":\"CALLED\"},\"V\":\"CALLED\",\"I\":\"CALLED\"}" }[json.version]
+            let want = ({string: string}) { "v1": "{\"S\":[\"CALLED\"],\"A\":[\"\"],\"M\":{\"\":\"\"},\"V\":\"\",\"I\":\"\"}", "v2": "{\"S\":[\"CALLED\"],\"A\":[\"CALLED\"],\"M\":{\"\":\"CALLED\"},\"V\":\"CALLED\",\"I\":\"CALLED\"}" }[json.version]
             let (got, err) = json.marshal(in)
             if err != nil {
                 t.fatalf("json.Marshal error: %v", err)
@@ -564,7 +564,7 @@ export function test_pointer_receiver(mutable t: &testing::T) {
         t.run(path::join("Unmarshal", json.version), function(mutable t: &testing::T) {
             let in = "{\"S\":[\"\"],\"A\":[\"\"],\"M\":{\"\":\"\"},\"V\":\"\",\"I\":\"\"}"
             let called = "CALLED" as CallCheck
-            let want = { "v1": Values { s: [called], a: ([CallCheck; 1]) { called }, m: { "": called }, v: called, i: "" }, "v2": Values { s: [called], a: ([CallCheck; 1]) { called }, m: { "": called }, v: called, i: called } }[json.version]
+            let want = ({string: Values}) { "v1": Values { s: [called], a: ([CallCheck; 1]) { called }, m: { "": called }, v: called, i: "" }, "v2": Values { s: [called], a: ([CallCheck; 1]) { called }, m: { "": called }, v: called, i: called } }[json.version]
             let mutable got = Values {
                 a: ([CallCheck; 1]) { "" as CallCheck },
                 s: ["" as CallCheck],
@@ -596,7 +596,7 @@ export function test_pointer_receiver(mutable t: &testing::T) {
 // https://go.dev/issue/33714
 export function test_map_determinism(mutable t: &testing::T) {
     const ITERATIONS = 10
-    let in = { 0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7, 8: 8, 9: 9 }
+    let in: {integer: integer} = { 0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7, 8: 8, 9: 9 }
     for json in json_packages {
         t.run(path::join("Marshal", json.version), function(mutable t: &testing::T) {
             let mutable outs = ({string: boolean})::new()
@@ -636,7 +636,7 @@ export function test_escape_html(mutable t: &testing::T) {
             if err != nil {
                 t.fatalf("json.Marshal error: %v", err)
             }
-            let want = { "v1": "\"\\u003cscript\\u003e console.log(\\\"Hello, world!\\\"); \\u003c/script\\u003e\"", "v2": "\"<script> console.log(\\\"Hello, world!\\\"); </script>\"" }[json.version]
+            let want = ({string: string}) { "v1": "\"\\u003cscript\\u003e console.log(\\\"Hello, world!\\\"); \\u003c/script\\u003e\"", "v2": "\"<script> console.log(\\\"Hello, world!\\\"); </script>\"" }[json.version]
             if got as string != want {
                 t.fatalf("json.Marshal = %s, want %s", got, want)
             }
@@ -665,7 +665,7 @@ export function test_invalid_utf8(mutable t: &testing::T) {
                 json.version == "v1" and err != nil => {
                     t.fatalf("json.Marshal error: %v", err)
                 }
-                json.version == "v1" and got as string != "\"\ufffd\"" => {
+                json.version == "v1" and (got as string) != "\"\ufffd\"" => {
                     t.fatalf("json.Marshal = %s, want %q", got, "\ufffd")
                 }
                 json.version == "v2" and err == nil => {
@@ -780,7 +780,7 @@ export function test_merge_null(mutable t: &testing::T) {
                     t.fatalf("json.Unmarshal error: %v", err)
                 }
             }
-            let want = { "v1": Types {
+            let want = ({string: Types}) { "v1": Types {
                 bool: true,
                 string: "old",
                 int: 1234,
@@ -826,7 +826,7 @@ export function test_merge_composite(mutable t: &testing::T) {
     for json in json_packages {
         t.run(path::join("Unmarshal", json.version), function(mutable t: &testing::T) {
             let mutable in = Composites {
-                slice: [Tuple { old: true }, Tuple { old: true }][..<1],
+                slice: ([Tuple]) { Tuple { old: true }, Tuple { old: true } }[..<1],
                 array: ([Tuple; 1]) { Tuple { old: true } },
                 map: { "Tuple": Tuple { old: true } },
                 map_pointer: { "Tuple": &Tuple { old: true } },
@@ -843,14 +843,14 @@ export function test_merge_composite(mutable t: &testing::T) {
             }
             let mutable merged = Tuple { old: true, new: true }
             let mutable replaced = Tuple { old: false, new: true }
-            let want = { "v1": Composites {
+            let want = ({string: Composites}) { "v1": Composites {
                 slice: [merged, merged],
                 array: ([Tuple; 1]) { merged },
                 map: { "Tuple": replaced },
                 map_pointer: { "Tuple": &replaced },
                 struct: struct { export tuple: Tuple } { tuple: merged },
                 struct_pointer: &struct { export tuple: Tuple } { tuple: merged },
-                interface: { "New": true },
+                interface: ({string: any}) { "New": true },
                 interface_pointer: &merged,
             }, "v2": Composites {
                 slice: [replaced, replaced],
@@ -886,10 +886,10 @@ export function test_time_durations(mutable t: &testing::T) {
                 err != nil => {
                     t.fatalf("json.Marshal error: %v", err)
                 }
-                json.version == "v1" and got as string != "60000000000" => {
+                json.version == "v1" and (got as string) != "60000000000" => {
                     t.fatalf("json.Marshal = %s, want 60000000000", got)
                 }
-                json.version == "v2" and got as string != "\"1m0s\"" => {
+                json.version == "v2" and (got as string) != "\"1m0s\"" => {
                     t.fatalf("json.Marshal = %s, want \"1m0s\"", got)
                 }
             }
@@ -897,7 +897,7 @@ export function test_time_durations(mutable t: &testing::T) {
     }
     for json in json_packages {
         t.run(path::join("Unmarshal", json.version), function(mutable t: &testing::T) {
-            let in = { "v1": "60000000000", "v2": "\"1m0s\"" }[json.version]
+            let in = ({string: string}) { "v1": "60000000000", "v2": "\"1m0s\"" }[json.version]
             let mutable got: time::Duration = 0
             let err = json.unmarshal(in as [byte], &got)
             when {

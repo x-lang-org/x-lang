@@ -137,7 +137,7 @@ export function test_recorder(mutable t: &testing::T) {
             return nil
         }
     }
-    for tt in ([struct { name: string, h: (http::ResponseWriter, &http::Request) -> unit, checks: [CheckFunc] }; 15]) { struct { name: string, h: (http::ResponseWriter, &http::Request) -> unit, checks: [CheckFunc] } { name: "200 default", h: function(w: http::ResponseWriter, r: &http::Request) {
+    for tt in (([struct { name: string, h: (http::ResponseWriter, &http::Request) -> unit, checks: [CheckFunc] }; 15]) { struct { name: string, h: (http::ResponseWriter, &http::Request) -> unit, checks: [CheckFunc] } { name: "200 default", h: function(w: http::ResponseWriter, r: &http::Request) {
     }, checks: check(has_status(200), has_contents("")) }, struct { name: string, h: (http::ResponseWriter, &http::Request) -> unit, checks: [CheckFunc] } { name: "first code only", h: function(w: http::ResponseWriter, r: &http::Request) {
         w.write_header(201)
         w.write_header(202)
@@ -194,7 +194,7 @@ export function test_recorder(mutable t: &testing::T) {
     }, checks: check(has_status(200), has_contents("Some body"), has_content_length(9)) }, struct { name: string, h: (http::ResponseWriter, &http::Request) -> unit, checks: [CheckFunc] } { name: "nil ResponseRecorder.Body", h: function(w: http::ResponseWriter, r: &http::Request) {
         (assert_as<&ResponseRecorder>(w)).body = nil
         io::write_string(w, "hi")
-    }, checks: check(has_result_contents("")) } } {
+    }, checks: check(has_result_contents("")) } }) {
         t.run(tt.name, function(mutable t: &testing::T) {
             let (r, _) = http::new_request("GET", "http://foo.com/", nil)
             let h = tt.h as http::HandlerFunc

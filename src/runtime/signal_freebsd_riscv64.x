@@ -8,7 +8,7 @@ module runtime
 import unsafe
 
 struct Sigctxt {
-    info: &Siginfo,
+    info: &Siginfo_inner,
     ctxt: unsafe::Pointer,
 }
 

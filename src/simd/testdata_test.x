@@ -11,7 +11,6 @@ import os
 import runtime
 import strings
 import testing
-import unsafe as _
 
 function common(mutable t: &testing::T, dir: string, what: string, fail_with: string, more_env: [string]...) {
     t.helper()
@@ -57,27 +56,22 @@ function common(mutable t: &testing::T, dir: string, what: string, fail_with: st
     }
 }
 
-//x:linkname test_i_face simd.TestIFace
 export function test_i_face(t: &testing::T) {
     common(t, "testdata", "iface_test.go", "")
 }
 
-//x:linkname test_sizeof simd.TestSizeof
 export function test_sizeof(t: &testing::T) {
     common(t, "testdata", "sizeof_test.go", "")
 }
 
-//x:linkname test_compile_ok simd.TestCompileOk
 export function test_compile_ok(t: &testing::T) {
     common(t, "testdata", "compiles_test.go", "")
 }
 
-//x:linkname test_compile_error simd.TestCompileError
 export function test_compile_error(t: &testing::T) {
     common(t, "testdata", "errors_test.go", "array length unsafe.Sizeof(v_from_simd) (value of type uintptr) must be constant")
 }
 
-//x:linkname test_to_string simd.TestToString
 export function test_to_string(t: &testing::T) {
     common(t, "testdata", "tostring_test.go", "")
     if runtime::GOARCH == "amd64" or runtime::GOARCH == "arm64" {

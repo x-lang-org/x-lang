@@ -40,7 +40,7 @@ function (mutable b: &Protobuf).uint64s(tag: integer, x: [uint64]) {
         b.length(tag, n2 - n1)
         let n3 = b.data.length()
         b.tmp[..].copy_from(b.data[n2..<n3])
-        b.data[n1 + n3 - n2..].copy_from(b.data[n1..<n2])
+        b.data[n1 + (n3 - n2)..].copy_from(b.data[n1..<n2])
         b.data[n1..].copy_from(b.tmp[..<n3 - n2])
         return
     }
@@ -78,7 +78,7 @@ function (mutable b: &Protobuf).int64s(tag: integer, x: [int64]) {
         b.length(tag, n2 - n1)
         let n3 = b.data.length()
         b.tmp[..].copy_from(b.data[n2..<n3])
-        b.data[n1 + n3 - n2..].copy_from(b.data[n1..<n2])
+        b.data[n1 + (n3 - n2)..].copy_from(b.data[n1..<n2])
         b.data[n1..].copy_from(b.tmp[..<n3 - n2])
         return
     }
@@ -133,7 +133,7 @@ function (mutable b: &Protobuf).end_message(tag: integer, start: MsgOffset) {
     b.length(tag, n2 - n1)
     let n3 = b.data.length()
     b.tmp[..].copy_from(b.data[n2..<n3])
-    b.data[n1 + n3 - n2..].copy_from(b.data[n1..<n2])
+    b.data[n1 + (n3 - n2)..].copy_from(b.data[n1..<n2])
     b.data[n1..].copy_from(b.tmp[..<n3 - n2])
     b.nest -= 1
 }

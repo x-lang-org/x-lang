@@ -9,7 +9,7 @@ import "C" as c
 import testing
 import unsafe
 
-function test42018(t: &testing::T) {
+function test42018_inner(t: &testing::T) {
     let mutable i: integer = 0
     let handle = c::handle((&i) as unsafe::Pointer as uintptr as unsafe::Pointer)
     recurse_handle(100, handle, (&i) as unsafe::Pointer as uintptr)

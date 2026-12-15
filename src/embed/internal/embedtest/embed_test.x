@@ -11,7 +11,6 @@ import reflect
 import slices
 import testing
 import testing.fstest
-import io.fs
 
 //x:embed testdata/h*.txt
 //x:embed c*.txt testdata/g*.txt
@@ -115,8 +114,8 @@ export function test_uninitialized(mutable t: &testing::T) {
         t.fatal(err)
     }
     defer f.close()
-    let mutable fi: fs::FileInfo = nil
-    (fi, err) = f.stat()
+    let (fi, _re_0_1) = f.stat()
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -181,8 +180,8 @@ export function test_offset(mutable t: &testing::T) {
     }
     let mutable want = "hello, world\n"
     let mutable got = ([byte])::with_length(want.length())
-    let mutable n: integer = 0
-    (n, err) = file.read(got)
+    let (mutable n, _re_1_1) = file.read(got)
+    err = _re_1_1
     if err != nil {
         t.fatal("Read:", err)
     }
@@ -201,8 +200,8 @@ export function test_offset(mutable t: &testing::T) {
         t.fatal("Read:", n)
     }
     let seeker = assert_as<io::Seeker>(file)
-    let mutable off: int64 = 0
-    (off, err) = seeker.seek(0, io::SEEK_CURRENT)
+    let (mutable off, _re_2_1) = seeker.seek(0, io::SEEK_CURRENT)
+    err = _re_2_1
     if err != nil {
         t.fatal("Seek:", err)
     }

@@ -91,17 +91,7 @@ export function test_rfc6724_policy_table_order(mutable t: &testing::T) {
 }
 
 export function test_rfc6724_policy_table_content(mutable t: &testing::T) {
-    let expected_rfc6724policy_table: PolicyTable = [
-        PolicyTableEntry { prefix: netip::must_parse_prefix("::1/128"), precedence: 50, label: 0 },
-        PolicyTableEntry { prefix: netip::must_parse_prefix("::ffff:0:0/96"), precedence: 35, label: 4 },
-        PolicyTableEntry { prefix: netip::must_parse_prefix("::/96"), precedence: 1, label: 3 },
-        PolicyTableEntry { prefix: netip::must_parse_prefix("2001::/32"), precedence: 5, label: 5 },
-        PolicyTableEntry { prefix: netip::must_parse_prefix("2002::/16"), precedence: 30, label: 2 },
-        PolicyTableEntry { prefix: netip::must_parse_prefix("3ffe::/16"), precedence: 1, label: 12 },
-        PolicyTableEntry { prefix: netip::must_parse_prefix("fec0::/10"), precedence: 1, label: 11 },
-        PolicyTableEntry { prefix: netip::must_parse_prefix("fc00::/7"), precedence: 3, label: 13 },
-        PolicyTableEntry { prefix: netip::must_parse_prefix("::/0"), precedence: 40, label: 1 }
-    ]
+    let expected_rfc6724policy_table = PolicyTable { PolicyTableEntry { prefix: netip::must_parse_prefix("::1/128"), precedence: 50, label: 0 }, PolicyTableEntry { prefix: netip::must_parse_prefix("::ffff:0:0/96"), precedence: 35, label: 4 }, PolicyTableEntry { prefix: netip::must_parse_prefix("::/96"), precedence: 1, label: 3 }, PolicyTableEntry { prefix: netip::must_parse_prefix("2001::/32"), precedence: 5, label: 5 }, PolicyTableEntry { prefix: netip::must_parse_prefix("2002::/16"), precedence: 30, label: 2 }, PolicyTableEntry { prefix: netip::must_parse_prefix("3ffe::/16"), precedence: 1, label: 12 }, PolicyTableEntry { prefix: netip::must_parse_prefix("fec0::/10"), precedence: 1, label: 11 }, PolicyTableEntry { prefix: netip::must_parse_prefix("fc00::/7"), precedence: 3, label: 13 }, PolicyTableEntry { prefix: netip::must_parse_prefix("::/0"), precedence: 40, label: 1 } }
     if not reflect::deep_equal(rfc6724policy_table, expected_rfc6724policy_table) {
         t.errorf("rfc6724policyTable has wrong contend = %v; want %v", rfc6724policy_table, expected_rfc6724policy_table)
     }
@@ -146,16 +136,16 @@ export function test_rfc6724_common_prefix_length(mutable t: &testing::T) {
         struct { a: netip::Addr, b: IP, want: integer } { a: netip::must_parse_addr("fe80::1"), b: parse_ip("fe80::2"), want: 64 },
         struct { a: netip::Addr, b: IP, want: integer } { a: netip::must_parse_addr("fe81::1"), b: parse_ip("fe80::2"), want: 15 },
         struct { a: netip::Addr, b: IP, want: integer } { a: netip::must_parse_addr("127.0.0.1"), b: parse_ip("fe80::1"), want: 0 },
-        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4(([byte; 4]) { 1, 2, 3, 4 }), b: [1, 2, 3, 4], want: 32 },
-        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4(([byte; 4]) { 1, 2, 255, 255 }), b: [1, 2, 0, 0], want: 16 },
-        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4(([byte; 4]) { 1, 2, 127, 255 }), b: [1, 2, 0, 0], want: 17 },
-        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4(([byte; 4]) { 1, 2, 63, 255 }), b: [1, 2, 0, 0], want: 18 },
-        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4(([byte; 4]) { 1, 2, 31, 255 }), b: [1, 2, 0, 0], want: 19 },
-        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4(([byte; 4]) { 1, 2, 15, 255 }), b: [1, 2, 0, 0], want: 20 },
-        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4(([byte; 4]) { 1, 2, 7, 255 }), b: [1, 2, 0, 0], want: 21 },
-        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4(([byte; 4]) { 1, 2, 3, 255 }), b: [1, 2, 0, 0], want: 22 },
-        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4(([byte; 4]) { 1, 2, 1, 255 }), b: [1, 2, 0, 0], want: 23 },
-        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4(([byte; 4]) { 1, 2, 0, 255 }), b: [1, 2, 0, 0], want: 24 }
+        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4(([byte; 4]) { 1, 2, 3, 4 }), b: IP { 1, 2, 3, 4 }, want: 32 },
+        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4(([byte; 4]) { 1, 2, 255, 255 }), b: IP { 1, 2, 0, 0 }, want: 16 },
+        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4(([byte; 4]) { 1, 2, 127, 255 }), b: IP { 1, 2, 0, 0 }, want: 17 },
+        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4(([byte; 4]) { 1, 2, 63, 255 }), b: IP { 1, 2, 0, 0 }, want: 18 },
+        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4(([byte; 4]) { 1, 2, 31, 255 }), b: IP { 1, 2, 0, 0 }, want: 19 },
+        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4(([byte; 4]) { 1, 2, 15, 255 }), b: IP { 1, 2, 0, 0 }, want: 20 },
+        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4(([byte; 4]) { 1, 2, 7, 255 }), b: IP { 1, 2, 0, 0 }, want: 21 },
+        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4(([byte; 4]) { 1, 2, 3, 255 }), b: IP { 1, 2, 0, 0 }, want: 22 },
+        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4(([byte; 4]) { 1, 2, 1, 255 }), b: IP { 1, 2, 0, 0 }, want: 23 },
+        struct { a: netip::Addr, b: IP, want: integer } { a: netip::addr_from4(([byte; 4]) { 1, 2, 0, 255 }), b: IP { 1, 2, 0, 0 }, want: 24 }
     ]
     for (i, tt) in tests {
         let got = common_prefix_len(tt.a, tt.b)

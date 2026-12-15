@@ -1418,8 +1418,8 @@ export function (e: &CertificateVerificationError).unwrap() -> Error {
 // based on the current fips140tls enforcement setting and on the tlsauth
 // GODEBUG setting. If this results in no chains it returns an error.
 function allowed_chains(mutable chains: [[&x509::Certificate]]) -> ([[&x509::Certificate]], Error) {
-    let mutable err: Error = nil
-    (chains, err) = fips_allowed_chains(chains)
+    let (_re_0_0, err) = fips_allowed_chains(chains)
+    chains = _re_0_0
     if err != nil {
         return (nil, err)
     }

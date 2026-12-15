@@ -991,7 +991,7 @@ export function fuzz_format_duration(mutable f: &testing::F) {
     }
     f.fuzz(function(mutable t: &testing::T, want: int64) {
         let mutable buf: [byte] = nil
-        for base in ([uint64; 5]) { 1e0, 1e3, 1e6, 1e9, 8601 } {
+        for base in (([uint64; 5]) { 1e0, 1e3, 1e6, 1e9, 8601 }) {
             let mutable a = DurationArshaler { td: want as time::Duration, base: base }
             (buf, _) = a.append_marshal(buf[..<0])
             {
@@ -1000,7 +1000,7 @@ export function fuzz_format_duration(mutable f: &testing::F) {
                     err != nil => {
                         t.fatalf("parseDuration(%q, %s) error: %v", buf, base_label(base), err)
                     }
-                    a.td != want as time::Duration => {
+                    a.td != (want as time::Duration) => {
                         t.fatalf("parseDuration(%q, %s) = %v, want %v", buf, base_label(base), a.td, want as time::Duration)
                     }
                 }
@@ -1014,7 +1014,7 @@ export function fuzz_parse_duration(mutable f: &testing::F) {
         f.add(tt.in as [byte])
     }
     f.fuzz(function(mutable t: &testing::T, in: [byte]) {
-        for base in ([uint64; 5]) { 1e0, 1e3, 1e6, 1e9, 8601 } {
+        for base in (([uint64; 5]) { 1e0, 1e3, 1e6, 1e9, 8601 }) {
             let mutable a = DurationArshaler { base: base }
             {
                 let err = a.unmarshal(in)
@@ -1226,7 +1226,7 @@ export function fuzz_format_time(mutable f: &testing::F) {
     f.fuzz(function(mutable t: &testing::T, want_sec: int64, want_nano: int64) {
         let want = time::unix(want_sec, ((want_nano as uint64) % 1e9) as int64).utc()
         let mutable buf: [byte] = nil
-        for base in ([uint64; 4]) { 1e0, 1e3, 1e6, 1e9 } {
+        for base in (([uint64; 4]) { 1e0, 1e3, 1e6, 1e9 }) {
             let mutable a = TimeArshaler { tt: want, base: base }
             (buf, _) = a.append_marshal(buf[..<0])
             {
@@ -1249,7 +1249,7 @@ export function fuzz_parse_time(mutable f: &testing::F) {
         f.add(tt.in as [byte])
     }
     f.fuzz(function(mutable t: &testing::T, in: [byte]) {
-        for base in ([uint64; 4]) { 1e0, 1e3, 1e6, 1e9 } {
+        for base in (([uint64; 4]) { 1e0, 1e3, 1e6, 1e9 }) {
             let mutable a = TimeArshaler { base: base }
             {
                 let err = a.unmarshal(in)

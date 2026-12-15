@@ -223,8 +223,8 @@ function prepare_for_meta_emit() -> ([rtcov::CovMetaBlob], Error) {
 // emit_meta_data_to_directory emits the meta-data output file to the specified
 // directory, returning an error if something went wrong.
 function emit_meta_data_to_directory(outdir: string, mutable ml: [rtcov::CovMetaBlob]) -> Error {
-    let mutable err: Error = nil
-    (ml, err) = prepare_for_meta_emit()
+    let (_re_0_0, err) = prepare_for_meta_emit()
+    ml = _re_0_0
     if err != nil {
         return err
     }

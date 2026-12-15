@@ -328,7 +328,7 @@ function normalize_go_defer_call(pos: src::XPos, op: ir::Op, call_1: ir::Node, m
             init.append(stmt(ir::new_unary_expr(stmt_pos, ir::OCHECKNIL, ir::new_unary_expr(iface.pos(), ir::OITAB, iface))))
         }
     }
-    wrapper_fn.body = [call_1]
+    wrapper_fn.body = ([ir::Node]) { call_1 }
     return assert_as<&ir::CallExpr>(call(call_1.pos(), wrapper_fn.o_closure, nil, false))
 }
 

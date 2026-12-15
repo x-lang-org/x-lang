@@ -215,9 +215,7 @@ export function (mutable r: &CodeRepo).latest(ctx: context::Context) -> (&RevInf
 // interpreted by the module system.
 // If statVers is a valid module version, it is used for the Version field.
 // Otherwise, the Version is derived from the passed-in info and recent tags.
-function (mutable r: &CodeRepo).convert(ctx: context::Context, info: &codehost::RevInfo, stat_vers: string) -> (&RevInfo, Error) {
-    let mutable rev_info: &RevInfo = nil
-    let mutable err: Error = nil
+function (mutable r: &CodeRepo).convert(ctx: context::Context, info: &codehost::RevInfo, stat_vers: string) -> (mutable rev_info: &RevInfo, mutable err: Error) {
     defer function() {
         if info.origin == nil {
             return
@@ -425,8 +423,7 @@ function (mutable r: &CodeRepo).convert(ctx: context::Context, info: &codehost::
 // enough of the commit history to find a path between version and its base.
 // Fortunately, many pseudo-versions — such as those for untagged repositories —
 // have trivial bases!
-function (r: &CodeRepo).validate_pseudo_version(ctx: context::Context, info: &codehost::RevInfo, version: string) -> Error {
-    let mutable err: Error = nil
+function (r: &CodeRepo).validate_pseudo_version(ctx: context::Context, info: &codehost::RevInfo, version: string) -> (mutable err: Error) {
     defer function() {
         if err != nil {
             {

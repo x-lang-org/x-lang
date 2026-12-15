@@ -397,7 +397,7 @@ function (mutable m: &ClientHelloMsg).unmarshal(data: [byte]) -> boolean {
     if not s.read_uint16_length_prefixed(&cipher_suites) {
         return false
     }
-    m.cipher_suites = []
+    m.cipher_suites = ([uint16])::with_length(0)
     m.secure_renegotiation_supported = false
     while not cipher_suites.empty() {
         let mutable suite: uint16 = 0

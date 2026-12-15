@@ -27,9 +27,9 @@ export struct Reply {
 export type Arith = integer
 
 export struct ArithAddResp {
-    export id: any,
-    export result: Reply,
-    export error: any,
+    export id: any `json:"id"`,
+    export result: Reply `json:"result"`,
+    export error: any `json:"error"`,
 }
 
 export function (t: &Arith).add(args: &Args, mutable reply: &Reply) -> Error {
@@ -206,7 +206,7 @@ export function test_builtin_types(mutable t: &testing::T) {
     if reply_map[arg] != arg {
         t.errorf("Map: expected %d got %d", arg, reply_map[arg])
     }
-    let mutable reply_slice: [integer] = []
+    let mutable reply_slice = ([integer])::with_length(0)
     err = client.call("BuiltinTypes.Slice", arg, &reply_slice)
     if err != nil {
         t.errorf("Slice: expected no error but got string %q", err.error())

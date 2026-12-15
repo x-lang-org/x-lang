@@ -212,18 +212,18 @@ function (mutable r: &Reader).read_literals_four_streams(data: Block, mutable of
     if err != nil {
         return (nil, err)
     }
-    let mutable rbr2 = ReverseBitReader {}
-    (rbr2, err) = r.make_reverse_bit_reader(data, off2, start2 - 2)
+    let (mutable rbr2, _re_0_1) = r.make_reverse_bit_reader(data, off2, start2 - 2)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
-    let mutable rbr3 = ReverseBitReader {}
-    (rbr3, err) = r.make_reverse_bit_reader(data, off3, start3 - 2)
+    let (mutable rbr3, _re_1_1) = r.make_reverse_bit_reader(data, off3, start3 - 2)
+    err = _re_1_1
     if err != nil {
         return (nil, err)
     }
-    let mutable rbr4 = ReverseBitReader {}
-    (rbr4, err) = r.make_reverse_bit_reader(data, off4, start4 - 2)
+    let (mutable rbr4, _re_2_1) = r.make_reverse_bit_reader(data, off4, start4 - 2)
+    err = _re_2_1
     if err != nil {
         return (nil, err)
     }
@@ -251,13 +251,13 @@ function (mutable r: &Reader).read_literals_four_streams(data: Block, mutable of
             if err != nil {
                 return (nil, err)
             }
-            let mutable t2: uint16 = 0
-            (t2, err) = fetch_huff(&rbr2)
+            let (t2, _re_3_1) = fetch_huff(&rbr2)
+            err = _re_3_1
             if err != nil {
                 return (nil, err)
             }
-            let mutable t3: uint16 = 0
-            (t3, err) = fetch_huff(&rbr3)
+            let (t3, _re_4_1) = fetch_huff(&rbr3)
+            err = _re_4_1
             if err != nil {
                 return (nil, err)
             }

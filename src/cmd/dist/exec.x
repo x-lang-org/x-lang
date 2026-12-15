@@ -29,7 +29,7 @@ function set_env(mutable cmd: &exec::Cmd, key: string, value: string) {
 function unset_env(mutable cmd: &exec::Cmd, key: string) {
     cmd.env = cmd.environ()
     let prefix = key + "="
-    let mutable new_env: [string] = []
+    let mutable new_env = ([string])::with_length(0)
     for entry in cmd.env {
         if strings::has_prefix(entry, prefix) {
             continue

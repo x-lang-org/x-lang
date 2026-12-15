@@ -22,8 +22,8 @@ export function test_look_path_unix_empty_path(mutable t: &testing::T) {
         t.fatal("Close failed: ", err)
     }
     t.setenv("PATH", "")
-    let mutable path: string = ""
-    (path, err) = exec::look_path("exec_me")
+    let (path, _re_0_1) = exec::look_path("exec_me")
+    err = _re_0_1
     if err == nil {
         t.fatal("LookPath found exec_me in empty $PATH")
     }

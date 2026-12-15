@@ -27,7 +27,7 @@ let marshaler_ascii = function() -> string {
 }()
 
 export function test_text_handler(mutable t: &testing::T) {
-    for test in [struct { name: string, attr: Attr, want_key: string, want_val: string } {
+    for test in (([struct { name: string, attr: Attr, want_key: string, want_val: string }]) { struct { name: string, attr: Attr, want_key: string, want_val: string } {
         name: "unquoted",
         attr: int_val("a", 1),
         want_key: "a",
@@ -77,9 +77,9 @@ export function test_text_handler(mutable t: &testing::T) {
         attr: any_val("a", nil),
         want_key: "a",
         want_val: "<nil>",
-    }] {
+    } }) {
         t.run(test.name, function(mutable t: &testing::T) {
-            for opts in [struct { name: string, opts: HandlerOptions, want_prefix: string, mod_key: (string) -> string } {
+            for opts in (([struct { name: string, opts: HandlerOptions, want_prefix: string, mod_key: (string) -> string }]) { struct { name: string, opts: HandlerOptions, want_prefix: string, mod_key: (string) -> string } {
                 name: "none",
                 opts: HandlerOptions {},
                 want_prefix: "time=2000-01-02T03:04:05.000Z level=INFO msg=\"a message\"",
@@ -91,7 +91,7 @@ export function test_text_handler(mutable t: &testing::T) {
                 opts: HandlerOptions { replace_attr: upper_case_key },
                 want_prefix: "TIME=2000-01-02T03:04:05.000Z LEVEL=INFO MSG=\"a message\"",
                 mod_key: strings::to_upper,
-            }] {
+            } }) {
                 t.run(opts.name, function(mutable t: &testing::T) {
                     let mutable buf = bytes::Buffer {}
                     let mutable h = new_text_handler(&buf, &opts.opts)
@@ -205,17 +205,7 @@ export function test_text_handler_alloc(t: &testing::T) {
 }
 
 export function test_needs_quoting(mutable t: &testing::T) {
-    for test in [
-        struct { in: string, want: boolean } { in: "", want: true },
-        struct { in: string, want: boolean } { in: "ab", want: false },
-        struct { in: string, want: boolean } { in: "a=b", want: true },
-        struct { in: string, want: boolean } { in: "\"ab\"", want: true },
-        struct { in: string, want: boolean } { in: "\a\b", want: true },
-        struct { in: string, want: boolean } { in: "a\tb", want: true },
-        struct { in: string, want: boolean } { in: "µåπ", want: false },
-        struct { in: string, want: boolean } { in: "a b", want: true },
-        struct { in: string, want: boolean } { in: "badutf8\xF6", want: true }
-    ] {
+    for test in (([struct { in: string, want: boolean }]) { struct { in: string, want: boolean } { in: "", want: true }, struct { in: string, want: boolean } { in: "ab", want: false }, struct { in: string, want: boolean } { in: "a=b", want: true }, struct { in: string, want: boolean } { in: "\"ab\"", want: true }, struct { in: string, want: boolean } { in: "\a\b", want: true }, struct { in: string, want: boolean } { in: "a\tb", want: true }, struct { in: string, want: boolean } { in: "µåπ", want: false }, struct { in: string, want: boolean } { in: "a b", want: true }, struct { in: string, want: boolean } { in: "badutf8\xF6", want: true } }) {
         let got = needs_quoting(test.in)
         if got != test.want {
             t.errorf("%q: got %t, want %t", test.in, got, test.want)

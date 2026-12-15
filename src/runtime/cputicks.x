@@ -8,4 +8,4 @@ module runtime
 
 // careful: cputicks is not guaranteed to be monotonic! In particular, we have
 // noticed drift between cpus on certain os/arch combinations. See issue 8976.
-extern function cputicks() -> int64
+extern function cputicks_inner() -> int64

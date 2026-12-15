@@ -40,65 +40,65 @@ function import_map(imports: [&types::Package]) -> {string: &types::Package} {
             }
         }
     }
-    add_type = function(t: types::Type) {
-        when t is {
+    add_type = function(t_1: types::Type) {
+        when t_1 is {
             &types::Basic => {
             }
-            typesinternal::NamedOrAlias as t => {
+            typesinternal::NamedOrAlias as t_1 => {
                 {
-                    let mutable targs = t.type_args()
+                    let mutable targs = t_1.type_args()
                     if targs.len() > 0 {
                         for t in targs.types() {
                             add_type(t)
                         }
                     }
                 }
-                t = typesinternal::origin(t)
-                if not typs[t] {
-                    typs[t] = true
-                    add_obj(t.obj())
+                t_1 = typesinternal::origin(t_1)
+                if not typs[t_1] {
+                    typs[t_1] = true
+                    add_obj(t_1.obj())
                     {
-                        let mutable tparams = t.type_params()
+                        let mutable tparams = t_1.type_params()
                         if tparams.len() > 0 {
                             for tparam in tparams.type_params() {
                                 add_type(tparam)
                             }
                         }
                     }
-                    when t is {
-                        &types::Alias as t => {
-                            add_type(t.rhs())
+                    when t_1 is {
+                        &types::Alias as t_1 => {
+                            add_type(t_1.rhs())
                         }
-                        &types::Named as t => {
-                            add_type(t.underlying())
-                            for method in t.methods() {
+                        &types::Named as t_1 => {
+                            add_type(t_1.underlying())
+                            for method in t_1.methods() {
                                 add_obj(method)
                             }
                         }
                     }
                 }
             }
-            &types::Pointer as t => {
-                add_type(t.elem())
+            &types::Pointer as t_1 => {
+                add_type(t_1.elem())
             }
-            &types::Slice as t => {
-                add_type(t.elem())
+            &types::Slice as t_1 => {
+                add_type(t_1.elem())
             }
-            &types::Array as t => {
-                add_type(t.elem())
+            &types::Array as t_1 => {
+                add_type(t_1.elem())
             }
-            &types::Chan as t => {
-                add_type(t.elem())
+            &types::Chan as t_1 => {
+                add_type(t_1.elem())
             }
-            &types::Map as t => {
-                add_type(t.key())
-                add_type(t.elem())
+            &types::Map as t_1 => {
+                add_type(t_1.key())
+                add_type(t_1.elem())
             }
-            &types::Signature as t => {
-                add_type(t.params())
-                add_type(t.results())
+            &types::Signature as t_1 => {
+                add_type(t_1.params())
+                add_type(t_1.results())
                 {
-                    let mutable tparams = t.type_params()
+                    let mutable tparams = t_1.type_params()
                     if tparams != nil {
                         for tparam in tparams.type_params() {
                             add_type(tparam)
@@ -106,34 +106,34 @@ function import_map(imports: [&types::Package]) -> {string: &types::Package} {
                     }
                 }
             }
-            &types::Struct as t => {
-                for field in t.fields() {
+            &types::Struct as t_1 => {
+                for field in t_1.fields() {
                     add_obj(field)
                 }
             }
-            &types::Tuple as t => {
-                for v in t.variables() {
+            &types::Tuple as t_1 => {
+                for v in t_1.variables() {
                     add_obj(v)
                 }
             }
-            &types::Interface as t => {
-                for method in t.methods() {
+            &types::Interface as t_1 => {
+                for method in t_1.methods() {
                     add_obj(method)
                 }
-                for etyp in t.embedded_types() {
+                for etyp in t_1.embedded_types() {
                     add_type(etyp)
                 }
             }
-            &types::Union as t => {
-                for term in t.terms() {
+            &types::Union as t_1 => {
+                for term in t_1.terms() {
                     add_type(term.type())
                 }
             }
-            &types::TypeParam as t => {
-                if not typs[t] {
-                    typs[t] = true
-                    add_obj(t.obj())
-                    add_type(t.constraint())
+            &types::TypeParam as t_1 => {
+                if not typs[t_1] {
+                    typs[t_1] = true
+                    add_obj(t_1.obj())
+                    add_type(t_1.constraint())
                 }
             }
         }

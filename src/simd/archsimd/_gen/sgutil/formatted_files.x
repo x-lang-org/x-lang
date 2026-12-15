@@ -18,8 +18,8 @@ export function create_path(new_file: string) -> (&os::File, Error) {
     if err != nil {
         return (nil, fmt::errorf("failed to create directory %s: %w", dir, err))
     }
-    let mutable f: &os::File = nil
-    (f, err) = os::create(new_file)
+    let (f, _re_0_1) = os::create(new_file)
+    err = _re_0_1
     if err != nil {
         return (nil, fmt::errorf("failed to create file %s: %w", new_file, err))
     }

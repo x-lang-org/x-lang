@@ -37,8 +37,8 @@ function test_read_inner(mutable t: &testing::T, read: ([byte]) -> (integer, Err
         n = 1e5
     }
     let b = ([byte])::with_length(n)
-    let mutable err: Error = nil
-    (n, err) = read(b)
+    let (_re_0_0, err) = read(b)
+    n = _re_0_0
     if n != b.length() or err != nil {
         t.fatalf("Read(buf) = %d, %s", n, err)
     }
@@ -243,7 +243,7 @@ export function test_default_reader(mutable t: &testing::T) {
     }
     let typ = reflect::value_of(reader).type()
     for method in typ.methods() {
-        if method.name == "Read" {
+        if method.name == "read" {
             continue
         }
         if method.is_exported() {

@@ -93,8 +93,8 @@ export function open(name: string) -> (&File, Error) {
     if err != nil {
         return (nil, err)
     }
-    let mutable ff: &File = nil
-    (ff, err) = new_file(f)
+    let (mutable ff, _re_0_1) = new_file(f)
+    err = _re_0_1
     if err != nil {
         f.close()
         return (nil, err)

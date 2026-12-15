@@ -15,6 +15,7 @@ import strings
 import sync
 import testing
 import time
+import context as context_pkg
 
 // Each XTestFoo in context_test.go must be called from a TestFoo here to run.
 export function test_parent_finishes_child(t: &testing::T) {
@@ -231,8 +232,8 @@ export function test_timeout(mutable t: &testing::T) {
 export function test_canceled_timeout(mutable t: &testing::T) {
     let (mutable c, _) = with_timeout(background(), time::SECOND)
     let o = OtherContext { context: c }
-    let mutable cancel: context::CancelFunc = nil
-    (c, cancel) = with_timeout(o, VERY_LONG_DURATION)
+    let (_re_0_0, cancel) = with_timeout(o, VERY_LONG_DURATION)
+    c = _re_0_0
     cancel()
     wait race {
         c.done().receive() => {
@@ -290,7 +291,7 @@ export function test_values(mutable t: &testing::T) {
     check(c1, "c1", "c1k1", "", "")
     {
         let got = fmt::sprint(c1)
-        let want = "context.Background.WithValue(context_test.key1, c1k1)"
+        let want = "context.Background.WithValue(context_test.Key1, c1k1)"
         if got != want {
             t.errorf("c.String() = %q want %q", got, want)
         }
@@ -299,7 +300,7 @@ export function test_values(mutable t: &testing::T) {
     check(c2, "c2", "c1k1", "c2k2", "")
     {
         let got = fmt::sprint(c2)
-        let want = "context.Background.WithValue(context_test.key1, c1k1).WithValue(context_test.key2(1), c2k2)"
+        let want = "context.Background.WithValue(context_test.Key1, c1k1).WithValue(context_test.Key2(1), c2k2)"
         if got != want {
             t.errorf("c.String() = %q want %q", got, want)
         }
@@ -310,7 +311,7 @@ export function test_values(mutable t: &testing::T) {
     check(c4, "c4", "", "c2k2", "c3k3")
     {
         let got = fmt::sprint(c4)
-        let want = "context.Background.WithValue(context_test.key1, c1k1).WithValue(context_test.key2(1), c2k2).WithValue(context_test.key2(3), c3k3).WithValue(context_test.key1, <nil>)"
+        let want = "context.Background.WithValue(context_test.Key1, c1k1).WithValue(context_test.Key2(1), c2k2).WithValue(context_test.Key2(3), c3k3).WithValue(context_test.Key1, <nil>)"
         if got != want {
             t.errorf("c.String() = %q want %q", got, want)
         }
@@ -332,7 +333,7 @@ export function test_allocs(mutable t: &testing::T) {
         t.skip("test allocates more with -asan")
     }
     let bg = background()
-    for test in [struct { desc: string, f: () -> unit, limit: float, gccgo_limit: float } {
+    for test in (([struct { desc: string, f: () -> unit, limit: float, gccgo_limit: float }]) { struct { desc: string, f: () -> unit, limit: float, gccgo_limit: float } {
         desc: "Background()",
         f: function() {
             background()
@@ -373,7 +374,7 @@ export function test_allocs(mutable t: &testing::T) {
         },
         limit: 8,
         gccgo_limit: 25,
-    }] {
+    } }) {
         let mutable limit = test.limit
         if runtime::COMPILER == "gccgo" {
             limit = test.gccgo_limit
@@ -393,7 +394,7 @@ export function test_allocs(mutable t: &testing::T) {
 
 export function test_simultaneous_cancels(mutable t: &testing::T) {
     let (root, cancel) = with_cancel(background())
-    let mutable m = { root: cancel }
+    let mutable m: {Context: CancelFunc} = { root: cancel }
     let mutable q: [Context] = [root]
     while q.length() != 0 and m.length() < 100 {
         let parent = q[0]
@@ -576,8 +577,8 @@ function test_layers(mutable t: &testing::T, seed: int64, test_timeout: boolean)
 
 export function test_with_cancel_canceled_parent(mutable t: &testing::T) {
     let (parent, pcancel) = with_cancel_cause(background())
-    let cause = fmt::errorf("Because!")
-    pcancel(cause)
+    let cause_1 = fmt::errorf("Because!")
+    pcancel(cause_1)
     let (c, _) = with_cancel(parent)
     wait race {
         c.done().receive() => {
@@ -595,7 +596,7 @@ export function test_with_cancel_canceled_parent(mutable t: &testing::T) {
     }
     {
         let got = cause(c)
-        let want = cause
+        let want = cause_1
         if got != want {
             t.errorf("child has wrong cause; got = %v, want = %v", got, want)
         }
@@ -607,8 +608,8 @@ export function test_with_cancel_simultaneously_canceled_parent(mutable t: &test
         let mutable i = 0
         while i < 100 {
             let (parent, pcancel) = with_cancel_cause(background())
-            let cause = fmt::errorf("Because!")
-            concurrently { pcancel(cause) }
+            let cause_1 = fmt::errorf("Because!")
+            concurrently { pcancel(cause_1) }
             let (c, _) = with_cancel(parent)
             c.done().receive()
             {
@@ -620,7 +621,7 @@ export function test_with_cancel_simultaneously_canceled_parent(mutable t: &test
             }
             {
                 let got = cause(c)
-                let want = cause
+                let want = cause_1
                 if got != want {
                     t.errorf("child has wrong cause; got = %v, want = %v", got, want)
                 }
@@ -670,13 +671,12 @@ export function test_invalid_derived_fail(mutable t: &testing::T) {
     }
 }
 
-function recovered_value(fn: () -> unit) -> any {
-    let mutable v: any = nil
+function recovered_value(fn: () -> unit) -> (mutable v: any) {
     defer function() {
         v = recover()
     }()
     fn()
-    return v
+    return
 }
 
 export function test_deadline_exceeded_supports_timeout(mutable t: &testing::T) {
@@ -695,17 +695,17 @@ export function test_cause(mutable t: &testing::T) {
     let child_cause = fmt::errorf("childCause")
     let too_slow = fmt::errorf("tooSlow")
     let finished_early = fmt::errorf("finishedEarly")
-    for test in [struct { name: string, ctx: () -> context::Context, err: Error, cause: Error } {
+    for test in (([struct { name: string, ctx: () -> Context, err: Error, cause: Error }]) { struct { name: string, ctx: () -> context_pkg::Context, err: Error, cause: Error } {
         name: "Background",
         ctx: background,
         err: nil,
         cause: nil,
-    }, struct { name: string, ctx: () -> context::Context, err: Error, cause: Error } {
+    }, struct { name: string, ctx: () -> context_pkg::Context, err: Error, cause: Error } {
         name: "TODO",
         ctx: todo,
         err: nil,
         cause: nil,
-    }, struct { name: string, ctx: () -> context::Context, err: Error, cause: Error } {
+    }, struct { name: string, ctx: () -> context_pkg::Context, err: Error, cause: Error } {
         name: "WithCancel",
         ctx: function() -> Context {
             let (ctx, cancel) = with_cancel(background())
@@ -714,7 +714,7 @@ export function test_cause(mutable t: &testing::T) {
         },
         err: canceled,
         cause: canceled,
-    }, struct { name: string, ctx: () -> context::Context, err: Error, cause: Error } {
+    }, struct { name: string, ctx: () -> context_pkg::Context, err: Error, cause: Error } {
         name: "WithCancelCause",
         ctx: function() -> Context {
             let (ctx, cancel) = with_cancel_cause(background())
@@ -723,7 +723,7 @@ export function test_cause(mutable t: &testing::T) {
         },
         err: canceled,
         cause: parent_cause,
-    }, struct { name: string, ctx: () -> context::Context, err: Error, cause: Error } {
+    }, struct { name: string, ctx: () -> context_pkg::Context, err: Error, cause: Error } {
         name: "WithCancelCause nil",
         ctx: function() -> Context {
             let (ctx, cancel) = with_cancel_cause(background())
@@ -732,79 +732,79 @@ export function test_cause(mutable t: &testing::T) {
         },
         err: canceled,
         cause: canceled,
-    }, struct { name: string, ctx: () -> context::Context, err: Error, cause: Error } {
+    }, struct { name: string, ctx: () -> context_pkg::Context, err: Error, cause: Error } {
         name: "WithCancelCause: parent cause before child",
         ctx: function() -> Context {
             let (mutable ctx, cancel_parent) = with_cancel_cause(background())
-            let mutable cancel_child: context::CancelCauseFunc = nil
-            (ctx, cancel_child) = with_cancel_cause(ctx)
+            let (_re_1_0, cancel_child) = with_cancel_cause(ctx)
+            ctx = _re_1_0
             cancel_parent(parent_cause)
             cancel_child(child_cause)
             return ctx
         },
         err: canceled,
         cause: parent_cause,
-    }, struct { name: string, ctx: () -> context::Context, err: Error, cause: Error } {
+    }, struct { name: string, ctx: () -> context_pkg::Context, err: Error, cause: Error } {
         name: "WithCancelCause: parent cause after child",
         ctx: function() -> Context {
             let (mutable ctx, cancel_parent) = with_cancel_cause(background())
-            let mutable cancel_child: context::CancelCauseFunc = nil
-            (ctx, cancel_child) = with_cancel_cause(ctx)
+            let (_re_2_0, cancel_child) = with_cancel_cause(ctx)
+            ctx = _re_2_0
             cancel_child(child_cause)
             cancel_parent(parent_cause)
             return ctx
         },
         err: canceled,
         cause: child_cause,
-    }, struct { name: string, ctx: () -> context::Context, err: Error, cause: Error } {
+    }, struct { name: string, ctx: () -> context_pkg::Context, err: Error, cause: Error } {
         name: "WithCancelCause: parent cause before nil",
         ctx: function() -> Context {
             let (mutable ctx, cancel_parent) = with_cancel_cause(background())
-            let mutable cancel_child: context::CancelFunc = nil
-            (ctx, cancel_child) = with_cancel(ctx)
+            let (_re_3_0, cancel_child) = with_cancel(ctx)
+            ctx = _re_3_0
             cancel_parent(parent_cause)
             cancel_child()
             return ctx
         },
         err: canceled,
         cause: parent_cause,
-    }, struct { name: string, ctx: () -> context::Context, err: Error, cause: Error } {
+    }, struct { name: string, ctx: () -> context_pkg::Context, err: Error, cause: Error } {
         name: "WithCancelCause: parent cause after nil",
         ctx: function() -> Context {
             let (mutable ctx, cancel_parent) = with_cancel_cause(background())
-            let mutable cancel_child: context::CancelFunc = nil
-            (ctx, cancel_child) = with_cancel(ctx)
+            let (_re_4_0, cancel_child) = with_cancel(ctx)
+            ctx = _re_4_0
             cancel_child()
             cancel_parent(parent_cause)
             return ctx
         },
         err: canceled,
         cause: canceled,
-    }, struct { name: string, ctx: () -> context::Context, err: Error, cause: Error } {
+    }, struct { name: string, ctx: () -> context_pkg::Context, err: Error, cause: Error } {
         name: "WithCancelCause: child cause after nil",
         ctx: function() -> Context {
             let (mutable ctx, cancel_parent) = with_cancel(background())
-            let mutable cancel_child: context::CancelCauseFunc = nil
-            (ctx, cancel_child) = with_cancel_cause(ctx)
+            let (_re_5_0, cancel_child) = with_cancel_cause(ctx)
+            ctx = _re_5_0
             cancel_parent()
             cancel_child(child_cause)
             return ctx
         },
         err: canceled,
         cause: canceled,
-    }, struct { name: string, ctx: () -> context::Context, err: Error, cause: Error } {
+    }, struct { name: string, ctx: () -> context_pkg::Context, err: Error, cause: Error } {
         name: "WithCancelCause: child cause before nil",
         ctx: function() -> Context {
             let (mutable ctx, cancel_parent) = with_cancel(background())
-            let mutable cancel_child: context::CancelCauseFunc = nil
-            (ctx, cancel_child) = with_cancel_cause(ctx)
+            let (_re_6_0, cancel_child) = with_cancel_cause(ctx)
+            ctx = _re_6_0
             cancel_child(child_cause)
             cancel_parent()
             return ctx
         },
         err: canceled,
         cause: child_cause,
-    }, struct { name: string, ctx: () -> context::Context, err: Error, cause: Error } {
+    }, struct { name: string, ctx: () -> context_pkg::Context, err: Error, cause: Error } {
         name: "WithTimeout",
         ctx: function() -> Context {
             let (ctx, cancel) = with_timeout(background(), 0)
@@ -813,7 +813,7 @@ export function test_cause(mutable t: &testing::T) {
         },
         err: deadline_exceeded,
         cause: deadline_exceeded,
-    }, struct { name: string, ctx: () -> context::Context, err: Error, cause: Error } {
+    }, struct { name: string, ctx: () -> context_pkg::Context, err: Error, cause: Error } {
         name: "WithTimeout canceled",
         ctx: function() -> Context {
             let (ctx, cancel) = with_timeout(background(), forever)
@@ -822,7 +822,7 @@ export function test_cause(mutable t: &testing::T) {
         },
         err: canceled,
         cause: canceled,
-    }, struct { name: string, ctx: () -> context::Context, err: Error, cause: Error } {
+    }, struct { name: string, ctx: () -> context_pkg::Context, err: Error, cause: Error } {
         name: "WithTimeoutCause",
         ctx: function() -> Context {
             let (ctx, cancel) = with_timeout_cause(background(), 0, too_slow)
@@ -831,7 +831,7 @@ export function test_cause(mutable t: &testing::T) {
         },
         err: deadline_exceeded,
         cause: too_slow,
-    }, struct { name: string, ctx: () -> context::Context, err: Error, cause: Error } {
+    }, struct { name: string, ctx: () -> context_pkg::Context, err: Error, cause: Error } {
         name: "WithTimeoutCause canceled",
         ctx: function() -> Context {
             let (ctx, cancel) = with_timeout_cause(background(), forever, too_slow)
@@ -840,7 +840,7 @@ export function test_cause(mutable t: &testing::T) {
         },
         err: canceled,
         cause: canceled,
-    }, struct { name: string, ctx: () -> context::Context, err: Error, cause: Error } {
+    }, struct { name: string, ctx: () -> context_pkg::Context, err: Error, cause: Error } {
         name: "WithTimeoutCause stacked",
         ctx: function() -> Context {
             let (mutable ctx, cancel) = with_cancel_cause(background())
@@ -850,7 +850,7 @@ export function test_cause(mutable t: &testing::T) {
         },
         err: deadline_exceeded,
         cause: too_slow,
-    }, struct { name: string, ctx: () -> context::Context, err: Error, cause: Error } {
+    }, struct { name: string, ctx: () -> context_pkg::Context, err: Error, cause: Error } {
         name: "WithTimeoutCause stacked canceled",
         ctx: function() -> Context {
             let (mutable ctx, cancel) = with_cancel_cause(background())
@@ -860,14 +860,14 @@ export function test_cause(mutable t: &testing::T) {
         },
         err: canceled,
         cause: finished_early,
-    }, struct { name: string, ctx: () -> context::Context, err: Error, cause: Error } {
+    }, struct { name: string, ctx: () -> context_pkg::Context, err: Error, cause: Error } {
         name: "WithoutCancel",
         ctx: function() -> Context {
             return without_cancel(background())
         },
         err: nil,
         cause: nil,
-    }, struct { name: string, ctx: () -> context::Context, err: Error, cause: Error } {
+    }, struct { name: string, ctx: () -> context_pkg::Context, err: Error, cause: Error } {
         name: "WithoutCancel canceled",
         ctx: function() -> Context {
             let (mutable ctx, cancel) = with_cancel_cause(background())
@@ -877,7 +877,7 @@ export function test_cause(mutable t: &testing::T) {
         },
         err: nil,
         cause: nil,
-    }, struct { name: string, ctx: () -> context::Context, err: Error, cause: Error } {
+    }, struct { name: string, ctx: () -> context_pkg::Context, err: Error, cause: Error } {
         name: "WithoutCancel timeout",
         ctx: function() -> Context {
             let (mutable ctx, cancel) = with_timeout_cause(background(), 0, too_slow)
@@ -887,42 +887,42 @@ export function test_cause(mutable t: &testing::T) {
         },
         err: nil,
         cause: nil,
-    }, struct { name: string, ctx: () -> context::Context, err: Error, cause: Error } {
+    }, struct { name: string, ctx: () -> context_pkg::Context, err: Error, cause: Error } {
         name: "parent of custom context not canceled",
         ctx: function() -> Context {
             let (mutable ctx, _) = with_cancel_cause(background())
-            let mutable cancel2: context::CancelFunc = nil
-            (ctx, cancel2) = new_custom_context(ctx)
+            let (_re_7_0, cancel2) = new_custom_context(ctx)
+            ctx = _re_7_0
             cancel2()
             return ctx
         },
         err: canceled,
         cause: canceled,
-    }, struct { name: string, ctx: () -> context::Context, err: Error, cause: Error } {
+    }, struct { name: string, ctx: () -> context_pkg::Context, err: Error, cause: Error } {
         name: "parent of custom context is canceled before",
         ctx: function() -> Context {
             let (mutable ctx, cancel1) = with_cancel_cause(background())
-            let mutable cancel2: context::CancelFunc = nil
-            (ctx, cancel2) = new_custom_context(ctx)
+            let (_re_8_0, cancel2) = new_custom_context(ctx)
+            ctx = _re_8_0
             cancel1(parent_cause)
             cancel2()
             return ctx
         },
         err: canceled,
         cause: parent_cause,
-    }, struct { name: string, ctx: () -> context::Context, err: Error, cause: Error } {
+    }, struct { name: string, ctx: () -> context_pkg::Context, err: Error, cause: Error } {
         name: "parent of custom context is canceled after",
         ctx: function() -> Context {
             let (mutable ctx, cancel1) = with_cancel_cause(background())
-            let mutable cancel2: context::CancelFunc = nil
-            (ctx, cancel2) = new_custom_context(ctx)
+            let (_re_9_0, cancel2) = new_custom_context(ctx)
+            ctx = _re_9_0
             cancel2()
             cancel1(parent_cause)
             return ctx
         },
         err: canceled,
         cause: parent_cause,
-    }] {
+    } }) {
         t.run(test.name, function(mutable t: &testing::T) {
             t.parallel()
             let ctx = test.ctx()
@@ -945,17 +945,17 @@ export function test_cause(mutable t: &testing::T) {
 }
 
 export function test_cause_race(mutable t: &testing::T) {
-    let cause = errors::new("TestCauseRace")
+    let cause_1 = errors::new("TestCauseRace")
     let (ctx, cancel) = with_cancel_cause(background())
     concurrently { function() {
-        cancel(cause)
+        cancel(cause_1)
     }() }
     loop {
         {
             let err = cause(ctx)
             if err != nil {
-                if err != cause {
-                    t.errorf("Cause returned %v, want %v", err, cause)
+                if err != cause_1 {
+                    t.errorf("Cause returned %v, want %v", err, cause_1)
                 }
                 break
             }
@@ -1017,13 +1017,13 @@ export function (c: &CustomDoneContext).done() -> Channel<struct {}> {
 }
 
 export function test_custom_context_propagation(mutable t: &testing::T) {
-    let cause = errors::new("TestCustomContextPropagation")
+    let cause_1 = errors::new("TestCustomContextPropagation")
     let donec = Channel<struct {}>::new()
     let (ctx1, cancel1) = with_cancel_cause(background())
     let ctx2 = &CustomDoneContext { context: ctx1, donec: donec }
     let (ctx3, cancel3) = with_cancel(ctx2)
     defer cancel3()
-    cancel1(cause)
+    cancel1(cause_1)
     donec.close()
     ctx3.done().receive()
     {
@@ -1035,7 +1035,7 @@ export function test_custom_context_propagation(mutable t: &testing::T) {
     }
     {
         let got = cause(ctx3)
-        let want = cause
+        let want = cause_1
         if got != want {
             t.errorf("child has wrong cause; got = %v, want = %v", got, want)
         }
@@ -1104,8 +1104,8 @@ export function test_custom_context_cause(mutable t: &testing::T) {
     }
     ccc = &CustomCauseContext { done_field: Channel<struct {}>::new() }
     let (mutable ctx, cause_func) = with_cancel_cause(ccc)
-    let cause = errors::new("TestCustomContextCause")
-    cause_func(cause)
+    let cause_1 = errors::new("TestCustomContextCause")
+    cause_func(cause_1)
     {
         let got = ctx.err()
         if got != canceled {
@@ -1114,8 +1114,8 @@ export function test_custom_context_cause(mutable t: &testing::T) {
     }
     {
         let got = cause(ctx)
-        if got != cause {
-            t.errorf("after CancelCauseFunc Cause(ctx) = %v, want %v", got, cause)
+        if got != cause_1 {
+            t.errorf("after CancelCauseFunc Cause(ctx) = %v, want %v", got, cause_1)
         }
     }
     {
@@ -1139,8 +1139,8 @@ export function test_custom_context_cause(mutable t: &testing::T) {
     }
     {
         let got = cause(ctx)
-        if got != cause {
-            t.errorf("after CancelCauseFunc Cause(ctx) = %v, want %v", got, cause)
+        if got != cause_1 {
+            t.errorf("after CancelCauseFunc Cause(ctx) = %v, want %v", got, cause_1)
         }
     }
     {
@@ -1156,8 +1156,8 @@ export function test_custom_context_cause(mutable t: &testing::T) {
         }
     }
     ccc = &CustomCauseContext { done_field: Channel<struct {}>::new() }
-    let mutable cancel_func: context::CancelFunc = nil
-    (ctx, cancel_func) = with_cancel(ccc)
+    let (_re_10_0, cancel_func) = with_cancel(ccc)
+    ctx = _re_10_0
     ccc.set_cancel_child(cancel_func)
     ccc.cancel()
     {

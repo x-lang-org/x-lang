@@ -26,9 +26,9 @@ function syscall_syscalln(fn: uintptr, args: [uintptr]...) -> (uintptr, uintptr,
     let mutable r1: uintptr = 0
     let mutable r2: uintptr = 0
     let mutable err: uintptr = 0
-    entersyscall()
+    entersyscall_inner()
     (r1, r2, err) = syscall_rawsyscalln(fn, args...)
-    exitsyscall()
+    exitsyscall_inner()
     return (r1, r2, err)
 }
 
@@ -65,9 +65,9 @@ function crypto_x509_syscall(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr,
         f1: f1,
         r1: r1,
     }
-    entersyscall()
+    entersyscall_inner()
     libc_call(abi::func_pcabi0(syscall_x509) as unsafe::Pointer, (&args) as unsafe::Pointer)
-    exitsyscall()
+    exitsyscall_inner()
     return args.r1
 }
 
@@ -179,11 +179,12 @@ function osinit_hack() {
 
 extern function osinit_hack_trampoline()
 
-// mmap is used to do low-level memory allocation via mmap. Don't allow stack
+//x:linkname mmap_inner runtime.mmap
+// mmap_inner is used to do low-level memory allocation via mmap. Don't allow stack
 // splits, since this function (used by sysAlloc) is called in a lot of low-level
 // parts of the runtime and callers often assume it won't acquire any locks.
 //x:nosplit
-function mmap(addr: unsafe::Pointer, n: uintptr, prot: int32, flags: int32, fd: int32, off: uint32) -> (unsafe::Pointer, integer) {
+function mmap_inner(addr: unsafe::Pointer, n: uintptr, prot: int32, flags: int32, fd: int32, off: uint32) -> (unsafe::Pointer, integer) {
     let mutable args = struct { addr: unsafe::Pointer, n: uintptr, prot: int32, flags: int32, fd: int32, off: uint32, ret1: unsafe::Pointer, ret2: integer } {
         addr: addr,
         n: n,
@@ -200,9 +201,10 @@ function mmap(addr: unsafe::Pointer, n: uintptr, prot: int32, flags: int32, fd: 
 
 extern function mmap_trampoline()
 
+//x:linkname munmap_inner runtime.munmap
 //x:nosplit
 //x:cgo_unsafe_args
-function munmap(mutable addr: unsafe::Pointer, n: uintptr) {
+function munmap_inner(mutable addr: unsafe::Pointer, n: uintptr) {
     libc_call(abi::func_pcabi0(munmap_trampoline) as unsafe::Pointer, (&addr) as unsafe::Pointer)
     keep_alive(addr)
 }
@@ -227,9 +229,10 @@ function mlock(mutable addr: unsafe::Pointer, n: uintptr) {
 
 extern function mlock_trampoline()
 
+//x:linkname read_inner runtime.read
 //x:nosplit
 //x:cgo_unsafe_args
-function read(mutable fd: int32, p: unsafe::Pointer, n: int32) -> int32 {
+function read_inner(mutable fd: int32, p: unsafe::Pointer, n: int32) -> int32 {
     let ret = libc_call(abi::func_pcabi0(read_trampoline) as unsafe::Pointer, (&fd) as unsafe::Pointer)
     keep_alive(p)
     return ret
@@ -237,7 +240,8 @@ function read(mutable fd: int32, p: unsafe::Pointer, n: int32) -> int32 {
 
 extern function read_trampoline()
 
-function pipe() -> (int32, int32, int32) {
+//x:linkname pipe_inner runtime.pipe
+function pipe_inner() -> (int32, int32, int32) {
     let mutable errno: int32 = 0
     let mutable p: [int32; 2] = ([int32; 2])::zero()
     errno = libc_call(abi::func_pcabi0(pipe_trampoline) as unsafe::Pointer, noescape((&p) as unsafe::Pointer))
@@ -264,9 +268,10 @@ function exit(mutable code: int32) {
 
 extern function exit_trampoline()
 
+//x:linkname usleep_inner runtime.usleep
 //x:nosplit
 //x:cgo_unsafe_args
-function usleep(mutable usec: uint32) {
+function usleep_inner(mutable usec: uint32) {
     libc_call(abi::func_pcabi0(usleep_trampoline) as unsafe::Pointer, (&usec) as unsafe::Pointer)
 }
 
@@ -288,9 +293,10 @@ function write1(mutable fd: uintptr, p: unsafe::Pointer, n: int32) -> int32 {
 
 extern function write_trampoline()
 
+//x:linkname open_inner runtime.open
 //x:nosplit
 //x:cgo_unsafe_args
-function open(mutable name: &byte, mode: int32, perm: int32) -> int32 {
+function open_inner(mutable name: &byte, mode: int32, perm: int32) -> int32 {
     let mutable ret: int32 = 0
     ret = libc_call(abi::func_pcabi0(open_trampoline) as unsafe::Pointer, (&name) as unsafe::Pointer)
     keep_alive(name)
@@ -412,7 +418,7 @@ extern function sysctlbyname_trampoline()
 
 //x:nosplit
 //x:cgo_unsafe_args
-function fcntl(fd: int32, cmd: int32, arg: int32) -> (int32, int32) {
+function fcntl_inner(fd: int32, cmd: int32, arg: int32) -> (int32, int32) {
     let mutable args = struct { fd: int32, cmd: int32, arg: int32, ret: int32, errno: int32 } { fd: fd, cmd: cmd, arg: arg, ret: 0, errno: 0 }
     libc_call(abi::func_pcabi0(fcntl_trampoline) as unsafe::Pointer, (&args) as unsafe::Pointer)
     return (args.ret, args.errno)
@@ -531,12 +537,12 @@ function exit_thread(wait: &atomic::Uint32) {
     throw("exitThread")
 }
 
-//x:linkname set_nonblock runtime.setNonblock
+//x:linkname set_nonblock_inner runtime.setNonblock
 //x:nosplit
-function set_nonblock(fd: int32) {
-    let (flags, _) = fcntl(fd, F_GETFL, 0)
+function set_nonblock_inner(fd: int32) {
+    let (flags, _) = fcntl_inner(fd, F_GETFL, 0)
     if flags != -1 {
-        fcntl(fd, F_SETFL, flags | O_NONBLOCK)
+        fcntl_inner(fd, F_SETFL, flags | O_NONBLOCK)
     }
 }
 

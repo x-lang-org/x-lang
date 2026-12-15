@@ -203,7 +203,7 @@ export function test_concat_shift_bytes_right(mutable t: &testing::T) {
         if not archsimd::x86.avx() {
             t.skip("requires AVX")
         }
-        for shift in [0, 2, 16, 20, 32, 128] {
+        for shift in (([uint64]) { 0, 2, 16, 20, 32, 128 }) {
             t.log("shift", shift)
             test_uint8x16_binary(t, function(x: archsimd::Uint8x16, y: archsimd::Uint8x16) -> archsimd::Uint8x16 {
                 return x.concat_shift_bytes_right(y, shift)
@@ -217,7 +217,7 @@ export function test_concat_shift_bytes_right(mutable t: &testing::T) {
         if not archsimd::x86.avx2() {
             t.skip("requires AVX2")
         }
-        for shift in [0, 2, 16, 20, 32, 128] {
+        for shift in (([uint64]) { 0, 2, 16, 20, 32, 128 }) {
             t.log("shift", shift)
             test_uint8x32_binary(t, function(x: archsimd::Uint8x32, y: archsimd::Uint8x32) -> archsimd::Uint8x32 {
                 return x.concat_shift_bytes_right_grouped(y, shift)
@@ -231,7 +231,7 @@ export function test_concat_shift_bytes_right(mutable t: &testing::T) {
         if not archsimd::x86.avx512() {
             t.skip("requires AVX512")
         }
-        for shift in [0, 2, 16, 20, 32, 128] {
+        for shift in (([uint64]) { 0, 2, 16, 20, 32, 128 }) {
             t.log("shift", shift)
             test_uint8x64_binary(t, function(x: archsimd::Uint8x64, y: archsimd::Uint8x64) -> archsimd::Uint8x64 {
                 return x.concat_shift_bytes_right_grouped(y, shift)

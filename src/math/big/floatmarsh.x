@@ -23,7 +23,7 @@ export function (x: &FloatValue).gob_encode() -> ([byte], Error) {
     let mutable sz = 1 + 1 + 4
     let mutable n = 0
     if x.form == FINITE {
-        n = ((x.prec_field + W - 1) / W) as integer
+        n = ((x.prec_field + (W - 1)) / W) as integer
         if x.mant.length() < n {
             n = x.mant.length()
         }

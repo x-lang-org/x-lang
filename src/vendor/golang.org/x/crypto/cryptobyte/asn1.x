@@ -508,8 +508,8 @@ export function (mutable s: &StringValue).read_asn1_utc_time(mutable out: &time:
     let t = bytes as string
     let mutable format_str = DEFAULT_UTC_TIME_FORMAT_STR
     let mutable err: Error = nil
-    let mutable res = time::Time {}
-    (res, err) = time::parse(format_str, t)
+    let (mutable res, _re_0_1) = time::parse(format_str, t)
+    err = _re_0_1
     if err != nil {
         format_str = "0601021504Z0700"
         (res, err) = time::parse(format_str, t)

@@ -36,7 +36,7 @@ let debug_define = flag::bool_val("debug-define", false, "print relevant #define
 
 let debug_gcc = flag::bool_val("debug-gcc", false, "print gcc invocations")
 
-let name_to_c = {
+let name_to_c: {string: string} = {
     "schar": "signed char",
     "uchar": "unsigned char",
     "ushort": "unsigned short",
@@ -529,8 +529,8 @@ function (mutable p: &Package).load_dwarf(f: &File, mutable ft: &FileTypedefs, n
                 if not ok or t == nil {
                     fatalf("internal error: %s has non-pointer type", name)
                 }
-                let mutable i: integer = 0
-                (i, err) = strconv::atoi(name[7..])
+                let (i, _re_0_1) = strconv::atoi(name[7..])
+                err = _re_0_1
                 if err != nil {
                     fatalf("malformed __cgo__ name: %s", name)
                 }
@@ -981,8 +981,8 @@ function (mutable p: &Package).mangle(mutable f: &File, arg: &ast::Expr, add_pos
         if not ok {
             return
         }
-        let mutable sel: &ast::SelectorExpr = nil
-        (sel, ok) = try_as<&ast::SelectorExpr>(*px)
+        let (sel, _re_1_1) = try_as<&ast::SelectorExpr>(*px)
+        ok = _re_1_1
         if ok {
             {
                 let (l, ok) = try_as<&ast::Ident>(sel.x)
@@ -999,8 +999,8 @@ function (mutable p: &Package).mangle(mutable f: &File, arg: &ast::Expr, add_pos
             }
             return
         }
-        let mutable call: &ast::CallExpr = nil
-        (call, ok) = try_as<&ast::CallExpr>(*px)
+        let (call, _re_2_1) = try_as<&ast::CallExpr>(*px)
+        ok = _re_2_1
         if not ok {
             return
         }
@@ -1049,8 +1049,8 @@ function (mutable p: &Package).check_index(sb: &bytes::Buffer, sb_check: &bytes:
     if not ok or u.op != token::AND {
         return false
     }
-    let mutable index: &ast::IndexExpr = nil
-    (index, ok) = try_as<&ast::IndexExpr>(u.x)
+    let (mutable index, _re_3_1) = try_as<&ast::IndexExpr>(u.x)
+    ok = _re_3_1
     if not ok {
         return false
     }
@@ -1215,8 +1215,8 @@ function (p: &Package).is_unsafe_data(x: ast::Expr, only_string_data: boolean) -
     if not ok {
         return false
     }
-    let mutable id: &ast::Ident = nil
-    (id, ok) = try_as<&ast::Ident>(st.x)
+    let (id, _re_4_1) = try_as<&ast::Ident>(st.x)
+    ok = _re_4_1
     if not ok {
         return false
     }
@@ -1769,8 +1769,8 @@ function (mutable p: &Package).gcc_debug(stdin: [byte], nnames: integer) -> (&dw
                 fatalf("cannot load DWARF output from %s: %v", ofile, err)
             }
             let bo = f.file_header.byte_order
-            let mutable symtab: [elf::Symbol] = nil
-            (symtab, err) = f.symbols()
+            let (mutable symtab, _re_5_1) = f.symbols()
+            err = _re_5_1
             if err == nil {
                 let mutable remove_tag = function(v: uint64) -> uint64 {
                     return v
@@ -2282,7 +2282,7 @@ function unqual(mutable dt: dwarf::Type) -> dwarf::Type {
 }
 
 // Map from dwarf text names to aliases we use in package "C".
-let dwarf_to_name = {
+let dwarf_to_name: {string: string} = {
     "long int": "long",
     "long unsigned int": "ulong",
     "unsigned int": "uint",
@@ -3317,7 +3317,7 @@ function (c: &TypeConv).bad_egl_type(dt: &dwarf::TypedefType) -> boolean {
 
 // jni_types maps from JNI types that we want to be uintptrs, to the underlying type to which
 // they are mapped. The base "jobject" maps to the empty string.
-let jni_types = {
+let jni_types: {string: string} = {
     "jobject": "",
     "jclass": "jobject",
     "jthrowable": "jobject",

@@ -189,7 +189,7 @@ export function test_cov_tool(mutable t: &testing::T) {
             {
                 let mutable k = 0
                 while k < 2 {
-                    let mutable args: [string] = []
+                    let mutable args = ([string])::with_length(0)
                     if k != 0 {
                         args = args.appending_all(["foo", "bar"])
                     }
@@ -275,7 +275,7 @@ const SHOW_TOOL_INVOCATIONS = true
 
 function run_tool_op(mutable t: &testing::T, s: State, op: string, mutable args: [string]) -> [string] {
     t.helper()
-    args = [op].extend(args)
+    args = ([string]) { op }.extend(args)
     if SHOW_TOOL_INVOCATIONS {
         t.logf("%s cmd is: %s %+v", op, s.tool, args)
     }
@@ -529,7 +529,7 @@ function test_merge_select(mutable t: &testing::T, s: State, indir1: string, ind
     if lines.length() == 0 {
         t.fatalf("dump run produced no output")
     }
-    let mutable want = { "Package path: " + MAIN_PKG_PATH + "/dep": 0, "Func: Dep1": 0, "Func: PDep": 0 }
+    let mutable want: {string: integer} = { "Package path: " + MAIN_PKG_PATH + "/dep": 0, "Func: Dep1": 0, "Func: PDep": 0 }
     let mutable bad = false
     for line in lines {
         {
@@ -567,7 +567,7 @@ function test_merge_combine_programs(mutable t: &testing::T, s: State) {
                     t.fatalf("can't create outdir %s: %v", runout[k], err)
                 }
             }
-            let mutable args: [string] = []
+            let mutable args = ([string])::with_length(0)
             if k != 0 {
                 args = args.appending_all(["foo", "bar"])
             }
@@ -641,7 +641,7 @@ function test_subtract(mutable t: &testing::T, s: State) {
         DumpCheck { tag: "third function unit 1", re: regexp::must_compile("^1: L27:C2 -- L28:C10 NS=2 = (\\d+)$"), nonzero: true },
         DumpCheck { tag: "third function unit 2", re: regexp::must_compile("^2: L25:C3 -- L26:C1 NS=1 = (\\d+)$"), zero: true }
     ]
-    let flags: [string] = []
+    let flags = ([string])::with_length(0)
     run_dump_checks(t, s, soutdir, flags, testpoints)
 }
 
@@ -680,7 +680,7 @@ function test_counter_clash(mutable t: &testing::T, s: State) {
     }
     let ins = fmt::sprintf("-i=%s,%s", s.outdirs[0], s.outdirs[3])
     let mutable out = fmt::sprintf("-o=%s", ccoutdir)
-    let mutable args = (nil as [string]).appending_all(["merge", ins, out, "-pcombine"])
+    let mutable args = ([string])::with_length(0).appending_all(["merge", ins, out, "-pcombine"])
     if DEBUGTRACE {
         t.logf("cc merge command is %s %v\n", s.tool, args)
     }
@@ -691,7 +691,7 @@ function test_counter_clash(mutable t: &testing::T, s: State) {
         t.fatalf("clash merge failed: %v", err)
     }
     out = "-o=" + filepath::join(ccoutdir, "file.txt")
-    args = (nil as [string]).appending_all(["textfmt", ins, out])
+    args = ([string])::with_length(0).appending_all(["textfmt", ins, out])
     if DEBUGTRACE {
         t.logf("clash textfmt command is %s %v\n", s.tool, args)
     }
@@ -733,7 +733,7 @@ function test_empty(mutable t: &testing::T, s: State) {
     ]
     for x in scenarios {
         let ins = fmt::sprintf("-i=%s", empty)
-        let mutable args = (nil as [string]).extend(x.args)
+        let mutable args = ([string])::with_length(0).extend(x.args)
         args = args.appending(ins)
         if false {
             t.logf("cmd is %s %v\n", s.tool, args)
@@ -757,7 +757,7 @@ function test_command_line_errors(mutable t: &testing::T, s: State, outdir: stri
     }
     let scenarios: [struct { tag: string, args: [string], exp: string }] = [struct { tag: string, args: [string], exp: string } { tag: "input missing", args: ["merge", "-o", eoutdir, "-i", "not there"], exp: "error: reading inputs: " }, struct { tag: string, args: [string], exp: string } { tag: "badv", args: ["textfmt", "-i", outdir, "-v=abc"] }]
     for x in scenarios {
-        let args = (nil as [string]).extend(x.args)
+        let args = ([string])::with_length(0).extend(x.args)
         if false {
             t.logf("cmd is %s %v\n", s.tool, args)
         }

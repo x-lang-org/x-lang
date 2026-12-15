@@ -31,23 +31,23 @@ function is_windows_retryable(mutable err: Error) -> boolean {
     return false
 }
 
-// HighPrecisionTime represents a single point in time with query performance counter.
+// HighPrecisionTime_inner represents a single point in time with query performance counter.
 // time.Time on Windows has low system granularity, which is not suitable for
 // measuring short time intervals.
 // TODO: If Windows runtime implements high resolution timing then highPrecisionTime
 // can be removed.
-struct HighPrecisionTime {
+struct HighPrecisionTime_inner {
     now: int64,
 }
 
-// high_precision_time_now returns high precision time for benchmarking.
-function high_precision_time_now() -> HighPrecisionTime {
-    let mutable t = HighPrecisionTime {}
+// high_precision_time_now_inner returns high precision time for benchmarking.
+function high_precision_time_now_inner() -> HighPrecisionTime_inner {
+    let mutable t = HighPrecisionTime_inner {}
     t.now = windows::query_performance_counter()
     return t
 }
 
-function (a: HighPrecisionTime).sub(b: HighPrecisionTime) -> time::Duration {
+function (a: HighPrecisionTime_inner).sub(b: HighPrecisionTime_inner) -> time::Duration {
     let delta = a.now - b.now
     if query_performance_frequency == 0 {
         query_performance_frequency = windows::query_performance_frequency()
@@ -60,6 +60,6 @@ function (a: HighPrecisionTime).sub(b: HighPrecisionTime) -> time::Duration {
 let mutable query_performance_frequency: int64
 
 // high_precision_time_since returns duration since a.
-function high_precision_time_since(a: HighPrecisionTime) -> time::Duration {
-    return high_precision_time_now().sub(a)
+function high_precision_time_since(a: HighPrecisionTime_inner) -> time::Duration {
+    return high_precision_time_now_inner().sub(a)
 }

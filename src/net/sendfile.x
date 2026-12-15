@@ -32,13 +32,13 @@ function send_file(mutable c: &NetFD, mutable r: io::Reader) -> (int64, Error, b
             return (0, nil, true)
         }
     }
-    let mutable f: syscall::Conn = nil
-    (f, ok) = try_as<syscall::Conn>(r)
+    let (f, _re_0_1) = try_as<syscall::Conn>(r)
+    ok = _re_0_1
     if not ok {
         return (0, nil, false)
     }
-    let mutable sc: syscall::RawConn = nil
-    (sc, err) = f.syscall_conn()
+    let (sc, _re_1_1) = f.syscall_conn()
+    err = _re_1_1
     if err != nil {
         return (0, nil, false)
     }

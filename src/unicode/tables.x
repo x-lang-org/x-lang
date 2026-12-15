@@ -7,7 +7,7 @@ module unicode
 export const VERSION = "17.0.0"
 
 // categories is the set of Unicode category tables.
-export let categories = {
+export let categories: {string: &RangeTable} = {
     "C": c,
     "Cc": cc,
     "Cf": cf,
@@ -49,7 +49,7 @@ export let categories = {
 }
 
 // category_aliases maps category aliases to standard category names.
-export let category_aliases = {
+export let category_aliases: {string: string} = {
     "Cased_Letter": "LC",
     "Close_Punctuation": "Pe",
     "Combining_Mark": "M",
@@ -5274,7 +5274,7 @@ export let zp = zp_inner
 export let zs = zs_inner
 
 // scripts is the set of Unicode script tables.
-export let scripts = {
+export let scripts: {string: &RangeTable} = {
     "Adlam": adlam,
     "Ahom": ahom,
     "Anatolian_Hieroglyphs": anatolian_hieroglyphs,
@@ -5451,11 +5451,11 @@ export let scripts = {
     "Zanabazar_Square": zanabazar_square,
 }
 
-let adlam_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x1e900, hi: 0x1e94b, stride: 1 }, Range32 { lo: 0x1e950, hi: 0x1e959, stride: 1 }, Range32 { lo: 0x1e95e, hi: 0x1e95f, stride: 1 }] }
+let adlam_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x1e900, hi: 0x1e94b, stride: 1 }, Range32 { lo: 0x1e950, hi: 0x1e959, stride: 1 }, Range32 { lo: 0x1e95e, hi: 0x1e95f, stride: 1 }] }
 
-let ahom_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x11700, hi: 0x1171a, stride: 1 }, Range32 { lo: 0x1171d, hi: 0x1172b, stride: 1 }, Range32 { lo: 0x11730, hi: 0x11746, stride: 1 }] }
+let ahom_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x11700, hi: 0x1171a, stride: 1 }, Range32 { lo: 0x1171d, hi: 0x1172b, stride: 1 }, Range32 { lo: 0x11730, hi: 0x11746, stride: 1 }] }
 
-let anatolian_hieroglyphs_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x14400, hi: 0x14646, stride: 1 }] }
+let anatolian_hieroglyphs_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x14400, hi: 0x14646, stride: 1 }] }
 
 let arabic_inner = &RangeTable { r16: [
     Range16 { lo: 0x0600, hi: 0x0604, stride: 1 },
@@ -5509,13 +5509,13 @@ let arabic_inner = &RangeTable { r16: [
 
 let armenian_inner = &RangeTable { r16: [Range16 { lo: 0x0531, hi: 0x0556, stride: 1 }, Range16 { lo: 0x0559, hi: 0x058a, stride: 1 }, Range16 { lo: 0x058d, hi: 0x058f, stride: 1 }, Range16 { lo: 0xfb13, hi: 0xfb17, stride: 1 }] }
 
-let avestan_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x10b00, hi: 0x10b35, stride: 1 }, Range32 { lo: 0x10b39, hi: 0x10b3f, stride: 1 }] }
+let avestan_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x10b00, hi: 0x10b35, stride: 1 }, Range32 { lo: 0x10b39, hi: 0x10b3f, stride: 1 }] }
 
 let balinese_inner = &RangeTable { r16: [Range16 { lo: 0x1b00, hi: 0x1b4c, stride: 1 }, Range16 { lo: 0x1b4e, hi: 0x1b7f, stride: 1 }] }
 
 let bamum_inner = &RangeTable { r16: [Range16 { lo: 0xa6a0, hi: 0xa6f7, stride: 1 }], r32: [Range32 { lo: 0x16800, hi: 0x16a38, stride: 1 }] }
 
-let bassa_vah_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x16ad0, hi: 0x16aed, stride: 1 }, Range32 { lo: 0x16af0, hi: 0x16af5, stride: 1 }] }
+let bassa_vah_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x16ad0, hi: 0x16aed, stride: 1 }, Range32 { lo: 0x16af0, hi: 0x16af5, stride: 1 }] }
 
 let batak_inner = &RangeTable { r16: [Range16 { lo: 0x1bc0, hi: 0x1bf3, stride: 1 }, Range16 { lo: 0x1bfc, hi: 0x1bff, stride: 1 }] }
 
@@ -5535,13 +5535,13 @@ let bengali_inner = &RangeTable { r16: [
     Range16 { lo: 0x09e0, hi: 0x09e3, stride: 1 }, Range16 { lo: 0x09e6, hi: 0x09fe, stride: 1 }
 ] }
 
-let beria_erfe_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x16ea0, hi: 0x16eb8, stride: 1 }, Range32 { lo: 0x16ebb, hi: 0x16ed3, stride: 1 }] }
+let beria_erfe_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x16ea0, hi: 0x16eb8, stride: 1 }, Range32 { lo: 0x16ebb, hi: 0x16ed3, stride: 1 }] }
 
-let bhaiksuki_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x11c00, hi: 0x11c08, stride: 1 }, Range32 { lo: 0x11c0a, hi: 0x11c36, stride: 1 }, Range32 { lo: 0x11c38, hi: 0x11c45, stride: 1 }, Range32 { lo: 0x11c50, hi: 0x11c6c, stride: 1 }] }
+let bhaiksuki_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x11c00, hi: 0x11c08, stride: 1 }, Range32 { lo: 0x11c0a, hi: 0x11c36, stride: 1 }, Range32 { lo: 0x11c38, hi: 0x11c45, stride: 1 }, Range32 { lo: 0x11c50, hi: 0x11c6c, stride: 1 }] }
 
 let bopomofo_inner = &RangeTable { r16: [Range16 { lo: 0x02ea, hi: 0x02eb, stride: 1 }, Range16 { lo: 0x3105, hi: 0x312f, stride: 1 }, Range16 { lo: 0x31a0, hi: 0x31bf, stride: 1 }] }
 
-let brahmi_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x11000, hi: 0x1104d, stride: 1 }, Range32 { lo: 0x11052, hi: 0x11075, stride: 1 }, Range32 { lo: 0x1107f, hi: 0x1107f, stride: 1 }] }
+let brahmi_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x11000, hi: 0x1104d, stride: 1 }, Range32 { lo: 0x11052, hi: 0x11075, stride: 1 }, Range32 { lo: 0x1107f, hi: 0x1107f, stride: 1 }] }
 
 let braille_inner = &RangeTable { r16: [Range16 { lo: 0x2800, hi: 0x28ff, stride: 1 }] }
 
@@ -5551,17 +5551,17 @@ let buhid_inner = &RangeTable { r16: [Range16 { lo: 0x1740, hi: 0x1753, stride: 
 
 let canadian_aboriginal_inner = &RangeTable { r16: [Range16 { lo: 0x1400, hi: 0x167f, stride: 1 }, Range16 { lo: 0x18b0, hi: 0x18f5, stride: 1 }], r32: [Range32 { lo: 0x11ab0, hi: 0x11abf, stride: 1 }] }
 
-let carian_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x102a0, hi: 0x102d0, stride: 1 }] }
+let carian_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x102a0, hi: 0x102d0, stride: 1 }] }
 
-let caucasian_albanian_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x10530, hi: 0x10563, stride: 1 }, Range32 { lo: 0x1056f, hi: 0x1056f, stride: 1 }] }
+let caucasian_albanian_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x10530, hi: 0x10563, stride: 1 }, Range32 { lo: 0x1056f, hi: 0x1056f, stride: 1 }] }
 
-let chakma_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x11100, hi: 0x11134, stride: 1 }, Range32 { lo: 0x11136, hi: 0x11147, stride: 1 }] }
+let chakma_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x11100, hi: 0x11134, stride: 1 }, Range32 { lo: 0x11136, hi: 0x11147, stride: 1 }] }
 
 let cham_inner = &RangeTable { r16: [Range16 { lo: 0xaa00, hi: 0xaa36, stride: 1 }, Range16 { lo: 0xaa40, hi: 0xaa4d, stride: 1 }, Range16 { lo: 0xaa50, hi: 0xaa59, stride: 1 }, Range16 { lo: 0xaa5c, hi: 0xaa5f, stride: 1 }] }
 
 let cherokee_inner = &RangeTable { r16: [Range16 { lo: 0x13a0, hi: 0x13f5, stride: 1 }, Range16 { lo: 0x13f8, hi: 0x13fd, stride: 1 }, Range16 { lo: 0xab70, hi: 0xabbf, stride: 1 }] }
 
-let chorasmian_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x10fb0, hi: 0x10fcb, stride: 1 }] }
+let chorasmian_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x10fb0, hi: 0x10fcb, stride: 1 }] }
 
 let common_inner = &RangeTable { r16: [
     Range16 { lo: 0x0000, hi: 0x0040, stride: 1 },
@@ -5735,9 +5735,9 @@ let common_inner = &RangeTable { r16: [
 
 let coptic_inner = &RangeTable { r16: [Range16 { lo: 0x03e2, hi: 0x03ef, stride: 1 }, Range16 { lo: 0x2c80, hi: 0x2cf3, stride: 1 }, Range16 { lo: 0x2cf9, hi: 0x2cff, stride: 1 }] }
 
-let cuneiform_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x12000, hi: 0x12399, stride: 1 }, Range32 { lo: 0x12400, hi: 0x1246e, stride: 1 }, Range32 { lo: 0x12470, hi: 0x12474, stride: 1 }, Range32 { lo: 0x12480, hi: 0x12543, stride: 1 }] }
+let cuneiform_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x12000, hi: 0x12399, stride: 1 }, Range32 { lo: 0x12400, hi: 0x1246e, stride: 1 }, Range32 { lo: 0x12470, hi: 0x12474, stride: 1 }, Range32 { lo: 0x12480, hi: 0x12543, stride: 1 }] }
 
-let cypriot_inner = &RangeTable { r16: [], r32: [
+let cypriot_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [
     Range32 { lo: 0x10800, hi: 0x10805, stride: 1 },
     Range32 { lo: 0x10808, hi: 0x1080a, stride: 2 },
     Range32 { lo: 0x1080b, hi: 0x10835, stride: 1 },
@@ -5745,7 +5745,7 @@ let cypriot_inner = &RangeTable { r16: [], r32: [
     Range32 { lo: 0x1083c, hi: 0x1083f, stride: 3 }
 ] }
 
-let cypro_minoan_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x12f90, hi: 0x12ff2, stride: 1 }] }
+let cypro_minoan_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x12f90, hi: 0x12ff2, stride: 1 }] }
 
 let cyrillic_inner = &RangeTable { r16: [
     Range16 { lo: 0x0400, hi: 0x0484, stride: 1 },
@@ -5756,11 +5756,11 @@ let cyrillic_inner = &RangeTable { r16: [
     Range16 { lo: 0xa640, hi: 0xa69f, stride: 1 }, Range16 { lo: 0xfe2e, hi: 0xfe2f, stride: 1 }
 ], r32: [Range32 { lo: 0x1e030, hi: 0x1e06d, stride: 1 }, Range32 { lo: 0x1e08f, hi: 0x1e08f, stride: 1 }] }
 
-let deseret_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x10400, hi: 0x1044f, stride: 1 }] }
+let deseret_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x10400, hi: 0x1044f, stride: 1 }] }
 
 let devanagari_inner = &RangeTable { r16: [Range16 { lo: 0x0900, hi: 0x0950, stride: 1 }, Range16 { lo: 0x0955, hi: 0x0963, stride: 1 }, Range16 { lo: 0x0966, hi: 0x097f, stride: 1 }, Range16 { lo: 0xa8e0, hi: 0xa8ff, stride: 1 }], r32: [Range32 { lo: 0x11b00, hi: 0x11b09, stride: 1 }] }
 
-let dives_akuru_inner = &RangeTable { r16: [], r32: [
+let dives_akuru_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [
     Range32 { lo: 0x11900, hi: 0x11906, stride: 1 },
     Range32 { lo: 0x11909, hi: 0x1190c, stride: 3 },
     Range32 { lo: 0x1190d, hi: 0x11913, stride: 1 },
@@ -5771,9 +5771,9 @@ let dives_akuru_inner = &RangeTable { r16: [], r32: [
     Range32 { lo: 0x11950, hi: 0x11959, stride: 1 }
 ] }
 
-let dogra_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x11800, hi: 0x1183b, stride: 1 }] }
+let dogra_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x11800, hi: 0x1183b, stride: 1 }] }
 
-let duployan_inner = &RangeTable { r16: [], r32: [
+let duployan_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [
     Range32 { lo: 0x1bc00, hi: 0x1bc6a, stride: 1 },
     Range32 { lo: 0x1bc70, hi: 0x1bc7c, stride: 1 },
     Range32 { lo: 0x1bc80, hi: 0x1bc88, stride: 1 },
@@ -5781,11 +5781,11 @@ let duployan_inner = &RangeTable { r16: [], r32: [
     Range32 { lo: 0x1bc9c, hi: 0x1bc9f, stride: 1 }
 ] }
 
-let egyptian_hieroglyphs_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x13000, hi: 0x13455, stride: 1 }, Range32 { lo: 0x13460, hi: 0x143fa, stride: 1 }] }
+let egyptian_hieroglyphs_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x13000, hi: 0x13455, stride: 1 }, Range32 { lo: 0x13460, hi: 0x143fa, stride: 1 }] }
 
-let elbasan_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x10500, hi: 0x10527, stride: 1 }] }
+let elbasan_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x10500, hi: 0x10527, stride: 1 }] }
 
-let elymaic_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x10fe0, hi: 0x10ff6, stride: 1 }] }
+let elymaic_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x10fe0, hi: 0x10ff6, stride: 1 }] }
 
 let ethiopic_inner = &RangeTable { r16: [
     Range16 { lo: 0x1200, hi: 0x1248, stride: 1 },
@@ -5821,7 +5821,7 @@ let ethiopic_inner = &RangeTable { r16: [
     Range16 { lo: 0xab20, hi: 0xab26, stride: 1 }, Range16 { lo: 0xab28, hi: 0xab2e, stride: 1 }
 ], r32: [Range32 { lo: 0x1e7e0, hi: 0x1e7e6, stride: 1 }, Range32 { lo: 0x1e7e8, hi: 0x1e7eb, stride: 1 }, Range32 { lo: 0x1e7ed, hi: 0x1e7ee, stride: 1 }, Range32 { lo: 0x1e7f0, hi: 0x1e7fe, stride: 1 }] }
 
-let garay_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x10d40, hi: 0x10d65, stride: 1 }, Range32 { lo: 0x10d69, hi: 0x10d85, stride: 1 }, Range32 { lo: 0x10d8e, hi: 0x10d8f, stride: 1 }] }
+let garay_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x10d40, hi: 0x10d65, stride: 1 }, Range32 { lo: 0x10d69, hi: 0x10d85, stride: 1 }, Range32 { lo: 0x10d8e, hi: 0x10d8f, stride: 1 }] }
 
 let georgian_inner = &RangeTable { r16: [
     Range16 { lo: 0x10a0, hi: 0x10c5, stride: 1 },
@@ -5841,9 +5841,9 @@ let glagolitic_inner = &RangeTable { r16: [Range16 { lo: 0x2c00, hi: 0x2c5f, str
     Range32 { lo: 0x1e026, hi: 0x1e02a, stride: 1 }
 ] }
 
-let gothic_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x10330, hi: 0x1034a, stride: 1 }] }
+let gothic_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x10330, hi: 0x1034a, stride: 1 }] }
 
-let grantha_inner = &RangeTable { r16: [], r32: [
+let grantha_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [
     Range32 { lo: 0x11300, hi: 0x11303, stride: 1 },
     Range32 { lo: 0x11305, hi: 0x1130c, stride: 1 },
     Range32 { lo: 0x1130f, hi: 0x11310, stride: 1 },
@@ -5908,7 +5908,7 @@ let gujarati_inner = &RangeTable { r16: [
     Range16 { lo: 0x0ae6, hi: 0x0af1, stride: 1 }, Range16 { lo: 0x0af9, hi: 0x0aff, stride: 1 }
 ] }
 
-let gunjala_gondi_inner = &RangeTable { r16: [], r32: [
+let gunjala_gondi_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [
     Range32 { lo: 0x11d60, hi: 0x11d65, stride: 1 },
     Range32 { lo: 0x11d67, hi: 0x11d68, stride: 1 },
     Range32 { lo: 0x11d6a, hi: 0x11d8e, stride: 1 },
@@ -5935,7 +5935,7 @@ let gurmukhi_inner = &RangeTable { r16: [
     Range16 { lo: 0x0a5e, hi: 0x0a66, stride: 8 }, Range16 { lo: 0x0a67, hi: 0x0a76, stride: 1 }
 ] }
 
-let gurung_khema_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x16100, hi: 0x16139, stride: 1 }] }
+let gurung_khema_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x16100, hi: 0x16139, stride: 1 }] }
 
 let han_inner = &RangeTable { r16: [
     Range16 { lo: 0x2e80, hi: 0x2e99, stride: 1 },
@@ -5976,11 +5976,11 @@ let hangul_inner = &RangeTable { r16: [
     Range16 { lo: 0xffd2, hi: 0xffd7, stride: 1 }, Range16 { lo: 0xffda, hi: 0xffdc, stride: 1 }
 ] }
 
-let hanifi_rohingya_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x10d00, hi: 0x10d27, stride: 1 }, Range32 { lo: 0x10d30, hi: 0x10d39, stride: 1 }] }
+let hanifi_rohingya_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x10d00, hi: 0x10d27, stride: 1 }, Range32 { lo: 0x10d30, hi: 0x10d39, stride: 1 }] }
 
 let hanunoo_inner = &RangeTable { r16: [Range16 { lo: 0x1720, hi: 0x1734, stride: 1 }] }
 
-let hatran_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x108e0, hi: 0x108f2, stride: 1 }, Range32 { lo: 0x108f4, hi: 0x108f5, stride: 1 }, Range32 { lo: 0x108fb, hi: 0x108ff, stride: 1 }] }
+let hatran_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x108e0, hi: 0x108f2, stride: 1 }, Range32 { lo: 0x108f4, hi: 0x108f5, stride: 1 }, Range32 { lo: 0x108fb, hi: 0x108ff, stride: 1 }] }
 
 let hebrew_inner = &RangeTable { r16: [
     Range16 { lo: 0x0591, hi: 0x05c7, stride: 1 },
@@ -5995,7 +5995,7 @@ let hebrew_inner = &RangeTable { r16: [
 
 let hiragana_inner = &RangeTable { r16: [Range16 { lo: 0x3041, hi: 0x3096, stride: 1 }, Range16 { lo: 0x309d, hi: 0x309f, stride: 1 }], r32: [Range32 { lo: 0x1b001, hi: 0x1b11f, stride: 1 }, Range32 { lo: 0x1b132, hi: 0x1b150, stride: 30 }, Range32 { lo: 0x1b151, hi: 0x1b152, stride: 1 }, Range32 { lo: 0x1f200, hi: 0x1f200, stride: 1 }] }
 
-let imperial_aramaic_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x10840, hi: 0x10855, stride: 1 }, Range32 { lo: 0x10857, hi: 0x1085f, stride: 1 }] }
+let imperial_aramaic_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x10840, hi: 0x10855, stride: 1 }, Range32 { lo: 0x10857, hi: 0x1085f, stride: 1 }] }
 
 let inherited_inner = &RangeTable { r16: [
     Range16 { lo: 0x0300, hi: 0x036f, stride: 1 },
@@ -6028,13 +6028,13 @@ let inherited_inner = &RangeTable { r16: [
     Range32 { lo: 0xe0100, hi: 0xe01ef, stride: 1 }
 ] }
 
-let inscriptional_pahlavi_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x10b60, hi: 0x10b72, stride: 1 }, Range32 { lo: 0x10b78, hi: 0x10b7f, stride: 1 }] }
+let inscriptional_pahlavi_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x10b60, hi: 0x10b72, stride: 1 }, Range32 { lo: 0x10b78, hi: 0x10b7f, stride: 1 }] }
 
-let inscriptional_parthian_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x10b40, hi: 0x10b55, stride: 1 }, Range32 { lo: 0x10b58, hi: 0x10b5f, stride: 1 }] }
+let inscriptional_parthian_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x10b40, hi: 0x10b55, stride: 1 }, Range32 { lo: 0x10b58, hi: 0x10b5f, stride: 1 }] }
 
 let javanese_inner = &RangeTable { r16: [Range16 { lo: 0xa980, hi: 0xa9cd, stride: 1 }, Range16 { lo: 0xa9d0, hi: 0xa9d9, stride: 1 }, Range16 { lo: 0xa9de, hi: 0xa9df, stride: 1 }] }
 
-let kaithi_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x11080, hi: 0x110c2, stride: 1 }, Range32 { lo: 0x110cd, hi: 0x110cd, stride: 1 }] }
+let kaithi_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x11080, hi: 0x110c2, stride: 1 }, Range32 { lo: 0x110cd, hi: 0x110cd, stride: 1 }] }
 
 let kannada_inner = &RangeTable { r16: [
     Range16 { lo: 0x0c80, hi: 0x0c8c, stride: 1 },
@@ -6068,11 +6068,11 @@ let katakana_inner = &RangeTable { r16: [
     Range32 { lo: 0x1b165, hi: 0x1b167, stride: 1 }
 ] }
 
-let kawi_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x11f00, hi: 0x11f10, stride: 1 }, Range32 { lo: 0x11f12, hi: 0x11f3a, stride: 1 }, Range32 { lo: 0x11f3e, hi: 0x11f5a, stride: 1 }] }
+let kawi_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x11f00, hi: 0x11f10, stride: 1 }, Range32 { lo: 0x11f12, hi: 0x11f3a, stride: 1 }, Range32 { lo: 0x11f3e, hi: 0x11f5a, stride: 1 }] }
 
 let kayah_li_inner = &RangeTable { r16: [Range16 { lo: 0xa900, hi: 0xa92d, stride: 1 }, Range16 { lo: 0xa92f, hi: 0xa92f, stride: 1 }] }
 
-let kharoshthi_inner = &RangeTable { r16: [], r32: [
+let kharoshthi_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [
     Range32 { lo: 0x10a00, hi: 0x10a03, stride: 1 },
     Range32 { lo: 0x10a05, hi: 0x10a06, stride: 1 },
     Range32 { lo: 0x10a0c, hi: 0x10a13, stride: 1 },
@@ -6083,15 +6083,15 @@ let kharoshthi_inner = &RangeTable { r16: [], r32: [
     Range32 { lo: 0x10a50, hi: 0x10a58, stride: 1 }
 ] }
 
-let khitan_small_script_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x16fe4, hi: 0x18b00, stride: 6940 }, Range32 { lo: 0x18b01, hi: 0x18cd5, stride: 1 }, Range32 { lo: 0x18cff, hi: 0x18cff, stride: 1 }] }
+let khitan_small_script_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x16fe4, hi: 0x18b00, stride: 6940 }, Range32 { lo: 0x18b01, hi: 0x18cd5, stride: 1 }, Range32 { lo: 0x18cff, hi: 0x18cff, stride: 1 }] }
 
 let khmer_inner = &RangeTable { r16: [Range16 { lo: 0x1780, hi: 0x17dd, stride: 1 }, Range16 { lo: 0x17e0, hi: 0x17e9, stride: 1 }, Range16 { lo: 0x17f0, hi: 0x17f9, stride: 1 }, Range16 { lo: 0x19e0, hi: 0x19ff, stride: 1 }] }
 
-let khojki_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x11200, hi: 0x11211, stride: 1 }, Range32 { lo: 0x11213, hi: 0x11241, stride: 1 }] }
+let khojki_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x11200, hi: 0x11211, stride: 1 }, Range32 { lo: 0x11213, hi: 0x11241, stride: 1 }] }
 
-let khudawadi_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x112b0, hi: 0x112ea, stride: 1 }, Range32 { lo: 0x112f0, hi: 0x112f9, stride: 1 }] }
+let khudawadi_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x112b0, hi: 0x112ea, stride: 1 }, Range32 { lo: 0x112f0, hi: 0x112f9, stride: 1 }] }
 
-let kirat_rai_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x16d40, hi: 0x16d79, stride: 1 }] }
+let kirat_rai_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x16d40, hi: 0x16d79, stride: 1 }] }
 
 let lao_inner = &RangeTable { r16: [
     Range16 { lo: 0x0e81, hi: 0x0e82, stride: 1 },
@@ -6151,9 +6151,9 @@ let limbu_inner = &RangeTable { r16: [
     Range16 { lo: 0x1940, hi: 0x1944, stride: 4 }, Range16 { lo: 0x1945, hi: 0x194f, stride: 1 }
 ] }
 
-let linear_a_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x10600, hi: 0x10736, stride: 1 }, Range32 { lo: 0x10740, hi: 0x10755, stride: 1 }, Range32 { lo: 0x10760, hi: 0x10767, stride: 1 }] }
+let linear_a_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x10600, hi: 0x10736, stride: 1 }, Range32 { lo: 0x10740, hi: 0x10755, stride: 1 }, Range32 { lo: 0x10760, hi: 0x10767, stride: 1 }] }
 
-let linear_b_inner = &RangeTable { r16: [], r32: [
+let linear_b_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [
     Range32 { lo: 0x10000, hi: 0x1000b, stride: 1 },
     Range32 { lo: 0x1000d, hi: 0x10026, stride: 1 },
     Range32 { lo: 0x10028, hi: 0x1003a, stride: 1 },
@@ -6165,13 +6165,13 @@ let linear_b_inner = &RangeTable { r16: [], r32: [
 
 let lisu_inner = &RangeTable { r16: [Range16 { lo: 0xa4d0, hi: 0xa4ff, stride: 1 }], r32: [Range32 { lo: 0x11fb0, hi: 0x11fb0, stride: 1 }] }
 
-let lycian_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x10280, hi: 0x1029c, stride: 1 }] }
+let lycian_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x10280, hi: 0x1029c, stride: 1 }] }
 
-let lydian_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x10920, hi: 0x10939, stride: 1 }, Range32 { lo: 0x1093f, hi: 0x1093f, stride: 1 }] }
+let lydian_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x10920, hi: 0x10939, stride: 1 }, Range32 { lo: 0x1093f, hi: 0x1093f, stride: 1 }] }
 
-let mahajani_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x11150, hi: 0x11176, stride: 1 }] }
+let mahajani_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x11150, hi: 0x11176, stride: 1 }] }
 
-let makasar_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x11ee0, hi: 0x11ef8, stride: 1 }] }
+let makasar_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x11ee0, hi: 0x11ef8, stride: 1 }] }
 
 let malayalam_inner = &RangeTable { r16: [
     Range16 { lo: 0x0d00, hi: 0x0d0c, stride: 1 },
@@ -6184,11 +6184,11 @@ let malayalam_inner = &RangeTable { r16: [
 
 let mandaic_inner = &RangeTable { r16: [Range16 { lo: 0x0840, hi: 0x085b, stride: 1 }, Range16 { lo: 0x085e, hi: 0x085e, stride: 1 }] }
 
-let manichaean_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x10ac0, hi: 0x10ae6, stride: 1 }, Range32 { lo: 0x10aeb, hi: 0x10af6, stride: 1 }] }
+let manichaean_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x10ac0, hi: 0x10ae6, stride: 1 }, Range32 { lo: 0x10aeb, hi: 0x10af6, stride: 1 }] }
 
-let marchen_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x11c70, hi: 0x11c8f, stride: 1 }, Range32 { lo: 0x11c92, hi: 0x11ca7, stride: 1 }, Range32 { lo: 0x11ca9, hi: 0x11cb6, stride: 1 }] }
+let marchen_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x11c70, hi: 0x11c8f, stride: 1 }, Range32 { lo: 0x11c92, hi: 0x11ca7, stride: 1 }, Range32 { lo: 0x11ca9, hi: 0x11cb6, stride: 1 }] }
 
-let masaram_gondi_inner = &RangeTable { r16: [], r32: [
+let masaram_gondi_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [
     Range32 { lo: 0x11d00, hi: 0x11d06, stride: 1 },
     Range32 { lo: 0x11d08, hi: 0x11d09, stride: 1 },
     Range32 { lo: 0x11d0b, hi: 0x11d36, stride: 1 },
@@ -6198,19 +6198,19 @@ let masaram_gondi_inner = &RangeTable { r16: [], r32: [
     Range32 { lo: 0x11d50, hi: 0x11d59, stride: 1 }
 ] }
 
-let medefaidrin_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x16e40, hi: 0x16e9a, stride: 1 }] }
+let medefaidrin_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x16e40, hi: 0x16e9a, stride: 1 }] }
 
 let meetei_mayek_inner = &RangeTable { r16: [Range16 { lo: 0xaae0, hi: 0xaaf6, stride: 1 }, Range16 { lo: 0xabc0, hi: 0xabed, stride: 1 }, Range16 { lo: 0xabf0, hi: 0xabf9, stride: 1 }] }
 
-let mende_kikakui_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x1e800, hi: 0x1e8c4, stride: 1 }, Range32 { lo: 0x1e8c7, hi: 0x1e8d6, stride: 1 }] }
+let mende_kikakui_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x1e800, hi: 0x1e8c4, stride: 1 }, Range32 { lo: 0x1e8c7, hi: 0x1e8d6, stride: 1 }] }
 
-let meroitic_cursive_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x109a0, hi: 0x109b7, stride: 1 }, Range32 { lo: 0x109bc, hi: 0x109cf, stride: 1 }, Range32 { lo: 0x109d2, hi: 0x109ff, stride: 1 }] }
+let meroitic_cursive_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x109a0, hi: 0x109b7, stride: 1 }, Range32 { lo: 0x109bc, hi: 0x109cf, stride: 1 }, Range32 { lo: 0x109d2, hi: 0x109ff, stride: 1 }] }
 
-let meroitic_hieroglyphs_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x10980, hi: 0x1099f, stride: 1 }] }
+let meroitic_hieroglyphs_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x10980, hi: 0x1099f, stride: 1 }] }
 
-let miao_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x16f00, hi: 0x16f4a, stride: 1 }, Range32 { lo: 0x16f4f, hi: 0x16f87, stride: 1 }, Range32 { lo: 0x16f8f, hi: 0x16f9f, stride: 1 }] }
+let miao_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x16f00, hi: 0x16f4a, stride: 1 }, Range32 { lo: 0x16f4f, hi: 0x16f87, stride: 1 }, Range32 { lo: 0x16f8f, hi: 0x16f9f, stride: 1 }] }
 
-let modi_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x11600, hi: 0x11644, stride: 1 }, Range32 { lo: 0x11650, hi: 0x11659, stride: 1 }] }
+let modi_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x11600, hi: 0x11644, stride: 1 }, Range32 { lo: 0x11650, hi: 0x11659, stride: 1 }] }
 
 let mongolian_inner = &RangeTable { r16: [
     Range16 { lo: 0x1800, hi: 0x1801, stride: 1 },
@@ -6219,9 +6219,9 @@ let mongolian_inner = &RangeTable { r16: [
     Range16 { lo: 0x1820, hi: 0x1878, stride: 1 }, Range16 { lo: 0x1880, hi: 0x18aa, stride: 1 }
 ], r32: [Range32 { lo: 0x11660, hi: 0x1166c, stride: 1 }] }
 
-let mro_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x16a40, hi: 0x16a5e, stride: 1 }, Range32 { lo: 0x16a60, hi: 0x16a69, stride: 1 }, Range32 { lo: 0x16a6e, hi: 0x16a6f, stride: 1 }] }
+let mro_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x16a40, hi: 0x16a5e, stride: 1 }, Range32 { lo: 0x16a60, hi: 0x16a69, stride: 1 }, Range32 { lo: 0x16a6e, hi: 0x16a6f, stride: 1 }] }
 
-let multani_inner = &RangeTable { r16: [], r32: [
+let multani_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [
     Range32 { lo: 0x11280, hi: 0x11286, stride: 1 },
     Range32 { lo: 0x11288, hi: 0x1128a, stride: 2 },
     Range32 { lo: 0x1128b, hi: 0x1128d, stride: 1 },
@@ -6231,45 +6231,45 @@ let multani_inner = &RangeTable { r16: [], r32: [
 
 let myanmar_inner = &RangeTable { r16: [Range16 { lo: 0x1000, hi: 0x109f, stride: 1 }, Range16 { lo: 0xa9e0, hi: 0xa9fe, stride: 1 }, Range16 { lo: 0xaa60, hi: 0xaa7f, stride: 1 }], r32: [Range32 { lo: 0x116d0, hi: 0x116e3, stride: 1 }] }
 
-let nabataean_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x10880, hi: 0x1089e, stride: 1 }, Range32 { lo: 0x108a7, hi: 0x108af, stride: 1 }] }
+let nabataean_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x10880, hi: 0x1089e, stride: 1 }, Range32 { lo: 0x108a7, hi: 0x108af, stride: 1 }] }
 
-let nag_mundari_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x1e4d0, hi: 0x1e4f9, stride: 1 }] }
+let nag_mundari_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x1e4d0, hi: 0x1e4f9, stride: 1 }] }
 
-let nandinagari_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x119a0, hi: 0x119a7, stride: 1 }, Range32 { lo: 0x119aa, hi: 0x119d7, stride: 1 }, Range32 { lo: 0x119da, hi: 0x119e4, stride: 1 }] }
+let nandinagari_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x119a0, hi: 0x119a7, stride: 1 }, Range32 { lo: 0x119aa, hi: 0x119d7, stride: 1 }, Range32 { lo: 0x119da, hi: 0x119e4, stride: 1 }] }
 
 let new_tai_lue_inner = &RangeTable { r16: [Range16 { lo: 0x1980, hi: 0x19ab, stride: 1 }, Range16 { lo: 0x19b0, hi: 0x19c9, stride: 1 }, Range16 { lo: 0x19d0, hi: 0x19da, stride: 1 }, Range16 { lo: 0x19de, hi: 0x19df, stride: 1 }] }
 
-let newa_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x11400, hi: 0x1145b, stride: 1 }, Range32 { lo: 0x1145d, hi: 0x11461, stride: 1 }] }
+let newa_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x11400, hi: 0x1145b, stride: 1 }, Range32 { lo: 0x1145d, hi: 0x11461, stride: 1 }] }
 
 let nko_inner = &RangeTable { r16: [Range16 { lo: 0x07c0, hi: 0x07fa, stride: 1 }, Range16 { lo: 0x07fd, hi: 0x07ff, stride: 1 }] }
 
-let nushu_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x16fe1, hi: 0x1b170, stride: 16783 }, Range32 { lo: 0x1b171, hi: 0x1b2fb, stride: 1 }] }
+let nushu_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x16fe1, hi: 0x1b170, stride: 16783 }, Range32 { lo: 0x1b171, hi: 0x1b2fb, stride: 1 }] }
 
-let nyiakeng_puachue_hmong_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x1e100, hi: 0x1e12c, stride: 1 }, Range32 { lo: 0x1e130, hi: 0x1e13d, stride: 1 }, Range32 { lo: 0x1e140, hi: 0x1e149, stride: 1 }, Range32 { lo: 0x1e14e, hi: 0x1e14f, stride: 1 }] }
+let nyiakeng_puachue_hmong_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x1e100, hi: 0x1e12c, stride: 1 }, Range32 { lo: 0x1e130, hi: 0x1e13d, stride: 1 }, Range32 { lo: 0x1e140, hi: 0x1e149, stride: 1 }, Range32 { lo: 0x1e14e, hi: 0x1e14f, stride: 1 }] }
 
 let ogham_inner = &RangeTable { r16: [Range16 { lo: 0x1680, hi: 0x169c, stride: 1 }] }
 
 let ol_chiki_inner = &RangeTable { r16: [Range16 { lo: 0x1c50, hi: 0x1c7f, stride: 1 }] }
 
-let ol_onal_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x1e5d0, hi: 0x1e5fa, stride: 1 }, Range32 { lo: 0x1e5ff, hi: 0x1e5ff, stride: 1 }] }
+let ol_onal_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x1e5d0, hi: 0x1e5fa, stride: 1 }, Range32 { lo: 0x1e5ff, hi: 0x1e5ff, stride: 1 }] }
 
-let old_hungarian_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x10c80, hi: 0x10cb2, stride: 1 }, Range32 { lo: 0x10cc0, hi: 0x10cf2, stride: 1 }, Range32 { lo: 0x10cfa, hi: 0x10cff, stride: 1 }] }
+let old_hungarian_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x10c80, hi: 0x10cb2, stride: 1 }, Range32 { lo: 0x10cc0, hi: 0x10cf2, stride: 1 }, Range32 { lo: 0x10cfa, hi: 0x10cff, stride: 1 }] }
 
-let old_italic_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x10300, hi: 0x10323, stride: 1 }, Range32 { lo: 0x1032d, hi: 0x1032f, stride: 1 }] }
+let old_italic_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x10300, hi: 0x10323, stride: 1 }, Range32 { lo: 0x1032d, hi: 0x1032f, stride: 1 }] }
 
-let old_north_arabian_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x10a80, hi: 0x10a9f, stride: 1 }] }
+let old_north_arabian_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x10a80, hi: 0x10a9f, stride: 1 }] }
 
-let old_permic_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x10350, hi: 0x1037a, stride: 1 }] }
+let old_permic_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x10350, hi: 0x1037a, stride: 1 }] }
 
-let old_persian_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x103a0, hi: 0x103c3, stride: 1 }, Range32 { lo: 0x103c8, hi: 0x103d5, stride: 1 }] }
+let old_persian_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x103a0, hi: 0x103c3, stride: 1 }, Range32 { lo: 0x103c8, hi: 0x103d5, stride: 1 }] }
 
-let old_sogdian_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x10f00, hi: 0x10f27, stride: 1 }] }
+let old_sogdian_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x10f00, hi: 0x10f27, stride: 1 }] }
 
-let old_south_arabian_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x10a60, hi: 0x10a7f, stride: 1 }] }
+let old_south_arabian_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x10a60, hi: 0x10a7f, stride: 1 }] }
 
-let old_turkic_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x10c00, hi: 0x10c48, stride: 1 }] }
+let old_turkic_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x10c00, hi: 0x10c48, stride: 1 }] }
 
-let old_uyghur_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x10f70, hi: 0x10f89, stride: 1 }] }
+let old_uyghur_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x10f70, hi: 0x10f89, stride: 1 }] }
 
 let oriya_inner = &RangeTable { r16: [
     Range16 { lo: 0x0b01, hi: 0x0b03, stride: 1 },
@@ -6287,11 +6287,11 @@ let oriya_inner = &RangeTable { r16: [
     Range16 { lo: 0x0b5f, hi: 0x0b63, stride: 1 }, Range16 { lo: 0x0b66, hi: 0x0b77, stride: 1 }
 ] }
 
-let osage_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x104b0, hi: 0x104d3, stride: 1 }, Range32 { lo: 0x104d8, hi: 0x104fb, stride: 1 }] }
+let osage_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x104b0, hi: 0x104d3, stride: 1 }, Range32 { lo: 0x104d8, hi: 0x104fb, stride: 1 }] }
 
-let osmanya_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x10480, hi: 0x1049d, stride: 1 }, Range32 { lo: 0x104a0, hi: 0x104a9, stride: 1 }] }
+let osmanya_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x10480, hi: 0x1049d, stride: 1 }, Range32 { lo: 0x104a0, hi: 0x104a9, stride: 1 }] }
 
-let pahawh_hmong_inner = &RangeTable { r16: [], r32: [
+let pahawh_hmong_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [
     Range32 { lo: 0x16b00, hi: 0x16b45, stride: 1 },
     Range32 { lo: 0x16b50, hi: 0x16b59, stride: 1 },
     Range32 { lo: 0x16b5b, hi: 0x16b61, stride: 1 },
@@ -6299,15 +6299,15 @@ let pahawh_hmong_inner = &RangeTable { r16: [], r32: [
     Range32 { lo: 0x16b7d, hi: 0x16b8f, stride: 1 }
 ] }
 
-let palmyrene_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x10860, hi: 0x1087f, stride: 1 }] }
+let palmyrene_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x10860, hi: 0x1087f, stride: 1 }] }
 
-let pau_cin_hau_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x11ac0, hi: 0x11af8, stride: 1 }] }
+let pau_cin_hau_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x11ac0, hi: 0x11af8, stride: 1 }] }
 
 let phags_pa_inner = &RangeTable { r16: [Range16 { lo: 0xa840, hi: 0xa877, stride: 1 }] }
 
-let phoenician_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x10900, hi: 0x1091b, stride: 1 }, Range32 { lo: 0x1091f, hi: 0x1091f, stride: 1 }] }
+let phoenician_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x10900, hi: 0x1091b, stride: 1 }, Range32 { lo: 0x1091f, hi: 0x1091f, stride: 1 }] }
 
-let psalter_pahlavi_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x10b80, hi: 0x10b91, stride: 1 }, Range32 { lo: 0x10b99, hi: 0x10b9c, stride: 1 }, Range32 { lo: 0x10ba9, hi: 0x10baf, stride: 1 }] }
+let psalter_pahlavi_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x10b80, hi: 0x10b91, stride: 1 }, Range32 { lo: 0x10b99, hi: 0x10b9c, stride: 1 }, Range32 { lo: 0x10ba9, hi: 0x10baf, stride: 1 }] }
 
 let rejang_inner = &RangeTable { r16: [Range16 { lo: 0xa930, hi: 0xa953, stride: 1 }, Range16 { lo: 0xa95f, hi: 0xa95f, stride: 1 }] }
 
@@ -6317,15 +6317,15 @@ let samaritan_inner = &RangeTable { r16: [Range16 { lo: 0x0800, hi: 0x082d, stri
 
 let saurashtra_inner = &RangeTable { r16: [Range16 { lo: 0xa880, hi: 0xa8c5, stride: 1 }, Range16 { lo: 0xa8ce, hi: 0xa8d9, stride: 1 }] }
 
-let sharada_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x11180, hi: 0x111df, stride: 1 }, Range32 { lo: 0x11b60, hi: 0x11b67, stride: 1 }] }
+let sharada_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x11180, hi: 0x111df, stride: 1 }, Range32 { lo: 0x11b60, hi: 0x11b67, stride: 1 }] }
 
-let shavian_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x10450, hi: 0x1047f, stride: 1 }] }
+let shavian_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x10450, hi: 0x1047f, stride: 1 }] }
 
-let siddham_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x11580, hi: 0x115b5, stride: 1 }, Range32 { lo: 0x115b8, hi: 0x115dd, stride: 1 }] }
+let siddham_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x11580, hi: 0x115b5, stride: 1 }, Range32 { lo: 0x115b8, hi: 0x115dd, stride: 1 }] }
 
-let sidetic_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x10940, hi: 0x10959, stride: 1 }] }
+let sidetic_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x10940, hi: 0x10959, stride: 1 }] }
 
-let sign_writing_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x1d800, hi: 0x1da8b, stride: 1 }, Range32 { lo: 0x1da9b, hi: 0x1da9f, stride: 1 }, Range32 { lo: 0x1daa1, hi: 0x1daaf, stride: 1 }] }
+let sign_writing_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x1d800, hi: 0x1da8b, stride: 1 }, Range32 { lo: 0x1da9b, hi: 0x1da9f, stride: 1 }, Range32 { lo: 0x1daa1, hi: 0x1daaf, stride: 1 }] }
 
 let sinhala_inner = &RangeTable { r16: [
     Range16 { lo: 0x0d81, hi: 0x0d83, stride: 1 },
@@ -6341,15 +6341,15 @@ let sinhala_inner = &RangeTable { r16: [
     Range16 { lo: 0x0de6, hi: 0x0def, stride: 1 }, Range16 { lo: 0x0df2, hi: 0x0df4, stride: 1 }
 ], r32: [Range32 { lo: 0x111e1, hi: 0x111f4, stride: 1 }] }
 
-let sogdian_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x10f30, hi: 0x10f59, stride: 1 }] }
+let sogdian_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x10f30, hi: 0x10f59, stride: 1 }] }
 
-let sora_sompeng_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x110d0, hi: 0x110e8, stride: 1 }, Range32 { lo: 0x110f0, hi: 0x110f9, stride: 1 }] }
+let sora_sompeng_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x110d0, hi: 0x110e8, stride: 1 }, Range32 { lo: 0x110f0, hi: 0x110f9, stride: 1 }] }
 
-let soyombo_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x11a50, hi: 0x11aa2, stride: 1 }] }
+let soyombo_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x11a50, hi: 0x11aa2, stride: 1 }] }
 
 let sundanese_inner = &RangeTable { r16: [Range16 { lo: 0x1b80, hi: 0x1bbf, stride: 1 }, Range16 { lo: 0x1cc0, hi: 0x1cc7, stride: 1 }] }
 
-let sunuwar_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x11bc0, hi: 0x11be1, stride: 1 }, Range32 { lo: 0x11bf0, hi: 0x11bf9, stride: 1 }] }
+let sunuwar_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x11bc0, hi: 0x11be1, stride: 1 }, Range32 { lo: 0x11bf0, hi: 0x11bf9, stride: 1 }] }
 
 let syloti_nagri_inner = &RangeTable { r16: [Range16 { lo: 0xa800, hi: 0xa82c, stride: 1 }] }
 
@@ -6370,9 +6370,9 @@ let tai_tham_inner = &RangeTable { r16: [
 
 let tai_viet_inner = &RangeTable { r16: [Range16 { lo: 0xaa80, hi: 0xaac2, stride: 1 }, Range16 { lo: 0xaadb, hi: 0xaadf, stride: 1 }] }
 
-let tai_yo_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x1e6c0, hi: 0x1e6de, stride: 1 }, Range32 { lo: 0x1e6e0, hi: 0x1e6f5, stride: 1 }, Range32 { lo: 0x1e6fe, hi: 0x1e6ff, stride: 1 }] }
+let tai_yo_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x1e6c0, hi: 0x1e6de, stride: 1 }, Range32 { lo: 0x1e6e0, hi: 0x1e6f5, stride: 1 }, Range32 { lo: 0x1e6fe, hi: 0x1e6ff, stride: 1 }] }
 
-let takri_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x11680, hi: 0x116b9, stride: 1 }, Range32 { lo: 0x116c0, hi: 0x116c9, stride: 1 }] }
+let takri_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x11680, hi: 0x116b9, stride: 1 }, Range32 { lo: 0x116c0, hi: 0x116c9, stride: 1 }] }
 
 let tamil_inner = &RangeTable { r16: [
     Range16 { lo: 0x0b82, hi: 0x0b83, stride: 1 },
@@ -6391,9 +6391,9 @@ let tamil_inner = &RangeTable { r16: [
     Range16 { lo: 0x0bd0, hi: 0x0bd7, stride: 7 }, Range16 { lo: 0x0be6, hi: 0x0bfa, stride: 1 }
 ], r32: [Range32 { lo: 0x11fc0, hi: 0x11ff1, stride: 1 }, Range32 { lo: 0x11fff, hi: 0x11fff, stride: 1 }] }
 
-let tangsa_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x16a70, hi: 0x16abe, stride: 1 }, Range32 { lo: 0x16ac0, hi: 0x16ac9, stride: 1 }] }
+let tangsa_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x16a70, hi: 0x16abe, stride: 1 }, Range32 { lo: 0x16ac0, hi: 0x16ac9, stride: 1 }] }
 
-let tangut_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x16fe0, hi: 0x17000, stride: 32 }, Range32 { lo: 0x17001, hi: 0x18aff, stride: 1 }, Range32 { lo: 0x18d00, hi: 0x18d1e, stride: 1 }, Range32 { lo: 0x18d80, hi: 0x18df2, stride: 1 }] }
+let tangut_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x16fe0, hi: 0x17000, stride: 32 }, Range32 { lo: 0x17001, hi: 0x18aff, stride: 1 }, Range32 { lo: 0x18d00, hi: 0x18d1e, stride: 1 }, Range32 { lo: 0x18d80, hi: 0x18df2, stride: 1 }] }
 
 let telugu_inner = &RangeTable { r16: [
     Range16 { lo: 0x0c00, hi: 0x0c0c, stride: 1 },
@@ -6425,15 +6425,15 @@ let tibetan_inner = &RangeTable { r16: [
 
 let tifinagh_inner = &RangeTable { r16: [Range16 { lo: 0x2d30, hi: 0x2d67, stride: 1 }, Range16 { lo: 0x2d6f, hi: 0x2d70, stride: 1 }, Range16 { lo: 0x2d7f, hi: 0x2d7f, stride: 1 }] }
 
-let tirhuta_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x11480, hi: 0x114c7, stride: 1 }, Range32 { lo: 0x114d0, hi: 0x114d9, stride: 1 }] }
+let tirhuta_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x11480, hi: 0x114c7, stride: 1 }, Range32 { lo: 0x114d0, hi: 0x114d9, stride: 1 }] }
 
-let todhri_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x105c0, hi: 0x105f3, stride: 1 }] }
+let todhri_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x105c0, hi: 0x105f3, stride: 1 }] }
 
-let tolong_siki_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x11db0, hi: 0x11ddb, stride: 1 }, Range32 { lo: 0x11de0, hi: 0x11de9, stride: 1 }] }
+let tolong_siki_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x11db0, hi: 0x11ddb, stride: 1 }, Range32 { lo: 0x11de0, hi: 0x11de9, stride: 1 }] }
 
-let toto_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x1e290, hi: 0x1e2ae, stride: 1 }] }
+let toto_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x1e290, hi: 0x1e2ae, stride: 1 }] }
 
-let tulu_tigalari_inner = &RangeTable { r16: [], r32: [
+let tulu_tigalari_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [
     Range32 { lo: 0x11380, hi: 0x11389, stride: 1 },
     Range32 { lo: 0x1138b, hi: 0x1138e, stride: 3 },
     Range32 { lo: 0x11390, hi: 0x113b5, stride: 1 },
@@ -6445,11 +6445,11 @@ let tulu_tigalari_inner = &RangeTable { r16: [], r32: [
     Range32 { lo: 0x113e1, hi: 0x113e2, stride: 1 }
 ] }
 
-let ugaritic_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x10380, hi: 0x1039d, stride: 1 }, Range32 { lo: 0x1039f, hi: 0x1039f, stride: 1 }] }
+let ugaritic_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x10380, hi: 0x1039d, stride: 1 }, Range32 { lo: 0x1039f, hi: 0x1039f, stride: 1 }] }
 
 let vai_inner = &RangeTable { r16: [Range16 { lo: 0xa500, hi: 0xa62b, stride: 1 }] }
 
-let vithkuqi_inner = &RangeTable { r16: [], r32: [
+let vithkuqi_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [
     Range32 { lo: 0x10570, hi: 0x1057a, stride: 1 },
     Range32 { lo: 0x1057c, hi: 0x1058a, stride: 1 },
     Range32 { lo: 0x1058c, hi: 0x10592, stride: 1 },
@@ -6460,15 +6460,15 @@ let vithkuqi_inner = &RangeTable { r16: [], r32: [
     Range32 { lo: 0x105bb, hi: 0x105bc, stride: 1 }
 ] }
 
-let wancho_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x1e2c0, hi: 0x1e2f9, stride: 1 }, Range32 { lo: 0x1e2ff, hi: 0x1e2ff, stride: 1 }] }
+let wancho_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x1e2c0, hi: 0x1e2f9, stride: 1 }, Range32 { lo: 0x1e2ff, hi: 0x1e2ff, stride: 1 }] }
 
-let warang_citi_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x118a0, hi: 0x118f2, stride: 1 }, Range32 { lo: 0x118ff, hi: 0x118ff, stride: 1 }] }
+let warang_citi_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x118a0, hi: 0x118f2, stride: 1 }, Range32 { lo: 0x118ff, hi: 0x118ff, stride: 1 }] }
 
-let yezidi_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x10e80, hi: 0x10ea9, stride: 1 }, Range32 { lo: 0x10eab, hi: 0x10ead, stride: 1 }, Range32 { lo: 0x10eb0, hi: 0x10eb1, stride: 1 }] }
+let yezidi_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x10e80, hi: 0x10ea9, stride: 1 }, Range32 { lo: 0x10eab, hi: 0x10ead, stride: 1 }, Range32 { lo: 0x10eb0, hi: 0x10eb1, stride: 1 }] }
 
 let yi_inner = &RangeTable { r16: [Range16 { lo: 0xa000, hi: 0xa48c, stride: 1 }, Range16 { lo: 0xa490, hi: 0xa4c6, stride: 1 }] }
 
-let zanabazar_square_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x11a00, hi: 0x11a47, stride: 1 }] }
+let zanabazar_square_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x11a00, hi: 0x11a47, stride: 1 }] }
 
 export let adlam = adlam_inner
 
@@ -6819,7 +6819,7 @@ export let yi = yi_inner
 export let zanabazar_square = zanabazar_square_inner
 
 // properties is the set of Unicode property tables.
-export let properties = {
+export let properties: {string: &RangeTable} = {
     "ASCII_Hex_Digit": ascii_hex_digit,
     "Bidi_Control": bidi_control,
     "Dash": dash,
@@ -7714,7 +7714,7 @@ let quotation_mark_inner = &RangeTable { r16: [
 
 let radical_inner = &RangeTable { r16: [Range16 { lo: 0x2e80, hi: 0x2e99, stride: 1 }, Range16 { lo: 0x2e9b, hi: 0x2ef3, stride: 1 }, Range16 { lo: 0x2f00, hi: 0x2fd5, stride: 1 }] }
 
-let regional_indicator_inner = &RangeTable { r16: [], r32: [Range32 { lo: 0x1f1e6, hi: 0x1f1ff, stride: 1 }] }
+let regional_indicator_inner = &RangeTable { r16: ([Range16])::with_length(0), r32: [Range32 { lo: 0x1f1e6, hi: 0x1f1ff, stride: 1 }] }
 
 let sentence_terminal_inner = &RangeTable { r16: [
     Range16 { lo: 0x0021, hi: 0x002e, stride: 13 },
@@ -8434,7 +8434,7 @@ let case_orbit: [FoldPair] = [
 // code points outside the category that are equivalent under
 // simple case folding to code points inside the category.
 // If there is no entry for a category name, there are no such points.
-export let fold_category = { "L": fold_l, "Ll": fold_ll, "Lt": fold_lt, "Lu": fold_lu, "M": fold_m, "Mn": fold_mn }
+export let fold_category: {string: &RangeTable} = { "L": fold_l, "Ll": fold_ll, "Lt": fold_lt, "Lu": fold_lu, "M": fold_m, "Mn": fold_mn }
 
 let fold_l = &RangeTable { r16: [Range16 { lo: 0x0345, hi: 0x0345, stride: 1 }] }
 
@@ -8706,7 +8706,7 @@ let fold_mn = &RangeTable { r16: [Range16 { lo: 0x0399, hi: 0x03b9, stride: 32 }
 // code points outside the script that are equivalent under
 // simple case folding to code points inside the script.
 // If there is no entry for a script name, there are no such points.
-export let fold_script = { "Common": fold_common, "Greek": fold_greek, "Inherited": fold_inherited }
+export let fold_script: {string: &RangeTable} = { "Common": fold_common, "Greek": fold_greek, "Inherited": fold_inherited }
 
 let fold_common = &RangeTable { r16: [Range16 { lo: 0x039c, hi: 0x03bc, stride: 32 }] }
 

@@ -74,7 +74,7 @@ function eval_args(mutable args: [any]...) -> string {
 }
 
 // func_map maps command names to functions that render their inputs safe.
-let func_map = {
+let func_map: template::FuncMap = {
     "_html_template_attrescaper": attr_escaper,
     "_html_template_commentescaper": comment_escaper,
     "_html_template_cssescaper": css_escaper,
@@ -366,11 +366,11 @@ function ensure_pipeline_contains(mutable p: &parse::PipeNode, mutable s: [strin
 
 // predefined_escapers contains template predefined escapers that are equivalent
 // to some contextual escapers. Keep in sync with equivEscapers.
-let predefined_escapers = { "html": true, "urlquery": true }
+let predefined_escapers: {string: boolean} = { "html": true, "urlquery": true }
 
 // equiv_escapers matches contextual escapers to equivalent predefined
 // template escapers.
-let equiv_escapers = {
+let equiv_escapers: {string: string} = {
     "_html_template_attrescaper": "html",
     "_html_template_htmlescaper": "html",
     "_html_template_rcdataescaper": "html",
@@ -397,7 +397,7 @@ function normalize_esc_fn(e: string) -> string {
 
 // redundantFuncs[a][b] implies that funcMap[b](funcMap[a](x)) == funcMap[a](x)
 // for all x.
-let redundant_funcs = {
+let redundant_funcs: {string: {string: boolean}} = {
     "_html_template_commentescaper": { "_html_template_attrescaper": true, "_html_template_htmlescaper": true },
     "_html_template_cssescaper": { "_html_template_attrescaper": true },
     "_html_template_jsregexpescaper": { "_html_template_attrescaper": true },
@@ -596,8 +596,8 @@ function (mutable e: &Escaper).escape_list_conditionally(mutable c: Context, n: 
 
 // Escaper.escape_template escapes a {{template}} call node.
 function (mutable e: &Escaper).escape_template(mutable c: Context, n: &parse::TemplateNode) -> Context {
-    let mutable name: string = ""
-    (c, name) = e.escape_tree(c, n, n.name, n.line)
+    let (_re_0_0, name) = e.escape_tree(c, n, n.name, n.line)
+    c = _re_0_0
     if name != n.name {
         e.edit_template_node(n, name)
     }

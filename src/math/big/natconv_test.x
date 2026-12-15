@@ -51,15 +51,15 @@ function itoa(x: Nat, base: integer) -> [byte] {
 //x:linkname str_tests math/big.strTests
 let str_tests: [struct { x: Nat, b: integer, s: string }] = [
     struct { x: Nat, b: integer, s: string } { x: nil, b: 2, s: "0" },
-    struct { x: Nat, b: integer, s: string } { x: [1], b: 2, s: "1" },
-    struct { x: Nat, b: integer, s: string } { x: [0xc5], b: 2, s: "11000101" },
-    struct { x: Nat, b: integer, s: string } { x: [0o3271], b: 8, s: "3271" },
-    struct { x: Nat, b: integer, s: string } { x: [10], b: 10, s: "10" },
-    struct { x: Nat, b: integer, s: string } { x: [1234567890], b: 10, s: "1234567890" },
-    struct { x: Nat, b: integer, s: string } { x: [0xdeadbeef], b: 16, s: "deadbeef" },
-    struct { x: Nat, b: integer, s: string } { x: [0x229be7], b: 17, s: "1a2b3c" },
-    struct { x: Nat, b: integer, s: string } { x: [0x309663e6], b: 32, s: "o9cov6" },
-    struct { x: Nat, b: integer, s: string } { x: [0x309663e6], b: 62, s: "TakXI" }
+    struct { x: Nat, b: integer, s: string } { x: Nat { 1 }, b: 2, s: "1" },
+    struct { x: Nat, b: integer, s: string } { x: Nat { 0xc5 }, b: 2, s: "11000101" },
+    struct { x: Nat, b: integer, s: string } { x: Nat { 0o3271 }, b: 8, s: "3271" },
+    struct { x: Nat, b: integer, s: string } { x: Nat { 10 }, b: 10, s: "10" },
+    struct { x: Nat, b: integer, s: string } { x: Nat { 1234567890 }, b: 10, s: "1234567890" },
+    struct { x: Nat, b: integer, s: string } { x: Nat { 0xdeadbeef }, b: 16, s: "deadbeef" },
+    struct { x: Nat, b: integer, s: string } { x: Nat { 0x229be7 }, b: 17, s: "1a2b3c" },
+    struct { x: Nat, b: integer, s: string } { x: Nat { 0x309663e6 }, b: 32, s: "o9cov6" },
+    struct { x: Nat, b: integer, s: string } { x: Nat { 0x309663e6 }, b: 62, s: "TakXI" }
 ]
 
 //x:linkname test_string math/big.TestString
@@ -79,7 +79,7 @@ export function test_string(mutable t: &testing::T) {
         if s != a.s {
             t.errorf("string%+v\n\tgot s = %s; want %s", a, s, a.s)
         }
-        let (x, b, _, err) = (nil as Nat).scan(strings::new_reader(a.s), a.b, false)
+        let (x, b, _, err) = (nil as Nat).scan_inner(strings::new_reader(a.s), a.b, false)
         if x.cmp(a.x) != 0 {
             t.errorf("scan%+v\n\tgot z = %v; want %v", a, x, a.x)
         }
@@ -376,7 +376,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "123_.",
     base: 0,
     frac: true,
-    x: [123],
+    x: Nat { 123 },
     b: 10,
     count: 0,
     err: err_inval_sep,
@@ -385,7 +385,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "._123",
     base: 0,
     frac: true,
-    x: [123],
+    x: Nat { 123 },
     b: 10,
     count: -3,
     err: err_inval_sep,
@@ -394,7 +394,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "0b__1000",
     base: 0,
     frac: false,
-    x: [0x8],
+    x: Nat { 0x8 },
     b: 2,
     count: 4,
     err: err_inval_sep,
@@ -403,7 +403,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "0o60___0",
     base: 0,
     frac: false,
-    x: [0o600],
+    x: Nat { 0o600 },
     b: 8,
     count: 3,
     err: err_inval_sep,
@@ -412,7 +412,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "0466_",
     base: 0,
     frac: false,
-    x: [0o466],
+    x: Nat { 0o466 },
     b: 8,
     count: 3,
     err: err_inval_sep,
@@ -421,7 +421,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "01234567_8",
     base: 0,
     frac: false,
-    x: [0o1234567],
+    x: Nat { 0o1234567 },
     b: 8,
     count: 7,
     err: err_inval_sep,
@@ -430,7 +430,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "1_.",
     base: 0,
     frac: true,
-    x: [1],
+    x: Nat { 1 },
     b: 10,
     count: 0,
     err: err_inval_sep,
@@ -439,7 +439,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "0._1",
     base: 0,
     frac: true,
-    x: [1],
+    x: Nat { 1 },
     b: 10,
     count: -1,
     err: err_inval_sep,
@@ -448,7 +448,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "2.7_",
     base: 0,
     frac: true,
-    x: [27],
+    x: Nat { 27 },
     b: 10,
     count: -1,
     err: err_inval_sep,
@@ -457,7 +457,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "0x1.0_",
     base: 0,
     frac: true,
-    x: [0x10],
+    x: Nat { 0x10 },
     b: 16,
     count: -1,
     err: err_inval_sep,
@@ -475,7 +475,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "1__0",
     base: 10,
     frac: false,
-    x: [1],
+    x: Nat { 1 },
     b: 10,
     count: 1,
     err: nil,
@@ -493,7 +493,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "xy_z_",
     base: 36,
     frac: false,
-    x: [33 * 36 + 34],
+    x: Nat { 33 * 36 + 34 },
     b: 36,
     count: 2,
     err: nil,
@@ -529,7 +529,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "1",
     base: 0,
     frac: false,
-    x: [1],
+    x: Nat { 1 },
     b: 10,
     count: 1,
     err: nil,
@@ -538,7 +538,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "1",
     base: 10,
     frac: false,
-    x: [1],
+    x: Nat { 1 },
     b: 10,
     count: 1,
     err: nil,
@@ -565,7 +565,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "0b1",
     base: 0,
     frac: false,
-    x: [1],
+    x: Nat { 1 },
     b: 2,
     count: 1,
     err: nil,
@@ -574,7 +574,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "0B11000101",
     base: 0,
     frac: false,
-    x: [0xc5],
+    x: Nat { 0xc5 },
     b: 2,
     count: 8,
     err: nil,
@@ -583,7 +583,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "0B110001012",
     base: 0,
     frac: false,
-    x: [0xc5],
+    x: Nat { 0xc5 },
     b: 2,
     count: 8,
     err: nil,
@@ -592,7 +592,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "07",
     base: 0,
     frac: false,
-    x: [7],
+    x: Nat { 7 },
     b: 8,
     count: 1,
     err: nil,
@@ -610,7 +610,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "08",
     base: 10,
     frac: false,
-    x: [8],
+    x: Nat { 8 },
     b: 10,
     count: 2,
     err: nil,
@@ -619,7 +619,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "018",
     base: 0,
     frac: false,
-    x: [1],
+    x: Nat { 1 },
     b: 8,
     count: 1,
     err: nil,
@@ -628,7 +628,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "0o7",
     base: 0,
     frac: false,
-    x: [7],
+    x: Nat { 7 },
     b: 8,
     count: 1,
     err: nil,
@@ -637,7 +637,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "0o18",
     base: 0,
     frac: false,
-    x: [1],
+    x: Nat { 1 },
     b: 8,
     count: 1,
     err: nil,
@@ -646,7 +646,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "0O17",
     base: 0,
     frac: false,
-    x: [0o17],
+    x: Nat { 0o17 },
     b: 8,
     count: 2,
     err: nil,
@@ -655,7 +655,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "03271",
     base: 0,
     frac: false,
-    x: [0o3271],
+    x: Nat { 0o3271 },
     b: 8,
     count: 4,
     err: nil,
@@ -664,7 +664,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "10ab",
     base: 0,
     frac: false,
-    x: [10],
+    x: Nat { 10 },
     b: 10,
     count: 2,
     err: nil,
@@ -673,7 +673,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "1234567890",
     base: 0,
     frac: false,
-    x: [1234567890],
+    x: Nat { 1234567890 },
     b: 10,
     count: 10,
     err: nil,
@@ -682,7 +682,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "A",
     base: 36,
     frac: false,
-    x: [10],
+    x: Nat { 10 },
     b: 36,
     count: 1,
     err: nil,
@@ -691,7 +691,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "A",
     base: 37,
     frac: false,
-    x: [36],
+    x: Nat { 36 },
     b: 37,
     count: 1,
     err: nil,
@@ -700,7 +700,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "xyz",
     base: 36,
     frac: false,
-    x: [(33 * 36 + 34) * 36 + 35],
+    x: Nat { (33 * 36 + 34) * 36 + 35 },
     b: 36,
     count: 3,
     err: nil,
@@ -709,7 +709,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "XYZ?",
     base: 36,
     frac: false,
-    x: [(33 * 36 + 34) * 36 + 35],
+    x: Nat { (33 * 36 + 34) * 36 + 35 },
     b: 36,
     count: 3,
     err: nil,
@@ -718,7 +718,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "XYZ?",
     base: 62,
     frac: false,
-    x: [(59 * 62 + 60) * 62 + 61],
+    x: Nat { (59 * 62 + 60) * 62 + 61 },
     b: 62,
     count: 3,
     err: nil,
@@ -736,7 +736,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "0xdeadbeef",
     base: 0,
     frac: false,
-    x: [0xdeadbeef],
+    x: Nat { 0xdeadbeef },
     b: 16,
     count: 8,
     err: nil,
@@ -745,7 +745,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "0XDEADBEEF",
     base: 0,
     frac: false,
-    x: [0xdeadbeef],
+    x: Nat { 0xdeadbeef },
     b: 16,
     count: 8,
     err: nil,
@@ -772,7 +772,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "0.1.2",
     base: 10,
     frac: true,
-    x: [1],
+    x: Nat { 1 },
     b: 10,
     count: -1,
     err: nil,
@@ -790,7 +790,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "12.3",
     base: 10,
     frac: true,
-    x: [123],
+    x: Nat { 123 },
     b: 10,
     count: -1,
     err: nil,
@@ -799,7 +799,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "012.345",
     base: 10,
     frac: true,
-    x: [12345],
+    x: Nat { 12345 },
     b: 10,
     count: -3,
     err: nil,
@@ -808,7 +808,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "0.1",
     base: 0,
     frac: true,
-    x: [1],
+    x: Nat { 1 },
     b: 10,
     count: -1,
     err: nil,
@@ -817,7 +817,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "0.1",
     base: 2,
     frac: true,
-    x: [1],
+    x: Nat { 1 },
     b: 2,
     count: -1,
     err: nil,
@@ -826,7 +826,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "0.12",
     base: 2,
     frac: true,
-    x: [1],
+    x: Nat { 1 },
     b: 2,
     count: -1,
     err: nil,
@@ -835,7 +835,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "0b0.1",
     base: 0,
     frac: true,
-    x: [1],
+    x: Nat { 1 },
     b: 2,
     count: -1,
     err: nil,
@@ -844,7 +844,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "0B0.12",
     base: 0,
     frac: true,
-    x: [1],
+    x: Nat { 1 },
     b: 2,
     count: -1,
     err: nil,
@@ -853,7 +853,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "0o0.7",
     base: 0,
     frac: true,
-    x: [7],
+    x: Nat { 7 },
     b: 8,
     count: -1,
     err: nil,
@@ -862,7 +862,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "0O0.78",
     base: 0,
     frac: true,
-    x: [7],
+    x: Nat { 7 },
     b: 8,
     count: -1,
     err: nil,
@@ -871,7 +871,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "0xdead.beef",
     base: 0,
     frac: true,
-    x: [0xdeadbeef],
+    x: Nat { 0xdeadbeef },
     b: 16,
     count: -4,
     err: nil,
@@ -880,7 +880,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "1_000",
     base: 0,
     frac: false,
-    x: [1000],
+    x: Nat { 1000 },
     b: 10,
     count: 4,
     err: nil,
@@ -889,7 +889,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "0_466",
     base: 0,
     frac: false,
-    x: [0o466],
+    x: Nat { 0o466 },
     b: 8,
     count: 3,
     err: nil,
@@ -898,7 +898,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "0o_600",
     base: 0,
     frac: false,
-    x: [0o600],
+    x: Nat { 0o600 },
     b: 8,
     count: 3,
     err: nil,
@@ -907,7 +907,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "0x_f0_0d",
     base: 0,
     frac: false,
-    x: [0xf00d],
+    x: Nat { 0xf00d },
     b: 16,
     count: 4,
     err: nil,
@@ -916,7 +916,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "0b1000_0001",
     base: 0,
     frac: false,
-    x: [0x81],
+    x: Nat { 0x81 },
     b: 2,
     count: 8,
     err: nil,
@@ -925,7 +925,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "1_000.000_1",
     base: 0,
     frac: true,
-    x: [10000001],
+    x: Nat { 10000001 },
     b: 10,
     count: -4,
     err: nil,
@@ -934,7 +934,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "0x_f00d.1e",
     base: 0,
     frac: true,
-    x: [0xf00d1e],
+    x: Nat { 0xf00d1e },
     b: 16,
     count: -2,
     err: nil,
@@ -943,7 +943,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "0x_f00d.1E2",
     base: 0,
     frac: true,
-    x: [0xf00d1e2],
+    x: Nat { 0xf00d1e2 },
     b: 16,
     count: -3,
     err: nil,
@@ -952,7 +952,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
     s: "0x_f00d.1eg",
     base: 0,
     frac: true,
-    x: [0xf00d1e],
+    x: Nat { 0xf00d1e },
     b: 16,
     count: -2,
     err: nil,
@@ -963,7 +963,7 @@ let nat_scan_tests: [struct { s: string, base: integer, frac: boolean, x: Nat, b
 export function test_scan_base(mutable t: &testing::T) {
     for a in nat_scan_tests {
         let mutable r = strings::new_reader(a.s)
-        let (x, b, count, mutable err) = (nil as Nat).scan(r, a.base, a.frac)
+        let (x, b, count, mutable err) = (nil as Nat).scan_inner(r, a.base, a.frac)
         if err != a.err {
             t.errorf("scan%+v\n\tgot error = %v; want %v", a, err, a.err)
         }
@@ -976,8 +976,8 @@ export function test_scan_base(mutable t: &testing::T) {
         if count != a.count {
             t.errorf("scan%+v\n\tgot count = %d; want %d", a, count, a.count)
         }
-        let mutable next: int32 = '\0'
-        (next, _, err) = r.read_rune()
+        let (mutable next, _, _re_0_2) = r.read_rune()
+        err = _re_0_2
         if err == io::eof {
             next = 0
             err = nil
@@ -994,7 +994,7 @@ let pi = "3" + "1415926535897932384626433832795028841971693993751058209749445923
 // Test case for BenchmarkScanPi.
 export function test_scan_pi(mutable t: &testing::T) {
     let x: Nat = nil
-    let (z, _, _, err) = x.scan(strings::new_reader(pi), 10, false)
+    let (z, _, _, err) = x.scan_inner(strings::new_reader(pi), 10, false)
     if err != nil {
         t.errorf("scanning pi: %s", err)
     }
@@ -1035,7 +1035,7 @@ export function benchmark_scan_pi(b: &testing::B) {
         let mutable i = 0
         while i < b.n {
             let x: Nat = nil
-            x.scan(strings::new_reader(pi), 10, false)
+            x.scan_inner(strings::new_reader(pi), 10, false)
             i += 1
         }
     }
@@ -1044,7 +1044,7 @@ export function benchmark_scan_pi(b: &testing::B) {
 //x:linkname benchmark_string_pi_parallel math/big.BenchmarkStringPiParallel
 export function benchmark_string_pi_parallel(mutable b: &testing::B) {
     let mutable x: Nat = nil
-    (x, _, _, _) = x.scan(strings::new_reader(pi), 0, false)
+    (x, _, _, _) = x.scan_inner(strings::new_reader(pi), 0, false)
     if x.utoa(10) as string != pi {
         panic("benchmark incorrect: conversion failed")
     }
@@ -1060,8 +1060,8 @@ export function benchmark_scan(mutable b: &testing::B) {
     let mutable stk = get_stack()
     defer stk.free()
     const X = 9
-    for base in [2, 8, 10, 16] {
-        for y in [10, 100, 1000, 10000, 100000] {
+    for base in (([integer]) { 2, 8, 10, 16 }) {
+        for y in (([Word]) { 10, 100, 1000, 10000, 100000 }) {
             if is_race_builder and y > 1000 {
                 continue
             }
@@ -1080,7 +1080,7 @@ export function benchmark_scan(mutable b: &testing::B) {
                 {
                     let mutable i = 0
                     while i < b.n {
-                        z.scan(bytes::new_reader(s), base, false)
+                        z.scan_inner(bytes::new_reader(s), base, false)
                         i += 1
                     }
                 }
@@ -1094,8 +1094,8 @@ export function benchmark_string(mutable b: &testing::B) {
     let mutable stk = get_stack()
     defer stk.free()
     const X = 10
-    for base in [2, 8, 10, 16] {
-        for y in [10, 100, 1000, 10000, 100000] {
+    for base in (([integer]) { 2, 8, 10, 16 }) {
+        for y in (([Word]) { 10, 100, 1000, 10000, 100000 }) {
             if is_race_builder and y > 1000 {
                 continue
             }
@@ -1120,15 +1120,16 @@ export function benchmark_string(mutable b: &testing::B) {
 //x:linkname benchmark_leaf_size math/big.BenchmarkLeafSize
 export function benchmark_leaf_size(mutable b: &testing::B) {
     {
-        let mutable n = 0
-        while n <= 16 {
+        let mutable n_iter_1 = 0
+        while n_iter_1 <= 16 {
+            let mutable n = n_iter_1
             b.run(fmt::sprint(n), function(b: &testing::B) {
                 leaf_size_helper(b, 10, n)
             })
-            n += 1
+            n_iter_1 += 1
         }
     }
-    for n in [32, 64] {
+    for n in (([integer]) { 32, 64 }) {
         b.run(fmt::sprint(n), function(b: &testing::B) {
             leaf_size_helper(b, 10, n)
         })

@@ -35,8 +35,8 @@ function get_cc_and_ccflags(mutable t: &testing::T, env: [string]) -> (string, [
     let cc = strings::trim_space(ccb as string)
     cmd = testenv::command(t, go_tool, "env", "GOGCCFLAGS")
     cmd.env = env
-    let mutable cflagsb: [byte] = nil
-    (cflagsb, err) = cmd.output()
+    let (cflagsb, _re_0_1) = cmd.output()
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -96,7 +96,7 @@ export function test_sections_with_same_name(mutable t: &testing::T) {
             t.fatal(err)
         }
     }
-    for s in [asm_file, asm_obj] {
+    for s in (([string]) { asm_file, asm_obj }) {
         {
             let err = os::remove(s)
             if err != nil {
@@ -145,8 +145,8 @@ export function test_minus_r_syms_with_same_name(mutable t: &testing::T) {
         }
     }
     let (cc, cflags) = get_cc_and_ccflags(t, env)
-    let mutable objs: [string] = []
-    let mutable csrcs: [string] = []
+    let mutable objs = ([string])::with_length(0)
+    let mutable csrcs = ([string])::with_length(0)
     for (i, content) in c_sources35779 {
         let csrc_file = filepath::join(dir, fmt::sprintf("x%d.c", i))
         csrcs = csrcs.appending(csrc_file)
@@ -406,8 +406,8 @@ export function test_pie_size(mutable t: &testing::T) {
                 t.fatal(err)
             }
             defer elfexe.close()
-            let mutable elfpie: &elf::File = nil
-            (elfpie, err) = elf::open(binpie)
+            let (mutable elfpie, _re_1_1) = elf::open(binpie)
+            err = _re_1_1
             if err != nil {
                 t.fatal(err)
             }
@@ -632,7 +632,7 @@ function test_flag_d_error(mutable t: &testing::T, data_addr: string, round_quan
 }
 
 export function test_elf_headers_sorted(mutable t: &testing::T) {
-    for buildmode in ["exe", "pie"] {
+    for buildmode in (([string]) { "exe", "pie" }) {
         t.run(buildmode, function(t: &testing::T) {
             test_elf_headers_sorted_inner(t, buildmode)
         })
@@ -731,8 +731,8 @@ function test_elf_headers_sorted_inner(mutable t: &testing::T, buildmode: string
             }
         }
     }
-    let mutable ef: &elf::File = nil
-    (ef, err) = elf::new_file(f)
+    let (mutable ef, _re_2_1) = elf::new_file(f)
+    err = _re_2_1
     if err != nil {
         t.fatal(err)
     }

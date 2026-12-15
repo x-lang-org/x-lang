@@ -91,12 +91,12 @@ let mutable private_key_cache: fips140cache::Cache<byte, ed25519::PrivateKey>
 // crypto.SHA512 directly to select plain Ed25519 or Ed25519ph, respectively.
 export function (mutable priv: PrivateKey).sign(rand: io::Reader, message: [byte], opts: crypto::SignerOpts) -> ([byte], Error) {
     let mutable err: Error = nil
-    let mutable k: &ed25519::PrivateKey = nil
-    (k, err) = private_key_cache.get(&priv[0], function() -> (&ed25519::PrivateKey, Error) {
+    let (k, _re_0_1) = private_key_cache.get(&priv[0], function() -> (&ed25519::PrivateKey, Error) {
         return ed25519::new_private_key(priv)
     }, function(mutable k: &ed25519::PrivateKey) -> boolean {
         return subtle::constant_time_compare(priv, k.bytes()) == 1
     })
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
@@ -112,13 +112,13 @@ export function (mutable priv: PrivateKey).sign(rand: io::Reader, message: [byte
         hash == crypto::SHA512 => {
             return ed25519::sign_ph(k, message, context)
         }
-        hash == 0 as crypto::Hash and context != "" => {
+        hash == (0 as crypto::Hash) and context != "" => {
             if fips140only::enforced() {
                 return (nil, errors::new("crypto/ed25519: use of Ed25519ctx is not allowed in FIPS 140-only mode"))
             }
             return ed25519::sign_ctx(k, message, context)
         }
-        hash == 0 as crypto::Hash => {
+        hash == (0 as crypto::Hash) => {
             return (ed25519::sign(k, message), nil)
         }
         _ => {
@@ -253,13 +253,13 @@ export function verify_with_options(public_key: PublicKey, message: [byte], sig:
         opts.hash == crypto::SHA512 => {
             return ed25519::verify_ph(k, message, sig, opts.context)
         }
-        opts.hash == 0 as crypto::Hash and opts.context != "" => {
+        opts.hash == (0 as crypto::Hash) and opts.context != "" => {
             if fips140only::enforced() {
                 return errors::new("crypto/ed25519: use of Ed25519ctx is not allowed in FIPS 140-only mode")
             }
             return ed25519::verify_ctx(k, message, sig, opts.context)
         }
-        opts.hash == 0 as crypto::Hash => {
+        opts.hash == (0 as crypto::Hash) => {
             return ed25519::verify(k, message, sig)
         }
         _ => {

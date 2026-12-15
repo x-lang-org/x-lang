@@ -110,8 +110,8 @@ export function example_cmd_stdin_pipe() {
         defer stdin.close()
         io::write_string(stdin, "values written to stdin are passed to cmd's standard input")
     }() }
-    let mutable out: [byte] = nil
-    (out, err) = cmd.combined_output()
+    let (out, _re_0_1) = cmd.combined_output()
+    err = _re_0_1
     if err != nil {
         log::fatal(err)
     }

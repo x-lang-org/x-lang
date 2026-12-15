@@ -750,7 +750,7 @@ function (z: Nat).div_recursive_step(mutable stk: &Stack, mutable u: Nat, mutabl
         let mark = stk.save()
         let mutable qhatv = stk.nat(3 * n)
         qhatv.clear()
-        qhatv = qhatv.mul(stk, qhat, v[..<s])
+        qhatv = qhatv.mul_inner(stk, qhat, v[..<s])
         {
             let mutable i = 0
             while i < 2 {
@@ -785,7 +785,7 @@ function (z: Nat).div_recursive_step(mutable stk: &Stack, mutable u: Nat, mutabl
     qhat = qhat.norm()
     let mutable qhatv = stk.nat(3 * n)
     qhatv.clear()
-    qhatv = qhatv.mul(stk, qhat, v[..<s])
+    qhatv = qhatv.mul_inner(stk, qhat, v[..<s])
     {
         let mutable i = 0
         while i < 2 {

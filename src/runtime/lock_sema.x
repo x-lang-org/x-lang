@@ -31,13 +31,13 @@ function notewakeup(mutable n: &Note) {
             throw("notewakeup - double wakeup")
         }
         _ => {
-            semawakeup(v as unsafe::Pointer as &M)
+            semawakeup(v as unsafe::Pointer as &M_inner)
         }
     }
 }
 
 function notesleep(mutable n: &Note) {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     if gp != gp.m.g0 {
         throw("notesleep not on g0")
     }
@@ -63,8 +63,8 @@ function notesleep(mutable n: &Note) {
 }
 
 //x:nosplit
-function notetsleep_internal(mutable n: &Note, mutable ns: int64, mutable gp: &G, mutable deadline: int64) -> boolean {
-    gp = getg()
+function notetsleep_internal(mutable n: &Note, mutable ns: int64, mutable gp: &G_inner, mutable deadline: int64) -> boolean {
+    gp = getg_inner()
     if not atomic::casuintptr(&n.key, 0, gp.m as unsafe::Pointer as uintptr) {
         if n.key != LOCKED {
             throw("notetsleep - waitm out of sync")
@@ -85,7 +85,7 @@ function notetsleep_internal(mutable n: &Note, mutable ns: int64, mutable gp: &G
         gp.m.blocked = false
         return true
     }
-    deadline = nanotime() + ns
+    deadline = nanotime_inner() + ns
     loop {
         gp.m.blocked = true
         if *cgo_yield_inner != nil and ns > 10e6 {
@@ -99,7 +99,7 @@ function notetsleep_internal(mutable n: &Note, mutable ns: int64, mutable gp: &G
             asmcgocall(*cgo_yield_inner, nil)
         }
         gp.m.blocked = false
-        ns = deadline - nanotime()
+        ns = deadline - nanotime_inner()
         if ns <= 0 {
             break
         }
@@ -107,7 +107,7 @@ function notetsleep_internal(mutable n: &Note, mutable ns: int64, mutable gp: &G
     loop {
         let v = atomic::loaduintptr(&n.key)
         when v is {
-            gp.m as unsafe::Pointer as uintptr => {
+            ((gp.m as unsafe::Pointer) as uintptr) => {
                 if atomic::casuintptr(&n.key, v, 0) {
                     return false
                 }
@@ -128,7 +128,7 @@ function notetsleep_internal(mutable n: &Note, mutable ns: int64, mutable gp: &G
 }
 
 function notetsleep(n: &Note, ns: int64) -> boolean {
-    let gp = getg()
+    let gp = getg_inner()
     if gp != gp.m.g0 {
         throw("notetsleep not on g0")
     }
@@ -139,19 +139,19 @@ function notetsleep(n: &Note, ns: int64) -> boolean {
 // same as runtime·notetsleep, but called on user g (not g0)
 // calls only nosplit functions between entersyscallblock/exitsyscall.
 function notetsleepg(n: &Note, ns: int64) -> boolean {
-    let gp = getg()
+    let gp = getg_inner()
     if gp == gp.m.g0 {
         throw("notetsleepg on g0")
     }
     semacreate(gp.m)
     entersyscallblock()
     let ok = notetsleep_internal(n, ns, nil, 0)
-    exitsyscall()
+    exitsyscall_inner()
     return ok
 }
 
 //x:linkname before_idle runtime.beforeIdle
-function before_idle(_: int64, _: int64) -> (&G, boolean) {
+function before_idle(_: int64, _: int64) -> (&G_inner, boolean) {
     return (nil, false)
 }
 

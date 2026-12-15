@@ -16,20 +16,20 @@ import unsafe
 
 //x:linkname prof_insert_lock runtime.profInsertLock
 // prof_insert_lock protects changes to the start of all *bucket linked lists
-let mutable prof_insert_lock: Mutex
+let mutable prof_insert_lock: Mutex_inner
 
 //x:linkname prof_block_lock runtime.profBlockLock
 // prof_block_lock protects the contents of every blockRecord struct
-let mutable prof_block_lock: Mutex
+let mutable prof_block_lock: Mutex_inner
 
 //x:linkname prof_mem_active_lock runtime.profMemActiveLock
 // prof_mem_active_lock protects the active field of every memRecord struct
-let mutable prof_mem_active_lock: Mutex
+let mutable prof_mem_active_lock: Mutex_inner
 
 //x:linkname prof_mem_future_lock runtime.profMemFutureLock
 // prof_mem_future_lock is a set of locks that protect the respective elements
 // of the future array of every memRecord struct
-let mutable prof_mem_future_lock: [Mutex; MemRecord {}.future.length()]
+let mutable prof_mem_future_lock: [Mutex_inner; MemRecord {}.future.length()]
 
 // profile types
 const MEM_PROFILE: BucketType = 1
@@ -69,7 +69,7 @@ type BucketType = integer
 // creation, including its next and allnext links.
 // No heap pointers.
 struct Bucket {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
     next: &Bucket,
     allnext: &Bucket,
     typ: BucketType,
@@ -218,7 +218,7 @@ function (b: &Bucket).bp() -> &BlockRecord {
 function stkbucket(typ: BucketType, size: uintptr, stk: [uintptr], alloc: boolean) -> &Bucket {
     let mutable bh = buckhash.load() as &BuckhashArray
     if bh == nil {
-        lock(&prof_insert_lock)
+        lock_inner(&prof_insert_lock)
         bh = buckhash.load() as &BuckhashArray
         if bh == nil {
             bh = sys_alloc(unsafe::sizeof(BuckhashArray::zero()), &memstats.buckhash_sys, "profiler hash buckets") as &BuckhashArray
@@ -227,7 +227,7 @@ function stkbucket(typ: BucketType, size: uintptr, stk: [uintptr], alloc: boolea
             }
             buckhash.store_no_wb(bh as unsafe::Pointer)
         }
-        unlock(&prof_insert_lock)
+        unlock_inner(&prof_insert_lock)
     }
     let mutable h: uintptr = 0
     for pc in stk {
@@ -253,12 +253,12 @@ function stkbucket(typ: BucketType, size: uintptr, stk: [uintptr], alloc: boolea
     if not alloc {
         return nil
     }
-    lock(&prof_insert_lock)
+    lock_inner(&prof_insert_lock)
     {
         let mutable b = bh[i].load() as &Bucket
         while b != nil {
             if b.typ == typ and b.hash == h and b.size == size and eqslice(b.stk(), stk) {
-                unlock(&prof_insert_lock)
+                unlock_inner(&prof_insert_lock)
                 return b
             }
             b = b.next
@@ -280,7 +280,7 @@ function stkbucket(typ: BucketType, size: uintptr, stk: [uintptr], alloc: boolea
     b.allnext = allnext.load() as &Bucket
     bh[i].store_no_wb(b as unsafe::Pointer)
     allnext.store_no_wb(b as unsafe::Pointer)
-    unlock(&prof_insert_lock)
+    unlock_inner(&prof_insert_lock)
     return b
 }
 
@@ -321,11 +321,11 @@ function m_prof_flush() {
         return
     }
     let index = cycle % (MemRecord {}.future.length() as uint32)
-    lock(&prof_mem_active_lock)
-    lock(&prof_mem_future_lock[index])
+    lock_inner(&prof_mem_active_lock)
+    lock_inner(&prof_mem_future_lock[index])
     m_prof_flush_locked(index)
-    unlock(&prof_mem_future_lock[index])
-    unlock(&prof_mem_active_lock)
+    unlock_inner(&prof_mem_future_lock[index])
+    unlock_inner(&prof_mem_active_lock)
 }
 
 //x:linkname m_prof_flush_locked runtime.mProf_FlushLocked
@@ -357,16 +357,16 @@ function m_prof_flush_locked(index: uint32) {
 function m_prof_post_sweep() {
     let cycle = m_prof_cycle.read() + 1
     let index = cycle % (MemRecord {}.future.length() as uint32)
-    lock(&prof_mem_active_lock)
-    lock(&prof_mem_future_lock[index])
+    lock_inner(&prof_mem_active_lock)
+    lock_inner(&prof_mem_future_lock[index])
     m_prof_flush_locked(index)
-    unlock(&prof_mem_future_lock[index])
-    unlock(&prof_mem_active_lock)
+    unlock_inner(&prof_mem_future_lock[index])
+    unlock_inner(&prof_mem_active_lock)
 }
 
 //x:linkname m_prof_malloc runtime.mProf_Malloc
 // Called by malloc to record a profiled block.
-function m_prof_malloc(mp: &M, p: unsafe::Pointer, size: uintptr) {
+function m_prof_malloc(mp: &M_inner, p: unsafe::Pointer, size: uintptr) {
     if mp.prof_stack == nil {
         return
     }
@@ -375,9 +375,9 @@ function m_prof_malloc(mp: &M, p: unsafe::Pointer, size: uintptr) {
     let mutable b = stkbucket(MEM_PROFILE, size, mp.prof_stack[..<nstk], true)
     let mutable mr = b.mp()
     let mutable mpc = &mr.future[index]
-    lock(&prof_mem_future_lock[index])
+    lock_inner(&prof_mem_future_lock[index])
     mpc.allocs += 1
-    unlock(&prof_mem_future_lock[index])
+    unlock_inner(&prof_mem_future_lock[index])
     systemstack(function() {
         setprofilebucket(p, b)
     })
@@ -389,9 +389,9 @@ function m_prof_free(mutable b: &Bucket) {
     let index = (m_prof_cycle.read() + 1) % (MemRecord {}.future.length() as uint32)
     let mutable mp = b.mp()
     let mutable mpc = &mp.future[index]
-    lock(&prof_mem_future_lock[index])
+    lock_inner(&prof_mem_future_lock[index])
     mpc.frees += 1
-    unlock(&prof_mem_future_lock[index])
+    unlock_inner(&prof_mem_future_lock[index])
 }
 
 let mutable blockprofilerate: uint64
@@ -422,15 +422,16 @@ function blockevent(mutable cycles: int64, skip: integer) {
         cycles = 1
     }
     let rate = atomic::load64(&blockprofilerate) as int64
-    if blocksampled(cycles, rate) {
+    if blocksampled_inner(cycles, rate) {
         saveblockevent(cycles, rate, skip + 1, BLOCK_PROFILE)
     }
 }
 
-// blocksampled returns true for all events where cycles >= rate. Shorter
+//x:linkname blocksampled_inner runtime.blocksampled
+// blocksampled_inner returns true for all events where cycles >= rate. Shorter
 // events have a cycles/rate random chance of returning true.
-function blocksampled(cycles: int64, rate: int64) -> boolean {
-    if rate <= 0 or (rate > cycles and cheaprand64() % rate > cycles) {
+function blocksampled_inner(cycles: int64, rate: int64) -> boolean {
+    if rate <= 0 or (rate > cycles and cheaprand64_inner() % rate > cycles) {
         return false
     }
     return true
@@ -451,8 +452,8 @@ function saveblockevent(cycles: int64, rate: int64, mutable skip: integer, which
         print("requested skip=", skip)
         throw("invalid skip value")
     }
-    let mutable gp = getg()
-    let mutable mp = acquirem()
+    let mutable gp = getg_inner()
+    let mutable mp = acquirem_inner()
     let mutable nstk: integer = 0
     if tracefpunwindoff() or gp.m.has_cgo_on_stack() {
         if gp.m.curg == nil or gp.m.curg == gp {
@@ -472,7 +473,7 @@ function saveblockevent(cycles: int64, rate: int64, mutable skip: integer, which
         }
     }
     save_block_event_stack(cycles, rate, mp.prof_stack[..<nstk], which)
-    releasem(mp)
+    releasem_inner(mp)
 }
 
 //x:linkname fp_traceback_partial_expand runtime.fpTracebackPartialExpand
@@ -557,15 +558,15 @@ struct MLockProfile {
 }
 
 function (prof: &MLockProfile).start() -> int64 {
-    if cheaprandn(G_TRACKING_PERIOD) == 0 {
-        return nanotime()
+    if cheaprandn(G_TRACKING_PERIOD_inner) == 0 {
+        return nanotime_inner()
     }
     return 0
 }
 
 function (mutable prof: &MLockProfile).end(start: int64) {
     if start != 0 {
-        prof.wait_time.add((nanotime() - start) * G_TRACKING_PERIOD)
+        prof.wait_time.add((nanotime_inner() - start) * G_TRACKING_PERIOD_inner)
     }
 }
 
@@ -611,7 +612,7 @@ function (mutable prof: &MLockProfile).capture_stack() {
     }
     prof.have_stack = true
     let mutable nstk: integer = 0
-    let gp = getg()
+    let gp = getg_inner()
     let sp = sys::get_caller_sp()
     let pc = sys::get_caller_pc()
     systemstack(function() {
@@ -629,7 +630,7 @@ function (mutable prof: &MLockProfile).capture_stack() {
 //x:nowritebarrierrec
 function (mutable prof: &MLockProfile).store() {
     {
-        let gp = getg()
+        let gp = getg_inner()
         if gp.m.locks / MUTEX_M_LOCKS_DELTA == 1 and gp.m.m_lock_profile.have_stack {
             prof.store_slow()
         }
@@ -637,7 +638,7 @@ function (mutable prof: &MLockProfile).store() {
 }
 
 function (mutable prof: &MLockProfile).store_slow() {
-    let mp = acquirem()
+    let mp = acquirem_inner()
     prof.disabled = true
     let mutable nstk = debug.profstackdepth as integer
     {
@@ -664,14 +665,14 @@ function (mutable prof: &MLockProfile).store_slow() {
         save_block_event_stack(lost, rate, lost_stk[..], MUTEX_PROFILE)
     }
     prof.disabled = false
-    releasem(mp)
+    releasem_inner(mp)
 }
 
 //x:linkname save_block_event_stack runtime.saveBlockEventStack
 function save_block_event_stack(cycles: int64, rate: int64, stk: [uintptr], which: BucketType) {
     let mutable b = stkbucket(which, 0, stk, true)
     let mutable bp = b.bp()
-    lock(&prof_block_lock)
+    lock_inner(&prof_block_lock)
     if which == BLOCK_PROFILE and cycles < rate {
         bp.count += (rate as float) / (cycles as float)
         bp.cycles += rate
@@ -682,7 +683,7 @@ function save_block_event_stack(cycles: int64, rate: int64, stk: [uintptr], whic
         bp.count += 1
         bp.cycles += cycles
     }
-    unlock(&prof_block_lock)
+    unlock_inner(&prof_block_lock)
 }
 
 let mutable mutexprofilerate: uint64
@@ -708,7 +709,7 @@ function mutexevent(mutable cycles: int64, skip: integer) {
         cycles = 0
     }
     let rate = atomic::load64(&mutexprofilerate) as int64
-    if rate > 0 and cheaprand64() % rate == 0 {
+    if rate > 0 and cheaprand64_inner() % rate == 0 {
         saveblockevent(cycles, rate, skip + 1, MUTEX_PROFILE)
     }
 }
@@ -821,10 +822,10 @@ function mem_profile_internal(size: integer, inuse_zero: boolean, copy_fn: (prof
     let mutable ok: boolean = false
     let cycle = m_prof_cycle.read()
     let index = cycle % (MemRecord {}.future.length() as uint32)
-    lock(&prof_mem_active_lock)
-    lock(&prof_mem_future_lock[index])
+    lock_inner(&prof_mem_active_lock)
+    lock_inner(&prof_mem_future_lock[index])
     m_prof_flush_locked(index)
-    unlock(&prof_mem_future_lock[index])
+    unlock_inner(&prof_mem_future_lock[index])
     let mutable clear = true
     let head = mbuckets.load() as &Bucket
     {
@@ -847,10 +848,10 @@ function mem_profile_internal(size: integer, inuse_zero: boolean, copy_fn: (prof
             while b != nil {
                 let mutable mp = b.mp()
                 for c in 0..<mp.future.length() {
-                    lock(&prof_mem_future_lock[c])
+                    lock_inner(&prof_mem_future_lock[c])
                     mp.active.add(&mp.future[c])
                     mp.future[c] = MemRecordCycle {}
-                    unlock(&prof_mem_future_lock[c])
+                    unlock_inner(&prof_mem_future_lock[c])
                 }
                 if inuse_zero or mp.active.allocs != mp.active.frees {
                     n += 1
@@ -878,7 +879,7 @@ function mem_profile_internal(size: integer, inuse_zero: boolean, copy_fn: (prof
             }
         }
     }
-    unlock(&prof_mem_active_lock)
+    unlock_inner(&prof_mem_active_lock)
     return (n, ok)
 }
 
@@ -888,7 +889,7 @@ function copy_mem_profile_record(mutable dst: &MemProfileRecord, src: profilerec
     dst.free_bytes = src.free_objects * src.object_size
     dst.alloc_objects = src.alloc_objects
     dst.free_objects = src.free_objects
-    if RACEENABLED {
+    if RACEENABLED_inner {
         racewriterangepc((&dst.stack0[0]) as unsafe::Pointer, unsafe::sizeof(dst.stack0), sys::get_caller_pc(), abi::func_pcabi_internal(mem_profile))
     }
     if MSANENABLED {
@@ -910,7 +911,7 @@ function pprof_mem_profile_internal(mutable p: [profilerecord::MemProfileRecord]
 }
 
 function iterate_memprof(fn: (&Bucket, uintptr, &uintptr, uintptr, uintptr, uintptr) -> unit) {
-    lock(&prof_mem_active_lock)
+    lock_inner(&prof_mem_active_lock)
     let head = mbuckets.load() as &Bucket
     {
         let mutable b = head
@@ -920,7 +921,7 @@ function iterate_memprof(fn: (&Bucket, uintptr, &uintptr, uintptr, uintptr, uint
             b = b.allnext
         }
     }
-    unlock(&prof_mem_active_lock)
+    unlock_inner(&prof_mem_active_lock)
 }
 
 // BlockProfileRecord describes blocking events originated
@@ -982,7 +983,7 @@ function expand_frames(mutable p: [BlockProfileRecord]) {
 function block_profile_internal(size: integer, copy_fn: (profilerecord::BlockProfileRecord) -> unit) -> (integer, boolean) {
     let mutable n: integer = 0
     let mutable ok: boolean = false
-    lock(&prof_block_lock)
+    lock_inner(&prof_block_lock)
     let head = bbuckets.load() as &Bucket
     {
         let mutable b = head
@@ -1006,7 +1007,7 @@ function block_profile_internal(size: integer, copy_fn: (profilerecord::BlockPro
             }
         }
     }
-    unlock(&prof_block_lock)
+    unlock_inner(&prof_block_lock)
     return (n, ok)
 }
 
@@ -1017,7 +1018,7 @@ function block_profile_internal(size: integer, copy_fn: (profilerecord::BlockPro
 function copy_block_profile_record(mutable dst: &BlockProfileRecord, src: profilerecord::BlockProfileRecord) {
     dst.count = src.count
     dst.cycles = src.cycles
-    if RACEENABLED {
+    if RACEENABLED_inner {
         racewriterangepc((&dst.stack_record.stack0[0]) as unsafe::Pointer, unsafe::sizeof(dst.stack_record.stack0), sys::get_caller_pc(), abi::func_pcabi_internal(block_profile))
     }
     if MSANENABLED {
@@ -1065,7 +1066,7 @@ export function mutex_profile(mutable p: [BlockProfileRecord]) -> (integer, bool
 function mutex_profile_internal(size: integer, copy_fn: (profilerecord::BlockProfileRecord) -> unit) -> (integer, boolean) {
     let mutable n: integer = 0
     let mutable ok: boolean = false
-    lock(&prof_block_lock)
+    lock_inner(&prof_block_lock)
     let head = xbuckets.load() as &Bucket
     {
         let mutable b = head
@@ -1086,7 +1087,7 @@ function mutex_profile_internal(size: integer, copy_fn: (profilerecord::BlockPro
             }
         }
     }
-    unlock(&prof_block_lock)
+    unlock_inner(&prof_block_lock)
     return (n, ok)
 }
 
@@ -1119,7 +1120,7 @@ export function thread_create_profile(mutable p: [StackRecord]) -> (integer, boo
 function thread_create_profile_internal(size: integer, copy_fn: (profilerecord::StackRecord) -> unit) -> (integer, boolean) {
     let mutable n: integer = 0
     let mutable ok: boolean = false
-    let first = atomic::loadp((&allm) as unsafe::Pointer) as &M
+    let first = atomic::loadp((&allm) as unsafe::Pointer) as &M_inner
     {
         let mutable mp = first
         while mp != nil {
@@ -1224,7 +1225,7 @@ function goroutine_leak_profile_with_labels_concurrent(mutable p: [profilerecord
         return (n, false)
     }
     let mutable offset: integer = 0
-    for_each_g_race(function(gp1: &G) {
+    for_each_g_race(function(gp1: &G_inner) {
         if readgstatus(gp1) & ~(GSCAN as uint32) == GLEAKED {
             systemstack(function() {
                 saveg(~(0 as uintptr), ~(0 as uintptr), gp1, &p[offset], pcbuf)
@@ -1235,7 +1236,7 @@ function goroutine_leak_profile_with_labels_concurrent(mutable p: [profilerecord
             offset += 1
         }
     })
-    if RACEENABLED {
+    if RACEENABLED_inner {
         raceacquire((&label_sync) as unsafe::Pointer)
     }
     return (n, true)
@@ -1247,8 +1248,8 @@ function goroutine_profile_with_labels_concurrent(mutable p: [profilerecord::Sta
     if p.length() == 0 {
         return (gcount(false) as integer, false)
     }
-    semacquire(&goroutine_profile_inner.sema)
-    let mutable ourg = getg()
+    semacquire_inner(&goroutine_profile_inner.sema)
+    let mutable ourg = getg_inner()
     let pcbuf = make_prof_stack()
     let mutable stw = stop_the_world(STW_GOROUTINE_PROFILE)
     n = gcount(false) as integer
@@ -1275,7 +1276,7 @@ function goroutine_profile_with_labels_concurrent(mutable p: [profilerecord::Sta
     goroutine_profile_inner.records = p
     goroutine_profile_inner.labels = labels
     start_the_world(stw)
-    for_each_g_race(function(gp1: &G) {
+    for_each_g_race(function(gp1: &G_inner) {
         try_record_goroutine_profile(gp1, pcbuf, gosched)
     })
     stw = stop_the_world(STW_GOROUTINE_PROFILE_CLEANUP)
@@ -1284,10 +1285,10 @@ function goroutine_profile_with_labels_concurrent(mutable p: [profilerecord::Sta
     goroutine_profile_inner.records = nil
     goroutine_profile_inner.labels = nil
     start_the_world(stw)
-    for_each_g_race(function(mutable gp1: &G) {
+    for_each_g_race(function(mutable gp1: &G_inner) {
         gp1.goroutine_profiled.store(GOROUTINE_PROFILE_ABSENT)
     })
-    if RACEENABLED {
+    if RACEENABLED_inner {
         raceacquire((&label_sync) as unsafe::Pointer)
     }
     if n != end_offset as integer {
@@ -1300,8 +1301,8 @@ function goroutine_profile_with_labels_concurrent(mutable p: [profilerecord::Sta
 // try_record_goroutine_profile_wb asserts that write barriers are allowed and calls
 // tryRecordGoroutineProfile.
 //x:yeswritebarrierrec
-function try_record_goroutine_profile_wb(gp1: &G) {
-    if getg().m.p.ptr() == nil {
+function try_record_goroutine_profile_wb(gp1: &G_inner) {
+    if getg_inner().m.p.ptr() == nil {
         throw("no P available, write barriers are forbidden")
     }
     try_record_goroutine_profile(gp1, nil, osyield)
@@ -1311,7 +1312,7 @@ function try_record_goroutine_profile_wb(gp1: &G) {
 // try_record_goroutine_profile ensures that gp1 has the appropriate representation
 // in the current task profile: either that it should not be profiled, or
 // that a snapshot of its call stack and labels are now in the profile.
-function try_record_goroutine_profile(mutable gp1: &G, pcbuf: [uintptr], yield: () -> unit) {
+function try_record_goroutine_profile(mutable gp1: &G_inner, pcbuf: [uintptr], yield: () -> unit) {
     {
         let status = readgstatus(gp1)
         if status == GDEAD or status == GDEADEXTRA {
@@ -1327,12 +1328,12 @@ function try_record_goroutine_profile(mutable gp1: &G, pcbuf: [uintptr], yield: 
             yield()
             continue
         }
-        let mp = acquirem()
+        let mp = acquirem_inner()
         if gp1.goroutine_profiled.compare_and_swap(GOROUTINE_PROFILE_ABSENT, GOROUTINE_PROFILE_IN_PROGRESS) {
             do_record_goroutine_profile(gp1, pcbuf)
             gp1.goroutine_profiled.store(GOROUTINE_PROFILE_SATISFIED)
         }
-        releasem(mp)
+        releasem_inner(mp)
     }
 }
 
@@ -1343,7 +1344,7 @@ function try_record_goroutine_profile(mutable gp1: &G, pcbuf: [uintptr], yield: 
 // task that is coordinating the task profile (running on its own
 // stack), or from the scheduler in preparation to execute gp1 (running on the
 // system stack).
-function do_record_goroutine_profile(gp1: &G, pcbuf: [uintptr]) {
+function do_record_goroutine_profile(gp1: &G_inner, pcbuf: [uintptr]) {
     if is_system_goroutine(gp1, false) {
         return
     }
@@ -1367,8 +1368,8 @@ function do_record_goroutine_profile(gp1: &G, pcbuf: [uintptr]) {
 function goroutine_profile_with_labels_sync(p: [profilerecord::StackRecord], labels: [unsafe::Pointer]) -> (integer, boolean) {
     let mutable n: integer = 0
     let mutable ok: boolean = false
-    let gp = getg()
-    let is_ok = function(gp1: &G) -> boolean {
+    let gp = getg_inner()
+    let is_ok = function(gp1: &G_inner) -> boolean {
         if gp1 == gp {
             return false
         }
@@ -1386,7 +1387,7 @@ function goroutine_profile_with_labels_sync(p: [profilerecord::StackRecord], lab
     let pcbuf = make_prof_stack()
     let stw = stop_the_world(STW_GOROUTINE_PROFILE)
     n = 1
-    for_each_g_race(function(gp1: &G) {
+    for_each_g_race(function(gp1: &G_inner) {
         if is_ok(gp1) {
             n += 1
         }
@@ -1405,7 +1406,7 @@ function goroutine_profile_with_labels_sync(p: [profilerecord::StackRecord], lab
             lbl[0] = gp.labels
             lbl = lbl[1..]
         }
-        for_each_g_race(function(gp1: &G) {
+        for_each_g_race(function(gp1: &G_inner) {
             if not is_ok(gp1) {
                 return
             }
@@ -1422,7 +1423,7 @@ function goroutine_profile_with_labels_sync(p: [profilerecord::StackRecord], lab
             r = r[1..]
         })
     }
-    if RACEENABLED {
+    if RACEENABLED_inner {
         raceacquire((&label_sync) as unsafe::Pointer)
     }
     start_the_world(stw)
@@ -1455,7 +1456,7 @@ function goroutine_profile_internal(p: [profilerecord::StackRecord]) -> (integer
     return goroutine_profile_with_labels(p, nil)
 }
 
-function saveg(pc: uintptr, sp: uintptr, gp: &G, mutable r: &profilerecord::StackRecord, mutable pcbuf: [uintptr]) {
+function saveg(pc: uintptr, sp: uintptr, gp: &G_inner, mutable r: &profilerecord::StackRecord, mutable pcbuf: [uintptr]) {
     if pcbuf == nil {
         pcbuf = make_prof_stack()
     }
@@ -1478,11 +1479,11 @@ export function stack(buf: [byte], all: boolean) -> integer {
     }
     let mutable n = 0
     if buf.length() > 0 {
-        let gp = getg()
+        let gp = getg_inner()
         let sp = sys::get_caller_sp()
         let pc = sys::get_caller_pc()
         systemstack(function() {
-            let mutable g0 = getg()
+            let mutable g0 = getg_inner()
             g0.m.traceback = 1
             g0.writebuf = buf[0..<0].with_max_capacity(buf.length())
             goroutineheader(gp)

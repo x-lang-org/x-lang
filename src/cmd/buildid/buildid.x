@@ -41,14 +41,13 @@ function main() {
         fmt::printf("%s\n", id)
         return
     }
-    let mutable f: &os::File = nil
-    (f, err) = os::open(file)
+    let (mutable f, _re_0_1) = os::open(file)
+    err = _re_0_1
     if err != nil {
         log::fatal(err)
     }
-    let mutable matches: [int64] = nil
-    let mutable hash: [byte; 32] = ([byte; 32])::zero()
-    (matches, hash, err) = buildid::find_and_hash(f, id, 0)
+    let (matches, hash, _re_1_2) = buildid::find_and_hash(f, id, 0)
+    err = _re_1_2
     f.close()
     if err != nil {
         log::fatal(err)

@@ -10,9 +10,7 @@ import log
 import os
 import os.exec
 import runtime.debug
-import unsafe as _
 
-//x:linkname example_set_crash_output_monitor runtime/debug.ExampleSetCrashOutput_monitor
 // example_set_crash_output_monitor shows an example of using
 // `debug::set_crash_output` to direct crashes to a "monitor" process,
 // for automated crash reporting. The monitor is the same executable,
@@ -45,8 +43,8 @@ function monitor() {
         if crash.length() == 0 {
             os::exit(0)
         }
-        let mutable f: &os::File = nil
-        (f, err) = os::create_temp("", "*.crash")
+        let (mutable f, _re_0_1) = os::create_temp("", "*.crash")
+        err = _re_0_1
         if err != nil {
             log::fatal(err)
         }
@@ -72,8 +70,8 @@ function monitor() {
     cmd.env = [MONITOR_VAR + "=1"]
     cmd.stderr = os::stderr
     cmd.stdout = os::stderr
-    let mutable pipe: io::WriteCloser = nil
-    (pipe, err) = cmd.stdin_pipe()
+    let (pipe, _re_1_1) = cmd.stdin_pipe()
+    err = _re_1_1
     if err != nil {
         log::fatalf("StdinPipe: %v", err)
     }

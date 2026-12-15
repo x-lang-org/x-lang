@@ -8,7 +8,7 @@ module unix
 
 import unsafe
 
-//x:linkname read_int golang.org/x/sys/unix.readInt
+//x:linkname read_int cmd/vendor/golang.org/x/sys/unix.readInt
 // read_int returns the size-bytes unsigned integer in native byte order at offset off.
 function read_int(b: [byte], off: uintptr, size: uintptr) -> (uint64, boolean) {
     if b.length() < (off + size) as integer {
@@ -20,7 +20,7 @@ function read_int(b: [byte], off: uintptr, size: uintptr) -> (uint64, boolean) {
     return (read_int_le(b[off..], size), true)
 }
 
-//x:linkname read_int_be golang.org/x/sys/unix.readIntBE
+//x:linkname read_int_be cmd/vendor/golang.org/x/sys/unix.readIntBE
 function read_int_be(b: [byte], size: uintptr) -> uint64 {
     when size is {
         1 => {
@@ -44,7 +44,7 @@ function read_int_be(b: [byte], size: uintptr) -> uint64 {
     }
 }
 
-//x:linkname read_int_le golang.org/x/sys/unix.readIntLE
+//x:linkname read_int_le cmd/vendor/golang.org/x/sys/unix.readIntLE
 function read_int_le(b: [byte], size: uintptr) -> uint64 {
     when size is {
         1 => {
@@ -68,7 +68,7 @@ function read_int_le(b: [byte], size: uintptr) -> uint64 {
     }
 }
 
-//x:linkname parse_dirent golang.org/x/sys/unix.ParseDirent
+//x:linkname parse_dirent cmd/vendor/golang.org/x/sys/unix.ParseDirent
 // parse_dirent parses up to max directory entries in buf,
 // appending the names to names. It returns the number of
 // bytes consumed from buf, the number of entries added
@@ -84,8 +84,8 @@ export function parse_dirent(mutable buf: [byte], mutable max: integer, mutable 
         }
         let rec = buf[..<reclen]
         buf = buf[reclen..]
-        let mutable ino: uint64 = 0
-        (ino, ok) = dirent_ino(rec)
+        let (ino, _re_0_1) = dirent_ino(rec)
+        ok = _re_0_1
         if not ok {
             break
         }
@@ -93,8 +93,8 @@ export function parse_dirent(mutable buf: [byte], mutable max: integer, mutable 
             continue
         }
         const NAMOFF = unsafe::offsetof(Dirent {}.name) as uint64
-        let mutable namlen: uint64 = 0
-        (namlen, ok) = dirent_namlen(rec)
+        let (namlen, _re_1_1) = dirent_namlen(rec)
+        ok = _re_1_1
         if not ok or NAMOFF + namlen > rec.length() as uint64 {
             break
         }

@@ -57,23 +57,23 @@ function record_for_panic(b: [byte]) {
     printunlock()
 }
 
-let mutable debuglock: Mutex
+let mutable debuglock: Mutex_inner
 
 function printlock() {
-    let mutable mp = getg().m
+    let mutable mp = getg_inner().m
     mp.locks += 1
     mp.printlock += 1
     if mp.printlock == 1 {
-        lock(&debuglock)
+        lock_inner(&debuglock)
     }
     mp.locks -= 1
 }
 
 function printunlock() {
-    let mutable mp = getg().m
+    let mutable mp = getg_inner().m
     mp.printlock -= 1
     if mp.printlock == 0 {
-        unlock(&debuglock)
+        unlock_inner(&debuglock)
     }
 }
 
@@ -84,7 +84,7 @@ function gwrite(b: [byte]) {
         return
     }
     record_for_panic(b)
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     if gp == nil or gp.writebuf == nil or gp.m.dying > 0 {
         write_err(b)
         return

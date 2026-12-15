@@ -280,283 +280,283 @@ export const C_GOK = 44
 
 export const C_NCLASS = 45
 
-export const AAND = 4111
+export const AAND: obj::As = 4111
 
-export const AEOR = 4112
+export const AEOR: obj::As = 4112
 
-export const ASUB = 4113
+export const ASUB: obj::As = 4113
 
-export const ARSB = 4114
+export const ARSB: obj::As = 4114
 
-export const AADD = 4115
+export const AADD: obj::As = 4115
 
-export const AADC = 4116
+export const AADC: obj::As = 4116
 
-export const ASBC = 4117
+export const ASBC: obj::As = 4117
 
-export const ARSC = 4118
+export const ARSC: obj::As = 4118
 
-export const ATST = 4119
+export const ATST: obj::As = 4119
 
-export const ATEQ = 4120
+export const ATEQ: obj::As = 4120
 
-export const ACMP = 4121
+export const ACMP: obj::As = 4121
 
-export const ACMN = 4122
+export const ACMN: obj::As = 4122
 
-export const AORR = 4123
+export const AORR: obj::As = 4123
 
-export const ABIC = 4124
+export const ABIC: obj::As = 4124
 
-export const AMVN = 4125
+export const AMVN: obj::As = 4125
 
 // Do not reorder or fragment the conditional branch
 // opcodes, or the predication code will break
-export const ABEQ = 4126
+export const ABEQ: obj::As = 4126
 
-export const ABNE = 4127
+export const ABNE: obj::As = 4127
 
-export const ABCS = 4128
+export const ABCS: obj::As = 4128
 
-export const ABHS = 4129
+export const ABHS: obj::As = 4129
 
-export const ABCC = 4130
+export const ABCC: obj::As = 4130
 
-export const ABLO = 4131
+export const ABLO: obj::As = 4131
 
-export const ABMI = 4132
+export const ABMI: obj::As = 4132
 
-export const ABPL = 4133
+export const ABPL: obj::As = 4133
 
-export const ABVS = 4134
+export const ABVS: obj::As = 4134
 
-export const ABVC = 4135
+export const ABVC: obj::As = 4135
 
-export const ABHI = 4136
+export const ABHI: obj::As = 4136
 
-export const ABLS = 4137
+export const ABLS: obj::As = 4137
 
-export const ABGE = 4138
+export const ABGE: obj::As = 4138
 
-export const ABLT = 4139
+export const ABLT: obj::As = 4139
 
-export const ABGT = 4140
+export const ABGT: obj::As = 4140
 
-export const ABLE = 4141
+export const ABLE: obj::As = 4141
 
-export const AMOVWD = 4142
+export const AMOVWD: obj::As = 4142
 
-export const AMOVWF = 4143
+export const AMOVWF: obj::As = 4143
 
-export const AMOVDW = 4144
+export const AMOVDW: obj::As = 4144
 
-export const AMOVFW = 4145
+export const AMOVFW: obj::As = 4145
 
-export const AMOVFD = 4146
+export const AMOVFD: obj::As = 4146
 
-export const AMOVDF = 4147
+export const AMOVDF: obj::As = 4147
 
-export const AMOVF = 4148
+export const AMOVF: obj::As = 4148
 
-export const AMOVD = 4149
+export const AMOVD: obj::As = 4149
 
-export const ACMPF = 4150
+export const ACMPF: obj::As = 4150
 
-export const ACMPD = 4151
+export const ACMPD: obj::As = 4151
 
-export const AADDF = 4152
+export const AADDF: obj::As = 4152
 
-export const AADDD = 4153
+export const AADDD: obj::As = 4153
 
-export const ASUBF = 4154
+export const ASUBF: obj::As = 4154
 
-export const ASUBD = 4155
+export const ASUBD: obj::As = 4155
 
-export const AMULF = 4156
+export const AMULF: obj::As = 4156
 
-export const AMULD = 4157
+export const AMULD: obj::As = 4157
 
-export const ANMULF = 4158
+export const ANMULF: obj::As = 4158
 
-export const ANMULD = 4159
+export const ANMULD: obj::As = 4159
 
-export const AMULAF = 4160
+export const AMULAF: obj::As = 4160
 
-export const AMULAD = 4161
+export const AMULAD: obj::As = 4161
 
-export const ANMULAF = 4162
+export const ANMULAF: obj::As = 4162
 
-export const ANMULAD = 4163
+export const ANMULAD: obj::As = 4163
 
-export const AMULSF = 4164
+export const AMULSF: obj::As = 4164
 
-export const AMULSD = 4165
+export const AMULSD: obj::As = 4165
 
-export const ANMULSF = 4166
+export const ANMULSF: obj::As = 4166
 
-export const ANMULSD = 4167
+export const ANMULSD: obj::As = 4167
 
-export const AFMULAF = 4168
+export const AFMULAF: obj::As = 4168
 
-export const AFMULAD = 4169
+export const AFMULAD: obj::As = 4169
 
-export const AFNMULAF = 4170
+export const AFNMULAF: obj::As = 4170
 
-export const AFNMULAD = 4171
+export const AFNMULAD: obj::As = 4171
 
-export const AFMULSF = 4172
+export const AFMULSF: obj::As = 4172
 
-export const AFMULSD = 4173
+export const AFMULSD: obj::As = 4173
 
-export const AFNMULSF = 4174
+export const AFNMULSF: obj::As = 4174
 
-export const AFNMULSD = 4175
+export const AFNMULSD: obj::As = 4175
 
-export const ADIVF = 4176
+export const ADIVF: obj::As = 4176
 
-export const ADIVD = 4177
+export const ADIVD: obj::As = 4177
 
-export const ASQRTF = 4178
+export const ASQRTF: obj::As = 4178
 
-export const ASQRTD = 4179
+export const ASQRTD: obj::As = 4179
 
-export const AABSF = 4180
+export const AABSF: obj::As = 4180
 
-export const AABSD = 4181
+export const AABSD: obj::As = 4181
 
-export const ANEGF = 4182
+export const ANEGF: obj::As = 4182
 
-export const ANEGD = 4183
+export const ANEGD: obj::As = 4183
 
-export const ASRL = 4184
+export const ASRL: obj::As = 4184
 
-export const ASRA = 4185
+export const ASRA: obj::As = 4185
 
-export const ASLL = 4186
+export const ASLL: obj::As = 4186
 
-export const AMULU = 4187
+export const AMULU: obj::As = 4187
 
-export const ADIVU = 4188
+export const ADIVU: obj::As = 4188
 
-export const AMUL = 4189
+export const AMUL: obj::As = 4189
 
-export const AMMUL = 4190
+export const AMMUL: obj::As = 4190
 
-export const ADIV = 4191
+export const ADIV: obj::As = 4191
 
-export const AMOD = 4192
+export const AMOD: obj::As = 4192
 
-export const AMODU = 4193
+export const AMODU: obj::As = 4193
 
-export const ADIVHW = 4194
+export const ADIVHW: obj::As = 4194
 
-export const ADIVUHW = 4195
+export const ADIVUHW: obj::As = 4195
 
-export const AMOVB = 4196
+export const AMOVB: obj::As = 4196
 
-export const AMOVBS = 4197
+export const AMOVBS: obj::As = 4197
 
-export const AMOVBU = 4198
+export const AMOVBU: obj::As = 4198
 
-export const AMOVH = 4199
+export const AMOVH: obj::As = 4199
 
-export const AMOVHS = 4200
+export const AMOVHS: obj::As = 4200
 
-export const AMOVHU = 4201
+export const AMOVHU: obj::As = 4201
 
-export const AMOVW = 4202
+export const AMOVW: obj::As = 4202
 
-export const AMOVM = 4203
+export const AMOVM: obj::As = 4203
 
-export const ASWPBU = 4204
+export const ASWPBU: obj::As = 4204
 
-export const ASWPW = 4205
+export const ASWPW: obj::As = 4205
 
-export const ARFE = 4206
+export const ARFE: obj::As = 4206
 
-export const ASWI = 4207
+export const ASWI: obj::As = 4207
 
-export const AMULA = 4208
+export const AMULA: obj::As = 4208
 
-export const AMULS = 4209
+export const AMULS: obj::As = 4209
 
-export const AMMULA = 4210
+export const AMMULA: obj::As = 4210
 
-export const AMMULS = 4211
+export const AMMULS: obj::As = 4211
 
-export const AWORD = 4212
+export const AWORD: obj::As = 4212
 
-export const AMULL = 4213
+export const AMULL: obj::As = 4213
 
-export const AMULAL = 4214
+export const AMULAL: obj::As = 4214
 
-export const AMULLU = 4215
+export const AMULLU: obj::As = 4215
 
-export const AMULALU = 4216
+export const AMULALU: obj::As = 4216
 
-export const ABX = 4217
+export const ABX: obj::As = 4217
 
-export const ABXRET = 4218
+export const ABXRET: obj::As = 4218
 
-export const ADWORD = 4219
+export const ADWORD: obj::As = 4219
 
-export const ALDREX = 4220
+export const ALDREX: obj::As = 4220
 
-export const ASTREX = 4221
+export const ASTREX: obj::As = 4221
 
-export const ALDREXD = 4222
+export const ALDREXD: obj::As = 4222
 
-export const ALDREXB = 4223
+export const ALDREXB: obj::As = 4223
 
-export const ASTREXD = 4224
+export const ASTREXD: obj::As = 4224
 
-export const ASTREXB = 4225
+export const ASTREXB: obj::As = 4225
 
-export const ADMB = 4226
+export const ADMB: obj::As = 4226
 
-export const APLD = 4227
+export const APLD: obj::As = 4227
 
-export const ACLZ = 4228
+export const ACLZ: obj::As = 4228
 
-export const AREV = 4229
+export const AREV: obj::As = 4229
 
-export const AREV16 = 4230
+export const AREV16: obj::As = 4230
 
-export const AREVSH = 4231
+export const AREVSH: obj::As = 4231
 
-export const ARBIT = 4232
+export const ARBIT: obj::As = 4232
 
-export const AXTAB = 4233
+export const AXTAB: obj::As = 4233
 
-export const AXTAH = 4234
+export const AXTAH: obj::As = 4234
 
-export const AXTABU = 4235
+export const AXTABU: obj::As = 4235
 
-export const AXTAHU = 4236
+export const AXTAHU: obj::As = 4236
 
-export const ABFX = 4237
+export const ABFX: obj::As = 4237
 
-export const ABFXU = 4238
+export const ABFXU: obj::As = 4238
 
-export const ABFC = 4239
+export const ABFC: obj::As = 4239
 
-export const ABFI = 4240
+export const ABFI: obj::As = 4240
 
-export const AMULWT = 4241
+export const AMULWT: obj::As = 4241
 
-export const AMULWB = 4242
+export const AMULWB: obj::As = 4242
 
-export const AMULBB = 4243
+export const AMULBB: obj::As = 4243
 
-export const AMULAWT = 4244
+export const AMULAWT: obj::As = 4244
 
-export const AMULAWB = 4245
+export const AMULAWB: obj::As = 4245
 
-export const AMULABB = 4246
+export const AMULABB: obj::As = 4246
 
-export const AMRC = 4247
+export const AMRC: obj::As = 4247
 
-export const ALAST = 4248
+export const ALAST: obj::As = 4248
 
 // aliases
 export const AB = obj::AJMP

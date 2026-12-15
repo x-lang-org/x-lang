@@ -62,8 +62,8 @@ function new_context(shared_secret: [byte], kem_id: uint16, kdf: KDF, aead: AEAD
         let key = secret[..<aead.key_size()]
         let base_nonce = secret[aead.key_size()..<aead.key_size() + aead.nonce_size()]
         let exp_secret = secret[aead.key_size() + aead.nonce_size()..]
-        let mutable a: cipher::AEAD = nil
-        (a, err) = aead.aead(key)
+        let (a, _re_0_1) = aead.aead(key)
+        err = _re_0_1
         if err != nil {
             return (nil, err)
         }
@@ -76,35 +76,35 @@ function new_context(shared_secret: [byte], kem_id: uint16, kdf: KDF, aead: AEAD
     if err != nil {
         return (nil, err)
     }
-    let mutable info_hash: [byte] = nil
-    (info_hash, err) = kdf.labeled_extract(sid, nil, "info_hash", info)
+    let (info_hash, _re_1_1) = kdf.labeled_extract(sid, nil, "info_hash", info)
+    err = _re_1_1
     if err != nil {
         return (nil, err)
     }
-    let mutable ks_context = [0].extend(psk_id_hash)
+    let mutable ks_context = ([byte]) { 0 }.extend(psk_id_hash)
     ks_context = ks_context.extend(info_hash)
-    let mutable secret: [byte] = nil
-    (secret, err) = kdf.labeled_extract(sid, shared_secret, "secret", nil)
+    let (secret, _re_2_1) = kdf.labeled_extract(sid, shared_secret, "secret", nil)
+    err = _re_2_1
     if err != nil {
         return (nil, err)
     }
-    let mutable key: [byte] = nil
-    (key, err) = kdf.labeled_expand(sid, secret, "key", ks_context, aead.key_size() as uint16)
+    let (key, _re_3_1) = kdf.labeled_expand(sid, secret, "key", ks_context, aead.key_size() as uint16)
+    err = _re_3_1
     if err != nil {
         return (nil, err)
     }
-    let mutable a: cipher::AEAD = nil
-    (a, err) = aead.aead(key)
+    let (a, _re_4_1) = aead.aead(key)
+    err = _re_4_1
     if err != nil {
         return (nil, err)
     }
-    let mutable base_nonce: [byte] = nil
-    (base_nonce, err) = kdf.labeled_expand(sid, secret, "base_nonce", ks_context, aead.nonce_size() as uint16)
+    let (base_nonce, _re_5_1) = kdf.labeled_expand(sid, secret, "base_nonce", ks_context, aead.nonce_size() as uint16)
+    err = _re_5_1
     if err != nil {
         return (nil, err)
     }
-    let mutable exp_secret: [byte] = nil
-    (exp_secret, err) = kdf.labeled_expand(sid, secret, "exp", ks_context, kdf.size() as uint16)
+    let (exp_secret, _re_6_1) = kdf.labeled_expand(sid, secret, "exp", ks_context, kdf.size() as uint16)
+    err = _re_6_1
     if err != nil {
         return (nil, err)
     }
@@ -123,14 +123,13 @@ function new_context(shared_secret: [byte], kem_id: uint16, kdf: KDF, aead: AEAD
 // HPKE context with the corresponding KEM decapsulation key.
 export function new_sender(pk: PublicKey, kdf: KDF, aead: AEAD, info: [byte]) -> ([byte], &Sender, Error) {
     let mutable err: Error = nil
-    let mutable shared_secret: [byte] = nil
-    let mutable encapsulated_key: [byte] = nil
-    (shared_secret, encapsulated_key, err) = pk.encap()
+    let (shared_secret, encapsulated_key, _re_7_2) = pk.encap()
+    err = _re_7_2
     if err != nil {
         return (nil, nil, err)
     }
-    let mutable context: &Context = nil
-    (context, err) = new_context(shared_secret, pk.kem().id(), kdf, aead, info)
+    let (context, _re_8_1) = new_context(shared_secret, pk.kem().id(), kdf, aead, info)
+    err = _re_8_1
     if err != nil {
         return (nil, nil, err)
     }
@@ -148,8 +147,8 @@ export function new_recipient(enc: [byte], k: PrivateKey, kdf: KDF, aead: AEAD, 
     if err != nil {
         return (nil, err)
     }
-    let mutable context: &Context = nil
-    (context, err) = new_context(shared_secret, k.kem().id(), kdf, aead, info)
+    let (context, _re_9_1) = new_context(shared_secret, k.kem().id(), kdf, aead, info)
+    err = _re_9_1
     if err != nil {
         return (nil, err)
     }
@@ -177,8 +176,8 @@ export function seal(pk: PublicKey, kdf: KDF, aead: AEAD, info: [byte], plaintex
     if err != nil {
         return (nil, err)
     }
-    let mutable ct: [byte] = nil
-    (ct, err) = s.seal(nil, plaintext)
+    let (ct, _re_10_1) = s.seal(nil, plaintext)
+    err = _re_10_1
     if err != nil {
         return (nil, err)
     }

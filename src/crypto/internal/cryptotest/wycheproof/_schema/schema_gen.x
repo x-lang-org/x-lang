@@ -26,7 +26,7 @@ function main() {
     let cfg = generator::Config {
         default_package_name: "wycheproof",
         default_output_name: output_name,
-        tags: ["json"],
+        tags: ([string]) { "json" },
         warner: function(message: string) {
             log::printf("go-jsonschema: %s", message)
         },
@@ -35,8 +35,8 @@ function main() {
     if err != nil {
         log::fatal(err)
     }
-    let mutable schema_dir: string = ""
-    (schema_dir, err) = os::mkdir_temp("", "*-wycheproof")
+    let (schema_dir, _re_0_1) = os::mkdir_temp("", "*-wycheproof")
+    err = _re_0_1
     if err != nil {
         log::fatal(err)
     }
@@ -62,8 +62,8 @@ function main() {
             log::fatalf("processing %s: %v", schema_file, err)
         }
     }
-    let mutable sources: any = any::zero()
-    (sources, err) = gen.sources()
+    let (sources, _re_1_1) = gen.sources()
+    err = _re_1_1
     if err != nil {
         log::fatalf("error generating sources: %v\n", err)
     }
@@ -84,8 +84,8 @@ function main() {
             log::fatalf("error writing file %s: %v\n", out_file, err)
         }
     }
-    let mutable version: string = ""
-    (version, err) = wycheproof_version_from_sum("go.sum")
+    let (version, _re_2_1) = wycheproof_version_from_sum("go.sum")
+    err = _re_2_1
     if err != nil {
         log::fatalf("extracting wycheproof version: %v", err)
     }

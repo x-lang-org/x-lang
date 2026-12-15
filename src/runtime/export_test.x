@@ -440,7 +440,7 @@ export function new_prof_buf(hdrsize: integer, bufwords: integer, tags: integer)
 }
 
 export function (p: &ProfBuf).write(tag: &unsafe::Pointer, now: int64, hdr: [uint64], stk: [uintptr]) {
-    (p as &ProfBuf_inner).write(tag, now, hdr, stk)
+    (p as &ProfBuf_inner).write_inner(tag, now, hdr, stk)
 }
 
 export const PROF_BUF_BLOCKING = PROF_BUF_BLOCKING_inner
@@ -448,11 +448,11 @@ export const PROF_BUF_BLOCKING = PROF_BUF_BLOCKING_inner
 export const PROF_BUF_NON_BLOCKING = PROF_BUF_NON_BLOCKING_inner
 
 export function (p: &ProfBuf).read(mode: ProfBufReadMode) -> ([uint64], [unsafe::Pointer], boolean) {
-    return (p as &ProfBuf_inner).read(mode)
+    return (p as &ProfBuf_inner).read_inner(mode)
 }
 
 export function (p: &ProfBuf).close() {
-    (p as &ProfBuf_inner).close()
+    (p as &ProfBuf_inner).close_inner()
 }
 
 export alias CPUStats = CpuStats
@@ -545,7 +545,7 @@ export function read_mem_stats_slow() -> (MemStats, MemStats) {
                     i += 1
                     continue
                 }
-                let pg = chunk.scavenged_field.popcnt_range(0, PALLOC_CHUNK_PAGES_inner)
+                let pg = chunk.scavenged_field.popcnt_range_inner(0, PALLOC_CHUNK_PAGES_inner)
                 slow.heap_released += (pg as uint64) * PAGE_SIZE_inner_2
                 i += 1
             }
@@ -713,7 +713,7 @@ export function next_arena_hint() -> (uintptr, boolean) {
 
 export alias G = G_inner
 
-export alias Sudog = Sudog_inner
+export alias Sudog_test = Sudog
 
 export alias XRegPerG = XRegPerG_inner
 
@@ -858,7 +858,7 @@ export function (b: &PallocBits).summarize() -> PallocSum {
 }
 
 export function (b: &PallocBits).popcnt_range(i: uint, n: uint) -> uint {
-    return (b as &PageBits).popcnt_range(i, n)
+    return (b as &PageBits).popcnt_range_inner(i, n)
 }
 
 //x:linkname summarize_slow runtime.SummarizeSlow
@@ -953,11 +953,11 @@ export function stringify_palloc_bits(b: &PallocBits, r: BitRange) -> string {
 export type PallocData = PallocData_inner
 
 export function (d: &PallocData).find_scavenge_candidate(search_idx: uint, min: uintptr, max: uintptr) -> (uint, uint) {
-    return (d as &PallocData_inner).find_scavenge_candidate(search_idx, min, max)
+    return (d as &PallocData_inner).find_scavenge_candidate_inner(search_idx, min, max)
 }
 
 export function (d: &PallocData).alloc_range(i: uint, n: uint) {
-    (d as &PallocData_inner).alloc_range(i, n)
+    (d as &PallocData_inner).alloc_range_inner(i, n)
 }
 
 export function (d: &PallocData).scavenged_set_range(i: uint, n: uint) {
@@ -989,7 +989,7 @@ export function new_page_cache(base: uintptr, cache: uint64, scav: uint64) -> Pa
 }
 
 export function (c: &PageCache).empty() -> boolean {
-    return (c as &PageCache_inner).empty()
+    return (c as &PageCache_inner).empty_inner()
 }
 
 export function (c: &PageCache).base() -> uintptr {
@@ -1005,7 +1005,7 @@ export function (c: &PageCache).scav() -> uint64 {
 }
 
 export function (c: &PageCache).alloc(npages: uintptr) -> (uintptr, uintptr) {
-    return (c as &PageCache_inner).alloc(npages)
+    return (c as &PageCache_inner).alloc_inner(npages)
 }
 
 export function (c: &PageCache).flush(s: &PageAlloc) {
@@ -1013,7 +1013,7 @@ export function (c: &PageCache).flush(s: &PageAlloc) {
     let sp = s as &PageAlloc_inner
     systemstack(function() {
         lock_inner(sp.mheap_lock)
-        cp.flush(sp)
+        cp.flush_inner(sp)
         unlock_inner(sp.mheap_lock)
     })
 }
@@ -1031,7 +1031,7 @@ export function (p: &PageAlloc).alloc(npages: uintptr) -> (uintptr, uintptr) {
     let mutable scav: uintptr = 0
     systemstack(function() {
         lock_inner(pp.mheap_lock)
-        (addr, scav) = pp.alloc(npages)
+        (addr, scav) = pp.alloc_inner(npages)
         unlock_inner(pp.mheap_lock)
     })
     return (addr, scav)
@@ -1042,7 +1042,7 @@ export function (p: &PageAlloc).alloc_to_cache() -> PageCache {
     let mutable c = PageCache {}
     systemstack(function() {
         lock_inner(pp.mheap_lock)
-        c = pp.alloc_to_cache() as PageCache
+        c = pp.alloc_to_cache_inner() as PageCache
         unlock_inner(pp.mheap_lock)
     })
     return c
@@ -1052,7 +1052,7 @@ export function (p: &PageAlloc).free(base: uintptr, npages: uintptr) {
     let mutable pp = p as &PageAlloc_inner
     systemstack(function() {
         lock_inner(pp.mheap_lock)
-        pp.free(base, npages)
+        pp.free_inner(base, npages)
         unlock_inner(pp.mheap_lock)
     })
 }
@@ -1065,7 +1065,7 @@ export function (p: &PageAlloc).scavenge(nbytes: uintptr) -> uintptr {
     let mutable r: uintptr = 0
     let mutable pp = p as &PageAlloc_inner
     systemstack(function() {
-        r = pp.scavenge(nbytes, nil, true)
+        r = pp.scavenge_inner(nbytes, nil, true)
     })
     return r
 }
@@ -1281,7 +1281,7 @@ export function new_page_alloc(chunks: {ChunkIdx: [BitRange]}, scav: {ChunkIdx: 
         }
         for s in init {
             if s.n != 0 {
-                chunk.alloc_range(s.i, s.n)
+                chunk.alloc_range_inner(s.i, s.n)
                 p.scav.index.alloc(ci, s.n)
             }
         }
@@ -1562,7 +1562,7 @@ export function (th: &TimeHistogram).count(bucket: integer, sub_bucket: integer)
 }
 
 export function (th: &TimeHistogram).record(duration: int64) {
-    (th as &TimeHistogram_inner).record(duration)
+    (th as &TimeHistogram_inner).record_inner(duration)
 }
 
 //x:linkname time_histogram_metrics_buckets runtime.TimeHistogramMetricsBuckets
@@ -2028,7 +2028,7 @@ export function (mutable s: &ScavengeIndex).free_range(base: uintptr, limit: uin
 }
 
 export function (mutable s: &ScavengeIndex).reset_search_addrs() {
-    for a in [&s.i.search_addr_bg, &s.i.search_addr_force] {
+    for a in (([&AtomicOffAddr]) { &s.i.search_addr_bg, &s.i.search_addr_force }) {
         let (addr, marked) = a.load()
         if marked {
             a.store_unmark(addr, addr)

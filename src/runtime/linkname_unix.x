@@ -8,4 +8,4 @@ module runtime
 
 import unsafe as _
 
-//x:linkname fcntl runtime.fcntl
+//x:linkname fcntl_inner runtime.fcntl

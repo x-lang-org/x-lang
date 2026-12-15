@@ -24,8 +24,8 @@ let retry_aead = function() -> cipher::AEAD {
     if err != nil {
         panic(err)
     }
-    let mutable aead: cipher::AEAD = nil
-    (aead, err) = cipher::new_gcm(c)
+    let (aead, _re_0_1) = cipher::new_gcm(c)
+    err = _re_0_1
     if err != nil {
         panic(err)
     }
@@ -79,7 +79,7 @@ function (mutable rs: &RetryState).validate_token(now: time::Time, token: [byte]
     if token.length() < token_nonce_len {
         return (nil, false)
     }
-    let mutable nonce = (nil as [byte]).extend(dst_conn_id)
+    let mutable nonce = ([byte])::with_length(0).extend(dst_conn_id)
     nonce = nonce.extend(token[..<token_nonce_len])
     let ciphertext = token[token_nonce_len..]
     if nonce.length() != rs.aead.nonce_size() {
@@ -161,8 +161,8 @@ function encode_retry_packet(original_dst_conn_id: [byte], p: RetryPacket) -> [b
 function parse_retry_packet(b: [byte], orig_dst_conn_id: [byte]) -> (RetryPacket, boolean) {
     let mutable ok: boolean = false
     const RETRY_INTEGRITY_TAG_LENGTH = 128 / 8
-    let mutable lp = GenericLongPacket {}
-    (lp, ok) = parse_generic_long_header_packet(b)
+    let (lp, _re_1_1) = parse_generic_long_header_packet(b)
+    ok = _re_1_1
     if not ok {
         return (RetryPacket {}, false)
     }

@@ -16,8 +16,8 @@ import unsafe
 // Preserves the calling point as the location where a profiler traceback will begin.
 //x:nosplit
 function libc_call(fn: unsafe::Pointer, arg: unsafe::Pointer) -> int32 {
-    let gp = getg()
-    let mutable mp: &M = nil
+    let gp = getg_inner()
+    let mutable mp: &M_inner = nil
     if gp != nil {
         mp = gp.m
     }

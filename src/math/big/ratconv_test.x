@@ -264,8 +264,8 @@ export function test_scan_exponent(mutable t: &testing::T) {
         if b != a.b {
             t.errorf("scanExponent%+v\n\tgot b = %d; want %d", a, b, a.b)
         }
-        let mutable next: int32 = '\0'
-        (next, _, err) = r.read_rune()
+        let (mutable next, _, _re_0_2) = r.read_rune()
+        err = _re_0_2
         if err == io::eof {
             next = 0
             err = nil
@@ -568,7 +568,7 @@ export function test_float64_special_cases(mutable t: &testing::T) {
 //x:linkname test_issue31184 math/big.TestIssue31184
 export function test_issue31184(mutable t: &testing::T) {
     let mutable x = Rat {}
-    for want in ["-213.090", "8.192", "16.000"] {
+    for want in (([string]) { "-213.090", "8.192", "16.000" }) {
         x.set_string(want)
         let got = x.float_string(3)
         if got != want {
@@ -580,18 +580,7 @@ export function test_issue31184(mutable t: &testing::T) {
 //x:linkname test_issue45910 math/big.TestIssue45910
 export function test_issue45910(mutable t: &testing::T) {
     let mutable x = Rat {}
-    for test in [
-        struct { input: string, want: boolean } { input: "1e-1000001", want: false },
-        struct { input: string, want: boolean } { input: "1e-1000000", want: true },
-        struct { input: string, want: boolean } { input: "1e+1000000", want: true },
-        struct { input: string, want: boolean } { input: "1e+1000001", want: false },
-        struct { input: string, want: boolean } { input: "0p1000000000000", want: true },
-        struct { input: string, want: boolean } { input: "1p-10000001", want: false },
-        struct { input: string, want: boolean } { input: "1p-10000000", want: true },
-        struct { input: string, want: boolean } { input: "1p+10000000", want: true },
-        struct { input: string, want: boolean } { input: "1p+10000001", want: false },
-        struct { input: string, want: boolean } { input: "1.770p02041010010011001001", want: false }
-    ] {
+    for test in (([struct { input: string, want: boolean }]) { struct { input: string, want: boolean } { input: "1e-1000001", want: false }, struct { input: string, want: boolean } { input: "1e-1000000", want: true }, struct { input: string, want: boolean } { input: "1e+1000000", want: true }, struct { input: string, want: boolean } { input: "1e+1000001", want: false }, struct { input: string, want: boolean } { input: "0p1000000000000", want: true }, struct { input: string, want: boolean } { input: "1p-10000001", want: false }, struct { input: string, want: boolean } { input: "1p-10000000", want: true }, struct { input: string, want: boolean } { input: "1p+10000000", want: true }, struct { input: string, want: boolean } { input: "1p+10000001", want: false }, struct { input: string, want: boolean } { input: "1.770p02041010010011001001", want: false } }) {
         let (_, got) = x.set_string(test.input)
         if got != test.want {
             t.errorf("SetString(%s) got ok = %v; want %v", test.input, got, test.want)
@@ -639,7 +628,7 @@ export function test_float_prec(mutable t: &testing::T) {
 
 //x:linkname benchmark_float_prec_exact math/big.BenchmarkFloatPrecExact
 export function benchmark_float_prec_exact(mutable b: &testing::B) {
-    for n in [1e0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6] {
+    for n in (([integer]) { 1e0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6 }) {
         let mutable d = new_int(5)
         let p = new_int(n as int64)
         d.exp(d, p, nil)
@@ -662,7 +651,7 @@ export function benchmark_float_prec_exact(mutable b: &testing::B) {
 
 //x:linkname benchmark_float_prec_mixed math/big.BenchmarkFloatPrecMixed
 export function benchmark_float_prec_mixed(mutable b: &testing::B) {
-    for n in [1e0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6] {
+    for n in (([integer]) { 1e0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6 }) {
         let mutable d = new_int(3 * 5 * 7 * 11)
         let p = new_int(n as int64)
         d.exp(d, p, nil)
@@ -685,7 +674,7 @@ export function benchmark_float_prec_mixed(mutable b: &testing::B) {
 
 //x:linkname benchmark_float_prec_inexact math/big.BenchmarkFloatPrecInexact
 export function benchmark_float_prec_inexact(mutable b: &testing::B) {
-    for n in [1e0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6] {
+    for n in (([integer]) { 1e0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6 }) {
         let mutable d = new_int(5)
         let p = new_int(n as int64)
         d.exp(d, p, nil)

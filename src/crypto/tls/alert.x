@@ -91,7 +91,7 @@ const ALERT_NO_APPLICATION_PROTOCOL: Alert = 120
 
 const ALERT_ECH_REQUIRED: Alert = 121
 
-let alert_text = {
+let alert_text: {Alert: string} = {
     ALERT_CLOSE_NOTIFY: "close notify",
     ALERT_UNEXPECTED_MESSAGE: "unexpected message",
     ALERT_BAD_RECORD_MAC: "bad record MAC",

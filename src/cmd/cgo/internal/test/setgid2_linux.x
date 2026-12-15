@@ -12,7 +12,7 @@ import "C" as c
 import runtime
 import testing
 
-function test_setgid_stress(t: &testing::T) {
+function test_setgid_stress_inner(t: &testing::T) {
     const N = 50
     let ch = Channel<integer>::new(N)
     {

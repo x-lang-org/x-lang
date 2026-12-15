@@ -8,9 +8,7 @@ module runtime_test
 import runtime as .
 import testing
 import time
-import unsafe as _
 
-//x:linkname test_gccpu_limiter runtime.TestGCCPULimiter
 export function test_gccpu_limiter(mutable t: &testing::T) {
     const PROCS = 14
     let mutable ticks = 0 as int64
@@ -23,13 +21,13 @@ export function test_gccpu_limiter(mutable t: &testing::T) {
         t.helper()
         return (frac * (d as float) * PROCS) as int64
     }
-    let l = new_gccpu_limiter(ticks, PROCS)
+    let mutable l = new_gccpu_limiter(ticks, PROCS)
     let mutable base_overflow: uint64 = 0
     {
         let mutable i = 0
         while i < 2 {
             t.logf("Iteration %d", i + 1)
-            if l.capacity() != PROCS * capacity_per_proc {
+            if l.capacity() != PROCS * CAPACITY_PER_PROC {
                 t.fatalf("unexpected capacity: %d", l.capacity())
             }
             if l.fill() != 0 {
@@ -41,10 +39,10 @@ export function test_gccpu_limiter(mutable t: &testing::T) {
             if l.fill() != 0 {
                 t.fatalf("expected empty bucket from only accumulating mutator time, got fill of %d cpu-ns", l.fill())
             }
-            if l.need_update(advance(gccpu_limiter_update_period / 2)) {
+            if l.need_update(advance(GCCPU_LIMITER_UPDATE_PERIOD / 2)) {
                 t.fatal("need update even though updated half a period ago")
             }
-            if not l.need_update(advance(gccpu_limiter_update_period)) {
+            if not l.need_update(advance(GCCPU_LIMITER_UPDATE_PERIOD)) {
                 t.fatal("doesn't need update even though updated 1.5 periods ago")
             }
             l.update(advance(0))
@@ -59,22 +57,22 @@ export function test_gccpu_limiter(mutable t: &testing::T) {
                     t.fatalf("expected fill of %d, got %d cpu-ns", expect, l.fill())
                 }
             }
-            let factor = 1 / (1 - 2 * gc_background_utilization)
+            let factor = 1 / (1 - 2 * GC_BACKGROUND_UTILIZATION)
             let fill = (2 * time::MILLISECOND + 1 * time::MICROSECOND) * PROCS
             l.update(advance((factor * ((fill - PROCS) as float) / PROCS) as time::Duration))
             if l.fill() != PROCS {
                 t.fatalf("expected fill %d cpu-ns from draining after a GC started, got fill of %d cpu-ns", PROCS, l.fill())
             }
-            l.update(advance(2 * PROCS * capacity_per_proc))
+            l.update(advance(2 * PROCS * CAPACITY_PER_PROC))
             if l.fill() != 0 {
                 t.fatalf("expected empty bucket from draining, got fill of %d cpu-ns", l.fill())
             }
-            l.add_assist_time(assist_time(10 * time::MILLISECOND, 0.5 - gc_background_utilization))
+            l.add_assist_time(assist_time(10 * time::MILLISECOND, 0.5 - GC_BACKGROUND_UTILIZATION))
             l.update(advance(10 * time::MILLISECOND))
             if l.fill() != 0 {
                 t.fatalf("expected empty bucket from 50%% GC work, got fill of %d cpu-ns", l.fill())
             }
-            l.add_assist_time(assist_time(time::MILLISECOND, 1.0 - gc_background_utilization))
+            l.add_assist_time(assist_time(time::MILLISECOND, 1.0 - GC_BACKGROUND_UTILIZATION))
             l.update(advance(time::MILLISECOND))
             {
                 let expect = (PROCS * time::MILLISECOND) as uint64
@@ -88,8 +86,8 @@ export function test_gccpu_limiter(mutable t: &testing::T) {
             if t.failed() {
                 t.fail_now()
             }
-            l.add_assist_time(assist_time(capacity_per_proc - time::MILLISECOND, 1.0 - gc_background_utilization))
-            l.update(advance(capacity_per_proc - time::MILLISECOND))
+            l.add_assist_time(assist_time(CAPACITY_PER_PROC - time::MILLISECOND, 1.0 - GC_BACKGROUND_UTILIZATION))
+            l.update(advance(CAPACITY_PER_PROC - time::MILLISECOND))
             if l.fill() != l.capacity() {
                 t.errorf("expected bucket filled to capacity %d, got %d", l.capacity(), l.fill())
             }
@@ -102,7 +100,7 @@ export function test_gccpu_limiter(mutable t: &testing::T) {
             if t.failed() {
                 t.fail_now()
             }
-            l.add_assist_time(assist_time(1 * time::SECOND, 0.5 - gc_background_utilization))
+            l.add_assist_time(assist_time(1 * time::SECOND, 0.5 - GC_BACKGROUND_UTILIZATION))
             l.update(advance(1 * time::SECOND))
             if l.fill() != l.capacity() {
                 t.errorf("expected bucket filled to capacity %d, got %d", l.capacity(), l.fill())
@@ -116,8 +114,8 @@ export function test_gccpu_limiter(mutable t: &testing::T) {
             if t.failed() {
                 t.fail_now()
             }
-            l.add_assist_time(assist_time(capacity_per_proc, 0))
-            l.update(advance(capacity_per_proc))
+            l.add_assist_time(assist_time(CAPACITY_PER_PROC, 0))
+            l.update(advance(CAPACITY_PER_PROC))
             {
                 let expect = l.capacity() / 2
                 if l.fill() != expect {
@@ -130,8 +128,8 @@ export function test_gccpu_limiter(mutable t: &testing::T) {
             if t.failed() {
                 t.fail_now()
             }
-            l.add_assist_time(assist_time(capacity_per_proc, 1.0 - gc_background_utilization))
-            l.update(advance(capacity_per_proc))
+            l.add_assist_time(assist_time(CAPACITY_PER_PROC, 1.0 - GC_BACKGROUND_UTILIZATION))
+            l.update(advance(CAPACITY_PER_PROC))
             if l.fill() != l.capacity() {
                 t.errorf("failed to fill to capacity %d, got fill %d", l.capacity(), l.fill())
             }
@@ -139,7 +137,7 @@ export function test_gccpu_limiter(mutable t: &testing::T) {
                 t.errorf("limiter is not enabled after overfill but should be")
             }
             {
-                let expect = (capacity_per_proc * PROCS / 2) as uint64
+                let expect = (CAPACITY_PER_PROC * PROCS / 2) as uint64
                 if l.overflow() != expect + base_overflow {
                     t.errorf("bucket overfilled should have overflow %d, found %d", expect, l.overflow())
                 }
@@ -147,7 +145,7 @@ export function test_gccpu_limiter(mutable t: &testing::T) {
             if t.failed() {
                 t.fail_now()
             }
-            l.add_assist_time(assist_time(1 * time::MILLISECOND, 1.0 - gc_background_utilization))
+            l.add_assist_time(assist_time(1 * time::MILLISECOND, 1.0 - GC_BACKGROUND_UTILIZATION))
             l.start_gc_transition(false, advance(1 * time::MILLISECOND))
             if l.fill() != l.capacity() {
                 t.errorf("failed to maintain fill to capacity %d, got fill %d", l.capacity(), l.fill())
@@ -156,7 +154,7 @@ export function test_gccpu_limiter(mutable t: &testing::T) {
                 t.errorf("limiter is not enabled after overfill but should be")
             }
             {
-                let expect = ((capacity_per_proc / 2 + time::MILLISECOND) * PROCS) as uint64
+                let expect = ((CAPACITY_PER_PROC / 2 + time::MILLISECOND) * PROCS) as uint64
                 if l.overflow() != expect + base_overflow {
                     t.errorf("bucket overfilled should have overflow %d, found %d", expect, l.overflow())
                 }
@@ -172,7 +170,7 @@ export function test_gccpu_limiter(mutable t: &testing::T) {
                 t.errorf("limiter is not enabled after overfill but should be")
             }
             {
-                let expect = ((capacity_per_proc / 2 + 6 * time::MILLISECOND) * PROCS) as uint64
+                let expect = ((CAPACITY_PER_PROC / 2 + 6 * time::MILLISECOND) * PROCS) as uint64
                 if l.overflow() != expect + base_overflow {
                     t.errorf("bucket overfilled should have overflow %d, found %d", expect, l.overflow())
                 }
@@ -189,7 +187,7 @@ export function test_gccpu_limiter(mutable t: &testing::T) {
                 t.errorf("limiter is enabled after resetting capacity higher")
             }
             {
-                let expect = ((capacity_per_proc / 2 + 6 * time::MILLISECOND) * PROCS) as uint64
+                let expect = ((CAPACITY_PER_PROC / 2 + 6 * time::MILLISECOND) * PROCS) as uint64
                 if l.overflow() != expect + base_overflow {
                     t.errorf("bucket overflow %d should have remained constant, found %d", expect, l.overflow())
                 }
@@ -205,7 +203,7 @@ export function test_gccpu_limiter(mutable t: &testing::T) {
                 t.errorf("limiter is disabled after resetting capacity lower")
             }
             {
-                let expect = ((capacity_per_proc / 2 + 6 * time::MILLISECOND) * PROCS) as uint64
+                let expect = ((CAPACITY_PER_PROC / 2 + 6 * time::MILLISECOND) * PROCS) as uint64
                 if l.overflow() != expect + base_overflow {
                     t.errorf("bucket overflow %d should have remained constant, found %d", expect, l.overflow())
                 }
@@ -213,8 +211,8 @@ export function test_gccpu_limiter(mutable t: &testing::T) {
             if t.failed() {
                 t.fail_now()
             }
-            l.reset_capacity(advance(capacity_per_proc * PROCS), PROCS)
-            base_overflow += ((capacity_per_proc / 2 + 6 * time::MILLISECOND) * PROCS) as uint64
+            l.reset_capacity(advance(CAPACITY_PER_PROC * PROCS), PROCS)
+            base_overflow += ((CAPACITY_PER_PROC / 2 + 6 * time::MILLISECOND) * PROCS) as uint64
             i += 1
         }
     }

@@ -200,8 +200,8 @@ export function test_tcp_server(mutable t: &testing::T) {
                         t.fatal(err)
                     }
                     let mutable d = Dialer { timeout: SOME_TIMEOUT }
-                    let mutable c: Conn = nil
-                    (c, err) = d.dial(tt.tnet, join_host_port(tt.taddr, port))
+                    let (c, _re_0_1) = d.dial(tt.tnet, join_host_port(tt.taddr, port))
+                    err = _re_0_1
                     if err != nil {
                         {
                             let perr = parse_dial_error(err)
@@ -497,8 +497,8 @@ export function test_udp_server(mutable t: &testing::T) {
                 }
             }
             let mutable trch = Channel<Error>::new(1)
-            let mutable port: string = ""
-            (_, port, err) = split_host_port(ls.packet_conn.local_addr().string())
+            let (_, port, _re_1_2) = split_host_port(ls.packet_conn.local_addr().string())
+            err = _re_1_2
             if err != nil {
                 t.fatal(err)
             }
@@ -528,8 +528,8 @@ export function test_udp_server(mutable t: &testing::T) {
                     t.fatal(err)
                 }
                 defer c2.close()
-                let mutable dst: &UDPAddr = nil
-                (dst, err) = resolve_udp_addr(tt.tnet, join_host_port(tt.taddr, port))
+                let (dst, _re_2_1) = resolve_udp_addr(tt.tnet, join_host_port(tt.taddr, port))
+                err = _re_2_1
                 if err != nil {
                     t.fatal(err)
                 }

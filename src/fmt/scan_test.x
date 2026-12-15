@@ -300,7 +300,7 @@ let mutable r2: character
 
 let mutable r3: character
 
-let multi_tests: [ScanfMultiTest] = [ScanfMultiTest { format: "", text: "", in: [], out: [], err: "" }, ScanfMultiTest { format: "%d", text: "23", in: args(&i), out: args(23), err: "" }, ScanfMultiTest { format: "%2s%3s", text: "22333", in: args(&s, &t), out: args("22", "333"), err: "" }, ScanfMultiTest { format: "%2d%3d", text: "44555", in: args(&i, &j), out: args(44, 555), err: "" }, ScanfMultiTest { format: "%2d.%3d", text: "66.777", in: args(&i, &j), out: args(66, 777), err: "" }, ScanfMultiTest { format: "%d, %d", text: "23, 18", in: args(&i, &j), out: args(23, 18), err: "" }, ScanfMultiTest { format: "%3d22%3d", text: "33322333", in: args(&i, &j), out: args(333, 333), err: "" }, ScanfMultiTest { format: "%6vX=%3fY", text: "3+2iX=2.5Y", in: args(&c, &f), out: args(3 + 2i, 2.5), err: "" }, ScanfMultiTest { format: "%d%s", text: "123abc", in: args(&i, &s), out: args(123, "abc"), err: "" }, ScanfMultiTest { format: "%c%c%c", text: "2\u50c2X", in: args(&r1, &r2, &r3), out: args('2', '\u50c2', 'X'), err: "" }, ScanfMultiTest { format: "%5s%d", text: " 1234567 ", in: args(&s, &i), out: args("12345", 67), err: "" }, ScanfMultiTest { format: "%5s%d", text: " 12 34 567 ", in: args(&s, &i), out: args("12", 34), err: "" }, ScanfMultiTest { format: "%e%f", text: "eefffff", in: args(&x, &y), out: args("ee" as Xs, "fffff" as Xs), err: "" }, ScanfMultiTest {
+let multi_tests: [ScanfMultiTest] = [ScanfMultiTest { format: "", text: "", in: ([any])::with_length(0), out: ([any])::with_length(0), err: "" }, ScanfMultiTest { format: "%d", text: "23", in: args(&i), out: args(23), err: "" }, ScanfMultiTest { format: "%2s%3s", text: "22333", in: args(&s, &t), out: args("22", "333"), err: "" }, ScanfMultiTest { format: "%2d%3d", text: "44555", in: args(&i, &j), out: args(44, 555), err: "" }, ScanfMultiTest { format: "%2d.%3d", text: "66.777", in: args(&i, &j), out: args(66, 777), err: "" }, ScanfMultiTest { format: "%d, %d", text: "23, 18", in: args(&i, &j), out: args(23, 18), err: "" }, ScanfMultiTest { format: "%3d22%3d", text: "33322333", in: args(&i, &j), out: args(333, 333), err: "" }, ScanfMultiTest { format: "%6vX=%3fY", text: "3+2iX=2.5Y", in: args(&c, &f), out: args(3 + 2i, 2.5), err: "" }, ScanfMultiTest { format: "%d%s", text: "123abc", in: args(&i, &s), out: args(123, "abc"), err: "" }, ScanfMultiTest { format: "%c%c%c", text: "2\u50c2X", in: args(&r1, &r2, &r3), out: args('2', '\u50c2', 'X'), err: "" }, ScanfMultiTest { format: "%5s%d", text: " 1234567 ", in: args(&s, &i), out: args("12345", 67), err: "" }, ScanfMultiTest { format: "%5s%d", text: " 12 34 567 ", in: args(&s, &i), out: args("12", 34), err: "" }, ScanfMultiTest { format: "%e%f", text: "eefffff", in: args(&x, &y), out: args("ee" as Xs, "fffff" as Xs), err: "" }, ScanfMultiTest {
     format: "%4v%s",
     text: "12abcd",
     in: args(&z, &s),
@@ -336,7 +336,7 @@ let readers: [struct { name: string, f: (string) -> io::Reader }] = [struct { na
     return iotest::data_err_reader(strings::new_reader(s))
 } }]
 
-function test_scan_inner(mutable t: &testing::T, f: (string) -> io::Reader, scan: (io::Reader, [any]) -> (integer, Error)) {
+function test_scan_inner(mutable t: &testing::T, f: (string) -> io::Reader, scan: (io::Reader, [any]...) -> (integer, Error)) {
     for test in scan_tests {
         let r = f(test.text)
         let (n, err) = scan(r, test.in)
@@ -445,7 +445,7 @@ function verify_nan(str: string, mutable t: &testing::T) {
 }
 
 export function test_nan(t: &testing::T) {
-    for s in ["nan", "NAN", "NaN"] {
+    for s in (([string]) { "nan", "NAN", "NaN" }) {
         verify_nan(s, t)
     }
 }
@@ -472,7 +472,7 @@ function verify_inf(str: string, mutable t: &testing::T) {
 }
 
 export function test_inf(t: &testing::T) {
-    for s in ["inf", "+inf", "-inf", "INF", "-INF", "+INF", "Inf", "-Inf", "+Inf"] {
+    for s in (([string]) { "inf", "+inf", "-inf", "INF", "-INF", "+INF", "Inf", "-Inf", "+Inf" }) {
         verify_inf(s, t)
     }
 }
@@ -802,7 +802,7 @@ export function test_multi_line(mutable t: &testing::T) {
 // test_line_by_line_fscanf tests that Fscanf does not read past newline. Issue
 // 3481.
 export function test_line_by_line_fscanf(mutable t: &testing::T) {
-    let r = struct { export reader: io::Reader } { reader: strings::new_reader("1\n2\n") }
+    let r = Anon_scan_test_1 { reader: strings::new_reader("1\n2\n") }
     let mutable i: integer = 0
     let mutable j: integer = 0
     let (mutable n, mutable err) = fscanf(r, "%v\n", &i)
@@ -886,8 +886,8 @@ function scan_ints(mutable r: &RecursiveInt, mutable b: &bytes::Buffer) -> Error
     if err != nil {
         return err
     }
-    let mutable c: int32 = '\0'
-    (c, _, err) = b.read_rune()
+    let (c, _, _re_2_2) = b.read_rune()
+    err = _re_2_2
     if err != nil {
         if err == io::eof {
             err = nil
@@ -991,7 +991,7 @@ export function benchmark_scan_recursive_int_reader_wrapper(mutable b: &testing:
     {
         let mutable i = 0
         while i < b.n {
-            let buf = struct { export reader: io::Reader } { reader: strings::new_reader(ints as string) }
+            let buf = Anon_scan_test_3 { reader: strings::new_reader(ints as string) }
             b.start_timer()
             fscan(buf, &r)
             b.stop_timer()
@@ -1397,5 +1397,21 @@ struct Anon_scan_test_0 {
 }
 
 export function (self_recv: Anon_scan_test_0).read(p: [byte]) -> (integer, Error) {
+    return self_recv.reader.read(p)
+}
+
+struct Anon_scan_test_1 {
+    export reader: io::Reader,
+}
+
+export function (self_recv: Anon_scan_test_1).read(p: [byte]) -> (integer, Error) {
+    return self_recv.reader.read(p)
+}
+
+struct Anon_scan_test_3 {
+    export reader: io::Reader,
+}
+
+export function (self_recv: Anon_scan_test_3).read(p: [byte]) -> (integer, Error) {
     return self_recv.reader.read(p)
 }

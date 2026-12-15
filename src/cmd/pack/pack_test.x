@@ -280,13 +280,13 @@ export function test_create_with_compiler_obj(mutable t: &testing::T) {
     let go_bin = testenv::go_tool_path(t)
     run(go_bin, "tool", "compile", "-pack", "-p=p", "-o", "p.a", "p.go")
     run(pack_path(t), "c", "packed.a", "p.a")
-    let mutable fi: os::FileInfo = nil
-    (fi, err) = os::stat(filepath::join(dir, "p.a"))
+    let (mutable fi, _re_0_1) = os::stat(filepath::join(dir, "p.a"))
+    err = _re_0_1
     if err != nil {
         t.fatalf("stat p.a failed: %v", err)
     }
-    let mutable fi2: os::FileInfo = nil
-    (fi2, err) = os::stat(filepath::join(dir, "packed.a"))
+    let (mutable fi2, _re_1_1) = os::stat(filepath::join(dir, "packed.a"))
+    err = _re_1_1
     if err != nil {
         t.fatalf("stat packed.a failed: %v", err)
     }
@@ -379,8 +379,8 @@ export function test_output_path_sanitization(mutable t: &testing::T) {
     if err == nil {
         t.errorf("pack x evil.a: unexpected success")
     }
-    let mutable ents: [os::DirEntry] = nil
-    (ents, err) = os::read_dir(dir + "/out")
+    let (ents, _re_2_1) = os::read_dir(dir + "/out")
+    err = _re_2_1
     if err != nil {
         t.error(err)
     }

@@ -708,7 +708,7 @@ let parse_tests: [ParseTest] = [ParseTest { name: "empty", input: "", ok: NO_ERR
     result: "template: test:1: max expression depth exceeded",
 }]
 
-let builtins = { "printf": fmt::sprintf, "contains": strings::contains }
+let builtins: {string: any} = { "printf": fmt::sprintf, "contains": strings::contains }
 
 function test_parse_inner(do_copy: boolean, mutable t: &testing::T) {
     text_format = "%q"
@@ -786,10 +786,7 @@ export function test_parse_with_comments(mutable t: &testing::T) {
 export function test_delims_string_roundtrip(mutable t: &testing::T) {
     const LEFT = "[["
     const RIGHT = "]]"
-    for input in [
-        "[[.X]]", "[[/* a comment */]]", "[[if .X]]y[[else]]z[[end]]",
-        "[[range .X]][[break]][[continue]][[end]]", "[[with .X]]y[[end]]", "[[template \"name\" .]]"
-    ] {
+    for input in (([string]) { "[[.X]]", "[[/* a comment */]]", "[[if .X]]y[[else]]z[[end]]", "[[range .X]][[break]][[continue]][[end]]", "[[with .X]]y[[end]]", "[[template \"name\" .]]" }) {
         let mutable tr = new("test")
         tr.mode = PARSE_COMMENTS
         let (mutable tmpl, err) = tr.parse(input, LEFT, RIGHT, ({string: &Tree})::new())
@@ -813,7 +810,7 @@ export function test_keywords_and_funcs(mutable t: &testing::T) {
     }()
     let inp = "{{range .X}}{{break 20}}{{end}}"
     {
-        let funcs_with_keyword_func = { "break": function(in: any) -> any {
+        let funcs_with_keyword_func: {string: any} = { "break": function(in: any) -> any {
             return in
         } }
         let (tmpl, err) = new("").parse(inp, "", "", ({string: &Tree})::new(), funcs_with_keyword_func)

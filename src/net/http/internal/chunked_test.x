@@ -295,7 +295,7 @@ export function test_chunk_reader_byte_at_a_time(mutable t: &testing::T) {
 }
 
 export function test_chunk_invalid_inputs(mutable t: &testing::T) {
-    for test in [struct { name: string, b: string } { name: "bare LF in chunk size", b: "1\na\r\n0\r\n" }, struct { name: string, b: string } { name: "extra LF in chunk size", b: "1\r\r\na\r\n0\r\n" }, struct { name: string, b: string } { name: "bare LF in chunk data", b: "1\r\na\n0\r\n" }, struct { name: string, b: string } { name: "bare LF in chunk extension", b: "1;\na\r\n0\r\n" }] {
+    for test in (([struct { name: string, b: string }]) { struct { name: string, b: string } { name: "bare LF in chunk size", b: "1\na\r\n0\r\n" }, struct { name: string, b: string } { name: "extra LF in chunk size", b: "1\r\r\na\r\n0\r\n" }, struct { name: string, b: string } { name: "bare LF in chunk data", b: "1\r\na\n0\r\n" }, struct { name: string, b: string } { name: "bare LF in chunk extension", b: "1;\na\r\n0\r\n" } }) {
         t.run(test.name, function(mutable t: &testing::T) {
             let r = new_chunked_reader(strings::new_reader(test.b))
             let (got, err) = io::read_all(r)

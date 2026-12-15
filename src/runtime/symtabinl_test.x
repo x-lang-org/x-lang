@@ -20,13 +20,13 @@ export function x_test_inline_unwinder(t: TestingT) {
     if not f.valid() {
         t.fatalf("failed to resolve tiuTest at PC %#x", pc1)
     }
-    let mutable want = {
+    let mutable want: {string: integer} = {
         "tiuInlined1:3 tiuTest:10": 0,
         "tiuInlined1:3 tiuInlined2:6 tiuTest:11": 0,
         "tiuInlined2:7 tiuTest:11": 0,
         "tiuTest:12": 0,
     }
-    let want_start = { "tiuInlined1": 2, "tiuInlined2": 5, "tiuTest": 9 }
+    let want_start: {string: integer} = { "tiuInlined1": 2, "tiuInlined2": 5, "tiuTest": 9 }
     let mutable prev_stack = "x"
     {
         let mutable pc = pc1

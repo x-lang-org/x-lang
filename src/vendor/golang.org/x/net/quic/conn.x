@@ -64,8 +64,7 @@ struct NewServerConnIDs {
     retry_src_conn_id: [byte],
 }
 
-function new_conn(now: time::Time, side: ConnSide, cids: NewServerConnIDs, peer_hostname: string, peer_addr: netip::AddrPort, mutable config: &Config, e: &Endpoint) -> (&Conn, Error) {
-    let conn: &Conn = nil
+function new_conn(now: time::Time, side: ConnSide, cids: NewServerConnIDs, peer_hostname: string, peer_addr: netip::AddrPort, mutable config: &Config, e: &Endpoint) -> (mutable conn: &Conn, _: Error) {
     let mutable c = &Conn {
         side: side,
         endpoint: e,

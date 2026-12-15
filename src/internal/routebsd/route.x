@@ -47,8 +47,8 @@ export function fetch_rib_messages(typ: integer, arg: integer) -> ([Message], Er
     if err != nil {
         return (nil, err)
     }
-    let mutable ms: [Message] = nil
-    (ms, err) = parse_rib(b)
+    let (ms, _re_0_1) = parse_rib(b)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }

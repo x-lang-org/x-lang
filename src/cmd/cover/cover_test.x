@@ -159,8 +159,8 @@ export function test_cover(mutable t: &testing::T) {
         t.error("Expected cover to fail with an error")
     }
     let test_main = filepath::join(TESTDATA, "main.go")
-    let mutable b: [byte] = nil
-    (b, err) = os::read_file(test_main)
+    let (b, _re_0_1) = os::read_file(test_main)
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -213,8 +213,8 @@ export function test_directives(mutable t: &testing::T) {
     let source_directives = find_directives(source)
     let mutable cmd = testenv::command(t, testcover(t), "-mode=atomic", test_directives)
     cmd.stderr = os::stderr
-    let mutable output: [byte] = nil
-    (output, err) = cmd.output()
+    let (output, _re_1_1) = cmd.output()
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }
@@ -240,8 +240,8 @@ export function test_directives(mutable t: &testing::T) {
         }
     }
     let mutable fset = token::new_file_set()
-    let mutable ast_file: &ast::File = nil
-    (ast_file, err) = parser::parse_file(fset, test_directives, output, parser::SKIP_OBJECT_RESOLUTION)
+    let (ast_file, _re_2_1) = parser::parse_file(fset, test_directives, output, parser::SKIP_OBJECT_RESOLUTION)
+    err = _re_2_1
     if err != nil {
         t.fatal(err)
     }
@@ -371,8 +371,8 @@ function test_cover_html(mutable t: &testing::T, toolexec_arg: string) {
         t.error(scan.err())
     }
     let html_golden = filepath::join(TESTDATA, "html", "html.golden")
-    let mutable golden: [byte] = nil
-    (golden, err) = os::read_file(html_golden)
+    let (golden, _re_3_1) = os::read_file(html_golden)
+    err = _re_3_1
     if err != nil {
         t.fatalf("reading golden file: %v", err)
     }

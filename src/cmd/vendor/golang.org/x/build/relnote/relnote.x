@@ -315,8 +315,8 @@ function parse_markdown_file(fsys: fs::FS, path: string) -> (&md::Document, Erro
         return (nil, err)
     }
     defer f.close()
-    let mutable data: [byte] = nil
-    (data, err) = io::read_all(f)
+    let (data, _re_0_1) = io::read_all(f)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
@@ -406,8 +406,8 @@ export function check_api_file(api_fs: fs::FS, filename: string, doc_fs: fs::FS,
     if err != nil {
         return err
     }
-    let mutable by_file: {string: [APIFeature]} = nil
-    (by_file, err) = group_api_features_by_file(features)
+    let (by_file, _re_1_1) = group_api_features_by_file(features)
+    err = _re_1_1
     if err != nil {
         return err
     }
@@ -416,8 +416,8 @@ export function check_api_file(api_fs: fs::FS, filename: string, doc_fs: fs::FS,
         filenames = filenames.appending(fn)
     }
     slices::sort(filenames)
-    let mutable mc_dir: string = ""
-    (mc_dir, err) = minor_changes_dir(doc_fs)
+    let (mc_dir, _re_2_1) = minor_changes_dir(doc_fs)
+    err = _re_2_1
     if err != nil {
         return err
     }
@@ -462,8 +462,8 @@ function check_fragment_file(fsys: fs::FS, filename: string) -> Error {
         return err
     }
     defer f.close()
-    let mutable data: [byte] = nil
-    (data, err) = io::read_all(f)
+    let (data, _re_3_1) = io::read_all(f)
+    err = _re_3_1
     if err != nil {
         return err
     }

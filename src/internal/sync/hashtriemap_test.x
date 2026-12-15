@@ -148,7 +148,7 @@ function test_hash_trie_map_inner(mutable t: &testing::T, new_map: () -> &isync:
                 expect_present(t, s, i)(m.load(s))
                 expect_loaded(t, s, i)(m.load_or_store(s, 0))
             }
-            for i in [1, 105, 6, 85] {
+            for i in (([integer]) { 1, 105, 6, 85 }) {
                 expect_not_deleted(t, test_data[i], math::MAX_INT)(m.compare_and_delete(test_data[i], math::MAX_INT))
                 expect_deleted(t, test_data[i], i)(m.compare_and_delete(test_data[i], i))
                 expect_not_deleted(t, test_data[i], i)(m.compare_and_delete(test_data[i], i))
@@ -277,7 +277,7 @@ function test_hash_trie_map_inner(mutable t: &testing::T, new_map: () -> &isync:
                 expect_present(t, s, i)(m.load(s))
                 expect_loaded(t, s, i)(m.load_or_store(s, 0))
             }
-            for i in [1, 105, 6, 85] {
+            for i in (([integer]) { 1, 105, 6, 85 }) {
                 expect_not_swapped(t, test_data[i], math::MAX_INT, i + 1)(m.compare_and_swap(test_data[i], math::MAX_INT, i + 1))
                 expect_swapped(t, test_data[i], i, i + 1)(m.compare_and_swap(test_data[i], i, i + 1))
                 expect_not_swapped(t, test_data[i], i, i + 1)(m.compare_and_swap(test_data[i], i, i + 1))
@@ -428,7 +428,7 @@ function test_hash_trie_map_inner(mutable t: &testing::T, new_map: () -> &isync:
                 expect_present(t, s, i)(m.load(s))
                 expect_loaded_from_swap(t, s, i, i)(m.swap(s, i))
             }
-            for i in [1, 105, 6, 85] {
+            for i in (([integer]) { 1, 105, 6, 85 }) {
                 expect_loaded_from_swap(t, test_data[i], i, i + 1)(m.swap(test_data[i], i + 1))
             }
             for (i, s) in test_data {
@@ -579,7 +579,7 @@ function test_hash_trie_map_inner(mutable t: &testing::T, new_map: () -> &isync:
                 expect_present(t, s, i)(m.load(s))
                 expect_loaded(t, s, i)(m.load_or_store(s, 0))
             }
-            for i in [1, 105, 6, 85] {
+            for i in (([integer]) { 1, 105, 6, 85 }) {
                 expect_present(t, test_data[i], i)(m.load(test_data[i]))
                 expect_loaded_from_delete(t, test_data[i], i)(m.load_and_delete(test_data[i]))
                 expect_missing(t, test_data[i], 0)(m.load(test_data[i]))

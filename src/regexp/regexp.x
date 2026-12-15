@@ -163,8 +163,8 @@ function compile_inner(expr: string, mode: syntax::Flags, longest: boolean) -> (
     let max_cap = re.max_cap()
     let cap_names = re.cap_names()
     re = re.simplify()
-    let mutable prog: &syntax::Prog = nil
-    (prog, err) = syntax::compile(re)
+    let (mutable prog, _re_0_1) = syntax::compile(re)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
@@ -498,8 +498,8 @@ export function (mutable re: &Regexp).match(b: [byte]) -> boolean {
 // More complicated queries need to use `compile` and the full `Regexp` interface.
 export function match_reader(pattern: string, r: io::RuneReader) -> (boolean, Error) {
     let mutable err: Error = nil
-    let mutable re: &Regexp = nil
-    (re, err) = compile(pattern)
+    let (mutable re, _re_1_1) = compile(pattern)
+    err = _re_1_1
     if err != nil {
         return (false, err)
     }
@@ -511,8 +511,8 @@ export function match_reader(pattern: string, r: io::RuneReader) -> (boolean, Er
 // More complicated queries need to use `compile` and the full `Regexp` interface.
 export function match_string(pattern: string, s: string) -> (boolean, Error) {
     let mutable err: Error = nil
-    let mutable re: &Regexp = nil
-    (re, err) = compile(pattern)
+    let (mutable re, _re_2_1) = compile(pattern)
+    err = _re_2_1
     if err != nil {
         return (false, err)
     }
@@ -524,8 +524,8 @@ export function match_string(pattern: string, s: string) -> (boolean, Error) {
 // More complicated queries need to use `compile` and the full `Regexp` interface.
 export function match(pattern: string, b: [byte]) -> (boolean, Error) {
     let mutable err: Error = nil
-    let mutable re: &Regexp = nil
-    (re, err) = compile(pattern)
+    let (mutable re, _re_3_1) = compile(pattern)
+    err = _re_3_1
     if err != nil {
         return (false, err)
     }
@@ -1160,10 +1160,8 @@ function (re: &Regexp).expand_inner(mutable dst: [byte], mutable template: strin
             template = template[1..]
             continue
         }
-        let mutable name: string = ""
-        let mutable num: integer = 0
-        let mutable rest: string = ""
-        (name, num, rest, ok) = extract(template)
+        let (name, num, rest, _re_4_3) = extract(template)
+        ok = _re_4_3
         if not ok {
             dst = dst.appending('$')
             continue

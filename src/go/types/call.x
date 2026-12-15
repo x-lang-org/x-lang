@@ -95,8 +95,7 @@ function (mutable check: &Checker).func_inst(t: &Target, pos: token::Pos, mutabl
     return nil
 }
 
-function (mutable check: &Checker).instantiate_signature(pos: token::Pos, expr: ast::Expr, mutable typ: &Signature, targs: [Type], xlist: [ast::Expr]) -> &Signature {
-    let mutable res: &Signature = nil
+function (mutable check: &Checker).instantiate_signature(pos: token::Pos, expr: ast::Expr, mutable typ: &Signature, targs: [Type], xlist: [ast::Expr]) -> (mutable res: &Signature) {
     assert(check != nil)
     assert(targs.length() == typ.type_params().len())
     if check.conf.trace {
@@ -314,9 +313,7 @@ function (mutable check: &Checker).expr_list(elist: [ast::Expr]) -> [&Operand] {
 // elements do not exist (targsList is nil) or the elements are nil.
 // For each partially instantiated generic function operand, the corresponding
 // targsList elements are the operand's partial type arguments.
-function (mutable check: &Checker).generic_expr_list(elist: [ast::Expr]) -> ([&Operand], [[Type]]) {
-    let mutable res_list: [&Operand] = nil
-    let mutable targs_list: [[Type]] = nil
+function (mutable check: &Checker).generic_expr_list(elist: [ast::Expr]) -> (mutable res_list: [&Operand], mutable targs_list: [[Type]]) {
     if DEBUG {
         defer function() {
             for (i, x) in res_list {
@@ -388,7 +385,7 @@ function (mutable check: &Checker).generic_expr_list(elist: [ast::Expr]) -> ([&O
             res_list[i] = &x
         }
     }
-    return (res_list, targs_list)
+    return
 }
 
 // Checker.arguments type-checks arguments passed to a function call with the given signature.
@@ -728,7 +725,7 @@ function (mutable check: &Checker).selector(mutable x: &Operand, mutable e: &ast
                         name = "_"
                     }
                 }
-                params = [new_param(sig.recv_field.object.pos_field, sig.recv_field.object.pkg_field, name, x.typ())].extend(params)
+                params = ([&Var]) { new_param(sig.recv_field.object.pos_field, sig.recv_field.object.pkg_field, name, x.typ()) }.extend(params)
                 x.mode_ = VALUE
                 x.typ_ = &Signature {
                     tparams: sig.tparams,

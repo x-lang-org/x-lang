@@ -47,10 +47,10 @@ const TRANSPORT_DEFAULT_STREAM_FLOW = 4 << 20
 
 const DEFAULT_USER_AGENT = "Go-http-client/2.0"
 
-// INITIAL_MAX_CONCURRENT_STREAMS is a connections maxConcurrentStreams until
+// INITIAL_MAX_CONCURRENT_STREAMS_inner is a connections maxConcurrentStreams until
 // it's received servers initial SETTINGS frame, which corresponds with the
 // spec's minimum recommended value.
-const INITIAL_MAX_CONCURRENT_STREAMS = 100
+const INITIAL_MAX_CONCURRENT_STREAMS_inner = 100
 
 // DEFAULT_MAX_CONCURRENT_STREAMS is a connections default maxConcurrentStreams
 // if the server doesn't include one in its initial SETTINGS frame.
@@ -366,8 +366,8 @@ export function (mutable t: &Transport).round_trip_opt(mutable req: &ClientReque
             }
             let reused = not atomic::compare_and_swap_uint32(&cc.atomic_reused, 0, 1)
             trace_got_conn(req, cc, reused)
-            let mutable res: &ClientResponse = nil
-            (res, err) = cc.round_trip(req)
+            let (res, _re_0_1) = cc.round_trip(req)
+            err = _re_0_1
             if err != nil and retry <= 6 {
                 let round_trip_err = err
                 {
@@ -379,7 +379,7 @@ export function (mutable t: &Transport).round_trip_opt(mutable req: &ClientReque
                             continue
                         }
                         let mutable backoff = ((1 as uint) << ((retry as uint) - 1)) as float
-                        backoff += backoff * 0.1 * mathrand::float64_val()
+                        backoff += backoff * (0.1 * mathrand::float64_val())
                         let d = time::SECOND * (backoff as time::Duration)
                         let mutable tm = time::new_timer(d)
                         wait race {
@@ -396,7 +396,7 @@ export function (mutable t: &Transport).round_trip_opt(mutable req: &ClientReque
                     }
                 }
             }
-            if err == err_client_conn_not_established {
+            if err == err_client_conn_not_established_inner {
                 if cc.idle_timer != nil {
                     cc.idle_timer.stop()
                 }
@@ -436,13 +436,13 @@ export function (mutable t: &Transport).close_idle_connections() {
 
 let err_client_conn_closed = errors::new("http2: client conn is closed")
 
-let err_client_conn_unusable = errors::new("http2: client conn not usable")
+let err_client_conn_unusable_inner = errors::new("http2: client conn not usable")
 
-let err_client_conn_not_established = errors::new("http2: client conn could not be established")
+let err_client_conn_not_established_inner = errors::new("http2: client conn could not be established")
 
 let err_client_conn_got_go_away = errors::new("http2: Transport received Server's graceful shutdown GOAWAY")
 
-let err_client_conn_force_closed = errors::new("http2: client connection force closed via ClientConn.Close")
+let err_client_conn_force_closed_inner = errors::new("http2: client connection force closed via ClientConn.Close")
 
 // should_retry_request is called by RoundTrip when a request fails to get
 // response headers. It is always called with a non-nil error.
@@ -465,14 +465,14 @@ function should_retry_request(mutable req: &ClientRequest, err: Error) -> (&Clie
         new_req.body = body
         return (new_req, nil)
     }
-    if err == err_client_conn_unusable {
+    if err == err_client_conn_unusable_inner {
         return (req.clone(), nil)
     }
     return (nil, fmt::errorf("http2: Transport: cannot retry err [%v] after Request.Body was written; define Request.GetBody to avoid this error", err))
 }
 
 function can_retry_error(err: Error) -> boolean {
-    if err == err_client_conn_unusable or err == err_client_conn_got_go_away {
+    if err == err_client_conn_unusable_inner or err == err_client_conn_got_go_away {
         return true
     }
     {
@@ -484,7 +484,7 @@ function can_retry_error(err: Error) -> boolean {
     return false
 }
 
-function (mutable t: &Transport).dial_client_conn(ctx: context::Context, addr: string, single_use: boolean) -> (&ClientConn, Error) {
+function (mutable t: &Transport).dial_client_conn_inner(ctx: context::Context, addr: string, single_use: boolean) -> (&ClientConn, Error) {
     if t.transport_test_hooks != nil {
         return t.new_client_conn_inner(nil, single_use, nil)
     }
@@ -492,8 +492,8 @@ function (mutable t: &Transport).dial_client_conn(ctx: context::Context, addr: s
     if err != nil {
         return (nil, err)
     }
-    let mutable tconn: net::Conn = nil
-    (tconn, err) = t.dial_tls(ctx, "tcp", addr, t.new_tls_config(host))
+    let (tconn, _re_1_1) = t.dial_tls(ctx, "tcp", addr, t.new_tls_config(host))
+    err = _re_1_1
     if err != nil {
         return (nil, err)
     }
@@ -503,7 +503,7 @@ function (mutable t: &Transport).dial_client_conn(ctx: context::Context, addr: s
 function (t: &Transport).new_tls_config(host: string) -> &tls::Config {
     let mutable cfg = &tls::Config {}
     if not slices::contains(cfg.next_protos, NEXT_PROTO_TLS) {
-        cfg.next_protos = [NEXT_PROTO_TLS].extend(cfg.next_protos)
+        cfg.next_protos = ([string]) { NEXT_PROTO_TLS }.extend(cfg.next_protos)
     }
     if cfg.server_name == "" {
         cfg.server_name = host
@@ -560,7 +560,7 @@ function (mutable t: &Transport).new_client_conn_inner(mutable c: net::Conn, sin
         next_stream_id: 1,
         max_frame_size: 16 << 10,
         initial_stream_recv_window_size: conf.max_receive_buffer_per_stream as int32,
-        max_concurrent_streams: INITIAL_MAX_CONCURRENT_STREAMS,
+        max_concurrent_streams: INITIAL_MAX_CONCURRENT_STREAMS_inner,
         strict_max_concurrent_streams: conf.strict_max_concurrent_requests,
         peer_max_header_list_size: 0xffffffffffffffff,
         streams: ({uint32: &ClientStream})::new(),
@@ -595,7 +595,7 @@ function (mutable t: &Transport).new_client_conn_inner(mutable c: net::Conn, sin
     cc.fr.max_header_list_size = t.max_header_list_size()
     cc.henc = hpack::new_encoder(&cc.hbuf)
     cc.henc.set_max_dynamic_table_size_limit(conf.max_encoder_header_table_size as uint32)
-    cc.peer_max_header_table_size = INITIAL_HEADER_TABLE_SIZE
+    cc.peer_max_header_table_size = INITIAL_HEADER_TABLE_SIZE_inner
     {
         let (cs, ok) = try_as<ConnectionStater>(c)
         if ok {
@@ -611,13 +611,13 @@ function (mutable t: &Transport).new_client_conn_inner(mutable c: net::Conn, sin
             initial_settings = initial_settings.appending(Setting { id: SETTING_MAX_HEADER_LIST_SIZE, val: max })
         }
     }
-    if max_header_table_size != INITIAL_HEADER_TABLE_SIZE {
+    if max_header_table_size != INITIAL_HEADER_TABLE_SIZE_inner {
         initial_settings = initial_settings.appending(Setting { id: SETTING_HEADER_TABLE_SIZE, val: max_header_table_size })
     }
     cc.bw.write(client_preface)
     cc.fr.write_settings(initial_settings...)
     cc.fr.write_window_update(0, conf.max_receive_buffer_per_connection as uint32)
-    cc.inflow.init((conf.max_receive_buffer_per_connection as int32) + INITIAL_WINDOW_SIZE)
+    cc.inflow.init((conf.max_receive_buffer_per_connection as int32) + INITIAL_WINDOW_SIZE_inner)
     cc.bw.flush()
     if cc.werr != nil {
         cc.close()
@@ -959,7 +959,7 @@ function (mutable cc: &ClientConn).go_away_and_close(code: ErrCode) {
 // ClientConn.close closes the client connection immediately.
 // In-flight requests are interrupted. For a graceful shutdown, use Shutdown instead.
 export function (mutable cc: &ClientConn).close() -> Error {
-    cc.close_for_error(err_client_conn_force_closed)
+    cc.close_for_error(err_client_conn_force_closed_inner)
     return nil
 }
 
@@ -1108,7 +1108,7 @@ function (mutable cs: &ClientStream).do_request(req: &ClientRequest, streamf: (&
     cs.cleanup_write_request(err)
 }
 
-let err_extended_connect_not_supported = errors::new("net/http: extended connect not supported by peer")
+let err_extended_connect_not_supported_inner = errors::new("net/http: extended connect not supported by peer")
 
 // ClientStream.write_request sends a request.
 // It returns nil after the request is written, the response read,
@@ -1136,7 +1136,7 @@ function (mutable cs: &ClientStream).write_request(req: &ClientRequest, streamf:
             }
             cc.seen_settings_chan.receive() => {
                 if not cc.extended_connect_allowed {
-                    return err_extended_connect_not_supported
+                    return err_extended_connect_not_supported_inner
                 }
             }
         }
@@ -1283,7 +1283,7 @@ function (mutable cs: &ClientStream).encode_and_write_headers(req: &ClientReques
         }
     }
     cc.hbuf.reset()
-    let (res, mutable err) = encode_request_headers(req, cs.requested_gzip, cc.peer_max_header_list_size, function(name: string, value: string) {
+    let (res, mutable err) = encode_request_headers_inner(req, cs.requested_gzip, cc.peer_max_header_list_size, function(name: string, value: string) {
         cc.write_header(name, value)
     })
     if err != nil {
@@ -1297,7 +1297,7 @@ function (mutable cs: &ClientStream).encode_and_write_headers(req: &ClientReques
     return err
 }
 
-function encode_request_headers(req: &ClientRequest, add_gzip_header: boolean, peer_max_header_list_size: uint64, headerf: (string, string) -> unit) -> (httpcommon::EncodeHeadersResult, Error) {
+function encode_request_headers_inner(req: &ClientRequest, add_gzip_header: boolean, peer_max_header_list_size: uint64, headerf: (string, string) -> unit) -> (httpcommon::EncodeHeadersResult, Error) {
     return httpcommon::encode_headers(req.context, httpcommon::EncodeHeadersParam {
         request: httpcommon::Request {
             header: req.header,
@@ -1402,11 +1402,11 @@ function (mutable cs: &ClientStream).cleanup_write_request(mutable err: Error) {
 function (mutable cc: &ClientConn).await_open_slot_for_stream_locked(cs: &ClientStream) -> Error {
     loop {
         if cc.closed and cc.next_stream_id == 1 and cc.streams_reserved == 0 {
-            return err_client_conn_not_established
+            return err_client_conn_not_established_inner
         }
         cc.last_active = time::now()
         if cc.closed or not cc.can_take_new_request_locked() {
-            return err_client_conn_unusable
+            return err_client_conn_unusable_inner
         }
         cc.last_idle = time::Time {}
         if cc.current_request_count_locked() < cc.max_concurrent_streams as integer {
@@ -1452,7 +1452,7 @@ let err_stop_req_body_write = errors::new("http2: aborting request body write")
 // abort request body write, but send stream reset of cancel.
 let err_stop_req_body_write_and_cancel = errors::new("http2: canceling request")
 
-let err_req_body_too_long = errors::new("http2: request body larger than specified content length")
+let err_req_body_too_long_inner = errors::new("http2: request body larger than specified content length")
 
 // ClientStream.frame_scratch_buffer_len returns the length of a buffer to use for
 // outgoing request bodies to read/write to/from.
@@ -1532,7 +1532,7 @@ function (mutable cs: &ClientStream).write_request_body(req: &ClientRequest) -> 
                 remain_len -= n1 as int64
             }
             if remain_len < 0 {
-                err = err_req_body_too_long
+                err = err_req_body_too_long_inner
                 return err
             }
         }
@@ -1666,7 +1666,7 @@ function (mutable cc: &ClientConn).encode_trailers(trailer: Header) -> ([byte], 
         }
     }
     if hl_size > cc.peer_max_header_list_size {
-        return (nil, err_request_header_list_size)
+        return (nil, err_request_header_list_size_inner)
     }
     for (k, vv) in trailer {
         let (low_key, ascii) = httpcommon::lower_header(k)
@@ -1688,7 +1688,7 @@ function (mutable cc: &ClientConn).write_header(name: string, value: string) {
 }
 
 struct ResAndError {
-    _incomparable: Incomparable,
+    _: Incomparable,
     res: &ClientResponse,
     err: Error,
 }
@@ -1731,7 +1731,7 @@ function (mutable cc: &ClientConn).forget_stream_id(id: uint32) {
 
 // ClientConnReadLoop is the state owned by the clientConn's frame-reading readLoop.
 struct ClientConnReadLoop {
-    _incomparable: Incomparable,
+    _: Incomparable,
     cc: &ClientConn,
 }
 
@@ -1884,7 +1884,7 @@ function (mutable rl: &ClientConnReadLoop).run() -> Error {
             }
         }
         if verbose_logs {
-            cc.vlogf("http2: Transport received %s", summarize_frame(f))
+            cc.vlogf("http2: Transport received %s", summarize_frame_inner(f))
         }
         if not got_settings {
             {
@@ -1930,7 +1930,7 @@ function (mutable rl: &ClientConnReadLoop).run() -> Error {
         }
         if err != nil {
             if verbose_logs and err != err_stop_read_loop {
-                cc.vlogf("http2: Transport conn %p received error from processing frame %v: %v", cc, summarize_frame(f), err)
+                cc.vlogf("http2: Transport conn %p received error from processing frame %v: %v", cc, summarize_frame_inner(f), err)
             }
             return err
         }
@@ -1986,7 +1986,7 @@ function (mutable rl: &ClientConnReadLoop).process_headers(mutable f: &MetaHeade
 // frame (currently only used for 1xx responses).
 function (rl: &ClientConnReadLoop).handle_response(mutable cs: &ClientStream, mutable f: &MetaHeadersFrame) -> (&ClientResponse, Error) {
     if f.truncated {
-        return (nil, err_response_header_list_size)
+        return (nil, err_response_header_list_size_inner)
     }
     let status = f.pseudo_value("status")
     if status == "" {
@@ -2126,7 +2126,7 @@ function (mutable rl: &ClientConnReadLoop).process_trailers(mutable cs: &ClientS
         return ERR_CODE_PROTOCOL as ConnectionError
     }
     if f.truncated {
-        rl.end_stream_error(cs, StreamError { stream_id: f.headers_frame.frame_header.stream_id, code: ERR_CODE_PROTOCOL, cause: err_response_header_list_size })
+        rl.end_stream_error(cs, StreamError { stream_id: f.headers_frame.frame_header.stream_id, code: ERR_CODE_PROTOCOL, cause: err_response_header_list_size_inner })
         return nil
     }
     let mutable trailer = Header::new()
@@ -2652,9 +2652,9 @@ function (mutable cc: &ClientConn).write_stream_reset(stream_id: uint32, code: E
     cc.wmu.unlock()
 }
 
-let err_response_header_list_size = errors::new("http2: response header list larger than advertised limit")
+let err_response_header_list_size_inner = errors::new("http2: response header list larger than advertised limit")
 
-let err_request_header_list_size = httpcommon::err_request_header_list_size
+let err_request_header_list_size_inner = httpcommon::err_request_header_list_size
 
 function (mutable cc: &ClientConn).logf(format: string, args: [any]...) {
     cc.t.logf(format, args...)
@@ -2703,7 +2703,7 @@ let err_concurrent_read_on_res_body = errors::new("http2: concurrent read on res
 // After Close is called it puts gzip.Reader to the pool immediately
 // if there is no Read in progress or later when Read completes.
 struct GzipReader {
-    _incomparable: Incomparable,
+    _: Incomparable,
     body: io::ReadCloser,
     mu: sync::Mutex,
     zr: &gzip::Reader,
@@ -2798,8 +2798,8 @@ function (mutable gz: &GzipReader).close_inner() {
 
 export function (mutable gz: &GzipReader).read(p: [byte]) -> (integer, Error) {
     let mutable err: Error = nil
-    let mutable zr: &gzip::Reader = nil
-    (zr, err) = gz.acquire()
+    let (mutable zr, _re_2_1) = gz.acquire()
+    err = _re_2_1
     if err != nil {
         return (0, err)
     }

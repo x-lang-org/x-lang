@@ -44,7 +44,7 @@ function new_matcher(match_string: (string, string) -> (boolean, Error), pattern
     let mutable filter: FilterMatch = nil
     let mutable skip: FilterMatch = nil
     if patterns == "" {
-        filter = nil as SimpleMatch
+        filter = SimpleMatch::with_length(0)
     } else {
         filter = split_regexp(patterns)
         {
@@ -56,7 +56,7 @@ function new_matcher(match_string: (string, string) -> (boolean, Error), pattern
         }
     }
     if skips == "" {
-        skip = nil as AlternationMatch
+        skip = AlternationMatch::with_length(0)
     } else {
         skip = split_regexp(skips)
         {
@@ -274,7 +274,7 @@ function parse_subtest_number(s: string) -> (string, int32) {
 // rewrite rewrites a subname to having only printable characters and no white
 // space.
 function rewrite(s: string) -> string {
-    let mutable b: [byte] = []
+    let mutable b = ([byte])::with_length(0)
     for r in s {
         when {
             is_space(r) => {

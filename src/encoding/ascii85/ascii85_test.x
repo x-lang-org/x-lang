@@ -181,8 +181,8 @@ export function test_big(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("Encoder.Close() = %v want nil", err)
     }
-    let mutable decoded: [byte] = nil
-    (decoded, err) = io::read_all(new_decoder(encoded))
+    let (decoded, _re_0_1) = io::read_all(new_decoder(encoded))
+    err = _re_0_1
     if err != nil {
         t.fatalf("io.ReadAll(NewDecoder(...)): %v", err)
     }

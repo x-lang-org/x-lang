@@ -29,8 +29,8 @@ export function test_platform_verifier(mutable t: &testing::T) {
         t.fatalf("failed to read test root: %s", err)
     }
     let (mutable b, _) = pem::decode(der)
-    let mutable test_root: &Certificate = nil
-    (test_root, err) = parse_certificate(b.bytes)
+    let (mutable test_root, _re_0_1) = parse_certificate(b.bytes)
+    err = _re_0_1
     if err != nil {
         t.fatalf("failed to parse test root: %s", err)
     }
@@ -39,8 +39,8 @@ export function test_platform_verifier(mutable t: &testing::T) {
         t.fatalf("failed to read test key: %s", err)
     }
     (b, _) = pem::decode(der)
-    let mutable test_root_key: &ecdsa::PrivateKey = nil
-    (test_root_key, err) = parse_ec_private_key(b.bytes)
+    let (test_root_key, _re_1_1) = parse_ec_private_key(b.bytes)
+    err = _re_1_1
     if err != nil {
         t.fatalf("failed to parse test key: %s", err)
     }
@@ -143,8 +143,8 @@ export function test_platform_verifier(mutable t: &testing::T) {
         macos_err: "x509: “valid.testing.golang.invalid” certificate is not permitted for this usage",
         windows_err: "x509: certificate specifies an incompatible key usage",
     }]
-    let mutable leaf_key: &ecdsa::PrivateKey = nil
-    (leaf_key, err) = ecdsa::generate_key(elliptic::p256(), rand::reader)
+    let (mutable leaf_key, _re_2_1) = ecdsa::generate_key(elliptic::p256(), rand::reader)
+    err = _re_2_1
     if err != nil {
         t.fatalf("ecdsa.GenerateKey failed: %s", err)
     }
@@ -159,8 +159,8 @@ export function test_platform_verifier(mutable t: &testing::T) {
             if err != nil {
                 t.fatalf("CreateCertificate failed: %s", err)
             }
-            let mutable cert: &Certificate = nil
-            (cert, err) = parse_certificate(cert_der)
+            let (mutable cert, _re_3_1) = parse_certificate(cert_der)
+            err = _re_3_1
             if err != nil {
                 t.fatalf("ParseCertificate failed: %s", err)
             }

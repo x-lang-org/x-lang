@@ -166,8 +166,7 @@ export function debug(r: io::Reader) {
 
 // debug_inner implements Debug, but catches panics and returns
 // them as errors to be printed by Debug.
-function debug_inner(r: io::Reader) -> Error {
-    let mutable err: Error = nil
+function debug_inner(r: io::Reader) -> (mutable err: Error) {
     defer catch_error(&err)
     fmt::fprintln(os::stderr, "Start of debugging")
     let mutable deb = &Debugger { r: new_peek_reader(r), wire_type: ({TypeId: &WireType})::new(), tmp: ([byte])::with_length(16) }
@@ -179,7 +178,7 @@ function debug_inner(r: io::Reader) -> Error {
         }
     }
     deb.gob_stream()
-    return err
+    return
 }
 
 // note that we've consumed some bytes

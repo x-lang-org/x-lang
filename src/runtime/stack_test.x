@@ -18,7 +18,6 @@ import testing
 import time
 import unsafe as _
 
-//x:linkname test_stack_mem runtime.TestStackMem
 // test_stack_mem measures per-thread stack segment cache behavior.
 // The test consumed up to 500MB in the past.
 export function test_stack_mem(mutable t: &testing::T) {
@@ -80,7 +79,6 @@ export function test_stack_mem(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_stack_growth runtime.TestStackGrowth
 // Test stack growing in different contexts.
 export function test_stack_growth(mutable t: &testing::T) {
     if *flag_quick {
@@ -137,7 +135,6 @@ export function test_stack_growth(mutable t: &testing::T) {
     t.logf("finalizer started after %s and ran %d iterations in %v", finalizer_start.sub(set_finalizer_time), progress.load(), time::since(finalizer_start))
 }
 
-//x:linkname grow_stack runtime.growStack
 function grow_stack(mutable progress: &atomic::Uint32) {
     let mutable n = 1 << 10
     if testing::short() {
@@ -160,7 +157,6 @@ function grow_stack(mutable progress: &atomic::Uint32) {
     gc()
 }
 
-//x:linkname grow_stack_iter runtime.growStackIter
 // This function is not an anonymous func, so that the compiler can do escape
 // analysis and place x on stack (and subsequently stack growth update the pointer).
 function grow_stack_iter(mutable p: &integer, n: integer) {
@@ -177,7 +173,6 @@ function grow_stack_iter(mutable p: &integer, n: integer) {
     }
 }
 
-//x:linkname test_stack_growth_callback runtime.TestStackGrowthCallback
 export function test_stack_growth_callback(mutable t: &testing::T) {
     t.parallel()
     let mutable wg = sync::WaitGroup {}
@@ -213,7 +208,6 @@ export function test_stack_growth_callback(mutable t: &testing::T) {
     wg.wait()
 }
 
-//x:linkname grow_stack_with_callback runtime.growStackWithCallback
 function grow_stack_with_callback(cb: () -> unit) {
     let mutable f: (integer) -> unit = nil
     f = function(n: integer) {
@@ -238,7 +232,6 @@ function set(mutable p: &integer, x: integer) {
     *p = x
 }
 
-//x:linkname test_defer_ptrs runtime.TestDeferPtrs
 export function test_defer_ptrs(mutable t: &testing::T) {
     let mutable y: integer = 0
     defer function() {
@@ -252,7 +245,6 @@ export function test_defer_ptrs(mutable t: &testing::T) {
 
 type BigBuf = [byte; 4 * 1024]
 
-//x:linkname test_defer_ptrs_goexit runtime.TestDeferPtrsGoexit
 // test_defer_ptrs_goexit is like TestDeferPtrs but exercises the possibility that the
 // stack grows as part of starting the deferred function. It calls Goexit at various
 // stack depths, forcing the deferred function (with >4kB of args) to be run at
@@ -276,7 +268,6 @@ export function test_defer_ptrs_goexit(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_defer_ptrs_goexit_inner runtime.testDeferPtrsGoexit
 function test_defer_ptrs_goexit_inner(c: Channel<integer>, i: integer) {
     let mutable y: integer = 0
     defer function() {
@@ -286,12 +277,10 @@ function test_defer_ptrs_goexit_inner(c: Channel<integer>, i: integer) {
     use_stack_and_call(i, goexit)
 }
 
-//x:linkname set_big runtime.setBig
 function set_big(mutable p: &integer, x: integer, b: BigBuf) {
     *p = x
 }
 
-//x:linkname test_defer_ptrs_panic runtime.TestDeferPtrsPanic
 // test_defer_ptrs_panic is like TestDeferPtrsGoexit, but it's using panic instead
 // of Goexit to run the Defers. Those two are different execution paths
 // in the runtime.
@@ -312,7 +301,6 @@ export function test_defer_ptrs_panic(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_defer_ptrs_panic_inner runtime.testDeferPtrsPanic
 function test_defer_ptrs_panic_inner(c: Channel<integer>, i: integer) {
     let mutable y: integer = 0
     defer function() {
@@ -328,13 +316,11 @@ function test_defer_ptrs_panic_inner(c: Channel<integer>, i: integer) {
     })
 }
 
-//x:linkname test_defer_leaf_sigpanic1 runtime.testDeferLeafSigpanic1
 //x:noinline
 function test_defer_leaf_sigpanic1() {
     *(nil as &integer) = 0
 }
 
-//x:linkname test_defer_leaf_sigpanic runtime.TestDeferLeafSigpanic
 // test_defer_leaf_sigpanic tests defer matching around leaf functions
 // that sigpanic. This is tricky because on LR machines the outer
 // function and the inner function have the same SP, but it's critical
@@ -353,7 +339,6 @@ export function test_defer_leaf_sigpanic(mutable t: &testing::T) {
     test_defer_leaf_sigpanic1()
 }
 
-//x:linkname test_panic_use_stack runtime.TestPanicUseStack
 // test_panic_use_stack checks that a chain of Panic structs on the stack are
 // updated correctly if the stack grows during the deferred execution that
 // happens as a result of the panic.
@@ -380,7 +365,6 @@ export function test_panic_use_stack(t: &testing::T) {
     panic(1)
 }
 
-//x:linkname test_panic_far runtime.TestPanicFar
 export function test_panic_far(t: &testing::T) {
     let mutable xtree: &XtreeNode = nil
     let pc = ([uintptr])::with_length(10000)
@@ -403,7 +387,6 @@ struct XtreeNode {
     r: &XtreeNode,
 }
 
-//x:linkname make_tree runtime.makeTree
 function make_tree(d: integer) -> &XtreeNode {
     if d == 0 {
         return &XtreeNode {}
@@ -411,7 +394,6 @@ function make_tree(d: integer) -> &XtreeNode {
     return &XtreeNode { l: make_tree(d - 1), r: make_tree(d - 1) }
 }
 
-//x:linkname use_stack_and_call runtime.useStackAndCall
 // use about n KB of stack and call f
 function use_stack_and_call(n: integer, f: () -> unit) {
     if n == 0 {
@@ -422,7 +404,6 @@ function use_stack_and_call(n: integer, f: () -> unit) {
     use_stack_and_call(n - 1 + (b[99] as integer), f)
 }
 
-//x:linkname use_stack runtime.useStack
 function use_stack(n: integer) {
     use_stack_and_call(n, function() {
     })
@@ -436,7 +417,6 @@ function growing(c: Channel<integer>, done: Channel<struct {}>) {
     done.send(struct {})
 }
 
-//x:linkname test_stack_cache runtime.TestStackCache
 export function test_stack_cache(t: &testing::T) {
     const R = 4
     const G = 200
@@ -493,7 +473,6 @@ export function test_stack_cache(t: &testing::T) {
     }
 }
 
-//x:linkname test_stack_output runtime.TestStackOutput
 export function test_stack_output(mutable t: &testing::T) {
     let b = ([byte])::with_length(1024)
     let stk = b[..<stack(b, false)] as string
@@ -503,7 +482,6 @@ export function test_stack_output(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_stack_all_output runtime.TestStackAllOutput
 export function test_stack_all_output(mutable t: &testing::T) {
     let b = ([byte])::with_length(1024)
     let stk = b[..<stack(b, true)] as string
@@ -513,7 +491,6 @@ export function test_stack_all_output(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_stack_panic runtime.TestStackPanic
 export function test_stack_panic(mutable t: &testing::T) {
     defer function() {
         {
@@ -527,7 +504,6 @@ export function test_stack_panic(mutable t: &testing::T) {
     panic("test panic")
 }
 
-//x:linkname benchmark_stack_copy_ptr runtime.BenchmarkStackCopyPtr
 export function benchmark_stack_copy_ptr(b: &testing::B) {
     let c = Channel<boolean>::new()
     {
@@ -552,7 +528,6 @@ function countp(mutable n: &integer) {
     countp(n)
 }
 
-//x:linkname benchmark_stack_copy runtime.BenchmarkStackCopy
 export function benchmark_stack_copy(b: &testing::B) {
     let c = Channel<boolean>::new()
     {
@@ -575,7 +550,6 @@ function count(n: integer) -> integer {
     return 1 + count(n - 1)
 }
 
-//x:linkname benchmark_stack_copy_no_cache runtime.BenchmarkStackCopyNoCache
 export function benchmark_stack_copy_no_cache(b: &testing::B) {
     let c = Channel<boolean>::new()
     {
@@ -692,7 +666,6 @@ struct StkobjT {
     y: [integer; 20],
 }
 
-//x:linkname sum runtime.Sum
 // sum creates a linked list of stkobjTs.
 export function sum(n: int64, mutable p: &StkobjT) {
     if n == 0 {
@@ -703,7 +676,6 @@ export function sum(n: int64, mutable p: &StkobjT) {
     p.x += s.x
 }
 
-//x:linkname benchmark_stack_copy_with_stkobj runtime.BenchmarkStackCopyWithStkobj
 export function benchmark_stack_copy_with_stkobj(b: &testing::B) {
     let c = Channel<boolean>::new()
     {
@@ -720,7 +692,6 @@ export function benchmark_stack_copy_with_stkobj(b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_issue18138 runtime.BenchmarkIssue18138
 export function benchmark_issue18138(b: &testing::B) {
     // Channel with N "can run a task" tokens
     const N = 10
@@ -746,7 +717,6 @@ export function benchmark_issue18138(b: &testing::B) {
     }
 }
 
-//x:linkname use_stack_ptrs runtime.useStackPtrs
 function use_stack_ptrs(mutable n: integer, b: boolean) {
     if b {
         let mutable a: [&integer; 128] = ([&integer; 128])::zero()
@@ -786,7 +756,6 @@ function (s: StructWithMethod).inlinable_panic() {
     panic("panic")
 }
 
-//x:linkname test_stack_wrapper_caller runtime.TestStackWrapperCaller
 export function test_stack_wrapper_caller(mutable t: &testing::T) {
     let mutable d = StructWithMethod {}
     let wrapper = (&StructWithMethod)::caller
@@ -799,7 +768,6 @@ export function test_stack_wrapper_caller(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_stack_wrapper_callers runtime.TestStackWrapperCallers
 export function test_stack_wrapper_callers(mutable t: &testing::T) {
     let mutable d = StructWithMethod {}
     let wrapper = (&StructWithMethod)::callers
@@ -816,7 +784,6 @@ export function test_stack_wrapper_callers(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_stack_wrapper_stack runtime.TestStackWrapperStack
 export function test_stack_wrapper_stack(mutable t: &testing::T) {
     let mutable d = StructWithMethod {}
     let wrapper = (&StructWithMethod)::stack
@@ -826,7 +793,6 @@ export function test_stack_wrapper_stack(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_stack_wrapper_stack_inline_panic runtime.TestStackWrapperStackInlinePanic
 export function test_stack_wrapper_stack_inline_panic(mutable t: &testing::T) {
     let mutable d = StructWithMethod {}
     let wrapper = (&StructWithMethod)::inlinable_panic
@@ -853,7 +819,6 @@ export interface I {
     function m()
 }
 
-//x:linkname test_stack_wrapper_stack_panic runtime.TestStackWrapperStackPanic
 export function test_stack_wrapper_stack_panic(mutable t: &testing::T) {
     t.run("sigpanic", function(t: &testing::T) {
         test_stack_wrapper_panic(t, function() {
@@ -868,7 +833,6 @@ export function test_stack_wrapper_stack_panic(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_stack_wrapper_panic runtime.testStackWrapperPanic
 function test_stack_wrapper_panic(mutable t: &testing::T, cb: () -> unit, expect: string) {
     t.run("CallersFrames", function(mutable t: &testing::T) {
         defer function() {
@@ -909,7 +873,6 @@ function test_stack_wrapper_panic(mutable t: &testing::T, cb: () -> unit, expect
     })
 }
 
-//x:linkname test_callers_from_wrapper runtime.TestCallersFromWrapper
 export function test_callers_from_wrapper(mutable t: &testing::T) {
     let pc = reflect::value_of(I::m).pointer()
     let mutable frames = callers_frames([pc])
@@ -922,7 +885,6 @@ export function test_callers_from_wrapper(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_traceback_systemstack runtime.TestTracebackSystemstack
 export function test_traceback_systemstack(mutable t: &testing::T) {
     if GOARCH == "ppc64" or GOARCH == "ppc64le" {
         t.skip("systemstack tail call not implemented on ppc64x")
@@ -953,10 +915,9 @@ export function test_traceback_systemstack(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_traceback_ancestors runtime.TestTracebackAncestors
 export function test_traceback_ancestors(mutable t: &testing::T) {
     let mutable goroutine_regex = regexp::must_compile("goroutine [0-9]+ \\[")
-    for traceback_depth in [0, 1, 5, 50] {
+    for traceback_depth in (([integer]) { 0, 1, 5, 50 }) {
         let output = run_test_prog(t, "testprog", "TracebackAncestors", fmt::sprintf("GODEBUG=tracebackancestors=%d", traceback_depth))
         let num_goroutines = 3
         let num_frames = 2
@@ -998,7 +959,6 @@ export function test_traceback_ancestors(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_defer_liveness runtime.TestDeferLiveness
 // Test that defer closure is correctly scanned when the stack is scanned.
 export function test_defer_liveness(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "DeferLiveness", "GODEBUG=clobberfree=1")
@@ -1007,7 +967,6 @@ export function test_defer_liveness(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_defer_heap_and_stack runtime.TestDeferHeapAndStack
 export function test_defer_heap_and_stack(t: &testing::T) {
     let mutable p_1 = 4
     let mutable n = 10000
@@ -1045,10 +1004,8 @@ export function test_defer_heap_and_stack(t: &testing::T) {
     }
 }
 
-//x:linkname defer_heap_and_stack runtime.deferHeapAndStack
 // deferHeapAndStack(n) computes 2*n
-function defer_heap_and_stack(n: integer) -> integer {
-    let mutable r: integer = 0
+function defer_heap_and_stack(n: integer) -> (mutable r: integer) {
     if n == 0 {
         return 0
     }
@@ -1072,15 +1029,13 @@ function defer_heap_and_stack(n: integer) -> integer {
     }
     r = defer_heap_and_stack(n - 1)
     escape_me(&([byte; 1024])::zero())
-    return r
+    return
 }
 
-//x:linkname escape_me runtime.escapeMe
 // Pass a value to escapeMe to force it to escape.
 let escape_me = function(x: any) {
 }
 
-//x:linkname test_frame_pointer_adjust runtime.TestFramePointerAdjust
 export function test_frame_pointer_adjust(mutable t: &testing::T) {
     when GOARCH is {
         "amd64" | "arm64" => {
@@ -1098,7 +1053,6 @@ export function test_frame_pointer_adjust(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_systemstack_frame_pointer_adjust runtime.TestSystemstackFramePointerAdjust
 // test_systemstack_frame_pointer_adjust is a regression test for issue 59692 that
 // ensures that the frame pointer of systemstack is correctly adjusted. See CL
 // 489015 for more details.
@@ -1106,7 +1060,6 @@ export function test_systemstack_frame_pointer_adjust(t: &testing::T) {
     grow_and_shrink_stack(512, ([byte; 1024])::zero())
 }
 
-//x:linkname grow_and_shrink_stack runtime.growAndShrinkStack
 // grow_and_shrink_stack grows the stack of the current task in order to
 // shrink it again and verify that all frame pointers on the new stack have
 // been correctly adjusted. stackBallast is used to ensure we're not depending

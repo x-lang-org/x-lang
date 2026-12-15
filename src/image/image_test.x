@@ -38,7 +38,7 @@ let test_images: [struct { name: string, image: () -> Image_inner }] = [struct {
 } }, struct { name: string, image: () -> Image_inner } { name: "gray16", image: function() -> Image_inner {
     return new_gray16(rect(0, 0, 10, 10))
 } }, struct { name: string, image: () -> Image_inner } { name: "paletted", image: function() -> Image_inner {
-    return new_paletted(rect(0, 0, 10, 10), [transparent, opaque])
+    return new_paletted(rect(0, 0, 10, 10), color::Palette { transparent, opaque })
 } }]
 
 export function test_image(mutable t: &testing::T) {
@@ -87,8 +87,7 @@ export function test_image(mutable t: &testing::T) {
 }
 
 export function test_new_xxx_bad_rectangle(mutable t: &testing::T) {
-    let call = function(f: (Rectangle) -> unit, r: Rectangle) -> boolean {
-        let mutable ok: boolean = false
+    let call = function(f: (Rectangle) -> unit, r: Rectangle) -> (mutable ok: boolean) {
         defer function() {
             if recover() != nil {
                 ok = false
@@ -116,15 +115,15 @@ export function test_new_xxx_bad_rectangle(mutable t: &testing::T) {
     } }, struct { name: string, f: (Rectangle) -> unit } { name: "CMYK", f: function(r: Rectangle) {
         new_cmyk(r)
     } }, struct { name: string, f: (Rectangle) -> unit } { name: "Paletted", f: function(r: Rectangle) {
-        new_paletted(r, [color::black, color::white])
+        new_paletted(r, color::Palette { color::black, color::white })
     } }, struct { name: string, f: (Rectangle) -> unit } { name: "YCbCr", f: function(r: Rectangle) {
         new_y_cb_cr(r, Y_CB_CR_SUBSAMPLE_RATIO422)
     } }, struct { name: string, f: (Rectangle) -> unit } { name: "NYCbCrA", f: function(r: Rectangle) {
         new_ny_cb_cr_a(r, Y_CB_CR_SUBSAMPLE_RATIO444)
     } }]
     for tc in test_cases {
-        for neg_dx in [false, true] {
-            for neg_dy in [false, true] {
+        for neg_dx in (([boolean]) { false, true }) {
+            for neg_dy in (([boolean]) { false, true }) {
                 let mutable r = Rectangle { min: Point { x: 15, y: 28 }, max: Point { x: 16, y: 29 } }
                 if neg_dx {
                     r.max.x = 14

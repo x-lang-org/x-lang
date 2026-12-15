@@ -235,7 +235,7 @@ export function (mutable f: &F).helper() {
         f.common.helper_p_cs = ({uintptr: struct {}})::new()
     }
     let pc: [uintptr; 1] = ([uintptr; 1])::zero()
-    let n = runtime::callers(2, pc[..])
+    let n = runtime::callers(3, pc[..])
     if n == 0 {
         panic("testing: zero callers found")
     }
@@ -284,7 +284,7 @@ export function (mutable f: &F).add(args: [any]...) {
 }
 
 // supported_types represents all of the supported types which can be fuzzed.
-let supported_types = {
+let supported_types: {reflect::Type: boolean} = {
     reflect::type_for<[byte]>(): true,
     reflect::type_for<string>(): true,
     reflect::type_for<boolean>(): true,
@@ -749,7 +749,7 @@ function f_runner(mutable f: &F, fn: (&F) -> unit) {
             for sub in f.common.sub {
                 sub.common.signal.receive()
             }
-            let cleanup_start = high_precision_time_now()
+            let cleanup_start = high_precision_time_now_inner()
             let err = f.common.run_cleanup(RECOVER_AND_RETURN_PANIC)
             f.common.duration += high_precision_time_since(cleanup_start)
             if err != nil {
@@ -765,7 +765,7 @@ function f_runner(mutable f: &F, fn: (&F) -> unit) {
             f.common.run_cleanup(NORMAL_PANIC)
         }
     }()
-    f.common.start = high_precision_time_now()
+    f.common.start = high_precision_time_now_inner()
     f.common.reset_races()
     fn(f)
     f.common.mu.lock()

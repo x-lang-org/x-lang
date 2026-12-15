@@ -131,8 +131,8 @@ export function verify_ecdsa(pub: &PublicKeyECDSA, hash: [byte], sig: [byte]) ->
 
 export function generate_key_ecdsa(curve: string) -> (BigInt, BigInt, BigInt, Error) {
     let mutable err: Error = nil
-    let mutable nid: any = any::zero()
-    (nid, err) = curve_nid(curve)
+    let (nid, _re_0_1) = curve_nid(curve)
+    err = _re_0_1
     if err != nil {
         return (nil, nil, nil, err)
     }

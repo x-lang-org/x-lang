@@ -40,11 +40,11 @@ function mkstruct(fieldtypes: [&types::Type]...) -> &types::Type {
 
 function mk_func_type(rcvr: &types::Type, ins: [&types::Type], outs: [&types::Type]) -> &types::Type {
     let q = typecheck::lookup("?")
-    let mutable inf: [&types::Field] = []
+    let mutable inf = ([&types::Field])::with_length(0)
     for it in ins {
         inf = inf.appending(mk_param_result_field(it, q, ir::PPARAM))
     }
-    let mutable outf: [&types::Field] = []
+    let mutable outf = ([&types::Field])::with_length(0)
     for ot in outs {
         outf = outf.appending(mk_param_result_field(ot, q, ir::PPARAMOUT))
     }
@@ -64,7 +64,7 @@ struct ExpectedDump {
 function tokenize(src: string) -> [string] {
     let mutable s = scanner::Scanner {}
     s.init(strings::new_reader(src))
-    let mutable res: [string] = []
+    let mutable res = ([string])::with_length(0)
     {
         let mutable tok = s.scan()
         while tok != scanner::EOF {

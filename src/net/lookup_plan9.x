@@ -22,8 +22,8 @@ function query(ctx: context::Context, filename: string, query: string, buf_size:
     let query_addrs = function() -> ([string], Error) {
         let mutable addrs: [string] = nil
         let mutable err: Error = nil
-        let mutable file: &os::File = nil
-        (file, err) = os::open_file(filename, os::O_RDWR, 0)
+        let (mutable file, _re_0_1) = os::open_file(filename, os::O_RDWR, 0)
+        err = _re_0_1
         if err != nil {
             return (nil, err)
         }
@@ -92,8 +92,8 @@ function query_cs1(ctx: context::Context, net: string, ip: IP, port: integer) ->
     if ip.length() != 0 and not ip.is_unspecified() {
         ips = ip.string()
     }
-    let mutable lines: [string] = nil
-    (lines, err) = query_cs(ctx, net, ips, strconv::itoa(port))
+    let (lines, _re_1_1) = query_cs(ctx, net, ips, strconv::itoa(port))
+    err = _re_1_1
     if err != nil {
         return (clone, dest, err)
     }
@@ -144,8 +144,8 @@ function to_lower(in: string) -> string {
 // the corresponding protocol number.
 function lookup_protocol(ctx: context::Context, name: string) -> (integer, Error) {
     let mutable err: Error = nil
-    let mutable lines: [string] = nil
-    (lines, err) = query(ctx, netdir + "/cs", "!protocol=" + to_lower(name), 128)
+    let (lines, _re_2_1) = query(ctx, netdir + "/cs", "!protocol=" + to_lower(name), 128)
+    err = _re_2_1
     if err != nil {
         return (0, new_dns_error(err, name, ""))
     }
@@ -169,8 +169,8 @@ function lookup_protocol(ctx: context::Context, name: string) -> (integer, Error
 function (&Resolver).lookup_host_inner(ctx: context::Context, host: string) -> ([string], Error) {
     let mutable addrs: [string] = nil
     let mutable err: Error = nil
-    let mutable lines: [string] = nil
-    (lines, err) = query_cs(ctx, "net", host, "1")
+    let (lines, _re_3_1) = query_cs(ctx, "net", host, "1")
+    err = _re_3_1
     if err != nil {
         return (nil, handle_plan9_dns_error(err, host))
     }
@@ -209,8 +209,8 @@ function (mutable r: &Resolver).lookup_ip_inner(ctx: context::Context, network: 
             return r.go_lookup_ip(ctx, network, host, order, conf)
         }
     }
-    let mutable lits: [string] = nil
-    (lits, err) = r.lookup_host_inner(ctx, host)
+    let (lits, _re_4_1) = r.lookup_host_inner(ctx, host)
+    err = _re_4_1
     if err != nil {
         return (addrs, err)
     }
@@ -252,8 +252,8 @@ function (mutable r: &Resolver).lookup_port_inner(ctx: context::Context, network
 
 function (&Resolver).lookup_port_with_network(ctx: context::Context, network: string, err_network: string, service: string) -> (integer, Error) {
     let mutable err: Error = nil
-    let mutable lines: [string] = nil
-    (lines, err) = query_cs(ctx, network, "127.0.0.1", to_lower(service))
+    let (lines, _re_5_1) = query_cs(ctx, network, "127.0.0.1", to_lower(service))
+    err = _re_5_1
     if err != nil {
         if stringslite::has_suffix(err.error(), "can't translate service") {
             return (0, new_dns_error(err_unknown_port, err_network + "/" + service, ""))
@@ -292,8 +292,8 @@ function (mutable r: &Resolver).lookup_cname_inner(ctx: context::Context, name: 
             return r.go_lookup_cname(ctx, name, order, conf)
         }
     }
-    let mutable lines: [string] = nil
-    (lines, err) = query_dns(ctx, name, "cname")
+    let (lines, _re_6_1) = query_dns(ctx, name, "cname")
+    err = _re_6_1
     if err != nil {
         if stringslite::has_suffix(err.error(), "dns failure") or stringslite::has_suffix(err.error(), "resource does not exist; negrcode 0") or stringslite::has_suffix(err.error(), "resource does not exist; negrcode") {
             return (abs_domain_name(name), nil)
@@ -324,8 +324,8 @@ function (mutable r: &Resolver).lookup_srv_inner(ctx: context::Context, service:
     } else {
         target = "_" + service + "._" + proto + "." + name
     }
-    let mutable lines: [string] = nil
-    (lines, err) = query_dns(ctx, target, "srv")
+    let (lines, _re_7_1) = query_dns(ctx, target, "srv")
+    err = _re_7_1
     if err != nil {
         return ("", nil, handle_plan9_dns_error(err, name))
     }
@@ -353,8 +353,8 @@ function (mutable r: &Resolver).lookup_mx_inner(ctx: context::Context, name: str
     if system_conf().must_use_go_resolver(r) {
         return r.go_lookup_mx(ctx, name)
     }
-    let mutable lines: [string] = nil
-    (lines, err) = query_dns(ctx, name, "mx")
+    let (lines, _re_8_1) = query_dns(ctx, name, "mx")
+    err = _re_8_1
     if err != nil {
         return (nil, handle_plan9_dns_error(err, name))
     }
@@ -380,8 +380,8 @@ function (mutable r: &Resolver).lookup_ns_inner(ctx: context::Context, name: str
     if system_conf().must_use_go_resolver(r) {
         return r.go_lookup_ns(ctx, name)
     }
-    let mutable lines: [string] = nil
-    (lines, err) = query_dns(ctx, name, "ns")
+    let (lines, _re_9_1) = query_dns(ctx, name, "ns")
+    err = _re_9_1
     if err != nil {
         return (nil, handle_plan9_dns_error(err, name))
     }
@@ -401,8 +401,8 @@ function (mutable r: &Resolver).lookup_txt_inner(ctx: context::Context, name: st
     if system_conf().must_use_go_resolver(r) {
         return r.go_lookup_txt(ctx, name)
     }
-    let mutable lines: [string] = nil
-    (lines, err) = query_dns(ctx, name, "txt")
+    let (lines, _re_10_1) = query_dns(ctx, name, "txt")
+    err = _re_10_1
     if err != nil {
         return (nil, handle_plan9_dns_error(err, name))
     }
@@ -426,13 +426,13 @@ function (mutable r: &Resolver).lookup_addr_inner(ctx: context::Context, addr: s
             return r.go_lookup_ptr(ctx, addr, order, conf)
         }
     }
-    let mutable arpa: string = ""
-    (arpa, err) = reverseaddr(addr)
+    let (arpa, _re_11_1) = reverseaddr(addr)
+    err = _re_11_1
     if err != nil {
         return (name, err)
     }
-    let mutable lines: [string] = nil
-    (lines, err) = query_dns(ctx, arpa, "ptr")
+    let (lines, _re_12_1) = query_dns(ctx, arpa, "ptr")
+    err = _re_12_1
     if err != nil {
         return (nil, handle_plan9_dns_error(err, addr))
     }

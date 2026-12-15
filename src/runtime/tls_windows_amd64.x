@@ -10,4 +10,4 @@ import unsafe as _
 //x:linkname os_setup_tls runtime.osSetupTLS
 // os_setup_tls is called by needm to set up TLS for non-Go threads.
 // Defined in assembly.
-extern function os_setup_tls(mp: &M)
+extern function os_setup_tls(mp: &M_inner)

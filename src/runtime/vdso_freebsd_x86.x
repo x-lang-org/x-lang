@@ -24,7 +24,7 @@ let mutable hpet_dev_map: [uintptr; HPET_DEV_MAP_MAX]
 
 //x:nosplit
 function (th: &VdsoTimehands).get_tsc_timecounter() -> uint32 {
-    let mutable tsc = cputicks()
+    let mutable tsc = cputicks_inner()
     if th.x86_shift > 0 {
         tsc >>= th.x86_shift
     }
@@ -57,19 +57,19 @@ function init_hpet_timecounter(idx: integer) {
     let mutable dev_path: [byte; HPET_DEV_PATH.length()] = ([byte; 11])::zero()
     dev_path[..].copy_from(HPET_DEV_PATH)
     dev_path[9] = DIGITS[idx]
-    let fd = open(&dev_path[0], 0 | O_CLOEXEC, 0)
+    let fd = open_inner(&dev_path[0], 0 | O_CLOEXEC, 0)
     if fd < 0 {
         atomic::casuintptr(&hpet_dev_map[idx], 0, ~(0 as uintptr))
         return
     }
-    let (addr, mmap_err) = mmap(nil, phys_page_size, PROT_READ, MAP_SHARED, fd, 0)
+    let (addr, mmap_err) = mmap_inner(nil, phys_page_size_inner, PROT_READ, MAP_SHARED, fd, 0)
     closefd(fd)
     let mutable new_p = addr as uintptr
     if mmap_err != 0 {
         new_p = ~(0 as uintptr)
     }
     if not atomic::casuintptr(&hpet_dev_map[idx], 0, new_p) and mmap_err == 0 {
-        munmap(addr, phys_page_size)
+        munmap_inner(addr, phys_page_size_inner)
     }
 }
 

@@ -153,8 +153,8 @@ function generate(v: &Variant) {
     if err != nil {
         log::fatal("template Execute:", err)
     }
-    let mutable formatted: [byte] = nil
-    (formatted, err) = format::source(out.bytes())
+    let (formatted, _re_0_1) = format::source(out.bytes())
+    err = _re_0_1
     if err != nil {
         log::fatal("format:", err)
     }

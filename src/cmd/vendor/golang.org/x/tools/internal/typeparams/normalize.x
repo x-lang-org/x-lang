@@ -106,9 +106,7 @@ function indentf(depth: integer, format: string, args: [any]...) {
     fmt::fprintf(os::stderr, strings::repeat(".", depth) + format + "\n", args...)
 }
 
-function compute_term_set_internal(t: types::Type, mutable seen: {types::Type: &TermSet}, depth: integer) -> (&TermSet, Error) {
-    let res: &TermSet = nil
-    let err: Error = nil
+function compute_term_set_internal(t: types::Type, mutable seen: {types::Type: &TermSet}, depth: integer) -> (mutable res: &TermSet, mutable err: Error) {
     if t == nil {
         panic("nil type")
     }
@@ -175,7 +173,7 @@ function compute_term_set_internal(t: types::Type, mutable seen: {types::Type: &
                             if t.type() == types::typ[types::INVALID] {
                                 continue
                             }
-                            terms = [&Term { tilde: t.tilde(), typ: t.type() }]
+                            terms = Termlist { &Term { tilde: t.tilde(), typ: t.type() } }
                         }
                     }
                     tset.terms = tset.terms.union(terms)
@@ -189,7 +187,7 @@ function compute_term_set_internal(t: types::Type, mutable seen: {types::Type: &
             }
             _ => {
                 if u != types::typ[types::INVALID] {
-                    tset.terms = [&Term { tilde: false, typ: t }]
+                    tset.terms = Termlist { &Term { tilde: false, typ: t } }
                 }
             }
         }

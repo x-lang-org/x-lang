@@ -32,7 +32,7 @@ export function test_next_proto_upgrade(mutable t: &testing::T) {
         }
     } as HandlerFunc)
     ts.tls = &tls::Config { next_protos: ["unhandled-proto", "tls-0.9"] }
-    ts.config.tls_next_proto = { "tls-0.9": handle_tls_protocol09 }
+    ts.config.tls_next_proto = ({string: (&Server, &tls::Conn, Handler) -> unit}) { "tls-0.9": handle_tls_protocol09 }
     ts.start_tls()
     defer ts.close()
     {
@@ -41,8 +41,8 @@ export function test_next_proto_upgrade(mutable t: &testing::T) {
         if err != nil {
             t.fatal(err)
         }
-        let mutable body: [byte] = nil
-        (body, err) = io::read_all(res.body)
+        let (body, _re_0_1) = io::read_all(res.body)
+        err = _re_0_1
         if err != nil {
             t.fatal(err)
         }
@@ -76,8 +76,8 @@ export function test_next_proto_upgrade(mutable t: &testing::T) {
             t.fatal(err)
         }
         conn.write("GET /foo\n" as [byte])
-        let mutable body: [byte] = nil
-        (body, err) = io::read_all(conn)
+        let (body, _re_1_1) = io::read_all(conn)
+        err = _re_1_1
         if err != nil {
             t.fatal(err)
         }

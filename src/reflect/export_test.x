@@ -9,6 +9,7 @@ import internal.abi
 import internal.goarch
 import sync
 import unsafe
+import iter
 
 //x:linkname make_ro reflect.MakeRO
 // make_ro returns a copy of v with the read-only flag set.
@@ -187,4 +188,508 @@ export let is_regular_memory = is_regular_memory_inner
 //x:linkname map_group_of reflect.MapGroupOf
 export function map_group_of(x: Type, y: Type) -> Type {
     return group_of(x, y)
+}
+
+export struct Issue80332ZeroLen {
+    export type: Type,
+}
+
+export function (self_recv: Issue80332ZeroLen).align() -> integer {
+    return self_recv.type.align()
+}
+
+export function (self_recv: Issue80332ZeroLen).assignable_to(u: Type) -> boolean {
+    return self_recv.type.assignable_to(u)
+}
+
+export function (self_recv: Issue80332ZeroLen).bits() -> integer {
+    return self_recv.type.bits()
+}
+
+export function (self_recv: Issue80332ZeroLen).can_seq() -> boolean {
+    return self_recv.type.can_seq()
+}
+
+export function (self_recv: Issue80332ZeroLen).can_seq2() -> boolean {
+    return self_recv.type.can_seq2()
+}
+
+export function (self_recv: Issue80332ZeroLen).chan_dir() -> ChanDir {
+    return self_recv.type.chan_dir()
+}
+
+export function (self_recv: Issue80332ZeroLen).comparable() -> boolean {
+    return self_recv.type.comparable()
+}
+
+export function (self_recv: Issue80332ZeroLen).convertible_to(u: Type) -> boolean {
+    return self_recv.type.convertible_to(u)
+}
+
+export function (self_recv: Issue80332ZeroLen).elem() -> Type {
+    return self_recv.type.elem()
+}
+
+export function (self_recv: Issue80332ZeroLen).field(i: integer) -> StructField {
+    return self_recv.type.field(i)
+}
+
+export function (self_recv: Issue80332ZeroLen).field_align() -> integer {
+    return self_recv.type.field_align()
+}
+
+export function (self_recv: Issue80332ZeroLen).field_by_index(index: [integer]) -> StructField {
+    return self_recv.type.field_by_index(index)
+}
+
+export function (self_recv: Issue80332ZeroLen).field_by_name(name: string) -> (StructField, boolean) {
+    return self_recv.type.field_by_name(name)
+}
+
+export function (self_recv: Issue80332ZeroLen).field_by_name_func(match: (string) -> boolean) -> (StructField, boolean) {
+    return self_recv.type.field_by_name_func(match)
+}
+
+export function (self_recv: Issue80332ZeroLen).fields() -> iter::Seq<StructField> {
+    return self_recv.type.fields()
+}
+
+export function (self_recv: Issue80332ZeroLen).implements(u: Type) -> boolean {
+    return self_recv.type.implements(u)
+}
+
+export function (self_recv: Issue80332ZeroLen).in(i: integer) -> Type {
+    return self_recv.type.in(i)
+}
+
+export function (self_recv: Issue80332ZeroLen).ins() -> iter::Seq<Type> {
+    return self_recv.type.ins()
+}
+
+export function (self_recv: Issue80332ZeroLen).is_variadic() -> boolean {
+    return self_recv.type.is_variadic()
+}
+
+export function (self_recv: Issue80332ZeroLen).key() -> Type {
+    return self_recv.type.key()
+}
+
+export function (self_recv: Issue80332ZeroLen).kind() -> Kind {
+    return self_recv.type.kind()
+}
+
+export function (self_recv: Issue80332ZeroLen).method(p_0: integer) -> Method {
+    return self_recv.type.method(p_0)
+}
+
+export function (self_recv: Issue80332ZeroLen).method_by_name(p_0: string) -> (Method, boolean) {
+    return self_recv.type.method_by_name(p_0)
+}
+
+export function (self_recv: Issue80332ZeroLen).methods() -> iter::Seq<Method> {
+    return self_recv.type.methods()
+}
+
+export function (self_recv: Issue80332ZeroLen).name() -> string {
+    return self_recv.type.name()
+}
+
+export function (self_recv: Issue80332ZeroLen).num_field() -> integer {
+    return self_recv.type.num_field()
+}
+
+export function (self_recv: Issue80332ZeroLen).num_in() -> integer {
+    return self_recv.type.num_in()
+}
+
+export function (self_recv: Issue80332ZeroLen).num_method() -> integer {
+    return self_recv.type.num_method()
+}
+
+export function (self_recv: Issue80332ZeroLen).num_out() -> integer {
+    return self_recv.type.num_out()
+}
+
+export function (self_recv: Issue80332ZeroLen).out(i: integer) -> Type {
+    return self_recv.type.out(i)
+}
+
+export function (self_recv: Issue80332ZeroLen).outs() -> iter::Seq<Type> {
+    return self_recv.type.outs()
+}
+
+export function (self_recv: Issue80332ZeroLen).overflow_complex(x: complex64) -> boolean {
+    return self_recv.type.overflow_complex(x)
+}
+
+export function (self_recv: Issue80332ZeroLen).overflow_float(x: float) -> boolean {
+    return self_recv.type.overflow_float(x)
+}
+
+export function (self_recv: Issue80332ZeroLen).overflow_int(x: int64) -> boolean {
+    return self_recv.type.overflow_int(x)
+}
+
+export function (self_recv: Issue80332ZeroLen).overflow_uint(x: uint64) -> boolean {
+    return self_recv.type.overflow_uint(x)
+}
+
+export function (self_recv: Issue80332ZeroLen).pkg_path() -> string {
+    return self_recv.type.pkg_path()
+}
+
+export function (self_recv: Issue80332ZeroLen).size() -> uintptr {
+    return self_recv.type.size()
+}
+
+export function (self_recv: Issue80332ZeroLen).string() -> string {
+    return self_recv.type.string()
+}
+
+function (self_recv: Issue80332ZeroLen).common() -> &abi::Type {
+    return self_recv.type.common()
+}
+
+function (self_recv: Issue80332ZeroLen).uncommon() -> &UncommonType {
+    return self_recv.type.uncommon()
+}
+
+export function (z: Issue80332ZeroLen).len() -> integer {
+    return 0
+}
+
+export struct Issue80332FakeChan {
+    export type: Type,
+}
+
+export function (self_recv: Issue80332FakeChan).align() -> integer {
+    return self_recv.type.align()
+}
+
+export function (self_recv: Issue80332FakeChan).assignable_to(u: Type) -> boolean {
+    return self_recv.type.assignable_to(u)
+}
+
+export function (self_recv: Issue80332FakeChan).bits() -> integer {
+    return self_recv.type.bits()
+}
+
+export function (self_recv: Issue80332FakeChan).can_seq() -> boolean {
+    return self_recv.type.can_seq()
+}
+
+export function (self_recv: Issue80332FakeChan).can_seq2() -> boolean {
+    return self_recv.type.can_seq2()
+}
+
+export function (self_recv: Issue80332FakeChan).comparable() -> boolean {
+    return self_recv.type.comparable()
+}
+
+export function (self_recv: Issue80332FakeChan).convertible_to(u: Type) -> boolean {
+    return self_recv.type.convertible_to(u)
+}
+
+export function (self_recv: Issue80332FakeChan).elem() -> Type {
+    return self_recv.type.elem()
+}
+
+export function (self_recv: Issue80332FakeChan).field(i: integer) -> StructField {
+    return self_recv.type.field(i)
+}
+
+export function (self_recv: Issue80332FakeChan).field_align() -> integer {
+    return self_recv.type.field_align()
+}
+
+export function (self_recv: Issue80332FakeChan).field_by_index(index: [integer]) -> StructField {
+    return self_recv.type.field_by_index(index)
+}
+
+export function (self_recv: Issue80332FakeChan).field_by_name(name: string) -> (StructField, boolean) {
+    return self_recv.type.field_by_name(name)
+}
+
+export function (self_recv: Issue80332FakeChan).field_by_name_func(match: (string) -> boolean) -> (StructField, boolean) {
+    return self_recv.type.field_by_name_func(match)
+}
+
+export function (self_recv: Issue80332FakeChan).fields() -> iter::Seq<StructField> {
+    return self_recv.type.fields()
+}
+
+export function (self_recv: Issue80332FakeChan).implements(u: Type) -> boolean {
+    return self_recv.type.implements(u)
+}
+
+export function (self_recv: Issue80332FakeChan).in(i: integer) -> Type {
+    return self_recv.type.in(i)
+}
+
+export function (self_recv: Issue80332FakeChan).ins() -> iter::Seq<Type> {
+    return self_recv.type.ins()
+}
+
+export function (self_recv: Issue80332FakeChan).is_variadic() -> boolean {
+    return self_recv.type.is_variadic()
+}
+
+export function (self_recv: Issue80332FakeChan).key() -> Type {
+    return self_recv.type.key()
+}
+
+export function (self_recv: Issue80332FakeChan).len() -> integer {
+    return self_recv.type.len()
+}
+
+export function (self_recv: Issue80332FakeChan).method(p_0: integer) -> Method {
+    return self_recv.type.method(p_0)
+}
+
+export function (self_recv: Issue80332FakeChan).method_by_name(p_0: string) -> (Method, boolean) {
+    return self_recv.type.method_by_name(p_0)
+}
+
+export function (self_recv: Issue80332FakeChan).methods() -> iter::Seq<Method> {
+    return self_recv.type.methods()
+}
+
+export function (self_recv: Issue80332FakeChan).name() -> string {
+    return self_recv.type.name()
+}
+
+export function (self_recv: Issue80332FakeChan).num_field() -> integer {
+    return self_recv.type.num_field()
+}
+
+export function (self_recv: Issue80332FakeChan).num_in() -> integer {
+    return self_recv.type.num_in()
+}
+
+export function (self_recv: Issue80332FakeChan).num_method() -> integer {
+    return self_recv.type.num_method()
+}
+
+export function (self_recv: Issue80332FakeChan).num_out() -> integer {
+    return self_recv.type.num_out()
+}
+
+export function (self_recv: Issue80332FakeChan).out(i: integer) -> Type {
+    return self_recv.type.out(i)
+}
+
+export function (self_recv: Issue80332FakeChan).outs() -> iter::Seq<Type> {
+    return self_recv.type.outs()
+}
+
+export function (self_recv: Issue80332FakeChan).overflow_complex(x: complex64) -> boolean {
+    return self_recv.type.overflow_complex(x)
+}
+
+export function (self_recv: Issue80332FakeChan).overflow_float(x: float) -> boolean {
+    return self_recv.type.overflow_float(x)
+}
+
+export function (self_recv: Issue80332FakeChan).overflow_int(x: int64) -> boolean {
+    return self_recv.type.overflow_int(x)
+}
+
+export function (self_recv: Issue80332FakeChan).overflow_uint(x: uint64) -> boolean {
+    return self_recv.type.overflow_uint(x)
+}
+
+export function (self_recv: Issue80332FakeChan).pkg_path() -> string {
+    return self_recv.type.pkg_path()
+}
+
+export function (self_recv: Issue80332FakeChan).size() -> uintptr {
+    return self_recv.type.size()
+}
+
+export function (self_recv: Issue80332FakeChan).string() -> string {
+    return self_recv.type.string()
+}
+
+function (self_recv: Issue80332FakeChan).common() -> &abi::Type {
+    return self_recv.type.common()
+}
+
+function (self_recv: Issue80332FakeChan).uncommon() -> &UncommonType {
+    return self_recv.type.uncommon()
+}
+
+export function (c: Issue80332FakeChan).kind() -> Kind {
+    return CHAN
+}
+
+export function (c: Issue80332FakeChan).chan_dir() -> ChanDir {
+    return BOTH_DIR
+}
+
+export struct Issue80332FakeMap {
+    export type: Type,
+}
+
+export function (self_recv: Issue80332FakeMap).align() -> integer {
+    return self_recv.type.align()
+}
+
+export function (self_recv: Issue80332FakeMap).assignable_to(u: Type) -> boolean {
+    return self_recv.type.assignable_to(u)
+}
+
+export function (self_recv: Issue80332FakeMap).bits() -> integer {
+    return self_recv.type.bits()
+}
+
+export function (self_recv: Issue80332FakeMap).can_seq() -> boolean {
+    return self_recv.type.can_seq()
+}
+
+export function (self_recv: Issue80332FakeMap).can_seq2() -> boolean {
+    return self_recv.type.can_seq2()
+}
+
+export function (self_recv: Issue80332FakeMap).chan_dir() -> ChanDir {
+    return self_recv.type.chan_dir()
+}
+
+export function (self_recv: Issue80332FakeMap).comparable() -> boolean {
+    return self_recv.type.comparable()
+}
+
+export function (self_recv: Issue80332FakeMap).convertible_to(u: Type) -> boolean {
+    return self_recv.type.convertible_to(u)
+}
+
+export function (self_recv: Issue80332FakeMap).elem() -> Type {
+    return self_recv.type.elem()
+}
+
+export function (self_recv: Issue80332FakeMap).field(i: integer) -> StructField {
+    return self_recv.type.field(i)
+}
+
+export function (self_recv: Issue80332FakeMap).field_align() -> integer {
+    return self_recv.type.field_align()
+}
+
+export function (self_recv: Issue80332FakeMap).field_by_index(index: [integer]) -> StructField {
+    return self_recv.type.field_by_index(index)
+}
+
+export function (self_recv: Issue80332FakeMap).field_by_name(name: string) -> (StructField, boolean) {
+    return self_recv.type.field_by_name(name)
+}
+
+export function (self_recv: Issue80332FakeMap).field_by_name_func(match: (string) -> boolean) -> (StructField, boolean) {
+    return self_recv.type.field_by_name_func(match)
+}
+
+export function (self_recv: Issue80332FakeMap).fields() -> iter::Seq<StructField> {
+    return self_recv.type.fields()
+}
+
+export function (self_recv: Issue80332FakeMap).implements(u: Type) -> boolean {
+    return self_recv.type.implements(u)
+}
+
+export function (self_recv: Issue80332FakeMap).in(i: integer) -> Type {
+    return self_recv.type.in(i)
+}
+
+export function (self_recv: Issue80332FakeMap).ins() -> iter::Seq<Type> {
+    return self_recv.type.ins()
+}
+
+export function (self_recv: Issue80332FakeMap).is_variadic() -> boolean {
+    return self_recv.type.is_variadic()
+}
+
+export function (self_recv: Issue80332FakeMap).key() -> Type {
+    return self_recv.type.key()
+}
+
+export function (self_recv: Issue80332FakeMap).len() -> integer {
+    return self_recv.type.len()
+}
+
+export function (self_recv: Issue80332FakeMap).method(p_0: integer) -> Method {
+    return self_recv.type.method(p_0)
+}
+
+export function (self_recv: Issue80332FakeMap).method_by_name(p_0: string) -> (Method, boolean) {
+    return self_recv.type.method_by_name(p_0)
+}
+
+export function (self_recv: Issue80332FakeMap).methods() -> iter::Seq<Method> {
+    return self_recv.type.methods()
+}
+
+export function (self_recv: Issue80332FakeMap).name() -> string {
+    return self_recv.type.name()
+}
+
+export function (self_recv: Issue80332FakeMap).num_field() -> integer {
+    return self_recv.type.num_field()
+}
+
+export function (self_recv: Issue80332FakeMap).num_in() -> integer {
+    return self_recv.type.num_in()
+}
+
+export function (self_recv: Issue80332FakeMap).num_method() -> integer {
+    return self_recv.type.num_method()
+}
+
+export function (self_recv: Issue80332FakeMap).num_out() -> integer {
+    return self_recv.type.num_out()
+}
+
+export function (self_recv: Issue80332FakeMap).out(i: integer) -> Type {
+    return self_recv.type.out(i)
+}
+
+export function (self_recv: Issue80332FakeMap).outs() -> iter::Seq<Type> {
+    return self_recv.type.outs()
+}
+
+export function (self_recv: Issue80332FakeMap).overflow_complex(x: complex64) -> boolean {
+    return self_recv.type.overflow_complex(x)
+}
+
+export function (self_recv: Issue80332FakeMap).overflow_float(x: float) -> boolean {
+    return self_recv.type.overflow_float(x)
+}
+
+export function (self_recv: Issue80332FakeMap).overflow_int(x: int64) -> boolean {
+    return self_recv.type.overflow_int(x)
+}
+
+export function (self_recv: Issue80332FakeMap).overflow_uint(x: uint64) -> boolean {
+    return self_recv.type.overflow_uint(x)
+}
+
+export function (self_recv: Issue80332FakeMap).pkg_path() -> string {
+    return self_recv.type.pkg_path()
+}
+
+export function (self_recv: Issue80332FakeMap).size() -> uintptr {
+    return self_recv.type.size()
+}
+
+export function (self_recv: Issue80332FakeMap).string() -> string {
+    return self_recv.type.string()
+}
+
+function (self_recv: Issue80332FakeMap).common() -> &abi::Type {
+    return self_recv.type.common()
+}
+
+function (self_recv: Issue80332FakeMap).uncommon() -> &UncommonType {
+    return self_recv.type.uncommon()
+}
+
+export function (m: Issue80332FakeMap).kind() -> Kind {
+    return MAP
 }

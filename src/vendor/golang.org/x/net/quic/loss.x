@@ -73,13 +73,13 @@ const MIN_PACKET_SIZE = 128
 
 type CcLimit = integer
 
-const CC_OK = 0
+const CC_OK: CcLimit = 0
 
-const CC_BLOCKED = 1
+const CC_BLOCKED: CcLimit = 1
 
-const CC_LIMITED = 2
+const CC_LIMITED: CcLimit = 2
 
-const CC_PACED = 3
+const CC_PACED: CcLimit = 3
 
 // LossState.send_limit reports whether sending is possible at this time.
 // When sending is pacing limited, it returns the next time a packet may be sent.
@@ -97,8 +97,8 @@ function (mutable c: &LossState).send_limit(now: time::Time) -> (CcLimit, time::
     if c.cc.bytes_in_flight == 0 {
         return (CC_OK, time::Time {})
     }
-    let mutable can_send: boolean = false
-    (can_send, next) = c.pacer.can_send(now)
+    let (can_send, _re_0_1) = c.pacer.can_send(now)
+    next = _re_0_1
     if not can_send {
         return (CC_PACED, next)
     }

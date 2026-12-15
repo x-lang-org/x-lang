@@ -9,8 +9,7 @@ import internal.syscall.windows
 import syscall
 import time
 
-function dns_read_config(ignored_filename: string) -> &DnsConfig {
-    let mutable conf: &DnsConfig = nil
+function dns_read_config(ignored_filename: string) -> (mutable conf: &DnsConfig) {
     conf = &DnsConfig { ndots: 1, timeout: 5 * time::SECOND, attempts: 2 }
     defer function() {
         if conf.servers.length() == 0 {
@@ -19,7 +18,7 @@ function dns_read_config(ignored_filename: string) -> &DnsConfig {
     }()
     let (aas, err) = adapter_addresses()
     if err != nil {
-        return conf
+        return
     }
     for aa in aas {
         if aa.oper_status != windows::IF_OPER_STATUS_UP {

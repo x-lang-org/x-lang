@@ -91,7 +91,7 @@ function run_tool(ctx: context::Context, cmd: &base::Command, args: [string]) {
     } else {
         counter::inc("go/subcommand:tool-" + tool_name)
     }
-    run_built_tool(tool_name, nil, [tool_path].extend(args[1..]))
+    run_built_tool(tool_name, nil, ([string]) { tool_path }.extend(args[1..]))
 }
 
 // list_tools prints a list of the available tools in the tools directory.

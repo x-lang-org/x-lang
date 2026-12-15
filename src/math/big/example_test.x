@@ -9,30 +9,25 @@ import fmt
 import log
 import math
 import math.big
-import unsafe as _
 
-//x:linkname example_rat_set_string math/big.ExampleRat_SetString
 export function example_rat_set_string() {
     let mutable r = &big::Rat {}
     r.set_string("355/113")
     fmt::println(r.float_string(3))
 }
 
-//x:linkname example_int_set_string math/big.ExampleInt_SetString
 export function example_int_set_string() {
     let mutable i = &big::Int {}
     i.set_string("644", 8)
     fmt::println(i)
 }
 
-//x:linkname example_float_set_string math/big.ExampleFloat_SetString
 export function example_float_set_string() {
     let mutable f = &big::FloatValue {}
     f.set_string("3.14159")
     fmt::println(f)
 }
 
-//x:linkname example_rat_scan math/big.ExampleRat_Scan
 export function example_rat_scan() {
     let r = &big::Rat {}
     let (_, err) = fmt::sscan("1.5000", r)
@@ -43,7 +38,6 @@ export function example_rat_scan() {
     }
 }
 
-//x:linkname example_int_scan math/big.ExampleInt_Scan
 export function example_int_scan() {
     let i = &big::Int {}
     let (_, err) = fmt::sscan("18446744073709551617", i)
@@ -54,7 +48,6 @@ export function example_int_scan() {
     }
 }
 
-//x:linkname example_float_scan math/big.ExampleFloat_Scan
 export function example_float_scan() {
     let f = &big::FloatValue {}
     let (_, err) = fmt::sscan("1.19282e99", f)
@@ -65,7 +58,6 @@ export function example_float_scan() {
     }
 }
 
-//x:linkname example_fibonacci math/big.Example_fibonacci
 // This example demonstrates how to use big.Int to compute the smallest
 // Fibonacci number with 100 decimal digits and to test whether it is prime.
 export function example_fibonacci() {
@@ -81,7 +73,6 @@ export function example_fibonacci() {
     fmt::println(a.probably_prime(20))
 }
 
-//x:linkname example_sqrt2 math/big.Example_sqrt2
 // This example shows how to use big.Float to compute the square root of 2 with
 // a precision of 200 bits, and how to print the result as a decimal number.
 export function example_sqrt2() {

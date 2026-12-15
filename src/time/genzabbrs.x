@@ -60,13 +60,13 @@ struct Zone {
 const WZ_URL = "https://raw.githubusercontent.com/unicode-org/cldr/main/common/supplemental/windowsZones.xml"
 
 export struct MapZone {
-    export other: string,
-    export territory: string,
-    export type: string,
+    export other: string `xml:"other,attr"`,
+    export territory: string `xml:"territory,attr"`,
+    export type: string `xml:"type,attr"`,
 }
 
 export struct SupplementalData {
-    export zones: [MapZone],
+    export zones: [MapZone] `xml:"windowsZones>mapTimezones>mapZone"`,
 }
 
 //x:linkname read_windows_zones time.readWindowsZones
@@ -76,8 +76,8 @@ function read_windows_zones() -> ([&Zone], Error) {
         return (nil, err)
     }
     defer r.body.close()
-    let mutable data: [byte] = nil
-    (data, err) = io::read_all(r.body)
+    let (data, _re_0_1) = io::read_all(r.body)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
@@ -116,8 +116,8 @@ function main() {
     if err != nil {
         log::fatal(err)
     }
-    let mutable data: [byte] = nil
-    (data, err) = format::source(buf.bytes())
+    let (data, _re_1_1) = format::source(buf.bytes())
+    err = _re_1_1
     if err != nil {
         log::fatal(err)
     }

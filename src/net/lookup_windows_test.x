@@ -29,7 +29,7 @@ function to_json(v: any) -> string {
 }
 
 function test_lookup(mutable t: &testing::T, fn: (&testing::T, &Resolver, string) -> unit) {
-    for def in [true, false] {
+    for def in (([boolean]) { true, false }) {
         for server in nslookup_test_servers {
             let mutable name: string = ""
             if def {
@@ -59,8 +59,8 @@ export function test_ns_lookup_mx(t: &testing::T) {
         if mx.length() == 0 {
             t.fatal("no results")
         }
-        let mutable expected: [&MX] = nil
-        (expected, err) = nslookup_mx(server)
+        let (expected, _re_0_1) = nslookup_mx(server)
+        err = _re_0_1
         if err != nil {
             t.skipf("skipping failed nslookup %s test: %s", server, err)
         }
@@ -91,8 +91,8 @@ export function test_ns_lookup_cname(t: &testing::T) {
         if cname == "" {
             t.fatalf("no result %s", server)
         }
-        let mutable expected: string = ""
-        (expected, err) = nslookup_cname(server)
+        let (expected, _re_1_1) = nslookup_cname(server)
+        err = _re_1_1
         if err != nil {
             t.skipf("skipping failed nslookup %s test: %s", server, err)
         }
@@ -112,8 +112,8 @@ export function test_ns_lookup_ns(t: &testing::T) {
         if ns.length() == 0 {
             t.fatal("no results")
         }
-        let mutable expected: [&NS] = nil
-        (expected, err) = nslookup_ns(server)
+        let (expected, _re_2_1) = nslookup_ns(server)
+        err = _re_2_1
         if err != nil {
             t.skipf("skipping failed nslookup %s test: %s", server, err)
         }
@@ -138,8 +138,8 @@ export function test_ns_lookup_txt(t: &testing::T) {
         if txt.length() == 0 {
             t.fatalf("no results")
         }
-        let mutable expected: [string] = nil
-        (expected, err) = nslookup_txt(server)
+        let (expected, _re_3_1) = nslookup_txt(server)
+        err = _re_3_1
         if err != nil {
             t.skipf("skipping failed nslookup %s test: %s", server, err)
         }
@@ -157,16 +157,16 @@ export function test_lookup_local_ptr(mutable t: &testing::T) {
     if err != nil {
         t.errorf("failed to get local ip: %s", err)
     }
-    let mutable names: [string] = nil
-    (names, err) = lookup_addr(addr.string())
+    let (names, _re_4_1) = lookup_addr(addr.string())
+    err = _re_4_1
     if err != nil {
         t.errorf("failed %s: %s", addr, err)
     }
     if names.length() == 0 {
         t.errorf("no results")
     }
-    let mutable expected: [string] = nil
-    (expected, err) = lookup_ptr(addr.string())
+    let (expected, _re_5_1) = lookup_ptr(addr.string())
+    err = _re_5_1
     if err != nil {
         t.skipf("skipping failed lookup %s test: %s", addr.string(), err)
     }
@@ -191,8 +191,8 @@ export function test_lookup_ptr(mutable t: &testing::T) {
         if names.length() == 0 {
             t.errorf("no results")
         }
-        let mutable expected: [string] = nil
-        (expected, err) = lookup_ptr(addr)
+        let (expected, _re_6_1) = lookup_ptr(addr)
+        err = _re_6_1
         if err != nil {
             t.logf("skipping failed lookup %s test: %s", addr, err)
             continue
@@ -332,8 +332,8 @@ function lookup_ptr(name: string) -> ([string], Error) {
 
 function local_ip() -> (IP, Error) {
     let mutable err: Error = nil
-    let mutable conn: Conn = nil
-    (conn, err) = dial("udp", "golang.org:80")
+    let (conn, _re_7_1) = dial("udp", "golang.org:80")
+    err = _re_7_1
     if err != nil {
         return (nil, err)
     }

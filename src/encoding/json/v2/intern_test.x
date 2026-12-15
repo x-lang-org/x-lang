@@ -73,10 +73,7 @@ export function benchmark_intern(mutable b: &testing::B) {
     }() }, struct { label: string, data: [[byte]] } { label: "Repeat", data: function() -> [[byte]] {
         let mutable out: [[byte]] = nil
         for _ in 0..<100 {
-            for s in [
-                "first_name", "last_name", "age", "address", "street_address", "city", "state",
-                "postal_code", "phone_numbers", "gender"
-            ] {
+            for s in (([string]) { "first_name", "last_name", "age", "address", "street_address", "city", "state", "postal_code", "phone_numbers", "gender" }) {
                 out = out.appending(s as [byte])
             }
         }

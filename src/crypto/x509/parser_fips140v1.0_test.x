@@ -14,7 +14,7 @@ import testing
 // UnknownPublicKeyAlgorithm and a nil PublicKey, so callers can inspect the
 // rest of the certificate without erroring.
 export function test_parse_mldsa_certificate_fips140v1_0(mutable t: &testing::T) {
-    for tt in [struct { name: string, pem: string } { name: "ML-DSA-44", pem: rfc9881_example_certificate_mldsa44 }, struct { name: string, pem: string } { name: "ML-DSA-65", pem: rfc9881_example_certificate_mldsa65 }, struct { name: string, pem: string } { name: "ML-DSA-87", pem: rfc9881_example_certificate_mldsa87 }] {
+    for tt in (([struct { name: string, pem: string }]) { struct { name: string, pem: string } { name: "ML-DSA-44", pem: rfc9881_example_certificate_mldsa44 }, struct { name: string, pem: string } { name: "ML-DSA-65", pem: rfc9881_example_certificate_mldsa65 }, struct { name: string, pem: string } { name: "ML-DSA-87", pem: rfc9881_example_certificate_mldsa87 } }) {
         t.run(tt.name, function(mutable t: &testing::T) {
             let (cert, err) = parse_certificate(pem_decode(t, tt.pem))
             if err != nil {
@@ -48,7 +48,7 @@ export function test_mldsa_unavailable_errors_not_panics(mutable t: &testing::T)
             t.error("ParsePKIXPublicKey: expected error, got nil")
         }
     }
-    for tt in [struct { name: string, pem: string } { name: "ML-DSA-44", pem: rfc9881_example_private_key_mldsa44 }, struct { name: string, pem: string } { name: "ML-DSA-65", pem: rfc9881_example_private_key_mldsa65 }, struct { name: string, pem: string } { name: "ML-DSA-87", pem: rfc9881_example_private_key_mldsa87 }] {
+    for tt in (([struct { name: string, pem: string }]) { struct { name: string, pem: string } { name: "ML-DSA-44", pem: rfc9881_example_private_key_mldsa44 }, struct { name: string, pem: string } { name: "ML-DSA-65", pem: rfc9881_example_private_key_mldsa65 }, struct { name: string, pem: string } { name: "ML-DSA-87", pem: rfc9881_example_private_key_mldsa87 } }) {
         t.run(tt.name, function(mutable t: &testing::T) {
             {
                 let (_, err) = parse_pkcs8_private_key(pem_decode(t, tt.pem))

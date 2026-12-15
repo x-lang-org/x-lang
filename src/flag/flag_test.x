@@ -19,6 +19,7 @@ import strconv
 import strings
 import testing
 import time
+import flag as flag_pkg
 
 function bool_string(s: string) -> string {
     if s == "0" {
@@ -262,7 +263,7 @@ export function (mutable f: &FlagVar).set(value: string) -> Error {
 }
 
 export function test_user_defined(mutable t: &testing::T) {
-    let mutable flags: FlagSet = flag::FlagSet {}
+    let mutable flags: FlagSet = flag_pkg::FlagSet {}
     flags.init("test", CONTINUE_ON_ERROR)
     flags.set_output(io::discard)
     let mutable v: FlagVar = nil
@@ -374,7 +375,7 @@ export function (b: &BoolFlagVar).is_bool_flag() -> boolean {
 }
 
 export function test_user_defined_bool(mutable t: &testing::T) {
-    let mutable flags: FlagSet = flag::FlagSet {}
+    let mutable flags: FlagSet = flag_pkg::FlagSet {}
     flags.init("test", CONTINUE_ON_ERROR)
     flags.set_output(io::discard)
     let mutable b = BoolFlagVar {}
@@ -397,7 +398,7 @@ export function test_user_defined_bool(mutable t: &testing::T) {
 }
 
 export function test_user_defined_bool_usage(mutable t: &testing::T) {
-    let mutable flags: FlagSet = flag::FlagSet {}
+    let mutable flags: FlagSet = flag_pkg::FlagSet {}
     flags.init("test", CONTINUE_ON_ERROR)
     let mutable buf = bytes::Buffer {}
     flags.set_output(&buf)
@@ -420,7 +421,7 @@ export function test_user_defined_bool_usage(mutable t: &testing::T) {
 }
 
 export function test_set_output(mutable t: &testing::T) {
-    let mutable flags: FlagSet = flag::FlagSet {}
+    let mutable flags: FlagSet = flag_pkg::FlagSet {}
     let mutable buf = strings::Builder {}
     flags.set_output(&buf)
     flags.init("test", CONTINUE_ON_ERROR)
@@ -455,9 +456,9 @@ export function test_changing_args(mutable t: &testing::T) {
     os::args = args()
     let after = bool_val("after", false, "")
     parse()
-    let args = args()
-    if not (*before) or cmd != "subcmd" or not (*after) or args.length() != 1 or args[0] != "args" {
-        t.fatalf("expected true subcmd true [args] got %v %v %v %v", *before, cmd, *after, args)
+    let args_1 = args()
+    if not (*before) or cmd != "subcmd" or not (*after) or args_1.length() != 1 or args_1[0] != "args" {
+        t.fatalf("expected true subcmd true [args] got %v %v %v %v", *before, cmd, *after, args_1)
     }
 }
 
@@ -522,7 +523,7 @@ export function (f: &ZeroPanicker).string() -> string {
     return f.v
 }
 
-const DEFAULT_OUTPUT = "  -A\tfor bootstrapping, allow 'any' type\n  -Alongflagname\n    \tdisable bounds checking\n  -C\ta boolean defaulting to true (default true)\n  -D path\n    \tset relative path for local imports\n  -E string\n    \tissue 23543 (default \"0\")\n  -F number\n    \ta non-zero number (default 2.7)\n  -G float\n    \ta float that defaults to zero\n  -M string\n    \ta multiline\n    \thelp\n    \tstring\n  -N int\n    \ta non-zero int (default 27)\n  -O\ta flag\n    \tmultiline help string (default true)\n  -V list\n    \ta list of strings (default [a b])\n  -Z int\n    \tan int that defaults to zero\n  -ZP0 value\n    \ta flag whose String method panics when it is zero\n  -ZP1 value\n    \ta flag whose String method panics when it is zero\n  -maxT timeout\n    \tset timeout for dial\n\npanic calling String method on zero flag_test.zeroPanicker for flag ZP0: panic!\npanic calling String method on zero flag_test.zeroPanicker for flag ZP1: panic!\n"
+const DEFAULT_OUTPUT = "  -A\tfor bootstrapping, allow 'any' type\n  -Alongflagname\n    \tdisable bounds checking\n  -C\ta boolean defaulting to true (default true)\n  -D path\n    \tset relative path for local imports\n  -E string\n    \tissue 23543 (default \"0\")\n  -F number\n    \ta non-zero number (default 2.7)\n  -G float\n    \ta float that defaults to zero\n  -M string\n    \ta multiline\n    \thelp\n    \tstring\n  -N int\n    \ta non-zero int (default 27)\n  -O\ta flag\n    \tmultiline help string (default true)\n  -V list\n    \ta list of strings (default [a b])\n  -Z int\n    \tan int that defaults to zero\n  -ZP0 value\n    \ta flag whose String method panics when it is zero\n  -ZP1 value\n    \ta flag whose String method panics when it is zero\n  -maxT timeout\n    \tset timeout for dial\n\npanic calling String method on zero flag_test.ZeroPanicker for flag ZP0: panic!\npanic calling String method on zero flag_test.ZeroPanicker for flag ZP1: panic!\n"
 
 export function test_print_defaults(mutable t: &testing::T) {
     let mutable fs = new_flag_set("print defaults test", CONTINUE_ON_ERROR)
@@ -622,7 +623,7 @@ export function test_getters(mutable t: &testing::T) {
 }
 
 export function test_parse_error(mutable t: &testing::T) {
-    for typ in ["bool", "int", "int64", "uint", "uint64", "float64", "duration"] {
+    for typ in (([string]) { "bool", "int", "int64", "uint", "uint64", "float64", "duration" }) {
         let mutable fs = new_flag_set("parse error test", CONTINUE_ON_ERROR)
         fs.set_output(io::discard)
         _ = fs.bool("bool", false, "")
@@ -688,7 +689,7 @@ export function test_exit_code(mutable t: &testing::T) {
         struct { flag: string, flag_handle: string, expect_exit: integer } { flag: "-help", flag_handle: "help", expect_exit: magic }
     ]
     for test in tests {
-        let mutable cmd = exec::command(testenv::executable(t), "-test.run=^TestExitCode$")
+        let mutable cmd = exec::command(testenv::executable(t), "-test.run=^test_exit_code$")
         cmd.env = os::environ().appending_all(["GO_CHILD_FLAG=" + test.flag, "GO_CHILD_FLAG_HANDLE=" + test.flag_handle])
         cmd.run()
         let got = cmd.process_state.exit_code()
@@ -830,7 +831,7 @@ export function test_user_defined_bool_func(mutable t: &testing::T) {
 export function test_define_after_set(t: &testing::T) {
     let mutable flags = new_flag_set("test", CONTINUE_ON_ERROR)
     flags.set("myFlag", "value")
-    must_panic(t, "DefineAfterSet", "flag myFlag set at .*/flag_test.go:.* before being defined", function() {
+    must_panic(t, "DefineAfterSet", "flag myFlag set at .*/flag_test.x:.* before being defined", function() {
         _ = flags.string("myFlag", "default", "usage")
     })
 }

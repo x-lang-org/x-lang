@@ -134,7 +134,7 @@ function mapsloop(pass: &analysis::Pass) -> (any, Error) {
             pos: assign.lhs[0].pos(),
             end: assign.lhs[0].end(),
             message: "Replace m[k]=v loop with maps." + func_name,
-            suggested_fixes: [analysis::SuggestedFix { message: "Replace m[k]=v loop with maps." + func_name, text_edits: import_edits.extend([analysis::TextEdit { pos: start, end: end, new_text: new_text }]) }],
+            suggested_fixes: [analysis::SuggestedFix { message: "Replace m[k]=v loop with maps." + func_name, text_edits: import_edits.extend(([analysis::TextEdit]) { analysis::TextEdit { pos: start, end: end, new_text: new_text } }) }],
         })
     }
     for cur_file in files_using_go_version(pass, versions::GO1_23) {

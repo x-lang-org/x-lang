@@ -194,8 +194,8 @@ export function (VersionFlag).set(s: string) -> Error {
     if err != nil {
         return err
     }
-    let mutable f: &os::File = nil
-    (f, err) = os::open(progname)
+    let (mutable f, _re_0_1) = os::open(progname)
+    err = _re_0_1
     if err != nil {
         log::fatal(err)
     }
@@ -266,7 +266,7 @@ export function (ts: TriState).is_bool_flag() -> boolean {
 
 // vet_legacy_flags maps flags used by legacy vet to their corresponding
 // new names. The old names will continue to work.
-let vet_legacy_flags = {
+let vet_legacy_flags: {string: string} = {
     "bool": "bools",
     "buildtags": "buildtag",
     "methods": "stdmethods",

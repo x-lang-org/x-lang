@@ -46,8 +46,8 @@ function nametomib(name: string) -> ([C_int], Error) {
     let mutable buf: [C_int; CTL_MAXNAME + 2] = ([C_int; 14])::zero()
     let mutable n = (CTL_MAXNAME as uintptr) * SIZ
     let p = (&buf[0]) as unsafe::Pointer as &byte
-    let mutable bytes: [byte] = nil
-    (bytes, err) = byte_slice_from_string(name)
+    let (mutable bytes, _re_0_1) = byte_slice_from_string(name)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
@@ -157,18 +157,18 @@ function readlen(fd: integer, buf: &byte, nbuf: integer) -> (integer, Error) {
 export function getdirentries(fd: integer, mutable buf: [byte], basep: &uintptr) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
-    let mutable skip: int64 = 0
-    (skip, err) = seek(fd, 0, 1)
+    let (mutable skip, _re_1_1) = seek(fd, 0, 1)
+    err = _re_1_1
     if err != nil {
         return (0, err)
     }
-    let mutable fd2: integer = 0
-    (fd2, err) = openat(fd, ".", O_RDONLY, 0)
+    let (fd2, _re_2_1) = openat(fd, ".", O_RDONLY, 0)
+    err = _re_2_1
     if err != nil {
         return (0, err)
     }
-    let mutable d: uintptr = 0
-    (d, err) = fdopendir(fd2)
+    let (d, _re_3_1) = fdopendir(fd2)
+    err = _re_3_1
     if err != nil {
         close(fd2)
         return (0, err)
@@ -341,8 +341,9 @@ function raw_syscall9(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: ui
 function syscall_ptr(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable r2: uintptr = 0
-    let mutable e1: Errno = 0
-    (r1, r2, e1) = syscalln(fn, a1, a2, a3)
+    let (_re_4_0, _re_5_1, e1) = syscalln(fn, a1, a2, a3)
+    r1 = _re_4_0
+    r2 = _re_5_1
     return (r1, r2, errno_ptr(r1, e1))
 }
 

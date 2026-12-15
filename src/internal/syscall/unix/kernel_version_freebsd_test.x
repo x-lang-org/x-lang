@@ -8,9 +8,7 @@ module unix_test
 import internal.syscall.unix
 import syscall
 import testing
-import unsafe as _
 
-//x:linkname test_support_copy_file_range internal/syscall/unix.TestSupportCopyFileRange
 export function test_support_copy_file_range(mutable t: &testing::T) {
     let (major, minor) = unix::kernel_version()
     t.logf("Running on FreeBSD %d.%d\n", major, minor)

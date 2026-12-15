@@ -14,7 +14,7 @@ import sync.atomic
 // the return from any call of once.Do(f).
 // [the Go memory model]: https://go.dev/ref/mem
 export struct Once {
-    _no_copy: NoCopy,
+    _: NoCopy,
     done: atomic::Bool,
     m: Mutex,
 }

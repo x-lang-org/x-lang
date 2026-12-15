@@ -311,21 +311,21 @@ function add_strings(mutable string_table: &DataTable<StringID, string>, mutable
         if ev as tracev2::EventType != tracev2::EV_STRING {
             return fmt::errorf("expected string event, got %d", ev)
         }
-        let mutable id: uint64 = 0
-        (id, err) = binary::read_uvarint(r)
+        let (id, _re_0_1) = binary::read_uvarint(r)
+        err = _re_0_1
         if err != nil {
             return err
         }
-        let mutable len: uint64 = 0
-        (len, err) = binary::read_uvarint(r)
+        let (len, _re_1_1) = binary::read_uvarint(r)
+        err = _re_1_1
         if err != nil {
             return err
         }
         if len > tracev2::MAX_EVENT_TRAILER_DATA_SIZE {
             return fmt::errorf("invalid string size %d, maximum is %d", len, tracev2::MAX_EVENT_TRAILER_DATA_SIZE)
         }
-        let mutable n: int64 = 0
-        (n, err) = io::copy_n(&sb, r, len as int64)
+        let (n, _re_2_1) = io::copy_n(&sb, r, len as int64)
+        err = _re_2_1
         if n != len as int64 {
             return fmt::errorf("failed to read full string: read %d but wanted %d", n, len)
         }
@@ -364,13 +364,13 @@ function add_stacks(mutable stack_table: &DataTable<StackID, Stack_inner>, mutab
         if ev as tracev2::EventType != tracev2::EV_STACK {
             return fmt::errorf("expected stack event, got %d", ev)
         }
-        let mutable id: uint64 = 0
-        (id, err) = binary::read_uvarint(r)
+        let (id, _re_3_1) = binary::read_uvarint(r)
+        err = _re_3_1
         if err != nil {
             return err
         }
-        let mutable n_frames: uint64 = 0
-        (n_frames, err) = binary::read_uvarint(r)
+        let (n_frames, _re_4_1) = binary::read_uvarint(r)
+        err = _re_4_1
         if err != nil {
             return err
         }
@@ -385,18 +385,18 @@ function add_stacks(mutable stack_table: &DataTable<StackID, Stack_inner>, mutab
                 if err != nil {
                     return fmt::errorf("reading frame %d's PC for stack %d: %w", i + 1, id, err)
                 }
-                let mutable func_id: uint64 = 0
-                (func_id, err) = binary::read_uvarint(r)
+                let (func_id, _re_5_1) = binary::read_uvarint(r)
+                err = _re_5_1
                 if err != nil {
                     return fmt::errorf("reading frame %d's funcID for stack %d: %w", i + 1, id, err)
                 }
-                let mutable file_id: uint64 = 0
-                (file_id, err) = binary::read_uvarint(r)
+                let (file_id, _re_6_1) = binary::read_uvarint(r)
+                err = _re_6_1
                 if err != nil {
                     return fmt::errorf("reading frame %d's fileID for stack %d: %w", i + 1, id, err)
                 }
-                let mutable line: uint64 = 0
-                (line, err) = binary::read_uvarint(r)
+                let (line, _re_7_1) = binary::read_uvarint(r)
+                err = _re_7_1
                 if err != nil {
                     return fmt::errorf("reading frame %d's line for stack %d: %w", i + 1, id, err)
                 }
@@ -440,25 +440,25 @@ function add_cpu_samples(mutable samples: [CpuSample], mutable b: Batch) -> ([Cp
         if ev as tracev2::EventType != tracev2::EV_CPU_SAMPLE {
             return (nil, fmt::errorf("expected CPU sample event, got %d", ev))
         }
-        let mutable ts: uint64 = 0
-        (ts, err) = binary::read_uvarint(r)
+        let (ts, _re_8_1) = binary::read_uvarint(r)
+        err = _re_8_1
         if err != nil {
             return (nil, err)
         }
-        let mutable m: uint64 = 0
-        (m, err) = binary::read_uvarint(r)
+        let (m, _re_9_1) = binary::read_uvarint(r)
+        err = _re_9_1
         if err != nil {
             return (nil, err)
         }
         let mid = m as ThreadID
-        let mutable p: uint64 = 0
-        (p, err) = binary::read_uvarint(r)
+        let (p, _re_10_1) = binary::read_uvarint(r)
+        err = _re_10_1
         if err != nil {
             return (nil, err)
         }
         let pid = p as ProcID
-        let mutable g: uint64 = 0
-        (g, err) = binary::read_uvarint(r)
+        let (g, _re_11_1) = binary::read_uvarint(r)
+        err = _re_11_1
         if err != nil {
             return (nil, err)
         }
@@ -466,8 +466,8 @@ function add_cpu_samples(mutable samples: [CpuSample], mutable b: Batch) -> ([Cp
         if g == 0 {
             goid = NO_GOROUTINE
         }
-        let mutable s: uint64 = 0
-        (s, err) = binary::read_uvarint(r)
+        let (s, _re_12_1) = binary::read_uvarint(r)
+        err = _re_12_1
         if err != nil {
             return (nil, err)
         }
@@ -525,19 +525,19 @@ function set_sync_batch(mutable s: &Sync_inner, mutable b: Batch, ver: version::
                 }
                 last_ts += tdiff as Timestamp
                 s.snap_time = last_ts
-                let mutable mono: uint64 = 0
-                (mono, err) = binary::read_uvarint(r)
+                let (mono, _re_13_1) = binary::read_uvarint(r)
+                err = _re_13_1
                 if err != nil {
                     return err
                 }
                 s.snap_mono = mono
-                let mutable sec: uint64 = 0
-                (sec, err) = binary::read_uvarint(r)
+                let (sec, _re_14_1) = binary::read_uvarint(r)
+                err = _re_14_1
                 if err != nil {
                     return err
                 }
-                let mutable nsec: uint64 = 0
-                (nsec, err) = binary::read_uvarint(r)
+                let (nsec, _re_15_1) = binary::read_uvarint(r)
+                err = _re_15_1
                 if err != nil {
                     return err
                 }

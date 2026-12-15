@@ -43,8 +43,8 @@ export function example_decode_untrusted() {
         fmt::println("rejected: dimensions too large")
         return
     }
-    let mutable m: image::Image = nil
-    (m, _, err) = image::decode(bytes::new_reader(gif_data))
+    let (m, _, _re_0_2) = image::decode(bytes::new_reader(gif_data))
+    err = _re_0_2
     if err != nil {
         log::fatal(err)
     }

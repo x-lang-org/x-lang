@@ -40,24 +40,24 @@ export let analyzer = &analysis::Analyzer {
 // method doesn't have a fmt.ScanState as its first argument,
 // we let it go. But if it does have a fmt.ScanState, then the
 // rest has to match.
-let canonical_methods = {
+let canonical_methods: {string: struct { args: [string], results: [string] }} = {
     "As": struct { args: [string], results: [string] } { args: ["any"], results: ["bool"] },
-    "Format": struct { args: [string], results: [string] } { args: ["=fmt.State", "rune"], results: [] },
+    "Format": struct { args: [string], results: [string] } { args: ["=fmt.State", "rune"], results: ([string])::with_length(0) },
     "GobDecode": struct { args: [string], results: [string] } { args: ["[]byte"], results: ["error"] },
-    "GobEncode": struct { args: [string], results: [string] } { args: [], results: ["[]byte", "error"] },
+    "GobEncode": struct { args: [string], results: [string] } { args: ([string])::with_length(0), results: ["[]byte", "error"] },
     "Is": struct { args: [string], results: [string] } { args: ["error"], results: ["bool"] },
-    "MarshalJSON": struct { args: [string], results: [string] } { args: [], results: ["[]byte", "error"] },
+    "MarshalJSON": struct { args: [string], results: [string] } { args: ([string])::with_length(0), results: ["[]byte", "error"] },
     "MarshalXML": struct { args: [string], results: [string] } { args: ["*xml.Encoder", "xml.StartElement"], results: ["error"] },
-    "ReadByte": struct { args: [string], results: [string] } { args: [], results: ["byte", "error"] },
+    "ReadByte": struct { args: [string], results: [string] } { args: ([string])::with_length(0), results: ["byte", "error"] },
     "ReadFrom": struct { args: [string], results: [string] } { args: ["=io.Reader"], results: ["int64", "error"] },
-    "ReadRune": struct { args: [string], results: [string] } { args: [], results: ["rune", "int", "error"] },
+    "ReadRune": struct { args: [string], results: [string] } { args: ([string])::with_length(0), results: ["rune", "int", "error"] },
     "Scan": struct { args: [string], results: [string] } { args: ["=fmt.ScanState", "rune"], results: ["error"] },
     "Seek": struct { args: [string], results: [string] } { args: ["=int64", "int"], results: ["int64", "error"] },
     "UnmarshalJSON": struct { args: [string], results: [string] } { args: ["[]byte"], results: ["error"] },
     "UnmarshalXML": struct { args: [string], results: [string] } { args: ["*xml.Decoder", "xml.StartElement"], results: ["error"] },
-    "UnreadByte": struct { args: [string], results: [string] } { args: [], results: ["error"] },
-    "UnreadRune": struct { args: [string], results: [string] } { args: [], results: ["error"] },
-    "Unwrap": struct { args: [string], results: [string] } { args: [], results: ["error"] },
+    "UnreadByte": struct { args: [string], results: [string] } { args: ([string])::with_length(0), results: ["error"] },
+    "UnreadRune": struct { args: [string], results: [string] } { args: ([string])::with_length(0), results: ["error"] },
+    "Unwrap": struct { args: [string], results: [string] } { args: ([string])::with_length(0), results: ["error"] },
     "WriteByte": struct { args: [string], results: [string] } { args: ["byte"], results: ["error"] },
     "WriteTo": struct { args: [string], results: [string] } { args: ["=io.Writer"], results: ["int64", "error"] },
 }

@@ -193,8 +193,7 @@ function read_zip_sum_tests() -> ([ZipSumTest], Error) {
     return (tests, nil)
 }
 
-function write_zip_sum_tests(tests: [ZipSumTest]) -> Error {
-    let mutable err: Error = nil
+function write_zip_sum_tests(tests: [ZipSumTest]) -> (mutable err: Error) {
     let mutable f: &os::File = nil
     (f, err) = os::create(filepath::from_slash(ZIP_SUMS_PATH))
     if err != nil {

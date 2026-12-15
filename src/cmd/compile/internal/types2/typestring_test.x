@@ -8,6 +8,7 @@ module types2_test
 import internal.testenv
 import testing
 import cmd.compile.internal.types2 as .
+import cmd.compile.internal.types2 as types2_pkg
 
 const FILENAME = "<src>"
 
@@ -85,14 +86,7 @@ export function test_qualified_type_string(mutable t: &testing::T) {
     let mutable p = must_typecheck("package p; type T int", nil, nil)
     let q = must_typecheck("package q", nil, nil)
     let p_t = p.scope().lookup("T").type()
-    for test in [
-        struct { typ: types2::Type, this: &types2::Package, want: string } { typ: nil, this: nil, want: "<nil>" },
-        struct { typ: types2::Type, this: &types2::Package, want: string } { typ: p_t, this: nil, want: "p.T" },
-        struct { typ: types2::Type, this: &types2::Package, want: string } { typ: p_t, this: p, want: "T" },
-        struct { typ: types2::Type, this: &types2::Package, want: string } { typ: p_t, this: q, want: "p.T" },
-        struct { typ: types2::Type, this: &types2::Package, want: string } { typ: new_pointer(p_t), this: p, want: "*T" },
-        struct { typ: types2::Type, this: &types2::Package, want: string } { typ: new_pointer(p_t), this: q, want: "*p.T" }
-    ] {
+    for test in (([struct { typ: Type, this: &Package, want: string }]) { struct { typ: types2_pkg::Type, this: &types2_pkg::Package, want: string } { typ: nil, this: nil, want: "<nil>" }, struct { typ: types2_pkg::Type, this: &types2_pkg::Package, want: string } { typ: p_t, this: nil, want: "p.T" }, struct { typ: types2_pkg::Type, this: &types2_pkg::Package, want: string } { typ: p_t, this: p, want: "T" }, struct { typ: types2_pkg::Type, this: &types2_pkg::Package, want: string } { typ: p_t, this: q, want: "p.T" }, struct { typ: types2_pkg::Type, this: &types2_pkg::Package, want: string } { typ: new_pointer(p_t), this: p, want: "*T" }, struct { typ: types2_pkg::Type, this: &types2_pkg::Package, want: string } { typ: new_pointer(p_t), this: q, want: "*p.T" } }) {
         let qualifier = function(mutable pkg: &Package) -> string {
             if pkg != test.this {
                 return pkg.name()

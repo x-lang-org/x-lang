@@ -45,7 +45,7 @@ function write_simdssa(ops: [Operation]) -> &bytes::Buffer {
     let reg_info_keys = arch_info.reg_info_keys
     let mutable reg_info_set = ({string: [string]})::new()
     for key in reg_info_keys {
-        reg_info_set[key] = []
+        reg_info_set[key] = ([string])::with_length(0)
     }
     let mutable seen = ({string: struct {}})::new()
     let mutable all_unseen = ({string: [Operation]})::new()

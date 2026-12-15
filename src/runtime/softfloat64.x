@@ -8,6 +8,8 @@
 // X 0.0.1 — src/runtime/softfloat64.x
 module runtime
 
+import unsafe as _
+
 const MANTBITS64: uint = 52
 
 const EXPBITS64: uint = 11
@@ -206,7 +208,8 @@ function fpack32(sign: uint32, mutable mant: uint32, mutable exp: integer, mutab
     return sign | (((exp - BIAS32) as uint32) << MANTBITS32) | (mant & ((1 << MANTBITS32) - 1))
 }
 
-function fadd64(mutable f: uint64, mutable g: uint64) -> uint64 {
+//x:linkname fadd64_inner runtime.fadd64
+function fadd64_inner(mutable f: uint64, mutable g: uint64) -> uint64 {
     let (mutable fs, mutable fm, mutable fe, fi, fn) = funpack64(f)
     let (mutable gs, mutable gm, mutable ge, gi, gn) = funpack64(g)
     when {
@@ -257,15 +260,17 @@ function fadd64(mutable f: uint64, mutable g: uint64) -> uint64 {
     return fpack64(fs, fm, fe - 2, trunc)
 }
 
-function fsub64(f: uint64, g: uint64) -> uint64 {
-    return fadd64(f, fneg64(g))
+//x:linkname fsub64_inner runtime.fsub64
+function fsub64_inner(f: uint64, g: uint64) -> uint64 {
+    return fadd64_inner(f, fneg64(g))
 }
 
 function fneg64(f: uint64) -> uint64 {
     return f ^ (1 << (MANTBITS64 + EXPBITS64))
 }
 
-function fmul64(f: uint64, g: uint64) -> uint64 {
+//x:linkname fmul64_inner runtime.fmul64
+function fmul64_inner(f: uint64, g: uint64) -> uint64 {
     let (fs, fm, fe, fi, fn) = funpack64(f)
     let (gs, gm, ge, gi, gn) = funpack64(g)
     when {
@@ -292,7 +297,8 @@ function fmul64(f: uint64, g: uint64) -> uint64 {
     return fpack64(fs ^ gs, mant, fe + ge - 1, trunc)
 }
 
-function fdiv64(f: uint64, g: uint64) -> uint64 {
+//x:linkname fdiv64_inner runtime.fdiv64
+function fdiv64_inner(f: uint64, g: uint64) -> uint64 {
     let (fs, fm, fe, fi, fn) = funpack64(f)
     let (gs, gm, ge, gi, gn) = funpack64(g)
     when {
@@ -318,7 +324,8 @@ function fdiv64(f: uint64, g: uint64) -> uint64 {
     return fpack64(fs ^ gs, q, fe - ge - 2, r)
 }
 
-function f64to32(f: uint64) -> uint32 {
+//x:linkname f64to32_inner runtime.f64to32
+function f64to32_inner(f: uint64) -> uint32 {
     let (fs, fm, fe, fi, fn) = funpack64(f)
     if fn {
         return NAN32
@@ -331,7 +338,8 @@ function f64to32(f: uint64) -> uint32 {
     return fpack32(fs32, (fm >> D) as uint32, fe - 1, (fm & ((1 << D) - 1)) as uint32)
 }
 
-function f32to64(f: uint32) -> uint64 {
+//x:linkname f32to64_inner runtime.f32to64
+function f32to64_inner(f: uint32) -> uint64 {
     const D = MANTBITS64 - MANTBITS32
     let (fs, fm, fe, fi, fn) = funpack32(f)
     if fn {
@@ -344,7 +352,8 @@ function f32to64(f: uint32) -> uint64 {
     return fpack64(fs64, (fm as uint64) << D, fe, 0)
 }
 
-function fcmp64(f: uint64, g: uint64) -> (int32, boolean) {
+//x:linkname fcmp64_inner runtime.fcmp64
+function fcmp64_inner(f: uint64, g: uint64) -> (int32, boolean) {
     let (fs, fm, _, fi, fn) = funpack64(f)
     let (gs, gm, _, gi, gn) = funpack64(g)
     when {
@@ -370,7 +379,8 @@ function fcmp64(f: uint64, g: uint64) -> (int32, boolean) {
     return (0, false)
 }
 
-function f64toint(f: uint64) -> (int64, boolean) {
+//x:linkname f64toint_inner runtime.f64toint
+function f64toint_inner(f: uint64) -> (int64, boolean) {
     let mutable val: int64 = 0
     let (fs, mutable fm, mutable fe, fi, fn) = funpack64(f)
     when {
@@ -405,7 +415,8 @@ function f64toint(f: uint64) -> (int64, boolean) {
     return (val, true)
 }
 
-function fintto64(val: int64) -> uint64 {
+//x:linkname fintto64_inner runtime.fintto64
+function fintto64_inner(val: int64) -> uint64 {
     let fs = (val as uint64) & (1 << 63)
     let mutable mant = val as uint64
     if fs != 0 {
@@ -490,44 +501,44 @@ function divlu(u1: uint64, u0: uint64, mutable v: uint64) -> (uint64, uint64) {
 }
 
 function fadd32(x: uint32, y: uint32) -> uint32 {
-    return f64to32(fadd64(f32to64(x), f32to64(y)))
+    return f64to32_inner(fadd64_inner(f32to64_inner(x), f32to64_inner(y)))
 }
 
 function fmul32(x: uint32, y: uint32) -> uint32 {
-    return f64to32(fmul64(f32to64(x), f32to64(y)))
+    return f64to32_inner(fmul64_inner(f32to64_inner(x), f32to64_inner(y)))
 }
 
 function fdiv32(x: uint32, y: uint32) -> uint32 {
-    return f64to32(fdiv64(f32to64(x), f32to64(y)))
+    return f64to32_inner(fdiv64_inner(f32to64_inner(x), f32to64_inner(y)))
 }
 
 function feq32(x: uint32, y: uint32) -> boolean {
-    let (cmp, nan) = fcmp64(f32to64(x), f32to64(y))
+    let (cmp, nan) = fcmp64_inner(f32to64_inner(x), f32to64_inner(y))
     return cmp == 0 and not nan
 }
 
 function fgt32(x: uint32, y: uint32) -> boolean {
-    let (cmp, nan) = fcmp64(f32to64(x), f32to64(y))
+    let (cmp, nan) = fcmp64_inner(f32to64_inner(x), f32to64_inner(y))
     return cmp >= 1 and not nan
 }
 
 function fge32(x: uint32, y: uint32) -> boolean {
-    let (cmp, nan) = fcmp64(f32to64(x), f32to64(y))
+    let (cmp, nan) = fcmp64_inner(f32to64_inner(x), f32to64_inner(y))
     return cmp >= 0 and not nan
 }
 
 function feq64(x: uint64, y: uint64) -> boolean {
-    let (cmp, nan) = fcmp64(x, y)
+    let (cmp, nan) = fcmp64_inner(x, y)
     return cmp == 0 and not nan
 }
 
 function fgt64(x: uint64, y: uint64) -> boolean {
-    let (cmp, nan) = fcmp64(x, y)
+    let (cmp, nan) = fcmp64_inner(x, y)
     return cmp >= 1 and not nan
 }
 
 function fge64(x: uint64, y: uint64) -> boolean {
-    let (cmp, nan) = fcmp64(x, y)
+    let (cmp, nan) = fcmp64_inner(x, y)
     return cmp >= 0 and not nan
 }
 
@@ -536,7 +547,7 @@ function fint32to32(x: int32) -> uint32 {
 }
 
 function fint32to64(x: int32) -> uint64 {
-    return fintto64(x as int64)
+    return fintto64_inner(x as int64)
 }
 
 function fint64to32(x: int64) -> uint32 {
@@ -544,26 +555,26 @@ function fint64to32(x: int64) -> uint32 {
 }
 
 function fint64to64(x: int64) -> uint64 {
-    return fintto64(x)
+    return fintto64_inner(x)
 }
 
 function f32toint32(x: uint32) -> int32 {
-    let (val, _) = f64toint(f32to64(x))
+    let (val, _) = f64toint_inner(f32to64_inner(x))
     return val as int32
 }
 
 function f32toint64(x: uint32) -> int64 {
-    let (val, _) = f64toint(f32to64(x))
+    let (val, _) = f64toint_inner(f32to64_inner(x))
     return val
 }
 
 function f64toint32(x: uint64) -> int32 {
-    let (val, _) = f64toint(x)
+    let (val, _) = f64toint_inner(x)
     return val as int32
 }
 
 function f64toint64(x: uint64) -> int64 {
-    let (val, _) = f64toint(x)
+    let (val, _) = f64toint_inner(x)
     return val
 }
 
@@ -572,7 +583,7 @@ function f64touint64(x: uint64) -> uint64 {
     if fgt64(m, x) {
         return f64toint64(x) as uint64
     }
-    let y = fadd64(x, -m)
+    let y = fadd64_inner(x, -m)
     let z = f64toint64(y) as uint64
     return z | (1 << 63)
 }
@@ -595,7 +606,7 @@ function fuint64to64(x: uint64) -> uint64 {
     let mutable z = x >> 1
     z = z | y
     let r = fint64to64(z as int64)
-    return fadd64(r, r)
+    return fadd64_inner(r, r)
 }
 
 function fuint64to32(x: uint64) -> uint32 {

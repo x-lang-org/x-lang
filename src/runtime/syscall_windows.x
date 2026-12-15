@@ -10,22 +10,22 @@ import internal.goarch
 import unsafe
 
 // cbs stores all registered Go callbacks.
-let mutable cbs: struct { lock: Mutex, ctxt: [WinCallback; CB_MAX], index: {WinCallbackKey: integer}, n: integer }
+let mutable cbs: struct { lock: Mutex_inner, ctxt: [WinCallback; CB_MAX], index: {WinCallbackKey: integer}, n: integer }
 
 //x:linkname cbs_lock runtime.cbsLock
 function cbs_lock() {
-    lock(&cbs.lock)
-    if RACEENABLED and main_started {
+    lock_inner(&cbs.lock)
+    if RACEENABLED_inner and main_started {
         raceacquire((&cbs.lock) as unsafe::Pointer)
     }
 }
 
 //x:linkname cbs_unlock runtime.cbsUnlock
 function cbs_unlock() {
-    if RACEENABLED and main_started {
+    if RACEENABLED_inner and main_started {
         racerelease((&cbs.lock) as unsafe::Pointer)
     }
-    unlock(&cbs.lock)
+    unlock_inner(&cbs.lock)
 }
 
 // WinCallback records information about a registered Go callback.
@@ -89,16 +89,16 @@ function (mutable p: &AbiDesc).assign_arg(mutable t: &Type) {
         }
     }
     if t.size_ == 0 {
-        p.dst_stack_size = align_up(p.dst_stack_size, t.align_ as uintptr)
+        p.dst_stack_size = align_up_inner(p.dst_stack_size, t.align_ as uintptr)
         return
     }
     let old_parts = p.parts
     if p.try_reg_assign_arg(t, 0) {
-        p.dst_spill = align_up(p.dst_spill, t.align_ as uintptr)
+        p.dst_spill = align_up_inner(p.dst_spill, t.align_ as uintptr)
         p.dst_spill += t.size_
     } else {
         p.parts = old_parts
-        p.dst_stack_size = align_up(p.dst_stack_size, t.align_ as uintptr)
+        p.dst_stack_size = align_up_inner(p.dst_stack_size, t.align_ as uintptr)
         let part = AbiPart { kind: ABI_PART_STACK, src_stack_offset: p.src_stack_size, dst_stack_offset: p.dst_stack_size, len: t.size_ }
         if p.parts.length() == 0 or not p.parts[p.parts.length() - 1].try_merge(part) {
             p.parts = p.parts.appending(part)
@@ -212,7 +212,7 @@ function compile_callback(mutable fn: Eface, mutable cdecl: boolean) -> uintptr 
     for t in ft.in_slice() {
         abi_map.assign_arg(t)
     }
-    abi_map.dst_stack_size = align_up(abi_map.dst_stack_size, goarch::PTR_SIZE)
+    abi_map.dst_stack_size = align_up_inner(abi_map.dst_stack_size, goarch::PTR_SIZE)
     abi_map.ret_offset = abi_map.dst_stack_size
     if ft.out_slice().length() != 1 {
         panic("compileCallback: expected function with one uintptr-sized result")
@@ -229,7 +229,7 @@ function compile_callback(mutable fn: Eface, mutable cdecl: boolean) -> uintptr 
     if int_arg_regs == 0 {
         abi_map.dst_stack_size += goarch::PTR_SIZE
     }
-    let mutable frame_size = align_up(abi_map.dst_stack_size, goarch::PTR_SIZE)
+    let mutable frame_size = align_up_inner(abi_map.dst_stack_size, goarch::PTR_SIZE)
     frame_size += abi_map.dst_spill
     if frame_size > CALLBACK_MAX_FRAME {
         panic("compileCallback: function argument frame too large")
@@ -281,18 +281,18 @@ function callback_wrap(mutable a: &CallbackArgs) {
     for part in c.abi_map.parts {
         when part.kind is {
             ABI_PART_STACK => {
-                memmove(add(go_args, part.dst_stack_offset), add(a.args, part.src_stack_offset), part.len)
+                memmove_inner(add(go_args, part.dst_stack_offset), add(a.args, part.src_stack_offset), part.len)
             }
             ABI_PART_REG => {
                 let go_reg = (&regs.ints[part.dst_register]) as unsafe::Pointer
-                memmove(go_reg, add(a.args, part.src_stack_offset), part.len)
+                memmove_inner(go_reg, add(a.args, part.src_stack_offset), part.len)
             }
             _ => {
                 panic("bad ABI description")
             }
         }
     }
-    let mutable frame_size = align_up(c.abi_map.dst_stack_size, goarch::PTR_SIZE)
+    let mutable frame_size = align_up_inner(c.abi_map.dst_stack_size, goarch::PTR_SIZE)
     frame_size += c.abi_map.dst_spill
     reflectcall(nil, c.fn as unsafe::Pointer, noescape(go_args), c.abi_map.dst_stack_size as uint32, c.abi_map.ret_offset as uint32, frame_size as uint32, &regs)
     if c.abi_map.dst_stack_size != c.abi_map.ret_offset {
@@ -314,13 +314,13 @@ function syscall_syscalln(fn: uintptr, n: uintptr, mutable args: [uintptr]...) -
     if n > args.length() as uintptr {
         panic("syscall: n > len(args)")
     }
-    let mutable c = &getg().m.winsyscall
+    let mutable c = &getg_inner().m.winsyscall
     c.fn = fn
     c.n = n
     if c.n != 0 {
         c.args = noescape((&args[0]) as unsafe::Pointer) as uintptr
     }
     let errno = cgocall(asmstdcall_addr, c as unsafe::Pointer)
-    c = &getg().m.winsyscall
+    c = &getg_inner().m.winsyscall
     return (c.r1, c.r2, errno as uint32 as uintptr)
 }

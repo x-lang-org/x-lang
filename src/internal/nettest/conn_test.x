@@ -48,8 +48,8 @@ export function test_conn_read_write(t: &testing::T) {
         if not bytes::equal(got_cli, srv_data) or err != nil {
             t.fatalf("io.ReadAll(cliConn) = %q, %v; want %v, nil", got_cli, err, srv_data)
         }
-        let mutable got_srv: [byte] = nil
-        (got_srv, err) = io::read_all(srv_conn)
+        let (got_srv, _re_0_1) = io::read_all(srv_conn)
+        err = _re_0_1
         if not bytes::equal(got_srv, cli_data) or err != nil {
             t.fatalf("io.ReadAll(srvConn) = %q, %v; want %v, nil", got_srv, err, cli_data)
         }
@@ -113,14 +113,14 @@ export function test_conn_partial_write(t: &testing::T) {
 }
 
 export function test_conn_read_deadline(mutable t: &testing::T) {
-    for unblock in [struct { name: string, f: (&nettest::Conn) -> unit } { name: "Write", f: function(mutable c: &nettest::Conn) {
+    for unblock in (([struct { name: string, f: (&nettest::Conn) -> unit }]) { struct { name: string, f: (&nettest::Conn) -> unit } { name: "Write", f: function(mutable c: &nettest::Conn) {
         c.write("x" as [byte])
     } }, struct { name: string, f: (&nettest::Conn) -> unit } { name: "Close", f: function(mutable c: &nettest::Conn) {
         c.close()
     } }, struct { name: string, f: (&nettest::Conn) -> unit } { name: "CloseWrite", f: function(mutable c: &nettest::Conn) {
         c.close_write()
-    } }] {
-        for set_deadline in [struct { name: string, f: (&nettest::Conn, time::Time) -> Error } { name: "SetDeadline", f: (&nettest::Conn)::set_deadline }, struct { name: string, f: (&nettest::Conn, time::Time) -> Error } { name: "SetReadDeadline", f: (&nettest::Conn)::set_read_deadline }] {
+    } } }) {
+        for set_deadline in (([struct { name: string, f: (&nettest::Conn, time::Time) -> Error }]) { struct { name: string, f: (&nettest::Conn, time::Time) -> Error } { name: "SetDeadline", f: (&nettest::Conn)::set_deadline }, struct { name: string, f: (&nettest::Conn, time::Time) -> Error } { name: "SetReadDeadline", f: (&nettest::Conn)::set_read_deadline } }) {
             t.run(unblock.name + "/" + set_deadline.name, function(t: &testing::T) {
                 test_deadline(t, function() -> DeadlineTest {
                     let (mutable rconn, wconn) = nettest::new_conn_pair()
@@ -144,14 +144,14 @@ export function test_conn_read_deadline(mutable t: &testing::T) {
 }
 
 export function test_conn_write_deadline(mutable t: &testing::T) {
-    for unblock in [struct { name: string, f: (&nettest::Conn) -> unit } { name: "Read", f: function(c: &nettest::Conn) {
+    for unblock in (([struct { name: string, f: (&nettest::Conn) -> unit }]) { struct { name: string, f: (&nettest::Conn) -> unit } { name: "Read", f: function(c: &nettest::Conn) {
         io::copy(io::discard, c)
     } }, struct { name: string, f: (&nettest::Conn) -> unit } { name: "Close", f: function(mutable c: &nettest::Conn) {
         c.close()
     } }, struct { name: string, f: (&nettest::Conn) -> unit } { name: "CloseRead", f: function(mutable c: &nettest::Conn) {
         c.close_read()
-    } }] {
-        for set_deadline in [struct { name: string, f: (&nettest::Conn, time::Time) -> Error } { name: "SetDeadline", f: (&nettest::Conn)::set_deadline }, struct { name: string, f: (&nettest::Conn, time::Time) -> Error } { name: "SetWriteDeadline", f: (&nettest::Conn)::set_write_deadline }] {
+    } } }) {
+        for set_deadline in (([struct { name: string, f: (&nettest::Conn, time::Time) -> Error }]) { struct { name: string, f: (&nettest::Conn, time::Time) -> Error } { name: "SetDeadline", f: (&nettest::Conn)::set_deadline }, struct { name: string, f: (&nettest::Conn, time::Time) -> Error } { name: "SetWriteDeadline", f: (&nettest::Conn)::set_write_deadline } }) {
             t.run(unblock.name + "/" + set_deadline.name, function(t: &testing::T) {
                 test_deadline(t, function() -> DeadlineTest {
                     let (mutable rconn, mutable wconn) = nettest::new_conn_pair()
@@ -214,7 +214,7 @@ export function test_conn_can_read(t: &testing::T) {
 }
 
 export function test_conn_is_closed(t: &testing::T) {
-    for test in [struct { name: string, f: () -> &nettest::Conn, want: boolean } { name: "unclosed", f: function() -> &nettest::Conn {
+    for test in (([struct { name: string, f: () -> &nettest::Conn, want: boolean }]) { struct { name: string, f: () -> &nettest::Conn, want: boolean } { name: "unclosed", f: function() -> &nettest::Conn {
         let (conn, _) = nettest::new_conn_pair()
         return conn
     }, want: false }, struct { name: string, f: () -> &nettest::Conn, want: boolean } { name: "closed", f: function() -> &nettest::Conn {
@@ -234,7 +234,7 @@ export function test_conn_is_closed(t: &testing::T) {
         conn.close_read()
         conn.close_write()
         return conn
-    }, want: true }] {
+    }, want: true } }) {
         synctest_subtest(t, test.name, function(mutable t: &testing::T) {
             let mutable conn = test.f()
             {

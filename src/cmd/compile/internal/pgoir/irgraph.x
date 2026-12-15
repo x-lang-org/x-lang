@@ -115,8 +115,8 @@ export function new(profile_file: string) -> (&Profile, Error) {
     }
     defer f.close()
     let r = bufio::new_reader(f)
-    let mutable is_serialized: boolean = false
-    (is_serialized, err) = pgo::is_serialized(r)
+    let (is_serialized, _re_0_1) = pgo::is_serialized(r)
+    err = _re_0_1
     if err != nil {
         return (nil, fmt::errorf("error processing profile header: %w", err))
     }
@@ -254,8 +254,8 @@ function add_indirect_edges(mutable g: &IRGraph, named_edge_map: pgo::NamedEdgeM
                 continue
             }
         }
-        let mutable callee_node: &IRNode = nil
-        (callee_node, ok) = g.ir_nodes[key.callee_name]
+        let (mutable callee_node, _re_1_1) = g.ir_nodes[key.callee_name]
+        ok = _re_1_1
         if not ok {
             if base::debug.pgo_debug >= 3 {
                 fmt::printf("addIndirectEdges: %s attempting export data lookup\n", key.callee_name)

@@ -2780,7 +2780,7 @@ function encode(a: obj::As) -> &Inst {
     return nil
 }
 
-let csrs = {
+let csrs: {uint16: string} = {
     0x1: "FFLAGS",
     0x2: "FRM",
     0x3: "FCSR",

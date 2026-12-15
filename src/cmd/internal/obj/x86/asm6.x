@@ -2436,14 +2436,14 @@ function (mutable ab: &AsmBuf).asmando(ctxt: &obj::Link, cursym: &obj::LSym, p: 
 }
 
 function bytereg(mutable a: &obj::Addr, mutable t: &uint8) {
-    if a.type == obj::TYPE_REG and a.index == REG_NONE and REG_AX <= a.reg and a.reg <= REG_R15 {
+    if a.type == obj::TYPE_REG and a.index == REG_NONE and (REG_AX <= a.reg and a.reg <= REG_R15) {
         a.reg += REG_AL - REG_AX
         *t = 0
     }
 }
 
 function unbytereg(mutable a: &obj::Addr, mutable t: &uint8) {
-    if a.type == obj::TYPE_REG and a.index == REG_NONE and REG_AL <= a.reg and a.reg <= REG_R15_B {
+    if a.type == obj::TYPE_REG and a.index == REG_NONE and (REG_AL <= a.reg and a.reg <= REG_R15_B) {
         a.reg += REG_AX - REG_AL
         *t = 0
     }

@@ -70,7 +70,7 @@ struct JsFile {
 //x:linkname files_mu syscall.filesMu
 let mutable files_mu: sync::Mutex
 
-let mutable files = { 0: &JsFile {}, 1: &JsFile {}, 2: &JsFile {} }
+let mutable files: {integer: &JsFile} = { 0: &JsFile {}, 1: &JsFile {}, 2: &JsFile {} }
 
 //x:linkname fd_to_file syscall.fdToFile
 function fd_to_file(fd: integer) -> (&JsFile, Error) {
@@ -409,18 +409,15 @@ export function ftruncate(fd: integer, length: int64) -> Error {
 }
 
 //x:linkname getcwd syscall.Getcwd
-export function getcwd(buf: [byte]) -> (integer, Error) {
-    let mutable n: integer = 0
-    let mutable err: Error = nil
+export function getcwd(buf: [byte]) -> (mutable n: integer, mutable err: Error) {
     defer recover_err(&err)
     let cwd = js_process.call("cwd").string()
     n = buf.copy_from(cwd)
-    return (n, err)
+    return
 }
 
 //x:linkname chdir syscall.Chdir
-export function chdir(path: string) -> Error {
-    let mutable err: Error = nil
+export function chdir(path: string) -> (mutable err: Error) {
     {
         let err = check_path(path)
         if err != nil {
@@ -429,7 +426,7 @@ export function chdir(path: string) -> Error {
     }
     defer recover_err(&err)
     js_process.call("chdir", path)
-    return err
+    return
 }
 
 //x:linkname fchdir syscall.Fchdir
@@ -451,8 +448,8 @@ export function readlink(path: string, buf: [byte]) -> (integer, Error) {
             return (0, err)
         }
     }
-    let mutable dst = js::Value {}
-    (dst, err) = fs_call("readlink", path)
+    let (dst, _re_0_1) = fs_call("readlink", path)
+    err = _re_0_1
     if err != nil {
         return (0, err)
     }
@@ -514,8 +511,8 @@ export function read(fd: integer, b: [byte]) -> (integer, Error) {
         return (n, err)
     }
     let buf = uint8_array.new(b.length())
-    let mutable n = js::Value {}
-    (n, err) = fs_call("read", fd, buf, 0, b.length(), nil)
+    let (n, _re_1_1) = fs_call("read", fd, buf, 0, b.length(), nil)
+    err = _re_1_1
     if err != nil {
         return (0, err)
     }
@@ -547,8 +544,8 @@ export function write(fd: integer, b: [byte]) -> (integer, Error) {
     }
     let buf = uint8_array.new(b.length())
     js::copy_bytes_to_js(buf, b)
-    let mutable n = js::Value {}
-    (n, err) = fs_call("write", fd, buf, 0, b.length(), nil)
+    let (n, _re_2_1) = fs_call("write", fd, buf, 0, b.length(), nil)
+    err = _re_2_1
     if err != nil {
         return (0, err)
     }

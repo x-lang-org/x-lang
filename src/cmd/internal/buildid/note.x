@@ -59,8 +59,8 @@ export function read_elf_note(filename: string, name: string, typ: int32) -> ([b
             if err != nil {
                 return (nil, fmt::errorf("read name failed: %v", err))
             }
-            let mutable desc: [byte] = nil
-            (desc, err) = read_aligned4(r, descsize)
+            let (desc, _re_0_1) = read_aligned4(r, descsize)
+            err = _re_0_1
             if err != nil {
                 return (nil, fmt::errorf("read desc failed: %v", err))
             }
@@ -96,8 +96,8 @@ function read_elf(name: string, mutable f: &os::File, mutable data: [byte]) -> (
     }
     const ELF_GO_BUILD_ID_TAG = 4
     const GNU_BUILD_ID_TAG = 3
-    let mutable ef: &elf::File = nil
-    (ef, err) = elf::new_file(bytes::new_reader(data))
+    let (ef, _re_1_1) = elf::new_file(bytes::new_reader(data))
+    err = _re_1_1
     if err != nil {
         return ("", &fs::PathError { path: name, op: "parse", err: err })
     }
@@ -168,8 +168,8 @@ function read_macho(name: string, mutable f: &os::File, data: [byte]) -> (string
             return (b, err)
         }
     }
-    let mutable mf: &macho::File = nil
-    (mf, err) = macho::new_file(f)
+    let (mutable mf, _re_2_1) = macho::new_file(f)
+    err = _re_2_1
     if err != nil {
         return ("", &fs::PathError { path: name, op: "parse", err: err })
     }

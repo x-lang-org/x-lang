@@ -79,7 +79,7 @@ export function test_ctr(mutable t: &testing::T) {
 
 export function test_ctr_stream(mutable t: &testing::T) {
     cryptotest::test_all_implementations(t, "aes", function(mutable t: &testing::T) {
-        for keylen in [128, 192, 256] {
+        for keylen in (([integer]) { 128, 192, 256 }) {
             t.run(fmt::sprintf("AES-%d", keylen), function(t: &testing::T) {
                 let rng = new_rand_reader(t)
                 let key = ([byte])::with_length(keylen / 8)

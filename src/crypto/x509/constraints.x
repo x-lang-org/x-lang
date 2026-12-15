@@ -464,8 +464,8 @@ function check_chain_constraints(chain: [&Certificate]) -> Error {
         if err != nil {
             return err
         }
-        let mutable emails: [Rfc2821Mailbox] = nil
-        (emails, err) = parse_mailboxes(c.email_addresses)
+        let (emails, _re_0_1) = parse_mailboxes(c.email_addresses)
+        err = _re_0_1
         if err != nil {
             return err
         }

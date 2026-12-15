@@ -54,8 +54,8 @@ function get_worker_comm() -> (WorkerComm, Error) {
     let fuzz_in = os::new_file(3, "fuzz_in")
     let fuzz_out = os::new_file(4, "fuzz_out")
     let mutable mem_file = os::new_file(5, "fuzz_mem")
-    let mutable fi: os::FileInfo = nil
-    (fi, err) = mem_file.stat()
+    let (fi, _re_0_1) = mem_file.stat()
+    err = _re_0_1
     if err != nil {
         return (WorkerComm {}, err)
     }
@@ -64,8 +64,8 @@ function get_worker_comm() -> (WorkerComm, Error) {
         return (WorkerComm {}, fmt::errorf("fuzz temp file exceeds maximum size"))
     }
     let remove_on_close = false
-    let mutable mem: &SharedMem = nil
-    (mem, err) = shared_mem_map_file(mem_file, size, remove_on_close)
+    let (mem, _re_1_1) = shared_mem_map_file(mem_file, size, remove_on_close)
+    err = _re_1_1
     if err != nil {
         return (WorkerComm {}, err)
     }

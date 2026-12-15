@@ -77,8 +77,8 @@ function main() {
     }
     let mutable rd = csv::new_reader(bytes::new_reader(fdata))
     rd.fields_per_record = -1
-    let mutable records: [[string]] = nil
-    (records, err) = rd.read_all()
+    let (records, _re_0_1) = rd.read_all()
+    err = _re_0_1
     if err != nil {
         log::fatal(err)
     }

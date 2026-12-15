@@ -27,8 +27,8 @@ function init() {
 //x:linkname allow_goroot_source time.allowGorootSource
 let allow_goroot_source = true
 
-//x:linkname goroot_zone_source time.gorootZoneSource
-function goroot_zone_source(goroot: string) -> (string, boolean) {
+//x:linkname goroot_zone_source_inner time.gorootZoneSource
+function goroot_zone_source_inner(goroot: string) -> (string, boolean) {
     if goroot == "" or not allow_goroot_source {
         return ("", false)
     }

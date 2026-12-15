@@ -13,7 +13,7 @@ import crypto.mlkem.mlkemtest
 import testing
 
 export function test_key_gen_wycheproof(mutable t: &testing::T) {
-    for file in ["mlkem_768_keygen_seed_test.json", "mlkem_1024_keygen_seed_test.json"] {
+    for file in (([string]) { "mlkem_768_keygen_seed_test.json", "mlkem_1024_keygen_seed_test.json" }) {
         let mutable testdata = wycheproof::MlkemKeygenSeedTestSchemaJson {}
         wycheproof::load_vector_file(t, file, &testdata)
         for tg in testdata.test_groups {
@@ -51,8 +51,8 @@ function run_key_gen_test(mutable t: &testing::T, param_set: wycheproof::MLKEMKe
             if not bytes::equal(mlkem::testing_only_expanded_bytes768(dk), expected_dk) {
                 t.errorf("expanded decapsulation key mismatch")
             }
-            let mutable ek2: &mlkem::EncapsulationKey768 = nil
-            (ek2, err) = mlkem::new_encapsulation_key768(expected_ek)
+            let (mutable ek2, _re_0_1) = mlkem::new_encapsulation_key768(expected_ek)
+            err = _re_0_1
             if err != nil {
                 t.fatalf("NewEncapsulationKey768: %v", err)
             }
@@ -60,8 +60,8 @@ function run_key_gen_test(mutable t: &testing::T, param_set: wycheproof::MLKEMKe
                 t.errorf("encapsulation key roundtrip mismatch")
             }
             let (k, c) = ek.encapsulate()
-            let mutable k2: [byte] = nil
-            (k2, err) = dk.decapsulate(c)
+            let (k2, _re_1_1) = dk.decapsulate(c)
+            err = _re_1_1
             if err != nil {
                 t.fatalf("Decapsulate: %v", err)
             }
@@ -87,8 +87,8 @@ function run_key_gen_test(mutable t: &testing::T, param_set: wycheproof::MLKEMKe
             if not bytes::equal(mlkem::testing_only_expanded_bytes1024(dk), expected_dk) {
                 t.errorf("expanded decapsulation key mismatch")
             }
-            let mutable ek2: &mlkem::EncapsulationKey1024 = nil
-            (ek2, err) = mlkem::new_encapsulation_key1024(expected_ek)
+            let (mutable ek2, _re_2_1) = mlkem::new_encapsulation_key1024(expected_ek)
+            err = _re_2_1
             if err != nil {
                 t.fatalf("NewEncapsulationKey1024: %v", err)
             }
@@ -96,8 +96,8 @@ function run_key_gen_test(mutable t: &testing::T, param_set: wycheproof::MLKEMKe
                 t.errorf("encapsulation key roundtrip mismatch")
             }
             let (k, c) = ek.encapsulate()
-            let mutable k2: [byte] = nil
-            (k2, err) = dk.decapsulate(c)
+            let (k2, _re_3_1) = dk.decapsulate(c)
+            err = _re_3_1
             if err != nil {
                 t.fatalf("Decapsulate: %v", err)
             }
@@ -112,7 +112,7 @@ function run_key_gen_test(mutable t: &testing::T, param_set: wycheproof::MLKEMKe
 }
 
 export function test_mlkem_encaps_wycheproof(mutable t: &testing::T) {
-    for file in ["mlkem_768_encaps_test.json", "mlkem_1024_encaps_test.json"] {
+    for file in (([string]) { "mlkem_768_encaps_test.json", "mlkem_1024_encaps_test.json" }) {
         let mutable testdata = wycheproof::MlkemEncapsTestSchemaJson {}
         wycheproof::load_vector_file(t, file, &testdata)
         for tg in testdata.test_groups {
@@ -145,9 +145,8 @@ function run_encaps_test(mutable t: &testing::T, param_set: wycheproof::MLKEMEnc
             if not bytes::equal(ek.bytes(), ek_bytes) {
                 t.errorf("encapsulation key roundtrip mismatch")
             }
-            let mutable k: [byte] = nil
-            let mutable c: [byte] = nil
-            (k, c, err) = mlkemtest::encapsulate768(ek, m)
+            let (k, c, _re_4_2) = mlkemtest::encapsulate768(ek, m)
+            err = _re_4_2
             if err != nil {
                 if should_pass {
                     t.fatalf("Encapsulate768: %v", err)
@@ -176,9 +175,8 @@ function run_encaps_test(mutable t: &testing::T, param_set: wycheproof::MLKEMEnc
             if not bytes::equal(ek.bytes(), ek_bytes) {
                 t.errorf("encapsulation key roundtrip mismatch")
             }
-            let mutable k: [byte] = nil
-            let mutable c: [byte] = nil
-            (k, c, err) = mlkemtest::encapsulate1024(ek, m)
+            let (k, c, _re_5_2) = mlkemtest::encapsulate1024(ek, m)
+            err = _re_5_2
             if err != nil {
                 if should_pass {
                     t.fatalf("Encapsulate1024: %v", err)
@@ -203,7 +201,7 @@ function run_encaps_test(mutable t: &testing::T, param_set: wycheproof::MLKEMEnc
 }
 
 export function test_mlkem_decaps_wycheproof(mutable t: &testing::T) {
-    for file in ["mlkem_768_test.json", "mlkem_1024_test.json"] {
+    for file in (([string]) { "mlkem_768_test.json", "mlkem_1024_test.json" }) {
         let mutable testdata = wycheproof::MlkemTestSchemaJson {}
         wycheproof::load_vector_file(t, file, &testdata)
         for tg in testdata.test_groups {
@@ -241,8 +239,8 @@ function run_decaps_test(mutable t: &testing::T, param_set: wycheproof::MLKEMTes
                     t.errorf("encapsulation key mismatch")
                 }
             }
-            let mutable k: [byte] = nil
-            (k, err) = dk.decapsulate(ciphertext)
+            let (k, _re_6_1) = dk.decapsulate(ciphertext)
+            err = _re_6_1
             if err != nil {
                 if should_pass {
                     t.fatalf("Decapsulate: %v", err)
@@ -280,8 +278,8 @@ function run_decaps_test(mutable t: &testing::T, param_set: wycheproof::MLKEMTes
                     t.errorf("encapsulation key mismatch")
                 }
             }
-            let mutable k: [byte] = nil
-            (k, err) = dk.decapsulate(ciphertext)
+            let (k, _re_7_1) = dk.decapsulate(ciphertext)
+            err = _re_7_1
             if err != nil {
                 if should_pass {
                     t.fatalf("Decapsulate: %v", err)
@@ -309,7 +307,7 @@ function run_decaps_test(mutable t: &testing::T, param_set: wycheproof::MLKEMTes
 }
 
 export function test_mlkem_semi_expanded_decaps_wycheproof(mutable t: &testing::T) {
-    for file in ["mlkem_768_semi_expanded_decaps_test.json", "mlkem_1024_semi_expanded_decaps_test.json"] {
+    for file in (([string]) { "mlkem_768_semi_expanded_decaps_test.json", "mlkem_1024_semi_expanded_decaps_test.json" }) {
         let mutable testdata = wycheproof::MlkemSemiExpandedDecapsTestSchemaJson {}
         wycheproof::load_vector_file(t, file, &testdata)
         for tg in testdata.test_groups {
@@ -346,8 +344,8 @@ function run_semi_expanded_decaps_test(mutable t: &testing::T, param_set: wychep
                     t.errorf("encapsulation key mismatch:\n got: %x\nwant: %x", dk.encapsulation_key().bytes(), want)
                 }
             }
-            let mutable k: [byte] = nil
-            (k, err) = dk.decapsulate(ciphertext)
+            let (k, _re_8_1) = dk.decapsulate(ciphertext)
+            err = _re_8_1
             if err != nil {
                 if should_pass {
                     t.fatalf("Decapsulate: %v", err)
@@ -385,8 +383,8 @@ function run_semi_expanded_decaps_test(mutable t: &testing::T, param_set: wychep
                     t.errorf("encapsulation key mismatch:\n got: %x\nwant: %x", dk.encapsulation_key().bytes(), want)
                 }
             }
-            let mutable k: [byte] = nil
-            (k, err) = dk.decapsulate(ciphertext)
+            let (k, _re_9_1) = dk.decapsulate(ciphertext)
+            err = _re_9_1
             if err != nil {
                 if should_pass {
                     t.fatalf("Decapsulate: %v", err)

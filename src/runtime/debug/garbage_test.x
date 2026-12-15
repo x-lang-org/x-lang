@@ -11,12 +11,11 @@ import runtime
 import runtime.debug as .
 import testing
 import time
-import unsafe as _
+import runtime.debug as debug_pkg
 
-//x:linkname test_read_gc_stats runtime/debug.TestReadGCStats
 export function test_read_gc_stats(mutable t: &testing::T) {
     defer set_gc_percent(set_gc_percent(-1))
-    let mutable stats: GCStats = debug::GCStats {}
+    let mutable stats: GCStats = debug_pkg::GCStats {}
     let mutable mstats = runtime::MemStats {}
     let mutable minimum: time::Duration = 0
     let mutable maximum: time::Duration = 0
@@ -93,7 +92,6 @@ export function test_read_gc_stats(mutable t: &testing::T) {
 
 let mutable big: [byte]
 
-//x:linkname test_free_os_memory runtime/debug.TestFreeOSMemory
 export function test_free_os_memory(mutable t: &testing::T) {
     const BIG_BYTES = 32 << 20
     big = ([byte])::with_length(BIG_BYTES)
@@ -120,13 +118,10 @@ export function test_free_os_memory(mutable t: &testing::T) {
     }
 }
 
-//x:linkname set_gc_percent_ballast runtime/debug.setGCPercentBallast
 let mutable set_gc_percent_ballast: any
 
-//x:linkname set_gc_percent_sink runtime/debug.setGCPercentSink
 let mutable set_gc_percent_sink: any
 
-//x:linkname test_set_gc_percent runtime/debug.TestSetGCPercent
 export function test_set_gc_percent(mutable t: &testing::T) {
     testenv::skip_flaky(t, 20076)
     let old = set_gc_percent(123)
@@ -195,7 +190,6 @@ function abs64(a: int64) -> int64 {
     return a
 }
 
-//x:linkname test_set_max_threads_ovf runtime/debug.TestSetMaxThreadsOvf
 export function test_set_max_threads_ovf(t: &testing::T) {
     let nt = set_max_threads(1 << (30 + (~(0 as uint) >> 63)))
     set_max_threads(nt)

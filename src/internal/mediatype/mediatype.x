@@ -62,8 +62,8 @@ export function parse_params(mutable v: string, mutable params: [Param]) -> Erro
             break
         }
         v = rest
-        let mutable is_ext: boolean = false
-        (name, is_ext) = strings::cut_suffix(name, "*")
+        let (_re_0_0, is_ext) = strings::cut_suffix(name, "*")
+        name = _re_0_0
         for i in 0..<params.length() {
             let mutable p = &params[i]
             if p.name != name {
@@ -130,14 +130,13 @@ export function next_param(params: string) -> (string, string, string, Error) {
 // of the form charset'language'value. Only US-ASCII and UTF-8 charsets
 // are supported.
 export function decode_ext_value(mutable v: string) -> (string, boolean) {
-    let mutable charset: string = ""
-    let mutable ok: boolean = false
-    (charset, v, ok) = strings::cut(v, "'")
+    let (mutable charset, _re_1_1, mutable ok) = strings::cut(v, "'")
+    v = _re_1_1
     if not ok {
         return ("", false)
     }
-    let mutable ext_other_vals: string = ""
-    (_, ext_other_vals, ok) = strings::cut(v, "'")
+    let (_, ext_other_vals, _re_2_2) = strings::cut(v, "'")
+    ok = _re_2_2
     if not ok {
         return ("", false)
     }
@@ -239,8 +238,8 @@ function check_media_type_disposition(s: string) -> Error {
             return err_no_slash_after_first_token
         }
     }
-    let mutable subtype: string = ""
-    (subtype, rest) = consume_token(rest)
+    let (subtype, _re_3_1) = consume_token(rest)
+    rest = _re_3_1
     if subtype == "" {
         return err_no_token_after_slash
     }
@@ -337,8 +336,8 @@ function consume_media_param(v: string) -> (string, string, string) {
         }
     }
     rest = strings::trim_left_func(rest, unicode::is_space)
-    let mutable rest2: string = ""
-    (value, rest2) = consume_value(rest)
+    let (_re_4_0, rest2) = consume_value(rest)
+    value = _re_4_0
     if value == "" and rest2 == rest {
         return ("", "", v)
     }

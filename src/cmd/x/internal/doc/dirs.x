@@ -191,7 +191,7 @@ function find_code_roots() -> [Dir] {
         return list
     }
     if vendor_enabled_1 {
-        list = [Dir { dir: filepath::join(main_mod.dir, "vendor"), in_module: false }].extend(list)
+        list = ([Dir]) { Dir { dir: filepath::join(main_mod.dir, "vendor"), in_module: false } }.extend(list)
         if main_mod.path != "std" {
             list = list.appending(Dir { import_path: main_mod.path, dir: main_mod.dir, in_module: true })
         }

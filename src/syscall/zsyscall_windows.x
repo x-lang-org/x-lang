@@ -959,8 +959,8 @@ export function delete_file(path: &uint16) -> Error {
     return err
 }
 
-//x:linkname delete_proc_thread_attribute_list syscall.deleteProcThreadAttributeList
-function delete_proc_thread_attribute_list(attrlist: &PROC_THREAD_ATTRIBUTE_LIST) {
+//x:linkname delete_proc_thread_attribute_list_inner syscall.deleteProcThreadAttributeList
+function delete_proc_thread_attribute_list_inner(attrlist: &PROC_THREAD_ATTRIBUTE_LIST) {
     syscall_n(proc_delete_proc_thread_attribute_list.addr(), attrlist as unsafe::Pointer as uintptr)
     return
 }
@@ -1669,8 +1669,8 @@ export function unmap_view_of_file(addr: uintptr) -> Error {
     return err
 }
 
-//x:linkname update_proc_thread_attribute syscall.updateProcThreadAttribute
-function update_proc_thread_attribute(attrlist: &PROC_THREAD_ATTRIBUTE_LIST, flags: uint32, attr: uintptr, value: unsafe::Pointer, size: uintptr, prevvalue: unsafe::Pointer, returnedsize: &uintptr) -> Error {
+//x:linkname update_proc_thread_attribute_inner syscall.updateProcThreadAttribute
+function update_proc_thread_attribute_inner(attrlist: &PROC_THREAD_ATTRIBUTE_LIST, flags: uint32, attr: uintptr, value: unsafe::Pointer, size: uintptr, prevvalue: unsafe::Pointer, returnedsize: &uintptr) -> Error {
     let mutable err: Error = nil
     let (r1, _, e1) = syscall_n(proc_update_proc_thread_attribute.addr(), attrlist as unsafe::Pointer as uintptr, flags as uintptr, attr as uintptr, value as uintptr, size as uintptr, prevvalue as uintptr, returnedsize as unsafe::Pointer as uintptr)
     if r1 == 0 {

@@ -14,18 +14,18 @@ function is_windows_retryable(err: Error) -> boolean {
     return false
 }
 
-// HighPrecisionTime represents a single point in time.
+// HighPrecisionTime_inner represents a single point in time.
 // On all systems except Windows, using time.Time is fine.
-struct HighPrecisionTime {
+struct HighPrecisionTime_inner {
     now: time::Time,
 }
 
-// high_precision_time_now returns high precision time for benchmarking.
-function high_precision_time_now() -> HighPrecisionTime {
-    return HighPrecisionTime { now: time::now() }
+// high_precision_time_now_inner returns high precision time for benchmarking.
+function high_precision_time_now_inner() -> HighPrecisionTime_inner {
+    return HighPrecisionTime_inner { now: time::now() }
 }
 
 // high_precision_time_since returns duration since b.
-function high_precision_time_since(b: HighPrecisionTime) -> time::Duration {
+function high_precision_time_since(b: HighPrecisionTime_inner) -> time::Duration {
     return time::since(b.now)
 }

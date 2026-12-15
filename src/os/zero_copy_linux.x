@@ -20,12 +20,12 @@ function (mutable f: &File).write_to_inner(w: io::Writer) -> (int64, boolean, Er
     let mutable written: int64 = 0
     let mutable handled: boolean = false
     let mutable err: Error = nil
-    let (pfd, network) = get_poll_fd_and_network(w)
+    let (pfd, network) = get_poll_fd_and_network_inner(w)
     if pfd == nil or not pfd.is_stream or not is_unix_or_tcp(network as string) {
         return (written, handled, err)
     }
-    let mutable sc: syscall::RawConn = nil
-    (sc, err) = f.syscall_conn()
+    let (sc, _re_0_1) = f.syscall_conn()
+    err = _re_0_1
     if err != nil {
         return (written, handled, err)
     }
@@ -65,7 +65,7 @@ function (mutable f: &File).splice_to_file(mutable r: io::Reader) -> (int64, boo
             return (0, true, nil)
         }
     }
-    let (pfd, _) = get_poll_fd_and_network(r)
+    let (pfd, _) = get_poll_fd_and_network_inner(r)
     if pfd == nil or not pfd.is_stream {
         return (written, handled, err)
     }
@@ -110,11 +110,11 @@ function (mutable f: &File).copy_file_range(mutable r: io::Reader) -> (int64, bo
     return (written, handled, wrap_syscall_error("copy_file_range", err))
 }
 
-//x:linkname get_poll_fd_and_network os.getPollFDAndNetwork
-// get_poll_fd_and_network tries to get the poll.FD and network type from the given interface
+//x:linkname get_poll_fd_and_network_inner os.getPollFDAndNetwork
+// get_poll_fd_and_network_inner tries to get the poll.FD and network type from the given interface
 // by expecting the underlying type of i to be the implementation of syscall.Conn
 // that contains a *net.rawConn.
-function get_poll_fd_and_network(i: any) -> (&poll::FD, poll::StringValue) {
+function get_poll_fd_and_network_inner(i: any) -> (&poll::FD, poll::StringValue) {
     let (sc, mutable ok) = try_as<syscall::Conn>(i)
     if not ok {
         return (nil, "")
@@ -123,8 +123,8 @@ function get_poll_fd_and_network(i: any) -> (&poll::FD, poll::StringValue) {
     if err != nil {
         return (nil, "")
     }
-    let mutable irc: interface { function network() -> poll::StringValue; function poll_fd() -> &poll::FD } = nil
-    (irc, ok) = try_as<interface { function poll_fd() -> &poll::FD; function network() -> poll::StringValue }>(rc)
+    let (irc, _re_1_1) = try_as<interface { function poll_fd() -> &poll::FD; function network() -> poll::StringValue }>(rc)
+    ok = _re_1_1
     if not ok {
         return (nil, "")
     }

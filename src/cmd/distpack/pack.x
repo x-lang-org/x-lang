@@ -206,8 +206,8 @@ function read_version(goroot: string) -> (string, time::Time) {
     if err != nil {
         log::fatal(err)
     }
-    let mutable rest: string = ""
-    (version, rest, _) = strings::cut(data as string, "\n")
+    let (_re_0_0, rest, _) = strings::cut(data as string, "\n")
+    version = _re_0_0
     for line in strings::split_seq(rest, "\n") {
         let f = strings::fields(line)
         if f.length() == 0 {
@@ -287,7 +287,7 @@ function write_tgz(name: string, a: &Archive) {
         mtime = f.time
         break
     }
-    let mutable have_dir = { ".": true }
+    let mutable have_dir: {string: boolean} = { ".": true }
     let mutable mkdir_all: (string) -> unit = nil
     mkdir_all = function(dir: string) {
         if dir == "/" {

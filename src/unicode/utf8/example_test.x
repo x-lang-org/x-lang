@@ -113,7 +113,7 @@ export function example_valid_rune() {
 
 export function example_valid_string() {
     let valid = "Hello, 世界"
-    let invalid = [0xff, 0xfe, 0xfd] as string
+    let invalid = ([byte]) { 0xff, 0xfe, 0xfd } as string
     fmt::println(utf8::valid_string(valid))
     fmt::println(utf8::valid_string(invalid))
 }

@@ -109,7 +109,7 @@ function after_test(t: testing::TB) {
     }
     leak_reported = true
     let mutable bad: string = ""
-    let bad_substring = {
+    let bad_substring: {string: string} = {
         ").readLoop(": "a Transport",
         ").writeLoop(": "a Transport",
         "created by net/http/httptest.(*Server).Start": "an httptest.Server",

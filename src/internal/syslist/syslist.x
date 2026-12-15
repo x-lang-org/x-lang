@@ -10,7 +10,7 @@ module syslist
 // known_os is the list of past, present, and future known GOOS values.
 // Do not remove from this list, as it is used for filename matching.
 // If you add an entry to this list, look at UnixOS, below.
-export let known_os = {
+export let known_os: {string: boolean} = {
     "aix": true,
     "android": true,
     "darwin": true,
@@ -34,7 +34,7 @@ export let known_os = {
 // unix_os is the set of GOOS values matched by the "unix" build tag.
 // This is not used for filename matching.
 // This list also appears in cmd/dist/build.go.
-export let unix_os = {
+export let unix_os: {string: boolean} = {
     "aix": true,
     "android": true,
     "darwin": true,
@@ -51,7 +51,7 @@ export let unix_os = {
 
 // known_arch is the list of past, present, and future known GOARCH values.
 // Do not remove from this list, as it is used for filename matching.
-export let known_arch = {
+export let known_arch: {string: boolean} = {
     "386": true,
     "amd64": true,
     "amd64p32": true,

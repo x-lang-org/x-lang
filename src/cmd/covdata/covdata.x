@@ -110,7 +110,7 @@ const TEXTFMT_MODE = "textfmt"
 
 const DEBUG_DUMP_MODE = "debugdump"
 
-function main() {
+function main_inner() {
     counter::open()
     if os::args.length() < 2 {
         usage("missing command selector")
@@ -159,7 +159,7 @@ function main() {
     }
     if *pkgpatflag != "" {
         let pats = strings::split(*pkgpatflag, ",")
-        let mutable matchers: [(string) -> boolean] = []
+        let mutable matchers = ([(string) -> boolean])::with_length(0)
         for p in pats {
             if p == "" {
                 continue

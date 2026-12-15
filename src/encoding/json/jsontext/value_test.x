@@ -40,7 +40,7 @@ let value_testdata = function() -> [ValueTestdataEntry] {
         })
     }
     return out
-}().extend([ValueTestdataEntry {
+}().extend(([ValueTestdataEntry]) { ValueTestdataEntry {
     name: jsontest::name("RFC8785/Primitives"),
     in: "{\n\t\t\"numbers\": [333333333.33333329, 1E30, 4.50,\n\t\t\t\t\t2e-3, 0.000000000000000000000000001, -0],\n\t\t\"string\": \"\\u20ac$\\u000F\\u000aA'\\u0042\\u0022\\u005c\\\\\\\"\\/\",\n\t\t\"literals\": [null, true, false]\n\t}",
     want_valid: true,
@@ -94,7 +94,7 @@ let value_testdata = function() -> [ValueTestdataEntry] {
     want_compact_err: e(io::err_unexpected_eof).with_pos(" \n\r\t", ""),
     want_indent_err: e(io::err_unexpected_eof).with_pos(" \n\r\t", ""),
     want_canonicalize_err: e(io::err_unexpected_eof).with_pos(" \n\r\t", ""),
-}])
+} })
 
 export function test_value_methods(mutable t: &testing::T) {
     for td in value_testdata {

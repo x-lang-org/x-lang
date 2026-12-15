@@ -221,7 +221,7 @@ let name_constraints_tests: [NameConstraintsTest] = [NameConstraintsTest { name:
     name: "CN is ignored in constrained chain",
     roots: [ConstraintsSpec { ok: ["dns:foo.com", "dns:.foo.com"] }],
     intermediates: [[ConstraintsSpec {}]],
-    leaf: LeafSpec { sans: [], cn: "foo.com" },
+    leaf: LeafSpec { sans: ([string])::with_length(0), cn: "foo.com" },
 }, NameConstraintsTest {
     name: "IPv6 permitted constraint",
     roots: [ConstraintsSpec { ok: ["ip:2000:abcd::/32"] }],
@@ -506,12 +506,12 @@ let name_constraints_tests: [NameConstraintsTest] = [NameConstraintsTest { name:
     name: "empty leaf is accepted in constrained chain",
     roots: [ConstraintsSpec { ok: ["dns:foo.com", "dns:.foo.com"] }],
     intermediates: [[ConstraintsSpec {}]],
-    leaf: LeafSpec { sans: [] },
+    leaf: LeafSpec { sans: ([string])::with_length(0) },
 }, NameConstraintsTest {
     name: "no SANs and non-hostname CN is accepted in constrained chain",
     roots: [ConstraintsSpec { ok: ["dns:foo.com", "dns:.foo.com"] }],
     intermediates: [[ConstraintsSpec {}]],
-    leaf: LeafSpec { sans: [], cn: "foo.bar" },
+    leaf: LeafSpec { sans: ([string])::with_length(0), cn: "foo.bar" },
 }, NameConstraintsTest {
     name: "constraints don't apply to CN",
     roots: [ConstraintsSpec { ok: ["dns:foo.com", "dns:.foo.com"] }],
@@ -669,8 +669,8 @@ function make_constraints_ca_cert(constraints: ConstraintsSpec, name: string, mu
     if err != nil {
         return (nil, err)
     }
-    let mutable ca_cert: &Certificate = nil
-    (ca_cert, err) = parse_certificate(der_bytes)
+    let (ca_cert, _re_0_1) = parse_certificate(der_bytes)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
@@ -722,7 +722,7 @@ function make_constraints_leaf_cert(leaf: LeafSpec, mutable key: &ecdsa::Private
                 if leaf.sans.length() != 1 {
                     panic("when using unknown name types, it must be the sole name")
                 }
-                template.extra_extensions = template.extra_extensions.appending(pkix::Extension { id: [2, 5, 29, 17], value: [0x30, 3, 9, 1, 1] })
+                template.extra_extensions = template.extra_extensions.appending(pkix::Extension { id: ([integer]) { 2, 5, 29, 17 }, value: [0x30, 3, 9, 1, 1] })
             }
             _ => {
                 return (nil, fmt::errorf("unknown name type %q", name))
@@ -739,8 +739,8 @@ function make_constraints_leaf_cert(leaf: LeafSpec, mutable key: &ecdsa::Private
     if parent == nil {
         parent = template
     }
-    let mutable der_bytes: [byte] = nil
-    (der_bytes, err) = create_certificate(rand::reader, template, parent, &key.public_key, parent_key)
+    let (der_bytes, _re_1_1) = create_certificate(rand::reader, template, parent, &key.public_key, parent_key)
+    err = _re_1_1
     if err != nil {
         return (nil, err)
     }
@@ -767,7 +767,7 @@ function custom_constraints_extension(type_num: integer, constraint: [byte], is_
     value = value.appending(0x30)
     value = value.appending(contents.length() as byte)
     value = value.extend(contents)
-    return pkix::Extension { id: [2, 5, 29, 30], value: value }
+    return pkix::Extension { id: ([integer]) { 2, 5, 29, 30 }, value: value }
 }
 
 function add_constraints_to_template(constraints: ConstraintsSpec, mutable template: &Certificate) -> Error {
@@ -866,7 +866,7 @@ function parse_ek_us(eku_strs: [string]) -> ([ExtKeyUsage], [asn1::ObjectIdentif
                 ekus = ekus.appending(EXT_KEY_USAGE_ANY)
             }
             "other" => {
-                unknowns = unknowns.appending([2, 4, 1, 2, 3])
+                unknowns = unknowns.appending(asn1::ObjectIdentifier { 2, 4, 1, 2, 3 })
             }
             _ => {
                 return (nil, nil, fmt::errorf("unknown EKU %q", s))
@@ -997,20 +997,20 @@ export function test_name_constraint_ip_non_zero_host_bits(mutable t: &testing::
     if err != nil {
         t.fatal(err)
     }
-    let mutable leaf_key: &ecdsa::PrivateKey = nil
-    (leaf_key, err) = ecdsa::generate_key(elliptic::p256(), rand::reader)
+    let (leaf_key, _re_2_1) = ecdsa::generate_key(elliptic::p256(), rand::reader)
+    err = _re_2_1
     if err != nil {
         t.fatal(err)
     }
     let subtree = function(b: [byte]...) -> [byte] {
-        let gn = [0x87, b.length() as byte].extend(b)
-        return [0x30, gn.length() as byte].extend(gn)
+        let gn = ([byte]) { 0x87, b.length() as byte }.extend(b)
+        return ([byte]) { 0x30, gn.length() as byte }.extend(gn)
     }
     let mutable subtrees: [byte] = nil
     subtrees = subtrees.extend(subtree(10, 0, 0, 0, 255, 255, 255, 252))
     subtrees = subtrees.extend(subtree(10, 10, 10, 10, 255, 255, 0, 0))
-    let excluded = [0xa1, subtrees.length() as byte].extend(subtrees)
-    let nc_value = [0x30, excluded.length() as byte].extend(excluded)
+    let excluded = ([byte]) { 0xa1, subtrees.length() as byte }.extend(subtrees)
+    let nc_value = ([byte]) { 0x30, excluded.length() as byte }.extend(excluded)
     let serial: [byte; 16] = ([byte; 16])::zero()
     rand::read(serial[..])
     let root_tmpl = &Certificate {
@@ -1021,15 +1021,15 @@ export function test_name_constraint_ip_non_zero_host_bits(mutable t: &testing::
         key_usage: KEY_USAGE_CERT_SIGN,
         basic_constraints_valid: true,
         is_ca: true,
-        extra_extensions: [pkix::Extension { id: [2, 5, 29, 30], critical: true, value: nc_value }],
+        extra_extensions: [pkix::Extension { id: ([integer]) { 2, 5, 29, 30 }, critical: true, value: nc_value }],
     }
-    let mutable root_der: [byte] = nil
-    (root_der, err) = create_certificate(rand::reader, root_tmpl, root_tmpl, &root_key.public_key, root_key)
+    let (root_der, _re_3_1) = create_certificate(rand::reader, root_tmpl, root_tmpl, &root_key.public_key, root_key)
+    err = _re_3_1
     if err != nil {
         t.fatal(err)
     }
-    let mutable root: &Certificate = nil
-    (root, err) = parse_certificate(root_der)
+    let (root, _re_4_1) = parse_certificate(root_der)
+    err = _re_4_1
     if err != nil {
         t.fatal(err)
     }
@@ -1038,12 +1038,12 @@ export function test_name_constraint_ip_non_zero_host_bits(mutable t: &testing::
     }
     {
         let got = root.excluded_ip_ranges[1].ip
-        if not got.equal([10, 10, 10, 10]) {
+        if not got.equal(net::IP { 10, 10, 10, 10 }) {
             t.errorf("excluded range IP = %v, want 10.10.10.10", got)
         }
     }
-    let mutable leaf: &Certificate = nil
-    (leaf, err) = make_constraints_leaf_cert(LeafSpec { sans: ["ip:10.10.0.1"] }, leaf_key, root, root_key)
+    let (mutable leaf, _re_5_1) = make_constraints_leaf_cert(LeafSpec { sans: ["ip:10.10.0.1"] }, leaf_key, root, root_key)
+    err = _re_5_1
     if err != nil {
         t.fatal(err)
     }

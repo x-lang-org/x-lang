@@ -176,8 +176,8 @@ function test_inner(mutable t: &testing::T, mode: Mode) {
                     t.fatal(err)
                 }
             }
-            let mutable want: [byte] = nil
-            (want, err) = os::read_file(golden)
+            let (want, _re_0_1) = os::read_file(golden)
+            err = _re_0_1
             if err != nil {
                 t.fatal(err)
             }
@@ -206,8 +206,8 @@ export function test_funcs(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable doc: &Package = nil
-    (doc, err) = new_from_files(fset, [file], "importPath", 0 as Mode)
+    let (doc, _re_1_1) = new_from_files(fset, [file], "importPath", 0 as Mode)
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }

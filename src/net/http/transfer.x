@@ -287,7 +287,7 @@ function (mutable t: &TransferWriter).write_header(w: io::Writer, trace: &httptr
     }
     if t.trailer != nil {
         let mutable keys = ([string])::with_capacity(t.trailer.length())
-        for k in t.trailer.keys() {
+        for (k, _) in t.trailer {
             k = canonical_header_key(k)
             when k is {
                 "Transfer-Encoding" | "Trailer" | "Content-Length" => {
@@ -313,8 +313,7 @@ function (mutable t: &TransferWriter).write_header(w: io::Writer, trace: &httptr
 }
 
 // always closes t.BodyCloser
-function (mutable t: &TransferWriter).write_body(mutable w: io::Writer) -> Error {
-    let mutable err: Error = nil
+function (mutable t: &TransferWriter).write_body(mutable w: io::Writer) -> (mutable err: Error) {
     let mutable ncopy: int64 = 0
     let mutable closed = false
     defer function() {
@@ -461,7 +460,7 @@ let suppressed_headers304 = ["Content-Type", "Content-Length", "Transfer-Encodin
 
 let suppressed_headers_no_body = ["Content-Length", "Transfer-Encoding"]
 
-let excluded_headers_no_body = { "Content-Length": true, "Transfer-Encoding": true }
+let excluded_headers_no_body: {string: boolean} = { "Content-Length": true, "Transfer-Encoding": true }
 
 function suppressed_headers(status: integer) -> [string] {
     when {
@@ -513,8 +512,8 @@ function read_transfer(msg: any, r: &bufio::Reader, max_trailer_headers: int64) 
             return err
         }
     }
-    let mutable real_length: int64 = 0
-    (real_length, err) = fix_length(is_response, t.status_code, t.request_method, t.header, t.chunked)
+    let (real_length, _re_0_1) = fix_length(is_response, t.status_code, t.request_method, t.header, t.chunked)
+    err = _re_0_1
     if err != nil {
         return err
     }
@@ -865,8 +864,8 @@ function (mutable b: &Body).read_trailer() -> Error {
     if not see_upcoming_double_crlf(b.r) {
         return errors::new("http: suspiciously long trailer after chunked body")
     }
-    let mutable hdr: textproto::MIMEHeader = nil
-    (hdr, err) = read_mime_header(textproto::new_reader(b.r), math::MAX_INT64, b.max_trailer_headers)
+    let (hdr, _re_1_1) = read_mime_header(textproto::new_reader(b.r), math::MAX_INT64, b.max_trailer_headers)
+    err = _re_1_1
     if err != nil {
         if err == io::eof {
             return err_trailer_eof
@@ -1042,7 +1041,7 @@ export function (fr: FinishAsyncByteRead).read(mutable p: [byte]) -> (integer, E
 
 let nop_closer_type = reflect::type_of(io::nop_closer(nil))
 
-let nop_closer_writer_to_type = reflect::type_of(io::nop_closer(Anon_transfer_0 {}))
+let nop_closer_writer_to_type = reflect::type_of(io::nop_closer(Anon_transfer_2 {}))
 
 // unwrap_nop_closer return the underlying reader and true if r is a NopCloser
 // else it return false.
@@ -1103,15 +1102,15 @@ export function (fw: BufioFlushWriter).write(p: [byte]) -> (integer, Error) {
     return (n, err)
 }
 
-struct Anon_transfer_0 {
+struct Anon_transfer_2 {
     export reader: io::Reader,
     export writer_to: io::WriterTo,
 }
 
-export function (self_recv: Anon_transfer_0).read(p: [byte]) -> (integer, Error) {
+export function (self_recv: Anon_transfer_2).read(p: [byte]) -> (integer, Error) {
     return self_recv.reader.read(p)
 }
 
-export function (self_recv: Anon_transfer_0).write_to(w: io::Writer) -> (int64, Error) {
+export function (self_recv: Anon_transfer_2).write_to(w: io::Writer) -> (int64, Error) {
     return self_recv.writer_to.write_to(w)
 }

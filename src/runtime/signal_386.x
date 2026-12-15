@@ -45,7 +45,7 @@ function (c: &Sigctxt).fault() -> uintptr {
 }
 
 // Sigctxt.prepare_panic sets up the stack to look like a call to sigpanic.
-function (c: &Sigctxt).prepare_panic(sig: uint32, gp: &G) {
+function (c: &Sigctxt).prepare_panic(sig: uint32, gp: &G_inner) {
     let pc = c.eip() as uintptr
     let sp = c.esp() as uintptr
     if should_push_sigpanic(gp, pc, *(sp as unsafe::Pointer as &uintptr)) {

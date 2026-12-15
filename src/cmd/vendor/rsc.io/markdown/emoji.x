@@ -7,7 +7,7 @@
 module markdown
 
 // emoji maps known emoji names to their UTF-8 emoji forms.
-let emoji = {
+let emoji: {string: string} = {
     "+1": "\U0001f44d",
     "-1": "\U0001f44e",
     "100": "\U0001f4af",

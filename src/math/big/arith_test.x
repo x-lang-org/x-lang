@@ -87,7 +87,7 @@ function test_vv(mutable t: &testing::T, name: string, fn: ([Word], [Word], [Wor
             for y in nats(words, size) {
                 let want_z = ([Word])::with_length(size)
                 let want_c = ref(want_z, x, y)
-                for inplace in [false, true] {
+                for inplace in (([boolean]) { false, true }) {
                     let mutable name = name
                     if inplace {
                         name = "in-place " + name
@@ -140,7 +140,7 @@ function test_vv2(mutable t: &testing::T, name: string, fn: ([Word], [Word], [Wo
                 let want_z1 = ([Word])::with_length(size)
                 let want_z2 = ([Word])::with_length(size)
                 let (want_c1, want_c2) = ref(want_z1, want_z2, x, y)
-                for inplace in [false, true] {
+                for inplace in (([boolean]) { false, true }) {
                     let mutable name = name
                     if inplace {
                         name = "in-place " + name
@@ -200,7 +200,7 @@ function test_vw(mutable t: &testing::T, name: string, fn: ([Word], [Word], Word
                 let want_z = ([Word])::with_length(size)
                 let want_c = ref(want_z, x, w)
                 xx[1..].copy_from(x)
-                for inplace in [false, true] {
+                for inplace in (([boolean]) { false, true }) {
                     let mutable name = name
                     if inplace {
                         name = "in-place " + name
@@ -265,7 +265,7 @@ function test_vww(mutable t: &testing::T, name: string, fn: ([Word], [Word], Wor
                     let want_z = ([Word])::with_length(size)
                     let want_c = ref(want_z, x, y, r)
                     xx[1..].copy_from(x)
-                    for inplace in [false, true] {
+                    for inplace in (([boolean]) { false, true }) {
                         let mutable name = name
                         if inplace {
                             name = "in-place " + name
@@ -316,7 +316,7 @@ function test_vvu(mutable t: &testing::T, name: string, fn: ([Word], [Word], [Wo
                 for s in shifts {
                     let want_z = ([Word])::with_length(size)
                     let want_c = ref(want_z, x, y, s)
-                    for inplace in [false, true] {
+                    for inplace in (([boolean]) { false, true }) {
                         let mutable name = name
                         if inplace {
                             name = "in-place " + name
@@ -370,7 +370,7 @@ function test_vvww(mutable t: &testing::T, name: string, fn: ([Word], [Word], [W
                     for a in as {
                         let want_z = ([Word])::with_length(size)
                         let want_c = ref(want_z, x, y, m, a)
-                        for inplace in [false, true] {
+                        for inplace in (([boolean]) { false, true }) {
                             let mutable name = name
                             if inplace {
                                 name = "in-place " + name
@@ -805,7 +805,7 @@ export function test_issue31084(mutable t: &testing::T) {
     defer stk.free()
     // compute 10^n via 5^n << n.
     const N = 165
-    let mutable p = (nil as Nat).exp_nn(stk, [5], [N], nil, false)
+    let mutable p = (nil as Nat).exp_nn(stk, Nat { 5 }, Nat { N }, nil, false)
     p = p.lsh(p, N)
     let got = p.utoa(10) as string
     let want = "1" + strings::repeat("0", N)
@@ -819,7 +819,7 @@ const ISSUE42838_VALUE = "159309191113245227702888039776771180559110455519261878
 //x:linkname test_issue42838 math/big.TestIssue42838
 export function test_issue42838(mutable t: &testing::T) {
     const S = 192
-    let (mutable z, _, _, _) = (nil as Nat).scan(strings::new_reader(ISSUE42838_VALUE), 0, false)
+    let (mutable z, _, _, _) = (nil as Nat).scan_inner(strings::new_reader(ISSUE42838_VALUE), 0, false)
     z = z.lsh(z, S)
     let got = z.utoa(10) as string
     let want = "1" + strings::repeat("0", S)
@@ -840,28 +840,28 @@ struct ArgVWW {
 
 //x:linkname prod_vww math/big.prodVWW
 let prod_vww: [ArgVWW] = [
-    ArgVWW {}, ArgVWW { z: [0], x: [0], y: 0, r: 0, c: 0 },
-    ArgVWW { z: [991], x: [0], y: 0, r: 991, c: 0 },
-    ArgVWW { z: [0], x: [M], y: 0, r: 0, c: 0 },
-    ArgVWW { z: [991], x: [M], y: 0, r: 991, c: 0 },
-    ArgVWW { z: [0], x: [0], y: M, r: 0, c: 0 },
-    ArgVWW { z: [991], x: [0], y: M, r: 991, c: 0 },
-    ArgVWW { z: [1], x: [1], y: 1, r: 0, c: 0 },
-    ArgVWW { z: [992], x: [1], y: 1, r: 991, c: 0 },
-    ArgVWW { z: [22793], x: [991], y: 23, r: 0, c: 0 },
-    ArgVWW { z: [22800], x: [991], y: 23, r: 7, c: 0 },
-    ArgVWW { z: [0, 0, 0, 22793], x: [0, 0, 0, 991], y: 23, r: 0, c: 0 },
-    ArgVWW { z: [7, 0, 0, 22793], x: [0, 0, 0, 991], y: 23, r: 7, c: 0 },
-    ArgVWW { z: [0, 0, 0, 0], x: [7893475, 7395495, 798547395, 68943], y: 0, r: 0, c: 0 },
-    ArgVWW { z: [991, 0, 0, 0], x: [7893475, 7395495, 798547395, 68943], y: 0, r: 991, c: 0 },
-    ArgVWW { z: [0, 0, 0, 0], x: [0, 0, 0, 0], y: 894375984, r: 0, c: 0 },
-    ArgVWW { z: [991, 0, 0, 0], x: [0, 0, 0, 0], y: 894375984, r: 991, c: 0 },
-    ArgVWW { z: [(M << 1) & M], x: [M], y: 1 << 1, r: 0, c: M >> (W - 1) },
-    ArgVWW { z: [((M << 1) & M) + 1], x: [M], y: 1 << 1, r: 1, c: M >> (W - 1) },
-    ArgVWW { z: [(M << 7) & M], x: [M], y: 1 << 7, r: 0, c: M >> (W - 7) },
-    ArgVWW { z: [((M << 7) & M) + (1 << 6)], x: [M], y: 1 << 7, r: 1 << 6, c: M >> (W - 7) },
-    ArgVWW { z: [(M << 7) & M, M, M, M], x: [M, M, M, M], y: 1 << 7, r: 0, c: M >> (W - 7) },
-    ArgVWW { z: [((M << 7) & M) + (1 << 6), M, M, M], x: [M, M, M, M], y: 1 << 7, r: 1 << 6, c: M >> (W - 7) }
+    ArgVWW {}, ArgVWW { z: Nat { 0 }, x: Nat { 0 }, y: 0, r: 0, c: 0 },
+    ArgVWW { z: Nat { 991 }, x: Nat { 0 }, y: 0, r: 991, c: 0 },
+    ArgVWW { z: Nat { 0 }, x: Nat { M }, y: 0, r: 0, c: 0 },
+    ArgVWW { z: Nat { 991 }, x: Nat { M }, y: 0, r: 991, c: 0 },
+    ArgVWW { z: Nat { 0 }, x: Nat { 0 }, y: M, r: 0, c: 0 },
+    ArgVWW { z: Nat { 991 }, x: Nat { 0 }, y: M, r: 991, c: 0 },
+    ArgVWW { z: Nat { 1 }, x: Nat { 1 }, y: 1, r: 0, c: 0 },
+    ArgVWW { z: Nat { 992 }, x: Nat { 1 }, y: 1, r: 991, c: 0 },
+    ArgVWW { z: Nat { 22793 }, x: Nat { 991 }, y: 23, r: 0, c: 0 },
+    ArgVWW { z: Nat { 22800 }, x: Nat { 991 }, y: 23, r: 7, c: 0 },
+    ArgVWW { z: Nat { 0, 0, 0, 22793 }, x: Nat { 0, 0, 0, 991 }, y: 23, r: 0, c: 0 },
+    ArgVWW { z: Nat { 7, 0, 0, 22793 }, x: Nat { 0, 0, 0, 991 }, y: 23, r: 7, c: 0 },
+    ArgVWW { z: Nat { 0, 0, 0, 0 }, x: Nat { 7893475, 7395495, 798547395, 68943 }, y: 0, r: 0, c: 0 },
+    ArgVWW { z: Nat { 991, 0, 0, 0 }, x: Nat { 7893475, 7395495, 798547395, 68943 }, y: 0, r: 991, c: 0 },
+    ArgVWW { z: Nat { 0, 0, 0, 0 }, x: Nat { 0, 0, 0, 0 }, y: 894375984, r: 0, c: 0 },
+    ArgVWW { z: Nat { 991, 0, 0, 0 }, x: Nat { 0, 0, 0, 0 }, y: 894375984, r: 991, c: 0 },
+    ArgVWW { z: Nat { (M << 1) & M }, x: Nat { M }, y: 1 << 1, r: 0, c: M >> (W - 1) },
+    ArgVWW { z: Nat { ((M << 1) & M) + 1 }, x: Nat { M }, y: 1 << 1, r: 1, c: M >> (W - 1) },
+    ArgVWW { z: Nat { (M << 7) & M }, x: Nat { M }, y: 1 << 7, r: 0, c: M >> (W - 7) },
+    ArgVWW { z: Nat { ((M << 7) & M) + (1 << 6) }, x: Nat { M }, y: 1 << 7, r: 1 << 6, c: M >> (W - 7) },
+    ArgVWW { z: Nat { (M << 7) & M, M, M, M }, x: Nat { M, M, M, M }, y: 1 << 7, r: 0, c: M >> (W - 7) },
+    ArgVWW { z: Nat { ((M << 7) & M) + (1 << 6), M, M, M }, x: Nat { M, M, M, M }, y: 1 << 7, r: 1 << 6, c: M >> (W - 7) }
 ]
 
 //x:linkname test_fun_vww_inner math/big.testFunVWW

@@ -114,7 +114,7 @@ let mutable entropy_capabilities_json: [byte]
 // commands should reflect what config says we support. E.g. adding a command here will be a NOP
 // unless the configuration/acvp_capabilities.json indicates the command's associated algorithm
 // is supported.
-let mutable commands = {
+let mutable commands: {string: Command} = {
     "getConfig": cmd_get_config(),
     "SHA2-224": cmd_hash_aft(sha256::new224()),
     "SHA2-224/MCT": cmd_hash_mct(sha256::new224()),
@@ -487,8 +487,8 @@ function processing_loop(reader: io::Reader, writer: io::Writer) -> Error {
                 return fmt::errorf("command %q expected %d args, got %d", req.name, cmd.required_args, got_args)
             }
         }
-        let mutable response: [[byte]] = nil
-        (response, err) = cmd.handler(req.args)
+        let (response, _re_0_1) = cmd.handler(req.args)
+        err = _re_0_1
         if err != nil {
             return fmt::errorf("command %q failed: %w", req.name, err)
         }
@@ -856,8 +856,8 @@ function cmd_pbkdf() -> Command {
         let salt = args[2]
         let password = args[3]
         let iteration_count = binary::little_endian.uint32(args[4])
-        let mutable derived_key: [byte] = nil
-        (derived_key, err) = pbkdf2::key(h, password as string, salt, iteration_count as integer, key_len as integer)
+        let (derived_key, _re_1_1) = pbkdf2::key(h, password as string, salt, iteration_count as integer, key_len as integer)
+        err = _re_1_1
         if err != nil {
             return (nil, fmt::errorf("PBKDF2 failed: %w", err))
         }
@@ -1044,8 +1044,8 @@ function cmd_ecdsa_sig_gen_aft(sig_type: EcdsaSigType) -> Command {
             return (nil, err)
         }
         let sk = args[1]
-        let mutable new_h: () -> hash::Hash = nil
-        (new_h, err) = lookup_hash(args[2] as string)
+        let (new_h, _re_2_1) = lookup_hash(args[2] as string)
+        err = _re_2_1
         if err != nil {
             return (nil, err)
         }
@@ -1055,8 +1055,8 @@ function cmd_ecdsa_sig_gen_aft(sig_type: EcdsaSigType) -> Command {
         let digest = hash_func.sum(nil)
         let mutable d = (&big::Int {}).set_bytes(sk)
         let (x, y) = curve.scalar_base_mult(d.bytes())
-        let mutable q: [byte] = nil
-        (q, err) = point_from_affine(curve, x, y)
+        let (q, _re_3_1) = point_from_affine(curve, x, y)
+        err = _re_3_1
         if err != nil {
             return (nil, err)
         }
@@ -1091,8 +1091,8 @@ function cmd_ecdsa_sig_ver_aft() -> Command {
         if err != nil {
             return (nil, err)
         }
-        let mutable new_h: () -> hash::Hash = nil
-        (new_h, err) = lookup_hash(args[1] as string)
+        let (new_h, _re_4_1) = lookup_hash(args[1] as string)
+        err = _re_4_1
         if err != nil {
             return (nil, err)
         }
@@ -1102,8 +1102,8 @@ function cmd_ecdsa_sig_ver_aft() -> Command {
         let digest = hash_func.sum(nil)
         let x = args[3]
         let y = args[4]
-        let mutable q: [byte] = nil
-        (q, err) = point_from_affine(curve, (&big::Int {}).set_bytes(x), (&big::Int {}).set_bytes(y))
+        let (q, _re_5_1) = point_from_affine(curve, (&big::Int {}).set_bytes(x), (&big::Int {}).set_bytes(y))
+        err = _re_5_1
         if err != nil {
             return (nil, fmt::errorf("invalid x/y coordinates: %v", err))
         }
@@ -1235,8 +1235,8 @@ function cmd_ml_kem768_decap_aft() -> Command {
         if err != nil {
             return (nil, fmt::errorf("generating ML-KEM 768 decapsulation key: %w", err))
         }
-        let mutable shared_key: [byte] = nil
-        (shared_key, err) = dk.decapsulate(ct)
+        let (shared_key, _re_6_1) = dk.decapsulate(ct)
+        err = _re_6_1
         if err != nil {
             return (nil, fmt::errorf("decapsulating ML-KEM 768 ciphertext: %w", err))
         }
@@ -1279,8 +1279,8 @@ function cmd_ml_kem1024_decap_aft() -> Command {
         if err != nil {
             return (nil, fmt::errorf("generating ML-KEM 1024 decapsulation key: %w", err))
         }
-        let mutable shared_key: [byte] = nil
-        (shared_key, err) = dk.decapsulate(ct)
+        let (shared_key, _re_7_1) = dk.decapsulate(ct)
+        err = _re_7_1
         if err != nil {
             return (nil, fmt::errorf("decapsulating ML-KEM 1024 ciphertext: %w", err))
         }
@@ -1402,8 +1402,8 @@ function cmd_aes_gcm_seal(rand_nonce: boolean) -> Command {
         if err != nil {
             return (nil, fmt::errorf("creating AES block cipher with key len %d: %w", key.length(), err))
         }
-        let mutable aes_gcm: &gcm::GCM = nil
-        (aes_gcm, err) = gcm::new(block_cipher, 12, tag_len as integer)
+        let (mutable aes_gcm, _re_8_1) = gcm::new(block_cipher, 12, tag_len as integer)
+        err = _re_8_1
         if err != nil {
             return (nil, fmt::errorf("creating AES-GCM with tag len %d: %w", tag_len, err))
         }
@@ -1431,8 +1431,8 @@ function cmd_aes_gcm_open(rand_nonce: boolean) -> Command {
         if err != nil {
             return (nil, fmt::errorf("creating AES block cipher with key len %d: %w", key.length(), err))
         }
-        let mutable aes_gcm: &gcm::GCM = nil
-        (aes_gcm, err) = gcm::new(block_cipher, 12, tag_len as integer)
+        let (mutable aes_gcm, _re_9_1) = gcm::new(block_cipher, 12, tag_len as integer)
+        err = _re_9_1
         if err != nil {
             return (nil, fmt::errorf("creating AES-GCM with tag len %d: %w", tag_len, err))
         }
@@ -1440,8 +1440,8 @@ function cmd_aes_gcm_open(rand_nonce: boolean) -> Command {
             nonce = ciphertext[ciphertext.length() - 12..]
             ciphertext = ciphertext[..<ciphertext.length() - 12]
         }
-        let mutable pt: [byte] = nil
-        (pt, err) = aes_gcm.open(nil, nonce, ciphertext, additional_data)
+        let (pt, _re_10_1) = aes_gcm.open(nil, nonce, ciphertext, additional_data)
+        err = _re_10_1
         if err != nil {
             return ([[0], nil], nil)
         }
@@ -1527,7 +1527,7 @@ function cmd_ecdh_aft_val<P: ecdh::Point<P>>(curve: &ecdh::Curve<P>) -> Command 
         let peer_x = args[0]
         let peer_y = args[1]
         let raw_sk = args[2]
-        let uncompressed_pk = [4].extend(peer_x.extend(peer_y))
+        let uncompressed_pk = ([byte]) { 4 }.extend(peer_x.extend(peer_y))
         let (pk, mutable err) = ecdh::new_public_key(curve, uncompressed_pk)
         if err != nil {
             return (nil, fmt::errorf("invalid peer public key x,y: %v", err))
@@ -1545,8 +1545,8 @@ function cmd_ecdh_aft_val<P: ecdh::Point<P>>(curve: &ecdh::Curve<P>) -> Command 
         let coord_len = (pub_bytes.length() - 1) / 2
         let x = pub_bytes[1..<1 + coord_len]
         let y = pub_bytes[1 + coord_len..]
-        let mutable secret: [byte] = nil
-        (secret, err) = ecdh::ecdh(curve, sk, pk)
+        let (secret, _re_11_1) = ecdh::ecdh(curve, sk, pk)
+        err = _re_11_1
         if err != nil {
             return (nil, fmt::errorf("key agreement failed: %v", err))
         }
@@ -1623,13 +1623,13 @@ function (args: AcvpCtrDrbg).process() -> ([[byte]], Error) {
     if err != nil {
         return (nil, fmt::errorf("entropy: %w", err))
     }
-    let mutable ad1: &[byte; 48] = nil
-    (ad1, err) = require48_bytes(args.ad1)
+    let (ad1, _re_12_1) = require48_bytes(args.ad1)
+    err = _re_12_1
     if err != nil {
         return (nil, fmt::errorf("AD1: %w", err))
     }
-    let mutable ad2: &[byte; 48] = nil
-    (ad2, err) = require48_bytes(args.ad2)
+    let (ad2, _re_13_1) = require48_bytes(args.ad2)
+    err = _re_13_1
     if err != nil {
         return (nil, fmt::errorf("AD2: %w", err))
     }
@@ -1879,8 +1879,8 @@ function cmd_kts_ifc_initiator_aft(h: () -> hash::Hash) -> Command {
                 return (nil, fmt::errorf("failed to generate random DKM: %v", err))
             }
         }
-        let mutable iut_c: [byte] = nil
-        (iut_c, err) = rsa::encrypt_oaep(h(), h(), rand::reader, pub, dkm, nil)
+        let (iut_c, _re_14_1) = rsa::encrypt_oaep(h(), h(), rand::reader, pub, dkm, nil)
+        err = _re_14_1
         if err != nil {
             return (nil, fmt::errorf("OAEP encryption failed: %v", err))
         }
@@ -1906,8 +1906,8 @@ function cmd_kts_ifc_responder_aft(h: () -> hash::Hash) -> Command {
         if err != nil {
             return (nil, fmt::errorf("failed to create private key: %v", err))
         }
-        let mutable dkm: [byte] = nil
-        (dkm, err) = rsa::decrypt_oaep(h(), h(), priv, c_bytes, nil)
+        let (dkm, _re_15_1) = rsa::decrypt_oaep(h(), h(), priv, c_bytes, nil)
+        err = _re_15_1
         if err != nil {
             return (nil, fmt::errorf("OAEP decryption failed: %v", err))
         }
@@ -1953,8 +1953,8 @@ export function test_acvp(mutable t: &testing::T) {
     cmd = testenv::command(t, testenv::go_tool_path(t), args...)
     cmd.dir = data_dir
     cmd.env = os::environ().appending_all(["ACVP_WRAPPER=1", "GODEBUG=fips140=on"])
-    let mutable out: [byte] = nil
-    (out, err) = cmd.combined_output()
+    let (out, _re_16_1) = cmd.combined_output()
+    err = _re_16_1
     t.logf("\n%s", out)
     if err != nil {
         t.fatalf("failed to run acvp tests: %s", err)
@@ -2040,7 +2040,7 @@ export function test_sha2256(mutable t: &testing::T) {
 
 function mock_request(mutable t: &testing::T, cmd: string, args: [[byte]]) -> io::Reader {
     t.helper()
-    let msg_data = [cmd as [byte]].extend(args)
+    let msg_data = ([[byte]]) { cmd as [byte] }.extend(args)
     let mutable buf = bytes::Buffer {}
     {
         let err = write_response(&buf, msg_data)

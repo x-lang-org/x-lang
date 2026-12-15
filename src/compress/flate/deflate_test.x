@@ -36,25 +36,25 @@ struct ReverseBitsTest {
 }
 
 let deflate_tests: [&DeflateTest] = [
-    &DeflateTest { in: [], level: 0, out: [0x3, 0x0] },
+    &DeflateTest { in: ([byte])::with_length(0), level: 0, out: [0x3, 0x0] },
     &DeflateTest { in: [0x11], level: BEST_COMPRESSION, out: [0x12, 0x4, 0xc, 0x0] },
     &DeflateTest { in: [0x11], level: BEST_COMPRESSION, out: [0x12, 0x4, 0xc, 0x0] },
     &DeflateTest { in: [0x11], level: BEST_COMPRESSION, out: [0x12, 0x4, 0xc, 0x0] },
     &DeflateTest { in: [0x11], level: 0, out: [0x0, 0x1, 0x0, 0xfe, 0xff, 0x11, 0x3, 0x0] },
     &DeflateTest { in: [0x11, 0x12], level: 0, out: [0x0, 0x2, 0x0, 0xfd, 0xff, 0x11, 0x12, 0x3, 0x0] },
     &DeflateTest { in: [0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11], level: 0, out: [0x0, 0x8, 0x0, 0xf7, 0xff, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x3, 0x0] },
-    &DeflateTest { in: [], level: 1, out: [0x3, 0x0] },
+    &DeflateTest { in: ([byte])::with_length(0), level: 1, out: [0x3, 0x0] },
     &DeflateTest { in: [0x11], level: BEST_COMPRESSION, out: [0x12, 0x4, 0xc, 0x0] },
     &DeflateTest { in: [0x11, 0x12], level: BEST_COMPRESSION, out: [0x12, 0x14, 0x2, 0xc, 0x0] },
     &DeflateTest { in: [0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11], level: BEST_COMPRESSION, out: [0x12, 0x84, 0x1, 0xc0, 0x0] },
-    &DeflateTest { in: [], level: 9, out: [0x3, 0x0] },
+    &DeflateTest { in: ([byte])::with_length(0), level: 9, out: [0x3, 0x0] },
     &DeflateTest { in: [0x11], level: 9, out: [0x12, 0x4, 0xc, 0x0] },
     &DeflateTest { in: [0x11, 0x12], level: 9, out: [0x12, 0x14, 0x2, 0xc, 0x0] },
     &DeflateTest { in: [0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11], level: 9, out: [0x12, 0x84, 0x1, 0xc0, 0x0] }
 ]
 
 let deflate_inflate_tests: [&DeflateInflateTest] = [
-    &DeflateInflateTest { in: [] }, &DeflateInflateTest { in: [0x11] },
+    &DeflateInflateTest { in: ([byte])::with_length(0) }, &DeflateInflateTest { in: [0x11] },
     &DeflateInflateTest { in: [0x11, 0x12] },
     &DeflateInflateTest { in: [0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11] },
     &DeflateInflateTest { in: [0x11, 0x10, 0x13, 0x41, 0x21, 0x21, 0x41, 0x13, 0x87, 0x78, 0x13] },
@@ -374,8 +374,8 @@ function test_to_from_with_level_and_limit(mutable t: &testing::T, level: intege
         t.errorf("level: %d, len(compress(data)) = %d > limit = %d", level, buffer.len(), limit)
     }
     let r = new_reader(&buffer)
-    let mutable out: [byte] = nil
-    (out, err) = io::read_all(r)
+    let (out, _re_0_1) = io::read_all(r)
+    err = _re_0_1
     if err != nil {
         t.errorf("read: %s", err)
         return
@@ -455,8 +455,8 @@ export function test_reader_dict(mutable t: &testing::T) {
     w.write(TEXT as [byte])
     w.close()
     let r = new_reader_dict(&b, DICT as [byte])
-    let mutable data: [byte] = nil
-    (data, err) = io::read_all(r)
+    let (data, _re_1_1) = io::read_all(r)
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }
@@ -469,8 +469,9 @@ export function test_writer_dict(mutable t: &testing::T) {
     const DICT = "hello world Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
     const TEXT = "hello world again Lorem ipsum dolor sit amet"
     {
-        let mutable l = 4
-        while l < 9 {
+        let mutable l_iter_2 = 4
+        while l_iter_2 < 9 {
+            let mutable l = l_iter_2
             t.run(fmt::sprintf("level=%d", l), function(mutable t: &testing::T) {
                 let mutable b = bytes::Buffer {}
                 let (mutable w, err) = new_writer(&b, l)
@@ -490,7 +491,7 @@ export function test_writer_dict(mutable t: &testing::T) {
                     t.errorf("writer wrote\n%v\n want\n%v", b1.bytes(), b.bytes())
                 }
             })
-            l += 1
+            l_iter_2 += 1
         }
     }
 }
@@ -520,8 +521,8 @@ export function test_non_compressed_block_doesnt_leak_dict(mutable t: &testing::
                     t.fatalf("Close: %v", err)
                 }
             }
-            let mutable got: [byte] = nil
-            (got, err) = io::read_all(new_reader_dict(&b, dict))
+            let (got, _re_3_1) = io::read_all(new_reader_dict(&b, dict))
+            err = _re_3_1
             if err != nil {
                 t.fatalf("NewReaderDict: %v", err)
             }
@@ -585,8 +586,8 @@ export function test_writer_reset(mutable t: &testing::T) {
                 }
             }
             w.reset(io::discard)
-            let mutable wref: &Writer = nil
-            (wref, err) = new_writer(io::discard, level)
+            let (mutable wref, _re_4_1) = new_writer(io::discard, level)
+            err = _re_4_1
             if err != nil {
                 t.fatalf("NewWriter: %v", err)
             }
@@ -606,22 +607,24 @@ export function test_writer_reset(mutable t: &testing::T) {
         }
     }
     {
-        let mutable i = HUFFMAN_ONLY
-        while i <= BEST_COMPRESSION {
+        let mutable i_iter_5 = HUFFMAN_ONLY
+        while i_iter_5 <= BEST_COMPRESSION {
+            let mutable i = i_iter_5
             test_reset_output(t, fmt::sprintf("dict=0/level=%d", i), function(w: io::Writer) -> (&Writer, Error) {
                 return new_writer(w, i)
             })
-            i += 1
+            i_iter_5 += 1
         }
     }
     let dict = strings::repeat("we are the world - how are you?", 3) as [byte]
     {
-        let mutable i = HUFFMAN_ONLY
-        while i <= BEST_COMPRESSION {
+        let mutable i_iter_6 = HUFFMAN_ONLY
+        while i_iter_6 <= BEST_COMPRESSION {
+            let mutable i = i_iter_6
             test_reset_output(t, fmt::sprintf("dict=1/level=%d", i), function(w: io::Writer) -> (&Writer, Error) {
                 return new_writer_dict(w, i, dict)
             })
-            i += 1
+            i_iter_6 += 1
         }
     }
 }
@@ -688,10 +691,10 @@ export function test_best_speed(mutable t: &testing::T) {
         if testing::short() and i >= 6 {
             break
         }
-        for first_n in [1, 65534, 65535, 65536, 65537, 131072] {
+        for first_n in (([integer]) { 1, 65534, 65535, 65536, 65537, 131072 }) {
             tc[0] = first_n
             label 'outer:
-            for flush in [false, true] {
+            for flush in (([boolean]) { false, true }) {
                 let buf = &bytes::Buffer {}
                 want = want[..<0]
                 let (mutable w, mutable err) = new_writer(buf, BEST_SPEED)
@@ -727,8 +730,8 @@ export function test_best_speed(mutable t: &testing::T) {
                     }
                 }
                 let r = new_reader(buf)
-                let mutable got: [byte] = nil
-                (got, err) = io::read_all(r)
+                let (got, _re_7_1) = io::read_all(r)
+                err = _re_7_1
                 if err != nil {
                     t.errorf("i=%d, firstN=%d, flush=%t: ReadAll: %v", i, first_n, flush, err)
                     continue
@@ -765,8 +768,8 @@ export function test_writer_persistent_write_error(mutable t: &testing::T) {
         t.fatalf("ReadFile: %v", err)
     }
     d = d[..<10000]
-    let mutable zw: &Writer = nil
-    (zw, err) = new_writer(nil, DEFAULT_COMPRESSION)
+    let (mutable zw, _re_8_1) = new_writer(nil, DEFAULT_COMPRESSION)
+    err = _re_8_1
     if err != nil {
         t.fatalf("NewWriter: %v", err)
     }
@@ -884,7 +887,7 @@ export function test_best_speed_match(mutable t: &testing::T) {
         s: 1,
         want: 0,
     }, struct { previous: [byte], current: [byte], t: integer, s: integer, want: int32 } {
-        previous: [],
+        previous: ([byte])::with_length(0),
         current: [2, 2, 2, 2, 1, 2, 3, 4, 5],
         t: 0,
         s: 1,
@@ -950,11 +953,12 @@ export function test_best_speed_max_match_offset(mutable t: &testing::T) {
     const ABC = "abcdefgh"
     const XYZ = "stuvwxyz"
     const INPUT_MARGIN = 16 - 1
-    for match_before in [false, true] {
-        for extra in [0, INPUT_MARGIN - 1, INPUT_MARGIN, INPUT_MARGIN + 1, 2 * INPUT_MARGIN] {
+    for match_before in (([boolean]) { false, true }) {
+        for extra in (([integer]) { 0, INPUT_MARGIN - 1, INPUT_MARGIN, INPUT_MARGIN + 1, 2 * INPUT_MARGIN }) {
             {
-                let mutable offset_adj = -5
-                while offset_adj <= +5 {
+                let mutable offset_adj_iter_9 = -5
+                while offset_adj_iter_9 <= +5 {
+                    let mutable offset_adj = offset_adj_iter_9
                     let report = function(desc: string, err: Error) {
                         t.errorf("matchBefore=%t, extra=%d, offsetAdj=%d: %s%v", match_before, extra, offset_adj, desc, err)
                     }
@@ -969,14 +973,14 @@ export function test_best_speed_max_match_offset(mutable t: &testing::T) {
                     let (mutable w, mutable err) = new_writer(buf, BEST_SPEED)
                     if err != nil {
                         report("NewWriter: ", err)
-                        offset_adj += 1
+                        offset_adj_iter_9 += 1
                         continue
                     }
                     {
                         let (_, err) = w.write(src)
                         if err != nil {
                             report("Write: ", err)
-                            offset_adj += 1
+                            offset_adj_iter_9 += 1
                             continue
                         }
                     }
@@ -984,25 +988,25 @@ export function test_best_speed_max_match_offset(mutable t: &testing::T) {
                         let err = w.close()
                         if err != nil {
                             report("Writer.Close: ", err)
-                            offset_adj += 1
+                            offset_adj_iter_9 += 1
                             continue
                         }
                     }
                     let r = new_reader(buf)
-                    let mutable dst: [byte] = nil
-                    (dst, err) = io::read_all(r)
+                    let (dst, _re_10_1) = io::read_all(r)
+                    err = _re_10_1
                     r.close()
                     if err != nil {
                         report("ReadAll: ", err)
-                        offset_adj += 1
+                        offset_adj_iter_9 += 1
                         continue
                     }
                     if not bytes::equal(dst, src) {
                         report("", fmt::errorf("bytes differ after round-tripping"))
-                        offset_adj += 1
+                        offset_adj_iter_9 += 1
                         continue
                     }
-                    offset_adj += 1
+                    offset_adj_iter_9 += 1
                 }
             }
         }
@@ -1015,8 +1019,9 @@ interface CanGetFastGen {
 
 export function test_best_speed_shift_offsets(mutable t: &testing::T) {
     {
-        let mutable level = 1
-        while level <= 6 {
+        let mutable level_iter_11 = 1
+        while level_iter_11 <= 6 {
+            let mutable level = level_iter_11
             t.run(fmt::sprintf("level=%d", level), function(mutable t: &testing::T) {
                 let enc = new_fast_enc(level)
                 let mutable test_data = ([byte])::with_length(100)
@@ -1070,7 +1075,7 @@ export function test_best_speed_shift_offsets(mutable t: &testing::T) {
                     t.errorf("got %d, want %d tokens", got, want_first_tokens)
                 }
             })
-            level += 1
+            level_iter_11 += 1
         }
     }
 }

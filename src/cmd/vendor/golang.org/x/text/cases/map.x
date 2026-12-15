@@ -32,7 +32,7 @@ const MAX_IGNORABLE = 30
 const SUPPORTED = "und af az el lt nl tr"
 
 function init() {
-    let mutable tags: [language::Tag] = []
+    let mutable tags = ([language::Tag])::with_length(0)
     for s in strings::split(SUPPORTED, " ") {
         tags = tags.appending(language::must_parse(s))
     }

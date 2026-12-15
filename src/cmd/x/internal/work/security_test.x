@@ -155,7 +155,7 @@ export function test_check_linker_sysroot_flags(mutable t: &testing::T) {
             t.fatal(err)
         }
     }
-    for f in [["-isysroot", dir], ["-Wl,-syslibroot," + dir], ["-Wl,-syslibroot=" + dir]] {
+    for f in ([[string]]) { ["-isysroot", dir], ["-Wl,-syslibroot," + dir], ["-Wl,-syslibroot=" + dir] } {
         {
             let err = check_linker_flags("test", "test", f)
             if err != nil {
@@ -163,7 +163,7 @@ export function test_check_linker_sysroot_flags(mutable t: &testing::T) {
             }
         }
     }
-    for f in [["-isysroot", script], ["-Wl,-syslibroot," + script], ["-Wl,-syslibroot=" + script], ["-Wl,--push-state,-syslibroot=" + script]] {
+    for f in ([[string]]) { ["-isysroot", script], ["-Wl,-syslibroot," + script], ["-Wl,-syslibroot=" + script], ["-Wl,--push-state,-syslibroot=" + script] } {
         {
             let err = check_linker_flags("test", "test", f)
             if err == nil {
@@ -182,7 +182,7 @@ export function test_check_gcc_spec_files(mutable t: &testing::T) {
         }
     }
     t.chdir(cwd_spec_dir)
-    for f in [["-fsanitize=memory"], ["-fsanitize=undefined"], ["-fopenmp"]] {
+    for f in ([[string]]) { ["-fsanitize=memory"], ["-fsanitize=undefined"], ["-fopenmp"] } {
         {
             let err = check_compiler_flags("test", "test", f)
             if err != nil {
@@ -197,12 +197,7 @@ export function test_check_gcc_spec_files(mutable t: &testing::T) {
             t.fatal(err)
         }
     }
-    for f in [
-        ["-L" + spec_dir, "-fopenmp"], ["-L", spec_dir, "-fopenmp"],
-        ["-L=" + spec_dir, "-fopenmp"], ["-L$SYSROOT" + spec_dir, "-fopenmp"],
-        ["-isysroot", spec_dir, "-fopenmp"], ["-Wl,-syslibroot," + spec_dir, "-fopenmp"],
-        ["-Wl,--push-state,-syslibroot=" + spec_dir, "-fopenmp"]
-    ] {
+    for f in ([[string]]) { ["-L" + spec_dir, "-fopenmp"], ["-L", spec_dir, "-fopenmp"], ["-L=" + spec_dir, "-fopenmp"], ["-L$SYSROOT" + spec_dir, "-fopenmp"], ["-isysroot", spec_dir, "-fopenmp"], ["-Wl,-syslibroot," + spec_dir, "-fopenmp"], ["-Wl,--push-state,-syslibroot=" + spec_dir, "-fopenmp"] } {
         {
             let err = check_linker_flags("test", "test", f)
             if err == nil {
@@ -295,10 +290,7 @@ export function test_check_gcc_spec_files(mutable t: &testing::T) {
         }
     }
     t.chdir(spec_dir)
-    for f in [
-        ["-fsanitize=memory"], ["-fsanitize=address"], ["-fsanitize=undefined"], ["-fno-openmp"],
-        ["-fopenmp-simd"], ["-static"]
-    ] {
+    for f in ([[string]]) { ["-fsanitize=memory"], ["-fsanitize=address"], ["-fsanitize=undefined"], ["-fno-openmp"], ["-fopenmp-simd"], ["-static"] } {
         {
             let err = check_linker_flags("test", "test", f)
             if err != nil {
@@ -306,7 +298,7 @@ export function test_check_gcc_spec_files(mutable t: &testing::T) {
             }
         }
     }
-    for f in [["-fsanitize=undefined", "-static-libubsan"], ["-fsanitize=address", "-static"], ["-fopenmp"]] {
+    for f in ([[string]]) { ["-fsanitize=undefined", "-static-libubsan"], ["-fsanitize=address", "-static"], ["-fopenmp"] } {
         {
             let err = check_linker_flags("test", "test", f)
             if err == nil {
@@ -343,7 +335,7 @@ export function test_check_gcc_spec_files(mutable t: &testing::T) {
         }
     }
     if cfg::goos != "windows" {
-        for sys_flag in [["-L/usr/lib", "-fopenmp"], ["-L/usr/lib64", "-fopenmp"]] {
+        for sys_flag in ([[string]]) { ["-L/usr/lib", "-fopenmp"], ["-L/usr/lib64", "-fopenmp"] } {
             {
                 let err = check_linker_flags("test", "test", sys_flag)
                 if err != nil {
@@ -370,11 +362,7 @@ export function test_check_linker_wl_flags(mutable t: &testing::T) {
             t.fatal(err)
         }
     }
-    for f in [
-        ["-Wl,-rpath", "-Wl,foo"], ["-Wl,-undefined", "-Wl,dynamic_lookup"],
-        ["-Wl,--just-symbols", "-Wl," + elf_obj], ["-Wl,--just-symbols=" + elf_obj],
-        ["-Wl,-R", dir], ["-Wl,-R," + dir], ["-Wl,-R=" + dir], ["-Wl,-R=" + elf_obj]
-    ] {
+    for f in ([[string]]) { ["-Wl,-rpath", "-Wl,foo"], ["-Wl,-undefined", "-Wl,dynamic_lookup"], ["-Wl,--just-symbols", "-Wl," + elf_obj], ["-Wl,--just-symbols=" + elf_obj], ["-Wl,-R", dir], ["-Wl,-R," + dir], ["-Wl,-R=" + dir], ["-Wl,-R=" + elf_obj] } {
         {
             let err = check_linker_flags("test", "test", f)
             if err != nil {
@@ -382,14 +370,7 @@ export function test_check_linker_wl_flags(mutable t: &testing::T) {
             }
         }
     }
-    for f in [
-        ["-Wl,--just-symbols=" + script], ["-Wl,--just-symbols," + script],
-        ["-Wl,--just-symbols", "-Wl," + script], ["-Wl,--push-state,--just-symbols=" + script],
-        ["-Wl,-R," + script], ["-Wl,-R=" + script], ["-Wl,-R" + script], ["-Wl,-R", script],
-        ["-Wl,-R", "-Wl," + script], ["-Wl,--push-state,-R" + script],
-        ["-Wl,--push-state,-R=" + script], ["-Wl,-sectcreate," + script + ",__info_plist,foo"],
-        ["-Wl,-sectcreate,__TEXT," + script + ",foo"]
-    ] {
+    for f in ([[string]]) { ["-Wl,--just-symbols=" + script], ["-Wl,--just-symbols," + script], ["-Wl,--just-symbols", "-Wl," + script], ["-Wl,--push-state,--just-symbols=" + script], ["-Wl,-R," + script], ["-Wl,-R=" + script], ["-Wl,-R" + script], ["-Wl,-R", script], ["-Wl,-R", "-Wl," + script], ["-Wl,--push-state,-R" + script], ["-Wl,--push-state,-R=" + script], ["-Wl,-sectcreate," + script + ",__info_plist,foo"], ["-Wl,-sectcreate,__TEXT," + script + ",foo"] } {
         {
             let err = check_linker_flags("test", "test", f)
             if err == nil {
@@ -463,21 +444,13 @@ export function test_check_pkg_config_flags(mutable t: &testing::T) {
 }
 
 export function test_get_pkg_config_flags_package_names(mutable t: &testing::T) {
-    for pkg in [
-        "zlib", "libfoo.pc2", "glib-2.0,gobject-2.0", "glib-2.0,", "png cairo", "foo = 1.0",
-        "foo != 1.0", "foo >= 1.0, bar <= 2.0", "foo>=1.0"
-    ] {
+    for pkg in ([string]) { "zlib", "libfoo.pc2", "glib-2.0,gobject-2.0", "glib-2.0,", "png cairo", "foo = 1.0", "foo != 1.0", "foo >= 1.0, bar <= 2.0", "foo>=1.0" } {
         if not valid_pkg_config_name(pkg) {
             t.errorf("validPkgConfigName(%q) = false, want true", pkg)
         }
     }
     let mutable b = Builder { background_sh: &Shell {} }
-    for pkg in [
-        "pwn.pc", "PWN.PC", ".pc", "pwn.pc>=0", "pwn.pc=1.0", "a!b.pc>=0", "foo=pwn.pc",
-        "./pwn.pc", "sub/pwn", "sub\\pwn", "C:pwn", "..", "../pwn", "pwn.pc,pkg-config",
-        "pkg-config,pwn.pc", "pwn.pc,", "pkg-config pwn.pc", "pkg-config\tpwn.pc", "pwn.pc = 1.0",
-        "pkg-config = 1.0 pwn.pc", "\u00a0pwn.pc", "pwn.pc\xa0pkg-config"
-    ] {
+    for pkg in ([string]) { "pwn.pc", "PWN.PC", ".pc", "pwn.pc>=0", "pwn.pc=1.0", "a!b.pc>=0", "foo=pwn.pc", "./pwn.pc", "sub/pwn", "sub\\pwn", "C:pwn", "..", "../pwn", "pwn.pc,pkg-config", "pkg-config,pwn.pc", "pwn.pc,", "pkg-config pwn.pc", "pkg-config\tpwn.pc", "pwn.pc = 1.0", "pkg-config = 1.0 pwn.pc", "\u00a0pwn.pc", "pwn.pc\xa0pkg-config" } {
         function() {
             defer function() {
                 {
@@ -635,11 +608,7 @@ export function test_check_linker_input_files(mutable t: &testing::T) {
             t.fatal(err)
         }
     }
-    for f in [
-        [evil_so], ["-Wl,--just-symbols=" + evil_so], ["-Wl,--just-symbols," + evil_so],
-        ["-Wl,-R," + evil_so], ["-Wl,-R" + evil_so], ["-Wl,-syslibroot=" + evil_so],
-        ["-Wl,--push-state,-R," + evil_so]
-    ] {
+    for f in ([[string]]) { [evil_so], ["-Wl,--just-symbols=" + evil_so], ["-Wl,--just-symbols," + evil_so], ["-Wl,-R," + evil_so], ["-Wl,-R" + evil_so], ["-Wl,-syslibroot=" + evil_so], ["-Wl,--push-state,-R," + evil_so] } {
         {
             let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", f)
             if err == nil {
@@ -648,7 +617,7 @@ export function test_check_linker_input_files(mutable t: &testing::T) {
         }
     }
     t.chdir(dir)
-    for f in [["-Wl,-framework,evil.so"], ["-Wl,-undefined=evil.so"]] {
+    for f in ([[string]]) { ["-Wl,-framework,evil.so"], ["-Wl,-undefined=evil.so"] } {
         {
             let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", f)
             if err == nil {
@@ -677,7 +646,7 @@ export function test_check_linker_input_files(mutable t: &testing::T) {
             t.fatal(err)
         }
     }
-    for f in [["-L" + lib_dir], ["-L", lib_dir], ["-L=" + lib_dir], ["-L$SYSROOT" + lib_dir]] {
+    for f in ([[string]]) { ["-L" + lib_dir], ["-L", lib_dir], ["-L=" + lib_dir], ["-L$SYSROOT" + lib_dir] } {
         {
             let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", f)
             if err == nil {
@@ -976,7 +945,7 @@ export function test_check_linker_object_sections(mutable t: &testing::T) {
         binary::little_endian.put_uint32(buf[152..<156], 32 + CMD_SIZE)
         return buf
     }
-    for tc in [struct { seg: string, sec: string, want_err: boolean } { seg: "__LLVM", sec: "__bitcode", want_err: false }, struct { seg: string, sec: string, want_err: boolean } { seg: "__LLVM", sec: "__cmdline", want_err: false }, struct { seg: string, sec: string, want_err: boolean } { seg: "__GNU_LTO", sec: "__wrapper_sects", want_err: true }, struct { seg: string, sec: string, want_err: boolean } { seg: "__TEXT", sec: ".gnu.lto_.opts", want_err: true }] {
+    for tc in ([struct { seg: string, sec: string, want_err: boolean }]) { struct { seg: string, sec: string, want_err: boolean } { seg: "__LLVM", sec: "__bitcode", want_err: false }, struct { seg: string, sec: string, want_err: boolean } { seg: "__LLVM", sec: "__cmdline", want_err: false }, struct { seg: string, sec: string, want_err: boolean } { seg: "__GNU_LTO", sec: "__wrapper_sects", want_err: true }, struct { seg: string, sec: string, want_err: boolean } { seg: "__TEXT", sec: ".gnu.lto_.opts", want_err: true } } {
         let p = filepath::join(dir, "macho_sec.o")
         {
             let err = os::write_file(p, make_mach_o_section(tc.seg, tc.sec), 0o644)
@@ -1007,7 +976,7 @@ export function test_check_linker_object_sections(mutable t: &testing::T) {
         buf[44..].copy_from(payload)
         return buf
     }
-    for bad_opt in [make_mach_o_linker_opt(0, nil), make_mach_o_linker_opt(2, "-lto_library\x00/tmp/pwn.dylib\x00" as [byte]), make_mach_o_linker_opt(1, "-l:evil.ld\x00" as [byte]), make_mach_o_linker_opt(2, "-framework\x00/tmp/pwn.ld\x00" as [byte])] {
+    for bad_opt in ([[byte]]) { make_mach_o_linker_opt(0, nil), make_mach_o_linker_opt(2, "-lto_library\x00/tmp/pwn.dylib\x00" as [byte]), make_mach_o_linker_opt(1, "-l:evil.ld\x00" as [byte]), make_mach_o_linker_opt(2, "-framework\x00/tmp/pwn.ld\x00" as [byte]) } {
         let macho_obj = filepath::join(dir, "macho_opt.o")
         {
             let err = os::write_file(macho_obj, bad_opt, 0o644)
@@ -1022,7 +991,7 @@ export function test_check_linker_object_sections(mutable t: &testing::T) {
             }
         }
     }
-    for good_opt in [make_mach_o_linker_opt(1, "-lSystem\x00" as [byte]), make_mach_o_linker_opt(2, "-framework\x00CoreFoundation\x00" as [byte])] {
+    for good_opt in ([[byte]]) { make_mach_o_linker_opt(1, "-lSystem\x00" as [byte]), make_mach_o_linker_opt(2, "-framework\x00CoreFoundation\x00" as [byte]) } {
         let macho_good = filepath::join(dir, "macho_good_opt.o")
         {
             let err = os::write_file(macho_good, good_opt, 0o644)
@@ -1038,7 +1007,7 @@ export function test_check_linker_object_sections(mutable t: &testing::T) {
         }
     }
     let make_elf64 = function(e_type: uint16, sec_name: string, sh_type: uint32) -> [byte] {
-        let shstrtab = [0].extend((sec_name as [byte]).appending(0))
+        let shstrtab = ([byte]) { 0 }.extend((sec_name as [byte]).appending(0))
         let mutable sh_off = 64 + shstrtab.length()
         if sh_off % 8 != 0 {
             sh_off += 8 - sh_off % 8
@@ -1079,7 +1048,7 @@ export function test_check_linker_object_sections(mutable t: &testing::T) {
             t.errorf("unexpected error for normal ELF64 .o: %v", err)
         }
     }
-    for sec_name in [".llvmbc", ".llvmcmd"] {
+    for sec_name in ([string]) { ".llvmbc", ".llvmcmd" } {
         let llvm_embed_elf = filepath::join(dir, "llvm_embed.o")
         {
             let err = os::write_file(llvm_embed_elf, make_elf64(1, sec_name, 1), 0o644)
@@ -1343,7 +1312,7 @@ export function test_check_linker_flags_allow(mutable t: &testing::T) {
             t.errorf("unexpected error for -L %s with CGO_LDFLAGS_ALLOW=-L.*: %v", dir, err)
         }
     }
-    for disallow in ["-L" + regexp::quote_meta(dir), "-L " + regexp::quote_meta(dir), regexp::quote_meta(dir)] {
+    for disallow in ([string]) { "-L" + regexp::quote_meta(dir), "-L " + regexp::quote_meta(dir), regexp::quote_meta(dir) } {
         t.setenv("CGO_LDFLAGS_DISALLOW", disallow)
         {
             let err = check_linker_flags("LDFLAGS", "#cgo LDFLAGS", ["-L", dir])

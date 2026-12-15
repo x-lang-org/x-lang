@@ -20,7 +20,7 @@ export function into_go_and_back() {
     blocked = c::check_blocked() != 0
 }
 
-function test_sigprocmask(mutable t: &testing::T) {
+function test_sigprocmask_inner(mutable t: &testing::T) {
     {
         let r = c::run_sig_thread()
         if r != 0 {

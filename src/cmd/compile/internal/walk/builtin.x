@@ -71,8 +71,8 @@ function walk_append(mutable n: &ir::CallExpr, mutable init: &ir::Nodes, dst: ir
     nif.likely = true
     let mutable slice = ir::new_slice_expr(base::pos, ir::OSLICE, s, nil, new_len, nil)
     slice.set_bounded(true)
-    nif.body = [ir::new_assign_stmt(base::pos, s, slice)]
-    nif.else = [ir::new_assign_stmt(base::pos, s, walk_growslice(s, nif.ptr_init(), ir::new_unary_expr(base::pos, ir::OSPTR, s), new_len, ir::new_unary_expr(base::pos, ir::OCAP, s), num))]
+    nif.body = ([ir::Node]) { ir::new_assign_stmt(base::pos, s, slice) }
+    nif.else = ([ir::Node]) { ir::new_assign_stmt(base::pos, s, walk_growslice(s, nif.ptr_init(), ir::new_unary_expr(base::pos, ir::OSPTR, s), new_len, ir::new_unary_expr(base::pos, ir::OCAP, s), num)) }
     l = l.appending(nif)
     ls = n.args[1..]
     for (i, n) in ls {
@@ -308,7 +308,7 @@ function walk_make_slice(mutable n: &ir::MakeExpr, mutable init: &ir::Nodes) -> 
             let cap = typecheck::index_const(cap)
             let mutable nif = ir::new_if_stmt(base::pos, ir::new_binary_expr(base::pos, ir::OGT, typecheck::conv(len, types::types[types::TUINT64]), ir::new_int(base::pos, cap)), nil, nil)
             let mutable niflen = ir::new_if_stmt(base::pos, ir::new_binary_expr(base::pos, ir::OLT, len, ir::new_int(base::pos, 0)), nil, nil)
-            niflen.body = [mkcall("panicmakeslicelen", nil, init)]
+            niflen.body = ([ir::Node]) { mkcall("panicmakeslicelen", nil, init) }
             nif.body.append(niflen, mkcall("panicmakeslicecap", nil, init))
             append_walk_stmt(init, nif)
             let t = types::new_array(t.elem(), cap)

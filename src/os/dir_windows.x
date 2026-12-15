@@ -46,11 +46,11 @@ function (mutable d: &DirInfo).close() {
     }
 }
 
-//x:linkname allow_read_dir_file_id os.allowReadDirFileID
-// allow_read_dir_file_id indicates whether File.readdir should try to use FILE_ID_BOTH_DIR_INFO
+//x:linkname allow_read_dir_file_id_inner os.allowReadDirFileID
+// allow_read_dir_file_id_inner indicates whether File.readdir should try to use FILE_ID_BOTH_DIR_INFO
 // if the underlying file system supports it.
 // Useful for testing purposes.
-let allow_read_dir_file_id = true
+let allow_read_dir_file_id_inner = true
 
 function (mutable d: &DirInfo).init(h: syscall::Handle) {
     d.h = h
@@ -64,7 +64,7 @@ function (mutable d: &DirInfo).init(h: syscall::Handle) {
     if flags & windows::FILE_SUPPORTS_OBJECT_IDS == 0 {
         return
     }
-    if allow_read_dir_file_id and flags & windows::FILE_SUPPORTS_OPEN_BY_FILE_ID != 0 {
+    if allow_read_dir_file_id_inner and flags & windows::FILE_SUPPORTS_OPEN_BY_FILE_ID != 0 {
         d.class = windows::FILE_ID_BOTH_DIRECTORY_RESTART_INFO
     } else {
         (d.path, _) = windows::final_path(h, windows::FILE_NAME_OPENED)

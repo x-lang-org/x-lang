@@ -16,9 +16,7 @@ import runtime
 import sync
 import testing
 import "golang.org/x/net/nettest"
-import unsafe as _
 
-//x:linkname test_large_copy_via_network os.TestLargeCopyViaNetwork
 export function test_large_copy_via_network(mutable t: &testing::T) {
     const SIZE = 10 * 1024 * 1024
     let dir = t.temp_dir()
@@ -39,8 +37,8 @@ export function test_large_copy_via_network(mutable t: &testing::T) {
             t.fatal(err)
         }
     }
-    let mutable dst: &os::File = nil
-    (dst, err) = os::create(dir + "/dst")
+    let (mutable dst, _re_0_1) = os::create(dir + "/dst")
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -82,7 +80,6 @@ export function test_large_copy_via_network(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_copy_file_to_file os.TestCopyFileToFile
 export function test_copy_file_to_file(mutable t: &testing::T) {
     const SIZE = 1 * 1024 * 1024
     let dir = t.temp_dir()
@@ -110,10 +107,10 @@ export function test_copy_file_to_file(mutable t: &testing::T) {
         }
         return ret
     }
-    for src_start in [0, 100, SIZE] {
+    for src_start in (([int64]) { 0, 100, SIZE }) {
         let remaining = SIZE - src_start
-        for dst_start in [0, 200] {
-            for limit in [remaining, remaining - 100, SIZE * 2, 0] {
+        for dst_start in (([int64]) { 0, 200 }) {
+            for limit in (([int64]) { remaining, remaining - 100, SIZE * 2, 0 }) {
                 if limit < 0 {
                     continue
                 }
@@ -180,7 +177,6 @@ export function test_copy_file_to_file(mutable t: &testing::T) {
     }
 }
 
-//x:linkname compare_readers os.compareReaders
 function compare_readers(a: io::Reader, b: io::Reader) -> Error {
     let bufa = ([byte])::with_length(4096)
     let bufb = ([byte])::with_length(4096)
@@ -216,7 +212,6 @@ struct RandReader {
     rand: &rand::Rand,
 }
 
-//x:linkname new_rand_reader os.newRandReader
 function new_rand_reader() -> &RandReader {
     return &RandReader { rand: rand::new(rand::new_pcg(0, 0)) }
 }
@@ -228,7 +223,6 @@ export function (mutable r: &RandReader).read(mutable p: [byte]) -> (integer, Er
     return (p.length(), nil)
 }
 
-//x:linkname create_socket_pair os.createSocketPair
 function create_socket_pair(mutable t: &testing::T, proto: string) -> (net::Conn, net::Conn) {
     let mutable client: net::Conn = nil
     let mutable server: net::Conn = nil

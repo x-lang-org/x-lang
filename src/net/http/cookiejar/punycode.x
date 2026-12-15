@@ -107,7 +107,7 @@ function encode_digit(digit: int32) -> byte {
             return (digit + 'a') as byte
         }
         26 <= digit and digit < 36 => {
-            return (digit + '0' - 26) as byte
+            return (digit + ('0' - 26)) as byte
         }
     }
     panic("cookiejar: internal error in punycode encoding")

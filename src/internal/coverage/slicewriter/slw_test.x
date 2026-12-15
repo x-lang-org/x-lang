@@ -54,12 +54,12 @@ export function test_slice_writer(mutable t: &testing::T) {
     let mutable ws = &WriteSeeker {}
     wf(t, ws, wp1)
     sleq(t, ws.bytes_written(), wp1)
-    rf(t, ws, [])
+    rf(t, ws, ([byte])::with_length(0))
     let wp2: [byte] = [7, 8, 9]
     wf(t, ws, wp2)
     let mutable wpex: [byte] = [1, 2, 7, 8, 9]
     sleq(t, ws.bytes_written(), wpex)
-    rf(t, ws, [])
+    rf(t, ws, ([byte])::with_length(0))
     sk(t, ws, 1, io::SEEK_START)
     rf(t, ws, [2, 7])
     sk(t, ws, -2, io::SEEK_CURRENT)

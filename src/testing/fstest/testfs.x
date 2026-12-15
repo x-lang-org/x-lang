@@ -177,8 +177,8 @@ function (mutable t: &FsTester).check_dir(dir: string) {
             }
         }
     }
-    let mutable list2: [fs::DirEntry] = nil
-    (list2, err) = d.read_dir(-1)
+    let (mutable list2, _re_0_1) = d.read_dir(-1)
+    err = _re_0_1
     if list2.length() > 0 or err != nil {
         d.close()
         t.errorf("%s: ReadDir(-1) at EOF = %d entries, %w, wanted 0 entries, nil", dir, list2.length(), err)
@@ -406,8 +406,8 @@ function (mutable t: &FsTester).check_stat(path: string, entry: fs::DirEntry) {
         t.errorf("%s: Open: %w", path, err)
         return
     }
-    let mutable info: fs::FileInfo = nil
-    (info, err) = file.stat()
+    let (info, _re_1_1) = file.stat()
+    err = _re_1_1
     file.close()
     if err != nil {
         t.errorf("%s: Stat: %w", path, err)
@@ -418,8 +418,8 @@ function (mutable t: &FsTester).check_stat(path: string, entry: fs::DirEntry) {
     if fentry != fientry and entry.type() & fs::MODE_SYMLINK == 0 {
         t.errorf("%s: mismatch:\n\tentry = %s\n\tfile.Stat() = %s", path, fentry, fientry)
     }
-    let mutable einfo: fs::FileInfo = nil
-    (einfo, err) = entry.info()
+    let (einfo, _re_2_1) = entry.info()
+    err = _re_2_1
     if err != nil {
         t.errorf("%s: entry.Info: %w", path, err)
         return
@@ -436,8 +436,8 @@ function (mutable t: &FsTester).check_stat(path: string, entry: fs::DirEntry) {
             t.errorf("%s: mismatch:\n\tentry.Info() = %s\n\tfile.Stat() = %s\n", path, feinfo, finfo)
         }
     }
-    let mutable info2: fs::FileInfo = nil
-    (info2, err) = fs::stat(t.fsys, path)
+    let (info2, _re_3_1) = fs::stat(t.fsys, path)
+    err = _re_3_1
     if err != nil {
         t.errorf("%s: fs.Stat: %w", path, err)
         return
@@ -533,8 +533,8 @@ function (mutable t: &FsTester).check_file(file: string) {
         t.errorf("%s: Open: %w", file, err)
         return
     }
-    let mutable data: [byte] = nil
-    (data, err) = io::read_all(f)
+    let (data, _re_4_1) = io::read_all(f)
+    err = _re_4_1
     if err != nil {
         f.close()
         t.errorf("%s: Open+ReadAll: %w", file, err)
@@ -571,8 +571,8 @@ function (mutable t: &FsTester).check_file(file: string) {
             })
         }
     }
-    let mutable data2: [byte] = nil
-    (data2, err) = fs::read_file(t.fsys, file)
+    let (data2, _re_5_1) = fs::read_file(t.fsys, file)
+    err = _re_5_1
     if err != nil {
         t.errorf("%s: fs.ReadFile: %w", file, err)
         return

@@ -685,7 +685,7 @@ function copy_value(mutable dst: reflect::Value, mutable src: [byte]) -> Error {
         }
         reflect::SLICE => {
             if src.length() == 0 {
-                src = []
+                src = ([byte])::with_length(0)
             }
             dst.set_bytes(src)
         }

@@ -31,7 +31,7 @@ export function test_check_valid_http2_request(mutable t: &testing::T) {
 // test_canonical_header_cache_growth verifies that the canonical header cache
 // size is capped to a reasonable level.
 export function test_canonical_header_cache_growth(mutable t: &testing::T) {
-    for size in [1, (1 << 20) - 10] {
+    for size in (([integer]) { 1, (1 << 20) - 10 }) {
         let base = strings::repeat("X", size)
         let mutable sc = &ServerConn_inner { serve_g: new_goroutine_lock() }
         let mutable count = 0

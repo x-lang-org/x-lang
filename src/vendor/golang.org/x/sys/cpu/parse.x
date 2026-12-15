@@ -8,7 +8,7 @@ module cpu
 import strconv
 import unsafe as _
 
-//x:linkname parse_release golang.org/x/sys/cpu.parseRelease
+//x:linkname parse_release vendor/golang.org/x/sys/cpu.parseRelease
 // parse_release parses a dot-separated version number. It follows the semver
 // syntax, but allows the minor and patch versions to be elided.
 // This is a copy of the Go runtime's parseRelease from

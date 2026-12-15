@@ -10,9 +10,7 @@ import os
 import runtime
 import syscall
 import testing
-import unsafe as _
 
-//x:linkname test_set_getenv syscall.testSetGetenv
 function test_set_getenv(mutable t: &testing::T, key: string, value: string) {
     let err = syscall::setenv(key, value)
     if err != nil {
@@ -27,13 +25,11 @@ function test_set_getenv(mutable t: &testing::T, key: string, value: string) {
     }
 }
 
-//x:linkname test_env syscall.TestEnv
 export function test_env(t: &testing::T) {
     test_set_getenv(t, "TESTENV", "AVALUE")
     test_set_getenv(t, "TESTENV", "")
 }
 
-//x:linkname test_exec_err_permuted_fds syscall.TestExecErrPermutedFds
 // Check that permuting child process fds doesn't interfere with
 // reporting of fork/exec status. See Issue 14979.
 export function test_exec_err_permuted_fds(mutable t: &testing::T) {
@@ -45,7 +41,6 @@ export function test_exec_err_permuted_fds(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_gettimeofday syscall.TestGettimeofday
 export function test_gettimeofday(mutable t: &testing::T) {
     if runtime::GOOS == "js" {
         t.skip("not implemented on " + runtime::GOOS)

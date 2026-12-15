@@ -140,7 +140,7 @@ function (mutable c: &Conn).make_client_hello() -> (&ClientHelloMsg, {CurveID: &
             return (nil, nil, nil, err)
         }
         if p == nil {
-            p = []
+            p = ([byte])::with_length(0)
         }
         hello.quic_transport_parameters = p
     }
@@ -191,9 +191,8 @@ function (mutable c: &Config).client_key_shares(curves: [CurveID]) -> ({CurveID:
         if err != nil {
             return (nil, nil, errors::new("tls: internal error: supportsCurve accepted unimplemented curve"))
         }
-        let mutable priv: &KeySharePrivateKeys = nil
-        let mutable group_shares: [KeyShare] = nil
-        (priv, group_shares, err) = ke.key_shares(c.rand_inner())
+        let (priv, mutable group_shares, _re_0_2) = ke.key_shares(c.rand_inner())
+        err = _re_0_2
         if err != nil {
             return (nil, nil, err)
         }
@@ -220,24 +219,19 @@ struct EchClientContext {
     retry_configs: [byte],
 }
 
-function (mutable c: &Conn).client_handshake(ctx: context::Context) -> Error {
-    let mutable err: Error = nil
+function (mutable c: &Conn).client_handshake(ctx: context::Context) -> (mutable err: Error) {
     if c.config == nil {
         c.config = default_config()
     }
     c.did_resume = false
     c.curve_id = 0
-    let mutable hello: &ClientHelloMsg = nil
-    let mutable key_share_keys: {CurveID: &KeySharePrivateKeys} = nil
-    let mutable ech: &EchClientContext = nil
-    (hello, key_share_keys, ech, err) = c.make_client_hello()
+    let (mutable hello, key_share_keys, mutable ech, _re_1_3) = c.make_client_hello()
+    err = _re_1_3
     if err != nil {
         return err
     }
-    let mutable session: &SessionState = nil
-    let mutable early_secret: &tls13::EarlySecret = nil
-    let mutable binder_key: [byte] = nil
-    (session, early_secret, binder_key, err) = c.load_session(hello)
+    let (session, mutable early_secret, binder_key, _re_2_3) = c.load_session(hello)
+    err = _re_2_3
     if err != nil {
         return err
     }
@@ -291,8 +285,8 @@ function (mutable c: &Conn).client_handshake(ctx: context::Context) -> Error {
         let early_traffic_secret = early_secret.client_early_traffic_secret(transcript)
         c.quic_set_write_secret(QUIC_ENCRYPTION_LEVEL_EARLY, suite.id, early_traffic_secret)
     }
-    let mutable msg: any = nil
-    (msg, err) = c.read_handshake(nil)
+    let (msg, _re_3_1) = c.read_handshake(nil)
+    err = _re_3_1
     if err != nil {
         return err
     }
@@ -623,8 +617,8 @@ function (mutable hs: &ClientHandshakeState).do_full_handshake() -> Error {
     if err != nil {
         return err
     }
-    let mutable cs: &CertificateStatusMsg = nil
-    (cs, ok) = try_as<&CertificateStatusMsg>(msg)
+    let (cs, _re_4_1) = try_as<&CertificateStatusMsg>(msg)
+    ok = _re_4_1
     if ok {
         if not hs.server_hello.ocsp_stapling {
             c.send_alert(ALERT_UNEXPECTED_MESSAGE)
@@ -650,8 +644,8 @@ function (mutable hs: &ClientHandshakeState).do_full_handshake() -> Error {
         }
     }
     let key_agreement = hs.suite.ka(c.vers)
-    let mutable skx: &ServerKeyExchangeMsg = nil
-    (skx, ok) = try_as<&ServerKeyExchangeMsg>(msg)
+    let (skx, _re_5_1) = try_as<&ServerKeyExchangeMsg>(msg)
+    ok = _re_5_1
     if ok {
         err = key_agreement.process_server_key_exchange(c.config, hs.hello, hs.server_hello, c.peer_certificates[0], skx)
         if err != nil {
@@ -672,8 +666,8 @@ function (mutable hs: &ClientHandshakeState).do_full_handshake() -> Error {
     }
     let mutable chain_to_send: &Certificate = nil
     let mutable cert_requested: boolean = false
-    let mutable cert_req: &CertificateRequestMsg = nil
-    (cert_req, ok) = try_as<&CertificateRequestMsg>(msg)
+    let (cert_req, _re_6_1) = try_as<&CertificateRequestMsg>(msg)
+    ok = _re_6_1
     if ok {
         cert_requested = true
         let cri = certificate_request_info_from_msg(hs.ctx, c.vers, cert_req)
@@ -692,8 +686,8 @@ function (mutable hs: &ClientHandshakeState).do_full_handshake() -> Error {
     if chain_to_send != nil {
         hs.c.local_certificate = chain_to_send.certificate
     }
-    let mutable shd: &ServerHelloDoneMsg = nil
-    (shd, ok) = try_as<&ServerHelloDoneMsg>(msg)
+    let (shd, _re_7_1) = try_as<&ServerHelloDoneMsg>(msg)
+    ok = _re_7_1
     if not ok {
         c.send_alert(ALERT_UNEXPECTED_MESSAGE)
         return unexpected_message_error(shd, msg)
@@ -708,9 +702,8 @@ function (mutable hs: &ClientHandshakeState).do_full_handshake() -> Error {
             }
         }
     }
-    let mutable pre_master_secret: [byte] = nil
-    let mutable ckx: &ClientKeyExchangeMsg = nil
-    (pre_master_secret, ckx, err) = key_agreement.generate_client_key_exchange(c.config, hs.hello, c.peer_certificates[0])
+    let (pre_master_secret, ckx, _re_8_2) = key_agreement.generate_client_key_exchange(c.config, hs.hello, c.peer_certificates[0])
+    err = _re_8_2
     if err != nil {
         c.send_alert(ALERT_INTERNAL_ERROR)
         return err
@@ -756,9 +749,8 @@ function (mutable hs: &ClientHandshakeState).do_full_handshake() -> Error {
                 c.send_alert(ALERT_HANDSHAKE_FAILURE)
                 return err
             }
-            let mutable sig_type: byte = 0
-            let mutable sig_hash: crypto::Hash = 0
-            (sig_type, sig_hash, err) = type_and_hash_from_signature_scheme(signature_algorithm)
+            let (sig_type, sig_hash, _re_9_2) = type_and_hash_from_signature_scheme(signature_algorithm)
+            err = _re_9_2
             if err != nil {
                 return c.send_alert(ALERT_INTERNAL_ERROR)
             }

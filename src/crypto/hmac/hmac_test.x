@@ -373,21 +373,21 @@ let hmac_tests: [HmacTest] = [HmacTest {
     blocksize: sha512::BLOCK_SIZE,
 }, HmacTest {
     hash: sha1::new,
-    key: [],
+    key: ([byte])::with_length(0),
     in: "message" as [byte],
     out: "d5d1ed05121417247616cfc8378f360a39da7cfa",
     size: sha1::SIZE,
     blocksize: sha1::BLOCK_SIZE,
 }, HmacTest {
     hash: sha256::new,
-    key: [],
+    key: ([byte])::with_length(0),
     in: "message" as [byte],
     out: "eb08c1f56d5ddee07f7bdf80468083da06b64cf4fac64fe3a90883df5feacae4",
     size: sha256::SIZE,
     blocksize: sha256::BLOCK_SIZE,
 }, HmacTest {
     hash: sha512::new,
-    key: [],
+    key: ([byte])::with_length(0),
     in: "message" as [byte],
     out: "08fce52f6395d59c2a3fb8abb281d74ad6f112b9a9c787bcea290d94dadbc82b2ca3e5e12bf2277c7fedbb0154d5493e41bb7459f63c8e39554ea3651b812492",
     size: sha512::SIZE,
@@ -458,11 +458,11 @@ export function test_no_clone(mutable t: &testing::T) {
 }
 
 export function test_sha3_hash(mutable t: &testing::T) {
-    for tc in [struct { name: string, fn: () -> hash::Hash } { name: "sha3 zero init hash", fn: function() -> hash::Hash {
+    for tc in (([struct { name: string, fn: () -> hash::Hash }]) { struct { name: string, fn: () -> hash::Hash } { name: "sha3 zero init hash", fn: function() -> hash::Hash {
         return JustHash { hash: &sha3::SHA3 {} }
     } }, struct { name: string, fn: () -> hash::Hash } { name: "sha3 zero init hash by linkname", fn: function() -> hash::Hash {
         return JustHash { hash: fips140hash::unwrap(&sha3::SHA3 {}) }
-    } }] {
+    } } }) {
         t.run(tc.name, function(t: &testing::T) {
             new(tc.fn, "key" as [byte])
         })

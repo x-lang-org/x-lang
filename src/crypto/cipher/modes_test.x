@@ -133,7 +133,7 @@ export function test_no_extra_methods(t: &testing::T) {
 function test_no_extra_methods_inner(mutable t: &testing::T, new_block: ([byte]) -> Block) {
     let b = new_block(([byte])::with_length(16))
     let ctr = new_ctr(b, ([byte])::with_length(16))
-    let ctr_expected = ["XORKeyStream"]
+    let ctr_expected = ["xor_key_stream"]
     {
         let got = exported_methods(ctr)
         if not reflect::deep_equal(got, ctr_expected) {
@@ -141,7 +141,7 @@ function test_no_extra_methods_inner(mutable t: &testing::T, new_block: ([byte])
         }
     }
     let mutable cbc = new_cbc_encrypter(b, ([byte])::with_length(16))
-    let cbc_expected = ["BlockSize", "CryptBlocks", "SetIV"]
+    let cbc_expected = ["block_size", "crypt_blocks", "set_iv"]
     {
         let got = exported_methods(cbc)
         if not reflect::deep_equal(got, cbc_expected) {
@@ -156,7 +156,7 @@ function test_no_extra_methods_inner(mutable t: &testing::T, new_block: ([byte])
         }
     }
     let (gcm, _) = new_gcm(b)
-    let gcm_expected = ["NonceSize", "Open", "Overhead", "Seal"]
+    let gcm_expected = ["nonce_size", "open", "overhead", "seal"]
     {
         let got = exported_methods(gcm)
         if not reflect::deep_equal(got, gcm_expected) {

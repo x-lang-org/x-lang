@@ -59,7 +59,7 @@ import internal.stringslite
 import unsafe as _
 
 struct SuspendGState {
-    g: &G,
+    g: &G_inner,
     dead: boolean,
     stopped: boolean,
 }
@@ -90,9 +90,9 @@ struct SuspendGState {
 // directly schedule the waiter. The context switch is unavoidable in
 // the signal case.
 //x:systemstack
-function suspend_g(mutable gp: &G) -> SuspendGState {
+function suspend_g(mutable gp: &G_inner) -> SuspendGState {
     {
-        let mp = getg().m
+        let mp = getg_inner().m
         if mp.curg != nil and readgstatus(mp.curg) == GRUNNING {
             throw("suspendG from non-preemptible goroutine")
         }
@@ -101,7 +101,7 @@ function suspend_g(mutable gp: &G) -> SuspendGState {
     const YIELD_DELAY = 10 * 1000
     let mutable next_yield: int64 = 0
     let mutable stopped = false
-    let mutable async_m: &M = nil
+    let mutable async_m: &M_inner = nil
     let mutable async_gen: uint32 = 0
     let mutable next_preempt_m: int64 = 0
     {
@@ -156,8 +156,8 @@ function suspend_g(mutable gp: &G) -> SuspendGState {
                         async_m = async_m2
                         async_gen = async_gen2
                         casfrom_gscanstatus(gp, GSCANRUNNING, GRUNNING)
-                        if PREEMPT_M_SUPPORTED and debug.asyncpreemptoff == 0 and need_async {
-                            let now = nanotime()
+                        if PREEMPT_M_SUPPORTED_inner and debug.asyncpreemptoff == 0 and need_async {
+                            let now = nanotime_inner()
                             if now >= next_preempt_m {
                                 next_preempt_m = now + YIELD_DELAY / 2
                                 preempt_m(async_m)
@@ -174,13 +174,13 @@ function suspend_g(mutable gp: &G) -> SuspendGState {
                 }
             }
             if i == 0 {
-                next_yield = nanotime() + YIELD_DELAY
+                next_yield = nanotime_inner() + YIELD_DELAY
             }
-            if nanotime() < next_yield {
+            if nanotime_inner() < next_yield {
                 procyield(10)
             } else {
                 osyield()
-                next_yield = nanotime() + YIELD_DELAY / 2
+                next_yield = nanotime_inner() + YIELD_DELAY / 2
             }
             i += 1
         }
@@ -216,7 +216,7 @@ function resume_g(state: SuspendGState) {
 // can_preempt_m reports whether mp is in a state that is safe to preempt.
 // It is nosplit because it has nosplit callers.
 //x:nosplit
-function can_preempt_m(mp: &M) -> boolean {
+function can_preempt_m(mp: &M_inner) -> boolean {
     return mp.locks == 0 and mp.mallocing == 0 and mp.preemptoff == "" and mp.p.ptr().status == PRUNNING and mp.curg != nil and readgstatus(mp.curg) & ~(GSCAN as uint32) != GSYSCALL
 }
 
@@ -239,7 +239,7 @@ extern function async_preempt()
 //x:nosplit
 //x:nowritebarrierrec
 function async_preempt2() {
-    mcall(function(mutable gp: &G) {
+    mcall(function(mutable gp: &G_inner) {
         gp.async_safe_point = true
         x_reg_save(gp)
         if gp.preempt_stop {
@@ -248,7 +248,7 @@ function async_preempt2() {
             gopreempt_m(gp)
         }
     })
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     x_reg_restore(gp)
     gp.async_safe_point = false
 }
@@ -275,7 +275,7 @@ function init() {
 //x:linkname want_async_preempt runtime.wantAsyncPreempt
 // want_async_preempt returns whether an asynchronous preemption is
 // queued for gp.
-function want_async_preempt(gp: &G) -> boolean {
+function want_async_preempt(gp: &G_inner) -> boolean {
     return (gp.preempt or (gp.m.p != 0 and gp.m.p.ptr().preempt)) and readgstatus(gp) & ~(GSCAN as uint32) == GRUNNING
 }
 
@@ -292,7 +292,7 @@ function want_async_preempt(gp: &G) -> boolean {
 // In some cases the PC is safe for asynchronous preemption but it
 // also needs to adjust the resumption PC. The new PC is returned in
 // the second result.
-function is_async_safe_point(gp: &G, pc: uintptr, sp: uintptr, lr: uintptr) -> (boolean, uintptr) {
+function is_async_safe_point(gp: &G_inner, pc: uintptr, sp: uintptr, lr: uintptr) -> (boolean, uintptr) {
     let mp = gp.m
     if mp.curg != gp {
         return (false, 0)

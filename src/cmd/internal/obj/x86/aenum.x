@@ -3,3204 +3,3206 @@
 // X 0.0.1 — src/cmd/internal/obj/x86/aenum.x
 module x86
 
-export const AAAA = 6159
+import cmd.internal.obj
 
-export const AAAD = 6160
+export const AAAA: obj::As = 6159
 
-export const AAAM = 6161
+export const AAAD: obj::As = 6160
 
-export const AAAS = 6162
+export const AAAM: obj::As = 6161
 
-export const AADCB = 6163
+export const AAAS: obj::As = 6162
 
-export const AADCL = 6164
+export const AADCB: obj::As = 6163
 
-export const AADCQ = 6165
+export const AADCL: obj::As = 6164
 
-export const AADCW = 6166
+export const AADCQ: obj::As = 6165
 
-export const AADCXL = 6167
+export const AADCW: obj::As = 6166
 
-export const AADCXQ = 6168
+export const AADCXL: obj::As = 6167
 
-export const AADDB = 6169
+export const AADCXQ: obj::As = 6168
 
-export const AADDL = 6170
+export const AADDB: obj::As = 6169
 
-export const AADDPD = 6171
+export const AADDL: obj::As = 6170
 
-export const AADDPS = 6172
+export const AADDPD: obj::As = 6171
 
-export const AADDQ = 6173
+export const AADDPS: obj::As = 6172
 
-export const AADDSD = 6174
+export const AADDQ: obj::As = 6173
 
-export const AADDSS = 6175
+export const AADDSD: obj::As = 6174
 
-export const AADDSUBPD = 6176
+export const AADDSS: obj::As = 6175
 
-export const AADDSUBPS = 6177
+export const AADDSUBPD: obj::As = 6176
 
-export const AADDW = 6178
+export const AADDSUBPS: obj::As = 6177
 
-export const AADJSP = 6179
+export const AADDW: obj::As = 6178
 
-export const AADOXL = 6180
+export const AADJSP: obj::As = 6179
 
-export const AADOXQ = 6181
+export const AADOXL: obj::As = 6180
 
-export const AAESDEC = 6182
+export const AADOXQ: obj::As = 6181
 
-export const AAESDECLAST = 6183
+export const AAESDEC: obj::As = 6182
 
-export const AAESENC = 6184
+export const AAESDECLAST: obj::As = 6183
 
-export const AAESENCLAST = 6185
+export const AAESENC: obj::As = 6184
 
-export const AAESIMC = 6186
+export const AAESENCLAST: obj::As = 6185
 
-export const AAESKEYGENASSIST = 6187
+export const AAESIMC: obj::As = 6186
 
-export const AANDB = 6188
+export const AAESKEYGENASSIST: obj::As = 6187
 
-export const AANDL = 6189
+export const AANDB: obj::As = 6188
 
-export const AANDNL = 6190
+export const AANDL: obj::As = 6189
 
-export const AANDNPD = 6191
+export const AANDNL: obj::As = 6190
 
-export const AANDNPS = 6192
+export const AANDNPD: obj::As = 6191
 
-export const AANDNQ = 6193
+export const AANDNPS: obj::As = 6192
 
-export const AANDPD = 6194
+export const AANDNQ: obj::As = 6193
 
-export const AANDPS = 6195
+export const AANDPD: obj::As = 6194
 
-export const AANDQ = 6196
+export const AANDPS: obj::As = 6195
 
-export const AANDW = 6197
+export const AANDQ: obj::As = 6196
 
-export const AARPL = 6198
+export const AANDW: obj::As = 6197
 
-export const ABEXTRL = 6199
+export const AARPL: obj::As = 6198
 
-export const ABEXTRQ = 6200
+export const ABEXTRL: obj::As = 6199
 
-export const ABLENDPD = 6201
+export const ABEXTRQ: obj::As = 6200
 
-export const ABLENDPS = 6202
+export const ABLENDPD: obj::As = 6201
 
-export const ABLENDVPD = 6203
+export const ABLENDPS: obj::As = 6202
 
-export const ABLENDVPS = 6204
+export const ABLENDVPD: obj::As = 6203
 
-export const ABLSIL = 6205
+export const ABLENDVPS: obj::As = 6204
 
-export const ABLSIQ = 6206
+export const ABLSIL: obj::As = 6205
 
-export const ABLSMSKL = 6207
+export const ABLSIQ: obj::As = 6206
 
-export const ABLSMSKQ = 6208
+export const ABLSMSKL: obj::As = 6207
 
-export const ABLSRL = 6209
+export const ABLSMSKQ: obj::As = 6208
 
-export const ABLSRQ = 6210
+export const ABLSRL: obj::As = 6209
 
-export const ABOUNDL = 6211
+export const ABLSRQ: obj::As = 6210
 
-export const ABOUNDW = 6212
+export const ABOUNDL: obj::As = 6211
 
-export const ABSFL = 6213
+export const ABOUNDW: obj::As = 6212
 
-export const ABSFQ = 6214
+export const ABSFL: obj::As = 6213
 
-export const ABSFW = 6215
+export const ABSFQ: obj::As = 6214
 
-export const ABSRL = 6216
+export const ABSFW: obj::As = 6215
 
-export const ABSRQ = 6217
+export const ABSRL: obj::As = 6216
 
-export const ABSRW = 6218
+export const ABSRQ: obj::As = 6217
 
-export const ABSWAPL = 6219
+export const ABSRW: obj::As = 6218
 
-export const ABSWAPQ = 6220
+export const ABSWAPL: obj::As = 6219
 
-export const ABTCL = 6221
+export const ABSWAPQ: obj::As = 6220
 
-export const ABTCQ = 6222
+export const ABTCL: obj::As = 6221
 
-export const ABTCW = 6223
+export const ABTCQ: obj::As = 6222
 
-export const ABTL = 6224
+export const ABTCW: obj::As = 6223
 
-export const ABTQ = 6225
+export const ABTL: obj::As = 6224
 
-export const ABTRL = 6226
+export const ABTQ: obj::As = 6225
 
-export const ABTRQ = 6227
+export const ABTRL: obj::As = 6226
 
-export const ABTRW = 6228
+export const ABTRQ: obj::As = 6227
 
-export const ABTSL = 6229
+export const ABTRW: obj::As = 6228
 
-export const ABTSQ = 6230
+export const ABTSL: obj::As = 6229
 
-export const ABTSW = 6231
+export const ABTSQ: obj::As = 6230
 
-export const ABTW = 6232
+export const ABTSW: obj::As = 6231
 
-export const ABYTE = 6233
+export const ABTW: obj::As = 6232
 
-export const ABZHIL = 6234
+export const ABYTE: obj::As = 6233
 
-export const ABZHIQ = 6235
+export const ABZHIL: obj::As = 6234
 
-export const ACBW = 6236
+export const ABZHIQ: obj::As = 6235
 
-export const ACDQ = 6237
+export const ACBW: obj::As = 6236
 
-export const ACDQE = 6238
+export const ACDQ: obj::As = 6237
 
-export const ACLAC = 6239
+export const ACDQE: obj::As = 6238
 
-export const ACLC = 6240
+export const ACLAC: obj::As = 6239
 
-export const ACLD = 6241
+export const ACLC: obj::As = 6240
 
-export const ACLDEMOTE = 6242
+export const ACLD: obj::As = 6241
 
-export const ACLFLUSH = 6243
+export const ACLDEMOTE: obj::As = 6242
 
-export const ACLFLUSHOPT = 6244
+export const ACLFLUSH: obj::As = 6243
 
-export const ACLI = 6245
+export const ACLFLUSHOPT: obj::As = 6244
 
-export const ACLTS = 6246
+export const ACLI: obj::As = 6245
 
-export const ACLWB = 6247
+export const ACLTS: obj::As = 6246
 
-export const ACMC = 6248
+export const ACLWB: obj::As = 6247
 
-export const ACMOVLCC = 6249
+export const ACMC: obj::As = 6248
 
-export const ACMOVLCS = 6250
+export const ACMOVLCC: obj::As = 6249
 
-export const ACMOVLEQ = 6251
+export const ACMOVLCS: obj::As = 6250
 
-export const ACMOVLGE = 6252
+export const ACMOVLEQ: obj::As = 6251
 
-export const ACMOVLGT = 6253
+export const ACMOVLGE: obj::As = 6252
 
-export const ACMOVLHI = 6254
+export const ACMOVLGT: obj::As = 6253
 
-export const ACMOVLLE = 6255
+export const ACMOVLHI: obj::As = 6254
 
-export const ACMOVLLS = 6256
+export const ACMOVLLE: obj::As = 6255
 
-export const ACMOVLLT = 6257
+export const ACMOVLLS: obj::As = 6256
 
-export const ACMOVLMI = 6258
+export const ACMOVLLT: obj::As = 6257
 
-export const ACMOVLNE = 6259
+export const ACMOVLMI: obj::As = 6258
 
-export const ACMOVLOC = 6260
+export const ACMOVLNE: obj::As = 6259
 
-export const ACMOVLOS = 6261
+export const ACMOVLOC: obj::As = 6260
 
-export const ACMOVLPC = 6262
+export const ACMOVLOS: obj::As = 6261
 
-export const ACMOVLPL = 6263
+export const ACMOVLPC: obj::As = 6262
 
-export const ACMOVLPS = 6264
+export const ACMOVLPL: obj::As = 6263
 
-export const ACMOVQCC = 6265
+export const ACMOVLPS: obj::As = 6264
 
-export const ACMOVQCS = 6266
+export const ACMOVQCC: obj::As = 6265
 
-export const ACMOVQEQ = 6267
+export const ACMOVQCS: obj::As = 6266
 
-export const ACMOVQGE = 6268
+export const ACMOVQEQ: obj::As = 6267
 
-export const ACMOVQGT = 6269
+export const ACMOVQGE: obj::As = 6268
 
-export const ACMOVQHI = 6270
+export const ACMOVQGT: obj::As = 6269
 
-export const ACMOVQLE = 6271
+export const ACMOVQHI: obj::As = 6270
 
-export const ACMOVQLS = 6272
+export const ACMOVQLE: obj::As = 6271
 
-export const ACMOVQLT = 6273
+export const ACMOVQLS: obj::As = 6272
 
-export const ACMOVQMI = 6274
+export const ACMOVQLT: obj::As = 6273
 
-export const ACMOVQNE = 6275
+export const ACMOVQMI: obj::As = 6274
 
-export const ACMOVQOC = 6276
+export const ACMOVQNE: obj::As = 6275
 
-export const ACMOVQOS = 6277
+export const ACMOVQOC: obj::As = 6276
 
-export const ACMOVQPC = 6278
+export const ACMOVQOS: obj::As = 6277
 
-export const ACMOVQPL = 6279
+export const ACMOVQPC: obj::As = 6278
 
-export const ACMOVQPS = 6280
+export const ACMOVQPL: obj::As = 6279
 
-export const ACMOVWCC = 6281
+export const ACMOVQPS: obj::As = 6280
 
-export const ACMOVWCS = 6282
+export const ACMOVWCC: obj::As = 6281
 
-export const ACMOVWEQ = 6283
+export const ACMOVWCS: obj::As = 6282
 
-export const ACMOVWGE = 6284
+export const ACMOVWEQ: obj::As = 6283
 
-export const ACMOVWGT = 6285
+export const ACMOVWGE: obj::As = 6284
 
-export const ACMOVWHI = 6286
+export const ACMOVWGT: obj::As = 6285
 
-export const ACMOVWLE = 6287
+export const ACMOVWHI: obj::As = 6286
 
-export const ACMOVWLS = 6288
+export const ACMOVWLE: obj::As = 6287
 
-export const ACMOVWLT = 6289
+export const ACMOVWLS: obj::As = 6288
 
-export const ACMOVWMI = 6290
+export const ACMOVWLT: obj::As = 6289
 
-export const ACMOVWNE = 6291
+export const ACMOVWMI: obj::As = 6290
 
-export const ACMOVWOC = 6292
+export const ACMOVWNE: obj::As = 6291
 
-export const ACMOVWOS = 6293
+export const ACMOVWOC: obj::As = 6292
 
-export const ACMOVWPC = 6294
+export const ACMOVWOS: obj::As = 6293
 
-export const ACMOVWPL = 6295
+export const ACMOVWPC: obj::As = 6294
 
-export const ACMOVWPS = 6296
+export const ACMOVWPL: obj::As = 6295
 
-export const ACMPB = 6297
+export const ACMOVWPS: obj::As = 6296
 
-export const ACMPL = 6298
+export const ACMPB: obj::As = 6297
 
-export const ACMPPD = 6299
+export const ACMPL: obj::As = 6298
 
-export const ACMPPS = 6300
+export const ACMPPD: obj::As = 6299
 
-export const ACMPQ = 6301
+export const ACMPPS: obj::As = 6300
 
-export const ACMPSB = 6302
+export const ACMPQ: obj::As = 6301
 
-export const ACMPSD = 6303
+export const ACMPSB: obj::As = 6302
 
-export const ACMPSL = 6304
+export const ACMPSD: obj::As = 6303
 
-export const ACMPSQ = 6305
+export const ACMPSL: obj::As = 6304
 
-export const ACMPSS = 6306
+export const ACMPSQ: obj::As = 6305
 
-export const ACMPSW = 6307
+export const ACMPSS: obj::As = 6306
 
-export const ACMPW = 6308
+export const ACMPSW: obj::As = 6307
 
-export const ACMPXCHG16_B = 6309
+export const ACMPW: obj::As = 6308
 
-export const ACMPXCHG8_B = 6310
+export const ACMPXCHG16_B: obj::As = 6309
 
-export const ACMPXCHGB = 6311
+export const ACMPXCHG8_B: obj::As = 6310
 
-export const ACMPXCHGL = 6312
+export const ACMPXCHGB: obj::As = 6311
 
-export const ACMPXCHGQ = 6313
+export const ACMPXCHGL: obj::As = 6312
 
-export const ACMPXCHGW = 6314
+export const ACMPXCHGQ: obj::As = 6313
 
-export const ACOMISD = 6315
+export const ACMPXCHGW: obj::As = 6314
 
-export const ACOMISS = 6316
+export const ACOMISD: obj::As = 6315
 
-export const ACPUID = 6317
+export const ACOMISS: obj::As = 6316
 
-export const ACQO = 6318
+export const ACPUID: obj::As = 6317
 
-export const ACRC32_B = 6319
+export const ACQO: obj::As = 6318
 
-export const ACRC32_L = 6320
+export const ACRC32_B: obj::As = 6319
 
-export const ACRC32_Q = 6321
+export const ACRC32_L: obj::As = 6320
 
-export const ACRC32_W = 6322
+export const ACRC32_Q: obj::As = 6321
 
-export const ACVTPD2_PL = 6323
+export const ACRC32_W: obj::As = 6322
 
-export const ACVTPD2_PS = 6324
+export const ACVTPD2_PL: obj::As = 6323
 
-export const ACVTPL2_PD = 6325
+export const ACVTPD2_PS: obj::As = 6324
 
-export const ACVTPL2_PS = 6326
+export const ACVTPL2_PD: obj::As = 6325
 
-export const ACVTPS2_PD = 6327
+export const ACVTPL2_PS: obj::As = 6326
 
-export const ACVTPS2_PL = 6328
+export const ACVTPS2_PD: obj::As = 6327
 
-export const ACVTSD2_SL = 6329
+export const ACVTPS2_PL: obj::As = 6328
 
-export const ACVTSD2_SQ = 6330
+export const ACVTSD2_SL: obj::As = 6329
 
-export const ACVTSD2_SS = 6331
+export const ACVTSD2_SQ: obj::As = 6330
 
-export const ACVTSL2_SD = 6332
+export const ACVTSD2_SS: obj::As = 6331
 
-export const ACVTSL2_SS = 6333
+export const ACVTSL2_SD: obj::As = 6332
 
-export const ACVTSQ2_SD = 6334
+export const ACVTSL2_SS: obj::As = 6333
 
-export const ACVTSQ2_SS = 6335
+export const ACVTSQ2_SD: obj::As = 6334
 
-export const ACVTSS2_SD = 6336
+export const ACVTSQ2_SS: obj::As = 6335
 
-export const ACVTSS2_SL = 6337
+export const ACVTSS2_SD: obj::As = 6336
 
-export const ACVTSS2_SQ = 6338
+export const ACVTSS2_SL: obj::As = 6337
 
-export const ACVTTPD2_PL = 6339
+export const ACVTSS2_SQ: obj::As = 6338
 
-export const ACVTTPS2_PL = 6340
+export const ACVTTPD2_PL: obj::As = 6339
 
-export const ACVTTSD2_SL = 6341
+export const ACVTTPS2_PL: obj::As = 6340
 
-export const ACVTTSD2_SQ = 6342
+export const ACVTTSD2_SL: obj::As = 6341
 
-export const ACVTTSS2_SL = 6343
+export const ACVTTSD2_SQ: obj::As = 6342
 
-export const ACVTTSS2_SQ = 6344
+export const ACVTTSS2_SL: obj::As = 6343
 
-export const ACWD = 6345
+export const ACVTTSS2_SQ: obj::As = 6344
 
-export const ACWDE = 6346
+export const ACWD: obj::As = 6345
 
-export const ADAA = 6347
+export const ACWDE: obj::As = 6346
 
-export const ADAS = 6348
+export const ADAA: obj::As = 6347
 
-export const ADECB = 6349
+export const ADAS: obj::As = 6348
 
-export const ADECL = 6350
+export const ADECB: obj::As = 6349
 
-export const ADECQ = 6351
+export const ADECL: obj::As = 6350
 
-export const ADECW = 6352
+export const ADECQ: obj::As = 6351
 
-export const ADIVB = 6353
+export const ADECW: obj::As = 6352
 
-export const ADIVL = 6354
+export const ADIVB: obj::As = 6353
 
-export const ADIVPD = 6355
+export const ADIVL: obj::As = 6354
 
-export const ADIVPS = 6356
+export const ADIVPD: obj::As = 6355
 
-export const ADIVQ = 6357
+export const ADIVPS: obj::As = 6356
 
-export const ADIVSD = 6358
+export const ADIVQ: obj::As = 6357
 
-export const ADIVSS = 6359
+export const ADIVSD: obj::As = 6358
 
-export const ADIVW = 6360
+export const ADIVSS: obj::As = 6359
 
-export const ADPPD = 6361
+export const ADIVW: obj::As = 6360
 
-export const ADPPS = 6362
+export const ADPPD: obj::As = 6361
 
-export const AEMMS = 6363
+export const ADPPS: obj::As = 6362
 
-export const AENDBR64 = 6364
+export const AEMMS: obj::As = 6363
 
-export const AENTER = 6365
+export const AENDBR64: obj::As = 6364
 
-export const AEXTRACTPS = 6366
+export const AENTER: obj::As = 6365
 
-export const AF2_XM1 = 6367
+export const AEXTRACTPS: obj::As = 6366
 
-export const AFABS = 6368
+export const AF2_XM1: obj::As = 6367
 
-export const AFADDD = 6369
+export const AFABS: obj::As = 6368
 
-export const AFADDDP = 6370
+export const AFADDD: obj::As = 6369
 
-export const AFADDF = 6371
+export const AFADDDP: obj::As = 6370
 
-export const AFADDL = 6372
+export const AFADDF: obj::As = 6371
 
-export const AFADDW = 6373
+export const AFADDL: obj::As = 6372
 
-export const AFBLD = 6374
+export const AFADDW: obj::As = 6373
 
-export const AFBSTP = 6375
+export const AFBLD: obj::As = 6374
 
-export const AFCHS = 6376
+export const AFBSTP: obj::As = 6375
 
-export const AFCLEX = 6377
+export const AFCHS: obj::As = 6376
 
-export const AFCMOVB = 6378
+export const AFCLEX: obj::As = 6377
 
-export const AFCMOVBE = 6379
+export const AFCMOVB: obj::As = 6378
 
-export const AFCMOVCC = 6380
+export const AFCMOVBE: obj::As = 6379
 
-export const AFCMOVCS = 6381
+export const AFCMOVCC: obj::As = 6380
 
-export const AFCMOVE = 6382
+export const AFCMOVCS: obj::As = 6381
 
-export const AFCMOVEQ = 6383
+export const AFCMOVE: obj::As = 6382
 
-export const AFCMOVHI = 6384
+export const AFCMOVEQ: obj::As = 6383
 
-export const AFCMOVLS = 6385
+export const AFCMOVHI: obj::As = 6384
 
-export const AFCMOVNB = 6386
+export const AFCMOVLS: obj::As = 6385
 
-export const AFCMOVNBE = 6387
+export const AFCMOVNB: obj::As = 6386
 
-export const AFCMOVNE = 6388
+export const AFCMOVNBE: obj::As = 6387
 
-export const AFCMOVNU = 6389
+export const AFCMOVNE: obj::As = 6388
 
-export const AFCMOVU = 6390
+export const AFCMOVNU: obj::As = 6389
 
-export const AFCMOVUN = 6391
+export const AFCMOVU: obj::As = 6390
 
-export const AFCOMD = 6392
+export const AFCMOVUN: obj::As = 6391
 
-export const AFCOMDP = 6393
+export const AFCOMD: obj::As = 6392
 
-export const AFCOMDPP = 6394
+export const AFCOMDP: obj::As = 6393
 
-export const AFCOMF = 6395
+export const AFCOMDPP: obj::As = 6394
 
-export const AFCOMFP = 6396
+export const AFCOMF: obj::As = 6395
 
-export const AFCOMI = 6397
+export const AFCOMFP: obj::As = 6396
 
-export const AFCOMIP = 6398
+export const AFCOMI: obj::As = 6397
 
-export const AFCOML = 6399
+export const AFCOMIP: obj::As = 6398
 
-export const AFCOMLP = 6400
+export const AFCOML: obj::As = 6399
 
-export const AFCOMW = 6401
+export const AFCOMLP: obj::As = 6400
 
-export const AFCOMWP = 6402
+export const AFCOMW: obj::As = 6401
 
-export const AFCOS = 6403
+export const AFCOMWP: obj::As = 6402
 
-export const AFDECSTP = 6404
+export const AFCOS: obj::As = 6403
 
-export const AFDIVD = 6405
+export const AFDECSTP: obj::As = 6404
 
-export const AFDIVDP = 6406
+export const AFDIVD: obj::As = 6405
 
-export const AFDIVF = 6407
+export const AFDIVDP: obj::As = 6406
 
-export const AFDIVL = 6408
+export const AFDIVF: obj::As = 6407
 
-export const AFDIVRD = 6409
+export const AFDIVL: obj::As = 6408
 
-export const AFDIVRDP = 6410
+export const AFDIVRD: obj::As = 6409
 
-export const AFDIVRF = 6411
+export const AFDIVRDP: obj::As = 6410
 
-export const AFDIVRL = 6412
+export const AFDIVRF: obj::As = 6411
 
-export const AFDIVRW = 6413
+export const AFDIVRL: obj::As = 6412
 
-export const AFDIVW = 6414
+export const AFDIVRW: obj::As = 6413
 
-export const AFFREE = 6415
+export const AFDIVW: obj::As = 6414
 
-export const AFINCSTP = 6416
+export const AFFREE: obj::As = 6415
 
-export const AFINIT = 6417
+export const AFINCSTP: obj::As = 6416
 
-export const AFLD1 = 6418
+export const AFINIT: obj::As = 6417
 
-export const AFLDCW = 6419
+export const AFLD1: obj::As = 6418
 
-export const AFLDENV = 6420
+export const AFLDCW: obj::As = 6419
 
-export const AFLDL2_E = 6421
+export const AFLDENV: obj::As = 6420
 
-export const AFLDL2_T = 6422
+export const AFLDL2_E: obj::As = 6421
 
-export const AFLDLG2 = 6423
+export const AFLDL2_T: obj::As = 6422
 
-export const AFLDLN2 = 6424
+export const AFLDLG2: obj::As = 6423
 
-export const AFLDPI = 6425
+export const AFLDLN2: obj::As = 6424
 
-export const AFLDZ = 6426
+export const AFLDPI: obj::As = 6425
 
-export const AFMOVB = 6427
+export const AFLDZ: obj::As = 6426
 
-export const AFMOVBP = 6428
+export const AFMOVB: obj::As = 6427
 
-export const AFMOVD = 6429
+export const AFMOVBP: obj::As = 6428
 
-export const AFMOVDP = 6430
+export const AFMOVD: obj::As = 6429
 
-export const AFMOVF = 6431
+export const AFMOVDP: obj::As = 6430
 
-export const AFMOVFP = 6432
+export const AFMOVF: obj::As = 6431
 
-export const AFMOVL = 6433
+export const AFMOVFP: obj::As = 6432
 
-export const AFMOVLP = 6434
+export const AFMOVL: obj::As = 6433
 
-export const AFMOVV = 6435
+export const AFMOVLP: obj::As = 6434
 
-export const AFMOVVP = 6436
+export const AFMOVV: obj::As = 6435
 
-export const AFMOVW = 6437
+export const AFMOVVP: obj::As = 6436
 
-export const AFMOVWP = 6438
+export const AFMOVW: obj::As = 6437
 
-export const AFMOVX = 6439
+export const AFMOVWP: obj::As = 6438
 
-export const AFMOVXP = 6440
+export const AFMOVX: obj::As = 6439
 
-export const AFMULD = 6441
+export const AFMOVXP: obj::As = 6440
 
-export const AFMULDP = 6442
+export const AFMULD: obj::As = 6441
 
-export const AFMULF = 6443
+export const AFMULDP: obj::As = 6442
 
-export const AFMULL = 6444
+export const AFMULF: obj::As = 6443
 
-export const AFMULW = 6445
+export const AFMULL: obj::As = 6444
 
-export const AFNOP = 6446
+export const AFMULW: obj::As = 6445
 
-export const AFPATAN = 6447
+export const AFNOP: obj::As = 6446
 
-export const AFPREM = 6448
+export const AFPATAN: obj::As = 6447
 
-export const AFPREM1 = 6449
+export const AFPREM: obj::As = 6448
 
-export const AFPTAN = 6450
+export const AFPREM1: obj::As = 6449
 
-export const AFRNDINT = 6451
+export const AFPTAN: obj::As = 6450
 
-export const AFRSTOR = 6452
+export const AFRNDINT: obj::As = 6451
 
-export const AFSAVE = 6453
+export const AFRSTOR: obj::As = 6452
 
-export const AFSCALE = 6454
+export const AFSAVE: obj::As = 6453
 
-export const AFSIN = 6455
+export const AFSCALE: obj::As = 6454
 
-export const AFSINCOS = 6456
+export const AFSIN: obj::As = 6455
 
-export const AFSQRT = 6457
+export const AFSINCOS: obj::As = 6456
 
-export const AFSTCW = 6458
+export const AFSQRT: obj::As = 6457
 
-export const AFSTENV = 6459
+export const AFSTCW: obj::As = 6458
 
-export const AFSTSW = 6460
+export const AFSTENV: obj::As = 6459
 
-export const AFSUBD = 6461
+export const AFSTSW: obj::As = 6460
 
-export const AFSUBDP = 6462
+export const AFSUBD: obj::As = 6461
 
-export const AFSUBF = 6463
+export const AFSUBDP: obj::As = 6462
 
-export const AFSUBL = 6464
+export const AFSUBF: obj::As = 6463
 
-export const AFSUBRD = 6465
+export const AFSUBL: obj::As = 6464
 
-export const AFSUBRDP = 6466
+export const AFSUBRD: obj::As = 6465
 
-export const AFSUBRF = 6467
+export const AFSUBRDP: obj::As = 6466
 
-export const AFSUBRL = 6468
+export const AFSUBRF: obj::As = 6467
 
-export const AFSUBRW = 6469
+export const AFSUBRL: obj::As = 6468
 
-export const AFSUBW = 6470
+export const AFSUBRW: obj::As = 6469
 
-export const AFTST = 6471
+export const AFSUBW: obj::As = 6470
 
-export const AFUCOM = 6472
+export const AFTST: obj::As = 6471
 
-export const AFUCOMI = 6473
+export const AFUCOM: obj::As = 6472
 
-export const AFUCOMIP = 6474
+export const AFUCOMI: obj::As = 6473
 
-export const AFUCOMP = 6475
+export const AFUCOMIP: obj::As = 6474
 
-export const AFUCOMPP = 6476
+export const AFUCOMP: obj::As = 6475
 
-export const AFXAM = 6477
+export const AFUCOMPP: obj::As = 6476
 
-export const AFXCHD = 6478
+export const AFXAM: obj::As = 6477
 
-export const AFXRSTOR = 6479
+export const AFXCHD: obj::As = 6478
 
-export const AFXRSTOR64 = 6480
+export const AFXRSTOR: obj::As = 6479
 
-export const AFXSAVE = 6481
+export const AFXRSTOR64: obj::As = 6480
 
-export const AFXSAVE64 = 6482
+export const AFXSAVE: obj::As = 6481
 
-export const AFXTRACT = 6483
+export const AFXSAVE64: obj::As = 6482
 
-export const AFYL2_X = 6484
+export const AFXTRACT: obj::As = 6483
 
-export const AFYL2_XP1 = 6485
+export const AFYL2_X: obj::As = 6484
 
-export const AHADDPD = 6486
+export const AFYL2_XP1: obj::As = 6485
 
-export const AHADDPS = 6487
+export const AHADDPD: obj::As = 6486
 
-export const AHLT = 6488
+export const AHADDPS: obj::As = 6487
 
-export const AHSUBPD = 6489
+export const AHLT: obj::As = 6488
 
-export const AHSUBPS = 6490
+export const AHSUBPD: obj::As = 6489
 
-export const AICEBP = 6491
+export const AHSUBPS: obj::As = 6490
 
-export const AIDIVB = 6492
+export const AICEBP: obj::As = 6491
 
-export const AIDIVL = 6493
+export const AIDIVB: obj::As = 6492
 
-export const AIDIVQ = 6494
+export const AIDIVL: obj::As = 6493
 
-export const AIDIVW = 6495
+export const AIDIVQ: obj::As = 6494
 
-export const AIMUL3_L = 6496
+export const AIDIVW: obj::As = 6495
 
-export const AIMUL3_Q = 6497
+export const AIMUL3_L: obj::As = 6496
 
-export const AIMUL3_W = 6498
+export const AIMUL3_Q: obj::As = 6497
 
-export const AIMULB = 6499
+export const AIMUL3_W: obj::As = 6498
 
-export const AIMULL = 6500
+export const AIMULB: obj::As = 6499
 
-export const AIMULQ = 6501
+export const AIMULL: obj::As = 6500
 
-export const AIMULW = 6502
+export const AIMULQ: obj::As = 6501
 
-export const AINB = 6503
+export const AIMULW: obj::As = 6502
 
-export const AINCB = 6504
+export const AINB: obj::As = 6503
 
-export const AINCL = 6505
+export const AINCB: obj::As = 6504
 
-export const AINCQ = 6506
+export const AINCL: obj::As = 6505
 
-export const AINCW = 6507
+export const AINCQ: obj::As = 6506
 
-export const AINL = 6508
+export const AINCW: obj::As = 6507
 
-export const AINSB = 6509
+export const AINL: obj::As = 6508
 
-export const AINSERTPS = 6510
+export const AINSB: obj::As = 6509
 
-export const AINSL = 6511
+export const AINSERTPS: obj::As = 6510
 
-export const AINSW = 6512
+export const AINSL: obj::As = 6511
 
-export const AINT = 6513
+export const AINSW: obj::As = 6512
 
-export const AINTO = 6514
+export const AINT: obj::As = 6513
 
-export const AINVD = 6515
+export const AINTO: obj::As = 6514
 
-export const AINVLPG = 6516
+export const AINVD: obj::As = 6515
 
-export const AINVPCID = 6517
+export const AINVLPG: obj::As = 6516
 
-export const AINW = 6518
+export const AINVPCID: obj::As = 6517
 
-export const AIRETL = 6519
+export const AINW: obj::As = 6518
 
-export const AIRETQ = 6520
+export const AIRETL: obj::As = 6519
 
-export const AIRETW = 6521
+export const AIRETQ: obj::As = 6520
 
-export const AJCC = 6522
+export const AIRETW: obj::As = 6521
 
-export const AJCS = 6523
+export const AJCC: obj::As = 6522
 
-export const AJCXZL = 6524
+export const AJCS: obj::As = 6523
 
-export const AJCXZQ = 6525
+export const AJCXZL: obj::As = 6524
 
-export const AJCXZW = 6526
+export const AJCXZQ: obj::As = 6525
 
-export const AJEQ = 6527
+export const AJCXZW: obj::As = 6526
 
-export const AJGE = 6528
+export const AJEQ: obj::As = 6527
 
-export const AJGT = 6529
+export const AJGE: obj::As = 6528
 
-export const AJHI = 6530
+export const AJGT: obj::As = 6529
 
-export const AJLE = 6531
+export const AJHI: obj::As = 6530
 
-export const AJLS = 6532
+export const AJLE: obj::As = 6531
 
-export const AJLT = 6533
+export const AJLS: obj::As = 6532
 
-export const AJMI = 6534
+export const AJLT: obj::As = 6533
 
-export const AJNE = 6535
+export const AJMI: obj::As = 6534
 
-export const AJOC = 6536
+export const AJNE: obj::As = 6535
 
-export const AJOS = 6537
+export const AJOC: obj::As = 6536
 
-export const AJPC = 6538
+export const AJOS: obj::As = 6537
 
-export const AJPL = 6539
+export const AJPC: obj::As = 6538
 
-export const AJPS = 6540
+export const AJPL: obj::As = 6539
 
-export const AKADDB = 6541
+export const AJPS: obj::As = 6540
 
-export const AKADDD = 6542
+export const AKADDB: obj::As = 6541
 
-export const AKADDQ = 6543
+export const AKADDD: obj::As = 6542
 
-export const AKADDW = 6544
+export const AKADDQ: obj::As = 6543
 
-export const AKANDB = 6545
+export const AKADDW: obj::As = 6544
 
-export const AKANDD = 6546
+export const AKANDB: obj::As = 6545
 
-export const AKANDNB = 6547
+export const AKANDD: obj::As = 6546
 
-export const AKANDND = 6548
+export const AKANDNB: obj::As = 6547
 
-export const AKANDNQ = 6549
+export const AKANDND: obj::As = 6548
 
-export const AKANDNW = 6550
+export const AKANDNQ: obj::As = 6549
 
-export const AKANDQ = 6551
+export const AKANDNW: obj::As = 6550
 
-export const AKANDW = 6552
+export const AKANDQ: obj::As = 6551
 
-export const AKMOVB = 6553
+export const AKANDW: obj::As = 6552
 
-export const AKMOVD = 6554
+export const AKMOVB: obj::As = 6553
 
-export const AKMOVQ = 6555
+export const AKMOVD: obj::As = 6554
 
-export const AKMOVW = 6556
+export const AKMOVQ: obj::As = 6555
 
-export const AKNOTB = 6557
+export const AKMOVW: obj::As = 6556
 
-export const AKNOTD = 6558
+export const AKNOTB: obj::As = 6557
 
-export const AKNOTQ = 6559
+export const AKNOTD: obj::As = 6558
 
-export const AKNOTW = 6560
+export const AKNOTQ: obj::As = 6559
 
-export const AKORB = 6561
+export const AKNOTW: obj::As = 6560
 
-export const AKORD = 6562
+export const AKORB: obj::As = 6561
 
-export const AKORQ = 6563
+export const AKORD: obj::As = 6562
 
-export const AKORTESTB = 6564
+export const AKORQ: obj::As = 6563
 
-export const AKORTESTD = 6565
+export const AKORTESTB: obj::As = 6564
 
-export const AKORTESTQ = 6566
+export const AKORTESTD: obj::As = 6565
 
-export const AKORTESTW = 6567
+export const AKORTESTQ: obj::As = 6566
 
-export const AKORW = 6568
+export const AKORTESTW: obj::As = 6567
 
-export const AKSHIFTLB = 6569
+export const AKORW: obj::As = 6568
 
-export const AKSHIFTLD = 6570
+export const AKSHIFTLB: obj::As = 6569
 
-export const AKSHIFTLQ = 6571
+export const AKSHIFTLD: obj::As = 6570
 
-export const AKSHIFTLW = 6572
+export const AKSHIFTLQ: obj::As = 6571
 
-export const AKSHIFTRB = 6573
+export const AKSHIFTLW: obj::As = 6572
 
-export const AKSHIFTRD = 6574
+export const AKSHIFTRB: obj::As = 6573
 
-export const AKSHIFTRQ = 6575
+export const AKSHIFTRD: obj::As = 6574
 
-export const AKSHIFTRW = 6576
+export const AKSHIFTRQ: obj::As = 6575
 
-export const AKTESTB = 6577
+export const AKSHIFTRW: obj::As = 6576
 
-export const AKTESTD = 6578
+export const AKTESTB: obj::As = 6577
 
-export const AKTESTQ = 6579
+export const AKTESTD: obj::As = 6578
 
-export const AKTESTW = 6580
+export const AKTESTQ: obj::As = 6579
 
-export const AKUNPCKBW = 6581
+export const AKTESTW: obj::As = 6580
 
-export const AKUNPCKDQ = 6582
+export const AKUNPCKBW: obj::As = 6581
 
-export const AKUNPCKWD = 6583
+export const AKUNPCKDQ: obj::As = 6582
 
-export const AKXNORB = 6584
+export const AKUNPCKWD: obj::As = 6583
 
-export const AKXNORD = 6585
+export const AKXNORB: obj::As = 6584
 
-export const AKXNORQ = 6586
+export const AKXNORD: obj::As = 6585
 
-export const AKXNORW = 6587
+export const AKXNORQ: obj::As = 6586
 
-export const AKXORB = 6588
+export const AKXNORW: obj::As = 6587
 
-export const AKXORD = 6589
+export const AKXORB: obj::As = 6588
 
-export const AKXORQ = 6590
+export const AKXORD: obj::As = 6589
 
-export const AKXORW = 6591
+export const AKXORQ: obj::As = 6590
 
-export const ALAHF = 6592
+export const AKXORW: obj::As = 6591
 
-export const ALARL = 6593
+export const ALAHF: obj::As = 6592
 
-export const ALARQ = 6594
+export const ALARL: obj::As = 6593
 
-export const ALARW = 6595
+export const ALARQ: obj::As = 6594
 
-export const ALDDQU = 6596
+export const ALARW: obj::As = 6595
 
-export const ALDMXCSR = 6597
+export const ALDDQU: obj::As = 6596
 
-export const ALEAL = 6598
+export const ALDMXCSR: obj::As = 6597
 
-export const ALEAQ = 6599
+export const ALEAL: obj::As = 6598
 
-export const ALEAVEL = 6600
+export const ALEAQ: obj::As = 6599
 
-export const ALEAVEQ = 6601
+export const ALEAVEL: obj::As = 6600
 
-export const ALEAVEW = 6602
+export const ALEAVEQ: obj::As = 6601
 
-export const ALEAW = 6603
+export const ALEAVEW: obj::As = 6602
 
-export const ALFENCE = 6604
+export const ALEAW: obj::As = 6603
 
-export const ALFSL = 6605
+export const ALFENCE: obj::As = 6604
 
-export const ALFSQ = 6606
+export const ALFSL: obj::As = 6605
 
-export const ALFSW = 6607
+export const ALFSQ: obj::As = 6606
 
-export const ALGDT = 6608
+export const ALFSW: obj::As = 6607
 
-export const ALGSL = 6609
+export const ALGDT: obj::As = 6608
 
-export const ALGSQ = 6610
+export const ALGSL: obj::As = 6609
 
-export const ALGSW = 6611
+export const ALGSQ: obj::As = 6610
 
-export const ALIDT = 6612
+export const ALGSW: obj::As = 6611
 
-export const ALLDT = 6613
+export const ALIDT: obj::As = 6612
 
-export const ALMSW = 6614
+export const ALLDT: obj::As = 6613
 
-export const ALOCK = 6615
+export const ALMSW: obj::As = 6614
 
-export const ALODSB = 6616
+export const ALOCK: obj::As = 6615
 
-export const ALODSL = 6617
+export const ALODSB: obj::As = 6616
 
-export const ALODSQ = 6618
+export const ALODSL: obj::As = 6617
 
-export const ALODSW = 6619
+export const ALODSQ: obj::As = 6618
 
-export const ALONG = 6620
+export const ALODSW: obj::As = 6619
 
-export const ALOOP = 6621
+export const ALONG: obj::As = 6620
 
-export const ALOOPEQ = 6622
+export const ALOOP: obj::As = 6621
 
-export const ALOOPNE = 6623
+export const ALOOPEQ: obj::As = 6622
 
-export const ALSLL = 6624
+export const ALOOPNE: obj::As = 6623
 
-export const ALSLQ = 6625
+export const ALSLL: obj::As = 6624
 
-export const ALSLW = 6626
+export const ALSLQ: obj::As = 6625
 
-export const ALSSL = 6627
+export const ALSLW: obj::As = 6626
 
-export const ALSSQ = 6628
+export const ALSSL: obj::As = 6627
 
-export const ALSSW = 6629
+export const ALSSQ: obj::As = 6628
 
-export const ALTR = 6630
+export const ALSSW: obj::As = 6629
 
-export const ALZCNTL = 6631
+export const ALTR: obj::As = 6630
 
-export const ALZCNTQ = 6632
+export const ALZCNTL: obj::As = 6631
 
-export const ALZCNTW = 6633
+export const ALZCNTQ: obj::As = 6632
 
-export const AMASKMOVOU = 6634
+export const ALZCNTW: obj::As = 6633
 
-export const AMASKMOVQ = 6635
+export const AMASKMOVOU: obj::As = 6634
 
-export const AMAXPD = 6636
+export const AMASKMOVQ: obj::As = 6635
 
-export const AMAXPS = 6637
+export const AMAXPD: obj::As = 6636
 
-export const AMAXSD = 6638
+export const AMAXPS: obj::As = 6637
 
-export const AMAXSS = 6639
+export const AMAXSD: obj::As = 6638
 
-export const AMFENCE = 6640
+export const AMAXSS: obj::As = 6639
 
-export const AMINPD = 6641
+export const AMFENCE: obj::As = 6640
 
-export const AMINPS = 6642
+export const AMINPD: obj::As = 6641
 
-export const AMINSD = 6643
+export const AMINPS: obj::As = 6642
 
-export const AMINSS = 6644
+export const AMINSD: obj::As = 6643
 
-export const AMONITOR = 6645
+export const AMINSS: obj::As = 6644
 
-export const AMOVAPD = 6646
+export const AMONITOR: obj::As = 6645
 
-export const AMOVAPS = 6647
+export const AMOVAPD: obj::As = 6646
 
-export const AMOVB = 6648
+export const AMOVAPS: obj::As = 6647
 
-export const AMOVBEL = 6649
+export const AMOVB: obj::As = 6648
 
-export const AMOVBEQ = 6650
+export const AMOVBEL: obj::As = 6649
 
-export const AMOVBEW = 6651
+export const AMOVBEQ: obj::As = 6650
 
-export const AMOVBLSX = 6652
+export const AMOVBEW: obj::As = 6651
 
-export const AMOVBLZX = 6653
+export const AMOVBLSX: obj::As = 6652
 
-export const AMOVBQSX = 6654
+export const AMOVBLZX: obj::As = 6653
 
-export const AMOVBQZX = 6655
+export const AMOVBQSX: obj::As = 6654
 
-export const AMOVBWSX = 6656
+export const AMOVBQZX: obj::As = 6655
 
-export const AMOVBWZX = 6657
+export const AMOVBWSX: obj::As = 6656
 
-export const AMOVDDUP = 6658
+export const AMOVBWZX: obj::As = 6657
 
-export const AMOVHLPS = 6659
+export const AMOVDDUP: obj::As = 6658
 
-export const AMOVHPD = 6660
+export const AMOVHLPS: obj::As = 6659
 
-export const AMOVHPS = 6661
+export const AMOVHPD: obj::As = 6660
 
-export const AMOVL = 6662
+export const AMOVHPS: obj::As = 6661
 
-export const AMOVLHPS = 6663
+export const AMOVL: obj::As = 6662
 
-export const AMOVLPD = 6664
+export const AMOVLHPS: obj::As = 6663
 
-export const AMOVLPS = 6665
+export const AMOVLPD: obj::As = 6664
 
-export const AMOVLQSX = 6666
+export const AMOVLPS: obj::As = 6665
 
-export const AMOVLQZX = 6667
+export const AMOVLQSX: obj::As = 6666
 
-export const AMOVMSKPD = 6668
+export const AMOVLQZX: obj::As = 6667
 
-export const AMOVMSKPS = 6669
+export const AMOVMSKPD: obj::As = 6668
 
-export const AMOVNTDQA = 6670
+export const AMOVMSKPS: obj::As = 6669
 
-export const AMOVNTIL = 6671
+export const AMOVNTDQA: obj::As = 6670
 
-export const AMOVNTIQ = 6672
+export const AMOVNTIL: obj::As = 6671
 
-export const AMOVNTO = 6673
+export const AMOVNTIQ: obj::As = 6672
 
-export const AMOVNTPD = 6674
+export const AMOVNTO: obj::As = 6673
 
-export const AMOVNTPS = 6675
+export const AMOVNTPD: obj::As = 6674
 
-export const AMOVNTQ = 6676
+export const AMOVNTPS: obj::As = 6675
 
-export const AMOVO = 6677
+export const AMOVNTQ: obj::As = 6676
 
-export const AMOVOU = 6678
+export const AMOVO: obj::As = 6677
 
-export const AMOVQ = 6679
+export const AMOVOU: obj::As = 6678
 
-export const AMOVQL = 6680
+export const AMOVQ: obj::As = 6679
 
-export const AMOVQOZX = 6681
+export const AMOVQL: obj::As = 6680
 
-export const AMOVSB = 6682
+export const AMOVQOZX: obj::As = 6681
 
-export const AMOVSD = 6683
+export const AMOVSB: obj::As = 6682
 
-export const AMOVSHDUP = 6684
+export const AMOVSD: obj::As = 6683
 
-export const AMOVSL = 6685
+export const AMOVSHDUP: obj::As = 6684
 
-export const AMOVSLDUP = 6686
+export const AMOVSL: obj::As = 6685
 
-export const AMOVSQ = 6687
+export const AMOVSLDUP: obj::As = 6686
 
-export const AMOVSS = 6688
+export const AMOVSQ: obj::As = 6687
 
-export const AMOVSW = 6689
+export const AMOVSS: obj::As = 6688
 
-export const AMOVSWW = 6690
+export const AMOVSW: obj::As = 6689
 
-export const AMOVUPD = 6691
+export const AMOVSWW: obj::As = 6690
 
-export const AMOVUPS = 6692
+export const AMOVUPD: obj::As = 6691
 
-export const AMOVW = 6693
+export const AMOVUPS: obj::As = 6692
 
-export const AMOVWLSX = 6694
+export const AMOVW: obj::As = 6693
 
-export const AMOVWLZX = 6695
+export const AMOVWLSX: obj::As = 6694
 
-export const AMOVWQSX = 6696
+export const AMOVWLZX: obj::As = 6695
 
-export const AMOVWQZX = 6697
+export const AMOVWQSX: obj::As = 6696
 
-export const AMOVZWW = 6698
+export const AMOVWQZX: obj::As = 6697
 
-export const AMPSADBW = 6699
+export const AMOVZWW: obj::As = 6698
 
-export const AMULB = 6700
+export const AMPSADBW: obj::As = 6699
 
-export const AMULL = 6701
+export const AMULB: obj::As = 6700
 
-export const AMULPD = 6702
+export const AMULL: obj::As = 6701
 
-export const AMULPS = 6703
+export const AMULPD: obj::As = 6702
 
-export const AMULQ = 6704
+export const AMULPS: obj::As = 6703
 
-export const AMULSD = 6705
+export const AMULQ: obj::As = 6704
 
-export const AMULSS = 6706
+export const AMULSD: obj::As = 6705
 
-export const AMULW = 6707
+export const AMULSS: obj::As = 6706
 
-export const AMULXL = 6708
+export const AMULW: obj::As = 6707
 
-export const AMULXQ = 6709
+export const AMULXL: obj::As = 6708
 
-export const AMWAIT = 6710
+export const AMULXQ: obj::As = 6709
 
-export const ANEGB = 6711
+export const AMWAIT: obj::As = 6710
 
-export const ANEGL = 6712
+export const ANEGB: obj::As = 6711
 
-export const ANEGQ = 6713
+export const ANEGL: obj::As = 6712
 
-export const ANEGW = 6714
+export const ANEGQ: obj::As = 6713
 
-export const ANOPL = 6715
+export const ANEGW: obj::As = 6714
 
-export const ANOPW = 6716
+export const ANOPL: obj::As = 6715
 
-export const ANOTB = 6717
+export const ANOPW: obj::As = 6716
 
-export const ANOTL = 6718
+export const ANOTB: obj::As = 6717
 
-export const ANOTQ = 6719
+export const ANOTL: obj::As = 6718
 
-export const ANOTW = 6720
+export const ANOTQ: obj::As = 6719
 
-export const AORB = 6721
+export const ANOTW: obj::As = 6720
 
-export const AORL = 6722
+export const AORB: obj::As = 6721
 
-export const AORPD = 6723
+export const AORL: obj::As = 6722
 
-export const AORPS = 6724
+export const AORPD: obj::As = 6723
 
-export const AORQ = 6725
+export const AORPS: obj::As = 6724
 
-export const AORW = 6726
+export const AORQ: obj::As = 6725
 
-export const AOUTB = 6727
+export const AORW: obj::As = 6726
 
-export const AOUTL = 6728
+export const AOUTB: obj::As = 6727
 
-export const AOUTSB = 6729
+export const AOUTL: obj::As = 6728
 
-export const AOUTSL = 6730
+export const AOUTSB: obj::As = 6729
 
-export const AOUTSW = 6731
+export const AOUTSL: obj::As = 6730
 
-export const AOUTW = 6732
+export const AOUTSW: obj::As = 6731
 
-export const APABSB = 6733
+export const AOUTW: obj::As = 6732
 
-export const APABSD = 6734
+export const APABSB: obj::As = 6733
 
-export const APABSW = 6735
+export const APABSD: obj::As = 6734
 
-export const APACKSSLW = 6736
+export const APABSW: obj::As = 6735
 
-export const APACKSSWB = 6737
+export const APACKSSLW: obj::As = 6736
 
-export const APACKUSDW = 6738
+export const APACKSSWB: obj::As = 6737
 
-export const APACKUSWB = 6739
+export const APACKUSDW: obj::As = 6738
 
-export const APADDB = 6740
+export const APACKUSWB: obj::As = 6739
 
-export const APADDL = 6741
+export const APADDB: obj::As = 6740
 
-export const APADDQ = 6742
+export const APADDL: obj::As = 6741
 
-export const APADDSB = 6743
+export const APADDQ: obj::As = 6742
 
-export const APADDSW = 6744
+export const APADDSB: obj::As = 6743
 
-export const APADDUSB = 6745
+export const APADDSW: obj::As = 6744
 
-export const APADDUSW = 6746
+export const APADDUSB: obj::As = 6745
 
-export const APADDW = 6747
+export const APADDUSW: obj::As = 6746
 
-export const APALIGNR = 6748
+export const APADDW: obj::As = 6747
 
-export const APAND = 6749
+export const APALIGNR: obj::As = 6748
 
-export const APANDN = 6750
+export const APAND: obj::As = 6749
 
-export const APAUSE = 6751
+export const APANDN: obj::As = 6750
 
-export const APAVGB = 6752
+export const APAUSE: obj::As = 6751
 
-export const APAVGW = 6753
+export const APAVGB: obj::As = 6752
 
-export const APBLENDVB = 6754
+export const APAVGW: obj::As = 6753
 
-export const APBLENDW = 6755
+export const APBLENDVB: obj::As = 6754
 
-export const APCLMULQDQ = 6756
+export const APBLENDW: obj::As = 6755
 
-export const APCMPEQB = 6757
+export const APCLMULQDQ: obj::As = 6756
 
-export const APCMPEQL = 6758
+export const APCMPEQB: obj::As = 6757
 
-export const APCMPEQQ = 6759
+export const APCMPEQL: obj::As = 6758
 
-export const APCMPEQW = 6760
+export const APCMPEQQ: obj::As = 6759
 
-export const APCMPESTRI = 6761
+export const APCMPEQW: obj::As = 6760
 
-export const APCMPESTRM = 6762
+export const APCMPESTRI: obj::As = 6761
 
-export const APCMPGTB = 6763
+export const APCMPESTRM: obj::As = 6762
 
-export const APCMPGTL = 6764
+export const APCMPGTB: obj::As = 6763
 
-export const APCMPGTQ = 6765
+export const APCMPGTL: obj::As = 6764
 
-export const APCMPGTW = 6766
+export const APCMPGTQ: obj::As = 6765
 
-export const APCMPISTRI = 6767
+export const APCMPGTW: obj::As = 6766
 
-export const APCMPISTRM = 6768
+export const APCMPISTRI: obj::As = 6767
 
-export const APDEPL = 6769
+export const APCMPISTRM: obj::As = 6768
 
-export const APDEPQ = 6770
+export const APDEPL: obj::As = 6769
 
-export const APEXTL = 6771
+export const APDEPQ: obj::As = 6770
 
-export const APEXTQ = 6772
+export const APEXTL: obj::As = 6771
 
-export const APEXTRB = 6773
+export const APEXTQ: obj::As = 6772
 
-export const APEXTRD = 6774
+export const APEXTRB: obj::As = 6773
 
-export const APEXTRQ = 6775
+export const APEXTRD: obj::As = 6774
 
-export const APEXTRW = 6776
+export const APEXTRQ: obj::As = 6775
 
-export const APHADDD = 6777
+export const APEXTRW: obj::As = 6776
 
-export const APHADDSW = 6778
+export const APHADDD: obj::As = 6777
 
-export const APHADDW = 6779
+export const APHADDSW: obj::As = 6778
 
-export const APHMINPOSUW = 6780
+export const APHADDW: obj::As = 6779
 
-export const APHSUBD = 6781
+export const APHMINPOSUW: obj::As = 6780
 
-export const APHSUBSW = 6782
+export const APHSUBD: obj::As = 6781
 
-export const APHSUBW = 6783
+export const APHSUBSW: obj::As = 6782
 
-export const APINSRB = 6784
+export const APHSUBW: obj::As = 6783
 
-export const APINSRD = 6785
+export const APINSRB: obj::As = 6784
 
-export const APINSRQ = 6786
+export const APINSRD: obj::As = 6785
 
-export const APINSRW = 6787
+export const APINSRQ: obj::As = 6786
 
-export const APMADDUBSW = 6788
+export const APINSRW: obj::As = 6787
 
-export const APMADDWL = 6789
+export const APMADDUBSW: obj::As = 6788
 
-export const APMAXSB = 6790
+export const APMADDWL: obj::As = 6789
 
-export const APMAXSD = 6791
+export const APMAXSB: obj::As = 6790
 
-export const APMAXSW = 6792
+export const APMAXSD: obj::As = 6791
 
-export const APMAXUB = 6793
+export const APMAXSW: obj::As = 6792
 
-export const APMAXUD = 6794
+export const APMAXUB: obj::As = 6793
 
-export const APMAXUW = 6795
+export const APMAXUD: obj::As = 6794
 
-export const APMINSB = 6796
+export const APMAXUW: obj::As = 6795
 
-export const APMINSD = 6797
+export const APMINSB: obj::As = 6796
 
-export const APMINSW = 6798
+export const APMINSD: obj::As = 6797
 
-export const APMINUB = 6799
+export const APMINSW: obj::As = 6798
 
-export const APMINUD = 6800
+export const APMINUB: obj::As = 6799
 
-export const APMINUW = 6801
+export const APMINUD: obj::As = 6800
 
-export const APMOVMSKB = 6802
+export const APMINUW: obj::As = 6801
 
-export const APMOVSXBD = 6803
+export const APMOVMSKB: obj::As = 6802
 
-export const APMOVSXBQ = 6804
+export const APMOVSXBD: obj::As = 6803
 
-export const APMOVSXBW = 6805
+export const APMOVSXBQ: obj::As = 6804
 
-export const APMOVSXDQ = 6806
+export const APMOVSXBW: obj::As = 6805
 
-export const APMOVSXWD = 6807
+export const APMOVSXDQ: obj::As = 6806
 
-export const APMOVSXWQ = 6808
+export const APMOVSXWD: obj::As = 6807
 
-export const APMOVZXBD = 6809
+export const APMOVSXWQ: obj::As = 6808
 
-export const APMOVZXBQ = 6810
+export const APMOVZXBD: obj::As = 6809
 
-export const APMOVZXBW = 6811
+export const APMOVZXBQ: obj::As = 6810
 
-export const APMOVZXDQ = 6812
+export const APMOVZXBW: obj::As = 6811
 
-export const APMOVZXWD = 6813
+export const APMOVZXDQ: obj::As = 6812
 
-export const APMOVZXWQ = 6814
+export const APMOVZXWD: obj::As = 6813
 
-export const APMULDQ = 6815
+export const APMOVZXWQ: obj::As = 6814
 
-export const APMULHRSW = 6816
+export const APMULDQ: obj::As = 6815
 
-export const APMULHUW = 6817
+export const APMULHRSW: obj::As = 6816
 
-export const APMULHW = 6818
+export const APMULHUW: obj::As = 6817
 
-export const APMULLD = 6819
+export const APMULHW: obj::As = 6818
 
-export const APMULLW = 6820
+export const APMULLD: obj::As = 6819
 
-export const APMULULQ = 6821
+export const APMULLW: obj::As = 6820
 
-export const APOPAL = 6822
+export const APMULULQ: obj::As = 6821
 
-export const APOPAW = 6823
+export const APOPAL: obj::As = 6822
 
-export const APOPCNTL = 6824
+export const APOPAW: obj::As = 6823
 
-export const APOPCNTQ = 6825
+export const APOPCNTL: obj::As = 6824
 
-export const APOPCNTW = 6826
+export const APOPCNTQ: obj::As = 6825
 
-export const APOPFL = 6827
+export const APOPCNTW: obj::As = 6826
 
-export const APOPFQ = 6828
+export const APOPFL: obj::As = 6827
 
-export const APOPFW = 6829
+export const APOPFQ: obj::As = 6828
 
-export const APOPL = 6830
+export const APOPFW: obj::As = 6829
 
-export const APOPQ = 6831
+export const APOPL: obj::As = 6830
 
-export const APOPW = 6832
+export const APOPQ: obj::As = 6831
 
-export const APOR = 6833
+export const APOPW: obj::As = 6832
 
-export const APREFETCHNTA = 6834
+export const APOR: obj::As = 6833
 
-export const APREFETCHT0 = 6835
+export const APREFETCHNTA: obj::As = 6834
 
-export const APREFETCHT1 = 6836
+export const APREFETCHT0: obj::As = 6835
 
-export const APREFETCHT2 = 6837
+export const APREFETCHT1: obj::As = 6836
 
-export const APSADBW = 6838
+export const APREFETCHT2: obj::As = 6837
 
-export const APSHUFB = 6839
+export const APSADBW: obj::As = 6838
 
-export const APSHUFD = 6840
+export const APSHUFB: obj::As = 6839
 
-export const APSHUFHW = 6841
+export const APSHUFD: obj::As = 6840
 
-export const APSHUFL = 6842
+export const APSHUFHW: obj::As = 6841
 
-export const APSHUFLW = 6843
+export const APSHUFL: obj::As = 6842
 
-export const APSHUFW = 6844
+export const APSHUFLW: obj::As = 6843
 
-export const APSIGNB = 6845
+export const APSHUFW: obj::As = 6844
 
-export const APSIGND = 6846
+export const APSIGNB: obj::As = 6845
 
-export const APSIGNW = 6847
+export const APSIGND: obj::As = 6846
 
-export const APSLLL = 6848
+export const APSIGNW: obj::As = 6847
 
-export const APSLLO = 6849
+export const APSLLL: obj::As = 6848
 
-export const APSLLQ = 6850
+export const APSLLO: obj::As = 6849
 
-export const APSLLW = 6851
+export const APSLLQ: obj::As = 6850
 
-export const APSRAL = 6852
+export const APSLLW: obj::As = 6851
 
-export const APSRAW = 6853
+export const APSRAL: obj::As = 6852
 
-export const APSRLL = 6854
+export const APSRAW: obj::As = 6853
 
-export const APSRLO = 6855
+export const APSRLL: obj::As = 6854
 
-export const APSRLQ = 6856
+export const APSRLO: obj::As = 6855
 
-export const APSRLW = 6857
+export const APSRLQ: obj::As = 6856
 
-export const APSUBB = 6858
+export const APSRLW: obj::As = 6857
 
-export const APSUBL = 6859
+export const APSUBB: obj::As = 6858
 
-export const APSUBQ = 6860
+export const APSUBL: obj::As = 6859
 
-export const APSUBSB = 6861
+export const APSUBQ: obj::As = 6860
 
-export const APSUBSW = 6862
+export const APSUBSB: obj::As = 6861
 
-export const APSUBUSB = 6863
+export const APSUBSW: obj::As = 6862
 
-export const APSUBUSW = 6864
+export const APSUBUSB: obj::As = 6863
 
-export const APSUBW = 6865
+export const APSUBUSW: obj::As = 6864
 
-export const APTEST = 6866
+export const APSUBW: obj::As = 6865
 
-export const APUNPCKHBW = 6867
+export const APTEST: obj::As = 6866
 
-export const APUNPCKHLQ = 6868
+export const APUNPCKHBW: obj::As = 6867
 
-export const APUNPCKHQDQ = 6869
+export const APUNPCKHLQ: obj::As = 6868
 
-export const APUNPCKHWL = 6870
+export const APUNPCKHQDQ: obj::As = 6869
 
-export const APUNPCKLBW = 6871
+export const APUNPCKHWL: obj::As = 6870
 
-export const APUNPCKLLQ = 6872
+export const APUNPCKLBW: obj::As = 6871
 
-export const APUNPCKLQDQ = 6873
+export const APUNPCKLLQ: obj::As = 6872
 
-export const APUNPCKLWL = 6874
+export const APUNPCKLQDQ: obj::As = 6873
 
-export const APUSHAL = 6875
+export const APUNPCKLWL: obj::As = 6874
 
-export const APUSHAW = 6876
+export const APUSHAL: obj::As = 6875
 
-export const APUSHFL = 6877
+export const APUSHAW: obj::As = 6876
 
-export const APUSHFQ = 6878
+export const APUSHFL: obj::As = 6877
 
-export const APUSHFW = 6879
+export const APUSHFQ: obj::As = 6878
 
-export const APUSHL = 6880
+export const APUSHFW: obj::As = 6879
 
-export const APUSHQ = 6881
+export const APUSHL: obj::As = 6880
 
-export const APUSHW = 6882
+export const APUSHQ: obj::As = 6881
 
-export const APXOR = 6883
+export const APUSHW: obj::As = 6882
 
-export const AQUAD = 6884
+export const APXOR: obj::As = 6883
 
-export const ARCLB = 6885
+export const AQUAD: obj::As = 6884
 
-export const ARCLL = 6886
+export const ARCLB: obj::As = 6885
 
-export const ARCLQ = 6887
+export const ARCLL: obj::As = 6886
 
-export const ARCLW = 6888
+export const ARCLQ: obj::As = 6887
 
-export const ARCPPS = 6889
+export const ARCLW: obj::As = 6888
 
-export const ARCPSS = 6890
+export const ARCPPS: obj::As = 6889
 
-export const ARCRB = 6891
+export const ARCPSS: obj::As = 6890
 
-export const ARCRL = 6892
+export const ARCRB: obj::As = 6891
 
-export const ARCRQ = 6893
+export const ARCRL: obj::As = 6892
 
-export const ARCRW = 6894
+export const ARCRQ: obj::As = 6893
 
-export const ARDFSBASEL = 6895
+export const ARCRW: obj::As = 6894
 
-export const ARDFSBASEQ = 6896
+export const ARDFSBASEL: obj::As = 6895
 
-export const ARDGSBASEL = 6897
+export const ARDFSBASEQ: obj::As = 6896
 
-export const ARDGSBASEQ = 6898
+export const ARDGSBASEL: obj::As = 6897
 
-export const ARDMSR = 6899
+export const ARDGSBASEQ: obj::As = 6898
 
-export const ARDPID = 6900
+export const ARDMSR: obj::As = 6899
 
-export const ARDPKRU = 6901
+export const ARDPID: obj::As = 6900
 
-export const ARDPMC = 6902
+export const ARDPKRU: obj::As = 6901
 
-export const ARDRANDL = 6903
+export const ARDPMC: obj::As = 6902
 
-export const ARDRANDQ = 6904
+export const ARDRANDL: obj::As = 6903
 
-export const ARDRANDW = 6905
+export const ARDRANDQ: obj::As = 6904
 
-export const ARDSEEDL = 6906
+export const ARDRANDW: obj::As = 6905
 
-export const ARDSEEDQ = 6907
+export const ARDSEEDL: obj::As = 6906
 
-export const ARDSEEDW = 6908
+export const ARDSEEDQ: obj::As = 6907
 
-export const ARDTSC = 6909
+export const ARDSEEDW: obj::As = 6908
 
-export const ARDTSCP = 6910
+export const ARDTSC: obj::As = 6909
 
-export const AREP = 6911
+export const ARDTSCP: obj::As = 6910
 
-export const AREPN = 6912
+export const AREP: obj::As = 6911
 
-export const ARETFL = 6913
+export const AREPN: obj::As = 6912
 
-export const ARETFQ = 6914
+export const ARETFL: obj::As = 6913
 
-export const ARETFW = 6915
+export const ARETFQ: obj::As = 6914
 
-export const AROLB = 6916
+export const ARETFW: obj::As = 6915
 
-export const AROLL = 6917
+export const AROLB: obj::As = 6916
 
-export const AROLQ = 6918
+export const AROLL: obj::As = 6917
 
-export const AROLW = 6919
+export const AROLQ: obj::As = 6918
 
-export const ARORB = 6920
+export const AROLW: obj::As = 6919
 
-export const ARORL = 6921
+export const ARORB: obj::As = 6920
 
-export const ARORQ = 6922
+export const ARORL: obj::As = 6921
 
-export const ARORW = 6923
+export const ARORQ: obj::As = 6922
 
-export const ARORXL = 6924
+export const ARORW: obj::As = 6923
 
-export const ARORXQ = 6925
+export const ARORXL: obj::As = 6924
 
-export const AROUNDPD = 6926
+export const ARORXQ: obj::As = 6925
 
-export const AROUNDPS = 6927
+export const AROUNDPD: obj::As = 6926
 
-export const AROUNDSD = 6928
+export const AROUNDPS: obj::As = 6927
 
-export const AROUNDSS = 6929
+export const AROUNDSD: obj::As = 6928
 
-export const ARSM = 6930
+export const AROUNDSS: obj::As = 6929
 
-export const ARSQRTPS = 6931
+export const ARSM: obj::As = 6930
 
-export const ARSQRTSS = 6932
+export const ARSQRTPS: obj::As = 6931
 
-export const ASAHF = 6933
+export const ARSQRTSS: obj::As = 6932
 
-export const ASALB = 6934
+export const ASAHF: obj::As = 6933
 
-export const ASALL = 6935
+export const ASALB: obj::As = 6934
 
-export const ASALQ = 6936
+export const ASALL: obj::As = 6935
 
-export const ASALW = 6937
+export const ASALQ: obj::As = 6936
 
-export const ASARB = 6938
+export const ASALW: obj::As = 6937
 
-export const ASARL = 6939
+export const ASARB: obj::As = 6938
 
-export const ASARQ = 6940
+export const ASARL: obj::As = 6939
 
-export const ASARW = 6941
+export const ASARQ: obj::As = 6940
 
-export const ASARXL = 6942
+export const ASARW: obj::As = 6941
 
-export const ASARXQ = 6943
+export const ASARXL: obj::As = 6942
 
-export const ASBBB = 6944
+export const ASARXQ: obj::As = 6943
 
-export const ASBBL = 6945
+export const ASBBB: obj::As = 6944
 
-export const ASBBQ = 6946
+export const ASBBL: obj::As = 6945
 
-export const ASBBW = 6947
+export const ASBBQ: obj::As = 6946
 
-export const ASCASB = 6948
+export const ASBBW: obj::As = 6947
 
-export const ASCASL = 6949
+export const ASCASB: obj::As = 6948
 
-export const ASCASQ = 6950
+export const ASCASL: obj::As = 6949
 
-export const ASCASW = 6951
+export const ASCASQ: obj::As = 6950
 
-export const ASETCC = 6952
+export const ASCASW: obj::As = 6951
 
-export const ASETCS = 6953
+export const ASETCC: obj::As = 6952
 
-export const ASETEQ = 6954
+export const ASETCS: obj::As = 6953
 
-export const ASETGE = 6955
+export const ASETEQ: obj::As = 6954
 
-export const ASETGT = 6956
+export const ASETGE: obj::As = 6955
 
-export const ASETHI = 6957
+export const ASETGT: obj::As = 6956
 
-export const ASETLE = 6958
+export const ASETHI: obj::As = 6957
 
-export const ASETLS = 6959
+export const ASETLE: obj::As = 6958
 
-export const ASETLT = 6960
+export const ASETLS: obj::As = 6959
 
-export const ASETMI = 6961
+export const ASETLT: obj::As = 6960
 
-export const ASETNE = 6962
+export const ASETMI: obj::As = 6961
 
-export const ASETOC = 6963
+export const ASETNE: obj::As = 6962
 
-export const ASETOS = 6964
+export const ASETOC: obj::As = 6963
 
-export const ASETPC = 6965
+export const ASETOS: obj::As = 6964
 
-export const ASETPL = 6966
+export const ASETPC: obj::As = 6965
 
-export const ASETPS = 6967
+export const ASETPL: obj::As = 6966
 
-export const ASFENCE = 6968
+export const ASETPS: obj::As = 6967
 
-export const ASGDT = 6969
+export const ASFENCE: obj::As = 6968
 
-export const ASHA1_MSG1 = 6970
+export const ASGDT: obj::As = 6969
 
-export const ASHA1_MSG2 = 6971
+export const ASHA1_MSG1: obj::As = 6970
 
-export const ASHA1_NEXTE = 6972
+export const ASHA1_MSG2: obj::As = 6971
 
-export const ASHA1_RNDS4 = 6973
+export const ASHA1_NEXTE: obj::As = 6972
 
-export const ASHA256_MSG1 = 6974
+export const ASHA1_RNDS4: obj::As = 6973
 
-export const ASHA256_MSG2 = 6975
+export const ASHA256_MSG1: obj::As = 6974
 
-export const ASHA256_RNDS2 = 6976
+export const ASHA256_MSG2: obj::As = 6975
 
-export const ASHLB = 6977
+export const ASHA256_RNDS2: obj::As = 6976
 
-export const ASHLL = 6978
+export const ASHLB: obj::As = 6977
 
-export const ASHLQ = 6979
+export const ASHLL: obj::As = 6978
 
-export const ASHLW = 6980
+export const ASHLQ: obj::As = 6979
 
-export const ASHLXL = 6981
+export const ASHLW: obj::As = 6980
 
-export const ASHLXQ = 6982
+export const ASHLXL: obj::As = 6981
 
-export const ASHRB = 6983
+export const ASHLXQ: obj::As = 6982
 
-export const ASHRL = 6984
+export const ASHRB: obj::As = 6983
 
-export const ASHRQ = 6985
+export const ASHRL: obj::As = 6984
 
-export const ASHRW = 6986
+export const ASHRQ: obj::As = 6985
 
-export const ASHRXL = 6987
+export const ASHRW: obj::As = 6986
 
-export const ASHRXQ = 6988
+export const ASHRXL: obj::As = 6987
 
-export const ASHUFPD = 6989
+export const ASHRXQ: obj::As = 6988
 
-export const ASHUFPS = 6990
+export const ASHUFPD: obj::As = 6989
 
-export const ASIDT = 6991
+export const ASHUFPS: obj::As = 6990
 
-export const ASLDTL = 6992
+export const ASIDT: obj::As = 6991
 
-export const ASLDTQ = 6993
+export const ASLDTL: obj::As = 6992
 
-export const ASLDTW = 6994
+export const ASLDTQ: obj::As = 6993
 
-export const ASMSWL = 6995
+export const ASLDTW: obj::As = 6994
 
-export const ASMSWQ = 6996
+export const ASMSWL: obj::As = 6995
 
-export const ASMSWW = 6997
+export const ASMSWQ: obj::As = 6996
 
-export const ASQRTPD = 6998
+export const ASMSWW: obj::As = 6997
 
-export const ASQRTPS = 6999
+export const ASQRTPD: obj::As = 6998
 
-export const ASQRTSD = 7000
+export const ASQRTPS: obj::As = 6999
 
-export const ASQRTSS = 7001
+export const ASQRTSD: obj::As = 7000
 
-export const ASTAC = 7002
+export const ASQRTSS: obj::As = 7001
 
-export const ASTC = 7003
+export const ASTAC: obj::As = 7002
 
-export const ASTD = 7004
+export const ASTC: obj::As = 7003
 
-export const ASTI = 7005
+export const ASTD: obj::As = 7004
 
-export const ASTMXCSR = 7006
+export const ASTI: obj::As = 7005
 
-export const ASTOSB = 7007
+export const ASTMXCSR: obj::As = 7006
 
-export const ASTOSL = 7008
+export const ASTOSB: obj::As = 7007
 
-export const ASTOSQ = 7009
+export const ASTOSL: obj::As = 7008
 
-export const ASTOSW = 7010
+export const ASTOSQ: obj::As = 7009
 
-export const ASTRL = 7011
+export const ASTOSW: obj::As = 7010
 
-export const ASTRQ = 7012
+export const ASTRL: obj::As = 7011
 
-export const ASTRW = 7013
+export const ASTRQ: obj::As = 7012
 
-export const ASUBB = 7014
+export const ASTRW: obj::As = 7013
 
-export const ASUBL = 7015
+export const ASUBB: obj::As = 7014
 
-export const ASUBPD = 7016
+export const ASUBL: obj::As = 7015
 
-export const ASUBPS = 7017
+export const ASUBPD: obj::As = 7016
 
-export const ASUBQ = 7018
+export const ASUBPS: obj::As = 7017
 
-export const ASUBSD = 7019
+export const ASUBQ: obj::As = 7018
 
-export const ASUBSS = 7020
+export const ASUBSD: obj::As = 7019
 
-export const ASUBW = 7021
+export const ASUBSS: obj::As = 7020
 
-export const ASWAPGS = 7022
+export const ASUBW: obj::As = 7021
 
-export const ASYSCALL = 7023
+export const ASWAPGS: obj::As = 7022
 
-export const ASYSENTER = 7024
+export const ASYSCALL: obj::As = 7023
 
-export const ASYSENTER64 = 7025
+export const ASYSENTER: obj::As = 7024
 
-export const ASYSEXIT = 7026
+export const ASYSENTER64: obj::As = 7025
 
-export const ASYSEXIT64 = 7027
+export const ASYSEXIT: obj::As = 7026
 
-export const ASYSRET = 7028
+export const ASYSEXIT64: obj::As = 7027
 
-export const ATESTB = 7029
+export const ASYSRET: obj::As = 7028
 
-export const ATESTL = 7030
+export const ATESTB: obj::As = 7029
 
-export const ATESTQ = 7031
+export const ATESTL: obj::As = 7030
 
-export const ATESTW = 7032
+export const ATESTQ: obj::As = 7031
 
-export const ATPAUSE = 7033
+export const ATESTW: obj::As = 7032
 
-export const ATZCNTL = 7034
+export const ATPAUSE: obj::As = 7033
 
-export const ATZCNTQ = 7035
+export const ATZCNTL: obj::As = 7034
 
-export const ATZCNTW = 7036
+export const ATZCNTQ: obj::As = 7035
 
-export const AUCOMISD = 7037
+export const ATZCNTW: obj::As = 7036
 
-export const AUCOMISS = 7038
+export const AUCOMISD: obj::As = 7037
 
-export const AUD1 = 7039
+export const AUCOMISS: obj::As = 7038
 
-export const AUD2 = 7040
+export const AUD1: obj::As = 7039
 
-export const AUMWAIT = 7041
+export const AUD2: obj::As = 7040
 
-export const AUNPCKHPD = 7042
+export const AUMWAIT: obj::As = 7041
 
-export const AUNPCKHPS = 7043
+export const AUNPCKHPD: obj::As = 7042
 
-export const AUNPCKLPD = 7044
+export const AUNPCKHPS: obj::As = 7043
 
-export const AUNPCKLPS = 7045
+export const AUNPCKLPD: obj::As = 7044
 
-export const AUMONITOR = 7046
+export const AUNPCKLPS: obj::As = 7045
 
-export const AV4_FMADDPS = 7047
+export const AUMONITOR: obj::As = 7046
 
-export const AV4_FMADDSS = 7048
+export const AV4_FMADDPS: obj::As = 7047
 
-export const AV4_FNMADDPS = 7049
+export const AV4_FMADDSS: obj::As = 7048
 
-export const AV4_FNMADDSS = 7050
+export const AV4_FNMADDPS: obj::As = 7049
 
-export const AVADDPD = 7051
+export const AV4_FNMADDSS: obj::As = 7050
 
-export const AVADDPS = 7052
+export const AVADDPD: obj::As = 7051
 
-export const AVADDSD = 7053
+export const AVADDPS: obj::As = 7052
 
-export const AVADDSS = 7054
+export const AVADDSD: obj::As = 7053
 
-export const AVADDSUBPD = 7055
+export const AVADDSS: obj::As = 7054
 
-export const AVADDSUBPS = 7056
+export const AVADDSUBPD: obj::As = 7055
 
-export const AVAESDEC = 7057
+export const AVADDSUBPS: obj::As = 7056
 
-export const AVAESDECLAST = 7058
+export const AVAESDEC: obj::As = 7057
 
-export const AVAESENC = 7059
+export const AVAESDECLAST: obj::As = 7058
 
-export const AVAESENCLAST = 7060
+export const AVAESENC: obj::As = 7059
 
-export const AVAESIMC = 7061
+export const AVAESENCLAST: obj::As = 7060
 
-export const AVAESKEYGENASSIST = 7062
+export const AVAESIMC: obj::As = 7061
 
-export const AVALIGND = 7063
+export const AVAESKEYGENASSIST: obj::As = 7062
 
-export const AVALIGNQ = 7064
+export const AVALIGND: obj::As = 7063
 
-export const AVANDNPD = 7065
+export const AVALIGNQ: obj::As = 7064
 
-export const AVANDNPS = 7066
+export const AVANDNPD: obj::As = 7065
 
-export const AVANDPD = 7067
+export const AVANDNPS: obj::As = 7066
 
-export const AVANDPS = 7068
+export const AVANDPD: obj::As = 7067
 
-export const AVBLENDMPD = 7069
+export const AVANDPS: obj::As = 7068
 
-export const AVBLENDMPS = 7070
+export const AVBLENDMPD: obj::As = 7069
 
-export const AVBLENDPD = 7071
+export const AVBLENDMPS: obj::As = 7070
 
-export const AVBLENDPS = 7072
+export const AVBLENDPD: obj::As = 7071
 
-export const AVBLENDVPD = 7073
+export const AVBLENDPS: obj::As = 7072
 
-export const AVBLENDVPS = 7074
+export const AVBLENDVPD: obj::As = 7073
 
-export const AVBROADCASTF128 = 7075
+export const AVBLENDVPS: obj::As = 7074
 
-export const AVBROADCASTF32_X2 = 7076
+export const AVBROADCASTF128: obj::As = 7075
 
-export const AVBROADCASTF32_X4 = 7077
+export const AVBROADCASTF32_X2: obj::As = 7076
 
-export const AVBROADCASTF32_X8 = 7078
+export const AVBROADCASTF32_X4: obj::As = 7077
 
-export const AVBROADCASTF64_X2 = 7079
+export const AVBROADCASTF32_X8: obj::As = 7078
 
-export const AVBROADCASTF64_X4 = 7080
+export const AVBROADCASTF64_X2: obj::As = 7079
 
-export const AVBROADCASTI128 = 7081
+export const AVBROADCASTF64_X4: obj::As = 7080
 
-export const AVBROADCASTI32_X2 = 7082
+export const AVBROADCASTI128: obj::As = 7081
 
-export const AVBROADCASTI32_X4 = 7083
+export const AVBROADCASTI32_X2: obj::As = 7082
 
-export const AVBROADCASTI32_X8 = 7084
+export const AVBROADCASTI32_X4: obj::As = 7083
 
-export const AVBROADCASTI64_X2 = 7085
+export const AVBROADCASTI32_X8: obj::As = 7084
 
-export const AVBROADCASTI64_X4 = 7086
+export const AVBROADCASTI64_X2: obj::As = 7085
 
-export const AVBROADCASTSD = 7087
+export const AVBROADCASTI64_X4: obj::As = 7086
 
-export const AVBROADCASTSS = 7088
+export const AVBROADCASTSD: obj::As = 7087
 
-export const AVCMPPD = 7089
+export const AVBROADCASTSS: obj::As = 7088
 
-export const AVCMPPS = 7090
+export const AVCMPPD: obj::As = 7089
 
-export const AVCMPSD = 7091
+export const AVCMPPS: obj::As = 7090
 
-export const AVCMPSS = 7092
+export const AVCMPSD: obj::As = 7091
 
-export const AVCOMISD = 7093
+export const AVCMPSS: obj::As = 7092
 
-export const AVCOMISS = 7094
+export const AVCOMISD: obj::As = 7093
 
-export const AVCOMPRESSPD = 7095
+export const AVCOMISS: obj::As = 7094
 
-export const AVCOMPRESSPS = 7096
+export const AVCOMPRESSPD: obj::As = 7095
 
-export const AVCVTDQ2_PD = 7097
+export const AVCOMPRESSPS: obj::As = 7096
 
-export const AVCVTDQ2_PS = 7098
+export const AVCVTDQ2_PD: obj::As = 7097
 
-export const AVCVTPD2_DQ = 7099
+export const AVCVTDQ2_PS: obj::As = 7098
 
-export const AVCVTPD2_DQX = 7100
+export const AVCVTPD2_DQ: obj::As = 7099
 
-export const AVCVTPD2_DQY = 7101
+export const AVCVTPD2_DQX: obj::As = 7100
 
-export const AVCVTPD2_PS = 7102
+export const AVCVTPD2_DQY: obj::As = 7101
 
-export const AVCVTPD2_PSX = 7103
+export const AVCVTPD2_PS: obj::As = 7102
 
-export const AVCVTPD2_PSY = 7104
+export const AVCVTPD2_PSX: obj::As = 7103
 
-export const AVCVTPD2_QQ = 7105
+export const AVCVTPD2_PSY: obj::As = 7104
 
-export const AVCVTPD2_UDQ = 7106
+export const AVCVTPD2_QQ: obj::As = 7105
 
-export const AVCVTPD2_UDQX = 7107
+export const AVCVTPD2_UDQ: obj::As = 7106
 
-export const AVCVTPD2_UDQY = 7108
+export const AVCVTPD2_UDQX: obj::As = 7107
 
-export const AVCVTPD2_UQQ = 7109
+export const AVCVTPD2_UDQY: obj::As = 7108
 
-export const AVCVTPH2_PS = 7110
+export const AVCVTPD2_UQQ: obj::As = 7109
 
-export const AVCVTPS2_DQ = 7111
+export const AVCVTPH2_PS: obj::As = 7110
 
-export const AVCVTPS2_PD = 7112
+export const AVCVTPS2_DQ: obj::As = 7111
 
-export const AVCVTPS2_PH = 7113
+export const AVCVTPS2_PD: obj::As = 7112
 
-export const AVCVTPS2_QQ = 7114
+export const AVCVTPS2_PH: obj::As = 7113
 
-export const AVCVTPS2_UDQ = 7115
+export const AVCVTPS2_QQ: obj::As = 7114
 
-export const AVCVTPS2_UQQ = 7116
+export const AVCVTPS2_UDQ: obj::As = 7115
 
-export const AVCVTQQ2_PD = 7117
+export const AVCVTPS2_UQQ: obj::As = 7116
 
-export const AVCVTQQ2_PS = 7118
+export const AVCVTQQ2_PD: obj::As = 7117
 
-export const AVCVTQQ2_PSX = 7119
+export const AVCVTQQ2_PS: obj::As = 7118
 
-export const AVCVTQQ2_PSY = 7120
+export const AVCVTQQ2_PSX: obj::As = 7119
 
-export const AVCVTSD2_SI = 7121
+export const AVCVTQQ2_PSY: obj::As = 7120
 
-export const AVCVTSD2_SIQ = 7122
+export const AVCVTSD2_SI: obj::As = 7121
 
-export const AVCVTSD2_SS = 7123
+export const AVCVTSD2_SIQ: obj::As = 7122
 
-export const AVCVTSD2_USI = 7124
+export const AVCVTSD2_SS: obj::As = 7123
 
-export const AVCVTSD2_USIL = 7125
+export const AVCVTSD2_USI: obj::As = 7124
 
-export const AVCVTSD2_USIQ = 7126
+export const AVCVTSD2_USIL: obj::As = 7125
 
-export const AVCVTSI2_SDL = 7127
+export const AVCVTSD2_USIQ: obj::As = 7126
 
-export const AVCVTSI2_SDQ = 7128
+export const AVCVTSI2_SDL: obj::As = 7127
 
-export const AVCVTSI2_SSL = 7129
+export const AVCVTSI2_SDQ: obj::As = 7128
 
-export const AVCVTSI2_SSQ = 7130
+export const AVCVTSI2_SSL: obj::As = 7129
 
-export const AVCVTSS2_SD = 7131
+export const AVCVTSI2_SSQ: obj::As = 7130
 
-export const AVCVTSS2_SI = 7132
+export const AVCVTSS2_SD: obj::As = 7131
 
-export const AVCVTSS2_SIQ = 7133
+export const AVCVTSS2_SI: obj::As = 7132
 
-export const AVCVTSS2_USI = 7134
+export const AVCVTSS2_SIQ: obj::As = 7133
 
-export const AVCVTSS2_USIL = 7135
+export const AVCVTSS2_USI: obj::As = 7134
 
-export const AVCVTSS2_USIQ = 7136
+export const AVCVTSS2_USIL: obj::As = 7135
 
-export const AVCVTTPD2_DQ = 7137
+export const AVCVTSS2_USIQ: obj::As = 7136
 
-export const AVCVTTPD2_DQX = 7138
+export const AVCVTTPD2_DQ: obj::As = 7137
 
-export const AVCVTTPD2_DQY = 7139
+export const AVCVTTPD2_DQX: obj::As = 7138
 
-export const AVCVTTPD2_QQ = 7140
+export const AVCVTTPD2_DQY: obj::As = 7139
 
-export const AVCVTTPD2_UDQ = 7141
+export const AVCVTTPD2_QQ: obj::As = 7140
 
-export const AVCVTTPD2_UDQX = 7142
+export const AVCVTTPD2_UDQ: obj::As = 7141
 
-export const AVCVTTPD2_UDQY = 7143
+export const AVCVTTPD2_UDQX: obj::As = 7142
 
-export const AVCVTTPD2_UQQ = 7144
+export const AVCVTTPD2_UDQY: obj::As = 7143
 
-export const AVCVTTPS2_DQ = 7145
+export const AVCVTTPD2_UQQ: obj::As = 7144
 
-export const AVCVTTPS2_QQ = 7146
+export const AVCVTTPS2_DQ: obj::As = 7145
 
-export const AVCVTTPS2_UDQ = 7147
+export const AVCVTTPS2_QQ: obj::As = 7146
 
-export const AVCVTTPS2_UQQ = 7148
+export const AVCVTTPS2_UDQ: obj::As = 7147
 
-export const AVCVTTSD2_SI = 7149
+export const AVCVTTPS2_UQQ: obj::As = 7148
 
-export const AVCVTTSD2_SIQ = 7150
+export const AVCVTTSD2_SI: obj::As = 7149
 
-export const AVCVTTSD2_USI = 7151
+export const AVCVTTSD2_SIQ: obj::As = 7150
 
-export const AVCVTTSD2_USIL = 7152
+export const AVCVTTSD2_USI: obj::As = 7151
 
-export const AVCVTTSD2_USIQ = 7153
+export const AVCVTTSD2_USIL: obj::As = 7152
 
-export const AVCVTTSS2_SI = 7154
+export const AVCVTTSD2_USIQ: obj::As = 7153
 
-export const AVCVTTSS2_SIQ = 7155
+export const AVCVTTSS2_SI: obj::As = 7154
 
-export const AVCVTTSS2_USI = 7156
+export const AVCVTTSS2_SIQ: obj::As = 7155
 
-export const AVCVTTSS2_USIL = 7157
+export const AVCVTTSS2_USI: obj::As = 7156
 
-export const AVCVTTSS2_USIQ = 7158
+export const AVCVTTSS2_USIL: obj::As = 7157
 
-export const AVCVTUDQ2_PD = 7159
+export const AVCVTTSS2_USIQ: obj::As = 7158
 
-export const AVCVTUDQ2_PS = 7160
+export const AVCVTUDQ2_PD: obj::As = 7159
 
-export const AVCVTUQQ2_PD = 7161
+export const AVCVTUDQ2_PS: obj::As = 7160
 
-export const AVCVTUQQ2_PS = 7162
+export const AVCVTUQQ2_PD: obj::As = 7161
 
-export const AVCVTUQQ2_PSX = 7163
+export const AVCVTUQQ2_PS: obj::As = 7162
 
-export const AVCVTUQQ2_PSY = 7164
+export const AVCVTUQQ2_PSX: obj::As = 7163
 
-export const AVCVTUSI2_SD = 7165
+export const AVCVTUQQ2_PSY: obj::As = 7164
 
-export const AVCVTUSI2_SDL = 7166
+export const AVCVTUSI2_SD: obj::As = 7165
 
-export const AVCVTUSI2_SDQ = 7167
+export const AVCVTUSI2_SDL: obj::As = 7166
 
-export const AVCVTUSI2_SS = 7168
+export const AVCVTUSI2_SDQ: obj::As = 7167
 
-export const AVCVTUSI2_SSL = 7169
+export const AVCVTUSI2_SS: obj::As = 7168
 
-export const AVCVTUSI2_SSQ = 7170
+export const AVCVTUSI2_SSL: obj::As = 7169
 
-export const AVDBPSADBW = 7171
+export const AVCVTUSI2_SSQ: obj::As = 7170
 
-export const AVDIVPD = 7172
+export const AVDBPSADBW: obj::As = 7171
 
-export const AVDIVPS = 7173
+export const AVDIVPD: obj::As = 7172
 
-export const AVDIVSD = 7174
+export const AVDIVPS: obj::As = 7173
 
-export const AVDIVSS = 7175
+export const AVDIVSD: obj::As = 7174
 
-export const AVDPPD = 7176
+export const AVDIVSS: obj::As = 7175
 
-export const AVDPPS = 7177
+export const AVDPPD: obj::As = 7176
 
-export const AVERR = 7178
+export const AVDPPS: obj::As = 7177
 
-export const AVERW = 7179
+export const AVERR: obj::As = 7178
 
-export const AVEXP2_PD = 7180
+export const AVERW: obj::As = 7179
 
-export const AVEXP2_PS = 7181
+export const AVEXP2_PD: obj::As = 7180
 
-export const AVEXPANDPD = 7182
+export const AVEXP2_PS: obj::As = 7181
 
-export const AVEXPANDPS = 7183
+export const AVEXPANDPD: obj::As = 7182
 
-export const AVEXTRACTF128 = 7184
+export const AVEXPANDPS: obj::As = 7183
 
-export const AVEXTRACTF32_X4 = 7185
+export const AVEXTRACTF128: obj::As = 7184
 
-export const AVEXTRACTF32_X8 = 7186
+export const AVEXTRACTF32_X4: obj::As = 7185
 
-export const AVEXTRACTF64_X2 = 7187
+export const AVEXTRACTF32_X8: obj::As = 7186
 
-export const AVEXTRACTF64_X4 = 7188
+export const AVEXTRACTF64_X2: obj::As = 7187
 
-export const AVEXTRACTI128 = 7189
+export const AVEXTRACTF64_X4: obj::As = 7188
 
-export const AVEXTRACTI32_X4 = 7190
+export const AVEXTRACTI128: obj::As = 7189
 
-export const AVEXTRACTI32_X8 = 7191
+export const AVEXTRACTI32_X4: obj::As = 7190
 
-export const AVEXTRACTI64_X2 = 7192
+export const AVEXTRACTI32_X8: obj::As = 7191
 
-export const AVEXTRACTI64_X4 = 7193
+export const AVEXTRACTI64_X2: obj::As = 7192
 
-export const AVEXTRACTPS = 7194
+export const AVEXTRACTI64_X4: obj::As = 7193
 
-export const AVFIXUPIMMPD = 7195
+export const AVEXTRACTPS: obj::As = 7194
 
-export const AVFIXUPIMMPS = 7196
+export const AVFIXUPIMMPD: obj::As = 7195
 
-export const AVFIXUPIMMSD = 7197
+export const AVFIXUPIMMPS: obj::As = 7196
 
-export const AVFIXUPIMMSS = 7198
+export const AVFIXUPIMMSD: obj::As = 7197
 
-export const AVFMADD132_PD = 7199
+export const AVFIXUPIMMSS: obj::As = 7198
 
-export const AVFMADD132_PS = 7200
+export const AVFMADD132_PD: obj::As = 7199
 
-export const AVFMADD132_SD = 7201
+export const AVFMADD132_PS: obj::As = 7200
 
-export const AVFMADD132_SS = 7202
+export const AVFMADD132_SD: obj::As = 7201
 
-export const AVFMADD213_PD = 7203
+export const AVFMADD132_SS: obj::As = 7202
 
-export const AVFMADD213_PS = 7204
+export const AVFMADD213_PD: obj::As = 7203
 
-export const AVFMADD213_SD = 7205
+export const AVFMADD213_PS: obj::As = 7204
 
-export const AVFMADD213_SS = 7206
+export const AVFMADD213_SD: obj::As = 7205
 
-export const AVFMADD231_PD = 7207
+export const AVFMADD213_SS: obj::As = 7206
 
-export const AVFMADD231_PS = 7208
+export const AVFMADD231_PD: obj::As = 7207
 
-export const AVFMADD231_SD = 7209
+export const AVFMADD231_PS: obj::As = 7208
 
-export const AVFMADD231_SS = 7210
+export const AVFMADD231_SD: obj::As = 7209
 
-export const AVFMADDSUB132_PD = 7211
+export const AVFMADD231_SS: obj::As = 7210
 
-export const AVFMADDSUB132_PS = 7212
+export const AVFMADDSUB132_PD: obj::As = 7211
 
-export const AVFMADDSUB213_PD = 7213
+export const AVFMADDSUB132_PS: obj::As = 7212
 
-export const AVFMADDSUB213_PS = 7214
+export const AVFMADDSUB213_PD: obj::As = 7213
 
-export const AVFMADDSUB231_PD = 7215
+export const AVFMADDSUB213_PS: obj::As = 7214
 
-export const AVFMADDSUB231_PS = 7216
+export const AVFMADDSUB231_PD: obj::As = 7215
 
-export const AVFMSUB132_PD = 7217
+export const AVFMADDSUB231_PS: obj::As = 7216
 
-export const AVFMSUB132_PS = 7218
+export const AVFMSUB132_PD: obj::As = 7217
 
-export const AVFMSUB132_SD = 7219
+export const AVFMSUB132_PS: obj::As = 7218
 
-export const AVFMSUB132_SS = 7220
+export const AVFMSUB132_SD: obj::As = 7219
 
-export const AVFMSUB213_PD = 7221
+export const AVFMSUB132_SS: obj::As = 7220
 
-export const AVFMSUB213_PS = 7222
+export const AVFMSUB213_PD: obj::As = 7221
 
-export const AVFMSUB213_SD = 7223
+export const AVFMSUB213_PS: obj::As = 7222
 
-export const AVFMSUB213_SS = 7224
+export const AVFMSUB213_SD: obj::As = 7223
 
-export const AVFMSUB231_PD = 7225
+export const AVFMSUB213_SS: obj::As = 7224
 
-export const AVFMSUB231_PS = 7226
+export const AVFMSUB231_PD: obj::As = 7225
 
-export const AVFMSUB231_SD = 7227
+export const AVFMSUB231_PS: obj::As = 7226
 
-export const AVFMSUB231_SS = 7228
+export const AVFMSUB231_SD: obj::As = 7227
 
-export const AVFMSUBADD132_PD = 7229
+export const AVFMSUB231_SS: obj::As = 7228
 
-export const AVFMSUBADD132_PS = 7230
+export const AVFMSUBADD132_PD: obj::As = 7229
 
-export const AVFMSUBADD213_PD = 7231
+export const AVFMSUBADD132_PS: obj::As = 7230
 
-export const AVFMSUBADD213_PS = 7232
+export const AVFMSUBADD213_PD: obj::As = 7231
 
-export const AVFMSUBADD231_PD = 7233
+export const AVFMSUBADD213_PS: obj::As = 7232
 
-export const AVFMSUBADD231_PS = 7234
+export const AVFMSUBADD231_PD: obj::As = 7233
 
-export const AVFNMADD132_PD = 7235
+export const AVFMSUBADD231_PS: obj::As = 7234
 
-export const AVFNMADD132_PS = 7236
+export const AVFNMADD132_PD: obj::As = 7235
 
-export const AVFNMADD132_SD = 7237
+export const AVFNMADD132_PS: obj::As = 7236
 
-export const AVFNMADD132_SS = 7238
+export const AVFNMADD132_SD: obj::As = 7237
 
-export const AVFNMADD213_PD = 7239
+export const AVFNMADD132_SS: obj::As = 7238
 
-export const AVFNMADD213_PS = 7240
+export const AVFNMADD213_PD: obj::As = 7239
 
-export const AVFNMADD213_SD = 7241
+export const AVFNMADD213_PS: obj::As = 7240
 
-export const AVFNMADD213_SS = 7242
+export const AVFNMADD213_SD: obj::As = 7241
 
-export const AVFNMADD231_PD = 7243
+export const AVFNMADD213_SS: obj::As = 7242
 
-export const AVFNMADD231_PS = 7244
+export const AVFNMADD231_PD: obj::As = 7243
 
-export const AVFNMADD231_SD = 7245
+export const AVFNMADD231_PS: obj::As = 7244
 
-export const AVFNMADD231_SS = 7246
+export const AVFNMADD231_SD: obj::As = 7245
 
-export const AVFNMSUB132_PD = 7247
+export const AVFNMADD231_SS: obj::As = 7246
 
-export const AVFNMSUB132_PS = 7248
+export const AVFNMSUB132_PD: obj::As = 7247
 
-export const AVFNMSUB132_SD = 7249
+export const AVFNMSUB132_PS: obj::As = 7248
 
-export const AVFNMSUB132_SS = 7250
+export const AVFNMSUB132_SD: obj::As = 7249
 
-export const AVFNMSUB213_PD = 7251
+export const AVFNMSUB132_SS: obj::As = 7250
 
-export const AVFNMSUB213_PS = 7252
+export const AVFNMSUB213_PD: obj::As = 7251
 
-export const AVFNMSUB213_SD = 7253
+export const AVFNMSUB213_PS: obj::As = 7252
 
-export const AVFNMSUB213_SS = 7254
+export const AVFNMSUB213_SD: obj::As = 7253
 
-export const AVFNMSUB231_PD = 7255
+export const AVFNMSUB213_SS: obj::As = 7254
 
-export const AVFNMSUB231_PS = 7256
+export const AVFNMSUB231_PD: obj::As = 7255
 
-export const AVFNMSUB231_SD = 7257
+export const AVFNMSUB231_PS: obj::As = 7256
 
-export const AVFNMSUB231_SS = 7258
+export const AVFNMSUB231_SD: obj::As = 7257
 
-export const AVFPCLASSPD = 7259
+export const AVFNMSUB231_SS: obj::As = 7258
 
-export const AVFPCLASSPDX = 7260
+export const AVFPCLASSPD: obj::As = 7259
 
-export const AVFPCLASSPDY = 7261
+export const AVFPCLASSPDX: obj::As = 7260
 
-export const AVFPCLASSPDZ = 7262
+export const AVFPCLASSPDY: obj::As = 7261
 
-export const AVFPCLASSPS = 7263
+export const AVFPCLASSPDZ: obj::As = 7262
 
-export const AVFPCLASSPSX = 7264
+export const AVFPCLASSPS: obj::As = 7263
 
-export const AVFPCLASSPSY = 7265
+export const AVFPCLASSPSX: obj::As = 7264
 
-export const AVFPCLASSPSZ = 7266
+export const AVFPCLASSPSY: obj::As = 7265
 
-export const AVFPCLASSSD = 7267
+export const AVFPCLASSPSZ: obj::As = 7266
 
-export const AVFPCLASSSS = 7268
+export const AVFPCLASSSD: obj::As = 7267
 
-export const AVGATHERDPD = 7269
+export const AVFPCLASSSS: obj::As = 7268
 
-export const AVGATHERDPS = 7270
+export const AVGATHERDPD: obj::As = 7269
 
-export const AVGATHERPF0_DPD = 7271
+export const AVGATHERDPS: obj::As = 7270
 
-export const AVGATHERPF0_DPS = 7272
+export const AVGATHERPF0_DPD: obj::As = 7271
 
-export const AVGATHERPF0_QPD = 7273
+export const AVGATHERPF0_DPS: obj::As = 7272
 
-export const AVGATHERPF0_QPS = 7274
+export const AVGATHERPF0_QPD: obj::As = 7273
 
-export const AVGATHERPF1_DPD = 7275
+export const AVGATHERPF0_QPS: obj::As = 7274
 
-export const AVGATHERPF1_DPS = 7276
+export const AVGATHERPF1_DPD: obj::As = 7275
 
-export const AVGATHERPF1_QPD = 7277
+export const AVGATHERPF1_DPS: obj::As = 7276
 
-export const AVGATHERPF1_QPS = 7278
+export const AVGATHERPF1_QPD: obj::As = 7277
 
-export const AVGATHERQPD = 7279
+export const AVGATHERPF1_QPS: obj::As = 7278
 
-export const AVGATHERQPS = 7280
+export const AVGATHERQPD: obj::As = 7279
 
-export const AVGETEXPPD = 7281
+export const AVGATHERQPS: obj::As = 7280
 
-export const AVGETEXPPS = 7282
+export const AVGETEXPPD: obj::As = 7281
 
-export const AVGETEXPSD = 7283
+export const AVGETEXPPS: obj::As = 7282
 
-export const AVGETEXPSS = 7284
+export const AVGETEXPSD: obj::As = 7283
 
-export const AVGETMANTPD = 7285
+export const AVGETEXPSS: obj::As = 7284
 
-export const AVGETMANTPS = 7286
+export const AVGETMANTPD: obj::As = 7285
 
-export const AVGETMANTSD = 7287
+export const AVGETMANTPS: obj::As = 7286
 
-export const AVGETMANTSS = 7288
+export const AVGETMANTSD: obj::As = 7287
 
-export const AVGF2_P8_AFFINEINVQB = 7289
+export const AVGETMANTSS: obj::As = 7288
 
-export const AVGF2_P8_AFFINEQB = 7290
+export const AVGF2_P8_AFFINEINVQB: obj::As = 7289
 
-export const AVGF2_P8_MULB = 7291
+export const AVGF2_P8_AFFINEQB: obj::As = 7290
 
-export const AVHADDPD = 7292
+export const AVGF2_P8_MULB: obj::As = 7291
 
-export const AVHADDPS = 7293
+export const AVHADDPD: obj::As = 7292
 
-export const AVHSUBPD = 7294
+export const AVHADDPS: obj::As = 7293
 
-export const AVHSUBPS = 7295
+export const AVHSUBPD: obj::As = 7294
 
-export const AVINSERTF128 = 7296
+export const AVHSUBPS: obj::As = 7295
 
-export const AVINSERTF32_X4 = 7297
+export const AVINSERTF128: obj::As = 7296
 
-export const AVINSERTF32_X8 = 7298
+export const AVINSERTF32_X4: obj::As = 7297
 
-export const AVINSERTF64_X2 = 7299
+export const AVINSERTF32_X8: obj::As = 7298
 
-export const AVINSERTF64_X4 = 7300
+export const AVINSERTF64_X2: obj::As = 7299
 
-export const AVINSERTI128 = 7301
+export const AVINSERTF64_X4: obj::As = 7300
 
-export const AVINSERTI32_X4 = 7302
+export const AVINSERTI128: obj::As = 7301
 
-export const AVINSERTI32_X8 = 7303
+export const AVINSERTI32_X4: obj::As = 7302
 
-export const AVINSERTI64_X2 = 7304
+export const AVINSERTI32_X8: obj::As = 7303
 
-export const AVINSERTI64_X4 = 7305
+export const AVINSERTI64_X2: obj::As = 7304
 
-export const AVINSERTPS = 7306
+export const AVINSERTI64_X4: obj::As = 7305
 
-export const AVLDDQU = 7307
+export const AVINSERTPS: obj::As = 7306
 
-export const AVLDMXCSR = 7308
+export const AVLDDQU: obj::As = 7307
 
-export const AVMASKMOVDQU = 7309
+export const AVLDMXCSR: obj::As = 7308
 
-export const AVMASKMOVPD = 7310
+export const AVMASKMOVDQU: obj::As = 7309
 
-export const AVMASKMOVPS = 7311
+export const AVMASKMOVPD: obj::As = 7310
 
-export const AVMAXPD = 7312
+export const AVMASKMOVPS: obj::As = 7311
 
-export const AVMAXPS = 7313
+export const AVMAXPD: obj::As = 7312
 
-export const AVMAXSD = 7314
+export const AVMAXPS: obj::As = 7313
 
-export const AVMAXSS = 7315
+export const AVMAXSD: obj::As = 7314
 
-export const AVMINPD = 7316
+export const AVMAXSS: obj::As = 7315
 
-export const AVMINPS = 7317
+export const AVMINPD: obj::As = 7316
 
-export const AVMINSD = 7318
+export const AVMINPS: obj::As = 7317
 
-export const AVMINSS = 7319
+export const AVMINSD: obj::As = 7318
 
-export const AVMOVAPD = 7320
+export const AVMINSS: obj::As = 7319
 
-export const AVMOVAPS = 7321
+export const AVMOVAPD: obj::As = 7320
 
-export const AVMOVD = 7322
+export const AVMOVAPS: obj::As = 7321
 
-export const AVMOVDDUP = 7323
+export const AVMOVD: obj::As = 7322
 
-export const AVMOVDQA = 7324
+export const AVMOVDDUP: obj::As = 7323
 
-export const AVMOVDQA32 = 7325
+export const AVMOVDQA: obj::As = 7324
 
-export const AVMOVDQA64 = 7326
+export const AVMOVDQA32: obj::As = 7325
 
-export const AVMOVDQU = 7327
+export const AVMOVDQA64: obj::As = 7326
 
-export const AVMOVDQU16 = 7328
+export const AVMOVDQU: obj::As = 7327
 
-export const AVMOVDQU32 = 7329
+export const AVMOVDQU16: obj::As = 7328
 
-export const AVMOVDQU64 = 7330
+export const AVMOVDQU32: obj::As = 7329
 
-export const AVMOVDQU8 = 7331
+export const AVMOVDQU64: obj::As = 7330
 
-export const AVMOVHLPS = 7332
+export const AVMOVDQU8: obj::As = 7331
 
-export const AVMOVHPD = 7333
+export const AVMOVHLPS: obj::As = 7332
 
-export const AVMOVHPS = 7334
+export const AVMOVHPD: obj::As = 7333
 
-export const AVMOVLHPS = 7335
+export const AVMOVHPS: obj::As = 7334
 
-export const AVMOVLPD = 7336
+export const AVMOVLHPS: obj::As = 7335
 
-export const AVMOVLPS = 7337
+export const AVMOVLPD: obj::As = 7336
 
-export const AVMOVMSKPD = 7338
+export const AVMOVLPS: obj::As = 7337
 
-export const AVMOVMSKPS = 7339
+export const AVMOVMSKPD: obj::As = 7338
 
-export const AVMOVNTDQ = 7340
+export const AVMOVMSKPS: obj::As = 7339
 
-export const AVMOVNTDQA = 7341
+export const AVMOVNTDQ: obj::As = 7340
 
-export const AVMOVNTPD = 7342
+export const AVMOVNTDQA: obj::As = 7341
 
-export const AVMOVNTPS = 7343
+export const AVMOVNTPD: obj::As = 7342
 
-export const AVMOVQ = 7344
+export const AVMOVNTPS: obj::As = 7343
 
-export const AVMOVSD = 7345
+export const AVMOVQ: obj::As = 7344
 
-export const AVMOVSHDUP = 7346
+export const AVMOVSD: obj::As = 7345
 
-export const AVMOVSLDUP = 7347
+export const AVMOVSHDUP: obj::As = 7346
 
-export const AVMOVSS = 7348
+export const AVMOVSLDUP: obj::As = 7347
 
-export const AVMOVUPD = 7349
+export const AVMOVSS: obj::As = 7348
 
-export const AVMOVUPS = 7350
+export const AVMOVUPD: obj::As = 7349
 
-export const AVMPSADBW = 7351
+export const AVMOVUPS: obj::As = 7350
 
-export const AVMULPD = 7352
+export const AVMPSADBW: obj::As = 7351
 
-export const AVMULPS = 7353
+export const AVMULPD: obj::As = 7352
 
-export const AVMULSD = 7354
+export const AVMULPS: obj::As = 7353
 
-export const AVMULSS = 7355
+export const AVMULSD: obj::As = 7354
 
-export const AVORPD = 7356
+export const AVMULSS: obj::As = 7355
 
-export const AVORPS = 7357
+export const AVORPD: obj::As = 7356
 
-export const AVP4_DPWSSD = 7358
+export const AVORPS: obj::As = 7357
 
-export const AVP4_DPWSSDS = 7359
+export const AVP4_DPWSSD: obj::As = 7358
 
-export const AVPABSB = 7360
+export const AVP4_DPWSSDS: obj::As = 7359
 
-export const AVPABSD = 7361
+export const AVPABSB: obj::As = 7360
 
-export const AVPABSQ = 7362
+export const AVPABSD: obj::As = 7361
 
-export const AVPABSW = 7363
+export const AVPABSQ: obj::As = 7362
 
-export const AVPACKSSDW = 7364
+export const AVPABSW: obj::As = 7363
 
-export const AVPACKSSWB = 7365
+export const AVPACKSSDW: obj::As = 7364
 
-export const AVPACKUSDW = 7366
+export const AVPACKSSWB: obj::As = 7365
 
-export const AVPACKUSWB = 7367
+export const AVPACKUSDW: obj::As = 7366
 
-export const AVPADDB = 7368
+export const AVPACKUSWB: obj::As = 7367
 
-export const AVPADDD = 7369
+export const AVPADDB: obj::As = 7368
 
-export const AVPADDQ = 7370
+export const AVPADDD: obj::As = 7369
 
-export const AVPADDSB = 7371
+export const AVPADDQ: obj::As = 7370
 
-export const AVPADDSW = 7372
+export const AVPADDSB: obj::As = 7371
 
-export const AVPADDUSB = 7373
+export const AVPADDSW: obj::As = 7372
 
-export const AVPADDUSW = 7374
+export const AVPADDUSB: obj::As = 7373
 
-export const AVPADDW = 7375
+export const AVPADDUSW: obj::As = 7374
 
-export const AVPALIGNR = 7376
+export const AVPADDW: obj::As = 7375
 
-export const AVPAND = 7377
+export const AVPALIGNR: obj::As = 7376
 
-export const AVPANDD = 7378
+export const AVPAND: obj::As = 7377
 
-export const AVPANDN = 7379
+export const AVPANDD: obj::As = 7378
 
-export const AVPANDND = 7380
+export const AVPANDN: obj::As = 7379
 
-export const AVPANDNQ = 7381
+export const AVPANDND: obj::As = 7380
 
-export const AVPANDQ = 7382
+export const AVPANDNQ: obj::As = 7381
 
-export const AVPAVGB = 7383
+export const AVPANDQ: obj::As = 7382
 
-export const AVPAVGW = 7384
+export const AVPAVGB: obj::As = 7383
 
-export const AVPBLENDD = 7385
+export const AVPAVGW: obj::As = 7384
 
-export const AVPBLENDMB = 7386
+export const AVPBLENDD: obj::As = 7385
 
-export const AVPBLENDMD = 7387
+export const AVPBLENDMB: obj::As = 7386
 
-export const AVPBLENDMQ = 7388
+export const AVPBLENDMD: obj::As = 7387
 
-export const AVPBLENDMW = 7389
+export const AVPBLENDMQ: obj::As = 7388
 
-export const AVPBLENDVB = 7390
+export const AVPBLENDMW: obj::As = 7389
 
-export const AVPBLENDW = 7391
+export const AVPBLENDVB: obj::As = 7390
 
-export const AVPBROADCASTB = 7392
+export const AVPBLENDW: obj::As = 7391
 
-export const AVPBROADCASTD = 7393
+export const AVPBROADCASTB: obj::As = 7392
 
-export const AVPBROADCASTMB2_Q = 7394
+export const AVPBROADCASTD: obj::As = 7393
 
-export const AVPBROADCASTMW2_D = 7395
+export const AVPBROADCASTMB2_Q: obj::As = 7394
 
-export const AVPBROADCASTQ = 7396
+export const AVPBROADCASTMW2_D: obj::As = 7395
 
-export const AVPBROADCASTW = 7397
+export const AVPBROADCASTQ: obj::As = 7396
 
-export const AVPCLMULQDQ = 7398
+export const AVPBROADCASTW: obj::As = 7397
 
-export const AVPCMPB = 7399
+export const AVPCLMULQDQ: obj::As = 7398
 
-export const AVPCMPD = 7400
+export const AVPCMPB: obj::As = 7399
 
-export const AVPCMPEQB = 7401
+export const AVPCMPD: obj::As = 7400
 
-export const AVPCMPEQD = 7402
+export const AVPCMPEQB: obj::As = 7401
 
-export const AVPCMPEQQ = 7403
+export const AVPCMPEQD: obj::As = 7402
 
-export const AVPCMPEQW = 7404
+export const AVPCMPEQQ: obj::As = 7403
 
-export const AVPCMPESTRI = 7405
+export const AVPCMPEQW: obj::As = 7404
 
-export const AVPCMPESTRM = 7406
+export const AVPCMPESTRI: obj::As = 7405
 
-export const AVPCMPGTB = 7407
+export const AVPCMPESTRM: obj::As = 7406
 
-export const AVPCMPGTD = 7408
+export const AVPCMPGTB: obj::As = 7407
 
-export const AVPCMPGTQ = 7409
+export const AVPCMPGTD: obj::As = 7408
 
-export const AVPCMPGTW = 7410
+export const AVPCMPGTQ: obj::As = 7409
 
-export const AVPCMPISTRI = 7411
+export const AVPCMPGTW: obj::As = 7410
 
-export const AVPCMPISTRM = 7412
+export const AVPCMPISTRI: obj::As = 7411
 
-export const AVPCMPQ = 7413
+export const AVPCMPISTRM: obj::As = 7412
 
-export const AVPCMPUB = 7414
+export const AVPCMPQ: obj::As = 7413
 
-export const AVPCMPUD = 7415
+export const AVPCMPUB: obj::As = 7414
 
-export const AVPCMPUQ = 7416
+export const AVPCMPUD: obj::As = 7415
 
-export const AVPCMPUW = 7417
+export const AVPCMPUQ: obj::As = 7416
 
-export const AVPCMPW = 7418
+export const AVPCMPUW: obj::As = 7417
 
-export const AVPCOMPRESSB = 7419
+export const AVPCMPW: obj::As = 7418
 
-export const AVPCOMPRESSD = 7420
+export const AVPCOMPRESSB: obj::As = 7419
 
-export const AVPCOMPRESSQ = 7421
+export const AVPCOMPRESSD: obj::As = 7420
 
-export const AVPCOMPRESSW = 7422
+export const AVPCOMPRESSQ: obj::As = 7421
 
-export const AVPCONFLICTD = 7423
+export const AVPCOMPRESSW: obj::As = 7422
 
-export const AVPCONFLICTQ = 7424
+export const AVPCONFLICTD: obj::As = 7423
 
-export const AVPDPBUSD = 7425
+export const AVPCONFLICTQ: obj::As = 7424
 
-export const AVPDPBUSDS = 7426
+export const AVPDPBUSD: obj::As = 7425
 
-export const AVPDPWSSD = 7427
+export const AVPDPBUSDS: obj::As = 7426
 
-export const AVPDPWSSDS = 7428
+export const AVPDPWSSD: obj::As = 7427
 
-export const AVPERM2_F128 = 7429
+export const AVPDPWSSDS: obj::As = 7428
 
-export const AVPERM2_I128 = 7430
+export const AVPERM2_F128: obj::As = 7429
 
-export const AVPERMB = 7431
+export const AVPERM2_I128: obj::As = 7430
 
-export const AVPERMD = 7432
+export const AVPERMB: obj::As = 7431
 
-export const AVPERMI2_B = 7433
+export const AVPERMD: obj::As = 7432
 
-export const AVPERMI2_D = 7434
+export const AVPERMI2_B: obj::As = 7433
 
-export const AVPERMI2_PD = 7435
+export const AVPERMI2_D: obj::As = 7434
 
-export const AVPERMI2_PS = 7436
+export const AVPERMI2_PD: obj::As = 7435
 
-export const AVPERMI2_Q = 7437
+export const AVPERMI2_PS: obj::As = 7436
 
-export const AVPERMI2_W = 7438
+export const AVPERMI2_Q: obj::As = 7437
 
-export const AVPERMILPD = 7439
+export const AVPERMI2_W: obj::As = 7438
 
-export const AVPERMILPS = 7440
+export const AVPERMILPD: obj::As = 7439
 
-export const AVPERMPD = 7441
+export const AVPERMILPS: obj::As = 7440
 
-export const AVPERMPS = 7442
+export const AVPERMPD: obj::As = 7441
 
-export const AVPERMQ = 7443
+export const AVPERMPS: obj::As = 7442
 
-export const AVPERMT2_B = 7444
+export const AVPERMQ: obj::As = 7443
 
-export const AVPERMT2_D = 7445
+export const AVPERMT2_B: obj::As = 7444
 
-export const AVPERMT2_PD = 7446
+export const AVPERMT2_D: obj::As = 7445
 
-export const AVPERMT2_PS = 7447
+export const AVPERMT2_PD: obj::As = 7446
 
-export const AVPERMT2_Q = 7448
+export const AVPERMT2_PS: obj::As = 7447
 
-export const AVPERMT2_W = 7449
+export const AVPERMT2_Q: obj::As = 7448
 
-export const AVPERMW = 7450
+export const AVPERMT2_W: obj::As = 7449
 
-export const AVPEXPANDB = 7451
+export const AVPERMW: obj::As = 7450
 
-export const AVPEXPANDD = 7452
+export const AVPEXPANDB: obj::As = 7451
 
-export const AVPEXPANDQ = 7453
+export const AVPEXPANDD: obj::As = 7452
 
-export const AVPEXPANDW = 7454
+export const AVPEXPANDQ: obj::As = 7453
 
-export const AVPEXTRB = 7455
+export const AVPEXPANDW: obj::As = 7454
 
-export const AVPEXTRD = 7456
+export const AVPEXTRB: obj::As = 7455
 
-export const AVPEXTRQ = 7457
+export const AVPEXTRD: obj::As = 7456
 
-export const AVPEXTRW = 7458
+export const AVPEXTRQ: obj::As = 7457
 
-export const AVPGATHERDD = 7459
+export const AVPEXTRW: obj::As = 7458
 
-export const AVPGATHERDQ = 7460
+export const AVPGATHERDD: obj::As = 7459
 
-export const AVPGATHERQD = 7461
+export const AVPGATHERDQ: obj::As = 7460
 
-export const AVPGATHERQQ = 7462
+export const AVPGATHERQD: obj::As = 7461
 
-export const AVPHADDD = 7463
+export const AVPGATHERQQ: obj::As = 7462
 
-export const AVPHADDSW = 7464
+export const AVPHADDD: obj::As = 7463
 
-export const AVPHADDW = 7465
+export const AVPHADDSW: obj::As = 7464
 
-export const AVPHMINPOSUW = 7466
+export const AVPHADDW: obj::As = 7465
 
-export const AVPHSUBD = 7467
+export const AVPHMINPOSUW: obj::As = 7466
 
-export const AVPHSUBSW = 7468
+export const AVPHSUBD: obj::As = 7467
 
-export const AVPHSUBW = 7469
+export const AVPHSUBSW: obj::As = 7468
 
-export const AVPINSRB = 7470
+export const AVPHSUBW: obj::As = 7469
 
-export const AVPINSRD = 7471
+export const AVPINSRB: obj::As = 7470
 
-export const AVPINSRQ = 7472
+export const AVPINSRD: obj::As = 7471
 
-export const AVPINSRW = 7473
+export const AVPINSRQ: obj::As = 7472
 
-export const AVPLZCNTD = 7474
+export const AVPINSRW: obj::As = 7473
 
-export const AVPLZCNTQ = 7475
+export const AVPLZCNTD: obj::As = 7474
 
-export const AVPMADD52_HUQ = 7476
+export const AVPLZCNTQ: obj::As = 7475
 
-export const AVPMADD52_LUQ = 7477
+export const AVPMADD52_HUQ: obj::As = 7476
 
-export const AVPMADDUBSW = 7478
+export const AVPMADD52_LUQ: obj::As = 7477
 
-export const AVPMADDWD = 7479
+export const AVPMADDUBSW: obj::As = 7478
 
-export const AVPMASKMOVD = 7480
+export const AVPMADDWD: obj::As = 7479
 
-export const AVPMASKMOVQ = 7481
+export const AVPMASKMOVD: obj::As = 7480
 
-export const AVPMAXSB = 7482
+export const AVPMASKMOVQ: obj::As = 7481
 
-export const AVPMAXSD = 7483
+export const AVPMAXSB: obj::As = 7482
 
-export const AVPMAXSQ = 7484
+export const AVPMAXSD: obj::As = 7483
 
-export const AVPMAXSW = 7485
+export const AVPMAXSQ: obj::As = 7484
 
-export const AVPMAXUB = 7486
+export const AVPMAXSW: obj::As = 7485
 
-export const AVPMAXUD = 7487
+export const AVPMAXUB: obj::As = 7486
 
-export const AVPMAXUQ = 7488
+export const AVPMAXUD: obj::As = 7487
 
-export const AVPMAXUW = 7489
+export const AVPMAXUQ: obj::As = 7488
 
-export const AVPMINSB = 7490
+export const AVPMAXUW: obj::As = 7489
 
-export const AVPMINSD = 7491
+export const AVPMINSB: obj::As = 7490
 
-export const AVPMINSQ = 7492
+export const AVPMINSD: obj::As = 7491
 
-export const AVPMINSW = 7493
+export const AVPMINSQ: obj::As = 7492
 
-export const AVPMINUB = 7494
+export const AVPMINSW: obj::As = 7493
 
-export const AVPMINUD = 7495
+export const AVPMINUB: obj::As = 7494
 
-export const AVPMINUQ = 7496
+export const AVPMINUD: obj::As = 7495
 
-export const AVPMINUW = 7497
+export const AVPMINUQ: obj::As = 7496
 
-export const AVPMOVB2_M = 7498
+export const AVPMINUW: obj::As = 7497
 
-export const AVPMOVD2_M = 7499
+export const AVPMOVB2_M: obj::As = 7498
 
-export const AVPMOVDB = 7500
+export const AVPMOVD2_M: obj::As = 7499
 
-export const AVPMOVDW = 7501
+export const AVPMOVDB: obj::As = 7500
 
-export const AVPMOVM2_B = 7502
+export const AVPMOVDW: obj::As = 7501
 
-export const AVPMOVM2_D = 7503
+export const AVPMOVM2_B: obj::As = 7502
 
-export const AVPMOVM2_Q = 7504
+export const AVPMOVM2_D: obj::As = 7503
 
-export const AVPMOVM2_W = 7505
+export const AVPMOVM2_Q: obj::As = 7504
 
-export const AVPMOVMSKB = 7506
+export const AVPMOVM2_W: obj::As = 7505
 
-export const AVPMOVQ2_M = 7507
+export const AVPMOVMSKB: obj::As = 7506
 
-export const AVPMOVQB = 7508
+export const AVPMOVQ2_M: obj::As = 7507
 
-export const AVPMOVQD = 7509
+export const AVPMOVQB: obj::As = 7508
 
-export const AVPMOVQW = 7510
+export const AVPMOVQD: obj::As = 7509
 
-export const AVPMOVSDB = 7511
+export const AVPMOVQW: obj::As = 7510
 
-export const AVPMOVSDW = 7512
+export const AVPMOVSDB: obj::As = 7511
 
-export const AVPMOVSQB = 7513
+export const AVPMOVSDW: obj::As = 7512
 
-export const AVPMOVSQD = 7514
+export const AVPMOVSQB: obj::As = 7513
 
-export const AVPMOVSQW = 7515
+export const AVPMOVSQD: obj::As = 7514
 
-export const AVPMOVSWB = 7516
+export const AVPMOVSQW: obj::As = 7515
 
-export const AVPMOVSXBD = 7517
+export const AVPMOVSWB: obj::As = 7516
 
-export const AVPMOVSXBQ = 7518
+export const AVPMOVSXBD: obj::As = 7517
 
-export const AVPMOVSXBW = 7519
+export const AVPMOVSXBQ: obj::As = 7518
 
-export const AVPMOVSXDQ = 7520
+export const AVPMOVSXBW: obj::As = 7519
 
-export const AVPMOVSXWD = 7521
+export const AVPMOVSXDQ: obj::As = 7520
 
-export const AVPMOVSXWQ = 7522
+export const AVPMOVSXWD: obj::As = 7521
 
-export const AVPMOVUSDB = 7523
+export const AVPMOVSXWQ: obj::As = 7522
 
-export const AVPMOVUSDW = 7524
+export const AVPMOVUSDB: obj::As = 7523
 
-export const AVPMOVUSQB = 7525
+export const AVPMOVUSDW: obj::As = 7524
 
-export const AVPMOVUSQD = 7526
+export const AVPMOVUSQB: obj::As = 7525
 
-export const AVPMOVUSQW = 7527
+export const AVPMOVUSQD: obj::As = 7526
 
-export const AVPMOVUSWB = 7528
+export const AVPMOVUSQW: obj::As = 7527
 
-export const AVPMOVW2_M = 7529
+export const AVPMOVUSWB: obj::As = 7528
 
-export const AVPMOVWB = 7530
+export const AVPMOVW2_M: obj::As = 7529
 
-export const AVPMOVZXBD = 7531
+export const AVPMOVWB: obj::As = 7530
 
-export const AVPMOVZXBQ = 7532
+export const AVPMOVZXBD: obj::As = 7531
 
-export const AVPMOVZXBW = 7533
+export const AVPMOVZXBQ: obj::As = 7532
 
-export const AVPMOVZXDQ = 7534
+export const AVPMOVZXBW: obj::As = 7533
 
-export const AVPMOVZXWD = 7535
+export const AVPMOVZXDQ: obj::As = 7534
 
-export const AVPMOVZXWQ = 7536
+export const AVPMOVZXWD: obj::As = 7535
 
-export const AVPMULDQ = 7537
+export const AVPMOVZXWQ: obj::As = 7536
 
-export const AVPMULHRSW = 7538
+export const AVPMULDQ: obj::As = 7537
 
-export const AVPMULHUW = 7539
+export const AVPMULHRSW: obj::As = 7538
 
-export const AVPMULHW = 7540
+export const AVPMULHUW: obj::As = 7539
 
-export const AVPMULLD = 7541
+export const AVPMULHW: obj::As = 7540
 
-export const AVPMULLQ = 7542
+export const AVPMULLD: obj::As = 7541
 
-export const AVPMULLW = 7543
+export const AVPMULLQ: obj::As = 7542
 
-export const AVPMULTISHIFTQB = 7544
+export const AVPMULLW: obj::As = 7543
 
-export const AVPMULUDQ = 7545
+export const AVPMULTISHIFTQB: obj::As = 7544
 
-export const AVPOPCNTB = 7546
+export const AVPMULUDQ: obj::As = 7545
 
-export const AVPOPCNTD = 7547
+export const AVPOPCNTB: obj::As = 7546
 
-export const AVPOPCNTQ = 7548
+export const AVPOPCNTD: obj::As = 7547
 
-export const AVPOPCNTW = 7549
+export const AVPOPCNTQ: obj::As = 7548
 
-export const AVPOR = 7550
+export const AVPOPCNTW: obj::As = 7549
 
-export const AVPORD = 7551
+export const AVPOR: obj::As = 7550
 
-export const AVPORQ = 7552
+export const AVPORD: obj::As = 7551
 
-export const AVPROLD = 7553
+export const AVPORQ: obj::As = 7552
 
-export const AVPROLQ = 7554
+export const AVPROLD: obj::As = 7553
 
-export const AVPROLVD = 7555
+export const AVPROLQ: obj::As = 7554
 
-export const AVPROLVQ = 7556
+export const AVPROLVD: obj::As = 7555
 
-export const AVPRORD = 7557
+export const AVPROLVQ: obj::As = 7556
 
-export const AVPRORQ = 7558
+export const AVPRORD: obj::As = 7557
 
-export const AVPRORVD = 7559
+export const AVPRORQ: obj::As = 7558
 
-export const AVPRORVQ = 7560
+export const AVPRORVD: obj::As = 7559
 
-export const AVPSADBW = 7561
+export const AVPRORVQ: obj::As = 7560
 
-export const AVPSCATTERDD = 7562
+export const AVPSADBW: obj::As = 7561
 
-export const AVPSCATTERDQ = 7563
+export const AVPSCATTERDD: obj::As = 7562
 
-export const AVPSCATTERQD = 7564
+export const AVPSCATTERDQ: obj::As = 7563
 
-export const AVPSCATTERQQ = 7565
+export const AVPSCATTERQD: obj::As = 7564
 
-export const AVPSHLDD = 7566
+export const AVPSCATTERQQ: obj::As = 7565
 
-export const AVPSHLDQ = 7567
+export const AVPSHLDD: obj::As = 7566
 
-export const AVPSHLDVD = 7568
+export const AVPSHLDQ: obj::As = 7567
 
-export const AVPSHLDVQ = 7569
+export const AVPSHLDVD: obj::As = 7568
 
-export const AVPSHLDVW = 7570
+export const AVPSHLDVQ: obj::As = 7569
 
-export const AVPSHLDW = 7571
+export const AVPSHLDVW: obj::As = 7570
 
-export const AVPSHRDD = 7572
+export const AVPSHLDW: obj::As = 7571
 
-export const AVPSHRDQ = 7573
+export const AVPSHRDD: obj::As = 7572
 
-export const AVPSHRDVD = 7574
+export const AVPSHRDQ: obj::As = 7573
 
-export const AVPSHRDVQ = 7575
+export const AVPSHRDVD: obj::As = 7574
 
-export const AVPSHRDVW = 7576
+export const AVPSHRDVQ: obj::As = 7575
 
-export const AVPSHRDW = 7577
+export const AVPSHRDVW: obj::As = 7576
 
-export const AVPSHUFB = 7578
+export const AVPSHRDW: obj::As = 7577
 
-export const AVPSHUFBITQMB = 7579
+export const AVPSHUFB: obj::As = 7578
 
-export const AVPSHUFD = 7580
+export const AVPSHUFBITQMB: obj::As = 7579
 
-export const AVPSHUFHW = 7581
+export const AVPSHUFD: obj::As = 7580
 
-export const AVPSHUFLW = 7582
+export const AVPSHUFHW: obj::As = 7581
 
-export const AVPSIGNB = 7583
+export const AVPSHUFLW: obj::As = 7582
 
-export const AVPSIGND = 7584
+export const AVPSIGNB: obj::As = 7583
 
-export const AVPSIGNW = 7585
+export const AVPSIGND: obj::As = 7584
 
-export const AVPSLLD = 7586
+export const AVPSIGNW: obj::As = 7585
 
-export const AVPSLLDQ = 7587
+export const AVPSLLD: obj::As = 7586
 
-export const AVPSLLQ = 7588
+export const AVPSLLDQ: obj::As = 7587
 
-export const AVPSLLVD = 7589
+export const AVPSLLQ: obj::As = 7588
 
-export const AVPSLLVQ = 7590
+export const AVPSLLVD: obj::As = 7589
 
-export const AVPSLLVW = 7591
+export const AVPSLLVQ: obj::As = 7590
 
-export const AVPSLLW = 7592
+export const AVPSLLVW: obj::As = 7591
 
-export const AVPSRAD = 7593
+export const AVPSLLW: obj::As = 7592
 
-export const AVPSRAQ = 7594
+export const AVPSRAD: obj::As = 7593
 
-export const AVPSRAVD = 7595
+export const AVPSRAQ: obj::As = 7594
 
-export const AVPSRAVQ = 7596
+export const AVPSRAVD: obj::As = 7595
 
-export const AVPSRAVW = 7597
+export const AVPSRAVQ: obj::As = 7596
 
-export const AVPSRAW = 7598
+export const AVPSRAVW: obj::As = 7597
 
-export const AVPSRLD = 7599
+export const AVPSRAW: obj::As = 7598
 
-export const AVPSRLDQ = 7600
+export const AVPSRLD: obj::As = 7599
 
-export const AVPSRLQ = 7601
+export const AVPSRLDQ: obj::As = 7600
 
-export const AVPSRLVD = 7602
+export const AVPSRLQ: obj::As = 7601
 
-export const AVPSRLVQ = 7603
+export const AVPSRLVD: obj::As = 7602
 
-export const AVPSRLVW = 7604
+export const AVPSRLVQ: obj::As = 7603
 
-export const AVPSRLW = 7605
+export const AVPSRLVW: obj::As = 7604
 
-export const AVPSUBB = 7606
+export const AVPSRLW: obj::As = 7605
 
-export const AVPSUBD = 7607
+export const AVPSUBB: obj::As = 7606
 
-export const AVPSUBQ = 7608
+export const AVPSUBD: obj::As = 7607
 
-export const AVPSUBSB = 7609
+export const AVPSUBQ: obj::As = 7608
 
-export const AVPSUBSW = 7610
+export const AVPSUBSB: obj::As = 7609
 
-export const AVPSUBUSB = 7611
+export const AVPSUBSW: obj::As = 7610
 
-export const AVPSUBUSW = 7612
+export const AVPSUBUSB: obj::As = 7611
 
-export const AVPSUBW = 7613
+export const AVPSUBUSW: obj::As = 7612
 
-export const AVPTERNLOGD = 7614
+export const AVPSUBW: obj::As = 7613
 
-export const AVPTERNLOGQ = 7615
+export const AVPTERNLOGD: obj::As = 7614
 
-export const AVPTEST = 7616
+export const AVPTERNLOGQ: obj::As = 7615
 
-export const AVPTESTMB = 7617
+export const AVPTEST: obj::As = 7616
 
-export const AVPTESTMD = 7618
+export const AVPTESTMB: obj::As = 7617
 
-export const AVPTESTMQ = 7619
+export const AVPTESTMD: obj::As = 7618
 
-export const AVPTESTMW = 7620
+export const AVPTESTMQ: obj::As = 7619
 
-export const AVPTESTNMB = 7621
+export const AVPTESTMW: obj::As = 7620
 
-export const AVPTESTNMD = 7622
+export const AVPTESTNMB: obj::As = 7621
 
-export const AVPTESTNMQ = 7623
+export const AVPTESTNMD: obj::As = 7622
 
-export const AVPTESTNMW = 7624
+export const AVPTESTNMQ: obj::As = 7623
 
-export const AVPUNPCKHBW = 7625
+export const AVPTESTNMW: obj::As = 7624
 
-export const AVPUNPCKHDQ = 7626
+export const AVPUNPCKHBW: obj::As = 7625
 
-export const AVPUNPCKHQDQ = 7627
+export const AVPUNPCKHDQ: obj::As = 7626
 
-export const AVPUNPCKHWD = 7628
+export const AVPUNPCKHQDQ: obj::As = 7627
 
-export const AVPUNPCKLBW = 7629
+export const AVPUNPCKHWD: obj::As = 7628
 
-export const AVPUNPCKLDQ = 7630
+export const AVPUNPCKLBW: obj::As = 7629
 
-export const AVPUNPCKLQDQ = 7631
+export const AVPUNPCKLDQ: obj::As = 7630
 
-export const AVPUNPCKLWD = 7632
+export const AVPUNPCKLQDQ: obj::As = 7631
 
-export const AVPXOR = 7633
+export const AVPUNPCKLWD: obj::As = 7632
 
-export const AVPXORD = 7634
+export const AVPXOR: obj::As = 7633
 
-export const AVPXORQ = 7635
+export const AVPXORD: obj::As = 7634
 
-export const AVRANGEPD = 7636
+export const AVPXORQ: obj::As = 7635
 
-export const AVRANGEPS = 7637
+export const AVRANGEPD: obj::As = 7636
 
-export const AVRANGESD = 7638
+export const AVRANGEPS: obj::As = 7637
 
-export const AVRANGESS = 7639
+export const AVRANGESD: obj::As = 7638
 
-export const AVRCP14_PD = 7640
+export const AVRANGESS: obj::As = 7639
 
-export const AVRCP14_PS = 7641
+export const AVRCP14_PD: obj::As = 7640
 
-export const AVRCP14_SD = 7642
+export const AVRCP14_PS: obj::As = 7641
 
-export const AVRCP14_SS = 7643
+export const AVRCP14_SD: obj::As = 7642
 
-export const AVRCP28_PD = 7644
+export const AVRCP14_SS: obj::As = 7643
 
-export const AVRCP28_PS = 7645
+export const AVRCP28_PD: obj::As = 7644
 
-export const AVRCP28_SD = 7646
+export const AVRCP28_PS: obj::As = 7645
 
-export const AVRCP28_SS = 7647
+export const AVRCP28_SD: obj::As = 7646
 
-export const AVRCPPS = 7648
+export const AVRCP28_SS: obj::As = 7647
 
-export const AVRCPSS = 7649
+export const AVRCPPS: obj::As = 7648
 
-export const AVREDUCEPD = 7650
+export const AVRCPSS: obj::As = 7649
 
-export const AVREDUCEPS = 7651
+export const AVREDUCEPD: obj::As = 7650
 
-export const AVREDUCESD = 7652
+export const AVREDUCEPS: obj::As = 7651
 
-export const AVREDUCESS = 7653
+export const AVREDUCESD: obj::As = 7652
 
-export const AVRNDSCALEPD = 7654
+export const AVREDUCESS: obj::As = 7653
 
-export const AVRNDSCALEPS = 7655
+export const AVRNDSCALEPD: obj::As = 7654
 
-export const AVRNDSCALESD = 7656
+export const AVRNDSCALEPS: obj::As = 7655
 
-export const AVRNDSCALESS = 7657
+export const AVRNDSCALESD: obj::As = 7656
 
-export const AVROUNDPD = 7658
+export const AVRNDSCALESS: obj::As = 7657
 
-export const AVROUNDPS = 7659
+export const AVROUNDPD: obj::As = 7658
 
-export const AVROUNDSD = 7660
+export const AVROUNDPS: obj::As = 7659
 
-export const AVROUNDSS = 7661
+export const AVROUNDSD: obj::As = 7660
 
-export const AVRSQRT14_PD = 7662
+export const AVROUNDSS: obj::As = 7661
 
-export const AVRSQRT14_PS = 7663
+export const AVRSQRT14_PD: obj::As = 7662
 
-export const AVRSQRT14_SD = 7664
+export const AVRSQRT14_PS: obj::As = 7663
 
-export const AVRSQRT14_SS = 7665
+export const AVRSQRT14_SD: obj::As = 7664
 
-export const AVRSQRT28_PD = 7666
+export const AVRSQRT14_SS: obj::As = 7665
 
-export const AVRSQRT28_PS = 7667
+export const AVRSQRT28_PD: obj::As = 7666
 
-export const AVRSQRT28_SD = 7668
+export const AVRSQRT28_PS: obj::As = 7667
 
-export const AVRSQRT28_SS = 7669
+export const AVRSQRT28_SD: obj::As = 7668
 
-export const AVRSQRTPS = 7670
+export const AVRSQRT28_SS: obj::As = 7669
 
-export const AVRSQRTSS = 7671
+export const AVRSQRTPS: obj::As = 7670
 
-export const AVSCALEFPD = 7672
+export const AVRSQRTSS: obj::As = 7671
 
-export const AVSCALEFPS = 7673
+export const AVSCALEFPD: obj::As = 7672
 
-export const AVSCALEFSD = 7674
+export const AVSCALEFPS: obj::As = 7673
 
-export const AVSCALEFSS = 7675
+export const AVSCALEFSD: obj::As = 7674
 
-export const AVSCATTERDPD = 7676
+export const AVSCALEFSS: obj::As = 7675
 
-export const AVSCATTERDPS = 7677
+export const AVSCATTERDPD: obj::As = 7676
 
-export const AVSCATTERPF0_DPD = 7678
+export const AVSCATTERDPS: obj::As = 7677
 
-export const AVSCATTERPF0_DPS = 7679
+export const AVSCATTERPF0_DPD: obj::As = 7678
 
-export const AVSCATTERPF0_QPD = 7680
+export const AVSCATTERPF0_DPS: obj::As = 7679
 
-export const AVSCATTERPF0_QPS = 7681
+export const AVSCATTERPF0_QPD: obj::As = 7680
 
-export const AVSCATTERPF1_DPD = 7682
+export const AVSCATTERPF0_QPS: obj::As = 7681
 
-export const AVSCATTERPF1_DPS = 7683
+export const AVSCATTERPF1_DPD: obj::As = 7682
 
-export const AVSCATTERPF1_QPD = 7684
+export const AVSCATTERPF1_DPS: obj::As = 7683
 
-export const AVSCATTERPF1_QPS = 7685
+export const AVSCATTERPF1_QPD: obj::As = 7684
 
-export const AVSCATTERQPD = 7686
+export const AVSCATTERPF1_QPS: obj::As = 7685
 
-export const AVSCATTERQPS = 7687
+export const AVSCATTERQPD: obj::As = 7686
 
-export const AVSHUFF32_X4 = 7688
+export const AVSCATTERQPS: obj::As = 7687
 
-export const AVSHUFF64_X2 = 7689
+export const AVSHUFF32_X4: obj::As = 7688
 
-export const AVSHUFI32_X4 = 7690
+export const AVSHUFF64_X2: obj::As = 7689
 
-export const AVSHUFI64_X2 = 7691
+export const AVSHUFI32_X4: obj::As = 7690
 
-export const AVSHUFPD = 7692
+export const AVSHUFI64_X2: obj::As = 7691
 
-export const AVSHUFPS = 7693
+export const AVSHUFPD: obj::As = 7692
 
-export const AVSQRTPD = 7694
+export const AVSHUFPS: obj::As = 7693
 
-export const AVSQRTPS = 7695
+export const AVSQRTPD: obj::As = 7694
 
-export const AVSQRTSD = 7696
+export const AVSQRTPS: obj::As = 7695
 
-export const AVSQRTSS = 7697
+export const AVSQRTSD: obj::As = 7696
 
-export const AVSTMXCSR = 7698
+export const AVSQRTSS: obj::As = 7697
 
-export const AVSUBPD = 7699
+export const AVSTMXCSR: obj::As = 7698
 
-export const AVSUBPS = 7700
+export const AVSUBPD: obj::As = 7699
 
-export const AVSUBSD = 7701
+export const AVSUBPS: obj::As = 7700
 
-export const AVSUBSS = 7702
+export const AVSUBSD: obj::As = 7701
 
-export const AVTESTPD = 7703
+export const AVSUBSS: obj::As = 7702
 
-export const AVTESTPS = 7704
+export const AVTESTPD: obj::As = 7703
 
-export const AVUCOMISD = 7705
+export const AVTESTPS: obj::As = 7704
 
-export const AVUCOMISS = 7706
+export const AVUCOMISD: obj::As = 7705
 
-export const AVUNPCKHPD = 7707
+export const AVUCOMISS: obj::As = 7706
 
-export const AVUNPCKHPS = 7708
+export const AVUNPCKHPD: obj::As = 7707
 
-export const AVUNPCKLPD = 7709
+export const AVUNPCKHPS: obj::As = 7708
 
-export const AVUNPCKLPS = 7710
+export const AVUNPCKLPD: obj::As = 7709
 
-export const AVXORPD = 7711
+export const AVUNPCKLPS: obj::As = 7710
 
-export const AVXORPS = 7712
+export const AVXORPD: obj::As = 7711
 
-export const AVZEROALL = 7713
+export const AVXORPS: obj::As = 7712
 
-export const AVZEROUPPER = 7714
+export const AVZEROALL: obj::As = 7713
 
-export const AWAIT = 7715
+export const AVZEROUPPER: obj::As = 7714
 
-export const AWBINVD = 7716
+export const AWAIT: obj::As = 7715
 
-export const AWORD = 7717
+export const AWBINVD: obj::As = 7716
 
-export const AWRFSBASEL = 7718
+export const AWORD: obj::As = 7717
 
-export const AWRFSBASEQ = 7719
+export const AWRFSBASEL: obj::As = 7718
 
-export const AWRGSBASEL = 7720
+export const AWRFSBASEQ: obj::As = 7719
 
-export const AWRGSBASEQ = 7721
+export const AWRGSBASEL: obj::As = 7720
 
-export const AWRMSR = 7722
+export const AWRGSBASEQ: obj::As = 7721
 
-export const AWRPKRU = 7723
+export const AWRMSR: obj::As = 7722
 
-export const AXABORT = 7724
+export const AWRPKRU: obj::As = 7723
 
-export const AXACQUIRE = 7725
+export const AXABORT: obj::As = 7724
 
-export const AXADDB = 7726
+export const AXACQUIRE: obj::As = 7725
 
-export const AXADDL = 7727
+export const AXADDB: obj::As = 7726
 
-export const AXADDQ = 7728
+export const AXADDL: obj::As = 7727
 
-export const AXADDW = 7729
+export const AXADDQ: obj::As = 7728
 
-export const AXBEGIN = 7730
+export const AXADDW: obj::As = 7729
 
-export const AXCHGB = 7731
+export const AXBEGIN: obj::As = 7730
 
-export const AXCHGL = 7732
+export const AXCHGB: obj::As = 7731
 
-export const AXCHGQ = 7733
+export const AXCHGL: obj::As = 7732
 
-export const AXCHGW = 7734
+export const AXCHGQ: obj::As = 7733
 
-export const AXEND = 7735
+export const AXCHGW: obj::As = 7734
 
-export const AXGETBV = 7736
+export const AXEND: obj::As = 7735
 
-export const AXLAT = 7737
+export const AXGETBV: obj::As = 7736
 
-export const AXORB = 7738
+export const AXLAT: obj::As = 7737
 
-export const AXORL = 7739
+export const AXORB: obj::As = 7738
 
-export const AXORPD = 7740
+export const AXORL: obj::As = 7739
 
-export const AXORPS = 7741
+export const AXORPD: obj::As = 7740
 
-export const AXORQ = 7742
+export const AXORPS: obj::As = 7741
 
-export const AXORW = 7743
+export const AXORQ: obj::As = 7742
 
-export const AXRELEASE = 7744
+export const AXORW: obj::As = 7743
 
-export const AXRSTOR = 7745
+export const AXRELEASE: obj::As = 7744
 
-export const AXRSTOR64 = 7746
+export const AXRSTOR: obj::As = 7745
 
-export const AXRSTORS = 7747
+export const AXRSTOR64: obj::As = 7746
 
-export const AXRSTORS64 = 7748
+export const AXRSTORS: obj::As = 7747
 
-export const AXSAVE = 7749
+export const AXRSTORS64: obj::As = 7748
 
-export const AXSAVE64 = 7750
+export const AXSAVE: obj::As = 7749
 
-export const AXSAVEC = 7751
+export const AXSAVE64: obj::As = 7750
 
-export const AXSAVEC64 = 7752
+export const AXSAVEC: obj::As = 7751
 
-export const AXSAVEOPT = 7753
+export const AXSAVEC64: obj::As = 7752
 
-export const AXSAVEOPT64 = 7754
+export const AXSAVEOPT: obj::As = 7753
 
-export const AXSAVES = 7755
+export const AXSAVEOPT64: obj::As = 7754
 
-export const AXSAVES64 = 7756
+export const AXSAVES: obj::As = 7755
 
-export const AXSETBV = 7757
+export const AXSAVES64: obj::As = 7756
 
-export const AXTEST = 7758
+export const AXSETBV: obj::As = 7757
 
-export const ALAST = 7759
+export const AXTEST: obj::As = 7758
+
+export const ALAST: obj::As = 7759

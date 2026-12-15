@@ -31,7 +31,7 @@ const NAME_OFFSET = 39
 function goenvs() {
     let mutable buf = ([byte])::with_length(ENV_BUF_SIZE)
     buf.copy_from(ENV_DIR)
-    let dirfd = open(&buf[0], OREAD | OCEXEC, 0)
+    let dirfd = open_inner(&buf[0], OREAD | OCEXEC, 0)
     if dirfd < 0 {
         return
     }
@@ -41,7 +41,7 @@ function goenvs() {
         buf = buf[..<ENV_DIR.length()]
         buf.copy_from(ENV_DIR)
         buf = buf.extend(name)
-        let fd = open(&buf[0], OREAD | OCEXEC, 0)
+        let fd = open_inner(&buf[0], OREAD | OCEXEC, 0)
         if fd < 0 {
             return
         }
@@ -67,7 +67,7 @@ function goenvs() {
         let env = ([byte])::with_length(name.length() + r)
         env.copy_from(name)
         env[name.length()..].copy_from(buf[..<r])
-        envs = envs.appending(env as string)
+        envs_inner = envs_inner.appending(env as string)
     })
 }
 
@@ -107,8 +107,8 @@ function gdirname(mutable buf: [byte]) -> ([byte], [byte]) {
     if 2 + NAME_OFFSET + 2 > buf.length() {
         return (name, rest)
     }
-    let mutable entry_len: integer = 0
-    (entry_len, buf) = gbit16(buf)
+    let (entry_len, _re_0_1) = gbit16(buf)
+    buf = _re_0_1
     if entry_len > buf.length() {
         return (name, rest)
     }

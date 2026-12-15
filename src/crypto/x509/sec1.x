@@ -23,8 +23,8 @@ const EC_PRIV_KEY_VERSION = 1
 struct EcPrivateKey {
     export version: integer,
     export private_key: [byte],
-    export named_curve_oid: asn1::ObjectIdentifier,
-    export public_key: asn1::BitString,
+    export named_curve_oid: asn1::ObjectIdentifier `asn1:"optional,explicit,tag:0"`,
+    export public_key: asn1::BitString `asn1:"optional,explicit,tag:1"`,
 }
 
 // parse_ec_private_key parses an EC private key in SEC 1, ASN.1 DER form.
@@ -52,8 +52,8 @@ function marshal_ec_private_key_with_oid(mutable key: &ecdsa::PrivateKey, oid: a
     if err != nil {
         return (nil, err)
     }
-    let mutable public_key: [byte] = nil
-    (public_key, err) = key.public_key.bytes()
+    let (public_key, _re_0_1) = key.public_key.bytes()
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }

@@ -193,7 +193,7 @@ function main() {
     }
     (b.env, b.cmd, b.args) = (args[..<i], args[i], args[i + 1..])
     if env != "" {
-        b.env = [env].extend(b.env)
+        b.env = ([string]) { env }.extend(b.env)
     }
     let mutable found = false
     for e in b.env {

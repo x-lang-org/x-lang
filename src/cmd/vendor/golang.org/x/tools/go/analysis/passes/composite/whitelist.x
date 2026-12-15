@@ -7,7 +7,7 @@ module composite
 
 // unkeyed_literal is a white list of types in the standard packages
 // that are used with unkeyed literals we deem to be acceptable.
-let unkeyed_literal = {
+let unkeyed_literal: {string: boolean} = {
     "image/color.Alpha16": true,
     "image/color.Alpha": true,
     "image/color.CMYK": true,

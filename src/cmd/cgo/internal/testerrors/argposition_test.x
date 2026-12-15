@@ -89,19 +89,19 @@ export function test_arguments_positions(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("%s: %v\n%s", cmd, err, cmd.stderr)
     }
-    let mutable main_processed: [byte] = nil
-    (main_processed, err) = os::read_file(filepath::join(dir, "issue42580.cgo1.go"))
+    let (main_processed, _re_0_1) = os::read_file(filepath::join(dir, "issue42580.cgo1.go"))
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
     let fset = token::new_file_set()
-    let mutable f: &ast::File = nil
-    (f, err) = parser::parse_file(fset, "", main_processed, parser::ALL_ERRORS | parser::SKIP_OBJECT_RESOLUTION)
+    let (f, _re_1_1) = parser::parse_file(fset, "", main_processed, parser::ALL_ERRORS | parser::SKIP_OBJECT_RESOLUTION)
+    err = _re_1_1
     if err != nil {
         fmt::println(err)
         return
     }
-    let expectation = {
+    let expectation: IdentPositionInfo = {
         "checkedPointer": [ShortPosition { line: 32, column: 56 }],
         "singleInnerPointerChecked": [ShortPosition { line: 37, column: 91 }],
         "doublePointerChecked": [ShortPosition { line: 42, column: 91 }],

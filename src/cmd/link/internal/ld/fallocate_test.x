@@ -35,7 +35,7 @@ export function test_fallocate(mutable t: &testing::T) {
         }
         break
     }
-    for sz in [1 << 20, 2 << 20, 3 << 20] {
+    for sz in (([int64]) { 1 << 20, 2 << 20, 3 << 20 }) {
         err = out.mmap(sz as uint64)
         if err != nil {
             t.fatalf("Mmap failed: %v", err)

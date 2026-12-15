@@ -66,7 +66,7 @@ export struct Timeval {
 
 struct Timeval_zos {
     export sec: int64,
-    _pad0: [byte; 4],
+    _: [byte; 4],
     export usec: int32,
 }
 
@@ -129,7 +129,7 @@ export struct RawSockaddr {
 
 export struct RawSockaddrAny {
     export addr: RawSockaddr,
-    _pad0: [uint8; 112],
+    _: [uint8; 112],
 }
 
 type Socklen = uint32
@@ -267,7 +267,7 @@ export struct Stat_t {
     export mode: uint32,
     export uid: uint32,
     export gid: uint32,
-    _int32: int32,
+    _: int32,
     export rdev: uint64,
     export size: int64,
     export atim: Timespec,
@@ -275,11 +275,11 @@ export struct Stat_t {
     export ctim: Timespec,
     export blksize: int64,
     export blocks: int64,
-    _pad1: [int64; 3],
+    _: [int64; 3],
 }
 
 export struct Stat_LE_t {
-    _pad0: [byte; 4],
+    _: [byte; 4],
     export length: uint16,
     export version: uint16,
     export mode: int32,
@@ -298,7 +298,7 @@ export struct Stat_LE_t {
     export blksize: int32,
     export creatim31: [byte; 4],
     export audit_id: [byte; 16],
-    _pad1: [byte; 4],
+    _: [byte; 4],
     export file_tag: struct { export ccsid: uint16, export txtflag: uint16 },
     export charset_id: [byte; 8],
     export blocks: int64,
@@ -307,17 +307,17 @@ export struct Stat_LE_t {
     export fid: [byte; 8],
     export filefmt: byte,
     export fspflag2: byte,
-    _pad2: [byte; 2],
+    _: [byte; 2],
     export ctimemsec: int32,
     export seclabel: [byte; 8],
-    _pad3: [byte; 4],
-    _pad4: [byte; 4],
+    _: [byte; 4],
+    _: [byte; 4],
     export atim: Time_t,
     export mtim: Time_t,
     export ctim: Time_t,
     export creatim: Time_t,
     export reftim: Time_t,
-    _pad5: [byte; 24],
+    _: [byte; 24],
 }
 
 export struct Statvfs_t {
@@ -329,7 +329,7 @@ export struct Statvfs_t {
     export bavail: uint64,
     export flag: uint64,
     export maxfilesize: int64,
-    _pad0: [byte; 16],
+    _: [byte; 16],
     export frsize: uint64,
     export bfree: uint64,
     export files: uint32,
@@ -337,7 +337,7 @@ export struct Statvfs_t {
     export favail: uint32,
     export namemax31: uint32,
     export invarsec: uint32,
-    _pad1: [byte; 4],
+    _: [byte; 4],
     export fsid: uint64,
     export namemax: uint64,
 }
@@ -354,7 +354,7 @@ export struct Statfs_t {
     export namelen: uint64,
     export frsize: uint64,
     export flags: uint64,
-    _pad0: [uint64; 4],
+    _: [uint64; 4],
 }
 
 struct DirentLE {
@@ -371,7 +371,7 @@ export struct Dirent {
     export reclen: uint16,
     export type: uint8,
     export name: [uint8; 256],
-    _pad0: [byte; 5],
+    _: [byte; 5],
 }
 
 export struct FdSet {
@@ -414,7 +414,7 @@ export struct W_Mnth {
     export cur1: int32,
     export cur2: int32,
     export devno: uint32,
-    _pad0: [byte; 4],
+    _: [byte; 4],
 }
 
 export struct W_Mntent {
@@ -435,12 +435,12 @@ export struct W_Mntent {
     export parmlen: int16,
     export owner: [byte; 8],
     export quiesceowner: [byte; 8],
-    _pad0: [byte; 38],
+    _: [byte; 38],
 }
 
 export struct EpollEvent {
     export events: uint32,
-    _int32: int32,
+    _: int32,
     export fd: int32,
     export pad: int32,
 }
@@ -513,7 +513,7 @@ export struct Siginfo {
     export code: int32,
     export pid: int32,
     export uid: uint32,
-    _pad0: [byte; 44],
+    _: [byte; 44],
 }
 
 export struct SysvIpcPerm {
@@ -526,18 +526,18 @@ export struct SysvIpcPerm {
 
 export struct SysvShmDesc {
     export perm: SysvIpcPerm,
-    _pad0: [byte; 4],
+    _: [byte; 4],
     export lpid: int32,
     export cpid: int32,
     export nattch: uint32,
-    _pad1: [byte; 4],
-    _pad2: [byte; 4],
-    _pad3: [byte; 4],
-    _int32_4: int32,
-    _uint8_5: uint8,
-    _uint8_6: uint8,
-    _uint16_7: uint16,
-    _pad8: &byte,
+    _: [byte; 4],
+    _: [byte; 4],
+    _: [byte; 4],
+    _: int32,
+    _: uint8,
+    _: uint8,
+    _: uint16,
+    _: &byte,
     export segsz: uint64,
     export atime: Time_t,
     export dtime: Time_t,
@@ -546,18 +546,18 @@ export struct SysvShmDesc {
 
 export struct SysvShmDesc64 {
     export perm: SysvIpcPerm,
-    _pad0: [byte; 4],
+    _: [byte; 4],
     export lpid: int32,
     export cpid: int32,
     export nattch: uint32,
-    _pad1: [byte; 4],
-    _pad2: [byte; 4],
-    _pad3: [byte; 4],
-    _int32_4: int32,
-    _byte_5: byte,
-    _uint8_6: uint8,
-    _uint16_7: uint16,
-    _pad8: &byte,
+    _: [byte; 4],
+    _: [byte; 4],
+    _: [byte; 4],
+    _: int32,
+    _: byte,
+    _: uint8,
+    _: uint16,
+    _: &byte,
     export segsz: uint64,
     export atime: int64,
     export dtime: int64,

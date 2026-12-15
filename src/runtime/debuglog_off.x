@@ -8,9 +8,9 @@ module runtime
 
 import unsafe as _
 
-const DLOG_ENABLED = false
+const DLOG_ENABLED_inner = false
 
-alias Dlogger = DloggerFake
+alias Dlogger_inner = DloggerFake
 
 function dlog1() -> DloggerFake {
     return dlog_fake()

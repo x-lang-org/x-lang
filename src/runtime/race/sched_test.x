@@ -11,9 +11,7 @@ import runtime
 import slices
 import strings
 import testing
-import unsafe as _
 
-//x:linkname test_random_scheduling runtime/race.TestRandomScheduling
 export function test_random_scheduling(mutable t: &testing::T) {
     defer runtime::gomaxprocs(runtime::gomaxprocs(1))
     const N = 10

@@ -25,7 +25,7 @@ export type MakeStream = () -> cipher::Stream
 // checking the documented requirements of XORKeyStream.
 export function test_stream(mutable t: &testing::T, ms: MakeStream) {
     t.run("XORSemantics", function(mutable t: &testing::T) {
-        if strings::contains(t.name(), "TestCFBStream") {
+        if strings::contains(t.name(), "test_cfb_stream") {
             t.skip("CFB implements cipher.Stream but does not follow XOR semantics")
         }
         t.run("Roundtrip", function(mutable t: &testing::T) {

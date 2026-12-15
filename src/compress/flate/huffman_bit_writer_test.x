@@ -47,8 +47,8 @@ function test_block_huff_inner(mutable t: &testing::T, in: string, out: string) 
     bw.write_block_huff(false, all, false)
     bw.flush()
     let mutable got = buf.bytes()
-    let mutable want: [byte] = nil
-    (want, err) = os::read_file(out)
+    let (want, _re_0_1) = os::read_file(out)
+    err = _re_0_1
     if err != nil and not (*update) {
         t.error(err)
         return
@@ -564,8 +564,8 @@ function test_block(mutable t: &testing::T, mutable test: HuffTest, ttype: strin
                 t.error(err)
                 return
             }
-            let mutable f: &os::File = nil
-            (f, err) = os::create(test.want)
+            let (mutable f, _re_1_1) = os::create(test.want)
+            err = _re_1_1
             if err != nil {
                 t.error(err)
                 return
@@ -592,8 +592,8 @@ function test_block(mutable t: &testing::T, mutable test: HuffTest, ttype: strin
             t.error(err)
             return
         }
-        let mutable want: [byte] = nil
-        (want, err) = os::read_file(test.want)
+        let (want, _re_2_1) = os::read_file(test.want)
+        err = _re_2_1
         if err != nil {
             t.error(err)
             return

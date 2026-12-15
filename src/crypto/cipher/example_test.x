@@ -21,8 +21,8 @@ export function example_new_gcm_encrypt() {
     if err != nil {
         panic(err.error())
     }
-    let mutable aesgcm: cipher::AEAD = nil
-    (aesgcm, err) = cipher::new_gcm(block)
+    let (aesgcm, _re_0_1) = cipher::new_gcm(block)
+    err = _re_0_1
     if err != nil {
         panic(err.error())
     }
@@ -45,13 +45,13 @@ export function example_new_gcm_decrypt() {
     if err != nil {
         panic(err.error())
     }
-    let mutable aesgcm: cipher::AEAD = nil
-    (aesgcm, err) = cipher::new_gcm(block)
+    let (aesgcm, _re_1_1) = cipher::new_gcm(block)
+    err = _re_1_1
     if err != nil {
         panic(err.error())
     }
-    let mutable plaintext: [byte] = nil
-    (plaintext, err) = aesgcm.open(nil, nonce, ciphertext, nil)
+    let (plaintext, _re_2_1) = aesgcm.open(nil, nonce, ciphertext, nil)
+    err = _re_2_1
     if err != nil {
         panic(err.error())
     }

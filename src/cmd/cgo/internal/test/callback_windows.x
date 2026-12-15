@@ -15,7 +15,7 @@ import unsafe
 
 // Test that the stack can be unwound through a call out and call back
 // into Go.
-function test_callback_callers_seh(mutable t: &testing::T) {
+function test_callback_callers_seh_inner(mutable t: &testing::T) {
     testenv::skip_if_optimization_off(t)
     if runtime::COMPILER != "gc" {
         t.skip("skipping for non-gc toolchain")

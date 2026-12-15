@@ -6,6 +6,7 @@ module tls
 
 import crypto.ecdsa
 import crypto.ed25519
+import crypto.mldsa
 import crypto.rsa
 import crypto.x509
 import encoding.pem
@@ -92,32 +93,32 @@ let test_client_rsapss_key = assert_as<&rsa::PrivateKey>(test_client_rsapss_cert
 // ML-DSA-44 server leaf, SAN=test.golang.example, issued by Root.
 let test_mldsa44_cert = parse_test_cert(TEST_MLDSA44_CERT_PEM, TEST_MLDSA44_KEY_PEM)
 
-let mutable test_mldsa44_key
+let (test_mldsa44_key, _) = try_as<&mldsa::PrivateKey>(test_mldsa44_cert.private_key)
 
 // ML-DSA-65 server leaf, SAN=test.golang.example, issued by Root.
 let test_mldsa65_cert = parse_test_cert(TEST_MLDSA65_CERT_PEM, TEST_MLDSA65_KEY_PEM)
 
-let mutable test_mldsa65_key
+let (test_mldsa65_key, _) = try_as<&mldsa::PrivateKey>(test_mldsa65_cert.private_key)
 
 // ML-DSA-87 server leaf, SAN=test.golang.example, issued by Root.
 let test_mldsa87_cert = parse_test_cert(TEST_MLDSA87_CERT_PEM, TEST_MLDSA87_KEY_PEM)
 
-let mutable test_mldsa87_key
+let (test_mldsa87_key, _) = try_as<&mldsa::PrivateKey>(test_mldsa87_cert.private_key)
 
 // ML-DSA-44 client leaf, SAN=test.golang.example, issued by Client Root.
 let test_client_mldsa44_cert = parse_test_cert(TEST_CLIENT_MLDSA44_CERT_PEM, TEST_CLIENT_MLDSA44_KEY_PEM)
 
-let mutable test_client_mldsa44_key
+let (test_client_mldsa44_key, _) = try_as<&mldsa::PrivateKey>(test_client_mldsa44_cert.private_key)
 
 // ML-DSA-65 client leaf, SAN=test.golang.example, issued by Client Root.
 let test_client_mldsa65_cert = parse_test_cert(TEST_CLIENT_MLDSA65_CERT_PEM, TEST_CLIENT_MLDSA65_KEY_PEM)
 
-let mutable test_client_mldsa65_key
+let (test_client_mldsa65_key, _) = try_as<&mldsa::PrivateKey>(test_client_mldsa65_cert.private_key)
 
 // ML-DSA-87 client leaf, SAN=test.golang.example, issued by Client Root.
 let test_client_mldsa87_cert = parse_test_cert(TEST_CLIENT_MLDSA87_CERT_PEM, TEST_CLIENT_MLDSA87_KEY_PEM)
 
-let mutable test_client_mldsa87_key
+let (test_client_mldsa87_key, _) = try_as<&mldsa::PrivateKey>(test_client_mldsa87_cert.private_key)
 
 // x509.CertPool containing testRootCert.
 let test_root_cert_pool = new_test_cert_pool(TEST_ROOT_CERT_PEM)

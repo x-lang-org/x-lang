@@ -113,12 +113,12 @@ const TINY_SIZE_CLASS_inner = TINY_SIZE_CLASS
 
 const MAX_SMALL_SIZE = gc_pkg::MAX_SMALL_SIZE
 
-const PAGE_SIZE_inner = 1 << gc_pkg::PAGE_SHIFT
+const PAGE_SIZE_inner_2 = 1 << gc_pkg::PAGE_SHIFT
 
-const PAGE_MASK = PAGE_SIZE_inner - 1
+const PAGE_MASK = PAGE_SIZE_inner_2 - 1
 
 // Unused. Left for viewcore.
-const PAGE_SIZE = PAGE_SIZE_inner
+const PAGE_SIZE_inner = PAGE_SIZE_inner_2
 
 const MIN_SIZE_FOR_MALLOC_HEADER = gc_pkg::MIN_SIZE_FOR_MALLOC_HEADER
 
@@ -232,12 +232,12 @@ const HEAP_ARENA_WORDS = HEAP_ARENA_BYTES / goarch::PTR_SIZE
 // LOG_HEAP_ARENA_BYTES is log_2 of heapArenaBytes. For clarity,
 // prefer using heapArenaBytes where possible (we need the
 // constant to compute some other constants).
-const LOG_HEAP_ARENA_BYTES = (6 + 20) * _64BIT * (1 - goos::IS_WINDOWS) * (1 - goarch::IS_WASM) * (1 - goos::IS_IOS * goarch::IS_ARM64) + (2 + 20) * _64BIT * goos::IS_WINDOWS + (2 + 20) * (1 - _64BIT) + (9 + 10) * goarch::IS_WASM + (2 + 20) * goos::IS_IOS * goarch::IS_ARM64
+const LOG_HEAP_ARENA_BYTES = (6 + 20) * (_64BIT * (1 - goos::IS_WINDOWS) * (1 - goarch::IS_WASM) * (1 - goos::IS_IOS * goarch::IS_ARM64)) + (2 + 20) * (_64BIT * goos::IS_WINDOWS) + (2 + 20) * (1 - _64BIT) + (9 + 10) * goarch::IS_WASM + (2 + 20) * goos::IS_IOS * goarch::IS_ARM64
 
 // HEAP_ARENA_BITMAP_WORDS is the size of each heap arena's bitmap in uintptrs.
 const HEAP_ARENA_BITMAP_WORDS = HEAP_ARENA_WORDS / (8 * goarch::PTR_SIZE)
 
-const PAGES_PER_ARENA = HEAP_ARENA_BYTES / PAGE_SIZE_inner
+const PAGES_PER_ARENA = HEAP_ARENA_BYTES / PAGE_SIZE_inner_2
 
 // ARENA_L1_BITS is the number of bits of the arena number
 // covered by the first level arena map.
@@ -250,7 +250,7 @@ const PAGES_PER_ARENA = HEAP_ARENA_BYTES / PAGE_SIZE_inner
 // We use the L1 map on 64-bit Windows because the arena size
 // is small, but the address space is still 48 bits, and
 // there's a high cost to having a large L2.
-const ARENA_L1_BITS = 6 * _64BIT * goos::IS_WINDOWS
+const ARENA_L1_BITS = 6 * (_64BIT * goos::IS_WINDOWS)
 
 // ARENA_L2_BITS is the number of bits of the arena number
 // covered by the second level arena index.
@@ -319,22 +319,22 @@ const MIN_HEAP_FOR_METADATA_HUGE_PAGES = 1 << 30
 
 // RANDOMIZE_HEAP_BASE indicates if the heap base address should be randomized.
 // See comment in mallocinit for how the randomization is performed.
-const RANDOMIZE_HEAP_BASE = goexperiment::RANDOMIZED_HEAP_BASE64 and goarch::PTR_SIZE == 8 and not IS_SBRK_PLATFORM and not RACEENABLED and not MSANENABLED and not ASANENABLED
+const RANDOMIZE_HEAP_BASE = goexperiment::RANDOMIZED_HEAP_BASE64 and goarch::PTR_SIZE == 8 and not IS_SBRK_PLATFORM and not RACEENABLED_inner and not MSANENABLED and not ASANENABLED
 
 // RAND_HEAP_BASE_PREFIX_MASK is used to extract the top byte of the randomized
 // heap base address.
 const RAND_HEAP_BASE_PREFIX_MASK = ~((0xff << (HEAP_ADDR_BITS - 8)) as uintptr)
 
-//x:linkname phys_page_size runtime.physPageSize
-// phys_page_size is the size in bytes of the OS's physical pages.
+//x:linkname phys_page_size_inner runtime.physPageSize
+// phys_page_size_inner is the size in bytes of the OS's physical pages.
 // Mapping and unmapping operations must be done at multiples of
 // physPageSize.
 // This must be set by the OS init code (typically in osinit) before
 // mallocinit.
-let mutable phys_page_size: uintptr
+let mutable phys_page_size_inner: uintptr
 
-//x:linkname phys_huge_page_size runtime.physHugePageSize
-let mutable phys_huge_page_size: uintptr
+//x:linkname phys_huge_page_size_inner runtime.physHugePageSize
+let mutable phys_huge_page_size_inner: uintptr
 
 //x:linkname phys_huge_page_shift runtime.physHugePageShift
 let mutable phys_huge_page_shift: uint
@@ -366,30 +366,30 @@ function mallocinit() {
     if HEAP_ARENA_BITMAP_WORDS & (HEAP_ARENA_BITMAP_WORDS - 1) != 0 {
         throw("heapArenaBitmapWords not a power of 2")
     }
-    if phys_page_size == 0 {
+    if phys_page_size_inner == 0 {
         throw("failed to get system page size")
     }
-    if phys_page_size > MAX_PHYS_PAGE_SIZE {
-        print("system page size (", phys_page_size, ") is larger than maximum page size (", MAX_PHYS_PAGE_SIZE, ")\n")
+    if phys_page_size_inner > MAX_PHYS_PAGE_SIZE {
+        print("system page size (", phys_page_size_inner, ") is larger than maximum page size (", MAX_PHYS_PAGE_SIZE, ")\n")
         throw("bad system page size")
     }
-    if phys_page_size < MIN_PHYS_PAGE_SIZE {
-        print("system page size (", phys_page_size, ") is smaller than minimum page size (", MIN_PHYS_PAGE_SIZE, ")\n")
+    if phys_page_size_inner < MIN_PHYS_PAGE_SIZE {
+        print("system page size (", phys_page_size_inner, ") is smaller than minimum page size (", MIN_PHYS_PAGE_SIZE, ")\n")
         throw("bad system page size")
     }
-    if phys_page_size & (phys_page_size - 1) != 0 {
-        print("system page size (", phys_page_size, ") must be a power of 2\n")
+    if phys_page_size_inner & (phys_page_size_inner - 1) != 0 {
+        print("system page size (", phys_page_size_inner, ") must be a power of 2\n")
         throw("bad system page size")
     }
-    if phys_huge_page_size & (phys_huge_page_size - 1) != 0 {
-        print("system huge page size (", phys_huge_page_size, ") must be a power of 2\n")
+    if phys_huge_page_size_inner & (phys_huge_page_size_inner - 1) != 0 {
+        print("system huge page size (", phys_huge_page_size_inner, ") must be a power of 2\n")
         throw("bad system huge page size")
     }
-    if phys_huge_page_size > MAX_PHYS_HUGE_PAGE_SIZE {
-        phys_huge_page_size = 0
+    if phys_huge_page_size_inner > MAX_PHYS_HUGE_PAGE_SIZE {
+        phys_huge_page_size_inner = 0
     }
-    if phys_huge_page_size != 0 {
-        while 1 << phys_huge_page_shift != phys_huge_page_size {
+    if phys_huge_page_size_inner != 0 {
+        while 1 << phys_huge_page_shift != phys_huge_page_size_inner {
             phys_huge_page_shift += 1
         }
     }
@@ -447,13 +447,13 @@ function mallocinit() {
             (heap_rand_seed, heap_rand_seed_bits_remaining) = (bootstrap_rand() as uintptr, 64)
             let top_bits = rand_heap_addr_bits - LOG_HEAP_ARENA_BYTES
             rand_heap_base = next_heap_rand_bits(top_bits) << (rand_heap_addr_bits - top_bits)
-            rand_heap_base = align_up(rand_heap_base, HEAP_ARENA_BYTES)
+            rand_heap_base = align_up_inner(rand_heap_base, HEAP_ARENA_BYTES)
             rand_heap_base_prefix = (rand_heap_base >> (rand_heap_addr_bits - 8)) as byte
         }
         let mutable vma_size: integer = 0
         if GOARCH == "riscv64" {
-            vma_size = sys::len64(getg().m.g0.stack.hi as uint64) + 1
-            if RACEENABLED and vma_size != 39 and vma_size != 48 {
+            vma_size = sys::len64(getg_inner().m.g0.stack.hi as uint64) + 1
+            if RACEENABLED_inner and vma_size != 39 and vma_size != 48 {
                 println("vma size = ", vma_size)
                 throw("riscv64 vma size is unknown and race mode is enabled")
             }
@@ -463,14 +463,14 @@ function mallocinit() {
             while i >= 0 {
                 let mutable p: uintptr = 0
                 when {
-                    RACEENABLED and GOARCH == "riscv64" and vma_size == 39 => {
+                    RACEENABLED_inner and GOARCH == "riscv64" and vma_size == 39 => {
                         p = ((i as uintptr) << 28) | (UINTPTR_MASK & (0x0013 << 28))
                         if p >= UINTPTR_MASK & 0x000f00000000 {
                             i -= 1
                             continue
                         }
                     }
-                    RACEENABLED => {
+                    RACEENABLED_inner => {
                         p = ((i as uintptr) << 32) | (UINTPTR_MASK & (0x00c0 << 32))
                         if p >= UINTPTR_MASK & 0x00e000000000 {
                             i -= 1
@@ -502,7 +502,7 @@ function mallocinit() {
                     }
                 }
                 let mutable hint_list = &mheap_.arena_hints
-                if (not RACEENABLED and i > 0x3f) or (RACEENABLED and i > 0x5f) {
+                if (not RACEENABLED_inner and i > 0x3f) or (RACEENABLED_inner and i > 0x5f) {
                     hint_list = &mheap_.user_arena.arena_hints
                 }
                 let mutable hint = mheap_.arena_hint_alloc.alloc() as &ArenaHint
@@ -525,7 +525,7 @@ function mallocinit() {
         if mheap_.heap_arena_alloc.next <= p and p < mheap_.heap_arena_alloc.end {
             p = mheap_.heap_arena_alloc.end
         }
-        p = align_up(p + (256 << 10), HEAP_ARENA_BYTES)
+        p = align_up_inner(p + (256 << 10), HEAP_ARENA_BYTES)
         let arena_sizes: [uintptr] = [512 << 20, 256 << 20, 128 << 20]
         for arena_size in arena_sizes {
             let (a, size) = sys_reserve_aligned(p as unsafe::Pointer, arena_size, HEAP_ARENA_BYTES, "heap reservation")
@@ -560,7 +560,7 @@ function (mutable h: &Mheap).sys_alloc(mutable n: uintptr, mutable hint_list: &&
     let mutable v: unsafe::Pointer = nil
     let mutable size: uintptr = 0
     assert_lock_held(&h.lock)
-    n = align_up(n, HEAP_ARENA_BYTES)
+    n = align_up_inner(n, HEAP_ARENA_BYTES)
     if hint_list == &h.arena_hints {
         v = h.arena.alloc(n, HEAP_ARENA_BYTES, &gc_controller.heap_released, "heap")
         if v != nil {
@@ -596,7 +596,7 @@ function (mutable h: &Mheap).sys_alloc(mutable n: uintptr, mutable hint_list: &&
         h.arena_hint_alloc.free(hint as unsafe::Pointer)
     }
     if size == 0 {
-        if RACEENABLED {
+        if RACEENABLED_inner {
             throw("too many address space collisions for -race mode")
         }
         (v, size) = sys_reserve_aligned(nil, n, HEAP_ARENA_BYTES, "heap")
@@ -663,7 +663,7 @@ function (mutable h: &Mheap).sys_alloc(mutable n: uintptr, mutable hint_list: &&
             if (*arena_list).length() == (*arena_list).capacity() {
                 let mutable size = 2 * ((*arena_list).capacity() as uintptr) * goarch::PTR_SIZE
                 if size == 0 {
-                    size = phys_page_size
+                    size = phys_page_size_inner
                 }
                 let new_array = persistentalloc(size, goarch::PTR_SIZE, &memstats.gc_misc_sys) as &NotInHeap
                 if new_array == nil {
@@ -679,7 +679,7 @@ function (mutable h: &Mheap).sys_alloc(mutable n: uintptr, mutable hint_list: &&
             ri += 1
         }
     }
-    if RACEENABLED {
+    if RACEENABLED_inner {
         racemapshadow(v, size)
     }
     return (v, size)
@@ -695,13 +695,13 @@ function (mutable h: &Mheap).sys_alloc(mutable n: uintptr, mutable hint_list: &&
 //x:systemstack
 function (mutable h: &Mheap).enable_metadata_huge_pages() {
     h.pages.enable_chunk_huge_pages()
-    lock(&h.lock)
+    lock_inner(&h.lock)
     if h.arenas_huge_pages {
-        unlock(&h.lock)
+        unlock_inner(&h.lock)
         return
     }
     h.arenas_huge_pages = true
-    unlock(&h.lock)
+    unlock_inner(&h.lock)
     for i in 0..<h.arenas.length() {
         let l2 = atomic::loadp((&h.arenas[i]) as unsafe::Pointer) as &[&HeapArena; 1 << ARENA_L2_BITS]
         if l2 == nil {
@@ -780,19 +780,19 @@ function (mutable c: &Mcache).next_free(spc: SpanClass) -> (Gclinkptr, &Mspan, b
 // some function-local 'doubleCheck' consts such as in mbitmap.go currently.)
 const DOUBLE_CHECK_MALLOC = false
 
-// SIZE_SPECIALIZED_MALLOC_ENABLED is the set of conditions where we enable the size-specialized
+// SIZE_SPECIALIZED_MALLOC_ENABLED_inner is the set of conditions where we enable the size-specialized
 // mallocgc implementation: the experiment must be enabled, and none of the sanitizers should
 // be enabled. The tables used to select the size-specialized malloc function do not compile
 // properly on plan9, so size-specialized malloc is also disabled on plan9.
-const SIZE_SPECIALIZED_MALLOC_ENABLED = goexperiment::SIZE_SPECIALIZED_MALLOC and GOOS != "plan9" and not ASANENABLED and not RACEENABLED and not MSANENABLED and not VALGRINDENABLED
+const SIZE_SPECIALIZED_MALLOC_ENABLED_inner = goexperiment::SIZE_SPECIALIZED_MALLOC and GOOS != "plan9" and not ASANENABLED and not RACEENABLED_inner and not MSANENABLED and not VALGRINDENABLED
 
-// RUNTIME_FREEGC_ENABLED is the set of conditions where we enable the runtime.freegc
+// RUNTIME_FREEGC_ENABLED_inner is the set of conditions where we enable the runtime.freegc
 // implementation and the corresponding allocation-related changes: the experiment must be
 // enabled, and none of the memory sanitizers should be enabled. We allow the race detector,
 // in contrast to sizeSpecializedMallocEnabled.
 // TODO(thepudds): it would be nice to check Valgrind integration, though there are some hints
 // there might not be any canned tests in tree for Go's integration with Valgrind.
-const RUNTIME_FREEGC_ENABLED = goexperiment::RUNTIME_FREEGC and not ASANENABLED and not MSANENABLED and not VALGRINDENABLED
+const RUNTIME_FREEGC_ENABLED_inner = goexperiment::RUNTIME_FREEGC and not ASANENABLED and not MSANENABLED and not VALGRINDENABLED
 
 // Allocate an object of size bytes.
 // Small objects are allocated from the per-P cache's free lists.
@@ -818,7 +818,7 @@ function mallocgc(mutable size: uintptr, mutable typ: &Type, needzero: boolean) 
     if size == 0 {
         return (&zerobase) as unsafe::Pointer
     }
-    if SIZE_SPECIALIZED_MALLOC_ENABLED and size < malloc_no_scan_table.length() as uintptr {
+    if SIZE_SPECIALIZED_MALLOC_ENABLED_inner and size < malloc_no_scan_table.length() as uintptr {
         if typ == nil or not typ.pointers() {
             if size >= MAX_TINY_SIZE {
                 return malloc_no_scan_table[size](size, typ, needzero)
@@ -850,7 +850,7 @@ function mallocgc(mutable size: uintptr, mutable typ: &Type, needzero: boolean) 
     }
     let mutable x: unsafe::Pointer = nil
     let mutable elemsize: uintptr = 0
-    if SIZE_SPECIALIZED_MALLOC_ENABLED {
+    if SIZE_SPECIALIZED_MALLOC_ENABLED_inner {
         if size <= MAX_SMALL_SIZE - gc_pkg::MALLOC_HEADER_SIZE {
             if typ == nil or not typ.pointers() {
                 (x, elemsize) = mallocgc_small_noscan(size, typ, needzero)
@@ -870,7 +870,7 @@ function mallocgc(mutable size: uintptr, mutable typ: &Type, needzero: boolean) 
     } else {
         if size <= MAX_SMALL_SIZE - gc_pkg::MALLOC_HEADER_SIZE {
             if typ == nil or not typ.pointers() {
-                let gp = getg()
+                let gp = getg_inner()
                 if size < MAX_TINY_SIZE and gp.secret == 0 {
                     (x, elemsize) = mallocgc_tiny(size, typ)
                 } else {
@@ -890,11 +890,11 @@ function mallocgc(mutable size: uintptr, mutable typ: &Type, needzero: boolean) 
             (x, elemsize) = mallocgc_large(size, typ, needzero)
         }
     }
-    let gp = getg()
+    let gp = getg_inner()
     if goexperiment::RUNTIME_SECRET and gp.secret > 0 {
         add_secret(x, size)
     }
-    if RACEENABLED {
+    if RACEENABLED_inner {
         racemalloc(x, size - asan_rz)
     }
     if MSANENABLED {
@@ -913,7 +913,7 @@ function mallocgc(mutable size: uintptr, mutable typ: &Type, needzero: boolean) 
     }
     if gc_blacken_enabled != 0 and elemsize != 0 {
         {
-            let mutable assist_g = getg().m.curg
+            let mutable assist_g = getg_inner().m.curg
             if assist_g != nil {
                 assist_g.gc_assist_bytes -= (elemsize - size) as int64
             }
@@ -927,12 +927,12 @@ function mallocgc(mutable size: uintptr, mutable typ: &Type, needzero: boolean) 
 
 //x:linkname mallocgc_tiny runtime.mallocgcTiny
 function mallocgc_tiny(size: uintptr, mutable typ: &Type) -> (unsafe::Pointer, uintptr) {
-    let mutable mp = acquirem()
+    let mutable mp = acquirem_inner()
     if DOUBLE_CHECK_MALLOC {
         if mp.mallocing != 0 {
             throw("malloc deadlock")
         }
-        if mp.gsignal == getg() {
+        if mp.gsignal == getg_inner() {
             throw("malloc during signal")
         }
         if typ != nil and typ.pointers() {
@@ -943,20 +943,20 @@ function mallocgc_tiny(size: uintptr, mutable typ: &Type) -> (unsafe::Pointer, u
     let mutable c = get_m_cache(mp)
     let mutable off = c.tinyoffset
     if size & 7 == 0 {
-        off = align_up(off, 8)
+        off = align_up_inner(off, 8)
     } else if goarch::PTR_SIZE == 4 and size == 12 {
-        off = align_up(off, 8)
+        off = align_up_inner(off, 8)
     } else if size & 3 == 0 {
-        off = align_up(off, 4)
+        off = align_up_inner(off, 4)
     } else if size & 1 == 0 {
-        off = align_up(off, 2)
+        off = align_up_inner(off, 2)
     }
     if off + size <= MAX_TINY_SIZE and c.tiny != 0 {
         let x = (c.tiny + off) as unsafe::Pointer
         c.tinyoffset = off + size
         c.tiny_allocs += 1
         mp.mallocing = 0
-        releasem(mp)
+        releasem_inner(mp)
         return (x, 0)
     }
     let mutable check_gc_trigger = false
@@ -968,7 +968,7 @@ function mallocgc_tiny(size: uintptr, mutable typ: &Type) -> (unsafe::Pointer, u
     let mutable x = v as unsafe::Pointer
     (x as &[uint64; 2])[0] = 0
     (x as &[uint64; 2])[1] = 0
-    if not RACEENABLED and (size < c.tinyoffset or c.tiny == 0) {
+    if not RACEENABLED_inner and (size < c.tinyoffset or c.tiny == 0) {
         c.tiny = x as uintptr
         c.tinyoffset = size
     }
@@ -983,7 +983,7 @@ function mallocgc_tiny(size: uintptr, mutable typ: &Type) -> (unsafe::Pointer, u
         profilealloc(mp, x, span.elemsize)
     }
     mp.mallocing = 0
-    releasem(mp)
+    releasem_inner(mp)
     if check_gc_trigger {
         {
             let t = GcTrigger { kind: GC_TRIGGER_HEAP }
@@ -992,7 +992,7 @@ function mallocgc_tiny(size: uintptr, mutable typ: &Type) -> (unsafe::Pointer, u
             }
         }
     }
-    if RACEENABLED {
+    if RACEENABLED_inner {
         x = add(x, span.elemsize - size)
     }
     return (x, span.elemsize)
@@ -1000,12 +1000,12 @@ function mallocgc_tiny(size: uintptr, mutable typ: &Type) -> (unsafe::Pointer, u
 
 //x:linkname mallocgc_small_noscan runtime.mallocgcSmallNoscan
 function mallocgc_small_noscan(mutable size: uintptr, mutable typ: &Type, needzero: boolean) -> (unsafe::Pointer, uintptr) {
-    let mutable mp = acquirem()
+    let mutable mp = acquirem_inner()
     if DOUBLE_CHECK_MALLOC {
         if mp.mallocing != 0 {
             throw("malloc deadlock")
         }
-        if mp.gsignal == getg() {
+        if mp.gsignal == getg_inner() {
             throw("malloc during signal")
         }
         if typ != nil and typ.pointers() {
@@ -1024,10 +1024,10 @@ function mallocgc_small_noscan(mutable size: uintptr, mutable typ: &Type, needze
     size = gc_pkg::size_class_to_size[sizeclass] as uintptr
     let spc = make_span_class(sizeclass, true)
     let mutable span = c.alloc[spc]
-    if RUNTIME_FREEGC_ENABLED and c.has_reusable_noscan(spc) {
+    if RUNTIME_FREEGC_ENABLED_inner and c.has_reusable_noscan(spc) {
         let x = mallocgc_small_noscan_reuse(c, span, spc, size, needzero)
         mp.mallocing = 0
-        releasem(mp)
+        releasem_inner(mp)
         return (x, size)
     }
     let mutable v = next_free_fast(span)
@@ -1036,7 +1036,7 @@ function mallocgc_small_noscan(mutable size: uintptr, mutable typ: &Type, needze
     }
     let x = v as unsafe::Pointer
     if needzero and span.needzero != 0 {
-        memclr_no_heap_pointers(x, size)
+        memclr_no_heap_pointers_inner(x, size)
     }
     publication_barrier()
     if write_barrier.enabled {
@@ -1049,7 +1049,7 @@ function mallocgc_small_noscan(mutable size: uintptr, mutable typ: &Type, needze
         profilealloc(mp, x, size)
     }
     mp.mallocing = 0
-    releasem(mp)
+    releasem_inner(mp)
     if check_gc_trigger {
         {
             let t = GcTrigger { kind: GC_TRIGGER_HEAP }
@@ -1065,14 +1065,14 @@ function mallocgc_small_noscan(mutable size: uintptr, mutable typ: &Type, needze
 // mallocgc_small_noscan_reuse returns a previously freed noscan object after preparing it for reuse.
 // It must only be called if hasReusableNoscan returned true.
 function mallocgc_small_noscan_reuse(mutable c: &Mcache, mutable span: &Mspan, spc: SpanClass, size: uintptr, needzero: boolean) -> unsafe::Pointer {
-    let mutable v: Gclinkptr = 0
-    (v, span) = c.next_reusable_no_scan(span, spc)
+    let (v, _re_0_1) = c.next_reusable_no_scan(span, spc)
+    span = _re_0_1
     let x = v as unsafe::Pointer
     if gc_blacken_enabled != 0 {
         add_assist_credit(size)
     }
     if needzero {
-        memclr_no_heap_pointers(x, size)
+        memclr_no_heap_pointers_inner(x, size)
     }
     publication_barrier()
     if write_barrier.enabled {
@@ -1083,12 +1083,12 @@ function mallocgc_small_noscan_reuse(mutable c: &Mcache, mutable span: &Mspan, s
 
 //x:linkname mallocgc_small_scan_no_header runtime.mallocgcSmallScanNoHeader
 function mallocgc_small_scan_no_header(mutable size: uintptr, mutable typ: &Type) -> (unsafe::Pointer, uintptr) {
-    let mutable mp = acquirem()
+    let mutable mp = acquirem_inner()
     if DOUBLE_CHECK_MALLOC {
         if mp.mallocing != 0 {
             throw("malloc deadlock")
         }
-        if mp.gsignal == getg() {
+        if mp.gsignal == getg_inner() {
             throw("malloc during signal")
         }
         if typ == nil or not typ.pointers() {
@@ -1110,7 +1110,7 @@ function mallocgc_small_scan_no_header(mutable size: uintptr, mutable typ: &Type
     }
     let x = v as unsafe::Pointer
     if span.needzero != 0 {
-        memclr_no_heap_pointers(x, size)
+        memclr_no_heap_pointers_inner(x, size)
     }
     if goarch::PTR_SIZE == 8 and sizeclass == 1 {
         c.scan_alloc += 8
@@ -1129,7 +1129,7 @@ function mallocgc_small_scan_no_header(mutable size: uintptr, mutable typ: &Type
         profilealloc(mp, x, size)
     }
     mp.mallocing = 0
-    releasem(mp)
+    releasem_inner(mp)
     if check_gc_trigger {
         {
             let t = GcTrigger { kind: GC_TRIGGER_HEAP }
@@ -1143,12 +1143,12 @@ function mallocgc_small_scan_no_header(mutable size: uintptr, mutable typ: &Type
 
 //x:linkname mallocgc_small_scan_header runtime.mallocgcSmallScanHeader
 function mallocgc_small_scan_header(mutable size: uintptr, mutable typ: &Type) -> (unsafe::Pointer, uintptr) {
-    let mutable mp = acquirem()
+    let mutable mp = acquirem_inner()
     if DOUBLE_CHECK_MALLOC {
         if mp.mallocing != 0 {
             throw("malloc deadlock")
         }
-        if mp.gsignal == getg() {
+        if mp.gsignal == getg_inner() {
             throw("malloc during signal")
         }
         if typ == nil or not typ.pointers() {
@@ -1177,7 +1177,7 @@ function mallocgc_small_scan_header(mutable size: uintptr, mutable typ: &Type) -
     }
     let mutable x = v as unsafe::Pointer
     if span.needzero != 0 {
-        memclr_no_heap_pointers(x, size)
+        memclr_no_heap_pointers_inner(x, size)
     }
     let header = x as &&Type
     x = add(x, gc_pkg::MALLOC_HEADER_SIZE)
@@ -1193,7 +1193,7 @@ function mallocgc_small_scan_header(mutable size: uintptr, mutable typ: &Type) -
         profilealloc(mp, x, size)
     }
     mp.mallocing = 0
-    releasem(mp)
+    releasem_inner(mp)
     if check_gc_trigger {
         {
             let t = GcTrigger { kind: GC_TRIGGER_HEAP }
@@ -1207,12 +1207,12 @@ function mallocgc_small_scan_header(mutable size: uintptr, mutable typ: &Type) -
 
 //x:linkname mallocgc_large runtime.mallocgcLarge
 function mallocgc_large(mutable size: uintptr, mutable typ: &Type, needzero: boolean) -> (unsafe::Pointer, uintptr) {
-    let mutable mp = acquirem()
+    let mutable mp = acquirem_inner()
     if DOUBLE_CHECK_MALLOC {
         if mp.mallocing != 0 {
             throw("malloc deadlock")
         }
-        if mp.gsignal == getg() {
+        if mp.gsignal == getg_inner() {
             throw("malloc during signal")
         }
     }
@@ -1235,7 +1235,7 @@ function mallocgc_large(mutable size: uintptr, mutable typ: &Type, needzero: boo
         profilealloc(mp, x, size)
     }
     mp.mallocing = 0
-    releasem(mp)
+    releasem_inner(mp)
     {
         let t = GcTrigger { kind: GC_TRIGGER_HEAP }
         if t.test() {
@@ -1245,12 +1245,12 @@ function mallocgc_large(mutable size: uintptr, mutable typ: &Type, needzero: boo
     if needzero and span.needzero != 0 {
         memclr_no_heap_pointers_chunked(size, x)
     }
-    mp = acquirem()
+    mp = acquirem_inner()
     if typ != nil and typ.pointers() {
         get_m_cache(mp).scan_alloc += heap_set_type_large(x as uintptr, size, typ, span)
     }
     publication_barrier()
-    releasem(mp)
+    releasem_inner(mp)
     return (x, size)
 }
 
@@ -1271,7 +1271,7 @@ function pre_mallocgc_debug(size: uintptr, typ: &Type) -> unsafe::Pointer {
         }
         return persistentalloc(size, align, &memstats.other_sys)
     }
-    if inittrace.active and inittrace.id == getg().goid {
+    if inittrace.active and inittrace.id == getg_inner().goid {
         inittrace.allocs += 1
     }
     return nil
@@ -1279,7 +1279,7 @@ function pre_mallocgc_debug(size: uintptr, typ: &Type) -> unsafe::Pointer {
 
 //x:linkname post_mallocgc_debug runtime.postMallocgcDebug
 function post_mallocgc_debug(x: unsafe::Pointer, elemsize: uintptr, typ: &Type) {
-    if inittrace.active and inittrace.id == getg().goid {
+    if inittrace.active and inittrace.id == getg_inner().goid {
         inittrace.bytes += elemsize as uint64
     }
     if trace_alloc_free_enabled() {
@@ -1299,7 +1299,7 @@ function post_mallocgc_debug(x: unsafe::Pointer, elemsize: uintptr, typ: &Type) 
 // but adds credit rather than removes,
 // and never calls gcAssistAlloc.
 function add_assist_credit(size: uintptr) {
-    let mutable assist_g = getg()
+    let mutable assist_g = getg_inner()
     if assist_g.m.curg != nil {
         assist_g = assist_g.m.curg
     }
@@ -1314,7 +1314,8 @@ const DOUBLE_CHECK_REUSABLE = false
 // DEBUG_REUSABLE_LOG enables some printlns for runtime.freegc and reusable objects.
 const DEBUG_REUSABLE_LOG = false
 
-// freegc records that a heap object is reusable and available for
+//x:linkname freegc_inner runtime.freegc
+// freegc_inner records that a heap object is reusable and available for
 // immediate reuse in a subsequent mallocgc allocation, without
 // needing to wait for the GC cycle to progress.
 // The information is recorded in a free list stored in the
@@ -1347,27 +1348,27 @@ const DEBUG_REUSABLE_LOG = false
 // as a long-lived function) if the caller does not call freegc before
 // or roughly when the liveness analysis of the compiler
 // would otherwise have determined ptr's object is reclaimable by the GC.
-function freegc(ptr: unsafe::Pointer, mutable size: uintptr, noscan: boolean) -> boolean {
-    if not RUNTIME_FREEGC_ENABLED or not reusable_size(size) {
+function freegc_inner(ptr: unsafe::Pointer, mutable size: uintptr, noscan: boolean) -> boolean {
+    if not RUNTIME_FREEGC_ENABLED_inner or not reusable_size(size) {
         return false
     }
-    if SIZE_SPECIALIZED_MALLOC_ENABLED and not noscan {
+    if SIZE_SPECIALIZED_MALLOC_ENABLED_inner and not noscan {
         return false
     }
     if ptr == nil {
         throw("freegc nil")
     }
-    let mutable mp = acquirem()
+    let mutable mp = acquirem_inner()
     if mp.mallocing != 0 {
         throw("freegc deadlock")
     }
-    if mp.gsignal == getg() {
+    if mp.gsignal == getg_inner() {
         throw("freegc during signal")
     }
     mp.mallocing = 1
     if mp.curg.stack.lo <= ptr as uintptr and ptr as uintptr < mp.curg.stack.hi {
         mp.mallocing = 0
-        releasem(mp)
+        releasem_inner(mp)
         return false
     }
     if DOUBLE_CHECK_REUSABLE {
@@ -1383,7 +1384,7 @@ function freegc(ptr: unsafe::Pointer, mutable size: uintptr, noscan: boolean) ->
         }
     }
     if debug.clobberfree != 0 {
-        clobberfree(ptr, size)
+        clobberfree_inner(ptr, size)
     }
     let mutable c = get_m_cache(mp)
     if c == nil {
@@ -1415,14 +1416,14 @@ function freegc(ptr: unsafe::Pointer, mutable size: uintptr, noscan: boolean) ->
         throw("freegc called for object with pointers, not yet implemented")
     }
     mp.mallocing = 0
-    releasem(mp)
+    releasem_inner(mp)
     return true
 }
 
 // Mcache.next_reusable_no_scan returns the next reusable object for a noscan span,
 // or 0 if no reusable object is found.
 function (mutable c: &Mcache).next_reusable_no_scan(mutable s: &Mspan, spc: SpanClass) -> (Gclinkptr, &Mspan) {
-    if not RUNTIME_FREEGC_ENABLED {
+    if not RUNTIME_FREEGC_ENABLED_inner {
         return (0, s)
     }
     let v = c.reusable_noscan[spc]
@@ -1507,14 +1508,14 @@ function memclr_no_heap_pointers_chunked(size: uintptr, x: unsafe::Pointer) {
     {
         let mutable voff = v
         while voff < vsize {
-            if getg().preempt {
+            if getg_inner().preempt {
                 goschedguarded()
             }
             let mutable n = vsize - voff
             if n > CHUNK_BYTES {
                 n = CHUNK_BYTES
             }
-            memclr_no_heap_pointers(voff as unsafe::Pointer, n)
+            memclr_no_heap_pointers_inner(voff as unsafe::Pointer, n)
             voff = voff + CHUNK_BYTES
         }
     }
@@ -1597,7 +1598,7 @@ function maps_newarray(typ: &Type, n: integer) -> unsafe::Pointer {
 // profilealloc resets the current mcache's nextSample counter and
 // records a memory profile sample.
 // The caller must be non-preemptible and have a P.
-function profilealloc(mp: &M, x: unsafe::Pointer, size: uintptr) {
+function profilealloc(mp: &M_inner, x: unsafe::Pointer, size: uintptr) {
     let mutable c = get_m_cache(mp)
     if c == nil {
         throw("profilealloc called without a P or outside bootstrapping")
@@ -1646,12 +1647,12 @@ function fastexprand(mutable mean: integer) -> int32 {
     // x = log_2(q) * (-log_e(2)) * mean    ; Using log_2 for efficiency
     const RANDOM_BIT_COUNT = 26
     let q = cheaprandn(1 << RANDOM_BIT_COUNT) + 1
-    let mutable qlog = fastlog2(q as float) - RANDOM_BIT_COUNT
+    let mutable qlog = fastlog2_inner(q as float) - RANDOM_BIT_COUNT
     if qlog > 0 {
         qlog = 0
     }
     const MINUS_LOG2 = -0.6931471805599453
-    return ((qlog * MINUS_LOG2 * (mean as float)) as int32) + 1
+    return ((qlog * (MINUS_LOG2 * (mean as float))) as int32) + 1
 }
 
 struct PersistentAlloc {
@@ -1660,7 +1661,7 @@ struct PersistentAlloc {
 }
 
 //x:linkname global_alloc runtime.globalAlloc
-let mutable global_alloc: struct { mutex: Mutex, persistent_alloc: PersistentAlloc }
+let mutable global_alloc: struct { mutex: Mutex_inner, persistent_alloc: PersistentAlloc }
 
 // PERSISTENT_CHUNK_SIZE is the number of bytes we allocate when we grow
 // a persistentAlloc.
@@ -1702,7 +1703,7 @@ function persistentalloc1(size: uintptr, mutable align: uintptr, mutable sys_sta
         if align & (align - 1) != 0 {
             throw("persistentalloc: align is not a power of 2")
         }
-        if align > PAGE_SIZE_inner {
+        if align > PAGE_SIZE_inner_2 {
             throw("persistentalloc: align is too large")
         }
     } else {
@@ -1711,20 +1712,20 @@ function persistentalloc1(size: uintptr, mutable align: uintptr, mutable sys_sta
     if size >= MAX_BLOCK {
         return sys_alloc(size, sys_stat, "immortal metadata") as &NotInHeap
     }
-    let mp = acquirem()
+    let mp = acquirem_inner()
     let mutable persistent: &PersistentAlloc = nil
     if mp != nil and mp.p != 0 {
         persistent = &mp.p.ptr().palloc
     } else {
-        lock(&global_alloc.mutex)
+        lock_inner(&global_alloc.mutex)
         persistent = &global_alloc.persistent_alloc
     }
-    persistent.off = align_up(persistent.off, align)
+    persistent.off = align_up_inner(persistent.off, align)
     if persistent.off + size > PERSISTENT_CHUNK_SIZE or persistent.base == nil {
         persistent.base = sys_alloc(PERSISTENT_CHUNK_SIZE, &memstats.other_sys, "immortal metadata") as &NotInHeap
         if persistent.base == nil {
             if persistent == &global_alloc.persistent_alloc {
-                unlock(&global_alloc.mutex)
+                unlock_inner(&global_alloc.mutex)
             }
             throw("runtime: cannot allocate memory")
         }
@@ -1735,13 +1736,13 @@ function persistentalloc1(size: uintptr, mutable align: uintptr, mutable sys_sta
                 break
             }
         }
-        persistent.off = align_up(goarch::PTR_SIZE, align)
+        persistent.off = align_up_inner(goarch::PTR_SIZE, align)
     }
     let p = persistent.base.add(persistent.off)
     persistent.off += size
-    releasem(mp)
+    releasem_inner(mp)
     if persistent == &global_alloc.persistent_alloc {
-        unlock(&global_alloc.mutex)
+        unlock_inner(&global_alloc.mutex)
     }
     if sys_stat != &memstats.other_sys {
         sys_stat.add(size as int64)
@@ -1787,13 +1788,13 @@ function (mutable l: &LinearAlloc).init(base: uintptr, mutable size: uintptr, ma
 }
 
 function (mutable l: &LinearAlloc).alloc(size: uintptr, align: uintptr, sys_stat: &SysMemStat, vma_name: string) -> unsafe::Pointer {
-    let p = align_up(l.next, align)
+    let p = align_up_inner(l.next, align)
     if p + size > l.end {
         return nil
     }
     l.next = p + size
     {
-        let p_end = align_up(l.next - 1, phys_page_size)
+        let p_end = align_up_inner(l.next - 1, phys_page_size_inner)
         if p_end > l.mapped {
             if l.map_memory {
                 let n = p_end - l.mapped
@@ -1813,7 +1814,7 @@ function (mutable l: &LinearAlloc).alloc(size: uintptr, align: uintptr, sys_stat
 // for situations where that isn't possible (like in the allocators).
 // TODO: Use this as the return type of sysAlloc, persistentAlloc, etc?
 struct NotInHeap {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
 }
 
 function (p: &NotInHeap).add(bytes: uintptr) -> &NotInHeap {

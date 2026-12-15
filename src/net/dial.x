@@ -259,11 +259,11 @@ function (mutable r: &Resolver).resolve_addr_list(ctx: context::Context, op: str
             if op == "dial" and hint != nil and addr.network() != hint.network() {
                 return (nil, &AddrError { err: "mismatched local address type", addr: hint.string() })
             }
-            return ([addr], nil)
+            return (AddrList { addr }, nil)
         }
     }
-    let mutable addrs: AddrList = nil
-    (addrs, err) = r.internet_addr_list(ctx, afnet, addr)
+    let (addrs, _re_0_1) = r.internet_addr_list(ctx, afnet, addr)
+    err = _re_0_1
     if err != nil or op != "dial" or hint == nil {
         return (addrs, err)
     }
@@ -459,8 +459,8 @@ export function (mutable d: &Dialer).dial(network: string, address: string) -> (
 // See func `dial` for a description of the network and address
 // parameters.
 export function (mutable d: &Dialer).dial_context(mutable ctx: context::Context, network: string, address: string) -> (Conn, Error) {
-    let mutable cancel: context::CancelFunc = nil
-    (ctx, cancel) = d.dial_ctx(ctx)
+    let (_re_1_0, cancel) = d.dial_ctx(ctx)
+    ctx = _re_1_0
     defer cancel()
     let mutable resolve_ctx = ctx
     {
@@ -539,8 +539,8 @@ function (mutable d: &Dialer).dial_ctx(mutable ctx: context::Context) -> (contex
 // connection.
 // The network must be a TCP network name; see func Dial for details.
 export function (mutable d: &Dialer).dial_tcp(mutable ctx: context::Context, network: string, laddr: netip::AddrPort, raddr: netip::AddrPort) -> (&TCPConn, Error) {
-    let mutable cancel: context::CancelFunc = nil
-    (ctx, cancel) = d.dial_ctx(ctx)
+    let (_re_2_0, cancel) = d.dial_ctx(ctx)
+    ctx = _re_2_0
     defer cancel()
     let mutable laddr_tcp: &TCPAddr = nil
     let mutable raddr_tcp: &TCPAddr = nil
@@ -560,8 +560,8 @@ export function (mutable d: &Dialer).dial_tcp(mutable ctx: context::Context, net
 // connection.
 // The network must be a UDP network name; see func Dial for details.
 export function (mutable d: &Dialer).dial_udp(mutable ctx: context::Context, network: string, laddr: netip::AddrPort, raddr: netip::AddrPort) -> (&UDPConn, Error) {
-    let mutable cancel: context::CancelFunc = nil
-    (ctx, cancel) = d.dial_ctx(ctx)
+    let (_re_3_0, cancel) = d.dial_ctx(ctx)
+    ctx = _re_3_0
     defer cancel()
     let mutable laddr_udp: &UDPAddr = nil
     let mutable raddr_udp: &UDPAddr = nil
@@ -581,8 +581,8 @@ export function (mutable d: &Dialer).dial_udp(mutable ctx: context::Context, net
 // connection.
 // The network must be an IP network name; see func Dial for details.
 export function (mutable d: &Dialer).dial_ip(mutable ctx: context::Context, network: string, laddr: netip::Addr, raddr: netip::Addr) -> (&IPConn, Error) {
-    let mutable cancel: context::CancelFunc = nil
-    (ctx, cancel) = d.dial_ctx(ctx)
+    let (_re_4_0, cancel) = d.dial_ctx(ctx)
+    ctx = _re_4_0
     defer cancel()
     let mutable laddr_ip: &IPAddr = nil
     let mutable raddr_ip: &IPAddr = nil
@@ -602,8 +602,8 @@ export function (mutable d: &Dialer).dial_ip(mutable ctx: context::Context, netw
 // connection.
 // The network must be a Unix network name; see func Dial for details.
 export function (mutable d: &Dialer).dial_unix(mutable ctx: context::Context, network: string, laddr: &UnixAddr, raddr: &UnixAddr) -> (&UnixConn, Error) {
-    let mutable cancel: context::CancelFunc = nil
-    (ctx, cancel) = d.dial_ctx(ctx)
+    let (_re_5_0, cancel) = d.dial_ctx(ctx)
+    ctx = _re_5_0
     defer cancel()
     return dial_unix_inner(ctx, d, network, laddr, raddr)
 }
@@ -618,13 +618,7 @@ function (mutable sd: &SysDialer).dial_parallel(ctx: context::Context, primaries
     }
     let returned = Channel<struct {}>::new()
     defer returned.close()
-    struct DialResult {
-        export conn: Conn,
-        error: Error,
-        primary: boolean,
-        done: boolean,
-    }
-    let results = Channel<DialResult>::new()
+    let results = Channel<DialResult_dial_6>::new()
     let start_racer = function(ctx: context::Context, primary: boolean) {
         let mutable ras = primaries
         if not primary {
@@ -632,7 +626,7 @@ function (mutable sd: &SysDialer).dial_parallel(ctx: context::Context, primaries
         }
         let (c, err) = sd.dial_serial(ctx, ras)
         wait race {
-            results.send(DialResult { conn: c, error: err, primary: primary, done: true }) => {
+            results.send(DialResult_dial_6 { conn: c, error: err, primary: primary, done: true }) => {
             }
             returned.receive() => {
                 if c != nil {
@@ -641,8 +635,8 @@ function (mutable sd: &SysDialer).dial_parallel(ctx: context::Context, primaries
             }
         }
     }
-    let mutable primary = DialResult {}
-    let mutable fallback = DialResult {}
+    let mutable primary = DialResult_dial_6 {}
+    let mutable fallback = DialResult_dial_6 {}
     let (primary_ctx, primary_cancel) = context::with_cancel(ctx)
     defer primary_cancel()
     concurrently { start_racer(primary_ctx, true) }
@@ -721,9 +715,7 @@ function (mutable sd: &SysDialer).dial_serial(ctx: context::Context, ras: AddrLi
 
 // SysDialer.dial_single attempts to establish and returns a single connection to
 // the destination address.
-function (mutable sd: &SysDialer).dial_single(ctx: context::Context, ra: Addr) -> (Conn, Error) {
-    let mutable c: Conn = nil
-    let mutable err: Error = nil
+function (mutable sd: &SysDialer).dial_single(ctx: context::Context, ra: Addr) -> (mutable c: Conn, mutable err: Error) {
     let (trace, _) = try_as<&nettrace::Trace>(ctx.value(nettrace::TraceKey {}))
     if trace != nil {
         let ra_str = ra.string()
@@ -955,4 +947,43 @@ export function listen(network: string, address: string) -> (Listener, Error) {
 export function listen_packet(network: string, address: string) -> (PacketConn, Error) {
     let mutable lc = ListenConfig {}
     return lc.listen_packet(context::background(), network, address)
+}
+
+struct DialResult_dial_6 {
+    export conn: Conn,
+    error: Error,
+    primary: boolean,
+    done: boolean,
+}
+
+export function (self_recv: DialResult_dial_6).close() -> Error {
+    return self_recv.conn.close()
+}
+
+export function (self_recv: DialResult_dial_6).local_addr() -> Addr {
+    return self_recv.conn.local_addr()
+}
+
+export function (self_recv: DialResult_dial_6).read(b: [byte]) -> (integer, Error) {
+    return self_recv.conn.read(b)
+}
+
+export function (self_recv: DialResult_dial_6).remote_addr() -> Addr {
+    return self_recv.conn.remote_addr()
+}
+
+export function (self_recv: DialResult_dial_6).set_deadline(t: time::Time) -> Error {
+    return self_recv.conn.set_deadline(t)
+}
+
+export function (self_recv: DialResult_dial_6).set_read_deadline(t: time::Time) -> Error {
+    return self_recv.conn.set_read_deadline(t)
+}
+
+export function (self_recv: DialResult_dial_6).set_write_deadline(t: time::Time) -> Error {
+    return self_recv.conn.set_write_deadline(t)
+}
+
+export function (self_recv: DialResult_dial_6).write(b: [byte]) -> (integer, Error) {
+    return self_recv.conn.write(b)
 }

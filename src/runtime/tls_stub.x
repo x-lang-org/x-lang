@@ -10,5 +10,5 @@ import unsafe as _
 
 //x:linkname os_setup_tls runtime.osSetupTLS
 //x:nosplit
-function os_setup_tls(mp: &M) {
+function os_setup_tls(mp: &M_inner) {
 }

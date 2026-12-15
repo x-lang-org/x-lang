@@ -12,6 +12,8 @@ import io
 // is_default_reader reports whether r is the default [crypto/rand.Reader].
 // If true, the Read method of r can be assumed to call `drbg::read`.
 export function is_default_reader(r: io::Reader) -> boolean {
-    let (_, ok) = try_as<drbg::DefaultReader>(r)
-    return ok
+    if r != nil and r == reader {
+        return true
+    }
+    return drbg::is_default_reader(r)
 }

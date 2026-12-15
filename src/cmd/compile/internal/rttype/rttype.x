@@ -108,16 +108,7 @@ export function init() {
             base::fatalf("abi.ITabTypeOff() == %d, want %d", got, want)
         }
     }
-    for test in [
-        struct { kind: abi::Kind, typ: &types::Type, name: string } { kind: abi::STRUCT, typ: struct_type, name: "Struct" },
-        struct { kind: abi::Kind, typ: &types::Type, name: string } { kind: abi::POINTER, typ: ptr_type, name: "Pointer" },
-        struct { kind: abi::Kind, typ: &types::Type, name: string } { kind: abi::FUNC, typ: func_type, name: "Func" },
-        struct { kind: abi::Kind, typ: &types::Type, name: string } { kind: abi::SLICE, typ: slice_type, name: "Slice" },
-        struct { kind: abi::Kind, typ: &types::Type, name: string } { kind: abi::ARRAY, typ: array_type, name: "Array" },
-        struct { kind: abi::Kind, typ: &types::Type, name: string } { kind: abi::CHAN, typ: chan_type, name: "Chan" },
-        struct { kind: abi::Kind, typ: &types::Type, name: string } { kind: abi::MAP, typ: map_type, name: "Map" },
-        struct { kind: abi::Kind, typ: &types::Type, name: string } { kind: abi::INTERFACE, typ: interface_type, name: "Interface" }
-    ] {
+    for test in (([struct { kind: abi::Kind, typ: &types::Type, name: string }]) { struct { kind: abi::Kind, typ: &types::Type, name: string } { kind: abi::STRUCT, typ: struct_type, name: "Struct" }, struct { kind: abi::Kind, typ: &types::Type, name: string } { kind: abi::POINTER, typ: ptr_type, name: "Pointer" }, struct { kind: abi::Kind, typ: &types::Type, name: string } { kind: abi::FUNC, typ: func_type, name: "Func" }, struct { kind: abi::Kind, typ: &types::Type, name: string } { kind: abi::SLICE, typ: slice_type, name: "Slice" }, struct { kind: abi::Kind, typ: &types::Type, name: string } { kind: abi::ARRAY, typ: array_type, name: "Array" }, struct { kind: abi::Kind, typ: &types::Type, name: string } { kind: abi::CHAN, typ: chan_type, name: "Chan" }, struct { kind: abi::Kind, typ: &types::Type, name: string } { kind: abi::MAP, typ: map_type, name: "Map" }, struct { kind: abi::Kind, typ: &types::Type, name: string } { kind: abi::INTERFACE, typ: interface_type, name: "Interface" } }) {
         {
             let got = abi::r_type_size(test.kind, ptr_size) as int64
             let want = test.typ.size()

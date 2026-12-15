@@ -12,17 +12,15 @@ import math
 import testing
 import unsafe
 
-//x:linkname test_ctrl_size internal/runtime/maps.TestCtrlSize
 export function test_ctrl_size(mutable t: &testing::T) {
-    let cs = unsafe::sizeof(maps::ctrl_group(0))
+    let cs = unsafe::sizeof(0 as maps::CtrlGroup)
     if cs != abi::MAP_GROUP_SLOTS {
         t.errorf("ctrlGroup size got %d want abi.MapGroupSlots %d", cs, abi::MAP_GROUP_SLOTS)
     }
 }
 
-//x:linkname test_map_put internal/runtime/maps.TestMapPut
 export function test_map_put(mutable t: &testing::T) {
-    let (m, typ) = maps::new_test_map<uint32, uint64>(8)
+    let (mutable m, typ) = maps::new_test_map<uint32, uint64>(8)
     let mutable key = 0 as uint32
     let mutable elem = (256 + 0) as uint64
     {
@@ -31,7 +29,7 @@ export function test_map_put(mutable t: &testing::T) {
             key += 1
             elem += 1
             m.put(typ, (&key) as unsafe::Pointer, (&elem) as unsafe::Pointer)
-            if maps::debug_log {
+            if maps::DEBUG_LOG {
                 fmt::printf("After put %d: %v\n", key, m)
             }
             i += 1
@@ -60,9 +58,8 @@ export function test_map_put(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_small_map_grow internal/runtime/maps.TestSmallMapGrow
 export function test_small_map_grow(mutable t: &testing::T) {
-    let (m, typ) = maps::new_test_map<uint32, uint64>(8)
+    let (mutable m, typ) = maps::new_test_map<uint32, uint64>(8)
     let mutable key = 0 as uint32
     let mutable elem = (256 + 0) as uint64
     {
@@ -71,7 +68,7 @@ export function test_small_map_grow(mutable t: &testing::T) {
             key += 1
             elem += 1
             m.put(typ, (&key) as unsafe::Pointer, (&elem) as unsafe::Pointer)
-            if maps::debug_log {
+            if maps::DEBUG_LOG {
                 fmt::printf("After put %d: %v\n", key, m)
             }
             i += 1
@@ -88,7 +85,7 @@ export function test_small_map_grow(mutable t: &testing::T) {
             key += 1
             elem += 1
             m.put(typ, (&key) as unsafe::Pointer, (&elem) as unsafe::Pointer)
-            if maps::debug_log {
+            if maps::DEBUG_LOG {
                 fmt::printf("After put %d: %v\n", key, m)
             }
             i += 1
@@ -100,7 +97,7 @@ export function test_small_map_grow(mutable t: &testing::T) {
     key += 1
     elem += 1
     m.put(typ, (&key) as unsafe::Pointer, (&elem) as unsafe::Pointer)
-    if maps::debug_log {
+    if maps::DEBUG_LOG {
         fmt::printf("After put %d: %v\n", key, m)
     }
     if m.table_count() != 1 {
@@ -108,32 +105,31 @@ export function test_small_map_grow(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_map_split internal/runtime/maps.TestMapSplit
 // Grow enough to cause a table split.
 export function test_map_split(mutable t: &testing::T) {
-    let (m, typ) = maps::new_test_map<uint32, uint64>(0)
+    let (mutable m, typ) = maps::new_test_map<uint32, uint64>(0)
     let mutable key = 0 as uint32
     let mutable elem = (256 + 0) as uint64
     {
         let mutable i = 0
-        while i < 2 * maps::max_table_capacity {
+        while i < 2 * maps::MAX_TABLE_CAPACITY {
             key += 1
             elem += 1
             m.put(typ, (&key) as unsafe::Pointer, (&elem) as unsafe::Pointer)
-            if maps::debug_log {
+            if maps::DEBUG_LOG {
                 fmt::printf("After put %d: %v\n", key, m)
             }
             i += 1
         }
     }
-    if m.used() != 2 * maps::max_table_capacity {
+    if m.used() != 2 * maps::MAX_TABLE_CAPACITY {
         t.errorf("Used() used got %d want 31", m.used())
     }
     key = 0 as uint32
     elem = (256 + 0) as uint64
     {
         let mutable i = 0
-        while i < 2 * maps::max_table_capacity {
+        while i < 2 * maps::MAX_TABLE_CAPACITY {
             key += 1
             elem += 1
             let (got, ok) = m.get(typ, (&key) as unsafe::Pointer)
@@ -149,9 +145,8 @@ export function test_map_split(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_map_delete internal/runtime/maps.TestMapDelete
 export function test_map_delete(mutable t: &testing::T) {
-    let (m, typ) = maps::new_test_map<uint32, uint64>(32)
+    let (mutable m, typ) = maps::new_test_map<uint32, uint64>(32)
     let mutable key = 0 as uint32
     let mutable elem = (256 + 0) as uint64
     {
@@ -160,7 +155,7 @@ export function test_map_delete(mutable t: &testing::T) {
             key += 1
             elem += 1
             m.put(typ, (&key) as unsafe::Pointer, (&elem) as unsafe::Pointer)
-            if maps::debug_log {
+            if maps::DEBUG_LOG {
                 fmt::printf("After put %d: %v\n", key, m)
             }
             i += 1
@@ -195,9 +190,8 @@ export function test_map_delete(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_table_clear internal/runtime/maps.TestTableClear
 export function test_table_clear(mutable t: &testing::T) {
-    let (m, typ) = maps::new_test_map<uint32, uint64>(32)
+    let (mutable m, typ) = maps::new_test_map<uint32, uint64>(32)
     let mutable key = 0 as uint32
     let mutable elem = (256 + 0) as uint64
     {
@@ -206,7 +200,7 @@ export function test_table_clear(mutable t: &testing::T) {
             key += 1
             elem += 1
             m.put(typ, (&key) as unsafe::Pointer, (&elem) as unsafe::Pointer)
-            if maps::debug_log {
+            if maps::DEBUG_LOG {
                 fmt::printf("After put %d: %v\n", key, m)
             }
             i += 1
@@ -232,21 +226,20 @@ export function test_table_clear(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_table_key_update internal/runtime/maps.TestTableKeyUpdate
 // +0.0 and -0.0 compare equal, but we must still must update the key slot when
 // overwriting.
 export function test_table_key_update(mutable t: &testing::T) {
-    let (m, typ) = maps::new_test_map<float, uint64>(8)
+    let (mutable m, typ) = maps::new_test_map<float, uint64>(8)
     let mutable zero = 0.0 as float
     let mutable neg_zero = math::copysign(zero, -1.0)
     let mutable elem = 0 as uint64
     m.put(typ, (&zero) as unsafe::Pointer, (&elem) as unsafe::Pointer)
-    if maps::debug_log {
+    if maps::DEBUG_LOG {
         fmt::printf("After put %f: %v\n", zero, m)
     }
     elem = 1
     m.put(typ, (&neg_zero) as unsafe::Pointer, (&elem) as unsafe::Pointer)
-    if maps::debug_log {
+    if maps::DEBUG_LOG {
         fmt::printf("After put %f: %v\n", neg_zero, m)
     }
     if m.used() != 1 {
@@ -270,10 +263,9 @@ export function test_table_key_update(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_table_put_delete internal/runtime/maps.TestTablePutDelete
 // Put should reuse a deleted slot rather than consuming an empty slot.
 export function test_table_put_delete(mutable t: &testing::T) {
-    let (m, typ) = maps::new_test_map<uint32, uint32>(16)
+    let (mutable m, typ) = maps::new_test_map<uint32, uint32>(16)
     let mutable key = 0 as uint32
     let mutable elem = (256 + 0) as uint32
     loop {
@@ -288,10 +280,10 @@ export function test_table_put_delete(mutable t: &testing::T) {
         }
     }
     m.delete(typ, (&key) as unsafe::Pointer)
-    let tab_want = m.table_for(typ, (&key) as unsafe::Pointer)
+    let mutable tab_want = m.table_for(typ, (&key) as unsafe::Pointer)
     let growth_left_want = tab_want.growth_left()
     m.put(typ, (&key) as unsafe::Pointer, (&elem) as unsafe::Pointer)
-    let tab_got = m.table_for(typ, (&key) as unsafe::Pointer)
+    let mutable tab_got = m.table_for(typ, (&key) as unsafe::Pointer)
     let growth_left_got = tab_got.growth_left()
     if tab_got != tab_want {
         t.errorf("Put(%d) grew table got %v want %v map %v", key, tab_got, tab_want, m)
@@ -301,9 +293,8 @@ export function test_table_put_delete(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_table_iteration internal/runtime/maps.TestTableIteration
 export function test_table_iteration(mutable t: &testing::T) {
-    let (m, typ) = maps::new_test_map<uint32, uint64>(8)
+    let (mutable m, typ) = maps::new_test_map<uint32, uint64>(8)
     let mutable key = 0 as uint32
     let mutable elem = (256 + 0) as uint64
     {
@@ -312,7 +303,7 @@ export function test_table_iteration(mutable t: &testing::T) {
             key += 1
             elem += 1
             m.put(typ, (&key) as unsafe::Pointer, (&elem) as unsafe::Pointer)
-            if maps::debug_log {
+            if maps::DEBUG_LOG {
                 fmt::printf("After put %d: %v\n", key, m)
             }
             i += 1
@@ -356,10 +347,9 @@ export function test_table_iteration(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_table_iteration_delete internal/runtime/maps.TestTableIterationDelete
 // Deleted keys shouldn't be visible in iteration.
 export function test_table_iteration_delete(mutable t: &testing::T) {
-    let (m, typ) = maps::new_test_map<uint32, uint64>(8)
+    let (mutable m, typ) = maps::new_test_map<uint32, uint64>(8)
     let mutable key = 0 as uint32
     let mutable elem = (256 + 0) as uint64
     {
@@ -368,7 +358,7 @@ export function test_table_iteration_delete(mutable t: &testing::T) {
             key += 1
             elem += 1
             m.put(typ, (&key) as unsafe::Pointer, (&elem) as unsafe::Pointer)
-            if maps::debug_log {
+            if maps::DEBUG_LOG {
                 fmt::printf("After put %d: %v\n", key, m)
             }
             i += 1
@@ -425,10 +415,9 @@ export function test_table_iteration_delete(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_table_iteration_grow_delete internal/runtime/maps.TestTableIterationGrowDelete
 // Deleted keys shouldn't be visible in iteration even after a grow.
 export function test_table_iteration_grow_delete(mutable t: &testing::T) {
-    let (m, typ) = maps::new_test_map<uint32, uint64>(8)
+    let (mutable m, typ) = maps::new_test_map<uint32, uint64>(8)
     let mutable key = 0 as uint32
     let mutable elem = (256 + 0) as uint64
     {
@@ -437,7 +426,7 @@ export function test_table_iteration_grow_delete(mutable t: &testing::T) {
             key += 1
             elem += 1
             m.put(typ, (&key) as unsafe::Pointer, (&elem) as unsafe::Pointer)
-            if maps::debug_log {
+            if maps::DEBUG_LOG {
                 fmt::printf("After put %d: %v\n", key, m)
             }
             i += 1
@@ -471,7 +460,7 @@ export function test_table_iteration_grow_delete(mutable t: &testing::T) {
                     key += 1
                     elem += 1
                     m.put(typ, (&key) as unsafe::Pointer, (&elem) as unsafe::Pointer)
-                    if maps::debug_log {
+                    if maps::DEBUG_LOG {
                         fmt::printf("After put %d: %v\n", key, m)
                     }
                     i += 1
@@ -505,9 +494,8 @@ export function test_table_iteration_grow_delete(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_table_iteration_grow_duplicate_inner internal/runtime/maps.testTableIterationGrowDuplicate
 function test_table_iteration_grow_duplicate_inner(mutable t: &testing::T, grow: integer) {
-    let (m, typ) = maps::new_test_map<uint32, uint64>(8)
+    let (mutable m, typ) = maps::new_test_map<uint32, uint64>(8)
     let mutable key = 0 as uint32
     let mutable elem = (256 + 0) as uint64
     {
@@ -516,7 +504,7 @@ function test_table_iteration_grow_duplicate_inner(mutable t: &testing::T, grow:
             key += 1
             elem += 1
             m.put(typ, (&key) as unsafe::Pointer, (&elem) as unsafe::Pointer)
-            if maps::debug_log {
+            if maps::DEBUG_LOG {
                 fmt::printf("After put %d: %v\n", key, m)
             }
             i += 1
@@ -555,7 +543,7 @@ function test_table_iteration_grow_duplicate_inner(mutable t: &testing::T, grow:
                         key += 1
                         elem += 1
                         m.put(typ, (&key) as unsafe::Pointer, (&elem) as unsafe::Pointer)
-                        if maps::debug_log {
+                        if maps::DEBUG_LOG {
                             fmt::printf("After put %d: %v\n", key, m)
                         }
                         i += 1
@@ -567,18 +555,16 @@ function test_table_iteration_grow_duplicate_inner(mutable t: &testing::T, grow:
     }
 }
 
-//x:linkname test_table_iteration_grow_duplicate internal/runtime/maps.TestTableIterationGrowDuplicate
 // Grow should not allow duplicate keys to appear.
 export function test_table_iteration_grow_duplicate(mutable t: &testing::T) {
     t.run("grow", function(t: &testing::T) {
         test_table_iteration_grow_duplicate_inner(t, 32)
     })
     t.run("split", function(t: &testing::T) {
-        test_table_iteration_grow_duplicate_inner(t, 2 * maps::max_table_capacity)
+        test_table_iteration_grow_duplicate_inner(t, 2 * maps::MAX_TABLE_CAPACITY)
     })
 }
 
-//x:linkname test_align_up_pow2 internal/runtime/maps.TestAlignUpPow2
 export function test_align_up_pow2(mutable t: &testing::T) {
     let tests: [struct { in: uint64, want: uint64, overflow: boolean }] = [
         struct { in: uint64, want: uint64, overflow: boolean } { in: 0, want: 0 },
@@ -599,14 +585,13 @@ export function test_align_up_pow2(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_map_zero_size_slot internal/runtime/maps.TestMapZeroSizeSlot
 // Verify that a map with zero-size slot is safe to use.
 export function test_map_zero_size_slot(mutable t: &testing::T) {
-    let (m, typ) = maps::new_test_map<struct {}, struct {}>(16)
+    let (mutable m, typ) = maps::new_test_map<struct {}, struct {}>(16)
     let mutable key = struct {}
     let mutable elem = struct {}
     m.put(typ, (&key) as unsafe::Pointer, (&elem) as unsafe::Pointer)
-    if maps::debug_log {
+    if maps::DEBUG_LOG {
         fmt::printf("After put %d: %v\n", key, m)
     }
     let (got, ok) = m.get(typ, (&key) as unsafe::Pointer)
@@ -617,7 +602,7 @@ export function test_map_zero_size_slot(mutable t: &testing::T) {
     if got_elem != elem {
         t.errorf("Get(%d) got elem %d want %d", key, got_elem, elem)
     }
-    let tab = m.table_for(typ, (&key) as unsafe::Pointer)
+    let mutable tab = m.table_for(typ, (&key) as unsafe::Pointer)
     let start = tab.groups_start()
     let length = tab.groups_length()
     let end = ((start as uintptr) + length * typ.group_size - 1) as unsafe::Pointer
@@ -626,10 +611,9 @@ export function test_map_zero_size_slot(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_map_indirect internal/runtime/maps.TestMapIndirect
 export function test_map_indirect(mutable t: &testing::T) {
     type Big = [byte; abi::MAP_MAX_KEY_BYTES + abi::MAP_MAX_ELEM_BYTES]
-    let (m, typ) = maps::new_test_map<Big, Big>(8)
+    let (mutable m, typ) = maps::new_test_map<Big, Big>(8)
     let mutable key = Big::zero()
     let mutable elem = Big::zero()
     elem[0] = 128
@@ -639,7 +623,7 @@ export function test_map_indirect(mutable t: &testing::T) {
             key[0] += 1
             elem[0] += 1
             m.put(typ, (&key) as unsafe::Pointer, (&elem) as unsafe::Pointer)
-            if maps::debug_log {
+            if maps::DEBUG_LOG {
                 fmt::printf("After put %v: %v\n", key, m)
             }
             i += 1
@@ -669,14 +653,13 @@ export function test_map_indirect(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_map_delete_clear internal/runtime/maps.TestMapDeleteClear
 // Delete should clear element. See https://go.dev/issue/25936.
 export function test_map_delete_clear(mutable t: &testing::T) {
-    let (m, typ) = maps::new_test_map<int64, int64>(8)
+    let (mutable m, typ) = maps::new_test_map<int64, int64>(8)
     let mutable key = 0 as int64
     let mutable elem = 128 as int64
     m.put(typ, (&key) as unsafe::Pointer, (&elem) as unsafe::Pointer)
-    if maps::debug_log {
+    if maps::DEBUG_LOG {
         fmt::printf("After put %d: %v\n", key, m)
     }
     let (got, ok) = m.get(typ, (&key) as unsafe::Pointer)
@@ -694,10 +677,8 @@ export function test_map_delete_clear(mutable t: &testing::T) {
     }
 }
 
-//x:linkname always_false internal/runtime/maps.alwaysFalse
 let mutable always_false: boolean
 
-//x:linkname escape_sink internal/runtime/maps.escapeSink
 let mutable escape_sink: any
 
 function escape<T>(x: T) -> T {
@@ -709,9 +690,8 @@ function escape<T>(x: T) -> T {
 
 const BELOW_MAX = abi::MAP_GROUP_SLOTS * 3 / 2
 
-const AT_MAX = 2 * abi::MAP_GROUP_SLOTS * maps::max_avg_group_load / abi::MAP_GROUP_SLOTS
+const AT_MAX = 2 * abi::MAP_GROUP_SLOTS * maps::MAX_AVG_GROUP_LOAD / abi::MAP_GROUP_SLOTS
 
-//x:linkname test_table_group_count internal/runtime/maps.TestTableGroupCount
 export function test_table_group_count(mutable t: &testing::T) {
     struct MapCount {
         tables: integer,
@@ -736,7 +716,7 @@ export function test_table_group_count(mutable t: &testing::T) {
         struct { n: integer, escape: MapCase } { n: 2 * AT_MAX + 1, escape: MapCase { initial_lit: MapCount { tables: 0, groups: 0 }, initial_hint: MapCount { tables: 1, groups: 8 }, after: MapCount { tables: 1, groups: 8 } } }
     ]
     let test_map = function(mutable t: &testing::T, mutable m: {integer: integer}, n: integer, initial: MapCount, after: MapCount) {
-        let mm = *((&m) as unsafe::Pointer as &&maps::Map)
+        let mutable mm = *((&m) as unsafe::Pointer as &&maps::Map)
         let mutable got_tab = mm.table_count()
         if got_tab != initial.tables {
             t.errorf("initial TableCount got %d want %d", got_tab, initial.tables)
@@ -803,11 +783,10 @@ export function test_table_group_count(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_tombstone_grow internal/runtime/maps.TestTombstoneGrow
 export function test_tombstone_grow(mutable t: &testing::T) {
     let table_sizes = [16, 32, 64, 128, 256]
     for table_size in table_sizes {
-        for load in ["low", "mid", "high"] {
+        for load in (([string]) { "low", "mid", "high" }) {
             let capacity = table_size * 7 / 8
             let mutable initial_elems: integer = 0
             when load is {

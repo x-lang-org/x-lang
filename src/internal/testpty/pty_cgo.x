@@ -12,8 +12,8 @@ import os
 function open() -> (&os::File, string, Error) {
     let mutable process_tty: string = ""
     let mutable err: Error = nil
-    let mutable m: any = any::zero()
-    (m, err) = c::posix_openpt(c::o_rdwr)
+    let (m, _re_0_1) = c::posix_openpt(c::o_rdwr)
+    err = _re_0_1
     if m < 0 {
         return (nil, "", pty_error("posix_openpt", err))
     }

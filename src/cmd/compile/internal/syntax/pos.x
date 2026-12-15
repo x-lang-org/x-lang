@@ -68,7 +68,7 @@ export function (pos: Pos).rel_line() -> uint {
     if b.line() == 0 {
         return 0
     }
-    return b.line() + pos.line() - b.pos().line()
+    return b.line() + (pos.line() - b.pos().line())
 }
 
 export function (pos: Pos).rel_col() -> uint {
@@ -77,7 +77,7 @@ export function (pos: Pos).rel_col() -> uint {
         return 0
     }
     if pos.line() == b.pos().line() {
-        return b.col() + pos.col() - b.pos().col()
+        return b.col() + (pos.col() - b.pos().col())
     }
     return pos.col()
 }

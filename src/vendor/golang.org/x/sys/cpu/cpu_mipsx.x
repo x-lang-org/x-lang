@@ -10,6 +10,6 @@ import unsafe as _
 
 const CACHE_LINE_SIZE = 32
 
-//x:linkname init_options golang.org/x/sys/cpu.initOptions
+//x:linkname init_options vendor/golang.org/x/sys/cpu.initOptions
 function init_options() {
 }

@@ -10,6 +10,7 @@ import fmt
 import io
 import sync
 import testing
+import bytes as bytes_pkg
 
 export function test_reader(mutable t: &testing::T) {
     let mutable r = new_reader("0123456789" as [byte])
@@ -60,8 +61,8 @@ export function test_reader(mutable t: &testing::T) {
             t.errorf("%d. pos = %d, want %d", i, pos, tt.wantpos)
         }
         let buf = ([byte])::with_length(tt.n)
-        let mutable n: integer = 0
-        (n, err) = r.read(buf)
+        let (n, _re_0_1) = r.read(buf)
+        err = _re_0_1
         if err != tt.readerr {
             t.errorf("%d. read = %v; want %v", i, err, tt.readerr)
             continue
@@ -129,7 +130,7 @@ export function test_reader_at_concurrent(t: &testing::T) {
 }
 
 export function test_empty_reader_concurrent(t: &testing::T) {
-    let mutable r = new_reader([])
+    let mutable r = new_reader(([byte])::with_length(0))
     let mutable wg = sync::WaitGroup {}
     {
         let mutable i = 0
@@ -160,7 +161,7 @@ export function test_reader_write_to(mutable t: &testing::T) {
             }
             let s = test_string[..<l]
             let mutable r = new_reader(test_bytes[..<l])
-            let mutable b: Buffer = bytes::Buffer {}
+            let mutable b: Buffer = bytes_pkg::Buffer {}
             let (n, err) = r.write_to(&b)
             {
                 let expect = s.length() as int64
@@ -220,15 +221,15 @@ export function test_reader_len(mutable t: &testing::T) {
     }
 }
 
-export let unread_rune_error_tests: [struct { name: string, f: (&Reader) -> unit }] = [struct { name: string, f: (&bytes::Reader) -> unit } { name: "Read", f: function(mutable r: &Reader) {
+export let unread_rune_error_tests: [struct { name: string, f: (&Reader) -> unit }] = [struct { name: string, f: (&bytes_pkg::Reader) -> unit } { name: "Read", f: function(mutable r: &Reader) {
     r.read([0])
-} }, struct { name: string, f: (&bytes::Reader) -> unit } { name: "ReadByte", f: function(mutable r: &Reader) {
+} }, struct { name: string, f: (&bytes_pkg::Reader) -> unit } { name: "ReadByte", f: function(mutable r: &Reader) {
     r.read_byte()
-} }, struct { name: string, f: (&bytes::Reader) -> unit } { name: "UnreadRune", f: function(mutable r: &Reader) {
+} }, struct { name: string, f: (&bytes_pkg::Reader) -> unit } { name: "UnreadRune", f: function(mutable r: &Reader) {
     r.unread_rune()
-} }, struct { name: string, f: (&bytes::Reader) -> unit } { name: "Seek", f: function(mutable r: &Reader) {
+} }, struct { name: string, f: (&bytes_pkg::Reader) -> unit } { name: "Seek", f: function(mutable r: &Reader) {
     r.seek(0, io::SEEK_CURRENT)
-} }, struct { name: string, f: (&bytes::Reader) -> unit } { name: "WriteTo", f: function(mutable r: &Reader) {
+} }, struct { name: string, f: (&bytes_pkg::Reader) -> unit } { name: "WriteTo", f: function(mutable r: &Reader) {
     r.write_to(&Buffer {})
 } }]
 
@@ -278,17 +279,11 @@ export function test_reader_copy_nothing(mutable t: &testing::T) {
         n: int64,
         err: Error,
     }
-    struct JustReader {
-        export reader: io::Reader,
-    }
-    struct JustWriter {
-        export writer: io::Writer,
-    }
-    let discard = JustWriter { writer: io::discard }
+    let discard = JustWriter_reader_test_2 { writer: io::discard }
     let mutable with_val = NErr {}
     let mutable with_out = NErr {}
     (with_val.n, with_val.err) = io::copy(discard, new_reader(nil))
-    (with_out.n, with_out.err) = io::copy(discard, JustReader { reader: new_reader(nil) })
+    (with_out.n, with_out.err) = io::copy(discard, JustReader_reader_test_1 { reader: new_reader(nil) })
     if with_val != with_out {
         t.errorf("behavior differs: with = %#v; without: %#v", with_val, with_out)
     }
@@ -389,4 +384,20 @@ export function test_reader_zero(mutable t: &testing::T) {
             t.errorf("WriteTo: got %d, %v; want 0, nil", n, err)
         }
     }
+}
+
+struct JustReader_reader_test_1 {
+    export reader: io::Reader,
+}
+
+export function (self_recv: JustReader_reader_test_1).read(p: [byte]) -> (integer, Error) {
+    return self_recv.reader.read(p)
+}
+
+struct JustWriter_reader_test_2 {
+    export writer: io::Writer,
+}
+
+export function (self_recv: JustWriter_reader_test_2).write(p: [byte]) -> (integer, Error) {
+    return self_recv.writer.write(p)
 }

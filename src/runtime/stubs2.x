@@ -9,19 +9,21 @@ module runtime
 import internal.runtime.atomic
 import unsafe
 
-// read calls the read system call.
+//x:linkname read_inner runtime.read
+// read_inner calls the read system call.
 // It returns a non-negative number of bytes written or a negative errno value.
-extern function read(fd: int32, p: unsafe::Pointer, n: int32) -> int32
+extern function read_inner(fd: int32, p: unsafe::Pointer, n: int32) -> int32
 
 extern function closefd(fd: int32) -> int32
 
 extern function exit(code: int32)
 
-extern function usleep(usec: uint32)
+//x:linkname usleep_inner runtime.usleep
+extern function usleep_inner(usec: uint32)
 
 //x:nosplit
 function usleep_no_g(usec: uint32) {
-    usleep(usec)
+    usleep_inner(usec)
 }
 
 // write1 calls the write system call.
@@ -29,8 +31,9 @@ function usleep_no_g(usec: uint32) {
 //x:noescape
 extern function write1(fd: uintptr, p: unsafe::Pointer, n: int32) -> int32
 
+//x:linkname open_inner runtime.open
 //x:noescape
-extern function open(name: &byte, mode: int32, perm: int32) -> int32
+extern function open_inner(name: &byte, mode: int32, perm: int32) -> int32
 
 // return value is only set on linux to be used in osinit().
 extern function madvise(addr: unsafe::Pointer, n: uintptr, flags: int32) -> int32

@@ -29,8 +29,8 @@ export function test_listen_multicast_udp(mutable t: &testing::T) {
     if mifc == nil {
         t.skipf("no multicast interfaces found")
     }
-    let mutable c1: &UDPConn = nil
-    (c1, err) = listen_multicast_udp("udp4", mifc, &UDPAddr { ip: parse_ip("224.0.0.254") })
+    let (mutable c1, _re_0_1) = listen_multicast_udp("udp4", mifc, &UDPAddr { ip: parse_ip("224.0.0.254") })
+    err = _re_0_1
     if err != nil {
         t.fatalf("multicast not working on %s: %v", runtime::GOOS, err)
     }
@@ -39,15 +39,15 @@ export function test_listen_multicast_udp(mutable t: &testing::T) {
         t.fatal(err)
     }
     defer c1.conn.close()
-    let mutable c2: &UDPConn = nil
-    (c2, err) = listen_udp("udp4", &UDPAddr { ip: i_pv4zero, port: 0 })
+    let (mutable c2, _re_1_1) = listen_udp("udp4", &UDPAddr { ip: i_pv4zero, port: 0 })
+    err = _re_1_1
     let c2addr = assert_as<&UDPAddr>(c2.conn.local_addr())
     if err != nil {
         t.fatal(err)
     }
     defer c2.conn.close()
-    let mutable n: integer = 0
-    (n, err) = c2.write_to_udp("data" as [byte], c1addr)
+    let (mutable n, _re_2_1) = c2.write_to_udp("data" as [byte], c1addr)
+    err = _re_2_1
     if err != nil {
         t.fatal(err)
     }

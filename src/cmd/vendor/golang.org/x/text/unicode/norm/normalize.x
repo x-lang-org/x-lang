@@ -289,8 +289,8 @@ export function (f: Form).quick_span(b: [byte]) -> integer {
 export function (f: Form).span(b: [byte], at_eof: boolean) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
-    let mutable ok: boolean = false
-    (n, ok) = form_table[f].quick_span(input_bytes(b), 0, b.length(), at_eof)
+    let (_re_0_0, ok) = form_table[f].quick_span(input_bytes(b), 0, b.length(), at_eof)
+    n = _re_0_0
     if n < b.length() {
         if not ok {
             err = transform::err_end_of_span
@@ -306,8 +306,8 @@ export function (f: Form).span(b: [byte], at_eof: boolean) -> (integer, Error) {
 export function (f: Form).span_string(s: string, at_eof: boolean) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
-    let mutable ok: boolean = false
-    (n, ok) = form_table[f].quick_span(input_string(s), 0, s.length(), at_eof)
+    let (_re_1_0, ok) = form_table[f].quick_span(input_string(s), 0, s.length(), at_eof)
+    n = _re_1_0
     if n < s.length() {
         if not ok {
             err = transform::err_end_of_span

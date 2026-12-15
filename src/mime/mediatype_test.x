@@ -29,7 +29,7 @@ function init() {
         }
         return sm
     }
-    let name_foo = { "name": "foo" }
+    let name_foo: {string: string} = { "name": "foo" }
     parse_media_type_tests = [
         MediaTypeTest { in: "form-data; name=\"foo\"", t: "form-data", p: name_foo },
         MediaTypeTest { in: " form-data ; name=foo", t: "form-data", p: name_foo },

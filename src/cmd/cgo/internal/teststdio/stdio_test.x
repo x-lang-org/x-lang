@@ -54,7 +54,7 @@ function test_main_inner(mutable m: &testing::M) -> integer {
 export function test_test_run(mutable t: &testing::T) {
     testenv::must_have_go_run(t)
     testenv::must_have_cgo(t)
-    for file in ([string; 3]) { "chain.go", "fib.go", "hello.go" } {
+    for file in (([string; 3]) { "chain.go", "fib.go", "hello.go" }) {
         let want_file = strings::replace(file, ".go", ".out", 1)
         t.run(file, function(mutable t: &testing::T) {
             let mutable cmd = exec::command(testenv::go_tool_path(t), "run", file)
@@ -63,8 +63,8 @@ export function test_test_run(mutable t: &testing::T) {
                 t.fatalf("%v: %s\n%s", cmd, err, got)
             }
             got = bytes::replace_all(got, "\r\n" as [byte], "\n" as [byte])
-            let mutable want: [byte] = nil
-            (want, err) = os::read_file(want_file)
+            let (want, _re_0_1) = os::read_file(want_file)
+            err = _re_0_1
             if err != nil {
                 t.fatal("reading golden output:", err)
             }

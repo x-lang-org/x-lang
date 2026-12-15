@@ -12,7 +12,6 @@ import strings
 import testing
 import unsafe
 
-//x:linkname test_siginfo_child_layout internal/syscall/unix.TestSiginfoChildLayout
 // test_siginfo_child_layout validates SiginfoChild layout. Modelled after
 // static assertions in linux kernel's arch/*/kernel/signal*.c.
 export function test_siginfo_child_layout(mutable t: &testing::T) {

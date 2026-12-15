@@ -28,7 +28,7 @@ export struct MetaFileHeader {
     export str_tab_length: uint32,
     export c_mode: CounterMode,
     export c_granularity: CounterGranularity,
-    _pad0: [byte; 6],
+    _: [byte; 6],
 }
 
 // MetaSymbolHeader stores header information for a single
@@ -40,8 +40,8 @@ export struct MetaSymbolHeader {
     export pkg_path: uint32,
     export module_path: uint32,
     export meta_hash: [byte; 16],
-    _byte: byte,
-    _pad1: [byte; 3],
+    _: byte,
+    _: [byte; 3],
     export num_files: uint32,
     export num_funcs: uint32,
 }
@@ -198,7 +198,7 @@ export struct CounterFileHeader {
     export meta_hash: [byte; 16],
     export c_flavor: CounterFlavor,
     export big_endian: boolean,
-    _pad0: [byte; 6],
+    _: [byte; 6],
 }
 
 // CounterSegmentHeader encapsulates information about a specific
@@ -227,9 +227,9 @@ export struct CounterSegmentHeader {
 // and stores the number of segments it contains.
 export struct CounterFileFooter {
     export magic: [byte; 4],
-    _pad0: [byte; 4],
+    _: [byte; 4],
     export num_segments: uint32,
-    _pad1: [byte; 4],
+    _: [byte; 4],
 }
 
 // COUNTER_FILE_PREF is the file prefix used when emitting coverage data

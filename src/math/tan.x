@@ -48,10 +48,10 @@ function tan_inner(mutable x: float) -> float {
     let mutable j: uint64 = 0
     let mutable y: float = 0.0
     let mutable z: float = 0.0
-    if x >= REDUCE_THRESHOLD {
-        (j, z) = trig_reduce(x)
+    if x >= REDUCE_THRESHOLD_inner {
+        (j, z) = trig_reduce_inner(x)
     } else {
-        j = (x * 4 / PI) as uint64
+        j = (x * (4 / PI)) as uint64
         y = j as float
         if j & 1 == 1 {
             j += 1
@@ -61,7 +61,7 @@ function tan_inner(mutable x: float) -> float {
     }
     let zz = z * z
     if zz > 1e-14 {
-        y = z + z * zz * ((tan_p[0] * zz + tan_p[1]) * zz + tan_p[2]) / ((((zz + tan_q[1]) * zz + tan_q[2]) * zz + tan_q[3]) * zz + tan_q[4])
+        y = z + z * (zz * ((tan_p[0] * zz + tan_p[1]) * zz + tan_p[2]) / ((((zz + tan_q[1]) * zz + tan_q[2]) * zz + tan_q[3]) * zz + tan_q[4]))
     } else {
         y = z
     }

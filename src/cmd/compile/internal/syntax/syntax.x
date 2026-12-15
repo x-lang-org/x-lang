@@ -56,9 +56,7 @@ export type PragmaHandler = (Pos, boolean, string, Pragma) -> Pragma
 // If errh is nil, Parse will terminate immediately upon encountering the first
 // error, and the returned syntax tree is nil.
 // If pragh != nil, it is called with each pragma encountered.
-export function parse(mutable base: &PosBase, src: io::Reader, errh: ErrorHandler, pragh: PragmaHandler, mode: Mode) -> (&File, Error) {
-    let mutable first: Error = nil
-    _ = first
+export function parse(mutable base: &PosBase, src: io::Reader, errh: ErrorHandler, pragh: PragmaHandler, mode: Mode) -> (_: &File, mutable first: Error) {
     defer function() {
         {
             let p = recover()

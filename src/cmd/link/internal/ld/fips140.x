@@ -322,14 +322,14 @@ function machofips(ctxt: &Link, exe: string, fipso: string) -> Error {
         return err
     }
     defer mf.close()
-    let mutable wf: &os::File = nil
-    (wf, err) = os::open_file(exe, os::O_RDWR, 0)
+    let (mutable wf, _re_0_1) = os::open_file(exe, os::O_RDWR, 0)
+    err = _re_0_1
     if err != nil {
         return err
     }
     defer wf.close()
-    let mutable f: &FipsObj = nil
-    (f, err) = new_fips_obj(wf, fipso)
+    let (mutable f, _re_1_1) = new_fips_obj(wf, fipso)
+    err = _re_1_1
     if err != nil {
         return err
     }
@@ -338,8 +338,8 @@ function machofips(ctxt: &Link, exe: string, fipso: string) -> Error {
     if sect == nil {
         return fmt::errorf("cannot find __go_fipsinfo")
     }
-    let mutable data: [byte] = nil
-    (data, err) = sect.data()
+    let (mutable data, _re_2_1) = sect.data()
+    err = _re_2_1
     if err != nil {
         return err
     }
@@ -403,14 +403,14 @@ function elffips(ctxt: &Link, exe: string, fipso: string) -> Error {
         return err
     }
     defer ef.close()
-    let mutable wf: &os::File = nil
-    (wf, err) = os::open_file(exe, os::O_RDWR, 0)
+    let (mutable wf, _re_3_1) = os::open_file(exe, os::O_RDWR, 0)
+    err = _re_3_1
     if err != nil {
         return err
     }
     defer wf.close()
-    let mutable f: &FipsObj = nil
-    (f, err) = new_fips_obj(wf, fipso)
+    let (mutable f, _re_4_1) = new_fips_obj(wf, fipso)
+    err = _re_4_1
     if err != nil {
         return err
     }
@@ -419,8 +419,8 @@ function elffips(ctxt: &Link, exe: string, fipso: string) -> Error {
     if sect == nil {
         return fmt::errorf("cannot find .go.fipsinfo")
     }
-    let mutable data: [byte] = nil
-    (data, err) = sect.data()
+    let (mutable data, _re_5_1) = sect.data()
+    err = _re_5_1
     if err != nil {
         return err
     }
@@ -476,14 +476,14 @@ function pefips(ctxt: &Link, exe: string, fipso: string) -> Error {
         return err
     }
     defer pf.close()
-    let mutable wf: &os::File = nil
-    (wf, err) = os::open_file(exe, os::O_RDWR, 0)
+    let (mutable wf, _re_6_1) = os::open_file(exe, os::O_RDWR, 0)
+    err = _re_6_1
     if err != nil {
         return err
     }
     defer wf.close()
-    let mutable f: &FipsObj = nil
-    (f, err) = new_fips_obj(wf, fipso)
+    let (mutable f, _re_7_1) = new_fips_obj(wf, fipso)
+    err = _re_7_1
     if err != nil {
         return err
     }

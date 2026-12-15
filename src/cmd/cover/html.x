@@ -25,8 +25,8 @@ function html_output(profile: string, outfile: string) -> Error {
         return err
     }
     let mutable d = TemplateData {}
-    let mutable dirs: {string: &Pkg} = nil
-    (dirs, err) = find_pkgs(profiles)
+    let (dirs, _re_0_1) = find_pkgs(profiles)
+    err = _re_0_1
     if err != nil {
         return err
     }
@@ -39,8 +39,8 @@ function html_output(profile: string, outfile: string) -> Error {
         if err != nil {
             return err
         }
-        let mutable src: [byte] = nil
-        (src, err) = os::read_file(file)
+        let (src, _re_1_1) = os::read_file(file)
+        err = _re_1_1
         if err != nil {
             return fmt::errorf("can't read %q: %v", fn, err)
         }

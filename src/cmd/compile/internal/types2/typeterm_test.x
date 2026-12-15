@@ -13,7 +13,7 @@ let my_int = function() -> Type {
     return new_named(tname, typ[INT], nil)
 }()
 
-let test_terms = {
+let test_terms: {string: &Term_inner} = {
     "∅": nil,
     "𝓤": &Term_inner {},
     "int": &Term_inner { tilde_field: false, typ: typ[INT] },
@@ -51,11 +51,7 @@ function test_term(name: string) -> &Term_inner {
 }
 
 export function test_term_equal(mutable t: &testing::T) {
-    for test in [
-        "∅ ∅ T", "𝓤 𝓤 T", "int int T", "~int ~int T", "myInt myInt T", "∅ 𝓤 F",
-        "∅ int F", "∅ ~int F", "𝓤 int F", "𝓤 ~int F", "𝓤 myInt F", "int ~int F",
-        "int myInt F", "~int myInt F"
-    ] {
+    for test in (([string]) { "∅ ∅ T", "𝓤 𝓤 T", "int int T", "~int ~int T", "myInt myInt T", "∅ 𝓤 F", "∅ int F", "∅ ~int F", "𝓤 int F", "𝓤 ~int F", "𝓤 myInt F", "int ~int F", "int myInt F", "~int myInt F" }) {
         let args = split(test, 3)
         let mutable x = test_term(args[0])
         let mutable y = test_term(args[1])
@@ -77,16 +73,7 @@ export function test_term_equal(mutable t: &testing::T) {
 }
 
 export function test_term_union(mutable t: &testing::T) {
-    for test in [
-        "∅ ∅ ∅ ∅", "∅ 𝓤 𝓤 ∅", "∅ int int ∅", "∅ ~int ~int ∅",
-        "∅ myInt myInt ∅", "𝓤 𝓤 𝓤 ∅", "𝓤 int 𝓤 ∅", "𝓤 ~int 𝓤 ∅",
-        "𝓤 myInt 𝓤 ∅", "int int int ∅", "int ~int ~int ∅", "int string int string",
-        "int ~string int ~string", "int myInt int myInt", "~int ~string ~int ~string",
-        "~int myInt ~int ∅", "𝓤 ∅ 𝓤 ∅", "int ∅ int ∅", "~int ∅ ~int ∅",
-        "myInt ∅ myInt ∅", "int 𝓤 𝓤 ∅", "~int 𝓤 𝓤 ∅", "myInt 𝓤 𝓤 ∅",
-        "~int int ~int ∅", "string int string int", "~string int ~string int",
-        "myInt int myInt int", "~string ~int ~string ~int", "myInt ~int ~int ∅"
-    ] {
+    for test in (([string]) { "∅ ∅ ∅ ∅", "∅ 𝓤 𝓤 ∅", "∅ int int ∅", "∅ ~int ~int ∅", "∅ myInt myInt ∅", "𝓤 𝓤 𝓤 ∅", "𝓤 int 𝓤 ∅", "𝓤 ~int 𝓤 ∅", "𝓤 myInt 𝓤 ∅", "int int int ∅", "int ~int ~int ∅", "int string int string", "int ~string int ~string", "int myInt int myInt", "~int ~string ~int ~string", "~int myInt ~int ∅", "𝓤 ∅ 𝓤 ∅", "int ∅ int ∅", "~int ∅ ~int ∅", "myInt ∅ myInt ∅", "int 𝓤 𝓤 ∅", "~int 𝓤 𝓤 ∅", "myInt 𝓤 𝓤 ∅", "~int int ~int ∅", "string int string int", "~string int ~string int", "myInt int myInt int", "~string ~int ~string ~int", "myInt ~int ~int ∅" }) {
         let args = split(test, 4)
         let mutable x = test_term(args[0])
         let y = test_term(args[1])
@@ -102,12 +89,7 @@ export function test_term_union(mutable t: &testing::T) {
 }
 
 export function test_term_intersection(mutable t: &testing::T) {
-    for test in [
-        "∅ ∅ ∅", "∅ 𝓤 ∅", "∅ int ∅", "∅ ~int ∅", "∅ myInt ∅",
-        "𝓤 𝓤 𝓤", "𝓤 int int", "𝓤 ~int ~int", "𝓤 myInt myInt", "int int int",
-        "int ~int int", "int string ∅", "int ~string ∅", "int string ∅", "~int ~string ∅",
-        "~int myInt myInt"
-    ] {
+    for test in (([string]) { "∅ ∅ ∅", "∅ 𝓤 ∅", "∅ int ∅", "∅ ~int ∅", "∅ myInt ∅", "𝓤 𝓤 𝓤", "𝓤 int int", "𝓤 ~int ~int", "𝓤 myInt myInt", "int int int", "int ~int int", "int string ∅", "int ~string ∅", "int string ∅", "~int ~string ∅", "~int myInt myInt" }) {
         let args = split(test, 3)
         let mutable x = test_term(args[0])
         let mutable y = test_term(args[1])
@@ -129,10 +111,7 @@ export function test_term_intersection(mutable t: &testing::T) {
 }
 
 export function test_term_includes(mutable t: &testing::T) {
-    for test in [
-        "∅ int F", "𝓤 int T", "int int T", "~int int T", "~int myInt T", "string int F",
-        "~string int F", "myInt int F"
-    ] {
+    for test in (([string]) { "∅ int F", "𝓤 int T", "int int T", "~int int T", "~int myInt T", "string int F", "~string int F", "myInt int F" }) {
         let args = split(test, 3)
         let mutable x = test_term(args[0])
         let y = test_term(args[1]).typ
@@ -147,11 +126,7 @@ export function test_term_includes(mutable t: &testing::T) {
 }
 
 export function test_term_subset_of(mutable t: &testing::T) {
-    for test in [
-        "∅ ∅ T", "𝓤 𝓤 T", "int int T", "~int ~int T", "myInt myInt T", "∅ 𝓤 T",
-        "∅ int T", "∅ ~int T", "∅ myInt T", "𝓤 int F", "𝓤 ~int F", "𝓤 myInt F",
-        "int ~int T", "int myInt F", "~int myInt F", "myInt int F", "myInt ~int T"
-    ] {
+    for test in (([string]) { "∅ ∅ T", "𝓤 𝓤 T", "int int T", "~int ~int T", "myInt myInt T", "∅ 𝓤 T", "∅ int T", "∅ ~int T", "∅ myInt T", "𝓤 int F", "𝓤 ~int F", "𝓤 myInt F", "int ~int T", "int myInt F", "~int myInt F", "myInt int F", "myInt ~int T" }) {
         let args = split(test, 3)
         let mutable x = test_term(args[0])
         let y = test_term(args[1])
@@ -166,10 +141,7 @@ export function test_term_subset_of(mutable t: &testing::T) {
 }
 
 export function test_term_disjoint(mutable t: &testing::T) {
-    for test in [
-        "int int F", "~int ~int F", "int ~int F", "int string T", "int ~string T", "int myInt T",
-        "~int ~string T", "~int myInt F", "string myInt T", "~string myInt T"
-    ] {
+    for test in (([string]) { "int int F", "~int ~int F", "int ~int F", "int string T", "int ~string T", "int myInt T", "~int ~string T", "~int myInt F", "string myInt T", "~string myInt T" }) {
         let args = split(test, 3)
         let mutable x = test_term(args[0])
         let mutable y = test_term(args[1])

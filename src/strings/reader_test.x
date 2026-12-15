@@ -61,8 +61,8 @@ export function test_reader(mutable t: &testing::T) {
             t.errorf("%d. pos = %d, want %d", i, pos, tt.wantpos)
         }
         let buf = ([byte])::with_length(tt.n)
-        let mutable n: integer = 0
-        (n, err) = r.read(buf)
+        let (n, _re_0_1) = r.read(buf)
+        err = _re_0_1
         if err != tt.readerr {
             t.errorf("%d. read = %v; want %v", i, err, tt.readerr)
             continue

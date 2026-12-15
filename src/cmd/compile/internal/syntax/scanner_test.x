@@ -413,21 +413,7 @@ export function test_comments(mutable t: &testing::T) {
         col: uint,
         text: string,
     }
-    for test in [
-        struct { src: string, want: Comment } { src: "no comment here", want: Comment { line: 0, col: 0, text: "" } },
-        struct { src: string, want: Comment } { src: " /", want: Comment { line: 0, col: 0, text: "" } },
-        struct { src: string, want: Comment } { src: "\n /*/", want: Comment { line: 0, col: 0, text: "" } },
-        struct { src: string, want: Comment } { src: "// line comment\n", want: Comment { line: 0, col: 0, text: "// line comment" } },
-        struct { src: string, want: Comment } { src: "package p // line comment\n", want: Comment { line: 0, col: 10, text: "// line comment" } },
-        struct { src: string, want: Comment } { src: "//\n//\n\t// want this one\r\n", want: Comment { line: 2, col: 1, text: "// want this one\r" } },
-        struct { src: string, want: Comment } { src: "\n\n//\n", want: Comment { line: 2, col: 0, text: "//" } },
-        struct { src: string, want: Comment } { src: "//", want: Comment { line: 0, col: 0, text: "//" } },
-        struct { src: string, want: Comment } { src: "123/* regular comment */", want: Comment { line: 0, col: 3, text: "/* regular comment */" } },
-        struct { src: string, want: Comment } { src: "package p /* regular comment", want: Comment { line: 0, col: 0, text: "" } },
-        struct { src: string, want: Comment } { src: "\n\n\n/*\n*//* want this one */", want: Comment { line: 4, col: 2, text: "/* want this one */" } },
-        struct { src: string, want: Comment } { src: "\n\n/**/", want: Comment { line: 2, col: 0, text: "/**/" } },
-        struct { src: string, want: Comment } { src: "/*", want: Comment { line: 0, col: 0, text: "" } }
-    ] {
+    for test in (([struct { src: string, want: Comment }]) { struct { src: string, want: Comment } { src: "no comment here", want: Comment { line: 0, col: 0, text: "" } }, struct { src: string, want: Comment } { src: " /", want: Comment { line: 0, col: 0, text: "" } }, struct { src: string, want: Comment } { src: "\n /*/", want: Comment { line: 0, col: 0, text: "" } }, struct { src: string, want: Comment } { src: "// line comment\n", want: Comment { line: 0, col: 0, text: "// line comment" } }, struct { src: string, want: Comment } { src: "package p // line comment\n", want: Comment { line: 0, col: 10, text: "// line comment" } }, struct { src: string, want: Comment } { src: "//\n//\n\t// want this one\r\n", want: Comment { line: 2, col: 1, text: "// want this one\r" } }, struct { src: string, want: Comment } { src: "\n\n//\n", want: Comment { line: 2, col: 0, text: "//" } }, struct { src: string, want: Comment } { src: "//", want: Comment { line: 0, col: 0, text: "//" } }, struct { src: string, want: Comment } { src: "123/* regular comment */", want: Comment { line: 0, col: 3, text: "/* regular comment */" } }, struct { src: string, want: Comment } { src: "package p /* regular comment", want: Comment { line: 0, col: 0, text: "" } }, struct { src: string, want: Comment } { src: "\n\n\n/*\n*//* want this one */", want: Comment { line: 4, col: 2, text: "/* want this one */" } }, struct { src: string, want: Comment } { src: "\n\n/**/", want: Comment { line: 2, col: 0, text: "/**/" } }, struct { src: string, want: Comment } { src: "/*", want: Comment { line: 0, col: 0, text: "" } } }) {
         let mutable s = Scanner {}
         let mutable got = Comment {}
         s.init(strings::new_reader(test.src), function(line: uint, col: uint, msg: string) {
@@ -456,7 +442,7 @@ export function test_comments(mutable t: &testing::T) {
 }
 
 export function test_numbers(mutable t: &testing::T) {
-    for test in [struct { kind: LitKind, src: string, tokens: string, err: string } { kind: INT_LIT, src: "0b0", tokens: "0b0", err: "" }, struct { kind: LitKind, src: string, tokens: string, err: string } {
+    for test in (([struct { kind: LitKind, src: string, tokens: string, err: string }]) { struct { kind: LitKind, src: string, tokens: string, err: string } { kind: INT_LIT, src: "0b0", tokens: "0b0", err: "" }, struct { kind: LitKind, src: string, tokens: string, err: string } {
         kind: INT_LIT,
         src: "0b1010",
         tokens: "0b1010",
@@ -966,7 +952,7 @@ export function test_numbers(mutable t: &testing::T) {
         src: "0x1.0_p0",
         tokens: "0x1.0_p0",
         err: "'_' must separate successive digits",
-    }] {
+    } }) {
         let mutable s = Scanner {}
         let mutable err: string = ""
         s.init(strings::new_reader(test.src), function(_: uint, _: uint, msg: string) {
@@ -1012,7 +998,7 @@ export function test_numbers(mutable t: &testing::T) {
 }
 
 export function test_scan_errors(mutable t: &testing::T) {
-    for test in [struct { src: string, err: string, line: uint, col: uint } {
+    for test in (([struct { src: string, err: string, line: uint, col: uint }]) { struct { src: string, err: string, line: uint, col: uint } {
         src: "fo\x00o",
         err: "invalid NUL character",
         line: 0,
@@ -1257,7 +1243,7 @@ export function test_scan_errors(mutable t: &testing::T) {
         err: "invalid UTF-8 encoding",
         line: 2,
         col: 0,
-    }] {
+    } }) {
         let mutable s = Scanner {}
         let mutable line: uint = 0
         let mutable col: uint = 0
@@ -1291,10 +1277,7 @@ export function test_scan_errors(mutable t: &testing::T) {
 }
 
 export function test_directives(mutable t: &testing::T) {
-    for src in [
-        "line", "// line", "//line", "//line foo", "//line foo%bar", "go", "// go:", "//go:",
-        "//go :foo", "//go:foo", "//go:foo%bar"
-    ] {
+    for src in (([string]) { "line", "// line", "//line", "//line foo", "//line foo%bar", "go", "// go:", "//go:", "//go :foo", "//go:foo", "//go:foo%bar" }) {
         let mutable got = ""
         let mutable s = Scanner {}
         s.init(strings::new_reader(src), function(_: uint, col: uint, msg: string) {

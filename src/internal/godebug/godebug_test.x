@@ -15,22 +15,23 @@ import runtime.metrics
 import slices
 import strings
 import testing
+import internal.godebug as godebug_pkg
 
 export function test_get(mutable t: &testing::T) {
     let foo = new("#foo")
     let tests: [struct { godebug: string, setting: &Setting, want: string }] = [
-        struct { godebug: string, setting: &godebug::Setting, want: string } { godebug: "", setting: new("#"), want: "" },
-        struct { godebug: string, setting: &godebug::Setting, want: string } { godebug: "", setting: foo, want: "" },
-        struct { godebug: string, setting: &godebug::Setting, want: string } { godebug: "foo=bar", setting: foo, want: "bar" },
-        struct { godebug: string, setting: &godebug::Setting, want: string } { godebug: "foo=bar,after=x", setting: foo, want: "bar" },
-        struct { godebug: string, setting: &godebug::Setting, want: string } { godebug: "before=x,foo=bar,after=x", setting: foo, want: "bar" },
-        struct { godebug: string, setting: &godebug::Setting, want: string } { godebug: "before=x,foo=bar", setting: foo, want: "bar" },
-        struct { godebug: string, setting: &godebug::Setting, want: string } { godebug: ",,,foo=bar,,,", setting: foo, want: "bar" },
-        struct { godebug: string, setting: &godebug::Setting, want: string } { godebug: "foodecoy=wrong,foo=bar", setting: foo, want: "bar" },
-        struct { godebug: string, setting: &godebug::Setting, want: string } { godebug: "foo=", setting: foo, want: "" },
-        struct { godebug: string, setting: &godebug::Setting, want: string } { godebug: "foo", setting: foo, want: "" },
-        struct { godebug: string, setting: &godebug::Setting, want: string } { godebug: ",foo", setting: foo, want: "" },
-        struct { godebug: string, setting: &godebug::Setting, want: string } { godebug: "foo=bar,baz", setting: new("#loooooooong"), want: "" }
+        struct { godebug: string, setting: &godebug_pkg::Setting, want: string } { godebug: "", setting: new("#"), want: "" },
+        struct { godebug: string, setting: &godebug_pkg::Setting, want: string } { godebug: "", setting: foo, want: "" },
+        struct { godebug: string, setting: &godebug_pkg::Setting, want: string } { godebug: "foo=bar", setting: foo, want: "bar" },
+        struct { godebug: string, setting: &godebug_pkg::Setting, want: string } { godebug: "foo=bar,after=x", setting: foo, want: "bar" },
+        struct { godebug: string, setting: &godebug_pkg::Setting, want: string } { godebug: "before=x,foo=bar,after=x", setting: foo, want: "bar" },
+        struct { godebug: string, setting: &godebug_pkg::Setting, want: string } { godebug: "before=x,foo=bar", setting: foo, want: "bar" },
+        struct { godebug: string, setting: &godebug_pkg::Setting, want: string } { godebug: ",,,foo=bar,,,", setting: foo, want: "bar" },
+        struct { godebug: string, setting: &godebug_pkg::Setting, want: string } { godebug: "foodecoy=wrong,foo=bar", setting: foo, want: "bar" },
+        struct { godebug: string, setting: &godebug_pkg::Setting, want: string } { godebug: "foo=", setting: foo, want: "" },
+        struct { godebug: string, setting: &godebug_pkg::Setting, want: string } { godebug: "foo", setting: foo, want: "" },
+        struct { godebug: string, setting: &godebug_pkg::Setting, want: string } { godebug: ",foo", setting: foo, want: "" },
+        struct { godebug: string, setting: &godebug_pkg::Setting, want: string } { godebug: "foo=bar,baz", setting: new("#loooooooong"), want: "" }
     ]
     for tt in tests {
         t.setenv("GODEBUG", tt.godebug)
@@ -102,26 +103,26 @@ export function test_panic_nil_race(mutable t: &testing::T) {
 
 export function test_cmd_bisect(mutable t: &testing::T) {
     testenv::must_have_go_run(t)
-    let (out, mutable err) = exec::command(testenv::go_tool_path(t), "run", "cmd/vendor/golang.org/x/tools/cmd/bisect", "GODEBUG=buggy=1#PATTERN", os::args[0], "-test.run=^TestBisectTestCase$").combined_output()
+    let (out, mutable err) = exec::command(testenv::go_tool_path(t), "run", "cmd/vendor/golang.org/x/tools/cmd/bisect", "GODEBUG=buggy=1#PATTERN", os::args[0], "-test.run=^test_bisect_test_case$").combined_output()
     if err != nil {
         t.fatalf("exec bisect: %v\n%s", err, out)
     }
     let mutable want: [string] = nil
-    let mutable src: [byte] = nil
-    (src, err) = os::read_file("godebug_test.go")
+    let (src, _re_0_1) = os::read_file("godebug_test.x")
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
     for (i, line) in strings::split(src as string, "\n") {
         if strings::contains(line, "BISECT" + " " + "BUG") {
-            want = want.appending(fmt::sprintf("godebug_test.go:%d", i + 1))
+            want = want.appending(fmt::sprintf("godebug_test.x:%d", i + 1))
         }
     }
     slices::sort(want)
     let mutable have: [string] = nil
     for line in strings::split(out as string, "\n") {
-        if strings::contains(line, "godebug_test.go:") {
-            have = have.appending(line[strings::last_index(line, "godebug_test.go:")..])
+        if strings::contains(line, "godebug_test.x:") {
+            have = have.appending(line[strings::last_index(line, "godebug_test.x:")..])
         }
     }
     slices::sort(have)
@@ -141,9 +142,9 @@ export function test_bisect_test_case(mutable t: &testing::T) {
         while i < 10 {
             let a = s.value() == "1"
             let b = s.value() == "1"
-            let c = s.value() == "1"
-            let d = s.value() == "1"
-            let e = s.value() == "1"
+            let c = s.value() == "1" // BISECT BUG
+            let d = s.value() == "1" // BISECT BUG
+            let e = s.value() == "1" // BISECT BUG
             if a {
                 t.log("ok")
             }

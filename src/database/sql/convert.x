@@ -112,8 +112,8 @@ function driver_args_conn_locked(ci: driver::Conn, ds: &DriverStmt, args: [any])
     if not ok {
         (nvc, _) = try_as<driver::NamedValueChecker>(ci)
     }
-    let mutable cci: driver::ColumnConverter = nil
-    (cci, ok) = try_as<driver::ColumnConverter>(si)
+    let (cci, _re_0_1) = try_as<driver::ColumnConverter>(si)
+    ok = _re_0_1
     if ok {
         cc.cci = cci
     }

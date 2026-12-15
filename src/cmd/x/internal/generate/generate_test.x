@@ -68,7 +68,7 @@ export function test_generate_command_parse(mutable t: &testing::T) {
 let undef_env_list = ["_XYZZY_"]
 
 // These environment variables will be defined before the splitTestWithLine tests
-let def_env_map = { "_PLUGH_": "SomeVal", "_X": "Y" }
+let def_env_map: {string: string} = { "_PLUGH_": "SomeVal", "_X": "Y" }
 
 // test_generate_command_shorthand - similar to TestGenerateCommandParse,
 // except:

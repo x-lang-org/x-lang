@@ -8,9 +8,7 @@ module cpu_test
 
 import internal.cpu
 import testing
-import unsafe as _
 
-//x:linkname test_data_cache_sizes internal/cpu.TestDataCacheSizes
 // Tests fetching data cache sizes. This test only checks that DataCacheSizes
 // won't explode. Otherwise it's just informational, and dumps the current
 // data cache sizes.

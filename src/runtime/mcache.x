@@ -16,7 +16,7 @@ import unsafe
 // mcaches are allocated from non-GC'd memory, so any heap pointers
 // must be specially handled.
 struct Mcache {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
     next_sample: int64,
     mem_prof_rate: integer,
     scan_alloc: uintptr,
@@ -61,10 +61,10 @@ let mutable emptymspan: Mspan
 function allocmcache() -> &Mcache {
     let mutable c: &Mcache = nil
     systemstack(function() {
-        lock(&mheap_.lock)
+        lock_inner(&mheap_.lock)
         c = mheap_.cachealloc.alloc() as &Mcache
         c.flush_gen.store(mheap_.sweepgen)
-        unlock(&mheap_.lock)
+        unlock_inner(&mheap_.lock)
     })
     for i in 0..<c.alloc.length() {
         c.alloc[i] = &emptymspan
@@ -82,9 +82,9 @@ function freemcache(mutable c: &Mcache) {
     systemstack(function() {
         c.release_all()
         stackcache_clear(c)
-        lock(&mheap_.lock)
+        lock_inner(&mheap_.lock)
         mheap_.cachealloc.free(c as unsafe::Pointer)
-        unlock(&mheap_.lock)
+        unlock_inner(&mheap_.lock)
     })
 }
 
@@ -92,7 +92,7 @@ function freemcache(mutable c: &Mcache) {
 // get_m_cache is a convenience function which tries to obtain an mcache.
 // Returns nil if we're not bootstrapping or we don't have a P. The caller's
 // P must not change, so we must be in a non-preemptible state.
-function get_m_cache(mp: &M) -> &Mcache {
+function get_m_cache(mp: &M_inner) -> &Mcache {
     let pp = mp.p.ptr()
     let mutable c: &Mcache = nil
     if pp == nil {
@@ -145,32 +145,32 @@ function (mutable c: &Mcache).refill(spc: SpanClass) {
     s.sweepgen = mheap_.sweepgen + 3
     s.alloc_count_before_cache = s.alloc_count
     let used_bytes = (s.alloc_count as uintptr) * s.elemsize
-    gc_controller.update(((s.npages * PAGE_SIZE_inner) as int64) - (used_bytes as int64), c.scan_alloc as int64)
+    gc_controller.update(((s.npages * PAGE_SIZE_inner_2) as int64) - (used_bytes as int64), c.scan_alloc as int64)
     c.scan_alloc = 0
     c.alloc[spc] = s
 }
 
 // Mcache.alloc_large allocates a span for a large object.
 function (c: &Mcache).alloc_large(size: uintptr, noscan: boolean) -> &Mspan {
-    if size + PAGE_SIZE_inner < size {
+    if size + PAGE_SIZE_inner_2 < size {
         throw("out of memory")
     }
     let mutable npages = size >> gc_pkg::PAGE_SHIFT
     if size & PAGE_MASK != 0 {
         npages += 1
     }
-    deduct_sweep_credit(npages * PAGE_SIZE_inner, npages)
+    deduct_sweep_credit(npages * PAGE_SIZE_inner_2, npages)
     let spc = make_span_class(0, noscan)
     let mutable s = mheap_.alloc(npages, spc)
     if s == nil {
         throw("out of memory")
     }
     let mutable stats = memstats.heap_stats.acquire()
-    atomic::xadd64(&stats.large_alloc, (npages * PAGE_SIZE_inner) as int64)
+    atomic::xadd64(&stats.large_alloc, (npages * PAGE_SIZE_inner_2) as int64)
     atomic::xadd64(&stats.large_alloc_count, 1)
     memstats.heap_stats.release()
-    gc_controller.total_alloc.add((npages * PAGE_SIZE_inner) as int64)
-    gc_controller.update((s.npages * PAGE_SIZE_inner) as int64, 0)
+    gc_controller.total_alloc.add((npages * PAGE_SIZE_inner_2) as int64)
+    gc_controller.update((s.npages * PAGE_SIZE_inner_2) as int64, 0)
     mheap_.central[spc].mcentral.full_swept(mheap_.sweepgen).push(s)
     s.limit = s.base() + size
     s.init_heap_bits()
@@ -228,7 +228,7 @@ function (mutable c: &Mcache).prepare_for_sweep() {
 // Mcache.add_reusable_noscan adds a noscan object pointer to the reusable pointer free list
 // for a span class.
 function (mutable c: &Mcache).add_reusable_noscan(spc: SpanClass, ptr: uintptr) {
-    if not RUNTIME_FREEGC_ENABLED {
+    if not RUNTIME_FREEGC_ENABLED_inner {
         return
     }
     let v = ptr as Gclinkptr
@@ -239,7 +239,7 @@ function (mutable c: &Mcache).add_reusable_noscan(spc: SpanClass, ptr: uintptr) 
 // Mcache.has_reusable_noscan reports whether there is a reusable object available for
 // a noscan spc.
 function (c: &Mcache).has_reusable_noscan(spc: SpanClass) -> boolean {
-    if not RUNTIME_FREEGC_ENABLED {
+    if not RUNTIME_FREEGC_ENABLED_inner {
         return false
     }
     return c.reusable_noscan[spc] != 0

@@ -320,8 +320,8 @@ export function test_object_namespace(mutable t: &testing::T) {
         Insert { name: "\"☺☻☹\"", want_inserted: true }
     ]
     let mutable ns = ObjectNamespace {}
-    let mutable want_names: [string] = []
-    for reset in [false, true] {
+    let mutable want_names = ([string])::with_length(0)
+    for reset in (([boolean]) { false, true }) {
         if reset {
             ns.reset()
             want_names = nil
@@ -349,7 +349,7 @@ export function test_object_namespace(mutable t: &testing::T) {
                     }
                 }
             }
-            let mutable got_names: [string] = []
+            let mutable got_names = ([string])::with_length(0)
             for i in 0..<ns.length() {
                 got_names = got_names.appending(ns.get_unquoted(i) as string)
             }

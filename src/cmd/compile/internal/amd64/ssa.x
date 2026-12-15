@@ -2293,10 +2293,10 @@ function simd_reg_by_size(reg: int16, size: int64) -> int16 {
             return reg
         }
         32 => {
-            return reg + x86::REG_Y0 - x86::REG_X0
+            return reg + (x86::REG_Y0 - x86::REG_X0)
         }
         64 => {
-            return reg + x86::REG_Z0 - x86::REG_X0
+            return reg + (x86::REG_Z0 - x86::REG_X0)
         }
     }
     panic("simdRegBySize: bad size")

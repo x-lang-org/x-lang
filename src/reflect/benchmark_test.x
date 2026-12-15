@@ -10,9 +10,8 @@ import reflect as .
 import strconv
 import testing
 import time
-import unsafe as _
+import reflect as reflect_pkg
 
-//x:linkname source_all reflect.sourceAll
 let source_all = struct { export bool: Value, export string: Value, export bytes: Value, export named_bytes: Value, export bytes_array: Value, export slice_any: Value, export map_string_any: Value } {
     bool: value_of(&boolean::zero()).elem(),
     string: value_of(&string::zero()).elem(),
@@ -23,10 +22,8 @@ let source_all = struct { export bool: Value, export string: Value, export bytes
     map_string_any: value_of(&({string: any})::zero()).elem(),
 }
 
-//x:linkname sink_all reflect.sinkAll
 let mutable sink_all: struct { export raw_bool: boolean, export raw_string: string, export raw_bytes: [byte], export raw_int: integer }
 
-//x:linkname benchmark_bool reflect.BenchmarkBool
 export function benchmark_bool(b: &testing::B) {
     {
         let mutable i = 0
@@ -37,7 +34,6 @@ export function benchmark_bool(b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_string reflect.BenchmarkString
 export function benchmark_string(b: &testing::B) {
     {
         let mutable i = 0
@@ -48,7 +44,6 @@ export function benchmark_string(b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_bytes reflect.BenchmarkBytes
 export function benchmark_bytes(b: &testing::B) {
     {
         let mutable i = 0
@@ -59,7 +54,6 @@ export function benchmark_bytes(b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_named_bytes reflect.BenchmarkNamedBytes
 export function benchmark_named_bytes(b: &testing::B) {
     {
         let mutable i = 0
@@ -70,7 +64,6 @@ export function benchmark_named_bytes(b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_bytes_array reflect.BenchmarkBytesArray
 export function benchmark_bytes_array(b: &testing::B) {
     {
         let mutable i = 0
@@ -81,7 +74,6 @@ export function benchmark_bytes_array(b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_slice_len reflect.BenchmarkSliceLen
 export function benchmark_slice_len(b: &testing::B) {
     {
         let mutable i = 0
@@ -92,7 +84,6 @@ export function benchmark_slice_len(b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_map_len reflect.BenchmarkMapLen
 export function benchmark_map_len(b: &testing::B) {
     {
         let mutable i = 0
@@ -103,7 +94,6 @@ export function benchmark_map_len(b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_string_len reflect.BenchmarkStringLen
 export function benchmark_string_len(b: &testing::B) {
     {
         let mutable i = 0
@@ -114,7 +104,6 @@ export function benchmark_string_len(b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_array_len reflect.BenchmarkArrayLen
 export function benchmark_array_len(b: &testing::B) {
     {
         let mutable i = 0
@@ -125,7 +114,6 @@ export function benchmark_array_len(b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_slice_cap reflect.BenchmarkSliceCap
 export function benchmark_slice_cap(b: &testing::B) {
     {
         let mutable i = 0
@@ -136,7 +124,6 @@ export function benchmark_slice_cap(b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_deep_equal reflect.BenchmarkDeepEqual
 export function benchmark_deep_equal(mutable b: &testing::B) {
     for bb in deep_equal_perf_tests {
         b.run(value_of(bb.x).type().string(), function(mutable b: &testing::B) {
@@ -152,10 +139,9 @@ export function benchmark_deep_equal(mutable b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_maps_deep_equal reflect.BenchmarkMapsDeepEqual
 export function benchmark_maps_deep_equal(b: &testing::B) {
-    let m1 = { 1: 1, 2: 2 }
-    let m2 = { 1: 1, 2: 2 }
+    let m1: {integer: integer} = { 1: 1, 2: 2 }
+    let m2: {integer: integer} = { 1: 1, 2: 2 }
     {
         let mutable i = 0
         while i < b.n {
@@ -165,7 +151,6 @@ export function benchmark_maps_deep_equal(b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_is_zero reflect.BenchmarkIsZero
 export function benchmark_is_zero(mutable b: &testing::B) {
     struct Int4 {
         a: integer,
@@ -210,12 +195,11 @@ export function benchmark_is_zero(mutable b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_set_zero reflect.BenchmarkSetZero
 export function benchmark_set_zero(mutable b: &testing::B) {
     let source = value_of(&struct { export bool: boolean, export int: int64, export uint: uint64, export float: float, export complex: complex64, export array: [Value; 4], export chan: Channel<Value>, export func: () -> Value, export interface: interface { function string() -> string }, export map: {string: Value}, export pointer: &Value, export slice: [Value], export string: string, export struct: Value } {}).elem()
     for (field, value) in source.fields() {
         let name = field.name
-        let zero = zero(value.type())
+        let zero_1 = zero(value.type())
         b.run(name + "/Direct", function(b: &testing::B) {
             {
                 let mutable i = 0
@@ -229,7 +213,7 @@ export function benchmark_set_zero(mutable b: &testing::B) {
             {
                 let mutable i = 0
                 while i < b.n {
-                    value.set(zero)
+                    value.set(zero_1)
                     i += 1
                 }
             }
@@ -246,7 +230,6 @@ export function benchmark_set_zero(mutable b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_zero reflect.BenchmarkZero
 // benchmark_zero overlaps some with BenchmarkSetZero,
 // but the inputs are set up differently to exercise
 // different optimizations.
@@ -308,7 +291,6 @@ export function benchmark_zero(mutable b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_select reflect.BenchmarkSelect
 export function benchmark_select(mutable b: &testing::B) {
     let channel = Channel<integer>::new()
     channel.close()
@@ -320,7 +302,7 @@ export function benchmark_select(mutable b: &testing::B) {
             i += 1
         }
     }
-    for num_cases in [1, 4, 8] {
+    for num_cases in (([integer]) { 1, 4, 8 }) {
         b.run(strconv::itoa(num_cases), function(mutable b: &testing::B) {
             b.report_allocs()
             {
@@ -334,7 +316,6 @@ export function benchmark_select(mutable b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_select_static_lit reflect.BenchmarkSelectStaticLit
 export function benchmark_select_static_lit(mutable b: &testing::B) {
     let channel = Channel<integer>::new()
     channel.close()
@@ -351,7 +332,6 @@ export function benchmark_select_static_lit(mutable b: &testing::B) {
     })
 }
 
-//x:linkname benchmark_call reflect.BenchmarkCall
 export function benchmark_call(mutable b: &testing::B) {
     let fv = value_of(function(a: string, b: string) {
     })
@@ -370,7 +350,6 @@ function (mutable i: &Myint).inc() {
     *i = *i + 1
 }
 
-//x:linkname benchmark_call_method reflect.BenchmarkCallMethod
 export function benchmark_call_method(mutable b: &testing::B) {
     b.report_allocs()
     let z = &Myint::zero()
@@ -384,16 +363,15 @@ export function benchmark_call_method(mutable b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_call_arg_copy reflect.BenchmarkCallArgCopy
 export function benchmark_call_arg_copy(mutable b: &testing::B) {
     let byte_array = function(n: integer) -> Value {
         return zero(array_of(n, type_of(0 as byte)))
     }
-    let sizes = ([struct { fv: reflect::Value, arg: reflect::Value }; 5]) { struct { fv: reflect::Value, arg: reflect::Value } { fv: value_of(function(a: [byte; 128]) {
-    }), arg: byte_array(128) }, struct { fv: reflect::Value, arg: reflect::Value } { fv: value_of(function(a: [byte; 256]) {
-    }), arg: byte_array(256) }, struct { fv: reflect::Value, arg: reflect::Value } { fv: value_of(function(a: [byte; 1024]) {
-    }), arg: byte_array(1024) }, struct { fv: reflect::Value, arg: reflect::Value } { fv: value_of(function(a: [byte; 4096]) {
-    }), arg: byte_array(4096) }, struct { fv: reflect::Value, arg: reflect::Value } { fv: value_of(function(a: [byte; 65536]) {
+    let sizes = ([struct { fv: reflect_pkg::Value, arg: reflect_pkg::Value }; 5]) { struct { fv: reflect_pkg::Value, arg: reflect_pkg::Value } { fv: value_of(function(a: [byte; 128]) {
+    }), arg: byte_array(128) }, struct { fv: reflect_pkg::Value, arg: reflect_pkg::Value } { fv: value_of(function(a: [byte; 256]) {
+    }), arg: byte_array(256) }, struct { fv: reflect_pkg::Value, arg: reflect_pkg::Value } { fv: value_of(function(a: [byte; 1024]) {
+    }), arg: byte_array(1024) }, struct { fv: reflect_pkg::Value, arg: reflect_pkg::Value } { fv: value_of(function(a: [byte; 4096]) {
+    }), arg: byte_array(4096) }, struct { fv: reflect_pkg::Value, arg: reflect_pkg::Value } { fv: value_of(function(a: [byte; 65536]) {
     }), arg: byte_array(65536) } }
     for size in sizes {
         let bench = function(mutable b: &testing::B) {
@@ -411,7 +389,6 @@ export function benchmark_call_arg_copy(mutable b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_ptr_to reflect.BenchmarkPtrTo
 export function benchmark_ptr_to(mutable b: &testing::B) {
     // Construct a type with a zero ptrToThis.
     struct T {
@@ -439,7 +416,6 @@ export struct B1 {
     export z: integer,
 }
 
-//x:linkname benchmark_field_by_name1 reflect.BenchmarkFieldByName1
 export function benchmark_field_by_name1(mutable b: &testing::B) {
     let t = type_of(B1 {})
     b.run_parallel(function(mutable pb: &testing::PB) {
@@ -449,7 +425,6 @@ export function benchmark_field_by_name1(mutable b: &testing::B) {
     })
 }
 
-//x:linkname benchmark_field_by_name2 reflect.BenchmarkFieldByName2
 export function benchmark_field_by_name2(mutable b: &testing::B) {
     let t = type_of(S3 {})
     b.run_parallel(function(mutable pb: &testing::PB) {
@@ -459,7 +434,6 @@ export function benchmark_field_by_name2(mutable b: &testing::B) {
     })
 }
 
-//x:linkname benchmark_field_by_name3 reflect.BenchmarkFieldByName3
 export function benchmark_field_by_name3(mutable b: &testing::B) {
     let t = type_of(R0 {})
     b.run_parallel(function(mutable pb: &testing::PB) {
@@ -474,7 +448,6 @@ export struct S {
     i2: int64,
 }
 
-//x:linkname benchmark_interface_big reflect.BenchmarkInterfaceBig
 export function benchmark_interface_big(mutable b: &testing::B) {
     let v = value_of(S {})
     b.run_parallel(function(mutable pb: &testing::PB) {
@@ -485,7 +458,6 @@ export function benchmark_interface_big(mutable b: &testing::B) {
     b.stop_timer()
 }
 
-//x:linkname benchmark_interface_small reflect.BenchmarkInterfaceSmall
 export function benchmark_interface_small(mutable b: &testing::B) {
     let v = value_of(0 as int64)
     b.run_parallel(function(mutable pb: &testing::PB) {
@@ -495,7 +467,6 @@ export function benchmark_interface_small(mutable b: &testing::B) {
     })
 }
 
-//x:linkname benchmark_new reflect.BenchmarkNew
 export function benchmark_new(mutable b: &testing::B) {
     let v = type_of(XM {})
     b.run_parallel(function(mutable pb: &testing::PB) {
@@ -505,16 +476,15 @@ export function benchmark_new(mutable b: &testing::B) {
     })
 }
 
-//x:linkname benchmark_map reflect.BenchmarkMap
 export function benchmark_map(mutable b: &testing::B) {
     type V = &integer
     type S = string
     let value = value_of(nil as V)
-    let mutable string_keys: [string] = []
+    let mutable string_keys = ([string])::with_length(0)
     let mutable map_of_strings = ({string: V})::new()
-    let mutable uint64_keys: [uint64] = []
+    let mutable uint64_keys = ([uint64])::with_length(0)
     let mutable map_of_uint64s = ({uint64: V})::new()
-    let mutable user_string_keys: [S] = []
+    let mutable user_string_keys = ([S])::with_length(0)
     let mutable map_of_user_strings = ({S: V})::new()
     {
         let mutable i = 0
@@ -531,17 +501,17 @@ export function benchmark_map(mutable b: &testing::B) {
             i += 1
         }
     }
-    let tests: [struct { label: string, m: Value, keys: Value, value: Value }] = [struct { label: string, m: reflect::Value, keys: reflect::Value, value: reflect::Value } {
+    let tests: [struct { label: string, m: Value, keys: Value, value: Value }] = [struct { label: string, m: reflect_pkg::Value, keys: reflect_pkg::Value, value: reflect_pkg::Value } {
         label: "StringKeys",
         m: value_of(map_of_strings),
         keys: value_of(string_keys),
         value: value,
-    }, struct { label: string, m: reflect::Value, keys: reflect::Value, value: reflect::Value } {
+    }, struct { label: string, m: reflect_pkg::Value, keys: reflect_pkg::Value, value: reflect_pkg::Value } {
         label: "Uint64Keys",
         m: value_of(map_of_uint64s),
         keys: value_of(uint64_keys),
         value: value,
-    }, struct { label: string, m: reflect::Value, keys: reflect::Value, value: reflect::Value } {
+    }, struct { label: string, m: reflect_pkg::Value, keys: reflect_pkg::Value, value: reflect_pkg::Value } {
         label: "UserStringKeys",
         m: value_of(map_of_user_strings),
         keys: value_of(user_string_keys),
@@ -585,9 +555,8 @@ export function benchmark_map(mutable b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_map_iter_next reflect.BenchmarkMapIterNext
 export function benchmark_map_iter_next(b: &testing::B) {
-    let m = value_of({ "a": 0, "b": 1, "c": 2, "d": 3 })
+    let m = value_of(({string: integer}) { "a": 0, "b": 1, "c": 2, "d": 3 })
     let mutable it = m.map_range()
     {
         let mutable i = 0

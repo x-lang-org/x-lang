@@ -48,7 +48,7 @@ function (mr: &MockRand).restore(_: uint64, _: uint64) {
 }
 
 export function test_byte_slice_mutators(mutable t: &testing::T) {
-    for tc in [struct { name: string, mutator: (&Mutator, [byte]) -> [byte], rand_vals: [integer], input: [byte], expected: [byte] } {
+    for tc in (([struct { name: string, mutator: (&Mutator, [byte]) -> [byte], rand_vals: [integer], input: [byte], expected: [byte] }]) { struct { name: string, mutator: (&Mutator, [byte]) -> [byte], rand_vals: [integer], input: [byte], expected: [byte] } {
         name: "byteSliceRemoveBytes",
         mutator: byte_slice_remove_bytes,
         input: [1, 2, 3, 4],
@@ -61,7 +61,7 @@ export function test_byte_slice_mutators(mutable t: &testing::T) {
     }, struct { name: string, mutator: (&Mutator, [byte]) -> [byte], rand_vals: [integer], input: [byte], expected: [byte] } {
         name: "byteSliceDuplicateBytes",
         mutator: byte_slice_duplicate_bytes,
-        input: ([byte])::with_capacity(13).extend([1, 2, 3, 4]),
+        input: ([byte])::with_capacity(13).extend(([byte]) { 1, 2, 3, 4 }),
         expected: [1, 1, 2, 3, 4, 2, 3, 4],
     }, struct { name: string, mutator: (&Mutator, [byte]) -> [byte], rand_vals: [integer], input: [byte], expected: [byte] } {
         name: "byteSliceOverwriteBytes",
@@ -121,7 +121,7 @@ export function test_byte_slice_mutators(mutable t: &testing::T) {
     }, struct { name: string, mutator: (&Mutator, [byte]) -> [byte], rand_vals: [integer], input: [byte], expected: [byte] } {
         name: "byteSliceInsertConstantBytes",
         mutator: byte_slice_insert_constant_bytes,
-        input: ([byte])::with_capacity(8).extend([1, 2, 3, 4]),
+        input: ([byte])::with_capacity(8).extend(([byte]) { 1, 2, 3, 4 }),
         expected: [3, 3, 3, 1, 2, 3, 4],
     }, struct { name: string, mutator: (&Mutator, [byte]) -> [byte], rand_vals: [integer], input: [byte], expected: [byte] } {
         name: "byteSliceOverwriteConstantBytes",
@@ -137,9 +137,9 @@ export function test_byte_slice_mutators(mutable t: &testing::T) {
         name: "byteSliceSwapBytes",
         mutator: byte_slice_swap_bytes,
         rand_vals: [0, 2, 0, 2],
-        input: ([byte])::with_capacity(9).extend([1, 2, 3, 4]),
+        input: ([byte])::with_capacity(9).extend(([byte]) { 1, 2, 3, 4 }),
         expected: [3, 2, 1, 4],
-    }] {
+    } }) {
         t.run(tc.name, function(mutable t: &testing::T) {
             let mutable r = &MockRand { values: [0, 1, 2, 3, 4, 5] }
             if tc.rand_vals != nil {
@@ -159,8 +159,9 @@ export function benchmark_byte_slice_mutators(mutable b: &testing::B) {
     for tc in tests {
         b.run(tc.name, function(mutable b: &testing::B) {
             {
-                let mutable size = 64
-                while size <= 1024 {
+                let mutable size_iter_0 = 64
+                while size_iter_0 <= 1024 {
+                    let mutable size = size_iter_0
                     b.run(fmt::sprintf("%d", size), function(b: &testing::B) {
                         let m = &Mutator { r: new_pcg_rand() }
                         let input = ([byte])::with_length(size)
@@ -172,7 +173,7 @@ export function benchmark_byte_slice_mutators(mutable b: &testing::B) {
                             }
                         }
                     })
-                    size *= 2
+                    size_iter_0 *= 2
                 }
             }
         })

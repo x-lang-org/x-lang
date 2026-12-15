@@ -81,10 +81,9 @@ function (rt: &RoundTripState).maybe_call_wait100_continue() {
 }
 
 // ClientConn.round_trip sends a request on the connection.
-export function (mutable cc: &ClientConn).round_trip(mutable req: &http::Request) -> (&http::Response, Error) {
-    let mutable err: Error = nil
-    let mutable st: &Stream = nil
-    (st, err) = new_conn_stream(req.context(), cc.qconn, STREAM_TYPE_REQUEST)
+export function (mutable cc: &ClientConn).round_trip(mutable req: &http::Request) -> (_: &http::Response, mutable err: Error) {
+    let (mutable st, _re_0_1) = new_conn_stream(req.context(), cc.qconn, STREAM_TYPE_REQUEST)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
@@ -168,8 +167,8 @@ export function (mutable cc: &ClientConn).round_trip(mutable req: &http::Request
                         }
                     }
                 }
-                let mutable content_length: int64 = 0
-                (content_length, err) = parse_response_content_length(req.method, status_code, h)
+                let (content_length, _re_1_1) = parse_response_content_length(req.method, status_code, h)
+                err = _re_1_1
                 if err != nil {
                     return (nil, err)
                 }
@@ -242,7 +241,7 @@ function (mutable cc: &ClientConn).write_body_and_trailer(mutable rt: &RoundTrip
             rt.abort(err)
         }
     }
-    for name in req.trailer.keys() {
+    for (name, _) in req.trailer {
         {
             let (_, ok) = declared_trailer[name]
             if not ok {

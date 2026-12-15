@@ -230,8 +230,8 @@ function unmarshal_transport_params(mutable params: [byte]) -> (TransportParamet
             return (p, LocalTransportError { code: ERR_TRANSPORT_PARAMETER })
         }
         params = params[n..]
-        let mutable val: [byte] = nil
-        (val, n) = quicwire::consume_varint_bytes(params)
+        let (mutable val, _re_0_1) = quicwire::consume_varint_bytes(params)
+        n = _re_0_1
         if n < 0 {
             return (p, LocalTransportError { code: ERR_TRANSPORT_PARAMETER })
         }

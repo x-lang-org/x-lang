@@ -341,12 +341,12 @@ type P256OrdElement = [uint64; 4]
 // p256_ord_reduce ensures s is in the range [0, ord(G)-1].
 function p256_ord_reduce(mutable s: &P256OrdElement) {
     let (t0, mutable b) = bits::sub64(s[0], 0xf3b9cac2fc632551, 0)
-    let mutable t1: uint64 = 0
-    (t1, b) = bits::sub64(s[1], 0xbce6faada7179e84, b)
-    let mutable t2: uint64 = 0
-    (t2, b) = bits::sub64(s[2], 0xffffffffffffffff, b)
-    let mutable t3: uint64 = 0
-    (t3, b) = bits::sub64(s[3], 0xffffffff00000000, b)
+    let (t1, _re_0_1) = bits::sub64(s[1], 0xbce6faada7179e84, b)
+    b = _re_0_1
+    let (t2, _re_1_1) = bits::sub64(s[2], 0xffffffffffffffff, b)
+    b = _re_1_1
+    let (t3, _re_2_1) = bits::sub64(s[3], 0xffffffff00000000, b)
+    b = _re_2_1
     let t_mask = b - 1
     s[0] ^= (t0 ^ s[0]) & t_mask
     s[1] ^= (t1 ^ s[1]) & t_mask

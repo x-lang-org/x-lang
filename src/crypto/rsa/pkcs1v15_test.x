@@ -75,8 +75,8 @@ export function test_encrypt_pkcs1v15(mutable t: &testing::T) {
         } else {
             rand = random
         }
-        let mutable plaintext: [byte] = nil
-        (plaintext, err) = decrypt_pkcs1v15(rand, rsa_private_key, ciphertext)
+        let (plaintext, _re_0_1) = decrypt_pkcs1v15(rand, rsa_private_key, ciphertext)
+        err = _re_0_1
         if err != nil {
             t.errorf("error decrypting: %s", err)
             return false

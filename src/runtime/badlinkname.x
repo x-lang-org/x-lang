@@ -7,5 +7,5 @@ module runtime
 
 import unsafe as _
 
-//x:linkname cputicks runtime.cputicks
+//x:linkname cputicks_inner runtime.cputicks
 //x:linkname sched runtime.sched

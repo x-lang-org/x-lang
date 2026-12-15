@@ -30,7 +30,7 @@ struct Hchan {
     recvq: Waitq,
     sendq: Waitq,
     bubble: &SynctestBubble,
-    lock: Mutex,
+    lock: Mutex_inner,
 }
 
 struct Waitq {
@@ -81,7 +81,7 @@ function makechan(t: &Chantype, size: integer) -> &Hchan {
     c.elemtype = elem
     c.dataqsiz = size as uint
     {
-        let b = getg().bubble
+        let b = getg_inner().bubble
         if b != nil {
             c.bubble = b
         }
@@ -142,10 +142,10 @@ function chansend(mutable c: &Hchan, ep: unsafe::Pointer, block: boolean, caller
     if DEBUG_CHAN {
         print("chansend: chan=", c, "\n")
     }
-    if RACEENABLED {
+    if RACEENABLED_inner {
         racereadpc(c.raceaddr(), callerpc, abi::func_pcabi_internal(chansend))
     }
-    if c.bubble != nil and getg().bubble != c.bubble {
+    if c.bubble != nil and getg_inner().bubble != c.bubble {
         fatal("send on synctest channel from outside bubble")
     }
     if not block and c.closed == 0 and full(c) {
@@ -153,25 +153,25 @@ function chansend(mutable c: &Hchan, ep: unsafe::Pointer, block: boolean, caller
     }
     let mutable t0: int64 = 0
     if blockprofilerate > 0 {
-        t0 = cputicks()
+        t0 = cputicks_inner()
     }
-    lock(&c.lock)
+    lock_inner(&c.lock)
     if c.closed != 0 {
-        unlock(&c.lock)
+        unlock_inner(&c.lock)
         panic("send on closed channel" as PlainError)
     }
     {
         let sg = c.recvq.dequeue()
         if sg != nil {
             send(c, sg, ep, function() {
-                unlock(&c.lock)
+                unlock_inner(&c.lock)
             }, 3)
             return true
         }
     }
     if c.qcount < c.dataqsiz {
         let qp = chanbuf(c, c.sendx)
-        if RACEENABLED {
+        if RACEENABLED_inner {
             racenotify(c, c.sendx, nil)
         }
         typedmemmove(c.elemtype, qp, ep)
@@ -180,14 +180,14 @@ function chansend(mutable c: &Hchan, ep: unsafe::Pointer, block: boolean, caller
             c.sendx = 0
         }
         c.qcount += 1
-        unlock(&c.lock)
+        unlock_inner(&c.lock)
         return true
     }
     if not block {
-        unlock(&c.lock)
+        unlock_inner(&c.lock)
         return false
     }
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     let mutable mysg = acquire_sudog()
     mysg.releasetime = 0
     if t0 != 0 {
@@ -236,11 +236,11 @@ function chansend(mutable c: &Hchan, ep: unsafe::Pointer, block: boolean, caller
 // sg must already be dequeued from c.
 // ep must be non-nil and point to the heap or the caller's stack.
 function send(mutable c: &Hchan, mutable sg: &Sudog, ep: unsafe::Pointer, unlockf: () -> unit, skip: integer) {
-    if c.bubble != nil and getg().bubble != c.bubble {
+    if c.bubble != nil and getg_inner().bubble != c.bubble {
         unlockf()
         fatal("send on synctest channel from outside bubble")
     }
-    if RACEENABLED {
+    if RACEENABLED_inner {
         if c.dataqsiz == 0 {
             racesync(c, sg)
         } else {
@@ -262,7 +262,7 @@ function send(mutable c: &Hchan, mutable sg: &Sudog, ep: unsafe::Pointer, unlock
     gp.param = sg as unsafe::Pointer
     sg.success = true
     if sg.releasetime != 0 {
-        sg.releasetime = cputicks()
+        sg.releasetime = cputicks_inner()
     }
     goready(gp, skip + 1)
 }
@@ -276,7 +276,7 @@ function timerchandrain(mutable c: &Hchan) -> boolean {
     if atomic::loaduint(&c.qcount) == 0 {
         return false
     }
-    lock(&c.lock)
+    lock_inner(&c.lock)
     let mutable any_val = false
     while c.qcount > 0 {
         any_val = true
@@ -287,7 +287,7 @@ function timerchandrain(mutable c: &Hchan) -> boolean {
         }
         c.qcount -= 1
     }
-    unlock(&c.lock)
+    unlock_inner(&c.lock)
     return any_val
 }
 
@@ -295,29 +295,29 @@ function timerchandrain(mutable c: &Hchan) -> boolean {
 function send_direct(t: &Type, mutable sg: &Sudog, src: unsafe::Pointer) {
     let dst = sg.elem.get()
     type_bits_bulk_barrier(t, dst as uintptr, src as uintptr, t.size_)
-    memmove(dst, src, t.size_)
+    memmove_inner(dst, src, t.size_)
 }
 
 //x:linkname recv_direct runtime.recvDirect
 function recv_direct(t: &Type, mutable sg: &Sudog, dst: unsafe::Pointer) {
     let src = sg.elem.get()
     type_bits_bulk_barrier(t, dst as uintptr, src as uintptr, t.size_)
-    memmove(dst, src, t.size_)
+    memmove_inner(dst, src, t.size_)
 }
 
 function closechan(mutable c: &Hchan) {
     if c == nil {
         panic("close of nil channel" as PlainError)
     }
-    if c.bubble != nil and getg().bubble != c.bubble {
+    if c.bubble != nil and getg_inner().bubble != c.bubble {
         fatal("close of synctest channel from outside bubble")
     }
-    lock(&c.lock)
+    lock_inner(&c.lock)
     if c.closed != 0 {
-        unlock(&c.lock)
+        unlock_inner(&c.lock)
         panic("close of closed channel" as PlainError)
     }
-    if RACEENABLED {
+    if RACEENABLED_inner {
         let callerpc = sys::get_caller_pc()
         racewritepc(c.raceaddr(), callerpc, abi::func_pcabi_internal(closechan))
         racerelease(c.raceaddr())
@@ -334,12 +334,12 @@ function closechan(mutable c: &Hchan) {
             sg.elem.set(nil)
         }
         if sg.releasetime != 0 {
-            sg.releasetime = cputicks()
+            sg.releasetime = cputicks_inner()
         }
         let mutable gp = sg.g
         gp.param = sg as unsafe::Pointer
         sg.success = false
-        if RACEENABLED {
+        if RACEENABLED_inner {
             raceacquireg(gp, c.raceaddr())
         }
         glist.push(gp)
@@ -351,17 +351,17 @@ function closechan(mutable c: &Hchan) {
         }
         sg.elem.set(nil)
         if sg.releasetime != 0 {
-            sg.releasetime = cputicks()
+            sg.releasetime = cputicks_inner()
         }
         let mutable gp = sg.g
         gp.param = sg as unsafe::Pointer
         sg.success = false
-        if RACEENABLED {
+        if RACEENABLED_inner {
             raceacquireg(gp, c.raceaddr())
         }
         glist.push(gp)
     }
-    unlock(&c.lock)
+    unlock_inner(&c.lock)
     while not glist.empty() {
         let mutable gp = glist.pop()
         gp.schedlink = 0
@@ -415,7 +415,7 @@ function chanrecv(mutable c: &Hchan, ep: unsafe::Pointer, block: boolean) -> (bo
         gopark(nil, nil, WAIT_REASON_CHAN_RECEIVE_NIL_CHAN, TRACE_BLOCK_FOREVER, 2)
         throw("unreachable")
     }
-    if c.bubble != nil and getg().bubble != c.bubble {
+    if c.bubble != nil and getg_inner().bubble != c.bubble {
         fatal("receive on synctest channel from outside bubble")
     }
     if c.timer != nil {
@@ -426,7 +426,7 @@ function chanrecv(mutable c: &Hchan, ep: unsafe::Pointer, block: boolean) -> (bo
             return (selected, received)
         }
         if empty(c) {
-            if RACEENABLED {
+            if RACEENABLED_inner {
                 raceacquire(c.raceaddr())
             }
             if ep != nil {
@@ -437,15 +437,15 @@ function chanrecv(mutable c: &Hchan, ep: unsafe::Pointer, block: boolean) -> (bo
     }
     let mutable t0: int64 = 0
     if blockprofilerate > 0 {
-        t0 = cputicks()
+        t0 = cputicks_inner()
     }
-    lock(&c.lock)
+    lock_inner(&c.lock)
     if c.closed != 0 {
         if c.qcount == 0 {
-            if RACEENABLED {
+            if RACEENABLED_inner {
                 raceacquire(c.raceaddr())
             }
-            unlock(&c.lock)
+            unlock_inner(&c.lock)
             if ep != nil {
                 typedmemclr(c.elemtype, ep)
             }
@@ -456,7 +456,7 @@ function chanrecv(mutable c: &Hchan, ep: unsafe::Pointer, block: boolean) -> (bo
             let sg = c.sendq.dequeue()
             if sg != nil {
                 recv(c, sg, ep, function() {
-                    unlock(&c.lock)
+                    unlock_inner(&c.lock)
                 }, 3)
                 return (true, true)
             }
@@ -464,7 +464,7 @@ function chanrecv(mutable c: &Hchan, ep: unsafe::Pointer, block: boolean) -> (bo
     }
     if c.qcount > 0 {
         let qp = chanbuf(c, c.recvx)
-        if RACEENABLED {
+        if RACEENABLED_inner {
             racenotify(c, c.recvx, nil)
         }
         if ep != nil {
@@ -476,14 +476,14 @@ function chanrecv(mutable c: &Hchan, ep: unsafe::Pointer, block: boolean) -> (bo
             c.recvx = 0
         }
         c.qcount -= 1
-        unlock(&c.lock)
+        unlock_inner(&c.lock)
         return (true, true)
     }
     if not block {
-        unlock(&c.lock)
+        unlock_inner(&c.lock)
         return (false, false)
     }
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     let mutable mysg = acquire_sudog()
     mysg.releasetime = 0
     if t0 != 0 {
@@ -538,12 +538,12 @@ function chanrecv(mutable c: &Hchan, ep: unsafe::Pointer, block: boolean) -> (bo
 // sg must already be dequeued from c.
 // A non-nil ep must point to the heap or the caller's stack.
 function recv(mutable c: &Hchan, mutable sg: &Sudog, ep: unsafe::Pointer, unlockf: () -> unit, skip: integer) {
-    if c.bubble != nil and getg().bubble != c.bubble {
+    if c.bubble != nil and getg_inner().bubble != c.bubble {
         unlockf()
         fatal("receive on synctest channel from outside bubble")
     }
     if c.dataqsiz == 0 {
-        if RACEENABLED {
+        if RACEENABLED_inner {
             racesync(c, sg)
         }
         if ep != nil {
@@ -551,7 +551,7 @@ function recv(mutable c: &Hchan, mutable sg: &Sudog, ep: unsafe::Pointer, unlock
         }
     } else {
         let qp = chanbuf(c, c.recvx)
-        if RACEENABLED {
+        if RACEENABLED_inner {
             racenotify(c, c.recvx, nil)
             racenotify(c, c.recvx, sg)
         }
@@ -571,15 +571,15 @@ function recv(mutable c: &Hchan, mutable sg: &Sudog, ep: unsafe::Pointer, unlock
     gp.param = sg as unsafe::Pointer
     sg.success = true
     if sg.releasetime != 0 {
-        sg.releasetime = cputicks()
+        sg.releasetime = cputicks_inner()
     }
     goready(gp, skip + 1)
 }
 
-function chanparkcommit(mutable gp: &G, chan_lock: unsafe::Pointer) -> boolean {
+function chanparkcommit(mutable gp: &G_inner, chan_lock: unsafe::Pointer) -> boolean {
     gp.active_stack_chans = true
     gp.parking_on_chan.store(false)
-    unlock(chan_lock as &Mutex)
+    unlock_inner(chan_lock as &Mutex_inner)
     return true
 }
 

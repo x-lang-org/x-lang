@@ -88,7 +88,7 @@ function stringsbuilder(mutable pass: &analysis::Pass) -> (any, Error) {
             if is_empty_string(info, assign.rhs[0]) {
                 edits = edits.appending(analysis::TextEdit { pos: assign.pos(), end: assign.end(), new_text: fmt::appendf(nil, "var %[1]s %[2]sBuilder", v.name(), prefix) })
             } else {
-                edits = edits.extend([analysis::TextEdit { pos: assign.pos(), end: assign.rhs[0].pos(), new_text: fmt::appendf(nil, "var %[1]s %[2]sBuilder; %[1]s.WriteString(", v.name(), prefix) }, analysis::TextEdit { pos: assign.end(), end: assign.end(), new_text: ")" as [byte] }])
+                edits = edits.extend(([analysis::TextEdit]) { analysis::TextEdit { pos: assign.pos(), end: assign.rhs[0].pos(), new_text: fmt::appendf(nil, "var %[1]s %[2]sBuilder; %[1]s.WriteString(", v.name(), prefix) }, analysis::TextEdit { pos: assign.end(), end: assign.end(), new_text: ")" as [byte] } })
             }
         } else if ek == edge::VALUE_SPEC_NAMES and (assert_as<&ast::ValueSpec>(def.parent().node())).names.length() == 1 and first(def.parent().parent().last_child()) == def.parent() {
             let (prefix, import_edits) = refactor::add_import(info, astutil::enclosing_file(def), "strings", "strings", "Builder", v.pos())
@@ -102,9 +102,9 @@ function stringsbuilder(mutable pass: &analysis::Pass) -> (any, Error) {
             edits = edits.appending(analysis::TextEdit { pos: spec.names[0].end(), end: init, new_text: fmt::appendf(nil, " %sBuilder", prefix) })
             if spec.values.length() > 0 and not is_empty_string(info, spec.values[0]) {
                 if decl.rparen.is_valid() {
-                    edits = edits.extend([analysis::TextEdit { pos: init, end: init, new_text: ")" as [byte] }, analysis::TextEdit { pos: spec.values[0].end(), end: decl.end() }])
+                    edits = edits.extend(([analysis::TextEdit]) { analysis::TextEdit { pos: init, end: init, new_text: ")" as [byte] }, analysis::TextEdit { pos: spec.values[0].end(), end: decl.end() } })
                 }
-                edits = edits.extend([analysis::TextEdit { pos: init, end: spec.values[0].pos(), new_text: fmt::appendf(nil, "; %s.WriteString(", v.name()) }, analysis::TextEdit { pos: spec.values[0].end(), end: spec.values[0].end(), new_text: ")" as [byte] }])
+                edits = edits.extend(([analysis::TextEdit]) { analysis::TextEdit { pos: init, end: spec.values[0].pos(), new_text: fmt::appendf(nil, "; %s.WriteString(", v.name()) }, analysis::TextEdit { pos: spec.values[0].end(), end: spec.values[0].end(), new_text: ")" as [byte] } })
             } else {
                 edits = edits.appending(analysis::TextEdit { pos: init, end: spec.end() })
             }

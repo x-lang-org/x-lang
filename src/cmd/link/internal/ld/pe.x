@@ -1089,7 +1089,7 @@ export function peinit(mutable ctxt: &Link) {
     pefile.next_sect_offset = pesectheadr as uint32
     pefile.next_file_offset = pefileheadr as uint32
     if ctxt.target.link_mode == LINK_INTERNAL {
-        for name in ([string; 2]) { "__image_base__", "_image_base__" } {
+        for name in (([string; 2]) { "__image_base__", "_image_base__" }) {
             let mutable sb = ctxt.loader.create_sym_for_update(name, 0)
             sb.set_type(sym::SDATA)
             sb.set_value(pebase)

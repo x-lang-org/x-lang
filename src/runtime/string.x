@@ -87,7 +87,7 @@ function concatbytes(mutable buf: &TmpBuf, a: [string]) -> [byte] {
         l += n
     }
     if l == 0 {
-        return []
+        return ([byte])::with_length(0)
     }
     let mutable b: [byte] = nil
     if buf != nil and l <= buf.length() {
@@ -133,7 +133,7 @@ function slicebytetostring(buf: &TmpBuf, ptr: &byte, n: integer) -> string {
     if n == 0 {
         return ""
     }
-    if RACEENABLED {
+    if RACEENABLED_inner {
         racereadrangepc(ptr as unsafe::Pointer, n as uintptr, sys::get_caller_pc(), abi::func_pcabi_internal(slicebytetostring))
     }
     if MSANENABLED {
@@ -155,7 +155,7 @@ function slicebytetostring(buf: &TmpBuf, ptr: &byte, n: integer) -> string {
     } else {
         p = mallocgc(n as uintptr, nil, false)
     }
-    memmove(p, ptr as unsafe::Pointer, n as uintptr)
+    memmove_inner(p, ptr as unsafe::Pointer, n as uintptr)
     return unsafe::string(p as &byte, n)
 }
 
@@ -164,7 +164,7 @@ function slicebytetostring(buf: &TmpBuf, ptr: &byte, n: integer) -> string {
 // stored on the current task's stack.
 function string_data_on_stack(s: string) -> boolean {
     let ptr = unsafe::string_data(s) as unsafe::Pointer as uintptr
-    let stk = getg().stack
+    let stk = getg_inner().stack
     return stk.lo <= ptr and ptr < stk.hi
 }
 
@@ -192,7 +192,7 @@ function rawstringtmp(buf: &TmpBuf, l: integer) -> (string, [byte]) {
 // - Used for "<"+string(b)+">" concatenation where b is [byte].
 // - Used for string(b)=="foo" comparison where b is [byte].
 function slicebytetostringtmp(ptr: &byte, n: integer) -> string {
-    if RACEENABLED and n > 0 {
+    if RACEENABLED_inner and n > 0 {
         racereadrangepc(ptr as unsafe::Pointer, n as uintptr, sys::get_caller_pc(), abi::func_pcabi_internal(slicebytetostringtmp))
     }
     if MSANENABLED and n > 0 {
@@ -237,7 +237,7 @@ function stringtoslicerune(mutable buf: &[character; TMP_STRING_BUF_SIZE], s: st
 }
 
 function slicerunetostring(buf: &TmpBuf, mutable a: [character]) -> string {
-    if RACEENABLED and a.length() > 0 {
+    if RACEENABLED_inner and a.length() > 0 {
         racereadrangepc((&a[0]) as unsafe::Pointer, (a.length() as uintptr) * unsafe::sizeof(a[0]), sys::get_caller_pc(), abi::func_pcabi_internal(slicerunetostring))
     }
     if MSANENABLED and a.length() > 0 {
@@ -309,7 +309,7 @@ function rawbyteslice(size: integer) -> [byte] {
     let cap = roundupsize(size as uintptr, true)
     let p = mallocgc(cap, nil, false)
     if cap != size as uintptr {
-        memclr_no_heap_pointers(add(p, size as uintptr), cap - (size as uintptr))
+        memclr_no_heap_pointers_inner(add(p, size as uintptr), cap - (size as uintptr))
     }
     *((&b) as unsafe::Pointer as &Slice) = Slice { array: p, len: size, cap: cap as integer }
     return b
@@ -324,7 +324,7 @@ function rawruneslice(size: integer) -> [character] {
     let mem = roundupsize((size as uintptr) * 4, true)
     let p = mallocgc(mem, nil, false)
     if mem != (size as uintptr) * 4 {
-        memclr_no_heap_pointers(add(p, (size as uintptr) * 4), mem - (size as uintptr) * 4)
+        memclr_no_heap_pointers_inner(add(p, (size as uintptr) * 4), mem - (size as uintptr) * 4)
     }
     *((&b) as unsafe::Pointer as &Slice) = Slice { array: p, len: size, cap: (mem / 4) as integer }
     return b
@@ -340,7 +340,7 @@ function gobytes(p: &byte, n: integer) -> [byte] {
         panic("gobytes: length out of range" as ErrorString)
     }
     let bp = mallocgc(n as uintptr, nil, false)
-    memmove(bp, p as unsafe::Pointer, n as uintptr)
+    memmove_inner(bp, p as unsafe::Pointer, n as uintptr)
     *((&b) as unsafe::Pointer as &Slice) = Slice { array: bp, len: n, cap: n }
     return b
 }
@@ -353,7 +353,7 @@ function gostring(p: &byte) -> string {
         return ""
     }
     let (s, mutable b) = rawstring(l)
-    memmove((&b[0]) as unsafe::Pointer, p as unsafe::Pointer, l as uintptr)
+    memmove_inner((&b[0]) as unsafe::Pointer, p as unsafe::Pointer, l as uintptr)
     return s
 }
 
@@ -368,12 +368,12 @@ function gostringn(p: &byte, l: integer) -> string {
         return ""
     }
     let (s, mutable b) = rawstring(l)
-    memmove((&b[0]) as unsafe::Pointer, p as unsafe::Pointer, l as uintptr)
+    memmove_inner((&b[0]) as unsafe::Pointer, p as unsafe::Pointer, l as uintptr)
     return s
 }
 
-//x:linkname parse_byte_count runtime.parseByteCount
-// parse_byte_count parses a string that represents a count of bytes.
+//x:linkname parse_byte_count_inner runtime.parseByteCount
+// parse_byte_count_inner parses a string that represents a count of bytes.
 // s must match the following regular expression:
 // ^[0-9]+(([KMGT]i)?B)?$
 // In other words, an integer byte count with an optional unit
@@ -382,7 +382,7 @@ function gostringn(p: &byte, l: integer) -> string {
 // - B, which just represents bytes.
 // Returns an int64 because that's what its callers want and receive,
 // but the result is always non-negative.
-function parse_byte_count(s: string) -> (int64, boolean) {
+function parse_byte_count_inner(s: string) -> (int64, boolean) {
     if s == "" {
         return (0, false)
     }

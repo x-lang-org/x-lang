@@ -81,7 +81,7 @@ export function test_do(mutable t: &testing::T) {
         }
     }
     do(context::background(), labels("key1", "value1", "key2", "value2"), function(ctx: context::Context) {
-        let want_labels = { "key1": "value1", "key2": "value2" }
+        let want_labels: {string: string} = { "key1": "value1", "key2": "value2" }
         {
             let got_labels = get_prof_label()
             if not maps::equal(got_labels, want_labels) {
@@ -90,7 +90,7 @@ export function test_do(mutable t: &testing::T) {
         }
         let sync = Channel<struct {}>::new()
         concurrently { function() {
-            let want_labels = { "key1": "value1", "key2": "value2" }
+            let want_labels: {string: string} = { "key1": "value1", "key2": "value2" }
             {
                 let got_labels = get_prof_label()
                 if not maps::equal(got_labels, want_labels) {

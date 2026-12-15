@@ -13,7 +13,7 @@ import testing
 import cmd.cgo.internal.test.issue9510a
 import cmd.cgo.internal.test.issue9510b
 
-function test9510(mutable t: &testing::T) {
+function test9510_inner(mutable t: &testing::T) {
     if runtime::GOARCH == "arm" {
         t.skip("skipping because libgcc may be a Thumb library")
     }

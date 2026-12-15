@@ -48,7 +48,7 @@ export function test_packages_for(ld: &modload::Loader, ctx: context::Context, o
     let mutable pxtest: &Package = nil
     let mutable perr: &Package = nil
     (pmain, ptest, pxtest) = test_packages_and_errors(ld, ctx, nil, opts, p, cover)
-    for p1 in [ptest, pxtest, pmain] {
+    for p1 in ([&Package]) { ptest, pxtest, pmain } {
         if p1 == nil {
             continue
         }
@@ -393,7 +393,7 @@ export function test_packages_and_errors(mutable ld: &modload::Loader, mutable c
 // This may happen if both -coverpkg and the command line patterns include
 // multiple main packages.
 function recompile_for_test(pmain: &Package, preal: &Package, ptest: &Package, pxtest: &Package) -> &PackageError {
-    let mutable test_copy = { preal: ptest }
+    let mutable test_copy: {&Package: &Package} = { preal: ptest }
     for p in package_list([pmain]) {
         if p == preal {
             continue

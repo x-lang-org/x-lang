@@ -9,12 +9,12 @@ import unsafe as _
 
 //x:linkname runtime_ignore_hangup internal/poll.runtime_ignoreHangup
 function runtime_ignore_hangup() {
-    getg().m.m_os.ignore_hangup = true
+    getg_inner().m.m_os.ignore_hangup = true
 }
 
 //x:linkname runtime_unignore_hangup internal/poll.runtime_unignoreHangup
 function runtime_unignore_hangup(sig: string) {
-    getg().m.m_os.ignore_hangup = false
+    getg_inner().m.m_os.ignore_hangup = false
 }
 
 //x:linkname ignored_note runtime.ignoredNote
@@ -25,5 +25,5 @@ function ignored_note(note: &byte) -> boolean {
     if gostringnocopy(note) != "hangup" {
         return false
     }
-    return getg().m.m_os.ignore_hangup
+    return getg_inner().m.m_os.ignore_hangup
 }

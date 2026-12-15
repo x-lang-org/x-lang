@@ -22,7 +22,7 @@ function unimplemented(name: string) {
 }
 
 //x:nosplit
-function semacreate(mutable mp: &M) {
+function semacreate(mutable mp: &M_inner) {
     if mp.m_os.initialized {
         return
     }
@@ -45,9 +45,9 @@ function semacreate(mutable mp: &M) {
 function semasleep(ns: int64) -> int32 {
     let mutable start: int64 = 0
     if ns >= 0 {
-        start = nanotime()
+        start = nanotime_inner()
     }
-    let g = getg()
+    let g = getg_inner()
     let mutable mp = g.m
     if g == mp.gsignal {
         throw("semasleep on Darwin signal stack")
@@ -60,7 +60,7 @@ function semasleep(ns: int64) -> int32 {
             return 0
         }
         if ns >= 0 {
-            let spent = nanotime() - start
+            let spent = nanotime_inner() - start
             if spent >= ns {
                 pthread_mutex_unlock(&mp.m_os.mutex)
                 return -1
@@ -79,9 +79,9 @@ function semasleep(ns: int64) -> int32 {
 }
 
 //x:nosplit
-function semawakeup(mutable mp: &M) {
+function semawakeup(mutable mp: &M_inner) {
     {
-        let g = getg()
+        let g = getg_inner()
         if g == g.m.gsignal {
             throw("semawakeup on Darwin signal stack")
         }
@@ -116,20 +116,20 @@ function sig_note_setup(_: &Note) {
         throw("duplicate sigNoteSetup")
     }
     let mutable errno: int32 = 0
-    (sig_note_read, sig_note_write, errno) = pipe()
+    (sig_note_read, sig_note_write, errno) = pipe_inner()
     if errno != 0 {
         throw("pipe failed")
     }
-    closeonexec(sig_note_read)
-    closeonexec(sig_note_write)
-    set_nonblock(sig_note_write)
+    closeonexec_inner(sig_note_read)
+    closeonexec_inner(sig_note_write)
+    set_nonblock_inner(sig_note_write)
 }
 
 //x:linkname sig_note_wakeup runtime.sigNoteWakeup
 // sig_note_wakeup wakes up a thread sleeping on a note created by sigNoteSetup.
 function sig_note_wakeup(_: &Note) {
     let mutable b: byte = 0
-    write(sig_note_write as uintptr, (&b) as unsafe::Pointer, 1)
+    write_inner(sig_note_write as uintptr, (&b) as unsafe::Pointer, 1)
 }
 
 //x:linkname sig_note_sleep runtime.sigNoteSleep
@@ -138,8 +138,8 @@ function sig_note_sleep(_: &Note) {
     loop {
         let mutable b: byte = 0
         entersyscallblock()
-        let n = read(sig_note_read, (&b) as unsafe::Pointer, 1)
-        exitsyscall()
+        let n = read_inner(sig_note_read, (&b) as unsafe::Pointer, 1)
+        exitsyscall_inner()
         if n != -EINTR {
             return
         }
@@ -149,7 +149,7 @@ function sig_note_sleep(_: &Note) {
 // BSD interface for threading.
 function osinit() {
     num_cpu_startup = get_cpu_count()
-    phys_page_size = get_page_size()
+    phys_page_size_inner = get_page_size()
     osinit_hack()
     init_working_dir()
 }
@@ -222,7 +222,7 @@ function goenvs() {
 
 // May run with m.p==nil, so write barriers are not allowed.
 //x:nowritebarrierrec
-function newosproc(mutable mp: &M) {
+function newosproc(mutable mp: &M_inner) {
     let stk = mp.g0.stack.hi as unsafe::Pointer
     if false {
         print("newosproc stk=", stk, " m=", mp, " g=", mp.g0, " id=", mp.id, " ostk=", &mp, "\n")
@@ -302,11 +302,11 @@ function libpreinit() {
 
 // Called to initialize a new m (including the bootstrap m).
 // Called on the parent thread (main thread in case of bootstrap), can allocate memory.
-function mpreinit(mutable mp: &M) {
+function mpreinit(mutable mp: &M_inner) {
     mp.gsignal = malg(32 * 1024)
     mp.gsignal.m = mp
     if GOOS == "darwin" and GOARCH == "arm64" {
-        mlock((mp.gsignal.stack.hi - phys_page_size) as unsafe::Pointer, phys_page_size)
+        mlock((mp.gsignal.stack.hi - phys_page_size_inner) as unsafe::Pointer, phys_page_size_inner)
     }
 }
 
@@ -317,7 +317,7 @@ function minit() {
         minit_signal_stack()
     }
     minit_signal_mask()
-    getg().m.procid = pthread_self() as uint64
+    getg_inner().m.procid = pthread_self() as uint64
 }
 
 // Called from dropm to undo the effect of an minit.
@@ -326,14 +326,14 @@ function unminit() {
     if not (GOOS == "ios" and GOARCH == "arm64") {
         unminit_signals()
     }
-    getg().m.procid = 0
+    getg_inner().m.procid = 0
 }
 
 // Called from mexit, but not from dropm, to undo the effect of thread-owned
 // resources in minit, semacreate, or elsewhere. Do not take locks after calling this.
 // This always runs without a P, so //go:nowritebarrierrec is required.
 //x:nowritebarrierrec
-function mdestroy(mp: &M) {
+function mdestroy(mp: &M_inner) {
 }
 
 //x:nosplit
@@ -343,7 +343,7 @@ function osyield_no_g() {
 
 //x:nosplit
 function osyield() {
-    usleep(1)
+    usleep_inner(1)
 }
 
 const NSIG = 32
@@ -439,7 +439,7 @@ function set_thread_cpu_profiler(hz: int32) {
 
 //x:linkname valid_sigprof runtime.validSIGPROF
 //x:nosplit
-function valid_sigprof(mp: &M, c: &Sigctxt) -> boolean {
+function valid_sigprof(mp: &M_inner, c: &Sigctxt) -> boolean {
     return true
 }
 
@@ -456,7 +456,7 @@ function sysargs(argc: int32, argv: &&byte) {
 }
 
 //x:linkname signal_m runtime.signalM
-function signal_m(mp: &M, sig: integer) {
+function signal_m(mp: &M_inner, sig: integer) {
     pthread_kill(mp.procid as Pthread, sig as uint32)
 }
 

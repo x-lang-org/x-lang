@@ -19,9 +19,9 @@ let faketime: int64 = 1257894000000000000
 //x:linkname faketime_state runtime.faketimeState
 let mutable faketime_state: struct { lock: Mutex, lastfaketime: int64, lastfd: uintptr }
 
-//x:linkname nanotime runtime.nanotime
+//x:linkname nanotime_inner runtime.nanotime
 //x:nosplit
-function nanotime() -> int64 {
+function nanotime_inner() -> int64 {
     return faketime
 }
 
@@ -30,11 +30,12 @@ function time_now() -> (int64, int32, int64) {
     return (faketime / 1e9, (faketime % 1e9) as int32, faketime)
 }
 
-// write is like the Unix write system call.
+//x:linkname write_inner runtime.write
+// write_inner is like the Unix write system call.
 // We have to avoid write barriers to avoid potential deadlock
 // on write calls.
 //x:nowritebarrierrec
-function write(fd: uintptr, p: unsafe::Pointer, n: int32) -> int32 {
+function write_inner(fd: uintptr, p: unsafe::Pointer, n: int32) -> int32 {
     if not (fd == 1 or fd == 2) {
         return write1(fd, p, n)
     }

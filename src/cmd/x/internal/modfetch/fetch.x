@@ -349,8 +349,7 @@ export function (mutable f: &Fetcher).download_zip(ctx: context::Context, mod: m
     })
 }
 
-function (mutable f: &Fetcher).download_zip_inner(mutable ctx: context::Context, mod: module_val::Version, zipfile: string) -> Error {
-    let mutable err: Error = nil
+function (mutable f: &Fetcher).download_zip_inner(mutable ctx: context::Context, mod: module_val::Version, zipfile: string) -> (mutable err: Error) {
     let mutable span: &trace::Span = nil
     (ctx, span) = trace::start_span(ctx, "modfetch.downloadZip " + zipfile)
     defer span.done()
@@ -470,8 +469,7 @@ function (mutable f: &Fetcher).download_zip_inner(mutable ctx: context::Context,
 // overwriting that file if it exists.
 // If the hash does not match go.sum (or the sumdb if enabled), hashZip returns
 // an error and does not write ziphashfile.
-function hash_zip(f: &Fetcher, mod: module_val::Version, zipfile: string, ziphashfile: string) -> Error {
-    let mutable err: Error = nil
+function hash_zip(f: &Fetcher, mod: module_val::Version, zipfile: string, ziphashfile: string) -> (mutable err: Error) {
     let mutable hash: string = ""
     (hash, err) = dirhash::hash_zip(zipfile, dirhash::default_hash)
     if err != nil {

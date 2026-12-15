@@ -177,7 +177,7 @@ function (mutable z: &Int).mul_inner(stk: &Stack, x: &Int, y: &Int) {
         z.neg_field = false
         return
     }
-    z.abs_field = z.abs_field.mul(stk, x.abs_field, y.abs_field)
+    z.abs_field = z.abs_field.mul_inner(stk, x.abs_field, y.abs_field)
     z.neg_field = z.abs_field.length() > 0 and x.neg_field != y.neg_field
 }
 
@@ -376,7 +376,7 @@ export function (mutable z: &Int).divide(x: &Int, y: &Int, mutable r: &Int, mode
                 }
             }
             ROUND => {
-                when (nil as Nat).mul(nil, r_abs, nat_two).cmp(y_abs) is {
+                when (nil as Nat).mul_inner(nil, r_abs, nat_two).cmp(y_abs) is {
                     -1 => {
                         r_neg = x.neg_field
                     }

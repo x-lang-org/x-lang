@@ -592,7 +592,7 @@ export function go_syntax(mutable inst: Inst, pc: uint64, mutable symname: (uint
 let no_suffix_op_set = strings::fields("\nAESD\nAESE\nAESIMC\nAESMC\nCRC32B\nCRC32CB\nCRC32CH\nCRC32CW\nCRC32CX\nCRC32H\nCRC32W\nCRC32X\nLDARB\nLDARH\nLDAXRB\nLDAXRH\nLDTRH\nLDXRB\nLDXRH\nSHA1C\nSHA1H\nSHA1M\nSHA1P\nSHA1SU0\nSHA1SU1\nSHA256H\nSHA256H2\nSHA256SU0\nSHA256SU1\n")
 
 // floating point instructions without "F" prefix.
-let f_ops_without_f_prefix = { LDP: true, STP: true }
+let f_ops_without_f_prefix: {Op: boolean} = { LDP: true, STP: true }
 
 function plan9_arg(inst: &Inst, pc: uint64, symname: (uint64) -> (string, uint64), arg: Arg) -> string {
     when arg is {

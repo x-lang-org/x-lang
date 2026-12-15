@@ -49,7 +49,7 @@ export function add(x: integer) {
 function go_dummy() {
 }
 
-function test_cthread(mutable t: &testing::T) {
+function test_cthread_inner(mutable t: &testing::T) {
     if (runtime::GOOS == "darwin" or runtime::GOOS == "ios") and runtime::GOARCH == "arm64" {
         t.skip("the iOS exec wrapper is unable to properly handle the panic from Add")
     }
@@ -88,7 +88,7 @@ export function back_into_go() {
 function xvariadic(x: [any]...) {
 }
 
-function test1328(t: &testing::T) {
+function test1328_inner(t: &testing::T) {
     c::into_c()
 }
 
@@ -117,7 +117,7 @@ export function issue1560_from_go() {
     issue1560_ch.send(true)
 }
 
-function test1560(t: &testing::T) {
+function test1560_inner(t: &testing::T) {
     concurrently { issue1560_from_go() }
     concurrently { c::issue1560_in_c() }
     issue1560_ch.receive()
@@ -241,7 +241,7 @@ function init() {
     c::lock_os_thread_c()
 }
 
-function test3775(t: &testing::T) {
+function test3775_inner(t: &testing::T) {
     if runtime::GOOS == "android" {
         return
     }
@@ -267,7 +267,7 @@ function issue5548_from_c(s: string, i: integer) -> integer {
     return 9876
 }
 
-function test5548(mutable t: &testing::T) {
+function test5548_inner(mutable t: &testing::T) {
     {
         let x = c::issue5548_in_c()
         if x != 12345 {
@@ -281,7 +281,7 @@ export function go_issue6833_func(aui: uint, aui64: uint64) -> uint64 {
     return aui64 + (aui as uint64)
 }
 
-function test6833(mutable t: &testing::T) {
+function test6833_inner(mutable t: &testing::T) {
     let ui = 7
     let ull = 0x4000300020001000 as uint64
     let v = c::issue6833_func(c::uint_val(ui), c::ulonglong(ull)) as uint64
@@ -301,7 +301,7 @@ export function check_issue6907_go(s: string) -> c::Int {
     return 0
 }
 
-function test6907_go(mutable t: &testing::T) {
+function test6907_go_inner(mutable t: &testing::T) {
     {
         let got = c::check_issue6907_c(C_STRING)
         if got != 1 {
@@ -314,7 +314,7 @@ let bad7665: unsafe::Pointer = c::f7665
 
 let good7665: uintptr = c::f7665 as uintptr
 
-function test7665(mutable t: &testing::T) {
+function test7665_inner(mutable t: &testing::T) {
     if bad7665 == nil or bad7665 as uintptr != good7665 {
         t.errorf("ptrs = %p, %#x, want same non-nil pointer", bad7665, good7665)
     }
@@ -377,7 +377,7 @@ function issue7978go() {
     issue7978wait(7, 8)
 }
 
-function test7978(mutable t: &testing::T) {
+function test7978_inner(mutable t: &testing::T) {
     if runtime::COMPILER == "gccgo" {
         t.skip("gccgo can not do stack traces of C code")
     }
@@ -407,7 +407,7 @@ function multi() -> (&c::Char, c::Int) {
     return (c::c_string("multi"), 0)
 }
 
-function test20910(t: &testing::T) {
+function test20910_inner(t: &testing::T) {
     c::call_multi()
 }
 
@@ -421,7 +421,7 @@ function use_issue31891_a(c: &c::Issue31891A) {
 function use_issue31891_b(c: &c::Issue31891B) {
 }
 
-function test31891(t: &testing::T) {
+function test31891_inner(t: &testing::T) {
     c::call_issue31891()
 }
 
@@ -445,7 +445,7 @@ export function go_func49633(context: unsafe::Pointer) {
     v.msg = "hello"
 }
 
-function test49633(mutable t: &testing::T) {
+function test49633_inner(mutable t: &testing::T) {
     let v = &Data49633 {}
     let mutable h = cgo::new_handle(v)
     defer h.delete()
@@ -496,6 +496,6 @@ function callback_in_init() {
     callback_in_init_chan.send(1)
 }
 
-function test_callback_in_init(t: &testing::T) {
+function test_callback_in_init_inner(t: &testing::T) {
     callback_in_init_chan.receive()
 }

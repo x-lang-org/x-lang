@@ -47,7 +47,7 @@ export function make_func(mutable typ: Type, fn: ([Value]) -> [Value]) -> Value 
     }
     let ftyp = t as unsafe::Pointer as &FuncType
     let code = abi::func_pcabi0(make_func_stub)
-    let (_, _, abid) = func_layout(ftyp, nil)
+    let (_, _, abid) = func_layout_inner(ftyp, nil)
     let impl = &MakeFuncImpl { make_func_ctxt: MakeFuncCtxt { fn: code, stack: abid.stack_ptrs, arg_len: abid.stack_call_args_size, reg_ptrs: abid.in_reg_ptrs }, ftyp: ftyp, fn: fn }
     return Value { typ_: t, ptr: impl as unsafe::Pointer, flag: FUNC as Flag }
 }
@@ -85,15 +85,15 @@ function make_method_value(op: string, v: Value) -> Value {
     fl |= v.typ().kind() as Flag
     let rcvr = Value { typ_: v.typ(), ptr: v.ptr, flag: fl }
     let mutable ftyp = assert_as<&Rtype>(v.type()) as unsafe::Pointer as &FuncType
-    let code = method_value_call_code_ptr()
-    let (_, _, abid) = func_layout(ftyp, nil)
+    let code = method_value_call_code_ptr_inner()
+    let (_, _, abid) = func_layout_inner(ftyp, nil)
     let fv = &MethodValue { make_func_ctxt: MakeFuncCtxt { fn: code, stack: abid.stack_ptrs, arg_len: abid.stack_call_args_size, reg_ptrs: abid.in_reg_ptrs }, method: (v.flag as integer) >> FLAG_METHOD_SHIFT, rcvr: rcvr }
     method_receiver(op, fv.rcvr, fv.method)
     return Value { typ_: ftyp.type.common(), ptr: fv as unsafe::Pointer, flag: (v.flag & FLAG_RO) | (FUNC as Flag) }
 }
 
-//x:linkname method_value_call_code_ptr reflect.methodValueCallCodePtr
-function method_value_call_code_ptr() -> uintptr {
+//x:linkname method_value_call_code_ptr_inner reflect.methodValueCallCodePtr
+function method_value_call_code_ptr_inner() -> uintptr {
     return abi::func_pcabi0(method_value_call)
 }
 

@@ -32,8 +32,9 @@ function squares(n: integer) -> Seq2<integer, int64> {
 
 export function test_pull(mutable t: &testing::T) {
     {
-        let mutable end = 0
-        while end <= 3 {
+        let mutable end_iter_0 = 0
+        while end_iter_0 <= 3 {
+            let mutable end = end_iter_0
             t.run(fmt::sprint(end), function(mutable t: &testing::T) {
                 let ng = stable_num_goroutine()
                 let want_ng = function(want: integer) {
@@ -73,15 +74,16 @@ export function test_pull(mutable t: &testing::T) {
                 stop()
                 want_ng(0)
             })
-            end += 1
+            end_iter_0 += 1
         }
     }
 }
 
 export function test_pull2(mutable t: &testing::T) {
     {
-        let mutable end = 0
-        while end <= 3 {
+        let mutable end_iter_1 = 0
+        while end_iter_1 <= 3 {
+            let mutable end = end_iter_1
             t.run(fmt::sprint(end), function(mutable t: &testing::T) {
                 let ng = stable_num_goroutine()
                 let want_ng = function(want: integer) {
@@ -121,7 +123,7 @@ export function test_pull2(mutable t: &testing::T) {
                 stop()
                 want_ng(0)
             })
-            end += 1
+            end_iter_1 += 1
         }
     }
 }
@@ -360,8 +362,7 @@ function panic_cleanup_seq2() -> Seq2<integer, integer> {
     }
 }
 
-function panics_with(v: any, f: () -> unit) -> boolean {
-    let mutable panicked: boolean = false
+function panics_with(v: any, f: () -> unit) -> (mutable panicked: boolean) {
     defer function() {
         {
             let r = recover()
@@ -374,7 +375,7 @@ function panics_with(v: any, f: () -> unit) -> boolean {
         }
     }()
     f()
-    return panicked
+    return
 }
 
 export function test_pull_goexit(mutable t: &testing::T) {

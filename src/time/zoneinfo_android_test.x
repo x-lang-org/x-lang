@@ -7,9 +7,7 @@ module time_test
 
 import testing
 import time as .
-import unsafe as _
 
-//x:linkname test_android_tzdata time.TestAndroidTzdata
 export function test_android_tzdata(mutable t: &testing::T) {
     let undo = force_android_tzdata_for_test()
     defer undo()

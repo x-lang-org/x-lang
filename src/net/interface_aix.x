@@ -55,8 +55,8 @@ function interface_table(ifindex: integer) -> ([Interface], Error) {
     if err != nil {
         return (nil, err)
     }
-    let mutable sock: integer = 0
-    (sock, err) = sys_socket(syscall::AF_INET, syscall::SOCK_DGRAM, 0)
+    let (sock, _re_0_1) = sys_socket(syscall::AF_INET, syscall::SOCK_DGRAM, 0)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }

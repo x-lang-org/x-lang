@@ -261,14 +261,14 @@ function get_test_trace(mutable t: &testing::T, test_path: string) -> &ParsedTra
     if err != nil {
         t.fatalf("failed to open test %s: %v", test_path, err)
     }
-    let mutable r: &raw::TextReader = nil
-    (r, err) = raw::new_text_reader(f)
+    let (mutable r, _re_0_1) = raw::new_text_reader(f)
+    err = _re_0_1
     if err != nil {
         t.fatalf("failed to read test %s: %v", test_path, err)
     }
     let mutable trace = bytes::Buffer {}
-    let mutable w: &raw::Writer = nil
-    (w, err) = raw::new_writer(&trace, r.version())
+    let (mutable w, _re_1_1) = raw::new_writer(&trace, r.version())
+    err = _re_1_1
     if err != nil {
         t.fatalf("failed to write out test %s: %v", test_path, err)
     }
@@ -287,8 +287,8 @@ function get_test_trace(mutable t: &testing::T, test_path: string) -> &ParsedTra
             }
         }
     }
-    let mutable parsed: &ParsedTrace = nil
-    (parsed, err) = parse_trace(&trace, trace.len() as int64)
+    let (parsed, _re_2_1) = parse_trace(&trace, trace.len() as int64)
+    err = _re_2_1
     if err != nil {
         t.fatalf("failed to parse trace: %v", err)
     }

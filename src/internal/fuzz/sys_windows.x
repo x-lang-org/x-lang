@@ -15,21 +15,20 @@ struct SharedMemSys {
     map_obj: syscall::Handle,
 }
 
-function shared_mem_map_file(mutable f: &os::File, size: integer, remove_on_close: boolean) -> (&SharedMem, Error) {
-    let mutable err: Error = nil
+function shared_mem_map_file(mutable f: &os::File, size: integer, remove_on_close: boolean) -> (mutable mem: &SharedMem, mutable err: Error) {
     defer function() {
         if err != nil {
             err = fmt::errorf("mapping temporary file %s: %w", f.name(), err)
         }
     }()
-    let mutable map_obj: syscall::Handle = 0
-    (map_obj, err) = syscall::create_file_mapping(f.fd() as syscall::Handle, nil, syscall::PAGE_READWRITE, 0, 0, nil)
+    let (map_obj, _re_0_1) = syscall::create_file_mapping(f.fd() as syscall::Handle, nil, syscall::PAGE_READWRITE, 0, 0, nil)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
     let access = (syscall::FILE_MAP_READ | syscall::FILE_MAP_WRITE) as uint32
-    let mutable addr: uintptr = 0
-    (addr, err) = syscall::map_view_of_file(map_obj, access, 0, 0, size as uintptr)
+    let (addr, _re_1_1) = syscall::map_view_of_file(map_obj, access, 0, 0, size as uintptr)
+    err = _re_1_1
     if err != nil {
         syscall::close_handle(map_obj)
         return (nil, err)
@@ -86,8 +85,8 @@ function get_worker_comm() -> (WorkerComm, Error) {
     let fuzz_in = os::new_file(fuzz_in_fd, "fuzz_in")
     let fuzz_out = os::new_file(fuzz_out_fd, "fuzz_out")
     let mutable mem_file = os::new_file(mem_file_fd, "fuzz_mem")
-    let mutable fi: os::FileInfo = nil
-    (fi, err) = mem_file.stat()
+    let (fi, _re_2_1) = mem_file.stat()
+    err = _re_2_1
     if err != nil {
         return (WorkerComm {}, fmt::errorf("worker checking temp file size: %w", err))
     }
@@ -96,8 +95,8 @@ function get_worker_comm() -> (WorkerComm, Error) {
         return (WorkerComm {}, fmt::errorf("fuzz temp file exceeds maximum size"))
     }
     let remove_on_close = false
-    let mutable mem: &SharedMem = nil
-    (mem, err) = shared_mem_map_file(mem_file, size, remove_on_close)
+    let (mem, _re_3_1) = shared_mem_map_file(mem_file, size, remove_on_close)
+    err = _re_3_1
     if err != nil {
         return (WorkerComm {}, err)
     }

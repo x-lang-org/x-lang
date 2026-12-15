@@ -82,16 +82,16 @@ function adddynrel(mutable target: &ld::Target, mutable ldr: &loader::Loader, sy
             let mutable su = ldr.make_symbol_updater(s)
             let mutable reloc_type: objabi::RelocType = 0
             when r.type() - objabi::ELF_RELOC_OFFSET is {
-                elf::R_LARCH_GOT_PC_HI20 as objabi::RelocType => {
+                (elf::R_LARCH_GOT_PC_HI20 as objabi::RelocType) => {
                     reloc_type = objabi::R_LOONG64_ADDR_HI
                 }
-                elf::R_LARCH_GOT_PC_LO12 as objabi::RelocType => {
+                (elf::R_LARCH_GOT_PC_LO12 as objabi::RelocType) => {
                     reloc_type = objabi::R_LOONG64_ADDR_LO
                 }
-                elf::R_LARCH_GOT64_PC_HI12 as objabi::RelocType => {
+                (elf::R_LARCH_GOT64_PC_HI12 as objabi::RelocType) => {
                     reloc_type = objabi::R_LOONG64_ADDR64_HI
                 }
-                elf::R_LARCH_GOT64_PC_LO20 as objabi::RelocType => {
+                (elf::R_LARCH_GOT64_PC_LO20 as objabi::RelocType) => {
                     reloc_type = objabi::R_LOONG64_ADDR64_LO
                 }
             }
@@ -109,19 +109,19 @@ function adddynrel(mutable target: &ld::Target, mutable ldr: &loader::Loader, sy
             }
             let mutable reloc_type: objabi::RelocType = 0
             when r.type() - objabi::ELF_RELOC_OFFSET is {
-                elf::R_LARCH_PCALA_HI20 as objabi::RelocType => {
+                (elf::R_LARCH_PCALA_HI20 as objabi::RelocType) => {
                     reloc_type = objabi::R_LOONG64_ADDR_HI
                 }
-                elf::R_LARCH_PCALA_LO12 as objabi::RelocType => {
+                (elf::R_LARCH_PCALA_LO12 as objabi::RelocType) => {
                     reloc_type = objabi::R_LOONG64_ADDR_LO
                 }
-                elf::R_LARCH_PCALA64_HI12 as objabi::RelocType => {
+                (elf::R_LARCH_PCALA64_HI12 as objabi::RelocType) => {
                     reloc_type = objabi::R_LOONG64_ADDR64_HI
                 }
-                elf::R_LARCH_PCALA64_LO20 as objabi::RelocType => {
+                (elf::R_LARCH_PCALA64_LO20 as objabi::RelocType) => {
                     reloc_type = objabi::R_LOONG64_ADDR64_LO
                 }
-                elf::R_LARCH_PCREL20_S2 as objabi::RelocType => {
+                (elf::R_LARCH_PCREL20_S2 as objabi::RelocType) => {
                     reloc_type = objabi::R_LOONG64_ADDR_PCREL20_S2
                 }
             }

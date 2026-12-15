@@ -9,11 +9,10 @@ import runtime as .
 import strconv
 import sync
 import testing
-import unsafe as _
+import runtime as runtime_pkg
 
-//x:linkname test_trace_map runtime.TestTraceMap
 export function test_trace_map(mutable t: &testing::T) {
-    let m: TraceMap = any::zero()
+    let mutable m: TraceMap = runtime_pkg::TraceMap {}
     for _ in 0..<3 {
         let d = ([string; 6]) { "a", "b", "aa", "ab", "ba", "bb" }
         for (i, s) in d {
@@ -38,9 +37,8 @@ export function test_trace_map(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_trace_map_concurrent runtime.TestTraceMapConcurrent
 export function test_trace_map_concurrent(mutable t: &testing::T) {
-    let m: TraceMap = any::zero()
+    let mutable m: TraceMap = runtime_pkg::TraceMap {}
     let mutable wg = sync::WaitGroup {}
     for i in 0..<3 {
         wg.add(1)

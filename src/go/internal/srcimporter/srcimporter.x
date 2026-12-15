@@ -91,8 +91,8 @@ export function (mutable p: &Importer).import_from(path: string, mutable src_dir
     let mutable filenames: [string] = nil
     filenames = filenames.extend(bp.go_files)
     filenames = filenames.extend(bp.cgo_files)
-    let mutable files: [&ast::File] = nil
-    (files, err) = p.parse_files(bp.dir, filenames)
+    let (mutable files, _re_0_1) = p.parse_files(bp.dir, filenames)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
@@ -191,7 +191,7 @@ function (p: &Importer).cgo(bp: &build::Package) -> (&ast::File, Error) {
     args = args.extend(strings::fields(os::getenv("CGO_CPPFLAGS")))
     args = args.extend(bp.cgo_cppflags)
     if bp.cgo_pkg_config.length() > 0 {
-        let mutable cmd = exec::command("pkg-config", ["--cflags"].extend(bp.cgo_pkg_config)...)
+        let mutable cmd = exec::command("pkg-config", ([string]) { "--cflags" }.extend(bp.cgo_pkg_config)...)
         let (out, err) = cmd.output()
         if err != nil {
             return (nil, fmt::errorf("pkg-config --cflags: %w", err))

@@ -127,7 +127,7 @@ function (e: &EnvExpr).bindings(id: &Ident) -> iter::Seq<&EnvExpr> {
     return function(yield: (&EnvExpr) -> boolean) {
         let mutable rec: (&EnvExpr) -> boolean = nil
         rec = function(e: &EnvExpr) -> boolean {
-            if id != nil and e.mask[0] & id.mask[0] == 0 and e.mask[1] & id.mask[1] == 0 {
+            if id != nil and (e.mask[0] & id.mask[0] == 0 and e.mask[1] & id.mask[1] == 0) {
                 return true
             }
             if e.kind == ENV_BINDING and (id == nil or e.id == id) {
@@ -347,7 +347,7 @@ export function (mutable s: &SmallSet<T>).add(val: T) -> boolean {
 }
 
 struct Ident {
-    _pad0: [() -> unit; 0],
+    _: [() -> unit; 0],
     mask: [uint64; 2],
     name: string,
 }

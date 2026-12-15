@@ -69,7 +69,7 @@ export function test_regress(mutable t: &testing::T) {
                         let mutable x: any = nil
                         when mt.in(0).kind() is {
                             reflect::INT => {
-                                if m.name == "Perm" {
+                                if m.name == "perm" {
                                     x = perm_sizes[repeat % perm_sizes.length()]
                                     break
                                 }
@@ -86,7 +86,7 @@ export function test_regress(mutable t: &testing::T) {
                                 x = big as integer
                             }
                             reflect::UINT => {
-                                if m.name == "Uint" {
+                                if m.name == "uint" {
                                     repeat += 1
                                     continue
                                 }
@@ -123,16 +123,16 @@ export function test_regress(mutable t: &testing::T) {
                     }
                     let mutable out: any = nil
                     out = mv.call(args)[0].interface()
-                    if m.name == "Int" or m.name == "IntN" {
+                    if m.name == "int" or m.name == "int_n" {
                         out = assert_as<integer>(out) as int64
                     }
-                    if m.name == "Uint" or m.name == "UintN" {
+                    if m.name == "uint" or m.name == "uint_n" {
                         out = assert_as<uint>(out) as uint64
                     }
                     if *update {
                         let mutable val: string = ""
                         let big = (1 << 60) as int64
-                        if big as integer as int64 != big and (m.name == "Int" or m.name == "IntN" or m.name == "Uint" or m.name == "UintN") {
+                        if big as integer as int64 != big and (m.name == "int" or m.name == "int_n" or m.name == "uint" or m.name == "uint_n") {
                             val = "truncated"
                         } else if reflect::type_of(out).kind() == reflect::SLICE {
                             val = fmt::sprintf("%#v", out)
@@ -144,10 +144,10 @@ export function test_regress(mutable t: &testing::T) {
                         t.errorf("r.%s(%s) = %v, missing golden value", m.name, argstr, out)
                     } else {
                         let mutable want = regress_golden[p]
-                        if m.name == "Int" {
+                        if m.name == "int" {
                             want = (((assert_as<int64>(want) as uint) << 1) >> 1) as integer as int64
                         }
-                        if m.name == "Uint" {
+                        if m.name == "uint" {
                             want = assert_as<uint64>(want) as uint as uint64
                         }
                         if not reflect::deep_equal(out, want) {
@@ -186,8 +186,8 @@ export function test_update_example(mutable t: &testing::T) {
         os::stdout = old_stdout
         w.close()
     }() }
-    let mutable out: [byte] = nil
-    (out, err) = io::read_all(r)
+    let (out, _re_0_1) = io::read_all(r)
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -297,31 +297,32 @@ let regress_golden: [any] = [
     0.22248301107582735 as float, (-1.83630520614272) as float, 0.7259521217919809 as float,
     0.8806882871913041 as float, (-1.5022903484270484) as float, 0.5972577266810571 as float,
     1.5631937339973658 as float, (-0.3841235370075905) as float,
-    (-0.2967295854430667) as float, nil as [integer], ([integer]) { 0 },
+    (-0.2967295854430667) as float, ([integer])::with_length(0), ([integer]) { 0 },
     ([integer]) { 1, 4, 2, 0, 3 }, ([integer]) { 4, 3, 6, 1, 5, 2, 7, 0 },
     ([integer]) { 6, 5, 1, 8, 7, 2, 0, 3, 4 }, ([integer]) { 9, 4, 2, 5, 6, 8, 1, 7, 0, 3 },
-    ([integer]) { 5, 9, 3, 1, 4, 2, 10, 7, 15, 11, 0, 14, 13, 8, 6, 12 }, nil as [integer],
-    ([integer]) { 0 }, ([integer]) { 4, 2, 1, 3, 0 }, ([integer]) { 0, 2, 3, 1, 5, 4, 6, 7 },
-    ([integer]) { 2, 0, 8, 3, 4, 7, 6, 5, 1 }, ([integer]) { 0, 6, 5, 3, 8, 4, 1, 2, 9, 7 },
-    ([integer]) { 9, 14, 4, 11, 13, 8, 0, 6, 2, 12, 3, 7, 1, 10, 5, 15 }, nil as [integer],
-    ([integer]) { 0 }, ([integer]) { 2, 4, 0, 3, 1 }, ([integer]) { 3, 2, 1, 0, 7, 5, 4, 6 },
-    ([integer]) { 1, 3, 4, 5, 0, 2, 7, 8, 6 }, ([integer]) { 1, 8, 4, 7, 2, 6, 5, 9, 0, 3 },
-    14192431797130687760 as uint64, 11371241257079532652 as uint64,
-    14470142590855381128 as uint64, 14694613213362438554 as uint64,
-    4321634407747778896 as uint64, 760102831717374652 as uint64, 9221744211007427193 as uint64,
-    8289669384274456462 as uint64, 2449715415482412441 as uint64,
-    3389241988064777392 as uint64, 12210202232702069999 as uint64,
-    8204908297817606218 as uint64, 17358349022401942459 as uint64,
-    2240328155279531677 as uint64, 7311121042813227358 as uint64,
-    14454429957748299131 as uint64, 13481244625344276711 as uint64,
-    9381769212557126946 as uint64, 1350674201389090105 as uint64,
-    6093522341581845358 as uint64, 3304433030 as uint32, 2647573421 as uint32,
-    3369092613 as uint32, 3421356252 as uint32, 1006208920 as uint32, 176975231 as uint32,
-    2147104640 as uint32, 1930089058 as uint32, 570368816 as uint32, 789119393 as uint32,
-    2842909244 as uint32, 1910354080 as uint32, 4041555575 as uint32, 521617046 as uint32,
-    1702253018 as uint32, 3365434230 as uint32, 3138846863 as uint32, 2184363364 as uint32,
-    314478343 as uint32, 1418758728 as uint32, 0 as uint32, 6 as uint32, 8 as uint32,
-    704922 as uint32, 245656 as uint32, 41205257 as uint32, 43831929 as uint32,
+    ([integer]) { 5, 9, 3, 1, 4, 2, 10, 7, 15, 11, 0, 14, 13, 8, 6, 12 },
+    ([integer])::with_length(0), ([integer]) { 0 }, ([integer]) { 4, 2, 1, 3, 0 },
+    ([integer]) { 0, 2, 3, 1, 5, 4, 6, 7 }, ([integer]) { 2, 0, 8, 3, 4, 7, 6, 5, 1 },
+    ([integer]) { 0, 6, 5, 3, 8, 4, 1, 2, 9, 7 },
+    ([integer]) { 9, 14, 4, 11, 13, 8, 0, 6, 2, 12, 3, 7, 1, 10, 5, 15 },
+    ([integer])::with_length(0), ([integer]) { 0 }, ([integer]) { 2, 4, 0, 3, 1 },
+    ([integer]) { 3, 2, 1, 0, 7, 5, 4, 6 }, ([integer]) { 1, 3, 4, 5, 0, 2, 7, 8, 6 },
+    ([integer]) { 1, 8, 4, 7, 2, 6, 5, 9, 0, 3 }, 14192431797130687760 as uint64,
+    11371241257079532652 as uint64, 14470142590855381128 as uint64,
+    14694613213362438554 as uint64, 4321634407747778896 as uint64,
+    760102831717374652 as uint64, 9221744211007427193 as uint64, 8289669384274456462 as uint64,
+    2449715415482412441 as uint64, 3389241988064777392 as uint64,
+    12210202232702069999 as uint64, 8204908297817606218 as uint64,
+    17358349022401942459 as uint64, 2240328155279531677 as uint64,
+    7311121042813227358 as uint64, 14454429957748299131 as uint64,
+    13481244625344276711 as uint64, 9381769212557126946 as uint64,
+    1350674201389090105 as uint64, 6093522341581845358 as uint64, 3304433030 as uint32,
+    2647573421 as uint32, 3369092613 as uint32, 3421356252 as uint32, 1006208920 as uint32,
+    176975231 as uint32, 2147104640 as uint32, 1930089058 as uint32, 570368816 as uint32,
+    789119393 as uint32, 2842909244 as uint32, 1910354080 as uint32, 4041555575 as uint32,
+    521617046 as uint32, 1702253018 as uint32, 3365434230 as uint32, 3138846863 as uint32,
+    2184363364 as uint32, 314478343 as uint32, 1418758728 as uint32, 0 as uint32, 6 as uint32,
+    8 as uint32, 704922 as uint32, 245656 as uint32, 41205257 as uint32, 43831929 as uint32,
     965044528 as uint32, 285184408 as uint32, 789119393 as uint32, 2842909244 as uint32,
     0 as uint32, 9 as uint32, 29 as uint32, 266590 as uint32, 821640 as uint32,
     730819735 as uint32, 522841378 as uint32, 157239171 as uint32, 709379364 as uint32,

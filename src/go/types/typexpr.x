@@ -191,8 +191,7 @@ function go_type_name(typ: Type) -> string {
 
 // Checker.typ_internal drives type checking of types.
 // Must only be called by declaredType or genericType.
-function (mutable check: &Checker).typ_internal(e0: ast::Expr, def: &TypeName) -> Type {
-    let t: Type = nil
+function (mutable check: &Checker).typ_internal(e0: ast::Expr, def: &TypeName) -> (mutable t: Type) {
     if check.conf.trace {
         check.trace(e0.pos(), "-- type %s", e0)
         check.indent += 1
@@ -346,8 +345,7 @@ function (mutable check: &Checker).typ_internal(e0: ast::Expr, def: &TypeName) -
     return typ_1
 }
 
-function (mutable check: &Checker).instantiated_type(mutable ix: &IndexedExpr) -> Type {
-    let res: Type = nil
+function (mutable check: &Checker).instantiated_type(mutable ix: &IndexedExpr) -> (mutable res: Type) {
     if check.conf.trace {
         check.trace(ix.pos(), "-- instantiating type %s with %s", ix.x, ix.indices)
         check.indent += 1

@@ -377,7 +377,7 @@ function (mutable s: &HandleState).append_attr(mutable a: Attr) -> boolean {
                         return false
                     }
                     if s.h.json {
-                        a.value = src.group()
+                        a.value = src.group_inner()
                     } else {
                         a.value = string_value(fmt::sprintf("%s:%d", src.file, src.line))
                     }

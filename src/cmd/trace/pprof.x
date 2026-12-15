@@ -32,8 +32,8 @@ function pprof_by_region(compute: ComputePprofFunc, t: &ParsedTrace) -> tracevie
         if err != nil {
             return (nil, err)
         }
-        let mutable g_to_intervals: {trace::GoID: [Interval]} = nil
-        (g_to_intervals, err) = pprof_matching_regions(filter, t)
+        let (g_to_intervals, _re_0_1) = pprof_matching_regions(filter, t)
+        err = _re_0_1
         if err != nil {
             return (nil, err)
         }

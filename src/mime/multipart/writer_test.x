@@ -51,8 +51,8 @@ export function test_writer(mutable t: &testing::T) {
             t.errorf("part 1: want form name %q, got %q", e, g)
         }
     }
-    let mutable slurp: [byte] = nil
-    (slurp, err) = io::read_all(part)
+    let (mutable slurp, _re_0_1) = io::read_all(part)
+    err = _re_0_1
     if err != nil {
         t.fatalf("part 1: ReadAll: %v", err)
     }
@@ -163,7 +163,7 @@ export function test_sorted_header(mutable t: &testing::T) {
             t.fatalf("Error setting mime boundary: %v", err)
         }
     }
-    let header = { "A": ["2"], "B": ["5", "7", "6"], "C": ["4"], "M": ["3"], "Z": ["1"] }
+    let header: textproto::MIMEHeader = { "A": ["2"], "B": ["5", "7", "6"], "C": ["4"], "M": ["3"], "Z": ["1"] }
     let (part, err) = w.create_part(header)
     if err != nil {
         t.fatalf("Unable to create part: %v", err)

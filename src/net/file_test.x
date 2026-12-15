@@ -99,8 +99,8 @@ export function test_file_conn(mutable t: &testing::T) {
                 }
                 t.fatal(err)
             }
-            let mutable c2: Conn = nil
-            (c2, err) = file_conn(f)
+            let (c2, _re_0_1) = file_conn(f)
+            err = _re_0_1
             {
                 let err = f.close()
                 if err != nil {
@@ -188,8 +188,8 @@ export function test_file_listener(mutable t: &testing::T) {
                 }
                 t.fatal(err)
             }
-            let mutable ln2: Listener = nil
-            (ln2, err) = file_listener(f)
+            let (ln2, _re_1_1) = file_listener(f)
+            err = _re_1_1
             {
                 let err = f.close()
                 if err != nil {
@@ -223,8 +223,8 @@ export function test_file_listener(mutable t: &testing::T) {
                 }
                 c.close()
             }() }
-            let mutable c: Conn = nil
-            (c, err) = ln2.accept()
+            let (c, _re_2_1) = ln2.accept()
+            err = _re_2_1
             if err != nil {
                 {
                     let perr = parse_accept_error(err)
@@ -294,8 +294,8 @@ export function test_file_packet_conn(mutable t: &testing::T) {
                 }
                 t.fatal(err)
             }
-            let mutable c2: PacketConn = nil
-            (c2, err) = file_packet_conn(f)
+            let (c2, _re_3_1) = file_packet_conn(f)
+            err = _re_3_1
             {
                 let err = f.close()
                 if err != nil {

@@ -11,12 +11,10 @@ import fmt
 import io
 import os
 import reflect
-import unsafe as _
 
-//x:linkname example_kind reflect.ExampleKind
 export function example_kind() {
-    for v in ["hi", 42, function() {
-    }] {
+    for v in (([any]) { "hi", 42, function() {
+    } }) {
         {
             let v = reflect::value_of(v)
             when v.kind() is {
@@ -34,7 +32,6 @@ export function example_kind() {
     }
 }
 
-//x:linkname example_make_func reflect.ExampleMakeFunc
 export function example_make_func() {
     let swap = function(in: [reflect::Value]) -> [reflect::Value] {
         return [in[1], in[0]]
@@ -52,10 +49,9 @@ export function example_make_func() {
     fmt::println(float_swap(2.72, 3.14))
 }
 
-//x:linkname example_struct_tag reflect.ExampleStructTag
 export function example_struct_tag() {
     struct S {
-        export f: string,
+        export f: string `species:"gopher" color:"blue"`,
     }
     let s = S {}
     let st = reflect::type_of(s)
@@ -63,11 +59,10 @@ export function example_struct_tag() {
     fmt::println(field.tag.get("color"), field.tag.get("species"))
 }
 
-//x:linkname example_struct_tag_lookup reflect.ExampleStructTag_Lookup
 export function example_struct_tag_lookup() {
     struct S {
-        export f0: string,
-        export f1: string,
+        export f0: string `alias:"field_0"`,
+        export f1: string `alias:""`,
         export f2: string,
     }
     let s = S {}
@@ -88,14 +83,12 @@ export function example_struct_tag_lookup() {
     }
 }
 
-//x:linkname example_type_of reflect.ExampleTypeOf
 export function example_type_of() {
     let writer_type = reflect::type_of(nil as &io::Writer).elem()
     let file_type = reflect::type_of(nil as &os::File)
     fmt::println(file_type.implements(writer_type))
 }
 
-//x:linkname example_struct_of reflect.ExampleStructOf
 export function example_struct_of() {
     let typ = reflect::struct_of([reflect::StructField { name: "Height", type: reflect::type_of(0 as float), tag: "json:\"height\"" }, reflect::StructField { name: "Age", type: reflect::type_of(0 as integer), tag: "json:\"age\"" }])
     let v = reflect::new(typ).elem()
@@ -121,7 +114,6 @@ export function example_struct_of() {
     fmt::printf("value: %+v\n", s)
 }
 
-//x:linkname example_value_field_by_index reflect.ExampleValue_FieldByIndex
 export function example_value_field_by_index() {
     // This example shows a case in which the name of a promoted field
     // is hidden by another field: FieldByName will not work, so
@@ -140,7 +132,6 @@ export function example_value_field_by_index() {
     fmt::println("embedded last name:", s)
 }
 
-//x:linkname example_value_field_by_name reflect.ExampleValue_FieldByName
 export function example_value_field_by_name() {
     struct User {
         first_name: string,
@@ -151,7 +142,6 @@ export function example_value_field_by_name() {
     fmt::println("Name:", s.field_by_name("firstName"))
 }
 
-//x:linkname example_value_fields reflect.ExampleValue_Fields
 export function example_value_fields() {
     struct Person {
         export name: string,
@@ -167,7 +157,6 @@ export function example_value_fields() {
     }
 }
 
-//x:linkname example_value_methods reflect.ExampleValue_Methods
 export function example_value_methods() {
     let r = bytes::new_reader("hello" as [byte])
     let v = reflect::value_of(r)

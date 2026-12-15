@@ -122,8 +122,8 @@ function new_parser(r: io::Reader, ver: version::Version) -> (&Parser, Error) {
             if err != nil {
                 return (nil, err)
             }
-            let mutable end: int64 = 0
-            (end, err) = seeker.seek(0, io::SEEK_END)
+            let (end, _re_0_1) = seeker.seek(0, io::SEEK_END)
+            err = _re_0_1
             if err != nil {
                 return (nil, err)
             }
@@ -580,8 +580,8 @@ function (mutable p: &Parser).read_raw_event(flags: uint, mutable ev: &RawEvent)
                 if ln > 1e6 {
                     return fmt::errorf("string has too large length %d", ln)
                 }
-                let mutable buf: [byte] = nil
-                (buf, err) = p.read_full(ln as integer)
+                let (buf, _re_1_1) = p.read_full(ln as integer)
+                err = _re_1_1
                 if err != nil {
                     return fmt::errorf("failed to read trace: %w", err)
                 }
@@ -611,8 +611,8 @@ function (mutable p: &Parser).read_raw_event(flags: uint, mutable ev: &RawEvent)
             } else {
                 pid32 = pid as int32
             }
-            let mutable v: uint64 = 0
-            (v, err) = p.read_val()
+            let (v, _re_2_1) = p.read_val()
+            err = _re_2_1
             if err != nil {
                 return err
             }
@@ -750,8 +750,8 @@ function (mutable p: &Parser).load_batch(pid: int32, mutable events: [Event]) ->
 
 function (mutable p: &Parser).read_str() -> (string, Error) {
     let mutable err: Error = nil
-    let mutable sz: uint64 = 0
-    (sz, err) = p.read_val()
+    let (sz, _re_3_1) = p.read_val()
+    err = _re_3_1
     if err != nil {
         return ("", err)
     }
@@ -761,8 +761,8 @@ function (mutable p: &Parser).read_str() -> (string, Error) {
     if sz > 1e6 {
         return ("", fmt::errorf("string is too large (len=%d)", sz))
     }
-    let mutable buf: [byte] = nil
-    (buf, err) = p.read_full(sz as integer)
+    let (buf, _re_4_1) = p.read_full(sz as integer)
+    err = _re_4_1
     if err != nil {
         return ("", fmt::errorf("failed to read trace: %w", err))
     }
@@ -1243,8 +1243,8 @@ function (mutable p: &Parser).read_val() -> (uint64, Error) {
 
 function read_val_from(buf: [byte]) -> (uint64, [byte], Error) {
     let mutable v: uint64 = 0
-    let mutable n: integer = 0
-    (v, n) = binary::uvarint(buf)
+    let (_re_5_0, n) = binary::uvarint(buf)
+    v = _re_5_0
     if n <= 0 {
         return (0, nil, err_malformed_varint)
     }
@@ -1389,7 +1389,7 @@ export let mutable event_descriptions = ([struct { export name: string, min_vers
     name: "None",
     min_version: 5,
     stack: false,
-    args: [],
+    args: ([string])::with_length(0),
     s_args: nil,
 }, struct { export name: string, min_version: version::Version, export stack: boolean, export args: [string], export s_args: [string] } {
     name: "Batch",
@@ -1425,7 +1425,7 @@ export let mutable event_descriptions = ([struct { export name: string, min_vers
     name: "ProcStop",
     min_version: 5,
     stack: false,
-    args: [],
+    args: ([string])::with_length(0),
     s_args: nil,
 }, struct { export name: string, min_version: version::Version, export stack: boolean, export args: [string], export s_args: [string] } {
     name: "GCStart",
@@ -1437,7 +1437,7 @@ export let mutable event_descriptions = ([struct { export name: string, min_vers
     name: "GCDone",
     min_version: 5,
     stack: false,
-    args: [],
+    args: ([string])::with_length(0),
     s_args: nil,
 }, struct { export name: string, min_version: version::Version, export stack: boolean, export args: [string], export s_args: [string] } {
     name: "GCSTWStart",
@@ -1449,13 +1449,13 @@ export let mutable event_descriptions = ([struct { export name: string, min_vers
     name: "GCSTWDone",
     min_version: 5,
     stack: false,
-    args: [],
+    args: ([string])::with_length(0),
     s_args: nil,
 }, struct { export name: string, min_version: version::Version, export stack: boolean, export args: [string], export s_args: [string] } {
     name: "GCSweepStart",
     min_version: 5,
     stack: true,
-    args: [],
+    args: ([string])::with_length(0),
     s_args: nil,
 }, struct { export name: string, min_version: version::Version, export stack: boolean, export args: [string], export s_args: [string] } {
     name: "GCSweepDone",
@@ -1479,37 +1479,37 @@ export let mutable event_descriptions = ([struct { export name: string, min_vers
     name: "GoEnd",
     min_version: 5,
     stack: false,
-    args: [],
+    args: ([string])::with_length(0),
     s_args: nil,
 }, struct { export name: string, min_version: version::Version, export stack: boolean, export args: [string], export s_args: [string] } {
     name: "GoStop",
     min_version: 5,
     stack: true,
-    args: [],
+    args: ([string])::with_length(0),
     s_args: nil,
 }, struct { export name: string, min_version: version::Version, export stack: boolean, export args: [string], export s_args: [string] } {
     name: "GoSched",
     min_version: 5,
     stack: true,
-    args: [],
+    args: ([string])::with_length(0),
     s_args: nil,
 }, struct { export name: string, min_version: version::Version, export stack: boolean, export args: [string], export s_args: [string] } {
     name: "GoPreempt",
     min_version: 5,
     stack: true,
-    args: [],
+    args: ([string])::with_length(0),
     s_args: nil,
 }, struct { export name: string, min_version: version::Version, export stack: boolean, export args: [string], export s_args: [string] } {
     name: "GoSleep",
     min_version: 5,
     stack: true,
-    args: [],
+    args: ([string])::with_length(0),
     s_args: nil,
 }, struct { export name: string, min_version: version::Version, export stack: boolean, export args: [string], export s_args: [string] } {
     name: "GoBlock",
     min_version: 5,
     stack: true,
-    args: [],
+    args: ([string])::with_length(0),
     s_args: nil,
 }, struct { export name: string, min_version: version::Version, export stack: boolean, export args: [string], export s_args: [string] } {
     name: "GoUnblock",
@@ -1521,43 +1521,43 @@ export let mutable event_descriptions = ([struct { export name: string, min_vers
     name: "GoBlockSend",
     min_version: 5,
     stack: true,
-    args: [],
+    args: ([string])::with_length(0),
     s_args: nil,
 }, struct { export name: string, min_version: version::Version, export stack: boolean, export args: [string], export s_args: [string] } {
     name: "GoBlockRecv",
     min_version: 5,
     stack: true,
-    args: [],
+    args: ([string])::with_length(0),
     s_args: nil,
 }, struct { export name: string, min_version: version::Version, export stack: boolean, export args: [string], export s_args: [string] } {
     name: "GoBlockSelect",
     min_version: 5,
     stack: true,
-    args: [],
+    args: ([string])::with_length(0),
     s_args: nil,
 }, struct { export name: string, min_version: version::Version, export stack: boolean, export args: [string], export s_args: [string] } {
     name: "GoBlockSync",
     min_version: 5,
     stack: true,
-    args: [],
+    args: ([string])::with_length(0),
     s_args: nil,
 }, struct { export name: string, min_version: version::Version, export stack: boolean, export args: [string], export s_args: [string] } {
     name: "GoBlockCond",
     min_version: 5,
     stack: true,
-    args: [],
+    args: ([string])::with_length(0),
     s_args: nil,
 }, struct { export name: string, min_version: version::Version, export stack: boolean, export args: [string], export s_args: [string] } {
     name: "GoBlockNet",
     min_version: 5,
     stack: true,
-    args: [],
+    args: ([string])::with_length(0),
     s_args: nil,
 }, struct { export name: string, min_version: version::Version, export stack: boolean, export args: [string], export s_args: [string] } {
     name: "GoSysCall",
     min_version: 5,
     stack: true,
-    args: [],
+    args: ([string])::with_length(0),
     s_args: nil,
 }, struct { export name: string, min_version: version::Version, export stack: boolean, export args: [string], export s_args: [string] } {
     name: "GoSysExit",
@@ -1569,7 +1569,7 @@ export let mutable event_descriptions = ([struct { export name: string, min_vers
     name: "GoSysBlock",
     min_version: 5,
     stack: false,
-    args: [],
+    args: ([string])::with_length(0),
     s_args: nil,
 }, struct { export name: string, min_version: version::Version, export stack: boolean, export args: [string], export s_args: [string] } {
     name: "GoWaiting",
@@ -1605,13 +1605,13 @@ export let mutable event_descriptions = ([struct { export name: string, min_vers
     name: "FutileWakeup",
     min_version: 5,
     stack: false,
-    args: [],
+    args: ([string])::with_length(0),
     s_args: nil,
 }, struct { export name: string, min_version: version::Version, export stack: boolean, export args: [string], export s_args: [string] } {
     name: "String",
     min_version: 7,
     stack: false,
-    args: [],
+    args: ([string])::with_length(0),
     s_args: nil,
 }, struct { export name: string, min_version: version::Version, export stack: boolean, export args: [string], export s_args: [string] } {
     name: "GoStartLocal",
@@ -1641,19 +1641,19 @@ export let mutable event_descriptions = ([struct { export name: string, min_vers
     name: "GoBlockGC",
     min_version: 8,
     stack: true,
-    args: [],
+    args: ([string])::with_length(0),
     s_args: nil,
 }, struct { export name: string, min_version: version::Version, export stack: boolean, export args: [string], export s_args: [string] } {
     name: "GCMarkAssistStart",
     min_version: 9,
     stack: true,
-    args: [],
+    args: ([string])::with_length(0),
     s_args: nil,
 }, struct { export name: string, min_version: version::Version, export stack: boolean, export args: [string], export s_args: [string] } {
     name: "GCMarkAssistDone",
     min_version: 9,
     stack: false,
-    args: [],
+    args: ([string])::with_length(0),
     s_args: nil,
 }, struct { export name: string, min_version: version::Version, export stack: boolean, export args: [string], export s_args: [string] } {
     name: "UserTaskCreate",

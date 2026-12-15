@@ -554,7 +554,7 @@ export struct BinaryExpr {
     mini_expr: MiniExpr,
     export x: Node,
     export y: Node,
-    export r_type: Node,
+    export r_type: Node `mknode:"-"`,
 }
 
 export function (self_recv: &BinaryExpr).bounded() -> boolean {
@@ -685,7 +685,7 @@ export struct CallExpr {
     export fun: Node,
     export args: Nodes,
     export defer_at: Node,
-    export r_type: Node,
+    export r_type: Node `mknode:"-"`,
     export keep_alive: [&Name],
     export is_ddd: boolean,
     export go_defer: boolean,
@@ -825,7 +825,7 @@ export function (mutable n: &CallExpr).set_op(op: Op) {
 // A ClosureExpr is a function literal expression.
 export struct ClosureExpr {
     mini_expr: MiniExpr,
-    export func: &Func,
+    export func: &Func `mknode:"-"`,
     export prealloc: &Name,
     export is_go_wrap: boolean,
 }
@@ -939,7 +939,7 @@ function (self_recv: &ClosureExpr).no(name: string) -> string {
 export struct CompLitExpr {
     mini_expr: MiniExpr,
     export list: Nodes,
-    export r_type: Node,
+    export r_type: Node `mknode:"-"`,
     export prealloc: &Name,
     export len: int64,
 }
@@ -1082,10 +1082,10 @@ export function (mutable n: &CompLitExpr).set_op(op: Op) {
 export struct ConvExpr {
     mini_expr: MiniExpr,
     export x: Node,
-    export type_word: Node,
-    export src_r_type: Node,
-    export elem_r_type: Node,
-    export elem_elem_r_type: Node,
+    export type_word: Node `mknode:"-"`,
+    export src_r_type: Node `mknode:"-"`,
+    export elem_r_type: Node `mknode:"-"`,
+    export elem_elem_r_type: Node `mknode:"-"`,
 }
 
 export function (self_recv: &ConvExpr).bounded() -> boolean {
@@ -1232,7 +1232,7 @@ export struct IndexExpr {
     mini_expr: MiniExpr,
     export x: Node,
     export index: Node,
-    export r_type: Node,
+    export r_type: Node `mknode:"-"`,
     export assigned: boolean,
 }
 
@@ -1870,7 +1870,7 @@ export function (mutable n: &LogicalExpr).set_op(op: Op) {
 // but *not* OMAKE (that's a pre-typechecking CallExpr).
 export struct MakeExpr {
     mini_expr: MiniExpr,
-    export r_type: Node,
+    export r_type: Node `mknode:"-"`,
     export len: Node,
     export cap: Node,
 }
@@ -3170,7 +3170,7 @@ export function (mutable n: &StarExpr).set_implicit(b: boolean) {
 export struct TypeAssertExpr {
     mini_expr: MiniExpr,
     export x: Node,
-    export i_tab: Node,
+    export i_tab: Node `mknode:"-"`,
     export descriptor: &obj::LSym,
     export use_nil_panic: boolean,
 }

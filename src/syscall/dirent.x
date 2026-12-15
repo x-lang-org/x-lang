@@ -81,8 +81,8 @@ export function parse_dirent(mutable buf: [byte], mutable max: integer, mutable 
         }
         let rec = buf[..<reclen]
         buf = buf[reclen..]
-        let mutable ino: uint64 = 0
-        (ino, ok) = dirent_ino(rec)
+        let (ino, _re_0_1) = dirent_ino(rec)
+        ok = _re_0_1
         if not ok {
             break
         }
@@ -90,8 +90,8 @@ export function parse_dirent(mutable buf: [byte], mutable max: integer, mutable 
             continue
         }
         const NAMOFF = unsafe::offsetof(Dirent {}.name) as uint64
-        let mutable namlen: uint64 = 0
-        (namlen, ok) = dirent_namlen(rec)
+        let (namlen, _re_1_1) = dirent_namlen(rec)
+        ok = _re_1_1
         if not ok or NAMOFF + namlen > rec.length() as uint64 {
             break
         }

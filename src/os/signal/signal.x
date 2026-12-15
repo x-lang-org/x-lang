@@ -259,8 +259,8 @@ function process(sig: os::Signal) {
 // signals no longer need to be diverted to the context.
 export function notify_context(parent: context::Context, signals: [os::Signal]...) -> (context::Context, context::CancelFunc) {
     let mutable ctx: context::Context = nil
-    let mutable cancel: context::CancelCauseFunc = nil
-    (ctx, cancel) = context::with_cancel_cause(parent)
+    let (_re_0_0, cancel) = context::with_cancel_cause(parent)
+    ctx = _re_0_0
     let mutable c = &SignalCtx { context: ctx, cancel: cancel, signals: signals }
     c.ch = Channel<os::Signal>::new(1)
     notify(c.ch, c.signals...)

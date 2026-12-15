@@ -84,8 +84,8 @@ export function test_symbol_too_large(mutable t: &testing::T) {
     }
     let obj = filepath::join(tmpdir, "p.o")
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "tool", "compile", "-p=p", "-o", obj, src)
-    let mutable out: [byte] = nil
-    (out, err) = cmd.combined_output()
+    let (out, _re_0_1) = cmd.combined_output()
+    err = _re_0_1
     if err == nil {
         t.fatalf("did not fail\noutput: %s", out)
     }
@@ -105,8 +105,8 @@ export function test_no_ref_name(mutable t: &testing::T) {
     }
     let exe = filepath::join(tmpdir, "x.exe")
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "build", "-gcflags=fmt=-d=norefname", "-o", exe, src)
-    let mutable out: [byte] = nil
-    (out, err) = cmd.combined_output()
+    let (out, _re_1_1) = cmd.combined_output()
+    err = _re_1_1
     if err != nil {
         t.fatalf("build failed: %v, output:\n%s", err, out)
     }

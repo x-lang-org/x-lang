@@ -49,7 +49,7 @@ export function (pos: CasePos).string() -> string {
 // One of each JSON kind.
 let stream_test: [any] = [
     0.1, "hello", nil, true, false, ([any]) { "a", "b", "c" },
-    { "K": "Kelvin", "ß": "long s" }, 3.14
+    ({string: any}) { "K": "Kelvin", "ß": "long s" }, 3.14
 ]
 
 let stream_encoded = "0.1\n\"hello\"\nnull\ntrue\nfalse\n[\"a\",\"b\",\"c\"]\n{\"ß\":\"long s\",\"K\":\"Kelvin\"}\n3.14\n"
@@ -159,9 +159,9 @@ export function (s: &StrPtrMarshaler).marshal_json() -> ([byte], Error) {
 export function test_encoder_set_escape_html(mutable t: &testing::T) {
     let c: C = any::zero()
     let ct: CText = any::zero()
-    let tag_struct = struct { export valid: integer, export invalid: integer } {}
+    let tag_struct: struct { export valid: integer `json:"<>&#! "`, export invalid: integer `json:"\\"` } = struct { export valid: integer "json:\"<>&#! \"", export invalid: integer "json:\"\\\\\"" } {}
     let marshaler_struct = &struct { export non_ptr: StrMarshaler, export ptr: StrPtrMarshaler } { non_ptr: "\"<str>\"", ptr: "\"<str>\"" }
-    let string_option = struct { export bar: string } { bar: "<html>foobar</html>" }
+    let string_option = struct { export bar: string `json:"bar,string"` } { bar: "<html>foobar</html>" }
     let tests: [struct { export case_name: CaseName, v: any, want_escape: string, want: string }] = [struct { export case_name: CaseName, v: any, want_escape: string, want: string } {
         case_name: name("c"),
         v: c,
@@ -272,8 +272,8 @@ export function test_decoder_buffered(mutable t: &testing::T) {
     if m.name != "Gopher" {
         t.errorf("Name = %s, want Gopher", m.name)
     }
-    let mutable rest: [byte] = nil
-    (rest, err) = io::read_all(d.buffered())
+    let (rest, _re_0_1) = io::read_all(d.buffered())
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -314,8 +314,8 @@ export function test_raw_message(mutable t: &testing::T) {
     if data.id as [byte] as string != RAW {
         t.fatalf("Unmarshal:\n\tgot:  %s\n\twant: %s", data.id as [byte], RAW)
     }
-    let mutable got: any = any::zero()
-    (got, err) = marshal(&data)
+    let (got, _re_1_1) = marshal(&data)
+    err = _re_1_1
     if err != nil {
         t.fatalf("Marshal error: %v", err)
     }
@@ -341,8 +341,8 @@ export function test_null_raw_message(mutable t: &testing::T) {
     if data.id_ptr != nil {
         t.fatalf("pointer mismatch: got non-nil, want nil")
     }
-    let mutable got: any = any::zero()
-    (got, err) = marshal(&data)
+    let (got, _re_2_1) = marshal(&data)
+    err = _re_2_1
     if err != nil {
         t.fatalf("Marshal error: %v", err)
     }
@@ -378,7 +378,10 @@ export function test_decode_in_stream(mutable t: &testing::T) {
     let tests: [struct { export case_name: CaseName, json: string, exp_tokens: [any] }] = [struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: "10", exp_tokens: [10 as float] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: " [10] ", exp_tokens: [delim('['), 10 as float, delim(']')] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: " [false,10,\"b\"] ", exp_tokens: [delim('['), false, 10 as float, "b", delim(']')] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: "{ \"a\": 1 }", exp_tokens: [delim('{'), "a", 1 as float, delim('}')] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: "{\"a\": 1, \"b\":\"3\"}", exp_tokens: [delim('{'), "a", 1 as float, "b", "3", delim('}')] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: " [{\"a\": 1},{\"a\": 2}] ", exp_tokens: [
         delim('['), delim('{'), "a", 1 as float, delim('}'), delim('{'), "a", 2 as float,
         delim('}'), delim(']')
-    ] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: "{\"obj\": {\"a\": 1}}", exp_tokens: [delim('{'), "obj", delim('{'), "a", 1 as float, delim('}'), delim('}')] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: "{\"obj\": [{\"a\": 1}]}", exp_tokens: [delim('{'), "obj", delim('['), delim('{'), "a", 1 as float, delim('}'), delim(']'), delim('}')] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: "{ \"a\": 1 }", exp_tokens: [delim('{'), "a", DecodeThis { v: 1 as float }, delim('}')] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: " [ { \"a\" : 1 } ] ", exp_tokens: [delim('['), DecodeThis { v: { "a": 1 as float } }, delim(']')] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: " [{\"a\": 1},{\"a\": 2}] ", exp_tokens: [delim('['), DecodeThis { v: { "a": 1 as float } }, DecodeThis { v: { "a": 2 as float } }, delim(']')] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: "{ \"obj\" : [ { \"a\" : 1 } ] }", exp_tokens: [delim('{'), "obj", delim('['), DecodeThis { v: { "a": 1 as float } }, delim(']'), delim('}')] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: "{\"obj\": {\"a\": 1}}", exp_tokens: [delim('{'), "obj", DecodeThis { v: { "a": 1 as float } }, delim('}')] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: "{\"obj\": [{\"a\": 1}]}", exp_tokens: [delim('{'), "obj", DecodeThis { v: ([any]) { { "a": 1 as float } } }, delim('}')] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: " [{\"a\": 1} {\"a\": 2}] ", exp_tokens: [delim('['), DecodeThis { v: { "a": 1 as float } }, DecodeThis { v: &SyntaxError { "expected comma after array element", len64(" [{\"a\": 1} ") } }] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: "{ \"" + strings::repeat("a", 513) + "\" 1 }", exp_tokens: [delim('{'), strings::repeat("a", 513), DecodeThis { v: &SyntaxError { "expected colon after object key", len64("{ \"") + 513 + len64("\" ") } }] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: "{ \"\\a\" }", exp_tokens: [delim('{'), &SyntaxError { "invalid character 'a' in string escape code", len64("{ \"") }] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: " \\a", exp_tokens: [&SyntaxError { "invalid character '\\\\' looking for beginning of value", len64(" ") }] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: ",", exp_tokens: [&SyntaxError { "invalid character ',' looking for beginning of value", 0 }] }]
+    ] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: "{\"obj\": {\"a\": 1}}", exp_tokens: [delim('{'), "obj", delim('{'), "a", 1 as float, delim('}'), delim('}')] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: "{\"obj\": [{\"a\": 1}]}", exp_tokens: [delim('{'), "obj", delim('['), delim('{'), "a", 1 as float, delim('}'), delim(']'), delim('}')] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: "{ \"a\": 1 }", exp_tokens: [delim('{'), "a", DecodeThis { v: 1 as float }, delim('}')] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: " [ { \"a\" : 1 } ] ", exp_tokens: [delim('['), DecodeThis { v: ({string: any}) { "a": 1 as float } }, delim(']')] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: " [{\"a\": 1},{\"a\": 2}] ", exp_tokens: [delim('['), DecodeThis { v: ({string: any}) { "a": 1 as float } }, DecodeThis { v: ({string: any}) { "a": 2 as float } }, delim(']')] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: "{ \"obj\" : [ { \"a\" : 1 } ] }", exp_tokens: [
+        delim('{'), "obj", delim('['), DecodeThis { v: ({string: any}) { "a": 1 as float } },
+        delim(']'), delim('}')
+    ] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: "{\"obj\": {\"a\": 1}}", exp_tokens: [delim('{'), "obj", DecodeThis { v: ({string: any}) { "a": 1 as float } }, delim('}')] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: "{\"obj\": [{\"a\": 1}]}", exp_tokens: [delim('{'), "obj", DecodeThis { v: ([any]) { ({string: any}) { "a": 1 as float } } }, delim('}')] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: " [{\"a\": 1} {\"a\": 2}] ", exp_tokens: [delim('['), DecodeThis { v: ({string: any}) { "a": 1 as float } }, DecodeThis { v: &SyntaxError { "expected comma after array element", len64(" [{\"a\": 1} ") } }] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: "{ \"" + strings::repeat("a", 513) + "\" 1 }", exp_tokens: [delim('{'), strings::repeat("a", 513), DecodeThis { v: &SyntaxError { "expected colon after object key", len64("{ \"") + 513 + len64("\" ") } }] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: "{ \"\\a\" }", exp_tokens: [delim('{'), &SyntaxError { "invalid character 'a' in string escape code", len64("{ \"") }] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: " \\a", exp_tokens: [&SyntaxError { "invalid character '\\\\' looking for beginning of value", len64(" ") }] }, struct { export case_name: CaseName, json: string, exp_tokens: [any] } { case_name: name(""), json: ",", exp_tokens: [&SyntaxError { "invalid character ',' looking for beginning of value", 0 }] }]
     for tt in tests {
         t.run(tt.case_name.name, function(mutable t: &testing::T) {
             let dec = new_decoder(strings::new_reader(tt.json))

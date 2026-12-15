@@ -38,7 +38,7 @@ export function test_fortran(mutable t: &testing::T) {
             }
         }
         let lib_name = "libgfortran." + lib_ext
-        let (b, err) = exec::command(fc, ["-print-file-name=" + lib_name].extend(fc_extra)...).combined_output()
+        let (b, err) = exec::command(fc, ([string]) { "-print-file-name=" + lib_name }.extend(fc_extra)...).combined_output()
         if err != nil {
             t.fatalf("error invoking %s: %s", fc, err)
         }
@@ -55,7 +55,7 @@ export function test_fortran(mutable t: &testing::T) {
         t.logf("CGO_LDFLAGS=%s", cgo_ld_flags)
         os::setenv("CGO_LDFLAGS", cgo_ld_flags)
     }
-    let fc_args = ["testdata/helloworld/helloworld.f90", "-o", "/dev/null"].extend(fc_extra)
+    let fc_args = ([string]) { "testdata/helloworld/helloworld.f90", "-o", "/dev/null" }.extend(fc_extra)
     t.logf("%s %s", fc, fc_args)
     {
         let err = exec::command(fc, fc_args...).run()

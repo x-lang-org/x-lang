@@ -92,16 +92,16 @@ function get_page_size() -> uintptr {
 function osinit() {
     asmcgocall(abi::func_pcabi0(miniterrno) as unsafe::Pointer, (&libc_errno) as unsafe::Pointer)
     num_cpu_startup = get_cpu_count()
-    if phys_page_size == 0 {
-        phys_page_size = get_page_size()
+    if phys_page_size_inner == 0 {
+        phys_page_size_inner = get_page_size()
     }
 }
 
-extern function tstart_sysvicall(newm: &M) -> uint32
+extern function tstart_sysvicall(newm: &M_inner) -> uint32
 
 // May run with m.p==nil, so write barriers are not allowed.
 //x:nowritebarrier
-function newosproc(mutable mp: &M) {
+function newosproc(mutable mp: &M_inner) {
     let mutable attr = Pthreadattr {}
     let mutable oset = Sigset {}
     let mutable tid: Pthread = 0
@@ -144,8 +144,8 @@ let mutable urandom_dev = "/dev/urandom\x00" as [byte]
 //x:linkname read_random runtime.readRandom
 //x:nosplit
 function read_random(mutable r: [byte]) -> integer {
-    let fd = open(&urandom_dev[0], 0, 0)
-    let n = read(fd, (&r[0]) as unsafe::Pointer, r.length() as int32)
+    let fd = open_inner(&urandom_dev[0], 0, 0)
+    let n = read_inner(fd, (&r[0]) as unsafe::Pointer, r.length() as int32)
     closefd(fd)
     return n as integer
 }
@@ -156,7 +156,7 @@ function goenvs() {
 
 // Called to initialize a new m (including the bootstrap m).
 // Called on the parent thread (main thread in case of bootstrap), can allocate memory.
-function mpreinit(mutable mp: &M) {
+function mpreinit(mutable mp: &M_inner) {
     mp.gsignal = malg(32 * 1024)
     mp.gsignal.m = mp
 }
@@ -168,20 +168,20 @@ extern function miniterrno()
 function minit() {
     asmcgocall(abi::func_pcabi0(miniterrno) as unsafe::Pointer, (&libc_errno) as unsafe::Pointer)
     minit_signals()
-    getg().m.procid = pthread_self() as uint64
+    getg_inner().m.procid = pthread_self() as uint64
 }
 
 // Called from dropm to undo the effect of an minit.
 function unminit() {
     unminit_signals()
-    getg().m.procid = 0
+    getg_inner().m.procid = 0
 }
 
 // Called from mexit, but not from dropm, to undo the effect of thread-owned
 // resources in minit, semacreate, or elsewhere. Do not take locks after calling this.
 // This always runs without a P, so //go:nowritebarrierrec is required.
 //x:nowritebarrierrec
-function mdestroy(mp: &M) {
+function mdestroy(mp: &M_inner) {
 }
 
 extern function sigtramp()
@@ -252,12 +252,12 @@ function set_thread_cpu_profiler(hz: int32) {
 
 //x:linkname valid_sigprof runtime.validSIGPROF
 //x:nosplit
-function valid_sigprof(mp: &M, c: &Sigctxt) -> boolean {
+function valid_sigprof(mp: &M_inner, c: &Sigctxt) -> boolean {
     return true
 }
 
 //x:nosplit
-function semacreate(mutable mp: &M) {
+function semacreate(mutable mp: &M_inner) {
     if mp.m_os.waitsema != 0 {
         return
     }
@@ -277,7 +277,7 @@ function semacreate(mutable mp: &M) {
 
 //x:nosplit
 function semasleep(ns: int64) -> int32 {
-    let mutable mp = getg().m
+    let mutable mp = getg_inner().m
     if ns >= 0 {
         mp.m_os.ts.tv_sec = ns / 1000000000
         mp.m_os.ts.tv_nsec = ns % 1000000000
@@ -315,7 +315,7 @@ function semasleep(ns: int64) -> int32 {
 }
 
 //x:nosplit
-function semawakeup(mp: &M) {
+function semawakeup(mp: &M_inner) {
     if sem_post(mp.m_os.waitsema as unsafe::Pointer as &Semt) != 0 {
         throw("sem_post")
     }
@@ -341,8 +341,9 @@ function madvise(addr: unsafe::Pointer, n: uintptr, flags: int32) {
     sysvicall3(&libc_madvise, addr as uintptr, n as uintptr, flags as uintptr)
 }
 
+//x:linkname mmap_inner runtime.mmap
 //x:nosplit
-function mmap(addr: unsafe::Pointer, n: uintptr, prot: int32, flags: int32, fd: int32, off: uint32) -> (unsafe::Pointer, integer) {
+function mmap_inner(addr: unsafe::Pointer, n: uintptr, prot: int32, flags: int32, fd: int32, off: uint32) -> (unsafe::Pointer, integer) {
     let (p, err) = do_mmap(addr as uintptr, n, prot as uintptr, flags as uintptr, fd as uintptr, off as uintptr)
     if p == ~(0 as uintptr) {
         return (nil, err as integer)
@@ -362,8 +363,9 @@ function do_mmap(mutable addr: uintptr, n: uintptr, prot: uintptr, flags: uintpt
     return (libcall.r1, libcall.err)
 }
 
+//x:linkname munmap_inner runtime.munmap
 //x:nosplit
-function munmap(addr: unsafe::Pointer, n: uintptr) {
+function munmap_inner(addr: unsafe::Pointer, n: uintptr) {
     sysvicall2(&libc_munmap, addr as uintptr, n as uintptr)
 }
 
@@ -378,8 +380,9 @@ function nanotime1() -> int64 {
     return ts.tv_sec * 1e9 + ts.tv_nsec
 }
 
+//x:linkname open_inner runtime.open
 //x:nosplit
-function open(path: &byte, mode: int32, perm: int32) -> int32 {
+function open_inner(path: &byte, mode: int32, perm: int32) -> int32 {
     return sysvicall3(&libc_open, path as unsafe::Pointer as uintptr, mode as uintptr, perm as uintptr) as int32
 }
 
@@ -412,7 +415,7 @@ function pthread_self() -> Pthread {
 }
 
 //x:linkname signal_m runtime.signalM
-function signal_m(mp: &M, sig: integer) {
+function signal_m(mp: &M_inner, sig: integer) {
     sysvicall2(&libc_pthread_kill, mp.procid as Pthread as uintptr, sig as uintptr)
 }
 
@@ -427,8 +430,9 @@ function raiseproc(sig: uint32) {
     sysvicall2(&libc_kill, pid, sig as uintptr)
 }
 
+//x:linkname read_inner runtime.read
 //x:nosplit
-function read(fd: int32, buf: unsafe::Pointer, nbyte: int32) -> int32 {
+function read_inner(fd: int32, buf: unsafe::Pointer, nbyte: int32) -> int32 {
     let (r1, err) = sysvicall3_err(&libc_read, fd as uintptr, buf as uintptr, nbyte as uintptr)
     {
         let c = r1 as int32
@@ -492,8 +496,9 @@ function usleep_no_g(µs: uint32) {
     usleep1(µs)
 }
 
+//x:linkname usleep_inner runtime.usleep
 //x:nosplit
-function usleep(µs: uint32) {
+function usleep_inner(µs: uint32) {
     usleep1(µs)
 }
 
@@ -523,7 +528,7 @@ function pipe2(flags: int32) -> (int32, int32, int32) {
 }
 
 //x:nosplit
-function fcntl(fd: int32, cmd: int32, arg: int32) -> (int32, int32) {
+function fcntl_inner(fd: int32, cmd: int32, arg: int32) -> (int32, int32) {
     let (r1, err) = sysvicall3_err(&libc_fcntl, fd as uintptr, cmd as uintptr, arg as uintptr)
     return (r1 as int32, err as int32)
 }
@@ -569,7 +574,7 @@ function sysauxv(auxv: [uintptr]) -> integer {
             let val = auxv[i + 1]
             when tag is {
                 AT_PAGESZ => {
-                    phys_page_size = val
+                    phys_page_size_inner = val
                 }
                 AT_SUN_EXECNAME => {
                     executable_path = gostringnocopy(val as unsafe::Pointer as &byte)

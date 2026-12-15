@@ -67,8 +67,8 @@ export function import_item(fset: &token::FileSet, packages: {string: &types::Pa
     }
     defer rc.close()
     let buf = bufio::new_reader(rc)
-    let mutable data: [byte] = nil
-    (data, err) = exportdata::read_unified(buf)
+    let (data, _re_0_1) = exportdata::read_unified(buf)
+    err = _re_0_1
     if err != nil {
         err = fmt::errorf("import %q: %v", path, err)
         return (pkg, err)

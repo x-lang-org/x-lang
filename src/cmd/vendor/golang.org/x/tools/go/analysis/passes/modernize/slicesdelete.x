@@ -66,16 +66,7 @@ function slicesdelete(pass: &analysis::Pass) -> (any, Error) {
             pos: call.pos(),
             end: call.end(),
             message: "Replace append with slices.Delete",
-            suggested_fixes: [analysis::SuggestedFix { message: "Replace append with slices.Delete", text_edits: edits.extend([
-                analysis::TextEdit { pos: call.fun.pos(), end: call.fun.end(), new_text: (prefix + "Delete") as [byte] },
-                analysis::TextEdit { pos: call.ellipsis, end: call.ellipsis + ("...".length() as token::Pos) },
-                analysis::TextEdit { pos: slice2.x.pos(), end: slice2.x.end() },
-                analysis::TextEdit { pos: slice1.x.end(), new_text: ", " as [byte] },
-                analysis::TextEdit { pos: slice1.lbrack, end: slice1.high.pos() },
-                analysis::TextEdit { pos: slice1.rbrack, end: slice1.rbrack + 1 },
-                analysis::TextEdit { pos: slice2.lbrack, end: slice2.lbrack + 1 },
-                analysis::TextEdit { pos: slice2.low.end(), end: slice2.rbrack + 1 }
-            ]) }],
+            suggested_fixes: [analysis::SuggestedFix { message: "Replace append with slices.Delete", text_edits: edits.extend(([analysis::TextEdit]) { analysis::TextEdit { pos: call.fun.pos(), end: call.fun.end(), new_text: (prefix + "Delete") as [byte] }, analysis::TextEdit { pos: call.ellipsis, end: call.ellipsis + ("...".length() as token::Pos) }, analysis::TextEdit { pos: slice2.x.pos(), end: slice2.x.end() }, analysis::TextEdit { pos: slice1.x.end(), new_text: ", " as [byte] }, analysis::TextEdit { pos: slice1.lbrack, end: slice1.high.pos() }, analysis::TextEdit { pos: slice1.rbrack, end: slice1.rbrack + 1 }, analysis::TextEdit { pos: slice2.lbrack, end: slice2.lbrack + 1 }, analysis::TextEdit { pos: slice2.low.end(), end: slice2.rbrack + 1 } }) }],
         })
     }
     for cur_file in files_using_go_version(pass, versions::GO1_21) {
@@ -121,9 +112,9 @@ function increasing_slice_indices(info: &types::Info, a: ast::Expr, b: ast::Expr
     if ak != nil or bk != nil {
         return ak != nil and bk != nil and constant::compare(ak, token::LSS, bk)
     }
-    let mutable ai: ast::Expr = nil
-    (ai, ak) = split(a)
-    let mutable bi: ast::Expr = nil
-    (bi, bk) = split(b)
+    let (ai, _re_0_1) = split(a)
+    ak = _re_0_1
+    let (bi, _re_1_1) = split(b)
+    bk = _re_1_1
     return astutil::equal_syntax(ai, bi) and constant::compare(ak, token::LSS, bk)
 }

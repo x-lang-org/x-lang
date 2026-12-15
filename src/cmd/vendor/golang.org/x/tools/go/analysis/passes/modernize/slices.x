@@ -94,7 +94,7 @@ function appendclipped(pass: &analysis::Pass) -> (any, Error) {
                 pos: call.pos(),
                 end: call.end(),
                 message: message,
-                suggested_fixes: [analysis::SuggestedFix { message: message, text_edits: import_edits.extend([analysis::TextEdit { pos: call.pos(), end: call.end(), new_text: fmt::appendf(nil, "%sClone(%s)", prefix, astutil::format(pass.fset, s)) }]) }],
+                suggested_fixes: [analysis::SuggestedFix { message: message, text_edits: import_edits.extend(([analysis::TextEdit]) { analysis::TextEdit { pos: call.pos(), end: call.end(), new_text: fmt::appendf(nil, "%sClone(%s)", prefix, astutil::format(pass.fset, s)) } }) }],
             })
             return
         }
@@ -103,7 +103,7 @@ function appendclipped(pass: &analysis::Pass) -> (any, Error) {
             pos: call.pos(),
             end: call.end(),
             message: "Replace append with slices.Concat",
-            suggested_fixes: [analysis::SuggestedFix { message: "Replace append with slices.Concat", text_edits: import_edits.extend([analysis::TextEdit { pos: call.pos(), end: call.end(), new_text: fmt::appendf(nil, "%sConcat(%s)", prefix, format_exprs(pass.fset, slice_args)) }]) }],
+            suggested_fixes: [analysis::SuggestedFix { message: "Replace append with slices.Concat", text_edits: import_edits.extend(([analysis::TextEdit]) { analysis::TextEdit { pos: call.pos(), end: call.end(), new_text: fmt::appendf(nil, "%sConcat(%s)", prefix, format_exprs(pass.fset, slice_args)) } }) }],
         })
     }
     let mutable skip = ({&ast::CallExpr: boolean})::new()

@@ -134,8 +134,7 @@ function tc_arith(n: ir::Node, op: ir::Op, mutable l: ir::Node, mutable r: ir::N
 
 // The result of tcCompLit MUST be assigned back to n, e.g.
 // n.Left = tcCompLit(n.Left)
-function tc_comp_lit(mutable n: &ir::CompLitExpr) -> ir::Node {
-    let mutable res: ir::Node = nil
+function tc_comp_lit(mutable n: &ir::CompLitExpr) -> (mutable res: ir::Node) {
     if base::ENABLE_TRACE and base::flag.lower_t {
         defer trace_print("tcCompLit", n)(&res)
     }

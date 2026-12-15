@@ -80,7 +80,7 @@ function run_fmt(ctx: context::Context, cmd: &base::Command, args: [string]) {
 }
 
 function gofmt_path() -> string {
-    for bin_name in ["xfmt", "gofmt"] {
+    for bin_name in ([string]) { "xfmt", "gofmt" } {
         let exe = bin_name + cfg::tool_exe_suffix()
         if cfg::gobin != "" {
             let p = filepath::join(cfg::gobin, exe)

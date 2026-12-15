@@ -53,13 +53,21 @@ function main() {
         defer f.close()
         let mutable buf = &bytes::Buffer {}
         {
-            let err = t.execute(buf, { "P": c.p, "p": p, "B": b, "Gx": gx, "Gy": gy, "Element": c.element, "ElementLen": element_len })
+            let err = t.execute(buf, ({string: any}) {
+                "P": c.p,
+                "p": p,
+                "B": b,
+                "Gx": gx,
+                "Gy": gy,
+                "Element": c.element,
+                "ElementLen": element_len,
+            })
             if err != nil {
                 log::fatal(err)
             }
         }
-        let mutable out: [byte] = nil
-        (out, err) = format::source(buf.bytes())
+        let (mutable out, _re_0_1) = format::source(buf.bytes())
+        err = _re_0_1
         if err != nil {
             log::fatal(err)
         }
@@ -75,8 +83,8 @@ function main() {
         }
         let mutable exp = (&big::Int {}).add(c.params.p, big::new_int(1))
         exp.div(exp, big::new_int(4))
-        let mutable tmp: &os::File = nil
-        (tmp, err) = os::create_temp("", "addchain-" + p)
+        let (mutable tmp, _re_1_1) = os::create_temp("", "addchain-" + p)
+        err = _re_1_1
         if err != nil {
             log::fatal(err)
         }

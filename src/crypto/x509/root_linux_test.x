@@ -106,8 +106,8 @@ export function test_set_fallback_roots(mutable t: &testing::T) {
         }
         let fallback = new_fallback_cert_pool(t)
         set_fallback_roots(fallback)
-        let mutable got: &CertPool = nil
-        (got, err) = system_cert_pool()
+        let (mutable got, _re_0_1) = system_cert_pool()
+        err = _re_0_1
         if err != nil {
             t.fatal(err)
         }

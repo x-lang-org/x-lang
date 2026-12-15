@@ -44,8 +44,8 @@ export function open(name: string) -> (&File, Error) {
     if err != nil {
         return (nil, err)
     }
-    let mutable ff: &File = nil
-    (ff, err) = new_file(f)
+    let (mutable ff, _re_0_1) = new_file(f)
+    err = _re_0_1
     if err != nil {
         f.close()
         return (nil, err)
@@ -239,8 +239,8 @@ export function (f: &File).dwarf() -> (&dwarf::Data, Error) {
             if err != nil {
                 return (nil, err)
             }
-            let mutable dbuf: [byte] = nil
-            (dbuf, err) = saferio::read_data(r, dlen)
+            let (dbuf, _re_1_1) = saferio::read_data(r, dlen)
+            err = _re_1_1
             if err != nil {
                 return (nil, err)
             }
@@ -254,7 +254,7 @@ export function (f: &File).dwarf() -> (&dwarf::Data, Error) {
         }
         return (b, nil)
     }
-    let mutable dat = { "abbrev": nil, "info": nil, "str": nil, "line": nil, "ranges": nil }
+    let mutable dat: {string: [byte]} = { "abbrev": nil, "info": nil, "str": nil, "line": nil, "ranges": nil }
     for s in f.sections {
         let suffix = dwarf_suffix(s)
         if suffix == "" {

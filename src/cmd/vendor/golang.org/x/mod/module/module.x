@@ -99,7 +99,7 @@ import "golang.org/x/mod/semver"
 // These are stored in their plain (unescaped) form.
 export struct Version {
     export path: string,
-    export version: string,
+    export version: string `json:",omitempty"`,
 }
 
 // Version.string returns a representation of the Version suitable for logging
@@ -281,8 +281,7 @@ function file_name_ok(r: character) -> boolean {
 // this second requirement is replaced by a requirement that the path
 // follow the gopkg.in server's conventions.
 // Third, no path element may begin with a dot.
-export function check_path(path: string) -> Error {
-    let mutable err: Error = nil
+export function check_path(path: string) -> (mutable err: Error) {
     defer function() {
         if err != nil {
             err = &InvalidPathError { kind: "module", path: path, err: err }
@@ -535,7 +534,7 @@ function split_gopkg_in(path: string) -> (string, string, boolean) {
     if strings::has_suffix(path, "-unstable") {
         i -= "-unstable".length()
     }
-    while i > 0 and '0' <= path[i - 1] and path[i - 1] <= '9' {
+    while i > 0 and ('0' <= path[i - 1] and path[i - 1] <= '9') {
         i -= 1
     }
     if i <= 1 or path[i - 1] != 'v' or path[i - 2] != '.' {
@@ -696,8 +695,8 @@ function escape_string(s: string) -> (string, Error) {
 // It fails if the escaped path is invalid or describes an invalid path.
 export function unescape_path(escaped: string) -> (string, Error) {
     let mutable path: string = ""
-    let mutable ok: boolean = false
-    (path, ok) = unescape_string(escaped)
+    let (_re_0_0, ok) = unescape_string(escaped)
+    path = _re_0_0
     if not ok {
         return ("", fmt::errorf("invalid escaped module path %q", escaped))
     }
@@ -716,8 +715,8 @@ export function unescape_path(escaped: string) -> (string, Error) {
 // and not contain exclamation marks.
 export function unescape_version(escaped: string) -> (string, Error) {
     let mutable v: string = ""
-    let mutable ok: boolean = false
-    (v, ok) = unescape_string(escaped)
+    let (_re_1_0, ok) = unescape_string(escaped)
+    v = _re_1_0
     if not ok {
         return ("", fmt::errorf("invalid escaped version %q", escaped))
     }

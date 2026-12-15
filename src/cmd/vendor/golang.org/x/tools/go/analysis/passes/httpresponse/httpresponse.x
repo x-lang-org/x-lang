@@ -54,8 +54,8 @@ function run(mutable pass: &analysis::Pass) -> (any, Error) {
         if resp == nil {
             return true
         }
-        let mutable def: &ast::DeferStmt = nil
-        (def, ok) = try_as<&ast::DeferStmt>(stmts[1])
+        let (def, _re_0_1) = try_as<&ast::DeferStmt>(stmts[1])
+        ok = _re_0_1
         if not ok {
             return true
         }

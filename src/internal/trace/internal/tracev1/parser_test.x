@@ -40,19 +40,19 @@ export function test_parse_canned(mutable t: &testing::T) {
             continue
         }
         let name = filepath::join("./testdata", f.name())
-        let mutable data: [byte] = nil
-        (data, err) = os::read_file(name)
+        let (data, _re_0_1) = os::read_file(name)
+        err = _re_0_1
         if err != nil {
             t.fatal(err)
         }
         let r = bytes::new_reader(data)
-        let mutable v: version::Version = 0
-        (v, err) = version::read_header(r)
+        let (v, _re_1_1) = version::read_header(r)
+        err = _re_1_1
         if err != nil {
             t.errorf("failed to parse good trace %s: %s", f.name(), err)
         }
-        let mutable trace = Trace {}
-        (trace, err) = parse(r, v)
+        let (trace, _re_2_1) = parse(r, v)
+        err = _re_2_1
         when {
             strings::has_suffix(f.name(), "_good") => {
                 if err != nil {

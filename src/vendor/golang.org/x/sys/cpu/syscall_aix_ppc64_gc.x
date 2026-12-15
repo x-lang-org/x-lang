@@ -18,7 +18,7 @@ let mutable libc_getsystemcfg: SyscallFunc
 
 alias Errno = syscall::Errno
 
-//x:linkname raw_syscall6 golang.org/x/sys/cpu.rawSyscall6
+//x:linkname raw_syscall6 vendor/golang.org/x/sys/cpu.rawSyscall6
 // Implemented in runtime/syscall_aix.go.
 extern function raw_syscall6(trap: uintptr, nargs: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, Errno)
 

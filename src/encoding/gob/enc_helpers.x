@@ -8,7 +8,7 @@ module gob
 
 import reflect
 
-let enc_array_helper = {
+let enc_array_helper: {reflect::Kind: EncHelper} = {
     reflect::BOOL: enc_bool_array,
     reflect::COMPLEX64: enc_complex64_array,
     reflect::COMPLEX128: enc_complex128_array,
@@ -27,7 +27,7 @@ let enc_array_helper = {
     reflect::UINTPTR: enc_uintptr_array,
 }
 
-let enc_slice_helper = {
+let enc_slice_helper: {reflect::Kind: EncHelper} = {
     reflect::BOOL: enc_bool_slice,
     reflect::COMPLEX64: enc_complex64_slice,
     reflect::COMPLEX128: enc_complex128_slice,

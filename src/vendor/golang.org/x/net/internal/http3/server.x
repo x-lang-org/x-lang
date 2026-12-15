@@ -548,7 +548,7 @@ export function (rw: &ResponseWriter).header() -> http::Header {
 // its value, and passes it to bodyWriter so it can be written after body EOF.
 // Caller must hold rw.mu.
 function (mutable rw: &ResponseWriter).prepare_trailer_for_write_locked() {
-    for name in rw.trailer.keys() {
+    for (name, _) in rw.trailer {
         {
             let (val, ok) = rw.headers[name]
             if ok {
@@ -680,17 +680,15 @@ function (mutable rw: &ResponseWriter).trim_write_locked(b: [byte]) -> ([byte], 
     return (b[..<n], n != b.length())
 }
 
-export function (mutable rw: &ResponseWriter).write(mutable b: [byte]) -> (integer, Error) {
-    let mutable err: Error = nil
-    _ = err
+export function (mutable rw: &ResponseWriter).write(mutable b: [byte]) -> (mutable n: integer, mutable err: Error) {
     rw.write_header(http::STATUS_OK)
     rw.mu.lock()
     defer rw.mu.unlock()
     if rw.status_code == http::STATUS_NOT_MODIFIED {
         return (0, http::err_body_not_allowed)
     }
-    let mutable trimmed: boolean = false
-    (b, trimmed) = rw.trim_write_locked(b)
+    let (_re_0_0, trimmed) = rw.trim_write_locked(b)
+    b = _re_0_0
     if trimmed {
         defer function() {
             err = http::err_content_length
@@ -699,7 +697,7 @@ export function (mutable rw: &ResponseWriter).write(mutable b: [byte]) -> (integ
     let initial_b_len = b.length()
     let initial_buf_len = rw.bb.length()
     if not rw.wrote_header or b.length() <= rw.bb.capacity() - rw.bb.length() {
-        b = rw.bb.write(b)
+        b = rw.bb.write_inner(b)
         if b.length() == 0 {
             return (initial_b_len, nil)
         }
@@ -753,9 +751,9 @@ const DEFAULT_BODY_BUFFER_CAP = 512
 // BodyBuffer is a buffer used to store body content of a response.
 type BodyBuffer = [byte]
 
-// BodyBuffer.write writes b to the buffer. It returns a new slice of b, which contains
+// BodyBuffer.write_inner writes b to the buffer. It returns a new slice of b, which contains
 // any remaining data that could not be written to the buffer, if any.
-function (mutable bb: &BodyBuffer).write(b: [byte]) -> [byte] {
+function (mutable bb: &BodyBuffer).write_inner(b: [byte]) -> [byte] {
     let n = min(b.length(), (*bb).capacity() - (*bb).length())
     *bb = (*bb).extend(b[..<n])
     return b[n..]

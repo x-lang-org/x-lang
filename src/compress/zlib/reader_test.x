@@ -17,7 +17,13 @@ struct ZlibTest {
     err: Error,
 }
 
-let zlib_tests: [ZlibTest] = [ZlibTest { desc: "truncated empty", raw: "", compressed: [], dict: nil, err: io::err_unexpected_eof }, ZlibTest { desc: "truncated dict", raw: "", compressed: [0x78, 0xbb], dict: [0x00], err: io::err_unexpected_eof }, ZlibTest {
+let zlib_tests: [ZlibTest] = [ZlibTest {
+    desc: "truncated empty",
+    raw: "",
+    compressed: ([byte])::with_length(0),
+    dict: nil,
+    err: io::err_unexpected_eof,
+}, ZlibTest { desc: "truncated dict", raw: "", compressed: [0x78, 0xbb], dict: [0x00], err: io::err_unexpected_eof }, ZlibTest {
     desc: "truncated checksum",
     raw: "",
     compressed: [
@@ -110,8 +116,8 @@ export function test_decompressor(mutable t: &testing::T) {
         }
         defer zr.close()
         b.reset()
-        let mutable n: int64 = 0
-        (n, err) = io::copy(b, zr)
+        let (n, _re_0_1) = io::copy(b, zr)
+        err = _re_0_1
         if err != nil {
             if err != tt.err {
                 t.errorf("%s: io.Copy: %v want %v", tt.desc, err, tt.err)

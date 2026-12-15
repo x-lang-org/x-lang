@@ -32,7 +32,7 @@ export function test_convert_mem_profile(mutable t: &testing::T) {
     let period_type = &profile::ValueType { type: "space", unit: "bytes" }
     let sample_type: [&profile::ValueType] = [&profile::ValueType { type: "alloc_objects", unit: "count" }, &profile::ValueType { type: "alloc_space", unit: "bytes" }, &profile::ValueType { type: "inuse_objects", unit: "count" }, &profile::ValueType { type: "inuse_space", unit: "bytes" }]
     let samples: [&profile::Sample] = [&profile::Sample { value: [2050, 2099200, 1537, 1574400], location: [&profile::Location { id: 1, mapping: map1, address: addr1 }, &profile::Location { id: 2, mapping: map2, address: addr2 }], num_label: { "bytes": [1024] } }, &profile::Sample { value: [1, 829411, 1, 829411], location: [&profile::Location { id: 3, mapping: map2, address: addr2 + 1 }, &profile::Location { id: 4, mapping: map2, address: addr2 + 2 }], num_label: { "bytes": [512 * 1024] } }, &profile::Sample { value: [1, 829411, 0, 0], location: [&profile::Location { id: 5, mapping: map1, address: addr1 + 1 }, &profile::Location { id: 6, mapping: map1, address: addr1 + 2 }, &profile::Location { id: 7, mapping: map2, address: addr2 + 3 }], num_label: { "bytes": [512 * 1024] } }]
-    for tc in [struct { name: string, default_sample_type: string } { name: "heap", default_sample_type: "" }, struct { name: string, default_sample_type: string } { name: "allocs", default_sample_type: "alloc_space" }] {
+    for tc in (([struct { name: string, default_sample_type: string }]) { struct { name: string, default_sample_type: string } { name: "heap", default_sample_type: "" }, struct { name: string, default_sample_type: string } { name: "allocs", default_sample_type: "alloc_space" } }) {
         t.run(tc.name, function(mutable t: &testing::T) {
             let mutable buf = bytes::Buffer {}
             {
@@ -50,7 +50,7 @@ export function test_convert_mem_profile(mutable t: &testing::T) {
     }
 }
 
-function generic_alloc_func<T>(n: integer) -> [T] {
+function generic_alloc_func<T: uint32 | uint64>(n: integer) -> [T] {
     return ([T])::with_length(n)
 }
 
@@ -97,10 +97,10 @@ export function test_generics_hash_key_in_pprof_builder(mutable t: &testing::T) 
     defer function() {
         runtime::mem_profile_rate = previous_rate
     }()
-    for sz in [128, 256] {
+    for sz in (([integer]) { 128, 256 }) {
         generic_alloc_func<uint32>(sz / 4)
     }
-    for sz in [64, 128] {
+    for sz in (([integer]) { 64, 128 }) {
         generic_alloc_func<uint64>(sz / 8)
     }
     runtime::gc()
@@ -116,7 +116,7 @@ export function test_generics_hash_key_in_pprof_builder(mutable t: &testing::T) 
         t.fatalf("profile.Parse: %v", err)
     }
     let actual = profile_to_strings(p)
-    let expected = ["testing.tRunner;runtime/pprof.TestGenericsHashKeyInPprofBuilder;runtime/pprof.genericAllocFunc[go.shape.uint32] [1 128 0 0]", "testing.tRunner;runtime/pprof.TestGenericsHashKeyInPprofBuilder;runtime/pprof.genericAllocFunc[go.shape.uint32] [1 256 0 0]", "testing.tRunner;runtime/pprof.TestGenericsHashKeyInPprofBuilder;runtime/pprof.genericAllocFunc[go.shape.uint64] [1 64 0 0]", "testing.tRunner;runtime/pprof.TestGenericsHashKeyInPprofBuilder;runtime/pprof.genericAllocFunc[go.shape.uint64] [1 128 0 0]"]
+    let expected = ["testing.tRunner;runtime/pprof.TestGenericsHashKeyInPprofBuilder;runtime/pprof.generic_alloc_func[go.shape.uint32] [1 128 0 0]", "testing.tRunner;runtime/pprof.TestGenericsHashKeyInPprofBuilder;runtime/pprof.generic_alloc_func[go.shape.uint32] [1 256 0 0]", "testing.tRunner;runtime/pprof.TestGenericsHashKeyInPprofBuilder;runtime/pprof.generic_alloc_func[go.shape.uint64] [1 64 0 0]", "testing.tRunner;runtime/pprof.TestGenericsHashKeyInPprofBuilder;runtime/pprof.generic_alloc_func[go.shape.uint64] [1 128 0 0]"]
     for l in expected {
         if not slices::contains(actual, l) {
             t.errorf("profile = %v\nwant = %v", strings::join(actual, "\n"), l)
@@ -173,8 +173,8 @@ export function test_generics_inline_locations(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("profile.Parse: %v", err)
     }
-    const EXPECTED_SAMPLE = "testing.tRunner;runtime/pprof.TestGenericsInlineLocations;runtime/pprof.nonRecursiveGenericAllocFunction[go.shape.struct {},go.shape.struct { runtime/pprof.buf [128]uint8 }];runtime/pprof.nonRecursiveGenericAllocFunction[go.shape.struct { runtime/pprof.buf [128]uint8 },go.shape.struct {}];runtime/pprof.storeAlloc [1 16 1 16]"
-    const EXPECTED_LOCATION = "runtime/pprof.nonRecursiveGenericAllocFunction[go.shape.struct {},go.shape.struct { runtime/pprof.buf [128]uint8 }];runtime/pprof.nonRecursiveGenericAllocFunction[go.shape.struct { runtime/pprof.buf [128]uint8 },go.shape.struct {}];runtime/pprof.storeAlloc"
+    const EXPECTED_SAMPLE = "testing.tRunner;runtime/pprof.TestGenericsInlineLocations;runtime/pprof.non_recursive_generic_alloc_function[go.shape.struct {},go.shape.struct { runtime/pprof.buf [128]uint8 }];runtime/pprof.non_recursive_generic_alloc_function[go.shape.struct { runtime/pprof.buf [128]uint8 },go.shape.struct {}];runtime/pprof.storeAlloc [1 16 1 16]"
+    const EXPECTED_LOCATION = "runtime/pprof.non_recursive_generic_alloc_function[go.shape.struct {},go.shape.struct { runtime/pprof.buf [128]uint8 }];runtime/pprof.non_recursive_generic_alloc_function[go.shape.struct { runtime/pprof.buf [128]uint8 },go.shape.struct {}];runtime/pprof.storeAlloc"
     const EXPECTED_LOCATION_NEW_INLINER = "runtime/pprof.TestGenericsInlineLocations;" + EXPECTED_LOCATION
     let mutable s: &profile::Sample = nil
     for sample in p.sample {

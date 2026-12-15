@@ -166,8 +166,8 @@ export function must_load_dll(name: string) -> &DLL {
 // if found. It returns an error if search fails.
 export function (d: &DLL).find_proc(name: string) -> (&Proc, Error) {
     let mutable err: Error = nil
-    let mutable namep: &byte = nil
-    (namep, err) = byte_ptr_from_string(name)
+    let (namep, _re_0_1) = byte_ptr_from_string(name)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
@@ -300,8 +300,8 @@ export function (mutable p: &LazyProc).find() -> Error {
             if e != nil {
                 return e
             }
-            let mutable proc: &Proc = nil
-            (proc, e) = p.l.dll.find_proc(p.name)
+            let (proc, _re_1_1) = p.l.dll.find_proc(p.name)
+            e = _re_1_1
             if e != nil {
                 return e
             }

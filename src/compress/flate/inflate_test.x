@@ -82,8 +82,8 @@ export function test_reset_dict(mutable t: &testing::T) {
 }
 
 export function test_reader_reuses_reader_buffer(mutable t: &testing::T) {
-    let encoded_reader = bytes::new_reader([])
-    let encoded_not_byte_reader = struct { export reader: io::Reader } { reader: encoded_reader }
+    let encoded_reader = bytes::new_reader(([byte])::with_length(0))
+    let encoded_not_byte_reader = Anon_inflate_test_0 { reader: encoded_reader }
     t.run("BufferIsReused", function(mutable t: &testing::T) {
         let mutable f = assert_as<&Decompressor>(new_reader(encoded_not_byte_reader))
         let (bufio_r, ok) = try_as<&bufio::Reader>(f.r)
@@ -109,7 +109,7 @@ export function test_reader_reuses_reader_buffer(mutable t: &testing::T) {
         }
     })
     t.run("BufferIsCreatedAfterByteReader", function(mutable t: &testing::T) {
-        for (i, r) in [encoded_reader, bufio::new_reader(encoded_reader)] {
+        for (i, r) in (([io::Reader]) { encoded_reader, bufio::new_reader(encoded_reader) }) {
             let mutable f = assert_as<&Decompressor>(new_reader(r))
             if f.r != r {
                 t.fatalf("provided io.ByteReader should be used directly, i=%d", i)
@@ -123,4 +123,12 @@ export function test_reader_reuses_reader_buffer(mutable t: &testing::T) {
             }
         }
     })
+}
+
+struct Anon_inflate_test_0 {
+    export reader: io::Reader,
+}
+
+export function (self_recv: Anon_inflate_test_0).read(p: [byte]) -> (integer, Error) {
+    return self_recv.reader.read(p)
 }

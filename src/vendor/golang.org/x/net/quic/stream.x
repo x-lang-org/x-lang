@@ -68,40 +68,40 @@ type StreamState = uint32
 // STREAM_IN_SEND_META is set when there are frames to send for the
 // inbound side of the stream. For example, MAX_STREAM_DATA.
 // Inbound frames are never flow-controlled.
-const STREAM_IN_SEND_META = 1
+const STREAM_IN_SEND_META: StreamState = 1
 
 // STREAM_OUT_SEND_META is set when there are non-flow-controlled frames
 // to send for the outbound side of the stream. For example, STREAM_DATA_BLOCKED.
 // streamOutSendData is set when there are no non-flow-controlled outbound frames
 // and the stream has data to send.
 // At most one of streamOutSendMeta and streamOutSendData is set at any time.
-const STREAM_OUT_SEND_META = 2
+const STREAM_OUT_SEND_META: StreamState = 2
 
-const STREAM_OUT_SEND_DATA = 4
+const STREAM_OUT_SEND_DATA: StreamState = 4
 
 // STREAM_IN_DONE and streamOutDone are set when the inbound or outbound
 // sides of the stream are finished. When both are set, the stream
 // can be removed from the Conn and forgotten.
-const STREAM_IN_DONE = 8
+const STREAM_IN_DONE: StreamState = 8
 
-const STREAM_OUT_DONE = 16
+const STREAM_OUT_DONE: StreamState = 16
 
 // STREAM_CONN_REMOVED is set when the stream has been removed from the conn.
-const STREAM_CONN_REMOVED = 32
+const STREAM_CONN_REMOVED: StreamState = 32
 
 // STREAM_QUEUE_META and streamQueueData indicate which of the streamsState
 // send queues the conn is currently on.
-const STREAM_QUEUE_META = 64
+const STREAM_QUEUE_META: StreamState = 64
 
-const STREAM_QUEUE_DATA = 128
+const STREAM_QUEUE_DATA: StreamState = 128
 
 type StreamQueue = integer
 
-const NO_QUEUE = 0
+const NO_QUEUE: StreamQueue = 0
 
-const META_QUEUE = 1
+const META_QUEUE: StreamQueue = 1
 
-const DATA_QUEUE = 2
+const DATA_QUEUE: StreamQueue = 2
 
 // STREAM_RESET_BY_CONN_CLOSE is assigned to Stream.inresetcode to indicate that a stream
 // was implicitly reset when the connection closed. It's out of the range of
@@ -576,7 +576,7 @@ function (mutable s: &Stream).reset_internal(mutable code: uint64, user_closed: 
     s.outbufoff = 0
     s.outbufmu.unlock()
     s.out.discard_before(s.out.end)
-    s.outunsent = []
+    s.outunsent = Rangeset<int64>::with_length(0)
     s.outblocked.clear()
 }
 

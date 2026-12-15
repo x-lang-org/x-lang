@@ -112,8 +112,8 @@ export function (mutable fr: &FlightRecorder).write_to(w: io::Writer) -> (int64,
     fr.ring_mu.lock()
     let gens = fr.ring
     fr.ring_mu.unlock()
-    let mutable nw: integer = 0
-    (nw, err) = w.write(fr.header[..])
+    let (mutable nw, _re_0_1) = w.write(fr.header[..])
+    err = _re_0_1
     if err != nil {
         return (nw as int64, err)
     }

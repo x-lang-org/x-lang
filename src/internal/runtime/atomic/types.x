@@ -55,7 +55,7 @@ export function (mutable i: &Int32).add(delta: int32) -> int32 {
 // An Int64 must not be copied.
 export struct Int64 {
     no_copy: NoCopy,
-    _align64: Align64,
+    _: Align64,
     value: int64,
 }
 
@@ -254,7 +254,7 @@ export function (mutable u: &Uint32).add(delta: int32) -> uint32 {
 // A Uint64 must not be copied.
 export struct Uint64 {
     no_copy: NoCopy,
-    _align64: Align64,
+    _: Align64,
     value: uint64,
 }
 

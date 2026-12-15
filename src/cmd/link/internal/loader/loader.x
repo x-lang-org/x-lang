@@ -2009,7 +2009,7 @@ export function (mutable l: &Loader).sort_sub(s: Sym) -> Sym {
     if s == 0 or l.sub[s] == 0 {
         return s
     }
-    let mutable sl: [SymWithVal] = []
+    let mutable sl = ([SymWithVal])::with_length(0)
     {
         let mutable ss = l.sub[s]
         while ss != 0 {
@@ -2537,7 +2537,7 @@ function abi_to_ver(abi: uint16, local_sym_version: integer) -> integer {
 // has a linkname (push).
 // If a name is in this map, it is allowed only in listed packages,
 // even if it has a linknamed definition.
-let blocked_linknames = {
+let blocked_linknames: {string: [string]} = {
     "go:fipsinfo": ["crypto/internal/fips140/check"],
     "crypto/internal/fips140.fatal": ["crypto/internal/fips140"],
     "crypto/internal/fips140.getIndicator": ["crypto/internal/fips140"],
@@ -2609,7 +2609,7 @@ let blocked_linknames = {
     "syscall.syscalln": ["syscall"],
     "crypto/internal/rand.SetTestingReader": ["testing/cryptotest"],
     "testing.checkParallel": ["testing/cryptotest"],
-    "runtime.addmoduledata": [],
+    "runtime.addmoduledata": ([string])::with_length(0),
 }
 
 // check if a linkname reference to symbol s from refpkg is allowed
@@ -2826,8 +2826,8 @@ export function (l: &Loader).reloc_variant(s: Sym, ri: integer) -> sym::RelocVar
 // param controls the maximum number of results returned; if "limit"
 // is -1, then all undefs are returned.
 export function (mutable l: &Loader).undefined_reloc_targets(limit: integer) -> ([Sym], [Sym]) {
-    let mutable result: [Sym] = []
-    let mutable fromr: [Sym] = []
+    let mutable result = ([Sym])::with_length(0)
+    let mutable fromr = ([Sym])::with_length(0)
     label 'outerloop:
     let mutable si = 1 as Sym
     while si < l.obj_syms.length() as Sym {
@@ -2866,7 +2866,7 @@ export function (mutable l: &Loader).assign_text_symbol_order(libs: [&sym::Libra
         }
     }
     let assigned_to_unit = make_bitmap(l.n_sym() + 1)
-    let mutable textp: [Sym] = []
+    let mutable textp = ([Sym])::with_length(0)
     for sym in extsyms {
         if not l.attr_reachable_field.has(sym) {
             continue
@@ -2909,7 +2909,7 @@ export function (mutable l: &Loader).assign_text_symbol_order(libs: [&sym::Libra
             }
         }
     }
-    for do_internal in ([boolean; 2]) { true, false } {
+    for do_internal in (([boolean; 2]) { true, false }) {
         for (idx, lib) in libs {
             if intlibs[idx] != do_internal {
                 continue

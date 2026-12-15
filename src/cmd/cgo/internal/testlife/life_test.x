@@ -58,8 +58,8 @@ export function test_test_run(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("%v: %s\n%s", cmd, err, got)
     }
-    let mutable want: [byte] = nil
-    (want, err) = os::read_file("main.out")
+    let (want, _re_0_1) = os::read_file("main.out")
+    err = _re_0_1
     if err != nil {
         t.fatal("reading golden output:", err)
     }

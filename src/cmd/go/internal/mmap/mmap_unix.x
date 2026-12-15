@@ -1,0 +1,35 @@
+// Copyright 2011 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//x:build unix
+
+// X 0.0.1 — src/cmd/go/internal/mmap/mmap_unix.x
+module mmap
+
+import fmt
+import io.fs
+import os
+import syscall
+
+function mmap_file(mutable f: &os::File) -> (Data, Error) {
+    let (st, mutable err) = f.stat()
+    if err != nil {
+        return (Data {}, err)
+    }
+    let size = st.size()
+    let pagesize = os::getpagesize() as int64
+    if (size + (pagesize - 1)) as integer as int64 != size + (pagesize - 1) {
+        return (Data {}, fmt::errorf("%s: too large for mmap", f.name()))
+    }
+    let n = size as integer
+    if n == 0 {
+        return (Data { f: f, data: nil }, nil)
+    }
+    let mmap_length = ((size + pagesize - 1) / pagesize * pagesize) as integer
+    let (data, _re_0_1) = syscall::mmap(f.fd() as integer, 0, mmap_length, syscall::PROT_READ, syscall::MAP_SHARED)
+    err = _re_0_1
+    if err != nil {
+        return (Data {}, &fs::PathError { op: "mmap", path: f.name(), err: err })
+    }
+    return (Data { f: f, data: data[..<n] }, nil)
+}

@@ -406,8 +406,8 @@ function read_dir_names(dirname: string) -> ([string], Error) {
     if err != nil {
         return (nil, err)
     }
-    let mutable names: [string] = nil
-    (names, err) = f.readdirnames(-1)
+    let (names, _re_0_1) = f.readdirnames(-1)
+    err = _re_0_1
     f.close()
     if err != nil {
         return (nil, err)

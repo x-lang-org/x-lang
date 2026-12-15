@@ -9,13 +9,13 @@ module plan9
 import errors
 import unsafe as _
 
-//x:linkname err_short_stat golang.org/x/sys/plan9.ErrShortStat
+//x:linkname err_short_stat cmd/vendor/golang.org/x/sys/plan9.ErrShortStat
 export let err_short_stat = errors::new("stat buffer too short")
 
-//x:linkname err_bad_stat golang.org/x/sys/plan9.ErrBadStat
+//x:linkname err_bad_stat cmd/vendor/golang.org/x/sys/plan9.ErrBadStat
 export let err_bad_stat = errors::new("malformed stat buffer")
 
-//x:linkname err_bad_name golang.org/x/sys/plan9.ErrBadName
+//x:linkname err_bad_name cmd/vendor/golang.org/x/sys/plan9.ErrBadName
 export let err_bad_name = errors::new("bad character in file name")
 
 // A Qid represents a 9P server's unique identification for a file.
@@ -40,7 +40,7 @@ export struct Dir {
     export muid: string,
 }
 
-//x:linkname null_dir golang.org/x/sys/plan9.nullDir
+//x:linkname null_dir cmd/vendor/golang.org/x/sys/plan9.nullDir
 let null_dir = Dir {
     type: ~(0 as uint16),
     dev: ~(0 as uint32),
@@ -87,7 +87,7 @@ export function (d: &Dir).marshal(mutable b: [byte]) -> (integer, Error) {
     return (n, nil)
 }
 
-//x:linkname unmarshal_dir golang.org/x/sys/plan9.UnmarshalDir
+//x:linkname unmarshal_dir cmd/vendor/golang.org/x/sys/plan9.UnmarshalDir
 // unmarshal_dir decodes a single 9P stat message from b and returns the resulting Dir.
 // If b is too small to hold a valid stat message, ErrShortStat is returned.
 // If the stat message itself is invalid, ErrBadStat is returned.
@@ -109,8 +109,8 @@ export function unmarshal_dir(mutable b: [byte]) -> (&Dir, Error) {
     (d.mode, b) = gbit32(b)
     (d.atime, b) = gbit32(b)
     (d.mtime, b) = gbit32(b)
-    let mutable n: uint64 = 0
-    (n, b) = gbit64(b)
+    let (n, _re_0_1) = gbit64(b)
+    b = _re_0_1
     d.length = n as int64
     let mutable ok: boolean = false
     {
@@ -209,8 +209,8 @@ function gbit64(b: [byte]) -> (uint64, [byte]) {
 // It returns the string with the remaining slice of b and a boolean. If the length is
 // greater than the number of bytes in b, the boolean will be false.
 function gstring(mutable b: [byte]) -> (string, [byte], boolean) {
-    let mutable n: uint16 = 0
-    (n, b) = gbit16(b)
+    let (n, _re_1_1) = gbit16(b)
+    b = _re_1_1
     if n as integer > b.length() {
         return ("", b, false)
     }

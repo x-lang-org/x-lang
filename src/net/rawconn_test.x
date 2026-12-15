@@ -9,7 +9,6 @@ import bytes
 import runtime
 import testing
 import time
-import syscall
 
 export function test_raw_conn_read_write(mutable t: &testing::T) {
     when runtime::GOOS is {
@@ -25,8 +24,8 @@ export function test_raw_conn_read_write(mutable t: &testing::T) {
                 return
             }
             defer c.close()
-            let mutable cc: syscall::RawConn = nil
-            (cc, err) = (assert_as<&TCPListener>(ln)).syscall_conn()
+            let (cc, _re_0_1) = (assert_as<&TCPListener>(ln)).syscall_conn()
+            err = _re_0_1
             if err != nil {
                 t.fatal(err)
             }
@@ -51,8 +50,8 @@ export function test_raw_conn_read_write(mutable t: &testing::T) {
                 t.error("Read shouldn't call op")
             }
             let b: [byte; 32] = ([byte; 32])::zero()
-            let mutable n: integer = 0
-            (n, err) = c.read(b[..])
+            let (n, _re_1_1) = c.read(b[..])
+            err = _re_1_1
             if err != nil {
                 t.error(err)
                 return
@@ -78,8 +77,8 @@ export function test_raw_conn_read_write(mutable t: &testing::T) {
             t.fatal(err)
         }
         defer c.close()
-        let mutable cc: syscall::RawConn = nil
-        (cc, err) = (assert_as<&TCPConn>(c)).syscall_conn()
+        let (cc, _re_2_1) = (assert_as<&TCPConn>(c)).syscall_conn()
+        err = _re_2_1
         if err != nil {
             t.fatal(err)
         }
@@ -91,8 +90,8 @@ export function test_raw_conn_read_write(mutable t: &testing::T) {
             }
         }
         let b: [byte; 32] = ([byte; 32])::zero()
-        let mutable n: integer = 0
-        (n, err) = read_raw_conn(cc, b[..])
+        let (n, _re_3_1) = read_raw_conn(cc, b[..])
+        err = _re_3_1
         if err != nil {
             t.fatal(err)
         }
@@ -113,8 +112,8 @@ export function test_raw_conn_read_write(mutable t: &testing::T) {
             t.fatal(err)
         }
         defer c.close()
-        let mutable cc: syscall::RawConn = nil
-        (cc, err) = (assert_as<&TCPConn>(c)).syscall_conn()
+        let (cc, _re_4_1) = (assert_as<&TCPConn>(c)).syscall_conn()
+        err = _re_4_1
         if err != nil {
             t.fatal(err)
         }
@@ -222,14 +221,14 @@ export function test_raw_conn_control(mutable t: &testing::T) {
                 t.fatal(err)
             }
         }
-        let mutable c: Conn = nil
-        (c, err) = dial(ln.addr().network(), ln.addr().string())
+        let (c, _re_5_1) = dial(ln.addr().network(), ln.addr().string())
+        err = _re_5_1
         if err != nil {
             t.fatal(err)
         }
         defer c.close()
-        let mutable cc2: syscall::RawConn = nil
-        (cc2, err) = (assert_as<&TCPConn>(c)).syscall_conn()
+        let (cc2, _re_6_1) = (assert_as<&TCPConn>(c)).syscall_conn()
+        err = _re_6_1
         if err != nil {
             t.fatal(err)
         }

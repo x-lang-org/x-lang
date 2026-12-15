@@ -609,8 +609,8 @@ function (s: &IsolatingRunSequence).assert_only(codes: [Class]...) {
 // runs, in the way that makes sure the characters that are supposed to be
 // removed are not included in the runs.
 function (p: &Paragraph_inner).determine_level_runs() -> [[integer]] {
-    let mutable run: [integer] = []
-    let mutable all_runs: [[integer]] = []
+    let mutable run = ([integer])::with_length(0)
+    let mutable all_runs = ([[integer]])::with_length(0)
     let mutable current_level = IMPLICIT_LEVEL
     for i in 0..<p.initial_types.length() {
         if not is_removed_by_x9(p.initial_types[i]) {
@@ -639,7 +639,7 @@ function (mutable p: &Paragraph_inner).determine_isolating_run_sequences() -> [&
             run_for_character[index] = i
         }
     }
-    let mutable sequences: [&IsolatingRunSequence] = []
+    let mutable sequences = ([&IsolatingRunSequence])::with_length(0)
     let mutable current_run_sequence: [integer] = nil
     for run in level_runs {
         let first = run[0]

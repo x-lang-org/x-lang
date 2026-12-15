@@ -433,13 +433,13 @@ function archreloc(mutable target: &ld::Target, mutable ldr: &loader::Loader, sy
             if err != nil {
                 ldr.errorf(s, "relocation does not fit in 32-bits: %d", off)
             }
-            let mutable lui_imm: int64 = 0
-            (lui_imm, err) = riscv::encode_u_immediate(high)
+            let (lui_imm, _re_0_1) = riscv::encode_u_immediate(high)
+            err = _re_0_1
             if err != nil {
                 ldr.errorf(s, "cannot encode R_RISCV_TLS_LE LUI relocation offset for %s: %v", ldr.sym_name(rs), err)
             }
-            let mutable addiw_imm: int64 = 0
-            (addiw_imm, err) = riscv::encode_i_immediate(low)
+            let (addiw_imm, _re_1_1) = riscv::encode_i_immediate(low)
+            err = _re_1_1
             if err != nil {
                 ldr.errorf(s, "cannot encode R_RISCV_TLS_LE I-type instruction relocation offset for %s: %v", ldr.sym_name(rs), err)
             }
@@ -494,8 +494,8 @@ function archreloc(mutable target: &ld::Target, mutable ldr: &loader::Loader, sy
             if err != nil {
                 ldr.errorf(s, "relocation does not fit in 32-bits: %d", off)
             }
-            let mutable auipc_imm: int64 = 0
-            (auipc_imm, err) = riscv::encode_u_immediate(high)
+            let (auipc_imm, _re_2_1) = riscv::encode_u_immediate(high)
+            err = _re_2_1
             if err != nil {
                 ldr.errorf(s, "cannot encode R_RISCV_PCREL_ AUIPC relocation offset for %s: %v", ldr.sym_name(rs), err)
             }
@@ -544,8 +544,8 @@ function archreloc(mutable target: &ld::Target, mutable ldr: &loader::Loader, sy
             if err != nil {
                 ldr.errorf(s, "pc-relative relocation does not fit in 32 bits: %d", off)
             }
-            let mutable auipc_imm: int64 = 0
-            (auipc_imm, err) = riscv::encode_u_immediate(high)
+            let (auipc_imm, _re_3_1) = riscv::encode_u_immediate(high)
+            err = _re_3_1
             if err != nil {
                 ldr.errorf(s, "cannot encode AUIPC relocation offset for %s: %v", ldr.sym_name(rs), err)
             }

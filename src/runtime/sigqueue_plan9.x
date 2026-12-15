@@ -10,7 +10,7 @@ import unsafe as _
 
 const QSIZE = 64
 
-let mutable sig: struct { q: NoteQueue, inuse: boolean, lock: Mutex, note: Note, sleeping: boolean }
+let mutable sig: struct { q: NoteQueue, inuse: boolean, lock: Mutex_inner, note: Note, sleeping: boolean }
 
 struct NoteData {
     s: [byte; ERRMAX],
@@ -18,7 +18,7 @@ struct NoteData {
 }
 
 struct NoteQueue {
-    lock: Mutex,
+    lock: Mutex_inner,
     data: [NoteData; QSIZE],
     ri: integer,
     wi: integer,
@@ -27,9 +27,9 @@ struct NoteQueue {
 
 // It is not allowed to allocate memory in the signal handler.
 function (mutable q: &NoteQueue).push(item: &byte) -> boolean {
-    lock(&q.lock)
+    lock_inner(&q.lock)
     if q.full {
-        unlock(&q.lock)
+        unlock_inner(&q.lock)
         return false
     }
     let s = gostringnocopy(item)
@@ -42,15 +42,15 @@ function (mutable q: &NoteQueue).push(item: &byte) -> boolean {
     if q.wi == q.ri {
         q.full = true
     }
-    unlock(&q.lock)
+    unlock_inner(&q.lock)
     return true
 }
 
 function (mutable q: &NoteQueue).pop() -> string {
-    lock(&q.lock)
+    lock_inner(&q.lock)
     q.full = false
     if q.ri == q.wi {
-        unlock(&q.lock)
+        unlock_inner(&q.lock)
         return ""
     }
     let note = &q.data[q.ri]
@@ -59,7 +59,7 @@ function (mutable q: &NoteQueue).pop() -> string {
     if q.ri == QSIZE {
         q.ri = 0
     }
-    unlock(&q.lock)
+    unlock_inner(&q.lock)
     return item
 }
 
@@ -73,12 +73,12 @@ function send_note(s: &byte) -> boolean {
     if not sig.q.push(s) {
         return false
     }
-    lock(&sig.lock)
+    lock_inner(&sig.lock)
     if sig.sleeping {
         sig.sleeping = false
         notewakeup(&sig.note)
     }
-    unlock(&sig.lock)
+    unlock_inner(&sig.lock)
     return true
 }
 
@@ -91,10 +91,10 @@ function signal_recv() -> string {
         if note != "" {
             return note
         }
-        lock(&sig.lock)
+        lock_inner(&sig.lock)
         sig.sleeping = true
         noteclear(&sig.note)
-        unlock(&sig.lock)
+        unlock_inner(&sig.lock)
         notetsleepg(&sig.note, -1)
     }
 }
@@ -109,9 +109,9 @@ function signal_recv() -> string {
 //x:linkname signal_wait_until_idle os/signal.signalWaitUntilIdle
 function signal_wait_until_idle() {
     loop {
-        lock(&sig.lock)
+        lock_inner(&sig.lock)
         let sleeping = sig.sleeping
-        unlock(&sig.lock)
+        unlock_inner(&sig.lock)
         if sleeping {
             return
         }

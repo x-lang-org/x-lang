@@ -71,8 +71,8 @@ export struct T {
     export upi: unsafe::Pointer,
     export empty_upi: unsafe::Pointer,
     export binary_func: (string, string) -> string,
-    export variadic_func: ([string]) -> string,
-    export variadic_func_int: (integer, [string]) -> string,
+    export variadic_func: ([string]...) -> string,
+    export variadic_func_int: (integer, [string]...) -> string,
     export nil_ok_func: (&integer) -> boolean,
     export err_func: () -> (string, Error),
     export panic_func: () -> string,
@@ -284,7 +284,13 @@ let big_int = fmt::sprintf("0x%x", ((1 << ((reflect::type_for<integer>().bits() 
 
 let big_uint = fmt::sprintf("0x%x", (1 << ((reflect::type_for<integer>().bits() - 1) as uint)) as uint)
 
-let exec_tests: [ExecTest] = [ExecTest { name: "empty", input: "", output: "", data: nil, ok: true }, ExecTest { name: "text", input: "some text", output: "some text", data: nil, ok: true }, ExecTest { name: "nil action", input: "{{nil}}", output: "", data: nil, ok: false }, ExecTest { name: "ideal int", input: "{{typeOf 3}}", output: "int", data: 0, ok: true }, ExecTest { name: "ideal float", input: "{{typeOf 1.0}}", output: "float64", data: 0, ok: true }, ExecTest { name: "ideal exp float", input: "{{typeOf 1e1}}", output: "float64", data: 0, ok: true }, ExecTest { name: "ideal complex", input: "{{typeOf 1i}}", output: "complex128", data: 0, ok: true }, ExecTest { name: "ideal int", input: "{{typeOf " + big_int + "}}", output: "int", data: 0, ok: true }, ExecTest { name: "ideal too big", input: "{{typeOf " + big_uint + "}}", output: "", data: 0, ok: false }, ExecTest { name: "ideal nil without type", input: "{{nil}}", output: "", data: 0, ok: false }, ExecTest { name: ".X", input: "-{{.X}}-", output: "-x-", data: t_val, ok: true }, ExecTest { name: ".U.V", input: "-{{.U.V}}-", output: "-v-", data: t_val, ok: true }, ExecTest { name: ".unexported", input: "{{.unexported}}", output: "", data: t_val, ok: false }, ExecTest { name: "map .one", input: "{{.MSI.one}}", output: "1", data: t_val, ok: true }, ExecTest { name: "map .two", input: "{{.MSI.two}}", output: "2", data: t_val, ok: true }, ExecTest { name: "map .NO", input: "{{.MSI.NO}}", output: "<no value>", data: t_val, ok: true }, ExecTest { name: "map .one interface", input: "{{.MXI.one}}", output: "1", data: t_val, ok: true }, ExecTest { name: "map .WRONG args", input: "{{.MSI.one 1}}", output: "", data: t_val, ok: false }, ExecTest { name: "map .WRONG type", input: "{{.MII.one}}", output: "", data: t_val, ok: false }, ExecTest { name: "dot int", input: "<{{.}}>", output: "<13>", data: 13, ok: true }, ExecTest { name: "dot uint", input: "<{{.}}>", output: "<14>", data: 14 as uint, ok: true }, ExecTest { name: "dot float", input: "<{{.}}>", output: "<15.1>", data: 15.1, ok: true }, ExecTest { name: "dot bool", input: "<{{.}}>", output: "<true>", data: true, ok: true }, ExecTest { name: "dot complex", input: "<{{.}}>", output: "<(16.2-17i)>", data: 16.2 - 17i, ok: true }, ExecTest { name: "dot string", input: "<{{.}}>", output: "<hello>", data: "hello", ok: true }, ExecTest { name: "dot slice", input: "<{{.}}>", output: "<[-1 -2 -3]>", data: ([integer]) { -1, -2, -3 }, ok: true }, ExecTest { name: "dot map", input: "<{{.}}>", output: "<map[two:22]>", data: { "two": 22 }, ok: true }, ExecTest {
+let exec_tests: [ExecTest] = [ExecTest { name: "empty", input: "", output: "", data: nil, ok: true }, ExecTest { name: "text", input: "some text", output: "some text", data: nil, ok: true }, ExecTest { name: "nil action", input: "{{nil}}", output: "", data: nil, ok: false }, ExecTest { name: "ideal int", input: "{{typeOf 3}}", output: "int", data: 0, ok: true }, ExecTest { name: "ideal float", input: "{{typeOf 1.0}}", output: "float64", data: 0, ok: true }, ExecTest { name: "ideal exp float", input: "{{typeOf 1e1}}", output: "float64", data: 0, ok: true }, ExecTest { name: "ideal complex", input: "{{typeOf 1i}}", output: "complex128", data: 0, ok: true }, ExecTest { name: "ideal int", input: "{{typeOf " + big_int + "}}", output: "int", data: 0, ok: true }, ExecTest { name: "ideal too big", input: "{{typeOf " + big_uint + "}}", output: "", data: 0, ok: false }, ExecTest { name: "ideal nil without type", input: "{{nil}}", output: "", data: 0, ok: false }, ExecTest { name: ".X", input: "-{{.X}}-", output: "-x-", data: t_val, ok: true }, ExecTest { name: ".U.V", input: "-{{.U.V}}-", output: "-v-", data: t_val, ok: true }, ExecTest { name: ".unexported", input: "{{.unexported}}", output: "", data: t_val, ok: false }, ExecTest { name: "map .one", input: "{{.MSI.one}}", output: "1", data: t_val, ok: true }, ExecTest { name: "map .two", input: "{{.MSI.two}}", output: "2", data: t_val, ok: true }, ExecTest { name: "map .NO", input: "{{.MSI.NO}}", output: "<no value>", data: t_val, ok: true }, ExecTest { name: "map .one interface", input: "{{.MXI.one}}", output: "1", data: t_val, ok: true }, ExecTest { name: "map .WRONG args", input: "{{.MSI.one 1}}", output: "", data: t_val, ok: false }, ExecTest { name: "map .WRONG type", input: "{{.MII.one}}", output: "", data: t_val, ok: false }, ExecTest { name: "dot int", input: "<{{.}}>", output: "<13>", data: 13, ok: true }, ExecTest { name: "dot uint", input: "<{{.}}>", output: "<14>", data: 14 as uint, ok: true }, ExecTest { name: "dot float", input: "<{{.}}>", output: "<15.1>", data: 15.1, ok: true }, ExecTest { name: "dot bool", input: "<{{.}}>", output: "<true>", data: true, ok: true }, ExecTest { name: "dot complex", input: "<{{.}}>", output: "<(16.2-17i)>", data: 16.2 - 17i, ok: true }, ExecTest { name: "dot string", input: "<{{.}}>", output: "<hello>", data: "hello", ok: true }, ExecTest { name: "dot slice", input: "<{{.}}>", output: "<[-1 -2 -3]>", data: ([integer]) { -1, -2, -3 }, ok: true }, ExecTest {
+    name: "dot map",
+    input: "<{{.}}>",
+    output: "<map[two:22]>",
+    data: ({string: integer}) { "two": 22 },
+    ok: true,
+}, ExecTest {
     name: "dot struct",
     input: "<{{.}}>",
     output: "<{7 seven}>",
@@ -390,7 +396,7 @@ let exec_tests: [ExecTest] = [ExecTest { name: "empty", input: "", output: "", d
     name: "Interface Call",
     input: "{{stringer .S}}",
     output: "foozle",
-    data: { "S": bytes::new_buffer_string("foozle") },
+    data: ({string: any}) { "S": bytes::new_buffer_string("foozle") },
     ok: true,
 }, ExecTest { name: ".ErrFunc", input: "{{call .ErrFunc}}", output: "bla", data: t_val, ok: true }, ExecTest { name: "call nil", input: "{{call nil}}", output: "", data: t_val, ok: false }, ExecTest { name: "empty call", input: "{{call}}", output: "", data: t_val, ok: false }, ExecTest { name: "empty call after pipe valid", input: "{{.ErrFunc | call}}", output: "bla", data: t_val, ok: true }, ExecTest { name: "empty call after pipe invalid", input: "{{1 | call}}", output: "", data: t_val, ok: false }, ExecTest { name: ".BinaryFuncTooFew", input: "{{call .BinaryFunc `1`}}", output: "", data: t_val, ok: false }, ExecTest { name: ".BinaryFuncTooMany", input: "{{call .BinaryFunc `1` `2` `3`}}", output: "", data: t_val, ok: false }, ExecTest { name: ".BinaryFuncBad0", input: "{{call .BinaryFunc 1 3}}", output: "", data: t_val, ok: false }, ExecTest { name: ".BinaryFuncBad1", input: "{{call .BinaryFunc `1` 3}}", output: "", data: t_val, ok: false }, ExecTest { name: ".VariadicFuncBad0", input: "{{call .VariadicFunc 3}}", output: "", data: t_val, ok: false }, ExecTest { name: ".VariadicFuncIntBad0", input: "{{call .VariadicFuncInt}}", output: "", data: t_val, ok: false }, ExecTest { name: ".VariadicFuncIntBad`", input: "{{call .VariadicFuncInt `x`}}", output: "", data: t_val, ok: false }, ExecTest { name: ".VariadicFuncNilBad", input: "{{call .VariadicFunc nil}}", output: "", data: t_val, ok: false }, ExecTest {
     name: "pipeline",
@@ -884,7 +890,13 @@ let exec_tests: [ExecTest] = [ExecTest { name: "empty", input: "", output: "", d
     output: "X",
     data: t_val,
     ok: true,
-}, ExecTest { name: "bug1", input: "{{.Method0}}", output: "M0", data: &i_val, ok: true }, ExecTest { name: "bug2", input: "{{$.NonEmptyInterface.Method0}}", output: "M0", data: t_val, ok: true }, ExecTest { name: "bug3", input: "{{with $}}{{.Method0}}{{end}}", output: "M0", data: t_val, ok: true }, ExecTest { name: "bug4", input: "{{if .Empty0}}non-nil{{else}}nil{{end}}", output: "nil", data: t_val, ok: true }, ExecTest { name: "bug5", input: "{{.Str}}", output: "foozle", data: t_val, ok: true }, ExecTest { name: "bug5a", input: "{{.Err}}", output: "erroozle", data: t_val, ok: true }, ExecTest { name: "bug6a", input: "{{vfunc .V0 .V1}}", output: "vfunc", data: t_val, ok: true }, ExecTest { name: "bug6b", input: "{{vfunc .V0 .V0}}", output: "vfunc", data: t_val, ok: true }, ExecTest { name: "bug6c", input: "{{vfunc .V1 .V0}}", output: "vfunc", data: t_val, ok: true }, ExecTest { name: "bug6d", input: "{{vfunc .V1 .V1}}", output: "vfunc", data: t_val, ok: true }, ExecTest { name: "bug7a", input: "{{3 2}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug7b", input: "{{$x := 1}}{{$x 2}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug7c", input: "{{$x := 1}}{{3 | $x}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug8a", input: "{{3|oneArg}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug8b", input: "{{4|dddArg 3}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug9", input: "{{.cause}}", output: "neglect", data: { "cause": "neglect" }, ok: true }, ExecTest { name: "bug10", input: "{{mapOfThree.three}}-{{(mapOfThree).three}}", output: "3-3", data: 0, ok: true }, ExecTest { name: "bug11", input: "{{valueString .PS}}", output: "", data: T {}, ok: false }, ExecTest { name: "bug12xe", input: "{{printf `%T` 0xef}}", output: "int", data: T {}, ok: true }, ExecTest { name: "bug12xE", input: "{{printf `%T` 0xEE}}", output: "int", data: T {}, ok: true }, ExecTest { name: "bug12Xe", input: "{{printf `%T` 0Xef}}", output: "int", data: T {}, ok: true }, ExecTest { name: "bug12XE", input: "{{printf `%T` 0XEE}}", output: "int", data: T {}, ok: true }, ExecTest { name: "bug13", input: "{{print (.Copy).I}}", output: "17", data: t_val, ok: true }, ExecTest { name: "bug14a", input: "{{(nil).True}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug14b", input: "{{$x := nil}}{{$x.anything}}", output: "", data: t_val, ok: false }, ExecTest {
+}, ExecTest { name: "bug1", input: "{{.Method0}}", output: "M0", data: &i_val, ok: true }, ExecTest { name: "bug2", input: "{{$.NonEmptyInterface.Method0}}", output: "M0", data: t_val, ok: true }, ExecTest { name: "bug3", input: "{{with $}}{{.Method0}}{{end}}", output: "M0", data: t_val, ok: true }, ExecTest { name: "bug4", input: "{{if .Empty0}}non-nil{{else}}nil{{end}}", output: "nil", data: t_val, ok: true }, ExecTest { name: "bug5", input: "{{.Str}}", output: "foozle", data: t_val, ok: true }, ExecTest { name: "bug5a", input: "{{.Err}}", output: "erroozle", data: t_val, ok: true }, ExecTest { name: "bug6a", input: "{{vfunc .V0 .V1}}", output: "vfunc", data: t_val, ok: true }, ExecTest { name: "bug6b", input: "{{vfunc .V0 .V0}}", output: "vfunc", data: t_val, ok: true }, ExecTest { name: "bug6c", input: "{{vfunc .V1 .V0}}", output: "vfunc", data: t_val, ok: true }, ExecTest { name: "bug6d", input: "{{vfunc .V1 .V1}}", output: "vfunc", data: t_val, ok: true }, ExecTest { name: "bug7a", input: "{{3 2}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug7b", input: "{{$x := 1}}{{$x 2}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug7c", input: "{{$x := 1}}{{3 | $x}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug8a", input: "{{3|oneArg}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug8b", input: "{{4|dddArg 3}}", output: "", data: t_val, ok: false }, ExecTest {
+    name: "bug9",
+    input: "{{.cause}}",
+    output: "neglect",
+    data: ({string: string}) { "cause": "neglect" },
+    ok: true,
+}, ExecTest { name: "bug10", input: "{{mapOfThree.three}}-{{(mapOfThree).three}}", output: "3-3", data: 0, ok: true }, ExecTest { name: "bug11", input: "{{valueString .PS}}", output: "", data: T {}, ok: false }, ExecTest { name: "bug12xe", input: "{{printf `%T` 0xef}}", output: "int", data: T {}, ok: true }, ExecTest { name: "bug12xE", input: "{{printf `%T` 0xEE}}", output: "int", data: T {}, ok: true }, ExecTest { name: "bug12Xe", input: "{{printf `%T` 0Xef}}", output: "int", data: T {}, ok: true }, ExecTest { name: "bug12XE", input: "{{printf `%T` 0XEE}}", output: "int", data: T {}, ok: true }, ExecTest { name: "bug13", input: "{{print (.Copy).I}}", output: "17", data: t_val, ok: true }, ExecTest { name: "bug14a", input: "{{(nil).True}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug14b", input: "{{$x := nil}}{{$x.anything}}", output: "", data: t_val, ok: false }, ExecTest {
     name: "bug14c",
     input: "{{$x := (1.0)}}{{$y := (\"hello\")}}{{$x.anything}}{{$y.true}}",
     output: "",
@@ -1027,12 +1039,12 @@ function stringer(s: fmt::Stringer) -> string {
 }
 
 function map_of_three() -> any {
-    return { "three": 3 }
+    return ({string: integer}) { "three": 3 }
 }
 
 function test_execute_inner(exec_tests: [ExecTest], mutable template: &Template, mutable t: &testing::T) {
     let mutable b = &strings::Builder {}
-    let funcs = {
+    let funcs: FuncMap = {
         "add": add,
         "count": count,
         "dddArg": ddd_arg,
@@ -1277,8 +1289,8 @@ export function test_message_for_execute_empty(mutable t: &testing::T) {
     if got != want {
         t.errorf("expected error %s got %s", want, got)
     }
-    let mutable tests: &Template = nil
-    (tests, err) = new("").parse(TEST_TEMPLATES)
+    let (tests, _re_0_1) = new("").parse(TEST_TEMPLATES)
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -1470,7 +1482,7 @@ export function test_comparison(mutable t: &testing::T) {
 }
 
 export function test_missing_map_key(mutable t: &testing::T) {
-    let data = { "x": 99 }
+    let data: {string: integer} = { "x": 99 }
     let (mutable tmpl, mutable err) = new("t1").parse("{{.x}} {{.y}}")
     if err != nil {
         t.fatal(err)
@@ -1611,7 +1623,7 @@ export function test_is_true(mutable t: &testing::T) {
         struct { v: any, want: boolean } { v: ([integer; 0])::zero(), want: false },
         struct { v: any, want: boolean } { v: "abc" as [byte], want: true },
         struct { v: any, want: boolean } { v: "" as [byte], want: false },
-        struct { v: any, want: boolean } { v: { "a": 1, "b": 2 }, want: true },
+        struct { v: any, want: boolean } { v: ({string: integer}) { "a": 1, "b": 2 }, want: true },
         struct { v: any, want: boolean } { v: ({string: integer})::new(), want: false },
         struct { v: any, want: boolean } { v: Channel<integer>::new(), want: true },
         struct { v: any, want: boolean } { v: nil_chan, want: false },
@@ -1646,8 +1658,8 @@ export function test_block(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable tmpl2: &Template = nil
-    (tmpl2, err) = must(tmpl.clone()).parse(OVERLAY)
+    let (mutable tmpl2, _re_1_1) = must(tmpl.clone()).parse(OVERLAY)
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }
@@ -1708,7 +1720,7 @@ export function test_eval_field_errors(mutable t: &testing::T) {
     }, struct { name: string, src: string, value: any, want: string } {
         name: "MissingKeyOnMapPtrToNil",
         src: "{{.MissingKey}}",
-        value: &({string: string})::new(),
+        value: &({string: string}) {},
         want: "<nil>",
     }]
     for tc in tests {
@@ -1793,7 +1805,7 @@ export function test_interface_values(mutable t: &testing::T) {
     for tt in tests {
         let mutable tmpl = must(new("tmpl").parse(tt.text))
         let mutable buf = strings::Builder {}
-        let err = tmpl.execute(&buf, {
+        let err = tmpl.execute(&buf, ({string: any}) {
             "PlusOne": function(n: integer) -> integer {
                 return n + 1
             },
@@ -1822,7 +1834,7 @@ export function test_interface_values(mutable t: &testing::T) {
 
 // Check that panics during calls are recovered and returned as errors.
 export function test_execute_panic_during_call(mutable t: &testing::T) {
-    let funcs = { "doPanic": function() -> string {
+    let funcs: {string: any} = { "doPanic": function() -> string {
         panic("custom panic string")
     } }
     let tests: [struct { name: string, input: string, data: any, want_err: string }] = [struct { name: string, input: string, data: any, want_err: string } {
@@ -1974,7 +1986,7 @@ export function test_issue31810(mutable t: &testing::T) {
 export function test_issue43065(mutable t: &testing::T) {
     let mutable b = bytes::Buffer {}
     let mutable tmp = must(new("").parse("{{range .}}{{end}}"))
-    let ch = Channel<integer>::new()
+    let ch = Channel<in integer>::new()
     let err = tmp.execute(&b, ch)
     if err == nil {
         t.error("expected err got nil")
@@ -1990,8 +2002,8 @@ export function test_issue39807(mutable t: &testing::T) {
     if err != nil {
         t.error(err)
     }
-    let mutable tpl_bar: &Template = nil
-    (tpl_bar, err) = new("bar").parse("bar")
+    let (mutable tpl_bar, _re_2_1) = new("bar").parse("bar")
+    err = _re_2_1
     if err != nil {
         t.error(err)
     }

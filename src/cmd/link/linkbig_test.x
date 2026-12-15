@@ -29,7 +29,7 @@ export function test_large_text(mutable t: &testing::T) {
             t.fatal(err)
         }
     }
-    let inst_on_arch = { "ppc64": "\tMOVD\tR0,R3\n", "ppc64le": "\tMOVD\tR0,R3\n", "arm": "\tMOVW\tR0,R1\n" }
+    let inst_on_arch: {string: string} = { "ppc64": "\tMOVD\tR0,R3\n", "ppc64le": "\tMOVD\tR0,R3\n", "arm": "\tMOVW\tR0,R1\n" }
     let inst = inst_on_arch[buildcfg::goarch]
     {
         let mutable j = 0
@@ -82,8 +82,8 @@ export function test_large_text(mutable t: &testing::T) {
     }
     let mutable cmd = go_cmd(t, "build", "-o", "bigtext")
     cmd.dir = tmpdir
-    let mutable out: [byte] = nil
-    (out, err) = cmd.combined_output()
+    let (mutable out, _re_0_1) = cmd.combined_output()
+    err = _re_0_1
     if err != nil {
         t.fatalf("Build failed for big text program with internal linking: %v, output: %s", err, out)
     }

@@ -13,7 +13,7 @@ import testing
 // FIPS module. The API of these packages ends up locked for the lifetime of the
 // validated module, which can be years.
 // DO NOT add new packages here just to make the tests pass.
-export let allowed_internal_packages = {
+export let allowed_internal_packages: {string: boolean} = {
     "crypto/internal/entropy": true,
     "crypto/internal/entropy/v1.0.0": true,
     "crypto/internal/sysrand": true,

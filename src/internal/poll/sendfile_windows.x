@@ -11,9 +11,7 @@ import unsafe as _
 
 //x:linkname send_file internal/poll.SendFile
 // send_file wraps the TransmitFile call.
-export function send_file(mutable fd: &FD, src: uintptr, mutable size: int64) -> (int64, Error, boolean) {
-    let mutable written: int64 = 0
-    let mutable err: Error = nil
+export function send_file(mutable fd: &FD, src: uintptr, mutable size: int64) -> (mutable written: int64, mutable err: Error, mutable handled: boolean) {
     defer function() {
         test_hook_did_send_file(fd, 0, written, err, written > 0)
     }()
@@ -42,8 +40,8 @@ export function send_file(mutable fd: &FD, src: uintptr, mutable size: int64) ->
         }
     }
     let file_size = ((fi.file_size_high as int64) << 32) + (fi.file_size_low as int64)
-    let mutable startpos: int64 = 0
-    (startpos, err) = syscall::seek(hsrc, 0, io::SEEK_CURRENT)
+    let (startpos, _re_0_1) = syscall::seek(hsrc, 0, io::SEEK_CURRENT)
+    err = _re_0_1
     if err != nil {
         return (0, err, false)
     }

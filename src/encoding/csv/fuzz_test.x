@@ -15,11 +15,7 @@ export function fuzz_roundtrip(mutable f: &testing::F) {
     f.fuzz(function(mutable t: &testing::T, in: [byte]) {
         let mutable buf = &bytes::Buffer {}
         t.logf("input = %q", in)
-        for tt in [
-            Reader { comma: ',' }, Reader { comma: ';' }, Reader { comma: '\t' },
-            Reader { comma: ',', lazy_quotes: true }, Reader { comma: ',', trim_leading_space: true },
-            Reader { comma: ',', comment: '#' }, Reader { comma: ',', comment: ';' }
-        ] {
+        for tt in (([Reader]) { Reader { comma: ',' }, Reader { comma: ';' }, Reader { comma: '\t' }, Reader { comma: ',', lazy_quotes: true }, Reader { comma: ',', trim_leading_space: true }, Reader { comma: ',', comment: '#' }, Reader { comma: ',', comment: ';' } }) {
             t.logf("With options:")
             t.logf("  Comma            = %q", tt.comma)
             t.logf("  LazyQuotes       = %t", tt.lazy_quotes)
@@ -53,8 +49,8 @@ export function fuzz_roundtrip(mutable f: &testing::F) {
             r.comment = tt.comment
             r.lazy_quotes = tt.lazy_quotes
             r.trim_leading_space = tt.trim_leading_space
-            let mutable result: [[string]] = nil
-            (result, err) = r.read_all()
+            let (result, _re_0_1) = r.read_all()
+            err = _re_0_1
             if err != nil {
                 t.logf("reader  = %#v\n", r)
                 t.logf("records = %v\n", records)

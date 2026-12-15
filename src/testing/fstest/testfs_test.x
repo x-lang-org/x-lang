@@ -45,7 +45,7 @@ export function test_symlink(mutable t: &testing::T) {
 }
 
 export function test_dash(mutable t: &testing::T) {
-    let m = { "a-b/a": &MapFile { data: "a-b/a" as [byte] } }
+    let m: MapFS = { "a-b/a": &MapFile { data: "a-b/a" as [byte] } }
     {
         let err = test_fs(m, "a-b/a")
         if err != nil {
@@ -89,7 +89,7 @@ export function (f: &ShuffledFile).read_dir(n: integer) -> ([fs::DirEntry], Erro
 }
 
 export function test_shuffled_fs(mutable t: &testing::T) {
-    let fsys = {
+    let fsys: ShuffledFS = {
         "tmp/one": &MapFile { data: "1" as [byte] },
         "tmp/two": &MapFile { data: "2" as [byte] },
         "tmp/three": &MapFile { data: "3" as [byte] },

@@ -7,7 +7,7 @@ module syntax
 
 import internal.buildcfg
 
-let x_unix_os = {
+let x_unix_os: {string: boolean} = {
     "aix": true,
     "android": true,
     "darwin": true,

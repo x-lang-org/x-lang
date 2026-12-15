@@ -219,10 +219,7 @@ struct ExprParser {
 }
 
 // parse_expr parses a boolean build tag expression.
-function parse_expr(text: string) -> (Expr, Error) {
-    let mutable x: Expr = nil
-    let mutable err: Error = nil
-    _ = err
+function parse_expr(text: string) -> (mutable x: Expr, mutable err: Error) {
     defer function() {
         {
             let e = recover()

@@ -19,11 +19,11 @@ export function test_tb_helper(mutable t: &testing::T) {
         return
     }
     t.parallel()
-    let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=^TestTBHelper$")
+    let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=^test_tb_helper$")
     cmd = testenv::clean_cmd_env(cmd)
     cmd.env = cmd.env.appending("GO_WANT_HELPER_PROCESS=1")
     let (out, _) = cmd.combined_output()
-    let want = "--- FAIL: TestTBHelper \\([^)]+\\)\n    helperfuncs_test.go:15: 0\n    helperfuncs_test.go:47: 1\n    helperfuncs_test.go:24: 2\n    helperfuncs_test.go:49: 3\n    helperfuncs_test.go:56: 4\n    --- FAIL: TestTBHelper/sub \\([^)]+\\)\n        helperfuncs_test.go:59: 5\n        helperfuncs_test.go:24: 6\n        helperfuncs_test.go:58: 7\n    --- FAIL: TestTBHelper/sub2 \\([^)]+\\)\n        helperfuncs_test.go:80: 11\n    helperfuncs_test.go:84: recover 12\n    helperfuncs_test.go:86: GenericFloat64\n    helperfuncs_test.go:87: GenericInt\n    helper_test.go:22: 8\n    helperfuncs_test.go:73: 9\n    helperfuncs_test.go:69: 10\n"
+    let want = "--- FAIL: test_tb_helper \\([^)]+\\)\n    helperfuncs_test.x:12: 0\n    helperfuncs_test.x:42: 1\n    helperfuncs_test.x:21: 2\n    helperfuncs_test.x:44: 3\n    helperfuncs_test.x:49: 4\n    --- FAIL: test_tb_helper/sub \\([^)]+\\)\n        helperfuncs_test.x:51: 5\n        helperfuncs_test.x:21: 6\n        helperfuncs_test.x:50: 7\n    --- FAIL: test_tb_helper/sub2 \\([^)]+\\)\n        helperfuncs_test.x:64: 11\n    helperfuncs_test.x:65: recover 12\n    helperfuncs_test.x:66: GenericFloat64\n    helperfuncs_test.x:67: GenericInt\n    helper_test.x:18: 8\n    helperfuncs_test.x:60: 9\n    helperfuncs_test.x:56: 10\n"
     if not regexp::must_compile(want).match(out) {
         t.errorf("got output:\n\n%s\nwant matching:\n\n%s", out, want)
     }
@@ -35,7 +35,7 @@ export function test_tb_helper_parallel(mutable t: &testing::T) {
         return
     }
     t.parallel()
-    let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=^TestTBHelperParallel$")
+    let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=^test_tb_helper_parallel$")
     cmd = testenv::clean_cmd_env(cmd)
     cmd.env = cmd.env.appending("GO_WANT_HELPER_PROCESS=1")
     let (out, _) = cmd.combined_output()
@@ -48,7 +48,7 @@ export function test_tb_helper_parallel(mutable t: &testing::T) {
     if lines.length() != WANT_LINES {
         t.fatalf("parallelTestHelper gave %d lines of output; want %d", lines.length(), WANT_LINES)
     }
-    let want = "helperfuncs_test.go:24: parallel"
+    let want = "helperfuncs_test.x:21: parallel"
     {
         let got = strings::trim_space(lines[1])
         if got != want {
@@ -64,11 +64,11 @@ export function test_helper_range(mutable t: &testing::T) {
         return
     }
     t.parallel()
-    let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=^TestHelperRange$")
+    let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=^test_helper_range$")
     cmd = testenv::clean_cmd_env(cmd)
     cmd.env = cmd.env.appending("GO_WANT_HELPER_PROCESS=1")
     let (out, _) = cmd.combined_output()
-    let want = "--- FAIL: TestHelperRange \\([^)]+\\)\n    helperfuncs_test.go:139: range\n    helperfuncs_test.go:139: range\n"
+    let want = "--- FAIL: test_helper_range \\([^)]+\\)\n    helperfuncs_test.x:126: range\n    helperfuncs_test.x:126: range\n"
     if not regexp::must_compile(want).match(out) {
         t.errorf("got output:\n\n%s\nwant matching:\n\n%s", out, want)
     }

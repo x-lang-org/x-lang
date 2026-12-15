@@ -95,14 +95,14 @@ let encoders: [struct { name: string, fn: (ByteOrder, any) -> ([byte], Error) }]
     let err = write(buf, order, data)
     return (buf.bytes(), err)
 } }, struct { name: string, fn: (ByteOrder, any) -> ([byte], Error) } { name: "Encode", fn: function(order: ByteOrder, data: any) -> ([byte], Error) {
-    let size = size(data)
+    let size_1 = size(data)
     let mutable buf: [byte] = nil
-    if size > 0 {
+    if size_1 > 0 {
         buf = ([byte])::with_length(size(data))
     }
     let (n, err) = encode(buf, order, data)
-    if err == nil and n != size {
-        return (nil, fmt::errorf("returned size %d instead of %d", n, size))
+    if err == nil and n != size_1 {
+        return (nil, fmt::errorf("returned size %d instead of %d", n, size_1))
     }
     return (buf, err)
 } }, struct { name: string, fn: (ByteOrder, any) -> ([byte], Error) } { name: "Append", fn: function(order: ByteOrder, data: any) -> ([byte], Error) {
@@ -297,12 +297,12 @@ export function test_write_t(mutable t: &testing::T) {
 
 export struct BlankFields {
     export a: uint32,
-    _int32: int32,
+    _: int32,
     export b: float,
-    _pad1: [int16; 4],
+    _: [int16; 4],
     export c: byte,
-    _pad2: [byte; 7],
-    _pad3: struct { f: [float32; 8] },
+    _: [byte; 7],
+    _: struct { f: [float32; 8] },
 }
 
 export struct BlankFieldsProbe {
@@ -402,7 +402,7 @@ export function test_size_struct_cache(mutable t: &testing::T) {
 export function test_size_invalid(mutable t: &testing::T) {
     let testcases: [any] = [
         0 as integer, &integer::zero(), nil as &integer, ([uint; 1])::zero(), &([uint; 1])::zero(),
-        nil as &[uint; 1], nil as [integer], nil as [integer], &([integer])::zero(),
+        nil as &[uint; 1], ([integer])::with_length(0), nil as [integer], &([integer])::zero(),
         nil as &[integer], nil as &int8, nil as &uint8, nil as &int16, nil as &uint16,
         nil as &int32, nil as &uint32, nil as &int64, nil as &uint64, nil as &float32,
         nil as &float, nil as &complex32, nil as &complex64
@@ -505,9 +505,7 @@ export function test_read_truncated(mutable t: &testing::T) {
     }
 }
 
-function test_uint64_small_slice_length_panics() -> boolean {
-    let mutable panicked: boolean = false
-    _ = panicked
+function test_uint64_small_slice_length_panics() -> (mutable panicked: boolean) {
     defer function() {
         panicked = recover() != nil
     }()
@@ -516,9 +514,7 @@ function test_uint64_small_slice_length_panics() -> boolean {
     return false
 }
 
-function test_put_uint64_small_slice_length_panics() -> boolean {
-    let mutable panicked: boolean = false
-    _ = panicked
+function test_put_uint64_small_slice_length_panics() -> (mutable panicked: boolean) {
     defer function() {
         panicked = recover() != nil
     }()
@@ -528,14 +524,11 @@ function test_put_uint64_small_slice_length_panics() -> boolean {
 }
 
 export function test_byte_order(mutable t: &testing::T) {
-    interface ByteOrder extends ByteOrder, AppendByteOrder {}
+    interface ByteOrder_1 extends ByteOrder, AppendByteOrder {}
     let mutable buf = ([byte])::with_length(8)
-    for order in [little_endian, big_endian] {
+    for order in (([ByteOrder_1]) { little_endian, big_endian }) {
         const OFFSET = 3
-        for value in [
-            0x0000000000000000, 0x0123456789abcdef, 0xfedcba9876543210, 0xffffffffffffffff,
-            0xaaaaaaaaaaaaaaaa, math::float64bits(math::PI), math::float64bits(math::E)
-        ] {
+        for value in (([uint64]) { 0x0000000000000000, 0x0123456789abcdef, 0xfedcba9876543210, 0xffffffffffffffff, 0xaaaaaaaaaaaaaaaa, math::float64bits(math::PI), math::float64bits(math::E) }) {
             let want16 = value as uint16
             order.put_uint16(buf[..<2], want16)
             {
@@ -663,7 +656,7 @@ export function test_append_allocs(mutable t: &testing::T) {
 let sizable_types: [any] = [
     false as boolean, 0 as int8, 0 as int16, 0 as int32, 0 as int64, 0 as uint8, 0 as uint16,
     0 as uint32, 0 as uint64, 0 as float32, 0 as float, 0 as complex32, 0 as complex64,
-    Struct {}, &Struct {}, nil as [Struct], nil as [Struct], ([Struct; 1])::zero()
+    Struct {}, &Struct {}, ([Struct])::with_length(0), nil as [Struct], ([Struct; 1])::zero()
 ]
 
 export function test_size_allocs(mutable t: &testing::T) {

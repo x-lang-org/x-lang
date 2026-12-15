@@ -8,12 +8,12 @@
 module syscall
 
 import runtime
-import sync
+import sync as sync_pkg
 import unsafe as _
 
 //x:linkname env_lock syscall.envLock
 // env_lock guards env and envs.
-let mutable env_lock: sync::RWMutex
+let mutable env_lock: sync_pkg::RWMutex
 
 // env maps from an environment variable to its first occurrence in envs.
 let mutable env: {string: integer}
@@ -25,7 +25,7 @@ let mutable envs: [string] = runtime_envs()
 
 extern function runtime_envs() -> [string]
 
-let copyenv = sync::once_func(function() {
+let copyenv = sync_pkg::once_func(function() {
     env = ({string: integer})::new()
     for (i, s) in envs {
         {
@@ -138,7 +138,7 @@ export function clearenv() {
     defer env_lock.unlock()
     runtime_clearenv(env)
     env = ({string: integer})::new()
-    envs = []
+    envs = ([string])::with_length(0)
 }
 
 //x:linkname environ syscall.Environ

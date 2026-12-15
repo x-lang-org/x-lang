@@ -51,8 +51,8 @@ function (c: &Context).ret() -> (integer, integer, Error) {
 // accordingly, if necessary.
 function (mutable c: &Context).ret_span() -> (integer, Error) {
     let mutable err: Error = nil
-    let mutable n_src: integer = 0
-    (_, n_src, err) = c.ret()
+    let (_, n_src, _re_0_2) = c.ret()
+    err = _re_0_2
     return (n_src, err)
 }
 

@@ -236,8 +236,8 @@ export function open(path: string, mode: integer, perm: uint32) -> (Handle, Erro
     if path.length() == 0 {
         return (INVALID_HANDLE, ERROR_FILE_NOT_FOUND)
     }
-    let mutable pathp: &uint16 = nil
-    (pathp, err) = utf16_ptr_from_string(path)
+    let (pathp, _re_0_1) = utf16_ptr_from_string(path)
+    err = _re_0_1
     if err != nil {
         return (INVALID_HANDLE, err)
     }
@@ -393,8 +393,8 @@ export function getwd() -> (string, Error) {
 
 export function chdir(path: string) -> Error {
     let mutable err: Error = nil
-    let mutable pathp: &uint16 = nil
-    (pathp, err) = utf16_ptr_from_string(path)
+    let (pathp, _re_1_1) = utf16_ptr_from_string(path)
+    err = _re_1_1
     if err != nil {
         return err
     }
@@ -403,8 +403,8 @@ export function chdir(path: string) -> Error {
 
 export function mkdir(path: string, mode: uint32) -> Error {
     let mutable err: Error = nil
-    let mutable pathp: &uint16 = nil
-    (pathp, err) = utf16_ptr_from_string(path)
+    let (pathp, _re_2_1) = utf16_ptr_from_string(path)
+    err = _re_2_1
     if err != nil {
         return err
     }
@@ -413,8 +413,8 @@ export function mkdir(path: string, mode: uint32) -> Error {
 
 export function rmdir(path: string) -> Error {
     let mutable err: Error = nil
-    let mutable pathp: &uint16 = nil
-    (pathp, err) = utf16_ptr_from_string(path)
+    let (pathp, _re_3_1) = utf16_ptr_from_string(path)
+    err = _re_3_1
     if err != nil {
         return err
     }
@@ -423,8 +423,8 @@ export function rmdir(path: string) -> Error {
 
 export function unlink(path: string) -> Error {
     let mutable err: Error = nil
-    let mutable pathp: &uint16 = nil
-    (pathp, err) = utf16_ptr_from_string(path)
+    let (pathp, _re_4_1) = utf16_ptr_from_string(path)
+    err = _re_4_1
     if err != nil {
         return err
     }
@@ -433,13 +433,13 @@ export function unlink(path: string) -> Error {
 
 export function rename(oldpath: string, newpath: string) -> Error {
     let mutable err: Error = nil
-    let mutable from: &uint16 = nil
-    (from, err) = utf16_ptr_from_string(oldpath)
+    let (from, _re_5_1) = utf16_ptr_from_string(oldpath)
+    err = _re_5_1
     if err != nil {
         return err
     }
-    let mutable to: &uint16 = nil
-    (to, err) = utf16_ptr_from_string(newpath)
+    let (to, _re_6_1) = utf16_ptr_from_string(newpath)
+    err = _re_6_1
     if err != nil {
         return err
     }
@@ -499,8 +499,8 @@ export function utimes(path: string, mutable tv: [Timeval]) -> Error {
     if e != nil {
         return e
     }
-    let mutable h: Handle = 0
-    (h, e) = create_file(pathp, FILE_WRITE_ATTRIBUTES, FILE_SHARE_WRITE, nil, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, 0)
+    let (h, _re_7_1) = create_file(pathp, FILE_WRITE_ATTRIBUTES, FILE_SHARE_WRITE, nil, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, 0)
+    e = _re_7_1
     if e != nil {
         return e
     }
@@ -518,8 +518,8 @@ export function utimes_nano(path: string, ts: [Timespec]) -> Error {
     if e != nil {
         return e
     }
-    let mutable h: Handle = 0
-    (h, e) = create_file(pathp, FILE_WRITE_ATTRIBUTES, FILE_SHARE_WRITE, nil, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, 0)
+    let (h, _re_8_1) = create_file(pathp, FILE_WRITE_ATTRIBUTES, FILE_SHARE_WRITE, nil, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, 0)
+    e = _re_8_1
     if e != nil {
         return e
     }
@@ -538,8 +538,8 @@ export function chmod(path: string, mode: uint32) -> Error {
     if e != nil {
         return e
     }
-    let mutable attrs: uint32 = 0
-    (attrs, e) = get_file_attributes(p)
+    let (mutable attrs, _re_9_1) = get_file_attributes(p)
+    e = _re_9_1
     if e != nil {
         return e
     }
@@ -767,9 +767,8 @@ export function setsockopt_int(fd: Handle, level: integer, opt: integer, value: 
 
 export function bind(fd: Handle, sa: Sockaddr) -> Error {
     let mutable err: Error = nil
-    let mutable ptr: unsafe::Pointer = nil
-    let mutable n: int32 = 0
-    (ptr, n, err) = sa.sockaddr()
+    let (ptr, n, _re_10_2) = sa.sockaddr()
+    err = _re_10_2
     if err != nil {
         return err
     }
@@ -778,9 +777,8 @@ export function bind(fd: Handle, sa: Sockaddr) -> Error {
 
 export function connect(fd: Handle, sa: Sockaddr) -> Error {
     let mutable err: Error = nil
-    let mutable ptr: unsafe::Pointer = nil
-    let mutable n: int32 = 0
-    (ptr, n, err) = sa.sockaddr()
+    let (ptr, n, _re_11_2) = sa.sockaddr()
+    err = _re_11_2
     if err != nil {
         return err
     }
@@ -789,8 +787,8 @@ export function connect(fd: Handle, sa: Sockaddr) -> Error {
 
 export function get_best_interface_ex(sa: Sockaddr, pdw_best_if_index: &uint32) -> Error {
     let mutable err: Error = nil
-    let mutable ptr: unsafe::Pointer = nil
-    (ptr, _, err) = sa.sockaddr()
+    let (ptr, _, _re_12_2) = sa.sockaddr()
+    err = _re_12_2
     if err != nil {
         return err
     }
@@ -884,9 +882,8 @@ export function connect_ex(fd: Handle, sa: Sockaddr, send_buf: &byte, send_data_
     if err != nil {
         return errorspkg::new("failed to find ConnectEx: " + err.error())
     }
-    let mutable ptr: unsafe::Pointer = nil
-    let mutable n: int32 = 0
-    (ptr, n, err) = sa.sockaddr()
+    let (ptr, n, _re_13_2) = sa.sockaddr()
+    err = _re_13_2
     if err != nil {
         return err
     }
@@ -1013,8 +1010,8 @@ export function recvfrom(fd: Handle, p: [byte], flags: integer) -> (integer, Soc
     let mutable err: Error = nil
     let mutable rsa = RawSockaddrAny {}
     let mutable l = unsafe::sizeof(rsa) as int32
-    let mutable n32: int32 = 0
-    (n32, err) = recvfrom_inner(fd, p, flags as int32, &rsa, &l)
+    let (n32, _re_14_1) = recvfrom_inner(fd, p, flags as int32, &rsa, &l)
+    err = _re_14_1
     n = n32 as integer
     if err != nil {
         return (n, from, err)
@@ -1025,9 +1022,8 @@ export function recvfrom(fd: Handle, p: [byte], flags: integer) -> (integer, Soc
 
 export function sendto(fd: Handle, p: [byte], flags: integer, to: Sockaddr) -> Error {
     let mutable err: Error = nil
-    let mutable ptr: unsafe::Pointer = nil
-    let mutable l: int32 = 0
-    (ptr, l, err) = to.sockaddr()
+    let (ptr, l, _re_15_2) = to.sockaddr()
+    err = _re_15_2
     if err != nil {
         return err
     }
@@ -1206,8 +1202,8 @@ export function load_create_symbolic_link() -> Error {
 export function readlink(path: string, buf: [byte]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
-    let mutable fd: Handle = 0
-    (fd, err) = create_file(string_to_utf16_ptr(path), GENERIC_READ, 0, nil, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS, 0)
+    let (fd, _re_16_1) = create_file(string_to_utf16_ptr(path), GENERIC_READ, 0, nil, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS, 0)
+    err = _re_16_1
     if err != nil {
         return (-1, err)
     }
@@ -1347,7 +1343,7 @@ function get_ui_languages(flags: uint32, f: (uint32, &uint32, &uint16, &uint32) 
         }
         buf = buf[..<size]
         if num_languages == 0 or buf.length() == 0 {
-            return ([], nil)
+            return (([string])::with_length(0), nil)
         }
         if buf[buf.length() - 1] == 0 {
             buf = buf[..<buf.length() - 1]
@@ -1472,8 +1468,8 @@ export function find_resource(module_val: Handle, name: ResourceIDOrString, res_
     if err != nil {
         return (0, err)
     }
-    let mutable res_info: Handle = 0
-    (res_info, err) = find_resource_inner(module_val, name_ptr, res_type_ptr)
+    let (res_info, _re_17_1) = find_resource_inner(module_val, name_ptr, res_type_ptr)
+    err = _re_17_1
     runtime::keep_alive(name16)
     runtime::keep_alive(res_type16)
     return (res_info, err)
@@ -1482,18 +1478,18 @@ export function find_resource(module_val: Handle, name: ResourceIDOrString, res_
 export function load_resource_data(module_val: Handle, res_info: Handle) -> ([byte], Error) {
     let mutable data: [byte] = nil
     let mutable err: Error = nil
-    let mutable size: uint32 = 0
-    (size, err) = sizeof_resource(module_val, res_info)
+    let (size, _re_18_1) = sizeof_resource(module_val, res_info)
+    err = _re_18_1
     if err != nil {
         return (data, err)
     }
-    let mutable res_data: Handle = 0
-    (res_data, err) = load_resource(module_val, res_info)
+    let (res_data, _re_19_1) = load_resource(module_val, res_info)
+    err = _re_19_1
     if err != nil {
         return (data, err)
     }
-    let mutable ptr: uintptr = 0
-    (ptr, err) = lock_resource(res_data)
+    let (ptr, _re_20_1) = lock_resource(res_data)
+    err = _re_20_1
     if err != nil {
         return (data, err)
     }

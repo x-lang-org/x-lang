@@ -195,7 +195,7 @@ function usage() {
     os::exit(2)
 }
 
-let ptr_size_map = {
+let ptr_size_map: {string: int64} = {
     "386": 4,
     "alpha": 8,
     "amd64": 8,
@@ -221,7 +221,7 @@ let ptr_size_map = {
     "sparc64": 8,
 }
 
-let int_size_map = {
+let int_size_map: {string: int64} = {
     "386": 4,
     "alpha": 8,
     "amd64": 8,

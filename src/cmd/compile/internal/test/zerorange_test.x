@@ -140,8 +140,7 @@ export struct L {
 }
 
 //x:noinline
-function trigger_zerorange_large(mutable f: uint64, g: uint64, h: uint64) -> uint64 {
-    let mutable rv0: uint64 = 0
+function trigger_zerorange_large(mutable f: uint64, g: uint64, h: uint64) -> (mutable rv0: uint64) {
     let ll = L { p: &f }
     let da = f
     rv0 = f + g + h
@@ -152,8 +151,7 @@ function trigger_zerorange_large(mutable f: uint64, g: uint64, h: uint64) -> uin
 }
 
 //x:noinline
-function trigger_zerorange_medium(mutable f: uint64, g: uint64, h: uint64) -> uint64 {
-    let mutable rv0: uint64 = 0
+function trigger_zerorange_medium(mutable f: uint64, g: uint64, h: uint64) -> (mutable rv0: uint64) {
     let ll = M { p: &f }
     rv0 = f + g + h
     defer function(dm: M, i: uint64) {
@@ -163,8 +161,7 @@ function trigger_zerorange_medium(mutable f: uint64, g: uint64, h: uint64) -> ui
 }
 
 //x:noinline
-function trigger_zerorange_small(mutable f: uint64, g: uint64, h: uint64) -> uint64 {
-    let mutable rv0: uint64 = 0
+function trigger_zerorange_small(mutable f: uint64, g: uint64, h: uint64) -> (mutable rv0: uint64) {
     let ll = S { p: &f }
     rv0 = f + g + h
     defer function(ds: S, i: uint64) {

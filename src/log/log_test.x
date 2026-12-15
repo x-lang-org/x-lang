@@ -286,8 +286,8 @@ export function test_call_depth(mutable t: &testing::T) {
                     t.fatalf("expected exec.ExitError: %v", err)
                 }
             }
-            let mutable first_line: [byte] = nil
-            (_, first_line, err) = bufio::scan_lines(out, true)
+            let (_, first_line, _re_0_2) = bufio::scan_lines(out, true)
+            err = _re_0_2
             if err != nil {
                 t.fatalf("failed to split line: %v", err)
             }

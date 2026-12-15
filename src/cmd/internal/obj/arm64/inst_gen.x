@@ -3299,7 +3299,7 @@ let const_zm_t_zn_t_zda_t: [Operand] = [a_imm_rot0_90_180_270_1012, a_arng_zm162
 //x:linkname const_zm_tb_zn_tb_zda_t cmd/internal/obj/arm64.const__Zm_Tb__Zn_Tb__Zda_T
 let const_zm_tb_zn_tb_zda_t: [Operand] = [a_imm_rot0_90_180_270_1012, a_arng_zm1621_v2_size0_tb_bh2223, a_arng_zn510_v1_size0_tb_bh2223, a_arng_zda3_rd_src_dst_size0_sd2223]
 
-let oc: [Operand] = []
+let oc = ([Operand])::with_length(0)
 
 //x:linkname vl_p_nn_t_xd cmd/internal/obj/arm64.vl__PNn_T__Xd
 let vl_p_nn_t_xd: [Operand] = [a_special_vl1011, a_arng_p_nn59_size_bhsd2224, a_spzgreg_noop_rd05]

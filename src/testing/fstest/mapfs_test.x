@@ -11,7 +11,7 @@ import strings
 import testing
 
 export function test_map_fs(mutable t: &testing::T) {
-    let m = { "hello": &MapFile { data: "hello, world\n" as [byte] }, "fortune/k/ken.txt": &MapFile { data: "If a program is too slow, it must have a loop.\n" as [byte] } }
+    let m: MapFS = { "hello": &MapFile { data: "hello, world\n" as [byte] }, "fortune/k/ken.txt": &MapFile { data: "If a program is too slow, it must have a loop.\n" as [byte] } }
     {
         let err = test_fs(m, "hello", "fortune", "fortune/k", "fortune/k/ken.txt")
         if err != nil {
@@ -21,11 +21,11 @@ export function test_map_fs(mutable t: &testing::T) {
 }
 
 export function test_map_fs_chmod_dot(mutable t: &testing::T) {
-    let m = { "a/b.txt": &MapFile { mode: 0o666 }, ".": &MapFile { mode: 0o777 | fs::MODE_DIR } }
+    let m: MapFS = { "a/b.txt": &MapFile { mode: 0o666 }, ".": &MapFile { mode: 0o777 | fs::MODE_DIR } }
     let mutable buf = &strings::Builder {}
     fs::walk_dir(m, ".", function(path: string, d: fs::DirEntry, mutable err: Error) -> Error {
-        let mutable fi: fs::FileInfo = nil
-        (fi, err) = d.info()
+        let (fi, _re_0_1) = d.info()
+        err = _re_0_1
         if err != nil {
             return err
         }
@@ -40,7 +40,7 @@ export function test_map_fs_chmod_dot(mutable t: &testing::T) {
 }
 
 export function test_map_fs_file_info_name(mutable t: &testing::T) {
-    let m = { "path/to/b.txt": &MapFile {} }
+    let m: MapFS = { "path/to/b.txt": &MapFile {} }
     let (info, _) = m.stat("path/to/b.txt")
     let want = "b.txt"
     let got = info.name()
@@ -51,7 +51,7 @@ export function test_map_fs_file_info_name(mutable t: &testing::T) {
 
 export function test_map_fs_symlink(mutable t: &testing::T) {
     const FILE_CONTENT = "If a program is too slow, it must have a loop.\n"
-    let m = {
+    let m: MapFS = {
         "fortune/k/ken.txt": &MapFile { data: FILE_CONTENT as [byte] },
         "dirlink": &MapFile { data: "fortune/k" as [byte], mode: fs::MODE_SYMLINK },
         "linklink": &MapFile { data: "dirlink" as [byte], mode: fs::MODE_SYMLINK },
@@ -67,16 +67,16 @@ export function test_map_fs_symlink(mutable t: &testing::T) {
     if got_data as string != FILE_CONTENT or err != nil {
         t.errorf("fs.ReadFile(m, \"ken.txt\") = %q, %v; want %q, <nil>", got_data, err, FILE_CONTENT)
     }
-    let mutable got_link: string = ""
-    (got_link, err) = fs::read_link(m, "dirlink")
+    let (got_link, _re_1_1) = fs::read_link(m, "dirlink")
+    err = _re_1_1
     {
         let want = "fortune/k"
         if got_link != want or err != nil {
             t.errorf("fs.ReadLink(m, \"dirlink\") = %q, %v; want %q, <nil>", got_link, err, FILE_CONTENT)
         }
     }
-    let mutable got_info: fs::FileInfo = nil
-    (got_info, err) = fs::lstat(m, "dirlink")
+    let (mutable got_info, _re_2_1) = fs::lstat(m, "dirlink")
+    err = _re_2_1
     if err != nil {
         t.errorf("fs.Lstat(m, \"dirlink\") = _, %v; want _, <nil>", err)
     } else {

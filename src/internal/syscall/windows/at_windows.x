@@ -330,8 +330,8 @@ export function renameat(olddirfd: syscall::Handle, oldpath: string, newdirfd: s
     }
     defer syscall::close_handle(h)
     let mutable rename_info_ex = FILE_RENAME_INFORMATION_EX { flags: FILE_RENAME_REPLACE_IF_EXISTS | FILE_RENAME_POSIX_SEMANTICS, root_directory: newdirfd }
-    let mutable p16: [uint16] = nil
-    (p16, err) = syscall::utf16_from_string(newpath)
+    let (p16, _re_0_1) = syscall::utf16_from_string(newpath)
+    err = _re_0_1
     if err != nil {
         return err
     }
@@ -375,8 +375,8 @@ export function linkat(olddirfd: syscall::Handle, oldpath: string, newdirfd: sys
     }
     defer syscall::close_handle(h)
     let mutable link_info = FILE_LINK_INFORMATION { root_directory: newdirfd }
-    let mutable p16: [uint16] = nil
-    (p16, err) = syscall::utf16_from_string(newpath)
+    let (p16, _re_1_1) = syscall::utf16_from_string(newpath)
+    err = _re_1_1
     if err != nil {
         return err
     }
@@ -406,9 +406,9 @@ export function linkat(olddirfd: syscall::Handle, oldpath: string, newdirfd: sys
 // that permits expressing both.
 export type SymlinkatFlags = uint
 
-export const SYMLINKAT_DIRECTORY = 1
+export const SYMLINKAT_DIRECTORY: SymlinkatFlags = 1
 
-export const SYMLINKAT_RELATIVE = 2
+export const SYMLINKAT_RELATIVE: SymlinkatFlags = 2
 
 //x:linkname symlinkat internal/syscall/windows.Symlinkat
 export function symlinkat(oldname: string, newdirfd: syscall::Handle, newname: string, flags: SymlinkatFlags) -> Error {
@@ -445,7 +445,7 @@ function symlinkat_inner(oldname: string, newdirfd: syscall::Handle, newname: st
     defer syscall::close_handle(h)
     // https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/ns-ntifs-_reparse_data_buffer
     struct ReparseDataBufferT {
-        _host_layout: structs::HostLayout,
+        _: structs::HostLayout,
         export reparse_tag: uint32,
         export reparse_data_length: uint16,
         export reserved: uint16,
@@ -493,8 +493,8 @@ function with_privilege(privilege: string, f: () -> Error) -> Error {
         return f()
     }
     defer revert_to_self()
-    let mutable cur_thread: syscall::Handle = 0
-    (cur_thread, err) = get_current_thread()
+    let (cur_thread, _re_2_1) = get_current_thread()
+    err = _re_2_1
     if err != nil {
         return f()
     }
@@ -504,8 +504,8 @@ function with_privilege(privilege: string, f: () -> Error) -> Error {
         return f()
     }
     defer syscall::close_handle(token as syscall::Handle)
-    let mutable priv_str: &uint16 = nil
-    (priv_str, err) = syscall::utf16_ptr_from_string(privilege)
+    let (priv_str, _re_3_1) = syscall::utf16_ptr_from_string(privilege)
+    err = _re_3_1
     if err != nil {
         return f()
     }

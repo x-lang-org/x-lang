@@ -80,8 +80,8 @@ function main() {
         log::fatal(err)
     }
     defer f.close()
-    let mutable dis: &disasm::Disasm = nil
-    (dis, err) = disasm::disasm_for_file(f)
+    let (mutable dis, _re_0_1) = disasm::disasm_for_file(f)
+    err = _re_0_1
     if err != nil {
         log::fatalf("disassemble %s: %v", flag::arg(0), err)
     }
@@ -94,8 +94,8 @@ function main() {
             if err != nil {
                 log::fatalf("invalid start PC: %v", err)
             }
-            let mutable end: uint64 = 0
-            (end, err) = strconv::parse_uint(strings::trim_prefix(flag::arg(2), "0x"), 16, 64)
+            let (end, _re_1_1) = strconv::parse_uint(strings::trim_prefix(flag::arg(2), "0x"), 16, 64)
+            err = _re_1_1
             if err != nil {
                 log::fatalf("invalid end PC: %v", err)
             }

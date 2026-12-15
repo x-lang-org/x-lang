@@ -14,6 +14,7 @@ import slices
 import strings
 import testing
 import cmd.compile.internal.types2 as .
+import cmd.compile.internal.types2 as types2_pkg
 
 export function test_issue5770(mutable t: &testing::T) {
     let (_, err) = typecheck("package p; type S struct{T}", nil, nil)
@@ -86,7 +87,7 @@ export function test_issue6413(mutable t: &testing::T) {
 export function test_issue7245(mutable t: &testing::T) {
     let src = "\npackage p\nfunc (T) m() (res bool) { return }\ntype T struct{} // receiver type after method declaration\n"
     let f = must_parse(src)
-    let mutable conf: Config = types2::Config {}
+    let mutable conf: Config = types2_pkg::Config {}
     let defs = ({&syntax::Name: Object})::new()
     let (_, err) = conf.check(f.pkg_name.value, [f], &Info { defs: defs })
     if err != nil {
@@ -188,11 +189,7 @@ export function test_issue22525(mutable t: &testing::T) {
 
 export function test_issue25627(mutable t: &testing::T) {
     const PREFIX = "package p; import \"unsafe\"; type P *struct{}; type I interface{}; type T "
-    for src in [
-        "struct { x Missing }", "struct { Missing }", "struct { *Missing }",
-        "struct { unsafe.Pointer }", "struct { P }", "struct { *I }",
-        "struct { a int; b Missing; *Missing }"
-    ] {
+    for src in (([string]) { "struct { x Missing }", "struct { Missing }", "struct { *Missing }", "struct { unsafe.Pointer }", "struct { P }", "struct { *I }", "struct { a int; b Missing; *Missing }" }) {
         let f = must_parse(PREFIX + src)
         let mutable conf = Config { importer: default_importer(), error: function(err: Error) {
         } }
@@ -235,15 +232,12 @@ export function test_issue28005(mutable t: &testing::T) {
     for (i, src) in sources {
         orig[i] = must_parse(src)
     }
-    for perm in [
-        ([integer; 3]) { 0, 1, 2 }, ([integer; 3]) { 0, 2, 1 }, ([integer; 3]) { 1, 0, 2 },
-        ([integer; 3]) { 1, 2, 0 }, ([integer; 3]) { 2, 0, 1 }, ([integer; 3]) { 2, 1, 0 }
-    ] {
+    for perm in (([[integer; sources.length()]]) { ([integer; 3]) { 0, 1, 2 }, ([integer; 3]) { 0, 2, 1 }, ([integer; 3]) { 1, 0, 2 }, ([integer; 3]) { 1, 2, 0 }, ([integer; 3]) { 2, 0, 1 }, ([integer; 3]) { 2, 1, 0 } }) {
         let mutable files = ([&syntax::File])::with_length(sources.length())
         for i in 0..<perm.length() {
             files[i] = orig[perm[i]]
         }
-        let mutable conf: Config = types2::Config {}
+        let mutable conf: Config = types2_pkg::Config {}
         let info = &Info { defs: ({&syntax::Name: Object})::new() }
         let (_, err) = conf.check("", files, info)
         if err != nil {
@@ -307,7 +301,7 @@ export function test_issue29029(mutable t: &testing::T) {
         }
         return buf.string()
     }
-    let mutable conf: Config = types2::Config {}
+    let mutable conf: Config = types2_pkg::Config {}
     let mutable info = &Info { defs: ({&syntax::Name: Object})::new() }
     let mutable check = new_checker(&conf, new_package("", "p"), info)
     {
@@ -457,7 +451,7 @@ export function test_issue50646(mutable t: &testing::T) {
 }
 
 export function test_issue55030(t: &testing::T) {
-    let make_sig = function(typ: Type, valid: boolean) {
+    let make_sig = function(typ_1: Type, valid: boolean) {
         if not valid {
             defer function() {
                 let r = recover()
@@ -472,7 +466,7 @@ export function test_issue55030(t: &testing::T) {
                 }
             }()
         }
-        let par = new_param(nopos, nil, "", typ)
+        let par = new_param(nopos, nil, "", typ_1)
         let params = new_tuple(par)
         new_signature_type(nil, nil, nil, params, nil, true)
     }
@@ -600,13 +594,13 @@ export function test_issue61931(mutable t: &testing::T) {
     if err == nil {
         t.fatal("expected syntax error")
     }
-    let mutable conf: Config = types2::Config {}
+    let mutable conf: Config = types2_pkg::Config {}
     conf.check(f.pkg_name.value, [f], nil)
 }
 
 export function test_issue61938(t: &testing::T) {
     const SRC = "\npackage p\n\nfunc f[T any]() {}\nfunc _()        { f() }\n"
-    let mutable conf: Config = types2::Config {}
+    let mutable conf: Config = types2_pkg::Config {}
     typecheck(SRC, &conf, nil)
     conf.error = function(_: Error) {
     }
@@ -660,16 +654,16 @@ export function test_issue59831(mutable t: &testing::T) {
     const BSRC = "package b; type S struct{}; func (S) M() {}"
     let bpkg = must_typecheck(BSRC, nil, nil)
     let tests: [struct { imported: &Package, src: string, err: string }] = [
-        struct { imported: &types2::Package, src: string, err: string } { imported: apkg, src: "package a1; import \"a\"; var _ interface { M() } = a.S{}", err: "a.S does not implement interface{M()} (missing method M) have m() want M()" },
-        struct { imported: &types2::Package, src: string, err: string } { imported: apkg, src: "package a2; import \"a\"; var _ interface { m() } = a.S{}", err: "a.S does not implement interface{m()} (unexported method m)" },
-        struct { imported: &types2::Package, src: string, err: string } { imported: nil, src: "package a3; type S struct{}; func (S) m(); var _ interface { M() } = S{}", err: "S does not implement interface{M()} (missing method M) have m() want M()" },
-        struct { imported: &types2::Package, src: string, err: string } { imported: nil, src: "package a4; type S struct{}; func (S) m(); var _ interface { m() } = S{}", err: "" },
-        struct { imported: &types2::Package, src: string, err: string } { imported: nil, src: "package a5; type S struct{}; func (S) m(); var _ interface { n() } = S{}", err: "S does not implement interface{n()} (missing method n)" },
-        struct { imported: &types2::Package, src: string, err: string } { imported: bpkg, src: "package b1; import \"b\"; var _ interface { m() } = b.S{}", err: "b.S does not implement interface{m()} (missing method m) have M() want m()" },
-        struct { imported: &types2::Package, src: string, err: string } { imported: bpkg, src: "package b2; import \"b\"; var _ interface { M() } = b.S{}", err: "" },
-        struct { imported: &types2::Package, src: string, err: string } { imported: nil, src: "package b3; type S struct{}; func (S) M(); var _ interface { M() } = S{}", err: "" },
-        struct { imported: &types2::Package, src: string, err: string } { imported: nil, src: "package b4; type S struct{}; func (S) M(); var _ interface { m() } = S{}", err: "S does not implement interface{m()} (missing method m) have M() want m()" },
-        struct { imported: &types2::Package, src: string, err: string } { imported: nil, src: "package b5; type S struct{}; func (S) M(); var _ interface { n() } = S{}", err: "S does not implement interface{n()} (missing method n)" }
+        struct { imported: &types2_pkg::Package, src: string, err: string } { imported: apkg, src: "package a1; import \"a\"; var _ interface { M() } = a.S{}", err: "a.S does not implement interface{M()} (missing method M) have m() want M()" },
+        struct { imported: &types2_pkg::Package, src: string, err: string } { imported: apkg, src: "package a2; import \"a\"; var _ interface { m() } = a.S{}", err: "a.S does not implement interface{m()} (unexported method m)" },
+        struct { imported: &types2_pkg::Package, src: string, err: string } { imported: nil, src: "package a3; type S struct{}; func (S) m(); var _ interface { M() } = S{}", err: "S does not implement interface{M()} (missing method M) have m() want M()" },
+        struct { imported: &types2_pkg::Package, src: string, err: string } { imported: nil, src: "package a4; type S struct{}; func (S) m(); var _ interface { m() } = S{}", err: "" },
+        struct { imported: &types2_pkg::Package, src: string, err: string } { imported: nil, src: "package a5; type S struct{}; func (S) m(); var _ interface { n() } = S{}", err: "S does not implement interface{n()} (missing method n)" },
+        struct { imported: &types2_pkg::Package, src: string, err: string } { imported: bpkg, src: "package b1; import \"b\"; var _ interface { m() } = b.S{}", err: "b.S does not implement interface{m()} (missing method m) have M() want m()" },
+        struct { imported: &types2_pkg::Package, src: string, err: string } { imported: bpkg, src: "package b2; import \"b\"; var _ interface { M() } = b.S{}", err: "" },
+        struct { imported: &types2_pkg::Package, src: string, err: string } { imported: nil, src: "package b3; type S struct{}; func (S) M(); var _ interface { M() } = S{}", err: "" },
+        struct { imported: &types2_pkg::Package, src: string, err: string } { imported: nil, src: "package b4; type S struct{}; func (S) M(); var _ interface { m() } = S{}", err: "S does not implement interface{m()} (missing method m) have M() want m()" },
+        struct { imported: &types2_pkg::Package, src: string, err: string } { imported: nil, src: "package b5; type S struct{}; func (S) M(); var _ interface { n() } = S{}", err: "S does not implement interface{n()} (missing method n)" }
     ]
     for test in tests {
         let mutable conf = Config { importer: ImportHelper { pkg: test.imported } }
@@ -742,15 +736,15 @@ export function test_issue69092(mutable t: &testing::T) {
 export function test_issue72978(mutable t: &testing::T) {
     const SRC = "\npackage p\n\ntype (\n\tgenericG[T, U any] struct { x T; y U }\n\tG1 genericG[int, string]\n\tG2 = G1\n)\n\nfunc genericF[T, U any]() {}\nvar f = genericF[string, float64]\n"
     let mutable pkg = must_typecheck(SRC, nil, nil)
-    for name in ["G1", "G2", "f"] {
+    for name in (([string]) { "G1", "G2", "f" }) {
         function() {
-            let typ = pkg.scope().lookup(name).type()
-            let (_, err) = instantiate(nil, typ, [typ[BOOL], typ[INT]], true)
+            let typ_1 = pkg.scope().lookup(name).type()
+            let (_, err) = instantiate(nil, typ_1, [typ[BOOL], typ[INT]], true)
             if err == nil {
                 t.errorf("%s[bool, int]: got no error", name)
                 return
             }
-            let want = fmt::sprintf("cannot instantiate non-generic %s: has no type parameters", typ)
+            let want = fmt::sprintf("cannot instantiate non-generic %s: has no type parameters", typ_1)
             if err.error() != want {
                 t.errorf("%s[bool, int]: got %q, want %q", name, err.error(), want)
             }

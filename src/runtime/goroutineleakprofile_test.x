@@ -11,11 +11,9 @@ import os
 import regexp
 import strings
 import testing
-import unsafe as _
 
-//x:linkname test_goroutine_leak_profile runtime.TestGoroutineLeakProfile
 export function test_goroutine_leak_profile(mutable t: &testing::T) {
-    for cfg in ["mayMoreStackPreempt", "mayMoreStackMove"] {
+    for cfg in (([string]) { "mayMoreStackPreempt", "mayMoreStackMove" }) {
         if strings::contains(os::getenv("GOFLAGS"), cfg) {
             testenv::skip_flaky(t, 75729)
         }

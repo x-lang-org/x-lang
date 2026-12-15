@@ -599,9 +599,8 @@ function (mutable c: &Conn).read_record_or_ccs(expect_change_cipher_spec: boolea
         }
     }
     let record = c.raw_input.next(RECORD_HEADER_LEN + n)
-    let mutable data: [byte] = nil
-    let mutable err: Error = nil
-    (data, typ, err) = c.in.decrypt(record)
+    let (data, _re_0_1, err) = c.in.decrypt(record)
+    typ = _re_0_1
     if err != nil {
         return c.in.set_error_locked(c.send_alert(assert_as<Alert>(err)))
     }
@@ -1352,9 +1351,7 @@ export function (mutable c: &Conn).handshake_context(ctx: context::Context) -> E
     return c.handshake_context_inner(ctx)
 }
 
-function (mutable c: &Conn).handshake_context_inner(ctx: context::Context) -> Error {
-    let mutable ret: Error = nil
-    _ = ret
+function (mutable c: &Conn).handshake_context_inner(ctx: context::Context) -> (mutable ret: Error) {
     if c.is_handshake_complete.load() {
         return nil
     }

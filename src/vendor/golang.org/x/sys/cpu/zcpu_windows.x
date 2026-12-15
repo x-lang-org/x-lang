@@ -4,19 +4,19 @@
 module cpu
 
 import syscall
-import unsafe
+import unsafe as _
 
 // Do the interface allocations only once for common
 // Errno values.
 const ERRNO_ERROR_IO_PENDING = 997
 
-//x:linkname err_error_io_pending golang.org/x/sys/cpu.errERROR_IO_PENDING
+//x:linkname err_error_io_pending vendor/golang.org/x/sys/cpu.errERROR_IO_PENDING
 let err_error_io_pending: Error = ERRNO_ERROR_IO_PENDING as syscall::Errno
 
-//x:linkname err_error_einval golang.org/x/sys/cpu.errERROR_EINVAL
+//x:linkname err_error_einval vendor/golang.org/x/sys/cpu.errERROR_EINVAL
 let err_error_einval: Error = syscall::EINVAL
 
-//x:linkname errno_err golang.org/x/sys/cpu.errnoErr
+//x:linkname errno_err vendor/golang.org/x/sys/cpu.errnoErr
 // errno_err returns common boxed Errno values, to prevent
 // allocations at runtime.
 function errno_err(e: syscall::Errno) -> Error {
@@ -33,10 +33,10 @@ function errno_err(e: syscall::Errno) -> Error {
 
 let mutable modkernel32 = syscall::new_lazy_dll("kernel32.dll")
 
-//x:linkname proc_is_processor_feature_present golang.org/x/sys/cpu.procIsProcessorFeaturePresent
+//x:linkname proc_is_processor_feature_present vendor/golang.org/x/sys/cpu.procIsProcessorFeaturePresent
 let mutable proc_is_processor_feature_present = modkernel32.new_proc("IsProcessorFeaturePresent")
 
-//x:linkname is_processor_feature_present golang.org/x/sys/cpu.isProcessorFeaturePresent
+//x:linkname is_processor_feature_present vendor/golang.org/x/sys/cpu.isProcessorFeaturePresent
 function is_processor_feature_present(processor_feature: uint32) -> boolean {
     let mutable ret: boolean = false
     let (r0, _, _) = syscall::syscall_n(proc_is_processor_feature_present.addr(), processor_feature as uintptr)

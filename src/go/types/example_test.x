@@ -24,7 +24,7 @@ import strings
 export function example_scope() {
     let fset = token::new_file_set()
     let mutable files: [&ast::File] = nil
-    for src in ["package main\nimport \"fmt\"\nfunc main() {\n\tfreezing := FToC(-18)\n\tfmt.Println(freezing, Boiling) }\n", "package main\nimport \"fmt\"\ntype Celsius float64\nfunc (c Celsius) String() string { return fmt.Sprintf(\"%g°C\", c) }\nfunc FToC(f float64) Celsius { return Celsius(f - 32 / 9 * 5) }\nconst Boiling Celsius = 100\nfunc Unused() { {}; {{ var x int; _ = x }} } // make sure empty block scopes get printed\n"] {
+    for src in (([string]) { "package main\nimport \"fmt\"\nfunc main() {\n\tfreezing := FToC(-18)\n\tfmt.Println(freezing, Boiling) }\n", "package main\nimport \"fmt\"\ntype Celsius float64\nfunc (c Celsius) String() string { return fmt.Sprintf(\"%g°C\", c) }\nfunc FToC(f float64) Celsius { return Celsius(f - 32 / 9 * 5) }\nconst Boiling Celsius = 100\nfunc Unused() { {}; {{ var x int; _ = x }} } // make sure empty block scopes get printed\n" }) {
         files = files.appending(must_parse(fset, src))
     }
     let mutable conf = types::Config { importer: default_importer(fset) }
@@ -50,7 +50,7 @@ export function example_method_set() {
         log::fatal(err)
     }
     let celsius = pkg.scope().lookup("Celsius").type()
-    for t in [celsius, types::new_pointer(celsius)] {
+    for t in (([types::Type]) { celsius, types::new_pointer(celsius) }) {
         fmt::printf("Method set of %s:\n", t)
         for m in types::new_method_set(t).methods() {
             fmt::println(m)
@@ -102,7 +102,7 @@ export function example_info() {
         if tv.value != nil {
             tvstr += " = " + tv.value.string()
         }
-        fmt::fprintf(&buf, "%2d:%2d | %-19s | %-7s : %s", posn.line, posn.column, expr_string(fset, expr), mode(tv), tvstr)
+        fmt::fprintf(&buf, "%2d:%2d | %-19s | %-7s : %s", posn.line, posn.column, expr_string_local(fset, expr), mode(tv), tvstr)
         items = items.appending(buf.string())
     }
     slices::sort(items)
@@ -138,7 +138,7 @@ function mode(tv: types::TypeAndValue) -> string {
     }
 }
 
-function expr_string(fset: &token::FileSet, expr: ast::Expr) -> string {
+function expr_string_local(fset: &token::FileSet, expr: ast::Expr) -> string {
     let mutable buf = strings::Builder {}
     format::node(&buf, fset, expr)
     return buf.string()

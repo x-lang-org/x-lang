@@ -53,8 +53,8 @@ function (mutable p: &IpStackCapabilities).probe() {
         }
         defer poll::close_func(s)
         syscall::setsockopt_int(s, syscall::IPPROTO_IPV6, syscall::IPV6_V6_ONLY, probes[i].value)
-        let mutable sa: syscall::Sockaddr = nil
-        (sa, err) = probes[i].laddr.sockaddr(syscall::AF_INET6)
+        let (sa, _re_0_1) = probes[i].laddr.sockaddr(syscall::AF_INET6)
+        err = _re_0_1
         if err != nil {
             continue
         }

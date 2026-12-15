@@ -8,7 +8,7 @@ module cpu
 
 import unsafe as _
 
-//x:linkname have_asm_functions golang.org/x/sys/cpu.haveAsmFunctions
+//x:linkname have_asm_functions vendor/golang.org/x/sys/cpu.haveAsmFunctions
 // have_asm_functions reports whether the other functions in this file can
 // be safely called.
 function have_asm_functions() -> boolean {
@@ -22,32 +22,32 @@ function stfle() -> FacilityList {
     panic("not implemented for gccgo")
 }
 
-//x:linkname km_query golang.org/x/sys/cpu.kmQuery
+//x:linkname km_query vendor/golang.org/x/sys/cpu.kmQuery
 function km_query() -> QueryResult {
     panic("not implemented for gccgo")
 }
 
-//x:linkname kmc_query golang.org/x/sys/cpu.kmcQuery
+//x:linkname kmc_query vendor/golang.org/x/sys/cpu.kmcQuery
 function kmc_query() -> QueryResult {
     panic("not implemented for gccgo")
 }
 
-//x:linkname kmctr_query golang.org/x/sys/cpu.kmctrQuery
+//x:linkname kmctr_query vendor/golang.org/x/sys/cpu.kmctrQuery
 function kmctr_query() -> QueryResult {
     panic("not implemented for gccgo")
 }
 
-//x:linkname kma_query golang.org/x/sys/cpu.kmaQuery
+//x:linkname kma_query vendor/golang.org/x/sys/cpu.kmaQuery
 function kma_query() -> QueryResult {
     panic("not implemented for gccgo")
 }
 
-//x:linkname kimd_query golang.org/x/sys/cpu.kimdQuery
+//x:linkname kimd_query vendor/golang.org/x/sys/cpu.kimdQuery
 function kimd_query() -> QueryResult {
     panic("not implemented for gccgo")
 }
 
-//x:linkname klmd_query golang.org/x/sys/cpu.klmdQuery
+//x:linkname klmd_query vendor/golang.org/x/sys/cpu.klmdQuery
 function klmd_query() -> QueryResult {
     panic("not implemented for gccgo")
 }

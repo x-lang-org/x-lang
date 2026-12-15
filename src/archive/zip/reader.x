@@ -124,8 +124,8 @@ export function open_reader(name: string) -> (&ReadCloser, Error) {
     if err != nil {
         return (nil, err)
     }
-    let mutable fi: os::FileInfo = nil
-    (fi, err) = f.stat()
+    let (fi, _re_0_1) = f.stat()
+    err = _re_0_1
     if err != nil {
         f.close()
         return (nil, err)
@@ -244,8 +244,8 @@ export function (mutable rc: &ReadCloser).close() -> Error {
 export function (mutable f: &File).data_offset() -> (int64, Error) {
     let offset: int64 = 0
     let mutable err: Error = nil
-    let mutable body_offset: int64 = 0
-    (body_offset, err) = f.find_body_offset()
+    let (body_offset, _re_1_1) = f.find_body_offset()
+    err = _re_1_1
     if err != nil {
         return (offset, err)
     }
@@ -493,7 +493,7 @@ function read_directory_header(mutable f: &File, r: io::Reader) -> Error {
                     const TICKS_PER_SECOND = 1e7
                     let ts = attr_buf.uint64() as int64
                     let secs = ts / TICKS_PER_SECOND
-                    let nsecs = 1e9 / TICKS_PER_SECOND * ts % TICKS_PER_SECOND
+                    let nsecs = 1e9 / TICKS_PER_SECOND * (ts % TICKS_PER_SECOND)
                     let epoch = time::date(1601, time::JANUARY, 1, 0, 0, 0, 0, time::utc)
                     modified = time::unix(epoch.unix() + secs, nsecs)
                 }
@@ -556,7 +556,7 @@ function read_directory_end(r: io::ReaderAt, size: int64) -> (&DirectoryEnd, int
     let mutable base_offset: int64 = 0
     let mutable buf: [byte] = nil
     let mutable directory_end_offset: int64 = 0
-    for (i, b_len) in [1024, 65 * 1024] {
+    for (i, b_len) in (([int64]) { 1024, 65 * 1024 }) {
         if b_len > size {
             b_len = size
         }

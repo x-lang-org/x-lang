@@ -8,7 +8,7 @@ import cmd.compile.internal.ssa
 import cmd.compile.internal.types
 import cmd.internal.sys
 
-function simd_arm64_intrinsics(add_f: (string, string, IntrinsicBuilder, [sys::ArchFamily]) -> unit) {
+function simd_arm64_intrinsics(add_f: (string, string, IntrinsicBuilder, [sys::ArchFamily]...) -> unit) {
     add_f(SIMD_PACKAGE, "Float32x4.Abs", op_len1(ssa::OP_ABS_FLOAT32X4, types::type_vec128), sys::ARM64)
     add_f(SIMD_PACKAGE, "Float64x2.Abs", op_len1(ssa::OP_ABS_FLOAT64X2, types::type_vec128), sys::ARM64)
     add_f(SIMD_PACKAGE, "Int8x16.Abs", op_len1(ssa::OP_ABS_INT8X16, types::type_vec128), sys::ARM64)

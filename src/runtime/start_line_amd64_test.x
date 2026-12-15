@@ -7,9 +7,7 @@ module runtime_test
 
 import internal.runtime.startlinetest
 import testing
-import unsafe as _
 
-//x:linkname test_start_line_asm runtime.TestStartLineAsm
 // test_start_line_asm tests the start line metadata of an assembly function. This
 // is only tested on amd64 to avoid the need for a proliferation of per-arch
 // copies of this function.

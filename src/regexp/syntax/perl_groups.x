@@ -12,7 +12,7 @@ let code2: [character] = [0x9, 0xa, 0xc, 0xd, 0x20, 0x20]
 
 let code3: [character] = [0x30, 0x39, 0x41, 0x5a, 0x5f, 0x5f, 0x61, 0x7a]
 
-let perl_group = {
+let perl_group: {string: CharGroup} = {
     "\\d": CharGroup { sign: +1, class: code1 },
     "\\D": CharGroup { sign: -1, class: code1 },
     "\\s": CharGroup { sign: +1, class: code2 },
@@ -49,7 +49,7 @@ let code16: [character] = [0x30, 0x39, 0x41, 0x5a, 0x5f, 0x5f, 0x61, 0x7a]
 
 let code17: [character] = [0x30, 0x39, 0x41, 0x46, 0x61, 0x66]
 
-let posix_group = {
+let posix_group: {string: CharGroup} = {
     "[:alnum:]": CharGroup { sign: +1, class: code4 },
     "[:^alnum:]": CharGroup { sign: -1, class: code4 },
     "[:alpha:]": CharGroup { sign: +1, class: code5 },

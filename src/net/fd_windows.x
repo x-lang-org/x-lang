@@ -190,7 +190,7 @@ function (mutable fd: &NetFD).write_buffers(buf: &Buffers) -> (int64, Error) {
     return (n, wrap_syscall_error("wsasend", err))
 }
 
-function (mutable fd: &NetFD).accept() -> (&NetFD, Error) {
+function (mutable fd: &NetFD).accept_inner() -> (&NetFD, Error) {
     let (s, mutable rawsa, rsan, errcall, mutable err) = fd.pfd.accept(function() -> (syscall::Handle, Error) {
         return sys_socket(fd.family, fd.sotype, 0)
     })

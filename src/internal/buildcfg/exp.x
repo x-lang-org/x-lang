@@ -25,7 +25,7 @@ export struct ExperimentFlags {
 // default in the current toolchain. This is, in effect, the "control"
 // configuration and any variation from this is an experiment.
 export let mutable experiment: ExperimentFlags = function() -> ExperimentFlags {
-    let (flags, err) = parse_goexperiment(goos, goarch, env_or("GOEXPERIMENT", default_goexperiment))
+    let (flags, err) = parse_goexperiment(goos, goarch, env_or("GOEXPERIMENT", DEFAULT_GOEXPERIMENT_inner))
     if err != nil {
         error_val = err
         return ExperimentFlags {}
@@ -35,7 +35,7 @@ export let mutable experiment: ExperimentFlags = function() -> ExperimentFlags {
 
 // DEFAULT_GOEXPERIMENT is the embedded default GOEXPERIMENT string.
 // It is not guaranteed to be canonical.
-export const DEFAULT_GOEXPERIMENT = default_goexperiment
+export const DEFAULT_GOEXPERIMENT = DEFAULT_GOEXPERIMENT_inner
 
 // frame_pointer_enabled enables the use of platform conventions for
 // saving frame pointers.

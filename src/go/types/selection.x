@@ -103,7 +103,7 @@ export function (s: &Selection).type() -> Type {
             if sig.params_field != nil {
                 params = sig.params_field.vars
             }
-            sig.params_field = new_tuple([&arg0].extend(params)...)
+            sig.params_field = new_tuple(([&Var]) { &arg0 }.extend(params)...)
             return &sig
         }
     }

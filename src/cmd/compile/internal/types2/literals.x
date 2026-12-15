@@ -213,7 +213,7 @@ function (mutable check: &Checker).composite_lit(mutable x: &Operand, e: &syntax
                             let etyp = fld.object.typ
                             check.assignment(x, etyp, "struct literal")
                             {
-                                let (alt, n) = visited.insert(index, fld)
+                                let (alt, n) = visited.insert_inner(index, fld)
                                 if n != 0 {
                                     if fld == alt {
                                         check.errorf(kv, DUPLICATE_LIT_FIELD, "duplicate field name %s in struct literal", fld.object.name_field)

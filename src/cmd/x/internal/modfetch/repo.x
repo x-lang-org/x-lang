@@ -224,8 +224,7 @@ export function (l: &LoggingRepo).module_path() -> string {
     return l.r.module_path()
 }
 
-export function (l: &LoggingRepo).check_reuse(ctx: context::Context, old: &codehost::Origin) -> Error {
-    let err: Error = nil
+export function (l: &LoggingRepo).check_reuse(ctx: context::Context, old: &codehost::Origin) -> (mutable err: Error) {
     defer function() {
         log_call("CheckReuse[%s]: %v", l.r.module_path(), err)
     }()

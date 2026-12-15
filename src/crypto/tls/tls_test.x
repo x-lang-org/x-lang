@@ -416,8 +416,8 @@ function test_conn_read_nonzero_and_eof_inner(mutable t: &testing::T, delay: tim
     }
     let buf = ([byte])::with_length(6)
     srv.write("foobar" as [byte])
-    let mutable n: integer = 0
-    (n, err) = conn.read(buf)
+    let (mutable n, _re_0_1) = conn.read(buf)
+    err = _re_0_1
     if n != 6 or err != nil or buf as string != "foobar" {
         return fmt::errorf("Read = %d, %v, data %q; want 6, nil, foobar", n, err, buf)
     }
@@ -667,8 +667,8 @@ export function test_conn_close_write(mutable t: &testing::T) {
             }
         }
         defer srv.close()
-        let mutable data: [byte] = nil
-        (data, err) = io::read_all(srv)
+        let (data, _re_1_1) = io::read_all(srv)
+        err = _re_1_1
         if err != nil {
             return err
         }
@@ -710,8 +710,8 @@ export function test_conn_close_write(mutable t: &testing::T) {
                 return fmt::errorf("CloseWrite error = %v; want errShutdown", err)
             }
         }
-        let mutable data: [byte] = nil
-        (data, err) = io::read_all(conn)
+        let (data, _re_2_1) = io::read_all(conn)
+        err = _re_2_1
         if err != nil {
             return err
         }
@@ -896,60 +896,60 @@ export function test_clone_non_func_fields(mutable t: &testing::T) {
             {
                 let fn = typ.field(i).name
                 when fn is {
-                    "Rand" => {
+                    "rand" => {
                         f.set(reflect::value_of(os::stdin as io::Reader))
                     }
-                    "Time" | "GetCertificate" | "GetConfigForClient" | "VerifyPeerCertificate" | "VerifyConnection" | "GetClientCertificate" | "WrapSession" | "UnwrapSession" | "EncryptedClientHelloRejectionVerify" | "GetEncryptedClientHelloKeys" => {
+                    "time" | "get_certificate" | "get_config_for_client" | "verify_peer_certificate" | "verify_connection" | "get_client_certificate" | "wrap_session" | "unwrap_session" | "encrypted_client_hello_rejection_verify" | "get_encrypted_client_hello_keys" => {
                     }
-                    "Certificates" => {
+                    "certificates" => {
                         f.set(reflect::value_of(([Certificate]) { Certificate { certificate: [['b']] } }))
                     }
-                    "NameToCertificate" => {
-                        f.set(reflect::value_of({ "a": nil }))
+                    "name_to_certificate" => {
+                        f.set(reflect::value_of(({string: &Certificate}) { "a": nil }))
                     }
-                    "RootCAs" | "ClientCAs" => {
+                    "root_c_as" | "client_c_as" => {
                         f.set(reflect::value_of(x509::new_cert_pool()))
                     }
-                    "ClientSessionCache" => {
+                    "client_session_cache" => {
                         f.set(reflect::value_of(new_lru_client_session_cache(10)))
                     }
-                    "KeyLogWriter" => {
+                    "key_log_writer" => {
                         f.set(reflect::value_of(os::stdout as io::Writer))
                     }
-                    "NextProtos" => {
+                    "next_protos" => {
                         f.set(reflect::value_of(([string]) { "a", "b" }))
                     }
-                    "ServerName" => {
+                    "server_name" => {
                         f.set(reflect::value_of("b"))
                     }
-                    "ClientAuth" => {
+                    "client_auth" => {
                         f.set(reflect::value_of(VERIFY_CLIENT_CERT_IF_GIVEN))
                     }
-                    "InsecureSkipVerify" | "SessionTicketsDisabled" | "DynamicRecordSizingDisabled" | "PreferServerCipherSuites" => {
+                    "insecure_skip_verify" | "session_tickets_disabled" | "dynamic_record_sizing_disabled" | "prefer_server_cipher_suites" => {
                         f.set(reflect::value_of(true))
                     }
-                    "MinVersion" | "MaxVersion" => {
+                    "min_version" | "max_version" => {
                         f.set(reflect::value_of(VERSION_TLS12 as uint16))
                     }
-                    "SessionTicketKey" => {
+                    "session_ticket_key" => {
                         f.set(reflect::value_of(([byte; 32])::zero()))
                     }
-                    "CipherSuites" => {
+                    "cipher_suites" => {
                         f.set(reflect::value_of(([uint16]) { 1, 2 }))
                     }
-                    "CurvePreferences" => {
+                    "curve_preferences" => {
                         f.set(reflect::value_of(([CurveID]) { CURVE_P256 }))
                     }
-                    "Renegotiation" => {
+                    "renegotiation" => {
                         f.set(reflect::value_of(RENEGOTIATE_ONCE_AS_CLIENT))
                     }
-                    "EncryptedClientHelloConfigList" => {
+                    "encrypted_client_hello_config_list" => {
                         f.set(reflect::value_of(([byte]) { 'x' }))
                     }
-                    "EncryptedClientHelloKeys" => {
+                    "encrypted_client_hello_keys" => {
                         f.set(reflect::value_of(([EncryptedClientHelloKey]) { EncryptedClientHelloKey { config: [1], private_key: [1] } }))
                     }
-                    "mutex" | "autoSessionTicketKeys" | "sessionTicketKeys" => {
+                    "mutex" | "auto_session_ticket_keys" | "session_ticket_keys" => {
                         i += 1
                         continue
                     }
@@ -1096,10 +1096,11 @@ function throughput(mutable b: &testing::B, version: uint16, total_bytes: int64,
 }
 
 export function benchmark_throughput(mutable b: &testing::B) {
-    for mode in ["Max", "Dynamic"] {
+    for mode in (([string]) { "Max", "Dynamic" }) {
         {
-            let mutable size = 1
-            while size <= 64 {
+            let mutable size_iter_3 = 1
+            while size_iter_3 <= 64 {
+                let mutable size = size_iter_3
                 let name = fmt::sprintf("%sPacket/%dMB", mode, size)
                 b.run(name, function(mutable b: &testing::B) {
                     b.run("TLSv12", function(b: &testing::B) {
@@ -1109,7 +1110,7 @@ export function benchmark_throughput(mutable b: &testing::B) {
                         throughput(b, VERSION_TLS13, (size << 20) as int64, mode == "Max")
                     })
                 })
-                size <<= 1
+                size_iter_3 <<= 1
             }
         }
     }
@@ -1240,8 +1241,8 @@ function latency(mutable b: &testing::B, version: uint16, bps: integer, dynamic_
 }
 
 export function benchmark_latency(mutable b: &testing::B) {
-    for mode in ["Max", "Dynamic"] {
-        for kbps in [200, 500, 1000, 2000, 5000] {
+    for mode in (([string]) { "Max", "Dynamic" }) {
+        for kbps in (([integer]) { 200, 500, 1000, 2000, 5000 }) {
             let name = fmt::sprintf("%sPacket/%dkbps", mode, kbps)
             b.run(name, function(mutable b: &testing::B) {
                 b.run("TLSv12", function(b: &testing::B) {
@@ -1376,7 +1377,7 @@ export function test_connection_state(mutable t: &testing::T) {
             t.errorf("OCSPResponse mismatch: %x != %x", cs1.ocsp_response, cs2.ocsp_response)
         }
     }
-    for v in [VERSION_TLS10, VERSION_TLS12, VERSION_TLS13] {
+    for v in (([uint16]) { VERSION_TLS10, VERSION_TLS12, VERSION_TLS13 }) {
         if not is_fips_version(v) and fips140tls::required() {
             t.skipf("skipping test in FIPS 140-3 mode for non-FIPS version %x", v)
         }
@@ -1537,7 +1538,7 @@ export function test_client_hello_info_supports_certificate(mutable t: &testing:
         config: &Config { min_version: VERSION_TLS10 },
     }, want_err: "doesn't support Ed25519" }, struct { c: Certificate, chi: &ClientHelloInfo, want_err: string } { c: test_ed25519_cert, chi: &ClientHelloInfo {
         cipher_suites: [TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256],
-        supported_curves: [],
+        supported_curves: ([CurveID])::with_length(0),
         supported_points: [POINT_FORMAT_UNCOMPRESSED],
         signature_schemes: [ED25519],
         supported_versions: [VERSION_TLS12],
@@ -1676,7 +1677,7 @@ export function test_cipher_suites(mutable t: &testing::T) {
             t.errorf("%#04x: disabled by default but not marked insecure", id)
         }
     }
-    for (i, pref_order) in [cipher_suites_preference_order, cipher_suites_preference_order_no_aes] {
+    for (i, pref_order) in (([[uint16]]) { cipher_suites_preference_order, cipher_suites_preference_order_no_aes }) {
         let mutable saw_insecure: boolean = false
         let mutable saw_bad: boolean = false
         for id in pref_order {
@@ -2219,7 +2220,7 @@ export function test_supported_signature_algorithms_cert(mutable t: &testing::T)
             return not slices::contains(allowed_signature_algorithms_fips, s)
         })
     }
-    for tt in [struct { min_vers: uint16, max_vers: uint16 } { min_vers: VERSION_TLS12, max_vers: VERSION_TLS12 }, struct { min_vers: uint16, max_vers: uint16 } { min_vers: VERSION_TLS12, max_vers: VERSION_TLS13 }, struct { min_vers: uint16, max_vers: uint16 } { min_vers: VERSION_TLS13, max_vers: VERSION_TLS13 }, struct { min_vers: uint16, max_vers: uint16 } { min_vers: VERSION_TLS10, max_vers: VERSION_TLS13 }] {
+    for tt in (([struct { min_vers: uint16, max_vers: uint16 }]) { struct { min_vers: uint16, max_vers: uint16 } { min_vers: VERSION_TLS12, max_vers: VERSION_TLS12 }, struct { min_vers: uint16, max_vers: uint16 } { min_vers: VERSION_TLS12, max_vers: VERSION_TLS13 }, struct { min_vers: uint16, max_vers: uint16 } { min_vers: VERSION_TLS13, max_vers: VERSION_TLS13 }, struct { min_vers: uint16, max_vers: uint16 } { min_vers: VERSION_TLS10, max_vers: VERSION_TLS13 } }) {
         t.run(version_name(tt.min_vers) + "-" + version_name(tt.max_vers), function(mutable t: &testing::T) {
             let got = supported_signature_algorithms_cert(tt.min_vers, tt.max_vers)
             if not slices::equal(got, want) {
@@ -2277,7 +2278,7 @@ export function test_supported_signature_algorithms_mldsa_gating(mutable t: &tes
 }
 
 export function test_handshake_mldsa(mutable t: &testing::T) {
-    for tt in [struct { name: string, cert: Certificate, client: Certificate } { name: "MLDSA44", cert: test_mldsa44_cert, client: test_client_mldsa44_cert }, struct { name: string, cert: Certificate, client: Certificate } { name: "MLDSA65", cert: test_mldsa65_cert, client: test_client_mldsa65_cert }, struct { name: string, cert: Certificate, client: Certificate } { name: "MLDSA87", cert: test_mldsa87_cert, client: test_client_mldsa87_cert }] {
+    for tt in (([struct { name: string, cert: Certificate, client: Certificate }]) { struct { name: string, cert: Certificate, client: Certificate } { name: "MLDSA44", cert: test_mldsa44_cert, client: test_client_mldsa44_cert }, struct { name: string, cert: Certificate, client: Certificate } { name: "MLDSA65", cert: test_mldsa65_cert, client: test_client_mldsa65_cert }, struct { name: string, cert: Certificate, client: Certificate } { name: "MLDSA87", cert: test_mldsa87_cert, client: test_client_mldsa87_cert } }) {
         t.run(tt.name + "/ServerAuth", function(mutable t: &testing::T) {
             t.parallel()
             let mutable server_config = test_config_server.clone()
@@ -2366,7 +2367,7 @@ export function test_handshake_mldsa(mutable t: &testing::T) {
                 }
             }
         })
-        for v in [VERSION_TLS10, VERSION_TLS12] {
+        for v in (([uint16]) { VERSION_TLS10, VERSION_TLS12 }) {
             let name = tt.name + "/RejectedVersion/" + version_name(v)
             t.run(name + "/Server", function(mutable t: &testing::T) {
                 if v == VERSION_TLS10 {
@@ -2462,21 +2463,21 @@ export function test_x509_key_pair_populate_certificate(mutable t: &testing::T) 
     if err != nil {
         t.fatal(err)
     }
-    let mutable key_der: [byte] = nil
-    (key_der, err) = x509::marshal_pkcs8_private_key(key)
+    let (key_der, _re_4_1) = x509::marshal_pkcs8_private_key(key)
+    err = _re_4_1
     if err != nil {
         t.fatal(err)
     }
     let key_pem = pem::encode_to_memory(&pem::Block { type: "PRIVATE KEY", bytes: key_der })
     let tmpl = &x509::Certificate { serial_number: big::new_int(1), subject: pkix::Name { common_name: "test" } }
-    let mutable cert_der: [byte] = nil
-    (cert_der, err) = x509::create_certificate(rand::reader, tmpl, tmpl, key.public(), key)
+    let (cert_der, _re_5_1) = x509::create_certificate(rand::reader, tmpl, tmpl, key.public(), key)
+    err = _re_5_1
     if err != nil {
         t.fatal(err)
     }
     let cert_pem = pem::encode_to_memory(&pem::Block { type: "CERTIFICATE", bytes: cert_der })
-    let mutable cert = Certificate {}
-    (cert, err) = x509_key_pair(cert_pem, key_pem)
+    let (cert, _re_6_1) = x509_key_pair(cert_pem, key_pem)
+    err = _re_6_1
     if err != nil {
         t.fatal(err)
     }
@@ -2511,9 +2512,9 @@ export function test_large_cert_msg(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let tmpl = &x509::Certificate { serial_number: big::new_int(1), subject: pkix::Name { common_name: "test" }, extra_extensions: [pkix::Extension { id: [1, 2, 3], value: ([byte])::with_length(65536) }] }
-    let mutable cert: [byte] = nil
-    (cert, err) = x509::create_certificate(rand::reader, tmpl, tmpl, k.public(), k)
+    let tmpl = &x509::Certificate { serial_number: big::new_int(1), subject: pkix::Name { common_name: "test" }, extra_extensions: [pkix::Extension { id: asn1::ObjectIdentifier { 1, 2, 3 }, value: ([byte])::with_length(65536) }] }
+    let (cert, _re_7_1) = x509::create_certificate(rand::reader, tmpl, tmpl, k.public(), k)
+    err = _re_7_1
     if err != nil {
         t.fatal(err)
     }
@@ -2541,24 +2542,24 @@ export function test_ech(mutable t: &testing::T) {
         not_before: time::now().add(-time::HOUR),
         not_after: time::now().add(time::HOUR),
     }
-    let mutable public_cert_der: [byte] = nil
-    (public_cert_der, err) = x509::create_certificate(rand::reader, tmpl, tmpl, k.public(), k)
+    let (public_cert_der, _re_8_1) = x509::create_certificate(rand::reader, tmpl, tmpl, k.public(), k)
+    err = _re_8_1
     if err != nil {
         t.fatal(err)
     }
-    let mutable public_cert: &x509::Certificate = nil
-    (public_cert, err) = x509::parse_certificate(public_cert_der)
+    let (public_cert, _re_9_1) = x509::parse_certificate(public_cert_der)
+    err = _re_9_1
     if err != nil {
         t.fatal(err)
     }
     tmpl.dns_names[0] = "secret.example"
-    let mutable secret_cert_der: [byte] = nil
-    (secret_cert_der, err) = x509::create_certificate(rand::reader, tmpl, tmpl, k.public(), k)
+    let (secret_cert_der, _re_10_1) = x509::create_certificate(rand::reader, tmpl, tmpl, k.public(), k)
+    err = _re_10_1
     if err != nil {
         t.fatal(err)
     }
-    let mutable secret_cert: &x509::Certificate = nil
-    (secret_cert, err) = x509::parse_certificate(secret_cert_der)
+    let (secret_cert, _re_11_1) = x509::parse_certificate(secret_cert_der)
+    err = _re_11_1
     if err != nil {
         t.fatal(err)
     }
@@ -2583,8 +2584,8 @@ export function test_ech(mutable t: &testing::T) {
         })
         return builder.bytes_or_panic()
     }
-    let mutable ech_key: &ecdh::PrivateKey = nil
-    (ech_key, err) = ecdh::x25519().generate_key(rand::reader)
+    let (mutable ech_key, _re_12_1) = ecdh::x25519().generate_key(rand::reader)
+    err = _re_12_1
     if err != nil {
         t.fatal(err)
     }
@@ -2638,16 +2639,16 @@ export function test_ech(mutable t: &testing::T) {
     server_config.get_encrypted_client_hello_keys = function(_: &ClientHelloInfo) -> ([EncryptedClientHelloKey], Error) {
         return ([EncryptedClientHelloKey { config: ech_config, private_key: ech_key.bytes(), send_as_retry: true }], nil)
     }
-    let mutable rand_key: &ecdh::PrivateKey = nil
-    (rand_key, err) = ecdh::x25519().generate_key(rand::reader)
+    let (mutable rand_key, _re_13_1) = ecdh::x25519().generate_key(rand::reader)
+    err = _re_13_1
     if err != nil {
         t.fatal(err)
     }
     let rand_config = marshal_ech_config(EXTENSION_ENCRYPTED_CLIENT_HELLO, 32, rand_key.public_key().bytes(), "random.example", 32)
     server_config.encrypted_client_hello_keys = [EncryptedClientHelloKey { config: rand_config, private_key: rand_key.bytes(), send_as_retry: true }]
     check()
-    let mutable unsupported_key: &ecdh::PrivateKey = nil
-    (unsupported_key, err) = ecdh::x25519().generate_key(rand::reader)
+    let (mutable unsupported_key, _re_14_1) = ecdh::x25519().generate_key(rand::reader)
+    err = _re_14_1
     if err != nil {
         t.fatal(err)
     }
@@ -2880,13 +2881,13 @@ function test_local_certificate_inner(mutable t: &testing::T, version: uint16, c
 }
 
 export function test_local_certificate(mutable t: &testing::T) {
-    for use_callback in [true, false] {
+    for use_callback in (([boolean]) { true, false }) {
         let mutable name = "UseCertificates"
         if use_callback {
             name = "UseCallbacks"
         }
         t.run(name, function(mutable t: &testing::T) {
-            for v in [VERSION_TLS10, VERSION_TLS11, VERSION_TLS12, VERSION_TLS13] {
+            for v in (([uint16]) { VERSION_TLS10, VERSION_TLS11, VERSION_TLS12, VERSION_TLS13 }) {
                 t.run(version_name(v), function(t: &testing::T) {
                     test_local_certificate_inner(t, v, use_callback)
                 })
@@ -2939,13 +2940,13 @@ function test_local_certificate_resumption_inner(mutable t: &testing::T, version
 }
 
 export function test_local_certificate_resumption(mutable t: &testing::T) {
-    for use_callback in [true, false] {
+    for use_callback in (([boolean]) { true, false }) {
         let mutable name = "UseCertificates"
         if use_callback {
             name = "UseCallbacks"
         }
         t.run(name, function(mutable t: &testing::T) {
-            for v in [VERSION_TLS10, VERSION_TLS11, VERSION_TLS12, VERSION_TLS13] {
+            for v in (([uint16]) { VERSION_TLS10, VERSION_TLS11, VERSION_TLS12, VERSION_TLS13 }) {
                 t.run(version_name(v), function(t: &testing::T) {
                     test_local_certificate_resumption_inner(t, v, use_callback)
                 })

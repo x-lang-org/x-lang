@@ -226,8 +226,8 @@ function must_mldsa44_test_key(mutable t: &testing::T, name: string) -> (string,
     if err != nil {
         t.fatal(err)
     }
-    let pub = [ALG_MLDSA44].extend(priv.public_key().bytes())
-    let seed = [ALG_MLDSA44].extend(priv.bytes())
+    let pub = ([byte]) { ALG_MLDSA44 }.extend(priv.public_key().bytes())
+    let seed = ([byte]) { ALG_MLDSA44 }.extend(priv.bytes())
     let h = sha256::new()
     fmt::fprintf(h, "%s\n", name)
     h.write(pub)
@@ -267,7 +267,7 @@ export function test_sum_db_key_transition(mutable t: &testing::T) {
     let both_verifiers = note::verifier_list(ed_verifier, ml_verifier)
     let mod_a = module_val::Version { path: "example.com/a", version: "v1.0.0" }
     let mod_b = module_val::Version { path: "example.com/b", version: "v1.0.0" }
-    let records = { mod_a: "example.com/a v1.0.0 h1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa=\nexample.com/a v1.0.0/go.mod h1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb=\n", mod_b: "example.com/b v1.0.0 h1:ccccccccccccccccccccccccccccccccccccccccccc=\nexample.com/b v1.0.0/go.mod h1:ddddddddddddddddddddddddddddddddddddddddddd=\n" }
+    let records: {module_val::Version: string} = { mod_a: "example.com/a v1.0.0 h1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa=\nexample.com/a v1.0.0/go.mod h1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb=\n", mod_b: "example.com/b v1.0.0 h1:ccccccccccccccccccccccccccccccccccccccccccc=\nexample.com/b v1.0.0/go.mod h1:ddddddddddddddddddddddddddddddddddddddddddd=\n" }
     let prev_gosumdb = cfg::gosumdb
     t.cleanup(function() {
         known_gosumdb.remove(NAME)
@@ -278,7 +278,7 @@ export function test_sum_db_key_transition(mutable t: &testing::T) {
     let cache_dir = filepath::join(cfg::gomodcache, "cache/download/sumdb", NAME)
     let clear_cache = function(mutable t: &testing::T) {
         t.helper()
-        for dir in [filepath::dir(latest_path), cache_dir] {
+        for dir in ([string]) { filepath::dir(latest_path), cache_dir } {
             {
                 let err = os::remove_all(dir)
                 if err != nil {
@@ -364,7 +364,7 @@ export function test_sum_db_key_transition(mutable t: &testing::T) {
         }
     })
     t.run("reject_incomplete_remote", function(mutable t: &testing::T) {
-        for tc in [struct { name: string, signers: [note::Signer], failed_key: note::Verifier } { name: "ed25519_only", signers: [ed_signer], failed_key: ml_verifier }, struct { name: string, signers: [note::Signer], failed_key: note::Verifier } { name: "mldsa_only", signers: [ml_signer], failed_key: ed_verifier }] {
+        for tc in ([struct { name: string, signers: [note::Signer], failed_key: note::Verifier }]) { struct { name: string, signers: [note::Signer], failed_key: note::Verifier } { name: "ed25519_only", signers: [ed_signer], failed_key: ml_verifier }, struct { name: string, signers: [note::Signer], failed_key: note::Verifier } { name: "mldsa_only", signers: [ml_signer], failed_key: ed_verifier } } {
             t.run(tc.name, function(mutable t: &testing::T) {
                 clear_cache(t)
                 let mutable srv = new_server(t, records, tc.signers...)
@@ -450,8 +450,8 @@ export function test_sum_db_key_transition(mutable t: &testing::T) {
         }
     })
     t.run("detect_forked_latest", function(mutable t: &testing::T) {
-        let forked_records = { mod_a: "example.com/a v1.0.0 h1:zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz=\n" }
-        for tc in [struct { name: string, seed_signers: [note::Signer], seed_keys: [string] } { name: "legacy_ed25519", seed_signers: [ed_signer], seed_keys: ed_keys }, struct { name: string, seed_signers: [note::Signer], seed_keys: [string] } { name: "dual_signed", seed_signers: [ed_signer, ml_signer], seed_keys: hybrid_keys }] {
+        let forked_records: {module_val::Version: string} = { mod_a: "example.com/a v1.0.0 h1:zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz=\n" }
+        for tc in ([struct { name: string, seed_signers: [note::Signer], seed_keys: [string] }]) { struct { name: string, seed_signers: [note::Signer], seed_keys: [string] } { name: "legacy_ed25519", seed_signers: [ed_signer], seed_keys: ed_keys }, struct { name: string, seed_signers: [note::Signer], seed_keys: [string] } { name: "dual_signed", seed_signers: [ed_signer, ml_signer], seed_keys: hybrid_keys } } {
             t.run(tc.name, function(mutable t: &testing::T) {
                 if os::getenv("GO_TEST_SUMDB_FORK") == "" {
                     let tmp = t.temp_dir()

@@ -154,7 +154,7 @@ function (a: Shortcuts).expand(mutable input: string) -> [string] {
     return [input]
 }
 
-let pprof_shortcuts = { ":": ["focus=", "ignore=", "hide=", "tagfocus=", "tagignore="] }
+let pprof_shortcuts: Shortcuts = { ":": ["focus=", "ignore=", "hide=", "tagfocus=", "tagignore="] }
 
 // profile_shortcuts creates macros for convenience and backward compatibility.
 function profile_shortcuts(p: &profile::Profile) -> Shortcuts {
@@ -185,7 +185,7 @@ function print_current_options(p: &profile::Profile, ui: plugin::UI) {
         let mutable comment = ""
         when {
             f.choices.length() > 0 => {
-                let values = (nil as [string]).extend(f.choices)
+                let values = ([string])::with_length(0).extend(f.choices)
                 sort::strings(values)
                 comment = "[" + strings::join(values, " | ") + "]"
             }
@@ -230,7 +230,7 @@ function parse_command_line(input: [string]) -> ([string], Config, Error) {
             let d = tail_digits_re.find_string(name)
             if d != "" and d != name {
                 name = name[..<name.length() - d.length()]
-                (cmd[0], args) = (name, [d].extend(args))
+                (cmd[0], args) = (name, ([string]) { d }.extend(args))
                 c = pprof_commands[name]
             }
         }
@@ -418,7 +418,7 @@ function new_completer(fns: [string]) -> (string) -> string {
 function match_variable_or_command(mutable token: string) -> string {
     token = strings::to_lower(token)
     let mutable matches: [string] = nil
-    for cmd in pprof_commands.keys() {
+    for (cmd, _) in pprof_commands {
         if strings::has_prefix(cmd, token) {
             matches = matches.appending(cmd)
         }

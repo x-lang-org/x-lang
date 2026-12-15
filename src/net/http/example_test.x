@@ -29,8 +29,8 @@ export function example_hijacker() {
         defer conn.close()
         bufrw.writer.write_string("Now we're speaking raw TCP. Say hi: ")
         bufrw.writer.flush()
-        let mutable s: string = ""
-        (s, err) = bufrw.reader.read_string('\n')
+        let (s, _re_0_1) = bufrw.reader.read_string('\n')
+        err = _re_0_1
         if err != nil {
             log::printf("error reading string: %v", err)
             return
@@ -45,8 +45,8 @@ export function example_get() {
     if err != nil {
         log::fatal(err)
     }
-    let mutable body: [byte] = nil
-    (body, err) = io::read_all(res.body)
+    let (body, _re_1_1) = io::read_all(res.body)
+    err = _re_1_1
     res.body.close()
     if res.status_code > 299 {
         log::fatalf("Response failed with status code: %d and\nbody: %s\n", res.status_code, body)

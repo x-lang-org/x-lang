@@ -74,9 +74,7 @@ export function test_lex(mutable t: &testing::T) {
     }
 }
 
-function lex_help(mutable p: &ExprParser) -> (string, Error) {
-    let mutable err: Error = nil
-    _ = err
+function lex_help(mutable p: &ExprParser) -> (mutable tok: string, mutable err: Error) {
     defer function() {
         {
             let e = recover()
@@ -260,8 +258,8 @@ export function test_plus_build_lines(mutable t: &testing::T) {
             if err != nil {
                 t.fatal(err)
             }
-            let mutable lines: [string] = nil
-            (lines, err) = plus_build_lines(x)
+            let (lines, _re_0_1) = plus_build_lines(x)
+            err = _re_0_1
             if err != nil {
                 if tt.err == nil {
                     t.errorf("PlusBuildLines(%q): unexpected error: %v", tt.in, err)
@@ -286,7 +284,7 @@ export function test_plus_build_lines(mutable t: &testing::T) {
 }
 
 export function test_size_limits(mutable t: &testing::T) {
-    for tc in [struct { name: string, expr: string } { name: "go:build or limit", expr: "//go:build " + strings::repeat("a || ", MAX_SIZE + 2) }, struct { name: string, expr: string } { name: "go:build and limit", expr: "//go:build " + strings::repeat("a && ", MAX_SIZE + 2) }, struct { name: string, expr: string } { name: "go:build and depth limit", expr: "//go:build " + strings::repeat("(a &&", MAX_SIZE + 2) }, struct { name: string, expr: string } { name: "go:build or depth limit", expr: "//go:build " + strings::repeat("(a ||", MAX_SIZE + 2) }] {
+    for tc in (([struct { name: string, expr: string }]) { struct { name: string, expr: string } { name: "go:build or limit", expr: "//go:build " + strings::repeat("a || ", MAX_SIZE + 2) }, struct { name: string, expr: string } { name: "go:build and limit", expr: "//go:build " + strings::repeat("a && ", MAX_SIZE + 2) }, struct { name: string, expr: string } { name: "go:build and depth limit", expr: "//go:build " + strings::repeat("(a &&", MAX_SIZE + 2) }, struct { name: string, expr: string } { name: "go:build or depth limit", expr: "//go:build " + strings::repeat("(a ||", MAX_SIZE + 2) } }) {
         t.run(tc.name, function(mutable t: &testing::T) {
             let (_, err) = parse(tc.expr)
             if err == nil {
@@ -309,7 +307,7 @@ export function test_size_limits(mutable t: &testing::T) {
 
 export function test_plus_size_limits(mutable t: &testing::T) {
     let max_old_size = 100
-    for tc in [struct { name: string, expr: string } { name: "+build or limit", expr: "// +build " + strings::repeat("a ", max_old_size + 2) }, struct { name: string, expr: string } { name: "+build and limit", expr: "// +build " + strings::repeat("a,", max_old_size + 2) }] {
+    for tc in (([struct { name: string, expr: string }]) { struct { name: string, expr: string } { name: "+build or limit", expr: "// +build " + strings::repeat("a ", max_old_size + 2) }, struct { name: string, expr: string } { name: "+build and limit", expr: "// +build " + strings::repeat("a,", max_old_size + 2) } }) {
         t.run(tc.name, function(mutable t: &testing::T) {
             let (_, err) = parse(tc.expr)
             if err == nil {

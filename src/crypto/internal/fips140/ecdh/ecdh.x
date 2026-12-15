@@ -54,7 +54,7 @@ export struct Curve<P: Point<P>> {
 
 // Point is a generic constraint for the [nistec] Point types.
 export interface Point<P> {
-    // satisfies: &nistec::P224Point | &nistec::P256Point | &nistec::P384Point | &nistec::P521Point
+    &nistec::P224Point | &nistec::P256Point | &nistec::P384Point | &nistec::P521Point
     function bytes() -> [byte]
     function bytes_x() -> ([byte], Error)
     function set_bytes(_: [byte]) -> (P, Error)

@@ -29,8 +29,7 @@ const ENABLE_REVERSE_TYPE_INFERENCE = true
 // If successful, infer returns the complete list of given and inferred type arguments, one for each
 // type parameter. Otherwise the result is nil. Errors are reported through the err parameter.
 // Note: infer may fail (return nil) due to invalid args operands without reporting additional errors.
-function (mutable check: &Checker).infer(posn: Positioner, tparams: [&TypeParam], mutable targs: [Type], mutable params: &Tuple, args: [&Operand], reverse: boolean, mutable err: &Error_) -> [Type] {
-    let mutable inferred: [Type] = nil
+function (mutable check: &Checker).infer(posn: Positioner, tparams: [&TypeParam], mutable targs: [Type], mutable params: &Tuple, args: [&Operand], reverse: boolean, mutable err: &Error_) -> (mutable inferred: [Type]) {
     if check.conf.error != nil {
         defer function() {
             assert(inferred == nil or (inferred.length() == tparams.length() and not slices::contains(inferred, nil)))
@@ -257,7 +256,7 @@ function (mutable check: &Checker).infer(posn: Positioner, tparams: [&TypeParam]
             return nil
         }
     }
-    return inferred
+    return
 }
 
 // Checker.rename_t_params renames the type parameters in the given type such that each type
@@ -324,8 +323,7 @@ struct TpWalker {
     seen: {Type: boolean},
 }
 
-function (mutable w: &TpWalker).is_parameterized(typ: Type) -> boolean {
-    let res: boolean = false
+function (mutable w: &TpWalker).is_parameterized(typ: Type) -> (mutable res: boolean) {
     {
         let (x, ok) = w.seen[typ]
         if ok {

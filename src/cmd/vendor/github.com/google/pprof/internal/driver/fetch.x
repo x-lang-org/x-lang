@@ -92,8 +92,8 @@ function fetch_profiles(s: &Source, o: &plugin::Options) -> (&profile::Profile, 
         for s in p.sample_type {
             prefix += s.type + "."
         }
-        let mutable temp_file: &os::File = nil
-        (temp_file, err) = new_temp_file(dir, prefix, ".pb.gz")
+        let (mutable temp_file, _re_0_1) = new_temp_file(dir, prefix, ".pb.gz")
+        err = _re_0_1
         if err == nil {
             {
                 err = p.write(temp_file)

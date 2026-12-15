@@ -192,14 +192,14 @@ function read_import_file(mutable path: string, mutable target: &ir::Package, en
     }
     pkg1.direct = true
     target.imports = target.imports.appending(pkg1)
-    let mutable f: &os::File = nil
-    (f, err) = open_package(path)
+    let (mutable f, _re_0_1) = open_package(path)
+    err = _re_0_1
     if err != nil {
         return (pkg1, pkg2, err)
     }
     defer f.close()
-    let mutable data: string = ""
-    (data, err) = read_export_data(f)
+    let (data, _re_1_1) = read_export_data(f)
+    err = _re_1_1
     if err != nil {
         return (pkg1, pkg2, err)
     }
@@ -218,14 +218,14 @@ function read_export_data(f: &os::File) -> (string, Error) {
     let mutable data: string = ""
     let mutable err: Error = nil
     let mutable r = bio::new_reader(f)
-    let mutable sz: integer = 0
-    (sz, err) = exportdata::find_package_definition(r.reader)
+    let (sz, _re_2_1) = exportdata::find_package_definition(r.reader)
+    err = _re_2_1
     if err != nil {
         return (data, err)
     }
     let end = r.offset() + (sz as int64)
-    let mutable abihdr: string = ""
-    (abihdr, _, err) = exportdata::read_object_headers(r.reader)
+    let (abihdr, _, _re_3_2) = exportdata::read_object_headers(r.reader)
+    err = _re_3_2
     if err != nil {
         return (data, err)
     }

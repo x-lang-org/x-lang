@@ -104,8 +104,8 @@ function test_seq(yield: (integer) -> boolean) {
 let test_seq_result = [0, 2, 4, 6, 8]
 
 export function test_append_seq(mutable t: &testing::T) {
-    let s = append_seq([1, 2], test_seq)
-    let want = [1, 2].extend(test_seq_result)
+    let s = append_seq(([integer]) { 1, 2 }, test_seq)
+    let want = ([integer]) { 1, 2 }.extend(test_seq_result)
     if not equal(s, want) {
         t.errorf("got %v, want %v", s, want)
     }
@@ -194,7 +194,12 @@ export function test_sorted_stable_func(mutable t: &testing::T) {
 }
 
 export function test_chunk(mutable t: &testing::T) {
-    let cases: [struct { name: string, s: [integer], n: integer, chunks: [[integer]] }] = [struct { name: string, s: [integer], n: integer, chunks: [[integer]] } { name: "nil", s: nil, n: 1, chunks: nil }, struct { name: string, s: [integer], n: integer, chunks: [[integer]] } { name: "empty", s: [], n: 1, chunks: nil }, struct { name: string, s: [integer], n: integer, chunks: [[integer]] } {
+    let cases: [struct { name: string, s: [integer], n: integer, chunks: [[integer]] }] = [struct { name: string, s: [integer], n: integer, chunks: [[integer]] } { name: "nil", s: nil, n: 1, chunks: nil }, struct { name: string, s: [integer], n: integer, chunks: [[integer]] } {
+        name: "empty",
+        s: ([integer])::with_length(0),
+        n: 1,
+        chunks: nil,
+    }, struct { name: string, s: [integer], n: integer, chunks: [[integer]] } {
         name: "short",
         s: [1, 2],
         n: 3,
@@ -237,7 +242,7 @@ export function test_chunk(mutable t: &testing::T) {
 }
 
 export function test_chunk_panics(mutable t: &testing::T) {
-    for test in [struct { name: string, x: [struct {}], n: integer } { name: "cannot be less than 1", x: ([struct {}])::with_length(0), n: 0 }] {
+    for test in (([struct { name: string, x: [struct {}], n: integer }]) { struct { name: string, x: [struct {}], n: integer } { name: "cannot be less than 1", x: ([struct {}])::with_length(0), n: 0 } }) {
         if not panics(function() {
             _ = chunk(test.x, test.n)
         }) {
@@ -248,7 +253,7 @@ export function test_chunk_panics(mutable t: &testing::T) {
 
 export function test_chunk_range(mutable t: &testing::T) {
     let mutable got: [[integer]] = nil
-    for c in chunk([1, 2, 3, 4, -100], 2) {
+    for c in chunk(([integer]) { 1, 2, 3, 4, -100 }, 2) {
         if got.length() == 2 {
             break
         }

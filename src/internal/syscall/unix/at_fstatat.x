@@ -12,8 +12,8 @@ import unsafe
 //x:linkname fstatat internal/syscall/unix.Fstatat
 export function fstatat(dirfd: integer, path: string, stat: &syscall::Stat_t, flags: integer) -> Error {
     let mutable p: &byte = nil
-    let mutable err: Error = nil
-    (p, err) = syscall::byte_ptr_from_string(path)
+    let (_re_0_0, err) = syscall::byte_ptr_from_string(path)
+    p = _re_0_0
     if err != nil {
         return err
     }

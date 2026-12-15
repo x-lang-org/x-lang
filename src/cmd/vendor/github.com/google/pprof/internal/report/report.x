@@ -493,8 +493,8 @@ function symbols_from_binaries(prof: &profile::Profile, g: &graph::Graph, mutabl
         if address != nil {
             addr = *address
         }
-        let mutable msyms: [&plugin::Sym] = nil
-        (msyms, err) = f.symbols(rx, addr)
+        let (msyms, _re_0_1) = f.symbols(rx, addr)
+        err = _re_0_1
         f.close()
         if err != nil {
             continue
@@ -743,7 +743,7 @@ export function text_items(mutable rpt: &Report) -> ([TextItem], [string]) {
         let cum = n.cum_value()
         let mutable inline: boolean = false
         let mutable noinline: boolean = false
-        for e in n.in.values() {
+        for (_, e) in n.in {
             if e.inline {
                 inline = true
             } else {
@@ -796,16 +796,12 @@ function print_traces(w: io::Writer, rpt: &Report) -> Error {
     const SEPARATOR = "-----------+-------------------------------------------------------"
     let (_, locations) = graph::create_nodes(prof, &graph::Options {})
     for sample in prof.sample {
-        struct Stk {
-            export node_info: &graph::NodeInfo,
-            inline: boolean,
-        }
-        let mutable stack: [Stk] = nil
+        let mutable stack: [Stk_report_1] = nil
         for loc in sample.location {
             let nodes = locations[loc.id]
             for (i, n) in nodes {
                 let inline = i != nodes.length() - 1
-                stack = stack.appending(Stk { node_info: &n.info, inline: inline })
+                stack = stack.appending(Stk_report_1 { node_info: &n.info, inline: inline })
             }
         }
         if stack.length() == 0 {
@@ -1041,7 +1037,7 @@ function print_dot(w: io::Writer, rpt: &Report) -> Error {
 
 // profile_labels returns printable labels for a profile.
 export function profile_labels(rpt: &Report) -> [string] {
-    let mutable label: [string] = []
+    let mutable label = ([string])::with_length(0)
     let prof = rpt.prof
     let o = rpt.options
     if prof.mapping.length() > 0 {
@@ -1252,4 +1248,17 @@ function abs64(i: int64) -> int64 {
         return -i
     }
     return i
+}
+
+struct Stk_report_1 {
+    export node_info: &graph::NodeInfo,
+    inline: boolean,
+}
+
+export function (self_recv: Stk_report_1).name_components() -> [string] {
+    return self_recv.node_info.name_components()
+}
+
+export function (self_recv: Stk_report_1).printable_name() -> string {
+    return self_recv.node_info.printable_name()
 }

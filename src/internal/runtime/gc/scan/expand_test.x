@@ -9,11 +9,9 @@ import internal.goarch
 import internal.runtime.gc
 import internal.runtime.gc.scan
 import testing
-import unsafe as _
 
 type ExpandFunc = (integer, &gc::ObjMask, &gc::PtrMask) -> unit
 
-//x:linkname test_expand internal/runtime/gc/scan.testExpand
 function test_expand(t: &testing::T, exp_f: ExpandFunc) {
     let exp_r = scan::expand_reference
     test_objs(t, function(mutable t: &testing::T, size_class: integer, objs: &gc::ObjMask) {

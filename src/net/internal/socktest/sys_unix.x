@@ -17,8 +17,8 @@ export function (mutable sw: &Switch).socket(family: integer, sotype: integer, p
     sw.fmu.r_lock()
     let f = sw.fltab[FILTER_SOCKET]
     sw.fmu.r_unlock()
-    let mutable af: AfterFilter = nil
-    (af, err) = f.apply(so)
+    let (af, _re_0_1) = f.apply(so)
+    err = _re_0_1
     if err != nil {
         return (-1, err)
     }
@@ -53,8 +53,8 @@ export function (mutable sw: &Switch).close(s: integer) -> Error {
     sw.fmu.r_lock()
     let f = sw.fltab[FILTER_CLOSE]
     sw.fmu.r_unlock()
-    let mutable af: AfterFilter = nil
-    (af, err) = f.apply(so)
+    let (af, _re_1_1) = f.apply(so)
+    err = _re_1_1
     if err != nil {
         return err
     }
@@ -86,8 +86,8 @@ export function (mutable sw: &Switch).connect(s: integer, sa: syscall::Sockaddr)
     sw.fmu.r_lock()
     let f = sw.fltab[FILTER_CONNECT]
     sw.fmu.r_unlock()
-    let mutable af: AfterFilter = nil
-    (af, err) = f.apply(so)
+    let (af, _re_2_1) = f.apply(so)
+    err = _re_2_1
     if err != nil {
         return err
     }
@@ -118,8 +118,8 @@ export function (mutable sw: &Switch).listen(s: integer, backlog: integer) -> Er
     sw.fmu.r_lock()
     let f = sw.fltab[FILTER_LISTEN]
     sw.fmu.r_unlock()
-    let mutable af: AfterFilter = nil
-    (af, err) = f.apply(so)
+    let (af, _re_3_1) = f.apply(so)
+    err = _re_3_1
     if err != nil {
         return err
     }
@@ -152,8 +152,8 @@ export function (mutable sw: &Switch).accept(s: integer) -> (integer, syscall::S
     sw.fmu.r_lock()
     let f = sw.fltab[FILTER_ACCEPT]
     sw.fmu.r_unlock()
-    let mutable af: AfterFilter = nil
-    (af, err) = f.apply(so)
+    let (af, _re_4_1) = f.apply(so)
+    err = _re_4_1
     if err != nil {
         return (-1, nil, err)
     }
@@ -189,8 +189,8 @@ export function (mutable sw: &Switch).getsockopt_int(s: integer, level: integer,
     sw.fmu.r_lock()
     let f = sw.fltab[FILTER_GETSOCKOPT_INT]
     sw.fmu.r_unlock()
-    let mutable af: AfterFilter = nil
-    (af, err) = f.apply(so)
+    let (af, _re_5_1) = f.apply(so)
+    err = _re_5_1
     if err != nil {
         return (-1, err)
     }

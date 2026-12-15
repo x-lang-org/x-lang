@@ -433,8 +433,8 @@ export function test_cross_origin_protection_server(mutable t: &testing::T) {
                 req.header.set("Sec-Fetch-Site", tc.sec_fetch_site)
             }
             let mutable client = &http::Client {}
-            let mutable resp: &http::Response = nil
-            (resp, err) = client.do(req)
+            let (resp, _re_0_1) = client.do(req)
+            err = _re_0_1
             if err != nil {
                 t.fatalf("Do: %v", err)
             }

@@ -11,14 +11,12 @@ import strconv
 import strings
 import syscall
 import testing
-import unsafe as _
 
 struct Env {
     name: string,
     val: string,
 }
 
-//x:linkname gen_dummy_env syscall.genDummyEnv
 function gen_dummy_env(tb: testing::TB, size: integer) -> [Env] {
     tb.helper()
     let mutable env_list = ([Env])::with_length(size)
@@ -28,7 +26,6 @@ function gen_dummy_env(tb: testing::TB, size: integer) -> [Env] {
     return env_list
 }
 
-//x:linkname set_dummy_env syscall.setDummyEnv
 function set_dummy_env(tb: testing::TB, env_list: [Env]) {
     tb.helper()
     for env in env_list {
@@ -41,7 +38,6 @@ function set_dummy_env(tb: testing::TB, env_list: [Env]) {
     }
 }
 
-//x:linkname setup_env_cleanup syscall.setupEnvCleanup
 function setup_env_cleanup(tb: testing::TB) {
     tb.helper()
     let mutable original_env = ({string: string})::new()
@@ -64,7 +60,6 @@ function setup_env_cleanup(tb: testing::TB) {
     })
 }
 
-//x:linkname test_clearenv syscall.TestClearenv
 export function test_clearenv(mutable t: &testing::T) {
     setup_env_cleanup(t)
     t.run("DummyVars-4096", function(mutable t: &testing::T) {
@@ -105,8 +100,7 @@ export function test_clearenv(mutable t: &testing::T) {
     t.run("GODEBUG", function(mutable t: &testing::T) {
         let env_list = gen_dummy_env(t, 100)
         set_dummy_env(t, env_list)
-        let do_nil_panic = function() -> any {
-            let mutable ret: any = nil
+        let do_nil_panic = function() -> (mutable ret: any) {
             defer function() {
                 ret = recover()
             }()
@@ -142,11 +136,10 @@ export function test_clearenv(mutable t: &testing::T) {
     })
 }
 
-//x:linkname benchmark_clearenv syscall.BenchmarkClearenv
 export function benchmark_clearenv(mutable b: &testing::B) {
     setup_env_cleanup(b)
     b.reset_timer()
-    for size in [100, 1000, 10000] {
+    for size in (([integer]) { 100, 1000, 10000 }) {
         b.run(strconv::itoa(size), function(mutable b: &testing::B) {
             let env_list = gen_dummy_env(b, size)
             while b.loop() {

@@ -62,7 +62,7 @@ export function test_dns_name(mutable t: &testing::T) {
 
 export function benchmark_dns_name(mutable b: &testing::B) {
     test_hook_uninstaller.do(uninstall_test_hooks)
-    let benchmarks = dns_name_tests.extend([DnsNameTest { name: strings::repeat("a", 63), result: true }, DnsNameTest { name: strings::repeat("a", 64), result: false }])
+    let benchmarks = dns_name_tests.extend(([DnsNameTest]) { DnsNameTest { name: strings::repeat("a", 63), result: true }, DnsNameTest { name: strings::repeat("a", 64), result: false } })
     {
         let mutable n = 0
         while n < b.n {

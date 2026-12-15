@@ -61,8 +61,8 @@ function (mutable p: &PCG).next() -> (uint64, uint64) {
     const INC_LO = 1442695040888963407
     (hi, lo) = bits::mul64(p.lo, MUL_LO)
     hi += p.hi * MUL_LO + p.lo * MUL_HI
-    let mutable c: uint64 = 0
-    (lo, c) = bits::add64(lo, INC_LO, 0)
+    let (_re_0_0, c) = bits::add64(lo, INC_LO, 0)
+    lo = _re_0_0
     (hi, _) = bits::add64(hi, INC_HI, c)
     p.lo = lo
     p.hi = hi

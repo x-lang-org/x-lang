@@ -105,8 +105,8 @@ extern function rawsocketcall(call: integer, a0: uintptr, a1: uintptr, a2: uintp
 function accept4_inner(s: integer, rsa: &RawSockaddrAny, addrlen: &Socklen, flags: integer) -> (integer, Error) {
     let mutable fd: integer = 0
     let mutable err: Error = nil
-    let mutable e: Errno = 0
-    (fd, e) = socketcall(ACCEPT4, s as uintptr, rsa as unsafe::Pointer as uintptr, addrlen as unsafe::Pointer as uintptr, flags as uintptr, 0, 0)
+    let (_re_0_0, e) = socketcall(ACCEPT4, s as uintptr, rsa as unsafe::Pointer as uintptr, addrlen as unsafe::Pointer as uintptr, flags as uintptr, 0, 0)
+    fd = _re_0_0
     if e != 0 {
         err = e
     }
@@ -167,8 +167,8 @@ function connect_inner(s: integer, addr: unsafe::Pointer, addrlen: Socklen) -> E
 function socket_inner(domain: integer, typ: integer, proto: integer) -> (integer, Error) {
     let mutable fd: integer = 0
     let mutable err: Error = nil
-    let mutable e: Errno = 0
-    (fd, e) = rawsocketcall(SOCKET, domain as uintptr, typ as uintptr, proto as uintptr, 0, 0, 0)
+    let (_re_1_0, e) = rawsocketcall(SOCKET, domain as uintptr, typ as uintptr, proto as uintptr, 0, 0, 0)
+    fd = _re_1_0
     if e != 0 {
         err = e
     }
@@ -201,8 +201,8 @@ function recvfrom_inner(s: integer, mutable p: [byte], flags: integer, from: &Ra
     if p.length() > 0 {
         base = (&p[0]) as unsafe::Pointer as uintptr
     }
-    let mutable e: Errno = 0
-    (n, e) = socketcall(RECVFROM, s as uintptr, base, p.length() as uintptr, flags as uintptr, from as unsafe::Pointer as uintptr, fromlen as unsafe::Pointer as uintptr)
+    let (_re_2_0, e) = socketcall(RECVFROM, s as uintptr, base, p.length() as uintptr, flags as uintptr, from as unsafe::Pointer as uintptr, fromlen as unsafe::Pointer as uintptr)
+    n = _re_2_0
     if e != 0 {
         err = e
     }
@@ -227,8 +227,8 @@ function sendto_inner(s: integer, mutable p: [byte], flags: integer, to: unsafe:
 function recvmsg_inner(s: integer, msg: &Msghdr, flags: integer) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
-    let mutable e: Errno = 0
-    (n, e) = socketcall(RECVMSG, s as uintptr, msg as unsafe::Pointer as uintptr, flags as uintptr, 0, 0, 0)
+    let (_re_3_0, e) = socketcall(RECVMSG, s as uintptr, msg as unsafe::Pointer as uintptr, flags as uintptr, 0, 0, 0)
+    n = _re_3_0
     if e != 0 {
         err = e
     }
@@ -239,8 +239,8 @@ function recvmsg_inner(s: integer, msg: &Msghdr, flags: integer) -> (integer, Er
 function sendmsg_inner(s: integer, msg: &Msghdr, flags: integer) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
-    let mutable e: Errno = 0
-    (n, e) = socketcall(SENDMSG, s as uintptr, msg as unsafe::Pointer as uintptr, flags as uintptr, 0, 0, 0)
+    let (_re_4_0, e) = socketcall(SENDMSG, s as uintptr, msg as unsafe::Pointer as uintptr, flags as uintptr, 0, 0, 0)
+    n = _re_4_0
     if e != 0 {
         err = e
     }

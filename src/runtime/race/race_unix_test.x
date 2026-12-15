@@ -11,7 +11,6 @@ import syscall
 import testing
 import unsafe
 
-//x:linkname test_non_go_memory runtime/race.TestNonGoMemory
 // Test that race detector does not crash when accessing non-Go allocated memory (issue 9136).
 export function test_non_go_memory(mutable t: &testing::T) {
     let (mutable data, err) = syscall::mmap(-1, 0, 4096, syscall::PROT_READ | syscall::PROT_WRITE, syscall::MAP_ANON | syscall::MAP_PRIVATE)

@@ -57,7 +57,7 @@ function (mutable c: &Sigctxt).fault() -> uintptr {
 }
 
 // Sigctxt.prepare_panic sets up the stack to look like a call to sigpanic.
-function (mutable c: &Sigctxt).prepare_panic(sig: uint32, mutable gp: &G) {
+function (mutable c: &Sigctxt).prepare_panic(sig: uint32, mutable gp: &G_inner) {
     if GOOS == "darwin" and sig == SIGFPE and gp.sigcode0 == 0 {
         let pc = gp.sigpc as unsafe::Pointer as &[byte; 4]
         let mutable i = 0

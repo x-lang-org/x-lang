@@ -188,8 +188,8 @@ function (mutable t: &Tag).set_tags_from(id: Tag) {
 // Tag.minimize removes the region or script subtags from t such that
 // t.addLikelySubtags() == t.minimize().addLikelySubtags().
 function (mutable t: Tag).minimize() -> (Tag, Error) {
-    let mutable err: Error = nil
-    (t, err) = minimize_tags(t)
+    let (_re_0_0, err) = minimize_tags(t)
+    t = _re_0_0
     if err != nil {
         return (t, err)
     }
@@ -206,7 +206,7 @@ function minimize_tags(mutable t: Tag) -> (Tag, Error) {
     if err != nil {
         return (t, err)
     }
-    for id in ([Tag; 3]) { Tag { lang_id: t.lang_id }, Tag { lang_id: t.lang_id, region_id: t.region_id }, Tag { lang_id: t.lang_id, script_id: t.script_id } } {
+    for id in (([Tag; 3]) { Tag { lang_id: t.lang_id }, Tag { lang_id: t.lang_id, region_id: t.region_id }, Tag { lang_id: t.lang_id, script_id: t.script_id } }) {
         {
             let (x, err) = add_tags(id)
             if err == nil and max.equal_tags(x) {

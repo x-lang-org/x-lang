@@ -180,7 +180,7 @@ function test_server_push_success_inner(mutable t: &testing::T) {
         }
         return nil
     }
-    let mutable expected = {
+    let mutable expected: {uint32: [(Frame) -> Error]} = {
         1: [function(f: Frame) -> Error {
             return check_push_promise(f, 2, [
                 ([string; 2]) { ":method", "GET" }, ([string; 2]) { ":scheme", "https" },
@@ -446,7 +446,7 @@ export function test_server_push_reject_forbidden_method(t: &testing::T) {
 
 export function test_server_push_reject_forbidden_header(t: &testing::T) {
     test_server_push_reject_single_request(t, function(p: http::Pusher, r: &http::Request) -> Error {
-        let header = {
+        let header: http::Header = {
             "Content-Length": ["10"],
             "Content-Encoding": ["gzip"],
             "Trailer": ["Foo"],
@@ -499,7 +499,7 @@ function test_server_push_state_transitions_inner(mutable t: &testing::T) {
     }
     {
         let got = st.stream_state(2)
-        let want = state_idle
+        let want = STATE_IDLE
         if got != want {
             t.fatalf("streamState(2)=%v, want %v", got, want)
         }
@@ -508,7 +508,7 @@ function test_server_push_state_transitions_inner(mutable t: &testing::T) {
     _ = read_frame<&PushPromiseFrame>(t, st)
     {
         let got = st.stream_state(2)
-        let want = state_half_closed_remote
+        let want = STATE_HALF_CLOSED_REMOTE
         if got != want {
             t.fatalf("streamState(2)=%v, want %v", got, want)
         }
@@ -517,7 +517,7 @@ function test_server_push_state_transitions_inner(mutable t: &testing::T) {
     st.test_conn_framer.want_headers(WantHeader { stream_id: 2, end_stream: false })
     {
         let got = st.stream_state(2)
-        let want = state_closed
+        let want = STATE_CLOSED
         if got != want {
             t.fatalf("streamState(2)=%v, want %v", got, want)
         }

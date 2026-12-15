@@ -177,8 +177,8 @@ function make_time_arshaler(mutable fncs: &Arshaler, t: reflect::Type) -> &Arsha
                 let stringify = not u.is_numeric() or xd.state.tokens.last.need_object_name() or uo.flags.get(jsonflags::STRINGIFY_NUMBERS | jsonflags::STRING_TAG)
                 let mutable flags: jsonwire::ValueFlags = 0
                 let (mutable tt, _) = reflect::type_assert<&time::Time>(va.value.addr())
-                let mutable val: jsontext::Value = nil
-                (val, err) = xd.read_value(&flags)
+                let (mutable val, _re_0_1) = xd.read_value(&flags)
+                err = _re_0_1
                 if err != nil {
                     return err
                 }
@@ -486,8 +486,8 @@ function (mutable a: &TimeArshaler).unmarshal(b: [byte]) -> Error {
 // append_duration_base10 appends d formatted as a decimal fractional number,
 // where pow10 is a power-of-10 used to scale down the number.
 function append_duration_base10(mutable b: [byte], d: time::Duration, pow10: uint64) -> [byte] {
-    let mutable n: uint64 = 0
-    (b, n) = may_append_duration_sign(b, d)
+    let (_re_1_0, n) = may_append_duration_sign(b, d)
+    b = _re_1_0
     let (whole, frac) = bits::div64(0, n, pow10 as uint64)
     b = strconv::append_uint(b, whole, 10)
     return append_frac_base10(b, frac, pow10)
@@ -526,13 +526,13 @@ function append_duration_iso8601(mutable b: [byte], d: time::Duration) -> [byte]
     if d == 0 {
         return b.extend("PT0S")
     }
-    let mutable n: uint64 = 0
-    (b, n) = may_append_duration_sign(b, d)
+    let (_re_2_0, mutable n) = may_append_duration_sign(b, d)
+    b = _re_2_0
     b = b.extend("PT")
-    let mutable nsec: uint64 = 0
-    (n, nsec) = bits::div64(0, n, 1e9)
-    let mutable sec: uint64 = 0
-    (n, sec) = bits::div64(0, n, 60)
+    let (_re_3_0, nsec) = bits::div64(0, n, 1e9)
+    n = _re_3_0
+    let (_re_4_0, sec) = bits::div64(0, n, 60)
+    n = _re_4_0
     let (hour, min) = bits::div64(0, n, 60)
     if hour > 0 {
         b = strconv::append_uint(b, hour, 10).appending('H')
@@ -608,9 +608,8 @@ function parse_duration_iso8601(b: [byte]) -> (time::Duration, Error) {
         if not ok or saw_frac {
             return b
         }
-        let mutable whole: [byte] = nil
-        let mutable frac: [byte] = nil
-        (whole, frac, ok) = cut_bytes(number, '.', ',')
+        let (mutable whole, frac, _re_5_2) = cut_bytes(number, '.', ',')
+        ok = _re_5_2
         if ok {
             saw_frac = true
             invalid = invalid or frac.length() == "".length() or unit_val > time::HOUR
@@ -628,8 +627,8 @@ function parse_duration_iso8601(b: [byte]) -> (time::Duration, Error) {
         while whole.length() > 1 and whole[0] == '0' {
             whole = whole["0".length()..]
         }
-        let mutable n: uint64 = 0
-        (n, ok) = jsonwire::parse_uint(whole)
+        let (n, _re_6_1) = jsonwire::parse_uint(whole)
+        ok = _re_6_1
         let (hi, lo) = bits::mul64(n, unit_val as uint64)
         (sum_nanos, co) = bits::add64(sum_nanos, lo, 0)
         invalid = invalid or (not ok and n != math::MAX_UINT64)
@@ -638,9 +637,8 @@ function parse_duration_iso8601(b: [byte]) -> (time::Duration, Error) {
         return suffix
     }
     let (mutable suffix, neg) = consume_sign(b, true)
-    let mutable prefix: [byte] = nil
-    let mutable ok_p: boolean = false
-    (prefix, suffix, ok_p) = cut_bytes(suffix, 'P', 'p')
+    let (prefix, _re_7_1, ok_p) = cut_bytes(suffix, 'P', 'p')
+    suffix = _re_7_1
     let (mutable dur_date, mutable dur_time, ok_t) = cut_bytes(suffix, 'T', 't')
     invalid = invalid or prefix.length() > 0 or not ok_p or (ok_t and dur_time.length() == 0) or dur_date.length() + dur_time.length() == 0
     if dur_date.length() > 0 {
@@ -706,7 +704,7 @@ function append_time_unix(mutable b: [byte], t: time::Time, pow10: uint64) -> [b
             b = strconv::append_uint(b, sec as uint64, 10)
             return append_frac_base10(b, nsec as uint64, 1e9)
         }
-        sec as uint64 < 1e9 => {
+        (sec as uint64) < 1e9 => {
             b = strconv::append_uint(b, (sec as uint64) * (pow10 as uint64) + (((nsec as uint64) / (1e9 / pow10)) as uint64), 10)
             return append_frac_base10(b, (nsec as uint64) * pow10 % 1e9, 1e9)
         }
@@ -734,14 +732,14 @@ function parse_time_unix(b: [byte], pow10: uint64) -> (time::Time, Error) {
         }
         ok_whole => {
             sec = (whole / pow10) as int64
-            nsec = (whole % pow10 * 1e9 / pow10 + frac) as int64
+            nsec = (whole % pow10 * (1e9 / pow10) + frac) as int64
         }
         not ok_whole and whole == math::MAX_UINT64 => {
             let width = math::log10(pow10 as float) as integer
             (whole, ok_whole) = jsonwire::parse_uint(whole_bytes[..<whole_bytes.length() - width])
             let (mid, _) = parse_padded_base10(whole_bytes[whole_bytes.length() - width..], pow10)
             sec = whole as int64
-            nsec = (mid * 1e9 / pow10 + frac) as int64
+            nsec = (mid * (1e9 / pow10) + frac) as int64
         }
     }
     if neg {
@@ -864,5 +862,5 @@ function parse_dec2(b: [byte]) -> byte {
     if b.length() < 2 {
         return 0
     }
-    return 10 * (b[0] - '0') + b[1] - '0'
+    return 10 * (b[0] - '0') + (b[1] - '0')
 }

@@ -37,7 +37,7 @@ function addressing_modes(mutable f: &Func) {
             if not ok {
                 continue
             }
-            when ([AuxType; 2]) { opcode_table[v.op].aux_type, opcode_table[p.op].aux_type } is {
+            when (([AuxType; 2]) { opcode_table[v.op].aux_type, opcode_table[p.op].aux_type }) is {
                 ([AuxType; 2]) { AUX_SYM_OFF, AUX_INT32 } => {
                     if not is_in_immediate_range(v.aux_int + p.aux_int) {
                         continue
@@ -111,7 +111,7 @@ function init() {
 //x:linkname need_split cmd/compile/internal/ssa.needSplit
 // need_split contains instructions that should be postprocessed by splitLoad
 // into a more-efficient two-instruction form.
-let need_split = {
+let need_split: {Op: boolean} = {
     OP_AMD64_CMP_BLOADIDX1: true,
     OP_AMD64_CMP_WLOADIDX1: true,
     OP_AMD64_CMP_LLOADIDX1: true,
@@ -134,7 +134,7 @@ let need_split = {
 // then we can set x.Op to v and set x.Args like this:
 // x.Args[0].Args + x.Args[1:]
 // Additionally, the Aux/AuxInt from x.Args[0] is merged into x.
-let combine = {
+let combine: {[Op; 2]: Op} = {
     ([Op; 2]) { OP_AMD64_MOV_BLOAD, OP_AMD64_ADDQ }: OP_AMD64_MOV_BLOADIDX1,
     ([Op; 2]) { OP_AMD64_MOV_WLOAD, OP_AMD64_ADDQ }: OP_AMD64_MOV_WLOADIDX1,
     ([Op; 2]) { OP_AMD64_MOV_LLOAD, OP_AMD64_ADDQ }: OP_AMD64_MOV_LLOADIDX1,

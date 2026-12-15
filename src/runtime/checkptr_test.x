@@ -9,9 +9,7 @@ import internal.testenv
 import os.exec
 import strings
 import testing
-import unsafe as _
 
-//x:linkname test_check_ptr runtime.TestCheckPtr
 export function test_check_ptr(mutable t: &testing::T) {
     if testing::short() {
         t.skip("skipping test in -short mode")
@@ -56,7 +54,6 @@ export function test_check_ptr(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_check_ptr2 runtime.TestCheckPtr2
 export function test_check_ptr2(mutable t: &testing::T) {
     if testing::short() {
         t.skip("skipping test in -short mode")

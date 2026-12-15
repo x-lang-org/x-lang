@@ -10,7 +10,7 @@ module types
 import go.token
 import testing
 
-let assign_ops = {
+let assign_ops: {token::Token: token::Token} = {
     token::ADD_ASSIGN: token::ADD,
     token::SUB_ASSIGN: token::SUB,
     token::MUL_ASSIGN: token::MUL,

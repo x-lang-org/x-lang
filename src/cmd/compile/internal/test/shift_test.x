@@ -1198,7 +1198,7 @@ export function test_shift_large_combine3(mutable t: &testing::T) {
 }
 
 export function test_shift_generic(mutable t: &testing::T) {
-    for test in ([struct { value_width: integer, signed: boolean, shift_width: integer, left: boolean, f: any }; 48]) { struct { value_width: integer, signed: boolean, shift_width: integer, left: boolean, f: any } {
+    for test in (([struct { value_width: integer, signed: boolean, shift_width: integer, left: boolean, f: any }; 48]) { struct { value_width: integer, signed: boolean, shift_width: integer, left: boolean, f: any } {
         value_width: 64,
         signed: true,
         shift_width: 64,
@@ -1582,7 +1582,7 @@ export function test_shift_generic(mutable t: &testing::T) {
         f: function(n: uint8, s: uint8) -> uint8 {
             return n >> s
         },
-    } } {
+    } }) {
         let fv = reflect::value_of(test.f)
         let mutable args: [reflect::Value; 2] = ([reflect::Value; 2])::zero()
         {
@@ -1892,11 +1892,7 @@ function rsh8u(n: uint8, k: integer) -> uint8 {
 }
 
 export function test_over_shift_left(mutable t: &testing::T) {
-    for f in [
-        reflect::value_of(lsh64s), reflect::value_of(lsh64u), reflect::value_of(lsh32s),
-        reflect::value_of(lsh32u), reflect::value_of(lsh16s), reflect::value_of(lsh16u),
-        reflect::value_of(lsh8s), reflect::value_of(lsh8u)
-    ] {
+    for f in (([reflect::Value]) { reflect::value_of(lsh64s), reflect::value_of(lsh64u), reflect::value_of(lsh32s), reflect::value_of(lsh32u), reflect::value_of(lsh16s), reflect::value_of(lsh16u), reflect::value_of(lsh8s), reflect::value_of(lsh8u) }) {
         let typ = f.type().in(0)
         let one = reflect::value_of(1).convert(typ)
         let zero = reflect::value_of(0).convert(typ).interface()
@@ -1920,7 +1916,7 @@ export function test_over_shift_left(mutable t: &testing::T) {
 }
 
 export function test_over_shift_right_u(mutable t: &testing::T) {
-    for f in [reflect::value_of(rsh64u), reflect::value_of(rsh32u), reflect::value_of(rsh16u), reflect::value_of(rsh8u)] {
+    for f in (([reflect::Value]) { reflect::value_of(rsh64u), reflect::value_of(rsh32u), reflect::value_of(rsh16u), reflect::value_of(rsh8u) }) {
         let typ = f.type().in(0)
         let max = reflect::value_of((1 as uint64) << (typ.size() * 8 - 1)).convert(typ)
         let zero = reflect::value_of(0).convert(typ).interface()
@@ -1944,7 +1940,7 @@ export function test_over_shift_right_u(mutable t: &testing::T) {
 }
 
 export function test_over_shift_right_s(mutable t: &testing::T) {
-    for f in [reflect::value_of(rsh64s), reflect::value_of(rsh32s), reflect::value_of(rsh16s), reflect::value_of(rsh8s)] {
+    for f in (([reflect::Value]) { reflect::value_of(rsh64s), reflect::value_of(rsh32s), reflect::value_of(rsh16s), reflect::value_of(rsh8s) }) {
         let typ = f.type().in(0)
         let max_int = reflect::value_of(((1 as int64) << (typ.size() * 8 - 1)) - 1).convert(typ)
         let zero = reflect::value_of(0).convert(typ).interface()

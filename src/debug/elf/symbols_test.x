@@ -30,13 +30,13 @@ export function test_symbols(mutable t: &testing::T) {
             return
         }
         defer f.close()
-        let mutable fs: [Symbol] = nil
-        (fs, err) = getfunc(f)
+        let (mutable fs, _re_0_1) = getfunc(f)
+        err = _re_0_1
         if err != nil and err != err_no_symbols {
             t.error(err)
             return
         } else if err == err_no_symbols {
-            fs = []
+            fs = ([Symbol])::with_length(0)
         }
         if not reflect::deep_equal(ts, fs) {
             t.errorf("%s: Symbols = %v, want %v", file, fs, ts)
@@ -64,7 +64,7 @@ export function test_symbols(mutable t: &testing::T) {
     }
 }
 
-let symbols_golden = {
+let symbols_golden: {string: [Symbol]} = {
     "testdata/gcc-amd64-linux-exec": [Symbol {
         name: "",
         info: 0x3,
@@ -715,10 +715,10 @@ let symbols_golden = {
         value: 0x4,
         size: 0x4,
     }],
-    "testdata/hello-world-core.gz": [],
+    "testdata/hello-world-core.gz": ([Symbol])::with_length(0),
 }
 
-let dynamic_symbols_golden = {
+let dynamic_symbols_golden: {string: [Symbol]} = {
     "testdata/gcc-amd64-linux-exec": [Symbol {
         name: "__gmon_start__",
         info: 0x20,
@@ -751,8 +751,8 @@ let dynamic_symbols_golden = {
         version: "GLIBC_2.2.5",
         library: "libc.so.6",
     }],
-    "testdata/go-relocation-test-clang-x86.obj": [],
-    "testdata/hello-world-core.gz": [],
+    "testdata/go-relocation-test-clang-x86.obj": ([Symbol])::with_length(0),
+    "testdata/hello-world-core.gz": ([Symbol])::with_length(0),
     "testdata/libtiffxx.so_": [Symbol {
         name: "_ZNSo3putEc",
         info: 0x12,

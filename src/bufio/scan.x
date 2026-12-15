@@ -27,7 +27,7 @@ import unicode.utf8
 export struct Scanner {
     r: io::Reader,
     split_field: SplitFunc,
-    max_token_size: integer,
+    max_token_size_field: integer,
     token: [byte],
     buf: [byte],
     start: integer,
@@ -80,7 +80,7 @@ const START_BUF_SIZE = 4096
 // new_scanner returns a new `Scanner` to read from r.
 // The split function defaults to `scan_lines`.
 export function new_scanner(r: io::Reader) -> &Scanner {
-    return &Scanner { r: r, split_field: scan_lines, max_token_size: MAX_SCAN_TOKEN_SIZE }
+    return &Scanner { r: r, split_field: scan_lines, max_token_size_field: MAX_SCAN_TOKEN_SIZE }
 }
 
 // Scanner.err returns the first non-EOF error that was encountered by the `Scanner`.
@@ -170,7 +170,7 @@ export function (mutable s: &Scanner).scan() -> boolean {
         if s.end == s.buf.length() {
             // Guarantee no overflow in the multiplication below.
             const MAX_INT = (~(0 as uint) >> 1) as integer
-            if s.buf.length() >= s.max_token_size or s.buf.length() > MAX_INT / 2 {
+            if s.buf.length() >= s.max_token_size_field or s.buf.length() > MAX_INT / 2 {
                 s.set_err(err_too_long)
                 return false
             }
@@ -178,7 +178,7 @@ export function (mutable s: &Scanner).scan() -> boolean {
             if new_size == 0 {
                 new_size = START_BUF_SIZE
             }
-            new_size = min(new_size, s.max_token_size)
+            new_size = min(new_size, s.max_token_size_field)
             let new_buf = ([byte])::with_length(new_size)
             new_buf.copy_from(s.buf[s.start..<s.end])
             s.buf = new_buf
@@ -247,7 +247,7 @@ export function (mutable s: &Scanner).buffer(buf: [byte], max: integer) {
         panic("Buffer called after Scan")
     }
     s.buf = buf[0..<buf.capacity()]
-    s.max_token_size = max
+    s.max_token_size_field = max
 }
 
 // Scanner.split sets the split function for the `Scanner`.
@@ -323,10 +323,10 @@ export function scan_lines(data: [byte], at_eof: boolean) -> (integer, [byte], E
     return (0, nil, nil)
 }
 
-// is_space reports whether the character is a Unicode white space character.
+// is_space_inner reports whether the character is a Unicode white space character.
 // We avoid dependency on the unicode package, but check validity of the implementation
 // in the tests.
-function is_space(r: character) -> boolean {
+function is_space_inner(r: character) -> boolean {
     if r <= '\u00FF' {
         when r is {
             ' ' | '\t' | '\n' | '\v' | '\f' | '\r' => {
@@ -360,7 +360,7 @@ export function scan_words(data: [byte], at_eof: boolean) -> (integer, [byte], E
         while start < data.length() {
             let mutable r: character = '\0'
             (r, width) = utf8::decode_rune(data[start..])
-            if not is_space(r) {
+            if not is_space_inner(r) {
                 break
             }
             start += width
@@ -372,7 +372,7 @@ export function scan_words(data: [byte], at_eof: boolean) -> (integer, [byte], E
         while i < data.length() {
             let mutable r: character = '\0'
             (r, width) = utf8::decode_rune(data[i..])
-            if is_space(r) {
+            if is_space_inner(r) {
                 return (i + width, data[start..<i], nil)
             }
             i += width

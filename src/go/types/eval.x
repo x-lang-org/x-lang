@@ -21,8 +21,8 @@ import go.token
 // type-checked.
 export function eval(fset: &token::FileSet, pkg: &Package, pos: token::Pos, expr: string) -> (TypeAndValue, Error) {
     let mutable err: Error = nil
-    let mutable node: ast::Expr = nil
-    (node, err) = parser::parse_expr_from(fset, "eval", expr, 0)
+    let (node, _re_0_1) = parser::parse_expr_from(fset, "eval", expr, 0)
+    err = _re_0_1
     if err != nil {
         return (TypeAndValue {}, err)
     }
@@ -46,8 +46,7 @@ export function eval(fset: &token::FileSet, pkg: &Package, pos: token::Pos, expr
 // functions ignore the context in which an expression is used (e.g., an
 // assignment). Thus, top-level untyped constants will return an
 // untyped type rather than the respective context-specific type.
-export function check_expr(mutable fset: &token::FileSet, pkg: &Package, mutable pos: token::Pos, expr: ast::Expr, info: &Info) -> Error {
-    let mutable err: Error = nil
+export function check_expr(mutable fset: &token::FileSet, pkg: &Package, mutable pos: token::Pos, expr: ast::Expr, info: &Info) -> (mutable err: Error) {
     let mutable scope: &Scope = nil
     if pkg == nil {
         scope = universe

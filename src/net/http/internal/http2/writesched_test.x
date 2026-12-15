@@ -96,7 +96,7 @@ export function test_frame_write_request_with_data(mutable t: &testing::T) {
         }
     }
     {
-        let err = check_consume(wr, math::MAX_INT32, [])
+        let err = check_consume(wr, math::MAX_INT32, ([FrameWriteRequest])::with_length(0))
         if err != nil {
             t.errorf("Consume(limited by flow control):\n%v", err)
         }
@@ -145,7 +145,7 @@ export function test_frame_write_request_data(mutable t: &testing::T) {
         }
     }
     {
-        let err = check_consume(wr, math::MAX_INT32, [])
+        let err = check_consume(wr, math::MAX_INT32, ([FrameWriteRequest])::with_length(0))
         if err != nil {
             t.errorf("Consume(limited by flow control):\n%v", err)
         }

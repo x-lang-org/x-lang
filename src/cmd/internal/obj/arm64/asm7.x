@@ -96,7 +96,7 @@ export function is_atomic_instruction(as: obj::As) -> boolean {
 
 //x:linkname atomic_ldadd cmd/internal/obj/arm64.atomicLDADD
 // known field values of an instruction.
-let atomic_ldadd = {
+let atomic_ldadd: {obj::As: uint32} = {
     ALDADDAD: (3 << 30) | (0x1c5 << 21) | (0x00 << 10),
     ALDADDAW: (2 << 30) | (0x1c5 << 21) | (0x00 << 10),
     ALDADDAH: (1 << 30) | (0x1c5 << 21) | (0x00 << 10),
@@ -164,7 +164,7 @@ let atomic_ldadd = {
 }
 
 //x:linkname atomic_swp cmd/internal/obj/arm64.atomicSWP
-let atomic_swp = {
+let atomic_swp: {obj::As: uint32} = {
     ASWPAD: (3 << 30) | (0x1c5 << 21) | (0x20 << 10),
     ASWPAW: (2 << 30) | (0x1c5 << 21) | (0x20 << 10),
     ASWPAH: (1 << 30) | (0x1c5 << 21) | (0x20 << 10),
@@ -196,7 +196,7 @@ let atomic_swp = {
 }
 
 //x:linkname atomic_casp cmd/internal/obj/arm64.atomicCASP
-let atomic_casp = { ACASPD: (1 << 30) | (0x41 << 21) | (0x1f << 10), ACASPW: (0 << 30) | (0x41 << 21) | (0x1f << 10) }
+let atomic_casp: {obj::As: uint32} = { ACASPD: (1 << 30) | (0x41 << 21) | (0x1f << 10), ACASPW: (0 << 30) | (0x41 << 21) | (0x1f << 10) }
 
 let mutable oprange: [[Optab]; obj::ALLOWED_OP_CODES]
 
@@ -6925,9 +6925,9 @@ let mutable optab: [Optab] = [Optab {
 // Doesn't include special registers.
 let pstatefield: [struct { opd: SpecialOperand, enc: uint32 }] = [struct { opd: SpecialOperand, enc: uint32 } { opd: SPOP_DAIF_SET, enc: (3 << 16) | (4 << 12) | (6 << 5) }, struct { opd: SpecialOperand, enc: uint32 } { opd: SPOP_DAIF_CLR, enc: (3 << 16) | (4 << 12) | (7 << 5) }]
 
-let rprfopfield = { SPOP_PLDKEEP: 0, SPOP_PSTKEEP: 1, SPOP_PLDSTRM: 4, SPOP_PSTSTRM: 5 }
+let rprfopfield: {SpecialOperand: uint32} = { SPOP_PLDKEEP: 0, SPOP_PSTKEEP: 1, SPOP_PLDSTRM: 4, SPOP_PSTSTRM: 5 }
 
-let prfopfield = {
+let prfopfield: {SpecialOperand: uint32} = {
     SPOP_PLDL1_KEEP: 0,
     SPOP_PLDL1_STRM: 1,
     SPOP_PLDL2_KEEP: 2,
@@ -6954,7 +6954,7 @@ let prfopfield = {
 // It's equivalent to: SYS #<op1>, C8, <Cm>, #<op2>{, <Xt>}.
 // The field hasOperand2 indicates whether Xt is required. It helps to check
 // some combinations that may be undefined, such as TLBI VMALLE1IS, R0.
-let sys_inst_fields = {
+let sys_inst_fields: {SpecialOperand: struct { op1: uint8, cn: uint8, cm: uint8, op2: uint8, has_operand2: boolean }} = {
     SPOP_VMALLE1_IS: struct { op1: byte, cn: byte, cm: byte, op2: byte, has_operand2: boolean } {
         op1: 0,
         cn: 8,
@@ -11785,7 +11785,7 @@ function (mutable c: &Ctxt7).asmout(mutable p: &obj::Prog, mutable out: [uint32]
                     c.ctxt.diag("invalid arrangement: %v\n", p)
                 }
             }
-            if (p.as == AVMOV or p.as == AVRBIT or p.as == AVCNT) and af != ARNG_16_B and af != ARNG_8_B {
+            if (p.as == AVMOV or p.as == AVRBIT or p.as == AVCNT) and (af != ARNG_16_B and af != ARNG_8_B) {
                 c.ctxt.diag("invalid arrangement: %v", p)
             }
             if p.as == AVREV32 and (af == ARNG_2_S or af == ARNG_4_S) {
@@ -11794,7 +11794,7 @@ function (mutable c: &Ctxt7).asmout(mutable p: &obj::Prog, mutable out: [uint32]
             if p.as == AVREV16 and af != ARNG_8_B and af != ARNG_16_B {
                 c.ctxt.diag("invalid arrangement: %v", p)
             }
-            if p.as == AVNOT and af != ARNG_8_B and af != ARNG_16_B {
+            if p.as == AVNOT and (af != ARNG_8_B and af != ARNG_16_B) {
                 c.ctxt.diag("invalid arrangement: %v", p)
             }
             if (p.as == AVCLS or p.as == AVCLZ) and (af == ARNG_1_D or af == ARNG_2_D) {

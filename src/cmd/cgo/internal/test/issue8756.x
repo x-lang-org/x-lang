@@ -9,7 +9,7 @@ import "C" as c
 import testing
 import cmd.cgo.internal.test.issue8756
 
-function test8756(t: &testing::T) {
+function test8756_inner(t: &testing::T) {
     issue8756::pow()
     c::pow(1, 2)
 }

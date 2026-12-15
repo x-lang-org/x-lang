@@ -44,6 +44,7 @@ import syscall
 import testing
 import testing.synctest
 import time
+import net.http as http_pkg
 
 type DummyAddr = string
 
@@ -312,7 +313,7 @@ function test_host_handlers_inner(mutable t: &testing::T, mode: TestMode) {
     let mutable cc = httputil::new_client_conn(conn, nil)
     for vt in vtests {
         let mutable r: &Response = nil
-        let mutable req: Request = http::Request {}
+        let mutable req: Request = http_pkg::Request {}
         {
             (req.url, err) = url::parse(vt.url)
             if err != nil {
@@ -327,8 +328,8 @@ function test_host_handlers_inner(mutable t: &testing::T, mode: TestMode) {
                 continue
             }
         }
-        let mutable err: Error = nil
-        (r, err) = cc.read(&req)
+        let (_re_0_0, err) = cc.read(&req)
+        r = _re_0_0
         if err != nil {
             t.errorf("reading response: %v", err)
             continue
@@ -354,12 +355,12 @@ function test_host_handlers_inner(mutable t: &testing::T, mode: TestMode) {
 }
 
 let serve_mux_register: [struct { pattern: string, h: Handler }] = [
-    struct { pattern: string, h: http::Handler } { pattern: "/dir/", h: serve_local(200) },
-    struct { pattern: string, h: http::Handler } { pattern: "/search", h: serve_local(201) },
-    struct { pattern: string, h: http::Handler } { pattern: "codesearch.google.com/search", h: serve_local(202) },
-    struct { pattern: string, h: http::Handler } { pattern: "codesearch.google.com/", h: serve_local(203) },
-    struct { pattern: string, h: http::Handler } { pattern: "example.com/", h: check_query_string_handler as HandlerFunc },
-    struct { pattern: string, h: http::Handler } { pattern: "/pkg/bar/extra%2fpath", h: serve_local(200) }
+    struct { pattern: string, h: http_pkg::Handler } { pattern: "/dir/", h: serve_local(200) },
+    struct { pattern: string, h: http_pkg::Handler } { pattern: "/search", h: serve_local(201) },
+    struct { pattern: string, h: http_pkg::Handler } { pattern: "codesearch.google.com/search", h: serve_local(202) },
+    struct { pattern: string, h: http_pkg::Handler } { pattern: "codesearch.google.com/", h: serve_local(203) },
+    struct { pattern: string, h: http_pkg::Handler } { pattern: "example.com/", h: check_query_string_handler as HandlerFunc },
+    struct { pattern: string, h: http_pkg::Handler } { pattern: "/pkg/bar/extra%2fpath", h: serve_local(200) }
 ]
 
 // serve_local returns a handler that sends a response with the given code.
@@ -1075,21 +1076,21 @@ function test_server_timeouts_with_timeout(t: &testing::T, timeout: time::Durati
     if err != nil {
         return fmt::errorf("http Get #1: %v", err)
     }
-    let mutable got: [byte] = nil
-    (got, err) = io::read_all(r.body)
+    let (mutable got, _re_1_1) = io::read_all(r.body)
+    err = _re_1_1
     let mutable expected = "req=1"
     if got as string != expected or err != nil {
         return fmt::errorf("Unexpected response for request #1; got %q ,%v; expected %q, nil", got as string, err, expected)
     }
     let t1 = time::now()
-    let mutable conn: net::Conn = nil
-    (conn, err) = net::dial("tcp", ts.listener.addr().string())
+    let (conn, _re_2_1) = net::dial("tcp", ts.listener.addr().string())
+    err = _re_2_1
     if err != nil {
         return fmt::errorf("Dial: %v", err)
     }
     let buf = ([byte])::with_length(1)
-    let mutable n: integer = 0
-    (n, err) = conn.read(buf)
+    let (n, _re_3_1) = conn.read(buf)
+    err = _re_3_1
     conn.close()
     let latency = time::since(t1)
     if n != 0 or err != io::eof {
@@ -1132,7 +1133,7 @@ function test_server_timeouts_with_timeout(t: &testing::T, timeout: time::Durati
 }
 
 export function test_server_unencrypted_http2_header_timeout(mutable t: &testing::T) {
-    for test in [struct { name: string, f: (&FakeNetConn) -> unit } { name: "client sends nothing", f: function(conn: &FakeNetConn) {
+    for test in (([struct { name: string, f: (&FakeNetConn) -> unit }]) { struct { name: string, f: (&FakeNetConn) -> unit } { name: "client sends nothing", f: function(conn: &FakeNetConn) {
     } }, struct { name: string, f: (&FakeNetConn) -> unit } { name: "client sends slowly", f: function(mutable conn: &FakeNetConn) {
         conn.write("PRI" as [byte])
         time::sleep(100 * time::MILLISECOND)
@@ -1143,7 +1144,7 @@ export function test_server_unencrypted_http2_header_timeout(mutable t: &testing
     } }, struct { name: string, f: (&FakeNetConn) -> unit } { name: "header read expires", f: function(mutable conn: &FakeNetConn) {
         time::sleep(100 * time::MILLISECOND)
         conn.write("GET / HTTP/1.1\r\nHost: example.tld\r\n" as [byte])
-    } }] {
+    } } }) {
         t.run(test.name, function(t: &testing::T) {
             synctest::test(t, function(mutable t: &testing::T) {
                 let mutable listener = fake_net_listen()
@@ -1189,8 +1190,8 @@ function test_server_read_header_timeout_is_cleared_inner(mutable t: &testing::T
     if err != nil {
         t.fatal(err)
     }
-    let mutable got: [byte] = nil
-    (got, err) = io::read_all(res.body)
+    let (got, _re_4_1) = io::read_all(res.body)
+    err = _re_4_1
     res.body.close()
     if err != nil {
         t.fatalf("reading response body after ReadHeaderTimeout: %v", err)
@@ -1210,8 +1211,9 @@ export function test_server_read_timeout(t: &testing::T) {
 function test_server_read_timeout_inner(mutable t: &testing::T, mode: TestMode) {
     let resp_body = "response body"
     {
-        let mutable timeout = 5 * time::MILLISECOND
+        let mutable timeout_iter_5 = 5 * time::MILLISECOND
         loop {
+            let mutable timeout = timeout_iter_5
             let mutable cst = new_client_server_test(t, mode, function(res: ResponseWriter, req: &Request) {
                 let (_, err) = io::copy(io::discard, req.body)
                 if not errors::is(err, os::err_deadline_exceeded) {
@@ -1235,18 +1237,18 @@ function test_server_read_timeout_inner(mutable t: &testing::T, mode: TestMode) 
             if err != nil {
                 t.logf("Get error, retrying: %v", err)
                 cst.close()
-                timeout *= 2
+                timeout_iter_5 *= 2
                 continue
             }
             defer res.body.close()
-            let mutable got: [byte] = nil
-            (got, err) = io::read_all(res.body)
+            let (got, _re_6_1) = io::read_all(res.body)
+            err = _re_6_1
             if got as string != resp_body or err != nil {
                 t.errorf("client read response body: %q, %v; want %q, nil", got as string, err, resp_body)
             }
             pw.close()
             break
-            timeout *= 2
+            timeout_iter_5 *= 2
         }
     }
 }
@@ -1258,7 +1260,7 @@ export function test_server_no_read_timeout(t: &testing::T) {
 function test_server_no_read_timeout_inner(mutable t: &testing::T, mode: TestMode) {
     let req_body = "Hello, Gophers!"
     let res_body = "Hi, Gophers!"
-    for timeout in [0, -1] {
+    for timeout in (([time::Duration]) { 0, -1 }) {
         let mutable cst = new_client_server_test(t, mode, function(res: ResponseWriter, req: &Request) {
             let mutable ctl = new_response_controller(res)
             ctl.enable_full_duplex()
@@ -1288,8 +1290,8 @@ function test_server_no_read_timeout_inner(mutable t: &testing::T, mode: TestMod
         time::sleep(10 * time::MILLISECOND)
         pw.write(req_body as [byte])
         pw.close()
-        let mutable got: [byte] = nil
-        (got, err) = io::read_all(res.body)
+        let (got, _re_7_1) = io::read_all(res.body)
+        err = _re_7_1
         if got as string != res_body or err != nil {
             t.errorf("client read response body: %v; got %v, want %q", err, got, res_body)
         }
@@ -1302,8 +1304,9 @@ export function test_server_write_timeout(t: &testing::T) {
 
 function test_server_write_timeout_inner(mutable t: &testing::T, mode: TestMode) {
     {
-        let mutable timeout = 5 * time::MILLISECOND
+        let mutable timeout_iter_8 = 5 * time::MILLISECOND
         loop {
+            let mutable timeout = timeout_iter_8
             let errc = Channel<Error>::new(2)
             let mutable cst = new_client_server_test(t, mode, function(res: ResponseWriter, req: &Request) {
                 errc.send(nil)
@@ -1324,7 +1327,7 @@ function test_server_write_timeout_inner(mutable t: &testing::T, mode: TestMode)
             if err != nil {
                 t.logf("Get error, retrying: %v", err)
                 cst.close()
-                timeout *= 2
+                timeout_iter_8 *= 2
                 continue
             }
             defer res.body.close()
@@ -1345,7 +1348,7 @@ function test_server_write_timeout_inner(mutable t: &testing::T, mode: TestMode)
                     cst.close()
                 }
             }
-            timeout *= 2
+            timeout_iter_8 *= 2
         }
     }
 }
@@ -1355,7 +1358,7 @@ export function test_server_no_write_timeout(t: &testing::T) {
 }
 
 function test_server_no_write_timeout_inner(mutable t: &testing::T, mode: TestMode) {
-    for timeout in [0, -1] {
+    for timeout in (([time::Duration]) { 0, -1 }) {
         let handler_done = Channel<struct {}>::new()
         let mutable cst = new_client_server_test(t, mode, function(res: ResponseWriter, req: &Request) {
             defer handler_done.close()
@@ -1369,8 +1372,8 @@ function test_server_no_write_timeout_inner(mutable t: &testing::T, mode: TestMo
         if err != nil {
             t.fatal(err)
         }
-        let mutable n: int64 = 0
-        (n, err) = io::copy_n(io::discard, res.body, 1 << 20)
+        let (n, _re_9_1) = io::copy_n(io::discard, res.body, 1 << 20)
+        err = _re_9_1
         if n != 1 << 20 or err != nil {
             t.errorf("client read response body: %d, %v", n, err)
         }
@@ -1401,8 +1404,8 @@ function test_write_deadline_extended_on_new_request_inner(mutable t: &testing::
             if err != nil {
                 t.fatal(err)
             }
-            let mutable r: &http::Response = nil
-            (r, err) = c.do(req)
+            let (r, _re_10_1) = c.do(req)
+            err = _re_10_1
             if err != nil {
                 t.fatalf("http2 Get #%d: %v", i, err)
             }
@@ -1463,8 +1466,8 @@ function test_write_deadline_enforced_per_stream_inner(t: &testing::T, mode: Tes
     if err != nil {
         return fmt::errorf("NewRequest: %v", err)
     }
-    let mutable r: &http::Response = nil
-    (r, err) = c.do(req)
+    let (mutable r, _re_11_1) = c.do(req)
+    err = _re_11_1
     if err != nil {
         return fmt::errorf("Get #1: %v", err)
     }
@@ -1522,8 +1525,8 @@ function test_no_write_deadline_inner(t: &testing::T, mode: TestMode, timeout: t
             if err != nil {
                 return fmt::errorf("NewRequest: %v", err)
             }
-            let mutable r: &http::Response = nil
-            (r, err) = c.do(req)
+            let (r, _re_12_1) = c.do(req)
+            err = _re_12_1
             if err != nil {
                 return fmt::errorf("Get #%d: %v", i, err)
             }
@@ -1642,7 +1645,7 @@ function test_identity_response_inner(mutable t: &testing::T, mode: TestMode) {
     } as HandlerFunc
     let mutable ts = new_client_server_test(t, mode, handler).ts
     let mutable c = ts.client()
-    for te in ["", "identity"] {
+    for te in (([string]) { "", "identity" }) {
         let url = ts.url + "/?te=" + te
         let (res, err) = c.get(url)
         if err != nil {
@@ -1680,8 +1683,8 @@ function test_identity_response_inner(mutable t: &testing::T, mode: TestMode) {
     if mode != HTTP1_MODE {
         return
     }
-    let mutable conn: net::Conn = nil
-    (conn, err) = net::dial("tcp", ts.listener.addr().string())
+    let (conn, _re_13_1) = net::dial("tcp", ts.listener.addr().string())
+    err = _re_13_1
     if err != nil {
         t.fatalf("error dialing: %v", err)
     }
@@ -1709,8 +1712,8 @@ function test_tcp_connection_closes(mutable t: &testing::T, req: string, h: Hand
         t.fatal("print error:", err)
     }
     let r = bufio::new_reader(conn)
-    let mutable res: &http::Response = nil
-    (res, err) = read_response(r, &Request { method: "GET" })
+    let (res, _re_14_1) = read_response(r, &Request { method: "GET" })
+    err = _re_14_1
     if err != nil {
         t.fatal("ReadResponse error:", err)
     }
@@ -1857,8 +1860,8 @@ function test_sets_remote_addr_inner(mutable t: &testing::T, mode: TestMode) {
     if err != nil {
         t.fatalf("Get error: %v", err)
     }
-    let mutable body: [byte] = nil
-    (body, err) = io::read_all(res.body)
+    let (body, _re_15_1) = io::read_all(res.body)
+    err = _re_15_1
     if err != nil {
         t.fatalf("ReadAll error: %v", err)
     }
@@ -1950,8 +1953,8 @@ function test_server_allows_blocking_remote_addr_inner(mutable t: &testing::T, m
             return
         }
         defer resp.body.close()
-        let mutable body: [byte] = nil
-        (body, err) = io::read_all(resp.body)
+        let (body, _re_16_1) = io::read_all(resp.body)
+        err = _re_16_1
         if err != nil {
             t.errorf("Request %d: %v", num, err)
             response.send("")
@@ -1997,7 +2000,7 @@ function test_head_responses_inner(mutable t: &testing::T, mode: TestMode) {
         if err != nil {
             t.errorf("ResponseWriter.Write: %v", err)
         }
-        (_, err) = io::copy(w, Anon_serve_test_0 { reader: strings::new_reader("789a") })
+        (_, err) = io::copy(w, Anon_serve_test_17 { reader: strings::new_reader("789a") })
         if err != nil {
             t.errorf("Copy(ResponseWriter, ...): %v", err)
         }
@@ -2021,8 +2024,8 @@ function test_head_responses_inner(mutable t: &testing::T, mode: TestMode) {
             t.errorf("Content-Length: %d; want 10", v)
         }
     }
-    let mutable body: [byte] = nil
-    (body, err) = io::read_all(res.body)
+    let (body, _re_18_1) = io::read_all(res.body)
+    err = _re_18_1
     if err != nil {
         t.error(err)
     }
@@ -2051,8 +2054,8 @@ function test_head_reader_from_inner(mutable t: &testing::T, mode: TestMode) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable got_body: [byte] = nil
-    (got_body, err) = io::read_all(res.body)
+    let (got_body, _re_19_1) = io::read_all(res.body)
+    err = _re_19_1
     res.body.close()
     if err != nil {
         t.fatal(err)
@@ -2091,8 +2094,8 @@ function test_reader_from_too_long_inner(mutable t: &testing::T, mode: TestMode)
                 t.fatal(err)
             }
             defer res.body.close()
-            let mutable got_body: [byte] = nil
-            (got_body, err) = io::read_all(res.body)
+            let (got_body, _re_20_1) = io::read_all(res.body)
+            err = _re_20_1
             if err != nil {
                 t.fatal(err)
             }
@@ -2120,8 +2123,8 @@ function test_tls_handshake_timeout_inner(mutable t: &testing::T, mode: TestMode
         t.fatalf("Dial: %v", err)
     }
     let buf: [byte; 1] = ([byte; 1])::zero()
-    let mutable n: integer = 0
-    (n, err) = conn.read(buf[..])
+    let (n, _re_21_1) = conn.read(buf[..])
+    err = _re_21_1
     if err == nil or n != 0 {
         t.errorf("Read = %d, %v; want an error and no bytes", n, err)
     }
@@ -2160,8 +2163,8 @@ function test_tls_server_inner(mutable t: &testing::T, mode: TestMode) {
         return
     }
     let mutable client = ts.client()
-    let mutable res: &http::Response = nil
-    (res, err) = client.get(ts.url)
+    let (res, _re_22_1) = client.get(ts.url)
+    err = _re_22_1
     if err != nil {
         t.error(err)
         return
@@ -2281,8 +2284,8 @@ export function test_serve_tls(mutable t: &testing::T) {
         serving.receive() => {
         }
     }
-    let mutable c: &tls::Conn = nil
-    (c, err) = tls::dial("tcp", ln.addr().string(), &tls::Config { insecure_skip_verify: true, next_protos: ["h2", "http/1.1"] })
+    let (mutable c, _re_23_1) = tls::dial("tcp", ln.addr().string(), &tls::Config { insecure_skip_verify: true, next_protos: ["h2", "http/1.1"] })
+    err = _re_23_1
     if err != nil {
         t.fatal(err)
     }
@@ -2321,8 +2324,8 @@ function test_tls_server_reject_http_requests_inner(mutable t: &testing::T, mode
     }
     defer conn.close()
     io::write_string(conn, "GET / HTTP/1.1\r\nHost: foo\r\n\r\n")
-    let mutable slurp: [byte] = nil
-    (slurp, err) = io::read_all(conn)
+    let (slurp, _re_24_1) = io::read_all(conn)
+    err = _re_24_1
     if err != nil {
         t.fatal(err)
     }
@@ -2350,7 +2353,7 @@ function test_automatic_http2_serve(mutable t: &testing::T, tls_conf: &tls::Conf
     defer after_test(t)
     let ln = new_local_listener(t)
     ln.close()
-    let mutable s: Server = http::Server {}
+    let mutable s: Server = http_pkg::Server {}
     s.tls_config = tls_conf
     {
         let err = s.serve(ln)
@@ -2369,7 +2372,7 @@ export function test_automatic_http2_serve_with_tls_config(mutable t: &testing::
     defer after_test(t)
     let ln = new_local_listener(t)
     ln.close()
-    let mutable s: Server = http::Server {}
+    let mutable s: Server = http_pkg::Server {}
     s.tls_config = &tls::Config { next_protos: ["h2"] }
     {
         let err = s.serve(ln)
@@ -2541,7 +2544,7 @@ function test_server_expect_inner(mutable t: &testing::T, mode: TestMode) {
                 return
             }
             if write_body {
-                let mutable targ: io::WriteCloser = Anon_serve_test_1 { writer: conn, closer: io::nop_closer(nil) }
+                let mutable targ: io::WriteCloser = Anon_serve_test_25 { writer: conn, closer: io::nop_closer(nil) }
                 if test.chunked {
                     targ = httputil::new_chunked_writer(conn)
                 }
@@ -2560,8 +2563,8 @@ function test_server_expect_inner(mutable t: &testing::T, mode: TestMode) {
             }
         }() }
         let mutable bufr = bufio::new_reader(conn)
-        let mutable line: string = ""
-        (line, err) = bufr.read_string('\n')
+        let (line, _re_26_1) = bufr.read_string('\n')
+        err = _re_26_1
         if err != nil {
             if write_body and not test.read_body {
                 t.logf("On test %#v, acceptable error from ReadString: %v", test, err)
@@ -3431,7 +3434,7 @@ export function test_redirect_content_type_and_body(mutable t: &testing::T) {
         want_body: "",
     }, struct { method: string, ct: &CtHeader, want_ct: string, want_body: string } {
         method: METHOD_GET,
-        ct: &CtHeader { values: [] },
+        ct: &CtHeader { values: ([string])::with_length(0) },
         want_ct: "",
         want_body: "",
     }, struct { method: string, ct: &CtHeader, want_ct: string, want_body: string } {
@@ -3502,7 +3505,7 @@ function test_zero_length_post_and_response_inner(mutable t: &testing::T, mode: 
         t.fatal(err)
     }
     req.content_length = 0
-    let mutable resp: [&Response; 5] = ([&http::Response; 5])::zero()
+    let mutable resp: [&Response; 5] = ([&http_pkg::Response; 5])::zero()
     for i in 0..<resp.length() {
         (resp[i], err) = cst.c.do(req)
         if err != nil {
@@ -3744,7 +3747,7 @@ export function test_request_header_value_count_limit(t: &testing::T) {
 }
 
 function test_request_header_value_count_limit_inner(mutable t: &testing::T, mode: TestMode) {
-    let tests: [struct { name: string, limit: integer, setup: (&Request) -> unit, want_status: integer }] = [struct { name: string, limit: integer, setup: (&http::Request) -> unit, want_status: integer } {
+    let tests: [struct { name: string, limit: integer, setup: (&Request) -> unit, want_status: integer }] = [struct { name: string, limit: integer, setup: (&http_pkg::Request) -> unit, want_status: integer } {
         name: "below limit",
         limit: 15,
         setup: function(req: &Request) {
@@ -3753,7 +3756,7 @@ function test_request_header_value_count_limit_inner(mutable t: &testing::T, mod
             }
         },
         want_status: 200,
-    }, struct { name: string, limit: integer, setup: (&http::Request) -> unit, want_status: integer } {
+    }, struct { name: string, limit: integer, setup: (&http_pkg::Request) -> unit, want_status: integer } {
         name: "above limit",
         limit: 15,
         setup: function(req: &Request) {
@@ -3762,7 +3765,7 @@ function test_request_header_value_count_limit_inner(mutable t: &testing::T, mod
             }
         },
         want_status: 431,
-    }, struct { name: string, limit: integer, setup: (&http::Request) -> unit, want_status: integer } {
+    }, struct { name: string, limit: integer, setup: (&http_pkg::Request) -> unit, want_status: integer } {
         name: "comma separated values count as one",
         limit: 15,
         setup: function(req: &Request) {
@@ -3773,7 +3776,7 @@ function test_request_header_value_count_limit_inner(mutable t: &testing::T, mod
             req.header.add("X-Comma", strings::join(vals, ", "))
         },
         want_status: 200,
-    }, struct { name: string, limit: integer, setup: (&http::Request) -> unit, want_status: integer } {
+    }, struct { name: string, limit: integer, setup: (&http_pkg::Request) -> unit, want_status: integer } {
         name: "multiple values count as multiple",
         limit: 15,
         setup: function(req: &Request) {
@@ -3782,7 +3785,7 @@ function test_request_header_value_count_limit_inner(mutable t: &testing::T, mod
             }
         },
         want_status: 431,
-    }, struct { name: string, limit: integer, setup: (&http::Request) -> unit, want_status: integer } {
+    }, struct { name: string, limit: integer, setup: (&http_pkg::Request) -> unit, want_status: integer } {
         name: "comma separated trailer values count as multiple",
         limit: 15,
         setup: function(mutable req: &Request) {
@@ -3821,12 +3824,12 @@ export function test_request_trailer_header_value_count_limit(t: &testing::T) {
 }
 
 function test_request_trailer_header_value_count_limit_inner(mutable t: &testing::T, mode: TestMode) {
-    let tests: [struct { name: string, limit: integer, setup: (&Request) -> unit, want_err: boolean }] = [struct { name: string, limit: integer, setup: (&http::Request) -> unit, want_err: boolean } { name: "below limit", limit: 15, setup: function(mutable req: &Request) {
+    let tests: [struct { name: string, limit: integer, setup: (&Request) -> unit, want_err: boolean }] = [struct { name: string, limit: integer, setup: (&http_pkg::Request) -> unit, want_err: boolean } { name: "below limit", limit: 15, setup: function(mutable req: &Request) {
         req.trailer = Header::new()
         for i in 0..<14 {
             req.trailer.add(fmt::sprintf("X-Trailer-%d", i), "val")
         }
-    } }, struct { name: string, limit: integer, setup: (&http::Request) -> unit, want_err: boolean } {
+    } }, struct { name: string, limit: integer, setup: (&http_pkg::Request) -> unit, want_err: boolean } {
         name: "above limit",
         limit: 15,
         setup: function(mutable req: &Request) {
@@ -3836,14 +3839,14 @@ function test_request_trailer_header_value_count_limit_inner(mutable t: &testing
             }
         },
         want_err: true,
-    }, struct { name: string, limit: integer, setup: (&http::Request) -> unit, want_err: boolean } { name: "comma separated values count as one", limit: 15, setup: function(mutable req: &Request) {
+    }, struct { name: string, limit: integer, setup: (&http_pkg::Request) -> unit, want_err: boolean } { name: "comma separated values count as one", limit: 15, setup: function(mutable req: &Request) {
         req.trailer = Header::new()
         let mutable vals = ([string])::with_length(16)
         for i in 0..<vals.length() {
             vals[i] = "val"
         }
         req.trailer.add("X-Comma-Trailer", strings::join(vals, ", "))
-    } }, struct { name: string, limit: integer, setup: (&http::Request) -> unit, want_err: boolean } {
+    } }, struct { name: string, limit: integer, setup: (&http_pkg::Request) -> unit, want_err: boolean } {
         name: "multiple values count as multiple",
         limit: 15,
         setup: function(mutable req: &Request) {
@@ -3976,8 +3979,8 @@ function test_client_write_shutdown_inner(mutable t: &testing::T, mode: TestMode
     if err != nil {
         t.fatalf("CloseWrite: %v", err)
     }
-    let mutable bs: [byte] = nil
-    (bs, err) = io::read_all(conn)
+    let (bs, _re_27_1) = io::read_all(conn)
+    err = _re_27_1
     if err != nil {
         t.errorf("ReadAll: %v", err)
     }
@@ -4099,7 +4102,7 @@ export function test_content_length_zero(t: &testing::T) {
 function test_content_length_zero_inner(mutable t: &testing::T, mode: TestMode) {
     let ts = new_client_server_test(t, mode, function(rw: ResponseWriter, req: &Request) {
     } as HandlerFunc).ts
-    for version in ["HTTP/1.0", "HTTP/1.1"] {
+    for version in (([string]) { "HTTP/1.0", "HTTP/1.1" }) {
         let (conn, mutable err) = net::dial("tcp", ts.listener.addr().string())
         if err != nil {
             t.fatalf("error dialing: %v", err)
@@ -4109,8 +4112,8 @@ function test_content_length_zero_inner(mutable t: &testing::T, mode: TestMode) 
             t.fatalf("error writing: %v", err)
         }
         let (req, _) = new_request("GET", "/", nil)
-        let mutable res: &http::Response = nil
-        (res, err) = read_response(bufio::new_reader(conn), req)
+        let (res, _re_28_1) = read_response(bufio::new_reader(conn), req)
+        err = _re_28_1
         if err != nil {
             t.fatalf("error reading response: %v", err)
         }
@@ -4296,8 +4299,8 @@ function test_hijack_after_close_notifier_inner(mutable t: &testing::T, mode: Te
     if err != nil {
         log::fatal(err)
     }
-    let mutable res2: &http::Response = nil
-    (res2, err) = ts.client().get(ts.url)
+    let (res2, _re_29_1) = ts.client().get(ts.url)
+    err = _re_29_1
     if err != nil {
         log::fatal(err)
     }
@@ -4372,8 +4375,8 @@ function test_options_inner(mutable t: &testing::T, mode: TestMode) {
         t.fatal(err)
     }
     let br = bufio::new_reader(conn)
-    let mutable res: &http::Response = nil
-    (res, err) = read_response(br, &Request { method: "OPTIONS" })
+    let (mutable res, _re_30_1) = read_response(br, &Request { method: "OPTIONS" })
+    err = _re_30_1
     if err != nil {
         t.fatal(err)
     }
@@ -4442,7 +4445,7 @@ function test_options_handler_inner(mutable t: &testing::T, mode: TestMode) {
 // ones, even if the handler modifies them (~erroneously) after the
 // first Write.
 export function test_header_to_wire(mutable t: &testing::T) {
-    let tests: [struct { name: string, handler: (ResponseWriter, &Request) -> unit, check: (string, string) -> Error }] = [struct { name: string, handler: (http::ResponseWriter, &http::Request) -> unit, check: (string, string) -> Error } { name: "write without Header", handler: function(rw: ResponseWriter, r: &Request) {
+    let tests: [struct { name: string, handler: (ResponseWriter, &Request) -> unit, check: (string, string) -> Error }] = [struct { name: string, handler: (http_pkg::ResponseWriter, &http_pkg::Request) -> unit, check: (string, string) -> Error } { name: "write without Header", handler: function(rw: ResponseWriter, r: &Request) {
         rw.write("hello world" as [byte])
     }, check: function(got: string, logs: string) -> Error {
         if not strings::contains(got, "Content-Length:") {
@@ -4452,7 +4455,7 @@ export function test_header_to_wire(mutable t: &testing::T) {
             return errors::new("no content-type")
         }
         return nil
-    } }, struct { name: string, handler: (http::ResponseWriter, &http::Request) -> unit, check: (string, string) -> Error } { name: "Header mutation before write", handler: function(rw: ResponseWriter, r: &Request) {
+    } }, struct { name: string, handler: (http_pkg::ResponseWriter, &http_pkg::Request) -> unit, check: (string, string) -> Error } { name: "Header mutation before write", handler: function(rw: ResponseWriter, r: &Request) {
         let h = rw.header()
         h.set("Content-Type", "some/type")
         rw.write("hello world" as [byte])
@@ -4468,7 +4471,7 @@ export function test_header_to_wire(mutable t: &testing::T) {
             return errors::new("don't want too-late header")
         }
         return nil
-    } }, struct { name: string, handler: (http::ResponseWriter, &http::Request) -> unit, check: (string, string) -> Error } { name: "write then useless Header mutation", handler: function(rw: ResponseWriter, r: &Request) {
+    } }, struct { name: string, handler: (http_pkg::ResponseWriter, &http_pkg::Request) -> unit, check: (string, string) -> Error } { name: "write then useless Header mutation", handler: function(rw: ResponseWriter, r: &Request) {
         rw.write("hello world" as [byte])
         rw.header().set("Too-Late", "Write already wrote headers")
     }, check: function(got: string, logs: string) -> Error {
@@ -4476,7 +4479,7 @@ export function test_header_to_wire(mutable t: &testing::T) {
             return errors::new("header appeared from after WriteHeader")
         }
         return nil
-    } }, struct { name: string, handler: (http::ResponseWriter, &http::Request) -> unit, check: (string, string) -> Error } { name: "flush then write", handler: function(rw: ResponseWriter, r: &Request) {
+    } }, struct { name: string, handler: (http_pkg::ResponseWriter, &http_pkg::Request) -> unit, check: (string, string) -> Error } { name: "flush then write", handler: function(rw: ResponseWriter, r: &Request) {
         (assert_as<Flusher>(rw)).flush()
         rw.write("post-flush" as [byte])
         rw.header().set("Too-Late", "Write already wrote headers")
@@ -4488,7 +4491,7 @@ export function test_header_to_wire(mutable t: &testing::T) {
             return errors::new("header appeared from after WriteHeader")
         }
         return nil
-    } }, struct { name: string, handler: (http::ResponseWriter, &http::Request) -> unit, check: (string, string) -> Error } { name: "header then flush", handler: function(rw: ResponseWriter, r: &Request) {
+    } }, struct { name: string, handler: (http_pkg::ResponseWriter, &http_pkg::Request) -> unit, check: (string, string) -> Error } { name: "header then flush", handler: function(rw: ResponseWriter, r: &Request) {
         rw.header().set("Content-Type", "some/type")
         (assert_as<Flusher>(rw)).flush()
         rw.write("post-flush" as [byte])
@@ -4504,7 +4507,7 @@ export function test_header_to_wire(mutable t: &testing::T) {
             return errors::new("wrong content-type")
         }
         return nil
-    } }, struct { name: string, handler: (http::ResponseWriter, &http::Request) -> unit, check: (string, string) -> Error } { name: "sniff-on-first-write content-type", handler: function(rw: ResponseWriter, r: &Request) {
+    } }, struct { name: string, handler: (http_pkg::ResponseWriter, &http_pkg::Request) -> unit, check: (string, string) -> Error } { name: "sniff-on-first-write content-type", handler: function(rw: ResponseWriter, r: &Request) {
         rw.write("<html><head></head><body>some html</body></html>" as [byte])
         rw.header().set("Content-Type", "x/wrong")
     }, check: function(got: string, logs: string) -> Error {
@@ -4512,7 +4515,7 @@ export function test_header_to_wire(mutable t: &testing::T) {
             return errors::new("wrong content-type; want html")
         }
         return nil
-    } }, struct { name: string, handler: (http::ResponseWriter, &http::Request) -> unit, check: (string, string) -> Error } { name: "explicit content-type wins", handler: function(rw: ResponseWriter, r: &Request) {
+    } }, struct { name: string, handler: (http_pkg::ResponseWriter, &http_pkg::Request) -> unit, check: (string, string) -> Error } { name: "explicit content-type wins", handler: function(rw: ResponseWriter, r: &Request) {
         rw.header().set("Content-Type", "some/type")
         rw.write("<html><head></head><body>some html</body></html>" as [byte])
     }, check: function(got: string, logs: string) -> Error {
@@ -4520,20 +4523,20 @@ export function test_header_to_wire(mutable t: &testing::T) {
             return errors::new("wrong content-type; want html")
         }
         return nil
-    } }, struct { name: string, handler: (http::ResponseWriter, &http::Request) -> unit, check: (string, string) -> Error } { name: "empty handler", handler: function(rw: ResponseWriter, r: &Request) {
+    } }, struct { name: string, handler: (http_pkg::ResponseWriter, &http_pkg::Request) -> unit, check: (string, string) -> Error } { name: "empty handler", handler: function(rw: ResponseWriter, r: &Request) {
     }, check: function(got: string, logs: string) -> Error {
         if not strings::contains(got, "Content-Length: 0") {
             return errors::new("want 0 content-length")
         }
         return nil
-    } }, struct { name: string, handler: (http::ResponseWriter, &http::Request) -> unit, check: (string, string) -> Error } { name: "only Header, no write", handler: function(rw: ResponseWriter, r: &Request) {
+    } }, struct { name: string, handler: (http_pkg::ResponseWriter, &http_pkg::Request) -> unit, check: (string, string) -> Error } { name: "only Header, no write", handler: function(rw: ResponseWriter, r: &Request) {
         rw.header().set("Some-Header", "some-value")
     }, check: function(got: string, logs: string) -> Error {
         if not strings::contains(got, "Some-Header") {
             return errors::new("didn't get header")
         }
         return nil
-    } }, struct { name: string, handler: (http::ResponseWriter, &http::Request) -> unit, check: (string, string) -> Error } { name: "WriteHeader call", handler: function(rw: ResponseWriter, r: &Request) {
+    } }, struct { name: string, handler: (http_pkg::ResponseWriter, &http_pkg::Request) -> unit, check: (string, string) -> Error } { name: "WriteHeader call", handler: function(rw: ResponseWriter, r: &Request) {
         rw.write_header(404)
         rw.header().set("Too-Late", "some-value")
     }, check: function(got: string, logs: string) -> Error {
@@ -4670,8 +4673,8 @@ function test_http10_connection_header_inner(mutable t: &testing::T, mode: TestM
         if err != nil {
             t.fatal("conn write err:", err)
         }
-        let mutable resp: &http::Response = nil
-        (resp, err) = read_response(bufio::new_reader(conn), &Request { method: "GET" })
+        let (resp, _re_31_1) = read_response(bufio::new_reader(conn), &Request { method: "GET" })
+        err = _re_31_1
         if err != nil {
             t.fatal("ReadResponse err:", err)
         }
@@ -4716,13 +4719,13 @@ function test_server_reader_from_order_inner(mutable t: &testing::T, mode: TestM
     if err != nil {
         t.fatal(err)
     }
-    let mutable res: &http::Response = nil
-    (res, err) = cst.c.do(req)
+    let (res, _re_32_1) = cst.c.do(req)
+    err = _re_32_1
     if err != nil {
         t.fatal(err)
     }
-    let mutable all: [byte] = nil
-    (all, err) = io::read_all(res.body)
+    let (all, _re_33_1) = io::read_all(res.body)
+    err = _re_33_1
     if err != nil {
         t.fatal(err)
     }
@@ -4734,7 +4737,7 @@ function test_server_reader_from_order_inner(mutable t: &testing::T, mode: TestM
 
 // Issue 6157, Issue 6685
 export function test_codes_preventing_content_type_and_body(mutable t: &testing::T) {
-    for code in [STATUS_NOT_MODIFIED, STATUS_NO_CONTENT] {
+    for code in (([integer]) { STATUS_NOT_MODIFIED, STATUS_NO_CONTENT }) {
         let mutable ht = new_handler_test(function(w: ResponseWriter, r: &Request) {
             if r.url.path == "/header" {
                 w.header().set("Content-Length", "123")
@@ -4744,11 +4747,7 @@ export function test_codes_preventing_content_type_and_body(mutable t: &testing:
                 w.write("stuff" as [byte])
             }
         } as HandlerFunc)
-        for req in [
-            "GET / HTTP/1.0", "GET /header HTTP/1.0", "GET /more HTTP/1.0",
-            "GET / HTTP/1.1\nHost: foo", "GET /header HTTP/1.1\nHost: foo",
-            "GET /more HTTP/1.1\nHost: foo"
-        ] {
+        for req in (([string]) { "GET / HTTP/1.0", "GET /header HTTP/1.0", "GET /more HTTP/1.0", "GET / HTTP/1.1\nHost: foo", "GET /header HTTP/1.1\nHost: foo", "GET /more HTTP/1.1\nHost: foo" }) {
             let got = ht.raw_response(req)
             let want_status = fmt::sprintf("%d %s", code, status_text(code))
             if not strings::contains(got, want_status) {
@@ -4918,7 +4917,7 @@ export function test_server_conn_state(t: &testing::T) {
 }
 
 function test_server_conn_state_inner(mutable t: &testing::T, mode: TestMode) {
-    let handler = {
+    let handler: {string: (ResponseWriter, &Request) -> unit} = {
         "/": function(w: ResponseWriter, r: &Request) {
             fmt::fprintf(w, "Hello.")
         },
@@ -4997,8 +4996,8 @@ function test_server_conn_state_inner(mutable t: &testing::T, mode: TestMode) {
             req.header.add(headers[0], headers[1])
             headers = headers[2..]
         }
-        let mutable res: &http::Response = nil
-        (res, err) = c.do(req)
+        let (res, _re_34_1) = c.do(req)
+        err = _re_34_1
         if err != nil {
             t.errorf("Error fetching %s: %v", url, err)
             return
@@ -5055,8 +5054,8 @@ function test_server_conn_state_inner(mutable t: &testing::T, mode: TestMode) {
                 t.fatal(err)
             }
         }
-        let mutable res: &http::Response = nil
-        (res, err) = read_response(bufio::new_reader(c), nil)
+        let (res, _re_35_1) = read_response(bufio::new_reader(c), nil)
+        err = _re_35_1
         if err != nil {
             t.fatal(err)
         }
@@ -5193,7 +5192,7 @@ export function (mutable c: &CloseWriteTestConn).close_write() -> Error {
 
 export function test_close_write(mutable t: &testing::T) {
     set_rst_avoidance_delay(t, 1 * time::MILLISECOND)
-    let mutable srv: Server = http::Server {}
+    let mutable srv: Server = http_pkg::Server {}
     let mutable test_conn = CloseWriteTestConn {}
     let c = export_server_new_conn(&srv, &test_conn)
     export_close_write_and_wait(c)
@@ -5235,8 +5234,8 @@ function test_server_flush_and_hijack_inner(mutable t: &testing::T, mode: TestMo
         t.fatal(err)
     }
     defer res.body.close()
-    let mutable all: [byte] = nil
-    (all, err) = io::read_all(res.body)
+    let (all, _re_36_1) = io::read_all(res.body)
+    err = _re_36_1
     if err != nil {
         t.fatal(err)
     }
@@ -5445,8 +5444,8 @@ function test_handler_sets_body_nil_inner(mutable t: &testing::T, mode: TestMode
             t.fatal(err)
         }
         defer res.body.close()
-        let mutable slurp: [byte] = nil
-        (slurp, err) = io::read_all(res.body)
+        let (slurp, _re_37_1) = io::read_all(res.body)
+        err = _re_37_1
         if err != nil {
             t.fatal(err)
         }
@@ -5534,8 +5533,8 @@ function test_server_handlers_can_handle_h2_pri_inner(mutable t: &testing::T, mo
         }
         const WANT = "SM\r\n\r\n"
         let buf = ([byte])::with_length(WANT.length())
-        let mutable n: integer = 0
-        (n, err) = io::read_full(br, buf)
+        let (n, _re_38_1) = io::read_full(br, buf)
+        err = _re_38_1
         if err != nil or buf[..<n] as string != WANT {
             t.errorf("Read = %v, %v (%q), want %q", n, err, buf[..<n], WANT)
             return
@@ -5548,8 +5547,8 @@ function test_server_handlers_can_handle_h2_pri_inner(mutable t: &testing::T, mo
     }
     defer c.close()
     io::write_string(c, "PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n")
-    let mutable slurp: [byte] = nil
-    (slurp, err) = io::read_all(c)
+    let (slurp, _re_39_1) = io::read_all(c)
+    err = _re_39_1
     if err != nil {
         t.fatal(err)
     }
@@ -5738,7 +5737,7 @@ export function test_handler_set_transfer_encoding_gzip(mutable t: &testing::T) 
         gz.close()
     } as HandlerFunc)
     let resp = ht.raw_response("GET / HTTP/1.1\nHost: foo")
-    for v in ["gzip", "chunked"] {
+    for v in (([string]) { "gzip", "chunked" }) {
         let hdr = "Transfer-Encoding: " + v
         {
             let n = strings::count(resp, hdr)
@@ -5768,8 +5767,8 @@ function benchmark_client_server_inner(mutable b: &testing::B, mode: TestMode) {
             if err != nil {
                 b.fatal("Get:", err)
             }
-            let mutable all: [byte] = nil
-            (all, err) = io::read_all(res.body)
+            let (all, _re_40_1) = io::read_all(res.body)
+            err = _re_40_1
             res.body.close()
             if err != nil {
                 b.fatal("ReadAll:", err)
@@ -5785,7 +5784,7 @@ function benchmark_client_server_inner(mutable b: &testing::B, mode: TestMode) {
 }
 
 export function benchmark_client_server_parallel(mutable b: &testing::B) {
-    for parallelism in [4, 64] {
+    for parallelism in (([integer]) { 4, 64 }) {
         b.run(fmt::sprint(parallelism), function(b: &testing::B) {
             run(b, function(b: &testing::B, mode: TestMode) {
                 benchmark_client_server_parallel_inner(b, parallelism, mode)
@@ -5809,8 +5808,8 @@ function benchmark_client_server_parallel_inner(mutable b: &testing::B, parallel
                 b.logf("Get: %v", err)
                 continue
             }
-            let mutable all: [byte] = nil
-            (all, err) = io::read_all(res.body)
+            let (all, _re_41_1) = io::read_all(res.body)
+            err = _re_41_1
             res.body.close()
             if err != nil {
                 b.logf("ReadAll: %v", err)
@@ -5847,8 +5846,8 @@ export function benchmark_server(mutable b: &testing::B) {
                     if err != nil {
                         log::panicf("Get: %v", err)
                     }
-                    let mutable all: [byte] = nil
-                    (all, err) = io::read_all(res.body)
+                    let (all, _re_42_1) = io::read_all(res.body)
+                    err = _re_42_1
                     res.body.close()
                     if err != nil {
                         log::panicf("ReadAll: %v", err)
@@ -5873,7 +5872,7 @@ export function benchmark_server(mutable b: &testing::B) {
     defer ts.close()
     b.start_timer()
     let mutable cmd = testenv::command(b, os::args[0], "-test.run=^$", "-test.bench=^BenchmarkServer$")
-    cmd.env = [fmt::sprintf("GO_TEST_BENCH_CLIENT_N=%d", b.n), fmt::sprintf("GO_TEST_BENCH_SERVER_URL=%s", ts.url)].extend(os::environ())
+    cmd.env = ([string]) { fmt::sprintf("GO_TEST_BENCH_CLIENT_N=%d", b.n), fmt::sprintf("GO_TEST_BENCH_SERVER_URL=%s", ts.url) }.extend(os::environ())
     let (out, err) = cmd.combined_output()
     if err != nil {
         b.errorf("Test failure: %v, with output: %s", err, out)
@@ -5906,8 +5905,8 @@ export function benchmark_client(mutable b: &testing::B) {
             if err != nil {
                 b.fatalf("Get: %v", err)
             }
-            let mutable body: [byte] = nil
-            (body, err) = io::read_all(res.body)
+            let (body, _re_43_1) = io::read_all(res.body)
+            err = _re_43_1
             res.body.close()
             if err != nil {
                 b.fatalf("ReadAll: %v", err)
@@ -5943,7 +5942,7 @@ function start_client_benchmark_server(mutable b: &testing::B, handler: Handler)
                 }
                 handler.serve_http(w, r)
             })
-            let mutable srv: Server = http::Server {}
+            let mutable srv: Server = http_pkg::Server {}
             log::fatal(srv.serve(ln))
         }
     }
@@ -6016,8 +6015,8 @@ export function benchmark_client_gzip(mutable b: &testing::B) {
             if err != nil {
                 b.fatalf("Get: %v", err)
             }
-            let mutable n: int64 = 0
-            (n, err) = io::copy(io::discard, res.body)
+            let (n, _re_44_1) = io::copy(io::discard, res.body)
+            err = _re_44_1
             res.body.close()
             if err != nil {
                 b.fatalf("ReadAll: %v", err)
@@ -6273,8 +6272,8 @@ function test_server_idle_timeout_inner(mutable t: &testing::T, mode: TestMode) 
                 return ("", err)
             }
             defer res.body.close()
-            let mutable slurp: [byte] = nil
-            (slurp, err) = io::read_all(res.body)
+            let (slurp, _re_45_1) = io::read_all(res.body)
+            err = _re_45_1
             if err != nil {
                 t.fatal(err)
             }
@@ -6284,8 +6283,8 @@ function test_server_idle_timeout_inner(mutable t: &testing::T, mode: TestMode) 
         if err != nil {
             return err
         }
-        let mutable a2: string = ""
-        (a2, err) = get()
+        let (a2, _re_46_1) = get()
+        err = _re_46_1
         if err != nil {
             return err
         }
@@ -6293,16 +6292,16 @@ function test_server_idle_timeout_inner(mutable t: &testing::T, mode: TestMode) 
             return fmt::errorf("did requests on different connections")
         }
         time::sleep(ts.config.idle_timeout * 3 / 2)
-        let mutable a3: string = ""
-        (a3, err) = get()
+        let (a3, _re_47_1) = get()
+        err = _re_47_1
         if err != nil {
             return err
         }
         if a2 == a3 {
             return fmt::errorf("request three unexpectedly on same connection")
         }
-        let mutable conn: net::Conn = nil
-        (conn, err) = net::dial("tcp", ts.listener.addr().string())
+        let (conn, _re_48_1) = net::dial("tcp", ts.listener.addr().string())
+        err = _re_48_1
         if err != nil {
             return err
         }
@@ -6325,8 +6324,8 @@ function get_local(mutable t: &testing::T, mutable c: &Client, url: string) -> s
         t.fatal(err)
     }
     defer res.body.close()
-    let mutable slurp: [byte] = nil
-    (slurp, err) = io::read_all(res.body)
+    let (slurp, _re_49_1) = io::read_all(res.body)
+    err = _re_49_1
     if err != nil {
         t.fatal(err)
     }
@@ -6344,7 +6343,7 @@ function test_server_set_keep_alives_enabled_closes_conns_inner(mutable t: &test
         io::write_string(w, r.remote_addr)
     } as HandlerFunc).ts
     let c = ts.client()
-    let tr = assert_as<&Transport>(c.transport)
+    let mutable tr = assert_as<&Transport>(c.transport)
     let get = function() -> string {
         return get_local(t, c, ts.url)
     }
@@ -6485,7 +6484,7 @@ function test_server_shutdown_state_new_inner(mutable t: &testing::T, mode: Test
 
 // Issue 17878: tests that we can call Close twice.
 export function test_server_close_deadlock(t: &testing::T) {
-    let mutable s: Server = http::Server {}
+    let mutable s: Server = http_pkg::Server {}
     s.close()
     s.close()
 }
@@ -6517,8 +6516,8 @@ function test_server_keep_alives_enabled_inner(mutable t: &testing::T, mode: Tes
         if err != nil {
             t.fatal(err)
         }
-        let mutable res: &http::Response = nil
-        (res, err) = cst.c.do(req)
+        let (res, _re_50_1) = cst.c.do(req)
+        err = _re_50_1
         if err != nil {
             t.fatal(err)
         }
@@ -6571,8 +6570,8 @@ function test_server_cancels_read_timeout_when_idle_inner(t: &testing::T, mode: 
         if err != nil {
             return fmt::errorf("Get: %v", err)
         }
-        let mutable slurp: [byte] = nil
-        (slurp, err) = io::read_all(res.body)
+        let (slurp, _re_51_1) = io::read_all(res.body)
+        err = _re_51_1
         res.body.close()
         if err != nil {
             return fmt::errorf("Body ReadAll: %v", err)
@@ -6733,8 +6732,8 @@ function test_server_hijack_gets_background_byte_inner(mutable t: &testing::T, m
             return
         }
         defer conn.close()
-        let mutable peek: [byte] = nil
-        (peek, err) = buf.reader.peek(3)
+        let (peek, _re_52_1) = buf.reader.peek(3)
+        err = _re_52_1
         if peek as string != "foo" or err != nil {
             t.errorf("Peek = %q, %v; want foo, nil", peek, err)
         }
@@ -6793,8 +6792,8 @@ function test_server_hijack_gets_full_body_inner(mutable t: &testing::T, mode: T
         }
         defer conn.close()
         let got = ([byte])::with_length(needle.length())
-        let mutable n: integer = 0
-        (n, err) = io::read_full(buf.reader, got)
+        let (n, _re_53_1) = io::read_full(buf.reader, got)
+        err = _re_53_1
         if n != needle.length() or got as string != needle or err != nil {
             t.errorf("Peek = %q, %v; want 'x'*4096, nil", got, err)
         }
@@ -6842,8 +6841,8 @@ function test_server_hijack_gets_background_byte_big_inner(mutable t: &testing::
             return
         }
         defer conn.close()
-        let mutable slurp: [byte] = nil
-        (slurp, err) = io::read_all(buf.reader)
+        let (slurp, _re_54_1) = io::read_all(buf.reader)
+        err = _re_54_1
         if err != nil {
             t.errorf("Copy: %v", err)
         }
@@ -6916,7 +6915,7 @@ export function (EofListenerNotComparable).close() -> Error {
 
 // Issue 24812: don't crash on non-comparable Listener
 export function test_server_listen_not_comparable_listener(t: &testing::T) {
-    let mutable s: Server = http::Server {}
+    let mutable s: Server = http_pkg::Server {}
     s.serve(EofListenerNotComparable::with_length(1))
 }
 
@@ -6970,7 +6969,7 @@ export function test_server_close_listener_once(mutable t: &testing::T) {
 
 // Issue 20239: don't block in Serve if Shutdown is called first.
 export function test_server_shutdown_then_serve(mutable t: &testing::T) {
-    let mutable srv: Server = http::Server {}
+    let mutable srv: Server = http_pkg::Server {}
     let mutable cl = &CountCloseListener { listener: nil }
     srv.shutdown(context::background())
     let got = srv.serve(cl)
@@ -7404,8 +7403,8 @@ function test_write_header_switching_protocols_inner(mutable t: &testing::T, mod
     }
     defer conn.close()
     let r = bufio::new_reader(conn)
-    let mutable res: &http::Response = nil
-    (res, err) = read_response(r, &Request { method: "GET" })
+    let (res, _re_55_1) = read_response(r, &Request { method: "GET" })
+    err = _re_55_1
     if err != nil {
         t.fatal("ReadResponse error:", err)
     }
@@ -7418,8 +7417,8 @@ function test_write_header_switching_protocols_inner(mutable t: &testing::T, mod
             t.errorf("Response Upgrade header = %q, want %q", got, WANT_UPGRADE)
         }
     }
-    let mutable body: [byte] = nil
-    (body, err) = io::read_all(r)
+    let (body, _re_56_1) = io::read_all(r)
+    err = _re_56_1
     if err != nil {
         t.error(err)
     }
@@ -7553,8 +7552,8 @@ function test_query_semicolon_inner(mutable t: &testing::T, mode: TestMode, quer
 
 export function test_max_bytes_handler(mutable t: &testing::T) {
     defer after_test(t)
-    for max_size in [100, 1_000, 1_000_000] {
-        for request_size in [100, 1_000, 1_000_000] {
+    for max_size in (([int64]) { 100, 1_000, 1_000_000 }) {
+        for request_size in (([int64]) { 100, 1_000, 1_000_000 }) {
             t.run(fmt::sprintf("max size %d request size %d", max_size, request_size), function(t: &testing::T) {
                 run(t, function(t: &testing::T, mode: TestMode) {
                     test_max_bytes_handler_inner(t, mode, max_size, request_size)
@@ -7604,8 +7603,8 @@ function test_max_bytes_handler_inner(t: &testing::T, mode: TestMode, max_size: 
         req.get_body = get_body
         req.header.set("Content-Type", "text/plain")
         let mutable buf = strings::Builder {}
-        let mutable res: &http::Response = nil
-        (res, err) = c.do(req)
+        let (res, _re_57_1) = c.do(req)
+        err = _re_57_1
         if err != nil {
             return fmt::errorf("unexpected connection error: %v", err)
         } else {
@@ -7734,20 +7733,20 @@ function test_parse_form_cleanup_inner(mutable t: &testing::T, mode: TestMode) {
             t.fatal(err)
         }
     }
-    let mutable req: &http::Request = nil
-    (req, err) = new_request("POST", cst.ts.url, f_buf)
+    let (req, _re_58_1) = new_request("POST", cst.ts.url, f_buf)
+    err = _re_58_1
     if err != nil {
         t.fatal(err)
     }
     req.header.set("Content-Type", mw.form_data_content_type())
-    let mutable res: &http::Response = nil
-    (res, err) = cst.c.do(req)
+    let (res, _re_59_1) = cst.c.do(req)
+    err = _re_59_1
     if err != nil {
         t.fatal(err)
     }
     defer res.body.close()
-    let mutable fname: [byte] = nil
-    (fname, err) = io::read_all(res.body)
+    let (fname, _re_60_1) = io::read_all(res.body)
+    err = _re_60_1
     if err != nil {
         t.fatal(err)
     }
@@ -7797,7 +7796,7 @@ function test_head_body_inner(mutable t: &testing::T, mode: TestMode, chunked: b
         w.header().set("Content-Length", "0")
     } as HandlerFunc)
     defer cst.close()
-    for req_body in ["", "", "request_body", ""] {
+    for req_body in (([string]) { "", "", "request_body", "" }) {
         let mutable body_reader: io::Reader = nil
         if req_body != "" {
             body_reader = strings::new_reader(req_body)
@@ -7809,8 +7808,8 @@ function test_head_body_inner(mutable t: &testing::T, mode: TestMode, chunked: b
         if err != nil {
             t.fatal(err)
         }
-        let mutable res: &http::Response = nil
-        (res, err) = cst.c.do(req)
+        let (res, _re_61_1) = cst.c.do(req)
+        err = _re_61_1
         if err != nil {
             t.fatal(err)
         }
@@ -7895,8 +7894,8 @@ function test_error_content_length_inner(mutable t: &testing::T, mode: TestMode)
         t.fatalf("Get(%q) = %v", cst.ts.url, err)
     }
     defer res.body.close()
-    let mutable body: [byte] = nil
-    (body, err) = io::read_all(res.body)
+    let (body, _re_62_1) = io::read_all(res.body)
+    err = _re_62_1
     if err != nil {
         t.fatalf("io.ReadAll(res.Body) = %v", err)
     }
@@ -7912,7 +7911,7 @@ export function test_error(mutable t: &testing::T) {
     w.header().set("Other", "foo")
     error_val(w, "oops", 432)
     let h = w.header()
-    for hdr in ["Content-Length"] {
+    for hdr in (([string]) { "Content-Length" }) {
         {
             let (v, ok) = h[hdr]
             if ok {
@@ -7956,8 +7955,8 @@ function test_server_read_after_write_header100_continue_inner(mutable t: &testi
         t.fatalf("Get(%q) = %v", cst.ts.url, err)
     }
     defer res.body.close()
-    let mutable got: [byte] = nil
-    (got, err) = io::read_all(res.body)
+    let (got, _re_63_1) = io::read_all(res.body)
+    err = _re_63_1
     if err != nil {
         t.fatalf("io.ReadAll(res.Body) = %v", err)
     }
@@ -8045,7 +8044,7 @@ function test_server_expect100_continue_unread_body_inner(mutable t: &testing::T
 }
 
 export function test_invalid_chunked_bodies(mutable t: &testing::T) {
-    for test in [struct { name: string, b: string } { name: "bare LF in chunk size", b: "1\na\r\n0\r\n\r\n" }, struct { name: string, b: string } { name: "bare LF at body end", b: "1\r\na\r\n0\r\n\n" }] {
+    for test in (([struct { name: string, b: string }]) { struct { name: string, b: string } { name: "bare LF in chunk size", b: "1\na\r\n0\r\n\r\n" }, struct { name: string, b: string } { name: "bare LF at body end", b: "1\r\na\r\n0\r\n\n" } }) {
         t.run(test.name, function(mutable t: &testing::T) {
             let reqc = Channel<Error>::new()
             let ts = new_client_server_test(t, HTTP1_MODE, function(w: ResponseWriter, r: &Request) {
@@ -8059,8 +8058,8 @@ export function test_invalid_chunked_bodies(mutable t: &testing::T) {
             if err != nil {
                 t.fatal(err)
             }
-            let mutable conn: net::Conn = nil
-            (conn, err) = net::dial("tcp", server_url.host)
+            let (conn, _re_64_1) = net::dial("tcp", server_url.host)
+            err = _re_64_1
             if err != nil {
                 t.fatal(err)
             }
@@ -8092,8 +8091,8 @@ function test_server_tls_next_protos_inner(mutable t: &testing::T, mode: TestMod
     if err != nil {
         t.fatal(err)
     }
-    let mutable leaf_cert: &x509::Certificate = nil
-    (leaf_cert, err) = x509::parse_certificate(cert.certificate[0])
+    let (leaf_cert, _re_65_1) = x509::parse_certificate(cert.certificate[0])
+    err = _re_65_1
     if err != nil {
         t.fatal(err)
     }
@@ -8123,8 +8122,8 @@ function test_server_tls_next_protos_inner(mutable t: &testing::T, mode: TestMod
         srvc.receive()
     })
     let mutable client = &Client { transport: tr }
-    let mutable resp: &http::Response = nil
-    (resp, err) = client.get("https://" + listener.addr().string())
+    let (resp, _re_66_1) = client.get("https://" + listener.addr().string())
+    err = _re_66_1
     if err != nil {
         t.fatal(err)
     }
@@ -8149,17 +8148,17 @@ export function test_server_http2_disabled(t: &testing::T) {
 }
 
 export function test_server_connection_reuse(mutable t: &testing::T) {
-    for test in [struct { name: string, message: [string], handler: http::HandlerFunc, continue_body_size: integer, want100_continue: boolean, want_response: integer, want_reused: boolean, skip: string } {
+    for test in (([struct { name: string, message: [string], handler: HandlerFunc, continue_body_size: integer, want100_continue: boolean, want_response: integer, want_reused: boolean, skip: string }]) { struct { name: string, message: [string], handler: http_pkg::HandlerFunc, continue_body_size: integer, want100_continue: boolean, want_response: integer, want_reused: boolean, skip: string } {
         name: "small body",
         message: ["POST / HTTP/1.1", "Host: example.tld", "Content-Length: 1", "", "x"],
         want_response: 200,
         want_reused: true,
-    }, struct { name: string, message: [string], handler: http::HandlerFunc, continue_body_size: integer, want100_continue: boolean, want_response: integer, want_reused: boolean, skip: string } {
+    }, struct { name: string, message: [string], handler: http_pkg::HandlerFunc, continue_body_size: integer, want100_continue: boolean, want_response: integer, want_reused: boolean, skip: string } {
         name: "large body",
         message: ["POST / HTTP/1.1", "Host: example.tld", "Content-Length: 300000", ""],
         want_response: 200,
         want_reused: false,
-    }, struct { name: string, message: [string], handler: http::HandlerFunc, continue_body_size: integer, want100_continue: boolean, want_response: integer, want_reused: boolean, skip: string } {
+    }, struct { name: string, message: [string], handler: http_pkg::HandlerFunc, continue_body_size: integer, want100_continue: boolean, want_response: integer, want_reused: boolean, skip: string } {
         name: "small body full duplex",
         message: ["POST / HTTP/1.1", "Host: example.tld", "Content-Length: 1", "", "x"],
         handler: function(w: ResponseWriter, req: &Request) {
@@ -8167,7 +8166,7 @@ export function test_server_connection_reuse(mutable t: &testing::T) {
         },
         want_response: 200,
         want_reused: true,
-    }, struct { name: string, message: [string], handler: http::HandlerFunc, continue_body_size: integer, want100_continue: boolean, want_response: integer, want_reused: boolean, skip: string } {
+    }, struct { name: string, message: [string], handler: http_pkg::HandlerFunc, continue_body_size: integer, want100_continue: boolean, want_response: integer, want_reused: boolean, skip: string } {
         name: "large body full duplex",
         message: ["POST / HTTP/1.1", "Host: example.tld", "Content-Length: 300000", ""],
         handler: function(w: ResponseWriter, req: &Request) {
@@ -8175,20 +8174,20 @@ export function test_server_connection_reuse(mutable t: &testing::T) {
         },
         want_response: 200,
         want_reused: false,
-    }, struct { name: string, message: [string], handler: http::HandlerFunc, continue_body_size: integer, want100_continue: boolean, want_response: integer, want_reused: boolean, skip: string } {
+    }, struct { name: string, message: [string], handler: http_pkg::HandlerFunc, continue_body_size: integer, want100_continue: boolean, want_response: integer, want_reused: boolean, skip: string } {
         skip: "https://go.dev/issue/75933",
         name: "100-continue unconsumed small body",
         message: ["POST / HTTP/1.1", "Host: example.tld", "Expect: 100-continue", "Content-Length: 1", ""],
         want100_continue: false,
         want_response: 200,
         want_reused: true,
-    }, struct { name: string, message: [string], handler: http::HandlerFunc, continue_body_size: integer, want100_continue: boolean, want_response: integer, want_reused: boolean, skip: string } {
+    }, struct { name: string, message: [string], handler: http_pkg::HandlerFunc, continue_body_size: integer, want100_continue: boolean, want_response: integer, want_reused: boolean, skip: string } {
         name: "100-continue unconsumed large body",
         message: ["POST / HTTP/1.1", "Host: example.tld", "Expect: 100-continue", "Content-Length: 300000", ""],
         want100_continue: false,
         want_response: 200,
         want_reused: false,
-    }, struct { name: string, message: [string], handler: http::HandlerFunc, continue_body_size: integer, want100_continue: boolean, want_response: integer, want_reused: boolean, skip: string } {
+    }, struct { name: string, message: [string], handler: http_pkg::HandlerFunc, continue_body_size: integer, want100_continue: boolean, want_response: integer, want_reused: boolean, skip: string } {
         name: "100-continue consumed small body",
         message: ["POST / HTTP/1.1", "Host: example.tld", "Expect: 100-continue", "Content-Length: 1", ""],
         handler: function(w: ResponseWriter, req: &Request) {
@@ -8198,25 +8197,25 @@ export function test_server_connection_reuse(mutable t: &testing::T) {
         continue_body_size: 1,
         want_response: 200,
         want_reused: true,
-    }, struct { name: string, message: [string], handler: http::HandlerFunc, continue_body_size: integer, want100_continue: boolean, want_response: integer, want_reused: boolean, skip: string } {
+    }, struct { name: string, message: [string], handler: http_pkg::HandlerFunc, continue_body_size: integer, want100_continue: boolean, want_response: integer, want_reused: boolean, skip: string } {
         name: "small wrapped body",
         message: ["POST / HTTP/1.1", "Host: example.tld", "Content-Length: 1", "", "x"],
         handler: function(w: ResponseWriter, mutable req: &Request) {
             new_response_controller(w).enable_full_duplex()
-            req.body = Anon_serve_test_2 { read_closer: req.body }
+            req.body = Anon_serve_test_67 { read_closer: req.body }
         },
         want_response: 200,
         want_reused: true,
-    }, struct { name: string, message: [string], handler: http::HandlerFunc, continue_body_size: integer, want100_continue: boolean, want_response: integer, want_reused: boolean, skip: string } {
+    }, struct { name: string, message: [string], handler: http_pkg::HandlerFunc, continue_body_size: integer, want100_continue: boolean, want_response: integer, want_reused: boolean, skip: string } {
         name: "large wrapped body",
         message: ["POST / HTTP/1.1", "Host: example.tld", "Content-Length: 300000", ""],
         handler: function(w: ResponseWriter, mutable req: &Request) {
             new_response_controller(w).enable_full_duplex()
-            req.body = Anon_serve_test_3 { read_closer: req.body }
+            req.body = Anon_serve_test_68 { read_closer: req.body }
         },
         want_response: 200,
         want_reused: false,
-    }] {
+    } }) {
         t.run(test.name, function(mutable t: &testing::T) {
             if test.skip != "" {
                 t.skip(test.skip)
@@ -8317,7 +8316,7 @@ export function test_server_connect_success(t: &testing::T) {
         if resp.transfer_encoding.length() > 0 {
             t.errorf("Transfer-Encoding: %q; want absent", resp.transfer_encoding)
         }
-        for h in ["Content-Length", "Transfer-Encoding"] {
+        for h in (([string]) { "Content-Length", "Transfer-Encoding" }) {
             {
                 let (got, ok) = resp.header[h]
                 if ok {
@@ -8422,47 +8421,47 @@ function test_server_handler_many_trailers_inner(mutable t: &testing::T, mode: T
     io::read_all(res.body)
 }
 
-struct Anon_serve_test_0 {
+struct Anon_serve_test_17 {
     export reader: io::Reader,
 }
 
-export function (self_recv: Anon_serve_test_0).read(p: [byte]) -> (integer, Error) {
+export function (self_recv: Anon_serve_test_17).read(p: [byte]) -> (integer, Error) {
     return self_recv.reader.read(p)
 }
 
-struct Anon_serve_test_1 {
+struct Anon_serve_test_25 {
     export writer: io::Writer,
     export closer: io::Closer,
 }
 
-export function (self_recv: Anon_serve_test_1).close() -> Error {
+export function (self_recv: Anon_serve_test_25).close() -> Error {
     return self_recv.closer.close()
 }
 
-export function (self_recv: Anon_serve_test_1).write(p: [byte]) -> (integer, Error) {
+export function (self_recv: Anon_serve_test_25).write(p: [byte]) -> (integer, Error) {
     return self_recv.writer.write(p)
 }
 
-struct Anon_serve_test_2 {
+struct Anon_serve_test_67 {
     export read_closer: io::ReadCloser,
 }
 
-export function (self_recv: Anon_serve_test_2).close() -> Error {
+export function (self_recv: Anon_serve_test_67).close() -> Error {
     return self_recv.read_closer.close()
 }
 
-export function (self_recv: Anon_serve_test_2).read(p: [byte]) -> (integer, Error) {
+export function (self_recv: Anon_serve_test_67).read(p: [byte]) -> (integer, Error) {
     return self_recv.read_closer.read(p)
 }
 
-struct Anon_serve_test_3 {
+struct Anon_serve_test_68 {
     export read_closer: io::ReadCloser,
 }
 
-export function (self_recv: Anon_serve_test_3).close() -> Error {
+export function (self_recv: Anon_serve_test_68).close() -> Error {
     return self_recv.read_closer.close()
 }
 
-export function (self_recv: Anon_serve_test_3).read(p: [byte]) -> (integer, Error) {
+export function (self_recv: Anon_serve_test_68).read(p: [byte]) -> (integer, Error) {
     return self_recv.read_closer.read(p)
 }

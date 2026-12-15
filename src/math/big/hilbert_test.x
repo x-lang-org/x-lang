@@ -116,7 +116,7 @@ function new_inverse_hilbert(n: integer) -> &Matrix {
     return a
 }
 
-function (mutable a: &Matrix).mul(mutable b: &Matrix) -> &Matrix {
+function (mutable a: &Matrix).mul_inner(mutable b: &Matrix) -> &Matrix {
     if a.m != b.n {
         panic("illegal matrix multiply")
     }
@@ -191,7 +191,7 @@ function do_hilbert(mutable t: &testing::T, n: integer) {
     let mutable a = new_hilbert(n)
     let b = new_inverse_hilbert(n)
     let i = new_unit(n)
-    let mutable ab = a.mul(b)
+    let mutable ab = a.mul_inner(b)
     if not ab.eql(i) {
         if t == nil {
             panic("Hilbert failed")

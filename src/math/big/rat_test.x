@@ -496,7 +496,7 @@ export function test_float64_distribution(mutable t: &testing::T) {
 // test_set_float64_non_finite checks that SetFloat64 of a non-finite value
 // returns nil.
 export function test_set_float64_non_finite(mutable t: &testing::T) {
-    for f in [math::nan(), math::inf(+1), math::inf(-1)] {
+    for f in (([float]) { math::nan(), math::inf(+1), math::inf(-1) }) {
         let mutable r = Rat {}
         {
             let r2 = r.set_float64(f)
@@ -625,16 +625,13 @@ function is_even64(f: float) -> boolean {
 
 //x:linkname test_is_finite math/big.TestIsFinite
 export function test_is_finite(mutable t: &testing::T) {
-    let finites = [
-        1.0 / 3, 4891559871276714924261e+222, math::MAX_FLOAT64, math::SMALLEST_NONZERO_FLOAT64,
-        -math::MAX_FLOAT64, -math::SMALLEST_NONZERO_FLOAT64
-    ]
+    let finites = ([float]) { 1.0 / 3, 4891559871276714924261e+222, math::MAX_FLOAT64, math::SMALLEST_NONZERO_FLOAT64, -math::MAX_FLOAT64, -math::SMALLEST_NONZERO_FLOAT64 }
     for f in finites {
         if not is_finite(f) {
             t.errorf("!IsFinite(%g (%b))", f, f)
         }
     }
-    let nonfinites = [math::nan(), math::inf(-1), math::inf(+1)]
+    let nonfinites = ([float]) { math::nan(), math::inf(-1), math::inf(+1) }
     for f in nonfinites {
         if is_finite(f) {
             t.errorf("IsFinite(%g, (%b))", f, f)
@@ -699,7 +696,7 @@ export function benchmark_rat_cmp(b: &testing::B) {
 // test_issue34919 verifies that a Rat's denominator is not modified
 // when simply accessing the Rat value.
 export function test_issue34919(mutable t: &testing::T) {
-    for acc in [struct { name: string, f: (&Rat) -> unit } { name: "Float32", f: function(mutable x: &Rat) {
+    for acc in (([struct { name: string, f: (&Rat) -> unit }]) { struct { name: string, f: (&Rat) -> unit } { name: "Float32", f: function(mutable x: &Rat) {
         x.float32()
     } }, struct { name: string, f: (&Rat) -> unit } { name: "Float64", f: function(mutable x: &Rat) {
         x.float64()
@@ -711,8 +708,8 @@ export function test_issue34919(mutable t: &testing::T) {
         x.is_int()
     } }, struct { name: string, f: (&Rat) -> unit } { name: "Num", f: function(mutable x: &Rat) {
         x.num()
-    } }] {
-        let r = &Rat { a: Int { abs_field: [991] }, b: Int { abs_field: Nat::with_capacity(1) } }
+    } } }) {
+        let r = &Rat { a: Int { abs_field: Nat { 991 } }, b: Int { abs_field: Nat::with_capacity(1) } }
         acc.f(r)
         {
             let d = r.b.abs_field[..<1][0]

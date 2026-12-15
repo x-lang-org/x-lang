@@ -102,7 +102,7 @@ function (mutable f: &Format).must_not_be(f2: Format) {
     *f &= ~f2
 }
 
-let format_names = {
+let format_names: {Format: string} = {
     FORMAT_V7: "V7",
     FORMAT_USTAR: "USTAR",
     FORMAT_PAX: "PAX",

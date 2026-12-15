@@ -63,7 +63,7 @@ const HWCAP2_SVE2 = 1 << 1
 
 const HWCAP2_I8_MM = 1 << 13
 
-//x:linkname linux_kernel_can_emulate_cpuid golang.org/x/sys/cpu.linuxKernelCanEmulateCPUID
+//x:linkname linux_kernel_can_emulate_cpuid vendor/golang.org/x/sys/cpu.linuxKernelCanEmulateCPUID
 // linux_kernel_can_emulate_cpuid reports whether we're running
 // on Linux 4.11+. Ideally we'd like to ask the question about
 // whether the current kernel contains
@@ -124,7 +124,7 @@ function doinit() {
     arm64.has_i8_mm = is_set(hw_cap2, HWCAP2_I8_MM)
 }
 
-//x:linkname is_set golang.org/x/sys/cpu.isSet
+//x:linkname is_set vendor/golang.org/x/sys/cpu.isSet
 function is_set(hwc: uint, value: uint) -> boolean {
     return hwc & value != 0
 }

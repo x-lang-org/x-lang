@@ -10,9 +10,7 @@ import internal.syscall.unix
 import runtime
 import syscall
 import testing
-import unsafe as _
 
-//x:linkname test_support_sock_nonblock_cloexec internal/syscall/unix.TestSupportSockNonblockCloexec
 export function test_support_sock_nonblock_cloexec(mutable t: &testing::T) {
     let (s, mutable err) = syscall::socket(syscall::AF_INET, syscall::SOCK_STREAM | syscall::SOCK_NONBLOCK | syscall::SOCK_CLOEXEC, 0)
     if err == nil {

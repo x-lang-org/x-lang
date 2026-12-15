@@ -12,7 +12,7 @@ struct Mibentry {
     ctloid: [C_int],
 }
 
-//x:linkname sysctl_mib golang.org/x/sys/unix.sysctlMib
+//x:linkname sysctl_mib cmd/vendor/golang.org/x/sys/unix.sysctlMib
 let sysctl_mib: [Mibentry] = [
     Mibentry { ctlname: "ddb.console", ctloid: [9, 6] },
     Mibentry { ctlname: "ddb.log", ctloid: [9, 7] },

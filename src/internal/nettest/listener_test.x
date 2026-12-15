@@ -36,8 +36,8 @@ export function test_listener_new_conn(t: &testing::T) {
                 if err != nil {
                     t.errorf("li.Accept() = %v", err)
                 }
-                let mutable b: [byte] = nil
-                (b, err) = io::read_all(conn)
+                let (b, _re_0_1) = io::read_all(conn)
+                err = _re_0_1
                 if err != nil {
                     t.errorf("io.ReadAll(conn%v) = %v", i, err)
                 }

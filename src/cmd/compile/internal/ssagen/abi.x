@@ -225,7 +225,7 @@ function make_abi_wrapper(mutable f: &ir::Func, wrapper_abi: obj::ABI) {
         tail = ir::new_tail_call_stmt(base::pos, call)
     } else if fn.type().num_results() > 0 {
         let mutable n = ir::new_return_stmt(base::pos, nil)
-        n.results = [call]
+        n.results = ([ir::Node]) { call }
         tail = n
     }
     fn.body.append(tail)

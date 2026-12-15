@@ -10,7 +10,7 @@ import "C" as c
 import runtime
 import testing
 
-function test8694(mutable t: &testing::T) {
+function test8694_inner(mutable t: &testing::T) {
     if runtime::GOARCH == "arm" {
         t.skip("test8694 is disabled on ARM because 5l cannot handle thumb library.")
     }

@@ -373,7 +373,7 @@ function run_test(mutable ctx: context::Context, mutable cmd: &base::Command, ar
         }
     }
     if test_fuzz != "" {
-        let skip_instrumentation = {
+        let skip_instrumentation: {string: boolean} = {
             "context": true,
             "internal/fuzz": true,
             "internal/godebug": true,

@@ -33,8 +33,8 @@ export function test_examples(mutable t: &testing::T) {
                 t.fatal(err)
             }
             let golden_filename = strings::trim_suffix(filename, ".go") + ".golden"
-            let mutable archive: &txtar::Archive = nil
-            (archive, err) = txtar::parse_file(golden_filename)
+            let (archive, _re_0_1) = txtar::parse_file(golden_filename)
+            err = _re_0_1
             if err != nil {
                 t.fatal(err)
             }
@@ -45,7 +45,7 @@ export function test_examples(mutable t: &testing::T) {
             let mutable examples = ({string: &doc::Example})::new()
             for e in doc::examples(ast_file) {
                 examples[e.name] = e
-                for kind in ["Play", "Output"] {
+                for kind in (([string]) { "Play", "Output" }) {
                     let key = e.name + "." + kind
                     {
                         let (_, ok) = golden[key]
@@ -140,7 +140,7 @@ export function test_classify_examples(mutable t: &testing::T) {
             got[t.name + "." + m.name] = example_names(m.examples)
         }
     }
-    let want = {
+    let want: {string: [string]} = {
         "": ["", "suffix", "suffix_xX_X_x"],
         "Type1": ["", "foo_Suffix", "func2", "suffix"],
         "Type1_Foo": ["", "suffix"],

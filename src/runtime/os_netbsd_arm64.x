@@ -8,7 +8,7 @@ module runtime
 import internal.abi
 import unsafe
 
-function lwp_mcontext_init(mutable mc: &Mcontextt, stk: unsafe::Pointer, mp: &M, gp: &G, fn: uintptr) {
+function lwp_mcontext_init(mutable mc: &Mcontextt, stk: unsafe::Pointer, mp: &M_inner, gp: &G_inner, fn: uintptr) {
     mc.gregs[REG_ELR] = abi::func_pcabi0(lwp_tramp) as uint64
     mc.gregs[REG_X31] = stk as uintptr as uint64
     mc.gregs[REG_X0] = mp as unsafe::Pointer as uintptr as uint64
@@ -17,6 +17,6 @@ function lwp_mcontext_init(mutable mc: &Mcontextt, stk: unsafe::Pointer, mp: &M,
 }
 
 //x:nosplit
-function cputicks() -> int64 {
-    return nanotime()
+function cputicks_inner() -> int64 {
+    return nanotime_inner()
 }

@@ -500,7 +500,7 @@ export function getpgid(pid: integer) -> (integer, Error) {
 //x:linkname getpid syscall.Getpid
 export function getpid() -> integer {
     let mutable pid: integer = 0
-    let (r0, _) = raw_syscall_no_error(SYS_GETPID, 0, 0, 0)
+    let (r0, _) = raw_syscall_no_error_inner(SYS_GETPID, 0, 0, 0)
     pid = r0 as integer
     return pid
 }
@@ -508,7 +508,7 @@ export function getpid() -> integer {
 //x:linkname getppid syscall.Getppid
 export function getppid() -> integer {
     let mutable ppid: integer = 0
-    let (r0, _) = raw_syscall_no_error(SYS_GETPPID, 0, 0, 0)
+    let (r0, _) = raw_syscall_no_error_inner(SYS_GETPPID, 0, 0, 0)
     ppid = r0 as integer
     return ppid
 }
@@ -538,7 +538,7 @@ export function getrusage(who: integer, rusage: &Rusage) -> Error {
 //x:linkname gettid syscall.Gettid
 export function gettid() -> integer {
     let mutable tid: integer = 0
-    let (r0, _) = raw_syscall_no_error(SYS_GETTID, 0, 0, 0)
+    let (r0, _) = raw_syscall_no_error_inner(SYS_GETTID, 0, 0, 0)
     tid = r0 as integer
     return tid
 }
@@ -923,7 +923,7 @@ export function times(tms: &Tms) -> (uintptr, Error) {
 //x:linkname umask syscall.Umask
 export function umask(mask: integer) -> integer {
     let mutable oldmask: integer = 0
-    let (r0, _) = raw_syscall_no_error(SYS_UMASK, mask as uintptr, 0, 0)
+    let (r0, _) = raw_syscall_no_error_inner(SYS_UMASK, mask as uintptr, 0, 0)
     oldmask = r0 as integer
     return oldmask
 }
@@ -1181,7 +1181,7 @@ export function ftruncate(fd: integer, length: int64) -> Error {
 //x:linkname getegid syscall.Getegid
 export function getegid() -> integer {
     let mutable egid: integer = 0
-    let (r0, _) = raw_syscall_no_error(SYS_GETEGID, 0, 0, 0)
+    let (r0, _) = raw_syscall_no_error_inner(SYS_GETEGID, 0, 0, 0)
     egid = r0 as integer
     return egid
 }
@@ -1189,7 +1189,7 @@ export function getegid() -> integer {
 //x:linkname geteuid syscall.Geteuid
 export function geteuid() -> integer {
     let mutable euid: integer = 0
-    let (r0, _) = raw_syscall_no_error(SYS_GETEUID, 0, 0, 0)
+    let (r0, _) = raw_syscall_no_error_inner(SYS_GETEUID, 0, 0, 0)
     euid = r0 as integer
     return euid
 }
@@ -1197,7 +1197,7 @@ export function geteuid() -> integer {
 //x:linkname getgid syscall.Getgid
 export function getgid() -> integer {
     let mutable gid: integer = 0
-    let (r0, _) = raw_syscall_no_error(SYS_GETGID, 0, 0, 0)
+    let (r0, _) = raw_syscall_no_error_inner(SYS_GETGID, 0, 0, 0)
     gid = r0 as integer
     return gid
 }
@@ -1205,7 +1205,7 @@ export function getgid() -> integer {
 //x:linkname getuid syscall.Getuid
 export function getuid() -> integer {
     let mutable uid: integer = 0
-    let (r0, _) = raw_syscall_no_error(SYS_GETUID, 0, 0, 0)
+    let (r0, _) = raw_syscall_no_error_inner(SYS_GETUID, 0, 0, 0)
     uid = r0 as integer
     return uid
 }

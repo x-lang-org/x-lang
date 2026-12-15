@@ -79,13 +79,13 @@ export function test_local_allocations(mutable t: &testing::T) {
         f: () -> unit,
         want: integer,
     }
-    for tst in [Test { name: "locals", f: locals, want: 1 }, Test { name: "args", f: function() {
+    for tst in (([Test]) { Test { name: "locals", f: locals, want: 1 }, Test { name: "args", f: function() {
         args(1, 2, 3, 4)
     }, want: 1 }, Test { name: "half", f: function() {
         half(1, 2)
     }, want: 1 }, Test { name: "closure", f: function() {
         _ = closure()
-    }, want: 2 }, Test { name: "atomic", f: atomic_fn, want: 1 }] {
+    }, want: 2 }, Test { name: "atomic", f: atomic_fn, want: 1 } }) {
         let allocs = testing::allocs_per_run(100, tst.f)
         if allocs != tst.want as float {
             t.errorf("test %s uses %v allocs, want %d", tst.name, allocs, tst.want)

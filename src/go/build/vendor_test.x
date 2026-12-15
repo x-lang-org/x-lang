@@ -50,13 +50,7 @@ function is_allowed(pkg: string) -> boolean {
 }
 
 export function test_is_allowed(mutable t: &testing::T) {
-    for test in [
-        struct { in: string, want: boolean } { in: "evil.com/bad", want: false },
-        struct { in: string, want: boolean } { in: "golang.org/x/build", want: true },
-        struct { in: string, want: boolean } { in: "rsc.io/markdown", want: true },
-        struct { in: string, want: boolean } { in: "rsc.io/markdowntonabbey", want: false },
-        struct { in: string, want: boolean } { in: "rsc.io/markdown/sub", want: true }
-    ] {
+    for test in (([struct { in: string, want: boolean }]) { struct { in: string, want: boolean } { in: "evil.com/bad", want: false }, struct { in: string, want: boolean } { in: "golang.org/x/build", want: true }, struct { in: string, want: boolean } { in: "rsc.io/markdown", want: true }, struct { in: string, want: boolean } { in: "rsc.io/markdowntonabbey", want: false }, struct { in: string, want: boolean } { in: "rsc.io/markdown/sub", want: true } }) {
         let got = is_allowed(test.in)
         if got != test.want {
             t.errorf("%q: got %t, want %t", test.in, got, test.want)

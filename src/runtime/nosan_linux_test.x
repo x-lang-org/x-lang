@@ -14,16 +14,13 @@ import testing
 import time
 import unsafe
 
-//x:linkname new_os_proc_done runtime.newOSProcDone
 let mutable new_os_proc_done: boolean
 
-//x:linkname new_os_proc_created runtime.newOSProcCreated
 //x:nosplit
 function new_os_proc_created() {
     new_os_proc_done = true
 }
 
-//x:linkname test_new_os_proc0 runtime.TestNewOSProc0
 // Can't be run with -race, -asan, or -msan because it inserts calls into newOSProcCreated()
 // that require a valid G/M.
 export function test_new_os_proc0(mutable t: &testing::T) {

@@ -100,7 +100,7 @@ export function test_aliasing(mutable t: &testing::T) {
         one_arg_f: (&Element, &Element) -> &Element,
         two_args_f: (&Element, &Element, &Element) -> &Element,
     }
-    for tt in [Target { name: "Absolute", one_arg_f: (&Element)::absolute }, Target { name: "Invert", one_arg_f: (&Element)::invert }, Target { name: "Negate", one_arg_f: (&Element)::negate }, Target { name: "Set", one_arg_f: (&Element)::set }, Target { name: "Square", one_arg_f: (&Element)::square }, Target { name: "SquareN", one_arg_f: function(mutable v: &Element, x: &Element) -> &Element {
+    for tt in (([Target]) { Target { name: "Absolute", one_arg_f: (&Element)::absolute }, Target { name: "Invert", one_arg_f: (&Element)::invert }, Target { name: "Negate", one_arg_f: (&Element)::negate }, Target { name: "Set", one_arg_f: (&Element)::set }, Target { name: "Square", one_arg_f: (&Element)::square }, Target { name: "SquareN", one_arg_f: function(mutable v: &Element, x: &Element) -> &Element {
         return v.square_n(x, 10)
     } }, Target { name: "Pow22523", one_arg_f: (&Element)::pow22523 }, Target { name: "Mult32", one_arg_f: function(mutable v: &Element, x: &Element) -> &Element {
         return v.mult32(x, 0xffffffff)
@@ -111,7 +111,7 @@ export function test_aliasing(mutable t: &testing::T) {
         return v.select(x, y, 0)
     } }, Target { name: "Select1", two_args_f: function(mutable v: &Element, x: &Element, y: &Element) -> &Element {
         return v.select(x, y, 1)
-    } }] {
+    } } }) {
         let mutable err: Error = nil
         when {
             tt.one_arg_f != nil => {

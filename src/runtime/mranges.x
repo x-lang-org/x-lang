@@ -13,18 +13,18 @@ import internal.goarch
 import internal.runtime.atomic
 import unsafe
 
-// AddrRange represents a region of address space.
+// AddrRange_inner represents a region of address space.
 // An addrRange must never span a gap in the address space.
-struct AddrRange {
+struct AddrRange_inner {
     base: OffAddr,
     limit: OffAddr,
 }
 
-//x:linkname make_addr_range runtime.makeAddrRange
-// make_addr_range creates a new address range from two virtual addresses.
+//x:linkname make_addr_range_inner runtime.makeAddrRange
+// make_addr_range_inner creates a new address range from two virtual addresses.
 // Throws if the base and limit are not in the same memory segment.
-function make_addr_range(base: uintptr, limit: uintptr) -> AddrRange {
-    let r = AddrRange { base: OffAddr { a: base }, limit: OffAddr { a: limit } }
+function make_addr_range_inner(base: uintptr, limit: uintptr) -> AddrRange_inner {
+    let r = AddrRange_inner { base: OffAddr { a: base }, limit: OffAddr { a: limit } }
     if (base - ARENA_BASE_OFFSET >= base) != (limit - ARENA_BASE_OFFSET >= limit) {
         throw("addr range base and limit are not in the same memory segment")
     }
@@ -32,7 +32,7 @@ function make_addr_range(base: uintptr, limit: uintptr) -> AddrRange {
 }
 
 // AddrRange.size returns the size of the range represented in bytes.
-function (a: AddrRange).size() -> uintptr {
+function (a: AddrRange_inner).size() -> uintptr {
     if not a.base.less_than(a.limit) {
         return 0
     }
@@ -40,7 +40,7 @@ function (a: AddrRange).size() -> uintptr {
 }
 
 // AddrRange.contains returns whether or not the range contains a given address.
-function (a: AddrRange).contains(addr: uintptr) -> boolean {
+function (a: AddrRange_inner).contains(addr: uintptr) -> boolean {
     return a.base.less_equal(OffAddr { a: addr }) and OffAddr { a: addr }.less_than(a.limit)
 }
 
@@ -48,9 +48,9 @@ function (a: AddrRange).contains(addr: uintptr) -> boolean {
 // from, then returns the new range. subtract assumes that a and b
 // either don't overlap at all, only overlap on one side, or are equal.
 // If b is strictly contained in a, thus forcing a split, it will throw.
-function (mutable a: AddrRange).subtract(b: AddrRange) -> AddrRange {
+function (mutable a: AddrRange_inner).subtract(b: AddrRange_inner) -> AddrRange_inner {
     if b.base.less_equal(a.base) and a.limit.less_equal(b.limit) {
-        return AddrRange {}
+        return AddrRange_inner {}
     } else if a.base.less_than(b.base) and b.limit.less_than(a.limit) {
         throw("bad prune")
     } else if b.limit.less_than(a.limit) and a.base.less_than(b.limit) {
@@ -64,8 +64,8 @@ function (mutable a: AddrRange).subtract(b: AddrRange) -> AddrRange {
 // AddrRange.take_from_front takes len bytes from the front of the address range, aligning
 // the base to align first. On success, returns the aligned start of the region
 // taken and true.
-function (mutable a: &AddrRange).take_from_front(len: uintptr, align: uint8) -> (uintptr, boolean) {
-    let base = align_up(a.base.addr(), align as uintptr) + len
+function (mutable a: &AddrRange_inner).take_from_front(len: uintptr, align: uint8) -> (uintptr, boolean) {
+    let base = align_up_inner(a.base.addr(), align as uintptr) + len
     if base > a.limit.addr() {
         return (0, false)
     }
@@ -76,7 +76,7 @@ function (mutable a: &AddrRange).take_from_front(len: uintptr, align: uint8) -> 
 // AddrRange.take_from_back takes len bytes from the end of the address range, aligning
 // the limit to align after subtracting len. On success, returns the aligned
 // start of the region taken and true.
-function (mutable a: &AddrRange).take_from_back(len: uintptr, align: uint8) -> (uintptr, boolean) {
+function (mutable a: &AddrRange_inner).take_from_back(len: uintptr, align: uint8) -> (uintptr, boolean) {
     let limit = align_down(a.limit.addr() - len, align as uintptr)
     if a.base.addr() > limit {
         return (0, false)
@@ -87,14 +87,14 @@ function (mutable a: &AddrRange).take_from_back(len: uintptr, align: uint8) -> (
 
 // AddrRange.remove_greater_equal removes all addresses in a greater than or equal
 // to addr and returns the new range.
-function (a: AddrRange).remove_greater_equal(addr: uintptr) -> AddrRange {
+function (a: AddrRange_inner).remove_greater_equal(addr: uintptr) -> AddrRange_inner {
     if OffAddr { a: addr }.less_equal(a.base) {
-        return AddrRange {}
+        return AddrRange_inner {}
     }
     if a.limit.less_equal(OffAddr { a: addr }) {
         return a
     }
-    return make_addr_range(a.base.addr(), addr)
+    return make_addr_range_inner(a.base.addr(), addr)
 }
 
 //x:linkname min_off_addr runtime.minOffAddr
@@ -215,31 +215,31 @@ export function (mutable b: &AtomicOffAddr).load() -> (uintptr, boolean) {
     return ((v as uintptr) + ARENA_BASE_OFFSET, was_marked)
 }
 
-// AddrRanges is a data structure holding a collection of ranges of
+// AddrRanges_inner is a data structure holding a collection of ranges of
 // address space.
 // The ranges are coalesced eagerly to reduce the
 // number ranges it holds.
 // The slice backing store for this field is persistentalloc'd
 // and thus there is no way to free it.
 // addrRanges is not thread-safe.
-struct AddrRanges {
-    ranges: [AddrRange],
+struct AddrRanges_inner {
+    ranges: [AddrRange_inner],
     total_bytes: uintptr,
     sys_stat: &SysMemStat,
 }
 
-function (mutable a: &AddrRanges).init(sys_stat: &SysMemStat) {
+function (mutable a: &AddrRanges_inner).init(sys_stat: &SysMemStat) {
     let mutable ranges = (&a.ranges) as unsafe::Pointer as &NotInHeapSlice
     ranges.len = 0
     ranges.cap = 16
-    ranges.array = persistentalloc(unsafe::sizeof(AddrRange {}) * (ranges.cap as uintptr), goarch::PTR_SIZE, sys_stat) as &NotInHeap
+    ranges.array = persistentalloc(unsafe::sizeof(AddrRange_inner {}) * (ranges.cap as uintptr), goarch::PTR_SIZE, sys_stat) as &NotInHeap
     a.sys_stat = sys_stat
     a.total_bytes = 0
 }
 
 // AddrRanges.find_succ returns the first index in a such that addr is
 // less than the base of the addrRange at that index.
-function (a: &AddrRanges).find_succ(addr: uintptr) -> integer {
+function (a: &AddrRanges_inner).find_succ(addr: uintptr) -> integer {
     let base = OffAddr { a: addr }
     // Narrow down the search space via a binary search
     // for large addrRanges until we have at most iterMax
@@ -275,7 +275,7 @@ function (a: &AddrRanges).find_succ(addr: uintptr) -> integer {
 // then it returns addr. The second return value indicates whether
 // such an address exists for addr in a. That is, if addr is larger than
 // any address known to a, the second return value will be false.
-function (mutable a: &AddrRanges).find_addr_greater_equal(addr: uintptr) -> (uintptr, boolean) {
+function (mutable a: &AddrRanges_inner).find_addr_greater_equal(addr: uintptr) -> (uintptr, boolean) {
     let i = a.find_succ(addr)
     if i == 0 {
         return (a.ranges[0].base.addr(), true)
@@ -290,7 +290,7 @@ function (mutable a: &AddrRanges).find_addr_greater_equal(addr: uintptr) -> (uin
 }
 
 // AddrRanges.contains returns true if a covers the address addr.
-function (mutable a: &AddrRanges).contains(addr: uintptr) -> boolean {
+function (mutable a: &AddrRanges_inner).contains(addr: uintptr) -> boolean {
     let i = a.find_succ(addr)
     if i == 0 {
         return false
@@ -300,7 +300,7 @@ function (mutable a: &AddrRanges).contains(addr: uintptr) -> boolean {
 
 // AddrRanges.add inserts a new address range to a.
 // r must not overlap with any address range in a and r.size() must be > 0.
-function (mutable a: &AddrRanges).add(r: AddrRange) {
+function (mutable a: &AddrRanges_inner).add(r: AddrRange_inner) {
     if r.size() == 0 {
         print("runtime: range = {", r.base.addr() as Hex, ", ", r.limit.addr() as Hex, "}\n")
         throw("attempted to add zero-sized address range")
@@ -322,7 +322,7 @@ function (mutable a: &AddrRanges).add(r: AddrRange) {
             let mutable ranges = (&a.ranges) as unsafe::Pointer as &NotInHeapSlice
             ranges.len = old_ranges.length() + 1
             ranges.cap = old_ranges.capacity() * 2
-            ranges.array = persistentalloc(unsafe::sizeof(AddrRange {}) * (ranges.cap as uintptr), goarch::PTR_SIZE, a.sys_stat) as &NotInHeap
+            ranges.array = persistentalloc(unsafe::sizeof(AddrRange_inner {}) * (ranges.cap as uintptr), goarch::PTR_SIZE, a.sys_stat) as &NotInHeap
             a.ranges[..<i].copy_from(old_ranges[..<i])
             a.ranges[i + 1..].copy_from(old_ranges[i..])
         } else {
@@ -337,9 +337,9 @@ function (mutable a: &AddrRanges).add(r: AddrRange) {
 // AddrRanges.remove_last removes and returns the highest-addressed contiguous range
 // of a, or the last nBytes of that range, whichever is smaller. If a is
 // empty, it returns an empty range.
-function (mutable a: &AddrRanges).remove_last(n_bytes: uintptr) -> AddrRange {
+function (mutable a: &AddrRanges_inner).remove_last(n_bytes: uintptr) -> AddrRange_inner {
     if a.ranges.length() == 0 {
-        return AddrRange {}
+        return AddrRange_inner {}
     }
     let r = a.ranges[a.ranges.length() - 1]
     let size = r.size()
@@ -347,7 +347,7 @@ function (mutable a: &AddrRanges).remove_last(n_bytes: uintptr) -> AddrRange {
         let new_end = r.limit.sub(n_bytes)
         a.ranges[a.ranges.length() - 1].limit = new_end
         a.total_bytes -= n_bytes
-        return AddrRange { base: new_end, limit: r.limit }
+        return AddrRange_inner { base: new_end, limit: r.limit }
     }
     a.ranges = a.ranges[..<a.ranges.length() - 1]
     a.total_bytes -= size
@@ -356,7 +356,7 @@ function (mutable a: &AddrRanges).remove_last(n_bytes: uintptr) -> AddrRange {
 
 // AddrRanges.remove_greater_equal removes the ranges of a which are above addr, and additionally
 // splits any range containing addr.
-function (mutable a: &AddrRanges).remove_greater_equal(addr: uintptr) {
+function (mutable a: &AddrRanges_inner).remove_greater_equal(addr: uintptr) {
     let mutable pivot = a.find_succ(addr)
     if pivot == 0 {
         a.total_bytes = 0
@@ -386,12 +386,12 @@ function (mutable a: &AddrRanges).remove_greater_equal(addr: uintptr) {
 
 // AddrRanges.clone_into makes a deep clone of a's state into b, re-using
 // b's ranges if able.
-function (a: &AddrRanges).clone_into(mutable b: &AddrRanges) {
+function (a: &AddrRanges_inner).clone_into(mutable b: &AddrRanges_inner) {
     if a.ranges.length() > b.ranges.capacity() {
         let mutable ranges = (&b.ranges) as unsafe::Pointer as &NotInHeapSlice
         ranges.len = 0
         ranges.cap = a.ranges.capacity()
-        ranges.array = persistentalloc(unsafe::sizeof(AddrRange {}) * (ranges.cap as uintptr), goarch::PTR_SIZE, b.sys_stat) as &NotInHeap
+        ranges.array = persistentalloc(unsafe::sizeof(AddrRange_inner {}) * (ranges.cap as uintptr), goarch::PTR_SIZE, b.sys_stat) as &NotInHeap
     }
     b.ranges = b.ranges[..<a.ranges.length()]
     b.total_bytes = a.total_bytes

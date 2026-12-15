@@ -213,7 +213,7 @@ export function test_priority_scheduler_buffers_priority_update(mutable t: &test
     let ws = new_priority_write_scheduler_rfc9218_inner()
     ws.adjust_stream(1, PriorityParam { urgency: 0 })
     ws.adjust_stream(5, PriorityParam { urgency: 0 })
-    for stream_id in [1, 3, 5] {
+    for stream_id in (([uint32]) { 1, 3, 5 }) {
         let mutable stream = &Stream_inner { id: stream_id, sc: sc }
         stream.flow.add(1 << 20)
         ws.open_stream(stream_id, OpenStreamOptions { priority: PriorityParam { urgency: 7, incremental: 1 } })

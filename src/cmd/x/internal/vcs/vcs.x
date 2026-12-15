@@ -61,7 +61,7 @@ export let mutable vcs_test_hosts: [string]
 // (loopback) host, such as "localhost" or "127.0.0.1:8080".
 export let mutable vcs_test_is_local_host: (&urlpkg::URL) -> boolean
 
-let default_secure_scheme = { "https": true, "git+ssh": true, "svn+ssh": true, "ssh": true }
+let default_secure_scheme: {string: boolean} = { "https": true, "git+ssh": true, "svn+ssh": true, "ssh": true }
 
 export function (mutable v: &Cmd).is_secure(repo: string) -> boolean {
     let (u, err) = urlpkg::parse(repo)
@@ -720,7 +720,7 @@ function repo_root_from_vcs_paths(import_path: string, security: web::SecurityMo
             }
             continue
         }
-        let mutable match = { "prefix": srv.path_prefix + "/", "import": import_path }
+        let mutable match: {string: string} = { "prefix": srv.path_prefix + "/", "import": import_path }
         for (i, name) in srv.regexp.subexp_names() {
             if name != "" and match[name] == "" {
                 match[name] = m[i]

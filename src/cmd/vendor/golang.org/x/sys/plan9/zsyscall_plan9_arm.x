@@ -7,7 +7,7 @@ module plan9
 
 import unsafe
 
-//x:linkname fd2path_inner golang.org/x/sys/plan9.fd2path
+//x:linkname fd2path_inner cmd/vendor/golang.org/x/sys/plan9.fd2path
 function fd2path_inner(fd: integer, mutable buf: [byte]) -> Error {
     let mutable err: Error = nil
     let mutable p0: unsafe::Pointer = nil
@@ -23,7 +23,7 @@ function fd2path_inner(fd: integer, mutable buf: [byte]) -> Error {
     return err
 }
 
-//x:linkname pipe_inner golang.org/x/sys/plan9.pipe
+//x:linkname pipe_inner cmd/vendor/golang.org/x/sys/plan9.pipe
 function pipe_inner(p: &[int32; 2]) -> Error {
     let mutable err: Error = nil
     let (r0, _, e1) = syscall(SYS_PIPE, p as unsafe::Pointer as uintptr, 0, 0)
@@ -33,7 +33,7 @@ function pipe_inner(p: &[int32; 2]) -> Error {
     return err
 }
 
-//x:linkname await_val_inner golang.org/x/sys/plan9.await
+//x:linkname await_val_inner cmd/vendor/golang.org/x/sys/plan9.await
 function await_val_inner(mutable s: [byte]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -51,7 +51,7 @@ function await_val_inner(mutable s: [byte]) -> (integer, Error) {
     return (n, err)
 }
 
-//x:linkname open_inner golang.org/x/sys/plan9.open
+//x:linkname open_inner cmd/vendor/golang.org/x/sys/plan9.open
 function open_inner(path: string, mode: integer) -> (integer, Error) {
     let mutable fd: integer = 0
     let mutable err: Error = nil
@@ -68,7 +68,7 @@ function open_inner(path: string, mode: integer) -> (integer, Error) {
     return (fd, err)
 }
 
-//x:linkname create_inner golang.org/x/sys/plan9.create
+//x:linkname create_inner cmd/vendor/golang.org/x/sys/plan9.create
 function create_inner(path: string, mode: integer, perm: uint32) -> (integer, Error) {
     let mutable fd: integer = 0
     let mutable err: Error = nil
@@ -85,7 +85,7 @@ function create_inner(path: string, mode: integer, perm: uint32) -> (integer, Er
     return (fd, err)
 }
 
-//x:linkname remove_inner golang.org/x/sys/plan9.remove
+//x:linkname remove_inner cmd/vendor/golang.org/x/sys/plan9.remove
 function remove_inner(path: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -100,7 +100,7 @@ function remove_inner(path: string) -> Error {
     return err
 }
 
-//x:linkname stat_inner golang.org/x/sys/plan9.stat
+//x:linkname stat_inner cmd/vendor/golang.org/x/sys/plan9.stat
 function stat_inner(path: string, mutable edir: [byte]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -123,7 +123,7 @@ function stat_inner(path: string, mutable edir: [byte]) -> (integer, Error) {
     return (n, err)
 }
 
-//x:linkname bind_inner golang.org/x/sys/plan9.bind
+//x:linkname bind_inner cmd/vendor/golang.org/x/sys/plan9.bind
 function bind_inner(name: string, old: string, flag: integer) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -143,7 +143,7 @@ function bind_inner(name: string, old: string, flag: integer) -> Error {
     return err
 }
 
-//x:linkname mount_inner golang.org/x/sys/plan9.mount
+//x:linkname mount_inner cmd/vendor/golang.org/x/sys/plan9.mount
 function mount_inner(fd: integer, afd: integer, old: string, flag: integer, aname: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -163,7 +163,7 @@ function mount_inner(fd: integer, afd: integer, old: string, flag: integer, anam
     return err
 }
 
-//x:linkname wstat_inner golang.org/x/sys/plan9.wstat
+//x:linkname wstat_inner cmd/vendor/golang.org/x/sys/plan9.wstat
 function wstat_inner(path: string, mutable edir: [byte]) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -184,7 +184,7 @@ function wstat_inner(path: string, mutable edir: [byte]) -> Error {
     return err
 }
 
-//x:linkname chdir_inner golang.org/x/sys/plan9.chdir
+//x:linkname chdir_inner cmd/vendor/golang.org/x/sys/plan9.chdir
 function chdir_inner(path: string) -> Error {
     let mutable err: Error = nil
     let mutable p0: &byte = nil
@@ -199,7 +199,7 @@ function chdir_inner(path: string) -> Error {
     return err
 }
 
-//x:linkname dup golang.org/x/sys/plan9.Dup
+//x:linkname dup cmd/vendor/golang.org/x/sys/plan9.Dup
 export function dup(oldfd: integer, newfd: integer) -> (integer, Error) {
     let mutable fd: integer = 0
     let mutable err: Error = nil
@@ -211,7 +211,7 @@ export function dup(oldfd: integer, newfd: integer) -> (integer, Error) {
     return (fd, err)
 }
 
-//x:linkname pread golang.org/x/sys/plan9.Pread
+//x:linkname pread cmd/vendor/golang.org/x/sys/plan9.Pread
 export function pread(fd: integer, mutable p: [byte], offset: int64) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -229,7 +229,7 @@ export function pread(fd: integer, mutable p: [byte], offset: int64) -> (integer
     return (n, err)
 }
 
-//x:linkname pwrite golang.org/x/sys/plan9.Pwrite
+//x:linkname pwrite cmd/vendor/golang.org/x/sys/plan9.Pwrite
 export function pwrite(fd: integer, mutable p: [byte], offset: int64) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -247,7 +247,7 @@ export function pwrite(fd: integer, mutable p: [byte], offset: int64) -> (intege
     return (n, err)
 }
 
-//x:linkname close golang.org/x/sys/plan9.Close
+//x:linkname close cmd/vendor/golang.org/x/sys/plan9.Close
 export function close(fd: integer) -> Error {
     let mutable err: Error = nil
     let (r0, _, e1) = syscall(SYS_CLOSE, fd as uintptr, 0, 0)
@@ -257,7 +257,7 @@ export function close(fd: integer) -> Error {
     return err
 }
 
-//x:linkname fstat golang.org/x/sys/plan9.Fstat
+//x:linkname fstat cmd/vendor/golang.org/x/sys/plan9.Fstat
 export function fstat(fd: integer, mutable edir: [byte]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -275,7 +275,7 @@ export function fstat(fd: integer, mutable edir: [byte]) -> (integer, Error) {
     return (n, err)
 }
 
-//x:linkname fwstat golang.org/x/sys/plan9.Fwstat
+//x:linkname fwstat cmd/vendor/golang.org/x/sys/plan9.Fwstat
 export function fwstat(fd: integer, mutable edir: [byte]) -> Error {
     let mutable err: Error = nil
     let mutable p0: unsafe::Pointer = nil

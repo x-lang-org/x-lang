@@ -278,8 +278,8 @@ function (mutable fs: &FileStat).load_file_id() -> Error {
         return err
     }
     let attrs = (syscall::FILE_FLAG_BACKUP_SEMANTICS | syscall::FILE_FLAG_OPEN_REPARSE_POINT) as uint32
-    let mutable h: syscall::Handle = 0
-    (h, err) = syscall::create_file(pathp, 0, 0, nil, syscall::OPEN_EXISTING, attrs, 0)
+    let (h, _re_0_1) = syscall::create_file(pathp, 0, 0, nil, syscall::OPEN_EXISTING, attrs, 0)
+    err = _re_0_1
     if err != nil {
         return err
     }
@@ -324,7 +324,8 @@ function same_file_inner(mutable fs1: &FileStat, mutable fs2: &FileStat) -> bool
     return fs1.vol == fs2.vol and fs1.idxhi == fs2.idxhi and fs1.idxlo == fs2.idxlo
 }
 
+//x:linkname atime_inner os.atime
 // For testing.
-function atime(fi: FileInfo) -> time::Time {
+function atime_inner(fi: FileInfo) -> time::Time {
     return time::unix(0, (assert_as<&syscall::Win32FileAttributeData>(fi.sys())).last_access_time.nanoseconds())
 }

@@ -109,9 +109,8 @@ function (mutable c: &Client).cmd(expect_code: integer, format: string, args: [a
     }
     c.text.pipeline.start_response(id)
     defer c.text.pipeline.end_response(id)
-    let mutable code: integer = 0
-    let mutable msg: string = ""
-    (code, msg, err) = c.text.reader.read_response(expect_code)
+    let (code, msg, _re_0_2) = c.text.reader.read_response(expect_code)
+    err = _re_0_2
     return (code, msg, err)
 }
 
@@ -174,8 +173,8 @@ export function (mutable c: &Client).start_tls(config: &tls::Config) -> Error {
 export function (c: &Client).tls_connection_state() -> (tls::ConnectionState, boolean) {
     let state = tls::ConnectionState {}
     let mutable ok: boolean = false
-    let mutable tc: &tls::Conn = nil
-    (tc, ok) = try_as<&tls::Conn>(c.conn)
+    let (mutable tc, _re_1_1) = try_as<&tls::Conn>(c.conn)
+    ok = _re_1_1
     if not ok {
         return (state, ok)
     }
@@ -221,9 +220,8 @@ export function (mutable c: &Client).auth(a: Auth) -> Error {
     }
     let mutable resp64 = ([byte])::with_length(encoding.encoded_len(resp.length()))
     encoding.encode(resp64, resp)
-    let mutable code: integer = 0
-    let mutable msg64: string = ""
-    (code, msg64, err) = c.cmd(0, "%s", strings::trim_space(fmt::sprintf("AUTH %s %s", mech, resp64)))
+    let (mutable code, mutable msg64, _re_2_2) = c.cmd(0, "%s", strings::trim_space(fmt::sprintf("AUTH %s %s", mech, resp64)))
+    err = _re_2_2
     while err == nil {
         let mutable msg: [byte] = nil
         when code is {
@@ -421,8 +419,8 @@ export function send_mail(addr: string, a: Auth, from: string, to: [string], msg
             }
         }
     }
-    let mutable w: io::WriteCloser = nil
-    (w, err) = c.data()
+    let (w, _re_3_1) = c.data()
+    err = _re_3_1
     if err != nil {
         return err
     }

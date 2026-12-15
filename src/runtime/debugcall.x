@@ -30,12 +30,12 @@ extern function debug_call_panicked(val: any)
 // explaining why.
 //x:nosplit
 function debug_call_check(mutable pc: uintptr) -> string {
-    if getg() != getg().m.curg {
+    if getg_inner() != getg_inner().m.curg {
         return DEBUG_CALL_SYSTEM_STACK
     }
     {
         let sp = sys::get_caller_sp()
-        if not (getg().stack.lo < sp and sp <= getg().stack.hi) {
+        if not (getg_inner().stack.lo < sp and sp <= getg_inner().stack.hi) {
             return DEBUG_CALL_SYSTEM_STACK
         }
     }
@@ -81,7 +81,7 @@ function debug_call_check(mutable pc: uintptr) -> string {
 function debug_call_wrap(dispatch: uintptr) {
     let mutable locked_ext: uint32 = 0
     let callerpc = sys::get_caller_pc()
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     lock_os_thread_inner()
     systemstack(function() {
         let mutable fn = debug_call_wrap1
@@ -100,7 +100,7 @@ function debug_call_wrap(dispatch: uintptr) {
         gp.async_safe_point = true
         gp.schedlink.set(newg)
     })
-    mcall(function(mutable gp: &G) {
+    mcall(function(mutable gp: &G_inner) {
         let newg = gp.schedlink.ptr()
         gp.schedlink = 0
         let trace = trace_acquire()
@@ -124,21 +124,21 @@ function debug_call_wrap(dispatch: uintptr) {
 
 struct DebugCallWrapArgs {
     dispatch: uintptr,
-    calling_g: &G,
+    calling_g: &G_inner,
 }
 
 //x:linkname debug_call_wrap1 runtime.debugCallWrap1
 // debug_call_wrap1 is the continuation of debugCallWrap on the callee
 // task.
 function debug_call_wrap1() {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     let args = gp.param as &DebugCallWrapArgs
     let dispatch = args.dispatch
     let calling_g = args.calling_g
     gp.param = nil
     debug_call_wrap2(dispatch)
-    getg().schedlink.set(calling_g)
-    mcall(function(mutable gp: &G) {
+    getg_inner().schedlink.set(calling_g)
+    mcall(function(mutable gp: &G_inner) {
         let calling_g = gp.schedlink.ptr()
         gp.schedlink = 0
         if gp.lockedm != 0 {
@@ -154,9 +154,9 @@ function debug_call_wrap1() {
             trace_release(trace)
         }
         dropg()
-        lock(&sched.lock)
+        lock_inner(&sched.lock)
         globrunqput(gp)
-        unlock(&sched.lock)
+        unlock_inner(&sched.lock)
         trace = trace_acquire()
         casgstatus(calling_g, GWAITING, GRUNNABLE)
         if trace.ok() {

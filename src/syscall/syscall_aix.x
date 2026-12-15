@@ -144,8 +144,8 @@ export function getcwd(mutable buf: [byte]) -> (integer, Error) {
 export function getgroups() -> ([integer], Error) {
     let mutable gids: [integer] = nil
     let mutable err: Error = nil
-    let mutable n: integer = 0
-    (n, err) = getgroups_inner(0, nil)
+    let (mutable n, _re_0_1) = getgroups_inner(0, nil)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }

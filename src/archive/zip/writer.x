@@ -313,7 +313,7 @@ export function (mutable w: &Writer).create_header(mutable fh: &FileHeader) -> (
         fh.non_utf8 => {
             fh.flags &= ~(0x800 as uint16)
         }
-        (utf8_require1 or utf8_require2) and utf8_valid1 and utf8_valid2 => {
+        (utf8_require1 or utf8_require2) and (utf8_valid1 and utf8_valid2) => {
             fh.flags |= 0x800
         }
     }
@@ -481,8 +481,8 @@ export function (mutable w: &Writer).copy(mutable f: &File) -> Error {
         return err
     }
     let mutable fh = f.file_header
-    let mutable fw: io::Writer = nil
-    (fw, err) = w.create_raw(&fh)
+    let (fw, _re_0_1) = w.create_raw(&fh)
+    err = _re_0_1
     if err != nil {
         return err
     }
@@ -511,16 +511,16 @@ export function (mutable w: &Writer).add_fs(fsys: fs::FS) -> Error {
         if name == "." {
             return nil
         }
-        let mutable info: fs::FileInfo = nil
-        (info, err) = d.info()
+        let (info, _re_1_1) = d.info()
+        err = _re_1_1
         if err != nil {
             return err
         }
         if not d.is_dir() and not info.mode().is_regular() {
             return errors::new("zip: cannot add non-regular file")
         }
-        let mutable h: &FileHeader = nil
-        (h, err) = file_info_header(info)
+        let (mutable h, _re_2_1) = file_info_header(info)
+        err = _re_2_1
         if err != nil {
             return err
         }
@@ -529,16 +529,16 @@ export function (mutable w: &Writer).add_fs(fsys: fs::FS) -> Error {
             h.name += "/"
         }
         h.method = DEFLATE
-        let mutable fw: io::Writer = nil
-        (fw, err) = w.create_header(h)
+        let (fw, _re_3_1) = w.create_header(h)
+        err = _re_3_1
         if err != nil {
             return err
         }
         if d.is_dir() {
             return nil
         }
-        let mutable f: fs::File = nil
-        (f, err) = fsys.open(name)
+        let (f, _re_4_1) = fsys.open(name)
+        err = _re_4_1
         if err != nil {
             return err
         }

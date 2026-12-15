@@ -54,7 +54,7 @@ export function test_regress(mutable t: &testing::T) {
                         let mutable x: any = nil
                         when mt.in(0).kind() is {
                             reflect::INT => {
-                                if m.name == "Perm" {
+                                if m.name == "perm" {
                                     x = perm_sizes[repeat % perm_sizes.length()]
                                     break
                                 }
@@ -77,7 +77,7 @@ export function test_regress(mutable t: &testing::T) {
                                 x = int64s[repeat % int64s.length()]
                             }
                             reflect::SLICE => {
-                                if m.name == "Read" {
+                                if m.name == "read" {
                                     let n = read_buffer_sizes[repeat % read_buffer_sizes.length()]
                                     x = ([byte])::with_length(n)
                                 }
@@ -91,16 +91,16 @@ export function test_regress(mutable t: &testing::T) {
                     }
                     let mutable out: any = nil
                     out = mv.call(args)[0].interface()
-                    if m.name == "Int" or m.name == "Intn" {
+                    if m.name == "int" or m.name == "intn" {
                         out = assert_as<integer>(out) as int64
                     }
-                    if m.name == "Read" {
+                    if m.name == "read" {
                         out = assert_as<[byte]>(args[0].interface())
                     }
                     if *printgolden {
                         let mutable val: string = ""
                         let big = (1 << 60) as int64
-                        if big as integer as int64 != big and (m.name == "Int" or m.name == "Intn") {
+                        if big as integer as int64 != big and (m.name == "int" or m.name == "intn") {
                             val = "truncated"
                         } else if reflect::type_of(out).kind() == reflect::SLICE {
                             val = fmt::sprintf("%#v", out)
@@ -110,7 +110,7 @@ export function test_regress(mutable t: &testing::T) {
                         fmt::printf("\t%s, // %s(%s)\n", val, m.name, argstr)
                     } else {
                         let mutable want = regress_golden[p]
-                        if m.name == "Int" {
+                        if m.name == "int" {
                             want = (((assert_as<int64>(want) as uint) << 1) >> 1) as integer as int64
                         }
                         if not reflect::deep_equal(out, want) {
@@ -186,16 +186,19 @@ let regress_golden: [any] = [
     0.37056410998929545 as float, 1.0156889027029008 as float, (-0.5174422210625114) as float,
     (-0.5565834214413804) as float, 0.778320596648391 as float, (-1.8970718197702225) as float,
     0.5229525761688676 as float, (-1.5515595563231523) as float, 0.0182029289376123 as float,
-    (-0.6820951356608795) as float, (-0.5987943422687668) as float, nil as [integer],
-    ([integer]) { 0 }, ([integer]) { 0, 4, 1, 3, 2 }, ([integer]) { 3, 1, 0, 4, 7, 5, 2, 6 },
-    ([integer]) { 5, 0, 3, 6, 7, 4, 2, 1, 8 }, ([integer]) { 4, 5, 0, 2, 6, 9, 3, 1, 8, 7 },
-    ([integer]) { 14, 2, 0, 8, 3, 5, 13, 12, 1, 4, 6, 7, 11, 9, 15, 10 }, nil as [integer],
-    ([integer]) { 0 }, ([integer]) { 3, 0, 1, 2, 4 }, ([integer]) { 5, 1, 2, 0, 4, 7, 3, 6 },
-    ([integer]) { 4, 0, 6, 8, 1, 5, 2, 7, 3 }, ([integer]) { 8, 6, 1, 7, 5, 4, 3, 2, 9, 0 },
-    ([integer]) { 0, 3, 13, 2, 15, 4, 10, 1, 8, 14, 7, 6, 12, 9, 5, 11 }, nil as [integer],
-    ([integer]) { 0 }, ([integer]) { 0, 4, 2, 1, 3 }, ([integer]) { 2, 1, 7, 0, 6, 3, 4, 5 },
-    ([integer]) { 8, 7, 5, 3, 4, 6, 0, 1, 2 }, ([integer]) { 1, 0, 2, 5, 7, 6, 9, 8, 3, 4 },
-    ([byte]) { 0x1 }, ([byte]) { 0x94, 0xfd, 0xc2, 0xfa, 0x2f, 0xfc, 0xc0 },
+    (-0.6820951356608795) as float, (-0.5987943422687668) as float,
+    ([integer])::with_length(0), ([integer]) { 0 }, ([integer]) { 0, 4, 1, 3, 2 },
+    ([integer]) { 3, 1, 0, 4, 7, 5, 2, 6 }, ([integer]) { 5, 0, 3, 6, 7, 4, 2, 1, 8 },
+    ([integer]) { 4, 5, 0, 2, 6, 9, 3, 1, 8, 7 },
+    ([integer]) { 14, 2, 0, 8, 3, 5, 13, 12, 1, 4, 6, 7, 11, 9, 15, 10 },
+    ([integer])::with_length(0), ([integer]) { 0 }, ([integer]) { 3, 0, 1, 2, 4 },
+    ([integer]) { 5, 1, 2, 0, 4, 7, 3, 6 }, ([integer]) { 4, 0, 6, 8, 1, 5, 2, 7, 3 },
+    ([integer]) { 8, 6, 1, 7, 5, 4, 3, 2, 9, 0 },
+    ([integer]) { 0, 3, 13, 2, 15, 4, 10, 1, 8, 14, 7, 6, 12, 9, 5, 11 },
+    ([integer])::with_length(0), ([integer]) { 0 }, ([integer]) { 0, 4, 2, 1, 3 },
+    ([integer]) { 2, 1, 7, 0, 6, 3, 4, 5 }, ([integer]) { 8, 7, 5, 3, 4, 6, 0, 1, 2 },
+    ([integer]) { 1, 0, 2, 5, 7, 6, 9, 8, 3, 4 }, ([byte]) { 0x1 },
+    ([byte]) { 0x94, 0xfd, 0xc2, 0xfa, 0x2f, 0xfc, 0xc0 },
     ([byte]) { 0x41, 0xd3, 0xff, 0x12, 0x4, 0x5b, 0x73, 0xc8 },
     ([byte]) { 0x6e, 0x4f, 0xf9, 0x5f, 0xf6, 0x62, 0xa5, 0xee, 0xe8 },
     ([byte]) { 0x2a, 0xbd, 0xf4, 0x4a, 0x2d, 0xb, 0x75, 0xfb, 0x18, 0xd }, ([byte]) { 0xaf },

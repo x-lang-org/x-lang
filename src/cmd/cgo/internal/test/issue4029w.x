@@ -8,5 +8,5 @@ module cgotest
 
 import testing
 
-function test4029(t: &testing::T) {
+function test4029_inner(t: &testing::T) {
 }

@@ -262,10 +262,10 @@ export function (mutable ctxt: &Link).number_syms() {
     ctxt.data = ctxt.data.extend(ctxt.seh_syms)
     ctxt.seh_syms = nil
     ctxt.pkg_idx = ({string: int32})::new()
-    ctxt.defs = []
-    ctxt.hashed64defs = []
-    ctxt.hasheddefs = []
-    ctxt.nonpkgdefs = []
+    ctxt.defs = ([&LSym])::with_length(0)
+    ctxt.hashed64defs = ([&LSym])::with_length(0)
+    ctxt.hasheddefs = ([&LSym])::with_length(0)
+    ctxt.nonpkgdefs = ([&LSym])::with_length(0)
     let mutable idx: int32 = 0
     let mutable hashedidx: int32 = 0
     let mutable hashed64idx: int32 = 0

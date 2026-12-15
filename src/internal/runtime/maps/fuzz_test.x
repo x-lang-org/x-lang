@@ -23,7 +23,6 @@ struct FuzzCommand {
     export elem: uint32,
 }
 
-//x:linkname fuzz_command_size internal/runtime/maps.fuzzCommandSize
 // Encoded size of fuzzCommand.
 let fuzz_command_size = binary::size(FuzzCommand {})
 
@@ -61,7 +60,6 @@ function decode(mutable b: [byte]) -> [FuzzCommand] {
     return fc
 }
 
-//x:linkname test_encode_decode internal/runtime/maps.TestEncodeDecode
 export function test_encode_decode(mutable t: &testing::T) {
     let fc: [FuzzCommand] = [FuzzCommand { op: FUZZ_OP_PUT, key: 123, elem: 456 }, FuzzCommand { op: FUZZ_OP_GET, key: 123 }]
     let mutable b = encode(fc)
@@ -76,7 +74,6 @@ export function test_encode_decode(mutable t: &testing::T) {
     }
 }
 
-//x:linkname fuzz_table internal/runtime/maps.FuzzTable
 export function fuzz_table(mutable f: &testing::F) {
     f.add(encode([FuzzCommand { op: FUZZ_OP_PUT, key: 123, elem: 456 }, FuzzCommand { op: FUZZ_OP_DELETE, key: 123 }, FuzzCommand { op: FUZZ_OP_GET, key: 123 }]))
     f.add(encode([
@@ -96,7 +93,7 @@ export function fuzz_table(mutable f: &testing::F) {
         if fc.length() == 0 {
             return
         }
-        let (m, typ) = maps::new_test_map<uint16, uint32>(8)
+        let (mutable m, typ) = maps::new_test_map<uint16, uint32>(8)
         let mutable ref = ({uint16: uint32})::new()
         for c in fc {
             when c.op is {

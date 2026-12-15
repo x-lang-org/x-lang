@@ -36,7 +36,7 @@ export let spectre = flag::string_val("spectre", "", "enable spectre mitigations
 
 export let std = flag::bool_val("std", false, "building standard library")
 
-export let mutable debug_flags: struct { export compress_instructions: integer, export may_more_stack: string, export pc_tab: string }
+export let mutable debug_flags: struct { export compress_instructions: integer `help:"use compressed instructions when possible (if supported by architecture)"`, export may_more_stack: string `help:"call named function before all stack growth checks"`, export pc_tab: string `help:"print named pc-value table\nOne of: pctospadj, pctofile, pctoline, pctoinline, pctopcdata"` }
 
 export let mutable d: MultiFlag
 

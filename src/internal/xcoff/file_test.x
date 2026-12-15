@@ -168,8 +168,8 @@ export function test_open(mutable t: &testing::T) {
             t.errorf("open %s: len(Sections) = %d, want %d", tt.file, fn, tn)
         }
         let tl = tt.needed
-        let mutable fl: [string] = nil
-        (fl, err) = f.imported_libraries()
+        let (fl, _re_0_1) = f.imported_libraries()
+        err = _re_0_1
         if err != nil {
             t.error(err)
         }

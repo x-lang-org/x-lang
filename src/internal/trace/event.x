@@ -285,9 +285,7 @@ export struct EventConfig<T: EventDetails> {
 }
 
 // make_event creates a new trace event from the given configuration.
-export function make_event<T: EventDetails>(c: EventConfig<T>) -> (Event, Error) {
-    let mutable e = Event {}
-    let err: Error = nil
+export function make_event<T: EventDetails>(c: EventConfig<T>) -> (mutable e: Event, mutable err: Error) {
     e = Event { table: &EvTable { pcs: ({uint64: Frame})::new(), sync: Sync_inner { freq: 1 } }, base: BaseEvent { time: c.time }, ctx: SchedCtx { g: c.goroutine, p: c.proc, m: c.thread } }
     defer function() {
         if err != nil or e.base.typ == EV_SYNC {

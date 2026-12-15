@@ -21,8 +21,8 @@ function (mutable c: &UDPConn).read_from_inner(b: [byte], mutable addr: &UDPAddr
         return (0, nil, errors::new("short read reading UDP header"))
     }
     buf = buf[..<m]
-    let mutable h: &UdpHeader = nil
-    (h, buf) = unmarshal_udp_header(buf)
+    let (h, _re_0_1) = unmarshal_udp_header(buf)
+    buf = _re_0_1
     let n = b.copy_from(buf)
     *addr = UDPAddr { ip: h.raddr, port: h.rport as integer }
     return (n, addr, nil)
@@ -38,8 +38,8 @@ function (mutable c: &UDPConn).read_from_addr_port(b: [byte]) -> (integer, netip
         return (0, netip::AddrPort {}, errors::new("short read reading UDP header"))
     }
     buf = buf[..<m]
-    let mutable h: &UdpHeader = nil
-    (h, buf) = unmarshal_udp_header(buf)
+    let (h, _re_1_1) = unmarshal_udp_header(buf)
+    buf = _re_1_1
     let n = b.copy_from(buf)
     let (ip, _) = netip::addr_from_slice(h.raddr)
     let addr = netip::addr_port_from(ip, h.rport)

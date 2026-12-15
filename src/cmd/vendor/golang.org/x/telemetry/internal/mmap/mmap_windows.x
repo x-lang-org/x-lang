@@ -20,13 +20,13 @@ function mmap_file(mutable f: &os::File) -> (&Data, Error) {
     if size == 0 {
         return (&Data { f: f, data: nil, windows: nil }, nil)
     }
-    let mutable h: windows::Handle = 0
-    (h, err) = windows::create_file_mapping(f.fd() as windows::Handle, nil, syscall::PAGE_READWRITE, 0, 0, nil)
+    let (h, _re_0_1) = windows::create_file_mapping(f.fd() as windows::Handle, nil, syscall::PAGE_READWRITE, 0, 0, nil)
+    err = _re_0_1
     if err != nil {
         return (nil, fmt::errorf("CreateFileMapping %s: %w", f.name(), err))
     }
-    let mutable addr: uintptr = 0
-    (addr, err) = windows::map_view_of_file(h, syscall::FILE_MAP_READ | syscall::FILE_MAP_WRITE, 0, 0, 0)
+    let (addr, _re_1_1) = windows::map_view_of_file(h, syscall::FILE_MAP_READ | syscall::FILE_MAP_WRITE, 0, 0, 0)
+    err = _re_1_1
     if err != nil {
         return (nil, fmt::errorf("MapViewOfFile %s: %w", f.name(), err))
     }

@@ -214,7 +214,7 @@ export function test_objects(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let objects = {
+    let objects: {string: ast::ObjKind} = {
         "p": ast::BAD,
         "fmt": ast::BAD,
         "pi": ast::CON,
@@ -376,12 +376,7 @@ export function test_lead_and_line_comments(mutable t: &testing::T) {
 
 // test_issue9979 verifies that empty statements are contained within their enclosing blocks.
 export function test_issue9979(mutable t: &testing::T) {
-    for src in [
-        "package p; func f() {;}", "package p; func f() {L:}", "package p; func f() {L:;}",
-        "package p; func f() {L:\n}", "package p; func f() {L:\n;}", "package p; func f() { ; }",
-        "package p; func f() { L: }", "package p; func f() { L: ; }",
-        "package p; func f() { L: \n}", "package p; func f() { L: \n; }"
-    ] {
+    for src in (([string]) { "package p; func f() {;}", "package p; func f() {L:}", "package p; func f() {L:;}", "package p; func f() {L:\n}", "package p; func f() {L:\n;}", "package p; func f() { ; }", "package p; func f() { L: }", "package p; func f() { L: ; }", "package p; func f() { L: \n}", "package p; func f() { L: \n; }" }) {
         let mutable fset = token::new_file_set()
         let (f, err) = parse_file(fset, "", src, 0)
         if err != nil {
@@ -446,7 +441,7 @@ export function test_file_start_end_pos(mutable t: &testing::T) {
 // expression is parsed as a (blank) *ast.SelectorExpr, not a
 // *ast.BadExpr.
 export function test_incomplete_selection(mutable t: &testing::T) {
-    for src in ["package p; var _ = fmt.", "package p; var _ = fmt.\ntype X int"] {
+    for src in (([string]) { "package p; var _ = fmt.", "package p; var _ = fmt.\ntype X int" }) {
         let fset = token::new_file_set()
         let (f, err) = parse_file(fset, "", src, 0)
         if err == nil {
@@ -571,7 +566,7 @@ export function test_parse_depth_limit(mutable t: &testing::T) {
         t.skip("test requires significant memory")
     }
     for tt in parse_depth_tests {
-        for size in ["small", "big"] {
+        for size in (([string]) { "small", "big" }) {
             t.run(tt.name + "/" + size, function(mutable t: &testing::T) {
                 let mutable n = MAX_NEST_LEV + 1
                 if tt.parse_multiplier > 0 {
@@ -610,7 +605,7 @@ export function test_scope_depth_limit(mutable t: &testing::T) {
         if not tt.scope {
             continue
         }
-        for size in ["small", "big"] {
+        for size in (([string]) { "small", "big" }) {
             t.run(tt.name + "/" + size, function(mutable t: &testing::T) {
                 let mutable n = MAX_SCOPE_DEPTH + 1
                 if tt.scope_multiplier > 0 {
@@ -733,7 +728,7 @@ export function test_parse_type_params_as_paren_expr(mutable t: &testing::T) {
 
 // test_empty_file_has_valid_start_end is a regression test for #70162.
 export function test_empty_file_has_valid_start_end(mutable t: &testing::T) {
-    for test in [struct { src: string, want: string } { src: "", want: "0 1 1" }, struct { src: string, want: string } { src: "package ", want: "0 1 9" }, struct { src: string, want: string } { src: "package p", want: "1 1 10" }, struct { src: string, want: string } { src: "type T int", want: "0 1 11" }] {
+    for test in (([struct { src: string, want: string }]) { struct { src: string, want: string } { src: "", want: "0 1 1" }, struct { src: string, want: string } { src: "package ", want: "0 1 9" }, struct { src: string, want: string } { src: "package p", want: "1 1 10" }, struct { src: string, want: string } { src: "type T int", want: "0 1 11" } }) {
         let fset = token::new_file_set()
         let (mutable f, _) = parse_file(fset, "a.go", test.src, 0)
         let got = fmt::sprintf("%d %d %d", f.pos(), f.file_start, f.file_end)

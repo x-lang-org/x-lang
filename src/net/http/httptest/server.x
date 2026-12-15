@@ -262,8 +262,8 @@ export function (mutable s: &Server).start() {
 
 function (mutable s: &Server).init_tls() -> (&tls::Config, Error) {
     let mutable err: Error = nil
-    let mutable cert = tls::Certificate {}
-    (cert, err) = tls::x509_key_pair(testcert::localhost_cert, testcert::localhost_key)
+    let (cert, _re_0_1) = tls::x509_key_pair(testcert::localhost_cert, testcert::localhost_key)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }

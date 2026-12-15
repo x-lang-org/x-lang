@@ -38,9 +38,8 @@ export function fuzz_decode(mutable f: &testing::F) {
         if cfg.width * cfg.height > 1e6 {
             return
         }
-        let mutable img: image::Image = nil
-        let mutable typ: string = ""
-        (img, typ, err) = image::decode(bytes::new_reader(b))
+        let (img, typ, _re_0_2) = image::decode(bytes::new_reader(b))
+        err = _re_0_2
         if err != nil or typ != "png" {
             return
         }

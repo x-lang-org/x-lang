@@ -40,7 +40,7 @@ export struct Pinner {
 // It's safe to call Pin on non-Go pointers, in which case Pin will do nothing.
 export function (mutable p: &Pinner).pin(mutable pointer: any) {
     if p.pinner == nil {
-        let mp = acquirem()
+        let mp = acquirem_inner()
         {
             let mutable pp = mp.p.ptr()
             if pp != nil {
@@ -48,7 +48,7 @@ export function (mutable p: &Pinner).pin(mutable pointer: any) {
                 pp.pinner_cache = nil
             }
         }
-        releasem(mp)
+        releasem_inner(mp)
         if p.pinner == nil {
             p.pinner = &Pinner_inner {}
             p.pinner.refs = p.pinner.ref_store[..<0]
@@ -70,7 +70,7 @@ export function (mutable p: &Pinner).pin(mutable pointer: any) {
 // It's safe and encouraged to reuse a Pinner after calling Unpin.
 export function (mutable p: &Pinner).unpin() {
     p.pinner.unpin()
-    let mp = acquirem()
+    let mp = acquirem_inner()
     {
         let mutable pp = mp.p.ptr()
         if pp != nil and pp.pinner_cache == nil {
@@ -78,12 +78,12 @@ export function (mutable p: &Pinner).unpin() {
             p.pinner = nil
         }
     }
-    releasem(mp)
+    releasem_inner(mp)
 }
 
 const PINNER_SIZE = 64
 
-const PINNER_REF_STORE_SIZE = (PINNER_SIZE - unsafe::sizeof(nil as [unsafe::Pointer])) / unsafe::sizeof(nil as unsafe::Pointer)
+const PINNER_REF_STORE_SIZE = (PINNER_SIZE - unsafe::sizeof(([unsafe::Pointer])::with_length(0))) / unsafe::sizeof(nil as unsafe::Pointer)
 
 struct Pinner_inner {
     refs: [unsafe::Pointer],
@@ -120,11 +120,11 @@ function pinner_get_ptr(i: &any) -> unsafe::Pointer {
     return e.data
 }
 
-//x:linkname is_pinned runtime.isPinned
-// is_pinned checks if a Go pointer is pinned.
+//x:linkname is_pinned_inner runtime.isPinned
+// is_pinned_inner checks if a Go pointer is pinned.
 // nosplit, because it's called from nosplit code in cgocheck.
 //x:nosplit
-function is_pinned(ptr: unsafe::Pointer) -> boolean {
+function is_pinned_inner(ptr: unsafe::Pointer) -> boolean {
     let mutable span = span_of_heap(ptr as uintptr)
     if span == nil {
         return true
@@ -152,11 +152,11 @@ function set_pinned(ptr: unsafe::Pointer, pin: boolean) -> boolean {
         }
         return false
     }
-    let mp = acquirem()
+    let mp = acquirem_inner()
     span.ensure_swept()
     keep_alive(ptr)
     let obj_index = span.obj_index(ptr as uintptr)
-    lock(&span.speciallock)
+    lock_inner(&span.speciallock)
     let mutable pinner_bits = span.get_pinner_bits()
     if pinner_bits == nil {
         pinner_bits = span.new_pinner_bits()
@@ -191,8 +191,8 @@ function set_pinned(ptr: unsafe::Pointer, pin: boolean) -> boolean {
             throw("runtime.Pinner: object already unpinned")
         }
     }
-    unlock(&span.speciallock)
-    releasem(mp)
+    unlock_inner(&span.speciallock)
+    releasem_inner(mp)
     return true
 }
 
@@ -276,7 +276,7 @@ function (mutable s: &Mspan).refresh_pinner_bits() {
         return
     }
     let mutable has_pins = false
-    let bytes = align_up(s.pinner_bit_size(), 8)
+    let bytes = align_up_inner(s.pinner_bit_size(), 8)
     for x in unsafe::slice((&p.x) as unsafe::Pointer as &uint64, bytes / 8) {
         if x != 0 {
             has_pins = true
@@ -285,7 +285,7 @@ function (mutable s: &Mspan).refresh_pinner_bits() {
     }
     if has_pins {
         let mutable new_pinner_bits = s.new_pinner_bits()
-        memmove((&new_pinner_bits.x) as unsafe::Pointer, (&p.x) as unsafe::Pointer, bytes)
+        memmove_inner((&new_pinner_bits.x) as unsafe::Pointer, (&p.x) as unsafe::Pointer, bytes)
         s.set_pinner_bits(new_pinner_bits)
     } else {
         s.set_pinner_bits(nil)
@@ -298,9 +298,9 @@ function (mutable span: &Mspan).inc_pin_counter(offset: uintptr) {
     let mutable rec: &SpecialPinCounter = nil
     let (mutable ref, exists) = span.special_find_splice_point(offset, KIND_SPECIAL_PIN_COUNTER)
     if not exists {
-        lock(&mheap_.speciallock)
+        lock_inner(&mheap_.speciallock)
         rec = mheap_.special_pin_counter_alloc.alloc() as &SpecialPinCounter
-        unlock(&mheap_.speciallock)
+        unlock_inner(&mheap_.speciallock)
         rec.special.offset = offset
         rec.special.kind = KIND_SPECIAL_PIN_COUNTER
         rec.special.next = *ref
@@ -326,9 +326,9 @@ function (mutable span: &Mspan).dec_pin_counter(offset: uintptr) -> boolean {
         if span.specials == nil {
             span_has_no_specials(span)
         }
-        lock(&mheap_.speciallock)
+        lock_inner(&mheap_.speciallock)
         mheap_.special_pin_counter_alloc.free(counter as unsafe::Pointer)
-        unlock(&mheap_.speciallock)
+        unlock_inner(&mheap_.speciallock)
         return false
     }
     return true

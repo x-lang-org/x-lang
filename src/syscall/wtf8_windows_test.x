@@ -25,14 +25,14 @@ let wtf8tests: [struct { str: string, wstr: [uint16] }] = [
     struct { str: string, wstr: [uint16] } { str: "\xEF\xBF\xBF", wstr: [0xFFFF] },
     struct { str: string, wstr: [uint16] } { str: "\xED\xA0\x80", wstr: [0xD800] },
     struct { str: string, wstr: [uint16] } { str: "\xED\xA0\x80\xED\xA0\x80", wstr: [0xD800, 0xD800] },
-    struct { str: string, wstr: [uint16] } { str: [0xED, 0xA0, 0x80, 0xA] as string, wstr: [0xD800, 0xA] },
-    struct { str: string, wstr: [uint16] } { str: [0xED, 0xA0, 0x80, 0xF0, 0x9D, 0x8C, 0x86, 0xED, 0xA0, 0x80] as string, wstr: [0xD800, 0xD834, 0xDF06, 0xD800] },
+    struct { str: string, wstr: [uint16] } { str: ([byte]) { 0xED, 0xA0, 0x80, 0xA } as string, wstr: [0xD800, 0xA] },
+    struct { str: string, wstr: [uint16] } { str: ([byte]) { 0xED, 0xA0, 0x80, 0xF0, 0x9D, 0x8C, 0x86, 0xED, 0xA0, 0x80 } as string, wstr: [0xD800, 0xD834, 0xDF06, 0xD800] },
     struct { str: string, wstr: [uint16] } { str: "\xED\xA6\xAF", wstr: [0xD9AF] },
     struct { str: string, wstr: [uint16] } { str: "\xED\xAF\xBF", wstr: [0xDBFF] },
     struct { str: string, wstr: [uint16] } { str: "\xED\xB0\x80", wstr: [0xDC00] },
     struct { str: string, wstr: [uint16] } { str: "\xED\xB0\x80\xED\xB0\x80", wstr: [0xDC00, 0xDC00] },
-    struct { str: string, wstr: [uint16] } { str: [0xED, 0xB0, 0x80, 0xA] as string, wstr: [0xDC00, 0xA] },
-    struct { str: string, wstr: [uint16] } { str: [0xED, 0xB0, 0x80, 0xF0, 0x9D, 0x8C, 0x86, 0xED, 0xB0, 0x80] as string, wstr: [0xDC00, 0xD834, 0xDF06, 0xDC00] },
+    struct { str: string, wstr: [uint16] } { str: ([byte]) { 0xED, 0xB0, 0x80, 0xA } as string, wstr: [0xDC00, 0xA] },
+    struct { str: string, wstr: [uint16] } { str: ([byte]) { 0xED, 0xB0, 0x80, 0xF0, 0x9D, 0x8C, 0x86, 0xED, 0xB0, 0x80 } as string, wstr: [0xDC00, 0xD834, 0xDF06, 0xDC00] },
     struct { str: string, wstr: [uint16] } { str: "\xED\xBB\xAE", wstr: [0xDEEE] },
     struct { str: string, wstr: [uint16] } { str: "\xED\xBF\xBF", wstr: [0xDFFF] },
     struct { str: string, wstr: [uint16] } { str: "\xF0\x90\x80\x80", wstr: [0xD800, 0xDC00] },
@@ -40,7 +40,6 @@ let wtf8tests: [struct { str: string, wstr: [uint16] }] = [
     struct { str: string, wstr: [uint16] } { str: "\xF4\x8F\xBF\xBF", wstr: [0xDBFF, 0xDFFF] }
 ]
 
-//x:linkname test_wtf16_rountrip syscall.TestWTF16Rountrip
 export function test_wtf16_rountrip(mutable t: &testing::T) {
     for tt in wtf8tests {
         t.run(fmt::sprintf("%X", tt.str), function(mutable t: &testing::T) {
@@ -53,7 +52,6 @@ export function test_wtf16_rountrip(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_wtf16_golden syscall.TestWTF16Golden
 export function test_wtf16_golden(mutable t: &testing::T) {
     for tt in wtf8tests {
         t.run(fmt::sprintf("%X", tt.str), function(mutable t: &testing::T) {
@@ -65,7 +63,6 @@ export function test_wtf16_golden(mutable t: &testing::T) {
     }
 }
 
-//x:linkname fuzz_encode_wtf16 syscall.FuzzEncodeWTF16
 export function fuzz_encode_wtf16(mutable f: &testing::F) {
     for tt in wtf8tests {
         f.add(tt.str)
@@ -82,7 +79,6 @@ export function fuzz_encode_wtf16(mutable f: &testing::F) {
     })
 }
 
-//x:linkname fuzz_decode_wtf16 syscall.FuzzDecodeWTF16
 export function fuzz_decode_wtf16(mutable f: &testing::F) {
     for tt in wtf8tests {
         let b = unsafe::slice(unsafe::slice_data(tt.wstr) as unsafe::Pointer as &uint8, tt.wstr.length() * 2)

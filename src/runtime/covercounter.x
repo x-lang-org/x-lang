@@ -10,7 +10,7 @@ import unsafe
 
 //x:linkname coverage_get_cov_counter_list internal/coverage/cfile.getCovCounterList
 function coverage_get_cov_counter_list() -> [rtcov::CovCounterBlob] {
-    let mutable res: [rtcov::CovCounterBlob] = []
+    let mutable res = ([rtcov::CovCounterBlob])::with_length(0)
     let u32sz = unsafe::sizeof(0 as uint32)
     {
         let mutable datap = &firstmoduledata

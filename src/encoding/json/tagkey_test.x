@@ -9,43 +9,43 @@ module json
 import testing
 
 struct BasicLatin2xTag {
-    export v: string,
+    export v: string `json:"$%-/"`,
 }
 
 struct BasicLatin3xTag {
-    export v: string,
+    export v: string `json:"0123456789"`,
 }
 
 struct BasicLatin4xTag {
-    export v: string,
+    export v: string `json:"ABCDEFGHIJKLMO"`,
 }
 
 struct BasicLatin5xTag {
-    export v: string,
+    export v: string `json:"PQRSTUVWXYZ_"`,
 }
 
 struct BasicLatin6xTag {
-    export v: string,
+    export v: string `json:"abcdefghijklmno"`,
 }
 
 struct BasicLatin7xTag {
-    export v: string,
+    export v: string `json:"pqrstuvwxyz"`,
 }
 
 struct MiscPlaneTag {
-    export v: string,
+    export v: string `json:"色は匂へど"`,
 }
 
 struct PercentSlashTag {
-    export v: string,
+    export v: string `json:"text/html%"`,
 }
 
 struct PunctuationTag {
-    export v: string,
+    export v: string `json:"!#$%&()*+-./:;<=>?@[]^_{|}~ "`,
 }
 
 struct DashTag {
-    export v: string,
+    export v: string `json:"-,"`,
 }
 
 struct EmptyTag {
@@ -53,23 +53,23 @@ struct EmptyTag {
 }
 
 struct MisnamedTag {
-    export x: string,
+    export x: string `jsom:"Misnamed"`,
 }
 
 struct BadFormatTag {
-    export y: string,
+    export y: string `:"BadFormat"`,
 }
 
 struct BadCodeTag {
-    export z: string,
+    export z: string `json:" !\"#&'()*+,."`,
 }
 
 struct SpaceTag {
-    export q: string,
+    export q: string `json:"With space"`,
 }
 
 struct UnicodeTag {
-    export w: string,
+    export w: string `json:"Ελλάδα"`,
 }
 
 export function test_struct_tag_object_key(mutable t: &testing::T) {

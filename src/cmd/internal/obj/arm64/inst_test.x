@@ -88,8 +88,8 @@ export function fuzz_logical_imm_arr_encoding(mutable f: &testing::F) {
             return
         }
         let imm13 = encoded >> 5
-        let mutable decoded: uint64 = 0
-        (decoded, ok) = decode_logical_imm_arr_encoding(imm13, arr)
+        let (decoded, _re_0_1) = decode_logical_imm_arr_encoding(imm13, arr)
+        ok = _re_0_1
         if not ok {
             t.errorf("Failed to decode imm13=0x%x arr=%d", imm13, arr)
             return

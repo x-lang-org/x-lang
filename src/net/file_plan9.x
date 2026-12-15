@@ -20,8 +20,8 @@ function (mutable fd: &NetFD).status(ln: integer) -> (string, Error) {
     }
     defer status.close()
     let buf = ([byte])::with_length(ln)
-    let mutable n: integer = 0
-    (n, err) = io::read_full(status, buf[..])
+    let (n, _re_0_1) = io::read_full(status, buf[..])
+    err = _re_0_1
     if err != nil {
         return ("", err)
     }
@@ -36,8 +36,8 @@ function new_file_fd(mutable f: &os::File) -> (&NetFD, Error) {
             syscall::close(fd)
         }
     }
-    let mutable path: string = ""
-    (path, err) = syscall::fd2path(f.fd() as integer)
+    let (path, _re_1_1) = syscall::fd2path(f.fd() as integer)
+    err = _re_1_1
     if err != nil {
         return (nil, os::new_syscall_error("fd2path", err))
     }
@@ -60,8 +60,8 @@ function new_file_fd(mutable f: &os::File) -> (&NetFD, Error) {
                 ctl = os::new_file(fd as uintptr, dir + "/" + file)
                 ctl.seek(0, io::SEEK_START)
                 let buf: [byte; 16] = ([byte; 16])::zero()
-                let mutable n: integer = 0
-                (n, err) = ctl.read(buf[..])
+                let (n, _re_2_1) = ctl.read(buf[..])
+                err = _re_2_1
                 if err != nil {
                     return (nil, err)
                 }
@@ -81,8 +81,8 @@ function new_file_fd(mutable f: &os::File) -> (&NetFD, Error) {
         }
     }
     let dir = netdir + "/" + comp[1] + "/" + name
-    let mutable laddr: Addr = nil
-    (laddr, err) = read_plan9_addr(comp[1], dir + "/local")
+    let (laddr, _re_3_1) = read_plan9_addr(comp[1], dir + "/local")
+    err = _re_3_1
     if err != nil {
         return (nil, err)
     }
@@ -124,8 +124,8 @@ function file_listener_inner(f: &os::File) -> (Listener, Error) {
             return (nil, syscall::eplan9)
         }
     }
-    let mutable s: string = ""
-    (s, err) = fd.status("Listen".length())
+    let (s, _re_4_1) = fd.status("Listen".length())
+    err = _re_4_1
     if err != nil {
         return (nil, err)
     }

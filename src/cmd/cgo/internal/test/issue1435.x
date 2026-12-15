@@ -65,7 +65,7 @@ function compare_status(filter: string, expect: string) -> Error {
     return nil
 }
 
-// test1435 test 9 glibc implemented setuid/gid syscall functions are
+// test1435_inner test 9 glibc implemented setuid/gid syscall functions are
 // mapped.  This test is a slightly more expansive test than that of
 // src/syscall/syscall_linux_test.go:TestSetuidEtc() insofar as it
 // launches concurrent threads from C code via CGo and validates that
@@ -73,7 +73,7 @@ function compare_status(filter: string, expect: string) -> Error {
 // Go functionality being tested here, the syscall_linux_test version
 // is considered authoritative, but non-trivial improvements to that
 // should be mirrored here.
-function test1435(mutable t: &testing::T) {
+function test1435_inner(mutable t: &testing::T) {
     if syscall::getuid() != 0 {
         t.skip("skipping root only test")
     }

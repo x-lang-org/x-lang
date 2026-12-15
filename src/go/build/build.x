@@ -46,7 +46,7 @@ export struct Context {
     export tool_tags: [string],
     export release_tags: [string],
     export install_suffix: string,
-    export join_path: ([string]) -> string,
+    export join_path: ([string]...) -> string,
     export split_path_list: (string) -> [string],
     export is_abs_path: (string) -> boolean,
     export is_dir: (string) -> boolean,
@@ -291,7 +291,7 @@ function default_context() -> Context {
     c.gopath = env_or("GOPATH", default_gopath())
     c.compiler = runtime::COMPILER
     c.tool_tags = c.tool_tags.extend(buildcfg::tool_tags)
-    default_tool_tags = (nil as [string]).extend(c.tool_tags)
+    default_tool_tags = ([string])::with_length(0).extend(c.tool_tags)
     {
         let mutable i = 1
         while i <= goversion::VERSION {
@@ -299,7 +299,7 @@ function default_context() -> Context {
             i += 1
         }
     }
-    default_release_tags = (nil as [string]).extend(c.release_tags)
+    default_release_tags = ([string])::with_length(0).extend(c.release_tags)
     let mutable env = os::getenv("CGO_ENABLED")
     if env == "" {
         env = buildcfg::DEFAULT_CGO_ENABLED
@@ -1136,8 +1136,8 @@ function has_go_files(mutable ctxt: &Context, dir: string) -> boolean {
 //x:linkname find_import_comment go/build.findImportComment
 function find_import_comment(mutable data: [byte]) -> (string, integer) {
     let mutable line: integer = 0
-    let mutable word: [byte] = nil
-    (word, data) = parse_word(data)
+    let (mutable word, _re_0_1) = parse_word(data)
+    data = _re_0_1
     if word as string != "package" {
         return ("", 0)
     }
@@ -1162,8 +1162,8 @@ function find_import_comment(mutable data: [byte]) -> (string, integer) {
         }
     }
     comment = bytes::trim_space(comment)
-    let mutable arg: [byte] = nil
-    (word, arg) = parse_word(comment)
+    let (_re_1_0, arg) = parse_word(comment)
+    word = _re_1_0
     if word as string != "import" {
         return ("", 0)
     }
@@ -1247,8 +1247,8 @@ function parse_word(mutable data: [byte]) -> ([byte], [byte]) {
 // read some or all of the file's content.
 export function (mutable ctxt: &Context).match_file(dir: string, name: string) -> (boolean, Error) {
     let mutable err: Error = nil
-    let mutable info: &FileInfo = nil
-    (info, err) = ctxt.match_file_inner(dir, name, nil, nil, nil)
+    let (info, _re_2_1) = ctxt.match_file_inner(dir, name, nil, nil, nil)
+    err = _re_2_1
     return (info != nil, err)
 }
 
@@ -1324,9 +1324,8 @@ function (mutable ctxt: &Context).match_file_inner(dir: string, name: string, al
     if err != nil {
         return (info, fmt::errorf("read %s: %v", info.name, err))
     }
-    let mutable ok: boolean = false
-    let mutable saw_binary_only: boolean = false
-    (ok, saw_binary_only, err) = ctxt.should_build(info.header, all_tags)
+    let (ok, saw_binary_only, _re_3_2) = ctxt.should_build(info.header, all_tags)
+    err = _re_3_2
     if err != nil {
         return (nil, fmt::errorf("%s: %v", name, err))
     }
@@ -1413,9 +1412,9 @@ let x_binary_only_comment = "//x:binary-only-package" as [byte]
 function (mutable ctxt: &Context).should_build(mutable content: [byte], all_tags: {string: boolean}) -> (boolean, boolean, Error) {
     let mutable should_build: boolean = false
     let mutable err: Error = nil
-    let mutable go_build: [byte] = nil
-    let mutable saw_binary_only: boolean = false
-    (content, go_build, saw_binary_only, err) = parse_file_header(content)
+    let (_re_4_0, go_build, saw_binary_only, _re_5_3) = parse_file_header(content)
+    content = _re_4_0
+    err = _re_5_3
     if err != nil {
         return (false, false, err)
     }

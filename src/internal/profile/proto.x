@@ -74,7 +74,7 @@ function encode_uint64s(b: &Buffer, tag: integer, x: [uint64]) {
         encode_length(b, tag, n2 - n1)
         let n3 = b.data.length()
         b.tmp[..].copy_from(b.data[n2..<n3])
-        b.data[n1 + n3 - n2..].copy_from(b.data[n1..<n2])
+        b.data[n1 + (n3 - n2)..].copy_from(b.data[n1..<n2])
         b.data[n1..].copy_from(b.tmp[..<n3 - n2])
         return
     }
@@ -112,7 +112,7 @@ function encode_int64s(b: &Buffer, tag: integer, x: [int64]) {
         encode_length(b, tag, n2 - n1)
         let n3 = b.data.length()
         b.tmp[..].copy_from(b.data[n2..<n3])
-        b.data[n1 + n3 - n2..].copy_from(b.data[n1..<n2])
+        b.data[n1 + (n3 - n2)..].copy_from(b.data[n1..<n2])
         b.data[n1..].copy_from(b.tmp[..<n3 - n2])
         return
     }
@@ -154,7 +154,7 @@ function encode_message(b: &Buffer, tag: integer, m: Message) {
     encode_length(b, tag, n2 - n1)
     let n3 = b.data.length()
     b.tmp[..].copy_from(b.data[n2..<n3])
-    b.data[n1 + n3 - n2..].copy_from(b.data[n1..<n2])
+    b.data[n1 + (n3 - n2)..].copy_from(b.data[n1..<n2])
     b.data[n1..].copy_from(b.tmp[..<n3 - n2])
 }
 
@@ -205,9 +205,8 @@ function decode_varint(data: [byte]) -> (uint64, [byte], Error) {
 }
 
 function decode_field(mutable b: &Buffer, mutable data: [byte]) -> ([byte], Error) {
-    let mutable x: uint64 = 0
-    let mutable err: Error = nil
-    (x, data, err) = decode_varint(data)
+    let (x, _re_0_1, mutable err) = decode_varint(data)
+    data = _re_0_1
     if err != nil {
         return (nil, err)
     }

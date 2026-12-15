@@ -10,6 +10,7 @@ import internal.testenv
 import strings
 import testing
 import cmd.compile.internal.types2 as .
+import cmd.compile.internal.types2 as types2_pkg
 
 export function test_is_alias(mutable t: &testing::T) {
     let check = function(mutable obj: &TypeName, want: boolean) {
@@ -34,18 +35,7 @@ export function test_is_alias(mutable t: &testing::T) {
     let n1 = new_named(t1, &Struct {}, nil)
     let t5 = new_type_name(nopos, pkg, "t5", nil)
     new_type_param(t5, nil)
-    for test in [
-        struct { name: &types2::TypeName, alias: boolean } { name: new_type_name(nopos, nil, "t0", nil), alias: false },
-        struct { name: &types2::TypeName, alias: boolean } { name: new_type_name(nopos, pkg, "t0", nil), alias: false },
-        struct { name: &types2::TypeName, alias: boolean } { name: t1, alias: false },
-        struct { name: &types2::TypeName, alias: boolean } { name: new_type_name(nopos, nil, "t2", new_interface_type(nil, nil)), alias: true },
-        struct { name: &types2::TypeName, alias: boolean } { name: new_type_name(nopos, pkg, "t3", n1), alias: true },
-        struct { name: &types2::TypeName, alias: boolean } { name: new_type_name(nopos, nil, "t4", typ[INT32]), alias: true },
-        struct { name: &types2::TypeName, alias: boolean } { name: new_type_name(nopos, nil, "int32", typ[INT32]), alias: false },
-        struct { name: &types2::TypeName, alias: boolean } { name: new_type_name(nopos, pkg, "int32", typ[INT32]), alias: true },
-        struct { name: &types2::TypeName, alias: boolean } { name: new_type_name(nopos, nil, "rune", typ[RUNE]), alias: true },
-        struct { name: &types2::TypeName, alias: boolean } { name: t5, alias: false }
-    ] {
+    for test in (([struct { name: &TypeName, alias: boolean }]) { struct { name: &types2_pkg::TypeName, alias: boolean } { name: new_type_name(nopos, nil, "t0", nil), alias: false }, struct { name: &types2_pkg::TypeName, alias: boolean } { name: new_type_name(nopos, pkg, "t0", nil), alias: false }, struct { name: &types2_pkg::TypeName, alias: boolean } { name: t1, alias: false }, struct { name: &types2_pkg::TypeName, alias: boolean } { name: new_type_name(nopos, nil, "t2", new_interface_type(nil, nil)), alias: true }, struct { name: &types2_pkg::TypeName, alias: boolean } { name: new_type_name(nopos, pkg, "t3", n1), alias: true }, struct { name: &types2_pkg::TypeName, alias: boolean } { name: new_type_name(nopos, nil, "t4", typ[INT32]), alias: true }, struct { name: &types2_pkg::TypeName, alias: boolean } { name: new_type_name(nopos, nil, "int32", typ[INT32]), alias: false }, struct { name: &types2_pkg::TypeName, alias: boolean } { name: new_type_name(nopos, pkg, "int32", typ[INT32]), alias: true }, struct { name: &types2_pkg::TypeName, alias: boolean } { name: new_type_name(nopos, nil, "rune", typ[RUNE]), alias: true }, struct { name: &types2_pkg::TypeName, alias: boolean } { name: t5, alias: false } }) {
         check(test.name, test.alias)
     }
 }

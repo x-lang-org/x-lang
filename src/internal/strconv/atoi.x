@@ -206,7 +206,7 @@ export function parse_int(mutable s: string, base: integer, mutable bit_size: in
 export function atoi(mutable s: string) -> (integer, Error) {
     const FN_ATOI = "Atoi"
     let s_len = s.length()
-    if (INT_SIZE_inner == 32 and 0 < s_len and s_len < 10) or (INT_SIZE_inner == 64 and 0 < s_len and s_len < 19) {
+    if (INT_SIZE_inner == 32 and (0 < s_len and s_len < 10)) or (INT_SIZE_inner == 64 and (0 < s_len and s_len < 19)) {
         let s0 = s
         if s[0] == '-' or s[0] == '+' {
             s = s[1..]

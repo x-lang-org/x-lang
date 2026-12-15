@@ -12,8 +12,8 @@ import unsafe as _
 //x:linkname platform_zone_sources time.platformZoneSources
 let mutable platform_zone_sources: [string]
 
-//x:linkname goroot_zone_source time.gorootZoneSource
-function goroot_zone_source(goroot: string) -> (string, boolean) {
+//x:linkname goroot_zone_source_inner time.gorootZoneSource
+function goroot_zone_source_inner(goroot: string) -> (string, boolean) {
     let mutable roots: [string] = nil
     if goroot != "" {
         roots = roots.appending(goroot + "/lib/time")

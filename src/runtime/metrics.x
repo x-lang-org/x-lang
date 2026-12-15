@@ -37,14 +37,14 @@ struct MetricData {
 //x:linkname metrics_lock runtime.metricsLock
 function metrics_lock() {
     semacquire1(&metrics_sema, true, 0, 0, WAIT_REASON_SEMACQUIRE)
-    if RACEENABLED {
+    if RACEENABLED_inner {
         raceacquire((&metrics_sema) as unsafe::Pointer)
     }
 }
 
 //x:linkname metrics_unlock runtime.metricsUnlock
 function metrics_unlock() {
-    if RACEENABLED {
+    if RACEENABLED_inner {
         racerelease((&metrics_sema) as unsafe::Pointer)
     }
     semrelease(&metrics_sema)
@@ -67,7 +67,7 @@ function init_metrics() {
         }
     }
     size_class_buckets = size_class_buckets.appending(float64_inf())
-    time_hist_buckets = time_histogram_metrics_buckets()
+    time_hist_buckets = time_histogram_metrics_buckets_inner()
     metrics = {
         "/cgo/go-to-c-calls:calls": MetricData { compute: function(_: &StatAggregate, mutable out: &MetricValue) {
             out.kind = METRIC_KIND_UINT64
@@ -501,12 +501,12 @@ function (mutable a: &SysStatsAggregate).compute() {
     a.gc_cycles_done = memstats.numgc as uint64
     a.gc_cycles_forced = memstats.numforcedgc as uint64
     systemstack(function() {
-        lock(&mheap_.lock)
+        lock_inner(&mheap_.lock)
         a.m_span_sys = memstats.mspan_sys.load()
         a.m_span_in_use = mheap_.spanalloc.inuse as uint64
         a.m_cache_sys = memstats.mcache_sys.load()
         a.m_cache_in_use = mheap_.cachealloc.inuse as uint64
-        unlock(&mheap_.lock)
+        unlock_inner(&mheap_.lock)
     })
 }
 
@@ -575,7 +575,7 @@ struct SchedStatsAggregate {
 
 // SchedStatsAggregate.compute populates the schedStatsAggregate with values from the runtime.
 function (mutable a: &SchedStatsAggregate).compute() {
-    lock(&sched.lock)
+    lock_inner(&sched.lock)
     a.threads = (mcount() as uint64) - (extra_m_in_use.load() as uint64) - (extra_m_length.load() as uint64)
     a.g_created += sched.goroutines_created.load()
     for p in allp {
@@ -624,7 +624,7 @@ function (mutable a: &SchedStatsAggregate).compute() {
     } else {
         a.g_waiting = a.g_total - (a.g_running + a.g_runnable + a.g_non_go)
     }
-    unlock(&sched.lock)
+    unlock_inner(&sched.lock)
 }
 
 //x:linkname ns_to_sec runtime.nsToSec

@@ -230,8 +230,8 @@ export function (mutable j: &KnownEKUs).unmarshal_json(value: [byte]) -> Error {
 
 // The top-level testcase container.
 export struct Limbo {
-    export testcases: [Testcase],
-    export version: integer,
+    export testcases: [Testcase] `json:"testcases"`,
+    export version: integer `json:"version"`,
 }
 
 // Limbo.unmarshal_json implements json.Unmarshaler.
@@ -305,8 +305,8 @@ export function (mutable j: &PeerKind).unmarshal_json(value: [byte]) -> Error {
 
 // Represents a peer (i.e., end entity) certificate's name (Subject or SAN).
 export struct PeerName {
-    export kind: PeerKind,
-    export value: string,
+    export kind: PeerKind `json:"kind"`,
+    export value: string `json:"value"`,
 }
 
 // PeerName.unmarshal_json implements json.Unmarshaler.
@@ -440,31 +440,31 @@ export function (mutable j: &SignatureAlgorithm).unmarshal_json(value: [byte]) -
 
 // Represents an individual Limbo testcase.
 export struct Testcase {
-    export conflicts_with: [string],
-    export crls: [string],
-    export description: string,
-    export expected_peer_name: &TestcaseExpectedPeerName,
-    export expected_peer_names: [PeerName],
-    export expected_result: ExpectedResult,
-    export extended_key_usage: [KnownEKUs],
-    export features: [Feature],
-    export id: string,
-    export importance: Importance,
-    export key_usage: [KeyUsage],
-    export max_chain_depth: any,
-    export peer_certificate: string,
-    export peer_certificate_key: any,
-    export signature_algorithms: [SignatureAlgorithm],
-    export trusted_certs: [string],
-    export untrusted_intermediates: [string],
-    export validation_kind: ValidationKind,
-    export validation_time: any,
+    export conflicts_with: [string] `json:"conflicts_with,omitempty,omitzero"`,
+    export crls: [string] `json:"crls,omitempty,omitzero"`,
+    export description: string `json:"description"`,
+    export expected_peer_name: &TestcaseExpectedPeerName `json:"expected_peer_name,omitempty,omitzero"`,
+    export expected_peer_names: [PeerName] `json:"expected_peer_names"`,
+    export expected_result: ExpectedResult `json:"expected_result"`,
+    export extended_key_usage: [KnownEKUs] `json:"extended_key_usage"`,
+    export features: [Feature] `json:"features,omitempty,omitzero"`,
+    export id: string `json:"id"`,
+    export importance: Importance `json:"importance,omitempty,omitzero"`,
+    export key_usage: [KeyUsage] `json:"key_usage"`,
+    export max_chain_depth: any `json:"max_chain_depth,omitempty,omitzero"`,
+    export peer_certificate: string `json:"peer_certificate"`,
+    export peer_certificate_key: any `json:"peer_certificate_key,omitempty,omitzero"`,
+    export signature_algorithms: [SignatureAlgorithm] `json:"signature_algorithms"`,
+    export trusted_certs: [string] `json:"trusted_certs"`,
+    export untrusted_intermediates: [string] `json:"untrusted_intermediates"`,
+    export validation_kind: ValidationKind `json:"validation_kind"`,
+    export validation_time: any `json:"validation_time,omitempty,omitzero"`,
 }
 
 // For server (i.e. client-side) validation: the expected peer name, if any
 export struct TestcaseExpectedPeerName {
-    export kind: PeerKind,
-    export value: string,
+    export kind: PeerKind `json:"kind"`,
+    export value: string `json:"value"`,
 }
 
 // TestcaseExpectedPeerName.unmarshal_json implements json.Unmarshaler.
@@ -591,19 +591,19 @@ export function (mutable j: &Testcase).unmarshal_json(value: [byte]) -> Error {
     {
         let (v, ok) = raw["conflicts_with"]
         if not ok or v == nil {
-            plain.conflicts_with = []
+            plain.conflicts_with = ([string])::with_length(0)
         }
     }
     {
         let (v, ok) = raw["crls"]
         if not ok or v == nil {
-            plain.crls = []
+            plain.crls = ([string])::with_length(0)
         }
     }
     {
         let (v, ok) = raw["features"]
         if not ok or v == nil {
-            plain.features = []
+            plain.features = ([Feature])::with_length(0)
         }
     }
     {

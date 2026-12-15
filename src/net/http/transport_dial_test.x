@@ -377,7 +377,7 @@ function new_transport_dial_tester(mutable t: &testing::T, mode: TestMode, opts:
         w.write_header(200)
         http::new_response_controller(w).flush()
         io::read_all(r.body)
-    } as http::HandlerFunc, [opt_fake_net, function(mutable tr: &http::Transport) {
+    } as http::HandlerFunc, ([any]) { opt_fake_net, function(mutable tr: &http::Transport) {
         tr.dial_context = function(ctx: context::Context, network: string, addr: string) -> (net::Conn, Error) {
             return dial_context(ctx, network, dt.cst.ts.listener.addr().string())
         }
@@ -399,7 +399,7 @@ function new_transport_dial_tester(mutable t: &testing::T, mode: TestMode, opts:
             }
             return (tc, nil)
         }
-    }].extend(opts)...)
+    } }.extend(opts)...)
     return dt
 }
 

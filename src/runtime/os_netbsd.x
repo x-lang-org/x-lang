@@ -83,7 +83,7 @@ extern function kevent(kq: int32, ch: &Keventt, nch: int32, ev: &Keventt, nev: i
 
 extern function pipe2(flags: int32) -> (int32, int32, int32)
 
-extern function fcntl(fd: int32, cmd: int32, arg: int32) -> (int32, int32)
+extern function fcntl_inner(fd: int32, cmd: int32, arg: int32) -> (int32, int32)
 
 extern function issetugid() -> int32
 
@@ -155,15 +155,15 @@ function get_page_size() -> uintptr {
 }
 
 //x:nosplit
-function semacreate(mp: &M) {
+function semacreate(mp: &M_inner) {
 }
 
 //x:nosplit
 function semasleep(ns: int64) -> int32 {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     let mutable deadline: int64 = 0
     if ns >= 0 {
-        deadline = nanotime() + ns
+        deadline = nanotime_inner() + ns
     }
     loop {
         let v = atomic::load(&gp.m.m_os.waitsemacount)
@@ -176,7 +176,7 @@ function semasleep(ns: int64) -> int32 {
         let mutable tsp: &Timespec = nil
         let mutable ts = Timespec {}
         if ns >= 0 {
-            let wait = deadline - nanotime()
+            let wait = deadline - nanotime_inner()
             if wait <= 0 {
                 return -1
             }
@@ -191,7 +191,7 @@ function semasleep(ns: int64) -> int32 {
 }
 
 //x:nosplit
-function semawakeup(mutable mp: &M) {
+function semawakeup(mutable mp: &M_inner) {
     atomic::xadd(&mp.m_os.waitsemacount, 1)
     let ret = lwp_unpark(mp.procid as int32, (&mp.m_os.waitsemacount) as unsafe::Pointer)
     if ret != 0 and ret != ESRCH {
@@ -203,7 +203,7 @@ function semawakeup(mutable mp: &M) {
 
 // May run with m.p==nil, so write barriers are not allowed.
 //x:nowritebarrier
-function newosproc(mutable mp: &M) {
+function newosproc(mutable mp: &M_inner) {
     let stk = mp.g0.stack.hi as unsafe::Pointer
     if false {
         print("newosproc stk=", stk, " m=", mp, " g=", mp.g0, " id=", mp.id, " ostk=", &mp, "\n")
@@ -252,8 +252,8 @@ function netbsd_mstart0() {
 
 function osinit() {
     num_cpu_startup = get_cpu_count()
-    if phys_page_size == 0 {
-        phys_page_size = get_page_size()
+    if phys_page_size_inner == 0 {
+        phys_page_size_inner = get_page_size()
     }
 }
 
@@ -262,8 +262,8 @@ let mutable urandom_dev = "/dev/urandom\x00" as [byte]
 //x:linkname read_random runtime.readRandom
 //x:nosplit
 function read_random(mutable r: [byte]) -> integer {
-    let fd = open(&urandom_dev[0], 0, 0)
-    let n = read(fd, (&r[0]) as unsafe::Pointer, r.length() as int32)
+    let fd = open_inner(&urandom_dev[0], 0, 0)
+    let n = read_inner(fd, (&r[0]) as unsafe::Pointer, r.length() as int32)
     closefd(fd)
     return n as integer
 }
@@ -274,7 +274,7 @@ function goenvs() {
 
 // Called to initialize a new m (including the bootstrap m).
 // Called on the parent thread (main thread in case of bootstrap), can allocate memory.
-function mpreinit(mutable mp: &M) {
+function mpreinit(mutable mp: &M_inner) {
     mp.gsignal = malg(32 * 1024)
     mp.gsignal.m = mp
 }
@@ -282,7 +282,7 @@ function mpreinit(mutable mp: &M) {
 // Called to initialize a new m (including the bootstrap m).
 // Called on the new thread, cannot allocate memory.
 function minit() {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     gp.m.procid = lwp_self() as uint64
     signalstack(&gp.m.gsignal.stack)
     gp.m.new_sigstack = true
@@ -299,7 +299,7 @@ function unminit() {
 // resources in minit, semacreate, or elsewhere. Do not take locks after calling this.
 // This always runs without a P, so //go:nowritebarrierrec is required.
 //x:nowritebarrierrec
-function mdestroy(mp: &M) {
+function mdestroy(mp: &M_inner) {
 }
 
 extern function sigtramp()
@@ -370,7 +370,7 @@ function set_thread_cpu_profiler(hz: int32) {
 
 //x:linkname valid_sigprof runtime.validSIGPROF
 //x:nosplit
-function valid_sigprof(mp: &M, c: &Sigctxt) -> boolean {
+function valid_sigprof(mp: &M_inner, c: &Sigctxt) -> boolean {
     return true
 }
 
@@ -398,7 +398,7 @@ function sysauxv(auxv: [uintptr]) -> integer {
             let val = auxv[i + 1]
             when tag is {
                 AT_PAGESZ => {
-                    phys_page_size = val
+                    phys_page_size_inner = val
                 }
             }
             i += 2
@@ -416,7 +416,7 @@ function raise(sig: uint32) {
 }
 
 //x:linkname signal_m runtime.signalM
-function signal_m(mp: &M, sig: integer) {
+function signal_m(mp: &M_inner, sig: integer) {
     lwp_kill(mp.procid as int32, sig)
 }
 

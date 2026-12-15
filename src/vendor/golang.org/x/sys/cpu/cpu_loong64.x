@@ -25,7 +25,7 @@ const CPUCFG2_SCQ = 1 << 30
 // CPUCFG3 bits
 const CPUCFG3_DBAR_HINTS = 1 << 17
 
-//x:linkname init_options golang.org/x/sys/cpu.initOptions
+//x:linkname init_options vendor/golang.org/x/sys/cpu.initOptions
 function init_options() {
     options = [
         Option { name: "lsx", feature: &loong64.has_lsx },
@@ -50,7 +50,7 @@ function init_options() {
 
 extern function get_cpucfg(reg: uint32) -> uint32
 
-//x:linkname cfg_is_set golang.org/x/sys/cpu.cfgIsSet
+//x:linkname cfg_is_set vendor/golang.org/x/sys/cpu.cfgIsSet
 function cfg_is_set(cfg: uint32, val: uint32) -> boolean {
     return cfg & val != 0
 }

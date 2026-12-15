@@ -235,7 +235,7 @@ export function test_fuzz(mutable t: &testing::T) {
         }
         return true
     }
-    if not test_roundtrip(Block { type: "EMPTY", headers: ({string: string})::new(), bytes: [] }) {
+    if not test_roundtrip(Block { type: "EMPTY", headers: ({string: string})::new(), bytes: ([byte])::with_length(0) }) {
         return
     }
     quick::check(test_roundtrip, nil)
@@ -441,15 +441,7 @@ function testing_key(s: string) -> string {
 export function test_decode_strange_cases(mutable t: &testing::T) {
     let sentinel_type = "TEST BLOCK"
     let sentinel_bytes = "hello" as [byte]
-    for tc in [
-        struct { name: string, pem: string } { name: "invalid section (not base64)", pem: "-----BEGIN COMMENT-----\nfoo foo foo\n-----END COMMENT-----\n-----BEGIN TEST BLOCK-----\naGVsbG8=\n-----END TEST BLOCK-----" },
-        struct { name: string, pem: string } { name: "leading garbage on block", pem: "foo foo foo-----BEGIN CERTIFICATE-----\nMCowBQYDK2VwAyEApVjJeLW5MoP6uR3+OeITokM+rBDng6dgl1vvhcy+wws=\n-----END PUBLIC KEY-----\n-----BEGIN TEST BLOCK-----\naGVsbG8=\n-----END TEST BLOCK-----" },
-        struct { name: string, pem: string } { name: "leading garbage", pem: "foo foo foo\n-----BEGIN TEST BLOCK-----\naGVsbG8=\n-----END TEST BLOCK-----" },
-        struct { name: string, pem: string } { name: "leading partial block", pem: "foo foo foo\n-----END COMMENT-----\n-----BEGIN TEST BLOCK-----\naGVsbG8=\n-----END TEST BLOCK-----" },
-        struct { name: string, pem: string } { name: "multiple BEGIN", pem: "-----BEGIN TEST BLOCK-----\n-----BEGIN TEST BLOCK-----\n-----BEGIN TEST BLOCK-----\naGVsbG8=\n-----END TEST BLOCK-----" },
-        struct { name: string, pem: string } { name: "multiple END", pem: "-----BEGIN TEST BLOCK-----\naGVsbG8=\n-----END TEST BLOCK-----\n-----END TEST BLOCK-----\n-----END TEST BLOCK-----" },
-        struct { name: string, pem: string } { name: "leading malformed BEGIN", pem: "-----BEGIN PUBLIC KEY\naGVsbG8=\n-----END PUBLIC KEY-----\n-----BEGIN TEST BLOCK-----\naGVsbG8=\n-----END TEST BLOCK-----" }
-    ] {
+    for tc in (([struct { name: string, pem: string }]) { struct { name: string, pem: string } { name: "invalid section (not base64)", pem: "-----BEGIN COMMENT-----\nfoo foo foo\n-----END COMMENT-----\n-----BEGIN TEST BLOCK-----\naGVsbG8=\n-----END TEST BLOCK-----" }, struct { name: string, pem: string } { name: "leading garbage on block", pem: "foo foo foo-----BEGIN CERTIFICATE-----\nMCowBQYDK2VwAyEApVjJeLW5MoP6uR3+OeITokM+rBDng6dgl1vvhcy+wws=\n-----END PUBLIC KEY-----\n-----BEGIN TEST BLOCK-----\naGVsbG8=\n-----END TEST BLOCK-----" }, struct { name: string, pem: string } { name: "leading garbage", pem: "foo foo foo\n-----BEGIN TEST BLOCK-----\naGVsbG8=\n-----END TEST BLOCK-----" }, struct { name: string, pem: string } { name: "leading partial block", pem: "foo foo foo\n-----END COMMENT-----\n-----BEGIN TEST BLOCK-----\naGVsbG8=\n-----END TEST BLOCK-----" }, struct { name: string, pem: string } { name: "multiple BEGIN", pem: "-----BEGIN TEST BLOCK-----\n-----BEGIN TEST BLOCK-----\n-----BEGIN TEST BLOCK-----\naGVsbG8=\n-----END TEST BLOCK-----" }, struct { name: string, pem: string } { name: "multiple END", pem: "-----BEGIN TEST BLOCK-----\naGVsbG8=\n-----END TEST BLOCK-----\n-----END TEST BLOCK-----\n-----END TEST BLOCK-----" }, struct { name: string, pem: string } { name: "leading malformed BEGIN", pem: "-----BEGIN PUBLIC KEY\naGVsbG8=\n-----END PUBLIC KEY-----\n-----BEGIN TEST BLOCK-----\naGVsbG8=\n-----END TEST BLOCK-----" } }) {
         t.run(tc.name, function(mutable t: &testing::T) {
             let (block, _) = decode(tc.pem as [byte])
             if block == nil {

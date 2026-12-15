@@ -58,7 +58,8 @@ let int64_test_data: [Int64Test] = [
     Int64Test { in: [0xff], ok: true, out: -1 },
     Int64Test { in: [0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00], ok: true, out: -9223372036854775808 },
     Int64Test { in: [0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00], ok: false, out: 0 },
-    Int64Test { in: [], ok: false, out: 0 }, Int64Test { in: [0x00, 0x7f], ok: false, out: 0 },
+    Int64Test { in: ([byte])::with_length(0), ok: false, out: 0 },
+    Int64Test { in: [0x00, 0x7f], ok: false, out: 0 },
     Int64Test { in: [0xff, 0xf0], ok: false, out: 0 }
 ]
 
@@ -89,7 +90,8 @@ let int32_test_data: [Int32Test] = [
     Int32Test { in: [0xff], ok: true, out: -1 },
     Int32Test { in: [0x80, 0x00, 0x00, 0x00], ok: true, out: -2147483648 },
     Int32Test { in: [0x80, 0x00, 0x00, 0x00, 0x00], ok: false, out: 0 },
-    Int32Test { in: [], ok: false, out: 0 }, Int32Test { in: [0x00, 0x7f], ok: false, out: 0 },
+    Int32Test { in: ([byte])::with_length(0), ok: false, out: 0 },
+    Int32Test { in: [0x00, 0x7f], ok: false, out: 0 },
     Int32Test { in: [0xff, 0xf0], ok: false, out: 0 }
 ]
 
@@ -112,7 +114,7 @@ let big_int_tests: [struct { in: [byte], ok: boolean, base10: string }] = [
     struct { in: [byte], ok: boolean, base10: string } { in: [0x00, 0xff], ok: true, base10: "255" },
     struct { in: [byte], ok: boolean, base10: string } { in: [0xff, 0x00], ok: true, base10: "-256" },
     struct { in: [byte], ok: boolean, base10: string } { in: [0x01, 0x00], ok: true, base10: "256" },
-    struct { in: [byte], ok: boolean, base10: string } { in: [], ok: false, base10: "" },
+    struct { in: [byte], ok: boolean, base10: string } { in: ([byte])::with_length(0), ok: false, base10: "" },
     struct { in: [byte], ok: boolean, base10: string } { in: [0x00, 0x7f], ok: false, base10: "" },
     struct { in: [byte], ok: boolean, base10: string } { in: [0xff, 0xf0], ok: false, base10: "" }
 ]
@@ -149,12 +151,12 @@ struct BitStringTest {
 }
 
 let bit_string_test_data: [BitStringTest] = [
-    BitStringTest { in: [], ok: false, out: [], bit_length: 0 },
-    BitStringTest { in: [0x00], ok: true, out: [], bit_length: 0 },
+    BitStringTest { in: ([byte])::with_length(0), ok: false, out: ([byte])::with_length(0), bit_length: 0 },
+    BitStringTest { in: [0x00], ok: true, out: ([byte])::with_length(0), bit_length: 0 },
     BitStringTest { in: [0x07, 0x00], ok: true, out: [0x00], bit_length: 1 },
-    BitStringTest { in: [0x07, 0x01], ok: false, out: [], bit_length: 0 },
-    BitStringTest { in: [0x07, 0x40], ok: false, out: [], bit_length: 0 },
-    BitStringTest { in: [0x08, 0x00], ok: false, out: [], bit_length: 0 }
+    BitStringTest { in: [0x07, 0x01], ok: false, out: ([byte])::with_length(0), bit_length: 0 },
+    BitStringTest { in: [0x07, 0x40], ok: false, out: ([byte])::with_length(0), bit_length: 0 },
+    BitStringTest { in: [0x08, 0x00], ok: false, out: ([byte])::with_length(0), bit_length: 0 }
 ]
 
 export function test_bit_string(mutable t: &testing::T) {
@@ -202,7 +204,7 @@ struct BitStringRightAlignTest {
 let bit_string_right_align_tests: [BitStringRightAlignTest] = [
     BitStringRightAlignTest { in: [0x80], inlen: 1, out: [0x01] },
     BitStringRightAlignTest { in: [0x80, 0x80], inlen: 9, out: [0x01, 0x01] },
-    BitStringRightAlignTest { in: [], inlen: 0, out: [] },
+    BitStringRightAlignTest { in: ([byte])::with_length(0), inlen: 0, out: ([byte])::with_length(0) },
     BitStringRightAlignTest { in: [0xce], inlen: 8, out: [0xce] },
     BitStringRightAlignTest { in: [0xce, 0x47], inlen: 16, out: [0xce, 0x47] },
     BitStringRightAlignTest { in: [0x34, 0x50], inlen: 12, out: [0x03, 0x45] }
@@ -225,12 +227,12 @@ struct ObjectIdentifierTest {
 }
 
 let object_identifier_test_data: [ObjectIdentifierTest] = [
-    ObjectIdentifierTest { in: [], ok: false, out: nil as [integer] },
-    ObjectIdentifierTest { in: [85], ok: true, out: [2, 5] },
-    ObjectIdentifierTest { in: [85, 0x02], ok: true, out: [2, 5, 2] },
-    ObjectIdentifierTest { in: [85, 0x02, 0xc0, 0x00], ok: true, out: [2, 5, 2, 0x2000] },
-    ObjectIdentifierTest { in: [0x81, 0x34, 0x03], ok: true, out: [2, 100, 3] },
-    ObjectIdentifierTest { in: [85, 0x02, 0xc0, 0x80, 0x80, 0x80, 0x80], ok: false, out: nil as [integer] }
+    ObjectIdentifierTest { in: ([byte])::with_length(0), ok: false, out: ([integer])::with_length(0) },
+    ObjectIdentifierTest { in: [85], ok: true, out: ([integer]) { 2, 5 } },
+    ObjectIdentifierTest { in: [85, 0x02], ok: true, out: ([integer]) { 2, 5, 2 } },
+    ObjectIdentifierTest { in: [85, 0x02, 0xc0, 0x00], ok: true, out: ([integer]) { 2, 5, 2, 0x2000 } },
+    ObjectIdentifierTest { in: [0x81, 0x34, 0x03], ok: true, out: ([integer]) { 2, 100, 3 } },
+    ObjectIdentifierTest { in: [85, 0x02, 0xc0, 0x80, 0x80, 0x80, 0x80], ok: false, out: ([integer])::with_length(0) }
 ]
 
 export function test_object_identifier(mutable t: &testing::T) {
@@ -246,7 +248,7 @@ export function test_object_identifier(mutable t: &testing::T) {
         }
     }
     {
-        let s = ([1, 2, 3, 4] as ObjectIdentifier).string()
+        let s = (([integer]) { 1, 2, 3, 4 } as ObjectIdentifier).string()
         if s != "1.2.3.4" {
             t.errorf("bad ObjectIdentifier.String(). Got %s, want 1.2.3.4", s)
         }
@@ -441,16 +443,16 @@ export struct TestObjectIdentifierStruct {
 }
 
 export struct TestContextSpecificTags {
-    export a: integer,
+    export a: integer `asn1:"tag:1"`,
 }
 
 export struct TestContextSpecificTags2 {
-    export a: integer,
+    export a: integer `asn1:"explicit,tag:1"`,
     export b: integer,
 }
 
 export struct TestContextSpecificTags3 {
-    export s: string,
+    export s: string `asn1:"tag:1,utf8"`,
 }
 
 export struct TestElementsAfterString {
@@ -464,15 +466,15 @@ export struct TestBigInt {
 }
 
 export struct TestSet {
-    export ints: [integer],
+    export ints: [integer] `asn1:"set"`,
 }
 
 let unmarshal_test_data: [struct { in: [byte], out: any }] = [
     struct { in: [byte], out: any } { in: [0x02, 0x01, 0x42], out: new_int(0x42) },
-    struct { in: [byte], out: any } { in: [0x05, 0x00], out: &RawValue { class: 0, tag: 5, is_compound: false, bytes: [], full_bytes: [0x05, 0x00] } },
-    struct { in: [byte], out: any } { in: [0x30, 0x08, 0x06, 0x06, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d], out: &TestObjectIdentifierStruct { oid: [1, 2, 840, 113549] } },
+    struct { in: [byte], out: any } { in: [0x05, 0x00], out: &RawValue { class: 0, tag: 5, is_compound: false, bytes: ([byte])::with_length(0), full_bytes: [0x05, 0x00] } },
+    struct { in: [byte], out: any } { in: [0x30, 0x08, 0x06, 0x06, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d], out: &TestObjectIdentifierStruct { oid: ([integer]) { 1, 2, 840, 113549 } } },
     struct { in: [byte], out: any } { in: [0x03, 0x04, 0x06, 0x6e, 0x5d, 0xc0], out: &BitString { bytes: [110, 93, 192], bit_length: 18 } },
-    struct { in: [byte], out: any } { in: [0x30, 0x09, 0x02, 0x01, 0x01, 0x02, 0x01, 0x02, 0x02, 0x01, 0x03], out: &[1, 2, 3] },
+    struct { in: [byte], out: any } { in: [0x30, 0x09, 0x02, 0x01, 0x01, 0x02, 0x01, 0x02, 0x02, 0x01, 0x03], out: &([integer]) { 1, 2, 3 } },
     struct { in: [byte], out: any } { in: [0x02, 0x01, 0x10], out: new_int(16) },
     struct { in: [byte], out: any } { in: [0x13, 0x04, 't', 'e', 's', 't'], out: new_string("test") },
     struct { in: [byte], out: any } { in: [0x16, 0x04, 't', 'e', 's', 't'], out: new_string("test") },
@@ -530,7 +532,7 @@ export struct Certificate {
 }
 
 export struct TBSCertificate {
-    export version: integer,
+    export version: integer `asn1:"optional,explicit,default:0,tag:0"`,
     export serial_number: RawValue,
     export signature_algorithm: AlgorithmIdentifier,
     export issuer: RDNSequence,
@@ -616,7 +618,7 @@ struct OiEqualTest {
     same: boolean,
 }
 
-let oi_equal_tests: [OiEqualTest] = [OiEqualTest { first: [1, 2, 3], second: [1, 2, 3], same: true }, OiEqualTest { first: [1], second: [1, 2, 3], same: false }, OiEqualTest { first: [1, 2, 3], second: [10, 11, 12], same: false }]
+let oi_equal_tests: [OiEqualTest] = [OiEqualTest { first: ObjectIdentifier { 1, 2, 3 }, second: ObjectIdentifier { 1, 2, 3 }, same: true }, OiEqualTest { first: ObjectIdentifier { 1 }, second: ObjectIdentifier { 1, 2, 3 }, same: false }, OiEqualTest { first: ObjectIdentifier { 1, 2, 3 }, second: ObjectIdentifier { 10, 11, 12 }, same: false }]
 
 export function test_object_identifier_equal(mutable t: &testing::T) {
     for o in oi_equal_tests {
@@ -638,32 +640,18 @@ let der_encoded_self_signed_cert = Certificate { tbs_certificate: TBSCertificate
         bytes: [0x0, 0x8c, 0xc3, 0x37, 0x92, 0x10, 0xec, 0x2c, 0x98],
         full_bytes: [2, 9, 0x0, 0x8c, 0xc3, 0x37, 0x92, 0x10, 0xec, 0x2c, 0x98],
     },
-    signature_algorithm: AlgorithmIdentifier { algorithm: [1, 2, 840, 113549, 1, 1, 5] },
-    issuer: [
-        [AttributeTypeAndValue { type: [2, 5, 4, 6], value: "XX" }],
-        [AttributeTypeAndValue { type: [2, 5, 4, 8], value: "Some-State" }],
-        [AttributeTypeAndValue { type: [2, 5, 4, 7], value: "City" }],
-        [AttributeTypeAndValue { type: [2, 5, 4, 10], value: "Internet Widgits Pty Ltd" }],
-        [AttributeTypeAndValue { type: [2, 5, 4, 3], value: "false.example.com" }],
-        [AttributeTypeAndValue { type: [1, 2, 840, 113549, 1, 9, 1], value: "false@example.com" }]
-    ],
+    signature_algorithm: AlgorithmIdentifier { algorithm: ObjectIdentifier { 1, 2, 840, 113549, 1, 1, 5 } },
+    issuer: RDNSequence { RelativeDistinguishedNameSET { AttributeTypeAndValue { type: ObjectIdentifier { 2, 5, 4, 6 }, value: "XX" } }, RelativeDistinguishedNameSET { AttributeTypeAndValue { type: ObjectIdentifier { 2, 5, 4, 8 }, value: "Some-State" } }, RelativeDistinguishedNameSET { AttributeTypeAndValue { type: ObjectIdentifier { 2, 5, 4, 7 }, value: "City" } }, RelativeDistinguishedNameSET { AttributeTypeAndValue { type: ObjectIdentifier { 2, 5, 4, 10 }, value: "Internet Widgits Pty Ltd" } }, RelativeDistinguishedNameSET { AttributeTypeAndValue { type: ObjectIdentifier { 2, 5, 4, 3 }, value: "false.example.com" } }, RelativeDistinguishedNameSET { AttributeTypeAndValue { type: ObjectIdentifier { 1, 2, 840, 113549, 1, 9, 1 }, value: "false@example.com" } } },
     validity: Validity { not_before: time::date(2009, 10, 8, 0o0, 25, 53, 0, time::utc), not_after: time::date(2010, 10, 8, 0o0, 25, 53, 0, time::utc) },
-    subject: [
-        [AttributeTypeAndValue { type: [2, 5, 4, 6], value: "XX" }],
-        [AttributeTypeAndValue { type: [2, 5, 4, 8], value: "Some-State" }],
-        [AttributeTypeAndValue { type: [2, 5, 4, 7], value: "City" }],
-        [AttributeTypeAndValue { type: [2, 5, 4, 10], value: "Internet Widgits Pty Ltd" }],
-        [AttributeTypeAndValue { type: [2, 5, 4, 3], value: "false.example.com" }],
-        [AttributeTypeAndValue { type: [1, 2, 840, 113549, 1, 9, 1], value: "false@example.com" }]
-    ],
-    public_key: PublicKeyInfo { algorithm: AlgorithmIdentifier { algorithm: [1, 2, 840, 113549, 1, 1, 1] }, public_key: BitString { bytes: [
+    subject: RDNSequence { RelativeDistinguishedNameSET { AttributeTypeAndValue { type: ObjectIdentifier { 2, 5, 4, 6 }, value: "XX" } }, RelativeDistinguishedNameSET { AttributeTypeAndValue { type: ObjectIdentifier { 2, 5, 4, 8 }, value: "Some-State" } }, RelativeDistinguishedNameSET { AttributeTypeAndValue { type: ObjectIdentifier { 2, 5, 4, 7 }, value: "City" } }, RelativeDistinguishedNameSET { AttributeTypeAndValue { type: ObjectIdentifier { 2, 5, 4, 10 }, value: "Internet Widgits Pty Ltd" } }, RelativeDistinguishedNameSET { AttributeTypeAndValue { type: ObjectIdentifier { 2, 5, 4, 3 }, value: "false.example.com" } }, RelativeDistinguishedNameSET { AttributeTypeAndValue { type: ObjectIdentifier { 1, 2, 840, 113549, 1, 9, 1 }, value: "false@example.com" } } },
+    public_key: PublicKeyInfo { algorithm: AlgorithmIdentifier { algorithm: ObjectIdentifier { 1, 2, 840, 113549, 1, 1, 1 } }, public_key: BitString { bytes: [
         0x30, 0x48, 0x2, 0x41, 0x0, 0xcd, 0xb7, 0x63, 0x9c, 0x32, 0x78, 0xf0, 0x6, 0xaa, 0x27,
         0x7f, 0x6e, 0xaf, 0x42, 0x90, 0x2b, 0x59, 0x2d, 0x8c, 0xbc, 0xbe, 0x38, 0xa1, 0xc9, 0x2b,
         0xa4, 0x69, 0x5a, 0x33, 0x1b, 0x1d, 0xea, 0xde, 0xad, 0xd8, 0xe9, 0xa5, 0xc2, 0x7e, 0x8c,
         0x4c, 0x2f, 0xd0, 0xa8, 0x88, 0x96, 0x57, 0x72, 0x2a, 0x4f, 0x2a, 0xf7, 0x58, 0x9c, 0xf2,
         0xc7, 0x70, 0x45, 0xdc, 0x8f, 0xde, 0xec, 0x35, 0x7d, 0x2, 0x3, 0x1, 0x0, 0x1
     ], bit_length: 592 } },
-}, signature_algorithm: AlgorithmIdentifier { algorithm: [1, 2, 840, 113549, 1, 1, 5] }, signature_value: BitString { bytes: [
+}, signature_algorithm: AlgorithmIdentifier { algorithm: ObjectIdentifier { 1, 2, 840, 113549, 1, 1, 5 } }, signature_value: BitString { bytes: [
     0xa6, 0x7b, 0x6, 0xec, 0x5e, 0xce, 0x92, 0x77, 0x2c, 0xa4, 0x13, 0xcb, 0xa3, 0xca, 0x12,
     0x56, 0x8f, 0xdc, 0x6c, 0x7b, 0x45, 0x11, 0xcd, 0x40, 0xa7, 0xf6, 0x59, 0x98, 0x4, 0x2,
     0xdf, 0x2b, 0x99, 0x8b, 0xb9, 0xa4, 0xa8, 0xcb, 0xeb, 0x34, 0xc0, 0xf0, 0xa7, 0x8c, 0xf8,
@@ -841,7 +829,7 @@ export function test_string_slice(mutable t: &testing::T) {
 }
 
 struct ExplicitTaggedTimeTest {
-    export time: time::Time,
+    export time: time::Time `asn1:"explicit,tag:0"`,
 }
 
 let explicit_tagged_time_test_data: [struct { in: [byte], out: ExplicitTaggedTimeTest }] = [struct { in: [byte], out: ExplicitTaggedTimeTest } { in: [0x30, 0x11, 0xa0, 0xf, 0x17, 0xd, '9', '1', '0', '5', '0', '6', '1', '6', '4', '5', '4', '0', 'Z'], out: ExplicitTaggedTimeTest { time: time::date(1991, 0o5, 0o6, 16, 45, 40, 0, time::utc) } }, struct { in: [byte], out: ExplicitTaggedTimeTest } { in: [
@@ -863,7 +851,7 @@ export function test_explicit_tagged_time(mutable t: &testing::T) {
 }
 
 struct ImplicitTaggedTimeTest {
-    export time: time::Time,
+    export time: time::Time `asn1:"tag:24"`,
 }
 
 export function test_implicit_tagged_time(mutable t: &testing::T) {
@@ -884,7 +872,7 @@ export function test_implicit_tagged_time(mutable t: &testing::T) {
 }
 
 struct TruncatedExplicitTagTest {
-    export test: integer,
+    export test: integer `asn1:"explicit,tag:0"`,
 }
 
 export function test_truncated_explicit_tag(mutable t: &testing::T) {
@@ -899,7 +887,7 @@ export function test_truncated_explicit_tag(mutable t: &testing::T) {
 }
 
 struct InvalidUTF8Test {
-    export str: string,
+    export str: string `asn1:"utf8"`,
 }
 
 export function test_unmarshal_invalid_utf8(mutable t: &testing::T) {
@@ -942,8 +930,8 @@ export function test_unexported_struct_field(mutable t: &testing::T) {
     if err != want {
         t.errorf("got %v, want %v", err, want)
     }
-    let mutable bs: [byte] = nil
-    (bs, err) = marshal(Exported { x: 5, y: 1 })
+    let (bs, _re_0_1) = marshal(Exported { x: 5, y: 1 })
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -980,8 +968,8 @@ export function test_null(mutable t: &testing::T) {
 
 export function test_explicit_tag_raw_value_struct(mutable t: &testing::T) {
     struct Foo {
-        export a: RawValue,
-        export b: [byte],
+        export a: RawValue `asn1:"optional,explicit,tag:5"`,
+        export b: [byte] `asn1:"optional,explicit,tag:6"`,
     }
     let before = Foo { b: [1, 2, 3] }
     let (der_bytes, err) = marshal(before)
@@ -1004,7 +992,7 @@ export function test_explicit_tag_raw_value_struct(mutable t: &testing::T) {
 
 export function test_tagged_raw_value(mutable t: &testing::T) {
     struct TaggedRawValue {
-        export a: RawValue,
+        export a: RawValue `asn1:"tag:5"`,
     }
     struct UntaggedRawValue {
         export a: RawValue,
@@ -1085,8 +1073,8 @@ export function test_bmp_string(mutable t: &testing::T) {
             if err != nil {
                 t.fatalf("failed to decode from hex string: %s", err)
             }
-            let mutable decoded: string = ""
-            (decoded, err) = parse_bmp_string(encoded)
+            let (decoded, _re_1_1) = parse_bmp_string(encoded)
+            err = _re_1_1
             if err != nil and not test.invalid {
                 t.errorf("parseBMPString failed: %s", err)
             } else if test.invalid and err == nil {
@@ -1112,7 +1100,7 @@ export function test_non_minimal_encoded_oid(mutable t: &testing::T) {
 }
 
 export function benchmark_object_identifier_string(b: &testing::B) {
-    let oid_public_key_rsa = [1, 2, 840, 113549, 1, 1, 1]
+    let oid_public_key_rsa = ObjectIdentifier { 1, 2, 840, 113549, 1, 1, 1 }
     {
         let mutable i = 0
         while i < b.n {
@@ -1124,12 +1112,12 @@ export function benchmark_object_identifier_string(b: &testing::B) {
 
 export function test_implicit_type_roundtrip(mutable t: &testing::T) {
     struct Tagged {
-        export ia5: string,
-        export printable: string,
-        export utf8: string,
-        export numeric: string,
-        export utc: time::Time,
-        export generalized: time::Time,
+        export ia5: string `asn1:"tag:1,ia5"`,
+        export printable: string `asn1:"tag:2,printable"`,
+        export utf8: string `asn1:"tag:3,utf8"`,
+        export numeric: string `asn1:"tag:4,numeric"`,
+        export utc: time::Time `asn1:"tag:5,utc"`,
+        export generalized: time::Time `asn1:"tag:6,generalized"`,
     }
     let a = Tagged {
         ia5: "ia5",
@@ -1160,12 +1148,12 @@ export function test_parsing_memory_consumption(mutable t: &testing::T) {
     for i in 0..<der_bomb.length() {
         der_bomb[i] = 0x30
     }
-    der_bomb = [0x30, 0x83, 0x98, 0x96, 0x80].extend(der_bomb)
+    der_bomb = ([byte]) { 0x30, 0x83, 0x98, 0x96, 0x80 }.extend(der_bomb)
     let mutable m = runtime::MemStats {}
     runtime::gc()
     runtime::read_mem_stats(&m)
     let mem_before = m.total_alloc
-    let mutable out: [struct { export id: [integer], export critical: boolean, export value: [byte] }] = nil
+    let mutable out: [struct { export id: [integer], export critical: boolean `asn1:"optional"`, export value: [byte] }] = nil
     let (_, err) = unmarshal(der_bomb, &out)
     if not errors::as(err, &SyntaxError {}) {
         t.fatalf("Incorrect error result: want (%v), but got (%v) instead", &SyntaxError {}, err)
@@ -1186,7 +1174,7 @@ export function test_unmarshal_nesting_limit_slice(mutable t: &testing::T) {
     let make_data = function(mutable t: &testing::T, depth: integer) -> [byte] {
         let mutable r: Recursive = nil
         for _ in 0..<depth - 1 {
-            r = [r]
+            r = Recursive { r }
         }
         let (data, err) = marshal(r)
         if err != nil {
@@ -1226,7 +1214,7 @@ export function test_unmarshal_nesting_limit_slice(mutable t: &testing::T) {
 // (one for the struct and one for the slice).
 export function test_unmarshal_nesting_limit_struct(mutable t: &testing::T) {
     struct Recursive {
-        export next: [Recursive],
+        export next: [Recursive] `asn1:"optional"`,
     }
     let mutable limit = 5000
     if runtime::GOARCH == "wasm" {

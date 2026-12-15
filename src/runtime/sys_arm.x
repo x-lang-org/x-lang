@@ -18,5 +18,6 @@ function gostartcall(mutable buf: &Gobuf, fn: unsafe::Pointer, ctxt: unsafe::Poi
     buf.ctxt = ctxt
 }
 
+//x:linkname usplit_inner runtime.usplit
 // for testing
-extern function usplit(x: uint32) -> (uint32, uint32)
+extern function usplit_inner(x: uint32) -> (uint32, uint32)

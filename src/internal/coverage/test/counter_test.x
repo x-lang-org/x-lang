@@ -59,7 +59,7 @@ export function test_counter_data_writer_reader(mutable t: &testing::T) {
             t.fatalf("NewCoverageDataWriter failed")
         }
         let final_hash = ([byte; 16]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 0 }
-        let args = { "argc": "3", "argv0": "arg0", "argv1": "arg1", "argv2": "arg_________2" }
+        let args: {string: string} = { "argc": "3", "argv0": "arg0", "argv1": "arg1", "argv2": "arg_________2" }
         {
             let err = cdfw.write(final_hash, args, write_visitor)
             if err != nil {
@@ -74,8 +74,8 @@ export function test_counter_data_writer_reader(mutable t: &testing::T) {
         }
         cdfw = nil
         let mutable cdr: &decodecounter::CounterDataReader = nil
-        let mutable inf: &os::File = nil
-        (inf, err) = os::open(cfpath)
+        let (mutable inf, _re_0_1) = os::open(cfpath)
+        err = _re_0_1
         defer function() {
             {
                 let err = inf.close()
@@ -138,9 +138,9 @@ export function test_counter_data_append_segment(mutable t: &testing::T) {
         t.fatalf("opening covcounters: %v", err)
     }
     const NUM_SEGMENTS = 2
-    let mutable args = { "argc": "1", "argv0": "prog.exe" }
-    let mutable allfuncs: [[decodecounter::FuncPayload]] = []
-    let mutable ctrs: [uint32] = []
+    let mutable args: {string: string} = { "argc": "1", "argv0": "prog.exe" }
+    let mutable allfuncs = ([[decodecounter::FuncPayload]])::with_length(0)
+    let mutable ctrs = ([uint32])::with_length(0)
     let mutable q = 0 as uint32
     let mutable cdfw: &encodecounter::CoverageDataWriter = nil
     {
@@ -149,7 +149,7 @@ export function test_counter_data_append_segment(mutable t: &testing::T) {
             args[fmt::sprintf("seg%d", idx)] = "x"
             q += 7
             ctrs = ctrs.appending(q)
-            let mutable funcs: [decodecounter::FuncPayload] = []
+            let mutable funcs = ([decodecounter::FuncPayload])::with_length(0)
             {
                 let mutable k = 0
                 while k < idx + 1 {
@@ -191,8 +191,8 @@ export function test_counter_data_append_segment(mutable t: &testing::T) {
         }
     }
     let mutable cdr: &decodecounter::CounterDataReader = nil
-    let mutable inf: &os::File = nil
-    (inf, err) = os::open(cfpath)
+    let (mutable inf, _re_1_1) = os::open(cfpath)
+    err = _re_1_1
     defer function() {
         {
             let err = inf.close()

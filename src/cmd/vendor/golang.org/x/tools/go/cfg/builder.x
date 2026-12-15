@@ -17,11 +17,11 @@ struct Builder {
     targets: &Targets,
 }
 
-function (mutable b: &Builder).stmt(mutable s: ast::Stmt) {
+function (mutable b: &Builder).stmt(mutable s_1: ast::Stmt) {
     let mutable label: &Lblock = nil
     label 'start:
     {
-        let s = s
+        let s = s_1
         when s is {
             &ast::BadStmt | &ast::SendStmt | &ast::IncDecStmt | &ast::GoStmt | &ast::EmptyStmt | &ast::AssignStmt as s => {
                 b.add(s)
@@ -56,7 +56,7 @@ function (mutable b: &Builder).stmt(mutable s: ast::Stmt) {
                 label = b.labeled_block(s.label, s)
                 b.jump(label.goto)
                 b.current = label.goto
-                s = s.stmt
+                s_1 = s.stmt
                 jump 'start
             }
             &ast::ReturnStmt as s => {

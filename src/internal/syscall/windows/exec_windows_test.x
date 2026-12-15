@@ -15,7 +15,6 @@ import syscall
 import testing
 import unsafe
 
-//x:linkname test_run_at_low_integrity internal/syscall/windows.TestRunAtLowIntegrity
 export function test_run_at_low_integrity(mutable t: &testing::T) {
     if os::getenv("GO_WANT_HELPER_PROCESS") == "1" {
         let (wil, err) = get_process_integrity_level()
@@ -28,7 +27,7 @@ export function test_run_at_low_integrity(mutable t: &testing::T) {
         os::exit(0)
         return
     }
-    let mutable cmd = exec::command(testenv::executable(t), "-test.run=^TestRunAtLowIntegrity$", "--")
+    let mutable cmd = exec::command(testenv::executable(t), "-test.run=^test_run_at_low_integrity$", "--")
     cmd.env = ["GO_WANT_HELPER_PROCESS=1"]
     let (token, mutable err) = get_integrity_level_token(SID_WIL_LOW)
     if err != nil {
@@ -36,8 +35,8 @@ export function test_run_at_low_integrity(mutable t: &testing::T) {
     }
     defer token.close()
     cmd.sys_proc_attr = &syscall::SysProcAttr { token: token }
-    let mutable out: [byte] = nil
-    (out, err) = cmd.combined_output()
+    let (out, _re_0_1) = cmd.combined_output()
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -48,15 +47,14 @@ export function test_run_at_low_integrity(mutable t: &testing::T) {
 
 const SID_WIL_LOW = "S-1-16-4096"
 
-//x:linkname get_process_integrity_level internal/syscall/windows.getProcessIntegrityLevel
 function get_process_integrity_level() -> (string, Error) {
     let (proc_token, mutable err) = syscall::open_current_process_token()
     if err != nil {
         return ("", err)
     }
     defer proc_token.close()
-    let mutable p: unsafe::Pointer = nil
-    (p, err) = token_get_info(proc_token, syscall::TOKEN_INTEGRITY_LEVEL, 64)
+    let (p, _re_1_1) = token_get_info(proc_token, syscall::TOKEN_INTEGRITY_LEVEL, 64)
+    err = _re_1_1
     if err != nil {
         return ("", err)
     }
@@ -65,7 +63,6 @@ function get_process_integrity_level() -> (string, Error) {
     return sid.string()
 }
 
-//x:linkname token_get_info internal/syscall/windows.tokenGetInfo
 function token_get_info(t: syscall::Token, class_val: uint32, init_size: integer) -> (unsafe::Pointer, Error) {
     let mutable n = init_size as uint32
     loop {
@@ -83,7 +80,6 @@ function token_get_info(t: syscall::Token, class_val: uint32, init_size: integer
     }
 }
 
-//x:linkname get_integrity_level_token internal/syscall/windows.getIntegrityLevelToken
 function get_integrity_level_token(wns: string) -> (syscall::Token, Error) {
     let mutable proc_token: syscall::Token = 0
     let mutable token: syscall::Token = 0
@@ -97,8 +93,8 @@ function get_integrity_level_token(wns: string) -> (syscall::Token, Error) {
         return (0, err)
     }
     defer proc_token.close()
-    let mutable sid: &syscall::SID = nil
-    (sid, err) = syscall::string_to_sid(wns)
+    let (sid, _re_2_1) = syscall::string_to_sid(wns)
+    err = _re_2_1
     if err != nil {
         return (0, err)
     }

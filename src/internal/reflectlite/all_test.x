@@ -14,13 +14,12 @@ import reflect
 import runtime
 import testing
 import unsafe
+import internal.reflectlite as reflectlite_pkg
 
-//x:linkname to_value internal/reflectlite.ToValue
 export function to_value(v: Value) -> reflect::Value {
     return reflect::value_of(to_interface(v))
 }
 
-//x:linkname type_string internal/reflectlite.TypeString
 export function type_string(t: Type) -> string {
     return fmt::sprintf("%T", to_interface(zero(t)))
 }
@@ -46,7 +45,6 @@ function assert(mutable t: &testing::T, s: string, want: string) {
     }
 }
 
-//x:linkname type_tests internal/reflectlite.typeTests
 let type_tests: [Pair] = [
     Pair { i: struct { x: integer } {}, s: "int" },
     Pair { i: struct { x: int8 } {}, s: "int8" },
@@ -75,13 +73,12 @@ let type_tests: [Pair] = [
     Pair { i: struct { x: struct { a: int8, b: int8, c: int8, d: int32 } } {}, s: "struct { a int8; b int8; c int8; d int32 }" },
     Pair { i: struct { x: struct { a: int8, b: int8, c: int8, d: int8, e: int32 } } {}, s: "struct { a int8; b int8; c int8; d int8; e int32 }" },
     Pair { i: struct { x: struct { a: int8, b: int8, c: int8, d: int8, e: int8, f: int32 } } {}, s: "struct { a int8; b int8; c int8; d int8; e int8; f int32 }" },
-    Pair { i: struct { x: struct { a: int8 } } {}, s: "struct { a int8 \"reflect:\\\"hi there\\\"\" }" },
-    Pair { i: struct { x: struct { a: int8 } } {}, s: "struct { a int8 \"reflect:\\\"hi \\\\x00there\\\\t\\\\n\\\\\\\"\\\\\\\\\\\"\" }" },
-    Pair { i: struct { x: struct { f: ([integer]) -> unit } } {}, s: "struct { f func(...int) }" },
+    Pair { i: struct { x: struct { a: int8 `reflect:"hi there"` } } {}, s: "struct { a int8 \"reflect:\\\"hi there\\\"\" }" },
+    Pair { i: struct { x: struct { a: int8 `reflect:"hi \x00there\t\n\"\\"` } } {}, s: "struct { a int8 \"reflect:\\\"hi \\\\x00there\\\\t\\\\n\\\\\\\"\\\\\\\\\\\"\" }" },
+    Pair { i: struct { x: struct { f: ([integer]...) -> unit } } {}, s: "struct { f func(...int) }" },
     Pair { i: struct { x: struct { int32: int32, int64: int64 } } {}, s: "struct { int32; int64 }" }
 ]
 
-//x:linkname value_tests internal/reflectlite.valueTests
 let value_tests: [Pair] = [
     Pair { i: &integer::zero(), s: "132" }, Pair { i: &int8::zero(), s: "8" },
     Pair { i: &int16::zero(), s: "16" }, Pair { i: &int32::zero(), s: "32" },
@@ -104,7 +101,6 @@ let value_tests: [Pair] = [
     Pair { i: &struct { a: int8, b: int8, c: int32 } {}, s: "struct { a int8; b int8; c int32 }{0, 0, 0}" }
 ]
 
-//x:linkname test_type internal/reflectlite.testType
 function test_type(mutable t: &testing::T, i: integer, typ: Type, want: string) {
     let s = type_string(typ)
     if s != want {
@@ -112,7 +108,6 @@ function test_type(mutable t: &testing::T, i: integer, typ: Type, want: string) 
     }
 }
 
-//x:linkname test_reflect_type internal/reflectlite.testReflectType
 function test_reflect_type(mutable t: &testing::T, i: integer, typ: Type, want: string) {
     let s = type_string(typ)
     if s != want {
@@ -120,14 +115,12 @@ function test_reflect_type(mutable t: &testing::T, i: integer, typ: Type, want: 
     }
 }
 
-//x:linkname test_types internal/reflectlite.TestTypes
 export function test_types(t: &testing::T) {
     for (i, tt) in type_tests {
         test_reflect_type(t, i, field(value_of(tt.i), 0).type(), tt.s)
     }
 }
 
-//x:linkname test_set_value internal/reflectlite.TestSetValue
 export function test_set_value(mutable t: &testing::T) {
     for (i, tt) in value_tests {
         let v = value_of(tt.i).elem()
@@ -188,53 +181,52 @@ export function test_set_value(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_can_set_field internal/reflectlite.TestCanSetField
 export function test_can_set_field(mutable t: &testing::T) {
     struct Embed {
-        x: integer,
+        x_2: integer,
         export x: integer,
     }
     struct Embed_1 {
-        x: integer,
+        x_2: integer,
         export x: integer,
     }
     struct S1 {
         export embed: Embed,
-        x: integer,
+        x_2: integer,
         export x: integer,
     }
     struct S2 {
         export embed: &Embed,
-        x: integer,
+        x_2: integer,
         export x: integer,
     }
     struct S3 {
         export embed: Embed_1,
-        x: integer,
+        x_2: integer,
         export x: integer,
     }
     struct S4 {
         export embed: &Embed_1,
-        x: integer,
+        x_2: integer,
         export x: integer,
     }
     struct TestCase {
         index: [integer],
         can_set: boolean,
     }
-    let tests: [struct { val: Value, cases: [TestCase] }] = [struct { val: reflectlite::Value, cases: [TestCase] } { val: value_of(&S1 {}), cases: [
+    let tests: [struct { val: Value, cases: [TestCase] }] = [struct { val: reflectlite_pkg::Value, cases: [TestCase] } { val: value_of(&S1 {}), cases: [
         TestCase { index: [0], can_set: false }, TestCase { index: [0, 0], can_set: false },
         TestCase { index: [0, 1], can_set: true }, TestCase { index: [1], can_set: false },
         TestCase { index: [2], can_set: true }
-    ] }, struct { val: reflectlite::Value, cases: [TestCase] } { val: value_of(&S2 { embed: &Embed {} }), cases: [
+    ] }, struct { val: reflectlite_pkg::Value, cases: [TestCase] } { val: value_of(&S2 { embed: &Embed {} }), cases: [
         TestCase { index: [0], can_set: false }, TestCase { index: [0, 0], can_set: false },
         TestCase { index: [0, 1], can_set: true }, TestCase { index: [1], can_set: false },
         TestCase { index: [2], can_set: true }
-    ] }, struct { val: reflectlite::Value, cases: [TestCase] } { val: value_of(&S3 {}), cases: [
+    ] }, struct { val: reflectlite_pkg::Value, cases: [TestCase] } { val: value_of(&S3 {}), cases: [
         TestCase { index: [0], can_set: true }, TestCase { index: [0, 0], can_set: false },
         TestCase { index: [0, 1], can_set: true }, TestCase { index: [1], can_set: false },
         TestCase { index: [2], can_set: true }
-    ] }, struct { val: reflectlite::Value, cases: [TestCase] } { val: value_of(&S4 { embed: &Embed_1 {} }), cases: [
+    ] }, struct { val: reflectlite_pkg::Value, cases: [TestCase] } { val: value_of(&S4 { embed: &Embed_1 {} }), cases: [
         TestCase { index: [0], can_set: true }, TestCase { index: [0, 0], can_set: false },
         TestCase { index: [0, 1], can_set: true }, TestCase { index: [1], can_set: false },
         TestCase { index: [2], can_set: true }
@@ -260,10 +252,8 @@ export function test_can_set_field(mutable t: &testing::T) {
     }
 }
 
-//x:linkname i internal/reflectlite._i
 let mutable i = 7
 
-//x:linkname value_to_string_tests internal/reflectlite.valueToStringTests
 let value_to_string_tests: [Pair] = [
     Pair { i: 123, s: "123" }, Pair { i: 123.5, s: "123.5" },
     Pair { i: 123 as byte, s: "123" }, Pair { i: "abc", s: "abc" },
@@ -272,10 +262,9 @@ let value_to_string_tests: [Pair] = [
     Pair { i: ([integer; 10]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }, s: "[10]int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}" },
     Pair { i: &([integer; 10]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }, s: "*[10]int(&[10]int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10})" },
     Pair { i: ([integer]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }, s: "[]int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}" },
-    Pair { i: &[1, 2, 3, 4, 5, 6, 7, 8, 9, 10], s: "*[]int(&[]int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10})" }
+    Pair { i: &([integer]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }, s: "*[]int(&[]int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10})" }
 ]
 
-//x:linkname test_value_to_string internal/reflectlite.TestValueToString
 export function test_value_to_string(mutable t: &testing::T) {
     for (i, test) in value_to_string_tests {
         let s = value_to_string(value_of(test.i))
@@ -285,7 +274,6 @@ export function test_value_to_string(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_ptr_set_nil internal/reflectlite.TestPtrSetNil
 export function test_ptr_set_nil(mutable t: &testing::T) {
     let mutable i: int32 = 1234
     let mutable ip = &i
@@ -296,7 +284,6 @@ export function test_ptr_set_nil(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_map_set_nil internal/reflectlite.TestMapSetNil
 export function test_map_set_nil(mutable t: &testing::T) {
     let mutable m = ({string: integer})::new()
     let vm = value_of(&m)
@@ -306,7 +293,6 @@ export function test_map_set_nil(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_all internal/reflectlite.TestAll
 export function test_all(t: &testing::T) {
     test_type(t, 1, type_of(0 as int8), "int8")
     test_type(t, 2, type_of(nil as &int8).elem(), "int8")
@@ -316,7 +302,6 @@ export function test_all(t: &testing::T) {
     test_type(t, 4, etyp, "struct { c chan *int32; d float32 }")
 }
 
-//x:linkname test_interface_value internal/reflectlite.TestInterfaceValue
 export function test_interface_value(mutable t: &testing::T) {
     let mutable inter = struct { export e: any } {}
     inter.e = 123.456
@@ -333,7 +318,6 @@ export function test_interface_value(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_function_value internal/reflectlite.TestFunctionValue
 export function test_function_value(mutable t: &testing::T) {
     let x: any = function() {
     }
@@ -344,10 +328,8 @@ export function test_function_value(mutable t: &testing::T) {
     assert(t, type_string(v.type()), "func()")
 }
 
-//x:linkname append_tests internal/reflectlite.appendTests
 let append_tests: [struct { orig: [integer], extra: [integer] }] = [struct { orig: [integer], extra: [integer] } { orig: ([integer])::with_length_and_capacity(2, 4), extra: [22] }, struct { orig: [integer], extra: [integer] } { orig: ([integer])::with_length_and_capacity(2, 4), extra: [22, 33, 44] }]
 
-//x:linkname same_ints internal/reflectlite.sameInts
 function same_ints(x: [integer], y: [integer]) -> boolean {
     if x.length() != y.length() {
         return false
@@ -360,7 +342,6 @@ function same_ints(x: [integer], y: [integer]) -> boolean {
     return true
 }
 
-//x:linkname test_big_unnamed_struct internal/reflectlite.TestBigUnnamedStruct
 export function test_big_unnamed_struct(mutable t: &testing::T) {
     let b = struct { a: int64, b: int64, c: int64, d: int64 } { a: 1, b: 2, c: 3, d: 4 }
     let v = value_of(b)
@@ -378,7 +359,6 @@ struct Big {
     e: int64,
 }
 
-//x:linkname test_big_struct internal/reflectlite.TestBigStruct
 export function test_big_struct(mutable t: &testing::T) {
     let b = Big { a: 1, b: 2, c: 3, d: 4, e: 5 }
     let v = value_of(b)
@@ -430,7 +410,6 @@ function init() {
     loopy2 = &loopy1
 }
 
-//x:linkname type_of_tests internal/reflectlite.typeOfTests
 let type_of_tests: [DeepEqualTest] = [
     DeepEqualTest { a: nil, b: nil, eq: true }, DeepEqualTest { a: 1, b: 1, eq: true },
     DeepEqualTest { a: 1 as int32, b: 1 as int32, eq: true },
@@ -441,7 +420,7 @@ let type_of_tests: [DeepEqualTest] = [
     DeepEqualTest { a: &([integer; 3]) { 1, 2, 3 }, b: &([integer; 3]) { 1, 2, 3 }, eq: true },
     DeepEqualTest { a: Basic { x: 1, y: 0.5 }, b: Basic { x: 1, y: 0.5 }, eq: true },
     DeepEqualTest { a: nil as Error, b: nil as Error, eq: true },
-    DeepEqualTest { a: { 1: "one", 2: "two" }, b: { 2: "two", 1: "one" }, eq: true },
+    DeepEqualTest { a: ({integer: string}) { 1: "one", 2: "two" }, b: ({integer: string}) { 2: "two", 1: "one" }, eq: true },
     DeepEqualTest { a: fn1, b: fn2, eq: true }, DeepEqualTest { a: 1, b: 2, eq: false },
     DeepEqualTest { a: 1 as int32, b: 2 as int32, eq: false },
     DeepEqualTest { a: 0.5, b: 0.6, eq: false },
@@ -451,10 +430,10 @@ let type_of_tests: [DeepEqualTest] = [
     DeepEqualTest { a: &([integer; 3]) { 1, 2, 3 }, b: &([integer; 3]) { 1, 2, 4 }, eq: false },
     DeepEqualTest { a: Basic { x: 1, y: 0.5 }, b: Basic { x: 1, y: 0.6 }, eq: false },
     DeepEqualTest { a: Basic { x: 1, y: 0 }, b: Basic { x: 2, y: 0 }, eq: false },
-    DeepEqualTest { a: { 1: "one", 3: "two" }, b: { 2: "two", 1: "one" }, eq: false },
-    DeepEqualTest { a: { 1: "one", 2: "txo" }, b: { 2: "two", 1: "one" }, eq: false },
-    DeepEqualTest { a: { 1: "one" }, b: { 2: "two", 1: "one" }, eq: false },
-    DeepEqualTest { a: { 2: "two", 1: "one" }, b: { 1: "one" }, eq: false },
+    DeepEqualTest { a: ({integer: string}) { 1: "one", 3: "two" }, b: ({integer: string}) { 2: "two", 1: "one" }, eq: false },
+    DeepEqualTest { a: ({integer: string}) { 1: "one", 2: "txo" }, b: ({integer: string}) { 2: "two", 1: "one" }, eq: false },
+    DeepEqualTest { a: ({integer: string}) { 1: "one" }, b: ({integer: string}) { 2: "two", 1: "one" }, eq: false },
+    DeepEqualTest { a: ({integer: string}) { 2: "two", 1: "one" }, b: ({integer: string}) { 1: "one" }, eq: false },
     DeepEqualTest { a: nil, b: 1, eq: false }, DeepEqualTest { a: 1, b: nil, eq: false },
     DeepEqualTest { a: fn1, b: fn3, eq: false }, DeepEqualTest { a: fn3, b: fn3, eq: false },
     DeepEqualTest { a: ([[integer]]) { [1] }, b: ([[integer]]) { [2] }, eq: false },
@@ -463,10 +442,10 @@ let type_of_tests: [DeepEqualTest] = [
     DeepEqualTest { a: &([float; 1]) { math::nan() }, b: Self {}, eq: true },
     DeepEqualTest { a: ([float]) { math::nan() }, b: ([float]) { math::nan() }, eq: false },
     DeepEqualTest { a: ([float]) { math::nan() }, b: Self {}, eq: true },
-    DeepEqualTest { a: { math::nan(): 1 }, b: { 1: 2 }, eq: false },
-    DeepEqualTest { a: { math::nan(): 1 }, b: Self {}, eq: true },
-    DeepEqualTest { a: nil as [integer], b: nil as [integer], eq: false },
-    DeepEqualTest { a: nil as [integer], b: nil as [integer], eq: true },
+    DeepEqualTest { a: ({float: float}) { math::nan(): 1 }, b: ({float: float}) { 1: 2 }, eq: false },
+    DeepEqualTest { a: ({float: float}) { math::nan(): 1 }, b: Self {}, eq: true },
+    DeepEqualTest { a: ([integer])::with_length(0), b: nil as [integer], eq: false },
+    DeepEqualTest { a: ([integer])::with_length(0), b: ([integer])::with_length(0), eq: true },
     DeepEqualTest { a: nil as [integer], b: nil as [integer], eq: true },
     DeepEqualTest { a: ({integer: integer})::new(), b: nil as {integer: integer}, eq: false },
     DeepEqualTest { a: ({integer: integer})::new(), b: ({integer: integer})::new(), eq: true },
@@ -477,14 +456,13 @@ let type_of_tests: [DeepEqualTest] = [
     DeepEqualTest { a: ([integer]) { 1, 2, 3 }, b: ([integer; 3]) { 1, 2, 3 }, eq: false },
     DeepEqualTest { a: &([any; 3]) { 1, 2, 4 }, b: &([any; 3]) { 1, 2, "s" }, eq: false },
     DeepEqualTest { a: Basic { x: 1, y: 0.5 }, b: NotBasic { x: 1, y: 0.5 }, eq: false },
-    DeepEqualTest { a: { 1: "one", 2: "two" }, b: { 2: "two", 1: "one" }, eq: false },
+    DeepEqualTest { a: ({uint: string}) { 1: "one", 2: "two" }, b: ({integer: string}) { 2: "two", 1: "one" }, eq: false },
     DeepEqualTest { a: &loop1, b: &loop1, eq: true },
     DeepEqualTest { a: &loop1, b: &loop2, eq: true },
     DeepEqualTest { a: &loopy1, b: &loopy1, eq: true },
     DeepEqualTest { a: &loopy1, b: &loopy2, eq: true }
 ]
 
-//x:linkname test_type_of internal/reflectlite.TestTypeOf
 export function test_type_of(mutable t: &testing::T) {
     {
         let typ = type_of(nil)
@@ -504,7 +482,6 @@ export function test_type_of(mutable t: &testing::T) {
     }
 }
 
-//x:linkname nil_val internal/reflectlite.Nil
 export function nil_val(a: any, mutable t: &testing::T) {
     let n = field(value_of(a), 0)
     if not n.is_nil() {
@@ -512,7 +489,6 @@ export function nil_val(a: any, mutable t: &testing::T) {
     }
 }
 
-//x:linkname not_nil internal/reflectlite.NotNil
 export function not_nil(a: any, mutable t: &testing::T) {
     let n = field(value_of(a), 0)
     if n.is_nil() {
@@ -520,7 +496,6 @@ export function not_nil(a: any, mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_is_nil internal/reflectlite.TestIsNil
 export function test_is_nil(t: &testing::T) {
     let do_nil: [any] = [
         struct { x: &integer } {}, struct { x: any } {}, struct { x: {string: integer} } {},
@@ -558,7 +533,6 @@ export function test_is_nil(t: &testing::T) {
     not_nil(fi, t)
 }
 
-//x:linkname indirect internal/reflectlite.Indirect
 // indirect returns the value that v points to.
 // If v is a nil pointer, Indirect returns a zero Value.
 // If v is not a pointer, Indirect returns v.
@@ -569,7 +543,6 @@ export function indirect(v: Value) -> Value {
     return v.elem()
 }
 
-//x:linkname test_nil_ptr_value_sub internal/reflectlite.TestNilPtrValueSub
 export function test_nil_ptr_value_sub(mutable t: &testing::T) {
     let pi: &integer = nil
     {
@@ -624,38 +597,37 @@ export struct D2 {
     d: integer,
 }
 
-//x:linkname test_import_path internal/reflectlite.TestImportPath
 export function test_import_path(mutable t: &testing::T) {
     let tests: [struct { t: Type, path: string }] = [
-        struct { t: reflectlite::Type, path: string } { t: type_of(&base64::Encoding {}).elem(), path: "encoding/base64" },
-        struct { t: reflectlite::Type, path: string } { t: type_of(0 as integer), path: "" },
-        struct { t: reflectlite::Type, path: string } { t: type_of(0 as int8), path: "" },
-        struct { t: reflectlite::Type, path: string } { t: type_of(0 as int16), path: "" },
-        struct { t: reflectlite::Type, path: string } { t: type_of(0 as int32), path: "" },
-        struct { t: reflectlite::Type, path: string } { t: type_of(0 as int64), path: "" },
-        struct { t: reflectlite::Type, path: string } { t: type_of(0 as uint), path: "" },
-        struct { t: reflectlite::Type, path: string } { t: type_of(0 as uint8), path: "" },
-        struct { t: reflectlite::Type, path: string } { t: type_of(0 as uint16), path: "" },
-        struct { t: reflectlite::Type, path: string } { t: type_of(0 as uint32), path: "" },
-        struct { t: reflectlite::Type, path: string } { t: type_of(0 as uint64), path: "" },
-        struct { t: reflectlite::Type, path: string } { t: type_of(0 as uintptr), path: "" },
-        struct { t: reflectlite::Type, path: string } { t: type_of(0 as float32), path: "" },
-        struct { t: reflectlite::Type, path: string } { t: type_of(0 as float), path: "" },
-        struct { t: reflectlite::Type, path: string } { t: type_of(0 as complex32), path: "" },
-        struct { t: reflectlite::Type, path: string } { t: type_of(0 as complex64), path: "" },
-        struct { t: reflectlite::Type, path: string } { t: type_of(0 as byte), path: "" },
-        struct { t: reflectlite::Type, path: string } { t: type_of(0 as character), path: "" },
-        struct { t: reflectlite::Type, path: string } { t: type_of(nil as [byte]), path: "" },
-        struct { t: reflectlite::Type, path: string } { t: type_of(nil as [character]), path: "" },
-        struct { t: reflectlite::Type, path: string } { t: type_of("" as string), path: "" },
-        struct { t: reflectlite::Type, path: string } { t: type_of(nil as &any).elem(), path: "" },
-        struct { t: reflectlite::Type, path: string } { t: type_of(nil as &byte), path: "" },
-        struct { t: reflectlite::Type, path: string } { t: type_of(nil as &character), path: "" },
-        struct { t: reflectlite::Type, path: string } { t: type_of(nil as &int64), path: "" },
-        struct { t: reflectlite::Type, path: string } { t: type_of(({string: integer})::new()), path: "" },
-        struct { t: reflectlite::Type, path: string } { t: type_of(nil as &Error).elem(), path: "" },
-        struct { t: reflectlite::Type, path: string } { t: type_of(nil as &Point), path: "" },
-        struct { t: reflectlite::Type, path: string } { t: type_of(nil as &Point).elem(), path: "internal/reflectlite_test" }
+        struct { t: reflectlite_pkg::Type, path: string } { t: type_of(&base64::Encoding {}).elem(), path: "encoding/base64" },
+        struct { t: reflectlite_pkg::Type, path: string } { t: type_of(0 as integer), path: "" },
+        struct { t: reflectlite_pkg::Type, path: string } { t: type_of(0 as int8), path: "" },
+        struct { t: reflectlite_pkg::Type, path: string } { t: type_of(0 as int16), path: "" },
+        struct { t: reflectlite_pkg::Type, path: string } { t: type_of(0 as int32), path: "" },
+        struct { t: reflectlite_pkg::Type, path: string } { t: type_of(0 as int64), path: "" },
+        struct { t: reflectlite_pkg::Type, path: string } { t: type_of(0 as uint), path: "" },
+        struct { t: reflectlite_pkg::Type, path: string } { t: type_of(0 as uint8), path: "" },
+        struct { t: reflectlite_pkg::Type, path: string } { t: type_of(0 as uint16), path: "" },
+        struct { t: reflectlite_pkg::Type, path: string } { t: type_of(0 as uint32), path: "" },
+        struct { t: reflectlite_pkg::Type, path: string } { t: type_of(0 as uint64), path: "" },
+        struct { t: reflectlite_pkg::Type, path: string } { t: type_of(0 as uintptr), path: "" },
+        struct { t: reflectlite_pkg::Type, path: string } { t: type_of(0 as float32), path: "" },
+        struct { t: reflectlite_pkg::Type, path: string } { t: type_of(0 as float), path: "" },
+        struct { t: reflectlite_pkg::Type, path: string } { t: type_of(0 as complex32), path: "" },
+        struct { t: reflectlite_pkg::Type, path: string } { t: type_of(0 as complex64), path: "" },
+        struct { t: reflectlite_pkg::Type, path: string } { t: type_of(0 as byte), path: "" },
+        struct { t: reflectlite_pkg::Type, path: string } { t: type_of(0 as character), path: "" },
+        struct { t: reflectlite_pkg::Type, path: string } { t: type_of(nil as [byte]), path: "" },
+        struct { t: reflectlite_pkg::Type, path: string } { t: type_of(nil as [character]), path: "" },
+        struct { t: reflectlite_pkg::Type, path: string } { t: type_of("" as string), path: "" },
+        struct { t: reflectlite_pkg::Type, path: string } { t: type_of(nil as &any).elem(), path: "" },
+        struct { t: reflectlite_pkg::Type, path: string } { t: type_of(nil as &byte), path: "" },
+        struct { t: reflectlite_pkg::Type, path: string } { t: type_of(nil as &character), path: "" },
+        struct { t: reflectlite_pkg::Type, path: string } { t: type_of(nil as &int64), path: "" },
+        struct { t: reflectlite_pkg::Type, path: string } { t: type_of(({string: integer})::new()), path: "" },
+        struct { t: reflectlite_pkg::Type, path: string } { t: type_of(nil as &Error).elem(), path: "" },
+        struct { t: reflectlite_pkg::Type, path: string } { t: type_of(nil as &Point), path: "" },
+        struct { t: reflectlite_pkg::Type, path: string } { t: type_of(nil as &Point).elem(), path: "internal/reflectlite_test" }
     ]
     for test in tests {
         {
@@ -667,7 +639,6 @@ export function test_import_path(mutable t: &testing::T) {
     }
 }
 
-//x:linkname no_alloc internal/reflectlite.noAlloc
 function no_alloc(mutable t: &testing::T, n: integer, f: (integer) -> unit) {
     if testing::short() {
         t.skip("skipping malloc count in short mode")
@@ -685,11 +656,10 @@ function no_alloc(mutable t: &testing::T, n: integer, f: (integer) -> unit) {
     }
 }
 
-//x:linkname test_allocations internal/reflectlite.TestAllocations
 export function test_allocations(t: &testing::T) {
     no_alloc(t, 100, function(j: integer) {
         let mutable i: any = nil
-        let mutable v: Value = reflectlite::Value {}
+        let mutable v: Value = reflectlite_pkg::Value {}
         i = ([integer]) { j, j, j }
         v = value_of(i)
         if v.len() != 3 {
@@ -698,7 +668,7 @@ export function test_allocations(t: &testing::T) {
     })
     no_alloc(t, 100, function(j: integer) {
         let mutable i: any = nil
-        let mutable v: Value = reflectlite::Value {}
+        let mutable v: Value = reflectlite_pkg::Value {}
         i = function(j: integer) -> integer {
             return j
         }
@@ -709,7 +679,6 @@ export function test_allocations(t: &testing::T) {
     })
 }
 
-//x:linkname test_set_panic internal/reflectlite.TestSetPanic
 export function test_set_panic(t: &testing::T) {
     let ok = function(f: () -> unit) {
         f()
@@ -723,7 +692,7 @@ export function test_set_panic(t: &testing::T) {
     }
     struct T1 {
         export y: integer,
-        export t0: T0,
+        private T0,
     }
     struct T2 {
         export z: integer,
@@ -731,12 +700,12 @@ export function test_set_panic(t: &testing::T) {
     }
     struct T {
         export x: integer,
-        export t1: T1,
-        export t2: T2,
+        private T1,
+        export T2,
         export named_t1: T1,
         export named_t2: T2,
-        named_t1: T1,
-        named_t2: T2,
+        named_t1_2: T1,
+        named_t2_2: T2,
     }
     let mutable v = value_of(T {})
     bad(function() {
@@ -892,7 +861,6 @@ export function test_set_panic(t: &testing::T) {
     })
 }
 
-//x:linkname should_panic internal/reflectlite.shouldPanic
 function should_panic(f: () -> unit) {
     defer function() {
         if recover() == nil {
@@ -907,11 +875,10 @@ export struct S {
     i2: int64,
 }
 
-//x:linkname test_big_zero internal/reflectlite.TestBigZero
 export function test_big_zero(mutable t: &testing::T) {
     const SIZE = 1 << 10
     let v: [byte; SIZE] = ([byte; 1024])::zero()
-    let z = assert_as<[byte; size]>(to_interface(zero(value_of(v).type())))
+    let z = assert_as<[byte; SIZE]>(to_interface(zero(value_of(v).type())))
     {
         let mutable i = 0
         while i < SIZE {
@@ -923,7 +890,6 @@ export function test_big_zero(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_invalid internal/reflectlite.TestInvalid
 export function test_invalid(mutable t: &testing::T) {
     // Used to have inconsistency between IsValid() and Kind() != Invalid.
     struct T {
@@ -950,7 +916,6 @@ export struct A {}
 
 export struct B<T> {}
 
-//x:linkname name_tests internal/reflectlite.nameTests
 let name_tests: [NameTest] = [
     NameTest { v: nil as &int32, want: "int32" }, NameTest { v: nil as &D1, want: "D1" },
     NameTest { v: nil as &[D1], want: "" }, NameTest { v: nil as &Channel<D1>, want: "" },
@@ -962,7 +927,6 @@ let name_tests: [NameTest] = [
     NameTest { v: nil as &B<B<A>>, want: "B[internal/reflectlite_test.B[internal/reflectlite_test.A]]" }
 ]
 
-//x:linkname test_names internal/reflectlite.TestNames
 export function test_names(mutable t: &testing::T) {
     for test in name_tests {
         let typ = type_of(test.v).elem()
@@ -975,13 +939,12 @@ export function test_names(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_unaddressable_field internal/reflectlite.TestUnaddressableField
 // test_unaddressable_field tests that the reflect package will not allow
 // a type from another package to be used as a named type with an
 // unexported field.
 // This ensures that unexported fields cannot be modified by other packages.
 export function test_unaddressable_field(t: &testing::T) {
-    let b: Buffer = any::zero()
+    let b: Buffer = reflectlite_pkg::Buffer {}
     let mutable local_buffer = struct { buf: [byte] } {}
     let lv = value_of(&local_buffer).elem()
     let rv = value_of(b)
@@ -1007,7 +970,6 @@ export struct Talias2 {
     export tint2: Tint2,
 }
 
-//x:linkname test_alias_names internal/reflectlite.TestAliasNames
 export function test_alias_names(mutable t: &testing::T) {
     let t1 = Talias1 { byte: 1, uint8: 2, int: 3, int32: 4, rune: 5 }
     let mutable out = fmt::sprintf("%#v", t1)

@@ -12,7 +12,7 @@ import unsafe
 let mutable ticks: TicksType
 
 struct TicksType {
-    lock: Mutex,
+    lock: Mutex_inner,
     start_ticks: int64,
     start_time: int64,
     val: atomic::Int64,
@@ -21,10 +21,10 @@ struct TicksType {
 // TicksType.init initializes ticks to maximize the chance that we have a good ticksPerSecond reference.
 // Must not run concurrently with ticksPerSecond.
 function (mutable t: &TicksType).init() {
-    lock(&ticks.lock)
-    t.start_time = nanotime()
-    t.start_ticks = cputicks()
-    unlock(&ticks.lock)
+    lock_inner(&ticks.lock)
+    t.start_time = nanotime_inner()
+    t.start_ticks = cputicks_inner()
+    unlock_inner(&ticks.lock)
 }
 
 // MIN_TIME_FOR_TICKS_PER_SECOND is the minimum elapsed time we require to consider our ticksPerSecond
@@ -66,46 +66,47 @@ function ticks_per_second() -> int64 {
         return r
     }
     loop {
-        lock(&ticks.lock)
+        lock_inner(&ticks.lock)
         r = ticks.val.load()
         if r != 0 {
-            unlock(&ticks.lock)
+            unlock_inner(&ticks.lock)
             return r
         }
-        let now_time = nanotime()
-        let now_ticks = cputicks()
+        let now_time = nanotime_inner()
+        let now_ticks = cputicks_inner()
         if now_ticks > ticks.start_ticks and now_time - ticks.start_time > MIN_TIME_FOR_TICKS_PER_SECOND {
             r = (((now_ticks - ticks.start_ticks) as float) * 1e9 / ((now_time - ticks.start_time) as float)) as int64
             if r == 0 {
                 r += 1
             }
             ticks.val.store(r)
-            unlock(&ticks.lock)
+            unlock_inner(&ticks.lock)
             break
         }
-        unlock(&ticks.lock)
+        unlock_inner(&ticks.lock)
         time_sleep(1_000_000)
     }
     return r
 }
 
-let mutable envs: [string]
+//x:linkname envs_inner runtime.envs
+let mutable envs_inner: [string]
 
 let mutable argslice: [string]
 
 //x:linkname syscall_runtime_envs syscall.runtime_envs
 function syscall_runtime_envs() -> [string] {
-    return (nil as [string]).extend(envs)
+    return ([string])::with_length(0).extend(envs_inner)
 }
 
 //x:linkname syscall_getpagesize syscall.Getpagesize
 function syscall_getpagesize() -> integer {
-    return phys_page_size as integer
+    return phys_page_size_inner as integer
 }
 
 //x:linkname os_runtime_args os.runtime_args
 function os_runtime_args() -> [string] {
-    return (nil as [string]).extend(argslice)
+    return ([string])::with_length(0).extend(argslice)
 }
 
 //x:linkname syscall_exit syscall.Exit
@@ -159,14 +160,14 @@ export function (mutable g: &GodebugInc).inc_non_default() {
         }
         inc = &(() -> unit)::zero()
         *inc = (*new_inc)(g.name)
-        if RACEENABLED {
+        if RACEENABLED_inner {
             racereleasemerge((&g.inc) as unsafe::Pointer)
         }
         if not g.inc.compare_and_swap(nil, inc) {
             inc = g.inc.load()
         }
     }
-    if RACEENABLED {
+    if RACEENABLED_inner {
         raceacquire((&g.inc) as unsafe::Pointer)
     }
     (*inc)()
@@ -222,13 +223,13 @@ function write_err_str(s: string) {
 // write_err_data is the common parts of writeErr{,Str}.
 //x:nosplit
 function write_err_data(data: &byte, n: int32) {
-    write(2, data as unsafe::Pointer, n)
-    let gp = getg()
+    write_inner(2, data as unsafe::Pointer, n)
+    let gp = getg_inner()
     if (gp != nil and gp.m.dying > 0) or (gp == nil and panicking.load() > 0) {
         {
             let fd = crash_fd.load()
             if fd != ~(0 as uintptr) {
-                write(fd, data as unsafe::Pointer, n)
+                write_inner(fd, data as unsafe::Pointer, n)
             }
         }
     }

@@ -98,8 +98,8 @@ function runcheck(mutable t: &testing::T, source: string, golden: string, mode: 
         t.error(err)
         return
     }
-    let mutable res: [byte] = nil
-    (res, err) = format(src, mode)
+    let (mutable res, _re_0_1) = format(src, mode)
+    err = _re_0_1
     if err != nil {
         t.error(err)
         return
@@ -113,8 +113,8 @@ function runcheck(mutable t: &testing::T, source: string, golden: string, mode: 
         }
         return
     }
-    let mutable gld: [byte] = nil
-    (gld, err) = os::read_file(golden)
+    let (gld, _re_1_1) = os::read_file(golden)
+    err = _re_1_1
     if err != nil {
         t.error(err)
         return
@@ -353,8 +353,8 @@ export function test_source_pos(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable f2: &ast::File = nil
-    (f2, err) = parser::parse_file(fset, "", buf.bytes(), parser::SKIP_OBJECT_RESOLUTION)
+    let (f2, _re_2_1) = parser::parse_file(fset, "", buf.bytes(), parser::SKIP_OBJECT_RESOLUTION)
+    err = _re_2_1
     if err != nil {
         t.fatalf("%s\n%s", err, buf.bytes())
     }
@@ -471,14 +471,15 @@ export function test_base_indent(mutable t: &testing::T) {
     if err != nil {
         panic(err)
     }
-    let mutable file: &ast::File = nil
-    (file, err) = parser::parse_file(fset, FILENAME, src, parser::SKIP_OBJECT_RESOLUTION)
+    let (file, _re_3_1) = parser::parse_file(fset, FILENAME, src, parser::SKIP_OBJECT_RESOLUTION)
+    err = _re_3_1
     if err != nil {
         panic(err)
     }
     {
-        let mutable indent = 0
-        while indent < 4 {
+        let mutable indent_iter_4 = 0
+        while indent_iter_4 < 4 {
+            let mutable indent = indent_iter_4
             t.run(fmt::sprint(indent), function(mutable t: &testing::T) {
                 t.parallel()
                 let mutable buf = bytes::Buffer {}
@@ -500,7 +501,7 @@ export function test_base_indent(mutable t: &testing::T) {
                     }
                 }
             })
-            indent += 1
+            indent_iter_4 += 1
         }
     }
 }
@@ -570,8 +571,8 @@ export function test_write_errors(mutable t: &testing::T) {
     if err != nil {
         panic(err)
     }
-    let mutable file: &ast::File = nil
-    (file, err) = parser::parse_file(fset, FILENAME, src, parser::SKIP_OBJECT_RESOLUTION)
+    let (file, _re_5_1) = parser::parse_file(fset, FILENAME, src, parser::SKIP_OBJECT_RESOLUTION)
+    err = _re_5_1
     if err != nil {
         panic(err)
     }
@@ -735,7 +736,7 @@ export function test_source_pos_newline(mutable t: &testing::T) {
 // valid syntax e.g "var ()" instead of just "var", which is invalid and cannot
 // be parsed.
 export function test_empty_decl(mutable t: &testing::T) {
-    for tok in [token::IMPORT, token::CONST, token::TYPE, token::VAR] {
+    for tok in (([token::Token]) { token::IMPORT, token::CONST, token::TYPE, token::VAR }) {
         let mutable buf = bytes::Buffer {}
         fprint(&buf, token::new_file_set(), &ast::GenDecl { tok: tok })
         let got = buf.string()

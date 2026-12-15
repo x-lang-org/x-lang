@@ -19,25 +19,25 @@ export function test_go_tool_location(mutable t: &testing::T) {
     if runtime::GOOS == "windows" {
         exe_suffix = ".exe"
     }
-    let rel_want = "../../../bin/go" + exe_suffix
+    let rel_want = "../../../bin/x" + exe_suffix
     let (abs_want, mutable err) = filepath::abs(rel_want)
     if err != nil {
         t.fatal(err)
     }
-    let mutable want_info: os::FileInfo = nil
-    (want_info, err) = os::stat(abs_want)
+    let (want_info, _re_0_1) = os::stat(abs_want)
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
     t.logf("found go tool at %q (%q)", rel_want, abs_want)
-    let mutable go_tool: string = ""
-    (go_tool, err) = testenv::go_tool()
+    let (go_tool, _re_1_1) = testenv::go_tool()
+    err = _re_1_1
     if err != nil {
         t.fatalf("testenv.GoTool(): %v", err)
     }
     t.logf("testenv.GoTool() = %q", go_tool)
-    let mutable got_info: os::FileInfo = nil
-    (got_info, err) = os::stat(go_tool)
+    let (got_info, _re_2_1) = os::stat(go_tool)
+    err = _re_2_1
     if err != nil {
         t.fatal(err)
     }

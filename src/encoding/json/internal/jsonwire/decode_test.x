@@ -187,8 +187,8 @@ export function test_consume_literal(mutable t: &testing::T) {
                     t.errorf("Consume%v(%q) = %v, want %v", strings::title(tt.literal), tt.in, got, 0)
                 }
             }
-            let mutable got_err: Error = nil
-            (got, got_err) = consume_literal(tt.in as [byte], tt.literal)
+            let (_re_0_0, got_err) = consume_literal(tt.in as [byte], tt.literal)
+            got = _re_0_0
             if got != tt.want or not reflect::deep_equal(got_err, tt.want_err) {
                 t.errorf("ConsumeLiteral(%q, %q) = (%v, %v), want (%v, %v)", tt.in, tt.literal, got, got_err, tt.want, tt.want_err)
             }
@@ -890,8 +890,8 @@ export function test_consume_string(mutable t: &testing::T) {
             if got != tt.want_utf8 or not reflect::deep_equal(got_err, tt.want_err_utf8) {
                 t.errorf("consumeString(%q, false) = (%v, %v), want (%v, %v)", tt.in, got, got_err, tt.want_utf8, tt.want_err_utf8)
             }
-            let mutable got_unquote: [byte] = nil
-            (got_unquote, got_err) = append_unquote(nil, tt.in as [byte])
+            let (got_unquote, _re_1_1) = append_unquote(nil, tt.in as [byte])
+            got_err = _re_1_1
             if got_unquote as string != tt.want_unquote or not reflect::deep_equal(got_err, tt.want_err_unquote) {
                 t.errorf("AppendUnquote(nil, %q) = (%q, %v), want (%q, %v)", tt.in[..<got], got_unquote, got_err, tt.want_unquote, tt.want_err_unquote)
             }

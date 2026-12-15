@@ -212,7 +212,7 @@ export function (cmap: CommentMap).filter(node: Node) -> CommentMap {
 // The result is sorted in source order.
 export function (cmap: CommentMap).comments() -> [&CommentGroup] {
     let mutable list = ([&CommentGroup])::with_capacity(cmap.length())
-    for e in cmap.values() {
+    for (_, e) in cmap {
         list = list.extend(e)
     }
     sort_comments(list)
@@ -248,7 +248,7 @@ function summary(list: [&CommentGroup]) -> string {
 
 export function (cmap: CommentMap).string() -> string {
     let mutable nodes: [Node] = nil
-    for node in cmap.keys() {
+    for (node, _) in cmap {
         nodes = nodes.appending(node)
     }
     slices::sort_func(nodes, function(a: Node, b: Node) -> integer {

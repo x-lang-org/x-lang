@@ -14,7 +14,7 @@ const EINTR = 0x4
 
 const EAGAIN = 0xb
 
-const ENOMEM = 0xc
+const ENOMEM_inner = 0xc
 
 const EACCES = 0xd
 
@@ -32,11 +32,11 @@ const PROT_WRITE = 0x2
 
 const PROT_EXEC = 0x4
 
-const MAP_ANON = 0x10
+const MAP_ANON_inner = 0x10
 
-const MAP_PRIVATE = 0x2
+const MAP_PRIVATE_inner = 0x2
 
-const MAP_FIXED = 0x100
+const MAP_FIXED_inner = 0x100
 
 const MADV_DONTNEED = 0x4
 
@@ -138,13 +138,13 @@ const ITIMER_PROF = 0x2
 
 const O_RDONLY = 0x0
 
-const O_WRONLY = 0x1
+const O_WRONLY_inner = 0x1
 
 const O_NONBLOCK = 0x4
 
-const O_CREAT = 0x100
+const O_CREAT_inner = 0x100
 
-const O_TRUNC = 0x200
+const O_TRUNC_inner = 0x200
 
 const SS_DISABLE = 0x2
 
@@ -178,7 +178,7 @@ type Sigset = [uint64; 4]
 
 let mutable sigset_all = Sigset { ~(0 as uint64), ~(0 as uint64), ~(0 as uint64), ~(0 as uint64) }
 
-struct Siginfo {
+struct Siginfo_inner {
     si_signo: int32,
     si_errno: int32,
     si_code: int32,

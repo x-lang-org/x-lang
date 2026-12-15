@@ -594,9 +594,8 @@ export function load(mutable l: &loader::Loader, arch: &sys::Arch, local_sym_ver
                     }
                 }
             }
-            let mutable bld: &loader::SymbolBuilder = nil
-            let mutable s: loader::Sym = 0
-            (bld, s, err) = state.readpesym(pesym)
+            let (mutable bld, s, _re_0_2) = state.readpesym(pesym)
+            err = _re_0_2
             if err != nil {
                 return (nil, err)
             }
@@ -873,8 +872,8 @@ function (mutable state: &PeLoaderState).preprocess_symbols() -> Error {
                 i += numaux + 1
                 continue
             }
-            let mutable auxsymp: &pe::COFFSymbolAuxFormat5 = nil
-            (auxsymp, err) = state.f.coff_symbol_read_section_def_aux(i)
+            let (auxsymp, _re_1_1) = state.f.coff_symbol_read_section_def_aux(i)
+            err = _re_1_1
             if err != nil {
                 return fmt::errorf("unable to read aux info for section def symbol %d %s: pe.COFFSymbolReadComdatInfo returns %v", i, symname, err)
             }

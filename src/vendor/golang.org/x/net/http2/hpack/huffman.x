@@ -114,7 +114,7 @@ function huffman_decode_inner(mutable buf: &bytes::Buffer, max_len: integer, v: 
 type Incomparable = [() -> unit; 0]
 
 struct Node {
-    _incomparable: Incomparable,
+    _: Incomparable,
     children: &[&Node; 256],
     code_len: uint8,
     sym: byte,

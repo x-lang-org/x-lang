@@ -39,8 +39,8 @@ export function p_prof(eo: &plugin::Options) -> Error {
     if err != nil {
         return err
     }
-    let mutable p: &profile::Profile = nil
-    (p, err) = fetch_profiles(src, o)
+    let (p, _re_0_1) = fetch_profiles(src, o)
+    err = _re_0_1
     if err != nil {
         return err
     }
@@ -139,8 +139,8 @@ function generate_report(p: &profile::Profile, cmd: [string], cfg: Config, o: &p
         return err
     }
     o.ui.print_err("Generating report in ", output)
-    let mutable out: io::WriteCloser = nil
-    (out, err) = o.writer.open(output)
+    let (out, _re_1_1) = o.writer.open(output)
+    err = _re_1_1
     if err != nil {
         return err
     }
@@ -346,8 +346,8 @@ function sample_format(mutable p: &profile::Profile, sample_index: string, mean:
     if p.sample_type.length() == 0 {
         return (nil, nil, nil, fmt::errorf("profile has no samples"))
     }
-    let mutable index: integer = 0
-    (index, err) = p.sample_index_by_name(sample_index)
+    let (index, _re_2_1) = p.sample_index_by_name(sample_index)
+    err = _re_2_1
     if err != nil {
         return (nil, nil, nil, err)
     }

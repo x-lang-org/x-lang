@@ -19,8 +19,8 @@ export function test_parse_ec_private_key(mutable t: &testing::T) {
         if err != nil {
             t.fatalf("#%d: failed to decode EC private key: %s", i, err)
         }
-        let mutable serialized: [byte] = nil
-        (serialized, err) = marshal_ec_private_key(key)
+        let (serialized, _re_0_1) = marshal_ec_private_key(key)
+        err = _re_0_1
         if err != nil {
             t.fatalf("#%d: failed to encode EC private key: %s", i, err)
         }

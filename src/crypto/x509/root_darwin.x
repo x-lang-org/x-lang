@@ -18,8 +18,8 @@ function (c: &Certificate).system_verify(opts: &VerifyOptions) -> ([[&Certificat
     let mutable err: Error = nil
     let certs = macos::cf_array_create_mutable()
     defer macos::release_cf_array(certs)
-    let mutable leaf: macos::CFRef = 0
-    (leaf, err) = macos::sec_certificate_create_with_data(c.raw)
+    let (leaf, _re_0_1) = macos::sec_certificate_create_with_data(c.raw)
+    err = _re_0_1
     if err != nil {
         return (nil, errors::new("invalid leaf certificate"))
     }
@@ -30,8 +30,8 @@ function (c: &Certificate).system_verify(opts: &VerifyOptions) -> ([[&Certificat
             if err != nil {
                 return (nil, err)
             }
-            let mutable sc: macos::CFRef = 0
-            (sc, err) = macos::sec_certificate_create_with_data(c.raw)
+            let (sc, _re_1_1) = macos::sec_certificate_create_with_data(c.raw)
+            err = _re_1_1
             if err != nil {
                 return (nil, err)
             }
@@ -40,14 +40,14 @@ function (c: &Certificate).system_verify(opts: &VerifyOptions) -> ([[&Certificat
     }
     let policies = macos::cf_array_create_mutable()
     defer macos::release_cf_array(policies)
-    let mutable ssl_policy: macos::CFRef = 0
-    (ssl_policy, err) = macos::sec_policy_create_ssl(opts.dns_name)
+    let (ssl_policy, _re_2_1) = macos::sec_policy_create_ssl(opts.dns_name)
+    err = _re_2_1
     if err != nil {
         return (nil, err)
     }
     macos::cf_array_append_value(policies, ssl_policy)
-    let mutable trust_obj: macos::CFRef = 0
-    (trust_obj, err) = macos::sec_trust_create_with_certificates(certs, policies)
+    let (trust_obj, _re_3_1) = macos::sec_trust_create_with_certificates(certs, policies)
+    err = _re_3_1
     if err != nil {
         return (nil, err)
     }
@@ -81,9 +81,9 @@ function (c: &Certificate).system_verify(opts: &VerifyOptions) -> ([[&Certificat
             }
         }
     }
-    let mutable chain: [[&Certificate]] = [[]]
-    let mutable chain_ref: macos::CFRef = 0
-    (chain_ref, err) = macos::sec_trust_copy_certificate_chain(trust_obj)
+    let mutable chain: [[&Certificate]] = [([&Certificate])::with_length(0)]
+    let (chain_ref, _re_4_1) = macos::sec_trust_copy_certificate_chain(trust_obj)
+    err = _re_4_1
     if err != nil {
         return (nil, err)
     }

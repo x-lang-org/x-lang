@@ -35,8 +35,8 @@ export function test_read_file(mutable t: &testing::T) {
             continue
         }
         defer os::remove(f)
-        let mutable id: string = ""
-        (id, err) = read_file(f)
+        let (mutable id, _re_0_1) = read_file(f)
+        err = _re_0_1
         if id != EXPECTED_ID or err != nil {
             t.errorf("ReadFile(testdata/%s) = %q, %v, want %q, nil", f, id, err, EXPECTED_ID)
         }
@@ -47,13 +47,13 @@ export function test_read_file(mutable t: &testing::T) {
         if id != EXPECTED_ID or err != nil {
             t.errorf("ReadFile(%s) [readSize=2k] = %q, %v, want %q, nil", f, id, err, EXPECTED_ID)
         }
-        let mutable data: [byte] = nil
-        (data, err) = os::read_file(f)
+        let (data, _re_1_1) = os::read_file(f)
+        err = _re_1_1
         if err != nil {
             t.fatal(err)
         }
-        let mutable m: [int64] = nil
-        (m, _, err) = find_and_hash(bytes::new_reader(data), EXPECTED_ID, 1024)
+        let (m, _, _re_2_2) = find_and_hash(bytes::new_reader(data), EXPECTED_ID, 1024)
+        err = _re_2_2
         if err != nil {
             t.errorf("FindAndHash(%s): %v", f, err)
             continue
@@ -65,8 +65,8 @@ export function test_read_file(mutable t: &testing::T) {
                 continue
             }
         }
-        let mutable tf: &os::File = nil
-        (tf, err) = os::open_file(tmp, os::O_WRONLY, 0)
+        let (mutable tf, _re_3_1) = os::open_file(tmp, os::O_WRONLY, 0)
+        err = _re_3_1
         if err != nil {
             t.error(err)
             continue

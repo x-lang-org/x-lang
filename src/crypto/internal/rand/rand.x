@@ -41,6 +41,10 @@ export function (r: Reader).read(b: [byte]) -> (integer, Error) {
 // risk breaking between Go releases, if the way the Reader is used changes.
 export let reader: io::Reader = Reader {}
 
+function init() {
+    drbg::set_default_reader(reader)
+}
+
 // set_testing_reader overrides all calls to `drbg::read`. The Read method of
 // r must never return an error or return short.
 // SetTestingReader panics when building against Go Cryptographic Module v1.0.0.

@@ -35,10 +35,7 @@ export function example_drawer_floyd_steinberg() {
             x += 1
         }
     }
-    let pi = image::new_paletted(im.bounds(), [
-        color::Gray { y: 255 }, color::Gray { y: 160 }, color::Gray { y: 70 },
-        color::Gray { y: 35 }, color::Gray { y: 0 }
-    ])
+    let pi = image::new_paletted(im.bounds(), ([color::Color]) { color::Gray { y: 255 }, color::Gray { y: 160 }, color::Gray { y: 70 }, color::Gray { y: 35 }, color::Gray { y: 0 } })
     draw::floyd_steinberg.draw(pi, im.bounds(), im, image::Point {})
     let shade = [" ", "░", "▒", "▓", "█"]
     for (i, p) in pi.pix {

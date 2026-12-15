@@ -17,7 +17,7 @@ function read_services() {
     if err != nil {
         return
     }
-    defer file.close()
+    defer file.close_inner()
     {
         let (mutable line, mutable ok) = file.read_line()
         while ok {

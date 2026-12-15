@@ -49,7 +49,7 @@ export function test_cmd_go_no_http_server(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("go tool nm: %v: %s", err, out)
     }
-    let want_sym = {
+    let want_sym: {string: boolean} = {
         "net/http.(*Client).do": true,
         "net/http.(*Transport).RoundTrip": true,
         "net/http.http2Server": false,
@@ -72,7 +72,7 @@ let mutable values_count: integer
 
 export function benchmark_copy_values(mutable b: &testing::B) {
     b.report_allocs()
-    let src = {
+    let src: url::Values = {
         "a": ["1", "2", "3", "4", "5"],
         "b": ["2", "2", "3", "4", "5"],
         "c": ["3", "2", "3", "4", "5"],
@@ -84,7 +84,7 @@ export function benchmark_copy_values(mutable b: &testing::B) {
     {
         let mutable i = 0
         while i < b.n {
-            let dst = { "a": ["b"], "b": ["2"], "c": ["3"], "d": ["4"], "j": nil, "m": ["x"] }
+            let dst: url::Values = { "a": ["b"], "b": ["2"], "c": ["3"], "d": ["4"], "j": nil, "m": ["x"] }
             copy_values(dst, src)
             {
                 values_count = dst["a"].length()
@@ -100,7 +100,7 @@ export function benchmark_copy_values(mutable b: &testing::B) {
     }
 }
 
-let forbidden_strings_functions = {
+let forbidden_strings_functions: {string: boolean} = {
     "EqualFold": true,
     "Title": true,
     "ToLower": true,
@@ -130,8 +130,8 @@ export function test_no_unicode_strings(mutable t: &testing::T) {
             if not strings::has_suffix(path, ".go") or strings::has_suffix(path, "_test.go") or path == "internal/http2/ascii.go" or path == "internal/httpcommon/httpcommon.go" or d.is_dir() {
                 return nil
             }
-            let mutable contents: [byte] = nil
-            (contents, err) = os::read_file(path)
+            let (contents, _re_0_1) = os::read_file(path)
+            err = _re_0_1
             if err != nil {
                 t.fatal(err)
             }

@@ -74,7 +74,7 @@ function test_block_mode_inner(mutable t: &testing::T, bm: MakeBlockMode, b: cip
         let src = ([byte])::with_length(block_size * 2)
         let dst = ([byte])::with_length(block_size * 2)
         let before = ([byte])::with_length(block_size * 2)
-        for length in [0, block_size, block_size * 2] {
+        for length in (([integer]) { 0, block_size, block_size * 2 }) {
             rng.read(src)
             before.copy_from(src)
             bm(b, iv).crypt_blocks(dst[..<length], src[..<length])
@@ -87,7 +87,7 @@ function test_block_mode_inner(mutable t: &testing::T, bm: MakeBlockMode, b: cip
         let rng = new_rand_reader(t)
         let buff = ([byte])::with_length(block_size * 2)
         let expected_output = ([byte])::with_length(block_size * 2)
-        for length in [0, block_size, block_size * 2] {
+        for length in (([integer]) { 0, block_size, block_size * 2 }) {
             rng.read(buff)
             bm(b, iv).crypt_blocks(expected_output[..<length], buff[..<length])
             bm(b, iv).crypt_blocks(buff[..<length], buff[..<length])
@@ -173,7 +173,7 @@ function test_block_mode_inner(mutable t: &testing::T, bm: MakeBlockMode, b: cip
         })
     })
     t.run("PartialBlocks", function(t: &testing::T) {
-        for src_size in [block_size - 1, block_size + 1, 2 * block_size - 1, 2 * block_size + 1] {
+        for src_size in (([integer]) { block_size - 1, block_size + 1, 2 * block_size - 1, 2 * block_size + 1 }) {
             let src = ([byte])::with_length(src_size)
             let dst = ([byte])::with_length(3 * block_size)
             must_panic(t, "input not full blocks", function() {

@@ -7,9 +7,7 @@ module bits_test
 
 import fmt
 import math.bits
-import unsafe as _
 
-//x:linkname example_add32 math/bits.ExampleAdd32
 export function example_add32() {
     let mutable n1: [uint32] = [33, 12]
     let mutable n2: [uint32] = [21, 23]
@@ -25,7 +23,6 @@ export function example_add32() {
     fmt::printf("%v + %v = %v (carry bit was %v)\n", n1, n2, nsum, carry)
 }
 
-//x:linkname example_add64 math/bits.ExampleAdd64
 export function example_add64() {
     let mutable n1: [uint64] = [33, 12]
     let mutable n2: [uint64] = [21, 23]
@@ -41,7 +38,6 @@ export function example_add64() {
     fmt::printf("%v + %v = %v (carry bit was %v)\n", n1, n2, nsum, carry)
 }
 
-//x:linkname example_sub32 math/bits.ExampleSub32
 export function example_sub32() {
     let mutable n1: [uint32] = [33, 23]
     let mutable n2: [uint32] = [21, 12]
@@ -57,7 +53,6 @@ export function example_sub32() {
     fmt::printf("%v - %v = %v (carry bit was %v)\n", n1, n2, nsum, carry)
 }
 
-//x:linkname example_sub64 math/bits.ExampleSub64
 export function example_sub64() {
     let mutable n1: [uint64] = [33, 23]
     let mutable n2: [uint64] = [21, 12]
@@ -73,7 +68,6 @@ export function example_sub64() {
     fmt::printf("%v - %v = %v (carry bit was %v)\n", n1, n2, nsum, carry)
 }
 
-//x:linkname example_mul32 math/bits.ExampleMul32
 export function example_mul32() {
     let mutable n1: [uint32] = [0, 12]
     let mutable n2: [uint32] = [0, 12]
@@ -87,7 +81,6 @@ export function example_mul32() {
     fmt::printf("%v * %v = %v\n", n1[1], n2[1], nsum)
 }
 
-//x:linkname example_mul64 math/bits.ExampleMul64
 export function example_mul64() {
     let mutable n1: [uint64] = [0, 12]
     let mutable n2: [uint64] = [0, 12]
@@ -101,7 +94,6 @@ export function example_mul64() {
     fmt::printf("%v * %v = %v\n", n1[1], n2[1], nsum)
 }
 
-//x:linkname example_div32 math/bits.ExampleDiv32
 export function example_div32() {
     let mutable n1: [uint32] = [0, 6]
     let mutable n2: [uint32] = [0, 3]
@@ -115,7 +107,6 @@ export function example_div32() {
     fmt::printf("[%v %v] / %v = %v\n", n1[0], n1[1], n2[1], nsum)
 }
 
-//x:linkname example_div64 math/bits.ExampleDiv64
 export function example_div64() {
     let mutable n1: [uint64] = [0, 6]
     let mutable n2: [uint64] = [0, 3]

@@ -46,8 +46,7 @@ export struct CoordinateFuzzingOpts {
 // flag prepended to the argument list.
 // If a crash occurs, the function will return an error containing information
 // about the crash, which can be reported to the user.
-export function coordinate_fuzzing(mutable ctx: context::Context, mutable opts: CoordinateFuzzingOpts) -> Error {
-    let mutable err: Error = nil
+export function coordinate_fuzzing(mutable ctx: context::Context, mutable opts: CoordinateFuzzingOpts) -> (mutable err: Error) {
     {
         let err = ctx.err()
         if err != nil {
@@ -63,8 +62,8 @@ export function coordinate_fuzzing(mutable ctx: context::Context, mutable opts: 
     if opts.limit > 0 and opts.parallel as int64 > opts.limit {
         opts.parallel = opts.limit as integer
     }
-    let mutable c: &Coordinator = nil
-    (c, err) = new_coordinator(opts)
+    let (mutable c, _re_0_1) = new_coordinator(opts)
+    err = _re_0_1
     if err != nil {
         return err
     }
@@ -116,7 +115,7 @@ export function coordinate_fuzzing(mutable ctx: context::Context, mutable opts: 
     }()
     let dir = ""
     let bin_path = os::args[0]
-    let args = ["-test.fuzzworker"].extend(os::args[1..])
+    let args = ([string]) { "-test.fuzzworker" }.extend(os::args[1..])
     let env = os::environ()
     let err_c = Channel<Error>::new()
     let mutable workers = ([&Worker])::with_length(opts.parallel)
@@ -156,8 +155,8 @@ export function coordinate_fuzzing(mutable ctx: context::Context, mutable opts: 
             input_c = c.input_c
         }
         let mutable minimize_c: Channel<FuzzMinimizeInput> = nil
-        let mutable minimize_input = FuzzMinimizeInput {}
-        (minimize_input, ok) = c.peek_minimize_input()
+        let (minimize_input, _re_1_1) = c.peek_minimize_input()
+        ok = _re_1_1
         if ok and not stopping {
             minimize_c = c.minimize_c
         }

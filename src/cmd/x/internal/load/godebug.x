@@ -77,7 +77,7 @@ function default_godebug(mutable ld: &modload::Loader, p: &Package, directives: 
         }
         m[g.key] = g.value
     }
-    for list in [p.internal.build.directives, directives, test_directives, xtest_directives] {
+    for list in ([[build::Directive]]) { p.internal.build.directives, directives, test_directives, xtest_directives } {
         for d in list {
             let (k, v, err) = parse_go_debug(d.text)
             if err != nil {

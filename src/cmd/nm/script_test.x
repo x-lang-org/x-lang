@@ -16,7 +16,7 @@ let fix_readme = flag::bool_val("fixreadme", false, "if true, update README for 
 export function test_script(t: &testing::T) {
     testenv::must_have_go_build(t)
     let (test_exe, test_exe_err) = os::executable()
-    let mutable repls: [scripttest::ToolReplacement] = []
+    let mutable repls = ([scripttest::ToolReplacement])::with_length(0)
     if test_exe_err == nil {
         repls = [scripttest::ToolReplacement { tool_name: "nm", replacement_path: test_exe, env_var: "GO_NMTEST_IS_NM=1" }]
     }

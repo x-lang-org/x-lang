@@ -170,16 +170,16 @@ function args_to_attr(args: [any]) -> (Attr, [any]) {
 
 // Source describes the location of a line of source code.
 export struct Source {
-    export function: string,
-    export file: string,
-    export line: integer,
+    export function: string `json:"function"`,
+    export file: string `json:"file"`,
+    export line: integer `json:"line"`,
 }
 
-// Source.group returns the non-zero fields of s as a slice of attrs.
+// Source.group_inner returns the non-zero fields of s as a slice of attrs.
 // It is similar to a LogValue method, but we don't want Source
 // to implement LogValuer because it would be resolved before
 // the ReplaceAttr function was called.
-function (s: &Source).group() -> Value {
+function (s: &Source).group_inner() -> Value {
     let mutable as: [Attr] = nil
     if s.function != "" {
         as = as.appending(string_val("function", s.function))

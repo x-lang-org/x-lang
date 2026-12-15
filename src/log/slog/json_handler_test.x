@@ -20,12 +20,12 @@ import testing
 import time as time_pkg
 
 export function test_json_handler(mutable t: &testing::T) {
-    for test in [struct { name: string, opts: HandlerOptions, want: string } { name: "none", opts: HandlerOptions {}, want: "{\"time\":\"2000-01-02T03:04:05Z\",\"level\":\"INFO\",\"msg\":\"m\",\"a\":1,\"m\":{\"b\":2}}" }, struct { name: string, opts: HandlerOptions, want: string } { name: "replace", opts: HandlerOptions { replace_attr: upper_case_key }, want: "{\"TIME\":\"2000-01-02T03:04:05Z\",\"LEVEL\":\"INFO\",\"MSG\":\"m\",\"A\":1,\"M\":{\"b\":2}}" }] {
+    for test in (([struct { name: string, opts: HandlerOptions, want: string }]) { struct { name: string, opts: HandlerOptions, want: string } { name: "none", opts: HandlerOptions {}, want: "{\"time\":\"2000-01-02T03:04:05Z\",\"level\":\"INFO\",\"msg\":\"m\",\"a\":1,\"m\":{\"b\":2}}" }, struct { name: string, opts: HandlerOptions, want: string } { name: "replace", opts: HandlerOptions { replace_attr: upper_case_key }, want: "{\"TIME\":\"2000-01-02T03:04:05Z\",\"LEVEL\":\"INFO\",\"MSG\":\"m\",\"A\":1,\"M\":{\"b\":2}}" } }) {
         t.run(test.name, function(mutable t: &testing::T) {
             let mutable buf = bytes::Buffer {}
             let mutable h = new_json_handler(&buf, &test.opts)
             let mutable r = new_record(test_time, LEVEL_INFO, "m", 0)
-            r.add_attrs(int_val("a", 1), any_val("m", { "b": 2 }))
+            r.add_attrs(int_val("a", 1), any_val("m", ({string: integer}) { "b": 2 }))
             {
                 let err = h.handle(context::background(), r)
                 if err != nil {
@@ -55,7 +55,7 @@ export function test_json_handler_marshaler_escaping(mutable t: &testing::T) {
     if not json::valid(got) {
         t.fatalf("output is not valid JSON: %q", got)
     }
-    for escaped in ["\\\"", "\\\\", "\\t", "\\n", "\\u0000"] {
+    for escaped in (([string]) { "\\\"", "\\\\", "\\t", "\\n", "\\u0000" }) {
         if not bytes::contains(got, escaped as [byte]) {
             t.errorf("output %q does not contain JSON escape %q", got, escaped)
         }
@@ -69,7 +69,7 @@ export function test_json_handler_marshaler_escaping(mutable t: &testing::T) {
             i += 1
         }
     }
-    let mutable record = struct { export m: [string] } {}
+    let mutable record: struct { export m: [string] `json:"m"` } = struct { export m: [string] "json:\"m\"" } {}
     {
         let err = json::unmarshal(got, &record)
         if err != nil {
@@ -114,12 +114,7 @@ export function (JsonMarshalerError).error() -> string {
 }
 
 export function test_append_json_value(mutable t: &testing::T) {
-    for value in [
-        "hello\r\n\t\a", "\"[{escape}]\"", "<escapeHTML&>", "\u03B8\u2028\u2029\uFFFF\xF6", "-123",
-        (-9_200_123_456_789_123_456) as int64, 9_200_123_456_789_123_456 as uint64, -12.75,
-        1.23e-9, false, time_pkg::MINUTE, test_time, JsonMarshaler { s: "xyz" },
-        JsonMarshalerError { json_marshaler: JsonMarshaler { s: "pqr" } }, LEVEL_WARN
-    ] {
+    for value in (([any]) { "hello\r\n\t\a", "\"[{escape}]\"", "<escapeHTML&>", "\u03B8\u2028\u2029\uFFFF\xF6", "-123", (-9_200_123_456_789_123_456) as int64, 9_200_123_456_789_123_456 as uint64, -12.75, 1.23e-9, false, time_pkg::MINUTE, test_time, JsonMarshaler { s: "xyz" }, JsonMarshalerError { json_marshaler: JsonMarshaler { s: "pqr" } }, LEVEL_WARN }) {
         let got = json_value_string(any_value(value))
         let (want, err) = marshal_json(value)
         if err != nil {
@@ -146,7 +141,7 @@ function marshal_json(x: any) -> (string, Error) {
 }
 
 export function test_json_append_attr_value_special(mutable t: &testing::T) {
-    for test in [struct { value: any, want: string } { value: math::nan(), want: "\"!ERROR:json: unsupported value: NaN\"" }, struct { value: any, want: string } { value: math::inf(+1), want: "\"!ERROR:json: unsupported value: +Inf\"" }, struct { value: any, want: string } { value: math::inf(-1), want: "\"!ERROR:json: unsupported value: -Inf\"" }, struct { value: any, want: string } { value: io::eof, want: "\"EOF\"" }] {
+    for test in (([struct { value: any, want: string }]) { struct { value: any, want: string } { value: math::nan(), want: "\"!ERROR:json: unsupported value: NaN\"" }, struct { value: any, want: string } { value: math::inf(+1), want: "\"!ERROR:json: unsupported value: +Inf\"" }, struct { value: any, want: string } { value: math::inf(-1), want: "\"!ERROR:json: unsupported value: -Inf\"" }, struct { value: any, want: string } { value: io::eof, want: "\"EOF\"" } }) {
         let got = json_value_string(any_value(test.value))
         if got != test.want {
             t.errorf("%v: got %s, want %s", test.value, got, test.want)
@@ -184,7 +179,7 @@ export function test_json_allocs(mutable t: &testing::T) {
 }
 
 export function benchmark_json_handler(mutable b: &testing::B) {
-    for bench in [struct { name: string, opts: HandlerOptions } { name: "defaults", opts: HandlerOptions {} }, struct { name: string, opts: HandlerOptions } { name: "time format", opts: HandlerOptions { replace_attr: function(_: [string], a: Attr) -> Attr {
+    for bench in (([struct { name: string, opts: HandlerOptions }]) { struct { name: string, opts: HandlerOptions } { name: "defaults", opts: HandlerOptions {} }, struct { name: string, opts: HandlerOptions } { name: "time format", opts: HandlerOptions { replace_attr: function(_: [string], a: Attr) -> Attr {
         let v = a.value
         if v.kind() == KIND_TIME {
             return string_val(a.key, v.time().format(RFC3339_MILLIS))
@@ -202,7 +197,7 @@ export function benchmark_json_handler(mutable b: &testing::B) {
             return Attr { key: "severity", value: a.value }
         }
         return a
-    } } }] {
+    } } } }) {
         b.run(bench.name, function(mutable b: &testing::B) {
             let ctx = context::background()
             let mutable l = new(new_json_handler(io::discard, &bench.opts)).with(string_val("program", "my-test-program"), string_val("package", "log/slog"), string_val("traceID", "2039232309232309"), string_val("URL", "https://pkg.go.dev/golang.org/x/log/slog"))
@@ -239,11 +234,11 @@ export function benchmark_preformatting(mutable b: &testing::B) {
             }
         }
     }()
-    for bench in [struct { name: string, wc: io::Writer, attrs: [any] } { name: "separate", wc: io::discard, attrs: [
+    for bench in (([struct { name: string, wc: io::Writer, attrs: [any] }]) { struct { name: string, wc: io::Writer, attrs: [any] } { name: "separate", wc: io::discard, attrs: [
         string_val("program", "my-test-program"), string_val("package", "log/slog"),
         string_val("method", "GET"), string_val("URL", "https://pkg.go.dev/golang.org/x/log/slog"),
         string_val("traceID", "2039232309232309"), string_val("addr", "127.0.0.1:8080")
-    ] }, struct { name: string, wc: io::Writer, attrs: [any] } { name: "struct", wc: io::discard, attrs: struct_attrs }, struct { name: string, wc: io::Writer, attrs: [any] } { name: "struct file", wc: out_file, attrs: struct_attrs }] {
+    ] }, struct { name: string, wc: io::Writer, attrs: [any] } { name: "struct", wc: io::discard, attrs: struct_attrs }, struct { name: string, wc: io::Writer, attrs: [any] } { name: "struct file", wc: out_file, attrs: struct_attrs } }) {
         let ctx = context::background()
         b.run(bench.name, function(mutable b: &testing::B) {
             let mutable l = new(new_json_handler(bench.wc, nil)).with(bench.attrs...)

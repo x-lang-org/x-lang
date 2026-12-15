@@ -32,39 +32,39 @@ export function test_unmarshal_feed(mutable t: &testing::T) {
 const ATOM_FEED_STRING = "\n<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<feed xmlns=\"http://www.w3.org/2005/Atom\" xml:lang=\"en-us\" updated=\"2009-10-04T01:35:58+00:00\"><title>Code Review - My issues</title><link href=\"http://codereview.appspot.com/\" rel=\"alternate\"></link><link href=\"http://codereview.appspot.com/rss/mine/rsc\" rel=\"self\"></link><id>http://codereview.appspot.com/</id><author><name>rietveld&lt;&gt;</name></author><entry><title>rietveld: an attempt at pubsubhubbub\n</title><link href=\"http://codereview.appspot.com/126085\" rel=\"alternate\"></link><updated>2009-10-04T01:35:58+00:00</updated><author><name>email-address-removed</name></author><id>urn:md5:134d9179c41f806be79b3a5f7877d19a</id><summary type=\"html\">\n  An attempt at adding pubsubhubbub support to Rietveld.\nhttp://code.google.com/p/pubsubhubbub\nhttp://code.google.com/p/rietveld/issues/detail?id=155\n\nThe server side of the protocol is trivial:\n  1. add a &amp;lt;link rel=&amp;quot;hub&amp;quot; href=&amp;quot;hub-server&amp;quot;&amp;gt; tag to all\n     feeds that will be pubsubhubbubbed.\n  2. every time one of those feeds changes, tell the hub\n     with a simple POST request.\n\nI have tested this by adding debug prints to a local hub\nserver and checking that the server got the right publish\nrequests.\n\nI can&amp;#39;t quite get the server to work, but I think the bug\nis not in my code.  I think that the server expects to be\nable to grab the feed and see the feed&amp;#39;s actual URL in\nthe link rel=&amp;quot;self&amp;quot;, but the default value for that drops\nthe :port from the URL, and I cannot for the life of me\nfigure out how to get the Atom generator deep inside\ndjango not to do that, or even where it is doing that,\nor even what code is running to generate the Atom feed.\n(I thought I knew but I added some assert False statements\nand it kept running!)\n\nIgnoring that particular problem, I would appreciate\nfeedback on the right way to get the two values at\nthe top of feeds.py marked NOTE(rsc).\n\n\n</summary></entry><entry><title>rietveld: correct tab handling\n</title><link href=\"http://codereview.appspot.com/124106\" rel=\"alternate\"></link><updated>2009-10-03T23:02:17+00:00</updated><author><name>email-address-removed</name></author><id>urn:md5:0a2a4f19bb815101f0ba2904aed7c35a</id><summary type=\"html\">\n  This fixes the buggy tab rendering that can be seen at\nhttp://codereview.appspot.com/116075/diff/1/2\n\nThe fundamental problem was that the tab code was\nnot being told what column the text began in, so it\ndidn&amp;#39;t know where to put the tab stops.  Another problem\nwas that some of the code assumed that string byte\noffsets were the same as column offsets, which is only\ntrue if there are no tabs.\n\nIn the process of fixing this, I cleaned up the arguments\nto Fold and ExpandTabs and renamed them Break and\n_ExpandTabs so that I could be sure that I found all the\ncall sites.  I also wanted to verify that ExpandTabs was\nnot being used from outside intra_region_diff.py.\n\n\n</summary></entry></feed> \t   "
 
 export struct Feed {
-    export xml_name: Name,
-    export title: string,
-    export id: string,
-    export link: [Link],
-    export updated: time::Time,
-    export author: Person,
-    export entry: [Entry],
+    export xml_name: Name `xml:"http://www.w3.org/2005/Atom feed"`,
+    export title: string `xml:"title"`,
+    export id: string `xml:"id"`,
+    export link: [Link] `xml:"link"`,
+    export updated: time::Time `xml:"updated,attr"`,
+    export author: Person `xml:"author"`,
+    export entry: [Entry] `xml:"entry"`,
 }
 
 export struct Entry {
-    export title: string,
-    export id: string,
-    export link: [Link],
-    export updated: time::Time,
-    export author: Person,
-    export summary: Text,
+    export title: string `xml:"title"`,
+    export id: string `xml:"id"`,
+    export link: [Link] `xml:"link"`,
+    export updated: time::Time `xml:"updated"`,
+    export author: Person `xml:"author"`,
+    export summary: Text `xml:"summary"`,
 }
 
 export struct Link {
-    export rel: string,
-    export href: string,
+    export rel: string `xml:"rel,attr,omitempty"`,
+    export href: string `xml:"href,attr"`,
 }
 
 export struct Person {
-    export name: string,
-    export uri: string,
-    export email: string,
-    export inner_xml: string,
+    export name: string `xml:"name"`,
+    export uri: string `xml:"uri"`,
+    export email: string `xml:"email"`,
+    export inner_xml: string `xml:",innerxml"`,
 }
 
 export struct Text {
-    export type: string,
-    export body: string,
+    export type: string `xml:"type,attr,omitempty"`,
+    export body: string `xml:",chardata"`,
 }
 
 let atom_feed = Feed {
@@ -98,20 +98,20 @@ export struct PathTestItem {
 }
 
 export struct PathTestA {
-    export items: [PathTestItem],
+    export items: [PathTestItem] `xml:">Item1"`,
     export before: string,
     export after: string,
 }
 
 export struct PathTestB {
-    export other: [PathTestItem],
+    export other: [PathTestItem] `xml:"Items>Item1"`,
     export before: string,
     export after: string,
 }
 
 export struct PathTestC {
-    export values1: [string],
-    export values2: [string],
+    export values1: [string] `xml:"Items>Item1>Value"`,
+    export values2: [string] `xml:"Items>Item2>Value"`,
     export before: string,
     export after: string,
 }
@@ -121,13 +121,13 @@ export struct PathTestSet {
 }
 
 export struct PathTestD {
-    export other: PathTestSet,
+    export other: PathTestSet `xml:"Items"`,
     export before: string,
     export after: string,
 }
 
 export struct PathTestE {
-    export underline: string,
+    export underline: string `xml:"Items>_>Value"`,
     export before: string,
     export after: string,
 }
@@ -156,20 +156,20 @@ export function test_unmarshal_paths(mutable t: &testing::T) {
 }
 
 export struct BadPathTestA {
-    export first: string,
-    export other: string,
-    export second: string,
+    export first: string `xml:"items>item1"`,
+    export other: string `xml:"items>item2"`,
+    export second: string `xml:"items"`,
 }
 
 export struct BadPathTestB {
-    export other: string,
-    export first: string,
-    export second: string,
+    export other: string `xml:"items>item2>value"`,
+    export first: string `xml:"items>item1"`,
+    export second: string `xml:"items>item1>value"`,
 }
 
 export struct BadPathTestC {
     export first: string,
-    export second: string,
+    export second: string `xml:"First"`,
 }
 
 export struct BadPathTestD {
@@ -182,7 +182,7 @@ export struct BadPathEmbeddedA {
 }
 
 export struct BadPathEmbeddedB {
-    export second: string,
+    export second: string `xml:"First"`,
 }
 
 let bad_path_tests: [struct { v: any, e: any }] = [struct { v: any, e: any } { v: &BadPathTestA {}, e: &TagPathError {
@@ -213,8 +213,8 @@ export const OK = "OK"
 const WITHOUT_NAME_TYPE_DATA = "\n<?xml version=\"1.0\" charset=\"utf-8\"?>\n<Test3 Attr=\"OK\" />"
 
 export struct TestThree {
-    export xml_name: Name,
-    export attr: string,
+    export xml_name: Name `xml:"Test3"`,
+    export attr: string `xml:",attr"`,
 }
 
 export function test_unmarshal_without_name_type(mutable t: &testing::T) {
@@ -232,13 +232,13 @@ export function test_unmarshal_without_name_type(mutable t: &testing::T) {
 
 export function test_unmarshal_attr(mutable t: &testing::T) {
     struct ParamVal {
-        export int: integer,
+        export int: integer `xml:"int,attr"`,
     }
     struct ParamPtr {
-        export int: &integer,
+        export int: &integer `xml:"int,attr"`,
     }
     struct ParamStringPtr {
-        export int: &string,
+        export int: &string `xml:"int,attr"`,
     }
     let x = "<Param int=\"1\" />" as [byte]
     let p1 = &ParamPtr {}
@@ -278,8 +278,8 @@ export function test_unmarshal_attr(mutable t: &testing::T) {
 }
 
 export struct Tables {
-    export h_table: string,
-    export f_table: string,
+    export h_table: string `xml:"http://www.w3.org/TR/html4/ table"`,
+    export f_table: string `xml:"http://www.w3schools.com/furniture table"`,
 }
 
 let tables: [struct { xml: string, tab: Tables, ns: string }] = [
@@ -332,13 +332,13 @@ export struct TableAttrs {
 }
 
 export struct TAttr {
-    export h_table: string,
-    export f_table: string,
-    export lang: string,
-    export other1: string,
-    export other2: string,
-    export other3: string,
-    export other4: string,
+    export h_table: string `xml:"http://www.w3.org/TR/html4/ table,attr"`,
+    export f_table: string `xml:"http://www.w3schools.com/furniture table,attr"`,
+    export lang: string `xml:"http://www.w3.org/XML/1998/namespace lang,attr,omitempty"`,
+    export other1: string `xml:"http://golang.org/xml/ other,attr,omitempty"`,
+    export other2: string `xml:"http://golang.org/xmlfoo/ other,attr,omitempty"`,
+    export other3: string `xml:"http://golang.org/json/ other,attr,omitempty"`,
+    export other4: string `xml:"http://golang.org/2/json/ other,attr,omitempty"`,
 }
 
 let table_attrs: [struct { xml: string, tab: TableAttrs, ns: string }] = [
@@ -444,9 +444,9 @@ export function (mutable m: &MyAttr).unmarshal_xml_attr(attr: Attr) -> Error {
 
 export struct MyStruct {
     export data: &MyCharData,
-    export attr: &MyAttr,
+    export attr: &MyAttr `xml:",attr"`,
     export data2: MyCharData,
-    export attr2: MyAttr,
+    export attr2: MyAttr `xml:",attr"`,
 }
 
 export function test_unmarshaler(mutable t: &testing::T) {
@@ -468,7 +468,7 @@ export struct Pea {
 }
 
 export struct Pod {
-    export pea: any,
+    export pea: any `xml:"Pea"`,
 }
 
 // https://golang.org/issue/6836
@@ -492,7 +492,7 @@ export function test_unmarshal_into_interface(mutable t: &testing::T) {
 }
 
 export struct X {
-    export d: string,
+    export d: string `xml:",comment"`,
 }
 
 // Issue 11112. Unmarshal must reject invalid comments.
@@ -511,8 +511,8 @@ export function test_malformed_comment(mutable t: &testing::T) {
 }
 
 export struct IXField {
-    export five: integer,
-    export not_inner_xml: [string],
+    export five: integer `xml:"five"`,
+    export not_inner_xml: [string] `xml:",innerxml"`,
 }
 
 // Issue 15600. ",innerxml" on a field that can't hold it.
@@ -577,7 +577,7 @@ export function test_unmarshal_empty_values(mutable t: &testing::T) {
             t.fatalf("zero: Unmarshal failed: got %v", err)
         }
     }
-    let mutable z_bytes: [byte] = []
+    let mutable z_bytes = ([byte])::with_length(0)
     let mutable z_int = 0
     let mutable z_str = ""
     let mutable z_float = 0 as float32
@@ -592,7 +592,7 @@ export function test_unmarshal_empty_values(mutable t: &testing::T) {
         b_ptr: &z_bool,
         bs: [z_bool],
         b_ptrs: [&z_bool],
-        bytes: [],
+        bytes: ([byte])::with_length(0),
         bytes_ptr: &z_bytes,
         s_ptr: &z_str,
         ss: [z_str],
@@ -659,7 +659,7 @@ export function test_unmarshal_empty_values(mutable t: &testing::T) {
         b_ptr: &z_bool,
         bs: [v_bool0, z_bool],
         b_ptrs: [&v_bool0, &z_bool],
-        bytes: [],
+        bytes: ([byte])::with_length(0),
         bytes_ptr: &z_bytes,
         s_ptr: &z_str,
         ss: [v_str0, z_str],
@@ -737,27 +737,27 @@ export function test_unmarshal_whitespace_values(mutable t: &testing::T) {
 }
 
 export struct WhitespaceAttrsParent {
-    export b_false: boolean,
-    export b_true: boolean,
-    export i: integer,
-    export i_neg: integer,
-    export i8: int8,
-    export i8_neg: int8,
-    export i16: int16,
-    export i16_neg: int16,
-    export i32: int32,
-    export i32_neg: int32,
-    export i64: int64,
-    export i64_neg: int64,
-    export ui: uint,
-    export ui8: uint8,
-    export ui16: uint16,
-    export ui32: uint32,
-    export ui64: uint64,
-    export f32: float32,
-    export f32_neg: float32,
-    export f64: float,
-    export f64_neg: float,
+    export b_false: boolean `xml:",attr"`,
+    export b_true: boolean `xml:",attr"`,
+    export i: integer `xml:",attr"`,
+    export i_neg: integer `xml:",attr"`,
+    export i8: int8 `xml:",attr"`,
+    export i8_neg: int8 `xml:",attr"`,
+    export i16: int16 `xml:",attr"`,
+    export i16_neg: int16 `xml:",attr"`,
+    export i32: int32 `xml:",attr"`,
+    export i32_neg: int32 `xml:",attr"`,
+    export i64: int64 `xml:",attr"`,
+    export i64_neg: int64 `xml:",attr"`,
+    export ui: uint `xml:",attr"`,
+    export ui8: uint8 `xml:",attr"`,
+    export ui16: uint16 `xml:",attr"`,
+    export ui32: uint32 `xml:",attr"`,
+    export ui64: uint64 `xml:",attr"`,
+    export f32: float32 `xml:",attr"`,
+    export f32_neg: float32 `xml:",attr"`,
+    export f64: float `xml:",attr"`,
+    export f64_neg: float `xml:",attr"`,
 }
 
 const WHITESPACE_ATTRS_XML = "\n<WhitespaceAttrsParent\n    BFalse=\"  false  \"\n    BTrue=\"  true  \"\n    I=\"  266703  \"\n    INeg=\"  -266703  \"\n    I8=\"  112  \"\n    I8Neg=\"  -112  \"\n    I16=\"  6703  \"\n    I16Neg=\"  -6703  \"\n    I32=\"  266703  \"\n    I32Neg=\"  -266703  \"\n    I64=\"  266703  \"\n    I64Neg=\"  -266703  \"\n    UI=\"  266703  \"\n    UI8=\"  112  \"\n    UI16=\"  6703  \"\n    UI32=\"  266703  \"\n    UI64=\"  266703  \"\n    F32=\"  266.703  \"\n    F32Neg=\"  -266.703  \"\n    F64=\"  266.703  \"\n    F64Neg=\"  -266.703  \"\n>\n</WhitespaceAttrsParent>\n"
@@ -802,7 +802,7 @@ export function test_unmarshal_whitespace_attrs(mutable t: &testing::T) {
 // golang.org/issues/53350
 export function test_unmarshal_into_nil(mutable t: &testing::T) {
     struct T {
-        export a: integer,
+        export a: integer `xml:"A"`,
     }
     let nil_pointer: &T = nil
     let err = unmarshal("<T><A>1</A></T>" as [byte], nil_pointer)
@@ -813,7 +813,7 @@ export function test_unmarshal_into_nil(mutable t: &testing::T) {
 
 export function test_cve202228131(mutable t: &testing::T) {
     struct Nested {
-        export parent: &Nested,
+        export parent: &Nested `xml:",any"`,
     }
     let mutable n = Nested {}
     let err = unmarshal(bytes::repeat("<a>" as [byte], MAX_UNMARSHAL_DEPTH + 1), &n)
@@ -840,7 +840,7 @@ export function test_cve202230633(mutable t: &testing::T) {
 
 struct RecursiveNode {
     export xml_name: Name,
-    export children: [RecursiveNode],
+    export children: [RecursiveNode] `xml:",any"`,
 }
 
 export function (mutable n: &RecursiveNode).unmarshal_xml(mutable d: &Decoder, mutable start: StartElement) -> Error {
@@ -879,8 +879,8 @@ export function test_decode_element_recursion(mutable t: &testing::T) {
 }
 
 struct StandardNode {
-    export sub: &StandardNode,
-    export custom: &CustomUnmarshalerNode,
+    export sub: &StandardNode `xml:"section"`,
+    export custom: &CustomUnmarshalerNode `xml:"extension"`,
 }
 
 struct CustomUnmarshalerNode {

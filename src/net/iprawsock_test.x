@@ -150,7 +150,7 @@ export function test_dial_listen_ip_args(mutable t: &testing::T) {
     ], should_fail: true }]
     if testable_network("ip") {
         let mutable priv = Test { should_fail: false }
-        for tt in [struct { network: string, address: string, args: [string; 2] } { network: "ip4:47", address: "127.0.0.1", args: ([string; 2]) { "ip4:47", "127.0.0.1" } }, struct { network: string, address: string, args: [string; 2] } { network: "ip6:47", address: "::1", args: ([string; 2]) { "ip6:47", "::1" } }] {
+        for tt in (([struct { network: string, address: string, args: [string; 2] }]) { struct { network: string, address: string, args: [string; 2] } { network: "ip4:47", address: "127.0.0.1", args: ([string; 2]) { "ip4:47", "127.0.0.1" } }, struct { network: string, address: string, args: [string; 2] } { network: "ip6:47", address: "::1", args: ([string; 2]) { "ip6:47", "::1" } } }) {
             let (c, err) = listen_packet(tt.network, tt.address)
             if err != nil {
                 continue
@@ -172,8 +172,8 @@ export function test_dial_listen_ip_args(mutable t: &testing::T) {
             if tt.should_fail != (err != nil) {
                 t.errorf("ListenPacket(%q, %q) = %v; want (err != nil) is %t", args[0], args[1], err, tt.should_fail)
             }
-            let mutable a: &IPAddr = nil
-            (a, err) = resolve_ip_addr("ip", args[1])
+            let (a, _re_0_1) = resolve_ip_addr("ip", args[1])
+            err = _re_0_1
             if err != nil {
                 t.errorf("ResolveIPAddr(\"ip\", %q) = %v", args[1], err)
                 continue

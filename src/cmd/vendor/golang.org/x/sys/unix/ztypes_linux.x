@@ -115,7 +115,7 @@ type Gid_t = uint32
 export struct StatxTimestamp {
     export sec: int64,
     export nsec: uint32,
-    _int32: int32,
+    _: int32,
 }
 
 export struct Statx_t {
@@ -126,7 +126,7 @@ export struct Statx_t {
     export uid: uint32,
     export gid: uint32,
     export mode: uint16,
-    _pad0: [uint16; 1],
+    _: [uint16; 1],
     export ino: uint64,
     export size: uint64,
     export blocks: uint64,
@@ -148,8 +148,8 @@ export struct Statx_t {
     export atomic_write_segments_max: uint32,
     export dio_read_offset_align: uint32,
     export atomic_write_unit_max_opt: uint32,
-    _pad1: [uint32; 1],
-    _pad2: [uint64; 8],
+    _: [uint32; 1],
+    _: [uint64; 8],
 }
 
 export struct Fsid {
@@ -215,7 +215,7 @@ export struct FscryptPolicyV2 {
     export filenames_encryption_mode: uint8,
     export flags: uint8,
     export log2_data_unit_size: uint8,
-    _pad0: [uint8; 3],
+    _: [uint8; 3],
     export master_key_identifier: [uint8; 16],
 }
 
@@ -226,7 +226,7 @@ export struct FscryptGetPolicyExArg {
 
 export struct FscryptKeySpecifier {
     export type: uint32,
-    _uint32: uint32,
+    _: uint32,
     export u: [byte; 32],
 }
 
@@ -235,22 +235,22 @@ export struct FscryptAddKeyArg {
     export raw_size: uint32,
     export key_id: uint32,
     export flags: uint32,
-    _pad0: [uint32; 7],
+    _: [uint32; 7],
 }
 
 export struct FscryptRemoveKeyArg {
     export key_spec: FscryptKeySpecifier,
     export removal_status_flags: uint32,
-    _pad0: [uint32; 5],
+    _: [uint32; 5],
 }
 
 export struct FscryptGetKeyStatusArg {
     export key_spec: FscryptKeySpecifier,
-    _pad0: [uint32; 6],
+    _: [uint32; 6],
     export status: uint32,
     export status_flags: uint32,
     export user_count: uint32,
-    _pad1: [uint32; 13],
+    _: [uint32; 13],
 }
 
 export struct DmIoctl {
@@ -261,7 +261,7 @@ export struct DmIoctl {
     export open_count: int32,
     export flags: uint32,
     export event_nr: uint32,
-    _uint32: uint32,
+    _: uint32,
     export dev: uint64,
     export name: [byte; 128],
     export uuid: [byte; 129],
@@ -278,7 +278,7 @@ export struct DmTargetSpec {
 
 export struct DmTargetDeps {
     export count: uint32,
-    _uint32: uint32,
+    _: uint32,
 }
 
 export struct DmTargetVersions {
@@ -357,14 +357,14 @@ export struct RawSockaddrL2 {
     export bdaddr: [uint8; 6],
     export cid: uint16,
     export bdaddr_type: uint8,
-    _pad0: [byte; 1],
+    _: [byte; 1],
 }
 
 export struct RawSockaddrRFCOMM {
     export family: uint16,
     export bdaddr: [uint8; 6],
     export channel: uint8,
-    _pad0: [byte; 1],
+    _: [byte; 1],
 }
 
 export struct RawSockaddrCAN {
@@ -412,7 +412,7 @@ export struct RawSockaddrL2TPIP {
     export unused: uint16,
     export addr: [byte; 4],
     export conn_id: uint32,
-    _pad0: [uint8; 4],
+    _: [uint8; 4],
 }
 
 export struct RawSockaddrL2TPIP6 {
@@ -561,7 +561,7 @@ export struct TCPInfo {
     export received_e1_bytes: uint32,
     export received_e0_bytes: uint32,
     export received_ce_bytes: uint32,
-    _pad0: [byte; 4],
+    _: [byte; 4],
 }
 
 export struct TCPVegasInfo {
@@ -910,7 +910,7 @@ export struct RtAttr {
 
 export struct IfInfomsg {
     export family: uint8,
-    _uint8: uint8,
+    _: uint8,
     export type: uint16,
     export index: int32,
     export flags: uint32,
@@ -943,7 +943,7 @@ export struct IfAddrmsg {
 
 export struct IfAddrlblmsg {
     export family: uint8,
-    _uint8: uint8,
+    _: uint8,
     export prefixlen: uint8,
     export flags: uint8,
     export index: uint32,
@@ -1168,11 +1168,11 @@ export struct SignalfdSiginfo {
     export stime: uint64,
     export addr: uint64,
     export addr_lsb: uint16,
-    _uint16: uint16,
+    _: uint16,
     export syscall: int32,
     export call_addr: uint64,
     export arch: uint32,
-    _pad1: [uint8; 28],
+    _: [uint8; 28],
 }
 
 export struct Winsize {
@@ -1331,9 +1331,9 @@ export struct PerfEventAttr {
     export sample_regs_intr: uint64,
     export aux_watermark: uint32,
     export sample_max_stack: uint16,
-    _uint16: uint16,
+    _: uint16,
     export aux_sample_size: uint32,
-    _uint32_1: uint32,
+    _: uint32,
     export sig_data: uint64,
 }
 
@@ -1352,10 +1352,10 @@ export struct PerfEventMmapPage {
     export time_offset: uint64,
     export time_zero: uint64,
     export size: uint32,
-    _uint32: uint32,
+    _: uint32,
     export time_cycles: uint64,
     export time_mask: uint64,
-    _pad1: [uint8; 928],
+    _: [uint8; 928],
     export data_head: uint64,
     export data_tail: uint64,
     export data_offset: uint64,
@@ -1922,7 +1922,7 @@ export struct Tpacket2Hdr {
     export nsec: uint32,
     export vlan_tci: uint16,
     export vlan_tpid: uint16,
-    _pad0: [uint8; 4],
+    _: [uint8; 4],
 }
 
 export struct Tpacket3Hdr {
@@ -1935,14 +1935,14 @@ export struct Tpacket3Hdr {
     export mac: uint16,
     export net: uint16,
     export hv1: TpacketHdrVariant1,
-    _pad0: [uint8; 8],
+    _: [uint8; 8],
 }
 
 export struct TpacketHdrVariant1 {
     export rxhash: uint32,
     export vlan_tci: uint32,
     export vlan_tpid: uint16,
-    _uint16: uint16,
+    _: uint16,
 }
 
 export struct TpacketBlockDesc {
@@ -5047,7 +5047,7 @@ export struct LoopConfig {
     export fd: uint32,
     export size: uint32,
     export info: LoopInfo64,
-    _pad0: [uint64; 8],
+    _: [uint64; 8],
 }
 
 export struct TIPCSocketAddr {
@@ -5792,9 +5792,9 @@ export struct FsverityEnableArg {
     export salt_size: uint32,
     export salt_ptr: uint64,
     export sig_size: uint32,
-    _uint32: uint32,
+    _: uint32,
     export sig_ptr: uint64,
-    _pad1: [uint64; 11],
+    _: [uint64; 11],
 }
 
 export struct Nhmsg {
@@ -7128,7 +7128,7 @@ export struct MtdWriteReq {
     export data: uint64,
     export oob: uint64,
     export mode: uint8,
-    _pad0: [uint8; 7],
+    _: [uint8; 7],
 }
 
 export struct MtdInfo {
@@ -7138,7 +7138,7 @@ export struct MtdInfo {
     export erasesize: uint32,
     export writesize: uint32,
     export oobsize: uint32,
-    _uint64: uint64,
+    _: uint64,
 }
 
 export struct RegionInfo {

@@ -51,7 +51,7 @@ extern function kevent(kq: int32, ch: &Keventt, nch: int32, ev: &Keventt, nev: i
 
 extern function pipe2(flags: int32) -> (int32, int32, int32)
 
-extern function fcntl(fd: int32, cmd: int32, arg: int32) -> (int32, int32)
+extern function fcntl_inner(fd: int32, cmd: int32, arg: int32) -> (int32, int32)
 
 extern function issetugid() -> int32
 
@@ -176,7 +176,7 @@ extern function thr_start()
 
 // May run with m.p==nil, so write barriers are not allowed.
 //x:nowritebarrier
-function newosproc(mutable mp: &M) {
+function newosproc(mutable mp: &M_inner) {
     let stk = mp.g0.stack.hi as unsafe::Pointer
     if false {
         print("newosproc stk=", stk, " m=", mp, " g=", mp.g0, " thr_start=", abi::func_pcabi0(thr_start), " id=", mp.id, " ostk=", &mp, "\n")
@@ -243,8 +243,8 @@ function libpreinit() {
 
 function osinit() {
     num_cpu_startup = get_cpu_count()
-    if phys_page_size == 0 {
-        phys_page_size = get_page_size()
+    if phys_page_size_inner == 0 {
+        phys_page_size_inner = get_page_size()
     }
 }
 
@@ -253,8 +253,8 @@ let mutable urandom_dev = "/dev/urandom\x00" as [byte]
 //x:linkname read_random runtime.readRandom
 //x:nosplit
 function read_random(mutable r: [byte]) -> integer {
-    let fd = open(&urandom_dev[0], 0, 0)
-    let n = read(fd, (&r[0]) as unsafe::Pointer, r.length() as int32)
+    let fd = open_inner(&urandom_dev[0], 0, 0)
+    let n = read_inner(fd, (&r[0]) as unsafe::Pointer, r.length() as int32)
     closefd(fd)
     return n as integer
 }
@@ -265,7 +265,7 @@ function goenvs() {
 
 // Called to initialize a new m (including the bootstrap m).
 // Called on the parent thread (main thread in case of bootstrap), can allocate memory.
-function mpreinit(mutable mp: &M) {
+function mpreinit(mutable mp: &M_inner) {
     mp.gsignal = malg(32 * 1024)
     mp.gsignal.m = mp
 }
@@ -273,9 +273,9 @@ function mpreinit(mutable mp: &M) {
 // Called to initialize a new m (including the bootstrap m).
 // Called on the new thread, cannot allocate memory.
 function minit() {
-    getg().m.procid = thr_self() as uint64
+    getg_inner().m.procid = thr_self() as uint64
     {
-        let gp = getg()
+        let gp = getg_inner()
         if not isarchive and not islibrary and gp.m == &m0 and gp == gp.m.g0 {
             let mutable st = Stackt { ss_flags: SS_DISABLE }
             sigaltstack(&st, nil)
@@ -288,12 +288,12 @@ function minit() {
 //x:nosplit
 function unminit() {
     unminit_signals()
-    getg().m.procid = 0
+    getg_inner().m.procid = 0
 }
 
 // Called from exitm, but not from drop, to undo the effect of thread-owned
 // resources in minit, semacreate, or elsewhere. Do not take locks after calling this.
-function mdestroy(mp: &M) {
+function mdestroy(mp: &M_inner) {
 }
 
 extern function sigtramp()
@@ -357,7 +357,7 @@ function set_thread_cpu_profiler(hz: int32) {
 
 //x:linkname valid_sigprof runtime.validSIGPROF
 //x:nosplit
-function valid_sigprof(mp: &M, c: &Sigctxt) -> boolean {
+function valid_sigprof(mp: &M_inner, c: &Sigctxt) -> boolean {
     return true
 }
 
@@ -393,7 +393,7 @@ function sysauxv(auxv: [uintptr]) -> integer {
             let val = auxv[i + 1]
             when tag is {
                 AT_PAGESZ => {
-                    phys_page_size = val
+                    phys_page_size_inner = val
                 }
                 AT_TIMEKEEP => {
                     timekeep_shared_page = val as unsafe::Pointer as &VdsoTimekeep
@@ -437,7 +437,7 @@ function raise(sig: uint32) {
 }
 
 //x:linkname signal_m runtime.signalM
-function signal_m(mp: &M, sig: integer) {
+function signal_m(mp: &M_inner, sig: integer) {
     thr_kill(mp.procid as Thread, sig)
 }
 

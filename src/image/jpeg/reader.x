@@ -660,7 +660,7 @@ function (mutable d: &Decoder).apply_black() -> (image::Image, Error) {
                     let mutable i = i_base + 3
                     let mutable x = bounds.min.x
                     while x < bounds.max.x {
-                        img.pix[i] = 255 - d.black_pix[(y - bounds.min.y) * d.black_stride + x - bounds.min.x]
+                        img.pix[i] = 255 - d.black_pix[(y - bounds.min.y) * d.black_stride + (x - bounds.min.x)]
                         (i, x) = (i + 4, x + 1)
                     }
                 }

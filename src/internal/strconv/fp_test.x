@@ -193,8 +193,8 @@ function open_testbase(mutable t: &testing::T, name: string) -> (string, string)
     if resp.status_code != 200 {
         t.fatalf("%s: %s", url, resp.status)
     }
-    let mutable bytes: [byte] = nil
-    (bytes, err) = io::read_all(resp.body)
+    let (bytes, _re_0_1) = io::read_all(resp.body)
+    err = _re_0_1
     resp.body.close()
     if err != nil {
         t.fatalf("%s: %s", url, err)

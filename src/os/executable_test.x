@@ -11,9 +11,7 @@ import os
 import path.filepath
 import runtime
 import testing
-import unsafe as _
 
-//x:linkname test_executable os.TestExecutable
 export function test_executable(mutable t: &testing::T) {
     const HELPER_ENV_VAR = "OSTEST_OUTPUT_EXECPATH"
     if os::getenv(HELPER_ENV_VAR) != "" {
@@ -51,8 +49,8 @@ export function test_executable(mutable t: &testing::T) {
         cmd.args[0] = "-"
     }
     cmd.env = cmd.environ().appending(fmt::sprintf("%s=1", HELPER_ENV_VAR))
-    let mutable out: [byte] = nil
-    (out, err) = cmd.combined_output()
+    let (out, _re_0_1) = cmd.combined_output()
+    err = _re_0_1
     if err != nil {
         t.fatalf("exec(self) failed: %v", err)
     }
@@ -60,26 +58,24 @@ export function test_executable(mutable t: &testing::T) {
     if not filepath::is_abs(outs) {
         t.fatalf("Child returned %q, want an absolute path", out)
     }
-    if not same_file(outs, ep) {
+    if not same_file_local(outs, ep) {
         t.fatalf("Child returned %q, not the same file as %q", out, ep)
     }
 }
 
-//x:linkname same_file os.sameFile
-function same_file(fn1: string, fn2: string) -> boolean {
+function same_file_local(fn1: string, fn2: string) -> boolean {
     let (fi1, mutable err) = os::stat(fn1)
     if err != nil {
         return false
     }
-    let mutable fi2: os::FileInfo = nil
-    (fi2, err) = os::stat(fn2)
+    let (fi2, _re_1_1) = os::stat(fn2)
+    err = _re_1_1
     if err != nil {
         return false
     }
     return os::same_file(fi1, fi2)
 }
 
-//x:linkname test_executable_deleted os.TestExecutableDeleted
 export function test_executable_deleted(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     when runtime::GOOS is {
@@ -98,8 +94,8 @@ export function test_executable_deleted(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable out: [byte] = nil
-    (out, err) = testenv::command(t, testenv::go_tool_path(t), "build", "-o", exe, src).combined_output()
+    let (mutable out, _re_2_1) = testenv::command(t, testenv::go_tool_path(t), "build", "-o", exe, src).combined_output()
+    err = _re_2_1
     t.logf("build output:\n%s", out)
     if err != nil {
         t.fatal(err)

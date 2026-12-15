@@ -29,8 +29,8 @@ export function example_new() {
     if err != nil {
         log::fatal(err)
     }
-    let mutable jar: &cookiejar::Jar = nil
-    (jar, err) = cookiejar::new(&cookiejar::Options { public_suffix_list: publicsuffix.list })
+    let (mutable jar, _re_0_1) = cookiejar::new(&cookiejar::Options { public_suffix_list: publicsuffix.list })
+    err = _re_0_1
     if err != nil {
         log::fatal(err)
     }

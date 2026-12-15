@@ -149,7 +149,7 @@ export function test_writer(mutable t: &testing::T) {
         uname: "vbatts",
         gname: "users",
         mod_time: time::unix(1425484303, 0),
-    }, want_err: nil }, TestWrite { str: "", want_cnt: 0, want_err: nil }, TestClose { want_err: nil }] }, struct { file: string, obscured: boolean, tests: [TestFnc] } { tests: [TestHeader { hdr: Header { typeflag: TYPE_REG, name: "bad-null.txt", xattrs: { "null\x00null\x00": "fizzbuzz" } }, want_err: nil as HeaderError }] }, struct { file: string, obscured: boolean, tests: [TestFnc] } { tests: [TestHeader { hdr: Header { typeflag: TYPE_REG, name: "null\x00.txt" }, want_err: nil as HeaderError }] }, struct { file: string, obscured: boolean, tests: [TestFnc] } { file: "testdata/pax-records.tar", tests: [TestHeader { hdr: Header {
+    }, want_err: nil }, TestWrite { str: "", want_cnt: 0, want_err: nil }, TestClose { want_err: nil }] }, struct { file: string, obscured: boolean, tests: [TestFnc] } { tests: [TestHeader { hdr: Header { typeflag: TYPE_REG, name: "bad-null.txt", xattrs: { "null\x00null\x00": "fizzbuzz" } }, want_err: HeaderError::with_length(0) }] }, struct { file: string, obscured: boolean, tests: [TestFnc] } { tests: [TestHeader { hdr: Header { typeflag: TYPE_REG, name: "null\x00.txt" }, want_err: HeaderError::with_length(0) }] }, struct { file: string, obscured: boolean, tests: [TestFnc] } { file: "testdata/pax-records.tar", tests: [TestHeader { hdr: Header {
         typeflag: TYPE_REG,
         name: "file",
         uname: strings::repeat("long", 10),
@@ -263,8 +263,8 @@ export function test_pax(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable hdr: &Header = nil
-    (hdr, err) = file_info_header(fileinfo, "")
+    let (mutable hdr, _re_0_1) = file_info_header(fileinfo, "")
+    err = _re_0_1
     if err != nil {
         t.fatalf("os.Stat: %v", err)
     }
@@ -309,8 +309,8 @@ export function test_pax_symlink(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable hdr: &Header = nil
-    (hdr, err) = file_info_header(fileinfo, "")
+    let (mutable hdr, _re_1_1) = file_info_header(fileinfo, "")
+    err = _re_1_1
     if err != nil {
         t.fatalf("os.Stat:1 %v", err)
     }
@@ -350,8 +350,8 @@ export function test_pax_non_ascii(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable hdr: &Header = nil
-    (hdr, err) = file_info_header(fileinfo, "")
+    let (mutable hdr, _re_2_1) = file_info_header(fileinfo, "")
+    err = _re_2_1
     if err != nil {
         t.fatalf("os.Stat:1 %v", err)
     }
@@ -402,13 +402,13 @@ export function test_pax_non_ascii(mutable t: &testing::T) {
 }
 
 export function test_pax_xattrs(mutable t: &testing::T) {
-    let xattrs = { "user.key": "value" }
+    let xattrs: {string: string} = { "user.key": "value" }
     let (fileinfo, mutable err) = os::stat("testdata/small.txt")
     if err != nil {
         t.fatal(err)
     }
-    let mutable hdr: &Header = nil
-    (hdr, err) = file_info_header(fileinfo, "")
+    let (mutable hdr, _re_3_1) = file_info_header(fileinfo, "")
+    err = _re_3_1
     if err != nil {
         t.fatalf("os.Stat: %v", err)
     }
@@ -449,8 +449,8 @@ export function test_pax_headers_sorted(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable hdr: &Header = nil
-    (hdr, err) = file_info_header(fileinfo, "")
+    let (mutable hdr, _re_4_1) = file_info_header(fileinfo, "")
+    err = _re_4_1
     if err != nil {
         t.fatalf("os.Stat: %v", err)
     }
@@ -490,8 +490,8 @@ export function test_ustar_long_name(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable hdr: &Header = nil
-    (hdr, err) = file_info_header(fileinfo, "")
+    let (mutable hdr, _re_5_1) = file_info_header(fileinfo, "")
+    err = _re_5_1
     if err != nil {
         t.fatalf("os.Stat:1 %v", err)
     }
@@ -821,13 +821,7 @@ export function test_issue12594(mutable t: &testing::T) {
 }
 
 export function test_write_long_header(mutable t: &testing::T) {
-    for test in [
-        struct { name: string, h: &Header } { name: "name too long", h: &Header { name: strings::repeat("a", MAX_SPECIAL_FILE_SIZE) } },
-        struct { name: string, h: &Header } { name: "linkname too long", h: &Header { linkname: strings::repeat("a", MAX_SPECIAL_FILE_SIZE) } },
-        struct { name: string, h: &Header } { name: "uname too long", h: &Header { uname: strings::repeat("a", MAX_SPECIAL_FILE_SIZE) } },
-        struct { name: string, h: &Header } { name: "gname too long", h: &Header { gname: strings::repeat("a", MAX_SPECIAL_FILE_SIZE) } },
-        struct { name: string, h: &Header } { name: "PAX header too long", h: &Header { pax_records: { "GOLANG.x": strings::repeat("a", MAX_SPECIAL_FILE_SIZE) } } }
-    ] {
+    for test in (([struct { name: string, h: &Header }]) { struct { name: string, h: &Header } { name: "name too long", h: &Header { name: strings::repeat("a", MAX_SPECIAL_FILE_SIZE) } }, struct { name: string, h: &Header } { name: "linkname too long", h: &Header { linkname: strings::repeat("a", MAX_SPECIAL_FILE_SIZE) } }, struct { name: string, h: &Header } { name: "uname too long", h: &Header { uname: strings::repeat("a", MAX_SPECIAL_FILE_SIZE) } }, struct { name: string, h: &Header } { name: "gname too long", h: &Header { gname: strings::repeat("a", MAX_SPECIAL_FILE_SIZE) } }, struct { name: string, h: &Header } { name: "PAX header too long", h: &Header { pax_records: { "GOLANG.x": strings::repeat("a", MAX_SPECIAL_FILE_SIZE) } } } }) {
         let mutable w = new_writer(io::discard)
         {
             let err = w.write_header(test.h)
@@ -881,8 +875,8 @@ export function test_file_writer(mutable t: &testing::T) {
         TestRemaining { want_l_cnt: 0, want_p_cnt: 0 },
         TestWrite { str: "", want_cnt: 0, want_err: nil },
         TestWrite { str: "a", want_cnt: 0, want_err: err_write_too_long },
-        TestReadFrom { ops: [""], want_cnt: 0, want_err: nil },
-        TestReadFrom { ops: ["a"], want_cnt: 0, want_err: err_write_too_long },
+        TestReadFrom { ops: FileOps { "" }, want_cnt: 0, want_err: nil },
+        TestReadFrom { ops: FileOps { "a" }, want_cnt: 0, want_err: err_write_too_long },
         TestRemaining { want_l_cnt: 0, want_p_cnt: 0 }
     ] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeReg { size: 1, want_str: "a" }, tests: [
         TestRemaining { want_l_cnt: 1, want_p_cnt: 1 },
@@ -890,51 +884,51 @@ export function test_file_writer(mutable t: &testing::T) {
         TestWrite { str: "a", want_cnt: 1, want_err: nil },
         TestWrite { str: "bcde", want_cnt: 0, want_err: err_write_too_long },
         TestWrite { str: "", want_cnt: 0, want_err: nil },
-        TestReadFrom { ops: [""], want_cnt: 0, want_err: nil },
-        TestReadFrom { ops: ["a"], want_cnt: 0, want_err: err_write_too_long },
+        TestReadFrom { ops: FileOps { "" }, want_cnt: 0, want_err: nil },
+        TestReadFrom { ops: FileOps { "a" }, want_cnt: 0, want_err: err_write_too_long },
         TestRemaining { want_l_cnt: 0, want_p_cnt: 0 }
-    ] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeReg { size: 5, want_str: "hello" }, tests: [TestRemaining { want_l_cnt: 5, want_p_cnt: 5 }, TestWrite { str: "hello", want_cnt: 5, want_err: nil }, TestRemaining { want_l_cnt: 0, want_p_cnt: 0 }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeReg { size: 5, want_str: "\x00\x00\x00\x00\x00" }, tests: [TestRemaining { want_l_cnt: 5, want_p_cnt: 5 }, TestReadFrom { ops: ["\x00\x00\x00\x00\x00"], want_cnt: 5, want_err: nil }, TestRemaining { want_l_cnt: 0, want_p_cnt: 0 }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeReg { size: 5, want_str: "\x00\x00\x00\x00\x00" }, tests: [TestRemaining { want_l_cnt: 5, want_p_cnt: 5 }, TestReadFrom { ops: ["\x00\x00\x00\x00\x00extra"], want_cnt: 5, want_err: err_write_too_long }, TestRemaining { want_l_cnt: 0, want_p_cnt: 0 }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeReg { size: 5, want_str: "abc\x00\x00" }, tests: [
+    ] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeReg { size: 5, want_str: "hello" }, tests: [TestRemaining { want_l_cnt: 5, want_p_cnt: 5 }, TestWrite { str: "hello", want_cnt: 5, want_err: nil }, TestRemaining { want_l_cnt: 0, want_p_cnt: 0 }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeReg { size: 5, want_str: "\x00\x00\x00\x00\x00" }, tests: [TestRemaining { want_l_cnt: 5, want_p_cnt: 5 }, TestReadFrom { ops: FileOps { "\x00\x00\x00\x00\x00" }, want_cnt: 5, want_err: nil }, TestRemaining { want_l_cnt: 0, want_p_cnt: 0 }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeReg { size: 5, want_str: "\x00\x00\x00\x00\x00" }, tests: [TestRemaining { want_l_cnt: 5, want_p_cnt: 5 }, TestReadFrom { ops: FileOps { "\x00\x00\x00\x00\x00extra" }, want_cnt: 5, want_err: err_write_too_long }, TestRemaining { want_l_cnt: 0, want_p_cnt: 0 }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeReg { size: 5, want_str: "abc\x00\x00" }, tests: [
         TestRemaining { want_l_cnt: 5, want_p_cnt: 5 },
         TestWrite { str: "abc", want_cnt: 3, want_err: nil },
         TestRemaining { want_l_cnt: 2, want_p_cnt: 2 },
-        TestReadFrom { ops: ["\x00\x00"], want_cnt: 2, want_err: nil },
+        TestReadFrom { ops: FileOps { "\x00\x00" }, want_cnt: 2, want_err: nil },
         TestRemaining { want_l_cnt: 0, want_p_cnt: 0 }
     ] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeReg { size: 5, want_str: "\x00\x00abc" }, tests: [
         TestRemaining { want_l_cnt: 5, want_p_cnt: 5 },
         TestWrite { str: "\x00\x00", want_cnt: 2, want_err: nil },
         TestRemaining { want_l_cnt: 3, want_p_cnt: 3 },
         TestWrite { str: "abc", want_cnt: 3, want_err: nil },
-        TestReadFrom { ops: ["z"], want_cnt: 0, want_err: err_write_too_long },
+        TestReadFrom { ops: FileOps { "z" }, want_cnt: 0, want_err: err_write_too_long },
         TestWrite { str: "z", want_cnt: 0, want_err: err_write_too_long },
         TestRemaining { want_l_cnt: 0, want_p_cnt: 0 }
-    ] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 5, want_str: "abcde" }, sph: [SparseEntry { offset: 2, length: 3 }], size: 8 }, tests: [TestRemaining { want_l_cnt: 8, want_p_cnt: 5 }, TestWrite { str: "ab\x00\x00\x00cde", want_cnt: 8, want_err: nil }, TestWrite { str: "a", want_cnt: 0, want_err: err_write_too_long }, TestRemaining { want_l_cnt: 0, want_p_cnt: 0 }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 5, want_str: "abcde" }, sph: [SparseEntry { offset: 2, length: 3 }], size: 8 }, tests: [TestWrite { str: "ab\x00\x00\x00cdez", want_cnt: 8, want_err: err_write_too_long }, TestRemaining { want_l_cnt: 0, want_p_cnt: 0 }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 5, want_str: "abcde" }, sph: [SparseEntry { offset: 2, length: 3 }], size: 8 }, tests: [
+    ] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 5, want_str: "abcde" }, sph: SparseHoles { SparseEntry { offset: 2, length: 3 } }, size: 8 }, tests: [TestRemaining { want_l_cnt: 8, want_p_cnt: 5 }, TestWrite { str: "ab\x00\x00\x00cde", want_cnt: 8, want_err: nil }, TestWrite { str: "a", want_cnt: 0, want_err: err_write_too_long }, TestRemaining { want_l_cnt: 0, want_p_cnt: 0 }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 5, want_str: "abcde" }, sph: SparseHoles { SparseEntry { offset: 2, length: 3 } }, size: 8 }, tests: [TestWrite { str: "ab\x00\x00\x00cdez", want_cnt: 8, want_err: err_write_too_long }, TestRemaining { want_l_cnt: 0, want_p_cnt: 0 }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 5, want_str: "abcde" }, sph: SparseHoles { SparseEntry { offset: 2, length: 3 } }, size: 8 }, tests: [
         TestWrite { str: "ab\x00", want_cnt: 3, want_err: nil },
         TestRemaining { want_l_cnt: 5, want_p_cnt: 3 },
         TestWrite { str: "\x00\x00cde", want_cnt: 5, want_err: nil },
         TestWrite { str: "a", want_cnt: 0, want_err: err_write_too_long },
         TestRemaining { want_l_cnt: 0, want_p_cnt: 0 }
-    ] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 5, want_str: "abcde" }, sph: [SparseEntry { offset: 2, length: 3 }], size: 8 }, tests: [TestWrite { str: "ab", want_cnt: 2, want_err: nil }, TestRemaining { want_l_cnt: 6, want_p_cnt: 3 }, TestReadFrom { ops: [3 as int64, "cde"], want_cnt: 6, want_err: nil }, TestRemaining { want_l_cnt: 0, want_p_cnt: 0 }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 5, want_str: "abcde" }, sph: [SparseEntry { offset: 2, length: 3 }], size: 8 }, tests: [TestReadFrom { ops: ["ab", 3 as int64, "cde"], want_cnt: 8, want_err: nil }, TestRemaining { want_l_cnt: 0, want_p_cnt: 0 }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 5, want_str: "abcde" }, sph: [SparseEntry { offset: 2, length: 3 }], size: 8 }, tests: [TestReadFrom { ops: ["ab", 3 as int64, "cdeX"], want_cnt: 8, want_err: err_write_too_long }, TestRemaining { want_l_cnt: 0, want_p_cnt: 0 }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 4, want_str: "abcd" }, sph: [SparseEntry { offset: 2, length: 3 }], size: 8 }, tests: [TestReadFrom { ops: ["ab", 3 as int64, "cd"], want_cnt: 7, want_err: io::err_unexpected_eof }, TestRemaining { want_l_cnt: 1, want_p_cnt: 0 }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 4, want_str: "abcd" }, sph: [SparseEntry { offset: 2, length: 3 }], size: 8 }, tests: [TestReadFrom { ops: ["ab", 3 as int64, "cde"], want_cnt: 7, want_err: err_miss_data }, TestRemaining { want_l_cnt: 1, want_p_cnt: 0 }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 6, want_str: "abcde" }, sph: [SparseEntry { offset: 2, length: 3 }], size: 8 }, tests: [TestReadFrom { ops: ["ab", 3 as int64, "cde"], want_cnt: 8, want_err: err_unref_data }, TestRemaining { want_l_cnt: 0, want_p_cnt: 1 }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 4, want_str: "abcd" }, sph: [SparseEntry { offset: 2, length: 3 }], size: 8 }, tests: [
+    ] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 5, want_str: "abcde" }, sph: SparseHoles { SparseEntry { offset: 2, length: 3 } }, size: 8 }, tests: [TestWrite { str: "ab", want_cnt: 2, want_err: nil }, TestRemaining { want_l_cnt: 6, want_p_cnt: 3 }, TestReadFrom { ops: FileOps { 3 as int64, "cde" }, want_cnt: 6, want_err: nil }, TestRemaining { want_l_cnt: 0, want_p_cnt: 0 }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 5, want_str: "abcde" }, sph: SparseHoles { SparseEntry { offset: 2, length: 3 } }, size: 8 }, tests: [TestReadFrom { ops: FileOps { "ab", 3 as int64, "cde" }, want_cnt: 8, want_err: nil }, TestRemaining { want_l_cnt: 0, want_p_cnt: 0 }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 5, want_str: "abcde" }, sph: SparseHoles { SparseEntry { offset: 2, length: 3 } }, size: 8 }, tests: [TestReadFrom { ops: FileOps { "ab", 3 as int64, "cdeX" }, want_cnt: 8, want_err: err_write_too_long }, TestRemaining { want_l_cnt: 0, want_p_cnt: 0 }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 4, want_str: "abcd" }, sph: SparseHoles { SparseEntry { offset: 2, length: 3 } }, size: 8 }, tests: [TestReadFrom { ops: FileOps { "ab", 3 as int64, "cd" }, want_cnt: 7, want_err: io::err_unexpected_eof }, TestRemaining { want_l_cnt: 1, want_p_cnt: 0 }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 4, want_str: "abcd" }, sph: SparseHoles { SparseEntry { offset: 2, length: 3 } }, size: 8 }, tests: [TestReadFrom { ops: FileOps { "ab", 3 as int64, "cde" }, want_cnt: 7, want_err: err_miss_data }, TestRemaining { want_l_cnt: 1, want_p_cnt: 0 }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 6, want_str: "abcde" }, sph: SparseHoles { SparseEntry { offset: 2, length: 3 } }, size: 8 }, tests: [TestReadFrom { ops: FileOps { "ab", 3 as int64, "cde" }, want_cnt: 8, want_err: err_unref_data }, TestRemaining { want_l_cnt: 0, want_p_cnt: 1 }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 4, want_str: "abcd" }, sph: SparseHoles { SparseEntry { offset: 2, length: 3 } }, size: 8 }, tests: [
         TestWrite { str: "ab", want_cnt: 2, want_err: nil },
         TestRemaining { want_l_cnt: 6, want_p_cnt: 2 },
         TestWrite { str: "\x00\x00\x00", want_cnt: 3, want_err: nil },
         TestRemaining { want_l_cnt: 3, want_p_cnt: 2 },
         TestWrite { str: "cde", want_cnt: 2, want_err: err_miss_data },
         TestRemaining { want_l_cnt: 1, want_p_cnt: 0 }
-    ] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 6, want_str: "abcde" }, sph: [SparseEntry { offset: 2, length: 3 }], size: 8 }, tests: [
+    ] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 6, want_str: "abcde" }, sph: SparseHoles { SparseEntry { offset: 2, length: 3 } }, size: 8 }, tests: [
         TestWrite { str: "ab", want_cnt: 2, want_err: nil },
         TestRemaining { want_l_cnt: 6, want_p_cnt: 4 },
         TestWrite { str: "\x00\x00\x00", want_cnt: 3, want_err: nil },
         TestRemaining { want_l_cnt: 3, want_p_cnt: 4 },
         TestWrite { str: "cde", want_cnt: 3, want_err: err_unref_data },
         TestRemaining { want_l_cnt: 0, want_p_cnt: 1 }
-    ] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 3, want_str: "abc" }, sph: [SparseEntry { offset: 0, length: 2 }, SparseEntry { offset: 5, length: 2 }], size: 7 }, tests: [TestRemaining { want_l_cnt: 7, want_p_cnt: 3 }, TestWrite { str: "\x00\x00abc\x00\x00", want_cnt: 7, want_err: nil }, TestRemaining { want_l_cnt: 0, want_p_cnt: 0 }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 3, want_str: "abc" }, sph: [SparseEntry { offset: 0, length: 2 }, SparseEntry { offset: 5, length: 2 }], size: 7 }, tests: [TestRemaining { want_l_cnt: 7, want_p_cnt: 3 }, TestReadFrom { ops: [2 as int64, "abc", 1 as int64, "\x00"], want_cnt: 7, want_err: nil }, TestRemaining { want_l_cnt: 0, want_p_cnt: 0 }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 3, want_str: "" }, sph: [SparseEntry { offset: 0, length: 2 }, SparseEntry { offset: 5, length: 2 }], size: 7 }, tests: [TestWrite { str: "abcdefg", want_cnt: 0, want_err: err_write_hole }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 3, want_str: "abc" }, sph: [SparseEntry { offset: 0, length: 2 }, SparseEntry { offset: 5, length: 2 }], size: 7 }, tests: [TestWrite { str: "\x00\x00abcde", want_cnt: 5, want_err: err_write_hole }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 3, want_str: "abc" }, sph: [SparseEntry { offset: 0, length: 2 }, SparseEntry { offset: 5, length: 2 }], size: 7 }, tests: [TestWrite { str: "\x00\x00abc\x00\x00z", want_cnt: 7, want_err: err_write_too_long }, TestRemaining { want_l_cnt: 0, want_p_cnt: 0 }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 3, want_str: "abc" }, sph: [SparseEntry { offset: 0, length: 2 }, SparseEntry { offset: 5, length: 2 }], size: 7 }, tests: [
+    ] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 3, want_str: "abc" }, sph: SparseHoles { SparseEntry { offset: 0, length: 2 }, SparseEntry { offset: 5, length: 2 } }, size: 7 }, tests: [TestRemaining { want_l_cnt: 7, want_p_cnt: 3 }, TestWrite { str: "\x00\x00abc\x00\x00", want_cnt: 7, want_err: nil }, TestRemaining { want_l_cnt: 0, want_p_cnt: 0 }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 3, want_str: "abc" }, sph: SparseHoles { SparseEntry { offset: 0, length: 2 }, SparseEntry { offset: 5, length: 2 } }, size: 7 }, tests: [TestRemaining { want_l_cnt: 7, want_p_cnt: 3 }, TestReadFrom { ops: FileOps { 2 as int64, "abc", 1 as int64, "\x00" }, want_cnt: 7, want_err: nil }, TestRemaining { want_l_cnt: 0, want_p_cnt: 0 }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 3, want_str: "" }, sph: SparseHoles { SparseEntry { offset: 0, length: 2 }, SparseEntry { offset: 5, length: 2 } }, size: 7 }, tests: [TestWrite { str: "abcdefg", want_cnt: 0, want_err: err_write_hole }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 3, want_str: "abc" }, sph: SparseHoles { SparseEntry { offset: 0, length: 2 }, SparseEntry { offset: 5, length: 2 } }, size: 7 }, tests: [TestWrite { str: "\x00\x00abcde", want_cnt: 5, want_err: err_write_hole }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 3, want_str: "abc" }, sph: SparseHoles { SparseEntry { offset: 0, length: 2 }, SparseEntry { offset: 5, length: 2 } }, size: 7 }, tests: [TestWrite { str: "\x00\x00abc\x00\x00z", want_cnt: 7, want_err: err_write_too_long }, TestRemaining { want_l_cnt: 0, want_p_cnt: 0 }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 3, want_str: "abc" }, sph: SparseHoles { SparseEntry { offset: 0, length: 2 }, SparseEntry { offset: 5, length: 2 } }, size: 7 }, tests: [
         TestWrite { str: "\x00\x00", want_cnt: 2, want_err: nil },
         TestRemaining { want_l_cnt: 5, want_p_cnt: 3 },
         TestWrite { str: "abc", want_cnt: 3, want_err: nil },
         TestRemaining { want_l_cnt: 2, want_p_cnt: 0 },
         TestWrite { str: "\x00\x00", want_cnt: 2, want_err: nil },
         TestRemaining { want_l_cnt: 0, want_p_cnt: 0 }
-    ] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 2, want_str: "ab" }, sph: [SparseEntry { offset: 0, length: 2 }, SparseEntry { offset: 5, length: 2 }], size: 7 }, tests: [TestWrite { str: "\x00\x00", want_cnt: 2, want_err: nil }, TestWrite { str: "abc", want_cnt: 2, want_err: err_miss_data }, TestWrite { str: "\x00\x00", want_cnt: 0, want_err: err_miss_data }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 4, want_str: "abc" }, sph: [SparseEntry { offset: 0, length: 2 }, SparseEntry { offset: 5, length: 2 }], size: 7 }, tests: [TestWrite { str: "\x00\x00", want_cnt: 2, want_err: nil }, TestWrite { str: "abc", want_cnt: 3, want_err: nil }, TestWrite { str: "\x00\x00", want_cnt: 2, want_err: err_unref_data }] }]
+    ] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 2, want_str: "ab" }, sph: SparseHoles { SparseEntry { offset: 0, length: 2 }, SparseEntry { offset: 5, length: 2 } }, size: 7 }, tests: [TestWrite { str: "\x00\x00", want_cnt: 2, want_err: nil }, TestWrite { str: "abc", want_cnt: 2, want_err: err_miss_data }, TestWrite { str: "\x00\x00", want_cnt: 0, want_err: err_miss_data }] }, struct { maker: FileMaker, tests: [TestFnc] } { maker: MakeSparse { make_reg: MakeReg { size: 4, want_str: "abc" }, sph: SparseHoles { SparseEntry { offset: 0, length: 2 }, SparseEntry { offset: 5, length: 2 } }, size: 7 }, tests: [TestWrite { str: "\x00\x00", want_cnt: 2, want_err: nil }, TestWrite { str: "abc", want_cnt: 3, want_err: nil }, TestWrite { str: "\x00\x00", want_cnt: 2, want_err: err_unref_data }] }]
     for (i, v) in vectors {
         let mutable want_str: string = ""
         let mutable bb = &strings::Builder {}
@@ -1016,7 +1010,7 @@ export function test_file_writer(mutable t: &testing::T) {
 }
 
 export function test_writer_add_fs(mutable t: &testing::T) {
-    let mutable fsys = {
+    let mutable fsys: fstest::MapFS = {
         "emptyfolder": &fstest::MapFile { mode: 0o755 | os::MODE_DIR },
         "file.go": &fstest::MapFile { data: "hello" as [byte] },
         "subfolder/another.go": &fstest::MapFile { data: "world" as [byte] },
@@ -1039,7 +1033,7 @@ export function test_writer_add_fs(mutable t: &testing::T) {
     fsys["subfolder"] = &fstest::MapFile { mode: 0o555 | os::MODE_DIR }
     let mutable tr = new_reader(&buf)
     let mutable names = ([string])::with_capacity(fsys.length())
-    for name in fsys.keys() {
+    for (name, _) in fsys {
         names = names.appending(name)
     }
     sort::strings(names)
@@ -1050,8 +1044,8 @@ export function test_writer_add_fs(mutable t: &testing::T) {
         if err != nil {
             t.fatalf("getting entry info error: %v", err)
         }
-        let mutable hdr: &Header = nil
-        (hdr, err) = tr.next()
+        let (mutable hdr, _re_6_1) = tr.next()
+        err = _re_6_1
         if err == io::eof {
             break
         }
@@ -1095,7 +1089,7 @@ export function test_writer_add_fs(mutable t: &testing::T) {
 }
 
 export function test_writer_add_fs_non_regular_files(mutable t: &testing::T) {
-    let fsys = { "device": &fstest::MapFile { data: "hello" as [byte], mode: 0o755 | fs::MODE_DEVICE }, "symlink": &fstest::MapFile { data: "world" as [byte], mode: 0o755 | fs::MODE_SYMLINK } }
+    let fsys: fstest::MapFS = { "device": &fstest::MapFile { data: "hello" as [byte], mode: 0o755 | fs::MODE_DEVICE }, "symlink": &fstest::MapFile { data: "world" as [byte], mode: 0o755 | fs::MODE_SYMLINK } }
     let mutable buf = bytes::Buffer {}
     let mutable tw = new_writer(&buf)
     {

@@ -1437,7 +1437,7 @@ function (mutable ctxt: &Link).doelf() {
         for l in ctxt.library {
             h.write(l.fingerprint[..])
         }
-        addgonote(ctxt, ".note.go.abihash", ELF_NOTE_GOABIHASH_TAG, h.sum([]))
+        addgonote(ctxt, ".note.go.abihash", ELF_NOTE_GOABIHASH_TAG, h.sum(([byte])::with_length(0)))
         addgonote(ctxt, ".note.go.pkg-list", ELF_NOTE_GOPKGLIST_TAG, pkglistfornote)
         let mutable deplist: [string] = nil
         for shlib in ctxt.shlibs {

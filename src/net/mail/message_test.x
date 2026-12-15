@@ -33,8 +33,8 @@ export function test_parsing(mutable t: &testing::T) {
         if not header_eq(msg.header, test.header) {
             t.errorf("test #%d: Incorrectly parsed message header.\nGot:\n%+v\nWant:\n%+v", i, msg.header, test.header)
         }
-        let mutable body: [byte] = nil
-        (body, err) = io::read_all(msg.body)
+        let (body, _re_0_1) = io::read_all(msg.body)
+        err = _re_0_1
         if err != nil {
             t.errorf("test #%d: Failed reading body: %v", i, err)
             continue
@@ -72,7 +72,7 @@ export function test_date_parsing(mutable t: &testing::T) {
         struct { date_str: string, exp: time::Time } { date_str: "Fri, 21 Nov 1997 09:55:06 +1300 (TOT)", exp: time::date(1997, 11, 21, 9, 55, 6, 0, time::fixed_zone("", +13 * 60 * 60)) }
     ]
     for test in tests {
-        let hdr = { "Date": [test.date_str] }
+        let hdr: Header = { "Date": [test.date_str] }
         let (mutable date, mutable err) = hdr.date()
         if err != nil {
             t.errorf("Header(Date: %s).Date(): %v", test.date_str, err)
@@ -118,7 +118,7 @@ export function test_date_parsing_cfws(mutable t: &testing::T) {
         struct { date_str: string, exp: time::Time, valid: boolean } { date_str: "Fri, 21 Nov 1997 09:55:06 GMT (GMT)", exp: time::date(1997, 11, 21, 9, 55, 6, 0, time::utc), valid: true }
     ]
     for test in tests {
-        let hdr = { "Date": [test.date_str] }
+        let hdr: Header = { "Date": [test.date_str] }
         let (mutable date, mutable err) = hdr.date()
         if err != nil and test.valid {
             t.errorf("Header(Date: %s).Date(): %v", test.date_str, err)
@@ -141,7 +141,7 @@ export function test_date_parsing_cfws(mutable t: &testing::T) {
 }
 
 export function test_address_parsing_error(mutable t: &testing::T) {
-    let must_err_test_cases = ([struct { text: string, want_err_text: string }; 26]) { struct { text: string, want_err_text: string } { text: "=?iso-8859-2?Q?Bogl=E1rka_Tak=E1cs?= <unknown@gmail.com>", want_err_text: "charset not supported" }, struct { text: string, want_err_text: string } { text: "a@gmail.com b@gmail.com", want_err_text: "expected single address" }, struct { text: string, want_err_text: string } { text: ([0xed, 0xa0, 0x80] as string) + " <micro@example.net>", want_err_text: "invalid utf-8 in address" }, struct { text: string, want_err_text: string } { text: "\"" + ([0xed, 0xa0, 0x80] as string) + "\" <half-surrogate@example.com>", want_err_text: "invalid utf-8 in quoted-string" }, struct { text: string, want_err_text: string } { text: "\"\\" + ([0x80] as string) + "\" <escaped-invalid-unicode@example.net>", want_err_text: "invalid utf-8 in quoted-string" }, struct { text: string, want_err_text: string } { text: "\"\x00\" <null@example.net>", want_err_text: "bad character in quoted-string" }, struct { text: string, want_err_text: string } { text: "\"\\\x00\" <escaped-null@example.net>", want_err_text: "bad character in quoted-string" }, struct { text: string, want_err_text: string } { text: "John Doe", want_err_text: "no angle-addr" }, struct { text: string, want_err_text: string } { text: "<jdoe#machine.example>", want_err_text: "missing @ in addr-spec" }, struct { text: string, want_err_text: string } { text: "John <middle> Doe <jdoe@machine.example>", want_err_text: "missing @ in addr-spec" }, struct { text: string, want_err_text: string } { text: "cfws@example.com (", want_err_text: "misformatted parenthetical comment" }, struct { text: string, want_err_text: string } { text: "empty group: ;", want_err_text: "empty group" }, struct { text: string, want_err_text: string } { text: "root group: embed group: null@example.com;", want_err_text: "no angle-addr" }, struct { text: string, want_err_text: string } { text: "group not closed: null@example.com", want_err_text: "expected comma" }, struct { text: string, want_err_text: string } { text: "group: first@example.com, second@example.com;", want_err_text: "group with multiple addresses" }, struct { text: string, want_err_text: string } { text: "john.doe", want_err_text: "missing '@' or angle-addr" }, struct { text: string, want_err_text: string } { text: "john.doe@", want_err_text: "missing '@' or angle-addr" }, struct { text: string, want_err_text: string } { text: "John Doe@foo.bar", want_err_text: "no angle-addr" }, struct { text: string, want_err_text: string } { text: " group: null@example.com; (asd", want_err_text: "misformatted parenthetical comment" }, struct { text: string, want_err_text: string } { text: " group: ; (asd", want_err_text: "misformatted parenthetical comment" }, struct { text: string, want_err_text: string } { text: "(John) Doe <jdoe@machine.example>", want_err_text: "missing word in phrase:" }, struct { text: string, want_err_text: string } { text: "<jdoe@[" + ([0xed, 0xa0, 0x80] as string) + "192.168.0.1]>", want_err_text: "invalid utf-8 in domain-literal" }, struct { text: string, want_err_text: string } { text: "<jdoe@[[192.168.0.1]>", want_err_text: "bad character in domain-literal" }, struct { text: string, want_err_text: string } { text: "<jdoe@[192.168.0.1>", want_err_text: "unclosed domain-literal" }, struct { text: string, want_err_text: string } { text: "<jdoe@[256.0.0.1]>", want_err_text: "invalid IP address in domain-literal" }, struct { text: string, want_err_text: string } { text: "<jdoe@[fd42::de:ad:be:ef]>", want_err_text: "invalid IP address in domain-literal" } }
+    let must_err_test_cases = ([struct { text: string, want_err_text: string }; 26]) { struct { text: string, want_err_text: string } { text: "=?iso-8859-2?Q?Bogl=E1rka_Tak=E1cs?= <unknown@gmail.com>", want_err_text: "charset not supported" }, struct { text: string, want_err_text: string } { text: "a@gmail.com b@gmail.com", want_err_text: "expected single address" }, struct { text: string, want_err_text: string } { text: (([byte]) { 0xed, 0xa0, 0x80 } as string) + " <micro@example.net>", want_err_text: "invalid utf-8 in address" }, struct { text: string, want_err_text: string } { text: "\"" + (([byte]) { 0xed, 0xa0, 0x80 } as string) + "\" <half-surrogate@example.com>", want_err_text: "invalid utf-8 in quoted-string" }, struct { text: string, want_err_text: string } { text: "\"\\" + (([byte]) { 0x80 } as string) + "\" <escaped-invalid-unicode@example.net>", want_err_text: "invalid utf-8 in quoted-string" }, struct { text: string, want_err_text: string } { text: "\"\x00\" <null@example.net>", want_err_text: "bad character in quoted-string" }, struct { text: string, want_err_text: string } { text: "\"\\\x00\" <escaped-null@example.net>", want_err_text: "bad character in quoted-string" }, struct { text: string, want_err_text: string } { text: "John Doe", want_err_text: "no angle-addr" }, struct { text: string, want_err_text: string } { text: "<jdoe#machine.example>", want_err_text: "missing @ in addr-spec" }, struct { text: string, want_err_text: string } { text: "John <middle> Doe <jdoe@machine.example>", want_err_text: "missing @ in addr-spec" }, struct { text: string, want_err_text: string } { text: "cfws@example.com (", want_err_text: "misformatted parenthetical comment" }, struct { text: string, want_err_text: string } { text: "empty group: ;", want_err_text: "empty group" }, struct { text: string, want_err_text: string } { text: "root group: embed group: null@example.com;", want_err_text: "no angle-addr" }, struct { text: string, want_err_text: string } { text: "group not closed: null@example.com", want_err_text: "expected comma" }, struct { text: string, want_err_text: string } { text: "group: first@example.com, second@example.com;", want_err_text: "group with multiple addresses" }, struct { text: string, want_err_text: string } { text: "john.doe", want_err_text: "missing '@' or angle-addr" }, struct { text: string, want_err_text: string } { text: "john.doe@", want_err_text: "missing '@' or angle-addr" }, struct { text: string, want_err_text: string } { text: "John Doe@foo.bar", want_err_text: "no angle-addr" }, struct { text: string, want_err_text: string } { text: " group: null@example.com; (asd", want_err_text: "misformatted parenthetical comment" }, struct { text: string, want_err_text: string } { text: " group: ; (asd", want_err_text: "misformatted parenthetical comment" }, struct { text: string, want_err_text: string } { text: "(John) Doe <jdoe@machine.example>", want_err_text: "missing word in phrase:" }, struct { text: string, want_err_text: string } { text: "<jdoe@[" + (([byte]) { 0xed, 0xa0, 0x80 } as string) + "192.168.0.1]>", want_err_text: "invalid utf-8 in domain-literal" }, struct { text: string, want_err_text: string } { text: "<jdoe@[[192.168.0.1]>", want_err_text: "bad character in domain-literal" }, struct { text: string, want_err_text: string } { text: "<jdoe@[192.168.0.1>", want_err_text: "unclosed domain-literal" }, struct { text: string, want_err_text: string } { text: "<jdoe@[256.0.0.1]>", want_err_text: "invalid IP address in domain-literal" }, struct { text: string, want_err_text: string } { text: "<jdoe@[fd42::de:ad:be:ef]>", want_err_text: "invalid IP address in domain-literal" } }
     for (i, tc) in must_err_test_cases {
         let (_, err) = parse_address(tc.text)
         if err == nil or not strings::contains(err.error(), tc.want_err_text) {
@@ -297,7 +297,7 @@ export function test_address_string(mutable t: &testing::T) {
         struct { addr: &Address, exp: string } { addr: &Address { name: "=??Q?x?=", address: "hello@world.com" }, exp: "\"=??Q?x?=\" <hello@world.com>" },
         struct { addr: &Address, exp: string } { addr: &Address { name: "=?hello", address: "hello@world.com" }, exp: "\"=?hello\" <hello@world.com>" },
         struct { addr: &Address, exp: string } { addr: &Address { name: "world?=", address: "hello@world.com" }, exp: "\"world?=\" <hello@world.com>" },
-        struct { addr: &Address, exp: string } { addr: &Address { name: [0xed, 0xa0, 0x80] as string, address: "invalid-utf8@example.net" }, exp: "=?utf-8?q?=ED=A0=80?= <invalid-utf8@example.net>" },
+        struct { addr: &Address, exp: string } { addr: &Address { name: ([byte]) { 0xed, 0xa0, 0x80 } as string, address: "invalid-utf8@example.net" }, exp: "=?utf-8?q?=ED=A0=80?= <invalid-utf8@example.net>" },
         struct { addr: &Address, exp: string } { addr: &Address { address: "bob@[192.168.0.1]" }, exp: "<bob@[192.168.0.1]>" },
         struct { addr: &Address, exp: string } { addr: &Address { name: "Bob", address: "bob@[192.168.0.1]" }, exp: "\"Bob\" <bob@[192.168.0.1]>" },
         struct { addr: &Address, exp: string } { addr: &Address { address: "bob@[IPv6:fd42::dead:beef:1234]" }, exp: "<bob@[IPv6:fd42::dead:beef:1234]>" },
@@ -402,8 +402,8 @@ export function test_empty_address(mutable t: &testing::T) {
     if parsed != nil or err == nil {
         t.errorf("ParseAddress(\"\") = %v, %v, want nil, error", parsed, err)
     }
-    let mutable list: [&Address] = nil
-    (list, err) = parse_address_list("")
+    let (mutable list, _re_1_1) = parse_address_list("")
+    err = _re_1_1
     if list.length() > 0 or err == nil {
         t.errorf("ParseAddressList(\"\") = %v, %v, want nil, error", list, err)
     }
@@ -418,7 +418,7 @@ export function test_empty_address(mutable t: &testing::T) {
 }
 
 export function benchmark_consume_phrase(mutable b: &testing::B) {
-    for n in [10, 100, 1000, 10000] {
+    for n in (([integer]) { 10, 100, 1000, 10000 }) {
         b.run(fmt::sprintf("words-%d", n), function(mutable b: &testing::B) {
             let input = strings::repeat("=?utf-8?q?hello?= ", n) + "<user@example.com>"
             while b.loop() {
@@ -429,7 +429,7 @@ export function benchmark_consume_phrase(mutable b: &testing::B) {
 }
 
 export function benchmark_consume_comment(mutable b: &testing::B) {
-    for n in [10, 100, 1000, 10000] {
+    for n in (([integer]) { 10, 100, 1000, 10000 }) {
         b.run(fmt::sprintf("depth-%d", n), function(mutable b: &testing::B) {
             let open = strings::repeat("(", n)
             let close = strings::repeat(")", n)

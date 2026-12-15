@@ -19,6 +19,7 @@ import os
 import strconv
 import strings
 import testing
+import crypto.rsa as rsa_pkg
 
 // test_pss_golden tests all the test vectors in pss-vect.txt from
 // ftp://ftp.rsasecurity.com/pub/pkcs/pkcs-1/pkcs-1v2-1-vec.zip
@@ -210,7 +211,7 @@ export function test_pss_signing(mutable t: &testing::T) {
     let h = hash.new()
     h.write("testing" as [byte])
     let hashed = h.sum(nil)
-    let mutable opts: PSSOptions = rsa::PSSOptions {}
+    let mutable opts: PSSOptions = rsa_pkg::PSSOptions {}
     for (i, test) in salt_length_combinations {
         opts.salt_length = test.sign_salt_length
         let (sig, mutable err) = sign_pss(rand::reader, rsa_private_key, hash, hashed, &opts)
@@ -237,8 +238,8 @@ export function test_pss513(mutable t: &testing::T) {
         t.fatal(err)
     }
     let digest = sha256::sum256("message" as [byte])
-    let mutable signature: [byte] = nil
-    (signature, err) = key.sign(rand::reader, digest[..], &PSSOptions { salt_length: PSS_SALT_LENGTH_AUTO, hash: crypto::SHA256 })
+    let (signature, _re_0_1) = key.sign(rand::reader, digest[..], &PSSOptions { salt_length: PSS_SALT_LENGTH_AUTO, hash: crypto::SHA256 })
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }

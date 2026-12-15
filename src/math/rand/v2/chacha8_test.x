@@ -7,6 +7,7 @@ module rand_test
 
 import bytes
 import crypto.sha256
+import encoding.hex
 import io
 import math.rand.v2 as .
 import testing
@@ -233,7 +234,7 @@ let chacha8seed = "ABCDEFGHIJKLMNOPQRSTUVWXYZ123456" as [byte] as [byte; 32]
 
 let chacha8outlen = 2976
 
-let mutable chacha8hash
+let (chacha8hash, _) = hex::decode_string("bfec3d418b829afe5df2d8887d1508348409c293b73758d7efd841dd995fe021")
 
 let chacha8output: [uint64] = [
     0xb773b6063d4616a5, 0x1160af22a66abc3c, 0x8c2599d9418d287c, 0x7ee07e037edc5cd6,

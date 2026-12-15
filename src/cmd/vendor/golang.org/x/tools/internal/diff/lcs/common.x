@@ -153,7 +153,7 @@ function (mutable lcs: Lcs).prepend(x: integer, y: integer) -> Lcs {
         }
     }
     let r = Diag { x: x as integer, y: y as integer, len: 1 }
-    lcs = [r].extend(lcs)
+    lcs = ([Diag]) { r }.extend(lcs)
     return lcs
 }
 

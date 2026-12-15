@@ -163,8 +163,8 @@ export function script_test_context(mutable t: &testing::T, mutable ctx: context
     let grace_period = subprocess_grace_period(deadline, ok)
     let mutable timeout = time::until(deadline)
     timeout -= 2 * grace_period
-    let mutable cancel: context::CancelFunc = nil
-    (ctx, cancel) = context::with_timeout(ctx, timeout)
+    let (_re_0_0, cancel) = context::with_timeout(ctx, timeout)
+    ctx = _re_0_0
     t.cleanup(cancel)
     return ctx
 }
@@ -201,8 +201,8 @@ export function run_tests(mutable t: &testing::T, mutable ctx: context::Context,
                 t.fatal(err)
             }
             defer fix_permissions(t, workdir)
-            let mutable a: &txtar::Archive = nil
-            (a, err) = txtar::parse_file(file)
+            let (a, _re_1_1) = txtar::parse_file(file)
+            err = _re_1_1
             if err != nil {
                 t.fatal(err)
             }
@@ -265,6 +265,6 @@ function temp_env_name() -> string {
 // script_cc runs the platform C compiler.
 function script_cc(cmd_exec: script::Cmd, ccexe: string) -> script::Cmd {
     return script::command(script::CmdUsage { summary: "run the platform C compiler", args: "args..." }, function(s: &script::State, args: [string]...) -> (script::WaitFunc, Error) {
-        return cmd_exec.run(s, [ccexe].extend(args)...)
+        return cmd_exec.run(s, ([string]) { ccexe }.extend(args)...)
     })
 }

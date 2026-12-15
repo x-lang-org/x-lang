@@ -42,7 +42,7 @@ export function test_canonical_mime_header_key(mutable t: &testing::T) {
 
 // Issue #34799 add a Header method to get multiple values []string, with canonicalized key
 export function test_mime_header_multiple_values(mutable t: &testing::T) {
-    let test_header = { "Set-Cookie": ["cookie 1", "cookie 2"] }
+    let test_header: MIMEHeader = { "Set-Cookie": ["cookie 1", "cookie 2"] }
     let values = test_header.values("set-cookie")
     let n = values.length()
     if n != 2 {

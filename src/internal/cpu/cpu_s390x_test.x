@@ -10,9 +10,7 @@ import internal.cpu as .
 import os
 import regexp
 import testing
-import unsafe as _
 
-//x:linkname get_feature_list internal/cpu.getFeatureList
 function get_feature_list() -> ([string], Error) {
     let (cpuinfo, err) = os::read_file("/proc/cpuinfo")
     if err != nil {
@@ -26,10 +24,9 @@ function get_feature_list() -> ([string], Error) {
     return (regexp::must_compile("\\s+").split(b[1] as string, -1), nil)
 }
 
-//x:linkname test_s390_x_against_cpu_info internal/cpu.TestS390XAgainstCPUInfo
 export function test_s390_x_against_cpu_info(mutable t: &testing::T) {
     let mutable mapping = ({string: &boolean})::new()
-    for (_, option) in options {
+    for option in options {
         mapping[option.name] = option.feature
     }
     let mutable mandatory = ({string: boolean})::new()

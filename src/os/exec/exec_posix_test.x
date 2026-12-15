@@ -47,13 +47,13 @@ export function test_credential_no_set_groups(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("error getting current user: %v", err)
     }
-    let mutable uid: integer = 0
-    (uid, err) = strconv::atoi(u.uid)
+    let (uid, _re_0_1) = strconv::atoi(u.uid)
+    err = _re_0_1
     if err != nil {
         t.fatalf("error converting Uid=%s to integer: %v", u.uid, err)
     }
-    let mutable gid: integer = 0
-    (gid, err) = strconv::atoi(u.gid)
+    let (gid, _re_1_1) = strconv::atoi(u.gid)
+    err = _re_1_1
     if err != nil {
         t.fatalf("error converting Gid=%s to integer: %v", u.gid, err)
     }
@@ -76,8 +76,8 @@ export function test_waitid(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable stdout: io::ReadCloser = nil
-    (stdout, err) = cmd.stdout_pipe()
+    let (stdout, _re_2_1) = cmd.stdout_pipe()
+    err = _re_2_1
     if err != nil {
         t.fatal(err)
     }

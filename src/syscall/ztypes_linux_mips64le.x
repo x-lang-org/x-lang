@@ -676,7 +676,7 @@ export struct Ustat_t {
 
 export struct EpollEvent {
     export events: uint32,
-    _int32: int32,
+    _: int32,
     export fd: int32,
     export pad: int32,
 }

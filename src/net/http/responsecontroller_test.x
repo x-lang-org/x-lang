@@ -13,6 +13,7 @@ import os
 import sync
 import testing
 import time
+import net.http as http_pkg
 
 export function test_response_controller_flush(t: &testing::T) {
     run(t, test_response_controller_flush_inner)
@@ -39,14 +40,14 @@ function test_response_controller_flush_inner(mutable t: &testing::T, mode: Test
     }
     defer res.body.close()
     let buf = ([byte])::with_length(16)
-    let mutable n: integer = 0
-    (n, err) = res.body.read(buf)
+    let (n, _re_0_1) = res.body.read(buf)
+    err = _re_0_1
     continuec.close()
     if err != nil or buf[..<n] as string != "one" {
         t.fatalf("Body.Read = %q, %v, want %q, nil", buf[..<n] as string, err, "one")
     }
-    let mutable got: [byte] = nil
-    (got, err) = io::read_all(res.body)
+    let (got, _re_1_1) = io::read_all(res.body)
+    err = _re_1_1
     if err != nil or got as string != "two" {
         t.fatalf("Body.Read = %q, %v, want %q, nil", got as string, err, "two")
     }
@@ -279,8 +280,8 @@ function test_response_controller_set_future_read_deadline_inner(mutable t: &tes
         t.fatal(err)
     }
     defer res.body.close()
-    let mutable got: [byte] = nil
-    (got, err) = io::read_all(res.body)
+    let (got, _re_2_1) = io::read_all(res.body)
+    err = _re_2_1
     if got as string != resp_body or err != nil {
         t.errorf("client read response body: %q, %v; want %q, nil", got as string, err, resp_body)
     }
@@ -291,7 +292,7 @@ struct WrapWriter {
     export response_writer: ResponseWriter,
 }
 
-export function (self_recv: WrapWriter).header() -> http::Header {
+export function (self_recv: WrapWriter).header() -> http_pkg::Header {
     return self_recv.response_writer.header()
 }
 

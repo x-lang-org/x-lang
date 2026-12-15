@@ -61,7 +61,7 @@ function get_keep_alive_nodes(pos: src::XPos, n: ir::Node) -> ir::Nodes {
     let name = get_addressable_name_from_node(n)
     if name != nil {
         debug_name(name, pos)
-        return [name]
+        return ir::Nodes { name }
     } else {
         {
             let (deref, ok) = try_as<&ir::StarExpr>(n)
@@ -69,7 +69,7 @@ function get_keep_alive_nodes(pos: src::XPos, n: ir::Node) -> ir::Nodes {
                 if base::flag.lower_m > 1 {
                     base::warnf_at(pos, "dereference will be kept alive")
                 }
-                return [deref]
+                return ir::Nodes { deref }
             } else if base::flag.lower_m > 1 {
                 base::warnf_at(pos, "expr is unknown to bloop pass")
             }
@@ -87,7 +87,7 @@ function keep_alive_at(ns: ir::Nodes, cur_node: ir::Node) -> ir::Node {
         return cur_node
     }
     let pos = cur_node.pos()
-    let mutable calls: ir::Nodes = [cur_node]
+    let mutable calls = ir::Nodes { cur_node }
     for n in ns {
         if n == nil or n.sym() == nil or n.sym().is_blank() {
             continue
@@ -260,8 +260,8 @@ function is_testing_b_loop(t: ir::Node) -> boolean {
     if not ok or n_for.cond == nil or n_for.cond.op() != ir::OCALLFUNC {
         return false
     }
-    let mutable n: &ir::CallExpr = nil
-    (n, ok) = try_as<&ir::CallExpr>(n_for.cond)
+    let (n, _re_0_1) = try_as<&ir::CallExpr>(n_for.cond)
+    ok = _re_0_1
     if not ok or n.fun == nil or n.fun.op() != ir::OMETHEXPR {
         return false
     }

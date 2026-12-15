@@ -42,8 +42,8 @@ export function test_packet_conn(mutable t: &testing::T) {
         }
         defer closer(c1, tt.net, tt.addr1, tt.addr2)
         c1.local_addr()
-        let mutable c2: PacketConn = nil
-        (c2, err) = listen_packet(tt.net, tt.addr2)
+        let (c2, _re_0_1) = listen_packet(tt.net, tt.addr2)
+        err = _re_0_1
         if err != nil {
             t.fatal(err)
         }
@@ -91,8 +91,8 @@ export function test_conn_and_packet_conn(mutable t: &testing::T) {
     }
     for tt in packet_conn_tests {
         let mutable wb: [byte] = nil
-        let mutable skip_or_fatal_fn: () -> unit = nil
-        (wb, skip_or_fatal_fn) = packet_conn_test_data(t, tt.net)
+        let (_re_1_0, skip_or_fatal_fn) = packet_conn_test_data(t, tt.net)
+        wb = _re_1_0
         if skip_or_fatal_fn != nil {
             skip_or_fatal_fn()
             continue
@@ -103,8 +103,8 @@ export function test_conn_and_packet_conn(mutable t: &testing::T) {
         }
         defer closer(c1, tt.net, tt.addr1, tt.addr2)
         c1.local_addr()
-        let mutable c2: Conn = nil
-        (c2, err) = dial(tt.net, c1.local_addr().string())
+        let (c2, _re_2_1) = dial(tt.net, c1.local_addr().string())
+        err = _re_2_1
         if err != nil {
             t.fatal(err)
         }

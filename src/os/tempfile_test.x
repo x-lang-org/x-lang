@@ -12,9 +12,7 @@ import path.filepath
 import regexp
 import strings
 import testing
-import unsafe as _
 
-//x:linkname test_create_temp os.TestCreateTemp
 export function test_create_temp(mutable t: &testing::T) {
     t.parallel()
     let nonexistent_dir = filepath::join(t.temp_dir(), "_not_exists_")
@@ -24,7 +22,6 @@ export function test_create_temp(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_create_temp_pattern os.TestCreateTempPattern
 export function test_create_temp_pattern(mutable t: &testing::T) {
     t.parallel()
     let tests: [struct { pattern: string, prefix: string, suffix: string }] = [struct { pattern: string, prefix: string, suffix: string } { pattern: "tempfile_test", prefix: "tempfile_test", suffix: "" }, struct { pattern: string, prefix: string, suffix: string } { pattern: "tempfile_test*", prefix: "tempfile_test", suffix: "" }, struct { pattern: string, prefix: string, suffix: string } { pattern: "tempfile_test*xyz", prefix: "tempfile_test", suffix: "xyz" }]
@@ -43,7 +40,6 @@ export function test_create_temp_pattern(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_create_temp_bad_pattern os.TestCreateTempBadPattern
 export function test_create_temp_bad_pattern(mutable t: &testing::T) {
     t.parallel()
     let tmp_dir = t.temp_dir()
@@ -77,7 +73,6 @@ export function test_create_temp_bad_pattern(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_mkdir_temp os.TestMkdirTemp
 export function test_mkdir_temp(mutable t: &testing::T) {
     t.parallel()
     let (name, err) = mkdir_temp("/_not_exists_", "foo")
@@ -109,7 +104,6 @@ export function test_mkdir_temp(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_mkdir_temp_bad_dir os.TestMkdirTempBadDir
 // test that we return a nice error message if the dir argument to TempDir doesn't
 // exist (or that it's empty and TempDir doesn't exist)
 export function test_mkdir_temp_bad_dir(mutable t: &testing::T) {
@@ -124,7 +118,6 @@ export function test_mkdir_temp_bad_dir(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_mkdir_temp_bad_pattern os.TestMkdirTempBadPattern
 export function test_mkdir_temp_bad_pattern(mutable t: &testing::T) {
     t.parallel()
     let tmp_dir = t.temp_dir()

@@ -1424,9 +1424,9 @@ export function install_target_dir(p: &Package) -> TargetDir {
     return TO_BIN
 }
 
-let cgo_exclude = { "runtime/cgo": true }
+let cgo_exclude: {string: boolean} = { "runtime/cgo": true }
 
-let cgo_syscall_exclude = { "runtime/cgo": true, "runtime/race": true, "runtime/msan": true, "runtime/asan": true }
+let cgo_syscall_exclude: {string: boolean} = { "runtime/cgo": true, "runtime/race": true, "runtime/msan": true, "runtime/asan": true }
 
 let mutable fold_path = ({string: string})::new()
 
@@ -1764,10 +1764,7 @@ let mutable embedfollowsymlinks = godebug::new("embedfollowsymlinks")
 // It sets files to the list of unique files matched (for go list),
 // and it sets pmap to the more precise mapping from
 // patterns to files.
-function resolve_embed_inner(pkgdir: string, patterns: [string]) -> ([string], {string: [string]}, Error) {
-    let mutable files: [string] = nil
-    let mutable pmap: {string: [string]} = nil
-    let mutable err: Error = nil
+function resolve_embed_inner(pkgdir: string, patterns: [string]) -> (mutable files: [string], mutable pmap: {string: [string]}, mutable err: Error) {
     let mutable pattern: string = ""
     defer function() {
         if err != nil {
@@ -2096,7 +2093,7 @@ function (mutable p: &Package).set_build_info(ctx: context::Context, mutable f: 
     }
     append_setting("CGO_ENABLED", cgo)
     if cfg::build_context.cgo_enabled and not cfg::build_trimpath {
-        for name in ["CGO_CFLAGS", "CGO_CPPFLAGS", "CGO_CXXFLAGS", "CGO_LDFLAGS"] {
+        for name in ([string]) { "CGO_CFLAGS", "CGO_CPPFLAGS", "CGO_CXXFLAGS", "CGO_LDFLAGS" } {
             append_setting(name, cfg::getenv(name))
         }
     }

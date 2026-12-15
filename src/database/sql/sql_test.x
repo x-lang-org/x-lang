@@ -49,7 +49,7 @@ function test_database(mutable t: &testing::T, f: (&testing::T, &DB) -> unit, op
         }
     }
     label 'test:
-    for test in [struct { name: string, connector: driver::Connector, features: [string] } { name: "basic", connector: &BasicConnector { name: FAKE_DB_NAME } }, struct { name: string, connector: driver::Connector, features: [string] } { name: "default", connector: &FakeConnector { name: FAKE_DB_NAME }, features: ["ConnBeginTx", "NamedValue", "Validator"] }, struct { name: string, connector: driver::Connector, features: [string] } { name: "scancols", connector: &RowsColumnScannerConnector { name: FAKE_DB_NAME }, features: ["ConnBeginTx", "NamedValue", "Validator", "ScanColumn"] }] {
+    for test in (([struct { name: string, connector: driver::Connector, features: [string] }]) { struct { name: string, connector: driver::Connector, features: [string] } { name: "basic", connector: &BasicConnector { fake_connector: FakeConnector { name: FAKE_DB_NAME } } }, struct { name: string, connector: driver::Connector, features: [string] } { name: "default", connector: &FakeConnector { name: FAKE_DB_NAME }, features: ["ConnBeginTx", "NamedValue", "Validator"] }, struct { name: string, connector: driver::Connector, features: [string] } { name: "scancols", connector: &RowsColumnScannerConnector { fake_connector: FakeConnector { name: FAKE_DB_NAME } }, features: ["ConnBeginTx", "NamedValue", "Validator", "ScanColumn"] } }) {
         for req in require {
             if not slices::contains(test.features, req) {
                 continue 'test
@@ -415,7 +415,7 @@ function (mutable db: &DB).dump_dep(mutable t: &testing::T, depth: integer, dep:
     seen[dep] = true
     let indent = strings::repeat("  ", depth)
     let ds = db.dep[dep]
-    for k in ds.keys() {
+    for (k, _) in ds {
         t.logf("%s%T (%p) waiting for -> %T (%p)", indent, dep, dep, k, k)
         {
             let (fc, ok) = try_as<FinalCloser>(k)
@@ -444,7 +444,7 @@ function test_query_inner(mutable t: &testing::T, mutable db: &DB) {
         age: integer,
         name: string,
     }
-    let mutable got: [Row] = []
+    let mutable got = ([Row])::with_length(0)
     while rows.next() {
         let mutable r = Row {}
         err = rows.scan(&r.age, &r.name)
@@ -493,7 +493,7 @@ function test_query_context_inner(mutable t: &testing::T, mutable db: &DB) {
         age: integer,
         name: string,
     }
-    let mutable got: [Row] = []
+    let mutable got = ([Row])::with_length(0)
     let mutable index = 0
     while rows.next() {
         if index == 2 {
@@ -665,7 +665,7 @@ function test_multi_result_set_query_inner(mutable t: &testing::T, mutable db: &
     struct Row2 {
         name: string,
     }
-    let mutable got1: [Row1] = []
+    let mutable got1 = ([Row1])::with_length(0)
     while rows.next() {
         let mutable r = Row1 {}
         err = rows.scan(&r.age, &r.name)
@@ -685,7 +685,7 @@ function test_multi_result_set_query_inner(mutable t: &testing::T, mutable db: &
     if not rows.next_result_set() {
         t.errorf("expected another result set")
     }
-    let mutable got2: [Row2] = []
+    let mutable got2 = ([Row2])::with_length(0)
     while rows.next() {
         let mutable r = Row2 {}
         err = rows.scan(&r.name)
@@ -729,7 +729,7 @@ function test_query_named_arg_inner(mutable t: &testing::T, mutable db: &DB) {
         age: integer,
         name: string,
     }
-    let mutable got: [Row] = []
+    let mutable got = ([Row])::with_length(0)
     while rows.next() {
         let mutable r = Row {}
         err = rows.scan(&r.age, &r.name)
@@ -847,8 +847,8 @@ function test_rows_columns_inner(mutable t: &testing::T, mutable db: &DB) {
     if err != nil {
         t.fatalf("Query: %v", err)
     }
-    let mutable cols: [string] = nil
-    (cols, err) = rows.columns()
+    let (cols, _re_0_1) = rows.columns()
+    err = _re_0_1
     if err != nil {
         t.fatalf("Columns: %v", err)
     }
@@ -874,8 +874,8 @@ function test_rows_column_types_inner(mutable t: &testing::T, mutable db: &DB) {
     if err != nil {
         t.fatalf("Query: %v", err)
     }
-    let mutable tt: [&ColumnType] = nil
-    (tt, err) = rows.column_types()
+    let (tt, _re_1_1) = rows.column_types()
+    err = _re_1_1
     if err != nil {
         t.fatalf("ColumnTypes: %v", err)
     }
@@ -1061,7 +1061,7 @@ function test_statement_query_row_inner(mutable t: &testing::T, mutable db: &DB)
     }
     defer stmt.close()
     let mutable age: integer = 0
-    for (n, tt) in [struct { name: string, want: integer } { name: "Alice", want: 1 }, struct { name: string, want: integer } { name: "Bob", want: 2 }, struct { name: string, want: integer } { name: "Chris", want: 3 }] {
+    for (n, tt) in (([struct { name: string, want: integer }]) { struct { name: string, want: integer } { name: "Alice", want: 1 }, struct { name: string, want: integer } { name: "Bob", want: 2 }, struct { name: string, want: integer } { name: "Chris", want: 3 } }) {
         {
             let err = stmt.query_row(tt.name).scan(&age)
             if err != nil {
@@ -1190,7 +1190,7 @@ function test_exec_inner(mutable t: &testing::T, mutable db: &DB) {
         ExecTest { args: ["Bob", "32"], want_err: "" }, ExecTest { args: [7, 9], want_err: "" },
         ExecTest { args: ["Brad", 0xFFFFFFFF as int64], want_err: "sql: converting argument $2 type: sql/driver: value 4294967295 overflows int32" },
         ExecTest { args: ["Brad", "strconv fail"], want_err: "sql: converting argument $2 type: sql/driver: value \"strconv fail\" can't be converted to int32" },
-        ExecTest { args: [], want_err: "sql: expected 2 arguments, got 0" },
+        ExecTest { args: ([any])::with_length(0), want_err: "sql: expected 2 arguments, got 0" },
         ExecTest { args: [1, 2, 3], want_err: "sql: expected 2 arguments, got 3" }
     ]
     for (n, et) in exec_tests {
@@ -1215,8 +1215,8 @@ function test_tx_prepare_inner(mutable t: &testing::T, mutable db: &DB) {
     if err != nil {
         t.fatalf("Begin = %v", err)
     }
-    let mutable stmt: &Stmt = nil
-    (stmt, err) = tx.prepare("INSERT|t1|name=?,age=?")
+    let (mutable stmt, _re_2_1) = tx.prepare("INSERT|t1|name=?,age=?")
+    err = _re_2_1
     if err != nil {
         t.fatalf("Stmt, err = %v, %v", stmt, err)
     }
@@ -1245,8 +1245,8 @@ function test_tx_stmt_inner(mutable t: &testing::T, mutable db: &DB) {
         t.fatalf("Stmt, err = %v, %v", stmt, err)
     }
     defer stmt.close()
-    let mutable tx: &Tx = nil
-    (tx, err) = db.begin()
+    let (mutable tx, _re_3_1) = db.begin()
+    err = _re_3_1
     if err != nil {
         t.fatalf("Begin = %v", err)
     }
@@ -1277,8 +1277,8 @@ function test_tx_stmt_prepared_once_inner(mutable t: &testing::T, mutable db: &D
         t.fatalf("Stmt, err = %v, %v", stmt, err)
     }
     defer stmt.close()
-    let mutable tx: &Tx = nil
-    (tx, err) = db.begin()
+    let (mutable tx, _re_4_1) = db.begin()
+    err = _re_4_1
     if err != nil {
         t.fatalf("Begin = %v", err)
     }
@@ -1317,8 +1317,8 @@ function test_tx_stmt_closed_re_prepares_inner(mutable t: &testing::T, mutable d
     if err != nil {
         t.fatalf("Stmt, err = %v, %v", stmt, err)
     }
-    let mutable tx: &Tx = nil
-    (tx, err) = db.begin()
+    let (mutable tx, _re_5_1) = db.begin()
+    err = _re_5_1
     if err != nil {
         t.fatalf("Begin = %v", err)
     }
@@ -1363,8 +1363,8 @@ function test_parent_stmt_outlives_tx_stmt_inner(mutable t: &testing::T, mutable
         t.fatalf("Stmt, err = %v, %v", stmt, err)
     }
     defer stmt.close()
-    let mutable tx: &Tx = nil
-    (tx, err) = db.begin()
+    let (mutable tx, _re_6_1) = db.begin()
+    err = _re_6_1
     if err != nil {
         t.fatalf("Begin = %v", err)
     }
@@ -1411,8 +1411,8 @@ function test_tx_stmt_from_tx_stmt_re_prepares_inner(mutable t: &testing::T, mut
         t.fatalf("Stmt, err = %v, %v", stmt, err)
     }
     defer stmt.close()
-    let mutable tx: &Tx = nil
-    (tx, err) = db.begin()
+    let (mutable tx, _re_7_1) = db.begin()
+    err = _re_7_1
     if err != nil {
         t.fatalf("Begin = %v", err)
     }
@@ -1463,8 +1463,8 @@ function test_tx_query_inner(mutable t: &testing::T, mutable db: &DB) {
         t.fatal(err)
     }
     defer tx.rollback()
-    let mutable r: &Rows = nil
-    (r, err) = tx.query("SELECT|t1|name|")
+    let (mutable r, _re_8_1) = tx.query("SELECT|t1|name|")
+    err = _re_8_1
     if err != nil {
         t.fatal(err)
     }
@@ -1518,14 +1518,14 @@ function test_tx_err_bad_conn_inner(mutable t: &testing::T) {
     }
     defer close_db(t, db)
     exec(t, db, "CREATE|t1|name=string,age=int32,dead=bool")
-    let mutable stmt: &Stmt = nil
-    (stmt, err) = db.prepare("INSERT|t1|name=?,age=?")
+    let (mutable stmt, _re_9_1) = db.prepare("INSERT|t1|name=?,age=?")
+    err = _re_9_1
     if err != nil {
         t.fatalf("Stmt, err = %v, %v", stmt, err)
     }
     defer stmt.close()
-    let mutable tx: &Tx = nil
-    (tx, err) = db.begin()
+    let (mutable tx, _re_10_1) = db.begin()
+    err = _re_10_1
     if err != nil {
         t.fatalf("Begin = %v", err)
     }
@@ -1730,7 +1730,7 @@ function test_cursor_null_inner(mutable t: &testing::T, mutable db: &DB) {
 // test_cursor_cancel exercises calling Rows.Close at various places,
 // including canceling a cursor (child Rows).
 export function test_cursor_cancel(mutable t: &testing::T) {
-    for test in [struct { name: string, cancel_on: string, want: [string] } { name: "no cancel", want: ["table1", "1.1", "1.2", "table2", "2.1", "2.2"] }, struct { name: string, cancel_on: string, want: [string] } { name: "outer cancel", cancel_on: "table2", want: ["table1", "1.1", "1.2", "table2"] }, struct { name: string, cancel_on: string, want: [string] } { name: "inner cancel", cancel_on: "1.1", want: ["table1", "1.1", "table2", "2.1", "2.2"] }] {
+    for test in (([struct { name: string, cancel_on: string, want: [string] }]) { struct { name: string, cancel_on: string, want: [string] } { name: "no cancel", want: ["table1", "1.1", "1.2", "table2", "2.1", "2.2"] }, struct { name: string, cancel_on: string, want: [string] } { name: "outer cancel", cancel_on: "table2", want: ["table1", "1.1", "1.2", "table2"] }, struct { name: string, cancel_on: string, want: [string] } { name: "inner cancel", cancel_on: "1.1", want: ["table1", "1.1", "table2", "2.1", "2.2"] } }) {
         t.run(test.name, function(t: &testing::T) {
             test_database(t, function(t: &testing::T, db: &DB) {
                 test_cursor_cancel_inner(t, db, test.cancel_on, test.want)
@@ -1832,8 +1832,8 @@ function test_conn_tx_inner(mutable t: &testing::T, mutable db: &DB) {
     }
     get_fake_conn(conn.dc.ci).skip_dirty_session = true
     defer conn.close()
-    let mutable tx: &Tx = nil
-    (tx, err) = conn.begin_tx(ctx, nil)
+    let (mutable tx, _re_11_1) = conn.begin_tx(ctx, nil)
+    err = _re_11_1
     if err != nil {
         t.fatal(err)
     }
@@ -1918,8 +1918,8 @@ function test_close_stmt_before_rows_inner(mutable t: &testing::T, mutable db: &
     if err != nil {
         t.fatal(err)
     }
-    let mutable r: &Rows = nil
-    (r, err) = s.query()
+    let (mutable r, _re_12_1) = s.query()
+    err = _re_12_1
     if err != nil {
         s.close()
         t.fatal(err)
@@ -2268,14 +2268,14 @@ function test_simultaneous_queries_inner(mutable t: &testing::T, mutable db: &DB
         t.fatal(err)
     }
     defer tx.rollback()
-    let mutable r1: &Rows = nil
-    (r1, err) = tx.query("SELECT|people|name|")
+    let (mutable r1, _re_13_1) = tx.query("SELECT|people|name|")
+    err = _re_13_1
     if err != nil {
         t.fatal(err)
     }
     defer r1.close()
-    let mutable r2: &Rows = nil
-    (r2, err) = tx.query("SELECT|people|name|")
+    let (mutable r2, _re_14_1) = tx.query("SELECT|people|name|")
+    err = _re_14_1
     if err != nil {
         t.fatal(err)
     }
@@ -2471,13 +2471,13 @@ function test_max_open_conns_on_busy_inner(mutable t: &testing::T, mutable db: &
     if err != nil {
         t.fatalf("db open conn fail: %v", err)
     }
-    let mutable conn1: &DriverConn = nil
-    (conn1, err) = db.conn_inner(ctx, CACHED_OR_NEW_CONN)
+    let (mutable conn1, _re_15_1) = db.conn_inner(ctx, CACHED_OR_NEW_CONN)
+    err = _re_15_1
     if err != nil {
         t.fatalf("db open conn fail: %v", err)
     }
-    let mutable conn2: &DriverConn = nil
-    (conn2, err) = db.conn_inner(ctx, CACHED_OR_NEW_CONN)
+    let (mutable conn2, _re_16_1) = db.conn_inner(ctx, CACHED_OR_NEW_CONN)
+    err = _re_16_1
     if err != nil {
         t.fatalf("db open conn fail: %v", err)
     }
@@ -2677,8 +2677,8 @@ function test_conn_max_lifetime_inner(mutable t: &testing::T, mutable db: &DB) {
         t.fatal(err)
     }
     synctest::sleep(1 * time::SECOND)
-    let mutable tx2: &Tx = nil
-    (tx2, err) = db.begin()
+    let (mutable tx2, _re_17_1) = db.begin()
+    err = _re_17_1
     if err != nil {
         t.fatal(err)
     }
@@ -2963,7 +2963,7 @@ function test_rows_close_error_inner(mutable t: &testing::T, mutable db: &DB) {
         age: integer,
         name: string,
     }
-    let mutable got: [Row] = []
+    let mutable got = ([Row])::with_length(0)
     let mutable rc = get_rows_cursor(rows)
     rc.close_err = errors::new("rowsCursor: failed to close")
     while rows.next() {
@@ -3057,8 +3057,8 @@ function test_many_err_bad_conn_inner(mutable t: &testing::T) {
     }
     db = many_err_bad_conn_setup()
     defer close_db(t, db)
-    let mutable tx: &Tx = nil
-    (tx, err) = db.begin()
+    let (mutable tx, _re_18_1) = db.begin()
+    err = _re_18_1
     if err != nil {
         t.fatal(err)
     }
@@ -3070,8 +3070,8 @@ function test_many_err_bad_conn_inner(mutable t: &testing::T) {
     }
     db = many_err_bad_conn_setup()
     defer close_db(t, db)
-    let mutable stmt: &Stmt = nil
-    (stmt, err) = db.prepare("SELECT|people|age,name|")
+    let (mutable stmt, _re_19_1) = db.prepare("SELECT|people|age,name|")
+    err = _re_19_1
     if err != nil {
         t.fatal(err)
     }
@@ -3124,8 +3124,8 @@ function test_many_err_bad_conn_inner(mutable t: &testing::T) {
     db = many_err_bad_conn_setup()
     defer close_db(t, db)
     let ctx = t.context()
-    let mutable conn: &Conn = nil
-    (conn, err) = db.conn(ctx)
+    let (mutable conn, _re_20_1) = db.conn(ctx)
+    err = _re_20_1
     if err != nil {
         t.fatal(err)
     }
@@ -3163,8 +3163,8 @@ function test_tx_cannot_commit_after_rollback_inner(mutable t: &testing::T, muta
     }
     let (ctx, cancel) = context::with_cancel(context::background())
     defer cancel()
-    let mutable tx: &Tx = nil
-    (tx, err) = db.begin_tx(ctx, nil)
+    let (mutable tx, _re_21_1) = db.begin_tx(ctx, nil)
+    err = _re_21_1
     if err != nil {
         t.fatal(err)
     }
@@ -3221,8 +3221,8 @@ function test_tx_stmt_deadlock_inner(mutable t: &testing::T, mutable db: &DB) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable stmt: &Stmt = nil
-    (stmt, err) = tx.prepare("SELECT|people|name,age|age=?")
+    let (mutable stmt, _re_22_1) = tx.prepare("SELECT|people|name,age|age=?")
+    err = _re_22_1
     if err != nil {
         t.fatal(err)
     }
@@ -3331,8 +3331,8 @@ function test_issue20622_inner(mutable t: &testing::T, mutable db: &DB) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable rows: &Rows = nil
-    (rows, err) = tx.query("SELECT|people|age,name|")
+    let (mutable rows, _re_23_1) = tx.query("SELECT|people|age,name|")
+    err = _re_23_1
     if err != nil {
         t.fatal(err)
     }
@@ -3429,8 +3429,8 @@ function test_err_bad_conn_reconnect_inner(mutable t: &testing::T, mutable db: &
     }
     simulate_bad_conn("stmt.Exec prepare", &hook_prepare_bad_conn, stmt_exec)
     simulate_bad_conn("stmt.Exec exec", &hook_exec_bad_conn, stmt_exec)
-    let mutable stmt2: &Stmt = nil
-    (stmt2, err) = db.prepare("SELECT|t1|age,name|")
+    let (mutable stmt2, _re_24_1) = db.prepare("SELECT|t1|age,name|")
+    err = _re_24_1
     if err != nil {
         t.fatalf("prepare: %v", err)
     }
@@ -3501,8 +3501,8 @@ function test_tx_end_bad_conn_inner(mutable t: &testing::T, mutable db: &DB) {
             if err != nil {
                 return err
             }
-            let mutable rows: &Rows = nil
-            (rows, err) = tx.query("SELECT|t1|age,name|")
+            let (mutable rows, _re_25_1) = tx.query("SELECT|t1|age,name|")
+            err = _re_25_1
             if err == nil {
                 err = rows.close()
             } else {
@@ -4046,20 +4046,20 @@ function test_issue20647_inner(mutable t: &testing::T, mutable db: &DB) {
     }
     get_fake_conn(conn.dc.ci).skip_dirty_session = true
     defer conn.close()
-    let mutable stmt: &Stmt = nil
-    (stmt, err) = conn.prepare_context(ctx, "SELECT|people|name|")
+    let (mutable stmt, _re_26_1) = conn.prepare_context(ctx, "SELECT|people|name|")
+    err = _re_26_1
     if err != nil {
         t.fatal(err)
     }
     defer stmt.close()
-    let mutable rows1: &Rows = nil
-    (rows1, err) = stmt.query_context(ctx)
+    let (mutable rows1, _re_27_1) = stmt.query_context(ctx)
+    err = _re_27_1
     if err != nil {
         t.fatal("rows1", err)
     }
     defer rows1.close()
-    let mutable rows2: &Rows = nil
-    (rows2, err) = stmt.query_context(ctx)
+    let (mutable rows2, _re_28_1) = stmt.query_context(ctx)
+    err = _re_28_1
     if err != nil {
         t.fatal("rows2", err)
     }
@@ -4593,8 +4593,8 @@ function test_query_exec_context_only_inner(mutable t: &testing::T) {
     }
     defer db.close()
     let ctx = t.context()
-    let mutable conn: &Conn = nil
-    (conn, err) = db.conn(ctx)
+    let (mutable conn, _re_29_1) = db.conn(ctx)
+    err = _re_29_1
     if err != nil {
         t.fatal("db.Conn", err)
     }
@@ -4614,8 +4614,8 @@ function test_query_exec_context_only_inner(mutable t: &testing::T) {
     if err != nil {
         t.fatal("exec insert", err)
     }
-    let mutable rows: &Rows = nil
-    (rows, err) = conn.query_context(ctx, "SELECT|keys|v1|")
+    let (mutable rows, _re_30_1) = conn.query_context(ctx, "SELECT|keys|v1|")
+    err = _re_30_1
     if err != nil {
         t.fatal("query select", err)
     }
@@ -4714,7 +4714,7 @@ export function test_driver_args_wraps_errors(t: &testing::T) {
 }
 
 export function test_context_cancel_during_raw_bytes_scan(t: &testing::T) {
-    for mode in ["nocancel", "top", "bottom", "go"] {
+    for mode in (([string]) { "nocancel", "top", "bottom", "go" }) {
         synctest_subtest(t, mode, function(t: &testing::T) {
             test_context_cancel_during_raw_bytes_scan_inner(t, mode)
         })
@@ -5396,8 +5396,8 @@ export function test_issue69728(mutable t: &testing::T) {
     if err != nil {
         t.errorf("forValue.Value() error = %v, want nil", err)
     }
-    let mutable v2: driver::Value = nil
-    (v2, err) = for_value.v.value()
+    let (v2, _re_31_1) = for_value.v.value()
+    err = _re_31_1
     if err != nil {
         t.errorf("forValue.V.Value() error = %v, want nil", err)
     }
@@ -5623,7 +5623,7 @@ function test_query_rows_scanner_inner(mutable t: &testing::T, mutable db: &DB) 
         age: integer,
         name: TestStringType,
     }
-    let mutable got: [Row] = []
+    let mutable got = ([Row])::with_length(0)
     while rows.next() {
         let mutable r = Row {}
         err = rows.scan(&r.age, &r.name)

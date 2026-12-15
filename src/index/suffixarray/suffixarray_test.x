@@ -29,7 +29,7 @@ let test_cases: [TestCase] = [TestCase { name: "empty string", source: "", patte
 ] }, TestCase { name: "abc", source: "abc", patterns: ["a", "b", "c", "ab", "bc", "abc", "a.c", "a(b|c)", "abc?"] }, TestCase { name: "barbara*3", source: "barbarabarbarabarbara", patterns: ["a", "bar", "rab", "arab", "barbar", "bara?bar"] }, TestCase { name: "typing drill", source: "Now is the time for all good men to come to the aid of their country.", patterns: [
     "Now", "the time", "to come the aid",
     "is the time for all good men to come to the aid of their", "to (come|the)?"
-] }, TestCase { name: "godoc simulation", source: "package main\n\nimport(\n    \"rand\"\n    ", patterns: [] }]
+] }, TestCase { name: "godoc simulation", source: "package main\n\nimport(\n    \"rand\"\n    ", patterns: ([string])::with_length(0) }]
 
 // find all occurrences of s in source; report at most n occurrences
 function find(src: string, s: string, n: integer) -> [integer] {
@@ -463,7 +463,7 @@ function set_bits(bits: integer) -> () -> unit {
 }
 
 export function benchmark_new(mutable b: &testing::B) {
-    for text in ["opticks", "go", "zero", "rand"] {
+    for text in (([string]) { "opticks", "go", "zero", "rand" }) {
         b.run("text=" + text, function(mutable b: &testing::B) {
             let (mutable data, err) = make_text(text)
             if err != nil {
@@ -472,7 +472,7 @@ export function benchmark_new(mutable b: &testing::B) {
             if testing::short() and data.length() > 5e6 {
                 data = data[..<5e6]
             }
-            for size in [100e3, 500e3, 1e6, 5e6, 10e6, 50e6] {
+            for size in (([integer]) { 100e3, 500e3, 1e6, 5e6, 10e6, 50e6 }) {
                 if data.length() < size {
                     continue
                 }
@@ -482,7 +482,7 @@ export function benchmark_new(mutable b: &testing::B) {
                     name = fmt::sprintf("%dM", size / 1e6)
                 }
                 b.run("size=" + name, function(mutable b: &testing::B) {
-                    for bits in [32, 64] {
+                    for bits in (([integer]) { 32, 64 }) {
                         if ~(0 as uint) == 0xffffffff and bits == 64 {
                             continue
                         }
@@ -512,7 +512,7 @@ export function benchmark_save_restore(mutable b: &testing::B) {
     for i in 0..<data.length() {
         data[i] = r.intn(256) as byte
     }
-    for bits in [32, 64] {
+    for bits in (([integer]) { 32, 64 }) {
         if ~(0 as uint) == 0xffffffff and bits == 64 {
             continue
         }

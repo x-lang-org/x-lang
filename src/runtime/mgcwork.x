@@ -22,7 +22,7 @@ const WORKBUF_SIZE = 2048
 const WORKBUF_ALLOC = 32 << 10
 
 function init() {
-    if WORKBUF_ALLOC % PAGE_SIZE_inner != 0 or WORKBUF_ALLOC % WORKBUF_SIZE != 0 {
+    if WORKBUF_ALLOC % PAGE_SIZE_inner_2 != 0 or WORKBUF_ALLOC % WORKBUF_SIZE != 0 {
         throw("bad workbufAlloc")
     }
 }
@@ -42,7 +42,7 @@ struct GcWork {
     wbuf1: &Workbuf,
     wbuf2: &Workbuf,
     spanq: SpanQueue,
-    ptr_buf: &[uintptr; PAGE_SIZE_inner / goarch::PTR_SIZE],
+    ptr_buf: &[uintptr; PAGE_SIZE_inner_2 / goarch::PTR_SIZE],
     bytes_marked: uint64,
     heap_scan_work: int64,
     flushed_work: boolean,
@@ -268,7 +268,7 @@ struct Workbufhdr {
 }
 
 struct Workbuf {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
     workbufhdr: Workbufhdr,
     obj: [uintptr; (WORKBUF_SIZE - unsafe::sizeof(Workbufhdr {})) / goarch::PTR_SIZE],
 }
@@ -301,24 +301,24 @@ function getempty() -> &Workbuf {
     if b == nil {
         let mutable s: &Mspan = nil
         if work.wbuf_spans.free.first != nil {
-            lock(&work.wbuf_spans.lock)
+            lock_inner(&work.wbuf_spans.lock)
             s = work.wbuf_spans.free.first
             if s != nil {
                 work.wbuf_spans.free.remove(s)
                 work.wbuf_spans.busy.insert(s)
             }
-            unlock(&work.wbuf_spans.lock)
+            unlock_inner(&work.wbuf_spans.lock)
         }
         if s == nil {
             systemstack(function() {
-                s = mheap_.alloc_manual(WORKBUF_ALLOC / PAGE_SIZE_inner, SPAN_ALLOC_WORK_BUF)
+                s = mheap_.alloc_manual(WORKBUF_ALLOC / PAGE_SIZE_inner_2, SPAN_ALLOC_WORK_BUF)
             })
             if s == nil {
                 throw("out of memory")
             }
-            lock(&work.wbuf_spans.lock)
+            lock_inner(&work.wbuf_spans.lock)
             work.wbuf_spans.busy.insert(s)
-            unlock(&work.wbuf_spans.lock)
+            unlock_inner(&work.wbuf_spans.lock)
         }
         {
             let mutable i = 0 as uintptr
@@ -373,7 +373,7 @@ function handoff(mutable b: &Workbuf) -> &Workbuf {
     let n = b.workbufhdr.nobj / 2
     b.workbufhdr.nobj -= n
     b1.workbufhdr.nobj = n
-    memmove((&b1.obj[0]) as unsafe::Pointer, (&b.obj[b.workbufhdr.nobj]) as unsafe::Pointer, (n as uintptr) * unsafe::sizeof(b1.obj[0]))
+    memmove_inner((&b1.obj[0]) as unsafe::Pointer, (&b.obj[b.workbufhdr.nobj]) as unsafe::Pointer, (n as uintptr) * unsafe::sizeof(b1.obj[0]))
     putfull(b)
     return b1
 }
@@ -383,13 +383,13 @@ function handoff(mutable b: &Workbuf) -> &Workbuf {
 // can be freed to the heap. This must only be called when all
 // workbufs are on the empty list.
 function prepare_free_workbufs() {
-    lock(&work.wbuf_spans.lock)
+    lock_inner(&work.wbuf_spans.lock)
     if work.full != 0 {
         throw("cannot free workbufs when work.full != 0")
     }
     work.empty = 0
     work.wbuf_spans.free.take_all(&work.wbuf_spans.busy)
-    unlock(&work.wbuf_spans.lock)
+    unlock_inner(&work.wbuf_spans.lock)
 }
 
 //x:linkname free_some_wbufs runtime.freeSomeWbufs
@@ -397,13 +397,13 @@ function prepare_free_workbufs() {
 // true if it should be called again to free more.
 function free_some_wbufs(preemptible: boolean) -> boolean {
     const BATCH_SIZE = 64
-    lock(&work.wbuf_spans.lock)
+    lock_inner(&work.wbuf_spans.lock)
     if gcphase != G_COFF or work.wbuf_spans.free.is_empty() {
-        unlock(&work.wbuf_spans.lock)
+        unlock_inner(&work.wbuf_spans.lock)
         return false
     }
     systemstack(function() {
-        let gp = getg().m.curg
+        let gp = getg_inner().m.curg
         {
             let mutable i = 0
             while i < BATCH_SIZE and not (preemptible and gp.preempt) {
@@ -418,6 +418,6 @@ function free_some_wbufs(preemptible: boolean) -> boolean {
         }
     })
     let more = not work.wbuf_spans.free.is_empty()
-    unlock(&work.wbuf_spans.lock)
+    unlock_inner(&work.wbuf_spans.lock)
     return more
 }

@@ -10,13 +10,11 @@ import strconv
 import strings
 import testing
 import unicode.utf8
-import unsafe as _
 
 // Strings and slices that don't escape and fit into tmpBuf are stack allocated,
 // which defeats using AllocsPerRun to test other optimizations.
 const SIZE_NO_STACK = 100
 
-//x:linkname benchmark_compare_string_equal runtime.BenchmarkCompareStringEqual
 export function benchmark_compare_string_equal(mutable b: &testing::B) {
     let bytes = "Hello Gophers!" as [byte]
     let s1 = bytes as string
@@ -32,7 +30,6 @@ export function benchmark_compare_string_equal(mutable b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_compare_string_identical runtime.BenchmarkCompareStringIdentical
 export function benchmark_compare_string_identical(mutable b: &testing::B) {
     let s1 = "Hello Gophers!"
     let s2 = s1
@@ -47,7 +44,6 @@ export function benchmark_compare_string_identical(mutable b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_compare_string_same_length runtime.BenchmarkCompareStringSameLength
 export function benchmark_compare_string_same_length(mutable b: &testing::B) {
     let s1 = "Hello Gophers!"
     let s2 = "Hello, Gophers"
@@ -62,7 +58,6 @@ export function benchmark_compare_string_same_length(mutable b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_compare_string_different_length runtime.BenchmarkCompareStringDifferentLength
 export function benchmark_compare_string_different_length(mutable b: &testing::B) {
     let s1 = "Hello Gophers!"
     let s2 = "Hello, Gophers!"
@@ -77,7 +72,6 @@ export function benchmark_compare_string_different_length(mutable b: &testing::B
     }
 }
 
-//x:linkname benchmark_compare_string_big_unaligned runtime.BenchmarkCompareStringBigUnaligned
 export function benchmark_compare_string_big_unaligned(mutable b: &testing::B) {
     let mutable bytes = ([byte])::with_capacity(1 << 20)
     while bytes.length() < 1 << 20 {
@@ -97,7 +91,6 @@ export function benchmark_compare_string_big_unaligned(mutable b: &testing::B) {
     b.set_bytes(s1.length() as int64)
 }
 
-//x:linkname benchmark_compare_string_big runtime.BenchmarkCompareStringBig
 export function benchmark_compare_string_big(mutable b: &testing::B) {
     let mutable bytes = ([byte])::with_capacity(1 << 20)
     while bytes.length() < 1 << 20 {
@@ -117,7 +110,6 @@ export function benchmark_compare_string_big(mutable b: &testing::B) {
     b.set_bytes(s1.length() as int64)
 }
 
-//x:linkname benchmark_concat_string_and_bytes runtime.BenchmarkConcatStringAndBytes
 export function benchmark_concat_string_and_bytes(b: &testing::B) {
     let s1 = "Gophers!" as [byte]
     {
@@ -129,10 +121,8 @@ export function benchmark_concat_string_and_bytes(b: &testing::B) {
     }
 }
 
-//x:linkname escape_string runtime.escapeString
 let mutable escape_string: string
 
-//x:linkname benchmark_slice_byte_to_string runtime.BenchmarkSliceByteToString
 export function benchmark_slice_byte_to_string(mutable b: &testing::B) {
     let mutable buf: [byte] = ['!']
     {
@@ -155,10 +145,8 @@ export function benchmark_slice_byte_to_string(mutable b: &testing::B) {
 
 let stringdata: [struct { name: string, data: string }] = [struct { name: string, data: string } { name: "ASCII", data: "01234567890" }, struct { name: string, data: string } { name: "Japanese", data: "日本語日本語日本語" }, struct { name: string, data: string } { name: "MixedLength", data: "$Ѐࠀက퀀𐀀\U00040000\U0010FFFF" }]
 
-//x:linkname sink_int runtime.sinkInt
 let mutable sink_int: integer
 
-//x:linkname benchmark_rune_count runtime.BenchmarkRuneCount
 export function benchmark_rune_count(mutable b: &testing::B) {
     b.run("lenruneslice", function(mutable b: &testing::B) {
         for sd in stringdata {
@@ -205,7 +193,6 @@ export function benchmark_rune_count(mutable b: &testing::B) {
     })
 }
 
-//x:linkname benchmark_rune_iterate runtime.BenchmarkRuneIterate
 export function benchmark_rune_iterate(mutable b: &testing::B) {
     b.run("range", function(mutable b: &testing::B) {
         for sd in stringdata {
@@ -251,7 +238,6 @@ export function benchmark_rune_iterate(mutable b: &testing::B) {
     })
 }
 
-//x:linkname benchmark_array_equal runtime.BenchmarkArrayEqual
 export function benchmark_array_equal(mutable b: &testing::B) {
     let a1 = ([byte; 16]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 }
     let a2 = ([byte; 16]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 }
@@ -267,7 +253,6 @@ export function benchmark_array_equal(mutable b: &testing::B) {
     }
 }
 
-//x:linkname test_string_w runtime.TestStringW
 export function test_string_w(mutable t: &testing::T) {
     let strings = ["hello", "a\u5566\u7788b"]
     for s in strings {
@@ -286,7 +271,6 @@ export function test_string_w(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_large_string_concat runtime.TestLargeStringConcat
 export function test_large_string_concat(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "stringconcat")
     let want = "panic: " + strings::repeat("0", 1 << 10) + strings::repeat("1", 1 << 10) + strings::repeat("2", 1 << 10) + strings::repeat("3", 1 << 10)
@@ -295,7 +279,6 @@ export function test_large_string_concat(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_concat_temp_string runtime.TestConcatTempString
 export function test_concat_temp_string(mutable t: &testing::T) {
     let s = "bytes"
     let b = s as [byte]
@@ -309,7 +292,6 @@ export function test_concat_temp_string(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_compare_temp_string runtime.TestCompareTempString
 export function test_compare_temp_string(mutable t: &testing::T) {
     let s = strings::repeat("x", SIZE_NO_STACK)
     let b = s as [byte]
@@ -341,7 +323,6 @@ export function test_compare_temp_string(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_string_index_haystack runtime.TestStringIndexHaystack
 export function test_string_index_haystack(mutable t: &testing::T) {
     let haystack = "hello" as [byte]
     let needle = "ll"
@@ -355,7 +336,6 @@ export function test_string_index_haystack(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_string_index_needle runtime.TestStringIndexNeedle
 export function test_string_index_needle(mutable t: &testing::T) {
     let haystack = "hello"
     let needle = "ll" as [byte]
@@ -369,7 +349,6 @@ export function test_string_index_needle(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_string_on_stack runtime.TestStringOnStack
 export function test_string_on_stack(mutable t: &testing::T) {
     let mutable s = ""
     {
@@ -387,7 +366,6 @@ export function test_string_on_stack(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_int_string runtime.TestIntString
 export function test_int_string(mutable t: &testing::T) {
     let mutable s = ""
     {
@@ -420,7 +398,6 @@ export function test_int_string(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_int_string_allocs runtime.TestIntStringAllocs
 export function test_int_string_allocs(mutable t: &testing::T) {
     let unknown = '0'
     let n = testing::allocs_per_run(1000, function() {
@@ -435,7 +412,6 @@ export function test_int_string_allocs(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_range_string_cast runtime.TestRangeStringCast
 export function test_range_string_cast(mutable t: &testing::T) {
     let s = strings::repeat("x", SIZE_NO_STACK)
     let n = testing::allocs_per_run(1000, function() {
@@ -450,7 +426,6 @@ export function test_range_string_cast(mutable t: &testing::T) {
     }
 }
 
-//x:linkname is_zeroed runtime.isZeroed
 function is_zeroed(b: [byte]) -> boolean {
     for x in b {
         if x != 0 {
@@ -460,7 +435,6 @@ function is_zeroed(b: [byte]) -> boolean {
     return true
 }
 
-//x:linkname is_zeroed_r runtime.isZeroedR
 function is_zeroed_r(r: [character]) -> boolean {
     for x in r {
         if x != 0 {
@@ -470,7 +444,6 @@ function is_zeroed_r(r: [character]) -> boolean {
     return true
 }
 
-//x:linkname test_string2_slice runtime.TestString2Slice
 export function test_string2_slice(mutable t: &testing::T) {
     let s = "foož"
     let b = s as [byte]
@@ -483,99 +456,8 @@ export function test_string2_slice(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_parse_byte_count runtime.TestParseByteCount
 export function test_parse_byte_count(mutable t: &testing::T) {
-    for test in [
-        struct { in: string, out: int64, ok: boolean } { in: "1", out: 1, ok: true },
-        struct { in: string, out: int64, ok: boolean } { in: "12345", out: 12345, ok: true },
-        struct { in: string, out: int64, ok: boolean } { in: "012345", out: 12345, ok: true },
-        struct { in: string, out: int64, ok: boolean } { in: "98765432100", out: 98765432100, ok: true },
-        struct { in: string, out: int64, ok: boolean } { in: "9223372036854775807", out: (1 << 63) - 1, ok: true },
-        struct { in: string, out: int64, ok: boolean } { in: "1B", out: 1, ok: true },
-        struct { in: string, out: int64, ok: boolean } { in: "12345B", out: 12345, ok: true },
-        struct { in: string, out: int64, ok: boolean } { in: "012345B", out: 12345, ok: true },
-        struct { in: string, out: int64, ok: boolean } { in: "98765432100B", out: 98765432100, ok: true },
-        struct { in: string, out: int64, ok: boolean } { in: "9223372036854775807B", out: (1 << 63) - 1, ok: true },
-        struct { in: string, out: int64, ok: boolean } { in: "1KiB", out: 1 << 10, ok: true },
-        struct { in: string, out: int64, ok: boolean } { in: "05KiB", out: 5 << 10, ok: true },
-        struct { in: string, out: int64, ok: boolean } { in: "1MiB", out: 1 << 20, ok: true },
-        struct { in: string, out: int64, ok: boolean } { in: "10MiB", out: 10 << 20, ok: true },
-        struct { in: string, out: int64, ok: boolean } { in: "1GiB", out: 1 << 30, ok: true },
-        struct { in: string, out: int64, ok: boolean } { in: "100GiB", out: 100 << 30, ok: true },
-        struct { in: string, out: int64, ok: boolean } { in: "1TiB", out: 1 << 40, ok: true },
-        struct { in: string, out: int64, ok: boolean } { in: "99TiB", out: 99 << 40, ok: true },
-        struct { in: string, out: int64, ok: boolean } { in: "-0", out: 0, ok: true },
-        struct { in: string, out: int64, ok: boolean } { in: "0", out: 0, ok: true },
-        struct { in: string, out: int64, ok: boolean } { in: "0B", out: 0, ok: true },
-        struct { in: string, out: int64, ok: boolean } { in: "0KiB", out: 0, ok: true },
-        struct { in: string, out: int64, ok: boolean } { in: "0MiB", out: 0, ok: true },
-        struct { in: string, out: int64, ok: boolean } { in: "0GiB", out: 0, ok: true },
-        struct { in: string, out: int64, ok: boolean } { in: "0TiB", out: 0, ok: true },
-        struct { in: string, out: int64, ok: boolean } { in: "", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "-1", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "a12345", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "a12345B", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "12345x", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "0x12345", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "9223372036854775808", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "9223372036854775809", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "18446744073709551615", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "20496382327982653440", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "18446744073709551616", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "18446744073709551617", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "9999999999999999999999", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "9223372036854775808B", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "9223372036854775809B", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "18446744073709551615B", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "20496382327982653440B", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "18446744073709551616B", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "18446744073709551617B", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "9999999999999999999999B", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "1Ki", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "05Ki", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "10Mi", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "100Gi", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "99Ti", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "22iB", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "B", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "iB", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "KiB", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "MiB", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "GiB", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "TiB", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "-120KiB", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "-891MiB", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "-704GiB", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "-42TiB", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "99999999999999999999KiB", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "99999999999999999MiB", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "99999999999999GiB", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "99999999999TiB", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "555EiB", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "0KB", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "0MB", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "0GB", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "0TB", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "1KB", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "05KB", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "1MB", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "10MB", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "1GB", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "100GB", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "1TB", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "99TB", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "1K", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "05K", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "10M", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "100G", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "99T", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "99999999999999999999KB", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "99999999999999999MB", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "99999999999999GB", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "99999999999TB", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "99999999999TiB", out: 0, ok: false },
-        struct { in: string, out: int64, ok: boolean } { in: "555EB", out: 0, ok: false }
-    ] {
+    for test in (([struct { in: string, out: int64, ok: boolean }]) { struct { in: string, out: int64, ok: boolean } { in: "1", out: 1, ok: true }, struct { in: string, out: int64, ok: boolean } { in: "12345", out: 12345, ok: true }, struct { in: string, out: int64, ok: boolean } { in: "012345", out: 12345, ok: true }, struct { in: string, out: int64, ok: boolean } { in: "98765432100", out: 98765432100, ok: true }, struct { in: string, out: int64, ok: boolean } { in: "9223372036854775807", out: (1 << 63) - 1, ok: true }, struct { in: string, out: int64, ok: boolean } { in: "1B", out: 1, ok: true }, struct { in: string, out: int64, ok: boolean } { in: "12345B", out: 12345, ok: true }, struct { in: string, out: int64, ok: boolean } { in: "012345B", out: 12345, ok: true }, struct { in: string, out: int64, ok: boolean } { in: "98765432100B", out: 98765432100, ok: true }, struct { in: string, out: int64, ok: boolean } { in: "9223372036854775807B", out: (1 << 63) - 1, ok: true }, struct { in: string, out: int64, ok: boolean } { in: "1KiB", out: 1 << 10, ok: true }, struct { in: string, out: int64, ok: boolean } { in: "05KiB", out: 5 << 10, ok: true }, struct { in: string, out: int64, ok: boolean } { in: "1MiB", out: 1 << 20, ok: true }, struct { in: string, out: int64, ok: boolean } { in: "10MiB", out: 10 << 20, ok: true }, struct { in: string, out: int64, ok: boolean } { in: "1GiB", out: 1 << 30, ok: true }, struct { in: string, out: int64, ok: boolean } { in: "100GiB", out: 100 << 30, ok: true }, struct { in: string, out: int64, ok: boolean } { in: "1TiB", out: 1 << 40, ok: true }, struct { in: string, out: int64, ok: boolean } { in: "99TiB", out: 99 << 40, ok: true }, struct { in: string, out: int64, ok: boolean } { in: "-0", out: 0, ok: true }, struct { in: string, out: int64, ok: boolean } { in: "0", out: 0, ok: true }, struct { in: string, out: int64, ok: boolean } { in: "0B", out: 0, ok: true }, struct { in: string, out: int64, ok: boolean } { in: "0KiB", out: 0, ok: true }, struct { in: string, out: int64, ok: boolean } { in: "0MiB", out: 0, ok: true }, struct { in: string, out: int64, ok: boolean } { in: "0GiB", out: 0, ok: true }, struct { in: string, out: int64, ok: boolean } { in: "0TiB", out: 0, ok: true }, struct { in: string, out: int64, ok: boolean } { in: "", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "-1", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "a12345", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "a12345B", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "12345x", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "0x12345", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "9223372036854775808", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "9223372036854775809", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "18446744073709551615", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "20496382327982653440", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "18446744073709551616", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "18446744073709551617", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "9999999999999999999999", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "9223372036854775808B", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "9223372036854775809B", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "18446744073709551615B", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "20496382327982653440B", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "18446744073709551616B", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "18446744073709551617B", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "9999999999999999999999B", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "1Ki", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "05Ki", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "10Mi", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "100Gi", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "99Ti", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "22iB", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "B", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "iB", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "KiB", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "MiB", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "GiB", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "TiB", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "-120KiB", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "-891MiB", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "-704GiB", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "-42TiB", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "99999999999999999999KiB", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "99999999999999999MiB", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "99999999999999GiB", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "99999999999TiB", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "555EiB", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "0KB", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "0MB", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "0GB", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "0TB", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "1KB", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "05KB", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "1MB", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "10MB", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "1GB", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "100GB", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "1TB", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "99TB", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "1K", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "05K", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "10M", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "100G", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "99T", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "99999999999999999999KB", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "99999999999999999MB", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "99999999999999GB", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "99999999999TB", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "99999999999TiB", out: 0, ok: false }, struct { in: string, out: int64, ok: boolean } { in: "555EB", out: 0, ok: false } }) {
         let (out, ok) = runtime::parse_byte_count(test.in)
         if test.out != out or test.ok != ok {
             t.errorf("parseByteCount(%q) = (%v, %v) want (%v, %v)", test.in, out, ok, test.out, test.ok)

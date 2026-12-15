@@ -184,7 +184,7 @@ function run_list(ctx: context::Context, cmd: &base::Command, args: [string]) {
             }
             return cached_ctxt
         }
-        let fm = {
+        let fm: template::FuncMap = {
             "join": strings::join,
             "context": context,
             "module": function(path: string) -> &modinfo::ModulePublic {

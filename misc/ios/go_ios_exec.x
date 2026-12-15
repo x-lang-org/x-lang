@@ -173,8 +173,8 @@ function copy_local_dir(dst: string, src: string) -> Error {
         return err
     }
     defer d.close()
-    let mutable fi: [os::FileInfo] = nil
-    (fi, err) = d.readdir(-1)
+    let (fi, _re_0_1) = d.readdir(-1)
+    err = _re_0_1
     if err != nil {
         return err
     }
@@ -211,14 +211,13 @@ function cp(dst: string, src: string) -> Error {
 function copy_local_data(dstbase: string) -> (string, Error) {
     let mutable pkgpath: string = ""
     let mutable err: Error = nil
-    let mutable cwd: string = ""
-    (cwd, err) = os::getwd()
+    let (mutable cwd, _re_1_1) = os::getwd()
+    err = _re_1_1
     if err != nil {
         return ("", err)
     }
-    let mutable final_pkgpath: string = ""
-    let mutable under_go_root: boolean = false
-    (final_pkgpath, under_go_root, err) = subdir()
+    let (final_pkgpath, under_go_root, _re_2_2) = subdir()
+    err = _re_2_2
     if err != nil {
         return ("", err)
     }
@@ -262,8 +261,8 @@ function copy_local_data(dstbase: string) -> (string, Error) {
 // and returns the path to the package source relative to $GOROOT (or $GOPATH).
 function subdir() -> (string, boolean, Error) {
     let mutable err: Error = nil
-    let mutable cwd: string = ""
-    (cwd, err) = os::getwd()
+    let (mutable cwd, _re_3_1) = os::getwd()
+    err = _re_3_1
     if err != nil {
         return ("", false, err)
     }
@@ -271,8 +270,8 @@ function subdir() -> (string, boolean, Error) {
     if err != nil {
         log::fatal(err)
     }
-    let mutable goroot: string = ""
-    (goroot, err) = filepath::eval_symlinks(runtime::goroot())
+    let (goroot, _re_4_1) = filepath::eval_symlinks(runtime::goroot())
+    err = _re_4_1
     if err != nil {
         return ("", false, err)
     }
@@ -291,8 +290,8 @@ function subdir() -> (string, boolean, Error) {
         if not strings::has_prefix(cwd, pabs) {
             continue
         }
-        let mutable subdir: string = ""
-        (subdir, err) = filepath::rel(pabs, cwd)
+        let (subdir, _re_5_1) = filepath::rel(pabs, cwd)
+        err = _re_5_1
         if err == nil {
             return (subdir, false, nil)
         }

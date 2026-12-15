@@ -10,9 +10,7 @@ import io.fs
 import os as .
 import path.filepath
 import testing
-import unsafe as _
 
-//x:linkname test_dir_fs_read_link os.TestDirFSReadLink
 export function test_dir_fs_read_link(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
     let root = t.temp_dir()
@@ -23,7 +21,7 @@ export function test_dir_fs_read_link(mutable t: &testing::T) {
             t.fatal(err)
         }
     }
-    let links = {
+    let links: {string: string} = {
         filepath::join(root, "parent-link"): filepath::join("..", "foo"),
         filepath::join(root, "sneaky-parent-link"): filepath::join("dir", "..", "..", "foo"),
         filepath::join(root, "abs-link"): filepath::join(root, "foo"),
@@ -40,7 +38,7 @@ export function test_dir_fs_read_link(mutable t: &testing::T) {
         }
     }
     let fsys = dir_fs(root)
-    let want = {
+    let want: {string: string} = {
         "rel-link": "foo",
         "rel-sub-link": filepath::join("dir", "foo"),
         "dir/parent-link": filepath::join("..", "foo"),
@@ -68,7 +66,6 @@ export function test_dir_fs_read_link(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_dir_fs_lstat os.TestDirFSLstat
 export function test_dir_fs_lstat(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
     let root = t.temp_dir()
@@ -86,7 +83,7 @@ export function test_dir_fs_lstat(mutable t: &testing::T) {
         }
     }
     let fsys = dir_fs(root)
-    let want = { "link": fs::MODE_SYMLINK, "dir": fs::MODE_DIR }
+    let want: {string: fs::FileMode} = { "link": fs::MODE_SYMLINK, "dir": fs::MODE_DIR }
     for (name, want) in want {
         let (info, err) = fs::lstat(fsys, name)
         let mutable got: fs::FileMode = 0
@@ -111,7 +108,6 @@ export function test_dir_fs_lstat(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_dir_fs_walk_dir os.TestDirFSWalkDir
 export function test_dir_fs_walk_dir(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
     let root = t.temp_dir()
@@ -136,7 +132,7 @@ export function test_dir_fs_walk_dir(mutable t: &testing::T) {
     }
     let fsys = dir_fs(root)
     t.run("SymlinkRoot", function(mutable t: &testing::T) {
-        let want_types = { "link": fs::MODE_DIR, "link/a": 0 }
+        let want_types: {string: fs::FileMode} = { "link": fs::MODE_DIR, "link/a": 0 }
         let mutable marks = ({string: integer})::new()
         let err = fs::walk_dir(fsys, "link", function(path: string, entry: fs::DirEntry, err: Error) -> Error {
             marks[path] += 1
@@ -171,7 +167,7 @@ export function test_dir_fs_walk_dir(mutable t: &testing::T) {
         }
     })
     t.run("SymlinkPresent", function(mutable t: &testing::T) {
-        let want_types = { ".": fs::MODE_DIR, "dir": fs::MODE_DIR, "dir/a": 0, "link": fs::MODE_SYMLINK }
+        let want_types: {string: fs::FileMode} = { ".": fs::MODE_DIR, "dir": fs::MODE_DIR, "dir/a": 0, "link": fs::MODE_SYMLINK }
         let mutable marks = ({string: integer})::new()
         let err = fs::walk_dir(fsys, ".", function(path: string, entry: fs::DirEntry, err: Error) -> Error {
             marks[path] += 1

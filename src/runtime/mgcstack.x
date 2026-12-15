@@ -102,14 +102,14 @@ const STACK_TRACE_DEBUG = false
 // Buffer for pointers found during stack tracing.
 // Must be smaller than or equal to workbuf.
 struct StackWorkBuf {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
     stack_work_buf_hdr: StackWorkBufHdr,
     obj: [uintptr; (WORKBUF_SIZE - unsafe::sizeof(StackWorkBufHdr {})) / goarch::PTR_SIZE],
 }
 
 // Header declaration must come after the buf declaration above, because of issue #14620.
 struct StackWorkBufHdr {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
     workbufhdr: Workbufhdr,
     next: &StackWorkBuf,
 }
@@ -117,13 +117,13 @@ struct StackWorkBufHdr {
 // Buffer for stack objects found on a task stack.
 // Must be smaller than or equal to workbuf.
 struct StackObjectBuf {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
     stack_object_buf_hdr: StackObjectBufHdr,
     obj: [StackObject; (WORKBUF_SIZE - unsafe::sizeof(StackObjectBufHdr {})) / unsafe::sizeof(StackObject {})],
 }
 
 struct StackObjectBufHdr {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
     workbufhdr: Workbufhdr,
     next: &StackObjectBuf,
 }
@@ -140,7 +140,7 @@ function init() {
 // A stackObject represents a variable on the stack that has had
 // its address taken.
 struct StackObject {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
     off: uint32,
     size: uint32,
     r: &StackObjectRecord,
@@ -204,7 +204,7 @@ function (mutable s: &StackScanState).put_ptr(p: uintptr, conservative: boolean)
 // This prefers non-conservative pointers so we scan stack objects
 // precisely if there are any non-conservative pointers to them.
 function (mutable s: &StackScanState).get_ptr() -> (uintptr, boolean) {
-    for head in [&s.buf, &s.cbuf] {
+    for head in (([&&StackWorkBuf]) { &s.buf, &s.cbuf }) {
         let mutable buf = *head
         if buf == nil {
             continue

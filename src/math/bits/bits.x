@@ -57,7 +57,7 @@ const DE_BRUIJN32 = 0x077CB531
 //x:linkname de_bruijn32tab math/bits.deBruijn32tab
 let de_bruijn32tab = ([byte; 32]) { 0, 1, 28, 2, 29, 14, 24, 3, 30, 22, 20, 15, 25, 17, 4, 8, 31, 27, 13, 23, 21, 19, 16, 7, 26, 12, 18, 6, 11, 5, 10, 9 }
 
-const DE_BRUIJN64 = 0x03f79d71b4ca8b09
+const DE_BRUIJN64_inner = 0x03f79d71b4ca8b09
 
 //x:linkname de_bruijn64tab math/bits.deBruijn64tab
 let de_bruijn64tab = ([byte; 64]) { 0, 1, 56, 2, 57, 49, 28, 3, 61, 58, 42, 50, 38, 29, 17, 4, 62, 47, 59, 36, 45, 43, 51, 22, 53, 39, 33, 30, 24, 18, 12, 5, 63, 55, 48, 27, 60, 41, 37, 16, 46, 35, 44, 21, 52, 32, 23, 11, 54, 26, 40, 15, 34, 20, 31, 10, 25, 14, 19, 9, 13, 8, 7, 6 }
@@ -101,7 +101,7 @@ export function trailing_zeros64(x: uint64) -> integer {
     if x == 0 {
         return 64
     }
-    return de_bruijn64tab[((x & -x) * DE_BRUIJN64) >> (64 - 6)] as integer
+    return de_bruijn64tab[((x & -x) * DE_BRUIJN64_inner) >> (64 - 6)] as integer
 }
 
 const M0 = 0x5555555555555555

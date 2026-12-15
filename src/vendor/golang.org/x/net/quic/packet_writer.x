@@ -247,7 +247,7 @@ function (mutable w: &PacketWriter).append_ack_frame(seen: Rangeset<PacketNumber
     let first_range = (seen[seen.length() - 1].size() - 1) as uint64
     let mutable ecn_len: integer = 0
     let mutable ack_type = FRAME_TYPE_ACK as byte
-    if ecn != EcnCounts {} {
+    if ecn != (EcnCounts {}) {
         ecn_len = quicwire::size_varint(ecn.ce as uint64) + quicwire::size_varint(ecn.t0 as uint64) + quicwire::size_varint(ecn.t1 as uint64)
         ack_type = FRAME_TYPE_ACK_ECN
     }

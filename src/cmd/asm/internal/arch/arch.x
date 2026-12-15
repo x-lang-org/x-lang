@@ -223,7 +223,7 @@ function arch_arm() -> &Arch {
     register["FP"] = RFP
     register["PC"] = RPC
     register["SP"] = RSP
-    let register_prefix = { "F": true, "R": true }
+    let register_prefix: {string: boolean} = { "F": true, "R": true }
     register["MB_SY"] = arm::REG_MB_SY
     register["MB_ST"] = arm::REG_MB_ST
     register["MB_ISH"] = arm::REG_MB_ISH
@@ -315,7 +315,7 @@ function arch_arm64() -> &Arch {
     register["SP"] = RSP
     register.remove("R28")
     register["g"] = arm64::REG_R28
-    let register_prefix = { "F": true, "R": true, "V": true, "Z": true, "P": true, "PN": true }
+    let register_prefix: {string: boolean} = { "F": true, "R": true, "V": true, "Z": true, "P": true, "PN": true }
     let mutable instructions = ({string: obj::As})::new()
     for (i, s) in obj::anames {
         instructions[s] = i as obj::As
@@ -406,7 +406,7 @@ function arch_ppc64(link_arch: &obj::LinkArch) -> &Arch {
     register["PC"] = RPC
     register.remove("R30")
     register["g"] = ppc64::REG_R30
-    let register_prefix = { "CR": true, "F": true, "R": true, "SPR": true }
+    let register_prefix: {string: boolean} = { "CR": true, "F": true, "R": true, "SPR": true }
     let mutable instructions = ({string: obj::As})::new()
     for (i, s) in obj::anames {
         instructions[s] = i as obj::As
@@ -468,7 +468,7 @@ function arch_mips(link_arch: &obj::LinkArch) -> &Arch {
     register["PC"] = RPC
     register.remove("R30")
     register["g"] = mips::REG_R30
-    let register_prefix = { "F": true, "FCR": true, "M": true, "R": true }
+    let register_prefix: {string: boolean} = { "F": true, "FCR": true, "M": true, "R": true }
     let mutable instructions = ({string: obj::As})::new()
     for (i, s) in obj::anames {
         instructions[s] = i as obj::As
@@ -535,7 +535,7 @@ function arch_mips64(link_arch: &obj::LinkArch) -> &Arch {
     register["g"] = mips::REG_R30
     register.remove("R28")
     register["RSB"] = mips::REG_R28
-    let register_prefix = { "F": true, "FCR": true, "M": true, "R": true, "W": true }
+    let register_prefix: {string: boolean} = { "F": true, "FCR": true, "M": true, "R": true, "W": true }
     let mutable instructions = ({string: obj::As})::new()
     for (i, s) in obj::anames {
         instructions[s] = i as obj::As
@@ -605,7 +605,7 @@ function arch_loong64(link_arch: &obj::LinkArch) -> &Arch {
     register["PC"] = RPC
     register.remove("R22")
     register["g"] = loong64::REG_R22
-    let register_prefix = { "F": true, "FCSR": true, "FCC": true, "R": true, "V": true, "X": true }
+    let register_prefix: {string: boolean} = { "F": true, "FCSR": true, "FCC": true, "R": true, "V": true, "X": true }
     let mutable instructions = ({string: obj::As})::new()
     for (i, s) in obj::anames {
         instructions[s] = i as obj::As
@@ -784,7 +784,7 @@ function arch_s390x() -> &Arch {
     register["PC"] = RPC
     register.remove("R13")
     register["g"] = s390x::REG_R13
-    let register_prefix = { "AR": true, "F": true, "R": true }
+    let register_prefix: {string: boolean} = { "AR": true, "F": true, "R": true }
     let mutable instructions = ({string: obj::As})::new()
     for (i, s) in obj::anames {
         instructions[s] = i as obj::As

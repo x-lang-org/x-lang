@@ -136,13 +136,13 @@ function copy_meta_data_file(inpath: string, outpath: string) {
         fatal("opening input meta-data file %s: %v", inpath, err)
     }
     defer inf.close()
-    let mutable fi: os::FileInfo = nil
-    (fi, err) = inf.stat()
+    let (fi, _re_0_1) = inf.stat()
+    err = _re_0_1
     if err != nil {
         fatal("accessing input meta-data file %s: %v", inpath, err)
     }
-    let mutable outf: &os::File = nil
-    (outf, err) = os::open_file(outpath, os::O_WRONLY | os::O_CREATE | os::O_TRUNC, fi.mode())
+    let (mutable outf, _re_1_1) = os::open_file(outpath, os::O_WRONLY | os::O_CREATE | os::O_TRUNC, fi.mode())
+    err = _re_1_1
     if err != nil {
         fatal("opening output meta-data file %s: %v", outpath, err)
     }
@@ -196,7 +196,7 @@ function (mutable mm: &MetaMerge).end_pod(pcombine: boolean) {
 function (mutable mm: &MetaMerge).emit_meta(outdir: string, pcombine: boolean) -> [byte; 16] {
     let fh = fnv::new128a()
     let fh_sum = fnv::new128a()
-    let mutable blobs: [[byte]] = []
+    let mutable blobs = ([[byte]])::with_length(0)
     let mutable tlen = unsafe::sizeof(coverage::MetaFileHeader {}) as uint64
     for p in mm.pkgs {
         let mutable blob: [byte] = nil

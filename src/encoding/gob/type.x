@@ -164,9 +164,9 @@ let mutable type_lock: sync::Mutex
 const FIRST_USER_ID = 64
 
 interface GobType {
-    private function id() -> TypeId
+    private function id_inner() -> TypeId
     private function set_id(id: TypeId)
-    private function name() -> string
+    private function name_inner() -> string
     private function string() -> string
     private function safe_string(seen: {TypeId: boolean}) -> string
 }
@@ -192,7 +192,7 @@ function builtin_id_to_type(id: TypeId) -> GobType {
 }
 
 function set_type_id(typ: GobType) {
-    if typ.id() != 0 {
+    if typ.id_inner() != 0 {
         return
     }
     let next_id = id_to_type_slice.length() as TypeId
@@ -216,11 +216,11 @@ function (t: TypeId).string() -> string {
 }
 
 // Name returns the name of the type associated with the typeId.
-function (t: TypeId).name() -> string {
+function (t: TypeId).name_inner() -> string {
     if t.gob_type() == nil {
         return "<nil>"
     }
-    return t.gob_type().name()
+    return t.gob_type().name_inner()
 }
 
 // CommonType holds elements of all types.
@@ -337,7 +337,7 @@ function new_array_type(name: string) -> &ArrayType {
 
 function (mutable a: &ArrayType).init(elem: GobType, len: integer) {
     set_type_id(a)
-    a.elem = elem.id()
+    a.elem = elem.id_inner()
     a.len = len
 }
 
@@ -410,8 +410,8 @@ function new_map_type(name: string) -> &MapType {
 
 function (mutable m: &MapType).init(key: GobType, elem: GobType) {
     set_type_id(m)
-    m.key = key.id()
-    m.elem = elem.id()
+    m.key = key.id_inner()
+    m.elem = elem.id_inner()
 }
 
 function (m: &MapType).safe_string(mutable seen: {TypeId: boolean}) -> string {
@@ -453,10 +453,10 @@ function new_slice_type(name: string) -> &SliceType {
 
 function (mutable s: &SliceType).init(elem: GobType) {
     set_type_id(s)
-    if elem.id() == 0 {
+    if elem.id_inner() == 0 {
         set_type_id(elem)
     }
-    s.elem = elem.id()
+    s.elem = elem.id_inner()
 }
 
 function (s: &SliceType).safe_string(mutable seen: {TypeId: boolean}) -> string {
@@ -623,10 +623,10 @@ function new_type_object(name: string, ut: &UserTypeInfo, rt: reflect::Type) -> 
                         if err != nil {
                             return (nil, err)
                         }
-                        if gt.id() == 0 {
+                        if gt.id_inner() == 0 {
                             set_type_id(gt)
                         }
-                        st.field = st.field.appending(FieldType { name: f.name, id: gt.id() })
+                        st.field = st.field.appending(FieldType { name: f.name, id: gt.id_inner() })
                         i += 1
                     }
                 }
@@ -649,7 +649,7 @@ function is_exported(name: string) -> boolean {
 // It will be transmitted only if it is exported and not a chan or func field
 // or pointer to chan or func.
 function is_sent(field: &reflect::StructField) -> boolean {
-    if not is_exported(field.name) {
+    if not field.is_exported() {
         return false
     }
     let mutable typ = field.type
@@ -679,8 +679,8 @@ function get_type(name: string, ut: &UserTypeInfo, rt: reflect::Type) -> (GobTyp
     if present {
         return (typ, nil)
     }
-    let mutable err: Error = nil
-    (typ, err) = new_type_object(name, ut, rt)
+    let (_re_0_0, err) = new_type_object(name, ut, rt)
+    typ = _re_0_0
     if err == nil {
         types[rt] = typ
     }
@@ -690,7 +690,7 @@ function get_type(name: string, ut: &UserTypeInfo, rt: reflect::Type) -> (GobTyp
 function check_id(want: TypeId, got: TypeId) {
     if want != got {
         fmt::fprintf(os::stderr, "checkId: %d should be %d\n", got as integer, want as integer)
-        panic("bootstrap type wrong id: " + got.name() + " " + got.string() + " not " + want.string())
+        panic("bootstrap type wrong id: " + got.name_inner() + " " + got.string() + " not " + want.string())
     }
 }
 
@@ -821,13 +821,13 @@ function build_type_info(ut: &UserTypeInfo, mutable rt: reflect::Type) -> (&Type
     if err != nil {
         return (nil, err)
     }
-    let mutable info = &TypeInfo { id: gt.id() }
+    let mutable info = &TypeInfo { id: gt.id_inner() }
     if ut.external_enc != 0 {
         let (user_type, err) = get_type(rt.name(), ut, rt)
         if err != nil {
             return (nil, err)
         }
-        let gt = assert_as<&GobEncoderType>(user_type.id().gob_type())
+        let gt = assert_as<&GobEncoderType>(user_type.id_inner().gob_type())
         when ut.external_enc is {
             X_GOB => {
                 info.wire.gob_encoder_t = gt

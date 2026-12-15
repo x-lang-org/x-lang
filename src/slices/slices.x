@@ -386,7 +386,7 @@ function overlaps<E>(mutable a: [E], mutable b: [E]) -> boolean {
     if elem_size == 0 {
         return false
     }
-    return (&a[0]) as unsafe::Pointer as uintptr <= ((&b[b.length() - 1]) as unsafe::Pointer as uintptr) + elem_size - 1 and (&b[0]) as unsafe::Pointer as uintptr <= ((&a[a.length() - 1]) as unsafe::Pointer as uintptr) + elem_size - 1
+    return (&a[0]) as unsafe::Pointer as uintptr <= ((&b[b.length() - 1]) as unsafe::Pointer as uintptr) + (elem_size - 1) and (&b[0]) as unsafe::Pointer as uintptr <= ((&a[a.length() - 1]) as unsafe::Pointer as uintptr) + (elem_size - 1)
 }
 
 // start_idx returns the index in haystack where the needle starts.

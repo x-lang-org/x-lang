@@ -60,7 +60,7 @@ function init() {
 
 let mutable counter_errors_gopath_entry_relative = counter::new("go/errors:gopath-entry-relative")
 
-function main() {
+function main_inner() {
     log::set_flags(0)
     telemetry::maybe_child()
     let cmd_is_go_telemetry_off_1 = cmd_is_go_telemetry_off()
@@ -82,7 +82,7 @@ function main() {
     }
     cfg::cmd_name = args[0]
     if args[0] == "help" {
-        counter::inc("go/subcommand:" + strings::join(["help"].extend(args[1..]), "-"))
+        counter::inc("go/subcommand:" + strings::join(([string]) { "help" }.extend(args[1..]), "-"))
         help::help(os::stdout, args[1..])
         return
     }

@@ -73,7 +73,7 @@ export function make_task() {
                 typecheck::stmts(fn.body)
             })
             if fn.body.length() == 0 {
-                fn.body = [ir::new_block_stmt(src::no_x_pos, nil)]
+                fn.body = ([ir::Node]) { ir::new_block_stmt(src::no_x_pos, nil) }
             }
         }
         if fn.body.length() == 1 {

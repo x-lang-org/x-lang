@@ -234,7 +234,7 @@ function tc_call(mutable n: &ir::CallExpr, top: integer) -> ir::Node {
         if n.op() == ir::OCALLFUNC and n.fun.op() == ir::ONAME {
             {
                 let sym = (assert_as<&ir::Name>(n.fun)).sym()
-                if types::runtime_sym_name(sym) == "getg" {
+                if types::runtime_sym_name(sym) == "getg" or sym.linkname == "runtime.getg" {
                     n.set_op(ir::OGETG)
                 }
             }

@@ -77,8 +77,8 @@ function (mutable e: &Encoder).search_table(f: HeaderField) -> (uint64, boolean)
     if name_value_match {
         return (i, true)
     }
-    let mutable j: uint64 = 0
-    (j, name_value_match) = e.dyn_tab.table.search(f)
+    let (j, _re_0_1) = e.dyn_tab.table.search(f)
+    name_value_match = _re_0_1
     if name_value_match or (i == 0 and j != 0) {
         return (j + (static_table.len() as uint64), name_value_match)
     }

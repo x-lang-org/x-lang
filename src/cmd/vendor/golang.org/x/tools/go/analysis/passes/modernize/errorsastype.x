@@ -126,14 +126,14 @@ function can_use_errors_as_type(info: &types::Info, mutable index: &typeindex::I
     if not ok or unary.op != token::AND {
         return (nil, cur_decl_stmt, cur_if_stmt)
     }
-    let mutable id: &ast::Ident = nil
-    (id, ok) = try_as<&ast::Ident>(unary.x)
+    let (id, _re_0_1) = try_as<&ast::Ident>(unary.x)
+    ok = _re_0_1
     if not ok {
         return (nil, cur_decl_stmt, cur_if_stmt)
     }
     let mutable v = assert_as<&types::Var>(info.uses[id])
-    let mutable cur_def = inspector::Cursor {}
-    (cur_def, ok) = index.def(v)
+    let (cur_def, _re_1_1) = index.def(v)
+    ok = _re_1_1
     if not ok {
         return (nil, cur_decl_stmt, cur_if_stmt)
     }

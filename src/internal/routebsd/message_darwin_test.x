@@ -9,14 +9,14 @@ import syscall
 import testing
 
 export function test_fetch_rib_messages_on_darwin(mutable t: &testing::T) {
-    for typ in [syscall::NET_RT_FLAGS, syscall::NET_RT_DUMP2, syscall::NET_RT_IFLIST2] {
+    for typ in (([integer]) { syscall::NET_RT_FLAGS, syscall::NET_RT_DUMP2, syscall::NET_RT_IFLIST2 }) {
         let (ms, mutable err) = fetch_rib_messages(typ, 0)
         if err != nil {
             t.error(typ, err)
             continue
         }
-        let mutable ss: [string] = nil
-        (ss, err) = (ms as Msgs).validate()
+        let (ss, _re_0_1) = (ms as Msgs).validate()
+        err = _re_0_1
         if err != nil {
             t.error(typ, err)
             continue

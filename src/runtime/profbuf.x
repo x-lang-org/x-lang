@@ -79,7 +79,7 @@ import unsafe
 // if uint32(overflow) > 0 {
 // emit entry for uint32(overflow), time
 // }
-struct ProfBuf {
+struct ProfBuf_inner {
     r: ProfAtomic,
     w: ProfAtomic,
     overflow: atomic::Uint64,
@@ -139,14 +139,14 @@ function (x: ProfIndex).add_counts_and_clear_flags(data: integer, tag: integer) 
 }
 
 // ProfBuf.has_overflow reports whether b has any overflow records pending.
-function (mutable b: &ProfBuf).has_overflow() -> boolean {
+function (mutable b: &ProfBuf_inner).has_overflow() -> boolean {
     return b.overflow.load() as uint32 > 0
 }
 
 // ProfBuf.take_overflow consumes the pending overflow records, returning the overflow count
 // and the time of the first overflow.
 // When called by the reader, it is racing against incrementOverflow.
-function (mutable b: &ProfBuf).take_overflow() -> (uint32, uint64) {
+function (mutable b: &ProfBuf_inner).take_overflow() -> (uint32, uint64) {
     let mutable count: uint32 = 0
     let mutable time: uint64 = 0
     let mutable overflow = b.overflow.load()
@@ -168,7 +168,7 @@ function (mutable b: &ProfBuf).take_overflow() -> (uint32, uint64) {
 
 // ProfBuf.increment_overflow records a single overflow at time now.
 // It is racing against a possible takeOverflow in the reader.
-function (mutable b: &ProfBuf).increment_overflow(now: int64) {
+function (mutable b: &ProfBuf_inner).increment_overflow(now: int64) {
     loop {
         let overflow = b.overflow.load()
         if overflow as uint32 == 0 {
@@ -185,10 +185,10 @@ function (mutable b: &ProfBuf).increment_overflow(now: int64) {
     }
 }
 
-//x:linkname new_prof_buf runtime.newProfBuf
-// new_prof_buf returns a new profiling buffer with room for
+//x:linkname new_prof_buf_inner runtime.newProfBuf
+// new_prof_buf_inner returns a new profiling buffer with room for
 // a header of hdrsize words and a buffer of at least bufwords words.
-function new_prof_buf(hdrsize: integer, mutable bufwords: integer, mutable tags: integer) -> &ProfBuf {
+function new_prof_buf_inner(hdrsize: integer, mutable bufwords: integer, mutable tags: integer) -> &ProfBuf_inner {
     {
         let min = 2 + hdrsize + 1
         if bufwords < min {
@@ -213,7 +213,7 @@ function new_prof_buf(hdrsize: integer, mutable bufwords: integer, mutable tags:
         }
     }
     tags = i
-    let mutable b = &ProfBuf {}
+    let mutable b = &ProfBuf_inner {}
     b.hdrsize = hdrsize as uintptr
     b.data = ([uint64])::with_length(bufwords)
     b.tags = ([unsafe::Pointer])::with_length(tags)
@@ -223,7 +223,7 @@ function new_prof_buf(hdrsize: integer, mutable bufwords: integer, mutable tags:
 
 // ProfBuf.can_write_record reports whether the buffer has room
 // for a single contiguous record with a stack of length nstk.
-function (mutable b: &ProfBuf).can_write_record(nstk: integer) -> boolean {
+function (mutable b: &ProfBuf_inner).can_write_record(nstk: integer) -> boolean {
     let br = b.r.load()
     let bw = b.w.load()
     if count_sub(br.tag_count(), bw.tag_count()) + b.tags.length() < 1 {
@@ -243,7 +243,7 @@ function (mutable b: &ProfBuf).can_write_record(nstk: integer) -> boolean {
 // Each record must be contiguous on its own, but the two
 // records need not be contiguous (one can be at the end of the buffer
 // and the other can wrap around and start at the beginning of the buffer).
-function (mutable b: &ProfBuf).can_write_two_records(nstk1: integer, nstk2: integer) -> boolean {
+function (mutable b: &ProfBuf_inner).can_write_two_records(nstk1: integer, nstk2: integer) -> boolean {
     let br = b.r.load()
     let bw = b.w.load()
     if count_sub(br.tag_count(), bw.tag_count()) + b.tags.length() < 2 {
@@ -266,12 +266,12 @@ function (mutable b: &ProfBuf).can_write_two_records(nstk1: integer, nstk2: inte
     return nd >= want
 }
 
-// ProfBuf.write writes an entry to the profiling buffer b.
+// ProfBuf.write_inner writes an entry to the profiling buffer b.
 // The entry begins with a fixed hdr, which must have
 // length b.hdrsize, followed by a variable-sized stack
 // and a single tag pointer *tagPtr (or nil if tagPtr is nil).
 // No write barriers allowed because this might be called from a signal handler.
-function (mutable b: &ProfBuf).write(tag_ptr: &unsafe::Pointer, now: int64, hdr: [uint64], stk: [uintptr]) {
+function (mutable b: &ProfBuf_inner).write_inner(tag_ptr: &unsafe::Pointer, now: int64, hdr: [uint64], stk: [uintptr]) {
     if b == nil {
         return
     }
@@ -285,7 +285,7 @@ function (mutable b: &ProfBuf).write(tag_ptr: &unsafe::Pointer, now: int64, hdr:
             if count > 0 {
                 let mutable stk: [uintptr; 1] = ([uintptr; 1])::zero()
                 stk[0] = count as uintptr
-                b.write(nil, time as int64, nil, stk[..])
+                b.write_inner(nil, time as int64, nil, stk[..])
             }
         } else if has_overflow or not b.can_write_record(stk.length()) {
             b.increment_overflow(now)
@@ -337,9 +337,9 @@ function (mutable b: &ProfBuf).write(tag_ptr: &unsafe::Pointer, now: int64, hdr:
     }
 }
 
-// ProfBuf.close signals that there will be no more writes on the buffer.
+// ProfBuf.close_inner signals that there will be no more writes on the buffer.
 // Once all the data has been read from the buffer, reads will return eof=true.
-function (mutable b: &ProfBuf).close() {
+function (mutable b: &ProfBuf_inner).close_inner() {
     if b.eof.load() > 0 {
         throw("runtime: profBuf already closed")
     }
@@ -350,7 +350,7 @@ function (mutable b: &ProfBuf).close() {
 // ProfBuf.wakeup_extra must be called after setting one of the "extra"
 // atomic fields b.overflow or b.eof.
 // It records the change in b.w and wakes up the reader if needed.
-function (mutable b: &ProfBuf).wakeup_extra() {
+function (mutable b: &ProfBuf_inner).wakeup_extra() {
     loop {
         let old = b.w.load()
         let mutable new = old | PROF_WRITE_EXTRA
@@ -368,14 +368,14 @@ function (mutable b: &ProfBuf).wakeup_extra() {
 // ProfBufReadMode specifies whether to block when no data is available to read.
 type ProfBufReadMode = integer
 
-const PROF_BUF_BLOCKING: ProfBufReadMode = 0
+const PROF_BUF_BLOCKING_inner: ProfBufReadMode = 0
 
-const PROF_BUF_NON_BLOCKING: ProfBufReadMode = 1
+const PROF_BUF_NON_BLOCKING_inner: ProfBufReadMode = 1
 
 //x:linkname overflow_tag runtime.overflowTag
 let mutable overflow_tag: [unsafe::Pointer; 1]
 
-function (mutable b: &ProfBuf).read(mode: ProfBufReadMode) -> ([uint64], [unsafe::Pointer], boolean) {
+function (mutable b: &ProfBuf_inner).read_inner(mode: ProfBufReadMode) -> ([uint64], [unsafe::Pointer], boolean) {
     let mutable data: [uint64] = nil
     let mutable tags: [unsafe::Pointer] = nil
     if b == nil {
@@ -424,7 +424,7 @@ function (mutable b: &ProfBuf).read(mode: ProfBufReadMode) -> ([uint64], [unsafe
             b.w.cas(bw, bw & ~(PROF_WRITE_EXTRA as ProfIndex))
             jump 'read
         }
-        if mode == PROF_BUF_NON_BLOCKING {
+        if mode == PROF_BUF_NON_BLOCKING_inner {
             return (nil, nil, false)
         }
         if not b.w.cas(bw, bw | PROF_READER_SLEEPING) {
@@ -466,7 +466,7 @@ function (mutable b: &ProfBuf).read(mode: ProfBufReadMode) -> ([uint64], [unsafe
         ti += 1
     }
     b.r_next = br.add_counts_and_clear_flags(skip + di, ti)
-    if RACEENABLED {
+    if RACEENABLED_inner {
         raceacquire((&label_sync) as unsafe::Pointer)
     }
     return (data[..<di], tags[..<ti], false)

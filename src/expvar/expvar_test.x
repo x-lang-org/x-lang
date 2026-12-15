@@ -294,8 +294,8 @@ export function test_map_counter(mutable t: &testing::T) {
         t.error("colors.String() didn't produce a map.")
     }
     let red = m["red"]
-    let mutable x: float = 0.0
-    (x, ok) = try_as<float>(red)
+    let (x, _re_0_1) = try_as<float>(red)
+    ok = _re_0_1
     if not ok {
         t.error("red.Kind() is not a number.")
     }
@@ -321,8 +321,8 @@ export function test_map_nil(mutable t: &testing::T) {
     if not ok {
         t.fatalf("m.String() produced %T, wanted a map", j)
     }
-    let mutable v: any = nil
-    (v, ok) = m2[KEY]
+    let (v, _re_1_1) = m2[KEY]
+    ok = _re_1_1
     if not ok {
         t.fatalf("missing %q in %v", KEY, m2)
     }

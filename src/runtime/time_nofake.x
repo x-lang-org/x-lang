@@ -21,9 +21,9 @@ let mutable faketime: int64
 // However, all the code linknaming nanotime is never going to go away.
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//x:linkname nanotime runtime.nanotime
+//x:linkname nanotime_inner runtime.nanotime
 //x:nosplit
-function nanotime() -> int64 {
+function nanotime_inner() -> int64 {
     return nanotime1()
 }
 
@@ -38,9 +38,9 @@ function nanotime() -> int64 {
 //x:linkname override_write runtime.overrideWrite
 let mutable override_write: (uintptr, unsafe::Pointer, int32) -> int32
 
-// write must be nosplit on Windows (see write1)
+// write_inner must be nosplit on Windows (see write1)
 //x:nosplit
-function write(fd: uintptr, p: unsafe::Pointer, n: int32) -> int32 {
+function write_inner(fd: uintptr, p: unsafe::Pointer, n: int32) -> int32 {
     if override_write != nil {
         return override_write(fd, noescape(p), n)
     }

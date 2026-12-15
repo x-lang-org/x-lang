@@ -18,7 +18,7 @@ import unsafe
 // it can represent most small values without an allocation.
 // The zero Value corresponds to nil.
 export struct Value {
-    _pad0: [() -> unit; 0],
+    _: [() -> unit; 0],
     num: uint64,
     any_field: any,
 }
@@ -547,9 +547,7 @@ const MAX_LOG_VALUES = 100
 // If the number of LogValue calls exceeds a threshold, a Value containing an
 // error is returned.
 // Resolve's return value is guaranteed not to be of Kind `KIND_LOG_VALUER`.
-export function (mutable v: Value).resolve() -> Value {
-    let mutable rv = Value {}
-    _ = rv
+export function (mutable v: Value).resolve() -> (mutable rv: Value) {
     let orig = v
     defer function() {
         {

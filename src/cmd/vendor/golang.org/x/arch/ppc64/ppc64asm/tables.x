@@ -2839,213 +2839,213 @@ export const XORIS: Op = 1417
 
 let opstr = ([string; 1418]) { "", "hashchk", "hashchkp", "hashst", "hashstp", "brd", "brh", "brw", "cfuged", "cntlzdm", "cnttzdm", "dcffixqq", "dctfixqq", "lxvkq", "lxvp", "lxvpx", "lxvrbx", "lxvrdx", "lxvrhx", "lxvrwx", "mtvsrbm", "mtvsrbmi", "mtvsrdm", "mtvsrhm", "mtvsrqm", "mtvsrwm", "paddi", "pdepd", "pextd", "plbz", "pld", "plfd", "plfs", "plha", "plhz", "plq", "plwa", "plwz", "plxsd", "plxssp", "plxv", "plxvp", "pmxvbf16ger2", "pmxvbf16ger2nn", "pmxvbf16ger2np", "pmxvbf16ger2pn", "pmxvbf16ger2pp", "pmxvf16ger2", "pmxvf16ger2nn", "pmxvf16ger2np", "pmxvf16ger2pn", "pmxvf16ger2pp", "pmxvf32ger", "pmxvf32gernn", "pmxvf32gernp", "pmxvf32gerpn", "pmxvf32gerpp", "pmxvf64ger", "pmxvf64gernn", "pmxvf64gernp", "pmxvf64gerpn", "pmxvf64gerpp", "pmxvi16ger2", "pmxvi16ger2pp", "pmxvi16ger2s", "pmxvi16ger2spp", "pmxvi4ger8", "pmxvi4ger8pp", "pmxvi8ger4", "pmxvi8ger4pp", "pmxvi8ger4spp", "pnop", "pstb", "pstd", "pstfd", "pstfs", "psth", "pstq", "pstw", "pstxsd", "pstxssp", "pstxv", "pstxvp", "setbc", "setbcr", "setnbc", "setnbcr", "stxvp", "stxvpx", "stxvrbx", "stxvrdx", "stxvrhx", "stxvrwx", "vcfuged", "vclrlb", "vclrrb", "vclzdm", "vcmpequq", "vcmpequq.", "vcmpgtsq", "vcmpgtsq.", "vcmpgtuq", "vcmpgtuq.", "vcmpsq", "vcmpuq", "vcntmbb", "vcntmbd", "vcntmbh", "vcntmbw", "vctzdm", "vdivesd", "vdivesq", "vdivesw", "vdiveud", "vdiveuq", "vdiveuw", "vdivsd", "vdivsq", "vdivsw", "vdivud", "vdivuq", "vdivuw", "vexpandbm", "vexpanddm", "vexpandhm", "vexpandqm", "vexpandwm", "vextddvlx", "vextddvrx", "vextdubvlx", "vextdubvrx", "vextduhvlx", "vextduhvrx", "vextduwvlx", "vextduwvrx", "vextractbm", "vextractdm", "vextracthm", "vextractqm", "vextractwm", "vextsd2q", "vgnb", "vinsblx", "vinsbrx", "vinsbvlx", "vinsbvrx", "vinsd", "vinsdlx", "vinsdrx", "vinshlx", "vinshrx", "vinshvlx", "vinshvrx", "vinsw", "vinswlx", "vinswrx", "vinswvlx", "vinswvrx", "vmodsd", "vmodsq", "vmodsw", "vmodud", "vmoduq", "vmoduw", "vmsumcud", "vmulesd", "vmuleud", "vmulhsd", "vmulhsw", "vmulhud", "vmulhuw", "vmulld", "vmulosd", "vmuloud", "vpdepd", "vpextd", "vrlq", "vrlqmi", "vrlqnm", "vsldbi", "vslq", "vsraq", "vsrdbi", "vsrq", "vstribl", "vstribl.", "vstribr", "vstribr.", "vstrihl", "vstrihl.", "vstrihr", "vstrihr.", "xscmpeqqp", "xscmpgeqp", "xscmpgtqp", "xscvqpsqz", "xscvqpuqz", "xscvsqqp", "xscvuqqp", "xsmaxcqp", "xsmincqp", "xvbf16ger2", "xvbf16ger2nn", "xvbf16ger2np", "xvbf16ger2pn", "xvbf16ger2pp", "xvcvbf16spn", "xvcvspbf16", "xvf16ger2", "xvf16ger2nn", "xvf16ger2np", "xvf16ger2pn", "xvf16ger2pp", "xvf32ger", "xvf32gernn", "xvf32gernp", "xvf32gerpn", "xvf32gerpp", "xvf64ger", "xvf64gernn", "xvf64gernp", "xvf64gerpn", "xvf64gerpp", "xvi16ger2", "xvi16ger2pp", "xvi16ger2s", "xvi16ger2spp", "xvi4ger8", "xvi4ger8pp", "xvi8ger4", "xvi8ger4pp", "xvi8ger4spp", "xvtlsbb", "xxblendvb", "xxblendvd", "xxblendvh", "xxblendvw", "xxeval", "xxgenpcvbm", "xxgenpcvdm", "xxgenpcvhm", "xxgenpcvwm", "xxmfacc", "xxmtacc", "xxpermx", "xxsetaccz", "xxsplti32dx", "xxspltidp", "xxspltiw", "msgclru", "msgsndu", "urfid", "addex", "mffscdrn", "mffscdrni", "mffsce", "mffscrn", "mffscrni", "mffsl", "slbiag", "vmsumudm", "addpcis", "bcdcfn.", "bcdcfsq.", "bcdcfz.", "bcdcpsgn.", "bcdctn.", "bcdctsq.", "bcdctz.", "bcds.", "bcdsetsgn.", "bcdsr.", "bcdtrunc.", "bcdus.", "bcdutrunc.", "cmpeqb", "cmprb", "cnttzd", "cnttzd.", "cnttzw", "cnttzw.", "copy", "cpabort", "darn", "dtstsfi", "dtstsfiq", "extswsli", "extswsli.", "ldat", "lwat", "lxsd", "lxsibzx", "lxsihzx", "lxssp", "lxv", "lxvb16x", "lxvh8x", "lxvl", "lxvll", "lxvwsx", "lxvx", "maddhd", "maddhdu", "maddld", "mcrxrx", "mfvsrld", "modsd", "modsw", "modud", "moduw", "msgsync", "mtvsrdd", "mtvsrws", "paste.", "setb", "slbieg", "slbsync", "stdat", "stop", "stwat", "stxsd", "stxsibx", "stxsihx", "stxssp", "stxv", "stxvb16x", "stxvh8x", "stxvl", "stxvll", "stxvx", "vabsdub", "vabsduh", "vabsduw", "vbpermd", "vclzlsbb", "vcmpneb", "vcmpneb.", "vcmpneh", "vcmpneh.", "vcmpnew", "vcmpnew.", "vcmpnezb", "vcmpnezb.", "vcmpnezh", "vcmpnezh.", "vcmpnezw", "vcmpnezw.", "vctzb", "vctzd", "vctzh", "vctzlsbb", "vctzw", "vextractd", "vextractub", "vextractuh", "vextractuw", "vextsb2d", "vextsb2w", "vextsh2d", "vextsh2w", "vextsw2d", "vextublx", "vextubrx", "vextuhlx", "vextuhrx", "vextuwlx", "vextuwrx", "vinsertb", "vinsertd", "vinserth", "vinsertw", "vmul10cuq", "vmul10ecuq", "vmul10euq", "vmul10uq", "vnegd", "vnegw", "vpermr", "vprtybd", "vprtybq", "vprtybw", "vrldmi", "vrldnm", "vrlwmi", "vrlwnm", "vslv", "vsrv", "wait", "xsabsqp", "xsaddqp", "xsaddqpo", "xscmpeqdp", "xscmpexpdp", "xscmpexpqp", "xscmpgedp", "xscmpgtdp", "xscmpoqp", "xscmpuqp", "xscpsgnqp", "xscvdphp", "xscvdpqp", "xscvhpdp", "xscvqpdp", "xscvqpdpo", "xscvqpsdz", "xscvqpswz", "xscvqpudz", "xscvqpuwz", "xscvsdqp", "xscvudqp", "xsdivqp", "xsdivqpo", "xsiexpdp", "xsiexpqp", "xsmaddqp", "xsmaddqpo", "xsmaxcdp", "xsmaxjdp", "xsmincdp", "xsminjdp", "xsmsubqp", "xsmsubqpo", "xsmulqp", "xsmulqpo", "xsnabsqp", "xsnegqp", "xsnmaddqp", "xsnmaddqpo", "xsnmsubqp", "xsnmsubqpo", "xsrqpi", "xsrqpix", "xsrqpxp", "xssqrtqp", "xssqrtqpo", "xssubqp", "xssubqpo", "xststdcdp", "xststdcqp", "xststdcsp", "xsxexpdp", "xsxexpqp", "xsxsigdp", "xsxsigqp", "xvcvhpsp", "xvcvsphp", "xviexpdp", "xviexpsp", "xvtstdcdp", "xvtstdcsp", "xvxexpdp", "xvxexpsp", "xvxsigdp", "xvxsigsp", "xxbrd", "xxbrh", "xxbrq", "xxbrw", "xxextractuw", "xxinsertw", "xxperm", "xxpermr", "xxspltib", "bcdadd.", "bcdsub.", "bctar", "bctarl", "clrbhrb", "fmrgew", "fmrgow", "icbt", "lqarx", "lxsiwax", "lxsiwzx", "lxsspx", "mfbhrbe", "mfvsrd", "mfvsrwz", "msgclr", "msgclrp", "msgsnd", "msgsndp", "mtvsrd", "mtvsrwa", "mtvsrwz", "rfebb", "stqcx.", "stxsiwx", "stxsspx", "vaddcuq", "vaddecuq", "vaddeuqm", "vaddudm", "vadduqm", "vbpermq", "vcipher", "vcipherlast", "vclzb", "vclzd", "vclzh", "vclzw", "vcmpequd", "vcmpequd.", "vcmpgtsd", "vcmpgtsd.", "vcmpgtud", "vcmpgtud.", "veqv", "vgbbd", "vmaxsd", "vmaxud", "vminsd", "vminud", "vmrgew", "vmrgow", "vmulesw", "vmuleuw", "vmulosw", "vmulouw", "vmuluwm", "vnand", "vncipher", "vncipherlast", "vorc", "vpermxor", "vpksdss", "vpksdus", "vpkudum", "vpkudus", "vpmsumb", "vpmsumd", "vpmsumh", "vpmsumw", "vpopcntb", "vpopcntd", "vpopcnth", "vpopcntw", "vrld", "vsbox", "vshasigmad", "vshasigmaw", "vsld", "vsrad", "vsrd", "vsubcuq", "vsubecuq", "vsubeuqm", "vsubudm", "vsubuqm", "vupkhsw", "vupklsw", "xsaddsp", "xscvdpspn", "xscvspdpn", "xscvsxdsp", "xscvuxdsp", "xsdivsp", "xsmaddasp", "xsmaddmsp", "xsmsubasp", "xsmsubmsp", "xsmulsp", "xsnmaddasp", "xsnmaddmsp", "xsnmsubasp", "xsnmsubmsp", "xsresp", "xsrsp", "xsrsqrtesp", "xssqrtsp", "xssubsp", "xxleqv", "xxlnand", "xxlorc", "addg6s", "bpermd", "cbcdtd", "cdtbcd", "dcffix", "dcffix.", "divde", "divde.", "divdeo", "divdeo.", "divdeu", "divdeu.", "divdeuo", "divdeuo.", "divwe", "divwe.", "divweo", "divweo.", "divweu", "divweu.", "divweuo", "divweuo.", "fcfids", "fcfids.", "fcfidu", "fcfidu.", "fcfidus", "fcfidus.", "fctidu", "fctidu.", "fctiduz", "fctiduz.", "fctiwu", "fctiwu.", "fctiwuz", "fctiwuz.", "ftdiv", "ftsqrt", "lbarx", "ldbrx", "lfiwzx", "lharx", "lxsdx", "lxvd2x", "lxvdsx", "lxvw4x", "popcntd", "popcntw", "stbcx.", "stdbrx", "sthcx.", "stxsdx", "stxvd2x", "stxvw4x", "xsabsdp", "xsadddp", "xscmpodp", "xscmpudp", "xscpsgndp", "xscvdpsp", "xscvdpsxds", "xscvdpsxws", "xscvdpuxds", "xscvdpuxws", "xscvspdp", "xscvsxddp", "xscvuxddp", "xsdivdp", "xsmaddadp", "xsmaddmdp", "xsmaxdp", "xsmindp", "xsmsubadp", "xsmsubmdp", "xsmuldp", "xsnabsdp", "xsnegdp", "xsnmaddadp", "xsnmaddmdp", "xsnmsubadp", "xsnmsubmdp", "xsrdpi", "xsrdpic", "xsrdpim", "xsrdpip", "xsrdpiz", "xsredp", "xsrsqrtedp", "xssqrtdp", "xssubdp", "xstdivdp", "xstsqrtdp", "xvabsdp", "xvabssp", "xvadddp", "xvaddsp", "xvcmpeqdp", "xvcmpeqdp.", "xvcmpeqsp", "xvcmpeqsp.", "xvcmpgedp", "xvcmpgedp.", "xvcmpgesp", "xvcmpgesp.", "xvcmpgtdp", "xvcmpgtdp.", "xvcmpgtsp", "xvcmpgtsp.", "xvcpsgndp", "xvcpsgnsp", "xvcvdpsp", "xvcvdpsxds", "xvcvdpsxws", "xvcvdpuxds", "xvcvdpuxws", "xvcvspdp", "xvcvspsxds", "xvcvspsxws", "xvcvspuxds", "xvcvspuxws", "xvcvsxddp", "xvcvsxdsp", "xvcvsxwdp", "xvcvsxwsp", "xvcvuxddp", "xvcvuxdsp", "xvcvuxwdp", "xvcvuxwsp", "xvdivdp", "xvdivsp", "xvmaddadp", "xvmaddasp", "xvmaddmdp", "xvmaddmsp", "xvmaxdp", "xvmaxsp", "xvmindp", "xvminsp", "xvmsubadp", "xvmsubasp", "xvmsubmdp", "xvmsubmsp", "xvmuldp", "xvmulsp", "xvnabsdp", "xvnabssp", "xvnegdp", "xvnegsp", "xvnmaddadp", "xvnmaddasp", "xvnmaddmdp", "xvnmaddmsp", "xvnmsubadp", "xvnmsubasp", "xvnmsubmdp", "xvnmsubmsp", "xvrdpi", "xvrdpic", "xvrdpim", "xvrdpip", "xvrdpiz", "xvredp", "xvresp", "xvrspi", "xvrspic", "xvrspim", "xvrspip", "xvrspiz", "xvrsqrtedp", "xvrsqrtesp", "xvsqrtdp", "xvsqrtsp", "xvsubdp", "xvsubsp", "xvtdivdp", "xvtdivsp", "xvtsqrtdp", "xvtsqrtsp", "xxland", "xxlandc", "xxlnor", "xxlor", "xxlxor", "xxmrghw", "xxmrglw", "xxpermdi", "xxsel", "xxsldwi", "xxspltw", "cmpb", "dadd", "dadd.", "daddq", "daddq.", "dcffixq", "dcffixq.", "dcmpo", "dcmpoq", "dcmpu", "dcmpuq", "dctdp", "dctdp.", "dctfix", "dctfix.", "dctfixq", "dctfixq.", "dctqpq", "dctqpq.", "ddedpd", "ddedpd.", "ddedpdq", "ddedpdq.", "ddiv", "ddiv.", "ddivq", "ddivq.", "denbcd", "denbcd.", "denbcdq", "denbcdq.", "diex", "diex.", "diexq.", "diexq", "dmul", "dmul.", "dmulq", "dmulq.", "dqua", "dqua.", "dquai", "dquai.", "dquaiq", "dquaiq.", "dquaq", "dquaq.", "drdpq", "drdpq.", "drintn", "drintn.", "drintnq", "drintnq.", "drintx", "drintx.", "drintxq", "drintxq.", "drrnd", "drrnd.", "drrndq", "drrndq.", "drsp", "drsp.", "dscli", "dscli.", "dscliq", "dscliq.", "dscri", "dscri.", "dscriq", "dscriq.", "dsub", "dsub.", "dsubq", "dsubq.", "dtstdc", "dtstdcq", "dtstdg", "dtstdgq", "dtstex", "dtstexq", "dtstsf", "dtstsfq", "dxex", "dxex.", "dxexq", "dxexq.", "fcpsgn", "fcpsgn.", "lbzcix", "ldcix", "lfdp", "lfdpx", "lfiwax", "lhzcix", "lwzcix", "prtyd", "prtyw", "slbfee.", "stbcix", "stdcix", "stfdp", "stfdpx", "sthcix", "stwcix", "isel", "lvebx", "lvehx", "lvewx", "lvsl", "lvsr", "lvx", "lvxl", "mfvscr", "mtvscr", "stvebx", "stvehx", "stvewx", "stvx", "stvxl", "tlbiel", "vaddcuw", "vaddfp", "vaddsbs", "vaddshs", "vaddsws", "vaddubm", "vaddubs", "vadduhm", "vadduhs", "vadduwm", "vadduws", "vand", "vandc", "vavgsb", "vavgsh", "vavgsw", "vavgub", "vavguh", "vavguw", "vcfsx", "vcfux", "vcmpbfp", "vcmpbfp.", "vcmpeqfp", "vcmpeqfp.", "vcmpequb", "vcmpequb.", "vcmpequh", "vcmpequh.", "vcmpequw", "vcmpequw.", "vcmpgefp", "vcmpgefp.", "vcmpgtfp", "vcmpgtfp.", "vcmpgtsb", "vcmpgtsb.", "vcmpgtsh", "vcmpgtsh.", "vcmpgtsw", "vcmpgtsw.", "vcmpgtub", "vcmpgtub.", "vcmpgtuh", "vcmpgtuh.", "vcmpgtuw", "vcmpgtuw.", "vctsxs", "vctuxs", "vexptefp", "vlogefp", "vmaddfp", "vmaxfp", "vmaxsb", "vmaxsh", "vmaxsw", "vmaxub", "vmaxuh", "vmaxuw", "vmhaddshs", "vmhraddshs", "vminfp", "vminsb", "vminsh", "vminsw", "vminub", "vminuh", "vminuw", "vmladduhm", "vmrghb", "vmrghh", "vmrghw", "vmrglb", "vmrglh", "vmrglw", "vmsummbm", "vmsumshm", "vmsumshs", "vmsumubm", "vmsumuhm", "vmsumuhs", "vmulesb", "vmulesh", "vmuleub", "vmuleuh", "vmulosb", "vmulosh", "vmuloub", "vmulouh", "vnmsubfp", "vnor", "vor", "vperm", "vpkpx", "vpkshss", "vpkshus", "vpkswss", "vpkswus", "vpkuhum", "vpkuhus", "vpkuwum", "vpkuwus", "vrefp", "vrfim", "vrfin", "vrfip", "vrfiz", "vrlb", "vrlh", "vrlw", "vrsqrtefp", "vsel", "vsl", "vslb", "vsldoi", "vslh", "vslo", "vslw", "vspltb", "vsplth", "vspltisb", "vspltish", "vspltisw", "vspltw", "vsr", "vsrab", "vsrah", "vsraw", "vsrb", "vsrh", "vsro", "vsrw", "vsubcuw", "vsubfp", "vsubsbs", "vsubshs", "vsubsws", "vsububm", "vsububs", "vsubuhm", "vsubuhs", "vsubuwm", "vsubuws", "vsum2sws", "vsum4sbs", "vsum4shs", "vsum4ubs", "vsumsws", "vupkhpx", "vupkhsb", "vupkhsh", "vupklpx", "vupklsb", "vupklsh", "vxor", "fre", "fre.", "frim", "frim.", "frin", "frin.", "frip", "frip.", "friz", "friz.", "frsqrtes", "frsqrtes.", "hrfid", "popcntb", "mfocrf", "mtocrf", "slbmfee", "slbmfev", "slbmte", "rfscv", "scv", "lq", "stq", "cntlzd", "cntlzd.", "dcbf", "dcbst", "dcbt", "dcbtst", "divd", "divd.", "divdo", "divdo.", "divdu", "divdu.", "divduo", "divduo.", "divw", "divw.", "divwo", "divwo.", "divwu", "divwu.", "divwuo", "divwuo.", "eieio", "extsb", "extsb.", "extsw", "extsw.", "fadds", "fadds.", "fcfid", "fcfid.", "fctid", "fctid.", "fctidz", "fctidz.", "fdivs", "fdivs.", "fmadds", "fmadds.", "fmsubs", "fmsubs.", "fmuls", "fmuls.", "fnmadds", "fnmadds.", "fnmsubs", "fnmsubs.", "fres", "fres.", "frsqrte", "frsqrte.", "fsel", "fsel.", "fsqrts", "fsqrts.", "fsubs", "fsubs.", "icbi", "ld", "ldarx", "ldu", "ldux", "ldx", "lwa", "lwarx", "lwaux", "lwax", "mftb", "mtmsrd", "mulhd", "mulhd.", "mulhdu", "mulhdu.", "mulhw", "mulhw.", "mulhwu", "mulhwu.", "mulld", "mulld.", "mulldo", "mulldo.", "rfid", "rldcl", "rldcl.", "rldcr", "rldcr.", "rldic", "rldic.", "rldicl", "rldicl.", "rldicr", "rldicr.", "rldimi", "rldimi.", "sc", "slbia", "slbie", "sld", "sld.", "srad", "srad.", "sradi", "sradi.", "srd", "srd.", "std", "stdcx.", "stdu", "stdux", "stdx", "stfiwx", "stwcx.", "subf", "subf.", "subfo", "subfo.", "td", "tdi", "tlbsync", "fctiw", "fctiw.", "fctiwz", "fctiwz.", "fsqrt", "fsqrt.", "add", "add.", "addo", "addo.", "addc", "addc.", "addco", "addco.", "adde", "adde.", "addeo", "addeo.", "li", "addi", "addic", "addic.", "lis", "addis", "addme", "addme.", "addmeo", "addmeo.", "addze", "addze.", "addzeo", "addzeo.", "and", "and.", "andc", "andc.", "andi.", "andis.", "b", "ba", "bl", "bla", "bc", "bca", "bcl", "bcla", "bcctr", "bcctrl", "bclr", "bclrl", "cmpw", "cmpd", "cmp", "cmpwi", "cmpdi", "cmpi", "cmplw", "cmpld", "cmpl", "cmplwi", "cmpldi", "cmpli", "cntlzw", "cntlzw.", "crand", "crandc", "creqv", "crnand", "crnor", "cror", "crorc", "crxor", "dcbz", "eqv", "eqv.", "extsh", "extsh.", "fabs", "fabs.", "fadd", "fadd.", "fcmpo", "fcmpu", "fdiv", "fdiv.", "fmadd", "fmadd.", "fmr", "fmr.", "fmsub", "fmsub.", "fmul", "fmul.", "fnabs", "fnabs.", "fneg", "fneg.", "fnmadd", "fnmadd.", "fnmsub", "fnmsub.", "frsp", "frsp.", "fsub", "fsub.", "isync", "lbz", "lbzu", "lbzux", "lbzx", "lfd", "lfdu", "lfdux", "lfdx", "lfs", "lfsu", "lfsux", "lfsx", "lha", "lhau", "lhaux", "lhax", "lhbrx", "lhz", "lhzu", "lhzux", "lhzx", "lmw", "lswi", "lswx", "lwbrx", "lwz", "lwzu", "lwzux", "lwzx", "mcrf", "mcrfs", "mfcr", "mffs", "mffs.", "mfmsr", "mfspr", "mtcrf", "mtfsb0", "mtfsb0.", "mtfsb1", "mtfsb1.", "mtfsf", "mtfsf.", "mtfsfi", "mtfsfi.", "mtmsr", "mtspr", "mulli", "mullw", "mullw.", "mullwo", "mullwo.", "nand", "nand.", "neg", "neg.", "nego", "nego.", "nor", "nor.", "or", "or.", "orc", "orc.", "nop", "ori", "oris", "rlwimi", "rlwimi.", "rlwinm", "rlwinm.", "rlwnm", "rlwnm.", "slw", "slw.", "sraw", "sraw.", "srawi", "srawi.", "srw", "srw.", "stb", "stbu", "stbux", "stbx", "stfd", "stfdu", "stfdux", "stfdx", "stfs", "stfsu", "stfsux", "stfsx", "sth", "sthbrx", "sthu", "sthux", "sthx", "stmw", "stswi", "stswx", "stw", "stwbrx", "stwu", "stwux", "stwx", "subfc", "subfc.", "subfco", "subfco.", "subfe", "subfe.", "subfeo", "subfeo.", "subfic", "subfme", "subfme.", "subfmeo", "subfmeo.", "subfze", "subfze.", "subfzeo", "subfzeo.", "sync", "tlbie", "tw", "twi", "xor", "xor.", "xori", "xoris" }
 
-let ap_reg_16_20 = &ArgField { type: TYPE_REG, shift: 0, bit_fields: [BitField { offs: 16, bits: 5, word: 0 }] }
+let ap_reg_16_20 = &ArgField { type: TYPE_REG, shift: 0, bit_fields: BitFields { BitField { offs: 16, bits: 5, word: 0 } } }
 
-let ap_neg_offset_31_31_6_10_shift3 = &ArgField { type: TYPE_NEG_OFFSET, shift: 3, bit_fields: [BitField { offs: 31, bits: 1, word: 0 }, BitField { offs: 6, bits: 5, word: 0 }] }
+let ap_neg_offset_31_31_6_10_shift3 = &ArgField { type: TYPE_NEG_OFFSET, shift: 3, bit_fields: BitFields { BitField { offs: 31, bits: 1, word: 0 }, BitField { offs: 6, bits: 5, word: 0 } } }
 
-let ap_reg_11_15 = &ArgField { type: TYPE_REG, shift: 0, bit_fields: [BitField { offs: 11, bits: 5, word: 0 }] }
+let ap_reg_11_15 = &ArgField { type: TYPE_REG, shift: 0, bit_fields: BitFields { BitField { offs: 11, bits: 5, word: 0 } } }
 
-let ap_reg_6_10 = &ArgField { type: TYPE_REG, shift: 0, bit_fields: [BitField { offs: 6, bits: 5, word: 0 }] }
+let ap_reg_6_10 = &ArgField { type: TYPE_REG, shift: 0, bit_fields: BitFields { BitField { offs: 6, bits: 5, word: 0 } } }
 
-let ap_fp_reg_6_10 = &ArgField { type: TYPE_FP_REG, shift: 0, bit_fields: [BitField { offs: 6, bits: 5, word: 0 }] }
+let ap_fp_reg_6_10 = &ArgField { type: TYPE_FP_REG, shift: 0, bit_fields: BitFields { BitField { offs: 6, bits: 5, word: 0 } } }
 
-let ap_vec_reg_16_20 = &ArgField { type: TYPE_VEC_REG, shift: 0, bit_fields: [BitField { offs: 16, bits: 5, word: 0 }] }
+let ap_vec_reg_16_20 = &ArgField { type: TYPE_VEC_REG, shift: 0, bit_fields: BitFields { BitField { offs: 16, bits: 5, word: 0 } } }
 
-let ap_vec_reg_6_10 = &ArgField { type: TYPE_VEC_REG, shift: 0, bit_fields: [BitField { offs: 6, bits: 5, word: 0 }] }
+let ap_vec_reg_6_10 = &ArgField { type: TYPE_VEC_REG, shift: 0, bit_fields: BitFields { BitField { offs: 6, bits: 5, word: 0 } } }
 
-let ap_fp_reg_16_20 = &ArgField { type: TYPE_FP_REG, shift: 0, bit_fields: [BitField { offs: 16, bits: 5, word: 0 }] }
+let ap_fp_reg_16_20 = &ArgField { type: TYPE_FP_REG, shift: 0, bit_fields: BitFields { BitField { offs: 16, bits: 5, word: 0 } } }
 
-let ap_vec_s_reg_31_31_6_10 = &ArgField { type: TYPE_VEC_S_REG, shift: 0, bit_fields: [BitField { offs: 31, bits: 1, word: 0 }, BitField { offs: 6, bits: 5, word: 0 }] }
+let ap_vec_s_reg_31_31_6_10 = &ArgField { type: TYPE_VEC_S_REG, shift: 0, bit_fields: BitFields { BitField { offs: 31, bits: 1, word: 0 }, BitField { offs: 6, bits: 5, word: 0 } } }
 
-let ap_imm_unsigned_16_20 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 16, bits: 5, word: 0 }] }
+let ap_imm_unsigned_16_20 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 16, bits: 5, word: 0 } } }
 
-let ap_vec_sp_reg_10_10_6_9 = &ArgField { type: TYPE_VEC_SP_REG, shift: 0, bit_fields: [BitField { offs: 10, bits: 1, word: 0 }, BitField { offs: 6, bits: 4, word: 0 }] }
+let ap_vec_sp_reg_10_10_6_9 = &ArgField { type: TYPE_VEC_SP_REG, shift: 0, bit_fields: BitFields { BitField { offs: 10, bits: 1, word: 0 }, BitField { offs: 6, bits: 4, word: 0 } } }
 
-let ap_offset_16_27_shift4 = &ArgField { type: TYPE_OFFSET, shift: 4, bit_fields: [BitField { offs: 16, bits: 12, word: 0 }] }
+let ap_offset_16_27_shift4 = &ArgField { type: TYPE_OFFSET, shift: 4, bit_fields: BitFields { BitField { offs: 16, bits: 12, word: 0 } } }
 
-let ap_imm_unsigned_16_25_11_15_31_31 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 16, bits: 10, word: 0 }, BitField { offs: 11, bits: 5, word: 0 }, BitField { offs: 31, bits: 1, word: 0 }] }
+let ap_imm_unsigned_16_25_11_15_31_31 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 16, bits: 10, word: 0 }, BitField { offs: 11, bits: 5, word: 0 }, BitField { offs: 31, bits: 1, word: 0 } } }
 
-let ap_reg_38_42 = &ArgField { type: TYPE_REG, shift: 0, bit_fields: [BitField { offs: 6, bits: 5, word: 1 }] }
+let ap_reg_38_42 = &ArgField { type: TYPE_REG, shift: 0, bit_fields: BitFields { BitField { offs: 6, bits: 5, word: 1 } } }
 
-let ap_reg_43_47 = &ArgField { type: TYPE_REG, shift: 0, bit_fields: [BitField { offs: 11, bits: 5, word: 1 }] }
+let ap_reg_43_47 = &ArgField { type: TYPE_REG, shift: 0, bit_fields: BitFields { BitField { offs: 11, bits: 5, word: 1 } } }
 
-let ap_imm_signed_14_31_48_63 = &ArgField { type: TYPE_IMM_SIGNED, shift: 0, bit_fields: [BitField { offs: 14, bits: 18, word: 0 }, BitField { offs: 16, bits: 16, word: 1 }] }
+let ap_imm_signed_14_31_48_63 = &ArgField { type: TYPE_IMM_SIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 14, bits: 18, word: 0 }, BitField { offs: 16, bits: 16, word: 1 } } }
 
-let ap_imm_unsigned_11_11 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 11, bits: 1, word: 0 }] }
+let ap_imm_unsigned_11_11 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 11, bits: 1, word: 0 } } }
 
-let ap_offset_14_31_48_63 = &ArgField { type: TYPE_OFFSET, shift: 0, bit_fields: [BitField { offs: 14, bits: 18, word: 0 }, BitField { offs: 16, bits: 16, word: 1 }] }
+let ap_offset_14_31_48_63 = &ArgField { type: TYPE_OFFSET, shift: 0, bit_fields: BitFields { BitField { offs: 14, bits: 18, word: 0 }, BitField { offs: 16, bits: 16, word: 1 } } }
 
-let ap_fp_reg_38_42 = &ArgField { type: TYPE_FP_REG, shift: 0, bit_fields: [BitField { offs: 6, bits: 5, word: 1 }] }
+let ap_fp_reg_38_42 = &ArgField { type: TYPE_FP_REG, shift: 0, bit_fields: BitFields { BitField { offs: 6, bits: 5, word: 1 } } }
 
-let ap_vec_reg_38_42 = &ArgField { type: TYPE_VEC_REG, shift: 0, bit_fields: [BitField { offs: 6, bits: 5, word: 1 }] }
+let ap_vec_reg_38_42 = &ArgField { type: TYPE_VEC_REG, shift: 0, bit_fields: BitFields { BitField { offs: 6, bits: 5, word: 1 } } }
 
-let ap_vec_s_reg_37_37_38_42 = &ArgField { type: TYPE_VEC_S_REG, shift: 0, bit_fields: [BitField { offs: 5, bits: 1, word: 1 }, BitField { offs: 6, bits: 5, word: 1 }] }
+let ap_vec_s_reg_37_37_38_42 = &ArgField { type: TYPE_VEC_S_REG, shift: 0, bit_fields: BitFields { BitField { offs: 5, bits: 1, word: 1 }, BitField { offs: 6, bits: 5, word: 1 } } }
 
-let ap_vec_sp_reg_42_42_38_41 = &ArgField { type: TYPE_VEC_SP_REG, shift: 0, bit_fields: [BitField { offs: 10, bits: 1, word: 1 }, BitField { offs: 6, bits: 4, word: 1 }] }
+let ap_vec_sp_reg_42_42_38_41 = &ArgField { type: TYPE_VEC_SP_REG, shift: 0, bit_fields: BitFields { BitField { offs: 10, bits: 1, word: 1 }, BitField { offs: 6, bits: 4, word: 1 } } }
 
-let ap_mma_reg_38_40 = &ArgField { type: TYPE_MMA_REG, shift: 0, bit_fields: [BitField { offs: 6, bits: 3, word: 1 }] }
+let ap_mma_reg_38_40 = &ArgField { type: TYPE_MMA_REG, shift: 0, bit_fields: BitFields { BitField { offs: 6, bits: 3, word: 1 } } }
 
-let ap_vec_s_reg_61_61_43_47 = &ArgField { type: TYPE_VEC_S_REG, shift: 0, bit_fields: [BitField { offs: 29, bits: 1, word: 1 }, BitField { offs: 11, bits: 5, word: 1 }] }
+let ap_vec_s_reg_61_61_43_47 = &ArgField { type: TYPE_VEC_S_REG, shift: 0, bit_fields: BitFields { BitField { offs: 29, bits: 1, word: 1 }, BitField { offs: 11, bits: 5, word: 1 } } }
 
-let ap_vec_s_reg_62_62_48_52 = &ArgField { type: TYPE_VEC_S_REG, shift: 0, bit_fields: [BitField { offs: 30, bits: 1, word: 1 }, BitField { offs: 16, bits: 5, word: 1 }] }
+let ap_vec_s_reg_62_62_48_52 = &ArgField { type: TYPE_VEC_S_REG, shift: 0, bit_fields: BitFields { BitField { offs: 30, bits: 1, word: 1 }, BitField { offs: 16, bits: 5, word: 1 } } }
 
-let ap_imm_unsigned_24_27 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 24, bits: 4, word: 0 }] }
+let ap_imm_unsigned_24_27 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 24, bits: 4, word: 0 } } }
 
-let ap_imm_unsigned_28_31 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 28, bits: 4, word: 0 }] }
+let ap_imm_unsigned_28_31 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 28, bits: 4, word: 0 } } }
 
-let ap_imm_unsigned_16_17 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 16, bits: 2, word: 0 }] }
+let ap_imm_unsigned_16_17 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 16, bits: 2, word: 0 } } }
 
-let ap_imm_unsigned_28_29 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 28, bits: 2, word: 0 }] }
+let ap_imm_unsigned_28_29 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 28, bits: 2, word: 0 } } }
 
-let ap_imm_unsigned_16_23 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 16, bits: 8, word: 0 }] }
+let ap_imm_unsigned_16_23 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 16, bits: 8, word: 0 } } }
 
-let ap_imm_unsigned_16_19 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 16, bits: 4, word: 0 }] }
+let ap_imm_unsigned_16_19 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 16, bits: 4, word: 0 } } }
 
-let ap_cond_reg_bit_11_15 = &ArgField { type: TYPE_COND_REG_BIT, shift: 0, bit_fields: [BitField { offs: 11, bits: 5, word: 0 }] }
+let ap_cond_reg_bit_11_15 = &ArgField { type: TYPE_COND_REG_BIT, shift: 0, bit_fields: BitFields { BitField { offs: 11, bits: 5, word: 0 } } }
 
-let ap_vec_reg_11_15 = &ArgField { type: TYPE_VEC_REG, shift: 0, bit_fields: [BitField { offs: 11, bits: 5, word: 0 }] }
+let ap_vec_reg_11_15 = &ArgField { type: TYPE_VEC_REG, shift: 0, bit_fields: BitFields { BitField { offs: 11, bits: 5, word: 0 } } }
 
-let ap_cond_reg_field_6_8 = &ArgField { type: TYPE_COND_REG_FIELD, shift: 0, bit_fields: [BitField { offs: 6, bits: 3, word: 0 }] }
+let ap_cond_reg_field_6_8 = &ArgField { type: TYPE_COND_REG_FIELD, shift: 0, bit_fields: BitFields { BitField { offs: 6, bits: 3, word: 0 } } }
 
-let ap_imm_unsigned_15_15 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 15, bits: 1, word: 0 }] }
+let ap_imm_unsigned_15_15 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 15, bits: 1, word: 0 } } }
 
-let ap_reg_21_25 = &ArgField { type: TYPE_REG, shift: 0, bit_fields: [BitField { offs: 21, bits: 5, word: 0 }] }
+let ap_reg_21_25 = &ArgField { type: TYPE_REG, shift: 0, bit_fields: BitFields { BitField { offs: 21, bits: 5, word: 0 } } }
 
-let ap_imm_unsigned_13_15 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 13, bits: 3, word: 0 }] }
+let ap_imm_unsigned_13_15 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 13, bits: 3, word: 0 } } }
 
-let ap_imm_unsigned_12_15 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 12, bits: 4, word: 0 }] }
+let ap_imm_unsigned_12_15 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 12, bits: 4, word: 0 } } }
 
-let ap_vec_reg_21_25 = &ArgField { type: TYPE_VEC_REG, shift: 0, bit_fields: [BitField { offs: 21, bits: 5, word: 0 }] }
+let ap_vec_reg_21_25 = &ArgField { type: TYPE_VEC_REG, shift: 0, bit_fields: BitFields { BitField { offs: 21, bits: 5, word: 0 } } }
 
-let ap_imm_unsigned_23_25 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 23, bits: 3, word: 0 }] }
+let ap_imm_unsigned_23_25 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 23, bits: 3, word: 0 } } }
 
-let ap_mma_reg_6_8 = &ArgField { type: TYPE_MMA_REG, shift: 0, bit_fields: [BitField { offs: 6, bits: 3, word: 0 }] }
+let ap_mma_reg_6_8 = &ArgField { type: TYPE_MMA_REG, shift: 0, bit_fields: BitFields { BitField { offs: 6, bits: 3, word: 0 } } }
 
-let ap_vec_s_reg_29_29_11_15 = &ArgField { type: TYPE_VEC_S_REG, shift: 0, bit_fields: [BitField { offs: 29, bits: 1, word: 0 }, BitField { offs: 11, bits: 5, word: 0 }] }
+let ap_vec_s_reg_29_29_11_15 = &ArgField { type: TYPE_VEC_S_REG, shift: 0, bit_fields: BitFields { BitField { offs: 29, bits: 1, word: 0 }, BitField { offs: 11, bits: 5, word: 0 } } }
 
-let ap_vec_s_reg_30_30_16_20 = &ArgField { type: TYPE_VEC_S_REG, shift: 0, bit_fields: [BitField { offs: 30, bits: 1, word: 0 }, BitField { offs: 16, bits: 5, word: 0 }] }
+let ap_vec_s_reg_30_30_16_20 = &ArgField { type: TYPE_VEC_S_REG, shift: 0, bit_fields: BitFields { BitField { offs: 30, bits: 1, word: 0 }, BitField { offs: 16, bits: 5, word: 0 } } }
 
-let ap_vec_s_reg_63_63_38_42 = &ArgField { type: TYPE_VEC_S_REG, shift: 0, bit_fields: [BitField { offs: 31, bits: 1, word: 1 }, BitField { offs: 6, bits: 5, word: 1 }] }
+let ap_vec_s_reg_63_63_38_42 = &ArgField { type: TYPE_VEC_S_REG, shift: 0, bit_fields: BitFields { BitField { offs: 31, bits: 1, word: 1 }, BitField { offs: 6, bits: 5, word: 1 } } }
 
-let ap_vec_s_reg_60_60_53_57 = &ArgField { type: TYPE_VEC_S_REG, shift: 0, bit_fields: [BitField { offs: 28, bits: 1, word: 1 }, BitField { offs: 21, bits: 5, word: 1 }] }
+let ap_vec_s_reg_60_60_53_57 = &ArgField { type: TYPE_VEC_S_REG, shift: 0, bit_fields: BitFields { BitField { offs: 28, bits: 1, word: 1 }, BitField { offs: 21, bits: 5, word: 1 } } }
 
-let ap_imm_unsigned_24_31 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 24, bits: 8, word: 0 }] }
+let ap_imm_unsigned_24_31 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 24, bits: 8, word: 0 } } }
 
-let ap_imm_unsigned_11_15 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 11, bits: 5, word: 0 }] }
+let ap_imm_unsigned_11_15 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 11, bits: 5, word: 0 } } }
 
-let ap_imm_unsigned_29_31 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 29, bits: 3, word: 0 }] }
+let ap_imm_unsigned_29_31 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 29, bits: 3, word: 0 } } }
 
-let ap_vec_s_reg_47_47_38_42 = &ArgField { type: TYPE_VEC_S_REG, shift: 0, bit_fields: [BitField { offs: 15, bits: 1, word: 1 }, BitField { offs: 6, bits: 5, word: 1 }] }
+let ap_vec_s_reg_47_47_38_42 = &ArgField { type: TYPE_VEC_S_REG, shift: 0, bit_fields: BitFields { BitField { offs: 15, bits: 1, word: 1 }, BitField { offs: 6, bits: 5, word: 1 } } }
 
-let ap_imm_unsigned_46_46 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 14, bits: 1, word: 1 }] }
+let ap_imm_unsigned_46_46 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 14, bits: 1, word: 1 } } }
 
-let ap_imm_unsigned_16_31_48_63 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 16, bits: 16, word: 0 }, BitField { offs: 16, bits: 16, word: 1 }] }
+let ap_imm_unsigned_16_31_48_63 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 16, bits: 16, word: 0 }, BitField { offs: 16, bits: 16, word: 1 } } }
 
-let ap_imm_unsigned_21_22 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 21, bits: 2, word: 0 }] }
+let ap_imm_unsigned_21_22 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 21, bits: 2, word: 0 } } }
 
-let ap_imm_unsigned_18_20 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 18, bits: 3, word: 0 }] }
+let ap_imm_unsigned_18_20 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 18, bits: 3, word: 0 } } }
 
-let ap_imm_unsigned_19_20 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 19, bits: 2, word: 0 }] }
+let ap_imm_unsigned_19_20 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 19, bits: 2, word: 0 } } }
 
-let ap_imm_signed_16_25_11_15_31_31 = &ArgField { type: TYPE_IMM_SIGNED, shift: 0, bit_fields: [BitField { offs: 16, bits: 10, word: 0 }, BitField { offs: 11, bits: 5, word: 0 }, BitField { offs: 31, bits: 1, word: 0 }] }
+let ap_imm_signed_16_25_11_15_31_31 = &ArgField { type: TYPE_IMM_SIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 16, bits: 10, word: 0 }, BitField { offs: 11, bits: 5, word: 0 }, BitField { offs: 31, bits: 1, word: 0 } } }
 
-let ap_imm_unsigned_22_22 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 22, bits: 1, word: 0 }] }
+let ap_imm_unsigned_22_22 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 22, bits: 1, word: 0 } } }
 
-let ap_imm_unsigned_10_10 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 10, bits: 1, word: 0 }] }
+let ap_imm_unsigned_10_10 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 10, bits: 1, word: 0 } } }
 
-let ap_imm_unsigned_14_15 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 14, bits: 2, word: 0 }] }
+let ap_imm_unsigned_14_15 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 14, bits: 2, word: 0 } } }
 
-let ap_imm_unsigned_10_15 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 10, bits: 6, word: 0 }] }
+let ap_imm_unsigned_10_15 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 10, bits: 6, word: 0 } } }
 
-let ap_imm_unsigned_30_30_16_20 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 30, bits: 1, word: 0 }, BitField { offs: 16, bits: 5, word: 0 }] }
+let ap_imm_unsigned_30_30_16_20 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 30, bits: 1, word: 0 }, BitField { offs: 16, bits: 5, word: 0 } } }
 
-let ap_offset_16_29_shift2 = &ArgField { type: TYPE_OFFSET, shift: 2, bit_fields: [BitField { offs: 16, bits: 14, word: 0 }] }
+let ap_offset_16_29_shift2 = &ArgField { type: TYPE_OFFSET, shift: 2, bit_fields: BitFields { BitField { offs: 16, bits: 14, word: 0 } } }
 
-let ap_vec_s_reg_28_28_6_10 = &ArgField { type: TYPE_VEC_S_REG, shift: 0, bit_fields: [BitField { offs: 28, bits: 1, word: 0 }, BitField { offs: 6, bits: 5, word: 0 }] }
+let ap_vec_s_reg_28_28_6_10 = &ArgField { type: TYPE_VEC_S_REG, shift: 0, bit_fields: BitFields { BitField { offs: 28, bits: 1, word: 0 }, BitField { offs: 6, bits: 5, word: 0 } } }
 
-let ap_cond_reg_field_11_13 = &ArgField { type: TYPE_COND_REG_FIELD, shift: 0, bit_fields: [BitField { offs: 11, bits: 3, word: 0 }] }
+let ap_cond_reg_field_11_13 = &ArgField { type: TYPE_COND_REG_FIELD, shift: 0, bit_fields: BitFields { BitField { offs: 11, bits: 3, word: 0 } } }
 
-let ap_imm_unsigned_9_10 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 9, bits: 2, word: 0 }] }
+let ap_imm_unsigned_9_10 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 9, bits: 2, word: 0 } } }
 
-let ap_imm_unsigned_9_15 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 9, bits: 7, word: 0 }] }
+let ap_imm_unsigned_9_15 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 9, bits: 7, word: 0 } } }
 
-let ap_imm_unsigned_25_25_29_29_11_15 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 25, bits: 1, word: 0 }, BitField { offs: 29, bits: 1, word: 0 }, BitField { offs: 11, bits: 5, word: 0 }] }
+let ap_imm_unsigned_25_25_29_29_11_15 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 25, bits: 1, word: 0 }, BitField { offs: 29, bits: 1, word: 0 }, BitField { offs: 11, bits: 5, word: 0 } } }
 
-let ap_imm_unsigned_13_20 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 13, bits: 8, word: 0 }] }
+let ap_imm_unsigned_13_20 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 13, bits: 8, word: 0 } } }
 
-let ap_imm_unsigned_6_10 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 6, bits: 5, word: 0 }] }
+let ap_imm_unsigned_6_10 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 6, bits: 5, word: 0 } } }
 
-let ap_fp_reg_11_15 = &ArgField { type: TYPE_FP_REG, shift: 0, bit_fields: [BitField { offs: 11, bits: 5, word: 0 }] }
+let ap_fp_reg_11_15 = &ArgField { type: TYPE_FP_REG, shift: 0, bit_fields: BitFields { BitField { offs: 11, bits: 5, word: 0 } } }
 
-let ap_imm_unsigned_7_10 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 7, bits: 4, word: 0 }] }
+let ap_imm_unsigned_7_10 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 7, bits: 4, word: 0 } } }
 
-let ap_imm_unsigned_31_31 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 31, bits: 1, word: 0 }] }
+let ap_imm_unsigned_31_31 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 31, bits: 1, word: 0 } } }
 
-let ap_imm_unsigned_11_20 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 11, bits: 10, word: 0 }] }
+let ap_imm_unsigned_11_20 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 11, bits: 10, word: 0 } } }
 
-let ap_imm_unsigned_20_20 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 20, bits: 1, word: 0 }] }
+let ap_imm_unsigned_20_20 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 20, bits: 1, word: 0 } } }
 
-let ap_imm_unsigned_16_16 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 16, bits: 1, word: 0 }] }
+let ap_imm_unsigned_16_16 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 16, bits: 1, word: 0 } } }
 
-let ap_imm_unsigned_17_20 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 17, bits: 4, word: 0 }] }
+let ap_imm_unsigned_17_20 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 17, bits: 4, word: 0 } } }
 
-let ap_imm_unsigned_22_23 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 22, bits: 2, word: 0 }] }
+let ap_imm_unsigned_22_23 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 22, bits: 2, word: 0 } } }
 
-let ap_vec_s_reg_28_28_21_25 = &ArgField { type: TYPE_VEC_S_REG, shift: 0, bit_fields: [BitField { offs: 28, bits: 1, word: 0 }, BitField { offs: 21, bits: 5, word: 0 }] }
+let ap_vec_s_reg_28_28_21_25 = &ArgField { type: TYPE_VEC_S_REG, shift: 0, bit_fields: BitFields { BitField { offs: 28, bits: 1, word: 0 }, BitField { offs: 21, bits: 5, word: 0 } } }
 
-let ap_imm_unsigned_11_12 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 11, bits: 2, word: 0 }] }
+let ap_imm_unsigned_11_12 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 11, bits: 2, word: 0 } } }
 
-let ap_imm_signed_11_15 = &ArgField { type: TYPE_IMM_SIGNED, shift: 0, bit_fields: [BitField { offs: 11, bits: 5, word: 0 }] }
+let ap_imm_signed_11_15 = &ArgField { type: TYPE_IMM_SIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 11, bits: 5, word: 0 } } }
 
-let ap_imm_unsigned_16_21 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 16, bits: 6, word: 0 }] }
+let ap_imm_unsigned_16_21 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 16, bits: 6, word: 0 } } }
 
-let ap_cond_reg_bit_21_25 = &ArgField { type: TYPE_COND_REG_BIT, shift: 0, bit_fields: [BitField { offs: 21, bits: 5, word: 0 }] }
+let ap_cond_reg_bit_21_25 = &ArgField { type: TYPE_COND_REG_BIT, shift: 0, bit_fields: BitFields { BitField { offs: 21, bits: 5, word: 0 } } }
 
-let ap_imm_unsigned_12_13 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 12, bits: 2, word: 0 }] }
+let ap_imm_unsigned_12_13 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 12, bits: 2, word: 0 } } }
 
-let ap_imm_unsigned_14_14 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 14, bits: 1, word: 0 }] }
+let ap_imm_unsigned_14_14 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 14, bits: 1, word: 0 } } }
 
-let ap_imm_unsigned_22_25 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 22, bits: 4, word: 0 }] }
+let ap_imm_unsigned_22_25 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 22, bits: 4, word: 0 } } }
 
-let ap_imm_unsigned_12_19 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 12, bits: 8, word: 0 }] }
+let ap_imm_unsigned_12_19 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 12, bits: 8, word: 0 } } }
 
-let ap_imm_unsigned_20_26 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 20, bits: 7, word: 0 }] }
+let ap_imm_unsigned_20_26 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 20, bits: 7, word: 0 } } }
 
-let ap_imm_unsigned_8_10 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 8, bits: 3, word: 0 }] }
+let ap_imm_unsigned_8_10 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 8, bits: 3, word: 0 } } }
 
-let ap_fp_reg_21_25 = &ArgField { type: TYPE_FP_REG, shift: 0, bit_fields: [BitField { offs: 21, bits: 5, word: 0 }] }
+let ap_fp_reg_21_25 = &ArgField { type: TYPE_FP_REG, shift: 0, bit_fields: BitFields { BitField { offs: 21, bits: 5, word: 0 } } }
 
-let ap_sp_reg_16_20_11_15 = &ArgField { type: TYPE_SP_REG, shift: 0, bit_fields: [BitField { offs: 16, bits: 5, word: 0 }, BitField { offs: 11, bits: 5, word: 0 }] }
+let ap_sp_reg_16_20_11_15 = &ArgField { type: TYPE_SP_REG, shift: 0, bit_fields: BitFields { BitField { offs: 16, bits: 5, word: 0 }, BitField { offs: 11, bits: 5, word: 0 } } }
 
-let ap_imm_unsigned_26_26_21_25 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 26, bits: 1, word: 0 }, BitField { offs: 21, bits: 5, word: 0 }] }
+let ap_imm_unsigned_26_26_21_25 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 26, bits: 1, word: 0 }, BitField { offs: 21, bits: 5, word: 0 } } }
 
-let ap_imm_signed_16_31 = &ArgField { type: TYPE_IMM_SIGNED, shift: 0, bit_fields: [BitField { offs: 16, bits: 16, word: 0 }] }
+let ap_imm_signed_16_31 = &ArgField { type: TYPE_IMM_SIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 16, bits: 16, word: 0 } } }
 
-let ap_imm_unsigned_16_31 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 16, bits: 16, word: 0 }] }
+let ap_imm_unsigned_16_31 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 16, bits: 16, word: 0 } } }
 
-let ap_pc_rel_6_29_shift2 = &ArgField { type: TYPE_PC_REL, shift: 2, bit_fields: [BitField { offs: 6, bits: 24, word: 0 }] }
+let ap_pc_rel_6_29_shift2 = &ArgField { type: TYPE_PC_REL, shift: 2, bit_fields: BitFields { BitField { offs: 6, bits: 24, word: 0 } } }
 
-let ap_label_6_29_shift2 = &ArgField { type: TYPE_LABEL, shift: 2, bit_fields: [BitField { offs: 6, bits: 24, word: 0 }] }
+let ap_label_6_29_shift2 = &ArgField { type: TYPE_LABEL, shift: 2, bit_fields: BitFields { BitField { offs: 6, bits: 24, word: 0 } } }
 
-let ap_pc_rel_16_29_shift2 = &ArgField { type: TYPE_PC_REL, shift: 2, bit_fields: [BitField { offs: 16, bits: 14, word: 0 }] }
+let ap_pc_rel_16_29_shift2 = &ArgField { type: TYPE_PC_REL, shift: 2, bit_fields: BitFields { BitField { offs: 16, bits: 14, word: 0 } } }
 
-let ap_label_16_29_shift2 = &ArgField { type: TYPE_LABEL, shift: 2, bit_fields: [BitField { offs: 16, bits: 14, word: 0 }] }
+let ap_label_16_29_shift2 = &ArgField { type: TYPE_LABEL, shift: 2, bit_fields: BitFields { BitField { offs: 16, bits: 14, word: 0 } } }
 
-let ap_cond_reg_bit_6_10 = &ArgField { type: TYPE_COND_REG_BIT, shift: 0, bit_fields: [BitField { offs: 6, bits: 5, word: 0 }] }
+let ap_cond_reg_bit_6_10 = &ArgField { type: TYPE_COND_REG_BIT, shift: 0, bit_fields: BitFields { BitField { offs: 6, bits: 5, word: 0 } } }
 
-let ap_cond_reg_bit_16_20 = &ArgField { type: TYPE_COND_REG_BIT, shift: 0, bit_fields: [BitField { offs: 16, bits: 5, word: 0 }] }
+let ap_cond_reg_bit_16_20 = &ArgField { type: TYPE_COND_REG_BIT, shift: 0, bit_fields: BitFields { BitField { offs: 16, bits: 5, word: 0 } } }
 
-let ap_offset_16_31 = &ArgField { type: TYPE_OFFSET, shift: 0, bit_fields: [BitField { offs: 16, bits: 16, word: 0 }] }
+let ap_offset_16_31 = &ArgField { type: TYPE_OFFSET, shift: 0, bit_fields: BitFields { BitField { offs: 16, bits: 16, word: 0 } } }
 
-let ap_imm_unsigned_7_14 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 7, bits: 8, word: 0 }] }
+let ap_imm_unsigned_7_14 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 7, bits: 8, word: 0 } } }
 
-let ap_imm_unsigned_6_6 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 6, bits: 1, word: 0 }] }
+let ap_imm_unsigned_6_6 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 6, bits: 1, word: 0 } } }
 
-let ap_imm_unsigned_6_8 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 6, bits: 3, word: 0 }] }
+let ap_imm_unsigned_6_8 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 6, bits: 3, word: 0 } } }
 
-let ap_imm_unsigned_21_25 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 21, bits: 5, word: 0 }] }
+let ap_imm_unsigned_21_25 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 21, bits: 5, word: 0 } } }
 
-let ap_imm_unsigned_26_30 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: [BitField { offs: 26, bits: 5, word: 0 }] }
+let ap_imm_unsigned_26_30 = &ArgField { type: TYPE_IMM_UNSIGNED, shift: 0, bit_fields: BitFields { BitField { offs: 26, bits: 5, word: 0 } } }
 
 let mutable inst_formats = ([InstFormat; 1417]) { InstFormat {
     op: HASHCHK,

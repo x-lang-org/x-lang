@@ -553,13 +553,8 @@ function atof32(s: string) -> (float32, integer, Error) {
             return (val as float32, n, nil)
         }
     }
-    let mutable d: uint64 = 0
-    let mutable p: integer = 0
-    let mutable neg: boolean = false
-    let mutable trunc: boolean = false
-    let mutable hex: boolean = false
-    let mutable ok: boolean = false
-    (d, p, neg, trunc, hex, n, ok) = read_float(s)
+    let (d, p, neg, trunc, hex, _re_0_5, ok) = read_float(s)
+    n = _re_0_5
     if not ok {
         return (0, n, ERR_SYNTAX)
     }
@@ -617,13 +612,8 @@ function atof64(s: string) -> (float, integer, Error) {
             return (val, n, nil)
         }
     }
-    let mutable d: uint64 = 0
-    let mutable p: integer = 0
-    let mutable neg: boolean = false
-    let mutable trunc: boolean = false
-    let mutable hex: boolean = false
-    let mutable ok: boolean = false
-    (d, p, neg, trunc, hex, n, ok) = read_float(s)
+    let (d, p, neg, trunc, hex, _re_1_5, ok) = read_float(s)
+    n = _re_1_5
     if not ok {
         return (0, n, ERR_SYNTAX)
     }
@@ -693,14 +683,14 @@ function atof64(s: string) -> (float, integer, Error) {
 // as their respective special floating point values. It ignores case when matching.
 // [floating-point literals]: https://go.dev/ref/spec#Floating-point_literals
 export function parse_float(s: string, bit_size: integer) -> (float, Error) {
-    let (f, n, err) = parse_float_prefix(s, bit_size)
+    let (f, n, err) = parse_float_prefix_inner(s, bit_size)
     if n != s.length() {
         return (0, ERR_SYNTAX)
     }
     return (f, err)
 }
 
-function parse_float_prefix(s: string, bit_size: integer) -> (float, integer, Error) {
+function parse_float_prefix_inner(s: string, bit_size: integer) -> (float, integer, Error) {
     if bit_size == 32 {
         let (f, n, err) = atof32(s)
         return (f as float, n, err)

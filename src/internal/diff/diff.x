@@ -193,14 +193,15 @@ function tgs(x: [string], y: [string]) -> [Pair] {
         t[i] = n + 1
     }
     {
-        let mutable i = 0
-        while i < n {
+        let mutable i_iter_0 = 0
+        while i_iter_0 < n {
+            let mutable i = i_iter_0
             let k = sort::search(n, function(k: integer) -> boolean {
                 return t[k] >= j_1[i]
             })
             t[k] = j_1[i]
             l[i] = k + 1
-            i += 1
+            i_iter_0 += 1
         }
     }
     let mutable k = 0

@@ -26,24 +26,24 @@ export function test_concurrent(t: &testing::T) {
                 {
                     let mutable j = 0
                     while j < NUM_CYCLES {
-                        let mutable seed: int64 = 0
-                        seed += exp_float64() as int64
-                        seed += float32_val() as int64
-                        seed += float64_val() as int64
-                        seed += intn(int_val()) as int64
-                        seed += int31n(int31()) as int64
-                        seed += int63n(int63()) as int64
-                        seed += norm_float64() as int64
-                        seed += uint32_val() as int64
-                        seed += uint64_val() as int64
+                        let mutable seed_1: int64 = 0
+                        seed_1 += exp_float64() as int64
+                        seed_1 += float32_val() as int64
+                        seed_1 += float64_val() as int64
+                        seed_1 += intn(int_val()) as int64
+                        seed_1 += int31n(int31()) as int64
+                        seed_1 += int63n(int63()) as int64
+                        seed_1 += norm_float64() as int64
+                        seed_1 += uint32_val() as int64
+                        seed_1 += uint64_val() as int64
                         for p in perm(10) {
-                            seed += p as int64
+                            seed_1 += p as int64
                         }
                         read(buf)
                         for b in buf {
-                            seed += b as int64
+                            seed_1 += b as int64
                         }
-                        seed(((i * j) as int64) * seed)
+                        seed(((i * j) as int64) * seed_1)
                         j += 1
                     }
                 }

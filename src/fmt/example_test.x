@@ -173,7 +173,7 @@ export function example_formats() {
     fmt::printf("%v %d %c %q %U %#U\n", smile, smile, smile, smile, smile, smile)
     let placeholders = "foo \"bar\""
     fmt::printf("%v %s %q %#q\n", placeholders, placeholders, placeholders, placeholders)
-    let is_legume = { "peanut": true, "dachshund": false }
+    let is_legume: {string: boolean} = { "peanut": true, "dachshund": false }
     fmt::printf("%v %#v\n", is_legume, is_legume)
     let mutable person = struct { export name: string, export age: integer } { name: "Kim", age: 22 }
     fmt::printf("%v %+v %#v\n", person, person, person)

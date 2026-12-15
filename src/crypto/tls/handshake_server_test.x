@@ -500,8 +500,8 @@ function test_cross_version_resume_inner(mutable t: &testing::T, version: uint16
     if err != nil {
         t.fatalf("handshake failed: %s", err)
     }
-    let mutable state = ConnectionState {}
-    (state, _, err) = test_handshake(t, client_config, server_config)
+    let (mutable state, _, _re_0_2) = test_handshake(t, client_config, server_config)
+    err = _re_0_2
     if err != nil {
         t.fatalf("handshake failed: %s", err)
     }
@@ -551,8 +551,8 @@ let mutable default_client_command: [string]
 // connection.
 function (test: &ServerTest).conn_from_command() -> (&RecordingConn, &exec::Cmd, Channel<Error>, Error) {
     let mutable err: Error = nil
-    let mutable l: &net::TCPListener = nil
-    (l, err) = net::listen_tcp("tcp", &net::TCPAddr { ip: net::i_pv4(127, 0, 0, 1), port: 0 })
+    let (mutable l, _re_1_1) = net::listen_tcp("tcp", &net::TCPAddr { ip: net::i_pv4(127, 0, 0, 1), port: 0 })
+    err = _re_1_1
     if err != nil {
         return (nil, nil, nil, err)
     }
@@ -618,8 +618,8 @@ function (test: &ServerTest).data_path() -> string {
 
 function (mutable test: &ServerTest).load_data() -> ([[byte]], Error) {
     let mutable err: Error = nil
-    let mutable in: &os::File = nil
-    (in, err) = os::open(test.data_path())
+    let (mutable in, _re_2_1) = os::open(test.data_path())
+    err = _re_2_1
     if err != nil {
         return (nil, err)
     }
@@ -1909,14 +1909,14 @@ function test_handshake_chain_expiry_resumption_inner(mutable t: &testing::T, ve
             not_after: leaf_not_after,
             key_usage: x509::KEY_USAGE_DIGITAL_SIGNATURE,
         }
-        let mutable leaf_cert_der: [byte] = nil
-        (leaf_cert_der, err) = x509::create_certificate(rand::reader, tmpl, root, &test_ecdsap256_key.public_key, test_ecdsap521_key)
+        let (leaf_cert_der, _re_3_1) = x509::create_certificate(rand::reader, tmpl, root, &test_ecdsap256_key.public_key, test_ecdsap521_key)
+        err = _re_3_1
         if err != nil {
             t.fatalf("CreateCertificate: %v", err)
         }
         (tmpl.not_before, tmpl.not_after) = (leaf_not_after.add(-time::HOUR * 24 * 365), leaf_not_after.add(-time::HOUR * 24 * 364))
-        let mutable expired_leaf_der_cert_der: [byte] = nil
-        (expired_leaf_der_cert_der, err) = x509::create_certificate(rand::reader, tmpl, root, &test_ecdsap256_key.public_key, test_ecdsap521_key)
+        let (expired_leaf_der_cert_der, _re_4_1) = x509::create_certificate(rand::reader, tmpl, root, &test_ecdsap256_key.public_key, test_ecdsap521_key)
+        err = _re_4_1
         if err != nil {
             t.fatalf("CreateCertificate: %v", err)
         }
@@ -1964,9 +1964,8 @@ function test_handshake_chain_expiry_resumption_inner(mutable t: &testing::T, ve
             test_resume(t, server_config, client_config, false)
             test_resume(t, server_config, client_config, true)
             let expired_now = time::unix(0, min(leaf_not_after.unix_nano(), root_not_after.unix_nano())).add(time::MINUTE)
-            let mutable fresh_leaf_der: [byte] = nil
-            let mutable fresh_root: &x509::Certificate = nil
-            (fresh_leaf_der, expired_leaf_der, fresh_root) = create_chain(expired_now.add(time::HOUR), expired_now.add(time::HOUR))
+            let (fresh_leaf_der, _re_5_1, fresh_root) = create_chain(expired_now.add(time::HOUR), expired_now.add(time::HOUR))
+            expired_leaf_der = _re_5_1
             client_config.certificates = [Certificate { certificate: [fresh_leaf_der, expired_leaf_der], private_key: test_ecdsap256_key }]
             server_config.time = function() -> time::Time {
                 return expired_now
@@ -2002,8 +2001,8 @@ function test_handshake_get_config_for_client_different_client_c_as_inner(mutabl
     if err != nil {
         t.fatalf("CreateCertificate: %v", err)
     }
-    let mutable root_a: &x509::Certificate = nil
-    (root_a, err) = x509::parse_certificate(root_der)
+    let (root_a, _re_6_1) = x509::parse_certificate(root_der)
+    err = _re_6_1
     if err != nil {
         t.fatalf("ParseCertificate: %v", err)
     }
@@ -2011,8 +2010,8 @@ function test_handshake_get_config_for_client_different_client_c_as_inner(mutabl
     if err != nil {
         t.fatalf("CreateCertificate: %v", err)
     }
-    let mutable root_b: &x509::Certificate = nil
-    (root_b, err) = x509::parse_certificate(root_der)
+    let (root_b, _re_7_1) = x509::parse_certificate(root_der)
+    err = _re_7_1
     if err != nil {
         t.fatalf("ParseCertificate: %v", err)
     }
@@ -2023,13 +2022,13 @@ function test_handshake_get_config_for_client_different_client_c_as_inner(mutabl
         not_after: now.add(time::HOUR * 24),
         key_usage: x509::KEY_USAGE_DIGITAL_SIGNATURE,
     }
-    let mutable cert_a: [byte] = nil
-    (cert_a, err) = x509::create_certificate(rand::reader, tmpl, root_a, &test_ecdsap256_key.public_key, test_ecdsap521_key)
+    let (cert_a, _re_8_1) = x509::create_certificate(rand::reader, tmpl, root_a, &test_ecdsap256_key.public_key, test_ecdsap521_key)
+    err = _re_8_1
     if err != nil {
         t.fatalf("CreateCertificate: %v", err)
     }
-    let mutable cert_b: [byte] = nil
-    (cert_b, err) = x509::create_certificate(rand::reader, tmpl, root_b, &test_ecdsap256_key.public_key, test_rsa2048_key)
+    let (cert_b, _re_9_1) = x509::create_certificate(rand::reader, tmpl, root_b, &test_ecdsap256_key.public_key, test_rsa2048_key)
+    err = _re_9_1
     if err != nil {
         t.fatalf("CreateCertificate: %v", err)
     }
@@ -2108,8 +2107,8 @@ function test_handshake_change_root_c_as_resumption_inner(mutable t: &testing::T
     if err != nil {
         t.fatalf("CreateCertificate: %v", err)
     }
-    let mutable root_a: &x509::Certificate = nil
-    (root_a, err) = x509::parse_certificate(root_der)
+    let (root_a, _re_10_1) = x509::parse_certificate(root_der)
+    err = _re_10_1
     if err != nil {
         t.fatalf("ParseCertificate: %v", err)
     }
@@ -2117,8 +2116,8 @@ function test_handshake_change_root_c_as_resumption_inner(mutable t: &testing::T
     if err != nil {
         t.fatalf("CreateCertificate: %v", err)
     }
-    let mutable root_b: &x509::Certificate = nil
-    (root_b, err) = x509::parse_certificate(root_der)
+    let (root_b, _re_11_1) = x509::parse_certificate(root_der)
+    err = _re_11_1
     if err != nil {
         t.fatalf("ParseCertificate: %v", err)
     }
@@ -2129,13 +2128,13 @@ function test_handshake_change_root_c_as_resumption_inner(mutable t: &testing::T
         not_after: now.add(time::HOUR * 24),
         key_usage: x509::KEY_USAGE_DIGITAL_SIGNATURE,
     }
-    let mutable cert_a: [byte] = nil
-    (cert_a, err) = x509::create_certificate(rand::reader, tmpl, root_a, &test_ecdsap256_key.public_key, test_ecdsap521_key)
+    let (cert_a, _re_12_1) = x509::create_certificate(rand::reader, tmpl, root_a, &test_ecdsap256_key.public_key, test_ecdsap521_key)
+    err = _re_12_1
     if err != nil {
         t.fatalf("CreateCertificate: %v", err)
     }
-    let mutable cert_b: [byte] = nil
-    (cert_b, err) = x509::create_certificate(rand::reader, tmpl, root_b, &test_ecdsap256_key.public_key, test_rsa2048_key)
+    let (cert_b, _re_13_1) = x509::create_certificate(rand::reader, tmpl, root_b, &test_ecdsap256_key.public_key, test_rsa2048_key)
+    err = _re_13_1
     if err != nil {
         t.fatalf("CreateCertificate: %v", err)
     }

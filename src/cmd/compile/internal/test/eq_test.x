@@ -57,12 +57,11 @@ const NE: EqResult = 1
 const PANIC_: EqResult = 2
 
 export function (x: EqResult).string() -> string {
-    return ["eq", "ne", "panic"][x]
+    return ([string]) { "eq", "ne", "panic" }[x]
 }
 
 // test_eq returns eq if x==y, ne if x!=y, or panic_ if the comparison panics.
-function test_eq(x: any, y: any) -> EqResult {
-    let mutable r: EqResult = 0
+function test_eq(x: any, y: any) -> (mutable r: EqResult) {
     defer function() {
         {
             let e = recover()
@@ -75,7 +74,7 @@ function test_eq(x: any, y: any) -> EqResult {
     if x == y {
         r = EQ
     }
-    return r
+    return
 }
 
 // test_compare make two instances of struct type typ, then
@@ -121,7 +120,7 @@ function test_compare(mutable t: &testing::T, typ: reflect::Type, vals: [[any]])
 // it returns {{1,a},{1,b},{2,a},{2,b}}.
 function power_set(s: [[any]]) -> [[any]] {
     if s.length() == 0 {
-        return [[]]
+        return [([any])::with_length(0)]
     }
     let p = power_set(s[..<s.length() - 1])
     let mutable r: [[any]] = nil

@@ -48,7 +48,7 @@ function read_rune_segments(mutable t: &testing::T, segments: [string]) {
 }
 
 let segment_list: [[string]] = [
-    [], [""], ["日", "本語"], ["\u65e5", "\u672c", "\u8a9e"],
+    ([string])::with_length(0), [""], ["日", "本語"], ["\u65e5", "\u672c", "\u8a9e"],
     ["\U000065e5", " ", "\U0000672c", "\U00008a9e"],
     ["\xe6", "\x97\xa5\xe6", "\x9c\xac\xe8\xaa\x9e"], ["Hello", ", ", "World", "!"],
     ["Hello", ", ", "", "World", "!"]
@@ -630,7 +630,7 @@ export function test_issue29723(mutable t: &testing::T) {
 }
 
 export function test_numbers(mutable t: &testing::T) {
-    for test in [struct { tok: int32, src: string, tokens: string, err: string } { tok: INT, src: "0b0", tokens: "0b0", err: "" }, struct { tok: int32, src: string, tokens: string, err: string } { tok: INT, src: "0b1010", tokens: "0b1010", err: "" }, struct { tok: int32, src: string, tokens: string, err: string } { tok: INT, src: "0B1110", tokens: "0B1110", err: "" }, struct { tok: int32, src: string, tokens: string, err: string } {
+    for test in (([struct { tok: character, src: string, tokens: string, err: string }]) { struct { tok: int32, src: string, tokens: string, err: string } { tok: INT, src: "0b0", tokens: "0b0", err: "" }, struct { tok: int32, src: string, tokens: string, err: string } { tok: INT, src: "0b1010", tokens: "0b1010", err: "" }, struct { tok: int32, src: string, tokens: string, err: string } { tok: INT, src: "0B1110", tokens: "0B1110", err: "" }, struct { tok: int32, src: string, tokens: string, err: string } {
         tok: INT,
         src: "0b",
         tokens: "0b",
@@ -930,7 +930,7 @@ export function test_numbers(mutable t: &testing::T) {
         src: "0x1.0_p0",
         tokens: "0x1.0_p0",
         err: "'_' must separate successive digits",
-    }] {
+    } }) {
         let mutable s = (&Scanner {}).init(strings::new_reader(test.src))
         let mutable err: string = ""
         s.error = function(s: &Scanner, msg: string) {
@@ -964,14 +964,7 @@ export function test_numbers(mutable t: &testing::T) {
 }
 
 export function test_issue30320(mutable t: &testing::T) {
-    for test in [
-        struct { in: string, want: string, mode: uint } { in: "foo01.bar31.xx-0-1-1-0", want: "01 31 0 1 1 0", mode: SCAN_INTS },
-        struct { in: string, want: string, mode: uint } { in: "foo0/12/0/5.67", want: "0 12 0 5 67", mode: SCAN_INTS },
-        struct { in: string, want: string, mode: uint } { in: "xxx1e0yyy", want: "1 0", mode: SCAN_INTS },
-        struct { in: string, want: string, mode: uint } { in: "1_2", want: "1_2", mode: SCAN_INTS },
-        struct { in: string, want: string, mode: uint } { in: "xxx1.0yyy2e3ee", want: "1 0 2 3", mode: SCAN_INTS },
-        struct { in: string, want: string, mode: uint } { in: "xxx1.0yyy2e3ee", want: "1.0 2e3", mode: SCAN_FLOATS }
-    ] {
+    for test in (([struct { in: string, want: string, mode: uint }]) { struct { in: string, want: string, mode: uint } { in: "foo01.bar31.xx-0-1-1-0", want: "01 31 0 1 1 0", mode: SCAN_INTS }, struct { in: string, want: string, mode: uint } { in: "foo0/12/0/5.67", want: "0 12 0 5 67", mode: SCAN_INTS }, struct { in: string, want: string, mode: uint } { in: "xxx1e0yyy", want: "1 0", mode: SCAN_INTS }, struct { in: string, want: string, mode: uint } { in: "1_2", want: "1_2", mode: SCAN_INTS }, struct { in: string, want: string, mode: uint } { in: "xxx1.0yyy2e3ee", want: "1 0 2 3", mode: SCAN_INTS }, struct { in: string, want: string, mode: uint } { in: "xxx1.0yyy2e3ee", want: "1.0 2e3", mode: SCAN_FLOATS } }) {
         let got = extract_ints(test.in, test.mode)
         if got != test.want {
             t.errorf("%q: got %q; want %q", test.in, got, test.want)

@@ -34,10 +34,10 @@ export function send_file(dst_fd: &FD, src: uintptr, size: int64) -> (int64, Err
             return send_file_inner(dst_fd, src as integer, nil, size)
         }
     }
-    let mutable start: int64 = 0
-    (start, err) = ignoring_eintr2(function() -> (int64, Error) {
+    let (start, _re_0_1) = ignoring_eintr2(function() -> (int64, Error) {
         return syscall::seek(src as integer, 0, io::SEEK_CURRENT)
     })
+    err = _re_0_1
     if err != nil {
         return (0, err, false)
     }
@@ -53,10 +53,7 @@ export function send_file(dst_fd: &FD, src: uintptr, size: int64) -> (int64, Err
 
 //x:linkname send_file_inner internal/poll.sendFile
 // send_file_inner wraps the sendfile system call.
-function send_file_inner(mutable dst_fd: &FD, src: integer, offset: &int64, size: int64) -> (int64, Error, boolean) {
-    let mutable written: int64 = 0
-    let mutable err: Error = nil
-    let handled: boolean = false
+function send_file_inner(mutable dst_fd: &FD, src: integer, offset: &int64, size: int64) -> (mutable written: int64, mutable err: Error, mutable handled: boolean) {
     defer function() {
         test_hook_did_send_file(dst_fd, src as uintptr, written, err, handled)
     }()

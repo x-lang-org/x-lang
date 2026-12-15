@@ -85,7 +85,7 @@ function next_js_ctx(mutable s: [byte], preceding: JsCtx) -> JsCtx {
 // regexp_preceder_keywords is a set of JS keywords that can precede a regular
 // expression in JS source. It deliberately treats the context-sensitive
 // keyword yield as a keyword.
-let regexp_preceder_keywords = {
+let regexp_preceder_keywords: {string: boolean} = {
     "break": true,
     "case": true,
     "continue": true,
@@ -237,10 +237,10 @@ function replace(s: string, replacement_table: [string]) -> string {
             (r, w) = utf8::decode_rune_in_string(s[i..])
             let mutable repl: string = ""
             when {
-                r as integer < low_unicode_replacement_table.length() => {
+                (r as integer) < low_unicode_replacement_table.length() => {
                     repl = low_unicode_replacement_table[r]
                 }
-                r as integer < replacement_table.length() and replacement_table[r] != "" => {
+                (r as integer) < replacement_table.length() and replacement_table[r] != "" => {
                     repl = replacement_table[r]
                 }
                 r == '\u2028' => {

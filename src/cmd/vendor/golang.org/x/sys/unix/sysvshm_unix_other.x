@@ -8,7 +8,7 @@ module unix
 
 import unsafe as _
 
-//x:linkname sysv_shm_ctl golang.org/x/sys/unix.SysvShmCtl
+//x:linkname sysv_shm_ctl cmd/vendor/golang.org/x/sys/unix.SysvShmCtl
 // sysv_shm_ctl performs control operations on the shared memory segment
 // specified by id.
 export function sysv_shm_ctl(id: integer, cmd: integer, desc: &SysvShmDesc) -> (integer, Error) {

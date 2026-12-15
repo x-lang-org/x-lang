@@ -22,7 +22,6 @@ export interface Tinter {
     private function m()
 }
 
-//x:linkname test_finalizer_type runtime.TestFinalizerType
 export function test_finalizer_type(mutable t: &testing::T) {
     let ch = Channel<boolean>::new(10)
     let finalize = function(x: &integer) {
@@ -86,7 +85,6 @@ struct BigValue {
     up: string,
 }
 
-//x:linkname test_finalizer_interface_big runtime.TestFinalizerInterfaceBig
 export function test_finalizer_interface_big(mutable t: &testing::T) {
     let ch = Channel<boolean>::new()
     let done = Channel<boolean>::new(1)
@@ -114,7 +112,6 @@ export function test_finalizer_interface_big(mutable t: &testing::T) {
 function fin(v: &integer) {
 }
 
-//x:linkname test_finalizer_zero_sized_struct runtime.TestFinalizerZeroSizedStruct
 // Verify we don't crash at least. golang.org/issue/6857
 export function test_finalizer_zero_sized_struct(t: &testing::T) {
     struct Z {}
@@ -123,7 +120,6 @@ export function test_finalizer_zero_sized_struct(t: &testing::T) {
     })
 }
 
-//x:linkname benchmark_finalizer runtime.BenchmarkFinalizer
 export function benchmark_finalizer(mutable b: &testing::B) {
     const BATCH = 1000
     b.run_parallel(function(mutable pb: &testing::PB) {
@@ -154,7 +150,6 @@ export function benchmark_finalizer(mutable b: &testing::B) {
     })
 }
 
-//x:linkname benchmark_finalizer_run runtime.BenchmarkFinalizerRun
 export function benchmark_finalizer_run(mutable b: &testing::B) {
     b.run_parallel(function(mutable pb: &testing::PB) {
         while pb.next() {
@@ -172,7 +167,6 @@ const OBJSIZE = 320
 
 type Objtype = [byte; OBJSIZE]
 
-//x:linkname adj_chunks runtime.adjChunks
 function adj_chunks() -> (&Objtype, &Objtype) {
     let mutable s: [&Objtype] = nil
     loop {
@@ -189,7 +183,6 @@ function adj_chunks() -> (&Objtype, &Objtype) {
     }
 }
 
-//x:linkname test_empty_slice runtime.TestEmptySlice
 // Make sure an empty slice on the stack doesn't pin the next object in memory.
 export function test_empty_slice(mutable t: &testing::T) {
     if asan::ENABLED {
@@ -208,7 +201,6 @@ export function test_empty_slice(mutable t: &testing::T) {
 
 let mutable xsglobal: [byte]
 
-//x:linkname adj_string_chunk runtime.adjStringChunk
 function adj_string_chunk() -> (string, &Objtype) {
     let b = ([byte])::with_length(OBJSIZE)
     loop {
@@ -222,7 +214,6 @@ function adj_string_chunk() -> (string, &Objtype) {
     }
 }
 
-//x:linkname test_empty_string runtime.TestEmptyString
 // Make sure an empty string on the stack doesn't pin the next object in memory.
 export function test_empty_string(mutable t: &testing::T) {
     if asan::ENABLED {
@@ -241,7 +232,6 @@ export function test_empty_string(mutable t: &testing::T) {
 
 let mutable ssglobal: string
 
-//x:linkname test_finalizer_on_global runtime.TestFinalizerOnGlobal
 // Test for issue 7656.
 export function test_finalizer_on_global(t: &testing::T) {
     runtime::set_finalizer(foo1, function(p: &Object1) {
@@ -260,13 +250,10 @@ export struct Object2 {
     export something: byte,
 }
 
-//x:linkname foo2 runtime.Foo2
 export let foo2 = &Object2 {}
 
-//x:linkname foo1 runtime.Foo1
 export let foo1 = &Object1 {}
 
-//x:linkname test_defer_keep_alive runtime.TestDeferKeepAlive
 export function test_defer_keep_alive(mutable t: &testing::T) {
     if *flag_quick {
         t.skip("-quick")

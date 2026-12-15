@@ -15,21 +15,21 @@ export function version() -> (string, Error) {
     if err != nil {
         return ("", err)
     }
-    let mutable release: string = ""
-    (release, err) = syscall::sysctl("kern.osrelease")
+    let (release, _re_0_1) = syscall::sysctl("kern.osrelease")
+    err = _re_0_1
     if err != nil {
         return ("", err)
     }
-    let mutable version: string = ""
-    (version, err) = syscall::sysctl("kern.version")
+    let (mutable version, _re_1_1) = syscall::sysctl("kern.version")
+    err = _re_1_1
     if err != nil {
         return ("", err)
     }
     version = strings::replace_all(version, "\n", " ")
     version = strings::replace_all(version, "\t", " ")
     version = strings::trim_space(version)
-    let mutable machine: string = ""
-    (machine, err) = syscall::sysctl("hw.machine")
+    let (machine, _re_2_1) = syscall::sysctl("hw.machine")
+    err = _re_2_1
     if err != nil {
         return ("", err)
     }

@@ -77,8 +77,8 @@ export function open_archive(name: string) -> (&Archive, Error) {
     if err != nil {
         return (nil, err)
     }
-    let mutable arch: &Archive = nil
-    (arch, err) = new_archive(f)
+    let (mutable arch, _re_0_1) = new_archive(f)
+    err = _re_0_1
     if err != nil {
         f.close()
         return (nil, err)
@@ -144,8 +144,8 @@ export function new_archive(r: io::ReaderAt) -> (&Archive, Error) {
     if off == 0 {
         return (arch, nil)
     }
-    let mutable lastoff: int64 = 0
-    (lastoff, err) = parse_decimal_bytes(fhdr.fllstmoff[..])
+    let (lastoff, _re_1_1) = parse_decimal_bytes(fhdr.fllstmoff[..])
+    err = _re_1_1
     if err != nil {
         return (nil, fmt::errorf("error parsing offset of first member in archive header(%q); %v", fhdr, err))
     }
@@ -170,8 +170,8 @@ export function new_archive(r: io::ReaderAt) -> (&Archive, Error) {
             return (nil, fmt::errorf("error parsing size in member header(%q); %v", mhdr, err))
         }
         member.member_header.size = size as uint64
-        let mutable namlen: int64 = 0
-        (namlen, err) = parse_decimal_bytes(mhdr.arnamlen[..])
+        let (namlen, _re_2_1) = parse_decimal_bytes(mhdr.arnamlen[..])
+        err = _re_2_1
         if err != nil {
             return (nil, fmt::errorf("error parsing name length in member header(%q); %v", mhdr, err))
         }

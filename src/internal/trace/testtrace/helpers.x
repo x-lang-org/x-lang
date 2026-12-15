@@ -39,8 +39,8 @@ function dump_trace_to_text(mutable t: &testing::T, b: [byte]) -> string {
         t.fatalf("dumping trace: %v", err)
     }
     let mutable sb = strings::Builder {}
-    let mutable tw: &raw::TextWriter = nil
-    (tw, err) = raw::new_text_writer(&sb, version::CURRENT)
+    let (mutable tw, _re_0_1) = raw::new_text_writer(&sb, version::CURRENT)
+    err = _re_0_1
     if err != nil {
         t.fatalf("dumping trace: %v", err)
     }

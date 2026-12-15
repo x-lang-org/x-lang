@@ -101,8 +101,8 @@ function dialer_mptcp(mutable t: &testing::T, addr: string, env_var: boolean) {
     if not bytes::equal(snt, b) {
         t.errorf("sent bytes (%s) are different from received ones (%s)", snt, b)
     }
-    let mutable mptcp: boolean = false
-    (mptcp, err) = tcp.multipath_tcp()
+    let (mptcp, _re_0_1) = tcp.multipath_tcp()
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -173,7 +173,7 @@ export function test_multi_path_tcp(mutable t: &testing::T) {
     if not can_create_mptcp_socket() {
         t.skip("Cannot create MPTCP sockets")
     }
-    for env_var in [false, true] {
+    for env_var in (([boolean]) { false, true }) {
         test_multi_path_tcp_inner(t, env_var)
     }
 }

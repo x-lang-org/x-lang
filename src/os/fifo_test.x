@@ -18,9 +18,7 @@ import sync
 import syscall
 import testing
 import time
-import unsafe as _
 
-//x:linkname test_fifo_eof os.TestFifoEOF
 export function test_fifo_eof(mutable t: &testing::T) {
     t.parallel()
     let dir = t.temp_dir()
@@ -56,7 +54,6 @@ export function test_fifo_eof(mutable t: &testing::T) {
     test_pipe_eof_inner(t, r, w)
 }
 
-//x:linkname test_non_pollable os.TestNonPollable
 // Issue #59545.
 export function test_non_pollable(mutable t: &testing::T) {
     if testing::short() {
@@ -122,8 +119,8 @@ export function test_non_pollable(mutable t: &testing::T) {
             if err != nil {
                 t.fatal(err)
             }
-            let mutable wr: &os::File = nil
-            (wr, err) = os::open_file(name, os::O_WRONLY | syscall::O_NONBLOCK, 0o600)
+            let (mutable wr, _re_0_1) = os::open_file(name, os::O_WRONLY | syscall::O_NONBLOCK, 0o600)
+            err = _re_0_1
             if err != nil {
                 t.fatal(err)
             }
@@ -171,7 +168,6 @@ export function test_non_pollable(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_open_file_non_blocking os.TestOpenFileNonBlocking
 // Issue 60211.
 export function test_open_file_non_blocking(mutable t: &testing::T) {
     let exe = testenv::executable(t)
@@ -180,8 +176,8 @@ export function test_open_file_non_blocking(mutable t: &testing::T) {
         t.fatal(err)
     }
     defer f.close()
-    let mutable nonblock: boolean = false
-    (nonblock, err) = unix::is_nonblock(f.fd() as integer)
+    let (nonblock, _re_1_1) = unix::is_nonblock(f.fd() as integer)
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }
@@ -190,7 +186,6 @@ export function test_open_file_non_blocking(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_new_file_non_blocking os.TestNewFileNonBlocking
 export function test_new_file_non_blocking(mutable t: &testing::T) {
     let p: [integer; 2] = ([integer; 2])::zero()
     {
@@ -227,7 +222,6 @@ export function test_new_file_non_blocking(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_fifo_non_blocking_eof os.TestFIFONonBlockingEOF
 export function test_fifo_non_blocking_eof(mutable t: &testing::T) {
     let fifo_name = filepath::join(t.temp_dir(), "issue-66239-fifo")
     {
@@ -241,8 +235,8 @@ export function test_fifo_non_blocking_eof(mutable t: &testing::T) {
         t.fatalf("Error opening fifo for read: %v", err)
     }
     defer r.close()
-    let mutable w: &os::File = nil
-    (w, err) = os::open_file(fifo_name, os::O_WRONLY, os::MODE_NAMED_PIPE)
+    let (mutable w, _re_2_1) = os::open_file(fifo_name, os::O_WRONLY, os::MODE_NAMED_PIPE)
+    err = _re_2_1
     if err != nil {
         t.fatalf("Error opening fifo for write: %v", err)
     }
@@ -263,8 +257,8 @@ export function test_fifo_non_blocking_eof(mutable t: &testing::T) {
         }
     })
     let buf = ([byte])::with_length(data.length())
-    let mutable n: integer = 0
-    (n, err) = io::read_at_least(r, buf, data.length())
+    let (n, _re_3_1) = io::read_at_least(r, buf, data.length())
+    err = _re_3_1
     if n != data.length() or buf as string != data or err != nil {
         t.errorf("ReadAtLeast: %v; got %q, want %q", err, buf, data)
         return

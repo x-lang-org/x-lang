@@ -15,9 +15,8 @@ import strings
 import sync as .
 import testing
 import time
-import unsafe as _
+import sync as sync_pkg
 
-//x:linkname hammer_semaphore sync.HammerSemaphore
 export function hammer_semaphore(s: &uint32, loops: integer, cdone: Channel<boolean>) {
     {
         let mutable i = 0
@@ -30,7 +29,6 @@ export function hammer_semaphore(s: &uint32, loops: integer, cdone: Channel<bool
     cdone.send(true)
 }
 
-//x:linkname test_semaphore sync.TestSemaphore
 export function test_semaphore(t: &testing::T) {
     let mutable s = &uint32::zero()
     *s = 1
@@ -51,14 +49,12 @@ export function test_semaphore(t: &testing::T) {
     }
 }
 
-//x:linkname benchmark_uncontended_semaphore sync.BenchmarkUncontendedSemaphore
 export function benchmark_uncontended_semaphore(b: &testing::B) {
     let mutable s = &uint32::zero()
     *s = 1
     hammer_semaphore(s, b.n, Channel<boolean>::new(2))
 }
 
-//x:linkname benchmark_contended_semaphore sync.BenchmarkContendedSemaphore
 export function benchmark_contended_semaphore(mutable b: &testing::B) {
     b.stop_timer()
     let mutable s = &uint32::zero()
@@ -72,7 +68,6 @@ export function benchmark_contended_semaphore(mutable b: &testing::B) {
     c.receive()
 }
 
-//x:linkname hammer_mutex sync.HammerMutex
 export function hammer_mutex(mutable m: &Mutex, loops: integer, cdone: Channel<boolean>) {
     {
         let mutable i = 0
@@ -92,7 +87,6 @@ export function hammer_mutex(mutable m: &Mutex, loops: integer, cdone: Channel<b
     cdone.send(true)
 }
 
-//x:linkname test_mutex sync.TestMutex
 export function test_mutex(mutable t: &testing::T) {
     {
         let n = runtime::set_mutex_profile_fraction(1)
@@ -128,36 +122,35 @@ export function test_mutex(mutable t: &testing::T) {
     }
 }
 
-//x:linkname misuse_tests sync.misuseTests
 let misuse_tests: [struct { name: string, f: () -> unit }] = [struct { name: string, f: () -> unit } { name: "Mutex.Unlock", f: function() {
-    let mutable mu: Mutex = sync::Mutex {}
+    let mutable mu: Mutex = sync_pkg::Mutex {}
     mu.unlock()
 } }, struct { name: string, f: () -> unit } { name: "Mutex.Unlock2", f: function() {
-    let mutable mu: Mutex = sync::Mutex {}
+    let mutable mu: Mutex = sync_pkg::Mutex {}
     mu.lock()
     mu.unlock()
     mu.unlock()
 } }, struct { name: string, f: () -> unit } { name: "RWMutex.Unlock", f: function() {
-    let mutable mu: RWMutex = sync::RWMutex {}
+    let mutable mu: RWMutex = sync_pkg::RWMutex {}
     mu.unlock()
 } }, struct { name: string, f: () -> unit } { name: "RWMutex.Unlock2", f: function() {
-    let mutable mu: RWMutex = sync::RWMutex {}
+    let mutable mu: RWMutex = sync_pkg::RWMutex {}
     mu.r_lock()
     mu.unlock()
 } }, struct { name: string, f: () -> unit } { name: "RWMutex.Unlock3", f: function() {
-    let mutable mu: RWMutex = sync::RWMutex {}
+    let mutable mu: RWMutex = sync_pkg::RWMutex {}
     mu.lock()
     mu.unlock()
     mu.unlock()
 } }, struct { name: string, f: () -> unit } { name: "RWMutex.RUnlock", f: function() {
-    let mutable mu: RWMutex = sync::RWMutex {}
+    let mutable mu: RWMutex = sync_pkg::RWMutex {}
     mu.r_unlock()
 } }, struct { name: string, f: () -> unit } { name: "RWMutex.RUnlock2", f: function() {
-    let mutable mu: RWMutex = sync::RWMutex {}
+    let mutable mu: RWMutex = sync_pkg::RWMutex {}
     mu.lock()
     mu.r_unlock()
 } }, struct { name: string, f: () -> unit } { name: "RWMutex.RUnlock3", f: function() {
-    let mutable mu: RWMutex = sync::RWMutex {}
+    let mutable mu: RWMutex = sync_pkg::RWMutex {}
     mu.r_lock()
     mu.r_unlock()
     mu.r_unlock()
@@ -182,7 +175,6 @@ function init() {
     }
 }
 
-//x:linkname test_mutex_misuse sync.TestMutexMisuse
 export function test_mutex_misuse(mutable t: &testing::T) {
     for test in misuse_tests {
         let (out, err) = exec::command(testenv::executable(t), "TESTMISUSE", test.name).combined_output()
@@ -192,9 +184,8 @@ export function test_mutex_misuse(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_mutex_fairness sync.TestMutexFairness
 export function test_mutex_fairness(mutable t: &testing::T) {
-    let mutable mu: Mutex = sync::Mutex {}
+    let mutable mu: Mutex = sync_pkg::Mutex {}
     let stop = Channel<boolean>::new()
     defer stop.close()
     concurrently { function() {
@@ -233,14 +224,9 @@ export function test_mutex_fairness(mutable t: &testing::T) {
     }
 }
 
-//x:linkname benchmark_mutex_uncontended sync.BenchmarkMutexUncontended
 export function benchmark_mutex_uncontended(mutable b: &testing::B) {
-    struct PaddedMutex {
-        export mutex: Mutex,
-        pad: [uint8; 128],
-    }
     b.run_parallel(function(mutable pb: &testing::PB) {
-        let mutable mu = PaddedMutex {}
+        let mutable mu = PaddedMutex_mutex_test_0 {}
         while pb.next() {
             mu.mutex.lock()
             mu.mutex.unlock()
@@ -248,9 +234,8 @@ export function benchmark_mutex_uncontended(mutable b: &testing::B) {
     })
 }
 
-//x:linkname benchmark_mutex_inner sync.benchmarkMutex
 function benchmark_mutex_inner(mutable b: &testing::B, slack: boolean, work: boolean) {
-    let mutable mu: Mutex = sync::Mutex {}
+    let mutable mu: Mutex = sync_pkg::Mutex {}
     if slack {
         b.set_parallelism(10)
     }
@@ -274,29 +259,24 @@ function benchmark_mutex_inner(mutable b: &testing::B, slack: boolean, work: boo
     })
 }
 
-//x:linkname benchmark_mutex sync.BenchmarkMutex
 export function benchmark_mutex(b: &testing::B) {
     benchmark_mutex_inner(b, false, false)
 }
 
-//x:linkname benchmark_mutex_slack sync.BenchmarkMutexSlack
 export function benchmark_mutex_slack(b: &testing::B) {
     benchmark_mutex_inner(b, true, false)
 }
 
-//x:linkname benchmark_mutex_work sync.BenchmarkMutexWork
 export function benchmark_mutex_work(b: &testing::B) {
     benchmark_mutex_inner(b, false, true)
 }
 
-//x:linkname benchmark_mutex_work_slack sync.BenchmarkMutexWorkSlack
 export function benchmark_mutex_work_slack(b: &testing::B) {
     benchmark_mutex_inner(b, true, true)
 }
 
-//x:linkname benchmark_mutex_no_spin sync.BenchmarkMutexNoSpin
 export function benchmark_mutex_no_spin(mutable b: &testing::B) {
-    let mutable m: Mutex = sync::Mutex {}
+    let mutable m: Mutex = sync_pkg::Mutex {}
     let mutable acc0: uint64 = 0
     let mutable acc1: uint64 = 0
     b.set_parallelism(4)
@@ -330,9 +310,8 @@ export function benchmark_mutex_no_spin(mutable b: &testing::B) {
     })
 }
 
-//x:linkname benchmark_mutex_spin sync.BenchmarkMutexSpin
 export function benchmark_mutex_spin(mutable b: &testing::B) {
-    let mutable m: Mutex = sync::Mutex {}
+    let mutable m: Mutex = sync_pkg::Mutex {}
     let mutable acc0: uint64 = 0
     let mutable acc1: uint64 = 0
     b.run_parallel(function(mutable pb: &testing::PB) {
@@ -355,4 +334,21 @@ export function benchmark_mutex_spin(mutable b: &testing::B) {
             }
         }
     })
+}
+
+struct PaddedMutex_mutex_test_0 {
+    export mutex: Mutex,
+    pad: [uint8; 128],
+}
+
+export function (self_recv: &PaddedMutex_mutex_test_0).lock() {
+    self_recv.mutex.lock()
+}
+
+export function (self_recv: &PaddedMutex_mutex_test_0).try_lock() -> boolean {
+    return self_recv.mutex.try_lock()
+}
+
+export function (self_recv: &PaddedMutex_mutex_test_0).unlock() {
+    self_recv.mutex.unlock()
 }

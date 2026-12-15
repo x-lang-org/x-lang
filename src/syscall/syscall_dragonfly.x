@@ -66,8 +66,8 @@ function nametomib(name: string) -> ([C_int], Error) {
     let mutable buf: [C_int; CTL_MAXNAME + 2] = ([C_int; 14])::zero()
     let mutable n = (CTL_MAXNAME as uintptr) * SIZ
     let p = (&buf[0]) as unsafe::Pointer as &byte
-    let mutable bytes: [byte] = nil
-    (bytes, err) = byte_slice_from_string(name)
+    let (mutable bytes, _re_0_1) = byte_slice_from_string(name)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
@@ -105,9 +105,8 @@ export function pipe(mutable p: [integer]) -> Error {
     if p.length() != 2 {
         return EINVAL
     }
-    let mutable r: integer = 0
-    let mutable w: integer = 0
-    (r, w, err) = pipe_inner()
+    let (r, w, _re_1_2) = pipe_inner()
+    err = _re_1_2
     if err == nil {
         (p[0], p[1]) = (r, w)
     }
@@ -121,9 +120,8 @@ export function pipe2(mutable p: [integer], flags: integer) -> Error {
         return EINVAL
     }
     let mutable pp: [C_int; 2] = ([C_int; 2])::zero()
-    let mutable r: integer = 0
-    let mutable w: integer = 0
-    (r, w, err) = pipe2_inner(&pp, flags)
+    let (r, w, _re_2_2) = pipe2_inner(&pp, flags)
+    err = _re_2_2
     if err == nil {
         (p[0], p[1]) = (r, w)
     }

@@ -12,7 +12,7 @@ import unsafe
 // which prevents us from allocating more stack.
 //x:nosplit
 function sys_alloc_os(n: uintptr, _: string) -> unsafe::Pointer {
-    let (v, err) = mmap(nil, n, PROT_READ | PROT_WRITE, MAP_ANON | MAP_PRIVATE, -1, 0)
+    let (v, err) = mmap_inner(nil, n, PROT_READ | PROT_WRITE, MAP_ANON_inner | MAP_PRIVATE_inner, -1, 0)
     if err != 0 {
         return nil
     }
@@ -46,29 +46,29 @@ function sys_huge_page_collapse_os(v: unsafe::Pointer, n: uintptr) {
 // which prevents us from allocating more stack.
 //x:nosplit
 function sys_free_os(v: unsafe::Pointer, n: uintptr) {
-    munmap(v, n)
+    munmap_inner(v, n)
 }
 
 //x:linkname sys_fault_os runtime.sysFaultOS
 function sys_fault_os(v: unsafe::Pointer, n: uintptr) {
-    mmap(v, n, PROT_NONE, MAP_ANON | MAP_PRIVATE | MAP_FIXED, -1, 0)
+    mmap_inner(v, n, PROT_NONE, MAP_ANON_inner | MAP_PRIVATE_inner | MAP_FIXED_inner, -1, 0)
 }
 
 //x:linkname sys_reserve_os runtime.sysReserveOS
 function sys_reserve_os(v: unsafe::Pointer, n: uintptr, _: string) -> unsafe::Pointer {
-    let (p, err) = mmap(v, n, PROT_NONE, MAP_ANON | MAP_PRIVATE, -1, 0)
+    let (p, err) = mmap_inner(v, n, PROT_NONE, MAP_ANON_inner | MAP_PRIVATE_inner, -1, 0)
     if err != 0 {
         return nil
     }
     return p
 }
 
-const ENOMEM = 12
+const ENOMEM_inner = 12
 
 //x:linkname sys_map_os runtime.sysMapOS
 function sys_map_os(v: unsafe::Pointer, n: uintptr, _: string) {
-    let (p, err) = mmap(v, n, PROT_READ | PROT_WRITE, MAP_ANON | MAP_FIXED | MAP_PRIVATE, -1, 0)
-    if err == ENOMEM {
+    let (p, err) = mmap_inner(v, n, PROT_READ | PROT_WRITE, MAP_ANON_inner | MAP_FIXED_inner | MAP_PRIVATE_inner, -1, 0)
+    if err == ENOMEM_inner {
         throw("runtime: out of memory")
     }
     if p != v or err != 0 {

@@ -18,9 +18,7 @@ import regexp
 import runtime
 import strings
 import testing
-import unsafe as _
 
-//x:linkname test_atomic_alignment runtime.TestAtomicAlignment
 // Check that 64-bit fields on which we apply atomic operations
 // are aligned to 8 bytes. This can be a problem on 32-bit systems.
 export function test_atomic_alignment(mutable t: &testing::T) {
@@ -55,8 +53,8 @@ export function test_atomic_alignment(mutable t: &testing::T) {
         }
     }
     let fset = token::new_file_set()
-    let mutable m: {string: &ast::Package} = nil
-    (m, err) = parser::parse_dir(fset, ".", nil, 0)
+    let (m, _re_0_1) = parser::parse_dir(fset, ".", nil, 0)
+    err = _re_0_1
     if err != nil {
         t.fatalf("parsing runtime failed: %v", err)
     }
@@ -94,13 +92,13 @@ export function (mutable v: &Visitor).visit(n: ast::Node) -> ast::Visitor {
     if not ok {
         return v
     }
-    let mutable f: &ast::SelectorExpr = nil
-    (f, ok) = try_as<&ast::SelectorExpr>(c.fun)
+    let (f, _re_1_1) = try_as<&ast::SelectorExpr>(c.fun)
+    ok = _re_1_1
     if not ok {
         return v
     }
-    let mutable p: &ast::Ident = nil
-    (p, ok) = try_as<&ast::Ident>(f.x)
+    let (p, _re_2_1) = try_as<&ast::Ident>(f.x)
+    ok = _re_2_1
     if not ok {
         return v
     }
@@ -172,7 +170,6 @@ function (v: &Visitor).print(n: ast::Node) -> string {
     return b.string()
 }
 
-//x:linkname buildable_files runtime.buildableFiles
 // buildable_files returns the list of files in the given directory
 // that are actually used for the build, given GOOS/GOARCH restrictions.
 function buildable_files(mutable t: &testing::T, dir: string) -> [string] {

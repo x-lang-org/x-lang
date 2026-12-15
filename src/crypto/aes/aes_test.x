@@ -78,7 +78,7 @@ export function test_aes_block(t: &testing::T) {
 }
 
 function test_aes_block_inner(mutable t: &testing::T) {
-    for keylen in [128, 192, 256] {
+    for keylen in (([integer]) { 128, 192, 256 }) {
         t.run(fmt::sprintf("AES-%d", keylen), function(t: &testing::T) {
             cryptotest::test_block(t, keylen / 8, new_cipher)
         })

@@ -17,8 +17,8 @@ function archauxv(tag: uintptr, val: uintptr) {
 }
 
 //x:nosplit
-function cputicks() -> int64 {
-    return nanotime()
+function cputicks_inner() -> int64 {
+    return nanotime_inner()
 }
 
 const SS_DISABLE = 2

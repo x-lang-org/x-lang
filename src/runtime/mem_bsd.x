@@ -13,7 +13,7 @@ import unsafe
 // which prevents us from allocating more stack.
 //x:nosplit
 function sys_alloc_os(n: uintptr, _: string) -> unsafe::Pointer {
-    let (v, err) = mmap(nil, n, PROT_READ | PROT_WRITE, MAP_ANON | MAP_PRIVATE, -1, 0)
+    let (v, err) = mmap_inner(nil, n, PROT_READ | PROT_WRITE, MAP_ANON_inner | MAP_PRIVATE_inner, -1, 0)
     if err != 0 {
         return nil
     }
@@ -50,12 +50,12 @@ function sys_huge_page_collapse_os(v: unsafe::Pointer, n: uintptr) {
 // which prevents us from allocating more stack.
 //x:nosplit
 function sys_free_os(v: unsafe::Pointer, n: uintptr) {
-    munmap(v, n)
+    munmap_inner(v, n)
 }
 
 //x:linkname sys_fault_os runtime.sysFaultOS
 function sys_fault_os(v: unsafe::Pointer, n: uintptr) {
-    mmap(v, n, PROT_NONE, MAP_ANON | MAP_PRIVATE | MAP_FIXED, -1, 0)
+    mmap_inner(v, n, PROT_NONE, MAP_ANON_inner | MAP_PRIVATE_inner | MAP_FIXED_inner, -1, 0)
 }
 
 // Indicates not to reserve swap space for the mapping.
@@ -63,11 +63,11 @@ const SUNOS_MAP_NORESERVE = 0x40
 
 //x:linkname sys_reserve_os runtime.sysReserveOS
 function sys_reserve_os(v: unsafe::Pointer, n: uintptr, _: string) -> unsafe::Pointer {
-    let mutable flags = (MAP_ANON | MAP_PRIVATE) as int32
+    let mutable flags = (MAP_ANON_inner | MAP_PRIVATE_inner) as int32
     if GOOS == "solaris" or GOOS == "illumos" {
         flags |= SUNOS_MAP_NORESERVE
     }
-    let (p, err) = mmap(v, n, PROT_NONE, flags, -1, 0)
+    let (p, err) = mmap_inner(v, n, PROT_NONE, flags, -1, 0)
     if err != 0 {
         return nil
     }
@@ -76,12 +76,12 @@ function sys_reserve_os(v: unsafe::Pointer, n: uintptr, _: string) -> unsafe::Po
 
 const SUNOS_EAGAIN = 11
 
-const ENOMEM = 12
+const ENOMEM_inner = 12
 
 //x:linkname sys_map_os runtime.sysMapOS
 function sys_map_os(v: unsafe::Pointer, n: uintptr, _: string) {
-    let (p, err) = mmap(v, n, PROT_READ | PROT_WRITE, MAP_ANON | MAP_FIXED | MAP_PRIVATE, -1, 0)
-    if err == ENOMEM or ((GOOS == "solaris" or GOOS == "illumos") and err == SUNOS_EAGAIN) {
+    let (p, err) = mmap_inner(v, n, PROT_READ | PROT_WRITE, MAP_ANON_inner | MAP_FIXED_inner | MAP_PRIVATE_inner, -1, 0)
+    if err == ENOMEM_inner or ((GOOS == "solaris" or GOOS == "illumos") and err == SUNOS_EAGAIN) {
         throw("runtime: out of memory")
     }
     if p != v or err != 0 {

@@ -13,6 +13,7 @@ import regexp
 import strings
 import testing
 import go.types as .
+import go.types as types_pkg
 
 // test_scope_lookup_parent ensures that (*Scope).LookupParent returns
 // the correct result at various positions with the source.
@@ -20,7 +21,7 @@ export function test_scope_lookup_parent(mutable t: &testing::T) {
     let mutable fset = token::new_file_set()
     let mutable imports = TestImporter::new()
     let mutable conf = Config { importer: imports }
-    let mutable info: Info = types::Info {}
+    let mutable info: Info = types_pkg::Info {}
     let make_pkg = function(path: string, files: [&ast::File]...) {
         let mutable err: Error = nil
         (imports[path], err) = conf.check(path, fset, files, &info)

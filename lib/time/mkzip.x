@@ -27,7 +27,6 @@ import log
 import os
 import path.filepath
 import strings
-import io
 
 function usage() {
     fmt::fprintf(os::stderr, "usage: go run mkzip.go zoneinfo.zip\n")
@@ -50,8 +49,8 @@ function main() {
         if d.is_dir() {
             return nil
         }
-        let mutable data: [byte] = nil
-        (data, err) = os::read_file(path)
+        let (data, _re_0_1) = os::read_file(path)
+        err = _re_0_1
         if err != nil {
             log::fatal(err)
         }
@@ -59,14 +58,14 @@ function main() {
             log::fatalf("unexpected file during walk: %s", path)
         }
         let name = filepath::to_slash(path)
-        let mutable w: io::Writer = nil
-        (w, err) = zw.create_raw(&zip::FileHeader {
+        let (w, _re_1_1) = zw.create_raw(&zip::FileHeader {
             name: name,
             method: zip::STORE,
             compressed_size64: data.length() as uint64,
             uncompressed_size64: data.length() as uint64,
             crc32: crc32::checksum_ieee(data),
         })
+        err = _re_1_1
         if err != nil {
             log::fatal(err)
         }

@@ -325,8 +325,8 @@ export function (mutable tw: &Writer).add_fs(fsys: fs::FS) -> Error {
         if name == "." {
             return nil
         }
-        let mutable info: fs::FileInfo = nil
-        (info, err) = d.info()
+        let (info, _re_0_1) = d.info()
+        err = _re_0_1
         if err != nil {
             return err
         }
@@ -343,8 +343,8 @@ export function (mutable tw: &Writer).add_fs(fsys: fs::FS) -> Error {
                 return errors::new("tar: cannot add non-regular file")
             }
         }
-        let mutable h: &Header = nil
-        (h, err) = file_info_header(info, link_target)
+        let (mutable h, _re_1_1) = file_info_header(info, link_target)
+        err = _re_1_1
         if err != nil {
             return err
         }
@@ -361,8 +361,8 @@ export function (mutable tw: &Writer).add_fs(fsys: fs::FS) -> Error {
         if not d.type().is_regular() {
             return nil
         }
-        let mutable f: fs::File = nil
-        (f, err) = fsys.open(name)
+        let (f, _re_2_1) = fsys.open(name)
+        err = _re_2_1
         if err != nil {
             return err
         }
@@ -481,7 +481,7 @@ export function (mutable fw: &RegFileWriter).write(mutable b: [byte]) -> (intege
 }
 
 export function (fw: &RegFileWriter).read_from(r: io::Reader) -> (int64, Error) {
-    return io::copy(Anon_writer_0 { writer: fw }, r)
+    return io::copy(Anon_writer_3 { writer: fw }, r)
 }
 
 // RegFileWriter.logical_remaining implements fileState.logicalRemaining.
@@ -560,7 +560,7 @@ export function (mutable sw: &SparseFileWriter).read_from(r: io::Reader) -> (int
         }
     }
     if not ok {
-        return io::copy(Anon_writer_1 { writer: sw }, r)
+        return io::copy(Anon_writer_4 { writer: sw }, r)
     }
     let mutable read_last_byte: boolean = false
     let pos0 = sw.pos
@@ -644,18 +644,18 @@ function ensure_eof(r: io::Reader) -> Error {
     }
 }
 
-struct Anon_writer_0 {
+struct Anon_writer_3 {
     export writer: io::Writer,
 }
 
-export function (self_recv: Anon_writer_0).write(p: [byte]) -> (integer, Error) {
+export function (self_recv: Anon_writer_3).write(p: [byte]) -> (integer, Error) {
     return self_recv.writer.write(p)
 }
 
-struct Anon_writer_1 {
+struct Anon_writer_4 {
     export writer: io::Writer,
 }
 
-export function (self_recv: Anon_writer_1).write(p: [byte]) -> (integer, Error) {
+export function (self_recv: Anon_writer_4).write(p: [byte]) -> (integer, Error) {
     return self_recv.writer.write(p)
 }

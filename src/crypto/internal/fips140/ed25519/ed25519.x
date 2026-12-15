@@ -244,8 +244,8 @@ function sign_with_dom(signature: [byte], mutable priv: &PrivateKey, message: [b
     kh.write(message)
     let mutable hram_digest = ([byte])::with_capacity(SHA512_SIZE)
     hram_digest = kh.sum(hram_digest)
-    let mutable k: &edwards25519::Scalar = nil
-    (k, err) = edwards25519::new_scalar().set_uniform_bytes(hram_digest)
+    let (k, _re_0_1) = edwards25519::new_scalar().set_uniform_bytes(hram_digest)
+    err = _re_0_1
     if err != nil {
         panic("ed25519: internal error: setting scalar failed")
     }
@@ -320,8 +320,8 @@ function verify_with_dom(mutable pub: &PublicKey, message: [byte], sig: [byte], 
     if err != nil {
         panic("ed25519: internal error: setting scalar failed")
     }
-    let mutable s: &edwards25519::Scalar = nil
-    (s, err) = edwards25519::new_scalar().set_canonical_bytes(sig[32..])
+    let (s, _re_1_1) = edwards25519::new_scalar().set_canonical_bytes(sig[32..])
+    err = _re_1_1
     if err != nil {
         return errors::new("ed25519: invalid signature")
     }

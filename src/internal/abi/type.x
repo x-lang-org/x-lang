@@ -214,7 +214,7 @@ export struct UncommonType {
     export mcount: uint16,
     export xcount: uint16,
     export moff: uint32,
-    _uint32: uint32,
+    _: uint32,
 }
 
 export function (t: &UncommonType).methods() -> [Method] {
@@ -597,60 +597,28 @@ export function (mutable t: &Type).uncommon() -> &UncommonType {
             return &(t as unsafe::Pointer as &StructTypeUncommon).u
         }
         POINTER => {
-            struct U {
-                export ptr_type: PtrType,
-                u: UncommonType,
-            }
-            return &(t as unsafe::Pointer as &U).u
+            return &(t as unsafe::Pointer as &U_type_0).u
         }
         FUNC => {
-            struct U {
-                export func_type: FuncType,
-                u: UncommonType,
-            }
-            return &(t as unsafe::Pointer as &U).u
+            return &(t as unsafe::Pointer as &U_type_1).u
         }
         SLICE => {
-            struct U {
-                export slice_type: SliceType,
-                u: UncommonType,
-            }
-            return &(t as unsafe::Pointer as &U).u
+            return &(t as unsafe::Pointer as &U_type_2).u
         }
         ARRAY => {
-            struct U {
-                export array_type: ArrayType,
-                u: UncommonType,
-            }
-            return &(t as unsafe::Pointer as &U).u
+            return &(t as unsafe::Pointer as &U_type_3).u
         }
         CHAN => {
-            struct U {
-                export chan_type: ChanType,
-                u: UncommonType,
-            }
-            return &(t as unsafe::Pointer as &U).u
+            return &(t as unsafe::Pointer as &U_type_4).u
         }
         MAP => {
-            struct U {
-                export map_type: MapType,
-                u: UncommonType,
-            }
-            return &(t as unsafe::Pointer as &U).u
+            return &(t as unsafe::Pointer as &U_type_5).u
         }
         INTERFACE => {
-            struct U {
-                export interface_type: InterfaceType,
-                u: UncommonType,
-            }
-            return &(t as unsafe::Pointer as &U).u
+            return &(t as unsafe::Pointer as &U_type_6).u
         }
         _ => {
-            struct U {
-                export type: Type,
-                u: UncommonType,
-            }
-            return &(t as unsafe::Pointer as &U).u
+            return &(t as unsafe::Pointer as &U_type_7).u
         }
     }
 }
@@ -1636,3 +1604,863 @@ export const TRACE_ARGS_SPECIAL = 0xf0
 // This tradeoff sounds reasonable, and 16 was the cutoff back when
 // we used GC programs, but this has not been benchmarked.
 export const MAX_PTRMASK_BYTES = 16
+
+struct U_type_0 {
+    export ptr_type: PtrType,
+    u: UncommonType,
+}
+
+export function (self_recv: &U_type_0).align() -> integer {
+    return self_recv.ptr_type.type.align()
+}
+
+export function (self_recv: &U_type_0).array_type() -> &ArrayType {
+    return self_recv.ptr_type.type.array_type()
+}
+
+export function (self_recv: &U_type_0).chan_dir() -> ChanDir {
+    return self_recv.ptr_type.type.chan_dir()
+}
+
+export function (self_recv: &U_type_0).chan_type() -> &ChanType {
+    return self_recv.ptr_type.type.chan_type()
+}
+
+export function (self_recv: &U_type_0).common() -> &Type {
+    return self_recv.ptr_type.type.common()
+}
+
+export function (self_recv: &U_type_0).descriptor_size() -> integer {
+    return self_recv.ptr_type.type.descriptor_size()
+}
+
+export function (self_recv: &U_type_0).exported_methods() -> [Method] {
+    return self_recv.ptr_type.type.exported_methods()
+}
+
+export function (self_recv: &U_type_0).field_align() -> integer {
+    return self_recv.ptr_type.type.field_align()
+}
+
+export function (self_recv: &U_type_0).func_type() -> &FuncType {
+    return self_recv.ptr_type.type.func_type()
+}
+
+export function (self_recv: &U_type_0).gc_slice(begin: uintptr, end: uintptr) -> [byte] {
+    return self_recv.ptr_type.type.gc_slice(begin, end)
+}
+
+export function (self_recv: &U_type_0).has_name() -> boolean {
+    return self_recv.ptr_type.type.has_name()
+}
+
+export function (self_recv: &U_type_0).interface_type() -> &InterfaceType {
+    return self_recv.ptr_type.type.interface_type()
+}
+
+export function (self_recv: &U_type_0).is_direct_iface() -> boolean {
+    return self_recv.ptr_type.type.is_direct_iface()
+}
+
+export function (self_recv: &U_type_0).key() -> &Type {
+    return self_recv.ptr_type.type.key()
+}
+
+export function (self_recv: &U_type_0).kind() -> Kind {
+    return self_recv.ptr_type.type.kind()
+}
+
+export function (self_recv: &U_type_0).len() -> integer {
+    return self_recv.ptr_type.type.len()
+}
+
+export function (self_recv: &U_type_0).map_type() -> &MapType {
+    return self_recv.ptr_type.type.map_type()
+}
+
+export function (self_recv: &U_type_0).num_method() -> integer {
+    return self_recv.ptr_type.type.num_method()
+}
+
+export function (self_recv: &U_type_0).pointer_type() -> &PtrType {
+    return self_recv.ptr_type.type.pointer_type()
+}
+
+export function (self_recv: &U_type_0).pointers() -> boolean {
+    return self_recv.ptr_type.type.pointers()
+}
+
+export function (self_recv: &U_type_0).size() -> uintptr {
+    return self_recv.ptr_type.type.size()
+}
+
+export function (self_recv: &U_type_0).slice_type() -> &SliceType {
+    return self_recv.ptr_type.type.slice_type()
+}
+
+export function (self_recv: &U_type_0).struct_type() -> &StructType {
+    return self_recv.ptr_type.type.struct_type()
+}
+
+export function (self_recv: &U_type_0).uncommon() -> &UncommonType {
+    return self_recv.ptr_type.type.uncommon()
+}
+
+function (self_recv: &U_type_0).descriptor_sizes() -> (integer, integer) {
+    return self_recv.ptr_type.descriptor_sizes()
+}
+
+struct U_type_1 {
+    export func_type: FuncType,
+    u: UncommonType,
+}
+
+export function (self_recv: &U_type_1).align() -> integer {
+    return self_recv.func_type.type.align()
+}
+
+export function (self_recv: &U_type_1).array_type() -> &ArrayType {
+    return self_recv.func_type.type.array_type()
+}
+
+export function (self_recv: &U_type_1).chan_dir() -> ChanDir {
+    return self_recv.func_type.type.chan_dir()
+}
+
+export function (self_recv: &U_type_1).chan_type() -> &ChanType {
+    return self_recv.func_type.type.chan_type()
+}
+
+export function (self_recv: &U_type_1).common() -> &Type {
+    return self_recv.func_type.type.common()
+}
+
+export function (self_recv: &U_type_1).descriptor_size() -> integer {
+    return self_recv.func_type.type.descriptor_size()
+}
+
+export function (self_recv: &U_type_1).elem() -> &Type {
+    return self_recv.func_type.type.elem()
+}
+
+export function (self_recv: &U_type_1).exported_methods() -> [Method] {
+    return self_recv.func_type.type.exported_methods()
+}
+
+export function (self_recv: &U_type_1).field_align() -> integer {
+    return self_recv.func_type.type.field_align()
+}
+
+export function (self_recv: &U_type_1).gc_slice(begin: uintptr, end: uintptr) -> [byte] {
+    return self_recv.func_type.type.gc_slice(begin, end)
+}
+
+export function (self_recv: &U_type_1).has_name() -> boolean {
+    return self_recv.func_type.type.has_name()
+}
+
+export function (self_recv: &U_type_1).in(i: integer) -> &Type {
+    return self_recv.func_type.in(i)
+}
+
+export function (self_recv: &U_type_1).in_slice() -> [&Type] {
+    return self_recv.func_type.in_slice()
+}
+
+export function (self_recv: &U_type_1).interface_type() -> &InterfaceType {
+    return self_recv.func_type.type.interface_type()
+}
+
+export function (self_recv: &U_type_1).is_direct_iface() -> boolean {
+    return self_recv.func_type.type.is_direct_iface()
+}
+
+export function (self_recv: &U_type_1).is_variadic() -> boolean {
+    return self_recv.func_type.is_variadic()
+}
+
+export function (self_recv: &U_type_1).key() -> &Type {
+    return self_recv.func_type.type.key()
+}
+
+export function (self_recv: &U_type_1).kind() -> Kind {
+    return self_recv.func_type.type.kind()
+}
+
+export function (self_recv: &U_type_1).len() -> integer {
+    return self_recv.func_type.type.len()
+}
+
+export function (self_recv: &U_type_1).map_type() -> &MapType {
+    return self_recv.func_type.type.map_type()
+}
+
+export function (self_recv: &U_type_1).num_in() -> integer {
+    return self_recv.func_type.num_in()
+}
+
+export function (self_recv: &U_type_1).num_method() -> integer {
+    return self_recv.func_type.type.num_method()
+}
+
+export function (self_recv: &U_type_1).num_out() -> integer {
+    return self_recv.func_type.num_out()
+}
+
+export function (self_recv: &U_type_1).out(i: integer) -> &Type {
+    return self_recv.func_type.out(i)
+}
+
+export function (self_recv: &U_type_1).out_slice() -> [&Type] {
+    return self_recv.func_type.out_slice()
+}
+
+export function (self_recv: &U_type_1).pointer_type() -> &PtrType {
+    return self_recv.func_type.type.pointer_type()
+}
+
+export function (self_recv: &U_type_1).pointers() -> boolean {
+    return self_recv.func_type.type.pointers()
+}
+
+export function (self_recv: &U_type_1).size() -> uintptr {
+    return self_recv.func_type.type.size()
+}
+
+export function (self_recv: &U_type_1).slice_type() -> &SliceType {
+    return self_recv.func_type.type.slice_type()
+}
+
+export function (self_recv: &U_type_1).struct_type() -> &StructType {
+    return self_recv.func_type.type.struct_type()
+}
+
+export function (self_recv: &U_type_1).uncommon() -> &UncommonType {
+    return self_recv.func_type.type.uncommon()
+}
+
+function (self_recv: &U_type_1).descriptor_sizes() -> (integer, integer) {
+    return self_recv.func_type.descriptor_sizes()
+}
+
+struct U_type_2 {
+    export slice_type: SliceType,
+    u: UncommonType,
+}
+
+export function (self_recv: &U_type_2).align() -> integer {
+    return self_recv.slice_type.type.align()
+}
+
+export function (self_recv: &U_type_2).array_type() -> &ArrayType {
+    return self_recv.slice_type.type.array_type()
+}
+
+export function (self_recv: &U_type_2).chan_dir() -> ChanDir {
+    return self_recv.slice_type.type.chan_dir()
+}
+
+export function (self_recv: &U_type_2).chan_type() -> &ChanType {
+    return self_recv.slice_type.type.chan_type()
+}
+
+export function (self_recv: &U_type_2).common() -> &Type {
+    return self_recv.slice_type.type.common()
+}
+
+export function (self_recv: &U_type_2).descriptor_size() -> integer {
+    return self_recv.slice_type.type.descriptor_size()
+}
+
+export function (self_recv: &U_type_2).exported_methods() -> [Method] {
+    return self_recv.slice_type.type.exported_methods()
+}
+
+export function (self_recv: &U_type_2).field_align() -> integer {
+    return self_recv.slice_type.type.field_align()
+}
+
+export function (self_recv: &U_type_2).func_type() -> &FuncType {
+    return self_recv.slice_type.type.func_type()
+}
+
+export function (self_recv: &U_type_2).gc_slice(begin: uintptr, end: uintptr) -> [byte] {
+    return self_recv.slice_type.type.gc_slice(begin, end)
+}
+
+export function (self_recv: &U_type_2).has_name() -> boolean {
+    return self_recv.slice_type.type.has_name()
+}
+
+export function (self_recv: &U_type_2).interface_type() -> &InterfaceType {
+    return self_recv.slice_type.type.interface_type()
+}
+
+export function (self_recv: &U_type_2).is_direct_iface() -> boolean {
+    return self_recv.slice_type.type.is_direct_iface()
+}
+
+export function (self_recv: &U_type_2).key() -> &Type {
+    return self_recv.slice_type.type.key()
+}
+
+export function (self_recv: &U_type_2).kind() -> Kind {
+    return self_recv.slice_type.type.kind()
+}
+
+export function (self_recv: &U_type_2).len() -> integer {
+    return self_recv.slice_type.type.len()
+}
+
+export function (self_recv: &U_type_2).map_type() -> &MapType {
+    return self_recv.slice_type.type.map_type()
+}
+
+export function (self_recv: &U_type_2).num_method() -> integer {
+    return self_recv.slice_type.type.num_method()
+}
+
+export function (self_recv: &U_type_2).pointer_type() -> &PtrType {
+    return self_recv.slice_type.type.pointer_type()
+}
+
+export function (self_recv: &U_type_2).pointers() -> boolean {
+    return self_recv.slice_type.type.pointers()
+}
+
+export function (self_recv: &U_type_2).size() -> uintptr {
+    return self_recv.slice_type.type.size()
+}
+
+export function (self_recv: &U_type_2).struct_type() -> &StructType {
+    return self_recv.slice_type.type.struct_type()
+}
+
+export function (self_recv: &U_type_2).uncommon() -> &UncommonType {
+    return self_recv.slice_type.type.uncommon()
+}
+
+function (self_recv: &U_type_2).descriptor_sizes() -> (integer, integer) {
+    return self_recv.slice_type.descriptor_sizes()
+}
+
+struct U_type_3 {
+    export array_type: ArrayType,
+    u: UncommonType,
+}
+
+export function (self_recv: &U_type_3).align() -> integer {
+    return self_recv.array_type.type.align()
+}
+
+export function (self_recv: &U_type_3).chan_dir() -> ChanDir {
+    return self_recv.array_type.type.chan_dir()
+}
+
+export function (self_recv: &U_type_3).chan_type() -> &ChanType {
+    return self_recv.array_type.type.chan_type()
+}
+
+export function (self_recv: &U_type_3).common() -> &Type {
+    return self_recv.array_type.type.common()
+}
+
+export function (self_recv: &U_type_3).descriptor_size() -> integer {
+    return self_recv.array_type.type.descriptor_size()
+}
+
+export function (self_recv: &U_type_3).exported_methods() -> [Method] {
+    return self_recv.array_type.type.exported_methods()
+}
+
+export function (self_recv: &U_type_3).field_align() -> integer {
+    return self_recv.array_type.type.field_align()
+}
+
+export function (self_recv: &U_type_3).func_type() -> &FuncType {
+    return self_recv.array_type.type.func_type()
+}
+
+export function (self_recv: &U_type_3).gc_slice(begin: uintptr, end: uintptr) -> [byte] {
+    return self_recv.array_type.type.gc_slice(begin, end)
+}
+
+export function (self_recv: &U_type_3).has_name() -> boolean {
+    return self_recv.array_type.type.has_name()
+}
+
+export function (self_recv: &U_type_3).interface_type() -> &InterfaceType {
+    return self_recv.array_type.type.interface_type()
+}
+
+export function (self_recv: &U_type_3).is_direct_iface() -> boolean {
+    return self_recv.array_type.type.is_direct_iface()
+}
+
+export function (self_recv: &U_type_3).key() -> &Type {
+    return self_recv.array_type.type.key()
+}
+
+export function (self_recv: &U_type_3).kind() -> Kind {
+    return self_recv.array_type.type.kind()
+}
+
+export function (self_recv: &U_type_3).map_type() -> &MapType {
+    return self_recv.array_type.type.map_type()
+}
+
+export function (self_recv: &U_type_3).num_method() -> integer {
+    return self_recv.array_type.type.num_method()
+}
+
+export function (self_recv: &U_type_3).pointer_type() -> &PtrType {
+    return self_recv.array_type.type.pointer_type()
+}
+
+export function (self_recv: &U_type_3).pointers() -> boolean {
+    return self_recv.array_type.type.pointers()
+}
+
+export function (self_recv: &U_type_3).size() -> uintptr {
+    return self_recv.array_type.type.size()
+}
+
+export function (self_recv: &U_type_3).slice_type() -> &SliceType {
+    return self_recv.array_type.type.slice_type()
+}
+
+export function (self_recv: &U_type_3).struct_type() -> &StructType {
+    return self_recv.array_type.type.struct_type()
+}
+
+export function (self_recv: &U_type_3).uncommon() -> &UncommonType {
+    return self_recv.array_type.type.uncommon()
+}
+
+function (self_recv: &U_type_3).descriptor_sizes() -> (integer, integer) {
+    return self_recv.array_type.descriptor_sizes()
+}
+
+struct U_type_4 {
+    export chan_type: ChanType,
+    u: UncommonType,
+}
+
+export function (self_recv: &U_type_4).align() -> integer {
+    return self_recv.chan_type.type.align()
+}
+
+export function (self_recv: &U_type_4).array_type() -> &ArrayType {
+    return self_recv.chan_type.type.array_type()
+}
+
+export function (self_recv: &U_type_4).chan_dir() -> ChanDir {
+    return self_recv.chan_type.type.chan_dir()
+}
+
+export function (self_recv: &U_type_4).common() -> &Type {
+    return self_recv.chan_type.type.common()
+}
+
+export function (self_recv: &U_type_4).descriptor_size() -> integer {
+    return self_recv.chan_type.type.descriptor_size()
+}
+
+export function (self_recv: &U_type_4).exported_methods() -> [Method] {
+    return self_recv.chan_type.type.exported_methods()
+}
+
+export function (self_recv: &U_type_4).field_align() -> integer {
+    return self_recv.chan_type.type.field_align()
+}
+
+export function (self_recv: &U_type_4).func_type() -> &FuncType {
+    return self_recv.chan_type.type.func_type()
+}
+
+export function (self_recv: &U_type_4).gc_slice(begin: uintptr, end: uintptr) -> [byte] {
+    return self_recv.chan_type.type.gc_slice(begin, end)
+}
+
+export function (self_recv: &U_type_4).has_name() -> boolean {
+    return self_recv.chan_type.type.has_name()
+}
+
+export function (self_recv: &U_type_4).interface_type() -> &InterfaceType {
+    return self_recv.chan_type.type.interface_type()
+}
+
+export function (self_recv: &U_type_4).is_direct_iface() -> boolean {
+    return self_recv.chan_type.type.is_direct_iface()
+}
+
+export function (self_recv: &U_type_4).key() -> &Type {
+    return self_recv.chan_type.type.key()
+}
+
+export function (self_recv: &U_type_4).kind() -> Kind {
+    return self_recv.chan_type.type.kind()
+}
+
+export function (self_recv: &U_type_4).len() -> integer {
+    return self_recv.chan_type.type.len()
+}
+
+export function (self_recv: &U_type_4).map_type() -> &MapType {
+    return self_recv.chan_type.type.map_type()
+}
+
+export function (self_recv: &U_type_4).num_method() -> integer {
+    return self_recv.chan_type.type.num_method()
+}
+
+export function (self_recv: &U_type_4).pointer_type() -> &PtrType {
+    return self_recv.chan_type.type.pointer_type()
+}
+
+export function (self_recv: &U_type_4).pointers() -> boolean {
+    return self_recv.chan_type.type.pointers()
+}
+
+export function (self_recv: &U_type_4).size() -> uintptr {
+    return self_recv.chan_type.type.size()
+}
+
+export function (self_recv: &U_type_4).slice_type() -> &SliceType {
+    return self_recv.chan_type.type.slice_type()
+}
+
+export function (self_recv: &U_type_4).struct_type() -> &StructType {
+    return self_recv.chan_type.type.struct_type()
+}
+
+export function (self_recv: &U_type_4).uncommon() -> &UncommonType {
+    return self_recv.chan_type.type.uncommon()
+}
+
+function (self_recv: &U_type_4).descriptor_sizes() -> (integer, integer) {
+    return self_recv.chan_type.descriptor_sizes()
+}
+
+struct U_type_5 {
+    export map_type: MapType,
+    u: UncommonType,
+}
+
+export function (self_recv: &U_type_5).align() -> integer {
+    return self_recv.map_type.type.align()
+}
+
+export function (self_recv: &U_type_5).array_type() -> &ArrayType {
+    return self_recv.map_type.type.array_type()
+}
+
+export function (self_recv: &U_type_5).chan_dir() -> ChanDir {
+    return self_recv.map_type.type.chan_dir()
+}
+
+export function (self_recv: &U_type_5).chan_type() -> &ChanType {
+    return self_recv.map_type.type.chan_type()
+}
+
+export function (self_recv: &U_type_5).common() -> &Type {
+    return self_recv.map_type.type.common()
+}
+
+export function (self_recv: &U_type_5).descriptor_size() -> integer {
+    return self_recv.map_type.type.descriptor_size()
+}
+
+export function (self_recv: &U_type_5).exported_methods() -> [Method] {
+    return self_recv.map_type.type.exported_methods()
+}
+
+export function (self_recv: &U_type_5).field_align() -> integer {
+    return self_recv.map_type.type.field_align()
+}
+
+export function (self_recv: &U_type_5).func_type() -> &FuncType {
+    return self_recv.map_type.type.func_type()
+}
+
+export function (self_recv: &U_type_5).gc_slice(begin: uintptr, end: uintptr) -> [byte] {
+    return self_recv.map_type.type.gc_slice(begin, end)
+}
+
+export function (self_recv: &U_type_5).has_name() -> boolean {
+    return self_recv.map_type.type.has_name()
+}
+
+export function (self_recv: &U_type_5).hash_might_panic() -> boolean {
+    return self_recv.map_type.hash_might_panic()
+}
+
+export function (self_recv: &U_type_5).indirect_elem() -> boolean {
+    return self_recv.map_type.indirect_elem()
+}
+
+export function (self_recv: &U_type_5).indirect_key() -> boolean {
+    return self_recv.map_type.indirect_key()
+}
+
+export function (self_recv: &U_type_5).interface_type() -> &InterfaceType {
+    return self_recv.map_type.type.interface_type()
+}
+
+export function (self_recv: &U_type_5).is_direct_iface() -> boolean {
+    return self_recv.map_type.type.is_direct_iface()
+}
+
+export function (self_recv: &U_type_5).kind() -> Kind {
+    return self_recv.map_type.type.kind()
+}
+
+export function (self_recv: &U_type_5).len() -> integer {
+    return self_recv.map_type.type.len()
+}
+
+export function (self_recv: &U_type_5).need_key_update() -> boolean {
+    return self_recv.map_type.need_key_update()
+}
+
+export function (self_recv: &U_type_5).num_method() -> integer {
+    return self_recv.map_type.type.num_method()
+}
+
+export function (self_recv: &U_type_5).pointer_type() -> &PtrType {
+    return self_recv.map_type.type.pointer_type()
+}
+
+export function (self_recv: &U_type_5).pointers() -> boolean {
+    return self_recv.map_type.type.pointers()
+}
+
+export function (self_recv: &U_type_5).size() -> uintptr {
+    return self_recv.map_type.type.size()
+}
+
+export function (self_recv: &U_type_5).slice_type() -> &SliceType {
+    return self_recv.map_type.type.slice_type()
+}
+
+export function (self_recv: &U_type_5).struct_type() -> &StructType {
+    return self_recv.map_type.type.struct_type()
+}
+
+export function (self_recv: &U_type_5).uncommon() -> &UncommonType {
+    return self_recv.map_type.type.uncommon()
+}
+
+function (self_recv: &U_type_5).descriptor_sizes() -> (integer, integer) {
+    return self_recv.map_type.descriptor_sizes()
+}
+
+struct U_type_6 {
+    export interface_type: InterfaceType,
+    u: UncommonType,
+}
+
+export function (self_recv: &U_type_6).align() -> integer {
+    return self_recv.interface_type.type.align()
+}
+
+export function (self_recv: &U_type_6).array_type() -> &ArrayType {
+    return self_recv.interface_type.type.array_type()
+}
+
+export function (self_recv: &U_type_6).chan_dir() -> ChanDir {
+    return self_recv.interface_type.type.chan_dir()
+}
+
+export function (self_recv: &U_type_6).chan_type() -> &ChanType {
+    return self_recv.interface_type.type.chan_type()
+}
+
+export function (self_recv: &U_type_6).common() -> &Type {
+    return self_recv.interface_type.type.common()
+}
+
+export function (self_recv: &U_type_6).descriptor_size() -> integer {
+    return self_recv.interface_type.type.descriptor_size()
+}
+
+export function (self_recv: &U_type_6).elem() -> &Type {
+    return self_recv.interface_type.type.elem()
+}
+
+export function (self_recv: &U_type_6).exported_methods() -> [Method] {
+    return self_recv.interface_type.type.exported_methods()
+}
+
+export function (self_recv: &U_type_6).field_align() -> integer {
+    return self_recv.interface_type.type.field_align()
+}
+
+export function (self_recv: &U_type_6).func_type() -> &FuncType {
+    return self_recv.interface_type.type.func_type()
+}
+
+export function (self_recv: &U_type_6).gc_slice(begin: uintptr, end: uintptr) -> [byte] {
+    return self_recv.interface_type.type.gc_slice(begin, end)
+}
+
+export function (self_recv: &U_type_6).has_name() -> boolean {
+    return self_recv.interface_type.type.has_name()
+}
+
+export function (self_recv: &U_type_6).is_direct_iface() -> boolean {
+    return self_recv.interface_type.type.is_direct_iface()
+}
+
+export function (self_recv: &U_type_6).key() -> &Type {
+    return self_recv.interface_type.type.key()
+}
+
+export function (self_recv: &U_type_6).kind() -> Kind {
+    return self_recv.interface_type.type.kind()
+}
+
+export function (self_recv: &U_type_6).len() -> integer {
+    return self_recv.interface_type.type.len()
+}
+
+export function (self_recv: &U_type_6).map_type() -> &MapType {
+    return self_recv.interface_type.type.map_type()
+}
+
+export function (self_recv: &U_type_6).num_method() -> integer {
+    return self_recv.interface_type.num_method()
+}
+
+export function (self_recv: &U_type_6).pointer_type() -> &PtrType {
+    return self_recv.interface_type.type.pointer_type()
+}
+
+export function (self_recv: &U_type_6).pointers() -> boolean {
+    return self_recv.interface_type.type.pointers()
+}
+
+export function (self_recv: &U_type_6).size() -> uintptr {
+    return self_recv.interface_type.type.size()
+}
+
+export function (self_recv: &U_type_6).slice_type() -> &SliceType {
+    return self_recv.interface_type.type.slice_type()
+}
+
+export function (self_recv: &U_type_6).struct_type() -> &StructType {
+    return self_recv.interface_type.type.struct_type()
+}
+
+export function (self_recv: &U_type_6).uncommon() -> &UncommonType {
+    return self_recv.interface_type.type.uncommon()
+}
+
+function (self_recv: &U_type_6).descriptor_sizes() -> (integer, integer) {
+    return self_recv.interface_type.descriptor_sizes()
+}
+
+struct U_type_7 {
+    export type: Type,
+    u: UncommonType,
+}
+
+export function (self_recv: &U_type_7).align() -> integer {
+    return self_recv.type.align()
+}
+
+export function (self_recv: &U_type_7).array_type() -> &ArrayType {
+    return self_recv.type.array_type()
+}
+
+export function (self_recv: &U_type_7).chan_dir() -> ChanDir {
+    return self_recv.type.chan_dir()
+}
+
+export function (self_recv: &U_type_7).chan_type() -> &ChanType {
+    return self_recv.type.chan_type()
+}
+
+export function (self_recv: &U_type_7).common() -> &Type {
+    return self_recv.type.common()
+}
+
+export function (self_recv: &U_type_7).descriptor_size() -> integer {
+    return self_recv.type.descriptor_size()
+}
+
+export function (self_recv: &U_type_7).elem() -> &Type {
+    return self_recv.type.elem()
+}
+
+export function (self_recv: &U_type_7).exported_methods() -> [Method] {
+    return self_recv.type.exported_methods()
+}
+
+export function (self_recv: &U_type_7).field_align() -> integer {
+    return self_recv.type.field_align()
+}
+
+export function (self_recv: &U_type_7).func_type() -> &FuncType {
+    return self_recv.type.func_type()
+}
+
+export function (self_recv: &U_type_7).gc_slice(begin: uintptr, end: uintptr) -> [byte] {
+    return self_recv.type.gc_slice(begin, end)
+}
+
+export function (self_recv: &U_type_7).has_name() -> boolean {
+    return self_recv.type.has_name()
+}
+
+export function (self_recv: &U_type_7).interface_type() -> &InterfaceType {
+    return self_recv.type.interface_type()
+}
+
+export function (self_recv: &U_type_7).is_direct_iface() -> boolean {
+    return self_recv.type.is_direct_iface()
+}
+
+export function (self_recv: &U_type_7).key() -> &Type {
+    return self_recv.type.key()
+}
+
+export function (self_recv: &U_type_7).kind() -> Kind {
+    return self_recv.type.kind()
+}
+
+export function (self_recv: &U_type_7).len() -> integer {
+    return self_recv.type.len()
+}
+
+export function (self_recv: &U_type_7).map_type() -> &MapType {
+    return self_recv.type.map_type()
+}
+
+export function (self_recv: &U_type_7).num_method() -> integer {
+    return self_recv.type.num_method()
+}
+
+export function (self_recv: &U_type_7).pointer_type() -> &PtrType {
+    return self_recv.type.pointer_type()
+}
+
+export function (self_recv: &U_type_7).pointers() -> boolean {
+    return self_recv.type.pointers()
+}
+
+export function (self_recv: &U_type_7).size() -> uintptr {
+    return self_recv.type.size()
+}
+
+export function (self_recv: &U_type_7).slice_type() -> &SliceType {
+    return self_recv.type.slice_type()
+}
+
+export function (self_recv: &U_type_7).struct_type() -> &StructType {
+    return self_recv.type.struct_type()
+}
+
+export function (self_recv: &U_type_7).uncommon() -> &UncommonType {
+    return self_recv.type.uncommon()
+}

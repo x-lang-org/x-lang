@@ -50,7 +50,9 @@ function heap_s() -> &S {
 // for the tiny allocator
 //x:noinline
 function heap_s_tiny() -> &SecretType {
-    let s = &SecretType::zero()
+    let s = function(v: SecretType) -> &SecretType {
+        return &v
+    }(SECRET_VALUE as SecretType)
     return s
 }
 

@@ -394,8 +394,8 @@ export function update_callsite_table(callerfn: &ir::Func, mutable n: &ir::CallE
     if DEBUG_TRACE & DEBUG_TRACE_CALLS != 0 {
         fmt::fprintf(os::stderr, "=-= UpdateCallsiteTable(caller=%v, cs=%s)\n", callerfn, fmt_full_pos(n.pos()))
     }
-    let mutable oldcs: &CallSite = nil
-    (oldcs, ok) = func_inl_heur.cstab[n]
+    let (mutable oldcs, _re_0_1) = func_inl_heur.cstab[n]
+    ok = _re_0_1
     if not ok {
         return
     }
@@ -411,10 +411,10 @@ export function update_callsite_table(callerfn: &ir::Func, mutable n: &ir::CallE
     if oldcs.flags & CALL_SITE_IN_LOOP != 0 {
         loop_nest_level = 1
     }
-    let ptab = { ic: icp }
+    let ptab: {ir::Node: Pstate} = { ic: icp }
     let nf = new_name_finder(nil)
     let icstab = compute_call_site_table(callerfn, ic.body, nil, ptab, loop_nest_level, nf)
-    for cs in icstab.values() {
+    for (_, cs) in icstab {
         cs.parent = oldcs
     }
     let mutable csa = make_call_site_analyzer(nil)

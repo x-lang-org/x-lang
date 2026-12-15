@@ -23,7 +23,8 @@ function write1(fd: uintptr, p: unsafe::Pointer, n: int32) -> int32 {
 //x:noescape
 extern function wasm_write(fd: uintptr, p: unsafe::Pointer, n: int32)
 
-function usleep(usec: uint32) {
+//x:linkname usleep_inner runtime.usleep
+function usleep_inner(usec: uint32) {
 }
 
 //x:linkname get_random_data runtime.getRandomData

@@ -29,22 +29,22 @@ function fdopendir(fd: integer) -> (uintptr, Error) {
 
 let mutable libc_fdopendir_trampoline_addr: uintptr
 
-//x:linkname getdirentries golang.org/x/sys/unix.Getdirentries
+//x:linkname getdirentries cmd/vendor/golang.org/x/sys/unix.Getdirentries
 export function getdirentries(fd: integer, mutable buf: [byte], basep: &uintptr) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
-    let mutable skip: int64 = 0
-    (skip, err) = seek(fd, 0, 1)
+    let (mutable skip, _re_0_1) = seek(fd, 0, 1)
+    err = _re_0_1
     if err != nil {
         return (0, err)
     }
-    let mutable fd2: integer = 0
-    (fd2, err) = openat(fd, ".", O_RDONLY, 0)
+    let (fd2, _re_1_1) = openat(fd, ".", O_RDONLY, 0)
+    err = _re_1_1
     if err != nil {
         return (0, err)
     }
-    let mutable d: uintptr = 0
-    (d, err) = fdopendir(fd2)
+    let (d, _re_2_1) = fdopendir(fd2)
+    err = _re_2_1
     if err != nil {
         close(fd2)
         return (0, err)
@@ -130,7 +130,7 @@ function (mutable sa: &SockaddrVM).sockaddr() -> (unsafe::Pointer, Socklen, Erro
     return ((&sa.raw) as unsafe::Pointer, SIZEOF_SOCKADDR_VM, nil)
 }
 
-//x:linkname any_to_sockaddr_goos golang.org/x/sys/unix.anyToSockaddrGOOS
+//x:linkname any_to_sockaddr_goos cmd/vendor/golang.org/x/sys/unix.anyToSockaddrGOOS
 function any_to_sockaddr_goos(fd: integer, rsa: &RawSockaddrAny) -> (Sockaddr, Error) {
     when rsa.addr.family is {
         AF_SYSTEM => {
@@ -164,8 +164,8 @@ function nametomib(name: string) -> ([C_int], Error) {
     let mutable buf: [C_int; CTL_MAXNAME + 2] = ([C_int; 14])::zero()
     let mutable n = (CTL_MAXNAME as uintptr) * SIZ
     let p = (&buf[0]) as unsafe::Pointer as &byte
-    let mutable bytes: [byte] = nil
-    (bytes, err) = byte_slice_from_string(name)
+    let (mutable bytes, _re_3_1) = byte_slice_from_string(name)
+    err = _re_3_1
     if err != nil {
         return (nil, err)
     }
@@ -178,37 +178,37 @@ function nametomib(name: string) -> ([C_int], Error) {
     return (buf[0..<n / SIZ], nil)
 }
 
-//x:linkname dirent_ino golang.org/x/sys/unix.direntIno
+//x:linkname dirent_ino cmd/vendor/golang.org/x/sys/unix.direntIno
 function dirent_ino(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(Dirent {}.ino), unsafe::sizeof(Dirent {}.ino))
 }
 
-//x:linkname dirent_reclen golang.org/x/sys/unix.direntReclen
+//x:linkname dirent_reclen cmd/vendor/golang.org/x/sys/unix.direntReclen
 function dirent_reclen(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(Dirent {}.reclen), unsafe::sizeof(Dirent {}.reclen))
 }
 
-//x:linkname dirent_namlen golang.org/x/sys/unix.direntNamlen
+//x:linkname dirent_namlen cmd/vendor/golang.org/x/sys/unix.direntNamlen
 function dirent_namlen(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(Dirent {}.namlen), unsafe::sizeof(Dirent {}.namlen))
 }
 
-//x:linkname ptrace_attach golang.org/x/sys/unix.PtraceAttach
+//x:linkname ptrace_attach cmd/vendor/golang.org/x/sys/unix.PtraceAttach
 export function ptrace_attach(pid: integer) -> Error {
     return ptrace(PT_ATTACH, pid, 0, 0)
 }
 
-//x:linkname ptrace_detach golang.org/x/sys/unix.PtraceDetach
+//x:linkname ptrace_detach cmd/vendor/golang.org/x/sys/unix.PtraceDetach
 export function ptrace_detach(pid: integer) -> Error {
     return ptrace(PT_DETACH, pid, 0, 0)
 }
 
-//x:linkname ptrace_deny_attach golang.org/x/sys/unix.PtraceDenyAttach
+//x:linkname ptrace_deny_attach cmd/vendor/golang.org/x/sys/unix.PtraceDenyAttach
 export function ptrace_deny_attach() -> Error {
     return ptrace(PT_DENY_ATTACH, 0, 0, 0)
 }
 
-//x:linkname pipe golang.org/x/sys/unix.Pipe
+//x:linkname pipe cmd/vendor/golang.org/x/sys/unix.Pipe
 export function pipe(mutable p: [integer]) -> Error {
     let mutable err: Error = nil
     if p.length() != 2 {
@@ -223,7 +223,7 @@ export function pipe(mutable p: [integer]) -> Error {
     return err
 }
 
-//x:linkname getfsstat golang.org/x/sys/unix.Getfsstat
+//x:linkname getfsstat cmd/vendor/golang.org/x/sys/unix.Getfsstat
 export function getfsstat(mutable buf: [Statfs_t], flags: integer) -> (integer, Error) {
     let mutable p0: unsafe::Pointer = nil
     let mutable bufsize: uintptr = 0
@@ -234,7 +234,7 @@ export function getfsstat(mutable buf: [Statfs_t], flags: integer) -> (integer, 
     return getfsstat_inner(p0, bufsize, flags)
 }
 
-//x:linkname xattr_pointer golang.org/x/sys/unix.xattrPointer
+//x:linkname xattr_pointer cmd/vendor/golang.org/x/sys/unix.xattrPointer
 function xattr_pointer(mutable dest: [byte]) -> &byte {
     let mutable destp: &byte = nil
     if dest.length() > 0 {
@@ -243,72 +243,72 @@ function xattr_pointer(mutable dest: [byte]) -> &byte {
     return destp
 }
 
-//x:linkname getxattr golang.org/x/sys/unix.Getxattr
+//x:linkname getxattr cmd/vendor/golang.org/x/sys/unix.Getxattr
 export function getxattr(path: string, attr: string, dest: [byte]) -> (integer, Error) {
     return getxattr_inner(path, attr, xattr_pointer(dest), dest.length(), 0, 0)
 }
 
-//x:linkname lgetxattr golang.org/x/sys/unix.Lgetxattr
+//x:linkname lgetxattr cmd/vendor/golang.org/x/sys/unix.Lgetxattr
 export function lgetxattr(link: string, attr: string, dest: [byte]) -> (integer, Error) {
     return getxattr_inner(link, attr, xattr_pointer(dest), dest.length(), 0, XATTR_NOFOLLOW)
 }
 
-//x:linkname fgetxattr golang.org/x/sys/unix.Fgetxattr
+//x:linkname fgetxattr cmd/vendor/golang.org/x/sys/unix.Fgetxattr
 export function fgetxattr(fd: integer, attr: string, dest: [byte]) -> (integer, Error) {
     return fgetxattr_inner(fd, attr, xattr_pointer(dest), dest.length(), 0, 0)
 }
 
-//x:linkname setxattr golang.org/x/sys/unix.Setxattr
+//x:linkname setxattr cmd/vendor/golang.org/x/sys/unix.Setxattr
 export function setxattr(path: string, attr: string, data: [byte], flags: integer) -> Error {
     return setxattr_inner(path, attr, xattr_pointer(data), data.length(), 0, flags)
 }
 
-//x:linkname lsetxattr golang.org/x/sys/unix.Lsetxattr
+//x:linkname lsetxattr cmd/vendor/golang.org/x/sys/unix.Lsetxattr
 export function lsetxattr(link: string, attr: string, data: [byte], flags: integer) -> Error {
     return setxattr_inner(link, attr, xattr_pointer(data), data.length(), 0, flags | XATTR_NOFOLLOW)
 }
 
-//x:linkname fsetxattr golang.org/x/sys/unix.Fsetxattr
+//x:linkname fsetxattr cmd/vendor/golang.org/x/sys/unix.Fsetxattr
 export function fsetxattr(fd: integer, attr: string, data: [byte], flags: integer) -> Error {
     return fsetxattr_inner(fd, attr, xattr_pointer(data), data.length(), 0, 0)
 }
 
-//x:linkname removexattr golang.org/x/sys/unix.Removexattr
+//x:linkname removexattr cmd/vendor/golang.org/x/sys/unix.Removexattr
 export function removexattr(path: string, attr: string) -> Error {
     return removexattr_inner(path, attr, 0)
 }
 
-//x:linkname lremovexattr golang.org/x/sys/unix.Lremovexattr
+//x:linkname lremovexattr cmd/vendor/golang.org/x/sys/unix.Lremovexattr
 export function lremovexattr(link: string, attr: string) -> Error {
     return removexattr_inner(link, attr, XATTR_NOFOLLOW)
 }
 
-//x:linkname fremovexattr golang.org/x/sys/unix.Fremovexattr
+//x:linkname fremovexattr cmd/vendor/golang.org/x/sys/unix.Fremovexattr
 export function fremovexattr(fd: integer, attr: string) -> Error {
     return fremovexattr_inner(fd, attr, 0)
 }
 
-//x:linkname listxattr golang.org/x/sys/unix.Listxattr
+//x:linkname listxattr cmd/vendor/golang.org/x/sys/unix.Listxattr
 export function listxattr(path: string, dest: [byte]) -> (integer, Error) {
     return listxattr_inner(path, xattr_pointer(dest), dest.length(), 0)
 }
 
-//x:linkname llistxattr golang.org/x/sys/unix.Llistxattr
+//x:linkname llistxattr cmd/vendor/golang.org/x/sys/unix.Llistxattr
 export function llistxattr(link: string, dest: [byte]) -> (integer, Error) {
     return listxattr_inner(link, xattr_pointer(dest), dest.length(), XATTR_NOFOLLOW)
 }
 
-//x:linkname flistxattr golang.org/x/sys/unix.Flistxattr
+//x:linkname flistxattr cmd/vendor/golang.org/x/sys/unix.Flistxattr
 export function flistxattr(fd: integer, dest: [byte]) -> (integer, Error) {
     return flistxattr_inner(fd, xattr_pointer(dest), dest.length(), 0)
 }
 
-//x:linkname kill golang.org/x/sys/unix.Kill
+//x:linkname kill cmd/vendor/golang.org/x/sys/unix.Kill
 export function kill(pid: integer, signum: syscall_pkg::Signal) -> Error {
     return kill_inner(pid, signum as integer, 1)
 }
 
-//x:linkname ioctl_ctl_info golang.org/x/sys/unix.IoctlCtlInfo
+//x:linkname ioctl_ctl_info cmd/vendor/golang.org/x/sys/unix.IoctlCtlInfo
 export function ioctl_ctl_info(fd: integer, ctl_info: &CtlInfo) -> Error {
     return ioctl_ptr(fd, CTLIOCGINFO, ctl_info as unsafe::Pointer)
 }
@@ -319,7 +319,7 @@ export struct IfreqMTU {
     export mtu: int32,
 }
 
-//x:linkname ioctl_get_ifreq_mtu golang.org/x/sys/unix.IoctlGetIfreqMTU
+//x:linkname ioctl_get_ifreq_mtu cmd/vendor/golang.org/x/sys/unix.IoctlGetIfreqMTU
 // ioctl_get_ifreq_mtu performs the SIOCGIFMTU ioctl operation on fd to get the MTU
 // of the network device specified by ifname.
 export function ioctl_get_ifreq_mtu(fd: integer, ifname: string) -> (&IfreqMTU, Error) {
@@ -329,24 +329,24 @@ export function ioctl_get_ifreq_mtu(fd: integer, ifname: string) -> (&IfreqMTU, 
     return (&ifreq, err)
 }
 
-//x:linkname ioctl_set_ifreq_mtu golang.org/x/sys/unix.IoctlSetIfreqMTU
+//x:linkname ioctl_set_ifreq_mtu cmd/vendor/golang.org/x/sys/unix.IoctlSetIfreqMTU
 // ioctl_set_ifreq_mtu performs the SIOCSIFMTU ioctl operation on fd to set the MTU
 // of the network device specified by ifreq.Name.
 export function ioctl_set_ifreq_mtu(fd: integer, ifreq: &IfreqMTU) -> Error {
     return ioctl_ptr(fd, SIOCSIFMTU, ifreq as unsafe::Pointer)
 }
 
-//x:linkname renamex_np golang.org/x/sys/unix.RenamexNp
+//x:linkname renamex_np cmd/vendor/golang.org/x/sys/unix.RenamexNp
 export function renamex_np(from: string, to: string, flag: uint32) -> Error {
     return renamex_np_inner(from, to, flag)
 }
 
-//x:linkname renameatx_np golang.org/x/sys/unix.RenameatxNp
+//x:linkname renameatx_np cmd/vendor/golang.org/x/sys/unix.RenameatxNp
 export function renameatx_np(fromfd: integer, from: string, tofd: integer, to: string, flag: uint32) -> Error {
     return renameatx_np_inner(fromfd, from, tofd, to, flag)
 }
 
-//x:linkname uname golang.org/x/sys/unix.Uname
+//x:linkname uname cmd/vendor/golang.org/x/sys/unix.Uname
 export function uname(mutable uname: &Utsname) -> Error {
     let mutable mib: [C_int] = [CTL_KERN, KERN_OSTYPE]
     let mutable n = unsafe::sizeof(uname.sysname)
@@ -400,7 +400,7 @@ export function uname(mutable uname: &Utsname) -> Error {
     return nil
 }
 
-//x:linkname sendfile golang.org/x/sys/unix.Sendfile
+//x:linkname sendfile cmd/vendor/golang.org/x/sys/unix.Sendfile
 export function sendfile(outfd: integer, infd: integer, offset: &int64, count: integer) -> (integer, Error) {
     let mutable written: integer = 0
     let mutable err: Error = nil
@@ -413,7 +413,7 @@ export function sendfile(outfd: integer, infd: integer, offset: &int64, count: i
     return (written, err)
 }
 
-//x:linkname getsockopt_ip_mreqn golang.org/x/sys/unix.GetsockoptIPMreqn
+//x:linkname getsockopt_ip_mreqn cmd/vendor/golang.org/x/sys/unix.GetsockoptIPMreqn
 export function getsockopt_ip_mreqn(fd: integer, level: integer, opt: integer) -> (&IPMreqn, Error) {
     let mutable value = IPMreqn {}
     let mutable vallen = SIZEOF_IP_MREQN as Socklen
@@ -421,12 +421,12 @@ export function getsockopt_ip_mreqn(fd: integer, level: integer, opt: integer) -
     return (&value, errno)
 }
 
-//x:linkname setsockopt_ip_mreqn golang.org/x/sys/unix.SetsockoptIPMreqn
+//x:linkname setsockopt_ip_mreqn cmd/vendor/golang.org/x/sys/unix.SetsockoptIPMreqn
 export function setsockopt_ip_mreqn(fd: integer, level: integer, opt: integer, mreq: &IPMreqn) -> Error {
     return setsockopt(fd, level, opt, mreq as unsafe::Pointer, unsafe::sizeof(*mreq))
 }
 
-//x:linkname getsockopt_xucred golang.org/x/sys/unix.GetsockoptXucred
+//x:linkname getsockopt_xucred cmd/vendor/golang.org/x/sys/unix.GetsockoptXucred
 // getsockopt_xucred is a getsockopt wrapper that returns an Xucred struct.
 // The usual level and opt are SOL_LOCAL and LOCAL_PEERCRED, respectively.
 export function getsockopt_xucred(fd: integer, level: integer, opt: integer) -> (&Xucred, Error) {
@@ -436,7 +436,7 @@ export function getsockopt_xucred(fd: integer, level: integer, opt: integer) -> 
     return (x, err)
 }
 
-//x:linkname getsockopt_tcp_connection_info golang.org/x/sys/unix.GetsockoptTCPConnectionInfo
+//x:linkname getsockopt_tcp_connection_info cmd/vendor/golang.org/x/sys/unix.GetsockoptTCPConnectionInfo
 export function getsockopt_tcp_connection_info(fd: integer, level: integer, opt: integer) -> (&TCPConnectionInfo, Error) {
     let mutable value = TCPConnectionInfo {}
     let mutable vallen = SIZEOF_TCP_CONNECTION_INFO as Socklen
@@ -444,7 +444,7 @@ export function getsockopt_tcp_connection_info(fd: integer, level: integer, opt:
     return (&value, err)
 }
 
-//x:linkname sysctl_kinfo_proc golang.org/x/sys/unix.SysctlKinfoProc
+//x:linkname sysctl_kinfo_proc cmd/vendor/golang.org/x/sys/unix.SysctlKinfoProc
 export function sysctl_kinfo_proc(name: string, args: [integer]...) -> (&KinfoProc, Error) {
     let (mib, err) = sysctlmib(name, args...)
     if err != nil {
@@ -464,7 +464,7 @@ export function sysctl_kinfo_proc(name: string, args: [integer]...) -> (&KinfoPr
     return (&kinfo, nil)
 }
 
-//x:linkname sysctl_kinfo_proc_slice golang.org/x/sys/unix.SysctlKinfoProcSlice
+//x:linkname sysctl_kinfo_proc_slice cmd/vendor/golang.org/x/sys/unix.SysctlKinfoProcSlice
 export function sysctl_kinfo_proc_slice(name: string, args: [integer]...) -> ([KinfoProc], Error) {
     let (mib, err) = sysctlmib(name, args...)
     if err != nil {
@@ -501,17 +501,17 @@ export function sysctl_kinfo_proc_slice(name: string, args: [integer]...) -> ([K
     }
 }
 
-//x:linkname pthread_chdir golang.org/x/sys/unix.PthreadChdir
+//x:linkname pthread_chdir cmd/vendor/golang.org/x/sys/unix.PthreadChdir
 export function pthread_chdir(path: string) -> Error {
     return pthread_chdir_np(path)
 }
 
-//x:linkname pthread_fchdir golang.org/x/sys/unix.PthreadFchdir
+//x:linkname pthread_fchdir cmd/vendor/golang.org/x/sys/unix.PthreadFchdir
 export function pthread_fchdir(fd: integer) -> Error {
     return pthread_fchdir_np(fd)
 }
 
-//x:linkname connectx golang.org/x/sys/unix.Connectx
+//x:linkname connectx cmd/vendor/golang.org/x/sys/unix.Connectx
 // connectx calls connectx(2) to initiate a connection on a socket.
 // srcIf, srcAddr, and dstAddr are filled into a `SaEndpoints` struct and passed as the endpoints argument.
 // - srcIf is the optional source interface index. 0 means unspecified.

@@ -9,9 +9,7 @@ module race_test
 import sync
 import testing
 import time
-import unsafe as _
 
-//x:linkname test_timers runtime/race.TestTimers
 export function test_timers(t: &testing::T) {
     const GOROUTINES = 8
     let mutable wg = sync::WaitGroup {}

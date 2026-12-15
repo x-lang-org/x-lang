@@ -94,7 +94,7 @@ export function string_val(seed: Seed, mutable s: string) -> uint64 {
 // If multiple tasks must compute the same seeded hash,
 // each can declare its own Hash and call SetSeed with a common Seed.
 export struct Hash {
-    _pad0: [() -> unit; 0],
+    _: [() -> unit; 0],
     seed_field: Seed,
     state: Seed,
     buf: [byte; BUF_SIZE],

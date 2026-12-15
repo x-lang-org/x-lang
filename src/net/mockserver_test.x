@@ -252,8 +252,8 @@ function new_dual_stack_server() -> (&DualStackServer, Error) {
     if err != nil {
         return (nil, err)
     }
-    let mutable port: string = ""
-    (_, port, err) = split_host_port(lns[0].addr().string())
+    let (_, port, _re_0_2) = split_host_port(lns[0].addr().string())
+    err = _re_0_2
     if err != nil {
         lns[0].close()
         lns[1].close()
@@ -293,8 +293,8 @@ function (mutable ls: &LocalServer).transponder(ln: Listener, ch: Channel<Error>
     c.set_read_deadline(time::now().add(SOME_TIMEOUT))
     c.set_write_deadline(time::now().add(SOME_TIMEOUT))
     let b = ([byte])::with_length(256)
-    let mutable n: integer = 0
-    (n, err) = c.read(b)
+    let (n, _re_1_1) = c.read(b)
+    err = _re_1_1
     if err != nil {
         {
             let perr = parse_read_error(err)

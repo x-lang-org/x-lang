@@ -330,8 +330,7 @@ function test_run_action(a: &Action) -> &Action {
 // during a's work. The caller should defer b.flushOutput(a), to make sure
 // that flushOutput is eventually called regardless of whether the action
 // succeeds. The flushOutput call must happen after updateBuildID.
-function (mutable b: &Builder).use_cache(mutable a: &Action, action_hash: cache::ActionID, target: string, print_output: boolean) -> boolean {
-    let ok: boolean = false
+function (mutable b: &Builder).use_cache(mutable a: &Action, action_hash: cache::ActionID, target: string, print_output: boolean) -> (mutable ok: boolean) {
     a.action_id = action_hash
     let action_id = buildid::hash_to_string(action_hash)
     if a.json != nil {

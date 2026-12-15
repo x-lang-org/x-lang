@@ -23,10 +23,8 @@ import testing
 import time
 import unsafe
 
-//x:linkname test_mem_stats_count runtime.testMemStatsCount
 let mutable test_mem_stats_count: integer
 
-//x:linkname test_mem_stats runtime.TestMemStats
 export function test_mem_stats(mutable t: &testing::T) {
     test_mem_stats_count += 1
     gc()
@@ -57,7 +55,7 @@ export function test_mem_stats(mutable t: &testing::T) {
             return fmt::errorf("want %v", x)
         }
     }
-    let fields = {
+    let fields: {string: [(any) -> Error]} = {
         "Alloc": [nz, le(1e10)],
         "TotalAlloc": [nz, le(1e11)],
         "Sys": [nz, le(1e10)],
@@ -156,7 +154,6 @@ export function test_mem_stats(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_string_concatenation_allocs runtime.TestStringConcatenationAllocs
 export function test_string_concatenation_allocs(mutable t: &testing::T) {
     let n = testing::allocs_per_run(1e3, function() {
         let mutable b = ([byte])::with_length(10)
@@ -180,9 +177,8 @@ export function test_string_concatenation_allocs(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_tiny_alloc runtime.TestTinyAlloc
 export function test_tiny_alloc(mutable t: &testing::T) {
-    if runtime::raceenabled {
+    if runtime::RACEENABLED {
         t.skip("tinyalloc suppressed when running in race mode")
     }
     if asan::ENABLED {
@@ -207,9 +203,8 @@ struct Obj12 {
     b: uint32,
 }
 
-//x:linkname test_tiny_alloc_issue37262 runtime.TestTinyAllocIssue37262
 export function test_tiny_alloc_issue37262(mutable t: &testing::T) {
-    if runtime::raceenabled {
+    if runtime::RACEENABLED {
         t.skip("tinyalloc suppressed when running in race mode")
     }
     if asan::ENABLED {
@@ -240,7 +235,6 @@ export function test_tiny_alloc_issue37262(mutable t: &testing::T) {
     runtime::releasem()
 }
 
-//x:linkname test_freegc runtime.TestFreegc
 // test_freegc does basic testing of explicit frees.
 export function test_freegc(mutable t: &testing::T) {
     let tests: [struct { size: string, f: (boolean) -> (&testing::T) -> unit, noscan: boolean }] = [
@@ -258,7 +252,7 @@ export function test_freegc(mutable t: &testing::T) {
         t.run(fmt::sprintf("gc=yes/ptrs=%v/%s", not tt.noscan, tt.size), tt.f(tt.noscan))
     }
     runtime::gc()
-    if testing::short() or not runtime_freegc_enabled or runtime::raceenabled {
+    if testing::short() or not RUNTIME_FREEGC_ENABLED or runtime::RACEENABLED {
         return
     }
     for tt in tests {
@@ -269,7 +263,7 @@ export function test_freegc(mutable t: &testing::T) {
 
 function test_freegc_inner<T: Comparable>(noscan: boolean) -> (&testing::T) -> unit {
     let mutable stress_multiple = 10
-    if testing::short() or not runtime_freegc_enabled or runtime::raceenabled {
+    if testing::short() or not RUNTIME_FREEGC_ENABLED or runtime::RACEENABLED {
         stress_multiple = 1
     }
     return function(mutable t: &testing::T) {
@@ -316,10 +310,10 @@ function test_freegc_inner<T: Comparable>(noscan: boolean) -> (&testing::T) -> u
             }
         })
         t.run("allocs-with-free", function(mutable t: &testing::T) {
-            if size_specialized_malloc_enabled and not noscan {
+            if SIZE_SPECIALIZED_MALLOC_ENABLED and not noscan {
                 t.skip("temporarily skipping alloc tests for GOEXPERIMENT=sizespecializedmalloc for pointer types")
             }
-            if not runtime_freegc_enabled {
+            if not RUNTIME_FREEGC_ENABLED {
                 t.skip("skipping alloc tests with runtime.freegc disabled")
             }
             let allocs = testing::allocs_per_run(100, function() {
@@ -333,10 +327,10 @@ function test_freegc_inner<T: Comparable>(noscan: boolean) -> (&testing::T) -> u
             }
         })
         t.run("free-multiple", function(mutable t: &testing::T) {
-            if size_specialized_malloc_enabled and not noscan {
+            if SIZE_SPECIALIZED_MALLOC_ENABLED and not noscan {
                 t.skip("temporarily skipping alloc tests for GOEXPERIMENT=sizespecializedmalloc for pointer types")
             }
-            if not runtime_freegc_enabled {
+            if not RUNTIME_FREEGC_ENABLED {
                 t.skip("skipping alloc tests with runtime.freegc disabled")
             }
             const MAX_OUTSTANDING = 20
@@ -396,7 +390,7 @@ function test_freegc_inner<T: Comparable>(noscan: boolean) -> (&testing::T) -> u
         })
         t.run("free-other-goroutine", function(t: &testing::T) {
             let iterations = 10 * stress_multiple * stress_multiple
-            for capacity in [2] {
+            for capacity in (([integer]) { 2 }) {
                 for _ in 0..<iterations {
                     let ch = Channel<&T>::new(capacity)
                     let mutable wg = sync::WaitGroup {}
@@ -443,10 +437,10 @@ function test_freegc_inner<T: Comparable>(noscan: boolean) -> (&testing::T) -> u
             }
         })
         t.run("assist-credit", function(mutable t: &testing::T) {
-            if size_specialized_malloc_enabled and not noscan {
+            if SIZE_SPECIALIZED_MALLOC_ENABLED and not noscan {
                 t.skip("temporarily skip assist credit tests for GOEXPERIMENT=sizespecializedmalloc for pointer types")
             }
-            if not runtime_freegc_enabled {
+            if not RUNTIME_FREEGC_ENABLED {
                 t.skip("skipping assist credit test with runtime.freegc disabled")
             }
             let done = Channel<struct {}>::new()
@@ -497,7 +491,6 @@ function test_freegc_inner<T: Comparable>(noscan: boolean) -> (&testing::T) -> u
     }
 }
 
-//x:linkname test_page_cache_leak runtime.TestPageCacheLeak
 export function test_page_cache_leak(mutable t: &testing::T) {
     defer gomaxprocs(gomaxprocs(1))
     let leaked = page_cache_pages_leaked()
@@ -506,7 +499,6 @@ export function test_page_cache_leak(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_physical_memory_utilization runtime.TestPhysicalMemoryUtilization
 export function test_physical_memory_utilization(mutable t: &testing::T) {
     let got = run_test_prog(t, "testprog", "GCPhys")
     let want = "OK\n"
@@ -515,9 +507,8 @@ export function test_physical_memory_utilization(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_scavenged_bits_cleared runtime.TestScavengedBitsCleared
 export function test_scavenged_bits_cleared(mutable t: &testing::T) {
-    let mismatches: [BitsMismatch; 128] = ([any; 128])::zero()
+    let mismatches: [BitsMismatch; 128] = ([runtime::BitsMismatch; 128])::zero()
     {
         let (n, ok) = check_scavenged_bits_cleared(mismatches[..])
         if not ok {
@@ -536,10 +527,8 @@ struct AcLink {
     x: [byte; 1 << 20],
 }
 
-//x:linkname arena_collision_sink runtime.arenaCollisionSink
 let mutable arena_collision_sink: [&AcLink]
 
-//x:linkname test_arena_collision runtime.TestArenaCollision
 export function test_arena_collision(mutable t: &testing::T) {
     if os::getenv("TEST_ARENA_COLLISION") != "1" {
         let mutable cmd = testenv::clean_cmd_env(exec::command(testenv::executable(t), "-test.run=^TestArenaCollision$", "-test.v"))
@@ -557,7 +546,7 @@ export function test_arena_collision(mutable t: &testing::T) {
         }
         return
     }
-    let mutable disallowed: [[uintptr; 2]] = []
+    let mutable disallowed = ([[uintptr; 2]])::with_length(0)
     keep_n_arena_hints(3)
     {
         let mutable i = 0
@@ -568,8 +557,8 @@ export function test_arena_collision(mutable t: &testing::T) {
             }
             t.logf("reserved [%#x, %#x)", start, end)
             disallowed = disallowed.appending(([uintptr; 2]) { start, end })
-            let mutable hint: any = any::zero()
-            (hint, ok) = next_arena_hint()
+            let (hint, _re_0_1) = next_arena_hint()
+            ok = _re_0_1
             if not ok {
                 t.skip("ran out of arena hints")
             }
@@ -596,7 +585,6 @@ export function test_arena_collision(mutable t: &testing::T) {
     }
 }
 
-//x:linkname benchmark_malloc8 runtime.BenchmarkMalloc8
 export function benchmark_malloc8(b: &testing::B) {
     {
         let mutable i = 0
@@ -608,7 +596,6 @@ export function benchmark_malloc8(b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_malloc16 runtime.BenchmarkMalloc16
 export function benchmark_malloc16(b: &testing::B) {
     {
         let mutable i = 0
@@ -620,7 +607,6 @@ export function benchmark_malloc16(b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_malloc32 runtime.BenchmarkMalloc32
 export function benchmark_malloc32(b: &testing::B) {
     {
         let mutable i = 0
@@ -632,7 +618,6 @@ export function benchmark_malloc32(b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_malloc_type_info8 runtime.BenchmarkMallocTypeInfo8
 export function benchmark_malloc_type_info8(b: &testing::B) {
     {
         let mutable i = 0
@@ -644,7 +629,6 @@ export function benchmark_malloc_type_info8(b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_malloc_type_info16 runtime.BenchmarkMallocTypeInfo16
 export function benchmark_malloc_type_info16(b: &testing::B) {
     {
         let mutable i = 0
@@ -656,7 +640,6 @@ export function benchmark_malloc_type_info16(b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_malloc_type_info32 runtime.BenchmarkMallocTypeInfo32
 export function benchmark_malloc_type_info32(b: &testing::B) {
     {
         let mutable i = 0
@@ -672,7 +655,6 @@ export struct LargeStruct {
     x: [[byte]; 16],
 }
 
-//x:linkname benchmark_malloc_large_struct runtime.BenchmarkMallocLargeStruct
 export function benchmark_malloc_large_struct(b: &testing::B) {
     {
         let mutable i = 0
@@ -686,7 +668,6 @@ export function benchmark_malloc_large_struct(b: &testing::B) {
 
 let n = flag::int_val("n", 1000, "number of goroutines")
 
-//x:linkname benchmark_goroutine_select runtime.BenchmarkGoroutineSelect
 export function benchmark_goroutine_select(b: &testing::B) {
     let quit = Channel<struct {}>::new()
     let read = function(ch: Channel<struct {}>) {
@@ -706,7 +687,6 @@ export function benchmark_goroutine_select(b: &testing::B) {
     bench_helper(b, *n, read)
 }
 
-//x:linkname benchmark_goroutine_blocking runtime.BenchmarkGoroutineBlocking
 export function benchmark_goroutine_blocking(b: &testing::B) {
     let read = function(ch: Channel<struct {}>) {
         loop {
@@ -721,7 +701,6 @@ export function benchmark_goroutine_blocking(b: &testing::B) {
     bench_helper(b, *n, read)
 }
 
-//x:linkname benchmark_goroutine_for_range runtime.BenchmarkGoroutineForRange
 export function benchmark_goroutine_for_range(b: &testing::B) {
     let read = function(ch: Channel<struct {}>) {
         for _ in ch {
@@ -730,7 +709,6 @@ export function benchmark_goroutine_for_range(b: &testing::B) {
     bench_helper(b, *n, read)
 }
 
-//x:linkname bench_helper runtime.benchHelper
 function bench_helper(mutable b: &testing::B, n: integer, read: (Channel<struct {}>) -> unit) {
     let mutable m = ([Channel<struct {}>])::with_length(n)
     for i in 0..<m.length() {
@@ -761,7 +739,6 @@ function bench_helper(mutable b: &testing::B, n: integer, read: (Channel<struct 
     time::sleep(10 * time::MILLISECOND)
 }
 
-//x:linkname benchmark_goroutine_idle runtime.BenchmarkGoroutineIdle
 export function benchmark_goroutine_idle(mutable b: &testing::B) {
     let quit = Channel<struct {}>::new()
     let fn = function() {
@@ -788,7 +765,6 @@ export function benchmark_goroutine_idle(mutable b: &testing::B) {
     time::sleep(10 * time::MILLISECOND)
 }
 
-//x:linkname test_mkmalloc runtime.TestMkmalloc
 export function test_mkmalloc(mutable t: &testing::T) {
     testenv::must_have_go_run(t)
     testenv::must_have_external_network(t)
@@ -799,7 +775,6 @@ export function test_mkmalloc(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_scan_alloc_issue77573 runtime.TestScanAllocIssue77573
 export function test_scan_alloc_issue77573(mutable t: &testing::T) {
     if asan::ENABLED {
         t.skip("extra allocations with -asan causes this to fail")

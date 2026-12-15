@@ -173,7 +173,7 @@ extern function klmd_query() -> QueryResult
 extern function kdsa_query() -> QueryResult
 
 function doinit() {
-    options = [
+    options_inner = [
         Option { name: "zarch", feature: &s390_x.has_zarch },
         Option { name: "stfle", feature: &s390_x.has_stfle },
         Option { name: "ldisp", feature: &s390_x.has_ldisp },

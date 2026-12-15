@@ -195,8 +195,14 @@ function value_method_name() -> string {
             let name = frame.function
             if name.length() > PREFIX.length() and name[..<PREFIX.length()] == PREFIX {
                 let method_name = name[PREFIX.length()..]
-                if method_name.length() > 0 and 'A' <= method_name[0] and method_name[0] <= 'Z' {
-                    return name
+                if method_name.length() > 0 and 'a' <= method_name[0] and method_name[0] <= 'z' {
+                    when method_name is {
+                        "must_be" | "must_be_assignable" | "must_be_assignable_slow" | "must_be_exported" | "must_be_exported_slow" | "panic_not_map" | "ro" | "typ" | "pointer_inner" | "panic_not_bool" | "bytes_slow" | "runes" | "call_inner" | "cap_non_slice" | "len_non_slice" | "recv_inner" | "send_inner" | "set_runes" | "string_non_string" | "type_slow" | "abi_type" | "abi_type_slow" | "grow_inner" | "extend_slice" | "assign_to" => {
+                        }
+                        _ => {
+                            return name
+                        }
+                    }
                 }
             }
         }
@@ -362,7 +368,7 @@ export function (v: Value).can_set() -> boolean {
 export function (v: Value).call(in: [Value]) -> [Value] {
     v.flag.must_be(FUNC)
     v.flag.must_be_exported()
-    return v.call_inner("Call", in)
+    return v.call_inner("call", in)
 }
 
 // Value.call_slice calls the variadic function v with the input arguments in,
@@ -379,8 +385,8 @@ export function (v: Value).call_slice(in: [Value]) -> [Value] {
     return v.call_inner("CallSlice", in)
 }
 
-//x:linkname call_gc reflect.callGC
-let mutable call_gc: boolean
+//x:linkname call_gc_inner reflect.callGC
+let mutable call_gc_inner: boolean
 
 const DEBUG_REFLECT_CALL = false
 
@@ -471,7 +477,7 @@ function (v: Value).call_inner(op: string, mutable in: [Value]) -> [Value] {
     }
     let nout = t.num_out()
     let mutable reg_args = abi::RegArgs {}
-    let (mutable frametype, mutable frame_pool, mutable abid) = func_layout(t, rcvrtype)
+    let (mutable frametype, mutable frame_pool, mutable abid) = func_layout_inner(t, rcvrtype)
     let mutable stack_args: unsafe::Pointer = nil
     if frametype.size() != 0 {
         if nout == 0 {
@@ -561,11 +567,11 @@ function (v: Value).call_inner(op: string, mutable in: [Value]) -> [Value] {
     if DEBUG_REFLECT_CALL {
         reg_args.dump()
     }
-    if call_gc {
+    if call_gc_inner {
         runtime::gc()
     }
     call(frametype, fn, stack_args, frametype.size() as uint32, abid.ret_offset as uint32, frame_size as uint32, &reg_args)
-    if call_gc {
+    if call_gc_inner {
         runtime::gc()
     }
     let mutable ret: [Value] = nil
@@ -657,12 +663,12 @@ function (v: Value).call_inner(op: string, mutable in: [Value]) -> [Value] {
 // regs contains the argument values passed in registers and will contain
 // the values returned from ctxt.fn in registers.
 function call_reflect(ctxt: &MakeFuncImpl, frame: unsafe::Pointer, mutable ret_valid: &boolean, mutable regs: &abi::RegArgs) {
-    if call_gc {
+    if call_gc_inner {
         runtime::gc()
     }
     let mutable ftyp = ctxt.ftyp
     let f = ctxt.fn
-    let (_, _, mutable abid) = func_layout(ftyp, nil)
+    let (_, _, mutable abid) = func_layout_inner(ftyp, nil)
     let ptr = frame
     let mutable in = ([Value])::with_capacity(ftyp.in_count as integer)
     for (i, typ) in ftyp.in_slice() {
@@ -867,10 +873,10 @@ function align(x: uintptr, n: uintptr) -> uintptr {
 function call_method(ctxt: &MethodValue, frame: unsafe::Pointer, mutable ret_valid: &boolean, regs: &abi::RegArgs) {
     let rcvr = ctxt.rcvr
     let (rcvr_type, mutable value_func_type, method_fn) = method_receiver("call", rcvr, ctxt.method)
-    let (_, _, mutable value_abi) = func_layout(value_func_type, nil)
+    let (_, _, mutable value_abi) = func_layout_inner(value_func_type, nil)
     let value_frame = frame
     let mutable value_regs = regs
-    let (mutable method_frame_type, mutable method_frame_pool, mutable method_abi) = func_layout(value_func_type, rcvr_type)
+    let (mutable method_frame_type, mutable method_frame_pool, mutable method_abi) = func_layout_inner(value_func_type, rcvr_type)
     let method_frame = assert_as<unsafe::Pointer>(method_frame_pool.get())
     let mutable method_regs = abi::RegArgs {}
     {
@@ -1893,7 +1899,7 @@ export function (v: Value).pointer() -> uintptr {
         }
         FUNC => {
             if v.flag & FLAG_METHOD != 0 {
-                return method_value_call_code_ptr()
+                return method_value_call_code_ptr_inner()
             }
             let mutable p = v.pointer_inner()
             if p != nil {
@@ -1941,8 +1947,8 @@ function (v: Value).recv_inner(nb: boolean) -> (Value, boolean) {
     } else {
         p = (&val.ptr) as unsafe::Pointer
     }
-    let mutable selected: boolean = false
-    (selected, ok) = chanrecv(v.pointer_inner(), nb, p)
+    let (selected, _re_0_1) = chanrecv(v.pointer_inner(), nb, p)
+    ok = _re_0_1
     if not selected {
         val = Value {}
     }
@@ -2454,7 +2460,7 @@ export function (v: Value).unsafe_pointer() -> unsafe::Pointer {
         }
         FUNC => {
             if v.flag & FLAG_METHOD != 0 {
-                let mutable code = method_value_call_code_ptr()
+                let mutable code = method_value_call_code_ptr_inner()
                 return *((&code) as unsafe::Pointer as &unsafe::Pointer)
             }
             let mutable p = v.pointer_inner()

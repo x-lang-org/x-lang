@@ -113,11 +113,11 @@ export function test_cache(mutable t: &testing::T) {
 }
 
 struct Key {
-    _pad0: &integer,
+    _: &integer,
 }
 
 struct Value {
-    _pad0: &integer,
+    _: &integer,
 }
 
 // new_key allocates a key value on the heap.

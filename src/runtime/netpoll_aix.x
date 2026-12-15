@@ -35,9 +35,9 @@ let mutable pfds: [Pollfd]
 
 let mutable pds: [&PollDesc]
 
-let mutable mtxpoll: Mutex
+let mutable mtxpoll: Mutex_inner
 
-let mutable mtxset: Mutex
+let mutable mtxset: Mutex_inner
 
 let mutable rdwake: int32
 
@@ -50,7 +50,7 @@ let mutable pending_updates: int32
 let mutable netpoll_wake_sig: atomic::Uint32
 
 function netpollinit() {
-    let (r, w, errno) = nonblocking_pipe()
+    let (r, w, errno) = nonblocking_pipe_inner()
     if errno != 0 {
         throw("netpollinit: failed to create pipe")
     }
@@ -73,27 +73,27 @@ function netpollwakeup() {
     if pending_updates == 0 {
         pending_updates = 1
         let mutable b = ([byte; 1]) { 0 }
-        write(wrwake as uintptr, (&b[0]) as unsafe::Pointer, 1)
+        write_inner(wrwake as uintptr, (&b[0]) as unsafe::Pointer, 1)
     }
 }
 
 function netpollopen(fd: uintptr, mutable pd: &PollDesc) -> int32 {
-    lock(&mtxpoll)
+    lock_inner(&mtxpoll)
     netpollwakeup()
-    lock(&mtxset)
-    unlock(&mtxpoll)
+    lock_inner(&mtxset)
+    unlock_inner(&mtxpoll)
     pd.user = pfds.length() as uint32
     pfds = pfds.appending(Pollfd { fd: fd as int32 })
     pds = pds.appending(pd)
-    unlock(&mtxset)
+    unlock_inner(&mtxset)
     return 0
 }
 
 function netpollclose(fd: uintptr) -> int32 {
-    lock(&mtxpoll)
+    lock_inner(&mtxpoll)
     netpollwakeup()
-    lock(&mtxset)
-    unlock(&mtxpoll)
+    lock_inner(&mtxset)
+    unlock_inner(&mtxpoll)
     {
         let mutable i = 0
         while i < pfds.length() {
@@ -108,15 +108,15 @@ function netpollclose(fd: uintptr) -> int32 {
             i += 1
         }
     }
-    unlock(&mtxset)
+    unlock_inner(&mtxset)
     return 0
 }
 
 function netpollarm(pd: &PollDesc, mode: integer) {
-    lock(&mtxpoll)
+    lock_inner(&mtxpoll)
     netpollwakeup()
-    lock(&mtxset)
-    unlock(&mtxpoll)
+    lock_inner(&mtxset)
+    unlock_inner(&mtxpoll)
     when mode is {
         'r' => {
             pfds[pd.user].events |= POLLIN
@@ -125,20 +125,21 @@ function netpollarm(pd: &PollDesc, mode: integer) {
             pfds[pd.user].events |= POLLOUT
         }
     }
-    unlock(&mtxset)
+    unlock_inner(&mtxset)
 }
 
-//x:linkname netpoll_break runtime.netpollBreak
-// netpoll_break interrupts a poll.
-function netpoll_break() {
+//x:linkname netpoll_break_inner runtime.netpollBreak
+// netpoll_break_inner interrupts a poll.
+function netpoll_break_inner() {
     if not netpoll_wake_sig.compare_and_swap(0, 1) {
         return
     }
     let mutable b = ([byte; 1]) { 0 }
-    write(wrwake as uintptr, (&b[0]) as unsafe::Pointer, 1)
+    write_inner(wrwake as uintptr, (&b[0]) as unsafe::Pointer, 1)
 }
 
-// netpoll checks for ready network connections.
+//x:linkname netpoll_inner runtime.netpoll
+// netpoll_inner checks for ready network connections.
 // Returns a list of tasks that become runnable,
 // and a delta to add to netpollWaiters.
 // This must never return an empty list with a non-zero delta.
@@ -146,7 +147,7 @@ function netpoll_break() {
 // delay == 0: does not block, just polls
 // delay > 0: block for up to that many nanoseconds
 //x:nowritebarrierrec
-function netpoll(delay: int64) -> (GList, int32) {
+function netpoll_inner(delay: int64) -> (GList, int32) {
     let mutable timeout: uintptr = 0
     if delay < 0 {
         timeout = ~(0 as uintptr)
@@ -160,17 +161,17 @@ function netpoll(delay: int64) -> (GList, int32) {
         timeout = 1e9
     }
     label 'retry:
-    lock(&mtxpoll)
-    lock(&mtxset)
+    lock_inner(&mtxpoll)
+    lock_inner(&mtxset)
     pending_updates = 0
-    unlock(&mtxpoll)
+    unlock_inner(&mtxpoll)
     let (mutable n, e) = poll(&pfds[0], pfds.length() as uintptr, timeout)
     if n < 0 {
         if e != EINTR {
             println("errno=", e, " len(pfds)=", pfds.length())
             throw("poll failed")
         }
-        unlock(&mtxset)
+        unlock_inner(&mtxset)
         if timeout > 0 {
             return (GList {}, 0)
         }
@@ -179,7 +180,7 @@ function netpoll(delay: int64) -> (GList, int32) {
     if n != 0 and pfds[0].revents & (POLLIN | POLLHUP | POLLERR) != 0 {
         if delay != 0 {
             let mutable b: [byte; 1] = ([byte; 1])::zero()
-            while read(rdwake, (&b[0]) as unsafe::Pointer, 1) == 1 {
+            while read_inner(rdwake, (&b[0]) as unsafe::Pointer, 1) == 1 {
             }
             netpoll_wake_sig.store(0)
         }
@@ -208,7 +209,7 @@ function netpoll(delay: int64) -> (GList, int32) {
             i += 1
         }
     }
-    unlock(&mtxset)
+    unlock_inner(&mtxset)
     return (to_run, delta)
 }
 

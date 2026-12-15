@@ -101,7 +101,7 @@ function stringscutprefix(pass: &analysis::Pass) -> (any, Error) {
                                 pos: call.pos(),
                                 end: call.end(),
                                 message: message,
-                                suggested_fixes: [analysis::SuggestedFix { message: fix_message, text_edits: import_edits.extend([analysis::TextEdit { pos: call.fun.pos(), end: call.fun.pos(), new_text: fmt::appendf(nil, "%s, %s :=", after, ok_var_name) }, analysis::TextEdit { pos: call.fun.pos(), end: call.fun.end(), new_text: fmt::appendf(nil, "%s%s", prefix, cut_func_name) }, analysis::TextEdit { pos: call.end(), end: call.end(), new_text: fmt::appendf(nil, "; %s ", ok_var_name) }, analysis::TextEdit { pos: call1.pos(), end: call1.end(), new_text: after as [byte] }]) }],
+                                suggested_fixes: [analysis::SuggestedFix { message: fix_message, text_edits: import_edits.extend(([analysis::TextEdit]) { analysis::TextEdit { pos: call.fun.pos(), end: call.fun.pos(), new_text: fmt::appendf(nil, "%s, %s :=", after, ok_var_name) }, analysis::TextEdit { pos: call.fun.pos(), end: call.fun.end(), new_text: fmt::appendf(nil, "%s%s", prefix, cut_func_name) }, analysis::TextEdit { pos: call.end(), end: call.end(), new_text: fmt::appendf(nil, "; %s ", ok_var_name) }, analysis::TextEdit { pos: call1.pos(), end: call1.end(), new_text: after as [byte] } }) }],
                             })
                             break
                         }
@@ -136,7 +136,7 @@ function stringscutprefix(pass: &analysis::Pass) -> (any, Error) {
                             if (astutil::equal_syntax(lhs, bin.x) and astutil::equal_syntax(call.args[0], bin.y)) or (astutil::equal_syntax(lhs, bin.y) and astutil::equal_syntax(call.args[0], bin.x)) {
                                 let ok_var_name = fresh_name(info, index, info.scopes[if_stmt], if_stmt.pos(), cur_if_stmt, cur_if_stmt, token::NO_POS, "ok")
                                 let (prefix, import_edits) = refactor::add_import(info, assert_as<&ast::File>(cur_file.node()), obj.pkg().name(), obj.pkg().path(), cut_func_name, call.pos())
-                                let mutable edits = import_edits.extend([analysis::TextEdit { pos: assign.lhs[0].end(), end: assign.lhs[0].end(), new_text: fmt::appendf(nil, ", %s", ok_var_name) }, analysis::TextEdit { pos: call.fun.pos(), end: call.fun.end(), new_text: fmt::appendf(nil, "%s%s", prefix, cut_func_name) }, analysis::TextEdit { pos: if_stmt.cond.pos(), end: if_stmt.cond.end(), new_text: ok_var_name as [byte] }])
+                                let mutable edits = import_edits.extend(([analysis::TextEdit]) { analysis::TextEdit { pos: assign.lhs[0].end(), end: assign.lhs[0].end(), new_text: fmt::appendf(nil, ", %s", ok_var_name) }, analysis::TextEdit { pos: call.fun.pos(), end: call.fun.end(), new_text: fmt::appendf(nil, "%s%s", prefix, cut_func_name) }, analysis::TextEdit { pos: if_stmt.cond.pos(), end: if_stmt.cond.end(), new_text: ok_var_name as [byte] } })
                                 {
                                     let (id, ok) = try_as<&ast::Ident>(lhs)
                                     if ok {

@@ -73,7 +73,7 @@ export struct Stat_t {
     export ctim: Timespec,
     export size: int64,
     export blocks: int64,
-    _uint32: uint32,
+    _: uint32,
     export flags: uint32,
     export gen: uint32,
     export lspare: int32,
@@ -425,7 +425,7 @@ export struct BpfHdr {
     export caplen: uint32,
     export datalen: uint32,
     export hdrlen: uint16,
-    _pad0: [byte; 6],
+    _: [byte; 6],
 }
 
 export struct Termios {

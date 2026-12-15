@@ -312,8 +312,8 @@ export function test_golden_marshal(mutable t: &testing::T) {
                 t.errorf("could not marshal: %v", err)
                 continue
             }
-            let mutable state_append: [byte] = nil
-            (state_append, err) = (assert_as<encoding::BinaryAppender>(h)).append_binary(([byte])::with_length_and_capacity(4, 32))
+            let (mutable state_append, _re_0_1) = (assert_as<encoding::BinaryAppender>(h)).append_binary(([byte])::with_length_and_capacity(4, 32))
+            err = _re_0_1
             if err != nil {
                 t.errorf("could not marshal: %v", err)
                 continue
@@ -352,8 +352,8 @@ export function test_golden_marshal(mutable t: &testing::T) {
                 t.errorf("could not marshal: %v", err)
                 continue
             }
-            let mutable state_append: [byte] = nil
-            (state_append, err) = (assert_as<encoding::BinaryAppender>(h)).append_binary(([byte])::with_length_and_capacity(4, 32))
+            let (mutable state_append, _re_1_1) = (assert_as<encoding::BinaryAppender>(h)).append_binary(([byte])::with_length_and_capacity(4, 32))
+            err = _re_1_1
             if err != nil {
                 t.errorf("could not marshal: %v", err)
                 continue
@@ -410,7 +410,7 @@ export function test_slicing(t: &testing::T) {
     test_golden_castagnoli(t, function(b: [byte]) -> uint32 {
         return slicing_update(0, tab, b)
     })
-    for poly in [IEEE, CASTAGNOLI, KOOPMAN, 0xD5828281] {
+    for poly in (([uint32]) { IEEE, CASTAGNOLI, KOOPMAN, 0xD5828281 }) {
         let t1 = simple_make_table(poly)
         let f1 = function(crc: uint32, b: [byte]) -> uint32 {
             return simple_update(crc, t1, b)
@@ -451,8 +451,9 @@ export function test_arch_castagnoli(mutable t: &testing::T) {
 export function test_golden(mutable t: &testing::T) {
     test_golden_ieee(t, checksum_ieee)
     {
-        let mutable delta = 1
-        while delta <= 7 {
+        let mutable delta_iter_2 = 1
+        while delta_iter_2 <= 7 {
+            let mutable delta = delta_iter_2
             test_golden_ieee(t, function(b: [byte]) -> uint32 {
                 let ieee = new_ieee()
                 let mutable d = delta
@@ -463,7 +464,7 @@ export function test_golden(mutable t: &testing::T) {
                 ieee.write(b[d..])
                 return ieee.sum32()
             })
-            delta += 1
+            delta_iter_2 += 1
         }
     }
     let castagnoli_tab = make_table(CASTAGNOLI)
@@ -476,8 +477,9 @@ export function test_golden(mutable t: &testing::T) {
         return castagnoli.sum32()
     })
     {
-        let mutable delta = 1
-        while delta <= 7 {
+        let mutable delta_iter_3 = 1
+        while delta_iter_3 <= 7 {
+            let mutable delta = delta_iter_3
             test_golden_castagnoli(t, function(b: [byte]) -> uint32 {
                 let castagnoli = new(castagnoli_tab)
                 let mutable d = delta
@@ -488,7 +490,7 @@ export function test_golden(mutable t: &testing::T) {
                 castagnoli.write(b[d..])
                 return castagnoli.sum32()
             })
-            delta += 1
+            delta_iter_3 += 1
         }
     }
 }
@@ -503,19 +505,20 @@ export function benchmark_crc32(mutable b: &testing::B) {
 //x:linkname benchmark_all hash/crc32.benchmarkAll
 function benchmark_all(h: hash::Hash32) -> (&testing::B) -> unit {
     return function(mutable b: &testing::B) {
-        for size in [15, 40, 512, 1 << 10, 4 << 10, 32 << 10] {
+        for size in (([integer]) { 15, 40, 512, 1 << 10, 4 << 10, 32 << 10 }) {
             let mutable name = fmt::sprint(size)
             if size >= 1024 {
                 name = fmt::sprintf("%dkB", size / 1024)
             }
             b.run("size=" + name, function(mutable b: &testing::B) {
                 {
-                    let mutable align = 0
-                    while align <= 1 {
+                    let mutable align_iter_4 = 0
+                    while align_iter_4 <= 1 {
+                        let mutable align = align_iter_4
                         b.run(fmt::sprintf("align=%d", align), function(b: &testing::B) {
                             benchmark(b, h, size as int64, align as int64)
                         })
-                        align += 1
+                        align_iter_4 += 1
                     }
                 }
             })

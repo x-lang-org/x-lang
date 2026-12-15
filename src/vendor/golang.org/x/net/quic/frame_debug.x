@@ -187,7 +187,7 @@ export function (f: DebugFrameAck).string() -> string {
     for r in f.ranges {
         s += fmt::sprintf(" [%v,%v)", r.start, r.end)
     }
-    if f.ecn != EcnCounts {} {
+    if f.ecn != (EcnCounts {}) {
         s += fmt::sprintf(" ECN=[%d,%d,%d]", f.ecn.t0, f.ecn.t1, f.ecn.ce)
     }
     return s

@@ -43,8 +43,9 @@ function fill_file_stat_from_sys(mutable fs: &FileStat, name: string) {
     }
 }
 
+//x:linkname atime_inner os.atime
 // For testing.
-function atime(fi: FileInfo) -> time::Time {
+function atime_inner(fi: FileInfo) -> time::Time {
     let st = assert_as<&syscall::Stat_t>(fi.sys())
     return time::unix(0, st.atime as int64)
 }

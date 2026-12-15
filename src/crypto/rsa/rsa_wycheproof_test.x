@@ -14,22 +14,8 @@ import slices
 import testing
 
 export function test_rsaoaep_decrypt_wycheproof(mutable t: &testing::T) {
-    let flags_should_pass = { "Constructed": true, "EncryptionWithLabel": true, "SmallIntegerCiphertext": true }
-    for file in [
-        "rsa_oaep_2048_sha1_mgf1sha1_test.json", "rsa_oaep_2048_sha224_mgf1sha1_test.json",
-        "rsa_oaep_2048_sha224_mgf1sha224_test.json", "rsa_oaep_2048_sha256_mgf1sha1_test.json",
-        "rsa_oaep_2048_sha256_mgf1sha256_test.json", "rsa_oaep_2048_sha384_mgf1sha1_test.json",
-        "rsa_oaep_2048_sha384_mgf1sha384_test.json", "rsa_oaep_2048_sha512_224_mgf1sha1_test.json",
-        "rsa_oaep_2048_sha512_224_mgf1sha512_224_test.json",
-        "rsa_oaep_2048_sha512_mgf1sha1_test.json", "rsa_oaep_2048_sha512_mgf1sha512_test.json",
-        "rsa_oaep_3072_sha256_mgf1sha1_test.json", "rsa_oaep_3072_sha256_mgf1sha256_test.json",
-        "rsa_oaep_3072_sha512_256_mgf1sha1_test.json",
-        "rsa_oaep_3072_sha512_256_mgf1sha512_256_test.json",
-        "rsa_oaep_3072_sha512_mgf1sha1_test.json", "rsa_oaep_3072_sha512_mgf1sha512_test.json",
-        "rsa_oaep_4096_sha256_mgf1sha1_test.json", "rsa_oaep_4096_sha256_mgf1sha256_test.json",
-        "rsa_oaep_4096_sha512_mgf1sha1_test.json", "rsa_oaep_4096_sha512_mgf1sha512_test.json",
-        "rsa_oaep_misc_test.json"
-    ] {
+    let flags_should_pass: {string: boolean} = { "Constructed": true, "EncryptionWithLabel": true, "SmallIntegerCiphertext": true }
+    for file in (([string]) { "rsa_oaep_2048_sha1_mgf1sha1_test.json", "rsa_oaep_2048_sha224_mgf1sha1_test.json", "rsa_oaep_2048_sha224_mgf1sha224_test.json", "rsa_oaep_2048_sha256_mgf1sha1_test.json", "rsa_oaep_2048_sha256_mgf1sha256_test.json", "rsa_oaep_2048_sha384_mgf1sha1_test.json", "rsa_oaep_2048_sha384_mgf1sha384_test.json", "rsa_oaep_2048_sha512_224_mgf1sha1_test.json", "rsa_oaep_2048_sha512_224_mgf1sha512_224_test.json", "rsa_oaep_2048_sha512_mgf1sha1_test.json", "rsa_oaep_2048_sha512_mgf1sha512_test.json", "rsa_oaep_3072_sha256_mgf1sha1_test.json", "rsa_oaep_3072_sha256_mgf1sha256_test.json", "rsa_oaep_3072_sha512_256_mgf1sha1_test.json", "rsa_oaep_3072_sha512_256_mgf1sha512_256_test.json", "rsa_oaep_3072_sha512_mgf1sha1_test.json", "rsa_oaep_3072_sha512_mgf1sha512_test.json", "rsa_oaep_4096_sha256_mgf1sha1_test.json", "rsa_oaep_4096_sha256_mgf1sha256_test.json", "rsa_oaep_4096_sha512_mgf1sha1_test.json", "rsa_oaep_4096_sha512_mgf1sha512_test.json", "rsa_oaep_misc_test.json" }) {
         let mutable testdata = wycheproof::RsaesOaepDecryptSchemaV1Json {}
         wycheproof::load_vector_file(t, file, &testdata)
         for tg in testdata.test_groups {
@@ -65,7 +51,7 @@ export function test_rsaoaep_decrypt_wycheproof(mutable t: &testing::T) {
 }
 
 export function test_rsapkcs1_decrypt_wycheproof(mutable t: &testing::T) {
-    for file in ["rsa_pkcs1_2048_test.json", "rsa_pkcs1_3072_test.json", "rsa_pkcs1_4096_test.json"] {
+    for file in (([string]) { "rsa_pkcs1_2048_test.json", "rsa_pkcs1_3072_test.json", "rsa_pkcs1_4096_test.json" }) {
         let mutable testdata = wycheproof::RsaesPkcs1DecryptSchemaV1Json {}
         wycheproof::load_vector_file(t, file, &testdata)
         for tg in testdata.test_groups {
@@ -101,7 +87,7 @@ export function test_rsapkcs1_decrypt_wycheproof(mutable t: &testing::T) {
 }
 
 export function test_rsapkcs1_signatures_wycheproof(mutable t: &testing::T) {
-    let mods_and_hashes = {
+    let mods_and_hashes: {integer: [string]} = {
         2048: [
             "sha224", "sha256", "sha384", "sha512", "sha512_224", "sha512_256", "sha3_224", "sha3_256",
             "sha3_384", "sha3_512"
@@ -116,7 +102,7 @@ export function test_rsapkcs1_signatures_wycheproof(mutable t: &testing::T) {
             files = files.appending(fmt::sprintf("rsa_signature_%d_%s_test.json", m, h))
         }
     }
-    let flags_should_pass = { "MissingNull": false }
+    let flags_should_pass: {string: boolean} = { "MissingNull": false }
     for file in files {
         let mutable testdata = wycheproof::RsassaPkcs1VerifySchemaV1Json {}
         wycheproof::load_vector_file(t, file, &testdata)
@@ -144,7 +130,7 @@ export function test_rsapkcs1_signatures_wycheproof(mutable t: &testing::T) {
 }
 
 export function test_rsapss_signatures_wycheproof(mutable t: &testing::T) {
-    let files_override_to_pass_zero_s_len = {
+    let files_override_to_pass_zero_s_len: {string: [integer]} = {
         "rsa_pss_2048_sha1_mgf1_20_test.json": [46, 47, 48, 49, 50, 51],
         "rsa_pss_2048_sha256_mgf1_0_test.json": [67, 68, 69, 70],
         "rsa_pss_2048_sha256_mgf1_32_test.json": [67, 68, 69, 70, 71, 72],

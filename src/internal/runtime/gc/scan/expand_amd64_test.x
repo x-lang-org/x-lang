@@ -8,9 +8,7 @@ module scan_test
 
 import internal.runtime.gc.scan
 import testing
-import unsafe as _
 
-//x:linkname test_expand_avx512 internal/runtime/gc/scan.TestExpandAVX512
 export function test_expand_avx512(mutable t: &testing::T) {
     if not scan::can_avx512() {
         t.skip("no AVX512")

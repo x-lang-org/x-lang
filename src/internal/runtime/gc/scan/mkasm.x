@@ -246,8 +246,8 @@ function gf_expander(f: integer, ptr_obj_bits: gen::Ptr<gen::Uint8x64>) -> boole
         log::printf("bad number of inputs to final shuffle: %d != 1, 2, or 4", mat_muls.length())
         return false
     }
-    let mutable out_hi = gen::Uint8x64 {}
-    (out_hi, ok) = gen_shuffle("*_outShufHi", perm[64..] as &[integer; 64], mat_muls...)
+    let (out_hi, _re_0_1) = gen_shuffle("*_outShufHi", perm[64..] as &[integer; 64], mat_muls...)
+    ok = _re_0_1
     if not ok {
         log::printf("bad number of inputs to final shuffle: %d != 1, 2, or 4", mat_muls.length())
         return false

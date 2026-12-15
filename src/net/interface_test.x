@@ -91,13 +91,13 @@ export function test_interface_addrs(mutable t: &testing::T) {
         t.fatal(err)
     }
     let if_stats = interface_stats(ift)
-    let mutable ifat: [Addr] = nil
-    (ifat, err) = interface_addrs()
+    let (ifat, _re_0_1) = interface_addrs()
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
-    let mutable uni_stats: &RouteStats = nil
-    (uni_stats, err) = validate_interface_unicast_addrs(ifat)
+    let (uni_stats, _re_1_1) = validate_interface_unicast_addrs(ifat)
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }
@@ -124,8 +124,8 @@ export function test_interface_unicast_addrs(mutable t: &testing::T) {
         if err != nil {
             t.fatal(ifi, err)
         }
-        let mutable stats: &RouteStats = nil
-        (stats, err) = validate_interface_unicast_addrs(ifat)
+        let (stats, _re_2_1) = validate_interface_unicast_addrs(ifat)
+        err = _re_2_1
         if err != nil {
             t.fatal(ifi, err)
         }
@@ -146,13 +146,13 @@ export function test_interface_multicast_addrs(mutable t: &testing::T) {
         t.fatal(err)
     }
     let if_stats = interface_stats(ift)
-    let mutable ifat: [Addr] = nil
-    (ifat, err) = interface_addrs()
+    let (ifat, _re_3_1) = interface_addrs()
+    err = _re_3_1
     if err != nil {
         t.fatal(err)
     }
-    let mutable uni_stats: &RouteStats = nil
-    (uni_stats, err) = validate_interface_unicast_addrs(ifat)
+    let (uni_stats, _re_4_1) = validate_interface_unicast_addrs(ifat)
+    err = _re_4_1
     if err != nil {
         t.fatal(err)
     }
@@ -162,8 +162,8 @@ export function test_interface_multicast_addrs(mutable t: &testing::T) {
         if err != nil {
             t.fatal(ifi, err)
         }
-        let mutable stats: &RouteStats = nil
-        (stats, err) = validate_interface_multicast_addrs(ifmat)
+        let (stats, _re_5_1) = validate_interface_multicast_addrs(ifmat)
+        err = _re_5_1
         if err != nil {
             t.fatal(ifi, err)
         }

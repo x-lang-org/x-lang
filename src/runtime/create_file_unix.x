@@ -10,5 +10,5 @@ const CAN_CREATE_FILE = true
 
 // create returns an fd to a write-only file.
 function create(name: &byte, perm: int32) -> int32 {
-    return open(name, O_CREAT | O_WRONLY | O_TRUNC, perm)
+    return open_inner(name, O_CREAT_inner | O_WRONLY_inner | O_TRUNC_inner, perm)
 }

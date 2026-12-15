@@ -594,7 +594,7 @@ function (mutable c: &Ctxt5).stacksplit(mutable p: &obj::Prog, framesize: int32)
     return end
 }
 
-let unary_dst = { ASWI: true, AWORD: true }
+let unary_dst: {obj::As: boolean} = { ASWI: true, AWORD: true }
 
 export let linkarm = obj::LinkArch {
     arch: sys::arch_arm,

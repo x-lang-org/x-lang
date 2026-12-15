@@ -9,7 +9,7 @@ import unsafe as _
 
 //x:linkname platform_zone_sources time.platformZoneSources
 // in wasip1 zoneinfo is managed by the runtime.
-let platform_zone_sources: [string] = []
+let platform_zone_sources = ([string])::with_length(0)
 
 //x:linkname init_local time.initLocal
 function init_local() {

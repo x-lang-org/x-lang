@@ -50,8 +50,9 @@ export function benchmark_encode(b: &testing::B) {
 export function benchmark_writer_mem_usage(mutable b: &testing::B) {
     let data = ([byte])::with_length(100000)
     {
-        let mutable level = HUFFMAN_ONLY
-        while level <= BEST_COMPRESSION {
+        let mutable level_iter_0 = HUFFMAN_ONLY
+        while level_iter_0 <= BEST_COMPRESSION {
+            let mutable level = level_iter_0
             b.run(fmt::sprintf("level=%d", level), function(mutable b: &testing::B) {
                 let mutable zr: &Writer = nil
                 let mutable err: Error = nil
@@ -65,7 +66,7 @@ export function benchmark_writer_mem_usage(mutable b: &testing::B) {
                     zr.close()
                 }
             })
-            level += 1
+            level_iter_0 += 1
         }
     }
 }
@@ -109,13 +110,13 @@ export function test_write_error(mutable t: &testing::T) {
                 if err != nil {
                     t.fatalf("NewWriter: level %d: %v", l, err)
                 }
-                let mutable n: int64 = 0
-                (n, err) = io::copy_buffer(w, Anon_writer_test_0 { reader: bytes::new_buffer(in) }, copy_buffer)
+                let (n, _re_1_1) = io::copy_buffer(w, Anon_writer_test_2 { reader: bytes::new_buffer(in) }, copy_buffer)
+                err = _re_1_1
                 if err == nil {
                     t.fatalf("Level %d: Expected an error, writer was %#v", l, ew)
                 }
-                let mutable n2: integer = 0
-                (n2, err) = w.write([1, 2, 2, 3, 4, 5])
+                let (mutable n2, _re_3_1) = w.write([1, 2, 2, 3, 4, 5])
+                err = _re_3_1
                 if n2 != 0 {
                     t.fatal("Level", l, "Expected 0 length write, got", n)
                 }
@@ -224,12 +225,13 @@ export function test_writer_reset_inner(mutable t: &testing::T) {
 export function test_deterministic(mutable t: &testing::T) {
     t.parallel()
     {
-        let mutable i = 0
-        while i <= 9 {
+        let mutable i_iter_4 = 0
+        while i_iter_4 <= 9 {
+            let mutable i = i_iter_4
             t.run(fmt::sprint("L", i), function(t: &testing::T) {
                 test_deterministic_inner(i, t)
             })
-            i += 1
+            i_iter_4 += 1
         }
     }
     t.run("LM2", function(t: &testing::T) {
@@ -255,7 +257,7 @@ function test_deterministic_inner(i: integer, mutable t: &testing::T) {
         t.fatal(err)
     }
     let mutable cbuf = ([byte])::with_length(787)
-    (_, err) = io::copy_buffer(w, Anon_writer_test_1 { reader: br }, cbuf)
+    (_, err) = io::copy_buffer(w, Anon_writer_test_5 { reader: br }, cbuf)
     if err != nil {
         t.fatal(err)
     }
@@ -263,12 +265,12 @@ function test_deterministic_inner(i: integer, mutable t: &testing::T) {
     let mutable b2 = bytes::Buffer {}
     cbuf = ([byte])::with_length(81761)
     let br2 = bytes::new_buffer(t1)
-    let mutable w2: &Writer = nil
-    (w2, err) = new_writer(&b2, i)
+    let (mutable w2, _re_6_1) = new_writer(&b2, i)
+    err = _re_6_1
     if err != nil {
         t.fatal(err)
     }
-    (_, err) = io::copy_buffer(w2, Anon_writer_test_2 { reader: br2 }, cbuf)
+    (_, err) = io::copy_buffer(w2, Anon_writer_test_7 { reader: br2 }, cbuf)
     if err != nil {
         t.fatal(err)
     }
@@ -359,26 +361,26 @@ export function test_deflate_fast_reset(mutable t: &testing::T) {
     }
 }
 
-struct Anon_writer_test_0 {
-    export reader: io::Reader,
-}
-
-export function (self_recv: Anon_writer_test_0).read(p: [byte]) -> (integer, Error) {
-    return self_recv.reader.read(p)
-}
-
-struct Anon_writer_test_1 {
-    export reader: io::Reader,
-}
-
-export function (self_recv: Anon_writer_test_1).read(p: [byte]) -> (integer, Error) {
-    return self_recv.reader.read(p)
-}
-
 struct Anon_writer_test_2 {
     export reader: io::Reader,
 }
 
 export function (self_recv: Anon_writer_test_2).read(p: [byte]) -> (integer, Error) {
+    return self_recv.reader.read(p)
+}
+
+struct Anon_writer_test_5 {
+    export reader: io::Reader,
+}
+
+export function (self_recv: Anon_writer_test_5).read(p: [byte]) -> (integer, Error) {
+    return self_recv.reader.read(p)
+}
+
+struct Anon_writer_test_7 {
+    export reader: io::Reader,
+}
+
+export function (self_recv: Anon_writer_test_7).read(p: [byte]) -> (integer, Error) {
     return self_recv.reader.read(p)
 }

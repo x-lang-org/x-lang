@@ -23,8 +23,8 @@ export function test_tcp_listener_specific_methods(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable ln: &TCPListener = nil
-    (ln, err) = listen_tcp("tcp4", la)
+    let (mutable ln, _re_0_1) = listen_tcp("tcp4", la)
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -66,8 +66,8 @@ export function test_tcp_conn_specific_methods(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable ln: &TCPListener = nil
-    (ln, err) = listen_tcp("tcp4", la)
+    let (ln, _re_1_1) = listen_tcp("tcp4", la)
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }
@@ -83,13 +83,13 @@ export function test_tcp_conn_specific_methods(mutable t: &testing::T) {
             t.fatal(err)
         }
     }
-    let mutable ra: &TCPAddr = nil
-    (ra, err) = resolve_tcp_addr("tcp4", ls.listener.addr().string())
+    let (ra, _re_2_1) = resolve_tcp_addr("tcp4", ls.listener.addr().string())
+    err = _re_2_1
     if err != nil {
         t.fatal(err)
     }
-    let mutable c: &TCPConn = nil
-    (c, err) = dial_tcp("tcp4", nil, ra)
+    let (mutable c, _re_3_1) = dial_tcp("tcp4", nil, ra)
+    err = _re_3_1
     if err != nil {
         t.fatal(err)
     }
@@ -126,8 +126,8 @@ export function test_udp_conn_specific_methods(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable c: &UDPConn = nil
-    (c, err) = listen_udp("udp4", la)
+    let (mutable c, _re_4_1) = listen_udp("udp4", la)
+    err = _re_4_1
     if err != nil {
         t.fatal(err)
     }
@@ -193,8 +193,8 @@ export function test_ip_conn_specific_methods(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable c: &IPConn = nil
-    (c, err) = listen_ip("ip4:icmp", la)
+    let (mutable c, _re_5_1) = listen_ip("ip4:icmp", la)
+    err = _re_5_1
     if testenv::syscall_is_not_supported(err) {
         t.skipf("skipping: %v", err)
     } else if err != nil {
@@ -238,8 +238,8 @@ export function test_unix_listener_specific_methods(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable ln: &UnixListener = nil
-    (ln, err) = listen_unix("unix", la)
+    let (mutable ln, _re_6_1) = listen_unix("unix", la)
+    err = _re_6_1
     if err != nil {
         t.fatal(err)
     }
@@ -288,8 +288,8 @@ export function test_unix_conn_specific_methods(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable c1: &UnixConn = nil
-    (c1, err) = dial_unix("unixgram", a1, nil)
+    let (mutable c1, _re_7_1) = dial_unix("unixgram", a1, nil)
+    err = _re_7_1
     if err != nil {
         t.fatal(err)
     }
@@ -302,13 +302,13 @@ export function test_unix_conn_specific_methods(mutable t: &testing::T) {
     c1.conn.set_write_deadline(time::now().add(SOME_TIMEOUT))
     c1.conn.set_read_buffer(2048)
     c1.conn.set_write_buffer(2048)
-    let mutable a2: &UnixAddr = nil
-    (a2, err) = resolve_unix_addr("unixgram", addr2)
+    let (a2, _re_8_1) = resolve_unix_addr("unixgram", addr2)
+    err = _re_8_1
     if err != nil {
         t.fatal(err)
     }
-    let mutable c2: &UnixConn = nil
-    (c2, err) = dial_unix("unixgram", a2, nil)
+    let (mutable c2, _re_9_1) = dial_unix("unixgram", a2, nil)
+    err = _re_9_1
     if err != nil {
         t.fatal(err)
     }
@@ -321,13 +321,13 @@ export function test_unix_conn_specific_methods(mutable t: &testing::T) {
     c2.conn.set_write_deadline(time::now().add(SOME_TIMEOUT))
     c2.conn.set_read_buffer(2048)
     c2.conn.set_write_buffer(2048)
-    let mutable a3: &UnixAddr = nil
-    (a3, err) = resolve_unix_addr("unixgram", addr3)
+    let (a3, _re_10_1) = resolve_unix_addr("unixgram", addr3)
+    err = _re_10_1
     if err != nil {
         t.fatal(err)
     }
-    let mutable c3: &UnixConn = nil
-    (c3, err) = listen_unixgram("unixgram", a3)
+    let (mutable c3, _re_11_1) = listen_unixgram("unixgram", a3)
+    err = _re_11_1
     if err != nil {
         t.fatal(err)
     }

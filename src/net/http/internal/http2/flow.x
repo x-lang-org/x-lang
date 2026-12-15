@@ -6,9 +6,9 @@
 // X 0.0.1 — src/net/http/internal/http2/flow.x
 module http2
 
-// INFLOW_MIN_REFRESH is the minimum number of bytes we'll send for a
+// INFLOW_MIN_REFRESH_inner is the minimum number of bytes we'll send for a
 // flow control window update.
-const INFLOW_MIN_REFRESH = 4 << 10
+const INFLOW_MIN_REFRESH_inner = 4 << 10
 
 // MAX_FLOW_WINDOW is the maximum size of a flow control window.
 const MAX_FLOW_WINDOW = (1 << 31) - 1
@@ -45,7 +45,7 @@ function (mutable f: &Inflow).add(n: integer) -> int32 {
         panic("flow control update exceeds maximum window size")
     }
     f.unsent = unsent as int32
-    if f.unsent < INFLOW_MIN_REFRESH and f.unsent < f.avail {
+    if f.unsent < INFLOW_MIN_REFRESH_inner and f.unsent < f.avail {
         return 0
     }
     f.avail += f.unsent
@@ -83,8 +83,8 @@ struct ConnOutflow {
 }
 
 function (mutable f: &ConnOutflow).init() {
-    f.initial = INITIAL_WINDOW_SIZE
-    f.n = INITIAL_WINDOW_SIZE
+    f.initial = INITIAL_WINDOW_SIZE_inner
+    f.n = INITIAL_WINDOW_SIZE_inner
 }
 
 function (mutable f: &ConnOutflow).change_initial_window_size(size: int64) -> boolean {
@@ -108,7 +108,7 @@ function (mutable f: &ConnOutflow).add(n: int32) -> boolean {
 
 // Outflow is the stream-level outbound flow control window's size.
 struct Outflow {
-    _incomparable: Incomparable,
+    _: Incomparable,
     delta: int32,
     conn: &ConnOutflow,
 }

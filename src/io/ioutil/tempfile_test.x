@@ -20,8 +20,8 @@ export function test_temp_file(mutable t: &testing::T) {
     }
     defer os::remove_all(dir)
     let nonexistent_dir = filepath::join(dir, "_not_exists_")
-    let mutable f: &os::File = nil
-    (f, err) = temp_file(nonexistent_dir, "foo")
+    let (f, _re_0_1) = temp_file(nonexistent_dir, "foo")
+    err = _re_0_1
     if f != nil or err == nil {
         t.errorf("TempFile(%q, `foo`) = %v, %v", nonexistent_dir, f, err)
     }

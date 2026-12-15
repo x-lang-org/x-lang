@@ -78,7 +78,7 @@ export function test_transpose4(t: &testing::T) {
 
 export function test_transpose8(t: &testing::T) {
     let m = ([int32])::with_length(8)
-    let mutable a: [int32] = []
+    let mutable a = ([int32])::with_length(0)
     {
         let mutable i = 1 as int32
         while i <= 64 {

@@ -55,7 +55,7 @@ export function test_type_by_extension_local_data(mutable t: &testing::T) {
         set_type(".Bar", "x/bar; capital=1")
     })
     defer cleanup()
-    let tests = { ".foo": "x/foo", ".bar": "x/bar", ".Bar": "x/bar; capital=1", ".sdlkfjskdlfj": "", ".t1": "" }
+    let tests: {string: string} = { ".foo": "x/foo", ".bar": "x/bar", ".Bar": "x/bar; capital=1", ".sdlkfjskdlfj": "", ".t1": "" }
     for (ext, want) in tests {
         let val = type_by_extension(ext)
         if val != want {
@@ -169,7 +169,7 @@ export function test_lookup_mallocs(mutable t: &testing::T) {
 export function benchmark_type_by_extension(mutable b: &testing::B) {
     init_mime()
     b.reset_timer()
-    for ext in [".html", ".HTML", ".unused"] {
+    for ext in (([string]) { ".html", ".HTML", ".unused" }) {
         b.run(ext, function(mutable b: &testing::B) {
             b.run_parallel(function(mutable pb: &testing::PB) {
                 while pb.next() {
@@ -183,7 +183,7 @@ export function benchmark_type_by_extension(mutable b: &testing::B) {
 export function benchmark_extensions_by_type(mutable b: &testing::B) {
     init_mime()
     b.reset_timer()
-    for typ in ["text/html", "text/html; charset=utf-8", "application/octet-stream"] {
+    for typ in (([string]) { "text/html", "text/html; charset=utf-8", "application/octet-stream" }) {
         b.run(typ, function(mutable b: &testing::B) {
             b.run_parallel(function(mutable pb: &testing::PB) {
                 while pb.next() {

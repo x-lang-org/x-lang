@@ -524,8 +524,7 @@ function (mutable check: &Checker).context() -> &Context {
 // The synthetic RHS for T[U] becomes:
 // type T[U] U
 // Whereas the underlying of V is int, not U.
-function (mutable n: &Named).expand_rhs() -> Type {
-    let mutable rhs: Type = nil
+function (mutable n: &Named).expand_rhs() -> (mutable rhs: Type) {
     let mutable check = n.check
     if check != nil and check.conf.trace {
         check.trace(n.obj_field.object.pos_field, "-- Named.expandRHS %s", n)

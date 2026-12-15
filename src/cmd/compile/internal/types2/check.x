@@ -388,14 +388,13 @@ function (check: &Checker).handle_bailout(mutable err: &Error) {
 }
 
 // Checker.files checks the provided files as part of the checker's package.
-export function (mutable check: &Checker).files(files: [&syntax::File]) -> Error {
-    let mutable err: Error = nil
+export function (mutable check: &Checker).files(files: [&syntax::File]) -> (mutable err: Error) {
     if check.pkg == unsafe {
         return nil
     }
     defer check.handle_bailout(&err)
     check.check_files(files)
-    return err
+    return
 }
 
 // Checker.check_files type-checks the specified files. Errors are reported as

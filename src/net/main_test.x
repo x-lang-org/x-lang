@@ -79,7 +79,7 @@ let mutable ipv6_link_local_unicast_udp_tests: [Ipv6LinkLocalUnicastTest]
 
 function setup_test_data() {
     if supports_i_pv4() {
-        resolve_tcp_addr_tests = resolve_tcp_addr_tests.extend([ResolveTCPAddrTest {
+        resolve_tcp_addr_tests = resolve_tcp_addr_tests.extend(([ResolveTCPAddrTest]) { ResolveTCPAddrTest {
             network: "tcp",
             lit_addr_or_name: "localhost:1",
             addr: &TCPAddr { ip: i_pv4(127, 0, 0, 1), port: 1 },
@@ -89,8 +89,8 @@ function setup_test_data() {
             lit_addr_or_name: "localhost:2",
             addr: &TCPAddr { ip: i_pv4(127, 0, 0, 1), port: 2 },
             err: nil,
-        }])
-        resolve_udp_addr_tests = resolve_udp_addr_tests.extend([ResolveUDPAddrTest {
+        } })
+        resolve_udp_addr_tests = resolve_udp_addr_tests.extend(([ResolveUDPAddrTest]) { ResolveUDPAddrTest {
             network: "udp",
             lit_addr_or_name: "localhost:1",
             addr: &UDPAddr { ip: i_pv4(127, 0, 0, 1), port: 1 },
@@ -100,8 +100,8 @@ function setup_test_data() {
             lit_addr_or_name: "localhost:2",
             addr: &UDPAddr { ip: i_pv4(127, 0, 0, 1), port: 2 },
             err: nil,
-        }])
-        resolve_ip_addr_tests = resolve_ip_addr_tests.extend([ResolveIPAddrTest { network: "ip", lit_addr_or_name: "localhost", addr: &IPAddr { ip: i_pv4(127, 0, 0, 1) }, err: nil }, ResolveIPAddrTest { network: "ip4", lit_addr_or_name: "localhost", addr: &IPAddr { ip: i_pv4(127, 0, 0, 1) }, err: nil }])
+        } })
+        resolve_ip_addr_tests = resolve_ip_addr_tests.extend(([ResolveIPAddrTest]) { ResolveIPAddrTest { network: "ip", lit_addr_or_name: "localhost", addr: &IPAddr { ip: i_pv4(127, 0, 0, 1) }, err: nil }, ResolveIPAddrTest { network: "ip4", lit_addr_or_name: "localhost", addr: &IPAddr { ip: i_pv4(127, 0, 0, 1) }, err: nil } })
     }
     if supports_i_pv6() {
         resolve_tcp_addr_tests = resolve_tcp_addr_tests.appending(ResolveTCPAddrTest {
@@ -134,7 +134,7 @@ function setup_test_data() {
     let ifi = loopback_interface()
     if ifi != nil {
         let index = fmt::sprintf("%v", ifi.index)
-        resolve_tcp_addr_tests = resolve_tcp_addr_tests.extend([ResolveTCPAddrTest {
+        resolve_tcp_addr_tests = resolve_tcp_addr_tests.extend(([ResolveTCPAddrTest]) { ResolveTCPAddrTest {
             network: "tcp6",
             lit_addr_or_name: "[fe80::1%" + ifi.name + "]:1",
             addr: &TCPAddr { ip: parse_ip("fe80::1"), port: 1, zone: zone_cache.name(ifi.index) },
@@ -144,8 +144,8 @@ function setup_test_data() {
             lit_addr_or_name: "[fe80::1%" + index + "]:2",
             addr: &TCPAddr { ip: parse_ip("fe80::1"), port: 2, zone: index },
             err: nil,
-        }])
-        resolve_udp_addr_tests = resolve_udp_addr_tests.extend([ResolveUDPAddrTest {
+        } })
+        resolve_udp_addr_tests = resolve_udp_addr_tests.extend(([ResolveUDPAddrTest]) { ResolveUDPAddrTest {
             network: "udp6",
             lit_addr_or_name: "[fe80::1%" + ifi.name + "]:1",
             addr: &UDPAddr { ip: parse_ip("fe80::1"), port: 1, zone: zone_cache.name(ifi.index) },
@@ -155,8 +155,8 @@ function setup_test_data() {
             lit_addr_or_name: "[fe80::1%" + index + "]:2",
             addr: &UDPAddr { ip: parse_ip("fe80::1"), port: 2, zone: index },
             err: nil,
-        }])
-        resolve_ip_addr_tests = resolve_ip_addr_tests.extend([ResolveIPAddrTest {
+        } })
+        resolve_ip_addr_tests = resolve_ip_addr_tests.extend(([ResolveIPAddrTest]) { ResolveIPAddrTest {
             network: "ip6",
             lit_addr_or_name: "fe80::1%" + ifi.name,
             addr: &IPAddr { ip: parse_ip("fe80::1"), zone: zone_cache.name(ifi.index) },
@@ -166,24 +166,24 @@ function setup_test_data() {
             lit_addr_or_name: "fe80::1%" + index,
             addr: &IPAddr { ip: parse_ip("fe80::1"), zone: index },
             err: nil,
-        }])
+        } })
     }
     let addr = ipv6_link_local_unicast_addr(ifi)
     if addr != "" {
         if runtime::GOOS != "dragonfly" {
-            ipv6_link_local_unicast_tcp_tests = ipv6_link_local_unicast_tcp_tests.extend([Ipv6LinkLocalUnicastTest { network: "tcp", address: "[" + addr + "%" + ifi.name + "]:0", name_lookup: false }])
-            ipv6_link_local_unicast_udp_tests = ipv6_link_local_unicast_udp_tests.extend([Ipv6LinkLocalUnicastTest { network: "udp", address: "[" + addr + "%" + ifi.name + "]:0", name_lookup: false }])
+            ipv6_link_local_unicast_tcp_tests = ipv6_link_local_unicast_tcp_tests.extend(([Ipv6LinkLocalUnicastTest]) { Ipv6LinkLocalUnicastTest { network: "tcp", address: "[" + addr + "%" + ifi.name + "]:0", name_lookup: false } })
+            ipv6_link_local_unicast_udp_tests = ipv6_link_local_unicast_udp_tests.extend(([Ipv6LinkLocalUnicastTest]) { Ipv6LinkLocalUnicastTest { network: "udp", address: "[" + addr + "%" + ifi.name + "]:0", name_lookup: false } })
         }
-        ipv6_link_local_unicast_tcp_tests = ipv6_link_local_unicast_tcp_tests.extend([Ipv6LinkLocalUnicastTest { network: "tcp6", address: "[" + addr + "%" + ifi.name + "]:0", name_lookup: false }])
-        ipv6_link_local_unicast_udp_tests = ipv6_link_local_unicast_udp_tests.extend([Ipv6LinkLocalUnicastTest { network: "udp6", address: "[" + addr + "%" + ifi.name + "]:0", name_lookup: false }])
+        ipv6_link_local_unicast_tcp_tests = ipv6_link_local_unicast_tcp_tests.extend(([Ipv6LinkLocalUnicastTest]) { Ipv6LinkLocalUnicastTest { network: "tcp6", address: "[" + addr + "%" + ifi.name + "]:0", name_lookup: false } })
+        ipv6_link_local_unicast_udp_tests = ipv6_link_local_unicast_udp_tests.extend(([Ipv6LinkLocalUnicastTest]) { Ipv6LinkLocalUnicastTest { network: "udp6", address: "[" + addr + "%" + ifi.name + "]:0", name_lookup: false } })
         when runtime::GOOS is {
             "darwin" | "ios" | "dragonfly" | "freebsd" | "openbsd" | "netbsd" => {
-                ipv6_link_local_unicast_tcp_tests = ipv6_link_local_unicast_tcp_tests.extend([Ipv6LinkLocalUnicastTest { network: "tcp", address: "[localhost%" + ifi.name + "]:0", name_lookup: true }, Ipv6LinkLocalUnicastTest { network: "tcp6", address: "[localhost%" + ifi.name + "]:0", name_lookup: true }])
-                ipv6_link_local_unicast_udp_tests = ipv6_link_local_unicast_udp_tests.extend([Ipv6LinkLocalUnicastTest { network: "udp", address: "[localhost%" + ifi.name + "]:0", name_lookup: true }, Ipv6LinkLocalUnicastTest { network: "udp6", address: "[localhost%" + ifi.name + "]:0", name_lookup: true }])
+                ipv6_link_local_unicast_tcp_tests = ipv6_link_local_unicast_tcp_tests.extend(([Ipv6LinkLocalUnicastTest]) { Ipv6LinkLocalUnicastTest { network: "tcp", address: "[localhost%" + ifi.name + "]:0", name_lookup: true }, Ipv6LinkLocalUnicastTest { network: "tcp6", address: "[localhost%" + ifi.name + "]:0", name_lookup: true } })
+                ipv6_link_local_unicast_udp_tests = ipv6_link_local_unicast_udp_tests.extend(([Ipv6LinkLocalUnicastTest]) { Ipv6LinkLocalUnicastTest { network: "udp", address: "[localhost%" + ifi.name + "]:0", name_lookup: true }, Ipv6LinkLocalUnicastTest { network: "udp6", address: "[localhost%" + ifi.name + "]:0", name_lookup: true } })
             }
             "linux" => {
-                ipv6_link_local_unicast_tcp_tests = ipv6_link_local_unicast_tcp_tests.extend([Ipv6LinkLocalUnicastTest { network: "tcp", address: "[ip6-localhost%" + ifi.name + "]:0", name_lookup: true }, Ipv6LinkLocalUnicastTest { network: "tcp6", address: "[ip6-localhost%" + ifi.name + "]:0", name_lookup: true }])
-                ipv6_link_local_unicast_udp_tests = ipv6_link_local_unicast_udp_tests.extend([Ipv6LinkLocalUnicastTest { network: "udp", address: "[ip6-localhost%" + ifi.name + "]:0", name_lookup: true }, Ipv6LinkLocalUnicastTest { network: "udp6", address: "[ip6-localhost%" + ifi.name + "]:0", name_lookup: true }])
+                ipv6_link_local_unicast_tcp_tests = ipv6_link_local_unicast_tcp_tests.extend(([Ipv6LinkLocalUnicastTest]) { Ipv6LinkLocalUnicastTest { network: "tcp", address: "[ip6-localhost%" + ifi.name + "]:0", name_lookup: true }, Ipv6LinkLocalUnicastTest { network: "tcp6", address: "[ip6-localhost%" + ifi.name + "]:0", name_lookup: true } })
+                ipv6_link_local_unicast_udp_tests = ipv6_link_local_unicast_udp_tests.extend(([Ipv6LinkLocalUnicastTest]) { Ipv6LinkLocalUnicastTest { network: "udp", address: "[ip6-localhost%" + ifi.name + "]:0", name_lookup: true }, Ipv6LinkLocalUnicastTest { network: "udp6", address: "[ip6-localhost%" + ifi.name + "]:0", name_lookup: true } })
             }
         }
     }

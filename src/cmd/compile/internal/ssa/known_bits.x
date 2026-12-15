@@ -9,9 +9,7 @@ import slices
 import strings
 import unsafe as _
 
-function (mutable kb: &KnownBitsState).fold(mutable v: &Value) -> (int64, int64) {
-    let mutable value: int64 = 0
-    let mutable known: int64 = 0
+function (mutable kb: &KnownBitsState).fold(mutable v: &Value) -> (mutable value: int64, mutable known: int64) {
     if kb.seen_values.test(v.id as uint32) {
         return (kb.entries[v.id].value, kb.entries[v.id].known)
     }

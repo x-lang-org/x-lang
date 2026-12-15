@@ -26,13 +26,13 @@ type C_long_long = int64
 export struct Timespec {
     export sec: int64,
     export nsec: int32,
-    _pad0: [byte; 4],
+    _: [byte; 4],
 }
 
 export struct Timeval {
     export sec: int64,
     export usec: int32,
-    _pad0: [byte; 4],
+    _: [byte; 4],
 }
 
 export type Time_t = int64
@@ -121,7 +121,7 @@ export struct Flock_t {
     export type: int16,
     export whence: int16,
     export sysid: int32,
-    _pad0: [byte; 4],
+    _: [byte; 4],
 }
 
 export struct Dirent {
@@ -205,7 +205,7 @@ export struct Xucred {
     export uid: uint32,
     export ngroups: int16,
     export groups: [uint32; 16],
-    _pad0: &byte,
+    _: &byte,
 }
 
 export struct Linger {
@@ -324,7 +324,7 @@ struct Siginfo {
     export status: int32,
     export addr: &byte,
     export value: [byte; 4],
-    _pad0: [byte; 32],
+    _: [byte; 32],
 }
 
 struct PtraceSiginfo {
@@ -336,7 +336,7 @@ struct PtraceSiginfo {
     export status: int32,
     export addr: uintptr,
     export value: [byte; 4],
-    _pad0: [byte; 32],
+    _: [byte; 32],
 }
 
 export struct Sigset_t {
@@ -374,10 +374,10 @@ export struct Kevent_t {
     export filter: int16,
     export flags: uint16,
     export fflags: uint32,
-    _pad0: [byte; 4],
+    _: [byte; 4],
     export data: int64,
     export udata: &byte,
-    _pad1: [byte; 4],
+    _: [byte; 4],
     export ext: [uint64; 4],
 }
 
@@ -410,7 +410,7 @@ struct IfMsghdr_inner {
     export addrs: int32,
     export flags: int32,
     export index: uint16,
-    _uint16: uint16,
+    _: uint16,
     export data: IfData_inner,
 }
 
@@ -448,8 +448,8 @@ struct IfData_inner {
     export oqdrops: uint64,
     export noproto: uint64,
     export hwassist: uint64,
-    _pad0: [byte; 8],
-    _pad1: [byte; 16],
+    _: [byte; 8],
+    _: [byte; 16],
 }
 
 export struct IfData {
@@ -476,7 +476,7 @@ export struct IfData {
     export iqdrops: uint32,
     export noproto: uint32,
     export hwassist: uint32,
-    _pad0: [byte; 4],
+    _: [byte; 4],
     export epoch: int64,
     export lastchange: Timeval,
 }
@@ -488,7 +488,7 @@ export struct IfaMsghdr {
     export addrs: int32,
     export flags: int32,
     export index: uint16,
-    _uint16: uint16,
+    _: uint16,
     export metric: int32,
 }
 
@@ -499,7 +499,7 @@ export struct IfmaMsghdr {
     export addrs: int32,
     export flags: int32,
     export index: uint16,
-    _uint16: uint16,
+    _: uint16,
 }
 
 export struct IfAnnounceMsghdr {
@@ -516,7 +516,7 @@ export struct RtMsghdr {
     export version: uint8,
     export type: uint8,
     export index: uint16,
-    _uint16: uint16,
+    _: uint16,
     export flags: int32,
     export addrs: int32,
     export pid: int32,
@@ -589,14 +589,14 @@ export struct BpfHdr {
     export caplen: uint32,
     export datalen: uint32,
     export hdrlen: uint16,
-    _pad0: [byte; 6],
+    _: [byte; 6],
 }
 
 export struct BpfZbufHeader {
     export kernel_gen: uint32,
     export kernel_len: uint32,
     export user_gen: uint32,
-    _pad0: [uint32; 5],
+    _: [uint32; 5],
 }
 
 export struct Termios {

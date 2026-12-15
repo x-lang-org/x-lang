@@ -22,7 +22,7 @@ import unsafe
 //x:nosplit
 function atomicwb(ptr: &unsafe::Pointer, new: unsafe::Pointer) {
     let slot = ptr as unsafe::Pointer as &uintptr
-    let mutable buf = getg().m.p.ptr().wb_buf.get2()
+    let mutable buf = getg_inner().m.p.ptr().wb_buf.get2()
     buf[0] = *slot
     buf[1] = new as uintptr
 }

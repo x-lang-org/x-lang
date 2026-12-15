@@ -17,9 +17,7 @@ import regexp
 import runtime
 import syscall
 import testing
-import unsafe as _
 
-//x:linkname can_generate_core runtime.canGenerateCore
 function can_generate_core(mutable t: &testing::T) -> boolean {
     let mutable lim = syscall::Rlimit {}
     let mutable err = syscall::getrlimit(syscall::RLIMIT_CORE, &lim)
@@ -32,8 +30,8 @@ function can_generate_core(mutable t: &testing::T) -> boolean {
     if lim.max < MIN_RLIMIT_CORE {
         t.skipf("RLIMIT_CORE max too low: %#+v", lim)
     }
-    let mutable b: [byte] = nil
-    (b, err) = os::read_file("/proc/sys/kernel/core_pattern")
+    let (mutable b, _re_0_1) = os::read_file("/proc/sys/kernel/core_pattern")
+    err = _re_0_1
     if err != nil {
         t.fatalf("error reading core_pattern: %v", err)
     }
@@ -59,7 +57,6 @@ function can_generate_core(mutable t: &testing::T) -> boolean {
 
 const CORE_SIGNAL_SOURCE = "\npackage main\n\nimport (\n\t\"flag\"\n\t\"fmt\"\n\t\"os\"\n\t\"runtime/debug\"\n\t\"syscall\"\n)\n\nvar pipeFD = flag.Int(\"pipe-fd\", -1, \"FD of write end of control pipe\")\n\nfunc enableCore() {\n\tdebug.SetTraceback(\"crash\")\n\n\tvar lim syscall.Rlimit\n\terr := syscall.Getrlimit(syscall.RLIMIT_CORE, &lim)\n\tif err != nil {\n\t\tpanic(fmt.Sprintf(\"error getting rlimit: %v\", err))\n\t}\n\tlim.Cur = lim.Max\n\tfmt.Fprintf(os.Stderr, \"Setting RLIMIT_CORE = %+#v\\n\", lim)\n\terr = syscall.Setrlimit(syscall.RLIMIT_CORE, &lim)\n\tif err != nil {\n\t\tpanic(fmt.Sprintf(\"error setting rlimit: %v\", err))\n\t}\n}\n\nfunc main() {\n\tflag.Parse()\n\n\tenableCore()\n\n\t// Ready to go. Notify parent.\n\tif err := syscall.Close(*pipeFD); err != nil {\n\t\tpanic(fmt.Sprintf(\"error closing control pipe fd %d: %v\", *pipeFD, err))\n\t}\n\n\tfor {}\n}\n"
 
-//x:linkname test_gdb_core_signal_backtrace runtime.TestGdbCoreSignalBacktrace
 // test_gdb_core_signal_backtrace tests that gdb can unwind the stack correctly
 // through a signal handler in a core file
 export function test_gdb_core_signal_backtrace(mutable t: &testing::T) {
@@ -81,14 +78,13 @@ export function test_gdb_core_signal_backtrace(mutable t: &testing::T) {
     }
     let mutable cmd = exec::command(testenv::go_tool_path(t), "build", "-o", "a.exe", "main.go")
     cmd.dir = dir
-    let mutable out: [byte] = nil
-    (out, err) = testenv::clean_cmd_env(cmd).combined_output()
+    let (out, _re_1_1) = testenv::clean_cmd_env(cmd).combined_output()
+    err = _re_1_1
     if err != nil {
         t.fatalf("building source %v\n%s", err, out)
     }
-    let mutable r: &os::File = nil
-    let mutable w: &os::File = nil
-    (r, w, err) = os::pipe()
+    let (mutable r, mutable w, _re_2_2) = os::pipe()
+    err = _re_2_2
     if err != nil {
         t.fatalf("error creating control pipe: %v", err)
     }
@@ -129,8 +125,8 @@ export function test_gdb_core_signal_backtrace(mutable t: &testing::T) {
     if not ok {
         t.fatalf("Wait err got %T %v, want exec.ExitError", ee, ee)
     }
-    let mutable ws: syscall::WaitStatus = 0
-    (ws, ok) = try_as<syscall::WaitStatus>(ee.process_state.sys())
+    let (ws, _re_3_1) = try_as<syscall::WaitStatus>(ee.process_state.sys())
+    ok = _re_3_1
     if not ok {
         t.fatalf("Sys got %T %v, want syscall.WaitStatus", ee.process_state.sys(), ee.process_state.sys())
     }
@@ -150,8 +146,8 @@ export function test_gdb_core_signal_backtrace(mutable t: &testing::T) {
         "backtrace", filepath::join(dir, "a.exe"), filepath::join(dir, core_file)
     ]
     cmd = testenv::command(t, "gdb", args...)
-    let mutable got: [byte] = nil
-    (got, err) = cmd.combined_output()
+    let (got, _re_4_1) = cmd.combined_output()
+    err = _re_4_1
     t.logf("gdb output:\n%s", got)
     if err != nil {
         t.fatalf("gdb exited with error: %v", err)
@@ -180,7 +176,6 @@ export function test_gdb_core_signal_backtrace(mutable t: &testing::T) {
 
 const CORE_CRASH_THREAD_SOURCE = "\npackage main\n\n/*\n#cgo CFLAGS: -g -O0\n#include <stdio.h>\n#include <stddef.h>\nvoid trigger_crash()\n{\n\tint* ptr = NULL;\n\t*ptr = 1024;\n}\n*/\nimport \"C\"\nimport (\n\t\"flag\"\n\t\"fmt\"\n\t\"os\"\n\t\"runtime/debug\"\n\t\"syscall\"\n)\n\nfunc enableCore() {\n\tdebug.SetTraceback(\"crash\")\n\n\tvar lim syscall.Rlimit\n\terr := syscall.Getrlimit(syscall.RLIMIT_CORE, &lim)\n\tif err != nil {\n\t\tpanic(fmt.Sprintf(\"error getting rlimit: %v\", err))\n\t}\n\tlim.Cur = lim.Max\n\tfmt.Fprintf(os.Stderr, \"Setting RLIMIT_CORE = %+#v\\n\", lim)\n\terr = syscall.Setrlimit(syscall.RLIMIT_CORE, &lim)\n\tif err != nil {\n\t\tpanic(fmt.Sprintf(\"error setting rlimit: %v\", err))\n\t}\n}\n\nfunc main() {\n\tflag.Parse()\n\n\tenableCore()\n\n\tC.trigger_crash()\n}\n"
 
-//x:linkname test_gdb_core_crash_thread_backtrace runtime.TestGdbCoreCrashThreadBacktrace
 // test_gdb_core_crash_thread_backtrace tests that runtime could let the fault thread to crash process
 // and make fault thread as number one thread while gdb in a core file
 export function test_gdb_core_crash_thread_backtrace(mutable t: &testing::T) {
@@ -204,8 +199,8 @@ export function test_gdb_core_crash_thread_backtrace(mutable t: &testing::T) {
     }
     let mutable cmd = exec::command(testenv::go_tool_path(t), "build", "-o", "a.exe", "main.go")
     cmd.dir = dir
-    let mutable out: [byte] = nil
-    (out, err) = testenv::clean_cmd_env(cmd).combined_output()
+    let (out, _re_5_1) = testenv::clean_cmd_env(cmd).combined_output()
+    err = _re_5_1
     if err != nil {
         t.fatalf("building source %v\n%s", err, out)
     }
@@ -230,8 +225,8 @@ export function test_gdb_core_crash_thread_backtrace(mutable t: &testing::T) {
     if not ok {
         t.fatalf("Wait err got %T %v, want exec.ExitError", ee, ee)
     }
-    let mutable ws: syscall::WaitStatus = 0
-    (ws, ok) = try_as<syscall::WaitStatus>(ee.process_state.sys())
+    let (ws, _re_6_1) = try_as<syscall::WaitStatus>(ee.process_state.sys())
+    ok = _re_6_1
     if not ok {
         t.fatalf("Sys got %T %v, want syscall.WaitStatus", ee.process_state.sys(), ee.process_state.sys())
     }
@@ -251,8 +246,8 @@ export function test_gdb_core_crash_thread_backtrace(mutable t: &testing::T) {
         "backtrace", filepath::join(dir, "a.exe"), filepath::join(dir, core_file)
     ]
     cmd = testenv::command(t, "gdb", args...)
-    let mutable got: [byte] = nil
-    (got, err) = cmd.combined_output()
+    let (got, _re_7_1) = cmd.combined_output()
+    err = _re_7_1
     t.logf("gdb output:\n%s", got)
     if err != nil {
         t.fatalf("gdb exited with error: %v", err)

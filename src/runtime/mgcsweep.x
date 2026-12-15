@@ -31,8 +31,8 @@ let mutable sweep: Sweepdata
 
 // State of background sweep.
 struct Sweepdata {
-    lock: Mutex,
-    g: &G,
+    lock: Mutex_inner,
+    g: &G_inner,
     parked: boolean,
     active: ActiveSweep,
     central_index: SweepClass,
@@ -209,9 +209,9 @@ function finishsweep_m() {
 }
 
 function bgsweep(c: Channel<integer>) {
-    sweep.g = getg()
+    sweep.g = getg_inner()
     lock_init(&sweep.lock, LOCK_RANK_SWEEP)
-    lock(&sweep.lock)
+    lock_inner(&sweep.lock)
     sweep.parked = true
     c.send(1)
     goparkunlock(&sweep.lock, WAIT_REASON_GC_SWEEP_WAIT, TRACE_BLOCK_GC_SWEEP, 1)
@@ -235,17 +235,17 @@ function bgsweep(c: Channel<integer>) {
         while sweepone() != ~(0 as uintptr) {
             n_swept += 1
             if n_swept % SWEEP_BATCH_SIZE == 0 {
-                gosched_if_busy()
+                gosched_if_busy_inner()
             }
         }
         while free_some_wbufs(true) {
-            gosched_if_busy()
+            gosched_if_busy_inner()
         }
         free_dead_span_spm_cs()
-        lock(&sweep.lock)
+        lock_inner(&sweep.lock)
         if not is_sweep_done() {
-            unlock(&sweep.lock)
-            gosched_if_busy()
+            unlock_inner(&sweep.lock)
+            gosched_if_busy_inner()
             continue
         }
         sweep.parked = true
@@ -414,7 +414,7 @@ function (l: &SweepLocker).try_acquire(mutable s: &Mspan) -> (SweepLocked, boole
 // sweepone sweeps some unswept heap span and returns the number of pages returned
 // to the heap, or ^uintptr(0) if there was nothing to sweep.
 function sweepone() -> uintptr {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     gp.m.locks += 1
     let mutable sl = sweep.active.begin()
     if not sl.valid {
@@ -456,13 +456,13 @@ function sweepone() -> uintptr {
     if no_more_work {
         if debug.scavtrace > 0 {
             systemstack(function() {
-                lock(&mheap_.lock)
+                lock_inner(&mheap_.lock)
                 let released_bg = mheap_.pages.scav.released_bg.load()
                 let released_eager = mheap_.pages.scav.released_eager.load()
                 print_scav_trace(released_bg, released_eager, false)
                 mheap_.pages.scav.released_bg.add(-released_bg)
                 mheap_.pages.scav.released_eager.add(-released_eager)
-                unlock(&mheap_.lock)
+                unlock_inner(&mheap_.lock)
             })
         }
         scavenger.ready()
@@ -484,7 +484,7 @@ function is_sweep_done() -> boolean {
 // Returns only when span s has been swept.
 //x:nowritebarrier
 function (mutable s: &Mspan).ensure_swept() {
-    let gp = getg()
+    let gp = getg_inner()
     if gp.m.locks == 0 and gp.m.mallocing == 0 and gp != gp.m.g0 {
         throw("mspan.ensureSwept: m is not locked")
     }
@@ -515,7 +515,7 @@ function (mutable s: &Mspan).ensure_swept() {
 // If preserve=true, don't return it to heap nor relink in mcentral lists;
 // caller takes care of it.
 function (mutable sl: &SweepLocked).sweep(preserve: boolean) -> boolean {
-    let gp = getg()
+    let gp = getg_inner()
     if gp.m.locks == 0 and gp.m.mallocing == 0 and gp != gp.m.g0 {
         throw("mspan.sweep: m is not locked")
     }
@@ -533,7 +533,7 @@ function (mutable sl: &SweepLocked).sweep(preserve: boolean) -> boolean {
     }
     let trace = trace_acquire()
     if trace.ok() {
-        trace.gc_sweep_span(s.npages * PAGE_SIZE_inner)
+        trace.gc_sweep_span(s.npages * PAGE_SIZE_inner_2)
         trace_release(trace)
     }
     mheap_.pages_swept.add(s.npages as int64)
@@ -591,7 +591,7 @@ function (mutable sl: &SweepLocked).sweep(preserve: boolean) -> boolean {
     if had_specials and s.specials == nil {
         span_has_no_specials(s)
     }
-    if trace_alloc_free_enabled() or debug.clobberfree != 0 or RACEENABLED or MSANENABLED or ASANENABLED {
+    if trace_alloc_free_enabled() or debug.clobberfree != 0 or RACEENABLED_inner or MSANENABLED or ASANENABLED {
         let mutable mbits = s.mark_bits_for_base()
         let mutable abits = s.alloc_bits_for_index(0)
         {
@@ -607,9 +607,9 @@ function (mutable sl: &SweepLocked).sweep(preserve: boolean) -> boolean {
                         }
                     }
                     if debug.clobberfree != 0 {
-                        clobberfree(x as unsafe::Pointer, size)
+                        clobberfree_inner(x as unsafe::Pointer, size)
                     }
-                    if RACEENABLED and not s.is_user_arena_chunk {
+                    if RACEENABLED_inner and not s.is_user_arena_chunk {
                         racefree(x as unsafe::Pointer, size)
                     }
                     if MSANENABLED and not s.is_user_arena_chunk {
@@ -656,7 +656,7 @@ function (mutable sl: &SweepLocked).sweep(preserve: boolean) -> boolean {
     s.freeindex = 0
     s.free_index_for_scan = 0
     if trace_enabled() {
-        getg().m.p.ptr().trace.reclaimed += (nfreed as uintptr) * s.elemsize
+        getg_inner().m.p.ptr().trace.reclaimed += (nfreed as uintptr) * s.elemsize
     }
     s.alloc_bits = s.gcmark_bits
     s.gcmark_bits = new_mark_bits(s.nelems as uintptr)
@@ -689,10 +689,10 @@ function (mutable sl: &SweepLocked).sweep(preserve: boolean) -> boolean {
             if s.list != &mheap_.user_arena.quarantine_list {
                 throw("user arena span is on the wrong list")
             }
-            lock(&mheap_.lock)
+            lock_inner(&mheap_.lock)
             mheap_.user_arena.quarantine_list.remove(s)
             mheap_.user_arena.ready_list.insert(s)
-            unlock(&mheap_.lock)
+            unlock_inner(&mheap_.lock)
         })
         return false
     }
@@ -776,7 +776,7 @@ function (mutable s: &Mspan).report_zombies() {
                 if length > 1024 {
                     length = 1024
                 }
-                hexdump_words(addr, length, nil)
+                hexdump_words_inner(addr, length, nil)
             }
             mbits.advance()
             abits.advance()
@@ -835,9 +835,10 @@ function deduct_sweep_credit(span_bytes: uintptr, caller_sweep_pages: uintptr) {
     }
 }
 
-// clobberfree sets the memory content at x to bad content, for debugging
+//x:linkname clobberfree_inner runtime.clobberfree
+// clobberfree_inner sets the memory content at x to bad content, for debugging
 // purposes.
-function clobberfree(x: unsafe::Pointer, size: uintptr) {
+function clobberfree_inner(x: unsafe::Pointer, size: uintptr) {
     {
         let mutable i = 0 as uintptr
         while i < size {
@@ -859,8 +860,8 @@ function gc_pace_sweeper(trigger: uint64) {
         let heap_live_basis = gc_controller.heap_live.load()
         let mutable heap_distance = (trigger as int64) - (heap_live_basis as int64)
         heap_distance -= 1024 * 1024
-        if heap_distance < PAGE_SIZE_inner {
-            heap_distance = PAGE_SIZE_inner
+        if heap_distance < PAGE_SIZE_inner_2 {
+            heap_distance = PAGE_SIZE_inner_2
         }
         let pages_swept = mheap_.pages_swept.load()
         let pages_in_use = mheap_.pages_in_use.load()

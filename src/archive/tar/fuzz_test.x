@@ -34,7 +34,7 @@ export function fuzz_reader(mutable f: &testing::F) {
             header: &Header,
             content: [byte],
         }
-        let mutable files: [File] = []
+        let mutable files = ([File])::with_length(0)
         loop {
             let (hdr, err) = r.next()
             if err == io::eof {

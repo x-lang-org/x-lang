@@ -1184,7 +1184,7 @@ function (mutable c: &Ctxt9).stacksplit(mutable p: &obj::Prog, framesize: int32)
 // the argument represents both source and destination, specified as
 // an accumulator. It is treated as a unary destination to simplify
 // the code generation in ppc64map.
-let unary_dst = { AXXSETACCZ: true, AXXMTACC: true, AXXMFACC: true }
+let unary_dst: {obj::As: boolean} = { AXXSETACCZ: true, AXXMTACC: true, AXXMFACC: true }
 
 export let linkppc64 = obj::LinkArch {
     arch: sys::arch_ppc64,

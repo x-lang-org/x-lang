@@ -7,8 +7,8 @@ module strconv_test
 
 import internal.strconv as .
 
-let log2_pow10 = log2_pow10
+let log2_pow10_local = log2_pow10
 
-let log10_pow2 = log10_pow2
+let log10_pow2_local = log10_pow2
 
-let parse_float_prefix = parse_float_prefix
+let parse_float_prefix_local = parse_float_prefix

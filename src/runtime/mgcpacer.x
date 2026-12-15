@@ -12,14 +12,14 @@ import internal.runtime.math
 import internal.strconv
 import unsafe as _
 
-// GC_GOAL_UTILIZATION is the goal CPU utilization for
+// GC_GOAL_UTILIZATION_inner is the goal CPU utilization for
 // marking as a fraction of GOMAXPROCS.
 // Increasing the goal utilization will shorten GC cycles as the GC
 // has more resources behind it, lessening costs from the write barrier,
 // but comes at the cost of increasing mutator latency.
-const GC_GOAL_UTILIZATION = GC_BACKGROUND_UTILIZATION
+const GC_GOAL_UTILIZATION_inner = GC_BACKGROUND_UTILIZATION_inner
 
-// GC_BACKGROUND_UTILIZATION is the fixed CPU utilization for background
+// GC_BACKGROUND_UTILIZATION_inner is the fixed CPU utilization for background
 // marking. It must be <= gcGoalUtilization. The difference between
 // gcGoalUtilization and gcBackgroundUtilization will be made up by
 // mark assists. The scheduler will aim to use within 50% of this
@@ -32,7 +32,7 @@ const GC_GOAL_UTILIZATION = GC_BACKGROUND_UTILIZATION
 // These two values are still kept separate however because they are
 // distinct conceptually, and in previous iterations of the pacer the
 // distinction was more important.
-const GC_BACKGROUND_UTILIZATION = 0.25
+const GC_BACKGROUND_UTILIZATION_inner = 0.25
 
 // GC_CREDIT_SLACK is the amount of scan work credit that can
 // accumulate locally before updating gcController.heapScanWork and,
@@ -51,23 +51,23 @@ const GC_ASSIST_TIME_SLACK = 5000
 // assist by pre-paying for this many bytes of future allocations.
 const GC_OVER_ASSIST_WORK = 64 << 10
 
-// DEFAULT_HEAP_MINIMUM is the value of heapMinimum for GOGC==100.
-const DEFAULT_HEAP_MINIMUM = goexperiment::HEAP_MINIMUM512_KI_B_INT * (512 << 10) + (1 - goexperiment::HEAP_MINIMUM512_KI_B_INT) * (4 << 20)
+// DEFAULT_HEAP_MINIMUM_inner is the value of heapMinimum for GOGC==100.
+const DEFAULT_HEAP_MINIMUM_inner = goexperiment::HEAP_MINIMUM512_KI_B_INT * (512 << 10) + (1 - goexperiment::HEAP_MINIMUM512_KI_B_INT) * (4 << 20)
 
 // MAX_STACK_SCAN_SLACK is the bytes of stack space allocated or freed
 // that can accumulate on a P before updating gcController.stackSize.
 const MAX_STACK_SCAN_SLACK = 8 << 10
 
-// MEMORY_LIMIT_MIN_HEAP_GOAL_HEADROOM is the minimum amount of headroom the
+// MEMORY_LIMIT_MIN_HEAP_GOAL_HEADROOM_inner is the minimum amount of headroom the
 // pacer gives to the heap goal when operating in the memory-limited regime.
 // That is, it'll reduce the heap goal by this many extra bytes off of the
 // base calculation, at minimum.
-const MEMORY_LIMIT_MIN_HEAP_GOAL_HEADROOM = 1 << 20
+const MEMORY_LIMIT_MIN_HEAP_GOAL_HEADROOM_inner = 1 << 20
 
-// MEMORY_LIMIT_HEAP_GOAL_HEADROOM_PERCENT is how headroom the memory-limit-based
+// MEMORY_LIMIT_HEAP_GOAL_HEADROOM_PERCENT_inner is how headroom the memory-limit-based
 // heap goal should have as a percent of the maximum possible heap goal allowed
 // to maintain the memory limit.
-const MEMORY_LIMIT_HEAP_GOAL_HEADROOM_PERCENT = 3
+const MEMORY_LIMIT_HEAP_GOAL_HEADROOM_PERCENT_inner = 3
 
 //x:linkname gc_controller runtime.gcController
 // gc_controller implements the GC pacing controller that determines
@@ -122,11 +122,11 @@ struct GcControllerState {
     total_free: atomic::Uint64,
     mapped_ready: atomic::Uint64,
     test: boolean,
-    _cache_line_pad: cpu::CacheLinePad,
+    _: cpu::CacheLinePad,
 }
 
 function (mutable c: &GcControllerState).init(gc_percent: int32, memory_limit: int64) {
-    c.heap_minimum = DEFAULT_HEAP_MINIMUM
+    c.heap_minimum = DEFAULT_HEAP_MINIMUM_inner
     c.triggered = ~(0 as uint64)
     c.set_gc_percent(gc_percent)
     c.set_memory_limit(memory_limit)
@@ -147,7 +147,7 @@ function (mutable c: &GcControllerState).start_cycle(mark_start_time: int64, pro
     c.idle_mark_time.store(0)
     c.mark_start_time = mark_start_time
     c.triggered = c.heap_live.load()
-    let total_utilization_goal = (procs as float) * GC_BACKGROUND_UTILIZATION
+    let total_utilization_goal = (procs as float) * GC_BACKGROUND_UTILIZATION_inner
     let mutable dedicated_mark_workers_needed = (total_utilization_goal + 0.5) as int64
     let util_error = (dedicated_mark_workers_needed as float) / total_utilization_goal - 1
     const MAX_UTIL_ERROR = 0.3
@@ -251,7 +251,7 @@ function (mutable c: &GcControllerState).revise() {
 function (mutable c: &GcControllerState).end_cycle(now: int64, procs: integer) {
     gc_controller.last_heap_goal = c.heap_goal()
     let assist_duration = now - c.mark_start_time
-    let mutable utilization = GC_BACKGROUND_UTILIZATION
+    let mutable utilization = GC_BACKGROUND_UTILIZATION_inner
     if assist_duration > 0 {
         utilization += (c.assist_time.load() as float) / ((assist_duration * (procs as int64)) as float)
     }
@@ -275,7 +275,7 @@ function (mutable c: &GcControllerState).end_cycle(now: int64, procs: integer) {
     c.last_cons_mark[c.last_cons_mark.length() - 1] = current_cons_mark
     if debug.gcpacertrace > 0 {
         printlock()
-        let goal = GC_GOAL_UTILIZATION * 100
+        let goal = GC_GOAL_UTILIZATION_inner * 100
         print("pacer: ", (utilization * 100) as integer, "% CPU (", goal as integer, " exp.) for ")
         print(c.heap_scan_work.load(), "+", c.stack_scan_work.load(), "+", c.globals_scan_work.load(), " B work (", c.last_heap_scan + c.last_stack_scan.load() + c.globals_scan.load(), " B exp.) ")
         let live = c.heap_live.load()
@@ -310,7 +310,7 @@ function (mutable c: &GcControllerState).enlist_worker() {
     if gomaxprocs_inner <= 1 {
         return
     }
-    let gp = getg()
+    let gp = getg_inner()
     if gp == nil or gp.m == nil or gp.m.p == 0 {
         return
     }
@@ -349,7 +349,7 @@ function (mutable c: &GcControllerState).assign_waiting_gc_worker(mutable pp: &P
         throw("gcControllerState.findRunnable: blackening not enabled")
     }
     if now == 0 {
-        now = nanotime()
+        now = nanotime_inner()
     }
     if not gc_should_schedule_worker(pp) {
         return (false, now)
@@ -397,9 +397,9 @@ function (mutable c: &GcControllerState).assign_waiting_gc_worker(mutable pp: &P
 // This function is allowed to have write barriers because it is called from
 // the portion of findRunnable that always has a P.
 //x:yeswritebarrierrec
-function (mutable c: &GcControllerState).find_runnable_gc_worker(mutable pp: &P, mutable now: int64) -> (&G, int64) {
+function (mutable c: &GcControllerState).find_runnable_gc_worker(mutable pp: &P, mutable now: int64) -> (&G_inner, int64) {
     if now == 0 {
-        now = nanotime()
+        now = nanotime_inner()
     }
     if gc_cpu_limiter.need_update(now) {
         gc_cpu_limiter.update(now)
@@ -577,9 +577,9 @@ function (mutable c: &GcControllerState).memory_limit_heap_goal() -> uint64 {
         return c.heap_marked
     }
     let mutable goal = memory_limit - (non_heap_memory + overage)
-    let mutable headroom = goal / 100 * MEMORY_LIMIT_HEAP_GOAL_HEADROOM_PERCENT
-    if headroom < MEMORY_LIMIT_MIN_HEAP_GOAL_HEADROOM {
-        headroom = MEMORY_LIMIT_MIN_HEAP_GOAL_HEADROOM
+    let mutable headroom = goal / 100 * MEMORY_LIMIT_HEAP_GOAL_HEADROOM_PERCENT_inner
+    if headroom < MEMORY_LIMIT_MIN_HEAP_GOAL_HEADROOM_inner {
+        headroom = MEMORY_LIMIT_MIN_HEAP_GOAL_HEADROOM_inner
     }
     if goal < headroom or goal - headroom < headroom {
         goal = headroom
@@ -629,8 +629,8 @@ function (mutable c: &GcControllerState).trigger() -> (uint64, uint64) {
         min_trigger = trigger_lower_bound
     }
     let mutable max_trigger = (goal - c.heap_marked) / TRIGGER_RATIO_DEN * MAX_TRIGGER_RATIO_NUM + c.heap_marked
-    if goal > DEFAULT_HEAP_MINIMUM and goal - DEFAULT_HEAP_MINIMUM > max_trigger {
-        max_trigger = goal - DEFAULT_HEAP_MINIMUM
+    if goal > DEFAULT_HEAP_MINIMUM_inner and goal - DEFAULT_HEAP_MINIMUM_inner > max_trigger {
+        max_trigger = goal - DEFAULT_HEAP_MINIMUM_inner
     }
     max_trigger = max(max_trigger, min_trigger)
     let mutable trigger: uint64 = 0
@@ -682,7 +682,7 @@ function (mutable c: &GcControllerState).commit(is_sweep_done: boolean) {
         gc_percent_heap_goal = c.heap_minimum
     }
     c.gc_percent_heap_goal.store(gc_percent_heap_goal)
-    c.runway.store((c.cons_mark * (1 - GC_GOAL_UTILIZATION) / GC_GOAL_UTILIZATION * ((c.last_heap_scan + c.last_stack_scan.load() + c.globals_scan.load()) as float)) as uint64)
+    c.runway.store((c.cons_mark * (1 - GC_GOAL_UTILIZATION_inner) / GC_GOAL_UTILIZATION_inner * ((c.last_heap_scan + c.last_stack_scan.load() + c.globals_scan.load()) as float)) as uint64)
 }
 
 // GcControllerState.set_gc_percent updates gcPercent. commit must be called after.
@@ -696,7 +696,7 @@ function (mutable c: &GcControllerState).set_gc_percent(mutable in: int32) -> in
     if in < 0 {
         in = -1
     }
-    c.heap_minimum = DEFAULT_HEAP_MINIMUM * (in as uint64) / 100
+    c.heap_minimum = DEFAULT_HEAP_MINIMUM_inner * (in as uint64) / 100
     c.gc_percent.store(in)
     return out
 }
@@ -705,10 +705,10 @@ function (mutable c: &GcControllerState).set_gc_percent(mutable in: int32) -> in
 function set_gc_percent(in: int32) -> int32 {
     let mutable out: int32 = 0
     systemstack(function() {
-        lock(&mheap_.lock)
+        lock_inner(&mheap_.lock)
         out = gc_controller.set_gc_percent(in)
         gc_controller_commit()
-        unlock(&mheap_.lock)
+        unlock_inner(&mheap_.lock)
     })
     if in < 0 {
         gc_wait_on_mark(work.cycles.load())
@@ -749,14 +749,14 @@ function (mutable c: &GcControllerState).set_memory_limit(in: int64) -> int64 {
 function set_memory_limit(in: int64) -> int64 {
     let mutable out: int64 = 0
     systemstack(function() {
-        lock(&mheap_.lock)
+        lock_inner(&mheap_.lock)
         out = gc_controller.set_memory_limit(in)
         if in < 0 or out == in {
-            unlock(&mheap_.lock)
+            unlock_inner(&mheap_.lock)
             return
         }
         gc_controller_commit()
-        unlock(&mheap_.lock)
+        unlock_inner(&mheap_.lock)
     })
     return out
 }
@@ -767,7 +767,7 @@ function read_gomemlimit() -> int64 {
     if p == "" or p == "off" {
         return math::MAX_INT64
     }
-    let (n, ok) = parse_byte_count(p)
+    let (n, ok) = parse_byte_count_inner(p)
     if not ok {
         print("GOMEMLIMIT=", p, "\n")
         throw("malformed GOMEMLIMIT; see `go doc runtime/debug.SetMemoryLimit`")

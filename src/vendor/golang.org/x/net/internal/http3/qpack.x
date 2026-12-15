@@ -71,8 +71,8 @@ function append_indexed_field_line(b: [byte], ttype: TableType, index: integer) 
 
 function (mutable st: &Stream).decode_indexed_field_line(b: byte) -> (IndexType, string, string, Error) {
     let mutable err: Error = nil
-    let mutable index: int64 = 0
-    (index, err) = st.read_prefixed_int_with_byte(b, 6)
+    let (index, _re_0_1) = st.read_prefixed_int_with_byte(b, 6)
+    err = _re_0_1
     if err != nil {
         return (0, "", "", err)
     }
@@ -101,8 +101,8 @@ function (mutable st: &Stream).decode_literal_field_line_with_name_reference(b: 
     let mutable name: string = ""
     let mutable value: string = ""
     let mutable err: Error = nil
-    let mutable name_index: int64 = 0
-    (name_index, err) = st.read_prefixed_int_with_byte(b, 4)
+    let (name_index, _re_1_1) = st.read_prefixed_int_with_byte(b, 4)
+    err = _re_1_1
     if err != nil {
         return (0, "", "", err)
     }
@@ -223,8 +223,8 @@ function (mutable st: &Stream).read_prefixed_string(prefix_len: uint8) -> (byte,
 // The first byte has already been read from the stream.
 function (mutable st: &Stream).read_prefixed_string_with_byte(first_byte: byte, prefix_len: uint8) -> (string, Error) {
     let mutable err: Error = nil
-    let mutable size: int64 = 0
-    (size, err) = st.read_prefixed_int_with_byte(first_byte, prefix_len)
+    let (size, _re_2_1) = st.read_prefixed_int_with_byte(first_byte, prefix_len)
+    err = _re_2_1
     if err != nil {
         return ("", ERR_QPACK_DECOMPRESSION_FAILED)
     }

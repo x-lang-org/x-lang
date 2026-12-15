@@ -1,0 +1,14 @@
+// Copyright 2021 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//x:build unix || (js && wasm)
+
+// X 0.0.1 — src/cmd/go/stop_unix_test.x
+module main_test
+
+import os
+import syscall
+
+function quit_signal() -> os::Signal {
+    return syscall::SIGQUIT
+}

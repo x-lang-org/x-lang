@@ -386,7 +386,7 @@ function (mutable p: &Parser).advance(to: {token::Token: boolean}) {
     }
 }
 
-let stmt_start = {
+let stmt_start: {token::Token: boolean} = {
     token::BREAK: true,
     token::CONST: true,
     token::CONTINUE: true,
@@ -403,9 +403,9 @@ let stmt_start = {
     token::VAR: true,
 }
 
-let decl_start = { token::IMPORT: true, token::CONST: true, token::TYPE: true, token::VAR: true }
+let decl_start: {token::Token: boolean} = { token::IMPORT: true, token::CONST: true, token::TYPE: true, token::VAR: true }
 
-let expr_end = {
+let expr_end: {token::Token: boolean} = {
     token::COMMA: true,
     token::COLON: true,
     token::SEMICOLON: true,

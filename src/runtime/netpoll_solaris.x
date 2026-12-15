@@ -23,7 +23,7 @@ let mutable libc_port_alert: LibcFunc
 let mutable netpoll_wake_sig: atomic::Uint32
 
 function errno() -> int32 {
-    return *getg().m.m_os.perrno
+    return *getg_inner().m.m_os.perrno
 }
 
 function port_create() -> int32 {
@@ -51,7 +51,7 @@ let mutable portfd: int32 = -1
 function netpollinit() {
     portfd = port_create()
     if portfd >= 0 {
-        closeonexec(portfd)
+        closeonexec_inner(portfd)
         return
     }
     print("runtime: port_create failed (errno=", errno(), ")\n")
@@ -64,14 +64,14 @@ function netpoll_is_poll_descriptor(fd: uintptr) -> boolean {
 }
 
 function netpollopen(fd: uintptr, mutable pd: &PollDesc) -> int32 {
-    lock(&pd.lock)
+    lock_inner(&pd.lock)
     pd.user = 0
     let tp = tagged_pointer_pack(pd as unsafe::Pointer, pd.fdseq.load())
     if goarch::PTR_SIZE != 8 {
         throw("runtime: netpollopen: unsupported pointer size")
     }
     let r = port_associate(portfd, PORT_SOURCE_FD, fd, 0, tp as uintptr)
-    unlock(&pd.lock)
+    unlock_inner(&pd.lock)
     return r
 }
 
@@ -101,7 +101,7 @@ function netpollupdate(mutable pd: &PollDesc, set: uint32, clear: uint32) {
 
 // subscribe the fd to the port such that port_getn will return one event.
 function netpollarm(mutable pd: &PollDesc, mode: integer) {
-    lock(&pd.lock)
+    lock_inner(&pd.lock)
     when mode is {
         'r' => {
             netpollupdate(pd, POLLIN, 0)
@@ -113,12 +113,12 @@ function netpollarm(mutable pd: &PollDesc, mode: integer) {
             throw("runtime: bad mode")
         }
     }
-    unlock(&pd.lock)
+    unlock_inner(&pd.lock)
 }
 
-//x:linkname netpoll_break runtime.netpollBreak
-// netpoll_break interrupts a port_getn wait.
-function netpoll_break() {
+//x:linkname netpoll_break_inner runtime.netpollBreak
+// netpoll_break_inner interrupts a port_getn wait.
+function netpoll_break_inner() {
     if not netpoll_wake_sig.compare_and_swap(0, 1) {
         return
     }
@@ -133,14 +133,15 @@ function netpoll_break() {
     }
 }
 
-// netpoll checks for ready network connections.
+//x:linkname netpoll_inner runtime.netpoll
+// netpoll_inner checks for ready network connections.
 // Returns a list of tasks that become runnable,
 // and a delta to add to netpollWaiters.
 // This must never return an empty list with a non-zero delta.
 // delay < 0: blocks indefinitely
 // delay == 0: does not block, just polls
 // delay > 0: block for up to that many nanoseconds
-function netpoll(delay: int64) -> (GList, int32) {
+function netpoll_inner(delay: int64) -> (GList, int32) {
     if portfd == -1 {
         return (GList {}, 0)
     }
@@ -217,9 +218,9 @@ function netpoll(delay: int64) -> (GList, int32) {
                 clear |= POLLOUT
             }
             if clear != 0 {
-                lock(&pd.lock)
+                lock_inner(&pd.lock)
                 netpollupdate(pd, 0, clear as uint32)
-                unlock(&pd.lock)
+                unlock_inner(&pd.lock)
             }
             if mode != 0 {
                 delta += netpollready(&to_run, pd, mode)

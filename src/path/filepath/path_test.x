@@ -265,7 +265,7 @@ export function test_localize(mutable t: &testing::T) {
 
 const SEP = filepath::SEPARATOR
 
-let slashtests: [PathTest] = [PathTest { path: "", result: "" }, PathTest { path: "/", result: SEP as string }, PathTest { path: "/a/b", result: [SEP, 'a', SEP, 'b'] as string }, PathTest { path: "a//b", result: ['a', SEP, SEP, 'b'] as string }]
+let slashtests: [PathTest] = [PathTest { path: "", result: "" }, PathTest { path: "/", result: SEP as string }, PathTest { path: "/a/b", result: ([byte]) { SEP, 'a', SEP, 'b' } as string }, PathTest { path: "a//b", result: ([byte]) { 'a', SEP, SEP, 'b' } as string }]
 
 export function test_from_and_to_slash(mutable t: &testing::T) {
     for test in slashtests {
@@ -291,7 +291,7 @@ export struct SplitListTest {
 
 const LSEP = filepath::LIST_SEPARATOR
 
-let splitlisttests: [SplitListTest] = [SplitListTest { list: "", result: [] }, SplitListTest { list: ['a', LSEP, 'b'] as string, result: ["a", "b"] }, SplitListTest { list: [LSEP, 'a', LSEP, 'b'] as string, result: ["", "a", "b"] }]
+let splitlisttests: [SplitListTest] = [SplitListTest { list: "", result: ([string])::with_length(0) }, SplitListTest { list: ([byte]) { 'a', LSEP, 'b' } as string, result: ["a", "b"] }, SplitListTest { list: ([byte]) { LSEP, 'a', LSEP, 'b' } as string, result: ["", "a", "b"] }]
 
 let winsplitlisttests: [SplitListTest] = [
     SplitListTest { list: "\"a\"", result: ["a"] },
@@ -373,7 +373,7 @@ export struct JoinTest {
 }
 
 let mutable jointests: [JoinTest] = [
-    JoinTest { elem: [], path: "" }, JoinTest { elem: [""], path: "" },
+    JoinTest { elem: ([string])::with_length(0), path: "" }, JoinTest { elem: [""], path: "" },
     JoinTest { elem: ["/"], path: "/" }, JoinTest { elem: ["a"], path: "a" },
     JoinTest { elem: ["a", "b"], path: "a/b" }, JoinTest { elem: ["a", ""], path: "a" },
     JoinTest { elem: ["", "b"], path: "b" }, JoinTest { elem: ["/", "a"], path: "/a" },
@@ -463,7 +463,7 @@ export struct Node {
     mark: integer,
 }
 
-let mutable tree = &Node { name: "testdata", entries: [&Node { name: "a", entries: nil, mark: 0 }, &Node { name: "b", entries: [], mark: 0 }, &Node { name: "c", entries: nil, mark: 0 }, &Node { name: "d", entries: [&Node { name: "x", entries: nil, mark: 0 }, &Node { name: "y", entries: [], mark: 0 }, &Node { name: "z", entries: [&Node { name: "u", entries: nil, mark: 0 }, &Node { name: "v", entries: nil, mark: 0 }], mark: 0 }], mark: 0 }], mark: 0 }
+let mutable tree = &Node { name: "testdata", entries: [&Node { name: "a", entries: nil, mark: 0 }, &Node { name: "b", entries: ([&Node])::with_length(0), mark: 0 }, &Node { name: "c", entries: nil, mark: 0 }, &Node { name: "d", entries: [&Node { name: "x", entries: nil, mark: 0 }, &Node { name: "y", entries: ([&Node])::with_length(0), mark: 0 }, &Node { name: "z", entries: [&Node { name: "u", entries: nil, mark: 0 }, &Node { name: "v", entries: nil, mark: 0 }], mark: 0 }], mark: 0 }], mark: 0 }
 
 function walk_tree(n: &Node, path: string, f: (string, &Node) -> unit) {
     f(path, n)
@@ -658,11 +658,11 @@ export function test_walk_skip_dir_on_file(mutable t: &testing::T) {
         }
     }
     t.run("Walk", function(t: &testing::T) {
-        let walk = function(root: string) -> Error {
+        let walk_1 = function(root: string) -> Error {
             return filepath::walk(td, walk_fn)
         }
-        check(t, walk, td)
-        check(t, walk, filepath::join(td, "dir"))
+        check(t, walk_1, td)
+        check(t, walk_1, filepath::join(td, "dir"))
     })
     t.run("WalkDir", function(t: &testing::T) {
         let walk_dir = function(root: string) -> Error {
@@ -723,11 +723,11 @@ export function test_walk_skip_all_on_file(mutable t: &testing::T) {
         }
     }
     t.run("Walk", function(t: &testing::T) {
-        let walk = function(_: string) -> Error {
+        let walk_1 = function(_: string) -> Error {
             return filepath::walk(td, walk_fn)
         }
-        check(t, walk, td)
-        check(t, walk, filepath::join(td, "dir"))
+        check(t, walk_1, td)
+        check(t, walk_1, filepath::join(td, "dir"))
     })
     t.run("WalkDir", function(t: &testing::T) {
         let walk_dir = function(_: string) -> Error {
@@ -770,7 +770,7 @@ export function test_walk_file_error(mutable t: &testing::T) {
     if err != nil {
         t.errorf("Walk error: %v", err)
     }
-    let want = { ".": nil, "foo": nil, "bar": nil, "dir": nil, "dir/baz": nil, "dir/stat-error": stat_err }
+    let want: {string: Error} = { ".": nil, "foo": nil, "bar": nil, "dir": nil, "dir/baz": nil, "dir/stat-error": stat_err }
     if not reflect::deep_equal(got, want) {
         t.errorf("Walked %#v; want %#v", got, want)
     }
@@ -808,12 +808,12 @@ export function test_walk_symlink_root(mutable t: &testing::T) {
             t.fatal(err)
         }
     }
-    for tt in [struct { desc: string, root: string, want: [string], buggy_goos: [string] } { desc: "no slash", root: link, want: [link] }, struct { desc: string, root: string, want: [string], buggy_goos: [string] } { desc: "slash", root: link + (filepath::SEPARATOR as string), want: [link, filepath::join(link, "foo")] }, struct { desc: string, root: string, want: [string], buggy_goos: [string] } { desc: "abs no slash", root: abslink, want: [abslink] }, struct { desc: string, root: string, want: [string], buggy_goos: [string] } { desc: "abs with slash", root: abslink + (filepath::SEPARATOR as string), want: [abslink, filepath::join(abslink, "foo")] }, struct { desc: string, root: string, want: [string], buggy_goos: [string] } { desc: "double link no slash", root: linklink, want: [linklink] }, struct { desc: string, root: string, want: [string], buggy_goos: [string] } {
+    for tt in (([struct { desc: string, root: string, want: [string], buggy_goos: [string] }]) { struct { desc: string, root: string, want: [string], buggy_goos: [string] } { desc: "no slash", root: link, want: [link] }, struct { desc: string, root: string, want: [string], buggy_goos: [string] } { desc: "slash", root: link + (filepath::SEPARATOR as string), want: [link, filepath::join(link, "foo")] }, struct { desc: string, root: string, want: [string], buggy_goos: [string] } { desc: "abs no slash", root: abslink, want: [abslink] }, struct { desc: string, root: string, want: [string], buggy_goos: [string] } { desc: "abs with slash", root: abslink + (filepath::SEPARATOR as string), want: [abslink, filepath::join(abslink, "foo")] }, struct { desc: string, root: string, want: [string], buggy_goos: [string] } { desc: "double link no slash", root: linklink, want: [linklink] }, struct { desc: string, root: string, want: [string], buggy_goos: [string] } {
         desc: "double link with slash",
         root: linklink + (filepath::SEPARATOR as string),
         want: [linklink, filepath::join(linklink, "foo")],
         buggy_goos: ["darwin", "ios"],
-    }] {
+    } }) {
         t.run(tt.desc, function(mutable t: &testing::T) {
             let mutable walked: [string] = nil
             let err = filepath::walk(tt.root, function(path: string, info: fs::FileInfo, err: Error) -> Error {
@@ -1128,8 +1128,8 @@ export function test_issue13582(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable real_tmp_dir: string = ""
-    (real_tmp_dir, err) = filepath::eval_symlinks(tmp_dir)
+    let (real_tmp_dir, _re_0_1) = filepath::eval_symlinks(tmp_dir)
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -1169,8 +1169,8 @@ export function test_relative_symlink_to_absolute(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("EvalSymlinks(\"link\"): %v", err)
     }
-    let mutable want: string = ""
-    (want, err) = filepath::eval_symlinks(tmp_dir)
+    let (want, _re_1_1) = filepath::eval_symlinks(tmp_dir)
+    err = _re_1_1
     if err != nil {
         t.fatalf("EvalSymlinks(%q): %v", tmp_dir, err)
     }
@@ -1225,14 +1225,14 @@ export function test_abs(mutable t: &testing::T) {
             t.errorf("%s: %s", path, err)
             continue
         }
-        let mutable abspath: string = ""
-        (abspath, err) = filepath::abs(path)
+        let (abspath, _re_2_1) = filepath::abs(path)
+        err = _re_2_1
         if err != nil {
             t.errorf("Abs(%q) error: %v", path, err)
             continue
         }
-        let mutable absinfo: os::FileInfo = nil
-        (absinfo, err) = os::stat(abspath)
+        let (absinfo, _re_3_1) = os::stat(abspath)
+        err = _re_3_1
         if err != nil or not os::same_file(absinfo, info) {
             t.errorf("Abs(%q)=%q, not the same file", path, abspath)
         }
@@ -1255,13 +1255,13 @@ export function test_abs_empty_string(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("%s: %s", root, err)
     }
-    let mutable abspath: string = ""
-    (abspath, err) = filepath::abs("")
+    let (abspath, _re_4_1) = filepath::abs("")
+    err = _re_4_1
     if err != nil {
         t.fatalf("Abs(\"\") error: %v", err)
     }
-    let mutable absinfo: os::FileInfo = nil
-    (absinfo, err) = os::stat(abspath)
+    let (absinfo, _re_5_1) = os::stat(abspath)
+    err = _re_5_1
     if err != nil or not os::same_file(absinfo, info) {
         t.errorf("Abs(\"\")=%q, not the same file", abspath)
     }
@@ -1333,7 +1333,7 @@ let winreltests: [RelTests] = [
 ]
 
 export function test_rel(mutable t: &testing::T) {
-    let mutable tests = (nil as [RelTests]).extend(reltests)
+    let mutable tests = ([RelTests])::with_length(0).extend(reltests)
     if runtime::GOOS == "windows" {
         for i in 0..<tests.length() {
             tests[i].want = filepath::from_slash(tests[i].want)
@@ -1444,8 +1444,8 @@ export function test_drive_letter_in_eval_symlinks(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("EvalSymlinks(%q) failed: %q", lp, err)
     }
-    let mutable fup: string = ""
-    (fup, err) = filepath::eval_symlinks(up)
+    let (fup, _re_6_1) = filepath::eval_symlinks(up)
+    err = _re_6_1
     if err != nil {
         t.fatalf("EvalSymlinks(%q) failed: %q", up, err)
     }
@@ -1501,8 +1501,8 @@ function test_walk_symlink_inner(mutable t: &testing::T, mklink: (string, string
         if err != nil {
             t.fatal(err)
         }
-        let mutable rel: string = ""
-        (rel, err) = filepath::rel(tmpdir, path)
+        let (rel, _re_7_1) = filepath::rel(tmpdir, path)
+        err = _re_7_1
         if err != nil {
             t.fatal(err)
         }
@@ -1585,7 +1585,7 @@ export function test_eval_symlinks_above_root(mutable t: &testing::T) {
         }
     }
     let want_suffix = strings::join(["a", "file"], os::PATH_SEPARATOR as string)
-    for i in [c, c + 1, c + 2] {
+    for i in (([integer]) { c, c + 1, c + 2 }) {
         let check = strings::join([
             eval_tmp_dir, strings::join(dd[..<i], os::PATH_SEPARATOR as string),
             eval_tmp_dir[vol.length() + 1..], "b", "file"
@@ -1660,7 +1660,7 @@ export function test_eval_symlinks_above_root_chdir(mutable t: &testing::T) {
 
 export function test_issue51617(mutable t: &testing::T) {
     let dir = t.temp_dir()
-    for sub in ["a", filepath::join("a", "bad"), filepath::join("a", "next")] {
+    for sub in (([string]) { "a", filepath::join("a", "bad"), filepath::join("a", "next") }) {
         {
             let err = os::mkdir(filepath::join(dir, sub), 0o755)
             if err != nil {
@@ -1702,7 +1702,7 @@ export function test_issue51617(mutable t: &testing::T) {
 export function test_escaping(mutable t: &testing::T) {
     let dir = t.temp_dir()
     t.chdir(t.temp_dir())
-    for p in [filepath::join(dir, "x")] {
+    for p in (([string]) { filepath::join(dir, "x") }) {
         if not filepath::is_local(p) {
             continue
         }
@@ -1710,8 +1710,8 @@ export function test_escaping(mutable t: &testing::T) {
         if err != nil {
             f.close()
         }
-        let mutable ents: [os::DirEntry] = nil
-        (ents, err) = os::read_dir(dir)
+        let (ents, _re_8_1) = os::read_dir(dir)
+        err = _re_8_1
         if err != nil {
             t.fatal(err)
         }

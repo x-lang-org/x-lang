@@ -166,7 +166,7 @@ function conversion_tests() -> [ConversionTest] {
         ConversionTest { s: 1.5, d: &UserDefined::zero(), wantusrdef: 1.5 },
         ConversionTest { s: 123 as int64, d: &UserDefined::zero(), wantusrdef: 123 },
         ConversionTest { s: "1.5", d: &UserDefined::zero(), wantusrdef: 1.5 },
-        ConversionTest { s: ([byte]) { 1, 2, 3 }, d: &UserDefinedSlice::zero(), wanterr: "unsupported Scan, storing driver.Value type []uint8 into type *sql.userDefinedSlice" },
+        ConversionTest { s: ([byte]) { 1, 2, 3 }, d: &UserDefinedSlice::zero(), wanterr: "unsupported Scan, storing driver.Value type []uint8 into type *sql.UserDefinedSlice" },
         ConversionTest { s: "str", d: &UserDefinedString::zero(), wantusrstr: "str" },
         ConversionTest { s: complex(1, 2), d: &scanstr, wanterr: "unsupported Scan, storing driver.Value type complex128 into type *string" }
     ]

@@ -89,8 +89,8 @@ function new_addr2_liner(mutable cmd: string, file: string, base: uint64) -> (&A
             return (nil, err)
         }
     }
-    let mutable out_pipe: io::ReadCloser = nil
-    (out_pipe, err) = j.cmd.stdout_pipe()
+    let (out_pipe, _re_0_1) = j.cmd.stdout_pipe()
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
@@ -118,8 +118,8 @@ function (d: &Addr2Liner).read_frame() -> (plugin::Frame, boolean) {
         d.rw.read_line()
         return (plugin::Frame {}, true)
     }
-    let mutable fileline: string = ""
-    (fileline, err) = d.rw.read_line()
+    let (mutable fileline, _re_1_1) = d.rw.read_line()
+    err = _re_1_1
     if err != nil {
         return (plugin::Frame {}, true)
     }
@@ -180,7 +180,7 @@ function (mutable d: &Addr2Liner).raw_addr_info(addr: uint64) -> ([plugin::Frame
         if end {
             break
         }
-        if frame != plugin::Frame {} {
+        if frame != (plugin::Frame {}) {
             stack = stack.appending(frame)
         }
     }

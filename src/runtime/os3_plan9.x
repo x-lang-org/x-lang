@@ -12,8 +12,8 @@ import unsafe
 
 // May run during STW, so write barriers are not allowed.
 //x:nowritebarrierrec
-function sighandler(ureg: &Ureg, note: &byte, mutable gp: &G) -> integer {
-    let gsignal = getg()
+function sighandler(ureg: &Ureg, note: &byte, mutable gp: &G_inner) -> integer {
+    let gsignal = getg_inner()
     let mutable mp = gsignal.m
     let mutable t = SigTabT {}
     let mutable docrash: boolean = false
@@ -49,7 +49,7 @@ function sighandler(ureg: &Ureg, note: &byte, mutable gp: &G) -> integer {
         exits(add(note as unsafe::Pointer, 9) as &byte)
     }
     if flags & SIG_PANIC != 0 {
-        memmove(mp.m_os.notesig as unsafe::Pointer, note as unsafe::Pointer, (notestr.length() + 1) as uintptr)
+        memmove_inner(mp.m_os.notesig as unsafe::Pointer, note as unsafe::Pointer, (notestr.length() + 1) as uintptr)
         gp.sig = sig as uint32
         gp.sigpc = c.pc()
         let mutable pc = c.pc()
@@ -129,7 +129,7 @@ function set_process_cpu_profiler(hz: int32) {
 
 //x:linkname set_thread_cpu_profiler runtime.setThreadCPUProfiler
 function set_thread_cpu_profiler(hz: int32) {
-    getg().m.profilehz = hz
+    getg_inner().m.profilehz = hz
 }
 
 // GsignalStack is unused on Plan 9.

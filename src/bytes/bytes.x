@@ -384,8 +384,8 @@ export function last_index_any(s: [byte], chars: string) -> integer {
                 i -= 1
                 continue
             }
-            let mutable size: integer = 0
-            (r, size) = utf8::decode_last_rune(s[..<i])
+            let (_re_0_0, size) = utf8::decode_last_rune(s[..<i])
+            r = _re_0_0
             i -= size
             if r != utf8::RUNE_ERROR {
                 if chars.length() == size {
@@ -590,7 +590,7 @@ export function fields_func(s: [byte], f: (character) -> boolean) -> [[byte]] {
 // sep is placed between elements in the resulting slice.
 export function join(s: [[byte]], sep: [byte]) -> [byte] {
     if s.length() == 0 {
-        return []
+        return ([byte])::with_length(0)
     }
     if s.length() == 1 {
         return (nil as [byte]).extend(s[0])
@@ -655,7 +655,7 @@ export function map(mapping: (character) -> character, s: [byte]) -> [byte] {
 // overflows.
 export function repeat(b: [byte], count: integer) -> [byte] {
     if count == 0 {
-        return []
+        return ([byte])::with_length(0)
     }
     if count < 0 {
         panic("bytes: negative Repeat count")
@@ -666,7 +666,7 @@ export function repeat(b: [byte], count: integer) -> [byte] {
     }
     let n = lo as integer
     if b.length() == 0 {
-        return []
+        return ([byte])::with_length(0)
     }
     // Past a certain chunk size it is counterproductive to use
     // larger chunks as the source of the write, as when the source
@@ -1315,8 +1315,8 @@ export function equal_fold(mutable s: [byte], mutable t: [byte]) -> boolean {
     while s.length() != 0 and t.length() != 0 {
         let (mutable sr, mutable size) = utf8::decode_rune(s)
         s = s[size..]
-        let mutable tr: int32 = '\0'
-        (tr, size) = utf8::decode_rune(t)
+        let (mutable tr, _re_1_1) = utf8::decode_rune(t)
+        size = _re_1_1
         t = t[size..]
         if tr == sr {
             continue
@@ -1448,7 +1448,7 @@ export function clone(b: [byte]) -> [byte] {
     if b == nil {
         return nil
     }
-    return (nil as [byte]).extend(b)
+    return ([byte])::with_length(0).extend(b)
 }
 
 //x:linkname cut_prefix bytes.CutPrefix

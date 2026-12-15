@@ -170,8 +170,8 @@ function maybe_devirtualize_function_call(p: &pgoir::Profile, fn: &ir::Func, mut
     if callee != nil {
         return (nil, nil, 0)
     }
-    let mutable weight: int64 = 0
-    (callee, weight) = find_hot_concrete_function_callee(p, fn, call)
+    let (_re_0_0, weight) = find_hot_concrete_function_callee(p, fn, call)
+    callee = _re_0_0
     if callee == nil {
         return (nil, nil, 0)
     }

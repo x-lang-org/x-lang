@@ -110,7 +110,7 @@ export struct JoinTest {
 }
 
 let jointests: [JoinTest] = [
-    JoinTest { elem: [], path: "" }, JoinTest { elem: [""], path: "" },
+    JoinTest { elem: ([string])::with_length(0), path: "" }, JoinTest { elem: [""], path: "" },
     JoinTest { elem: ["a"], path: "a" }, JoinTest { elem: ["a", "b"], path: "a/b" },
     JoinTest { elem: ["a", ""], path: "a" }, JoinTest { elem: ["", "b"], path: "b" },
     JoinTest { elem: ["/", "a"], path: "/a" }, JoinTest { elem: ["/", ""], path: "/" },

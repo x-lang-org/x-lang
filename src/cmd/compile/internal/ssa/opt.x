@@ -5,8 +5,11 @@
 // X 0.0.1 — src/cmd/compile/internal/ssa/opt.x
 module ssa
 
+import unsafe as _
+
+//x:linkname opt_inner cmd/compile/internal/ssa.opt
 // machine-independent optimization.
-function opt(f: &Func) {
+function opt_inner(f: &Func) {
     apply_rewrite(f, rewrite_blockgeneric, rewrite_valuegeneric, REMOVE_DEAD_VALUES)
 }
 

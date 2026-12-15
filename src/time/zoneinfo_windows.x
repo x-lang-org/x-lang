@@ -52,17 +52,17 @@ function match_zone_key(zones: registry::Key, kname: string, stdname: string, ds
     return (true, nil)
 }
 
-//x:linkname to_english_name time.toEnglishName
-// to_english_name searches the registry for an English name of a time zone
+//x:linkname to_english_name_inner time.toEnglishName
+// to_english_name_inner searches the registry for an English name of a time zone
 // whose zone names are stdname and dstname and returns the English name.
-function to_english_name(stdname: string, dstname: string) -> (string, Error) {
+function to_english_name_inner(stdname: string, dstname: string) -> (string, Error) {
     let (k, mutable err) = registry::open_key(registry::LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Time Zones", registry::ENUMERATE_SUB_KEYS | registry::QUERY_VALUE)
     if err != nil {
         return ("", err)
     }
     defer k.close()
-    let mutable names: [string] = nil
-    (names, err) = k.read_sub_key_names()
+    let (names, _re_0_1) = k.read_sub_key_names()
+    err = _re_0_1
     if err != nil {
         return ("", err)
     }
@@ -93,7 +93,7 @@ function abbrev(z: &syscall::Timezoneinformation) -> (string, string) {
     let (mutable a, mutable ok) = abbrs[std_name]
     if not ok {
         let dst_name = syscall::utf16_to_string(z.daylight_name[..])
-        let (english_name, err) = to_english_name(std_name, dst_name)
+        let (english_name, err) = to_english_name_inner(std_name, dst_name)
         if err == nil {
             (a, ok) = abbrs[english_name]
             if ok {
@@ -123,7 +123,7 @@ function pseudo_unix(year: integer, d: &syscall::Systemtime) -> int64 {
             day += week * 7
         } else {
             day += 4 * 7
-            if day > days_in(d.month as Month, year) {
+            if day > days_in_inner(d.month as Month, year) {
                 day -= 7
             }
         }

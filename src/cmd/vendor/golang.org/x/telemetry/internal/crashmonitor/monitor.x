@@ -37,8 +37,8 @@ export function child() {
         os::exit(0)
     }
     log::printf("parent reported crash:\n%s", data)
-    let mutable name: string = ""
-    (name, err) = telemetry_counter_name(data)
+    let (name, _re_0_1) = telemetry_counter_name(data)
+    err = _re_0_1
     if err != nil {
         increment_counter("crash/malformed")
         let (mutable f, err) = os::create_temp(os::temp_dir(), "*.crash")

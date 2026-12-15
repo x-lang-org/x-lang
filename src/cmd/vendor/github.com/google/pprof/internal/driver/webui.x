@@ -114,8 +114,8 @@ function serve_web_interface(hostport: string, mutable p: &profile::Profile, o: 
     }
     interactive_mode = true
     let copier = make_profile_copier(p)
-    let mutable ui: &WebInterface = nil
-    (ui, err) = make_web_interface(p, copier, o)
+    let (mutable ui, _re_0_1) = make_web_interface(p, copier, o)
+    err = _re_0_1
     if err != nil {
         return err
     }
@@ -231,7 +231,7 @@ function redirect_with_query(path: string, code: integer) -> http::HandlerFunc {
 }
 
 function is_localhost(host: string) -> boolean {
-    return slices::contains(["localhost", "127.0.0.1", "[::1]", "::1"], host)
+    return slices::contains(([string]) { "localhost", "127.0.0.1", "[::1]", "::1" }, host)
 }
 
 function open_browser(url: string, o: &plugin::Options) {

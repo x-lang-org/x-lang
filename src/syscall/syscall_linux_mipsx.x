@@ -31,8 +31,8 @@ export function fstatfs(fd: integer, buf: &Statfs_t) -> Error {
 //x:linkname statfs syscall.Statfs
 export function statfs(path: string, buf: &Statfs_t) -> Error {
     let mutable err: Error = nil
-    let mutable p: &byte = nil
-    (p, err) = byte_ptr_from_string(path)
+    let (p, _re_0_1) = byte_ptr_from_string(path)
+    err = _re_0_1
     if err != nil {
         return err
     }

@@ -160,8 +160,8 @@ function parse_i_pv6_tclass(b: [byte]) -> (EcnBits, boolean) {
 }
 
 function append_cmsg_ec_nv6(mutable b: [byte], ecn: EcnBits) -> [byte] {
-    let mutable data: [byte] = nil
-    (b, data) = append_cmsg(b, syscall::IPPROTO_IPV6, syscall::IPV6_TCLASS, 4)
+    let (_re_0_0, data) = append_cmsg(b, syscall::IPPROTO_IPV6, syscall::IPV6_TCLASS, 4)
+    b = _re_0_0
     binary::native_endian.put_uint32(data, ecn as uint32)
     return b
 }
@@ -177,8 +177,8 @@ function parse_in_pktinfo(b: [byte]) -> (netip::Addr, boolean) {
 // append_cmsg_ip_source_addr_v4 appends an IP_PKTINFO setting the source address
 // for an outbound datagram.
 function append_cmsg_ip_source_addr_v4(mutable b: [byte], src: netip::Addr) -> [byte] {
-    let mutable data: [byte] = nil
-    (b, data) = append_cmsg(b, syscall::IPPROTO_IP, syscall::IP_PKTINFO, 12)
+    let (_re_1_0, data) = append_cmsg(b, syscall::IPPROTO_IP, syscall::IP_PKTINFO, 12)
+    b = _re_1_0
     let ip = src.as4()
     data[4..].copy_from(ip[..])
     return b
@@ -195,8 +195,8 @@ function parse_in6_pktinfo(b: [byte]) -> (netip::Addr, boolean) {
 // append_cmsg_ip_source_addr_v6 appends an IPV6_PKTINFO setting the source address
 // for an outbound datagram.
 function append_cmsg_ip_source_addr_v6(mutable b: [byte], src: netip::Addr) -> [byte] {
-    let mutable data: [byte] = nil
-    (b, data) = append_cmsg(b, syscall::IPPROTO_IPV6, IPV6_PKTINFO, 20)
+    let (_re_2_0, data) = append_cmsg(b, syscall::IPPROTO_IPV6, IPV6_PKTINFO, 20)
+    b = _re_2_0
     let ip = src.as16()
     data[0..].copy_from(ip[..])
     return b

@@ -26,8 +26,8 @@ export const SEEK_END = 2
 // but failed to return an explicit error.
 export let err_short_write = errors::new("short write")
 
-// err_invalid_write means that a write returned an impossible count.
-let err_invalid_write = errors::new("invalid write result")
+// err_invalid_write_inner means that a write returned an impossible count.
+let err_invalid_write_inner = errors::new("invalid write result")
 
 // err_short_buffer means that a read required a longer buffer than was provided.
 export let err_short_buffer = errors::new("short buffer")
@@ -380,7 +380,7 @@ function copy_buffer_inner(dst: Writer, src: Reader, mutable buf: [byte]) -> (in
             if nw < 0 or nr < nw {
                 nw = 0
                 if ew == nil {
-                    ew = err_invalid_write
+                    ew = err_invalid_write_inner
                 }
             }
             written += nw as int64
@@ -473,9 +473,9 @@ export function (mutable s: &SectionReader).read(mutable p: [byte]) -> (integer,
     return (n, err)
 }
 
-let err_whence = errors::new("Seek: invalid whence")
+let err_whence_inner = errors::new("Seek: invalid whence")
 
-let err_offset = errors::new("Seek: invalid offset")
+let err_offset_inner = errors::new("Seek: invalid offset")
 
 export function (mutable s: &SectionReader).seek(mutable offset: int64, whence: integer) -> (int64, Error) {
     when whence is {
@@ -489,11 +489,11 @@ export function (mutable s: &SectionReader).seek(mutable offset: int64, whence: 
             offset += s.limit
         }
         _ => {
-            return (0, err_whence)
+            return (0, err_whence_inner)
         }
     }
     if offset < s.base {
-        return (0, err_offset)
+        return (0, err_offset_inner)
     }
     s.off = offset
     return (offset - s.base, nil)
@@ -555,7 +555,7 @@ export function (mutable o: &OffsetWriter).write(p: [byte]) -> (integer, Error) 
 
 export function (o: &OffsetWriter).write_at(p: [byte], mutable off: int64) -> (integer, Error) {
     if off < 0 {
-        return (0, err_offset)
+        return (0, err_offset_inner)
     }
     off += o.base
     return o.w.write_at(p, off)
@@ -570,11 +570,11 @@ export function (mutable o: &OffsetWriter).seek(mutable offset: int64, whence: i
             offset += o.off
         }
         _ => {
-            return (0, err_whence)
+            return (0, err_whence_inner)
         }
     }
     if offset < o.base {
-        return (0, err_offset)
+        return (0, err_offset_inner)
     }
     o.off = offset
     return (offset - o.base, nil)

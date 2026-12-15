@@ -1093,8 +1093,8 @@ function test_dwarf_inner(mutable t: &testing::T, linktype: integer) {
         }
     }
     args = args.appending(src)
-    let mutable out: [byte] = nil
-    (out, err) = exec::command(testenv::go_tool_path(t), args...).combined_output()
+    let (mutable out, _re_0_1) = exec::command(testenv::go_tool_path(t), args...).combined_output()
+    err = _re_0_1
     if err != nil {
         t.fatalf("building test executable for linktype %d failed: %s %s", linktype, err, out)
     }
@@ -1107,13 +1107,13 @@ function test_dwarf_inner(mutable t: &testing::T, linktype: integer) {
     if matches.length() < 2 {
         t.fatalf("unexpected program output: %s", out)
     }
-    let mutable wantoffset: uint64 = 0
-    (wantoffset, err) = strconv::parse_uint(matches[1], 0, 64)
+    let (wantoffset, _re_1_1) = strconv::parse_uint(matches[1], 0, 64)
+    err = _re_1_1
     if err != nil {
         t.fatalf("unexpected main offset %q: %s", matches[1], err)
     }
-    let mutable f: &File = nil
-    (f, err) = open(exe)
+    let (mutable f, _re_2_1) = open(exe)
+    err = _re_2_1
     if err != nil {
         t.fatal(err)
     }
@@ -1128,8 +1128,8 @@ function test_dwarf_inner(mutable t: &testing::T, linktype: integer) {
     if not found_debug_gdb_scripts_section {
         t.error(".debug_gdb_scripts section is not found")
     }
-    let mutable d: &dwarf::Data = nil
-    (d, err) = f.dwarf()
+    let (mutable d, _re_3_1) = f.dwarf()
+    err = _re_3_1
     if err != nil {
         t.fatal(err)
     }
@@ -1179,13 +1179,13 @@ export function test_bss_has_zeros(mutable t: &testing::T) {
     }
     let objpath = filepath::join(tmpdir, "a.obj")
     let mutable cmd = exec::command(gccpath, "-c", srcpath, "-o", objpath)
-    let mutable out: [byte] = nil
-    (out, err) = cmd.combined_output()
+    let (out, _re_4_1) = cmd.combined_output()
+    err = _re_4_1
     if err != nil {
         t.fatalf("failed to build object file: %v - %v", err, out as string)
     }
-    let mutable f: &File = nil
-    (f, err) = open(objpath)
+    let (mutable f, _re_5_1) = open(objpath)
+    err = _re_5_1
     if err != nil {
         t.fatal(err)
     }
@@ -1233,8 +1233,8 @@ export function test_building_windows_gui(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("building test executable failed: %s %s", err, out)
     }
-    let mutable f: &File = nil
-    (f, err) = open(exe)
+    let (mutable f, _re_6_1) = open(exe)
+    err = _re_6_1
     if err != nil {
         t.fatal(err)
     }
@@ -1270,14 +1270,14 @@ export function test_import_table_in_unknown_section(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("unable to locate required file %q in search path: %s", FILENAME, err)
     }
-    let mutable f: &File = nil
-    (f, err) = open(path)
+    let (mutable f, _re_7_1) = open(path)
+    err = _re_7_1
     if err != nil {
         t.error(err)
     }
     defer f.close()
-    let mutable symbols: [string] = nil
-    (symbols, err) = f.imported_symbols()
+    let (symbols, _re_8_1) = f.imported_symbols()
+    err = _re_8_1
     if err != nil {
         t.error(err)
     }
@@ -1299,16 +1299,16 @@ export function test_imported_symbols_no_panic_missing_optional_header(mutable t
     if err != nil {
         t.fatal(err)
     }
-    let mutable f: &File = nil
-    (f, err) = new_file(bytes::new_reader(data))
+    let (mutable f, _re_9_1) = new_file(bytes::new_reader(data))
+    err = _re_9_1
     if err != nil {
         t.fatal(err)
     }
     if f.optional_header != nil {
         t.fatal("expected f.OptionalHeader to be nil, received non-nil optional header")
     }
-    let mutable syms: [string] = nil
-    (syms, err) = f.imported_symbols()
+    let (syms, _re_10_1) = f.imported_symbols()
+    err = _re_10_1
     if err != nil {
         t.fatal(err)
     }
@@ -1323,8 +1323,8 @@ export function test_imported_symbols_no_panic_with_slice_out_of_bound(mutable t
     if err != nil {
         t.fatal(err)
     }
-    let mutable syms: [string] = nil
-    (syms, err) = f.imported_symbols()
+    let (syms, _re_11_1) = f.imported_symbols()
+    err = _re_11_1
     if err != nil {
         t.fatal(err)
     }

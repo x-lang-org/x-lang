@@ -171,44 +171,44 @@ function range_key_val(mutable check: &Checker, orig: Type, allow_version: (GoVe
         return bad(err.format(check))
     }
     when array_ptr_deref(rtyp) is {
-        &Basic as typ => {
-            if is_string(typ) {
+        &Basic as typ_1 => {
+            if is_string(typ_1) {
                 return (typ[INT], universe_rune, "", true)
             }
-            if is_integer(typ) {
+            if is_integer(typ_1) {
                 if allow_version != nil and not allow_version(go1_22) {
                     return bad("requires go1.22 or later")
                 }
                 return (orig, nil, "", true)
             }
         }
-        &Array as typ => {
-            return (typ[INT], typ.elem_field, "", true)
+        &Array as typ_1 => {
+            return (typ[INT], typ_1.elem_field, "", true)
         }
-        &Slice as typ => {
-            return (typ[INT], typ.elem_field, "", true)
+        &Slice as typ_1 => {
+            return (typ[INT], typ_1.elem_field, "", true)
         }
-        &Map as typ => {
-            return (typ.key_field, typ.elem_field, "", true)
+        &Map as typ_1 => {
+            return (typ_1.key_field, typ_1.elem_field, "", true)
         }
-        &Chan as typ => {
-            assert(typ.dir_field != SEND_ONLY)
-            return (typ.elem_field, nil, "", true)
+        &Chan as typ_1 => {
+            assert(typ_1.dir_field != SEND_ONLY)
+            return (typ_1.elem_field, nil, "", true)
         }
-        &Signature as typ => {
+        &Signature as typ_1 => {
             if allow_version != nil and not allow_version(go1_23) {
                 return bad("requires go1.23 or later")
             }
             when {
-                typ.params().len() != 1 => {
+                typ_1.params().len() != 1 => {
                     return bad("func must be func(yield func(...) bool): wrong argument count")
                 }
-                typ.results().len() != 0 => {
+                typ_1.results().len() != 0 => {
                     return bad("func must be func(yield func(...) bool): unexpected results")
                 }
             }
-            assert(typ.recv() == nil)
-            let (u, mutable err) = common_under(typ.params().at(0).object.type(), nil)
+            assert(typ_1.recv() == nil)
+            let (u, mutable err) = common_under(typ_1.params().at(0).object.type(), nil)
             let (mutable cb, _) = try_as<&Signature>(u)
             when {
                 cb == nil => {

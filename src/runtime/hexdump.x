@@ -8,10 +8,10 @@ module runtime
 import internal.goarch
 import unsafe
 
-//x:linkname hexdump_words runtime.hexdumpWords
-// hexdump_words prints a word-oriented hex dump of [p, p+len).
+//x:linkname hexdump_words_inner runtime.hexdumpWords
+// hexdump_words_inner prints a word-oriented hex dump of [p, p+len).
 // If mark != nil, it will be passed to hexdumper.mark.
-function hexdump_words(p: uintptr, len: uintptr, mark: (uintptr, HexdumpMarker) -> unit) {
+function hexdump_words_inner(p: uintptr, len: uintptr, mark: (uintptr, HexdumpMarker) -> unit) {
     printlock()
     let sym_mark = function(u: uintptr, hm: HexdumpMarker) {
         if mark != nil {

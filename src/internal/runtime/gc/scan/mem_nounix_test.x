@@ -7,9 +7,7 @@
 module scan_test
 
 import testing
-import unsafe as _
 
-//x:linkname make_mem internal/runtime/gc/scan.makeMem
 function make_mem(t: testing::TB, n_pages: integer) -> ([uintptr], () -> unit) {
     t.skip("mmap unsupported")
     return (nil, nil)

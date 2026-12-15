@@ -152,7 +152,7 @@ export function new_method_set(t_1: Type) -> &MethodSet {
         return &empty_method_set
     }
     let mutable list: [&Selection] = nil
-    for m in base.values() {
+    for (_, m) in base {
         if m != nil {
             m.recv_field = t_1
             list = list.appending(m)

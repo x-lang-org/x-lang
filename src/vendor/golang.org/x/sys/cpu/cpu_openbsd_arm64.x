@@ -29,7 +29,7 @@ function sysctl(mutable mib: [uint32], old: &byte, oldlen: &uintptr, new: &byte,
 
 let mutable libc_sysctl_trampoline_addr: uintptr
 
-//x:linkname sysctl_uint64 golang.org/x/sys/cpu.sysctlUint64
+//x:linkname sysctl_uint64 vendor/golang.org/x/sys/cpu.sysctlUint64
 function sysctl_uint64(mib: [uint32]) -> (uint64, boolean) {
     let mutable out: uint64 = 0
     let mutable nout = unsafe::sizeof(out)
@@ -48,8 +48,8 @@ function doinit() {
     if not ok {
         return
     }
-    let mutable isar1: uint64 = 0
-    (isar1, ok) = sysctl_uint64([CTL_MACHDEP, CPU_ID_AA64_ISAR1])
+    let (isar1, _re_0_1) = sysctl_uint64([CTL_MACHDEP, CPU_ID_AA64_ISAR1])
+    ok = _re_0_1
     if not ok {
         return
     }

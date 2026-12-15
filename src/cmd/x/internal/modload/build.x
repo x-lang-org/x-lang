@@ -6,6 +6,7 @@
 module modload
 
 import context
+import encoding.hex
 import errors
 import fmt
 import io.fs
@@ -21,9 +22,9 @@ import cmd.x.internal.modinfo
 import cmd.x.internal.search
 import "golang.org/x/mod/module" as module_val
 
-let mutable info_start
+let (info_start, _) = hex::decode_string("3077af0c9274080241e1c107e6d618e6")
 
-let mutable info_end
+let (info_end, _) = hex::decode_string("f932433186182072008242104116d8f2")
 
 function is_standard_import_path(path: string) -> boolean {
     return find_standard_import_path(path) != ""

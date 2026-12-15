@@ -21,11 +21,11 @@ const FIN_BLOCK_SIZE = 4 * 1024
 // must be specially handled. GC currently assumes that the finalizer
 // queue does not grow during marking (but it can shrink).
 struct FinBlock {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
     alllink: &FinBlock,
     next: &FinBlock,
     cnt: uint32,
-    _int32_1: int32,
+    _: int32,
     fin: [Finalizer; (FIN_BLOCK_SIZE - 2 * goarch::PTR_SIZE - 2 * 4) / unsafe::sizeof(Finalizer {})],
 }
 
@@ -42,9 +42,9 @@ const FING_WAIT: uint32 = 4
 
 const FING_WAKE: uint32 = 8
 
-let mutable finlock: Mutex
+let mutable finlock: Mutex_inner
 
-let mutable fing: &G
+let mutable fing: &G_inner
 
 let mutable finq: &FinBlock
 
@@ -80,7 +80,7 @@ function queuefinalizer(p: unsafe::Pointer, fn: &Funcval, nret: uintptr, fint: &
     if gcphase != G_COFF {
         throw("queuefinalizer during GC")
     }
-    lock(&finlock)
+    lock_inner(&finlock)
     if finq == nil or finq.cnt == finq.fin.length() as uint32 {
         if finc == nil {
             finc = persistentalloc(FIN_BLOCK_SIZE, 0, &memstats.gc_misc_sys) as &FinBlock
@@ -108,7 +108,7 @@ function queuefinalizer(p: unsafe::Pointer, fn: &Funcval, nret: uintptr, fint: &
     f.ot = ot
     f.arg = p
     finqueued += 1
-    unlock(&finlock)
+    unlock_inner(&finlock)
     fing_status.or(FING_WAKE)
 }
 
@@ -130,7 +130,7 @@ function iterate_finq(callback: (&Funcval, unsafe::Pointer, uintptr, &Type, &Ptr
     }
 }
 
-function wakefing() -> &G {
+function wakefing() -> &G_inner {
     {
         let ok = fing_status.compare_and_swap(FING_CREATED | FING_WAIT | FING_WAKE, FING_CREATED)
         if ok {
@@ -146,8 +146,8 @@ function createfing() {
     }
 }
 
-function finalizercommit(gp: &G, lock: unsafe::Pointer) -> boolean {
-    unlock(lock as &Mutex)
+function finalizercommit(gp: &G_inner, lock: unsafe::Pointer) -> boolean {
+    unlock_inner(lock as &Mutex_inner)
     fing_status.or(FING_WAIT)
     return true
 }
@@ -156,10 +156,10 @@ function finalizercommit(gp: &G, lock: unsafe::Pointer) -> boolean {
 function fin_read_queue_stats() -> (uint64, uint64) {
     let mutable queued: uint64 = 0
     let mutable executed: uint64 = 0
-    lock(&finlock)
+    lock_inner(&finlock)
     queued = finqueued
     executed = finexecuted
-    unlock(&finlock)
+    unlock_inner(&finlock)
     return (queued, executed)
 }
 
@@ -169,12 +169,12 @@ function run_finalizers() {
     let mutable frame: unsafe::Pointer = nil
     let mutable framecap: uintptr = 0
     let mutable arg_regs: integer = 0
-    let gp = getg()
-    lock(&finlock)
+    let gp = getg_inner()
+    lock_inner(&finlock)
     fing = gp
-    unlock(&finlock)
+    unlock_inner(&finlock)
     loop {
-        lock(&finlock)
+        lock_inner(&finlock)
         let mutable fb = finq
         finq = nil
         if fb == nil {
@@ -182,8 +182,8 @@ function run_finalizers() {
             continue
         }
         arg_regs = int_arg_regs
-        unlock(&finlock)
-        if RACEENABLED {
+        unlock_inner(&finlock)
+        if RACEENABLED_inner {
             racefingo()
         }
         while fb != nil {
@@ -234,11 +234,11 @@ function run_finalizers() {
                 }
             }
             let next = fb.next
-            lock(&finlock)
+            lock_inner(&finlock)
             finexecuted += n as uint64
             fb.next = finc
             finc = fb
-            unlock(&finlock)
+            unlock_inner(&finlock)
             fb = next
         }
     }
@@ -261,17 +261,17 @@ function is_go_pointer_without_span(p: unsafe::Pointer) -> boolean {
     return false
 }
 
-// block_until_empty_finalizer_queue blocks until either the finalizer
+// block_until_empty_finalizer_queue_inner blocks until either the finalizer
 // queue is emptied (and the finalizers have executed) or the timeout
 // is reached. Returns true if the finalizer queue was emptied.
 // This is used by the runtime, sync, and unique tests.
-function block_until_empty_finalizer_queue(timeout: int64) -> boolean {
-    let start = nanotime()
-    while nanotime() - start < timeout {
-        lock(&finlock)
+function block_until_empty_finalizer_queue_inner(timeout: int64) -> boolean {
+    let start = nanotime_inner()
+    while nanotime_inner() - start < timeout {
+        lock_inner(&finlock)
         let mutable empty = finq == nil
         empty = empty and readgstatus(fing) == GWAITING and fing.waitreason == WAIT_REASON_FINALIZER_WAIT
-        unlock(&finlock)
+        unlock_inner(&finlock)
         if empty {
             return true
         }
@@ -443,9 +443,9 @@ export function set_finalizer(mutable obj: any, mutable finalizer: any) {
     label 'okarg:
     let mutable nret = 0 as uintptr
     for t in ft.out_slice() {
-        nret = align_up(nret, t.align_ as uintptr) + t.size_
+        nret = align_up_inner(nret, t.align_ as uintptr) + t.size_
     }
-    nret = align_up(nret, goarch::PTR_SIZE)
+    nret = align_up_inner(nret, goarch::PTR_SIZE)
     createfing()
     let callerpc = sys::get_caller_pc()
     systemstack(function() {

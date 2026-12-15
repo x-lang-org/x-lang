@@ -8,14 +8,12 @@ module reflect_test
 import reflect as .
 import strings
 import testing
-import unsafe as _
 
 struct StructField_local {
     name: string,
     index: [integer],
 }
 
-//x:linkname fields_tests reflect.fieldsTests
 let fields_tests: [struct { test_name: string, val: any, expect: [StructField_local] }] = [struct { test_name: string, val: any, expect: [StructField_local] } { test_name: "SimpleStruct", val: struct { export a: integer, export b: string, export c: boolean } {}, expect: [StructField_local { name: "A", index: [0] }, StructField_local { name: "B", index: [1] }, StructField_local { name: "C", index: [2] }] }, struct { test_name: string, val: any, expect: [StructField_local] } { test_name: "NonEmbeddedStructMember", val: struct { export a: struct { export x: integer } } {}, expect: [StructField_local { name: "A", index: [0] }] }, struct { test_name: string, val: any, expect: [StructField_local] } { test_name: "EmbeddedExportedStruct", val: struct { export sfg: SFG } {}, expect: [StructField_local { name: "SFG", index: [0] }, StructField_local { name: "F", index: [0, 0] }, StructField_local { name: "G", index: [0, 1] }] }, struct { test_name: string, val: any, expect: [StructField_local] } { test_name: "EmbeddedUnexportedStruct", val: struct { export s_fg: SFG_inner } {}, expect: [StructField_local { name: "sFG", index: [0] }, StructField_local { name: "F", index: [0, 0] }, StructField_local { name: "G", index: [0, 1] }] }, struct { test_name: string, val: any, expect: [StructField_local] } { test_name: "TwoEmbeddedStructsWithCancelingMembers", val: struct { export sfg: SFG, export sf: SF } {}, expect: [StructField_local { name: "SFG", index: [0] }, StructField_local { name: "G", index: [0, 1] }, StructField_local { name: "SF", index: [1] }] }, struct { test_name: string, val: any, expect: [StructField_local] } { test_name: "EmbeddedStructsWithSameFieldsAtDifferentDepths", val: struct { export sfgh3: SFGH3, export sg1: SG1, export sfg2: SFG2, export sf2: SF2, export l: integer } {}, expect: [
     StructField_local { name: "SFGH3", index: [0] },
     StructField_local { name: "SFGH2", index: [0, 0] },
@@ -114,7 +112,6 @@ export struct Rec2 {
     export rec1: &Rec1,
 }
 
-//x:linkname test_fields reflect.TestFields
 export function test_fields(mutable t: &testing::T) {
     for test in fields_tests {
         t.run(test.test_name, function(mutable t: &testing::T) {
@@ -149,7 +146,6 @@ export function test_fields(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_field_by_index_err reflect.TestFieldByIndexErr
 // Must not panic with nil embedded pointer.
 export function test_field_by_index_err(mutable t: &testing::T) {
     struct A {

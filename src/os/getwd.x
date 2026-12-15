@@ -61,8 +61,8 @@ export function getwd() -> (string, Error) {
             return (dir, nil)
         }
     }
-    let mutable root: FileInfo = nil
-    (root, err) = stat_nolog("/")
+    let (root, _re_0_1) = stat_nolog("/")
+    err = _re_0_1
     if err != nil {
         return ("", err)
     }
@@ -98,8 +98,8 @@ export function getwd() -> (string, Error) {
                 }
             }
             label 'found:
-            let mutable pd: FileInfo = nil
-            (pd, err) = fd.stat()
+            let (pd, _re_1_1) = fd.stat()
+            err = _re_1_1
             fd.close()
             if err != nil {
                 return ("", err)

@@ -126,8 +126,8 @@ export function interface_by_index(index: integer) -> (&Interface, Error) {
     if err != nil {
         return (nil, &OpError { op: "route", net: "ip+net", source: nil, addr: nil, err: err })
     }
-    let mutable ifi: &Interface = nil
-    (ifi, err) = interface_by_index_inner(ift, index)
+    let (ifi, _re_0_1) = interface_by_index_inner(ift, index)
+    err = _re_0_1
     if err != nil {
         err = &OpError { op: "route", net: "ip+net", source: nil, addr: nil, err: err }
     }

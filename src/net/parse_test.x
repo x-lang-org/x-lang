@@ -23,12 +23,12 @@ export function test_read_line(mutable t: &testing::T) {
     }
     defer fd.close()
     let mutable br = bufio::new_reader(fd)
-    let mutable file: &File = nil
-    (file, err) = open(filename)
+    let (mutable file, _re_0_1) = open(filename)
+    err = _re_0_1
     if file == nil {
         t.fatal(err)
     }
-    defer file.close()
+    defer file.close_inner()
     let mutable lineno = 1
     let mutable byteno = 0
     loop {
@@ -52,14 +52,7 @@ export function test_read_line(mutable t: &testing::T) {
 }
 
 export function test_dtoi(mutable t: &testing::T) {
-    for tt in [
-        struct { in: string, out: integer, off: integer, ok: boolean } { in: "", out: 0, off: 0, ok: false },
-        struct { in: string, out: integer, off: integer, ok: boolean } { in: "0", out: 0, off: 1, ok: true },
-        struct { in: string, out: integer, off: integer, ok: boolean } { in: "65536", out: 65536, off: 5, ok: true },
-        struct { in: string, out: integer, off: integer, ok: boolean } { in: "123456789", out: BIG, off: 8, ok: false },
-        struct { in: string, out: integer, off: integer, ok: boolean } { in: "-0", out: 0, off: 0, ok: false },
-        struct { in: string, out: integer, off: integer, ok: boolean } { in: "-1234", out: 0, off: 0, ok: false }
-    ] {
+    for tt in (([struct { in: string, out: integer, off: integer, ok: boolean }]) { struct { in: string, out: integer, off: integer, ok: boolean } { in: "", out: 0, off: 0, ok: false }, struct { in: string, out: integer, off: integer, ok: boolean } { in: "0", out: 0, off: 1, ok: true }, struct { in: string, out: integer, off: integer, ok: boolean } { in: "65536", out: 65536, off: 5, ok: true }, struct { in: string, out: integer, off: integer, ok: boolean } { in: "123456789", out: BIG, off: 8, ok: false }, struct { in: string, out: integer, off: integer, ok: boolean } { in: "-0", out: 0, off: 0, ok: false }, struct { in: string, out: integer, off: integer, ok: boolean } { in: "-1234", out: 0, off: 0, ok: false } }) {
         let (n, i, ok) = dtoi(tt.in)
         if n != tt.out or i != tt.off or ok != tt.ok {
             t.errorf("got %d, %d, %v; want %d, %d, %v", n, i, ok, tt.out, tt.off, tt.ok)

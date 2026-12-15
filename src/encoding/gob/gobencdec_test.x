@@ -779,7 +779,7 @@ struct IsZeroBugInterface {
 }
 
 export function (i: IsZeroBugInterface).gob_encode() -> ([byte], Error) {
-    return ([], nil)
+    return (([byte])::with_length(0), nil)
 }
 
 export function (i: &IsZeroBugInterface).gob_decode(data: [byte]) -> Error {

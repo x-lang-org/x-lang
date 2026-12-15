@@ -41,13 +41,13 @@ export function test_transport_persist_conn_read_loop_eof(mutable t: &testing::T
     if err != nil {
         t.fatal(err)
     }
-    defer pc.close(errors::new("test over"))
+    defer pc.close_inner(errors::new("test over"))
     let conn = connc.receive()
     if conn == nil {
         return
     }
     conn.close()
-    (_, err) = pc.round_trip(treq)
+    (_, err) = pc.round_trip_inner(treq)
     if not is_nothing_written_error(err) and not is_transport_read_from_server_error(err) and err != err_server_closed_idle {
         t.errorf("roundTrip = %#v, %v; want errServerClosedIdle, transportReadFromServerError, or nothingWrittenError", err, err)
     }

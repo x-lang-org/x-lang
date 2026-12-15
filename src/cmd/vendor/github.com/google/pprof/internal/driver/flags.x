@@ -45,7 +45,7 @@ export function (&GoFlags).string(o: string, d: string, c: string) -> &string {
 
 // GoFlags.string_list implements the plugin.FlagSet interface.
 export function (&GoFlags).string_list(o: string, d: string, c: string) -> &[&string] {
-    return &[flag::string_val(o, d, c)]
+    return &([&string]) { flag::string_val(o, d, c) }
 }
 
 // GoFlags.extra_usage implements the plugin.FlagSet interface.

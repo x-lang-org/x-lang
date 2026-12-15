@@ -14,7 +14,7 @@ import io
 import strings
 import unicode.utf8
 
-const DEFAULT_BUF_SIZE = 4096
+const DEFAULT_BUF_SIZE_inner = 4096
 
 export let err_invalid_unread_byte = errors::new("bufio: invalid use of UnreadByte")
 
@@ -57,7 +57,7 @@ export function new_reader_size(rd: io::Reader, size: integer) -> &Reader {
 
 // new_reader returns a new `Reader` whose buffer has the default size.
 export function new_reader(rd: io::Reader) -> &Reader {
-    return new_reader_size(rd, DEFAULT_BUF_SIZE)
+    return new_reader_size(rd, DEFAULT_BUF_SIZE_inner)
 }
 
 // Reader.size returns the size of the underlying buffer in bytes.
@@ -75,7 +75,7 @@ export function (mutable b: &Reader).reset(r: io::Reader) {
         return
     }
     if b.buf == nil {
-        b.buf = ([byte])::with_length(DEFAULT_BUF_SIZE)
+        b.buf = ([byte])::with_length(DEFAULT_BUF_SIZE_inner)
     }
     b.reset_inner(b.buf, r)
 }
@@ -558,7 +558,7 @@ export function new_writer_size(w: io::Writer, mutable size: integer) -> &Writer
         return b
     }
     if size <= 0 {
-        size = DEFAULT_BUF_SIZE
+        size = DEFAULT_BUF_SIZE_inner
     }
     return &Writer { buf: ([byte])::with_length(size), wr: w }
 }
@@ -567,7 +567,7 @@ export function new_writer_size(w: io::Writer, mutable size: integer) -> &Writer
 // If the argument io.Writer is already a `Writer` with large enough buffer size,
 // it returns the underlying `Writer`.
 export function new_writer(w: io::Writer) -> &Writer {
-    return new_writer_size(w, DEFAULT_BUF_SIZE)
+    return new_writer_size(w, DEFAULT_BUF_SIZE_inner)
 }
 
 // Writer.size returns the size of the underlying buffer in bytes.
@@ -585,7 +585,7 @@ export function (mutable b: &Writer).reset(w: io::Writer) {
         return
     }
     if b.buf == nil {
-        b.buf = ([byte])::with_length(DEFAULT_BUF_SIZE)
+        b.buf = ([byte])::with_length(DEFAULT_BUF_SIZE_inner)
     }
     b.err = nil
     b.n = 0

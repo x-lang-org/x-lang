@@ -60,8 +60,8 @@ function load_zone_data_plan9(s: string) -> (&Location, Error) {
         return (nil, err_bad_data)
     }
     let mutable zones: [Zone; 2] = ([Zone; 2])::zero()
-    let mutable o: integer = 0
-    (o, err) = atoi(f[1])
+    let (mutable o, _re_0_1) = atoi(f[1])
+    err = _re_0_1
     if err != nil {
         return (nil, err_bad_data)
     }
@@ -106,7 +106,7 @@ function load_zone_data_plan9(s: string) -> (&Location, Error) {
 
 //x:linkname load_zone_file_plan9 time.loadZoneFilePlan9
 function load_zone_file_plan9(name: string) -> (&Location, Error) {
-    let (b, err) = read_file(name)
+    let (b, err) = read_file_inner(name)
     if err != nil {
         return (nil, err)
     }

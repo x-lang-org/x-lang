@@ -28,7 +28,7 @@ let reg_names_amd64 = [
     "X12", "X13", "X14", "X15"
 ]
 
-let arches = {
+let arches: {string: (&Gen) -> unit} = {
     "386": gen386,
     "amd64": gen_amd64,
     "arm": gen_arm,
@@ -47,7 +47,7 @@ let arches = {
 }
 
 //x:linkname be_le runtime.beLe
-let be_le = { "mips64x": true, "mipsx": true, "ppc64x": true }
+let be_le: {string: boolean} = { "mips64x": true, "mipsx": true, "ppc64x": true }
 
 function main() {
     flag::parse()

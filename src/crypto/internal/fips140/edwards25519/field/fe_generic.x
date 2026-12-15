@@ -25,8 +25,8 @@ function mul(a: uint64, b: uint64) -> Uint128 {
 // add_mul returns v + a * b.
 function add_mul(v: Uint128, a: uint64, b: uint64) -> Uint128 {
     let (mutable hi, mutable lo) = bits::mul64(a, b)
-    let mutable c: uint64 = 0
-    (lo, c) = bits::add64(lo, v.lo, 0)
+    let (_re_0_0, c) = bits::add64(lo, v.lo, 0)
+    lo = _re_0_0
     (hi, _) = bits::add64(hi, v.hi, c)
     return Uint128 { lo: lo, hi: hi }
 }
@@ -40,8 +40,8 @@ function mul19(v: uint64) -> uint64 {
 // add_mul19 returns v + 19 * a * b, where a and b are at most 52 bits.
 function add_mul19(v: Uint128, a: uint64, b: uint64) -> Uint128 {
     let (mutable hi, mutable lo) = bits::mul64(mul19(a), b)
-    let mutable c: uint64 = 0
-    (lo, c) = bits::add64(lo, v.lo, 0)
+    let (_re_1_0, c) = bits::add64(lo, v.lo, 0)
+    lo = _re_1_0
     (hi, _) = bits::add64(hi, v.hi, c)
     return Uint128 { lo: lo, hi: hi }
 }
@@ -50,8 +50,8 @@ function add_mul19(v: Uint128, a: uint64, b: uint64) -> Uint128 {
 // add_mul38 returns v + 38 * a * b, where a and b are at most 52 bits.
 function add_mul38(v: Uint128, a: uint64, b: uint64) -> Uint128 {
     let (mutable hi, mutable lo) = bits::mul64(mul19(a), b * 2)
-    let mutable c: uint64 = 0
-    (lo, c) = bits::add64(lo, v.lo, 0)
+    let (_re_2_0, c) = bits::add64(lo, v.lo, 0)
+    lo = _re_2_0
     (hi, _) = bits::add64(hi, v.hi, c)
     return Uint128 { lo: lo, hi: hi }
 }

@@ -19,8 +19,8 @@ import encoding.json.internal.jsonwire
 // test_encoder tests whether we can produce JSON with either tokens or raw values.
 export function test_encoder(mutable t: &testing::T) {
     for td in coder_testdata {
-        for format_name in ["Compact", "Indented"] {
-            for type_name in ["Token", "Value", "TokenDelims"] {
+        for format_name in (([string]) { "Compact", "Indented" }) {
+            for type_name in (([string]) { "Token", "Value", "TokenDelims" }) {
                 t.run(path::join(td.name.name, type_name, format_name), function(t: &testing::T) {
                     test_encoder_inner(t, td.name.where, format_name, type_name, td)
                 })
@@ -108,7 +108,7 @@ function test_encoder_inner(mutable t: &testing::T, where: jsontest::CasePos, fo
 // test_faulty_encoder tests that temporary I/O errors are not fatal.
 export function test_faulty_encoder(mutable t: &testing::T) {
     for td in coder_testdata {
-        for type_name in ["Token", "Value"] {
+        for type_name in (([string]) { "Token", "Value" }) {
             t.run(path::join(td.name.name, type_name), function(t: &testing::T) {
                 test_faulty_encoder_inner(t, td.name.where, type_name, td)
             })

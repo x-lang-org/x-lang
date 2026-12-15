@@ -59,7 +59,7 @@ export function test_aead(mutable t: &testing::T, m_aead: MakeAEAD) {
                 let add_data = ([byte])::with_length(16)
                 rng.read(plaintext)
                 rng.read(add_data)
-                for boundary in ["Start", "End"] {
+                for boundary in (([string]) { "Start", "End" }) {
                     t.run("Boundary=" + boundary, function(mutable t: &testing::T) {
                         let guarded = function(b: [byte]) -> [byte] {
                             let (start, end) = boundary_slices(t, b.length())
@@ -341,8 +341,8 @@ function is_deterministic(aead: cipher::AEAD) -> boolean {
 // and additional data).
 function open_without_error(mutable t: &testing::T, aead: cipher::AEAD, mutable plaintext: [byte], nonce: [byte], ciphertext: [byte], add_data: [byte]) -> [byte] {
     t.helper()
-    let mutable err: Error = nil
-    (plaintext, err) = aead.open(plaintext, nonce, ciphertext, add_data)
+    let (_re_0_0, err) = aead.open(plaintext, nonce, ciphertext, add_data)
+    plaintext = _re_0_0
     if err != nil {
         t.fatalf("Open returned error on properly formed ciphertext; got \"%s\", want \"nil\"", err)
     }

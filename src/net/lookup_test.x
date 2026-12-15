@@ -302,8 +302,8 @@ export function test_lookup_i_pv6_link_local_addr_with_zone(mutable t: &testing:
             }
         }
     }
-    let mutable addrs: [string] = nil
-    (addrs, err) = default_resolver.lookup_host(context::background(), "fe80::1%lo0")
+    let (addrs, _re_0_1) = default_resolver.lookup_host(context::background(), "fe80::1%lo0")
+    err = _re_0_1
     if err != nil {
         t.error(err)
     }
@@ -497,8 +497,8 @@ export function test_dns_flood(mutable t: &testing::T) {
     const TIMEOUT = 3 * time::SECOND
     let (ctx_half_timeout, mutable cancel) = context::with_timeout(context::background(), TIMEOUT / 2)
     defer cancel()
-    let mutable ctx_timeout: context::Context = nil
-    (ctx_timeout, cancel) = context::with_timeout(context::background(), TIMEOUT)
+    let (ctx_timeout, _re_1_1) = context::with_timeout(context::background(), TIMEOUT)
+    cancel = _re_1_1
     defer cancel()
     let c = Channel<Error>::new(2 * n)
     {
@@ -561,7 +561,7 @@ export function test_lookup_dots_with_local_source(mutable t: &testing::T) {
     }
     must_have_external_network(t)
     defer dns_wait_group.wait()
-    for (i, fn) in [force_go_dns, force_cgo_dns] {
+    for (i, fn) in (([() -> () -> unit]) { force_go_dns, force_cgo_dns }) {
         let fixup = fn()
         if fixup == nil {
             continue
@@ -636,15 +636,15 @@ function test_dots(mutable t: &testing::T, mode: string) {
             }
         }
     }
-    let mutable cname: string = ""
-    (cname, err) = lookup_cname("www.mit.edu")
+    let (mutable cname, _re_2_1) = lookup_cname("www.mit.edu")
+    err = _re_2_1
     if err != nil {
         t.errorf("LookupCNAME(www.mit.edu, mode=%v): %v", mode, err)
     } else if not strings::has_suffix(cname, ".") {
         t.errorf("LookupCNAME(www.mit.edu) = %v, want cname ending in . with trailing dot (mode=%v)", cname, mode)
     }
-    let mutable mxs: [&MX] = nil
-    (mxs, err) = lookup_mx("google.com")
+    let (mxs, _re_3_1) = lookup_mx("google.com")
+    err = _re_3_1
     if err != nil {
         t.errorf("LookupMX(google.com): %v (mode=%v)", err, mode)
     } else {
@@ -655,8 +655,8 @@ function test_dots(mutable t: &testing::T, mode: string) {
             }
         }
     }
-    let mutable nss: [&NS] = nil
-    (nss, err) = lookup_ns("google.com")
+    let (nss, _re_4_1) = lookup_ns("google.com")
+    err = _re_4_1
     if err != nil {
         t.errorf("LookupNS(google.com): %v (mode=%v)", err, mode)
     } else {
@@ -667,8 +667,9 @@ function test_dots(mutable t: &testing::T, mode: string) {
             }
         }
     }
-    let mutable srvs: [&SRV] = nil
-    (cname, srvs, err) = lookup_srv("ldap", "tcp", "google.com")
+    let (_re_5_0, srvs, _re_6_2) = lookup_srv("ldap", "tcp", "google.com")
+    cname = _re_5_0
+    err = _re_6_2
     if err != nil {
         t.errorf("LookupSRV(ldap, tcp, google.com): %v (mode=%v)", err, mode)
     } else {
@@ -1032,7 +1033,7 @@ function (self_recv: LookupCustomResolver).strict_errors_inner() -> boolean {
     return self_recv.resolver.strict_errors_inner()
 }
 
-function (mutable lcr: &LookupCustomResolver).dial() -> (context::Context, string, string) -> (Conn, Error) {
+function (mutable lcr: &LookupCustomResolver).dial_inner() -> (context::Context, string, string) -> (Conn, Error) {
     return function(ctx: context::Context, network: string, address: string) -> (Conn, Error) {
         lcr.mu.lock()
         lcr.dialed = true
@@ -1055,7 +1056,7 @@ export function test_concurrent_prefer_go_resolvers_dial(mutable t: &testing::T)
     let mutable resolvers = ([&LookupCustomResolver])::with_length(2)
     for i in 0..<resolvers.length() {
         let mutable cs = LookupCustomResolver { resolver: &Resolver { prefer_go: true } }
-        cs.resolver.dial = cs.dial()
+        cs.resolver.dial = cs.dial_inner()
         resolvers[i] = &cs
     }
     let mutable wg = sync::WaitGroup {}
@@ -1151,7 +1152,7 @@ export function test_lookup_ip_addr_concurrent_calls_for_networks(mutable t: &te
         ["udp", "golang.org"], ["udp4", "golang.org"], ["udp6", "golang.org"],
         ["udp", "golang.org"], ["udp", "golang.org"]
     ]
-    let results = {
+    let results: {[string; 2]: [IPAddr]} = {
         ([string; 2]) { "udp", "golang.org" }: [IPAddr { ip: i_pv4(127, 0, 0, 1) }, IPAddr { ip: i_pv6loopback }],
         ([string; 2]) { "udp4", "golang.org" }: [IPAddr { ip: i_pv4(127, 0, 0, 1) }],
         ([string; 2]) { "udp6", "golang.org" }: [IPAddr { ip: i_pv6loopback }],
@@ -1238,14 +1239,14 @@ export function test_resolver_lookup_ip(mutable t: &testing::T) {
     let v4_ok = supports_i_pv4() and *test_i_pv4
     let v6_ok = supports_i_pv6() and *test_i_pv6
     defer dns_wait_group.wait()
-    for impl in [struct { name: string, fn: () -> () -> unit } { name: "go", fn: force_go_dns }, struct { name: string, fn: () -> () -> unit } { name: "cgo", fn: force_cgo_dns }] {
+    for impl in (([struct { name: string, fn: () -> () -> unit }]) { struct { name: string, fn: () -> () -> unit } { name: "go", fn: force_go_dns }, struct { name: string, fn: () -> () -> unit } { name: "cgo", fn: force_cgo_dns } }) {
         t.run("implementation: " + impl.name, function(mutable t: &testing::T) {
             let fixup = impl.fn()
             if fixup == nil {
                 t.skip("not supported")
             }
             defer fixup()
-            for network in ["ip", "ip4", "ip6"] {
+            for network in (([string]) { "ip", "ip4", "ip6" }) {
                 t.run("network: " + network, function(mutable t: &testing::T) {
                     when {
                         network == "ip4" and not v4_ok => {

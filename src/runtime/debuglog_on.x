@@ -8,13 +8,13 @@ module runtime
 
 import unsafe as _
 
-const DLOG_ENABLED = true
+const DLOG_ENABLED_inner = true
 
-// Dlogger is the underlying implementation of the dlogger interface, selected
+// Dlogger_inner is the underlying implementation of the dlogger interface, selected
 // at build time.
 // We use a type alias instead of struct embedding so that the dlogger type is
 // identical to the type returned by method chaining on the methods of this type.
-alias Dlogger = &DloggerImpl
+alias Dlogger_inner = &DloggerImpl
 
 function dlog1() -> &DloggerImpl {
     return dlog_impl()

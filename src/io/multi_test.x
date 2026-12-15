@@ -95,10 +95,7 @@ export function test_multi_writer_string(t: &testing::T) {
 export function test_multi_writer_write_string_single_alloc(mutable t: &testing::T) {
     let mutable sink1 = bytes::Buffer {}
     let mutable sink2 = bytes::Buffer {}
-    struct SimpleWriter {
-        export writer: Writer,
-    }
-    let mw = multi_writer(SimpleWriter { writer: &sink1 }, SimpleWriter { writer: &sink2 })
+    let mw = multi_writer(SimpleWriter_multi_test_1 { writer: &sink1 }, SimpleWriter_multi_test_1 { writer: &sink2 })
     let allocs = testing::allocs_per_run(1000, function() {
         write_string(mw, "foo")
     }) as integer
@@ -369,5 +366,13 @@ export function (self_recv: Anon_multi_test_0).string() -> string {
 }
 
 export function (self_recv: Anon_multi_test_0).write(p: [byte]) -> (integer, Error) {
+    return self_recv.writer.write(p)
+}
+
+struct SimpleWriter_multi_test_1 {
+    export writer: Writer,
+}
+
+export function (self_recv: SimpleWriter_multi_test_1).write(p: [byte]) -> (integer, Error) {
     return self_recv.writer.write(p)
 }

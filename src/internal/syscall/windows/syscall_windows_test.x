@@ -9,16 +9,13 @@ import internal.syscall.windows
 import strings
 import testing
 import unicode.utf16
-import unsafe as _
 
-//x:linkname test_utf16_ptr_to_string_allocs internal/syscall/windows.TestUTF16PtrToStringAllocs
 export function test_utf16_ptr_to_string_allocs(t: &testing::T) {
     let msg = "Hello, world 🐻"
     test_utf16_ptr_to_string_allocs_inner(t, msg)
     test_utf16_ptr_to_string_allocs_inner(t, strings::repeat(msg, 10))
 }
 
-//x:linkname test_utf16_ptr_to_string_allocs_inner internal/syscall/windows.testUTF16PtrToStringAllocs
 function test_utf16_ptr_to_string_allocs_inner(mutable t: &testing::T, msg: string) {
     let mutable in = utf16::encode((msg + "\x00") as [character])
     let mutable out: string = ""

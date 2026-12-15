@@ -45,7 +45,7 @@ export function test_zip64_writer_cd_goldens(mutable t: &testing::T) {
     // Tail materialized for parseCD. Goldens have ≤ 2 entries; their CD
     // plus EOCD records fits in well under 1 MiB.
     const TAIL_KEEP = 1 << 20
-    let expected_diff = {
+    let expected_diff: {string: boolean} = {
         "infozip-store-4g-minus-1": true,
         "infozip-offset-eq-4g": true,
         "libarchive-deflate-zeros-5g": true,
@@ -68,16 +68,16 @@ export function test_zip64_writer_cd_goldens(mutable t: &testing::T) {
                 t.fatalf("read golden: %v", err)
             }
             let (golden_data, golden_base) = golden_sf.materialize_tail(TAIL_KEEP)
-            let mutable golden: &CdSnapshot = nil
-            (golden, err) = parse_cd(golden_data, golden_base)
+            let (golden, _re_0_1) = parse_cd(golden_data, golden_base)
+            err = _re_0_1
             if err != nil {
                 t.fatalf("parse golden CD: %v", err)
             }
             check_reader_matches_snapshot(t, "golden", golden_sf, golden)
             let mutable ours_sf = reproduce_cd(t, golden)
             let (ours_data, ours_base) = ours_sf.materialize_tail(TAIL_KEEP)
-            let mutable got: &CdSnapshot = nil
-            (got, err) = parse_cd(ours_data, ours_base)
+            let (got, _re_1_1) = parse_cd(ours_data, ours_base)
+            err = _re_1_1
             if err != nil {
                 t.fatalf("parse reproduced CD: %v\nbytes:\n%s", err, hex_dump(ours_data))
             }

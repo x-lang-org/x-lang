@@ -10,9 +10,7 @@ import internal.testenv
 import path.filepath
 import strings
 import testing
-import unsafe as _
 
-//x:linkname test_func_pc internal/abi.TestFuncPC
 export function test_func_pc(mutable t: &testing::T) {
     let pc_from_asm = abi::func_pc_test_fn_addr
     let mutable pc_from_go = abi::func_pc_test()
@@ -25,12 +23,11 @@ export function test_func_pc(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_func_pc_compile_error internal/abi.TestFuncPCCompileError
 export function test_func_pc_compile_error(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     let tmpdir = t.temp_dir()
     let asm_src = filepath::join("testdata", "x.s")
-    let go_src = filepath::join("testdata", "x.go")
+    let go_src = filepath::join("testdata", "x.x")
     let symabi = filepath::join(tmpdir, "symabi")
     let obj = filepath::join(tmpdir, "x.o")
     let importcfgfile = filepath::join(tmpdir, "hello.importcfg")
@@ -45,7 +42,7 @@ export function test_func_pc_compile_error(mutable t: &testing::T) {
     if err == nil {
         t.fatalf("go tool compile did not fail")
     }
-    let want = ["x.go:17", "x.go:18", "x.go:20"]
+    let want = ["x.x:17", "x.x:18", "x.x:20"]
     let mutable got = strings::split(out as string, "\n")
     if got[got.length() - 1] == "" {
         got = got[..<got.length() - 1]

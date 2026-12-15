@@ -103,8 +103,8 @@ function (mutable dec: &YamlDecoder).read(r: io::Reader) -> (&Value, Error) {
     if err != nil {
         return (nil, fmt::errorf("%s: %w", dec.path, err))
     }
-    let mutable v: &Value = nil
-    (v, err) = dec.root(n)
+    let (v, _re_0_1) = dec.root(n)
+    err = _re_0_1
     if err != nil {
         return (nil, fmt::errorf("%s: %w", dec.path, err))
     }
@@ -354,8 +354,8 @@ function (mutable dec: &YamlDecoder).import1(path: string) -> (&Value, Error) {
         (dec.opts.fs, dec.path) = (old_fs, old_path)
     }()
     let new_path = filepath::join(filepath::dir(dec.path), path)
-    let mutable sub_fs: fs::FS = nil
-    (sub_fs, err) = fs::sub(dec.opts.fs, filepath::dir(path))
+    let (sub_fs, _re_1_1) = fs::sub(dec.opts.fs, filepath::dir(path))
+    err = _re_1_1
     if err != nil {
         return (nil, err)
     }
@@ -425,7 +425,7 @@ function (mutable enc: &YamlEncoder).env(e: EnvSet) -> &Node {
                 let mutable id: Node = any::zero()
                 id.set_string(enc.idp.unique(e.id))
                 n.kind = yaml.mapping_node
-                n.content = [&id, enc.value(e.val)]
+                n.content = ([&Node]) { &id, enc.value(e.val) }
             }
             ENV_PRODUCT | ENV_SUM => {
                 n.kind = yaml.sequence_node

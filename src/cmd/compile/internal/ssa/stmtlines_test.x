@@ -22,7 +22,6 @@ import runtime
 import slices
 import strings
 import testing
-import unsafe as _
 
 function open(path: string) -> (&dwarf::Data, Error) {
     {
@@ -63,7 +62,6 @@ export struct Line {
     export line: integer,
 }
 
-//x:linkname test_stmt_lines cmd/compile/internal/ssa.TestStmtLines
 export function test_stmt_lines(mutable t: &testing::T) {
     if not platform::executable_has_dwarf(runtime::GOOS, runtime::GOARCH) {
         t.skipf("skipping on %s/%s: no DWARF symbol table in executables", runtime::GOOS, runtime::GOARCH)
@@ -77,8 +75,8 @@ export function test_stmt_lines(mutable t: &testing::T) {
         if err != nil {
             t.fatal(err)
         }
-        let mutable enabled: boolean = false
-        (enabled, err) = cmddwarf::is_dwarf_enabled_on_aix_ld(extld_args)
+        let (enabled, _re_0_1) = cmddwarf::is_dwarf_enabled_on_aix_ld(extld_args)
+        err = _re_0_1
         if err != nil {
             t.fatal(err)
         }
@@ -92,8 +90,8 @@ export function test_stmt_lines(mutable t: &testing::T) {
         t.fatalf("go build: %v\n%s", err, out)
     }
     let mutable lines = ({Line: boolean})::new()
-    let mutable dw: &dwarf::Data = nil
-    (dw, err) = open(dir + "/test.exe")
+    let (mutable dw, _re_1_1) = open(dir + "/test.exe")
+    err = _re_1_1
     must(err)
     let mutable rdr = dw.reader()
     rdr.seek(0)
@@ -116,8 +114,8 @@ export function test_stmt_lines(mutable t: &testing::T) {
         if e.val(dwarf::ATTR_STMT_LIST) == nil {
             continue
         }
-        let mutable lrdr: &dwarf::LineReader = nil
-        (lrdr, err) = dw.line_reader(e)
+        let (mutable lrdr, _re_2_1) = dw.line_reader(e)
+        err = _re_2_1
         must(err)
         let mutable le = dwarf::LineEntry {}
         loop {
@@ -133,7 +131,7 @@ export function test_stmt_lines(mutable t: &testing::T) {
             lines[fl] = lines[fl] or le.is_stmt
         }
     }
-    let mutable non_stmt_lines: [Line] = []
+    let mutable non_stmt_lines = ([Line])::with_length(0)
     for (line, isstmt) in lines {
         if not isstmt {
             non_stmt_lines = non_stmt_lines.appending(line)

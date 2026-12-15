@@ -5,9 +5,9 @@
 // X 0.0.1 — src/cmd/compile/internal/ssa/_gen/divisibleOps.x
 module main
 
-let divisible_ops: [OpData] = []
+let divisible_ops = ([OpData])::with_length(0)
 
-let divisible_blocks: [BlockData] = []
+let divisible_blocks = ([BlockData])::with_length(0)
 
 function init() {
     archs = archs.appending(Arch { name_field: "divisible", ops: divisible_ops, blocks: divisible_blocks, generic: true })

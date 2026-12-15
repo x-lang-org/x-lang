@@ -17,14 +17,12 @@ import os.exec
 import path.filepath
 import syscall
 import testing
-import unsafe as _
 
 struct Fifo {
     file: &os::File,
     path: string,
 }
 
-//x:linkname test_nonblock internal/runtime/wasitest.TestNonblock
 export function test_nonblock(mutable t: &testing::T) {
     if target != "wasip1/wasm" {
         t.skip()
@@ -35,7 +33,7 @@ export function test_nonblock(mutable t: &testing::T) {
         }
     }
     testenv::must_have_go_run(t)
-    for mode in ["os.OpenFile", "os.NewFile"] {
+    for mode in (([string]) { "os.OpenFile", "os.NewFile" }) {
         t.run(mode, function(mutable t: &testing::T) {
             let mutable args = ["run", "./testdata/nonblock.go", mode]
             let mutable fifos = ([&Fifo])::with_length(8)

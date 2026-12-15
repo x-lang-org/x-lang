@@ -10,7 +10,7 @@ import testing
 import testing.fstest
 
 export function test_read_link(mutable t: &testing::T) {
-    let test_fs = {
+    let test_fs: fstest::MapFS = {
         "foo": &fstest::MapFile { data: "bar" as [byte], mode: MODE_SYMLINK | 0o777 },
         "bar": &fstest::MapFile { data: "Hello, World!\n" as [byte], mode: 0o644 },
         "dir/parentlink": &fstest::MapFile { data: "../bar" as [byte], mode: MODE_SYMLINK | 0o777 },
@@ -27,16 +27,16 @@ export function test_read_link(mutable t: &testing::T) {
     check(test_fs, "foo", "bar")
     check(test_fs, "dir/parentlink", "../bar")
     check(test_fs, "dir/link", "file")
-    let (sub, err) = sub(test_fs, "dir")
+    let (sub_1, err) = sub(test_fs, "dir")
     if err != nil {
         t.fatal(err)
     }
-    check(sub, "link", "file")
-    check(sub, "parentlink", "../bar")
+    check(sub_1, "link", "file")
+    check(sub_1, "parentlink", "../bar")
 }
 
 export function test_lstat(mutable t: &testing::T) {
-    let test_fs = {
+    let test_fs: fstest::MapFS = {
         "foo": &fstest::MapFile { data: "bar" as [byte], mode: MODE_SYMLINK | 0o777 },
         "bar": &fstest::MapFile { data: "Hello, World!\n" as [byte], mode: 0o644 },
         "dir/parentlink": &fstest::MapFile { data: "../bar" as [byte], mode: MODE_SYMLINK | 0o777 },
@@ -56,9 +56,9 @@ export function test_lstat(mutable t: &testing::T) {
     }
     check(test_fs, "foo", MODE_SYMLINK | 0o777)
     check(test_fs, "bar", 0o644)
-    let (sub, err) = sub(test_fs, "dir")
+    let (sub_1, err) = sub(test_fs, "dir")
     if err != nil {
         t.fatal(err)
     }
-    check(sub, "link", MODE_SYMLINK | 0o777)
+    check(sub_1, "link", MODE_SYMLINK | 0o777)
 }

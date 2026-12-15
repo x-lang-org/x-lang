@@ -98,8 +98,8 @@ export function test_code(mutable t: &testing::T) {
             t.fatalf("can't read testdata/%s: %v", f.name(), err)
         }
         let fset = token::new_file_set()
-        let mutable code: &ast::File = nil
-        (code, err) = parser::parse_file(fset, f.name(), text, parser::SKIP_OBJECT_RESOLUTION)
+        let (code, _re_0_1) = parser::parse_file(fset, f.name(), text, parser::SKIP_OBJECT_RESOLUTION)
+        err = _re_0_1
         if err != nil {
             t.fatalf("can't parse testdata/%s: %v", f.name(), err)
         }
@@ -126,18 +126,18 @@ export function test_code(mutable t: &testing::T) {
             if p.names.length() != 1 {
                 continue
             }
-            let mutable s: &ast::StarExpr = nil
-            (s, ok) = try_as<&ast::StarExpr>(p.type)
+            let (s, _re_1_1) = try_as<&ast::StarExpr>(p.type)
+            ok = _re_1_1
             if not ok {
                 continue
             }
-            let mutable sel: &ast::SelectorExpr = nil
-            (sel, ok) = try_as<&ast::SelectorExpr>(s.x)
+            let (sel, _re_2_1) = try_as<&ast::SelectorExpr>(s.x)
+            ok = _re_2_1
             if not ok {
                 continue
             }
-            let mutable base: &ast::Ident = nil
-            (base, ok) = try_as<&ast::Ident>(sel.x)
+            let (base, _re_3_1) = try_as<&ast::Ident>(sel.x)
+            ok = _re_3_1
             if not ok {
                 continue
             }

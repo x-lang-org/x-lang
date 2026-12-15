@@ -318,7 +318,7 @@ function (mutable f: &File).unpack(offset: integer, adjusted: boolean) -> (strin
     f.mutex.lock()
     filename = f.name_field
     {
-        let i = search_ints(f.lines_field, offset)
+        let i = search_ints_inner(f.lines_field, offset)
         if i >= 0 {
             (line, column) = (i + 1, offset - f.lines_field[i] + 1)
         }
@@ -330,14 +330,14 @@ function (mutable f: &File).unpack(offset: integer, adjusted: boolean) -> (strin
                 let alt = &f.infos[i]
                 filename = alt.filename
                 {
-                    let i = search_ints(f.lines_field, alt.offset)
+                    let i = search_ints_inner(f.lines_field, alt.offset)
                     if i >= 0 {
                         let d = line - (i + 1)
                         line = alt.line + d
                         if alt.column == 0 {
                             column = 0
                         } else if d == 0 {
-                            column = alt.column + offset - alt.offset
+                            column = alt.column + (offset - alt.offset)
                         }
                     }
                 }
@@ -546,7 +546,7 @@ export function (mutable s: &FileSet).position(p: Pos) -> Position {
     return s.position_for(p, true)
 }
 
-function search_ints(a: [integer], x: integer) -> integer {
+function search_ints_inner(a: [integer], x: integer) -> integer {
     let mutable i = 0
     let mutable j = a.length()
     while i < j {

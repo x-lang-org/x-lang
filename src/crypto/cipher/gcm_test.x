@@ -408,8 +408,8 @@ function test_aesgcm_inner(mutable t: &testing::T, new_cipher: ([byte]) -> ciphe
                 continue
             }
         }
-        let mutable plaintext2: [byte] = nil
-        (plaintext2, err) = aesgcm.open(nil, nonce, ct, ad)
+        let (plaintext2, _re_0_1) = aesgcm.open(nil, nonce, ct, ad)
+        err = _re_0_1
         if err != nil {
             t.errorf("#%d: Open failed", i)
             continue
@@ -454,7 +454,7 @@ export function test_gcm_invalid_tag_size(t: &testing::T) {
 function test_gcm_invalid_tag_size_inner(mutable t: &testing::T, new_cipher: ([byte]) -> cipher::Block) {
     let (key, _) = hex::decode_string("ab72c77b97cb5fe9a382d9fe81ffdbed")
     let aes = new_cipher(key)
-    for tag_size in [0, 1, aes.block_size() + 1] {
+    for tag_size in (([integer]) { 0, 1, aes.block_size() + 1 }) {
         let (aesgcm, err) = cipher::new_gcm_with_tag_size(aes, tag_size)
         if aesgcm != nil or err == nil {
             t.fatalf("NewGCMWithTagSize was successful with an invalid %d-byte tag size", tag_size)
@@ -529,8 +529,8 @@ export function test_gcm_asm(mutable t: &testing::T) {
         let mutable asm: cipher::AEAD = nil
         let mutable generic: cipher::AEAD = nil
         let mutable err: Error = nil
-        let mutable block: cipher::Block = nil
-        (block, err) = aes::new_cipher(key[..])
+        let (block, _re_1_1) = aes::new_cipher(key[..])
+        err = _re_1_1
         if err != nil {
             return (nil, nil, err)
         }
@@ -648,7 +648,7 @@ export function test_gcmaead(t: &testing::T) {
 
 function test_gcmaead_inner(mutable t: &testing::T, new_cipher: ([byte]) -> cipher::Block) {
     let min_tag_size = 12
-    for key_size in [128, 192, 256] {
+    for key_size in (([integer]) { 128, 192, 256 }) {
         t.run(fmt::sprintf("AES-%d", key_size), function(mutable t: &testing::T) {
             let rng = new_rand_reader(t)
             let key = ([byte])::with_length(key_size / 8)
@@ -662,7 +662,7 @@ function test_gcmaead_inner(mutable t: &testing::T, new_cipher: ([byte]) -> ciph
                     return cipher::new_gcm_with_tag_size(block, min_tag_size)
                 })
             })
-            for nonce_size in [1, 16, 100] {
+            for nonce_size in (([integer]) { 1, 16, 100 }) {
                 t.run(fmt::sprintf("NonceSize-%d", nonce_size), function(t: &testing::T) {
                     cryptotest::test_aead(t, function() -> (cipher::AEAD, Error) {
                         return cipher::new_gcm_with_nonce_size(block, nonce_size)

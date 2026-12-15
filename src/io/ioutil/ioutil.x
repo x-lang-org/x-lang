@@ -68,8 +68,8 @@ export function read_dir(dirname: string) -> ([fs::FileInfo], Error) {
     if err != nil {
         return (nil, err)
     }
-    let mutable list: [os::FileInfo] = nil
-    (list, err) = f.readdir(-1)
+    let (list, _re_0_1) = f.readdir(-1)
+    err = _re_0_1
     f.close()
     if err != nil {
         return (nil, err)

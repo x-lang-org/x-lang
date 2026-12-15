@@ -24,7 +24,7 @@ export function test_default_handle(mutable t: &testing::T) {
     let ctx = context::background()
     let pre_attrs: [Attr] = [int_val("pre", 0)]
     let attrs: [Attr] = [int_val("a", 1), string_val("b", "two")]
-    for test in [struct { name: string, with: (Handler) -> Handler, attrs: [Attr], want: string } { name: "no attrs", want: "INFO message" }, struct { name: string, with: (Handler) -> Handler, attrs: [Attr], want: string } { name: "attrs", attrs: attrs, want: "INFO message a=1 b=two" }, struct { name: string, with: (Handler) -> Handler, attrs: [Attr], want: string } {
+    for test in (([struct { name: string, with: (Handler) -> Handler, attrs: [Attr], want: string }]) { struct { name: string, with: (Handler) -> Handler, attrs: [Attr], want: string } { name: "no attrs", want: "INFO message" }, struct { name: string, with: (Handler) -> Handler, attrs: [Attr], want: string } { name: "attrs", attrs: attrs, want: "INFO message a=1 b=two" }, struct { name: string, with: (Handler) -> Handler, attrs: [Attr], want: string } {
         name: "preformatted",
         with: function(h: Handler) -> Handler {
             return h.with_attrs(pre_attrs)
@@ -52,7 +52,7 @@ export function test_default_handle(mutable t: &testing::T) {
         },
         attrs: attrs,
         want: "INFO message p1=1 s1.s2.a=1 s1.s2.b=two",
-    }] {
+    } }) {
         t.run(test.name, function(mutable t: &testing::T) {
             let mutable got: string = ""
             let mutable h: Handler = new_default_handler(function(_: uintptr, b: [byte]) -> Error {
@@ -80,7 +80,7 @@ export function test_default_handle(mutable t: &testing::T) {
 export function test_concurrent_writes(mutable t: &testing::T) {
     let ctx = context::background()
     let count = 1000
-    for handler_type in ["text", "json"] {
+    for handler_type in (([string]) { "text", "json" }) {
         t.run(handler_type, function(mutable t: &testing::T) {
             let mutable buf = bytes::Buffer {}
             let mutable h: Handler = nil
@@ -147,7 +147,7 @@ export function test_json_and_text_handlers(mutable t: &testing::T) {
     }
     let attrs: [Attr] = [string_val("a", "one"), int_val("b", 2), any_val("", nil)]
     let pre_attrs: [Attr] = [int_val("pre", 3), string_val("x", "y")]
-    for test in [struct { name: string, replace: ([string], Attr) -> Attr, add_source: boolean, with: (Handler) -> Handler, pre_attrs: [Attr], attrs: [Attr], want_text: string, want_json: string } {
+    for test in (([struct { name: string, replace: ([string], Attr) -> Attr, add_source: boolean, with: (Handler) -> Handler, pre_attrs: [Attr], attrs: [Attr], want_text: string, want_json: string }]) { struct { name: string, replace: ([string], Attr) -> Attr, add_source: boolean, with: (Handler) -> Handler, pre_attrs: [Attr], attrs: [Attr], want_text: string, want_json: string } {
         name: "basic",
         attrs: attrs,
         want_text: "time=2000-01-02T03:04:05.000Z level=INFO msg=message a=one b=2",
@@ -458,7 +458,7 @@ export function test_json_and_text_handlers(mutable t: &testing::T) {
         attrs: [group("prefix", string_val(" needs quoting ", "v"), string_val("NotNeedsQuoting", "v")), group("prefix needs quoting", string_val(" needs quoting ", "v"), string_val("NotNeedsQuoting", "v"))],
         want_text: "msg=message \"prefix. needs quoting \"=v prefix.NotNeedsQuoting=v \"prefix needs quoting. needs quoting \"=v \"prefix needs quoting.NotNeedsQuoting\"=v",
         want_json: "{\"msg\":\"message\",\"prefix\":{\" needs quoting \":\"v\",\"NotNeedsQuoting\":\"v\"},\"prefix needs quoting\":{\" needs quoting \":\"v\",\"NotNeedsQuoting\":\"v\"}}",
-    }] {
+    } }) {
         let mutable r = new_record(test_time, LEVEL_INFO, "message", caller_pc(2))
         let source = r.source()
         if source == nil {
@@ -469,7 +469,7 @@ export function test_json_and_text_handlers(mutable t: &testing::T) {
         let mutable buf = bytes::Buffer {}
         let mutable opts = HandlerOptions { replace_attr: test.replace, add_source: test.add_source }
         t.run(test.name, function(mutable t: &testing::T) {
-            for handler in [struct { name: string, h: Handler, want: string } { name: "text", h: new_text_handler(&buf, &opts), want: test.want_text }, struct { name: string, h: Handler, want: string } { name: "json", h: new_json_handler(&buf, &opts), want: test.want_json }] {
+            for handler in (([struct { name: string, h: Handler, want: string }]) { struct { name: string, h: Handler, want: string } { name: "text", h: new_text_handler(&buf, &opts), want: test.want_text }, struct { name: string, h: Handler, want: string } { name: "json", h: new_json_handler(&buf, &opts), want: test.want_json } }) {
                 t.run(handler.name, function(mutable t: &testing::T) {
                     let mutable h = handler.h
                     if test.with != nil {
@@ -526,14 +526,7 @@ export function test_handler_enabled(mutable t: &testing::T) {
         al.set(l)
         return &al
     }
-    for test in [
-        struct { leveler: Leveler, want: boolean } { leveler: nil, want: true },
-        struct { leveler: Leveler, want: boolean } { leveler: LEVEL_WARN, want: false },
-        struct { leveler: Leveler, want: boolean } { leveler: &LevelVar {}, want: true },
-        struct { leveler: Leveler, want: boolean } { leveler: level_var(LEVEL_WARN), want: false },
-        struct { leveler: Leveler, want: boolean } { leveler: LEVEL_DEBUG, want: true },
-        struct { leveler: Leveler, want: boolean } { leveler: level_var(LEVEL_DEBUG), want: true }
-    ] {
+    for test in (([struct { leveler: Leveler, want: boolean }]) { struct { leveler: Leveler, want: boolean } { leveler: nil, want: true }, struct { leveler: Leveler, want: boolean } { leveler: LEVEL_WARN, want: false }, struct { leveler: Leveler, want: boolean } { leveler: &LevelVar {}, want: true }, struct { leveler: Leveler, want: boolean } { leveler: level_var(LEVEL_WARN), want: false }, struct { leveler: Leveler, want: boolean } { leveler: LEVEL_DEBUG, want: true }, struct { leveler: Leveler, want: boolean } { leveler: level_var(LEVEL_DEBUG), want: true } }) {
         let mutable h = &CommonHandler { opts: HandlerOptions { level: test.leveler } }
         let got = h.enabled(LEVEL_INFO)
         if got != test.want {
@@ -545,7 +538,7 @@ export function test_handler_enabled(mutable t: &testing::T) {
 export function test_json_and_text_handlers_with_unavailable_source(mutable t: &testing::T) {
     let mutable buf = bytes::Buffer {}
     let opts = &HandlerOptions { replace_attr: remove_keys(LEVEL_KEY), add_source: true }
-    for test in [struct { name: string, h: Handler, want: string } { name: "text", h: new_text_handler(&buf, opts), want: "msg=message" }, struct { name: string, h: Handler, want: string } { name: "json", h: new_json_handler(&buf, opts), want: "{\"msg\":\"message\"}" }] {
+    for test in (([struct { name: string, h: Handler, want: string }]) { struct { name: string, h: Handler, want: string } { name: "text", h: new_text_handler(&buf, opts), want: "msg=message" }, struct { name: string, h: Handler, want: string } { name: "json", h: new_json_handler(&buf, opts), want: "{\"msg\":\"message\"}" } }) {
         t.run(test.name, function(mutable t: &testing::T) {
             buf.reset()
             let r = new_record(time_pkg::Time {}, LEVEL_INFO, "message", 0)
@@ -609,7 +602,7 @@ export function test_replace_attr_groups(mutable t: &testing::T) {
 const RFC3339_MILLIS = "2006-01-02T15:04:05.000Z07:00"
 
 export function test_write_time_rfc3339(mutable t: &testing::T) {
-    for tm in [time_pkg::date(2000, 1, 2, 3, 4, 5, 0, time_pkg::utc), time_pkg::date(2000, 1, 2, 3, 4, 5, 400, time_pkg::local), time_pkg::date(2000, 11, 12, 3, 4, 500, 5e7, time_pkg::utc)] {
+    for tm in (([time_pkg::Time]) { time_pkg::date(2000, 1, 2, 3, 4, 5, 0, time_pkg::utc), time_pkg::date(2000, 1, 2, 3, 4, 5, 400, time_pkg::local), time_pkg::date(2000, 11, 12, 3, 4, 500, 5e7, time_pkg::utc) }) {
         let got = append_rfc3339_millis(nil, tm) as string
         let want = tm.format(RFC3339_MILLIS)
         if got != want {
@@ -646,8 +639,8 @@ export function test_discard_handler(mutable t: &testing::T) {
 }
 
 export function benchmark_append_key(mutable b: &testing::B) {
-    for size in [5, 10, 30, 50, 100] {
-        for quoting in ["no_quoting", "pre_quoting", "key_quoting", "both_quoting"] {
+    for size in (([integer]) { 5, 10, 30, 50, 100 }) {
+        for quoting in (([string]) { "no_quoting", "pre_quoting", "key_quoting", "both_quoting" }) {
             b.run(fmt::sprintf("%s_prefix_size_%d", quoting, size), function(mutable b: &testing::B) {
                 let mutable hs = new_json_handler(io::discard, nil).common_handler.new_handle_state(buffer::new(), false, "")
                 let mutable prefix = bytes::repeat("x" as [byte], size)

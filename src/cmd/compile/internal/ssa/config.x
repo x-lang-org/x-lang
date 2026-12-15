@@ -507,8 +507,9 @@ function (mutable c: &Config).build_recipes(arch: string) {
                 return v
             })
             {
-                let mutable i = 2
-                while i < 64 {
+                let mutable i_iter_0 = 2
+                while i_iter_0 < 64 {
+                    let mutable i = i_iter_0
                     r(1 << i, 0, 11, function(mutable m: &Value, x: &Value, y: &Value) -> &Value {
                         let mutable v = m.block.new_value1_i(m.pos, OP_AMD64_SHL_QCONST, m.type, i as int64, x)
                         if m.type.size() == 4 {
@@ -516,7 +517,7 @@ function (mutable c: &Config).build_recipes(arch: string) {
                         }
                         return v
                     })
-                    i += 1
+                    i_iter_0 += 1
                 }
             }
         }
@@ -532,8 +533,9 @@ function (mutable c: &Config).build_recipes(arch: string) {
                 return m.block.new_value2(m.pos, OP_ARM64_SUB, m.type, x, y)
             })
             {
-                let mutable i = 1
-                while i < 64 {
+                let mutable i_iter_1 = 1
+                while i_iter_1 < 64 {
+                    let mutable i = i_iter_1
                     let mutable c = 10
                     if i == 1 {
                         c -= 1
@@ -541,12 +543,13 @@ function (mutable c: &Config).build_recipes(arch: string) {
                     r(1 << i, 0, c, function(mutable m: &Value, x: &Value, y: &Value) -> &Value {
                         return m.block.new_value1_i(m.pos, OP_ARM64_SL_LCONST, m.type, i as int64, x)
                     })
-                    i += 1
+                    i_iter_1 += 1
                 }
             }
             {
-                let mutable i = 1
-                while i < 64 {
+                let mutable i_iter_2 = 1
+                while i_iter_2 < 64 {
+                    let mutable i = i_iter_2
                     let mutable c = 20
                     if i > 4 {
                         c += 1
@@ -554,12 +557,13 @@ function (mutable c: &Config).build_recipes(arch: string) {
                     r(1, 1 << i, c, function(mutable m: &Value, x: &Value, y: &Value) -> &Value {
                         return m.block.new_value2_i(m.pos, OP_ARM64_AD_DSHIFT_LL, m.type, i as int64, x, y)
                     })
-                    i += 1
+                    i_iter_2 += 1
                 }
             }
             {
-                let mutable i = 1
-                while i < 64 {
+                let mutable i_iter_3 = 1
+                while i_iter_3 < 64 {
+                    let mutable i = i_iter_3
                     let mutable c = 20
                     if i > 4 {
                         c += 1
@@ -567,12 +571,13 @@ function (mutable c: &Config).build_recipes(arch: string) {
                     r(-1 << i, 0, c, function(mutable m: &Value, x: &Value, y: &Value) -> &Value {
                         return m.block.new_value1_i(m.pos, OP_ARM64_NE_GSHIFT_LL, m.type, i as int64, x)
                     })
-                    i += 1
+                    i_iter_3 += 1
                 }
             }
             {
-                let mutable i = 1
-                while i < 64 {
+                let mutable i_iter_4 = 1
+                while i_iter_4 < 64 {
+                    let mutable i = i_iter_4
                     let mutable c = 20
                     if i > 4 {
                         c += 1
@@ -580,7 +585,7 @@ function (mutable c: &Config).build_recipes(arch: string) {
                     r(1, -1 << i, c, function(mutable m: &Value, x: &Value, y: &Value) -> &Value {
                         return m.block.new_value2_i(m.pos, OP_ARM64_SU_BSHIFT_LL, m.type, i as int64, x, y)
                     })
-                    i += 1
+                    i_iter_4 += 1
                 }
             }
         }
@@ -596,8 +601,9 @@ function (mutable c: &Config).build_recipes(arch: string) {
                 return m.block.new_value2(m.pos, OP_LOONG64_SUBV, m.type, x, y)
             })
             {
-                let mutable i = 1
-                while i < 64 {
+                let mutable i_iter_5 = 1
+                while i_iter_5 < 64 {
+                    let mutable i = i_iter_5
                     let mutable c = 10
                     if i == 1 {
                         c -= 1
@@ -605,17 +611,18 @@ function (mutable c: &Config).build_recipes(arch: string) {
                     r(1 << i, 0, c, function(mutable m: &Value, x: &Value, y: &Value) -> &Value {
                         return m.block.new_value1_i(m.pos, OP_LOONG64_SLL_VCONST, m.type, i as int64, x)
                     })
-                    i += 1
+                    i_iter_5 += 1
                 }
             }
             {
-                let mutable i = 1
-                while i < 5 {
+                let mutable i_iter_6 = 1
+                while i_iter_6 < 5 {
+                    let mutable i = i_iter_6
                     let c = 10
                     r(1, 1 << i, c, function(mutable m: &Value, x: &Value, y: &Value) -> &Value {
                         return m.block.new_value2_i(m.pos, OP_LOONG64_AD_DSHIFT_LLV, m.type, i as int64, x, y)
                     })
-                    i += 1
+                    i_iter_6 += 1
                 }
             }
         }

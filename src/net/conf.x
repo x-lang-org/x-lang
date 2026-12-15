@@ -146,8 +146,7 @@ function (c: &Conf).must_use_go_resolver(mutable r: &Resolver) -> boolean {
 // Conf.addr_lookup_order determines which strategy to use to resolve addresses.
 // The provided Resolver is optional. nil means to not consider its options.
 // It also returns dnsConfig when it was used to determine the lookup order.
-function (mutable c: &Conf).addr_lookup_order(r: &Resolver, addr: string) -> (HostLookupOrder, &DnsConfig) {
-    let ret: HostLookupOrder = 0
+function (mutable c: &Conf).addr_lookup_order(r: &Resolver, addr: string) -> (mutable ret: HostLookupOrder, mutable dns_conf: &DnsConfig) {
     if c.dns_debug_level > 1 {
         defer function() {
             print("go package net: addrLookupOrder(", addr, ") = ", ret.string(), "\n")
@@ -159,8 +158,7 @@ function (mutable c: &Conf).addr_lookup_order(r: &Resolver, addr: string) -> (Ho
 // Conf.host_lookup_order determines which strategy to use to resolve hostname.
 // The provided Resolver is optional. nil means to not consider its options.
 // It also returns dnsConfig when it was used to determine the lookup order.
-function (mutable c: &Conf).host_lookup_order(r: &Resolver, hostname: string) -> (HostLookupOrder, &DnsConfig) {
-    let ret: HostLookupOrder = 0
+function (mutable c: &Conf).host_lookup_order(r: &Resolver, hostname: string) -> (mutable ret: HostLookupOrder, mutable dns_conf: &DnsConfig) {
     if c.dns_debug_level > 1 {
         defer function() {
             print("go package net: hostLookupOrder(", hostname, ") = ", ret.string(), "\n")

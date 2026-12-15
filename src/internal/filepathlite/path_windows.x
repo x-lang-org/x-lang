@@ -129,14 +129,14 @@ function is_reserved_name(name: string) -> boolean {
 
 function is_reserved_base_name(name: string) -> boolean {
     if name.length() == 3 {
-        when [to_upper(name[0]), to_upper(name[1]), to_upper(name[2])] as string is {
+        when (([byte]) { to_upper(name[0]), to_upper(name[1]), to_upper(name[2]) }) as string is {
             "CON" | "PRN" | "AUX" | "NUL" => {
                 return true
             }
         }
     }
     if name.length() >= 4 {
-        when [to_upper(name[0]), to_upper(name[1]), to_upper(name[2])] as string is {
+        when (([byte]) { to_upper(name[0]), to_upper(name[1]), to_upper(name[2]) }) as string is {
             "COM" | "LPT" => {
                 if name.length() == 4 and '1' <= name[3] and name[3] <= '9' {
                     return true

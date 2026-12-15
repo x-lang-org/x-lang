@@ -205,11 +205,11 @@ function runtime_mapassign(mutable typ: &abi::MapType, mutable m: &Map, key: uns
                 if first_deleted_group.data != nil {
                     g = first_deleted_group
                     i = first_deleted_slot
-                    t.growth_left += 1
+                    t.growth_left_field += 1
                 } else {
                     i = match.first()
                 }
-                if t.growth_left > 0 {
+                if t.growth_left_field > 0 {
                     let mutable slot_key = g.key(typ, i)
                     let slot_key_orig = slot_key
                     if typ.indirect_key() {
@@ -229,7 +229,7 @@ function runtime_mapassign(mutable typ: &abi::MapType, mutable m: &Map, key: uns
                         slot_elem = emem
                     }
                     g.ctrls().set(i, h2_hash as Ctrl)
-                    t.growth_left -= 1
+                    t.growth_left_field -= 1
                     t.used_field += 1
                     m.used_field += 1
                     t.check_invariants(typ, m)

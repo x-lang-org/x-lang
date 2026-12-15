@@ -11,7 +11,6 @@ import syscall
 import testing
 import unsafe
 
-//x:linkname test_nonblocking_pipe runtime.TestNonblockingPipe
 export function test_nonblocking_pipe(mutable t: &testing::T) {
     let (r, w, mutable errno) = runtime::nonblocking_pipe()
     if errno != 0 {
@@ -26,8 +25,8 @@ export function test_nonblocking_pipe(mutable t: &testing::T) {
     if runtime::close(r) != 0 {
         t.fatalf("Close(%d) failed", r)
     }
-    let mutable val: any = any::zero()
-    (val, errno) = runtime::fcntl(r, syscall::F_GETFD, 0)
+    let (val, _re_0_1) = runtime::fcntl(r, syscall::F_GETFD, 0)
+    errno = _re_0_1
     if val != -1 {
         t.errorf("Fcntl succeeded unexpectedly")
     } else if errno as syscall::Errno != syscall::EBADF {
@@ -35,7 +34,6 @@ export function test_nonblocking_pipe(mutable t: &testing::T) {
     }
 }
 
-//x:linkname check_is_pipe runtime.checkIsPipe
 function check_is_pipe(mutable t: &testing::T, r: int32, w: int32) {
     let mutable bw = 42 as byte
     {
@@ -56,7 +54,6 @@ function check_is_pipe(mutable t: &testing::T, r: int32, w: int32) {
     }
 }
 
-//x:linkname check_nonblocking runtime.checkNonblocking
 function check_nonblocking(mutable t: &testing::T, fd: int32, name: string) {
     t.helper()
     let (flags, errno) = runtime::fcntl(fd, syscall::F_GETFL, 0)
@@ -67,7 +64,6 @@ function check_nonblocking(mutable t: &testing::T, fd: int32, name: string) {
     }
 }
 
-//x:linkname check_closeonexec runtime.checkCloseonexec
 function check_closeonexec(mutable t: &testing::T, fd: int32, name: string) {
     t.helper()
     let (flags, errno) = runtime::fcntl(fd, syscall::F_GETFD, 0)

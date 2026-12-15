@@ -16,8 +16,8 @@ import encoding.json.internal.jsonwire
 // and an error is returned at the end indicating the presence of invalid UTF-8.
 // The dst must not overlap with the src.
 export function append_quote<Bytes: [byte] | string>(mutable dst: [byte], src: Bytes) -> ([byte], Error) {
-    let mutable err: Error = nil
-    (dst, err) = jsonwire::append_quote(dst, src as [byte], &jsonflags::Flags {})
+    let (_re_0_0, mutable err) = jsonwire::append_quote(dst, src as [byte], &jsonflags::Flags {})
+    dst = _re_0_0
     if err != nil {
         err = &SyntacticError { err: err }
     }
@@ -32,8 +32,8 @@ export function append_quote<Bytes: [byte] | string>(mutable dst: [byte], src: B
 // Any trailing bytes after the JSON string literal results in an error.
 // The dst must not overlap with the src.
 export function append_unquote<Bytes: [byte] | string>(mutable dst: [byte], src: Bytes) -> ([byte], Error) {
-    let mutable err: Error = nil
-    (dst, err) = jsonwire::append_unquote(dst, src as [byte])
+    let (_re_1_0, mutable err) = jsonwire::append_unquote(dst, src as [byte])
+    dst = _re_1_0
     if err != nil {
         err = &SyntacticError { err: err }
     }

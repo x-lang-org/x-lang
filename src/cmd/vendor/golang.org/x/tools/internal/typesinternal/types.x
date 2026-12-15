@@ -46,7 +46,7 @@ export function set_uses_cgo(conf: &types::Config) -> boolean {
 export function error_code_start_end(err: types::ErrorValue) -> (ErrorCode, token::Pos, token::Pos, boolean) {
     let mutable data: [integer; 3] = ([integer; 3])::zero()
     let v = reflect::value_of(err)
-    for (i, name) in ["go116code", "go116start", "go116end"] {
+    for (i, name) in (([string]) { "go116code", "go116start", "go116end" }) {
         let f = v.field_by_name(name)
         if not f.is_valid() {
             return (0, 0, 0, false)

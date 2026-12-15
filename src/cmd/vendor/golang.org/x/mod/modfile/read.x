@@ -342,8 +342,7 @@ function new_input(filename: string, data: [byte]) -> &Input {
 }
 
 // parse_inner parses the input file.
-function parse_inner(file: string, data: [byte]) -> (&FileSyntax, Error) {
-    let mutable err: Error = nil
+function parse_inner(file: string, data: [byte]) -> (mutable f: &FileSyntax, mutable err: Error) {
     let mutable in = new_input(file, data)
     defer function() {
         {
@@ -805,7 +804,7 @@ function (mutable in: &Input).parse_line_block(start: Position, token: [string],
             }
             ')' => {
                 let rparen = in.lex()
-                if comments.length() == 1 and comments[0] == Comment {} {
+                if comments.length() == 1 and comments[0] == (Comment {}) {
                     comments = nil
                 }
                 x.r_paren.comments.before = comments

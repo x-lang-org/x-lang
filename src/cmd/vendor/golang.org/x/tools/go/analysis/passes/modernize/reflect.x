@@ -85,7 +85,7 @@ function reflecttypefor(pass: &analysis::Pass) -> (any, Error) {
             pos: call.fun.pos(),
             end: call.fun.end(),
             message: "reflect.TypeOf call can be simplified using TypeFor",
-            suggested_fixes: [analysis::SuggestedFix { message: "Replace TypeOf by TypeFor", text_edits: [analysis::TextEdit { pos: sel.sel.pos(), end: sel.sel.end(), new_text: ("TypeFor[" + tstr + "]") as [byte] }, analysis::TextEdit { pos: call.lparen + 1, end: call.rparen }].extend(edits) }],
+            suggested_fixes: [analysis::SuggestedFix { message: "Replace TypeOf by TypeFor", text_edits: ([analysis::TextEdit]) { analysis::TextEdit { pos: sel.sel.pos(), end: sel.sel.end(), new_text: ("TypeFor[" + tstr + "]") as [byte] }, analysis::TextEdit { pos: call.lparen + 1, end: call.rparen } }.extend(edits) }],
         })
     }
     return (nil, nil)

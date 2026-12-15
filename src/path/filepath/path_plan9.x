@@ -16,7 +16,7 @@ export function has_prefix(p: string, prefix: string) -> boolean {
 
 function split_list_inner(path: string) -> [string] {
     if path == "" {
-        return []
+        return ([string])::with_length(0)
     }
     return strings::split(path, LIST_SEPARATOR as string)
 }

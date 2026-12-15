@@ -32,9 +32,9 @@ const PROF_BUF_WORD_COUNT = 1 << 17
 const PROF_BUF_TAG_COUNT = 1 << 14
 
 struct CpuProfile {
-    lock: Mutex,
+    lock: Mutex_inner,
     on: boolean,
-    log: &ProfBuf,
+    log: &ProfBuf_inner,
     extra: [uintptr; 1000],
     num_extra: integer,
     lost_extra: uint64,
@@ -57,25 +57,25 @@ export function set_cpu_profile_rate(mutable hz: integer) {
     if hz > 1000000 {
         hz = 1000000
     }
-    lock(&cpuprof.lock)
+    lock_inner(&cpuprof.lock)
     if hz > 0 {
         if cpuprof.on or cpuprof.log != nil {
             print("runtime: cannot set cpu profile rate until previous profile has finished.\n")
-            unlock(&cpuprof.lock)
+            unlock_inner(&cpuprof.lock)
             return
         }
         cpuprof.on = true
-        cpuprof.log = new_prof_buf(1, PROF_BUF_WORD_COUNT, PROF_BUF_TAG_COUNT)
+        cpuprof.log = new_prof_buf_inner(1, PROF_BUF_WORD_COUNT, PROF_BUF_TAG_COUNT)
         let hdr = ([uint64; 1]) { hz as uint64 }
-        cpuprof.log.write(nil, nanotime(), hdr[..], nil)
+        cpuprof.log.write_inner(nil, nanotime_inner(), hdr[..], nil)
         setcpuprofilerate(hz as int32)
     } else if cpuprof.on {
         setcpuprofilerate(0)
         cpuprof.on = false
         cpuprof.add_extra()
-        cpuprof.log.close()
+        cpuprof.log.close_inner()
     }
-    unlock(&cpuprof.lock)
+    unlock_inner(&cpuprof.lock)
 }
 
 // CpuProfile.add adds the stack trace to the profile.
@@ -93,7 +93,7 @@ function (mutable p: &CpuProfile).add(tag_ptr: &unsafe::Pointer, stk: [uintptr])
             p.add_extra()
         }
         let hdr = ([uint64; 1]) { 1 }
-        cpuprof.log.write(tag_ptr, nanotime(), hdr[..], stk)
+        cpuprof.log.write_inner(tag_ptr, nanotime_inner(), hdr[..], stk)
     }
     prof.signal_lock.store(0)
 }
@@ -132,7 +132,7 @@ function (mutable p: &CpuProfile).add_extra() {
     {
         let mutable i = 0
         while i < p.num_extra {
-            p.log.write(nil, 0, hdr[..], p.extra[i + 1..<i + (p.extra[i] as integer)])
+            p.log.write_inner(nil, 0, hdr[..], p.extra[i + 1..<i + (p.extra[i] as integer)])
             i += p.extra[i] as integer
         }
     }
@@ -140,13 +140,13 @@ function (mutable p: &CpuProfile).add_extra() {
     if p.lost_extra > 0 {
         let hdr = ([uint64; 1]) { p.lost_extra }
         let lost_stk = ([uintptr; 2]) { abi::func_pcabi_internal(lost_external_code) + sys::PC_QUANTUM, abi::func_pcabi_internal(external_code) + sys::PC_QUANTUM }
-        p.log.write(nil, 0, hdr[..], lost_stk[..])
+        p.log.write_inner(nil, 0, hdr[..], lost_stk[..])
         p.lost_extra = 0
     }
     if p.lost_atomic > 0 {
         let hdr = ([uint64; 1]) { p.lost_atomic }
         let lost_stk = ([uintptr; 2]) { abi::func_pcabi_internal(lost_sigprof_during_atomic64) + sys::PC_QUANTUM, abi::func_pcabi_internal(system) + sys::PC_QUANTUM }
-        p.log.write(nil, 0, hdr[..], lost_stk[..])
+        p.log.write_inner(nil, 0, hdr[..], lost_stk[..])
         p.lost_atomic = 0
     }
 }
@@ -191,18 +191,18 @@ function pprof_cycles_per_second() -> int64 {
 // See go.dev/issue/67401.
 //x:linkname runtime_pprof_read_profile runtime/pprof.readProfile
 function runtime_pprof_read_profile() -> ([uint64], [unsafe::Pointer], boolean) {
-    lock(&cpuprof.lock)
+    lock_inner(&cpuprof.lock)
     let mutable log = cpuprof.log
-    unlock(&cpuprof.lock)
-    let mutable read_mode = PROF_BUF_BLOCKING
+    unlock_inner(&cpuprof.lock)
+    let mutable read_mode = PROF_BUF_BLOCKING_inner
     if GOOS == "darwin" or GOOS == "ios" {
-        read_mode = PROF_BUF_NON_BLOCKING
+        read_mode = PROF_BUF_NON_BLOCKING_inner
     }
-    let (data, tags, eof) = log.read(read_mode)
+    let (data, tags, eof) = log.read_inner(read_mode)
     if data.length() == 0 and eof {
-        lock(&cpuprof.lock)
+        lock_inner(&cpuprof.lock)
         cpuprof.log = nil
-        unlock(&cpuprof.lock)
+        unlock_inner(&cpuprof.lock)
     }
     return (data, tags, eof)
 }

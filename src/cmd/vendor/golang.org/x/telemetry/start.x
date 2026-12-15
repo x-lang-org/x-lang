@@ -144,8 +144,8 @@ function start_child(report_crashes: boolean, upload: boolean, mutable result: &
         cmd.env = cmd.env.appending(TELEMETRY_UPLOAD_VAR + "=1")
     }
     cmd.dir = telemetry::default.local_dir()
-    let mutable fd: os::FileInfo = nil
-    (fd, err) = os::stat(telemetry::default.debug_dir())
+    let (fd, _re_0_1) = os::stat(telemetry::default.debug_dir())
+    err = _re_0_1
     if err != nil {
         if not os::is_not_exist(err) {
             log::printf("failed to stat debug directory: %v", err)
@@ -241,8 +241,8 @@ function acquire_upload_token() -> boolean {
         log::printf("error acquiring upload taken: statting token file: %v", err)
         return false
     }
-    let mutable f: &os::File = nil
-    (f, err) = os::open_file(tokenfile, os::O_CREATE | os::O_EXCL, 0o666)
+    let (mutable f, _re_1_1) = os::open_file(tokenfile, os::O_CREATE | os::O_EXCL, 0o666)
+    err = _re_1_1
     if err != nil {
         if os::is_exist(err) {
             return false

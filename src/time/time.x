@@ -136,7 +136,7 @@ export struct Time {
 
 const HAS_MONOTONIC = 1 << 63
 
-const MAX_WALL = WALL_TO_INTERNAL + (1 << 33) - 1
+const MAX_WALL = WALL_TO_INTERNAL + ((1 << 33) - 1)
 
 const MIN_WALL = WALL_TO_INTERNAL
 
@@ -382,13 +382,13 @@ const ABSOLUTE_TO_INTERNAL: int64 = -(ABSOLUTE_YEARS * 365.2425 + MARCH_THRU_DEC
 
 const INTERNAL_TO_ABSOLUTE = -ABSOLUTE_TO_INTERNAL
 
-const UNIX_TO_INTERNAL: int64 = (1969 * 365 + 1969 / 4 - 1969 / 100 + 1969 / 400) * SECONDS_PER_DAY
+const UNIX_TO_INTERNAL_inner: int64 = (1969 * 365 + 1969 / 4 - 1969 / 100 + 1969 / 400) * SECONDS_PER_DAY
 
-const INTERNAL_TO_UNIX: int64 = -UNIX_TO_INTERNAL
+const INTERNAL_TO_UNIX: int64 = -UNIX_TO_INTERNAL_inner
 
 const ABSOLUTE_TO_UNIX = ABSOLUTE_TO_INTERNAL + INTERNAL_TO_UNIX
 
-const UNIX_TO_ABSOLUTE = UNIX_TO_INTERNAL + INTERNAL_TO_ABSOLUTE
+const UNIX_TO_ABSOLUTE = UNIX_TO_INTERNAL_inner + INTERNAL_TO_ABSOLUTE
 
 const WALL_TO_INTERNAL: int64 = (1884 * 365 + 1884 / 4 - 1884 / 100 + 1884 / 400) * SECONDS_PER_DAY
 
@@ -502,7 +502,7 @@ function (century: AbsCentury).year(cyear: AbsCyear, jan_feb: AbsJanFeb) -> inte
 
 // AbsYday.yday returns the standard 1-based yday for (ayday, janFeb, leap).
 function (ayday: AbsYday).yday(jan_feb: AbsJanFeb, leap: AbsLeap) -> integer {
-    return (ayday as integer) + 1 + 31 + 28 + ((leap as integer) & ~(jan_feb as integer)) - 365 * (jan_feb as integer)
+    return (ayday as integer) + (1 + 31 + 28) + ((leap as integer) & ~(jan_feb as integer)) - 365 * (jan_feb as integer)
 }
 
 // AbsDays.date converts days into standard year, month, day.
@@ -511,8 +511,8 @@ function (days: AbsDays).date() -> (integer, Month, integer) {
     let mutable month: Month = 0
     let mutable day: integer = 0
     let (century, cyear, ayday) = days.split()
-    let mutable amonth: AbsMonth = 0
-    (amonth, day) = ayday.split()
+    let (amonth, _re_0_1) = ayday.split()
+    day = _re_0_1
     let jan_feb = ayday.jan_feb()
     year = century.year(cyear, jan_feb)
     month = amonth.month(jan_feb)
@@ -548,7 +548,7 @@ function (mutable t: Time).abs_sec() -> AbsSeconds {
             sec += offset as int64
         }
     }
-    return (sec + UNIX_TO_INTERNAL + INTERNAL_TO_ABSOLUTE) as AbsSeconds
+    return (sec + (UNIX_TO_INTERNAL_inner + INTERNAL_TO_ABSOLUTE)) as AbsSeconds
 }
 
 // Time.locabs is a combination of the Zone and abs methods,
@@ -573,7 +573,7 @@ function (mutable t: Time).locabs() -> (string, integer, AbsSeconds) {
     } else {
         name = "UTC"
     }
-    abs = (sec + UNIX_TO_INTERNAL + INTERNAL_TO_ABSOLUTE) as AbsSeconds
+    abs = (sec + (UNIX_TO_INTERNAL_inner + INTERNAL_TO_ABSOLUTE)) as AbsSeconds
     return (name, offset, abs)
 }
 
@@ -621,8 +621,8 @@ export function (t: Time).iso_week() -> (integer, integer) {
     let mutable year: integer = 0
     let days = t.abs_sec().days()
     let thu = days + ((THURSDAY - ((days - 1).weekday() + 1)) as AbsDays)
-    let mutable yday: integer = 0
-    (year, yday) = thu.year_yday()
+    let (_re_1_0, yday) = thu.year_yday()
+    year = _re_1_0
     return (year, (yday - 1) / 7 + 1)
 }
 
@@ -722,11 +722,11 @@ function (d: Duration).format(mutable buf: &[byte; 32]) -> integer {
                 buf[w] = '0'
                 return w
             }
-            u < MICROSECOND as uint64 => {
+            u < (MICROSECOND as uint64) => {
                 prec = 0
                 buf[w] = 'n'
             }
-            u < MILLISECOND as uint64 => {
+            u < (MILLISECOND as uint64) => {
                 prec = 3
                 w -= 1
                 buf[w..].copy_from("µ")
@@ -1024,8 +1024,8 @@ function days_before(m: Month) -> integer {
     return (214 * (m as integer) - 211) / 7 + adj
 }
 
-//x:linkname days_in time.daysIn
-function days_in(m: Month, year: integer) -> integer {
+//x:linkname days_in_inner time.daysIn
+function days_in_inner(m: Month, year: integer) -> integer {
     if m == FEBRUARY {
         if is_leap(year) {
             return 29
@@ -1076,10 +1076,10 @@ let start_nano: int64 = runtime_nano() - 1
 export function now() -> Time {
     let (mutable sec, nsec, mutable mono) = runtime_now()
     if mono == 0 {
-        return Time { wall: nsec as uint64, ext: sec + UNIX_TO_INTERNAL, loc: local }
+        return Time { wall: nsec as uint64, ext: sec + UNIX_TO_INTERNAL_inner, loc: local }
     }
     mono -= start_nano
-    sec += UNIX_TO_INTERNAL - MIN_WALL
+    sec += UNIX_TO_INTERNAL_inner - MIN_WALL
     if (sec as uint64) >> 33 != 0 {
         return Time { wall: nsec as uint64, ext: sec + MIN_WALL, loc: local }
     }
@@ -1088,7 +1088,7 @@ export function now() -> Time {
 
 //x:linkname unix_time time.unixTime
 function unix_time(sec: int64, nsec: int32) -> Time {
-    return Time { wall: nsec as uint64, ext: sec + UNIX_TO_INTERNAL, loc: local }
+    return Time { wall: nsec as uint64, ext: sec + UNIX_TO_INTERNAL_inner, loc: local }
 }
 
 // Time.utc returns t with the location set to UTC.
@@ -1298,8 +1298,8 @@ export function (mutable t: &Time).gob_decode(data: [byte]) -> Error {
 export function (t: Time).marshal_json() -> ([byte], Error) {
     let mutable b = ([byte])::with_capacity(RFC3339_NANO.length() + "\"\"".length())
     b = b.appending('"')
-    let mutable err: Error = nil
-    (b, err) = t.append_strict_rfc3339(b)
+    let (_re_2_0, err) = t.append_strict_rfc3339(b)
+    b = _re_2_0
     b = b.appending('"')
     if err != nil {
         return (nil, errors::new("Time.MarshalJSON: " + err.error()))
@@ -1323,8 +1323,8 @@ export function (mutable t: &Time).unmarshal_json(mutable data: [byte]) -> Error
 }
 
 function (t: Time).append_to(mutable b: [byte], err_prefix: string) -> ([byte], Error) {
-    let mutable err: Error = nil
-    (b, err) = t.append_strict_rfc3339(b)
+    let (_re_3_0, err) = t.append_strict_rfc3339(b)
+    b = _re_3_0
     if err != nil {
         return (nil, errors::new(err_prefix + err.error()))
     }

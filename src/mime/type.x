@@ -59,7 +59,7 @@ function set_mime_types(lower_ext: {string: string}, mix_ext: {string: string}) 
 // https://github.com/mozilla-firefox/firefox/blob/main/netwerk/mime/nsMimeTypes.h
 // and the mappings to file extensions at
 // https://github.com/mozilla-firefox/firefox/blob/main/uriloader/exthandler/nsExternalHelperAppService.cpp
-let builtin_types_lower = {
+let builtin_types_lower: {string: string} = {
     ".ai": "application/postscript",
     ".apk": "application/vnd.android.package-archive",
     ".apng": "image/apng",
@@ -181,7 +181,7 @@ export function type_by_extension(ext: string) -> string {
                 return s
             }
             if 'A' <= c and c <= 'Z' {
-                lower = lower.appending(c + 'a' - 'A')
+                lower = lower.appending(c + ('a' - 'A'))
             } else {
                 lower = lower.appending(c)
             }

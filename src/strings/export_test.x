@@ -30,7 +30,7 @@ function (mutable r: &GenericReplacer).print_node(t: &TrieNode, depth: integer) 
     } else if t.table != nil {
         for (b, m) in r.mapping {
             if m as integer != r.table_size and t.table[m] != nil {
-                s += repeat(".", depth) + ([b as byte] as string)
+                s += repeat(".", depth) + (([byte]) { b as byte } as string)
                 s += r.print_node(t.table[m], depth + 1)
             }
         }

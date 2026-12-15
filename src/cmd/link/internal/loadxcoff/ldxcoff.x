@@ -53,8 +53,8 @@ export function load(mutable l: &loader::Loader, arch: &sys::Arch, local_sym_ver
         return (nil, fmt::errorf("loadxcoff: %v: %v", pn, fmt::sprintf(str, args...)))
     }
     let mutable ld_sections: [&LdSection] = nil
-    let mutable f: &xcoff::File = nil
-    (f, err) = xcoff::new_file(input as &XcoffBiobuf)
+    let (mutable f, _re_0_1) = xcoff::new_file(input as &XcoffBiobuf)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }

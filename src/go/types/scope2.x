@@ -24,7 +24,7 @@ export function (mutable s: &Scope).lookup_parent(name: string, pos: token::Pos)
     while s != nil {
         {
             let obj = s.lookup(name)
-            if obj != nil and (not pos.is_valid() or cmp_pos(obj.scope_pos(), pos) <= 0) {
+            if obj != nil and (not pos.is_valid() or cmp_pos_inner(obj.scope_pos(), pos) <= 0) {
                 return (s, obj)
             }
         }
@@ -49,7 +49,7 @@ export function (s: &Scope).end() -> token::Pos {
 // The result is guaranteed to be valid only if the type-checked
 // AST has complete position information.
 export function (s: &Scope).contains(pos: token::Pos) -> boolean {
-    return cmp_pos(s.pos_field, pos) <= 0 and cmp_pos(pos, s.end_field) < 0
+    return cmp_pos_inner(s.pos_field, pos) <= 0 and cmp_pos_inner(pos, s.end_field) < 0
 }
 
 // Scope.innermost returns the innermost (child) scope containing

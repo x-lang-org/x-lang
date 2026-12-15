@@ -65,7 +65,7 @@ export function (mutable fd: &FD).writev(v: &[[byte]]) -> (int64, Error) {
         }
         test_hook_did_writev(wrote as integer)
         n += wrote as int64
-        consume(v, wrote as int64)
+        consume_inner(v, wrote as int64)
         iovecs.clear()
         if err != nil {
             if err == syscall::EINTR {

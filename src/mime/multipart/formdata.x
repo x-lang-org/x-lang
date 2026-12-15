@@ -33,8 +33,7 @@ let mutable multipartfiles = godebug::new("#multipartfiles")
 
 let mutable multipartmaxparts = godebug::new("multipartmaxparts")
 
-function (mutable r: &Reader).read_form_inner(mutable max_memory: int64) -> (&Form, Error) {
-    let mutable err: Error = nil
+function (mutable r: &Reader).read_form_inner(mutable max_memory: int64) -> (_: &Form, mutable err: Error) {
     let mutable form = &Form { value: ({string: [string]})::new(), file: ({string: [&FileHeader]})::new() }
     let mutable file: &os::File = nil
     let mutable file_off: int64 = 0
@@ -139,12 +138,12 @@ function (mutable r: &Reader).read_form_inner(mutable max_memory: int64) -> (&Fo
         if max_memory_bytes < 0 {
             return (nil, err_message_too_large)
         }
-        for v in p.header.values() {
+        for (_, v) in p.header {
             max_headers -= v.length() as int64
         }
         let mutable fh = &FileHeader { filename: filename, header: p.header }
-        let mutable n: int64 = 0
-        (n, err) = io::copy_n(&b, p, max_file_memory_bytes + 1)
+        let (n, _re_0_1) = io::copy_n(&b, p, max_file_memory_bytes + 1)
+        err = _re_0_1
         if err != nil and err != io::eof {
             return (nil, err)
         }
@@ -165,11 +164,7 @@ function (mutable r: &Reader).read_form_inner(mutable max_memory: int64) -> (&Fo
             if copy_buf == nil {
                 copy_buf = ([byte])::with_length(32 * 1024)
             }
-            // os.File.ReadFrom will allocate its own copy buffer if we let io.Copy use it.
-            struct WriterOnly {
-                export writer: io::Writer,
-            }
-            let (remaining_size, err) = io::copy_buffer(WriterOnly { writer: file }, p, copy_buf)
+            let (remaining_size, err) = io::copy_buffer(WriterOnly_formdata_1 { writer: file }, p, copy_buf)
             if err != nil {
                 return (nil, err)
             }
@@ -302,4 +297,13 @@ export function (rc: SectionReadCloser).close() -> Error {
         return rc.closer.close()
     }
     return nil
+}
+
+// os.File.ReadFrom will allocate its own copy buffer if we let io.Copy use it.
+struct WriterOnly_formdata_1 {
+    export writer: io::Writer,
+}
+
+export function (self_recv: WriterOnly_formdata_1).write(p: [byte]) -> (integer, Error) {
+    return self_recv.writer.write(p)
 }

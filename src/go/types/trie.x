@@ -15,13 +15,13 @@ import sort
 // If all keys have length 1, a trie degenerates into an ordinary map[int]V.
 type Trie<V> = {integer: any}
 
-// Trie.insert inserts a value with a key into the trie; key must not be empty.
+// Trie.insert_inner inserts a value with a key into the trie; key must not be empty.
 // If key doesn't collide with any other key in the trie, insert succeeds
 // and returns (val, 0). Otherwise, insert fails and returns (alt, n) where
 // alt is an unspecified but deterministically chosen value with a colliding
 // key and n is the length > 0 of the common key prefix. The trie is not
 // changed in this case.
-function (mutable tr: Trie<V>).insert(key: [integer], val: V) -> (V, integer) {
+function (mutable tr: Trie<V>).insert_inner(key: [integer], val: V) -> (V, integer) {
     for (l, index) in key {
         {
             let (v, exists) = tr[index]
@@ -80,7 +80,7 @@ function (mutable tr: Trie<V>).insert(key: [integer], val: V) -> (V, integer) {
 // The trie must not be empty.
 function (tr: Trie<V>).pick_value() -> any {
     let mutable keys: [integer] = nil
-    for k in tr.keys() {
+    for (k, _) in tr {
         keys = keys.appending(k)
     }
     sort::ints(keys)

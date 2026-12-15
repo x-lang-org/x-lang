@@ -800,7 +800,7 @@ function dump_sources_column(mutable writer: &ssa::HTMLWriter, mutable fn: &ir::
     }
     slices::sort_func(inl_fns, ssa::by_topo_cmp)
     if target_fn != nil {
-        inl_fns = [target_fn].extend(inl_fns)
+        inl_fns = ([&ssa::FuncLines]) { target_fn }.extend(inl_fns)
     }
     writer.write_sources("sources", inl_fns)
 }
@@ -1604,7 +1604,7 @@ function (mutable s: &State_inner).stmt(n: ir::Node) {
                 return
             }
             let ny = peel_conv_nop(n.y)
-            let mutable may_overlap = n.x.op() == ir::ODEREF and n.y != nil and ny.op() == ir::ODEREF
+            let mutable may_overlap = n.x.op() == ir::ODEREF and (n.y != nil and ny.op() == ir::ODEREF)
             if ny != nil and ny.op() == ir::ODEREF {
                 let p = peel_conv_nop((assert_as<&ir::StarExpr>(ny)).x)
                 if p.op() == ir::OSPTR and (assert_as<&ir::UnaryExpr>(p)).x.type().is_string() {
@@ -1672,7 +1672,7 @@ function (mutable s: &State_inner).stmt(n: ir::Node) {
                 let mutable i = rhs.low
                 let j = rhs.high
                 let k = rhs.max
-                if i != nil and i.op() == ir::OLITERAL and i.val().kind() == constant::INT and ir::int64_val(i) == 0 {
+                if i != nil and (i.op() == ir::OLITERAL and i.val().kind() == constant::INT and ir::int64_val(i) == 0) {
                     i = nil
                 }
                 if i == nil {
@@ -2089,7 +2089,7 @@ struct OpAndType {
     etype: types::Kind,
 }
 
-let op_to_ssa = {
+let op_to_ssa: {OpAndType: ssa::Op} = {
     OpAndType { op: ir::OADD, etype: types::TINT8 }: ssa::OP_ADD8,
     OpAndType { op: ir::OADD, etype: types::TUINT8 }: ssa::OP_ADD8,
     OpAndType { op: ir::OADD, etype: types::TINT16 }: ssa::OP_ADD16,
@@ -2298,7 +2298,7 @@ struct TwoOpsAndType {
     intermediate_type: types::Kind,
 }
 
-let fp_conv_op_to_ssa = {
+let fp_conv_op_to_ssa: {TwoTypes: TwoOpsAndType} = {
     TwoTypes { etype1: types::TINT8, etype2: types::TFLOAT32 }: TwoOpsAndType { op1: ssa::OP_SIGN_EXT8TO32, op2: ssa::OP_CVT32TO32_F, intermediate_type: types::TINT32 },
     TwoTypes { etype1: types::TINT16, etype2: types::TFLOAT32 }: TwoOpsAndType { op1: ssa::OP_SIGN_EXT16TO32, op2: ssa::OP_CVT32TO32_F, intermediate_type: types::TINT32 },
     TwoTypes { etype1: types::TINT32, etype2: types::TFLOAT32 }: TwoOpsAndType { op1: ssa::OP_COPY, op2: ssa::OP_CVT32TO32_F, intermediate_type: types::TINT32 },
@@ -2339,7 +2339,7 @@ let fp_conv_op_to_ssa = {
 
 // this map is used only for 32-bit arch, and only includes the difference
 // on 32-bit arch, don't use int64<->float conversion for uint32
-let fp_conv_op_to_ssa32 = {
+let fp_conv_op_to_ssa32: {TwoTypes: TwoOpsAndType} = {
     TwoTypes { etype1: types::TUINT32, etype2: types::TFLOAT32 }: TwoOpsAndType { op1: ssa::OP_COPY, op2: ssa::OP_CVT32_UTO32_F, intermediate_type: types::TUINT32 },
     TwoTypes { etype1: types::TUINT32, etype2: types::TFLOAT64 }: TwoOpsAndType { op1: ssa::OP_COPY, op2: ssa::OP_CVT32_UTO64_F, intermediate_type: types::TUINT32 },
     TwoTypes { etype1: types::TFLOAT32, etype2: types::TUINT32 }: TwoOpsAndType { op1: ssa::OP_CVT32_FTO32_U, op2: ssa::OP_COPY, intermediate_type: types::TUINT32 },
@@ -2347,14 +2347,14 @@ let fp_conv_op_to_ssa32 = {
 }
 
 // uint64<->float conversions, only on machines that have instructions for that
-let uint64fp_conv_op_to_ssa = {
+let uint64fp_conv_op_to_ssa: {TwoTypes: TwoOpsAndType} = {
     TwoTypes { etype1: types::TUINT64, etype2: types::TFLOAT32 }: TwoOpsAndType { op1: ssa::OP_COPY, op2: ssa::OP_CVT64_UTO32_F, intermediate_type: types::TUINT64 },
     TwoTypes { etype1: types::TUINT64, etype2: types::TFLOAT64 }: TwoOpsAndType { op1: ssa::OP_COPY, op2: ssa::OP_CVT64_UTO64_F, intermediate_type: types::TUINT64 },
     TwoTypes { etype1: types::TFLOAT32, etype2: types::TUINT64 }: TwoOpsAndType { op1: ssa::OP_CVT32_FTO64_U, op2: ssa::OP_COPY, intermediate_type: types::TUINT64 },
     TwoTypes { etype1: types::TFLOAT64, etype2: types::TUINT64 }: TwoOpsAndType { op1: ssa::OP_CVT64_FTO64_U, op2: ssa::OP_COPY, intermediate_type: types::TUINT64 },
 }
 
-let shift_op_to_ssa = {
+let shift_op_to_ssa: {OpAndTwoTypes: ssa::Op} = {
     OpAndTwoTypes { op: ir::OLSH, etype1: types::TINT8, etype2: types::TUINT8 }: ssa::OP_LSH8X8,
     OpAndTwoTypes { op: ir::OLSH, etype1: types::TUINT8, etype2: types::TUINT8 }: ssa::OP_LSH8X8,
     OpAndTwoTypes { op: ir::OLSH, etype1: types::TINT8, etype2: types::TUINT16 }: ssa::OP_LSH8X16,
@@ -6933,7 +6933,7 @@ export function (e: &Ssafn).log() -> boolean {
 // Ssafn.fatalf reports a compiler error and exits.
 export function (e: &Ssafn).fatalf(pos: src::XPos, msg: string, args: [any]...) {
     base::pos = pos
-    let nargs = [ir::func_name(e.curfn)].extend(args)
+    let nargs = ([any]) { ir::func_name(e.curfn) }.extend(args)
     base::fatalf("'%s': " + msg, nargs...)
 }
 

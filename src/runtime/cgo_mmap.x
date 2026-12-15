@@ -19,12 +19,13 @@ let mutable cgo_mmap: unsafe::Pointer
 //x:linkname cgo_munmap _cgo_munmap
 let mutable cgo_munmap: unsafe::Pointer
 
-// mmap is used to route the mmap system call through C code when using cgo, to
+//x:linkname mmap_inner runtime.mmap
+// mmap_inner is used to route the mmap system call through C code when using cgo, to
 // support sanitizer interceptors. Don't allow stack splits, since this function
 // (used by sysAlloc) is called in a lot of low-level parts of the runtime and
 // callers often assume it won't acquire any locks.
 //x:nosplit
-function mmap(addr: unsafe::Pointer, n: uintptr, prot: int32, flags: int32, fd: int32, off: uint32) -> (unsafe::Pointer, integer) {
+function mmap_inner(addr: unsafe::Pointer, n: uintptr, prot: int32, flags: int32, fd: int32, off: uint32) -> (unsafe::Pointer, integer) {
     if cgo_mmap != nil {
         let mutable ret: uintptr = 0
         systemstack(function() {
@@ -38,7 +39,8 @@ function mmap(addr: unsafe::Pointer, n: uintptr, prot: int32, flags: int32, fd: 
     return sys_mmap(addr, n, prot, flags, fd, off)
 }
 
-function munmap(addr: unsafe::Pointer, n: uintptr) {
+//x:linkname munmap_inner runtime.munmap
+function munmap_inner(addr: unsafe::Pointer, n: uintptr) {
     if cgo_munmap != nil {
         systemstack(function() {
             call_cgo_munmap(addr, n)

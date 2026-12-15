@@ -99,7 +99,7 @@ export function tzset_rule(s: string) -> (Rule, string, boolean) {
 
 //x:linkname std_chunk_names time.StdChunkNames
 // std_chunk_names maps from nextStdChunk results to the matched strings.
-export let std_chunk_names = {
+export let std_chunk_names: {integer: string} = {
     0: "",
     STD_LONG_MONTH: "January",
     STD_MONTH: "Jan",

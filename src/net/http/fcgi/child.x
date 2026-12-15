@@ -47,8 +47,8 @@ function (mutable r: &Request).parse_params() {
             return
         }
         text = text[n..]
-        let mutable val_len: uint32 = 0
-        (val_len, n) = read_size(text)
+        let (val_len, _re_0_1) = read_size(text)
+        n = _re_0_1
         if n == 0 {
             return
         }
@@ -238,7 +238,7 @@ function (mutable c: &Child).handle_record(mutable rec: &Record) -> Error {
             return nil
         }
         TYPE_GET_VALUES => {
-            let values = { "FCGI_MPXS_CONNS": "1" }
+            let values: {string: string} = { "FCGI_MPXS_CONNS": "1" }
             c.conn.write_pairs(TYPE_GET_VALUES_RESULT, 0, values)
             return nil
         }

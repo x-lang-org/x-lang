@@ -77,9 +77,8 @@ export function example_parse_cidr() {
     }
     fmt::println(ipv4_addr)
     fmt::println(ipv4_net)
-    let mutable ipv6_addr: net::IP = nil
-    let mutable ipv6_net: &net::IPNet = nil
-    (ipv6_addr, ipv6_net, err) = net::parse_cidr("2001:db8:a0b:12f0::1/32")
+    let (ipv6_addr, ipv6_net, _re_0_2) = net::parse_cidr("2001:db8:a0b:12f0::1/32")
+    err = _re_0_2
     if err != nil {
         log::fatal(err)
     }
@@ -211,21 +210,21 @@ export function example_ip_mask() {
 }
 
 export function example_ip_string() {
-    let ipv6: net::IP = [0xfc, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    let ipv6 = net::IP { 0xfc, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
     let ipv4 = net::i_pv4(10, 255, 0, 0)
     fmt::println(ipv6.string())
     fmt::println(ipv4.string())
 }
 
 export function example_ip_to16() {
-    let ipv6: net::IP = [0xfc, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    let ipv6 = net::IP { 0xfc, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
     let ipv4 = net::i_pv4(10, 255, 0, 0)
     fmt::println(ipv6.to16())
     fmt::println(ipv4.to16())
 }
 
 export function example_ip_to4() {
-    let ipv6: net::IP = [0xfc, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    let ipv6 = net::IP { 0xfc, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
     let ipv4 = net::i_pv4(10, 255, 0, 0)
     fmt::println(ipv6.to4())
     fmt::println(ipv4.to4())
@@ -246,8 +245,8 @@ export function example_udp_conn_write_to() {
         log::fatal(err)
     }
     defer conn.close()
-    let mutable dst: &net::UDPAddr = nil
-    (dst, err) = net::resolve_udp_addr("udp", "192.0.2.1:2000")
+    let (dst, _re_1_1) = net::resolve_udp_addr("udp", "192.0.2.1:2000")
+    err = _re_1_1
     if err != nil {
         log::fatal(err)
     }

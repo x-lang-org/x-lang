@@ -18,12 +18,12 @@ import time
 // 5280, section 4.1.1.2.
 export struct AlgorithmIdentifier {
     export algorithm: asn1::ObjectIdentifier,
-    export parameters: asn1::RawValue,
+    export parameters: asn1::RawValue `asn1:"optional"`,
 }
 
 export type RDNSequence = [RelativeDistinguishedNameSET]
 
-let attribute_type_names = {
+let attribute_type_names: {string: string} = {
     "2.5.4.6": "C",
     "2.5.4.10": "O",
     "2.5.4.11": "OU",
@@ -123,14 +123,14 @@ export struct AttributeTypeAndValue {
 // `AttributeTypeAndValue` sequences from RFC 2986 (PKCS #10).
 export struct AttributeTypeAndValueSET {
     export type: asn1::ObjectIdentifier,
-    export value: [[AttributeTypeAndValue]],
+    export value: [[AttributeTypeAndValue]] `asn1:"set"`,
 }
 
 // Extension represents the ASN.1 structure of the same name. See RFC
 // 5280, section 4.2.
 export struct Extension {
     export id: asn1::ObjectIdentifier,
-    export critical: boolean,
+    export critical: boolean `asn1:"optional"`,
     export value: [byte],
 }
 
@@ -262,7 +262,7 @@ export function (n: Name).to_rdn_sequence() -> RDNSequence {
         ret = n.append_rd_ns(ret, [n.serial_number], oid_serial_number)
     }
     for atv in n.extra_names {
-        ret = ret.appending([atv])
+        ret = ret.appending(([AttributeTypeAndValue]) { atv })
     }
     return ret
 }
@@ -281,7 +281,7 @@ export function (n: Name).string() -> string {
                     }
                 }
             }
-            rdns = rdns.appending([atv])
+            rdns = rdns.appending(([AttributeTypeAndValue]) { atv })
         }
     }
     rdns = rdns.extend(n.to_rdn_sequence())
@@ -319,13 +319,13 @@ export function (cert_list: &CertificateList).has_expired(now: time::Time) -> bo
 // Deprecated: x509.RevocationList should be used instead.
 export struct TBSCertificateList {
     export raw: asn1::RawContent,
-    export version: integer,
+    export version: integer `asn1:"optional,default:0"`,
     export signature: AlgorithmIdentifier,
     export issuer: RDNSequence,
     export this_update: time::Time,
-    export next_update: time::Time,
-    export revoked_certificates: [RevokedCertificate],
-    export extensions: [Extension],
+    export next_update: time::Time `asn1:"optional"`,
+    export revoked_certificates: [RevokedCertificate] `asn1:"optional"`,
+    export extensions: [Extension] `asn1:"tag:0,optional,explicit"`,
 }
 
 // RevokedCertificate represents the ASN.1 structure of the same name. See RFC
@@ -333,5 +333,5 @@ export struct TBSCertificateList {
 export struct RevokedCertificate {
     export serial_number: &big::Int,
     export revocation_time: time::Time,
-    export extensions: [Extension],
+    export extensions: [Extension] `asn1:"optional"`,
 }

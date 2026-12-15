@@ -27,13 +27,13 @@ export struct PtraceRegs386 {
     export xss: int32,
 }
 
-//x:linkname ptrace_get_regs386 golang.org/x/sys/unix.PtraceGetRegs386
+//x:linkname ptrace_get_regs386 cmd/vendor/golang.org/x/sys/unix.PtraceGetRegs386
 // ptrace_get_regs386 fetches the registers used by 386 binaries.
 export function ptrace_get_regs386(pid: integer, regsout: &PtraceRegs386) -> Error {
     return ptrace_ptr(PTRACE_GETREGS, pid, 0, regsout as unsafe::Pointer)
 }
 
-//x:linkname ptrace_set_regs386 golang.org/x/sys/unix.PtraceSetRegs386
+//x:linkname ptrace_set_regs386 cmd/vendor/golang.org/x/sys/unix.PtraceSetRegs386
 // ptrace_set_regs386 sets the registers used by 386 binaries.
 export function ptrace_set_regs386(pid: integer, regs: &PtraceRegs386) -> Error {
     return ptrace_ptr(PTRACE_SETREGS, pid, 0, regs as unsafe::Pointer)
@@ -70,13 +70,13 @@ export struct PtraceRegsAmd64 {
     export gs: uint64,
 }
 
-//x:linkname ptrace_get_regs_amd64 golang.org/x/sys/unix.PtraceGetRegsAmd64
+//x:linkname ptrace_get_regs_amd64 cmd/vendor/golang.org/x/sys/unix.PtraceGetRegsAmd64
 // ptrace_get_regs_amd64 fetches the registers used by amd64 binaries.
 export function ptrace_get_regs_amd64(pid: integer, regsout: &PtraceRegsAmd64) -> Error {
     return ptrace_ptr(PTRACE_GETREGS, pid, 0, regsout as unsafe::Pointer)
 }
 
-//x:linkname ptrace_set_regs_amd64 golang.org/x/sys/unix.PtraceSetRegsAmd64
+//x:linkname ptrace_set_regs_amd64 cmd/vendor/golang.org/x/sys/unix.PtraceSetRegsAmd64
 // ptrace_set_regs_amd64 sets the registers used by amd64 binaries.
 export function ptrace_set_regs_amd64(pid: integer, regs: &PtraceRegsAmd64) -> Error {
     return ptrace_ptr(PTRACE_SETREGS, pid, 0, regs as unsafe::Pointer)

@@ -76,8 +76,8 @@ export function from_serialized(r: io::Reader) -> (&Profile, Error) {
             return (nil, fmt::errorf("preprocessed profile error processing call line: %w", err))
         }
         let edge = NamedCallEdge { caller_name: caller_name, callee_name: callee_name, call_site_offset: co }
-        let mutable weight: int64 = 0
-        (weight, err) = strconv::parse_int(split[1], 10, 64)
+        let (weight, _re_0_1) = strconv::parse_int(split[1], 10, 64)
+        err = _re_0_1
         if err != nil {
             return (nil, fmt::errorf("preprocessed profile error processing call weight: %w", err))
         }

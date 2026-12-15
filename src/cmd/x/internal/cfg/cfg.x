@@ -301,7 +301,7 @@ export let mutable cmd_env: [EnvVar]
 
 let mutable env_cache: struct { once: sync::Once, m: {string: string}, goroot: {string: string} }
 
-let go_to_x_env_inner = {
+let go_to_x_env_inner: {string: string} = {
     "GO111MODULE": "X111MODULE",
     "GO386": "X386",
     "GOAMD64": "XAMD64",
@@ -381,7 +381,7 @@ export function canonical_env_key(key: string) -> string {
 // env_file returns the name of the X environment configuration file,
 // and reports whether the effective value differs from the default.
 export function env_file() -> (string, boolean, Error) {
-    for k in ["XENV", "GOENV"] {
+    for k in ([string]) { "XENV", "GOENV" } {
         {
             let file = os::getenv(k)
             if file != "" {
@@ -520,84 +520,48 @@ export let mutable goroo_tpkg: string
 
 export let mutable goroo_tsrc: string
 
-export let mutable gobin
+export let (gobin, gobin_changed) = env_or_and_changed("GOBIN", "")
 
-export let mutable gobin_changed
+export let (gocacheprog, gocacheprog_changed) = env_or_and_changed("GOCACHEPROG", "")
 
-export let mutable gocacheprog
-
-export let mutable gocacheprog_changed
-
-export let mutable gomodcache
-
-export let mutable gomodcache_changed
+export let (gomodcache, gomodcache_changed) = env_or_and_changed("GOMODCACHE", gopath_dir("pkg/mod"))
 
 // Used in envcmd.MkEnv and build ID computations.
-export let mutable goarm64
+export let (mutable goarm64, go_arm64_changed) = env_or_and_changed("GOARM64", buildcfg::DEFAULT_GOARM64)
 
-let mutable go_arm64_changed
+export let (mutable goarm, go_arm_changed) = env_or_and_changed("GOARM", buildcfg::DEFAULT_GOARM)
 
-export let mutable goarm
+export let (mutable go386, go386_changed) = env_or_and_changed("GO386", buildcfg::DEFAULT_GO386)
 
-let mutable go_arm_changed
+export let (mutable goamd64, go_amd64_changed) = env_or_and_changed("GOAMD64", buildcfg::DEFAULT_GOAMD64)
 
-export let mutable go386
+export let (mutable gomips, go_mips_changed) = env_or_and_changed("GOMIPS", buildcfg::DEFAULT_GOMIPS)
 
-let mutable go386_changed
+export let (mutable gomips64, go_mips64_changed) = env_or_and_changed("GOMIPS64", buildcfg::DEFAULT_GOMIPS64)
 
-export let mutable goamd64
+export let (mutable goppc64, go_ppc64_changed) = env_or_and_changed("GOPPC64", buildcfg::DEFAULT_GOPPC64)
 
-let mutable go_amd64_changed
+export let (mutable goriscv64, go_riscv64_changed) = env_or_and_changed("GORISCV64", buildcfg::DEFAULT_GORISCV64)
 
-export let mutable gomips
+export let (mutable gowasm, go_wasm_changed) = env_or_and_changed("GOWASM", fmt::sprint(buildcfg::gowasm))
 
-let mutable go_mips_changed
+export let (gofips140, gofips140_changed) = env_or_and_changed("GOFIPS140", buildcfg::DEFAULT_GOFIPS140)
 
-export let mutable gomips64
+export let (goproxy, goproxy_changed) = env_or_and_changed("GOPROXY", "")
 
-let mutable go_mips64_changed
-
-export let mutable goppc64
-
-let mutable go_ppc64_changed
-
-export let mutable goriscv64
-
-let mutable go_riscv64_changed
-
-export let mutable gowasm
-
-let mutable go_wasm_changed
-
-export let mutable gofips140
-
-export let mutable gofips140_changed
-
-export let mutable goproxy
-
-export let mutable goproxy_changed
-
-export let mutable gosumdb
-
-export let mutable gosumdb_changed
+export let (gosumdb, gosumdb_changed) = env_or_and_changed("GOSUMDB", "")
 
 export let goprivate = getenv("GOPRIVATE")
 
-export let mutable gonoproxy
+export let (gonoproxy, gonoproxy_changed) = env_or_and_changed("GONOPROXY", goprivate)
 
-export let mutable gonoproxy_changed
-
-export let mutable gonosumdb
-
-export let mutable gonosumdb_changed
+export let (gonosumdb, gonosumdb_changed) = env_or_and_changed("GONOSUMDB", goprivate)
 
 export let goinsecure = getenv("GOINSECURE")
 
 export let govcs = getenv("GOVCS")
 
-export let mutable goauth
-
-export let mutable goauth_changed
+export let (goauth, goauth_changed) = env_or_and_changed("GOAUTH", "netrc")
 
 // env_or_and_changed returns the environment variable value
 // and reports whether it differs from the default value.

@@ -20,8 +20,8 @@ export function test_lib_fuzzer(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable goarch: string = ""
-    (goarch, err) = go_env("GOARCH")
+    let (goarch, _re_0_1) = go_env("GOARCH")
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -53,8 +53,8 @@ export function test_lib_fuzzer(mutable t: &testing::T) {
             must_run(t, cmd)
             cmd = hang_prone_cmd(out_path)
             cmd.dir = dir.base()
-            let mutable outb: [byte] = nil
-            (outb, err) = cmd.combined_output()
+            let (outb, _re_1_1) = cmd.combined_output()
+            err = _re_1_1
             let out = outb as string
             if err == nil {
                 t.fatalf("fuzzing succeeded unexpectedly; output:\n%s", out)

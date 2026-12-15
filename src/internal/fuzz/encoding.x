@@ -123,8 +123,8 @@ function parse_corpus_value(line: [byte]) -> (any, Error) {
             if not ok or elt.name != "byte" {
                 return (nil, fmt::errorf("expected []byte"))
             }
-            let mutable lit: &ast::BasicLit = nil
-            (lit, ok) = try_as<&ast::BasicLit>(arg)
+            let (lit, _re_0_1) = try_as<&ast::BasicLit>(arg)
+            ok = _re_0_1
             if not ok or lit.kind != token::STRING {
                 return (nil, fmt::errorf("string literal required for type []byte"))
             }

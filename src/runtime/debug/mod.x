@@ -34,19 +34,19 @@ export function read_build_info() -> (&BuildInfo, boolean) {
 
 // BuildInfo represents the build information read from a Go binary.
 export struct BuildInfo {
-    export go_version: string,
-    export path: string,
-    export main: Module,
-    export deps: [&Module],
-    export settings: [BuildSetting],
+    export go_version: string `json:",omitempty"`,
+    export path: string `json:",omitempty"`,
+    export main: Module `json:""`,
+    export deps: [&Module] `json:",omitempty"`,
+    export settings: [BuildSetting] `json:",omitempty"`,
 }
 
 // A Module describes a single module included in a build.
 export struct Module {
-    export path: string,
-    export version: string,
-    export sum: string,
-    export replace: &Module,
+    export path: string `json:",omitempty"`,
+    export version: string `json:",omitempty"`,
+    export sum: string `json:",omitempty"`,
+    export replace: &Module `json:",omitempty"`,
 }
 
 // A BuildSetting is a key-value pair describing one setting that influenced a build.
@@ -68,8 +68,8 @@ export struct Module {
 // - vcs.time: the modification time associated with vcs.revision, in RFC3339 format
 // - vcs.modified: true or false indicating whether the source tree had local modifications
 export struct BuildSetting {
-    export key: string,
-    export value: string,
+    export key: string `json:",omitempty"`,
+    export value: string `json:",omitempty"`,
 }
 
 //x:linkname quote_key runtime/debug.quoteKey
@@ -109,7 +109,7 @@ export function (bi: &BuildInfo).string() -> string {
         }
         buf.write_byte('\n')
     }
-    if bi.main != Module {} {
+    if bi.main != (Module {}) {
         format_mod("mod", bi.main)
     }
     for dep in bi.deps {
@@ -136,9 +136,7 @@ export function (bi: &BuildInfo).string() -> string {
 // Programs should normally not call this function,
 // but instead call `read_build_info`, [debug/buildinfo.ReadFile],
 // or [debug/buildinfo.Read].
-export function parse_build_info(mutable data: string) -> (&BuildInfo, Error) {
-    let mutable bi: &BuildInfo = nil
-    let mutable err: Error = nil
+export function parse_build_info(mutable data: string) -> (mutable bi: &BuildInfo, mutable err: Error) {
     let mutable line_num = 1
     defer function() {
         if err != nil {

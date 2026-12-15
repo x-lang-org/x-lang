@@ -86,8 +86,8 @@ function do_blocking_with_ctx<T>(ctx: context::Context, lookup_name: string, blo
 function cgo_lookup_host(ctx: context::Context, name: string) -> ([string], Error) {
     let mutable hosts: [string] = nil
     let mutable err: Error = nil
-    let mutable addrs: [IPAddr] = nil
-    (addrs, err) = cgo_lookup_ip(ctx, "ip", name)
+    let (addrs, _re_0_1) = cgo_lookup_ip(ctx, "ip", name)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
@@ -129,8 +129,8 @@ function cgo_lookup_port(ctx: context::Context, network: string, service: string
 
 function cgo_lookup_service_port(hints: &C_struct_addrinfo, network: string, service: string) -> (integer, Error) {
     let mutable err: Error = nil
-    let mutable cservice: [byte] = nil
-    (cservice, err) = syscall::byte_slice_from_string(service)
+    let (mutable cservice, _re_1_1) = syscall::byte_slice_from_string(service)
+    err = _re_1_1
     if err != nil {
         return (0, &DNSError { err: err.error(), name: network + "/" + service })
     }
@@ -138,8 +138,8 @@ function cgo_lookup_service_port(hints: &C_struct_addrinfo, network: string, ser
         cservice[i] = lower_ascii(b)
     }
     let mutable res: &C_struct_addrinfo = nil
-    let mutable gerrno: integer = 0
-    (gerrno, err) = c_getaddrinfo(nil, (&cservice[0]) as unsafe::Pointer as &C_char, hints, &res)
+    let (gerrno, _re_2_1) = c_getaddrinfo(nil, (&cservice[0]) as unsafe::Pointer as &C_char, hints, &res)
+    err = _re_2_1
     if gerrno != 0 {
         when gerrno is {
             C_EAI_SYSTEM => {
@@ -193,14 +193,14 @@ function cgo_lookup_host_ip(network: string, name: string) -> ([IPAddr], Error) 
             *c_ai_family(&hints) = C_AF_INET6
         }
     }
-    let mutable h: &byte = nil
-    (h, err) = syscall::byte_ptr_from_string(name)
+    let (h, _re_3_1) = syscall::byte_ptr_from_string(name)
+    err = _re_3_1
     if err != nil {
         return (nil, &DNSError { err: err.error(), name: name })
     }
     let mutable res: &C_struct_addrinfo = nil
-    let mutable gerrno: integer = 0
-    (gerrno, err) = c_getaddrinfo(h as unsafe::Pointer as &C_char, nil, &hints, &res)
+    let (gerrno, _re_4_1) = c_getaddrinfo(h as unsafe::Pointer as &C_char, nil, &hints, &res)
+    err = _re_4_1
     if gerrno != 0 {
         when gerrno is {
             C_EAI_SYSTEM => {
@@ -263,8 +263,8 @@ const MAX_NAMEINFO_LEN = 4096
 
 function cgo_lookup_ptr(ctx: context::Context, addr: string) -> ([string], Error) {
     let mutable err: Error = nil
-    let mutable ip = netip::Addr {}
-    (ip, err) = netip::parse_addr(addr)
+    let (ip, _re_5_1) = netip::parse_addr(addr)
+    err = _re_5_1
     if err != nil {
         return (nil, &DNSError { err: "invalid address", name: addr })
     }
@@ -336,8 +336,8 @@ function cgo_sockaddr(ip: IP, zone: string) -> (&C_struct_sockaddr, C_socklen_t)
 function cgo_lookup_cname(ctx: context::Context, name: string) -> (string, Error) {
     let mutable cname: string = ""
     let mutable err: Error = nil
-    let mutable resources: [dnsmessage::Resource] = nil
-    (resources, err) = res_search(ctx, name, dnsmessage::TYPE_CNAME as integer, dnsmessage::CLASS_INET as integer)
+    let (resources, _re_6_1) = res_search(ctx, name, dnsmessage::TYPE_CNAME as integer, dnsmessage::CLASS_INET as integer)
+    err = _re_6_1
     if err != nil {
         return ("", err)
     }
@@ -403,8 +403,8 @@ function cgo_res_search(hostname: string, rtype: integer, class_val: integer) ->
         }
     }
     p.skip_all_questions()
-    let mutable resources: [dnsmessage::Resource] = nil
-    (resources, err) = p.all_answers()
+    let (resources, _re_7_1) = p.all_answers()
+    err = _re_7_1
     if err != nil {
         return (nil, err)
     }

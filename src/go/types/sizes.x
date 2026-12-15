@@ -36,17 +36,16 @@ export struct StdSizes {
     export max_align: int64,
 }
 
-export function (mutable s: &StdSizes).alignof(t: Type) -> int64 {
-    let result: int64 = 0
+export function (mutable s: &StdSizes).alignof(t_1: Type) -> (mutable result: int64) {
     defer function() {
         assert(result >= 1)
     }()
-    when t.underlying() is {
+    when t_1.underlying() is {
         &Array as t => {
             return s.alignof(t.elem_field)
         }
         &Struct as t => {
-            if t.fields_field.length() == 0 and is_sync_atomic_align64(t) {
+            if t.fields_field.length() == 0 and is_sync_atomic_align64(t_1) {
                 return 8
             }
             let mutable max = 1 as int64
@@ -61,7 +60,7 @@ export function (mutable s: &StdSizes).alignof(t: Type) -> int64 {
             return max
         }
         &Slice | &Interface => {
-            assert(not is_type_param(t))
+            assert(not is_type_param(t_1))
             return s.word_size
         }
         &Basic as t => {
@@ -73,11 +72,11 @@ export function (mutable s: &StdSizes).alignof(t: Type) -> int64 {
             panic("unreachable")
         }
     }
-    let mutable a = s.sizeof(t)
+    let mutable a = s.sizeof(t_1)
     if a < 1 {
         return 1
     }
-    if is_complex(t) {
+    if is_complex(t_1) {
         a /= 2
     }
     if a > s.max_align {
@@ -120,10 +119,10 @@ export function (mutable s: &StdSizes).offsetsof(fields: [&Var]) -> [int64] {
 
 let basic_sizes = ([byte; 17]) { 0, 1, 0, 1, 2, 4, 8, 0, 1, 2, 4, 8, 0, 4, 8, 8, 16 }
 
-export function (mutable s: &StdSizes).sizeof(t: Type) -> int64 {
-    when t.underlying() is {
+export function (mutable s: &StdSizes).sizeof(t_1: Type) -> int64 {
+    when t_1.underlying() is {
         &Basic as t => {
-            assert(is_typed(t))
+            assert(is_typed(t_1))
             let k = t.kind_field
             if k as integer < basic_sizes.length() {
                 {
@@ -179,7 +178,7 @@ export function (mutable s: &StdSizes).sizeof(t: Type) -> int64 {
             return offs + size
         }
         &Interface => {
-            assert(not is_type_param(t))
+            assert(not is_type_param(t_1))
             return s.word_size * 2
         }
         &TypeParam | &Union => {
@@ -190,7 +189,7 @@ export function (mutable s: &StdSizes).sizeof(t: Type) -> int64 {
 }
 
 // common architecture word sizes and alignments
-let gc_arch_sizes = {
+let gc_arch_sizes: {string: &GcSizes} = {
     "386": &GcSizes { word_size: 4, max_align: 4 },
     "amd64": &GcSizes { word_size: 8, max_align: 8 },
     "amd64p32": &GcSizes { word_size: 4, max_align: 8 },

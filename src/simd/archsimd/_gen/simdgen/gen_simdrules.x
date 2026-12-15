@@ -101,7 +101,7 @@ export function (d: TplRuleData).mask_optimization(asm_check: {string: boolean})
     if asm_check[asm_no_mask] == false {
         return ""
     }
-    for nope in ["VMOVDQU", "VPCOMPRESS", "VCOMPRESS", "VPEXPAND", "VEXPAND", "VPBLENDM", "VMOVUP"] {
+    for nope in (([string]) { "VMOVDQU", "VPCOMPRESS", "VCOMPRESS", "VPEXPAND", "VEXPAND", "VPBLENDM", "VMOVUP" }) {
         if strings::has_prefix(asm_no_mask, nope) {
             return ""
         }
@@ -206,8 +206,8 @@ function parse_args_match_rule(rule: string) -> (boolean, boolean, string) {
 // %a - arrangement suffix (16B, 8H, 4S, 2D) for neon instructions
 // %b - bits per lane (8, 16, 32, 64)
 function expand_format_specifiers(mutable s: string, elem_bits: integer) -> string {
-    let elem_letters = { 8: "B", 16: "H", 32: "S", 64: "D" }
-    let arrangements = { 8: "16B", 16: "8H", 32: "4S", 64: "2D" }
+    let elem_letters: {integer: string} = { 8: "B", 16: "H", 32: "S", 64: "D" }
+    let arrangements: {integer: string} = { 8: "16B", 16: "8H", 32: "4S", 64: "2D" }
     s = strings::replace_all(s, "%s", elem_letters[elem_bits])
     s = strings::replace_all(s, "%a", arrangements[elem_bits])
     s = strings::replace_all(s, "%b", fmt::sprintf("%d", elem_bits))
@@ -220,7 +220,7 @@ function write_simd_rules(ops: [Operation]) -> &bytes::Buffer {
     let mutable buffer = &bytes::Buffer {}
     buffer.write_string(generated_header() + "\n")
     let mutable masked_merge_opts = ({string: string})::new()
-    let s2n = { 8: "B", 16: "W", 32: "D", 64: "Q" }
+    let s2n: {integer: string} = { 8: "B", 16: "W", 32: "D", 64: "Q" }
     let mutable asm_check = ({string: boolean})::new()
     let mutable sftimm_check = ({string: boolean})::new()
     let mutable all_data: [TplRuleData] = nil
@@ -443,7 +443,7 @@ function write_simd_rules(ops: [Operation]) -> &bytes::Buffer {
                 mem_op_data.args_addr += " mem"
                 if g_op.raw_operation.mem_features_data != nil {
                     let (_, feat2) = get_vbcst_data(*g_op.raw_operation.mem_features_data)
-                    let known_feat_checks = {
+                    let known_feat_checks: {string: string} = {
                         "AVX": "v.Block.CPUfeatures.hasFeature(CPUavx)",
                         "AVX2": "v.Block.CPUfeatures.hasFeature(CPUavx2)",
                         "AVX512": "v.Block.CPUfeatures.hasFeature(CPUavx512)",
@@ -531,7 +531,7 @@ function write_simd_rules(ops: [Operation]) -> &bytes::Buffer {
             buffer.write_string(rule)
         }
     }
-    let mutable masked_merge_opts_rules: [string] = []
+    let mutable masked_merge_opts_rules = ([string])::with_length(0)
     for (asm, rule) in masked_merge_opts {
         if not asm_check[asm] {
             continue

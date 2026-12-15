@@ -19,15 +19,15 @@ function norm_volume_name(path: string) -> string {
     return strings::to_upper(volume)
 }
 
-// norm_base returns the last element of path with correct case.
-function norm_base(path: string) -> (string, Error) {
+// norm_base_inner returns the last element of path with correct case.
+function norm_base_inner(path: string) -> (string, Error) {
     let (p, mutable err) = syscall::utf16_ptr_from_string(path)
     if err != nil {
         return ("", err)
     }
     let mutable data = syscall::Win32finddata {}
-    let mutable h: syscall::Handle = 0
-    (h, err) = syscall::find_first_file(p, &data)
+    let (h, _re_0_1) = syscall::find_first_file(p, &data)
+    err = _re_0_1
     if err != nil {
         return ("", err)
     }
@@ -42,7 +42,7 @@ function base_is_dot_dot(path: string) -> boolean {
     return path[i + 1..] == ".."
 }
 
-// to_norm returns the normalized path that is guaranteed to be unique.
+// to_norm_inner returns the normalized path that is guaranteed to be unique.
 // It should accept the following formats:
 // - UNC paths                              (e.g \\server\share\foo\bar)
 // - absolute paths                         (e.g C:\foo\bar)
@@ -52,7 +52,7 @@ function base_is_dot_dot(path: string) -> boolean {
 // The returned normalized path will be in the same form (of 5 listed above) as the input path.
 // If two paths A and B are indicating the same file with the same format, toNorm(A) should be equal to toNorm(B).
 // The normBase parameter should be equal to the normBase func, except for in tests.  See docs on the normBase func.
-function to_norm(mutable path: string, norm_base: (string) -> (string, Error)) -> (string, Error) {
+function to_norm_inner(mutable path: string, norm_base: (string) -> (string, Error)) -> (string, Error) {
     if path == "" {
         return (path, nil)
     }
@@ -91,7 +91,7 @@ function eval_symlinks_inner(path: string) -> (string, Error) {
     if err != nil {
         return ("", err)
     }
-    (newpath, err) = to_norm(newpath, norm_base)
+    (newpath, err) = to_norm_inner(newpath, norm_base_inner)
     if err != nil {
         return ("", err)
     }

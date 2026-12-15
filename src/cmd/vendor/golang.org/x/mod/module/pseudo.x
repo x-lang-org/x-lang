@@ -129,8 +129,8 @@ export function pseudo_version_time(v: string) -> (time::Time, Error) {
     if err != nil {
         return (time::Time {}, err)
     }
-    let mutable t = time::Time {}
-    (t, err) = time::parse("20060102150405", timestamp)
+    let (t, _re_0_1) = time::parse("20060102150405", timestamp)
+    err = _re_0_1
     if err != nil {
         return (time::Time {}, &InvalidVersionError { version: v, pseudo: true, err: fmt::errorf("malformed time %q", timestamp) })
     }

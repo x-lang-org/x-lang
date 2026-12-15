@@ -59,8 +59,8 @@ function generate_key_share(group: CurveID) -> KeyShare {
     if err != nil {
         panic(err)
     }
-    let mutable shares: [KeyShare] = nil
-    (_, shares, err) = ke.key_shares(rand::reader)
+    let (_, shares, _re_0_2) = ke.key_shares(rand::reader)
+    err = _re_0_2
     if err != nil {
         panic(err)
     }
@@ -482,8 +482,8 @@ export function test_fips_cert_algs(mutable t: &testing::T) {
             {
                 let mutable i = 0
                 while i < 64 {
-                    let mutable reachable = { leaf.parent_org: true }
-                    let mutable reachable_fips = { leaf.parent_org: leaf.fips_ok }
+                    let mutable reachable: {string: boolean} = { leaf.parent_org: true }
+                    let mutable reachable_fips: {string: boolean} = { leaf.parent_org: leaf.fips_ok }
                     let mutable list: [[byte]] = [leaf.der]
                     let mutable list_name = leaf.name
                     let add_list = function(cond: integer, c: &FipsCertificate) {
@@ -642,8 +642,8 @@ function fips_cert(mutable t: &testing::T, name: string, key: any, parent: &Fips
     if err != nil {
         t.fatal(err)
     }
-    let mutable cert: &x509::Certificate = nil
-    (cert, err) = x509::parse_certificate(der)
+    let (cert, _re_1_1) = x509::parse_certificate(der)
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }

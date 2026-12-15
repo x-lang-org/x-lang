@@ -95,8 +95,8 @@ export function (mutable c: &StdlibChecker).import_from(path: string, dir: strin
     if err != nil {
         return (nil, err)
     }
-    let mutable pkg: &types::Package = nil
-    (pkg, err) = c.get_dir_package(p.dir)
+    let (pkg, _re_0_1) = c.get_dir_package(p.dir)
+    err = _re_0_1
     if pkg != nil {
         return (pkg, nil)
     }
@@ -259,7 +259,7 @@ export function test_std_ken(t: &testing::T) {
 }
 
 // Package paths of excluded packages.
-let excluded = {
+let excluded: {string: boolean} = {
     "builtin": true,
     "cmd/compile/internal/ssa/_gen": true,
     "crypto/internal/cryptotest/wycheproof/_schema": true,
@@ -356,14 +356,14 @@ function pkg_filenames(dir: string, include_test: boolean) -> ([string], Error) 
     return (filenames, nil)
 }
 
-function walk_pkg_dirs(dir: string, pkgh: (string, [string]) -> unit, errh: ([any]) -> unit) {
+function walk_pkg_dirs(dir: string, pkgh: (string, [string]) -> unit, errh: ([any]...) -> unit) {
     let mutable w = Walker { pkgh: pkgh, errh: errh }
     w.walk(dir)
 }
 
 struct Walker {
     pkgh: (string, [string]) -> unit,
-    errh: ([any]) -> unit,
+    errh: ([any]...) -> unit,
 }
 
 function (mutable w: &Walker).walk(dir: string) {
@@ -372,8 +372,8 @@ function (mutable w: &Walker).walk(dir: string) {
         w.errh(err)
         return
     }
-    let mutable pkg_files: [string] = nil
-    (pkg_files, err) = pkg_filenames(dir, false)
+    let (pkg_files, _re_1_1) = pkg_filenames(dir, false)
+    err = _re_1_1
     if err != nil {
         w.errh(err)
         return

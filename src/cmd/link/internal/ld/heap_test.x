@@ -11,7 +11,7 @@ import testing
 export function test_heap(mutable t: &testing::T) {
     let tests: [[loader::Sym]] = [[10, 20, 30, 40, 50, 60, 70, 80, 90, 100], [100, 90, 80, 70, 60, 50, 40, 30, 20, 10], [30, 50, 80, 20, 60, 70, 10, 100, 90, 40]]
     for s in tests {
-        let mutable h: Heap = []
+        let mutable h = Heap::with_length(0)
         for i in s {
             h.push(i)
             if not verify(&h, 0) {
@@ -39,7 +39,7 @@ export function test_heap(mutable t: &testing::T) {
         }
     }
     for s in tests {
-        let mutable h: Heap = []
+        let mutable h = Heap::with_length(0)
         {
             let mutable i = 0
             while i < s.length() / 2 {

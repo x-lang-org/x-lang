@@ -1362,7 +1362,7 @@ function (s: SysInstFields).get_type() -> Sys {
     return s.get_attrs().typ
 }
 
-let sys_insts_attrs = {
+let sys_insts_attrs: {SysInstFields: SysInstAttrs} = {
     SysInstFields { op1: 0, cn: 8, cm: 3, op2: 0 }: SysInstAttrs { typ: SYS_TLBI, name: "VMALLE1IS", has_operand2: false },
     SysInstFields { op1: 0, cn: 8, cm: 3, op2: 1 }: SysInstAttrs { typ: SYS_TLBI, name: "VAE1IS", has_operand2: true },
     SysInstFields { op1: 0, cn: 8, cm: 3, op2: 2 }: SysInstAttrs { typ: SYS_TLBI, name: "ASIDE1IS", has_operand2: true },

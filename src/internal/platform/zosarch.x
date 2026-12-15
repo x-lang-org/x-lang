@@ -35,7 +35,7 @@ export let list: [OSArch] = [
     OSArch { goos: "windows", goarch: "arm64" }
 ]
 
-let dist_info = {
+let dist_info: {OSArch: OsArchInfo} = {
     OSArch { goos: "aix", goarch: "ppc64" }: OsArchInfo { cgo_supported: true },
     OSArch { goos: "android", goarch: "386" }: OsArchInfo { cgo_supported: true },
     OSArch { goos: "android", goarch: "amd64" }: OsArchInfo { cgo_supported: true },

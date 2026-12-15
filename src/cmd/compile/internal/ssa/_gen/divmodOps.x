@@ -5,9 +5,9 @@
 // X 0.0.1 — src/cmd/compile/internal/ssa/_gen/divmodOps.x
 module main
 
-let divmod_ops: [OpData] = []
+let divmod_ops = ([OpData])::with_length(0)
 
-let divmod_blocks: [BlockData] = []
+let divmod_blocks = ([BlockData])::with_length(0)
 
 function init() {
     archs = archs.appending(Arch { name_field: "divmod", ops: divmod_ops, blocks: divmod_blocks, generic: true })

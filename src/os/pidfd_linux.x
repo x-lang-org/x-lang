@@ -77,7 +77,7 @@ function pidfd_find(pid: integer) -> (uintptr, Error) {
 function (mutable p: &Process).pidfd_wait() -> (&ProcessState, Error) {
     let (handle, status) = p.handle_transient_acquire()
     when status is {
-        STATUS_DONE => {
+        STATUS_DONE_inner => {
             return (nil, new_syscall_error("wait", syscall::ECHILD))
         }
         STATUS_RELEASED => {
@@ -93,7 +93,7 @@ function (mutable p: &Process).pidfd_wait() -> (&ProcessState, Error) {
     if err != nil {
         return (nil, new_syscall_error("waitid", err))
     }
-    p.do_release(STATUS_DONE)
+    p.do_release(STATUS_DONE_inner)
     return (&ProcessState { pid_field: info.pid as integer, status: info.wait_status(), rusage: &rusage }, nil)
 }
 
@@ -101,7 +101,7 @@ function (mutable p: &Process).pidfd_wait() -> (&ProcessState, Error) {
 function (mutable p: &Process).pidfd_send_signal(s: syscall::Signal) -> Error {
     let (handle, status) = p.handle_transient_acquire()
     when status is {
-        STATUS_DONE => {
+        STATUS_DONE_inner => {
             return err_process_done
         }
         STATUS_RELEASED => {
@@ -115,12 +115,12 @@ function (mutable p: &Process).pidfd_send_signal(s: syscall::Signal) -> Error {
 //x:linkname pidfd_works os.pidfdWorks
 // pidfd_works returns whether we can use pidfd on this system.
 function pidfd_works() -> boolean {
-    return check_pidfd_once() == nil
+    return check_pidfd_once_inner() == nil
 }
 
-//x:linkname check_pidfd_once os.checkPidfdOnce
-// check_pidfd_once is used to only check whether pidfd works once.
-let check_pidfd_once = sync::once_value(check_pidfd)
+//x:linkname check_pidfd_once_inner os.checkPidfdOnce
+// check_pidfd_once_inner is used to only check whether pidfd works once.
+let check_pidfd_once_inner = sync::once_value(check_pidfd)
 
 //x:linkname check_pidfd os.checkPidfd
 // check_pidfd checks whether all required pidfd-related syscalls work. This

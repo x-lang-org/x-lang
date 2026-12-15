@@ -9,12 +9,9 @@ module os_test
 import fmt
 import os as .
 import testing
-import unsafe as _
 
-//x:linkname setenv_einval_tests os.setenvEinvalTests
 let setenv_einval_tests: [struct { k: string, v: string }] = [struct { k: string, v: string } { k: "", v: "" }, struct { k: string, v: string } { k: "k=v", v: "" }, struct { k: string, v: string } { k: "\x00", v: "" }, struct { k: string, v: string } { k: "k", v: "\x00" }]
 
-//x:linkname test_setenv_unix_einval os.TestSetenvUnixEinval
 export function test_setenv_unix_einval(mutable t: &testing::T) {
     for tt in setenv_einval_tests {
         let err = setenv(tt.k, tt.v)
@@ -24,7 +21,6 @@ export function test_setenv_unix_einval(mutable t: &testing::T) {
     }
 }
 
-//x:linkname shell_special_var_tests os.shellSpecialVarTests
 let shell_special_var_tests: [struct { k: string, v: string }] = [
     struct { k: string, v: string } { k: "*", v: "asterisk" },
     struct { k: string, v: string } { k: "#", v: "pound" },
@@ -35,7 +31,6 @@ let shell_special_var_tests: [struct { k: string, v: string }] = [
     struct { k: string, v: string } { k: "-", v: "dash" }
 ]
 
-//x:linkname test_expand_env_shell_special_var os.TestExpandEnvShellSpecialVar
 export function test_expand_env_shell_special_var(mutable t: &testing::T) {
     for tt in shell_special_var_tests {
         setenv(tt.k, tt.v)

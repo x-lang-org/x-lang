@@ -171,7 +171,7 @@ export function test_reader_early_eof(mutable t: &testing::T) {
         if testing::short() and sz > WINDOW_SIZE {
             continue
         }
-        for flush in [true, false] {
+        for flush in (([boolean]) { true, false }) {
             let mutable early_eof = true
             let mutable buf = bytes::Buffer {}
             let (mutable w, _) = new_writer(&buf, 5)

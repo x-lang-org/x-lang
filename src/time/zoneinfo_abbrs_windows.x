@@ -12,7 +12,7 @@ struct Abbr {
     dst: string,
 }
 
-let abbrs = {
+let abbrs: {string: Abbr} = {
     "Egypt Standard Time": Abbr { std: "EET", dst: "EEST" },
     "Morocco Standard Time": Abbr { std: "+00", dst: "+01" },
     "South Africa Standard Time": Abbr { std: "SAST", dst: "SAST" },

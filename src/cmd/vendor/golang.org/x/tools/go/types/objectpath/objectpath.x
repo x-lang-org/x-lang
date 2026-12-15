@@ -301,7 +301,7 @@ function (mutable tr: &Traversal).traverse() {
                 }
             } else {
                 {
-                    let (mutable t, ok) = try_as<&types::Named>(types::unalias(tname.type()))
+                    let (mutable t_1, ok) = try_as<&types::Named>(types::unalias(tname.type()))
                     if ok {
                         let mutable path: [byte] = nil
                         let mutable offset: uint32 = 0
@@ -313,8 +313,8 @@ function (mutable tr: &Traversal).traverse() {
                         }
                         {
                             let mutable i = 0
-                            while i < t.num_methods() {
-                                let m = t.method(i)
+                            while i < t_1.num_methods() {
+                                let m = t_1.method(i)
                                 tr.object(path, offset, OP_METHOD, i, m)
                                 i += 1
                             }
@@ -487,7 +487,7 @@ function (p: &PkgIndex).path(mutable offset: uint32) -> Path {
                 elems = elems.appending(strconv::itoa(val as integer))
             }
         }
-        elems = elems.appending([op] as string)
+        elems = elems.appending(([byte]) { op } as string)
         offset = parent as uint32
     }
     let (idx, _) = binary::uvarint(p.data[offset..])

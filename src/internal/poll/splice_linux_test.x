@@ -11,9 +11,7 @@ import sync
 import sync.atomic
 import testing
 import time
-import unsafe as _
 
-//x:linkname close_hook internal/poll.closeHook
 let mutable close_hook: atomic::Value
 
 function init() {
@@ -34,10 +32,9 @@ function init() {
     }
 }
 
-//x:linkname test_splice_pipe_pool internal/poll.TestSplicePipePool
 export function test_splice_pipe_pool(mutable t: &testing::T) {
     const N = 64
-    let mutable p: &poll::SplicePipe = any::zero()
+    let mutable p: &poll::SplicePipe = nil
     let mutable ps: [&poll::SplicePipe] = nil
     let mutable all_f_ds: [integer] = nil
     let mutable pending_f_ds = sync::Map {}
@@ -100,7 +97,6 @@ export function test_splice_pipe_pool(mutable t: &testing::T) {
     }
 }
 
-//x:linkname benchmark_splice_pipe internal/poll.BenchmarkSplicePipe
 export function benchmark_splice_pipe(mutable b: &testing::B) {
     b.run("SplicePipeWithPool", function(b: &testing::B) {
         {
@@ -131,7 +127,6 @@ export function benchmark_splice_pipe(mutable b: &testing::B) {
     })
 }
 
-//x:linkname benchmark_splice_pipe_pool_parallel internal/poll.BenchmarkSplicePipePoolParallel
 export function benchmark_splice_pipe_pool_parallel(mutable b: &testing::B) {
     b.run_parallel(function(mutable pb: &testing::PB) {
         while pb.next() {
@@ -144,7 +139,6 @@ export function benchmark_splice_pipe_pool_parallel(mutable b: &testing::B) {
     })
 }
 
-//x:linkname benchmark_splice_pipe_native_parallel internal/poll.BenchmarkSplicePipeNativeParallel
 export function benchmark_splice_pipe_native_parallel(mutable b: &testing::B) {
     b.run_parallel(function(mutable pb: &testing::PB) {
         while pb.next() {

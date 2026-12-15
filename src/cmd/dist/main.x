@@ -17,7 +17,7 @@ function usage() {
 }
 
 // commands records the available commands.
-let commands = {
+let commands: {string: () -> unit} = {
     "banner": cmdbanner,
     "bootstrap": cmdbootstrap,
     "clean": cmdclean,

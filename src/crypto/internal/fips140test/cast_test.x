@@ -60,17 +60,17 @@ export function test_all_cas_ts(mutable t: &testing::T) {
     let fips_dir = strings::trim_space(out as string)
     t.logf("FIPS module directory: %s", fips_dir)
     let mutable found_cas_ts: [string] = nil
-    let mutable cast_re = regexp::must_compile("fips140\\.(CAST|PCT)\\(\"([^\"]+)\"")
+    let mutable cast_re = regexp::must_compile("fips140::(cast|pct)\\(\"([^\"]+)\"")
     {
         let err = fs::walk_dir(os::dir_fs(fips_dir), ".", function(path: string, d: fs::DirEntry, mutable err: Error) -> Error {
             if err != nil {
                 return err
             }
-            if d.is_dir() or not strings::has_suffix(path, ".go") {
+            if d.is_dir() or not strings::has_suffix(path, ".x") {
                 return nil
             }
-            let mutable data: [byte] = nil
-            (data, err) = os::read_file(fips_dir + "/" + path)
+            let (data, _re_0_1) = os::read_file(fips_dir + "/" + path)
+            err = _re_0_1
             if err != nil {
                 return err
             }
@@ -98,29 +98,29 @@ export function test_conditionals(mutable t: &testing::T) {
     } else {
         k_mlkem.encapsulation_key().encapsulate()
     }
-    let mutable k_dh: &ecdh::PrivateKey = nil
-    (k_dh, err) = ecdh::generate_key(ecdh::p256(), rand::reader)
+    let (mutable k_dh, _re_1_1) = ecdh::generate_key(ecdh::p256(), rand::reader)
+    err = _re_1_1
     if err != nil {
         t.error(err)
     } else {
         ecdh::ecdh(ecdh::p256(), k_dh, k_dh.public_key())
     }
-    let mutable k_dsa: &ecdsa::PrivateKey = nil
-    (k_dsa, err) = ecdsa::generate_key(ecdsa::p256(), rand::reader)
+    let (k_dsa, _re_2_1) = ecdsa::generate_key(ecdsa::p256(), rand::reader)
+    err = _re_2_1
     if err != nil {
         t.error(err)
     } else {
         ecdsa::sign_deterministic(ecdsa::p256(), sha256::new, k_dsa, ([byte])::with_length(32))
     }
-    let mutable k25519: &ed25519::PrivateKey = nil
-    (k25519, err) = ed25519::generate_key()
+    let (k25519, _re_3_1) = ed25519::generate_key()
+    err = _re_3_1
     if err != nil {
         t.error(err)
     } else {
         ed25519::sign(k25519, ([byte])::with_length(32))
     }
-    let mutable k_rsa: &rsa::PrivateKey = nil
-    (k_rsa, err) = rsa::generate_key(rand::reader, 2048)
+    let (k_rsa, _re_4_1) = rsa::generate_key(rand::reader, 2048)
+    err = _re_4_1
     if err != nil {
         t.error(err)
     } else {
@@ -132,7 +132,7 @@ export function test_conditionals(mutable t: &testing::T) {
 export function test_cast_passes(mutable t: &testing::T) {
     module_status(t)
     cryptotest::must_support_fips140(t)
-    let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=^TestConditionals$", "-test.v")
+    let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=^test_conditionals$", "-test.v")
     cmd.env = cmd.environ().appending("GODEBUG=fips140=debug")
     let (out, err) = cmd.combined_output()
     t.logf("running with GODEBUG=fips140=debug:\n%s", out)
@@ -159,7 +159,7 @@ export function test_cast_failures(mutable t: &testing::T) {
                 t.parallel()
             }
             t.logf("Testing CAST/PCT failure...")
-            let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=^TestConditionals$", "-test.v")
+            let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=^test_conditionals$", "-test.v")
             let godebug = fmt::sprintf("GODEBUG=failfipscast=%s,fips140=on", name)
             cmd.env = cmd.environ().appending(godebug)
             let (out, err) = cmd.combined_output()

@@ -23,13 +23,13 @@ export function test_stack_allocation(mutable t: &testing::T) {
         f: (integer) -> unit,
         elem_size: uintptr,
     }
-    for tc in [TestCase { f: function(n: integer) {
+    for tc in (([TestCase]) { TestCase { f: function(n: integer) {
         generic_use(([integer])::with_length(n))
     }, elem_size: unsafe::sizeof(0 as integer) }, TestCase { f: function(n: integer) {
         generic_use(([&byte])::with_length(n))
     }, elem_size: unsafe::sizeof(nil as &byte) }, TestCase { f: function(n: integer) {
         generic_use(([string])::with_length(n))
-    }, elem_size: unsafe::sizeof("") }] {
+    }, elem_size: unsafe::sizeof("") } }) {
         let max = MAX_STACK_SIZE / (tc.elem_size as integer)
         {
             let n = testing::allocs_per_run(10, function() {

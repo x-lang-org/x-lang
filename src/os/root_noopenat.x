@@ -40,8 +40,8 @@ function open_root_in_root(mutable r: &Root, name: string) -> (&Root, Error) {
             return (nil, &PathError { op: "openat", path: name, err: err })
         }
     }
-    let mutable err: Error = nil
-    (r, err) = new_root(join_path(r.root.name_field, name))
+    let (_re_0_0, err) = new_root(join_path(r.root.name_field, name))
+    r = _re_0_0
     if err != nil {
         return (nil, &PathError { op: "openat", path: name, err: err })
     }
@@ -200,7 +200,7 @@ function root_mkdir(r: &Root, name: string, perm: FileMode) -> Error {
 function root_mkdir_all(r: &Root, name: string, perm: FileMode) -> Error {
     {
         let err = check_path_escapes(r, name)
-        if err == err_path_escapes {
+        if err == err_path_escapes_inner {
             return &PathError { op: "mkdirat", path: name, err: err }
         }
     }
@@ -235,7 +235,7 @@ function root_remove(r: &Root, name: string) -> Error {
     }
     if ends_with_dot(name) {
         if filepathlite::clean(name) == "." {
-            return &PathError { op: "removeat", path: name, err: err_path_escapes }
+            return &PathError { op: "removeat", path: name, err: err_path_escapes_inner }
         }
     }
     {
@@ -281,8 +281,8 @@ function root_readlink(r: &Root, mutable name: string) -> (string, Error) {
             return ("", &PathError { op: "readlinkat", path: name, err: err })
         }
     }
-    let mutable err: Error = nil
-    (name, err) = readlink(join_path(r.root.name_field, name))
+    let (_re_1_0, err) = readlink(join_path(r.root.name_field, name))
+    name = _re_1_0
     if err != nil {
         return ("", &PathError { op: "readlinkat", path: name, err: underlying_error(err) })
     }

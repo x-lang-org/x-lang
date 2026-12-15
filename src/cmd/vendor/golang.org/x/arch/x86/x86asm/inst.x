@@ -820,7 +820,7 @@ function is_segment(p: Prefix) -> boolean {
     return false
 }
 
-let prefix_names = {
+let prefix_names: {Prefix: string} = {
     PREFIX_CS: "CS",
     PREFIX_DS: "DS",
     PREFIX_ES: "ES",

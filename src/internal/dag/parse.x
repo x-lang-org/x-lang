@@ -98,7 +98,7 @@ export function (g: &Graph).edges(from: string) -> [string] {
 // to "a" if b < a (or a > b) in the partial order.
 export function parse(dag: string) -> (&Graph, Error) {
     let mutable g = new_graph()
-    let mutable disallowed: [Rule] = []
+    let mutable disallowed = ([Rule])::with_length(0)
     let (rules, err) = parse_rules(dag)
     if err != nil {
         return (nil, err)
@@ -183,9 +183,7 @@ export function (e: SyntaxError).error() -> string {
 }
 
 // parse_rules parses the rules of a DAG.
-function parse_rules(rules: string) -> ([Rule], Error) {
-    let mutable out: [Rule] = nil
-    let mutable err: Error = nil
+function parse_rules(rules: string) -> (mutable out: [Rule], mutable err: Error) {
     defer function() {
         let e = recover()
         {

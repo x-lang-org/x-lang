@@ -20,24 +20,18 @@ import slices
 import strconv
 import strings
 import testing
-import unsafe as _
 
-//x:linkname asm_line cmd/compile/internal/ssa.asmLine
 // Matches lines in genssa output that are marked "isstmt", and the parenthesized plus-prefixed line number is a submatch
 let mutable asm_line: &regexp::Regexp = regexp::must_compile("^\\s[vb]\\d+\\s+\\d+\\s\\(\\+(\\d+)\\)")
 
-//x:linkname sep_re cmd/compile/internal/ssa.sepRE
 // Matches lines in genssa output that describe an inlined file.
 // Note it expects an unadventurous choice of basename.
 let sep_re = regexp::quote_meta(filepath::SEPARATOR as string)
 
-//x:linkname inline_line cmd/compile/internal/ssa.inlineLine
 let mutable inline_line: &regexp::Regexp = regexp::must_compile("^#\\s.*" + sep_re + "[-\\w]+\\.go:(\\d+)")
 
-//x:linkname test_go_arch_flag cmd/compile/internal/ssa.testGoArchFlag
 let test_go_arch_flag = flag::string_val("arch", "", "run test for specified architecture")
 
-//x:linkname test_go_arch cmd/compile/internal/ssa.testGoArch
 function test_go_arch() -> string {
     if *test_go_arch_flag == "" {
         return runtime::GOARCH
@@ -45,7 +39,6 @@ function test_go_arch() -> string {
     return *test_go_arch_flag
 }
 
-//x:linkname has_register_abi cmd/compile/internal/ssa.hasRegisterABI
 function has_register_abi() -> boolean {
     when test_go_arch() is {
         "amd64" | "arm64" | "loong64" | "ppc64" | "ppc64le" | "riscv" | "s390x" => {
@@ -55,14 +48,12 @@ function has_register_abi() -> boolean {
     return false
 }
 
-//x:linkname unix_only cmd/compile/internal/ssa.unixOnly
 function unix_only(mutable t: &testing::T) {
     if runtime::GOOS != "linux" and runtime::GOOS != "darwin" {
         t.skip("this test depends on creating a file with a wonky name, only works for sure on Linux and Darwin")
     }
 }
 
-//x:linkname test_debug_lines_default cmd/compile/internal/ssa.testDebugLinesDefault
 // test_debug_lines_default removes the first wanted statement on architectures that are not (yet) register ABI.
 function test_debug_lines_default(t: &testing::T, gcflags: string, file: string, func_val: string, mutable want_stmts: [integer], ignore_repeats: boolean) {
     unix_only(t)
@@ -72,12 +63,10 @@ function test_debug_lines_default(t: &testing::T, gcflags: string, file: string,
     test_debug_lines(t, gcflags, file, func_val, want_stmts, ignore_repeats)
 }
 
-//x:linkname test_debug_lines_say_hi cmd/compile/internal/ssa.TestDebugLinesSayHi
 export function test_debug_lines_say_hi(t: &testing::T) {
     test_debug_lines_default(t, "-N -l", "sayhi.go", "sayhi", [8, 9, 10, 11], false)
 }
 
-//x:linkname test_debug_lines_pushback cmd/compile/internal/ssa.TestDebugLinesPushback
 export function test_debug_lines_pushback(mutable t: &testing::T) {
     unix_only(t)
     when test_go_arch() is {
@@ -91,7 +80,6 @@ export function test_debug_lines_pushback(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_debug_lines_convert cmd/compile/internal/ssa.TestDebugLinesConvert
 export function test_debug_lines_convert(mutable t: &testing::T) {
     unix_only(t)
     when test_go_arch() is {
@@ -105,7 +93,6 @@ export function test_debug_lines_convert(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_inline_lines cmd/compile/internal/ssa.TestInlineLines
 export function test_inline_lines(mutable t: &testing::T) {
     if runtime::GOARCH != "amd64" and *test_go_arch_flag == "" {
         t.skip("only runs for amd64 unless -arch explicitly supplied")
@@ -117,12 +104,10 @@ export function test_inline_lines(mutable t: &testing::T) {
     test_inline_stack(t, "inline-dump.go", "f", want)
 }
 
-//x:linkname test_debug_lines_53456 cmd/compile/internal/ssa.TestDebugLines_53456
 export function test_debug_lines_53456(t: &testing::T) {
     test_debug_lines_default(t, "-N -l", "b53456.go", "(*T).Inc", [15, 16, 17, 18], true)
 }
 
-//x:linkname test_debug_lines_74576 cmd/compile/internal/ssa.TestDebugLines_74576
 export function test_debug_lines_74576(mutable t: &testing::T) {
     unix_only(t)
     when test_go_arch() is {
@@ -142,7 +127,6 @@ export function test_debug_lines_74576(mutable t: &testing::T) {
     }
 }
 
-//x:linkname compile_and_dump cmd/compile/internal/ssa.compileAndDump
 function compile_and_dump(mutable t: &testing::T, file: string, func_val: string, more_gc_flags: string) -> [byte] {
     testenv::must_have_go_build(t)
     let (tmpdir, mutable err) = os::mkdir_temp("", "debug_lines_test")
@@ -154,8 +138,8 @@ function compile_and_dump(mutable t: &testing::T, file: string, func_val: string
     } else {
         defer os::remove_all(tmpdir)
     }
-    let mutable source: string = ""
-    (source, err) = filepath::abs(filepath::join("testdata", file))
+    let (source, _re_0_1) = filepath::abs(filepath::join("testdata", file))
+    err = _re_0_1
     if err != nil {
         panic(fmt::sprintf("Could not get abspath of testdata directory and file, %v", err))
     }
@@ -188,15 +172,14 @@ function compile_and_dump(mutable t: &testing::T, file: string, func_val: string
         }
     }
     let dump_file = filepath::join(tmpdir, func_val + "_01__genssa.dump")
-    let mutable dump_bytes: [byte] = nil
-    (dump_bytes, err) = os::read_file(dump_file)
+    let (dump_bytes, _re_1_1) = os::read_file(dump_file)
+    err = _re_1_1
     if err != nil {
         t.fatalf("Could not read dump file %s, err=%v", dump_file, err)
     }
     return dump_bytes
 }
 
-//x:linkname sort_inline_stacks cmd/compile/internal/ssa.sortInlineStacks
 function sort_inline_stacks(x: [[integer]]) {
     slices::sort_func(x, function(a: [integer], b: [integer]) -> integer {
         if a.length() != b.length() {
@@ -211,7 +194,6 @@ function sort_inline_stacks(x: [[integer]]) {
     })
 }
 
-//x:linkname test_inline_stack cmd/compile/internal/ssa.testInlineStack
 // test_inline_stack ensures that inlining is described properly in the comments in the dump file
 function test_inline_stack(mutable t: &testing::T, file: string, func_val: string, want_stacks: [[integer]]) {
     let dump_bytes = compile_and_dump(t, file, func_val, "-N")
@@ -248,7 +230,6 @@ function test_inline_stack(mutable t: &testing::T, file: string, func_val: strin
     }
 }
 
-//x:linkname test_debug_lines cmd/compile/internal/ssa.testDebugLines
 // test_debug_lines compiles testdata/<file> with flags -N -l and -d=ssa/genssa/dump=<function>
 // then verifies that the statement-marked lines in that file are the same as those in wantStmts
 // These files must all be short because this is super-fragile.

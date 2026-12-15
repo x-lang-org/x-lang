@@ -72,8 +72,8 @@ function (mutable p: &Protocols).set_http3(ok: boolean) {
     p.set_bit(PROTO_HTTP3, ok)
 }
 
-//x:linkname protocol_set_http3 golang.org/x/net/internal/http3_test.protocolSetHTTP3
-function protocol_set_http3(mutable p: &Protocols) {
+//x:linkname protocol_set_http3_inner golang.org/x/net/internal/http3_test.protocolSetHTTP3
+function protocol_set_http3_inner(mutable p: &Protocols) {
     p.set_http3(true)
 }
 

@@ -73,8 +73,8 @@ function (ka: RsaKeyAgreement).generate_client_key_exchange(mutable config: &Con
     if not ok {
         return (nil, nil, errors::new("tls: server certificate contains incorrect key type for selected ciphersuite"))
     }
-    let mutable encrypted: [byte] = nil
-    (encrypted, err) = rsa::encrypt_pkcs1v15(config.rand_inner(), rsa_key, pre_master_secret)
+    let (encrypted, _re_0_1) = rsa::encrypt_pkcs1v15(config.rand_inner(), rsa_key, pre_master_secret)
+    err = _re_0_1
     if err != nil {
         return (nil, nil, err)
     }
@@ -233,8 +233,8 @@ function (mutable ka: &EcdheKeyAgreement).process_client_key_exchange(config: &C
     if err != nil {
         return (nil, err_client_key_exchange)
     }
-    let mutable pre_master_secret: [byte] = nil
-    (pre_master_secret, err) = ka.key.ecdh(peer_key)
+    let (pre_master_secret, _re_1_1) = ka.key.ecdh(peer_key)
+    err = _re_1_1
     if err != nil {
         return (nil, err_client_key_exchange)
     }
@@ -290,8 +290,8 @@ function (mutable ka: &EcdheKeyAgreement).process_server_key_exchange(mutable co
         return err
     }
     ka.key = key
-    let mutable peer_key: &ecdh::PublicKey = nil
-    (peer_key, err) = key.curve().new_public_key(public_key)
+    let (peer_key, _re_2_1) = key.curve().new_public_key(public_key)
+    err = _re_2_1
     if err != nil {
         return err_server_key_exchange
     }

@@ -17,7 +17,7 @@ let mutable sw: socktest::Switch
 export function test_main(mutable m: &testing::M) {
     install_test_hooks()
     let st = m.run()
-    for s in sw.sockets().keys() {
+    for (s, _) in sw.sockets() {
         close_func(s)
     }
     uninstall_test_hooks()
@@ -33,7 +33,7 @@ export function test_switch(t: &testing::T) {
         while i < N {
             concurrently { function() {
                 defer wg.done()
-                for family in [syscall::AF_INET, syscall::AF_INET6] {
+                for family in (([integer]) { syscall::AF_INET, syscall::AF_INET6 }) {
                     socket_func(family, syscall::SOCK_STREAM, syscall::IPPROTO_TCP)
                 }
             }() }
@@ -44,11 +44,11 @@ export function test_switch(t: &testing::T) {
 }
 
 export function test_socket(t: &testing::T) {
-    for f in [function(st: &socktest::Status) -> (socktest::AfterFilter, Error) {
+    for f in (([socktest::Filter]) { function(st: &socktest::Status) -> (socktest::AfterFilter, Error) {
         return (nil, nil)
-    }, nil] {
+    }, nil }) {
         sw.set(socktest::FILTER_SOCKET, f)
-        for family in [syscall::AF_INET, syscall::AF_INET6] {
+        for family in (([integer]) { syscall::AF_INET, syscall::AF_INET6 }) {
             socket_func(family, syscall::SOCK_STREAM, syscall::IPPROTO_TCP)
         }
     }

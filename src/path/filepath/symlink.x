@@ -79,8 +79,8 @@ function walk_symlinks(mutable path: string) -> (string, Error) {
             if links_walked > 255 {
                 return ("", errors::new("EvalSymlinks: too many links"))
             }
-            let mutable link: string = ""
-            (link, err) = os::readlink(dest)
+            let (link, _re_0_1) = os::readlink(dest)
+            err = _re_0_1
             if err != nil {
                 return ("", err)
             }

@@ -114,7 +114,7 @@ export struct GoroutineExecStats {
 }
 
 export function (s: GoroutineExecStats).non_overlapping_stats() -> {string: time::Duration} {
-    let mutable stats = {
+    let mutable stats: {string: time::Duration} = {
         "Execution time": s.exec_time,
         "Sched wait time": s.sched_wait_time,
         "Syscall execution time": s.syscall_time,

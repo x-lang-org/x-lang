@@ -86,7 +86,7 @@ export function build_init(ld: &modload::Loader) {
     if cfg::build_p <= 0 {
         base::fatalf("go: -p must be a positive integer: %v\n", cfg::build_p)
     }
-    for key in ["CC", "CXX", "FC"] {
+    for key in ([string]) { "CC", "CXX", "FC" } {
         let value = cfg::getenv(key)
         let (args, err) = quoted::split(value)
         if err != nil {
@@ -317,10 +317,10 @@ function build_mode_init() {
     }
     if codegen_arg != "" {
         if gccgo {
-            forced_gccgoflags = [codegen_arg].extend(forced_gccgoflags)
+            forced_gccgoflags = ([string]) { codegen_arg }.extend(forced_gccgoflags)
         } else {
-            forced_asmflags = [codegen_arg].extend(forced_asmflags)
-            forced_gcflags = [codegen_arg].extend(forced_gcflags)
+            forced_asmflags = ([string]) { codegen_arg }.extend(forced_asmflags)
+            forced_gcflags = ([string]) { codegen_arg }.extend(forced_gcflags)
         }
         if cfg::build_buildmode != "default" or cfg::build_linkshared {
             if cfg::build_context.install_suffix != "" {

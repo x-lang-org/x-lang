@@ -1668,7 +1668,7 @@ function ssa_gen_value(mutable s: &ssagen::State, mutable v: &ssa::Value) {
     }
 }
 
-let cond_bits = {
+let cond_bits: {ssa::Op: arm64::SpecialOperand} = {
     ssa::OP_ARM64_EQUAL: arm64::SPOP_EQ,
     ssa::OP_ARM64_NOT_EQUAL: arm64::SPOP_NE,
     ssa::OP_ARM64_LESS_THAN: arm64::SPOP_LT,
@@ -1691,7 +1691,7 @@ let cond_bits = {
     ssa::OP_ARM64_GREATER_EQUAL_NOOV: arm64::SPOP_PL,
 }
 
-let block_jump = {
+let block_jump: {ssa::BlockKind: struct { asm: obj::As, invasm: obj::As }} = {
     ssa::BLOCK_ARM64_EQ: struct { asm: obj::As, invasm: obj::As } { asm: arm64::ABEQ, invasm: arm64::ABNE },
     ssa::BLOCK_ARM64_NE: struct { asm: obj::As, invasm: obj::As } { asm: arm64::ABNE, invasm: arm64::ABEQ },
     ssa::BLOCK_ARM64_LT: struct { asm: obj::As, invasm: obj::As } { asm: arm64::ABLT, invasm: arm64::ABGE },

@@ -275,7 +275,7 @@ function arch_remainder(x: float, y: float) -> float {
     panic("not implemented")
 }
 
-//x:linkname has_vx math.hasVX
-// has_vx reports whether the machine has the z/Architecture
+//x:linkname has_vx_inner math.hasVX
+// has_vx_inner reports whether the machine has the z/Architecture
 // vector facility installed and enabled.
-let has_vx = cpu::s390_x.has_vx
+let has_vx_inner = cpu::s390_x.has_vx

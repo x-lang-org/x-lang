@@ -10,9 +10,8 @@ import runtime
 import sync
 import testing
 import time as .
-import unsafe as _
+import time as time_pkg
 
-//x:linkname test_ticker time.TestTicker
 export function test_ticker(mutable t: &testing::T) {
     t.parallel()
     let mutable base_count = 10
@@ -27,7 +26,7 @@ export function test_ticker(mutable t: &testing::T) {
             t.log(e)
         }
     }
-    for test in [struct { count: integer, delta: time::Duration } { count: base_count, delta: base_delta }, struct { count: integer, delta: time::Duration } { count: 8, delta: 1 * SECOND }] {
+    for test in (([struct { count: integer, delta: Duration }]) { struct { count: integer, delta: time_pkg::Duration } { count: base_count, delta: base_delta }, struct { count: integer, delta: time_pkg::Duration } { count: 8, delta: 1 * SECOND } }) {
         let count = test.count
         let delta = test.delta
         let mutable ticker = new_ticker(delta)
@@ -70,7 +69,6 @@ export function test_ticker(mutable t: &testing::T) {
     log_errs()
 }
 
-//x:linkname test_ticker_stop_with_direct_initialization time.TestTickerStopWithDirectInitialization
 // Issue 21874
 export function test_ticker_stop_with_direct_initialization(t: &testing::T) {
     let c = Channel<Time>::new()
@@ -78,7 +76,6 @@ export function test_ticker_stop_with_direct_initialization(t: &testing::T) {
     tk.stop()
 }
 
-//x:linkname test_teardown time.TestTeardown
 // Test that a bug tearing down a ticker has been fixed. This routine should not deadlock.
 export function test_teardown(mutable t: &testing::T) {
     t.parallel()
@@ -93,7 +90,6 @@ export function test_teardown(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_tick time.TestTick
 // Test the Tick convenience wrapper.
 export function test_tick(mutable t: &testing::T) {
     {
@@ -104,7 +100,6 @@ export function test_tick(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_new_ticker_lt_zero_duration time.TestNewTickerLtZeroDuration
 // Test that NewTicker panics when given a duration less than zero.
 export function test_new_ticker_lt_zero_duration(mutable t: &testing::T) {
     defer function() {
@@ -118,7 +113,6 @@ export function test_new_ticker_lt_zero_duration(mutable t: &testing::T) {
     new_ticker(-1)
 }
 
-//x:linkname test_ticker_reset_lt_zero_duration time.TestTickerResetLtZeroDuration
 // Test that Ticker.Reset panics when given a duration less than zero.
 export function test_ticker_reset_lt_zero_duration(mutable t: &testing::T) {
     defer function() {
@@ -133,7 +127,6 @@ export function test_ticker_reset_lt_zero_duration(mutable t: &testing::T) {
     tk.reset(0)
 }
 
-//x:linkname test_long_adjust_timers time.TestLongAdjustTimers
 export function test_long_adjust_timers(mutable t: &testing::T) {
     if runtime::GOOS == "android" or runtime::GOOS == "ios" or runtime::GOOS == "plan9" {
         t.skipf("skipping on %s - too slow", runtime::GOOS)
@@ -215,7 +208,6 @@ export function test_long_adjust_timers(mutable t: &testing::T) {
     }
 }
 
-//x:linkname benchmark_ticker time.BenchmarkTicker
 export function benchmark_ticker(b: &testing::B) {
     benchmark(b, function(mutable pb: &testing::PB) {
         let mutable ticker = new_ticker(NANOSECOND)
@@ -226,7 +218,6 @@ export function benchmark_ticker(b: &testing::B) {
     })
 }
 
-//x:linkname benchmark_ticker_reset time.BenchmarkTickerReset
 export function benchmark_ticker_reset(b: &testing::B) {
     benchmark(b, function(mutable pb: &testing::PB) {
         let mutable ticker = new_ticker(NANOSECOND)
@@ -237,7 +228,6 @@ export function benchmark_ticker_reset(b: &testing::B) {
     })
 }
 
-//x:linkname benchmark_ticker_reset_naive time.BenchmarkTickerResetNaive
 export function benchmark_ticker_reset_naive(b: &testing::B) {
     benchmark(b, function(mutable pb: &testing::PB) {
         let mutable ticker = new_ticker(NANOSECOND)
@@ -249,7 +239,6 @@ export function benchmark_ticker_reset_naive(b: &testing::B) {
     })
 }
 
-//x:linkname test_timer_gc time.TestTimerGC
 export function test_timer_gc(t: &testing::T) {
     let run = function(mutable t: &testing::T, what: string, f: () -> unit) {
         t.helper()
@@ -273,14 +262,14 @@ export function test_timer_gc(t: &testing::T) {
             runtime::gc()
             runtime::gc()
             runtime::read_mem_stats(&stats)
-            let after = (stats.mallocs - stats.frees) as int64
-            let mutable inuse = after - before
+            let after_1 = (stats.mallocs - stats.frees) as int64
+            let mutable inuse = after_1 - before
             if inuse >= N {
                 t.errorf("%s did not get GC'ed: %d allocations", what, inuse)
                 sleep(1 * SECOND)
                 runtime::read_mem_stats(&stats)
-                let after = (stats.mallocs - stats.frees) as int64
-                inuse = after - before
+                let after_1 = (stats.mallocs - stats.frees) as int64
+                inuse = after_1 - before
                 t.errorf("after a sleep: %d allocations", inuse)
             }
         })
@@ -305,7 +294,6 @@ export function test_timer_gc(t: &testing::T) {
     })
 }
 
-//x:linkname test_chan time.TestChan
 export function test_chan(mutable t: &testing::T) {
     t.run("Timer", function(t: &testing::T) {
         let tim = new_timer(10000 * SECOND)
@@ -343,7 +331,6 @@ export function (mutable t: &TickerTimer).reset(d: Duration) -> boolean {
     return pending
 }
 
-//x:linkname test_timer_chan time.testTimerChan
 function test_timer_chan(mutable t: &testing::T, tim: Timer_local, c_1: Channel<Time>) {
     let (_, is_timer) = try_as<&Timer>(tim)
     let is_ticker = not is_timer
@@ -545,14 +532,12 @@ function test_timer_chan(mutable t: &testing::T, tim: Timer_local, c_1: Channel<
     no_tick()
 }
 
-//x:linkname test_manual_ticker time.TestManualTicker
 export function test_manual_ticker(t: &testing::T) {
     let c = Channel<Time>::new()
     let mutable tick = &Ticker { c: c }
     tick.stop()
 }
 
-//x:linkname test_after_times time.TestAfterTimes
 export function test_after_times(mutable t: &testing::T) {
     t.parallel()
     for _ in 0..<10 {
@@ -568,7 +553,6 @@ export function test_after_times(mutable t: &testing::T) {
     t.errorf("not working")
 }
 
-//x:linkname test_tick_times time.TestTickTimes
 export function test_tick_times(mutable t: &testing::T) {
     t.parallel()
     for _ in 0..<10 {

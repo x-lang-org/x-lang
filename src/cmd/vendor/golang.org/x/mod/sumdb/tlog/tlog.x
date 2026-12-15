@@ -215,8 +215,8 @@ export function tree_hash(n: int64, r: HashReader) -> (Hash, Error) {
     if hashes.length() != indexes.length() {
         return (Hash::zero(), fmt::errorf("tlog: ReadHashes(%d indexes) = %d hashes", indexes.length(), hashes.length()))
     }
-    let mutable hash: Hash = Hash::zero()
-    (hash, hashes) = sub_tree_hash(0, n, hashes)
+    let (hash, _re_0_1) = sub_tree_hash(0, n, hashes)
+    hashes = _re_0_1
     if hashes.length() != 0 {
         panic("tlog: bad index math in TreeHash")
     }
@@ -278,7 +278,7 @@ export function prove_record(t: int64, n: int64, r: HashReader) -> (RecordProof,
     }
     let indexes = leaf_proof_index(0, t, n, nil)
     if indexes.length() == 0 {
-        return ([], nil)
+        return (RecordProof::with_length(0), nil)
     }
     let (mutable hashes, err) = r.read_hashes(indexes)
     if err != nil {
@@ -287,8 +287,8 @@ export function prove_record(t: int64, n: int64, r: HashReader) -> (RecordProof,
     if hashes.length() != indexes.length() {
         return (nil, fmt::errorf("tlog: ReadHashes(%d indexes) = %d hashes", indexes.length(), hashes.length()))
     }
-    let mutable p: RecordProof = nil
-    (p, hashes) = leaf_proof(0, t, n, hashes)
+    let (p, _re_1_1) = leaf_proof(0, t, n, hashes)
+    hashes = _re_1_1
     if hashes.length() != 0 {
         panic("tlog: bad index math in ProveRecord")
     }
@@ -327,7 +327,7 @@ function leaf_proof(lo: int64, hi: int64, n: int64, mutable hashes: [Hash]) -> (
         panic("tlog: bad math in leafProof")
     }
     if lo + 1 == hi {
-        return ([], hashes)
+        return (RecordProof::with_length(0), hashes)
     }
     let mutable p: RecordProof = nil
     let mutable th: Hash = Hash::zero()
@@ -407,7 +407,7 @@ export function prove_tree(t: int64, n: int64, h: HashReader) -> (TreeProof, Err
     }
     let indexes = tree_proof_index(0, t, n, nil)
     if indexes.length() == 0 {
-        return ([], nil)
+        return (TreeProof::with_length(0), nil)
     }
     let (mutable hashes, err) = h.read_hashes(indexes)
     if err != nil {
@@ -416,8 +416,8 @@ export function prove_tree(t: int64, n: int64, h: HashReader) -> (TreeProof, Err
     if hashes.length() != indexes.length() {
         return (nil, fmt::errorf("tlog: ReadHashes(%d indexes) = %d hashes", indexes.length(), hashes.length()))
     }
-    let mutable p: TreeProof = nil
-    (p, hashes) = tree_proof(0, t, n, hashes)
+    let (p, _re_2_1) = tree_proof(0, t, n, hashes)
+    hashes = _re_2_1
     if hashes.length() != 0 {
         panic("tlog: bad index math in ProveTree")
     }
@@ -459,10 +459,10 @@ function tree_proof(lo: int64, hi: int64, n: int64, mutable hashes: [Hash]) -> (
     }
     if n == hi {
         if lo == 0 {
-            return ([], hashes)
+            return (TreeProof::with_length(0), hashes)
         }
         let (th, hashes) = sub_tree_hash(lo, hi, hashes)
-        return ([th], hashes)
+        return (TreeProof { th }, hashes)
     }
     let mutable p: TreeProof = nil
     let mutable th: Hash = Hash::zero()

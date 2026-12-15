@@ -71,8 +71,8 @@ export function syscall6(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a
     return (r1, r2, err)
 }
 
-//x:linkname raw_syscall_no_error syscall.rawSyscallNoError
-extern function raw_syscall_no_error(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, uintptr)
+//x:linkname raw_syscall_no_error_inner syscall.rawSyscallNoError
+extern function raw_syscall_no_error_inner(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, uintptr)
 
 //x:linkname raw_vfork_syscall syscall.rawVforkSyscall
 extern function raw_vfork_syscall(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, Errno)
@@ -315,8 +315,8 @@ export const IMPLEMENTS_GETWD = true
 export function getwd() -> (string, Error) {
     let mutable err: Error = nil
     let buf: [byte; PATH_MAX] = ([byte; 4096])::zero()
-    let mutable n: integer = 0
-    (n, err) = getcwd(buf[0..])
+    let (n, _re_0_1) = getcwd(buf[0..])
+    err = _re_0_1
     if err != nil {
         return ("", err)
     }
@@ -333,8 +333,8 @@ export function getwd() -> (string, Error) {
 export function getgroups() -> ([integer], Error) {
     let mutable gids: [integer] = nil
     let mutable err: Error = nil
-    let mutable n: integer = 0
-    (n, err) = getgroups_inner(0, nil)
+    let (mutable n, _re_1_1) = getgroups_inner(0, nil)
+    err = _re_1_1
     if err != nil {
         return (nil, err)
     }
@@ -1005,8 +1005,8 @@ export function mount(source: string, target: string, fstype: string, flags: uin
     if data == "" {
         return mount_inner(source, target, fstype, flags, nil)
     }
-    let mutable datap: &byte = nil
-    (datap, err) = byte_ptr_from_string(data)
+    let (datap, _re_2_1) = byte_ptr_from_string(data)
+    err = _re_2_1
     if err != nil {
         return err
     }
@@ -1048,8 +1048,9 @@ export function all_threads_syscall(trap: uintptr, a1: uintptr, a2: uintptr, a3:
     if cgo_libc_setegid != nil {
         return (MINUS1, MINUS1, ENOTSUP)
     }
-    let mutable errno: uintptr = 0
-    (r1, r2, errno) = runtime_do_all_threads_syscall(trap, a1, a2, a3, 0, 0, 0)
+    let (_re_3_0, _re_4_1, errno) = runtime_do_all_threads_syscall(trap, a1, a2, a3, 0, 0, 0)
+    r1 = _re_3_0
+    r2 = _re_4_1
     return (r1, r2, errno as Errno)
 }
 
@@ -1063,8 +1064,9 @@ export function all_threads_syscall6(trap: uintptr, a1: uintptr, a2: uintptr, a3
     if cgo_libc_setegid != nil {
         return (MINUS1, MINUS1, ENOTSUP)
     }
-    let mutable errno: uintptr = 0
-    (r1, r2, errno) = runtime_do_all_threads_syscall(trap, a1, a2, a3, a4, a5, a6)
+    let (_re_5_0, _re_6_1, errno) = runtime_do_all_threads_syscall(trap, a1, a2, a3, a4, a5, a6)
+    r1 = _re_5_0
+    r2 = _re_6_1
     return (r1, r2, errno as Errno)
 }
 
@@ -1282,16 +1284,16 @@ function setrlimit_inner(resource: integer, rlim: &Rlimit) -> Error {
     return prlimit1(0, resource, rlim, nil)
 }
 
-// prlimit changes a resource limit. We use a single definition so that
+// prlimit_inner changes a resource limit. We use a single definition so that
 // we can tell StartProcess to not restore the original NOFILE limit.
 // golang.org/x/sys linknames prlimit.
 // Do not remove or change the type signature.
-//x:linkname prlimit syscall.prlimit
-function prlimit(pid: integer, resource: integer, newlimit: &Rlimit, old: &Rlimit) -> Error {
+//x:linkname prlimit_inner syscall.prlimit
+function prlimit_inner(pid: integer, resource: integer, newlimit: &Rlimit, old: &Rlimit) -> Error {
     let mutable err: Error = nil
     err = prlimit1(pid, resource, newlimit, old)
     if err == nil and newlimit != nil and resource == RLIMIT_NOFILE and (pid == 0 or pid == getpid()) {
-        orig_rlimit_nofile.store(nil)
+        orig_rlimit_nofile_inner.store(nil)
     }
     return err
 }

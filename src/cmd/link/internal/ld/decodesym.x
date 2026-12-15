@@ -129,6 +129,15 @@ function decodetype_name_embedded(mutable ldr: &loader::Loader, sym_idx: loader:
     return data[0] & (1 << 3) != 0
 }
 
+function decodetype_name_exported(mutable ldr: &loader::Loader, sym_idx: loader::Sym, relocs: &loader::Relocs, off: integer) -> boolean {
+    let r = decode_reloc_sym(ldr, sym_idx, relocs, off as int32)
+    if r == 0 {
+        return false
+    }
+    let data = ldr.data(r)
+    return data[0] & (1 << 0) != 0
+}
+
 function decodetype_func_in_type(mutable ldr: &loader::Loader, arch: &sys::Arch, sym_idx: loader::Sym, relocs: &loader::Relocs, i: integer) -> loader::Sym {
     let mutable uadd = abi::r_type_size(abi::FUNC, arch.ptr_size)
     if decodetype_has_uncommon(arch, ldr.data(sym_idx)) {

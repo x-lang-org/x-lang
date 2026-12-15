@@ -29,10 +29,11 @@ function netpollclose(fd: uintptr) -> int32 {
 function netpollarm(pd: &PollDesc, mode: integer) {
 }
 
-//x:linkname netpoll_break runtime.netpollBreak
-function netpoll_break() {
+//x:linkname netpoll_break_inner runtime.netpollBreak
+function netpoll_break_inner() {
 }
 
-function netpoll(delay: int64) -> (GList, int32) {
+//x:linkname netpoll_inner runtime.netpoll
+function netpoll_inner(delay: int64) -> (GList, int32) {
     return (GList {}, 0)
 }

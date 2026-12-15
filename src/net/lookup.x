@@ -20,13 +20,13 @@ import time
 // protocol numbers.
 // See https://www.iana.org/assignments/protocol-numbers
 // On Unix, this map is augmented by readProtocols via lookupProtocol.
-let mutable protocols = { "icmp": 1, "igmp": 2, "tcp": 6, "udp": 17, "ipv6-icmp": 58 }
+let mutable protocols: {string: integer} = { "icmp": 1, "igmp": 2, "tcp": 6, "udp": 17, "ipv6-icmp": 58 }
 
 // services contains minimal mappings between services names and port
 // numbers for platforms that don't have a complete list of port numbers.
 // See https://www.iana.org/assignments/service-names-port-numbers
 // On Unix, this map is augmented by readServices via goLookupPort.
-let mutable services = { "udp": { "domain": 53 }, "tcp": {
+let mutable services: {string: {string: integer}} = { "udp": { "domain": 53 }, "tcp": {
     "ftp": 21,
     "ftps": 990,
     "gopher": 70,
@@ -392,8 +392,8 @@ export function lookup_port(network: string, service: string) -> (integer, Error
 export function (mutable r: &Resolver).lookup_port(ctx: context::Context, mutable network: string, service: string) -> (integer, Error) {
     let mutable port: integer = 0
     let mutable err: Error = nil
-    let mutable needs_lookup: boolean = false
-    (port, needs_lookup) = parse_port(service)
+    let (_re_0_0, needs_lookup) = parse_port(service)
+    port = _re_0_0
     if needs_lookup {
         when network is {
             "tcp" | "tcp4" | "tcp6" | "udp" | "udp4" | "udp6" | "ip" => {
@@ -682,9 +682,8 @@ function (mutable r: &Resolver).go_lookup_srv(ctx: context::Context, service: st
     } else {
         target = "_" + service + "._" + proto + "." + name
     }
-    let mutable p = dnsmessage::Parser {}
-    let mutable server: string = ""
-    (p, server, err) = r.lookup(ctx, target, dnsmessage::TYPE_SRV, nil)
+    let (mutable p, server, _re_1_2) = r.lookup(ctx, target, dnsmessage::TYPE_SRV, nil)
+    err = _re_1_2
     if err != nil {
         return ("", nil, err)
     }
@@ -709,8 +708,8 @@ function (mutable r: &Resolver).go_lookup_srv(ctx: context::Context, service: st
         if cname.length == 0 and h.name.length != 0 {
             cname = h.name
         }
-        let mutable srv = dnsmessage::SRVResource {}
-        (srv, err) = p.srv_resource()
+        let (srv, _re_2_1) = p.srv_resource()
+        err = _re_2_1
         if err != nil {
             return ("", nil, &DNSError { err: "cannot unmarshal DNS message", name: name, server: server })
         }
@@ -744,8 +743,8 @@ function (mutable r: &Resolver).go_lookup_mx(ctx: context::Context, name: string
             }
             continue
         }
-        let mutable mx = dnsmessage::MXResource {}
-        (mx, err) = p.mx_resource()
+        let (mx, _re_3_1) = p.mx_resource()
+        err = _re_3_1
         if err != nil {
             return (nil, &DNSError { err: "cannot unmarshal DNS message", name: name, server: server })
         }
@@ -779,8 +778,8 @@ function (mutable r: &Resolver).go_lookup_ns(ctx: context::Context, name: string
             }
             continue
         }
-        let mutable ns = dnsmessage::NSResource {}
-        (ns, err) = p.ns_resource()
+        let (ns, _re_4_1) = p.ns_resource()
+        err = _re_4_1
         if err != nil {
             return (nil, &DNSError { err: "cannot unmarshal DNS message", name: name, server: server })
         }
@@ -813,8 +812,8 @@ function (mutable r: &Resolver).go_lookup_txt(ctx: context::Context, name: strin
             }
             continue
         }
-        let mutable txt = dnsmessage::TXTResource {}
-        (txt, err) = p.txt_resource()
+        let (txt, _re_5_1) = p.txt_resource()
+        err = _re_5_1
         if err != nil {
             return (nil, &DNSError { err: "cannot unmarshal DNS message", name: name, server: server })
         }

@@ -217,7 +217,7 @@ function (mutable s: &ExprSwitch).search(mutable cc: [ExprClause], out: &ir::Nod
     }, function(i: integer, mutable nif: &ir::IfStmt) {
         let mutable c = &cc[i]
         nif.cond = c.test(s.exprname)
-        nif.body = [c.jmp]
+        nif.body = ([ir::Node]) { c.jmp }
     })
 }
 
@@ -605,7 +605,7 @@ function walk_switch_type(mutable sw: &ir::SwitchStmt) {
     if nil_goto == nil {
         nil_goto = default_goto
     }
-    if_nil.body = [nil_goto]
+    if_nil.body = ([ir::Node]) { nil_goto }
     let mutable concrete_cases: [OneCase] = nil
     let mutable interface_cases: [OneCase] = nil
     let flush = function() {
@@ -614,7 +614,7 @@ function walk_switch_type(mutable sw: &ir::SwitchStmt) {
             for c in concrete_cases {
                 let as = ir::new_assign_list_stmt(c.pos, ir::OAS2, [ir::blank_node, s.ok_name], [ir::new_type_assert_expr(c.pos, s.src_name, c.typ.type())])
                 let nif = ir::new_if_stmt(c.pos, s.ok_name, [c.jmp], nil)
-                clauses = clauses.appending(TypeClause { hash: types::type_hash(c.typ.type()), body: [typecheck::stmt(as), typecheck::stmt(nif)] })
+                clauses = clauses.appending(TypeClause { hash: types::type_hash(c.typ.type()), body: ([ir::Node]) { typecheck::stmt(as), typecheck::stmt(nif) } })
             }
             s.flush(clauses, &sw.compiled)
             concrete_cases = concrete_cases[..<0]
@@ -647,7 +647,7 @@ function walk_switch_type(mutable sw: &ir::SwitchStmt) {
             sw.compiled.append(isw)
             let mutable new_cases: [&ir::CaseClause] = nil
             for (i, c) in interface_cases {
-                new_cases = new_cases.appending(&ir::CaseClause { list: [ir::new_int(base::pos, i as int64)], body: [c.jmp] })
+                new_cases = new_cases.appending(&ir::CaseClause { list: ([ir::Node]) { ir::new_int(base::pos, i as int64) }, body: ([ir::Node]) { c.jmp } })
             }
             let sw2 = ir::new_switch_stmt(base::pos, case_var, new_cases)
             sw.compiled.append(typecheck::stmt(sw2))
@@ -667,11 +667,11 @@ function walk_switch_type(mutable sw: &ir::SwitchStmt) {
             dot.set_type(c.typ.type())
             dot.set_typecheck(1)
             let mutable as = ir::new_assign_list_stmt(c.pos, ir::OAS2, nil, nil)
-            as.lhs = [ir::blank_node, s.ok_name]
+            as.lhs = ([ir::Node]) { ir::blank_node, s.ok_name }
             if c.val != nil {
                 as.lhs[0] = c.val
             }
-            as.rhs = [dot]
+            as.rhs = ([ir::Node]) { dot }
             typecheck::stmt(as)
             let nif = ir::new_if_stmt(c.pos, s.ok_name, [c.jmp], nil)
             sw.compiled.append(as, nif)

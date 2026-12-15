@@ -229,8 +229,8 @@ function parse_test_data(r: io::Reader) -> ([[byte]], Error) {
             return (nil, errors::new("invalid test data"))
         }
         line = after
-        let mutable before: string = ""
-        (before, _, ok) = strings::cut(line, "|")
+        let (before, _, _re_0_2) = strings::cut(line, "|")
+        ok = _re_0_2
         if not ok {
             return (nil, errors::new("invalid test data"))
         }
@@ -515,8 +515,8 @@ function test_handshake(mutable t: &testing::T, client_config: &Config, server_c
             return
         }
         client_state = cli.connection_state()
-        let mutable buf: [byte] = nil
-        (buf, err) = io::read_all(cli)
+        let (buf, _re_1_1) = io::read_all(cli)
+        err = _re_1_1
         if err != nil {
             if server_config.client_auth != NO_CLIENT_CERT and client_state.version == VERSION_TLS13 {
                 err_chan.send(fmt::errorf("client (from Read): %v", err))
@@ -588,8 +588,8 @@ export function test_server_hello_trailing_message(mutable t: &testing::T) {
                 test_fatal(t, err)
             }
         }
-        let mutable record: [byte] = nil
-        (record, err) = concat_handshake_messages(hs.hello, &EncryptedExtensionsMsg { alpn_protocol: "h2" })
+        let (record, _re_2_1) = concat_handshake_messages(hs.hello, &EncryptedExtensionsMsg { alpn_protocol: "h2" })
+        err = _re_2_1
         if err != nil {
             test_fatal(t, err)
         }
@@ -621,8 +621,8 @@ export function test_client_hello_trailing_message(mutable t: &testing::T) {
         if err != nil {
             test_fatal(t, err)
         }
-        let mutable record: [byte] = nil
-        (record, err) = concat_handshake_messages(hello, &CertificateMsgTLS13 {})
+        let (record, _re_3_1) = concat_handshake_messages(hello, &CertificateMsgTLS13 {})
+        err = _re_3_1
         if err != nil {
             test_fatal(t, err)
         }
@@ -655,8 +655,8 @@ export function test_double_client_hello_hrr(mutable t: &testing::T) {
             test_fatal(t, err)
         }
         hello.key_shares = nil
-        let mutable record: [byte] = nil
-        (record, err) = concat_handshake_messages(hello, hello)
+        let (record, _re_4_1) = concat_handshake_messages(hello, hello)
+        err = _re_4_1
         if err != nil {
             test_fatal(t, err)
         }
@@ -704,7 +704,7 @@ function concat_handshake_messages(msgs: [HandshakeMessage]...) -> ([byte], Erro
 }
 
 export function test_multiple_key_update(mutable t: &testing::T) {
-    for request_update in [true, false] {
+    for request_update in (([boolean]) { true, false }) {
         t.run(fmt::sprintf("requestUpdate=%t", request_update), function(mutable t: &testing::T) {
             let (c, s) = local_pipe(t)
             let mutable client_config = test_config_client.clone()

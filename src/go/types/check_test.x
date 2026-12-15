@@ -51,6 +51,7 @@ import strconv
 import strings
 import testing
 import go.types as .
+import go.types as types_pkg
 
 let halt_on_error = flag::bool_val("halt", false, "halt on error")
 
@@ -150,7 +151,7 @@ function test_files_inner(mutable t: &testing::T, filenames: [string], srcs: [[b
             t.error(err)
         }
     }
-    let mutable conf: Config = types::Config {}
+    let mutable conf: Config = types_pkg::Config {}
     *bool_field_addr(&conf, "_Trace") = manual and testing::verbose()
     conf.importer = default_importer(fset)
     conf.error = function(err: Error) {

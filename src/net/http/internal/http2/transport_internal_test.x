@@ -43,8 +43,8 @@ export function test_gzip_reader_double_read_crash(mutable t: &testing::T) {
     if n != 0 or not strings::contains(fmt::sprint(err1), "invalid header") {
         t.fatalf("Read = %v, %v; want 0, invalid header", n, err1)
     }
-    let mutable err2: Error = nil
-    (n, err2) = gz.read(buf[..])
+    let (_re_0_0, err2) = gz.read(buf[..])
+    n = _re_0_0
     if n != 0 or err2 != err1 {
         t.fatalf("second Read = %v, %v; want 0, %v", n, err2, err1)
     }
@@ -102,7 +102,7 @@ export function test_authority_addr(mutable t: &testing::T) {
 export function test_transport_uses_get_body_when_present(mutable t: &testing::T) {
     let mutable calls = 0
     let some_body = function() -> io::ReadCloser {
-        return Anon_transport_internal_test_0 { read_closer: io::nop_closer(bytes::new_reader(nil)) }
+        return Anon_transport_internal_test_1 { read_closer: io::nop_closer(bytes::new_reader(nil)) }
     }
     let req = &ClientRequest { body: some_body(), get_body: function() -> (io::ReadCloser, Error) {
         calls += 1
@@ -150,14 +150,14 @@ export function test_client_conn_too_idle(mutable t: &testing::T) {
     }
 }
 
-struct Anon_transport_internal_test_0 {
+struct Anon_transport_internal_test_1 {
     export read_closer: io::ReadCloser,
 }
 
-export function (self_recv: Anon_transport_internal_test_0).close() -> Error {
+export function (self_recv: Anon_transport_internal_test_1).close() -> Error {
     return self_recv.read_closer.close()
 }
 
-export function (self_recv: Anon_transport_internal_test_0).read(p: [byte]) -> (integer, Error) {
+export function (self_recv: Anon_transport_internal_test_1).read(p: [byte]) -> (integer, Error) {
     return self_recv.read_closer.read(p)
 }

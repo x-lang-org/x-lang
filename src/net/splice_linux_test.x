@@ -96,8 +96,8 @@ function (tc: SpliceTestCase).test(mutable t: &testing::T) {
         r = &io::LimitedReader { n: tc.limit_read_size as int64, r: server_up }
         defer server_up.close()
     }
-    let mutable n: int64 = 0
-    (n, err) = io::copy(server_down, r)
+    let (n, _re_0_1) = io::copy(server_down, r)
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -182,8 +182,8 @@ function (tc: SpliceTestCase).test_file(mutable t: &testing::T) {
     defer f.close()
     let (client, server) = spawn_test_socket_pair(t, tc.up_net)
     defer server.close()
-    let mutable cleanup: (testing::TB) -> unit = nil
-    (cleanup, err) = start_test_socket_peer(t, client, "w", tc.chunk_size, actual_size)
+    let (cleanup, _re_1_1) = start_test_socket_peer(t, client, "w", tc.chunk_size, actual_size)
+    err = _re_1_1
     if err != nil {
         client.close()
         t.fatal("failed to start splice client:", err)
@@ -193,8 +193,8 @@ function (tc: SpliceTestCase).test_file(mutable t: &testing::T) {
     if tc.limit_read_size > 0 {
         r = &io::LimitedReader { n: tc.limit_read_size as int64, r: r }
     }
-    let mutable got: int64 = 0
-    (got, err) = io::copy(f, r)
+    let (got, _re_2_1) = io::copy(f, r)
+    err = _re_2_1
     if err != nil {
         t.fatalf("failed to ReadFrom with error: %v", err)
     }
@@ -266,8 +266,8 @@ function test_splice_issue25985(mutable t: &testing::T, up_net: string, down_net
         if err != nil {
             return
         }
-        let mutable dst: Conn = nil
-        (dst, err) = dial(down_net, back.addr().string())
+        let (dst, _re_3_1) = dial(down_net, back.addr().string())
+        err = _re_3_1
         if err != nil {
             return
         }
@@ -289,8 +289,8 @@ function test_splice_issue25985(mutable t: &testing::T, up_net: string, down_net
     }
     io::write_string(to_front, "foo")
     to_front.close()
-    let mutable from_proxy: Conn = nil
-    (from_proxy, err) = back.accept()
+    let (from_proxy, _re_4_1) = back.accept()
+    err = _re_4_1
     if err != nil {
         t.fatal(err)
     }
@@ -321,8 +321,8 @@ function test_splice_no_unixgram(mutable t: &testing::T) {
         t.fatal(err)
     }
     defer os::remove(addr.name)
-    let mutable up: &UnixConn = nil
-    (up, err) = listen_unixgram("unixgram", addr)
+    let (mutable up, _re_5_1) = listen_unixgram("unixgram", addr)
+    err = _re_5_1
     if err != nil {
         t.fatal(err)
     }
@@ -330,8 +330,8 @@ function test_splice_no_unixgram(mutable t: &testing::T) {
     let (client_down, server_down) = spawn_test_socket_pair(t, "tcp")
     defer client_down.close()
     defer server_down.close()
-    let mutable handled: boolean = false
-    (_, err, handled) = splice_from((assert_as<&TCPConn>(server_down)).conn.fd, up)
+    let (_, _re_6_1, handled) = splice_from((assert_as<&TCPConn>(server_down)).conn.fd, up)
+    err = _re_6_1
     if err != nil or handled != false {
         t.fatalf("got err = %v, handled = %t, want nil error, handled == false", err, handled)
     }
@@ -386,10 +386,7 @@ function (tc: SpliceTestCase).bench(mutable b: &testing::B) {
             b.fatal(err)
         }
     } else {
-        struct OnlyReader {
-            export reader: io::Reader,
-        }
-        let (_, err) = io::copy(server_down, OnlyReader { reader: server_up })
+        let (_, err) = io::copy(server_down, OnlyReader_splice_linux_test_7 { reader: server_up })
         if err != nil {
             b.fatal(err)
         }
@@ -431,8 +428,8 @@ function (bench: SpliceFileBench).bench_splice_file(mutable b: &testing::B) {
     let total_size = b.n * bench.chunk_size
     let (client, server) = spawn_test_socket_pair(b, bench.proto)
     defer server.close()
-    let mutable cleanup: (testing::TB) -> unit = nil
-    (cleanup, err) = start_test_socket_peer(b, client, "w", bench.chunk_size, total_size)
+    let (cleanup, _re_8_1) = start_test_socket_peer(b, client, "w", bench.chunk_size, total_size)
+    err = _re_8_1
     if err != nil {
         client.close()
         b.fatalf("failed to start splice client: %v", err)
@@ -441,8 +438,8 @@ function (bench: SpliceFileBench).bench_splice_file(mutable b: &testing::B) {
     b.report_allocs()
     b.set_bytes(bench.chunk_size as int64)
     b.reset_timer()
-    let mutable got: int64 = 0
-    (got, err) = io::copy(f, server)
+    let (got, _re_9_1) = io::copy(f, server)
+    err = _re_9_1
     if err != nil {
         b.fatalf("failed to ReadFrom with error: %v", err)
     }
@@ -487,4 +484,12 @@ function (mutable h: &SpliceHook).install() {
 
 function (h: &SpliceHook).uninstall() {
     poll_splice = h.original
+}
+
+struct OnlyReader_splice_linux_test_7 {
+    export reader: io::Reader,
+}
+
+export function (self_recv: OnlyReader_splice_linux_test_7).read(p: [byte]) -> (integer, Error) {
+    return self_recv.reader.read(p)
 }

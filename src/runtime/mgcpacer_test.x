@@ -11,13 +11,11 @@ import math.rand
 import runtime as .
 import testing
 import time
-import unsafe as _
 
-//x:linkname test_gc_pacer runtime.TestGcPacer
 export function test_gc_pacer(mutable t: &testing::T) {
     t.parallel()
     const INITIAL_HEAP_BYTES = 256 << 10
-    for e in [&GcExecTest {
+    for e in (([&GcExecTest]) { &GcExecTest {
         name: "Steady",
         gc_percent: 100,
         memory_limit: math::MAX_INT64,
@@ -32,7 +30,7 @@ export function test_gc_pacer(mutable t: &testing::T) {
         checker: function(t: &testing::T, mutable c: [GcCycleResult]) {
             let n = c.length()
             if n >= 25 {
-                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, gc_goal_utilization, 0.005)
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, GC_GOAL_UTILIZATION, 0.005)
                 assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.005)
                 assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.95, 1.05)
             }
@@ -52,7 +50,7 @@ export function test_gc_pacer(mutable t: &testing::T) {
         checker: function(t: &testing::T, mutable c: [GcCycleResult]) {
             let n = c.length()
             if n >= 25 {
-                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, gc_goal_utilization, 0.005)
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, GC_GOAL_UTILIZATION, 0.005)
                 assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.95, 1.05)
                 assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.005)
             }
@@ -72,7 +70,7 @@ export function test_gc_pacer(mutable t: &testing::T) {
         checker: function(t: &testing::T, mutable c: [GcCycleResult]) {
             let n = c.length()
             if n >= 25 {
-                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, gc_goal_utilization, 0.005)
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, GC_GOAL_UTILIZATION, 0.005)
                 assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.95, 1.05)
                 assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.005)
             }
@@ -154,7 +152,7 @@ export function test_gc_pacer(mutable t: &testing::T) {
                 } else {
                     assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.90, 1.05)
                 }
-                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, gc_goal_utilization, gc_goal_utilization + 0.03)
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, GC_GOAL_UTILIZATION, GC_GOAL_UTILIZATION + 0.03)
                 assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.03)
             }
         },
@@ -235,7 +233,7 @@ export function test_gc_pacer(mutable t: &testing::T) {
                 assert_in_range(t, "trigger ratio", c[n - 1].trigger_ratio(), 0.925, 0.975)
             }
             if n > 25 {
-                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, gc_goal_utilization, 0.005)
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, GC_GOAL_UTILIZATION, 0.005)
                 assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.05)
                 assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[11].gc_utilization, 0.05)
             }
@@ -259,7 +257,7 @@ export function test_gc_pacer(mutable t: &testing::T) {
                 assert_in_range(t, "trigger ratio", c[n - 1].trigger_ratio(), 0.925, 0.975)
             }
             if n > 25 {
-                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, gc_goal_utilization, 0.005)
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, GC_GOAL_UTILIZATION, 0.005)
                 assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.05)
                 assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[11].gc_utilization, 0.05)
             }
@@ -280,10 +278,10 @@ export function test_gc_pacer(mutable t: &testing::T) {
             let n = c.length()
             if n > 13 {
                 assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.95, 1.05)
-                assert_in_range(t, "runway", c[n - 1].runway(), default_heap_minimum - (64 << 10), default_heap_minimum + (64 << 10))
+                assert_in_range(t, "runway", c[n - 1].runway(), DEFAULT_HEAP_MINIMUM - (64 << 10), DEFAULT_HEAP_MINIMUM + (64 << 10))
             }
             if n > 25 {
-                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, gc_goal_utilization, 0.005)
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, GC_GOAL_UTILIZATION, 0.005)
                 assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.05)
                 assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[11].gc_utilization, 0.05)
             }
@@ -309,7 +307,7 @@ export function test_gc_pacer(mutable t: &testing::T) {
                 }
             }
             if n >= 25 {
-                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, gc_goal_utilization, 0.005)
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, GC_GOAL_UTILIZATION, 0.005)
                 assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.005)
                 assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.95, 1.05)
             }
@@ -335,7 +333,7 @@ export function test_gc_pacer(mutable t: &testing::T) {
                 }
             }
             if n >= 25 {
-                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, gc_goal_utilization, 0.005)
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, GC_GOAL_UTILIZATION, 0.005)
                 assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.005)
                 assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.95, 1.05)
             }
@@ -427,7 +425,7 @@ export function test_gc_pacer(mutable t: &testing::T) {
                 }
             }
             if n >= 25 {
-                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, gc_goal_utilization, 0.005)
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, GC_GOAL_UTILIZATION, 0.005)
                 assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.005)
                 assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.95, 1.05)
             }
@@ -453,15 +451,15 @@ export function test_gc_pacer(mutable t: &testing::T) {
                 }
             }
             if n >= 25 {
-                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, gc_goal_utilization, 0.005)
+                assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, GC_GOAL_UTILIZATION, 0.005)
                 assert_in_epsilon(t, "GC utilization", c[n - 1].gc_utilization, c[n - 2].gc_utilization, 0.005)
                 assert_in_range(t, "goal ratio", c[n - 1].goal_ratio(), 0.95, 1.05)
             }
         },
-    }] {
+    } }) {
         t.run(e.name, function(mutable t: &testing::T) {
             t.parallel()
-            let c = new_gc_controller(e.gc_percent, e.memory_limit)
+            let mutable c = new_gc_controller(e.gc_percent, e.memory_limit)
             let mutable bytes_allocated_black_last: int64 = 0
             let mutable results = ([GcCycleResult])::with_capacity(e.length)
             {
@@ -482,7 +480,7 @@ export function test_gc_pacer(mutable t: &testing::T) {
                     let mutable heap_scan_work_left = ((next_heap_marked as float) * cycle.scannable_frac) as int64
                     let do_work = function(mutable work: int64) -> (int64, int64, int64) {
                         let mutable deltas: [int64; 3] = ([int64; 3])::zero()
-                        for (i, work_left) in [&globals_scan_work_left, &stack_scan_work_left, &heap_scan_work_left] {
+                        for (i, work_left) in (([&int64]) { &globals_scan_work_left, &stack_scan_work_left, &heap_scan_work_left }) {
                             if *work_left == 0 {
                                 continue
                             }
@@ -505,8 +503,8 @@ export function test_gc_pacer(mutable t: &testing::T) {
                     while heap_scan_work_left + stack_scan_work_left + globals_scan_work_left > 0 {
                         let assist_ratio = c.assist_work_per_byte()
                         let mutable utilization = assist_ratio * cycle.alloc_rate / (assist_ratio * cycle.alloc_rate + cycle.scan_rate)
-                        if utilization < gc_background_utilization {
-                            utilization = gc_background_utilization
+                        if utilization < GC_BACKGROUND_UTILIZATION {
+                            utilization = GC_BACKGROUND_UTILIZATION
                         }
                         let bytes_scanned = (cycle.scan_rate * RATE_CONV * (e.n_cores as float) * utilization) as int64
                         let bytes_allocated = (cycle.alloc_rate * RATE_CONV * (e.n_cores as float) * (1 - utilization)) as int64
@@ -527,7 +525,7 @@ export function test_gc_pacer(mutable t: &testing::T) {
                             stack_scan_work: stack_scanned,
                             globals_scan_work: globals_scanned,
                         })
-                        assist_time += ((actual_elapsed as float) * (e.n_cores as float) * (utilization - gc_background_utilization)) as int64
+                        assist_time += ((actual_elapsed as float) * (e.n_cores as float) * (utilization - GC_BACKGROUND_UTILIZATION)) as int64
                         gc_duration += actual_elapsed as int64
                         bytes_allocated_black += actual_allocated
                     }
@@ -538,7 +536,7 @@ export function test_gc_pacer(mutable t: &testing::T) {
                         heap_trigger: c.triggered(),
                         heap_peak: c.heap_live(),
                         heap_goal: c.heap_goal(),
-                        gc_utilization: (assist_time as float) / ((gc_duration as float) * (e.n_cores as float)) + gc_background_utilization,
+                        gc_utilization: (assist_time as float) / ((gc_duration as float) * (e.n_cores as float)) + GC_BACKGROUND_UTILIZATION,
                     }
                     t.log("GC", result.string())
                     results = results.appending(result)
@@ -652,13 +650,11 @@ export function (r: &GcCycleResult).string() -> string {
     return fmt::sprintf("%d %2.1f%% %d->%d->%d (goal: %d)", r.cycle, r.gc_utilization * 100, r.heap_live, r.heap_trigger, r.heap_peak, r.heap_goal)
 }
 
-//x:linkname assert_in_epsilon runtime.assertInEpsilon
 function assert_in_epsilon(mutable t: &testing::T, name: string, a: float, b: float, epsilon: float) {
     t.helper()
     assert_in_range(t, name, a, b - epsilon, b + epsilon)
 }
 
-//x:linkname assert_in_range runtime.assertInRange
 function assert_in_range(mutable t: &testing::T, name: string, a: float, min: float, max: float) {
     t.helper()
     if a < min or a > max {
@@ -677,7 +673,6 @@ function constant(c: float) -> Float64Stream {
     }
 }
 
-//x:linkname unit_val runtime.unit
 // unit_val returns a stream that generates a single peak with
 // amplitude amp, followed by zeroes.
 // In another manner of speaking, this is the Kronecker delta.
@@ -812,11 +807,10 @@ function (f: Float64Stream).limit(min: float, max: float) -> Float64Stream {
     }
 }
 
-//x:linkname apply_memory_limit_heap_goal_headroom runtime.applyMemoryLimitHeapGoalHeadroom
 function apply_memory_limit_heap_goal_headroom(mutable goal: uint64) -> uint64 {
-    let mutable headroom = goal / 100 * memory_limit_heap_goal_headroom_percent
-    if headroom < memory_limit_min_heap_goal_headroom {
-        headroom = memory_limit_min_heap_goal_headroom
+    let mutable headroom = goal / 100 * MEMORY_LIMIT_HEAP_GOAL_HEADROOM_PERCENT
+    if headroom < MEMORY_LIMIT_MIN_HEAP_GOAL_HEADROOM {
+        headroom = MEMORY_LIMIT_MIN_HEAP_GOAL_HEADROOM
     }
     if goal < headroom or goal - headroom < headroom {
         goal = headroom
@@ -826,10 +820,9 @@ function apply_memory_limit_heap_goal_headroom(mutable goal: uint64) -> uint64 {
     return goal
 }
 
-//x:linkname test_idle_mark_worker_count runtime.TestIdleMarkWorkerCount
 export function test_idle_mark_worker_count(mutable t: &testing::T) {
     const WORKERS = 10
-    let c = new_gc_controller(100, math::MAX_INT64)
+    let mutable c = new_gc_controller(100, math::MAX_INT64)
     c.set_max_idle_mark_workers(WORKERS)
     {
         let mutable i = 0

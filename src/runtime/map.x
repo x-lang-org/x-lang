@@ -115,7 +115,7 @@ extern function mapassign(t: &abi::MapType, m: &maps::Map, key: unsafe::Pointer)
 // See go.dev/issue/67401.
 //x:linkname mapdelete runtime.mapdelete
 function mapdelete(t: &abi::MapType, mutable m: &maps::Map, key: unsafe::Pointer) {
-    if RACEENABLED and m != nil {
+    if RACEENABLED_inner and m != nil {
         let callerpc = sys::get_caller_pc()
         let pc = abi::func_pcabi_internal(mapdelete)
         racewritepc(m as unsafe::Pointer, callerpc, pc)
@@ -136,7 +136,7 @@ function mapdelete(t: &abi::MapType, mutable m: &maps::Map, key: unsafe::Pointer
 // allocated on the stack by the compilers order pass or on the heap by
 // reflect. Both need to have zeroed it since the struct contains pointers.
 function map_iter_start(t: &abi::MapType, m: &maps::Map, mutable it: &maps::Iter) {
-    if RACEENABLED and m != nil {
+    if RACEENABLED_inner and m != nil {
         let callerpc = sys::get_caller_pc()
         racereadpc(m as unsafe::Pointer, callerpc, abi::func_pcabi_internal(map_iter_start))
     }
@@ -148,7 +148,7 @@ function map_iter_start(t: &abi::MapType, m: &maps::Map, mutable it: &maps::Iter
 // map_iter_next performs the next step of iteration. Afterwards, the next
 // key/elem are in it.Key()/it.Elem().
 function map_iter_next(mutable it: &maps::Iter) {
-    if RACEENABLED {
+    if RACEENABLED_inner {
         let callerpc = sys::get_caller_pc()
         racereadpc(it.map() as unsafe::Pointer, callerpc, abi::func_pcabi_internal(map_iter_next))
     }
@@ -157,7 +157,7 @@ function map_iter_next(mutable it: &maps::Iter) {
 
 // mapclear deletes all keys from a map.
 function mapclear(t: &abi::MapType, mutable m: &maps::Map) {
-    if RACEENABLED and m != nil {
+    if RACEENABLED_inner and m != nil {
         let callerpc = sys::get_caller_pc()
         let pc = abi::func_pcabi_internal(mapclear)
         racewritepc(m as unsafe::Pointer, callerpc, pc)
@@ -250,7 +250,7 @@ function reflect_maplen(mutable m: &maps::Map) -> integer {
     if m == nil {
         return 0
     }
-    if RACEENABLED {
+    if RACEENABLED_inner {
         let callerpc = sys::get_caller_pc()
         racereadpc(m as unsafe::Pointer, callerpc, abi::func_pcabi_internal(reflect_maplen))
     }
@@ -267,7 +267,7 @@ function reflectlite_maplen(mutable m: &maps::Map) -> integer {
     if m == nil {
         return 0
     }
-    if RACEENABLED {
+    if RACEENABLED_inner {
         let callerpc = sys::get_caller_pc()
         racereadpc(m as unsafe::Pointer, callerpc, abi::func_pcabi_internal(reflect_maplen))
     }

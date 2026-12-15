@@ -60,7 +60,7 @@ export function test_branch_elim_if(mutable t: &testing::T) {
 //x:linkname test_branch_elim_if_else cmd/compile/internal/ssa.TestBranchElimIfElse
 // Test that a trivial if/else is eliminated
 export function test_branch_elim_if_else(mutable t: &testing::T) {
-    for arch in ["arm64", "amd64"] {
+    for arch in (([string]) { "arm64", "amd64" }) {
         t.run(arch, function(mutable t: &testing::T) {
             let mutable c = test_config_arch(t, arch)
             let mutable bool_type = c.config.types.bool
@@ -91,7 +91,7 @@ export function test_branch_elim_if_else(mutable t: &testing::T) {
 // Test that an if/else CFG that loops back
 // into itself does *not* get eliminated.
 export function test_no_branch_elim_loop(mutable t: &testing::T) {
-    for arch in ["arm64", "amd64"] {
+    for arch in (([string]) { "arm64", "amd64" }) {
         t.run(arch, function(mutable t: &testing::T) {
             let mutable c = test_config_arch(t, arch)
             let mutable bool_type = c.config.types.bool

@@ -239,7 +239,7 @@ export function test_mapping(mutable t: &testing::T) {
     testenv::must_have_go_run(t)
     testenv::must_have_cgo(t)
     let prog = "./testdata/mappingtest/main.go"
-    for traceback in ["GoOnly", "Go+C"] {
+    for traceback in (([string]) { "GoOnly", "Go+C" }) {
         t.run("traceback" + traceback, function(mutable t: &testing::T) {
             let mutable cmd = exec::command(testenv::go_tool_path(t), "run", prog)
             if traceback != "GoOnly" {
@@ -250,8 +250,8 @@ export function test_mapping(mutable t: &testing::T) {
             if err != nil {
                 t.fatalf("failed to run the test program %q: %v\n%v", prog, err, cmd.stderr)
             }
-            let mutable prof: &profile::Profile = nil
-            (prof, err) = profile::parse(bytes::new_reader(out))
+            let (prof, _re_0_1) = profile::parse(bytes::new_reader(out))
+            err = _re_0_1
             if err != nil {
                 t.fatalf("failed to parse the generated profile data: %v", err)
             }

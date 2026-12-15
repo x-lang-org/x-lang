@@ -17,8 +17,8 @@ export function test_builtin(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable new: [byte] = nil
-    (new, err) = testenv::command(t, testenv::go_tool_path(t), "run", "mkbuiltin.go", "-stdout").output()
+    let (new, _re_0_1) = testenv::command(t, testenv::go_tool_path(t), "run", "mkbuiltin.go", "-stdout").output()
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }

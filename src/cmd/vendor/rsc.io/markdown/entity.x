@@ -7,7 +7,7 @@
 module markdown
 
 // html_entity maps known HTML entity sequences to their meanings.
-let html_entity = {
+let html_entity: {string: string} = {
     "&AElig;": "\u00c6",
     "&AMP;": "\u0026",
     "&Aacute;": "\u00c1",

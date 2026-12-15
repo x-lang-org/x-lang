@@ -34,7 +34,7 @@ function (mutable p: &ClientConnPool).get_client_conn_inner(req: &ClientRequest,
     if is_connection_close_request(req) and dial_on_miss {
         trace_get_conn(req, addr)
         const SINGLE_USE = true
-        let (cc, err) = p.t.dial_client_conn(req.context, addr, SINGLE_USE)
+        let (cc, err) = p.t.dial_client_conn_inner(req.context, addr, SINGLE_USE)
         if err != nil {
             return (nil, err)
         }
@@ -76,7 +76,7 @@ function (mutable p: &ClientConnPool).get_client_conn_inner(req: &ClientRequest,
 
 // DialCall is an in-flight Transport dial call to a host.
 struct DialCall {
-    _incomparable: Incomparable,
+    _: Incomparable,
     p: &ClientConnPool,
     ctx: context::Context,
     done: Channel<struct {}>,
@@ -104,7 +104,7 @@ function (mutable p: &ClientConnPool).get_start_dial_locked(ctx: context::Contex
 // run in its own task.
 function (mutable c: &DialCall).dial(ctx: context::Context, addr: string) {
     const SINGLE_USE = false
-    (c.res, c.err) = c.p.t.dial_client_conn(ctx, addr, SINGLE_USE)
+    (c.res, c.err) = c.p.t.dial_client_conn_inner(ctx, addr, SINGLE_USE)
     c.p.mu.lock()
     c.p.dialing.remove(addr)
     if c.err == nil {
@@ -148,7 +148,7 @@ function (mutable p: &ClientConnPool).add_conn_if_needed(key: string, t: &Transp
 }
 
 struct AddConnCall {
-    _incomparable: Incomparable,
+    _: Incomparable,
     p: &ClientConnPool,
     done: Channel<struct {}>,
     err: Error,

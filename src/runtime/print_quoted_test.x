@@ -7,25 +7,9 @@ module runtime_test
 
 import runtime
 import testing
-import unsafe as _
 
-//x:linkname test_print_quoted runtime.TestPrintQuoted
 export function test_print_quoted(mutable t: &testing::T) {
-    for tbl in [
-        struct { in: string, expected: string } { in: "baz", expected: "\"baz\"" },
-        struct { in: string, expected: string } { in: "foobar", expected: "\"foobar\"" },
-        struct { in: string, expected: string } { in: "baz\n", expected: "\"baz\\n\"" },
-        struct { in: string, expected: string } { in: "b\033it", expected: "\"b\\x1bit\"" },
-        struct { in: string, expected: string } { in: "b\000ar", expected: "\"b\\x00ar\"" },
-        struct { in: string, expected: string } { in: "b\xfdar", expected: "\"b\\xfdar\"" },
-        struct { in: string, expected: string } { in: "b\xfda", expected: "\"b\\xfda\"" },
-        struct { in: string, expected: string } { in: "b\xfd\xffar", expected: "\"b\\xfd\\xffar\"" },
-        struct { in: string, expected: string } { in: "\ufffd!!!!", expected: "\"\\ufffd!!!!\"" },
-        struct { in: string, expected: string } { in: "\u1234Σ", expected: "\"\\u1234\\u03a3\"" },
-        struct { in: string, expected: string } { in: "fizz\tle", expected: "\"fizz\\tle\"" },
-        struct { in: string, expected: string } { in: "\U00045678boop", expected: "\"\\U00045678boop\"" },
-        struct { in: string, expected: string } { in: "fiz\\zl\re", expected: "\"fiz\\\\zl\\re\"" }
-    ] {
+    for tbl in (([struct { in: string, expected: string }]) { struct { in: string, expected: string } { in: "baz", expected: "\"baz\"" }, struct { in: string, expected: string } { in: "foobar", expected: "\"foobar\"" }, struct { in: string, expected: string } { in: "baz\n", expected: "\"baz\\n\"" }, struct { in: string, expected: string } { in: "b\033it", expected: "\"b\\x1bit\"" }, struct { in: string, expected: string } { in: "b\000ar", expected: "\"b\\x00ar\"" }, struct { in: string, expected: string } { in: "b\xfdar", expected: "\"b\\xfdar\"" }, struct { in: string, expected: string } { in: "b\xfda", expected: "\"b\\xfda\"" }, struct { in: string, expected: string } { in: "b\xfd\xffar", expected: "\"b\\xfd\\xffar\"" }, struct { in: string, expected: string } { in: "\ufffd!!!!", expected: "\"\\ufffd!!!!\"" }, struct { in: string, expected: string } { in: "\u1234Σ", expected: "\"\\u1234\\u03a3\"" }, struct { in: string, expected: string } { in: "fizz\tle", expected: "\"fizz\\tle\"" }, struct { in: string, expected: string } { in: "\U00045678boop", expected: "\"\\U00045678boop\"" }, struct { in: string, expected: string } { in: "fiz\\zl\re", expected: "\"fiz\\\\zl\\re\"" } }) {
         t.run(tbl.in, function(mutable t: &testing::T) {
             let out = runtime::dump_print_quoted(tbl.in)
             if out != tbl.expected {

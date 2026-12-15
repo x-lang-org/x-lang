@@ -15,7 +15,7 @@ export function enc(mutable b: &big::Int) -> boring::BigInt {
     }
     let mutable x = b.bits()
     if x.length() == 0 {
-        return []
+        return boring::BigInt::with_length(0)
     }
     return unsafe::slice((&x[0]) as &uint, x.length())
 }

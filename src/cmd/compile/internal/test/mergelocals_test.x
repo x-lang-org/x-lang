@@ -87,7 +87,7 @@ export function test_merge_locals_integration(mutable t: &testing::T) {
         t.fatalf("expected trace output on %d vars got %d\n", wantvnum, gotvnum)
     }
     let mutable n3 = 0
-    let mutable got: [integer] = []
+    let mutable got = ([integer])::with_length(0)
     for v in vars_at_frame_offset.values() {
         if v > 2 {
             n3 += 1

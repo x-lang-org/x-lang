@@ -11,16 +11,7 @@ import syscall
 import testing
 
 export function test_spurious_enotavail(mutable t: &testing::T) {
-    for tt in [
-        struct { error: Error, ok: boolean } { error: syscall::EADDRNOTAVAIL, ok: true },
-        struct { error: Error, ok: boolean } { error: &os::SyscallError { syscall: "syscall", err: syscall::EADDRNOTAVAIL }, ok: true },
-        struct { error: Error, ok: boolean } { error: &OpError { op: "op", err: syscall::EADDRNOTAVAIL }, ok: true },
-        struct { error: Error, ok: boolean } { error: &OpError { op: "op", err: &os::SyscallError { syscall: "syscall", err: syscall::EADDRNOTAVAIL } }, ok: true },
-        struct { error: Error, ok: boolean } { error: syscall::EINVAL, ok: false },
-        struct { error: Error, ok: boolean } { error: &os::SyscallError { syscall: "syscall", err: syscall::EINVAL }, ok: false },
-        struct { error: Error, ok: boolean } { error: &OpError { op: "op", err: syscall::EINVAL }, ok: false },
-        struct { error: Error, ok: boolean } { error: &OpError { op: "op", err: &os::SyscallError { syscall: "syscall", err: syscall::EINVAL } }, ok: false }
-    ] {
+    for tt in (([struct { error: Error, ok: boolean }]) { struct { error: Error, ok: boolean } { error: syscall::EADDRNOTAVAIL, ok: true }, struct { error: Error, ok: boolean } { error: &os::SyscallError { syscall: "syscall", err: syscall::EADDRNOTAVAIL }, ok: true }, struct { error: Error, ok: boolean } { error: &OpError { op: "op", err: syscall::EADDRNOTAVAIL }, ok: true }, struct { error: Error, ok: boolean } { error: &OpError { op: "op", err: &os::SyscallError { syscall: "syscall", err: syscall::EADDRNOTAVAIL } }, ok: true }, struct { error: Error, ok: boolean } { error: syscall::EINVAL, ok: false }, struct { error: Error, ok: boolean } { error: &os::SyscallError { syscall: "syscall", err: syscall::EINVAL }, ok: false }, struct { error: Error, ok: boolean } { error: &OpError { op: "op", err: syscall::EINVAL }, ok: false }, struct { error: Error, ok: boolean } { error: &OpError { op: "op", err: &os::SyscallError { syscall: "syscall", err: syscall::EINVAL } }, ok: false } }) {
         {
             let ok = spurious_enotavail(tt.error)
             if ok != tt.ok {

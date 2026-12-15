@@ -35,7 +35,7 @@ export function test_new_request(mutable t: &testing::T) {
 }
 
 export function test_new_request_with_context(mutable t: &testing::T) {
-    for tt in ([struct { name: string, method: string, uri: string, body: io::Reader, want: &http::Request, want_body: string }; 7]) { struct { name: string, method: string, uri: string, body: io::Reader, want: &http::Request, want_body: string } {
+    for tt in (([struct { name: string, method: string, uri: string, body: io::Reader, want: &http::Request, want_body: string }; 7]) { struct { name: string, method: string, uri: string, body: io::Reader, want: &http::Request, want_body: string } {
         name: "Empty method means GET",
         method: "",
         uri: "/",
@@ -154,7 +154,7 @@ export function test_new_request_with_context(mutable t: &testing::T) {
             remote_addr: "192.0.2.1:1234",
             request_uri: "*",
         },
-    } } {
+    } }) {
         t.run(tt.name, function(mutable t: &testing::T) {
             let mutable got = new_request_with_context(context::background(), tt.method, tt.uri, tt.body)
             let (slurp, err) = io::read_all(got.body)

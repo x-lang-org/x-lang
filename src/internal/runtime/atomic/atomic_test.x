@@ -11,7 +11,6 @@ import runtime
 import testing
 import unsafe
 
-//x:linkname run_parallel internal/runtime/atomic.runParallel
 function run_parallel(n: integer, iter: integer, f: () -> unit) {
     defer runtime::gomaxprocs(runtime::gomaxprocs(n as integer))
     let done = Channel<boolean>::new()
@@ -40,7 +39,6 @@ function run_parallel(n: integer, iter: integer, f: () -> unit) {
     }
 }
 
-//x:linkname test_xadduintptr internal/runtime/atomic.TestXadduintptr
 export function test_xadduintptr(mutable t: &testing::T) {
     let mutable n = 20
     let mutable iter = 100000
@@ -69,7 +67,6 @@ export function test_xadduintptr(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_xadduintptr_on_uint64 internal/runtime/atomic.TestXadduintptrOnUint64
 // Tests that xadduintptr correctly updates 64-bit values. The place where
 // we actually do so is mstats.go, functions mSysStat{Inc,Dec}.
 export function test_xadduintptr_on_uint64(mutable t: &testing::T) {
@@ -84,7 +81,6 @@ export function test_xadduintptr_on_uint64(mutable t: &testing::T) {
     }
 }
 
-//x:linkname should_panic internal/runtime/atomic.shouldPanic
 function should_panic(mutable t: &testing::T, name: string, f: () -> unit) {
     defer function() {
         runtime::gc()
@@ -104,7 +100,6 @@ function should_panic(mutable t: &testing::T, name: string, f: () -> unit) {
     f()
 }
 
-//x:linkname test_unaligned64 internal/runtime/atomic.TestUnaligned64
 // Variant of sync/atomic's TestUnaligned64:
 export function test_unaligned64(mutable t: &testing::T) {
     if unsafe::sizeof(0 as integer) != 4 {
@@ -134,7 +129,6 @@ export function test_unaligned64(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_and8 internal/runtime/atomic.TestAnd8
 export function test_and8(mutable t: &testing::T) {
     let mutable x = 0xff as uint8
     {
@@ -182,7 +176,6 @@ export function test_and8(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_and internal/runtime/atomic.TestAnd
 export function test_and(mutable t: &testing::T) {
     let mutable x = 0xffffffff as uint32
     {
@@ -230,7 +223,6 @@ export function test_and(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_or8 internal/runtime/atomic.TestOr8
 export function test_or8(mutable t: &testing::T) {
     let mutable x = 0 as uint8
     {
@@ -275,7 +267,6 @@ export function test_or8(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_or internal/runtime/atomic.TestOr
 export function test_or(mutable t: &testing::T) {
     let mutable x = 0 as uint32
     {
@@ -320,7 +311,6 @@ export function test_or(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_bitwise_contended8 internal/runtime/atomic.TestBitwiseContended8
 export function test_bitwise_contended8(mutable t: &testing::T) {
     let mutable a = ([uint8])::with_length(16)
     let mutable n_1 = 1 << 16
@@ -368,7 +358,6 @@ export function test_bitwise_contended8(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_bitwise_contended internal/runtime/atomic.TestBitwiseContended
 export function test_bitwise_contended(mutable t: &testing::T) {
     let mutable a = ([uint32])::with_length(16)
     let mutable n_1 = 1 << 16
@@ -416,7 +405,6 @@ export function test_bitwise_contended(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cas_rel internal/runtime/atomic.TestCasRel
 export function test_cas_rel(mutable t: &testing::T) {
     const MAGIC = 0x5a5aa5a5
     let mutable x = struct { before: uint32, i: uint32, after: uint32, o: uint32, n: uint32 } {}
@@ -442,7 +430,6 @@ export function test_cas_rel(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_storep_no_wb internal/runtime/atomic.TestStorepNoWB
 export function test_storep_no_wb(mutable t: &testing::T) {
     let mutable p: [&integer; 2] = ([&integer; 2])::zero()
     for i in 0..<p.length() {

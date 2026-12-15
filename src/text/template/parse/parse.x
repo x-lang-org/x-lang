@@ -252,8 +252,7 @@ function (mutable t: &Tree).stop_parse() {
 // the template for execution. If either action delimiter string is empty, the
 // default ("{{" or "}}") is used. Embedded template definitions are added to
 // the treeSet map.
-export function (mutable t: &Tree).parse(text: string, left_delim: string, right_delim: string, tree_set: {string: &Tree}, funcs: [{string: any}]...) -> (&Tree, Error) {
-    let mutable err: Error = nil
+export function (mutable t: &Tree).parse(text: string, left_delim: string, right_delim: string, tree_set: {string: &Tree}, funcs: [{string: any}]...) -> (mutable tree: &Tree, mutable err: Error) {
     defer t.recover(&err)
     t.parse_name = t.name
     t.left_delim = left_delim

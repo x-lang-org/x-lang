@@ -102,8 +102,8 @@ export function (mutable s: &SHAKE).marshal_binary() -> ([byte], Error) {
 }
 
 export function (mutable s: &SHAKE).append_binary(mutable b: [byte]) -> ([byte], Error) {
-    let mutable err: Error = nil
-    (b, err) = s.d.append_binary(b)
+    let (_re_0_0, err) = s.d.append_binary(b)
+    b = _re_0_0
     if err != nil {
         return (nil, err)
     }

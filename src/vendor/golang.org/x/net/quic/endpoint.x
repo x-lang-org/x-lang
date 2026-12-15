@@ -54,13 +54,13 @@ export function listen(network: string, address: string, listen_config: &Config)
     if err != nil {
         return (nil, err)
     }
-    let mutable udp_conn: &net::UDPConn = nil
-    (udp_conn, err) = net::listen_udp(network, a)
+    let (udp_conn, _re_0_1) = net::listen_udp(network, a)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
-    let mutable pc: &NetUDPConn = nil
-    (pc, err) = new_net_udp_conn(udp_conn)
+    let (pc, _re_1_1) = new_net_udp_conn(udp_conn)
+    err = _re_1_1
     if err != nil {
         return (nil, err)
     }
@@ -172,8 +172,8 @@ export function (mutable e: &Endpoint).dial(ctx: context::Context, network: stri
     }
     let mutable addr = u.addr_port()
     addr = netip::addr_port_from(addr.addr().unmap(), addr.port())
-    let mutable c: &Conn = nil
-    (c, err) = e.new_conn(time::now(), config, CLIENT_SIDE, NewServerConnIDs {}, address, addr)
+    let (mutable c, _re_2_1) = e.new_conn(time::now(), config, CLIENT_SIDE, NewServerConnIDs {}, address, addr)
+    err = _re_2_1
     if err != nil {
         return (nil, err)
     }
@@ -320,8 +320,8 @@ function (mutable e: &Endpoint).handle_unknown_destination_datagram(mutable m: &
         cids.original_dst_conn_id = p.dst_conn_id
     }
     let mutable err: Error = nil
-    let mutable c: &Conn = nil
-    (c, err) = e.new_conn(now, e.listen_config, SERVER_SIDE, cids, "", m.peer_addr)
+    let (mutable c, _re_3_1) = e.new_conn(now, e.listen_config, SERVER_SIDE, cids, "", m.peer_addr)
+    err = _re_3_1
     if err != nil {
         return
     }

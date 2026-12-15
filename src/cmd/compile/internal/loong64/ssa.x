@@ -977,7 +977,7 @@ function ssa_gen_value(mutable s: &ssagen::State, mutable v: &ssa::Value) {
     }
 }
 
-let block_jump = {
+let block_jump: {ssa::BlockKind: struct { asm: obj::As, invasm: obj::As }} = {
     ssa::BLOCK_LOONG64_EQZ: struct { asm: obj::As, invasm: obj::As } { asm: loong64::ABEQ, invasm: loong64::ABNE },
     ssa::BLOCK_LOONG64_NEZ: struct { asm: obj::As, invasm: obj::As } { asm: loong64::ABNE, invasm: loong64::ABEQ },
     ssa::BLOCK_LOONG64_LTZ: struct { asm: obj::As, invasm: obj::As } { asm: loong64::ABLTZ, invasm: loong64::ABGEZ },

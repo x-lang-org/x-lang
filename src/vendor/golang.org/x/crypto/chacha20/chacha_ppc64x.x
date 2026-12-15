@@ -10,7 +10,7 @@ import unsafe as _
 
 const BUF_SIZE = 256
 
-//x:linkname cha_cha20_ctr32_vsx golang.org/x/crypto/chacha20.chaCha20_ctr32_vsx
+//x:linkname cha_cha20_ctr32_vsx vendor/golang.org/x/crypto/chacha20.chaCha20_ctr32_vsx
 //x:noescape
 extern function cha_cha20_ctr32_vsx(out: &byte, inp: &byte, len: integer, key: &[uint32; 8], counter: &uint32)
 

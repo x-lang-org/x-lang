@@ -115,16 +115,17 @@ function setup(seed: &[uint64; 4], b32: &[[uint32; 4]; 16], counter: uint32) {
 }
 
 function _() {
-    let mutable x = block
-    x = block_generic
+    let mutable x = block_inner
+    x = block_generic_inner
     _ = x
 }
 
-// block_generic is the non-assembly block implementation,
+//x:linkname block_generic_inner internal/chacha8rand.block_generic
+// block_generic_inner is the non-assembly block implementation,
 // for use on systems without special assembly.
 // Even on such systems, it is quite fast: on GOOS=386,
 // ChaCha8 using this code generates random values faster than PCG-DXSM.
-function block_generic(seed: &[uint64; 4], mutable buf: &[uint64; 32], counter: uint32) {
+function block_generic_inner(seed: &[uint64; 4], mutable buf: &[uint64; 32], counter: uint32) {
     let mutable b = buf as unsafe::Pointer as &[[uint32; 4]; 16]
     setup(seed, b, counter)
     for i in 0..<b[0].length() {

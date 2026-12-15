@@ -38,8 +38,8 @@ function preprocess(profile_file: string, output_file: string) -> Error {
     }
     defer f.close()
     let r = bufio::new_reader(f)
-    let mutable d: &pgo::Profile = nil
-    (d, err) = pgo::from_p_prof(r)
+    let (mutable d, _re_0_1) = pgo::from_p_prof(r)
+    err = _re_0_1
     if err != nil {
         return fmt::errorf("error parsing profile: %w", err)
     }

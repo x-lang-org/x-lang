@@ -28,9 +28,9 @@ export function test_filter_duplicates(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let files = { "": file }
-    let mutable pkg: &ast::Package = nil
-    (pkg, err) = ast::new_package(fset, files, nil, nil)
+    let files: {string: &ast::File} = { "": file }
+    let (pkg, _re_0_1) = ast::new_package(fset, files, nil, nil)
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }

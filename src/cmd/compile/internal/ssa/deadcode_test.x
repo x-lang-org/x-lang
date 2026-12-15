@@ -98,7 +98,7 @@ export function test_nested_dead_blocks(mutable t: &testing::T) {
 
 //x:linkname benchmark_dead_code cmd/compile/internal/ssa.BenchmarkDeadCode
 export function benchmark_dead_code(mutable b: &testing::B) {
-    for n in ([integer; 7]) { 1, 10, 100, 1000, 10000, 100000, 200000 } {
+    for n in (([integer; 7]) { 1, 10, 100, 1000, 10000, 100000, 200000 }) {
         b.run(strconv::itoa(n), function(mutable b: &testing::B) {
             let mutable c = test_config(b)
             let mutable blocks = ([Bloc])::with_capacity(n + 2)

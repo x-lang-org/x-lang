@@ -85,8 +85,17 @@ export struct DefaultReader {}
 function (d: DefaultReader).default_reader() {
 }
 
+let mutable registered_default_reader: io::Reader = nil
+
+export function set_default_reader(r: io::Reader) {
+    registered_default_reader = r
+}
+
 // is_default_reader reports whether the r embeds the `DefaultReader` type.
 export function is_default_reader(r: io::Reader) -> boolean {
+    if r != nil and r == registered_default_reader {
+        return true
+    }
     let (_, ok) = try_as<interface { private function default_reader() }>(r)
     return ok
 }

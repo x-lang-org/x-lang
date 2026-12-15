@@ -465,7 +465,7 @@ function new_tree(prof: &profile::Profile, o: &Options) -> &Graph {
 export function shorten_function_name(mutable f: string) -> string {
     f = cpp_anonymous_prefix_reg_exp.replace_all_string(f, "")
     f = go_ver_reg_exp.replace_all_string(f, "${1}${2}")
-    for re in [go_reg_exp, java_reg_exp, cpp_reg_exp] {
+    for re in (([&regexp::Regexp]) { go_reg_exp, java_reg_exp, cpp_reg_exp }) {
         {
             let matches = re.find_string_submatch(f)
             if matches.length() >= 2 {
@@ -493,7 +493,7 @@ export function (mutable g: &Graph).trim_tree(kept: NodePtrSet) {
             }
         }
         if cur.in.length() == 0 {
-            for out_edge in cur.out.values() {
+            for (_, out_edge) in cur.out {
                 out_edge.dest.in.remove(cur)
             }
             continue
@@ -502,12 +502,12 @@ export function (mutable g: &Graph).trim_tree(kept: NodePtrSet) {
             panic("Get parent assertion failed. cur.In expected to be of length 1.")
         }
         let mutable parent: &Node = nil
-        for edge in cur.in.values() {
+        for (_, edge) in cur.in {
             parent = edge.src
         }
         let parent_edge_inline = parent.out[cur].inline
         parent.out.remove(cur)
-        for out_edge in cur.out.values() {
+        for (_, out_edge) in cur.out {
             let mutable child = out_edge.dest
             child.in.remove(cur)
             child.in[parent] = out_edge
@@ -572,7 +572,7 @@ export function create_nodes(prof: &profile::Profile, o: &Options) -> (Nodes, {u
 
 function (nm: NodeMap).nodes() -> Nodes {
     let mutable nodes = Nodes::with_capacity(nm.length())
-    for n in nm.values() {
+    for (_, n) in nm {
         nodes = nodes.appending(n)
     }
     return nodes
@@ -722,10 +722,10 @@ export function (g: &Graph).string() -> string {
         let name = n.info.printable_name()
         let mutable in: [integer] = nil
         let mutable out: [integer] = nil
-        for from in n.in.values() {
+        for (_, from) in n.in {
             in = in.appending(node_index[from.src])
         }
-        for to in n.out.values() {
+        for (_, to) in n.out {
             out = out.appending(node_index[to.dest])
         }
         s = s.appending(fmt::sprintf("%d: %s[flat=%d cum=%d] %x -> %v ", i + 1, name, n.flat, n.cum, in, out))
@@ -865,13 +865,13 @@ function (g: &Graph).select_top_nodes_inner(mutable max_nodes: integer, visual_m
 // number of tags being displayed, but in practice is close enough.
 function count_tags(n: &Node) -> integer {
     let mutable count = 0
-    for e in n.label_tags.values() {
+    for (_, e) in n.label_tags {
         if e.flat != 0 {
             count += 1
         }
     }
     for t in n.numeric_tags.values() {
-        for e in t.values() {
+        for (_, e) in t {
             if e.flat != 0 {
                 count += 1
             }
@@ -913,12 +913,12 @@ export function (g: &Graph).remove_redundant_edges() {
 function is_redundant_edge(e: &Edge) -> boolean {
     let src = e.src
     let n = e.dest
-    let mutable seen = { n: true }
-    let mutable queue: Nodes = [n]
+    let mutable seen: {&Node: boolean} = { n: true }
+    let mutable queue = Nodes { n }
     while queue.length() > 0 {
         let n = queue[0]
         queue = queue[1..]
-        for ie in n.in.values() {
+        for (_, ie) in n.in {
             if e == ie or seen[ie.src] {
                 continue
             }
@@ -1131,13 +1131,13 @@ function entropy_score(n: &Node) -> int64 {
 function edge_entropy_score(n: &Node, edges: EdgeMap, self: int64) -> float {
     let mutable score = 0 as float
     let mutable total = self
-    for e in edges.values() {
+    for (_, e) in edges {
         if e.weight > 0 {
             total += abs64(e.weight)
         }
     }
     if total != 0 {
-        for e in edges.values() {
+        for (_, e) in edges {
             let frac = (abs64(e.weight) as float) / (total as float)
             score += -frac * math::log2(frac)
         }
@@ -1171,7 +1171,7 @@ export const ENTROPY_ORDER: NodeOrder = 6
 // (higher-to-lower) and then by the node names to avoid flakiness.
 export function (e: EdgeMap).sort() -> [&Edge] {
     let mutable el = EdgeList::with_capacity(e.length())
-    for w in e.values() {
+    for (_, w) in e {
         el = el.appending(w)
     }
     sort::sort(el)
@@ -1181,7 +1181,7 @@ export function (e: EdgeMap).sort() -> [&Edge] {
 // EdgeMap.sum returns the total weight for a set of nodes.
 export function (e: EdgeMap).sum() -> int64 {
     let mutable ret: int64 = 0
-    for edge in e.values() {
+    for (_, edge) in e {
         ret += edge.weight
     }
     return ret

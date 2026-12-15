@@ -8,7 +8,6 @@ module metrics_test
 import bytes
 import flag
 import fmt
-import go.ast
 import go.doc
 import go.doc.comment
 import go.format
@@ -24,10 +23,9 @@ import testing
 import unsafe as _
 
 // Implemented in the runtime.
-//x:linkname runtime_read_metric_names runtime/metrics.runtime_readMetricNames
+//x:linkname runtime_read_metric_names runtime/metrics_test.runtime_readMetricNames
 extern function runtime_read_metric_names() -> [string]
 
-//x:linkname test_names runtime/metrics.TestNames
 export function test_names(mutable t: &testing::T) {
     let mutable r = regexp::must_compile("^(?P<name>/[^:]+):(?P<unit>[^:*/]+(?:[*/][^:*/]+)*)$")
     let all = metrics::all()
@@ -68,7 +66,6 @@ function wrap(prefix: string, text: string, width: integer) -> string {
     return pr.text(doc) as string
 }
 
-//x:linkname format_desc runtime/metrics.formatDesc
 function format_desc(t: &testing::T) -> string {
     let mutable b = strings::Builder {}
     for (i, d) in metrics::all() {
@@ -83,7 +80,6 @@ function format_desc(t: &testing::T) -> string {
 
 let generate = flag::bool_val("generate", false, "update doc.go for go generate")
 
-//x:linkname test_docs runtime/metrics.TestDocs
 export function test_docs(mutable t: &testing::T) {
     let want = format_desc(t)
     let (src, mutable err) = os::read_file("doc.go")
@@ -91,8 +87,8 @@ export function test_docs(mutable t: &testing::T) {
         t.fatal(err)
     }
     let fset = token::new_file_set()
-    let mutable f: &ast::File = nil
-    (f, err) = parser::parse_file(fset, "doc.go", src, parser::PARSE_COMMENTS | parser::SKIP_OBJECT_RESOLUTION)
+    let (f, _re_0_1) = parser::parse_file(fset, "doc.go", src, parser::PARSE_COMMENTS | parser::SKIP_OBJECT_RESOLUTION)
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -100,8 +96,8 @@ export function test_docs(mutable t: &testing::T) {
     if fdoc == nil {
         t.fatal("no doc comment in doc.go")
     }
-    let mutable pkg: &doc::Package = nil
-    (pkg, err) = doc::new_from_files(fset, [f], "runtime/metrics")
+    let (pkg, _re_1_1) = doc::new_from_files(fset, [f], "runtime/metrics")
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }
@@ -160,8 +156,7 @@ export function test_docs(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_read_empty_slice runtime/metrics.TestReadEmptySlice
 export function test_read_empty_slice(t: &testing::T) {
     metrics::read(nil)
-    metrics::read([])
+    metrics::read(([metrics::Sample])::with_length(0))
 }

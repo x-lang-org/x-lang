@@ -102,7 +102,7 @@ function bad_string_error(what: string, val: string) -> Error {
 
 //x:linkname req_write_exclude_header net/http.reqWriteExcludeHeader
 // Headers that Request.Write handles itself and should be skipped.
-let req_write_exclude_header = {
+let req_write_exclude_header: {string: boolean} = {
     "Host": true,
     "User-Agent": true,
     "Content-Length": true,
@@ -235,7 +235,7 @@ export function (r: &Request).cookies() -> [&Cookie] {
 // or an empty slice if none matched.
 export function (r: &Request).cookies_named(name: string) -> [&Cookie] {
     if name == "" {
-        return []
+        return ([&Cookie])::with_length(0)
     }
     return read_cookies(r.header, name)
 }
@@ -392,8 +392,7 @@ let err_missing_host = errors::new("http: Request.Write on Request with no Host 
 // extraHeaders may be nil
 // waitForContinue may be nil
 // always closes body
-function (mutable r: &Request).write_inner(mutable w: io::Writer, using_proxy: boolean, extra_headers: Header, wait_for_continue: () -> boolean) -> Error {
-    let mutable err: Error = nil
+function (mutable r: &Request).write_inner(mutable w: io::Writer, using_proxy: boolean, extra_headers: Header, wait_for_continue: () -> boolean) -> (mutable err: Error) {
     let trace = httptrace::context_client_trace(r.context())
     if trace != nil and trace.wrote_request != nil {
         defer function() {
@@ -477,8 +476,8 @@ function (mutable r: &Request).write_inner(mutable w: io::Writer, using_proxy: b
             trace.wrote_header_field("User-Agent", [user_agent])
         }
     }
-    let mutable tw: &TransferWriter = nil
-    (tw, err) = new_transfer_writer(r)
+    let (mutable tw, _re_0_1) = new_transfer_writer(r)
+    err = _re_0_1
     if err != nil {
         return err
     }
@@ -610,8 +609,8 @@ export function parse_http_version(vers: string) -> (integer, integer, boolean) 
     if err != nil {
         return (0, 0, false)
     }
-    let mutable min: uint64 = 0
-    (min, err) = strconv::parse_uint(vers[7..<8], 10, 0)
+    let (min, _re_1_1) = strconv::parse_uint(vers[7..<8], 10, 0)
+    err = _re_1_1
     if err != nil {
         return (0, 0, false)
     }
@@ -660,7 +659,7 @@ export function new_request_with_context(ctx: context::Context, mutable method: 
     if ctx == nil {
         return (nil, errors::new("net/http: nil Context"))
     }
-    let (mutable u, err) = url::parse(url)
+    let (mutable u, err) = urlpkg::parse(url)
     if err != nil {
         return (nil, err)
     }
@@ -778,11 +777,11 @@ function parse_request_line(line: string) -> (string, string, string, boolean) {
     let mutable method: string = ""
     let mutable request_uri: string = ""
     let mutable proto: string = ""
-    let mutable rest: string = ""
-    let mutable ok1: boolean = false
-    (method, rest, ok1) = strings::cut(line, " ")
-    let mutable ok2: boolean = false
-    (request_uri, proto, ok2) = strings::cut(rest, " ")
+    let (_re_2_0, rest, ok1) = strings::cut(line, " ")
+    method = _re_2_0
+    let (_re_3_0, _re_4_1, ok2) = strings::cut(rest, " ")
+    request_uri = _re_3_0
+    proto = _re_4_1
     if not ok1 or not ok2 {
         return ("", "", "", false)
     }
@@ -844,9 +843,7 @@ function read_request_inner(b: &bufio::Reader) -> (&Request, Error) {
 }
 
 //x:linkname read_request_limit net/http.readRequestLimit
-function read_request_limit(b: &bufio::Reader, max_headers: int64) -> (&Request, Error) {
-    let mutable req: &Request = nil
-    let mutable err: Error = nil
+function read_request_limit(b: &bufio::Reader, max_headers: int64) -> (mutable req: &Request, mutable err: Error) {
     let mutable tp = new_textproto_reader(b)
     defer put_textproto_reader(tp)
     req = &Request {}
@@ -890,8 +887,8 @@ function read_request_limit(b: &bufio::Reader, max_headers: int64) -> (&Request,
     if just_authority {
         req.url.scheme = ""
     }
-    let mutable mime_header: textproto::MIMEHeader = nil
-    (mime_header, err) = read_mime_header(tp, math::MAX_INT64, max_headers)
+    let (mime_header, _re_5_1) = read_mime_header(tp, math::MAX_INT64, max_headers)
+    err = _re_5_1
     if err != nil {
         if err.error() == "message too large" {
             return (nil, err_too_large)
@@ -1125,8 +1122,8 @@ export function (mutable r: &Request).parse_multipart_form(max_memory: int64) ->
     if err != nil {
         return err
     }
-    let mutable f: &multipart::Form = nil
-    (f, err) = mr.read_form(max_memory)
+    let (f, _re_6_1) = mr.read_form(max_memory)
+    err = _re_6_1
     if err != nil {
         return err
     }

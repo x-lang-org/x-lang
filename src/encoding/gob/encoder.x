@@ -112,8 +112,9 @@ function (mutable enc: &Encoder).send_actual_type(w: io::Writer, mutable state: 
                 {
                     let mutable i = 0
                     while i < st.num_field() {
-                        if is_exported(st.field(i).name) {
-                            enc.send_type(w, state, st.field(i).type)
+                        let f = st.field(i)
+                        if f.is_exported() {
+                            enc.send_type(w, state, f.type)
                         }
                         i += 1
                     }

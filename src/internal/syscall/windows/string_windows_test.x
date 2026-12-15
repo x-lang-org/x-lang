@@ -12,17 +12,9 @@ import syscall
 import testing
 import unsafe
 
-//x:linkname test_roundtrip_nt_unicode_string internal/syscall/windows.TestRoundtripNTUnicodeString
 export function test_roundtrip_nt_unicode_string(mutable t: &testing::T) {
     let max_string = strings::repeat("*", math::MAX_UINT16 / 2 - 1)
-    for test in [
-        struct { s: string, want_err: boolean } { s: "" },
-        struct { s: string, want_err: boolean } { s: "hello" },
-        struct { s: string, want_err: boolean } { s: "Ƀ" },
-        struct { s: string, want_err: boolean } { s: max_string },
-        struct { s: string, want_err: boolean } { s: max_string + "*", want_err: true },
-        struct { s: string, want_err: boolean } { s: "a\x00a", want_err: true }
-    ] {
+    for test in (([struct { s: string, want_err: boolean }]) { struct { s: string, want_err: boolean } { s: "" }, struct { s: string, want_err: boolean } { s: "hello" }, struct { s: string, want_err: boolean } { s: "Ƀ" }, struct { s: string, want_err: boolean } { s: max_string }, struct { s: string, want_err: boolean } { s: max_string + "*", want_err: true }, struct { s: string, want_err: boolean } { s: "a\x00a", want_err: true } }) {
         let (ntus, err) = windows::new_nt_unicode_string(test.s)
         if (err != nil) != test.want_err {
             t.errorf("NewNTUnicodeString(%q): %v, wantErr:%v", test.s, err, test.want_err)

@@ -53,8 +53,8 @@ export struct Message {
 export function read_message(r: io::Reader) -> (&Message, Error) {
     let mutable err: Error = nil
     let tp = textproto::new_reader(bufio::new_reader(r))
-    let mutable hdr: {string: [string]} = nil
-    (hdr, err) = read_header(tp)
+    let (hdr, _re_0_1) = read_header(tp)
+    err = _re_0_1
     if err != nil and (err != io::eof or hdr.length() == 0) {
         return (nil, err)
     }
@@ -429,8 +429,7 @@ function (mutable p: &AddrParser).consume_group_list() -> ([&Address], Error) {
 }
 
 // AddrParser.consume_addr_spec parses a single RFC 5322 addr-spec at the start of p.
-function (mutable p: &AddrParser).consume_addr_spec() -> (string, Error) {
-    let mutable err: Error = nil
+function (mutable p: &AddrParser).consume_addr_spec() -> (mutable spec: string, mutable err: Error) {
     debug.printf("consumeAddrSpec: %q", p.s)
     let orig = *p
     defer function() {

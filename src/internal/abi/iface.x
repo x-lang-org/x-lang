@@ -44,6 +44,6 @@ export struct NonEmptyInterface {
 
 // CommonInterface describes the layout of both `EmptyInterface` and `NonEmptyInterface`.
 export struct CommonInterface {
-    _pointer: unsafe::Pointer,
+    _: unsafe::Pointer,
     export data: unsafe::Pointer,
 }

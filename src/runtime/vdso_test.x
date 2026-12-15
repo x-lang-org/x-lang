@@ -16,9 +16,7 @@ import path.filepath
 import syscall
 import testing
 import time
-import unsafe as _
 
-//x:linkname test_using_vdso runtime.TestUsingVDSO
 // test_using_vdso tests that we are actually using the VDSO to fetch
 // the time.
 export function test_using_vdso(mutable t: &testing::T) {
@@ -63,8 +61,8 @@ export function test_using_vdso(mutable t: &testing::T) {
     let mutable cmd = testenv::command(t, strace, "-f", "-e", trace_filter, exe, "-test.run=^TestUsingVDSO$")
     cmd = testenv::clean_cmd_env(cmd)
     cmd.env = cmd.env.appending("GO_WANT_HELPER_PROCESS=1")
-    let mutable out: [byte] = nil
-    (out, err) = cmd.combined_output()
+    let (mutable out, _re_0_1) = cmd.combined_output()
+    err = _re_0_1
     if out.length() > 0 {
         t.logf("%s", out)
     }

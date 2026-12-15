@@ -390,8 +390,8 @@ export function (mutable b: &Buffer).read_rune() -> (character, integer, Error) 
         b.last_read = OP_READ_RUNE1
         return (c as character, 1, nil)
     }
-    let mutable n: integer = 0
-    (r, n) = utf8::decode_rune(b.buf[b.off..])
+    let (_re_0_0, n) = utf8::decode_rune(b.buf[b.off..])
+    r = _re_0_0
     b.off += n
     b.last_read = n as ReadOp
     return (r, n, nil)
@@ -439,8 +439,8 @@ export function (mutable b: &Buffer).unread_byte() -> Error {
 export function (mutable b: &Buffer).read_bytes(delim: byte) -> ([byte], Error) {
     let mutable line: [byte] = nil
     let mutable err: Error = nil
-    let mutable slice: [byte] = nil
-    (slice, err) = b.read_slice(delim)
+    let (slice, _re_1_1) = b.read_slice(delim)
+    err = _re_1_1
     line = line.extend(slice)
     return (line, err)
 }
@@ -469,8 +469,8 @@ function (mutable b: &Buffer).read_slice(delim: byte) -> ([byte], Error) {
 // in delim.
 export function (mutable b: &Buffer).read_string(delim: byte) -> (string, Error) {
     let mutable err: Error = nil
-    let mutable slice: [byte] = nil
-    (slice, err) = b.read_slice(delim)
+    let (slice, _re_2_1) = b.read_slice(delim)
+    err = _re_2_1
     return (slice as string, err)
 }
 

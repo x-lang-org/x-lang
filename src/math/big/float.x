@@ -366,7 +366,7 @@ function (mutable z: &FloatValue).round(mutable sbit: uint) {
         sbit = z.mant.sticky(r)
     }
     sbit &= 1
-    let n = (z.prec_field + W - 1) / W
+    let n = (z.prec_field + (W - 1)) / W
     if m > n {
         z.mant.copy_from(z.mant[m - n..])
         z.mant = z.mant[..<n]
@@ -1098,7 +1098,7 @@ function (mutable z: &FloatValue).umul(x: &FloatValue, y: &FloatValue) {
     if x == y {
         z.mant = z.mant.sqr(nil, x.mant)
     } else {
-        z.mant = z.mant.mul(nil, x.mant, y.mant)
+        z.mant = z.mant.mul_inner(nil, x.mant, y.mant)
     }
     z.set_exp_and_round(e - fnorm(z.mant), 0)
 }

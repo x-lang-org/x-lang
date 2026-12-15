@@ -18,8 +18,8 @@ export function range_in_string_literal(lit: &ast::BasicLit, start: integer, end
     if err != nil {
         return (Range {}, fmt::errorf("start: %v", err))
     }
-    let mutable end_pos: token::Pos = 0
-    (end_pos, err) = pos_in_string_literal(lit, end)
+    let (end_pos, _re_0_1) = pos_in_string_literal(lit, end)
+    err = _re_0_1
     if err != nil {
         return (Range {}, fmt::errorf("end: %v", err))
     }

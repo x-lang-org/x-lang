@@ -72,7 +72,7 @@ function memhash(p: unsafe::Pointer, h: uintptr, s: uintptr) -> uintptr {
 
 //x:nosplit
 function memhash64(p: unsafe::Pointer, seed: uintptr) -> uintptr {
-    return maps::mem_hash64(read_unaligned64(p), seed)
+    return maps::mem_hash64(read_unaligned64_inner(p), seed)
 }
 
 //x:nosplit
@@ -354,34 +354,34 @@ function ifaceeq(tab: &Itab, x: unsafe::Pointer, y: unsafe::Pointer) -> boolean 
 // - github.com/k14s/starlark-go
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//x:linkname string_hash runtime.stringHash
-function string_hash(mutable s: string, seed: uintptr) -> uintptr {
+//x:linkname string_hash_inner runtime.stringHash
+function string_hash_inner(mutable s: string, seed: uintptr) -> uintptr {
     return strhash(noescape((&s) as unsafe::Pointer), seed)
 }
 
-//x:linkname bytes_hash runtime.bytesHash
-function bytes_hash(mutable b: [byte], seed: uintptr) -> uintptr {
+//x:linkname bytes_hash_inner runtime.bytesHash
+function bytes_hash_inner(mutable b: [byte], seed: uintptr) -> uintptr {
     let s = (&b) as unsafe::Pointer as &Slice
     return memhash(s.array, seed, s.len as uintptr)
 }
 
-//x:linkname int32_hash runtime.int32Hash
-function int32_hash(mutable i: uint32, seed: uintptr) -> uintptr {
+//x:linkname int32_hash_inner runtime.int32Hash
+function int32_hash_inner(mutable i: uint32, seed: uintptr) -> uintptr {
     return memhash32(noescape((&i) as unsafe::Pointer), seed)
 }
 
-//x:linkname int64_hash runtime.int64Hash
-function int64_hash(mutable i: uint64, seed: uintptr) -> uintptr {
+//x:linkname int64_hash_inner runtime.int64Hash
+function int64_hash_inner(mutable i: uint64, seed: uintptr) -> uintptr {
     return memhash64(noescape((&i) as unsafe::Pointer), seed)
 }
 
-//x:linkname eface_hash runtime.efaceHash
-function eface_hash(mutable i: any, seed: uintptr) -> uintptr {
+//x:linkname eface_hash_inner runtime.efaceHash
+function eface_hash_inner(mutable i: any, seed: uintptr) -> uintptr {
     return nilinterhash(noescape((&i) as unsafe::Pointer), seed)
 }
 
-//x:linkname iface_hash runtime.ifaceHash
-function iface_hash(mutable i: interface { function f() }, seed: uintptr) -> uintptr {
+//x:linkname iface_hash_inner runtime.ifaceHash
+function iface_hash_inner(mutable i: interface { function f() }, seed: uintptr) -> uintptr {
     return interhash(noescape((&i) as unsafe::Pointer), seed)
 }
 
@@ -394,8 +394,8 @@ function read_unaligned32(p: unsafe::Pointer) -> uint32 {
     return byteorder::le_uint32(q[..])
 }
 
-//x:linkname read_unaligned64 runtime.readUnaligned64
-function read_unaligned64(p: unsafe::Pointer) -> uint64 {
+//x:linkname read_unaligned64_inner runtime.readUnaligned64
+function read_unaligned64_inner(p: unsafe::Pointer) -> uint64 {
     let q = p as &[byte; 8]
     if goarch::BIG_ENDIAN {
         return byteorder::be_uint64(q[..])

@@ -149,8 +149,8 @@ function cc(ctx: context::Context, args: [string]...) -> (&exec::Cmd, Error) {
     if err != nil {
         return (nil, err)
     }
-    let mutable gogccflags: string = ""
-    (gogccflags, err) = go_env("GOGCCFLAGS")
+    let (gogccflags, _re_0_1) = go_env("GOGCCFLAGS")
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
@@ -209,8 +209,8 @@ function compiler_version() -> (Version, Error) {
             if err != nil {
                 return err
             }
-            let mutable out: [byte] = nil
-            (out, err) = cmd.output()
+            let (out, _re_1_1) = cmd.output()
+            err = _re_1_1
             if err != nil {
                 return nil
             }
@@ -221,8 +221,8 @@ function compiler_version() -> (Version, Error) {
                 if err != nil {
                     return err
                 }
-                let mutable out: [byte] = nil
-                (out, err) = cmd.output()
+                let (out, _re_2_1) = cmd.output()
+                err = _re_2_1
                 if err != nil {
                     return err
                 }
@@ -444,8 +444,8 @@ let c_lib_fuzzer_input = "\n#include <stddef.h>\nint LLVMFuzzerTestOneInput(char
 function (c: &Config).check_c_sanitizer() -> (boolean, Error) {
     let mutable err: Error = nil
     let probe_timeout = 20 * time::SECOND
-    let mutable dir: string = ""
-    (dir, err) = os::mkdir_temp("", c.sanitizer)
+    let (dir, _re_3_1) = os::mkdir_temp("", c.sanitizer)
+    err = _re_3_1
     if err != nil {
         return (false, fmt::errorf("failed to create temp directory: %v", err))
     }
@@ -464,8 +464,8 @@ function (c: &Config).check_c_sanitizer() -> (boolean, Error) {
     let dst = filepath::join(dir, "return0")
     let (compile_ctx, cancel_compile) = context::with_timeout(context::background(), probe_timeout)
     defer cancel_compile()
-    let mutable cmd: &exec::Cmd = nil
-    (cmd, err) = cc(compile_ctx, c.c_flags...)
+    let (mutable cmd, _re_4_1) = cc(compile_ctx, c.c_flags...)
+    err = _re_4_1
     if err != nil {
         return (false, err)
     }
@@ -475,8 +475,8 @@ function (c: &Config).check_c_sanitizer() -> (boolean, Error) {
         append_asan_options(cmd, "leak_check_at_exit=0")
     }
     make_hang_prone(cmd)
-    let mutable out: [byte] = nil
-    (out, err) = cmd.combined_output()
+    let (out, _re_5_1) = cmd.combined_output()
+    err = _re_5_1
     if err != nil {
         if errors::is(compile_ctx.err(), context::deadline_exceeded) {
             return (true, fmt::errorf("%#q timed out after %v", cmd, probe_timeout))
@@ -533,14 +533,14 @@ function (c: &Config).check_runtime() -> (boolean, Error) {
     if c.sanitizer != "thread" {
         return (false, nil)
     }
-    let mutable cmd: &exec::Cmd = nil
-    (cmd, err) = cc(context::background(), c.c_flags...)
+    let (mutable cmd, _re_6_1) = cc(context::background(), c.c_flags...)
+    err = _re_6_1
     if err != nil {
         return (false, err)
     }
     cmd.args = cmd.args.appending_all(["-dM", "-E", "../../../../runtime/cgo/libcgo.h"])
-    let mutable out: [byte] = nil
-    (out, err) = cmd.combined_output()
+    let (out, _re_7_1) = cmd.combined_output()
+    err = _re_7_1
     if err != nil {
         return (false, fmt::errorf("%#q exited with %v\n%s", cmd, err, out))
     }

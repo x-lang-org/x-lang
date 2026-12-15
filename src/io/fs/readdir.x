@@ -36,8 +36,8 @@ export function read_dir(fsys: FS, name: string) -> ([DirEntry], Error) {
     if not ok {
         return (nil, &PathError { op: "readdir", path: name, err: errors::new("not implemented") })
     }
-    let mutable list: [DirEntry] = nil
-    (list, err) = dir.read_dir(-1)
+    let (list, _re_0_1) = dir.read_dir(-1)
+    err = _re_0_1
     slices::sort_func(list, function(a: DirEntry, b: DirEntry) -> integer {
         return bytealg::compare_string(a.name(), b.name())
     })

@@ -92,7 +92,7 @@ import unsafe
 // arena_new_arena is a wrapper around newUserArena.
 //x:linkname arena_new_arena arena.runtime_arena_newArena
 function arena_new_arena() -> unsafe::Pointer {
-    return new_user_arena() as unsafe::Pointer
+    return new_user_arena_inner() as unsafe::Pointer
 }
 
 // arena_arena_new is a wrapper around (*userArena).new, except that typ
@@ -106,7 +106,7 @@ function arena_arena_new(arena: unsafe::Pointer, mutable typ: any) -> any {
         throw("arena_New: non-pointer type")
     }
     let te = (t as unsafe::Pointer as &Ptrtype).elem
-    let x = (arena as &UserArena).new(te)
+    let x = (arena as &UserArena_inner).new(te)
     let mutable result: any = nil
     let mutable e = eface_of(&result)
     e.type = t
@@ -117,13 +117,13 @@ function arena_arena_new(arena: unsafe::Pointer, mutable typ: any) -> any {
 // arena_arena_slice is a wrapper around (*userArena).slice.
 //x:linkname arena_arena_slice arena.runtime_arena_arena_Slice
 function arena_arena_slice(arena: unsafe::Pointer, slice: any, cap: integer) {
-    (arena as &UserArena).slice(slice, cap)
+    (arena as &UserArena_inner).slice(slice, cap)
 }
 
 // arena_arena_free is a wrapper around (*userArena).free.
 //x:linkname arena_arena_free arena.runtime_arena_arena_Free
 function arena_arena_free(arena: unsafe::Pointer) {
-    (arena as &UserArena).free()
+    (arena as &UserArena_inner).free()
 }
 
 // arena_heapify takes a value that lives in an arena and makes a copy
@@ -183,30 +183,30 @@ function arena_heapify(mutable s: any) -> any {
 // userArenaChunkBytes is the size of a user arena chunk.
 const USER_ARENA_CHUNK_BYTES_MAX = 8 << 20
 
-const USER_ARENA_CHUNK_BYTES = ((((USER_ARENA_CHUNK_BYTES_MAX - HEAP_ARENA_BYTES) as int64) & (((USER_ARENA_CHUNK_BYTES_MAX - HEAP_ARENA_BYTES) as int64) >> 63)) + HEAP_ARENA_BYTES) as uintptr
+const USER_ARENA_CHUNK_BYTES_inner = ((((USER_ARENA_CHUNK_BYTES_MAX - HEAP_ARENA_BYTES) as int64) & (((USER_ARENA_CHUNK_BYTES_MAX - HEAP_ARENA_BYTES) as int64) >> 63)) + HEAP_ARENA_BYTES) as uintptr
 
 // USER_ARENA_CHUNK_PAGES is the number of pages a user arena chunk uses.
-const USER_ARENA_CHUNK_PAGES = USER_ARENA_CHUNK_BYTES / PAGE_SIZE_inner
+const USER_ARENA_CHUNK_PAGES = USER_ARENA_CHUNK_BYTES_inner / PAGE_SIZE_inner_2
 
 // USER_ARENA_CHUNK_MAX_ALLOC_BYTES is the maximum size of an object that can
 // be allocated from an arena. This number is chosen to cap worst-case
 // fragmentation of user arenas to 25%. Larger allocations are redirected
 // to the heap.
-const USER_ARENA_CHUNK_MAX_ALLOC_BYTES = USER_ARENA_CHUNK_BYTES / 4
+const USER_ARENA_CHUNK_MAX_ALLOC_BYTES = USER_ARENA_CHUNK_BYTES_inner / 4
 
 function init() {
-    if USER_ARENA_CHUNK_PAGES * PAGE_SIZE_inner != USER_ARENA_CHUNK_BYTES {
+    if USER_ARENA_CHUNK_PAGES * PAGE_SIZE_inner_2 != USER_ARENA_CHUNK_BYTES_inner {
         throw("user arena chunk size is not a multiple of the page size")
     }
-    if USER_ARENA_CHUNK_BYTES % phys_page_size != 0 {
+    if USER_ARENA_CHUNK_BYTES_inner % phys_page_size_inner != 0 {
         throw("user arena chunk size is not a multiple of the physical page size")
     }
-    if USER_ARENA_CHUNK_BYTES < HEAP_ARENA_BYTES {
-        if HEAP_ARENA_BYTES % USER_ARENA_CHUNK_BYTES != 0 {
+    if USER_ARENA_CHUNK_BYTES_inner < HEAP_ARENA_BYTES {
+        if HEAP_ARENA_BYTES % USER_ARENA_CHUNK_BYTES_inner != 0 {
             throw("user arena chunk size is smaller than a heap arena, but doesn't divide it")
         }
     } else {
-        if USER_ARENA_CHUNK_BYTES % HEAP_ARENA_BYTES != 0 {
+        if USER_ARENA_CHUNK_BYTES_inner % HEAP_ARENA_BYTES != 0 {
             throw("user arena chunks size is larger than a heap arena, but not a multiple")
         }
     }
@@ -217,21 +217,21 @@ function init() {
 // user_arena_chunk_reserve_bytes returns the amount of additional bytes to reserve for
 // heap metadata.
 function user_arena_chunk_reserve_bytes() -> uintptr {
-    return USER_ARENA_CHUNK_BYTES / goarch::PTR_SIZE / 8 + unsafe::sizeof(Type {})
+    return USER_ARENA_CHUNK_BYTES_inner / goarch::PTR_SIZE / 8 + unsafe::sizeof(Type {})
 }
 
-struct UserArena {
+struct UserArena_inner {
     full_list: &Mspan,
     active: &Mspan,
     refs: [unsafe::Pointer],
     defunct: atomic::Bool,
 }
 
-//x:linkname new_user_arena runtime.newUserArena
-// new_user_arena creates a new userArena ready to be used.
-function new_user_arena() -> &UserArena {
-    let mutable a = &UserArena {}
-    set_finalizer(a, function(mutable a: &UserArena) {
+//x:linkname new_user_arena_inner runtime.newUserArena
+// new_user_arena_inner creates a new userArena ready to be used.
+function new_user_arena_inner() -> &UserArena_inner {
+    let mutable a = &UserArena_inner {}
+    set_finalizer(a, function(mutable a: &UserArena_inner) {
         a.free()
     })
     a.refill()
@@ -242,7 +242,7 @@ function new_user_arena() -> &UserArena {
 // its pointer.
 // This operation is not safe to call concurrently with other operations on the
 // same arena.
-function (mutable a: &UserArena).new(typ: &Type) -> unsafe::Pointer {
+function (mutable a: &UserArena_inner).new(typ: &Type) -> unsafe::Pointer {
     return a.alloc(typ, -1)
 }
 
@@ -251,7 +251,7 @@ function (mutable a: &UserArena).new(typ: &Type) -> unsafe::Pointer {
 // cap determines the capacity of the slice backing store and must be non-negative.
 // This operation is not safe to call concurrently with other operations on the
 // same arena.
-function (mutable a: &UserArena).slice(mutable sl: any, cap: integer) {
+function (mutable a: &UserArena_inner).slice(mutable sl: any, cap: integer) {
     if cap < 0 {
         panic("userArena.slice: negative cap")
     }
@@ -272,7 +272,7 @@ function (mutable a: &UserArena).slice(mutable sl: any, cap: integer) {
 // Must be called at most once for any given arena.
 // This operation is not safe to call concurrently with other operations on the
 // same arena.
-function (mutable a: &UserArena).free() {
+function (mutable a: &UserArena_inner).free() {
     if a.defunct.load() {
         panic("arena double free")
     }
@@ -292,12 +292,12 @@ function (mutable a: &UserArena).free() {
     }
     s = a.active
     if s != nil {
-        if RACEENABLED or MSANENABLED or ASANENABLED {
+        if RACEENABLED_inner or MSANENABLED or ASANENABLED {
             free_user_arena_chunk(s, a.refs[a.refs.length() - 1])
         } else {
-            lock(&user_arena_state.lock)
+            lock_inner(&user_arena_state.lock)
             user_arena_state.reuse = user_arena_state.reuse.appending(LiveUserArenaChunk { mspan: s, x: a.refs[a.refs.length() - 1] })
-            unlock(&user_arena_state.lock)
+            unlock_inner(&user_arena_state.lock)
         }
     }
     a.active = nil
@@ -308,7 +308,7 @@ function (mutable a: &UserArena).free() {
 // in a new chunk. If cap is negative, the type will be taken literally, otherwise
 // it will be considered as an element type for a slice backing store with capacity
 // cap.
-function (mutable a: &UserArena).alloc(typ: &Type, cap: integer) -> unsafe::Pointer {
+function (mutable a: &UserArena_inner).alloc(typ: &Type, cap: integer) -> unsafe::Pointer {
     let mutable s = a.active
     let mutable x: unsafe::Pointer = nil
     loop {
@@ -323,7 +323,7 @@ function (mutable a: &UserArena).alloc(typ: &Type, cap: integer) -> unsafe::Poin
 
 // UserArena.refill inserts the current arena chunk onto the full list and obtains a new
 // one, either from the partial list or allocating a new one, both from mheap.
-function (mutable a: &UserArena).refill() -> &Mspan {
+function (mutable a: &UserArena_inner).refill() -> &Mspan {
     let mutable s = a.active
     if s != nil {
         if s.user_arena_chunk_free.size() > USER_ARENA_CHUNK_MAX_ALLOC_BYTES {
@@ -335,7 +335,7 @@ function (mutable a: &UserArena).refill() -> &Mspan {
         s = nil
     }
     let mutable x: unsafe::Pointer = nil
-    lock(&user_arena_state.lock)
+    lock_inner(&user_arena_state.lock)
     if user_arena_state.reuse.length() > 0 {
         let n = user_arena_state.reuse.length() - 1
         x = user_arena_state.reuse[n].x
@@ -344,7 +344,7 @@ function (mutable a: &UserArena).refill() -> &Mspan {
         user_arena_state.reuse[n].mspan = nil
         user_arena_state.reuse = user_arena_state.reuse[..<n]
     }
-    unlock(&user_arena_state.lock)
+    unlock_inner(&user_arena_state.lock)
     if s == nil {
         (x, s) = new_user_arena_chunk()
         if s == nil {
@@ -494,7 +494,7 @@ function (self_recv: LiveUserArenaChunk).write_user_arena_heap_bits(addr: uintpt
 }
 
 //x:linkname user_arena_state runtime.userArenaState
-let mutable user_arena_state: struct { lock: Mutex, reuse: [LiveUserArenaChunk], fault: [LiveUserArenaChunk] }
+let mutable user_arena_state: struct { lock: Mutex_inner, reuse: [LiveUserArenaChunk], fault: [LiveUserArenaChunk] }
 
 // Mspan.user_arena_next_free reserves space in the user arena for an item of the specified
 // type. If cap is not -1, this is for an array of cap elements of type t.
@@ -515,11 +515,11 @@ function (mutable s: &Mspan).user_arena_next_free(mutable typ: &Type, cap: integ
         }
         return newobject(typ)
     }
-    let mutable mp = acquirem()
+    let mutable mp = acquirem_inner()
     if mp.mallocing != 0 {
         throw("malloc deadlock")
     }
-    if mp.gsignal == getg() {
+    if mp.gsignal == getg_inner() {
         throw("malloc during signal")
     }
     mp.mallocing = 1
@@ -537,7 +537,7 @@ function (mutable s: &Mspan).user_arena_next_free(mutable typ: &Type, cap: integ
     }
     if ptr == nil {
         mp.mallocing = 0
-        releasem(mp)
+        releasem_inner(mp)
         return nil
     }
     if s.needzero != 0 {
@@ -561,7 +561,7 @@ function (mutable s: &Mspan).user_arena_next_free(mutable typ: &Type, cap: integ
     }
     publication_barrier()
     mp.mallocing = 0
-    releasem(mp)
+    releasem_inner(mp)
     return ptr
 }
 
@@ -726,13 +726,13 @@ function new_user_arena_chunk() -> (unsafe::Pointer, &Mspan) {
         throw("newUserArenaChunk called with gcphase == _GCmarktermination")
     }
     if gc_blacken_enabled != 0 {
-        deduct_assist_credit(USER_ARENA_CHUNK_BYTES)
+        deduct_assist_credit(USER_ARENA_CHUNK_BYTES_inner)
     }
-    let mutable mp = acquirem()
+    let mutable mp = acquirem_inner()
     if mp.mallocing != 0 {
         throw("malloc deadlock")
     }
-    if mp.gsignal == getg() {
+    if mp.gsignal == getg_inner() {
         throw("malloc during signal")
     }
     mp.mallocing = 1
@@ -747,7 +747,7 @@ function new_user_arena_chunk() -> (unsafe::Pointer, &Mspan) {
     if gcphase != G_COFF {
         gcmarknewobject(span, span.base())
     }
-    if RACEENABLED {
+    if RACEENABLED_inner {
         racemalloc(span.base() as unsafe::Pointer, span.elemsize)
     }
     if MSANENABLED {
@@ -765,15 +765,15 @@ function new_user_arena_chunk() -> (unsafe::Pointer, &Mspan) {
             if c == nil {
                 throw("newUserArenaChunk called without a P or outside bootstrapping")
             }
-            if rate != 1 and USER_ARENA_CHUNK_BYTES as int64 < c.next_sample {
-                c.next_sample -= USER_ARENA_CHUNK_BYTES as int64
+            if rate != 1 and USER_ARENA_CHUNK_BYTES_inner as int64 < c.next_sample {
+                c.next_sample -= USER_ARENA_CHUNK_BYTES_inner as int64
             } else {
-                profilealloc(mp, span.base() as unsafe::Pointer, USER_ARENA_CHUNK_BYTES)
+                profilealloc(mp, span.base() as unsafe::Pointer, USER_ARENA_CHUNK_BYTES_inner)
             }
         }
     }
     mp.mallocing = 0
-    releasem(mp)
+    releasem_inner(mp)
     {
         let t = GcTrigger { kind: GC_TRIGGER_HEAP }
         if t.test() {
@@ -781,11 +781,11 @@ function new_user_arena_chunk() -> (unsafe::Pointer, &Mspan) {
         }
     }
     if debug.malloc {
-        if inittrace.active and inittrace.id == getg().goid {
-            inittrace.bytes += USER_ARENA_CHUNK_BYTES as uint64
+        if inittrace.active and inittrace.id == getg_inner().goid {
+            inittrace.bytes += USER_ARENA_CHUNK_BYTES_inner as uint64
         }
     }
-    if (x as uintptr) % phys_page_size != 0 {
+    if (x as uintptr) % phys_page_size_inner != 0 {
         throw("user arena chunk is not aligned to the physical page size")
     }
     return (x, span)
@@ -811,27 +811,27 @@ function (mutable s: &Mspan).set_user_arena_chunk_to_fault() {
     if not s.is_user_arena_chunk {
         throw("invalid span in heapArena for user arena")
     }
-    if s.npages * PAGE_SIZE_inner != USER_ARENA_CHUNK_BYTES {
+    if s.npages * PAGE_SIZE_inner_2 != USER_ARENA_CHUNK_BYTES_inner {
         throw("span on userArena.faultList has invalid size")
     }
     s.spanclass = make_span_class(0, true)
-    sys_fault(s.base() as unsafe::Pointer, s.npages * PAGE_SIZE_inner)
-    gc_controller.heap_in_use.add(-((s.npages * PAGE_SIZE_inner) as int64))
+    sys_fault(s.base() as unsafe::Pointer, s.npages * PAGE_SIZE_inner_2)
+    gc_controller.heap_in_use.add(-((s.npages * PAGE_SIZE_inner_2) as int64))
     gc_controller.total_free.add(s.elemsize as int64)
     let mutable stats = memstats.heap_stats.acquire()
-    atomic::xaddint64(&stats.committed, -((s.npages * PAGE_SIZE_inner) as int64))
-    atomic::xaddint64(&stats.in_heap, -((s.npages * PAGE_SIZE_inner) as int64))
+    atomic::xaddint64(&stats.committed, -((s.npages * PAGE_SIZE_inner_2) as int64))
+    atomic::xaddint64(&stats.in_heap, -((s.npages * PAGE_SIZE_inner_2) as int64))
     atomic::xadd64(&stats.large_free_count, 1)
     atomic::xadd64(&stats.large_free, s.elemsize as int64)
     memstats.heap_stats.release()
     gc_controller.update(-(s.elemsize as int64), 0)
-    if RACEENABLED {
+    if RACEENABLED_inner {
         racefree(s.base() as unsafe::Pointer, s.elemsize)
     }
     systemstack(function() {
-        lock(&mheap_.lock)
+        lock_inner(&mheap_.lock)
         mheap_.user_arena.quarantine_list.insert(s)
-        unlock(&mheap_.lock)
+        unlock_inner(&mheap_.lock)
     })
 }
 
@@ -855,10 +855,10 @@ function free_user_arena_chunk(mutable s: &Mspan, x: unsafe::Pointer) {
     if not s.is_user_arena_chunk {
         throw("span is not for a user arena")
     }
-    if s.npages * PAGE_SIZE_inner != USER_ARENA_CHUNK_BYTES {
+    if s.npages * PAGE_SIZE_inner_2 != USER_ARENA_CHUNK_BYTES_inner {
         throw("invalid user arena span size")
     }
-    if RACEENABLED {
+    if RACEENABLED_inner {
         racefree(s.base() as unsafe::Pointer, s.elemsize)
     }
     if MSANENABLED {
@@ -870,12 +870,12 @@ function free_user_arena_chunk(mutable s: &Mspan, x: unsafe::Pointer) {
     if VALGRINDENABLED {
         valgrind_free(s.base() as unsafe::Pointer)
     }
-    let mp = acquirem()
+    let mp = acquirem_inner()
     if gcphase == G_COFF {
-        lock(&user_arena_state.lock)
+        lock_inner(&user_arena_state.lock)
         let fault_list = user_arena_state.fault
         user_arena_state.fault = nil
-        unlock(&user_arena_state.lock)
+        unlock_inner(&user_arena_state.lock)
         s.set_user_arena_chunk_to_fault()
         for lc in fault_list {
             lc.mspan.set_user_arena_chunk_to_fault()
@@ -883,11 +883,11 @@ function free_user_arena_chunk(mutable s: &Mspan, x: unsafe::Pointer) {
         keep_alive(x)
         keep_alive(fault_list)
     } else {
-        lock(&user_arena_state.lock)
+        lock_inner(&user_arena_state.lock)
         user_arena_state.fault = user_arena_state.fault.appending(LiveUserArenaChunk { mspan: s, x: x })
-        unlock(&user_arena_state.lock)
+        unlock_inner(&user_arena_state.lock)
     }
-    releasem(mp)
+    releasem_inner(mp)
 }
 
 // Mheap.alloc_user_arena_chunk attempts to reuse a free user arena chunk represented
@@ -899,44 +899,44 @@ function free_user_arena_chunk(mutable s: &Mspan, x: unsafe::Pointer) {
 function (mutable h: &Mheap).alloc_user_arena_chunk() -> &Mspan {
     let mutable s: &Mspan = nil
     let mutable base: uintptr = 0
-    lock(&h.lock)
+    lock_inner(&h.lock)
     if not h.user_arena.ready_list.is_empty() {
         s = h.user_arena.ready_list.first
         h.user_arena.ready_list.remove(s)
         base = s.base()
     } else {
         let mutable hint_list = &h.user_arena.arena_hints
-        if RACEENABLED {
+        if RACEENABLED_inner {
             hint_list = &h.arena_hints
         }
-        let (v, mutable size) = h.sys_alloc(USER_ARENA_CHUNK_BYTES, hint_list, &mheap_.user_arena_arenas)
-        if size % USER_ARENA_CHUNK_BYTES != 0 {
+        let (v, mutable size) = h.sys_alloc(USER_ARENA_CHUNK_BYTES_inner, hint_list, &mheap_.user_arena_arenas)
+        if size % USER_ARENA_CHUNK_BYTES_inner != 0 {
             throw("sysAlloc size is not divisible by userArenaChunkBytes")
         }
-        if size > USER_ARENA_CHUNK_BYTES {
+        if size > USER_ARENA_CHUNK_BYTES_inner {
             {
-                let mutable i = USER_ARENA_CHUNK_BYTES
+                let mutable i = USER_ARENA_CHUNK_BYTES_inner
                 while i < size {
                     let mutable s = h.alloc_m_span_locked()
                     s.init((v as uintptr) + i, USER_ARENA_CHUNK_PAGES)
                     h.user_arena.ready_list.insert_back(s)
-                    i += USER_ARENA_CHUNK_BYTES
+                    i += USER_ARENA_CHUNK_BYTES_inner
                 }
             }
-            size = USER_ARENA_CHUNK_BYTES
+            size = USER_ARENA_CHUNK_BYTES_inner
         }
         base = v as uintptr
         if base == 0 {
-            unlock(&h.lock)
+            unlock_inner(&h.lock)
             return nil
         }
         s = h.alloc_m_span_locked()
     }
-    unlock(&h.lock)
-    sys_map(base as unsafe::Pointer, USER_ARENA_CHUNK_BYTES, &gc_controller.heap_released, "user arena chunk")
-    sys_used(base as unsafe::Pointer, USER_ARENA_CHUNK_BYTES, USER_ARENA_CHUNK_BYTES)
+    unlock_inner(&h.lock)
+    sys_map(base as unsafe::Pointer, USER_ARENA_CHUNK_BYTES_inner, &gc_controller.heap_released, "user arena chunk")
+    sys_used(base as unsafe::Pointer, USER_ARENA_CHUNK_BYTES_inner, USER_ARENA_CHUNK_BYTES_inner)
     let spc = make_span_class(0, false)
-    h.init_span(s, SPAN_ALLOC_HEAP, spc, base, USER_ARENA_CHUNK_PAGES, USER_ARENA_CHUNK_BYTES)
+    h.init_span(s, SPAN_ALLOC_HEAP, spc, base, USER_ARENA_CHUNK_PAGES, USER_ARENA_CHUNK_BYTES_inner)
     s.is_user_arena_chunk = true
     s.elemsize -= user_arena_chunk_reserve_bytes()
     s.freeindex = 1
@@ -945,21 +945,21 @@ function (mutable h: &Mheap).alloc_user_arena_chunk() -> &Mspan {
     if ASANENABLED {
         s.elemsize -= red_zone_size(s.elemsize)
     }
-    gc_controller.heap_in_use.add(USER_ARENA_CHUNK_BYTES as int64)
-    gc_controller.heap_released.add(-(USER_ARENA_CHUNK_BYTES as int64))
+    gc_controller.heap_in_use.add(USER_ARENA_CHUNK_BYTES_inner as int64)
+    gc_controller.heap_released.add(-(USER_ARENA_CHUNK_BYTES_inner as int64))
     let mutable stats = memstats.heap_stats.acquire()
-    atomic::xaddint64(&stats.in_heap, USER_ARENA_CHUNK_BYTES as int64)
-    atomic::xaddint64(&stats.committed, USER_ARENA_CHUNK_BYTES as int64)
+    atomic::xaddint64(&stats.in_heap, USER_ARENA_CHUNK_BYTES_inner as int64)
+    atomic::xaddint64(&stats.committed, USER_ARENA_CHUNK_BYTES_inner as int64)
     atomic::xadd64(&stats.large_alloc, s.elemsize as int64)
     atomic::xadd64(&stats.large_alloc_count, 1)
     memstats.heap_stats.release()
     gc_controller.total_alloc.add(s.elemsize as int64)
     gc_controller.update(s.elemsize as int64, 0)
     s.init_heap_bits()
-    memclr_no_heap_pointers(s.base() as unsafe::Pointer, s.elemsize)
+    memclr_no_heap_pointers_inner(s.base() as unsafe::Pointer, s.elemsize)
     s.needzero = 0
     s.free_index_for_scan = 1
-    s.user_arena_chunk_free = make_addr_range(base, base + s.elemsize)
+    s.user_arena_chunk_free = make_addr_range_inner(base, base + s.elemsize)
     h.central[spc].mcentral.full_swept(h.sweepgen).push(s)
     *((&s.large_type) as unsafe::Pointer as &uintptr) = s.limit as unsafe::Pointer as uintptr
     *((&s.large_type.gc_data) as unsafe::Pointer as &uintptr) = s.limit + unsafe::sizeof(Type {})

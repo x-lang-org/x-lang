@@ -159,7 +159,7 @@ export function (self_recv: &B).fatalf(format: string, args: any...) {
 }
 
 export function (self_recv: &B).helper() {
-    self_recv.common.helper()
+    self_recv.common.helper_skip(3)
 }
 
 export function (self_recv: &B).log(args: any...) {
@@ -274,7 +274,7 @@ export function (mutable b: &B).start_timer() {
         runtime::read_mem_stats(&mem_stats)
         b.start_allocs = mem_stats.mallocs
         b.start_bytes = mem_stats.total_alloc
-        b.common.start = high_precision_time_now()
+        b.common.start = high_precision_time_now_inner()
         b.timer_on = true
         b.loop_field.i &= ~(LOOP_POISON_TIMER as uint64)
     }
@@ -306,7 +306,7 @@ export function (mutable b: &B).reset_timer() {
         runtime::read_mem_stats(&mem_stats)
         b.start_allocs = mem_stats.mallocs
         b.start_bytes = mem_stats.total_alloc
-        b.common.start = high_precision_time_now()
+        b.common.start = high_precision_time_now_inner()
     }
     b.common.duration = 0
     b.net_allocs = 0
@@ -597,13 +597,13 @@ export function (mutable b: &B).loop() -> boolean {
     return b.loop_slow_path()
 }
 
-const LOOP_POISON_TIMER = 9223372036854775808
+const LOOP_POISON_TIMER: uint64 = 9223372036854775808
 
 // LOOP_POISON_MASK is the set of all loop poison bits. (iota-1) is the index
 // of the bit we just set, from which we recreate that bit mask. We subtract
 // 1 to set all of the bits below that bit, then complement the result to
 // get the mask. Sorry, not sorry.
-const LOOP_POISON_MASK = 9223372036854775808
+const LOOP_POISON_MASK: uint64 = 9223372036854775808
 
 // BenchmarkResult contains the results of a benchmark run.
 export struct BenchmarkResult {
@@ -689,7 +689,7 @@ export function (r: BenchmarkResult).string() -> string {
     }
     if ns != 0 {
         buf.write_byte('\t')
-        pretty_print(buf, ns, "ns/op")
+        pretty_print_inner(buf, ns, "ns/op")
     }
     {
         let mbs = r.mb_per_sec()
@@ -709,12 +709,12 @@ export function (r: BenchmarkResult).string() -> string {
     slices::sort(extra_keys)
     for k in extra_keys {
         buf.write_byte('\t')
-        pretty_print(buf, r.extra[k], k)
+        pretty_print_inner(buf, r.extra[k], k)
     }
     return buf.string()
 }
 
-function pretty_print(w: io::Writer, x: float, unit_val: string) {
+function pretty_print_inner(w: io::Writer, x: float, unit_val: string) {
     let mutable format: string = ""
     {
         let y = math::abs(x)

@@ -28,6 +28,10 @@ export function (self_recv: MdPrinter).markdown(d: &Doc) -> [byte] {
     return self_recv.printer.markdown(d)
 }
 
+export function (self_recv: MdPrinter).text(d: &Doc) -> [byte] {
+    return self_recv.printer.text(d)
+}
+
 function (self_recv: MdPrinter).doc_link_url_inner(link: &DocLink) -> string {
     return self_recv.printer.doc_link_url_inner(link)
 }
@@ -63,12 +67,12 @@ function (mutable p: &MdPrinter).block(mutable out: &bytes::Buffer, x: Block) {
                 fmt::fprintf(out, "?%T", x)
             }
             &Paragraph as x => {
-                p.text(out, x.text)
+                p.text_inner(out, x.text)
                 out.write_string("\n")
             }
             &Heading as x => {
                 out.write_string(p.heading_prefix)
-                p.text(out, x.text)
+                p.text_inner(out, x.text)
                 {
                     let id = p.printer.heading_id_inner(x)
                     if id != "" {
@@ -112,7 +116,7 @@ function (mutable p: &MdPrinter).block(mutable out: &bytes::Buffer, x: Block) {
                         if i > 0 {
                             out.write_string("\n" + FOUR_SPACE)
                         }
-                        p.text(out, (assert_as<&Paragraph>(blk)).text)
+                        p.text_inner(out, (assert_as<&Paragraph>(blk)).text)
                         out.write_string("\n")
                     }
                 }
@@ -121,8 +125,8 @@ function (mutable p: &MdPrinter).block(mutable out: &bytes::Buffer, x: Block) {
     }
 }
 
-// MdPrinter.text prints the text sequence x to out.
-function (mutable p: &MdPrinter).text(mutable out: &bytes::Buffer, x: [Text]) {
+// MdPrinter.text_inner prints the text sequence x to out.
+function (mutable p: &MdPrinter).text_inner(mutable out: &bytes::Buffer, x: [Text]) {
     p.raw.reset()
     p.raw_text(&p.raw, x)
     let mutable line = bytes::trim_space(p.raw.bytes())

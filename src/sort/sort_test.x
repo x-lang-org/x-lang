@@ -13,7 +13,7 @@ import math.rand.v2 as rand
 import slices
 import sort as .
 import strconv
-import strings
+import strings as strings_pkg
 import testing
 
 let ints_local = ([integer; 13]) { 74, 59, 238, -784, 9845, 959, 905, 0, 0, 42, 7586, -5467984, 7586 }
@@ -858,7 +858,7 @@ export function test_stability(mutable t: &testing::T) {
     }
 }
 
-let count_ops_sizes = [1e2, 3e2, 1e3, 3e3, 1e4, 3e4, 1e5, 3e5, 1e6]
+let count_ops_sizes = ([integer]) { 1e2, 3e2, 1e3, 3e3, 1e4, 3e4, 1e5, 3e5, 1e6 }
 
 function count_ops(mutable t: &testing::T, algo: (Interface) -> unit, name: string) {
     let mutable sizes = count_ops_sizes
@@ -891,7 +891,7 @@ export function test_count_sort_ops(t: &testing::T) {
 }
 
 function bench(mutable b: &testing::B, size: integer, algo: (Interface) -> unit, name: string) {
-    if strings::has_suffix(testenv::builder(), "-race") and size > 1e4 {
+    if strings_pkg::has_suffix(testenv::builder(), "-race") and size > 1e4 {
         b.skip("skipping slow benchmark on race builder")
     }
     b.stop_timer()

@@ -30,18 +30,18 @@ export function new_text_reader(r: io::Reader) -> (&TextReader, Error) {
     if err != nil {
         return (nil, err)
     }
-    let mutable trace: string = ""
-    (trace, line) = read_token(line)
+    let (trace, _re_0_1) = read_token(line)
+    line = _re_0_1
     if trace != "Trace" {
         return (nil, fmt::errorf("failed to parse header"))
     }
-    let mutable gover: string = ""
-    (gover, line) = read_token(line)
+    let (gover, _re_1_1) = read_token(line)
+    line = _re_1_1
     if not strings::has_prefix(gover, "Go1.") {
         return (nil, fmt::errorf("failed to parse header Go version"))
     }
-    let mutable rawv: uint64 = 0
-    (rawv, err) = strconv::parse_uint(gover["Go1.".length()..], 10, 64)
+    let (rawv, _re_2_1) = strconv::parse_uint(gover["Go1.".length()..], 10, 64)
+    err = _re_2_1
     if err != nil {
         return (nil, fmt::errorf("failed to parse header Go version: %v", err))
     }
@@ -71,15 +71,15 @@ export function (mutable r: &TextReader).read_event() -> (Event, Error) {
     if err != nil {
         return (Event {}, err)
     }
-    let mutable ev_str: string = ""
-    (ev_str, line) = read_token(line)
+    let (ev_str, _re_3_1) = read_token(line)
+    line = _re_3_1
     let (ev, ok) = r.names[ev_str]
     if not ok {
         return (Event {}, fmt::errorf("unidentified event: %s", ev_str))
     }
     let spec = r.specs[ev]
-    let mutable args: [uint64] = nil
-    (args, err) = read_args(line, spec.args)
+    let (mutable args, _re_4_1) = read_args(line, spec.args)
+    err = _re_4_1
     if err != nil {
         return (Event {}, fmt::errorf("reading args for %s: %v", ev_str, err))
     }
@@ -95,8 +95,8 @@ export function (mutable r: &TextReader).read_event() -> (Event, Error) {
                 if err != nil {
                     return (Event {}, err)
                 }
-                let mutable frame: [uint64] = nil
-                (frame, err) = read_args(line, frame_fields)
+                let (frame, _re_5_1) = read_args(line, frame_fields)
+                err = _re_5_1
                 if err != nil {
                     return (Event {}, err)
                 }
@@ -175,9 +175,8 @@ function read_arg(s: string) -> (string, uint64, string, Error) {
     if tok.length() == 0 {
         return ("", 0, s, fmt::errorf("no argument"))
     }
-    let mutable val: string = ""
-    let mutable found: boolean = false
-    (arg, val, found) = strings::cut(tok, "=")
+    let (_re_6_0, val, found) = strings::cut(tok, "=")
+    arg = _re_6_0
     if not found {
         return ("", 0, s, fmt::errorf("malformed argument: %q", tok))
     }

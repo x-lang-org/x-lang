@@ -21,9 +21,9 @@ export function has_prefix(p: string, prefix: string) -> boolean {
 
 function split_list_inner(path: string) -> [string] {
     if path == "" {
-        return []
+        return ([string])::with_length(0)
     }
-    let mutable list: [string] = []
+    let mutable list = ([string])::with_length(0)
     let mutable start = 0
     let mutable quo = false
     {

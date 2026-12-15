@@ -200,7 +200,7 @@ let mutable execerrdot = godebug::new("execerrdot")
 // quoting yourself and provide the full command line in SysProcAttr.CmdLine,
 // leaving Args empty.
 export function command(name: string, arg: [string]...) -> &Cmd {
-    let mutable cmd = &Cmd { path: name, args: [name].extend(arg) }
+    let mutable cmd = &Cmd { path: name, args: ([string]) { name }.extend(arg) }
     {
         let v = execwait.value()
         if v != "" {
@@ -474,21 +474,21 @@ export function (mutable c: &Cmd).start() -> Error {
         return err
     }
     child_files = child_files.appending(stdin)
-    let mutable stdout: &os::File = nil
-    (stdout, err) = c.child_stdout()
+    let (stdout, _re_0_1) = c.child_stdout()
+    err = _re_0_1
     if err != nil {
         return err
     }
     child_files = child_files.appending(stdout)
-    let mutable stderr: &os::File = nil
-    (stderr, err) = c.child_stderr(stdout)
+    let (stderr, _re_1_1) = c.child_stderr(stdout)
+    err = _re_1_1
     if err != nil {
         return err
     }
     child_files = child_files.appending(stderr)
     child_files = child_files.extend(c.extra_files)
-    let mutable env: [string] = nil
-    (env, err) = c.environ_inner()
+    let (env, _re_2_1) = c.environ_inner()
+    err = _re_2_1
     if err != nil {
         return err
     }
@@ -936,8 +936,8 @@ function (c: &Cmd).environ_inner() -> ([string], Error) {
             }
         }
     }
-    let mutable dedup_err: Error = nil
-    (env, dedup_err) = dedup_env(env)
+    let (_re_3_0, dedup_err) = dedup_env(env)
+    env = _re_3_0
     if err == nil {
         err = dedup_err
     }

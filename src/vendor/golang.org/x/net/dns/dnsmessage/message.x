@@ -55,7 +55,7 @@ export const TYPE_AXFR: Type = 252
 
 export const TYPE_ALL: Type = 255
 
-let type_names = {
+let type_names: {Type: string} = {
     TYPE_A: "TypeA",
     TYPE_NS: "TypeNS",
     TYPE_CNAME: "TypeCNAME",
@@ -112,7 +112,7 @@ export const CLASS_HESIOD: Class = 4
 // Question.Class
 export const CLASS_ANY: Class = 255
 
-let class_names = {
+let class_names: {Class: string} = {
     CLASS_INET: "ClassINET",
     CLASS_CSNET: "ClassCSNET",
     CLASS_CHAOS: "ClassCHAOS",
@@ -165,7 +165,7 @@ export const R_CODE_NOT_IMPLEMENTED: RCode = 4
 
 export const R_CODE_REFUSED: RCode = 5
 
-let r_code_names = {
+let r_code_names: {RCode: string} = {
     R_CODE_SUCCESS: "RCodeSuccess",
     R_CODE_FORMAT_ERROR: "RCodeFormatError",
     R_CODE_SERVER_FAILURE: "RCodeServerFailure",
@@ -198,7 +198,7 @@ export function (r: RCode).go_string() -> string {
 
 function print_padded_uint8(i: uint8) -> string {
     let b = i as byte
-    return [b / 100 + '0', b / 10 % 10 + '0', b % 10 + '0'] as string
+    return ([byte]) { b / 100 + '0', b / 10 % 10 + '0', b % 10 + '0' } as string
 }
 
 function print_uint8_bytes(mutable buf: [byte], i: uint8) -> [byte] {
@@ -438,7 +438,7 @@ const HEADER_BIT_AD = 1 << 5
 
 const HEADER_BIT_CD = 1 << 4
 
-let section_names = {
+let section_names: {Section: string} = {
     SECTION_HEADER: "header",
     SECTION_QUESTIONS: "Question",
     SECTION_ANSWERS: "Answer",
@@ -565,9 +565,8 @@ function (mutable r: &Resource).pack(mutable msg: [byte], compression: {string: 
     }
     let old_msg = msg
     r.header.type = r.body.real_type()
-    let mutable len_off: integer = 0
-    let mutable err: Error = nil
-    (msg, len_off, err) = r.header.pack(msg, compression, compression_off)
+    let (_re_0_0, len_off, mutable err) = r.header.pack(msg, compression, compression_off)
+    msg = _re_0_0
     if err != nil {
         return (msg, &NestedError { s: "ResourceHeader", err: err })
     }
@@ -719,13 +718,15 @@ export function (mutable p: &Parser).question() -> (Question, Error) {
     if err != nil {
         return (Question {}, &NestedError { s: "unpacking Question.Name", err: err })
     }
-    let mutable typ: Type = 0
-    (typ, off, err) = unpack_type(p.msg, off)
+    let (typ, _re_1_1, _re_2_2) = unpack_type(p.msg, off)
+    off = _re_1_1
+    err = _re_2_2
     if err != nil {
         return (Question {}, &NestedError { s: "unpacking Question.Type", err: err })
     }
-    let mutable class_val: Class = 0
-    (class_val, off, err) = unpack_class(p.msg, off)
+    let (class_val, _re_3_1, _re_4_2) = unpack_class(p.msg, off)
+    off = _re_3_1
+    err = _re_4_2
     if err != nil {
         return (Question {}, &NestedError { s: "unpacking Question.Class", err: err })
     }
@@ -736,7 +737,7 @@ export function (mutable p: &Parser).question() -> (Question, Error) {
 
 // Parser.all_questions parses all Questions.
 export function (mutable p: &Parser).all_questions() -> ([Question], Error) {
-    let mutable qs: [Question] = []
+    let mutable qs = ([Question])::with_length(0)
     loop {
         let (q, err) = p.question()
         if err == err_section_done {
@@ -1984,8 +1985,9 @@ function skip_resource(msg: [byte], off: integer) -> (integer, Error) {
             return (off, &NestedError { s: "TTL", err: err })
         }
     }
-    let mutable length: uint16 = 0
-    (length, new_off, err) = unpack_uint16(msg, new_off)
+    let (length, _re_5_1, _re_6_2) = unpack_uint16(msg, new_off)
+    new_off = _re_5_1
+    err = _re_6_2
     if err != nil {
         return (off, &NestedError { s: "Length", err: err })
     }
@@ -2229,7 +2231,7 @@ function (mutable n: &Name).unpack(msg: [byte], off: integer) -> (integer, Error
                         return (off, err_invalid_name)
                     }
                 }
-                if name.length() + end_off - curr_off >= NON_ENCODED_NAME_MAX {
+                if name.length() + (end_off - curr_off) >= NON_ENCODED_NAME_MAX {
                     return (off, err_name_too_long)
                 }
                 name = name.extend(msg[curr_off..<end_off])
@@ -2308,8 +2310,8 @@ export struct Question {
 
 // Question.pack appends the wire format of the Question to msg.
 function (mutable q: &Question).pack(mutable msg: [byte], compression: {string: uint16}, compression_off: integer) -> ([byte], Error) {
-    let mutable err: Error = nil
-    (msg, err) = q.name.pack(msg, compression, compression_off)
+    let (_re_7_0, err) = q.name.pack(msg, compression, compression_off)
+    msg = _re_7_0
     if err != nil {
         return (msg, &NestedError { s: "Name", err: err })
     }
@@ -2456,8 +2458,8 @@ function (r: &MXResource).real_type() -> Type {
 function (mutable r: &MXResource).pack(mutable msg: [byte], compression: {string: uint16}, compression_off: integer) -> ([byte], Error) {
     let old_msg = msg
     msg = pack_uint16(msg, r.pref)
-    let mutable err: Error = nil
-    (msg, err) = r.mx.pack(msg, compression, compression_off)
+    let (_re_8_0, err) = r.mx.pack(msg, compression, compression_off)
+    msg = _re_8_0
     if err != nil {
         return (old_msg, &NestedError { s: "MXResource.MX", err: err })
     }
@@ -2470,9 +2472,8 @@ export function (mutable r: &MXResource).go_string() -> string {
 }
 
 function unpack_mx_resource(msg: [byte], mutable off: integer) -> (MXResource, Error) {
-    let mutable pref: uint16 = 0
-    let mutable err: Error = nil
-    (pref, off, err) = unpack_uint16(msg, off)
+    let (pref, _re_9_1, err) = unpack_uint16(msg, off)
+    off = _re_9_1
     if err != nil {
         return (MXResource {}, &NestedError { s: "Pref", err: err })
     }
@@ -2564,8 +2565,8 @@ function (r: &SOAResource).real_type() -> Type {
 // SOAResource.pack appends the wire format of the SOAResource to msg.
 function (mutable r: &SOAResource).pack(mutable msg: [byte], compression: {string: uint16}, compression_off: integer) -> ([byte], Error) {
     let old_msg = msg
-    let mutable err: Error = nil
-    (msg, err) = r.ns.pack(msg, compression, compression_off)
+    let (_re_10_0, mutable err) = r.ns.pack(msg, compression, compression_off)
+    msg = _re_10_0
     if err != nil {
         return (old_msg, &NestedError { s: "SOAResource.NS", err: err })
     }
@@ -2587,8 +2588,8 @@ export function (mutable r: &SOAResource).go_string() -> string {
 
 function unpack_soa_resource(msg: [byte], mutable off: integer) -> (SOAResource, Error) {
     let mutable ns = Name {}
-    let mutable err: Error = nil
-    (off, err) = ns.unpack(msg, off)
+    let (_re_11_0, mutable err) = ns.unpack(msg, off)
+    off = _re_11_0
     if err != nil {
         return (SOAResource {}, &NestedError { s: "NS", err: err })
     }
@@ -2599,28 +2600,32 @@ function unpack_soa_resource(msg: [byte], mutable off: integer) -> (SOAResource,
             return (SOAResource {}, &NestedError { s: "MBox", err: err })
         }
     }
-    let mutable serial: uint32 = 0
-    (serial, off, err) = unpack_uint32(msg, off)
+    let (serial, _re_12_1, _re_13_2) = unpack_uint32(msg, off)
+    off = _re_12_1
+    err = _re_13_2
     if err != nil {
         return (SOAResource {}, &NestedError { s: "Serial", err: err })
     }
-    let mutable refresh: uint32 = 0
-    (refresh, off, err) = unpack_uint32(msg, off)
+    let (refresh, _re_14_1, _re_15_2) = unpack_uint32(msg, off)
+    off = _re_14_1
+    err = _re_15_2
     if err != nil {
         return (SOAResource {}, &NestedError { s: "Refresh", err: err })
     }
-    let mutable retry: uint32 = 0
-    (retry, off, err) = unpack_uint32(msg, off)
+    let (retry, _re_16_1, _re_17_2) = unpack_uint32(msg, off)
+    off = _re_16_1
+    err = _re_17_2
     if err != nil {
         return (SOAResource {}, &NestedError { s: "Retry", err: err })
     }
-    let mutable expire: uint32 = 0
-    (expire, off, err) = unpack_uint32(msg, off)
+    let (expire, _re_18_1, _re_19_2) = unpack_uint32(msg, off)
+    off = _re_18_1
+    err = _re_19_2
     if err != nil {
         return (SOAResource {}, &NestedError { s: "Expire", err: err })
     }
-    let mutable min_ttl: uint32 = 0
-    (min_ttl, _, err) = unpack_uint32(msg, off)
+    let (min_ttl, _, _re_20_2) = unpack_uint32(msg, off)
+    err = _re_20_2
     if err != nil {
         return (SOAResource {}, &NestedError { s: "MinTTL", err: err })
     }
@@ -2703,8 +2708,8 @@ function (mutable r: &SRVResource).pack(mutable msg: [byte], compression: {strin
     msg = pack_uint16(msg, r.priority)
     msg = pack_uint16(msg, r.weight)
     msg = pack_uint16(msg, r.port)
-    let mutable err: Error = nil
-    (msg, err) = r.target.pack(msg, nil, compression_off)
+    let (_re_21_0, err) = r.target.pack(msg, nil, compression_off)
+    msg = _re_21_0
     if err != nil {
         return (old_msg, &NestedError { s: "SRVResource.Target", err: err })
     }
@@ -2717,19 +2722,20 @@ export function (mutable r: &SRVResource).go_string() -> string {
 }
 
 function unpack_srv_resource(msg: [byte], mutable off: integer) -> (SRVResource, Error) {
-    let mutable priority: uint16 = 0
-    let mutable err: Error = nil
-    (priority, off, err) = unpack_uint16(msg, off)
+    let (priority, _re_22_1, mutable err) = unpack_uint16(msg, off)
+    off = _re_22_1
     if err != nil {
         return (SRVResource {}, &NestedError { s: "Priority", err: err })
     }
-    let mutable weight: uint16 = 0
-    (weight, off, err) = unpack_uint16(msg, off)
+    let (weight, _re_23_1, _re_24_2) = unpack_uint16(msg, off)
+    off = _re_23_1
+    err = _re_24_2
     if err != nil {
         return (SRVResource {}, &NestedError { s: "Weight", err: err })
     }
-    let mutable port: uint16 = 0
-    (port, off, err) = unpack_uint16(msg, off)
+    let (port, _re_25_1, _re_26_2) = unpack_uint16(msg, off)
+    off = _re_25_1
+    err = _re_26_2
     if err != nil {
         return (SRVResource {}, &NestedError { s: "Port", err: err })
     }

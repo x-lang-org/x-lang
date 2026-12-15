@@ -68,7 +68,7 @@ function fuse_comparisons(mutable b: &Block, can_opt_controls: (&Value, &Value, 
     if p.likely == BRANCH_UNLIKELY and p.succs[1].block() != b {
         return false
     }
-    for (i, op) in ([Op; 2]) { OP_OR_B, OP_AND_B } {
+    for (i, op) in (([Op; 2]) { OP_OR_B, OP_AND_B }) {
         if p.succs[i].block() != b.succs[i].block() {
             continue
         }

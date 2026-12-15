@@ -9,9 +9,9 @@ import fmt
 import strconv
 import strings
 
-let vector_size = { 0: "B", 1: "H", 2: "F", 3: "G", 4: "Q" }
+let vector_size: {integer: string} = { 0: "B", 1: "H", 2: "F", 3: "G", 4: "Q" }
 
-let vector_cs = { 0: "BS", 1: "HS", 2: "FS", 3: "GS" }
+let vector_cs: {integer: string} = { 0: "BS", 1: "HS", 2: "FS", 3: "GS" }
 
 // go_syntax returns the Go assembler syntax for the instruction.
 // The syntax was originally defined by Plan 9.
@@ -941,8 +941,8 @@ export function go_syntax(mutable inst: Inst, pc: uint64, mutable symname: (uint
             if err != nil {
                 return fmt::sprintf("GoSyntax: error in converting Atoi:%s", err)
             }
-            let mutable m2: integer = 0
-            (m2, err) = strconv::atoi(args[4 + off][1..])
+            let (m2, _re_0_1) = strconv::atoi(args[4 + off][1..])
+            err = _re_0_1
             if err != nil {
                 return fmt::sprintf("GoSyntax: error in converting Atoi:%s", err)
             }
@@ -982,8 +982,8 @@ export function go_syntax(mutable inst: Inst, pc: uint64, mutable symname: (uint
             if err != nil {
                 return fmt::sprintf("GoSyntax: %q error in converting Atoi:%s", op, err)
             }
-            let mutable m5: integer = 0
-            (m5, err) = strconv::atoi(args[4][1..])
+            let (m5, _re_1_1) = strconv::atoi(args[4][1..])
+            err = _re_1_1
             if err != nil {
                 return fmt::sprintf("GoSyntax: %q error in converting Atoi:%s", op, err)
             }
@@ -1013,8 +1013,8 @@ export function go_syntax(mutable inst: Inst, pc: uint64, mutable symname: (uint
             if err != nil {
                 return fmt::sprintf("GoSyntax: %q error in converting Atoi:%s", op, err)
             }
-            let mutable m6: integer = 0
-            (m6, err) = strconv::atoi(args[5][1..])
+            let (m6, _re_2_1) = strconv::atoi(args[5][1..])
+            err = _re_2_1
             if err != nil {
                 return fmt::sprintf("GoSyntax: %q error in converting Atoi:%s", op, err)
             }
@@ -1048,13 +1048,13 @@ export function go_syntax(mutable inst: Inst, pc: uint64, mutable symname: (uint
             if err != nil {
                 return fmt::sprintf("GoSyntax: %q error in converting Atoi:%s", op, err)
             }
-            let mutable m5: integer = 0
-            (m5, err) = strconv::atoi(args[4][1..])
+            let (m5, _re_3_1) = strconv::atoi(args[4][1..])
+            err = _re_3_1
             if err != nil {
                 return fmt::sprintf("GoSyntax: %q error in converting Atoi:%s", op, err)
             }
-            let mutable m6: integer = 0
-            (m6, err) = strconv::atoi(args[5][1..])
+            let (m6, _re_4_1) = strconv::atoi(args[5][1..])
+            err = _re_4_1
             if err != nil {
                 return fmt::sprintf("GoSyntax: %q error in converting Atoi:%s", op, err)
             }
@@ -1085,8 +1085,8 @@ export function go_syntax(mutable inst: Inst, pc: uint64, mutable symname: (uint
             if err != nil {
                 return fmt::sprintf("GoSyntax: %q error in converting Atoi:%s", op, err)
             }
-            let mutable m5: integer = 0
-            (m5, err) = strconv::atoi(args[4][1..])
+            let (m5, _re_5_1) = strconv::atoi(args[4][1..])
+            err = _re_5_1
             if err != nil {
                 return fmt::sprintf("GoSyntax: %q error in converting Atoi:%s", op, err)
             }

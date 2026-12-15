@@ -246,13 +246,13 @@ export function (mutable a: &ResolverFuncConn).write(packet: [byte]) -> (integer
         return (0, fmt::errorf("packet declared length %d doesn't match body length %d", req_len, req.length()))
     }
     let mutable parser = dnsmessage::Parser {}
-    let mutable h = dnsmessage::Header {}
-    (h, err) = parser.start(req)
+    let (h, _re_0_1) = parser.start(req)
+    err = _re_0_1
     if err != nil {
         return (0, err)
     }
-    let mutable q = dnsmessage::Question {}
-    (q, err) = parser.question()
+    let (q, _re_1_1) = parser.question()
+    err = _re_1_1
     let had_q = err == nil
     if err == nil and a.h.question != nil {
         a.h.question(h, q)
@@ -299,8 +299,8 @@ export function (mutable a: &ResolverFuncConn).write(packet: [byte]) -> (integer
             }
         }
     }
-    let mutable tcp_res: [byte] = nil
-    (tcp_res, err) = builder.finish()
+    let (mutable tcp_res, _re_2_1) = builder.finish()
+    err = _re_2_1
     if err != nil {
         return (0, fmt::errorf("Finish: %w", err))
     }

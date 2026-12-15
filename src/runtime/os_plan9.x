@@ -22,8 +22,9 @@ extern function dupfd(old: int32, new: int32) -> int32
 
 extern function closefd(fd: int32) -> int32
 
+//x:linkname open_inner runtime.open
 //x:noescape
-extern function open(name: &byte, mode: int32, perm: int32) -> int32
+extern function open_inner(name: &byte, mode: int32, perm: int32) -> int32
 
 //x:noescape
 extern function pread(fd: int32, buf: unsafe::Pointer, nbytes: int32, offset: int64) -> int32
@@ -66,14 +67,14 @@ extern function sigtramp(ureg: unsafe::Pointer, note: unsafe::Pointer)
 extern function setfpmasks()
 
 //x:noescape
-extern function tstart_plan9(newm: &M)
+extern function tstart_plan9(newm: &M_inner)
 
 extern function errstr() -> string
 
 type Plink = uintptr
 
 function sigpanic() {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     if not canpanic() {
         throw("unexpected signal during runtime execution")
     }
@@ -197,7 +198,7 @@ struct Sigset {}
 
 // Called to initialize a new m (including the bootstrap m).
 // Called on the parent thread (main thread in case of bootstrap), can allocate memory.
-function mpreinit(mutable mp: &M) {
+function mpreinit(mutable mp: &M_inner) {
     mp.gsignal = malg(32 * 1024)
     mp.gsignal.m = mp
     mp.m_os.notesig = mallocgc(ERRMAX, nil, true) as &int8
@@ -236,7 +237,7 @@ function unminit() {
 // resources in minit, semacreate, or elsewhere. Do not take locks after calling this.
 // This always runs without a P, so //go:nowritebarrierrec is required.
 //x:nowritebarrierrec
-function mdestroy(mp: &M) {
+function mdestroy(mp: &M_inner) {
 }
 
 let mutable sysstat = "/dev/sysstat\x00" as [byte]
@@ -244,13 +245,13 @@ let mutable sysstat = "/dev/sysstat\x00" as [byte]
 //x:linkname get_cpu_count runtime.getCPUCount
 function get_cpu_count() -> int32 {
     let mutable buf: [byte; 2048] = ([byte; 2048])::zero()
-    let fd = open(&sysstat[0], OREAD | OCEXEC, 0)
+    let fd = open_inner(&sysstat[0], OREAD | OCEXEC, 0)
     if fd < 0 {
         return 1
     }
     let mutable ncpu = 0 as int32
     loop {
-        let n = read(fd, (&buf) as unsafe::Pointer, buf.length() as int32)
+        let n = read_inner(fd, (&buf) as unsafe::Pointer, buf.length() as int32)
         if n <= 0 {
             break
         }
@@ -279,12 +280,12 @@ let pagesize = " pagesize\n" as [byte]
 function get_page_size() -> uintptr {
     let mutable buf: [byte; 2048] = ([byte; 2048])::zero()
     let mutable pos: integer = 0
-    let fd = open(&devswap[0], OREAD | OCEXEC, 0)
+    let fd = open_inner(&devswap[0], OREAD | OCEXEC, 0)
     if fd < 0 {
         return MIN_PHYS_PAGE_SIZE
     }
     while pos < buf.length() {
-        let n = read(fd, (&buf[pos]) as unsafe::Pointer, (buf.length() - pos) as int32)
+        let n = read_inner(fd, (&buf[pos]) as unsafe::Pointer, (buf.length() - pos) as int32)
         if n <= 0 {
             break
         }
@@ -321,9 +322,9 @@ let mutable pid = "#c/pid\x00" as [byte]
 
 function getpid() -> uint64 {
     let mutable b: [byte; 20] = ([byte; 20])::zero()
-    let fd = open(&pid[0], 0, 0)
+    let fd = open_inner(&pid[0], 0, 0)
     if fd >= 0 {
-        read(fd, (&b) as unsafe::Pointer, b.length() as int32)
+        read_inner(fd, (&b) as unsafe::Pointer, b.length() as int32)
         closefd(fd)
     }
     let mutable c = b[..]
@@ -343,11 +344,11 @@ let mutable bintime_dev = "/dev/bintime\x00" as [byte]
 let random_dev = "/dev/random\x00" as [byte]
 
 function osinit() {
-    phys_page_size = get_page_size()
+    phys_page_size_inner = get_page_size()
     init_bloc()
     num_cpu_startup = get_cpu_count()
-    getg().m.procid = getpid()
-    let fd = open(&bintime_dev[0], OREAD | OCEXEC, 0)
+    getg_inner().m.procid = getpid()
+    let fd = open_inner(&bintime_dev[0], OREAD | OCEXEC, 0)
     if fd < 0 {
         fatal("cannot open /dev/bintime")
     }
@@ -392,8 +393,9 @@ function osyield_no_g() {
     osyield()
 }
 
+//x:linkname usleep_inner runtime.usleep
 //x:nosplit
-function usleep(µs: uint32) {
+function usleep_inner(µs: uint32) {
     let mutable ms = (µs / 1000) as int32
     if ms == 0 {
         ms = 1
@@ -403,7 +405,7 @@ function usleep(µs: uint32) {
 
 //x:nosplit
 function usleep_no_g(usec: uint32) {
-    usleep(usec)
+    usleep_inner(usec)
 }
 
 let goexits = "go: exit " as [byte]
@@ -417,12 +419,12 @@ function goexitsall(status: &byte) {
     if not atomic::cas(&exiting, 0, 1) {
         return
     }
-    getg().m.locks += 1
+    getg_inner().m.locks += 1
     let mutable n = buf[..].copy_from(goexits)
     n = buf[n..].copy_from(gostringnocopy(status))
     let pid = getpid()
     {
-        let mutable mp = atomic::loadp((&allm) as unsafe::Pointer) as &M
+        let mutable mp = atomic::loadp((&allm) as unsafe::Pointer) as &M_inner
         while mp != nil {
             if mp.procid != 0 and mp.procid != pid {
                 postnote(mp.procid, buf[..])
@@ -430,7 +432,7 @@ function goexitsall(status: &byte) {
             mp = mp.alllink
         }
     }
-    getg().m.locks -= 1
+    getg_inner().m.locks -= 1
 }
 
 let procdir = "/proc/" as [byte]
@@ -443,7 +445,7 @@ function postnote(pid: uint64, mutable msg: [byte]) -> integer {
     let mutable n = buf[..].copy_from(procdir)
     n += buf[n..].copy_from(itoa(tmp[..], pid))
     buf[n..].copy_from(notefile)
-    let fd = open(&buf[0], OWRITE, 0)
+    let fd = open_inner(&buf[0], OWRITE, 0)
     if fd < 0 {
         return -1
     }
@@ -472,7 +474,7 @@ function exit(e: int32) {
 
 // May run with m.p==nil, so write barriers are not allowed.
 //x:nowritebarrier
-function newosproc(mutable mp: &M) {
+function newosproc(mutable mp: &M_inner) {
     if false {
         print("newosproc mp=", mp, " ostk=", &mp, "\n")
     }
@@ -491,12 +493,12 @@ function exit_thread(wait: &atomic::Uint32) {
 }
 
 //x:nosplit
-function semacreate(mp: &M) {
+function semacreate(mp: &M_inner) {
 }
 
 //x:nosplit
 function semasleep(ns: int64) -> integer {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     if ns >= 0 {
         let mutable ms = (ns / 1000000) as int32
         if ms == 0 {
@@ -514,12 +516,13 @@ function semasleep(ns: int64) -> integer {
 }
 
 //x:nosplit
-function semawakeup(mutable mp: &M) {
+function semawakeup(mutable mp: &M_inner) {
     plan9_semrelease(&mp.m_os.waitsemacount, 1)
 }
 
+//x:linkname read_inner runtime.read
 //x:nosplit
-function read(fd: int32, buf: unsafe::Pointer, n: int32) -> int32 {
+function read_inner(fd: int32, buf: unsafe::Pointer, n: int32) -> int32 {
     return pread(fd, buf, n, -1)
 }
 
@@ -559,10 +562,10 @@ function signame(sig: uint32) -> string {
     return sigtable[sig].name
 }
 
-const PREEMPT_M_SUPPORTED = false
+const PREEMPT_M_SUPPORTED_inner = false
 
 //x:linkname preempt_m runtime.preemptM
-function preempt_m(mp: &M) {
+function preempt_m(mp: &M_inner) {
 }
 
 //x:nosplit

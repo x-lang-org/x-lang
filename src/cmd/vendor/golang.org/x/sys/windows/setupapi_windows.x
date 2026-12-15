@@ -242,7 +242,7 @@ export struct DevInfoData {
     size: uint32,
     export class_guid: GUID,
     export dev_inst: DEVINST,
-    _uintptr: uintptr,
+    _: uintptr,
 }
 
 // DevInfoListDetailData is a structure for detailed information on a device information set (used for SetupDiGetDeviceInfoListDetail which supersedes the functionality of SetupDiGetDeviceInfoListClass).
@@ -363,8 +363,8 @@ export struct DevInstallParams {
     export install_msg_handler: uintptr,
     export install_msg_handler_context: uintptr,
     export file_queue: HSPFILEQ,
-    _uintptr: uintptr,
-    _uint32_1: uint32,
+    _: uintptr,
+    _: uint32,
     driver_path_field: [uint16; MAX_PATH],
 }
 
@@ -584,7 +584,7 @@ export struct RemoveDeviceParams {
 export struct DrvInfoData {
     size: uint32,
     export driver_type: uint32,
-    _uintptr: uintptr,
+    _: uintptr,
     description_field: [uint16; LINE_LEN],
     mfg_name_field: [uint16; LINE_LEN],
     provider_name_field: [uint16; LINE_LEN],
@@ -660,7 +660,7 @@ export struct DrvInfoDetailData {
     export inf_date: Filetime,
     compat_i_ds_offset: uint32,
     compat_i_ds_length: uint32,
-    _uintptr: uintptr,
+    _: uintptr,
     section_name_field: [uint16; LINE_LEN],
     inf_file_name_field: [uint16; MAX_PATH],
     drv_description_field: [uint16; LINE_LEN],
@@ -1214,8 +1214,8 @@ export function (device_info_set: DevInfo).device_info_list_detail() -> (&DevInf
 export function setup_di_create_device_info(device_info_set: DevInfo, device_name: string, class_guid: &GUID, device_description: string, hwnd_parent: uintptr, creation_flags: DICD) -> (&DevInfoData, Error) {
     let device_info_data: &DevInfoData = nil
     let mutable err: Error = nil
-    let mutable device_name_utf16: &uint16 = nil
-    (device_name_utf16, err) = utf16_ptr_from_string(device_name)
+    let (device_name_utf16, _re_0_1) = utf16_ptr_from_string(device_name)
+    err = _re_0_1
     if err != nil {
         return (device_info_data, err)
     }
@@ -1436,7 +1436,7 @@ function get_registry_value(buf: [byte], data_type: uint32) -> (any, Error) {
         }
         REG_MULTI_SZ => {
             let buf_w = buf_to_utf16(buf)
-            let mutable a: [string] = []
+            let mutable a = ([string])::with_length(0)
             {
                 let mutable i = 0
                 while i < buf_w.length() {

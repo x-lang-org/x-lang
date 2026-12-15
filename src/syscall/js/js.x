@@ -27,7 +27,7 @@ const NAN_HEAD = 0x7FF80000
 // Value represents a JavaScript value. The zero value is the JavaScript value "undefined".
 // Values can be checked for equality with the Equal method.
 export struct Value {
-    _pad0: [() -> unit; 0],
+    _: [() -> unit; 0],
     ref: Ref,
     gc_ptr: &Ref,
 }
@@ -196,8 +196,8 @@ let value_false = predef_value(4, TYPE_FLAG_NONE)
 //x:linkname value_global syscall/js.valueGlobal
 let value_global = predef_value(5, TYPE_FLAG_OBJECT)
 
-//x:linkname js_go syscall/js.jsGo
-let js_go = predef_value(6, TYPE_FLAG_OBJECT)
+//x:linkname js_go_inner syscall/js.jsGo
+let js_go_inner = predef_value(6, TYPE_FLAG_OBJECT)
 
 //x:linkname object_constructor syscall/js.objectConstructor
 let object_constructor = value_global.get("Object")

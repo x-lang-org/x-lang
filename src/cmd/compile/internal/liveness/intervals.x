@@ -90,7 +90,7 @@ export function (c: &IntervalsBuilder).finish() -> (Intervals, Error) {
     {
         let err = check(c.s)
         if err != nil {
-            return ([], err)
+            return (Intervals::with_length(0), err)
         }
     }
     let r = c.s

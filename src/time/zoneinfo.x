@@ -199,7 +199,7 @@ function (mutable l: &Location).lookup(sec: int64) -> (string, integer, int64, i
     is_dst = zone.is_dst
     if lo == tx.length() - 1 and l.extend != "" {
         {
-            let (ename, eoffset, estart, eend, eis_dst, ok) = tzset(l.extend, start, sec)
+            let (ename, eoffset, estart, eend, eis_dst, ok) = tzset_inner(l.extend, start, sec)
             if ok {
                 return (ename, eoffset, estart, eend, eis_dst)
             }
@@ -256,21 +256,22 @@ function (l: &Location).first_zone_used() -> boolean {
     return false
 }
 
-// tzset takes a timezone string like the one found in the TZ environment
+//x:linkname tzset_inner time.tzset
+// tzset_inner takes a timezone string like the one found in the TZ environment
 // variable, the time of the last time zone transition expressed as seconds
 // since January 1, 1970 00:00:00 UTC, and a time expressed the same way.
 // We call this a tzset string since in C the function tzset reads TZ.
 // The return values are as for lookup, plus ok which reports whether the
 // parse succeeded.
-function tzset(mutable s: string, last_tx_sec: int64, sec: int64) -> (string, integer, int64, int64, boolean, boolean) {
+function tzset_inner(mutable s: string, last_tx_sec: int64, sec: int64) -> (string, integer, int64, int64, boolean, boolean) {
     let mutable ok: boolean = false
     let mutable std_name: string = ""
     let mutable dst_name: string = ""
     let mutable std_offset: integer = 0
     let mutable dst_offset: integer = 0
-    (std_name, s, ok) = tzset_name(s)
+    (std_name, s, ok) = tzset_name_inner(s)
     if ok {
-        (std_offset, s, ok) = tzset_offset(s)
+        (std_offset, s, ok) = tzset_offset_inner(s)
     }
     if not ok {
         return ("", 0, 0, 0, false, false)
@@ -279,12 +280,12 @@ function tzset(mutable s: string, last_tx_sec: int64, sec: int64) -> (string, in
     if s.length() == 0 or s[0] == ',' {
         return (std_name, std_offset, last_tx_sec, OMEGA, false, true)
     }
-    (dst_name, s, ok) = tzset_name(s)
+    (dst_name, s, ok) = tzset_name_inner(s)
     if ok {
         if s.length() == 0 or s[0] == ',' {
             dst_offset = std_offset + SECONDS_PER_HOUR
         } else {
-            (dst_offset, s, ok) = tzset_offset(s)
+            (dst_offset, s, ok) = tzset_offset_inner(s)
             dst_offset = -dst_offset
         }
     }
@@ -298,18 +299,18 @@ function tzset(mutable s: string, last_tx_sec: int64, sec: int64) -> (string, in
         return ("", 0, 0, 0, false, false)
     }
     s = s[1..]
-    let mutable start_rule = Rule {}
-    let mutable end_rule = Rule {}
-    (start_rule, s, ok) = tzset_rule(s)
+    let mutable start_rule = Rule_inner {}
+    let mutable end_rule = Rule_inner {}
+    (start_rule, s, ok) = tzset_rule_inner(s)
     if not ok or s.length() == 0 or s[0] != ',' {
         return ("", 0, 0, 0, false, false)
     }
     s = s[1..]
-    (end_rule, s, ok) = tzset_rule(s)
+    (end_rule, s, ok) = tzset_rule_inner(s)
     if not ok or s.length() > 0 {
         return ("", 0, 0, 0, false, false)
     }
-    let (year, yday) = ((sec + UNIX_TO_INTERNAL + INTERNAL_TO_ABSOLUTE) as AbsSeconds).days().year_yday()
+    let (year, yday) = ((sec + UNIX_TO_INTERNAL_inner + INTERNAL_TO_ABSOLUTE) as AbsSeconds).days().year_yday()
     let ysec = (((yday - 1) * SECONDS_PER_DAY) as int64) + sec % SECONDS_PER_DAY
     let ystart = sec - ysec
     let mutable start_sec = tzrule_time(year, start_rule, std_offset) as int64
@@ -335,10 +336,10 @@ function tzset(mutable s: string, last_tx_sec: int64, sec: int64) -> (string, in
     }
 }
 
-//x:linkname tzset_name time.tzsetName
-// tzset_name returns the timezone name at the start of the tzset string s,
+//x:linkname tzset_name_inner time.tzsetName
+// tzset_name_inner returns the timezone name at the start of the tzset string s,
 // and the remainder of s, and reports whether the parsing is OK.
-function tzset_name(s: string) -> (string, string, boolean) {
+function tzset_name_inner(s: string) -> (string, string, boolean) {
     if s.length() == 0 {
         return ("", "", false)
     }
@@ -367,11 +368,11 @@ function tzset_name(s: string) -> (string, string, boolean) {
     }
 }
 
-//x:linkname tzset_offset time.tzsetOffset
-// tzset_offset returns the timezone offset at the start of the tzset string s,
+//x:linkname tzset_offset_inner time.tzsetOffset
+// tzset_offset_inner returns the timezone offset at the start of the tzset string s,
 // and the remainder of s, and reports whether the parsing is OK.
 // The timezone offset is returned as a number of seconds.
-function tzset_offset(mutable s: string) -> (integer, string, boolean) {
+function tzset_offset_inner(mutable s: string) -> (integer, string, boolean) {
     let mutable ok: boolean = false
     if s.length() == 0 {
         return (0, "", false)
@@ -419,58 +420,58 @@ function tzset_offset(mutable s: string) -> (integer, string, boolean) {
     return (off, s, true)
 }
 
-// RuleKind is the kinds of rules that can be seen in a tzset string.
-type RuleKind = integer
+// RuleKind_inner is the kinds of rules that can be seen in a tzset string.
+type RuleKind_inner = integer
 
-const RULE_JULIAN: RuleKind = 0
+const RULE_JULIAN_inner: RuleKind_inner = 0
 
-const RULE_DOY: RuleKind = 1
+const RULE_DOY_inner: RuleKind_inner = 1
 
-const RULE_MONTH_WEEK_DAY: RuleKind = 2
+const RULE_MONTH_WEEK_DAY_inner: RuleKind_inner = 2
 
-// Rule is a rule read from a tzset string.
-struct Rule {
-    kind: RuleKind,
+// Rule_inner is a rule read from a tzset string.
+struct Rule_inner {
+    kind: RuleKind_inner,
     day: integer,
     week: integer,
     mon: integer,
     time: integer,
 }
 
-//x:linkname tzset_rule time.tzsetRule
-// tzset_rule parses a rule from a tzset string.
+//x:linkname tzset_rule_inner time.tzsetRule
+// tzset_rule_inner parses a rule from a tzset string.
 // It returns the rule, and the remainder of the string, and reports success.
-function tzset_rule(mutable s: string) -> (Rule, string, boolean) {
-    let mutable r = Rule {}
+function tzset_rule_inner(mutable s: string) -> (Rule_inner, string, boolean) {
+    let mutable r = Rule_inner {}
     if s.length() == 0 {
-        return (Rule {}, "", false)
+        return (Rule_inner {}, "", false)
     }
     let mutable ok = false
     if s[0] == 'J' {
         let mutable jday: integer = 0
         (jday, s, ok) = tzset_num(s[1..], 1, 365)
         if not ok {
-            return (Rule {}, "", false)
+            return (Rule_inner {}, "", false)
         }
-        r.kind = RULE_JULIAN
+        r.kind = RULE_JULIAN_inner
         r.day = jday
     } else if s[0] == 'M' {
         let mutable mon: integer = 0
         (mon, s, ok) = tzset_num(s[1..], 1, 12)
         if not ok or s.length() == 0 or s[0] != '.' {
-            return (Rule {}, "", false)
+            return (Rule_inner {}, "", false)
         }
         let mutable week: integer = 0
         (week, s, ok) = tzset_num(s[1..], 1, 5)
         if not ok or s.length() == 0 or s[0] != '.' {
-            return (Rule {}, "", false)
+            return (Rule_inner {}, "", false)
         }
         let mutable day: integer = 0
         (day, s, ok) = tzset_num(s[1..], 0, 6)
         if not ok {
-            return (Rule {}, "", false)
+            return (Rule_inner {}, "", false)
         }
-        r.kind = RULE_MONTH_WEEK_DAY
+        r.kind = RULE_MONTH_WEEK_DAY_inner
         r.day = day
         r.week = week
         r.mon = mon
@@ -478,19 +479,20 @@ function tzset_rule(mutable s: string) -> (Rule, string, boolean) {
         let mutable day: integer = 0
         (day, s, ok) = tzset_num(s, 0, 365)
         if not ok {
-            return (Rule {}, "", false)
+            return (Rule_inner {}, "", false)
         }
-        r.kind = RULE_DOY
+        r.kind = RULE_DOY_inner
         r.day = day
     }
     if s.length() == 0 or s[0] != '/' {
         r.time = 2 * SECONDS_PER_HOUR
         return (r, s, true)
     }
-    let mutable offset: integer = 0
-    (offset, s, ok) = tzset_offset(s[1..])
+    let (offset, _re_0_1, _re_1_2) = tzset_offset_inner(s[1..])
+    s = _re_0_1
+    ok = _re_1_2
     if not ok {
-        return (Rule {}, "", false)
+        return (Rule_inner {}, "", false)
     }
     r.time = offset
     return (r, s, true)
@@ -529,19 +531,19 @@ function tzset_num(s: string, min: integer, max: integer) -> (integer, string, b
 // tzrule_time takes a year, a rule, and a timezone offset,
 // and returns the number of seconds since the start of the year
 // that the rule takes effect.
-function tzrule_time(year: integer, r: Rule, off: integer) -> integer {
+function tzrule_time(year: integer, r: Rule_inner, off: integer) -> integer {
     let mutable s: integer = 0
     when r.kind is {
-        RULE_JULIAN => {
+        RULE_JULIAN_inner => {
             s = (r.day - 1) * SECONDS_PER_DAY
             if is_leap(year) and r.day >= 60 {
                 s += SECONDS_PER_DAY
             }
         }
-        RULE_DOY => {
+        RULE_DOY_inner => {
             s = r.day * SECONDS_PER_DAY
         }
-        RULE_MONTH_WEEK_DAY => {
+        RULE_MONTH_WEEK_DAY_inner => {
             let m1 = (r.mon + 9) % 12 + 1
             let mutable yy0 = year
             if r.mon <= 2 {
@@ -560,7 +562,7 @@ function tzrule_time(year: integer, r: Rule, off: integer) -> integer {
             {
                 let mutable i = 1
                 while i < r.week {
-                    if d + 7 >= days_in(r.mon as Month, year) {
+                    if d + 7 >= days_in_inner(r.mon as Month, year) {
                         break
                     }
                     d += 7
@@ -602,8 +604,8 @@ function (mutable l: &Location).lookup_name(name: string, unix: int64) -> (integ
     return (offset, ok)
 }
 
-//x:linkname err_location time.errLocation
-let err_location = errors::new("time: invalid location name")
+//x:linkname err_location_inner time.errLocation
+let err_location_inner = errors::new("time: invalid location name")
 
 let mutable zoneinfo: &string
 
@@ -631,7 +633,7 @@ export function load_location(name: string) -> (&Location, Error) {
         return (local, nil)
     }
     if contains_dot_dot(name) or name[0] == '/' or name[0] == '\\' {
-        return (nil, err_location)
+        return (nil, err_location_inner)
     }
     zoneinfo_once.do(function() {
         let (mutable env, _) = syscall::getenv("ZONEINFO")

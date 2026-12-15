@@ -59,11 +59,11 @@ export function (self_recv: TraceWriter).gc_sweep_start() {
     self_recv.trace_locker.gc_sweep_start()
 }
 
-export function (self_recv: TraceWriter).go_create(newg: &G, pc: uintptr, blocked: boolean) {
+export function (self_recv: TraceWriter).go_create(newg: &G_inner, pc: uintptr, blocked: boolean) {
     self_recv.trace_locker.go_create(newg, pc, blocked)
 }
 
-export function (self_recv: TraceWriter).go_create_syscall(gp: &G) {
+export function (self_recv: TraceWriter).go_create_syscall(gp: &G_inner) {
     self_recv.trace_locker.go_create_syscall(gp)
 }
 
@@ -95,7 +95,7 @@ export function (self_recv: TraceWriter).go_stop(reason: TraceGoStopReason) {
     self_recv.trace_locker.go_stop(reason)
 }
 
-export function (self_recv: TraceWriter).go_switch(nextg: &G, destroy: boolean) {
+export function (self_recv: TraceWriter).go_switch(nextg: &G_inner, destroy: boolean) {
     self_recv.trace_locker.go_switch(nextg, destroy)
 }
 
@@ -107,7 +107,7 @@ export function (self_recv: TraceWriter).go_sys_exit(lost_p: boolean) {
     self_recv.trace_locker.go_sys_exit(lost_p)
 }
 
-export function (self_recv: TraceWriter).go_unpark(gp: &G, skip: integer) {
+export function (self_recv: TraceWriter).go_unpark(gp: &G_inner, skip: integer) {
     self_recv.trace_locker.go_unpark(gp, skip)
 }
 
@@ -187,7 +187,7 @@ function (self_recv: TraceWriter).byte(v: byte) {
     self_recv.trace_buf.byte(v)
 }
 
-function (self_recv: TraceWriter).emit_unblock_status(gp: &G, gen: uintptr) {
+function (self_recv: TraceWriter).emit_unblock_status(gp: &G_inner, gen: uintptr) {
     self_recv.trace_locker.emit_unblock_status(gp, gen)
 }
 
@@ -257,7 +257,7 @@ function (self_recv: TraceWriter).writer() -> TraceWriter {
 //x:nosplit
 function (mutable tl: TraceLocker).writer() -> TraceWriter {
     if DEBUG_TRACE_REENTRANCY {
-        let mutable gp = getg()
+        let mutable gp = getg_inner()
         if gp == gp.m.curg {
             tl.mp.trace.oldthrowsplit = gp.throwsplit
             gp.throwsplit = true
@@ -307,7 +307,7 @@ function (mutable w: TraceWriter).end() {
     }
     w.trace_locker.mp.trace.buf[w.trace_locker.gen % 2][w.exp] = w.trace_buf
     if DEBUG_TRACE_REENTRANCY {
-        let mutable gp = getg()
+        let mutable gp = getg_inner()
         if gp == gp.m.curg {
             gp.throwsplit = w.trace_locker.mp.trace.oldthrowsplit
         }
@@ -333,11 +333,11 @@ function (mutable w: TraceWriter).ensure(max_size: integer) -> (TraceWriter, boo
 //x:nosplit
 function (mutable w: TraceWriter).flush() -> TraceWriter {
     systemstack(function() {
-        lock(&trace.lock)
+        lock_inner(&trace.lock)
         if w.trace_buf != nil {
             trace_buf_flush(w.trace_buf, w.trace_locker.gen)
         }
-        unlock(&trace.lock)
+        unlock_inner(&trace.lock)
     })
     w.trace_buf = nil
     return w
@@ -346,16 +346,16 @@ function (mutable w: TraceWriter).flush() -> TraceWriter {
 // TraceWriter.refill puts w.traceBuf on the queue of full buffers and refresh's w's buffer.
 function (mutable w: TraceWriter).refill() -> TraceWriter {
     systemstack(function() {
-        lock(&trace.lock)
+        lock_inner(&trace.lock)
         if w.trace_buf != nil {
             trace_buf_flush(w.trace_buf, w.trace_locker.gen)
         }
         if trace.empty != nil {
             w.trace_buf = trace.empty
             trace.empty = w.trace_buf.trace_buf_header.link
-            unlock(&trace.lock)
+            unlock_inner(&trace.lock)
         } else {
-            unlock(&trace.lock)
+            unlock_inner(&trace.lock)
             w.trace_buf = sys_alloc(unsafe::sizeof(TraceBuf {}), &memstats.other_sys, "trace buffer") as &TraceBuf
             if w.trace_buf == nil {
                 throw("trace: out of memory")
@@ -451,7 +451,7 @@ struct TraceBufHeader {
 // TraceBuf is per-M tracing buffer.
 // TODO(mknyszek): Rename traceBuf to traceBatch, since they map 1:1 with event batches.
 struct TraceBuf {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
     trace_buf_header: TraceBufHeader,
     arr: [byte; tracev2::MAX_BATCH_SIZE - unsafe::sizeof(TraceBufHeader {})],
 }

@@ -25,13 +25,13 @@ struct SentPacket {
 
 type SentPacketState = uint8
 
-const SENT_PACKET_SENT = 0
+const SENT_PACKET_SENT: SentPacketState = 0
 
-const SENT_PACKET_ACKED = 1
+const SENT_PACKET_ACKED: SentPacketState = 1
 
-const SENT_PACKET_LOST = 2
+const SENT_PACKET_LOST: SentPacketState = 2
 
-const SENT_PACKET_UNSENT = 3
+const SENT_PACKET_UNSENT: SentPacketState = 3
 
 let mutable sent_pool = sync::Pool { new: function() -> any {
     return &SentPacket {}

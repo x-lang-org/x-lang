@@ -193,10 +193,10 @@ function walk_select_cases(cases: [&ir::CommClause]) -> [ir::Node] {
     let chosen = typecheck::temp_at(base::pos, ir::cur_func, types::types[types::TINT])
     let recv_ok = typecheck::temp_at(base::pos, ir::cur_func, types::types[types::TBOOL])
     let mutable r = ir::new_assign_list_stmt(base::pos, ir::OAS2, nil, nil)
-    r.lhs = [chosen, recv_ok]
+    r.lhs = ([ir::Node]) { chosen, recv_ok }
     let mutable fn = typecheck::lookup_runtime("selectgo")
     let mutable fn_init: ir::Nodes = nil
-    r.rhs = [mkcall1(fn, fn.type().results_tuple(), &fn_init, byte_ptr_to_index(selv, 0), byte_ptr_to_index(order, 0), pc0, ir::new_int(base::pos, nsends as int64), ir::new_int(base::pos, nrecvs as int64), ir::new_bool(base::pos, dflt == nil))]
+    r.rhs = ([ir::Node]) { mkcall1(fn, fn.type().results_tuple(), &fn_init, byte_ptr_to_index(selv, 0), byte_ptr_to_index(order, 0), pc0, ir::new_int(base::pos, nsends as int64), ir::new_int(base::pos, nrecvs as int64), ir::new_bool(base::pos, dflt == nil)) }
     init = init.extend(fn_init)
     init = init.appending(typecheck::stmt(r))
     let dispatch = function(mutable cond: ir::Node, mutable cas: &ir::CommClause) {

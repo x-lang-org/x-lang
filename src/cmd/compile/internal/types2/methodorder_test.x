@@ -43,7 +43,7 @@ export function test_imported_method_order(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    for test in [struct { typ: string, want: string } { typ: "T", want: "A B C D E" }, struct { typ: string, want: string } { typ: "U", want: "A B G Z" }] {
+    for test in (([struct { typ: string, want: string }]) { struct { typ: string, want: string } { typ: "T", want: "A B C D E" }, struct { typ: string, want: string } { typ: "U", want: "A B G Z" } }) {
         let mutable named = assert_as<&Named>(pkg.scope().lookup(test.typ).type())
         let mutable names: [string] = nil
         for i in 0..<named.num_methods() {

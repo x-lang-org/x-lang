@@ -485,8 +485,8 @@ export function test_i_pv6_link_local_unicast_tcp(mutable t: &testing::T) {
                 t.fatalf("got %v; expected a proper address with zone identifier", la)
             }
         }
-        let mutable c: Conn = nil
-        (c, err) = dial(tt.network, ls.listener.addr().string())
+        let (c, _re_0_1) = dial(tt.network, ls.listener.addr().string())
+        err = _re_0_1
         if err != nil {
             t.fatal(err)
         }
@@ -591,8 +591,8 @@ export function test_tcp_read_write_allocs(mutable t: &testing::T) {
         (server, err) = ln.accept()
         errc.send(err)
     }() }
-    let mutable client: Conn = nil
-    (client, err) = dial("tcp", ln.addr().string())
+    let (client, _re_1_1) = dial("tcp", ln.addr().string())
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }
@@ -749,7 +749,7 @@ export function test_tcp_big(mutable t: &testing::T) {
     if not (*test_tcp_big_inner) {
         t.skip("test disabled; use -tcpbig to enable")
     }
-    for writev in [false, true] {
+    for writev in (([boolean]) { false, true }) {
         t.run(fmt::sprintf("writev=%v", writev), function(mutable t: &testing::T) {
             let ln = new_local_listener(t, "tcp")
             defer ln.close()
@@ -782,8 +782,8 @@ export function test_tcp_big(mutable t: &testing::T) {
                 t.fatal(err)
             }
             let buf = ([byte])::with_length(x)
-            let mutable n: integer = 0
-            (n, err) = io::read_full(c, buf)
+            let (n, _re_2_1) = io::read_full(c, buf)
+            err = _re_2_1
             if n != buf.length() or err != nil {
                 t.errorf("Read(buf) = %d, %v, want %d, nil", n, err, x)
             }
@@ -818,8 +818,8 @@ export function test_copy_pipe_into_tcp(mutable t: &testing::T) {
         }
         defer c.close()
         let buf = ([byte])::with_length(100)
-        let mutable n: integer = 0
-        (n, err) = io::read_full(c, buf)
+        let (n, _re_3_1) = io::read_full(c, buf)
+        err = _re_3_1
         if err != io::err_unexpected_eof or n != 2 {
             errc.send(fmt::errorf("got err=%q n=%v; want err=%q n=2", err, n, io::err_unexpected_eof))
             return
@@ -831,9 +831,8 @@ export function test_copy_pipe_into_tcp(mutable t: &testing::T) {
         t.fatal(err)
     }
     defer c.close()
-    let mutable r: &os::File = nil
-    let mutable w: &os::File = nil
-    (r, w, err) = os::pipe()
+    let (mutable r, mutable w, _re_4_2) = os::pipe()
+    err = _re_4_2
     if err != nil {
         t.fatal(err)
     }

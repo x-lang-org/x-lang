@@ -15,9 +15,7 @@ import os.exec
 import strings
 import syscall
 import testing
-import unsafe as _
 
-//x:linkname test_signal_pid1 runtime.TestSignalPid1
 // test_signal_pid1 verifies that a Go program running as PID 1 with no
 // SIGTERM handler provides a sane exit code upon receiving SIGTERM.
 // The test is Linux-specific because it uses CLONE_NEWPID to run as PID 1.
@@ -29,8 +27,8 @@ export function test_signal_pid1(mutable t: &testing::T) {
     }
     let mutable cmd = testenv::command(t, exe, "SignalPid1")
     cmd.sys_proc_attr = &syscall::SysProcAttr { cloneflags: syscall::CLONE_NEWPID | syscall::CLONE_NEWUSER, uid_mappings: [syscall::SysProcIDMap { container_id: 0, host_id: os::getuid(), size: 1 }], gid_mappings: [syscall::SysProcIDMap { container_id: 0, host_id: os::getgid(), size: 1 }] }
-    let mutable stdout: io::ReadCloser = nil
-    (stdout, err) = cmd.stdout_pipe()
+    let (stdout, _re_0_1) = cmd.stdout_pipe()
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -50,8 +48,8 @@ export function test_signal_pid1(mutable t: &testing::T) {
         }
     }()
     let mutable r = bufio::new_reader(stdout)
-    let mutable line: string = ""
-    (line, err) = r.read_string('\n')
+    let (line, _re_1_1) = r.read_string('\n')
+    err = _re_1_1
     if err != nil {
         t.fatalf("reading from child: %v", err)
     }

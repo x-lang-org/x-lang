@@ -17,7 +17,7 @@ struct EncDecTest {
 }
 
 let enc_dec_tests: [EncDecTest] = [
-    EncDecTest { enc: "", dec: [] },
+    EncDecTest { enc: "", dec: ([byte])::with_length(0) },
     EncDecTest { enc: "0001020304050607", dec: [0, 1, 2, 3, 4, 5, 6, 7] },
     EncDecTest { enc: "08090a0b0c0d0e0f", dec: [8, 9, 10, 11, 12, 13, 14, 15] },
     EncDecTest { enc: "f0f1f2f3f4f5f6f7", dec: [0xf0, 0xf1, 0xf2, 0xf3, 0xf4, 0xf5, 0xf6, 0xf7] },
@@ -117,13 +117,13 @@ export function test_decode_string_err(mutable t: &testing::T) {
 }
 
 export function test_encoder_decoder(mutable t: &testing::T) {
-    for multiplier in [1, 128, 192] {
+    for multiplier in (([integer]) { 1, 128, 192 }) {
         for test in enc_dec_tests {
             let input = bytes::repeat(test.dec, multiplier)
             let output = strings::repeat(test.enc, multiplier)
             let mutable buf = bytes::Buffer {}
             let enc = new_encoder(&buf)
-            let r = struct { export reader: io::Reader } { reader: bytes::new_reader(input) }
+            let r = Anon_hex_test_0 { reader: bytes::new_reader(input) }
             {
                 let (n, err) = io::copy_buffer(enc, r, ([byte])::with_length(7))
                 if n != input.length() as int64 or err != nil {
@@ -140,7 +140,7 @@ export function test_encoder_decoder(mutable t: &testing::T) {
             }
             let dec = new_decoder(&buf)
             let mutable dec_buf = bytes::Buffer {}
-            let w = struct { export writer: io::Writer } { writer: &dec_buf }
+            let w = Anon_hex_test_1 { writer: &dec_buf }
             {
                 let (_, err) = io::copy_buffer(w, dec, ([byte])::with_length(7))
                 if err != nil or dec_buf.len() != input.length() {
@@ -238,7 +238,7 @@ let expected_hex_dump = "00000000  1e 1f 20 21 22 23 24 25  26 27 28 29 2a 2b 2c
 let mutable sink: [byte]
 
 export function benchmark_encode(mutable b: &testing::B) {
-    for size in [256, 1024, 4096, 16384] {
+    for size in (([integer]) { 256, 1024, 4096, 16384 }) {
         let src = bytes::repeat([2, 3, 5, 7, 9, 11, 13, 17], size / 8)
         sink = ([byte])::with_length(2 * size)
         b.run(fmt::sprintf("%v", size), function(mutable b: &testing::B) {
@@ -255,7 +255,7 @@ export function benchmark_encode(mutable b: &testing::B) {
 }
 
 export function benchmark_decode(mutable b: &testing::B) {
-    for size in [256, 1024, 4096, 16384] {
+    for size in (([integer]) { 256, 1024, 4096, 16384 }) {
         let src = bytes::repeat(['2', 'b', '7', '4', '4', 'f', 'a', 'a'], size / 8)
         sink = ([byte])::with_length(size / 2)
         b.run(fmt::sprintf("%v", size), function(mutable b: &testing::B) {
@@ -272,7 +272,7 @@ export function benchmark_decode(mutable b: &testing::B) {
 }
 
 export function benchmark_decode_string(mutable b: &testing::B) {
-    for size in [256, 1024, 4096, 16384] {
+    for size in (([integer]) { 256, 1024, 4096, 16384 }) {
         let src = strings::repeat("2b744faa", size / 8)
         b.run(fmt::sprintf("%v", size), function(mutable b: &testing::B) {
             b.set_bytes(size as int64)
@@ -288,7 +288,7 @@ export function benchmark_decode_string(mutable b: &testing::B) {
 }
 
 export function benchmark_dump(mutable b: &testing::B) {
-    for size in [256, 1024, 4096, 16384] {
+    for size in (([integer]) { 256, 1024, 4096, 16384 }) {
         let src = bytes::repeat([2, 3, 5, 7, 9, 11, 13, 17], size / 8)
         b.run(fmt::sprintf("%v", size), function(mutable b: &testing::B) {
             b.set_bytes(size as int64)
@@ -301,4 +301,20 @@ export function benchmark_dump(mutable b: &testing::B) {
             }
         })
     }
+}
+
+struct Anon_hex_test_0 {
+    export reader: io::Reader,
+}
+
+export function (self_recv: Anon_hex_test_0).read(p: [byte]) -> (integer, Error) {
+    return self_recv.reader.read(p)
+}
+
+struct Anon_hex_test_1 {
+    export writer: io::Writer,
+}
+
+export function (self_recv: Anon_hex_test_1).write(p: [byte]) -> (integer, Error) {
+    return self_recv.writer.write(p)
 }

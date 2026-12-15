@@ -13,7 +13,7 @@ import unsafe
 
 type C_int = int32
 
-//x:linkname darwin_os_release golang.org/x/sys/cpu.darwinOSRelease
+//x:linkname darwin_os_release vendor/golang.org/x/sys/cpu.darwinOSRelease
 // adapted from unix.Uname() at x/sys/unix/syscall_darwin.go L419
 function darwin_os_release(mutable release: &[byte; 256]) -> Error {
     const CTL_KERN = 0x1
@@ -25,7 +25,7 @@ function darwin_os_release(mutable release: &[byte; 256]) -> Error {
 
 export alias Errno = syscall::Errno
 
-//x:linkname zero golang.org/x/sys/cpu._zero
+//x:linkname zero vendor/golang.org/x/sys/cpu._zero
 let mutable zero: uintptr
 
 // from x/sys/unix/zsyscall_darwin_amd64.go L791-807
@@ -47,7 +47,7 @@ function sysctl(mutable mib: [C_int], old: &byte, oldlen: &uintptr, new: &byte, 
 
 let mutable libc_sysctl_trampoline_addr: uintptr
 
-//x:linkname darwin_sysctl_enabled golang.org/x/sys/cpu.darwinSysctlEnabled
+//x:linkname darwin_sysctl_enabled vendor/golang.org/x/sys/cpu.darwinSysctlEnabled
 // adapted from internal/cpu/cpu_arm64_darwin.go
 function darwin_sysctl_enabled(mutable name: [byte]) -> boolean {
     let mutable out = 0 as int32

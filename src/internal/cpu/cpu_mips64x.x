@@ -19,7 +19,7 @@ export let mutable hw_cap: uint
 const HWCAP_MIPS_MSA = 1 << 1
 
 function doinit() {
-    options = [Option { name: "msa", feature: &mips64_x.has_msa }]
+    options_inner = [Option { name: "msa", feature: &mips64_x.has_msa }]
     mips64_x.has_msa = is_set(hw_cap, HWCAP_MIPS_MSA)
 }
 

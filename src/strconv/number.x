@@ -119,8 +119,8 @@ export function parse_uint(s: string, base: integer, bit_size: integer) -> (uint
 // [integer literals]: https://go.dev/ref/spec#Integer_literals
 export function parse_int(s: string, base: integer, bit_size: integer) -> (int64, Error) {
     let mutable err: Error = nil
-    let mutable x: int64 = 0
-    (x, err) = strconv::parse_int(s, base, bit_size)
+    let (x, _re_0_1) = strconv::parse_int(s, base, bit_size)
+    err = _re_0_1
     if err != nil {
         return (x, to_error("ParseInt", s, base, bit_size, err))
     }
@@ -219,10 +219,10 @@ function to_error(fn: string, s: string, base: integer, bit_size: integer, err: 
             return range_error(fn, s)
         }
         strconv::ERR_BASE => {
-            return base_error(fn, s, base)
+            return base_error_inner(fn, s, base)
         }
         strconv::ERR_BIT_SIZE => {
-            return bit_size_error(fn, s, bit_size)
+            return bit_size_error_inner(fn, s, bit_size)
         }
     }
     return err
@@ -257,10 +257,10 @@ function range_error(fn: string, str: string) -> &NumError {
     return &NumError { func: fn, num: stringslite::clone(str), err: err_range }
 }
 
-function base_error(fn: string, str: string, base: integer) -> &NumError {
+function base_error_inner(fn: string, str: string, base: integer) -> &NumError {
     return &NumError { func: fn, num: stringslite::clone(str), err: errors::new("invalid base " + itoa(base)) }
 }
 
-function bit_size_error(fn: string, str: string, bit_size: integer) -> &NumError {
+function bit_size_error_inner(fn: string, str: string, bit_size: integer) -> &NumError {
     return &NumError { func: fn, num: stringslite::clone(str), err: errors::new("invalid bit size " + itoa(bit_size)) }
 }

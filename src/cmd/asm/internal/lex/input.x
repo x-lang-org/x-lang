@@ -49,7 +49,7 @@ export function (self_recv: &Input).set_base(base: &src::PosBase) {
 
 // new_input returns an Input from the given path.
 export function new_input(name: string) -> &Input {
-    return &Input { includes: [filepath::dir(name)].extend(flags::i), beginning_of_line: true, macros: predefine(flags::d) }
+    return &Input { includes: ([string]) { filepath::dir(name) }.extend(flags::i), beginning_of_line: true, macros: predefine(flags::d) }
 }
 
 // predefine installs the macros set by the -D flag on the command line.
@@ -241,7 +241,7 @@ function (mutable in: &Input).macro_definition(name: string) -> ([string], [Toke
     let mutable args: [string] = nil
     if tok == '(' and in.stack.col() == prev_col + 1 {
         let mutable accept_arg = true
-        args = []
+        args = ([string])::with_length(0)
         label 'loop:
         loop {
             tok = in.stack.next()
@@ -422,8 +422,8 @@ function (mutable in: &Input).include() {
         in.error("unquoting include file name: ", err)
     }
     in.expect_newline("#include")
-    let mutable fd: &os::File = nil
-    (fd, err) = os::open(name)
+    let (mutable fd, _re_0_1) = os::open(name)
+    err = _re_0_1
     if err != nil {
         for dir in in.includes {
             (fd, err) = os::open(filepath::join(dir, name))
@@ -452,8 +452,8 @@ function (mutable in: &Input).line() {
     if tok != scanner::STRING {
         in.expect_text("expected file name in #line")
     }
-    let mutable file: string = ""
-    (file, err) = strconv::unquote(in.stack.text())
+    let (file, _re_1_1) = strconv::unquote(in.stack.text())
+    err = _re_1_1
     if err != nil {
         in.error("unquoting #line file name: ", err)
     }

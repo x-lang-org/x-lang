@@ -7,10 +7,11 @@ module ssa
 
 import unsafe as _
 
+//x:linkname copyelim_inner cmd/compile/internal/ssa.copyelim
 // combine copyelim and phielim into a single pass.
 // copyelim removes all uses of OpCopy values from f.
 // A subsequent deadcode pass is needed to actually remove the copies.
-function copyelim(f: &Func) {
+function copyelim_inner(f: &Func) {
     phielim(f)
     for b in f.blocks {
         for (i, v) in b.control_values() {

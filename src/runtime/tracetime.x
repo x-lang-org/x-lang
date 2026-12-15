@@ -48,9 +48,9 @@ type TraceTime = uint64
 //x:nosplit
 function trace_clock_now() -> TraceTime {
     if OS_HAS_LOW_RES_CLOCK {
-        return (cputicks() / TRACE_TIME_DIV) as TraceTime
+        return (cputicks_inner() / TRACE_TIME_DIV) as TraceTime
     }
-    return (nanotime() / TRACE_TIME_DIV) as TraceTime
+    return (nanotime_inner() / TRACE_TIME_DIV) as TraceTime
 }
 
 // trace_clock_units_per_second estimates the number of trace clock units per
@@ -83,8 +83,8 @@ function trace_sync_batch(gen: uintptr, frequency: uint64) {
     w.trace_buf.varint(sec as uint64)
     w.trace_buf.varint(nsec as uint64)
     systemstack(function() {
-        lock(&trace.lock)
+        lock_inner(&trace.lock)
         trace_buf_flush(w.trace_buf, gen)
-        unlock(&trace.lock)
+        unlock_inner(&trace.lock)
     })
 }

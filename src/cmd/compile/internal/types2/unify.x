@@ -281,8 +281,7 @@ function as_interface(x: Type) -> &Interface {
 // adapted version of Checker.identical. For changes to that
 // code the corresponding changes should be made here.
 // Must not be called directly from outside the unifier.
-function (mutable u: &Unifier).nify(mutable x: Type, mutable y: Type, mode: UnifyMode, mutable p: &IfacePair) -> boolean {
-    let result: boolean = false
+function (mutable u: &Unifier).nify(mutable x: Type, mutable y: Type, mode: UnifyMode, mutable p: &IfacePair) -> (mutable result: boolean) {
     u.depth += 1
     if TRACE_INFERENCE {
         u.tracef("%s ≡ %s\t// %s", x, y, mode)

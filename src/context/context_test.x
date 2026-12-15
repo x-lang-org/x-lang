@@ -39,8 +39,8 @@ export function x_test_parent_finishes_child(t: TestingT) {
     let (cancel_child, mutable stop) = with_cancel(parent)
     defer stop()
     let value_child = with_value(parent, "key", "value")
-    let mutable timer_child: Context = nil
-    (timer_child, stop) = with_timeout(value_child, VERY_LONG_DURATION)
+    let (timer_child, _re_0_1) = with_timeout(value_child, VERY_LONG_DURATION)
+    stop = _re_0_1
     defer stop()
     let after_stop = after_func(parent, function() {
     })
@@ -141,7 +141,7 @@ export function x_test_parent_finishes_child(t: TestingT) {
 export function x_test_child_finishes_first(t: TestingT) {
     let (cancelable, stop) = with_cancel(background())
     defer stop()
-    for parent in [background(), cancelable] {
+    for parent in (([Context]) { background(), cancelable }) {
         let (child, cancel) = with_cancel(parent)
         wait race {
             let x = parent.done().receive() => {

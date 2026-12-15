@@ -331,9 +331,8 @@ function do_in_root<T>(mutable r: &Root, name: string, flags: uint, mutable open
         }
     }
     defer r.root.decref()
-    let mutable parts: [string] = nil
-    let mutable ends_in_slash: boolean = false
-    (parts, ends_in_slash, err) = split_path_in_root(name, nil, nil)
+    let (mutable parts, mutable ends_in_slash, _re_0_2) = split_path_in_root(name, nil, nil)
+    err = _re_0_2
     if err != nil {
         return (ret, err)
     }
@@ -373,7 +372,7 @@ function do_in_root<T>(mutable r: &Root, name: string, flags: uint, mutable open
             }
             let count = end - i
             if count > i {
-                return (ret, err_path_escapes)
+                return (ret, err_path_escapes_inner)
             }
             parts = slices::delete(parts, i - count, end)
             if parts.length() == 0 {

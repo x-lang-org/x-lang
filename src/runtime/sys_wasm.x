@@ -10,7 +10,7 @@ import internal.runtime.sys
 import unsafe
 
 struct M0Stack {
-    _pad0: [byte; 8192 * sys::STACK_GUARD_MULTIPLIER],
+    _: [byte; 8192 * sys::STACK_GUARD_MULTIPLIER],
 }
 
 //x:linkname wasm_stack runtime.wasmStack

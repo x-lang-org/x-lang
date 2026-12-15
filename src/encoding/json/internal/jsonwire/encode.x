@@ -240,7 +240,7 @@ export function reformat_number(mutable dst: [byte], src: [byte], flags: &jsonfl
         }
     }
     when {
-        src[..<n] as string == "-0" => {
+        (src[..<n] as string) == "-0" => {
             break
         }
         is_float => {

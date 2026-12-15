@@ -66,9 +66,8 @@ export function (mutable o: &Ordering).advance(ev: &BaseEvent, evt: &EvTable, m:
     if f == nil {
         return (false, fmt::errorf("bad event type found while ordering: %v", ev.typ))
     }
-    let mutable ok: boolean = false
-    let mutable err: Error = nil
-    (new_ctx, ok, err) = f(o, ev, evt, m, gen, cur_ctx)
+    let (_re_0_0, ok, err) = f(o, ev, evt, m, gen, cur_ctx)
+    new_ctx = _re_0_0
     if err == nil and ok and ms != nil {
         ms.p = new_ctx.p
         ms.g = new_ctx.g
@@ -212,8 +211,8 @@ function (mutable o: &Ordering).advance_proc_steal(mutable ev: &BaseEvent, evt: 
         o.queue.push(Event { table: evt, ctx: cur_ctx, base: *ev })
         return (new_ctx, true, nil)
     }
-    let mutable m_state: &MState = nil
-    (m_state, ok) = o.m_states[mid]
+    let (mutable m_state, _re_1_1) = o.m_states[mid]
+    ok = _re_1_1
     if not ok {
         return (cur_ctx, false, fmt::errorf("stole proc from non-existent thread %d", mid))
     }
@@ -394,8 +393,8 @@ function (mutable o: &Ordering).advance_go_switch(ev: &BaseEvent, evt: &EvTable,
     }
     let nextg = ev.args[0] as GoID
     let seq = make_seq(gen, ev.args[1])
-    let mutable next_g_state: &GState = nil
-    (next_g_state, ok) = o.g_states[nextg]
+    let (mutable next_g_state, _re_2_1) = o.g_states[nextg]
+    ok = _re_2_1
     if not ok or next_g_state.status != tracev2::GO_WAITING or not seq.succeeds(next_g_state.seq) {
         return (cur_ctx, false, nil)
     }
@@ -435,8 +434,8 @@ function (mutable o: &Ordering).advance_go_syscall_begin(ev: &BaseEvent, evt: &E
         return (cur_ctx, false, fmt::errorf("%s event for goroutine that's not %s", o.ev_name(ev.typ), GO_RUNNING))
     }
     state.status = tracev2::GO_SYSCALL
-    let mutable p_state: &PState = nil
-    (p_state, ok) = o.p_states[cur_ctx.p]
+    let (mutable p_state, _re_3_1) = o.p_states[cur_ctx.p]
+    ok = _re_3_1
     if not ok {
         return (cur_ctx, false, fmt::errorf("uninitialized proc %d found during %s", cur_ctx.p, o.ev_name(ev.typ)))
     }
@@ -465,8 +464,8 @@ function (mutable o: &Ordering).advance_go_syscall_end(ev: &BaseEvent, evt: &EvT
         return (cur_ctx, false, fmt::errorf("%s event for goroutine that's not %s", o.ev_name(ev.typ), GO_RUNNING))
     }
     state.status = tracev2::GO_RUNNING
-    let mutable p_state: &PState = nil
-    (p_state, ok) = o.p_states[cur_ctx.p]
+    let (mutable p_state, _re_4_1) = o.p_states[cur_ctx.p]
+    ok = _re_4_1
     if not ok {
         return (cur_ctx, false, fmt::errorf("uninitialized proc %d found during %s", cur_ctx.p, o.ev_name(ev.typ)))
     }
@@ -629,8 +628,8 @@ function (mutable o: &Ordering).advance_user_region_begin(ev: &BaseEvent, mutabl
     if not ok {
         return (cur_ctx, false, fmt::errorf("invalid string ID %v for %v event", name_id, ev.typ))
     }
-    let mutable g_state: &GState = nil
-    (g_state, ok) = o.g_states[cur_ctx.g]
+    let (mutable g_state, _re_5_1) = o.g_states[cur_ctx.g]
+    ok = _re_5_1
     if not ok {
         return (cur_ctx, false, fmt::errorf("encountered EvUserRegionBegin without known state for current goroutine %d", cur_ctx.g))
     }
@@ -657,8 +656,8 @@ function (mutable o: &Ordering).advance_user_region_end(ev: &BaseEvent, mutable 
     if not ok {
         return (cur_ctx, false, fmt::errorf("invalid string ID %v for %v event", name_id, ev.typ))
     }
-    let mutable g_state: &GState = nil
-    (g_state, ok) = o.g_states[cur_ctx.g]
+    let (mutable g_state, _re_6_1) = o.g_states[cur_ctx.g]
+    ok = _re_6_1
     if not ok {
         return (cur_ctx, false, fmt::errorf("encountered EvUserRegionEnd without known state for current goroutine %d", cur_ctx.g))
     }

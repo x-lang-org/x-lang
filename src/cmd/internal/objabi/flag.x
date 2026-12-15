@@ -364,7 +364,7 @@ export function (mutable f: &DebugFlag).set(debugstr: string) -> Error {
         if name == "help" {
             fmt::print(DEBUG_HELP_HEADER)
             let mutable max_len = 0
-            let mutable names: [string] = []
+            let mutable names = ([string])::with_length(0)
             if f.debug_ssa != nil {
                 max_len = "ssa/help".length()
             }

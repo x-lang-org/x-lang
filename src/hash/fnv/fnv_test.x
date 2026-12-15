@@ -126,8 +126,8 @@ export function test_golden_marshal(mutable t: &testing::T) {
                     t.errorf("could not marshal: %v", err)
                     continue
                 }
-                let mutable state_append: [byte] = nil
-                (state_append, err) = (assert_as<encoding::BinaryAppender>(h)).append_binary(([byte])::with_length_and_capacity(4, 32))
+                let (mutable state_append, _re_0_1) = (assert_as<encoding::BinaryAppender>(h)).append_binary(([byte])::with_length_and_capacity(4, 32))
+                err = _re_0_1
                 if err != nil {
                     t.errorf("could not marshal: %v", err)
                     continue

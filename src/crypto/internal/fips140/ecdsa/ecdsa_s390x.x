@@ -131,8 +131,8 @@ function sign_inner<P: Point<P>>(mutable c: &Curve<P>, priv: &PrivateKey, mutabl
                 if err != nil {
                     return (nil, err)
                 }
-                let mutable s: [byte] = nil
-                (s, err) = trim_block(params[block_size..<2 * block_size], element_size)
+                let (s, _re_0_1) = trim_block(params[block_size..<2 * block_size], element_size)
+                err = _re_0_1
                 if err != nil {
                     return (nil, err)
                 }

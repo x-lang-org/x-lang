@@ -38,8 +38,8 @@ export function test_golden(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable fis: [os::FileInfo] = nil
-    (fis, err) = td.readdir(0)
+    let (fis, _re_0_1) = td.readdir(0)
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -65,8 +65,8 @@ export function test_golden(mutable t: &testing::T) {
             }
             f.close()
         }
-        let mutable bs: [byte] = nil
-        (bs, err) = os::read_file(golden_file)
+        let (bs, _re_1_1) = os::read_file(golden_file)
+        err = _re_1_1
         if err != nil {
             t.fatalf("opening golden.txt for package %q: %v", fi.name(), err)
         }

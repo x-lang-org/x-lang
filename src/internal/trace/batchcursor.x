@@ -31,9 +31,8 @@ function (mutable b: &BatchCursor).next_event(batches: [Batch], freq: Frequency)
     if b.last_ts == 0 {
         b.last_ts = freq.mul(batches[b.idx].time)
     }
-    let mutable n: integer = 0
-    let mutable tsdiff: Timestamp = 0
-    (n, tsdiff, err) = read_timed_base_event(batches[b.idx].data[b.data_off..], &b.ev)
+    let (n, tsdiff, _re_0_2) = read_timed_base_event(batches[b.idx].data[b.data_off..], &b.ev)
+    err = _re_0_2
     if err != nil {
         return (false, err)
     }

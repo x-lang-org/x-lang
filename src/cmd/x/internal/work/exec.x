@@ -440,8 +440,7 @@ const NEED_STALE: uint32 = 32
 // what work needs to be done by it and the actions preceding it. a is the action
 // currently being run, which has an actor of type *checkCacheActor and is a dependency
 // of the buildAction.
-function (mutable b: &Builder).check_cache_for_build(a: &Action, mutable build_action: &Action, cov_meta_file_name: string) -> (&CheckCacheProvider, Error) {
-    let err: Error = nil
+function (mutable b: &Builder).check_cache_for_build(a: &Action, mutable build_action: &Action, cov_meta_file_name: string) -> (_: &CheckCacheProvider, mutable err: Error) {
     let mutable p = build_action.package
     let mutable sh = b.shell(a)
     let bit = function(x: uint32, b: boolean) -> uint32 {
@@ -610,7 +609,7 @@ function (mutable b: &Builder).run_cover(a: &Action, build_action: &Action, objd
                 return (nil, err)
             } else {
                 outfiles = newoutfiles
-                gofiles = [newoutfiles[0]].extend(gofiles)
+                gofiles = ([string]) { newoutfiles[0] }.extend(gofiles)
             }
         }
         {
@@ -1719,8 +1718,7 @@ function (mutable b: &Builder).link_shared(ctx: context::Context, mutable a: &Ac
 }
 
 // build_install_func is the action for installing a single package or executable.
-export function build_install_func(mutable b: &Builder, ctx: context::Context, mutable a: &Action) -> Error {
-    let mutable err: Error = nil
+export function build_install_func(mutable b: &Builder, ctx: context::Context, mutable a: &Action) -> (mutable err: Error) {
     defer function() {
         if err != nil {
             let mutable sep = ""
@@ -1858,7 +1856,7 @@ function (mutable b: &Builder).cover(a: &Action, infiles: [string], mutable outf
     let covoutputs = a.objdir + "coveroutfiles.txt"
     let odir = filepath::dir(outfiles[0])
     let cv = filepath::join(odir, "covervars.go")
-    outfiles = [cv].extend(outfiles)
+    outfiles = ([string]) { cv }.extend(outfiles)
     {
         let err = b.write_cover_pkg_inputs(a, pkgcfg, covoutputs, outfiles)
         if err != nil {
@@ -2640,12 +2638,12 @@ function (mutable b: &Builder).run_cgo(ctx: context::Context, mutable a: &Action
         }
     }
     if cfg::build_m_san {
-        cgo_cflags = ["-fsanitize=memory"].extend(cgo_cflags)
-        cgo_ldflags = ["-fsanitize=memory"].extend(cgo_ldflags)
+        cgo_cflags = ([string]) { "-fsanitize=memory" }.extend(cgo_cflags)
+        cgo_ldflags = ([string]) { "-fsanitize=memory" }.extend(cgo_ldflags)
     }
     if cfg::build_a_san {
-        cgo_cflags = ["-fsanitize=address"].extend(cgo_cflags)
-        cgo_ldflags = ["-fsanitize=address"].extend(cgo_ldflags)
+        cgo_cflags = ([string]) { "-fsanitize=address" }.extend(cgo_cflags)
+        cgo_ldflags = ([string]) { "-fsanitize=address" }.extend(cgo_ldflags)
     }
     cgo_cppflags = cgo_cppflags.appending_all(["-I", objdir])
     let mutable gofiles = [objdir + "_cgo_gotypes.go"]

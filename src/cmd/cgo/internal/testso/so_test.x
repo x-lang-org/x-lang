@@ -52,8 +52,8 @@ function test_so_inner(mutable t: &testing::T, dir: string) {
     cmd.dir = mod_root
     cmd.stderr = &strings::Builder {}
     cmd.env = os::environ().appending("GOPATH=" + gopath)
-    let mutable out: [byte] = nil
-    (out, err) = cmd.output()
+    let (mutable out, _re_0_1) = cmd.output()
+    err = _re_0_1
     if err != nil {
         t.fatalf("%#q: %v\n%s", cmd, err, cmd.stderr)
     }

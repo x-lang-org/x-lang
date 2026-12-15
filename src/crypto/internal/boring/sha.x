@@ -144,8 +144,8 @@ export function (mutable h: &Sha1Hash).unmarshal_binary(mutable b: [byte]) -> Er
     (b, d.h[3]) = consume_uint32(b)
     (b, d.h[4]) = consume_uint32(b)
     b = b[d.x[..].copy_from(b)..]
-    let mutable n: uint64 = 0
-    (b, n) = consume_uint64(b)
+    let (_re_0_0, n) = consume_uint64(b)
+    b = _re_0_0
     d.nl = (n << 3) as uint32
     d.nh = (n >> 29) as uint32
     d.nx = (n as uint32) % 64
@@ -320,8 +320,8 @@ export function (mutable h: &Sha224Hash).unmarshal_binary(mutable b: [byte]) -> 
     (b, d.h[6]) = consume_uint32(b)
     (b, d.h[7]) = consume_uint32(b)
     b = b[d.x[..].copy_from(b)..]
-    let mutable n: uint64 = 0
-    (b, n) = consume_uint64(b)
+    let (_re_1_0, n) = consume_uint64(b)
+    b = _re_1_0
     d.nl = (n << 3) as uint32
     d.nh = (n >> 29) as uint32
     d.nx = (n as uint32) % 64
@@ -346,8 +346,8 @@ export function (mutable h: &Sha256Hash).unmarshal_binary(mutable b: [byte]) -> 
     (b, d.h[6]) = consume_uint32(b)
     (b, d.h[7]) = consume_uint32(b)
     b = b[d.x[..].copy_from(b)..]
-    let mutable n: uint64 = 0
-    (b, n) = consume_uint64(b)
+    let (_re_2_0, n) = consume_uint64(b)
+    b = _re_2_0
     d.nl = (n << 3) as uint32
     d.nh = (n >> 29) as uint32
     d.nx = (n as uint32) % 64
@@ -529,8 +529,8 @@ export function (mutable h: &Sha384Hash).unmarshal_binary(mutable b: [byte]) -> 
     (b, d.h[6]) = consume_uint64(b)
     (b, d.h[7]) = consume_uint64(b)
     b = b[d.x[..].copy_from(b)..]
-    let mutable n: uint64 = 0
-    (b, n) = consume_uint64(b)
+    let (_re_3_0, n) = consume_uint64(b)
+    b = _re_3_0
     d.nl = n << 3
     d.nh = n >> 61
     d.nx = (n as uint32) % 128
@@ -558,8 +558,8 @@ export function (mutable h: &Sha512Hash).unmarshal_binary(mutable b: [byte]) -> 
     (b, d.h[6]) = consume_uint64(b)
     (b, d.h[7]) = consume_uint64(b)
     b = b[d.x[..].copy_from(b)..]
-    let mutable n: uint64 = 0
-    (b, n) = consume_uint64(b)
+    let (_re_4_0, n) = consume_uint64(b)
+    b = _re_4_0
     d.nl = n << 3
     d.nh = n >> 61
     d.nx = (n as uint32) % 128

@@ -42,7 +42,7 @@ export struct Timex {
     export errcnt: int64,
     export stbcnt: int64,
     export tai: int32,
-    _pad0: [byte; 44],
+    _: [byte; 44],
 }
 
 export type Time_t = int64
@@ -85,7 +85,7 @@ export struct Stat_t {
     export mode: uint32,
     export uid: uint32,
     export gid: uint32,
-    _int32: int32,
+    _: int32,
     export rdev: uint64,
     export size: int64,
     export blksize: int64,
@@ -93,9 +93,9 @@ export struct Stat_t {
     export atim: Timespec,
     export mtim: Timespec,
     export ctim: Timespec,
-    _uint64_1: uint64,
-    _uint64_2: uint64,
-    _uint64_3: uint64,
+    _: uint64,
+    _: uint64,
+    _: uint64,
 }
 
 export struct Dirent {
@@ -104,7 +104,7 @@ export struct Dirent {
     export reclen: uint16,
     export type: uint8,
     export name: [uint8; 256],
-    _pad0: [byte; 5],
+    _: [byte; 5],
 }
 
 export struct Flock_t {
@@ -113,14 +113,14 @@ export struct Flock_t {
     export start: int64,
     export len: int64,
     export pid: int32,
-    _pad0: [byte; 4],
+    _: [byte; 4],
 }
 
 export struct DmNameList {
     export dev: uint64,
     export next: uint32,
     export name: [byte; 0],
-    _pad0: [byte; 4],
+    _: [byte; 4],
 }
 
 export const FADV_DONTNEED = 0x4
@@ -161,7 +161,7 @@ export struct Msghdr {
     export control: &byte,
     export controllen: uint64,
     export flags: int32,
-    _pad0: [byte; 4],
+    _: [byte; 4],
 }
 
 export struct Cmsghdr {
@@ -219,8 +219,8 @@ export struct Sysinfo_t {
     export totalhigh: uint64,
     export freehigh: uint64,
     export unit: uint32,
-    _pad0: [uint8; 0],
-    _pad1: [byte; 4],
+    _: [uint8; 0],
+    _: [byte; 4],
 }
 
 export struct Ustat_t {
@@ -228,12 +228,12 @@ export struct Ustat_t {
     export tinode: uint64,
     export fname: [uint8; 6],
     export fpack: [uint8; 6],
-    _pad0: [byte; 4],
+    _: [byte; 4],
 }
 
 export struct EpollEvent {
     export events: uint32,
-    _int32: int32,
+    _: int32,
     export fd: int32,
     export pad: int32,
 }
@@ -258,8 +258,8 @@ export struct Siginfo {
     export signo: int32,
     export errno: int32,
     export code: int32,
-    _int32: int32,
-    _pad1: [byte; 112],
+    _: int32,
+    _: [byte; 112],
 }
 
 export struct Termios {
@@ -289,7 +289,7 @@ export struct Taskstats {
     export ac_comm: [uint8; 32],
     export ac_sched: uint8,
     export ac_pad: [uint8; 3],
-    _pad0: [byte; 4],
+    _: [byte; 4],
     export ac_uid: uint32,
     export ac_gid: uint32,
     export ac_pid: uint32,
@@ -492,7 +492,7 @@ export const C_BIT_FIELD_MASK_BIT63 = 0x1
 export struct SockaddrStorage {
     export family: uint16,
     export data: [byte; 118],
-    _uint64: uint64,
+    _: uint64,
 }
 
 export struct HDGeometry {
@@ -525,7 +525,7 @@ export struct TpacketHdr {
     export net: uint16,
     export sec: uint32,
     export usec: uint32,
-    _pad0: [byte; 4],
+    _: [byte; 4],
 }
 
 export const SIZEOF_TPACKET_HDR = 0x20
@@ -546,7 +546,7 @@ export struct BlkpgPartition {
     export pno: int32,
     export devname: [uint8; 64],
     export volname: [uint8; 64],
-    _pad0: [byte; 4],
+    _: [byte; 4],
 }
 
 export const BLKPG = 0x20001269
@@ -694,7 +694,7 @@ export struct LoopInfo {
     export encrypt_key: [uint8; 32],
     export init: [uint64; 2],
     export reserved: [uint8; 4],
-    _pad0: [byte; 4],
+    _: [byte; 4],
 }
 
 export struct TIPCSubscr {
@@ -721,7 +721,7 @@ export struct PPSKInfo {
     export assert_tu: PPSKTime,
     export clear_tu: PPSKTime,
     export current_mode: int32,
-    _pad0: [byte; 4],
+    _: [byte; 4],
 }
 
 export const PPS_GETPARAMS = 0x400870a1
@@ -742,9 +742,9 @@ export struct SysvIpcPerm {
     export cgid: uint32,
     export mode: uint32,
     export seq: uint32,
-    _uint32: uint32,
-    _uint64_1: uint64,
-    _uint64_2: uint64,
+    _: uint32,
+    _: uint64,
+    _: uint64,
 }
 
 export struct SysvShmDesc {
@@ -756,6 +756,6 @@ export struct SysvShmDesc {
     export cpid: int32,
     export lpid: int32,
     export nattch: uint64,
-    _uint64: uint64,
-    _uint64_1: uint64,
+    _: uint64,
+    _: uint64,
 }

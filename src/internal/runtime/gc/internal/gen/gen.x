@@ -263,7 +263,7 @@ function (mutable fn: &Func).deadcode() -> boolean {
 //x:linkname can_mem internal/runtime/gc/internal/gen.canMem
 // can_mem is a map from operation to a bitmap of which arguments can use a
 // direct memory reference.
-let can_mem = {
+let can_mem: {string: uint64} = {
     "VPERMB": 1 << 0,
     "VPERMI2B": 1 << 0,
     "VPERMT2B": 1 << 0,

@@ -120,5 +120,5 @@ function log1p_inner(x: float) -> float {
     if k == 0 {
         return f - (hfsq - s * (hfsq + r))
     }
-    return (k as float) * LN2_HI - (hfsq - (s * (hfsq + r) + (k as float) * LN2_LO + c) - f)
+    return (k as float) * LN2_HI - (hfsq - (s * (hfsq + r) + ((k as float) * LN2_LO + c)) - f)
 }

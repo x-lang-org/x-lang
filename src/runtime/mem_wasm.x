@@ -11,7 +11,7 @@ function sbrk(mutable n: uintptr) -> unsafe::Pointer {
     let bl = bloc
     n = mem_round(n)
     if bl + n > bloc_max {
-        let grow = (bl + n - bloc_max) / phys_page_size
+        let grow = (bl + n - bloc_max) / phys_page_size_inner
         let size = grow_memory(grow as int32)
         if size < 0 {
             return nil

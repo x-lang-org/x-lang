@@ -11,7 +11,7 @@ import unsafe as _
 // InlinedCall is the encoding of entries in the FUNCDATA_InlTree table.
 struct InlinedCall {
     func_id: abi::FuncID,
-    _pad0: [byte; 3],
+    _: [byte; 3],
     name_off: int32,
     parent_pc: int32,
     start_line: int32,
@@ -109,7 +109,7 @@ extern function bad_src_func(_: &InlineUnwinder, _: InlineFrame) -> SrcFunc
 // It returns "?", 0 if something goes wrong.
 function (u: &InlineUnwinder).file_line(uf: InlineFrame) -> (string, integer) {
     let mutable file: string = ""
-    let mutable line32: int32 = 0
-    (file, line32) = funcline1(u.f, uf.pc, false)
+    let (_re_0_0, line32) = funcline1(u.f, uf.pc, false)
+    file = _re_0_0
     return (file, line32 as integer)
 }

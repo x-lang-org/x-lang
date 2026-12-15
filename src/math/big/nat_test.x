@@ -20,16 +20,16 @@ let cmp_tests: [struct { x: Nat, y: Nat, r: integer }] = [
     struct { x: Nat, y: Nat, r: integer } { x: nil, y: nil as Nat, r: 0 },
     struct { x: Nat, y: Nat, r: integer } { x: nil as Nat, y: nil, r: 0 },
     struct { x: Nat, y: Nat, r: integer } { x: nil as Nat, y: nil as Nat, r: 0 },
-    struct { x: Nat, y: Nat, r: integer } { x: [0], y: [0], r: 0 },
-    struct { x: Nat, y: Nat, r: integer } { x: [0], y: [1], r: -1 },
-    struct { x: Nat, y: Nat, r: integer } { x: [1], y: [0], r: 1 },
-    struct { x: Nat, y: Nat, r: integer } { x: [1], y: [1], r: 0 },
-    struct { x: Nat, y: Nat, r: integer } { x: [0, M], y: [1], r: 1 },
-    struct { x: Nat, y: Nat, r: integer } { x: [1], y: [0, M], r: -1 },
-    struct { x: Nat, y: Nat, r: integer } { x: [1, M], y: [0, M], r: 1 },
-    struct { x: Nat, y: Nat, r: integer } { x: [0, M], y: [1, M], r: -1 },
-    struct { x: Nat, y: Nat, r: integer } { x: [16, 571956, 8794, 68], y: [837, 9146, 1, 754489], r: -1 },
-    struct { x: Nat, y: Nat, r: integer } { x: [34986, 41, 105, 1957], y: [56, 7458, 104, 1957], r: 1 }
+    struct { x: Nat, y: Nat, r: integer } { x: Nat { 0 }, y: Nat { 0 }, r: 0 },
+    struct { x: Nat, y: Nat, r: integer } { x: Nat { 0 }, y: Nat { 1 }, r: -1 },
+    struct { x: Nat, y: Nat, r: integer } { x: Nat { 1 }, y: Nat { 0 }, r: 1 },
+    struct { x: Nat, y: Nat, r: integer } { x: Nat { 1 }, y: Nat { 1 }, r: 0 },
+    struct { x: Nat, y: Nat, r: integer } { x: Nat { 0, M }, y: Nat { 1 }, r: 1 },
+    struct { x: Nat, y: Nat, r: integer } { x: Nat { 1 }, y: Nat { 0, M }, r: -1 },
+    struct { x: Nat, y: Nat, r: integer } { x: Nat { 1, M }, y: Nat { 0, M }, r: 1 },
+    struct { x: Nat, y: Nat, r: integer } { x: Nat { 0, M }, y: Nat { 1, M }, r: -1 },
+    struct { x: Nat, y: Nat, r: integer } { x: Nat { 16, 571956, 8794, 68 }, y: Nat { 837, 9146, 1, 754489 }, r: -1 },
+    struct { x: Nat, y: Nat, r: integer } { x: Nat { 34986, 41, 105, 1957 }, y: Nat { 56, 7458, 104, 1957 }, r: 1 }
 ]
 
 //x:linkname test_cmp math/big.TestCmp
@@ -54,11 +54,11 @@ struct ArgNN {
 
 //x:linkname sum_nn math/big.sumNN
 let sum_nn: [ArgNN] = [
-    ArgNN {}, ArgNN { z: [1], x: nil, y: [1] },
-    ArgNN { z: [1111111110], x: [123456789], y: [987654321] },
-    ArgNN { z: [0, 0, 0, 1], x: nil, y: [0, 0, 0, 1] },
-    ArgNN { z: [0, 0, 0, 1111111110], x: [0, 0, 0, 123456789], y: [0, 0, 0, 987654321] },
-    ArgNN { z: [0, 0, 0, 1], x: [0, 0, M], y: [0, 0, 1] }
+    ArgNN {}, ArgNN { z: Nat { 1 }, x: nil, y: Nat { 1 } },
+    ArgNN { z: Nat { 1111111110 }, x: Nat { 123456789 }, y: Nat { 987654321 } },
+    ArgNN { z: Nat { 0, 0, 0, 1 }, x: nil, y: Nat { 0, 0, 0, 1 } },
+    ArgNN { z: Nat { 0, 0, 0, 1111111110 }, x: Nat { 0, 0, 0, 123456789 }, y: Nat { 0, 0, 0, 987654321 } },
+    ArgNN { z: Nat { 0, 0, 0, 1 }, x: Nat { 0, 0, M }, y: Nat { 0, 0, 1 } }
 ]
 
 //x:linkname prod_nn math/big.prodNN
@@ -133,18 +133,19 @@ function prod_tests() -> [ArgNN] {
 
 //x:linkname prod_nn_extra math/big.prodNNExtra
 let prod_nn_extra: [ArgNN] = [
-    ArgNN { z: nil, x: [991], y: nil }, ArgNN { z: [991], x: [991], y: [1] },
-    ArgNN { z: [991 * 991], x: [991], y: [991] },
-    ArgNN { z: [8, 22, 15], x: [2, 3], y: [4, 5] },
-    ArgNN { z: [10, 27, 52, 45, 28], x: [2, 3, 4], y: [5, 6, 7] },
-    ArgNN { z: [12, 32, 61, 100, 94, 76, 45], x: [2, 3, 4, 5], y: [6, 7, 8, 9] },
-    ArgNN { z: [12, 32, 61, 100, 94, 76, 45], x: [2, 3, 4, 5], y: [6, 7, 8, 9] },
-    ArgNN { z: [14, 37, 70, 114, 170, 166, 148, 115, 66], x: [2, 3, 4, 5, 6], y: [7, 8, 9, 10, 11] },
-    ArgNN { z: [991 * 991, 991 * 2, 1], x: [991, 1], y: [991, 1] },
-    ArgNN { z: [991 * 991, 991 * 777 * 2, 777 * 777], x: [991, 777], y: [991, 777] },
-    ArgNN { z: [0, 0, 991 * 991], x: [0, 991], y: [0, 991] },
-    ArgNN { z: [1 * 991, 2 * 991, 3 * 991, 4 * 991], x: [1, 2, 3, 4], y: [991] },
-    ArgNN { z: [4, 11, 20, 30, 20, 11, 4], x: [1, 2, 3, 4], y: [4, 3, 2, 1] },
+    ArgNN { z: nil, x: Nat { 991 }, y: nil },
+    ArgNN { z: Nat { 991 }, x: Nat { 991 }, y: Nat { 1 } },
+    ArgNN { z: Nat { 991 * 991 }, x: Nat { 991 }, y: Nat { 991 } },
+    ArgNN { z: Nat { 8, 22, 15 }, x: Nat { 2, 3 }, y: Nat { 4, 5 } },
+    ArgNN { z: Nat { 10, 27, 52, 45, 28 }, x: Nat { 2, 3, 4 }, y: Nat { 5, 6, 7 } },
+    ArgNN { z: Nat { 12, 32, 61, 100, 94, 76, 45 }, x: Nat { 2, 3, 4, 5 }, y: Nat { 6, 7, 8, 9 } },
+    ArgNN { z: Nat { 12, 32, 61, 100, 94, 76, 45 }, x: Nat { 2, 3, 4, 5 }, y: Nat { 6, 7, 8, 9 } },
+    ArgNN { z: Nat { 14, 37, 70, 114, 170, 166, 148, 115, 66 }, x: Nat { 2, 3, 4, 5, 6 }, y: Nat { 7, 8, 9, 10, 11 } },
+    ArgNN { z: Nat { 991 * 991, 991 * 2, 1 }, x: Nat { 991, 1 }, y: Nat { 991, 1 } },
+    ArgNN { z: Nat { 991 * 991, 991 * 777 * 2, 777 * 777 }, x: Nat { 991, 777 }, y: Nat { 991, 777 } },
+    ArgNN { z: Nat { 0, 0, 991 * 991 }, x: Nat { 0, 991 }, y: Nat { 0, 991 } },
+    ArgNN { z: Nat { 1 * 991, 2 * 991, 3 * 991, 4 * 991 }, x: Nat { 1, 2, 3, 4 }, y: Nat { 991 } },
+    ArgNN { z: Nat { 4, 11, 20, 30, 20, 11, 4 }, x: Nat { 1, 2, 3, 4 }, y: Nat { 4, 3, 2, 1 } },
     ArgNN { z: nat_from_string("11790184577738583171520872861412518665678211592275841109096961"), x: nat_from_string("515377520732011331036461129765621272702107522001"), y: nat_from_string("22876792454961") },
     ArgNN { z: nat_from_string(strings::repeat("1", 70000)), x: nat_from_string("1" + strings::repeat(strings::repeat("0", 699) + "1", 99)), y: nat_from_string(strings::repeat("1", 700)) },
     ArgNN { z: nat_from_string(strings::repeat("1", 20000)), x: nat_from_string("1" + strings::repeat("0", 9999) + "1"), y: nat_from_string(strings::repeat("1", 10000)) }
@@ -152,7 +153,7 @@ let prod_nn_extra: [ArgNN] = [
 
 //x:linkname nat_from_string math/big.natFromString
 function nat_from_string(s: string) -> Nat {
-    let (x, _, _, err) = (nil as Nat).scan(strings::new_reader(s), 0, false)
+    let (x, _, _, err) = (nil as Nat).scan_inner(strings::new_reader(s), 0, false)
     if err != nil {
         panic(err)
     }
@@ -223,24 +224,24 @@ export function test_nat_mul(mutable t: &testing::T) {
             if a.z.length() >= 100 {
                 continue
             }
-            test_fun_snn(t, "mul", Nat::mul, a)
+            test_fun_snn(t, "mul", Nat::mul_inner, a)
             (a.x, a.y) = (a.y, a.x)
-            test_fun_snn(t, "mul", Nat::mul, a)
+            test_fun_snn(t, "mul", Nat::mul_inner, a)
         }
     })
     t.run("Karatsuba", function(t: &testing::T) {
         set_during_test(t, &karatsuba_threshold, 2)
         for a in prod_nn {
-            test_fun_snn(t, "mul", Nat::mul, a)
+            test_fun_snn(t, "mul", Nat::mul_inner, a)
             (a.x, a.y) = (a.y, a.x)
-            test_fun_snn(t, "mul", Nat::mul, a)
+            test_fun_snn(t, "mul", Nat::mul_inner, a)
         }
     })
     t.run("Mul", function(t: &testing::T) {
         for a in prod_nn {
-            test_fun_snn(t, "mul", Nat::mul, a)
+            test_fun_snn(t, "mul", Nat::mul_inner, a)
             (a.x, a.y) = (a.y, a.x)
-            test_fun_snn(t, "mul", Nat::mul, a)
+            test_fun_snn(t, "mul", Nat::mul_inner, a)
         }
     })
 }
@@ -252,7 +253,7 @@ function test_sqr(mutable t: &testing::T, x: Nat) {
     let mutable got = Nat::with_length(2 * x.length())
     let mutable want = Nat::with_length(2 * x.length())
     got = got.sqr(stk, x)
-    want = want.mul(stk, x, x)
+    want = want.mul_inner(stk, x, x)
     if got.cmp(want) != 0 {
         t.errorf("basicSqr(%v), got %v, want %v", x, got, want)
     }
@@ -344,7 +345,7 @@ export function test_mul_unbalanced(mutable t: &testing::T) {
     let x = rnd_nat(50000)
     let y = rnd_nat(40)
     let alloc_size = alloc_bytes(function() {
-        (nil as Nat).mul(stk, x, y)
+        (nil as Nat).mul_inner(stk, x, y)
     })
     let input_size = ((x.length() + y.length()) as uint64) * S
     {
@@ -383,7 +384,7 @@ function benchmark_nat_mul_inner(mutable b: &testing::B, nwords: integer) {
     {
         let mutable i = 0
         while i < b.n {
-            z.mul(nil, x, y)
+            z.mul_inner(nil, x, y)
             i += 1
         }
     }
@@ -430,8 +431,8 @@ let left_shift_tests: [ShiftTest] = [
     ShiftTest { in: nil, shift: 0, out: nil }, ShiftTest { in: nil, shift: 1, out: nil },
     ShiftTest { in: nat_one, shift: 0, out: nat_one },
     ShiftTest { in: nat_one, shift: 1, out: nat_two },
-    ShiftTest { in: [1 << (W - 1)], shift: 1, out: [0] },
-    ShiftTest { in: [1 << (W - 1), 0], shift: 1, out: [0, 1] }
+    ShiftTest { in: Nat { 1 << (W - 1) }, shift: 1, out: Nat { 0 } },
+    ShiftTest { in: Nat { 1 << (W - 1), 0 }, shift: 1, out: Nat { 0, 1 } }
 ]
 
 //x:linkname test_shift_left math/big.TestShiftLeft
@@ -454,8 +455,8 @@ let right_shift_tests: [ShiftTest] = [
     ShiftTest { in: nat_one, shift: 0, out: nat_one },
     ShiftTest { in: nat_one, shift: 1, out: nil },
     ShiftTest { in: nat_two, shift: 1, out: nat_one },
-    ShiftTest { in: [0, 1], shift: 1, out: [1 << (W - 1)] },
-    ShiftTest { in: [2, 1, 1], shift: 1, out: [(1 << (W - 1)) + 1, 1 << (W - 1)] }
+    ShiftTest { in: Nat { 0, 1 }, shift: 1, out: Nat { 1 << (W - 1) } },
+    ShiftTest { in: Nat { 2, 1, 1 }, shift: 1, out: Nat { (1 << (W - 1)) + 1, 1 << (W - 1) } }
 ]
 
 //x:linkname test_shift_right math/big.TestShiftRight
@@ -735,7 +736,7 @@ export function benchmark_exp3_power(mutable b: &testing::B) {
     let mutable stk = get_stack()
     defer stk.free()
     const X = 3
-    for y in [0x10, 0x40, 0x100, 0x400, 0x1000, 0x4000, 0x10000, 0x40000, 0x100000, 0x400000] {
+    for y in (([Word]) { 0x10, 0x40, 0x100, 0x400, 0x1000, 0x4000, 0x10000, 0x40000, 0x100000, 0x400000 }) {
         b.run(fmt::sprintf("%#x", y), function(b: &testing::B) {
             let z: Nat = nil
             {
@@ -755,7 +756,7 @@ function fibo(n: integer) -> Nat {
             return nil
         }
         1 => {
-            return [1]
+            return Nat { 1 }
         }
     }
     let mutable f0 = fibo(0)
@@ -925,7 +926,7 @@ let sub_mod2_n_tests: [struct { x: string, y: string, n: uint, z: string }] = [s
 
 //x:linkname test_nat_sub_mod2_n math/big.TestNatSubMod2N
 export function test_nat_sub_mod2_n(mutable t: &testing::T) {
-    for mode in ["noalias", "aliasX", "aliasY"] {
+    for mode in (([string]) { "noalias", "aliasX", "aliasY" }) {
         t.run(mode, function(mutable t: &testing::T) {
             for tt in sub_mod2_n_tests {
                 let x0 = nat_from_string(tt.x)
@@ -993,7 +994,7 @@ export function test_nat_div(mutable t: &testing::T) {
                 c[c.length() - 1] = 0
                 c = c.norm()
             }
-            let mutable x = (nil as Nat).mul(stk, a, b)
+            let mutable x = (nil as Nat).mul_inner(stk, a, b)
             x = x.add(x, c)
             let mutable q: Nat = nil
             let mutable r: Nat = nil

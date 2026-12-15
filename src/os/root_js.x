@@ -48,7 +48,7 @@ function check_path_escapes_internal(mutable r: &Root, name: string, lstat_1: bo
             }
             let count = end - i
             if count > i {
-                return err_path_escapes
+                return err_path_escapes_inner
             }
             parts = slices::delete(parts, i - count, end)
             i -= count
@@ -75,15 +75,14 @@ function check_path_escapes_internal(mutable r: &Root, name: string, lstat_1: bo
         if fi.mode() & MODE_SYMLINK != 0 {
             let (link, mutable err) = readlink(next)
             if err != nil {
-                return err_path_escapes
+                return err_path_escapes_inner
             }
             symlinks += 1
             if symlinks > ROOT_MAX_SYMLINKS {
                 return errors::new("too many symlinks")
             }
-            let mutable newparts: [string] = nil
-            let mutable new_ends_in_slash: boolean = false
-            (newparts, new_ends_in_slash, err) = split_path_in_root(link, parts[..<i], parts[i + 1..])
+            let (newparts, new_ends_in_slash, _re_0_2) = split_path_in_root(link, parts[..<i], parts[i + 1..])
+            err = _re_0_2
             if err != nil {
                 return err
             }

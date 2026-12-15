@@ -94,7 +94,7 @@ function run_response_checks(mutable t: &testing::T, mutable rw: &httptest::Resp
 export function test_cgi_basic_get(mutable t: &testing::T) {
     testenv::must_have_exec(t)
     let h = &Handler { path: os::args[0], root: "/test.cgi" }
-    let expected_map = {
+    let expected_map: {string: string} = {
         "test": "Hello CGI",
         "param-a": "b",
         "param-foo": "bar",
@@ -133,7 +133,7 @@ export function test_cgi_basic_get(mutable t: &testing::T) {
 export function test_cgi_env_i_pv6(t: &testing::T) {
     testenv::must_have_exec(t)
     let mutable h = &Handler { path: os::args[0], root: "/test.cgi" }
-    let expected_map = {
+    let expected_map: {string: string} = {
         "test": "Hello CGI",
         "param-a": "b",
         "param-foo": "bar",
@@ -166,7 +166,7 @@ export function test_cgi_basic_get_abs_path(mutable t: &testing::T) {
     }
     testenv::must_have_exec(t)
     let h = &Handler { path: abs_path, root: "/test.cgi" }
-    let expected_map = {
+    let expected_map: {string: string} = {
         "env-REQUEST_URI": "/test.cgi?foo=bar&a=b",
         "env-SCRIPT_FILENAME": abs_path,
         "env-SCRIPT_NAME": "/test.cgi",
@@ -177,7 +177,7 @@ export function test_cgi_basic_get_abs_path(mutable t: &testing::T) {
 export function test_path_info(t: &testing::T) {
     testenv::must_have_exec(t)
     let h = &Handler { path: os::args[0], root: "/test.cgi" }
-    let expected_map = {
+    let expected_map: {string: string} = {
         "param-a": "b",
         "env-PATH_INFO": "/extrapath",
         "env-QUERY_STRING": "a=b",
@@ -191,7 +191,7 @@ export function test_path_info(t: &testing::T) {
 export function test_path_info_dir_root(t: &testing::T) {
     testenv::must_have_exec(t)
     let h = &Handler { path: os::args[0], root: "/myscript//" }
-    let expected_map = {
+    let expected_map: {string: string} = {
         "env-PATH_INFO": "/bar",
         "env-QUERY_STRING": "a=b",
         "env-REQUEST_URI": "/myscript/bar?a=b",
@@ -204,7 +204,7 @@ export function test_path_info_dir_root(t: &testing::T) {
 export function test_dup_headers(t: &testing::T) {
     testenv::must_have_exec(t)
     let h = &Handler { path: os::args[0] }
-    let expected_map = {
+    let expected_map: {string: string} = {
         "env-REQUEST_URI": "/myscript/bar?a=b",
         "env-SCRIPT_FILENAME": os::args[0],
         "env-HTTP_COOKIE": "nom=NOM; yum=YUM",
@@ -219,7 +219,7 @@ export function test_dup_headers(t: &testing::T) {
 export function test_drop_proxy_header(mutable t: &testing::T) {
     testenv::must_have_exec(t)
     let h = &Handler { path: os::args[0] }
-    let expected_map = {
+    let expected_map: {string: string} = {
         "env-REQUEST_URI": "/myscript/bar?a=b",
         "env-SCRIPT_FILENAME": os::args[0],
         "env-HTTP_X_FOO": "a",
@@ -237,7 +237,7 @@ export function test_drop_proxy_header(mutable t: &testing::T) {
 export function test_path_info_no_root(t: &testing::T) {
     testenv::must_have_exec(t)
     let h = &Handler { path: os::args[0], root: "" }
-    let expected_map = {
+    let expected_map: {string: string} = {
         "env-PATH_INFO": "/bar",
         "env-QUERY_STRING": "a=b",
         "env-REQUEST_URI": "/bar?a=b",
@@ -251,7 +251,7 @@ export function test_cgi_basic_post(t: &testing::T) {
     testenv::must_have_exec(t)
     let post_req = "POST /test.cgi?a=b HTTP/1.0\nHost: example.com\nContent-Type: application/x-www-form-urlencoded\nContent-Length: 15\n\npostfoo=postbar"
     let h = &Handler { path: os::args[0], root: "/test.cgi" }
-    let expected_map = {
+    let expected_map: {string: string} = {
         "test": "Hello CGI",
         "param-postfoo": "postbar",
         "env-REQUEST_METHOD": "POST",
@@ -308,7 +308,7 @@ export function test_internal_redirect(t: &testing::T) {
         fmt::fprintf(rw, "remoteaddr=%s\n", req.remote_addr)
     } as http::HandlerFunc
     let h = &Handler { path: os::args[0], root: "/test.cgi", path_location_handler: base_handler }
-    let expected_map = { "basepath": "/foo", "remoteaddr": "1.2.3.4:1234" }
+    let expected_map: {string: string} = { "basepath": "/foo", "remoteaddr": "1.2.3.4:1234" }
     run_cgi_test(t, h, "GET /test.cgi?loc=/foo HTTP/1.0\nHost: example.com\n\n", expected_map)
 }
 
@@ -330,15 +330,15 @@ export function test_copy_error(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("Write: %v", err)
     }
-    let mutable res: &http::Response = nil
-    (res, err) = http::read_response(bufio::new_reader(conn), req)
+    let (res, _re_0_1) = http::read_response(bufio::new_reader(conn), req)
+    err = _re_0_1
     if err != nil {
         t.fatalf("ReadResponse: %v", err)
     }
     defer res.body.close()
     let buf: [byte; 5000] = ([byte; 5000])::zero()
-    let mutable n: integer = 0
-    (n, err) = io::read_full(res.body, buf[..])
+    let (n, _re_1_1) = io::read_full(res.body, buf[..])
+    err = _re_1_1
     if err != nil {
         t.fatalf("ReadFull: %d bytes, %v", n, err)
     }
@@ -361,7 +361,7 @@ export function test_copy_error(mutable t: &testing::T) {
 // handler_running reports whether any task is currently running
 // `Handler.serve_http`.
 function handler_running() -> boolean {
-    let mutable r = regexp::must_compile("net/http/cgi\\.\\(\\*Handler\\)\\.ServeHTTP")
+    let mutable r = regexp::must_compile("net/http/cgi\\.\\(\\*Handler\\)\\.serve_http")
     let mutable buf = ([byte])::with_length(64 << 10)
     loop {
         let n = runtime::stack(buf, true)
@@ -376,7 +376,7 @@ export function test_dir(t: &testing::T) {
     testenv::must_have_exec(t)
     let (mutable cwd, _) = os::getwd()
     let mutable h = &Handler { path: os::args[0], root: "/test.cgi", dir: cwd }
-    let mutable expected_map = { "cwd": cwd }
+    let mutable expected_map: {string: string} = { "cwd": cwd }
     run_cgi_test(t, h, "GET /test.cgi HTTP/1.0\nHost: example.com\n\n", expected_map)
     (cwd, _) = os::getwd()
     (cwd, _) = filepath::split(os::args[0])
@@ -395,7 +395,7 @@ export function test_env_override(t: &testing::T) {
         dir: cwd,
         env: ["SCRIPT_FILENAME=" + cgifile, "REQUEST_URI=/foo/bar", "PATH=/wibble"],
     }
-    let expected_map = { "cwd": cwd, "env-SCRIPT_FILENAME": cgifile, "env-REQUEST_URI": "/foo/bar", "env-PATH": "/wibble" }
+    let expected_map: {string: string} = { "cwd": cwd, "env-SCRIPT_FILENAME": cgifile, "env-REQUEST_URI": "/foo/bar", "env-PATH": "/wibble" }
     run_cgi_test(t, h, "GET /test.cgi HTTP/1.0\nHost: example.com\n\n", expected_map)
 }
 

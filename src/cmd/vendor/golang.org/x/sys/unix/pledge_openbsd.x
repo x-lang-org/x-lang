@@ -10,7 +10,7 @@ import fmt
 import strconv
 import unsafe as _
 
-//x:linkname pledge golang.org/x/sys/unix.Pledge
+//x:linkname pledge cmd/vendor/golang.org/x/sys/unix.Pledge
 // pledge implements the pledge syscall.
 // This changes both the promises and execpromises; use PledgePromises or
 // PledgeExecpromises to only change the promises or execpromises
@@ -27,15 +27,15 @@ export function pledge(promises: string, execpromises: string) -> Error {
     if err != nil {
         return err
     }
-    let mutable exptr: &byte = nil
-    (exptr, err) = byte_ptr_from_string(execpromises)
+    let (exptr, _re_0_1) = byte_ptr_from_string(execpromises)
+    err = _re_0_1
     if err != nil {
         return err
     }
     return pledge_inner(pptr, exptr)
 }
 
-//x:linkname pledge_promises golang.org/x/sys/unix.PledgePromises
+//x:linkname pledge_promises cmd/vendor/golang.org/x/sys/unix.PledgePromises
 // pledge_promises implements the pledge syscall.
 // This changes the promises and leaves the execpromises untouched.
 // For more information see pledge(2).
@@ -53,7 +53,7 @@ export function pledge_promises(promises: string) -> Error {
     return pledge_inner(pptr, nil)
 }
 
-//x:linkname pledge_execpromises golang.org/x/sys/unix.PledgeExecpromises
+//x:linkname pledge_execpromises cmd/vendor/golang.org/x/sys/unix.PledgeExecpromises
 // pledge_execpromises implements the pledge syscall.
 // This changes the execpromises and leaves the promises untouched.
 // For more information see pledge(2).
@@ -94,7 +94,7 @@ function majmin() -> (integer, integer, Error) {
     return (major, minor, err)
 }
 
-//x:linkname pledge_available golang.org/x/sys/unix.pledgeAvailable
+//x:linkname pledge_available cmd/vendor/golang.org/x/sys/unix.pledgeAvailable
 // pledge_available checks for availability of the pledge(2) syscall
 // based on the running OpenBSD version.
 function pledge_available() -> Error {

@@ -61,22 +61,22 @@ function slicesbackward(pass: &analysis::Pass) -> (any, Error) {
             if not ok or not is_simple_assign(init) {
                 continue
             }
-            let mutable index_ident: &ast::Ident = nil
-            (index_ident, ok) = try_as<&ast::Ident>(init.lhs[0])
+            let (index_ident, _re_0_1) = try_as<&ast::Ident>(init.lhs[0])
+            ok = _re_0_1
             if not ok {
                 continue
             }
             let index_obj = assert_as<&types::Var>(info.object_of(index_ident))
-            let mutable bin_rhs: &ast::BinaryExpr = nil
-            (bin_rhs, ok) = try_as<&ast::BinaryExpr>(init.rhs[0])
+            let (bin_rhs, _re_1_1) = try_as<&ast::BinaryExpr>(init.rhs[0])
+            ok = _re_1_1
             if not ok or bin_rhs.op != token::SUB {
                 continue
             }
             if not is_int_literal(info, bin_rhs.y, 1) {
                 continue
             }
-            let mutable len_call: &ast::CallExpr = nil
-            (len_call, ok) = try_as<&ast::CallExpr>(bin_rhs.x)
+            let (len_call, _re_2_1) = try_as<&ast::CallExpr>(bin_rhs.x)
+            ok = _re_2_1
             if not ok or typeutil::callee(info, len_call) != builtin_len {
                 continue
             }
@@ -90,8 +90,8 @@ function slicesbackward(pass: &analysis::Pass) -> (any, Error) {
                     continue
                 }
             }
-            let mutable cond: &ast::BinaryExpr = nil
-            (cond, ok) = try_as<&ast::BinaryExpr>(loop_count.cond)
+            let (cond, _re_3_1) = try_as<&ast::BinaryExpr>(loop_count.cond)
+            ok = _re_3_1
             if not ok or cond.op != token::GEQ {
                 continue
             }
@@ -101,8 +101,8 @@ function slicesbackward(pass: &analysis::Pass) -> (any, Error) {
             if not is_zero_int_const(info, cond.y) {
                 continue
             }
-            let mutable dec: &ast::IncDecStmt = nil
-            (dec, ok) = try_as<&ast::IncDecStmt>(loop_count.post)
+            let (dec, _re_4_1) = try_as<&ast::IncDecStmt>(loop_count.post)
+            ok = _re_4_1
             if not ok or dec.tok != token::DEC {
                 continue
             }

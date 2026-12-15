@@ -16,13 +16,11 @@ import strings
 import syscall
 import testing
 import time
-import unsafe as _
 
 type CopyFileTestFunc = (&testing::T, int64) -> (&File, &File, [byte], &CopyFileHook, string)
 
 type CopyFileTestHook = (&testing::T) -> (&CopyFileHook, string)
 
-//x:linkname test_copy_file os.TestCopyFile
 export function test_copy_file(mutable t: &testing::T) {
     let sizes = [1, 42, 1025, syscall::getpagesize() + 1, 32769]
     t.run("Basic", function(mutable t: &testing::T) {
@@ -145,8 +143,8 @@ export function test_copy_file(mutable t: &testing::T) {
                     t.fatalf("%s: failed to rewind the file: %v", test_name, err)
                 }
             }
-            let mutable data2: [byte] = nil
-            (data2, err) = io::read_all(f)
+            let (data2, _re_0_1) = io::read_all(f)
+            err = _re_0_1
             if err != nil {
                 t.fatalf("%s: failed to read from the file: %v", test_name, err)
             }
@@ -168,9 +166,8 @@ export function test_copy_file(mutable t: &testing::T) {
                 }
                 defer pr1.close()
                 defer pw1.close()
-                let mutable pr2: &os::File = nil
-                let mutable pw2: &os::File = nil
-                (pr2, pw2, err) = pipe()
+                let (mutable pr2, mutable pw2, _re_1_2) = pipe()
+                err = _re_1_2
                 if err != nil {
                     t.fatalf("%s: %v", test_name, err)
                 }
@@ -184,8 +181,8 @@ export function test_copy_file(mutable t: &testing::T) {
                     }
                 }
                 pw1.close()
-                let mutable n: int64 = 0
-                (n, err) = io::copy(pw2, pr1)
+                let (n, _re_2_1) = io::copy(pw2, pr1)
+                err = _re_2_1
                 if err != nil {
                     t.fatalf("%s: %v", test_name, err)
                 }
@@ -218,8 +215,8 @@ export function test_copy_file(mutable t: &testing::T) {
                 }
                 defer pr.close()
                 defer pw.close()
-                let mutable n: int64 = 0
-                (n, err) = io::copy(pw, src)
+                let (n, _re_3_1) = io::copy(pw, src)
+                err = _re_3_1
                 if err != nil {
                     t.fatalf("%s: %v", test_name, err)
                 }
@@ -259,8 +256,8 @@ export function test_copy_file(mutable t: &testing::T) {
                     }
                 }
                 pw.close()
-                let mutable n: int64 = 0
-                (n, err) = io::copy(dst, pr)
+                let (n, _re_4_1) = io::copy(dst, pr)
+                err = _re_4_1
                 if err != nil {
                     t.fatalf("%s: %v", test_name, err)
                 }
@@ -331,7 +328,6 @@ export function test_copy_file(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_copy_file_inner os.testCopyFile
 function test_copy_file_inner(mutable t: &testing::T, mutable dst: &File, mutable src: &File, mutable data: [byte], hook: &CopyFileHook, limit: int64, test_name: string) {
     let mutable realsrc: io::Reader = nil
     let mutable lr: &io::LimitedReader = nil
@@ -357,13 +353,13 @@ function test_copy_file_inner(mutable t: &testing::T, mutable dst: &File, mutabl
     if hook.called and hook.srcfd != src.fd() as integer {
         t.fatalf("%s: wrong source file descriptor: got %d, want %d", test_name, hook.srcfd, src.fd())
     }
-    let mutable dstoff: int64 = 0
-    (dstoff, err) = dst.seek(0, io::SEEK_CURRENT)
+    let (dstoff, _re_5_1) = dst.seek(0, io::SEEK_CURRENT)
+    err = _re_5_1
     if err != nil {
         t.fatalf("%s: %v", test_name, err)
     }
-    let mutable srcoff: int64 = 0
-    (srcoff, err) = src.seek(0, io::SEEK_CURRENT)
+    let (srcoff, _re_6_1) = src.seek(0, io::SEEK_CURRENT)
+    err = _re_6_1
     if err != nil {
         t.fatalf("%s: %v", test_name, err)
     }
@@ -388,7 +384,6 @@ function test_copy_file_inner(mutable t: &testing::T, mutable dst: &File, mutabl
     }
 }
 
-//x:linkname must_contain_data os.mustContainData
 // must_contain_data ensures that the specified file contains exactly the
 // specified data.
 function must_contain_data(mutable t: &testing::T, mutable f: &File, data: [byte]) {
@@ -411,7 +406,6 @@ function must_contain_data(mutable t: &testing::T, mutable f: &File, data: [byte
     }
 }
 
-//x:linkname must_seek_start os.mustSeekStart
 function must_seek_start(mutable t: &testing::T, mutable f: &File) {
     {
         let (_, err) = f.seek(0, io::SEEK_START)
@@ -421,7 +415,6 @@ function must_seek_start(mutable t: &testing::T, mutable f: &File) {
     }
 }
 
-//x:linkname new_copy_file_test os.newCopyFileTest
 // new_copy_file_test initializes a new test for copying data between files.
 // It creates source and destination files, and populates the source file
 // with random data of the specified size, then rewind it, so it can be
@@ -431,8 +424,8 @@ function new_copy_file_test(mutable t: &testing::T, size: int64) -> (&File, &Fil
     let mutable src: &File = nil
     let mutable data: [byte] = nil
     (src, data) = create_temp_file(t, "test-copy-file-src", size)
-    let mutable err: Error = nil
-    (dst, err) = create_temp(t.temp_dir(), "test-copy-file-dst")
+    let (_re_7_0, err) = create_temp(t.temp_dir(), "test-copy-file-dst")
+    dst = _re_7_0
     if err != nil {
         t.fatal(err)
     }
@@ -451,7 +444,6 @@ struct CopyFileHook {
     err: Error,
 }
 
-//x:linkname create_temp_file os.createTempFile
 function create_temp_file(tb: testing::TB, name: string, size: int64) -> (&File, [byte]) {
     let (mutable f, err) = create_temp(tb.temp_dir(), name)
     if err != nil {

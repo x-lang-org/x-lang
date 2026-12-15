@@ -107,7 +107,7 @@ function emit_task(mutable ctx: &TraceContext, task: &trace::UserTaskSummary, so
         end_g = task.end.goroutine()
         end_time = task.end.time()
     }
-    let arg = struct { export id: uint64, export start_g: uint64, export end_g: uint64 } { id: task.id as uint64, start_g: start_g as uint64, end_g: end_g as uint64 }
+    let arg = struct { export id: uint64 `json:"id"`, export start_g: uint64 `json:"start_g,omitempty"`, export end_g: uint64 `json:"end_g,omitempty"` } { id: task.id as uint64, start_g: start_g as uint64, end_g: end_g as uint64 }
     ctx.emitter.task(task.id as uint64, fmt::sprintf("T%d %s", task.id, task.name), sort_index)
     ctx.emitter.task_slice(traceviewer::SliceEvent {
         name: task.name,
@@ -157,7 +157,7 @@ function emit_region(mutable ctx: &TraceContext, region: &trace::UserRegionSumma
     if goroutine == trace::NO_GOROUTINE {
         return
     }
-    let arg = struct { export task_id: uint64 } { task_id: region.task_id as uint64 }
+    let arg = struct { export task_id: uint64 `json:"taskid"` } { task_id: region.task_id as uint64 }
     ctx.emitter.async_slice(traceviewer::AsyncSliceEvent {
         slice_event: traceviewer::SliceEvent {
             name: region.name,

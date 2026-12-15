@@ -245,9 +245,8 @@ function parse_object_identifier(bytes: [byte]) -> (ObjectIdentifier, Error) {
         return (s, err)
     }
     s = ([integer])::with_length(bytes.length() + 1)
-    let mutable v: integer = 0
-    let mutable offset: integer = 0
-    (v, offset, err) = parse_base128_int(bytes, 0)
+    let (mutable v, mutable offset, _re_0_2) = parse_base128_int(bytes, 0)
+    err = _re_0_2
     if err != nil {
         return (s, err)
     }
@@ -731,8 +730,9 @@ function parse_field(v: reflect::Value, bytes: [byte], init_offset: integer, par
             return (offset, err)
         }
     }
-    let mutable t = TagAndLength {}
-    (t, offset, err) = parse_tag_and_length(bytes, offset)
+    let (mutable t, _re_1_1, _re_2_2) = parse_tag_and_length(bytes, offset)
+    offset = _re_1_1
+    err = _re_2_2
     if err != nil {
         return (offset, err)
     }
@@ -1106,8 +1106,8 @@ export function unmarshal_with_params(b: [byte], val: any, params: string) -> ([
     if v.kind() != reflect::POINTER or v.is_nil() {
         return (nil, &InvalidUnmarshalError { type: reflect::type_of(val) })
     }
-    let mutable offset: integer = 0
-    (offset, err) = parse_field(v.elem(), b, 0, parse_field_parameters(params), 0)
+    let (offset, _re_3_1) = parse_field(v.elem(), b, 0, parse_field_parameters(params), 0)
+    err = _re_3_1
     if err != nil {
         return (nil, err)
     }

@@ -24,8 +24,8 @@ export function test_shared(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable goarch: string = ""
-    (goarch, err) = go_env("GOARCH")
+    let (goarch, _re_0_1) = go_env("GOARCH")
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }

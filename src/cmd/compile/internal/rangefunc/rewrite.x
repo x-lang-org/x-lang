@@ -780,7 +780,7 @@ function (mutable r: &Rewriter).edit_return(mutable x: &syntax::ReturnStmt) -> s
                 }
             }
         }
-        let mutable results: [types2::Object] = []
+        let mutable results = ([types2::Object])::with_length(0)
         for a in r.outer.result_list {
             results = results.appending(r.info.defs[a.name])
         }
@@ -1033,7 +1033,7 @@ function (mutable r: &Rewriter).body_func(body: [syntax::Stmt], lhs: [syntax::Ex
     let mutable params: [&types2::Var] = nil
     let mutable results: [&types2::Var] = nil
     results = results.appending(types2::new_var(start, nil, "#r", r.bool.type()))
-    let mutable body_func = &syntax::FuncLit { type: &syntax::FuncType {}, body: &syntax::BlockStmt { list: [], rbrace: end } }
+    let mutable body_func = &syntax::FuncLit { type: &syntax::FuncType {}, body: &syntax::BlockStmt { list: ([syntax::Stmt])::with_length(0), rbrace: end } }
     r.rangefunc_body_closures[body_func] = true
     set_pos(body_func, start)
     {
@@ -1197,8 +1197,8 @@ function for_range_func(n: syntax::Node) -> (&syntax::ForStmt, boolean) {
     if not ok {
         return (nil, false)
     }
-    let mutable nrange: &syntax::RangeClause = nil
-    (nrange, ok) = try_as<&syntax::RangeClause>(nfor.init)
+    let (nrange, _re_0_1) = try_as<&syntax::RangeClause>(nfor.init)
+    ok = _re_0_1
     if not ok {
         return (nil, false)
     }

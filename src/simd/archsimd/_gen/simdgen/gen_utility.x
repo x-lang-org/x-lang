@@ -34,8 +34,8 @@ function create_path(goroot: string, file: string) -> (&os::File, Error) {
     if err != nil {
         return (nil, fmt::errorf("failed to create directory %s: %w", dir, err))
     }
-    let mutable f: &os::File = nil
-    (f, err) = os::create(fp)
+    let (f, _re_0_1) = os::create(fp)
+    err = _re_0_1
     if err != nil {
         return (nil, fmt::errorf("failed to create file %s: %w", fp, err))
     }
@@ -381,7 +381,7 @@ function (mutable op: &Operation).reg_shape(mem: MemShape) -> (string, Error) {
 // from my observation looks like in asm, imms are always the first,
 // masks are always the last, with vreg in between.
 function (op: &Operation).sort_operand() {
-    let priority = { "immediate": 0, "vreg": 1, "greg": 1, "mask": 2 }
+    let priority: {string: integer} = { "immediate": 0, "vreg": 1, "greg": 1, "mask": 2 }
     sort::slice_stable(op.in, function(i: integer, j: integer) -> boolean {
         let pi = priority[op.in[i].class]
         let pj = priority[op.in[j].class]
@@ -734,7 +734,7 @@ function dedup_godef(ops: [Operation]) -> ([Operation], Error) {
     let is_avx512 = function(op: Operation) -> boolean {
         return strings::contains(op.raw_operation.cpu_feature, "AVX512")
     }
-    let mutable deduped: [Operation] = []
+    let mutable deduped = ([Operation])::with_length(0)
     for dup in seen.values() {
         if dup.length() > 1 {
             slices::sort_func(dup, function(i: Operation, j: Operation) -> integer {
@@ -904,7 +904,7 @@ function overwrite(ops: [Operation]) -> Error {
 function report_xed_inconsistency(ops: [Operation]) -> Error {
     for o in ops {
         if o.raw_operation.name_and_size_check != nil {
-            let suffix_size_map = { 'B': 8, 'W': 16, 'D': 32, 'Q': 64 }
+            let suffix_size_map: {byte: integer} = { 'B': 8, 'W': 16, 'D': 32, 'Q': 64 }
             let check_operand = function(opr: Operand) -> Error {
                 if opr.elem_bits == nil {
                     return fmt::errorf("simdgen expects elemBits to be set when performing NameAndSizeCheck")

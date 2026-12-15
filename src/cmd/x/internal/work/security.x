@@ -504,7 +504,7 @@ function is_local_linker_path(path: string) -> boolean {
         return true
     }
     let clean = filepath::clean(path)
-    for root in [base::cwd(), cfg::gomodcache, os::temp_dir()] {
+    for root in ([string]) { base::cwd(), cfg::gomodcache, os::temp_dir() } {
         if root == "" {
             continue
         }
@@ -665,7 +665,7 @@ function scan_linker_search_dir(source: string, raw_dir: string, check_libs: boo
                 continue
             }
         }
-        for sub in ["lib", "lib32", "lib64", "libx32"] {
+        for sub in ([string]) { "lib", "lib32", "lib64", "libx32" } {
             {
                 let err = check_tree(filepath::join(base, "..", sub))
                 if err != nil {

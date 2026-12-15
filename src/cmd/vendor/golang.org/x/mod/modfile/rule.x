@@ -239,12 +239,9 @@ export function parse_lax(file: string, data: [byte], fix: VersionFixer) -> (&Fi
     return parse_to_file(file, data, fix, false)
 }
 
-function parse_to_file(file: string, data: [byte], fix: VersionFixer, strict: boolean) -> (&File, Error) {
-    let mutable parsed: &File = nil
-    _ = parsed
-    let mutable err: Error = nil
-    let mutable fs: &FileSyntax = nil
-    (fs, err) = parse_inner(file, data)
+function parse_to_file(file: string, data: [byte], fix: VersionFixer, strict: boolean) -> (mutable parsed: &File, mutable err: Error) {
+    let (fs, _re_0_1) = parse_inner(file, data)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
@@ -401,14 +398,14 @@ function (mutable f: &File).add(mutable errs: &ErrorList, block: &LineBlock, lin
                 errorf("invalid quoted string: %v", err)
                 return
             }
-            let mutable v: string = ""
-            (v, err) = parse_version(verb, s, &args[1], fix)
+            let (v, _re_1_1) = parse_version(verb, s, &args[1], fix)
+            err = _re_1_1
             if err != nil {
                 wrap_error(err)
                 return
             }
-            let mutable path_major: string = ""
-            (path_major, err) = module_path_major(s)
+            let (path_major, _re_2_1) = module_path_major(s)
+            err = _re_2_1
             if err != nil {
                 wrap_error(err)
                 return
@@ -503,8 +500,8 @@ function parse_replace(filename: string, line: &Line, verb: string, mutable args
     if err != nil {
         return (nil, errorf("invalid quoted string: %v", err))
     }
-    let mutable path_major: string = ""
-    (path_major, err) = module_path_major(s)
+    let (path_major, _re_3_1) = module_path_major(s)
+    err = _re_3_1
     if err != nil {
         return (nil, wrap_mod_path_error(s, err))
     }
@@ -521,8 +518,8 @@ function parse_replace(filename: string, line: &Line, verb: string, mutable args
             }
         }
     }
-    let mutable ns: string = ""
-    (ns, err) = parse_string(&args[arrow + 1])
+    let (ns, _re_4_1) = parse_string(&args[arrow + 1])
+    err = _re_4_1
     if err != nil {
         return (nil, errorf("invalid quoted string: %v", err))
     }
@@ -729,8 +726,8 @@ function parse_version_interval(verb: string, path: string, mutable args: &[stri
     if toks.length() == 0 {
         return (VersionInterval {}, fmt::errorf("expected version after ','"))
     }
-    let mutable high: string = ""
-    (high, err) = parse_version(verb, path, &toks[0], fix)
+    let (high, _re_5_1) = parse_version(verb, path, &toks[0], fix)
+    err = _re_5_1
     if err != nil {
         return (VersionInterval {}, err)
     }

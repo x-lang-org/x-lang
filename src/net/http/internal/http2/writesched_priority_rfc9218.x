@@ -22,7 +22,7 @@ struct PriorityWriteSchedulerRFC9218 {
     priority_update_buf: struct { stream_id: uint32, priority: PriorityParam },
 }
 
-function new_priority_write_scheduler_rfc9218() -> WriteScheduler {
+function new_priority_write_scheduler_rfc9218_inner() -> WriteScheduler {
     let ws = &PriorityWriteSchedulerRFC9218 { streams: ({uint32: StreamMetadata})::new() }
     return ws
 }

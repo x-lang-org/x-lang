@@ -28,13 +28,13 @@ function os_init() {
     if not ok {
         return
     }
-    let mutable isar1: uint64 = 0
-    (isar1, ok) = sysctl_uint64([CTL_MACHDEP, CPU_ID_AA64_ISAR1])
+    let (isar1, _re_0_1) = sysctl_uint64([CTL_MACHDEP, CPU_ID_AA64_ISAR1])
+    ok = _re_0_1
     if not ok {
         return
     }
-    let mutable pfr0: uint64 = 0
-    (pfr0, ok) = sysctl_uint64([CTL_MACHDEP, CPU_ID_AA64_PFR0])
+    let (pfr0, _re_1_1) = sysctl_uint64([CTL_MACHDEP, CPU_ID_AA64_PFR0])
+    ok = _re_1_1
     if not ok {
         return
     }

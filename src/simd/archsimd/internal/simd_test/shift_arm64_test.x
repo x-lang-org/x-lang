@@ -48,7 +48,7 @@ export function test_concat_shift_bytes_right(mutable t: &testing::T) {
         }
     }
     t.run("Uint8x16", function(mutable t: &testing::T) {
-        for shift in [0, 2, 8, 15] {
+        for shift in (([uint64]) { 0, 2, 8, 15 }) {
             t.log("shift", shift)
             test_uint8x16_binary(t, function(x: archsimd::Uint8x16, y: archsimd::Uint8x16) -> archsimd::Uint8x16 {
                 return x.concat_shift_bytes_right(y, shift)

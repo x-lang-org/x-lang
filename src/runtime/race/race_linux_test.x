@@ -11,7 +11,6 @@ import syscall
 import testing
 import unsafe
 
-//x:linkname test_atomic_mmap runtime/race.TestAtomicMmap
 export function test_atomic_mmap(mutable t: &testing::T) {
     let (mutable mem, err) = syscall::mmap(-1, 0, 1 << 20, syscall::PROT_READ | syscall::PROT_WRITE, syscall::MAP_ANON | syscall::MAP_PRIVATE)
     if err != nil {
@@ -32,7 +31,6 @@ export function test_atomic_mmap(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_atomic_page_boundary runtime/race.TestAtomicPageBoundary
 export function test_atomic_page_boundary(mutable t: &testing::T) {
     let pagesize = syscall::getpagesize()
     let (mutable b, mutable err) = syscall::mmap(0, 0, 2 * pagesize, syscall::PROT_READ | syscall::PROT_WRITE, syscall::MAP_ANON | syscall::MAP_PRIVATE)

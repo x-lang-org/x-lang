@@ -34,14 +34,14 @@ export function rot13(data: [byte]) -> [byte] {
 // The caller is responsible for ensuring that the temporary file is removed.
 export function decode_to_temp_file(name: string) -> (string, Error) {
     let mutable err: Error = nil
-    let mutable f: &os::File = nil
-    (f, err) = os::open(name)
+    let (mutable f, _re_0_1) = os::open(name)
+    err = _re_0_1
     if err != nil {
         return ("", err)
     }
     defer f.close()
-    let mutable tmp: &os::File = nil
-    (tmp, err) = os::create_temp("", "obscuretestdata-decoded-")
+    let (mutable tmp, _re_1_1) = os::create_temp("", "obscuretestdata-decoded-")
+    err = _re_1_1
     if err != nil {
         return ("", err)
     }

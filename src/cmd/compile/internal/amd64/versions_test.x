@@ -70,8 +70,8 @@ export function test_go_amd64v1(mutable t: &testing::T) {
     testenv::clean_cmd_env(cmd)
     cmd.env = cmd.env.appending("TESTGOAMD64V1=yes")
     cmd.env = cmd.env.appending(fmt::sprintf("GODEBUG=%s,fips140=off", strings::join(features, ",")))
-    let mutable out: [byte] = nil
-    (out, err) = cmd.combined_output()
+    let (out, _re_0_1) = cmd.combined_output()
+    err = _re_0_1
     if err != nil {
         t.fatalf("couldn't execute test: %s\n%s", err, out)
     }
@@ -176,7 +176,7 @@ function clobber(mutable t: &testing::T, src: string, dst: &os::File, opcodes: {
                 let size = sec.section_header.size
                 for a in virtual_edits.keys() {
                     if a >= vaddr and a < vaddr + size {
-                        physical_edits[paddr + a - vaddr] = true
+                        physical_edits[paddr + (a - vaddr)] = true
                     }
                 }
             }
@@ -190,7 +190,7 @@ function clobber(mutable t: &testing::T, src: string, dst: &os::File, opcodes: {
                         let size = sec.section_header.size
                         for a in virtual_edits.keys() {
                             if a >= vaddr and a < vaddr + size {
-                                physical_edits[paddr + a - vaddr] = true
+                                physical_edits[paddr + (a - vaddr)] = true
                             }
                         }
                     }
@@ -248,7 +248,7 @@ function set_of(keys: [string]...) -> {string: boolean} {
 
 let runtime_features = set_of("adx", "aes", "avx", "avx2", "bmi1", "bmi2", "erms", "fma", "pclmulqdq", "popcnt", "rdtscp", "sse3", "sse41", "sse42", "ssse3", "avx512f", "avx512dq")
 
-let feature_to_opcodes = {
+let feature_to_opcodes: {string: [string]} = {
     "popcnt": ["popcntq", "popcntl", "popcnt"],
     "bmi1": [
         "andnq", "andnl", "andn", "blsiq", "blsil", "blsi", "blsmskq", "blsmskl", "blsmsk",
@@ -269,7 +269,7 @@ let feature_to_opcodes = {
 
 // Test to use POPCNT instruction, if available
 export function test_pop_cnt(mutable t: &testing::T) {
-    for tt in [struct { x: uint64, want: integer } { x: 0b00001111, want: 4 }, struct { x: uint64, want: integer } { x: 0b00001110, want: 3 }, struct { x: uint64, want: integer } { x: 0b00001100, want: 2 }, struct { x: uint64, want: integer } { x: 0b00000000, want: 0 }] {
+    for tt in (([struct { x: uint64, want: integer }]) { struct { x: uint64, want: integer } { x: 0b00001111, want: 4 }, struct { x: uint64, want: integer } { x: 0b00001110, want: 3 }, struct { x: uint64, want: integer } { x: 0b00001100, want: 2 }, struct { x: uint64, want: integer } { x: 0b00000000, want: 0 } }) {
         {
             let got = bits::ones_count64(tt.x)
             if got != tt.want {
@@ -287,7 +287,7 @@ export function test_pop_cnt(mutable t: &testing::T) {
 
 // Test to use ANDN, if available
 export function test_and_not(mutable t: &testing::T) {
-    for tt in [struct { x: uint64, y: uint64, want: uint64 } { x: 0b00001111, y: 0b00000011, want: 0b1100 }, struct { x: uint64, y: uint64, want: uint64 } { x: 0b00001111, y: 0b00001100, want: 0b0011 }, struct { x: uint64, y: uint64, want: uint64 } { x: 0b00000000, y: 0b00000000, want: 0b0000 }] {
+    for tt in (([struct { x: uint64, y: uint64, want: uint64 }]) { struct { x: uint64, y: uint64, want: uint64 } { x: 0b00001111, y: 0b00000011, want: 0b1100 }, struct { x: uint64, y: uint64, want: uint64 } { x: 0b00001111, y: 0b00001100, want: 0b0011 }, struct { x: uint64, y: uint64, want: uint64 } { x: 0b00000000, y: 0b00000000, want: 0b0000 } }) {
         {
             let got = tt.x & ~tt.y
             if got != tt.want {
@@ -305,13 +305,7 @@ export function test_and_not(mutable t: &testing::T) {
 
 // Test to use BLSI, if available
 export function test_blsi(mutable t: &testing::T) {
-    for tt in [
-        struct { x: uint64, want: uint64 } { x: 0b00001111, want: 0b001 },
-        struct { x: uint64, want: uint64 } { x: 0b00001110, want: 0b010 },
-        struct { x: uint64, want: uint64 } { x: 0b00001100, want: 0b100 },
-        struct { x: uint64, want: uint64 } { x: 0b11000110, want: 0b010 },
-        struct { x: uint64, want: uint64 } { x: 0b00000000, want: 0b000 }
-    ] {
+    for tt in (([struct { x: uint64, want: uint64 }]) { struct { x: uint64, want: uint64 } { x: 0b00001111, want: 0b001 }, struct { x: uint64, want: uint64 } { x: 0b00001110, want: 0b010 }, struct { x: uint64, want: uint64 } { x: 0b00001100, want: 0b100 }, struct { x: uint64, want: uint64 } { x: 0b11000110, want: 0b010 }, struct { x: uint64, want: uint64 } { x: 0b00000000, want: 0b000 } }) {
         {
             let got = tt.x & -tt.x
             if got != tt.want {
@@ -329,13 +323,7 @@ export function test_blsi(mutable t: &testing::T) {
 
 // Test to use BLSMSK, if available
 export function test_blsmsk(mutable t: &testing::T) {
-    for tt in [
-        struct { x: uint64, want: uint64 } { x: 0b00001111, want: 0b001 },
-        struct { x: uint64, want: uint64 } { x: 0b00001110, want: 0b011 },
-        struct { x: uint64, want: uint64 } { x: 0b00001100, want: 0b111 },
-        struct { x: uint64, want: uint64 } { x: 0b11000110, want: 0b011 },
-        struct { x: uint64, want: uint64 } { x: 0b00000000, want: (1 << 64) - 1 }
-    ] {
+    for tt in (([struct { x: uint64, want: uint64 }]) { struct { x: uint64, want: uint64 } { x: 0b00001111, want: 0b001 }, struct { x: uint64, want: uint64 } { x: 0b00001110, want: 0b011 }, struct { x: uint64, want: uint64 } { x: 0b00001100, want: 0b111 }, struct { x: uint64, want: uint64 } { x: 0b11000110, want: 0b011 }, struct { x: uint64, want: uint64 } { x: 0b00000000, want: (1 << 64) - 1 } }) {
         {
             let got = tt.x ^ (tt.x - 1)
             if got != tt.want {
@@ -353,13 +341,7 @@ export function test_blsmsk(mutable t: &testing::T) {
 
 // Test to use BLSR, if available
 export function test_blsr(mutable t: &testing::T) {
-    for tt in [
-        struct { x: uint64, want: uint64 } { x: 0b00001111, want: 0b00001110 },
-        struct { x: uint64, want: uint64 } { x: 0b00001110, want: 0b00001100 },
-        struct { x: uint64, want: uint64 } { x: 0b00001100, want: 0b00001000 },
-        struct { x: uint64, want: uint64 } { x: 0b11000110, want: 0b11000100 },
-        struct { x: uint64, want: uint64 } { x: 0b00000000, want: 0b00000000 }
-    ] {
+    for tt in (([struct { x: uint64, want: uint64 }]) { struct { x: uint64, want: uint64 } { x: 0b00001111, want: 0b00001110 }, struct { x: uint64, want: uint64 } { x: 0b00001110, want: 0b00001100 }, struct { x: uint64, want: uint64 } { x: 0b00001100, want: 0b00001000 }, struct { x: uint64, want: uint64 } { x: 0b11000110, want: 0b11000100 }, struct { x: uint64, want: uint64 } { x: 0b00000000, want: 0b00000000 } }) {
         {
             let got = tt.x & (tt.x - 1)
             if got != tt.want {
@@ -376,13 +358,7 @@ export function test_blsr(mutable t: &testing::T) {
 }
 
 export function test_trailing_zeros(mutable t: &testing::T) {
-    for tt in [
-        struct { x: uint64, want: integer } { x: 0b00001111, want: 0 },
-        struct { x: uint64, want: integer } { x: 0b00001110, want: 1 },
-        struct { x: uint64, want: integer } { x: 0b00001100, want: 2 },
-        struct { x: uint64, want: integer } { x: 0b00001000, want: 3 },
-        struct { x: uint64, want: integer } { x: 0b00000000, want: 64 }
-    ] {
+    for tt in (([struct { x: uint64, want: integer }]) { struct { x: uint64, want: integer } { x: 0b00001111, want: 0 }, struct { x: uint64, want: integer } { x: 0b00001110, want: 1 }, struct { x: uint64, want: integer } { x: 0b00001100, want: 2 }, struct { x: uint64, want: integer } { x: 0b00001000, want: 3 }, struct { x: uint64, want: integer } { x: 0b00000000, want: 64 } }) {
         {
             let got = bits::trailing_zeros64(tt.x)
             if got != tt.want {
@@ -403,14 +379,7 @@ export function test_trailing_zeros(mutable t: &testing::T) {
 }
 
 export function test_round(mutable t: &testing::T) {
-    for tt in [
-        struct { x: float, want: float } { x: 1.4, want: 1 },
-        struct { x: float, want: float } { x: 1.5, want: 2 },
-        struct { x: float, want: float } { x: 1.6, want: 2 },
-        struct { x: float, want: float } { x: 2.4, want: 2 },
-        struct { x: float, want: float } { x: 2.5, want: 2 },
-        struct { x: float, want: float } { x: 2.6, want: 3 }
-    ] {
+    for tt in (([struct { x: float, want: float }]) { struct { x: float, want: float } { x: 1.4, want: 1 }, struct { x: float, want: float } { x: 1.5, want: 2 }, struct { x: float, want: float } { x: 1.6, want: 2 }, struct { x: float, want: float } { x: 2.4, want: 2 }, struct { x: float, want: float } { x: 2.5, want: 2 }, struct { x: float, want: float } { x: 2.6, want: 3 } }) {
         {
             let got = math::round_to_even(tt.x)
             if got != tt.want {
@@ -421,7 +390,7 @@ export function test_round(mutable t: &testing::T) {
 }
 
 export function test_fma(mutable t: &testing::T) {
-    for tt in [struct { x: float, y: float, z: float, want: float } { x: 2, y: 3, z: 4, want: 10 }, struct { x: float, y: float, z: float, want: float } { x: 3, y: 4, z: 5, want: 17 }] {
+    for tt in (([struct { x: float, y: float, z: float, want: float }]) { struct { x: float, y: float, z: float, want: float } { x: 2, y: 3, z: 4, want: 10 }, struct { x: float, y: float, z: float, want: float } { x: 3, y: 4, z: 5, want: 17 } }) {
         {
             let got = math::fma(tt.x, tt.y, tt.z)
             if got != tt.want {

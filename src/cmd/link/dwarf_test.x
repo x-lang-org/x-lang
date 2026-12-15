@@ -27,7 +27,7 @@ function test_dwarf_inner(mutable t: &testing::T, buildmode: string, expect_dwar
         t.skipf("skipping on %s/%s: no DWARF symbol table in executables", runtime::GOOS, runtime::GOARCH)
     }
     t.parallel()
-    for prog in ["testprog", "testprogcgo"] {
+    for prog in (([string]) { "testprog", "testprogcgo" }) {
         let mutable expect_dwarf = expect_dwarf
         if runtime::GOOS == "aix" and prog == "testprogcgo" {
             let mutable extld = os::getenv("CC")
@@ -92,14 +92,14 @@ function test_dwarf_inner(mutable t: &testing::T, buildmode: string, expect_dwar
                     }
                 }
             }
-            let mutable f: &objfile::File = nil
-            (f, err) = objfile::open(exe)
+            let (mutable f, _re_0_1) = objfile::open(exe)
+            err = _re_0_1
             if err != nil {
                 t.fatal(err)
             }
             defer f.close()
-            let mutable syms: [objfile::Sym] = nil
-            (syms, err) = f.symbols()
+            let (syms, _re_1_1) = f.symbols()
+            err = _re_1_1
             if err != nil {
                 t.fatal(err)
             }
@@ -113,8 +113,8 @@ function test_dwarf_inner(mutable t: &testing::T, buildmode: string, expect_dwar
             if addr == 0 {
                 t.fatal("cannot find main.main in symbols")
             }
-            let mutable d: &dwarf::Data = nil
-            (d, err) = f.dwarf()
+            let (mutable d, _re_2_1) = f.dwarf()
+            err = _re_2_1
             if err != nil {
                 if expect_dwarf {
                     t.fatal(err)
@@ -128,13 +128,13 @@ function test_dwarf_inner(mutable t: &testing::T, buildmode: string, expect_dwar
             let want_file = path::join(prog, "main.go")
             let want_line = 24
             let mutable r = d.reader()
-            let mutable entry: &dwarf::Entry = nil
-            (entry, err) = r.seek_pc(addr)
+            let (entry, _re_3_1) = r.seek_pc(addr)
+            err = _re_3_1
             if err != nil {
                 t.fatal(err)
             }
-            let mutable lr: &dwarf::LineReader = nil
-            (lr, err) = d.line_reader(entry)
+            let (mutable lr, _re_4_1) = d.line_reader(entry)
+            err = _re_4_1
             if err != nil {
                 t.fatal(err)
             }
@@ -213,14 +213,14 @@ function test_moduledata(mutable t: &testing::T, mutable d: &dwarf::Data) {
             t.errorf("%s has no DWARF type", SYM_NAME)
             return
         }
-        let mutable off: dwarf::Offset = 0
-        (off, ok) = try_as<dwarf::Offset>(e.field[type_idx].val)
+        let (off, _re_5_1) = try_as<dwarf::Offset>(e.field[type_idx].val)
+        ok = _re_5_1
         if not ok {
             t.errorf("unexpected Go type %T for DWARF type for %s; expected %T", e.field[type_idx].val, SYM_NAME, 0 as dwarf::Offset)
             return
         }
-        let mutable type_info: dwarf::Type = nil
-        (type_info, err) = d.type(off)
+        let (mutable type_info, _re_6_1) = d.type(off)
+        err = _re_6_1
         if err != nil {
             t.error(err)
             return
@@ -320,14 +320,14 @@ export function test_dwarf_location_list(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("go build -o %v %v: %v\n%s", exe, dir, err, out)
     }
-    let mutable f: &objfile::File = nil
-    (f, err) = objfile::open(exe)
+    let (mutable f, _re_7_1) = objfile::open(exe)
+    err = _re_7_1
     if err != nil {
         t.fatal(err)
     }
     defer f.close()
-    let mutable d: &dwarf::Data = nil
-    (d, err) = f.dwarf()
+    let (mutable d, _re_8_1) = f.dwarf()
+    err = _re_8_1
     if err != nil {
         t.fatal(err)
     }
@@ -422,14 +422,14 @@ export function test_flag_w(mutable t: &testing::T) {
             if err != nil {
                 t.fatalf("build failed: %v\n%s", err, out)
             }
-            let mutable f: &objfile::File = nil
-            (f, err) = objfile::open(exe)
+            let (mutable f, _re_9_1) = objfile::open(exe)
+            err = _re_9_1
             if err != nil {
                 t.fatal(err)
             }
             defer f.close()
-            let mutable d: &dwarf::Data = nil
-            (d, err) = f.dwarf()
+            let (d, _re_10_1) = f.dwarf()
+            err = _re_10_1
             if test.want_dwarf {
                 if err != nil {
                     t.errorf("want binary with DWARF, got error %v", err)

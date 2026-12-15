@@ -24,7 +24,7 @@ export function valid_trailer_header(mutable name: string) -> boolean {
     return true
 }
 
-let bad_trailer = {
+let bad_trailer: {string: boolean} = {
     "Authorization": true,
     "Cache-Control": true,
     "Connection": true,

@@ -62,9 +62,7 @@ struct XParser {
     has_skipped_targets: boolean,
 }
 
-function parse_x(base: &PosBase, src: io::Reader, errh: ErrorHandler, pragh: PragmaHandler, mode: Mode) -> (&File, Error) {
-    let mutable first: Error = nil
-    _ = first
+function parse_x(base: &PosBase, src: io::Reader, errh: ErrorHandler, pragh: PragmaHandler, mode: Mode) -> (_: &File, mutable first: Error) {
     defer function() {
         {
             let r = recover()
@@ -889,6 +887,26 @@ function (mutable p: &XParser).parse_var_decl(flag: uint8, top_level: boolean) -
     let pos = p.pos()
     let prag = p.take_pragma()
     p.want(XT_LET)
+    if p.got(XT_LPAREN) {
+        let mutable names: [&Name] = nil
+        while p.tok != XT_RPAREN and p.tok != XT_EOF {
+            let mut = p.got(XT_MUTABLE)
+            let mutable nm = p.parse_ident(true)
+            nm.export_flag = flag
+            nm.mutable = mut
+            names = names.appending(nm)
+            if not p.got(XT_COMMA) {
+                break
+            }
+        }
+        p.want(XT_RPAREN)
+        let mutable val: Expr = nil
+        if p.got_assign() {
+            val = p.parse_expr_list_or_tuple()
+        }
+        p.expect_semi()
+        return &VarDecl { pragma: prag, name_list: names, values: val, decl: Decl_inner { node: Node_inner { pos_field: pos } } }
+    }
     let mut = p.got(XT_MUTABLE)
     let mutable name = p.parse_ident(true)
     name.export_flag = flag
@@ -1025,8 +1043,13 @@ function (mutable p: &XParser).parse_return_types() -> [&Field] {
         while p.tok != XT_RPAREN and p.tok != XT_EOF {
             let fpos = p.pos()
             let mutable fname: &Name = nil
-            if p.is_contextual_ident() and p.peek_tok(1).tok == XT_COLON {
+            if p.got(XT_MUTABLE) {
                 fname = p.parse_ident(true)
+                fname.mutable = true
+                p.want(XT_COLON)
+            } else if p.is_contextual_ident() and p.peek_tok(1).tok == XT_COLON {
+                fname = p.parse_ident(true)
+                fname.mutable = true
                 p.want(XT_COLON)
             }
             let ftyp = p.parse_type()
@@ -1052,7 +1075,7 @@ function (mutable p: &XParser).parse_return_types() -> [&Field] {
     return [&Field { type: rt, node: Node_inner { pos_field: tpos } }]
 }
 
-let x_builtin_type_map = {
+let x_builtin_type_map: {string: string} = {
     "integer": "int",
     "boolean": "bool",
     "character": "rune",
@@ -1536,7 +1559,7 @@ function (mutable p: &XParser).parse_stmt() -> Stmt {
                     }
                 }
             }
-            return &LabeledStmt { label: lbl, stmt: target, stmt: Stmt_inner { node: Node_inner { pos_field: pos } } }
+            return &LabeledStmt { label: lbl, stmt: target, stmt_2: Stmt_inner { node: Node_inner { pos_field: pos } } }
         }
         XT_JUMP => {
             let pos = p.pos()
@@ -2048,7 +2071,7 @@ function (mutable p: &XParser).parse_when_stmt() -> &SwitchStmt {
                     rhs: p.new_name(arm.bind_var.expr.node.pos_field, sw_var.value),
                     simple_stmt: SimpleStmt_inner { stmt: Stmt_inner { node: Node_inner { pos_field: arm.bind_var.expr.node.pos_field } } },
                 }
-                stmts = [bind_decl].extend(stmts)
+                stmts = ([Stmt]) { bind_decl }.extend(stmts)
             }
         }
         clauses = clauses.appending(&CaseClause { cases: cases, body: stmts, colon: arm.pos, node: Node_inner { pos_field: arm.pos } })
@@ -2125,7 +2148,27 @@ function (p: &XParser).arm_has_literal(pat_start: integer, pat_end: integer) -> 
     return false
 }
 
-function (p: &XParser).is_camel_case(s: string) -> boolean {
+function (p: &XParser).is_camel_case(mutable s: string) -> boolean {
+    {
+        let idx = strings::last_index(s, "_inner")
+        if idx > 0 {
+            let rest = s[idx + "_inner".length()..]
+            let mutable all_digits = true
+            {
+                let mutable j = 0
+                while j < rest.length() {
+                    if rest[j] != '_' and (rest[j] < '0' or rest[j] > '9') {
+                        all_digits = false
+                        break
+                    }
+                    j += 1
+                }
+            }
+            if all_digits {
+                s = s[..<idx]
+            }
+        }
+    }
     if s.length() < 2 or s[0] < 'A' or s[0] > 'Z' {
         return false
     }
@@ -2800,7 +2843,7 @@ function (mutable p: &XParser).try_lower_type_make_call(pos: Pos, ty: Expr, meth
         "new" => {
             when ty is {
                 &MapType | &ChanType | &SliceType => {
-                    let make_args = [ty].extend(args)
+                    let make_args = ([Expr]) { ty }.extend(args)
                     return &CallExpr { fun: p.new_name(pos, "__x_make__"), arg_list: make_args, expr: Expr_inner { node: Node_inner { pos_field: pos } } }
                 }
             }
@@ -2825,16 +2868,19 @@ function (mutable p: &XParser).parse_paren_or_type_method_atom() -> Expr {
             return p.finish_type_method_call(pos, ty)
         }
         if p.tok == XT_LBRACE {
-            let mutable is_compound = false
             when ty is {
-                &ArrayType | &SliceType | &MapType | &StructType => {
-                    is_compound = true
+                &ArrayType | &SliceType | &MapType => {
+                    p.speculative -= 1
+                    p.xnest = saved_x
+                    return p.parse_composite_lit(ty)
                 }
-            }
-            if is_compound and p.can_parse_composite_brace() {
-                p.speculative -= 1
-                p.xnest = saved_x
-                return p.parse_composite_lit(ty)
+                &StructType => {
+                    if p.can_parse_composite_brace() {
+                        p.speculative -= 1
+                        p.xnest = saved_x
+                        return p.parse_composite_lit(ty)
+                    }
+                }
             }
         }
     }

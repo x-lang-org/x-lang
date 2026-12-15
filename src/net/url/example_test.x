@@ -133,8 +133,8 @@ export function example_url_resolve_reference() {
     if err != nil {
         log::fatal(err)
     }
-    let mutable base: &url::URL = nil
-    (base, err) = url::parse("http://example.com/directory/")
+    let (mutable base, _re_0_1) = url::parse("http://example.com/directory/")
+    err = _re_0_1
     if err != nil {
         log::fatal(err)
     }
@@ -211,8 +211,8 @@ export function example_url_parse() {
     if err != nil {
         log::fatal(err)
     }
-    let mutable rel: &url::URL = nil
-    (rel, err) = u.parse("/foo")
+    let (rel, _re_1_1) = u.parse("/foo")
+    err = _re_1_1
     if err != nil {
         log::fatal(err)
     }

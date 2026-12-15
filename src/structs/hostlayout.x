@@ -14,7 +14,7 @@ module structs
 // By convention, HostLayout should be used as the type of a field
 // named "_", placed at the beginning of the struct type definition.
 export struct HostLayout {
-    _host_layout_inner: HostLayout_inner,
+    _: HostLayout_inner,
 }
 
 // We use an unexported type within the exported type to give the marker

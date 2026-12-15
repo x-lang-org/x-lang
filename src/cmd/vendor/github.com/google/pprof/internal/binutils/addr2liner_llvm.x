@@ -94,8 +94,8 @@ function new_llvm_symbolizer(mutable cmd: string, file: string, base: uint64, is
             return (nil, err)
         }
     }
-    let mutable out_pipe: io::ReadCloser = nil
-    (out_pipe, err) = j.cmd.stdout_pipe()
+    let (out_pipe, _re_0_1) = j.cmd.stdout_pipe()
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
@@ -117,15 +117,15 @@ function (d: &LlvmSymbolizer).read_data_frames() -> ([plugin::Frame], Error) {
     if err != nil {
         return (nil, err)
     }
-    let mutable frame = struct { export address: string, export module_name: string, export data: struct { export start: string, export size: string, export name: string } } {}
+    let mutable frame: struct { export address: string `json:"Address"`, export module_name: string `json:"ModuleName"`, export data: struct { export start: string `json:"Start"`, export size: string `json:"Size"`, export name: string `json:"Name"` } `json:"Data"` } = struct { export address: string "json:\"Address\"", export module_name: string "json:\"ModuleName\"", export data: struct { export start: string "json:\"Start\"", export size: string "json:\"Size\"", export name: string "json:\"Name\"" } "json:\"Data\"" } {}
     {
         let err = json::unmarshal(line as [byte], &frame)
         if err != nil {
             return (nil, err)
         }
     }
-    let mutable size: int64 = 0
-    (size, err) = strconv::parse_int(frame.data.size, 0, 0)
+    let (size, _re_1_1) = strconv::parse_int(frame.data.size, 0, 0)
+    err = _re_1_1
     if err != nil {
         return (nil, err)
     }
@@ -141,7 +141,7 @@ function (d: &LlvmSymbolizer).read_code_frames() -> ([plugin::Frame], Error) {
     if err != nil {
         return (nil, err)
     }
-    let mutable frame = struct { export address: string, export module_name: string, export symbol: [struct { export line: integer, export column: integer, export function_name: string, export file_name: string, export start_line: integer }] } {}
+    let mutable frame: struct { export address: string `json:"Address"`, export module_name: string `json:"ModuleName"`, export symbol: [struct { export line: integer `json:"Line"`, export column: integer `json:"Column"`, export function_name: string `json:"FunctionName"`, export file_name: string `json:"FileName"`, export start_line: integer `json:"StartLine"` }] `json:"Symbol"` } = struct { export address: string "json:\"Address\"", export module_name: string "json:\"ModuleName\"", export symbol: [struct { export line: integer "json:\"Line\"", export column: integer "json:\"Column\"", export function_name: string "json:\"FunctionName\"", export file_name: string "json:\"FileName\"", export start_line: integer "json:\"StartLine\"" }] "json:\"Symbol\"" } {}
     {
         let err = json::unmarshal(line as [byte], &frame)
         if err != nil {

@@ -364,8 +364,8 @@ export const IMPLEMENTS_GETWD = true
 export function getwd() -> (string, Error) {
     let mutable err: Error = nil
     let buf: [byte; PATH_MAX] = ([byte; 256])::zero()
-    let mutable n: integer = 0
-    (n, err) = getcwd(buf[0..])
+    let (n, _re_0_1) = getcwd(buf[0..])
+    err = _re_0_1
     if err != nil {
         return ("", err)
     }
@@ -393,9 +393,7 @@ export function getegid() -> integer {
 }
 
 //x:linkname getgroups syscall.Getgroups
-export function getgroups() -> ([integer], Error) {
-    let mutable groups: [integer] = nil
-    let mutable err: Error = nil
+export function getgroups() -> (mutable groups: [integer], mutable err: Error) {
     defer recover_err(&err)
     let array = js_process.call("getgroups")
     groups = ([integer])::with_length(array.length())

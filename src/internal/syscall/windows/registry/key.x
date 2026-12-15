@@ -140,8 +140,8 @@ export function create_key(k: Key, path: string, access: uint32) -> (Key, boolea
     let mutable err: Error = nil
     let mutable h: syscall::Handle = 0
     let mutable d: uint32 = 0
-    let mutable pathp: &uint16 = nil
-    (pathp, err) = syscall::utf16_ptr_from_string(path)
+    let (pathp, _re_0_1) = syscall::utf16_ptr_from_string(path)
+    err = _re_0_1
     if err != nil {
         return (0, false, err)
     }

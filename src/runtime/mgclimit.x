@@ -139,7 +139,7 @@ function (mutable l: &GcCPULimiterState).update_locked(now: int64) {
         l.idle_time_pool.add(-idle_time)
     }
     if not l.test {
-        let mp = acquirem()
+        let mp = acquirem_inner()
         for pp in allp {
             let (typ, duration) = pp.limiter_event.consume(now)
             when typ is {
@@ -161,11 +161,11 @@ function (mutable l: &GcCPULimiterState).update_locked(now: int64) {
                 }
             }
         }
-        releasem(mp)
+        releasem_inner(mp)
     }
     let mutable window_gc_time = assist_time
     if l.gc_enabled {
-        window_gc_time += ((window_total_time as float) * GC_BACKGROUND_UTILIZATION) as int64
+        window_gc_time += ((window_total_time as float) * GC_BACKGROUND_UTILIZATION_inner) as int64
     }
     window_total_time -= idle_time
     l.accumulate(window_total_time - window_gc_time, window_gc_time)
@@ -210,8 +210,8 @@ function (mutable l: &GcCPULimiterState).unlock() {
     }
 }
 
-// CAPACITY_PER_PROC is the limiter's bucket capacity for each P in GOMAXPROCS.
-const CAPACITY_PER_PROC = 1e9
+// CAPACITY_PER_PROC_inner is the limiter's bucket capacity for each P in GOMAXPROCS.
+const CAPACITY_PER_PROC_inner = 1e9
 
 // GcCPULimiterState.reset_capacity updates the capacity based on GOMAXPROCS. Must not be called
 // while the GC is enabled.
@@ -222,7 +222,7 @@ function (mutable l: &GcCPULimiterState).reset_capacity(now: int64, nprocs: int3
     }
     l.update_locked(now)
     l.nprocs = nprocs
-    l.bucket.capacity = (nprocs as uint64) * CAPACITY_PER_PROC
+    l.bucket.capacity = (nprocs as uint64) * CAPACITY_PER_PROC_inner
     if l.bucket.fill > l.bucket.capacity {
         l.bucket.fill = l.bucket.capacity
         l.enabled.store(true)

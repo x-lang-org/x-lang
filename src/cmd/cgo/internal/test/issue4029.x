@@ -34,7 +34,7 @@ export function imp_window_resize() {
     callbacks += 1
 }
 
-function test4029(mutable t: &testing::T) {
+function test4029_inner(mutable t: &testing::T) {
     load_thy_self(t, "IMPWindowResize")
     load_thy_self(t, "IMPDrawRect")
     load_thy_self(t, "IMPInitWithFrame")

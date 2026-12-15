@@ -155,7 +155,7 @@ export function example_raw_message_unmarshal() {
 // This example uses RawMessage to use a precomputed JSON during marshal.
 export function example_raw_message_marshal() {
     let mutable h = "{\"precomputed\": true}" as json::RawMessage
-    let mutable c = struct { export header: &json::RawMessage, export body: string } { header: &h, body: "Hello Gophers!" }
+    let mutable c = struct { export header: &json::RawMessage `json:"header"`, export body: string `json:"body"` } { header: &h, body: "Hello Gophers!" }
     let (b, err) = json::marshal_indent(&c, "", "\t")
     if err != nil {
         fmt::println("error:", err)
@@ -179,7 +179,7 @@ export function example_indent() {
 }
 
 export function example_marshal_indent() {
-    let data = { "a": 1, "b": 2 }
+    let data: {string: integer} = { "a": 1, "b": 2 }
     let (b, err) = json::marshal_indent(data, "<prefix>", "<indent>")
     if err != nil {
         log::fatal(err)

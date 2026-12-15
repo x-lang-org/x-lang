@@ -15,8 +15,7 @@ import unicode.utf8
 // fdump dumps the structure of the syntax tree rooted at n to w.
 // It is intended for debugging purposes; no specific output format
 // is guaranteed.
-export function fdump(w: io::Writer, n: Node) -> Error {
-    let mutable err: Error = nil
+export function fdump(w: io::Writer, n: Node) -> (mutable err: Error) {
     let mutable p = Dumper { output: w, ptrmap: ({Node: integer})::new(), last: '\n' }
     defer function() {
         {
@@ -28,11 +27,11 @@ export function fdump(w: io::Writer, n: Node) -> Error {
     }()
     if n == nil {
         p.printf("nil\n")
-        return err
+        return
     }
     p.dump(reflect::value_of(n), n)
     p.printf("\n")
-    return err
+    return
 }
 
 struct Dumper {

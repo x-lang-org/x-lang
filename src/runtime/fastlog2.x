@@ -5,14 +5,17 @@
 // X 0.0.1 — src/runtime/fastlog2.x
 module runtime
 
-// fastlog2 implements a fast approximation to the base 2 log of a
+import unsafe as _
+
+//x:linkname fastlog2_inner runtime.fastlog2
+// fastlog2_inner implements a fast approximation to the base 2 log of a
 // float64. This is used to compute a geometric distribution for heap
 // sampling, without introducing dependencies into package math. This
 // uses a very rough approximation using the float64 exponent and the
 // first 25 bits of the mantissa. The top 5 bits of the mantissa are
 // used to load limits from a table of constants and the rest are used
 // to scale linearly between them.
-function fastlog2(x: float) -> float {
+function fastlog2_inner(x: float) -> float {
     const FASTLOG_SCALE_BITS = 20
     const FASTLOG_SCALE_RATIO = 1.0 / (1 << FASTLOG_SCALE_BITS)
     let x_bits = float64bits(x)

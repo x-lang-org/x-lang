@@ -73,12 +73,12 @@ function malloc_stub(size: uintptr, typ: &Type, needzero: boolean) -> unsafe::Po
             throw("mallocgc called with gcphase == _GCmarktermination")
         }
     }
-    let mutable mp: &M = nil
+    let mutable mp: &M_inner = nil
     if not IS_SLOW_PATH_ {
-        mp = acquirem()
-        let force_slow_path = debug.malloc or gc_blacken_enabled != 0 or (goexperiment::RUNTIME_SECRET and getg().secret > 0)
+        mp = acquirem_inner()
+        let force_slow_path = debug.malloc or gc_blacken_enabled != 0 or (goexperiment::RUNTIME_SECRET and getg_inner().secret > 0)
         if force_slow_path {
-            releasem(mp)
+            releasem_inner(mp)
             if IS_TINY_ {
                 return mallocgc_tiny_slow_path(size, typ, needzero)
             } else {
@@ -90,7 +90,7 @@ function malloc_stub(size: uintptr, typ: &Type, needzero: boolean) -> unsafe::Po
         lock_rank_may_queue_finalizer()
     } else {
         if IS_TINY_ {
-            let gp = getg()
+            let gp = getg_inner()
             if goexperiment::RUNTIME_SECRET and gp.secret > 0 {
                 return mallocgc_small_no_scan_sc2(size, typ, needzero)
             }
@@ -107,7 +107,7 @@ function malloc_stub(size: uintptr, typ: &Type, needzero: boolean) -> unsafe::Po
         if gc_blacken_enabled != 0 {
             deduct_assist_credit(size)
         }
-        mp = acquirem()
+        mp = acquirem_inner()
     }
     return inlined_malloc(mp, size, typ, needzero)
 }
@@ -115,14 +115,14 @@ function malloc_stub(size: uintptr, typ: &Type, needzero: boolean) -> unsafe::Po
 //x:linkname post_mallocgc runtime.postMallocgc
 function post_mallocgc(x: unsafe::Pointer, typ: &Type, size: uintptr, elemsize: uintptr) {
     if IS_SLOW_PATH_ and not IS_TINY_ {
-        let gp = getg()
+        let gp = getg_inner()
         if goexperiment::RUNTIME_SECRET and gp.secret > 0 {
             add_secret(x, size)
         }
     }
     if IS_SLOW_PATH_ and gc_blacken_enabled != 0 and elemsize != 0 {
         {
-            let mutable assist_g = getg().m.curg
+            let mutable assist_g = getg_inner().m.curg
             if assist_g != nil {
                 assist_g.gc_assist_bytes -= (elemsize - size) as int64
             }
@@ -139,7 +139,7 @@ function post_mallocgc(x: unsafe::Pointer, typ: &Type, size: uintptr, elemsize: 
 // Caller must be preemptible.
 // Defined here so it can be inlined by mkmalloc.
 function deduct_assist_credit(size: uintptr) {
-    let mutable assist_g = getg()
+    let mutable assist_g = getg_inner()
     if assist_g.m.curg != nil {
         assist_g = assist_g.m.curg
     }
@@ -158,16 +158,16 @@ function deduct_assist_credit(size: uintptr) {
 // information.
 // The caller must acquirem prior to calling inlinedMalloc, which will releasem
 // before returning.
-function inlined_malloc(mp: &M, size: uintptr, typ: &Type, needzero: boolean) -> unsafe::Pointer {
+function inlined_malloc(mp: &M_inner, size: uintptr, typ: &Type, needzero: boolean) -> unsafe::Pointer {
     return 0 as uintptr as unsafe::Pointer
 }
 
 //x:linkname double_check_small_scan_no_header runtime.doubleCheckSmallScanNoHeader
-function double_check_small_scan_no_header(size: uintptr, mutable typ: &Type, mp: &M) {
+function double_check_small_scan_no_header(size: uintptr, mutable typ: &Type, mp: &M_inner) {
     if mp.mallocing != 0 {
         throw("malloc deadlock")
     }
-    if mp.gsignal == getg() {
+    if mp.gsignal == getg_inner() {
         throw("malloc during signal")
     }
     if typ == nil or not typ.pointers() {
@@ -181,7 +181,7 @@ function double_check_small_scan_no_header(size: uintptr, mutable typ: &Type, mp
 //x:linkname small_stub runtime.smallStub
 // The caller must acquirem prior to calling smallStub, which will releasem
 // before returning.
-function small_stub(mutable mp: &M, size: uintptr, typ: &Type, needzero: boolean) -> unsafe::Pointer {
+function small_stub(mutable mp: &M_inner, size: uintptr, typ: &Type, needzero: boolean) -> unsafe::Pointer {
     const SIZECLASS = SIZECLASS_
     const ELEMSIZE = ELEMSIZE_
     if DOUBLE_CHECK_MALLOC {
@@ -200,10 +200,10 @@ function small_stub(mutable mp: &M, size: uintptr, typ: &Type, needzero: boolean
     let mutable v: Gclinkptr = 0
     let mutable x: unsafe::Pointer = nil
     if IS_NO_SCAN_ {
-        if RUNTIME_FREEGC_ENABLED and c.has_reusable_noscan(SPC) {
+        if RUNTIME_FREEGC_ENABLED_inner and c.has_reusable_noscan(SPC) {
             x = mallocgc_small_noscan_reuse(c, span, SPC, ELEMSIZE, needzero)
             mp.mallocing = 0
-            releasem(mp)
+            releasem_inner(mp)
             if IS_SLOW_PATH_ {
                 jump 'post
             } else {
@@ -220,12 +220,12 @@ function small_stub(mutable mp: &M, size: uintptr, typ: &Type, needzero: boolean
     }
     if IS_NO_SCAN_ {
         if needzero and span.needzero != 0 {
-            memclr_no_heap_pointers(x, ELEMSIZE)
+            memclr_no_heap_pointers_inner(x, ELEMSIZE)
         }
     }
     if not IS_NO_SCAN_ {
         if span.needzero != 0 {
-            memclr_no_heap_pointers(x, ELEMSIZE)
+            memclr_no_heap_pointers_inner(x, ELEMSIZE)
         }
         if goarch::PTR_SIZE == 8 and ELEMSIZE == 8 {
             c.scan_alloc += 8
@@ -247,7 +247,7 @@ function small_stub(mutable mp: &M, size: uintptr, typ: &Type, needzero: boolean
         profilealloc(mp, x, ELEMSIZE)
     }
     mp.mallocing = 0
-    releasem(mp)
+    releasem_inner(mp)
     if check_gc_trigger {
         {
             let t = GcTrigger { kind: GC_TRIGGER_HEAP }
@@ -264,11 +264,11 @@ function small_stub(mutable mp: &M, size: uintptr, typ: &Type, needzero: boolean
 }
 
 //x:linkname double_check_small_no_scan runtime.doubleCheckSmallNoScan
-function double_check_small_no_scan(mutable typ: &Type, mp: &M) {
+function double_check_small_no_scan(mutable typ: &Type, mp: &M_inner) {
     if mp.mallocing != 0 {
         throw("malloc deadlock")
     }
-    if mp.gsignal == getg() {
+    if mp.gsignal == getg_inner() {
         throw("malloc during signal")
     }
     if typ != nil and typ.pointers() {
@@ -277,11 +277,11 @@ function double_check_small_no_scan(mutable typ: &Type, mp: &M) {
 }
 
 //x:linkname double_check_tiny runtime.doubleCheckTiny
-function double_check_tiny(size: uintptr, mutable typ: &Type, mp: &M) {
+function double_check_tiny(size: uintptr, mutable typ: &Type, mp: &M_inner) {
     if mp.mallocing != 0 {
         throw("malloc deadlock")
     }
-    if mp.gsignal == getg() {
+    if mp.gsignal == getg_inner() {
         throw("malloc during signal")
     }
     if typ != nil and typ.pointers() {
@@ -292,7 +292,7 @@ function double_check_tiny(size: uintptr, mutable typ: &Type, mp: &M) {
 //x:linkname tiny_stub runtime.tinyStub
 // The caller must acquirem prior to calling tinyStub, which will releasem
 // before returning.
-function tiny_stub(mutable mp: &M, size: uintptr, typ: &Type, needzero: boolean) -> unsafe::Pointer {
+function tiny_stub(mutable mp: &M_inner, size: uintptr, typ: &Type, needzero: boolean) -> unsafe::Pointer {
     const ELEMSIZE = ELEMSIZE_
     if DOUBLE_CHECK_MALLOC {
         double_check_tiny(size, typ, mp)
@@ -301,20 +301,20 @@ function tiny_stub(mutable mp: &M, size: uintptr, typ: &Type, needzero: boolean)
     let mutable c = get_m_cache(mp)
     let mutable off = c.tinyoffset
     if size & 7 == 0 {
-        off = align_up(off, 8)
+        off = align_up_inner(off, 8)
     } else if goarch::PTR_SIZE == 4 and size == 12 {
-        off = align_up(off, 8)
+        off = align_up_inner(off, 8)
     } else if size & 3 == 0 {
-        off = align_up(off, 4)
+        off = align_up_inner(off, 4)
     } else if size & 1 == 0 {
-        off = align_up(off, 2)
+        off = align_up_inner(off, 2)
     }
     if off + size <= MAX_TINY_SIZE and c.tiny != 0 {
         let x = (c.tiny + off) as unsafe::Pointer
         c.tinyoffset = off + size
         c.tiny_allocs += 1
         mp.mallocing = 0
-        releasem(mp)
+        releasem_inner(mp)
         const ELEMSIZE = 0
         post_mallocgc(x, typ, size, ELEMSIZE)
         return x
@@ -328,7 +328,7 @@ function tiny_stub(mutable mp: &M, size: uintptr, typ: &Type, needzero: boolean)
     let x = v as unsafe::Pointer
     (x as &[uint64; 2])[0] = 0
     (x as &[uint64; 2])[1] = 0
-    if not RACEENABLED and (size < c.tinyoffset or c.tiny == 0) {
+    if not RACEENABLED_inner and (size < c.tinyoffset or c.tiny == 0) {
         c.tiny = x as uintptr
         c.tinyoffset = size
     }
@@ -343,7 +343,7 @@ function tiny_stub(mutable mp: &M, size: uintptr, typ: &Type, needzero: boolean)
         profilealloc(mp, x, ELEMSIZE)
     }
     mp.mallocing = 0
-    releasem(mp)
+    releasem_inner(mp)
     if check_gc_trigger {
         {
             let t = GcTrigger { kind: GC_TRIGGER_HEAP }
@@ -438,7 +438,7 @@ function write_heap_bits_small_stub(mutable span: &Mspan, x: uintptr, data_size:
             }
         }
     }
-    let (dst_base, _) = span_heap_bits_range(span.base(), PAGE_SIZE_inner, ELEMSIZE)
+    let (dst_base, _) = span_heap_bits_range(span.base(), PAGE_SIZE_inner_2, ELEMSIZE)
     let dst = dst_base as unsafe::Pointer
     let o = (x - span.base()) / goarch::PTR_SIZE
     let i = o / PTR_BITS

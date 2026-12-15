@@ -35,7 +35,7 @@ let mutable objdump_output_function_llvm = regexp::must_compile("^([[:xdigit:]]+
 
 function find_symbols(syms: [byte], file: string, r: &regexp::Regexp, address: uint64) -> ([&plugin::Sym], Error) {
     let mutable symbols: [&plugin::Sym] = nil
-    let mutable names: [string] = []
+    let mutable names = ([string])::with_length(0)
     let mutable start = 0 as uint64
     let buf = bytes::new_buffer(syms)
     loop {
@@ -79,7 +79,7 @@ function match_symbol(names: [string], start: uint64, end: uint64, mutable r: &r
         if r == nil or r.match_string(name) {
             return [name]
         }
-        for o in [[demangle::NO_CLONES], [demangle::NO_PARAMS, demangle::NO_ENCLOSING_PARAMS], [demangle::NO_PARAMS, demangle::NO_ENCLOSING_PARAMS, demangle::NO_TEMPLATE_PARAMS]] {
+        for o in (([[demangle::Option]]) { [demangle::NO_CLONES], [demangle::NO_PARAMS, demangle::NO_ENCLOSING_PARAMS], [demangle::NO_PARAMS, demangle::NO_ENCLOSING_PARAMS, demangle::NO_TEMPLATE_PARAMS] }) {
             {
                 let (demangled, err) = demangle::to_string(name, o...)
                 if err == nil and r.match_string(demangled) {

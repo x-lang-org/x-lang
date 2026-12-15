@@ -48,8 +48,8 @@ export function fetch_module(mutable t: &testing::T, module_val: string, version
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "mod", "download", "-json", module_val + "@" + version)
     let mutable stderr = bytes::Buffer {}
     cmd.stderr = &stderr
-    let mutable output: [byte] = nil
-    (output, err) = cmd.output()
+    let (output, _re_0_1) = cmd.output()
+    err = _re_0_1
     if err != nil {
         t.fatalf("failed to download %s@%s: %s\nstdout:\n%s\nstderr:\n%s\n", module_val, version, err, output, stderr.bytes())
     }

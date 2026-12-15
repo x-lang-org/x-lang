@@ -139,8 +139,8 @@ export function (mutable f: &File).read(b: [byte]) -> (integer, Error) {
             return (0, err)
         }
     }
-    let mutable e: Error = nil
-    (n, e) = f.read_inner(b)
+    let (_re_0_0, e) = f.read_inner(b)
+    n = _re_0_0
     return (n, f.wrap_err("read", e))
 }
 
@@ -182,9 +182,8 @@ export function (mutable f: &File).read_from(r: io::Reader) -> (int64, Error) {
             return (0, err)
         }
     }
-    let mutable handled: boolean = false
-    let mutable e: Error = nil
-    (n, handled, e) = f.read_from_inner(r)
+    let (_re_1_0, handled, e) = f.read_from_inner(r)
+    n = _re_1_0
     if not handled {
         return generic_read_from(f, r)
     }
@@ -322,8 +321,8 @@ export function (mutable f: &File).write(b: [byte]) -> (integer, Error) {
             return (0, err)
         }
     }
-    let mutable e: Error = nil
-    (n, e) = f.write_inner(b)
+    let (_re_2_0, e) = f.write_inner(b)
+    n = _re_2_0
     if n < 0 {
         n = 0
     }
@@ -337,8 +336,8 @@ export function (mutable f: &File).write(b: [byte]) -> (integer, Error) {
     return (n, err)
 }
 
-//x:linkname err_write_at_in_append_mode os.errWriteAtInAppendMode
-let err_write_at_in_append_mode = errors::new("os: invalid use of WriteAt on file opened with O_APPEND")
+//x:linkname err_write_at_in_append_mode_inner os.errWriteAtInAppendMode
+let err_write_at_in_append_mode_inner = errors::new("os: invalid use of WriteAt on file opened with O_APPEND")
 
 // File.write_at writes b.length() bytes to the File starting at byte offset off.
 // It returns the number of bytes written and an error, if any.
@@ -354,7 +353,7 @@ export function (mutable f: &File).write_at(mutable b: [byte], mutable off: int6
         }
     }
     if f.file.append_mode {
-        return (0, err_write_at_in_append_mode)
+        return (0, err_write_at_in_append_mode_inner)
     }
     if off < 0 {
         return (0, &PathError { op: "writeat", path: f.file.name, err: errors::new("negative offset") })
@@ -381,9 +380,8 @@ export function (mutable f: &File).write_to(w: io::Writer) -> (int64, Error) {
             return (0, err)
         }
     }
-    let mutable handled: boolean = false
-    let mutable e: Error = nil
-    (n, handled, e) = f.write_to_inner(w)
+    let (_re_3_0, handled, e) = f.write_to_inner(w)
+    n = _re_3_0
     if handled {
         return (n, f.wrap_err("read", e))
     }
@@ -641,8 +639,8 @@ export function open_file(name: string, flag: integer, perm: FileMode) -> (&File
     return (f, nil)
 }
 
-//x:linkname err_path_escapes os.errPathEscapes
-let err_path_escapes = errors::new("path escapes from parent")
+//x:linkname err_path_escapes_inner os.errPathEscapes
+let err_path_escapes_inner = errors::new("path escapes from parent")
 
 //x:linkname open_dir os.openDir
 // open_dir opens a file which is assumed to be a directory. As such, it skips
@@ -972,8 +970,8 @@ export function (dir: DirFS).open(name: string) -> (fs::File, Error) {
     if err != nil {
         return (nil, &PathError { op: "open", path: name, err: err })
     }
-    let mutable f: &File = nil
-    (f, err) = open(fullname)
+    let (f, _re_4_1) = open(fullname)
+    err = _re_4_1
     if err != nil {
         (assert_as<&PathError>(err)).path = name
         return (nil, err)
@@ -990,8 +988,8 @@ export function (dir: DirFS).read_file(name: string) -> ([byte], Error) {
     if err != nil {
         return (nil, &PathError { op: "readfile", path: name, err: err })
     }
-    let mutable b: [byte] = nil
-    (b, err) = read_file(fullname)
+    let (b, _re_5_1) = read_file(fullname)
+    err = _re_5_1
     if err != nil {
         {
             let (mutable e, ok) = try_as<&PathError>(err)
@@ -1011,8 +1009,8 @@ export function (dir: DirFS).read_dir(name: string) -> ([DirEntry], Error) {
     if err != nil {
         return (nil, &PathError { op: "readdir", path: name, err: err })
     }
-    let mutable entries: [DirEntry] = nil
-    (entries, err) = read_dir(fullname)
+    let (entries, _re_6_1) = read_dir(fullname)
+    err = _re_6_1
     if err != nil {
         {
             let (mutable e, ok) = try_as<&PathError>(err)
@@ -1030,8 +1028,8 @@ export function (dir: DirFS).stat(name: string) -> (fs::FileInfo, Error) {
     if err != nil {
         return (nil, &PathError { op: "stat", path: name, err: err })
     }
-    let mutable f: FileInfo = nil
-    (f, err) = stat(fullname)
+    let (f, _re_7_1) = stat(fullname)
+    err = _re_7_1
     if err != nil {
         (assert_as<&PathError>(err)).path = name
         return (nil, err)
@@ -1044,8 +1042,8 @@ export function (dir: DirFS).lstat(name: string) -> (fs::FileInfo, Error) {
     if err != nil {
         return (nil, &PathError { op: "lstat", path: name, err: err })
     }
-    let mutable f: FileInfo = nil
-    (f, err) = lstat(fullname)
+    let (f, _re_8_1) = lstat(fullname)
+    err = _re_8_1
     if err != nil {
         (assert_as<&PathError>(err)).path = name
         return (nil, err)
@@ -1058,8 +1056,8 @@ export function (dir: DirFS).read_link(name: string) -> (string, Error) {
     if err != nil {
         return ("", &PathError { op: "readlink", path: name, err: err })
     }
-    let mutable f: string = ""
-    (f, err) = readlink(fullname)
+    let (f, _re_9_1) = readlink(fullname)
+    err = _re_9_1
     if err != nil {
         (assert_as<&PathError>(err)).path = name
         return ("", err)
@@ -1072,8 +1070,8 @@ function (dir: DirFS).join(mutable name: string) -> (string, Error) {
     if dir == "" {
         return ("", errors::new("os: DirFS with empty root"))
     }
-    let mutable err: Error = nil
-    (name, err) = filepathlite::localize(name)
+    let (_re_10_0, err) = filepathlite::localize(name)
+    name = _re_10_0
     if err != nil {
         return ("", err_invalid)
     }

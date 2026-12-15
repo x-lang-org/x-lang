@@ -144,7 +144,7 @@ function starts_with_lower_case(str: string) -> boolean {
     return 'a' <= c and c <= 'z'
 }
 
-// next_std_chunk finds the first occurrence of a std string in
+// next_std_chunk_inner finds the first occurrence of a std string in
 // layout and returns the text before, the std string, and the text after.
 // nextStdChunk should be an internal detail,
 // but widely used packages access it using linkname.
@@ -152,8 +152,8 @@ function starts_with_lower_case(str: string) -> boolean {
 // - github.com/searKing/golang/go
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//x:linkname next_std_chunk time.nextStdChunk
-function next_std_chunk(layout: string) -> (string, integer, string) {
+//x:linkname next_std_chunk_inner time.nextStdChunk
+function next_std_chunk_inner(layout: string) -> (string, integer, string) {
     {
         let mutable i = 0
         while i < layout.length() {
@@ -339,11 +339,11 @@ function lookup(tab: [string], val: string) -> (integer, string, Error) {
     return (-1, val, err_bad)
 }
 
-//x:linkname append_int time.appendInt
-// append_int appends the decimal form of x to b and returns the result.
+//x:linkname append_int_inner time.appendInt
+// append_int_inner appends the decimal form of x to b and returns the result.
 // If the decimal form (excluding sign) is shorter than width, the result is padded with leading 0's.
 // Duplicates functionality in strconv, but avoids dependency.
-function append_int(mutable b: [byte], x: integer, width: integer) -> [byte] {
+function append_int_inner(mutable b: [byte], x: integer, width: integer) -> [byte] {
     let mutable u = x as uint
     if x < 0 {
         b = b.appending('-')
@@ -407,9 +407,8 @@ function atoi<Bytes: [byte] | string>(mutable s: Bytes) -> (integer, Error) {
         neg = s[0] == '-'
         s = s[1..]
     }
-    let mutable q: uint64 = 0
-    let mutable rem: Bytes = Bytes::zero()
-    (q, rem, err) = leading_int(s)
+    let (q, rem, _re_0_2) = leading_int(s)
+    err = _re_0_2
     x = q as integer
     if err != nil or rem.length() > 0 {
         return (0, err_atoi)
@@ -454,7 +453,7 @@ function append_nano(mutable b: [byte], nanosec: integer, std: integer) -> [byte
     }
     let dot = separator(std)
     b = b.appending(dot)
-    b = append_int(b, nanosec, 9)
+    b = append_int_inner(b, nanosec, 9)
     if n < 9 {
         b = b[..<b.length() - 9 + n]
     }
@@ -495,12 +494,12 @@ export function (t: Time).string() -> string {
         buf = buf.appending(sign)
         let mutable wid = 0
         if m0 != 0 {
-            buf = append_int(buf, m0 as integer, 0)
+            buf = append_int_inner(buf, m0 as integer, 0)
             wid = 9
         }
-        buf = append_int(buf, m1 as integer, wid)
+        buf = append_int_inner(buf, m1 as integer, wid)
         buf = buf.appending('.')
-        buf = append_int(buf, m2 as integer, 9)
+        buf = append_int_inner(buf, m2 as integer, 9)
         s += buf as string
     }
     return s
@@ -514,23 +513,23 @@ export function (t: Time).go_string() -> string {
     let (hour, minute, second) = abs.clock()
     let mutable buf = ([byte])::with_capacity("time.Date(9999, time.September, 31, 23, 59, 59, 999999999, time.Local)".length())
     buf = buf.extend("time.Date(")
-    buf = append_int(buf, year, 0)
+    buf = append_int_inner(buf, year, 0)
     if JANUARY <= month and month <= DECEMBER {
         buf = buf.extend(", time.")
         buf = buf.extend(long_month_names[month - 1])
     } else {
-        buf = append_int(buf, month as integer, 0)
+        buf = append_int_inner(buf, month as integer, 0)
     }
     buf = buf.extend(", ")
-    buf = append_int(buf, day, 0)
+    buf = append_int_inner(buf, day, 0)
     buf = buf.extend(", ")
-    buf = append_int(buf, hour, 0)
+    buf = append_int_inner(buf, hour, 0)
     buf = buf.extend(", ")
-    buf = append_int(buf, minute, 0)
+    buf = append_int_inner(buf, minute, 0)
     buf = buf.extend(", ")
-    buf = append_int(buf, second, 0)
+    buf = append_int_inner(buf, second, 0)
     buf = buf.extend(", ")
-    buf = append_int(buf, t.nanosecond(), 0)
+    buf = append_int_inner(buf, t.nanosecond(), 0)
     buf = buf.extend(", ")
     {
         let loc = t.location()
@@ -543,7 +542,7 @@ export function (t: Time).go_string() -> string {
             }
             _ => {
                 buf = buf.extend("time.Location(")
-                buf = buf.extend(quote(loc.name))
+                buf = buf.extend(quote_inner(loc.name))
                 buf = buf.appending(')')
             }
         }
@@ -598,7 +597,7 @@ function (t: Time).append_format_inner(mutable b: [byte], mutable layout: string
     let mutable min: integer = 0
     let mutable sec: integer = 0
     while layout != "" {
-        let (prefix, std, suffix) = next_std_chunk(layout)
+        let (prefix, std, suffix) = next_std_chunk_inner(layout)
         if prefix != "" {
             b = b.extend(prefix)
         }
@@ -621,10 +620,10 @@ function (t: Time).append_format_inner(mutable b: [byte], mutable layout: string
                 if y < 0 {
                     y = -y
                 }
-                b = append_int(b, y % 100, 2)
+                b = append_int_inner(b, y % 100, 2)
             }
             STD_LONG_YEAR => {
-                b = append_int(b, year, 4)
+                b = append_int_inner(b, year, 4)
             }
             STD_MONTH => {
                 b = b.extend(month.string()[..<3])
@@ -634,10 +633,10 @@ function (t: Time).append_format_inner(mutable b: [byte], mutable layout: string
                 b = b.extend(m)
             }
             STD_NUM_MONTH => {
-                b = append_int(b, month as integer, 0)
+                b = append_int_inner(b, month as integer, 0)
             }
             STD_ZERO_MONTH => {
-                b = append_int(b, month as integer, 2)
+                b = append_int_inner(b, month as integer, 2)
             }
             STD_WEEK_DAY => {
                 b = b.extend(days.weekday().string()[..<3])
@@ -647,16 +646,16 @@ function (t: Time).append_format_inner(mutable b: [byte], mutable layout: string
                 b = b.extend(s)
             }
             STD_DAY => {
-                b = append_int(b, day, 0)
+                b = append_int_inner(b, day, 0)
             }
             STD_UNDER_DAY => {
                 if day < 10 {
                     b = b.appending(' ')
                 }
-                b = append_int(b, day, 0)
+                b = append_int_inner(b, day, 0)
             }
             STD_ZERO_DAY => {
-                b = append_int(b, day, 2)
+                b = append_int_inner(b, day, 2)
             }
             STD_UNDER_YEAR_DAY => {
                 if yday < 100 {
@@ -665,39 +664,39 @@ function (t: Time).append_format_inner(mutable b: [byte], mutable layout: string
                         b = b.appending(' ')
                     }
                 }
-                b = append_int(b, yday, 0)
+                b = append_int_inner(b, yday, 0)
             }
             STD_ZERO_YEAR_DAY => {
-                b = append_int(b, yday, 3)
+                b = append_int_inner(b, yday, 3)
             }
             STD_HOUR => {
-                b = append_int(b, hour, 2)
+                b = append_int_inner(b, hour, 2)
             }
             STD_HOUR12 => {
                 let mutable hr = hour % 12
                 if hr == 0 {
                     hr = 12
                 }
-                b = append_int(b, hr, 0)
+                b = append_int_inner(b, hr, 0)
             }
             STD_ZERO_HOUR12 => {
                 let mutable hr = hour % 12
                 if hr == 0 {
                     hr = 12
                 }
-                b = append_int(b, hr, 2)
+                b = append_int_inner(b, hr, 2)
             }
             STD_MINUTE => {
-                b = append_int(b, min, 0)
+                b = append_int_inner(b, min, 0)
             }
             STD_ZERO_MINUTE => {
-                b = append_int(b, min, 2)
+                b = append_int_inner(b, min, 2)
             }
             STD_SECOND => {
-                b = append_int(b, sec, 0)
+                b = append_int_inner(b, sec, 0)
             }
             STD_ZERO_SECOND => {
-                b = append_int(b, sec, 2)
+                b = append_int_inner(b, sec, 2)
             }
             STD_PM => {
                 if hour >= 12 {
@@ -727,18 +726,18 @@ function (t: Time).append_format_inner(mutable b: [byte], mutable layout: string
                 } else {
                     b = b.appending('+')
                 }
-                b = append_int(b, zone / 60, 2)
+                b = append_int_inner(b, zone / 60, 2)
                 if std == STD_ISO8601_COLON_TZ or std == STD_NUM_COLON_TZ or std == STD_ISO8601_COLON_SECONDS_TZ or std == STD_NUM_COLON_SECONDS_TZ {
                     b = b.appending(':')
                 }
                 if std != STD_NUM_SHORT_TZ and std != STD_ISO8601_SHORT_TZ {
-                    b = append_int(b, zone % 60, 2)
+                    b = append_int_inner(b, zone % 60, 2)
                 }
                 if std == STD_ISO8601_SECONDS_TZ or std == STD_NUM_SECONDS_TZ or std == STD_NUM_COLON_SECONDS_TZ or std == STD_ISO8601_COLON_SECONDS_TZ {
                     if std == STD_NUM_COLON_SECONDS_TZ or std == STD_ISO8601_COLON_SECONDS_TZ {
                         b = b.appending(':')
                     }
-                    b = append_int(b, absoffset % 60, 2)
+                    b = append_int_inner(b, absoffset % 60, 2)
                 }
             }
             STD_TZ => {
@@ -753,8 +752,8 @@ function (t: Time).append_format_inner(mutable b: [byte], mutable layout: string
                 } else {
                     b = b.appending('+')
                 }
-                b = append_int(b, zone / 60, 2)
-                b = append_int(b, zone % 60, 2)
+                b = append_int_inner(b, zone / 60, 2)
+                b = append_int_inner(b, zone % 60, 2)
             }
             STD_FRAC_SECOND0 | STD_FRAC_SECOND9 => {
                 b = append_nano(b, t.nanosecond(), std)
@@ -797,7 +796,8 @@ const RUNE_SELF = 0x80
 
 const RUNE_ERROR = '\uFFFD'
 
-function quote(s: string) -> string {
+//x:linkname quote_inner time.quote
+function quote_inner(s: string) -> string {
     let mutable buf = ([byte])::with_length_and_capacity(1, s.length() + 2)
     buf[0] = '"'
     for (i, c) in s {
@@ -834,9 +834,9 @@ function quote(s: string) -> string {
 // ParseError.error returns the string representation of a ParseError.
 export function (e: &ParseError).error() -> string {
     if e.message == "" {
-        return "parsing time " + quote(e.value) + " as " + quote(e.layout) + ": cannot parse " + quote(e.value_elem) + " as " + quote(e.layout_elem)
+        return "parsing time " + quote_inner(e.value) + " as " + quote_inner(e.layout) + ": cannot parse " + quote_inner(e.value_elem) + " as " + quote_inner(e.layout_elem)
     }
-    return "parsing time " + quote(e.value) + e.message
+    return "parsing time " + quote_inner(e.value) + e.message
 }
 
 // is_digit reports whether s[i] is in range and is a decimal digit.
@@ -951,7 +951,7 @@ function skip(mutable value: string, mutable prefix: string) -> (string, Error) 
 export function parse(layout: string, value: string) -> (Time, Error) {
     if layout == RFC3339 or layout == RFC3339_NANO {
         {
-            let (t, ok) = parse_rfc3339(value, local)
+            let (t, ok) = parse_rfc3339_inner(value, local)
             if ok {
                 return (t, nil)
             }
@@ -969,7 +969,7 @@ export function parse(layout: string, value: string) -> (Time, Error) {
 export function parse_in_location(layout: string, value: string, loc: &Location) -> (Time, Error) {
     if layout == RFC3339 or layout == RFC3339_NANO {
         {
-            let (t, ok) = parse_rfc3339(value, loc)
+            let (t, ok) = parse_rfc3339_inner(value, loc)
             if ok {
                 return (t, nil)
             }
@@ -998,7 +998,7 @@ function parse_inner(mutable layout: string, mutable value: string, default_loca
     let mutable zone_name: string = ""
     loop {
         let mutable err: Error = nil
-        let (prefix, mutable std, suffix) = next_std_chunk(layout)
+        let (prefix, mutable std, suffix) = next_std_chunk_inner(layout)
         let stdstr = layout[prefix.length()..<layout.length() - suffix.length()]
         (value, err) = skip(value, prefix)
         if err != nil {
@@ -1006,7 +1006,7 @@ function parse_inner(mutable layout: string, mutable value: string, default_loca
         }
         if std == 0 {
             if value.length() != 0 {
-                return (Time {}, new_parse_error(alayout, avalue, "", value, ": extra text: " + quote(value)))
+                return (Time {}, new_parse_error(alayout, avalue, "", value, ": extra text: " + quote_inner(value)))
             }
             break
         }
@@ -1104,7 +1104,7 @@ function parse_inner(mutable layout: string, mutable value: string, default_loca
                     break
                 }
                 if value.length() >= 2 and comma_or_period(value[0]) and is_digit(value, 1) {
-                    (_, std, _) = next_std_chunk(layout)
+                    (_, std, _) = next_std_chunk_inner(layout)
                     std &= STD_MASK
                     if std == STD_FRAC_SECOND0 or std == STD_FRAC_SECOND9 {
                         break
@@ -1316,7 +1316,7 @@ function parse_inner(mutable layout: string, mutable value: string, default_loca
                     value = value[3..]
                     break
                 }
-                let (n, ok) = parse_time_zone(value)
+                let (n, ok) = parse_time_zone_inner(value)
                 if not ok {
                     err = err_bad
                     break
@@ -1393,7 +1393,7 @@ function parse_inner(mutable layout: string, mutable value: string, default_loca
             day = 1
         }
     }
-    if day < 1 or day > days_in(month as Month, year) {
+    if day < 1 or day > days_in_inner(month as Month, year) {
         return (Time {}, new_parse_error(alayout, avalue, "", value, ": day out of range"))
     }
     if z != nil {
@@ -1430,8 +1430,8 @@ function parse_inner(mutable layout: string, mutable value: string, default_loca
     return (date(year, month as Month, day, hour, min, sec, nsec, default_location), nil)
 }
 
-//x:linkname parse_time_zone time.parseTimeZone
-// parse_time_zone parses a time zone string and returns its length. Time zones
+//x:linkname parse_time_zone_inner time.parseTimeZone
+// parse_time_zone_inner parses a time zone string and returns its length. Time zones
 // are human-generated and unpredictable. We can't do precise error checking.
 // On the other hand, for a correct parse there must be a time zone at the
 // beginning of the string, so it's almost always true that there's one
@@ -1441,7 +1441,7 @@ function parse_inner(mutable layout: string, mutable value: string, default_loca
 // If there are 3, it's a time zone.
 // Otherwise, other than special cases, it's not a time zone.
 // GMT is special because it can have an hour offset.
-function parse_time_zone(value: string) -> (integer, boolean) {
+function parse_time_zone_inner(value: string) -> (integer, boolean) {
     let mutable length: integer = 0
     if value.length() < 3 {
         return (0, false)
@@ -1633,11 +1633,11 @@ struct ParseDurationError {
 }
 
 export function (e: &ParseDurationError).error() -> string {
-    return "time: " + e.message + " " + quote(e.value)
+    return "time: " + e.message + " " + quote_inner(e.value)
 }
 
 //x:linkname unit_map time.unitMap
-let unit_map = {
+let unit_map: {string: uint64} = {
     "ns": NANOSECOND as uint64,
     "us": MICROSECOND as uint64,
     "µs": MICROSECOND as uint64,
@@ -1710,14 +1710,14 @@ export function parse_duration(mutable s: string) -> (Duration, Error) {
         s = s[i..]
         let (unit_val, ok) = unit_map[u]
         if not ok {
-            return (0, &ParseDurationError { message: "unknown unit " + quote(u) + " in duration", value: orig })
+            return (0, &ParseDurationError { message: "unknown unit " + quote_inner(u) + " in duration", value: orig })
         }
         if v > (1 << 63) / unit_val {
             return (0, &ParseDurationError { message: "invalid duration", value: orig })
         }
         v *= unit_val
         if f > 0 {
-            v += ((f as float) * (unit_val as float) / scale) as uint64
+            v += ((f as float) * ((unit_val as float) / scale)) as uint64
             if v > 1 << 63 {
                 return (0, &ParseDurationError { message: "invalid duration", value: orig })
             }

@@ -147,7 +147,7 @@ function start_server(mutable t: &testing::T, n: string, mutable la: string, don
 export function test_with_simulated(mutable t: &testing::T) {
     t.parallel()
     let msg = "Test 123"
-    for tr in ["unix", "unixgram", "udp", "tcp"] {
+    for tr in (([string]) { "unix", "unixgram", "udp", "tcp" }) {
         if not testable_network(tr) {
             continue
         }
@@ -254,8 +254,8 @@ export function test_dial(mutable t: &testing::T) {
     if f != nil {
         t.fatalf("Should have trapped bad priority")
     }
-    let mutable l: &Writer = nil
-    (l, err) = dial("", "", LOG_USER | LOG_ERR, "syslog_test")
+    let (mutable l, _re_0_1) = dial("", "", LOG_USER | LOG_ERR, "syslog_test")
+    err = _re_0_1
     if err != nil {
         if err.error() == "Unix syslog delivery error" {
             t.skip("skipping: syslogd not running")
@@ -287,8 +287,8 @@ function check(mutable t: &testing::T, in: string, out: string, transport: strin
     let mutable timestamp: string = ""
     let mutable pid: integer = 0
     let tmpl = fmt::sprintf("<%d>%%s %%s syslog_test[%%d]: %s\n", LOG_USER + LOG_INFO, in)
-    let mutable n: integer = 0
-    (n, err) = fmt::sscanf(out, tmpl, &timestamp, &parsed_hostname, &pid)
+    let (n, _re_1_1) = fmt::sscanf(out, tmpl, &timestamp, &parsed_hostname, &pid)
+    err = _re_1_1
     if n != 3 or err != nil {
         t.errorf("Got %q, does not match template %q (%d %s)", out, tmpl, n, err)
     }

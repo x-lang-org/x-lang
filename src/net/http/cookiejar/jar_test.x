@@ -61,7 +61,7 @@ export function test_has_dot_suffix(mutable t: &testing::T) {
     }
 }
 
-let canonical_host_tests = {
+let canonical_host_tests: {string: string} = {
     "www.example.com": "www.example.com",
     "WWW.EXAMPLE.COM": "www.example.com",
     "wWw.eXAmple.CoM": "www.example.com",
@@ -103,7 +103,7 @@ export function test_canonical_host(mutable t: &testing::T) {
     }
 }
 
-let has_port_tests = {
+let has_port_tests: {string: boolean} = {
     "www.example.com": false,
     "www.example.com:80": true,
     "127.0.0.1": false,
@@ -123,7 +123,7 @@ export function test_has_port(mutable t: &testing::T) {
     }
 }
 
-let jar_key_tests = {
+let jar_key_tests: {string: string} = {
     "foo.www.example.com": "example.com",
     "www.example.com": "example.com",
     "example.com": "example.com",
@@ -156,7 +156,7 @@ export function test_jar_key(mutable t: &testing::T) {
     }
 }
 
-let jar_key_nil_psl_tests = {
+let jar_key_nil_psl_tests: {string: string} = {
     "foo.www.example.com": "example.com",
     "www.example.com": "example.com",
     "example.com": "example.com",
@@ -187,7 +187,7 @@ export function test_jar_key_nil_psl(mutable t: &testing::T) {
     }
 }
 
-let is_ip_tests = {
+let is_ip_tests: {string: boolean} = {
     "127.0.0.1": true,
     "1.2.3.4": true,
     "2001:4860:0:2001::68": true,
@@ -209,7 +209,7 @@ export function test_is_ip(mutable t: &testing::T) {
     }
 }
 
-let default_path_tests = {
+let default_path_tests: {string: string} = {
     "/": "/",
     "/abc": "/",
     "/abc/": "/abc",
@@ -957,7 +957,7 @@ let chromium_domain_tests = ([JarTest; 7]) { JarTest {
 }, JarTest {
     description: "Verify A is a host cookie and not accessible from subdomain.",
     from_url: "http://unused.nil",
-    set_cookies: [],
+    set_cookies: ([string])::with_length(0),
     content: "A=B C=D",
     queries: [Query { to_url: "http://foo.www.google.izzle", want: "C=D" }],
 }, JarTest {
@@ -981,7 +981,7 @@ let chromium_domain_tests = ([JarTest; 7]) { JarTest {
 }, JarTest {
     description: "Verify domain enforcement works #2.",
     from_url: "http://unused.nil",
-    set_cookies: [],
+    set_cookies: ([string])::with_length(0),
     content: "A=B C=D E=F G=H",
     queries: [Query { to_url: "http://www.google.izzle", want: "A=B C=D E=F G=H" }],
 } }
@@ -1198,7 +1198,7 @@ export function test_domain_handling(t: &testing::T) {
 
 export function test_issue19384(mutable t: &testing::T) {
     let cookies: [&http::Cookie] = [&http::Cookie { name: "name", value: "value" }]
-    for host in ["", ".", "..", "..."] {
+    for host in (([string]) { "", ".", "..", "..." }) {
         let (mutable jar, _) = new(nil)
         let u = &url::URL { scheme: "http", host: host, path: "/" }
         {

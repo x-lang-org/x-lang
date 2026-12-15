@@ -96,16 +96,16 @@ function get_page_size() -> uintptr {
 }
 
 //x:nosplit
-function semacreate(mp: &M) {
+function semacreate(mp: &M_inner) {
 }
 
 //x:nosplit
 function semasleep(ns: int64) -> int32 {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     let mutable tsp: &Timespec = nil
     if ns >= 0 {
         let mutable ts = Timespec {}
-        ts.set_nsec(ns + nanotime())
+        ts.set_nsec(ns + nanotime_inner())
         tsp = &ts
     }
     loop {
@@ -124,7 +124,7 @@ function semasleep(ns: int64) -> int32 {
 }
 
 //x:nosplit
-function semawakeup(mutable mp: &M) {
+function semawakeup(mutable mp: &M_inner) {
     atomic::xadd(&mp.m_os.waitsemacount, 1)
     let ret = thrwakeup((&mp.m_os.waitsemacount) as unsafe::Pointer as uintptr, 1)
     if ret != 0 and ret != ESRCH {
@@ -139,7 +139,7 @@ extern function mstart_stub()
 
 // May run with m.p==nil, so write barriers are not allowed.
 //x:nowritebarrierrec
-function newosproc(mutable mp: &M) {
+function newosproc(mutable mp: &M_inner) {
     if false {
         print("newosproc m=", mp, " g=", mp.g0, " id=", mp.id, " ostk=", &mp, "\n")
     }
@@ -176,7 +176,7 @@ function newosproc(mutable mp: &M) {
 
 function osinit() {
     num_cpu_startup = get_cpu_count()
-    phys_page_size = get_page_size()
+    phys_page_size_inner = get_page_size()
 }
 
 let mutable urandom_dev = "/dev/urandom\x00" as [byte]
@@ -184,8 +184,8 @@ let mutable urandom_dev = "/dev/urandom\x00" as [byte]
 //x:linkname read_random runtime.readRandom
 //x:nosplit
 function read_random(mutable r: [byte]) -> integer {
-    let fd = open(&urandom_dev[0], 0, 0)
-    let n = read(fd, (&r[0]) as unsafe::Pointer, r.length() as int32)
+    let fd = open_inner(&urandom_dev[0], 0, 0)
+    let n = read_inner(fd, (&r[0]) as unsafe::Pointer, r.length() as int32)
     closefd(fd)
     return n as integer
 }
@@ -196,7 +196,7 @@ function goenvs() {
 
 // Called to initialize a new m (including the bootstrap m).
 // Called on the parent thread (main thread in case of bootstrap), can allocate memory.
-function mpreinit(mutable mp: &M) {
+function mpreinit(mutable mp: &M_inner) {
     let gsignal_size = (32 * 1024) as int32
     mp.gsignal = malg(gsignal_size)
     mp.gsignal.m = mp
@@ -205,7 +205,7 @@ function mpreinit(mutable mp: &M) {
 // Called to initialize a new m (including the bootstrap m).
 // Called on the new thread, can not allocate memory.
 function minit() {
-    getg().m.procid = getthrid() as uint64
+    getg_inner().m.procid = getthrid() as uint64
     minit_signals()
 }
 
@@ -213,14 +213,14 @@ function minit() {
 //x:nosplit
 function unminit() {
     unminit_signals()
-    getg().m.procid = 0
+    getg_inner().m.procid = 0
 }
 
 // Called from mexit, but not from dropm, to undo the effect of thread-owned
 // resources in minit, semacreate, or elsewhere. Do not take locks after calling this.
 // This always runs without a P, so //go:nowritebarrierrec is required.
 //x:nowritebarrierrec
-function mdestroy(mp: &M) {
+function mdestroy(mp: &M_inner) {
 }
 
 extern function sigtramp()
@@ -291,7 +291,7 @@ function set_thread_cpu_profiler(hz: int32) {
 
 //x:linkname valid_sigprof runtime.validSIGPROF
 //x:nosplit
-function valid_sigprof(mp: &M, c: &Sigctxt) -> boolean {
+function valid_sigprof(mp: &M_inner, c: &Sigctxt) -> boolean {
     return true
 }
 
@@ -307,9 +307,9 @@ function os_stack_free(s: &Mspan) {
 
 //x:linkname os_stack_remap runtime.osStackRemap
 function os_stack_remap(mutable s: &Mspan, flags: int32) {
-    let (a, err) = mmap(s.base() as unsafe::Pointer, s.npages * PAGE_SIZE_inner, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON | MAP_FIXED | flags, -1, 0)
+    let (a, err) = mmap_inner(s.base() as unsafe::Pointer, s.npages * PAGE_SIZE_inner_2, PROT_READ | PROT_WRITE, MAP_PRIVATE_inner | MAP_ANON_inner | MAP_FIXED_inner | flags, -1, 0)
     if err != 0 or a as uintptr != s.base() {
-        print("runtime: remapping stack memory ", s.base() as Hex, " ", s.npages * PAGE_SIZE_inner, " a=", a, " err=", err, "\n")
+        print("runtime: remapping stack memory ", s.base() as Hex, " ", s.npages * PAGE_SIZE_inner_2, " a=", a, " err=", err, "\n")
         throw("remapping stack memory failed")
     }
 }
@@ -320,7 +320,7 @@ function raise(sig: uint32) {
 }
 
 //x:linkname signal_m runtime.signalM
-function signal_m(mp: &M, sig: integer) {
+function signal_m(mp: &M_inner, sig: integer) {
     thrkill(mp.procid as int32, sig)
 }
 

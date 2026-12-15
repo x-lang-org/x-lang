@@ -25,8 +25,8 @@ export function example_binary_marshaler() {
         log::fatal("unable to marshal hash:", err)
     }
     let second = sha256::new()
-    let mutable unmarshaler: encoding::BinaryUnmarshaler = nil
-    (unmarshaler, ok) = try_as<encoding::BinaryUnmarshaler>(second)
+    let (unmarshaler, _re_0_1) = try_as<encoding::BinaryUnmarshaler>(second)
+    ok = _re_0_1
     if not ok {
         log::fatal("second does not implement encoding.BinaryUnmarshaler")
     }

@@ -13,12 +13,12 @@ import time
 type ConnState = integer
 
 // A connection is alive when it is first created.
-const CONN_STATE_ALIVE = 0
+const CONN_STATE_ALIVE: ConnState = 0
 
 // The connection has received a CONNECTION_CLOSE frame from the peer,
 // and has not yet sent a CONNECTION_CLOSE in response.
 // We will send a CONNECTION_CLOSE, and then enter the draining state.
-const CONN_STATE_PEER_CLOSED = 1
+const CONN_STATE_PEER_CLOSED: ConnState = 1
 
 // The connection is in the closing state.
 // We will send CONNECTION_CLOSE frames to the peer
@@ -26,16 +26,16 @@ const CONN_STATE_PEER_CLOSED = 1
 // If we receive a CONNECTION_CLOSE from the peer, we will enter the draining state.
 // Otherwise, we will eventually time out and move to the done state.
 // https://www.rfc-editor.org/rfc/rfc9000#section-10.2.1
-const CONN_STATE_CLOSING = 2
+const CONN_STATE_CLOSING: ConnState = 2
 
 // The connection is in the draining state.
 // We will neither send packets nor process received packets.
 // When the drain timer expires, we move to the done state.
 // https://www.rfc-editor.org/rfc/rfc9000#section-10.2.2
-const CONN_STATE_DRAINING = 3
+const CONN_STATE_DRAINING: ConnState = 3
 
 // The connection is done, and the conn loop will exit.
-const CONN_STATE_DONE = 4
+const CONN_STATE_DONE: ConnState = 4
 
 // LifetimeState tracks the state of a connection.
 // This is fairly coupled to the rest of a Conn, but putting it in a struct of its own helps

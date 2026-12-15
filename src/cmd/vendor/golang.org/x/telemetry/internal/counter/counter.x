@@ -13,7 +13,6 @@ import os
 import runtime
 import strings
 import sync.atomic
-import "golang.org/x/telemetry/internal/mmap"
 
 // Note: not using internal/godebug, so that internal/godebug can use
 // internal/counter.
@@ -358,8 +357,8 @@ function read_file_inner(mutable f: &File_inner) -> (&File, Error) {
     if err != nil {
         return (nil, fmt::errorf("failed to read from file: %v", err))
     }
-    let mutable pf: &File = nil
-    (pf, err) = parse(name, data)
+    let (pf, _re_0_1) = parse(name, data)
+    err = _re_0_1
     if err != nil {
         return (nil, fmt::errorf("failed to parse: %v", err))
     }
@@ -375,8 +374,8 @@ export function read_file(name: string) -> ({string: uint64}, {string: uint64}, 
     if err != nil {
         return (nil, nil, fmt::errorf("failed to read from file: %v", err))
     }
-    let mutable pf: &File = nil
-    (pf, err) = parse(name, data)
+    let (pf, _re_1_1) = parse(name, data)
+    err = _re_1_1
     if err != nil {
         return (nil, nil, fmt::errorf("failed to parse: %v", err))
     }
@@ -400,13 +399,13 @@ export function read_mapped(name: string) -> ([byte], Error) {
         return (nil, err)
     }
     defer f.close()
-    let mutable fi: os::FileInfo = nil
-    (fi, err) = f.stat()
+    let (fi, _re_2_1) = f.stat()
+    err = _re_2_1
     if err != nil {
         return (nil, err)
     }
-    let mutable mapping: &mmap::Data = nil
-    (mapping, err) = memmap(f)
+    let (mapping, _re_3_1) = memmap(f)
+    err = _re_3_1
     if err != nil {
         return (nil, err)
     }

@@ -8,7 +8,6 @@ module cgroup_test
 import internal.runtime.cgroup
 import strings
 import testing
-import unsafe as _
 
 struct NextLine {
     line: string,
@@ -25,7 +24,6 @@ function incomplete(s: string) -> NextLine {
 
 const SCRATCH_SIZE = 8
 
-//x:linkname reader_tests internal/runtime/cgroup.readerTests
 let reader_tests: [struct { name: string, contents: string, want: [NextLine] }] = [
     struct { name: string, contents: string, want: [NextLine] } { name: "empty", contents: "" },
     struct { name: string, contents: string, want: [NextLine] } { name: "single", contents: "1234\n", want: [complete("1234")] },
@@ -39,12 +37,11 @@ let reader_tests: [struct { name: string, contents: string, want: [NextLine] }] 
     struct { name: string, contents: string, want: [NextLine] } { name: "middle-way-too-long", contents: "1234\n12345678900000000000000000000000000000000000000000000000000\n5678\n", want: [complete("1234"), incomplete("12345678"), complete("5678")] }
 ]
 
-//x:linkname test_line_reader internal/runtime/cgroup.TestLineReader
 export function test_line_reader(mutable t: &testing::T) {
     for tc in reader_tests {
         t.run(tc.name, function(mutable t: &testing::T) {
             let scratch: [byte; SCRATCH_SIZE] = ([byte; 8])::zero()
-            let l = cgroup::new_line_reader(0, scratch[..], read_string(tc.contents))
+            let mutable l = cgroup::new_line_reader(0, scratch[..], read_string(tc.contents))
             let mutable got: [NextLine] = nil
             loop {
                 let err = l.next()
@@ -75,14 +72,13 @@ export function test_line_reader(mutable t: &testing::T) {
     }
 }
 
-//x:linkname fuzz_line_reader internal/runtime/cgroup.FuzzLineReader
 export function fuzz_line_reader(mutable f: &testing::F) {
     for tc in reader_tests {
         f.add(tc.contents)
     }
     f.fuzz(function(mutable t: &testing::T, input: string) {
         let scratch = ([byte])::with_length(SCRATCH_SIZE)
-        let reader = cgroup::new_line_reader(0, scratch, read_string(input))
+        let mutable reader = cgroup::new_line_reader(0, scratch, read_string(input))
         for expected in strings::lines(input) {
             let err = reader.next()
             let line = reader.line()

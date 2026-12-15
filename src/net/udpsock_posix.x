@@ -49,7 +49,7 @@ function (mutable c: &UDPConn).read_from_inner(b: [byte], mutable addr: &UDPAddr
     when c.conn.fd.family is {
         syscall::AF_INET => {
             let mutable from = syscall::SockaddrInet4 {}
-            (n, err) = c.conn.fd.fake_net_fd.read_from_inet4(b, &from)
+            (n, err) = c.conn.fd.read_from_inet4(b, &from)
             if err == nil {
                 let ip = from.addr
                 *addr = UDPAddr { ip: ip[..], port: from.port }
@@ -57,7 +57,7 @@ function (mutable c: &UDPConn).read_from_inner(b: [byte], mutable addr: &UDPAddr
         }
         syscall::AF_INET6 => {
             let mutable from = syscall::SockaddrInet6 {}
-            (n, err) = c.conn.fd.fake_net_fd.read_from_inet6(b, &from)
+            (n, err) = c.conn.fd.read_from_inet6(b, &from)
             if err == nil {
                 let ip = from.addr
                 *addr = UDPAddr { ip: ip[..], port: from.port, zone: zone_cache.name(from.zone_id as integer) }
@@ -79,7 +79,7 @@ function (mutable c: &UDPConn).read_from_addr_port(b: [byte]) -> (integer, netip
     when c.conn.fd.family is {
         syscall::AF_INET => {
             let mutable from = syscall::SockaddrInet4 {}
-            (n, err) = c.conn.fd.fake_net_fd.read_from_inet4(b, &from)
+            (n, err) = c.conn.fd.read_from_inet4(b, &from)
             if err == nil {
                 ip = netip::addr_from4(from.addr)
                 port = from.port
@@ -87,7 +87,7 @@ function (mutable c: &UDPConn).read_from_addr_port(b: [byte]) -> (integer, netip
         }
         syscall::AF_INET6 => {
             let mutable from = syscall::SockaddrInet6 {}
-            (n, err) = c.conn.fd.fake_net_fd.read_from_inet6(b, &from)
+            (n, err) = c.conn.fd.read_from_inet6(b, &from)
             if err == nil {
                 ip = netip::addr_from16(from.addr).with_zone(zone_cache.name(from.zone_id as integer))
                 port = from.port
@@ -109,13 +109,13 @@ function (mutable c: &UDPConn).read_msg(b: [byte], oob: [byte]) -> (integer, int
     when c.conn.fd.family is {
         syscall::AF_INET => {
             let mutable sa = syscall::SockaddrInet4 {}
-            (n, oobn, flags, err) = c.conn.fd.fake_net_fd.read_msg_inet4(b, oob, 0, &sa)
+            (n, oobn, flags, err) = c.conn.fd.read_msg_inet4(b, oob, 0, &sa)
             let ip = netip::addr_from4(sa.addr)
             addr = netip::addr_port_from(ip, sa.port as uint16)
         }
         syscall::AF_INET6 => {
             let mutable sa = syscall::SockaddrInet6 {}
-            (n, oobn, flags, err) = c.conn.fd.fake_net_fd.read_msg_inet6(b, oob, 0, &sa)
+            (n, oobn, flags, err) = c.conn.fd.read_msg_inet6(b, oob, 0, &sa)
             let ip = netip::addr_from16(sa.addr).with_zone(zone_cache.name(sa.zone_id as integer))
             addr = netip::addr_port_from(ip, sa.port as uint16)
         }
@@ -136,14 +136,14 @@ function (mutable c: &UDPConn).write_to_inner(b: [byte], addr: &UDPAddr) -> (int
             if err != nil {
                 return (0, err)
             }
-            return c.conn.fd.fake_net_fd.write_to_inet4(b, &sa)
+            return c.conn.fd.write_to_inet4(b, &sa)
         }
         syscall::AF_INET6 => {
             let (mutable sa, err) = ip_to_sockaddr_inet6(addr.ip, addr.port, addr.zone)
             if err != nil {
                 return (0, err)
             }
-            return c.conn.fd.fake_net_fd.write_to_inet6(b, &sa)
+            return c.conn.fd.write_to_inet6(b, &sa)
         }
         _ => {
             return (0, &AddrError { err: "invalid address family", addr: addr.ip.string() })
@@ -164,14 +164,14 @@ function (mutable c: &UDPConn).write_to_addr_port(b: [byte], addr: netip::AddrPo
             if err != nil {
                 return (0, err)
             }
-            return c.conn.fd.fake_net_fd.write_to_inet4(b, &sa)
+            return c.conn.fd.write_to_inet4(b, &sa)
         }
         syscall::AF_INET6 => {
             let (mutable sa, err) = addr_port_to_sockaddr_inet6(addr)
             if err != nil {
                 return (0, err)
             }
-            return c.conn.fd.fake_net_fd.write_to_inet6(b, &sa)
+            return c.conn.fd.write_to_inet6(b, &sa)
         }
         _ => {
             return (0, &AddrError { err: "invalid address family", addr: addr.addr().string() })
@@ -187,12 +187,12 @@ function (mutable c: &UDPConn).write_msg(b: [byte], oob: [byte], mutable addr: &
     if not c.conn.fd.is_connected and addr == nil {
         return (0, 0, err_missing_address)
     }
-    let mutable sa: syscall::Sockaddr = nil
-    (sa, err) = addr.sockaddr(c.conn.fd.family)
+    let (sa, _re_0_1) = addr.sockaddr(c.conn.fd.family)
+    err = _re_0_1
     if err != nil {
         return (0, 0, err)
     }
-    return c.conn.fd.fake_net_fd.write_msg(b, oob, sa)
+    return c.conn.fd.write_msg(b, oob, sa)
 }
 
 function (mutable c: &UDPConn).write_msg_addr_port(b: [byte], oob: [byte], addr: netip::AddrPort) -> (integer, integer, Error) {
@@ -212,7 +212,7 @@ function (mutable c: &UDPConn).write_msg_addr_port(b: [byte], oob: [byte], addr:
                 }
                 sap = &sa
             }
-            return c.conn.fd.fake_net_fd.write_msg_inet4(b, oob, sap)
+            return c.conn.fd.write_msg_inet4(b, oob, sap)
         }
         syscall::AF_INET6 => {
             let mutable sap: &syscall::SockaddrInet6 = nil
@@ -223,7 +223,7 @@ function (mutable c: &UDPConn).write_msg_addr_port(b: [byte], oob: [byte], addr:
                 }
                 sap = &sa
             }
-            return c.conn.fd.fake_net_fd.write_msg_inet6(b, oob, sap)
+            return c.conn.fd.write_msg_inet6(b, oob, sap)
         }
         _ => {
             return (0, 0, &AddrError { err: "invalid address family", addr: addr.addr().string() })

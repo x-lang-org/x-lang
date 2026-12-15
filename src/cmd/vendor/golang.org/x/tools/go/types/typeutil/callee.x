@@ -9,7 +9,7 @@ import go.ast
 import go.types
 import unsafe as _
 
-//x:linkname callee golang.org/x/tools/go/types/typeutil.Callee
+//x:linkname callee cmd/vendor/golang.org/x/tools/go/types/typeutil.Callee
 // callee returns the named target of a function call, if any:
 // a function, method, builtin, or variable.
 // It returns nil for a T(x) conversion.
@@ -30,7 +30,7 @@ export function callee(info: &types::Info, call: &ast::CallExpr) -> types::Objec
     return obj
 }
 
-//x:linkname static_callee golang.org/x/tools/go/types/typeutil.StaticCallee
+//x:linkname static_callee cmd/vendor/golang.org/x/tools/go/types/typeutil.StaticCallee
 // static_callee returns the target (function or method) of a static function
 // call, if any. It returns nil for calls to builtins.
 // Note: for calls of instantiated functions and methods, StaticCallee returns

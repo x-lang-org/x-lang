@@ -28,8 +28,8 @@ let buildid = "build id " as [byte]
 // read_file reads the build ID from an archive or executable file.
 export function read_file(name: string) -> (string, Error) {
     let mutable err: Error = nil
-    let mutable f: &os::File = nil
-    (f, err) = os::open(name)
+    let (mutable f, _re_0_1) = os::open(name)
+    err = _re_0_1
     if err != nil {
         return ("", err)
     }
@@ -48,8 +48,8 @@ export function read_file(name: string) -> (string, Error) {
         return read_binary(name, f)
     }
     let mutable data = ([byte])::with_length(1024)
-    let mutable n: integer = 0
-    (n, err) = io::read_full(f, data)
+    let (n, _re_1_1) = io::read_full(f, data)
+    err = _re_1_1
     if err != nil and n == 0 {
         return ("", err)
     }
@@ -140,8 +140,8 @@ function read_gccgo_archive(name: string, mutable f: &os::File) -> (string, Erro
             if s == nil {
                 return bad()
             }
-            let mutable data: [byte] = nil
-            (data, err) = s.data()
+            let (data, _re_2_1) = s.data()
+            err = _re_2_1
             if err != nil {
                 return bad()
             }
@@ -221,8 +221,8 @@ function read_gccgo_big_archive(name: string, mutable f: &os::File) -> (string, 
                     off += 1
                 }
                 let sr = io::new_section_reader(f, off, size)
-                let mutable x: &xcoff::File = nil
-                (x, err) = xcoff::new_file(sr)
+                let (mutable x, _re_3_1) = xcoff::new_file(sr)
+                err = _re_3_1
                 if err != nil {
                     return bad()
                 }

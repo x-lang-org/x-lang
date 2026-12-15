@@ -82,8 +82,8 @@ function install_exe(mutable t: &testing::T, dst_path: string) {
         t.fatal(err)
     }
     defer src.close()
-    let mutable dst: &os::File = nil
-    (dst, err) = os::open_file(dst_path, os::O_CREATE | os::O_EXCL | os::O_WRONLY, 0o777)
+    let (mutable dst, _re_0_1) = os::open_file(dst_path, os::O_CREATE | os::O_EXCL | os::O_WRONLY, 0o777)
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -487,8 +487,8 @@ export function test_abs_command_with_doubled_extension(mutable t: &testing::T) 
     if not errors::is(err, fs::err_not_exist) {
         t.errorf("Command(%#q).Run: %v\nwant fs.ErrNotExist", com_path, err)
     }
-    let mutable resolved: string = ""
-    (resolved, err) = exec::look_path(com_path)
+    let (resolved, _re_1_1) = exec::look_path(com_path)
+    err = _re_1_1
     if err != nil or resolved != bat_path {
         t.fatalf("LookPath(%#q) = %v, %v; want %#q, <nil>", com_path, resolved, err, bat_path)
     }

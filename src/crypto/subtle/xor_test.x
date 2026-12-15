@@ -162,8 +162,9 @@ export function benchmark_xor_bytes_alignment(mutable b: &testing::B) {
     let sizes: [int64] = [1 << 3, 1 << 7, 1 << 11]
     for size in sizes {
         {
-            let mutable offset = 0 as int64
-            while offset < 8 {
+            let mutable offset_iter_0 = 0 as int64
+            while offset_iter_0 < 8 {
+                let mutable offset = offset_iter_0
                 b.run(fmt::sprintf("%dBytes%dOffset", size, offset), function(mutable b: &testing::B) {
                     let d = dst[offset..<offset + size]
                     let s0 = data0[offset..<offset + size]
@@ -177,7 +178,7 @@ export function benchmark_xor_bytes_alignment(mutable b: &testing::B) {
                         }
                     }
                 })
-                offset += 1
+                offset_iter_0 += 1
             }
         }
     }

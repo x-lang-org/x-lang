@@ -44,7 +44,7 @@ export function test_queue(mutable t: &testing::T) {
         }
     }
     let mutable want = 0
-    for r in [1, 2, 3, 5, 8, 13, 21] {
+    for r in (([integer]) { 1, 2, 3, 5, 8, 13, 21 }) {
         let mutable s = ([integer])::with_capacity(r)
         {
             let mutable i = 0

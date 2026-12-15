@@ -85,8 +85,8 @@ function test_addr2_line_inner(mutable t: &testing::T, dbg_exe_path: string, add
         t.fatalf("Stat failed: %v", err)
     }
     src_path = filepath::from_slash(src_path)
-    let mutable fi2: os::FileInfo = nil
-    (fi2, err) = os::stat(src_path)
+    let (fi2, _re_0_1) = os::stat(src_path)
+    err = _re_0_1
     if err != nil {
         t.fatalf("Stat failed: %v", err)
     }

@@ -7,9 +7,7 @@ module runtime_test
 
 import runtime as .
 import testing
-import unsafe as _
 
-//x:linkname test_bit_cursor runtime.TestBitCursor
 export function test_bit_cursor(mutable t: &testing::T) {
     let mutable ones = ([byte; 5]) { 0xff, 0xff, 0xff, 0xff, 0xff }
     let mutable zeros = ([byte; 5]) { 0, 0, 0, 0, 0 }

@@ -111,7 +111,7 @@ let mutable asmsyscall6: LibFunc
 //x:nowritebarrier
 //x:nosplit
 function syscall0(mutable fn: &LibFunc) -> (uintptr, uintptr) {
-    let gp = getg()
+    let gp = getg_inner()
     let mutable mp = gp.m
     let mutable reset_libcall = true
     if mp.libcallsp == 0 {
@@ -132,7 +132,7 @@ function syscall0(mutable fn: &LibFunc) -> (uintptr, uintptr) {
 //x:nowritebarrier
 //x:nosplit
 function syscall1(fn: &LibFunc, mutable a0: uintptr) -> (uintptr, uintptr) {
-    let gp = getg()
+    let gp = getg_inner()
     let mutable mp = gp.m
     let mutable reset_libcall = true
     if mp.libcallsp == 0 {
@@ -154,7 +154,7 @@ function syscall1(fn: &LibFunc, mutable a0: uintptr) -> (uintptr, uintptr) {
 //x:nosplit
 //x:cgo_unsafe_args
 function syscall2(fn: &LibFunc, mutable a0: uintptr, a1: uintptr) -> (uintptr, uintptr) {
-    let gp = getg()
+    let gp = getg_inner()
     let mutable mp = gp.m
     let mutable reset_libcall = true
     if mp.libcallsp == 0 {
@@ -176,7 +176,7 @@ function syscall2(fn: &LibFunc, mutable a0: uintptr, a1: uintptr) -> (uintptr, u
 //x:nosplit
 //x:cgo_unsafe_args
 function syscall3(fn: &LibFunc, mutable a0: uintptr, a1: uintptr, a2: uintptr) -> (uintptr, uintptr) {
-    let gp = getg()
+    let gp = getg_inner()
     let mutable mp = gp.m
     let mutable reset_libcall = true
     if mp.libcallsp == 0 {
@@ -198,7 +198,7 @@ function syscall3(fn: &LibFunc, mutable a0: uintptr, a1: uintptr, a2: uintptr) -
 //x:nosplit
 //x:cgo_unsafe_args
 function syscall4(fn: &LibFunc, mutable a0: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, uintptr) {
-    let gp = getg()
+    let gp = getg_inner()
     let mutable mp = gp.m
     let mutable reset_libcall = true
     if mp.libcallsp == 0 {
@@ -220,7 +220,7 @@ function syscall4(fn: &LibFunc, mutable a0: uintptr, a1: uintptr, a2: uintptr, a
 //x:nosplit
 //x:cgo_unsafe_args
 function syscall5(fn: &LibFunc, mutable a0: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr) -> (uintptr, uintptr) {
-    let gp = getg()
+    let gp = getg_inner()
     let mutable mp = gp.m
     let mutable reset_libcall = true
     if mp.libcallsp == 0 {
@@ -242,7 +242,7 @@ function syscall5(fn: &LibFunc, mutable a0: uintptr, a1: uintptr, a2: uintptr, a
 //x:nosplit
 //x:cgo_unsafe_args
 function syscall6(fn: &LibFunc, mutable a0: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr) -> (uintptr, uintptr) {
-    let gp = getg()
+    let gp = getg_inner()
     let mutable mp = gp.m
     let mutable reset_libcall = true
     if mp.libcallsp == 0 {
@@ -264,7 +264,7 @@ extern function exit1(code: int32)
 
 //x:nosplit
 function exit(code: int32) {
-    let gp = getg()
+    let gp = getg_inner()
     if gp != nil {
         syscall1(&libc_exit, code as uintptr)
         return
@@ -276,7 +276,7 @@ extern function write2(fd: uintptr, p: uintptr, n: int32) -> int32
 
 //x:nosplit
 function write1(fd: uintptr, p: unsafe::Pointer, n: int32) -> int32 {
-    let gp = getg()
+    let gp = getg_inner()
     if gp != nil {
         let (r, errno) = syscall3(&libc_write, fd as uintptr, p as uintptr, n as uintptr)
         if r as int32 < 0 {
@@ -287,8 +287,9 @@ function write1(fd: uintptr, p: unsafe::Pointer, n: int32) -> int32 {
     return write2(fd, p as uintptr, n)
 }
 
+//x:linkname read_inner runtime.read
 //x:nosplit
-function read(fd: int32, p: unsafe::Pointer, n: int32) -> int32 {
+function read_inner(fd: int32, p: unsafe::Pointer, n: int32) -> int32 {
     let (r, errno) = syscall3(&libc_read, fd as uintptr, p as uintptr, n as uintptr)
     if r as int32 < 0 {
         return -(errno as int32)
@@ -296,8 +297,9 @@ function read(fd: int32, p: unsafe::Pointer, n: int32) -> int32 {
     return r as int32
 }
 
+//x:linkname open_inner runtime.open
 //x:nosplit
-function open(name: &byte, mode: int32, perm: int32) -> int32 {
+function open_inner(name: &byte, mode: int32, perm: int32) -> int32 {
     let (r, _) = syscall3(&libc_open, name as unsafe::Pointer as uintptr, mode as uintptr, perm as uintptr)
     return r as int32
 }
@@ -308,20 +310,22 @@ function closefd(fd: int32) -> int32 {
     return r as int32
 }
 
+//x:linkname pipe_inner runtime.pipe
 //x:nosplit
-function pipe() -> (int32, int32, int32) {
+function pipe_inner() -> (int32, int32, int32) {
     let mutable p: [int32; 2] = ([int32; 2])::zero()
     let (_, err) = syscall1(&libc_pipe, noescape((&p[0]) as unsafe::Pointer) as uintptr)
     return (p[0], p[1], err as int32)
 }
 
-// mmap calls the mmap system call.
+//x:linkname mmap_inner runtime.mmap
+// mmap_inner calls the mmap system call.
 // We only pass the lower 32 bits of file offset to the
 // assembly routine; the higher bits (if required), should be provided
 // by the assembly routine as 0.
 // The err result is an OS error code such as ENOMEM.
 //x:nosplit
-function mmap(addr: unsafe::Pointer, n: uintptr, prot: int32, flags: int32, fd: int32, off: uint32) -> (unsafe::Pointer, integer) {
+function mmap_inner(addr: unsafe::Pointer, n: uintptr, prot: int32, flags: int32, fd: int32, off: uint32) -> (unsafe::Pointer, integer) {
     let (r, err0) = syscall6(&libc_mmap, addr as uintptr, n as uintptr, prot as uintptr, flags as uintptr, fd as uintptr, off as uintptr)
     if r == ~(0 as uintptr) {
         return (nil, err0 as integer)
@@ -338,8 +342,9 @@ function mprotect(addr: unsafe::Pointer, n: uintptr, prot: int32) -> (unsafe::Po
     return (r as unsafe::Pointer, err0 as integer)
 }
 
+//x:linkname munmap_inner runtime.munmap
 //x:nosplit
-function munmap(addr: unsafe::Pointer, n: uintptr) {
+function munmap_inner(addr: unsafe::Pointer, n: uintptr) {
     let (r, err) = syscall2(&libc_munmap, addr as uintptr, n as uintptr)
     if r as int32 == -1 {
         println("syscall munmap failed: ", err as Hex)
@@ -360,7 +365,7 @@ extern function sigaction1(sig: uintptr, new: uintptr, old: uintptr)
 
 //x:nosplit
 function sigaction(sig: uintptr, new: &Sigactiont, old: &Sigactiont) {
-    let gp = getg()
+    let gp = getg_inner()
     if gp != nil {
         let (r, err) = syscall3(&libc_sigaction, sig, new as unsafe::Pointer as uintptr, old as unsafe::Pointer as uintptr)
         if r as int32 == -1 {
@@ -395,8 +400,9 @@ function usleep_no_g(us: uint32) {
     usleep1(us)
 }
 
+//x:linkname usleep_inner runtime.usleep
 //x:nosplit
-function usleep(us: uint32) {
+function usleep_inner(us: uint32) {
     let (r, err) = syscall1(&libc_usleep, us as uintptr)
     if r as int32 == -1 {
         println("syscall usleep failed: ", err as Hex)
@@ -503,7 +509,7 @@ extern function pthread_attr_init1(attr: uintptr) -> int32
 
 //x:nosplit
 function pthread_attr_init(attr: &Pthread_attr) -> int32 {
-    let gp = getg()
+    let gp = getg_inner()
     if gp != nil {
         let (r, _) = syscall1(&libpthread_attr_init, attr as unsafe::Pointer as uintptr)
         return r as int32
@@ -515,7 +521,7 @@ extern function pthread_attr_setdetachstate1(attr: uintptr, state: int32) -> int
 
 //x:nosplit
 function pthread_attr_setdetachstate(attr: &Pthread_attr, state: int32) -> int32 {
-    let gp = getg()
+    let gp = getg_inner()
     if gp != nil {
         let (r, _) = syscall2(&libpthread_attr_setdetachstate, attr as unsafe::Pointer as uintptr, state as uintptr)
         return r as int32
@@ -539,7 +545,7 @@ extern function pthread_attr_setstacksize1(attr: uintptr, size: uint64) -> int32
 
 //x:nosplit
 function pthread_attr_setstacksize(attr: &Pthread_attr, size: uint64) -> int32 {
-    let gp = getg()
+    let gp = getg_inner()
     if gp != nil {
         let (r, _) = syscall2(&libpthread_attr_setstacksize, attr as unsafe::Pointer as uintptr, size as uintptr)
         return r as int32
@@ -551,7 +557,7 @@ extern function pthread_create1(tid: uintptr, attr: uintptr, fn: uintptr, arg: u
 
 //x:nosplit
 function pthread_create(tid: &Pthread, attr: &Pthread_attr, fn: unsafe::Pointer, arg: unsafe::Pointer) -> int32 {
-    let gp = getg()
+    let gp = getg_inner()
     if gp != nil {
         let (r, _) = syscall4(&libpthread_create, tid as unsafe::Pointer as uintptr, attr as unsafe::Pointer as uintptr, fn as uintptr, arg as uintptr)
         return r as int32
@@ -565,7 +571,7 @@ extern function sigprocmask1(how: uintptr, new: uintptr, old: uintptr)
 
 //x:nosplit
 function sigprocmask(how: int32, new: &Sigset, old: &Sigset) {
-    let gp = getg()
+    let gp = getg_inner()
     if gp != nil and gp.m != nil {
         let (r, err) = syscall3(&libpthread_sigthreadmask, how as uintptr, new as unsafe::Pointer as uintptr, old as unsafe::Pointer as uintptr)
         if r as int32 != 0 {
@@ -585,7 +591,7 @@ function pthread_self() -> Pthread {
 
 //x:linkname signal_m runtime.signalM
 //x:nosplit
-function signal_m(mp: &M, sig: integer) {
+function signal_m(mp: &M_inner, sig: integer) {
     syscall2(&libpthread_kill, mp.procid as Pthread as uintptr, sig as uintptr)
 }
 

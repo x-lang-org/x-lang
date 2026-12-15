@@ -118,7 +118,7 @@ export function test_main(mutable m: &testing::M) {
 // If all tests are run and pass, all registered commands must be used.
 // (This prevents stale commands from accreting if tests are removed or
 // refactored over time.)
-function register_helper_command(name: string, f: ([string]) -> unit) {
+function register_helper_command(name: string, f: ([string]...) -> unit) {
     if helper_commands[name] != nil {
         panic("duplicate command registered: " + name)
     }
@@ -145,7 +145,7 @@ function helper_command_context(mutable t: &testing::T, ctx: context::Context, n
     helper_command_used.load_or_store(name, true)
     t.helper()
     let exe = testenv::executable(t)
-    let cs = [name].extend(args)
+    let cs = ([string]) { name }.extend(args)
     if ctx != nil {
         cmd = exec::command_context(ctx, exe, cs...)
     } else {
@@ -156,7 +156,7 @@ function helper_command_context(mutable t: &testing::T, ctx: context::Context, n
 
 let mutable helper_command_used: sync::Map
 
-let mutable helper_commands = {
+let mutable helper_commands: {string: ([string]...) -> unit} = {
     "echo": cmd_echo,
     "echoenv": cmd_echo_env,
     "cat": cmd_cat,
@@ -170,7 +170,7 @@ let mutable helper_commands = {
 }
 
 function cmd_echo(args: [string]...) {
-    let mutable iargs: [any] = []
+    let mutable iargs = ([any])::with_length(0)
     for s in args {
         iargs = iargs.appending(s)
     }
@@ -466,11 +466,11 @@ export function test_pipes(mutable t: &testing::T) {
     let mutable c = helper_command(t, "pipetest")
     let (stdin, mutable err) = c.stdin_pipe()
     check("StdinPipe", err)
-    let mutable stdout: io::ReadCloser = nil
-    (stdout, err) = c.stdout_pipe()
+    let (stdout, _re_0_1) = c.stdout_pipe()
+    err = _re_0_1
     check("StdoutPipe", err)
-    let mutable stderr: io::ReadCloser = nil
-    (stderr, err) = c.stderr_pipe()
+    let (stderr, _re_1_1) = c.stderr_pipe()
+    err = _re_1_1
     check("StderrPipe", err)
     let outbr = bufio::new_reader(stdout)
     let errbr = bufio::new_reader(stderr)
@@ -659,14 +659,14 @@ export function test_extra_files(mutable t: &testing::T) {
         t.fatal(err)
     }
     defer ln.close()
-    let mutable f: &os::File = nil
-    (f, err) = (assert_as<&net::TCPListener>(ln)).file()
+    let (mutable f, _re_2_1) = (assert_as<&net::TCPListener>(ln)).file()
+    err = _re_2_1
     if err != nil {
         t.fatal(err)
     }
     defer f.close()
-    let mutable ln2: net::Listener = nil
-    (ln2, err) = net::file_listener(f)
+    let (ln2, _re_3_1) = net::file_listener(f)
+    err = _re_3_1
     if err != nil {
         t.fatal(err)
     }
@@ -680,8 +680,8 @@ export function test_extra_files(mutable t: &testing::T) {
     if err == nil {
         t.errorf("success trying to fetch %s; want an error", ts.url)
     }
-    let mutable tf: &os::File = nil
-    (tf, err) = os::create_temp("", "")
+    let (mutable tf, _re_4_1) = os::create_temp("", "")
+    err = _re_4_1
     if err != nil {
         t.fatalf("TempFile: %v", err)
     }
@@ -884,8 +884,8 @@ export function test_context(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable stdout: io::ReadCloser = nil
-    (stdout, err) = c.stdout_pipe()
+    let (stdout, _re_5_1) = c.stdout_pipe()
+    err = _re_5_1
     if err != nil {
         t.fatal(err)
     }
@@ -902,8 +902,8 @@ export function test_context(mutable t: &testing::T) {
         }
     }
     let buf = ([byte])::with_length(5)
-    let mutable n: integer = 0
-    (n, err) = io::read_full(stdout, buf)
+    let (n, _re_6_1) = io::read_full(stdout, buf)
+    err = _re_6_1
     if n != buf.length() or err != nil or buf as string != "O:hi\n" {
         t.fatalf("ReadFull = %d, %v, %q", n, err, buf[..<n])
     }
@@ -1054,8 +1054,8 @@ export function test_double_start_leaves_pipes_open(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable out: io::ReadCloser = nil
-    (out, err) = cmd.stdout_pipe()
+    let (out, _re_7_1) = cmd.stdout_pipe()
+    err = _re_7_1
     if err != nil {
         t.fatal(err)
     }
@@ -1212,7 +1212,7 @@ export function (mutable r: &TickReader).read(p: [byte]) -> (integer, Error) {
 
 function start_hang(mutable t: &testing::T, ctx: context::Context, hang_time: time::Duration, interrupt: os::Signal, wait_delay: time::Duration, flags: [string]...) -> &exec::Cmd {
     t.helper()
-    let args = [hang_time.string()].extend(flags)
+    let args = ([string]) { hang_time.string() }.extend(flags)
     let mutable cmd = helper_command_context(t, ctx, "hang", args...)
     cmd.stdin = new_tick_reader(1 * time::MILLISECOND)
     cmd.stderr = &strings::Builder {}
@@ -1461,8 +1461,8 @@ export function test_cancel_errors(mutable t: &testing::T) {
         if err != nil {
             t.fatal(err)
         }
-        let mutable stdout: io::ReadCloser = nil
-        (stdout, err) = cmd.stdout_pipe()
+        let (stdout, _re_8_1) = cmd.stdout_pipe()
+        err = _re_8_1
         if err != nil {
             t.fatal(err)
         }

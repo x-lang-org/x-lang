@@ -33,31 +33,7 @@ export function test_remove_dev_null(mutable t: &testing::T) {
 }
 
 export function test_split_pkg_config_output(mutable t: &testing::T) {
-    for test in [
-        struct { in: [byte], want: [string] } { in: "-r:foo -L/usr/white\\ space/lib -lfoo\\ bar -lbar\\ baz" as [byte], want: ["-r:foo", "-L/usr/white space/lib", "-lfoo bar", "-lbar baz"] },
-        struct { in: [byte], want: [string] } { in: "-lextra\\ fun\\ arg\\\\" as [byte], want: ["-lextra fun arg\\"] },
-        struct { in: [byte], want: [string] } { in: "\textra     whitespace\r\n" as [byte], want: ["extra", "whitespace\r"] },
-        struct { in: [byte], want: [string] } { in: "     \r\n      " as [byte], want: ["\r"] },
-        struct { in: [byte], want: [string] } { in: "\"-r:foo\" \"-L/usr/white space/lib\" \"-lfoo bar\" \"-lbar baz\"" as [byte], want: ["-r:foo", "-L/usr/white space/lib", "-lfoo bar", "-lbar baz"] },
-        struct { in: [byte], want: [string] } { in: "\"-lextra fun arg\\\\\"" as [byte], want: ["-lextra fun arg\\"] },
-        struct { in: [byte], want: [string] } { in: "\"     \\r\\n\\      \"" as [byte], want: ["     \\r\\n\\      "] },
-        struct { in: [byte], want: [string] } { in: "\"\"" as [byte], want: [""] },
-        struct { in: [byte], want: [string] } { in: "" as [byte], want: nil },
-        struct { in: [byte], want: [string] } { in: "\"\\\\\"" as [byte], want: ["\\"] },
-        struct { in: [byte], want: [string] } { in: "\"\\x\"" as [byte], want: ["\\x"] },
-        struct { in: [byte], want: [string] } { in: "\"\\\\x\"" as [byte], want: ["\\x"] },
-        struct { in: [byte], want: [string] } { in: "'\\\\'" as [byte], want: ["\\\\"] },
-        struct { in: [byte], want: [string] } { in: "'\\x'" as [byte], want: ["\\x"] },
-        struct { in: [byte], want: [string] } { in: "\"\\\\x\"" as [byte], want: ["\\x"] },
-        struct { in: [byte], want: [string] } { in: "\\\n" as [byte], want: nil },
-        struct { in: [byte], want: [string] } { in: "-fPIC -I/test/include/foo -DQUOTED='\"/test/share/doc\"'" as [byte], want: ["-fPIC", "-I/test/include/foo", "-DQUOTED=\"/test/share/doc\""] },
-        struct { in: [byte], want: [string] } { in: "-fPIC -I/test/include/foo -DQUOTED=\"/test/share/doc\"" as [byte], want: ["-fPIC", "-I/test/include/foo", "-DQUOTED=/test/share/doc"] },
-        struct { in: [byte], want: [string] } { in: "-fPIC -I/test/include/foo -DQUOTED=\\\"/test/share/doc\\\"" as [byte], want: ["-fPIC", "-I/test/include/foo", "-DQUOTED=\"/test/share/doc\""] },
-        struct { in: [byte], want: [string] } { in: "-fPIC -I/test/include/foo -DQUOTED='/test/share/doc'" as [byte], want: ["-fPIC", "-I/test/include/foo", "-DQUOTED=/test/share/doc"] },
-        struct { in: [byte], want: [string] } { in: "-DQUOTED='/te\\st/share/d\\oc'" as [byte], want: ["-DQUOTED=/te\\st/share/d\\oc"] },
-        struct { in: [byte], want: [string] } { in: "-Dhello=10 -Dworld=+32 -DDEFINED_FROM_PKG_CONFIG=hello\\ world" as [byte], want: ["-Dhello=10", "-Dworld=+32", "-DDEFINED_FROM_PKG_CONFIG=hello world"] },
-        struct { in: [byte], want: [string] } { in: "\"broken\\\"\" \\\\\\a \"a\"" as [byte], want: ["broken\"", "\\a", "a"] }
-    ] {
+    for test in ([struct { in: [byte], want: [string] }]) { struct { in: [byte], want: [string] } { in: "-r:foo -L/usr/white\\ space/lib -lfoo\\ bar -lbar\\ baz" as [byte], want: ["-r:foo", "-L/usr/white space/lib", "-lfoo bar", "-lbar baz"] }, struct { in: [byte], want: [string] } { in: "-lextra\\ fun\\ arg\\\\" as [byte], want: ["-lextra fun arg\\"] }, struct { in: [byte], want: [string] } { in: "\textra     whitespace\r\n" as [byte], want: ["extra", "whitespace\r"] }, struct { in: [byte], want: [string] } { in: "     \r\n      " as [byte], want: ["\r"] }, struct { in: [byte], want: [string] } { in: "\"-r:foo\" \"-L/usr/white space/lib\" \"-lfoo bar\" \"-lbar baz\"" as [byte], want: ["-r:foo", "-L/usr/white space/lib", "-lfoo bar", "-lbar baz"] }, struct { in: [byte], want: [string] } { in: "\"-lextra fun arg\\\\\"" as [byte], want: ["-lextra fun arg\\"] }, struct { in: [byte], want: [string] } { in: "\"     \\r\\n\\      \"" as [byte], want: ["     \\r\\n\\      "] }, struct { in: [byte], want: [string] } { in: "\"\"" as [byte], want: [""] }, struct { in: [byte], want: [string] } { in: "" as [byte], want: nil }, struct { in: [byte], want: [string] } { in: "\"\\\\\"" as [byte], want: ["\\"] }, struct { in: [byte], want: [string] } { in: "\"\\x\"" as [byte], want: ["\\x"] }, struct { in: [byte], want: [string] } { in: "\"\\\\x\"" as [byte], want: ["\\x"] }, struct { in: [byte], want: [string] } { in: "'\\\\'" as [byte], want: ["\\\\"] }, struct { in: [byte], want: [string] } { in: "'\\x'" as [byte], want: ["\\x"] }, struct { in: [byte], want: [string] } { in: "\"\\\\x\"" as [byte], want: ["\\x"] }, struct { in: [byte], want: [string] } { in: "\\\n" as [byte], want: nil }, struct { in: [byte], want: [string] } { in: "-fPIC -I/test/include/foo -DQUOTED='\"/test/share/doc\"'" as [byte], want: ["-fPIC", "-I/test/include/foo", "-DQUOTED=\"/test/share/doc\""] }, struct { in: [byte], want: [string] } { in: "-fPIC -I/test/include/foo -DQUOTED=\"/test/share/doc\"" as [byte], want: ["-fPIC", "-I/test/include/foo", "-DQUOTED=/test/share/doc"] }, struct { in: [byte], want: [string] } { in: "-fPIC -I/test/include/foo -DQUOTED=\\\"/test/share/doc\\\"" as [byte], want: ["-fPIC", "-I/test/include/foo", "-DQUOTED=\"/test/share/doc\""] }, struct { in: [byte], want: [string] } { in: "-fPIC -I/test/include/foo -DQUOTED='/test/share/doc'" as [byte], want: ["-fPIC", "-I/test/include/foo", "-DQUOTED=/test/share/doc"] }, struct { in: [byte], want: [string] } { in: "-DQUOTED='/te\\st/share/d\\oc'" as [byte], want: ["-DQUOTED=/te\\st/share/d\\oc"] }, struct { in: [byte], want: [string] } { in: "-Dhello=10 -Dworld=+32 -DDEFINED_FROM_PKG_CONFIG=hello\\ world" as [byte], want: ["-Dhello=10", "-Dworld=+32", "-DDEFINED_FROM_PKG_CONFIG=hello world"] }, struct { in: [byte], want: [string] } { in: "\"broken\\\"\" \\\\\\a \"a\"" as [byte], want: ["broken\"", "\\a", "a"] } } {
         let (got, err) = split_pkg_config_output(test.in)
         if err != nil {
             t.errorf("splitPkgConfigOutput on %#q failed with error %v", test.in, err)
@@ -67,15 +43,7 @@ export function test_split_pkg_config_output(mutable t: &testing::T) {
             t.errorf("splitPkgConfigOutput(%#q) = %#q; want %#q", test.in, got, test.want)
         }
     }
-    for test in [
-        struct { in: [byte], want: [string] } { in: "\"     \\r\\n      " as [byte], want: nil },
-        struct { in: [byte], want: [string] } { in: "\"-r:foo\" \"-L/usr/white space/lib \"-lfoo bar\" \"-lbar baz\"" as [byte], want: nil },
-        struct { in: [byte], want: [string] } { in: "\"-lextra fun arg\\\\" as [byte], want: nil },
-        struct { in: [byte], want: [string] } { in: "broken flag\\" as [byte], want: nil },
-        struct { in: [byte], want: [string] } { in: "extra broken flag \\" as [byte], want: nil },
-        struct { in: [byte], want: [string] } { in: "\\" as [byte], want: nil },
-        struct { in: [byte], want: [string] } { in: "\"broken\\\"\" \"extra\" \\" as [byte], want: nil }
-    ] {
+    for test in ([struct { in: [byte], want: [string] }]) { struct { in: [byte], want: [string] } { in: "\"     \\r\\n      " as [byte], want: nil }, struct { in: [byte], want: [string] } { in: "\"-r:foo\" \"-L/usr/white space/lib \"-lfoo bar\" \"-lbar baz\"" as [byte], want: nil }, struct { in: [byte], want: [string] } { in: "\"-lextra fun arg\\\\" as [byte], want: nil }, struct { in: [byte], want: [string] } { in: "broken flag\\" as [byte], want: nil }, struct { in: [byte], want: [string] } { in: "extra broken flag \\" as [byte], want: nil }, struct { in: [byte], want: [string] } { in: "\\" as [byte], want: nil }, struct { in: [byte], want: [string] } { in: "\"broken\\\"\" \"extra\" \\" as [byte], want: nil } } {
         let (got, err) = split_pkg_config_output(test.in)
         if err == nil {
             t.errorf("splitPkgConfigOutput(%v) = %v; haven't failed with error as expected.", test.in, got)

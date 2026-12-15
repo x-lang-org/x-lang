@@ -1369,7 +1369,7 @@ function op_len3(op: ssa::Op, t: &types::Type) -> (&State_inner, &ir::CallExpr, 
     }
 }
 
-let ssa_vec_by_size = { 16: types::type_vec128, 32: types::type_vec256, 64: types::type_vec512 }
+let ssa_vec_by_size: {int64: &types::Type} = { 16: types::type_vec128, 32: types::type_vec256, 64: types::type_vec512 }
 
 function op_len3_31_zero3(op: ssa::Op, t: &types::Type) -> (&State_inner, &ir::CallExpr, [&ssa::Value]) -> &ssa::Value {
     return function(mutable s: &State_inner, n: &ir::CallExpr, mutable args: [&ssa::Value]) -> &ssa::Value {
@@ -1734,14 +1734,14 @@ function simd_store() -> (&State_inner, &ir::CallExpr, [&ssa::Value]) -> &ssa::V
     }
 }
 
-let cvt_v_to_mask_opcodes = {
+let cvt_v_to_mask_opcodes: {integer: {integer: ssa::Op}} = {
     8: { 16: ssa::OP_CVT16TO_MASK8X16, 32: ssa::OP_CVT32TO_MASK8X32, 64: ssa::OP_CVT64TO_MASK8X64 },
     16: { 8: ssa::OP_CVT8TO_MASK16X8, 16: ssa::OP_CVT16TO_MASK16X16, 32: ssa::OP_CVT32TO_MASK16X32 },
     32: { 4: ssa::OP_CVT8TO_MASK32X4, 8: ssa::OP_CVT8TO_MASK32X8, 16: ssa::OP_CVT16TO_MASK32X16 },
     64: { 2: ssa::OP_CVT8TO_MASK64X2, 4: ssa::OP_CVT8TO_MASK64X4, 8: ssa::OP_CVT8TO_MASK64X8 },
 }
 
-let cvt_mask_to_v_opcodes = {
+let cvt_mask_to_v_opcodes: {integer: {integer: ssa::Op}} = {
     8: { 16: ssa::OP_CVT_MASK8X16TO16, 32: ssa::OP_CVT_MASK8X32TO32, 64: ssa::OP_CVT_MASK8X64TO64 },
     16: { 8: ssa::OP_CVT_MASK16X8TO8, 16: ssa::OP_CVT_MASK16X16TO16, 32: ssa::OP_CVT_MASK16X32TO32 },
     32: { 4: ssa::OP_CVT_MASK32X4TO8, 8: ssa::OP_CVT_MASK32X8TO8, 16: ssa::OP_CVT_MASK32X16TO16 },
@@ -1880,7 +1880,7 @@ export function gen_intrinsic_body(mutable fn: &ir::Func) {
             call.set_type(ft.results_tuple())
         }
         let mutable n = ir::new_return_stmt(base::pos, nil)
-        n.results = [call]
+        n.results = ([ir::Node]) { call }
         ret = n
     }
     fn.body.append(ret)

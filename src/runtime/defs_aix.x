@@ -41,7 +41,7 @@ const EINTR = c::eintr
 
 const EAGAIN = c::eagain
 
-const ENOMEM = c::enomem
+const ENOMEM_inner = c::enomem
 
 const EACCES = c::eacces
 
@@ -59,11 +59,11 @@ const PROT_WRITE = c::prot_write
 
 const PROT_EXEC = c::prot_exec
 
-const MAP_ANON = c::map_anonymous
+const MAP_ANON_inner = c::map_anonymous
 
-const MAP_PRIVATE = c::map_private
+const MAP_PRIVATE_inner = c::map_private
 
-const MAP_FIXED = c::map_fixed
+const MAP_FIXED_inner = c::map_fixed
 
 const MADV_DONTNEED = c::madv_dontneed
 
@@ -165,13 +165,13 @@ const ITIMER_PROF = c::itimer_prof
 
 const O_RDONLY = c::o_rdonly
 
-const O_WRONLY = c::o_wronly
+const O_WRONLY_inner = c::o_wronly
 
 const O_NONBLOCK = c::o_nonblock
 
-const O_CREAT = c::o_creat
+const O_CREAT_inner = c::o_creat
 
-const O_TRUNC = c::o_trunc
+const O_TRUNC_inner = c::o_trunc
 
 const SS_DISABLE = c::ss_disable
 
@@ -203,7 +203,7 @@ const F_GETFL = c::f_getfl
 
 type Sigset = c::Sigset_t
 
-type Siginfo = c::Siginfo_t
+type Siginfo_inner = c::Siginfo_t
 
 type Timespec = c::Struct_timespec
 

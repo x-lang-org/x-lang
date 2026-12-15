@@ -13,7 +13,7 @@ import unsafe as _
 export const CACHE_LINE_PAD_SIZE = 128
 
 function doinit() {
-    options = [
+    options_inner = [
         Option { name: "aes", feature: &arm64.has_aes },
         Option { name: "pmull", feature: &arm64.has_pmull },
         Option { name: "sha1", feature: &arm64.has_sha1 },

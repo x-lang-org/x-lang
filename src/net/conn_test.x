@@ -16,7 +16,7 @@ import time
 const SOME_TIMEOUT = 1 * time::HOUR
 
 export function test_conn_and_listener(mutable t: &testing::T) {
-    for (i, network) in ["tcp", "unix", "unixpacket"] {
+    for (i, network) in (([string]) { "tcp", "unix", "unixpacket" }) {
         t.run(network, function(mutable t: &testing::T) {
             if not testable_network(network) {
                 t.skipf("skipping %s test", network)

@@ -254,7 +254,7 @@ export struct IfMsgHdr {
     export flags: int32,
     export index: uint16,
     export addrlen: uint8,
-    _pad0: [byte; 1],
+    _: [byte; 1],
 }
 
 export struct FdSet {
@@ -297,7 +297,7 @@ export struct Termio {
     export lflag: uint16,
     export line: uint8,
     export cc: [uint8; 8],
-    _pad0: [byte; 1],
+    _: [byte; 1],
 }
 
 export struct Winsize {

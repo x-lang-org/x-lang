@@ -138,9 +138,7 @@ export function (mode: &LinkMode).string() -> string {
 
 // must_link_external reports whether the program being linked requires
 // the external linker be used to complete the link.
-function must_link_external(mutable ctxt: &Link) -> (boolean, string) {
-    let res: boolean = false
-    let reason: string = ""
+function must_link_external(mutable ctxt: &Link) -> (mutable res: boolean, mutable reason: string) {
     if ctxt.debugvlog > 1 {
         defer function() {
             if res {

@@ -83,7 +83,7 @@ export function (mutable s: &NamesSeen).set(key: string, name: string, level: in
 
 let check_tag_dups = ["json", "xml"]
 
-let check_tag_spaces = { "json": true, "xml": true, "asn1": true }
+let check_tag_spaces: {string: boolean} = { "json": true, "xml": true, "asn1": true }
 
 // check_canonical_field_tag checks a single struct field tag.
 function check_canonical_field_tag(mutable pass: &analysis::Pass, mutable field: &types::Var, tag: string, seen: &NamesSeen) {
@@ -105,7 +105,7 @@ function check_canonical_field_tag(mutable pass: &analysis::Pass, mutable field:
     if field.exported() {
         return
     }
-    for enc in ([string; 2]) { "json", "xml" } {
+    for enc in (([string; 2]) { "json", "xml" }) {
         when (tag as reflect::StructTag).get(enc) is {
             "" | "-" => {
             }

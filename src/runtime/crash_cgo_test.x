@@ -20,15 +20,12 @@ import strconv
 import strings
 import testing
 import time
-import unsafe as _
 
-//x:linkname test_cgo_crash_handler runtime.TestCgoCrashHandler
 export function test_cgo_crash_handler(mutable t: &testing::T) {
     t.parallel()
     test_crash_handler(t, true)
 }
 
-//x:linkname test_cgo_signal_deadlock runtime.TestCgoSignalDeadlock
 export function test_cgo_signal_deadlock(mutable t: &testing::T) {
     if testing::short() and runtime::GOOS == "windows" {
         t.skip("Skipping in short mode")
@@ -43,7 +40,6 @@ export function test_cgo_signal_deadlock(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cgo_traceback runtime.TestCgoTraceback
 export function test_cgo_traceback(mutable t: &testing::T) {
     if runtime::GOOS == "freebsd" and race::ENABLED {
         t.skipf("race + cgo freebsd not supported. See https://go.dev/issue/73788.")
@@ -56,7 +52,6 @@ export function test_cgo_traceback(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cgo_callback_gc runtime.TestCgoCallbackGC
 export function test_cgo_callback_gc(mutable t: &testing::T) {
     t.parallel()
     when runtime::GOOS is {
@@ -87,7 +82,6 @@ export function test_cgo_callback_gc(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cgo_callback_pprof runtime.TestCgoCallbackPprof
 export function test_cgo_callback_pprof(mutable t: &testing::T) {
     t.parallel()
     when runtime::GOOS is {
@@ -110,7 +104,6 @@ export function test_cgo_callback_pprof(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cgo_callback_x15 runtime.TestCgoCallbackX15
 export function test_cgo_callback_x15(mutable t: &testing::T) {
     t.parallel()
     if runtime::GOARCH != "amd64" {
@@ -128,7 +121,6 @@ export function test_cgo_callback_x15(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_secret_cgo runtime.TestSecretCgo
 export function test_secret_cgo(mutable t: &testing::T) {
     t.parallel()
     testenv::must_have_go_build(t)
@@ -151,7 +143,6 @@ export function test_secret_cgo(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cgo_external_thread_panic runtime.TestCgoExternalThreadPanic
 export function test_cgo_external_thread_panic(mutable t: &testing::T) {
     t.parallel()
     if runtime::GOOS == "plan9" {
@@ -167,7 +158,6 @@ export function test_cgo_external_thread_panic(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cgo_external_thread_sigprof runtime.TestCgoExternalThreadSIGPROF
 export function test_cgo_external_thread_sigprof(mutable t: &testing::T) {
     t.parallel()
     when runtime::GOOS is {
@@ -187,7 +177,6 @@ export function test_cgo_external_thread_sigprof(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cgo_external_thread_signal runtime.TestCgoExternalThreadSignal
 export function test_cgo_external_thread_signal(mutable t: &testing::T) {
     t.parallel()
     when runtime::GOOS is {
@@ -210,7 +199,6 @@ export function test_cgo_external_thread_signal(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cgo_dll_imports runtime.TestCgoDLLImports
 export function test_cgo_dll_imports(mutable t: &testing::T) {
     if runtime::GOOS != "windows" {
         t.skip("skipping windows specific test")
@@ -225,7 +213,6 @@ export function test_cgo_dll_imports(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cgo_exec_signal_mask runtime.TestCgoExecSignalMask
 export function test_cgo_exec_signal_mask(mutable t: &testing::T) {
     t.parallel()
     when runtime::GOOS is {
@@ -243,7 +230,6 @@ export function test_cgo_exec_signal_mask(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_ensure_drop_m runtime.TestEnsureDropM
 export function test_ensure_drop_m(mutable t: &testing::T) {
     t.parallel()
     when runtime::GOOS is {
@@ -261,7 +247,6 @@ export function test_ensure_drop_m(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cgo_check_bytes runtime.TestCgoCheckBytes
 // Test for issue 14387.
 // Test that the program that doesn't need any cgo pointer checking
 // takes about the same amount of time with it as without it.
@@ -303,7 +288,6 @@ export function test_cgo_check_bytes(mutable t: &testing::T) {
     t.errorf("cgo check too slow: got %v, expected at most %v", tot2 / TRIES, tot1 / TRIES * 20)
 }
 
-//x:linkname test_cgo_panic_deadlock runtime.TestCgoPanicDeadlock
 export function test_cgo_panic_deadlock(mutable t: &testing::T) {
     t.parallel()
     if runtime::GOOS == "freebsd" and race::ENABLED {
@@ -316,7 +300,6 @@ export function test_cgo_panic_deadlock(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cgo_c_code_sigprof runtime.TestCgoCCodeSIGPROF
 export function test_cgo_c_code_sigprof(mutable t: &testing::T) {
     t.parallel()
     if runtime::GOOS == "freebsd" and race::ENABLED {
@@ -329,7 +312,6 @@ export function test_cgo_c_code_sigprof(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cgo_pprof_callback runtime.TestCgoPprofCallback
 export function test_cgo_pprof_callback(mutable t: &testing::T) {
     if testing::short() {
         t.skip("skipping in short mode")
@@ -349,7 +331,6 @@ export function test_cgo_pprof_callback(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cgo_crash_traceback runtime.TestCgoCrashTraceback
 export function test_cgo_crash_traceback(mutable t: &testing::T) {
     t.parallel()
     {
@@ -390,7 +371,6 @@ export function test_cgo_crash_traceback(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cgo_crash_traceback_go runtime.TestCgoCrashTracebackGo
 export function test_cgo_crash_traceback_go(mutable t: &testing::T) {
     t.parallel()
     {
@@ -429,7 +409,6 @@ export function test_cgo_crash_traceback_go(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cgo_traceback_context runtime.TestCgoTracebackContext
 export function test_cgo_traceback_context(mutable t: &testing::T) {
     t.parallel()
     if runtime::GOOS == "freebsd" and race::ENABLED {
@@ -442,7 +421,6 @@ export function test_cgo_traceback_context(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cgo_traceback_context_preemption runtime.TestCgoTracebackContextPreemption
 export function test_cgo_traceback_context_preemption(mutable t: &testing::T) {
     t.parallel()
     if runtime::GOOS == "freebsd" and race::ENABLED {
@@ -455,7 +433,6 @@ export function test_cgo_traceback_context_preemption(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cgo_traceback_context_profile runtime.TestCgoTracebackContextProfile
 export function test_cgo_traceback_context_profile(mutable t: &testing::T) {
     t.parallel()
     if runtime::GOOS == "freebsd" and race::ENABLED {
@@ -468,7 +445,6 @@ export function test_cgo_traceback_context_profile(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cgo_pprof_inner runtime.testCgoPprof
 function test_cgo_pprof_inner(mutable t: &testing::T, build_arg: string, run_arg: string, top: string, bottom: string) {
     t.parallel()
     if runtime::GOOS != "linux" or (runtime::GOARCH != "amd64" and runtime::GOARCH != "ppc64" and runtime::GOARCH != "ppc64le" and runtime::GOARCH != "arm64" and runtime::GOARCH != "loong64") {
@@ -487,8 +463,8 @@ function test_cgo_pprof_inner(mutable t: &testing::T, build_arg: string, run_arg
         t.fatal(err)
     }
     let mutable cmd = testenv::clean_cmd_env(exec::command(exe, run_arg))
-    let mutable got: [byte] = nil
-    (got, err) = cmd.combined_output()
+    let (got, _re_0_1) = cmd.combined_output()
+    err = _re_0_1
     if err != nil {
         if testenv::builder() == "linux-amd64-alpine" {
             t.skipf("Skipping failing test on Alpine (golang.org/issue/18243). Ignoring error: %v", err)
@@ -538,12 +514,10 @@ function test_cgo_pprof_inner(mutable t: &testing::T, build_arg: string, run_arg
     }
 }
 
-//x:linkname test_cgo_pprof runtime.TestCgoPprof
 export function test_cgo_pprof(t: &testing::T) {
     test_cgo_pprof_inner(t, "", "CgoPprof", "cpuHog", "runtime.main")
 }
 
-//x:linkname test_cgo_pprof_pie runtime.TestCgoPprofPIE
 export function test_cgo_pprof_pie(mutable t: &testing::T) {
     if race::ENABLED {
         t.skip("skipping test: -race + PIE not supported")
@@ -551,17 +525,14 @@ export function test_cgo_pprof_pie(mutable t: &testing::T) {
     test_cgo_pprof_inner(t, "-buildmode=pie", "CgoPprof", "cpuHog", "runtime.main")
 }
 
-//x:linkname test_cgo_pprof_thread runtime.TestCgoPprofThread
 export function test_cgo_pprof_thread(t: &testing::T) {
     test_cgo_pprof_inner(t, "", "CgoPprofThread", "cpuHogThread", "cpuHogThread2")
 }
 
-//x:linkname test_cgo_pprof_thread_no_traceback runtime.TestCgoPprofThreadNoTraceback
 export function test_cgo_pprof_thread_no_traceback(t: &testing::T) {
     test_cgo_pprof_inner(t, "", "CgoPprofThreadNoTraceback", "cpuHogThread", "runtime._ExternalCode")
 }
 
-//x:linkname test_race_prof runtime.TestRaceProf
 export function test_race_prof(mutable t: &testing::T) {
     if not race::ENABLED {
         t.skip("skipping: race detector not enabled")
@@ -577,8 +548,8 @@ export function test_race_prof(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable got: [byte] = nil
-    (got, err) = testenv::clean_cmd_env(exec::command(exe, "CgoRaceprof")).combined_output()
+    let (got, _re_1_1) = testenv::clean_cmd_env(exec::command(exe, "CgoRaceprof")).combined_output()
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }
@@ -588,7 +559,6 @@ export function test_race_prof(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_race_signal runtime.TestRaceSignal
 export function test_race_signal(mutable t: &testing::T) {
     if not race::ENABLED {
         t.skip("skipping: race detector not enabled")
@@ -608,8 +578,8 @@ export function test_race_signal(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable got: [byte] = nil
-    (got, err) = testenv::clean_cmd_env(testenv::command(t, exe, "CgoRaceSignal")).combined_output()
+    let (got, _re_2_1) = testenv::clean_cmd_env(testenv::command(t, exe, "CgoRaceSignal")).combined_output()
+    err = _re_2_1
     if err != nil {
         t.logf("%s\n", got)
         t.fatal(err)
@@ -620,7 +590,6 @@ export function test_race_signal(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cgo_num_goroutine runtime.TestCgoNumGoroutine
 export function test_cgo_num_goroutine(mutable t: &testing::T) {
     when runtime::GOOS is {
         "windows" | "plan9" => {
@@ -638,7 +607,6 @@ export function test_cgo_num_goroutine(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_catch_panic runtime.TestCatchPanic
 export function test_catch_panic(mutable t: &testing::T) {
     t.parallel()
     when runtime::GOOS is {
@@ -659,7 +627,7 @@ export function test_catch_panic(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    for early in [true, false] {
+    for early in (([boolean]) { true, false }) {
         let mutable cmd = testenv::clean_cmd_env(exec::command(exe, "CgoCatchPanic"))
         cmd.env = cmd.env.appending("GOTRACEBACK=crash")
         if early {
@@ -674,7 +642,6 @@ export function test_catch_panic(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cgo_lock_os_thread_exit runtime.TestCgoLockOSThreadExit
 export function test_cgo_lock_os_thread_exit(mutable t: &testing::T) {
     when runtime::GOOS is {
         "plan9" | "windows" => {
@@ -688,7 +655,6 @@ export function test_cgo_lock_os_thread_exit(mutable t: &testing::T) {
     test_lock_os_thread_exit(t, "testprogcgo")
 }
 
-//x:linkname test_windows_stack_memory_cgo runtime.TestWindowsStackMemoryCgo
 export function test_windows_stack_memory_cgo(mutable t: &testing::T) {
     if runtime::GOOS != "windows" {
         t.skip("skipping windows specific test")
@@ -711,7 +677,6 @@ export function test_windows_stack_memory_cgo(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_sig_stack_swapping runtime.TestSigStackSwapping
 export function test_sig_stack_swapping(mutable t: &testing::T) {
     when runtime::GOOS is {
         "plan9" | "windows" => {
@@ -729,7 +694,6 @@ export function test_sig_stack_swapping(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cgo_traceback_sigpanic runtime.TestCgoTracebackSigpanic
 export function test_cgo_traceback_sigpanic(mutable t: &testing::T) {
     if runtime::GOOS == "windows" {
         t.skip("no sigpanic in C on windows")
@@ -763,7 +727,6 @@ export function test_cgo_traceback_sigpanic(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cgo_panic_callback runtime.TestCgoPanicCallback
 export function test_cgo_panic_callback(mutable t: &testing::T) {
     if runtime::GOOS == "freebsd" and race::ENABLED {
         t.skipf("race + cgo freebsd not supported. See https://go.dev/issue/73788.")
@@ -789,7 +752,6 @@ export function test_cgo_panic_callback(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_big_stack_callback_cgo runtime.TestBigStackCallbackCgo
 // Test that C code called via cgo can use large Windows thread stacks
 // and call back in to Go without crashing. See issue #20975.
 // See also TestBigStackCallbackSyscall.
@@ -805,7 +767,6 @@ export function test_big_stack_callback_cgo(mutable t: &testing::T) {
     }
 }
 
-//x:linkname next_trace runtime.nextTrace
 function next_trace(lines: [string]) -> ([string], [string]) {
     let mutable trace: [string] = nil
     for (n, line) in lines {
@@ -821,7 +782,6 @@ function next_trace(lines: [string]) -> ([string], [string]) {
     return (nil, nil)
 }
 
-//x:linkname find_trace runtime.findTrace
 function find_trace(text: string, top: string) -> [string] {
     let mutable lines = strings::split(text, "\n")
     (_, lines) = next_trace(lines)
@@ -838,7 +798,6 @@ function find_trace(text: string, top: string) -> [string] {
     return nil
 }
 
-//x:linkname test_segv runtime.TestSegv
 export function test_segv(mutable t: &testing::T) {
     when runtime::GOOS is {
         "plan9" | "windows" => {
@@ -848,7 +807,7 @@ export function test_segv(mutable t: &testing::T) {
     if race::ENABLED or asan::ENABLED or msan::ENABLED {
         t.skip("skipping test on race/ASAN/MSAN: triggers SIGSEGV in sanitizer runtime")
     }
-    for test in ["Segv", "SegvInCgo", "TgkillSegv", "TgkillSegvInCgo"] {
+    for test in (([string]) { "Segv", "SegvInCgo", "TgkillSegv", "TgkillSegvInCgo" }) {
         if runtime::GOOS != "linux" and strings::has_prefix(test, "Tgkill") {
             continue
         }
@@ -886,7 +845,7 @@ export function test_segv(mutable t: &testing::T) {
             if test == "SegvInCgo" and strings::contains(got, "unknown pc") {
                 testenv::skip_flaky(t, 50979)
             }
-            for nowant in ["fatal error: ", "runtime: "] {
+            for nowant in (([string]) { "fatal error: ", "runtime: " }) {
                 if strings::contains(got, nowant) {
                     if runtime::GOOS == "darwin" and strings::contains(got, "0xb01dfacedebac1e") {
                         t.skip("skipping due to Darwin handling of malformed addresses")
@@ -898,7 +857,6 @@ export function test_segv(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_abort_in_cgo runtime.TestAbortInCgo
 export function test_abort_in_cgo(mutable t: &testing::T) {
     when runtime::GOOS is {
         "plan9" | "windows" => {
@@ -921,7 +879,6 @@ export function test_abort_in_cgo(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_eintr runtime.TestEINTR
 // test_eintr tests that we handle EINTR correctly.
 // See issue #20400 and friends.
 export function test_eintr(mutable t: &testing::T) {
@@ -941,7 +898,6 @@ export function test_eintr(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_needm_deadlock runtime.TestNeedmDeadlock
 // Issue #42207.
 export function test_needm_deadlock(mutable t: &testing::T) {
     when runtime::GOOS is {
@@ -959,7 +915,6 @@ export function test_needm_deadlock(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cgo_no_callback runtime.TestCgoNoCallback
 export function test_cgo_no_callback(mutable t: &testing::T) {
     if runtime::GOOS == "freebsd" and race::ENABLED {
         t.skipf("race + cgo freebsd not supported. See https://go.dev/issue/73788.")
@@ -971,7 +926,6 @@ export function test_cgo_no_callback(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cgo_no_escape runtime.TestCgoNoEscape
 export function test_cgo_no_escape(mutable t: &testing::T) {
     if asan::ENABLED {
         t.skip("skipping test: ASAN forces extra heap allocations")
@@ -986,7 +940,6 @@ export function test_cgo_no_escape(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cgo_escape_with_multiple_pointers runtime.TestCgoEscapeWithMultiplePointers
 // Issue #63739.
 export function test_cgo_escape_with_multiple_pointers(mutable t: &testing::T) {
     if runtime::GOOS == "freebsd" and race::ENABLED {
@@ -999,7 +952,6 @@ export function test_cgo_escape_with_multiple_pointers(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cgo_traceback_goroutine_profile runtime.TestCgoTracebackGoroutineProfile
 export function test_cgo_traceback_goroutine_profile(mutable t: &testing::T) {
     if runtime::GOOS == "freebsd" and race::ENABLED {
         t.skipf("race + cgo freebsd not supported. See https://go.dev/issue/73788.")
@@ -1011,7 +963,6 @@ export function test_cgo_traceback_goroutine_profile(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cgo_sigfwd runtime.TestCgoSigfwd
 export function test_cgo_sigfwd(mutable t: &testing::T) {
     t.parallel()
     if not goos::IS_UNIX {
@@ -1029,7 +980,6 @@ export function test_cgo_sigfwd(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_destructor_callback runtime.TestDestructorCallback
 export function test_destructor_callback(mutable t: &testing::T) {
     if runtime::GOOS == "freebsd" and race::ENABLED {
         t.skipf("race + cgo freebsd not supported. See https://go.dev/issue/73788.")
@@ -1044,7 +994,6 @@ export function test_destructor_callback(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_ensure_bind_m runtime.TestEnsureBindM
 export function test_ensure_bind_m(mutable t: &testing::T) {
     t.parallel()
     when runtime::GOOS is {
@@ -1062,7 +1011,6 @@ export function test_ensure_bind_m(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_stack_switch_callback runtime.TestStackSwitchCallback
 export function test_stack_switch_callback(mutable t: &testing::T) {
     t.parallel()
     when runtime::GOOS is {
@@ -1087,7 +1035,6 @@ export function test_stack_switch_callback(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cgo_to_go_call_goexit runtime.TestCgoToGoCallGoexit
 export function test_cgo_to_go_call_goexit(mutable t: &testing::T) {
     if runtime::GOOS == "plan9" or runtime::GOOS == "windows" {
         t.skipf("no pthreads on %s", runtime::GOOS)

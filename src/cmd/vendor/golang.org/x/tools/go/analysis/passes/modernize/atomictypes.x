@@ -156,7 +156,7 @@ function run_atomic(pass: &analysis::Pass) -> (any, Error) {
                 after = call.args[1].pos()
             }
             let verb = strings::trim_suffix(fn.name(), new_type)
-            edits = edits.extend([analysis::TextEdit { pos: call.pos(), end: vexpr.pos() }, analysis::TextEdit { pos: vexpr.end(), end: after, new_text: fmt::appendf(nil, ".%s(", verb) }])
+            edits = edits.extend(([analysis::TextEdit]) { analysis::TextEdit { pos: call.pos(), end: vexpr.pos() }, analysis::TextEdit { pos: vexpr.end(), end: after, new_text: fmt::appendf(nil, ".%s(", verb) } })
             fix_files[astutil::enclosing_file(cur)] = true
         }
         if not (analyzerutil::file_uses_go_version(pass, file, versions::GO1_19) or (analyzerutil::file_uses_go_version(pass, file, versions::GO1_23) and (strings::has_prefix(func_name, "And") or strings::has_prefix(func_name, "Or")))) {

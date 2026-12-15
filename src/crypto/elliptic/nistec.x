@@ -137,8 +137,8 @@ export function (mutable curve: &NistCurve<Point>).add(x1: &big::Int, y1: &big::
     if err != nil {
         panic("crypto/elliptic: Add was called on an invalid point")
     }
-    let mutable p2: Point = Point::zero()
-    (p2, err) = curve.point_from_affine(x2, y2)
+    let (p2, _re_0_1) = curve.point_from_affine(x2, y2)
+    err = _re_0_1
     if err != nil {
         panic("crypto/elliptic: Add was called on an invalid point")
     }

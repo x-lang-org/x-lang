@@ -18,8 +18,8 @@ let parse_ip_tests: [struct { in: string, out: IP }] = [
     struct { in: string, out: IP } { in: "::ffff:7f01:0203", out: i_pv4(127, 1, 2, 3) },
     struct { in: string, out: IP } { in: "0:0:0:0:0000:ffff:127.1.2.3", out: i_pv4(127, 1, 2, 3) },
     struct { in: string, out: IP } { in: "0:0:0:0::ffff:127.1.2.3", out: i_pv4(127, 1, 2, 3) },
-    struct { in: string, out: IP } { in: "2001:4860:0:2001::68", out: [0x20, 0x01, 0x48, 0x60, 0, 0, 0x20, 0x01, 0, 0, 0, 0, 0, 0, 0x00, 0x68] },
-    struct { in: string, out: IP } { in: "2001:4860:0000:2001:0000:0000:0000:0068", out: [0x20, 0x01, 0x48, 0x60, 0, 0, 0x20, 0x01, 0, 0, 0, 0, 0, 0, 0x00, 0x68] },
+    struct { in: string, out: IP } { in: "2001:4860:0:2001::68", out: IP { 0x20, 0x01, 0x48, 0x60, 0, 0, 0x20, 0x01, 0, 0, 0, 0, 0, 0, 0x00, 0x68 } },
+    struct { in: string, out: IP } { in: "2001:4860:0000:2001:0000:0000:0000:0068", out: IP { 0x20, 0x01, 0x48, 0x60, 0, 0, 0x20, 0x01, 0, 0, 0, 0, 0, 0, 0x00, 0x68 } },
     struct { in: string, out: IP } { in: "-0.0.0.0", out: nil },
     struct { in: string, out: IP } { in: "0.-1.0.0", out: nil },
     struct { in: string, out: IP } { in: "0.0.-2.0", out: nil },
@@ -133,8 +133,8 @@ export function benchmark_parse_ip_valid_i_pv6(b: &testing::B) {
 
 // Issue 6339
 export function test_marshal_empty_ip(mutable t: &testing::T) {
-    for in in [nil, "" as [byte]] {
-        let mutable out: IP = [1, 2, 3, 4]
+    for in in (([[byte]]) { nil, "" as [byte] }) {
+        let mutable out = IP { 1, 2, 3, 4 }
         {
             let err = out.unmarshal_text(in)
             if err != nil or out != nil {
@@ -161,62 +161,62 @@ export function test_marshal_empty_ip(mutable t: &testing::T) {
 }
 
 let ip_string_tests: [&struct { in: IP, str: string, byt: [byte], error: Error }] = [&struct { in: IP, str: string, byt: [byte], error: Error } {
-    in: [192, 0, 2, 1],
+    in: IP { 192, 0, 2, 1 },
     str: "192.0.2.1",
     byt: "192.0.2.1" as [byte],
     error: nil,
 }, &struct { in: IP, str: string, byt: [byte], error: Error } {
-    in: [0, 0, 0, 0],
+    in: IP { 0, 0, 0, 0 },
     str: "0.0.0.0",
     byt: "0.0.0.0" as [byte],
     error: nil,
 }, &struct { in: IP, str: string, byt: [byte], error: Error } {
-    in: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 192, 0, 2, 1],
+    in: IP { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 192, 0, 2, 1 },
     str: "192.0.2.1",
     byt: "192.0.2.1" as [byte],
     error: nil,
 }, &struct { in: IP, str: string, byt: [byte], error: Error } {
-    in: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 0, 0, 0, 0],
+    in: IP { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 0, 0, 0, 0 },
     str: "0.0.0.0",
     byt: "0.0.0.0" as [byte],
     error: nil,
 }, &struct { in: IP, str: string, byt: [byte], error: Error } {
-    in: [0x20, 0x1, 0xd, 0xb8, 0, 0, 0, 0, 0, 0, 0x1, 0x23, 0, 0x12, 0, 0x1],
+    in: IP { 0x20, 0x1, 0xd, 0xb8, 0, 0, 0, 0, 0, 0, 0x1, 0x23, 0, 0x12, 0, 0x1 },
     str: "2001:db8::123:12:1",
     byt: "2001:db8::123:12:1" as [byte],
     error: nil,
 }, &struct { in: IP, str: string, byt: [byte], error: Error } {
-    in: [0x20, 0x1, 0xd, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x1],
+    in: IP { 0x20, 0x1, 0xd, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x1 },
     str: "2001:db8::1",
     byt: "2001:db8::1" as [byte],
     error: nil,
 }, &struct { in: IP, str: string, byt: [byte], error: Error } {
-    in: [0x20, 0x1, 0xd, 0xb8, 0, 0, 0, 0x1, 0, 0, 0, 0x1, 0, 0, 0, 0x1],
+    in: IP { 0x20, 0x1, 0xd, 0xb8, 0, 0, 0, 0x1, 0, 0, 0, 0x1, 0, 0, 0, 0x1 },
     str: "2001:db8:0:1:0:1:0:1",
     byt: "2001:db8:0:1:0:1:0:1" as [byte],
     error: nil,
 }, &struct { in: IP, str: string, byt: [byte], error: Error } {
-    in: [0x20, 0x1, 0xd, 0xb8, 0, 0x1, 0, 0, 0, 0x1, 0, 0, 0, 0x1, 0, 0],
+    in: IP { 0x20, 0x1, 0xd, 0xb8, 0, 0x1, 0, 0, 0, 0x1, 0, 0, 0, 0x1, 0, 0 },
     str: "2001:db8:1:0:1:0:1:0",
     byt: "2001:db8:1:0:1:0:1:0" as [byte],
     error: nil,
 }, &struct { in: IP, str: string, byt: [byte], error: Error } {
-    in: [0x20, 0x1, 0, 0, 0, 0, 0, 0, 0, 0x1, 0, 0, 0, 0, 0, 0x1],
+    in: IP { 0x20, 0x1, 0, 0, 0, 0, 0, 0, 0, 0x1, 0, 0, 0, 0, 0, 0x1 },
     str: "2001::1:0:0:1",
     byt: "2001::1:0:0:1" as [byte],
     error: nil,
 }, &struct { in: IP, str: string, byt: [byte], error: Error } {
-    in: [0x20, 0x1, 0xd, 0xb8, 0, 0, 0, 0, 0, 0x1, 0, 0, 0, 0, 0, 0],
+    in: IP { 0x20, 0x1, 0xd, 0xb8, 0, 0, 0, 0, 0, 0x1, 0, 0, 0, 0, 0, 0 },
     str: "2001:db8:0:0:1::",
     byt: "2001:db8:0:0:1::" as [byte],
     error: nil,
 }, &struct { in: IP, str: string, byt: [byte], error: Error } {
-    in: [0x20, 0x1, 0xd, 0xb8, 0, 0, 0, 0, 0, 0x1, 0, 0, 0, 0, 0, 0x1],
+    in: IP { 0x20, 0x1, 0xd, 0xb8, 0, 0, 0, 0, 0, 0x1, 0, 0, 0, 0, 0, 0x1 },
     str: "2001:db8::1:0:0:1",
     byt: "2001:db8::1:0:0:1" as [byte],
     error: nil,
 }, &struct { in: IP, str: string, byt: [byte], error: Error } {
-    in: [0x20, 0x1, 0xd, 0xb8, 0, 0, 0, 0, 0, 0xa, 0, 0xb, 0, 0xc, 0, 0xd],
+    in: IP { 0x20, 0x1, 0xd, 0xb8, 0, 0, 0, 0, 0, 0xa, 0, 0xb, 0, 0xc, 0, 0xd },
     str: "2001:db8::a:b:c:d",
     byt: "2001:db8::a:b:c:d" as [byte],
     error: nil,
@@ -226,7 +226,7 @@ let ip_string_tests: [&struct { in: IP, str: string, byt: [byte], error: Error }
     byt: "::" as [byte],
     error: nil,
 }, &struct { in: IP, str: string, byt: [byte], error: Error } { in: nil, str: "<nil>", byt: nil, error: nil }, &struct { in: IP, str: string, byt: [byte], error: Error } {
-    in: [0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef],
+    in: IP { 0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef },
     str: "?0123456789abcdef",
     byt: nil,
     error: &AddrError { err: "invalid IP address", addr: "0123456789abcdef" },
@@ -272,7 +272,7 @@ export function benchmark_ip_marshal_text(mutable b: &testing::B) {
     b.run("IPv4", function(mutable b: &testing::B) {
         b.report_allocs()
         b.reset_timer()
-        let ip: IP = [192, 0, 2, 1]
+        let ip = IP { 192, 0, 2, 1 }
         for _ in 0..<b.n {
             (_, _) = ip.marshal_text()
         }
@@ -280,7 +280,7 @@ export function benchmark_ip_marshal_text(mutable b: &testing::B) {
     b.run("IPv6", function(mutable b: &testing::B) {
         b.report_allocs()
         b.reset_timer()
-        let ip: IP = [0x20, 0x1, 0xd, 0xb8, 0, 0, 0, 0, 0, 0xa, 0, 0xb, 0, 0xc, 0, 0xd]
+        let ip = IP { 0x20, 0x1, 0xd, 0xb8, 0, 0, 0, 0, 0, 0xa, 0, 0xb, 0, 0xc, 0, 0xd }
         for _ in 0..<b.n {
             (_, _) = ip.marshal_text()
         }
@@ -288,7 +288,7 @@ export function benchmark_ip_marshal_text(mutable b: &testing::B) {
     b.run("IPv6_long", function(mutable b: &testing::B) {
         b.report_allocs()
         b.reset_timer()
-        let ip: IP = [253, 122, 17, 92, 161, 224, 171, 18, 72, 67, 205, 150, 98, 107, 67, 11]
+        let ip = IP { 253, 122, 17, 92, 161, 224, 171, 18, 72, 67, 205, 150, 98, 107, 67, 11 }
         for _ in 0..<b.n {
             (_, _) = ip.marshal_text()
         }
@@ -575,10 +575,10 @@ let cidr_mask_tests: [struct { ones: integer, bits: integer, out: IPMask }] = [
     struct { ones: integer, bits: integer, out: IPMask } { ones: 12, bits: 32, out: i_pv4_mask(255, 240, 0, 0) },
     struct { ones: integer, bits: integer, out: IPMask } { ones: 24, bits: 32, out: i_pv4_mask(255, 255, 255, 0) },
     struct { ones: integer, bits: integer, out: IPMask } { ones: 32, bits: 32, out: i_pv4_mask(255, 255, 255, 255) },
-    struct { ones: integer, bits: integer, out: IPMask } { ones: 0, bits: 128, out: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
-    struct { ones: integer, bits: integer, out: IPMask } { ones: 4, bits: 128, out: [0xf0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
-    struct { ones: integer, bits: integer, out: IPMask } { ones: 48, bits: 128, out: [0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
-    struct { ones: integer, bits: integer, out: IPMask } { ones: 128, bits: 128, out: [0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff] },
+    struct { ones: integer, bits: integer, out: IPMask } { ones: 0, bits: 128, out: IPMask { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
+    struct { ones: integer, bits: integer, out: IPMask } { ones: 4, bits: 128, out: IPMask { 0xf0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
+    struct { ones: integer, bits: integer, out: IPMask } { ones: 48, bits: 128, out: IPMask { 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
+    struct { ones: integer, bits: integer, out: IPMask } { ones: 128, bits: 128, out: IPMask { 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff } },
     struct { ones: integer, bits: integer, out: IPMask } { ones: 33, bits: 32, out: nil },
     struct { ones: integer, bits: integer, out: IPMask } { ones: 32, bits: 33, out: nil },
     struct { ones: integer, bits: integer, out: IPMask } { ones: -1, bits: 128, out: nil },
@@ -596,23 +596,23 @@ export function test_cidr_mask(mutable t: &testing::T) {
     }
 }
 
-let v4addr: IP = [192, 168, 0, 1]
+let v4addr = IP { 192, 168, 0, 1 }
 
-let v4mappedv6addr: IP = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 192, 168, 0, 1]
+let v4mappedv6addr = IP { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 192, 168, 0, 1 }
 
-let v6addr: IP = [0x20, 0x1, 0xd, 0xb8, 0, 0, 0, 0, 0, 0, 0x1, 0x23, 0, 0x12, 0, 0x1]
+let v6addr = IP { 0x20, 0x1, 0xd, 0xb8, 0, 0, 0, 0, 0, 0, 0x1, 0x23, 0, 0x12, 0, 0x1 }
 
-let v4mask: IPMask = [255, 255, 255, 0]
+let v4mask = IPMask { 255, 255, 255, 0 }
 
-let v4mappedv6mask: IPMask = [0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 255, 255, 255, 0]
+let v4mappedv6mask = IPMask { 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 255, 255, 255, 0 }
 
-let v6mask: IPMask = [0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0, 0, 0, 0, 0]
+let v6mask = IPMask { 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0, 0, 0, 0, 0 }
 
-let badaddr: IP = [192, 168, 0]
+let badaddr = IP { 192, 168, 0 }
 
-let badmask: IPMask = [255, 255, 0]
+let badmask = IPMask { 255, 255, 0 }
 
-let v4maskzero: IPMask = [0, 0, 0, 0]
+let v4maskzero = IPMask { 0, 0, 0, 0 }
 
 let network_number_and_mask_tests: [struct { in: IPNet, out: IPNet }] = [
     struct { in: IPNet, out: IPNet } { in: IPNet { ip: v4addr, mask: v4mask }, out: IPNet { ip: v4addr, mask: v4mask } },
@@ -643,26 +643,7 @@ export function test_network_number_and_mask(mutable t: &testing::T) {
 }
 
 export function test_split_host_port(mutable t: &testing::T) {
-    for tt in [
-        struct { host_port: string, host: string, port: string } { host_port: "localhost:http", host: "localhost", port: "http" },
-        struct { host_port: string, host: string, port: string } { host_port: "localhost:80", host: "localhost", port: "80" },
-        struct { host_port: string, host: string, port: string } { host_port: "localhost%lo0:http", host: "localhost%lo0", port: "http" },
-        struct { host_port: string, host: string, port: string } { host_port: "localhost%lo0:80", host: "localhost%lo0", port: "80" },
-        struct { host_port: string, host: string, port: string } { host_port: "[localhost%lo0]:http", host: "localhost%lo0", port: "http" },
-        struct { host_port: string, host: string, port: string } { host_port: "[localhost%lo0]:80", host: "localhost%lo0", port: "80" },
-        struct { host_port: string, host: string, port: string } { host_port: "127.0.0.1:http", host: "127.0.0.1", port: "http" },
-        struct { host_port: string, host: string, port: string } { host_port: "127.0.0.1:80", host: "127.0.0.1", port: "80" },
-        struct { host_port: string, host: string, port: string } { host_port: "[::1]:http", host: "::1", port: "http" },
-        struct { host_port: string, host: string, port: string } { host_port: "[::1]:80", host: "::1", port: "80" },
-        struct { host_port: string, host: string, port: string } { host_port: "[::1%lo0]:http", host: "::1%lo0", port: "http" },
-        struct { host_port: string, host: string, port: string } { host_port: "[::1%lo0]:80", host: "::1%lo0", port: "80" },
-        struct { host_port: string, host: string, port: string } { host_port: ":http", host: "", port: "http" },
-        struct { host_port: string, host: string, port: string } { host_port: ":80", host: "", port: "80" },
-        struct { host_port: string, host: string, port: string } { host_port: "golang.org:", host: "golang.org", port: "" },
-        struct { host_port: string, host: string, port: string } { host_port: "127.0.0.1:", host: "127.0.0.1", port: "" },
-        struct { host_port: string, host: string, port: string } { host_port: "[::1]:", host: "::1", port: "" },
-        struct { host_port: string, host: string, port: string } { host_port: "golang.org:https%foo", host: "golang.org", port: "https%foo" }
-    ] {
+    for tt in (([struct { host_port: string, host: string, port: string }]) { struct { host_port: string, host: string, port: string } { host_port: "localhost:http", host: "localhost", port: "http" }, struct { host_port: string, host: string, port: string } { host_port: "localhost:80", host: "localhost", port: "80" }, struct { host_port: string, host: string, port: string } { host_port: "localhost%lo0:http", host: "localhost%lo0", port: "http" }, struct { host_port: string, host: string, port: string } { host_port: "localhost%lo0:80", host: "localhost%lo0", port: "80" }, struct { host_port: string, host: string, port: string } { host_port: "[localhost%lo0]:http", host: "localhost%lo0", port: "http" }, struct { host_port: string, host: string, port: string } { host_port: "[localhost%lo0]:80", host: "localhost%lo0", port: "80" }, struct { host_port: string, host: string, port: string } { host_port: "127.0.0.1:http", host: "127.0.0.1", port: "http" }, struct { host_port: string, host: string, port: string } { host_port: "127.0.0.1:80", host: "127.0.0.1", port: "80" }, struct { host_port: string, host: string, port: string } { host_port: "[::1]:http", host: "::1", port: "http" }, struct { host_port: string, host: string, port: string } { host_port: "[::1]:80", host: "::1", port: "80" }, struct { host_port: string, host: string, port: string } { host_port: "[::1%lo0]:http", host: "::1%lo0", port: "http" }, struct { host_port: string, host: string, port: string } { host_port: "[::1%lo0]:80", host: "::1%lo0", port: "80" }, struct { host_port: string, host: string, port: string } { host_port: ":http", host: "", port: "http" }, struct { host_port: string, host: string, port: string } { host_port: ":80", host: "", port: "80" }, struct { host_port: string, host: string, port: string } { host_port: "golang.org:", host: "golang.org", port: "" }, struct { host_port: string, host: string, port: string } { host_port: "127.0.0.1:", host: "127.0.0.1", port: "" }, struct { host_port: string, host: string, port: string } { host_port: "[::1]:", host: "::1", port: "" }, struct { host_port: string, host: string, port: string } { host_port: "golang.org:https%foo", host: "golang.org", port: "https%foo" } }) {
         {
             let (host, port, err) = split_host_port(tt.host_port)
             if host != tt.host or port != tt.port or err != nil {
@@ -670,24 +651,7 @@ export function test_split_host_port(mutable t: &testing::T) {
             }
         }
     }
-    for tt in [
-        struct { host_port: string, err: string } { host_port: "golang.org", err: "missing port in address" },
-        struct { host_port: string, err: string } { host_port: "127.0.0.1", err: "missing port in address" },
-        struct { host_port: string, err: string } { host_port: "[::1]", err: "missing port in address" },
-        struct { host_port: string, err: string } { host_port: "[fe80::1%lo0]", err: "missing port in address" },
-        struct { host_port: string, err: string } { host_port: "[localhost%lo0]", err: "missing port in address" },
-        struct { host_port: string, err: string } { host_port: "localhost%lo0", err: "missing port in address" },
-        struct { host_port: string, err: string } { host_port: "::1", err: "too many colons in address" },
-        struct { host_port: string, err: string } { host_port: "fe80::1%lo0", err: "too many colons in address" },
-        struct { host_port: string, err: string } { host_port: "fe80::1%lo0:80", err: "too many colons in address" },
-        struct { host_port: string, err: string } { host_port: "[foo:bar]", err: "missing port in address" },
-        struct { host_port: string, err: string } { host_port: "[foo:bar]baz", err: "missing port in address" },
-        struct { host_port: string, err: string } { host_port: "[foo]bar:baz", err: "missing port in address" },
-        struct { host_port: string, err: string } { host_port: "[foo]:[bar]:baz", err: "too many colons in address" },
-        struct { host_port: string, err: string } { host_port: "[foo]:[bar]baz", err: "unexpected '[' in address" },
-        struct { host_port: string, err: string } { host_port: "foo[bar]:baz", err: "unexpected '[' in address" },
-        struct { host_port: string, err: string } { host_port: "foo]bar:baz", err: "unexpected ']' in address" }
-    ] {
+    for tt in (([struct { host_port: string, err: string }]) { struct { host_port: string, err: string } { host_port: "golang.org", err: "missing port in address" }, struct { host_port: string, err: string } { host_port: "127.0.0.1", err: "missing port in address" }, struct { host_port: string, err: string } { host_port: "[::1]", err: "missing port in address" }, struct { host_port: string, err: string } { host_port: "[fe80::1%lo0]", err: "missing port in address" }, struct { host_port: string, err: string } { host_port: "[localhost%lo0]", err: "missing port in address" }, struct { host_port: string, err: string } { host_port: "localhost%lo0", err: "missing port in address" }, struct { host_port: string, err: string } { host_port: "::1", err: "too many colons in address" }, struct { host_port: string, err: string } { host_port: "fe80::1%lo0", err: "too many colons in address" }, struct { host_port: string, err: string } { host_port: "fe80::1%lo0:80", err: "too many colons in address" }, struct { host_port: string, err: string } { host_port: "[foo:bar]", err: "missing port in address" }, struct { host_port: string, err: string } { host_port: "[foo:bar]baz", err: "missing port in address" }, struct { host_port: string, err: string } { host_port: "[foo]bar:baz", err: "missing port in address" }, struct { host_port: string, err: string } { host_port: "[foo]:[bar]:baz", err: "too many colons in address" }, struct { host_port: string, err: string } { host_port: "[foo]:[bar]baz", err: "unexpected '[' in address" }, struct { host_port: string, err: string } { host_port: "foo[bar]:baz", err: "unexpected '[' in address" }, struct { host_port: string, err: string } { host_port: "foo]bar:baz", err: "unexpected ']' in address" } }) {
         {
             let (host, port, err) = split_host_port(tt.host_port)
             if err == nil {
@@ -706,24 +670,7 @@ export function test_split_host_port(mutable t: &testing::T) {
 }
 
 export function test_join_host_port(mutable t: &testing::T) {
-    for tt in [
-        struct { host: string, port: string, host_port: string } { host: "localhost", port: "http", host_port: "localhost:http" },
-        struct { host: string, port: string, host_port: string } { host: "localhost", port: "80", host_port: "localhost:80" },
-        struct { host: string, port: string, host_port: string } { host: "localhost%lo0", port: "http", host_port: "localhost%lo0:http" },
-        struct { host: string, port: string, host_port: string } { host: "localhost%lo0", port: "80", host_port: "localhost%lo0:80" },
-        struct { host: string, port: string, host_port: string } { host: "127.0.0.1", port: "http", host_port: "127.0.0.1:http" },
-        struct { host: string, port: string, host_port: string } { host: "127.0.0.1", port: "80", host_port: "127.0.0.1:80" },
-        struct { host: string, port: string, host_port: string } { host: "::1", port: "http", host_port: "[::1]:http" },
-        struct { host: string, port: string, host_port: string } { host: "::1", port: "80", host_port: "[::1]:80" },
-        struct { host: string, port: string, host_port: string } { host: "::1%lo0", port: "http", host_port: "[::1%lo0]:http" },
-        struct { host: string, port: string, host_port: string } { host: "::1%lo0", port: "80", host_port: "[::1%lo0]:80" },
-        struct { host: string, port: string, host_port: string } { host: "", port: "http", host_port: ":http" },
-        struct { host: string, port: string, host_port: string } { host: "", port: "80", host_port: ":80" },
-        struct { host: string, port: string, host_port: string } { host: "golang.org", port: "", host_port: "golang.org:" },
-        struct { host: string, port: string, host_port: string } { host: "127.0.0.1", port: "", host_port: "127.0.0.1:" },
-        struct { host: string, port: string, host_port: string } { host: "::1", port: "", host_port: "[::1]:" },
-        struct { host: string, port: string, host_port: string } { host: "golang.org", port: "https%foo", host_port: "golang.org:https%foo" }
-    ] {
+    for tt in (([struct { host: string, port: string, host_port: string }]) { struct { host: string, port: string, host_port: string } { host: "localhost", port: "http", host_port: "localhost:http" }, struct { host: string, port: string, host_port: string } { host: "localhost", port: "80", host_port: "localhost:80" }, struct { host: string, port: string, host_port: string } { host: "localhost%lo0", port: "http", host_port: "localhost%lo0:http" }, struct { host: string, port: string, host_port: string } { host: "localhost%lo0", port: "80", host_port: "localhost%lo0:80" }, struct { host: string, port: string, host_port: string } { host: "127.0.0.1", port: "http", host_port: "127.0.0.1:http" }, struct { host: string, port: string, host_port: string } { host: "127.0.0.1", port: "80", host_port: "127.0.0.1:80" }, struct { host: string, port: string, host_port: string } { host: "::1", port: "http", host_port: "[::1]:http" }, struct { host: string, port: string, host_port: string } { host: "::1", port: "80", host_port: "[::1]:80" }, struct { host: string, port: string, host_port: string } { host: "::1%lo0", port: "http", host_port: "[::1%lo0]:http" }, struct { host: string, port: string, host_port: string } { host: "::1%lo0", port: "80", host_port: "[::1%lo0]:80" }, struct { host: string, port: string, host_port: string } { host: "", port: "http", host_port: ":http" }, struct { host: string, port: string, host_port: string } { host: "", port: "80", host_port: ":80" }, struct { host: string, port: string, host_port: string } { host: "golang.org", port: "", host_port: "golang.org:" }, struct { host: string, port: string, host_port: string } { host: "127.0.0.1", port: "", host_port: "127.0.0.1:" }, struct { host: string, port: string, host_port: string } { host: "::1", port: "", host_port: "[::1]:" }, struct { host: string, port: string, host_port: string } { host: "golang.org", port: "https%foo", host_port: "golang.org:https%foo" } }) {
         {
             let host_port = join_host_port(tt.host, tt.port)
             if host_port != tt.host_port {
@@ -784,8 +731,8 @@ let ip_addr_scope_tests: [struct { scope: (IP) -> boolean, in: IP, ok: boolean }
     struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_multicast, in: i_pv4(239, 0, 0, 0), ok: true },
     struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_multicast, in: i_pv4(240, 0, 0, 0), ok: false },
     struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_multicast, in: i_pv6linklocalallnodes, ok: true },
-    struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_multicast, in: [0xff, 0x05, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ok: true },
-    struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_multicast, in: [0xfe, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ok: false },
+    struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_multicast, in: IP { 0xff, 0x05, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, ok: true },
+    struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_multicast, in: IP { 0xfe, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, ok: false },
     struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_multicast, in: nil, ok: false },
     struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_interface_local_multicast, in: i_pv4(224, 0, 0, 0), ok: false },
     struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_interface_local_multicast, in: i_pv4(0xff, 0x01, 0, 0), ok: false },
@@ -795,21 +742,21 @@ let ip_addr_scope_tests: [struct { scope: (IP) -> boolean, in: IP, ok: boolean }
     struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_link_local_multicast, in: i_pv4(239, 0, 0, 0), ok: false },
     struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_link_local_multicast, in: i_pv4(0xff, 0x02, 0, 0), ok: false },
     struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_link_local_multicast, in: i_pv6linklocalallrouters, ok: true },
-    struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_link_local_multicast, in: [0xff, 0x05, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ok: false },
+    struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_link_local_multicast, in: IP { 0xff, 0x05, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, ok: false },
     struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_link_local_multicast, in: nil, ok: false },
     struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_link_local_unicast, in: i_pv4(169, 254, 0, 0), ok: true },
     struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_link_local_unicast, in: i_pv4(169, 255, 0, 0), ok: false },
     struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_link_local_unicast, in: i_pv4(0xfe, 0x80, 0, 0), ok: false },
-    struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_link_local_unicast, in: [0xfe, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ok: true },
-    struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_link_local_unicast, in: [0xfe, 0xc0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ok: false },
+    struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_link_local_unicast, in: IP { 0xfe, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, ok: true },
+    struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_link_local_unicast, in: IP { 0xfe, 0xc0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, ok: false },
     struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_link_local_unicast, in: nil, ok: false },
     struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_global_unicast, in: i_pv4(240, 0, 0, 0), ok: true },
     struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_global_unicast, in: i_pv4(232, 0, 0, 0), ok: false },
     struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_global_unicast, in: i_pv4(169, 254, 0, 0), ok: false },
     struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_global_unicast, in: i_pv4bcast, ok: false },
-    struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_global_unicast, in: [0x20, 0x1, 0xd, 0xb8, 0, 0, 0, 0, 0, 0, 0x1, 0x23, 0, 0x12, 0, 0x1], ok: true },
-    struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_global_unicast, in: [0xfe, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ok: false },
-    struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_global_unicast, in: [0xff, 0x05, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ok: false },
+    struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_global_unicast, in: IP { 0x20, 0x1, 0xd, 0xb8, 0, 0, 0, 0, 0, 0, 0x1, 0x23, 0, 0x12, 0, 0x1 }, ok: true },
+    struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_global_unicast, in: IP { 0xfe, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, ok: false },
+    struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_global_unicast, in: IP { 0xff, 0x05, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, ok: false },
     struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_global_unicast, in: nil, ok: false },
     struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_private, in: nil, ok: false },
     struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_private, in: i_pv4(1, 1, 1, 1), ok: false },
@@ -828,11 +775,11 @@ let ip_addr_scope_tests: [struct { scope: (IP) -> boolean, in: IP, ok: boolean }
     struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_private, in: i_pv4(192, 168, 0, 0), ok: true },
     struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_private, in: i_pv4(192, 168, 255, 255), ok: true },
     struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_private, in: i_pv4(192, 169, 0, 0), ok: false },
-    struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_private, in: [0xfb, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff], ok: false },
-    struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_private, in: [0xfc, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ok: true },
-    struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_private, in: [0xfc, 0xff, 0x12, 0, 0, 0, 0, 0x44, 0, 0, 0, 0, 0, 0, 0, 0], ok: true },
-    struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_private, in: [0xfd, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff], ok: true },
-    struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_private, in: [0xfe, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ok: false }
+    struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_private, in: IP { 0xfb, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff }, ok: false },
+    struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_private, in: IP { 0xfc, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, ok: true },
+    struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_private, in: IP { 0xfc, 0xff, 0x12, 0, 0, 0, 0, 0x44, 0, 0, 0, 0, 0, 0, 0, 0 }, ok: true },
+    struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_private, in: IP { 0xfd, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff }, ok: true },
+    struct { scope: (IP) -> boolean, in: IP, ok: boolean } { scope: IP::is_private, in: IP { 0xfe, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, ok: false }
 ]
 
 function name(f: any) -> string {

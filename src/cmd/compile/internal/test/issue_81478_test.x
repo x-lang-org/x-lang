@@ -36,7 +36,7 @@ export function test_issue81478(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("compile failed: %v\n%s", err, out)
     }
-    for wrapper in ["main.(*W).F", "main.(*S).G"] {
+    for wrapper in (([string]) { "main.(*W).F", "main.(*S).G" }) {
         let (body, ok) = func_body(out as string, wrapper)
         if not ok {
             t.errorf("no assembly found for %s", wrapper)

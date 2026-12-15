@@ -43,7 +43,7 @@ export function test_dot_writer_close_empty_write(mutable t: &testing::T) {
     let mutable buf = strings::Builder {}
     let mutable w = new_writer(bufio::new_writer(&buf))
     let d = w.dot_writer()
-    let (n, err) = d.write([])
+    let (n, err) = d.write(([byte])::with_length(0))
     if n != 0 or err != nil {
         t.fatalf("Write: %d, %s", n, err)
     }

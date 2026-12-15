@@ -43,8 +43,8 @@ export function example_read_message() {
     fmt::println("From:", header.get("From"))
     fmt::println("To:", header.get("To"))
     fmt::println("Subject:", header.get("Subject"))
-    let mutable body: [byte] = nil
-    (body, err) = io::read_all(m.body)
+    let (body, _re_0_1) = io::read_all(m.body)
+    err = _re_0_1
     if err != nil {
         log::fatal(err)
     }

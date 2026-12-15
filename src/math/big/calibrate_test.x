@@ -54,7 +54,7 @@ function bench_mul(size: integer) -> () -> unit {
     let y = rnd_nat(size)
     let z: Nat = nil
     return function() {
-        z.mul(nil, x, y)
+        z.mul_inner(nil, x, y)
     }
 }
 

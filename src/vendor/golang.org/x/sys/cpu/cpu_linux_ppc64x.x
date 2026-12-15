@@ -25,7 +25,7 @@ function doinit() {
     ppc64.has_scv = is_set(hw_cap2, PPC_FEATURE2_SCV)
 }
 
-//x:linkname is_set golang.org/x/sys/cpu.isSet
+//x:linkname is_set vendor/golang.org/x/sys/cpu.isSet
 function is_set(hwc: uint, value: uint) -> boolean {
     return hwc & value != 0
 }

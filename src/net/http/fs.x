@@ -75,8 +75,8 @@ export function (d: Dir).open(name: string) -> (File, Error) {
     if path == "" {
         path = "."
     }
-    let mutable err: Error = nil
-    (path, err) = filepath::localize(path)
+    let (_re_0_0, mutable err) = filepath::localize(path)
+    path = _re_0_0
     if err != nil {
         return (nil, err_invalid_unsafe_path)
     }
@@ -85,8 +85,8 @@ export function (d: Dir).open(name: string) -> (File, Error) {
         dir = "."
     }
     let full_name = filepath::join(dir, path)
-    let mutable f: &os::File = nil
-    (f, err) = os::open(full_name)
+    let (f, _re_1_1) = os::open(full_name)
+    err = _re_1_1
     if err != nil {
         return (nil, map_open_error(err, full_name, filepath::SEPARATOR, os::stat))
     }
@@ -199,7 +199,7 @@ let mutable httpservecontentkeepheaders = godebug::new("httpservecontentkeephead
 function serve_error(w: ResponseWriter, text: string, code: integer) {
     let h = w.header()
     let mutable non_default = false
-    for k in ["Cache-Control", "Content-Encoding", "Etag", "Last-Modified"] {
+    for k in (([string]) { "Cache-Control", "Content-Encoding", "Etag", "Last-Modified" }) {
         if not h.has(k) {
             continue
         }
@@ -306,8 +306,8 @@ function serve_content_inner(w: ResponseWriter, r: &Request, name: string, modti
     }
     let mutable send_size = size
     let mutable send_content: io::Reader = content
-    let mutable ranges: [HttpRange] = nil
-    (ranges, err) = parse_range(range_req, size)
+    let (mutable ranges, _re_2_1) = parse_range(range_req, size)
+    err = _re_2_1
     when err is {
         nil => {
         }
@@ -646,8 +646,8 @@ function serve_file_inner(w: ResponseWriter, r: &Request, fs: FileSystem, name: 
         return
     }
     defer f.close()
-    let mutable d: fs_pkg::FileInfo = nil
-    (d, err) = f.stat()
+    let (mutable d, _re_3_1) = f.stat()
+    err = _re_3_1
     if err != nil {
         let (msg, code) = to_http_error(err)
         serve_error(w, msg, code)

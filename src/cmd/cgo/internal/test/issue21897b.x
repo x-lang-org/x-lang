@@ -8,6 +8,6 @@ module cgotest
 
 import testing
 
-function test21897(mutable t: &testing::T) {
+function test21897_inner(mutable t: &testing::T) {
     t.skip("test runs only on darwin+cgo")
 }

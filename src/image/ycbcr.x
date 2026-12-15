@@ -98,7 +98,7 @@ export function (mutable p: &YCbCr).y_cb_cr_at(x: integer, y: integer) -> color:
 // YCbCr.y_offset returns the index of the first element of Y that corresponds to
 // the pixel at (x, y).
 export function (p: &YCbCr).y_offset(x: integer, y: integer) -> integer {
-    return (y - p.rect.min.y) * p.y_stride + x - p.rect.min.x
+    return (y - p.rect.min.y) * p.y_stride + (x - p.rect.min.x)
 }
 
 // YCbCr.c_offset returns the index of the first element of Cb or Cr that corresponds
@@ -106,22 +106,22 @@ export function (p: &YCbCr).y_offset(x: integer, y: integer) -> integer {
 export function (p: &YCbCr).c_offset(x: integer, y: integer) -> integer {
     when p.subsample_ratio is {
         Y_CB_CR_SUBSAMPLE_RATIO422 => {
-            return (y - p.rect.min.y) * p.c_stride + x / 2 - p.rect.min.x / 2
+            return (y - p.rect.min.y) * p.c_stride + (x / 2 - p.rect.min.x / 2)
         }
         Y_CB_CR_SUBSAMPLE_RATIO420 => {
-            return (y / 2 - p.rect.min.y / 2) * p.c_stride + x / 2 - p.rect.min.x / 2
+            return (y / 2 - p.rect.min.y / 2) * p.c_stride + (x / 2 - p.rect.min.x / 2)
         }
         Y_CB_CR_SUBSAMPLE_RATIO440 => {
-            return (y / 2 - p.rect.min.y / 2) * p.c_stride + x - p.rect.min.x
+            return (y / 2 - p.rect.min.y / 2) * p.c_stride + (x - p.rect.min.x)
         }
         Y_CB_CR_SUBSAMPLE_RATIO411 => {
-            return (y - p.rect.min.y) * p.c_stride + x / 4 - p.rect.min.x / 4
+            return (y - p.rect.min.y) * p.c_stride + (x / 4 - p.rect.min.x / 4)
         }
         Y_CB_CR_SUBSAMPLE_RATIO410 => {
-            return (y / 2 - p.rect.min.y / 2) * p.c_stride + x / 4 - p.rect.min.x / 4
+            return (y / 2 - p.rect.min.y / 2) * p.c_stride + (x / 4 - p.rect.min.x / 4)
         }
     }
-    return (y - p.rect.min.y) * p.c_stride + x - p.rect.min.x
+    return (y - p.rect.min.y) * p.c_stride + (x - p.rect.min.x)
 }
 
 // YCbCr.sub_image returns an image representing the portion of the image p visible
@@ -257,7 +257,7 @@ export function (mutable p: &NYCbCrA).ny_cb_cr_a_at(x: integer, y: integer) -> c
 // NYCbCrA.a_offset returns the index of the first element of A that corresponds to the
 // pixel at (x, y).
 export function (p: &NYCbCrA).a_offset(x: integer, y: integer) -> integer {
-    return (y - p.y_cb_cr.rect.min.y) * p.a_stride + x - p.y_cb_cr.rect.min.x
+    return (y - p.y_cb_cr.rect.min.y) * p.a_stride + (x - p.y_cb_cr.rect.min.x)
 }
 
 // NYCbCrA.sub_image returns an image representing the portion of the image p visible

@@ -33,7 +33,7 @@ function sellock(scases: [Scase], lockorder: [uint16]) {
         let c0 = scases[o].c
         if c0 != c {
             c = c0
-            lock(&c.lock)
+            lock_inner(&c.lock)
         }
     }
 }
@@ -47,13 +47,13 @@ function selunlock(scases: [Scase], lockorder: [uint16]) {
                 i -= 1
                 continue
             }
-            unlock(&c.lock)
+            unlock_inner(&c.lock)
             i -= 1
         }
     }
 }
 
-function selparkcommit(mutable gp: &G, _: unsafe::Pointer) -> boolean {
+function selparkcommit(mutable gp: &G_inner, _: unsafe::Pointer) -> boolean {
     gp.active_stack_chans = true
     gp.parking_on_chan.store(false)
     let mutable lastc: &Hchan = nil
@@ -61,14 +61,14 @@ function selparkcommit(mutable gp: &G, _: unsafe::Pointer) -> boolean {
         let mutable sg = gp.waiting
         while sg != nil {
             if sg.c.get() != lastc and lastc != nil {
-                unlock(&lastc.lock)
+                unlock_inner(&lastc.lock)
             }
             lastc = sg.c.get()
             sg = sg.waitlink
         }
     }
     if lastc != nil {
-        unlock(&lastc.lock)
+        unlock_inner(&lastc.lock)
     }
     return true
 }
@@ -90,7 +90,7 @@ function block() {
 // Also, if the chosen scase was a receive operation, it reports whether
 // a value was received.
 function selectgo(cas0: &Scase, order0: &uint16, pc0: &uintptr, nsends: integer, nrecvs: integer, block: boolean) -> (integer, boolean) {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     if DEBUG_SELECT {
         print("select: cas0=", cas0, "\n")
     }
@@ -101,7 +101,7 @@ function selectgo(cas0: &Scase, order0: &uint16, pc0: &uintptr, nsends: integer,
     let mutable pollorder = order1[..<ncases].clip()
     let mutable lockorder = order1[ncases..][..<ncases].clip()
     let mutable pcs: [uintptr] = nil
-    if RACEENABLED and pc0 != nil {
+    if RACEENABLED_inner and pc0 != nil {
         let pc1 = pc0 as unsafe::Pointer as &[uintptr; 1 << 16]
         pcs = pc1[..<ncases].clip()
     }
@@ -113,7 +113,7 @@ function selectgo(cas0: &Scase, order0: &uint16, pc0: &uintptr, nsends: integer,
     }
     let mutable t0: int64 = 0
     if blockprofilerate > 0 {
-        t0 = cputicks()
+        t0 = cputicks_inner()
     }
     let mutable norder = 0
     let mutable all_synctest = true
@@ -124,7 +124,7 @@ function selectgo(cas0: &Scase, order0: &uint16, pc0: &uintptr, nsends: integer,
             continue
         }
         if cas.c.bubble != nil {
-            if getg().bubble != cas.c.bubble {
+            if getg_inner().bubble != cas.c.bubble {
                 fatal("select on synctest channel from outside bubble")
             }
         } else {
@@ -221,7 +221,7 @@ function selectgo(cas0: &Scase, order0: &uint16, pc0: &uintptr, nsends: integer,
                 jump 'rclose
             }
         } else {
-            if RACEENABLED {
+            if RACEENABLED_inner {
                 racereadpc(c.raceaddr(), case_pc(casi), chansendpc)
             }
             if c.closed != 0 {
@@ -330,7 +330,7 @@ function selectgo(cas0: &Scase, order0: &uint16, pc0: &uintptr, nsends: integer,
     } else {
         recv_ok = case_success
     }
-    if RACEENABLED {
+    if RACEENABLED_inner {
         if casi < nsends {
             race_read_object_pc(c.elemtype, cas.elem, case_pc(casi), chansendpc)
         } else if cas.elem != nil {
@@ -354,7 +354,7 @@ function selectgo(cas0: &Scase, order0: &uint16, pc0: &uintptr, nsends: integer,
     selunlock(scases, lockorder)
     jump 'retc
     label 'bufrecv:
-    if RACEENABLED {
+    if RACEENABLED_inner {
         if cas.elem != nil {
             race_write_object_pc(c.elemtype, cas.elem, case_pc(casi), chanrecvpc)
         }
@@ -380,7 +380,7 @@ function selectgo(cas0: &Scase, order0: &uint16, pc0: &uintptr, nsends: integer,
     selunlock(scases, lockorder)
     jump 'retc
     label 'bufsend:
-    if RACEENABLED {
+    if RACEENABLED_inner {
         racenotify(c, c.sendx, nil)
         race_read_object_pc(c.elemtype, cas.elem, case_pc(casi), chansendpc)
     }
@@ -413,12 +413,12 @@ function selectgo(cas0: &Scase, order0: &uint16, pc0: &uintptr, nsends: integer,
     if cas.elem != nil {
         typedmemclr(c.elemtype, cas.elem)
     }
-    if RACEENABLED {
+    if RACEENABLED_inner {
         raceacquire(c.raceaddr())
     }
     jump 'retc
     label 'send:
-    if RACEENABLED {
+    if RACEENABLED_inner {
         race_read_object_pc(c.elemtype, cas.elem, case_pc(casi), chansendpc)
     }
     if MSANENABLED {
@@ -504,7 +504,7 @@ function reflect_rselect(cases: [RuntimeSelect]) -> (integer, boolean) {
     }
     let mutable order = ([uint16])::with_length(2 * (nsends + nrecvs))
     let mutable pc0: &uintptr = nil
-    if RACEENABLED {
+    if RACEENABLED_inner {
         let mutable pcs = ([uintptr])::with_length(nsends + nrecvs)
         for i in 0..<pcs.length() {
             selectsetpc(&pcs[i])

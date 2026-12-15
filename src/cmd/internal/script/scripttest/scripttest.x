@@ -44,8 +44,7 @@ export function default_conds() -> {string: script::Cond} {
 // When the script completes, Run closes the state.
 export function run(t: testing::TB, mutable e: &script::Engine, mutable s: &script::State, filename: string, test_script: io::Reader) {
     t.helper()
-    let err = function() -> Error {
-        let mutable err: Error = nil
+    let err = function() -> (mutable err: Error) {
         let mutable log = &strings::Builder {}
         log.write_string("\n")
         t.helper()

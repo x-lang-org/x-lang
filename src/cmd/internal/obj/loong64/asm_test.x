@@ -106,8 +106,8 @@ export function test_pcalign(mutable t: &testing::T) {
             t.errorf("The %s build failed: %v, output: %s", test.name, err, out)
             continue
         }
-        let mutable matched: boolean = false
-        (matched, err) = regexp::match_string(test.want, out as string)
+        let (matched, _re_0_1) = regexp::match_string(test.want, out as string)
+        err = _re_0_1
         if err != nil {
             t.fatal(err)
         }

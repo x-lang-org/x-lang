@@ -6,13 +6,16 @@
 // X 0.0.1 — src/runtime/os_unix.x
 module runtime
 
+import unsafe as _
+
 // These values are the same on all known Unix systems.
 // If we find a discrepancy some day, we can split them out.
 const F_SETFD = 2
 
 const FD_CLOEXEC = 1
 
+//x:linkname closeonexec_inner runtime.closeonexec
 //x:nosplit
-function closeonexec(fd: int32) {
-    fcntl(fd, F_SETFD, FD_CLOEXEC)
+function closeonexec_inner(fd: int32) {
+    fcntl_inner(fd, F_SETFD, FD_CLOEXEC)
 }

@@ -45,13 +45,14 @@ export function benchmark_common_parent_cancel(mutable b: &testing::B) {
 
 export function benchmark_with_timeout(mutable b: &testing::B) {
     {
-        let mutable concurrency = 40
-        while concurrency <= 4e5 {
+        let mutable concurrency_iter_0 = 40
+        while concurrency_iter_0 <= 4e5 {
+            let mutable concurrency = concurrency_iter_0
             let name = fmt::sprintf("concurrency=%d", concurrency)
             b.run(name, function(b: &testing::B) {
                 benchmark_with_timeout_inner(b, concurrency)
             })
-            concurrency *= 100
+            concurrency_iter_0 *= 100
         }
     }
 }
@@ -187,7 +188,7 @@ export function benchmark_context_cancel_done(mutable b: &testing::B) {
 }
 
 export function benchmark_deep_value_new_go_routine(mutable b: &testing::B) {
-    for depth in [10, 20, 30, 50, 100] {
+    for depth in (([integer]) { 10, 20, 30, 50, 100 }) {
         let mutable ctx = background()
         {
             let mutable i = 0
@@ -215,7 +216,7 @@ export function benchmark_deep_value_new_go_routine(mutable b: &testing::B) {
 }
 
 export function benchmark_deep_value_same_go_routine(mutable b: &testing::B) {
-    for depth in [10, 20, 30, 50, 100] {
+    for depth in (([integer]) { 10, 20, 30, 50, 100 }) {
         let mutable ctx = background()
         {
             let mutable i = 0

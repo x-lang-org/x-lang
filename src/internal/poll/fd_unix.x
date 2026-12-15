@@ -126,7 +126,7 @@ export function (mutable fd: &FD).read(mutable p: [byte]) -> (integer, Error) {
                 }
             }
         }
-        err = fd.eof_error(n, err)
+        err = fd.eof_error_inner(n, err)
         return (n, err)
     }
 }
@@ -149,7 +149,7 @@ export function (mutable fd: &FD).pread(mutable p: [byte], off: int64) -> (integ
         n = 0
     }
     fd.decref()
-    err = fd.eof_error(n, err)
+    err = fd.eof_error_inner(n, err)
     return (n, err)
 }
 
@@ -184,7 +184,7 @@ export function (mutable fd: &FD).read_from(p: [byte]) -> (integer, syscall::Soc
                 }
             }
         }
-        err = fd.eof_error(n, err)
+        err = fd.eof_error_inner(n, err)
         return (n, sa, err)
     }
 }
@@ -220,7 +220,7 @@ export function (mutable fd: &FD).read_from_inet4(p: [byte], from: &syscall::Soc
                 }
             }
         }
-        err = fd.eof_error(n, err)
+        err = fd.eof_error_inner(n, err)
         return (n, err)
     }
 }
@@ -256,7 +256,7 @@ export function (mutable fd: &FD).read_from_inet6(p: [byte], from: &syscall::Soc
                 }
             }
         }
-        err = fd.eof_error(n, err)
+        err = fd.eof_error_inner(n, err)
         return (n, err)
     }
 }
@@ -291,7 +291,7 @@ export function (mutable fd: &FD).read_msg(p: [byte], oob: [byte], flags: intege
                 }
             }
         }
-        err = fd.eof_error(n, err)
+        err = fd.eof_error_inner(n, err)
         return (n, oobn, sysflags, sa, err)
     }
 }
@@ -326,7 +326,7 @@ export function (mutable fd: &FD).read_msg_inet4(p: [byte], oob: [byte], flags: 
                 }
             }
         }
-        err = fd.eof_error(n, err)
+        err = fd.eof_error_inner(n, err)
         return (n, oobn, sysflags, err)
     }
 }
@@ -361,7 +361,7 @@ export function (mutable fd: &FD).read_msg_inet6(p: [byte], oob: [byte], flags: 
                 }
             }
         }
-        err = fd.eof_error(n, err)
+        err = fd.eof_error_inner(n, err)
         return (n, oobn, sysflags, err)
     }
 }

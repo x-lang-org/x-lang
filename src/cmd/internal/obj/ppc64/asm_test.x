@@ -59,8 +59,8 @@ export function test_pfx_align(mutable t: &testing::T) {
         }
         let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "tool", "asm", "-S", "-o", filepath::join(dir, "test.o"), tmpfile)
         cmd.env = os::environ().appending_all(["GOOS=linux", "GOARCH=ppc64le"])
-        let mutable out: [byte] = nil
-        (out, err) = cmd.combined_output()
+        let (out, _re_0_1) = cmd.combined_output()
+        err = _re_0_1
         if err != nil {
             t.errorf("Failed to compile %v: %v\n", pgm, err)
         }
@@ -105,8 +105,8 @@ export function test_large(mutable t: &testing::T) {
             if err != nil {
                 t.errorf("Assemble failed (%v): %v, output: %s", platenv, err, out)
             }
-            let mutable matched: boolean = false
-            (matched, err) = regexp::match_string(strings::join(test.fwdpattern, "\n\t*"), out as string)
+            let (mutable matched, _re_1_1) = regexp::match_string(strings::join(test.fwdpattern, "\n\t*"), out as string)
+            err = _re_1_1
             if err != nil {
                 t.fatal(err)
             }
@@ -158,13 +158,13 @@ export function test_p_calign(mutable t: &testing::T) {
     }
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "tool", "asm", "-o", filepath::join(dir, "x.o"), "-S", tmpfile)
     cmd.env = os::environ().appending_all(["GOARCH=ppc64le", "GOOS=linux"])
-    let mutable out: [byte] = nil
-    (out, err) = cmd.combined_output()
+    let (mutable out, _re_2_1) = cmd.combined_output()
+    err = _re_2_1
     if err != nil {
         t.errorf("Build failed: %v, output: %s", err, out)
     }
-    let mutable matched: boolean = false
-    (matched, err) = regexp::match_string(pattern8, out as string)
+    let (mutable matched, _re_3_1) = regexp::match_string(pattern8, out as string)
+    err = _re_3_1
     if err != nil {
         t.fatal(err)
     }
@@ -343,7 +343,7 @@ export function test_tail_call_unsafe_point(mutable t: &testing::T) {
             t.fatalf("can't write output: %v\n", err)
         }
     }
-    for goarch in ["ppc64", "ppc64le"] {
+    for goarch in (([string]) { "ppc64", "ppc64le" }) {
         let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "tool", "asm", "-o", filepath::join(dir, "x.o"), "-S", tmpfile)
         cmd.env = os::environ().appending_all(["GOARCH=" + goarch, "GOOS=linux"])
         let (out, err) = cmd.combined_output()

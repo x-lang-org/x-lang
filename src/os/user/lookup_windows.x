@@ -33,8 +33,8 @@ function lookup_full_name_server(servername: string, username: string) -> (strin
     if e != nil {
         return ("", e)
     }
-    let mutable u: &uint16 = nil
-    (u, e) = syscall::utf16_ptr_from_string(username)
+    let (u, _re_0_1) = syscall::utf16_ptr_from_string(username)
+    e = _re_0_1
     if e != nil {
         return ("", e)
     }
@@ -56,8 +56,8 @@ function lookup_full_name(domain: string, username: string, domain_and_user: str
             return (name, nil)
         }
     }
-    let mutable name: string = ""
-    (name, err) = lookup_full_name_server(domain, username)
+    let (name, _re_1_1) = lookup_full_name_server(domain, username)
+    err = _re_1_1
     if err == nil {
         return (name, nil)
     }
@@ -145,8 +145,8 @@ function lookup_username_and_domain(mutable usid: &syscall::SID) -> (string, str
 function find_home_dir_in_registry(uid: string) -> (string, Error) {
     let mutable dir: string = ""
     let mutable e: Error = nil
-    let mutable k: registry::Key = 0
-    (k, e) = registry::open_key(registry::LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\ProfileList\\" + uid, registry::QUERY_VALUE)
+    let (k, _re_2_1) = registry::open_key(registry::LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\ProfileList\\" + uid, registry::QUERY_VALUE)
+    e = _re_2_1
     if e != nil {
         return ("", e)
     }
@@ -180,8 +180,8 @@ function list_groups_for_username_and_domain(username: string, domain: string) -
     } else {
         query = username
     }
-    let mutable q: &uint16 = nil
-    (q, err) = syscall::utf16_ptr_from_string(query)
+    let (q, _re_3_1) = syscall::utf16_ptr_from_string(query)
+    err = _re_3_1
     if err != nil {
         return (nil, err)
     }
@@ -235,38 +235,38 @@ function current_inner() -> (&User, Error) {
             return e
         }
         defer t.close()
-        let mutable u: &syscall::Tokenuser = nil
-        (u, e) = t.get_token_user()
+        let (mutable u, _re_4_1) = t.get_token_user()
+        e = _re_4_1
         if e != nil {
             return e
         }
-        let mutable pg: &syscall::Tokenprimarygroup = nil
-        (pg, e) = t.get_token_primary_group()
+        let (mutable pg, _re_5_1) = t.get_token_primary_group()
+        e = _re_5_1
         if e != nil {
             return e
         }
-        let mutable uid: string = ""
-        (uid, e) = u.user.sid.string()
+        let (uid, _re_6_1) = u.user.sid.string()
+        e = _re_6_1
         if e != nil {
             return e
         }
-        let mutable gid: string = ""
-        (gid, e) = pg.primary_group.string()
+        let (gid, _re_7_1) = pg.primary_group.string()
+        e = _re_7_1
         if e != nil {
             return e
         }
-        let mutable dir: string = ""
-        (dir, e) = t.get_user_profile_directory()
+        let (dir, _re_8_1) = t.get_user_profile_directory()
+        e = _re_8_1
         if e != nil {
             return e
         }
-        let mutable username: string = ""
-        (username, e) = windows::get_user_name(syscall::NAME_SAM_COMPATIBLE)
+        let (username, _re_9_1) = windows::get_user_name(syscall::NAME_SAM_COMPATIBLE)
+        e = _re_9_1
         if e != nil {
             return e
         }
-        let mutable display_name: string = ""
-        (display_name, e) = windows::get_user_name(syscall::NAME_DISPLAY)
+        let (mutable display_name, _re_10_1) = windows::get_user_name(syscall::NAME_DISPLAY)
+        e = _re_10_1
         if e != nil {
             display_name = username
         }
@@ -335,8 +335,8 @@ function lookup_user_primary_group(username: string, domain: string) -> (string,
     if t != syscall::SID_TYPE_DOMAIN {
         return ("", fmt::errorf("lookupUserPrimaryGroup: should be domain account type, not %d", t))
     }
-    let mutable domain_rid: string = ""
-    (domain_rid, e) = sid.string()
+    let (domain_rid, _re_11_1) = sid.string()
+    e = _re_11_1
     if e != nil {
         return ("", e)
     }
@@ -344,13 +344,13 @@ function lookup_user_primary_group(username: string, domain: string) -> (string,
     if err == nil and joined {
         return (domain_rid + "-513", nil)
     }
-    let mutable u: &uint16 = nil
-    (u, e) = syscall::utf16_ptr_from_string(username)
+    let (u, _re_12_1) = syscall::utf16_ptr_from_string(username)
+    e = _re_12_1
     if e != nil {
         return ("", e)
     }
-    let mutable d: &uint16 = nil
-    (d, e) = syscall::utf16_ptr_from_string(domain)
+    let (d, _re_13_1) = syscall::utf16_ptr_from_string(domain)
+    e = _re_13_1
     if e != nil {
         return ("", e)
     }
@@ -369,8 +369,8 @@ function new_user_from_sid(mutable usid: &syscall::SID) -> (&User, Error) {
     if e != nil {
         return (nil, e)
     }
-    let mutable uid: string = ""
-    (uid, e) = usid.string()
+    let (uid, _re_14_1) = usid.string()
+    e = _re_14_1
     if e != nil {
         return (nil, e)
     }
@@ -383,8 +383,8 @@ function new_user_from_sid(mutable usid: &syscall::SID) -> (&User, Error) {
             return (nil, e)
         }
     }
-    let mutable dir: string = ""
-    (dir, e) = find_home_dir_in_registry(uid)
+    let (mutable dir, _re_15_1) = find_home_dir_in_registry(uid)
+    e = _re_15_1
     if e != nil {
         (dir, e) = get_profiles_directory()
         if e != nil {
@@ -427,9 +427,8 @@ function lookup_group_id_inner(gid: string) -> (&Group, Error) {
     if err != nil {
         return (nil, err)
     }
-    let mutable groupname: string = ""
-    let mutable t: uint32 = 0
-    (groupname, _, t, err) = sid.lookup_account("")
+    let (groupname, _, t, _re_16_3) = sid.lookup_account("")
+    err = _re_16_3
     if err != nil {
         return (nil, err)
     }
@@ -450,8 +449,8 @@ function list_groups(user: &User) -> ([string], Error) {
                     return err
                 }
                 defer t.close()
-                let mutable groups: &windows::TOKEN_GROUPS = nil
-                (groups, err) = windows::get_token_groups(t)
+                let (mutable groups, _re_17_1) = windows::get_token_groups(t)
+                err = _re_17_1
                 if err != nil {
                     return err
                 }
@@ -472,9 +471,8 @@ function list_groups(user: &User) -> ([string], Error) {
             if err != nil {
                 return (nil, err)
             }
-            let mutable username: string = ""
-            let mutable domain: string = ""
-            (username, domain, _, err) = lookup_username_and_domain(sid)
+            let (username, domain, _, _re_18_3) = lookup_username_and_domain(sid)
+            err = _re_18_3
             if err != nil {
                 return (nil, err)
             }

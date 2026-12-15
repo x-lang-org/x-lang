@@ -20,9 +20,9 @@ export function is_path_separator(c: uint8) -> boolean {
     return c == '\\' or c == '/'
 }
 
-//x:linkname split_path os.splitPath
-// split_path returns the base name and parent directory.
-function split_path(mutable path: string) -> (string, string) {
+//x:linkname split_path_inner os.splitPath
+// split_path_inner returns the base name and parent directory.
+function split_path_inner(mutable path: string) -> (string, string) {
     if path == "" {
         return (".", ".")
     }
@@ -86,12 +86,12 @@ function fix_long_path(path: string) -> string {
     if windows::can_use_long_paths {
         return path
     }
-    return add_extended_prefix(path)
+    return add_extended_prefix_inner(path)
 }
 
-//x:linkname add_extended_prefix os.addExtendedPrefix
-// add_extended_prefix adds the extended path prefix (\\?\) to path.
-function add_extended_prefix(path: string) -> string {
+//x:linkname add_extended_prefix_inner os.addExtendedPrefix
+// add_extended_prefix_inner adds the extended path prefix (\\?\) to path.
+function add_extended_prefix_inner(path: string) -> string {
     if path.length() >= 4 {
         if path[..<4] == "\\??\\" {
             return path

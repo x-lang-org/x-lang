@@ -51,37 +51,37 @@ import unsafe
 // have any buckets for higher values, so we spill the rest into an overflow
 // bucket containing values of 2^47-1 nanoseconds or approx. 1 day or more.
 // This range is more than enough to handle durations produced by the runtime.
-const TIME_HIST_MIN_BUCKET_BITS = 9
+const TIME_HIST_MIN_BUCKET_BITS_inner = 9
 
-const TIME_HIST_MAX_BUCKET_BITS = 48
+const TIME_HIST_MAX_BUCKET_BITS_inner = 48
 
-const TIME_HIST_SUB_BUCKET_BITS = 2
+const TIME_HIST_SUB_BUCKET_BITS_inner = 2
 
-const TIME_HIST_NUM_SUB_BUCKETS = 1 << TIME_HIST_SUB_BUCKET_BITS
+const TIME_HIST_NUM_SUB_BUCKETS_inner = 1 << TIME_HIST_SUB_BUCKET_BITS_inner
 
-const TIME_HIST_NUM_BUCKETS = TIME_HIST_MAX_BUCKET_BITS - TIME_HIST_MIN_BUCKET_BITS + 1
+const TIME_HIST_NUM_BUCKETS_inner = TIME_HIST_MAX_BUCKET_BITS_inner - TIME_HIST_MIN_BUCKET_BITS_inner + 1
 
 // Two extra buckets, one for underflow, one for overflow.
-const TIME_HIST_TOTAL_BUCKETS = TIME_HIST_NUM_BUCKETS * TIME_HIST_NUM_SUB_BUCKETS + 2
+const TIME_HIST_TOTAL_BUCKETS = TIME_HIST_NUM_BUCKETS_inner * TIME_HIST_NUM_SUB_BUCKETS_inner + 2
 
-// TimeHistogram represents a distribution of durations in
+// TimeHistogram_inner represents a distribution of durations in
 // nanoseconds.
 // The accuracy and range of the histogram is defined by the
 // timeHistSubBucketBits and timeHistNumBuckets constants.
 // It is an HDR histogram with exponentially-distributed
 // buckets and linearly distributed sub-buckets.
 // The histogram is safe for concurrent reads and writes.
-struct TimeHistogram {
-    counts: [atomic::Uint64; TIME_HIST_NUM_BUCKETS * TIME_HIST_NUM_SUB_BUCKETS],
+struct TimeHistogram_inner {
+    counts: [atomic::Uint64; TIME_HIST_NUM_BUCKETS_inner * TIME_HIST_NUM_SUB_BUCKETS_inner],
     underflow: atomic::Uint64,
     overflow: atomic::Uint64,
 }
 
-// TimeHistogram.record adds the given duration to the distribution.
+// TimeHistogram.record_inner adds the given duration to the distribution.
 // Disallow preemptions and stack growths because this function
 // may run in sensitive locations.
 //x:nosplit
-function (mutable h: &TimeHistogram).record(duration: int64) {
+function (mutable h: &TimeHistogram_inner).record_inner(duration: int64) {
     if duration < 0 {
         h.underflow.add(1)
         return
@@ -90,24 +90,24 @@ function (mutable h: &TimeHistogram).record(duration: int64) {
     let mutable bucket: uint = 0
     {
         let l = sys::len64(duration as uint64)
-        if l < TIME_HIST_MIN_BUCKET_BITS {
-            bucket_bit = TIME_HIST_MIN_BUCKET_BITS
+        if l < TIME_HIST_MIN_BUCKET_BITS_inner {
+            bucket_bit = TIME_HIST_MIN_BUCKET_BITS_inner
             bucket = 0
         } else {
             bucket_bit = l as uint
-            bucket = bucket_bit - TIME_HIST_MIN_BUCKET_BITS + 1
+            bucket = bucket_bit - TIME_HIST_MIN_BUCKET_BITS_inner + 1
         }
     }
-    if bucket >= TIME_HIST_NUM_BUCKETS {
+    if bucket >= TIME_HIST_NUM_BUCKETS_inner {
         h.overflow.add(1)
         return
     }
-    let sub_bucket = ((duration >> (bucket_bit - 1 - TIME_HIST_SUB_BUCKET_BITS)) as uint) % TIME_HIST_NUM_SUB_BUCKETS
-    h.counts[bucket * TIME_HIST_NUM_SUB_BUCKETS + sub_bucket].add(1)
+    let sub_bucket = ((duration >> (bucket_bit - 1 - TIME_HIST_SUB_BUCKET_BITS_inner)) as uint) % TIME_HIST_NUM_SUB_BUCKETS_inner
+    h.counts[bucket * TIME_HIST_NUM_SUB_BUCKETS_inner + sub_bucket].add(1)
 }
 
 // TimeHistogram.write dumps the histogram to the passed metricValue as a float64 histogram.
-function (mutable h: &TimeHistogram).write(mutable out: &MetricValue) {
+function (mutable h: &TimeHistogram_inner).write(mutable out: &MetricValue) {
     let mutable hist = out.float64_hist_or_init(time_hist_buckets)
     hist.counts[0] = h.underflow.load()
     for i in 0..<h.counts.length() {
@@ -132,30 +132,30 @@ function float64_neg_inf() -> float {
     return *((&inf) as unsafe::Pointer as &float)
 }
 
-//x:linkname time_histogram_metrics_buckets runtime.timeHistogramMetricsBuckets
-// time_histogram_metrics_buckets generates a slice of boundaries for
+//x:linkname time_histogram_metrics_buckets_inner runtime.timeHistogramMetricsBuckets
+// time_histogram_metrics_buckets_inner generates a slice of boundaries for
 // the timeHistogram. These boundaries are represented in seconds,
 // not nanoseconds like the timeHistogram represents durations.
-function time_histogram_metrics_buckets() -> [float] {
+function time_histogram_metrics_buckets_inner() -> [float] {
     let mutable b = ([float])::with_length(TIME_HIST_TOTAL_BUCKETS + 1)
     b[0] = float64_neg_inf()
     {
         let mutable j = 0
-        while j < TIME_HIST_NUM_SUB_BUCKETS {
-            let bucket_nanos = (j as uint64) << (TIME_HIST_MIN_BUCKET_BITS - 1 - TIME_HIST_SUB_BUCKET_BITS)
+        while j < TIME_HIST_NUM_SUB_BUCKETS_inner {
+            let bucket_nanos = (j as uint64) << (TIME_HIST_MIN_BUCKET_BITS_inner - 1 - TIME_HIST_SUB_BUCKET_BITS_inner)
             b[j + 1] = (bucket_nanos as float) / 1e9
             j += 1
         }
     }
     {
-        let mutable i = TIME_HIST_MIN_BUCKET_BITS
-        while i < TIME_HIST_MAX_BUCKET_BITS {
+        let mutable i = TIME_HIST_MIN_BUCKET_BITS_inner
+        while i < TIME_HIST_MAX_BUCKET_BITS_inner {
             {
                 let mutable j = 0
-                while j < TIME_HIST_NUM_SUB_BUCKETS {
+                while j < TIME_HIST_NUM_SUB_BUCKETS_inner {
                     let mutable bucket_nanos = (1 as uint64) << (i - 1)
-                    bucket_nanos |= (j as uint64) << (i - 1 - TIME_HIST_SUB_BUCKET_BITS)
-                    let bucket_index = (i - TIME_HIST_MIN_BUCKET_BITS + 1) * TIME_HIST_NUM_SUB_BUCKETS + j + 1
+                    bucket_nanos |= (j as uint64) << (i - 1 - TIME_HIST_SUB_BUCKET_BITS_inner)
+                    let bucket_index = (i - TIME_HIST_MIN_BUCKET_BITS_inner + 1) * TIME_HIST_NUM_SUB_BUCKETS_inner + j + 1
                     b[bucket_index] = (bucket_nanos as float) / 1e9
                     j += 1
                 }
@@ -163,7 +163,7 @@ function time_histogram_metrics_buckets() -> [float] {
             i += 1
         }
     }
-    b[b.length() - 2] = (((1 as uint64) << (TIME_HIST_MAX_BUCKET_BITS - 1)) as float) / 1e9
+    b[b.length() - 2] = (((1 as uint64) << (TIME_HIST_MAX_BUCKET_BITS_inner - 1)) as float) / 1e9
     b[b.length() - 1] = float64_inf()
     return b
 }

@@ -200,9 +200,9 @@ function (mutable check: &Checker).verify(pos: syntax::Pos, tparams: [&TypeParam
 // is set, T is a type constraint.
 // If the provided cause is non-nil, it may be set to an error string
 // explaining why V does not implement (or satisfy, for constraints) T.
-function (mutable check: &Checker).implements(v: Type, t: Type, constraint: boolean, mutable cause: &string) -> boolean {
+function (mutable check: &Checker).implements(v: Type, t_1: Type, constraint: boolean, mutable cause: &string) -> boolean {
     let vu = v.underlying()
-    let tu = t.underlying()
+    let tu = t_1.underlying()
     if not is_valid(vu) or not is_valid(tu) {
         return true
     }
@@ -221,11 +221,11 @@ function (mutable check: &Checker).implements(v: Type, t: Type, constraint: bool
         if cause != nil {
             let mutable detail: string = ""
             if is_interface_ptr(tu) {
-                detail = check.interface_ptr_error(t)
+                detail = check.interface_ptr_error(t_1)
             } else {
-                detail = check.sprintf("%s is not an interface", t)
+                detail = check.sprintf("%s is not an interface", t_1)
             }
-            *cause = check.sprintf("%s does not %s %s (%s)", v, verb, t, detail)
+            *cause = check.sprintf("%s does not %s %s (%s)", v, verb, t_1, detail)
         }
         return false
     }
@@ -238,13 +238,13 @@ function (mutable check: &Checker).implements(v: Type, t: Type, constraint: bool
     }
     if ti.type_set().is_empty() {
         if cause != nil {
-            *cause = check.sprintf("cannot %s %s (empty type set)", verb, t)
+            *cause = check.sprintf("cannot %s %s (empty type set)", verb, t_1)
         }
         return false
     }
-    if not check.has_all_methods(v, t, true, identical, cause) {
+    if not check.has_all_methods(v, t_1, true, identical, cause) {
         if cause != nil {
-            *cause = check.sprintf("%s does not %s %s %s", v, verb, t, *cause)
+            *cause = check.sprintf("%s does not %s %s %s", v, verb, t_1, *cause)
         }
         return false
     }
@@ -275,7 +275,7 @@ function (mutable check: &Checker).implements(v: Type, t: Type, constraint: bool
     if vi != nil {
         if not vi.type_set().subset_of(ti.type_set()) {
             if cause != nil {
-                *cause = check.sprintf("%s does not %s %s", v, verb, t)
+                *cause = check.sprintf("%s does not %s %s", v, verb, t_1)
             }
             return false
         }
@@ -299,16 +299,16 @@ function (mutable check: &Checker).implements(v: Type, t: Type, constraint: bool
             let mutable detail: string = ""
             when {
                 alt != nil => {
-                    detail = check.sprintf("possibly missing ~ for %s in %s", alt, t)
+                    detail = check.sprintf("possibly missing ~ for %s in %s", alt, t_1)
                 }
                 mentions(ti, v) => {
-                    detail = check.sprintf("%s mentions %s, but %s is not in the type set of %s", t, v, v, t)
+                    detail = check.sprintf("%s mentions %s, but %s is not in the type set of %s", t_1, v, v, t_1)
                 }
                 _ => {
                     detail = check.sprintf("%s missing in %s", v, ti.type_set().terms)
                 }
             }
-            *cause = check.sprintf("%s does not %s %s (%s)", v, verb, t, detail)
+            *cause = check.sprintf("%s does not %s %s (%s)", v, verb, t_1, detail)
         }
         return false
     }
@@ -319,24 +319,24 @@ function (mutable check: &Checker).implements(v: Type, t: Type, constraint: bool
 // of T (whether typ is in the type set of T or not). For better error messages.
 function mentions(t_1: Type, typ: Type) -> boolean {
     {
-        let t = t_1
-        when t is {
-            &Interface as t => {
-                for e in t.embeddeds {
+        let t_1 = t_1
+        when t_1 is {
+            &Interface as t_1 => {
+                for e in t_1.embeddeds {
                     if mentions(e, typ) {
                         return true
                     }
                 }
             }
-            &Union as t => {
-                for t in t.terms {
+            &Union as t_1 => {
+                for t in t_1.terms {
                     if mentions(t.typ, typ) {
                         return true
                     }
                 }
             }
             _ => {
-                if identical(t, typ) {
+                if identical(t_1, typ) {
                     return true
                 }
             }

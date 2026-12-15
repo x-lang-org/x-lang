@@ -7,11 +7,9 @@ module runtime_test
 
 import math.cmplx
 import testing
-import unsafe as _
 
 let mutable result: complex64
 
-//x:linkname benchmark_complex128_div_normal runtime.BenchmarkComplex128DivNormal
 export function benchmark_complex128_div_normal(b: &testing::B) {
     let d = 15 + 2i
     let mutable n = 32 + 3i
@@ -27,7 +25,6 @@ export function benchmark_complex128_div_normal(b: &testing::B) {
     result = res
 }
 
-//x:linkname benchmark_complex128_div_nis_nan runtime.BenchmarkComplex128DivNisNaN
 export function benchmark_complex128_div_nis_nan(b: &testing::B) {
     let d = cmplx::nan()
     let mutable n = 32 + 3i
@@ -43,7 +40,6 @@ export function benchmark_complex128_div_nis_nan(b: &testing::B) {
     result = res
 }
 
-//x:linkname benchmark_complex128_div_dis_nan runtime.BenchmarkComplex128DivDisNaN
 export function benchmark_complex128_div_dis_nan(b: &testing::B) {
     let mutable d = 15 + 2i
     let n = cmplx::nan()
@@ -59,7 +55,6 @@ export function benchmark_complex128_div_dis_nan(b: &testing::B) {
     result = res
 }
 
-//x:linkname benchmark_complex128_div_nis_inf runtime.BenchmarkComplex128DivNisInf
 export function benchmark_complex128_div_nis_inf(b: &testing::B) {
     let mutable d = 15 + 2i
     let n = cmplx::inf()
@@ -75,7 +70,6 @@ export function benchmark_complex128_div_nis_inf(b: &testing::B) {
     result = res
 }
 
-//x:linkname benchmark_complex128_div_dis_inf runtime.BenchmarkComplex128DivDisInf
 export function benchmark_complex128_div_dis_inf(b: &testing::B) {
     let d = cmplx::inf()
     let mutable n = 32 + 3i

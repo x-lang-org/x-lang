@@ -12,7 +12,7 @@ export function test_log10_pow2(mutable t: &testing::T) {
     {
         let mutable x = -1600
         while x <= +1600 {
-            let i_math = log10_pow2(x)
+            let i_math = log10_pow2_local(x)
             let f_math = math::floor((x as float) * math::LN2 / math::LN10) as integer
             if i_math != f_math {
                 t.errorf("log10Pow2(%d) = %d, want %d\n", x, i_math, f_math)
@@ -26,7 +26,7 @@ export function test_log2_pow10(mutable t: &testing::T) {
     {
         let mutable x = -500
         while x <= +500 {
-            let i_math = log2_pow10(x)
+            let i_math = log2_pow10_local(x)
             let f_math = math::floor((x as float) * math::LN10 / math::LN2) as integer
             if i_math != f_math {
                 t.errorf("log2Pow10(%d) = %d, want %d\n", x, i_math, f_math)

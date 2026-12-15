@@ -262,7 +262,7 @@ function xinit() {
 // If gohostos=goos and gohostarch=goarch, then $CC_FOR_TARGET applies even for gohostos/gohostarch.
 // $CC_FOR_goos_goarch, if set, applies only to goos/goarch.
 function compiler_env(env_name: string, def: string) -> {string: string} {
-    let mutable m = { "": def }
+    let mutable m: {string: string} = { "": def }
     {
         let env = os::getenv(env_name)
         if env != "" {
@@ -910,7 +910,7 @@ function packagefile(pkg: string) -> string {
 //x:linkname unix_os cmd/dist.unixOS
 // unix_os is the set of GOOS values matched by the "unix" build tag.
 // This is the same list as in internal/syslist/syslist.go.
-let unix_os = {
+let unix_os: {string: boolean} = {
     "aix": true,
     "android": true,
     "darwin": true,
@@ -1194,8 +1194,8 @@ function timelog(op: string, name: string) {
         if i < 0 {
             log::fatalf("time log %s does not begin with start line", os::getenv("GOBUILDTIMELOGFILE"))
         }
-        let mutable t = time::Time {}
-        (t, err) = time::parse(time::UNIX_DATE, s[..<i])
+        let (t, _re_0_1) = time::parse(time::UNIX_DATE, s[..<i])
+        err = _re_0_1
         if err != nil {
             log::fatalf("cannot parse time log line %q: %v", s, err)
         }
@@ -1318,7 +1318,7 @@ function cmdbootstrap() {
     xprintf("Building Go toolchain2 using go_bootstrap and Go toolchain1.\n")
     os::setenv("CC", compiler_env_lookup("CC", defaultcc, goos, goarch))
     os::setenv("GOEXPERIMENT", goexperiment)
-    go_install(toolenv(), go_bootstrap, ["-pgo=off"].extend(toolchain)...)
+    go_install(toolenv(), go_bootstrap, ([string]) { "-pgo=off" }.extend(toolchain)...)
     if debug {
         run("", SHOW_OUTPUT | CHECK_EXIT, pathf("%s/compile", tooldir), "-V=full")
         copyfile(pathf("%s/compile2", tooldir), pathf("%s/compile", tooldir), WRITE_EXEC)
@@ -1328,7 +1328,7 @@ function cmdbootstrap() {
         xprintf("\n")
     }
     xprintf("Building Go toolchain3 using go_bootstrap and Go toolchain2.\n")
-    go_install(toolenv(), go_bootstrap, ["-a"].extend(toolchain)...)
+    go_install(toolenv(), go_bootstrap, ([string]) { "-a" }.extend(toolchain)...)
     if debug {
         run("", SHOW_OUTPUT | CHECK_EXIT, pathf("%s/compile", tooldir), "-V=full")
         copyfile(pathf("%s/compile3", tooldir), pathf("%s/compile", tooldir), WRITE_EXEC)
@@ -1379,8 +1379,8 @@ function cmdbootstrap() {
         check_not_stale(toolenv(), go_bootstrap, toolchain...)
         copyfile(pathf("%s/compile4", tooldir), pathf("%s/compile", tooldir), WRITE_EXEC)
     }
-    let mutable bin_files: [string] = nil
-    (bin_files, err) = filepath::glob(pathf("%s/bin/*", goroot))
+    let (bin_files, _re_1_1) = filepath::glob(pathf("%s/bin/*", goroot))
+    err = _re_1_1
     if err != nil {
         fatalf("glob: %v", err)
     }
@@ -1483,7 +1483,7 @@ function check_not_stale(env: [string], go_binary: string, targets: [string]...)
     let out = run_env(workdir, CHECK_EXIT, env, go_cmd.extend(targets)...)
     if strings::contains(out, "\tSTALE ") {
         os::setenv("GODEBUG", "gocachehash=1")
-        for target in ["internal/runtime/sys", "cmd/dist", "cmd/link"] {
+        for target in (([string]) { "internal/runtime/sys", "cmd/dist", "cmd/link" }) {
             if strings::contains(out, "STALE " + target) {
                 run(workdir, SHOW_OUTPUT | CHECK_EXIT, go_binary, "list", "-f={{.ImportPath}} {{.Stale}}", target)
                 break
@@ -1500,7 +1500,7 @@ function check_not_stale(env: [string], go_binary: string, targets: [string]...)
 // We list all supported platforms in this list, so that this is the
 // single point of truth for supported platforms. This list is used
 // by 'go tool dist list'.
-let cgo_enabled = {
+let cgo_enabled: {string: boolean} = {
     "aix/ppc64": true,
     "darwin/amd64": true,
     "darwin/arm64": true,
@@ -1556,11 +1556,11 @@ let cgo_enabled = {
 // These require -force flag to build, and also
 // get filtered out of cgoEnabled for 'dist list'.
 // See go.dev/issue/56679.
-let broken = { "freebsd/riscv64": true, "linux/sparc64": true }
+let broken: {string: boolean} = { "freebsd/riscv64": true, "linux/sparc64": true }
 
 //x:linkname first_class cmd/dist.firstClass
 // List of platforms which are first class ports. See go.dev/issue/38874.
-let first_class = {
+let first_class: {string: boolean} = {
     "darwin/amd64": true,
     "darwin/arm64": true,
     "linux/386": true,
@@ -1706,7 +1706,7 @@ function cmdlist() {
         export goarch: string,
         export cgo_supported: boolean,
         export first_class: boolean,
-        export broken: boolean,
+        export broken: boolean `json:",omitempty"`,
     }
     let mutable results: [JsonResult] = nil
     for p in plats {

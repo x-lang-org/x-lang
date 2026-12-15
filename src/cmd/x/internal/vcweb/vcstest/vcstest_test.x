@@ -41,8 +41,7 @@ export function test_main(mutable m: &testing::M) {
 }
 
 // serve_standalone serves the vcweb testdata in a standalone HTTP server.
-function serve_standalone(host: string, port: integer) -> Error {
-    let mutable err: Error = nil
+function serve_standalone(host: string, port: integer) -> (mutable err: Error) {
     let mutable script_dir: string = ""
     (script_dir, err) = filepath::abs(*dir)
     if err != nil {

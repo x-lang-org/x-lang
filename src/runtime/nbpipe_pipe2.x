@@ -8,7 +8,7 @@ module runtime
 
 import unsafe as _
 
-//x:linkname nonblocking_pipe runtime.nonblockingPipe
-function nonblocking_pipe() -> (int32, int32, int32) {
+//x:linkname nonblocking_pipe_inner runtime.nonblockingPipe
+function nonblocking_pipe_inner() -> (int32, int32, int32) {
     return pipe2(O_NONBLOCK | O_CLOEXEC)
 }

@@ -49,8 +49,8 @@ export function test_inst(mutable t: &testing::T) {
             t.fatalf("Failed: %v:\nOut: %s\n", err, output)
         }
     }
-    let mutable out: [byte] = nil
-    (out, err) = os::read_file(filepath::join("testdata", outname))
+    let (out, _re_0_1) = os::read_file(filepath::join("testdata", outname))
+    err = _re_0_1
     if err != nil {
         t.fatalf("Could not find %s\n", outname)
     }

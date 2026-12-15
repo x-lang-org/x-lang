@@ -255,7 +255,7 @@ let coder_testdata: [CoderTestdataEntry] = [CoderTestdataEntry { name: jsontest:
 // raw value when the next token is an end of object or array.
 export function test_coder_interleaved(mutable t: &testing::T) {
     for td in coder_testdata {
-        for mode_name in ["TokenFirst", "ValueFirst", "TokenDelims"] {
+        for mode_name in (([string]) { "TokenFirst", "ValueFirst", "TokenDelims" }) {
             t.run(path::join(td.name.name, mode_name), function(t: &testing::T) {
                 test_coder_interleaved_inner(t, td.name.where, mode_name, td)
             })
@@ -373,7 +373,7 @@ export function test_coder_stack_pointer(mutable t: &testing::T) {
         struct { token: Token, want: Pointer } { token: end_object, want: "/0" },
         struct { token: Token, want: Pointer } { token: end_array, want: "" }
     ]
-    for allow_dupes in [false, true] {
+    for allow_dupes in (([boolean]) { false, true }) {
         let mutable name: string = ""
         when allow_dupes is {
             false => {

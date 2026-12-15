@@ -61,20 +61,20 @@ export function (s: &Server).serve_http(w: http::ResponseWriter, mutable r: &htt
                 report_error(w, err)
                 return
             }
-            let mutable vers: string = ""
-            (vers, err) = module_val::unescape_version(esc_vers)
+            let (vers, _re_0_1) = module_val::unescape_version(esc_vers)
+            err = _re_0_1
             if err != nil {
                 report_error(w, err)
                 return
             }
-            let mutable id: int64 = 0
-            (id, err) = s.ops.lookup(ctx, module_val::Version { path: path, version: vers })
+            let (id, _re_1_1) = s.ops.lookup(ctx, module_val::Version { path: path, version: vers })
+            err = _re_1_1
             if err != nil {
                 report_error(w, err)
                 return
             }
-            let mutable records: [[byte]] = nil
-            (records, err) = s.ops.read_records(ctx, id, 1)
+            let (records, _re_2_1) = s.ops.read_records(ctx, id, 1)
+            err = _re_2_1
             if err != nil {
                 http::error_val(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
                 return
@@ -83,14 +83,14 @@ export function (s: &Server).serve_http(w: http::ResponseWriter, mutable r: &htt
                 http::error_val(w, "invalid record count returned by ReadRecords", http::STATUS_INTERNAL_SERVER_ERROR)
                 return
             }
-            let mutable msg: [byte] = nil
-            (msg, err) = tlog::format_record(id, records[0])
+            let (msg, _re_3_1) = tlog::format_record(id, records[0])
+            err = _re_3_1
             if err != nil {
                 http::error_val(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
                 return
             }
-            let mutable signed: [byte] = nil
-            (signed, err) = s.ops.signed(ctx)
+            let (signed, _re_4_1) = s.ops.signed(ctx)
+            err = _re_4_1
             if err != nil {
                 http::error_val(w, err.error(), http::STATUS_INTERNAL_SERVER_ERROR)
                 return
@@ -139,8 +139,8 @@ export function (s: &Server).serve_http(w: http::ResponseWriter, mutable r: &htt
                 w.write(data)
                 return
             }
-            let mutable data: [byte] = nil
-            (data, err) = s.ops.read_tile_data(ctx, t)
+            let (data, _re_5_1) = s.ops.read_tile_data(ctx, t)
+            err = _re_5_1
             if err != nil {
                 report_error(w, err)
                 return

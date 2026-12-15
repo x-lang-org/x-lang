@@ -83,8 +83,8 @@ function test_go_exec_inner(mutable t: &testing::T, iscgo: boolean, isexternalli
         args = args.appending_all(["-ldflags", "-linkmode=" + linkmode])
     }
     args = args.appending(src)
-    let mutable out: [byte] = nil
-    (out, err) = testenv::command(t, testenv::go_tool_path(t), args...).combined_output()
+    let (mutable out, _re_0_1) = testenv::command(t, testenv::go_tool_path(t), args...).combined_output()
+    err = _re_0_1
     if err != nil {
         t.fatalf("building test executable failed: %s %s", err, out)
     }
@@ -103,7 +103,7 @@ function test_go_exec_inner(mutable t: &testing::T, iscgo: boolean, isexternalli
         }
         names["main." + f[0]] = f[1]
     }
-    let runtime_syms = {
+    let runtime_syms: {string: string} = {
         "runtime.text": "T",
         "runtime.etext": "T",
         "runtime.rodata": "R",
@@ -204,8 +204,8 @@ function test_go_lib_inner(mutable t: &testing::T, iscgo: boolean) {
         t.fatal(err)
     }
     let src = filepath::join(libpath, "a.go")
-    let mutable file: &os::File = nil
-    (file, err) = os::create(src)
+    let (mutable file, _re_1_1) = os::create(src)
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }
@@ -225,8 +225,8 @@ function test_go_lib_inner(mutable t: &testing::T, iscgo: boolean) {
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "build", "-buildmode=archive", "-o", "mylib.a", ".")
     cmd.dir = libpath
     cmd.env = os::environ().appending("GOPATH=" + gopath)
-    let mutable out: [byte] = nil
-    (out, err) = cmd.combined_output()
+    let (mutable out, _re_2_1) = cmd.combined_output()
+    err = _re_2_1
     if err != nil {
         t.fatalf("building test lib failed: %s %s", err, out)
     }

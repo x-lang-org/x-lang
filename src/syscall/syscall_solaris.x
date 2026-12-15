@@ -97,8 +97,8 @@ export function accept4(fd: integer, flags: integer) -> (integer, Sockaddr, Erro
     if addrlen > SIZEOF_SOCKADDR_ANY {
         panic("RawSockaddrAny too small")
     }
-    let mutable sa: Sockaddr = nil
-    (sa, err) = any_to_sockaddr(&rsa)
+    let (sa, _re_0_1) = any_to_sockaddr(&rsa)
+    err = _re_0_1
     if err != nil {
         close(nfd)
         return (0, nil, err)
@@ -192,8 +192,8 @@ export function getwd() -> (string, Error) {
 export function getgroups() -> ([integer], Error) {
     let mutable gids: [integer] = nil
     let mutable err: Error = nil
-    let mutable n: integer = 0
-    (n, err) = getgroups_inner(0, nil)
+    let (mutable n, _re_1_1) = getgroups_inner(0, nil)
+    err = _re_1_1
     if err != nil {
         return (nil, err)
     }
@@ -310,8 +310,8 @@ extern function gethostname_inner() -> (string, uintptr)
 export function gethostname() -> (string, Error) {
     let mutable name: string = ""
     let mutable err: Error = nil
-    let mutable e1: uintptr = 0
-    (name, e1) = gethostname_inner()
+    let (_re_2_0, e1) = gethostname_inner()
+    name = _re_2_0
     if e1 != 0 {
         err = e1 as Errno
     }
@@ -462,8 +462,8 @@ function sendmsg_n_inner(fd: integer, mutable p: [byte], mutable oob: [byte], pt
 //x:linkname getexecname syscall.Getexecname
 export function getexecname() -> (string, Error) {
     let mutable err: Error = nil
-    let mutable ptr: unsafe::Pointer = nil
-    (ptr, err) = getexecname_inner()
+    let (ptr, _re_3_1) = getexecname_inner()
+    err = _re_3_1
     if err != nil {
         return ("", err)
     }

@@ -8,7 +8,7 @@ module math
 import math.bits
 import unsafe as _
 
-// REDUCE_THRESHOLD is the maximum value of x where the reduction using Pi/4
+// REDUCE_THRESHOLD_inner is the maximum value of x where the reduction using Pi/4
 // in 3 float64 parts still gives accurate results. This threshold
 // is set by y*C being representable as a float64 without error
 // where y is given by y = floor(x * (4 / Pi)) and C is the leading partial
@@ -17,17 +17,17 @@ import unsafe as _
 // y < 1<<30  -> floor(x*4/Pi) < 1<<30 -> x < (1<<30 - 1) * Pi/4
 // So, conservatively we can take x < 1<<29.
 // Above this threshold Payne-Hanek range reduction must be used.
-const REDUCE_THRESHOLD = 1 << 29
+const REDUCE_THRESHOLD_inner = 1 << 29
 
-//x:linkname trig_reduce math.trigReduce
-// trig_reduce implements Payne-Hanek range reduction by Pi/4
+//x:linkname trig_reduce_inner math.trigReduce
+// trig_reduce_inner implements Payne-Hanek range reduction by Pi/4
 // for x > 0. It returns the integer part mod 8 (j) and
 // the fractional part (z) of x / (Pi/4).
 // The implementation is based on:
 // "ARGUMENT REDUCTION FOR HUGE ARGUMENTS: Good to the Last Bit"
 // K. C. Ng et al, March 24, 1992
 // The simulated multi-precision calculation of x*B uses 64-bit integer arithmetic.
-function trig_reduce(x: float) -> (uint64, float) {
+function trig_reduce_inner(x: float) -> (uint64, float) {
     let mutable j: uint64 = 0
     let mutable z: float = 0.0
     const PI4 = PI / 4

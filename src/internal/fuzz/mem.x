@@ -42,10 +42,9 @@ function shared_mem_size(value_size: integer) -> integer {
 
 // shared_mem_temp_file creates a new temporary file of the given size, then maps
 // it into memory. The file will be removed when the Close method is called.
-function shared_mem_temp_file(size: integer) -> (&SharedMem, Error) {
-    let mutable err: Error = nil
-    let mutable f: &os::File = nil
-    (f, err) = os::create_temp("", "fuzz-*")
+function shared_mem_temp_file(size: integer) -> (mutable m: &SharedMem, mutable err: Error) {
+    let (mutable f, _re_0_1) = os::create_temp("", "fuzz-*")
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }

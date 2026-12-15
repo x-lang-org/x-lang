@@ -78,8 +78,8 @@ function (f: Form).transform_inner(dst: [byte], src: [byte], at_eof: boolean) ->
                 eof = false
             }
         }
-        let mutable ok: boolean = false
-        (end, ok) = rb.f.quick_span(rb.src, n_src, end, eof)
+        let (_re_0_0, ok) = rb.f.quick_span(rb.src, n_src, end, eof)
+        end = _re_0_0
         let n = dst[n_dst..].copy_from(rb.src.bytes[n_src..<end])
         n_src += n
         n_dst += n

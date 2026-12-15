@@ -8,7 +8,6 @@ module nistec_test
 import crypto.internal.fips140.nistec
 import crypto.rand
 import testing
-import unsafe as _
 
 interface NistPoint<T> {
     function bytes() -> [byte]
@@ -20,7 +19,6 @@ interface NistPoint<T> {
     function scalar_base_mult(_: [byte]) -> (T, Error)
 }
 
-//x:linkname benchmark_scalar_mult crypto/internal/fips140/nistec.BenchmarkScalarMult
 export function benchmark_scalar_mult(mutable b: &testing::B) {
     b.run("P224", function(b: &testing::B) {
         benchmark_scalar_mult_inner(b, nistec::new_p224_point().set_generator(), 28)
@@ -50,7 +48,6 @@ function benchmark_scalar_mult_inner<P: NistPoint<P>>(mutable b: &testing::B, p:
     }
 }
 
-//x:linkname benchmark_scalar_base_mult crypto/internal/fips140/nistec.BenchmarkScalarBaseMult
 export function benchmark_scalar_base_mult(mutable b: &testing::B) {
     b.run("P224", function(b: &testing::B) {
         benchmark_scalar_base_mult_inner(b, nistec::new_p224_point().set_generator(), 28)

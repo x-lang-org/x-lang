@@ -182,8 +182,8 @@ export function merge_simd_generic_ops(mutable new_ops: [GenericOpsData], old_fi
     if err != nil {
         panic(fmt::errorf("failed to parse existing %s: %w", old_file, err))
     }
-    let mutable merged: [GenericOpsData] = nil
-    (merged, err) = merge_ops(current_arch, sort_natural(existing), sort_natural(new_ops))
+    let (merged, _re_0_1) = merge_ops(current_arch, sort_natural(existing), sort_natural(new_ops))
+    err = _re_0_1
     if err != nil {
         panic(err)
     }

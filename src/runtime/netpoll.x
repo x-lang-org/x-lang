@@ -29,14 +29,14 @@ const POLL_BLOCK_SIZE = 4 * 1024
 // Network poller descriptor.
 // No heap pointers.
 struct PollDesc {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
     link: &PollDesc,
     fd: uintptr,
     fdseq: atomic::Uintptr,
     atomic_info: atomic::Uint32,
     rg: atomic::Uintptr,
     wg: atomic::Uintptr,
-    lock: Mutex,
+    lock: Mutex_inner,
     closing: boolean,
     rrun: boolean,
     wrun: boolean,
@@ -136,12 +136,12 @@ function (mutable pd: &PollDesc).set_event_err(b: boolean, seq: uintptr) {
 }
 
 struct PollCache {
-    lock: Mutex,
+    lock: Mutex_inner,
     first: &PollDesc,
 }
 
 //x:linkname netpoll_init_lock runtime.netpollInitLock
-let mutable netpoll_init_lock: Mutex
+let mutable netpoll_init_lock: Mutex_inner
 
 //x:linkname netpoll_inited runtime.netpollInited
 let mutable netpoll_inited: atomic::Uint32
@@ -152,20 +152,20 @@ let mutable netpoll_waiters: atomic::Uint32
 
 //x:linkname poll_runtime_poll_server_init internal/poll.runtime_pollServerInit
 function poll_runtime_poll_server_init() {
-    netpoll_generic_init()
+    netpoll_generic_init_inner()
 }
 
-//x:linkname netpoll_generic_init runtime.netpollGenericInit
-function netpoll_generic_init() {
+//x:linkname netpoll_generic_init_inner runtime.netpollGenericInit
+function netpoll_generic_init_inner() {
     if netpoll_inited.load() == 0 {
         lock_init(&netpoll_init_lock, LOCK_RANK_NETPOLL_INIT)
         lock_init(&pollcache.lock, LOCK_RANK_POLL_CACHE)
-        lock(&netpoll_init_lock)
+        lock_inner(&netpoll_init_lock)
         if netpoll_inited.load() == 0 {
             netpollinit()
             netpoll_inited.store(1)
         }
-        unlock(&netpoll_init_lock)
+        unlock_inner(&netpoll_init_lock)
     }
 }
 
@@ -182,7 +182,7 @@ function poll_runtime_is_poll_server_descriptor(fd: uintptr) -> boolean {
 //x:linkname poll_runtime_poll_open internal/poll.runtime_pollOpen
 function poll_runtime_poll_open(fd: uintptr) -> (&PollDesc, integer) {
     let mutable pd = pollcache.alloc()
-    lock(&pd.lock)
+    lock_inner(&pd.lock)
     let wg = pd.wg.load()
     if wg != PD_NIL and wg != PD_READY {
         throw("runtime: blocked write on free polldesc")
@@ -205,7 +205,7 @@ function poll_runtime_poll_open(fd: uintptr) -> (&PollDesc, integer) {
     pd.wd = 0
     pd.self = pd
     pd.publish_info()
-    unlock(&pd.lock)
+    unlock_inner(&pd.lock)
     let errno = netpollopen(fd, pd)
     if errno != 0 {
         pollcache.free(pd)
@@ -232,16 +232,16 @@ function poll_runtime_poll_close(mutable pd: &PollDesc) {
 }
 
 function (mutable c: &PollCache).free(mutable pd: &PollDesc) {
-    lock(&pd.lock)
+    lock_inner(&pd.lock)
     let mutable fdseq = pd.fdseq.load()
     fdseq = (fdseq + 1) & ((1 << TAG_BITS) - 1)
     pd.fdseq.store(fdseq)
     pd.publish_info()
-    unlock(&pd.lock)
-    lock(&c.lock)
+    unlock_inner(&pd.lock)
+    lock_inner(&c.lock)
     pd.link = c.first
     c.first = pd
-    unlock(&c.lock)
+    unlock_inner(&c.lock)
 }
 
 // poll_runtime_pollReset, which is internal/poll.runtime_pollReset,
@@ -291,16 +291,16 @@ function poll_runtime_poll_wait_canceled(pd: &PollDesc, mode: integer) {
 
 //x:linkname poll_runtime_poll_set_deadline internal/poll.runtime_pollSetDeadline
 function poll_runtime_poll_set_deadline(mutable pd: &PollDesc, mutable d: int64, mode: integer) {
-    lock(&pd.lock)
+    lock_inner(&pd.lock)
     if pd.closing {
-        unlock(&pd.lock)
+        unlock_inner(&pd.lock)
         return
     }
     let rd0 = pd.rd
     let wd0 = pd.wd
     let combo0 = rd0 > 0 and rd0 == wd0
     if d > 0 {
-        d += nanotime()
+        d += nanotime_inner()
         if d <= 0 {
             d = (1 << 63) - 1
         }
@@ -346,15 +346,15 @@ function poll_runtime_poll_set_deadline(mutable pd: &PollDesc, mutable d: int64,
         }
     }
     let mutable delta = 0 as int32
-    let mutable rg: &G = nil
-    let mutable wg: &G = nil
+    let mutable rg: &G_inner = nil
+    let mutable wg: &G_inner = nil
     if pd.rd < 0 {
         rg = netpollunblock(pd, 'r', false, &delta)
     }
     if pd.wd < 0 {
         wg = netpollunblock(pd, 'w', false, &delta)
     }
-    unlock(&pd.lock)
+    unlock_inner(&pd.lock)
     if rg != nil {
         netpollgoready(rg, 3)
     }
@@ -366,15 +366,15 @@ function poll_runtime_poll_set_deadline(mutable pd: &PollDesc, mutable d: int64,
 
 //x:linkname poll_runtime_poll_unblock internal/poll.runtime_pollUnblock
 function poll_runtime_poll_unblock(mutable pd: &PollDesc) {
-    lock(&pd.lock)
+    lock_inner(&pd.lock)
     if pd.closing {
         throw("runtime: unblock on closing polldesc")
     }
     pd.closing = true
     pd.rseq += 1
     pd.wseq += 1
-    let mutable rg: &G = nil
-    let mutable wg: &G = nil
+    let mutable rg: &G_inner = nil
+    let mutable wg: &G_inner = nil
     pd.publish_info()
     let mutable delta = 0 as int32
     rg = netpollunblock(pd, 'r', false, &delta)
@@ -387,7 +387,7 @@ function poll_runtime_poll_unblock(mutable pd: &PollDesc) {
         pd.wt.stop()
         pd.wrun = false
     }
-    unlock(&pd.lock)
+    unlock_inner(&pd.lock)
     if rg != nil {
         netpollgoready(rg, 3)
     }
@@ -407,8 +407,8 @@ function poll_runtime_poll_unblock(mutable pd: &PollDesc) {
 //x:nowritebarrier
 function netpollready(mutable to_run: &GList, pd: &PollDesc, mode: int32) -> int32 {
     let mutable delta = 0 as int32
-    let mutable rg: &G = nil
-    let mutable wg: &G = nil
+    let mutable rg: &G_inner = nil
+    let mutable wg: &G_inner = nil
     if mode == 'r' or mode == 'r' + 'w' {
         rg = netpollunblock(pd, 'r', true, &delta)
     }
@@ -438,7 +438,7 @@ function netpollcheckerr(mutable pd: &PollDesc, mode: int32) -> integer {
     return POLL_NO_ERROR
 }
 
-function netpollblockcommit(gp: &G, gpp: unsafe::Pointer) -> boolean {
+function netpollblockcommit(gp: &G_inner, gpp: unsafe::Pointer) -> boolean {
     let r = atomic::casuintptr(gpp as &uintptr, PD_WAIT, gp as unsafe::Pointer as uintptr)
     if r {
         netpoll_adjust_waiters(1)
@@ -446,7 +446,7 @@ function netpollblockcommit(gp: &G, gpp: unsafe::Pointer) -> boolean {
     return r
 }
 
-function netpollgoready(gp: &G, traceskip: integer) {
+function netpollgoready(gp: &G_inner, traceskip: integer) {
     goready(gp, traceskip + 1)
 }
 
@@ -489,7 +489,7 @@ function netpollblock(mutable pd: &PollDesc, mode: int32, waitio: boolean) -> bo
 // It adds any adjustment to netpollWaiters to *delta;
 // this adjustment should be applied after the task has
 // been marked ready.
-function netpollunblock(mutable pd: &PollDesc, mode: int32, ioready: boolean, mutable delta: &int32) -> &G {
+function netpollunblock(mutable pd: &PollDesc, mode: int32, ioready: boolean, mutable delta: &int32) -> &G_inner {
     let mutable gpp = &pd.rg
     if mode == 'w' {
         gpp = &pd.wg
@@ -512,23 +512,23 @@ function netpollunblock(mutable pd: &PollDesc, mode: int32, ioready: boolean, mu
             } else if old != PD_NIL {
                 *delta -= 1
             }
-            return old as unsafe::Pointer as &G
+            return old as unsafe::Pointer as &G_inner
         }
     }
 }
 
 function netpolldeadlineimpl(mutable pd: &PollDesc, seq: uintptr, read: boolean, write: boolean) {
-    lock(&pd.lock)
+    lock_inner(&pd.lock)
     let mutable current_seq = pd.rseq
     if not read {
         current_seq = pd.wseq
     }
     if seq != current_seq {
-        unlock(&pd.lock)
+        unlock_inner(&pd.lock)
         return
     }
     let mutable delta = 0 as int32
-    let mutable rg: &G = nil
+    let mutable rg: &G_inner = nil
     if read {
         if pd.rd <= 0 or not pd.rrun {
             throw("runtime: inconsistent read deadline")
@@ -537,7 +537,7 @@ function netpolldeadlineimpl(mutable pd: &PollDesc, seq: uintptr, read: boolean,
         pd.publish_info()
         rg = netpollunblock(pd, 'r', false, &delta)
     }
-    let mutable wg: &G = nil
+    let mutable wg: &G_inner = nil
     if write {
         if pd.wd <= 0 or (not pd.wrun and not read) {
             throw("runtime: inconsistent write deadline")
@@ -546,7 +546,7 @@ function netpolldeadlineimpl(mutable pd: &PollDesc, seq: uintptr, read: boolean,
         pd.publish_info()
         wg = netpollunblock(pd, 'w', false, &delta)
     }
-    unlock(&pd.lock)
+    unlock_inner(&pd.lock)
     if rg != nil {
         netpollgoready(rg, 0)
     }
@@ -586,18 +586,14 @@ function netpoll_adjust_waiters(delta: int32) {
 }
 
 function (mutable c: &PollCache).alloc() -> &PollDesc {
-    lock(&c.lock)
+    lock_inner(&c.lock)
     if c.first == nil {
-        struct PollDescPadded {
-            poll_desc: PollDesc,
-            pad: [byte; TAG_ALIGN - unsafe::sizeof(PollDesc {})],
-        }
-        const PD_SIZE = unsafe::sizeof(PollDescPadded {})
+        const PD_SIZE = unsafe::sizeof(PollDescPadded_netpoll_0 {})
         let mutable n = POLL_BLOCK_SIZE / PD_SIZE
         if n == 0 {
             n = 1
         }
-        let mem = persistentalloc(n * PD_SIZE, TAG_ALIGN, &memstats.other_sys)
+        let mem = persistentalloc(n * PD_SIZE, TAG_ALIGN_inner, &memstats.other_sys)
         {
             let mutable i = 0 as uintptr
             while i < n {
@@ -613,7 +609,7 @@ function (mutable c: &PollCache).alloc() -> &PollDesc {
     }
     let pd = c.first
     c.first = pd.link
-    unlock(&c.lock)
+    unlock_inner(&c.lock)
     return pd
 }
 
@@ -635,6 +631,27 @@ let mutable pd_eface: any = nil as &PollDesc
 
 //x:linkname pd_type runtime.pdType
 let pd_type: &Type = eface_of(&pd_eface).type
+
+struct PollDescPadded_netpoll_0 {
+    poll_desc: PollDesc,
+    pad: [byte; TAG_ALIGN_inner - unsafe::sizeof(PollDesc {})],
+}
+
+function (self_recv: &PollDescPadded_netpoll_0).info() -> PollInfo {
+    return self_recv.poll_desc.info()
+}
+
+function (self_recv: &PollDescPadded_netpoll_0).make_arg() -> any {
+    return self_recv.poll_desc.make_arg()
+}
+
+function (self_recv: &PollDescPadded_netpoll_0).publish_info() {
+    self_recv.poll_desc.publish_info()
+}
+
+function (self_recv: &PollDescPadded_netpoll_0).set_event_err(b: boolean, seq: uintptr) {
+    self_recv.poll_desc.set_event_err(b, seq)
+}
 
 //x:linkname netpoll_waiters runtime.netpollWaiters
 //x:linkname poll_runtime_is_poll_server_descriptor internal/poll.runtime_isPollServerDescriptor

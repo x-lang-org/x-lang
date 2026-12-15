@@ -13,7 +13,6 @@ import syscall
 import testing
 import unsafe
 
-//x:linkname must_have_four_cp_us runtime.mustHaveFourCPUs
 function must_have_four_cp_us(mutable t: &testing::T) {
     if runtime::num_cpu() < 4 {
         t.helper()
@@ -21,7 +20,6 @@ function must_have_four_cp_us(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cgroup_gomaxprocs runtime.TestCgroupGOMAXPROCS
 export function test_cgroup_gomaxprocs(mutable t: &testing::T) {
     must_have_four_cp_us(t)
     let (exe, err) = build_test_prog(t, "testprog")
@@ -48,7 +46,6 @@ export function test_cgroup_gomaxprocs(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cgroup_gomaxprocs_no_limit runtime.TestCgroupGOMAXPROCSNoLimit
 // Without a cgroup limit, GOMAXPROCS uses NumCPU.
 export function test_cgroup_gomaxprocs_no_limit(mutable t: &testing::T) {
     let (exe, err) = build_test_prog(t, "testprog")
@@ -70,7 +67,6 @@ export function test_cgroup_gomaxprocs_no_limit(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_cgroup_gomaxprocs_higher_than_num_cpu runtime.TestCgroupGOMAXPROCSHigherThanNumCPU
 // If the cgroup limit is higher than NumCPU, GOMAXPROCS uses NumCPU.
 export function test_cgroup_gomaxprocs_higher_than_num_cpu(mutable t: &testing::T) {
     let (exe, err) = build_test_prog(t, "testprog")
@@ -92,7 +88,6 @@ export function test_cgroup_gomaxprocs_higher_than_num_cpu(mutable t: &testing::
     })
 }
 
-//x:linkname test_cgroup_gomaxprocs_round runtime.TestCgroupGOMAXPROCSRound
 export function test_cgroup_gomaxprocs_round(mutable t: &testing::T) {
     must_have_four_cp_us(t)
     let (exe, err) = build_test_prog(t, "testprog")
@@ -126,7 +121,6 @@ export function test_cgroup_gomaxprocs_round(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cgroup_gomaxprocs_environment runtime.TestCgroupGOMAXPROCSEnvironment
 // Environment variable takes precedence over defaults.
 export function test_cgroup_gomaxprocs_environment(mutable t: &testing::T) {
     must_have_four_cp_us(t)
@@ -149,7 +143,6 @@ export function test_cgroup_gomaxprocs_environment(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_cgroup_gomaxprocs_sched_affinity runtime.TestCgroupGOMAXPROCSSchedAffinity
 // CPU affinity takes priority if lower than cgroup limit.
 export function test_cgroup_gomaxprocs_sched_affinity(mutable t: &testing::T) {
     let (exe, err) = build_test_prog(t, "testprog")
@@ -194,7 +187,6 @@ export function test_cgroup_gomaxprocs_sched_affinity(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_cgroup_gomaxprocs_set_default runtime.TestCgroupGOMAXPROCSSetDefault
 export function test_cgroup_gomaxprocs_set_default(mutable t: &testing::T) {
     must_have_four_cp_us(t)
     let (exe, err) = build_test_prog(t, "testprog")
@@ -216,7 +208,6 @@ export function test_cgroup_gomaxprocs_set_default(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cgroup_gomaxprocs_update runtime.TestCgroupGOMAXPROCSUpdate
 export function test_cgroup_gomaxprocs_update(mutable t: &testing::T) {
     must_have_four_cp_us(t)
     if testing::short() {
@@ -234,7 +225,6 @@ export function test_cgroup_gomaxprocs_update(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_cgroup_gomaxprocs_dont_update runtime.TestCgroupGOMAXPROCSDontUpdate
 export function test_cgroup_gomaxprocs_dont_update(mutable t: &testing::T) {
     must_have_four_cp_us(t)
     if testing::short() {
@@ -244,7 +234,7 @@ export function test_cgroup_gomaxprocs_dont_update(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    for v in ["GOMAXPROCS=4", "GODEBUG=updatemaxprocs=0"] {
+    for v in (([string]) { "GOMAXPROCS=4", "GODEBUG=updatemaxprocs=0" }) {
         t.run(v, function(mutable t: &testing::T) {
             cgrouptest::in_cgroup_v2(t, function(mutable c: &cgrouptest::CgroupV2) {
                 let got = run_built_test_prog(t, exe, "DontUpdateGOMAXPROCS", fmt::sprintf("GO_TEST_CPU_MAX_PATH=%s", c.cpu_max_path()), v)

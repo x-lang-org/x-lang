@@ -43,8 +43,8 @@ function (mutable reporter: &ErrorReporter).error_unresolved(mutable ldr: &loade
         let mutable req_abi: obj::ABI = 0
         let mutable have_abi: obj::ABI = 0
         have_abi = ~(0 as obj::ABI)
-        let mutable ok: boolean = false
-        (req_abi, ok) = sym::version_to_abi(ldr.sym_version(rs))
+        let (_re_0_0, ok) = sym::version_to_abi(ldr.sym_version(rs))
+        req_abi = _re_0_0
         if ok {
             {
                 let mutable abi = 0 as obj::ABI

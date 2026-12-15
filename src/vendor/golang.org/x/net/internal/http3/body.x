@@ -119,9 +119,7 @@ struct BodyReader {
     trailer: http::Header,
 }
 
-export function (mutable r: &BodyReader).read(mutable p: [byte]) -> (integer, Error) {
-    let mutable n: integer = 0
-    let mutable err: Error = nil
+export function (mutable r: &BodyReader).read(mutable p: [byte]) -> (mutable n: integer, mutable err: Error) {
     r.mu.lock()
     defer r.mu.unlock()
     if r.send100_continue != nil {

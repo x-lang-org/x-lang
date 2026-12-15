@@ -37,7 +37,7 @@ function make_const_shift_func(mutable c: &Conf, amount: int64, op: Op, typ: &ty
 //x:linkname test_shift_to_extension_amd64 cmd/compile/internal/ssa.TestShiftToExtensionAMD64
 export function test_shift_to_extension_amd64(t: &testing::T) {
     let c = test_config(t)
-    let ops = {
+    let ops: {Op: integer} = {
         OP_AMD64_SHL_QCONST: 0,
         OP_AMD64_SHL_LCONST: 0,
         OP_AMD64_SHR_QCONST: 0,

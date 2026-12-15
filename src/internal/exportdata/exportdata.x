@@ -52,15 +52,14 @@ export function read_unified(mutable r: &bufio::Reader) -> ([byte], Error) {
     // This ensures we can use ReadSlice throughout.
     const MIN_BUFFER_SIZE = 4096
     r = bufio::new_reader_size(r, MIN_BUFFER_SIZE)
-    let mutable size: integer = 0
-    (size, err) = find_package_definition(r)
+    let (size, _re_0_1) = find_package_definition(r)
+    err = _re_0_1
     if err != nil {
         return (data, err)
     }
     let mutable n = size
-    let mutable objapi: string = ""
-    let mutable headers: [string] = nil
-    (objapi, headers, err) = read_object_headers(r)
+    let (objapi, headers, _re_1_2) = read_object_headers(r)
+    err = _re_1_2
     if err != nil {
         return (data, err)
     }
@@ -68,8 +67,8 @@ export function read_unified(mutable r: &bufio::Reader) -> ([byte], Error) {
     for h in headers {
         n -= h.length()
     }
-    let mutable hdrlen: integer = 0
-    (hdrlen, err) = read_export_data_header(r)
+    let (hdrlen, _re_2_1) = read_export_data_header(r)
+    err = _re_2_1
     if err != nil {
         return (data, err)
     }
@@ -109,8 +108,8 @@ export function read_unified(mutable r: &bufio::Reader) -> ([byte], Error) {
 export function find_package_definition(mutable r: &bufio::Reader) -> (integer, Error) {
     let mutable size: integer = 0
     let mutable err: Error = nil
-    let mutable line: [byte] = nil
-    (line, err) = r.read_slice('\n')
+    let (line, _re_3_1) = r.read_slice('\n')
+    err = _re_3_1
     if err != nil {
         err = fmt::errorf("can't find export data (%v)", err)
         return (size, err)
@@ -173,8 +172,8 @@ export function read_object_headers(mutable r: &bufio::Reader) -> (string, [stri
 export function read_export_data_header(mutable r: &bufio::Reader) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
-    let mutable line: [byte] = nil
-    (line, err) = r.read_slice('\n')
+    let (line, _re_4_1) = r.read_slice('\n')
+    err = _re_4_1
     if err != nil {
         return (n, err)
     }

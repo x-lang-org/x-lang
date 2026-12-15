@@ -16,7 +16,7 @@ import unsafe as _
 
 //x:linkname labels_sorted runtime/pprof.labelsSorted
 function labels_sorted(ctx: context::Context) -> [label_pkg::Label] {
-    let mutable ls: [label_pkg::Label] = []
+    let mutable ls = ([label_pkg::Label])::with_length(0)
     for_labels(ctx, function(key: string, value: string) -> boolean {
         ls = ls.appending(label_pkg::Label { key: key, value: value })
         return true
@@ -78,7 +78,7 @@ export function test_context_labels(mutable t: &testing::T) {
 
 //x:linkname test_label_map_stringer runtime/pprof.TestLabelMapStringer
 export function test_label_map_stringer(mutable t: &testing::T) {
-    for tbl in [struct { m: LabelMap, expected: string } { m: LabelMap {}, expected: "{}" }, struct { m: LabelMap, expected: string } { m: LabelMap { set: label_pkg::new_set(labels("foo", "bar").list) }, expected: "{\"foo\":\"bar\"}" }, struct { m: LabelMap, expected: string } { m: LabelMap { set: label_pkg::new_set(labels("foo", "bar", "key1", "value1", "key2", "value2", "key3", "value3", "key4WithNewline", "\nvalue4").list) }, expected: "{\"foo\":\"bar\", \"key1\":\"value1\", \"key2\":\"value2\", \"key3\":\"value3\", \"key4WithNewline\":\"\\nvalue4\"}" }] {
+    for tbl in (([struct { m: LabelMap, expected: string }]) { struct { m: LabelMap, expected: string } { m: LabelMap {}, expected: "{}" }, struct { m: LabelMap, expected: string } { m: LabelMap { set: label_pkg::new_set(labels("foo", "bar").list) }, expected: "{\"foo\":\"bar\"}" }, struct { m: LabelMap, expected: string } { m: LabelMap { set: label_pkg::new_set(labels("foo", "bar", "key1", "value1", "key2", "value2", "key3", "value3", "key4WithNewline", "\nvalue4").list) }, expected: "{\"foo\":\"bar\", \"key1\":\"value1\", \"key2\":\"value2\", \"key3\":\"value3\", \"key4WithNewline\":\"\\nvalue4\"}" } }) {
         {
             let got = tbl.m.string()
             if tbl.expected != got {
@@ -128,7 +128,7 @@ export function benchmark_labels(mutable b: &testing::B) {
             }
         }
     })
-    for scenario in ["ordered", "unordered"] {
+    for scenario in (([string]) { "ordered", "unordered" }) {
         let mutable labels_1: [string] = nil
         {
             let mutable i = 0

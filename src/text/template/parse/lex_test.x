@@ -9,7 +9,7 @@ import fmt
 import testing
 
 // Make the types prettyprint.
-let item_name = {
+let item_name: {ItemType: string} = {
     ITEM_ERROR: "error",
     ITEM_BOOL: "bool",
     ITEM_CHAR: "char",

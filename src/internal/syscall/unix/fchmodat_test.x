@@ -10,9 +10,7 @@ import internal.syscall.unix
 import os
 import runtime
 import testing
-import unsafe as _
 
-//x:linkname test_fchmodat_symlink_nofollow internal/syscall/unix.TestFchmodatSymlinkNofollow
 // TestFchmodAtSymlinkNofollow verifies that Fchmodat honors the AT_SYMLINK_NOFOLLOW flag.
 export function test_fchmodat_symlink_nofollow(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {

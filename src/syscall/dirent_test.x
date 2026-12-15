@@ -18,7 +18,6 @@ import syscall
 import testing
 import unsafe
 
-//x:linkname test_dirent syscall.TestDirent
 export function test_dirent(mutable t: &testing::T) {
     const DIRENT_BUF_SIZE = 2048
     const FILENAME_MIN_SIZE = 11
@@ -79,7 +78,6 @@ export function test_dirent(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_dirent_repeat syscall.TestDirentRepeat
 export function test_dirent_repeat(mutable t: &testing::T) {
     const N = 100
     let mutable size = N * unsafe::offsetof(syscall::Dirent {}.name) / 4

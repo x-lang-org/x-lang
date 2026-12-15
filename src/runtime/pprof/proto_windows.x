@@ -43,8 +43,8 @@ function read_main_module_mapping() -> (uint64, uint64, string, string, Error) {
     if err != nil {
         return (0, 0, "", "", err)
     }
-    let mutable snap: syscall::Handle = 0
-    (snap, err) = create_module_snapshot()
+    let (snap, _re_0_1) = create_module_snapshot()
+    err = _re_0_1
     if err != nil {
         return (0, 0, "", "", err)
     }

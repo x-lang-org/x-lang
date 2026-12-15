@@ -32,7 +32,7 @@ export let fmt_appendf_analyzer = &analysis::Analyzer {
 // fmt.Appendf(nil, ...), and similarly for Sprint, Sprintln.
 function fmtappendf(pass: &analysis::Pass) -> (any, Error) {
     let mutable index = assert_as<&typeindex::Index>(pass.result_of[typeindexanalyzer::analyzer])
-    for fn in [index.object("fmt", "Sprintf"), index.object("fmt", "Sprintln"), index.object("fmt", "Sprint")] {
+    for fn in (([types::Object]) { index.object("fmt", "Sprintf"), index.object("fmt", "Sprintln"), index.object("fmt", "Sprint") }) {
         for cur_call in index.calls(fn) {
             let call = assert_as<&ast::CallExpr>(cur_call.node())
             {

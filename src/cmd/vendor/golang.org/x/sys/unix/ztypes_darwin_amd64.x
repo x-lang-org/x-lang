@@ -31,7 +31,7 @@ export struct Timespec {
 export struct Timeval {
     export sec: int64,
     export usec: int32,
-    _pad0: [byte; 4],
+    _: [byte; 4],
 }
 
 export struct Timeval32 {
@@ -125,7 +125,7 @@ export struct Fstore_t {
 export struct Radvisory_t {
     export offset: int64,
     export count: int32,
-    _pad0: [byte; 4],
+    _: [byte; 4],
 }
 
 export struct Fbootstraptransfer_t {
@@ -136,7 +136,7 @@ export struct Fbootstraptransfer_t {
 
 export struct Log2phys_t {
     export flags: uint32,
-    _pad0: [byte; 16],
+    _: [byte; 16],
 }
 
 export struct Fsid {
@@ -150,7 +150,7 @@ export struct Dirent {
     export namlen: uint16,
     export type: uint8,
     export name: [int8; 1024],
-    _pad0: [byte; 3],
+    _: [byte; 3],
 }
 
 export struct Attrlist {
@@ -241,7 +241,7 @@ export struct XVSockPCB {
     export xvp_last_pid: int32,
     export xvp_gencnt: uint64,
     export xv_socket: XSocket,
-    _pad0: [byte; 4],
+    _: [byte; 4],
 }
 
 export struct XSocket {
@@ -268,12 +268,12 @@ export struct XSocket {
 
 export struct XSocket64 {
     export xso_len: uint32,
-    _pad0: [byte; 8],
+    _: [byte; 8],
     export so_type: int16,
     export so_options: int16,
     export so_linger: int16,
     export so_state: int16,
-    _pad1: [byte; 8],
+    _: [byte; 8],
     export xso_protocol: int32,
     export xso_family: int32,
     export so_qlen: int16,
@@ -317,7 +317,7 @@ export struct SaEndpoints {
     export srcaddrlen: uint32,
     export dstaddr: &RawSockaddr,
     export dstaddrlen: uint32,
-    _pad0: [byte; 4],
+    _: [byte; 4],
 }
 
 export struct Xucred {
@@ -393,7 +393,7 @@ export struct TCPConnectionInfo {
     export state: uint8,
     export snd_wscale: uint8,
     export rcv_wscale: uint8,
-    _uint8: uint8,
+    _: uint8,
     export options: uint32,
     export flags: uint32,
     export rto: uint32,
@@ -603,7 +603,7 @@ export struct IfmaMsghdr {
     export addrs: int32,
     export flags: int32,
     export index: uint16,
-    _pad0: [byte; 2],
+    _: [byte; 2],
 }
 
 export struct IfmaMsghdr2 {
@@ -698,7 +698,7 @@ export struct BpfHdr {
     export caplen: uint32,
     export datalen: uint32,
     export hdrlen: uint16,
-    _pad0: [byte; 2],
+    _: [byte; 2],
 }
 
 export struct Termios {
@@ -799,7 +799,7 @@ export struct Eproc {
     export flag: int32,
     export login: [byte; 12],
     export spare: [int32; 4],
-    _pad0: [byte; 4],
+    _: [byte; 4],
 }
 
 export struct ExternProc {
@@ -871,7 +871,7 @@ export struct Pcred {
     export p_rgid: uint32,
     export p_svgid: uint32,
     export p_refcnt: int32,
-    _pad0: [byte; 4],
+    _: [byte; 4],
 }
 
 export struct Ucred {
@@ -887,8 +887,8 @@ export struct SysvIpcPerm {
     export cuid: uint32,
     export cgid: uint32,
     export mode: uint16,
-    _uint16: uint16,
-    _int32_1: int32,
+    _: uint16,
+    _: int32,
 }
 
 export struct SysvShmDesc {
@@ -897,7 +897,7 @@ export struct SysvShmDesc {
     export lpid: int32,
     export cpid: int32,
     export nattch: uint16,
-    _pad0: [byte; 34],
+    _: [byte; 34],
 }
 
 export const IPC_CREAT = 0x200

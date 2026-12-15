@@ -125,7 +125,7 @@ let tests: [struct { name: string, n: integer, f: (integer) -> boolean, i: integ
     name: "descending a",
     n: 7,
     f: function(i: integer) -> boolean {
-        return [99, 99, 59, 42, 7, 0, -1, -1][i] <= 7
+        return ([integer]) { 99, 99, 59, 42, 7, 0, -1, -1 }[i] <= 7
     },
     i: 4,
 }, struct { name: string, n: integer, f: (integer) -> boolean, i: integer } {
@@ -161,12 +161,12 @@ export function test_find(mutable t: &testing::T) {
     let str_repeats = ["ba", "ca", "da", "da", "da", "ka", "ma", "ma", "ta"]
     let str_same = ["xx", "xx", "xx"]
     let tests: [struct { data: [string], target: string, want_pos: integer, want_found: boolean }] = [struct { data: [string], target: string, want_pos: integer, want_found: boolean } {
-        data: [],
+        data: ([string])::with_length(0),
         target: "foo",
         want_pos: 0,
         want_found: false,
     }, struct { data: [string], target: string, want_pos: integer, want_found: boolean } {
-        data: [],
+        data: ([string])::with_length(0),
         target: "",
         want_pos: 0,
         want_found: false,
@@ -361,8 +361,9 @@ export function test_search_efficiency(mutable t: &testing::T) {
         while exp < 10 {
             let max = log2(n)
             {
-                let mutable x = 0
-                while x < n {
+                let mutable x_iter_0 = 0
+                while x_iter_0 < n {
+                    let mutable x = x_iter_0
                     let mutable count = 0
                     let i = search(n, function(i: integer) -> boolean {
                         count += 1
@@ -374,7 +375,7 @@ export function test_search_efficiency(mutable t: &testing::T) {
                     if count > max {
                         t.errorf("n = %d, x = %d: expected <= %d calls; got %d", n, x, max, count)
                     }
-                    x += step
+                    x_iter_0 += step
                 }
             }
             n *= 10
@@ -384,7 +385,7 @@ export function test_search_efficiency(mutable t: &testing::T) {
     }
 }
 
-let fdata = [-3.14, 0, 1, 2, 1000.7]
+let fdata = ([float]) { -3.14, 0, 1, 2, 1000.7 }
 
 let sdata = ["f", "foo", "foobar", "x"]
 
@@ -445,15 +446,16 @@ export function test_search_exhaustive(mutable t: &testing::T) {
         let mutable size = 0
         while size <= 100 {
             {
-                let mutable targ = 0
-                while targ <= size {
+                let mutable targ_iter_1 = 0
+                while targ_iter_1 <= size {
+                    let mutable targ = targ_iter_1
                     let i = search(size, function(i: integer) -> boolean {
                         return i >= targ
                     })
                     if i != targ {
                         t.errorf("Search(%d, %d) = %d", size, targ, i)
                     }
-                    targ += 1
+                    targ_iter_1 += 1
                 }
             }
             size += 1
@@ -467,8 +469,9 @@ export function test_find_exhaustive(mutable t: &testing::T) {
         let mutable size = 0
         while size <= 100 {
             {
-                let mutable x = 1
-                while x <= size * 2 + 1 {
+                let mutable x_iter_2 = 1
+                while x_iter_2 <= size * 2 + 1 {
+                    let mutable x = x_iter_2
                     let mutable want_found: boolean = false
                     let mutable want_pos: integer = 0
                     let cmp = function(i: integer) -> integer {
@@ -485,7 +488,7 @@ export function test_find_exhaustive(mutable t: &testing::T) {
                     if found != want_found or pos != want_pos {
                         t.errorf("Find(%d, %d): got (%v, %v), want (%v, %v)", size, x, pos, found, want_pos, want_found)
                     }
-                    x += 1
+                    x_iter_2 += 1
                 }
             }
             size += 1

@@ -11,7 +11,7 @@ import unsafe as _
 
 const CACHE_LINE_SIZE = 64
 
-//x:linkname init_options golang.org/x/sys/cpu.initOptions
+//x:linkname init_options vendor/golang.org/x/sys/cpu.initOptions
 function init_options() {
     options = [
         Option { name: "adx", feature: &x86.has_adx },
@@ -62,7 +62,7 @@ function init_options() {
     ]
 }
 
-//x:linkname arch_init golang.org/x/sys/cpu.archInit
+//x:linkname arch_init vendor/golang.org/x/sys/cpu.archInit
 function arch_init() {
     // eax bits
     const CPUID_AVXVNNI = 1 << 4
@@ -204,7 +204,7 @@ function arch_init() {
     }
 }
 
-//x:linkname is_set golang.org/x/sys/cpu.isSet
+//x:linkname is_set vendor/golang.org/x/sys/cpu.isSet
 function is_set(hwc: uint32, value: uint32) -> boolean {
     return hwc & value != 0
 }

@@ -133,8 +133,8 @@ export function test_log_opt(mutable t: &testing::T) {
                 if err != nil {
                     t.error("-json=0,file://log/opt should have succeeded")
                 }
-                let mutable logged: [byte] = nil
-                (logged, err) = os::read_file(filepath::join(dir, "log", "opt", "x", "copy.json"))
+                let (logged, _re_0_1) = os::read_file(filepath::join(dir, "log", "opt", "x", "copy.json"))
+                err = _re_0_1
                 if err != nil {
                     t.error("-json=0,file://log/opt missing expected log file")
                 }
@@ -154,8 +154,8 @@ export function test_log_opt(mutable t: &testing::T) {
         if err != nil {
             t.error("-json=0,file://log/opt should have succeeded")
         }
-        let mutable logged: [byte] = nil
-        (logged, err) = os::read_file(filepath::join(dir, "log", "opt", "x", "file.json"))
+        let (logged, _re_1_1) = os::read_file(filepath::join(dir, "log", "opt", "x", "file.json"))
+        err = _re_1_1
         if err != nil {
             t.error("-json=0,file://log/opt missing expected log file")
         }

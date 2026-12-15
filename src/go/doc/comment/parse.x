@@ -104,19 +104,19 @@ function (&Code).block() {
 // A Text is text-level content in a doc comment,
 // one of `Plain`, `Italic`, `&Link`, or `&DocLink`.
 export interface Text {
-    private function text()
+    private function text_inner()
 }
 
 // A Plain is a string rendered as plain text (not italicized).
 export type Plain = string
 
-function (Plain).text() {
+function (Plain).text_inner() {
 }
 
 // An Italic is a string rendered as italicized text.
 export type Italic = string
 
-function (Italic).text() {
+function (Italic).text_inner() {
 }
 
 // A Link is a link to a specific URL.
@@ -725,9 +725,8 @@ function (mutable d: &ParseDoc).doc_link(mutable text: string, before: string, a
         }
     }
     text = strings::trim_prefix(text, "*")
-    let mutable pkg: string = ""
-    let mutable name: string = ""
-    (pkg, name, ok) = split_doc_name(text)
+    let (mutable pkg, name, _re_0_2) = split_doc_name(text)
+    ok = _re_0_2
     let mutable recv: string = ""
     if ok {
         (pkg, recv, _) = split_doc_name(pkg)
@@ -899,7 +898,7 @@ function auto_url(s: string) -> (string, boolean) {
         i += 1
     }
     i = end
-    let mutable stk: [byte] = []
+    let mutable stk = ([byte])::with_length(0)
     end = i
     label 'path:
     while i < s.length() {

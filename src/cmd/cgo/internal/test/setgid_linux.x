@@ -30,7 +30,7 @@ function run_test_setgid() -> boolean {
     }
 }
 
-function test_setgid(mutable t: &testing::T) {
+function test_setgid_inner(mutable t: &testing::T) {
     if not run_test_setgid() {
         t.error("setgid hung")
     }

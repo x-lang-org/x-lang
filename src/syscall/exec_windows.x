@@ -129,8 +129,8 @@ function make_cmd_line(args: [string]) -> string {
     return b as string
 }
 
-//x:linkname env_sorted syscall.envSorted
-function env_sorted(mutable envv: [string]) -> [string] {
+//x:linkname env_sorted_inner syscall.envSorted
+function env_sorted_inner(mutable envv: [string]) -> [string] {
     if envv.length() < 2 {
         return envv
     }
@@ -173,7 +173,7 @@ function create_env_block(mutable envv: [string]) -> ([uint16], Error) {
     if envv.length() == 0 {
         return (utf16::encode("\x00\x00" as [character]), nil)
     }
-    envv = env_sorted(envv)
+    envv = env_sorted_inner(envv)
     let mutable length: integer = 0
     for s in envv {
         if bytealg::index_byte_string(s, 0) != -1 {
@@ -207,8 +207,8 @@ export function set_nonblock(fd: Handle, nonblocking: boolean) -> Error {
 // full_path retrieves the full path of the specified file.
 export function full_path(name: string) -> (string, Error) {
     let mutable err: Error = nil
-    let mutable p: &uint16 = nil
-    (p, err) = utf16_ptr_from_string(name)
+    let (p, _re_0_1) = utf16_ptr_from_string(name)
+    err = _re_0_1
     if err != nil {
         return ("", err)
     }
@@ -233,8 +233,8 @@ function is_slash(c: uint8) -> boolean {
 //x:linkname normalize_dir syscall.normalizeDir
 function normalize_dir(dir: string) -> (string, Error) {
     let mutable err: Error = nil
-    let mutable ndir: string = ""
-    (ndir, err) = full_path(dir)
+    let (ndir, _re_1_1) = full_path(dir)
+    err = _re_1_1
     if err != nil {
         return ("", err)
     }
@@ -341,8 +341,8 @@ export function start_process(mutable argv0: string, argv: [string], mutable att
             return (0, 0, err)
         }
     }
-    let mutable argv0p: &uint16 = nil
-    (argv0p, err) = utf16_ptr_from_string(argv0)
+    let (argv0p, _re_2_1) = utf16_ptr_from_string(argv0)
+    err = _re_2_1
     if err != nil {
         return (0, 0, err)
     }
@@ -381,8 +381,8 @@ export function start_process(mutable argv0: string, argv: [string], mutable att
             defer duplicate_handle(parent_process, fd[i], 0, nil, 0, false, DUPLICATE_CLOSE_SOURCE)
         }
     }
-    let mutable proc_attr_list: &ProcThreadAttributeListContainer = nil
-    (proc_attr_list, err) = new_proc_thread_attribute_list(2)
+    let (mutable proc_attr_list, _re_3_1) = new_proc_thread_attribute_list_inner(2)
+    err = _re_3_1
     if err != nil {
         return (0, 0, err)
     }
@@ -414,13 +414,13 @@ export function start_process(mutable argv0: string, argv: [string], mutable att
     fd = fd[..<j]
     let will_inherit_handles = fd.length() > 0 and not sys.no_inherit_handles
     if will_inherit_handles {
-        err = proc_attr_list.update(PROC_THREAD_ATTRIBUTE_HANDLE_LIST, (&fd[0]) as unsafe::Pointer, (fd.length() as uintptr) * unsafe::sizeof(fd[0]))
+        err = proc_attr_list.update(PROC_THREAD_ATTRIBUTE_HANDLE_LIST_inner, (&fd[0]) as unsafe::Pointer, (fd.length() as uintptr) * unsafe::sizeof(fd[0]))
         if err != nil {
             return (0, 0, err)
         }
     }
-    let mutable env_block: [uint16] = nil
-    (env_block, err) = create_env_block(attr.env)
+    let (mutable env_block, _re_4_1) = create_env_block(attr.env)
+    err = _re_4_1
     if err != nil {
         return (0, 0, err)
     }

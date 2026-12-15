@@ -26,7 +26,7 @@ function process_handle_count(mutable t: &testing::T) -> integer {
     return c as integer
 }
 
-function test8517(mutable t: &testing::T) {
+function test8517_inner(mutable t: &testing::T) {
     let c1 = process_handle_count(t)
     c::test_handle_leaks()
     let c2 = process_handle_count(t)

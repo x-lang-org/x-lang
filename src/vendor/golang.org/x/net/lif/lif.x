@@ -22,7 +22,7 @@ function (ep: &Endpoint).close() -> Error {
     return syscall::close(ep.s as integer)
 }
 
-//x:linkname new_endpoints golang.org/x/net/lif.newEndpoints
+//x:linkname new_endpoints vendor/golang.org/x/net/lif.newEndpoints
 function new_endpoints(af: integer) -> ([Endpoint], Error) {
     let mutable last_err: Error = nil
     let mutable eps: [Endpoint] = nil

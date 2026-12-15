@@ -66,8 +66,9 @@ export function benchmark_marshal_corpus_file(mutable b: &testing::B) {
         }
     }
     {
-        let mutable sz = 1
-        while sz <= buf.length() {
+        let mutable sz_iter_0 = 1
+        while sz_iter_0 <= buf.length() {
+            let mutable sz = sz_iter_0
             b.run(strconv::itoa(sz), function(mutable b: &testing::B) {
                 {
                     let mutable i = 0
@@ -78,7 +79,7 @@ export function benchmark_marshal_corpus_file(mutable b: &testing::B) {
                     }
                 }
             })
-            sz <<= 1
+            sz_iter_0 <<= 1
         }
     }
 }
@@ -96,8 +97,9 @@ export function benchmark_unmarshal_corpus_file(mutable b: &testing::B) {
         }
     }
     {
-        let mutable sz = 1
-        while sz <= buf.length() {
+        let mutable sz_iter_1 = 1
+        while sz_iter_1 <= buf.length() {
+            let mutable sz = sz_iter_1
             let data = marshal_corpus_file(buf[..<sz])
             b.run(strconv::itoa(sz), function(mutable b: &testing::B) {
                 {
@@ -109,7 +111,7 @@ export function benchmark_unmarshal_corpus_file(mutable b: &testing::B) {
                     }
                 }
             })
-            sz <<= 1
+            sz_iter_1 <<= 1
         }
     }
 }
@@ -211,7 +213,7 @@ export function fuzz_rune_round_trip(mutable f: &testing::F) {
 export function fuzz_string_round_trip(mutable f: &testing::F) {
     f.add("")
     f.add("\x00")
-    f.add([unicode::REPLACEMENT_CHAR] as string)
+    f.add(([character]) { unicode::REPLACEMENT_CHAR } as string)
     f.fuzz(function(mutable t: &testing::T, s1: string) {
         let b = marshal_corpus_file(s1)
         t.logf("marshaled %q:\n%s", s1, b)

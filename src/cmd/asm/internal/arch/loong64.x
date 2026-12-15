@@ -47,7 +47,7 @@ export function is_loong64_amo(op: obj::As) -> boolean {
     return loong64::is_atomic_inst(op)
 }
 
-let loong64_elem_ext_map = {
+let loong64_elem_ext_map: {string: int16} = {
     "B": loong64::ARNG_B,
     "H": loong64::ARNG_H,
     "W": loong64::ARNG_W,
@@ -58,14 +58,14 @@ let loong64_elem_ext_map = {
     "VU": loong64::ARNG_VU,
 }
 
-let loong64_lsx_arng_ext_map = {
+let loong64_lsx_arng_ext_map: {string: int16} = {
     "B16": loong64::ARNG_16_B,
     "H8": loong64::ARNG_8_H,
     "W4": loong64::ARNG_4_W,
     "V2": loong64::ARNG_2_V,
 }
 
-let loong64_lasx_arng_ext_map = {
+let loong64_lasx_arng_ext_map: {string: int16} = {
     "B32": loong64::ARNG_32_B,
     "H16": loong64::ARNG_16_H,
     "W8": loong64::ARNG_8_W,

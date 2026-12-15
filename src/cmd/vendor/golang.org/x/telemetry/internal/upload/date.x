@@ -43,8 +43,8 @@ function (mutable u: &Uploader).counter_date_span(fname: string) -> (time::Time,
     if err != nil {
         return (time::Time {}, time::Time {}, fmt::errorf("failed to parse TimeBegin: %v", err))
     }
-    let mutable time_end: string = ""
-    (time_end, ok) = parsed.meta["TimeEnd"]
+    let (time_end, _re_0_1) = parsed.meta["TimeEnd"]
+    ok = _re_0_1
     if not ok {
         return (time::Time {}, time::Time {}, fmt::errorf("missing counter metadata for TimeEnd"))
     }
@@ -77,8 +77,8 @@ function (mutable u: &Uploader).parse_count_file(fname: string) -> (&counter::Fi
     if err != nil {
         return (nil, fmt::errorf("parse ReadFile: %v for %s", err, fname))
     }
-    let mutable f: &counter::File = nil
-    (f, err) = counter::parse(fname, buf)
+    let (f, _re_1_1) = counter::parse(fname, buf)
+    err = _re_1_1
     if err != nil {
         return (nil, fmt::errorf("parse Parse: %v for %s", err, fname))
     }

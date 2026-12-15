@@ -74,7 +74,7 @@ export function j0(mutable x: float) -> float {
         return 1 + z * (-0.25 + r / s)
     }
     let u = 0.5 * x
-    return (1 + u) * (1 - u) + z * r / s
+    return (1 + u) * (1 - u) + z * (r / s)
 }
 
 //x:linkname y0 math.Y0

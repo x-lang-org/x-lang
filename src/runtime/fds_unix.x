@@ -19,7 +19,7 @@ function checkfds() {
     {
         let mutable i = 0
         while i < 3 {
-            let (ret, errno) = fcntl(i as int32, F_GETFD, 0)
+            let (ret, errno) = fcntl_inner(i as int32, F_GETFD, 0)
             if ret >= 0 {
                 i += 1
                 continue
@@ -29,7 +29,7 @@ function checkfds() {
                 throw("cannot open standard fds")
             }
             {
-                let ret = open(&dev_null[0], O_RDWR, 0)
+                let ret = open_inner(&dev_null[0], O_RDWR, 0)
                 if ret < 0 {
                     print("runtime: standard file descriptor ", i, " closed, unable to open /dev/null, errno=", errno, "\n")
                     throw("cannot open standard fds")

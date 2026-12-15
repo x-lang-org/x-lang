@@ -18,14 +18,14 @@ export function example() {
     let public_key = sk.public_key().bytes()
     fmt::printf("public key: %d bytes\n", public_key.length())
     let msg = "hello, world" as [byte]
-    let mutable sig: [byte] = nil
-    (sig, err) = sk.sign(nil, msg, &mldsa::Options { context: "example" })
+    let (sig, _re_0_1) = sk.sign(nil, msg, &mldsa::Options { context: "example" })
+    err = _re_0_1
     if err != nil {
         log::fatal(err)
     }
     fmt::printf("signature: %d bytes\n", sig.length())
-    let mutable pk: &mldsa::PublicKey = nil
-    (pk, err) = mldsa::new_public_key(mldsa::mldsa44(), public_key)
+    let (pk, _re_1_1) = mldsa::new_public_key(mldsa::mldsa44(), public_key)
+    err = _re_1_1
     if err != nil {
         log::fatal(err)
     }

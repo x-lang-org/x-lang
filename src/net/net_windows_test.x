@@ -24,13 +24,13 @@ function to_errno(err: Error) -> (syscall::Errno, boolean) {
     if not ok {
         return (0, false)
     }
-    let mutable syserr: &os::SyscallError = nil
-    (syserr, ok) = try_as<&os::SyscallError>(operr.err)
+    let (syserr, _re_0_1) = try_as<&os::SyscallError>(operr.err)
+    ok = _re_0_1
     if not ok {
         return (0, false)
     }
-    let mutable errno: syscall::Errno = 0
-    (errno, ok) = try_as<syscall::Errno>(syserr.err)
+    let (errno, _re_1_1) = try_as<syscall::Errno>(syserr.err)
+    ok = _re_1_1
     if not ok {
         return (0, false)
     }
@@ -52,8 +52,8 @@ export function test_accept_ignore_some_errors(mutable t: &testing::T) {
         }
         defer c.close()
         let b = ([byte])::with_length(100)
-        let mutable n: integer = 0
-        (n, err) = c.read(b)
+        let (n, _re_2_1) = c.read(b)
+        err = _re_2_1
         if err == nil or err == io::eof {
             return (b[..<n] as string, nil)
         }
@@ -70,8 +70,8 @@ export function test_accept_ignore_some_errors(mutable t: &testing::T) {
         }
         defer c.close()
         let b = data as [byte]
-        let mutable n: integer = 0
-        (n, err) = c.write(b)
+        let (n, _re_3_1) = c.write(b)
+        err = _re_3_1
         if err != nil {
             return err
         }
@@ -97,10 +97,10 @@ export function test_accept_ignore_some_errors(mutable t: &testing::T) {
         t.fatal(err)
     }
     defer ln.close()
-    let mutable cmd = exec::command(testenv::executable(t), "-test.run=^TestAcceptIgnoreSomeErrors$")
+    let mutable cmd = exec::command(testenv::executable(t), "-test.run=^test_accept_ignore_some_errors$")
     cmd.env = os::environ().appending("GOTEST_DIAL_ADDR=" + ln.addr().string())
-    let mutable stdout: io::ReadCloser = nil
-    (stdout, err) = cmd.stdout_pipe()
+    let (stdout, _re_4_1) = cmd.stdout_pipe()
+    err = _re_4_1
     if err != nil {
         t.fatalf("cmd.StdoutPipe failed: %v", err)
     }
@@ -138,8 +138,8 @@ export function test_accept_ignore_some_errors(mutable t: &testing::T) {
             t.fatalf("send failed: %v", err)
         }
     }()
-    let mutable s: string = ""
-    (s, err) = recv(ln, true)
+    let (mutable s, _re_5_1) = recv(ln, true)
+    err = _re_5_1
     if err != nil {
         t.fatalf("recv failed: %v", err)
     }
@@ -176,8 +176,8 @@ function run_cmd(args: [string]...) -> ([byte], Error) {
     f.close()
     defer os::remove(f.name())
     let cmd = fmt::sprintf("%s | Out-File \"%s\" -encoding UTF8", strings::join(args, " "), f.name())
-    let mutable out: [byte] = nil
-    (out, err) = exec::command("powershell", "-Command", cmd).combined_output()
+    let (mutable out, _re_6_1) = exec::command("powershell", "-Command", cmd).combined_output()
+    err = _re_6_1
     if err != nil {
         if out.length() != 0 {
             return (nil, fmt::errorf("%s failed: %v: %q", args[0], err, remove_utf8_bom(out) as string))
@@ -377,13 +377,13 @@ export function test_interface_addrs_with_netsh(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable out_ipv6: [byte] = nil
-    (out_ipv6, err) = run_cmd("netsh", "interface", "ipv6", "show", "address", "level=verbose")
+    let (out_ipv6, _re_7_1) = run_cmd("netsh", "interface", "ipv6", "show", "address", "level=verbose")
+    err = _re_7_1
     if err != nil {
         t.fatal(err)
     }
-    let mutable ift: [Interface] = nil
-    (ift, err) = interfaces()
+    let (ift, _re_8_1) = interfaces()
+    err = _re_8_1
     if err != nil {
         t.fatal(err)
     }
@@ -455,8 +455,8 @@ export function test_interface_hardware_addr_with_getmac(mutable t: &testing::T)
         }
         have[ifi.name] = ifi.hardware_addr.string()
     }
-    let mutable out: [byte] = nil
-    (out, err) = run_cmd("getmac", "/fo", "list", "/v")
+    let (out, _re_9_1) = run_cmd("getmac", "/fo", "list", "/v")
+    err = _re_9_1
     if err != nil {
         t.fatal(err)
     }

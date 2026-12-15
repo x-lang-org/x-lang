@@ -38,8 +38,8 @@ function (mutable st: &Stream).read_settings(f: (int64, int64) -> Error) -> Erro
         if err != nil {
             return err
         }
-        let mutable settings_value: int64 = 0
-        (settings_value, err) = st.read_varint()
+        let (settings_value, _re_0_1) = st.read_varint()
+        err = _re_0_1
         if err != nil {
             return err
         }

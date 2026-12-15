@@ -27,21 +27,21 @@ import unique
 // The zero Addr is not a valid IP address.
 // Addr{} is distinct from both 0.0.0.0 and ::.
 export struct Addr {
-    addr: Uint128,
-    z: unique::Handle<AddrDetail>,
+    addr: Uint128_inner,
+    z: unique::Handle<AddrDetail_inner>,
 }
 
-// AddrDetail represents the details of an Addr, like address family and IPv6 zone.
-struct AddrDetail {
+// AddrDetail_inner represents the details of an Addr, like address family and IPv6 zone.
+struct AddrDetail_inner {
     is_v6: boolean,
     zone_v6: string,
 }
 
-let mutable z0: unique::Handle<AddrDetail>
+let mutable z0_inner: unique::Handle<AddrDetail_inner>
 
-let z4 = unique::make(AddrDetail {})
+let z4_inner = unique::make(AddrDetail_inner {})
 
-let z6noz = unique::make(AddrDetail { is_v6: true })
+let z6noz_inner = unique::make(AddrDetail_inner { is_v6: true })
 
 // i_pv6_link_local_all_nodes returns the IPv6 link-local all nodes multicast
 // address ff02::1.
@@ -62,7 +62,7 @@ export function i_pv6_loopback() -> Addr {
 
 // i_pv6_unspecified returns the IPv6 unspecified address "::".
 export function i_pv6_unspecified() -> Addr {
-    return Addr { z: z6noz }
+    return Addr { z: z6noz_inner }
 }
 
 // i_pv4_unspecified returns the IPv4 unspecified address "0.0.0.0".
@@ -72,14 +72,14 @@ export function i_pv4_unspecified() -> Addr {
 
 // addr_from4 returns the address of the IPv4 address given by the bytes in addr.
 export function addr_from4(addr: [byte; 4]) -> Addr {
-    return Addr { addr: Uint128 { hi: 0, lo: 0xffff00000000 | ((addr[0] as uint64) << 24) | ((addr[1] as uint64) << 16) | ((addr[2] as uint64) << 8) | (addr[3] as uint64) }, z: z4 }
+    return Addr { addr: Uint128_inner { hi: 0, lo: 0xffff00000000 | ((addr[0] as uint64) << 24) | ((addr[1] as uint64) << 16) | ((addr[2] as uint64) << 8) | (addr[3] as uint64) }, z: z4_inner }
 }
 
 // addr_from16 returns the IPv6 address given by the bytes in addr.
 // An IPv4-mapped IPv6 address is left as an IPv6 address.
 // (Use `Addr.unmap` to convert them if needed.)
 export function addr_from16(addr: [byte; 16]) -> Addr {
-    return Addr { addr: Uint128 { hi: byteorder::be_uint64(addr[..<8]), lo: byteorder::be_uint64(addr[8..]) }, z: z6noz }
+    return Addr { addr: Uint128_inner { hi: byteorder::be_uint64(addr[..<8]), lo: byteorder::be_uint64(addr[8..]) }, z: z6noz_inner }
 }
 
 // parse_addr parses s as an IP address, returning the result. The string
@@ -326,18 +326,18 @@ function (mutable ip: Addr).v6u16(i: uint8) -> uint16 {
     return (*ip.addr.halves()[i / 4 % 2] >> ((3 - i % 4) * 16)) as uint16
 }
 
-// Addr.is_zero reports whether ip is the zero value of the IP type.
+// Addr.is_zero_inner reports whether ip is the zero value of the IP type.
 // The zero value is not a valid IP address of any type.
 // Note that "0.0.0.0" and "::" are not the zero value. Use IsUnspecified to
 // check for these values instead.
-function (ip: Addr).is_zero() -> boolean {
-    return ip.z == z0
+function (ip: Addr).is_zero_inner() -> boolean {
+    return ip.z == z0_inner
 }
 
 // Addr.is_valid reports whether the `Addr` is an initialized address (not the zero Addr).
 // Note that "0.0.0.0" and "::" are both valid values.
 export function (ip: Addr).is_valid() -> boolean {
-    return ip.z != z0
+    return ip.z != z0_inner
 }
 
 // Addr.bit_len returns the number of bits in the IP address:
@@ -346,10 +346,10 @@ export function (ip: Addr).is_valid() -> boolean {
 // and therefore have bit length 128.
 export function (ip: Addr).bit_len() -> integer {
     when ip.z is {
-        z0 => {
+        z0_inner => {
             return 0
         }
-        z4 => {
+        z4_inner => {
             return 32
         }
     }
@@ -358,7 +358,7 @@ export function (ip: Addr).bit_len() -> integer {
 
 // Addr.zone returns ip's IPv6 scoped addressing zone, if any.
 export function (ip: Addr).zone() -> string {
-    if ip.z == z0 {
+    if ip.z == z0_inner {
         return ""
     }
     return ip.z.value().zone_v6
@@ -415,7 +415,7 @@ export function (ip: Addr).less(ip2: Addr) -> boolean {
 // Addr.is4 reports whether ip is an IPv4 address.
 // It returns false for IPv4-mapped IPv6 addresses. See `Addr.unmap`.
 export function (ip: Addr).is4() -> boolean {
-    return ip.z == z4
+    return ip.z == z4_inner
 }
 
 // Addr.is4_in6 reports whether ip is an "IPv4-mapped IPv6 address"
@@ -428,7 +428,7 @@ export function (ip: Addr).is4_in6() -> boolean {
 // Addr.is6 reports whether ip is an IPv6 address, including IPv4-mapped
 // IPv6 addresses.
 export function (ip: Addr).is6() -> boolean {
-    return ip.z != z0 and ip.z != z4
+    return ip.z != z0_inner and ip.z != z4_inner
 }
 
 // Addr.unmap returns ip with any IPv4-mapped IPv6 address prefix removed.
@@ -436,7 +436,7 @@ export function (ip: Addr).is6() -> boolean {
 // returns the wrapped IPv4 address. Otherwise it returns ip unmodified.
 export function (mutable ip: Addr).unmap() -> Addr {
     if ip.is4_in6() {
-        ip.z = z4
+        ip.z = z4_inner
     }
     return ip
 }
@@ -449,10 +449,10 @@ export function (mutable ip: Addr).with_zone(zone: string) -> Addr {
         return ip
     }
     if zone == "" {
-        ip.z = z6noz
+        ip.z = z6noz_inner
         return ip
     }
-    ip.z = unique::make(AddrDetail { is_v6: true, zone_v6: zone })
+    ip.z = unique::make(AddrDetail_inner { is_v6: true, zone_v6: zone })
     return ip
 }
 
@@ -462,13 +462,13 @@ function (mutable ip: Addr).without_zone() -> Addr {
     if not ip.is6() {
         return ip
     }
-    ip.z = z6noz
+    ip.z = z6noz_inner
     return ip
 }
 
 // Addr.has_zone reports whether ip has an IPv6 zone.
 function (ip: Addr).has_zone() -> boolean {
-    return ip.z != z0 and ip.z != z4 and ip.z != z6noz
+    return ip.z != z0_inner and ip.z != z4_inner and ip.z != z6noz_inner
 }
 
 // Addr.is_link_local_unicast reports whether ip is a link-local unicast address.
@@ -544,7 +544,7 @@ export function (mutable ip: Addr).is_link_local_multicast() -> boolean {
 // It returns false for the zero `Addr`.
 // For reference, see RFC 1122, RFC 4291, and RFC 4632.
 export function (mutable ip: Addr).is_global_unicast() -> boolean {
-    if ip.z == z0 {
+    if ip.z == z0_inner {
         return false
     }
     if ip.is4_in6() {
@@ -593,10 +593,10 @@ export function (mutable ip: Addr).prefix(b: integer) -> (Prefix, Error) {
     }
     let mutable effective_bits = b
     when ip.z is {
-        z0 => {
+        z0_inner => {
             return (Prefix {}, nil)
         }
-        z4 => {
+        z4_inner => {
             if b > 32 {
                 return (Prefix {}, errors::new("prefix length " + strconv::itoa(b) + " too large for IPv4"))
             }
@@ -629,11 +629,11 @@ export function (ip: Addr).as16() -> [byte; 16] {
 // Note that 0.0.0.0 is not the zero Addr.
 export function (ip: Addr).as4() -> [byte; 4] {
     let a4: [byte; 4] = ([byte; 4])::zero()
-    if ip.z == z4 or ip.is4_in6() {
+    if ip.z == z4_inner or ip.is4_in6() {
         byteorder::be_put_uint32(a4[..], ip.addr.lo as uint32)
         return a4
     }
-    if ip.z == z0 {
+    if ip.z == z0_inner {
         panic("As4 called on IP zero value")
     }
     panic("As4 called on IPv6 address")
@@ -642,10 +642,10 @@ export function (ip: Addr).as4() -> [byte; 4] {
 // Addr.as_slice returns an IPv4 or IPv6 address in its respective 4-byte or 16-byte representation.
 export function (ip: Addr).as_slice() -> [byte] {
     when ip.z is {
-        z0 => {
+        z0_inner => {
             return nil
         }
-        z4 => {
+        z4_inner => {
             let ret: [byte; 4] = ([byte; 4])::zero()
             byteorder::be_put_uint32(ret[..], ip.addr.lo as uint32)
             return ret[..]
@@ -705,7 +705,7 @@ export function (ip: Addr).string() -> string {
     }
     let mutable b: [byte] = nil
     when {
-        ip.z == z4 => {
+        ip.z == z4_inner => {
             const MAX = "255.255.255.255".length()
             b = ([byte])::with_capacity(MAX)
             b = ip.append_to4(b)
@@ -735,10 +735,10 @@ export function (ip: Addr).string() -> string {
 // to b and returns the extended buffer.
 export function (ip: Addr).append_to(b: [byte]) -> [byte] {
     when ip.z is {
-        z0 => {
+        z0_inner => {
             return b
         }
-        z4 => {
+        z4_inner => {
             return ip.append_to4(b)
         }
         _ => {
@@ -798,7 +798,7 @@ function (ip: Addr).append_to4(mutable ret: [byte]) -> [byte] {
 function (ip: Addr).append_to4_in6(mutable ret: [byte]) -> [byte] {
     ret = ret.extend("::ffff:")
     ret = ip.unmap().append_to4(ret)
-    if ip.z != z6noz {
+    if ip.z != z6noz_inner {
         ret = ret.appending('%')
         ret = ret.extend(ip.zone())
     }
@@ -845,7 +845,7 @@ function (ip: Addr).append_to6(mutable ret: [byte]) -> [byte] {
             i += 1
         }
     }
-    if ip.z != z6noz {
+    if ip.z != z6noz_inner {
         ret = ret.appending('%')
         ret = ret.extend(ip.zone())
     }
@@ -857,7 +857,7 @@ function (ip: Addr).append_to6(mutable ret: [byte]) -> [byte] {
 // "2001:0db8:0000:0000:0000:0000:0000:0001".
 export function (ip: Addr).string_expanded() -> string {
     when ip.z is {
-        z0 | z4 => {
+        z0_inner | z4_inner => {
             return ip.string()
         }
     }
@@ -873,7 +873,7 @@ export function (ip: Addr).string_expanded() -> string {
             i += 1
         }
     }
-    if ip.z != z6noz {
+    if ip.z != z6noz_inner {
         ret = ret.appending('%')
         ret = ret.extend(ip.zone())
     }
@@ -890,11 +890,11 @@ export function (ip: Addr).append_text(b: [byte]) -> ([byte], Error) {
 // The encoding is the same as returned by `Addr.string`, with one exception:
 // If ip is the zero `Addr`, the encoding is the empty string.
 export function (ip: Addr).marshal_text() -> ([byte], Error) {
-    let mutable buf: [byte] = []
+    let mutable buf = ([byte])::with_length(0)
     when ip.z is {
-        z0 => {
+        z0_inner => {
         }
-        z4 => {
+        z4_inner => {
             const MAX_CAP = "255.255.255.255".length()
             buf = ([byte])::with_capacity(MAX_CAP)
         }
@@ -928,9 +928,9 @@ export function (mutable ip: &Addr).unmarshal_text(text: [byte]) -> Error {
 // Addr.append_binary implements the [encoding.BinaryAppender] interface.
 export function (ip: Addr).append_binary(mutable b: [byte]) -> ([byte], Error) {
     when ip.z is {
-        z0 => {
+        z0_inner => {
         }
-        z4 => {
+        z4_inner => {
             b = byteorder::be_append_uint32(b, ip.addr.lo as uint32)
         }
         _ => {
@@ -944,10 +944,10 @@ export function (ip: Addr).append_binary(mutable b: [byte]) -> ([byte], Error) {
 
 function (ip: Addr).marshal_binary_size() -> integer {
     when ip.z is {
-        z0 => {
+        z0_inner => {
             return 0
         }
-        z4 => {
+        z4_inner => {
             return 4
         }
         _ => {
@@ -1050,8 +1050,8 @@ export function parse_addr_port(s: string) -> (AddrPort, Error) {
     if err != nil {
         return (ipp, err)
     }
-    let mutable port16: uint64 = 0
-    (port16, err) = strconv::parse_uint(port, 10, 16)
+    let (port16, _re_0_1) = strconv::parse_uint(port, 10, 16)
+    err = _re_0_1
     if err != nil {
         return (ipp, errors::new("invalid port " + strconv::quote(port) + " parsing " + strconv::quote(s)))
     }
@@ -1100,10 +1100,10 @@ export function (p: AddrPort).compare(p2: AddrPort) -> integer {
 export function (p: AddrPort).string() -> string {
     let mutable b: [byte] = nil
     when p.ip.z is {
-        z0 => {
+        z0_inner => {
             return "invalid AddrPort"
         }
-        z4 => {
+        z4_inner => {
             const MAX = "255.255.255.255:65535".length()
             b = ([byte])::with_capacity(MAX)
             b = p.ip.append_to4(b)
@@ -1133,10 +1133,10 @@ export function (p: AddrPort).string() -> string {
 // to b and returns the extended buffer.
 export function (p: AddrPort).append_to(mutable b: [byte]) -> [byte] {
     when p.ip.z is {
-        z0 => {
+        z0_inner => {
             return b
         }
-        z4 => {
+        z4_inner => {
             b = p.ip.append_to4(b)
         }
         _ => {
@@ -1164,11 +1164,11 @@ export function (p: AddrPort).append_text(b: [byte]) -> ([byte], Error) {
 // The encoding is the same as returned by `AddrPort.string`, with one exception:
 // If p.Addr() is the zero `Addr`, the encoding is the empty string.
 export function (p: AddrPort).marshal_text() -> ([byte], Error) {
-    let mutable buf: [byte] = []
+    let mutable buf = ([byte])::with_length(0)
     when p.ip.z is {
-        z0 => {
+        z0_inner => {
         }
-        z4 => {
+        z4_inner => {
             const MAX_CAP = "255.255.255.255:65535".length()
             buf = ([byte])::with_capacity(MAX_CAP)
         }
@@ -1197,8 +1197,8 @@ export function (mutable p: &AddrPort).unmarshal_text(text: [byte]) -> Error {
 // It returns `Addr.append_binary` with an additional two bytes appended
 // containing the port in little-endian.
 export function (p: AddrPort).append_binary(mutable b: [byte]) -> ([byte], Error) {
-    let mutable err: Error = nil
-    (b, err) = p.addr().append_binary(b)
+    let (_re_1_0, err) = p.addr().append_binary(b)
+    b = _re_1_0
     if err != nil {
         return (nil, err)
     }
@@ -1243,7 +1243,7 @@ export struct Prefix {
 // will return an invalid value -1.
 export function prefix_from(ip: Addr, bits: integer) -> Prefix {
     let mutable bits_plus_one: uint8 = 0
-    if not ip.is_zero() and bits >= 0 and bits <= ip.bit_len() {
+    if not ip.is_zero_inner() and bits >= 0 and bits <= ip.bit_len() {
         bits_plus_one = (bits as uint8) + 1
     }
     return Prefix { ip: ip.without_zone(), bits_plus_one: bits_plus_one }
@@ -1267,7 +1267,7 @@ export function (p: Prefix).is_valid() -> boolean {
     return p.bits_plus_one > 0
 }
 
-function (p: Prefix).is_zero() -> boolean {
+function (p: Prefix).is_zero_inner() -> boolean {
     return p == Prefix {}
 }
 
@@ -1321,15 +1321,15 @@ export function parse_prefix(s: string) -> (Prefix, Error) {
     if err != nil {
         return (Prefix {}, ParsePrefixError { in: s, msg: err.error() })
     }
-    if ip.is6() and ip.z != z6noz {
+    if ip.is6() and ip.z != z6noz_inner {
         return (Prefix {}, ParsePrefixError { in: s, msg: "IPv6 zones cannot be present in a prefix" })
     }
     let bits_str = s[i + 1..]
     if bits_str.length() > 1 and (bits_str[0] < '1' or bits_str[0] > '9') {
         return (Prefix {}, ParsePrefixError { in: s, msg: "bad bits after slash: " + strconv::quote(bits_str) })
     }
-    let mutable bits: integer = 0
-    (bits, err) = strconv::atoi(bits_str)
+    let (bits, _re_2_1) = strconv::atoi(bits_str)
+    err = _re_2_1
     if err != nil {
         return (Prefix {}, ParsePrefixError { in: s, msg: "bad bits after slash: " + strconv::quote(bits_str) })
     }
@@ -1432,13 +1432,13 @@ export function (mutable p: Prefix).overlaps(mutable o: Prefix) -> boolean {
 // as generated by `Prefix.marshal_text`,
 // to b and returns the extended buffer.
 export function (p: Prefix).append_to(mutable b: [byte]) -> [byte] {
-    if p.is_zero() {
+    if p.is_zero_inner() {
         return b
     }
     if not p.is_valid() {
         return b.extend("invalid Prefix")
     }
-    if p.ip.z == z4 {
+    if p.ip.z == z4_inner {
         b = p.ip.append_to4(b)
     } else {
         if p.ip.is4_in6() {
@@ -1463,11 +1463,11 @@ export function (p: Prefix).append_text(b: [byte]) -> ([byte], Error) {
 // The encoding is the same as returned by `Prefix.string`, with one exception:
 // If p is the zero `Prefix`, the encoding is the empty string.
 export function (p: Prefix).marshal_text() -> ([byte], Error) {
-    let mutable buf: [byte] = []
+    let mutable buf = ([byte])::with_length(0)
     when p.ip.z is {
-        z0 => {
+        z0_inner => {
         }
-        z4 => {
+        z4_inner => {
             const MAX_CAP = "255.255.255.255/32".length()
             buf = ([byte])::with_capacity(MAX_CAP)
         }
@@ -1496,8 +1496,8 @@ export function (mutable p: &Prefix).unmarshal_text(text: [byte]) -> Error {
 // It returns `Addr.append_binary` with an additional byte appended
 // containing the prefix bits.
 export function (p: Prefix).append_binary(mutable b: [byte]) -> ([byte], Error) {
-    let mutable err: Error = nil
-    (b, err) = p.addr().without_zone().append_binary(b)
+    let (_re_3_0, err) = p.addr().without_zone().append_binary(b)
+    b = _re_3_0
     if err != nil {
         return (nil, err)
     }
@@ -1533,7 +1533,7 @@ export function (p: Prefix).string() -> string {
     }
     let mutable b: [byte] = nil
     when {
-        p.ip.z == z4 => {
+        p.ip.z == z4_inner => {
             const MAX_CAP = "255.255.255.255/32".length()
             b = ([byte])::with_capacity(MAX_CAP)
             b = p.ip.append_to4(b)

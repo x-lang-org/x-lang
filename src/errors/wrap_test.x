@@ -40,7 +40,7 @@ export function test_is(mutable t: &testing::T) {
         struct { err: Error, target: Error, match: boolean } { err: &ErrorUncomparable {}, target: &ErrorUncomparable {}, match: false },
         struct { err: Error, target: Error, match: boolean } { err: ErrorUncomparable {}, target: err1, match: false },
         struct { err: Error, target: Error, match: boolean } { err: &ErrorUncomparable {}, target: err1, match: false },
-        struct { err: Error, target: Error, match: boolean } { err: nil as MultiErr, target: err1, match: false },
+        struct { err: Error, target: Error, match: boolean } { err: MultiErr::with_length(0), target: err1, match: false },
         struct { err: Error, target: Error, match: boolean } { err: MultiErr { err1, err3 }, target: err1, match: true },
         struct { err: Error, target: Error, match: boolean } { err: MultiErr { err3, err1 }, target: err1, match: true },
         struct { err: Error, target: Error, match: boolean } { err: MultiErr { err1, err3 }, target: errors::new("x"), match: false },
@@ -145,7 +145,7 @@ export function test_as(mutable t: &testing::T) {
         match: true,
         want: err_f,
     }, struct { err: Error, target: any, match: boolean, want: any } {
-        err: nil as MultiErr,
+        err: MultiErr::with_length(0),
         target: &err_t,
         match: false,
         want: nil,
@@ -239,7 +239,7 @@ export function test_as_type(t: &testing::T) {
     test_as_type_inner(t, errors::new("err"), nil as Timeout, false)
     test_as_type_inner(t, err_f, assert_as<Timeout>(err_f), true)
     test_as_type_inner(t, Wrapped { msg: "path error", err: err_f }, assert_as<Timeout>(err_f), true)
-    test_as_type_inner(t, nil as MultiErr, err_t, false)
+    test_as_type_inner(t, MultiErr::with_length(0), err_t, false)
     test_as_type_inner(t, MultiErr { errors::new("a"), ErrorT { s: "T" } }, ErrorT { s: "T" }, true)
     test_as_type_inner(t, MultiErr { ErrorT { s: "T" }, errors::new("a") }, ErrorT { s: "T" }, true)
     test_as_type_inner(t, MultiErr { ErrorT { s: "a" }, ErrorT { s: "b" } }, ErrorT { s: "a" }, true)
@@ -263,7 +263,7 @@ function test_as_type_inner<E: CompError>(mutable t: &testing::T, err: Error, wa
 
 export function benchmark_is(mutable b: &testing::B) {
     let err1 = errors::new("1")
-    let err2: MultiErr = [MultiErr { MultiErr { err1, ErrorT { s: "a" } }, ErrorT { s: "b" } }]
+    let err2 = MultiErr { MultiErr { MultiErr { err1, ErrorT { s: "a" } }, ErrorT { s: "b" } } }
     {
         let mutable i = 0
         while i < b.n {
@@ -276,7 +276,7 @@ export function benchmark_is(mutable b: &testing::B) {
 }
 
 export function benchmark_as(mutable b: &testing::B) {
-    let err: MultiErr = [MultiErr { MultiErr { errors::new("a"), ErrorT { s: "a" } }, ErrorT { s: "b" } }]
+    let err = MultiErr { MultiErr { MultiErr { errors::new("a"), ErrorT { s: "a" } }, ErrorT { s: "b" } } }
     {
         let mutable i = 0
         while i < b.n {
@@ -290,7 +290,7 @@ export function benchmark_as(mutable b: &testing::B) {
 }
 
 export function benchmark_as_type(mutable b: &testing::B) {
-    let err: MultiErr = [MultiErr { MultiErr { errors::new("a"), ErrorT { s: "a" } }, ErrorT { s: "b" } }]
+    let err = MultiErr { MultiErr { MultiErr { errors::new("a"), ErrorT { s: "a" } }, ErrorT { s: "b" } } }
     for _ in 0..<b.n {
         {
             let (_, ok) = errors::as_type<ErrorT>(err)

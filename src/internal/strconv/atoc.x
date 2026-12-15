@@ -30,7 +30,7 @@ export function parse_complex(mutable s: string, bit_size: integer) -> (complex6
         s = s[1..<s.length() - 1]
     }
     let mutable pending: Error = nil
-    let (re, mutable n, mutable err) = parse_float_prefix(s, size)
+    let (re, mutable n, mutable err) = parse_float_prefix_inner(s, size)
     if err != nil {
         if err != ERR_RANGE {
             return (0, err)
@@ -61,8 +61,9 @@ export function parse_complex(mutable s: string, bit_size: integer) -> (complex6
             return (0, ERR_SYNTAX)
         }
     }
-    let mutable im: float = 0.0
-    (im, n, err) = parse_float_prefix(s, size)
+    let (im, _re_0_1, _re_1_2) = parse_float_prefix_inner(s, size)
+    n = _re_0_1
+    err = _re_1_2
     if err != nil {
         if err != ERR_RANGE {
             return (0, err)

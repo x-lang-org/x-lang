@@ -60,7 +60,7 @@ function (pq: &PriorityQueue).update(mutable item: &Item, value: string, priorit
 // This example creates a PriorityQueue with some items, adds and manipulates an item,
 // and then removes the items in priority order.
 export function example_priority_queue() {
-    let items = { "banana": 3, "apple": 2, "pear": 4 }
+    let items: {string: integer} = { "banana": 3, "apple": 2, "pear": 4 }
     let mutable pq = PriorityQueue::with_length(items.length())
     let mutable i = 0
     for (value, priority) in items {

@@ -26,7 +26,7 @@ function capidxbit(right: uint64) -> integer {
     return ((right >> 57) & 0x1f) as integer
 }
 
-//x:linkname right_to_index golang.org/x/sys/unix.rightToIndex
+//x:linkname right_to_index cmd/vendor/golang.org/x/sys/unix.rightToIndex
 function right_to_index(right: uint64) -> (integer, Error) {
     let idx = capidxbit(right)
     if idx < 0 or idx >= bit2idx.length() {
@@ -47,7 +47,7 @@ function caparsize(rights: &CapRights) -> integer {
     return capver(rights) + 2
 }
 
-//x:linkname cap_rights_set golang.org/x/sys/unix.CapRightsSet
+//x:linkname cap_rights_set cmd/vendor/golang.org/x/sys/unix.CapRightsSet
 // cap_rights_set sets the permissions in setrights in rights.
 export function cap_rights_set(mutable rights: &CapRights, setrights: [uint64]) -> Error {
     if capver(rights) != CAP_RIGHTS_VERSION_00 {
@@ -79,7 +79,7 @@ export function cap_rights_set(mutable rights: &CapRights, setrights: [uint64]) 
     return nil
 }
 
-//x:linkname cap_rights_clear golang.org/x/sys/unix.CapRightsClear
+//x:linkname cap_rights_clear cmd/vendor/golang.org/x/sys/unix.CapRightsClear
 // cap_rights_clear clears the permissions in clearrights from rights.
 export function cap_rights_clear(mutable rights: &CapRights, clearrights: [uint64]) -> Error {
     if capver(rights) != CAP_RIGHTS_VERSION_00 {
@@ -111,7 +111,7 @@ export function cap_rights_clear(mutable rights: &CapRights, clearrights: [uint6
     return nil
 }
 
-//x:linkname cap_rights_is_set golang.org/x/sys/unix.CapRightsIsSet
+//x:linkname cap_rights_is_set cmd/vendor/golang.org/x/sys/unix.CapRightsIsSet
 // cap_rights_is_set checks whether all the permissions in setrights are present in rights.
 export function cap_rights_is_set(rights: &CapRights, setrights: [uint64]) -> (boolean, Error) {
     if capver(rights) != CAP_RIGHTS_VERSION_00 {
@@ -146,7 +146,7 @@ function capright(idx: uint64, bit: uint64) -> uint64 {
     return (1 << (57 + idx)) | bit
 }
 
-//x:linkname cap_rights_init golang.org/x/sys/unix.CapRightsInit
+//x:linkname cap_rights_init cmd/vendor/golang.org/x/sys/unix.CapRightsInit
 // cap_rights_init returns a pointer to an initialised CapRights structure filled with rights.
 // See man cap_rights_init(3) and rights(4).
 export function cap_rights_init(rights: [uint64]) -> (&CapRights, Error) {
@@ -160,7 +160,7 @@ export function cap_rights_init(rights: [uint64]) -> (&CapRights, Error) {
     return (&r, nil)
 }
 
-//x:linkname cap_rights_limit golang.org/x/sys/unix.CapRightsLimit
+//x:linkname cap_rights_limit cmd/vendor/golang.org/x/sys/unix.CapRightsLimit
 // cap_rights_limit reduces the operations permitted on fd to at most those contained in rights.
 // The capability rights on fd can never be increased by CapRightsLimit.
 // See man cap_rights_limit(2) and rights(4).
@@ -168,7 +168,7 @@ export function cap_rights_limit(fd: uintptr, rights: &CapRights) -> Error {
     return cap_rights_limit_inner(fd as integer, rights)
 }
 
-//x:linkname cap_rights_get golang.org/x/sys/unix.CapRightsGet
+//x:linkname cap_rights_get cmd/vendor/golang.org/x/sys/unix.CapRightsGet
 // cap_rights_get returns a CapRights structure containing the operations permitted on fd.
 // See man cap_rights_get(3) and rights(4).
 export function cap_rights_get(fd: uintptr) -> (&CapRights, Error) {

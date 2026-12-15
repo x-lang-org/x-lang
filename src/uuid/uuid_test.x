@@ -12,7 +12,7 @@ import time
 import uuid
 
 export function test_new(mutable t: &testing::T) {
-    for test in [struct { name: string, newf: () -> uuid::UUID, version: byte, variant: byte } {
+    for test in (([struct { name: string, newf: () -> uuid::UUID, version: byte, variant: byte }]) { struct { name: string, newf: () -> uuid::UUID, version: byte, variant: byte } {
         name: "New",
         newf: uuid::new,
         version: 4,
@@ -27,7 +27,7 @@ export function test_new(mutable t: &testing::T) {
         newf: uuid::new_v7,
         version: 7,
         variant: 0b10,
-    }] {
+    } }) {
         let u = test.newf()
         {
             let got = version(u)
@@ -132,15 +132,7 @@ export function test_unmarshal_text(mutable t: &testing::T) {
 
 export function test_parse_success(mutable t: &testing::T) {
     let u1 = uuid::UUID { 0xf8, 0x1d, 0x4f, 0xae, 0x7d, 0xec, 0x11, 0xd0, 0xa7, 0x65, 0x00, 0xa0, 0xc9, 0x1e, 0x6b, 0xf6 }
-    for test in [
-        struct { s: string, u: uuid::UUID } { s: "00000000-0000-0000-0000-000000000000", u: uuid::nil_val() },
-        struct { s: string, u: uuid::UUID } { s: "ffffffff-ffff-ffff-ffff-ffffffffffff", u: uuid::max() },
-        struct { s: string, u: uuid::UUID } { s: "f81d4fae-7dec-11d0-a765-00a0c91e6bf6", u: u1 },
-        struct { s: string, u: uuid::UUID } { s: "F81D4FAE-7DEC-11D0-A765-00A0C91E6BF6", u: u1 },
-        struct { s: string, u: uuid::UUID } { s: "f81d4fae7dec11d0a76500a0c91e6bf6", u: u1 },
-        struct { s: string, u: uuid::UUID } { s: "{f81d4fae-7dec-11d0-a765-00a0c91e6bf6}", u: u1 },
-        struct { s: string, u: uuid::UUID } { s: "urn:uuid:f81d4fae-7dec-11d0-a765-00a0c91e6bf6", u: u1 }
-    ] {
+    for test in (([struct { s: string, u: uuid::UUID }]) { struct { s: string, u: uuid::UUID } { s: "00000000-0000-0000-0000-000000000000", u: uuid::nil_val() }, struct { s: string, u: uuid::UUID } { s: "ffffffff-ffff-ffff-ffff-ffffffffffff", u: uuid::max() }, struct { s: string, u: uuid::UUID } { s: "f81d4fae-7dec-11d0-a765-00a0c91e6bf6", u: u1 }, struct { s: string, u: uuid::UUID } { s: "F81D4FAE-7DEC-11D0-A765-00A0C91E6BF6", u: u1 }, struct { s: string, u: uuid::UUID } { s: "f81d4fae7dec11d0a76500a0c91e6bf6", u: u1 }, struct { s: string, u: uuid::UUID } { s: "{f81d4fae-7dec-11d0-a765-00a0c91e6bf6}", u: u1 }, struct { s: string, u: uuid::UUID } { s: "urn:uuid:f81d4fae-7dec-11d0-a765-00a0c91e6bf6", u: u1 } }) {
         let (u, err) = uuid::parse(test.s)
         if err != nil {
             t.errorf("Parse(%q) = _, %v; want success", test.s, err)
@@ -151,17 +143,7 @@ export function test_parse_success(mutable t: &testing::T) {
 }
 
 export function test_parse_errors(mutable t: &testing::T) {
-    for test in [
-        "", "0000000000000-0000-0000-000000000000", "00000000-000000000-0000-000000000000",
-        "00000000-0000-000000000-000000000000", "00000000-0000-0000-00000000000000000",
-        "00000000-0000-0000-0000-00000000000", "x0000000-0000-0000-0000-000000000000",
-        "00000000-x000-0000-0000-000000000000", "00000000-0000-x000-0000-000000000000",
-        "00000000-0000-0000-x000-000000000000", "00000000-0000-0000-0000-x00000000000",
-        "{x0000000-0000-0000-0000-000000000000}", "urn:uuid:x000000-0000-0000-0000-000000000000",
-        "x0000000000000000000000000000000", "0000-0000-0000-0000-0000-0000-0000-0000",
-        "{00000000000000000000000000000000}", "{urn:uuid:00000000-0000-0000-0000-000000000000}",
-        "urn:uuid:00000000000000000000000000000000"
-    ] {
+    for test in (([string]) { "", "0000000000000-0000-0000-000000000000", "00000000-000000000-0000-000000000000", "00000000-0000-000000000-000000000000", "00000000-0000-0000-00000000000000000", "00000000-0000-0000-0000-00000000000", "x0000000-0000-0000-0000-000000000000", "00000000-x000-0000-0000-000000000000", "00000000-0000-x000-0000-000000000000", "00000000-0000-0000-x000-000000000000", "00000000-0000-0000-0000-x00000000000", "{x0000000-0000-0000-0000-000000000000}", "urn:uuid:x000000-0000-0000-0000-000000000000", "x0000000000000000000000000000000", "0000-0000-0000-0000-0000-0000-0000-0000", "{00000000000000000000000000000000}", "{urn:uuid:00000000-0000-0000-0000-000000000000}", "urn:uuid:00000000000000000000000000000000" }) {
         let (got, err) = uuid::parse(test)
         if err == nil {
             t.errorf("Parse(%q) = %v, nil; want error", test, got)

@@ -7,6 +7,6 @@ module strconv_test
 
 import strconv as .
 
-let base_error = base_error
+let base_error_local = base_error
 
-let bit_size_error = bit_size_error
+let bit_size_error_local = bit_size_error

@@ -15,15 +15,15 @@ export function example_marshal_indent() {
         export state: string,
     }
     struct Person {
-        export xml_name: xml::Name,
-        export id: integer,
-        export first_name: string,
-        export last_name: string,
-        export age: integer,
-        export height: float32,
+        export xml_name: xml::Name `xml:"person"`,
+        export id: integer `xml:"id,attr"`,
+        export first_name: string `xml:"name>first"`,
+        export last_name: string `xml:"name>last"`,
+        export age: integer `xml:"age"`,
+        export height: float32 `xml:"height,omitempty"`,
         export married: boolean,
         export address: Address,
-        export comment: string,
+        export comment: string `xml:",comment"`,
     }
     let mutable v = &Person { id: 13, first_name: "John", last_name: "Doe", age: 42 }
     v.comment = " Need more details. "
@@ -41,15 +41,15 @@ export function example_encoder() {
         export state: string,
     }
     struct Person {
-        export xml_name: xml::Name,
-        export id: integer,
-        export first_name: string,
-        export last_name: string,
-        export age: integer,
-        export height: float32,
+        export xml_name: xml::Name `xml:"person"`,
+        export id: integer `xml:"id,attr"`,
+        export first_name: string `xml:"name>first"`,
+        export last_name: string `xml:"name>last"`,
+        export age: integer `xml:"age"`,
+        export height: float32 `xml:"height,omitempty"`,
         export married: boolean,
         export address: Address,
-        export comment: string,
+        export comment: string `xml:",comment"`,
     }
     let mutable v = &Person { id: 13, first_name: "John", last_name: "Doe", age: 42 }
     v.comment = " Need more details. "
@@ -70,7 +70,7 @@ export function example_encoder() {
 // considering the element path provided in its tag.
 export function example_unmarshal() {
     struct Email {
-        export where: string,
+        export where: string `xml:"where,attr"`,
         export addr: string,
     }
     struct Address {
@@ -78,11 +78,11 @@ export function example_unmarshal() {
         export state: string,
     }
     struct Result {
-        export xml_name: xml::Name,
-        export name: string,
+        export xml_name: xml::Name `xml:"Person"`,
+        export name: string `xml:"FullName"`,
         export phone: string,
         export email: [Email],
-        export groups: [string],
+        export groups: [string] `xml:"Group>Value"`,
         export address: Address,
     }
     let mutable v = Result { name: "none", phone: "none" }

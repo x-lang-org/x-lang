@@ -53,8 +53,8 @@ function restore_inner(fd: integer, mutable state: &State) -> Error {
 
 function get_size_inner(fd: integer) -> (integer, integer, Error) {
     let mutable err: Error = nil
-    let mutable ws: &unix::Winsize = nil
-    (ws, err) = unix::ioctl_get_winsize(fd, unix::TIOCGWINSZ)
+    let (ws, _re_0_1) = unix::ioctl_get_winsize(fd, unix::TIOCGWINSZ)
+    err = _re_0_1
     if err != nil {
         return (0, 0, err)
     }

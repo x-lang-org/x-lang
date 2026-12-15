@@ -306,7 +306,7 @@ function expand_key_256a() {
     func_val("_expand_key_256a<>")
     attributes(nosplit)
     alloc_local(0)
-    instruction(&ir::Instruction { opcode: "JMP", operands: [label_ref("_expand_key_128<>(SB)")] })
+    instruction(&ir::Instruction { opcode: "JMP", operands: ([Op]) { label_ref("_expand_key_128<>(SB)") } })
 }
 
 function expand_key_256b() {

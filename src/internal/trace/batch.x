@@ -70,23 +70,23 @@ function read_batch(r: interface { io::Reader; io::ByteReader }) -> (Batch, uint
         }
         exp = e as tracev2::Experiment
     }
-    let mutable gen: uint64 = 0
-    (gen, err) = binary::read_uvarint(r)
+    let (gen, _re_0_1) = binary::read_uvarint(r)
+    err = _re_0_1
     if err != nil {
         return (Batch {}, gen, fmt::errorf("error reading batch gen: %w", err))
     }
-    let mutable m: uint64 = 0
-    (m, err) = binary::read_uvarint(r)
+    let (m, _re_1_1) = binary::read_uvarint(r)
+    err = _re_1_1
     if err != nil {
         return (Batch {}, gen, fmt::errorf("error reading batch M ID: %w", err))
     }
-    let mutable ts: uint64 = 0
-    (ts, err) = binary::read_uvarint(r)
+    let (ts, _re_2_1) = binary::read_uvarint(r)
+    err = _re_2_1
     if err != nil {
         return (Batch {}, gen, fmt::errorf("error reading batch timestamp: %w", err))
     }
-    let mutable size: uint64 = 0
-    (size, err) = binary::read_uvarint(r)
+    let (size, _re_3_1) = binary::read_uvarint(r)
+    err = _re_3_1
     if err != nil {
         return (Batch {}, gen, fmt::errorf("error reading batch size: %w", err))
     }
@@ -95,8 +95,8 @@ function read_batch(r: interface { io::Reader; io::ByteReader }) -> (Batch, uint
     }
     let mutable data = bytes::Buffer {}
     data.grow(size as integer)
-    let mutable n: int64 = 0
-    (n, err) = io::copy_n(&data, r, size as int64)
+    let (n, _re_4_1) = io::copy_n(&data, r, size as int64)
+    err = _re_4_1
     if n != size as int64 {
         return (Batch {}, gen, fmt::errorf("failed to read full batch: read %d but wanted %d", n, size))
     }

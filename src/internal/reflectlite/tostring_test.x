@@ -11,16 +11,13 @@ module reflectlite_test
 import internal.reflectlite as .
 import reflect
 import strconv
-import unsafe as _
 
-//x:linkname value_to_string internal/reflectlite.valueToString
 // value_to_string returns a textual representation of the reflection value val.
 // For debugging only.
 function value_to_string(v: Value) -> string {
     return value_to_string_impl(reflect::value_of(to_interface(v)))
 }
 
-//x:linkname value_to_string_impl internal/reflectlite.valueToStringImpl
 function value_to_string_impl(val: reflect::Value) -> string {
     let mutable str: string = ""
     if not val.is_valid() {

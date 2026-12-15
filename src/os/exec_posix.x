@@ -68,7 +68,7 @@ function (mutable p: &Process).with_handle_inner(f: (uintptr) -> unit) -> Error 
     }
     let (handle, status) = p.handle_transient_acquire()
     when status is {
-        STATUS_DONE => {
+        STATUS_DONE_inner => {
             return err_process_done
         }
         STATUS_RELEASED => {

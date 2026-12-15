@@ -55,7 +55,7 @@ export struct Data {
     export table4: [uint32],
 }
 
-let funcs = { "dup": dup, "relabel": relabel, "rotate": rotate, "idx": idx, "seq": seq }
+let funcs: template::FuncMap = { "dup": dup, "relabel": relabel, "rotate": rotate, "idx": idx, "seq": seq }
 
 function dup(count: integer, x: [integer]) -> [integer] {
     let mutable out: [integer] = nil

@@ -159,7 +159,7 @@ export struct ResourceID {
 }
 
 // make_resource_id creates a general resource ID from a specific resource's ID.
-export function make_resource_id<T>(id: T) -> ResourceID {
+export function make_resource_id<T: GoID | ProcID | ThreadID>(id: T) -> ResourceID {
     let mutable rd = ResourceID {}
     let a: any = id
     when a is {

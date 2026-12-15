@@ -64,7 +64,7 @@ function apply_rewrite(mutable f: &Func, rb: BlockRewriter, rv: ValueRewriter, d
                 fmt::printf("%s: start block\n", f.pass.name)
                 b0 = &Block {}
                 *b0 = *b
-                b0.succs = (nil as [Edge]).extend(b.succs)
+                b0.succs = ([Edge])::with_length(0).extend(b.succs)
             }
             for (i, c) in b.control_values() {
                 while c.op == OP_COPY {
@@ -86,7 +86,7 @@ function apply_rewrite(mutable f: &Func, rb: BlockRewriter, rv: ValueRewriter, d
                 if debug > 1 {
                     v0 = &Value {}
                     *v0 = *v
-                    v0.args = (nil as [&Value]).extend(v.args)
+                    v0.args = ([&Value])::with_length(0).extend(v.args)
                 }
                 if v.uses == 0 and v.removeable() {
                     if v.op != OP_INVALID and deadcode == REMOVE_DEAD_VALUES {
@@ -990,10 +990,10 @@ function disjoint(mutable p1: &Value, n1: int64, mutable p2: &Value, n2: int64) 
     if disjoint_types(p1.type, p2.type) {
         return true
     }
-    let mutable off1: int64 = 0
-    (p1, off1) = base_and_offset(p1)
-    let mutable off2: int64 = 0
-    (p2, off2) = base_and_offset(p2)
+    let (_re_0_0, off1) = base_and_offset(p1)
+    p1 = _re_0_0
+    let (_re_1_0, off2) = base_and_offset(p2)
+    p2 = _re_1_0
     if is_same_ptr(p1, p2) {
         return not overlap(off1, n1, off2, n2)
     }
@@ -2007,7 +2007,7 @@ function merge_ppc64_sldi_srw(sld: int64, srw: int64) -> int64 {
 // c  = (OR a z)
 // Which makes it trivial to rewrite b using a lowering rule.
 function convert_ppc64_op_to_op_cc(mutable op: &Value) -> &Value {
-    let cc_op_map = {
+    let cc_op_map: {Op: Op} = {
         OP_PPC64_ADD: OP_PPC64_ADDCC,
         OP_PPC64_AD_DCONST: OP_PPC64_ADDC_CCONST,
         OP_PPC64_AND: OP_PPC64_ANDCC,

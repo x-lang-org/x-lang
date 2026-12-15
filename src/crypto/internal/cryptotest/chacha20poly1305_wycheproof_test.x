@@ -12,7 +12,7 @@ import testing
 import "golang.org/x/crypto/chacha20poly1305"
 
 export function test_cha_cha20_poly1305_wycheproof(mutable t: &testing::T) {
-    for tc in [struct { file: string, new_cipher: ([byte]) -> (cipher::AEAD, Error) } { file: "chacha20_poly1305_test.json", new_cipher: chacha20poly1305::new }, struct { file: string, new_cipher: ([byte]) -> (cipher::AEAD, Error) } { file: "xchacha20_poly1305_test.json", new_cipher: chacha20poly1305::new_x }] {
+    for tc in (([struct { file: string, new_cipher: ([byte]) -> (cipher::AEAD, Error) }]) { struct { file: string, new_cipher: ([byte]) -> (cipher::AEAD, Error) } { file: "chacha20_poly1305_test.json", new_cipher: chacha20poly1305::new }, struct { file: string, new_cipher: ([byte]) -> (cipher::AEAD, Error) } { file: "xchacha20_poly1305_test.json", new_cipher: chacha20poly1305::new_x } }) {
         let mutable testdata = wycheproof::AeadTestSchemaV1Json {}
         wycheproof::load_vector_file(t, tc.file, &testdata)
         for tg in testdata.test_groups {
@@ -39,8 +39,8 @@ export function test_cha_cha20_poly1305_wycheproof(mutable t: &testing::T) {
                         return
                     }
                     let gen_ct = aead.seal(nil, iv, msg, aad)
-                    let mutable gen_msg: [byte] = nil
-                    (gen_msg, err) = aead.open(nil, iv, gen_ct, aad)
+                    let (gen_msg, _re_0_1) = aead.open(nil, iv, gen_ct, aad)
+                    err = _re_0_1
                     if err != nil {
                         t.errorf("failed to decrypt generated ciphertext: %s", err)
                     }
@@ -48,8 +48,8 @@ export function test_cha_cha20_poly1305_wycheproof(mutable t: &testing::T) {
                         t.errorf("unexpected roundtripped plaintext: got %x, want %x", gen_msg, msg)
                     }
                     let ct_with_tag = ct.extend(tag)
-                    let mutable msg2: [byte] = nil
-                    (msg2, err) = aead.open(nil, iv, ct_with_tag, aad)
+                    let (msg2, _re_1_1) = aead.open(nil, iv, ct_with_tag, aad)
+                    err = _re_1_1
                     let want_pass = wycheproof::should_pass(t, tv.result, tv.flags, nil)
                     if not want_pass and err == nil {
                         t.error("decryption succeeded when it should've failed")

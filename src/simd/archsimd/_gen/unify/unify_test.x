@@ -109,8 +109,8 @@ function test_unify_inner(mutable t: &testing::T, path: string) {
                     if err != nil {
                         t.fatalf("Encoding Value back to yaml failed: %s", err)
                     }
-                    let mutable want: any = any::zero()
-                    (want, err) = yaml.marshal(clean(want_node))
+                    let (want, _re_0_1) = yaml.marshal(clean(want_node))
+                    err = _re_0_1
                     if err != nil {
                         t.fatalf("Encoding Want back to yaml failed: %s", err)
                     }

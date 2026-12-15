@@ -53,7 +53,7 @@ function makeslicecopy(mutable et: &Type, tolen: integer, fromlen: integer, from
     if not et.pointers() {
         to = mallocgc(tomem, nil, false)
         if copymem < tomem {
-            memclr_no_heap_pointers(add(to, copymem), tomem - copymem)
+            memclr_no_heap_pointers_inner(add(to, copymem), tomem - copymem)
         }
     } else {
         to = mallocgc(tomem, et, true)
@@ -61,7 +61,7 @@ function makeslicecopy(mutable et: &Type, tolen: integer, fromlen: integer, from
             bulk_barrier_pre_write_src_only(to as uintptr, from as uintptr, copymem, et)
         }
     }
-    if RACEENABLED {
+    if RACEENABLED_inner {
         let callerpc = sys::get_caller_pc()
         let pc = abi::func_pcabi_internal(makeslicecopy)
         racereadrangepc(from, copymem, callerpc, pc)
@@ -72,7 +72,7 @@ function makeslicecopy(mutable et: &Type, tolen: integer, fromlen: integer, from
     if ASANENABLED {
         asanread(from, copymem)
     }
-    memmove(to, from, copymem)
+    memmove_inner(to, from, copymem)
     return to
 }
 
@@ -143,7 +143,7 @@ function makeslice64(et: &Type, len64: int64, cap64: int64) -> unsafe::Pointer {
 //x:linkname growslice runtime.growslice
 function growslice(old_ptr: unsafe::Pointer, new_len: integer, old_cap: integer, num: integer, mutable et: &Type) -> Slice {
     let old_len = new_len - num
-    if RACEENABLED {
+    if RACEENABLED_inner {
         let callerpc = sys::get_caller_pc()
         racereadrangepc(old_ptr, (old_len * (et.size_ as integer)) as uintptr, callerpc, abi::func_pcabi_internal(growslice))
     }
@@ -209,14 +209,14 @@ function growslice(old_ptr: unsafe::Pointer, new_len: integer, old_cap: integer,
     let mutable p: unsafe::Pointer = nil
     if not et.pointers() {
         p = mallocgc(capmem, nil, false)
-        memclr_no_heap_pointers(add(p, newlenmem), capmem - newlenmem)
+        memclr_no_heap_pointers_inner(add(p, newlenmem), capmem - newlenmem)
     } else {
         p = mallocgc(capmem, et, true)
         if lenmem > 0 and write_barrier.enabled {
             bulk_barrier_pre_write_src_only(p as uintptr, old_ptr as uintptr, lenmem - et.size_ + et.ptr_bytes, et)
         }
     }
-    memmove(p, old_ptr, lenmem)
+    memmove_inner(p, old_ptr, lenmem)
     return Slice { array: p, len: new_len, cap: newcap }
 }
 
@@ -236,10 +236,10 @@ function growslice_no_alias(old_ptr: unsafe::Pointer, new_len: integer, old_cap:
     let s = growslice(old_ptr, new_len, old_cap, num, et)
     if goexperiment::RUNTIME_FREEGC and old_ptr != nil and old_ptr != s.array {
         {
-            let gp = getg()
+            let gp = getg_inner()
             if old_ptr as uintptr < gp.stack.lo or gp.stack.hi <= old_ptr as uintptr {
                 let noscan = not et.pointers()
-                freegc(old_ptr, (old_cap as uintptr) * et.size_, noscan)
+                freegc_inner(old_ptr, (old_cap as uintptr) * et.size_, noscan)
             }
         }
     }
@@ -282,7 +282,7 @@ function reflect_growslice(mutable et: &Type, old: Slice, mutable num: integer) 
     if not et.pointers() {
         let oldcapmem = (old.cap as uintptr) * et.size_
         let newlenmem = (new.len as uintptr) * et.size_
-        memclr_no_heap_pointers(add(new.array, oldcapmem), newlenmem - oldcapmem)
+        memclr_no_heap_pointers_inner(add(new.array, oldcapmem), newlenmem - oldcapmem)
     }
     new.len = old.len
     return new
@@ -306,7 +306,7 @@ function slicecopy(to_ptr: unsafe::Pointer, to_len: integer, from_ptr: unsafe::P
         return n
     }
     let size = (n as uintptr) * width
-    if RACEENABLED {
+    if RACEENABLED_inner {
         let callerpc = sys::get_caller_pc()
         let pc = abi::func_pcabi_internal(slicecopy)
         racereadrangepc(from_ptr, size, callerpc, pc)
@@ -323,7 +323,7 @@ function slicecopy(to_ptr: unsafe::Pointer, to_len: integer, from_ptr: unsafe::P
     if size == 1 {
         *(to_ptr as &byte) = *(from_ptr as &byte)
     } else {
-        memmove(to_ptr, from_ptr, size)
+        memmove_inner(to_ptr, from_ptr, size)
     }
     return n
 }
@@ -350,7 +350,7 @@ function move_slice(et: &Type, mutable old: unsafe::Pointer, len: integer, cap: 
     let capmem = (cap as uintptr) * et.size_
     let new = mallocgc(capmem, et, true)
     bulk_barrier_pre_write_src_only(new as uintptr, old as uintptr, capmem, et)
-    memmove(new, old, capmem)
+    memmove_inner(new, old, capmem)
     return (new, len, cap)
 }
 
@@ -366,7 +366,7 @@ function move_slice_no_scan(elem_size: uintptr, mutable old: unsafe::Pointer, le
     }
     let capmem = (cap as uintptr) * elem_size
     let new = mallocgc(capmem, nil, false)
-    memmove(new, old, capmem)
+    memmove_inner(new, old, capmem)
     return (new, len, cap)
 }
 
@@ -386,7 +386,7 @@ function move_slice_no_cap(et: &Type, mutable old: unsafe::Pointer, len: integer
     let cap = capmem / et.size_
     let new = mallocgc(cap * et.size_, et, true)
     bulk_barrier_pre_write_src_only(new as uintptr, old as uintptr, lenmem, et)
-    memmove(new, old, lenmem)
+    memmove_inner(new, old, lenmem)
     return (new, len, cap as integer)
 }
 
@@ -402,9 +402,9 @@ function move_slice_no_cap_no_scan(elem_size: uintptr, mutable old: unsafe::Poin
     let lenmem = (len as uintptr) * elem_size
     let capmem = roundupsize(lenmem, true)
     let new = mallocgc(capmem, nil, false)
-    memmove(new, old, lenmem)
+    memmove_inner(new, old, lenmem)
     if capmem > lenmem {
-        memclr_no_heap_pointers(add(new, lenmem), capmem - lenmem)
+        memclr_no_heap_pointers_inner(add(new, lenmem), capmem - lenmem)
     }
     return (new, len, (capmem / elem_size) as integer)
 }
@@ -418,11 +418,11 @@ function growslice_buf(old_ptr: unsafe::Pointer, new_len: integer, old_cap: inte
     }
     let old_len = new_len - num
     if old_ptr != buf_ptr and old_len != 0 {
-        memmove(buf_ptr, old_ptr, (old_len as uintptr) * et.size_)
+        memmove_inner(buf_ptr, old_ptr, (old_len as uintptr) * et.size_)
     }
     let new_cap = (roundupsize((new_len as uintptr) * et.size_, not et.pointers()) / et.size_) as integer
     if new_len < new_cap {
-        memclr_no_heap_pointers(add(buf_ptr, (new_len as uintptr) * et.size_), ((new_cap - new_len) as uintptr) * et.size_)
+        memclr_no_heap_pointers_inner(add(buf_ptr, (new_len as uintptr) * et.size_), ((new_cap - new_len) as uintptr) * et.size_)
     }
     return Slice { array: buf_ptr, len: new_len, cap: new_cap }
 }
@@ -434,7 +434,7 @@ function growslice_buf_no_alias(old_ptr: unsafe::Pointer, new_len: integer, old_
     let s = growslice_buf(old_ptr, new_len, old_cap, num, et, buf_ptr, buf_len)
     if goexperiment::RUNTIME_FREEGC and old_ptr != buf_ptr and old_ptr != nil and old_ptr != s.array {
         let noscan = not et.pointers()
-        freegc(old_ptr, (old_cap as uintptr) * et.size_, noscan)
+        freegc_inner(old_ptr, (old_cap as uintptr) * et.size_, noscan)
     }
     return s
 }

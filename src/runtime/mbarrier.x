@@ -39,7 +39,7 @@ function typedmemmove(mutable typ: &abi::Type, dst: unsafe::Pointer, src: unsafe
     if write_barrier.enabled and typ.pointers() {
         bulk_barrier_pre_write(dst as uintptr, src as uintptr, typ.ptr_bytes, typ)
     }
-    memmove(dst, src, typ.size_)
+    memmove_inner(dst, src, typ.size_)
     if goexperiment::CGO_CHECK2 {
         cgo_check_memmove2(typ, dst, src, 0, typ.size_)
     }
@@ -77,7 +77,7 @@ function wb_move(typ: &Type, dst: unsafe::Pointer, src: unsafe::Pointer) {
 // See go.dev/issue/67401.
 //x:linkname reflect_typedmemmove reflect.typedmemmove
 function reflect_typedmemmove(typ: &Type, dst: unsafe::Pointer, src: unsafe::Pointer) {
-    if RACEENABLED {
+    if RACEENABLED_inner {
         race_write_object_pc(typ, dst, sys::get_caller_pc(), abi::func_pcabi_internal(reflect_typedmemmove))
         race_read_object_pc(typ, src, sys::get_caller_pc(), abi::func_pcabi_internal(reflect_typedmemmove))
     }
@@ -114,7 +114,7 @@ function reflectcallmove(mutable typ: &Type, dst: unsafe::Pointer, src: unsafe::
     if write_barrier.enabled and typ != nil and typ.pointers() and size >= goarch::PTR_SIZE {
         bulk_barrier_pre_write(dst as uintptr, src as uintptr, size, nil)
     }
-    memmove(dst, src, size)
+    memmove_inner(dst, src, size)
     for i in 0..<regs.ints.length() {
         if regs.return_is_ptr.get(i) {
             regs.ptrs[i] = regs.ints[i] as unsafe::Pointer
@@ -138,7 +138,7 @@ function typedslicecopy(typ: &Type, dst_ptr: unsafe::Pointer, dst_len: integer, 
     if n == 0 {
         return 0
     }
-    if RACEENABLED {
+    if RACEENABLED_inner {
         let callerpc = sys::get_caller_pc()
         let pc = abi::func_pcabi_internal(slicecopy)
         racewriterangepc(dst_ptr, (n as uintptr) * typ.size_, callerpc, pc)
@@ -163,7 +163,7 @@ function typedslicecopy(typ: &Type, dst_ptr: unsafe::Pointer, dst_len: integer, 
         let pwsize = size - typ.size_ + typ.ptr_bytes
         bulk_barrier_pre_write(dst_ptr as uintptr, src_ptr as uintptr, pwsize, typ)
     }
-    memmove(dst_ptr, src_ptr, size)
+    memmove_inner(dst_ptr, src_ptr, size)
     return n
 }
 
@@ -197,7 +197,7 @@ function typedmemclr(mutable typ: &Type, ptr: unsafe::Pointer) {
     if write_barrier.enabled and typ.pointers() {
         bulk_barrier_pre_write(ptr as uintptr, 0, typ.ptr_bytes, typ)
     }
-    memclr_no_heap_pointers(ptr, typ.size_)
+    memclr_no_heap_pointers_inner(ptr, typ.size_)
 }
 
 // reflect_typedmemclr is meant for package reflect,
@@ -221,7 +221,7 @@ function reflect_typedmemclrpartial(mutable typ: &Type, ptr: unsafe::Pointer, of
     if write_barrier.enabled and typ.pointers() {
         bulk_barrier_pre_write(ptr as uintptr, 0, size, nil)
     }
-    memclr_no_heap_pointers(ptr, size)
+    memclr_no_heap_pointers_inner(ptr, size)
 }
 
 //x:linkname reflect_typedarrayclear reflect.typedarrayclear
@@ -230,7 +230,7 @@ function reflect_typedarrayclear(mutable typ: &Type, ptr: unsafe::Pointer, len: 
     if write_barrier.enabled and typ.pointers() {
         bulk_barrier_pre_write(ptr as uintptr, 0, size, typ)
     }
-    memclr_no_heap_pointers(ptr, size)
+    memclr_no_heap_pointers_inner(ptr, size)
 }
 
 // memclr_has_pointers clears n bytes of typed memory starting at ptr.
@@ -247,5 +247,5 @@ function reflect_typedarrayclear(mutable typ: &Type, ptr: unsafe::Pointer, len: 
 //x:nosplit
 function memclr_has_pointers(ptr: unsafe::Pointer, n: uintptr) {
     bulk_barrier_pre_write(ptr as uintptr, 0, n, nil)
-    memclr_no_heap_pointers(ptr, n)
+    memclr_no_heap_pointers_inner(ptr, n)
 }

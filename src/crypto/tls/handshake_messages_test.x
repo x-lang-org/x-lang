@@ -553,7 +553,7 @@ export function test_reject_empty_sct_list(mutable t: &testing::T) {
     }
     let mutable server_hello_empty_sct: [byte] = nil
     server_hello_empty_sct = server_hello_empty_sct.extend(server_hello_bytes[..<i - 6])
-    server_hello_empty_sct = server_hello_empty_sct.extend([0, 2, 0, 0])
+    server_hello_empty_sct = server_hello_empty_sct.extend(([byte]) { 0, 2, 0, 0 })
     server_hello_empty_sct = server_hello_empty_sct.extend(server_hello_bytes[i + 4..])
     server_hello_empty_sct[1] = ((server_hello_empty_sct.length() - 4) >> 16) as byte
     server_hello_empty_sct[2] = ((server_hello_empty_sct.length() - 4) >> 8) as byte
@@ -584,8 +584,8 @@ export function test_reject_duplicate_extensions(mutable t: &testing::T) {
     if client_hello_copy.unmarshal(client_hello_bytes) {
         t.error("Unmarshaled ClientHello with duplicate extensions")
     }
-    let mutable server_hello_bytes: [byte] = nil
-    (server_hello_bytes, err) = hex::decode_string("02000030030300000000000000000000000000000000000000000000000000000000000000000000000000080005000000050000")
+    let (server_hello_bytes, _re_0_1) = hex::decode_string("02000030030300000000000000000000000000000000000000000000000000000000000000000000000000080005000000050000")
+    err = _re_0_1
     if err != nil {
         t.fatalf("failed to decode test ServerHello: %s", err)
     }
@@ -597,7 +597,7 @@ export function test_reject_duplicate_extensions(mutable t: &testing::T) {
 
 export function test_ech_remove_outer_psk(mutable t: &testing::T) {
     let r = rand::new(rand::new_source(0))
-    for tc in [struct { name: string, ech_inner: boolean, ech_ext: [byte], expect_removed: boolean } { name: "echInner true", ech_inner: true, expect_removed: false }, struct { name: string, ech_inner: boolean, ech_ext: [byte], expect_removed: boolean } { name: "echInner true, no ech ext", ech_inner: true, expect_removed: false }, struct { name: string, ech_inner: boolean, ech_ext: [byte], expect_removed: boolean } {
+    for tc in (([struct { name: string, ech_inner: boolean, ech_ext: [byte], expect_removed: boolean }]) { struct { name: string, ech_inner: boolean, ech_ext: [byte], expect_removed: boolean } { name: "echInner true", ech_inner: true, expect_removed: false }, struct { name: string, ech_inner: boolean, ech_ext: [byte], expect_removed: boolean } { name: "echInner true, no ech ext", ech_inner: true, expect_removed: false }, struct { name: string, ech_inner: boolean, ech_ext: [byte], expect_removed: boolean } {
         name: "echInner true, ech ext present",
         ech_inner: true,
         ech_ext: [254],
@@ -617,7 +617,7 @@ export function test_ech_remove_outer_psk(mutable t: &testing::T) {
         ech_inner: false,
         ech_ext: [INNER_ECH_EXT as byte],
         expect_removed: false,
-    }] {
+    } }) {
         t.run(tc.name, function(mutable t: &testing::T) {
             let mutable ch = assert_as<&ClientHelloMsg>((&ClientHelloMsg {}).generate(r, 0).interface())
             ch.psk_binders = ["test" as [byte]]

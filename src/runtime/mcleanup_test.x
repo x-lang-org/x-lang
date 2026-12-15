@@ -12,7 +12,6 @@ import testing
 import time
 import unsafe
 
-//x:linkname test_cleanup runtime.TestCleanup
 export function test_cleanup(mutable t: &testing::T) {
     let ch = Channel<boolean>::new(1)
     let done = Channel<boolean>::new(1)
@@ -42,7 +41,6 @@ export function test_cleanup(mutable t: &testing::T) {
     ch.receive()
 }
 
-//x:linkname test_cleanup_multiple runtime.TestCleanupMultiple
 export function test_cleanup_multiple(mutable t: &testing::T) {
     let ch = Channel<boolean>::new(3)
     let done = Channel<boolean>::new(1)
@@ -76,7 +74,6 @@ export function test_cleanup_multiple(mutable t: &testing::T) {
     ch.receive()
 }
 
-//x:linkname test_cleanup_zero_sized_struct runtime.TestCleanupZeroSizedStruct
 export function test_cleanup_zero_sized_struct(t: &testing::T) {
     struct Z {}
     let z = &Z {}
@@ -84,7 +81,6 @@ export function test_cleanup_zero_sized_struct(t: &testing::T) {
     }, "foo")
 }
 
-//x:linkname test_cleanup_after_finalizer runtime.TestCleanupAfterFinalizer
 export function test_cleanup_after_finalizer(mutable t: &testing::T) {
     let ch = Channel<integer>::new(2)
     let done = Channel<boolean>::new(1)
@@ -127,7 +123,6 @@ export function test_cleanup_after_finalizer(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cleanup_interior_pointer runtime.TestCleanupInteriorPointer
 export function test_cleanup_interior_pointer(mutable t: &testing::T) {
     let ch = Channel<boolean>::new(3)
     let done = Channel<boolean>::new(1)
@@ -166,7 +161,6 @@ export function test_cleanup_interior_pointer(mutable t: &testing::T) {
     ch.receive()
 }
 
-//x:linkname test_cleanup_stop runtime.TestCleanupStop
 export function test_cleanup_stop(mutable t: &testing::T) {
     let done = Channel<boolean>::new(1)
     concurrently { function() {
@@ -191,7 +185,6 @@ export function test_cleanup_stop(mutable t: &testing::T) {
     runtime::gc()
 }
 
-//x:linkname test_cleanup_stop_multiple runtime.TestCleanupStopMultiple
 export function test_cleanup_stop_multiple(mutable t: &testing::T) {
     let done = Channel<boolean>::new(1)
     concurrently { function() {
@@ -218,7 +211,6 @@ export function test_cleanup_stop_multiple(mutable t: &testing::T) {
     runtime::gc()
 }
 
-//x:linkname test_cleanup_stopinterleaved_multiple runtime.TestCleanupStopinterleavedMultiple
 export function test_cleanup_stopinterleaved_multiple(mutable t: &testing::T) {
     let ch = Channel<boolean>::new(3)
     let done = Channel<boolean>::new(1)
@@ -253,7 +245,6 @@ export function test_cleanup_stopinterleaved_multiple(mutable t: &testing::T) {
     ch.receive()
 }
 
-//x:linkname test_cleanup_stop_after_cleanup_runs runtime.TestCleanupStopAfterCleanupRuns
 export function test_cleanup_stop_after_cleanup_runs(t: &testing::T) {
     let ch = Channel<boolean>::new(1)
     let done = Channel<boolean>::new(1)
@@ -282,7 +273,6 @@ export function test_cleanup_stop_after_cleanup_runs(t: &testing::T) {
     stop()
 }
 
-//x:linkname test_cleanup_pointer_equals_arg runtime.TestCleanupPointerEqualsArg
 export function test_cleanup_pointer_equals_arg(mutable t: &testing::T) {
     defer function() {
         let want = "runtime.AddCleanup: ptr is equal to arg, cleanup will never run"
@@ -311,7 +301,6 @@ export function test_cleanup_pointer_equals_arg(mutable t: &testing::T) {
     runtime::gc()
 }
 
-//x:linkname test_cleanup_lost runtime.TestCleanupLost
 // Checks to make sure cleanups aren't lost when there are a lot of them.
 export function test_cleanup_lost(mutable t: &testing::T) {
     struct T {
@@ -354,7 +343,6 @@ export function test_cleanup_lost(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cleanup_unreachable_pointer runtime.TestCleanupUnreachablePointer
 export function test_cleanup_unreachable_pointer(mutable t: &testing::T) {
     defer function() {
         if recover() == nil {
@@ -371,7 +359,6 @@ export function test_cleanup_unreachable_pointer(mutable t: &testing::T) {
     }, &v.f)
 }
 
-//x:linkname test_cleanup_unreachable_closure runtime.TestCleanupUnreachableClosure
 export function test_cleanup_unreachable_closure(mutable t: &testing::T) {
     defer function() {
         if recover() == nil {
@@ -389,7 +376,6 @@ export function test_cleanup_unreachable_closure(mutable t: &testing::T) {
     }, 0)
 }
 
-//x:linkname benchmark_add_cleanup_and_stop runtime.BenchmarkAddCleanupAndStop
 // benchmark_add_cleanup_and_stop benchmarks adding and removing a cleanup
 // from the same allocation.
 // At face value, this benchmark is unrealistic, since no program would

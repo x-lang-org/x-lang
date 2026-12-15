@@ -183,8 +183,8 @@ function readnum(path: string) -> (uint, Error) {
         return (0, e)
     }
     defer close(fd)
-    let mutable n: integer = 0
-    (n, e) = pread(fd, b[..], 0)
+    let (n, _re_0_1) = pread(fd, b[..], 0)
+    e = _re_0_1
     if e != nil {
         return (0, e)
     }
@@ -263,8 +263,8 @@ extern function seek_inner(placeholder: uintptr, fd: integer, offset: int64, whe
 export function seek(fd: integer, offset: int64, whence: integer) -> (int64, Error) {
     let mutable newoffset: int64 = 0
     let mutable err: Error = nil
-    let mutable e: string = ""
-    (newoffset, e) = seek_inner(0, fd, offset, whence)
+    let (_re_1_0, e) = seek_inner(0, fd, offset, whence)
+    newoffset = _re_1_0
     if newoffset == -1 {
         err = new_error(e)
     }
@@ -283,8 +283,8 @@ export function mkdir(path: string, mode: uint32) -> Error {
     if err == nil {
         return eexist
     }
-    let mutable fd: integer = 0
-    (fd, err) = create(path, O_RDONLY, DMDIR | mode)
+    let (fd, _re_2_1) = create(path, O_RDONLY, DMDIR | mode)
+    err = _re_2_1
     if fd != -1 {
         close(fd)
     }
@@ -317,8 +317,8 @@ export function await_val(mutable w: &Waitmsg) -> Error {
     let mutable err: Error = nil
     let buf: [byte; 512] = ([byte; 512])::zero()
     let mutable f: [[byte]; 5] = ([[byte]; 5])::zero()
-    let mutable n: integer = 0
-    (n, err) = await_val_inner(buf[..])
+    let (n, _re_3_1) = await_val_inner(buf[..])
+    err = _re_3_1
     if err != nil or w == nil {
         return err
     }
@@ -357,8 +357,8 @@ export function unmount(name: string, old: string) -> Error {
     if fixwd_inner(name, old) {
         defer runtime::unlock_os_thread()
     }
-    let mutable oldp: &byte = nil
-    (oldp, err) = byte_ptr_from_string(old)
+    let (oldp, _re_4_1) = byte_ptr_from_string(old)
+    err = _re_4_1
     if err != nil {
         return err
     }
@@ -383,8 +383,8 @@ export function unmount(name: string, old: string) -> Error {
 //x:linkname fchdir syscall.Fchdir
 export function fchdir(fd: integer) -> Error {
     let mutable err: Error = nil
-    let mutable path: string = ""
-    (path, err) = fd2path(fd)
+    let (path, _re_5_1) = fd2path(fd)
+    err = _re_5_1
     if err != nil {
         return err
     }

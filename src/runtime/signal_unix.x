@@ -275,7 +275,7 @@ function set_process_cpu_profiler_timer(hz: int32) {
 // implement profiling at a rate of hz.
 // No changes required on Unix systems when using setitimer.
 function set_thread_cpu_profiler_hz(hz: int32) {
-    getg().m.profilehz = hz
+    getg_inner().m.profilehz = hz
 }
 
 function sigpipe() {
@@ -287,7 +287,7 @@ function sigpipe() {
 
 //x:linkname do_sig_preempt runtime.doSigPreempt
 // do_sig_preempt handles a preemption signal on gp.
-function do_sig_preempt(mutable gp: &G, mutable ctxt: &Sigctxt) {
+function do_sig_preempt(mutable gp: &G_inner, mutable ctxt: &Sigctxt) {
     if want_async_preempt(gp) {
         {
             let (ok, newpc) = is_async_safe_point(gp, ctxt.sigpc(), ctxt.sigsp(), ctxt.siglr())
@@ -303,7 +303,7 @@ function do_sig_preempt(mutable gp: &G, mutable ctxt: &Sigctxt) {
     }
 }
 
-const PREEMPT_M_SUPPORTED = true
+const PREEMPT_M_SUPPORTED_inner = true
 
 //x:linkname preempt_m runtime.preemptM
 // preempt_m sends a preemption request to mp. This request may be
@@ -312,7 +312,7 @@ const PREEMPT_M_SUPPORTED = true
 // marked for preemption and the task is at an asynchronous
 // safe-point, it will preempt the task. It always atomically
 // increments mp.preemptGen after handling a preemption request.
-function preempt_m(mutable mp: &M) {
+function preempt_m(mutable mp: &M_inner) {
     if GOOS == "darwin" or GOOS == "ios" {
         exec_lock.rlock()
     }
@@ -332,21 +332,21 @@ function preempt_m(mutable mp: &M) {
 // On some architectures, the g value may be clobbered when running in a VDSO.
 // See issue #32912.
 //x:nosplit
-function sig_fetch_g(mutable c: &Sigctxt) -> &G {
+function sig_fetch_g(mutable c: &Sigctxt) -> &G_inner {
     when GOARCH is {
         "arm" | "arm64" | "loong64" | "ppc64" | "ppc64le" | "riscv64" | "s390x" => {
             if not iscgo and in_vdso_page(c.sigpc()) {
                 let sp = sys::get_caller_sp()
                 let mutable s = span_of(sp)
                 if s != nil and s.state.get() == M_SPAN_MANUAL and s.base() < sp and sp < s.limit {
-                    let gp = *(s.base() as unsafe::Pointer as &&G)
+                    let gp = *(s.base() as unsafe::Pointer as &&G_inner)
                     return gp
                 }
                 return nil
             }
         }
     }
-    return getg()
+    return getg_inner()
 }
 
 // sigtrampgo is called from the signal handler function, sigtramp,
@@ -358,7 +358,7 @@ function sig_fetch_g(mutable c: &Sigctxt) -> &G {
 // stack bounds check won't work.
 //x:nosplit
 //x:nowritebarrierrec
-function sigtrampgo(sig: uint32, info: &Siginfo, ctx: unsafe::Pointer) {
+function sigtrampgo(sig: uint32, info: &Siginfo_inner, ctx: unsafe::Pointer) {
     if sigfwdgo(sig, info, ctx) {
         return
     }
@@ -372,7 +372,7 @@ function sigtrampgo(sig: uint32, info: &Siginfo, ctx: unsafe::Pointer) {
             }
             return
         }
-        if sig == SIG_PREEMPT and PREEMPT_M_SUPPORTED and debug.asyncpreemptoff == 0 {
+        if sig == SIG_PREEMPT and PREEMPT_M_SUPPORTED_inner and debug.asyncpreemptoff == 0 {
             if GOOS == "darwin" or GOOS == "ios" {
                 pending_preempt_signals.add(-1)
             }
@@ -428,7 +428,7 @@ let mutable sigprof_callers_use: uint32
 // profiling source for this thread.
 //x:nosplit
 //x:nowritebarrierrec
-function sigprof_non_go(sig: uint32, info: &Siginfo, ctx: unsafe::Pointer) {
+function sigprof_non_go(sig: uint32, info: &Siginfo_inner, ctx: unsafe::Pointer) {
     if prof.hz.load() != 0 {
         let c = &Sigctxt { info: info, ctxt: ctx }
         if valid_sigprof(nil, c) {
@@ -462,7 +462,7 @@ function sigprof_non_go_pc(pc: uintptr) {
 // This reports whether the stack was adjusted, and if so stores the old
 // signal stack in *gsigstack.
 //x:nosplit
-function adjust_signal_stack(mutable sig: uint32, mp: &M, gsig_stack: &GsignalStack) -> boolean {
+function adjust_signal_stack(mutable sig: uint32, mp: &M_inner, gsig_stack: &GsignalStack) -> boolean {
     let sp = (&sig) as unsafe::Pointer as uintptr
     if sp >= mp.gsignal.stack.lo and sp < mp.gsignal.stack.hi {
         return false
@@ -489,7 +489,7 @@ let adjust_signal_stack2_indirect = adjust_signal_stack2
 
 //x:linkname adjust_signal_stack2 runtime.adjustSignalStack2
 //x:nosplit
-function adjust_signal_stack2(sig: uint32, sp: uintptr, mp: &M, ss_disable: boolean) {
+function adjust_signal_stack2(sig: uint32, sp: uintptr, mp: &M_inner, ss_disable: boolean) {
     setg(nil)
     needm(true)
     if ss_disable {
@@ -508,10 +508,10 @@ let mutable crashing: atomic::Int32
 // test_sigtrap and testSigusr1 are used by the runtime tests. If
 // non-nil, it is called on SIGTRAP/SIGUSR1. If it returns true, the
 // normal behavior on this signal is suppressed.
-let mutable test_sigtrap: (&Siginfo, &Sigctxt, &G) -> boolean
+let mutable test_sigtrap: (&Siginfo_inner, &Sigctxt, &G_inner) -> boolean
 
 //x:linkname test_sigusr1 runtime.testSigusr1
-let mutable test_sigusr1: (&G) -> boolean
+let mutable test_sigusr1: (&G_inner) -> boolean
 
 //x:linkname sigsys_ignored runtime.sigsysIgnored
 // sigsys_ignored is non-zero if we are currently ignoring SIGSYS. See issue #69065.
@@ -536,8 +536,8 @@ function restore_sigsys() {
 // The garbage collector may have stopped the world, so write barriers
 // are not allowed.
 //x:nowritebarrierrec
-function sighandler(sig: uint32, info: &Siginfo, ctxt: unsafe::Pointer, mutable gp: &G) {
-    let gsignal = getg()
+function sighandler(sig: uint32, info: &Siginfo_inner, ctxt: unsafe::Pointer, mutable gp: &G_inner) {
+    let gsignal = getg_inner()
     let mutable mp = gsignal.m
     let mutable c = &Sigctxt { info: info, ctxt: ctxt }
     let delayed_signal = *cgo_yield_inner != nil and mp != nil and gsignal.stack == mp.g0.stack
@@ -631,7 +631,7 @@ function sighandler(sig: uint32, info: &Siginfo, ctxt: unsafe::Pointer, mutable 
             let mutable timeout = watchdog_timeout_micros
             let mutable max_crashing = crashing.load()
             while timeout > 0 and crashing.load() < mcount() - (extra_m_length.load() as int32) {
-                usleep(crash_sleep_micros)
+                usleep_inner(crash_sleep_micros)
                 timeout -= crash_sleep_micros
                 {
                     let c = crashing.load()
@@ -646,7 +646,7 @@ function sighandler(sig: uint32, info: &Siginfo, ctxt: unsafe::Pointer, mutable 
             let mutable c = crashing.load()
             while c > max_crashing {
                 max_crashing = c
-                usleep(watchdog_timeout_micros)
+                usleep_inner(watchdog_timeout_micros)
                 c = crashing.load()
             }
         }
@@ -657,7 +657,7 @@ function sighandler(sig: uint32, info: &Siginfo, ctxt: unsafe::Pointer, mutable 
     exit(2)
 }
 
-function fatalsignal(sig: uint32, mutable c: &Sigctxt, mutable gp: &G, mp: &M) -> &G {
+function fatalsignal(sig: uint32, mutable c: &Sigctxt, mutable gp: &G_inner, mp: &M_inner) -> &G_inner {
     if sig < sigtable.length() as uint32 {
         print(sigtable[sig].name, "\n")
     } else {
@@ -683,8 +683,8 @@ function fatalsignal(sig: uint32, mutable c: &Sigctxt, mutable gp: &G, mp: &M) -
         const MAX_N = 16
         let mutable n = MAX_N as uintptr
         let pc = c.sigpc()
-        if n > phys_page_size - pc % phys_page_size {
-            n = phys_page_size - pc % phys_page_size
+        if n > phys_page_size_inner - pc % phys_page_size_inner {
+            n = phys_page_size_inner - pc % phys_page_size_inner
         }
         print("instruction bytes:")
         let b = pc as unsafe::Pointer as &[byte; MAX_N]
@@ -715,7 +715,7 @@ function fatalsignal(sig: uint32, mutable c: &Sigctxt, mutable gp: &G, mp: &M) -
 // This is exported via linkname to assembly in runtime/cgo.
 //x:linkname sigpanic runtime.sigpanic
 function sigpanic() {
-    let gp = getg()
+    let gp = getg_inner()
     if not canpanic() {
         throw("unexpected signal during runtime execution")
     }
@@ -807,7 +807,7 @@ function raisebadsignal(sig: uint32, mutable c: &Sigctxt) {
         return
     }
     raise(sig)
-    usleep(1000)
+    usleep_inner(1000)
     setsig(sig, abi::func_pcabi_internal(sighandler))
 }
 
@@ -868,7 +868,7 @@ function no_signal_stack(sig: uint32) {
 // This is called if we receive a signal when there is a signal stack
 // but we are not on it. This can only happen if non-Go code called
 // sigaction without setting the SS_ONSTACK flag.
-function sig_not_on_stack(sig: uint32, sp: uintptr, mp: &M) {
+function sig_not_on_stack(sig: uint32, sp: uintptr, mp: &M_inner) {
     println("signal", sig, "received but handler not on signal stack")
     print("mp.gsignal stack [", mp.gsignal.stack.lo as Hex, " ", mp.gsignal.stack.hi as Hex, "], ")
     print("mp.g0 stack [", mp.g0.stack.lo as Hex, " ", mp.g0.stack.hi as Hex, "], sp=", sp as Hex, "\n")
@@ -904,7 +904,7 @@ function badsignal(sig: uintptr, c: &Sigctxt) {
 }
 
 //x:noescape
-extern function sigfwd(fn: uintptr, sig: uint32, info: &Siginfo, ctx: unsafe::Pointer)
+extern function sigfwd(fn: uintptr, sig: uint32, info: &Siginfo_inner, ctx: unsafe::Pointer)
 
 // Determines if the signal should be handled by Go and if not, forwards the
 // signal to the handler that was installed before Go's. Returns whether the
@@ -912,7 +912,7 @@ extern function sigfwd(fn: uintptr, sig: uint32, info: &Siginfo, ctx: unsafe::Po
 // This is called by the signal handler, and the world may be stopped.
 //x:nosplit
 //x:nowritebarrierrec
-function sigfwdgo(sig: uint32, info: &Siginfo, ctx: unsafe::Pointer) -> boolean {
+function sigfwdgo(sig: uint32, info: &Siginfo_inner, ctx: unsafe::Pointer) -> boolean {
     if sig >= sigtable.length() as uint32 {
         return false
     }
@@ -1034,7 +1034,7 @@ function minit_signals() {
 // of whether it is already set). Record which choice was made in
 // newSigstack, so that it can be undone in unminit.
 function minit_signal_stack() {
-    let mutable mp = getg().m
+    let mutable mp = getg_inner().m
     let mutable st = Stackt {}
     sigaltstack(nil, &st)
     if st.ss_flags & SS_DISABLE != 0 or not iscgo {
@@ -1056,7 +1056,7 @@ function minit_signal_stack() {
 // signals to not be blocked. Then it sets the thread's signal mask.
 // After this is called the thread can receive signals.
 function minit_signal_mask() {
-    let mutable nmask = getg().m.sigmask
+    let mutable nmask = getg_inner().m.sigmask
     for i in 0..<sigtable.length() {
         if not blockable_sig(i as uint32) {
             sigdelset(&nmask, i)
@@ -1070,11 +1070,11 @@ function minit_signal_mask() {
 // effect of calling minit on a non-Go thread.
 //x:nosplit
 function unminit_signals() {
-    if getg().m.new_sigstack {
+    if getg_inner().m.new_sigstack {
         let mutable st = Stackt { ss_flags: SS_DISABLE }
         sigaltstack(&st, nil)
     } else {
-        restore_gsignal_stack(&getg().m.go_sig_stack)
+        restore_gsignal_stack(&getg_inner().m.go_sig_stack)
     }
 }
 
@@ -1093,7 +1093,7 @@ function blockable_sig(sig: uint32) -> boolean {
     if flags & SIG_UNBLOCK_inner != 0 {
         return false
     }
-    if sig == SIG_PREEMPT and PREEMPT_M_SUPPORTED and debug.asyncpreemptoff == 0 {
+    if sig == SIG_PREEMPT and PREEMPT_M_SUPPORTED_inner and debug.asyncpreemptoff == 0 {
         return false
     }
     if isarchive or islibrary {
@@ -1120,7 +1120,7 @@ struct GsignalStack {
 //x:nosplit
 //x:nowritebarrierrec
 function set_gsignal_stack(st: &Stackt, mutable old: &GsignalStack) {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     if old != nil {
         old.stack = gp.m.gsignal.stack
         old.stackguard0 = gp.m.gsignal.stackguard0
@@ -1140,7 +1140,7 @@ function set_gsignal_stack(st: &Stackt, mutable old: &GsignalStack) {
 //x:nosplit
 //x:nowritebarrierrec
 function restore_gsignal_stack(st: &GsignalStack) {
-    let mutable gp = getg().m.gsignal
+    let mutable gp = getg_inner().m.gsignal
     gp.stack = st.stack
     gp.stackguard0 = st.stackguard0
     gp.stackguard1 = st.stackguard1
@@ -1160,7 +1160,7 @@ function signalstack(s: &Stack) {
 //x:nosplit
 //x:linkname setsigsegv runtime.setsigsegv
 function setsigsegv(pc: uintptr) {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     gp.sig = SIGSEGV
     gp.sigpc = pc
     gp.sigcode0 = SEGV_MAPERR

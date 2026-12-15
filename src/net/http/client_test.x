@@ -28,6 +28,7 @@ import sync
 import sync.atomic
 import testing
 import time
+import net.http as http_pkg
 
 let robots_txt_handler = function(w: ResponseWriter, r: &Request) {
     w.header().set("Last-Modified", "sometime")
@@ -274,8 +275,8 @@ function test_client_redirects_inner(mutable t: &testing::T, mode: TestMode) {
         last_via = via
         return check_err
     }
-    let mutable res: &http::Response = nil
-    (res, err) = c.get(ts.url)
+    let (mutable res, _re_0_1) = c.get(ts.url)
+    err = _re_0_1
     if err != nil {
         t.fatalf("Get error: %v", err)
     }
@@ -540,8 +541,8 @@ function test_client_redirect_use_response_inner(mutable t: &testing::T, mode: T
         t.errorf("status = %d; want %d", res.status_code, STATUS_FOUND)
     }
     defer res.body.close()
-    let mutable slurp: [byte] = nil
-    (slurp, err) = io::read_all(res.body)
+    let (slurp, _re_1_1) = io::read_all(res.body)
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }
@@ -557,7 +558,7 @@ export function test_client_redirect_no_location(t: &testing::T) {
 }
 
 function test_client_redirect_no_location_inner(mutable t: &testing::T, mode: TestMode) {
-    for code in [301, 308] {
+    for code in (([integer]) { 301, 308 }) {
         t.run(fmt::sprint(code), function(mutable t: &testing::T) {
             set_parallel(t)
             let mutable cst = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
@@ -599,8 +600,8 @@ function test_client_redirect308_no_get_body_inner(mutable t: &testing::T, mode:
     }
     let mutable c = ts.client()
     req.get_body = nil
-    let mutable res: &http::Response = nil
-    (res, err) = c.do(req)
+    let (res, _re_2_1) = c.do(req)
+    err = _re_2_1
     if err != nil {
         t.fatal(err)
     }
@@ -616,7 +617,7 @@ function test_client_redirect308_no_get_body_inner(mutable t: &testing::T, mode:
     }
 }
 
-let expected_cookies: [&Cookie] = [&http::Cookie { name: "ChocolateChip", value: "tasty" }, &http::Cookie { name: "First", value: "Hit" }, &http::Cookie { name: "Second", value: "Hit" }]
+let expected_cookies: [&Cookie] = [&http_pkg::Cookie { name: "ChocolateChip", value: "tasty" }, &http_pkg::Cookie { name: "First", value: "Hit" }, &http_pkg::Cookie { name: "Second", value: "Hit" }]
 
 let echo_cookies_redirect_handler = function(w: ResponseWriter, mutable r: &Request) {
     for cookie in r.cookies() {
@@ -647,8 +648,8 @@ function test_host_mismatch_cookies_inner(mutable t: &testing::T, mode: TestMode
     host_url.host = "cookies.example.com"
     let mutable c = ts.client()
     c.jar = &TestJar {}
-    c.jar.set_cookies(req_url, [&http::Cookie { name: "First", value: "SetOnClient" }])
-    c.jar.set_cookies(&host_url, [&http::Cookie { name: "Second", value: "SetOnClient" }])
+    c.jar.set_cookies(req_url, ([&Cookie]) { &http_pkg::Cookie { name: "First", value: "SetOnClient" } })
+    c.jar.set_cookies(&host_url, ([&Cookie]) { &http_pkg::Cookie { name: "Second", value: "SetOnClient" } })
     let (mutable req, _) = new_request("GET", ts.url, no_body)
     req.host = host_url.host
     let (resp, err) = c.do(req)
@@ -656,8 +657,8 @@ function test_host_mismatch_cookies_inner(mutable t: &testing::T, mode: TestMode
         t.fatalf("Get: %v", err)
     }
     resp.body.close()
-    match_returned_cookies(t, [&http::Cookie { name: "First", value: "SetOnClient" }], c.jar.cookies(req_url))
-    match_returned_cookies(t, [&http::Cookie { name: "Second", value: "SetOnServer" }], c.jar.cookies(&host_url))
+    match_returned_cookies(t, [&http_pkg::Cookie { name: "First", value: "SetOnClient" }], c.jar.cookies(req_url))
+    match_returned_cookies(t, [&http_pkg::Cookie { name: "Second", value: "SetOnServer" }], c.jar.cookies(&host_url))
 }
 
 export function test_client_sends_cookie_from_jar(t: &testing::T) {
@@ -716,7 +717,7 @@ function test_redirect_cookies_jar_inner(mutable t: &testing::T, mode: TestMode)
     let mutable c = ts.client()
     c.jar = &TestJar {}
     let (u, _) = url::parse(ts.url)
-    c.jar.set_cookies(u, [expected_cookies[0]])
+    c.jar.set_cookies(u, ([&Cookie]) { expected_cookies[0] })
     let (mutable resp, err) = c.get(ts.url)
     if err != nil {
         t.fatalf("Get: %v", err)
@@ -821,7 +822,7 @@ function test_streaming_get_inner(mutable t: &testing::T, mode: TestMode) {
         t.fatal(err)
     }
     let buf: [byte; 10] = ([byte; 10])::zero()
-    for str in ["i", "am", "also", "known", "as", "comet"] {
+    for str in (([string]) { "i", "am", "also", "known", "as", "comet" }) {
         say.send(str)
         let (n, err) = io::read_full(res.body, buf[..<str.length()])
         if err != nil {
@@ -928,7 +929,7 @@ function test_client_insecure_transport_inner(mutable t: &testing::T, mode: Test
     let mutable err_log = &strings::Builder {}
     ts.config.error_log = log::new(err_log, "", 0)
     let mutable c = ts.client()
-    for insecure in [true, false] {
+    for insecure in (([boolean]) { true, false }) {
         (assert_as<&Transport>(c.transport)).tls_client_config = &tls::Config { insecure_skip_verify: insecure, next_protos: cst.tr.tls_client_config.next_protos }
         let (req, _) = new_request("GET", ts.url, nil)
         req.header.set("Connection", "close")
@@ -1109,8 +1110,8 @@ function test_client_head_content_length_inner(mutable t: &testing::T, mode: Tes
         if res.content_length != tt.want {
             t.errorf("Content-Length = %d; want %d", res.content_length, tt.want)
         }
-        let mutable bs: [byte] = nil
-        (bs, err) = io::read_all(res.body)
+        let (bs, _re_3_1) = io::read_all(res.body)
+        err = _re_3_1
         if err != nil {
             t.fatal(err)
         }
@@ -1150,8 +1151,8 @@ function test_empty_password_auth_inner(mutable t: &testing::T, mode: TestMode) 
     }
     req.url.user = url::user(gopher)
     let mutable c = ts.client()
-    let mutable resp: &http::Response = nil
-    (resp, err) = c.do(req)
+    let (resp, _re_4_1) = c.do(req)
+    err = _re_4_1
     if err != nil {
         t.fatal(err)
     }
@@ -1310,8 +1311,8 @@ function test_client_timeout_inner(mutable t: &testing::T, mode: TestMode) {
         if err == nil {
             t.fatal("expected error from ReadAll")
         }
-        let mutable ne: net::ErrorValue = nil
-        (ne, ok) = try_as<net::ErrorValue>(err)
+        let (ne, _re_5_1) = try_as<net::ErrorValue>(err)
+        ok = _re_5_1
         if not ok {
             t.errorf("error value from ReadAll was %T; expected some net.Error", err)
         } else if not ne.timeout() {
@@ -1514,8 +1515,8 @@ export function test_referer(mutable t: &testing::T) {
         if err != nil {
             t.fatal(err)
         }
-        let mutable n: &url::URL = nil
-        (n, err) = url::parse(tt.new_req)
+        let (n, _re_6_1) = url::parse(tt.new_req)
+        err = _re_6_1
         if err != nil {
             t.fatal(err)
         }
@@ -1531,7 +1532,7 @@ export function test_referer(mutable t: &testing::T) {
 struct Issue15577Tripper {}
 
 export function (Issue15577Tripper).round_trip(_: &Request) -> (&Response, Error) {
-    let resp = &Response { status_code: 303, header: { "Location": ["http://www.example.com/"] }, body: io::nop_closer(strings::new_reader("")) }
+    let resp = &Response { status_code: 303, header: ({string: [string]}) { "Location": ["http://www.example.com/"] }, body: io::nop_closer(strings::new_reader("")) }
     return (resp, nil)
 }
 
@@ -1556,7 +1557,7 @@ function test_client_copy_headers_on_redirect_inner(mutable t: &testing::T, mode
     const XFOO = "foo-val"
     let mutable ts2_url: string = ""
     let mutable ts1 = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
-        let want = {
+        let want: Header = {
             "User-Agent": [UA],
             "X-Foo": [XFOO],
             "Referer": [ts2_url],
@@ -1579,7 +1580,7 @@ function test_client_copy_headers_on_redirect_inner(mutable t: &testing::T, mode
     ts2_url = ts2.url
     let mutable c = ts1.client()
     c.check_redirect = function(r: &Request, via: [&Request]) -> Error {
-        let want = {
+        let want: Header = {
             "User-Agent": [UA],
             "X-Foo": [XFOO],
             "Referer": [ts2_url],
@@ -1863,8 +1864,8 @@ function test_client_alters_cookies_on_redirect_inner(mutable t: &testing::T, mo
     req.add_cookie(&Cookie { name: "Cookie2", value: "OldValue2" })
     req.add_cookie(&Cookie { name: "Cookie3", value: "OldValue3a" })
     req.add_cookie(&Cookie { name: "Cookie3", value: "OldValue3b" })
-    jar.set_cookies(u, [&http::Cookie { name: "Cookie4", value: "OldValue4", path: "/" }])
-    jar.set_cookies(u, [&http::Cookie { name: "Cycle", value: "0", path: "/" }])
+    jar.set_cookies(u, ([&Cookie]) { &http_pkg::Cookie { name: "Cookie4", value: "OldValue4", path: "/" } })
+    jar.set_cookies(u, ([&Cookie]) { &http_pkg::Cookie { name: "Cycle", value: "0", path: "/" } })
     let (res, err) = c.do(req)
     if err != nil {
         t.fatal(err)
@@ -1914,8 +1915,8 @@ export function test_should_copy_header_on_redirect(mutable t: &testing::T) {
             t.errorf("%d. initial URL %q parse error: %v", i, tt.initial_url, err)
             continue
         }
-        let mutable u1: &url::URL = nil
-        (u1, err) = url::parse(tt.dest_url)
+        let (u1, _re_7_1) = url::parse(tt.dest_url)
+        err = _re_7_1
         if err != nil {
             t.errorf("%d. dest URL %q parse error: %v", i, tt.dest_url, err)
             continue
@@ -1961,8 +1962,8 @@ function test_client_redirect_types_inner(mutable t: &testing::T, mode: TestMode
             })
             return nil
         }
-        let mutable res: &http::Response = nil
-        (res, err) = c.do(req)
+        let (res, _re_8_1) = c.do(req)
+        err = _re_8_1
         if err != nil {
             t.errorf("#%d: Response: %v", i, err)
             continue
@@ -2016,8 +2017,8 @@ function test_transport_body_read_error_inner(mutable t: &testing::T, mode: Test
     let mutable close_calls_atomic: int32 = 0
     let some_err = errors::new("some body read error")
     let body = Issue18239Body { read_calls: &read_calls_atomic, close_calls: &close_calls_atomic, read_err: some_err }
-    let mutable req: &http::Request = nil
-    (req, err) = new_request("POST", ts.url, body)
+    let (mutable req, _re_9_1) = new_request("POST", ts.url, body)
+    err = _re_9_1
     if err != nil {
         t.fatal(err)
     }
@@ -2067,17 +2068,17 @@ function test_redirect_get_body_inner(mutable t: &testing::T, mode: TestMode) {
     } as HandlerFunc).ts
     let mutable c = ts.client()
     c.transport = &RoundTripperGetBody { transport: c.transport, t: t }
-    let (req, mutable err) = new_request("POST", ts.url + "/first", strings::new_reader("hello"))
+    let (mutable req, mutable err) = new_request("POST", ts.url + "/first", strings::new_reader("hello"))
     if err != nil {
         t.fatal(err)
     }
-    let mutable res: &http::Response = nil
-    (res, err) = c.do(req.with_t(t))
+    let (res, _re_10_1) = c.do(req.with_t(t))
+    err = _re_10_1
     if err != nil {
         t.fatal(err)
     }
-    let mutable b: [byte] = nil
-    (b, err) = io::read_all(res.body)
+    let (b, _re_11_1) = io::read_all(res.body)
+    err = _re_11_1
     if err != nil {
         t.fatal(err)
     }
@@ -2265,8 +2266,8 @@ function test_client_calls_close_only_once_inner(mutable t: &testing::T, mode: T
             if err != nil {
                 t.fatal(err)
             }
-            let mutable resp: &http::Response = nil
-            (resp, err) = cst.tr.round_trip(req)
+            let (resp, _re_12_1) = cst.tr.round_trip(req)
+            err = _re_12_1
             if err != nil {
                 t.fatal(err)
             }
@@ -2345,8 +2346,8 @@ function test_probe_zero_length_body_inner(mutable t: &testing::T, mode: TestMod
             return
         }
         defer res.body.close()
-        let mutable b: [byte] = nil
-        (b, err) = io::read_all(res.body)
+        let (b, _re_13_1) = io::read_all(res.body)
+        err = _re_13_1
         if err != nil {
             t.error(err)
         }

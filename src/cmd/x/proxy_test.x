@@ -407,7 +407,7 @@ function find_hash(m: module_val::Version) -> string {
 
 let mutable archive_cache: par::Cache<string, &txtar::Archive>
 
-let mutable cmd_go_dir
+let (cmd_go_dir, _) = os::getwd()
 
 function read_archive(path: string, vers: string) -> (&txtar::Archive, Error) {
     let (enc, mutable err) = module_val::escape_path(path)

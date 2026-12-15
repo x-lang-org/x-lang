@@ -6,7 +6,6 @@
 // X 0.0.1 — src/simd/archsimd/internal/simd_test/binary_wasm_test.x
 module simd_test
 
-import simd.archsimd
 import testing
 
 export function test_max_wasm(t: &testing::T) {

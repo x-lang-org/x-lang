@@ -26,7 +26,6 @@ import path.filepath
 import regexp
 import runtime
 import strings
-import go.ast
 
 let root = flag::string_val("root", filepath::join(runtime::goroot(), "src"), "root of filesystem tree to scan")
 
@@ -67,8 +66,8 @@ function main() {
         if not info.is_dir() {
             return nil
         }
-        let mutable pkgs: {string: &ast::Package} = nil
-        (pkgs, err) = parser::parse_dir(fset, path, is_go_file, parser::PARSE_COMMENTS)
+        let (pkgs, _re_0_1) = parser::parse_dir(fset, path, is_go_file, parser::PARSE_COMMENTS)
+        err = _re_0_1
         if err != nil {
             if *verbose {
                 fmt::fprintln(os::stderr, err)

@@ -37,7 +37,7 @@ function equal_tokens(xs: [Token], ys: [Token]) -> boolean {
 // test_decoder tests whether we can parse JSON with either tokens or raw values.
 export function test_decoder(mutable t: &testing::T) {
     for td in coder_testdata {
-        for type_name in ["Token", "Value", "TokenDelims"] {
+        for type_name in (([string]) { "Token", "Value", "TokenDelims" }) {
             t.run(path::join(td.name.name, type_name), function(t: &testing::T) {
                 test_decoder_inner(t, td.name.where, type_name, td)
             })
@@ -119,7 +119,7 @@ function test_decoder_inner(mutable t: &testing::T, where: jsontest::CasePos, ty
 // test_faulty_decoder tests that temporary I/O errors are not fatal.
 export function test_faulty_decoder(mutable t: &testing::T) {
     for td in coder_testdata {
-        for type_name in ["Token", "Value"] {
+        for type_name in (([string]) { "Token", "Value" }) {
             t.run(path::join(td.name.name, type_name), function(t: &testing::T) {
                 test_faulty_decoder_inner(t, td.name.where, type_name, td)
             })
@@ -1693,7 +1693,7 @@ export function test_peekable_decoder(mutable t: &testing::T) {
         ReadValue { want_kind: '{', want_err: nil }, ReadValue { want_kind: '[', want_err: nil },
         WriteString { in: "]" }, ReadToken { want_kind: ']', want_err: nil }
     ]
-    let mutable bb = struct { export buffer: &bytes::Buffer } { buffer: &bytes::Buffer {} }
+    let mutable bb = Anon_decode_test_0 { buffer: &bytes::Buffer {} }
     let mutable d = new_decoder(bb)
     for (i, op) in ops {
         {
@@ -1756,8 +1756,8 @@ export function test_decoder_reset(mutable t: &testing::T) {
         if preserved_capacity < initial_capacity {
             t.fatalf("buffer capacity reduced after Reset: got %d, want at least %d", preserved_capacity, initial_capacity)
         }
-        let mutable val2: Value = nil
-        (val2, err) = dec.read_value()
+        let (val2, _re_1_1) = dec.read_value()
+        err = _re_1_1
         if err != nil {
             t.fatalf("second ReadValue failed: %v", err)
         }
@@ -1794,4 +1794,104 @@ export function test_decoder_reset(mutable t: &testing::T) {
             t.fatalf("decoder buffer aliases bytes.Buffer")
         }
     })
+}
+
+struct Anon_decode_test_0 {
+    export buffer: &bytes::Buffer,
+}
+
+export function (self_recv: Anon_decode_test_0).available() -> integer {
+    return self_recv.buffer.available()
+}
+
+export function (self_recv: Anon_decode_test_0).available_buffer() -> [byte] {
+    return self_recv.buffer.available_buffer()
+}
+
+export function (self_recv: Anon_decode_test_0).bytes() -> [byte] {
+    return self_recv.buffer.bytes()
+}
+
+export function (self_recv: Anon_decode_test_0).cap() -> integer {
+    return self_recv.buffer.cap()
+}
+
+export function (self_recv: Anon_decode_test_0).grow(n: integer) {
+    self_recv.buffer.grow(n)
+}
+
+export function (self_recv: Anon_decode_test_0).len() -> integer {
+    return self_recv.buffer.len()
+}
+
+export function (self_recv: Anon_decode_test_0).next(n: integer) -> [byte] {
+    return self_recv.buffer.next(n)
+}
+
+export function (self_recv: Anon_decode_test_0).peek(n: integer) -> ([byte], Error) {
+    return self_recv.buffer.peek(n)
+}
+
+export function (self_recv: Anon_decode_test_0).read(p: [byte]) -> (integer, Error) {
+    return self_recv.buffer.read(p)
+}
+
+export function (self_recv: Anon_decode_test_0).read_byte() -> (byte, Error) {
+    return self_recv.buffer.read_byte()
+}
+
+export function (self_recv: Anon_decode_test_0).read_bytes(delim: byte) -> ([byte], Error) {
+    return self_recv.buffer.read_bytes(delim)
+}
+
+export function (self_recv: Anon_decode_test_0).read_from(r: io::Reader) -> (int64, Error) {
+    return self_recv.buffer.read_from(r)
+}
+
+export function (self_recv: Anon_decode_test_0).read_rune() -> (int32, integer, Error) {
+    return self_recv.buffer.read_rune()
+}
+
+export function (self_recv: Anon_decode_test_0).read_string(delim: byte) -> (string, Error) {
+    return self_recv.buffer.read_string(delim)
+}
+
+export function (self_recv: Anon_decode_test_0).reset() {
+    self_recv.buffer.reset()
+}
+
+export function (self_recv: Anon_decode_test_0).string() -> string {
+    return self_recv.buffer.string()
+}
+
+export function (self_recv: Anon_decode_test_0).truncate(n: integer) {
+    self_recv.buffer.truncate(n)
+}
+
+export function (self_recv: Anon_decode_test_0).unread_byte() -> Error {
+    return self_recv.buffer.unread_byte()
+}
+
+export function (self_recv: Anon_decode_test_0).unread_rune() -> Error {
+    return self_recv.buffer.unread_rune()
+}
+
+export function (self_recv: Anon_decode_test_0).write(p: [byte]) -> (integer, Error) {
+    return self_recv.buffer.write(p)
+}
+
+export function (self_recv: Anon_decode_test_0).write_byte(c: byte) -> Error {
+    return self_recv.buffer.write_byte(c)
+}
+
+export function (self_recv: Anon_decode_test_0).write_rune(r: int32) -> (integer, Error) {
+    return self_recv.buffer.write_rune(r)
+}
+
+export function (self_recv: Anon_decode_test_0).write_string(s: string) -> (integer, Error) {
+    return self_recv.buffer.write_string(s)
+}
+
+export function (self_recv: Anon_decode_test_0).write_to(w: io::Writer) -> (int64, Error) {
+    return self_recv.buffer.write_to(w)
 }

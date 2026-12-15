@@ -33,9 +33,7 @@ function new_parser_inner(goarch: string) -> &Parser {
 // parse is expected to call any parsing methods that may panic.
 // Returns error gathered from recover; nil if no parse errors occurred.
 // For unexpected panics, calls t.Fatal.
-function try_parse(mutable t: &testing::T, parse: () -> unit) -> Error {
-    let mutable err: Error = nil
-    _ = err
+function try_parse(mutable t: &testing::T, parse: () -> unit) -> (mutable err: Error) {
     panic_on_error = true
     defer function() {
         panic_on_error = false
@@ -141,17 +139,7 @@ export function test_func_address(mutable t: &testing::T) {
         arch: string,
         tests: [OperandTest],
     }
-    for sub in [
-        Subtest { arch: "amd64", tests: amd64_operand_tests },
-        Subtest { arch: "386", tests: x86_operand_tests },
-        Subtest { arch: "arm", tests: arm_operand_tests },
-        Subtest { arch: "arm64", tests: arm64_operand_tests },
-        Subtest { arch: "ppc64", tests: ppc64_operand_tests },
-        Subtest { arch: "mips", tests: mips_operand_tests },
-        Subtest { arch: "mips64", tests: mips64_operand_tests },
-        Subtest { arch: "loong64", tests: loong64_operand_tests },
-        Subtest { arch: "s390x", tests: s390x_operand_tests }
-    ] {
+    for sub in (([Subtest]) { Subtest { arch: "amd64", tests: amd64_operand_tests }, Subtest { arch: "386", tests: x86_operand_tests }, Subtest { arch: "arm", tests: arm_operand_tests }, Subtest { arch: "arm64", tests: arm64_operand_tests }, Subtest { arch: "ppc64", tests: ppc64_operand_tests }, Subtest { arch: "mips", tests: mips_operand_tests }, Subtest { arch: "mips64", tests: mips64_operand_tests }, Subtest { arch: "loong64", tests: loong64_operand_tests }, Subtest { arch: "s390x", tests: s390x_operand_tests } }) {
         t.run(sub.arch, function(mutable t: &testing::T) {
             let mutable parser = new_parser_inner(sub.arch)
             for test in sub.tests {

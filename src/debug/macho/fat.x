@@ -151,8 +151,8 @@ export function open_fat(name: string) -> (&FatFile, Error) {
     if err != nil {
         return (nil, err)
     }
-    let mutable ff: &FatFile = nil
-    (ff, err) = new_fat_file(f)
+    let (mutable ff, _re_0_1) = new_fat_file(f)
+    err = _re_0_1
     if err != nil {
         f.close()
         return (nil, err)

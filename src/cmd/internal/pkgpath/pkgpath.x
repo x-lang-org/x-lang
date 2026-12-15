@@ -44,8 +44,8 @@ export function to_symbol_func(cmd: string, tmpdir: string) -> ((string) -> stri
         }
     }
     let mutable command = exec::command(cmd, "-S", "-o", "-", gofilename)
-    let mutable buf: [byte] = nil
-    (buf, err) = command.output()
+    let (buf, _re_0_1) = command.output()
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
@@ -111,7 +111,7 @@ function to_symbol_v2(ppath: string) -> string {
 
 // v3_underscore_codes maps from a character that supports an underscore
 // encoding to the underscore encoding character.
-let v3_underscore_codes = {
+let v3_underscore_codes: {byte: byte} = {
     '_': '_',
     '.': '0',
     '/': '1',

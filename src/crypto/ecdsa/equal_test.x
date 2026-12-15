@@ -28,8 +28,8 @@ function test_equal_inner(mutable t: &testing::T, c: elliptic::Curve) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable decoded: any = nil
-    (decoded, err) = x509::parse_pkcs8_private_key(enc)
+    let (decoded, _re_0_1) = x509::parse_pkcs8_private_key(enc)
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }

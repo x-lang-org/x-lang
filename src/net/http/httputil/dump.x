@@ -199,7 +199,7 @@ function value_or_default(value: string, def: string) -> string {
     return def
 }
 
-let req_write_exclude_header_dump = { "Host": true, "Transfer-Encoding": true, "Trailer": true }
+let req_write_exclude_header_dump: {string: boolean} = { "Host": true, "Transfer-Encoding": true, "Trailer": true }
 
 // dump_request returns the given request in its HTTP/1.x wire
 // representation. It should only be used by servers to debug client

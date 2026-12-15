@@ -105,8 +105,8 @@ export function test_golden_marshal(mutable t: &testing::T) {
             t.errorf("could not marshal: %v", err)
             continue
         }
-        let mutable state_append: [byte] = nil
-        (state_append, err) = (assert_as<encoding::BinaryAppender>(h)).append_binary(([byte])::with_length_and_capacity(4, 32))
+        let (mutable state_append, _re_0_1) = (assert_as<encoding::BinaryAppender>(h)).append_binary(([byte])::with_length_and_capacity(4, 32))
+        err = _re_0_1
         if err != nil {
             t.errorf("could not marshal: %v", err)
             continue
@@ -254,9 +254,7 @@ struct UnmarshalTest {
 let large_unmarshal_tests: [UnmarshalTest] = [UnmarshalTest { state: "md5\x01\xa5\xf7\xf0=\xd6S\x85\xd9M\n}\xc3\u0601\x89\xe7@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuv\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\xa7VCw", sum: "cddefcf74ffec709a0b45a6a987564d5" }, UnmarshalTest { state: "md5\x01{\xda\x1a\xc7\xc9'?\x83EX\xe0\x88q\xfeG\x18@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuv\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x87VCw", sum: "fd9f41874ab240698e7bc9c3ae70c8e4" }]
 
 //x:linkname safe_sum crypto/md5.safeSum
-function safe_sum(h: hash::Hash) -> ([byte], Error) {
-    let mutable err: Error = nil
-    _ = err
+function safe_sum(h: hash::Hash) -> (mutable sum: [byte], mutable err: Error) {
     defer function() {
         {
             let r = recover()

@@ -15,14 +15,14 @@ import unsafe
 
 const USES_LR = sys::MIN_FRAME_SIZE > 0
 
-// TRACEBACK_INNER_FRAMES is the number of innermost frames to print in a
+// TRACEBACK_INNER_FRAMES_inner is the number of innermost frames to print in a
 // stack trace. The total maximum frames is tracebackInnerFrames +
 // tracebackOuterFrames.
-const TRACEBACK_INNER_FRAMES = 50
+const TRACEBACK_INNER_FRAMES_inner = 50
 
-// TRACEBACK_OUTER_FRAMES is the number of outermost frames to print in a
+// TRACEBACK_OUTER_FRAMES_inner is the number of outermost frames to print in a
 // stack trace.
-const TRACEBACK_OUTER_FRAMES = 50
+const TRACEBACK_OUTER_FRAMES_inner = 50
 
 // UnwindFlags control the behavior of various unwinders.
 type UnwindFlags = uint8
@@ -84,13 +84,13 @@ struct Unwinder {
 // Unwinder.init initializes u to start unwinding gp's stack and positions the
 // iterator on gp's innermost frame. gp must not be the current G.
 // A single unwinder can be reused for multiple unwinds.
-function (mutable u: &Unwinder).init(gp: &G, flags: UnwindFlags) {
+function (mutable u: &Unwinder).init(gp: &G_inner, flags: UnwindFlags) {
     u.init_at(~(0 as uintptr), ~(0 as uintptr), ~(0 as uintptr), gp, flags)
 }
 
-function (mutable u: &Unwinder).init_at(mutable pc0: uintptr, mutable sp0: uintptr, mutable lr0: uintptr, mutable gp: &G, flags: UnwindFlags) {
+function (mutable u: &Unwinder).init_at(mutable pc0: uintptr, mutable sp0: uintptr, mutable lr0: uintptr, mutable gp: &G_inner, flags: UnwindFlags) {
     {
-        let ourg = getg()
+        let ourg = getg_inner()
         if ourg == gp and ourg == ourg.m.curg {
             throw("cannot trace user goroutine on its own stack")
         }
@@ -310,7 +310,7 @@ function (mutable u: &Unwinder).next() {
     frame.fp = 0
     if USES_LR and injected_call {
         let x = *(frame.sp as unsafe::Pointer as &uintptr)
-        frame.sp += align_up(sys::MIN_FRAME_SIZE, sys::STACK_ALIGN)
+        frame.sp += align_up_inner(sys::MIN_FRAME_SIZE, sys::STACK_ALIGN)
         f = findfunc(frame.pc)
         frame.fn = f
         if not f.valid() {
@@ -431,7 +431,7 @@ function print_args(f: FuncInfo, argp: unsafe::Pointer, pc: uintptr) {
         return bits & (1 << (slot_idx % 8)) != 0
     }
     let print1 = function(off: uint8, sz: uint8, slot_idx: uint8) {
-        let mutable x = read_unaligned64(add(argp, off as uintptr))
+        let mutable x = read_unaligned64_inner(add(argp, off as uintptr))
         if sz < 8 {
             let shift = 64 - sz * 8
             if goarch::BIG_ENDIAN {
@@ -492,11 +492,11 @@ function print_args(f: FuncInfo, argp: unsafe::Pointer, pc: uintptr) {
     }
 }
 
-//x:linkname func_name_pieces_for_print runtime.funcNamePiecesForPrint
-// func_name_pieces_for_print returns the function name for printing to the user.
+//x:linkname func_name_pieces_for_print_inner runtime.funcNamePiecesForPrint
+// func_name_pieces_for_print_inner returns the function name for printing to the user.
 // It returns five pieces so it doesn't need an allocation for string
 // concatenation.
-function func_name_pieces_for_print(name: string) -> (string, string, string, string, string) {
+function func_name_pieces_for_print_inner(name: string) -> (string, string, string, string, string) {
     let i = bytealg::index_byte_string(name, '[')
     if i < 0 {
         return (name, "", "", "", "")
@@ -549,7 +549,7 @@ function func_name_pieces_for_print(name: string) -> (string, string, string, st
 //x:linkname func_name_for_print runtime.funcNameForPrint
 // func_name_for_print returns the function name for printing to the user.
 function func_name_for_print(name: string) -> string {
-    let (a, b, c, d, e) = func_name_pieces_for_print(name)
+    let (a, b, c, d, e) = func_name_pieces_for_print_inner(name)
     return a + b + c + d + e
 }
 
@@ -561,11 +561,11 @@ function print_func_name(name: string) {
         print("panic")
         return
     }
-    let (a, b, c, d, e) = func_name_pieces_for_print(name)
+    let (a, b, c, d, e) = func_name_pieces_for_print_inner(name)
     print(a, b, c, d, e)
 }
 
-function printcreatedby(gp: &G) {
+function printcreatedby(gp: &G_inner) {
     let pc = gp.gopc
     let f = findfunc(pc)
     if f.valid() and showframe(f.src_func(), gp, false, abi::FUNC_ID_NORMAL) and gp.goid != 1 {
@@ -592,7 +592,7 @@ function printcreatedby1(f: FuncInfo, pc: uintptr, goid: uint64) {
     print("\n")
 }
 
-function traceback(pc: uintptr, sp: uintptr, lr: uintptr, gp: &G) {
+function traceback(pc: uintptr, sp: uintptr, lr: uintptr, gp: &G_inner) {
     traceback1(pc, sp, lr, gp, 0)
 }
 
@@ -604,7 +604,7 @@ function traceback(pc: uintptr, sp: uintptr, lr: uintptr, gp: &G) {
 // rewind it into the CALL instruction.)
 // If gp.m.libcall{g,pc,sp} information is available, it uses that information in preference to
 // the pc/sp/lr passed in.
-function tracebacktrap(pc: uintptr, sp: uintptr, lr: uintptr, gp: &G) {
+function tracebacktrap(pc: uintptr, sp: uintptr, lr: uintptr, gp: &G_inner) {
     if gp.m.libcallsp != 0 {
         traceback1(gp.m.libcallpc, gp.m.libcallsp, 0, gp.m.libcallg.ptr(), 0)
         return
@@ -612,7 +612,7 @@ function tracebacktrap(pc: uintptr, sp: uintptr, lr: uintptr, gp: &G) {
     traceback1(pc, sp, lr, gp, UNWIND_TRAP)
 }
 
-function traceback1(mutable pc: uintptr, mutable sp: uintptr, lr: uintptr, mutable gp: &G, mutable flags: UnwindFlags) {
+function traceback1(mutable pc: uintptr, mutable sp: uintptr, lr: uintptr, mutable gp: &G_inner, mutable flags: UnwindFlags) {
     if iscgo and gp.m != nil and gp.m.ncgo > 0 and gp.syscallsp != 0 and gp.m.cgo_callers != nil and gp.m.cgo_callers[0] != 0 {
         gp.m.cgo_callers_use.store(1)
         let mutable cgo_callers = *gp.m.cgo_callers
@@ -635,18 +635,18 @@ function traceback1(mutable pc: uintptr, mutable sp: uintptr, lr: uintptr, mutab
     let traceback_with_runtime = function(show_runtime: boolean) -> integer {
         const MAX_INT: integer = 0x7fffffff
         u.init_at(pc, sp, lr, gp, flags)
-        let (n, last_n) = traceback2(&u, show_runtime, 0, TRACEBACK_INNER_FRAMES)
-        if n < TRACEBACK_INNER_FRAMES {
+        let (n, last_n) = traceback2(&u, show_runtime, 0, TRACEBACK_INNER_FRAMES_inner)
+        if n < TRACEBACK_INNER_FRAMES_inner {
             return n
         }
         let mutable u2 = u
         let (remaining, _) = traceback2(&u, show_runtime, MAX_INT, 0)
-        let elide = remaining - last_n - TRACEBACK_OUTER_FRAMES
+        let elide = remaining - last_n - TRACEBACK_OUTER_FRAMES_inner
         if elide > 0 {
             print("...", elide, " frames elided...\n")
-            traceback2(&u2, show_runtime, last_n + elide, TRACEBACK_OUTER_FRAMES)
+            traceback2(&u2, show_runtime, last_n + elide, TRACEBACK_OUTER_FRAMES_inner)
         } else if elide <= 0 {
-            traceback2(&u2, show_runtime, last_n, TRACEBACK_OUTER_FRAMES)
+            traceback2(&u2, show_runtime, last_n, TRACEBACK_OUTER_FRAMES_inner)
         }
         return n
     }
@@ -781,7 +781,7 @@ function print_ancestor_traceback(ancestor: AncestorInfo) {
             print_ancestor_traceback_func_info(f, pc)
         }
     }
-    if ancestor.pcs.length() == TRACEBACK_INNER_FRAMES {
+    if ancestor.pcs.length() == TRACEBACK_INNER_FRAMES_inner {
         print("...additional frames elided...\n")
     }
     let f = findfunc(ancestor.gopc)
@@ -818,7 +818,7 @@ function print_ancestor_traceback_func_info(f: FuncInfo, pc: uintptr) {
 function callers_inner(skip: integer, pcbuf: [uintptr]) -> integer {
     let sp = sys::get_caller_sp()
     let pc = sys::get_caller_pc()
-    let gp = getg()
+    let gp = getg_inner()
     let mutable n: integer = 0
     systemstack(function() {
         let mutable u = Unwinder {}
@@ -828,7 +828,7 @@ function callers_inner(skip: integer, pcbuf: [uintptr]) -> integer {
     return n
 }
 
-function gcallers(gp: &G, skip: integer, pcbuf: [uintptr]) -> integer {
+function gcallers(gp: &G_inner, skip: integer, pcbuf: [uintptr]) -> integer {
     let mutable u = Unwinder {}
     u.init(gp, UNWIND_SILENT_ERRORS)
     return traceback_p_cs(&u, skip, pcbuf)
@@ -836,8 +836,8 @@ function gcallers(gp: &G, skip: integer, pcbuf: [uintptr]) -> integer {
 
 // showframe reports whether the frame with the given characteristics should
 // be printed during a traceback.
-function showframe(sf: SrcFunc, gp: &G, first_frame: boolean, callee_id: abi::FuncID) -> boolean {
-    let mp = getg().m
+function showframe(sf: SrcFunc, gp: &G_inner, first_frame: boolean, callee_id: abi::FuncID) -> boolean {
+    let mp = getg_inner().m
     if mp.throwing >= THROW_TYPE_RUNTIME and gp != nil and (gp == mp.curg or gp == mp.caughtsig.ptr()) {
         return true
     }
@@ -868,8 +868,8 @@ function showfuncinfo(sf: SrcFunc, first_frame: boolean, callee_id: abi::FuncID)
 // is_exported_runtime reports whether name is an exported runtime function.
 // It is only for runtime functions, so ASCII A-Z is fine.
 function is_exported_runtime(mutable name: string) -> boolean {
-    let mutable found: boolean = false
-    (name, found) = stringslite::cut_prefix(name, "runtime.")
+    let (_re_0_0, found) = stringslite::cut_prefix(name, "runtime.")
+    name = _re_0_0
     if not found {
         return false
     }
@@ -898,7 +898,7 @@ function elide_wrapper_calling(id: abi::FuncID) -> boolean {
 //x:linkname g_status_strings runtime.gStatusStrings
 let g_status_strings = ([string; 12]) { "idle", "runnable", "running", "syscall", "waiting", "", "dead", "", "copystack", "preempted", "leaked", "waiting for cgo callback" }
 
-function goroutineheader(gp: &G) {
+function goroutineheader(gp: &G_inner) {
     let (level, _, _) = gotraceback()
     let mutable gpstatus = readgstatus(gp)
     let is_scan = gpstatus & GSCAN != 0
@@ -914,7 +914,7 @@ function goroutineheader(gp: &G) {
     }
     let mutable waitfor: int64 = 0
     if (gpstatus == GWAITING or gpstatus == GSYSCALL) and gp.waitsince != 0 {
-        waitfor = (nanotime() - gp.waitsince) / 60e9
+        waitfor = (nanotime_inner() - gp.waitsince) / 60e9
     }
     print("goroutine ", gp.goid)
     if (gp.m != nil and gp.m.throwing >= THROW_TYPE_RUNTIME and gp == gp.m.curg) or level >= 2 {
@@ -986,21 +986,21 @@ function traceback_string_needs_quoting(s: string) -> boolean {
     return false
 }
 
-function tracebackothers(me: &G) {
-    tracebacksomeothers(me, function(_: &G) -> boolean {
+function tracebackothers(me: &G_inner) {
+    tracebacksomeothers(me, function(_: &G_inner) -> boolean {
         return true
     })
 }
 
-function tracebacksomeothers(me: &G, showf: (&G) -> boolean) {
+function tracebacksomeothers(me: &G_inner, showf: (&G_inner) -> boolean) {
     let (level, _, _) = gotraceback()
-    let curgp = getg().m.curg
+    let curgp = getg_inner().m.curg
     if curgp != nil and curgp != me {
         print("\n")
         goroutineheader(curgp)
         traceback(~(0 as uintptr), ~(0 as uintptr), 0, curgp)
     }
-    for_each_g_race(function(gp: &G) {
+    for_each_g_race(function(gp: &G_inner) {
         if gp == me or gp == curgp {
             return
         }
@@ -1018,7 +1018,7 @@ function tracebacksomeothers(me: &G, showf: (&G) -> boolean) {
         }
         print("\n")
         goroutineheader(gp)
-        if gp.m != getg().m and readgstatus(gp) & ~(GSCAN as uint32) == GRUNNING and gp.syscallsp == 0 {
+        if gp.m != getg_inner().m and readgstatus(gp) & ~(GSCAN as uint32) == GRUNNING and gp.syscallsp == 0 {
             print("\tgoroutine running on other thread; stack unavailable\n")
             printcreatedby(gp)
         } else {
@@ -1056,7 +1056,7 @@ function traceback_hexdump(stk: Stack, frame: &Stkframe, bad: uintptr) {
         hi = stk.hi
     }
     print("stack: frame={sp:", frame.sp as Hex, ", fp:", frame.fp as Hex, "} stack=[", stk.lo as Hex, ",", stk.hi as Hex, ")\n")
-    hexdump_words(lo, hi - lo, function(p: uintptr, m: HexdumpMarker) {
+    hexdump_words_inner(lo, hi - lo, function(p: uintptr, m: HexdumpMarker) {
         if p == frame.fp {
             m.start()
             println("FP")
@@ -1081,7 +1081,7 @@ function traceback_hexdump(stk: Stack, frame: &Stkframe, bad: uintptr) {
 // If fixed is true, any task that can vary between user and
 // system (that is, the finalizer task) is considered a user
 // task.
-function is_system_goroutine(mutable gp: &G, fixed: boolean) -> boolean {
+function is_system_goroutine(mutable gp: &G_inner, fixed: boolean) -> boolean {
     let f = findfunc(gp.startpc)
     if not f.valid() {
         return false
@@ -1367,7 +1367,7 @@ function print_one_cgo_traceback(pc: uintptr, commit_frame: () -> (boolean, bool
 // Preconditions: cgoSymbolizerAvailable returns true.
 function call_cgo_symbolizer(arg: &CgoSymbolizerArg) {
     let mutable call = cgocall
-    if panicking.load() > 0 or getg().m.curg != getg() {
+    if panicking.load() > 0 or getg_inner().m.curg != getg_inner() {
         call = asmcgocall
     }
     if MSANENABLED {
@@ -1384,7 +1384,7 @@ function call_cgo_symbolizer(arg: &CgoSymbolizerArg) {
 // Preconditions: cgoTracebackAvailable returns true.
 function cgo_context_p_cs(ctxt: uintptr, mutable buf: [uintptr]) {
     let mutable call = cgocall
-    if panicking.load() > 0 or getg().m.curg != getg() {
+    if panicking.load() > 0 or getg_inner().m.curg != getg_inner() {
         call = asmcgocall
     }
     let mutable arg = CgoTracebackArg { context: ctxt, buf: noescape((&buf[0]) as unsafe::Pointer) as &uintptr, max: buf.length() as uintptr }

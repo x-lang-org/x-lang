@@ -456,7 +456,7 @@ export function test_sqrt_ratio(mutable t: &testing::T) {
 //x:linkname test_square_n crypto/internal/fips140/edwards25519/field.TestSquareN
 export function test_square_n(mutable t: &testing::T) {
     let square_n_matches_repeat_square = function(mutable x: Element) -> boolean {
-        for n in [1, 2, 5, 10, 15, 50, 120] {
+        for n in (([integer]) { 1, 2, 5, 10, 15, 50, 120 }) {
             let mutable got = (&Element {}).square_n(&x, n)
             let mutable want = (&Element {}).set(&x)
             for _ in 0..<n {

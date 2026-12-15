@@ -23,13 +23,13 @@ function remove_all_inner(path: string) -> Error {
     if err == nil or is_not_exist(err) {
         return nil
     }
-    let (parent_dir, base) = split_path(path)
+    let (parent_dir, base) = split_path_inner(path)
     let mutable flag = O_RDONLY
     if runtime::GOOS == "windows" {
         flag = O_WRONLY | O_RDWR
     }
-    let mutable parent: &File = nil
-    (parent, err) = open_file(parent_dir, flag, 0)
+    let (mutable parent, _re_0_1) = open_file(parent_dir, flag, 0)
+    err = _re_0_1
     if is_not_exist(err) {
         return nil
     }

@@ -261,13 +261,13 @@ export function test_add_parse_tree(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable tree: {string: &parse::Tree} = nil
-    (tree, err) = parse::parse("cloneText3", CLONE_TEXT3, "", "", nil, builtins())
+    let (tree, _re_0_1) = parse::parse("cloneText3", CLONE_TEXT3, "", "", nil, builtins())
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
-    let mutable added: &Template = nil
-    (added, err) = root.add_parse_tree("c", tree["c"])
+    let (mutable added, _re_1_1) = root.add_parse_tree("c", tree["c"])
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }
@@ -423,7 +423,7 @@ export function test_empty_template(mutable t: &testing::T) {
 // templates added in that release, which got different answers depending
 // on the order templates appeared in the internal map.
 export function test_issue19294(mutable t: &testing::T) {
-    let inlined = { "stylesheet": "{{define \"stylesheet\"}}stylesheet{{end}}", "xhtml": "{{block \"stylesheet\" .}}{{end}}" }
+    let inlined: {string: string} = { "stylesheet": "{{define \"stylesheet\"}}stylesheet{{end}}", "xhtml": "{{block \"stylesheet\" .}}{{end}}" }
     let all = ["stylesheet", "xhtml"]
     {
         let mutable i = 0

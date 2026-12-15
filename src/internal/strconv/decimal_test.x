@@ -29,7 +29,7 @@ export function test_decimal_shift(mutable t: &testing::T) {
         let mutable i = 0
         while i < shifttests.length() {
             let test = &shifttests[i]
-            let d = new_decimal(test.i)
+            let mutable d = new_decimal(test.i)
             d.shift(test.shift)
             let s = d.string()
             if s != test.out {
@@ -113,7 +113,7 @@ export function test_decimal_rounded_integer(mutable t: &testing::T) {
         let mutable i = 0
         while i < roundinttests.length() {
             let test = roundinttests[i]
-            let d = new_decimal(test.i)
+            let mutable d = new_decimal(test.i)
             d.shift(test.shift)
             let int_val = d.rounded_integer()
             if int_val != test.int {

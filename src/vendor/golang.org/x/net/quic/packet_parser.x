@@ -58,8 +58,8 @@ function parse_long_header_packet(mutable pkt: [byte], k: FixedKeys, pnum_max: P
             return (p, pkt.length())
         }
     }
-    let mutable pay_len: uint64 = 0
-    (pay_len, n) = quicwire::consume_varint(b)
+    let (pay_len, _re_0_1) = quicwire::consume_varint(b)
+    n = _re_0_1
     if n < 0 {
         return (LongPacket {}, -1)
     }
@@ -118,9 +118,8 @@ function skip_long_header_packet(pkt: [byte]) -> integer {
 function parse1_rtt_packet(pkt: [byte], mutable k: &UpdatingKeyPair, dst_conn_id_len: integer, pnum_max: PacketNumber) -> (ShortPacket, Error) {
     let mutable p = ShortPacket {}
     let mutable err: Error = nil
-    let mutable pay: [byte] = nil
-    let mutable pnum: PacketNumber = 0
-    (pay, pnum, err) = k.unprotect(pkt, 1 + dst_conn_id_len, pnum_max)
+    let (pay, pnum, _re_1_2) = k.unprotect(pkt, 1 + dst_conn_id_len, pnum_max)
+    err = _re_1_2
     if err != nil {
         return (ShortPacket {}, err)
     }
@@ -134,21 +133,21 @@ function consume_ack_frame(frame: [byte], f: (integer, PacketNumber, PacketNumbe
     let mutable ecn = EcnCounts {}
     let mutable n: integer = 0
     let mutable b = frame[1..]
-    let mutable largest_ack: uint64 = 0
-    (largest_ack, n) = quicwire::consume_varint(b)
+    let (largest_ack, _re_2_1) = quicwire::consume_varint(b)
+    n = _re_2_1
     if n < 0 {
         return (0, 0, EcnCounts {}, -1)
     }
     b = b[n..]
-    let mutable v: int64 = 0
-    (v, n) = quicwire::consume_varint_int64(b)
+    let (v, _re_3_1) = quicwire::consume_varint_int64(b)
+    n = _re_3_1
     if n < 0 {
         return (0, 0, EcnCounts {}, -1)
     }
     b = b[n..]
     ack_delay = v as UnscaledAckDelay
-    let mutable ack_range_count: uint64 = 0
-    (ack_range_count, n) = quicwire::consume_varint(b)
+    let (ack_range_count, _re_4_1) = quicwire::consume_varint(b)
+    n = _re_4_1
     if n < 0 {
         return (0, 0, EcnCounts {}, -1)
     }
@@ -170,8 +169,8 @@ function consume_ack_frame(frame: [byte], f: (integer, PacketNumber, PacketNumbe
             if i == ack_range_count {
                 break
             }
-            let mutable gap: uint64 = 0
-            (gap, n) = quicwire::consume_varint(b)
+            let (gap, _re_5_1) = quicwire::consume_varint(b)
+            n = _re_5_1
             if n < 0 {
                 return (0, 0, EcnCounts {}, -1)
             }
@@ -183,20 +182,20 @@ function consume_ack_frame(frame: [byte], f: (integer, PacketNumber, PacketNumbe
     if frame[0] != FRAME_TYPE_ACK_ECN {
         return (largest_ack as PacketNumber, ack_delay, EcnCounts {}, frame.length() - b.length())
     }
-    let mutable ect0_count: uint64 = 0
-    (ect0_count, n) = quicwire::consume_varint(b)
+    let (ect0_count, _re_6_1) = quicwire::consume_varint(b)
+    n = _re_6_1
     if n < 0 {
         return (0, 0, EcnCounts {}, -1)
     }
     b = b[n..]
-    let mutable ect1_count: uint64 = 0
-    (ect1_count, n) = quicwire::consume_varint(b)
+    let (ect1_count, _re_7_1) = quicwire::consume_varint(b)
+    n = _re_7_1
     if n < 0 {
         return (0, 0, EcnCounts {}, -1)
     }
     b = b[n..]
-    let mutable ecn_ce_count: uint64 = 0
-    (ecn_ce_count, n) = quicwire::consume_varint(b)
+    let (ecn_ce_count, _re_8_1) = quicwire::consume_varint(b)
+    n = _re_8_1
     if n < 0 {
         return (0, 0, EcnCounts {}, -1)
     }
@@ -222,8 +221,8 @@ function consume_reset_stream_frame(b: [byte]) -> (StreamID, uint64, int64, inte
         return (0, 0, 0, -1)
     }
     n += nn
-    let mutable v: uint64 = 0
-    (v, nn) = quicwire::consume_varint(b[n..])
+    let (v, _re_9_1) = quicwire::consume_varint(b[n..])
+    nn = _re_9_1
     if nn < 0 {
         return (0, 0, 0, -1)
     }
@@ -398,8 +397,8 @@ function consume_data_blocked_frame(b: [byte]) -> (int64, integer) {
     let mutable max: int64 = 0
     let mutable n: integer = 0
     n = 1
-    let mutable nn: integer = 0
-    (max, nn) = quicwire::consume_varint_int64(b[n..])
+    let (_re_10_0, nn) = quicwire::consume_varint_int64(b[n..])
+    max = _re_10_0
     if nn < 0 {
         return (0, -1)
     }
@@ -417,8 +416,8 @@ function consume_streams_blocked_frame(b: [byte]) -> (StreamType, int64, integer
         typ = UNI_STREAM
     }
     n = 1
-    let mutable nn: integer = 0
-    (max, nn) = quicwire::consume_varint_int64(b[n..])
+    let (_re_11_0, nn) = quicwire::consume_varint_int64(b[n..])
+    max = _re_11_0
     if nn < 0 {
         return (0, 0, -1)
     }
@@ -511,8 +510,8 @@ function consume_connection_close_transport_frame(b: [byte]) -> (TransportError,
         return (0, 0, "", -1)
     }
     n += nn
-    let mutable reasonb: [byte] = nil
-    (reasonb, nn) = quicwire::consume_varint_bytes(b[n..])
+    let (reasonb, _re_12_1) = quicwire::consume_varint_bytes(b[n..])
+    nn = _re_12_1
     if nn < 0 {
         return (0, 0, "", -1)
     }
@@ -532,8 +531,8 @@ function consume_connection_close_application_frame(b: [byte]) -> (uint64, strin
         return (0, "", -1)
     }
     n += nn
-    let mutable reasonb: [byte] = nil
-    (reasonb, nn) = quicwire::consume_varint_bytes(b[n..])
+    let (reasonb, _re_13_1) = quicwire::consume_varint_bytes(b[n..])
+    nn = _re_13_1
     if nn < 0 {
         return (0, "", -1)
     }

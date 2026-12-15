@@ -77,8 +77,8 @@ export function test_keys_from_pre_master_secret(mutable t: &testing::T) {
         if err != nil {
             t.fatalf("ekmFromMasterSecret failed: %v", err)
         }
-        let mutable no_context_keying_material: [byte] = nil
-        (no_context_keying_material, err) = ekm("label", nil, 32)
+        let (no_context_keying_material, _re_0_1) = ekm("label", nil, 32)
+        err = _re_0_1
         if err != nil {
             t.fatalf("ekmFromMasterSecret failed: %v", err)
         }

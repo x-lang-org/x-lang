@@ -282,8 +282,8 @@ function decrypt_oaep_inner(mutable hash: hash::Hash, mutable mgf_hash: hash::Ha
         if err != nil {
             return (nil, err)
         }
-        let mutable out: [byte] = nil
-        (out, err) = boring::decrypt_rsaoaep(hash, mgf_hash, bkey, ciphertext, label)
+        let (out, _re_0_1) = boring::decrypt_rsaoaep(hash, mgf_hash, bkey, ciphertext, label)
+        err = _re_0_1
         if err != nil {
             return (nil, err_decryption)
         }

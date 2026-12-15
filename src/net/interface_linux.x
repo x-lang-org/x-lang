@@ -17,8 +17,8 @@ function interface_table(ifindex: integer) -> ([Interface], Error) {
     if err != nil {
         return (nil, os::new_syscall_error("netlinkrib", err))
     }
-    let mutable msgs: [syscall::NetlinkMessage] = nil
-    (msgs, err) = syscall::parse_netlink_message(tab)
+    let (msgs, _re_0_1) = syscall::parse_netlink_message(tab)
+    err = _re_0_1
     if err != nil {
         return (nil, os::new_syscall_error("parsenetlinkmessage", err))
     }
@@ -133,13 +133,13 @@ function interface_addr_table(ifi: &Interface) -> ([Addr], Error) {
     if err != nil {
         return (nil, os::new_syscall_error("netlinkrib", err))
     }
-    let mutable msgs: [syscall::NetlinkMessage] = nil
-    (msgs, err) = syscall::parse_netlink_message(tab)
+    let (msgs, _re_1_1) = syscall::parse_netlink_message(tab)
+    err = _re_1_1
     if err != nil {
         return (nil, os::new_syscall_error("parsenetlinkmessage", err))
     }
-    let mutable ifat: [Addr] = nil
-    (ifat, err) = addr_table(ifi, msgs)
+    let (ifat, _re_2_1) = addr_table(ifi, msgs)
+    err = _re_2_1
     if err != nil {
         return (nil, err)
     }
@@ -211,7 +211,7 @@ function parse_proc_net_igmp(path: string, ifi: &Interface) -> [Addr] {
     if err != nil {
         return nil
     }
-    defer fd.close()
+    defer fd.close_inner()
     let mutable ifmat: [Addr] = nil
     let mutable name: string = ""
     fd.read_line()
@@ -254,7 +254,7 @@ function parse_proc_net_igmp6(path: string, ifi: &Interface) -> [Addr] {
     if err != nil {
         return nil
     }
-    defer fd.close()
+    defer fd.close_inner()
     let mutable ifmat: [Addr] = nil
     let mutable b = ([byte])::with_length(I_PV6LEN)
     {
@@ -273,10 +273,7 @@ function parse_proc_net_igmp6(path: string, ifi: &Interface) -> [Addr] {
                         i += 2
                     }
                 }
-                let ifma = &IPAddr { ip: [
-                    b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[8], b[9], b[10], b[11], b[12], b[13],
-                    b[14], b[15]
-                ] }
+                let ifma = &IPAddr { ip: IP { b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[8], b[9], b[10], b[11], b[12], b[13], b[14], b[15] } }
                 ifmat = ifmat.appending(ifma)
             }
             (l, ok) = fd.read_line()

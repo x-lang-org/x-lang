@@ -49,8 +49,8 @@ export function (mutable r: &Reader).read_event() -> (Event, Error) {
     }
     let ev = evb as tracev2::EventType
     let spec = r.specs[ev]
-    let mutable args: [uint64] = nil
-    (args, err) = r.read_args(spec.args.length())
+    let (mutable args, _re_0_1) = r.read_args(spec.args.length())
+    err = _re_0_1
     if err != nil {
         return (Event {}, err)
     }

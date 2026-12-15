@@ -23,14 +23,14 @@ export function (mutable out: &OutBuf).mmap(filesize: uint64) -> Error {
     }
     let low = filesize as uint32
     let high = (filesize >> 32) as uint32
-    let mutable fmap: syscall::Handle = 0
-    (fmap, err) = syscall::create_file_mapping(out.f.fd() as syscall::Handle, nil, syscall::PAGE_READWRITE, high, low, nil)
+    let (fmap, _re_0_1) = syscall::create_file_mapping(out.f.fd() as syscall::Handle, nil, syscall::PAGE_READWRITE, high, low, nil)
+    err = _re_0_1
     if err != nil {
         return err
     }
     defer syscall::close_handle(fmap)
-    let mutable ptr: uintptr = 0
-    (ptr, err) = syscall::map_view_of_file(fmap, syscall::FILE_MAP_READ | syscall::FILE_MAP_WRITE, 0, 0, filesize as uintptr)
+    let (ptr, _re_1_1) = syscall::map_view_of_file(fmap, syscall::FILE_MAP_READ | syscall::FILE_MAP_WRITE, 0, 0, filesize as uintptr)
+    err = _re_1_1
     if err != nil {
         return err
     }

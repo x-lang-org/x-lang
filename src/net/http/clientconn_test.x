@@ -29,7 +29,7 @@ function test_transport_new_client_conn_round_trip_inner(mutable t: &testing::T,
         t.fatal(err)
     }
     defer cc.close()
-    for host in ["example.tld", "go.dev"] {
+    for host in (([string]) { "example.tld", "go.dev" }) {
         let (req, _) = http::new_request("GET", fmt::sprintf("%v://%v/", scheme, host), nil)
         let (resp, err) = cc.round_trip(req)
         if err != nil {
@@ -56,8 +56,8 @@ function test_transport_new_client_conn_round_trip_inner(mutable t: &testing::T,
         }
     }
     let (req, _) = http::new_request("GET", scheme + "://example.tld/", nil)
-    let mutable resp: &http::Response = nil
-    (resp, err) = cc.round_trip(req)
+    let (resp, _re_0_1) = cc.round_trip(req)
+    err = _re_0_1
     if err == nil {
         resp.body.close()
         t.errorf("after close: cc.RoundTrip succeeded, want error")
@@ -207,7 +207,7 @@ function test_client_conn_reserve_release_inner(mutable t: &testing::T, mode: Te
 // test_client_conn_reserve_and_consume reserves a concurrency slot on a connection,
 // and then verifies that various events consume the reservation.
 export function test_client_conn_reserve_and_consume(mutable t: &testing::T) {
-    for test in [struct { name: string, consume: (&testing::T, &http::ClientConn, TestMode) -> unit, handler: (http::ResponseWriter, &http::Request, Channel<struct {}>) -> unit, h1_closed: boolean } { name: "release", consume: function(t: &testing::T, mutable cc: &http::ClientConn, mode: TestMode) {
+    for test in (([struct { name: string, consume: (&testing::T, &http::ClientConn, TestMode) -> unit, handler: (http::ResponseWriter, &http::Request, Channel<struct {}>) -> unit, h1_closed: boolean }]) { struct { name: string, consume: (&testing::T, &http::ClientConn, TestMode) -> unit, handler: (http::ResponseWriter, &http::Request, Channel<struct {}>) -> unit, h1_closed: boolean } { name: "release", consume: function(t: &testing::T, mutable cc: &http::ClientConn, mode: TestMode) {
         cc.release()
     } }, struct { name: string, consume: (&testing::T, &http::ClientConn, TestMode) -> unit, handler: (http::ResponseWriter, &http::Request, Channel<struct {}>) -> unit, h1_closed: boolean } { name: "invalid field name", consume: function(mutable t: &testing::T, mutable cc: &http::ClientConn, mode: TestMode) {
         let (mutable req, _) = http::new_request("GET", mode.scheme() + "://example.tld/", nil)
@@ -258,7 +258,7 @@ export function test_client_conn_reserve_and_consume(mutable t: &testing::T) {
             donec.receive()
         },
         h1_closed: true,
-    }] {
+    } }) {
         t.run(test.name, function(t: &testing::T) {
             run_synctest(t, function(mutable t: &testing::T, mode: TestMode) {
                 let donec = Channel<struct {}>::new()

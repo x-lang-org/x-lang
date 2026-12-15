@@ -11,9 +11,7 @@ import net
 import os
 import testing
 import time
-import unsafe as _
 
-//x:linkname test_read_error internal/poll.TestReadError
 export function test_read_error(mutable t: &testing::T) {
     t.run("ErrNotPollable", function(mutable t: &testing::T) {
         let (mutable f, mutable err) = bad_state_file()
@@ -33,7 +31,6 @@ export function test_read_error(mutable t: &testing::T) {
     })
 }
 
-//x:linkname parse_read_error internal/poll.parseReadError
 function parse_read_error(nested_err: Error, verify: (Error) -> (string, boolean)) -> Error {
     let mutable err = nested_err
     {

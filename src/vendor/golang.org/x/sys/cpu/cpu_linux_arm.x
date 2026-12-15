@@ -37,7 +37,7 @@ function doinit() {
     arm.has_crc32 = is_set(hw_cap2, HWCAP2_CRC32)
 }
 
-//x:linkname is_set golang.org/x/sys/cpu.isSet
+//x:linkname is_set vendor/golang.org/x/sys/cpu.isSet
 function is_set(hwc: uint, value: uint) -> boolean {
     return hwc & value != 0
 }

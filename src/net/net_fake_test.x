@@ -60,8 +60,8 @@ export function test_fake_port_exhaustion(mutable t: &testing::T) {
     } else {
         t.errorf("unexpected error from Dial: %v\nwant: %v", err, syscall::EADDRINUSE)
     }
-    let mutable ln2: Listener = nil
-    (ln2, err) = listen("tcp", "localhost:0")
+    let (ln2, _re_0_1) = listen("tcp", "localhost:0")
+    err = _re_0_1
     if err == nil {
         ln2.close()
     }

@@ -31,12 +31,13 @@ export function test_cgolto(mutable t: &testing::T) {
     let cc = go_env("CC")
     let cgo_cflags = go_env("CGO_CFLAGS")
     {
-        let mutable test = 0
-        while test < 2 {
+        let mutable test_iter_0 = 0
+        while test_iter_0 < 2 {
+            let mutable test = test_iter_0
             t.run(strconv::itoa(test), function(t: &testing::T) {
                 test_cgolto_inner(t, cc, cgo_cflags, test)
             })
-            test += 1
+            test_iter_0 += 1
         }
     }
 }

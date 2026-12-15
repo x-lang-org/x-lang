@@ -101,7 +101,7 @@ export function example_bloom_filter() {
     let mutable f = new_comparable_bloom_filter<string>(2, 1e-9)
     f.insert("apple")
     f.insert("banana")
-    for fruit in ["apple", "banana", "cherry"] {
+    for fruit in (([string]) { "apple", "banana", "cherry" }) {
         fmt::printf("Contains(%q) = %v\n", fruit, f.contains(fruit))
     }
 }

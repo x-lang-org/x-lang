@@ -135,8 +135,8 @@ function new_worker_for_test(tb: testing::TB) -> &Worker {
     let bin_path = os::args[0]
     let args = os::args[1..].appending("-benchmarkworker")
     let env = os::environ()
-    let mutable w: &Worker = nil
-    (w, err) = new_worker(c, dir, bin_path, args, env)
+    let (mutable w, _re_0_1) = new_worker(c, dir, bin_path, args, env)
+    err = _re_0_1
     if err != nil {
         tb.fatal(err)
     }
@@ -200,8 +200,9 @@ export function benchmark_worker_minimize(mutable b: &testing::B) {
     let bytes = ([byte])::with_length(1024)
     let ctx = context::background()
     {
-        let mutable sz = 1
-        while sz <= bytes.length() {
+        let mutable sz_iter_1 = 1
+        while sz_iter_1 <= bytes.length() {
+            let mutable sz = sz_iter_1
             let input: [any] = [bytes[..<sz]]
             let encoded_vals = marshal_corpus_file(input...)
             mem = ws.worker_comm.mem_mu.receive()
@@ -225,7 +226,7 @@ export function benchmark_worker_minimize(mutable b: &testing::B) {
                     }
                 }
             })
-            sz <<= 1
+            sz_iter_1 <<= 1
         }
     }
 }

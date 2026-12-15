@@ -65,7 +65,7 @@ function (q: &SpanQueue).destroy() {
 }
 
 struct SpanSPMC {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
     allnode: ListNodeManual,
 }
 
@@ -105,7 +105,7 @@ function dump_scan_stats() {
     }
     print("scan: total ", sparse_objs_scanned, " objs\n")
     for (i, stats) in memstats.last_scan_stats {
-        if stats == SizeClassScanStats {} {
+        if stats == (SizeClassScanStats {}) {
             continue
         }
         if i == 0 {

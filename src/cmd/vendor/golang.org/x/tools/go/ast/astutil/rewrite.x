@@ -34,8 +34,7 @@ export type ApplyFunc = (&Cursor) -> boolean
 // Children are traversed in the order in which they appear in the
 // respective node's struct definition. A package's files are
 // traversed in the filenames' alphabetical order.
-export function apply(root: ast::Node, pre: ApplyFunc, post: ApplyFunc) -> ast::Node {
-    let mutable result: ast::Node = nil
+export function apply(root: ast::Node, pre: ApplyFunc, post: ApplyFunc) -> (mutable result: ast::Node) {
     let parent = &Anon_rewrite_0 { node: root }
     defer function() {
         {
@@ -48,7 +47,7 @@ export function apply(root: ast::Node, pre: ApplyFunc, post: ApplyFunc) -> ast::
     }()
     let mutable a = &Application { pre: pre, post: post }
     a.apply(parent, "Node", nil, root)
-    return result
+    return
 }
 
 let abort = &integer::zero()

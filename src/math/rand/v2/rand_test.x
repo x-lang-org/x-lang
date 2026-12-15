@@ -18,21 +18,9 @@ import testing
 
 const NUM_TEST_SAMPLES = 10000
 
-let mutable rn
+let (rn, kn, wn, fn) = get_normal_distribution_parameters()
 
-let mutable kn
-
-let mutable wn
-
-let mutable fn
-
-let mutable re
-
-let mutable ke
-
-let mutable we
-
-let mutable fe
+let (re, ke, we, fe) = get_exponential_distribution_parameters()
 
 struct StatsResults {
     mean: float,
@@ -377,12 +365,13 @@ export function test_float32(mutable t: &testing::T) {
 export function test_shuffle_small(mutable t: &testing::T) {
     let mutable r = test_rand()
     {
-        let mutable n = 0
-        while n <= 1 {
+        let mutable n_iter_0 = 0
+        while n_iter_0 <= 1 {
+            let mutable n = n_iter_0
             r.shuffle(n, function(i: integer, j: integer) {
                 t.fatalf("swap called, n=%d i=%d j=%d", n, i, j)
             })
-            n += 1
+            n_iter_0 += 1
         }
     }
 }
@@ -420,8 +409,9 @@ export function test_uniform_factorial(mutable t: &testing::T) {
         top = 3
     }
     {
-        let mutable n = 3
-        while n <= top {
+        let mutable n_iter_1 = 3
+        while n_iter_1 <= top {
+            let mutable n = n_iter_1
             t.run(fmt::sprintf("n=%d", n), function(mutable t: &testing::T) {
                 let mutable nfact = 1
                 {
@@ -481,7 +471,7 @@ export function test_uniform_factorial(mutable t: &testing::T) {
                     })
                 }
             })
-            n += 1
+            n_iter_1 += 1
         }
     }
 }

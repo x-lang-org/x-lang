@@ -52,8 +52,8 @@ export function svg_profile_handler_func(f: ProfileFunc) -> http::HandlerFunc {
             blockf.close()
             os::remove(blockf.name())
         }()
-        let mutable records: [ProfileRecord] = nil
-        (records, err) = f(r)
+        let (records, _re_0_1) = f(r)
+        err = _re_0_1
         if err != nil {
             http::error_val(w, fmt::sprintf("failed to generate profile: %v", err), http::STATUS_INTERNAL_SERVER_ERROR)
             return

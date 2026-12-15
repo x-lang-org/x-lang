@@ -17,7 +17,7 @@ let mutable procpwritev: SyscallFunc
 
 let mutable procaccept4: SyscallFunc
 
-//x:linkname readv_inner golang.org/x/sys/unix.readv
+//x:linkname readv_inner cmd/vendor/golang.org/x/sys/unix.readv
 function readv_inner(fd: integer, mutable iovs: [Iovec]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -33,7 +33,7 @@ function readv_inner(fd: integer, mutable iovs: [Iovec]) -> (integer, Error) {
     return (n, err)
 }
 
-//x:linkname preadv_inner golang.org/x/sys/unix.preadv
+//x:linkname preadv_inner cmd/vendor/golang.org/x/sys/unix.preadv
 function preadv_inner(fd: integer, mutable iovs: [Iovec], off: int64) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -49,7 +49,7 @@ function preadv_inner(fd: integer, mutable iovs: [Iovec], off: int64) -> (intege
     return (n, err)
 }
 
-//x:linkname writev_inner golang.org/x/sys/unix.writev
+//x:linkname writev_inner cmd/vendor/golang.org/x/sys/unix.writev
 function writev_inner(fd: integer, mutable iovs: [Iovec]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -65,7 +65,7 @@ function writev_inner(fd: integer, mutable iovs: [Iovec]) -> (integer, Error) {
     return (n, err)
 }
 
-//x:linkname pwritev_inner golang.org/x/sys/unix.pwritev
+//x:linkname pwritev_inner cmd/vendor/golang.org/x/sys/unix.pwritev
 function pwritev_inner(fd: integer, mutable iovs: [Iovec], off: int64) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -81,7 +81,7 @@ function pwritev_inner(fd: integer, mutable iovs: [Iovec], off: int64) -> (integ
     return (n, err)
 }
 
-//x:linkname accept4_inner golang.org/x/sys/unix.accept4
+//x:linkname accept4_inner cmd/vendor/golang.org/x/sys/unix.accept4
 function accept4_inner(s: integer, rsa: &RawSockaddrAny, addrlen: &Socklen, flags: integer) -> (integer, Error) {
     let mutable fd: integer = 0
     let mutable err: Error = nil

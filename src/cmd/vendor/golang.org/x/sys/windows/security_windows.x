@@ -1501,8 +1501,8 @@ export function (sd: &SECURITY_DESCRIPTOR).string() -> string {
 export function (mutable self_relative_sd: &SECURITY_DESCRIPTOR).to_absolute() -> (&SECURITY_DESCRIPTOR, Error) {
     let mutable absolute_sd: &SECURITY_DESCRIPTOR = nil
     let mutable err: Error = nil
-    let mutable control: SECURITY_DESCRIPTOR_CONTROL = 0
-    (control, _, err) = self_relative_sd.control()
+    let (control, _, _re_0_2) = self_relative_sd.control()
+    err = _re_0_2
     if err != nil {
         return (absolute_sd, err)
     }
@@ -1552,8 +1552,8 @@ export function (mutable self_relative_sd: &SECURITY_DESCRIPTOR).to_absolute() -
     if err != nil {
         return (nil, err)
     }
-    let mutable abs_control: SECURITY_DESCRIPTOR_CONTROL = 0
-    (abs_control, _, err) = absolute_sd.control()
+    let (abs_control, _, _re_1_2) = absolute_sd.control()
+    err = _re_1_2
     if err != nil {
         panic("absoluteSD: " + err.error())
     }
@@ -1583,8 +1583,8 @@ export function (mutable self_relative_sd: &SECURITY_DESCRIPTOR).to_absolute() -
 export function (mutable absolute_sd: &SECURITY_DESCRIPTOR).to_self_relative() -> (&SECURITY_DESCRIPTOR, Error) {
     let mutable self_relative_sd: &SECURITY_DESCRIPTOR = nil
     let mutable err: Error = nil
-    let mutable control: SECURITY_DESCRIPTOR_CONTROL = 0
-    (control, _, err) = absolute_sd.control()
+    let (control, _, _re_2_2) = absolute_sd.control()
+    err = _re_2_2
     if err != nil {
         return (self_relative_sd, err)
     }

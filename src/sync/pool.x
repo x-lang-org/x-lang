@@ -94,9 +94,9 @@ export function (mutable p: &Pool).put(x: any) {
     if l.pool_local_internal.private == nil {
         l.pool_local_internal.private = x
     } else {
-        l.pool_local_internal.shared.push_head(x)
+        l.pool_local_internal.shared.push_head_inner(x)
     }
-    runtime_proc_unpin()
+    runtime_proc_unpin_inner()
     if race::ENABLED {
         race::enable()
     }
@@ -117,12 +117,12 @@ export function (mutable p: &Pool).get() -> any {
     let mutable x = l.pool_local_internal.private
     l.pool_local_internal.private = nil
     if x == nil {
-        (x, _) = l.pool_local_internal.shared.pop_head()
+        (x, _) = l.pool_local_internal.shared.pop_head_inner()
         if x == nil {
             x = p.get_slow(pid)
         }
     }
-    runtime_proc_unpin()
+    runtime_proc_unpin_inner()
     if race::ENABLED {
         race::enable()
         if x != nil {
@@ -143,7 +143,7 @@ function (mutable p: &Pool).get_slow(pid: integer) -> any {
         while i < size as integer {
             let mutable l = index_local(locals, (pid + i + 1) % (size as integer))
             {
-                let (x, _) = l.pool_local_internal.shared.pop_tail()
+                let (x, _) = l.pool_local_internal.shared.pop_tail_inner()
                 if x != nil {
                     return x
                 }
@@ -169,7 +169,7 @@ function (mutable p: &Pool).get_slow(pid: integer) -> any {
         while i < size as integer {
             let mutable l = index_local(locals, (pid + i) % (size as integer))
             {
-                let (x, _) = l.pool_local_internal.shared.pop_tail()
+                let (x, _) = l.pool_local_internal.shared.pop_tail_inner()
                 if x != nil {
                     return x
                 }
@@ -188,7 +188,7 @@ function (mutable p: &Pool).pin() -> (&PoolLocal, integer) {
     if p == nil {
         panic("nil Pool")
     }
-    let pid = runtime_proc_pin()
+    let pid = runtime_proc_pin_inner()
     let s = rtatomic::load_acquintptr(&p.local_size)
     let l = p.local
     if pid as uintptr < s {
@@ -198,10 +198,10 @@ function (mutable p: &Pool).pin() -> (&PoolLocal, integer) {
 }
 
 function (mutable p: &Pool).pin_slow() -> (&PoolLocal, integer) {
-    runtime_proc_unpin()
+    runtime_proc_unpin_inner()
     all_pools_mu.lock()
     defer all_pools_mu.unlock()
-    let pid = runtime_proc_pin()
+    let pid = runtime_proc_pin_inner()
     let s = p.local_size
     let l = p.local
     if pid as uintptr < s {
@@ -267,8 +267,8 @@ function index_local(l: unsafe::Pointer, i: integer) -> &PoolLocal {
 // Implemented in runtime.
 extern function runtime_register_pool_cleanup(cleanup: () -> unit)
 
-//x:linkname runtime_proc_pin sync.runtime_procPin
-extern function runtime_proc_pin() -> integer
+//x:linkname runtime_proc_pin_inner sync.runtime_procPin
+extern function runtime_proc_pin_inner() -> integer
 
-//x:linkname runtime_proc_unpin sync.runtime_procUnpin
-extern function runtime_proc_unpin()
+//x:linkname runtime_proc_unpin_inner sync.runtime_procUnpin
+extern function runtime_proc_unpin_inner()

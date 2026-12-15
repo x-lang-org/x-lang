@@ -8,8 +8,8 @@ module time
 
 import unsafe as _
 
-//x:linkname goroot_zone_source time.gorootZoneSource
-function goroot_zone_source(goroot: string) -> (string, boolean) {
+//x:linkname goroot_zone_source_inner time.gorootZoneSource
+function goroot_zone_source_inner(goroot: string) -> (string, boolean) {
     if goroot == "" {
         return ("", false)
     }

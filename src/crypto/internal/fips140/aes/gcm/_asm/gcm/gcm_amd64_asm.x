@@ -267,7 +267,7 @@ function reduce_round(a: VecPhysical) {
 }
 
 function mul_round_aad(x: VecPhysical, i: integer, p_tbl: GPPhysical) {
-    movou(Mem { base: p_tbl }.offset(16 * i * 2), t1)
+    movou(Mem { base: p_tbl }.offset(16 * (i * 2)), t1)
     movou(t1, t2)
     pclmulqdq(imm(0x00), x, t1)
     pxor(t1, acc0)
@@ -568,7 +568,7 @@ function combined_round(i: integer, p_tbl: GPPhysical, ks: GPPhysical) {
     aesenc(t0, b1)
     aesenc(t0, b2)
     aesenc(t0, b3)
-    movou(Mem { base: p_tbl }.offset(16 * i * 2), t1)
+    movou(Mem { base: p_tbl }.offset(16 * (i * 2)), t1)
     movou(t1, t2)
     aesenc(t0, b4)
     aesenc(t0, b5)
@@ -588,7 +588,7 @@ function combined_round(i: integer, p_tbl: GPPhysical, ks: GPPhysical) {
 
 function mul_round(i: integer, p_tbl: GPPhysical) {
     movou(Mem { base: sp }.offset(16 * i), t0)
-    movou(Mem { base: p_tbl }.offset(16 * i * 2), t1)
+    movou(Mem { base: p_tbl }.offset(16 * (i * 2)), t1)
     movou(t1, t2)
     pclmulqdq(imm(0x00), t0, t1)
     pxor(t1, acc0)
@@ -789,7 +789,7 @@ function gcm_aes_enc_octets_end(p_tbl: GPPhysical, ptx_len: GPPhysical, alu_ctr:
     pxor(acc1, acc0)
     testq(ptx_len, ptx_len)
     je(label_ref("gcmAesEncDone"))
-    instruction(&ir::Instruction { opcode: "SUBQ", operands: [imm(7), alu_ctr] })
+    instruction(&ir::Instruction { opcode: "SUBQ", operands: ([Op]) { imm(7), alu_ctr } })
 }
 
 function gcm_aes_enc_singles(p_tbl: GPPhysical, ks: GPPhysical) {
@@ -902,10 +902,10 @@ function enc_last4(ptx: GPPhysical, ptx_len: GPPhysical, alu_ctr: GPPhysical, al
     aesenclast(t0, b0)
     movou(b0, t0)
     leaq(Mem { base: ptx, index: ptx_len, scale: 1 }.offset(-1), ptx)
-    instruction(&ir::Instruction { opcode: "MOVQ", operands: [ptx_len, alu_tmp] })
-    instruction(&ir::Instruction { opcode: "SHLQ", operands: [imm(4), alu_tmp] })
+    instruction(&ir::Instruction { opcode: "MOVQ", operands: ([Op]) { ptx_len, alu_tmp } })
+    instruction(&ir::Instruction { opcode: "SHLQ", operands: ([Op]) { imm(4), alu_tmp } })
     let and_mask = and_mask_data()
-    instruction(&ir::Instruction { opcode: "LEAQ", operands: [and_mask, alu_ctr] })
+    instruction(&ir::Instruction { opcode: "LEAQ", operands: ([Op]) { and_mask, alu_ctr } })
     movou(Mem { base: alu_ctr, index: alu_tmp, scale: 1 }.offset(-16), t1)
     pxor(b0, b0)
 }
@@ -1043,7 +1043,7 @@ function combined_dec_round(i: integer, p_tbl: GPPhysical, ctx: GPPhysical, ks: 
     aesenc(t0, b1)
     aesenc(t0, b2)
     aesenc(t0, b3)
-    movou(Mem { base: p_tbl }.offset(16 * i * 2), t1)
+    movou(Mem { base: p_tbl }.offset(16 * (i * 2)), t1)
     movou(t1, t2)
     aesenc(t0, b4)
     aesenc(t0, b5)
@@ -1159,7 +1159,7 @@ function dec_last1(ctx: GPPhysical, ptx: GPPhysical) {
 
 function gcm_aes_dec_end_octets(alu_ctr: GPPhysical) {
     label("gcmAesDecEndOctets")
-    instruction(&ir::Instruction { opcode: "SUBQ", operands: [imm(7), alu_ctr] })
+    instruction(&ir::Instruction { opcode: "SUBQ", operands: ([Op]) { imm(7), alu_ctr } })
 }
 
 function gcm_aes_dec_singles(p_tbl: GPPhysical, ks: GPPhysical) {

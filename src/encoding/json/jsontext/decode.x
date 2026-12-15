@@ -296,7 +296,7 @@ export function (mutable d: &DecodeBuffer).previous_token_or_value() -> [byte] {
     }
     if b.length() == 0 {
         b = d.buf[..<d.prev_end]
-        for tok in ["null", "false", "true", "{", "}", "[", "]"] {
+        for tok in (([string]) { "null", "false", "true", "{", "}", "[", "]" }) {
             if b.length() >= tok.length() and b[b.length() - tok.length()..] as string == tok {
                 return b[b.length() - tok.length()..]
             }

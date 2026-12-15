@@ -20,6 +20,7 @@ import sync
 import testing
 import go.types as .
 import runtime
+import go.types as types_pkg
 
 // nopos indicates an unknown position
 let mutable nopos: token::Pos
@@ -898,14 +899,14 @@ export function test_generic_method_info(mutable t: &testing::T) {
     let fset = token::new_file_set()
     let f = must_parse(fset, src)
     let mutable info = Info { defs: ({&ast::Ident: Object})::new(), uses: ({&ast::Ident: Object})::new(), selections: ({&ast::SelectorExpr: &Selection})::new() }
-    let mutable conf: Config = types::Config {}
+    let mutable conf: Config = types_pkg::Config {}
     let (mutable pkg, err) = conf.check("p", fset, [f], &info)
     if err != nil {
         t.fatal(err)
     }
-    let mutable n = assert_as<&Named>(pkg.scope().lookup("N").type())
-    let mutable gm = n.method(0)
-    let mutable gn = n.method(1)
+    let mutable n_1 = assert_as<&Named>(pkg.scope().lookup("N").type())
+    let mutable gm = n_1.method(0)
+    let mutable gn = n_1.method(1)
     if gm.name() == "n" {
         (gm, gn) = (gn, gm)
     }
@@ -1038,7 +1039,7 @@ export function test_pkg_name_of(mutable t: &testing::T) {
     let fset = token::new_file_set()
     let f = must_parse(fset, SRC)
     let mutable info = Info { defs: ({&ast::Ident: Object})::new(), implicits: ({ast::Node: Object})::new() }
-    let mutable conf: Config = types::Config {}
+    let mutable conf: Config = types_pkg::Config {}
     conf.importer = default_importer(fset)
     let (_, err) = conf.check("p", fset, [f], &info)
     if err != nil {
@@ -1256,8 +1257,8 @@ export function test_multi_file_init_order(mutable t: &testing::T) {
     let fset = token::new_file_set()
     let file_a = must_parse(fset, "package main; var a = 1")
     let file_b = must_parse(fset, "package main; var b = 2")
-    for test in [struct { files: [&ast::File], want: string } { files: [file_a, file_b], want: "[a = 1 b = 2]" }, struct { files: [&ast::File], want: string } { files: [file_b, file_a], want: "[b = 2 a = 1]" }] {
-        let mutable info: Info = types::Info {}
+    for test in (([struct { files: [&ast::File], want: string }]) { struct { files: [&ast::File], want: string } { files: [file_a, file_b], want: "[a = 1 b = 2]" }, struct { files: [&ast::File], want: string } { files: [file_b, file_a], want: "[b = 2 a = 1]" } }) {
+        let mutable info: Info = types_pkg::Info {}
         {
             let (_, err) = (&Config {}).check("main", fset, test.files, &info)
             if err != nil {
@@ -1275,10 +1276,10 @@ export function test_multi_file_init_order(mutable t: &testing::T) {
 
 export function test_files(mutable t: &testing::T) {
     let sources = ["package p; type T struct{}; func (T) m1() {}", "package p; func (T) m2() {}; var x interface{ m1(); m2() } = T{}", "package p; func (T) m3() {}; var y interface{ m1(); m2(); m3() } = T{}", "package p"]
-    let mutable conf: Config = types::Config {}
+    let mutable conf: Config = types_pkg::Config {}
     let fset = token::new_file_set()
     let pkg = new_package("p", "p")
-    let mutable info: Info = types::Info {}
+    let mutable info: Info = types_pkg::Info {}
     let mutable check = new_checker(&conf, fset, pkg, &info)
     for src in sources {
         {
@@ -1329,7 +1330,7 @@ export function test_selection(mutable t: &testing::T) {
     }
     const LIB_SRC = "\npackage lib\ntype T float64\nconst C T = 3\nvar V T\nfunc F() {}\nfunc (T) M() {}\n"
     const MAIN_SRC = "\npackage main\nimport \"lib\"\n\ntype A struct {\n\t*B\n\tC\n}\n\ntype B struct {\n\tb int\n}\n\nfunc (B) f(int)\n\ntype C struct {\n\tc int\n}\n\ntype G[P any] struct {\n\tp P\n}\n\nfunc (G[P]) m(P) {}\n\nvar Inst G[int]\n\nfunc (C) g()\nfunc (*C) h()\n\nfunc main() {\n\t// qualified identifiers\n\tvar _ lib.T\n\t_ = lib.C\n\t_ = lib.F\n\t_ = lib.V\n\t_ = lib.T.M\n\n\t// fields\n\t_ = A{}.B\n\t_ = new(A).B\n\n\t_ = A{}.C\n\t_ = new(A).C\n\n\t_ = A{}.b\n\t_ = new(A).b\n\n\t_ = A{}.c\n\t_ = new(A).c\n\n\t_ = Inst.p\n\t_ = G[string]{}.p\n\n\t// methods\n\t_ = A{}.f\n\t_ = new(A).f\n\t_ = A{}.g\n\t_ = new(A).g\n\t_ = new(A).h\n\n\t_ = B{}.f\n\t_ = new(B).f\n\n\t_ = C{}.g\n\t_ = new(C).g\n\t_ = new(C).h\n\t_ = Inst.m\n\n\t// method expressions\n\t_ = A.f\n\t_ = (*A).f\n\t_ = B.f\n\t_ = (*B).f\n\t_ = G[string].m\n}"
-    let want_out = {
+    let want_out: {string: [string; 2]} = {
         "lib.T.M": ([string; 2]) { "method expr (lib.T) M(lib.T)", ".[0]" },
         "A{}.B": ([string; 2]) { "field (main.A) B *main.B", ".[0]" },
         "new(A).B": ([string; 2]) { "field (*main.A) B *main.B", "->[0]" },
@@ -1600,20 +1601,7 @@ function new_defined(underlying: Type) -> &Named {
 }
 
 export function test_convertible_to(mutable t: &testing::T) {
-    for test in [
-        struct { v: types::Type, t: types::Type, want: boolean } { v: typ[INT], t: typ[INT], want: true },
-        struct { v: types::Type, t: types::Type, want: boolean } { v: typ[INT], t: typ[FLOAT32], want: true },
-        struct { v: types::Type, t: types::Type, want: boolean } { v: typ[INT], t: typ[STRING], want: true },
-        struct { v: types::Type, t: types::Type, want: boolean } { v: new_defined(typ[INT]), t: typ[INT], want: true },
-        struct { v: types::Type, t: types::Type, want: boolean } { v: new_defined(&Struct {}), t: &Struct {}, want: true },
-        struct { v: types::Type, t: types::Type, want: boolean } { v: new_defined(typ[INT]), t: &Struct {}, want: false },
-        struct { v: types::Type, t: types::Type, want: boolean } { v: typ[UNTYPED_INT], t: typ[INT], want: true },
-        struct { v: types::Type, t: types::Type, want: boolean } { v: new_slice(typ[INT]), t: new_array(typ[INT], 10), want: true },
-        struct { v: types::Type, t: types::Type, want: boolean } { v: new_slice(typ[INT]), t: new_array(typ[UINT], 10), want: false },
-        struct { v: types::Type, t: types::Type, want: boolean } { v: new_slice(typ[INT]), t: new_pointer(new_array(typ[INT], 10)), want: true },
-        struct { v: types::Type, t: types::Type, want: boolean } { v: new_slice(typ[INT]), t: new_pointer(new_array(typ[UINT], 10)), want: false },
-        struct { v: types::Type, t: types::Type, want: boolean } { v: typ[UNTYPED_STRING], t: typ[STRING], want: true }
-    ] {
+    for test in (([struct { v: Type, t: Type, want: boolean }]) { struct { v: types_pkg::Type, t: types_pkg::Type, want: boolean } { v: typ[INT], t: typ[INT], want: true }, struct { v: types_pkg::Type, t: types_pkg::Type, want: boolean } { v: typ[INT], t: typ[FLOAT32], want: true }, struct { v: types_pkg::Type, t: types_pkg::Type, want: boolean } { v: typ[INT], t: typ[STRING], want: true }, struct { v: types_pkg::Type, t: types_pkg::Type, want: boolean } { v: new_defined(typ[INT]), t: typ[INT], want: true }, struct { v: types_pkg::Type, t: types_pkg::Type, want: boolean } { v: new_defined(&Struct {}), t: &Struct {}, want: true }, struct { v: types_pkg::Type, t: types_pkg::Type, want: boolean } { v: new_defined(typ[INT]), t: &Struct {}, want: false }, struct { v: types_pkg::Type, t: types_pkg::Type, want: boolean } { v: typ[UNTYPED_INT], t: typ[INT], want: true }, struct { v: types_pkg::Type, t: types_pkg::Type, want: boolean } { v: new_slice(typ[INT]), t: new_array(typ[INT], 10), want: true }, struct { v: types_pkg::Type, t: types_pkg::Type, want: boolean } { v: new_slice(typ[INT]), t: new_array(typ[UINT], 10), want: false }, struct { v: types_pkg::Type, t: types_pkg::Type, want: boolean } { v: new_slice(typ[INT]), t: new_pointer(new_array(typ[INT], 10)), want: true }, struct { v: types_pkg::Type, t: types_pkg::Type, want: boolean } { v: new_slice(typ[INT]), t: new_pointer(new_array(typ[UINT], 10)), want: false }, struct { v: types_pkg::Type, t: types_pkg::Type, want: boolean } { v: typ[UNTYPED_STRING], t: typ[STRING], want: true } }) {
         {
             let got = convertible_to(test.v, test.t)
             if got != test.want {
@@ -1624,16 +1612,7 @@ export function test_convertible_to(mutable t: &testing::T) {
 }
 
 export function test_assignable_to(mutable t: &testing::T) {
-    for test in [
-        struct { v: types::Type, t: types::Type, want: boolean } { v: typ[INT], t: typ[INT], want: true },
-        struct { v: types::Type, t: types::Type, want: boolean } { v: typ[INT], t: typ[FLOAT32], want: false },
-        struct { v: types::Type, t: types::Type, want: boolean } { v: new_defined(typ[INT]), t: typ[INT], want: false },
-        struct { v: types::Type, t: types::Type, want: boolean } { v: new_defined(&Struct {}), t: &Struct {}, want: true },
-        struct { v: types::Type, t: types::Type, want: boolean } { v: typ[UNTYPED_BOOL], t: typ[BOOL], want: true },
-        struct { v: types::Type, t: types::Type, want: boolean } { v: typ[UNTYPED_STRING], t: typ[BOOL], want: false },
-        struct { v: types::Type, t: types::Type, want: boolean } { v: typ[UNTYPED_STRING], t: typ[STRING], want: true },
-        struct { v: types::Type, t: types::Type, want: boolean } { v: typ[UNTYPED_INT], t: typ[INT], want: true }
-    ] {
+    for test in (([struct { v: Type, t: Type, want: boolean }]) { struct { v: types_pkg::Type, t: types_pkg::Type, want: boolean } { v: typ[INT], t: typ[INT], want: true }, struct { v: types_pkg::Type, t: types_pkg::Type, want: boolean } { v: typ[INT], t: typ[FLOAT32], want: false }, struct { v: types_pkg::Type, t: types_pkg::Type, want: boolean } { v: new_defined(typ[INT]), t: typ[INT], want: false }, struct { v: types_pkg::Type, t: types_pkg::Type, want: boolean } { v: new_defined(&Struct {}), t: &Struct {}, want: true }, struct { v: types_pkg::Type, t: types_pkg::Type, want: boolean } { v: typ[UNTYPED_BOOL], t: typ[BOOL], want: true }, struct { v: types_pkg::Type, t: types_pkg::Type, want: boolean } { v: typ[UNTYPED_STRING], t: typ[BOOL], want: false }, struct { v: types_pkg::Type, t: types_pkg::Type, want: boolean } { v: typ[UNTYPED_STRING], t: typ[STRING], want: true }, struct { v: types_pkg::Type, t: types_pkg::Type, want: boolean } { v: typ[UNTYPED_INT], t: typ[INT], want: true } }) {
         {
             let got = assignable_to(test.v, test.t)
             if got != test.want {
@@ -1676,7 +1655,7 @@ export function test_identical(mutable t: &testing::T) {
 }
 
 export function test_identical_issue15173(mutable t: &testing::T) {
-    for test in [struct { x: types::Type, y: types::Type, want: boolean } { x: typ[INT], y: typ[INT], want: true }, struct { x: types::Type, y: types::Type, want: boolean } { x: typ[INT], y: nil, want: false }, struct { x: types::Type, y: types::Type, want: boolean } { x: nil, y: typ[INT], want: false }, struct { x: types::Type, y: types::Type, want: boolean } { x: nil, y: nil, want: true }] {
+    for test in (([struct { x: Type, y: Type, want: boolean }]) { struct { x: types_pkg::Type, y: types_pkg::Type, want: boolean } { x: typ[INT], y: typ[INT], want: true }, struct { x: types_pkg::Type, y: types_pkg::Type, want: boolean } { x: typ[INT], y: nil, want: false }, struct { x: types_pkg::Type, y: types_pkg::Type, want: boolean } { x: nil, y: typ[INT], want: false }, struct { x: types_pkg::Type, y: types_pkg::Type, want: boolean } { x: nil, y: nil, want: true } }) {
         {
             let got = identical(test.x, test.y)
             if got != test.want {
@@ -1689,7 +1668,7 @@ export function test_identical_issue15173(mutable t: &testing::T) {
 export function test_identical_unions(mutable t: &testing::T) {
     let tname = new_type_name(nopos, nil, "myInt", nil)
     let my_int = new_named(tname, typ[INT], nil)
-    let tmap = {
+    let tmap: {string: &Term} = {
         "int": new_term(false, typ[INT]),
         "~int": new_term(true, typ[INT]),
         "string": new_term(false, typ[STRING]),
@@ -1708,13 +1687,7 @@ export function test_identical_unions(mutable t: &testing::T) {
         }
         return new_union(terms)
     }
-    for test in [
-        struct { x: string, y: string, want: boolean } { x: "int|~int", y: "~int", want: true },
-        struct { x: string, y: string, want: boolean } { x: "myInt|~int", y: "~int", want: true },
-        struct { x: string, y: string, want: boolean } { x: "int|string", y: "string|int", want: true },
-        struct { x: string, y: string, want: boolean } { x: "int|int|string", y: "string|int", want: true },
-        struct { x: string, y: string, want: boolean } { x: "myInt|string", y: "int|string", want: false }
-    ] {
+    for test in (([struct { x: string, y: string, want: boolean }]) { struct { x: string, y: string, want: boolean } { x: "int|~int", y: "~int", want: true }, struct { x: string, y: string, want: boolean } { x: "myInt|~int", y: "~int", want: true }, struct { x: string, y: string, want: boolean } { x: "int|string", y: "string|int", want: true }, struct { x: string, y: string, want: boolean } { x: "int|int|string", y: "string|int", want: true }, struct { x: string, y: string, want: boolean } { x: "myInt|string", y: "int|string", want: false } }) {
         let x = make_union(test.x)
         let y = make_union(test.y)
         {
@@ -1768,16 +1741,7 @@ export function test_issue15305(mutable t: &testing::T) {
 // types for composite literal expressions and composite literal type
 // expressions.
 export function test_composite_lit_types(mutable t: &testing::T) {
-    for (i, test) in [
-        struct { lit: string, typ: string } { lit: "[16]byte{}", typ: "[16]byte" },
-        struct { lit: string, typ: string } { lit: "[...]byte{}", typ: "[0]byte" },
-        struct { lit: string, typ: string } { lit: "[...]int{1, 2, 3}", typ: "[3]int" },
-        struct { lit: string, typ: string } { lit: "[...]int{90: 0, 98: 1, 2}", typ: "[100]int" },
-        struct { lit: string, typ: string } { lit: "[]int{}", typ: "[]int" },
-        struct { lit: string, typ: string } { lit: "map[string]bool{\"foo\": true}", typ: "map[string]bool" },
-        struct { lit: string, typ: string } { lit: "struct{}{}", typ: "struct{}" },
-        struct { lit: string, typ: string } { lit: "struct{x, y int; z complex128}{}", typ: "struct{x int; y int; z complex128}" }
-    ] {
+    for (i, test) in (([struct { lit: string, typ: string }]) { struct { lit: string, typ: string } { lit: "[16]byte{}", typ: "[16]byte" }, struct { lit: string, typ: string } { lit: "[...]byte{}", typ: "[0]byte" }, struct { lit: string, typ: string } { lit: "[...]int{1, 2, 3}", typ: "[3]int" }, struct { lit: string, typ: string } { lit: "[...]int{90: 0, 98: 1, 2}", typ: "[100]int" }, struct { lit: string, typ: string } { lit: "[]int{}", typ: "[]int" }, struct { lit: string, typ: string } { lit: "map[string]bool{\"foo\": true}", typ: "map[string]bool" }, struct { lit: string, typ: string } { lit: "struct{}{}", typ: "struct{}" }, struct { lit: string, typ: string } { lit: "struct{x, y int; z complex128}{}", typ: "struct{x int; y int; z complex128}" } }) {
         let fset = token::new_file_set()
         let f = must_parse(fset, fmt::sprintf("package p%d; var _ = %s", i, test.lit))
         let types = ({ast::Expr: TypeAndValue})::new()
@@ -1863,7 +1827,7 @@ export function test_failed_import(mutable t: &testing::T) {
     let fset = token::new_file_set()
     let f = must_parse(fset, SRC)
     let files: [&ast::File] = [f]
-    for compiler in ["gc", "gccgo", "source"] {
+    for compiler in (([string]) { "gc", "gccgo", "source" }) {
         let mutable errcount = 0
         let mutable conf = Config { error: function(err: Error) {
             if errcount > 0 or not strings::contains(err.error(), "could not import") {
@@ -1986,7 +1950,7 @@ export function test_instantiate_concurrent(mutable t: &testing::T) {
 }
 
 export function test_instantiate_errors(mutable t: &testing::T) {
-    let tests: [struct { src: string, targs: [Type], want_at: integer }] = [struct { src: string, targs: [types::Type], want_at: integer } { src: "type T[P interface{~string}] int", targs: [typ[INT]], want_at: 0 }, struct { src: string, targs: [types::Type], want_at: integer } { src: "type T[P1 interface{int}, P2 interface{~string}] int", targs: [typ[INT], typ[INT]], want_at: 1 }, struct { src: string, targs: [types::Type], want_at: integer } { src: "type T[P1 any, P2 interface{~[]P1}] int", targs: [typ[INT], new_slice(typ[STRING])], want_at: 1 }, struct { src: string, targs: [types::Type], want_at: integer } { src: "type T[P1 interface{~[]P2}, P2 any] int", targs: [new_slice(typ[STRING]), typ[INT]], want_at: 0 }]
+    let tests: [struct { src: string, targs: [Type], want_at: integer }] = [struct { src: string, targs: [types_pkg::Type], want_at: integer } { src: "type T[P interface{~string}] int", targs: [typ[INT]], want_at: 0 }, struct { src: string, targs: [types_pkg::Type], want_at: integer } { src: "type T[P1 interface{int}, P2 interface{~string}] int", targs: [typ[INT], typ[INT]], want_at: 1 }, struct { src: string, targs: [types_pkg::Type], want_at: integer } { src: "type T[P1 any, P2 interface{~[]P1}] int", targs: [typ[INT], new_slice(typ[STRING])], want_at: 1 }, struct { src: string, targs: [types_pkg::Type], want_at: integer } { src: "type T[P1 interface{~[]P2}, P2 any] int", targs: [new_slice(typ[STRING]), typ[INT]], want_at: 0 }]
     for test in tests {
         let src = "package p; " + test.src
         let mutable pkg = must_typecheck(src, nil, nil)
@@ -2055,17 +2019,17 @@ export function test_instantiated_objects(mutable t: &testing::T) {
     }
     let mutable fn_scope = (assert_as<&Func>(pkg.scope().lookup("fn"))).scope()
     let tests: [struct { name: string, obj: Object }] = [
-        struct { name: string, obj: types::Object } { name: "field", obj: (assert_as<&Struct>(lookup("t").underlying())).field(0) },
-        struct { name: string, obj: types::Object } { name: "field", obj: (assert_as<&Struct>(fn_scope.lookup("r").type().underlying())).field(0) },
-        struct { name: string, obj: types::Object } { name: "concreteMethod", obj: (assert_as<&Named>(lookup("t"))).method(0) },
-        struct { name: string, obj: types::Object } { name: "recv", obj: (assert_as<&Named>(lookup("t"))).method(0).signature().recv() },
-        struct { name: string, obj: types::Object } { name: "mParam", obj: (assert_as<&Named>(lookup("t"))).method(0).signature().params().at(0) },
-        struct { name: string, obj: types::Object } { name: "mResult", obj: (assert_as<&Named>(lookup("t"))).method(0).signature().results().at(0) },
-        struct { name: string, obj: types::Object } { name: "interfaceMethod", obj: (assert_as<&Interface>(lookup("i").underlying())).method(0) },
-        struct { name: string, obj: types::Object } { name: "ftParam", obj: (assert_as<&Signature>(lookup("ft").underlying())).params().at(0) },
-        struct { name: string, obj: types::Object } { name: "ftResult", obj: (assert_as<&Signature>(lookup("ft").underlying())).results().at(0) },
-        struct { name: string, obj: types::Object } { name: "fParam", obj: (assert_as<&Signature>(lookup("f"))).params().at(0) },
-        struct { name: string, obj: types::Object } { name: "fResult", obj: (assert_as<&Signature>(lookup("f"))).results().at(0) }
+        struct { name: string, obj: types_pkg::Object } { name: "field", obj: (assert_as<&Struct>(lookup("t").underlying())).field(0) },
+        struct { name: string, obj: types_pkg::Object } { name: "field", obj: (assert_as<&Struct>(fn_scope.lookup("r").type().underlying())).field(0) },
+        struct { name: string, obj: types_pkg::Object } { name: "concreteMethod", obj: (assert_as<&Named>(lookup("t"))).method(0) },
+        struct { name: string, obj: types_pkg::Object } { name: "recv", obj: (assert_as<&Named>(lookup("t"))).method(0).signature().recv() },
+        struct { name: string, obj: types_pkg::Object } { name: "mParam", obj: (assert_as<&Named>(lookup("t"))).method(0).signature().params().at(0) },
+        struct { name: string, obj: types_pkg::Object } { name: "mResult", obj: (assert_as<&Named>(lookup("t"))).method(0).signature().results().at(0) },
+        struct { name: string, obj: types_pkg::Object } { name: "interfaceMethod", obj: (assert_as<&Interface>(lookup("i").underlying())).method(0) },
+        struct { name: string, obj: types_pkg::Object } { name: "ftParam", obj: (assert_as<&Signature>(lookup("ft").underlying())).params().at(0) },
+        struct { name: string, obj: types_pkg::Object } { name: "ftResult", obj: (assert_as<&Signature>(lookup("ft").underlying())).results().at(0) },
+        struct { name: string, obj: types_pkg::Object } { name: "fParam", obj: (assert_as<&Signature>(lookup("f"))).params().at(0) },
+        struct { name: string, obj: types_pkg::Object } { name: "fResult", obj: (assert_as<&Signature>(lookup("f"))).results().at(0) }
     ]
     let mutable idents = ({string: [&ast::Ident]})::new()
     ast::inspect(f, function(n: ast::Node) -> boolean {
@@ -2155,31 +2119,31 @@ export function test_implements(mutable t: &testing::T) {
     let n4 = lookup("N4")
     let bad = lookup("Bad")
     let tests: [struct { export v: Type, export t: &Interface, want: boolean }] = [
-        struct { export v: types::Type, export t: &types::Interface, want: boolean } { v: i, t: ii, want: true },
-        struct { export v: types::Type, export t: &types::Interface, want: boolean } { v: i, t: ci, want: false },
-        struct { export v: types::Type, export t: &types::Interface, want: boolean } { v: c, t: ii, want: true },
-        struct { export v: types::Type, export t: &types::Interface, want: boolean } { v: c, t: ci, want: true },
-        struct { export v: types::Type, export t: &types::Interface, want: boolean } { v: typ[INT8], t: integer_val, want: true },
-        struct { export v: types::Type, export t: &types::Interface, want: boolean } { v: typ[INT64], t: integer_val, want: true },
-        struct { export v: types::Type, export t: &types::Interface, want: boolean } { v: typ[STRING], t: integer_val, want: false },
-        struct { export v: types::Type, export t: &types::Interface, want: boolean } { v: empty_type_set, t: ii, want: true },
-        struct { export v: types::Type, export t: &types::Interface, want: boolean } { v: empty_type_set, t: empty_type_set, want: true },
-        struct { export v: types::Type, export t: &types::Interface, want: boolean } { v: typ[INT], t: empty_type_set, want: false },
-        struct { export v: types::Type, export t: &types::Interface, want: boolean } { v: n1, t: ii, want: true },
-        struct { export v: types::Type, export t: &types::Interface, want: boolean } { v: n1, t: ci, want: true },
-        struct { export v: types::Type, export t: &types::Interface, want: boolean } { v: n1p, t: ii, want: true },
-        struct { export v: types::Type, export t: &types::Interface, want: boolean } { v: n1p, t: ci, want: false },
-        struct { export v: types::Type, export t: &types::Interface, want: boolean } { v: n2, t: ii, want: false },
-        struct { export v: types::Type, export t: &types::Interface, want: boolean } { v: n2, t: ci, want: false },
-        struct { export v: types::Type, export t: &types::Interface, want: boolean } { v: n2p, t: ii, want: true },
-        struct { export v: types::Type, export t: &types::Interface, want: boolean } { v: n2p, t: ci, want: false },
-        struct { export v: types::Type, export t: &types::Interface, want: boolean } { v: n3, t: ii, want: false },
-        struct { export v: types::Type, export t: &types::Interface, want: boolean } { v: n3, t: ci, want: false },
-        struct { export v: types::Type, export t: &types::Interface, want: boolean } { v: n4, t: ii, want: true },
-        struct { export v: types::Type, export t: &types::Interface, want: boolean } { v: n4, t: ci, want: false },
-        struct { export v: types::Type, export t: &types::Interface, want: boolean } { v: bad, t: ii, want: false },
-        struct { export v: types::Type, export t: &types::Interface, want: boolean } { v: bad, t: ci, want: false },
-        struct { export v: types::Type, export t: &types::Interface, want: boolean } { v: bad, t: empty_iface, want: true }
+        struct { export v: types_pkg::Type, export t: &types_pkg::Interface, want: boolean } { v: i, t: ii, want: true },
+        struct { export v: types_pkg::Type, export t: &types_pkg::Interface, want: boolean } { v: i, t: ci, want: false },
+        struct { export v: types_pkg::Type, export t: &types_pkg::Interface, want: boolean } { v: c, t: ii, want: true },
+        struct { export v: types_pkg::Type, export t: &types_pkg::Interface, want: boolean } { v: c, t: ci, want: true },
+        struct { export v: types_pkg::Type, export t: &types_pkg::Interface, want: boolean } { v: typ[INT8], t: integer_val, want: true },
+        struct { export v: types_pkg::Type, export t: &types_pkg::Interface, want: boolean } { v: typ[INT64], t: integer_val, want: true },
+        struct { export v: types_pkg::Type, export t: &types_pkg::Interface, want: boolean } { v: typ[STRING], t: integer_val, want: false },
+        struct { export v: types_pkg::Type, export t: &types_pkg::Interface, want: boolean } { v: empty_type_set, t: ii, want: true },
+        struct { export v: types_pkg::Type, export t: &types_pkg::Interface, want: boolean } { v: empty_type_set, t: empty_type_set, want: true },
+        struct { export v: types_pkg::Type, export t: &types_pkg::Interface, want: boolean } { v: typ[INT], t: empty_type_set, want: false },
+        struct { export v: types_pkg::Type, export t: &types_pkg::Interface, want: boolean } { v: n1, t: ii, want: true },
+        struct { export v: types_pkg::Type, export t: &types_pkg::Interface, want: boolean } { v: n1, t: ci, want: true },
+        struct { export v: types_pkg::Type, export t: &types_pkg::Interface, want: boolean } { v: n1p, t: ii, want: true },
+        struct { export v: types_pkg::Type, export t: &types_pkg::Interface, want: boolean } { v: n1p, t: ci, want: false },
+        struct { export v: types_pkg::Type, export t: &types_pkg::Interface, want: boolean } { v: n2, t: ii, want: false },
+        struct { export v: types_pkg::Type, export t: &types_pkg::Interface, want: boolean } { v: n2, t: ci, want: false },
+        struct { export v: types_pkg::Type, export t: &types_pkg::Interface, want: boolean } { v: n2p, t: ii, want: true },
+        struct { export v: types_pkg::Type, export t: &types_pkg::Interface, want: boolean } { v: n2p, t: ci, want: false },
+        struct { export v: types_pkg::Type, export t: &types_pkg::Interface, want: boolean } { v: n3, t: ii, want: false },
+        struct { export v: types_pkg::Type, export t: &types_pkg::Interface, want: boolean } { v: n3, t: ci, want: false },
+        struct { export v: types_pkg::Type, export t: &types_pkg::Interface, want: boolean } { v: n4, t: ii, want: true },
+        struct { export v: types_pkg::Type, export t: &types_pkg::Interface, want: boolean } { v: n4, t: ci, want: false },
+        struct { export v: types_pkg::Type, export t: &types_pkg::Interface, want: boolean } { v: bad, t: ii, want: false },
+        struct { export v: types_pkg::Type, export t: &types_pkg::Interface, want: boolean } { v: bad, t: ci, want: false },
+        struct { export v: types_pkg::Type, export t: &types_pkg::Interface, want: boolean } { v: bad, t: empty_iface, want: true }
     ]
     for test in tests {
         {
@@ -2230,7 +2194,7 @@ export function test_missing_method_alternative(mutable t: &testing::T) {
 }
 
 export function test_error_url(mutable t: &testing::T) {
-    let mutable conf: Config = types::Config {}
+    let mutable conf: Config = types_pkg::Config {}
     *string_field_addr(&conf, "_ErrorURL") = " [go.dev/e/%s]"
     // test case for a one-line error
     const SRC1 = "\npackage p\nvar _ T\n"
@@ -2248,7 +2212,7 @@ export function test_error_url(mutable t: &testing::T) {
 
 export function test_module_version(mutable t: &testing::T) {
     let goversion = fmt::sprintf("go1.%d", goversion::VERSION)
-    for v in [goversion, goversion + ".0", goversion + ".1", goversion + ".rc"] {
+    for v in (([string]) { goversion, goversion + ".0", goversion + ".1", goversion + ".rc" }) {
         let mutable conf = Config { go_version: v }
         let mutable pkg = must_typecheck("package p", &conf, nil)
         if pkg.go_version() != conf.go_version {
@@ -2258,47 +2222,7 @@ export function test_module_version(mutable t: &testing::T) {
 }
 
 export function test_file_versions(mutable t: &testing::T) {
-    for test in [
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "", file_version: "", want_version: "" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.19", file_version: "", want_version: "go1.19" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "", file_version: "go1.20", want_version: "go1.21" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1", file_version: "", want_version: "go1" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1", file_version: "goo1.22", want_version: "go1" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1", file_version: "go1.19", want_version: "go1.21" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1", file_version: "go1.20", want_version: "go1.21" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1", file_version: "go1.21", want_version: "go1.21" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1", file_version: "go1.22", want_version: "go1.22" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.19", file_version: "", want_version: "go1.19" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.19", file_version: "goo1.22", want_version: "go1.19" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.19", file_version: "go1.20", want_version: "go1.21" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.19", file_version: "go1.21", want_version: "go1.21" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.19", file_version: "go1.22", want_version: "go1.22" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.20", file_version: "", want_version: "go1.20" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.20", file_version: "goo1.22", want_version: "go1.20" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.20", file_version: "go1.19", want_version: "go1.21" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.20", file_version: "go1.20", want_version: "go1.21" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.20", file_version: "go1.21", want_version: "go1.21" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.20", file_version: "go1.22", want_version: "go1.22" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.21", file_version: "", want_version: "go1.21" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.21", file_version: "goo1.22", want_version: "go1.21" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.21", file_version: "go1.19", want_version: "go1.21" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.21", file_version: "go1.20", want_version: "go1.21" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.21", file_version: "go1.21", want_version: "go1.21" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.21", file_version: "go1.22", want_version: "go1.22" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.22", file_version: "", want_version: "go1.22" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.22", file_version: "goo1.22", want_version: "go1.22" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.22", file_version: "go1.19", want_version: "go1.21" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.22", file_version: "go1.20", want_version: "go1.21" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.22", file_version: "go1.21", want_version: "go1.21" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.22", file_version: "go1.22", want_version: "go1.22" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.19.0", file_version: "", want_version: "go1.19.0" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.20.1", file_version: "go1.19.1", want_version: "go1.20.1" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.20.1", file_version: "go1.21.1", want_version: "go1.20.1" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.21.1", file_version: "go1.19.1", want_version: "go1.21.1" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.21.1", file_version: "go1.21.1", want_version: "go1.21.1" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.22.1", file_version: "go1.19.1", want_version: "go1.22.1" },
-        struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.22.1", file_version: "go1.21.1", want_version: "go1.22.1" }
-    ] {
+    for test in (([struct { go_version: string, file_version: string, want_version: string }]) { struct { go_version: string, file_version: string, want_version: string } { go_version: "", file_version: "", want_version: "" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.19", file_version: "", want_version: "go1.19" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "", file_version: "go1.20", want_version: "go1.21" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1", file_version: "", want_version: "go1" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1", file_version: "goo1.22", want_version: "go1" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1", file_version: "go1.19", want_version: "go1.21" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1", file_version: "go1.20", want_version: "go1.21" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1", file_version: "go1.21", want_version: "go1.21" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1", file_version: "go1.22", want_version: "go1.22" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.19", file_version: "", want_version: "go1.19" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.19", file_version: "goo1.22", want_version: "go1.19" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.19", file_version: "go1.20", want_version: "go1.21" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.19", file_version: "go1.21", want_version: "go1.21" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.19", file_version: "go1.22", want_version: "go1.22" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.20", file_version: "", want_version: "go1.20" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.20", file_version: "goo1.22", want_version: "go1.20" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.20", file_version: "go1.19", want_version: "go1.21" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.20", file_version: "go1.20", want_version: "go1.21" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.20", file_version: "go1.21", want_version: "go1.21" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.20", file_version: "go1.22", want_version: "go1.22" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.21", file_version: "", want_version: "go1.21" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.21", file_version: "goo1.22", want_version: "go1.21" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.21", file_version: "go1.19", want_version: "go1.21" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.21", file_version: "go1.20", want_version: "go1.21" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.21", file_version: "go1.21", want_version: "go1.21" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.21", file_version: "go1.22", want_version: "go1.22" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.22", file_version: "", want_version: "go1.22" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.22", file_version: "goo1.22", want_version: "go1.22" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.22", file_version: "go1.19", want_version: "go1.21" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.22", file_version: "go1.20", want_version: "go1.21" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.22", file_version: "go1.21", want_version: "go1.21" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.22", file_version: "go1.22", want_version: "go1.22" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.19.0", file_version: "", want_version: "go1.19.0" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.20.1", file_version: "go1.19.1", want_version: "go1.20.1" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.20.1", file_version: "go1.21.1", want_version: "go1.20.1" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.21.1", file_version: "go1.19.1", want_version: "go1.21.1" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.21.1", file_version: "go1.21.1", want_version: "go1.21.1" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.22.1", file_version: "go1.19.1", want_version: "go1.22.1" }, struct { go_version: string, file_version: string, want_version: string } { go_version: "go1.22.1", file_version: "go1.21.1", want_version: "go1.22.1" } }) {
         let mutable src: string = ""
         if test.file_version != "" {
             src = "//go:build " + test.file_version + "\n"
@@ -2306,7 +2230,7 @@ export function test_file_versions(mutable t: &testing::T) {
         src += "package p"
         let mutable conf = Config { go_version: test.go_version }
         let versions = ({&ast::File: string})::new()
-        let mutable info: Info = types::Info {}
+        let mutable info: Info = types_pkg::Info {}
         info.file_versions = versions
         must_typecheck(src, &conf, &info)
         let mutable n = 0
@@ -2326,7 +2250,7 @@ export function test_file_versions(mutable t: &testing::T) {
 // test_too_new ensures that "too new" errors are emitted when the file
 // or module is tagged with a newer version of Go than this go/types.
 export function test_too_new(mutable t: &testing::T) {
-    for test in [struct { go_version: string, file_version: string, want_err: string } { go_version: "go1.98", file_version: "", want_err: "package requires newer Go version go1.98" }, struct { go_version: string, file_version: string, want_err: string } { go_version: "", file_version: "go1.99", want_err: "p:2:9: file requires newer Go version go1.99" }, struct { go_version: string, file_version: string, want_err: string } { go_version: "go1.98", file_version: "go1.99", want_err: "package requires newer Go version go1.98" }, struct { go_version: string, file_version: string, want_err: string } { go_version: "go1.98", file_version: "go1.99", want_err: "file requires newer Go version go1.99" }] {
+    for test in (([struct { go_version: string, file_version: string, want_err: string }]) { struct { go_version: string, file_version: string, want_err: string } { go_version: "go1.98", file_version: "", want_err: "package requires newer Go version go1.98" }, struct { go_version: string, file_version: string, want_err: string } { go_version: "", file_version: "go1.99", want_err: "p:2:9: file requires newer Go version go1.99" }, struct { go_version: string, file_version: string, want_err: string } { go_version: "go1.98", file_version: "go1.99", want_err: "package requires newer Go version go1.98" }, struct { go_version: string, file_version: string, want_err: string } { go_version: "go1.98", file_version: "go1.99", want_err: "file requires newer Go version go1.99" } }) {
         let mutable src: string = ""
         if test.file_version != "" {
             src = "//go:build " + test.file_version + "\n"

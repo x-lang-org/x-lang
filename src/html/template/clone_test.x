@@ -197,7 +197,7 @@ export function test_clone_then_parse(mutable t: &testing::T) {
 
 // https://golang.org/issue/5980
 export function test_func_map_works_after_clone(mutable t: &testing::T) {
-    let funcs = { "customFunc": function() -> (string, Error) {
+    let funcs: FuncMap = { "customFunc": function() -> (string, Error) {
         return ("", errors::new("issue5980"))
     } }
     let mutable uncloned = must(new("").funcs(funcs).parse("{{customFunc}}"))

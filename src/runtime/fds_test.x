@@ -10,9 +10,7 @@ import internal.testenv
 import os
 import strings
 import testing
-import unsafe as _
 
-//x:linkname test_check_f_ds runtime.TestCheckFDs
 export function test_check_f_ds(mutable t: &testing::T) {
     if *flag_quick {
         t.skip("-quick")
@@ -22,8 +20,8 @@ export function test_check_f_ds(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable i: &os::File = nil
-    (i, err) = os::create_temp(t.temp_dir(), "fds-input")
+    let (mutable i, _re_0_1) = os::create_temp(t.temp_dir(), "fds-input")
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -39,8 +37,8 @@ export function test_check_f_ds(mutable t: &testing::T) {
             t.fatal(err)
         }
     }
-    let mutable o: &os::File = nil
-    (o, err) = os::create_temp(t.temp_dir(), "fds-output")
+    let (mutable o, _re_1_1) = os::create_temp(t.temp_dir(), "fds-output")
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }
@@ -58,21 +56,21 @@ export function test_check_f_ds(mutable t: &testing::T) {
         }
         env = env.appending(e)
     }
-    let mutable proc: &os::Process = nil
-    (proc, err) = os::start_process(fds_bin, [fds_bin], &os::ProcAttr { env: env, files: [] })
+    let (mutable proc, _re_2_1) = os::start_process(fds_bin, [fds_bin], &os::ProcAttr { env: env, files: ([&os::File])::with_length(0) })
+    err = _re_2_1
     if err != nil {
         t.fatal(err)
     }
-    let mutable ps: &os::ProcessState = nil
-    (ps, err) = proc.wait()
+    let (mutable ps, _re_3_1) = proc.wait()
+    err = _re_3_1
     if err != nil {
         t.fatal(err)
     }
     if ps.exit_code() != 0 {
         t.fatalf("testfds failed: %d", ps.exit_code())
     }
-    let mutable fc: [byte] = nil
-    (fc, err) = os::read_file(output_path)
+    let (fc, _re_4_1) = os::read_file(output_path)
+    err = _re_4_1
     if err != nil {
         t.fatal(err)
     }

@@ -146,7 +146,7 @@ const XT_WHEN: XTok = 64
 
 const XT_WHILE: XTok = 65
 
-let x_keywords = {
+let x_keywords: {string: XTok} = {
     "alias": XT_ALIAS,
     "and": XT_AND_KW,
     "as": XT_AS,
@@ -923,7 +923,7 @@ function (mutable s: &XScanner).escape(quote: character) -> boolean {
                 d = (lower(s.source.ch) as uint32) - 'a' + 10
             }
             if d >= base {
-                s.errorf("invalid character %q in %s escape", s.source.ch, { 8: "octal", 16: "hexadecimal" }[base])
+                s.errorf("invalid character %q in %s escape", s.source.ch, ({uint32: string}) { 8: "octal", 16: "hexadecimal" }[base])
                 return false
             }
             x = x * base + d

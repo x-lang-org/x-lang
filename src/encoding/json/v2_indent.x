@@ -43,8 +43,8 @@ function append_html_escape(mutable dst: [byte], src: [byte]) -> [byte] {
 export function compact(mutable dst: &bytes::Buffer, src: [byte]) -> Error {
     dst.grow(src.length())
     let mutable b = dst.available_buffer()
-    let mutable err: Error = nil
-    (b, err) = jsontext::append_format(b, src, report_errors_with_legacy_semantics(true), jsontext::allow_duplicate_names(true), jsontext::allow_invalid_utf8(true), jsontext::preserve_raw_strings(true))
+    let (_re_0_0, err) = jsontext::append_format(b, src, report_errors_with_legacy_semantics(true), jsontext::allow_duplicate_names(true), jsontext::allow_invalid_utf8(true), jsontext::preserve_raw_strings(true))
+    b = _re_0_0
     if err != nil {
         return transform_syntactic_error(err)
     }
@@ -74,8 +74,8 @@ const INDENT_GROWTH_FACTOR = 2
 export function indent(mutable dst: &bytes::Buffer, src: [byte], prefix: string, indent: string) -> Error {
     dst.grow(INDENT_GROWTH_FACTOR * src.length())
     let mutable b = dst.available_buffer()
-    let mutable err: Error = nil
-    (b, err) = append_indent(b, src, prefix, indent)
+    let (_re_1_0, err) = append_indent(b, src, prefix, indent)
+    b = _re_1_0
     dst.write(b)
     return err
 }
@@ -89,8 +89,8 @@ function append_indent(mutable dst: [byte], src: [byte], mutable prefix: string,
         prefix = strings::repeat(" ", prefix.length())
         indent = strings::repeat(" ", indent.length())
     }
-    let mutable err: Error = nil
-    (dst, err) = jsontext::append_format(dst, src, report_errors_with_legacy_semantics(true), jsontext::allow_duplicate_names(true), jsontext::allow_invalid_utf8(true), jsontext::preserve_raw_strings(true), jsontext::multiline(true), jsontext::with_indent_prefix(prefix), jsontext::with_indent(indent))
+    let (_re_2_0, err) = jsontext::append_format(dst, src, report_errors_with_legacy_semantics(true), jsontext::allow_duplicate_names(true), jsontext::allow_invalid_utf8(true), jsontext::preserve_raw_strings(true), jsontext::multiline(true), jsontext::with_indent_prefix(prefix), jsontext::with_indent(indent))
+    dst = _re_2_0
     if err != nil {
         return (dst[..<dst_len], transform_syntactic_error(err))
     }

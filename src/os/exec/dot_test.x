@@ -43,10 +43,10 @@ export function test_look_path(mutable t: &testing::T) {
     t.chdir(tmp_dir)
     t.logf(". is %#q", tmp_dir)
     let orig_path = os::getenv(path_var)
-    for errdot in ["1", "0"] {
+    for errdot in (([string]) { "1", "0" }) {
         t.run("GODEBUG=execerrdot=" + errdot, function(mutable t: &testing::T) {
             t.setenv("GODEBUG", "execerrdot=" + errdot + ",execwait=2")
-            for dir in [".", "../testdir"] {
+            for dir in (([string]) { ".", "../testdir" }) {
                 t.run(path_var + "=" + dir, function(mutable t: &testing::T) {
                     t.setenv(path_var, dir + (filepath::LIST_SEPARATOR as string) + orig_path)
                     let mutable good = dir + "/execabs-test"

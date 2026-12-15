@@ -70,8 +70,8 @@ function generate(mutable t: &testing::T, filename: string, write: boolean) {
     }
     let generated_content = buf.bytes()
     let dst_filename = filepath::from_slash(runtime::goroot() + DST_DIR + filename)
-    let mutable on_disk_content: [byte] = nil
-    (on_disk_content, err) = os::read_file(dst_filename)
+    let (on_disk_content, _re_0_1) = os::read_file(dst_filename)
+    err = _re_0_1
     if err != nil {
         t.fatalf("reading %q: %v", filename, err)
     }
@@ -95,7 +95,7 @@ function generate(mutable t: &testing::T, filename: string, write: boolean) {
 
 type Action = (&ast::File) -> unit
 
-let filemap = {
+let filemap: {string: Action} = {
     "alias.go": fix_token_pos,
     "alias_test.go": function(f: &ast::File) {
         rename_import_path(f, "\"cmd/compile/internal/types2\"->\"go/types\"")

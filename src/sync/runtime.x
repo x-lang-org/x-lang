@@ -7,11 +7,11 @@ module sync
 
 import unsafe
 
-//x:linkname runtime_semacquire sync.runtime_Semacquire
+//x:linkname runtime_semacquire_inner sync.runtime_Semacquire
 // Semacquire waits until *s > 0 and then atomically decrements it.
 // It is intended as a simple sleep primitive for use by the synchronization
 // library and should not be used directly.
-extern function runtime_semacquire(s: &uint32)
+extern function runtime_semacquire_inner(s: &uint32)
 
 //x:linkname runtime_semacquire_wait_group sync.runtime_SemacquireWaitGroup
 // SemacquireWaitGroup is like Semacquire, but for WaitGroup.Wait.
@@ -31,7 +31,7 @@ extern function runtime_semacquire_rw_mutex_r(s: &uint32, lifo: boolean, skipfra
 //x:linkname runtime_semacquire_rw_mutex sync.runtime_SemacquireRWMutex
 extern function runtime_semacquire_rw_mutex(s: &uint32, lifo: boolean, skipframes: integer)
 
-//x:linkname runtime_semrelease sync.runtime_Semrelease
+//x:linkname runtime_semrelease_inner sync.runtime_Semrelease
 // Semrelease atomically increments *s and notifies a waiting task
 // if one is blocked in Semacquire.
 // It is intended as a simple wakeup primitive for use by the synchronization
@@ -39,7 +39,7 @@ extern function runtime_semacquire_rw_mutex(s: &uint32, lifo: boolean, skipframe
 // If handoff is true, pass count directly to the first waiter.
 // skipframes is the number of frames to omit during tracing, counting from
 // runtime_Semrelease's caller.
-extern function runtime_semrelease(s: &uint32, handoff: boolean, skipframes: integer)
+extern function runtime_semrelease_inner(s: &uint32, handoff: boolean, skipframes: integer)
 
 //x:linkname runtime_notify_list_add sync.runtime_notifyListAdd
 // See runtime/sema.go for documentation.

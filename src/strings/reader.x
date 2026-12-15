@@ -149,8 +149,8 @@ export function (mutable r: &Reader).write_to(w: io::Writer) -> (int64, Error) {
         return (0, nil)
     }
     let s = r.s[r.i..]
-    let mutable m: integer = 0
-    (m, err) = io::write_string(w, s)
+    let (m, _re_0_1) = io::write_string(w, s)
+    err = _re_0_1
     if m > s.length() {
         panic("strings.Reader.WriteTo: invalid WriteString count")
     }

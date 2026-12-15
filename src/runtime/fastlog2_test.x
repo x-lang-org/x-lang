@@ -8,9 +8,7 @@ module runtime_test
 import math
 import runtime
 import testing
-import unsafe as _
 
-//x:linkname test_fast_log2 runtime.TestFastLog2
 export function test_fast_log2(mutable t: &testing::T) {
     // Compute the euclidean distance between math.Log2 and the FastLog2
     // implementation over the range of interest for heap sampling.

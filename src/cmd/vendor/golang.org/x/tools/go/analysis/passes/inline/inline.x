@@ -81,8 +81,8 @@ export function (mutable a: &Analyzer).handle_func(mutable decl: &ast::FuncDecl)
         a.pass.reportf(decl.doc.pos(), "invalid inlining candidate: cannot read source file: %v", err)
         return
     }
-    let mutable callee: &inline::Callee = nil
-    (callee, err) = inline::analyze_callee(discard, a.pass.fset, a.pass.pkg, a.pass.types_info, decl, content)
+    let (callee, _re_0_1) = inline::analyze_callee(discard, a.pass.fset, a.pass.pkg, a.pass.types_info, decl, content)
+    err = _re_0_1
     if err != nil {
         a.pass.reportf(decl.doc.pos(), "invalid inlining candidate: %v", err)
         return
@@ -220,7 +220,7 @@ function (mutable a: &Analyzer).within_test_of(cur: inspector::Cursor, mutable t
         }
     }
     let fname = func_decl.name.name
-    for pre in ["Test", "Example", "Bench"] {
+    for pre in (([string]) { "Test", "Example", "Bench" }) {
         if fname == pre + symbol or strings::has_prefix(fname, pre + symbol + "_") {
             return true
         }
@@ -288,7 +288,7 @@ function (mutable a: &Analyzer).inline_alias(mutable tn: &types::TypeName, mutab
             rhs = (assert_as<&types::Alias>(inst_alias)).rhs()
         }
     }
-    let mutable import_prefixes = { cur_path: "" }
+    let mutable import_prefixes: {string: string} = { cur_path: "" }
     let mutable edits: [analysis::TextEdit] = nil
     for tn in typenames(rhs) {
         if type_param_names[tn] {

@@ -18,6 +18,7 @@ import testing
 import unicode
 import unicode.utf8
 import unsafe
+import bytes as bytes_pkg
 
 function slice_of_string(s: [[byte]]) -> [string] {
     let mutable result = ([string])::with_length(s.length())
@@ -889,14 +890,14 @@ function bm_equal(equal: ([byte], [byte]) -> boolean) -> (&testing::B, integer) 
 export function benchmark_equal_both_unaligned(mutable b: &testing::B) {
     let mutable sizes = [64, 4 << 10]
     if not is_race_builder {
-        sizes = sizes.extend([4 << 20, 64 << 20])
+        sizes = sizes.extend(([integer]) { 4 << 20, 64 << 20 })
     }
     let max_size = 2 * (sizes[sizes.length() - 1] + 8)
     if bmbuf.length() < max_size {
         bmbuf = ([byte])::with_length(max_size)
     }
     for n in sizes {
-        for off in [0, 1, 4, 7] {
+        for off in (([integer]) { 0, 1, 4, 7 }) {
             let mutable buf1 = bmbuf[off..<off + n]
             let buf2_start = bmbuf.length() / 2 + off
             let mutable buf2 = bmbuf[buf2_start..<buf2_start + n]
@@ -1008,7 +1009,7 @@ export function benchmark_count_single(b: &testing::B) {
                 i += step
             }
         }
-        let expect = (buf.length() + step - 1) / step
+        let expect = (buf.length() + (step - 1)) / step
         {
             let mutable i = 0
             while i < b.n {
@@ -1031,7 +1032,8 @@ export struct SplitTest {
 }
 
 let splittests: [SplitTest] = [
-    SplitTest { s: "", sep: "", n: -1, a: [] }, SplitTest { s: abcd, sep: "a", n: 0, a: nil },
+    SplitTest { s: "", sep: "", n: -1, a: ([string])::with_length(0) },
+    SplitTest { s: abcd, sep: "a", n: 0, a: nil },
     SplitTest { s: abcd, sep: "", n: 2, a: ["a", "bcd"] },
     SplitTest { s: abcd, sep: "a", n: -1, a: ["", "bcd"] },
     SplitTest { s: abcd, sep: "z", n: -1, a: ["abcd"] },
@@ -1156,13 +1158,15 @@ export struct FieldsTest {
 }
 
 let fieldstests: [FieldsTest] = [
-    FieldsTest { s: "", a: [] }, FieldsTest { s: " ", a: [] }, FieldsTest { s: " \t ", a: [] },
+    FieldsTest { s: "", a: ([string])::with_length(0) },
+    FieldsTest { s: " ", a: ([string])::with_length(0) },
+    FieldsTest { s: " \t ", a: ([string])::with_length(0) },
     FieldsTest { s: "  abc  ", a: ["abc"] },
     FieldsTest { s: "1 2 3 4", a: ["1", "2", "3", "4"] },
     FieldsTest { s: "1  2  3  4", a: ["1", "2", "3", "4"] },
     FieldsTest { s: "1\t\t2\t\t3\t4", a: ["1", "2", "3", "4"] },
     FieldsTest { s: "1\u20002\u20013\u20024", a: ["1", "2", "3", "4"] },
-    FieldsTest { s: "\u2000\u2001\u2002", a: [] },
+    FieldsTest { s: "\u2000\u2001\u2002", a: ([string])::with_length(0) },
     FieldsTest { s: "\n™\t™\n", a: ["™", "™"] }, FieldsTest { s: faces, a: [faces] }
 ]
 
@@ -1209,7 +1213,7 @@ export function test_fields_func(mutable t: &testing::T) {
     let pred = function(c: character) -> boolean {
         return c == 'X'
     }
-    let fields_func_tests: [FieldsTest] = [FieldsTest { s: "", a: [] }, FieldsTest { s: "XX", a: [] }, FieldsTest { s: "XXhiXXX", a: ["hi"] }, FieldsTest { s: "aXXbXXXcX", a: ["a", "b", "c"] }]
+    let fields_func_tests: [FieldsTest] = [FieldsTest { s: "", a: ([string])::with_length(0) }, FieldsTest { s: "XX", a: ([string])::with_length(0) }, FieldsTest { s: "XXhiXXX", a: ["hi"] }, FieldsTest { s: "aXXbXXXcX", a: ["a", "b", "c"] }]
     for tt in fields_func_tests {
         let b = tt.s as [byte]
         let a = fields_func(b, pred)
@@ -1481,8 +1485,7 @@ export function test_repeat(mutable t: &testing::T) {
     }
 }
 
-function repeat_local(b: [byte], count: integer) -> Error {
-    let mutable err: Error = nil
+function repeat_local(b: [byte], count: integer) -> (mutable err: Error) {
     defer function() {
         {
             let r = recover()
@@ -1502,7 +1505,7 @@ function repeat_local(b: [byte], count: integer) -> Error {
         }
     }()
     repeat(b, count)
-    return err
+    return
 }
 
 // See Issue golang.org/issue/16237
@@ -1550,7 +1553,7 @@ export struct RunesTest {
 }
 
 export let runes_tests: [RunesTest] = [
-    RunesTest { in: "", out: [], lossy: false },
+    RunesTest { in: "", out: ([character])::with_length(0), lossy: false },
     RunesTest { in: " ", out: [32], lossy: false },
     RunesTest { in: "ABC", out: [65, 66, 67], lossy: false },
     RunesTest { in: "abc", out: [97, 98, 99], lossy: false },
@@ -1624,34 +1627,34 @@ export struct TrimNilTest {
 
 let trim_nil_tests: [TrimNilTest] = [
     TrimNilTest { f: "Trim", in: nil, arg: "", out: nil },
-    TrimNilTest { f: "Trim", in: [], arg: "", out: nil },
+    TrimNilTest { f: "Trim", in: ([byte])::with_length(0), arg: "", out: nil },
     TrimNilTest { f: "Trim", in: ['a'], arg: "a", out: nil },
     TrimNilTest { f: "Trim", in: ['a', 'a'], arg: "a", out: nil },
     TrimNilTest { f: "Trim", in: ['a'], arg: "ab", out: nil },
     TrimNilTest { f: "Trim", in: ['a', 'b'], arg: "ab", out: nil },
     TrimNilTest { f: "Trim", in: "☺" as [byte], arg: "☺", out: nil },
     TrimNilTest { f: "TrimLeft", in: nil, arg: "", out: nil },
-    TrimNilTest { f: "TrimLeft", in: [], arg: "", out: nil },
+    TrimNilTest { f: "TrimLeft", in: ([byte])::with_length(0), arg: "", out: nil },
     TrimNilTest { f: "TrimLeft", in: ['a'], arg: "a", out: nil },
     TrimNilTest { f: "TrimLeft", in: ['a', 'a'], arg: "a", out: nil },
     TrimNilTest { f: "TrimLeft", in: ['a'], arg: "ab", out: nil },
     TrimNilTest { f: "TrimLeft", in: ['a', 'b'], arg: "ab", out: nil },
     TrimNilTest { f: "TrimLeft", in: "☺" as [byte], arg: "☺", out: nil },
     TrimNilTest { f: "TrimRight", in: nil, arg: "", out: nil },
-    TrimNilTest { f: "TrimRight", in: [], arg: "", out: [] },
-    TrimNilTest { f: "TrimRight", in: ['a'], arg: "a", out: [] },
-    TrimNilTest { f: "TrimRight", in: ['a', 'a'], arg: "a", out: [] },
-    TrimNilTest { f: "TrimRight", in: ['a'], arg: "ab", out: [] },
-    TrimNilTest { f: "TrimRight", in: ['a', 'b'], arg: "ab", out: [] },
-    TrimNilTest { f: "TrimRight", in: "☺" as [byte], arg: "☺", out: [] },
+    TrimNilTest { f: "TrimRight", in: ([byte])::with_length(0), arg: "", out: ([byte])::with_length(0) },
+    TrimNilTest { f: "TrimRight", in: ['a'], arg: "a", out: ([byte])::with_length(0) },
+    TrimNilTest { f: "TrimRight", in: ['a', 'a'], arg: "a", out: ([byte])::with_length(0) },
+    TrimNilTest { f: "TrimRight", in: ['a'], arg: "ab", out: ([byte])::with_length(0) },
+    TrimNilTest { f: "TrimRight", in: ['a', 'b'], arg: "ab", out: ([byte])::with_length(0) },
+    TrimNilTest { f: "TrimRight", in: "☺" as [byte], arg: "☺", out: ([byte])::with_length(0) },
     TrimNilTest { f: "TrimPrefix", in: nil, arg: "", out: nil },
-    TrimNilTest { f: "TrimPrefix", in: [], arg: "", out: [] },
-    TrimNilTest { f: "TrimPrefix", in: ['a'], arg: "a", out: [] },
-    TrimNilTest { f: "TrimPrefix", in: "☺" as [byte], arg: "☺", out: [] },
+    TrimNilTest { f: "TrimPrefix", in: ([byte])::with_length(0), arg: "", out: ([byte])::with_length(0) },
+    TrimNilTest { f: "TrimPrefix", in: ['a'], arg: "a", out: ([byte])::with_length(0) },
+    TrimNilTest { f: "TrimPrefix", in: "☺" as [byte], arg: "☺", out: ([byte])::with_length(0) },
     TrimNilTest { f: "TrimSuffix", in: nil, arg: "", out: nil },
-    TrimNilTest { f: "TrimSuffix", in: [], arg: "", out: [] },
-    TrimNilTest { f: "TrimSuffix", in: ['a'], arg: "a", out: [] },
-    TrimNilTest { f: "TrimSuffix", in: "☺" as [byte], arg: "☺", out: [] }
+    TrimNilTest { f: "TrimSuffix", in: ([byte])::with_length(0), arg: "", out: ([byte])::with_length(0) },
+    TrimNilTest { f: "TrimSuffix", in: ['a'], arg: "a", out: ([byte])::with_length(0) },
+    TrimNilTest { f: "TrimSuffix", in: "☺" as [byte], arg: "☺", out: ([byte])::with_length(0) }
 ]
 
 export function test_trim(mutable t: &testing::T) {
@@ -1928,7 +1931,7 @@ export function fuzz_replace(mutable f: &testing::F) {
     }
     f.fuzz(function(mutable t: &testing::T, in: [byte], old: [byte], new: [byte], n: integer) {
         let different_impl = function(in: [byte], old: [byte], new: [byte], mutable n: integer) -> [byte] {
-            let mutable out: Buffer = bytes::Buffer {}
+            let mutable out: Buffer = bytes_pkg::Buffer {}
             if n < 0 {
                 n = math::MAX_INT
             }
@@ -1967,9 +1970,9 @@ export function fuzz_replace(mutable f: &testing::F) {
         }
         {
             let simple = different_impl(in, old, new, n)
-            let replace = replace(in, old, new, n)
-            if not slices::equal(simple, replace) {
-                t.errorf("The two implementations do not match %q != %q for Replace(%q, %q, %q, %d)", simple, replace, in, old, new, n)
+            let replace_1 = replace(in, old, new, n)
+            if not slices::equal(simple, replace_1) {
+                t.errorf("The two implementations do not match %q != %q for Replace(%q, %q, %q, %d)", simple, replace_1, in, old, new, n)
             }
         }
     })
@@ -2232,7 +2235,7 @@ export function test_buffer_grow_negative(mutable t: &testing::T) {
             }
         }
     }()
-    let mutable b: Buffer = bytes::Buffer {}
+    let mutable b: Buffer = bytes_pkg::Buffer {}
     b.grow(-1)
 }
 
@@ -2245,7 +2248,7 @@ export function test_buffer_truncate_negative(mutable t: &testing::T) {
             }
         }
     }()
-    let mutable b: Buffer = bytes::Buffer {}
+    let mutable b: Buffer = bytes_pkg::Buffer {}
     b.truncate(-1)
 }
 
@@ -2258,7 +2261,7 @@ export function test_buffer_truncate_out_of_range(mutable t: &testing::T) {
             }
         }
     }()
-    let mutable b: Buffer = bytes::Buffer {}
+    let mutable b: Buffer = bytes_pkg::Buffer {}
     b.write(([byte])::with_length(10))
     b.truncate(20)
 }
@@ -2371,8 +2374,9 @@ export function benchmark_fields(mutable b: &testing::B) {
     for sd in bytesdata {
         b.run(sd.name, function(mutable b: &testing::B) {
             {
-                let mutable j = 1 << 4
-                while j <= 1 << 20 {
+                let mutable j_iter_0 = 1 << 4
+                while j_iter_0 <= 1 << 20 {
+                    let mutable j = j_iter_0
                     b.run(fmt::sprintf("%d", j), function(mutable b: &testing::B) {
                         b.report_allocs()
                         b.set_bytes(j as int64)
@@ -2385,7 +2389,7 @@ export function benchmark_fields(mutable b: &testing::B) {
                             }
                         }
                     })
-                    j <<= 4
+                    j_iter_0 <<= 4
                 }
             }
         })
@@ -2396,8 +2400,9 @@ export function benchmark_fields_func(mutable b: &testing::B) {
     for sd in bytesdata {
         b.run(sd.name, function(mutable b: &testing::B) {
             {
-                let mutable j = 1 << 4
-                while j <= 1 << 20 {
+                let mutable j_iter_1 = 1 << 4
+                while j_iter_1 <= 1 << 20 {
+                    let mutable j = j_iter_1
                     b.run(fmt::sprintf("%d", j), function(mutable b: &testing::B) {
                         b.report_allocs()
                         b.set_bytes(j as int64)
@@ -2410,7 +2415,7 @@ export function benchmark_fields_func(mutable b: &testing::B) {
                             }
                         }
                     })
-                    j <<= 4
+                    j_iter_1 <<= 4
                 }
             }
         })
@@ -2609,7 +2614,7 @@ export function benchmark_repeat_large(mutable b: &testing::B) {
     {
         let mutable j = 8
         while j <= 30 {
-            for k in [1, 16, 4097] {
+            for k in (([integer]) { 1, 16, 4097 }) {
                 let s = s[..<k]
                 let n = (1 << j) / k
                 if n == 0 {
@@ -2633,8 +2638,9 @@ export function benchmark_repeat_large(mutable b: &testing::B) {
 
 export function benchmark_bytes_compare(mutable b: &testing::B) {
     {
-        let mutable n = 1
-        while n <= 2048 {
+        let mutable n_iter_2 = 1
+        while n_iter_2 <= 2048 {
+            let mutable n = n_iter_2
             b.run(fmt::sprint(n), function(mutable b: &testing::B) {
                 let mutable x = ([byte])::with_length(n)
                 let mutable y = ([byte])::with_length(n)
@@ -2661,7 +2667,7 @@ export function benchmark_bytes_compare(mutable b: &testing::B) {
                     }
                 }
             })
-            n <<= 1
+            n_iter_2 <<= 1
         }
     }
 }
@@ -2670,11 +2676,13 @@ export function benchmark_index_any_ascii(mutable b: &testing::B) {
     let x = repeat(['#'], 2048)
     let cs = "0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopqrstuvwxyz"
     {
-        let mutable k = 1
-        while k <= 2048 {
+        let mutable k_iter_3 = 1
+        while k_iter_3 <= 2048 {
+            let mutable k = k_iter_3
             {
-                let mutable j = 1
-                while j <= 64 {
+                let mutable j_iter_4 = 1
+                while j_iter_4 <= 64 {
+                    let mutable j = j_iter_4
                     b.run(fmt::sprintf("%d:%d", k, j), function(b: &testing::B) {
                         {
                             let mutable i = 0
@@ -2684,10 +2692,10 @@ export function benchmark_index_any_ascii(mutable b: &testing::B) {
                             }
                         }
                     })
-                    j <<= 1
+                    j_iter_4 <<= 1
                 }
             }
-            k <<= 4
+            k_iter_3 <<= 4
         }
     }
 }
@@ -2696,11 +2704,13 @@ export function benchmark_index_any_utf8(mutable b: &testing::B) {
     let x = repeat(['#'], 2048)
     let cs = "你好世界, hello world. 你好世界, hello world. 你好世界, hello world."
     {
-        let mutable k = 1
-        while k <= 2048 {
+        let mutable k_iter_5 = 1
+        while k_iter_5 <= 2048 {
+            let mutable k = k_iter_5
             {
-                let mutable j = 1
-                while j <= 64 {
+                let mutable j_iter_6 = 1
+                while j_iter_6 <= 64 {
+                    let mutable j = j_iter_6
                     b.run(fmt::sprintf("%d:%d", k, j), function(b: &testing::B) {
                         {
                             let mutable i = 0
@@ -2710,10 +2720,10 @@ export function benchmark_index_any_utf8(mutable b: &testing::B) {
                             }
                         }
                     })
-                    j <<= 1
+                    j_iter_6 <<= 1
                 }
             }
-            k <<= 4
+            k_iter_5 <<= 4
         }
     }
 }
@@ -2722,11 +2732,13 @@ export function benchmark_last_index_any_ascii(mutable b: &testing::B) {
     let x = repeat(['#'], 2048)
     let cs = "0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopqrstuvwxyz"
     {
-        let mutable k = 1
-        while k <= 2048 {
+        let mutable k_iter_7 = 1
+        while k_iter_7 <= 2048 {
+            let mutable k = k_iter_7
             {
-                let mutable j = 1
-                while j <= 64 {
+                let mutable j_iter_8 = 1
+                while j_iter_8 <= 64 {
+                    let mutable j = j_iter_8
                     b.run(fmt::sprintf("%d:%d", k, j), function(b: &testing::B) {
                         {
                             let mutable i = 0
@@ -2736,10 +2748,10 @@ export function benchmark_last_index_any_ascii(mutable b: &testing::B) {
                             }
                         }
                     })
-                    j <<= 1
+                    j_iter_8 <<= 1
                 }
             }
-            k <<= 4
+            k_iter_7 <<= 4
         }
     }
 }
@@ -2748,11 +2760,13 @@ export function benchmark_last_index_any_utf8(mutable b: &testing::B) {
     let x = repeat(['#'], 2048)
     let cs = "你好世界, hello world. 你好世界, hello world. 你好世界, hello world."
     {
-        let mutable k = 1
-        while k <= 2048 {
+        let mutable k_iter_9 = 1
+        while k_iter_9 <= 2048 {
+            let mutable k = k_iter_9
             {
-                let mutable j = 1
-                while j <= 64 {
+                let mutable j_iter_10 = 1
+                while j_iter_10 <= 64 {
+                    let mutable j = j_iter_10
                     b.run(fmt::sprintf("%d:%d", k, j), function(b: &testing::B) {
                         {
                             let mutable i = 0
@@ -2762,10 +2776,10 @@ export function benchmark_last_index_any_utf8(mutable b: &testing::B) {
                             }
                         }
                     })
-                    j <<= 1
+                    j_iter_10 <<= 1
                 }
             }
-            k <<= 4
+            k_iter_9 <<= 4
         }
     }
 }
@@ -2773,11 +2787,13 @@ export function benchmark_last_index_any_utf8(mutable b: &testing::B) {
 export function benchmark_trim_ascii(mutable b: &testing::B) {
     let cs = "0123456789abcdef"
     {
-        let mutable k = 1
-        while k <= 4096 {
+        let mutable k_iter_11 = 1
+        while k_iter_11 <= 4096 {
+            let mutable k = k_iter_11
             {
-                let mutable j = 1
-                while j <= 16 {
+                let mutable j_iter_12 = 1
+                while j_iter_12 <= 16 {
+                    let mutable j = j_iter_12
                     b.run(fmt::sprintf("%d:%d", k, j), function(b: &testing::B) {
                         let x = repeat(cs[..<j] as [byte], k)
                         {
@@ -2788,10 +2804,10 @@ export function benchmark_trim_ascii(mutable b: &testing::B) {
                             }
                         }
                     })
-                    j <<= 1
+                    j_iter_12 <<= 1
                 }
             }
-            k <<= 4
+            k_iter_11 <<= 4
         }
     }
 }
@@ -2809,7 +2825,7 @@ export function benchmark_trim_byte(b: &testing::B) {
 
 export function benchmark_index_periodic(mutable b: &testing::B) {
     let key: [byte] = [1, 1]
-    for skip in ([integer; 6]) { 2, 4, 8, 16, 32, 64 } {
+    for skip in (([integer; 6]) { 2, 4, 8, 16, 32, 64 }) {
         b.run(fmt::sprintf("IndexPeriodic%d", skip), function(b: &testing::B) {
             let mutable buf = ([byte])::with_length(1 << 16)
             {
@@ -2832,22 +2848,23 @@ export function benchmark_index_periodic(mutable b: &testing::B) {
 
 export function test_clone(mutable t: &testing::T) {
     let clone_tests: [[byte]] = [
-        nil as [byte], [], clone([]), (strings::repeat("a", 42) as [byte])[..<0],
+        nil as [byte], ([byte])::with_length(0), clone(([byte])::with_length(0)),
+        (strings::repeat("a", 42) as [byte])[..<0],
         (strings::repeat("a", 42) as [byte])[..<0].clip(), "short" as [byte],
         strings::repeat("a", 42) as [byte]
     ]
     for input in clone_tests {
-        let clone = clone(input)
-        if not equal(clone, input) {
-            t.errorf("Clone(%q) = %q; want %q", input, clone, input)
+        let clone_1 = clone(input)
+        if not equal(clone_1, input) {
+            t.errorf("Clone(%q) = %q; want %q", input, clone_1, input)
         }
-        if input == nil and clone != nil {
+        if input == nil and clone_1 != nil {
             t.errorf("Clone(%#v) return value should be equal to nil slice.", input)
         }
-        if input != nil and clone == nil {
+        if input != nil and clone_1 == nil {
             t.errorf("Clone(%#v) return value should not be equal to nil slice.", input)
         }
-        if input.capacity() != 0 and unsafe::slice_data(input) == unsafe::slice_data(clone) {
+        if input.capacity() != 0 and unsafe::slice_data(input) == unsafe::slice_data(clone_1) {
             t.errorf("Clone(%q) return value should not reference inputs backing memory.", input)
         }
     }

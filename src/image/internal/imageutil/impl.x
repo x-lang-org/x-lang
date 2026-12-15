@@ -23,8 +23,8 @@ export function draw_y_cb_cr(dst: &image::RGBA, r: image::Rectangle, src: &image
                 let mutable sy = sp.y
                 while y != y1 {
                     let dpix = dst.pix[y * dst.stride..]
-                    let mutable yi = (sy - src.rect.min.y) * src.y_stride + sp.x - src.rect.min.x
-                    let mutable ci = (sy - src.rect.min.y) * src.c_stride + sp.x - src.rect.min.x
+                    let mutable yi = (sy - src.rect.min.y) * src.y_stride + (sp.x - src.rect.min.x)
+                    let mutable ci = (sy - src.rect.min.y) * src.c_stride + (sp.x - src.rect.min.x)
                     {
                         let mutable x = x0
                         while x != x1 {
@@ -67,7 +67,7 @@ export function draw_y_cb_cr(dst: &image::RGBA, r: image::Rectangle, src: &image
                 let mutable sy = sp.y
                 while y != y1 {
                     let dpix = dst.pix[y * dst.stride..]
-                    let mutable yi = (sy - src.rect.min.y) * src.y_stride + sp.x - src.rect.min.x
+                    let mutable yi = (sy - src.rect.min.y) * src.y_stride + (sp.x - src.rect.min.x)
                     let ci_base = (sy - src.rect.min.y) * src.c_stride - src.rect.min.x / 2
                     {
                         let mutable x = x0
@@ -113,7 +113,7 @@ export function draw_y_cb_cr(dst: &image::RGBA, r: image::Rectangle, src: &image
                 let mutable sy = sp.y
                 while y != y1 {
                     let dpix = dst.pix[y * dst.stride..]
-                    let mutable yi = (sy - src.rect.min.y) * src.y_stride + sp.x - src.rect.min.x
+                    let mutable yi = (sy - src.rect.min.y) * src.y_stride + (sp.x - src.rect.min.x)
                     let ci_base = (sy / 2 - src.rect.min.y / 2) * src.c_stride - src.rect.min.x / 2
                     {
                         let mutable x = x0
@@ -159,8 +159,8 @@ export function draw_y_cb_cr(dst: &image::RGBA, r: image::Rectangle, src: &image
                 let mutable sy = sp.y
                 while y != y1 {
                     let dpix = dst.pix[y * dst.stride..]
-                    let mutable yi = (sy - src.rect.min.y) * src.y_stride + sp.x - src.rect.min.x
-                    let mutable ci = (sy / 2 - src.rect.min.y / 2) * src.c_stride + sp.x - src.rect.min.x
+                    let mutable yi = (sy - src.rect.min.y) * src.y_stride + (sp.x - src.rect.min.x)
+                    let mutable ci = (sy / 2 - src.rect.min.y / 2) * src.c_stride + (sp.x - src.rect.min.x)
                     {
                         let mutable x = x0
                         while x != x1 {

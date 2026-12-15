@@ -146,15 +146,15 @@ export function compose_command_line(args: [string]) -> string {
 // DecomposeCommandLine returns an error if commandLine contains NUL.
 export function decompose_command_line(command_line: string) -> ([string], Error) {
     if command_line.length() == 0 {
-        return ([], nil)
+        return (([string])::with_length(0), nil)
     }
     let (mutable utf16_command_line, mutable err) = utf16_from_string(command_line)
     if err != nil {
         return (nil, errorspkg::new("string with NUL passed to DecomposeCommandLine"))
     }
     let mutable argc: int32 = 0
-    let mutable argv: &&uint16 = nil
-    (argv, err) = command_line_to_argv_inner(&utf16_command_line[0], &argc)
+    let (argv, _re_0_1) = command_line_to_argv_inner(&utf16_command_line[0], &argc)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
@@ -177,8 +177,8 @@ export function decompose_command_line(command_line: string) -> ([string], Error
 export function command_line_to_argv(cmd: &uint16, argc: &int32) -> (&[&[uint16; 8192]; 8192], Error) {
     let mutable argv: &[&[uint16; 8192]; 8192] = nil
     let mutable err: Error = nil
-    let mutable argp: &&uint16 = nil
-    (argp, err) = command_line_to_argv_inner(cmd, argc)
+    let (argp, _re_1_1) = command_line_to_argv_inner(cmd, argc)
+    err = _re_1_1
     argv = argp as unsafe::Pointer as &[&[uint16; 8192]; 8192]
     return (argv, err)
 }
@@ -190,8 +190,8 @@ export function close_on_exec(fd: Handle) {
 // full_path retrieves the full path of the specified file.
 export function full_path(name: string) -> (string, Error) {
     let mutable err: Error = nil
-    let mutable p: &uint16 = nil
-    (p, err) = utf16_ptr_from_string(name)
+    let (p, _re_2_1) = utf16_ptr_from_string(name)
+    err = _re_2_1
     if err != nil {
         return ("", err)
     }
@@ -218,8 +218,8 @@ export function new_proc_thread_attribute_list(max_attr_count: uint32) -> (&Proc
         }
         return (nil, err)
     }
-    let mutable alloc: uintptr = 0
-    (alloc, err) = local_alloc(LMEM_FIXED, size as uint32)
+    let (alloc, _re_3_1) = local_alloc(LMEM_FIXED, size as uint32)
+    err = _re_3_1
     if err != nil {
         return (nil, err)
     }

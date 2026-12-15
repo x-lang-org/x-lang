@@ -34,8 +34,8 @@ extern function seek_inner(fd: integer, offset: int64, whence: integer) -> (int6
 //x:linkname seek syscall.Seek
 export function seek(fd: integer, offset: int64, whence: integer) -> (int64, Error) {
     let mutable newoffset: int64 = 0
-    let mutable errno: Errno = 0
-    (newoffset, errno) = seek_inner(fd, offset, whence)
+    let (_re_0_0, errno) = seek_inner(fd, offset, whence)
+    newoffset = _re_0_0
     if errno != 0 {
         return (0, errno)
     }
@@ -70,8 +70,8 @@ export function fstatfs(fd: integer, buf: &Statfs_t) -> Error {
 //x:linkname statfs syscall.Statfs
 export function statfs(path: string, buf: &Statfs_t) -> Error {
     let mutable err: Error = nil
-    let mutable pathp: &byte = nil
-    (pathp, err) = byte_ptr_from_string(path)
+    let (pathp, _re_1_1) = byte_ptr_from_string(path)
+    err = _re_1_1
     if err != nil {
         return err
     }

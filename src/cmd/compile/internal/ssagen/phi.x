@@ -18,7 +18,7 @@ const DEBUG_PHI = false
 
 // FwdRefAux wraps an arbitrary ir.Node as an ssa.Aux for use with OpFwdref.
 struct FwdRefAux {
-    _pad0: [() -> unit; 0],
+    _: [() -> unit; 0],
     export n: ir::Node,
 }
 

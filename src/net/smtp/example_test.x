@@ -8,7 +8,6 @@ module smtp_test
 import fmt
 import log
 import net.smtp
-import io
 
 export function example() {
     let (mutable c, mutable err) = smtp::dial("mail.example.com:25")
@@ -27,8 +26,8 @@ export function example() {
             log::fatal(err)
         }
     }
-    let mutable wc: io::WriteCloser = nil
-    (wc, err) = c.data()
+    let (wc, _re_0_1) = c.data()
+    err = _re_0_1
     if err != nil {
         log::fatal(err)
     }

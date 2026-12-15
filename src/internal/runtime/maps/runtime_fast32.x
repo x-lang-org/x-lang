@@ -115,7 +115,7 @@ function (mutable m: &Map).put_slot_small_fast32(typ: &abi::MapType, hash: uintp
 }
 
 function (mutable t: &Table).unchecked_put_slot_for_assign_fast32(typ: &abi::MapType, hash: uintptr, key: uint32) -> unsafe::Pointer {
-    if t.growth_left == 0 {
+    if t.growth_left_field == 0 {
         panic("invariant failed: growthLeft is unexpectedly 0")
     }
     let mutable seq = make_probe_seq(h1(hash), t.groups.length_mask)
@@ -127,7 +127,7 @@ function (mutable t: &Table).unchecked_put_slot_for_assign_fast32(typ: &abi::Map
             let slot_key = g.key(typ, i)
             *(slot_key as &uint32) = key
             let slot_elem = g.elem(typ, i)
-            t.growth_left -= 1
+            t.growth_left_field -= 1
             t.used_field += 1
             g.ctrls().set(i, h2(hash) as Ctrl)
             return slot_elem
@@ -212,17 +212,17 @@ function runtime_mapassign_fast32(typ: &abi::MapType, mutable m: &Map, key: uint
             if first_deleted_group.data != nil {
                 g = first_deleted_group
                 i = first_deleted_slot
-                t.growth_left += 1
+                t.growth_left_field += 1
             }
-            if t.growth_left == 0 {
+            if t.growth_left_field == 0 {
                 t.prune_tombstones(typ, m)
             }
-            if t.growth_left > 0 {
+            if t.growth_left_field > 0 {
                 let slot_key = g.key(typ, i)
                 *(slot_key as &uint32) = key
                 slot_elem = g.elem(typ, i)
                 g.ctrls().set(i, h2_hash as Ctrl)
-                t.growth_left -= 1
+                t.growth_left_field -= 1
                 t.used_field += 1
                 m.used_field += 1
                 t.check_invariants(typ, m)
@@ -318,17 +318,17 @@ function runtime_mapassign_fast32ptr(typ: &abi::MapType, mutable m: &Map, key: u
             if first_deleted_group.data != nil {
                 g = first_deleted_group
                 i = first_deleted_slot
-                t.growth_left += 1
+                t.growth_left_field += 1
             }
-            if t.growth_left == 0 {
+            if t.growth_left_field == 0 {
                 t.prune_tombstones(typ, m)
             }
-            if t.growth_left > 0 {
+            if t.growth_left_field > 0 {
                 let slot_key = g.key(typ, i)
                 *(slot_key as &unsafe::Pointer) = key
                 slot_elem = g.elem(typ, i)
                 g.ctrls().set(i, h2_hash as Ctrl)
-                t.growth_left -= 1
+                t.growth_left_field -= 1
                 t.used_field += 1
                 m.used_field += 1
                 t.check_invariants(typ, m)

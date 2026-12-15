@@ -9,7 +9,7 @@ module gob
 import math
 import reflect
 
-let dec_array_helper = {
+let dec_array_helper: {reflect::Kind: DecHelper} = {
     reflect::BOOL: dec_bool_array,
     reflect::COMPLEX64: dec_complex64_array,
     reflect::COMPLEX128: dec_complex128_array,
@@ -28,7 +28,7 @@ let dec_array_helper = {
     reflect::UINTPTR: dec_uintptr_array,
 }
 
-let dec_slice_helper = {
+let dec_slice_helper: {reflect::Kind: DecHelper} = {
     reflect::BOOL: dec_bool_slice,
     reflect::COMPLEX64: dec_complex64_slice,
     reflect::COMPLEX128: dec_complex128_slice,

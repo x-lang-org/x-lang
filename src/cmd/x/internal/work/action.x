@@ -907,7 +907,7 @@ function (mutable b: &Builder).add_transitive_link_deps(s: &modload::Loader, mut
         }
     }
     if cfg::build_linkshared {
-        let mutable have_shlib = { shlib: true }
+        let mutable have_shlib: {string: boolean} = { shlib: true }
         for a1 in a.deps {
             let p1 = a1.package
             if p1 == nil or p1.package_public.shlib == "" or have_shlib[filepath::base(p1.package_public.shlib)] {

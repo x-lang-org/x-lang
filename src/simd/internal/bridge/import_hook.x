@@ -9,5 +9,5 @@ module bridge
 // ZeroSized is used as the definition for type _simd in package simd, to create
 // a hard dependence between the two packages before code transformation.
 export struct ZeroSized {
-    _pad0: [(&ZeroSized) -> &ZeroSized; 0],
+    _: [(&ZeroSized) -> &ZeroSized; 0],
 }

@@ -36,8 +36,8 @@ function test_round_trip_inner(mutable t: &testing::T, mutable d: &Profile) -> [
         t.errorf("WriteTo got n %d want %d", n, buf.len() as int64)
     }
     let b = buf.bytes()
-    let mutable got: &Profile = nil
-    (got, err) = from_serialized(&buf)
+    let (got, _re_0_1) = from_serialized(&buf)
+    err = _re_0_1
     if err != nil {
         t.fatalf("processSerialized got err %v want nil", err)
     }
@@ -97,21 +97,21 @@ function construct_fuzz_profile(mutable t: &testing::T, b: [byte]) -> &Profile {
         if strings::contains_any(caller, " \r\n") {
             t.skip("caller contains space or newline")
         }
-        let mutable callee: string = ""
-        (callee, ok) = consume_string()
+        let (callee, _re_1_1) = consume_string()
+        ok = _re_1_1
         if not ok {
             break
         }
         if strings::contains_any(callee, " \r\n") {
             t.skip("callee contains space or newline")
         }
-        let mutable line: int64 = 0
-        (line, ok) = consume_int64()
+        let (line, _re_2_1) = consume_int64()
+        ok = _re_2_1
         if not ok {
             break
         }
-        let mutable weight: int64 = 0
-        (weight, ok) = consume_int64()
+        let (weight, _re_3_1) = consume_int64()
+        ok = _re_3_1
         if not ok {
             break
         }

@@ -133,7 +133,7 @@ export function test_rat_xml_encoding(mutable t: &testing::T) {
 
 //x:linkname test_rat_gob_decode_short_buffer math/big.TestRatGobDecodeShortBuffer
 export function test_rat_gob_decode_short_buffer(mutable t: &testing::T) {
-    for tc in [[0x2], [0x2, 0x0, 0x0, 0x0, 0xff], [0x2, 0xff, 0xff, 0xff, 0xff]] {
+    for tc in (([[byte]]) { [0x2], [0x2, 0x0, 0x0, 0x0, 0xff], [0x2, 0xff, 0xff, 0xff, 0xff] }) {
         let err = new_rat(1, 2).gob_decode(tc)
         if err == nil {
             t.error("expected GobDecode to return error for malformed input")

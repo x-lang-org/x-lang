@@ -337,9 +337,8 @@ export function check_equal(f: any, g: any, mutable config: &Config) -> Error {
     if not ok {
         return "f is not a function" as SetupError
     }
-    let mutable y = reflect::Value {}
-    let mutable y_type: reflect::Type = nil
-    (y, y_type, ok) = function_and_type(g)
+    let (y, y_type, _re_0_2) = function_and_type(g)
+    ok = _re_0_2
     if not ok {
         return "g is not a function" as SetupError
     }

@@ -480,7 +480,7 @@ export const T_64 = 1 << 6
 export const T_GOTYPE = 1 << 7
 
 // https://www.uclibc.org/docs/psABI-x86_64.pdf, figure 3.36
-export let amd64_dwarf_registers = {
+export let amd64_dwarf_registers: {int16: int16} = {
     REG_AX: 0,
     REG_DX: 1,
     REG_CX: 2,
@@ -564,7 +564,7 @@ export let amd64_dwarf_registers = {
 }
 
 // https://www.uclibc.org/docs/psABI-i386.pdf, table 2.14
-export let x86_dwarf_registers = {
+export let x86_dwarf_registers: {int16: int16} = {
     REG_AX: 0,
     REG_CX: 1,
     REG_DX: 2,

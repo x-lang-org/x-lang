@@ -49,8 +49,8 @@ export function example_open_dbcli() {
 // ping the database to verify DSN provided by the user is valid and the
 // server accessible. If the ping fails exit the program with an error.
 export function ping(mutable ctx: context::Context) {
-    let mutable cancel: context::CancelFunc = nil
-    (ctx, cancel) = context::with_timeout(ctx, 1 * time::SECOND)
+    let (_re_0_0, cancel) = context::with_timeout(ctx, 1 * time::SECOND)
+    ctx = _re_0_0
     defer cancel()
     {
         let err = pool.ping_context(ctx)
@@ -63,8 +63,8 @@ export function ping(mutable ctx: context::Context) {
 // query the database for the information requested and prints the results.
 // If the query fails exit the program with an error.
 export function query(mutable ctx: context::Context, id: int64) {
-    let mutable cancel: context::CancelFunc = nil
-    (ctx, cancel) = context::with_timeout(ctx, 5 * time::SECOND)
+    let (_re_1_0, cancel) = context::with_timeout(ctx, 5 * time::SECOND)
+    ctx = _re_1_0
     defer cancel()
     let mutable name: string = ""
     let err = pool.query_row_context(ctx, "select p.name from people as p where p.id = :id;", sql::named("id", id)).scan(&name)

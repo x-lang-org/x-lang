@@ -255,8 +255,8 @@ export function test_detect_nohup(mutable t: &testing::T) {
         }
         ignore(syscall::SIGHUP)
         os::remove("nohup.out")
-        let mutable out: [byte] = nil
-        (out, err) = testenv::command(t, "/usr/bin/nohup", testenv::executable(t), "-test.run=^TestDetectNohup$", "-check_sighup_ignored").combined_output()
+        let (out, _re_0_1) = testenv::command(t, "/usr/bin/nohup", testenv::executable(t), "-test.run=^TestDetectNohup$", "-check_sighup_ignored").combined_output()
+        err = _re_0_1
         let (data, _) = os::read_file("nohup.out")
         os::remove("nohup.out")
         if err != nil {
@@ -337,8 +337,9 @@ export function test_nohup(mutable t: &testing::T) {
             }
         }
         {
-            let mutable i = 1
-            while i <= 2 {
+            let mutable i_iter_1 = 1
+            while i_iter_1 <= 2 {
+                let mutable i = i_iter_1
                 t.run(fmt::sprintf("%d", i), function(mutable t: &testing::T) {
                     t.parallel()
                     let mutable args = ["-test.v", "-test.run=^TestStop$", "-send_uncaught_sighup=" + strconv::itoa(i), "-die_from_sighup"]
@@ -352,7 +353,7 @@ export function test_nohup(mutable t: &testing::T) {
                         t.logf("test with -send_uncaught_sighup=%d failed as expected.\nError: %v\nOutput:\n%s", i, err, out)
                     }
                 })
-                i += 1
+                i_iter_1 += 1
             }
         }
     })
@@ -373,8 +374,9 @@ export function test_nohup(mutable t: &testing::T) {
             }
         }
         {
-            let mutable i = 1
-            while i <= 2 {
+            let mutable i_iter_2 = 1
+            while i_iter_2 <= 2 {
+                let mutable i = i_iter_2
                 t.run(fmt::sprintf("%d", i), function(mutable t: &testing::T) {
                     t.parallel()
                     let mutable args = [os::args[0], "-test.v", "-test.run=^TestStop$", "-send_uncaught_sighup=" + strconv::itoa(i)]
@@ -392,7 +394,7 @@ export function test_nohup(mutable t: &testing::T) {
                         t.logf("ran test with -send_uncaught_sighup=%d under nohup.\nOutput:\n%s", i, out)
                     }
                 })
-                i += 1
+                i_iter_2 += 1
             }
         }
     })

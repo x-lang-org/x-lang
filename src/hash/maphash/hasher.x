@@ -111,7 +111,7 @@ export interface Hasher<T> {
 // such as ComparableHasher[any]; nonetheless you must not pass
 // non-comparable argument values to its Hash or Equal methods.
 export struct ComparableHasher<T: Comparable> {
-    _pad0: [(T) -> unit; 0],
+    _: [(T) -> unit; 0],
 }
 
 export function (ComparableHasher<T>).hash(h: &Hash, v: T) {

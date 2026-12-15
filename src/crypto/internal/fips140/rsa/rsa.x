@@ -45,18 +45,18 @@ export function new_private_key(n_1: [byte], e: integer, d: [byte], p_1: [byte],
     if err != nil {
         return (nil, err)
     }
-    let mutable p: &bigmod::Modulus = nil
-    (p, err) = bigmod::new_modulus(p_1)
+    let (p, _re_0_1) = bigmod::new_modulus(p_1)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
-    let mutable q: &bigmod::Modulus = nil
-    (q, err) = bigmod::new_modulus(q_1)
+    let (q, _re_1_1) = bigmod::new_modulus(q_1)
+    err = _re_1_1
     if err != nil {
         return (nil, err)
     }
-    let mutable d_n: &bigmod::Nat = nil
-    (d_n, err) = bigmod::new_nat().set_bytes(d, n)
+    let (d_n, _re_2_1) = bigmod::new_nat().set_bytes(d, n)
+    err = _re_2_1
     if err != nil {
         return (nil, err)
     }
@@ -71,8 +71,8 @@ function new_private_key_inner(n: &bigmod::Modulus, e: integer, d: &bigmod::Nat,
     }
     let d_p = bigmod::new_nat().mod(d, p_minus_one_mod).bytes(p_minus_one_mod)
     let mutable q_minus_one = q.nat().sub_one(q)
-    let mutable q_minus_one_mod: &bigmod::Modulus = nil
-    (q_minus_one_mod, err) = bigmod::new_modulus(q_minus_one.bytes(q))
+    let (q_minus_one_mod, _re_3_1) = bigmod::new_modulus(q_minus_one.bytes(q))
+    err = _re_3_1
     if err != nil {
         return (nil, err)
     }
@@ -101,23 +101,23 @@ export function new_private_key_with_precomputation(n_1: [byte], e: integer, d: 
     if err != nil {
         return (nil, err)
     }
-    let mutable p: &bigmod::Modulus = nil
-    (p, err) = bigmod::new_modulus(p_1)
+    let (p, _re_4_1) = bigmod::new_modulus(p_1)
+    err = _re_4_1
     if err != nil {
         return (nil, err)
     }
-    let mutable q: &bigmod::Modulus = nil
-    (q, err) = bigmod::new_modulus(q_1)
+    let (q, _re_5_1) = bigmod::new_modulus(q_1)
+    err = _re_5_1
     if err != nil {
         return (nil, err)
     }
-    let mutable d_n: &bigmod::Nat = nil
-    (d_n, err) = bigmod::new_nat().set_bytes(d, n)
+    let (d_n, _re_6_1) = bigmod::new_nat().set_bytes(d, n)
+    err = _re_6_1
     if err != nil {
         return (nil, err)
     }
-    let mutable q_inv_nat: &bigmod::Nat = nil
-    (q_inv_nat, err) = bigmod::new_nat().set_bytes(q_inv, p)
+    let (q_inv_nat, _re_7_1) = bigmod::new_nat().set_bytes(q_inv, p)
+    err = _re_7_1
     if err != nil {
         return (nil, err)
     }
@@ -138,8 +138,8 @@ export function new_private_key_without_crt(n_1: [byte], e: integer, d: [byte]) 
     if err != nil {
         return (nil, err)
     }
-    let mutable d_n: &bigmod::Nat = nil
-    (d_n, err) = bigmod::new_nat().set_bytes(d, n)
+    let (d_n, _re_8_1) = bigmod::new_nat().set_bytes(d, n)
+    err = _re_8_1
     if err != nil {
         return (nil, err)
     }
@@ -222,8 +222,8 @@ function check_private_key(mutable priv: &PrivateKey) -> Error {
     if err != nil {
         return errors::new("crypto/rsa: invalid prime")
     }
-    let mutable d_p: &bigmod::Nat = nil
-    (d_p, err) = bigmod::new_nat().set_bytes(priv.d_p, p_minus1)
+    let (d_p, _re_9_1) = bigmod::new_nat().set_bytes(priv.d_p, p_minus1)
+    err = _re_9_1
     if err != nil {
         return errors::new("crypto/rsa: invalid CRT exponent")
     }
@@ -233,13 +233,13 @@ function check_private_key(mutable priv: &PrivateKey) -> Error {
     if de.is_one() != 1 {
         return errors::new("crypto/rsa: invalid CRT exponent")
     }
-    let mutable q_minus1: &bigmod::Modulus = nil
-    (q_minus1, err) = bigmod::new_modulus(q.nat().sub_one(q).bytes(q))
+    let (q_minus1, _re_10_1) = bigmod::new_modulus(q.nat().sub_one(q).bytes(q))
+    err = _re_10_1
     if err != nil {
         return errors::new("crypto/rsa: invalid prime")
     }
-    let mutable d_q: &bigmod::Nat = nil
-    (d_q, err) = bigmod::new_nat().set_bytes(priv.d_q, q_minus1)
+    let (d_q, _re_11_1) = bigmod::new_nat().set_bytes(priv.d_q, q_minus1)
+    err = _re_11_1
     if err != nil {
         return errors::new("crypto/rsa: invalid CRT exponent")
     }
@@ -248,8 +248,8 @@ function check_private_key(mutable priv: &PrivateKey) -> Error {
     if de.is_one() != 1 {
         return errors::new("crypto/rsa: invalid CRT exponent")
     }
-    let mutable q_p: &bigmod::Nat = nil
-    (q_p, err) = bigmod::new_nat().set_overflowing_bytes(q.nat().bytes(q), p)
+    let (mutable q_p, _re_12_1) = bigmod::new_nat().set_overflowing_bytes(q.nat().bytes(q), p)
+    err = _re_12_1
     if err != nil {
         q_p = bigmod::new_nat().mod(q.nat(), p)
     }

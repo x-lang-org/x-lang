@@ -1206,7 +1206,7 @@ export struct Link {
     export dw_fixups: &DwarfFixupTable,
     export dw_text_count: integer,
     export imports: [goobj::ImportedPkg],
-    export diag_func: (string, [any]) -> unit,
+    export diag_func: (string, [any]...) -> unit,
     export diag_flush: () -> unit,
     export debug_info: (&Link, &LSym, &LSym, Func) -> ([dwarf::Scope], dwarf::InlCalls),
     export gen_abstract_func: (&LSym) -> unit,

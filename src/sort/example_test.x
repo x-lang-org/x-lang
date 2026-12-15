@@ -28,7 +28,7 @@ export function example_float64s() {
     let mutable s = [5.2, -1.3, 0.7, -3.8, 2.6]
     sort::float64s(s)
     fmt::println(s)
-    s = [math::inf(1), math::nan(), math::inf(-1), 0.0]
+    s = ([float]) { math::inf(1), math::nan(), math::inf(-1), 0.0 }
     sort::float64s(s)
     fmt::println(s)
 }

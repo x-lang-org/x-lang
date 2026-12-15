@@ -524,7 +524,7 @@ struct HookInfo {
     runtime_func: string,
 }
 
-let hooks = { "strings.EqualFold": HookInfo { param_type: types::TSTRING, args_num: 2, runtime_func: "libfuzzerHookEqualFold" } }
+let hooks: {string: HookInfo} = { "strings.EqualFold": HookInfo { param_type: types::TSTRING, args_num: 2, runtime_func: "libfuzzerHookEqualFold" } }
 
 // walk_call walks an OCALLFUNC or OCALLINTER node.
 function walk_call(mutable n: &ir::CallExpr, init: &ir::Nodes) -> ir::Node {
@@ -976,13 +976,13 @@ function usemethod(n: &ir::CallExpr) {
         {
             let fn = ir::cur_func.nname.sym().name
             when {
-                fn == "(*rtype).Method" | fn == "(*rtype).MethodByName" => {
+                fn == "(*rtype).Method" | fn == "(*rtype).MethodByName" | fn == "(*Rtype).method" | fn == "(*Rtype).method_by_name" => {
                     return
                 }
-                fn == "(*interfaceType).Method" | fn == "(*interfaceType).MethodByName" => {
+                fn == "(*interfaceType).Method" | fn == "(*interfaceType).MethodByName" | fn == "(*InterfaceType).method" | fn == "(*InterfaceType).method_by_name" => {
                     return
                 }
-                fn == "Value.Method" | fn == "Value.MethodByName" => {
+                fn == "Value.Method" | fn == "Value.MethodByName" | fn == "Value.method" | fn == "Value.method_by_name" => {
                     return
                 }
             }
@@ -1000,7 +1000,7 @@ function usemethod(n: &ir::CallExpr) {
     {
         let p_kind = t.param(0).type.kind()
         when {
-            method_name == "Method" and p_kind == types::TINT | method_name == "MethodByName" and p_kind == types::TSTRING => {
+            (method_name == "Method" or method_name == "method") and p_kind == types::TINT | (method_name == "MethodByName" or method_name == "method_by_name") and p_kind == types::TSTRING => {
             }
             _ => {
                 return
@@ -1020,12 +1020,12 @@ function usemethod(n: &ir::CallExpr) {
     let mutable target_name: ir::Node = nil
     when dot.op() is {
         ir::ODOTINTER => {
-            if method_name == "MethodByName" {
+            if method_name == "MethodByName" or method_name == "method_by_name" {
                 target_name = n.args[0]
             }
         }
         ir::OMETHEXPR => {
-            if method_name == "MethodByName" {
+            if method_name == "MethodByName" or method_name == "method_by_name" {
                 target_name = n.args[1]
             }
         }

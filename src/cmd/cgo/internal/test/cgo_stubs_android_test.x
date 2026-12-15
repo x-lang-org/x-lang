@@ -8,11 +8,11 @@ module cgotest
 import testing
 
 // Stubs for tests that fails to build on Android
-function test6997(t: &testing::T) {
+function test6997_inner(t: &testing::T) {
 }
 
-function test8694(t: &testing::T) {
+function test8694_inner(t: &testing::T) {
 }
 
-function test_sigaltstack(t: &testing::T) {
+function test_sigaltstack_inner(t: &testing::T) {
 }

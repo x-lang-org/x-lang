@@ -10,7 +10,7 @@ import unsafe as _
 
 //x:linkname dit_set_enabled crypto/subtle.setDITEnabled
 function dit_set_enabled() -> boolean {
-    let mutable g = getg()
+    let mutable g = getg_inner()
     g.dit_wanted = true
     g.m.dit_enabled = true
     return sys::enable_dit()
@@ -18,7 +18,7 @@ function dit_set_enabled() -> boolean {
 
 //x:linkname dit_set_disabled crypto/subtle.setDITDisabled
 function dit_set_disabled() {
-    let mutable g = getg()
+    let mutable g = getg_inner()
     g.dit_wanted = false
     g.m.dit_enabled = false
     sys::disable_dit()

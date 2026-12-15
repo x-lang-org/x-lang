@@ -259,9 +259,7 @@ function unprotect(old: boolean, mutable errp: &Error) {
 }
 
 // from_bytes returns a *Module given the encoded representation.
-function from_bytes(moddir: string, data: [byte]) -> (&Module, Error) {
-    let mutable m: &Module = nil
-    let mutable err: Error = nil
+function from_bytes(moddir: string, data: [byte]) -> (mutable m: &Module, mutable err: Error) {
     if not enabled {
         panic("use of index")
     }
@@ -337,9 +335,7 @@ function rel_path(path: string, modroot: string) -> string {
 let installgoroot_all = godebug::new("installgoroot").value() == "all"
 
 // IndexPackage.import is the equivalent of build.Import given the information in Module.
-export function (rp: &IndexPackage).import(mutable bctxt: build::Context, mode: build::ImportMode) -> (&build::Package, Error) {
-    let mutable p: &build::Package = nil
-    let mutable err: Error = nil
+export function (rp: &IndexPackage).import(mutable bctxt: build::Context, mode: build::ImportMode) -> (mutable p: &build::Package, mutable err: Error) {
     defer unprotect(protect(), &err)
     let mutable ctxt = (&bctxt) as &Context
     p = &build::Package {}
@@ -653,9 +649,7 @@ export function is_standard_package(goroot_: string, compiler: string, path: str
 }
 
 // IndexPackage.is_go_dir is the equivalent of fsys.IsGoDir using the information in the index.
-export function (rp: &IndexPackage).is_go_dir() -> (boolean, Error) {
-    let mutable err: Error = nil
-    _ = err
+export function (rp: &IndexPackage).is_go_dir() -> (_: boolean, mutable err: Error) {
     defer function() {
         {
             let e = recover()
@@ -673,9 +667,7 @@ export function (rp: &IndexPackage).is_go_dir() -> (boolean, Error) {
 }
 
 // IndexPackage.scan_dir implements imports.ScanDir using the information in the index.
-export function (rp: &IndexPackage).scan_dir(tags: {string: boolean}) -> ([string], [string], Error) {
-    let mutable err: Error = nil
-    _ = err
+export function (rp: &IndexPackage).scan_dir(tags: {string: boolean}) -> (mutable sorted_imports: [string], mutable sorted_test_imports: [string], mutable err: Error) {
     defer function() {
         {
             let e = recover()

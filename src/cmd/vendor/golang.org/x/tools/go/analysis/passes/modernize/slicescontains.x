@@ -75,17 +75,17 @@ function slicescontains(pass: &analysis::Pass) -> (any, Error) {
         let mutable func_name: string = ""
         let mutable arg2: ast::Expr = nil
         when if_stmt.cond is {
-            &ast::BinaryExpr as cond => {
-                if cond.op == token::EQL {
+            &ast::BinaryExpr as cond_1 => {
+                if cond_1.op == token::EQL {
                     let mutable elem: ast::Expr = nil
-                    if is_slice_elem(cond.x) {
+                    if is_slice_elem(cond_1.x) {
                         func_name = "Contains"
-                        elem = cond.x
-                        arg2 = cond.y
-                    } else if is_slice_elem(cond.y) {
+                        elem = cond_1.x
+                        arg2 = cond_1.y
+                    } else if is_slice_elem(cond_1.y) {
                         func_name = "Contains"
-                        elem = cond.y
-                        arg2 = cond.x
+                        elem = cond_1.y
+                        arg2 = cond_1.x
                     }
                     if elem != nil {
                         let t_elem = info.type_of(elem)
@@ -99,9 +99,9 @@ function slicescontains(pass: &analysis::Pass) -> (any, Error) {
                     }
                 }
             }
-            &ast::CallExpr as cond => {
-                if cond.args.length() == 1 and is_slice_elem(cond.args[0]) and typeutil::callee(info, cond) != nil {
-                    let (mutable sig, is_signature) = try_as<&types::Signature>(info.type_of(cond.fun))
+            &ast::CallExpr as cond_1 => {
+                if cond_1.args.length() == 1 and is_slice_elem(cond_1.args[0]) and typeutil::callee(info, cond_1) != nil {
+                    let (mutable sig, is_signature) = try_as<&types::Signature>(info.type_of(cond_1.fun))
                     if is_signature {
                         if sig.variadic() {
                             return
@@ -113,7 +113,7 @@ function slicescontains(pass: &analysis::Pass) -> (any, Error) {
                         }
                     }
                     func_name = "ContainsFunc"
-                    arg2 = cond.fun
+                    arg2 = cond_1.fun
                 }
             }
         }

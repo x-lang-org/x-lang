@@ -103,7 +103,7 @@ function init() {
 function run(mutable pass: &analysis::Pass) -> (any, Error) {
     let mutable inspect = assert_as<&inspector::Inspector>(pass.result_of[inspect::analyzer])
     let mutable pkg_funcs = ({[string; 2]: boolean})::with_capacity(funcs.length())
-    for s in funcs.keys() {
+    for (s, _) in funcs {
         {
             let i = strings::last_index_byte(s, '.')
             if i > 0 {
@@ -117,8 +117,8 @@ function run(mutable pass: &analysis::Pass) -> (any, Error) {
         if not ok {
             return
         }
-        let mutable fn: &types::Func = nil
-        (fn, ok) = try_as<&types::Func>(typeutil::callee(pass.types_info, call))
+        let (mutable fn, _re_0_1) = try_as<&types::Func>(typeutil::callee(pass.types_info, call))
+        ok = _re_0_1
         if not ok {
             return
         }
@@ -147,7 +147,7 @@ type StringSetFlag = {string: boolean}
 
 export function (ss: &StringSetFlag).string() -> string {
     let mutable items: [string] = nil
-    for item in (*ss).keys() {
+    for (item, _) in *ss {
         items = items.appending(item)
     }
     sort::strings(items)

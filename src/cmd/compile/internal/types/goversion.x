@@ -70,8 +70,8 @@ function parse_lang(mutable s: string) -> (Lang, Error) {
     if err != nil {
         return (Lang {}, err)
     }
-    let mutable minor: integer = 0
-    (minor, err) = strconv::atoi(matches[2])
+    let (minor, _re_0_1) = strconv::atoi(matches[2])
+    err = _re_0_1
     if err != nil {
         return (Lang {}, err)
     }

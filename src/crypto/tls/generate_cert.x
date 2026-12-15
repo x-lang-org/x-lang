@@ -115,8 +115,8 @@ function main() {
     }
     let not_after = not_before.add(*valid_for)
     let serial_number_limit = (&big::Int {}).lsh(big::new_int(1), 128)
-    let mutable serial_number: &big::Int = nil
-    (serial_number, err) = rand::int_val(rand::reader, serial_number_limit)
+    let (serial_number, _re_0_1) = rand::int_val(rand::reader, serial_number_limit)
+    err = _re_0_1
     if err != nil {
         log::fatalf("Failed to generate serial number: %v", err)
     }
@@ -144,13 +144,13 @@ function main() {
         template.is_ca = true
         template.key_usage |= x509::KEY_USAGE_CERT_SIGN
     }
-    let mutable der_bytes: [byte] = nil
-    (der_bytes, err) = x509::create_certificate(rand::reader, &template, &template, public_key(priv), priv)
+    let (der_bytes, _re_1_1) = x509::create_certificate(rand::reader, &template, &template, public_key(priv), priv)
+    err = _re_1_1
     if err != nil {
         log::fatalf("Failed to create certificate: %v", err)
     }
-    let mutable cert_out: &os::File = nil
-    (cert_out, err) = os::create("cert.pem")
+    let (mutable cert_out, _re_2_1) = os::create("cert.pem")
+    err = _re_2_1
     if err != nil {
         log::fatalf("Failed to open cert.pem for writing: %v", err)
     }
@@ -167,13 +167,13 @@ function main() {
         }
     }
     log::print("wrote cert.pem\n")
-    let mutable key_out: &os::File = nil
-    (key_out, err) = os::open_file("key.pem", os::O_WRONLY | os::O_CREATE | os::O_TRUNC, 0o600)
+    let (mutable key_out, _re_3_1) = os::open_file("key.pem", os::O_WRONLY | os::O_CREATE | os::O_TRUNC, 0o600)
+    err = _re_3_1
     if err != nil {
         log::fatalf("Failed to open key.pem for writing: %v", err)
     }
-    let mutable priv_bytes: [byte] = nil
-    (priv_bytes, err) = x509::marshal_pkcs8_private_key(priv)
+    let (priv_bytes, _re_4_1) = x509::marshal_pkcs8_private_key(priv)
+    err = _re_4_1
     if err != nil {
         log::fatalf("Unable to marshal private key: %v", err)
     }

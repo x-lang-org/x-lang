@@ -8,10 +8,10 @@ module maps
 import internal.abi
 import unsafe
 
-const DEBUG_LOG = false
+const DEBUG_LOG_inner = false
 
 function (mutable t: &Table).check_invariants(mutable typ: &abi::MapType, m: &Map) {
-    if not DEBUG_LOG {
+    if not DEBUG_LOG_inner {
         return
     }
     let mutable used: uint16 = 0
@@ -66,9 +66,9 @@ function (mutable t: &Table).check_invariants(mutable typ: &abi::MapType, m: &Ma
         t.print(typ, m)
         panic("invariant failed: found mismatched used slot count")
     }
-    let growth_left = t.capacity * MAX_AVG_GROUP_LOAD / abi::MAP_GROUP_SLOTS - t.used_field - deleted
-    if growth_left != t.growth_left {
-        print("invariant failed: found ", t.growth_left, " growthLeft, but expected ", growth_left, "\n")
+    let growth_left = t.capacity * MAX_AVG_GROUP_LOAD_inner / abi::MAP_GROUP_SLOTS - t.used_field - deleted
+    if growth_left != t.growth_left_field {
+        print("invariant failed: found ", t.growth_left_field, " growthLeft, but expected ", growth_left, "\n")
         t.print(typ, m)
         panic("invariant failed: found mismatched growthLeft")
     }
@@ -85,7 +85,7 @@ function (mutable t: &Table).check_invariants(mutable typ: &abi::MapType, m: &Ma
 }
 
 export function (mutable t: &Table).print(typ: &abi::MapType, m: &Map) {
-    print("table{\n\tindex: ", t.index, "\n\tlocalDepth: ", t.local_depth, "\n\tcapacity: ", t.capacity, "\n\tused: ", t.used_field, "\n\tgrowthLeft: ", t.growth_left, "\n\tgroups:\n")
+    print("table{\n\tindex: ", t.index, "\n\tlocalDepth: ", t.local_depth, "\n\tcapacity: ", t.capacity, "\n\tused: ", t.used_field, "\n\tgrowthLeft: ", t.growth_left_field, "\n\tgroups:\n")
     {
         let mutable i = 0 as uint64
         while i <= t.groups.length_mask {

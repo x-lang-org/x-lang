@@ -31,8 +31,8 @@ function ldexp_inner(mutable frac: float, mutable exp: integer) -> float {
             return frac
         }
     }
-    let mutable e: integer = 0
-    (frac, e) = normalize(frac)
+    let (_re_0_0, e) = normalize(frac)
+    frac = _re_0_0
     exp += e
     let mutable x = float64bits(frac)
     exp += (((x >> SHIFT) as integer) & MASK) - BIAS

@@ -10,7 +10,7 @@ import unsafe as _
 export const CACHE_LINE_PAD_SIZE = 64
 
 function doinit() {
-    options = [
+    options_inner = [
         Option { name: "fastmisaligned", feature: &riscv64.has_fast_misaligned },
         Option { name: "v", feature: &riscv64.has_v },
         Option { name: "zbb", feature: &riscv64.has_zbb },

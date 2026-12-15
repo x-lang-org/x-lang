@@ -26,7 +26,6 @@ function init() {
     }
 }
 
-//x:linkname test_bad_open runtime.TestBadOpen
 export function test_bad_open(mutable t: &testing::T) {
     let mutable nonfile = "/notreallyafile" as [byte]
     let fd = runtime::open(&nonfile[0], 0, 0)
@@ -56,7 +55,6 @@ export function test_bad_open(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_crash_dumps_all_threads runtime.TestCrashDumpsAllThreads
 export function test_crash_dumps_all_threads(mutable t: &testing::T) {
     if *flag_quick {
         t.skip("-quick")
@@ -89,9 +87,8 @@ export function test_crash_dumps_all_threads(mutable t: &testing::T) {
     let mutable outbuf = bytes::Buffer {}
     cmd.stdout = &outbuf
     cmd.stderr = &outbuf
-    let mutable rp: &os::File = nil
-    let mutable wp: &os::File = nil
-    (rp, wp, err) = os::pipe()
+    let (mutable rp, mutable wp, _re_0_2) = os::pipe()
+    err = _re_0_2
     if err != nil {
         t.fatal(err)
     }
@@ -131,7 +128,6 @@ export function test_crash_dumps_all_threads(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_panic_systemstack runtime.TestPanicSystemstack
 export function test_panic_systemstack(mutable t: &testing::T) {
     if testing::short() {
         t.skip("Skipping in short mode (GOTRACEBACK=crash is slow)")
@@ -176,8 +172,8 @@ export function test_panic_systemstack(mutable t: &testing::T) {
             t.fatal("signaling subprocess: ", err)
         }
     }
-    let mutable tb: [byte] = nil
-    (tb, err) = io::read_all(pr)
+    let (tb, _re_1_1) = io::read_all(pr)
+    err = _re_1_1
     if err != nil {
         t.fatal("reading traceback from pipe: ", err)
     }
@@ -203,13 +199,11 @@ function init() {
     }
 }
 
-//x:linkname test_panic_systemstack_internal runtime.testPanicSystemstackInternal
 function test_panic_systemstack_internal() {
     runtime::block_on_system_stack()
     os::exit(1)
 }
 
-//x:linkname test_signal_exit_status runtime.TestSignalExitStatus
 export function test_signal_exit_status(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     let (exe, mutable err) = build_test_prog(t, "testprog")
@@ -238,7 +232,6 @@ export function test_signal_exit_status(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_signal_ignore_sigtrap runtime.TestSignalIgnoreSIGTRAP
 export function test_signal_ignore_sigtrap(mutable t: &testing::T) {
     if runtime::GOOS == "openbsd" {
         testenv::skip_flaky(t, 49725)
@@ -250,7 +243,6 @@ export function test_signal_ignore_sigtrap(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_signal_during_exec runtime.TestSignalDuringExec
 export function test_signal_during_exec(mutable t: &testing::T) {
     when runtime::GOOS is {
         "darwin" | "dragonfly" | "freebsd" | "linux" | "netbsd" | "openbsd" => {
@@ -266,7 +258,6 @@ export function test_signal_during_exec(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_signal_m runtime.TestSignalM
 export function test_signal_m(mutable t: &testing::T) {
     let (r, w, errno) = runtime::pipe()
     if errno != 0 {

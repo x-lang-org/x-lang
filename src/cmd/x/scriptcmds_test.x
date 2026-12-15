@@ -97,7 +97,7 @@ function script_stale(cmd_go: script::Cmd) -> script::Cmd {
             return (nil, script::err_usage)
         }
         let tmpl = "{{if .Error}}{{.ImportPath}}: {{.Error.Err}}" + "{{else}}{{if not .Stale}}{{.ImportPath}} ({{.Target}}) is not stale{{end}}" + "{{end}}"
-        let (wait, mutable err) = cmd_go.run(s, ["list", "-e", "-f=" + tmpl].extend(args)...)
+        let (wait, mutable err) = cmd_go.run(s, ([string]) { "list", "-e", "-f=" + tmpl }.extend(args)...)
         if err != nil {
             return (nil, err)
         }

@@ -31,8 +31,8 @@ export function test_empty(mutable t: &testing::T) {
             t.errorf("Header mismatch:\ngot  %#v\nwant %#v", r.header, want)
         }
     }
-    let mutable b: [byte] = nil
-    (b, err) = io::read_all(r)
+    let (b, _re_0_1) = io::read_all(r)
+    err = _re_0_1
     if err != nil {
         t.fatalf("ReadAll: %v", err)
     }
@@ -72,8 +72,8 @@ export function test_round_trip(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("NewReader: %v", err)
     }
-    let mutable b: [byte] = nil
-    (b, err) = io::read_all(r)
+    let (b, _re_1_1) = io::read_all(r)
+    err = _re_1_1
     if err != nil {
         t.fatalf("ReadAll: %v", err)
     }
@@ -153,8 +153,8 @@ export function test_latin1_round_trip(mutable t: &testing::T) {
         if not tc.ok {
             continue
         }
-        let mutable r: &Reader = nil
-        (r, err) = new_reader(buf)
+        let (mutable r, _re_2_1) = new_reader(buf)
+        err = _re_2_1
         if err != nil {
             t.errorf("NewReader: %v", err)
             continue
@@ -235,8 +235,8 @@ export function test_concat(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable data: [byte] = nil
-    (data, err) = io::read_all(r)
+    let (data, _re_3_1) = io::read_all(r)
+    err = _re_3_1
     if data as string != "hello world\n" or err != nil {
         t.fatalf("ReadAll = %q, %v, want %q, nil", data, err, "hello world")
     }

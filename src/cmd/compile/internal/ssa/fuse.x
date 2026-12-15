@@ -149,7 +149,7 @@ function fuse_block_if(mutable b: &Block) -> boolean {
     b.kind = BLOCK_PLAIN
     b.likely = BRANCH_UNKNOWN
     b.reset_controls()
-    let mutable walk_values: [&Value] = []
+    let mutable walk_values = ([&Value])::with_length(0)
     for v in b.values {
         if v.uses == 0 and v.removeable() {
             walk_values = walk_values.appending(v)

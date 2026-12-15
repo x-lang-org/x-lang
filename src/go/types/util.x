@@ -15,13 +15,13 @@ import go.token
 
 const IS_TYPES2 = false
 
-// cmp_pos compares the positions p and q and returns a result r as follows:
+// cmp_pos_inner compares the positions p and q and returns a result r as follows:
 // r <  0: p is before q
 // r == 0: p and q are the same position (but may not be identical)
 // r >  0: p is after q
 // If p and q are in different files, p is before q if the filename
 // of p sorts lexicographically before the filename of q.
-function cmp_pos(p: token::Pos, q: token::Pos) -> integer {
+function cmp_pos_inner(p: token::Pos, q: token::Pos) -> integer {
     return (p - q) as integer
 }
 

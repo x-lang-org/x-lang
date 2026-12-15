@@ -49,8 +49,8 @@ function test_eval(mutable t: &testing::T, fset: &token::FileSet, pkg: &Package,
 
 export function test_eval_basic(t: &testing::T) {
     let fset = token::new_file_set()
-    for typ in typ[BOOL..<STRING + 1] {
-        test_eval(t, fset, nil, nopos, typ.name(), typ, "", "")
+    for typ_1 in typ[BOOL..<STRING + 1] {
+        test_eval(t, fset, nil, nopos, typ_1.name(), typ_1, "", "")
     }
 }
 
@@ -99,8 +99,8 @@ export function test_eval_pos(mutable t: &testing::T) {
                 let s = comment.text
                 if s.length() >= 4 and s[..<2] == "/*" and s[s.length() - 2..] == "*/" {
                     let (mutable str, typ) = split(s[2..<s.length() - 2], ", ")
-                    let mutable val: string = ""
-                    (str, val) = split(str, "=>")
+                    let (_re_0_0, val) = split(str, "=>")
+                    str = _re_0_0
                     test_eval(t, fset, pkg, comment.pos(), str, nil, typ, val)
                 }
             }
@@ -128,7 +128,7 @@ export function test_check_expr(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let check_expr = function(pos: token::Pos, str: string) -> (Object, Error) {
+    let check_expr_1 = function(pos: token::Pos, str: string) -> (Object, Error) {
         let (expr, err) = parser::parse_expr_from(fset, "eval", str, 0)
         if err != nil {
             return (nil, err)
@@ -172,7 +172,7 @@ export function test_check_expr(mutable t: &testing::T) {
             if s.length() >= 4 and strings::has_prefix(s, "/*") and strings::has_suffix(s, "*/") {
                 let pos = comment.pos()
                 let (expr, want_obj) = split(s[2..<s.length() - 2], "=>")
-                let (obj, err) = check_expr(pos, expr)
+                let (obj, err) = check_expr_1(pos, expr)
                 if err != nil {
                     t.errorf("%s: %s", fset.position(pos), err)
                     continue

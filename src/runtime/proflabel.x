@@ -18,10 +18,10 @@ let mutable label_sync: uintptr
 // See go.dev/issue/67401.
 //x:linkname runtime_set_prof_label runtime/pprof.runtime_setProfLabel
 function runtime_set_prof_label(labels: unsafe::Pointer) {
-    if RACEENABLED {
+    if RACEENABLED_inner {
         racereleasemerge((&label_sync) as unsafe::Pointer)
     }
-    getg().labels = labels
+    getg_inner().labels = labels
 }
 
 // runtime_get_prof_label should be an internal detail,
@@ -32,5 +32,5 @@ function runtime_set_prof_label(labels: unsafe::Pointer) {
 // See go.dev/issue/67401.
 //x:linkname runtime_get_prof_label runtime/pprof.runtime_getProfLabel
 function runtime_get_prof_label() -> unsafe::Pointer {
-    return getg().labels
+    return getg_inner().labels
 }

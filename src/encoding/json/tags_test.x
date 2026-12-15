@@ -13,7 +13,7 @@ export function test_tag_parsing(mutable t: &testing::T) {
     if name != "field" {
         t.fatalf("name = %q, want field", name)
     }
-    for tt in [struct { opt: string, want: boolean } { opt: "foobar", want: true }, struct { opt: string, want: boolean } { opt: "foo", want: true }, struct { opt: string, want: boolean } { opt: "bar", want: false }] {
+    for tt in (([struct { opt: string, want: boolean }]) { struct { opt: string, want: boolean } { opt: "foobar", want: true }, struct { opt: string, want: boolean } { opt: "foo", want: true }, struct { opt: string, want: boolean } { opt: "bar", want: false } }) {
         if opts.contains(tt.opt) != tt.want {
             t.errorf("Contains(%q) = %v, want %v", tt.opt, not tt.want, tt.want)
         }

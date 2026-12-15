@@ -27,7 +27,7 @@ struct ProjP2 {
 // are allowed to alias.
 // The zero value is NOT valid, and it may be used only as a receiver.
 export struct Point {
-    _incomparable: Incomparable,
+    _: Incomparable,
     x: field::Element,
     y: field::Element,
     z: field::Element,
@@ -38,7 +38,7 @@ type Incomparable = [() -> unit; 0]
 
 function check_initialized(points: [&Point]...) {
     for p in points {
-        if p.x == field::Element {} and p.y == field::Element {} {
+        if p.x == (field::Element {}) and p.y == (field::Element {}) {
             panic("edwards25519: use of uninitialized Point")
         }
     }
@@ -65,7 +65,7 @@ export function (mutable v: &ProjP2).zero() -> &ProjP2 {
 }
 
 // identity is the point at infinity.
-let mutable identity
+let (identity, _) = (&Point {}).set_bytes([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 
 // new_identity_point returns a new Point set to the identity.
 export function new_identity_point() -> &Point {
@@ -74,7 +74,11 @@ export function new_identity_point() -> &Point {
 
 // generator is the canonical curve basepoint. See TestGenerator for the
 // correspondence of this encoding with the values in RFC 8032.
-let mutable generator
+let (generator, _) = (&Point {}).set_bytes([
+    0x58, 0x66, 0x66, 0x66, 0x66, 0x66, 0x66, 0x66, 0x66, 0x66, 0x66, 0x66, 0x66, 0x66, 0x66,
+    0x66, 0x66, 0x66, 0x66, 0x66, 0x66, 0x66, 0x66, 0x66, 0x66, 0x66, 0x66, 0x66, 0x66, 0x66,
+    0x66, 0x66
+])
 
 // new_generator_point returns a new Point set to the canonical generator.
 export function new_generator_point() -> &Point {
@@ -188,7 +192,11 @@ function (mutable v: &Point).from_p2(mutable p: &ProjP2) -> &Point {
 }
 
 // d is a constant in the curve equation.
-let mutable d
+let (d, _) = (&field::Element {}).set_bytes([
+    0xa3, 0x78, 0x59, 0x13, 0xca, 0x4d, 0xeb, 0x75, 0xab, 0xd8, 0x41, 0x41, 0x4d, 0x0a, 0x70,
+    0x00, 0x98, 0xe8, 0x79, 0x77, 0x79, 0x40, 0xc7, 0x8c, 0x73, 0xfe, 0x6f, 0x2b, 0xee, 0x6c,
+    0x03, 0x52
+])
 
 let d2 = (&field::Element {}).add(d, d)
 

@@ -80,8 +80,8 @@ export function netlink_rib(proto: integer, family: integer) -> ([byte], Error) 
             return (nil, err)
         }
     }
-    let mutable lsa: Sockaddr = nil
-    (lsa, err) = getsockname(s)
+    let (lsa, _re_0_1) = getsockname(s)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
@@ -104,8 +104,8 @@ export function netlink_rib(proto: integer, family: integer) -> ([byte], Error) 
         }
         rb = rb[..<nr]
         tab = tab.extend(rb)
-        let mutable msgs: [NetlinkMessage] = nil
-        (msgs, err) = parse_netlink_message(rb)
+        let (msgs, _re_1_1) = parse_netlink_message(rb)
+        err = _re_1_1
         if err != nil {
             return (nil, err)
         }

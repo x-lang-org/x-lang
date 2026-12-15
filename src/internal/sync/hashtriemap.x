@@ -241,8 +241,8 @@ export function (mutable ht: &HashTrieMap<K, V>).compare_and_swap(mutable key: K
     if n == nil {
         return false
     }
-    let mutable e: &Entry<K, V> = nil
-    (e, swapped) = n.entry().compare_and_swap(key, old, new, ht.val_equal)
+    let (mutable e, _re_0_1) = n.entry().compare_and_swap(key, old, new, ht.val_equal)
+    swapped = _re_0_1
     if not swapped {
         return false
     }
@@ -263,9 +263,8 @@ export function (mutable ht: &HashTrieMap<K, V>).load_and_delete(mutable key: K)
         }
         return (*(&V::zero()), false)
     }
-    let mutable v: V = V::zero()
-    let mutable e: &Entry<K, V> = nil
-    (v, e, loaded) = n.entry().load_and_delete(key)
+    let (v, mutable e, _re_1_2) = n.entry().load_and_delete(key)
+    loaded = _re_1_2
     if not loaded {
         i.mu.unlock()
         return (*(&V::zero()), false)
@@ -315,8 +314,8 @@ export function (mutable ht: &HashTrieMap<K, V>).compare_and_delete(mutable key:
         }
         return false
     }
-    let mutable e: &Entry<K, V> = nil
-    (e, deleted) = n.entry().compare_and_delete(key, old, ht.val_equal)
+    let (mutable e, _re_2_1) = n.entry().compare_and_delete(key, old, ht.val_equal)
+    deleted = _re_2_1
     if not deleted {
         i.mu.unlock()
         return false

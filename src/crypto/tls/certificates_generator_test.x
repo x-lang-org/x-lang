@@ -56,18 +56,18 @@ export function test_generate_certificates(mutable t: &testing::T) {
         basic_constraints_valid: true,
         is_ca: true,
     }
-    let mutable root_der: [byte] = nil
-    (root_der, err) = x509::create_certificate(rand::reader, root_template, root_template, &root_key.public_key, root_key)
+    let (root_der, _re_0_1) = x509::create_certificate(rand::reader, root_template, root_template, &root_key.public_key, root_key)
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
-    let mutable root_cert: &x509::Certificate = nil
-    (root_cert, err) = x509::parse_certificate(root_der)
+    let (root_cert, _re_1_1) = x509::parse_certificate(root_der)
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }
-    let mutable client_root_key: &rsa::PrivateKey = nil
-    (client_root_key, err) = rsa::generate_key(rand::reader, 2048)
+    let (mutable client_root_key, _re_2_1) = rsa::generate_key(rand::reader, 2048)
+    err = _re_2_1
     if err != nil {
         t.fatal(err)
     }
@@ -80,13 +80,13 @@ export function test_generate_certificates(mutable t: &testing::T) {
         basic_constraints_valid: true,
         is_ca: true,
     }
-    let mutable client_root_der: [byte] = nil
-    (client_root_der, err) = x509::create_certificate(rand::reader, client_root_template, client_root_template, &client_root_key.public_key, client_root_key)
+    let (client_root_der, _re_3_1) = x509::create_certificate(rand::reader, client_root_template, client_root_template, &client_root_key.public_key, client_root_key)
+    err = _re_3_1
     if err != nil {
         t.fatal(err)
     }
-    let mutable client_root_cert: &x509::Certificate = nil
-    (client_root_cert, err) = x509::parse_certificate(client_root_der)
+    let (client_root_cert, _re_4_1) = x509::parse_certificate(client_root_der)
+    err = _re_4_1
     if err != nil {
         t.fatal(err)
     }
@@ -139,20 +139,20 @@ export function test_generate_certificates(mutable t: &testing::T) {
     }
     emit("testRoot", "Self-signed RSA 2048 root CA, CN=Root.", root_der, root_key)
     emit("testClientRoot", "Self-signed RSA 2048 root CA, CN=Client Root.", client_root_der, client_root_key)
-    let mutable ecdsa_p256_key: &ecdsa::PrivateKey = nil
-    (ecdsa_p256_key, err) = ecdsa::generate_key(elliptic::p256(), rand::reader)
+    let (mutable ecdsa_p256_key, _re_5_1) = ecdsa::generate_key(elliptic::p256(), rand::reader)
+    err = _re_5_1
     if err != nil {
         t.fatal(err)
     }
     let mutable tmpl = server_leaf("ECDSA P-256", "test.golang.example")
-    let mutable der: [byte] = nil
-    (der, err) = x509::create_certificate(rand::reader, tmpl, root_cert, &ecdsa_p256_key.public_key, root_key)
+    let (mutable der, _re_6_1) = x509::create_certificate(rand::reader, tmpl, root_cert, &ecdsa_p256_key.public_key, root_key)
+    err = _re_6_1
     if err != nil {
         t.fatal(err)
     }
     emit("testECDSAP256", "ECDSA P-256 server leaf, SAN=test.golang.example, issued by Root.", der, ecdsa_p256_key)
-    let mutable rsa2048_key: &rsa::PrivateKey = nil
-    (rsa2048_key, err) = rsa::generate_key(rand::reader, 2048)
+    let (mutable rsa2048_key, _re_7_1) = rsa::generate_key(rand::reader, 2048)
+    err = _re_7_1
     if err != nil {
         t.fatal(err)
     }
@@ -162,8 +162,8 @@ export function test_generate_certificates(mutable t: &testing::T) {
         t.fatal(err)
     }
     emit("testRSA2048", "RSA 2048 server leaf, SAN=test.golang.example, issued by Root.", der, rsa2048_key)
-    let mutable ecdsa_p384_key: &ecdsa::PrivateKey = nil
-    (ecdsa_p384_key, err) = ecdsa::generate_key(elliptic::p384(), rand::reader)
+    let (mutable ecdsa_p384_key, _re_8_1) = ecdsa::generate_key(elliptic::p384(), rand::reader)
+    err = _re_8_1
     if err != nil {
         t.fatal(err)
     }
@@ -173,8 +173,8 @@ export function test_generate_certificates(mutable t: &testing::T) {
         t.fatal(err)
     }
     emit("testECDSAP384", "ECDSA P-384 server leaf, SAN=test.golang.example, issued by Root.", der, ecdsa_p384_key)
-    let mutable ecdsa_p521_key: &ecdsa::PrivateKey = nil
-    (ecdsa_p521_key, err) = ecdsa::generate_key(elliptic::p521(), rand::reader)
+    let (mutable ecdsa_p521_key, _re_9_1) = ecdsa::generate_key(elliptic::p521(), rand::reader)
+    err = _re_9_1
     if err != nil {
         t.fatal(err)
     }
@@ -184,9 +184,8 @@ export function test_generate_certificates(mutable t: &testing::T) {
         t.fatal(err)
     }
     emit("testECDSAP521", "ECDSA P-521 server leaf, SAN=test.golang.example, issued by Root.", der, ecdsa_p521_key)
-    let mutable ed25519_pub: ed25519::PublicKey = nil
-    let mutable ed25519_key: ed25519::PrivateKey = nil
-    (ed25519_pub, ed25519_key, err) = ed25519::generate_key(rand::reader)
+    let (ed25519_pub, ed25519_key, _re_10_2) = ed25519::generate_key(rand::reader)
+    err = _re_10_2
     if err != nil {
         t.fatal(err)
     }
@@ -196,8 +195,8 @@ export function test_generate_certificates(mutable t: &testing::T) {
         t.fatal(err)
     }
     emit("testEd25519", "Ed25519 server leaf, SAN=test.golang.example, issued by Root.", der, ed25519_key)
-    let mutable rsa_pss_key: &rsa::PrivateKey = nil
-    (rsa_pss_key, err) = rsa::generate_key(rand::reader, 2048)
+    let (mutable rsa_pss_key, _re_11_1) = rsa::generate_key(rand::reader, 2048)
+    err = _re_11_1
     if err != nil {
         t.fatal(err)
     }
@@ -208,8 +207,8 @@ export function test_generate_certificates(mutable t: &testing::T) {
         t.fatal(err)
     }
     emit("testRSAPSS", "RSA 2048 server leaf, SAN=test.golang.example, issued by Root.\n\t// Signature algorithm is SHA512WithRSAPSS (rsaEncryption SPKI, rsassaPss signature).", der, rsa_pss_key)
-    let mutable rsa1024_key: &rsa::PrivateKey = nil
-    (rsa1024_key, err) = rsa::generate_key(rand::reader, 1024)
+    let (mutable rsa1024_key, _re_12_1) = rsa::generate_key(rand::reader, 1024)
+    err = _re_12_1
     if err != nil {
         t.fatal(err)
     }
@@ -219,8 +218,8 @@ export function test_generate_certificates(mutable t: &testing::T) {
         t.fatal(err)
     }
     emit("testRSA1024", "RSA 1024 server leaf, SAN=test.golang.example, issued by Root.\n\t// Key is too small for rsa_pss_rsae_sha512; used by TestHandshakeServerRSAPSS.", der, rsa1024_key)
-    let mutable rsa512_key: &rsa::PrivateKey = nil
-    (rsa512_key, err) = rsa::generate_key(rand::reader, 512)
+    let (mutable rsa512_key, _re_13_1) = rsa::generate_key(rand::reader, 512)
+    err = _re_13_1
     if err != nil {
         t.fatal(err)
     }
@@ -230,8 +229,8 @@ export function test_generate_certificates(mutable t: &testing::T) {
         t.fatal(err)
     }
     emit("testRSA512", "RSA 512 server leaf, SAN=test.golang.example, issued by Root.\n\t// Key is too small for any rsa_pss_rsae_*; used by TestKeyTooSmallForRSAPSS.", der, rsa512_key)
-    let mutable sni_key: &ecdsa::PrivateKey = nil
-    (sni_key, err) = ecdsa::generate_key(elliptic::p256(), rand::reader)
+    let (mutable sni_key, _re_14_1) = ecdsa::generate_key(elliptic::p256(), rand::reader)
+    err = _re_14_1
     if err != nil {
         t.fatal(err)
     }
@@ -241,8 +240,8 @@ export function test_generate_certificates(mutable t: &testing::T) {
         t.fatal(err)
     }
     emit("testSNI", "ECDSA P-256 server leaf, SAN=different.example.com, issued by Root.", der, sni_key)
-    let mutable client_rsa_key: &rsa::PrivateKey = nil
-    (client_rsa_key, err) = rsa::generate_key(rand::reader, 2048)
+    let (mutable client_rsa_key, _re_15_1) = rsa::generate_key(rand::reader, 2048)
+    err = _re_15_1
     if err != nil {
         t.fatal(err)
     }
@@ -252,8 +251,8 @@ export function test_generate_certificates(mutable t: &testing::T) {
         t.fatal(err)
     }
     emit("testClientRSA2048", "RSA 2048 client leaf, SAN=test.golang.example, issued by Client Root.", der, client_rsa_key)
-    let mutable client_ecdsa_key: &ecdsa::PrivateKey = nil
-    (client_ecdsa_key, err) = ecdsa::generate_key(elliptic::p256(), rand::reader)
+    let (mutable client_ecdsa_key, _re_16_1) = ecdsa::generate_key(elliptic::p256(), rand::reader)
+    err = _re_16_1
     if err != nil {
         t.fatal(err)
     }
@@ -263,9 +262,8 @@ export function test_generate_certificates(mutable t: &testing::T) {
         t.fatal(err)
     }
     emit("testClientECDSAP256", "ECDSA P-256 client leaf, SAN=test.golang.example, issued by Client Root.", der, client_ecdsa_key)
-    let mutable client_ed25519_pub: ed25519::PublicKey = nil
-    let mutable client_ed25519_key: ed25519::PrivateKey = nil
-    (client_ed25519_pub, client_ed25519_key, err) = ed25519::generate_key(rand::reader)
+    let (client_ed25519_pub, client_ed25519_key, _re_17_2) = ed25519::generate_key(rand::reader)
+    err = _re_17_2
     if err != nil {
         t.fatal(err)
     }
@@ -275,8 +273,8 @@ export function test_generate_certificates(mutable t: &testing::T) {
         t.fatal(err)
     }
     emit("testClientEd25519", "Ed25519 client leaf, SAN=test.golang.example, issued by Client Root.", der, client_ed25519_key)
-    let mutable client_rsapss_key: &rsa::PrivateKey = nil
-    (client_rsapss_key, err) = rsa::generate_key(rand::reader, 2048)
+    let (mutable client_rsapss_key, _re_18_1) = rsa::generate_key(rand::reader, 2048)
+    err = _re_18_1
     if err != nil {
         t.fatal(err)
     }
@@ -287,8 +285,8 @@ export function test_generate_certificates(mutable t: &testing::T) {
         t.fatal(err)
     }
     emit("testClientRSAPSS", "RSA 2048 client leaf, SAN=test.golang.example, issued by Client Root.\n\t// Signature algorithm is SHA512WithRSAPSS (rsaEncryption SPKI, rsassaPss signature).", der, client_rsapss_key)
-    let mutable mldsa44_key: &mldsa::PrivateKey = nil
-    (mldsa44_key, err) = mldsa::generate_key(mldsa::mldsa44())
+    let (mutable mldsa44_key, _re_19_1) = mldsa::generate_key(mldsa::mldsa44())
+    err = _re_19_1
     if err != nil {
         t.fatal(err)
     }
@@ -298,8 +296,8 @@ export function test_generate_certificates(mutable t: &testing::T) {
         t.fatal(err)
     }
     emit("testMLDSA44", "ML-DSA-44 server leaf, SAN=test.golang.example, issued by Root.", der, mldsa44_key)
-    let mutable mldsa65_key: &mldsa::PrivateKey = nil
-    (mldsa65_key, err) = mldsa::generate_key(mldsa::mldsa65())
+    let (mutable mldsa65_key, _re_20_1) = mldsa::generate_key(mldsa::mldsa65())
+    err = _re_20_1
     if err != nil {
         t.fatal(err)
     }
@@ -309,8 +307,8 @@ export function test_generate_certificates(mutable t: &testing::T) {
         t.fatal(err)
     }
     emit("testMLDSA65", "ML-DSA-65 server leaf, SAN=test.golang.example, issued by Root.", der, mldsa65_key)
-    let mutable mldsa87_key: &mldsa::PrivateKey = nil
-    (mldsa87_key, err) = mldsa::generate_key(mldsa::mldsa87())
+    let (mutable mldsa87_key, _re_21_1) = mldsa::generate_key(mldsa::mldsa87())
+    err = _re_21_1
     if err != nil {
         t.fatal(err)
     }
@@ -320,8 +318,8 @@ export function test_generate_certificates(mutable t: &testing::T) {
         t.fatal(err)
     }
     emit("testMLDSA87", "ML-DSA-87 server leaf, SAN=test.golang.example, issued by Root.", der, mldsa87_key)
-    let mutable client_mldsa44_key: &mldsa::PrivateKey = nil
-    (client_mldsa44_key, err) = mldsa::generate_key(mldsa::mldsa44())
+    let (mutable client_mldsa44_key, _re_22_1) = mldsa::generate_key(mldsa::mldsa44())
+    err = _re_22_1
     if err != nil {
         t.fatal(err)
     }
@@ -331,8 +329,8 @@ export function test_generate_certificates(mutable t: &testing::T) {
         t.fatal(err)
     }
     emit("testClientMLDSA44", "ML-DSA-44 client leaf, SAN=test.golang.example, issued by Client Root.", der, client_mldsa44_key)
-    let mutable client_mldsa65_key: &mldsa::PrivateKey = nil
-    (client_mldsa65_key, err) = mldsa::generate_key(mldsa::mldsa65())
+    let (mutable client_mldsa65_key, _re_23_1) = mldsa::generate_key(mldsa::mldsa65())
+    err = _re_23_1
     if err != nil {
         t.fatal(err)
     }
@@ -342,8 +340,8 @@ export function test_generate_certificates(mutable t: &testing::T) {
         t.fatal(err)
     }
     emit("testClientMLDSA65", "ML-DSA-65 client leaf, SAN=test.golang.example, issued by Client Root.", der, client_mldsa65_key)
-    let mutable client_mldsa87_key: &mldsa::PrivateKey = nil
-    (client_mldsa87_key, err) = mldsa::generate_key(mldsa::mldsa87())
+    let (mutable client_mldsa87_key, _re_24_1) = mldsa::generate_key(mldsa::mldsa87())
+    err = _re_24_1
     if err != nil {
         t.fatal(err)
     }

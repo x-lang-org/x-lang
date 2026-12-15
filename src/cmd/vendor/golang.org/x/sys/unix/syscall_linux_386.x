@@ -7,19 +7,18 @@
 module unix
 
 import unsafe
-import syscall as syscall_pkg
 
-//x:linkname set_timespec golang.org/x/sys/unix.setTimespec
+//x:linkname set_timespec cmd/vendor/golang.org/x/sys/unix.setTimespec
 function set_timespec(sec: int64, nsec: int64) -> Timespec {
     return Timespec { sec: sec as int32, nsec: nsec as int32 }
 }
 
-//x:linkname set_timeval golang.org/x/sys/unix.setTimeval
+//x:linkname set_timeval cmd/vendor/golang.org/x/sys/unix.setTimeval
 function set_timeval(sec: int64, usec: int64) -> Timeval {
     return Timeval { sec: sec as int32, usec: usec as int32 }
 }
 
-//x:linkname mmap_inner golang.org/x/sys/unix.mmap
+//x:linkname mmap_inner cmd/vendor/golang.org/x/sys/unix.mmap
 function mmap_inner(addr: uintptr, length: uintptr, prot: integer, flags: integer, fd: integer, offset: int64) -> (uintptr, Error) {
     let page = (offset / 4096) as uintptr
     if offset != (page as int64) * 4096 {
@@ -37,7 +36,7 @@ const RLIM_INF32 = ~(0 as uint32)
 
 const RLIM_INF64 = ~(0 as uint64)
 
-//x:linkname getrlimit golang.org/x/sys/unix.Getrlimit
+//x:linkname getrlimit cmd/vendor/golang.org/x/sys/unix.Getrlimit
 export function getrlimit(resource: integer, mutable rlim: &Rlimit) -> Error {
     let mutable err: Error = nil
     err = prlimit(0, resource, nil, rlim)
@@ -62,11 +61,11 @@ export function getrlimit(resource: integer, mutable rlim: &Rlimit) -> Error {
     return err
 }
 
-//x:linkname seek golang.org/x/sys/unix.Seek
+//x:linkname seek cmd/vendor/golang.org/x/sys/unix.Seek
 export function seek(fd: integer, offset: int64, whence: integer) -> (int64, Error) {
     let mutable newoffset: int64 = 0
-    let mutable errno: syscall_pkg::Errno = 0
-    (newoffset, errno) = seek_inner(fd, offset, whence)
+    let (_re_0_0, errno) = seek_inner(fd, offset, whence)
+    newoffset = _re_0_0
     if errno != 0 {
         return (0, errno)
     }
@@ -114,19 +113,19 @@ const RECVMMSG = 19
 
 const SENDMMSG = 20
 
-//x:linkname accept4_inner golang.org/x/sys/unix.accept4
+//x:linkname accept4_inner cmd/vendor/golang.org/x/sys/unix.accept4
 function accept4_inner(s: integer, rsa: &RawSockaddrAny, addrlen: &Socklen, flags: integer) -> (integer, Error) {
     let mutable fd: integer = 0
     let mutable err: Error = nil
-    let mutable e: syscall_pkg::Errno = 0
-    (fd, e) = socketcall(ACCEPT4, s as uintptr, rsa as unsafe::Pointer as uintptr, addrlen as unsafe::Pointer as uintptr, flags as uintptr, 0, 0)
+    let (_re_1_0, e) = socketcall(ACCEPT4, s as uintptr, rsa as unsafe::Pointer as uintptr, addrlen as unsafe::Pointer as uintptr, flags as uintptr, 0, 0)
+    fd = _re_1_0
     if e != 0 {
         err = e
     }
     return (fd, err)
 }
 
-//x:linkname getsockname_inner golang.org/x/sys/unix.getsockname
+//x:linkname getsockname_inner cmd/vendor/golang.org/x/sys/unix.getsockname
 function getsockname_inner(s: integer, rsa: &RawSockaddrAny, addrlen: &Socklen) -> Error {
     let mutable err: Error = nil
     let (_, e) = rawsocketcall(GETSOCKNAME, s as uintptr, rsa as unsafe::Pointer as uintptr, addrlen as unsafe::Pointer as uintptr, 0, 0, 0)
@@ -136,7 +135,7 @@ function getsockname_inner(s: integer, rsa: &RawSockaddrAny, addrlen: &Socklen) 
     return err
 }
 
-//x:linkname getpeername_inner golang.org/x/sys/unix.getpeername
+//x:linkname getpeername_inner cmd/vendor/golang.org/x/sys/unix.getpeername
 function getpeername_inner(s: integer, rsa: &RawSockaddrAny, addrlen: &Socklen) -> Error {
     let mutable err: Error = nil
     let (_, e) = rawsocketcall(GETPEERNAME, s as uintptr, rsa as unsafe::Pointer as uintptr, addrlen as unsafe::Pointer as uintptr, 0, 0, 0)
@@ -146,7 +145,7 @@ function getpeername_inner(s: integer, rsa: &RawSockaddrAny, addrlen: &Socklen) 
     return err
 }
 
-//x:linkname socketpair_inner golang.org/x/sys/unix.socketpair
+//x:linkname socketpair_inner cmd/vendor/golang.org/x/sys/unix.socketpair
 function socketpair_inner(domain: integer, typ: integer, flags: integer, fd: &[int32; 2]) -> Error {
     let mutable err: Error = nil
     let (_, e) = rawsocketcall(SOCKETPAIR, domain as uintptr, typ as uintptr, flags as uintptr, fd as unsafe::Pointer as uintptr, 0, 0)
@@ -156,7 +155,7 @@ function socketpair_inner(domain: integer, typ: integer, flags: integer, fd: &[i
     return err
 }
 
-//x:linkname bind_inner golang.org/x/sys/unix.bind
+//x:linkname bind_inner cmd/vendor/golang.org/x/sys/unix.bind
 function bind_inner(s: integer, addr: unsafe::Pointer, addrlen: Socklen) -> Error {
     let mutable err: Error = nil
     let (_, e) = socketcall(BIND, s as uintptr, addr as uintptr, addrlen as uintptr, 0, 0, 0)
@@ -166,7 +165,7 @@ function bind_inner(s: integer, addr: unsafe::Pointer, addrlen: Socklen) -> Erro
     return err
 }
 
-//x:linkname connect_inner golang.org/x/sys/unix.connect
+//x:linkname connect_inner cmd/vendor/golang.org/x/sys/unix.connect
 function connect_inner(s: integer, addr: unsafe::Pointer, addrlen: Socklen) -> Error {
     let mutable err: Error = nil
     let (_, e) = socketcall(CONNECT, s as uintptr, addr as uintptr, addrlen as uintptr, 0, 0, 0)
@@ -176,12 +175,12 @@ function connect_inner(s: integer, addr: unsafe::Pointer, addrlen: Socklen) -> E
     return err
 }
 
-//x:linkname socket_inner golang.org/x/sys/unix.socket
+//x:linkname socket_inner cmd/vendor/golang.org/x/sys/unix.socket
 function socket_inner(domain: integer, typ: integer, proto: integer) -> (integer, Error) {
     let mutable fd: integer = 0
     let mutable err: Error = nil
-    let mutable e: syscall_pkg::Errno = 0
-    (fd, e) = rawsocketcall(SOCKET, domain as uintptr, typ as uintptr, proto as uintptr, 0, 0, 0)
+    let (_re_2_0, e) = rawsocketcall(SOCKET, domain as uintptr, typ as uintptr, proto as uintptr, 0, 0, 0)
+    fd = _re_2_0
     if e != 0 {
         err = e
     }
@@ -206,7 +205,7 @@ function setsockopt(s: integer, level: integer, name: integer, val: unsafe::Poin
     return err
 }
 
-//x:linkname recvfrom_inner golang.org/x/sys/unix.recvfrom
+//x:linkname recvfrom_inner cmd/vendor/golang.org/x/sys/unix.recvfrom
 function recvfrom_inner(s: integer, mutable p: [byte], flags: integer, from: &RawSockaddrAny, fromlen: &Socklen) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -214,15 +213,15 @@ function recvfrom_inner(s: integer, mutable p: [byte], flags: integer, from: &Ra
     if p.length() > 0 {
         base = (&p[0]) as unsafe::Pointer as uintptr
     }
-    let mutable e: syscall_pkg::Errno = 0
-    (n, e) = socketcall(RECVFROM, s as uintptr, base, p.length() as uintptr, flags as uintptr, from as unsafe::Pointer as uintptr, fromlen as unsafe::Pointer as uintptr)
+    let (_re_3_0, e) = socketcall(RECVFROM, s as uintptr, base, p.length() as uintptr, flags as uintptr, from as unsafe::Pointer as uintptr, fromlen as unsafe::Pointer as uintptr)
+    n = _re_3_0
     if e != 0 {
         err = e
     }
     return (n, err)
 }
 
-//x:linkname sendto_inner golang.org/x/sys/unix.sendto
+//x:linkname sendto_inner cmd/vendor/golang.org/x/sys/unix.sendto
 function sendto_inner(s: integer, mutable p: [byte], flags: integer, to: unsafe::Pointer, addrlen: Socklen) -> Error {
     let mutable err: Error = nil
     let mutable base: uintptr = 0
@@ -236,31 +235,31 @@ function sendto_inner(s: integer, mutable p: [byte], flags: integer, to: unsafe:
     return err
 }
 
-//x:linkname recvmsg_inner golang.org/x/sys/unix.recvmsg
+//x:linkname recvmsg_inner cmd/vendor/golang.org/x/sys/unix.recvmsg
 function recvmsg_inner(s: integer, msg: &Msghdr, flags: integer) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
-    let mutable e: syscall_pkg::Errno = 0
-    (n, e) = socketcall(RECVMSG, s as uintptr, msg as unsafe::Pointer as uintptr, flags as uintptr, 0, 0, 0)
+    let (_re_4_0, e) = socketcall(RECVMSG, s as uintptr, msg as unsafe::Pointer as uintptr, flags as uintptr, 0, 0, 0)
+    n = _re_4_0
     if e != 0 {
         err = e
     }
     return (n, err)
 }
 
-//x:linkname sendmsg_inner golang.org/x/sys/unix.sendmsg
+//x:linkname sendmsg_inner cmd/vendor/golang.org/x/sys/unix.sendmsg
 function sendmsg_inner(s: integer, msg: &Msghdr, flags: integer) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
-    let mutable e: syscall_pkg::Errno = 0
-    (n, e) = socketcall(SENDMSG, s as uintptr, msg as unsafe::Pointer as uintptr, flags as uintptr, 0, 0, 0)
+    let (_re_5_0, e) = socketcall(SENDMSG, s as uintptr, msg as unsafe::Pointer as uintptr, flags as uintptr, 0, 0, 0)
+    n = _re_5_0
     if e != 0 {
         err = e
     }
     return (n, err)
 }
 
-//x:linkname listen golang.org/x/sys/unix.Listen
+//x:linkname listen cmd/vendor/golang.org/x/sys/unix.Listen
 export function listen(s: integer, n: integer) -> Error {
     let mutable err: Error = nil
     let (_, e) = socketcall(LISTEN, s as uintptr, n as uintptr, 0, 0, 0, 0)
@@ -270,7 +269,7 @@ export function listen(s: integer, n: integer) -> Error {
     return err
 }
 
-//x:linkname shutdown golang.org/x/sys/unix.Shutdown
+//x:linkname shutdown cmd/vendor/golang.org/x/sys/unix.Shutdown
 export function shutdown(s: integer, how: integer) -> Error {
     let mutable err: Error = nil
     let (_, e) = socketcall(SHUTDOWN, s as uintptr, how as uintptr, 0, 0, 0, 0)
@@ -280,7 +279,7 @@ export function shutdown(s: integer, how: integer) -> Error {
     return err
 }
 
-//x:linkname fstatfs golang.org/x/sys/unix.Fstatfs
+//x:linkname fstatfs cmd/vendor/golang.org/x/sys/unix.Fstatfs
 export function fstatfs(fd: integer, buf: &Statfs_t) -> Error {
     let mutable err: Error = nil
     let (_, _, e) = syscall(SYS_FSTATFS64, fd as uintptr, unsafe::sizeof(*buf), buf as unsafe::Pointer as uintptr)
@@ -290,11 +289,11 @@ export function fstatfs(fd: integer, buf: &Statfs_t) -> Error {
     return err
 }
 
-//x:linkname statfs golang.org/x/sys/unix.Statfs
+//x:linkname statfs cmd/vendor/golang.org/x/sys/unix.Statfs
 export function statfs(path: string, buf: &Statfs_t) -> Error {
     let mutable err: Error = nil
-    let mutable pathp: &byte = nil
-    (pathp, err) = byte_ptr_from_string(path)
+    let (pathp, _re_6_1) = byte_ptr_from_string(path)
+    err = _re_6_1
     if err != nil {
         return err
     }

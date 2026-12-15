@@ -148,8 +148,8 @@ function uses_benchmark_n_once(c: inspector::Cursor, mutable info: &types::Info)
     if not ok {
         return false
     }
-    let mutable fdecl: &ast::FuncDecl = nil
-    (fdecl, ok) = try_as<&ast::FuncDecl>(cur_func.node())
+    let (fdecl, _re_0_1) = try_as<&ast::FuncDecl>(cur_func.node())
+    ok = _re_0_1
     if not ok {
         return false
     }

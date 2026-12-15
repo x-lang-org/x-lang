@@ -8,9 +8,7 @@ module time_test
 import strings
 import testing
 import time as .
-import unsafe as _
 
-//x:linkname test_has_monotonic_clock time.TestHasMonotonicClock
 export function test_has_monotonic_clock(mutable t: &testing::T) {
     let yes = function(expr: string, mutable tt: Time) {
         if get_mono(&tt) == 0 {
@@ -54,7 +52,6 @@ export function test_has_monotonic_clock(mutable t: &testing::T) {
     no("tm.Truncate(2)", tm.truncate(2))
 }
 
-//x:linkname test_monotonic_add time.TestMonotonicAdd
 export function test_monotonic_add(mutable t: &testing::T) {
     let mutable tm = unix(1486057371, 123456)
     set_mono(&tm, 123456789012345)
@@ -86,28 +83,28 @@ export function test_monotonic_add(mutable t: &testing::T) {
     if d < 59 * MINUTE {
         t.errorf("Until(Now().Add(1*Hour)) = %v, wanted at least 59m", d)
     }
-    let now = now()
-    if now.after(tn1) {
+    let now_1 = now()
+    if now_1.after(tn1) {
         t.errorf("Now().After(Now().Add(1*Hour)) = true, want false")
     }
-    if not tn1.after(now) {
+    if not tn1.after(now_1) {
         t.errorf("Now().Add(1*Hour).After(now) = false, want true")
     }
-    if tn1.before(now) {
+    if tn1.before(now_1) {
         t.errorf("Now().Add(1*Hour).Before(Now()) = true, want false")
     }
-    if not now.before(tn1) {
+    if not now_1.before(tn1) {
         t.errorf("Now().Before(Now().Add(1*Hour)) = false, want true")
     }
     {
-        let got = now.compare(tn1)
+        let got = now_1.compare(tn1)
         let want = -1
         if got != want {
             t.errorf("Now().Compare(Now().Add(1*Hour)) = %d, want %d", got, want)
         }
     }
     {
-        let got = tn1.compare(now)
+        let got = tn1.compare(now_1)
         let want = 1
         if got != want {
             t.errorf("Now().Add(1*Hour).Compare(Now()) = %d, want %d", got, want)
@@ -115,7 +112,6 @@ export function test_monotonic_add(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_monotonic_sub time.TestMonotonicSub
 export function test_monotonic_sub(mutable t: &testing::T) {
     let mutable t1 = unix(1483228799, 995e6)
     set_mono(&t1, 123456789012345)
@@ -189,7 +185,6 @@ export function test_monotonic_sub(mutable t: &testing::T) {
     cmp("t3", "t3", t3, t3w, t3, t3w, 0, 0)
 }
 
-//x:linkname test_monotonic_overflow time.TestMonotonicOverflow
 export function test_monotonic_overflow(mutable t: &testing::T) {
     let mutable t1 = now().add(-30 * SECOND)
     let mutable d = until(t1)
@@ -243,7 +238,6 @@ export function test_monotonic_overflow(mutable t: &testing::T) {
     }
 }
 
-//x:linkname monotonic_string_tests time.monotonicStringTests
 let monotonic_string_tests: [struct { mono: int64, want: string }] = [
     struct { mono: int64, want: string } { mono: 0, want: "m=+0.000000000" },
     struct { mono: int64, want: string } { mono: 123456789, want: "m=+0.123456789" },
@@ -255,7 +249,6 @@ let monotonic_string_tests: [struct { mono: int64, want: string }] = [
     struct { mono: int64, want: string } { mono: -1 << 63, want: "m=-9223372036.854775808" }
 ]
 
-//x:linkname test_monotonic_string time.TestMonotonicString
 export function test_monotonic_string(mutable t: &testing::T) {
     let t1 = now()
     t.logf("Now() = %v", t1)

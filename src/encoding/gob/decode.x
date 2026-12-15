@@ -112,8 +112,8 @@ function decode_uint_reader(r: io::Reader, buf: [byte]) -> (uint64, integer, Err
     let mutable width: integer = 0
     let mutable err: Error = nil
     width = 1
-    let mutable n: integer = 0
-    (n, err) = io::read_full(r, buf[0..<width])
+    let (mutable n, _re_0_1) = io::read_full(r, buf[0..<width])
+    err = _re_0_1
     if n == 0 {
         return (x, width, err)
     }
@@ -791,7 +791,7 @@ function (dec: &Decoder).ignore_gob_decoder(mutable state: &DecoderState) {
 let mutable dec_op_table = ([DecOp; 25]) { nil, dec_bool, nil, dec_int8, dec_int16, dec_int32, dec_int64, nil, dec_uint8, dec_uint16, dec_uint32, dec_uint64, nil, dec_float32, dec_float64, dec_complex64, dec_complex128, nil, nil, nil, nil, nil, nil, nil, dec_string }
 
 // Indexed by gob types.  tComplex will be added during type.init().
-let dec_ignore_op_map = {
+let dec_ignore_op_map: {TypeId: DecOp} = {
     t_bool: ignore_uint,
     t_int: ignore_uint,
     t_uint: ignore_uint,
@@ -1125,9 +1125,7 @@ function (mutable dec: &Decoder).compile_ignore_single(remote_id: TypeId) -> &De
 
 // Decoder.compile_dec compiles the decoder engine for a value. If the value is not a struct,
 // it calls out to compileSingle.
-function (mutable dec: &Decoder).compile_dec(remote_id: TypeId, ut: &UserTypeInfo) -> (&DecEngine, Error) {
-    let mutable engine: &DecEngine = nil
-    let mutable err: Error = nil
+function (mutable dec: &Decoder).compile_dec(remote_id: TypeId, ut: &UserTypeInfo) -> (mutable engine: &DecEngine, mutable err: Error) {
     defer catch_error(&err)
     let rt = ut.base
     let srt = rt
@@ -1162,7 +1160,7 @@ function (mutable dec: &Decoder).compile_dec(remote_id: TypeId, ut: &UserTypeInf
             }
             let ovfl = overflow(wire_field.name)
             let (local_field, present) = srt.field_by_name(wire_field.name)
-            if not present or not is_exported(wire_field.name) {
+            if not present or not local_field.is_exported() {
                 let op = dec.dec_ignore_op_for(wire_field.id, ({TypeId: &DecOp})::new())
                 engine.instr[fieldnum] = DecInstr { op: *op, field: fieldnum, index: nil, ovfl: ovfl }
                 fieldnum += 1
@@ -1177,7 +1175,7 @@ function (mutable dec: &Decoder).compile_dec(remote_id: TypeId, ut: &UserTypeInf
             fieldnum += 1
         }
     }
-    return (engine, err)
+    return
 }
 
 // Decoder.get_dec_engine_ptr returns the engine for the specified type.

@@ -47,7 +47,7 @@ const SRATIO_CASE = "\n\tcase image.YCbCrSubsampleRatio%s:\n\t\tfor y, sy := y0,
 
 let subsample_ratios = ["444", "422", "420", "440"]
 
-let sratio_lines = {
+let sratio_lines: {string: string} = {
     "444": "\n\t\tci := (sy-src.Rect.Min.Y)*src.CStride + (sp.X - src.Rect.Min.X)\n\t\tfor x := x0; x != x1; x, yi, ci = x+4, yi+1, ci+1 {\n\t",
     "422": "\n\t\tciBase := (sy-src.Rect.Min.Y)*src.CStride - src.Rect.Min.X/2\n\t\tfor x, sx := x0, sp.X; x != x1; x, sx, yi = x+4, sx+1, yi+1 {\n\t\t\tci := ciBase + sx/2\n\t",
     "420": "\n\t\tciBase := (sy/2-src.Rect.Min.Y/2)*src.CStride - src.Rect.Min.X/2\n\t\tfor x, sx := x0, sp.X; x != x1; x, sx, yi = x+4, sx+1, yi+1 {\n\t\t\tci := ciBase + sx/2\n\t",

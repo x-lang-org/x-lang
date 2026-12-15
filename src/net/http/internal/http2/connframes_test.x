@@ -49,8 +49,8 @@ function read_frame<T>(mutable t: &testing::T, framer: ReadFramer) -> T {
     if fr == nil {
         t.fatalf("got no frame, want frame %T", v)
     }
-    let mutable ok: boolean = false
-    (v, ok) = try_as<T>(fr)
+    let (_re_0_0, ok) = try_as<T>(fr)
+    v = _re_0_0
     if not ok {
         t.fatalf("got frame %T, want %T", fr, v)
     }

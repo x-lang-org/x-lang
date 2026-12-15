@@ -36,13 +36,13 @@ export struct Timeval {
 
 export struct Timex {
     export modes: uint32,
-    _pad0: [byte; 4],
+    _: [byte; 4],
     export offset: int64,
     export freq: int64,
     export maxerror: int64,
     export esterror: int64,
     export status: int32,
-    _pad1: [byte; 4],
+    _: [byte; 4],
     export constant: int64,
     export precision: int64,
     export tolerance: int64,
@@ -51,14 +51,14 @@ export struct Timex {
     export ppsfreq: int64,
     export jitter: int64,
     export shift: int32,
-    _pad2: [byte; 4],
+    _: [byte; 4],
     export stabil: int64,
     export jitcnt: int64,
     export calcnt: int64,
     export errcnt: int64,
     export stbcnt: int64,
     export tai: int32,
-    _pad3: [byte; 44],
+    _: [byte; 44],
 }
 
 export type Time_t = int64
@@ -108,7 +108,7 @@ export struct Stat_t {
     export mode: uint32,
     export uid: uint32,
     export gid: uint32,
-    _int32: int32,
+    _: int32,
     export rdev: uint64,
     export size: int64,
     export atim: Timespec,
@@ -116,7 +116,7 @@ export struct Stat_t {
     export ctim: Timespec,
     export blksize: int64,
     export blocks: int64,
-    _pad1: [int64; 3],
+    _: [int64; 3],
 }
 
 export struct Statfs_t {
@@ -132,7 +132,7 @@ export struct Statfs_t {
     export frsize: uint32,
     export flags: uint32,
     export spare: [uint32; 4],
-    _pad0: [byte; 4],
+    _: [byte; 4],
 }
 
 export struct Dirent {
@@ -141,7 +141,7 @@ export struct Dirent {
     export reclen: uint16,
     export type: uint8,
     export name: [uint8; 256],
-    _pad0: [byte; 5],
+    _: [byte; 5],
 }
 
 export struct Fsid {
@@ -151,11 +151,11 @@ export struct Fsid {
 export struct Flock_t {
     export type: int16,
     export whence: int16,
-    _pad0: [byte; 4],
+    _: [byte; 4],
     export start: int64,
     export len: int64,
     export pid: int32,
-    _pad1: [byte; 4],
+    _: [byte; 4],
 }
 
 export struct RawSockaddrInet4 {
@@ -236,13 +236,13 @@ export struct IPv6Mreq {
 export struct Msghdr {
     export name: &byte,
     export namelen: uint32,
-    _pad0: [byte; 4],
+    _: [byte; 4],
     export iov: &Iovec,
     export iovlen: uint64,
     export control: &byte,
     export controllen: uint64,
     export flags: int32,
-    _pad1: [byte; 4],
+    _: [byte; 4],
 }
 
 export struct Cmsghdr {
@@ -284,7 +284,7 @@ export struct TCPInfo {
     export probes: uint8,
     export backoff: uint8,
     export options: uint8,
-    _pad0: [byte; 2],
+    _: [byte; 2],
     export rto: uint32,
     export ato: uint32,
     export snd_mss: uint32,
@@ -605,7 +605,7 @@ export struct SockFilter {
 
 export struct SockFprog {
     export len: uint16,
-    _pad0: [byte; 6],
+    _: [byte; 6],
     export filter: &SockFilter,
 }
 
@@ -635,21 +635,21 @@ export struct PtracePsw {
 
 export struct PtraceFpregs {
     export fpc: uint32,
-    _pad0: [byte; 4],
+    _: [byte; 4],
     export fprs: [float; 16],
 }
 
 export struct PtracePer {
     export control_regs: [uint64; 0],
-    _pad0: [byte; 24],
-    _pad1: [byte; 8],
+    _: [byte; 24],
+    _: [byte; 8],
     export starting_addr: uint64,
     export ending_addr: uint64,
     export perc_atmid: uint16,
-    _pad2: [byte; 6],
+    _: [byte; 6],
     export address: uint64,
     export access_id: uint8,
-    _pad3: [byte; 7],
+    _: [byte; 7],
 }
 
 export struct FdSet {
@@ -667,12 +667,12 @@ export struct Sysinfo_t {
     export freeswap: uint64,
     export procs: uint16,
     export pad: uint16,
-    _pad0: [byte; 4],
+    _: [byte; 4],
     export totalhigh: uint64,
     export freehigh: uint64,
     export unit: uint32,
     export x_f: [uint8; 0],
-    _pad1: [byte; 4],
+    _: [byte; 4],
 }
 
 export struct Utsname {
@@ -686,16 +686,16 @@ export struct Utsname {
 
 export struct Ustat_t {
     export tfree: int32,
-    _pad0: [byte; 4],
+    _: [byte; 4],
     export tinode: uint64,
     export fname: [uint8; 6],
     export fpack: [uint8; 6],
-    _pad1: [byte; 4],
+    _: [byte; 4],
 }
 
 export struct EpollEvent {
     export events: uint32,
-    _int32: int32,
+    _: int32,
     export fd: int32,
     export pad: int32,
 }
@@ -723,7 +723,7 @@ export struct Termios {
     export lflag: uint32,
     export line: uint8,
     export cc: [uint8; 32],
-    _pad0: [byte; 3],
+    _: [byte; 3],
     export ispeed: uint32,
     export ospeed: uint32,
 }

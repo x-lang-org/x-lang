@@ -54,7 +54,7 @@ export struct Context {
     export r14: uint64,
     export r15: uint64,
     export rip: uint64,
-    _pad0: [byte; 512],
+    _: [byte; 512],
     export vector_register: [M128; 26],
     export vector_control: uint64,
     export debug_control: uint64,

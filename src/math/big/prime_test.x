@@ -69,7 +69,7 @@ export function test_probably_prime(mutable t: &testing::T) {
         }
     }
     let mutable c = new_int(11)
-    for n in [-1, 0, 1] {
+    for n in (([integer]) { -1, 0, 1 }) {
         function() {
             defer function() {
                 if n < 0 and recover() == nil {
@@ -88,7 +88,7 @@ export function benchmark_probably_prime(mutable b: &testing::B) {
     let mutable stk = get_stack()
     defer stk.free()
     let (mutable p, _) = (&Int {}).set_string("203956878356401977405765866929034577280193993314348263094772646453283062722701277632936616063144088173312372882677123879538709400158306567338328279154499698366071906766440037074217117805690872792848149112022286332144876183376326512083574821647933992961249917319836219304274280243803104015000563790123", 10)
-    for n in [0, 1, 5, 10, 20] {
+    for n in (([integer]) { 0, 1, 5, 10, 20 }) {
         b.run(fmt::sprintf("n=%d", n), function(b: &testing::B) {
             {
                 let mutable i = 0
@@ -142,7 +142,7 @@ export function test_lucas_pseudoprimes(t: &testing::T) {
 
 //x:linkname test_pseudoprimes math/big.testPseudoprimes
 function test_pseudoprimes(mutable t: &testing::T, name: string, cond: (Nat) -> boolean, mutable want: [integer]) {
-    let mutable n: Nat = [1]
+    let mutable n = Nat { 1 }
     {
         let mutable i = 3
         while i < 100000 {

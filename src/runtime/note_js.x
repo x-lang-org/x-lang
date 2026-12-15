@@ -25,7 +25,7 @@ module runtime
 // notetsleepg is similar to notetsleep but is called on user g.
 struct Note {
     status: int32,
-    gp: &G,
+    gp: &G_inner,
     deadline: int64,
     allprev: &Note,
     allnext: &Note,

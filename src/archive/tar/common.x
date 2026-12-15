@@ -155,7 +155,7 @@ const PAX_GNU_SPARSE_REAL_SIZE = "GNU.sparse.realsize"
 // This does not contain "charset" or "comment", which are both PAX-specific,
 // so adding them as first-class features of Header is unlikely.
 // Users can use the PAXRecords field to set it themselves.
-let basic_keys = {
+let basic_keys: {string: boolean} = {
     PAX_PATH: true,
     PAX_LINKPATH: true,
     PAX_SIZE: true,

@@ -12,12 +12,9 @@ import path.filepath
 import runtime
 import strings
 import testing
-import unsafe as _
 
-//x:linkname lldb_path runtime.lldbPath
 let mutable lldb_path: string
 
-//x:linkname check_lldb_python runtime.checkLldbPython
 function check_lldb_python(mutable t: &testing::T) {
     let mutable cmd = exec::command("lldb", "-P")
     let (mutable out, mutable err) = cmd.combined_output()
@@ -57,7 +54,6 @@ const LLDB_SCRIPT_SOURCE = "\nimport sys\nsys.path.append(sys.argv[1])\nimport l
 
 const EXPECTED_LLDB_OUTPUT = "Created target\nCreated breakpoint\nProcess launched\nHit breakpoint\nStopped at main.go:10\nStopped in main.main\nintvar = 42\n"
 
-//x:linkname test_lldb_python runtime.TestLldbPython
 export function test_lldb_python(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     testenv::skip_flaky(t, 31188)
@@ -76,8 +72,8 @@ export function test_lldb_python(mutable t: &testing::T) {
     let mutable cmd = exec::command(testenv::go_tool_path(t), "build", "-gcflags=all=-N -l", "-ldflags=-compressdwarf=false", "-o", "a.exe")
     cmd.dir = dir
     cmd.env = os::environ().appending("GOPATH=")
-    let mutable out: [byte] = nil
-    (out, err) = cmd.combined_output()
+    let (out, _re_0_1) = cmd.combined_output()
+    err = _re_0_1
     if err != nil {
         t.fatalf("building source %v\n%s", err, out)
     }

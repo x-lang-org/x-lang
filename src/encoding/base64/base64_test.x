@@ -161,12 +161,12 @@ export function test_decode(mutable t: &testing::T) {
             (dbuf, err) = tt.enc.decode_string(encoded)
             test_equal(t, "DecodeString(%q) = error %v, want %v", encoded, err, nil as Error)
             test_equal(t, "DecodeString(%q) = %q, want %q", encoded, dbuf as string, p.decoded)
-            let mutable dst: [byte] = nil
-            (dst, err) = tt.enc.append_decode("lead" as [byte], encoded as [byte])
+            let (mutable dst, _re_0_1) = tt.enc.append_decode("lead" as [byte], encoded as [byte])
+            err = _re_0_1
             test_equal(t, "AppendDecode(%q) = error %v, want %v", p.encoded, err, nil as Error)
             test_equal(t, "AppendDecode(\"lead\", %q) = %q, want %q", p.encoded, dst as string, "lead" + p.decoded)
-            let mutable dst2: [byte] = nil
-            (dst2, err) = tt.enc.append_decode(dst[..<0].with_max_capacity(p.decoded.length()), encoded as [byte])
+            let (mutable dst2, _re_1_1) = tt.enc.append_decode(dst[..<0].with_max_capacity(p.decoded.length()), encoded as [byte])
+            err = _re_1_1
             test_equal(t, "AppendDecode(%q) = error %v, want %v", p.encoded, err, nil as Error)
             test_equal(t, "AppendDecode(\"\", %q) = %q, want %q", p.encoded, dst2 as string, p.decoded)
             if dst.length() > 0 and dst2.length() > 0 and &dst[0] != &dst2[0] {
@@ -373,8 +373,8 @@ export function test_big(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("Encoder.Close() = %v want nil", err)
     }
-    let mutable decoded: [byte] = nil
-    (decoded, err) = io::read_all(new_decoder(std_encoding, encoded))
+    let (decoded, _re_2_1) = io::read_all(new_decoder(std_encoding, encoded))
+    err = _re_2_1
     if err != nil {
         t.fatalf("io.ReadAll(NewDecoder(...)): %v", err)
     }
@@ -563,14 +563,14 @@ export function test_decoder_raw(mutable t: &testing::T) {
         t.errorf("RawURLEncoding.DecodeString(%q) = %x, %v, want %x, nil", source, dec1, err, want)
     }
     let mutable r = new_decoder(raw_url_encoding, bytes::new_reader(source as [byte]))
-    let mutable dec2: [byte] = nil
-    (dec2, err) = io::read_all(io::limit_reader(r, 100))
+    let (dec2, _re_3_1) = io::read_all(io::limit_reader(r, 100))
+    err = _re_3_1
     if err != nil or not bytes::equal(dec2, want) {
         t.errorf("reading NewDecoder(RawURLEncoding, %q) = %x, %v, want %x, nil", source, dec2, err, want)
     }
     r = new_decoder(url_encoding, bytes::new_reader((source + "==") as [byte]))
-    let mutable dec3: [byte] = nil
-    (dec3, err) = io::read_all(r)
+    let (dec3, _re_4_1) = io::read_all(r)
+    err = _re_4_1
     if err != nil or not bytes::equal(dec3, want) {
         t.errorf("reading NewDecoder(URLEncoding, %q) = %x, %v, want %x, nil", source + "==", dec3, err, want)
     }

@@ -8,7 +8,6 @@ module godebugs_test
 import internal.godebugs
 import internal.testenv
 import os
-import os.exec
 import path.filepath
 import regexp
 import runtime
@@ -45,20 +44,21 @@ export function test_all(mutable t: &testing::T) {
             t.errorf("Name=%s not documented in doc/godebug.md", info.name)
         }
         if not info.opaque and not incs[info.name] {
-            t.errorf("Name=%s missing IncNonDefault calls; see 'go doc internal/godebug'", info.name)
+            t.errorf("Name=%s missing IncNonDefault calls; see 'x doc internal/godebug'", info.name)
         }
     }
 }
 
-let mutable inc_non_default_re = regexp::must_compile("([\\pL\\p{Nd}_]+)\\.IncNonDefault\\(\\)")
+let mutable inc_non_default_re = regexp::must_compile("([\\pL\\p{Nd}_]+)\\.inc_non_default\\(\\)")
 
 function inc_non_defaults(mutable t: &testing::T) -> {string: boolean} {
-    let (out, err) = exec::command("go", "list", "-f={{.Dir}}", "std", "cmd").combined_output()
+    let (out, err) = testenv::command(t, testenv::go_tool_path(t), "list", "-e", "-f={{.Dir}}", "std", "cmd").combined_output()
     if err != nil {
-        t.fatalf("go list: %v\n%s", err, out)
+        t.fatalf("x list: %v\n%s", err, out)
     }
     let mutable seen = ({string: boolean})::new()
     for dir in strings::split(out as string, "\n") {
+        let dir = strings::trim_space(dir)
         if dir == "" {
             continue
         }
@@ -68,12 +68,15 @@ function inc_non_defaults(mutable t: &testing::T) -> {string: boolean} {
         }
         for file in files {
             let name = file.name()
-            if not strings::has_suffix(name, ".go") or strings::has_suffix(name, "_test.go") {
+            if not strings::has_suffix(name, ".x") or strings::has_suffix(name, "_test.x") {
                 continue
             }
             let (data, err) = os::read_file(filepath::join(dir, name))
             if err != nil {
                 t.fatal(err)
+            }
+            if not strings::contains(data as string, ".inc_non_default()") {
+                continue
             }
             for m in inc_non_default_re.find_all_submatch(data, -1) {
                 seen[m[1] as string] = true

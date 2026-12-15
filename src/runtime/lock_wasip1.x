@@ -24,20 +24,21 @@ struct MWaitList {}
 function lock_verify_m_size() {
 }
 
-//x:linkname mutex_contended runtime.mutexContended
-function mutex_contended(l: &Mutex) -> boolean {
+//x:linkname mutex_contended_inner runtime.mutexContended
+function mutex_contended_inner(l: &Mutex_inner) -> boolean {
     return false
 }
 
-function lock(l: &Mutex) {
+//x:linkname lock_inner runtime.lock
+function lock_inner(l: &Mutex_inner) {
     lock_with_rank(l, get_lock_rank(l))
 }
 
-function lock2(mutable l: &Mutex) {
+function lock2(mutable l: &Mutex_inner) {
     if l.key == MUTEX_LOCKED {
         throw("self deadlock")
     }
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     if gp.m.locks < 0 {
         throw("lock count")
     }
@@ -45,15 +46,16 @@ function lock2(mutable l: &Mutex) {
     l.key = MUTEX_LOCKED
 }
 
-function unlock(l: &Mutex) {
+//x:linkname unlock_inner runtime.unlock
+function unlock_inner(l: &Mutex_inner) {
     unlock_with_rank(l)
 }
 
-function unlock2(mutable l: &Mutex) {
+function unlock2(mutable l: &Mutex_inner) {
     if l.key == MUTEX_UNLOCKED {
         throw("unlock of unlocked lock")
     }
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     gp.m.locks -= MUTEX_M_LOCKS_DELTA
     if gp.m.locks < 0 {
         throw("lock count")
@@ -85,11 +87,11 @@ function notetsleep(n: &Note, ns: int64) -> boolean {
 
 // same as runtime·notetsleep, but called on user g (not g0)
 function notetsleepg(n: &Note, ns: int64) -> boolean {
-    let gp = getg()
+    let gp = getg_inner()
     if gp == gp.m.g0 {
         throw("notetsleepg on g0")
     }
-    let deadline = nanotime() + ns
+    let deadline = nanotime_inner() + ns
     loop {
         if n.key != 0 {
             return true
@@ -98,14 +100,14 @@ function notetsleepg(n: &Note, ns: int64) -> boolean {
             throw("sched_yield failed")
         }
         gosched()
-        if ns >= 0 and nanotime() >= deadline {
+        if ns >= 0 and nanotime_inner() >= deadline {
             return false
         }
     }
 }
 
 //x:linkname before_idle runtime.beforeIdle
-function before_idle(_: int64, _: int64) -> (&G, boolean) {
+function before_idle(_: int64, _: int64) -> (&G_inner, boolean) {
     return (nil, false)
 }
 

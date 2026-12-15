@@ -26,7 +26,7 @@ import encoding.json.v2 as json
 // then the MarshalText and UnmarshalText methods are used to encode/decode
 // the value to/from a JSON string.
 export function example_text_marshal() {
-    let mutable want = {
+    let mutable want: {netip::Addr: string} = {
         netip::must_parse_addr("192.168.0.100"): "carbonite",
         netip::must_parse_addr("192.168.0.101"): "obsidian",
         netip::must_parse_addr("192.168.0.102"): "diamond",
@@ -53,7 +53,7 @@ export function example_text_marshal() {
 // Due to JSON's heritage in JavaScript, the most common naming convention
 // used for JSON object names is camelCase.
 export function example_field_names() {
-    let value = struct { export ignored: any, export go_name: any, export json_name: any, export option: any, unexported: any } {}
+    let value: struct { export ignored: any `json:"-"`, export go_name: any, export json_name: any `json:"jsonName"`, export option: any `json:",case:ignore"`, unexported: any } = struct { export ignored: any "json:\"-\"", export go_name: any, export json_name: any "json:\"jsonName\"", export option: any "json:\",case:ignore\"", unexported: any } {}
     let (b, err) = json::marshal(value)
     if err != nil {
         log::fatal(err)
@@ -70,7 +70,7 @@ export function example_field_names() {
 export function example_case_sensitivity() {
     // JSON input using various naming conventions.
     const INPUT = "[\n\t\t{\"firstname\": true},\n\t\t{\"firstName\": true},\n\t\t{\"FirstName\": true},\n\t\t{\"FIRSTNAME\": true},\n\t\t{\"first_name\": true},\n\t\t{\"FIRST_NAME\": true},\n\t\t{\"first-name\": true},\n\t\t{\"FIRST-NAME\": true},\n\t\t{\"unknown\": true}\n\t]"
-    let mutable case_strict: [struct { export x: boolean }] = nil
+    let mutable case_strict: [struct { export x: boolean `json:"firstName"` }] = nil
     {
         let err = json::unmarshal(INPUT as [byte], &case_strict)
         if err != nil {
@@ -78,7 +78,7 @@ export function example_case_sensitivity() {
         }
     }
     fmt::println(case_strict)
-    let mutable case_ignore: [struct { export x: boolean }] = nil
+    let mutable case_ignore: [struct { export x: boolean `json:"firstName,case:ignore"` }] = nil
     {
         let err = json::unmarshal(INPUT as [byte], &case_ignore)
         if err != nil {
@@ -98,19 +98,19 @@ export function example_case_sensitivity() {
 // If both provide the desired effect, then using "omitzero" is preferred.
 export function example_omit_fields() {
     struct MyStruct {
-        export foo: string,
-        export bar: [integer],
-        export baz: &MyStruct,
+        export foo: string `json:",omitzero"`,
+        export bar: [integer] `json:",omitempty"`,
+        export baz: &MyStruct `json:",omitzero,omitempty"`,
     }
-    let (mutable b, mutable err) = json::marshal(struct { export bool: boolean, export int: integer, export string: string, export time: time::Time, export addr: netip::Addr, export struct: MyStruct, export slice_nil: [integer], export slice: [integer], export map_nil: {integer: integer}, export map: {integer: integer}, export pointer_nil: &string, export pointer: &string, export interface_nil: any, export interface: any } {
+    let (mutable b, mutable err) = json::marshal(struct { export bool: boolean `json:",omitzero"`, export int: integer `json:",omitzero"`, export string: string `json:",omitzero"`, export time: time::Time `json:",omitzero"`, export addr: netip::Addr `json:",omitzero"`, export struct: MyStruct `json:",omitzero"`, export slice_nil: [integer] `json:",omitzero"`, export slice: [integer] `json:",omitzero"`, export map_nil: {integer: integer} `json:",omitzero"`, export map: {integer: integer} `json:",omitzero"`, export pointer_nil: &string `json:",omitzero"`, export pointer: &string `json:",omitzero"`, export interface_nil: any `json:",omitzero"`, export interface: any `json:",omitzero"` } {
         bool: false,
         int: 0,
         string: "",
         time: time::date(1, 1, 1, 0, 0, 0, 0, time::utc),
         addr: netip::Addr {},
-        struct: MyStruct { bar: [], baz: &MyStruct {} },
+        struct: MyStruct { bar: ([integer])::with_length(0), baz: &MyStruct {} },
         slice_nil: nil,
-        slice: [],
+        slice: ([integer])::with_length(0),
         map_nil: nil,
         map: ({integer: integer})::new(),
         pointer_nil: nil,
@@ -124,14 +124,14 @@ export function example_omit_fields() {
     let mutable v = b as jsontext::Value
     v.indent()
     fmt::println("OmitZero:", v as string)
-    (b, err) = json::marshal(struct { export bool: boolean, export int: integer, export string: string, export time: time::Time, export addr: netip::Addr, export struct: MyStruct, export slice: [integer], export map: {integer: integer}, export pointer_nil: &string, export pointer: &string, export interface_nil: any, export interface: any } {
+    (b, err) = json::marshal(struct { export bool: boolean `json:",omitempty"`, export int: integer `json:",omitempty"`, export string: string `json:",omitempty"`, export time: time::Time `json:",omitempty"`, export addr: netip::Addr `json:",omitempty"`, export struct: MyStruct `json:",omitempty"`, export slice: [integer] `json:",omitempty"`, export map: {integer: integer} `json:",omitempty"`, export pointer_nil: &string `json:",omitempty"`, export pointer: &string `json:",omitempty"`, export interface_nil: any `json:",omitempty"`, export interface: any `json:",omitempty"` } {
         bool: false,
         int: 0,
         string: "",
         time: time::date(1, 1, 1, 0, 0, 0, 0, time::utc),
         addr: netip::Addr {},
-        struct: MyStruct { bar: [], baz: &MyStruct {} },
-        slice: [],
+        struct: MyStruct { bar: ([integer])::with_length(0), baz: &MyStruct {} },
+        slice: ([integer])::with_length(0),
         map: ({integer: integer})::new(),
         pointer_nil: nil,
         pointer: &string::zero(),
@@ -165,9 +165,9 @@ export function example_embedded_fields() {
     struct Container {
         export base: Base,
         export type: integer,
-        export embed: struct { export user: string, export time: string },
-        export id: string,
-        export other: Other,
+        export embed: struct { export user: string, export time: string } `json:",embed"`,
+        export id: string `json:"uuid"`,
+        export other: Other `json:"other"`,
     }
     let mutable input = Container {}
     let (b, err) = json::marshal(&input)
@@ -239,7 +239,7 @@ export function example_proto_json() {
 // Some applications, may desire to marshal an error as a JSON string
 // even if these errors cannot be unmarshaled.
 export function example_with_marshalers_errors() {
-    let mutable response: [struct { export result: string, export error: Error }] = [struct { export result: string, export error: Error } { result: "Oranges are a good source of Vitamin C." }, struct { export result: string, export error: Error } { error: &strconv::NumError { func: "ParseUint", num: "-1234", err: strconv::err_syntax } }, struct { export result: string, export error: Error } { error: &os::PathError { op: "ReadFile", path: "/path/to/secret/file", err: os::err_permission } }]
+    let mutable response: [struct { export result: string `json:",omitzero"`, export error: Error `json:",omitzero"` }] = [struct { export result: string "json:\",omitzero\"", export error: Error "json:\",omitzero\"" } { result: "Oranges are a good source of Vitamin C." }, struct { export result: string "json:\",omitzero\"", export error: Error "json:\",omitzero\"" } { error: &strconv::NumError { func: "ParseUint", num: "-1234", err: strconv::err_syntax } }, struct { export result: string "json:\",omitzero\"", export error: Error "json:\",omitzero\"" } { error: &os::PathError { op: "ReadFile", path: "/path/to/secret/file", err: os::err_permission } }]
     let (b, err) = json::marshal(&response, json::with_marshalers(json::join_marshalers(json::marshal_to_func(function(mutable enc: &jsontext::Encoder, mutable err: &strconv::NumError) -> Error {
         return enc.write_token(jsontext::string_val(err.error()))
     }), json::marshal_func(function(_: Error) -> ([byte], Error) {
@@ -287,7 +287,7 @@ export function example_with_unmarshalers_record_offsets() {
     struct Tunnel {
         export source: netip::AddrPort,
         export destination: netip::AddrPort,
-        export byte_offset: int64,
+        export byte_offset: int64 `json:"-"`,
     }
     let mutable tunnels: [Tunnel] = nil
     let err = json::unmarshal(INPUT as [byte], &tunnels, json::with_unmarshalers(json::unmarshal_from_func(function(mutable dec: &jsontext::Decoder, mutable tunnel: &Tunnel) -> Error {

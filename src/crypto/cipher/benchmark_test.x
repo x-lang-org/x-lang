@@ -50,7 +50,7 @@ function benchmark_aesgcm_open(mutable b: &testing::B, buf: [byte], key_size: in
 }
 
 export function benchmark_aesgcm(mutable b: &testing::B) {
-    for length in [64, 1350, 8 * 1024] {
+    for length in (([integer]) { 64, 1350, 8 * 1024 }) {
         b.run("Open-128-" + strconv::itoa(length), function(b: &testing::B) {
             benchmark_aesgcm_open(b, ([byte])::with_length(length), 128 / 8)
         })
@@ -91,7 +91,7 @@ const ALMOST1_K = 1024 - 5
 const ALMOST8_K = 8 * 1024 - 5
 
 export function benchmark_aesctr(mutable b: &testing::B) {
-    for key_bits in [128, 192, 256] {
+    for key_bits in (([integer]) { 128, 192, 256 }) {
         let key_size = key_bits / 8
         b.run(strconv::itoa(key_bits), function(mutable b: &testing::B) {
             b.run("50", function(b: &testing::B) {

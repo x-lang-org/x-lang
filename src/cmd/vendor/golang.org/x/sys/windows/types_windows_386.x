@@ -32,5 +32,5 @@ export struct JOBOBJECT_BASIC_LIMIT_INFORMATION {
     export affinity: uintptr,
     export priority_class: uint32,
     export scheduling_class: uint32,
-    _uint32: uint32,
+    _: uint32,
 }

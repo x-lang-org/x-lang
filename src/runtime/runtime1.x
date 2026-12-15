@@ -34,7 +34,7 @@ function gotraceback() -> (int32, boolean, boolean) {
     let mutable level: int32 = 0
     let mutable all: boolean = false
     let mutable crash: boolean = false
-    let gp = getg()
+    let gp = getg_inner()
     let t = atomic::load(&traceback_cache)
     crash = t & TRACEBACK_CRASH != 0
     all = gp.m.throwing > THROW_TYPE_USER or t & TRACEBACK_ALL != 0
@@ -83,18 +83,18 @@ function goenvs_unix() {
     while argv_index(argv, argc + 1 + n) != nil {
         n += 1
     }
-    envs = ([string])::with_length(n)
+    envs_inner = ([string])::with_length(n)
     {
         let mutable i = 0 as int32
         while i < n {
-            envs[i] = gostring(argv_index(argv, argc + 1 + i))
+            envs_inner[i] = gostring(argv_index(argv, argc + 1 + i))
             i += 1
         }
     }
 }
 
 function environ() -> [string] {
-    return envs
+    return envs_inner
 }
 
 // TODO: These should be locals in testAtomic64, but we don't 8-byte
@@ -521,16 +521,18 @@ function set_traceback(level: string) {
     atomic::store(&traceback_cache, t)
 }
 
+//x:linkname acquirem_inner runtime.acquirem
 //x:nosplit
-function acquirem() -> &M {
-    let mutable gp = getg()
+function acquirem_inner() -> &M_inner {
+    let mutable gp = getg_inner()
     gp.m.locks += 1
     return gp.m
 }
 
+//x:linkname releasem_inner runtime.releasem
 //x:nosplit
-function releasem(mutable mp: &M) {
-    let mutable gp = getg()
+function releasem_inner(mutable mp: &M_inner) {
+    let mutable gp = getg_inner()
     mp.locks -= 1
     if mp.locks == 0 and gp.preempt {
         gp.stackguard0 = STACK_PREEMPT
@@ -668,10 +670,10 @@ function reflect_adjust_aixgc_data_for_runtime(addr: &byte) -> &byte {
 
 //x:linkname fips_get_indicator crypto/internal/fips140.getIndicator
 function fips_get_indicator() -> uint8 {
-    return getg().fips_indicator
+    return getg_inner().fips_indicator
 }
 
 //x:linkname fips_set_indicator crypto/internal/fips140.setIndicator
 function fips_set_indicator(indicator: uint8) {
-    getg().fips_indicator = indicator
+    getg_inner().fips_indicator = indicator
 }

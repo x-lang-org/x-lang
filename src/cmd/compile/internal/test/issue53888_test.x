@@ -12,8 +12,9 @@ import testing
 export function test_append_of_make(mutable t: &testing::T) {
     testenv::skip_if_optimization_off(t)
     {
-        let mutable n = 32
-        while n < 33 {
+        let mutable n_iter_0 = 32
+        while n_iter_0 < 33 {
+            let mutable n = n_iter_0
             let mutable b = ([byte])::with_length(n)
             let f = function() {
                 b = b[..<0].extend(([byte])::with_length(n))
@@ -53,7 +54,7 @@ export function test_append_of_make(mutable t: &testing::T) {
                     t.errorf("got %f allocs, want 0", n)
                 }
             }
-            n += 1
+            n_iter_0 += 1
         }
     }
 }

@@ -42,7 +42,7 @@ function (p: &Process).write_proc_file(file: string, data: string) -> Error {
 
 function (mutable p: &Process).signal_inner(sig: Signal) -> Error {
     when p.pid_status() is {
-        STATUS_DONE => {
+        STATUS_DONE_inner => {
             return err_process_done
         }
         STATUS_RELEASED => {
@@ -75,7 +75,7 @@ function (mutable p: &Process).wait_inner() -> (&ProcessState, Error) {
     if err != nil {
         return (nil, new_syscall_error("wait", err))
     }
-    p.do_release(STATUS_DONE)
+    p.do_release(STATUS_DONE_inner)
     ps = &ProcessState { pid_field: waitmsg.pid, status: &waitmsg }
     return (ps, nil)
 }

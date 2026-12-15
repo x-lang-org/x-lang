@@ -24,15 +24,15 @@ let mutable startup_rand: [byte]
 // It is only used at startup and for creating new m's.
 // Otherwise the per-m random state should be used
 // by calling goodrand.
-let mutable global_rand: struct { lock: Mutex, seed: [byte; 32], state: chacha8rand::State, init: boolean }
+let mutable global_rand: struct { lock: Mutex_inner, seed: [byte; 32], state: chacha8rand::State, init: boolean }
 
-//x:linkname read_random_failed runtime.readRandomFailed
-let mutable read_random_failed: boolean
+//x:linkname read_random_failed_inner runtime.readRandomFailed
+let mutable read_random_failed_inner: boolean
 
 // randinit initializes the global random state.
 // It must be called before any use of grand.
 function randinit() {
-    lock(&global_rand.lock)
+    lock_inner(&global_rand.lock)
     if global_rand.init {
         fatal("randinit twice")
     }
@@ -43,7 +43,7 @@ function randinit() {
         }
     } else {
         if read_random(seed[..]) != seed.length() or all_zero(seed[..]) {
-            read_random_failed = true
+            read_random_failed_inner = true
             read_time_random(seed[..])
         }
     }
@@ -68,7 +68,7 @@ function randinit() {
         startup_rand = nil
     }
     global_rand.init = true
-    unlock(&global_rand.lock)
+    unlock_inner(&global_rand.lock)
 }
 
 //x:linkname read_time_random runtime.readTimeRandom
@@ -78,7 +78,7 @@ function randinit() {
 // the full requested amount.
 // Whatever entropy r already contained is preserved.
 function read_time_random(mutable r: [byte]) {
-    let mutable v = nanotime() as uint64
+    let mutable v = nanotime_inner() as uint64
     while r.length() > 0 {
         v ^= 0xa0761d6478bd642f
         v *= 0xe7037ed1a0b428db
@@ -111,7 +111,7 @@ function all_zero(b: [byte]) -> boolean {
 // bootstrapRand returns a random uint64 from the global random generator.
 //x:linknamestd bootstrap_rand runtime.bootstrapRand
 function bootstrap_rand() -> uint64 {
-    lock(&global_rand.lock)
+    lock_inner(&global_rand.lock)
     if not global_rand.init {
         fatal("randinit missed")
     }
@@ -119,7 +119,7 @@ function bootstrap_rand() -> uint64 {
         {
             let (x, ok) = global_rand.state.next()
             if ok {
-                unlock(&global_rand.lock)
+                unlock_inner(&global_rand.lock)
                 return x
             }
         }
@@ -131,12 +131,12 @@ function bootstrap_rand() -> uint64 {
 // bootstrap_rand_reseed reseeds the bootstrap random number generator,
 // clearing from memory any trace of previously returned random numbers.
 function bootstrap_rand_reseed() {
-    lock(&global_rand.lock)
+    lock_inner(&global_rand.lock)
     if not global_rand.init {
         fatal("randinit missed")
     }
     global_rand.state.reseed()
-    unlock(&global_rand.lock)
+    unlock_inner(&global_rand.lock)
 }
 
 // rand32 is uint32(rand()), called from compiler-generated code.
@@ -151,7 +151,7 @@ function rand32() -> uint32 {
 //x:nosplit
 //x:linkname rand runtime.rand
 function rand() -> uint64 {
-    let mutable mp = getg().m
+    let mutable mp = getg_inner().m
     let mutable c = &mp.chacha8
     loop {
         let (x, ok) = c.next()
@@ -170,7 +170,7 @@ function maps_rand() -> uint64 {
 }
 
 // mrandinit initializes the random state of an m.
-function mrandinit(mutable mp: &M) {
+function mrandinit(mutable mp: &M_inner) {
     let mutable seed: [uint64; 4] = ([uint64; 4])::zero()
     for i in 0..<seed.length() {
         seed[i] = bootstrap_rand()
@@ -189,7 +189,7 @@ function randn(n: uint32) -> uint32 {
     return (((rand() as uint32 as uint64) * (n as uint64)) >> 32) as uint32
 }
 
-// cheaprand is a non-cryptographic-quality 32-bit random generator
+// cheaprand_inner is a non-cryptographic-quality 32-bit random generator
 // suitable for calling at very high frequency (such as during scheduling decisions)
 // and at sensitive moments in the runtime (such as during stack unwinding).
 // it is "cheap" in the sense of both expense and quality.
@@ -202,10 +202,10 @@ function randn(n: uint32) -> uint32 {
 // - github.com/bytedance/gopkg
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//x:linkname cheaprand runtime.cheaprand
+//x:linkname cheaprand_inner runtime.cheaprand
 //x:nosplit
-function cheaprand() -> uint32 {
-    let mutable mp = getg().m
+function cheaprand_inner() -> uint32 {
+    let mutable mp = getg_inner().m
     if bits::UINT_SIZE == 64 {
         mp.cheaprand += 0x53c5ca59
         let (hi, lo) = bits::mul32(mp.cheaprand, mp.cheaprand ^ 0x74743c1b)
@@ -220,7 +220,7 @@ function cheaprand() -> uint32 {
     return s0 + s1
 }
 
-// cheaprand64 is a non-cryptographic-quality 63-bit random generator
+// cheaprand64_inner is a non-cryptographic-quality 63-bit random generator
 // suitable for calling at very high frequency (such as during sampling decisions).
 // it is "cheap" in the sense of both expense and quality.
 // cheaprand64 must not be exported to other packages:
@@ -232,9 +232,9 @@ function cheaprand() -> uint32 {
 // - github.com/zhangyunhao116/fastrand
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//x:linkname cheaprand64 runtime.cheaprand64
+//x:linkname cheaprand64_inner runtime.cheaprand64
 //x:nosplit
-function cheaprand64() -> int64 {
+function cheaprand64_inner() -> int64 {
     return (cheaprandu64() & ~((1 as uint64) << 63)) as int64
 }
 
@@ -247,12 +247,12 @@ function cheaprand64() -> int64 {
 //x:nosplit
 function cheaprandu64() -> uint64 {
     if goarch::IS_AMD64 | goarch::IS_ARM64 | goarch::IS_PPC64 | goarch::IS_PPC64LE | goarch::IS_MIPS64 | goarch::IS_MIPS64LE | goarch::IS_S390X | goarch::IS_RISCV64 | goarch::IS_LOONG64 == 1 {
-        let mutable mp = getg().m
+        let mutable mp = getg_inner().m
         mp.cheaprand64 += 0xa0761d6478bd642f
         let (hi, lo) = bits::mul64(mp.cheaprand64, mp.cheaprand64 ^ 0xe7037ed1a0b428db)
         return hi ^ lo
     }
-    return ((cheaprand() as uint64) << 32) | (cheaprand() as uint64)
+    return ((cheaprand_inner() as uint64) << 32) | (cheaprand_inner() as uint64)
 }
 
 // cheaprandn is like cheaprand() % n but faster.
@@ -268,7 +268,7 @@ function cheaprandu64() -> uint64 {
 //x:linkname cheaprandn runtime.cheaprandn
 //x:nosplit
 function cheaprandn(n: uint32) -> uint32 {
-    return (((cheaprand() as uint64) * (n as uint64)) >> 32) as uint32
+    return (((cheaprand_inner() as uint64) * (n as uint64)) >> 32) as uint32
 }
 
 //x:linkname legacy_fastrand runtime.fastrand

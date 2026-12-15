@@ -43,15 +43,15 @@ function read_hosts() {
     }
     let mutable hs = ({string: ByName})::new()
     let mutable is = ({string: [string]})::new()
-    let mutable file: &File = nil
-    (file, err) = open(hp)
+    let (mutable file, _re_0_1) = open(hp)
+    err = _re_0_1
     if err != nil {
         if not errors::is(err, fs::err_not_exist) and not errors::is(err, fs::err_permission) {
             return
         }
     }
     if file != nil {
-        defer file.close()
+        defer file.close_inner()
         {
             let (mutable line, mutable ok) = file.read_line()
             while ok {

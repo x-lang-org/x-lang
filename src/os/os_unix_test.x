@@ -15,7 +15,6 @@ import strings
 import syscall
 import testing
 import time
-import unsafe as _
 
 function init() {
     is_readonly_error = function(err: Error) -> boolean {
@@ -26,7 +25,6 @@ function init() {
 // For TestRawConnReadWrite.
 alias SyscallDescriptor = integer
 
-//x:linkname check_uid_gid os.checkUidGid
 function check_uid_gid(mutable t: &testing::T, path: string, uid: integer, gid: integer) {
     let (dir, err) = lstat(path)
     if err != nil {
@@ -41,7 +39,6 @@ function check_uid_gid(mutable t: &testing::T, path: string, uid: integer, gid: 
     }
 }
 
-//x:linkname test_chown os.TestChown
 export function test_chown(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {
         t.skip("file ownership not supported on " + runtime::GOOS)
@@ -62,8 +59,8 @@ export function test_chown(mutable t: &testing::T) {
     }
     let sys = assert_as<&syscall::Stat_t>(dir.sys())
     check_uid_gid(t, f.name(), sys.uid as integer, gid)
-    let mutable groups: [integer] = nil
-    (groups, err) = getgroups()
+    let (groups, _re_0_1) = getgroups()
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -91,7 +88,6 @@ export function test_chown(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_file_chown os.TestFileChown
 export function test_file_chown(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {
         t.skip("file ownership not supported on " + runtime::GOOS)
@@ -112,8 +108,8 @@ export function test_file_chown(mutable t: &testing::T) {
     }
     let sys = assert_as<&syscall::Stat_t>(dir.sys())
     check_uid_gid(t, f.name(), sys.uid as integer, gid)
-    let mutable groups: [integer] = nil
-    (groups, err) = getgroups()
+    let (groups, _re_1_1) = getgroups()
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }
@@ -141,7 +137,6 @@ export function test_file_chown(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_lchown os.TestLchown
 export function test_lchown(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
     t.parallel()
@@ -177,8 +172,8 @@ export function test_lchown(mutable t: &testing::T) {
     }
     let sys = assert_as<&syscall::Stat_t>(dir.sys())
     check_uid_gid(t, linkname, sys.uid as integer, gid)
-    let mutable groups: [integer] = nil
-    (groups, err) = getgroups()
+    let (groups, _re_2_1) = getgroups()
+    err = _re_2_1
     if err != nil {
         t.fatal(err)
     }
@@ -206,7 +201,6 @@ export function test_lchown(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_readdir_remove_race os.TestReaddirRemoveRace
 // Issue 16919: Readdir must return a non-empty slice or an error.
 export function test_readdir_remove_race(mutable t: &testing::T) {
     set_stat_hook(t, function(f: &File, name: string) -> (FileInfo, Error) {
@@ -227,8 +221,8 @@ export function test_readdir_remove_race(mutable t: &testing::T) {
         t.fatal(err)
     }
     defer d.close()
-    let mutable fis: [os::FileInfo] = nil
-    (fis, err) = d.readdir(2)
+    let (fis, _re_3_1) = d.readdir(2)
+    err = _re_3_1
     if fis.length() == 0 and err == nil {
         t.fatal("Readdir = empty slice & err == nil")
     }
@@ -241,7 +235,6 @@ export function test_readdir_remove_race(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_mkdir_sticky_umask os.TestMkdirStickyUmask
 // Issue 23120: respect umask when doing Mkdir with the sticky bit
 export function test_mkdir_sticky_umask(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {
@@ -269,8 +262,8 @@ export function test_mkdir_sticky_umask(mutable t: &testing::T) {
             t.fatal(err)
         }
     }
-    let mutable fi: os::FileInfo = nil
-    (fi, err) = stat(p)
+    let (fi, _re_4_1) = stat(p)
+    err = _re_4_1
     if err != nil {
         t.fatal(err)
     }
@@ -281,7 +274,6 @@ export function test_mkdir_sticky_umask(mutable t: &testing::T) {
     }
 }
 
-//x:linkname new_file_test os.newFileTest
 // See also issues: 22939, 24331
 function new_file_test(mutable t: &testing::T, blocking: boolean) {
     if runtime::GOOS == "js" or runtime::GOOS == "wasip1" {
@@ -333,19 +325,16 @@ function new_file_test(mutable t: &testing::T, blocking: boolean) {
     }
 }
 
-//x:linkname test_new_file_block os.TestNewFileBlock
 export function test_new_file_block(mutable t: &testing::T) {
     t.parallel()
     new_file_test(t, true)
 }
 
-//x:linkname test_new_file_non_block os.TestNewFileNonBlock
 export function test_new_file_non_block(mutable t: &testing::T) {
     t.parallel()
     new_file_test(t, false)
 }
 
-//x:linkname test_new_file_invalid os.TestNewFileInvalid
 export function test_new_file_invalid(mutable t: &testing::T) {
     t.parallel()
     const NEG_ONE = ~(0 as uintptr)
@@ -357,26 +346,9 @@ export function test_new_file_invalid(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_split_path os.TestSplitPath
 export function test_split_path(mutable t: &testing::T) {
     t.parallel()
-    for tt in [
-        struct { path: string, want_dir: string, want_base: string } { path: "a", want_dir: ".", want_base: "a" },
-        struct { path: string, want_dir: string, want_base: string } { path: "a/", want_dir: ".", want_base: "a" },
-        struct { path: string, want_dir: string, want_base: string } { path: "a//", want_dir: ".", want_base: "a" },
-        struct { path: string, want_dir: string, want_base: string } { path: "a/b", want_dir: "a", want_base: "b" },
-        struct { path: string, want_dir: string, want_base: string } { path: "a/b/", want_dir: "a", want_base: "b" },
-        struct { path: string, want_dir: string, want_base: string } { path: "a/b/c", want_dir: "a/b", want_base: "c" },
-        struct { path: string, want_dir: string, want_base: string } { path: "/a", want_dir: "/", want_base: "a" },
-        struct { path: string, want_dir: string, want_base: string } { path: "/a/", want_dir: "/", want_base: "a" },
-        struct { path: string, want_dir: string, want_base: string } { path: "/a/b", want_dir: "/a", want_base: "b" },
-        struct { path: string, want_dir: string, want_base: string } { path: "/a/b/", want_dir: "/a", want_base: "b" },
-        struct { path: string, want_dir: string, want_base: string } { path: "/a/b/c", want_dir: "/a/b", want_base: "c" },
-        struct { path: string, want_dir: string, want_base: string } { path: "//a", want_dir: "/", want_base: "a" },
-        struct { path: string, want_dir: string, want_base: string } { path: "//a/", want_dir: "/", want_base: "a" },
-        struct { path: string, want_dir: string, want_base: string } { path: "///a", want_dir: "/", want_base: "a" },
-        struct { path: string, want_dir: string, want_base: string } { path: "///a/", want_dir: "/", want_base: "a" }
-    ] {
+    for tt in (([struct { path: string, want_dir: string, want_base: string }]) { struct { path: string, want_dir: string, want_base: string } { path: "a", want_dir: ".", want_base: "a" }, struct { path: string, want_dir: string, want_base: string } { path: "a/", want_dir: ".", want_base: "a" }, struct { path: string, want_dir: string, want_base: string } { path: "a//", want_dir: ".", want_base: "a" }, struct { path: string, want_dir: string, want_base: string } { path: "a/b", want_dir: "a", want_base: "b" }, struct { path: string, want_dir: string, want_base: string } { path: "a/b/", want_dir: "a", want_base: "b" }, struct { path: string, want_dir: string, want_base: string } { path: "a/b/c", want_dir: "a/b", want_base: "c" }, struct { path: string, want_dir: string, want_base: string } { path: "/a", want_dir: "/", want_base: "a" }, struct { path: string, want_dir: string, want_base: string } { path: "/a/", want_dir: "/", want_base: "a" }, struct { path: string, want_dir: string, want_base: string } { path: "/a/b", want_dir: "/a", want_base: "b" }, struct { path: string, want_dir: string, want_base: string } { path: "/a/b/", want_dir: "/a", want_base: "b" }, struct { path: string, want_dir: string, want_base: string } { path: "/a/b/c", want_dir: "/a/b", want_base: "c" }, struct { path: string, want_dir: string, want_base: string } { path: "//a", want_dir: "/", want_base: "a" }, struct { path: string, want_dir: string, want_base: string } { path: "//a/", want_dir: "/", want_base: "a" }, struct { path: string, want_dir: string, want_base: string } { path: "///a", want_dir: "/", want_base: "a" }, struct { path: string, want_dir: string, want_base: string } { path: "///a/", want_dir: "/", want_base: "a" } }) {
         {
             let (dir, base) = split_path(tt.path)
             if dir != tt.want_dir or base != tt.want_base {
@@ -386,7 +358,6 @@ export function test_split_path(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_issue60181 os.TestIssue60181
 // Test that copying to files opened with O_APPEND works and
 // the copy_file_range syscall isn't used on Linux.
 // Regression test for go.dev/issue/60181
@@ -399,20 +370,20 @@ export function test_issue60181(mutable t: &testing::T) {
     }
     a.write_string(want[..<5])
     a.close()
-    let mutable b: &os::File = nil
-    (b, err) = create_temp(".", "b")
+    let (mutable b, _re_5_1) = create_temp(".", "b")
+    err = _re_5_1
     if err != nil {
         t.fatal(err)
     }
     b.write_string(want[5..])
     b.close()
-    let mutable afd: integer = 0
-    (afd, err) = syscall::open(a.name(), syscall::O_RDWR | syscall::O_APPEND, 0)
+    let (afd, _re_6_1) = syscall::open(a.name(), syscall::O_RDWR | syscall::O_APPEND, 0)
+    err = _re_6_1
     if err != nil {
         t.fatal(err)
     }
-    let mutable bfd: integer = 0
-    (bfd, err) = syscall::open(b.name(), syscall::O_RDONLY, 0)
+    let (bfd, _re_7_1) = syscall::open(b.name(), syscall::O_RDONLY, 0)
+    err = _re_7_1
     if err != nil {
         t.fatal(err)
     }
@@ -424,8 +395,8 @@ export function test_issue60181(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable buf: [byte] = nil
-    (buf, err) = read_file(aa.name())
+    let (buf, _re_8_1) = read_file(aa.name())
+    err = _re_8_1
     if err != nil {
         t.fatal(err)
     }

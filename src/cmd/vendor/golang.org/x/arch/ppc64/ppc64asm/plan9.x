@@ -288,7 +288,7 @@ function reverse_operand_order(op: Op) -> boolean {
 }
 
 // rev_cond_map maps a conditional register bit to its inverse, if possible.
-let rev_cond_map = { "LT": "GE", "GT": "LE", "EQ": "NE" }
+let rev_cond_map: {string: string} = { "LT": "GE", "GT": "LE", "EQ": "NE" }
 
 // Lookup table to map BI[0:1] and BO[3] to an extended mnemonic for CR ops.
 // Bits 0-1 map to a bit with a CR field, and bit 2 selects the inverted (0)
@@ -296,7 +296,7 @@ let rev_cond_map = { "LT": "GE", "GT": "LE", "EQ": "NE" }
 let cond_name = ["GE", "LE", "NE", "NSO", "LT", "GT", "EQ", "SO"]
 
 // plan9_op_map maps an Op to its Plan 9 mnemonics, if different than its GNU mnemonics.
-let plan9_op_map = {
+let plan9_op_map: {Op: string} = {
     LWARX: "LWAR",
     LDARX: "LDAR",
     LHARX: "LHAR",

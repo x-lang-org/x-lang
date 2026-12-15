@@ -42,7 +42,7 @@ alias Filedelta = int64
 alias Fstflags = uint32
 
 struct Iovec {
-    _host_layout: structs::HostLayout,
+    _: structs::HostLayout,
     buf: Uintptr32,
     buf_len: Size,
 }
@@ -257,7 +257,7 @@ extern function random_get_inner(buf: &byte, buf_len: Size) -> Errno
 // fdflags must be at offset 2, hence the uint16 type rather than the
 // fdflags (uint32) type.
 struct Fdstat {
-    _host_layout: structs::HostLayout,
+    _: structs::HostLayout,
     filetype: Filetype_inner,
     fdflags: uint16,
     rights_base: Rights,
@@ -289,12 +289,12 @@ alias Preopentype = uint8
 const PREOPENTYPE_DIR: Preopentype = 0
 
 struct PrestatDir {
-    _host_layout: structs::HostLayout,
+    _: structs::HostLayout,
     pr_name_len: Size,
 }
 
 struct Prestat {
-    _host_layout: structs::HostLayout,
+    _: structs::HostLayout,
     typ: Preopentype,
     dir: PrestatDir,
 }
@@ -356,7 +356,7 @@ function init() {
     {
         (cwd, _) = getenv("PWD")
         if cwd != "" {
-            cwd = join_path("/", cwd)
+            cwd = join_path_inner("/", cwd)
         } else if preopens.length() > 0 {
             cwd = preopens[0].name
         }
@@ -417,8 +417,8 @@ function append_clean_path(mutable buf: [byte], path: string, mutable lookup_par
     return (buf, lookup_parent)
 }
 
-//x:linkname join_path syscall.joinPath
-// join_path concatenates dir and file paths, producing a cleaned path where
+//x:linkname join_path_inner syscall.joinPath
+// join_path_inner concatenates dir and file paths, producing a cleaned path where
 // "." and ".." have been removed, unless dir is relative and the references
 // to parent directories in file represented a location relative to a parent
 // of dir.
@@ -429,13 +429,13 @@ function append_clean_path(mutable buf: [byte], path: string, mutable lookup_par
 // file can manage to have allocated on the stack (e.g. initializing to a
 // fixed capacity). Since it will significantly increase code complexity,
 // we prefer to optimize for readability and maintainability at this time.
-function join_path(dir: string, file: string) -> string {
+function join_path_inner(dir: string, file: string) -> string {
     let mutable buf = ([byte])::with_capacity(dir.length() + file.length() + 1)
     if is_abs(dir) {
         buf = buf.appending('/')
     }
-    let mutable lookup_parent: boolean = false
-    (buf, lookup_parent) = append_clean_path(buf, dir, false)
+    let (_re_0_0, lookup_parent) = append_clean_path(buf, dir, false)
+    buf = _re_0_0
     (buf, _) = append_clean_path(buf, file, lookup_parent)
     if buf.length() == 0 {
         buf = buf.appending('.')
@@ -469,7 +469,7 @@ function prepare_path(mutable path: string) -> (int32, &byte, Size) {
     if not is_abs(path) {
         dir = cwd
     }
-    path = join_path(dir, path)
+    path = join_path_inner(dir, path)
     for p in preopens {
         if p.name.length() > dir_name.length() and stringslite::has_prefix(path, p.name) {
             (dir_fd, dir_name) = (p.fd, p.name)
@@ -750,7 +750,7 @@ export function chdir(mutable path: string) -> Error {
     if not is_abs(path) {
         dir = cwd
     }
-    path = join_path(dir, path)
+    path = join_path_inner(dir, path)
     let mutable stat = Stat_t {}
     let (dir_fd, path_ptr, path_len) = prepare_path(path)
     let errno = path_filestat_get(dir_fd, LOOKUP_SYMLINK_FOLLOW, path_ptr, path_len, (&stat) as unsafe::Pointer)

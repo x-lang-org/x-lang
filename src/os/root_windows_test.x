@@ -22,8 +22,8 @@ function init() {
         if not filepath::is_abs(target) {
             target = filepath::dir(link) + "\\" + target
         }
-        let mutable err: Error = nil
-        (target, err) = syscall::full_path(target)
+        let (_re_0_0, err) = syscall::full_path(target)
+        target = _re_0_0
         if err != nil {
             t.fatal(err)
         }
@@ -39,7 +39,6 @@ function init() {
     }
 }
 
-//x:linkname test_root_openat_fallback os.TestRootOpenatFallback
 export function test_root_openat_fallback(mutable t: &testing::T) {
     windows::test_openat_fallback = true
     t.cleanup(function() {
@@ -63,7 +62,6 @@ export function test_root_openat_fallback(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_root_windows_device_names os.TestRootWindowsDeviceNames
 // Verify that Root.Open rejects Windows reserved names.
 export function test_root_windows_device_names(mutable t: &testing::T) {
     let (mutable r, err) = os::open_root(t.temp_dir())
@@ -80,7 +78,6 @@ export function test_root_windows_device_names(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_root_windows_case_insensitivity os.TestRootWindowsCaseInsensitivity
 // Verify that Root.Open is case-insensitive.
 // (The wrong options to NtOpenFile could make operations case-sensitive,
 // so this is worth checking.)
@@ -97,8 +94,8 @@ export function test_root_windows_case_insensitivity(mutable t: &testing::T) {
         t.fatal(err)
     }
     defer r.close()
-    let mutable f: &os::File = nil
-    (f, err) = r.open("FILE")
+    let (mutable f, _re_1_1) = r.open("FILE")
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }
@@ -117,7 +114,6 @@ export function test_root_windows_case_insensitivity(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_root_symlink_relativity os.TestRootSymlinkRelativity
 // test_root_symlink_relativity tests that symlinks created using Root.Symlink have the
 // same SYMLINK_FLAG_RELATIVE value as ones creates using os.Symlink.
 export function test_root_symlink_relativity(mutable t: &testing::T) {
@@ -128,14 +124,7 @@ export function test_root_symlink_relativity(mutable t: &testing::T) {
         t.fatal(err)
     }
     defer root.close()
-    for (i, test) in [
-        struct { name: string, target: string } { name: "relative", target: "foo" },
-        struct { name: string, target: string } { name: "absolute", target: "C:\\foo" },
-        struct { name: string, target: string } { name: "current working directory-relative", target: "C:foo" },
-        struct { name: string, target: string } { name: "root-relative", target: "\\foo" },
-        struct { name: string, target: string } { name: "question prefix", target: "\\\\?\\foo" },
-        struct { name: string, target: string } { name: "relative with dot dot", target: "a\\..\\b" }
-    ] {
+    for (i, test) in (([struct { name: string, target: string }]) { struct { name: string, target: string } { name: "relative", target: "foo" }, struct { name: string, target: string } { name: "absolute", target: "C:\\foo" }, struct { name: string, target: string } { name: "current working directory-relative", target: "C:foo" }, struct { name: string, target: string } { name: "root-relative", target: "\\foo" }, struct { name: string, target: string } { name: "question prefix", target: "\\\\?\\foo" }, struct { name: string, target: string } { name: "relative with dot dot", target: "a\\..\\b" } }) {
         t.run(test.name, function(mutable t: &testing::T) {
             let name = fmt::sprintf("symlink_%v", i)
             {
@@ -154,21 +143,21 @@ export function test_root_symlink_relativity(mutable t: &testing::T) {
             if err != nil {
                 t.fatal(err)
             }
-            let mutable root_rdb: &windows::SymbolicLinkReparseBuffer = nil
-            (root_rdb, err) = read_symlink_reparse_data(filepath::join(dir, name + "_at"))
+            let (root_rdb, _re_2_1) = read_symlink_reparse_data(filepath::join(dir, name + "_at"))
+            err = _re_2_1
             if err != nil {
                 t.fatal(err)
             }
             if os_rdb.flags != root_rdb.flags {
                 t.errorf("symlink target %q: Symlink flags = %x, Root.Symlink flags = %x", test.target, os_rdb.flags, root_rdb.flags)
             }
-            let mutable os_target: string = ""
-            (os_target, err) = os::readlink(filepath::join(dir, name))
+            let (os_target, _re_3_1) = os::readlink(filepath::join(dir, name))
+            err = _re_3_1
             if err != nil {
                 t.fatal(err)
             }
-            let mutable root_target: string = ""
-            (root_target, err) = os::readlink(filepath::join(dir, name + "_at"))
+            let (root_target, _re_4_1) = os::readlink(filepath::join(dir, name + "_at"))
+            err = _re_4_1
             if err != nil {
                 t.fatal(err)
             }
@@ -179,14 +168,13 @@ export function test_root_symlink_relativity(mutable t: &testing::T) {
     }
 }
 
-//x:linkname read_symlink_reparse_data os.readSymlinkReparseData
 function read_symlink_reparse_data(name: string) -> (&windows::SymbolicLinkReparseBuffer, Error) {
     let (mutable nameu16, mutable err) = syscall::utf16_from_string(name)
     if err != nil {
         return (nil, err)
     }
-    let mutable h: syscall::Handle = 0
-    (h, err) = syscall::create_file(&nameu16[0], syscall::GENERIC_READ, 0, nil, syscall::OPEN_EXISTING, syscall::FILE_FLAG_OPEN_REPARSE_POINT | syscall::FILE_FLAG_BACKUP_SEMANTICS, 0)
+    let (h, _re_5_1) = syscall::create_file(&nameu16[0], syscall::GENERIC_READ, 0, nil, syscall::OPEN_EXISTING, syscall::FILE_FLAG_OPEN_REPARSE_POINT | syscall::FILE_FLAG_BACKUP_SEMANTICS, 0)
+    err = _re_5_1
     if err != nil {
         return (nil, err)
     }
@@ -206,7 +194,6 @@ function read_symlink_reparse_data(name: string) -> (&windows::SymbolicLinkRepar
     return (symlink_buf, nil)
 }
 
-//x:linkname test_root_symlink_to_directory os.TestRootSymlinkToDirectory
 // test_root_symlink_to_directory tests that Root.Symlink creates directory links
 // when the target is a directory contained within the root.
 export function test_root_symlink_to_directory(mutable t: &testing::T) {
@@ -230,7 +217,7 @@ export function test_root_symlink_to_directory(mutable t: &testing::T) {
         }
     }
     let dir2 = t.temp_dir()
-    for (i, test) in [struct { name: string, target: string, want_dir: boolean } { name: "directory outside root", target: dir2, want_dir: false }, struct { name: string, target: string, want_dir: boolean } { name: "directory inside root", target: "dir", want_dir: true }, struct { name: string, target: string, want_dir: boolean } { name: "file inside root", target: "file", want_dir: false }, struct { name: string, target: string, want_dir: boolean } { name: "nonexistent inside root", target: "nonexistent", want_dir: false }] {
+    for (i, test) in (([struct { name: string, target: string, want_dir: boolean }]) { struct { name: string, target: string, want_dir: boolean } { name: "directory outside root", target: dir2, want_dir: false }, struct { name: string, target: string, want_dir: boolean } { name: "directory inside root", target: "dir", want_dir: true }, struct { name: string, target: string, want_dir: boolean } { name: "file inside root", target: "file", want_dir: false }, struct { name: string, target: string, want_dir: boolean } { name: "nonexistent inside root", target: "nonexistent", want_dir: false } }) {
         t.run(test.name, function(mutable t: &testing::T) {
             let name = fmt::sprintf("symlink_%v", i)
             {
@@ -243,8 +230,8 @@ export function test_root_symlink_to_directory(mutable t: &testing::T) {
             if err != nil {
                 t.fatal(err)
             }
-            let mutable h: syscall::Handle = 0
-            (h, err) = syscall::create_file(nameu16, 0, 0, nil, syscall::OPEN_EXISTING, syscall::FILE_FLAG_OPEN_REPARSE_POINT | syscall::FILE_FLAG_BACKUP_SEMANTICS, 0)
+            let (h, _re_6_1) = syscall::create_file(nameu16, 0, 0, nil, syscall::OPEN_EXISTING, syscall::FILE_FLAG_OPEN_REPARSE_POINT | syscall::FILE_FLAG_BACKUP_SEMANTICS, 0)
+            err = _re_6_1
             if err != nil {
                 t.fatal(err)
             }
@@ -268,7 +255,6 @@ export function test_root_symlink_to_directory(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_root_symlink_normalization os.TestRootSymlinkNormalization
 export function test_root_symlink_normalization(mutable t: &testing::T) {
     if not testenv::has_symlink() {
         t.skip("skipping test; no symlink support")
@@ -286,8 +272,8 @@ export function test_root_symlink_normalization(mutable t: &testing::T) {
             t.fatal(err)
         }
     }
-    let mutable got: [byte] = nil
-    (got, err) = os::read_file(dir + "/link")
+    let (got, _re_7_1) = os::read_file(dir + "/link")
+    err = _re_7_1
     if err != nil {
         t.fatal(err)
     }
@@ -296,7 +282,6 @@ export function test_root_symlink_normalization(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_root_open_file_truncate_named_pipe os.TestRootOpenFileTruncateNamedPipe
 export function test_root_open_file_truncate_named_pipe(mutable t: &testing::T) {
     t.parallel()
     let name = pipe_name()
@@ -307,15 +292,14 @@ export function test_root_open_file_truncate_named_pipe(mutable t: &testing::T) 
         t.fatal(err)
     }
     defer root.close()
-    let mutable f: &os::File = nil
-    (f, err) = root.open_file(filepath::base(name), os::O_TRUNC | os::O_RDWR | os::O_CREATE, 0o666)
+    let (mutable f, _re_8_1) = root.open_file(filepath::base(name), os::O_TRUNC | os::O_RDWR | os::O_CREATE, 0o666)
+    err = _re_8_1
     if err != nil {
         t.fatal(err)
     }
     f.close()
 }
 
-//x:linkname test_root_open_file_flags os.TestRootOpenFileFlags
 export function test_root_open_file_flags(mutable t: &testing::T) {
     t.parallel()
     let dir = t.temp_dir()
@@ -353,13 +337,11 @@ export function test_root_open_file_flags(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_root_open_file_delete_on_close os.TestRootOpenFileDeleteOnClose
 export function test_root_open_file_delete_on_close(mutable t: &testing::T) {
     t.parallel()
     test_root_open_file_delete_on_close_inner(t)
 }
 
-//x:linkname test_root_open_file_delete_on_close_inner os.testRootOpenFileDeleteOnClose
 function test_root_open_file_delete_on_close_inner(mutable t: &testing::T) {
     let dir = t.temp_dir()
     let (mutable root, mutable err) = os::open_root(dir)
@@ -368,8 +350,8 @@ function test_root_open_file_delete_on_close_inner(mutable t: &testing::T) {
     }
     defer root.close()
     const NAME = "test.txt"
-    let mutable f: &os::File = nil
-    (f, err) = root.open_file(NAME, syscall::O_RDWR | syscall::O_CREAT | windows::O_FILE_FLAG_DELETE_ON_CLOSE, 0o666)
+    let (mutable f, _re_9_1) = root.open_file(NAME, syscall::O_RDWR | syscall::O_CREAT | windows::O_FILE_FLAG_DELETE_ON_CLOSE, 0o666)
+    err = _re_9_1
     if err != nil {
         t.fatal(err)
     }
@@ -387,7 +369,6 @@ function test_root_open_file_delete_on_close_inner(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_root_open_file_flag_invalid os.TestRootOpenFileFlagInvalid
 export function test_root_open_file_flag_invalid(mutable t: &testing::T) {
     t.parallel()
     let dir = t.temp_dir()
@@ -399,8 +380,8 @@ export function test_root_open_file_flag_invalid(mutable t: &testing::T) {
     // INVALID_FILE_FLAG is the only value in the file flag range that is not supported,
     // as it is not defined in the Windows API.
     const INVALID_FILE_FLAG = 0x00400000
-    let mutable f: &os::File = nil
-    (f, err) = root.open_file("test.txt", syscall::O_RDWR | syscall::O_CREAT | INVALID_FILE_FLAG, 0o666)
+    let (mutable f, _re_10_1) = root.open_file("test.txt", syscall::O_RDWR | syscall::O_CREAT | INVALID_FILE_FLAG, 0o666)
+    err = _re_10_1
     if not errors::is(err, os::err_invalid) {
         t.fatalf("expected os.ErrInvalid, got %v", err)
     }

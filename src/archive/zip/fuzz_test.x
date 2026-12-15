@@ -35,14 +35,14 @@ export function fuzz_reader(mutable f: &testing::F) {
             header: &FileHeader,
             content: [byte],
         }
-        let mutable files: [File] = []
+        let mutable files = ([File])::with_length(0)
         for f in r.file {
             let (fr, mutable err) = f.open()
             if err != nil {
                 continue
             }
-            let mutable content: [byte] = nil
-            (content, err) = io::read_all(fr)
+            let (content, _re_0_1) = io::read_all(fr)
+            err = _re_0_1
             if err != nil {
                 continue
             }

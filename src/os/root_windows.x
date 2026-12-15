@@ -48,22 +48,22 @@ function root_clean_path(mutable s: string, prefix: [string], suffix: [string]) 
         buf = buf.extend(p as [byte])
     }
     s = buf as string
-    let mutable err: Error = nil
-    (s, err) = syscall::full_path(s)
+    let (_re_0_0, err) = syscall::full_path(s)
+    s = _re_0_0
     if err != nil {
         return ("", err)
     }
-    let mutable ok: boolean = false
-    (s, ok) = stringslite::cut_prefix(s, FIXED_PREFIX)
+    let (_re_1_0, ok) = stringslite::cut_prefix(s, FIXED_PREFIX)
+    s = _re_1_0
     if not ok {
-        return ("", err_path_escapes)
+        return ("", err_path_escapes_inner)
     }
     s = stringslite::trim_prefix(s, "\\")
     if s == "" {
         s = "."
     }
     if not filepathlite::is_local(s) {
-        return ("", err_path_escapes)
+        return ("", err_path_escapes_inner)
     }
     return (s, nil)
 }
@@ -184,8 +184,8 @@ function root_stat(r: &Root, name: string, lstat: boolean) -> (FileInfo, Error) 
             return (nil, err)
         }
         defer syscall::close_handle(fd)
-        let mutable fi: FileInfo = nil
-        (fi, err) = stat_handle(name, fd)
+        let (fi, _re_2_1) = stat_handle(name, fd)
+        err = _re_2_1
         if err != nil {
             return (nil, err)
         }
@@ -353,8 +353,8 @@ function lstatat(parent: syscall::Handle, name: string) -> (FileInfo, Error) {
         return (nil, err)
     }
     defer syscall::close_handle(fd)
-    let mutable fi: FileInfo = nil
-    (fi, err) = stat_handle(name, fd)
+    let (fi, _re_3_1) = stat_handle(name, fd)
+    err = _re_3_1
     if err != nil {
         return (nil, err)
     }

@@ -12,7 +12,7 @@ import strings
 import testing
 
 export function benchmark_binary_search_floats(mutable b: &testing::B) {
-    for size in [16, 32, 64, 128, 512, 1024] {
+    for size in (([integer]) { 16, 32, 64, 128, 512, 1024 }) {
         b.run(fmt::sprintf("Size%d", size), function(mutable b: &testing::B) {
             let mutable floats = ([float])::with_length(size)
             for i in 0..<floats.length() {
@@ -41,7 +41,7 @@ struct MyStruct {
 }
 
 export function benchmark_binary_search_func_struct(mutable b: &testing::B) {
-    for size in [16, 32, 64, 128, 512, 1024] {
+    for size in (([integer]) { 16, 32, 64, 128, 512, 1024 }) {
         b.run(fmt::sprintf("Size%d", size), function(mutable b: &testing::B) {
             let mutable structs = ([&MyStruct])::with_length(size)
             for i in 0..<structs.length() {
@@ -65,7 +65,7 @@ export function benchmark_binary_search_func_struct(mutable b: &testing::B) {
 }
 
 export function benchmark_sort_func_struct(mutable b: &testing::B) {
-    for size in [16, 32, 64, 128, 512, 1024] {
+    for size in (([integer]) { 16, 32, 64, 128, 512, 1024 }) {
         b.run(fmt::sprintf("Size%d", size), function(mutable b: &testing::B) {
             let mutable structs = ([&MyStruct])::with_length(size)
             for i in 0..<structs.length() {

@@ -9,7 +9,6 @@ module simd_test
 import simd
 import slices
 import testing
-import unsafe as _
 
 interface Signed = integer | int8 | int16 | int32 | int64
 
@@ -21,7 +20,6 @@ interface FloatValue = float32 | float
 
 interface Number = integer | int8 | int16 | int32 | int64 | uint | uint8 | uint16 | uint32 | uint64 | uintptr | float32 | float
 
-//x:linkname test_int8s simd.TestInt8s
 export function test_int8s(mutable t: &testing::T) {
     let in1: [int8] = [
         1, -2, 3, -4, 5, -6, 7, -8, 9, -10, 11, -12, 13, -14, 15, -16, 17, -18, 19, -20, 21, -22,
@@ -92,7 +90,6 @@ export function test_int8s(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_int16s simd.TestInt16s
 export function test_int16s(mutable t: &testing::T) {
     let mutable in1 = ([int16])::with_length(32)
     let mutable in2 = ([int16])::with_length(32)
@@ -146,7 +143,6 @@ export function test_int16s(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_int32s simd.TestInt32s
 export function test_int32s(mutable t: &testing::T) {
     let mutable in1 = ([int32])::with_length(16)
     let mutable in2 = ([int32])::with_length(16)
@@ -200,7 +196,6 @@ export function test_int32s(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_int64s simd.TestInt64s
 export function test_int64s(mutable t: &testing::T) {
     let mutable in1 = ([int64])::with_length(8)
     let mutable in2 = ([int64])::with_length(8)
@@ -254,7 +249,6 @@ export function test_int64s(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_uint8s simd.TestUint8s
 export function test_uint8s(mutable t: &testing::T) {
     let mutable in1 = ([uint8])::with_length(64)
     let mutable in2 = ([uint8])::with_length(64)
@@ -279,7 +273,6 @@ export function test_uint8s(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_float32s simd.TestFloat32s
 export function test_float32s(mutable t: &testing::T) {
     let mutable in1 = ([float32])::with_length(16)
     let mutable in2 = ([float32])::with_length(16)
@@ -308,7 +301,6 @@ export function test_float32s(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_float64s simd.TestFloat64s
 export function test_float64s(mutable t: &testing::T) {
     let mutable in1 = ([float])::with_length(8)
     let mutable in2 = ([float])::with_length(8)
@@ -337,7 +329,6 @@ export function test_float64s(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_uint16s simd.TestUint16s
 export function test_uint16s(mutable t: &testing::T) {
     let mutable in1 = ([uint16])::with_length(32)
     for i in 0..<in1.length() {
@@ -373,7 +364,6 @@ export function test_uint16s(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_uint32s simd.TestUint32s
 export function test_uint32s(mutable t: &testing::T) {
     let mutable in1 = ([uint32])::with_length(16)
     for i in 0..<in1.length() {
@@ -409,7 +399,6 @@ export function test_uint32s(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_uint64s simd.TestUint64s
 export function test_uint64s(mutable t: &testing::T) {
     let mutable in1 = ([uint64])::with_length(8)
     for i in 0..<in1.length() {
@@ -461,7 +450,6 @@ function test_broadcast_inner<E: Number, V: HasStoreLen<E>>(mutable t: &testing:
     }
 }
 
-//x:linkname test_broadcast simd.TestBroadcast
 export function test_broadcast(t: &testing::T) {
     test_broadcast_inner(t, (-2) as int8, simd::broadcast_int8s)
     test_broadcast_inner(t, (-2) as int16, simd::broadcast_int16s)
@@ -475,12 +463,11 @@ export function test_broadcast(t: &testing::T) {
     test_broadcast_inner(t, 112233445599887766 as float, simd::broadcast_float64s)
 }
 
-//x:linkname test_mask_to_int simd.TestMaskToInt
 export function test_mask_to_int(mutable t: &testing::T) {
     let top_bits = simd::broadcast_uint8s(0x80)
     let got = ([int8])::with_length(top_bits.len())
     top_bits.equal(top_bits).to_int8s().store(got)
-    let want = slices::repeat([-1], top_bits.len())
+    let want = slices::repeat(([int8]) { -1 }, top_bits.len())
     if not slices::equal(want, got) {
         t.errorf("Wanted %v, got %v", want, got)
     }
@@ -491,17 +478,13 @@ function four() -> uint64 {
     return 4
 }
 
-//x:linkname test_shift_all_left simd.TestShiftAllLeft
 export function test_shift_all_left(mutable t: &testing::T) {
     let in: [int16] = [
         1, 2, 4, 8, 16, 32, 64, 128, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
         0, 0, 0
     ]
     let v = simd::load_int16s(in)
-    let want = [
-        1 << 4, 2 << 4, 4 << 4, 8 << 4, 16 << 4, 32 << 4, 64 << 4, 128 << 4, 0, 0, 0, 0, 0, 0, 0,
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-    ][..<v.len()]
+    let want = ([int16]) { 1 << 4, 2 << 4, 4 << 4, 8 << 4, 16 << 4, 32 << 4, 64 << 4, 128 << 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }[..<v.len()]
     {
         let res = v.shift_all_left(4)
         let got = ([int16])::with_length(res.len())

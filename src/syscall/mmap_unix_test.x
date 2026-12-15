@@ -8,9 +8,7 @@ module syscall_test
 
 import syscall
 import testing
-import unsafe as _
 
-//x:linkname test_mmap syscall.TestMmap
 export function test_mmap(mutable t: &testing::T) {
     let (b, err) = syscall::mmap(-1, 0, syscall::getpagesize(), syscall::PROT_NONE, syscall::MAP_ANON | syscall::MAP_PRIVATE)
     if err != nil {

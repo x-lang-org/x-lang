@@ -120,7 +120,7 @@ let tests: [ZipTest] = [ZipTest { name: "test.zip", comment: "This is a zipfile 
     mode: 0o666,
 }, ZipTestFile {
     name: "dir/empty/",
-    content: [],
+    content: ([byte])::with_length(0),
     modified: time::date(2011, 12, 8, 10, 8, 6, 0, time::utc),
     mode: fs::MODE_DIR | 0o777,
 }, ZipTestFile {
@@ -140,7 +140,7 @@ let tests: [ZipTest] = [ZipTest { name: "test.zip", comment: "This is a zipfile 
     mode: 0o666,
 }, ZipTestFile {
     name: "dir/empty/",
-    content: [],
+    content: ([byte])::with_length(0),
     modified: time::date(2011, 12, 8, 10, 8, 6, 0, time_zone(0)),
     mode: fs::MODE_DIR | 0o777,
 }, ZipTestFile {
@@ -218,90 +218,100 @@ let tests: [ZipTest] = [ZipTest { name: "test.zip", comment: "This is a zipfile 
     mode: 0o666,
 }] }, ZipTest { name: "utf8-7zip.zip", file: [ZipTestFile {
     name: "世界",
-    content: [],
+    content: ([byte])::with_length(0),
     mode: 0o666,
     modified: time::date(2017, 11, 6, 13, 9, 27, 867862500, time_zone(-8 * time::HOUR)),
 }] }, ZipTest { name: "utf8-infozip.zip", file: [ZipTestFile {
     name: "世界",
-    content: [],
+    content: ([byte])::with_length(0),
     mode: 0o644,
     non_utf8: true,
     modified: time::date(2017, 11, 6, 13, 9, 27, 0, time_zone(-8 * time::HOUR)),
 }] }, ZipTest { name: "utf8-osx.zip", file: [ZipTestFile {
     name: "世界",
-    content: [],
+    content: ([byte])::with_length(0),
     mode: 0o644,
     non_utf8: true,
     modified: time::date(2017, 11, 6, 13, 9, 27, 0, time_zone(-8 * time::HOUR)),
 }] }, ZipTest { name: "utf8-winrar.zip", file: [ZipTestFile {
     name: "世界",
-    content: [],
+    content: ([byte])::with_length(0),
     mode: 0o666,
     modified: time::date(2017, 11, 6, 13, 9, 27, 867862500, time_zone(-8 * time::HOUR)),
 }] }, ZipTest { name: "utf8-winzip.zip", file: [ZipTestFile {
     name: "世界",
-    content: [],
+    content: ([byte])::with_length(0),
     mode: 0o666,
     modified: time::date(2017, 11, 6, 13, 9, 27, 867000000, time_zone(-8 * time::HOUR)),
 }] }, ZipTest { name: "time-7zip.zip", file: [ZipTestFile {
     name: "test.txt",
-    content: [],
+    content: ([byte])::with_length(0),
     size: (1 << 32) - 1,
     modified: time::date(2017, 10, 31, 21, 11, 57, 244817900, time_zone(-7 * time::HOUR)),
     mode: 0o666,
 }] }, ZipTest { name: "time-infozip.zip", file: [ZipTestFile {
     name: "test.txt",
-    content: [],
+    content: ([byte])::with_length(0),
     size: (1 << 32) - 1,
     modified: time::date(2017, 10, 31, 21, 11, 57, 0, time_zone(-7 * time::HOUR)),
     mode: 0o644,
 }] }, ZipTest { name: "time-osx.zip", file: [ZipTestFile {
     name: "test.txt",
-    content: [],
+    content: ([byte])::with_length(0),
     size: (1 << 32) - 1,
     modified: time::date(2017, 10, 31, 21, 11, 57, 0, time_zone(-7 * time::HOUR)),
     mode: 0o644,
 }] }, ZipTest { name: "time-win7.zip", file: [ZipTestFile {
     name: "test.txt",
-    content: [],
+    content: ([byte])::with_length(0),
     size: (1 << 32) - 1,
     modified: time::date(2017, 10, 31, 21, 11, 58, 0, time::utc),
     mode: 0o666,
 }] }, ZipTest { name: "time-winrar.zip", file: [ZipTestFile {
     name: "test.txt",
-    content: [],
+    content: ([byte])::with_length(0),
     size: (1 << 32) - 1,
     modified: time::date(2017, 10, 31, 21, 11, 57, 244817900, time_zone(-7 * time::HOUR)),
     mode: 0o666,
 }] }, ZipTest { name: "time-winzip.zip", file: [ZipTestFile {
     name: "test.txt",
-    content: [],
+    content: ([byte])::with_length(0),
     size: (1 << 32) - 1,
     modified: time::date(2017, 10, 31, 21, 11, 57, 244000000, time_zone(-7 * time::HOUR)),
     mode: 0o666,
 }] }, ZipTest { name: "time-go.zip", file: [ZipTestFile {
     name: "test.txt",
-    content: [],
+    content: ([byte])::with_length(0),
     size: (1 << 32) - 1,
     modified: time::date(2017, 10, 31, 21, 11, 57, 0, time_zone(-7 * time::HOUR)),
     mode: 0o666,
 }] }, ZipTest { name: "time-22738.zip", file: [ZipTestFile {
     name: "file",
-    content: [],
+    content: ([byte])::with_length(0),
     mode: 0o666,
     modified: time::date(1999, 12, 31, 19, 0, 0, 0, time_zone(-5 * time::HOUR)),
     mod_time: time::date(1999, 12, 31, 19, 0, 0, 0, time::utc),
 }] }, ZipTest { name: "dupdir.zip", file: [ZipTestFile {
     name: "a/",
-    content: [],
+    content: ([byte])::with_length(0),
     mode: fs::MODE_DIR | 0o666,
     modified: time::date(2021, 12, 29, 0, 0, 0, 0, time_zone(0)),
-}, ZipTestFile { name: "a/b", content: [], mode: 0o666, modified: time::date(2021, 12, 29, 0, 0, 0, 0, time_zone(0)) }, ZipTestFile {
+}, ZipTestFile {
+    name: "a/b",
+    content: ([byte])::with_length(0),
+    mode: 0o666,
+    modified: time::date(2021, 12, 29, 0, 0, 0, 0, time_zone(0)),
+}, ZipTestFile {
     name: "a/b/",
-    content: [],
+    content: ([byte])::with_length(0),
     mode: fs::MODE_DIR | 0o666,
     modified: time::date(2021, 12, 29, 0, 0, 0, 0, time_zone(0)),
-}, ZipTestFile { name: "a/b/c", content: [], mode: 0o666, modified: time::date(2021, 12, 29, 0, 0, 0, 0, time_zone(0)) }] }, ZipTest { name: "comment-truncated.zip", error: err_format }]
+}, ZipTestFile {
+    name: "a/b/c",
+    content: ([byte])::with_length(0),
+    mode: 0o666,
+    modified: time::date(2021, 12, 29, 0, 0, 0, 0, time_zone(0)),
+}] }, ZipTest { name: "comment-truncated.zip", error: err_format }]
 
 export function test_reader(mutable t: &testing::T) {
     for zt in tests {
@@ -421,14 +431,14 @@ function read_test_file(mutable t: &testing::T, zt: ZipTest, ft: ZipTestFile, mu
         t.errorf("%v: OpenRaw error=%v", f.file_header.name, err)
         return
     }
-    let mutable start: int64 = 0
-    (start, err) = f.data_offset()
+    let (start, _re_0_1) = f.data_offset()
+    err = _re_0_1
     if err != nil {
         t.errorf("%v: DataOffset error=%v", f.file_header.name, err)
         return
     }
-    let mutable got: [byte] = nil
-    (got, err) = io::read_all(rw)
+    let (got, _re_1_1) = io::read_all(rw)
+    err = _re_1_1
     if err != nil {
         t.errorf("%v: OpenRaw ReadAll error=%v", f.file_header.name, err)
         return
@@ -441,8 +451,8 @@ function read_test_file(mutable t: &testing::T, zt: ZipTest, ft: ZipTestFile, mu
         t.errorf("%v: OpenRaw returned unexpected bytes", f.file_header.name)
         return
     }
-    let mutable r: io::ReadCloser = nil
-    (r, err) = f.open()
+    let (r, _re_2_1) = f.open()
+    err = _re_2_1
     if err != nil {
         t.errorf("%v", err)
         return
@@ -641,8 +651,8 @@ function return_big_zip_bytes() -> (io::ReaderAt, int64) {
             if err != nil {
                 panic(err)
             }
-            let mutable f: io::ReadCloser = nil
-            (f, err) = r.file[0].open()
+            let (f, _re_3_1) = r.file[0].open()
+            err = _re_3_1
             if err != nil {
                 panic(err)
             }
@@ -721,8 +731,8 @@ export function test_issue11146(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable r: io::ReadCloser = nil
-    (r, err) = z.file[0].open()
+    let (r, _re_4_1) = z.file[0].open()
+    err = _re_4_1
     if err != nil {
         t.fatal(err)
     }
@@ -758,7 +768,7 @@ export function test_issue12449(mutable t: &testing::T) {
 }
 
 export function test_fs(mutable t: &testing::T) {
-    for test in [struct { file: string, want: [string] } { file: "testdata/unix.zip", want: ["hello", "dir/bar", "readonly"] }, struct { file: string, want: [string] } { file: "testdata/subdir.zip", want: ["a/b/c"] }] {
+    for test in (([struct { file: string, want: [string] }]) { struct { file: string, want: [string] } { file: "testdata/unix.zip", want: ["hello", "dir/bar", "readonly"] }, struct { file: string, want: [string] } { file: "testdata/subdir.zip", want: ["a/b/c"] } }) {
         t.run(test.file, function(mutable t: &testing::T) {
             t.parallel()
             let (mutable z, err) = open_reader(test.file)
@@ -777,7 +787,7 @@ export function test_fs(mutable t: &testing::T) {
 }
 
 export function test_fs_walk(mutable t: &testing::T) {
-    for test in [struct { file: string, want: [string], want_err: boolean } { file: "testdata/unix.zip", want: [".", "dir", "dir/bar", "dir/empty", "hello", "readonly"] }, struct { file: string, want: [string], want_err: boolean } { file: "testdata/subdir.zip", want: [".", "a", "a/b", "a/b/c"] }, struct { file: string, want: [string], want_err: boolean } { file: "testdata/dupdir.zip", want_err: true }] {
+    for test in (([struct { file: string, want: [string], want_err: boolean }]) { struct { file: string, want: [string], want_err: boolean } { file: "testdata/unix.zip", want: [".", "dir", "dir/bar", "dir/empty", "hello", "readonly"] }, struct { file: string, want: [string], want_err: boolean } { file: "testdata/subdir.zip", want: [".", "a", "a/b", "a/b/c"] }, struct { file: string, want: [string], want_err: boolean } { file: "testdata/dupdir.zip", want_err: true } }) {
         t.run(test.file, function(mutable t: &testing::T) {
             t.parallel()
             let (z, mutable err) = open_reader(test.file)
@@ -830,8 +840,8 @@ export function test_fs_walk_bad_file(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("close zip writer: %v", err)
     }
-    let mutable zr: &Reader = nil
-    (zr, err) = new_reader(bytes::new_reader(buf.bytes()), buf.len() as int64)
+    let (zr, _re_5_1) = new_reader(bytes::new_reader(buf.bytes()), buf.len() as int64)
+    err = _re_5_1
     if err != nil {
         t.fatalf("create zip reader: %v", err)
     }
@@ -858,7 +868,7 @@ export function test_fs_mod_time(mutable t: &testing::T) {
         t.fatal(err)
     }
     defer z.close()
-    for test in [struct { name: string, want: time::Time } { name: "a", want: time::date(2021, 4, 19, 12, 29, 56, 0, time_zone(-7 * time::HOUR)).utc() }, struct { name: string, want: time::Time } { name: "a/b/c", want: time::date(2021, 4, 19, 12, 29, 59, 0, time_zone(-7 * time::HOUR)).utc() }] {
+    for test in (([struct { name: string, want: time::Time }]) { struct { name: string, want: time::Time } { name: "a", want: time::date(2021, 4, 19, 12, 29, 56, 0, time_zone(-7 * time::HOUR)).utc() }, struct { name: string, want: time::Time } { name: "a/b/c", want: time::date(2021, 4, 19, 12, 29, 59, 0, time_zone(-7 * time::HOUR)).utc() } }) {
         let (fi, err) = fs::stat(z, test.name)
         if err != nil {
             t.errorf("%s: %v", test.name, err)
@@ -932,8 +942,8 @@ export function test_open_reader_insecure_path(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("Unable to write out the bugos zip entry")
     }
-    let mutable r: &ReadCloser = nil
-    (r, err) = open_reader(name)
+    let (mutable r, _re_6_1) = open_reader(name)
+    err = _re_6_1
     if r != nil {
         defer r.close()
     }
@@ -997,8 +1007,8 @@ export function test_cve202133196(mutable t: &testing::T) {
             t.fatalf("Writer.Close failed: %s", err)
         }
     }
-    let mutable r: &Reader = nil
-    (r, err) = new_reader(bytes::new_reader(b.bytes()), b.len() as int64)
+    let (r, _re_7_1) = new_reader(bytes::new_reader(b.bytes()), b.len() as int64)
+    err = _re_7_1
     if err != nil {
         t.fatalf("NewReader failed: %s", err)
     }
@@ -1094,8 +1104,8 @@ export function test_cve202141772(mutable t: &testing::T) {
             t.errorf("Error opening %q with fs.FS API: %v", "test.txt", err)
         }
     }
-    let mutable dir_entries: [fs::DirEntry] = nil
-    (dir_entries, err) = fs::read_dir(r, ".")
+    let (dir_entries, _re_8_1) = fs::read_dir(r, ".")
+    err = _re_8_1
     if err != nil {
         t.fatalf("Error reading the root directory: %v", err)
     }
@@ -1107,8 +1117,8 @@ export function test_cve202141772(mutable t: &testing::T) {
         }
         t.fail_now()
     }
-    let mutable info: fs::FileInfo = nil
-    (info, err) = dir_entries[0].info()
+    let (info, _re_9_1) = dir_entries[0].info()
+    err = _re_9_1
     if err != nil {
         t.fatalf("Error reading info entry: %v", err)
     }
@@ -1145,7 +1155,7 @@ export function test_under_size(mutable t: &testing::T) {
 }
 
 export function test_issue54801(mutable t: &testing::T) {
-    for input in ["testdata/readme.zip", "testdata/dd.zip"] {
+    for input in (([string]) { "testdata/readme.zip", "testdata/dd.zip" }) {
         let (mutable z, err) = open_reader(input)
         if err != nil {
             t.fatal(err)
@@ -1171,7 +1181,7 @@ export function test_issue54801(mutable t: &testing::T) {
 
 export function test_insecure_paths(mutable t: &testing::T) {
     t.setenv("GODEBUG", "zipinsecurepath=0")
-    for path in ["../foo", "/foo", "a/b/../../../c", "a\\b"] {
+    for path in (([string]) { "../foo", "/foo", "a/b/../../../c", "a\\b" }) {
         let mutable buf = bytes::Buffer {}
         let mutable zw = new_writer(&buf)
         let (_, mutable err) = zw.create(path)
@@ -1180,8 +1190,8 @@ export function test_insecure_paths(mutable t: &testing::T) {
             continue
         }
         zw.close()
-        let mutable zr: &Reader = nil
-        (zr, err) = new_reader(bytes::new_reader(buf.bytes()), buf.len() as int64)
+        let (zr, _re_10_1) = new_reader(bytes::new_reader(buf.bytes()), buf.len() as int64)
+        err = _re_10_1
         if err != err_insecure_path {
             t.errorf("NewReader for archive with file %q: got err %v, want ErrInsecurePath", path, err)
             continue
@@ -1190,7 +1200,7 @@ export function test_insecure_paths(mutable t: &testing::T) {
         for f in zr.file {
             got_paths = got_paths.appending(f.file_header.name)
         }
-        if not slices::equal(got_paths, [path]) {
+        if not slices::equal(got_paths, ([string]) { path }) {
             t.errorf("NewReader for archive with file %q: got files %q", path, got_paths)
             continue
         }
@@ -1207,8 +1217,8 @@ export function test_disable_insecure_path_check(mutable t: &testing::T) {
         t.fatalf("zw.Create(%q) = %v", NAME, err)
     }
     zw.close()
-    let mutable zr: &Reader = nil
-    (zr, err) = new_reader(bytes::new_reader(buf.bytes()), buf.len() as int64)
+    let (zr, _re_11_1) = new_reader(bytes::new_reader(buf.bytes()), buf.len() as int64)
+    err = _re_11_1
     if err != nil {
         t.fatalf("NewReader with zipinsecurepath=1: got err %v, want nil", err)
     }

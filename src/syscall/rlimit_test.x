@@ -9,9 +9,7 @@ module syscall_test
 import os
 import runtime
 import testing
-import unsafe as _
 
-//x:linkname test_open_file_limit syscall.TestOpenFileLimit
 export function test_open_file_limit(mutable t: &testing::T) {
     let mutable file_count = 1200
     if runtime::GOOS == "openbsd" {

@@ -45,7 +45,7 @@ function run(pass: &analysis::Pass) -> (any, Error) {
     return (nil, nil)
 }
 
-function check_cgo(mutable fset: &token::FileSet, f: &ast::File, info: &types::Info, reportf: (token::Pos, string, [any]) -> unit) {
+function check_cgo(mutable fset: &token::FileSet, f: &ast::File, info: &types::Info, reportf: (token::Pos, string, [any]...) -> unit) {
     ast::inspect(f, function(n: ast::Node) -> boolean {
         let (call, ok) = try_as<&ast::CallExpr>(n)
         if not ok {
@@ -157,7 +157,7 @@ function check_cgo(mutable fset: &token::FileSet, f: &ast::File, info: &types::I
 function type_check_cgo_source_files(mutable fset: &token::FileSet, mutable pkg: &types::Package, files: [&ast::File], info: &types::Info, sizes: types::Sizes) -> ([&ast::File], &types::Info, Error) {
     const THISPKG = "·this·"
     let mutable cgo_files: [&ast::File] = nil
-    let mutable import_map = { THISPKG: pkg }
+    let mutable import_map: {string: &types::Package} = { THISPKG: pkg }
     for raw in files {
         let filename = fset.position(raw.pos()).filename
         let (mutable f, err) = parser::parse_file(fset, filename, nil, parser::SKIP_OBJECT_RESOLUTION)
@@ -256,13 +256,13 @@ function cgo_base_type(info: &types::Info, arg: ast::Expr) -> types::Type {
             if t == nil {
                 break
             }
-            let mutable ptr: &types::Pointer = nil
-            (ptr, ok) = try_as<&types::Pointer>(t.underlying())
+            let (mutable ptr, _re_0_1) = try_as<&types::Pointer>(t.underlying())
+            ok = _re_0_1
             if not ok {
                 break
             }
-            let mutable elem: &types::Basic = nil
-            (elem, ok) = try_as<&types::Basic>(ptr.elem().underlying())
+            let (mutable elem, _re_1_1) = try_as<&types::Basic>(ptr.elem().underlying())
+            ok = _re_1_1
             if not ok or elem.kind() != types::UNSAFE_POINTER {
                 break
             }
@@ -273,8 +273,8 @@ function cgo_base_type(info: &types::Info, arg: ast::Expr) -> types::Type {
             if not is_unsafe_pointer(info, call.fun) {
                 break
             }
-            let mutable u: &ast::UnaryExpr = nil
-            (u, ok) = try_as<&ast::UnaryExpr>(call.args[0])
+            let (u, _re_2_1) = try_as<&ast::UnaryExpr>(call.args[0])
+            ok = _re_2_1
             if not ok or u.op != token::AND {
                 break
             }

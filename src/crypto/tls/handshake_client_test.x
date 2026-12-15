@@ -153,8 +153,8 @@ function (test: &ClientTest).conn_from_command() -> (&RecordingConn, &exec::Cmd,
     }
     let cert_path = temp_file(cert.certificate[0] as string)
     defer os::remove(cert_path)
-    let mutable der_bytes: [byte] = nil
-    (der_bytes, err) = x509::marshal_pkcs8_private_key(cert.private_key)
+    let (der_bytes, _re_0_1) = x509::marshal_pkcs8_private_key(cert.private_key)
+    err = _re_0_1
     if err != nil {
         panic(err)
     }
@@ -234,8 +234,8 @@ function (test: &ClientTest).data_path() -> string {
 
 function (mutable test: &ClientTest).load_data() -> ([[byte]], Error) {
     let mutable err: Error = nil
-    let mutable in: &os::File = nil
-    (in, err) = os::open(test.data_path())
+    let (mutable in, _re_1_1) = os::open(test.data_path())
+    err = _re_1_1
     if err != nil {
         return (nil, err)
     }
@@ -283,8 +283,9 @@ function (mutable test: &ClientTest).run(mutable t: &testing::T, write: boolean)
         }
     }
     {
-        let mutable i = 1
-        while i <= test.num_renegotiations {
+        let mutable i_iter_2 = 1
+        while i_iter_2 <= test.num_renegotiations {
+            let mutable i = i_iter_2
             if i == 1 and write {
                 stdout.handshake_complete.receive()
             }
@@ -323,7 +324,7 @@ function (mutable test: &ClientTest).run(mutable t: &testing::T, write: boolean)
                 stdin.send(OPENSSL_SEND_SENTINEL)
             }
             signal_chan.receive()
-            i += 1
+            i_iter_2 += 1
         }
     }
     if test.send_key_update {
@@ -428,7 +429,7 @@ function run_client_test_for_version(t: &testing::T, mutable template: &ClientTe
         test.config = template.config.clone()
     }
     test.name = version + "-" + test.name
-    test.args = [option].extend(test.args)
+    test.args = ([string]) { option }.extend(test.args)
     run_test_and_update_if_needed(t, version, test.run)
 }
 
@@ -964,8 +965,8 @@ export function (mutable c: &SerializingClientCache).get(session_key: string) ->
         c.t.error(err)
         return (nil, false)
     }
-    let mutable cs: &ClientSessionState = nil
-    (cs, err) = new_resumption_state(c.ticket, state)
+    let (cs, _re_3_1) = new_resumption_state(c.ticket, state)
+    err = _re_3_1
     if err != nil {
         c.t.error(err)
         return (nil, false)
@@ -983,8 +984,8 @@ export function (mutable c: &SerializingClientCache).put(session_key: string, mu
         c.t.error(err)
         return
     }
-    let mutable state_bytes: [byte] = nil
-    (state_bytes, err) = state.bytes()
+    let (state_bytes, _re_4_1) = state.bytes()
+    err = _re_4_1
     if err != nil {
         c.t.error(err)
         return
@@ -1115,14 +1116,14 @@ export function test_key_log_tls12(mutable t: &testing::T) {
         if not ok {
             t.fatalf("%s: keylog line is missing trailing newline: %q", side, logged_line)
         }
-        let mutable label: string = ""
-        (label, rest, ok) = strings::cut(rest, " ")
+        let (label, _re_5_1, _re_6_2) = strings::cut(rest, " ")
+        rest = _re_5_1
+        ok = _re_6_2
         if not ok or label != "CLIENT_RANDOM" {
             t.fatalf("%s: keylog line has incorrect label: %q", side, logged_line)
         }
-        let mutable client_random: string = ""
-        let mutable master_secret: string = ""
-        (client_random, master_secret, ok) = strings::cut(rest, " ")
+        let (client_random, master_secret, _re_7_2) = strings::cut(rest, " ")
+        ok = _re_7_2
         if not ok {
             t.fatalf("%s: keylog line is missing master secret: %q", side, logged_line)
         }
@@ -1910,7 +1911,7 @@ export function (mutable b: &BrokenConn).write(data: [byte]) -> (integer, Error)
 }
 
 export function test_failed_write(mutable t: &testing::T) {
-    for break_after in [0, 1] {
+    for break_after in (([integer]) { 0, 1 }) {
         let (c, s) = local_pipe(t)
         let done = Channel<boolean>::new()
         concurrently { function() {
@@ -2453,7 +2454,7 @@ export function test_client_handshake_context_cancellation(mutable t: &testing::
 export function test_tls13_only_client_hello_cipher_suite(mutable t: &testing::T) {
     let tls13_tests: [struct { name: string, ciphers: [uint16] }] = [
         struct { name: string, ciphers: [uint16] } { name: "nil", ciphers: nil },
-        struct { name: string, ciphers: [uint16] } { name: "empty", ciphers: [] },
+        struct { name: string, ciphers: [uint16] } { name: "empty", ciphers: ([uint16])::with_length(0) },
         struct { name: string, ciphers: [uint16] } { name: "some TLS 1.2 cipher", ciphers: [TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256] },
         struct { name: string, ciphers: [uint16] } { name: "some TLS 1.3 cipher", ciphers: [TLS_AES_128_GCM_SHA256] },
         struct { name: string, ciphers: [uint16] } { name: "some TLS 1.2 and 1.3 ciphers", ciphers: [TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384, TLS_AES_256_GCM_SHA384] }
@@ -2563,13 +2564,13 @@ export function test_tls13_ech_rejection_callbacks(mutable t: &testing::T) {
         not_before: test_config_server.time().add(-time::HOUR),
         not_after: test_config_server.time().add(time::HOUR),
     }
-    let mutable cert_der: [byte] = nil
-    (cert_der, err) = x509::create_certificate(rand::reader, tmpl, tmpl, k.public(), k)
+    let (cert_der, _re_8_1) = x509::create_certificate(rand::reader, tmpl, tmpl, k.public(), k)
+    err = _re_8_1
     if err != nil {
         t.fatal(err)
     }
-    let mutable cert: &x509::Certificate = nil
-    (cert, err) = x509::parse_certificate(cert_der)
+    let (cert, _re_9_1) = x509::parse_certificate(cert_der)
+    err = _re_9_1
     if err != nil {
         t.fatal(err)
     }
@@ -2582,7 +2583,7 @@ export function test_tls13_ech_rejection_callbacks(mutable t: &testing::T) {
     client_config.min_version = VERSION_TLS13
     (client_config.encrypted_client_hello_config_list, _) = hex::decode_string("0041fe0d003d0100200020204bed0a11fc0dde595a9b78d966b0011128eb83f65d3c91c1cc5ac786cd246f000400010001ff0e6578616d706c652e676f6c616e670000")
     client_config.server_name = "example.golang"
-    for tc in [struct { name: string, expected_err: string, verify_connection: (ConnectionState) -> Error, verify_peer_certificate: ([[byte]], [[&x509::Certificate]]) -> Error, encrypted_client_hello_rejection_verify: (ConnectionState) -> Error } { name: "no callbacks", expected_err: "tls: server rejected ECH" }, struct { name: string, expected_err: string, verify_connection: (ConnectionState) -> Error, verify_peer_certificate: ([[byte]], [[&x509::Certificate]]) -> Error, encrypted_client_hello_rejection_verify: (ConnectionState) -> Error } { name: "EncryptedClientHelloRejectionVerify, no err", encrypted_client_hello_rejection_verify: function(_: ConnectionState) -> Error {
+    for tc in (([struct { name: string, expected_err: string, verify_connection: (ConnectionState) -> Error, verify_peer_certificate: ([[byte]], [[&x509::Certificate]]) -> Error, encrypted_client_hello_rejection_verify: (ConnectionState) -> Error }]) { struct { name: string, expected_err: string, verify_connection: (ConnectionState) -> Error, verify_peer_certificate: ([[byte]], [[&x509::Certificate]]) -> Error, encrypted_client_hello_rejection_verify: (ConnectionState) -> Error } { name: "no callbacks", expected_err: "tls: server rejected ECH" }, struct { name: string, expected_err: string, verify_connection: (ConnectionState) -> Error, verify_peer_certificate: ([[byte]], [[&x509::Certificate]]) -> Error, encrypted_client_hello_rejection_verify: (ConnectionState) -> Error } { name: "EncryptedClientHelloRejectionVerify, no err", encrypted_client_hello_rejection_verify: function(_: ConnectionState) -> Error {
         return nil
     }, expected_err: "tls: server rejected ECH" }, struct { name: string, expected_err: string, verify_connection: (ConnectionState) -> Error, verify_peer_certificate: ([[byte]], [[&x509::Certificate]]) -> Error, encrypted_client_hello_rejection_verify: (ConnectionState) -> Error } { name: "EncryptedClientHelloRejectionVerify, err", encrypted_client_hello_rejection_verify: function(_: ConnectionState) -> Error {
         return errors::new("callback err")
@@ -2590,7 +2591,7 @@ export function test_tls13_ech_rejection_callbacks(mutable t: &testing::T) {
         return errors::new("callback err")
     }, expected_err: "tls: server rejected ECH" }, struct { name: string, expected_err: string, verify_connection: (ConnectionState) -> Error, verify_peer_certificate: ([[byte]], [[&x509::Certificate]]) -> Error, encrypted_client_hello_rejection_verify: (ConnectionState) -> Error } { name: "VerifyPeerCertificate, err", verify_peer_certificate: function(_: [[byte]], _: [[&x509::Certificate]]) -> Error {
         return errors::new("callback err")
-    }, expected_err: "tls: server rejected ECH" }] {
+    }, expected_err: "tls: server rejected ECH" } }) {
         t.run(tc.name, function(mutable t: &testing::T) {
             let (c, s) = local_pipe(t)
             let done = Channel<Error>::new()

@@ -140,7 +140,7 @@ function css_escaper(args: [any]...) -> string {
             (r, w) = utf8::decode_rune_in_string(s[i..])
             let mutable repl: string = ""
             when {
-                r as integer < css_replacement_table.length() and css_replacement_table[r] != "" => {
+                (r as integer) < css_replacement_table.length() and css_replacement_table[r] != "" => {
                     repl = css_replacement_table[r]
                 }
                 _ => {

@@ -105,8 +105,8 @@ function quot_to_float32(stk: &Stack, a: Nat, b: Nat) -> (float32, boolean) {
         }
     }
     let mutable q: Nat = nil
-    let mutable r: Nat = nil
-    (q, r) = q.div(stk, a2, a2, b2)
+    let (_re_0_0, r) = q.div(stk, a2, a2, b2)
+    q = _re_0_0
     let mutable mantissa = low32(q)
     let mutable have_rem = r.length() > 0
     if mantissa >> MSIZE2 == 1 {
@@ -188,8 +188,8 @@ function quot_to_float64(stk: &Stack, a: Nat, b: Nat) -> (float, boolean) {
         }
     }
     let mutable q: Nat = nil
-    let mutable r: Nat = nil
-    (q, r) = q.div(stk, a2, a2, b2)
+    let (_re_1_0, r) = q.div(stk, a2, a2, b2)
+    q = _re_1_0
     let mutable mantissa = low64(q)
     let mutable have_rem = r.length() > 0
     if mantissa >> MSIZE2 == 1 {
@@ -389,7 +389,7 @@ export function (mutable x: &Rat).num() -> &Int {
 // may change if a new value is assigned to x, and vice versa.
 export function (mutable x: &Rat).denom() -> &Int {
     if x.b.abs_field.length() == 0 {
-        return &Int { abs_field: [1] }
+        return &Int { abs_field: Nat { 1 } }
     }
     return &x.b
 }
@@ -440,7 +440,7 @@ function mul_denom(stk: &Stack, z: Nat, x: Nat, y: Nat) -> Nat {
             return z.set(x)
         }
     }
-    return z.mul(stk, x, y)
+    return z.mul_inner(stk, x, y)
 }
 
 // Int.scale_denom sets z to the product x*f.
@@ -450,7 +450,7 @@ function (mutable z: &Int).scale_denom(stk: &Stack, x: &Int, f: Nat) {
         z.set(x)
         return
     }
-    z.abs_field = z.abs_field.mul(stk, x.abs_field, f)
+    z.abs_field = z.abs_field.mul_inner(stk, x.abs_field, f)
     z.neg_field = x.neg_field
 }
 

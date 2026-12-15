@@ -36,7 +36,6 @@ import net.http.internal.http2 as .
 import net.http.internal.testcert
 import "golang.org/x/net/http2/hpack"
 
-//x:linkname stderr_verbose net/http/internal/http2.stderrVerbose
 let stderr_verbose = flag::bool_val("stderr_verbose", false, "Mirror verbosity to stderr, unbuffered")
 
 function stderrv() -> io::Writer {
@@ -212,7 +211,6 @@ export function (w: Twriter).write(p: [byte]) -> (integer, Error) {
     return (p.length(), nil)
 }
 
-//x:linkname new_test_server net/http/internal/http2.newTestServer
 function new_test_server(t: testing::TB, mutable handler: http::HandlerFunc, opts: [any]...) -> &httptest::Server {
     t.helper()
     if handler == nil {
@@ -266,15 +264,12 @@ function new_test_server(t: testing::TB, mutable handler: http::HandlerFunc, opt
 
 type ServerTesterOpt = string
 
-//x:linkname opt_framer_reuse_frames net/http/internal/http2.optFramerReuseFrames
 let opt_framer_reuse_frames = "frame_reuse_frames" as ServerTesterOpt
 
-//x:linkname opt_quiet net/http/internal/http2.optQuiet
 let opt_quiet = function(mutable server: &http::Server) {
     server.error_log = log::new(io::discard, "", 0)
 }
 
-//x:linkname new_server_tester net/http/internal/http2.newServerTester
 function new_server_tester(mutable t: &testing::T, mutable handler: http::HandlerFunc, opts: [any]...) -> &ServerTester {
     t.helper()
     let mutable h1server = &http::Server {}
@@ -333,7 +328,7 @@ function new_server_tester(mutable t: &testing::T, mutable handler: http::Handle
     h1server.handler = handler
     t.cleanup(function() {
         st.close()
-        time::sleep(go_away_timeout)
+        time::sleep(GO_AWAY_TIMEOUT)
     })
     let connc = Channel<&ServerConn>::new()
     h1server.conn_context = function(mutable ctx: context::Context, conn: net::Conn) -> context::Context {
@@ -372,7 +367,7 @@ function new_server_tester(mutable t: &testing::T, mutable handler: http::Handle
     }
     st.sc = connc.receive()
     st.test_conn_framer.fr = new_framer(st.cc, st.cc)
-    st.test_conn_framer = TestConnFramer { t: t, fr: new_framer(cli, cli), dec: hpack::new_decoder(initial_header_table_size, nil) }
+    st.test_conn_framer = TestConnFramer { t: t, fr: new_framer(cli, cli), dec: hpack::new_decoder(INITIAL_HEADER_TABLE_SIZE, nil) }
     synctest::wait()
     return st
 }
@@ -494,11 +489,11 @@ function (mutable st: &ServerTester).next_handler_call() -> &ServerHandlerCall {
     return call
 }
 
-function (st: &ServerTester).stream_exists(id: uint32) -> boolean {
+function (mutable st: &ServerTester).stream_exists(id: uint32) -> boolean {
     return st.sc.test_stream_exists(id)
 }
 
-function (st: &ServerTester).stream_state(id: uint32) -> StreamState {
+function (mutable st: &ServerTester).stream_state(id: uint32) -> StreamState {
     return st.sc.test_stream_state(id)
 }
 
@@ -639,7 +634,7 @@ function (mutable st: &ServerTester).encode_header(mutable headers: [string]...)
     }
     let mutable pseudo_count = ({string: integer})::new()
     let mutable keys = [":method", ":scheme", ":authority", ":path"]
-    let mutable vals = { ":method": ["GET"], ":scheme": ["https"], ":authority": [default_authority], ":path": ["/"] }
+    let mutable vals: {string: [string]} = { ":method": ["GET"], ":scheme": ["https"], ":authority": [default_authority], ":path": ["/"] }
     while headers.length() > 0 {
         let k = headers[0]
         let v = headers[1]
@@ -684,12 +679,10 @@ function (mutable st: &ServerTester).want_conn_flow_control_consumed(consumed: i
     }
 }
 
-//x:linkname test_server net/http/internal/http2.TestServer
 export function test_server(t: &testing::T) {
     synctest::test(t, test_server_inner)
 }
 
-//x:linkname test_server_inner net/http/internal/http2.testServer
 function test_server_inner(t: &testing::T) {
     let got_req = Channel<boolean>::new(1)
     let mutable st = new_server_tester(t, function(w: http::ResponseWriter, r: &http::Request) {
@@ -702,10 +695,9 @@ function test_server_inner(t: &testing::T) {
     got_req.receive()
 }
 
-//x:linkname test_server_request_tls net/http/internal/http2.TestServer_Request_TLS
 export function test_server_request_tls(mutable t: &testing::T) {
-    for unencrypted in [false, true] {
-        for scheme in ["https", "http", ""] {
+    for unencrypted in (([boolean]) { false, true }) {
+        for scheme in (([string]) { "https", "http", "" }) {
             let mutable name = scheme
             if scheme == "" {
                 name = "CONNECT"
@@ -750,12 +742,10 @@ export function test_server_request_tls(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_server_request_get net/http/internal/http2.TestServer_Request_Get
 export function test_server_request_get(t: &testing::T) {
     synctest::test(t, test_server_request_get_inner)
 }
 
-//x:linkname test_server_request_get_inner net/http/internal/http2.testServer_Request_Get
 function test_server_request_get_inner(mutable t: &testing::T) {
     test_server_request(t, function(mutable st: &ServerTester) {
         st.test_conn_framer.write_headers(HeadersFrameParam {
@@ -783,7 +773,7 @@ function test_server_request_get_inner(mutable t: &testing::T) {
         if r.proto != "HTTP/2.0" or r.proto_major != 2 or r.proto_minor != 0 {
             t.errorf("Proto = %q Major=%v,Minor=%v; want HTTP/2.0", r.proto, r.proto_major, r.proto_minor)
         }
-        let want_header = { "Foo-Bar": ["some-value"] }
+        let want_header: http::Header = { "Foo-Bar": ["some-value"] }
         if not reflect::deep_equal(r.header, want_header) {
             t.errorf("Header = %#v; want %#v", r.header, want_header)
         }
@@ -796,12 +786,10 @@ function test_server_request_get_inner(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_server_request_get_path_slashes net/http/internal/http2.TestServer_Request_Get_PathSlashes
 export function test_server_request_get_path_slashes(t: &testing::T) {
     synctest::test(t, test_server_request_get_path_slashes_inner)
 }
 
-//x:linkname test_server_request_get_path_slashes_inner net/http/internal/http2.testServer_Request_Get_PathSlashes
 function test_server_request_get_path_slashes_inner(mutable t: &testing::T) {
     test_server_request(t, function(mutable st: &ServerTester) {
         st.test_conn_framer.write_headers(HeadersFrameParam {
@@ -820,12 +808,10 @@ function test_server_request_get_path_slashes_inner(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_server_request_post_no_content_length_end_stream net/http/internal/http2.TestServer_Request_Post_NoContentLength_EndStream
 export function test_server_request_post_no_content_length_end_stream(t: &testing::T) {
     synctest::test(t, test_server_request_post_no_content_length_end_stream_inner)
 }
 
-//x:linkname test_server_request_post_no_content_length_end_stream_inner net/http/internal/http2.testServer_Request_Post_NoContentLength_EndStream
 function test_server_request_post_no_content_length_end_stream_inner(mutable t: &testing::T) {
     test_server_request(t, function(mutable st: &ServerTester) {
         st.test_conn_framer.write_headers(HeadersFrameParam {
@@ -850,12 +836,10 @@ function test_server_request_post_no_content_length_end_stream_inner(mutable t: 
     })
 }
 
-//x:linkname test_server_request_post_body_immediate_eof net/http/internal/http2.TestServer_Request_Post_Body_ImmediateEOF
 export function test_server_request_post_body_immediate_eof(t: &testing::T) {
     synctest::test(t, test_server_request_post_body_immediate_eof_inner)
 }
 
-//x:linkname test_server_request_post_body_immediate_eof_inner net/http/internal/http2.testServer_Request_Post_Body_ImmediateEOF
 function test_server_request_post_body_immediate_eof_inner(t: &testing::T) {
     test_body_contents(t, -1, "", function(mutable st: &ServerTester) {
         st.test_conn_framer.write_headers(HeadersFrameParam {
@@ -868,12 +852,10 @@ function test_server_request_post_body_immediate_eof_inner(t: &testing::T) {
     })
 }
 
-//x:linkname test_server_request_post_body_one_data net/http/internal/http2.TestServer_Request_Post_Body_OneData
 export function test_server_request_post_body_one_data(t: &testing::T) {
     synctest::test(t, test_server_request_post_body_one_data_inner)
 }
 
-//x:linkname test_server_request_post_body_one_data_inner net/http/internal/http2.testServer_Request_Post_Body_OneData
 function test_server_request_post_body_one_data_inner(t: &testing::T) {
     const CONTENT = "Some content"
     test_body_contents(t, -1, CONTENT, function(mutable st: &ServerTester) {
@@ -887,12 +869,10 @@ function test_server_request_post_body_one_data_inner(t: &testing::T) {
     })
 }
 
-//x:linkname test_server_request_post_body_two_data net/http/internal/http2.TestServer_Request_Post_Body_TwoData
 export function test_server_request_post_body_two_data(t: &testing::T) {
     synctest::test(t, test_server_request_post_body_two_data_inner)
 }
 
-//x:linkname test_server_request_post_body_two_data_inner net/http/internal/http2.testServer_Request_Post_Body_TwoData
 function test_server_request_post_body_two_data_inner(t: &testing::T) {
     const CONTENT = "Some content"
     test_body_contents(t, -1, CONTENT, function(mutable st: &ServerTester) {
@@ -907,12 +887,10 @@ function test_server_request_post_body_two_data_inner(t: &testing::T) {
     })
 }
 
-//x:linkname test_server_request_post_body_content_length_correct net/http/internal/http2.TestServer_Request_Post_Body_ContentLength_Correct
 export function test_server_request_post_body_content_length_correct(t: &testing::T) {
     synctest::test(t, test_server_request_post_body_content_length_correct_inner)
 }
 
-//x:linkname test_server_request_post_body_content_length_correct_inner net/http/internal/http2.testServer_Request_Post_Body_ContentLength_Correct
 function test_server_request_post_body_content_length_correct_inner(t: &testing::T) {
     const CONTENT = "Some content"
     test_body_contents(t, CONTENT.length() as int64, CONTENT, function(mutable st: &ServerTester) {
@@ -926,12 +904,10 @@ function test_server_request_post_body_content_length_correct_inner(t: &testing:
     })
 }
 
-//x:linkname test_server_request_post_body_content_length_too_large net/http/internal/http2.TestServer_Request_Post_Body_ContentLength_TooLarge
 export function test_server_request_post_body_content_length_too_large(t: &testing::T) {
     synctest::test(t, test_server_request_post_body_content_length_too_large_inner)
 }
 
-//x:linkname test_server_request_post_body_content_length_too_large_inner net/http/internal/http2.testServer_Request_Post_Body_ContentLength_TooLarge
 function test_server_request_post_body_content_length_too_large_inner(t: &testing::T) {
     test_body_contents_fail(t, 3, "request declared a Content-Length of 3 but only wrote 2 bytes", function(mutable st: &ServerTester) {
         st.test_conn_framer.write_headers(HeadersFrameParam {
@@ -944,7 +920,6 @@ function test_server_request_post_body_content_length_too_large_inner(t: &testin
     })
 }
 
-//x:linkname test_server_request_post_body_content_length_end_stream net/http/internal/http2.TestServer_Request_Post_Body_ContentLength_EndStream
 export function test_server_request_post_body_content_length_end_stream(t: &testing::T) {
     test_reject_request(t, function(mutable st: &ServerTester) {
         st.test_conn_framer.write_headers(HeadersFrameParam {
@@ -956,12 +931,10 @@ export function test_server_request_post_body_content_length_end_stream(t: &test
     })
 }
 
-//x:linkname test_server_request_post_body_content_length_too_small net/http/internal/http2.TestServer_Request_Post_Body_ContentLength_TooSmall
 export function test_server_request_post_body_content_length_too_small(t: &testing::T) {
     synctest::test(t, test_server_request_post_body_content_length_too_small_inner)
 }
 
-//x:linkname test_server_request_post_body_content_length_too_small_inner net/http/internal/http2.testServer_Request_Post_Body_ContentLength_TooSmall
 function test_server_request_post_body_content_length_too_small_inner(t: &testing::T) {
     test_body_contents_fail(t, 4, "sender tried to send more than declared Content-Length of 4 bytes", function(mutable st: &ServerTester) {
         st.test_conn_framer.write_headers(HeadersFrameParam {
@@ -976,7 +949,6 @@ function test_server_request_post_body_content_length_too_small_inner(t: &testin
     })
 }
 
-//x:linkname test_body_contents net/http/internal/http2.testBodyContents
 function test_body_contents(mutable t: &testing::T, want_content_length: int64, want_body: string, write: (&ServerTester) -> unit) {
     test_server_request(t, write, function(r: &http::Request) {
         if r.method != "POST" {
@@ -1001,7 +973,6 @@ function test_body_contents(mutable t: &testing::T, want_content_length: int64, 
     })
 }
 
-//x:linkname test_body_contents_fail net/http/internal/http2.testBodyContentsFail
 function test_body_contents_fail(mutable t: &testing::T, want_content_length: int64, want_read_error: string, write: (&ServerTester) -> unit) {
     test_server_request(t, write, function(r: &http::Request) {
         if r.method != "POST" {
@@ -1026,13 +997,11 @@ function test_body_contents_fail(mutable t: &testing::T, want_content_length: in
     })
 }
 
-//x:linkname test_server_request_get_host net/http/internal/http2.TestServer_Request_Get_Host
 // Using a Host header, instead of :authority
 export function test_server_request_get_host(t: &testing::T) {
     synctest::test(t, test_server_request_get_host_inner)
 }
 
-//x:linkname test_server_request_get_host_inner net/http/internal/http2.testServer_Request_Get_Host
 function test_server_request_get_host_inner(mutable t: &testing::T) {
     const HOST = "example.com"
     test_server_request(t, function(mutable st: &ServerTester) {
@@ -1049,13 +1018,11 @@ function test_server_request_get_host_inner(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_server_request_get_authority net/http/internal/http2.TestServer_Request_Get_Authority
 // Using an :authority pseudo-header, instead of Host
 export function test_server_request_get_authority(t: &testing::T) {
     synctest::test(t, test_server_request_get_authority_inner)
 }
 
-//x:linkname test_server_request_get_authority_inner net/http/internal/http2.testServer_Request_Get_Authority
 function test_server_request_get_authority_inner(mutable t: &testing::T) {
     const HOST = "example.com"
     test_server_request(t, function(mutable st: &ServerTester) {
@@ -1072,14 +1039,12 @@ function test_server_request_get_authority_inner(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_server_request_with_continuation net/http/internal/http2.TestServer_Request_WithContinuation
 export function test_server_request_with_continuation(t: &testing::T) {
     synctest::test(t, test_server_request_with_continuation_inner)
 }
 
-//x:linkname test_server_request_with_continuation_inner net/http/internal/http2.testServer_Request_WithContinuation
 function test_server_request_with_continuation_inner(mutable t: &testing::T) {
-    let want_header = { "Foo-One": ["value-one"], "Foo-Two": ["value-two"], "Foo-Three": ["value-three"] }
+    let want_header: http::Header = { "Foo-One": ["value-one"], "Foo-Two": ["value-two"], "Foo-Three": ["value-three"] }
     test_server_request(t, function(mutable st: &ServerTester) {
         let full_headers = st.encode_header("foo-one", "value-one", "foo-two", "value-two", "foo-three", "value-three")
         let mutable remain = full_headers
@@ -1111,13 +1076,11 @@ function test_server_request_with_continuation_inner(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_server_request_cookie_concat net/http/internal/http2.TestServer_Request_CookieConcat
 // Concatenated cookie headers. ("8.1.2.5 Compressing the Cookie Header Field")
 export function test_server_request_cookie_concat(t: &testing::T) {
     synctest::test(t, test_server_request_cookie_concat_inner)
 }
 
-//x:linkname test_server_request_cookie_concat_inner net/http/internal/http2.testServer_Request_CookieConcat
 function test_server_request_cookie_concat_inner(mutable t: &testing::T) {
     const HOST = "example.com"
     test_server_request(t, function(mutable st: &ServerTester) {
@@ -1133,63 +1096,54 @@ function test_server_request_cookie_concat_inner(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_server_request_reject_capital_header net/http/internal/http2.TestServer_Request_Reject_CapitalHeader
 export function test_server_request_reject_capital_header(t: &testing::T) {
     test_reject_request(t, function(mutable st: &ServerTester) {
         st.bodyless_req1("UPPER", "v")
     })
 }
 
-//x:linkname test_server_request_reject_header_field_name_colon net/http/internal/http2.TestServer_Request_Reject_HeaderFieldNameColon
 export function test_server_request_reject_header_field_name_colon(t: &testing::T) {
     test_reject_request(t, function(mutable st: &ServerTester) {
         st.bodyless_req1("has:colon", "v")
     })
 }
 
-//x:linkname test_server_request_reject_header_field_name_null net/http/internal/http2.TestServer_Request_Reject_HeaderFieldNameNULL
 export function test_server_request_reject_header_field_name_null(t: &testing::T) {
     test_reject_request(t, function(mutable st: &ServerTester) {
         st.bodyless_req1("has\x00null", "v")
     })
 }
 
-//x:linkname test_server_request_reject_header_field_name_empty net/http/internal/http2.TestServer_Request_Reject_HeaderFieldNameEmpty
 export function test_server_request_reject_header_field_name_empty(t: &testing::T) {
     test_reject_request(t, function(mutable st: &ServerTester) {
         st.bodyless_req1("", "v")
     })
 }
 
-//x:linkname test_server_request_reject_header_field_value_newline net/http/internal/http2.TestServer_Request_Reject_HeaderFieldValueNewline
 export function test_server_request_reject_header_field_value_newline(t: &testing::T) {
     test_reject_request(t, function(mutable st: &ServerTester) {
         st.bodyless_req1("foo", "has\nnewline")
     })
 }
 
-//x:linkname test_server_request_reject_header_field_value_cr net/http/internal/http2.TestServer_Request_Reject_HeaderFieldValueCR
 export function test_server_request_reject_header_field_value_cr(t: &testing::T) {
     test_reject_request(t, function(mutable st: &ServerTester) {
         st.bodyless_req1("foo", "has\rcarriage")
     })
 }
 
-//x:linkname test_server_request_reject_header_field_value_del net/http/internal/http2.TestServer_Request_Reject_HeaderFieldValueDEL
 export function test_server_request_reject_header_field_value_del(t: &testing::T) {
     test_reject_request(t, function(mutable st: &ServerTester) {
         st.bodyless_req1("foo", "has\x7fdel")
     })
 }
 
-//x:linkname test_server_request_reject_pseudo_missing_method net/http/internal/http2.TestServer_Request_Reject_Pseudo_Missing_method
 export function test_server_request_reject_pseudo_missing_method(t: &testing::T) {
     test_reject_request(t, function(mutable st: &ServerTester) {
         st.bodyless_req1(":method", "")
     })
 }
 
-//x:linkname test_server_request_reject_pseudo_exactly_one net/http/internal/http2.TestServer_Request_Reject_Pseudo_ExactlyOne
 export function test_server_request_reject_pseudo_exactly_one(t: &testing::T) {
     test_reject_request(t, function(mutable st: &ServerTester) {
         st.add_log_filter("duplicate pseudo-header")
@@ -1197,7 +1151,6 @@ export function test_server_request_reject_pseudo_exactly_one(t: &testing::T) {
     })
 }
 
-//x:linkname test_server_request_reject_pseudo_after_regular net/http/internal/http2.TestServer_Request_Reject_Pseudo_AfterRegular
 export function test_server_request_reject_pseudo_after_regular(t: &testing::T) {
     test_reject_request(t, function(mutable st: &ServerTester) {
         st.add_log_filter("pseudo-header after regular header")
@@ -1211,28 +1164,24 @@ export function test_server_request_reject_pseudo_after_regular(t: &testing::T) 
     })
 }
 
-//x:linkname test_server_request_reject_pseudo_missing_path net/http/internal/http2.TestServer_Request_Reject_Pseudo_Missing_path
 export function test_server_request_reject_pseudo_missing_path(t: &testing::T) {
     test_reject_request(t, function(mutable st: &ServerTester) {
         st.bodyless_req1(":path", "")
     })
 }
 
-//x:linkname test_server_request_reject_pseudo_missing_scheme net/http/internal/http2.TestServer_Request_Reject_Pseudo_Missing_scheme
 export function test_server_request_reject_pseudo_missing_scheme(t: &testing::T) {
     test_reject_request(t, function(mutable st: &ServerTester) {
         st.bodyless_req1(":scheme", "")
     })
 }
 
-//x:linkname test_server_request_reject_pseudo_scheme_invalid net/http/internal/http2.TestServer_Request_Reject_Pseudo_scheme_invalid
 export function test_server_request_reject_pseudo_scheme_invalid(t: &testing::T) {
     test_reject_request(t, function(mutable st: &ServerTester) {
         st.bodyless_req1(":scheme", "bogus")
     })
 }
 
-//x:linkname test_server_request_reject_pseudo_unknown net/http/internal/http2.TestServer_Request_Reject_Pseudo_Unknown
 export function test_server_request_reject_pseudo_unknown(t: &testing::T) {
     test_reject_request(t, function(mutable st: &ServerTester) {
         st.add_log_filter("invalid pseudo-header \":unknown_thing\"")
@@ -1240,7 +1189,6 @@ export function test_server_request_reject_pseudo_unknown(t: &testing::T) {
     })
 }
 
-//x:linkname test_server_request_reject_authority_userinfo net/http/internal/http2.TestServer_Request_Reject_Authority_Userinfo
 export function test_server_request_reject_authority_userinfo(t: &testing::T) {
     test_reject_request(t, function(mutable st: &ServerTester) {
         let mutable buf = bytes::Buffer {}
@@ -1253,7 +1201,6 @@ export function test_server_request_reject_authority_userinfo(t: &testing::T) {
     })
 }
 
-//x:linkname test_reject_request net/http/internal/http2.testRejectRequest
 function test_reject_request(t: &testing::T, send: (&ServerTester) -> unit) {
     synctest::test(t, function(mutable t: &testing::T) {
         let mutable st = new_server_tester(t, function(w: http::ResponseWriter, r: &http::Request) {
@@ -1266,7 +1213,6 @@ function test_reject_request(t: &testing::T, send: (&ServerTester) -> unit) {
     })
 }
 
-//x:linkname new_server_tester_for_error net/http/internal/http2.newServerTesterForError
 function new_server_tester_for_error(mutable t: &testing::T) -> &ServerTester {
     t.helper()
     let mutable st = new_server_tester(t, function(w: http::ResponseWriter, r: &http::Request) {
@@ -1276,7 +1222,6 @@ function new_server_tester_for_error(mutable t: &testing::T) -> &ServerTester {
     return st
 }
 
-//x:linkname test_reject_frame_on_idle_window_update net/http/internal/http2.TestRejectFrameOnIdle_WindowUpdate
 // Section 5.1, on idle connections: "Receiving any frame other than
 // HEADERS or PRIORITY on a stream in this state MUST be treated as a
 // connection error (Section 5.4.1) of type PROTOCOL_ERROR."
@@ -1284,43 +1229,36 @@ export function test_reject_frame_on_idle_window_update(t: &testing::T) {
     synctest::test(t, test_reject_frame_on_idle_window_update_inner)
 }
 
-//x:linkname test_reject_frame_on_idle_window_update_inner net/http/internal/http2.testRejectFrameOnIdle_WindowUpdate
 function test_reject_frame_on_idle_window_update_inner(t: &testing::T) {
     let mutable st = new_server_tester_for_error(t)
     st.test_conn_framer.fr.write_window_update(123, 456)
     st.test_conn_framer.want_go_away(123, ERR_CODE_PROTOCOL)
 }
 
-//x:linkname test_reject_frame_on_idle_data net/http/internal/http2.TestRejectFrameOnIdle_Data
 export function test_reject_frame_on_idle_data(t: &testing::T) {
     synctest::test(t, test_reject_frame_on_idle_data_inner)
 }
 
-//x:linkname test_reject_frame_on_idle_data_inner net/http/internal/http2.testRejectFrameOnIdle_Data
 function test_reject_frame_on_idle_data_inner(t: &testing::T) {
     let mutable st = new_server_tester_for_error(t)
     st.test_conn_framer.fr.write_data(123, true, nil)
     st.test_conn_framer.want_go_away(123, ERR_CODE_PROTOCOL)
 }
 
-//x:linkname test_reject_frame_on_idle_rst_stream net/http/internal/http2.TestRejectFrameOnIdle_RSTStream
 export function test_reject_frame_on_idle_rst_stream(t: &testing::T) {
     synctest::test(t, test_reject_frame_on_idle_rst_stream_inner)
 }
 
-//x:linkname test_reject_frame_on_idle_rst_stream_inner net/http/internal/http2.testRejectFrameOnIdle_RSTStream
 function test_reject_frame_on_idle_rst_stream_inner(t: &testing::T) {
     let mutable st = new_server_tester_for_error(t)
     st.test_conn_framer.fr.write_rst_stream(123, ERR_CODE_CANCEL)
     st.test_conn_framer.want_go_away(123, ERR_CODE_PROTOCOL)
 }
 
-//x:linkname test_server_request_connect net/http/internal/http2.TestServer_Request_Connect
 export function test_server_request_connect(t: &testing::T) {
     synctest::test(t, test_server_request_connect_inner)
 }
 
-//x:linkname test_server_request_connect_inner net/http/internal/http2.testServer_Request_Connect
 function test_server_request_connect_inner(mutable t: &testing::T) {
     test_server_request(t, function(mutable st: &ServerTester) {
         st.test_conn_framer.write_headers(HeadersFrameParam {
@@ -1354,12 +1292,10 @@ function test_server_request_connect_inner(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_server_request_connect_invalid_path net/http/internal/http2.TestServer_Request_Connect_InvalidPath
 export function test_server_request_connect_invalid_path(t: &testing::T) {
     synctest::test(t, test_server_request_connect_invalid_path_inner)
 }
 
-//x:linkname test_server_request_connect_invalid_path_inner net/http/internal/http2.testServer_Request_Connect_InvalidPath
 function test_server_request_connect_invalid_path_inner(t: &testing::T) {
     test_server_rejects_stream(t, ERR_CODE_PROTOCOL, function(mutable st: &ServerTester) {
         st.test_conn_framer.write_headers(HeadersFrameParam {
@@ -1371,12 +1307,10 @@ function test_server_request_connect_invalid_path_inner(t: &testing::T) {
     })
 }
 
-//x:linkname test_server_request_connect_invalid_scheme net/http/internal/http2.TestServer_Request_Connect_InvalidScheme
 export function test_server_request_connect_invalid_scheme(t: &testing::T) {
     synctest::test(t, test_server_request_connect_invalid_scheme_inner)
 }
 
-//x:linkname test_server_request_connect_invalid_scheme_inner net/http/internal/http2.testServer_Request_Connect_InvalidScheme
 function test_server_request_connect_invalid_scheme_inner(t: &testing::T) {
     test_server_rejects_stream(t, ERR_CODE_PROTOCOL, function(mutable st: &ServerTester) {
         st.test_conn_framer.write_headers(HeadersFrameParam {
@@ -1388,12 +1322,10 @@ function test_server_request_connect_invalid_scheme_inner(t: &testing::T) {
     })
 }
 
-//x:linkname test_server_ping net/http/internal/http2.TestServer_Ping
 export function test_server_ping(t: &testing::T) {
     synctest::test(t, test_server_ping_inner)
 }
 
-//x:linkname test_server_ping_inner net/http/internal/http2.testServer_Ping
 function test_server_ping_inner(mutable t: &testing::T) {
     let mutable st = new_server_tester(t, nil)
     defer st.close()
@@ -1442,12 +1374,10 @@ export function (l: &FilterListener).accept() -> (net::Conn, Error) {
     return l.accept_field(c)
 }
 
-//x:linkname test_server_max_queued_control_frames net/http/internal/http2.TestServer_MaxQueuedControlFrames
 export function test_server_max_queued_control_frames(t: &testing::T) {
     synctest::test(t, test_server_max_queued_control_frames_inner)
 }
 
-//x:linkname test_server_max_queued_control_frames_inner net/http/internal/http2.testServer_MaxQueuedControlFrames
 function test_server_max_queued_control_frames_inner(t: &testing::T) {
     disable_goroutine_tracking(t)
     let mutable st = new_server_tester(t, nil)
@@ -1456,13 +1386,13 @@ function test_server_max_queued_control_frames_inner(t: &testing::T) {
     // Send maxQueuedControlFrames pings, plus a few extra
     // to account for ones that enter the server's write buffer.
     const EXTRA_PINGS = 2
-    for _ in max_queued_control_frames + EXTRA_PINGS {
+    for _ in 0..<MAX_QUEUED_CONTROL_FRAMES + EXTRA_PINGS {
         let ping_data = ([byte; 8]) { 1, 2, 3, 4, 5, 6, 7, 8 }
         st.test_conn_framer.fr.write_ping(false, ping_data)
     }
     synctest::wait()
     (assert_as<&SynctestNetConn>((assert_as<&tls::Conn>(st.cc)).net_conn())).set_read_buffer_size(math::MAX_INT)
-    st.advance(go_away_timeout)
+    st.advance(GO_AWAY_TIMEOUT)
     for _ in 0..<10 {
         if st.test_conn_framer.read_frame() == nil {
             break
@@ -1471,12 +1401,10 @@ function test_server_max_queued_control_frames_inner(t: &testing::T) {
     st.test_conn_framer.want_closed()
 }
 
-//x:linkname test_server_rejects_large_frames net/http/internal/http2.TestServer_RejectsLargeFrames
 export function test_server_rejects_large_frames(t: &testing::T) {
     synctest::test(t, test_server_rejects_large_frames_inner)
 }
 
-//x:linkname test_server_rejects_large_frames_inner net/http/internal/http2.testServer_RejectsLargeFrames
 function test_server_rejects_large_frames_inner(mutable t: &testing::T) {
     if runtime::GOOS == "windows" or runtime::GOOS == "plan9" or runtime::GOOS == "zos" {
         t.skip("see golang.org/issue/13434, golang.org/issue/37321")
@@ -1484,18 +1412,16 @@ function test_server_rejects_large_frames_inner(mutable t: &testing::T) {
     let mutable st = new_server_tester(t, nil)
     defer st.close()
     st.greet()
-    st.test_conn_framer.fr.write_raw_frame(0xff, 0, 0, ([byte])::with_length(default_max_read_frame_size + 1))
+    st.test_conn_framer.fr.write_raw_frame(0xff, 0, 0, ([byte])::with_length(DEFAULT_MAX_READ_FRAME_SIZE + 1))
     st.test_conn_framer.want_go_away(0, ERR_CODE_FRAME_SIZE)
-    st.advance(go_away_timeout)
+    st.advance(GO_AWAY_TIMEOUT)
     st.test_conn_framer.want_closed()
 }
 
-//x:linkname test_server_handler_sends_window_update net/http/internal/http2.TestServer_Handler_Sends_WindowUpdate
 export function test_server_handler_sends_window_update(t: &testing::T) {
     synctest::test(t, test_server_handler_sends_window_update_inner)
 }
 
-//x:linkname test_server_handler_sends_window_update_inner net/http/internal/http2.testServer_Handler_Sends_WindowUpdate
 function test_server_handler_sends_window_update_inner(t: &testing::T) {
     // Need to set this to at least twice the initial window size,
     // or st.greet gets stuck waiting for a WINDOW_UPDATE.
@@ -1525,14 +1451,12 @@ function test_server_handler_sends_window_update_inner(t: &testing::T) {
     st.test_conn_framer.want_window_update(1, WINDOW_SIZE - 1024)
 }
 
-//x:linkname test_server_handler_sends_window_update_padding net/http/internal/http2.TestServer_Handler_Sends_WindowUpdate_Padding
 // the version of the TestServer_Handler_Sends_WindowUpdate with padding.
 // See golang.org/issue/16556
 export function test_server_handler_sends_window_update_padding(t: &testing::T) {
     synctest::test(t, test_server_handler_sends_window_update_padding_inner)
 }
 
-//x:linkname test_server_handler_sends_window_update_padding_inner net/http/internal/http2.testServer_Handler_Sends_WindowUpdate_Padding
 function test_server_handler_sends_window_update_padding_inner(t: &testing::T) {
     const WINDOW_SIZE = 65535 * 2
     let mutable st = new_server_tester(t, nil, function(mutable h2: &http::HTTP2Config) {
@@ -1556,12 +1480,10 @@ function test_server_handler_sends_window_update_padding_inner(t: &testing::T) {
     st.test_conn_framer.want_window_update(1, (data.length() + 1 + pad.length()) as uint32)
 }
 
-//x:linkname test_server_send_go_away_after_bogus_window_update net/http/internal/http2.TestServer_Send_GoAway_After_Bogus_WindowUpdate
 export function test_server_send_go_away_after_bogus_window_update(t: &testing::T) {
     synctest::test(t, test_server_send_go_away_after_bogus_window_update_inner)
 }
 
-//x:linkname test_server_send_go_away_after_bogus_window_update_inner net/http/internal/http2.testServer_Send_GoAway_After_Bogus_WindowUpdate
 function test_server_send_go_away_after_bogus_window_update_inner(mutable t: &testing::T) {
     let mutable st = new_server_tester(t, nil)
     defer st.close()
@@ -1575,12 +1497,10 @@ function test_server_send_go_away_after_bogus_window_update_inner(mutable t: &te
     st.test_conn_framer.want_go_away(0, ERR_CODE_FLOW_CONTROL)
 }
 
-//x:linkname test_server_send_rst_stream_after_bogus_window_update net/http/internal/http2.TestServer_Send_RstStream_After_Bogus_WindowUpdate
 export function test_server_send_rst_stream_after_bogus_window_update(t: &testing::T) {
     synctest::test(t, test_server_send_rst_stream_after_bogus_window_update_inner)
 }
 
-//x:linkname test_server_send_rst_stream_after_bogus_window_update_inner net/http/internal/http2.testServer_Send_RstStream_After_Bogus_WindowUpdate
 function test_server_send_rst_stream_after_bogus_window_update_inner(mutable t: &testing::T) {
     let in_handler = Channel<boolean>::new()
     let block_handler = Channel<boolean>::new()
@@ -1609,7 +1529,6 @@ function test_server_send_rst_stream_after_bogus_window_update_inner(mutable t: 
     st.test_conn_framer.want_frame_type(FRAME_PING)
 }
 
-//x:linkname test_server_post_unblock net/http/internal/http2.testServerPostUnblock
 // test_server_post_unblock sends a hanging POST with unsent data to handler,
 // then runs fn once in the handler, and verifies that the error returned from
 // handler is acceptable. It fails if takes over 5 seconds for handler to exit.
@@ -1624,7 +1543,7 @@ function test_server_post_unblock(t: &testing::T, handler: (http::ResponseWriter
     st.greet()
     st.test_conn_framer.write_headers(HeadersFrameParam {
         stream_id: 1,
-        block_fragment: st.encode_header([":method", "POST"].extend(other_headers)...),
+        block_fragment: st.encode_header(([string]) { ":method", "POST" }.extend(other_headers)...),
         end_stream: false,
         end_headers: true,
     })
@@ -1636,12 +1555,10 @@ function test_server_post_unblock(t: &testing::T, handler: (http::ResponseWriter
     }
 }
 
-//x:linkname test_server_rst_stream_unblocks_read net/http/internal/http2.TestServer_RSTStream_Unblocks_Read
 export function test_server_rst_stream_unblocks_read(t: &testing::T) {
     synctest::test(t, test_server_rst_stream_unblocks_read_inner)
 }
 
-//x:linkname test_server_rst_stream_unblocks_read_inner net/http/internal/http2.testServer_RSTStream_Unblocks_Read
 function test_server_rst_stream_unblocks_read_inner(mutable t: &testing::T) {
     test_server_post_unblock(t, function(w: http::ResponseWriter, r: &http::Request) -> Error {
         let mutable err: Error = nil
@@ -1662,7 +1579,6 @@ function test_server_rst_stream_unblocks_read_inner(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_server_rst_stream_unblocks_header_write net/http/internal/http2.TestServer_RSTStream_Unblocks_Header_Write
 export function test_server_rst_stream_unblocks_header_write(t: &testing::T) {
     let mutable n = 50
     if testing::short() {
@@ -1677,7 +1593,6 @@ export function test_server_rst_stream_unblocks_header_write(t: &testing::T) {
     }
 }
 
-//x:linkname test_server_rst_stream_unblocks_header_write_inner net/http/internal/http2.testServer_RSTStream_Unblocks_Header_Write
 function test_server_rst_stream_unblocks_header_write_inner(mutable t: &testing::T) {
     let in_handler = Channel<boolean>::new(1)
     let unblock_handler = Channel<boolean>::new(1)
@@ -1713,12 +1628,10 @@ function test_server_rst_stream_unblocks_header_write_inner(mutable t: &testing:
     unblock_handler.send(true)
 }
 
-//x:linkname test_server_dead_conn_unblocks_read net/http/internal/http2.TestServer_DeadConn_Unblocks_Read
 export function test_server_dead_conn_unblocks_read(t: &testing::T) {
     synctest::test(t, test_server_dead_conn_unblocks_read_inner)
 }
 
-//x:linkname test_server_dead_conn_unblocks_read_inner net/http/internal/http2.testServer_DeadConn_Unblocks_Read
 function test_server_dead_conn_unblocks_read_inner(mutable t: &testing::T) {
     test_server_post_unblock(t, function(w: http::ResponseWriter, r: &http::Request) -> Error {
         let mutable err: Error = nil
@@ -1733,18 +1646,15 @@ function test_server_dead_conn_unblocks_read_inner(mutable t: &testing::T) {
     })
 }
 
-//x:linkname block_until_closed net/http/internal/http2.blockUntilClosed
 let block_until_closed = function(w: http::ResponseWriter, r: &http::Request) -> Error {
     (assert_as<http::CloseNotifier>(w)).close_notify().receive()
     return nil
 }
 
-//x:linkname test_server_close_notify_after_rst_stream net/http/internal/http2.TestServer_CloseNotify_After_RSTStream
 export function test_server_close_notify_after_rst_stream(t: &testing::T) {
     synctest::test(t, test_server_close_notify_after_rst_stream_inner)
 }
 
-//x:linkname test_server_close_notify_after_rst_stream_inner net/http/internal/http2.testServer_CloseNotify_After_RSTStream
 function test_server_close_notify_after_rst_stream_inner(mutable t: &testing::T) {
     test_server_post_unblock(t, block_until_closed, function(mutable st: &ServerTester) {
         {
@@ -1756,19 +1666,16 @@ function test_server_close_notify_after_rst_stream_inner(mutable t: &testing::T)
     }, nil)
 }
 
-//x:linkname test_server_close_notify_after_conn_close net/http/internal/http2.TestServer_CloseNotify_After_ConnClose
 export function test_server_close_notify_after_conn_close(t: &testing::T) {
     synctest::test(t, test_server_close_notify_after_conn_close_inner)
 }
 
-//x:linkname test_server_close_notify_after_conn_close_inner net/http/internal/http2.testServer_CloseNotify_After_ConnClose
 function test_server_close_notify_after_conn_close_inner(t: &testing::T) {
     test_server_post_unblock(t, block_until_closed, function(st: &ServerTester) {
         st.cc.close()
     }, nil)
 }
 
-//x:linkname test_server_close_notify_after_stream_error net/http/internal/http2.TestServer_CloseNotify_After_StreamError
 // that CloseNotify unblocks after a stream error due to the client's
 // problem that's unrelated to them explicitly canceling it (which is
 // TestServer_CloseNotify_After_RSTStream above)
@@ -1776,19 +1683,16 @@ export function test_server_close_notify_after_stream_error(t: &testing::T) {
     synctest::test(t, test_server_close_notify_after_stream_error_inner)
 }
 
-//x:linkname test_server_close_notify_after_stream_error_inner net/http/internal/http2.testServer_CloseNotify_After_StreamError
 function test_server_close_notify_after_stream_error_inner(t: &testing::T) {
     test_server_post_unblock(t, block_until_closed, function(mutable st: &ServerTester) {
         st.test_conn_framer.write_data(1, true, "1234" as [byte])
     }, nil, "content-length", "3")
 }
 
-//x:linkname test_server_state_transitions net/http/internal/http2.TestServer_StateTransitions
 export function test_server_state_transitions(t: &testing::T) {
     synctest::test(t, test_server_state_transitions_inner)
 }
 
-//x:linkname test_server_state_transitions_inner net/http/internal/http2.testServer_StateTransitions
 function test_server_state_transitions_inner(mutable t: &testing::T) {
     let mutable st: &ServerTester = nil
     let in_handler = Channel<boolean>::new()
@@ -1801,7 +1705,7 @@ function test_server_state_transitions_inner(mutable t: &testing::T) {
         }
         {
             let got = st.stream_state(1)
-            let want = state_open
+            let want = STATE_OPEN
             if got != want {
                 t.errorf("in handler, state is %v; want %v", got, want)
             }
@@ -1815,7 +1719,7 @@ function test_server_state_transitions_inner(mutable t: &testing::T) {
         }
         {
             let got = st.stream_state(1)
-            let want = state_half_closed_remote
+            let want = STATE_HALF_CLOSED_REMOTE
             if got != want {
                 t.errorf("in handler, state is %v; want %v", got, want)
             }
@@ -1828,7 +1732,7 @@ function test_server_state_transitions_inner(mutable t: &testing::T) {
     }
     {
         let got = st.stream_state(1)
-        if got != state_idle {
+        if got != STATE_IDLE {
             t.fatalf("stream 1 should be idle; got %v", got)
         }
     }
@@ -1845,7 +1749,7 @@ function test_server_state_transitions_inner(mutable t: &testing::T) {
     st.test_conn_framer.want_headers(WantHeader { stream_id: 1, end_stream: true })
     {
         let got = st.stream_state(1)
-        let want = state_closed
+        let want = STATE_CLOSED
         if got != want {
             t.errorf("at end, state is %v; want %v", got, want)
         }
@@ -1855,13 +1759,11 @@ function test_server_state_transitions_inner(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_server_rejects_headers_no_end_then_headers net/http/internal/http2.TestServer_Rejects_HeadersNoEnd_Then_Headers
 // test HEADERS w/o EndHeaders + another HEADERS (should get rejected)
 export function test_server_rejects_headers_no_end_then_headers(t: &testing::T) {
     synctest::test(t, test_server_rejects_headers_no_end_then_headers_inner)
 }
 
-//x:linkname test_server_rejects_headers_no_end_then_headers_inner net/http/internal/http2.testServer_Rejects_HeadersNoEnd_Then_Headers
 function test_server_rejects_headers_no_end_then_headers_inner(t: &testing::T) {
     let mutable st = new_server_tester_for_error(t)
     st.test_conn_framer.write_headers(HeadersFrameParam { stream_id: 1, block_fragment: st.encode_header(), end_stream: true, end_headers: false })
@@ -1869,13 +1771,11 @@ function test_server_rejects_headers_no_end_then_headers_inner(t: &testing::T) {
     st.test_conn_framer.want_go_away(0, ERR_CODE_PROTOCOL)
 }
 
-//x:linkname test_server_rejects_headers_no_end_then_ping net/http/internal/http2.TestServer_Rejects_HeadersNoEnd_Then_Ping
 // test HEADERS w/o EndHeaders + PING (should get rejected)
 export function test_server_rejects_headers_no_end_then_ping(t: &testing::T) {
     synctest::test(t, test_server_rejects_headers_no_end_then_ping_inner)
 }
 
-//x:linkname test_server_rejects_headers_no_end_then_ping_inner net/http/internal/http2.testServer_Rejects_HeadersNoEnd_Then_Ping
 function test_server_rejects_headers_no_end_then_ping_inner(mutable t: &testing::T) {
     let mutable st = new_server_tester_for_error(t)
     st.test_conn_framer.write_headers(HeadersFrameParam { stream_id: 1, block_fragment: st.encode_header(), end_stream: true, end_headers: false })
@@ -1888,13 +1788,11 @@ function test_server_rejects_headers_no_end_then_ping_inner(mutable t: &testing:
     st.test_conn_framer.want_go_away(0, ERR_CODE_PROTOCOL)
 }
 
-//x:linkname test_server_rejects_headers_end_then_continuation net/http/internal/http2.TestServer_Rejects_HeadersEnd_Then_Continuation
 // test HEADERS w/ EndHeaders + a continuation HEADERS (should get rejected)
 export function test_server_rejects_headers_end_then_continuation(t: &testing::T) {
     synctest::test(t, test_server_rejects_headers_end_then_continuation_inner)
 }
 
-//x:linkname test_server_rejects_headers_end_then_continuation_inner net/http/internal/http2.testServer_Rejects_HeadersEnd_Then_Continuation
 function test_server_rejects_headers_end_then_continuation_inner(mutable t: &testing::T) {
     let mutable st = new_server_tester(t, function(w: http::ResponseWriter, r: &http::Request) {
     }, opt_quiet)
@@ -1910,13 +1808,11 @@ function test_server_rejects_headers_end_then_continuation_inner(mutable t: &tes
     st.test_conn_framer.want_go_away(1, ERR_CODE_PROTOCOL)
 }
 
-//x:linkname test_server_rejects_headers_no_end_then_continuation_wrong_stream net/http/internal/http2.TestServer_Rejects_HeadersNoEnd_Then_ContinuationWrongStream
 // test HEADERS w/o EndHeaders + a continuation HEADERS on wrong stream ID
 export function test_server_rejects_headers_no_end_then_continuation_wrong_stream(t: &testing::T) {
     synctest::test(t, test_server_rejects_headers_no_end_then_continuation_wrong_stream_inner)
 }
 
-//x:linkname test_server_rejects_headers_no_end_then_continuation_wrong_stream_inner net/http/internal/http2.testServer_Rejects_HeadersNoEnd_Then_ContinuationWrongStream
 function test_server_rejects_headers_no_end_then_continuation_wrong_stream_inner(mutable t: &testing::T) {
     let mutable st = new_server_tester_for_error(t)
     st.test_conn_framer.write_headers(HeadersFrameParam { stream_id: 1, block_fragment: st.encode_header(), end_stream: true, end_headers: false })
@@ -1929,13 +1825,11 @@ function test_server_rejects_headers_no_end_then_continuation_wrong_stream_inner
     st.test_conn_framer.want_go_away(0, ERR_CODE_PROTOCOL)
 }
 
-//x:linkname test_server_rejects_headers0 net/http/internal/http2.TestServer_Rejects_Headers0
 // No HEADERS on stream 0.
 export function test_server_rejects_headers0(t: &testing::T) {
     synctest::test(t, test_server_rejects_headers0_inner)
 }
 
-//x:linkname test_server_rejects_headers0_inner net/http/internal/http2.testServer_Rejects_Headers0
 function test_server_rejects_headers0_inner(t: &testing::T) {
     let mutable st = new_server_tester_for_error(t)
     st.test_conn_framer.fr.allow_illegal_writes = true
@@ -1943,13 +1837,11 @@ function test_server_rejects_headers0_inner(t: &testing::T) {
     st.test_conn_framer.want_go_away(0, ERR_CODE_PROTOCOL)
 }
 
-//x:linkname test_server_rejects_continuation0 net/http/internal/http2.TestServer_Rejects_Continuation0
 // No CONTINUATION on stream 0.
 export function test_server_rejects_continuation0(t: &testing::T) {
     synctest::test(t, test_server_rejects_continuation0_inner)
 }
 
-//x:linkname test_server_rejects_continuation0_inner net/http/internal/http2.testServer_Rejects_Continuation0
 function test_server_rejects_continuation0_inner(mutable t: &testing::T) {
     let mutable st = new_server_tester_for_error(t)
     st.test_conn_framer.fr.allow_illegal_writes = true
@@ -1962,13 +1854,11 @@ function test_server_rejects_continuation0_inner(mutable t: &testing::T) {
     st.test_conn_framer.want_go_away(0, ERR_CODE_PROTOCOL)
 }
 
-//x:linkname test_server_rejects_priority0 net/http/internal/http2.TestServer_Rejects_Priority0
 // No PRIORITY on stream 0.
 export function test_server_rejects_priority0(t: &testing::T) {
     synctest::test(t, test_server_rejects_priority0_inner)
 }
 
-//x:linkname test_server_rejects_priority0_inner net/http/internal/http2.testServer_Rejects_Priority0
 function test_server_rejects_priority0_inner(t: &testing::T) {
     let mutable st = new_server_tester_for_error(t)
     st.test_conn_framer.fr.allow_illegal_writes = true
@@ -1976,14 +1866,12 @@ function test_server_rejects_priority0_inner(t: &testing::T) {
     st.test_conn_framer.want_go_away(0, ERR_CODE_PROTOCOL)
 }
 
-//x:linkname test_server_rejects_priority_update0 net/http/internal/http2.TestServer_Rejects_PriorityUpdate0
 // PRIORITY_UPDATE only accepts non-zero ID for the prioritized stream ID in
 // its payload.
 export function test_server_rejects_priority_update0(t: &testing::T) {
     synctest::test(t, test_server_rejects_priority_update0_inner)
 }
 
-//x:linkname test_server_rejects_priority_update0_inner net/http/internal/http2.testServer_Rejects_PriorityUpdate0
 function test_server_rejects_priority_update0_inner(t: &testing::T) {
     let mutable st = new_server_tester_for_error(t)
     st.test_conn_framer.fr.allow_illegal_writes = true
@@ -1991,13 +1879,11 @@ function test_server_rejects_priority_update0_inner(t: &testing::T) {
     st.test_conn_framer.want_go_away(0, ERR_CODE_PROTOCOL)
 }
 
-//x:linkname test_server_rejects_priority_update_unparsable net/http/internal/http2.TestServer_Rejects_PriorityUpdateUnparsable
 // PRIORITY_UPDATE with unparsable priority parameters may be rejected.
 export function test_server_rejects_priority_update_unparsable(t: &testing::T) {
     synctest::test(t, test_server_rejects_priority_unparsable)
 }
 
-//x:linkname test_server_rejects_priority_unparsable net/http/internal/http2.testServer_Rejects_PriorityUnparsable
 function test_server_rejects_priority_unparsable(t: &testing::T) {
     let mutable st = new_server_tester(t, nil)
     defer st.close()
@@ -2006,13 +1892,11 @@ function test_server_rejects_priority_unparsable(t: &testing::T) {
     st.test_conn_framer.want_rst_stream(1, ERR_CODE_PROTOCOL)
 }
 
-//x:linkname test_server_rejects_headers_self_dependence net/http/internal/http2.TestServer_Rejects_HeadersSelfDependence
 // No HEADERS frame with a self-dependence.
 export function test_server_rejects_headers_self_dependence(t: &testing::T) {
     synctest::test(t, test_server_rejects_headers_self_dependence_inner)
 }
 
-//x:linkname test_server_rejects_headers_self_dependence_inner net/http/internal/http2.testServer_Rejects_HeadersSelfDependence
 function test_server_rejects_headers_self_dependence_inner(t: &testing::T) {
     test_server_rejects_stream(t, ERR_CODE_PROTOCOL, function(mutable st: &ServerTester) {
         st.test_conn_framer.fr.allow_illegal_writes = true
@@ -2026,13 +1910,11 @@ function test_server_rejects_headers_self_dependence_inner(t: &testing::T) {
     })
 }
 
-//x:linkname test_server_rejects_priority_self_dependence net/http/internal/http2.TestServer_Rejects_PrioritySelfDependence
 // No PRIORITY frame with a self-dependence.
 export function test_server_rejects_priority_self_dependence(t: &testing::T) {
     synctest::test(t, test_server_rejects_priority_self_dependence_inner)
 }
 
-//x:linkname test_server_rejects_priority_self_dependence_inner net/http/internal/http2.testServer_Rejects_PrioritySelfDependence
 function test_server_rejects_priority_self_dependence_inner(t: &testing::T) {
     test_server_rejects_stream(t, ERR_CODE_PROTOCOL, function(mutable st: &ServerTester) {
         st.test_conn_framer.fr.allow_illegal_writes = true
@@ -2040,12 +1922,10 @@ function test_server_rejects_priority_self_dependence_inner(t: &testing::T) {
     })
 }
 
-//x:linkname test_server_rejects_push_promise net/http/internal/http2.TestServer_Rejects_PushPromise
 export function test_server_rejects_push_promise(t: &testing::T) {
     synctest::test(t, test_server_rejects_push_promise_inner)
 }
 
-//x:linkname test_server_rejects_push_promise_inner net/http/internal/http2.testServer_Rejects_PushPromise
 function test_server_rejects_push_promise_inner(mutable t: &testing::T) {
     let mutable st = new_server_tester_for_error(t)
     let pp = PushPromiseParam { stream_id: 1, promise_id: 3 }
@@ -2058,7 +1938,6 @@ function test_server_rejects_push_promise_inner(mutable t: &testing::T) {
     st.test_conn_framer.want_go_away(1, ERR_CODE_PROTOCOL)
 }
 
-//x:linkname test_server_rejects_stream net/http/internal/http2.testServerRejectsStream
 // test_server_rejects_stream tests that the server sends a RST_STREAM with the provided
 // error code after a client sends a bogus request.
 function test_server_rejects_stream(t: &testing::T, code: ErrCode, write_req: (&ServerTester) -> unit) {
@@ -2070,7 +1949,6 @@ function test_server_rejects_stream(t: &testing::T, code: ErrCode, write_req: (&
     st.test_conn_framer.want_rst_stream(1, code)
 }
 
-//x:linkname test_server_request net/http/internal/http2.testServerRequest
 // test_server_request sets up an idle HTTP/2 connection and lets you
 // write a single request with writeReq, and then verify that the
 // *http.Request is built correctly in checkReq.
@@ -2089,17 +1967,14 @@ function test_server_request(mutable t: &testing::T, write_req: (&ServerTester) 
     got_req.receive()
 }
 
-//x:linkname get_slash net/http/internal/http2.getSlash
 function get_slash(mutable st: &ServerTester) {
     st.bodyless_req1()
 }
 
-//x:linkname test_server_response_no_data net/http/internal/http2.TestServer_Response_NoData
 export function test_server_response_no_data(t: &testing::T) {
     synctest::test(t, test_server_response_no_data_inner)
 }
 
-//x:linkname test_server_response_no_data_inner net/http/internal/http2.testServer_Response_NoData
 function test_server_response_no_data_inner(t: &testing::T) {
     test_server_response(t, function(w: http::ResponseWriter, r: &http::Request) -> Error {
         return nil
@@ -2109,12 +1984,10 @@ function test_server_response_no_data_inner(t: &testing::T) {
     })
 }
 
-//x:linkname test_server_response_no_data_header_foo_bar net/http/internal/http2.TestServer_Response_NoData_Header_FooBar
 export function test_server_response_no_data_header_foo_bar(t: &testing::T) {
     synctest::test(t, test_server_response_no_data_header_foo_bar_inner)
 }
 
-//x:linkname test_server_response_no_data_header_foo_bar_inner net/http/internal/http2.testServer_Response_NoData_Header_FooBar
 function test_server_response_no_data_header_foo_bar_inner(t: &testing::T) {
     test_server_response(t, function(w: http::ResponseWriter, r: &http::Request) -> Error {
         w.header().set("Foo-Bar", "some-value")
@@ -2125,14 +1998,12 @@ function test_server_response_no_data_header_foo_bar_inner(t: &testing::T) {
     })
 }
 
-//x:linkname test_server_ignores_content_length_sign_when_writing_chunks net/http/internal/http2.TestServerIgnoresContentLengthSignWhenWritingChunks
 // Reject content-length headers containing a sign.
 // See https://golang.org/issue/39017
 export function test_server_ignores_content_length_sign_when_writing_chunks(t: &testing::T) {
     synctest::test(t, test_server_ignores_content_length_sign_when_writing_chunks_inner)
 }
 
-//x:linkname test_server_ignores_content_length_sign_when_writing_chunks_inner net/http/internal/http2.testServerIgnoresContentLengthSignWhenWritingChunks
 function test_server_ignores_content_length_sign_when_writing_chunks_inner(t: &testing::T) {
     let tests: [struct { name: string, cl: string, want_cl: string }] = [
         struct { name: string, cl: string, want_cl: string } { name: "proper content-length", cl: "3", want_cl: "3" },
@@ -2152,7 +2023,6 @@ function test_server_ignores_content_length_sign_when_writing_chunks_inner(t: &t
     }
 }
 
-//x:linkname test_server_rejects_content_length_with_sign_new_requests net/http/internal/http2.TestServerRejectsContentLengthWithSignNewRequests
 // Reject content-length headers containing a sign.
 // See https://golang.org/issue/39017
 export function test_server_rejects_content_length_with_sign_new_requests(t: &testing::T) {
@@ -2184,7 +2054,6 @@ export function test_server_rejects_content_length_with_sign_new_requests(t: &te
     }
 }
 
-//x:linkname test_server_content_length_duplicates net/http/internal/http2.TestServerContentLengthDuplicates
 export function test_server_content_length_duplicates(t: &testing::T) {
     let tests: [struct { name: string, cl_values: [string], want_ok: boolean }] = [struct { name: string, cl_values: [string], want_ok: boolean } { name: "single value", cl_values: ["123"], want_ok: true }, struct { name: string, cl_values: [string], want_ok: boolean } { name: "identical duplicate values", cl_values: ["123", "123", "123"], want_ok: true }, struct { name: string, cl_values: [string], want_ok: boolean } { name: "identical duplicate values with extra whitespace", cl_values: ["123", " 123", "123"], want_ok: false }, struct { name: string, cl_values: [string], want_ok: boolean } { name: "different duplicate values", cl_values: ["123", "321", "123"], want_ok: false }]
     for tt in tests {
@@ -2208,12 +2077,10 @@ export function test_server_content_length_duplicates(t: &testing::T) {
     }
 }
 
-//x:linkname test_server_response_data_sniff_doesnt_override net/http/internal/http2.TestServer_Response_Data_Sniff_DoesntOverride
 export function test_server_response_data_sniff_doesnt_override(t: &testing::T) {
     synctest::test(t, test_server_response_data_sniff_doesnt_override_inner)
 }
 
-//x:linkname test_server_response_data_sniff_doesnt_override_inner net/http/internal/http2.testServer_Response_Data_Sniff_DoesntOverride
 function test_server_response_data_sniff_doesnt_override_inner(t: &testing::T) {
     const MSG = "<html>this is HTML."
     test_server_response(t, function(w: http::ResponseWriter, r: &http::Request) -> Error {
@@ -2227,12 +2094,10 @@ function test_server_response_data_sniff_doesnt_override_inner(t: &testing::T) {
     })
 }
 
-//x:linkname test_server_response_transfer_encoding_chunked net/http/internal/http2.TestServer_Response_TransferEncoding_chunked
 export function test_server_response_transfer_encoding_chunked(t: &testing::T) {
     synctest::test(t, test_server_response_transfer_encoding_chunked_inner)
 }
 
-//x:linkname test_server_response_transfer_encoding_chunked_inner net/http/internal/http2.testServer_Response_TransferEncoding_chunked
 function test_server_response_transfer_encoding_chunked_inner(t: &testing::T) {
     const MSG = "hi"
     test_server_response(t, function(w: http::ResponseWriter, r: &http::Request) -> Error {
@@ -2249,13 +2114,11 @@ function test_server_response_transfer_encoding_chunked_inner(t: &testing::T) {
     })
 }
 
-//x:linkname test_server_response_data_ignore_header_after_write_after net/http/internal/http2.TestServer_Response_Data_IgnoreHeaderAfterWrite_After
 // Header accessed only after the initial write.
 export function test_server_response_data_ignore_header_after_write_after(t: &testing::T) {
     synctest::test(t, test_server_response_data_ignore_header_after_write_after_inner)
 }
 
-//x:linkname test_server_response_data_ignore_header_after_write_after_inner net/http/internal/http2.testServer_Response_Data_IgnoreHeaderAfterWrite_After
 function test_server_response_data_ignore_header_after_write_after_inner(t: &testing::T) {
     const MSG = "<html>this is HTML."
     test_server_response(t, function(w: http::ResponseWriter, r: &http::Request) -> Error {
@@ -2272,13 +2135,11 @@ function test_server_response_data_ignore_header_after_write_after_inner(t: &tes
     })
 }
 
-//x:linkname test_server_response_data_ignore_header_after_write_overwrite net/http/internal/http2.TestServer_Response_Data_IgnoreHeaderAfterWrite_Overwrite
 // Header accessed before the initial write and later mutated.
 export function test_server_response_data_ignore_header_after_write_overwrite(t: &testing::T) {
     synctest::test(t, test_server_response_data_ignore_header_after_write_overwrite_inner)
 }
 
-//x:linkname test_server_response_data_ignore_header_after_write_overwrite_inner net/http/internal/http2.testServer_Response_Data_IgnoreHeaderAfterWrite_Overwrite
 function test_server_response_data_ignore_header_after_write_overwrite_inner(t: &testing::T) {
     const MSG = "<html>this is HTML."
     test_server_response(t, function(w: http::ResponseWriter, r: &http::Request) -> Error {
@@ -2297,12 +2158,10 @@ function test_server_response_data_ignore_header_after_write_overwrite_inner(t: 
     })
 }
 
-//x:linkname test_server_response_data_sniff_len_type net/http/internal/http2.TestServer_Response_Data_SniffLenType
 export function test_server_response_data_sniff_len_type(t: &testing::T) {
     synctest::test(t, test_server_response_data_sniff_len_type_inner)
 }
 
-//x:linkname test_server_response_data_sniff_len_type_inner net/http/internal/http2.testServer_Response_Data_SniffLenType
 function test_server_response_data_sniff_len_type_inner(t: &testing::T) {
     const MSG = "<html>this is HTML."
     test_server_response(t, function(w: http::ResponseWriter, r: &http::Request) -> Error {
@@ -2319,12 +2178,10 @@ function test_server_response_data_sniff_len_type_inner(t: &testing::T) {
     })
 }
 
-//x:linkname test_server_response_header_flush_mid_write net/http/internal/http2.TestServer_Response_Header_Flush_MidWrite
 export function test_server_response_header_flush_mid_write(t: &testing::T) {
     synctest::test(t, test_server_response_header_flush_mid_write_inner)
 }
 
-//x:linkname test_server_response_header_flush_mid_write_inner net/http/internal/http2.testServer_Response_Header_Flush_MidWrite
 function test_server_response_header_flush_mid_write_inner(t: &testing::T) {
     const MSG = "<html>this is HTML"
     const MSG2 = ", and this is the next chunk"
@@ -2341,12 +2198,10 @@ function test_server_response_header_flush_mid_write_inner(t: &testing::T) {
     })
 }
 
-//x:linkname test_server_response_large_write net/http/internal/http2.TestServer_Response_LargeWrite
 export function test_server_response_large_write(t: &testing::T) {
     synctest::test(t, test_server_response_large_write_inner)
 }
 
-//x:linkname test_server_response_large_write_inner net/http/internal/http2.testServer_Response_LargeWrite
 function test_server_response_large_write_inner(mutable t: &testing::T) {
     const SIZE = 1 << 20
     const MAX_FRAME_SIZE = 16 << 10
@@ -2408,13 +2263,11 @@ function test_server_response_large_write_inner(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_server_response_large_write_flow_controlled net/http/internal/http2.TestServer_Response_LargeWrite_FlowControlled
 // Test that the handler can't write more than the client allows
 export function test_server_response_large_write_flow_controlled(t: &testing::T) {
     synctest::test(t, test_server_response_large_write_flow_controlled_inner)
 }
 
-//x:linkname test_server_response_large_write_flow_controlled_inner net/http/internal/http2.testServer_Response_LargeWrite_FlowControlled
 function test_server_response_large_write_flow_controlled_inner(mutable t: &testing::T) {
     let reads = [123, 1, 13, 127]
     let mutable size = 0
@@ -2454,13 +2307,11 @@ function test_server_response_large_write_flow_controlled_inner(mutable t: &test
     })
 }
 
-//x:linkname test_server_response_rst_unblocks_large_write net/http/internal/http2.TestServer_Response_RST_Unblocks_LargeWrite
 // Test that the handler blocked in a Write is unblocked if the server sends a RST_STREAM.
 export function test_server_response_rst_unblocks_large_write(t: &testing::T) {
     synctest::test(t, test_server_response_rst_unblocks_large_write_inner)
 }
 
-//x:linkname test_server_response_rst_unblocks_large_write_inner net/http/internal/http2.testServer_Response_RST_Unblocks_LargeWrite
 function test_server_response_rst_unblocks_large_write_inner(mutable t: &testing::T) {
     const SIZE = 1 << 20
     const MAX_FRAME_SIZE = 16 << 10
@@ -2490,12 +2341,10 @@ function test_server_response_rst_unblocks_large_write_inner(mutable t: &testing
     })
 }
 
-//x:linkname test_server_response_empty_data_not_flow_controlled net/http/internal/http2.TestServer_Response_Empty_Data_Not_FlowControlled
 export function test_server_response_empty_data_not_flow_controlled(t: &testing::T) {
     synctest::test(t, test_server_response_empty_data_not_flow_controlled_inner)
 }
 
-//x:linkname test_server_response_empty_data_not_flow_controlled_inner net/http/internal/http2.testServer_Response_Empty_Data_Not_FlowControlled
 function test_server_response_empty_data_not_flow_controlled_inner(mutable t: &testing::T) {
     test_server_response(t, function(w: http::ResponseWriter, r: &http::Request) -> Error {
         (assert_as<http::Flusher>(w)).flush()
@@ -2514,12 +2363,10 @@ function test_server_response_empty_data_not_flow_controlled_inner(mutable t: &t
     })
 }
 
-//x:linkname test_server_response_automatic100_continue net/http/internal/http2.TestServer_Response_Automatic100Continue
 export function test_server_response_automatic100_continue(t: &testing::T) {
     synctest::test(t, test_server_response_automatic100_continue_inner)
 }
 
-//x:linkname test_server_response_automatic100_continue_inner net/http/internal/http2.testServer_Response_Automatic100Continue
 function test_server_response_automatic100_continue_inner(mutable t: &testing::T) {
     const MSG = "foo"
     const REPLY = "bar"
@@ -2557,12 +2404,10 @@ function test_server_response_automatic100_continue_inner(mutable t: &testing::T
     })
 }
 
-//x:linkname test_server_handler_write_error_on_disconnect net/http/internal/http2.TestServer_HandlerWriteErrorOnDisconnect
 export function test_server_handler_write_error_on_disconnect(t: &testing::T) {
     synctest::test(t, test_server_handler_write_error_on_disconnect_inner)
 }
 
-//x:linkname test_server_handler_write_error_on_disconnect_inner net/http/internal/http2.testServer_HandlerWriteErrorOnDisconnect
 function test_server_handler_write_error_on_disconnect_inner(t: &testing::T) {
     let errc = Channel<Error>::new(1)
     test_server_response(t, function(w: http::ResponseWriter, r: &http::Request) -> Error {
@@ -2582,12 +2427,10 @@ function test_server_handler_write_error_on_disconnect_inner(t: &testing::T) {
     })
 }
 
-//x:linkname test_server_rejects_too_many_streams net/http/internal/http2.TestServer_Rejects_Too_Many_Streams
 export function test_server_rejects_too_many_streams(t: &testing::T) {
     synctest::test(t, test_server_rejects_too_many_streams_inner)
 }
 
-//x:linkname test_server_rejects_too_many_streams_inner net/http/internal/http2.testServer_Rejects_Too_Many_Streams
 function test_server_rejects_too_many_streams_inner(mutable t: &testing::T) {
     let mutable st = new_server_tester(t, nil)
     st.greet()
@@ -2607,7 +2450,7 @@ function test_server_rejects_too_many_streams_inner(mutable t: &testing::T) {
         })
     }
     let mutable calls: [&ServerHandlerCall] = nil
-    for _ in default_max_streams {
+    for _ in 0..<DEFAULT_MAX_STREAMS {
         send_req(stream_id())
         calls = calls.appending(st.next_handler_call())
     }
@@ -2639,13 +2482,11 @@ function test_server_rejects_too_many_streams_inner(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_server_response_many_headers_with_continuation net/http/internal/http2.TestServer_Response_ManyHeaders_With_Continuation
 // So many response headers that the server needs to use CONTINUATION frames:
 export function test_server_response_many_headers_with_continuation(t: &testing::T) {
     synctest::test(t, test_server_response_many_headers_with_continuation_inner)
 }
 
-//x:linkname test_server_response_many_headers_with_continuation_inner net/http/internal/http2.testServer_Response_ManyHeaders_With_Continuation
 function test_server_response_many_headers_with_continuation_inner(mutable t: &testing::T) {
     test_server_response(t, function(w: http::ResponseWriter, r: &http::Request) -> Error {
         let h = w.header()
@@ -2673,7 +2514,6 @@ function test_server_response_many_headers_with_continuation_inner(mutable t: &t
     })
 }
 
-//x:linkname test_server_no_crash_handler_close_then_client_close net/http/internal/http2.TestServer_NoCrash_HandlerClose_Then_ClientClose
 // This previously crashed (reported by Mathieu Lonjaret as observed
 // while using Camlistore) because we got a DATA frame from the client
 // after the handler exited and our logic at the time was wrong,
@@ -2685,7 +2525,6 @@ export function test_server_no_crash_handler_close_then_client_close(t: &testing
     synctest::test(t, test_server_no_crash_handler_close_then_client_close_inner)
 }
 
-//x:linkname test_server_no_crash_handler_close_then_client_close_inner net/http/internal/http2.testServer_NoCrash_HandlerClose_Then_ClientClose
 function test_server_no_crash_handler_close_then_client_close_inner(mutable t: &testing::T) {
     test_server_response(t, function(w: http::ResponseWriter, r: &http::Request) -> Error {
         return nil
@@ -2715,17 +2554,14 @@ function test_server_no_crash_handler_close_then_client_close_inner(mutable t: &
     })
 }
 
-//x:linkname test_server_rejects_tls10 net/http/internal/http2.TestServer_Rejects_TLS10
 export function test_server_rejects_tls10(t: &testing::T) {
     test_reject_tls(t, tls::VERSION_TLS10)
 }
 
-//x:linkname test_server_rejects_tls11 net/http/internal/http2.TestServer_Rejects_TLS11
 export function test_server_rejects_tls11(t: &testing::T) {
     test_reject_tls(t, tls::VERSION_TLS11)
 }
 
-//x:linkname test_reject_tls net/http/internal/http2.testRejectTLS
 function test_reject_tls(t: &testing::T, version: uint16) {
     synctest::test(t, function(t: &testing::T) {
         let mutable st = new_server_tester(t, nil, function(mutable state: &tls::ConnectionState) {
@@ -2736,12 +2572,10 @@ function test_reject_tls(t: &testing::T, version: uint16) {
     })
 }
 
-//x:linkname test_server_rejects_tls_bad_cipher net/http/internal/http2.TestServer_Rejects_TLSBadCipher
 export function test_server_rejects_tls_bad_cipher(t: &testing::T) {
     synctest::test(t, test_server_rejects_tls_bad_cipher_inner)
 }
 
-//x:linkname test_server_rejects_tls_bad_cipher_inner net/http/internal/http2.testServer_Rejects_TLSBadCipher
 function test_server_rejects_tls_bad_cipher_inner(t: &testing::T) {
     let mutable st = new_server_tester(t, nil, function(mutable state: &tls::ConnectionState) {
         state.version = tls::VERSION_TLS12
@@ -2751,12 +2585,10 @@ function test_server_rejects_tls_bad_cipher_inner(t: &testing::T) {
     st.test_conn_framer.want_go_away(0, ERR_CODE_INADEQUATE_SECURITY)
 }
 
-//x:linkname test_server_advertises_common_cipher net/http/internal/http2.TestServer_Advertises_Common_Cipher
 export function test_server_advertises_common_cipher(t: &testing::T) {
     synctest::test(t, test_server_advertises_common_cipher_inner)
 }
 
-//x:linkname test_server_advertises_common_cipher_inner net/http/internal/http2.testServer_Advertises_Common_Cipher
 function test_server_advertises_common_cipher_inner(mutable t: &testing::T) {
     let ts = new_test_server(t, function(w: http::ResponseWriter, r: &http::Request) {
     }, function(mutable srv: &http::Server) {
@@ -2773,15 +2605,14 @@ function test_server_advertises_common_cipher_inner(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable res: &http::Response = nil
-    (res, err) = tr.round_trip(req)
+    let (res, _re_0_1) = tr.round_trip(req)
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
     res.body.close()
 }
 
-//x:linkname test_server_response net/http/internal/http2.testServerResponse
 // test_server_response sets up an idle HTTP/2 connection. The client function should
 // write a single request that must be handled by the handler.
 function test_server_response(mutable t: &testing::T, handler: (http::ResponseWriter, &http::Request) -> Error, client: (&ServerTester) -> unit) {
@@ -2810,7 +2641,6 @@ function test_server_response(mutable t: &testing::T, handler: (http::ResponseWr
     }
 }
 
-//x:linkname read_body_handler net/http/internal/http2.readBodyHandler
 // read_body_handler returns an http Handler func that reads want.length()
 // bytes from r.Body and fails t if the contents read were not
 // the value of want.
@@ -2828,14 +2658,12 @@ function read_body_handler(mutable t: &testing::T, want: string) -> (http::Respo
     }
 }
 
-//x:linkname test_server_max_decoder_header_table_size net/http/internal/http2.TestServer_MaxDecoderHeaderTableSize
 export function test_server_max_decoder_header_table_size(t: &testing::T) {
     synctest::test(t, test_server_max_decoder_header_table_size_inner)
 }
 
-//x:linkname test_server_max_decoder_header_table_size_inner net/http/internal/http2.testServer_MaxDecoderHeaderTableSize
 function test_server_max_decoder_header_table_size_inner(mutable t: &testing::T) {
-    let want_header_table_size = (initial_header_table_size * 2) as uint32
+    let want_header_table_size = (INITIAL_HEADER_TABLE_SIZE * 2) as uint32
     let mutable st = new_server_tester(t, function(w: http::ResponseWriter, r: &http::Request) {
     }, function(mutable h2: &http::HTTP2Config) {
         h2.max_decoder_header_table_size = want_header_table_size as integer
@@ -2863,14 +2691,12 @@ function test_server_max_decoder_header_table_size_inner(mutable t: &testing::T)
     }
 }
 
-//x:linkname test_server_max_encoder_header_table_size net/http/internal/http2.TestServer_MaxEncoderHeaderTableSize
 export function test_server_max_encoder_header_table_size(t: &testing::T) {
     synctest::test(t, test_server_max_encoder_header_table_size_inner)
 }
 
-//x:linkname test_server_max_encoder_header_table_size_inner net/http/internal/http2.testServer_MaxEncoderHeaderTableSize
 function test_server_max_encoder_header_table_size_inner(mutable t: &testing::T) {
-    let want_header_table_size = (initial_header_table_size / 2) as uint32
+    let want_header_table_size = (INITIAL_HEADER_TABLE_SIZE / 2) as uint32
     let mutable st = new_server_tester(t, function(w: http::ResponseWriter, r: &http::Request) {
     }, function(mutable h2: &http::HTTP2Config) {
         h2.max_encoder_header_table_size = want_header_table_size as integer
@@ -2886,7 +2712,6 @@ function test_server_max_encoder_header_table_size_inner(mutable t: &testing::T)
     }
 }
 
-//x:linkname test_server_header_table_size_during_write net/http/internal/http2.TestServer_HeaderTableSizeDuringWrite
 // test_server_header_table_size_during_write tests that a
 // SETTINGS_HEADER_TABLE_SIZE change from the client is not applied to the
 // server's HPACK encoder while a frame write, which may be using the encoder
@@ -2895,13 +2720,12 @@ export function test_server_header_table_size_during_write(t: &testing::T) {
     synctest::test(t, test_server_header_table_size_during_write_inner)
 }
 
-//x:linkname test_server_header_table_size_during_write_inner net/http/internal/http2.testServer_HeaderTableSizeDuringWrite
 function test_server_header_table_size_during_write_inner(mutable t: &testing::T) {
     let mutable st = new_server_tester(t, function(w: http::ResponseWriter, r: &http::Request) {
     })
     defer st.close()
     st.greet()
-    let enc = st.sc.test_hpack_encoder()
+    let mutable enc = st.sc.test_hpack_encoder()
     (assert_as<&SynctestNetConn>((assert_as<&tls::Conn>(st.cc)).net_conn())).set_read_buffer_size(0)
     st.bodyless_req1()
     synctest::wait()
@@ -2910,7 +2734,7 @@ function test_server_header_table_size_during_write_inner(mutable t: &testing::T
     synctest::wait()
     {
         let got = enc.max_dynamic_table_size()
-        let want = initial_header_table_size as uint32
+        let want = INITIAL_HEADER_TABLE_SIZE as uint32
         if got != want {
             t.errorf("during frame write: encoder header table size = %d, want %d", got, want)
         }
@@ -2944,26 +2768,24 @@ function test_server_header_table_size_during_write_inner(mutable t: &testing::T
     }
 }
 
-//x:linkname test_server_do_s_max_header_list_size net/http/internal/http2.TestServerDoS_MaxHeaderListSize
 // Issue 12843
 export function test_server_do_s_max_header_list_size(t: &testing::T) {
     synctest::test(t, test_server_do_s_max_header_list_size_inner)
 }
 
-//x:linkname test_server_do_s_max_header_list_size_inner net/http/internal/http2.testServerDoS_MaxHeaderListSize
 function test_server_do_s_max_header_list_size_inner(mutable t: &testing::T) {
     let mutable st = new_server_tester(t, function(w: http::ResponseWriter, r: &http::Request) {
     })
     defer st.close()
-    let mutable frame_size = default_max_read_frame_size
+    let mutable frame_size = DEFAULT_MAX_READ_FRAME_SIZE
     let mutable adv_header_list_size: &uint32 = nil
     st.greet_and_check_settings(function(mutable s: Setting) -> Error {
         when s.id is {
             SETTING_MAX_FRAME_SIZE => {
-                if s.val < min_max_frame_size {
-                    frame_size = min_max_frame_size
-                } else if s.val > max_frame_size {
-                    frame_size = max_frame_size
+                if s.val < MIN_MAX_FRAME_SIZE {
+                    frame_size = MIN_MAX_FRAME_SIZE
+                } else if s.val > MAX_FRAME_SIZE {
+                    frame_size = MAX_FRAME_SIZE
                 } else {
                     frame_size = s.val as integer
                 }
@@ -3001,12 +2823,10 @@ function test_server_do_s_max_header_list_size_inner(mutable t: &testing::T) {
     st.test_conn_framer.want_headers(WantHeader { stream_id: 1, end_stream: false, header: { ":status": ["431"], "content-type": ["text/html; charset=utf-8"], "content-length": ["63"] } })
 }
 
-//x:linkname test_server_response_stream_with_missing_trailer net/http/internal/http2.TestServer_Response_Stream_With_Missing_Trailer
 export function test_server_response_stream_with_missing_trailer(t: &testing::T) {
     synctest::test(t, test_server_response_stream_with_missing_trailer_inner)
 }
 
-//x:linkname test_server_response_stream_with_missing_trailer_inner net/http/internal/http2.testServer_Response_Stream_With_Missing_Trailer
 function test_server_response_stream_with_missing_trailer_inner(t: &testing::T) {
     test_server_response(t, function(w: http::ResponseWriter, r: &http::Request) -> Error {
         w.header().set("Trailer", "test-trailer")
@@ -3018,12 +2838,10 @@ function test_server_response_stream_with_missing_trailer_inner(t: &testing::T) 
     })
 }
 
-//x:linkname test_compression_error_on_write net/http/internal/http2.TestCompressionErrorOnWrite
 export function test_compression_error_on_write(t: &testing::T) {
     synctest::test(t, test_compression_error_on_write_inner)
 }
 
-//x:linkname test_compression_error_on_write_inner net/http/internal/http2.testCompressionErrorOnWrite
 function test_compression_error_on_write_inner(mutable t: &testing::T) {
     const MAX_STR_LEN = 8 << 10
     let mutable server_config: &http::Server = nil
@@ -3052,12 +2870,10 @@ function test_compression_error_on_write_inner(mutable t: &testing::T) {
     st.test_conn_framer.want_go_away(3, ERR_CODE_COMPRESSION)
 }
 
-//x:linkname test_compression_error_on_close net/http/internal/http2.TestCompressionErrorOnClose
 export function test_compression_error_on_close(t: &testing::T) {
     synctest::test(t, test_compression_error_on_close_inner)
 }
 
-//x:linkname test_compression_error_on_close_inner net/http/internal/http2.testCompressionErrorOnClose
 function test_compression_error_on_close_inner(t: &testing::T) {
     let mutable st = new_server_tester(t, function(w: http::ResponseWriter, r: &http::Request) {
     })
@@ -3070,13 +2886,11 @@ function test_compression_error_on_close_inner(t: &testing::T) {
     st.test_conn_framer.want_go_away(1, ERR_CODE_COMPRESSION)
 }
 
-//x:linkname test_server_reads_trailers net/http/internal/http2.TestServerReadsTrailers
 // test that a server handler can read trailers from a client
 export function test_server_reads_trailers(t: &testing::T) {
     synctest::test(t, test_server_reads_trailers_inner)
 }
 
-//x:linkname test_server_reads_trailers_inner net/http/internal/http2.testServerReadsTrailers
 function test_server_reads_trailers_inner(mutable t: &testing::T) {
     const TEST_BODY = "some test body"
     let write_req = function(mutable st: &ServerTester) {
@@ -3095,7 +2909,7 @@ function test_server_reads_trailers_inner(mutable t: &testing::T) {
         })
     }
     let check_req = function(r: &http::Request) {
-        let want_trailer = { "Foo": nil, "Bar": nil, "Baz": nil }
+        let want_trailer: http::Header = { "Foo": nil, "Bar": nil, "Baz": nil }
         if not reflect::deep_equal(r.trailer, want_trailer) {
             t.errorf("initial Trailer = %v; want %v", r.trailer, want_trailer)
         }
@@ -3106,7 +2920,7 @@ function test_server_reads_trailers_inner(mutable t: &testing::T) {
         if err != nil {
             t.fatalf("Body slurp: %v", err)
         }
-        let want_trailer_after = { "Foo": ["foov"], "Bar": ["barv"], "Baz": ["bazv"] }
+        let want_trailer_after: http::Header = { "Foo": ["foov"], "Bar": ["barv"], "Baz": ["bazv"] }
         if not reflect::deep_equal(r.trailer, want_trailer_after) {
             t.errorf("final Trailer = %v; want %v", r.trailer, want_trailer_after)
         }
@@ -3114,7 +2928,6 @@ function test_server_reads_trailers_inner(mutable t: &testing::T) {
     test_server_request(t, write_req, check_req)
 }
 
-//x:linkname test_server_writes_trailers_with_flush net/http/internal/http2.TestServerWritesTrailers_WithFlush
 // test that a server handler can send trailers
 export function test_server_writes_trailers_with_flush(t: &testing::T) {
     synctest::test(t, function(t: &testing::T) {
@@ -3122,14 +2935,12 @@ export function test_server_writes_trailers_with_flush(t: &testing::T) {
     })
 }
 
-//x:linkname test_server_writes_trailers_without_flush net/http/internal/http2.TestServerWritesTrailers_WithoutFlush
 export function test_server_writes_trailers_without_flush(t: &testing::T) {
     synctest::test(t, function(t: &testing::T) {
         test_server_writes_trailers(t, false)
     })
 }
 
-//x:linkname test_server_writes_trailers net/http/internal/http2.testServerWritesTrailers
 function test_server_writes_trailers(t: &testing::T, with_flush: boolean) {
     test_server_response(t, function(w: http::ResponseWriter, r: &http::Request) -> Error {
         w.header().set("Trailer", "Server-Trailer-A, Server-Trailer-B")
@@ -3172,12 +2983,10 @@ function test_server_writes_trailers(t: &testing::T, with_flush: boolean) {
     })
 }
 
-//x:linkname test_server_writes_undeclared_trailers net/http/internal/http2.TestServerWritesUndeclaredTrailers
 export function test_server_writes_undeclared_trailers(t: &testing::T) {
     synctest::test(t, test_server_writes_undeclared_trailers_inner)
 }
 
-//x:linkname test_server_writes_undeclared_trailers_inner net/http/internal/http2.testServerWritesUndeclaredTrailers
 function test_server_writes_undeclared_trailers_inner(mutable t: &testing::T) {
     const TRAILER = "Trailer-Header"
     const VALUE = "hi1"
@@ -3202,14 +3011,12 @@ function test_server_writes_undeclared_trailers_inner(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_server_doesnt_write_invalid_headers net/http/internal/http2.TestServerDoesntWriteInvalidHeaders
 // validate transmitted header field names & values
 // golang.org/issue/14048
 export function test_server_doesnt_write_invalid_headers(t: &testing::T) {
     synctest::test(t, test_server_doesnt_write_invalid_headers_inner)
 }
 
-//x:linkname test_server_doesnt_write_invalid_headers_inner net/http/internal/http2.testServerDoesntWriteInvalidHeaders
 function test_server_doesnt_write_invalid_headers_inner(t: &testing::T) {
     test_server_response(t, function(w: http::ResponseWriter, r: &http::Request) -> Error {
         w.header().add("OK1", "x")
@@ -3223,12 +3030,10 @@ function test_server_doesnt_write_invalid_headers_inner(t: &testing::T) {
     })
 }
 
-//x:linkname test_issue53 net/http/internal/http2.TestIssue53
 export function test_issue53(t: &testing::T) {
     synctest::test(t, test_issue53_inner)
 }
 
-//x:linkname test_issue53_inner net/http/internal/http2.testIssue53
 function test_issue53_inner(t: &testing::T) {
     const DATA = "PRI * HTTP/2.0\r\n\r\nSM" + "\r\n\r\n\x00\x00\x00\x01\ainfinfin\ad"
     let mutable st = new_server_tester(t, function(w: http::ResponseWriter, req: &http::Request) {
@@ -3238,11 +3043,10 @@ function test_issue53_inner(t: &testing::T) {
     st.test_conn_framer.want_frame_type(FRAME_SETTINGS)
     st.test_conn_framer.want_frame_type(FRAME_WINDOW_UPDATE)
     st.test_conn_framer.want_frame_type(FRAME_GO_AWAY)
-    time::sleep(go_away_timeout)
+    time::sleep(GO_AWAY_TIMEOUT)
     st.test_conn_framer.want_closed()
 }
 
-//x:linkname test_server_serve_no_banned_ciphers net/http/internal/http2.TestServerServeNoBannedCiphers
 export function test_server_serve_no_banned_ciphers(mutable t: &testing::T) {
     let tests: [struct { name: string, tls_config: &tls::Config, want_err: string }] = [
         struct { name: string, tls_config: &tls::Config, want_err: string } { name: "empty CipherSuites", tls_config: &tls::Config {} },
@@ -3287,12 +3091,10 @@ export function (li: ErrListener).addr() -> net::Addr {
     return nil
 }
 
-//x:linkname test_server_no_auto_content_length_on_head net/http/internal/http2.TestServerNoAutoContentLengthOnHead
 export function test_server_no_auto_content_length_on_head(t: &testing::T) {
     synctest::test(t, test_server_no_auto_content_length_on_head_inner)
 }
 
-//x:linkname test_server_no_auto_content_length_on_head_inner net/http/internal/http2.testServerNoAutoContentLengthOnHead
 function test_server_no_auto_content_length_on_head_inner(t: &testing::T) {
     let mutable st = new_server_tester(t, function(w: http::ResponseWriter, r: &http::Request) {
     })
@@ -3307,13 +3109,11 @@ function test_server_no_auto_content_length_on_head_inner(t: &testing::T) {
     st.test_conn_framer.want_headers(WantHeader { stream_id: 1, end_stream: true, header: { ":status": ["200"] } })
 }
 
-//x:linkname test_server_no_duplicate_content_type net/http/internal/http2.TestServerNoDuplicateContentType
 // golang.org/issue/13495
 export function test_server_no_duplicate_content_type(t: &testing::T) {
     synctest::test(t, test_server_no_duplicate_content_type_inner)
 }
 
-//x:linkname test_server_no_duplicate_content_type_inner net/http/internal/http2.testServerNoDuplicateContentType
 function test_server_no_duplicate_content_type_inner(t: &testing::T) {
     let mutable st = new_server_tester(t, function(w: http::ResponseWriter, r: &http::Request) {
         w.header()["Content-Type"] = [""]
@@ -3325,12 +3125,10 @@ function test_server_no_duplicate_content_type_inner(t: &testing::T) {
     st.test_conn_framer.want_headers(WantHeader { stream_id: 1, end_stream: false, header: { ":status": ["200"], "content-type": [""], "content-length": ["41"] } })
 }
 
-//x:linkname test_server_content_length_can_be_disabled net/http/internal/http2.TestServerContentLengthCanBeDisabled
 export function test_server_content_length_can_be_disabled(t: &testing::T) {
     synctest::test(t, test_server_content_length_can_be_disabled_inner)
 }
 
-//x:linkname test_server_content_length_can_be_disabled_inner net/http/internal/http2.testServerContentLengthCanBeDisabled
 function test_server_content_length_can_be_disabled_inner(t: &testing::T) {
     let mutable st = new_server_tester(t, function(w: http::ResponseWriter, r: &http::Request) {
         w.header()["Content-Length"] = nil
@@ -3342,13 +3140,11 @@ function test_server_content_length_can_be_disabled_inner(t: &testing::T) {
     st.test_conn_framer.want_headers(WantHeader { stream_id: 1, end_stream: false, header: { ":status": ["200"], "content-type": ["text/plain; charset=utf-8"] } })
 }
 
-//x:linkname test_server_rejects_conn_headers net/http/internal/http2.TestServer_Rejects_ConnHeaders
 // golang.org/issue/14214
 export function test_server_rejects_conn_headers(t: &testing::T) {
     synctest::test(t, test_server_rejects_conn_headers_inner)
 }
 
-//x:linkname test_server_rejects_conn_headers_inner net/http/internal/http2.testServer_Rejects_ConnHeaders
 function test_server_rejects_conn_headers_inner(mutable t: &testing::T) {
     let mutable st = new_server_tester(t, function(w: http::ResponseWriter, r: &http::Request) {
         t.error("should not get to Handler")
@@ -3389,13 +3185,11 @@ function (mutable he: &HpackEncoder).encode_header_raw(mutable t: &testing::T, m
     return he.buf.bytes()
 }
 
-//x:linkname test_expect100_continue_after_handler_writes net/http/internal/http2.TestExpect100ContinueAfterHandlerWrites
 // golang.org/issue/14030
 export function test_expect100_continue_after_handler_writes(t: &testing::T) {
     synctest::test(t, test_expect100_continue_after_handler_writes_inner)
 }
 
-//x:linkname test_expect100_continue_after_handler_writes_inner net/http/internal/http2.testExpect100ContinueAfterHandlerWrites
 function test_expect100_continue_after_handler_writes_inner(mutable t: &testing::T) {
     const MSG = "Hello"
     const MSG2 = "World"
@@ -3445,18 +3239,17 @@ export function (f: FuncReader).read(p: [byte]) -> (integer, Error) {
     return f(p)
 }
 
-//x:linkname test_unread_flow_control_returned_server net/http/internal/http2.TestUnreadFlowControlReturned_Server
 // golang.org/issue/16481 -- return flow control when streams close with unread data.
 // (The Server version of the bug. See also TestUnreadFlowControlReturned_Transport)
 export function test_unread_flow_control_returned_server(t: &testing::T) {
-    for tt in [struct { name: string, req_fn: (&http::Request) -> unit } { name: "body-open", req_fn: function(r: &http::Request) {
+    for tt in (([struct { name: string, req_fn: (&http::Request) -> unit }]) { struct { name: string, req_fn: (&http::Request) -> unit } { name: "body-open", req_fn: function(r: &http::Request) {
     } }, struct { name: string, req_fn: (&http::Request) -> unit } { name: "body-closed", req_fn: function(r: &http::Request) {
         r.body.close()
     } }, struct { name: string, req_fn: (&http::Request) -> unit } { name: "read-1-byte-and-close", req_fn: function(r: &http::Request) {
         let b = ([byte])::with_length(1)
         r.body.read(b)
         r.body.close()
-    } }] {
+    } } }) {
         synctest_subtest(t, tt.name, function(mutable t: &testing::T) {
             let unblock = Channel<boolean>::new(1)
             defer unblock.close()
@@ -3490,12 +3283,10 @@ export function test_unread_flow_control_returned_server(t: &testing::T) {
     }
 }
 
-//x:linkname test_server_returns_stream_and_conn_flow_control_on_body_close net/http/internal/http2.TestServerReturnsStreamAndConnFlowControlOnBodyClose
 export function test_server_returns_stream_and_conn_flow_control_on_body_close(t: &testing::T) {
     synctest::test(t, test_server_returns_stream_and_conn_flow_control_on_body_close_inner)
 }
 
-//x:linkname test_server_returns_stream_and_conn_flow_control_on_body_close_inner net/http/internal/http2.testServerReturnsStreamAndConnFlowControlOnBodyClose
 function test_server_returns_stream_and_conn_flow_control_on_body_close_inner(t: &testing::T) {
     let unblock_handler = Channel<struct {}>::new()
     defer unblock_handler.close()
@@ -3509,14 +3300,13 @@ function test_server_returns_stream_and_conn_flow_control_on_body_close_inner(t:
     st.greet()
     st.test_conn_framer.write_headers(HeadersFrameParam { stream_id: 1, block_fragment: st.encode_header(), end_headers: true })
     st.test_conn_framer.want_headers(WantHeader { stream_id: 1, end_stream: false })
-    const SIZE = inflow_min_refresh
+    const SIZE = INFLOW_MIN_REFRESH
     st.test_conn_framer.write_data(1, false, ([byte])::with_length(SIZE))
     st.test_conn_framer.want_window_update(0, SIZE)
     unblock_handler.send(struct {})
     st.test_conn_framer.want_data(WantData { stream_id: 1, end_stream: true })
 }
 
-//x:linkname test_server_reset_stream_unread_body net/http/internal/http2.TestServerResetStreamUnreadBody
 export function test_server_reset_stream_unread_body(t: &testing::T) {
     synctest_subtest(t, "read_after_reset", function(t: &testing::T) {
         let mutable st = new_server_tester(t, nil)
@@ -3524,7 +3314,7 @@ export function test_server_reset_stream_unread_body(t: &testing::T) {
         st.greet()
         st.test_conn_framer.write_headers(HeadersFrameParam { stream_id: 1, block_fragment: st.encode_header(":method", "POST"), end_headers: true })
         let mutable call = st.next_handler_call()
-        const SIZE = inflow_min_refresh
+        const SIZE = INFLOW_MIN_REFRESH
         st.test_conn_framer.write_data(1, false, ([byte])::with_length(SIZE))
         st.test_conn_framer.write_rst_stream(1, ERR_CODE_CANCEL)
         st.sync()
@@ -3541,7 +3331,7 @@ export function test_server_reset_stream_unread_body(t: &testing::T) {
         st.greet()
         st.test_conn_framer.write_headers(HeadersFrameParam { stream_id: 1, block_fragment: st.encode_header(":method", "POST"), end_headers: true })
         let mutable call = st.next_handler_call()
-        const SIZE = inflow_min_refresh
+        const SIZE = INFLOW_MIN_REFRESH
         st.test_conn_framer.write_data(1, false, ([byte])::with_length(SIZE))
         st.test_conn_framer.write_rst_stream(1, ERR_CODE_CANCEL)
         st.sync()
@@ -3555,7 +3345,7 @@ export function test_server_reset_stream_unread_body(t: &testing::T) {
         st.greet()
         st.test_conn_framer.write_headers(HeadersFrameParam { stream_id: 1, block_fragment: st.encode_header(":method", "POST"), end_headers: true })
         let mutable call = st.next_handler_call()
-        const SIZE = inflow_min_refresh
+        const SIZE = INFLOW_MIN_REFRESH
         st.test_conn_framer.write_data(1, false, ([byte])::with_length(SIZE))
         synctest::wait()
         call.exit()
@@ -3579,7 +3369,7 @@ export function test_server_reset_stream_unread_body(t: &testing::T) {
         let mutable call = st.next_handler_call()
         st.test_conn_framer.write_rst_stream(1, ERR_CODE_CANCEL)
         st.test_conn_framer.write_headers(HeadersFrameParam { stream_id: 3, block_fragment: st.encode_header(":method", "POST"), end_headers: true })
-        const SIZE = inflow_min_refresh
+        const SIZE = INFLOW_MIN_REFRESH
         st.test_conn_framer.write_data(3, false, ([byte])::with_length(SIZE))
         st.test_conn_framer.write_rst_stream(3, ERR_CODE_CANCEL)
         st.test_conn_framer.want_idle()
@@ -3596,7 +3386,7 @@ export function test_server_reset_stream_unread_body(t: &testing::T) {
         call.do(function(w: http::ResponseWriter, mutable r: &http::Request) {
             r.body = http::max_bytes_reader(w, r.body, 1000)
         })
-        const SIZE = inflow_min_refresh
+        const SIZE = INFLOW_MIN_REFRESH
         st.test_conn_framer.write_data(1, false, ([byte])::with_length(SIZE))
         st.test_conn_framer.write_rst_stream(1, ERR_CODE_CANCEL)
         st.sync()
@@ -3606,12 +3396,10 @@ export function test_server_reset_stream_unread_body(t: &testing::T) {
     })
 }
 
-//x:linkname test_server_idle_timeout net/http/internal/http2.TestServerIdleTimeout
 export function test_server_idle_timeout(t: &testing::T) {
     synctest::test(t, test_server_idle_timeout_inner)
 }
 
-//x:linkname test_server_idle_timeout_inner net/http/internal/http2.testServerIdleTimeout
 function test_server_idle_timeout_inner(mutable t: &testing::T) {
     if testing::short() {
         t.skip("skipping in short mode")
@@ -3626,12 +3414,10 @@ function test_server_idle_timeout_inner(mutable t: &testing::T) {
     st.test_conn_framer.want_go_away(0, ERR_CODE_NO)
 }
 
-//x:linkname test_server_idle_timeout_after_request net/http/internal/http2.TestServerIdleTimeout_AfterRequest
 export function test_server_idle_timeout_after_request(t: &testing::T) {
     synctest::test(t, test_server_idle_timeout_after_request_inner)
 }
 
-//x:linkname test_server_idle_timeout_after_request_inner net/http/internal/http2.testServerIdleTimeout_AfterRequest
 function test_server_idle_timeout_after_request_inner(mutable t: &testing::T) {
     if testing::short() {
         t.skip("skipping in short mode")
@@ -3653,7 +3439,6 @@ function test_server_idle_timeout_after_request_inner(mutable t: &testing::T) {
     st.test_conn_framer.want_go_away(1, ERR_CODE_NO)
 }
 
-//x:linkname test_request_body_read_close_race net/http/internal/http2.TestRequestBodyReadCloseRace
 // grpc-go closes the Request.Body currently with a Read.
 // Verify that it doesn't race.
 // See https://github.com/grpc/grpc-go/pull/938
@@ -3661,7 +3446,6 @@ export function test_request_body_read_close_race(t: &testing::T) {
     synctest::test(t, test_request_body_read_close_race_inner)
 }
 
-//x:linkname test_request_body_read_close_race_inner net/http/internal/http2.testRequestBodyReadCloseRace
 function test_request_body_read_close_race_inner(mutable t: &testing::T) {
     let mutable st = new_server_tester(t, function(w: http::ResponseWriter, r: &http::Request) {
         concurrently { r.body.close() }
@@ -3690,12 +3474,10 @@ function test_request_body_read_close_race_inner(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_issue20704_race net/http/internal/http2.TestIssue20704Race
 export function test_issue20704_race(t: &testing::T) {
     synctest::test(t, test_issue20704_race_inner)
 }
 
-//x:linkname test_issue20704_race_inner net/http/internal/http2.testIssue20704Race
 function test_issue20704_race_inner(mutable t: &testing::T) {
     if testing::short() and os::getenv("GO_BUILDER_NAME") == "" {
         t.skip("skipping in short mode")
@@ -3722,12 +3504,10 @@ function test_issue20704_race_inner(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_server_rejects_too_small net/http/internal/http2.TestServer_Rejects_TooSmall
 export function test_server_rejects_too_small(t: &testing::T) {
     synctest::test(t, test_server_rejects_too_small_inner)
 }
 
-//x:linkname test_server_rejects_too_small_inner net/http/internal/http2.testServer_Rejects_TooSmall
 function test_server_rejects_too_small_inner(t: &testing::T) {
     test_server_response(t, function(w: http::ResponseWriter, r: &http::Request) -> Error {
         io::read_all(r.body)
@@ -3745,14 +3525,12 @@ function test_server_rejects_too_small_inner(t: &testing::T) {
     })
 }
 
-//x:linkname test_server_handler_connection_close net/http/internal/http2.TestServerHandlerConnectionClose
 // Tests that a handler setting "Connection: close" results in a GOAWAY being sent,
 // and the connection still completing.
 export function test_server_handler_connection_close(t: &testing::T) {
     synctest::test(t, test_server_handler_connection_close_inner)
 }
 
-//x:linkname test_server_handler_connection_close_inner net/http/internal/http2.testServerHandlerConnectionClose
 function test_server_handler_connection_close_inner(mutable t: &testing::T) {
     let unblock_handler = Channel<boolean>::new(1)
     test_server_response(t, function(w: http::ResponseWriter, r: &http::Request) -> Error {
@@ -3810,7 +3588,7 @@ function test_server_handler_connection_close_inner(mutable t: &testing::T) {
                         saw_window_update = true
                         unblock_handler.send(true)
                         st.sync()
-                        st.advance(go_away_timeout)
+                        st.advance(GO_AWAY_TIMEOUT)
                     }
                     _ => {
                         t.logf("unexpected frame: %v", summarize_frame(f))
@@ -3830,12 +3608,10 @@ function test_server_handler_connection_close_inner(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_server_headers_half_close_remote net/http/internal/http2.TestServer_Headers_HalfCloseRemote
 export function test_server_headers_half_close_remote(t: &testing::T) {
     synctest::test(t, test_server_headers_half_close_remote_inner)
 }
 
-//x:linkname test_server_headers_half_close_remote_inner net/http/internal/http2.testServer_Headers_HalfCloseRemote
 function test_server_headers_half_close_remote_inner(mutable t: &testing::T) {
     let mutable st: &ServerTester = nil
     let write_data = Channel<boolean>::new()
@@ -3847,7 +3623,7 @@ function test_server_headers_half_close_remote_inner(mutable t: &testing::T) {
         }
         {
             let got = st.stream_state(1)
-            let want = state_open
+            let want = STATE_OPEN
             if got != want {
                 t.errorf("in handler, state is %v; want %v", got, want)
             }
@@ -3861,7 +3637,7 @@ function test_server_headers_half_close_remote_inner(mutable t: &testing::T) {
         }
         {
             let got = st.stream_state(1)
-            let want = state_half_closed_remote
+            let want = STATE_HALF_CLOSED_REMOTE
             if got != want {
                 t.errorf("in handler, state is %v; want %v", got, want)
             }
@@ -3879,12 +3655,10 @@ function test_server_headers_half_close_remote_inner(mutable t: &testing::T) {
     st.test_conn_framer.want_rst_stream(1, ERR_CODE_STREAM_CLOSED)
 }
 
-//x:linkname test_server_graceful_shutdown net/http/internal/http2.TestServerGracefulShutdown
 export function test_server_graceful_shutdown(t: &testing::T) {
     synctest::test(t, test_server_graceful_shutdown_inner)
 }
 
-//x:linkname test_server_graceful_shutdown_inner net/http/internal/http2.testServerGracefulShutdown
 function test_server_graceful_shutdown_inner(mutable t: &testing::T) {
     let handler_done = Channel<struct {}>::new()
     let mutable st = new_server_tester(t, function(w: http::ResponseWriter, r: &http::Request) {
@@ -3911,7 +3685,6 @@ function test_server_graceful_shutdown_inner(mutable t: &testing::T) {
     shutdownc.receive()
 }
 
-//x:linkname test_content_encoding_no_sniffing net/http/internal/http2.TestContentEncodingNoSniffing
 // Issue 31753: don't sniff when Content-Encoding is set
 export function test_content_encoding_no_sniffing(t: &testing::T) {
     struct Resp {
@@ -3994,12 +3767,10 @@ export function test_content_encoding_no_sniffing(t: &testing::T) {
     }
 }
 
-//x:linkname test_server_window_update_on_body_close net/http/internal/http2.TestServerWindowUpdateOnBodyClose
 export function test_server_window_update_on_body_close(t: &testing::T) {
     synctest::test(t, test_server_window_update_on_body_close_inner)
 }
 
-//x:linkname test_server_window_update_on_body_close_inner net/http/internal/http2.testServerWindowUpdateOnBodyClose
 function test_server_window_update_on_body_close_inner(mutable t: &testing::T) {
     const WINDOW_SIZE = 65535 * 2
     let content = ([byte])::with_length(WINDOW_SIZE)
@@ -4061,12 +3832,10 @@ function test_server_window_update_on_body_close_inner(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_no_error_logged_on_post_after_goaway net/http/internal/http2.TestNoErrorLoggedOnPostAfterGOAWAY
 export function test_no_error_logged_on_post_after_goaway(t: &testing::T) {
     synctest::test(t, test_no_error_logged_on_post_after_goaway_inner)
 }
 
-//x:linkname test_no_error_logged_on_post_after_goaway_inner net/http/internal/http2.testNoErrorLoggedOnPostAfterGOAWAY
 function test_no_error_logged_on_post_after_goaway_inner(mutable t: &testing::T) {
     let mutable st = new_server_tester(t, function(w: http::ResponseWriter, r: &http::Request) {
     })
@@ -4090,12 +3859,10 @@ function test_no_error_logged_on_post_after_goaway_inner(mutable t: &testing::T)
     }
 }
 
-//x:linkname test_server_sends_processing net/http/internal/http2.TestServerSendsProcessing
 export function test_server_sends_processing(t: &testing::T) {
     synctest::test(t, test_server_sends_processing_inner)
 }
 
-//x:linkname test_server_sends_processing_inner net/http/internal/http2.testServerSendsProcessing
 function test_server_sends_processing_inner(t: &testing::T) {
     test_server_response(t, function(w: http::ResponseWriter, r: &http::Request) -> Error {
         w.write_header(http::STATUS_PROCESSING)
@@ -4108,12 +3875,10 @@ function test_server_sends_processing_inner(t: &testing::T) {
     })
 }
 
-//x:linkname test_server_sends_early_hints net/http/internal/http2.TestServerSendsEarlyHints
 export function test_server_sends_early_hints(t: &testing::T) {
     synctest::test(t, test_server_sends_early_hints_inner)
 }
 
-//x:linkname test_server_sends_early_hints_inner net/http/internal/http2.testServerSendsEarlyHints
 function test_server_sends_early_hints_inner(t: &testing::T) {
     test_server_response(t, function(w: http::ResponseWriter, r: &http::Request) -> Error {
         let h = w.header()
@@ -4138,12 +3903,10 @@ function test_server_sends_early_hints_inner(t: &testing::T) {
     })
 }
 
-//x:linkname test_protocol_error_after_go_away net/http/internal/http2.TestProtocolErrorAfterGoAway
 export function test_protocol_error_after_go_away(t: &testing::T) {
     synctest::test(t, test_protocol_error_after_go_away_inner)
 }
 
-//x:linkname test_protocol_error_after_go_away_inner net/http/internal/http2.testProtocolErrorAfterGoAway
 function test_protocol_error_after_go_away_inner(mutable t: &testing::T) {
     let mutable st = new_server_tester(t, function(w: http::ResponseWriter, r: &http::Request) {
         io::copy(io::discard, r.body)
@@ -4170,14 +3933,13 @@ function test_protocol_error_after_go_away_inner(mutable t: &testing::T) {
             t.fatal(err)
         }
     }
-    st.advance(go_away_timeout)
+    st.advance(GO_AWAY_TIMEOUT)
     st.test_conn_framer.want_go_away(1, ERR_CODE_NO)
     st.test_conn_framer.want_closed()
 }
 
-//x:linkname test_server_initial_flow_control_window net/http/internal/http2.TestServerInitialFlowControlWindow
 export function test_server_initial_flow_control_window(t: &testing::T) {
-    for want in [65535, 1 << 19, 1 << 21, 65535 * 2] {
+    for want in (([int32]) { 65535, 1 << 19, 1 << 21, 65535 * 2 }) {
         synctest_subtest(t, fmt::sprint(want), function(mutable t: &testing::T) {
             let mutable st = new_server_tester(t, function(w: http::ResponseWriter, r: &http::Request) {
             }, function(mutable h2: &http::HTTP2Config) {
@@ -4217,7 +3979,6 @@ export function test_server_initial_flow_control_window(t: &testing::T) {
     }
 }
 
-//x:linkname test_server_write_does_not_retain_buffer_after_return net/http/internal/http2.TestServerWriteDoesNotRetainBufferAfterReturn
 // test_server_write_does_not_retain_buffer_after_return checks for access to
 // the slice passed to ResponseWriter.Write after Write returns.
 // Terminating the request stream on the client causes Write to return.
@@ -4226,7 +3987,6 @@ export function test_server_write_does_not_retain_buffer_after_return(t: &testin
     synctest::test(t, test_server_write_does_not_retain_buffer_after_return_inner)
 }
 
-//x:linkname test_server_write_does_not_retain_buffer_after_return_inner net/http/internal/http2.testServerWriteDoesNotRetainBufferAfterReturn
 function test_server_write_does_not_retain_buffer_after_return_inner(mutable t: &testing::T) {
     let donec = Channel<struct {}>::new()
     let ts = new_test_server(t, function(w: http::ResponseWriter, r: &http::Request) {
@@ -4255,7 +4015,6 @@ function test_server_write_does_not_retain_buffer_after_return_inner(mutable t: 
     donec.receive()
 }
 
-//x:linkname test_server_write_does_not_retain_buffer_after_server_close net/http/internal/http2.TestServerWriteDoesNotRetainBufferAfterServerClose
 // test_server_write_does_not_retain_buffer_after_server_close checks for access to
 // the slice passed to ResponseWriter.Write after Write returns.
 // Shutting down the Server causes Write to return.
@@ -4264,7 +4023,6 @@ export function test_server_write_does_not_retain_buffer_after_server_close(t: &
     synctest::test(t, test_server_write_does_not_retain_buffer_after_server_close_inner)
 }
 
-//x:linkname test_server_write_does_not_retain_buffer_after_server_close_inner net/http/internal/http2.testServerWriteDoesNotRetainBufferAfterServerClose
 function test_server_write_does_not_retain_buffer_after_server_close_inner(mutable t: &testing::T) {
     let donec = Channel<struct {}>::new(1)
     let mutable ts = new_test_server(t, function(w: http::ResponseWriter, r: &http::Request) {
@@ -4296,12 +4054,10 @@ function test_server_write_does_not_retain_buffer_after_server_close_inner(mutab
     donec.receive()
 }
 
-//x:linkname test_server_max_handler_goroutines net/http/internal/http2.TestServerMaxHandlerGoroutines
 export function test_server_max_handler_goroutines(t: &testing::T) {
     synctest::test(t, test_server_max_handler_goroutines_inner)
 }
 
-//x:linkname test_server_max_handler_goroutines_inner net/http/internal/http2.testServerMaxHandlerGoroutines
 function test_server_max_handler_goroutines_inner(mutable t: &testing::T) {
     const MAX_HANDLERS = 10
     let handlerc = Channel<Channel<boolean>>::new()
@@ -4370,12 +4126,10 @@ function test_server_max_handler_goroutines_inner(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_server_continuation_flood net/http/internal/http2.TestServerContinuationFlood
 export function test_server_continuation_flood(t: &testing::T) {
     synctest::test(t, test_server_continuation_flood_inner)
 }
 
-//x:linkname test_server_continuation_flood_inner net/http/internal/http2.testServerContinuationFlood
 function test_server_continuation_flood_inner(mutable t: &testing::T) {
     let mutable st = new_server_tester(t, function(w: http::ResponseWriter, r: &http::Request) {
         fmt::println(r.header)
@@ -4411,12 +4165,10 @@ function test_server_continuation_flood_inner(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_server_continuation_after_invalid_header net/http/internal/http2.TestServerContinuationAfterInvalidHeader
 export function test_server_continuation_after_invalid_header(t: &testing::T) {
     synctest::test(t, test_server_continuation_after_invalid_header_inner)
 }
 
-//x:linkname test_server_continuation_after_invalid_header_inner net/http/internal/http2.testServerContinuationAfterInvalidHeader
 function test_server_continuation_after_invalid_header_inner(mutable t: &testing::T) {
     let mutable st = new_server_tester(t, function(w: http::ResponseWriter, r: &http::Request) {
         fmt::println(r.header)
@@ -4446,13 +4198,11 @@ function test_server_continuation_after_invalid_header_inner(mutable t: &testing
     }
 }
 
-//x:linkname test_server_request_cancel_on_error net/http/internal/http2.TestServerRequestCancelOnError
 // Issue 67036: A stream error should result in the handler's request context being canceled.
 export function test_server_request_cancel_on_error(t: &testing::T) {
     synctest::test(t, test_server_request_cancel_on_error_inner)
 }
 
-//x:linkname test_server_request_cancel_on_error_inner net/http/internal/http2.testServerRequestCancelOnError
 function test_server_request_cancel_on_error_inner(t: &testing::T) {
     let recvc = Channel<struct {}>::new()
     let donec = Channel<struct {}>::new()
@@ -4469,12 +4219,10 @@ function test_server_request_cancel_on_error_inner(t: &testing::T) {
     donec.receive()
 }
 
-//x:linkname test_server_set_read_write_deadline_race net/http/internal/http2.TestServerSetReadWriteDeadlineRace
 export function test_server_set_read_write_deadline_race(t: &testing::T) {
     synctest::test(t, test_server_set_read_write_deadline_race_inner)
 }
 
-//x:linkname test_server_set_read_write_deadline_race_inner net/http/internal/http2.testServerSetReadWriteDeadlineRace
 function test_server_set_read_write_deadline_race_inner(mutable t: &testing::T) {
     let mutable ts = new_test_server(t, function(w: http::ResponseWriter, r: &http::Request) {
         let mutable ctl = http::new_response_controller(w)
@@ -4488,12 +4236,10 @@ function test_server_set_read_write_deadline_race_inner(mutable t: &testing::T) 
     resp.body.close()
 }
 
-//x:linkname test_server_write_byte_timeout net/http/internal/http2.TestServerWriteByteTimeout
 export function test_server_write_byte_timeout(t: &testing::T) {
     synctest::test(t, test_server_write_byte_timeout_inner)
 }
 
-//x:linkname test_server_write_byte_timeout_inner net/http/internal/http2.testServerWriteByteTimeout
 function test_server_write_byte_timeout_inner(mutable t: &testing::T) {
     const TIMEOUT = 1 * time::SECOND
     let mutable st = new_server_tester(t, function(w: http::ResponseWriter, r: &http::Request) {
@@ -4520,12 +4266,10 @@ function test_server_write_byte_timeout_inner(mutable t: &testing::T) {
     st.test_conn_framer.want_closed()
 }
 
-//x:linkname test_server_ping_sent net/http/internal/http2.TestServerPingSent
 export function test_server_ping_sent(t: &testing::T) {
     synctest::test(t, test_server_ping_sent_inner)
 }
 
-//x:linkname test_server_ping_sent_inner net/http/internal/http2.testServerPingSent
 function test_server_ping_sent_inner(t: &testing::T) {
     const SEND_PING_TIMEOUT = 15 * time::SECOND
     let mutable st = new_server_tester(t, function(w: http::ResponseWriter, r: &http::Request) {
@@ -4543,12 +4287,10 @@ function test_server_ping_sent_inner(t: &testing::T) {
     st.test_conn_framer.want_closed()
 }
 
-//x:linkname test_server_ping_responded net/http/internal/http2.TestServerPingResponded
 export function test_server_ping_responded(t: &testing::T) {
     synctest::test(t, test_server_ping_responded_inner)
 }
 
-//x:linkname test_server_ping_responded_inner net/http/internal/http2.testServerPingResponded
 function test_server_ping_responded_inner(t: &testing::T) {
     const SEND_PING_TIMEOUT = 15 * time::SECOND
     let mutable st = new_server_tester(t, function(w: http::ResponseWriter, r: &http::Request) {
@@ -4567,7 +4309,6 @@ function test_server_ping_responded_inner(t: &testing::T) {
     st.test_conn_framer.want_idle()
 }
 
-//x:linkname test_server_send_data_after_request_body_close net/http/internal/http2.TestServerSendDataAfterRequestBodyClose
 // golang.org/issue/15425: test that a handler closing the request
 // body doesn't terminate the stream to the peer. (It just stops
 // readability from the handler's side, and eventually the client
@@ -4576,7 +4317,6 @@ export function test_server_send_data_after_request_body_close(t: &testing::T) {
     synctest::test(t, test_server_send_data_after_request_body_close_inner)
 }
 
-//x:linkname test_server_send_data_after_request_body_close_inner net/http/internal/http2.testServerSendDataAfterRequestBodyClose
 function test_server_send_data_after_request_body_close_inner(t: &testing::T) {
     let mutable st = new_server_tester(t, nil)
     st.greet()
@@ -4603,12 +4343,10 @@ function test_server_send_data_after_request_body_close_inner(t: &testing::T) {
     st.test_conn_framer.want_idle()
 }
 
-//x:linkname test_server_setting_no_rfc7540_priorities net/http/internal/http2.TestServerSettingNoRFC7540Priorities
 export function test_server_setting_no_rfc7540_priorities(t: &testing::T) {
     synctest::test(t, test_server_setting_no_rfc7540_priorities_inner)
 }
 
-//x:linkname test_server_setting_no_rfc7540_priorities_inner net/http/internal/http2.testServerSettingNoRFC7540Priorities
 function test_server_setting_no_rfc7540_priorities_inner(mutable t: &testing::T) {
     const WANT_NO_RFC7540_SETTING = true
     let mutable st = new_server_tester(t, nil)
@@ -4626,12 +4364,10 @@ function test_server_setting_no_rfc7540_priorities_inner(mutable t: &testing::T)
     }
 }
 
-//x:linkname test_server_setting_no_rfc7540_priorities_invalid net/http/internal/http2.TestServerSettingNoRFC7540PrioritiesInvalid
 export function test_server_setting_no_rfc7540_priorities_invalid(t: &testing::T) {
     synctest::test(t, test_server_setting_no_rfc7540_priorities_invalid_inner)
 }
 
-//x:linkname test_server_setting_no_rfc7540_priorities_invalid_inner net/http/internal/http2.testServerSettingNoRFC7540PrioritiesInvalid
 function test_server_setting_no_rfc7540_priorities_invalid_inner(t: &testing::T) {
     let mutable st = new_server_tester(t, nil)
     defer st.close()
@@ -4643,14 +4379,12 @@ function test_server_setting_no_rfc7540_priorities_invalid_inner(t: &testing::T)
     st.test_conn_framer.want_go_away(0, ERR_CODE_PROTOCOL)
 }
 
-//x:linkname test_server_rfc9218_priority_small_payload net/http/internal/http2.TestServerRFC9218PrioritySmallPayload
 // This test documents current behavior, rather than ideal behavior that we
 // would necessarily like to see. Refer to go.dev/issues/75936 for details.
 export function test_server_rfc9218_priority_small_payload(t: &testing::T) {
     synctest::test(t, test_server_rfc9218_priority_small_payload_inner)
 }
 
-//x:linkname test_server_rfc9218_priority_small_payload_inner net/http/internal/http2.testServerRFC9218PrioritySmallPayload
 function test_server_rfc9218_priority_small_payload_inner(mutable t: &testing::T) {
     let mutable end_test = false
     let mutable st = new_server_tester(t, function(w: http::ResponseWriter, r: &http::Request) {
@@ -4714,12 +4448,10 @@ function test_server_rfc9218_priority_small_payload_inner(mutable t: &testing::T
     }
 }
 
-//x:linkname test_server_rfc9218_priority net/http/internal/http2.TestServerRFC9218Priority
 export function test_server_rfc9218_priority(t: &testing::T) {
     synctest::test(t, test_server_rfc9218_priority_inner)
 }
 
-//x:linkname test_server_rfc9218_priority_inner net/http/internal/http2.testServerRFC9218Priority
 function test_server_rfc9218_priority_inner(mutable t: &testing::T) {
     let mutable st = new_server_tester(t, function(w: http::ResponseWriter, r: &http::Request) {
         w.write(slices::repeat("a" as [byte], 16 << 20))
@@ -4776,12 +4508,10 @@ function test_server_rfc9218_priority_inner(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_server_rfc9218_priority_ignored_when_proxied net/http/internal/http2.TestServerRFC9218PriorityIgnoredWhenProxied
 export function test_server_rfc9218_priority_ignored_when_proxied(t: &testing::T) {
     synctest::test(t, test_server_rfc9218_priority_ignored_when_proxied_inner)
 }
 
-//x:linkname test_server_rfc9218_priority_ignored_when_proxied_inner net/http/internal/http2.testServerRFC9218PriorityIgnoredWhenProxied
 function test_server_rfc9218_priority_ignored_when_proxied_inner(mutable t: &testing::T) {
     let mutable st = new_server_tester(t, function(w: http::ResponseWriter, r: &http::Request) {
         w.write(slices::repeat("a" as [byte], 16 << 20))
@@ -4831,12 +4561,10 @@ function test_server_rfc9218_priority_ignored_when_proxied_inner(mutable t: &tes
     }
 }
 
-//x:linkname test_server_rfc9218_priority_aware net/http/internal/http2.TestServerRFC9218PriorityAware
 export function test_server_rfc9218_priority_aware(t: &testing::T) {
     synctest::test(t, test_server_rfc9218_priority_aware_inner)
 }
 
-//x:linkname test_server_rfc9218_priority_aware_inner net/http/internal/http2.testServerRFC9218PriorityAware
 function test_server_rfc9218_priority_aware_inner(mutable t: &testing::T) {
     let mutable st = new_server_tester(t, function(w: http::ResponseWriter, r: &http::Request) {
         w.write(slices::repeat("a" as [byte], 16 << 20))
@@ -4881,7 +4609,7 @@ function test_server_rfc9218_priority_aware_inner(mutable t: &testing::T) {
     }
     st.test_conn_framer.write_priority_update(1, "")
     synctest::wait()
-    stream_frame_order = []
+    stream_frame_order = ([uint32])::with_length(0)
     for i in 0..<stream_count {
         i += stream_count
         let stream_id = (i * 2 + 1) as uint32
@@ -4899,14 +4627,12 @@ function test_server_rfc9218_priority_aware_inner(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_server_invalid_path_header net/http/internal/http2.TestServerInvalidPathHeader
 export function test_server_invalid_path_header(t: &testing::T) {
     synctest::test(t, test_server_invalid_path_header_inner)
 }
 
-//x:linkname test_server_invalid_path_header_inner net/http/internal/http2.testServerInvalidPathHeader
 function test_server_invalid_path_header_inner(t: &testing::T) {
-    for path in ["", "\x00", "https://example.com/"] {
+    for path in (([string]) { "", "\x00", "https://example.com/" }) {
         test_server_rejects_stream(t, ERR_CODE_PROTOCOL, function(mutable st: &ServerTester) {
             st.test_conn_framer.fr.allow_illegal_writes = true
             st.test_conn_framer.write_headers(HeadersFrameParam { stream_id: 1, block_fragment: st.encode_header(":path", path), end_stream: true, end_headers: true })
@@ -4914,12 +4640,10 @@ function test_server_invalid_path_header_inner(t: &testing::T) {
     }
 }
 
-//x:linkname test_server_path_initial_slashes net/http/internal/http2.TestServerPathInitialSlashes
 export function test_server_path_initial_slashes(t: &testing::T) {
     synctest::test(t, test_server_path_initial_slashes_inner)
 }
 
-//x:linkname test_server_path_initial_slashes_inner net/http/internal/http2.testServerPathInitialSlashes
 function test_server_path_initial_slashes_inner(mutable t: &testing::T) {
     let mutable st = new_server_tester(t, nil)
     st.greet()
@@ -4944,7 +4668,6 @@ function test_server_path_initial_slashes_inner(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_server_settings_flow_control_update_beyond_limit net/http/internal/http2.TestServerSettingsFlowControlUpdateBeyondLimit
 // "An endpoint MUST treat a change to SETTINGS_INITIAL_WINDOW_SIZE
 // that causes any flow-control window to exceed the maximum size as
 // a connection error (Section 5.4.1) of type FLOW_CONTROL_ERROR."
@@ -4953,7 +4676,6 @@ export function test_server_settings_flow_control_update_beyond_limit(t: &testin
     synctest::test(t, test_server_settings_flow_control_update_beyond_limit_inner)
 }
 
-//x:linkname test_server_settings_flow_control_update_beyond_limit_inner net/http/internal/http2.testServerSettingsFlowControlUpdateBeyondLimit
 function test_server_settings_flow_control_update_beyond_limit_inner(t: &testing::T) {
     let mutable st = new_server_tester(t, nil)
     st.greet()
@@ -4980,14 +4702,12 @@ function test_server_settings_flow_control_update_beyond_limit_inner(t: &testing
     st.test_conn_framer.want_go_away(1, ERR_CODE_FLOW_CONTROL)
 }
 
-//x:linkname test_server_settings_flow_control_update_within_limit net/http/internal/http2.TestServerSettingsFlowControlUpdateWithinLimit
 // Counterpart to TestServerSettingsFlowControlUpdateBeyondLimit:
 // A SETTINGS update which doesn't quite put a stream over the flow control limit.
 export function test_server_settings_flow_control_update_within_limit(t: &testing::T) {
     synctest::test(t, test_server_settings_flow_control_update_within_limit_inner)
 }
 
-//x:linkname test_server_settings_flow_control_update_within_limit_inner net/http/internal/http2.testServerSettingsFlowControlUpdateWithinLimit
 function test_server_settings_flow_control_update_within_limit_inner(t: &testing::T) {
     let mutable st = new_server_tester(t, nil)
     st.greet()
@@ -5015,7 +4735,6 @@ function test_server_settings_flow_control_update_within_limit_inner(t: &testing
     st.test_conn_framer.want_idle()
 }
 
-//x:linkname test_consistent_constants net/http/internal/http2.TestConsistentConstants
 export function test_consistent_constants(mutable t: &testing::T) {
     {
         let h1 = http::DEFAULT_MAX_HEADER_BYTES
@@ -5033,10 +4752,8 @@ export function test_consistent_constants(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_server_tls_config net/http/internal/http2.testServerTLSConfig
 let mutable test_server_tls_config: &tls::Config
 
-//x:linkname test_client_tls_config net/http/internal/http2.testClientTLSConfig
 let mutable test_client_tls_config: &tls::Config
 
 function init() {
@@ -5045,8 +4762,8 @@ function init() {
         panic(err)
     }
     test_server_tls_config = &tls::Config { certificates: [cert], next_protos: ["h2"] }
-    let mutable x509_cert: &x509::Certificate = nil
-    (x509_cert, err) = x509::parse_certificate(cert.certificate[0])
+    let (x509_cert, _re_1_1) = x509::parse_certificate(cert.certificate[0])
+    err = _re_1_1
     if err != nil {
         panic(err)
     }
@@ -5076,5 +4793,5 @@ function protocols(protos: [string]...) -> &http::Protocols {
     return p
 }
 
-//x:linkname transport_from_h1_transport net/http/internal/http2.transportFromH1Transport
+//x:linkname transport_from_h1_transport net/http/internal/http2_test.transportFromH1Transport
 extern function transport_from_h1_transport(tr: &http::Transport) -> any

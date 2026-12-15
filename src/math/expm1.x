@@ -96,7 +96,7 @@ function expm1_inner(mutable x: float) -> float {
     let hxs = x * hfx
     let r1 = 1 + hxs * (Q1 + hxs * (Q2 + hxs * (Q3 + hxs * (Q4 + hxs * Q5))))
     let mutable t = 3 - r1 * hfx
-    let mutable e = hxs * (r1 - t) / (6.0 - x * t)
+    let mutable e = hxs * ((r1 - t) / (6.0 - x * t))
     if k == 0 {
         return x - (x * e - hxs)
     }

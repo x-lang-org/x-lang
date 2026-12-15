@@ -11,12 +11,13 @@ import os
 import testing
 import testing.fstest
 import time
+import io.fs as fs_pkg
 
 struct ReadDirOnly {
     export read_dir_fs: ReadDirFS,
 }
 
-export function (self_recv: ReadDirOnly).read_dir(name: string) -> ([fs::DirEntry], Error) {
+export function (self_recv: ReadDirOnly).read_dir(name: string) -> ([fs_pkg::DirEntry], Error) {
     return self_recv.read_dir_fs.read_dir(name)
 }
 
@@ -39,18 +40,18 @@ export function test_read_dir(mutable t: &testing::T) {
     check("readDirOnly", dirs, err)
     (dirs, err) = read_dir(OpenOnly { fs: test_fsys }, ".")
     check("openOnly", dirs, err)
-    let mutable sub: fs::FS = nil
-    (sub, err) = sub(test_fsys, ".")
+    let (sub_1, _re_0_1) = sub(test_fsys, ".")
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
-    (dirs, err) = read_dir(sub, ".")
+    (dirs, err) = read_dir(sub_1, ".")
     check("sub(.)", dirs, err)
 }
 
 export function test_file_info_to_dir_entry(mutable t: &testing::T) {
-    let test_fs = { "notadir.txt": &fstest::MapFile { data: "hello, world" as [byte], mode: 0, mod_time: time::now(), sys: &sys_value }, "adir": &fstest::MapFile { data: nil, mode: os::MODE_DIR, mod_time: time::now(), sys: &sys_value } }
-    let tests: [struct { path: string, want_mode: FileMode, want_dir: boolean }] = [struct { path: string, want_mode: fs::FileMode, want_dir: boolean } { path: "notadir.txt", want_mode: 0, want_dir: false }, struct { path: string, want_mode: fs::FileMode, want_dir: boolean } { path: "adir", want_mode: os::MODE_DIR, want_dir: true }]
+    let test_fs: fstest::MapFS = { "notadir.txt": &fstest::MapFile { data: "hello, world" as [byte], mode: 0, mod_time: time::now(), sys: &sys_value }, "adir": &fstest::MapFile { data: nil, mode: os::MODE_DIR, mod_time: time::now(), sys: &sys_value } }
+    let tests: [struct { path: string, want_mode: FileMode, want_dir: boolean }] = [struct { path: string, want_mode: fs_pkg::FileMode, want_dir: boolean } { path: "notadir.txt", want_mode: 0, want_dir: false }, struct { path: string, want_mode: fs_pkg::FileMode, want_dir: boolean } { path: "adir", want_mode: os::MODE_DIR, want_dir: true }]
     for test in tests {
         t.run(test.path, function(mutable t: &testing::T) {
             let (fi, err) = stat(test_fs, test.path)
@@ -94,7 +95,7 @@ function error_path(err: Error) -> string {
 export function test_read_dir_path(mutable t: &testing::T) {
     let fsys = os::dir_fs(t.temp_dir())
     let (_, err1) = read_dir(fsys, "non-existent")
-    let (_, err2) = read_dir(Anon_readdir_test_0 { fs: fsys }, "non-existent")
+    let (_, err2) = read_dir(Anon_readdir_test_1 { fs: fsys }, "non-existent")
     {
         let s1 = error_path(err1)
         let s2 = error_path(err2)
@@ -104,10 +105,10 @@ export function test_read_dir_path(mutable t: &testing::T) {
     }
 }
 
-struct Anon_readdir_test_0 {
+struct Anon_readdir_test_1 {
     export fs: FS,
 }
 
-export function (self_recv: Anon_readdir_test_0).open(name: string) -> (fs::File, Error) {
+export function (self_recv: Anon_readdir_test_1).open(name: string) -> (fs_pkg::File, Error) {
     return self_recv.fs.open(name)
 }

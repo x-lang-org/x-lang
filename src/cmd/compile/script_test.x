@@ -43,7 +43,7 @@ export function test_script(mutable t: &testing::T) {
             do_replacement = false
         }
     }
-    let mutable repls: [scripttest::ToolReplacement] = []
+    let mutable repls = ([scripttest::ToolReplacement])::with_length(0)
     if do_replacement {
         if test_compiler == "" {
             t.fatalf("testCompiler not set, can't replace")

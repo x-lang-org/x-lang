@@ -25,7 +25,7 @@ function generic_sorted<T: sort::Interface>(data: T) -> boolean {
 }
 
 export function test_generic_sorted(mutable t: &testing::T) {
-    let data = [-10, -5, 0, 1, 2, 3, 5, 7, 11, 100, 100, 100, 1000, 10000]
+    let data = sort::IntSlice { -10, -5, 0, 1, 2, 3, 5, 7, 11, 100, 100, 100, 1000, 10000 }
     let f = function() {
         generic_sorted(data)
     }

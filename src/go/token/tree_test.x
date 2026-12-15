@@ -48,7 +48,7 @@ export function test_tree(mutable t: &testing::T) {
         if file == nil {
             continue
         }
-        for pos in [file.base_field, file.base_field + file.size_field / 2, file.base_field + file.size_field] {
+        for pos in (([integer]) { file.base_field, file.base_field + file.size_field / 2, file.base_field + file.size_field }) {
             let (pn, _) = tr.locate(Key { start: pos, end: pos })
             if (*pn).file != file {
                 t.fatalf("lookup %s@%d returned wrong file %s", file.name_field, pos, (*pn).file.name_field)

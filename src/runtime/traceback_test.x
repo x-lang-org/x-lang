@@ -23,7 +23,6 @@ import sync
 import testing
 import unsafe as _
 
-//x:linkname test_traceback_inlined runtime.TestTracebackInlined
 // Test traceback printing of inlined frames.
 export function test_traceback_inlined(mutable t: &testing::T) {
     testenv::skip_if_optimization_off(t)
@@ -75,34 +74,27 @@ struct TtiResult {
     printed: string,
 }
 
-//x:linkname tti_leaf runtime.ttiLeaf
 //x:noinline
 function tti_leaf() -> &TtiResult {
     let printed = debug::stack() as string
     return &TtiResult { printed: printed }
 }
 
-//x:linkname tti_simple1 runtime.ttiSimple1
 //x:noinline
 function tti_simple1() -> &TtiResult {
     return tti_simple2()
 }
 
-//x:linkname tti_simple2 runtime.ttiSimple2
 function tti_simple2() -> &TtiResult {
     return tti_simple3()
 }
 
-//x:linkname tti_simple3 runtime.ttiSimple3
 function tti_simple3() -> &TtiResult {
     return tti_leaf()
 }
 
-//x:linkname tti_sigpanic1 runtime.ttiSigpanic1
 //x:noinline
-function tti_sigpanic1() -> &TtiResult {
-    let mutable res: &TtiResult = nil
-    _ = res
+function tti_sigpanic1() -> (mutable res: &TtiResult) {
     defer function() {
         res = tti_leaf()
         recover()
@@ -114,21 +106,17 @@ function tti_sigpanic1() -> &TtiResult {
     return nil
 }
 
-//x:linkname tti_sigpanic2 runtime.ttiSigpanic2
 function tti_sigpanic2() {
     tti_sigpanic3()
 }
 
-//x:linkname tti_sigpanic3 runtime.ttiSigpanic3
 function tti_sigpanic3() {
     let mutable p: &integer = nil
     *p = 3
 }
 
-//x:linkname always_true runtime.alwaysTrue
 let always_true = true
 
-//x:linkname tti_wrapper1 runtime.ttiWrapper1
 //x:noinline
 function tti_wrapper1() -> &TtiResult {
     let mutable w = TtiWrapper {}
@@ -142,7 +130,6 @@ function (w: TtiWrapper).m1() -> &TtiResult {
     return tti_leaf()
 }
 
-//x:linkname tti_excluded1 runtime.ttiExcluded1
 //x:noinline
 function tti_excluded1() -> &TtiResult {
     return tti_excluded2()
@@ -158,19 +145,16 @@ function tti_excluded2() -> &TtiResult {
     return tti_excluded3()
 }
 
-//x:linkname tti_excluded3 runtime.ttiExcluded3
 function tti_excluded3() -> &TtiResult {
     return tti_leaf()
 }
 
-//x:linkname test_traceback_args_buf runtime.testTracebackArgsBuf
 let mutable test_traceback_args_buf: [byte; 1000]
 
-//x:linkname test_traceback_elision runtime.TestTracebackElision
 export function test_traceback_elision(mutable t: &testing::T) {
-    for elided in [0, 1, 10] {
+    for elided in (([integer]) { 0, 1, 10 }) {
         t.run(fmt::sprintf("elided=%d", elided), function(mutable t: &testing::T) {
-            let n = elided + runtime::traceback_inner_frames + runtime::traceback_outer_frames
+            let n = elided + runtime::TRACEBACK_INNER_FRAMES + runtime::TRACEBACK_OUTER_FRAMES
             let stack_chan = Channel<string>::new()
             concurrently { tte_stack(n, stack_chan) }
             let stack = stack_chan.receive()
@@ -182,7 +166,7 @@ export function test_traceback_elision(mutable t: &testing::T) {
                     break
                 }
                 let fr = tb.frames[0]
-                if i == runtime::traceback_inner_frames and elided > 0 {
+                if i == runtime::TRACEBACK_INNER_FRAMES and elided > 0 {
                     if fr.elided != elided {
                         t.errorf("want %d frames elided", elided)
                         break
@@ -219,7 +203,6 @@ export function test_traceback_elision(mutable t: &testing::T) {
     }
 }
 
-//x:linkname tte_stack runtime.tteStack
 // tte_stack creates a stack of n logical frames and sends the traceback to
 // stack. It cycles through 5 logical frames per physical frame to make it
 // unlikely that any part of the traceback will end on a physical boundary.
@@ -273,7 +256,6 @@ function tte4(n: integer) -> string {
     return tte3(n - 1)
 }
 
-//x:linkname test_traceback_args runtime.TestTracebackArgs
 export function test_traceback_args(mutable t: &testing::T) {
     if *flag_quick {
         t.skip("-quick")
@@ -341,7 +323,6 @@ export function test_traceback_args(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_traceback_args1 runtime.testTracebackArgs1
 //x:noinline
 function test_traceback_args1(a: integer, b: integer, c: integer, d: integer, e: integer) -> integer {
     let n = runtime::stack(test_traceback_args_buf[..], false)
@@ -351,7 +332,6 @@ function test_traceback_args1(a: integer, b: integer, c: integer, d: integer, e:
     return n
 }
 
-//x:linkname test_traceback_args2 runtime.testTracebackArgs2
 //x:noinline
 function test_traceback_args2(a: boolean, b: struct { a: integer, b: integer, c: integer, x: [integer; 2] }, _: [integer; 0], d: [byte; 3]) -> integer {
     let n = runtime::stack(test_traceback_args_buf[..], false)
@@ -361,7 +341,6 @@ function test_traceback_args2(a: boolean, b: struct { a: integer, b: integer, c:
     return n
 }
 
-//x:linkname test_traceback_args3 runtime.testTracebackArgs3
 //x:noinline
 //x:registerparams
 function test_traceback_args3(x: [byte; 3], a: integer, b: integer, c: integer, y: [byte; 3]) -> integer {
@@ -372,7 +351,6 @@ function test_traceback_args3(x: [byte; 3], a: integer, b: integer, c: integer, 
     return n
 }
 
-//x:linkname test_traceback_args4 runtime.testTracebackArgs4
 //x:noinline
 function test_traceback_args4(a: boolean, x: [[[[[[[[[[integer; 1]; 1]; 1]; 1]; 1]; 1]; 1]; 1]; 1]; 1]) -> integer {
     let n = runtime::stack(test_traceback_args_buf[..], false)
@@ -382,7 +360,6 @@ function test_traceback_args4(a: boolean, x: [[[[[[[[[[integer; 1]; 1]; 1]; 1]; 
     return n
 }
 
-//x:linkname test_traceback_args5 runtime.testTracebackArgs5
 //x:noinline
 function test_traceback_args5(a: boolean, x: struct { x: integer, y: [integer; 0], z: [[integer; 0]; 2] }, _: [integer; 0], _: [integer; 0], _: [integer; 0], _: [integer; 0], _: [integer; 0], _: [integer; 0], _: [integer; 0], _: [integer; 0], _: [integer; 0], _: [integer; 0], _: [integer; 0], _: [integer; 0]) -> integer {
     let n = runtime::stack(test_traceback_args_buf[..], false)
@@ -392,7 +369,6 @@ function test_traceback_args5(a: boolean, x: struct { x: integer, y: [integer; 0
     return n
 }
 
-//x:linkname test_traceback_args6a runtime.testTracebackArgs6a
 //x:noinline
 function test_traceback_args6a(a: integer, b: integer, c: integer, d: integer, e: integer, f: integer, g: integer, h: integer, i: integer, j: integer) -> integer {
     let n = runtime::stack(test_traceback_args_buf[..], false)
@@ -402,7 +378,6 @@ function test_traceback_args6a(a: integer, b: integer, c: integer, d: integer, e
     return n
 }
 
-//x:linkname test_traceback_args6b runtime.testTracebackArgs6b
 //x:noinline
 function test_traceback_args6b(a: integer, b: integer, c: integer, d: integer, e: integer, f: integer, g: integer, h: integer, i: integer, j: integer, k: integer) -> integer {
     let n = runtime::stack(test_traceback_args_buf[..], false)
@@ -412,7 +387,6 @@ function test_traceback_args6b(a: integer, b: integer, c: integer, d: integer, e
     return n
 }
 
-//x:linkname test_traceback_args7a runtime.testTracebackArgs7a
 //x:noinline
 function test_traceback_args7a(a: [integer; 10]) -> integer {
     let n = runtime::stack(test_traceback_args_buf[..], false)
@@ -422,7 +396,6 @@ function test_traceback_args7a(a: [integer; 10]) -> integer {
     return n
 }
 
-//x:linkname test_traceback_args7b runtime.testTracebackArgs7b
 //x:noinline
 function test_traceback_args7b(a: [integer; 11]) -> integer {
     let n = runtime::stack(test_traceback_args_buf[..], false)
@@ -432,7 +405,6 @@ function test_traceback_args7b(a: [integer; 11]) -> integer {
     return n
 }
 
-//x:linkname test_traceback_args7c runtime.testTracebackArgs7c
 //x:noinline
 function test_traceback_args7c(a: [integer; 10], b: integer) -> integer {
     let n = runtime::stack(test_traceback_args_buf[..], false)
@@ -442,7 +414,6 @@ function test_traceback_args7c(a: [integer; 10], b: integer) -> integer {
     return n
 }
 
-//x:linkname test_traceback_args7d runtime.testTracebackArgs7d
 //x:noinline
 function test_traceback_args7d(a: [integer; 11], b: integer) -> integer {
     let n = runtime::stack(test_traceback_args_buf[..], false)
@@ -502,7 +473,6 @@ struct TestArgsType8d {
     j: integer,
 }
 
-//x:linkname test_traceback_args8a runtime.testTracebackArgs8a
 //x:noinline
 function test_traceback_args8a(a: TestArgsType8a) -> integer {
     let n = runtime::stack(test_traceback_args_buf[..], false)
@@ -512,7 +482,6 @@ function test_traceback_args8a(a: TestArgsType8a) -> integer {
     return n
 }
 
-//x:linkname test_traceback_args8b runtime.testTracebackArgs8b
 //x:noinline
 function test_traceback_args8b(a: TestArgsType8b) -> integer {
     let n = runtime::stack(test_traceback_args_buf[..], false)
@@ -522,7 +491,6 @@ function test_traceback_args8b(a: TestArgsType8b) -> integer {
     return n
 }
 
-//x:linkname test_traceback_args8c runtime.testTracebackArgs8c
 //x:noinline
 function test_traceback_args8c(a: TestArgsType8c) -> integer {
     let n = runtime::stack(test_traceback_args_buf[..], false)
@@ -532,7 +500,6 @@ function test_traceback_args8c(a: TestArgsType8c) -> integer {
     return n
 }
 
-//x:linkname test_traceback_args8d runtime.testTracebackArgs8d
 //x:noinline
 function test_traceback_args8d(a: TestArgsType8d) -> integer {
     let n = runtime::stack(test_traceback_args_buf[..], false)
@@ -542,7 +509,6 @@ function test_traceback_args8d(a: TestArgsType8d) -> integer {
     return n
 }
 
-//x:linkname test_traceback_args9 runtime.testTracebackArgs9
 // nosplit to avoid preemption or morestack spilling registers.
 //x:nosplit
 //x:noinline
@@ -557,7 +523,6 @@ function test_traceback_args9(a: int64, b: int32, c: int16, d: int8, x: [integer
     return n
 }
 
-//x:linkname test_traceback_args10 runtime.testTracebackArgs10
 // nosplit to avoid preemption or morestack spilling registers.
 //x:nosplit
 //x:noinline
@@ -565,7 +530,6 @@ function test_traceback_args10(a: int32, b: int32, c: int32, d: int32, e: int32)
     return runtime::stack(test_traceback_args_buf[..], false)
 }
 
-//x:linkname test_traceback_args11a runtime.testTracebackArgs11a
 // norace to avoid race instrumentation changing spill locations.
 // nosplit to avoid preemption or morestack spilling registers.
 //x:norace
@@ -581,7 +545,6 @@ function test_traceback_args11a(a: int32, b: int32, c: int32) -> integer {
     return runtime::stack(test_traceback_args_buf[..], false)
 }
 
-//x:linkname test_traceback_args11b runtime.testTracebackArgs11b
 // norace to avoid race instrumentation changing spill locations.
 // nosplit to avoid preemption or morestack spilling registers.
 //x:norace
@@ -602,7 +565,6 @@ function test_traceback_args11b(a: int32, b: int32, c: int32, d: int32) -> integ
     return runtime::stack(test_traceback_args_buf[..], false)
 }
 
-//x:linkname test_traceback_args_slice runtime.testTracebackArgsSlice
 // norace to avoid race instrumentation changing spill locations.
 // nosplit to avoid preemption or morestack spilling registers.
 //x:norace
@@ -613,17 +575,14 @@ function test_traceback_args_slice(a: [integer]) -> integer {
     return a[1] + n
 }
 
-//x:linkname test_traceback_args_slice_backing_store runtime.testTracebackArgsSliceBackingStore
 let mutable test_traceback_args_slice_backing_store: [integer; 2]
 
-//x:linkname poison_stack runtime.poisonStack
 // Poison the arg area with deterministic values.
 //x:noinline
 function poison_stack() -> [integer; 20] {
     return ([integer; 20]) { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 }
 }
 
-//x:linkname test_traceback_parent_child_goroutines runtime.TestTracebackParentChildGoroutines
 export function test_traceback_parent_child_goroutines(mutable t: &testing::T) {
     let parent = fmt::sprintf("goroutine %d", runtime::goid())
     let mutable wg = sync::WaitGroup {}
@@ -653,7 +612,6 @@ struct TbFrame {
     off: integer,
 }
 
-//x:linkname parse_traceback runtime.parseTraceback
 // parse_traceback parses a printed traceback to make it easier for tests to
 // check the result.
 function parse_traceback(mutable t: &testing::T, mutable tb: string) -> [&Traceback] {
@@ -716,7 +674,6 @@ function parse_traceback(mutable t: &testing::T, mutable tb: string) -> [&Traceb
     return tbs
 }
 
-//x:linkname parse_traceback1 runtime.parseTraceback1
 // parse_traceback1 is like parseTraceback, but expects tb to contain exactly one
 // task.
 function parse_traceback1(mutable t: &testing::T, tb: string) -> &Traceback {
@@ -770,7 +727,6 @@ export function (t: TestTracebackGenericTyp<P>).inlined_generic<R>(buf: [byte]) 
     return r
 }
 
-//x:linkname test_trace_back_pieces runtime.TestTraceBackPieces
 export function test_trace_back_pieces(mutable t: &testing::T) {
     let tests: [struct { name: string, expect: string }] = [
         struct { name: string, expect: string } { name: "a[b]", expect: "a|[...]|||" },
@@ -797,7 +753,6 @@ export function test_trace_back_pieces(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_traceback_generic runtime.TestTracebackGeneric
 export function test_traceback_generic(mutable t: &testing::T) {
     if *flag_quick {
         t.skip("-quick")
@@ -823,7 +778,6 @@ export function test_traceback_generic(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_set_cgo_traceback_no_cgo runtime.TestSetCgoTracebackNoCgo
 export function test_set_cgo_traceback_no_cgo(mutable t: &testing::T) {
     if asan::ENABLED or msan::ENABLED or race::ENABLED {
         t.skip("skipped test: sanitizer builds use cgo")
@@ -835,20 +789,9 @@ export function test_set_cgo_traceback_no_cgo(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_traceback_goroutine_labels runtime.TestTracebackGoroutineLabels
 export function test_traceback_goroutine_labels(mutable t: &testing::T) {
     t.setenv("GODEBUG", "tracebacklabels=1")
-    for tbl in [
-        struct { l: pprof::LabelSet, exp_tb: string } { l: pprof::labels("foobar", "baz"), exp_tb: "{foobar: baz}" },
-        struct { l: pprof::LabelSet, exp_tb: string } { l: pprof::labels("foobar", "baz", "fizzle", "bit"), exp_tb: "{fizzle: bit, foobar: baz}" },
-        struct { l: pprof::LabelSet, exp_tb: string } { l: pprof::labels("foo_bar", "baz.", "/fizzle", "bit"), exp_tb: "{/fizzle: bit, foo_bar: baz.}" },
-        struct { l: pprof::LabelSet, exp_tb: string } { l: pprof::labels("foobar:", "baz", "fizzle", "bit"), exp_tb: "{fizzle: bit, \"foobar:\": baz}" },
-        struct { l: pprof::LabelSet, exp_tb: string } { l: pprof::labels("fizzle", "bit", "foobar", "baz\n"), exp_tb: "{fizzle: bit, foobar: \"baz\\n\"}" },
-        struct { l: pprof::LabelSet, exp_tb: string } { l: pprof::labels("fizzle", "b\033it", "foo\"ba\x00r", "baz\n"), exp_tb: "{fizzle: \"b\\x1bit\", \"foo\\\"ba\\x00r\": \"baz\\n\"}" },
-        struct { l: pprof::LabelSet, exp_tb: string } { l: pprof::labels("fizzle", "\u1234Σ", "fooba\x00r", "baz\n"), exp_tb: "{fizzle: \"\\u1234\\u03a3\", \"fooba\\x00r\": \"baz\\n\"}" },
-        struct { l: pprof::LabelSet, exp_tb: string } { l: pprof::labels("fizz\tle", "\U00045678boop", "fooba\x00r", "baz\n"), exp_tb: "{\"fizz\\tle\": \"\\U00045678boop\", \"fooba\\x00r\": \"baz\\n\"}" },
-        struct { l: pprof::LabelSet, exp_tb: string } { l: pprof::labels("fiz\\zl\re", "\U00045678boop", "fooba\x00r", "baz\n"), exp_tb: "{\"fiz\\\\zl\\re\": \"\\U00045678boop\", \"fooba\\x00r\": \"baz\\n\"}" }
-    ] {
+    for tbl in (([struct { l: pprof::LabelSet, exp_tb: string }]) { struct { l: pprof::LabelSet, exp_tb: string } { l: pprof::labels("foobar", "baz"), exp_tb: "{foobar: baz}" }, struct { l: pprof::LabelSet, exp_tb: string } { l: pprof::labels("foobar", "baz", "fizzle", "bit"), exp_tb: "{fizzle: bit, foobar: baz}" }, struct { l: pprof::LabelSet, exp_tb: string } { l: pprof::labels("foo_bar", "baz.", "/fizzle", "bit"), exp_tb: "{/fizzle: bit, foo_bar: baz.}" }, struct { l: pprof::LabelSet, exp_tb: string } { l: pprof::labels("foobar:", "baz", "fizzle", "bit"), exp_tb: "{fizzle: bit, \"foobar:\": baz}" }, struct { l: pprof::LabelSet, exp_tb: string } { l: pprof::labels("fizzle", "bit", "foobar", "baz\n"), exp_tb: "{fizzle: bit, foobar: \"baz\\n\"}" }, struct { l: pprof::LabelSet, exp_tb: string } { l: pprof::labels("fizzle", "b\033it", "foo\"ba\x00r", "baz\n"), exp_tb: "{fizzle: \"b\\x1bit\", \"foo\\\"ba\\x00r\": \"baz\\n\"}" }, struct { l: pprof::LabelSet, exp_tb: string } { l: pprof::labels("fizzle", "\u1234Σ", "fooba\x00r", "baz\n"), exp_tb: "{fizzle: \"\\u1234\\u03a3\", \"fooba\\x00r\": \"baz\\n\"}" }, struct { l: pprof::LabelSet, exp_tb: string } { l: pprof::labels("fizz\tle", "\U00045678boop", "fooba\x00r", "baz\n"), exp_tb: "{\"fizz\\tle\": \"\\U00045678boop\", \"fooba\\x00r\": \"baz\\n\"}" }, struct { l: pprof::LabelSet, exp_tb: string } { l: pprof::labels("fiz\\zl\re", "\U00045678boop", "fooba\x00r", "baz\n"), exp_tb: "{\"fiz\\\\zl\\re\": \"\\U00045678boop\", \"fooba\\x00r\": \"baz\\n\"}" } }) {
         t.run(tbl.exp_tb, function(mutable t: &testing::T) {
             let verify_labels = function() {
                 t.helper()
@@ -868,7 +811,6 @@ export function test_traceback_goroutine_labels(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_traceback_goroutine_labels_disabled_godebug runtime.TestTracebackGoroutineLabelsDisabledGODEBUG
 export function test_traceback_goroutine_labels_disabled_godebug(mutable t: &testing::T) {
     t.setenv("GODEBUG", "tracebacklabels=0")
     let lbls = pprof::labels("foobar", "baz")

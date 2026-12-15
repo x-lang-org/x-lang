@@ -116,7 +116,7 @@ export function encode_call_site_key(mutable cs: &CallSite) -> string {
 
 function build_encoded_call_site_tab(tab: CallSiteTab) -> EncodedCallSiteTab {
     let mutable r = EncodedCallSiteTab::new()
-    for cs in tab.values() {
+    for (_, cs) in tab {
         let k = encode_call_site_key(cs)
         r[k] = PropsAndScore { props: cs.flags, score: cs.score, mask: cs.score_mask }
     }
@@ -131,7 +131,7 @@ function dump_call_site_comments(w: io::Writer, tab: CallSiteTab, mutable ecst: 
         ecst = build_encoded_call_site_tab(tab)
     }
     let mutable tags = ([string])::with_capacity(ecst.length())
-    for k in ecst.keys() {
+    for (k, _) in ecst {
         tags = tags.appending(k)
     }
     sort::strings(tags)

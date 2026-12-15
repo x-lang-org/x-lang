@@ -14,9 +14,7 @@ import sync
 import sync.atomic
 import syscall
 import testing
-import unsafe as _
 
-//x:linkname test_goroutine_profile runtime.TestGoroutineProfile
 export function test_goroutine_profile(mutable t: &testing::T) {
     defer runtime::gomaxprocs(runtime::gomaxprocs(100))
     let mutable stop: uint32 = 0

@@ -20,23 +20,13 @@ export function test_conversion(mutable t: &testing::T) {
     let b2 = new_file_base("b2", "b2")
     let b3 = new_line_pragma_base(make_pos(b1, 10, 0), "b3", "b3", 123, 0)
     let mutable tab = PosTable {}
-    for want in [
-        no_pos, make_pos(nil, 0, 0), make_pos(b1, 0, 0), make_pos(nil, 10, 20),
-        make_pos(b2, 10, 20), make_pos(b3, 10, 20), make_pos(b3, 123, 0)
-    ] {
+    for want in (([Pos]) { no_pos, make_pos(nil, 0, 0), make_pos(b1, 0, 0), make_pos(nil, 10, 20), make_pos(b2, 10, 20), make_pos(b3, 10, 20), make_pos(b3, 123, 0) }) {
         let mutable xpos = tab.x_pos(want)
         let got = tab.pos(xpos)
         if got != want {
             t.errorf("got %v; want %v", got, want)
         }
-        for x in [
-            struct { f: (XPos) -> XPos, e: uint } { f: XPos::with_default_stmt, e: POS_DEFAULT_STMT },
-            struct { f: (XPos) -> XPos, e: uint } { f: XPos::with_is_stmt, e: POS_IS_STMT },
-            struct { f: (XPos) -> XPos, e: uint } { f: XPos::with_not_stmt, e: POS_NOT_STMT },
-            struct { f: (XPos) -> XPos, e: uint } { f: XPos::with_is_stmt, e: POS_IS_STMT },
-            struct { f: (XPos) -> XPos, e: uint } { f: XPos::with_default_stmt, e: POS_DEFAULT_STMT },
-            struct { f: (XPos) -> XPos, e: uint } { f: XPos::with_not_stmt, e: POS_NOT_STMT }
-        ] {
+        for x in (([struct { f: (XPos) -> XPos, e: uint }]) { struct { f: (XPos) -> XPos, e: uint } { f: XPos::with_default_stmt, e: POS_DEFAULT_STMT }, struct { f: (XPos) -> XPos, e: uint } { f: XPos::with_is_stmt, e: POS_IS_STMT }, struct { f: (XPos) -> XPos, e: uint } { f: XPos::with_not_stmt, e: POS_NOT_STMT }, struct { f: (XPos) -> XPos, e: uint } { f: XPos::with_is_stmt, e: POS_IS_STMT }, struct { f: (XPos) -> XPos, e: uint } { f: XPos::with_default_stmt, e: POS_DEFAULT_STMT }, struct { f: (XPos) -> XPos, e: uint } { f: XPos::with_not_stmt, e: POS_NOT_STMT } }) {
             let xpos_with = x.f(xpos)
             let mutable expected = x.e
             if xpos.lico.line() == 0 and xpos.lico.col() == 0 {

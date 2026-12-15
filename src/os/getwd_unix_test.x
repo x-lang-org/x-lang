@@ -13,19 +13,15 @@ import runtime
 import strings
 import syscall
 import testing
-import unsafe as _
 
-//x:linkname test_getwd_deep os.TestGetwdDeep
 export function test_getwd_deep(t: &testing::T) {
     test_getwd_deep_inner(t, false)
 }
 
-//x:linkname test_getwd_deep_with_pwd_set os.TestGetwdDeepWithPWDSet
 export function test_getwd_deep_with_pwd_set(t: &testing::T) {
     test_getwd_deep_inner(t, true)
 }
 
-//x:linkname test_getwd_deep_inner os.testGetwdDeep
 // test_getwd_deep_inner checks that os.Getwd is able to return paths
 // longer than syscall.PathMax (with or without PWD set).
 function test_getwd_deep_inner(mutable t: &testing::T, set_pwd: boolean) {

@@ -8,8 +8,6 @@ module net
 
 import internal.syscall.unix
 import testing
-import os
-import syscall
 
 // For backward compatibility, opening a net.Conn, turning it into an os.File,
 // and calling the Fd method should return a blocking descriptor.
@@ -48,8 +46,8 @@ export function test_file_fd_blocks(mutable t: &testing::T) {
             t.fatalf("server error: %v", err)
         }
     }
-    let mutable rawconn: syscall::RawConn = nil
-    (rawconn, err) = (assert_as<&UnixConn>(client)).syscall_conn()
+    let (mutable rawconn, _re_0_1) = (assert_as<&UnixConn>(client)).syscall_conn()
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -65,8 +63,8 @@ export function test_file_fd_blocks(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable file: &os::File = nil
-    (file, err) = (assert_as<&UnixConn>(client)).conn.file()
+    let (mutable file, _re_1_1) = (assert_as<&UnixConn>(client)).conn.file()
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }
@@ -87,8 +85,8 @@ export function test_file_fd_blocks(mutable t: &testing::T) {
         t.fatal(err)
     }
     let fd = file.fd()
-    let mutable nonblock: boolean = false
-    (nonblock, err) = unix::is_nonblock(fd as integer)
+    let (nonblock, _re_2_1) = unix::is_nonblock(fd as integer)
+    err = _re_2_1
     if err != nil {
         t.fatal(err)
     }

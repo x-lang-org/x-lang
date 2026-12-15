@@ -59,15 +59,15 @@ export function (mutable m: &MremapMmapper).mremap(mutable old_data: [byte], new
     return (b_new, nil)
 }
 
-//x:linkname mremap golang.org/x/sys/unix.Mremap
+//x:linkname mremap cmd/vendor/golang.org/x/sys/unix.Mremap
 export function mremap(old_data: [byte], new_length: integer, flags: integer) -> ([byte], Error) {
     return mapper.mremap(old_data, new_length, flags)
 }
 
-//x:linkname mremap_ptr golang.org/x/sys/unix.MremapPtr
+//x:linkname mremap_ptr cmd/vendor/golang.org/x/sys/unix.MremapPtr
 export function mremap_ptr(old_addr: unsafe::Pointer, old_size: uintptr, new_addr: unsafe::Pointer, new_size: uintptr, flags: integer) -> (unsafe::Pointer, Error) {
     let mutable err: Error = nil
-    let mutable xaddr: uintptr = 0
-    (xaddr, err) = mapper.mremap_field(old_addr as uintptr, old_size, new_size, flags, new_addr as uintptr)
+    let (xaddr, _re_0_1) = mapper.mremap_field(old_addr as uintptr, old_size, new_size, flags, new_addr as uintptr)
+    err = _re_0_1
     return (xaddr as unsafe::Pointer, err)
 }

@@ -70,8 +70,8 @@ export function (mutable c: &ChaCha8).read(mutable p: [byte]) -> (integer, Error
 
 // ChaCha8.unmarshal_binary implements the [encoding.BinaryUnmarshaler] interface.
 export function (mutable c: &ChaCha8).unmarshal_binary(mutable data: [byte]) -> Error {
-    let mutable ok: boolean = false
-    (data, ok) = cut_prefix(data, "readbuf:" as [byte])
+    let (_re_0_0, mutable ok) = cut_prefix(data, "readbuf:" as [byte])
+    data = _re_0_0
     if ok {
         let mutable buf: [byte] = nil
         (buf, data, ok) = read_uint8_length_prefixed(data)

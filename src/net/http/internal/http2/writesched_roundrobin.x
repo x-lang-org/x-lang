@@ -15,12 +15,12 @@ struct RoundRobinWriteScheduler {
     queue_pool: WriteQueuePool,
 }
 
-// new_round_robin_write_scheduler constructs a new write scheduler.
+// new_round_robin_write_scheduler_inner constructs a new write scheduler.
 // The round robin scheduler prioritizes control frames
 // like SETTINGS and PING over DATA frames.
 // When there are no control frames to send, it performs a round-robin
 // selection from the ready streams.
-function new_round_robin_write_scheduler() -> WriteScheduler {
+function new_round_robin_write_scheduler_inner() -> WriteScheduler {
     let ws = &RoundRobinWriteScheduler { streams: ({uint32: &WriteQueue})::new() }
     return ws
 }

@@ -44,7 +44,7 @@ function (a: &IPAddr).to_local(net: string) -> Sockaddr {
 
 function (mutable c: &IPConn).read_from_inner(b: [byte]) -> (integer, &IPAddr, Error) {
     let mutable addr: &IPAddr = nil
-    let (mutable n, sa, err) = c.conn.fd.fake_net_fd.read_from(b)
+    let (mutable n, sa, err) = c.conn.fd.read_from_inner(b)
     when sa is {
         &syscall::SockaddrInet4 as sa => {
             addr = &IPAddr { ip: sa.addr[0..] }
@@ -79,7 +79,7 @@ function (mutable c: &IPConn).read_msg(b: [byte], oob: [byte]) -> (integer, inte
     let mutable addr: &IPAddr = nil
     let mutable err: Error = nil
     let mutable sa: syscall::Sockaddr = nil
-    (n, oobn, flags, sa, err) = c.conn.fd.fake_net_fd.read_msg(b, oob, 0)
+    (n, oobn, flags, sa, err) = c.conn.fd.read_msg(b, oob, 0)
     when sa is {
         &syscall::SockaddrInet4 as sa => {
             addr = &IPAddr { ip: sa.addr[0..] }
@@ -102,7 +102,7 @@ function (mutable c: &IPConn).write_to_inner(b: [byte], mutable addr: &IPAddr) -
     if err != nil {
         return (0, err)
     }
-    return c.conn.fd.fake_net_fd.write_to(b, sa)
+    return c.conn.fd.write_to_inner(b, sa)
 }
 
 function (mutable c: &IPConn).write_msg(b: [byte], oob: [byte], mutable addr: &IPAddr) -> (integer, integer, Error) {
@@ -113,12 +113,12 @@ function (mutable c: &IPConn).write_msg(b: [byte], oob: [byte], mutable addr: &I
     if addr == nil {
         return (0, 0, err_missing_address)
     }
-    let mutable sa: syscall::Sockaddr = nil
-    (sa, err) = addr.sockaddr(c.conn.fd.family)
+    let (sa, _re_0_1) = addr.sockaddr(c.conn.fd.family)
+    err = _re_0_1
     if err != nil {
         return (0, 0, err)
     }
-    return c.conn.fd.fake_net_fd.write_msg(b, oob, sa)
+    return c.conn.fd.write_msg(b, oob, sa)
 }
 
 function (sd: &SysDialer).dial_ip(ctx: context::Context, laddr: &IPAddr, raddr: &IPAddr) -> (&IPConn, Error) {
@@ -139,8 +139,8 @@ function (sd: &SysDialer).dial_ip(ctx: context::Context, laddr: &IPAddr, raddr: 
             return sd.dialer.control(network, address, c)
         }
     }
-    let mutable fd: &NetFD = nil
-    (fd, err) = internet_socket(ctx, network, laddr, raddr, syscall::SOCK_RAW, proto, "dial", ctrl_ctx_fn)
+    let (fd, _re_1_1) = internet_socket(ctx, network, laddr, raddr, syscall::SOCK_RAW, proto, "dial", ctrl_ctx_fn)
+    err = _re_1_1
     if err != nil {
         return (nil, err)
     }
@@ -165,8 +165,8 @@ function (sl: &SysListener).listen_ip(ctx: context::Context, laddr: &IPAddr) -> 
             return sl.listen_config.control(network, address, c)
         }
     }
-    let mutable fd: &NetFD = nil
-    (fd, err) = internet_socket(ctx, network, laddr, nil, syscall::SOCK_RAW, proto, "listen", ctrl_ctx_fn)
+    let (fd, _re_2_1) = internet_socket(ctx, network, laddr, nil, syscall::SOCK_RAW, proto, "listen", ctrl_ctx_fn)
+    err = _re_2_1
     if err != nil {
         return (nil, err)
     }

@@ -90,7 +90,7 @@ export function test_packet_conn_close(t: &testing::T) {
 }
 
 export function test_packet_conn_read_deadline(mutable t: &testing::T) {
-    for set_deadline in [struct { name: string, f: (&nettest::PacketConn, time::Time) -> Error } { name: "SetDeadline", f: (&nettest::PacketConn)::set_deadline }, struct { name: string, f: (&nettest::PacketConn, time::Time) -> Error } { name: "SetReadDeadline", f: (&nettest::PacketConn)::set_read_deadline }] {
+    for set_deadline in (([struct { name: string, f: (&nettest::PacketConn, time::Time) -> Error }]) { struct { name: string, f: (&nettest::PacketConn, time::Time) -> Error } { name: "SetDeadline", f: (&nettest::PacketConn)::set_deadline }, struct { name: string, f: (&nettest::PacketConn, time::Time) -> Error } { name: "SetReadDeadline", f: (&nettest::PacketConn)::set_read_deadline } }) {
         t.run(set_deadline.name, function(t: &testing::T) {
             test_deadline(t, function() -> DeadlineTest {
                 let pnet = nettest::new_packet_net()

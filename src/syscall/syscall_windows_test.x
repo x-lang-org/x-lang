@@ -13,9 +13,7 @@ import path.filepath
 import strings
 import syscall
 import testing
-import unsafe as _
 
-//x:linkname test_open syscall.TestOpen
 export function test_open(mutable t: &testing::T) {
     t.parallel()
     let dir = t.temp_dir()
@@ -48,7 +46,6 @@ export function test_open(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_computer_name syscall.TestComputerName
 export function test_computer_name(mutable t: &testing::T) {
     let (name, err) = syscall::computer_name()
     if err != nil {
@@ -59,7 +56,6 @@ export function test_computer_name(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_win32finddata syscall.TestWin32finddata
 export function test_win32finddata(mutable t: &testing::T) {
     let dir = t.temp_dir()
     let path = filepath::join(dir, "long_name.and_extension")
@@ -76,8 +72,8 @@ export function test_win32finddata(mutable t: &testing::T) {
     let want: byte = 2
     let mutable x = X { got: want }
     let (pathp, _) = syscall::utf16_ptr_from_string(path)
-    let mutable h: syscall::Handle = 0
-    (h, err) = syscall::find_first_file(pathp, &x.fd)
+    let (h, _re_0_1) = syscall::find_first_file(pathp, &x.fd)
+    err = _re_0_1
     if err != nil {
         t.fatalf("FindFirstFile failed: %v", err)
     }
@@ -94,15 +90,14 @@ function abort(funcname: string, err: Error) {
     panic(funcname + " failed: " + err.error())
 }
 
-//x:linkname example_load_library syscall.ExampleLoadLibrary
 export function example_load_library() {
     let (h, mutable err) = syscall::load_library("kernel32.dll")
     if err != nil {
         abort("LoadLibrary", err)
     }
     defer syscall::free_library(h)
-    let mutable proc: uintptr = 0
-    (proc, err) = syscall::get_proc_address(h, "GetVersion")
+    let (proc, _re_1_1) = syscall::get_proc_address(h, "GetVersion")
+    err = _re_1_1
     if err != nil {
         abort("GetProcAddress", err)
     }
@@ -113,14 +108,12 @@ export function example_load_library() {
     print("windows version ", major, ".", minor, " (Build ", build, ")\n")
 }
 
-//x:linkname test_token_all_access syscall.TestTOKEN_ALL_ACCESS
 export function test_token_all_access(mutable t: &testing::T) {
     if syscall::TOKEN_ALL_ACCESS != 0xF01FF {
         t.errorf("TOKEN_ALL_ACCESS = %x, want 0xF01FF", syscall::TOKEN_ALL_ACCESS)
     }
 }
 
-//x:linkname test_stdio_are_inheritable syscall.TestStdioAreInheritable
 export function test_stdio_are_inheritable(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     testenv::must_have_cgo(t)
@@ -135,8 +128,8 @@ export function test_stdio_are_inheritable(mutable t: &testing::T) {
     }
     let dll = filepath::join(tmpdir, "helloworld.dll")
     let mutable cmd = exec::command(testenv::go_tool_path(t), "build", "-o", dll, "-buildmode", "c-shared", dllsrc)
-    let mutable out: [byte] = nil
-    (out, err) = testenv::clean_cmd_env(cmd).combined_output()
+    let (mutable out, _re_2_1) = testenv::clean_cmd_env(cmd).combined_output()
+    err = _re_2_1
     if err != nil {
         t.fatalf("failed to build go library: %s\n%s", err, out)
     }
@@ -153,8 +146,8 @@ export function test_stdio_are_inheritable(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("c program execution failed: %v: %v", err, out as string)
     }
-    let mutable hostname: string = ""
-    (hostname, err) = os::hostname()
+    let (hostname, _re_3_1) = os::hostname()
+    err = _re_3_1
     if err != nil {
         t.fatal(err)
     }
@@ -166,7 +159,6 @@ export function test_stdio_are_inheritable(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_getwd_does_not_panic_when_path_is_long syscall.TestGetwd_DoesNotPanicWhenPathIsLong
 export function test_getwd_does_not_panic_when_path_is_long(mutable t: &testing::T) {
     let tmp = t.temp_dir()
     t.chdir(tmp)
@@ -183,7 +175,6 @@ export function test_getwd_does_not_panic_when_path_is_long(mutable t: &testing:
     syscall::getwd()
 }
 
-//x:linkname test_get_startup_info syscall.TestGetStartupInfo
 export function test_get_startup_info(mutable t: &testing::T) {
     let mutable si = syscall::StartupInfo {}
     let err = syscall::get_startup_info(&si)
@@ -192,7 +183,6 @@ export function test_get_startup_info(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_syscall_allocations syscall.TestSyscallAllocations
 export function test_syscall_allocations(mutable t: &testing::T) {
     testenv::skip_if_optimization_off(t)
     let (h, mutable err) = syscall::load_library("kernel32.dll")
@@ -200,8 +190,8 @@ export function test_syscall_allocations(mutable t: &testing::T) {
         t.fatal(err)
     }
     defer syscall::free_library(h)
-    let mutable proc: uintptr = 0
-    (proc, err) = syscall::get_proc_address(h, "GetVersion")
+    let (proc, _re_4_1) = syscall::get_proc_address(h, "GetVersion")
+    err = _re_4_1
     if err != nil {
         t.fatal(err)
     }
@@ -236,7 +226,6 @@ export function test_syscall_allocations(mutable t: &testing::T) {
     })
 }
 
-//x:linkname fuzz_utf16_from_string syscall.FuzzUTF16FromString
 export function fuzz_utf16_from_string(mutable f: &testing::F) {
     f.add("hi")
     f.add("â")
@@ -263,7 +252,6 @@ export function fuzz_utf16_from_string(mutable f: &testing::F) {
     })
 }
 
-//x:linkname benchmark_errno_string syscall.BenchmarkErrnoString
 export function benchmark_errno_string(mutable b: &testing::B) {
     b.report_allocs()
     while b.loop() {

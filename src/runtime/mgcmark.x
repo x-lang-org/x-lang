@@ -53,7 +53,7 @@ const PAGES_PER_SPAN_ROOT = min(512, PAGES_PER_ARENA)
 // internal (non-leaking) waitReason, e.g. waiting for the netpoller or garbage collector.
 // Such tasks are never leak detection candidates according to the GC.
 //x:nosplit
-function (gp: &G).internal_blocked() -> boolean {
+function (gp: &G_inner).internal_blocked() -> boolean {
     let reason = gp.waitreason
     return reason < WAIT_REASON_CHAN_RECEIVE_NIL_CHAN or WAIT_REASON_SYNC_WAIT_GROUP_WAIT < reason
 }
@@ -64,12 +64,12 @@ function (gp: &G).internal_blocked() -> boolean {
 // first, followed by blocked Gs. The returned index indicates the cutoff
 // between runnable and blocked Gs.
 // The world must be stopped or allglock must be held.
-function all_gs_snapshot_sorted_for_gc() -> ([&G], integer) {
+function all_gs_snapshot_sorted_for_gc() -> ([&G_inner], integer) {
     assert_world_stopped_or_lock_held(&allglock)
     for gp in allgs {
         gp.atomicstatus.compare_and_swap(GLEAKED, GWAITING)
     }
-    let mutable allgs_sorted = ([&G])::with_length(allgs.length())
+    let mutable allgs_sorted = ([&G_inner])::with_length(allgs.length())
     let mutable curr_index = 0
     let mutable blocked_index = allgs_sorted.length() - 1
     for gp in allgs {
@@ -109,7 +109,7 @@ function gc_prepare_mark_roots() {
         }
     }
     mheap_.mark_arenas = mheap_.heap_arenas[..<mheap_.heap_arenas.length()].clip()
-    work.n_span_roots = mheap_.mark_arenas.length() * PAGES_PER_ARENA / PAGES_PER_SPAN_ROOT
+    work.n_span_roots = mheap_.mark_arenas.length() * (PAGES_PER_ARENA / PAGES_PER_SPAN_ROOT)
     if work.goroutine_leak.enabled {
         (work.stack_roots, work.n_maybe_runnable_stack_roots) = all_gs_snapshot_sorted_for_gc()
     } else {
@@ -139,7 +139,7 @@ function gc_mark_root_check() {
         }
     }
     let mutable i = 0
-    for_each_g_race(function(gp: &G) {
+    for_each_g_race(function(gp: &G_inner) {
         if i >= work.n_stack_roots {
             return
         }
@@ -216,7 +216,7 @@ function markroot(gcw: &GcWork, i: uint32, flush_bg_credit: boolean) -> int64 {
                 gp.waitsince = work.tstart
             }
             systemstack(function() {
-                let user_g = getg().m.curg
+                let user_g = getg_inner().m.curg
                 let self_scan = gp == user_g and readgstatus(user_g) == GRUNNING
                 if self_scan {
                     cas_g_to_waiting_for_suspend_g(user_g, GRUNNING, WAIT_REASON_GARBAGE_COLLECTION_SCAN)
@@ -261,7 +261,7 @@ function markroot_block(b0: uintptr, n0: uintptr, ptrmask0: &uint8, gcw: &GcWork
         return 0
     }
     let b = b0 + off
-    let ptrmask = add(ptrmask0 as unsafe::Pointer, (shard as uintptr) * ROOT_BLOCK_BYTES / (8 * goarch::PTR_SIZE)) as &uint8
+    let ptrmask = add(ptrmask0 as unsafe::Pointer, (shard as uintptr) * (ROOT_BLOCK_BYTES / (8 * goarch::PTR_SIZE))) as &uint8
     let mutable n = ROOT_BLOCK_BYTES as uintptr
     if off + n > n0 {
         n = n0 - off
@@ -275,14 +275,14 @@ function markroot_block(b0: uintptr, n0: uintptr, ptrmask0: &uint8, gcw: &GcWork
 // This does not free stacks of dead Gs cached on Ps, but having a few
 // cached stacks around isn't a problem.
 function markroot_free_g_stacks() {
-    lock(&sched.g_free.lock)
+    lock_inner(&sched.g_free.lock)
     let mutable list = sched.g_free.stack
     sched.g_free.stack = GList {}
-    unlock(&sched.g_free.lock)
+    unlock_inner(&sched.g_free.lock)
     if list.empty() {
         return
     }
-    let mutable tail: &G = nil
+    let mutable tail: &G_inner = nil
     {
         let mutable gp = list.head.ptr()
         while gp != nil {
@@ -298,9 +298,9 @@ function markroot_free_g_stacks() {
         }
     }
     let q = GQueue { head: list.head, tail: tail.guintptr(), size: list.size }
-    lock(&sched.g_free.lock)
+    lock_inner(&sched.g_free.lock)
     sched.g_free.no_stack.push_all(q)
-    unlock(&sched.g_free.lock)
+    unlock_inner(&sched.g_free.lock)
 }
 
 //x:linkname markroot_spans runtime.markrootSpans
@@ -337,7 +337,7 @@ function markroot_spans(gcw: &GcWork, shard: integer) {
                     print("sweep ", s.sweepgen, " ", sg, "\n")
                     throw("gc: unswept span")
                 }
-                lock(&s.speciallock)
+                lock_inner(&s.speciallock)
                 {
                     let mutable sp = s.specials
                     while sp != nil {
@@ -356,7 +356,7 @@ function markroot_spans(gcw: &GcWork, shard: integer) {
                         sp = sp.next
                     }
                 }
-                unlock(&s.speciallock)
+                unlock_inner(&s.speciallock)
                 j += 1
             }
         }
@@ -383,18 +383,18 @@ function gc_scan_cleanup(mutable spc: &SpecialCleanup, gcw: &GcWork) {
 // gc_assist_alloc performs GC work to make gp's assist debt positive.
 // gp must be the calling user task.
 // This must be called with preemption enabled.
-function gc_assist_alloc(mutable gp: &G) {
-    if getg() == gp.m.g0 {
+function gc_assist_alloc(mutable gp: &G_inner) {
+    if getg_inner() == gp.m.g0 {
         return
     }
     {
-        let mp = getg().m
+        let mp = getg_inner().m
         if mp.locks > 0 or mp.preemptoff != "" {
             return
         }
     }
     {
-        let mutable gp = getg()
+        let mutable gp = getg_inner()
         if gp.bubble != nil {
             let bubble = gp.bubble
             gp.bubble = nil
@@ -501,17 +501,17 @@ function gc_assist_alloc(mutable gp: &G) {
 // phase by setting gp.param to non-nil. This can't be communicated on
 // the stack since it may move.
 //x:systemstack
-function gc_assist_alloc1(mutable gp: &G, scan_work: int64) {
+function gc_assist_alloc1(mutable gp: &G_inner, scan_work: int64) {
     gp.param = nil
     if atomic::load(&gc_blacken_enabled) == 0 {
         gp.gc_assist_bytes = 0
         return
     }
-    let start_time = nanotime()
+    let start_time = nanotime_inner()
     let track_limiter_event = gp.m.p.ptr().limiter_event.start(LIMITER_EVENT_MARK_ASSIST, start_time)
     gc_begin_work()
     cas_g_to_waiting_for_suspend_g(gp, GRUNNING, WAIT_REASON_GC_ASSIST_MARKING)
-    let gcw = &getg().m.p.ptr().gcw
+    let gcw = &getg_inner().m.p.ptr().gcw
     let work_done = gc_drain_n(gcw, scan_work)
     casgstatus(gp, GWAITING, GRUNNING)
     let assist_bytes_per_work = gc_controller.assist_bytes_per_work.load()
@@ -519,7 +519,7 @@ function gc_assist_alloc1(mutable gp: &G, scan_work: int64) {
     if gc_end_work() {
         gp.param = gp as unsafe::Pointer
     }
-    let now = nanotime()
+    let now = nanotime_inner()
     let duration = now - start_time
     let mutable pp = gp.m.p.ptr()
     pp.gc_assist_time += duration
@@ -538,10 +538,10 @@ function gc_assist_alloc1(mutable gp: &G, scan_work: int64) {
 // at the end of a GC cycle. gcBlackenEnabled must be false to prevent
 // new assists from going to sleep after this point.
 function gc_wake_all_assists() {
-    lock(&work.assist_queue.lock)
+    lock_inner(&work.assist_queue.lock)
     let mutable list = work.assist_queue.q.pop_list()
     injectglist(&list)
-    unlock(&work.assist_queue.lock)
+    unlock_inner(&work.assist_queue.lock)
 }
 
 //x:linkname gc_park_assist runtime.gcParkAssist
@@ -549,12 +549,12 @@ function gc_wake_all_assists() {
 // gcParkAssist reports whether the assist is now satisfied. If it
 // returns false, the caller must retry the assist.
 function gc_park_assist() -> boolean {
-    lock(&work.assist_queue.lock)
+    lock_inner(&work.assist_queue.lock)
     if atomic::load(&gc_blacken_enabled) == 0 {
-        unlock(&work.assist_queue.lock)
+        unlock_inner(&work.assist_queue.lock)
         return true
     }
-    let gp = getg()
+    let gp = getg_inner()
     let old_list = work.assist_queue.q
     work.assist_queue.q.push_back(gp)
     if gc_controller.bg_scan_credit.load() > 0 {
@@ -562,7 +562,7 @@ function gc_park_assist() -> boolean {
         if old_list.tail != 0 {
             old_list.tail.ptr().schedlink.set(nil)
         }
-        unlock(&work.assist_queue.lock)
+        unlock_inner(&work.assist_queue.lock)
         return false
     }
     goparkunlock(&work.assist_queue.lock, WAIT_REASON_GC_ASSIST_WAIT, TRACE_BLOCK_GC_MARK_ASSIST, 2)
@@ -585,7 +585,7 @@ function gc_flush_bg_credit(mutable scan_work: int64) {
     }
     let assist_bytes_per_work = gc_controller.assist_bytes_per_work.load()
     let mutable scan_bytes = ((scan_work as float) * assist_bytes_per_work) as int64
-    lock(&work.assist_queue.lock)
+    lock_inner(&work.assist_queue.lock)
     while not work.assist_queue.q.empty() and scan_bytes > 0 {
         let mutable gp = work.assist_queue.q.pop()
         if scan_bytes + gp.gc_assist_bytes >= 0 {
@@ -604,7 +604,7 @@ function gc_flush_bg_credit(mutable scan_work: int64) {
         scan_work = ((scan_bytes as float) * assist_work_per_byte) as int64
         gc_controller.bg_scan_credit.add(scan_work)
     }
-    unlock(&work.assist_queue.lock)
+    unlock_inner(&work.assist_queue.lock)
 }
 
 // scanstack scans gp's stack, greying all pointers found on the stack.
@@ -620,7 +620,7 @@ function gc_flush_bg_credit(mutable scan_work: int64) {
 // while using a workbuf.
 //x:nowritebarrier
 //x:systemstack
-function scanstack(mutable gp: &G, gcw: &GcWork) -> int64 {
+function scanstack(mutable gp: &G_inner, gcw: &GcWork) -> int64 {
     if readgstatus(gp) & GSCAN == 0 {
         print("runtime:scanstack: gp=", gp, ", goid=", gp.goid, ", gp->atomicstatus=", readgstatus(gp) as Hex, "\n")
         throw("scanstack - bad status")
@@ -640,7 +640,7 @@ function scanstack(mutable gp: &G, gcw: &GcWork) -> int64 {
             throw("mark - bad status")
         }
     }
-    if gp == getg() {
+    if gp == getg_inner() {
         throw("can't scan our own stack")
     }
     let mutable sp: uintptr = 0
@@ -650,7 +650,7 @@ function scanstack(mutable gp: &G, gcw: &GcWork) -> int64 {
         sp = gp.sched.sp
     }
     let scanned_size = gp.stack.hi - sp
-    let mutable p = getg().m.p.ptr()
+    let mutable p = getg_inner().m.p.ptr()
     p.scanned_stack_size += scanned_size as uint64
     p.scanned_stacks += 1
     if is_shrink_stack_safe(gp) {
@@ -681,8 +681,9 @@ function scanstack(mutable gp: &G, gcw: &GcWork) -> int64 {
         }
     }
     {
-        let mutable d = gp.defer
-        while d != nil {
+        let mutable d_iter_0 = gp.defer
+        while d_iter_0 != nil {
+            let mutable d = d_iter_0
             if d.fn != nil {
                 scanblock((&d.fn) as unsafe::Pointer as uintptr, goarch::PTR_SIZE, &oneptrmask[0], gcw, &state)
             }
@@ -692,7 +693,7 @@ function scanstack(mutable gp: &G, gcw: &GcWork) -> int64 {
             if d.heap {
                 scanblock((&d) as unsafe::Pointer as uintptr, goarch::PTR_SIZE, &oneptrmask[0], gcw, &state)
             }
-            d = d.link
+            d_iter_0 = d_iter_0.link
         }
     }
     if gp.panic != nil {
@@ -773,7 +774,7 @@ function scanframeworker(mutable frame: &Stkframe, mutable state: &StackScanStat
             if size > 0 {
                 let is_sig_panic = frame.fn.valid() and frame.fn.func_field.func_id == abi::FUNC_ID_SIGPANIC
                 if USES_LR and (is_sig_panic or is_async_preempt or is_debug_call) {
-                    size += align_up(sys::MIN_FRAME_SIZE, sys::STACK_ALIGN)
+                    size += align_up_inner(sys::MIN_FRAME_SIZE, sys::STACK_ALIGN)
                 }
                 scan_conservative(frame.sp, size, nil, gcw, state)
             }
@@ -904,7 +905,7 @@ function gc_drain(mutable gcw: &GcWork, flags: GcDrainFlags) {
     if not write_barrier.enabled {
         throw("gcDrain phase incorrect")
     }
-    let gp = getg().m.curg
+    let gp = getg_inner().m.curg
     let pp = gp.m.p.ptr()
     let preemptible = flags & GC_DRAIN_UNTIL_PREEMPT != 0
     let flush_bg_credit = flags & GC_DRAIN_FLUSH_BG_CREDIT != 0
@@ -1032,7 +1033,7 @@ function gc_drain_n(mutable gcw: &GcWork, scan_work: int64) -> int64 {
         throw("gcDrainN phase incorrect")
     }
     let mutable work_flushed = -gcw.heap_scan_work
-    let gp = getg().m.curg
+    let gp = getg_inner().m.curg
     while not gp.preempt and not gc_cpu_limiter.limiting() and work_flushed + gcw.heap_scan_work < scan_work {
         if work.full == 0 {
             gcw.balance()
@@ -1157,7 +1158,7 @@ function scan_conservative(b: uintptr, n: uintptr, ptrmask: &uint8, gcw: &GcWork
     if DEBUG_SCAN_CONSERVATIVE {
         printlock()
         print("conservatively scanning [", b as Hex, ",", (b + n) as Hex, ")\n")
-        hexdump_words(b, n, function(p: uintptr, m: HexdumpMarker) {
+        hexdump_words_inner(b, n, function(p: uintptr, m: HexdumpMarker) {
             if ptrmask != nil {
                 let word = (p - b) / goarch::PTR_SIZE
                 let bits = *addb(ptrmask, word / 8)
@@ -1233,7 +1234,7 @@ function scan_conservative(b: uintptr, n: uintptr, ptrmask: &uint8, gcw: &GcWork
 // Preemption must be disabled.
 //x:nowritebarrier
 function shade(b: uintptr) {
-    let gcw = &getg().m.p.ptr().gcw
+    let gcw = &getg_inner().m.p.ptr().gcw
     if not try_defer_to_span_scan(b, gcw) {
         {
             let (obj, span, obj_index) = find_object(b, 0, 0)
@@ -1266,7 +1267,7 @@ function greyobject(obj: uintptr, base: uintptr, off: uintptr, mutable span: &Ms
             print("runtime: marking free object ", obj as Hex, " found at *(", base as Hex, "+", off as Hex, ")\n")
             gc_dump_object("base", base, off)
             gc_dump_object("obj", obj, ~(0 as uintptr))
-            getg().m.traceback = 2
+            getg_inner().m.traceback = 2
             throw("marking free object")
         }
         if mbits.is_marked() {
@@ -1358,7 +1359,7 @@ function gcmarknewobject(mutable span: &Mspan, obj: uintptr) {
     if arena.page_marks[page_idx] & page_mask == 0 {
         atomic::or8(&arena.page_marks[page_idx], page_mask)
     }
-    let mutable gcw = &getg().m.p.ptr().gcw
+    let mutable gcw = &getg_inner().m.p.ptr().gcw
     gcw.bytes_marked += span.elemsize as uint64
 }
 

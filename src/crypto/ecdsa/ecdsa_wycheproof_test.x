@@ -12,7 +12,7 @@ import fmt
 import testing
 
 export function test_ecdsa_wycheproof(mutable t: &testing::T) {
-    let curve_and_hashes = {
+    let curve_and_hashes: {string: [string]} = {
         "secp224r1": ["sha224", "sha256", "sha512", "sha3_224", "sha3_256", "sha3_512"],
         "secp256r1": ["sha256", "sha512", "sha3_256", "sha3_512"],
         "secp384r1": ["sha256", "sha384", "sha512", "sha3_384", "sha3_512"],

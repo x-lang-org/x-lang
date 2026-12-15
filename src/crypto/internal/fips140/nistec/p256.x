@@ -74,8 +74,8 @@ export function (mutable p: &P256Point).set_bytes(b: [byte]) -> (&P256Point, Err
             if err != nil {
                 return (nil, err)
             }
-            let mutable y: &fiat::P256Element = nil
-            (y, err) = (&fiat::P256Element {}).set_bytes(b[1 + P256_ELEMENT_LENGTH..])
+            let (y, _re_0_1) = (&fiat::P256Element {}).set_bytes(b[1 + P256_ELEMENT_LENGTH..])
+            err = _re_0_1
             if err != nil {
                 return (nil, err)
             }
@@ -386,12 +386,12 @@ export function (mutable s: &P256OrdElement).set_bytes(x: [byte]) -> (&P256OrdEl
     s[2] = byteorder::be_uint64(x[8..])
     s[3] = byteorder::be_uint64(x[..])
     let (t0, mutable b) = bits::sub64(s[0], 0xf3b9cac2fc632551, 0)
-    let mutable t1: uint64 = 0
-    (t1, b) = bits::sub64(s[1], 0xbce6faada7179e84, b)
-    let mutable t2: uint64 = 0
-    (t2, b) = bits::sub64(s[2], 0xffffffffffffffff, b)
-    let mutable t3: uint64 = 0
-    (t3, b) = bits::sub64(s[3], 0xffffffff00000000, b)
+    let (t1, _re_1_1) = bits::sub64(s[1], 0xbce6faada7179e84, b)
+    b = _re_1_1
+    let (t2, _re_2_1) = bits::sub64(s[2], 0xffffffffffffffff, b)
+    b = _re_2_1
+    let (t3, _re_3_1) = bits::sub64(s[3], 0xffffffff00000000, b)
+    b = _re_3_1
     let t_mask = b - 1
     s[0] ^= (t0 ^ s[0]) & t_mask
     s[1] ^= (t1 ^ s[1]) & t_mask

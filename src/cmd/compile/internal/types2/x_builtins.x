@@ -25,8 +25,8 @@ function (mutable check: &Checker).is_x_chan_send_expr(e: syntax::Expr) -> boole
     if not ok or call.arg_list.length() != 1 or has_dots(call) {
         return false
     }
-    let mutable sel: &syntax::SelectorExpr = nil
-    (sel, ok) = try_as<&syntax::SelectorExpr>(syntax::unparen(call.fun))
+    let (sel, _re_0_1) = try_as<&syntax::SelectorExpr>(syntax::unparen(call.fun))
+    ok = _re_0_1
     if not ok or sel.sel.value != "send" {
         return false
     }
@@ -63,8 +63,8 @@ function (mutable check: &Checker).is_x_chan_recv_expr(e: syntax::Expr) -> boole
     if not ok or call.arg_list.length() != 0 or has_dots(call) {
         return false
     }
-    let mutable sel: &syntax::SelectorExpr = nil
-    (sel, ok) = try_as<&syntax::SelectorExpr>(syntax::unparen(call.fun))
+    let (sel, _re_1_1) = try_as<&syntax::SelectorExpr>(syntax::unparen(call.fun))
+    ok = _re_1_1
     if not ok or sel.sel.value != "receive" {
         return false
     }
@@ -101,8 +101,8 @@ function (mutable check: &Checker).try_x_chan_send_stmt(s: &syntax::ExprStmt) ->
     if not ok or call.arg_list.length() != 1 or has_dots(call) {
         return false
     }
-    let mutable sel: &syntax::SelectorExpr = nil
-    (sel, ok) = try_as<&syntax::SelectorExpr>(syntax::unparen(call.fun))
+    let (sel, _re_2_1) = try_as<&syntax::SelectorExpr>(syntax::unparen(call.fun))
+    ok = _re_2_1
     if not ok or sel.sel.value != "send" {
         return false
     }
@@ -256,7 +256,7 @@ function (mutable check: &Checker).try_x_builtin_method_call(mutable x: &Operand
             "new" => {
                 when u is {
                     &Slice | &Map | &Chan => {
-                        return run_builtin(MAKE, "make", [sel.x].extend(call.arg_list), false)
+                        return run_builtin(MAKE, "make", ([syntax::Expr]) { sel.x }.extend(call.arg_list), false)
                     }
                 }
             }
@@ -305,51 +305,51 @@ function (mutable check: &Checker).try_x_builtin_method_call(mutable x: &Operand
     }
     when method is {
         "length" => {
-            return run_builtin(LEN, "len", [sel.x].extend(call.arg_list), has_dots(call))
+            return run_builtin(LEN, "len", ([syntax::Expr]) { sel.x }.extend(call.arg_list), has_dots(call))
         }
         "capacity" => {
-            return run_builtin(CAP, "cap", [sel.x].extend(call.arg_list), has_dots(call))
+            return run_builtin(CAP, "cap", ([syntax::Expr]) { sel.x }.extend(call.arg_list), has_dots(call))
         }
         "appending" => {
-            return run_builtin(APPEND, "append", [sel.x].extend(call.arg_list), true)
+            return run_builtin(APPEND, "append", ([syntax::Expr]) { sel.x }.extend(call.arg_list), true)
         }
         "appending_all" => {
             if call.arg_list.length() == 1 and not has_dots(call) {
                 {
                     let (lit, ok) = try_as<&syntax::CompositeLit>(syntax::unparen(call.arg_list[0]))
                     if ok and lit.type == nil and lit.n_keys == 0 {
-                        return run_builtin(APPEND, "append", [sel.x].extend(lit.elem_list), false)
+                        return run_builtin(APPEND, "append", ([syntax::Expr]) { sel.x }.extend(lit.elem_list), false)
                     }
                 }
                 call.has_dots = true
                 return run_builtin(APPEND, "append", [sel.x, call.arg_list[0]], true)
             }
-            return run_builtin(APPEND, "append", [sel.x].extend(call.arg_list), true)
+            return run_builtin(APPEND, "append", ([syntax::Expr]) { sel.x }.extend(call.arg_list), true)
         }
         "extend" => {
             if call.arg_list.length() == 1 and not has_dots(call) {
                 call.has_dots = true
                 return run_builtin(APPEND, "append", [sel.x, call.arg_list[0]], true)
             }
-            return run_builtin(APPEND, "append", [sel.x].extend(call.arg_list), true)
+            return run_builtin(APPEND, "append", ([syntax::Expr]) { sel.x }.extend(call.arg_list), true)
         }
         "copy_from" => {
-            return run_builtin(COPY, "copy", [sel.x].extend(call.arg_list), has_dots(call))
+            return run_builtin(COPY, "copy", ([syntax::Expr]) { sel.x }.extend(call.arg_list), has_dots(call))
         }
         "remove" => {
-            return run_builtin(DELETE, "delete", [sel.x].extend(call.arg_list), has_dots(call))
+            return run_builtin(DELETE, "delete", ([syntax::Expr]) { sel.x }.extend(call.arg_list), has_dots(call))
         }
         "clear" => {
-            return run_builtin(CLEAR, "clear", [sel.x].extend(call.arg_list), has_dots(call))
+            return run_builtin(CLEAR, "clear", ([syntax::Expr]) { sel.x }.extend(call.arg_list), has_dots(call))
         }
         "close" => {
-            return run_builtin(CLOSE, "close", [sel.x].extend(call.arg_list), has_dots(call))
+            return run_builtin(CLOSE, "close", ([syntax::Expr]) { sel.x }.extend(call.arg_list), has_dots(call))
         }
         "real" => {
-            return run_builtin(REAL, "real", [sel.x].extend(call.arg_list), has_dots(call))
+            return run_builtin(REAL, "real", ([syntax::Expr]) { sel.x }.extend(call.arg_list), has_dots(call))
         }
         "imag" => {
-            return run_builtin(IMAG, "imag", [sel.x].extend(call.arg_list), has_dots(call))
+            return run_builtin(IMAG, "imag", ([syntax::Expr]) { sel.x }.extend(call.arg_list), has_dots(call))
         }
         "receive" => {
             let (u, _) = common_under(bx.typ(), nil)

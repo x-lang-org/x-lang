@@ -70,8 +70,8 @@ export function test_issue16214(mutable t: &testing::T) {
         t.fatalf("could not write file: %v", err)
     }
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "tool", "compile", "-p=main", "-S", "-o", filepath::join(dir, "out.o"), src)
-    let mutable out: [byte] = nil
-    (out, err) = cmd.combined_output()
+    let (out, _re_0_1) = cmd.combined_output()
+    err = _re_0_1
     if err != nil {
         t.fatalf("go tool compile: %v\n%s", err, out)
     }
@@ -101,8 +101,8 @@ export function test_issue77597(mutable t: &testing::T) {
         t.fatalf("could not write file: %v", err)
     }
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "run", "-race", "-gcflags=all=-N -l", src)
-    let mutable out: [byte] = nil
-    (out, err) = cmd.combined_output()
+    let (out, _re_1_1) = cmd.combined_output()
+    err = _re_1_1
     if err != nil {
         let unsupported_vma = "unsupported VMA range" as [byte]
         if bytes::contains(out, unsupported_vma) {

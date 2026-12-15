@@ -11,9 +11,9 @@ import math
 import math.bits
 import unsafe as _
 
-//x:linkname check_func cmd/compile/internal/ssa.checkFunc
-// check_func checks invariants of f.
-function check_func(mutable f: &Func) {
+//x:linkname check_func_inner cmd/compile/internal/ssa.checkFunc
+// check_func_inner checks invariants of f.
+function check_func_inner(mutable f: &Func) {
     let mutable block_mark = ([boolean])::with_length(f.num_blocks())
     let mutable value_mark = ([boolean])::with_length(f.num_values())
     for b in f.blocks {

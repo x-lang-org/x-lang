@@ -13,9 +13,7 @@ import runtime
 import runtime.trace
 import slices
 import testing
-import unsafe as _
 
-//x:linkname test_subscribers runtime/trace.TestSubscribers
 export function test_subscribers(mutable t: &testing::T) {
     let validate = function(mutable t: &testing::T, source: string, tr: [byte]) {
         t.log("validating", source)

@@ -82,12 +82,12 @@ function (u: Unrounded).rsh(s: integer) -> Unrounded {
 }
 
 // log10Pow2(x) returns ⌊log₁₀ 2**x⌋ = ⌊x * log₁₀ 2⌋.
-function log10_pow2(x: integer) -> integer {
+function log10_pow2_inner(x: integer) -> integer {
     return (x * 78913) >> 18
 }
 
 // log2Pow10(x) returns ⌊log₂ 10**x⌋ = ⌊x * log₂ 10⌋.
-function log2_pow10(x: integer) -> integer {
+function log2_pow10_inner(x: integer) -> integer {
     return (x * 108853) >> 15
 }
 
@@ -100,9 +100,9 @@ let uint64pow10 = ([uint64; 20]) { 1, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e
 // and digits are discarded to match prec.
 function fixed_width_float(m: uint64, e: integer, n: integer, prec: integer, fmt: byte) -> (uint64, integer) {
     let mutable p: integer = 0
-    p = n - 1 - log10_pow2(e + 63)
+    p = n - 1 - log10_pow2_inner(e + 63)
     let mutable pre = Scaler {}
-    prescale(&pre, e, p, log2_pow10(p))
+    prescale(&pre, e, p, log2_pow10_inner(p))
     let mutable u = uscale(m, &pre)
     if u >= unmin(uint64pow10[n]) {
         u = u.div(10)
@@ -122,7 +122,7 @@ function fixed_width_float(m: uint64, e: integer, n: integer, prec: integer, fmt
 // It returns ErrRange if the result rounds to infinity.
 function parse_float64(d: uint64, p: integer, sign: uint64) -> (float, Error) {
     let b = bits::len64(d)
-    let lp = log2_pow10(p)
+    let lp = log2_pow10_inner(p)
     let mutable e = min(1074, 53 - b - lp)
     let mutable pre = Scaler {}
     prescale(&pre, e - (64 - b), p, lp)
@@ -141,7 +141,7 @@ function parse_float64(d: uint64, p: integer, sign: uint64) -> (float, Error) {
 // It returns ErrRange if the result rounds to infinity.
 function parse_float32(d: uint64, p: integer, sign: uint32) -> (float32, Error) {
     let b = bits::len64(d)
-    let lp = log2_pow10(p)
+    let lp = log2_pow10_inner(p)
     let mutable e = min(149, 24 - b - lp)
     let mutable pre = Scaler {}
     prescale(&pre, e - (64 - b), p, lp)
@@ -188,19 +188,19 @@ function short_float<F: float32 | float>(m: uint64, e: integer) -> (uint64, inte
         max = m + (1 << (z - 1))
         odd = ((m >> z) as integer) & 1
     } else if e >= min_exp {
-        p = -log10_pow2(e + z)
+        p = -log10_pow2_inner(e + z)
         min = m - (1 << (z - 1))
         max = m + (1 << (z - 1))
         odd = ((m >> z) as integer) & 1
     } else {
-        z = z + min_exp - e
-        p = -log10_pow2(e + z)
+        z = z + (min_exp - e)
+        p = -log10_pow2_inner(e + z)
         min = m - (1 << (z - 1))
         max = m + (1 << (z - 1))
         odd = ((m >> z) as integer) & 1
     }
     let mutable pre = Scaler {}
-    prescale(&pre, e, p, log2_pow10(p))
+    prescale(&pre, e, p, log2_pow10_inner(p))
     let dmin = uscale(min, &pre).nudge(+odd).ceil()
     let dmax = uscale(max, &pre).nudge(-odd).floor()
     {
@@ -284,6 +284,6 @@ function set_digits(s: [byte], d: uint64, p: integer, mutable nd: integer) -> (i
 // num_digits returns the number of decimal digits in d.
 // It requires d ≥ 1.
 function num_digits(d: uint64) -> integer {
-    let nd = log10_pow2(bits::len64(d))
+    let nd = log10_pow2_inner(bits::len64(d))
     return nd + bool2<integer>(d >= uint64pow10[nd])
 }

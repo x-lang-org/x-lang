@@ -32,9 +32,9 @@ type ProcessStatus = uint32
 // STATUS_OK means that the Process is ready to use.
 const STATUS_OK: ProcessStatus = 0
 
-// STATUS_DONE indicates that the PID/handle should not be used because
+// STATUS_DONE_inner indicates that the PID/handle should not be used because
 // the process is done (has been successfully Wait'd on).
-const STATUS_DONE: ProcessStatus = 1
+const STATUS_DONE_inner: ProcessStatus = 1
 
 // STATUS_RELEASED indicates that the PID/handle should not be used
 // because the process is released.
@@ -117,7 +117,7 @@ function new_handle_process(pid: integer, handle: uintptr) -> &Process {
 // if the process is known to not exist.
 function new_done_process(pid: integer) -> &Process {
     let mutable p = &Process { pid: pid }
-    p.state.store(STATUS_DONE as uint32)
+    p.state.store(STATUS_DONE_inner as uint32)
     return p
 }
 

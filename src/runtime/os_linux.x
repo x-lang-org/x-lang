@@ -130,7 +130,7 @@ extern function clone(flags: int32, stk: unsafe::Pointer, mp: unsafe::Pointer, g
 
 // May run with m.p==nil, so write barriers are not allowed.
 //x:nowritebarrier
-function newosproc(mutable mp: &M) {
+function newosproc(mutable mp: &M_inner) {
     let stk = mp.g0.stack.hi as unsafe::Pointer
     if false {
         print("newosproc stk=", stk, " m=", mp, " g=", mp.g0, " clone=", abi::func_pcabi0(clone), " id=", mp.id, " ostk=", &mp, "\n")
@@ -188,7 +188,8 @@ let mutable proc_auxv = "/proc/self/auxv\x00" as [byte]
 
 let mutable addrspace_vec: [byte; 1]
 
-extern function mincore(addr: unsafe::Pointer, n: uintptr, dst: &byte) -> int32
+//x:linkname mincore_inner runtime.mincore
+extern function mincore_inner(addr: unsafe::Pointer, n: uintptr, dst: &byte) -> int32
 
 let mutable auxvreadbuf: [uintptr; 128]
 
@@ -206,13 +207,13 @@ function sysargs(argc: int32, argv: &&byte) {
             return
         }
     }
-    let fd = open(&proc_auxv[0], 0, 0)
+    let fd = open_inner(&proc_auxv[0], 0, 0)
     if fd < 0 {
         // On Android, /proc/self/auxv might be unreadable (issue 9229), so we fallback to
         // try using mincore to detect the physical page size.
         // mincore should return EINVAL when address is not a multiple of system page size.
         const SIZE = 256 << 10
-        let (p, err) = mmap(nil, SIZE, PROT_READ | PROT_WRITE, MAP_ANON | MAP_PRIVATE, -1, 0)
+        let (p, err) = mmap_inner(nil, SIZE, PROT_READ | PROT_WRITE, MAP_ANON_inner | MAP_PRIVATE_inner, -1, 0)
         if err != 0 {
             return
         }
@@ -220,21 +221,21 @@ function sysargs(argc: int32, argv: &&byte) {
         {
             n = 4 << 10
             while n < SIZE {
-                let err = mincore(((p as uintptr) + n) as unsafe::Pointer, 1, &addrspace_vec[0])
+                let err = mincore_inner(((p as uintptr) + n) as unsafe::Pointer, 1, &addrspace_vec[0])
                 if err == 0 {
-                    phys_page_size = n
+                    phys_page_size_inner = n
                     break
                 }
                 n <<= 1
             }
         }
-        if phys_page_size == 0 {
-            phys_page_size = SIZE
+        if phys_page_size_inner == 0 {
+            phys_page_size_inner = SIZE
         }
-        munmap(p, SIZE)
+        munmap_inner(p, SIZE)
         return
     }
-    n = read(fd, noescape((&auxvreadbuf[0]) as unsafe::Pointer), unsafe::sizeof(auxvreadbuf) as int32)
+    n = read_inner(fd, noescape((&auxvreadbuf[0]) as unsafe::Pointer), unsafe::sizeof(auxvreadbuf) as int32)
     closefd(fd)
     if n < 0 {
         return
@@ -258,7 +259,7 @@ function sysauxv(auxv: [uintptr]) -> integer {
                 startup_rand = (val as unsafe::Pointer as &[byte; 16])[..]
             }
             AT_PAGESZ => {
-                phys_page_size = val
+                phys_page_size_inner = val
             }
             AT_SECURE => {
                 secure_mode = val == 1
@@ -277,12 +278,12 @@ let mutable sys_thp_size_path = "/sys/kernel/mm/transparent_hugepage/hpage_pmd_s
 //x:linkname get_huge_page_size runtime.getHugePageSize
 function get_huge_page_size() -> uintptr {
     let mutable numbuf: [byte; 20] = ([byte; 20])::zero()
-    let fd = open(&sys_thp_size_path[0], 0, 0)
+    let fd = open_inner(&sys_thp_size_path[0], 0, 0)
     if fd < 0 {
         return 0
     }
     let ptr = noescape((&numbuf[0]) as unsafe::Pointer)
-    let mutable n = read(fd, ptr, numbuf.length() as int32)
+    let mutable n = read_inner(fd, ptr, numbuf.length() as int32)
     closefd(fd)
     if n <= 0 {
         return 0
@@ -300,7 +301,7 @@ function get_huge_page_size() -> uintptr {
 
 function osinit() {
     num_cpu_startup = get_cpu_count()
-    phys_huge_page_size = get_huge_page_size()
+    phys_huge_page_size_inner = get_huge_page_size()
     vgetrandom_init()
     configure64bits_time_on32_bits_architectures()
 }
@@ -309,8 +310,8 @@ let mutable urandom_dev = "/dev/urandom\x00" as [byte]
 
 //x:linkname read_random runtime.readRandom
 function read_random(mutable r: [byte]) -> integer {
-    let fd = open(&urandom_dev[0], 0, 0)
-    let n = read(fd, (&r[0]) as unsafe::Pointer, r.length() as int32)
+    let fd = open_inner(&urandom_dev[0], 0, 0)
+    let n = read_inner(fd, (&r[0]) as unsafe::Pointer, r.length() as int32)
     closefd(fd)
     return n as integer
 }
@@ -330,7 +331,7 @@ function libpreinit() {
 
 // Called to initialize a new m (including the bootstrap m).
 // Called on the parent thread (main thread in case of bootstrap), can allocate memory.
-function mpreinit(mutable mp: &M) {
+function mpreinit(mutable mp: &M_inner) {
     mp.gsignal = malg(32 * 1024)
     mp.gsignal.m = mp
 }
@@ -341,21 +342,21 @@ extern function gettid() -> uint32
 // Called on the new thread, cannot allocate memory.
 function minit() {
     minit_signals()
-    getg().m.procid = gettid() as uint64
+    getg_inner().m.procid = gettid() as uint64
 }
 
 // Called from dropm to undo the effect of an minit.
 //x:nosplit
 function unminit() {
     unminit_signals()
-    getg().m.procid = 0
+    getg_inner().m.procid = 0
 }
 
 // Called from mexit, but not from dropm, to undo the effect of thread-owned
 // resources in minit, semacreate, or elsewhere. Do not take locks after calling this.
 // This always runs without a P, so //go:nowritebarrierrec is required.
 //x:nowritebarrierrec
-function mdestroy(mp: &M) {
+function mdestroy(mp: &M_inner) {
 }
 
 //x:linkname sigreturn_sigaction runtime.sigreturn__sigaction
@@ -373,7 +374,7 @@ extern function sigaltstack(new: &Stackt, old: &Stackt)
 extern function setitimer(mode: int32, new: &Itimerval, old: &Itimerval)
 
 //x:noescape
-extern function timer_create(clockid: int32, sevp: &Sigevent, timerid: &int32) -> int32
+extern function timer_create(clockid: int32, sevp: &Sigevent_inner, timerid: &int32) -> int32
 
 //x:noescape
 extern function timer_delete(timerid: int32) -> int32
@@ -404,7 +405,7 @@ function osyield_no_g() {
 extern function pipe2(flags: int32) -> (int32, int32, int32)
 
 //x:nosplit
-function fcntl(fd: int32, cmd: int32, arg: int32) -> (int32, int32) {
+function fcntl_inner(fd: int32, cmd: int32, arg: int32) -> (int32, int32) {
     let (r, _, err) = linux::syscall6(linux::SYS_FCNTL, fd as uintptr, cmd as uintptr, arg as uintptr, 0, 0, 0)
     return (r as int32, err as int32)
 }
@@ -502,7 +503,7 @@ extern function tgkill(tgid: integer, tid: integer, sig: integer)
 
 //x:linkname signal_m runtime.signalM
 // signal_m sends a signal to mp.
-function signal_m(mp: &M, sig: integer) {
+function signal_m(mp: &M_inner, sig: integer) {
     tgkill(getpid(), mp.procid as integer, sig)
 }
 
@@ -513,7 +514,7 @@ function signal_m(mp: &M, sig: integer) {
 // correspond to the best profiling mechanism available to this thread. Signals
 // from other sources are always considered valid.
 //x:nosplit
-function valid_sigprof(mutable mp: &M, mutable c: &Sigctxt) -> boolean {
+function valid_sigprof(mutable mp: &M_inner, mutable c: &Sigctxt) -> boolean {
     let code = c.sigcode() as int32
     let setitimer = code == SI_KERNEL
     let timer_create = code == SI_TIMER
@@ -536,7 +537,7 @@ function set_process_cpu_profiler(hz: int32) {
 
 //x:linkname set_thread_cpu_profiler runtime.setThreadCPUProfiler
 function set_thread_cpu_profiler(hz: int32) {
-    let mutable mp = getg().m
+    let mutable mp = getg_inner().m
     mp.profilehz = hz
     if mp.m_os.profile_timer_valid.load() {
         let timerid = mp.m_os.profile_timer
@@ -555,7 +556,7 @@ function set_thread_cpu_profiler(hz: int32) {
     spec.it_value.set_nsec(1 + (cheaprandn((1e9 / hz) as uint32) as int64))
     spec.it_interval.set_nsec(1e9 / (hz as int64))
     let mutable timerid: int32 = 0
-    let mutable sevp = Sigevent {}
+    let mutable sevp = Sigevent_inner {}
     sevp.sigevent_fields.notify = SIGEV_THREAD_ID
     sevp.sigevent_fields.signo = SIGPROF
     sevp.sigevent_fields.sigev_notify_thread_id = mp.procid as int32
@@ -607,14 +608,15 @@ function syscall_runtime_do_all_threads_syscall(trap: uintptr, a1: uintptr, a2: 
     }
     let stw = stop_the_world(STW_ALL_THREADS_SYSCALL)
     allocm_lock.lock()
-    acquirem()
-    let mutable errno: uintptr = 0
-    (r1, r2, errno) = linux::syscall6(trap, a1, a2, a3, a4, a5, a6)
+    acquirem_inner()
+    let (_re_0_0, _re_1_1, errno) = linux::syscall6(trap, a1, a2, a3, a4, a5, a6)
+    r1 = _re_0_0
+    r2 = _re_1_1
     if GOARCH == "ppc64" or GOARCH == "ppc64le" {
         r2 = 0
     }
     if errno != 0 {
-        releasem(getg().m)
+        releasem_inner(getg_inner().m)
         allocm_lock.unlock()
         start_the_world(stw)
         return (r1, r2, errno)
@@ -629,7 +631,7 @@ function syscall_runtime_do_all_threads_syscall(trap: uintptr, a1: uintptr, a2: 
             mp = mp.alllink
         }
     }
-    let gp = getg()
+    let gp = getg_inner()
     let tid = gp.m.procid
     {
         let mutable mp = allm
@@ -657,7 +659,7 @@ function syscall_runtime_do_all_threads_syscall(trap: uintptr, a1: uintptr, a2: 
         }
     }
     per_thread_syscall = PerThreadSyscallArgs {}
-    releasem(getg().m)
+    releasem_inner(getg_inner().m)
     allocm_lock.unlock()
     start_the_world(stw)
     return (r1, r2, errno)
@@ -669,7 +671,7 @@ function syscall_runtime_do_all_threads_syscall(trap: uintptr, a1: uintptr, a2: 
 // expected values.
 //x:nosplit
 function run_per_thread_syscall() {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     if gp.m.m_os.need_per_thread_syscall.load() == 0 {
         return
     }
@@ -734,22 +736,21 @@ function get_kernel_version() -> (KernelVersion, boolean) {
         }
     }
     let rel = gostringnocopy(&buf.release[0])
-    let mutable major: integer = 0
-    let mutable minor: integer = 0
-    (major, minor, _, ok) = parse_release(rel)
+    let (major, minor, _, _re_2_3) = parse_release_inner(rel)
+    ok = _re_2_3
     if not ok {
         return (KernelVersion {}, false)
     }
     return (KernelVersion { major: major, minor: minor }, true)
 }
 
-//x:linkname parse_release runtime.parseRelease
-// parse_release parses a dot-separated version number from the prefix
+//x:linkname parse_release_inner runtime.parseRelease
+// parse_release_inner parses a dot-separated version number from the prefix
 // of rel. It returns ok=true only if at least the major and minor
 // components were successfully parsed; the patch component is
 // best-effort. Trailing vendor or build suffixes such as
 // "-generic", "+", "_hi3535", or "-rc1" are ignored.
-function parse_release(mutable rel: string) -> (integer, integer, integer, boolean) {
+function parse_release_inner(mutable rel: string) -> (integer, integer, integer, boolean) {
     let mutable major: integer = 0
     let mutable minor: integer = 0
     let mutable patch: integer = 0
@@ -763,8 +764,8 @@ function parse_release(mutable rel: string) -> (integer, integer, integer, boole
         if i == 0 {
             return (0, false, false)
         }
-        let mutable err: Error = nil
-        (n, err) = strconv::atoi(rel[..<i])
+        let (_re_3_0, err) = strconv::atoi(rel[..<i])
+        n = _re_3_0
         if err != nil {
             return (0, false, false)
         }

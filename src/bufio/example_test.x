@@ -21,7 +21,7 @@ export function example_writer() {
 
 export function example_writer_available_buffer() {
     let mutable w = bufio::new_writer(os::stdout)
-    for i in [1, 2, 3, 4] {
+    for i in (([int64]) { 1, 2, 3, 4 }) {
         let mutable b = w.available_buffer()
         b = strconv::append_int(b, i, 10)
         b = b.appending(' ')

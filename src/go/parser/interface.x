@@ -83,14 +83,12 @@ export const ALL_ERRORS = SPURIOUS_ERRORS
 // errors were found, the result is a partial AST (with `ast::BAD`* nodes
 // representing the fragments of erroneous source code). Multiple errors
 // are returned via a scanner.ErrorList which is sorted by source position.
-export function parse_file(mutable fset: &token::FileSet, filename: string, src: any, mode: Mode) -> (&ast::File, Error) {
-    let mutable f: &ast::File = nil
-    let mutable err: Error = nil
+export function parse_file(mutable fset: &token::FileSet, filename: string, src: any, mode: Mode) -> (mutable f: &ast::File, mutable err: Error) {
     if fset == nil {
         panic("parser.ParseFile: no token.FileSet provided (fset == nil)")
     }
-    let mutable text: [byte] = nil
-    (text, err) = read_source(filename, src)
+    let (text, _re_0_1) = read_source(filename, src)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
@@ -118,7 +116,7 @@ export function parse_file(mutable fset: &token::FileSet, filename: string, src:
     }()
     p.init(file, text, mode)
     f = p.parse_file()
-    return (f, err)
+    return
 }
 
 // parse_dir calls `parse_file` for all files with names ending in ".go" in the
@@ -184,14 +182,12 @@ export function parse_dir(fset: &token::FileSet, path: string, filter: (fs::File
 // errors were found, the result is a partial AST (with `ast::BAD`* nodes
 // representing the fragments of erroneous source code). Multiple errors
 // are returned via a scanner.ErrorList which is sorted by source position.
-export function parse_expr_from(mutable fset: &token::FileSet, filename: string, src: any, mode: Mode) -> (ast::Expr, Error) {
-    let mutable expr: ast::Expr = nil
-    let mutable err: Error = nil
+export function parse_expr_from(mutable fset: &token::FileSet, filename: string, src: any, mode: Mode) -> (mutable expr: ast::Expr, mutable err: Error) {
     if fset == nil {
         panic("parser.ParseExprFrom: no token.FileSet provided (fset == nil)")
     }
-    let mutable text: [byte] = nil
-    (text, err) = read_source(filename, src)
+    let (text, _re_1_1) = read_source(filename, src)
+    err = _re_1_1
     if err != nil {
         return (nil, err)
     }
@@ -218,7 +214,7 @@ export function parse_expr_from(mutable fset: &token::FileSet, filename: string,
         p.next()
     }
     p.expect(token::EOF)
-    return (expr, err)
+    return
 }
 
 // parse_expr is a convenience function for obtaining the AST of an expression x.

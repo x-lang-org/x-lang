@@ -106,11 +106,8 @@ function run_main() -> (integer, Error) {
     let device_gotmp = fmt::sprintf(DEVICE_ROOT + "/%s-%d", bin_name, os::getpid())
     let device_gopath = device_gotmp + "/gopath"
     defer adb("exec-out", "rm", "-rf", device_gotmp)
-    let mutable import_path: string = ""
-    let mutable is_std: boolean = false
-    let mutable mod_path: string = ""
-    let mutable mod_dir: string = ""
-    (import_path, is_std, mod_path, mod_dir, err) = pkg_path()
+    let (import_path, is_std, mod_path, mod_dir, _re_1_4) = pkg_path()
+    err = _re_1_4
     if err != nil {
         return (0, err)
     }
@@ -151,7 +148,7 @@ function run_main() -> (integer, Error) {
                 return (0, err)
             }
             if go_files.length() > 0 {
-                let args = ["push"].extend(go_files).appending(device_cwd)
+                let args = ([string]) { "push" }.extend(go_files).appending(device_cwd)
                 {
                     let err = adb(args...)
                     if err != nil {
@@ -176,8 +173,8 @@ function run_main() -> (integer, Error) {
         }
     }() }
     let cmd = "export TMPDIR=\"" + device_gotmp + "\"" + "; export GOROOT=\"" + DEVICE_GOROOT + "\"" + "; export GOPATH=\"" + device_gopath + "\"" + "; export CGO_ENABLED=0" + "; export GOPROXY=" + os::getenv("GOPROXY") + "; export GOCACHE=\"" + DEVICE_ROOT + "/gocache\"" + "; export PATH=\"" + DEVICE_GOROOT + "/bin\":$PATH" + "; export HOME=\"" + DEVICE_ROOT + "/home\"" + "; cd \"" + device_cwd + "\"" + "; '" + device_bin + "' " + strings::join(os::args[2..], " ")
-    let mutable code: integer = 0
-    (code, err) = adb_run(cmd)
+    let (code, _re_2_1) = adb_run(cmd)
+    err = _re_2_1
     signal::reset(syscall::SIGQUIT)
     quit.close()
     return (code, err)
@@ -263,14 +260,14 @@ function pkg_path() -> (string, boolean, string, string, Error) {
     let errorf = function(format: string, args: [any]...) -> (string, boolean, string, string, Error) {
         return ("", false, "", "", fmt::errorf(format, args...))
     }
-    let mutable go_tool_1: string = ""
-    (go_tool, err) = go_tool()
+    let (go_tool_1, _re_3_1) = go_tool()
+    err = _re_3_1
     if err != nil {
         return errorf("%w", err)
     }
     let mutable cmd = exec::command(go_tool_1, "list", "-e", "-f", "{{.ImportPath}}:{{.Standard}}{{with .Module}}:{{.Path}}:{{.Dir}}{{end}}", ".")
-    let mutable out: [byte] = nil
-    (out, err) = cmd.output()
+    let (out, _re_4_1) = cmd.output()
+    err = _re_4_1
     if err != nil {
         {
             let (ee, ok) = try_as<&exec::ExitError>(err)
@@ -307,7 +304,7 @@ function pkg_path() -> (string, boolean, string, string, Error) {
 function adb_copy_tree(device_cwd: string, mutable subdir: string) -> Error {
     let mutable dir = ""
     loop {
-        for name in ["testdata", "go.mod", "go.sum"] {
+        for name in (([string]) { "testdata", "go.mod", "go.sum" }) {
             let host_path = filepath::join(dir, name)
             {
                 let (_, err) = os::stat(host_path)
@@ -350,15 +347,15 @@ function adb_copy_goroot() -> Error {
     }
     let mutable cmd = exec::command(go_tool_1, "version")
     cmd.stderr = os::stderr
-    let mutable out: [byte] = nil
-    (out, err) = cmd.output()
+    let (mutable out, _re_5_1) = cmd.output()
+    err = _re_5_1
     if err != nil {
         return fmt::errorf("%v: %w", cmd, err)
     }
     let go_version = out as string
     let stat_path = filepath::join(os::temp_dir(), "go_android_exec-adb-sync-status")
-    let mutable stat: &os::File = nil
-    (stat, err) = os::open_file(stat_path, os::O_CREATE | os::O_RDWR, 0o666)
+    let (mutable stat, _re_6_1) = os::open_file(stat_path, os::O_CREATE | os::O_RDWR, 0o666)
+    err = _re_6_1
     if err != nil {
         return err
     }
@@ -369,16 +366,16 @@ function adb_copy_goroot() -> Error {
             return err
         }
     }
-    let mutable s: [byte] = nil
-    (s, err) = io::read_all(stat)
+    let (s, _re_7_1) = io::read_all(stat)
+    err = _re_7_1
     if err != nil {
         return err
     }
     if s as string == go_version {
         return nil
     }
-    let mutable goroot: string = ""
-    (goroot, err) = find_goroot()
+    let (goroot, _re_8_1) = find_goroot()
+    err = _re_8_1
     if err != nil {
         return err
     }
@@ -440,8 +437,8 @@ function adb_copy_goroot() -> Error {
     if platform_tool_dir == "." {
         return errors::new("failed to locate cmd/compile for target platform")
     }
-    let mutable rel_tool_dir: string = ""
-    (rel_tool_dir, err) = filepath::rel(filepath::join(goroot), platform_tool_dir)
+    let (rel_tool_dir, _re_9_1) = filepath::rel(filepath::join(goroot), platform_tool_dir)
+    err = _re_9_1
     if err != nil {
         return err
     }
@@ -451,8 +448,8 @@ function adb_copy_goroot() -> Error {
             return err
         }
     }
-    let mutable dirents: [os::DirEntry] = nil
-    (dirents, err) = os::read_dir(goroot)
+    let (dirents, _re_10_1) = os::read_dir(goroot)
+    err = _re_10_1
     if err != nil {
         return err
     }

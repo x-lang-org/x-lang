@@ -17,7 +17,7 @@ import testing
 // test_verify_wycheproof test signature verification using the public
 // mldsa API.
 export function test_verify_wycheproof(mutable t: &testing::T) {
-    for file in ["mldsa_44_verify_test.json", "mldsa_65_verify_test.json", "mldsa_87_verify_test.json"] {
+    for file in (([string]) { "mldsa_44_verify_test.json", "mldsa_65_verify_test.json", "mldsa_87_verify_test.json" }) {
         let mutable testdata = wycheproof::MldsaVerifySchemaJson {}
         wycheproof::load_vector_file(t, file, &testdata)
         let params = params_for_alg(testdata.algorithm)
@@ -60,7 +60,7 @@ export function test_verify_wycheproof(mutable t: &testing::T) {
 // the public mldsa API for seed private key inputs.
 // It covers deterministic signature creation with and without pre-hashed mu.
 export function test_sign_seed_wycheproof(mutable t: &testing::T) {
-    for file in ["mldsa_44_sign_seed_test.json", "mldsa_65_sign_seed_test.json", "mldsa_87_sign_seed_test.json"] {
+    for file in (([string]) { "mldsa_44_sign_seed_test.json", "mldsa_65_sign_seed_test.json", "mldsa_87_sign_seed_test.json" }) {
         let mutable testdata = wycheproof::MldsaSignSeedSchemaJson {}
         wycheproof::load_vector_file(t, file, &testdata)
         let params = params_for_alg(testdata.algorithm)
@@ -124,7 +124,7 @@ function run_sign_test(mutable t: &testing::T, mutable priv: &mldsa::PrivateKey,
     if μ != nil {
         (sig_mu, err_mu) = priv.sign_deterministic(μ, crypto::MLDSA_MU)
     }
-    for e in [err_msg, err_mu] {
+    for e in (([Error]) { err_msg, err_mu }) {
         if e != nil {
             if should_pass {
                 t.fatalf("Sign: %v", e)
@@ -162,7 +162,7 @@ function run_sign_test(mutable t: &testing::T, mutable priv: &mldsa::PrivateKey,
 // internal testing-only API.
 // It covers randomized signature creation with and without pre-hashed mu.
 export function test_mldsa_sign_seed_randomized_wycheproof(mutable t: &testing::T) {
-    for file in ["mldsa_44_sign_seed_test.json", "mldsa_65_sign_seed_test.json", "mldsa_87_sign_seed_test.json"] {
+    for file in (([string]) { "mldsa_44_sign_seed_test.json", "mldsa_65_sign_seed_test.json", "mldsa_87_sign_seed_test.json" }) {
         let mutable testdata = wycheproof::MldsaSignSeedSchemaJson {}
         wycheproof::load_vector_file(t, file, &testdata)
         let new_priv = new_private_key_from_seed_fn(t, testdata.algorithm)
@@ -227,7 +227,7 @@ function run_randomized_sign_test(mutable t: &testing::T, mutable priv: &interna
     if μ != nil {
         (sig_mu, err_mu) = internalmldsa::testing_only_sign_external_mu_with_random(priv, μ, rnd)
     }
-    for e in [err_msg, err_mu] {
+    for e in (([Error]) { err_msg, err_mu }) {
         if e != nil {
             if should_pass {
                 t.fatalf("Sign: %v", e)
@@ -274,7 +274,7 @@ function run_randomized_sign_test(mutable t: &testing::T, mutable priv: &interna
 // We don't perform further signature signing operations as this is covered
 // by the seed-form TestSignSeedWycheproof.
 export function test_mldsa_no_seed_wycheproof(mutable t: &testing::T) {
-    for file in ["mldsa_44_sign_noseed_test.json", "mldsa_65_sign_noseed_test.json", "mldsa_87_sign_noseed_test.json"] {
+    for file in (([string]) { "mldsa_44_sign_noseed_test.json", "mldsa_65_sign_noseed_test.json", "mldsa_87_sign_noseed_test.json" }) {
         let mutable testdata = wycheproof::MldsaSignNoseedSchemaJson {}
         wycheproof::load_vector_file(t, file, &testdata)
         for tg in testdata.test_groups {

@@ -11,9 +11,7 @@ import os.exec
 import syscall
 import testing
 import time
-import unsafe as _
 
-//x:linkname test_spurious_wakeups_never_hang_semasleep runtime.TestSpuriousWakeupsNeverHangSemasleep
 // Issue #27250. Spurious wakeups to pthread_cond_timedwait_relative_np
 // shouldn't cause semasleep to retry with the same timeout which would
 // cause indefinite spinning.
@@ -27,8 +25,8 @@ export function test_spurious_wakeups_never_hang_semasleep(mutable t: &testing::
         t.fatal(err)
     }
     let mutable cmd = exec::command(exe, "After1")
-    let mutable stdout: io::ReadCloser = nil
-    (stdout, err) = cmd.stdout_pipe()
+    let (stdout, _re_0_1) = cmd.stdout_pipe()
+    err = _re_0_1
     if err != nil {
         t.fatalf("StdoutPipe: %v", err)
     }
@@ -49,8 +47,8 @@ export function test_spurious_wakeups_never_hang_semasleep(mutable t: &testing::
             cmd.wait()
         }
     })
-    let mutable b: [byte] = nil
-    (b, err) = io::read_all(stdout)
+    let (b, _re_1_1) = io::read_all(stdout)
+    err = _re_1_1
     if b.length() > 0 {
         t.logf("read from testprog stdout: %s", b)
     }

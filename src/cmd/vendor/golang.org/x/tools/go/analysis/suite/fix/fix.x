@@ -23,4 +23,4 @@ import "golang.org/x/tools/go/analysis/passes/modernize"
 // suite is the suite of analyzers run by cmd/fix.
 // The fix suite analyzers produce fixes are unambiguously safe to apply,
 // even if the diagnostics might not describe actual problems.
-export let suite = slices::concat([buildtag::analyzer, hostport::analyzer, inline::analyzer], modernize::suite)
+export let suite = slices::concat(([&analysis::Analyzer]) { buildtag::analyzer, hostport::analyzer, inline::analyzer }, modernize::suite)

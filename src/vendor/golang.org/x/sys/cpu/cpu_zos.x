@@ -7,7 +7,7 @@ module cpu
 
 import unsafe as _
 
-//x:linkname arch_init golang.org/x/sys/cpu.archInit
+//x:linkname arch_init vendor/golang.org/x/sys/cpu.archInit
 function arch_init() {
     doinit()
     initialized = true

@@ -1503,7 +1503,7 @@ function span5(mutable ctxt: &obj::Link, mutable cursym: &obj::LSym, newprog: ob
                 continue
             }
         }
-        if m == 0 and p.as != obj::AFUNCDATA and p.as != obj::APCDATA and p.as != obj::ANOP {
+        if m == 0 and (p.as != obj::AFUNCDATA and p.as != obj::APCDATA and p.as != obj::ANOP) {
             ctxt.diag("zero-width instruction\n%v", p)
             (op, p) = (p, p.link)
             continue
@@ -1556,7 +1556,7 @@ function span5(mutable ctxt: &obj::Link, mutable cursym: &obj::LSym, newprog: ob
                 if m / 4 > out.length() {
                     ctxt.diag("instruction size too large: %d > %d", m / 4, out.length())
                 }
-                if m == 0 and p.as != obj::AFUNCDATA and p.as != obj::APCDATA and p.as != obj::ANOP {
+                if m == 0 and (p.as != obj::AFUNCDATA and p.as != obj::APCDATA and p.as != obj::ANOP) {
                     if p.as == obj::ATEXT {
                         c.autosize = p.to.offset + 4
                         p = p.link

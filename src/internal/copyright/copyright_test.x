@@ -38,15 +38,15 @@ export function test_copyright(mutable t: &testing::T) {
                 return nil
             }
         }
-        let mutable f: &os::File = nil
-        (f, err) = os::open(path)
+        let (mutable f, _re_0_1) = os::open(path)
+        err = _re_0_1
         if err != nil {
             t.error(err)
             return nil
         }
         defer f.close()
-        let mutable n: integer = 0
-        (n, err) = f.read(buf)
+        let (n, _re_1_1) = f.read(buf)
+        err = _re_1_1
         if err != nil and err != io::eof {
             t.error(err)
             return nil

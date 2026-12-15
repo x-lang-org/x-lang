@@ -302,8 +302,7 @@ export function write(name: string, content: io::Reader, perm: fs::FileMode) -> 
 // If t returns a nil error, Transform then writes the returned contents back to
 // the file, making a best effort to preserve existing contents on error.
 // t must not modify the slice passed to it.
-export function transform(name: string, t: ([byte]) -> ([byte], Error)) -> Error {
-    let mutable err: Error = nil
+export function transform(name: string, t: ([byte]) -> ([byte], Error)) -> (mutable err: Error) {
     let mutable f: &File = nil
     (f, err) = edit(name)
     if err != nil {

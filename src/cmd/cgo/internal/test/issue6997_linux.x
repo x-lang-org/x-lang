@@ -13,7 +13,7 @@ import "C" as c
 import testing
 import time
 
-function test6997(mutable t: &testing::T) {
+function test6997_inner(mutable t: &testing::T) {
     let mutable r = c::start_thread()
     if r != 0 {
         t.error("pthread_create failed")

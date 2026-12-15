@@ -153,7 +153,7 @@ export function test_slices_int8_too_short_store(mutable t: &testing::T) {
 }
 
 export function test_slices_float64(mutable t: &testing::T) {
-    let a = [1, 2, 3, 4, 5, 6, 7, 8]
+    let a = ([float]) { 1, 2, 3, 4, 5, 6, 7, 8 }
     let v = archsimd::load_float64x4(a)
     let b = ([float])::with_length_and_capacity(4, 4)
     v.store(b)
@@ -354,14 +354,14 @@ export function test_merge_float(mutable t: &testing::T) {
     }
     let k = ([int64])::with_length_and_capacity(4, 4)
     let s = ([float])::with_length_and_capacity(4, 4)
-    let a = archsimd::load_float64x4([1, 2, 3, 4])
-    let b = archsimd::load_float64x4([4, 2, 3, 1])
+    let a = archsimd::load_float64x4(([float]) { 1, 2, 3, 4 })
+    let b = archsimd::load_float64x4(([float]) { 4, 2, 3, 1 })
     let g = a.greater(b)
     g.to_int64x4().store(k)
     let c = a.merge(b, g)
     c.store(s)
     check_slices<int64>(t, k, [0, 0, 0, -1])
-    check_slices<float>(t, s, [4, 2, 3, 4])
+    check_slices<float>(t, s, ([float]) { 4, 2, 3, 4 })
 }
 
 export function test_if_else_float(mutable t: &testing::T) {
@@ -371,14 +371,14 @@ export function test_if_else_float(mutable t: &testing::T) {
     }
     let k = ([int64])::with_length_and_capacity(4, 4)
     let s = ([float])::with_length_and_capacity(4, 4)
-    let a = archsimd::load_float64x4([1, 2, 3, 4])
-    let b = archsimd::load_float64x4([4, 2, 3, 1])
+    let a = archsimd::load_float64x4(([float]) { 1, 2, 3, 4 })
+    let b = archsimd::load_float64x4(([float]) { 4, 2, 3, 1 })
     let g = a.greater(b)
     g.to_int64x4().store(k)
     let c = a.if_else(g, b)
     c.store(s)
     check_slices<int64>(t, k, [0, 0, 0, -1])
-    check_slices<float>(t, s, [4, 2, 3, 4])
+    check_slices<float>(t, s, ([float]) { 4, 2, 3, 4 })
 }
 
 export function test_merge_float512(mutable t: &testing::T) {
@@ -388,17 +388,17 @@ export function test_merge_float512(mutable t: &testing::T) {
     }
     let k = ([int64])::with_length_and_capacity(8, 8)
     let s = ([float])::with_length_and_capacity(8, 8)
-    let a = archsimd::load_float64x8([1, 2, 3, 4, 5, 6, 7, 8])
-    let b = archsimd::load_float64x8([8, 7, 6, 5, 4, 2, 3, 1])
+    let a = archsimd::load_float64x8(([float]) { 1, 2, 3, 4, 5, 6, 7, 8 })
+    let b = archsimd::load_float64x8(([float]) { 8, 7, 6, 5, 4, 2, 3, 1 })
     let g = a.greater(b)
     g.to_int64x8().store(k)
     let c = a.merge(b, g)
     let d = a.masked(g)
     check_slices<int64>(t, k, [0, 0, 0, 0, -1, -1, -1, -1])
     c.store(s)
-    check_slices<float>(t, s, [8, 7, 6, 5, 5, 6, 7, 8])
+    check_slices<float>(t, s, ([float]) { 8, 7, 6, 5, 5, 6, 7, 8 })
     d.store(s)
-    check_slices<float>(t, s, [0, 0, 0, 0, 5, 6, 7, 8])
+    check_slices<float>(t, s, ([float]) { 0, 0, 0, 0, 5, 6, 7, 8 })
 }
 
 export function test_if_else_float512(mutable t: &testing::T) {
@@ -408,17 +408,17 @@ export function test_if_else_float512(mutable t: &testing::T) {
     }
     let k = ([int64])::with_length_and_capacity(8, 8)
     let s = ([float])::with_length_and_capacity(8, 8)
-    let a = archsimd::load_float64x8([1, 2, 3, 4, 5, 6, 7, 8])
-    let b = archsimd::load_float64x8([8, 7, 6, 5, 4, 2, 3, 1])
+    let a = archsimd::load_float64x8(([float]) { 1, 2, 3, 4, 5, 6, 7, 8 })
+    let b = archsimd::load_float64x8(([float]) { 8, 7, 6, 5, 4, 2, 3, 1 })
     let g = a.greater(b)
     g.to_int64x8().store(k)
     let c = a.if_else(g, b)
     let d = a.masked(g)
     check_slices<int64>(t, k, [0, 0, 0, 0, -1, -1, -1, -1])
     c.store(s)
-    check_slices<float>(t, s, [8, 7, 6, 5, 5, 6, 7, 8])
+    check_slices<float>(t, s, ([float]) { 8, 7, 6, 5, 5, 6, 7, 8 })
     d.store(s)
-    check_slices<float>(t, s, [0, 0, 0, 0, 5, 6, 7, 8])
+    check_slices<float>(t, s, ([float]) { 0, 0, 0, 0, 5, 6, 7, 8 })
 }
 
 let ro: uint64 = 2
@@ -454,7 +454,7 @@ export function test_rotate_all_const(mutable t: &testing::T) {
 export function test_broadcast_float32x8(t: &testing::T) {
     let s = ([float32])::with_length_and_capacity(8, 8)
     archsimd::broadcast_float32x8(123456789).store(s)
-    check_slices(t, s, [123456789, 123456789, 123456789, 123456789, 123456789, 123456789, 123456789, 123456789])
+    check_slices(t, s, ([float32]) { 123456789, 123456789, 123456789, 123456789, 123456789, 123456789, 123456789, 123456789 })
 }
 
 export function test_broadcast_int8x32(mutable t: &testing::T) {
@@ -464,11 +464,7 @@ export function test_broadcast_int8x32(mutable t: &testing::T) {
     }
     let s = ([int8])::with_length_and_capacity(32, 32)
     archsimd::broadcast_int8x32(-123).store(s)
-    check_slices(t, s, [
-        -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123,
-        -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123,
-        -123, -123
-    ])
+    check_slices(t, s, ([int8]) { -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123, -123 })
 }
 
 export function test_mask_opt512(mutable t: &testing::T) {
@@ -478,16 +474,16 @@ export function test_mask_opt512(mutable t: &testing::T) {
     }
     let k = ([int64])::with_length_and_capacity(8, 8)
     let s = ([float])::with_length_and_capacity(8, 8)
-    let a = archsimd::load_float64x8([2, 0, 2, 0, 2, 0, 2, 0])
-    let b = archsimd::load_float64x8([1, 1, 1, 1, 1, 1, 1, 1])
-    let c = archsimd::load_float64x8([1, 2, 3, 4, 5, 6, 7, 8])
-    let d = archsimd::load_float64x8([2, 4, 6, 8, 10, 12, 14, 16])
+    let a = archsimd::load_float64x8(([float]) { 2, 0, 2, 0, 2, 0, 2, 0 })
+    let b = archsimd::load_float64x8(([float]) { 1, 1, 1, 1, 1, 1, 1, 1 })
+    let c = archsimd::load_float64x8(([float]) { 1, 2, 3, 4, 5, 6, 7, 8 })
+    let d = archsimd::load_float64x8(([float]) { 2, 4, 6, 8, 10, 12, 14, 16 })
     let g = a.greater(b)
     let e = c.add(d).masked(g)
     e.store(s)
     g.to_int64x8().store(k)
     check_slices<int64>(t, k, [-1, 0, -1, 0, -1, 0, -1, 0])
-    check_slices<float>(t, s, [3, 0, 9, 0, 15, 0, 21, 0])
+    check_slices<float>(t, s, ([float]) { 3, 0, 9, 0, 15, 0, 21, 0 })
 }
 
 // flattened_transpose tranposes x and y, regarded as a pair of 2x2
@@ -848,8 +844,8 @@ export function test_select2_from_pair_const_grouped_uint(t: &testing::T) {
 }
 
 export function test_select2_from_pair_const_grouped_float(t: &testing::T) {
-    let x = archsimd::load_float64x4([0, 1, 10, 11])
-    let y = archsimd::load_float64x4([2, 3, 12, 13])
+    let x = archsimd::load_float64x4(([float]) { 0, 1, 10, 11 })
+    let y = archsimd::load_float64x4(([float]) { 2, 3, 12, 13 })
     let ll = x.concat_permute_scalars_grouped(0, 1, y)
     let hh = x.concat_permute_scalars_grouped(3, 2, y)
     let lh = x.concat_permute_scalars_grouped(0, 3, y)
@@ -857,7 +853,7 @@ export function test_select2_from_pair_const_grouped_float(t: &testing::T) {
     let r = ([float])::with_length_and_capacity(4, 4)
     let foo = function(v: archsimd::Float64x4, a: float, b: float) {
         v.store(r)
-        check_slices<float>(t, r, [a, b, a + 10, b + 10])
+        check_slices<float>(t, r, ([float]) { a, b, a + 10, b + 10 })
     }
     foo(ll, 0, 1)
     foo(hh, 3, 2)

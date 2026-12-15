@@ -159,7 +159,7 @@ export function test_t_run(mutable t: &T) {
         desc: "chatty with recursion",
         ok: true,
         chatty: true,
-        output: "\n=== RUN   chatty with recursion\n=== RUN   chatty with recursion/#00\n=== RUN   chatty with recursion/#00/#00\n=== RUN   chatty with recursion/#00/#01\n    sub_test.go:NNN: ^V^O^N^[\n--- PASS: chatty with recursion (N.NNs)\n    --- PASS: chatty with recursion/#00 (N.NNs)\n        --- PASS: chatty with recursion/#00/#00 (N.NNs)\n        --- PASS: chatty with recursion/#00/#01 (N.NNs)",
+        output: "\n=== RUN   chatty with recursion\n=== RUN   chatty with recursion/#00\n=== RUN   chatty with recursion/#00/#00\n=== RUN   chatty with recursion/#00/#01\n    sub_test.x:NNN: ^V^O^N^[\n--- PASS: chatty with recursion (N.NNs)\n    --- PASS: chatty with recursion/#00 (N.NNs)\n        --- PASS: chatty with recursion/#00/#00 (N.NNs)\n        --- PASS: chatty with recursion/#00/#01 (N.NNs)",
         f: function(mutable t: &T) {
             t.run("", function(mutable t: &T) {
                 t.run("", function(t: &T) {
@@ -174,7 +174,7 @@ export function test_t_run(mutable t: &T) {
         ok: false,
         chatty: true,
         json: true,
-        output: "\n^V=== RUN   chatty with recursion and json\n^V=== RUN   chatty with recursion and json/#00\n^V=== RUN   chatty with recursion and json/#00/#00\n^V--- PASS: chatty with recursion and json/#00/#00 (N.NNs)\n^V=== NAME  chatty with recursion and json/#00\n^V=== RUN   chatty with recursion and json/#00/#01\n    sub_test.go:NNN: skip\n^V--- SKIP: chatty with recursion and json/#00/#01 (N.NNs)\n^V=== NAME  chatty with recursion and json/#00\n^V=== RUN   chatty with recursion and json/#00/#02\n^O    sub_test.go:NNN: fail^N\n^V--- FAIL: chatty with recursion and json/#00/#02 (N.NNs)\n^V=== NAME  chatty with recursion and json/#00\n^V=== RUN   chatty with recursion and json/#00/#03\n^O    sub_test.go:NNN: ^[^O^[^N^[^[^N\n^V--- FAIL: chatty with recursion and json/#00/#03 (N.NNs)\n^V=== NAME  chatty with recursion and json/#00\n^V--- FAIL: chatty with recursion and json/#00 (N.NNs)\n^V=== NAME  chatty with recursion and json\n^V--- FAIL: chatty with recursion and json (N.NNs)\n^V=== NAME  ",
+        output: "\n^V=== RUN   chatty with recursion and json\n^V=== RUN   chatty with recursion and json/#00\n^V=== RUN   chatty with recursion and json/#00/#00\n^V--- PASS: chatty with recursion and json/#00/#00 (N.NNs)\n^V=== NAME  chatty with recursion and json/#00\n^V=== RUN   chatty with recursion and json/#00/#01\n    sub_test.x:NNN: skip\n^V--- SKIP: chatty with recursion and json/#00/#01 (N.NNs)\n^V=== NAME  chatty with recursion and json/#00\n^V=== RUN   chatty with recursion and json/#00/#02\n^O    sub_test.x:NNN: fail^N\n^V--- FAIL: chatty with recursion and json/#00/#02 (N.NNs)\n^V=== NAME  chatty with recursion and json/#00\n^V=== RUN   chatty with recursion and json/#00/#03\n^O    sub_test.x:NNN: ^[^O^[^N^[^[^N\n^V--- FAIL: chatty with recursion and json/#00/#03 (N.NNs)\n^V=== NAME  chatty with recursion and json/#00\n^V--- FAIL: chatty with recursion and json/#00 (N.NNs)\n^V=== NAME  chatty with recursion and json\n^V--- FAIL: chatty with recursion and json (N.NNs)\n^V=== NAME  ",
         f: function(mutable t: &T) {
             t.run("", function(mutable t: &T) {
                 t.run("", function(t: &T) {
@@ -192,7 +192,7 @@ export function test_t_run(mutable t: &T) {
         },
     }, struct { desc: string, ok: boolean, max_par: integer, chatty: boolean, json: boolean, output: string, f: (&T) -> unit } { desc: "skipping without message, not chatty", ok: true, f: function(mutable t: &T) {
         t.common.skip_now()
-    } }, struct { desc: string, ok: boolean, max_par: integer, chatty: boolean, json: boolean, output: string, f: (&T) -> unit } { desc: "skipping after error", output: "\n--- FAIL: skipping after error (N.NNs)\n    sub_test.go:NNN: an error\n    sub_test.go:NNN: skipped", f: function(mutable t: &T) {
+    } }, struct { desc: string, ok: boolean, max_par: integer, chatty: boolean, json: boolean, output: string, f: (&T) -> unit } { desc: "skipping after error", output: "\n--- FAIL: skipping after error (N.NNs)\n    sub_test.x:NNN: an error\n    sub_test.x:NNN: skipped", f: function(mutable t: &T) {
         t.common.error("an error")
         t.common.skip("skipped")
     } }, struct { desc: string, ok: boolean, max_par: integer, chatty: boolean, json: boolean, output: string, f: (&T) -> unit } {
@@ -320,7 +320,7 @@ export function test_t_run(mutable t: &T) {
     }, struct { desc: string, ok: boolean, max_par: integer, chatty: boolean, json: boolean, output: string, f: (&T) -> unit } {
         desc: "subtest calls error on parent",
         ok: false,
-        output: "\n--- FAIL: subtest calls error on parent (N.NNs)\n    sub_test.go:NNN: first this\n    sub_test.go:NNN: and now this!\n    sub_test.go:NNN: oh, and this too",
+        output: "\n--- FAIL: subtest calls error on parent (N.NNs)\n    sub_test.x:NNN: first this\n    sub_test.x:NNN: and now this!\n    sub_test.x:NNN: oh, and this too",
         max_par: 1,
         f: function(mutable t: &T) {
             t.common.errorf("first this")
@@ -333,7 +333,7 @@ export function test_t_run(mutable t: &T) {
     }, struct { desc: string, ok: boolean, max_par: integer, chatty: boolean, json: boolean, output: string, f: (&T) -> unit } {
         desc: "subtest calls fatal on parent",
         ok: false,
-        output: "\n--- FAIL: subtest calls fatal on parent (N.NNs)\n    sub_test.go:NNN: first this\n    sub_test.go:NNN: and now this!\n    --- FAIL: subtest calls fatal on parent/#00 (N.NNs)\n        testing.go:NNN: test executed panic(nil) or runtime.Goexit: subtest may have called FailNow on a parent test",
+        output: "\n--- FAIL: subtest calls fatal on parent (N.NNs)\n    sub_test.x:NNN: first this\n    sub_test.x:NNN: and now this!\n    --- FAIL: subtest calls fatal on parent/#00 (N.NNs)\n        testing.x:NNN: test executed panic(nil) or runtime.Goexit: subtest may have called FailNow on a parent test",
         max_par: 1,
         f: function(mutable t: &T) {
             let mutable outer = t
@@ -346,7 +346,7 @@ export function test_t_run(mutable t: &T) {
     }, struct { desc: string, ok: boolean, max_par: integer, chatty: boolean, json: boolean, output: string, f: (&T) -> unit } {
         desc: "subtest calls error on ancestor",
         ok: false,
-        output: "\n--- FAIL: subtest calls error on ancestor (N.NNs)\n    sub_test.go:NNN: Report to ancestor\n    --- FAIL: subtest calls error on ancestor/#00 (N.NNs)\n        sub_test.go:NNN: Still do this\n    sub_test.go:NNN: Also do this",
+        output: "\n--- FAIL: subtest calls error on ancestor (N.NNs)\n    sub_test.x:NNN: Report to ancestor\n    --- FAIL: subtest calls error on ancestor/#00 (N.NNs)\n        sub_test.x:NNN: Still do this\n    sub_test.x:NNN: Also do this",
         max_par: 1,
         f: function(mutable t: &T) {
             let mutable outer = t
@@ -361,7 +361,7 @@ export function test_t_run(mutable t: &T) {
     }, struct { desc: string, ok: boolean, max_par: integer, chatty: boolean, json: boolean, output: string, f: (&T) -> unit } {
         desc: "subtest calls fatal on ancestor",
         ok: false,
-        output: "\n--- FAIL: subtest calls fatal on ancestor (N.NNs)\n    sub_test.go:NNN: Nope",
+        output: "\n--- FAIL: subtest calls fatal on ancestor (N.NNs)\n    sub_test.x:NNN: Nope",
         max_par: 1,
         f: function(mutable t: &T) {
             let mutable outer = t
@@ -407,7 +407,7 @@ export function test_t_run(mutable t: &T) {
     }, struct { desc: string, ok: boolean, max_par: integer, chatty: boolean, json: boolean, output: string, f: (&T) -> unit } {
         desc: "log in finished sub test logs to parent",
         ok: false,
-        output: "\n\t\t--- FAIL: log in finished sub test logs to parent (N.NNs)\n    sub_test.go:NNN: message2\n    sub_test.go:NNN: message1\n    sub_test.go:NNN: error",
+        output: "\n\t\t--- FAIL: log in finished sub test logs to parent (N.NNs)\n    sub_test.x:NNN: message2\n    sub_test.x:NNN: message1\n    sub_test.x:NNN: error",
         max_par: 1,
         f: function(mutable t: &T) {
             let ch = Channel<boolean>::new()
@@ -447,7 +447,7 @@ export function test_t_run(mutable t: &T) {
         desc: "cleanup when subtest panics",
         ok: false,
         chatty: false,
-        output: "\n--- FAIL: cleanup when subtest panics (N.NNs)\n    --- FAIL: cleanup when subtest panics/sub (N.NNs)\n    sub_test.go:NNN: running cleanup",
+        output: "\n--- FAIL: cleanup when subtest panics (N.NNs)\n    --- FAIL: cleanup when subtest panics/sub (N.NNs)\n    sub_test.x:NNN: running cleanup",
         f: function(mutable t: &T) {
             t.common.cleanup(function() {
                 t.common.log("running cleanup")
@@ -496,7 +496,7 @@ export function test_t_run(mutable t: &T) {
     }, struct { desc: string, ok: boolean, max_par: integer, chatty: boolean, json: boolean, output: string, f: (&T) -> unit } {
         desc: "output in finished sub test outputs to parent",
         ok: false,
-        output: "\n\t\t--- FAIL: output in finished sub test outputs to parent (N.NNs)\n    message2\n    message1\n    sub_test.go:NNN: error",
+        output: "\n\t\t--- FAIL: output in finished sub test outputs to parent (N.NNs)\n    message2\n    message1\n    sub_test.x:NNN: error",
         f: function(mutable t: &T) {
             let ch = Channel<boolean>::new()
             t.run("sub", function(mutable t2: &T) {
@@ -514,7 +514,7 @@ export function test_t_run(mutable t: &T) {
     }, struct { desc: string, ok: boolean, max_par: integer, chatty: boolean, json: boolean, output: string, f: (&T) -> unit } {
         desc: "newline between buffered log and log",
         ok: false,
-        output: "\n--- FAIL: newline between buffered log and log (N.NNs)\n    --- FAIL: newline between buffered log and log/#00 (N.NNs)\n        buffered message\n        sub_test.go:NNN: log",
+        output: "\n--- FAIL: newline between buffered log and log (N.NNs)\n    --- FAIL: newline between buffered log and log/#00 (N.NNs)\n        buffered message\n        sub_test.x:NNN: log",
         f: function(mutable t: &T) {
             t.run("", function(mutable t: &T) {
                 let o = t.common.output()
@@ -630,7 +630,7 @@ export function test_b_run(mutable t: &T) {
     } }, struct { desc: string, failed: boolean, chatty: boolean, output: string, f: (&B) -> unit } {
         desc: "skipping after error",
         failed: true,
-        output: "\n--- FAIL: root\n    sub_test.go:NNN: an error\n    sub_test.go:NNN: skipped",
+        output: "\n--- FAIL: root\n    sub_test.x:NNN: an error\n    sub_test.x:NNN: skipped",
         f: function(mutable b: &B) {
             b.common.error("an error")
             b.common.skip("skipped")
@@ -928,15 +928,16 @@ export function test_concurrent_cleanup(mutable t: &T) {
         let mutable wg = sync::WaitGroup {}
         wg.add(2)
         {
-            let mutable i = 0
-            while i < 2 {
+            let mutable i_iter_0 = 0
+            while i_iter_0 < 2 {
+                let mutable i = i_iter_0
                 concurrently { function() {
                     t.common.cleanup(function() {
                         cleanups |= 1 << i
                     })
                     wg.done()
                 }() }
-                i += 1
+                i_iter_0 += 1
             }
         }
         wg.wait()

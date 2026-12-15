@@ -207,8 +207,8 @@ export function generate_key_ecdh(curve: string) -> (&PrivateKeyECDH, [byte], Er
         c::goboringcrypto_ec_key_free(key)
         return (nil, nil, fail("EC_KEY_get0_private_key"))
     }
-    let mutable bytes: [byte] = nil
-    (bytes, err) = big_bytes_ecdh(curve, b)
+    let (bytes, _re_0_1) = big_bytes_ecdh(curve, b)
+    err = _re_0_1
     if err != nil {
         c::goboringcrypto_ec_key_free(key)
         return (nil, nil, err)

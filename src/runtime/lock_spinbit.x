@@ -110,7 +110,7 @@ function mutex_wait_list_head(v: uintptr) -> Muintptr {
 // we're constrained to what we can fit within a single uintptr with no
 // additional storage on the M for each lock held.
 //x:nosplit
-function mutex_prefer_low_latency(l: &Mutex) -> boolean {
+function mutex_prefer_low_latency(l: &Mutex_inner) -> boolean {
     when l is {
         &sched.lock => {
             return true
@@ -121,17 +121,18 @@ function mutex_prefer_low_latency(l: &Mutex) -> boolean {
     }
 }
 
-//x:linkname mutex_contended runtime.mutexContended
-function mutex_contended(mutable l: &Mutex) -> boolean {
+//x:linkname mutex_contended_inner runtime.mutexContended
+function mutex_contended_inner(mutable l: &Mutex_inner) -> boolean {
     return atomic::loaduintptr(&l.key) & ~(MUTEX_M_MASK as uintptr) != 0
 }
 
-function lock(l: &Mutex) {
+//x:linkname lock_inner runtime.lock
+function lock_inner(l: &Mutex_inner) {
     lock_with_rank(l, get_lock_rank(l))
 }
 
-function lock2(mutable l: &Mutex) {
-    let mutable gp = getg()
+function lock2(mutable l: &Mutex_inner) {
+    let mutable gp = getg_inner()
     if gp.m.locks < 0 {
         throw("runtime·lock: lock count")
     }
@@ -199,7 +200,7 @@ function lock2(mutable l: &Mutex) {
             throw("runtime·lock: sleeping while lock is available")
         }
         if not have_timers {
-            gp.m.m_wait_list.start_ticks = cputicks()
+            gp.m.m_wait_list.start_ticks = cputicks_inner()
             start_time = gp.m.m_lock_profile.start()
             have_timers = true
         }
@@ -220,14 +221,15 @@ function lock2(mutable l: &Mutex) {
     }
 }
 
-function unlock(l: &Mutex) {
+//x:linkname unlock_inner runtime.unlock
+function unlock_inner(l: &Mutex_inner) {
     unlock_with_rank(l)
 }
 
 // We might not be holding a p in this code.
 //x:nowritebarrier
-function unlock2(mutable l: &Mutex) {
-    let mutable gp = getg()
+function unlock2(mutable l: &Mutex_inner) {
+    let mutable gp = getg_inner()
     let mutable prev8: uint8 = 0
     let mutable have_stack_lock: boolean = false
     let mutable end_ticks: int64 = 0
@@ -242,7 +244,7 @@ function unlock2(mutable l: &Mutex) {
                 break
             }
             if end_ticks == 0 {
-                end_ticks = cputicks()
+                end_ticks = cputicks_inner()
             }
             let next = (v | MUTEX_STACK_LOCKED) & ~((MUTEX_LOCKED | MUTEX_SLEEPING) as uintptr)
             if atomic::casuintptr(&l.key, v, next) {
@@ -281,7 +283,7 @@ function mutex_sample_contention() -> boolean {
 //x:linkname unlock2_wake runtime.unlock2Wake
 // unlock2_wake updates the list of Ms waiting on l, waking an M if necessary.
 //x:nowritebarrier
-function unlock2_wake(mutable l: &Mutex, have_stack_lock: boolean, end_ticks: int64) {
+function unlock2_wake(mutable l: &Mutex_inner, have_stack_lock: boolean, end_ticks: int64) {
     let mutable v = atomic::loaduintptr(&l.key)
     let anti_starve = cheaprandn(MUTEX_TAIL_WAKE_PERIOD) == 0
     if have_stack_lock {
@@ -310,17 +312,17 @@ function unlock2_wake(mutable l: &Mutex, have_stack_lock: boolean, end_ticks: in
                 n += 1
                 let next = node.m_wait_list.next.ptr()
                 if next == nil {
-                    let cycles = (end_ticks - head.m_wait_list.start_ticks + end_ticks - node.m_wait_list.start_ticks) / 2
+                    let cycles = (end_ticks - head.m_wait_list.start_ticks + (end_ticks - node.m_wait_list.start_ticks)) / 2
                     node.m_wait_list.start_ticks = end_ticks
                     head.m_wait_list.start_ticks = end_ticks
-                    getg().m.m_lock_profile.record_unlock(cycles * (n as int64))
+                    getg_inner().m.m_lock_profile.record_unlock(cycles * (n as int64))
                     break
                 }
                 node = next
             }
         }
     }
-    let mutable committed: &M = nil
+    let mutable committed: &M_inner = nil
     loop {
         let mutable head_m = v & ~(MUTEX_M_MASK as uintptr)
         let flags = v & (MUTEX_M_MASK & ~MUTEX_STACK_LOCKED)

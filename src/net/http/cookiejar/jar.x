@@ -305,8 +305,8 @@ function canonical_host(mutable host: string) -> (string, Error) {
         }
     }
     host = strings::trim_suffix(host, ".")
-    let mutable encoded: string = ""
-    (encoded, err) = to_ascii(host)
+    let (encoded, _re_0_1) = to_ascii(host)
+    err = _re_0_1
     if err != nil {
         return ("", err)
     }
@@ -452,8 +452,8 @@ function (j: &Jar).domain_and_type(host: string, mutable domain: string) -> (str
     if domain.length() == 0 or domain[0] == '.' {
         return ("", false, err_malformed_domain)
     }
-    let mutable is_ascii: boolean = false
-    (domain, is_ascii) = ascii::to_lower(domain)
+    let (_re_1_0, is_ascii) = ascii::to_lower(domain)
+    domain = _re_1_0
     if not is_ascii {
         return ("", false, err_malformed_domain)
     }

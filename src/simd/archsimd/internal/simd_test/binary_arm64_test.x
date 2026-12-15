@@ -6,7 +6,6 @@
 // X 0.0.1 — src/simd/archsimd/internal/simd_test/binary_arm64_test.x
 module simd_test
 
-import simd.archsimd
 import testing
 
 export function test_concat_even(t: &testing::T) {

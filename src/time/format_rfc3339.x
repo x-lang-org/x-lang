@@ -11,18 +11,18 @@ import unsafe as _
 function (t: Time).append_format_rfc3339(mutable b: [byte], nanos: boolean) -> [byte] {
     let (_, offset, abs) = t.locabs()
     let (year, month, day) = abs.days().date()
-    b = append_int(b, year, 4)
+    b = append_int_inner(b, year, 4)
     b = b.appending('-')
-    b = append_int(b, month as integer, 2)
+    b = append_int_inner(b, month as integer, 2)
     b = b.appending('-')
-    b = append_int(b, day, 2)
+    b = append_int_inner(b, day, 2)
     b = b.appending('T')
     let (hour, min, sec) = abs.clock()
-    b = append_int(b, hour, 2)
+    b = append_int_inner(b, hour, 2)
     b = b.appending(':')
-    b = append_int(b, min, 2)
+    b = append_int_inner(b, min, 2)
     b = b.appending(':')
-    b = append_int(b, sec, 2)
+    b = append_int_inner(b, sec, 2)
     if nanos {
         let std = std_frac_second(STD_FRAC_SECOND9, 9, '.')
         b = append_nano(b, t.nanosecond(), std)
@@ -37,9 +37,9 @@ function (t: Time).append_format_rfc3339(mutable b: [byte], nanos: boolean) -> [
     } else {
         b = b.appending('+')
     }
-    b = append_int(b, zone / 60, 2)
+    b = append_int_inner(b, zone / 60, 2)
     b = b.appending(':')
-    b = append_int(b, zone % 60, 2)
+    b = append_int_inner(b, zone % 60, 2)
     return b
 }
 
@@ -47,7 +47,7 @@ function (t: Time).append_strict_rfc3339(mutable b: [byte]) -> ([byte], Error) {
     let n0 = b.length()
     b = t.append_format_rfc3339(b, true)
     let num2 = function(b: [byte]) -> byte {
-        return 10 * (b[0] - '0') + b[1] - '0'
+        return 10 * (b[0] - '0') + (b[1] - '0')
     }
     when {
         b[n0 + "9999".length()] != '-' => {
@@ -63,7 +63,7 @@ function (t: Time).append_strict_rfc3339(mutable b: [byte]) -> ([byte], Error) {
     return (b, nil)
 }
 
-function parse_rfc3339<Bytes: [byte] | string>(mutable s: Bytes, mutable local: &Location) -> (Time, boolean) {
+function parse_rfc3339_inner<Bytes: [byte] | string>(mutable s: Bytes, mutable local: &Location) -> (Time, boolean) {
     let mutable ok = true
     let parse_uint = function(s: Bytes, min: integer, max: integer) -> integer {
         let mutable x: integer = 0
@@ -85,7 +85,7 @@ function parse_rfc3339<Bytes: [byte] | string>(mutable s: Bytes, mutable local: 
     }
     let year = parse_uint(s[0..<4], 0, 9999)
     let month = parse_uint(s[5..<7], 1, 12)
-    let day = parse_uint(s[8..<10], 1, days_in(month as Month, year))
+    let day = parse_uint(s[8..<10], 1, days_in_inner(month as Month, year))
     let hour = parse_uint(s[11..<13], 0, 23)
     let min = parse_uint(s[14..<16], 0, 59)
     let sec = parse_uint(s[17..<19], 0, 59)
@@ -131,14 +131,14 @@ function parse_rfc3339<Bytes: [byte] | string>(mutable s: Bytes, mutable local: 
 
 //x:linkname parse_strict_rfc3339 time.parseStrictRFC3339
 function parse_strict_rfc3339(b: [byte]) -> (Time, Error) {
-    let (t, ok) = parse_rfc3339(b, local)
+    let (t, ok) = parse_rfc3339_inner(b, local)
     if not ok {
         let (t, err) = parse(RFC3339, b as string)
         if err != nil {
             return (Time {}, err)
         }
         let num2 = function(b: [byte]) -> byte {
-            return 10 * (b[0] - '0') + b[1] - '0'
+            return 10 * (b[0] - '0') + (b[1] - '0')
         }
         when {
             true => {

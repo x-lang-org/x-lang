@@ -327,8 +327,8 @@ function (mutable db: &FakeDB).column_type(table: string, column: string) -> (st
     let mutable ok: boolean = false
     db.mu.lock()
     defer db.mu.unlock()
-    let mutable t: &Table = nil
-    (t, ok) = db.table(table)
+    let (t, _re_0_1) = db.table(table)
+    ok = _re_0_1
     if not ok {
         return (typ, ok)
     }
@@ -411,8 +411,7 @@ export function (mutable c: &FakeConn).is_valid() -> boolean {
     return not c.is_bad()
 }
 
-export function (mutable c: &FakeConn).close() -> Error {
-    let err: Error = nil
+export function (mutable c: &FakeConn).close() -> (mutable err: Error) {
     let mutable drv = assert_as<&FakeDriver>(fdriver)
     defer function() {
         if err != nil and test_strict_close != nil {
@@ -587,8 +586,8 @@ function (mutable c: &FakeConn).prepare_insert(ctx: context::Context, mutable st
                     if err != nil {
                         return (nil, err)
                     }
-                    let mutable cursor: driver::Rows = nil
-                    (cursor, err) = (assert_as<driver::StmtQueryContext>(substmt)).query_context(ctx, [])
+                    let (cursor, _re_1_1) = (assert_as<driver::StmtQueryContext>(substmt)).query_context(ctx, ([driver::NamedValue])::with_length(0))
+                    err = _re_1_1
                     substmt.close()
                     if err != nil {
                         return (nil, err)
@@ -940,7 +939,7 @@ export function (mutable s: &FakeStmt).query_context(ctx: context::Context, args
             }
             col_idx[name] = idx
         }
-        let mutable mrows: [&Row_inner] = []
+        let mutable mrows = ([&Row_inner])::with_length(0)
         label 'rows:
         for trow in t.rows {
             for wcol in s.where_col {

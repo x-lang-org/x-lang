@@ -124,7 +124,7 @@ function walk_assign_func(mutable init: &ir::Nodes, mutable n: &ir::AssignListSt
     walk_expr_list_safe(n.lhs, init)
     r = walk_expr(r, init)
     if ir::is_intrinsic_call(assert_as<&ir::CallExpr>(r)) {
-        n.rhs = [r]
+        n.rhs = ([ir::Node]) { r }
         return n
     }
     init.append(r)
@@ -167,7 +167,7 @@ function walk_assign_map_read(mutable init: &ir::Nodes, mutable n: &ir::AssignLi
             call.type().field(1).type = ok.type()
         }
     }
-    n.rhs = [call]
+    n.rhs = ([ir::Node]) { call }
     n.set_op(ir::OAS2_FUNC)
     if ir::is_blank(a) {
         return walk_expr(typecheck::stmt(n), init)
@@ -408,9 +408,9 @@ function append_slice(mutable n: &ir::CallExpr, mutable init: &ir::Nodes) -> ir:
     nif.likely = true
     let mutable slice = ir::new_slice_expr(base::pos, ir::OSLICE, s, nil, new_len, nil)
     slice.set_bounded(true)
-    nif.body = [ir::new_assign_stmt(base::pos, s, slice)]
+    nif.body = ([ir::Node]) { ir::new_assign_stmt(base::pos, s, slice) }
     let call = walk_growslice(s, nif.ptr_init(), old_ptr, new_len, old_cap, num)
-    nif.else = [ir::new_assign_stmt(base::pos, s, call)]
+    nif.else = ([ir::Node]) { ir::new_assign_stmt(base::pos, s, call) }
     nodes.append(nif)
     let idx = ir::new_binary_expr(base::pos, ir::OSUB, new_len, ir::new_unary_expr(base::pos, ir::OLEN, l2))
     let mutable ncopy: ir::Node = nil
@@ -485,7 +485,7 @@ function extend_slice(mutable n: &ir::CallExpr, mutable init: &ir::Nodes) -> ir:
     let mutable nodes: [ir::Node] = nil
     let mutable nifneg = ir::new_if_stmt(base::pos, ir::new_binary_expr(base::pos, ir::OGE, l2, ir::new_int(base::pos, 0)), nil, nil)
     nifneg.likely = true
-    nifneg.else = [mkcall("panicmakeslicelen", nil, init)]
+    nifneg.else = ([ir::Node]) { mkcall("panicmakeslicelen", nil, init) }
     nodes = nodes.appending(nifneg)
     let mutable s = typecheck::temp_at(base::pos, ir::cur_func, l1.type())
     nodes = nodes.appending(ir::new_assign_stmt(base::pos, s, l1))
@@ -501,8 +501,8 @@ function extend_slice(mutable n: &ir::CallExpr, mutable init: &ir::Nodes) -> ir:
     nif.likely = true
     let mutable nt = ir::new_slice_expr(base::pos, ir::OSLICE, s, nil, nn, nil)
     nt.set_bounded(true)
-    nif.body = [ir::new_assign_stmt(base::pos, s, nt)]
-    nif.else = [ir::new_assign_stmt(base::pos, s, walk_growslice(s, nif.ptr_init(), ir::new_unary_expr(base::pos, ir::OSPTR, s), nn, ir::new_unary_expr(base::pos, ir::OCAP, s), l2))]
+    nif.body = ([ir::Node]) { ir::new_assign_stmt(base::pos, s, nt) }
+    nif.else = ([ir::Node]) { ir::new_assign_stmt(base::pos, s, walk_growslice(s, nif.ptr_init(), ir::new_unary_expr(base::pos, ir::OSPTR, s), nn, ir::new_unary_expr(base::pos, ir::OCAP, s), l2)) }
     nifnz.body = nifnz.body.appending(nif)
     let mutable ix = ir::new_index_expr(base::pos, s, ir::new_binary_expr(base::pos, ir::OSUB, ir::new_unary_expr(base::pos, ir::OLEN, s), l2))
     ix.set_bounded(true)

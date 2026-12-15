@@ -7,10 +7,8 @@ module runtime_test
 
 import runtime as .
 import testing
-import unsafe as _
 
-//x:linkname validate_addr_ranges runtime.validateAddrRanges
-function validate_addr_ranges(mutable t: &testing::T, a: &AddrRanges, want: [AddrRange]...) {
+function validate_addr_ranges(mutable t: &testing::T, mutable a: &AddrRanges, want: [AddrRange]...) {
     let ranges = a.ranges()
     if ranges.length() != want.length() {
         t.errorf("want %v, got %v", want, ranges)
@@ -18,7 +16,7 @@ function validate_addr_ranges(mutable t: &testing::T, a: &AddrRanges, want: [Add
     }
     let mutable got_total_bytes = 0 as uintptr
     let mutable want_total_bytes = 0 as uintptr
-    for i in ranges {
+    for i in 0..<ranges.length() {
         got_total_bytes += ranges[i].size()
         want_total_bytes += want[i].size()
         if ranges[i].base() >= ranges[i].limit() {
@@ -54,7 +52,6 @@ function validate_addr_ranges(mutable t: &testing::T, a: &AddrRanges, want: [Add
     }
 }
 
-//x:linkname test_addr_ranges_add runtime.TestAddrRangesAdd
 export function test_addr_ranges_add(t: &testing::T) {
     let mutable a = new_addr_ranges()
     a.add(make_addr_range(512, 1024))
@@ -91,7 +88,6 @@ export function test_addr_ranges_add(t: &testing::T) {
     }
 }
 
-//x:linkname test_addr_ranges_find_succ runtime.TestAddrRangesFindSucc
 export function test_addr_ranges_find_succ(mutable t: &testing::T) {
     let mutable large: [AddrRange] = nil
     {
@@ -107,7 +103,7 @@ export function test_addr_ranges_find_succ(mutable t: &testing::T) {
         expect: integer,
         ranges: [AddrRange],
     }
-    let tests: [Testt] = [Testt { name: "Empty", base: 12, expect: 0, ranges: [] }, Testt { name: "OneBefore", base: 12, expect: 0, ranges: [make_addr_range(14, 16)] }, Testt { name: "OneWithin", base: 14, expect: 1, ranges: [make_addr_range(14, 16)] }, Testt { name: "OneAfterLimit", base: 16, expect: 1, ranges: [make_addr_range(14, 16)] }, Testt { name: "OneAfter", base: 17, expect: 1, ranges: [make_addr_range(14, 16)] }, Testt {
+    let tests: [Testt] = [Testt { name: "Empty", base: 12, expect: 0, ranges: ([AddrRange])::with_length(0) }, Testt { name: "OneBefore", base: 12, expect: 0, ranges: [make_addr_range(14, 16)] }, Testt { name: "OneWithin", base: 14, expect: 1, ranges: [make_addr_range(14, 16)] }, Testt { name: "OneAfterLimit", base: 16, expect: 1, ranges: [make_addr_range(14, 16)] }, Testt { name: "OneAfter", base: 17, expect: 1, ranges: [make_addr_range(14, 16)] }, Testt {
         name: "ThreeBefore",
         base: 3,
         expect: 0,
@@ -130,7 +126,7 @@ export function test_addr_ranges_find_succ(mutable t: &testing::T) {
     }, Testt { name: "Zero", base: 0, expect: 1, ranges: [make_addr_range(0, 10)] }, Testt { name: "Max", base: ~(0 as uintptr), expect: 1, ranges: [make_addr_range(~(0 as uintptr) - 5, ~(0 as uintptr))] }, Testt { name: "LargeBefore", base: 2, expect: 0, ranges: large }, Testt { name: "LargeAfter", base: 5 + (large.length() as uintptr) * 5 + 30, expect: large.length(), ranges: large }, Testt { name: "LargeBetweenLow", base: 14, expect: 2, ranges: large }, Testt { name: "LargeBetweenHigh", base: 249, expect: 49, ranges: large }, Testt { name: "LargeWithinLow", base: 25, expect: 5, ranges: large }, Testt { name: "LargeWithinHigh", base: 396, expect: 79, ranges: large }, Testt { name: "LargeWithinMiddle", base: 250, expect: 50, ranges: large }]
     for test in tests {
         t.run(test.name, function(mutable t: &testing::T) {
-            let a = make_addr_ranges(test.ranges...)
+            let mutable a = make_addr_ranges(test.ranges...)
             let i = a.find_succ(test.base)
             if i != test.expect {
                 t.fatalf("expected %d, got %d", test.expect, i)

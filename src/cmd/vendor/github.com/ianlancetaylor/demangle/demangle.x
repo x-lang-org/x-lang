@@ -226,11 +226,7 @@ function global_c_dtor_name(name: string, options: [Option]...) -> (AST, Error) 
 }
 
 // The doDemangle function is the entry point into the demangler proper.
-function do_demangle(name: string, options: [Option]...) -> (AST, Error) {
-    let mutable ret: AST = nil
-    _ = ret
-    let mutable err: Error = nil
-    _ = err
+function do_demangle(name: string, options: [Option]...) -> (mutable ret: AST, mutable err: Error) {
     defer function() {
         {
             let r = recover()
@@ -1100,7 +1096,7 @@ struct Operator_inner {
 
 // The operators map maps the mangled operator names to information
 // about them.
-let operators = {
+let operators: {string: Operator_inner} = {
     "aN": Operator_inner { name: "&=", args: 2, prec: PREC_ASSIGN },
     "aS": Operator_inner { name: "=", args: 2, prec: PREC_ASSIGN },
     "aa": Operator_inner { name: "&&", args: 2, prec: PREC_LOGICAL_AND },
@@ -1277,7 +1273,7 @@ function (mutable st: &State).java_resource() -> AST {
                     st.fail_earlier("java resource escape at end of string", 1)
                 }
                 i += 1
-                let (r, ok) = { 'S': "/", '_': ".", '$': "$" }[str[i]]
+                let (r, ok) = ({byte: string}) { 'S': "/", '_': ".", '$': "$" }[str[i]]
                 if not ok {
                     st.fail_earlier("unrecognized java resource escape", ln - i - 1)
                 }
@@ -1485,7 +1481,7 @@ function (mutable st: &State).call_offset(mutable c: byte) {
 }
 
 // builtin_types maps the type letter to the type name.
-let builtin_types = {
+let builtin_types: {byte: string} = {
     'a': "signed char",
     'b': "bool",
     'c': "char",
@@ -1945,7 +1941,7 @@ function merge_qualifiers(q1_ast: AST, q2_ast: AST) -> AST {
 
 // qualifiers maps from the character used in the mangled name to the
 // string to print.
-let qualifiers = { 'r': "restrict", 'V': "volatile", 'K': "const" }
+let qualifiers: {byte: string} = { 'r': "restrict", 'V': "volatile", 'K': "const" }
 
 // State.cv_qualifiers parses:
 // <CV-qualifiers> ::= [r] [V] [K]
@@ -1957,7 +1953,7 @@ function (mutable st: &State).cv_qualifiers() -> AST {
             let (qv, ok) = qualifiers[st.str[0]]
             if ok {
                 let qual = &Qualifier { name: qv }
-                q = [qual].extend(q)
+                q = ([AST]) { qual }.extend(q)
                 st.advance(1)
             } else if st.str.length() > 1 and st.str[0] == 'D' {
                 let mutable qual: AST = nil
@@ -1992,7 +1988,7 @@ function (mutable st: &State).cv_qualifiers() -> AST {
                         break 'qual_loop
                     }
                 }
-                q = [qual].extend(q)
+                q = ([AST]) { qual }.extend(q)
             } else {
                 break
             }
@@ -3170,7 +3166,7 @@ function (mutable subs: &Substitutions).add(a: AST) {
 }
 
 // sub_ast maps standard substitution codes to the corresponding AST.
-let sub_ast = {
+let sub_ast: {byte: AST} = {
     't': &Name { name: "std" },
     'a': &Qualified { scope: &Name { name: "std" }, name: &Name { name: "allocator" } },
     'b': &Qualified { scope: &Name { name: "std" }, name: &Name { name: "basic_string" } },
@@ -3183,7 +3179,7 @@ let sub_ast = {
 // verbose_ast maps standard substitution codes to the long form of the
 // corresponding AST.  We use this when the Verbose option is used, to
 // match the standard demangler.
-let verbose_ast = {
+let verbose_ast: {byte: AST} = {
     't': &Name { name: "std" },
     'a': &Qualified { scope: &Name { name: "std" }, name: &Name { name: "allocator" } },
     'b': &Qualified { scope: &Name { name: "std" }, name: &Name { name: "basic_string" } },

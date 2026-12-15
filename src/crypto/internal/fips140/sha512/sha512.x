@@ -206,13 +206,13 @@ export function (mutable d: &Digest).unmarshal_binary(mutable b: [byte]) -> Erro
         return errors::new("crypto/sha512: invalid hash state identifier")
     }
     when {
-        d.size_field == SIZE384 and b[..<MAGIC384.length()] as string == MAGIC384 => {
+        d.size_field == SIZE384 and (b[..<MAGIC384.length()] as string) == MAGIC384 => {
         }
-        d.size_field == SIZE224 and b[..<MAGIC512_224.length()] as string == MAGIC512_224 => {
+        d.size_field == SIZE224 and (b[..<MAGIC512_224.length()] as string) == MAGIC512_224 => {
         }
-        d.size_field == SIZE256 and b[..<MAGIC512_256.length()] as string == MAGIC512_256 => {
+        d.size_field == SIZE256 and (b[..<MAGIC512_256.length()] as string) == MAGIC512_256 => {
         }
-        d.size_field == SIZE512 and b[..<MAGIC512.length()] as string == MAGIC512 => {
+        d.size_field == SIZE512 and (b[..<MAGIC512.length()] as string) == MAGIC512 => {
         }
         _ => {
             return errors::new("crypto/sha512: invalid hash state identifier")

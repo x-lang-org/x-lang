@@ -98,8 +98,7 @@ export function (mutable l: &Level).unmarshal_text(data: [byte]) -> Error {
     return l.parse(data as string)
 }
 
-function (mutable l: &Level).parse(s: string) -> Error {
-    let mutable err: Error = nil
+function (mutable l: &Level).parse(s: string) -> (mutable err: Error) {
     defer function() {
         if err != nil {
             err = fmt::errorf("slog: level string %q: %w", s, err)

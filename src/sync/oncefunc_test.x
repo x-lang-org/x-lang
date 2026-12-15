@@ -14,7 +14,6 @@ import sync.atomic
 import testing
 import unsafe as _
 
-//x:linkname test_once_func sync.TestOnceFunc
 export function test_once_func(mutable t: &testing::T) {
     let mutable calls = 0
     let of = function() {
@@ -36,7 +35,6 @@ export function test_once_func(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_once_value sync.TestOnceValue
 export function test_once_value(mutable t: &testing::T) {
     let mutable calls = 0
     let of = function() -> integer {
@@ -65,7 +63,6 @@ export function test_once_value(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_once_values sync.TestOnceValues
 export function test_once_values(mutable t: &testing::T) {
     let mutable calls = 0
     let of = function() -> (integer, integer) {
@@ -94,7 +91,6 @@ export function test_once_values(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_once_panic_x sync.testOncePanicX
 function test_once_panic_x(mutable t: &testing::T, calls: &integer, f: () -> unit) {
     test_once_panic_with(t, calls, f, function(label: string, p: any) {
         if p != "x" {
@@ -103,9 +99,8 @@ function test_once_panic_x(mutable t: &testing::T, calls: &integer, f: () -> uni
     })
 }
 
-//x:linkname test_once_panic_with sync.testOncePanicWith
 function test_once_panic_with(mutable t: &testing::T, calls: &integer, f: () -> unit, check: (string, any) -> unit) {
-    for label in ["first time", "second time"] {
+    for label in (([string]) { "first time", "second time" }) {
         let mutable p: any = nil
         let mutable panicked = true
         function() {
@@ -125,7 +120,6 @@ function test_once_panic_with(mutable t: &testing::T, calls: &integer, f: () -> 
     }
 }
 
-//x:linkname test_once_func_panic sync.TestOnceFuncPanic
 export function test_once_func_panic(t: &testing::T) {
     let mutable calls = 0
     let f = sync::once_func(function() {
@@ -135,7 +129,6 @@ export function test_once_func_panic(t: &testing::T) {
     test_once_panic_x(t, &calls, f)
 }
 
-//x:linkname test_once_value_panic sync.TestOnceValuePanic
 export function test_once_value_panic(t: &testing::T) {
     let mutable calls = 0
     let f = sync::once_value(function() -> integer {
@@ -147,7 +140,6 @@ export function test_once_value_panic(t: &testing::T) {
     })
 }
 
-//x:linkname test_once_values_panic sync.TestOnceValuesPanic
 export function test_once_values_panic(t: &testing::T) {
     let mutable calls = 0
     let f = sync::once_values(function() -> (integer, integer) {
@@ -159,7 +151,6 @@ export function test_once_values_panic(t: &testing::T) {
     })
 }
 
-//x:linkname test_once_func_panic_nil sync.TestOnceFuncPanicNil
 export function test_once_func_panic_nil(mutable t: &testing::T) {
     let mutable calls = 0
     let f = sync::once_func(function() {
@@ -176,7 +167,6 @@ export function test_once_func_panic_nil(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_once_func_goexit sync.TestOnceFuncGoexit
 export function test_once_func_goexit(mutable t: &testing::T) {
     let mutable calls = 0
     let f = sync::once_func(function() {
@@ -204,7 +194,6 @@ export function test_once_func_goexit(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_once_func_panic_traceback sync.TestOnceFuncPanicTraceback
 export function test_once_func_panic_traceback(mutable t: &testing::T) {
     let f = sync::once_func(once_func_panic)
     defer function() {
@@ -215,7 +204,7 @@ export function test_once_func_panic_traceback(mutable t: &testing::T) {
             }
         }
         let stack = debug::stack()
-        let want = "sync_test.onceFuncPanic"
+        let want = "sync_test.once_func_panic"
         if not bytes::contains(stack, want as [byte]) {
             t.fatalf("want stack containing %v, got:\n%s", want, stack as string)
         }
@@ -223,14 +212,12 @@ export function test_once_func_panic_traceback(mutable t: &testing::T) {
     f()
 }
 
-//x:linkname once_func_panic sync.onceFuncPanic
 function once_func_panic() {
     panic("x")
 }
 
-//x:linkname test_once_xgc sync.TestOnceXGC
 export function test_once_xgc(mutable t: &testing::T) {
-    let fns = {
+    let fns: {string: ([byte]) -> () -> unit} = {
         "OnceFunc": function(mutable buf: [byte]) -> () -> unit {
             return sync::once_func(function() {
                 buf[0] = 1
@@ -311,33 +298,27 @@ export function test_once_xgc(mutable t: &testing::T) {
     }
 }
 
-//x:linkname run_cleanups sync.runCleanups
 // run_cleanups performs garbage collection and waits for all cleanups to run.
 function run_cleanups() {
     runtime::gc()
     runtime_block_until_empty_cleanup_queue(math::MAX_INT64)
 }
 
-//x:linkname runtime_block_until_empty_cleanup_queue sync.runtime_blockUntilEmptyCleanupQueue
+//x:linkname runtime_block_until_empty_cleanup_queue sync_test.runtime_blockUntilEmptyCleanupQueue
 extern function runtime_block_until_empty_cleanup_queue(_: int64) -> boolean
 
-//x:linkname once_func sync.onceFunc
-let once_func = sync::once_func(function() {
+let once_func_local = sync::once_func(function() {
 })
 
-//x:linkname once_func_once sync.onceFuncOnce
 let mutable once_func_once: sync::Once
 
-//x:linkname once_func_func sync.onceFuncFunc
 let mutable once_func_func: () -> unit
 
-//x:linkname do_once_func sync.doOnceFunc
 function do_once_func() {
     once_func_once.do(function() {
     })
 }
 
-//x:linkname benchmark_once_func sync.BenchmarkOnceFunc
 export function benchmark_once_func(mutable b: &testing::B) {
     b.run("v=Once", function(mutable b: &testing::B) {
         b.report_allocs()
@@ -354,7 +335,7 @@ export function benchmark_once_func(mutable b: &testing::B) {
         {
             let mutable i = 0
             while i < b.n {
-                once_func()
+                once_func_local()
                 i += 1
             }
         }
@@ -384,21 +365,16 @@ export function benchmark_once_func(mutable b: &testing::B) {
     })
 }
 
-//x:linkname once_value sync.onceValue
-let once_value = sync::once_value(function() -> integer {
+let once_value_local = sync::once_value(function() -> integer {
     return 42
 })
 
-//x:linkname once_value_once sync.onceValueOnce
 let mutable once_value_once: sync::Once
 
-//x:linkname once_value_value sync.onceValueValue
 let mutable once_value_value: integer
 
-//x:linkname once_value_func sync.onceValueFunc
 let mutable once_value_func: () -> integer
 
-//x:linkname do_once_value sync.doOnceValue
 function do_once_value() -> integer {
     once_value_once.do(function() {
         once_value_value = 42
@@ -406,7 +382,6 @@ function do_once_value() -> integer {
     return once_value_value
 }
 
-//x:linkname benchmark_once_value sync.BenchmarkOnceValue
 export function benchmark_once_value(mutable b: &testing::B) {
     b.run("v=Once", function(mutable b: &testing::B) {
         b.report_allocs()
@@ -431,7 +406,7 @@ export function benchmark_once_value(mutable b: &testing::B) {
             while i < b.n {
                 {
                     let want = 42
-                    let got = once_value()
+                    let got = once_value_local()
                     if want != got {
                         b.fatalf("want %d, got %d", want, got)
                     }
@@ -442,7 +417,7 @@ export function benchmark_once_value(mutable b: &testing::B) {
     })
     b.run("v=Local", function(mutable b: &testing::B) {
         b.report_allocs()
-        let once_value_1 = sync::once_value(function() -> integer {
+        let once_value = sync::once_value(function() -> integer {
             return 42
         })
         {
@@ -450,7 +425,7 @@ export function benchmark_once_value(mutable b: &testing::B) {
             while i < b.n {
                 {
                     let want = 42
-                    let got = once_value_1()
+                    let got = once_value()
                     if want != got {
                         b.fatalf("want %d, got %d", want, got)
                     }
@@ -477,24 +452,18 @@ const ONCE_VALUES_WANT1 = 42
 
 const ONCE_VALUES_WANT2 = true
 
-//x:linkname once_values sync.onceValues
-let once_values = sync::once_values(function() -> (integer, boolean) {
+let once_values_local = sync::once_values(function() -> (integer, boolean) {
     return (ONCE_VALUES_WANT1, ONCE_VALUES_WANT2)
 })
 
-//x:linkname once_values_once sync.onceValuesOnce
 let mutable once_values_once: sync::Once
 
-//x:linkname once_values_value1 sync.onceValuesValue1
 let mutable once_values_value1: integer
 
-//x:linkname once_values_value2 sync.onceValuesValue2
 let mutable once_values_value2: boolean
 
-//x:linkname once_values_func sync.onceValuesFunc
 let mutable once_values_func: () -> (integer, boolean)
 
-//x:linkname do_once_values sync.doOnceValues
 function do_once_values() -> (integer, boolean) {
     once_values_once.do(function() {
         once_values_value1 = ONCE_VALUES_WANT1
@@ -503,7 +472,6 @@ function do_once_values() -> (integer, boolean) {
     return (once_values_value1, once_values_value2)
 }
 
-//x:linkname benchmark_once_values sync.BenchmarkOnceValues
 export function benchmark_once_values(mutable b: &testing::B) {
     b.run("v=Once", function(mutable b: &testing::B) {
         b.report_allocs()
@@ -528,7 +496,7 @@ export function benchmark_once_values(mutable b: &testing::B) {
             let mutable i = 0
             while i < b.n {
                 {
-                    let (got1, got2) = once_values()
+                    let (got1, got2) = once_values_local()
                     if got1 != ONCE_VALUES_WANT1 {
                         b.fatalf("value 1: got %d, want %d", got1, ONCE_VALUES_WANT1)
                     } else if got2 != ONCE_VALUES_WANT2 {
@@ -541,14 +509,14 @@ export function benchmark_once_values(mutable b: &testing::B) {
     })
     b.run("v=Local", function(mutable b: &testing::B) {
         b.report_allocs()
-        let once_values_1 = sync::once_values(function() -> (integer, boolean) {
+        let once_values = sync::once_values(function() -> (integer, boolean) {
             return (ONCE_VALUES_WANT1, ONCE_VALUES_WANT2)
         })
         {
             let mutable i = 0
             while i < b.n {
                 {
-                    let (got1, got2) = once_values_1()
+                    let (got1, got2) = once_values()
                     if got1 != ONCE_VALUES_WANT1 {
                         b.fatalf("value 1: got %d, want %d", got1, ONCE_VALUES_WANT1)
                     } else if got2 != ONCE_VALUES_WANT2 {

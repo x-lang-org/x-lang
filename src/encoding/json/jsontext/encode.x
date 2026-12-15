@@ -547,9 +547,8 @@ export function (mutable e: &EncoderState).write_value(v: Value) -> Error {
     let pos = b.length()
     let mutable n: integer = 0
     n += jsonwire::consume_whitespace(v[n..])
-    let mutable m: integer = 0
-    let mutable err: Error = nil
-    (b, m, err) = e.reformat_value(b, v[n..], e.state.tokens.depth())
+    let (_re_0_0, m, mutable err) = e.reformat_value(b, v[n..], e.state.tokens.depth())
+    b = _re_0_0
     if err != nil {
         return wrap_syntactic_error(e, err, pos + n + m, +1)
     }

@@ -225,7 +225,7 @@ function elim_dead_autos_generic(f: &Func) {
             let s = move[n]
             if s != nil {
                 move.remove(n)
-                for n in s.keys() {
+                for (n, _) in s {
                     used_add(n)
                 }
             }

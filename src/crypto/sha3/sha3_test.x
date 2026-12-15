@@ -14,13 +14,14 @@ import io
 import math.rand
 import strings
 import testing
+import crypto.sha3 as sha3_pkg
 
 const TEST_STRING = "brekeccakkeccak koax koax"
 
 // test_digests contains functions returning hash.Hash instances
 // with output-length equal to the KAT length for SHA-3, Keccak
 // and SHAKE instances.
-let test_digests = {
+let test_digests: {string: () -> &SHA3} = {
     "SHA3-224": new224,
     "SHA3-256": new256,
     "SHA3-384": new384,
@@ -32,12 +33,12 @@ let test_digests = {
 
 // test_shakes contains functions that return *sha3.SHAKE instances for
 // with output-length equal to the KAT length.
-let test_shakes = {
-    "SHAKE128": struct { constructor: ([byte], [byte]) -> &sha3::SHAKE, def_algo_name: string, def_custom_str: string } { constructor: new_cshake128, def_algo_name: "", def_custom_str: "" },
-    "SHAKE256": struct { constructor: ([byte], [byte]) -> &sha3::SHAKE, def_algo_name: string, def_custom_str: string } { constructor: new_cshake256, def_algo_name: "", def_custom_str: "" },
-    "cSHAKE128": struct { constructor: ([byte], [byte]) -> &sha3::SHAKE, def_algo_name: string, def_custom_str: string } { constructor: new_cshake128, def_algo_name: "CSHAKE128", def_custom_str: "CustomString" },
-    "cSHAKE256": struct { constructor: ([byte], [byte]) -> &sha3::SHAKE, def_algo_name: string, def_custom_str: string } { constructor: new_cshake256, def_algo_name: "CSHAKE256", def_custom_str: "CustomString" },
-    "SHAKE-Zero": struct { constructor: ([byte], [byte]) -> &sha3::SHAKE, def_algo_name: string, def_custom_str: string } { constructor: function(n: [byte], s: [byte]) -> &SHAKE {
+let test_shakes: {string: struct { constructor: ([byte], [byte]) -> &SHAKE, def_algo_name: string, def_custom_str: string }} = {
+    "SHAKE128": struct { constructor: ([byte], [byte]) -> &sha3_pkg::SHAKE, def_algo_name: string, def_custom_str: string } { constructor: new_cshake128, def_algo_name: "", def_custom_str: "" },
+    "SHAKE256": struct { constructor: ([byte], [byte]) -> &sha3_pkg::SHAKE, def_algo_name: string, def_custom_str: string } { constructor: new_cshake256, def_algo_name: "", def_custom_str: "" },
+    "cSHAKE128": struct { constructor: ([byte], [byte]) -> &sha3_pkg::SHAKE, def_algo_name: string, def_custom_str: string } { constructor: new_cshake128, def_algo_name: "CSHAKE128", def_custom_str: "CustomString" },
+    "cSHAKE256": struct { constructor: ([byte], [byte]) -> &sha3_pkg::SHAKE, def_algo_name: string, def_custom_str: string } { constructor: new_cshake256, def_algo_name: "CSHAKE256", def_custom_str: "CustomString" },
+    "SHAKE-Zero": struct { constructor: ([byte], [byte]) -> &sha3_pkg::SHAKE, def_algo_name: string, def_custom_str: string } { constructor: function(n: [byte], s: [byte]) -> &SHAKE {
         return &SHAKE {}
     }, def_algo_name: "", def_custom_str: "" },
 }

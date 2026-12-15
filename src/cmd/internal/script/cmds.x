@@ -55,14 +55,14 @@ export function default_cmds() -> {string: Cmd} {
 
 // command returns a new Cmd with a Usage method that returns a copy of the
 // given CmdUsage and a Run method calls the given function.
-export function command(usage: CmdUsage, run: (&State, [string]) -> (WaitFunc, Error)) -> Cmd {
+export function command(usage: CmdUsage, run: (&State, [string]...) -> (WaitFunc, Error)) -> Cmd {
     return &FuncCmd { usage_field: usage, run_field: run }
 }
 
 // A funcCmd implements Cmd using a function value.
 struct FuncCmd {
     usage_field: CmdUsage,
-    run_field: (&State, [string]) -> (WaitFunc, Error),
+    run_field: (&State, [string]...) -> (WaitFunc, Error),
 }
 
 export function (c: &FuncCmd).run(s: &State, args: [string]...) -> (WaitFunc, Error) {

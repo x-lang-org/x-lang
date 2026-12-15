@@ -12,9 +12,7 @@ import sync
 import sync.atomic
 import testing
 import time
-import unsafe as _
 
-//x:linkname test_chan runtime.TestChan
 export function test_chan(mutable t: &testing::T) {
     defer runtime::gomaxprocs(runtime::gomaxprocs(4))
     let mutable n = 200
@@ -251,7 +249,6 @@ export function test_chan(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_nonblock_recv_race runtime.TestNonblockRecvRace
 export function test_nonblock_recv_race(mutable t: &testing::T) {
     let mutable n = 10000
     if testing::short() {
@@ -281,7 +278,6 @@ export function test_nonblock_recv_race(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_nonblock_select_race runtime.TestNonblockSelectRace
 // This test checks that select acts on the state of the channels at one
 // moment in the execution, not over a smeared time window.
 // In the test, one task does:
@@ -334,7 +330,6 @@ export function test_nonblock_select_race(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_nonblock_select_race2 runtime.TestNonblockSelectRace2
 // Same as TestNonblockSelectRace, but close(c2) replaces c2 <- 1.
 export function test_nonblock_select_race2(mutable t: &testing::T) {
     let mutable n = 100000
@@ -376,16 +371,16 @@ export function test_nonblock_select_race2(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_self_select runtime.TestSelfSelect
 export function test_self_select(mutable t: &testing::T) {
     defer runtime::gomaxprocs(runtime::gomaxprocs(2))
-    for chan_cap in [0, 10] {
+    for chan_cap in (([integer]) { 0, 10 }) {
         let mutable wg = sync::WaitGroup {}
         wg.add(2)
         let c = Channel<integer>::new(chan_cap)
         {
-            let mutable p = 0
-            while p < 2 {
+            let mutable p_iter_0 = 0
+            while p_iter_0 < 2 {
+                let mutable p = p_iter_0
                 concurrently { function() {
                     defer wg.done()
                     {
@@ -418,14 +413,13 @@ export function test_self_select(mutable t: &testing::T) {
                         }
                     }
                 }() }
-                p += 1
+                p_iter_0 += 1
             }
         }
         wg.wait()
     }
 }
 
-//x:linkname test_select_stress runtime.TestSelectStress
 export function test_select_stress(t: &testing::T) {
     defer runtime::gomaxprocs(runtime::gomaxprocs(10))
     let mutable c: [Channel<integer>; 4] = ([Channel<integer>; 4])::zero()
@@ -440,8 +434,9 @@ export function test_select_stress(t: &testing::T) {
     let mutable wg = sync::WaitGroup {}
     wg.add(10)
     {
-        let mutable k = 0
-        while k < 4 {
+        let mutable k_iter_1 = 0
+        while k_iter_1 < 4 {
+            let mutable k = k_iter_1
             concurrently { function() {
                 {
                     let mutable i = 0
@@ -462,7 +457,7 @@ export function test_select_stress(t: &testing::T) {
                 }
                 wg.done()
             }() }
-            k += 1
+            k_iter_1 += 1
         }
     }
     concurrently { function() {
@@ -542,7 +537,6 @@ export function test_select_stress(t: &testing::T) {
     wg.wait()
 }
 
-//x:linkname test_select_fairness runtime.TestSelectFairness
 export function test_select_fairness(mutable t: &testing::T) {
     const TRIALS = 10000
     if runtime::GOOS == "linux" and runtime::GOARCH == "ppc64le" {
@@ -624,7 +618,6 @@ export function test_select_fairness(mutable t: &testing::T) {
     wg.wait()
 }
 
-//x:linkname test_chan_send_interface runtime.TestChanSendInterface
 export function test_chan_send_interface(t: &testing::T) {
     struct Mt {}
     let m = &Mt {}
@@ -646,10 +639,9 @@ export function test_chan_send_interface(t: &testing::T) {
     }
 }
 
-//x:linkname test_pseudo_random_send runtime.TestPseudoRandomSend
 export function test_pseudo_random_send(mutable t: &testing::T) {
     let n = 100
-    for chan_cap in [0, n] {
+    for chan_cap in (([integer]) { 0, n }) {
         let c = Channel<integer>::new(chan_cap)
         let mutable l = ([integer])::with_length(n)
         let mutable m = sync::Mutex {}
@@ -690,7 +682,6 @@ export function test_pseudo_random_send(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_multi_consumer runtime.TestMultiConsumer
 export function test_multi_consumer(mutable t: &testing::T) {
     const NWORK = 23
     const NITER = 271828
@@ -740,7 +731,6 @@ export function test_multi_consumer(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_shrink_stack_during_blocked_send runtime.TestShrinkStackDuringBlockedSend
 export function test_shrink_stack_during_blocked_send(mutable t: &testing::T) {
     // make sure that channel operations still work when we are
     // blocked on a channel send and we shrink the stack.
@@ -775,7 +765,6 @@ export function test_shrink_stack_during_blocked_send(mutable t: &testing::T) {
     done.receive()
 }
 
-//x:linkname test_no_shrink_stack_while_parking runtime.TestNoShrinkStackWhileParking
 export function test_no_shrink_stack_while_parking(t: &testing::T) {
     if runtime::GOOS == "netbsd" and runtime::GOARCH == "arm64" {
         testenv::skip_flaky(t, 49382)
@@ -837,7 +826,6 @@ export function test_no_shrink_stack_while_parking(t: &testing::T) {
     }
 }
 
-//x:linkname test_select_duplicate_channel runtime.TestSelectDuplicateChannel
 export function test_select_duplicate_channel(t: &testing::T) {
     let c = Channel<integer>::new()
     let d = Channel<integer>::new()
@@ -863,7 +851,6 @@ export function test_select_duplicate_channel(t: &testing::T) {
     c.send(8)
 }
 
-//x:linkname test_select_stack_adjust runtime.TestSelectStackAdjust
 export function test_select_stack_adjust(mutable t: &testing::T) {
     let c = Channel<&integer>::new()
     let d = Channel<&integer>::new()
@@ -916,7 +903,6 @@ export function test_select_stack_adjust(mutable t: &testing::T) {
 
 struct Struct0 {}
 
-//x:linkname benchmark_make_chan runtime.BenchmarkMakeChan
 export function benchmark_make_chan(mutable b: &testing::B) {
     b.run("Byte", function(b: &testing::B) {
         let mutable x: Channel<byte> = nil
@@ -988,7 +974,6 @@ export function benchmark_make_chan(mutable b: &testing::B) {
     })
 }
 
-//x:linkname benchmark_chan_nonblocking runtime.BenchmarkChanNonblocking
 export function benchmark_chan_nonblocking(mutable b: &testing::B) {
     let myc = Channel<integer>::new()
     b.run_parallel(function(mutable pb: &testing::PB) {
@@ -1003,7 +988,6 @@ export function benchmark_chan_nonblocking(mutable b: &testing::B) {
     })
 }
 
-//x:linkname benchmark_select_uncontended runtime.BenchmarkSelectUncontended
 export function benchmark_select_uncontended(mutable b: &testing::B) {
     b.run_parallel(function(mutable pb: &testing::PB) {
         let myc1 = Channel<integer>::new(1)
@@ -1022,7 +1006,6 @@ export function benchmark_select_uncontended(mutable b: &testing::B) {
     })
 }
 
-//x:linkname benchmark_select_sync_contended runtime.BenchmarkSelectSyncContended
 export function benchmark_select_sync_contended(mutable b: &testing::B) {
     let myc1 = Channel<integer>::new()
     let myc2 = Channel<integer>::new()
@@ -1058,7 +1041,6 @@ export function benchmark_select_sync_contended(mutable b: &testing::B) {
     done.close()
 }
 
-//x:linkname benchmark_select_async_contended runtime.BenchmarkSelectAsyncContended
 export function benchmark_select_async_contended(mutable b: &testing::B) {
     let procs = runtime::gomaxprocs(0)
     let myc1 = Channel<integer>::new(procs)
@@ -1078,7 +1060,6 @@ export function benchmark_select_async_contended(mutable b: &testing::B) {
     })
 }
 
-//x:linkname benchmark_select_nonblock runtime.BenchmarkSelectNonblock
 export function benchmark_select_nonblock(mutable b: &testing::B) {
     let myc1 = Channel<integer>::new()
     let myc2 = Channel<integer>::new()
@@ -1114,7 +1095,6 @@ export function benchmark_select_nonblock(mutable b: &testing::B) {
     })
 }
 
-//x:linkname benchmark_chan_uncontended runtime.BenchmarkChanUncontended
 export function benchmark_chan_uncontended(mutable b: &testing::B) {
     const C = 100
     b.run_parallel(function(mutable pb: &testing::PB) {
@@ -1138,7 +1118,6 @@ export function benchmark_chan_uncontended(mutable b: &testing::B) {
     })
 }
 
-//x:linkname benchmark_chan_contended runtime.BenchmarkChanContended
 export function benchmark_chan_contended(mutable b: &testing::B) {
     const C = 100
     let myc = Channel<integer>::new(C * runtime::gomaxprocs(0))
@@ -1162,7 +1141,6 @@ export function benchmark_chan_contended(mutable b: &testing::B) {
     })
 }
 
-//x:linkname benchmark_chan_sync_inner runtime.benchmarkChanSync
 function benchmark_chan_sync_inner(b: &testing::B, work: integer) {
     const CALLS_PER_SCHED = 1000
     let procs = 2
@@ -1210,17 +1188,14 @@ function benchmark_chan_sync_inner(b: &testing::B, work: integer) {
     }
 }
 
-//x:linkname benchmark_chan_sync runtime.BenchmarkChanSync
 export function benchmark_chan_sync(b: &testing::B) {
     benchmark_chan_sync_inner(b, 0)
 }
 
-//x:linkname benchmark_chan_sync_work runtime.BenchmarkChanSyncWork
 export function benchmark_chan_sync_work(b: &testing::B) {
     benchmark_chan_sync_inner(b, 1000)
 }
 
-//x:linkname benchmark_chan_prod_cons runtime.benchmarkChanProdCons
 function benchmark_chan_prod_cons(b: &testing::B, chan_size: integer, local_work: integer) {
     const CALLS_PER_SCHED = 1000
     let procs = runtime::gomaxprocs(-1)
@@ -1283,37 +1258,30 @@ function benchmark_chan_prod_cons(b: &testing::B, chan_size: integer, local_work
     }
 }
 
-//x:linkname benchmark_chan_prod_cons0 runtime.BenchmarkChanProdCons0
 export function benchmark_chan_prod_cons0(b: &testing::B) {
     benchmark_chan_prod_cons(b, 0, 0)
 }
 
-//x:linkname benchmark_chan_prod_cons10 runtime.BenchmarkChanProdCons10
 export function benchmark_chan_prod_cons10(b: &testing::B) {
     benchmark_chan_prod_cons(b, 10, 0)
 }
 
-//x:linkname benchmark_chan_prod_cons100 runtime.BenchmarkChanProdCons100
 export function benchmark_chan_prod_cons100(b: &testing::B) {
     benchmark_chan_prod_cons(b, 100, 0)
 }
 
-//x:linkname benchmark_chan_prod_cons_work0 runtime.BenchmarkChanProdConsWork0
 export function benchmark_chan_prod_cons_work0(b: &testing::B) {
     benchmark_chan_prod_cons(b, 0, 100)
 }
 
-//x:linkname benchmark_chan_prod_cons_work10 runtime.BenchmarkChanProdConsWork10
 export function benchmark_chan_prod_cons_work10(b: &testing::B) {
     benchmark_chan_prod_cons(b, 10, 100)
 }
 
-//x:linkname benchmark_chan_prod_cons_work100 runtime.BenchmarkChanProdConsWork100
 export function benchmark_chan_prod_cons_work100(b: &testing::B) {
     benchmark_chan_prod_cons(b, 100, 100)
 }
 
-//x:linkname benchmark_select_prod_cons runtime.BenchmarkSelectProdCons
 export function benchmark_select_prod_cons(b: &testing::B) {
     const CALLS_PER_SCHED = 1000
     let procs = runtime::gomaxprocs(-1)
@@ -1394,7 +1362,6 @@ export function benchmark_select_prod_cons(b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_receive_data_from_closed_chan runtime.BenchmarkReceiveDataFromClosedChan
 export function benchmark_receive_data_from_closed_chan(mutable b: &testing::B) {
     let count = b.n
     let ch = Channel<struct {}>::new(count)
@@ -1411,7 +1378,6 @@ export function benchmark_receive_data_from_closed_chan(mutable b: &testing::B) 
     }
 }
 
-//x:linkname benchmark_chan_creation runtime.BenchmarkChanCreation
 export function benchmark_chan_creation(mutable b: &testing::B) {
     b.run_parallel(function(mutable pb: &testing::PB) {
         while pb.next() {
@@ -1422,7 +1388,6 @@ export function benchmark_chan_creation(mutable b: &testing::B) {
     })
 }
 
-//x:linkname benchmark_chan_sem runtime.BenchmarkChanSem
 export function benchmark_chan_sem(mutable b: &testing::B) {
     struct Empty {}
     let myc = Channel<Empty>::new(runtime::gomaxprocs(0))
@@ -1434,7 +1399,6 @@ export function benchmark_chan_sem(mutable b: &testing::B) {
     })
 }
 
-//x:linkname benchmark_chan_popular runtime.BenchmarkChanPopular
 export function benchmark_chan_popular(b: &testing::B) {
     const N = 1000
     let c = Channel<boolean>::new()
@@ -1476,7 +1440,6 @@ export function benchmark_chan_popular(b: &testing::B) {
     wg.wait()
 }
 
-//x:linkname benchmark_chan_closed runtime.BenchmarkChanClosed
 export function benchmark_chan_closed(mutable b: &testing::B) {
     let c = Channel<struct {}>::new()
     c.close()
@@ -1493,13 +1456,10 @@ export function benchmark_chan_closed(mutable b: &testing::B) {
     })
 }
 
-//x:linkname always_false runtime.alwaysFalse
 let always_false = false
 
-//x:linkname work_sink runtime.workSink
 let mutable work_sink = 0
 
-//x:linkname local_work runtime.localWork
 function local_work(w: integer) {
     let mutable foo = 0
     {

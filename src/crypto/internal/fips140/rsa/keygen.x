@@ -33,34 +33,34 @@ export function generate_key(rand: io::Reader, bits: integer) -> (&PrivateKey, E
         if err != nil {
             return (nil, err)
         }
-        let mutable q: [byte] = nil
-        (q, err) = random_prime(rand, bits / 2)
+        let (q, _re_0_1) = random_prime(rand, bits / 2)
+        err = _re_0_1
         if err != nil {
             return (nil, err)
         }
-        let mutable p_1: &bigmod::Modulus = nil
-        (p, err) = bigmod::new_modulus(p)
+        let (mutable p_1, _re_1_1) = bigmod::new_modulus(p)
+        err = _re_1_1
         if err != nil {
             return (nil, err)
         }
-        let mutable q_1: &bigmod::Modulus = nil
-        (q, err) = bigmod::new_modulus(q)
+        let (mutable q_1, _re_2_1) = bigmod::new_modulus(q)
+        err = _re_2_1
         if err != nil {
             return (nil, err)
         }
         if q_1.nat().expand_for(p_1).equal(p_1.nat()) == 1 {
             return (nil, errors::new("rsa: generated p == q, random source is broken"))
         }
-        let mutable n: &bigmod::Modulus = nil
-        (n, err) = bigmod::new_modulus_product(p, q)
+        let (mutable n, _re_3_1) = bigmod::new_modulus_product(p, q)
+        err = _re_3_1
         if err != nil {
             return (nil, err)
         }
         if n.bit_len() != bits {
             return (nil, errors::new("rsa: internal error: modulus size incorrect"))
         }
-        let mutable λ: &bigmod::Modulus = nil
-        (λ, err) = totient(p_1, q_1)
+        let (λ, _re_4_1) = totient(p_1, q_1)
+        err = _re_4_1
         if err == err_divisor_too_large {
             continue
         }
@@ -75,8 +75,8 @@ export function generate_key(rand: io::Reader, bits: integer) -> (&PrivateKey, E
         if e.expand_for(λ).mul(d, λ).is_one() == 0 {
             return (nil, errors::new("rsa: internal error: e*d != 1 mod λ(N)"))
         }
-        let mutable k: &PrivateKey = nil
-        (k, err) = new_private_key_inner(n, 65537, d, p_1, q_1)
+        let (mutable k, _re_5_1) = new_private_key_inner(n, 65537, d, p_1, q_1)
+        err = _re_5_1
         if err != nil {
             return (nil, err)
         }

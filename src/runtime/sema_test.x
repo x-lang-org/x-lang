@@ -10,9 +10,7 @@ import runtime as .
 import sync
 import sync.atomic
 import testing
-import unsafe as _
 
-//x:linkname test_sema_handoff runtime.TestSemaHandoff
 // test_sema_handoff checks that when semrelease+handoff is
 // requested, the G that releases the semaphore yields its
 // P directly to the first waiter in line.
@@ -34,7 +32,6 @@ export function test_sema_handoff(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_sema_handoff1 runtime.TestSemaHandoff1
 export function test_sema_handoff1(mutable t: &testing::T) {
     if gomaxprocs(-1) <= 1 {
         t.skip("GOMAXPROCS <= 1")
@@ -44,7 +41,6 @@ export function test_sema_handoff1(mutable t: &testing::T) {
     test_sema_handoff(t)
 }
 
-//x:linkname test_sema_handoff2 runtime.TestSemaHandoff2
 export function test_sema_handoff2(mutable t: &testing::T) {
     if gomaxprocs(-1) <= 2 {
         t.skip("GOMAXPROCS <= 2")
@@ -54,7 +50,6 @@ export function test_sema_handoff2(mutable t: &testing::T) {
     test_sema_handoff(t)
 }
 
-//x:linkname test_sema_handoff_inner runtime.testSemaHandoff
 function test_sema_handoff_inner() -> boolean {
     let mutable sema: uint32 = 0
     let mutable res: uint32 = 0
@@ -97,12 +92,11 @@ function test_sema_handoff_inner() -> boolean {
     return res == 1
 }
 
-//x:linkname benchmark_sem_table runtime.BenchmarkSemTable
 export function benchmark_sem_table(mutable b: &testing::B) {
-    for n in [1000, 2000, 4000, 8000] {
+    for n in (([integer]) { 1000, 2000, 4000, 8000 }) {
         b.run(fmt::sprintf("OneAddrCollision/n=%d", n), function(mutable b: &testing::B) {
-            let tab = escape(&SemTable::zero())
-            let mutable u = ([uint32])::with_length(sem_table_size + 1)
+            let mutable tab = escape(&SemTable {})
+            let mutable u = ([uint32])::with_length(SEM_TABLE_SIZE + 1)
             b.reset_timer()
             {
                 let mutable j = 0
@@ -113,7 +107,7 @@ export function benchmark_sem_table(mutable b: &testing::B) {
                             if i < n / 2 {
                                 tab.enqueue(&u[0])
                             } else {
-                                tab.enqueue(&u[sem_table_size])
+                                tab.enqueue(&u[SEM_TABLE_SIZE])
                             }
                             i += 1
                         }
@@ -125,7 +119,7 @@ export function benchmark_sem_table(mutable b: &testing::B) {
                             if i < n / 2 {
                                 ok = tab.dequeue(&u[0])
                             } else {
-                                ok = tab.dequeue(&u[sem_table_size])
+                                ok = tab.dequeue(&u[SEM_TABLE_SIZE])
                             }
                             if not ok {
                                 b.fatal("failed to dequeue")
@@ -138,8 +132,8 @@ export function benchmark_sem_table(mutable b: &testing::B) {
             }
         })
         b.run(fmt::sprintf("ManyAddrCollision/n=%d", n), function(mutable b: &testing::B) {
-            let tab = escape(&SemTable::zero())
-            let mutable u = ([uint32])::with_length(n * sem_table_size)
+            let mutable tab = escape(&SemTable {})
+            let mutable u = ([uint32])::with_length(n * SEM_TABLE_SIZE)
             b.reset_timer()
             {
                 let mutable j = 0
@@ -147,14 +141,14 @@ export function benchmark_sem_table(mutable b: &testing::B) {
                     {
                         let mutable i = 0
                         while i < n {
-                            tab.enqueue(&u[i * sem_table_size])
+                            tab.enqueue(&u[i * SEM_TABLE_SIZE])
                             i += 1
                         }
                     }
                     {
                         let mutable i = 0
                         while i < n {
-                            if not tab.dequeue(&u[i * sem_table_size]) {
+                            if not tab.dequeue(&u[i * SEM_TABLE_SIZE]) {
                                 b.fatal("failed to dequeue")
                             }
                             i += 1

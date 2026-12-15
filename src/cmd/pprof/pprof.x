@@ -49,8 +49,8 @@ export function (f: &Fetcher).fetch(src: string, duration: time::Duration, mutab
             return (nil, "", nil)
         }
     }
-    let mutable source_url: string = ""
-    (source_url, timeout) = adjust_url(src, duration, timeout)
+    let (source_url, _re_0_1) = adjust_url(src, duration, timeout)
+    timeout = _re_0_1
     if source_url == "" {
         return (nil, "", nil)
     }
@@ -74,8 +74,8 @@ function get_profile(mutable source: string, timeout: time::Duration) -> (&profi
         source = url.string()
     }
     let mutable client = &http::Client { transport: &http::Transport { response_header_timeout: timeout + 5 * time::SECOND, proxy: http::proxy_from_environment, tls_client_config: tls_config } }
-    let mutable resp: &http::Response = nil
-    (resp, err) = client.get(source)
+    let (resp, _re_1_1) = client.get(source)
+    err = _re_1_1
     if err != nil {
         return (nil, err)
     }

@@ -120,7 +120,7 @@ export function test_certificate_selection(mutable t: &testing::T) {
 // and the SupportsCertificate-based selection.
 export function test_broken_certificate_skipped(mutable t: &testing::T) {
     let broken_cert = Certificate { certificate: ["not a valid X.509 certificate" as [byte]] }
-    for test in [struct { name: string, build_index: boolean } { name: "BuildNameToCertificate", build_index: true }, struct { name: string, build_index: boolean } { name: "SupportsCertificate", build_index: false }] {
+    for test in (([struct { name: string, build_index: boolean }]) { struct { name: string, build_index: boolean } { name: "BuildNameToCertificate", build_index: true }, struct { name: string, build_index: boolean } { name: "SupportsCertificate", build_index: false } }) {
         t.run(test.name, function(mutable t: &testing::T) {
             let mutable server_config = test_config_server.clone()
             server_config.certificates = [broken_cert, test_ecdsap256_cert]

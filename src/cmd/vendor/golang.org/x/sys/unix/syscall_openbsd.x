@@ -29,12 +29,12 @@ export struct SockaddrDatalink {
     raw: RawSockaddrDatalink,
 }
 
-//x:linkname any_to_sockaddr_goos golang.org/x/sys/unix.anyToSockaddrGOOS
+//x:linkname any_to_sockaddr_goos cmd/vendor/golang.org/x/sys/unix.anyToSockaddrGOOS
 function any_to_sockaddr_goos(fd: integer, rsa: &RawSockaddrAny) -> (Sockaddr, Error) {
     return (nil, EAFNOSUPPORT)
 }
 
-//x:linkname syscall9 golang.org/x/sys/unix.Syscall9
+//x:linkname syscall9 cmd/vendor/golang.org/x/sys/unix.Syscall9
 export extern function syscall9(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr, a7: uintptr, a8: uintptr, a9: uintptr) -> (uintptr, uintptr, syscall_pkg::Errno)
 
 function nametomib(name: string) -> ([C_int], Error) {
@@ -47,22 +47,22 @@ function nametomib(name: string) -> ([C_int], Error) {
     return (nil, EINVAL)
 }
 
-//x:linkname dirent_ino golang.org/x/sys/unix.direntIno
+//x:linkname dirent_ino cmd/vendor/golang.org/x/sys/unix.direntIno
 function dirent_ino(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(Dirent {}.fileno), unsafe::sizeof(Dirent {}.fileno))
 }
 
-//x:linkname dirent_reclen golang.org/x/sys/unix.direntReclen
+//x:linkname dirent_reclen cmd/vendor/golang.org/x/sys/unix.direntReclen
 function dirent_reclen(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(Dirent {}.reclen), unsafe::sizeof(Dirent {}.reclen))
 }
 
-//x:linkname dirent_namlen golang.org/x/sys/unix.direntNamlen
+//x:linkname dirent_namlen cmd/vendor/golang.org/x/sys/unix.direntNamlen
 function dirent_namlen(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(Dirent {}.namlen), unsafe::sizeof(Dirent {}.namlen))
 }
 
-//x:linkname sysctl_uvmexp golang.org/x/sys/unix.SysctlUvmexp
+//x:linkname sysctl_uvmexp cmd/vendor/golang.org/x/sys/unix.SysctlUvmexp
 export function sysctl_uvmexp(name: string) -> (&Uvmexp, Error) {
     let (mib, err) = sysctlmib(name)
     if err != nil {
@@ -82,12 +82,12 @@ export function sysctl_uvmexp(name: string) -> (&Uvmexp, Error) {
     return (&u, nil)
 }
 
-//x:linkname pipe golang.org/x/sys/unix.Pipe
+//x:linkname pipe cmd/vendor/golang.org/x/sys/unix.Pipe
 export function pipe(p: [integer]) -> Error {
     return pipe2(p, 0)
 }
 
-//x:linkname pipe2 golang.org/x/sys/unix.Pipe2
+//x:linkname pipe2 cmd/vendor/golang.org/x/sys/unix.Pipe2
 export function pipe2(mutable p: [integer], flags: integer) -> Error {
     if p.length() != 2 {
         return EINVAL
@@ -101,7 +101,7 @@ export function pipe2(mutable p: [integer], flags: integer) -> Error {
     return err
 }
 
-//x:linkname getdirentries golang.org/x/sys/unix.Getdirentries
+//x:linkname getdirentries cmd/vendor/golang.org/x/sys/unix.Getdirentries
 export function getdirentries(fd: integer, buf: [byte], mutable basep: &uintptr) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -125,7 +125,7 @@ export function getdirentries(fd: integer, buf: [byte], mutable basep: &uintptr)
     return (n, err)
 }
 
-//x:linkname sendfile golang.org/x/sys/unix.Sendfile
+//x:linkname sendfile cmd/vendor/golang.org/x/sys/unix.Sendfile
 export function sendfile(outfd: integer, infd: integer, offset: &int64, count: integer) -> (integer, Error) {
     if RACEENABLED {
         race_release_merge((&io_sync) as unsafe::Pointer)
@@ -133,13 +133,13 @@ export function sendfile(outfd: integer, infd: integer, offset: &int64, count: i
     return sendfile_inner(outfd, infd, offset, count)
 }
 
-//x:linkname sendfile_inner golang.org/x/sys/unix.sendfile
+//x:linkname sendfile_inner cmd/vendor/golang.org/x/sys/unix.sendfile
 // TODO
 function sendfile_inner(outfd: integer, infd: integer, offset: &int64, count: integer) -> (integer, Error) {
     return (-1, ENOSYS)
 }
 
-//x:linkname getfsstat golang.org/x/sys/unix.Getfsstat
+//x:linkname getfsstat cmd/vendor/golang.org/x/sys/unix.Getfsstat
 export function getfsstat(mutable buf: [Statfs_t], flags: integer) -> (integer, Error) {
     let mutable bufptr: &Statfs_t = nil
     let mutable bufsize: uintptr = 0
@@ -150,7 +150,7 @@ export function getfsstat(mutable buf: [Statfs_t], flags: integer) -> (integer, 
     return getfsstat_inner(bufptr, bufsize, flags)
 }
 
-//x:linkname getresuid golang.org/x/sys/unix.Getresuid
+//x:linkname getresuid cmd/vendor/golang.org/x/sys/unix.Getresuid
 export function getresuid() -> (integer, integer, integer) {
     let mutable r: C_int = 0
     let mutable e: C_int = 0
@@ -159,7 +159,7 @@ export function getresuid() -> (integer, integer, integer) {
     return (r as integer, e as integer, s as integer)
 }
 
-//x:linkname getresgid golang.org/x/sys/unix.Getresgid
+//x:linkname getresgid cmd/vendor/golang.org/x/sys/unix.Getresgid
 export function getresgid() -> (integer, integer, integer) {
     let mutable r: C_int = 0
     let mutable e: C_int = 0
@@ -168,20 +168,20 @@ export function getresgid() -> (integer, integer, integer) {
     return (r as integer, e as integer, s as integer)
 }
 
-//x:linkname fcntl_int golang.org/x/sys/unix.FcntlInt
+//x:linkname fcntl_int cmd/vendor/golang.org/x/sys/unix.FcntlInt
 // fcntl_int performs a fcntl syscall on fd with the provided command and argument.
 export function fcntl_int(fd: uintptr, cmd: integer, arg: integer) -> (integer, Error) {
     return fcntl(fd as integer, cmd, arg)
 }
 
-//x:linkname fcntl_flock golang.org/x/sys/unix.FcntlFlock
+//x:linkname fcntl_flock cmd/vendor/golang.org/x/sys/unix.FcntlFlock
 // fcntl_flock performs a fcntl syscall for the F_GETLK, F_SETLK or F_SETLKW command.
 export function fcntl_flock(fd: uintptr, cmd: integer, lk: &Flock_t) -> Error {
     let (_, err) = fcntl_ptr(fd as integer, cmd, lk as unsafe::Pointer)
     return err
 }
 
-//x:linkname ppoll golang.org/x/sys/unix.Ppoll
+//x:linkname ppoll cmd/vendor/golang.org/x/sys/unix.Ppoll
 export function ppoll(mutable fds: [PollFd], timeout: &Timespec, sigmask: &Sigset_t) -> (integer, Error) {
     if fds.length() == 0 {
         return ppoll_inner(nil, 0, timeout, sigmask)
@@ -189,7 +189,7 @@ export function ppoll(mutable fds: [PollFd], timeout: &Timespec, sigmask: &Sigse
     return ppoll_inner(&fds[0], fds.length(), timeout, sigmask)
 }
 
-//x:linkname uname golang.org/x/sys/unix.Uname
+//x:linkname uname cmd/vendor/golang.org/x/sys/unix.Uname
 export function uname(mutable uname: &Utsname) -> Error {
     let mutable mib: [C_int] = [CTL_KERN, KERN_OSTYPE]
     let mutable n = unsafe::sizeof(uname.sysname)

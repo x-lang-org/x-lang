@@ -43,7 +43,7 @@ function read_interface(i: integer) -> (&Interface, Error) {
     if err != nil {
         return (nil, err)
     }
-    defer ifcstatf.close()
+    defer ifcstatf.close_inner()
     let (mutable line, mutable ok) = ifcstatf.read_line()
     if not ok {
         return (nil, errors::new("invalid interface status file: " + ifcstat))
@@ -59,8 +59,8 @@ function read_interface(i: integer) -> (&Interface, Error) {
     }
     let device = fields[1]
     let mtustr = fields[3]
-    let mutable mtu: integer = 0
-    (mtu, _, ok) = dtoi(mtustr)
+    let (mtu, _, _re_0_2) = dtoi(mtustr)
+    ok = _re_0_2
     if not ok {
         return (nil, errors::new("invalid status file of interface: " + ifcstat))
     }
@@ -70,7 +70,7 @@ function read_interface(i: integer) -> (&Interface, Error) {
         if err != nil {
             return (nil, err)
         }
-        defer deviceaddrf.close()
+        defer deviceaddrf.close_inner()
         (line, ok) = deviceaddrf.read_line()
         if not ok {
             return (nil, errors::new("invalid address file for interface: " + device + "/addr"))
@@ -100,8 +100,8 @@ function interface_count() -> (integer, Error) {
         return (-1, err)
     }
     defer d.close()
-    let mutable names: [string] = nil
-    (names, err) = d.readdirnames(0)
+    let (names, _re_1_1) = d.readdirnames(0)
+    err = _re_1_1
     if err != nil {
         return (-1, err)
     }
@@ -139,7 +139,7 @@ function interface_addr_table(ifi: &Interface) -> ([Addr], Error) {
         if err != nil {
             return (nil, err)
         }
-        defer statusf.close()
+        defer statusf.close_inner()
         {
             let (_, ok) = statusf.read_line()
             if not ok {

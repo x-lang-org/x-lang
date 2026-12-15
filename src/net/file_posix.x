@@ -16,14 +16,14 @@ function new_file_fd(f: &os::File) -> (&NetFD, Error) {
         return (nil, err)
     }
     let mutable family = syscall::AF_UNSPEC
-    let mutable sotype: integer = 0
-    (sotype, err) = syscall::getsockopt_int(s, syscall::SOL_SOCKET, SO_TYPE)
+    let (sotype, _re_0_1) = syscall::getsockopt_int(s, syscall::SOL_SOCKET, SO_TYPE)
+    err = _re_0_1
     if err != nil {
         poll::close_func(s)
         return (nil, os::new_syscall_error("getsockopt", err))
     }
-    let mutable lsa: syscall::Sockaddr = nil
-    (lsa, err) = syscall::getsockname(s)
+    let (lsa, _re_1_1) = syscall::getsockname(s)
+    err = _re_1_1
     if err != nil {
         poll::close_func(s)
         return (nil, os::new_syscall_error("getsockname", err))

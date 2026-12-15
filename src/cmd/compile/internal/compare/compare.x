@@ -165,7 +165,7 @@ function calculate_cost_for_type(mutable t: &types::Type) -> int64 {
 // comparisons could panic.
 export function eq_struct(mutable t: &types::Type, np: ir::Node, nq: ir::Node) -> ([ir::Node], boolean) {
     let mutable conds: [[ir::Node]] = nil
-    conds = conds.appending([])
+    conds = conds.appending(([ir::Node])::with_length(0))
     let and_also = function(n: ir::Node) {
         let i = conds.length() - 1
         conds[i] = conds[i].appending(n)
@@ -182,7 +182,7 @@ export function eq_struct(mutable t: &types::Type, np: ir::Node, nq: ir::Node) -
             let type_can_panic = eq_can_panic(f.type)
             if not is_regular_memory(f.type) {
                 if type_can_panic {
-                    conds = conds.appending([])
+                    conds = conds.appending(([ir::Node])::with_length(0))
                 }
                 when {
                     f.type.is_string() => {
@@ -197,7 +197,7 @@ export function eq_struct(mutable t: &types::Type, np: ir::Node, nq: ir::Node) -
                     }
                 }
                 if type_can_panic {
-                    conds = conds.appending([])
+                    conds = conds.appending(([ir::Node])::with_length(0))
                 }
                 i += 1
                 continue

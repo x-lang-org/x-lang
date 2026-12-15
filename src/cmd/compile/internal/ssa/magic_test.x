@@ -99,10 +99,10 @@ function test_magic_exhaustive_u(mutable t: &testing::T, n: uint) {
 //x:linkname test_magic_unsigned cmd/compile/internal/ssa.TestMagicUnsigned
 export function test_magic_unsigned(mutable t: &testing::T) {
     let one = (&big::Int {}).set_uint64(1)
-    for n in ([uint; 4]) { 8, 16, 32, 64 } {
+    for n in (([uint; 4]) { 8, 16, 32, 64 }) {
         let two_n = (&big::Int {}).lsh(one, n)
         let max = (&big::Int {}).sub(two_n, one)
-        for c in ([uint64; 19]) { 3, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 17, (1 << 8) - 1, (1 << 8) + 1, (1 << 16) - 1, (1 << 16) + 1, (1 << 32) - 1, (1 << 32) + 1, (1 << 64) - 1 } {
+        for c in (([uint64; 19]) { 3, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 17, (1 << 8) - 1, (1 << 8) + 1, (1 << 16) - 1, (1 << 16) + 1, (1 << 32) - 1, (1 << 32) + 1, (1 << 64) - 1 }) {
             if c >> n != 0 {
                 continue
             }
@@ -117,7 +117,7 @@ export function test_magic_unsigned(mutable t: &testing::T) {
             let mutable mul_1 = (&big::Int {}).div(max, c_1)
             mul_1.mul(mul_1, c_1)
             let mul = mul_1.uint64()
-            for x in ([uint64; 12]) { 0, 1, c - 1, c, c + 1, 2 * c - 1, 2 * c, 2 * c + 1, mul - 1, mul, mul + 1, ((1 as uint64) << n) - 1 } {
+            for x in (([uint64; 12]) { 0, 1, c - 1, c, c + 1, 2 * c - 1, 2 * c, 2 * c + 1, mul - 1, mul, mul + 1, ((1 as uint64) << n) - 1 }) {
                 let mutable x_1 = (&big::Int {}).set_uint64(x)
                 if x_1.cmp(max) > 0 {
                     continue
@@ -136,11 +136,11 @@ export function test_magic_unsigned(mutable t: &testing::T) {
 //x:linkname test_magic_signed cmd/compile/internal/ssa.TestMagicSigned
 export function test_magic_signed(mutable t: &testing::T) {
     let one = (&big::Int {}).set_int64(1)
-    for n in ([uint; 4]) { 8, 16, 32, 64 } {
+    for n in (([uint; 4]) { 8, 16, 32, 64 }) {
         let two_n_minus_one = (&big::Int {}).lsh(one, n - 1)
         let max = (&big::Int {}).sub(two_n_minus_one, one)
         let min = (&big::Int {}).neg(two_n_minus_one)
-        for c in ([int64; 19]) { 3, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 17, (1 << 7) - 1, (1 << 7) + 1, (1 << 15) - 1, (1 << 15) + 1, (1 << 31) - 1, (1 << 31) + 1, (1 << 63) - 1 } {
+        for c in (([int64; 19]) { 3, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 17, (1 << 7) - 1, (1 << 7) + 1, (1 << 15) - 1, (1 << 15) + 1, (1 << 31) - 1, (1 << 31) + 1, (1 << 63) - 1 }) {
             if c >> (n - 1) != 0 {
                 continue
             }
@@ -154,7 +154,7 @@ export function test_magic_signed(mutable t: &testing::T) {
             let mutable mul_1 = (&big::Int {}).div(max, c_1)
             mul_1.mul(mul_1, c_1)
             let mul = mul_1.int64()
-            for x in ([int64; 22]) { -1, 1, -c - 1, -c, -c + 1, c - 1, c, c + 1, -2 * c - 1, -2 * c, -2 * c + 1, 2 * c - 1, 2 * c, 2 * c + 1, -mul - 1, -mul, -mul + 1, mul - 1, mul, mul + 1, ((1 as int64) << (n - 1)) - 1, -(1 as int64) << (n - 1) } {
+            for x in (([int64; 22]) { -1, 1, -c - 1, -c, -c + 1, c - 1, c, c + 1, -2 * c - 1, -2 * c, -2 * c + 1, 2 * c - 1, 2 * c, 2 * c + 1, -mul - 1, -mul, -mul + 1, mul - 1, mul, mul + 1, ((1 as int64) << (n - 1)) - 1, -(1 as int64) << (n - 1) }) {
                 let mutable x_1 = (&big::Int {}).set_int64(x)
                 if x_1.cmp(min) < 0 or x_1.cmp(max) > 0 {
                     continue
@@ -221,10 +221,10 @@ export function test_divisible_exhaustive16_u(mutable t: &testing::T) {
 //x:linkname test_divisible_unsigned cmd/compile/internal/ssa.TestDivisibleUnsigned
 export function test_divisible_unsigned(mutable t: &testing::T) {
     let one = (&big::Int {}).set_uint64(1)
-    for n in ([uint; 4]) { 8, 16, 32, 64 } {
+    for n in (([uint; 4]) { 8, 16, 32, 64 }) {
         let two_n = (&big::Int {}).lsh(one, n)
         let max_1 = (&big::Int {}).sub(two_n, one)
-        for c in ([uint64; 19]) { 3, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 17, (1 << 8) - 1, (1 << 8) + 1, (1 << 16) - 1, (1 << 16) + 1, (1 << 32) - 1, (1 << 32) + 1, (1 << 64) - 1 } {
+        for c in (([uint64; 19]) { 3, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 17, (1 << 8) - 1, (1 << 8) + 1, (1 << 16) - 1, (1 << 16) + 1, (1 << 32) - 1, (1 << 32) + 1, (1 << 64) - 1 }) {
             if c >> n != 0 {
                 continue
             }
@@ -239,7 +239,7 @@ export function test_divisible_unsigned(mutable t: &testing::T) {
             let mutable mul_1 = (&big::Int {}).div(max_1, c_1)
             mul_1.mul(mul_1, c_1)
             let mul = mul_1.uint64()
-            for x in ([uint64; 12]) { 0, 1, c - 1, c, c + 1, 2 * c - 1, 2 * c, 2 * c + 1, mul - 1, mul, mul + 1, ((1 as uint64) << n) - 1 } {
+            for x in (([uint64; 12]) { 0, 1, c - 1, c, c + 1, 2 * c - 1, 2 * c, 2 * c + 1, mul - 1, mul, mul + 1, ((1 as uint64) << n) - 1 }) {
                 let mutable x_1 = (&big::Int {}).set_uint64(x)
                 if x_1.cmp(max_1) > 0 {
                     continue
@@ -306,11 +306,11 @@ export function test_divisible_exhaustive16(mutable t: &testing::T) {
 //x:linkname test_divisible_signed cmd/compile/internal/ssa.TestDivisibleSigned
 export function test_divisible_signed(mutable t: &testing::T) {
     let one = (&big::Int {}).set_int64(1)
-    for n in ([uint; 4]) { 8, 16, 32, 64 } {
+    for n in (([uint; 4]) { 8, 16, 32, 64 }) {
         let two_n_minus_one = (&big::Int {}).lsh(one, n - 1)
         let max_1 = (&big::Int {}).sub(two_n_minus_one, one)
         let min = (&big::Int {}).neg(two_n_minus_one)
-        for c in ([int64; 19]) { 3, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 17, (1 << 7) - 1, (1 << 7) + 1, (1 << 15) - 1, (1 << 15) + 1, (1 << 31) - 1, (1 << 31) + 1, (1 << 63) - 1 } {
+        for c in (([int64; 19]) { 3, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 17, (1 << 7) - 1, (1 << 7) + 1, (1 << 15) - 1, (1 << 15) + 1, (1 << 31) - 1, (1 << 31) + 1, (1 << 63) - 1 }) {
             if c >> (n - 1) != 0 {
                 continue
             }
@@ -326,7 +326,7 @@ export function test_divisible_signed(mutable t: &testing::T) {
             let mutable mul_1 = (&big::Int {}).div(max_1, c_1)
             mul_1.mul(mul_1, c_1)
             let mul = mul_1.int64()
-            for x in ([int64; 22]) { -1, 1, -c - 1, -c, -c + 1, c - 1, c, c + 1, -2 * c - 1, -2 * c, -2 * c + 1, 2 * c - 1, 2 * c, 2 * c + 1, -mul - 1, -mul, -mul + 1, mul - 1, mul, mul + 1, ((1 as int64) << (n - 1)) - 1, -(1 as int64) << (n - 1) } {
+            for x in (([int64; 22]) { -1, 1, -c - 1, -c, -c + 1, c - 1, c, c + 1, -2 * c - 1, -2 * c, -2 * c + 1, 2 * c - 1, 2 * c, 2 * c + 1, -mul - 1, -mul, -mul + 1, mul - 1, mul, mul + 1, ((1 as int64) << (n - 1)) - 1, -(1 as int64) << (n - 1) }) {
                 let mutable x_1 = (&big::Int {}).set_int64(x)
                 if x_1.cmp(min) < 0 or x_1.cmp(max_1) > 0 {
                     continue

@@ -394,9 +394,7 @@ const MIN_HASH_DIGITS = 7
 
 // GitRepo.stat_inner stats the given rev in the local repository,
 // or else it fetches more info from the remote repository and tries again.
-function (mutable r: &GitRepo).stat_inner(ctx: context::Context, mutable rev: string) -> (&RevInfo, Error) {
-    let mutable info: &RevInfo = nil
-    let mutable err: Error = nil
+function (mutable r: &GitRepo).stat_inner(ctx: context::Context, mutable rev: string) -> (mutable info: &RevInfo, mutable err: Error) {
     let mutable did_stat_local = false
     if rev.length() >= MIN_HASH_DIGITS and rev.length() <= r.hex_hash_len() and all_hex(rev) {
         {
@@ -809,8 +807,7 @@ export function (mutable r: &GitRepo).read_zip(ctx: context::Context, rev: strin
 // for a given revision, independent of variables such as git version and the
 // size of the repo.
 // See: https://github.com/golang/go/issues/27153
-function ensure_git_attributes(repo_dir: string) -> Error {
-    let mutable err: Error = nil
+function ensure_git_attributes(repo_dir: string) -> (mutable err: Error) {
     const ATTR = "\n* -export-subst -export-ignore\n"
     let d = repo_dir + "/info"
     let p = d + "/attributes"

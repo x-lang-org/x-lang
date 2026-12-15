@@ -14,9 +14,7 @@ import os
 import os.exec
 import testing
 import time
-import unsafe as _
 
-//x:linkname test_tcp_echo internal/runtime/wasitest.TestTCPEcho
 export function test_tcp_echo(mutable t: &testing::T) {
     if target != "wasip1/wasm" {
         t.skip()

@@ -13,39 +13,39 @@ import sync
 // The JSON tag name for a field is used both for JSON encoding and as
 // a named variable.
 struct Config {
-    export output: string,
-    export call_tree: boolean,
-    export relative_percentages: boolean,
-    export unit: string,
-    export compact_labels: boolean,
-    export source_path: string,
-    export trim_path: string,
-    export intel_syntax: boolean,
-    export mean: boolean,
-    export sample_index: string,
-    export divide_by: float,
-    export normalize: boolean,
-    export sort: string,
-    export tag_root: string,
-    export tag_leaf: string,
-    export drop_negative: boolean,
-    export node_count: integer,
-    export node_fraction: float,
-    export edge_fraction: float,
-    export trim: boolean,
-    export focus: string,
-    export ignore: string,
-    export prune_from: string,
-    export hide: string,
-    export show: string,
-    export show_from: string,
-    export tag_focus: string,
-    export tag_ignore: string,
-    export tag_show: string,
-    export tag_hide: string,
-    export no_inlines: boolean,
-    export show_columns: boolean,
-    export granularity: string,
+    export output: string `json:"-"`,
+    export call_tree: boolean `json:"call_tree,omitempty"`,
+    export relative_percentages: boolean `json:"relative_percentages,omitempty"`,
+    export unit: string `json:"unit,omitempty"`,
+    export compact_labels: boolean `json:"compact_labels,omitempty"`,
+    export source_path: string `json:"-"`,
+    export trim_path: string `json:"-"`,
+    export intel_syntax: boolean `json:"intel_syntax,omitempty"`,
+    export mean: boolean `json:"mean,omitempty"`,
+    export sample_index: string `json:"-"`,
+    export divide_by: float `json:"-"`,
+    export normalize: boolean `json:"normalize,omitempty"`,
+    export sort: string `json:"sort,omitempty"`,
+    export tag_root: string `json:"tagroot,omitempty"`,
+    export tag_leaf: string `json:"tagleaf,omitempty"`,
+    export drop_negative: boolean `json:"drop_negative,omitempty"`,
+    export node_count: integer `json:"nodecount,omitempty"`,
+    export node_fraction: float `json:"nodefraction,omitempty"`,
+    export edge_fraction: float `json:"edgefraction,omitempty"`,
+    export trim: boolean `json:"trim,omitempty"`,
+    export focus: string `json:"focus,omitempty"`,
+    export ignore: string `json:"ignore,omitempty"`,
+    export prune_from: string `json:"prune_from,omitempty"`,
+    export hide: string `json:"hide,omitempty"`,
+    export show: string `json:"show,omitempty"`,
+    export show_from: string `json:"show_from,omitempty"`,
+    export tag_focus: string `json:"tagfocus,omitempty"`,
+    export tag_ignore: string `json:"tagignore,omitempty"`,
+    export tag_show: string `json:"tagshow,omitempty"`,
+    export tag_hide: string `json:"taghide,omitempty"`,
+    export no_inlines: boolean `json:"noinlines,omitempty"`,
+    export show_columns: boolean `json:"showcolumns,omitempty"`,
+    export granularity: string `json:"granularity,omitempty"`,
 }
 
 // default_config returns the default configuration values; it is unaffected by
@@ -98,15 +98,15 @@ let mutable config_fields: [ConfigField]
 let mutable config_field_map: {string: ConfigField}
 
 function init() {
-    let not_saved = {
+    let not_saved: {string: string} = {
         "SampleIndex": "sample_index",
         "Output": "output",
         "SourcePath": "source_path",
         "TrimPath": "trim_path",
         "DivideBy": "divide_by",
     }
-    let choices = { "sort": ["cum", "flat"], "granularity": ["functions", "filefunctions", "files", "lines", "addresses"] }
-    let urlparam = {
+    let choices: {string: [string]} = { "sort": ["cum", "flat"], "granularity": ["functions", "filefunctions", "files", "lines", "addresses"] }
+    let urlparam: {string: string} = {
         "drop_negative": "dropneg",
         "call_tree": "calltree",
         "relative_percentages": "rel",

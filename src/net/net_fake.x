@@ -235,12 +235,12 @@ export function (mutable ffd: &FakeNetFD).write(p: [byte]) -> (integer, Error) {
     if peer.fake_net_fd == nil {
         return (0, os::new_syscall_error("write", syscall::EINVAL))
     }
-    return peer.fake_net_fd.queue.write(ffd.write_deadline.load(), p, assert_as<Sockaddr>(ffd.fd.laddr))
+    return peer.fake_net_fd.queue.write_inner(ffd.write_deadline.load(), p, assert_as<Sockaddr>(ffd.fd.laddr))
 }
 
 export function (mutable ffd: &FakeNetFD).close() -> Error {
     let mutable err: Error = nil
-    if ffd.fake_addr != FakeSockAddr {} {
+    if ffd.fake_addr != (FakeSockAddr {}) {
         sockets.compare_and_delete(ffd.fake_addr, ffd.fd)
     }
     if ffd.queue != nil {
@@ -296,7 +296,7 @@ function (mutable ffd: &FakeNetFD).close_write() -> Error {
     return ffd.peer.fake_net_fd.queue.close_write()
 }
 
-function (mutable ffd: &FakeNetFD).accept(laddr: Addr) -> (&NetFD, Error) {
+function (mutable ffd: &FakeNetFD).accept_inner(laddr: Addr) -> (&NetFD, Error) {
     if ffd.incoming == nil {
         return (nil, os::new_syscall_error("accept", syscall::EINVAL))
     }
@@ -469,7 +469,7 @@ function (mutable pq: &PacketQueue).set_linger(linger: boolean) -> Error {
     return nil
 }
 
-function (mutable pq: &PacketQueue).write(dt: &DeadlineTimer, mutable b: [byte], from: Sockaddr) -> (integer, Error) {
+function (mutable pq: &PacketQueue).write_inner(dt: &DeadlineTimer, mutable b: [byte], from: Sockaddr) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
     loop {
@@ -997,15 +997,16 @@ function (mutable ffd: &FakeNetFD).assign_fake_addr(addr: Sockaddr) -> Error {
     }
 }
 
-function (mutable ffd: &FakeNetFD).read_from(p: [byte]) -> (integer, syscall::Sockaddr, Error) {
+function (mutable ffd: &FakeNetFD).read_from_inner(p: [byte]) -> (integer, syscall::Sockaddr, Error) {
     let mutable n: integer = 0
     let mutable sa: syscall::Sockaddr = nil
     let mutable err: Error = nil
     if ffd.queue == nil {
         return (0, nil, os::new_syscall_error("readFrom", syscall::EINVAL))
     }
-    let mutable from: Sockaddr = nil
-    (n, from, err) = ffd.queue.recvfrom(ffd.read_deadline.load(), p, true, nil)
+    let (_re_0_0, from, _re_1_2) = ffd.queue.recvfrom(ffd.read_deadline.load(), p, true, nil)
+    n = _re_0_0
+    err = _re_1_2
     if from != nil {
         let mutable sa_err: Error = nil
         (sa, sa_err) = from.sockaddr(ffd.fd.family)
@@ -1057,7 +1058,7 @@ function (mutable ffd: &FakeNetFD).read_msg(p: [byte], oob: [byte], flags: integ
     if flags != 0 {
         return (0, 0, 0, nil, os::new_syscall_error("readMsg", syscall::ENOTSUP))
     }
-    (n, sa, err) = ffd.read_from(p)
+    (n, sa, err) = ffd.read_from_inner(p)
     return (n, 0, 0, sa, err)
 }
 
@@ -1087,7 +1088,7 @@ function (mutable ffd: &FakeNetFD).write_msg(p: [byte], oob: [byte], sa: syscall
     if oob.length() > 0 {
         return (0, 0, os::new_syscall_error("writeMsg", syscall::ENOTSUP))
     }
-    (n, err) = ffd.write_to(p, sa)
+    (n, err) = ffd.write_to_inner(p, sa)
     return (n, 0, err)
 }
 
@@ -1107,7 +1108,7 @@ function (mutable ffd: &FakeNetFD).write_msg_inet6(p: [byte], oob: [byte], sa6: 
     return ffd.write_msg(p, oob, sa)
 }
 
-function (mutable ffd: &FakeNetFD).write_to(p: [byte], sa: syscall::Sockaddr) -> (integer, Error) {
+function (mutable ffd: &FakeNetFD).write_to_inner(p: [byte], sa: syscall::Sockaddr) -> (integer, Error) {
     let mutable raddr = ffd.fd.raddr
     if sa != nil {
         if ffd.fd.is_connected {
@@ -1140,11 +1141,11 @@ function (mutable ffd: &FakeNetFD).write_to(p: [byte], sa: syscall::Sockaddr) ->
 }
 
 function (mutable ffd: &FakeNetFD).write_to_inet4(p: [byte], sa: &syscall::SockaddrInet4) -> (integer, Error) {
-    return ffd.write_to(p, sa)
+    return ffd.write_to_inner(p, sa)
 }
 
 function (mutable ffd: &FakeNetFD).write_to_inet6(p: [byte], sa: &syscall::SockaddrInet6) -> (integer, Error) {
-    return ffd.write_to(p, sa)
+    return ffd.write_to_inner(p, sa)
 }
 
 function (ffd: &FakeNetFD).dup() -> (&os::File, Error) {

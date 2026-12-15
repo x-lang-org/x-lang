@@ -14,11 +14,11 @@ module types2
 // The zero value for objset is a ready-to-use empty objset.
 type Objset = {string: Object}
 
-// Objset.insert attempts to insert an object obj into objset s.
+// Objset.insert_inner attempts to insert an object obj into objset s.
 // If s already contains an alternative object alt with
 // the same name, insert leaves s unchanged and returns alt.
 // Otherwise it inserts obj and returns nil.
-function (mutable s: &Objset).insert(obj: Object) -> Object {
+function (mutable s: &Objset).insert_inner(obj: Object) -> Object {
     let id = obj.id()
     {
         let alt = (*s)[id]

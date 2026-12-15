@@ -316,7 +316,7 @@ function (mutable p: &ParseState).task_list(list: &List) {
             p.corner = true
             continue
         }
-        text.inline = [&Task { checked: s[1] == 'x' or s[1] == 'X' }, &Plain { text: s["[x]".length()..] }].extend(text.inline[1..])
+        text.inline = ([Inline]) { &Task { checked: s[1] == 'x' or s[1] == 'X' }, &Plain { text: s["[x]".length()..] } }.extend(text.inline[1..])
     }
 }
 

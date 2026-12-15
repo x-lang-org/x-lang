@@ -110,8 +110,8 @@ export function unmarshal_dir(mutable b: [byte]) -> (&Dir, Error) {
     (d.mode, b) = gbit32(b)
     (d.atime, b) = gbit32(b)
     (d.mtime, b) = gbit32(b)
-    let mutable n: uint64 = 0
-    (n, b) = gbit64(b)
+    let (n, _re_0_1) = gbit64(b)
+    b = _re_0_1
     d.length = n as int64
     let mutable ok: boolean = false
     {
@@ -198,8 +198,8 @@ function gbit64(b: [byte]) -> (uint64, [byte]) {
 // It returns the string with the remaining slice of b and a boolean. If the length is
 // greater than the number of bytes in b, the boolean will be false.
 function gstring(mutable b: [byte]) -> (string, [byte], boolean) {
-    let mutable n: uint16 = 0
-    (n, b) = gbit16(b)
+    let (n, _re_1_1) = gbit16(b)
+    b = _re_1_1
     if n as integer > b.length() {
         return ("", b, false)
     }

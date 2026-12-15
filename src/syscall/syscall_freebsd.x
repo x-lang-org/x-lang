@@ -42,8 +42,8 @@ function nametomib(name: string) -> ([C_int], Error) {
     let mutable buf: [C_int; CTL_MAXNAME + 2] = ([C_int; 26])::zero()
     let mutable n = (CTL_MAXNAME as uintptr) * SIZ
     let p = (&buf[0]) as unsafe::Pointer as &byte
-    let mutable bytes: [byte] = nil
-    (bytes, err) = byte_slice_from_string(name)
+    let (mutable bytes, _re_0_1) = byte_slice_from_string(name)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }

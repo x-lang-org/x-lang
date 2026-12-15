@@ -26,20 +26,20 @@ let test_panic_cleanup_panic = flag::string_val("test_panic_cleanup_panic", "", 
 export function test_panic(mutable t: &testing::T) {
     testenv::must_have_exec(t)
     let test_cases: [struct { desc: string, flags: [string], want: string }] = [
-        struct { desc: string, flags: [string], want: string } { desc: "root test panics", flags: ["-test_panic_test=TestPanicHelper"], want: "\n--- FAIL: TestPanicHelper (N.NNs)\n    panic_test.go:NNN: TestPanicHelper\n    TestPanicHelper\n" },
-        struct { desc: string, flags: [string], want: string } { desc: "subtest panics", flags: ["-test_panic_test=TestPanicHelper/1"], want: "\n--- FAIL: TestPanicHelper (N.NNs)\n    panic_test.go:NNN: TestPanicHelper\n    TestPanicHelper\n    --- FAIL: TestPanicHelper/1 (N.NNs)\n        panic_test.go:NNN: TestPanicHelper/1\n        TestPanicHelper/1\n" },
-        struct { desc: string, flags: [string], want: string } { desc: "subtest panics with cleanup", flags: ["-test_panic_test=TestPanicHelper/1", "-test_panic_cleanup"], want: "\nran inner cleanup 1\nran middle cleanup 1\nran outer cleanup\n--- FAIL: TestPanicHelper (N.NNs)\n    panic_test.go:NNN: TestPanicHelper\n    TestPanicHelper\n    --- FAIL: TestPanicHelper/1 (N.NNs)\n        panic_test.go:NNN: TestPanicHelper/1\n        TestPanicHelper/1\n" },
-        struct { desc: string, flags: [string], want: string } { desc: "subtest panics with outer cleanup panic", flags: ["-test_panic_test=TestPanicHelper/1", "-test_panic_cleanup", "-test_panic_cleanup_panic=outer"], want: "\nran inner cleanup 1\nran middle cleanup 1\nran outer cleanup\n--- FAIL: TestPanicHelper (N.NNs)\n    panic_test.go:NNN: TestPanicHelper\n    TestPanicHelper\n" },
-        struct { desc: string, flags: [string], want: string } { desc: "subtest panics with middle cleanup panic", flags: ["-test_panic_test=TestPanicHelper/1", "-test_panic_cleanup", "-test_panic_cleanup_panic=middle"], want: "\nran inner cleanup 1\nran middle cleanup 1\nran outer cleanup\n--- FAIL: TestPanicHelper (N.NNs)\n    panic_test.go:NNN: TestPanicHelper\n    TestPanicHelper\n    --- FAIL: TestPanicHelper/1 (N.NNs)\n        panic_test.go:NNN: TestPanicHelper/1\n        TestPanicHelper/1\n" },
-        struct { desc: string, flags: [string], want: string } { desc: "subtest panics with inner cleanup panic", flags: ["-test_panic_test=TestPanicHelper/1", "-test_panic_cleanup", "-test_panic_cleanup_panic=inner"], want: "\nran inner cleanup 1\nran middle cleanup 1\nran outer cleanup\n--- FAIL: TestPanicHelper (N.NNs)\n    panic_test.go:NNN: TestPanicHelper\n    TestPanicHelper\n    --- FAIL: TestPanicHelper/1 (N.NNs)\n        panic_test.go:NNN: TestPanicHelper/1\n        TestPanicHelper/1\n" },
-        struct { desc: string, flags: [string], want: string } { desc: "parallel subtest panics with cleanup", flags: ["-test_panic_test=TestPanicHelper/1", "-test_panic_cleanup", "-test_panic_parallel"], want: "\nran inner cleanup 1\nran middle cleanup 1\nran outer cleanup\n--- FAIL: TestPanicHelper (N.NNs)\n    panic_test.go:NNN: TestPanicHelper\n    TestPanicHelper\n    --- FAIL: TestPanicHelper/1 (N.NNs)\n        panic_test.go:NNN: TestPanicHelper/1\n        TestPanicHelper/1\n" },
-        struct { desc: string, flags: [string], want: string } { desc: "parallel subtest panics with outer cleanup panic", flags: ["-test_panic_test=TestPanicHelper/1", "-test_panic_cleanup", "-test_panic_cleanup_panic=outer", "-test_panic_parallel"], want: "\nran inner cleanup 1\nran middle cleanup 1\nran outer cleanup\n--- FAIL: TestPanicHelper (N.NNs)\n    panic_test.go:NNN: TestPanicHelper\n    TestPanicHelper\n" },
-        struct { desc: string, flags: [string], want: string } { desc: "parallel subtest panics with middle cleanup panic", flags: ["-test_panic_test=TestPanicHelper/1", "-test_panic_cleanup", "-test_panic_cleanup_panic=middle", "-test_panic_parallel"], want: "\nran inner cleanup 1\nran middle cleanup 1\nran outer cleanup\n--- FAIL: TestPanicHelper (N.NNs)\n    panic_test.go:NNN: TestPanicHelper\n    TestPanicHelper\n    --- FAIL: TestPanicHelper/1 (N.NNs)\n        panic_test.go:NNN: TestPanicHelper/1\n        TestPanicHelper/1\n" },
-        struct { desc: string, flags: [string], want: string } { desc: "parallel subtest panics with inner cleanup panic", flags: ["-test_panic_test=TestPanicHelper/1", "-test_panic_cleanup", "-test_panic_cleanup_panic=inner", "-test_panic_parallel"], want: "\nran inner cleanup 1\nran middle cleanup 1\nran outer cleanup\n--- FAIL: TestPanicHelper (N.NNs)\n    panic_test.go:NNN: TestPanicHelper\n    TestPanicHelper\n    --- FAIL: TestPanicHelper/1 (N.NNs)\n        panic_test.go:NNN: TestPanicHelper/1\n        TestPanicHelper/1\n" }
+        struct { desc: string, flags: [string], want: string } { desc: "root test panics", flags: ["-test_panic_test=test_panic_helper"], want: "\n--- FAIL: test_panic_helper (N.NNs)\n    panic_test.x:NNN: test_panic_helper\n    test_panic_helper\n" },
+        struct { desc: string, flags: [string], want: string } { desc: "subtest panics", flags: ["-test_panic_test=test_panic_helper/1"], want: "\n--- FAIL: test_panic_helper (N.NNs)\n    panic_test.x:NNN: test_panic_helper\n    test_panic_helper\n    --- FAIL: test_panic_helper/1 (N.NNs)\n        panic_test.x:NNN: test_panic_helper/1\n        test_panic_helper/1\n" },
+        struct { desc: string, flags: [string], want: string } { desc: "subtest panics with cleanup", flags: ["-test_panic_test=test_panic_helper/1", "-test_panic_cleanup"], want: "\nran inner cleanup 1\nran middle cleanup 1\nran outer cleanup\n--- FAIL: test_panic_helper (N.NNs)\n    panic_test.x:NNN: test_panic_helper\n    test_panic_helper\n    --- FAIL: test_panic_helper/1 (N.NNs)\n        panic_test.x:NNN: test_panic_helper/1\n        test_panic_helper/1\n" },
+        struct { desc: string, flags: [string], want: string } { desc: "subtest panics with outer cleanup panic", flags: ["-test_panic_test=test_panic_helper/1", "-test_panic_cleanup", "-test_panic_cleanup_panic=outer"], want: "\nran inner cleanup 1\nran middle cleanup 1\nran outer cleanup\n--- FAIL: test_panic_helper (N.NNs)\n    panic_test.x:NNN: test_panic_helper\n    test_panic_helper\n" },
+        struct { desc: string, flags: [string], want: string } { desc: "subtest panics with middle cleanup panic", flags: ["-test_panic_test=test_panic_helper/1", "-test_panic_cleanup", "-test_panic_cleanup_panic=middle"], want: "\nran inner cleanup 1\nran middle cleanup 1\nran outer cleanup\n--- FAIL: test_panic_helper (N.NNs)\n    panic_test.x:NNN: test_panic_helper\n    test_panic_helper\n    --- FAIL: test_panic_helper/1 (N.NNs)\n        panic_test.x:NNN: test_panic_helper/1\n        test_panic_helper/1\n" },
+        struct { desc: string, flags: [string], want: string } { desc: "subtest panics with inner cleanup panic", flags: ["-test_panic_test=test_panic_helper/1", "-test_panic_cleanup", "-test_panic_cleanup_panic=inner"], want: "\nran inner cleanup 1\nran middle cleanup 1\nran outer cleanup\n--- FAIL: test_panic_helper (N.NNs)\n    panic_test.x:NNN: test_panic_helper\n    test_panic_helper\n    --- FAIL: test_panic_helper/1 (N.NNs)\n        panic_test.x:NNN: test_panic_helper/1\n        test_panic_helper/1\n" },
+        struct { desc: string, flags: [string], want: string } { desc: "parallel subtest panics with cleanup", flags: ["-test_panic_test=test_panic_helper/1", "-test_panic_cleanup", "-test_panic_parallel"], want: "\nran inner cleanup 1\nran middle cleanup 1\nran outer cleanup\n--- FAIL: test_panic_helper (N.NNs)\n    panic_test.x:NNN: test_panic_helper\n    test_panic_helper\n    --- FAIL: test_panic_helper/1 (N.NNs)\n        panic_test.x:NNN: test_panic_helper/1\n        test_panic_helper/1\n" },
+        struct { desc: string, flags: [string], want: string } { desc: "parallel subtest panics with outer cleanup panic", flags: ["-test_panic_test=test_panic_helper/1", "-test_panic_cleanup", "-test_panic_cleanup_panic=outer", "-test_panic_parallel"], want: "\nran inner cleanup 1\nran middle cleanup 1\nran outer cleanup\n--- FAIL: test_panic_helper (N.NNs)\n    panic_test.x:NNN: test_panic_helper\n    test_panic_helper\n" },
+        struct { desc: string, flags: [string], want: string } { desc: "parallel subtest panics with middle cleanup panic", flags: ["-test_panic_test=test_panic_helper/1", "-test_panic_cleanup", "-test_panic_cleanup_panic=middle", "-test_panic_parallel"], want: "\nran inner cleanup 1\nran middle cleanup 1\nran outer cleanup\n--- FAIL: test_panic_helper (N.NNs)\n    panic_test.x:NNN: test_panic_helper\n    test_panic_helper\n    --- FAIL: test_panic_helper/1 (N.NNs)\n        panic_test.x:NNN: test_panic_helper/1\n        test_panic_helper/1\n" },
+        struct { desc: string, flags: [string], want: string } { desc: "parallel subtest panics with inner cleanup panic", flags: ["-test_panic_test=test_panic_helper/1", "-test_panic_cleanup", "-test_panic_cleanup_panic=inner", "-test_panic_parallel"], want: "\nran inner cleanup 1\nran middle cleanup 1\nran outer cleanup\n--- FAIL: test_panic_helper (N.NNs)\n    panic_test.x:NNN: test_panic_helper\n    test_panic_helper\n    --- FAIL: test_panic_helper/1 (N.NNs)\n        panic_test.x:NNN: test_panic_helper/1\n        test_panic_helper/1\n" }
     ]
     for tc in test_cases {
         t.run(tc.desc, function(mutable t: &testing::T) {
-            let mutable cmd = exec::command(testenv::executable(t), "-test.run=^TestPanicHelper$")
+            let mutable cmd = exec::command(testenv::executable(t), "-test.run=^test_panic_helper$")
             cmd.args = cmd.args.extend(tc.flags)
             cmd.env = os::environ().appending("GO_WANT_HELPER_PROCESS=1")
             let (b, _) = cmd.combined_output()
@@ -86,8 +86,9 @@ export function test_panic_helper(mutable t: &testing::T) {
         }
     })
     {
-        let mutable i = 0
-        while i < 3 {
+        let mutable i_iter_0 = 0
+        while i_iter_0 < 3 {
+            let mutable i = i_iter_0
             t.run(fmt::sprintf("%v", i), function(mutable t: &testing::T) {
                 let chosen = t.name() == *test_panic_test
                 if chosen and *test_panic_cleanup {
@@ -115,14 +116,14 @@ export function test_panic_helper(mutable t: &testing::T) {
                     panic("panic")
                 }
             })
-            i += 1
+            i_iter_0 += 1
         }
     }
 }
 
 export function test_more_panic(mutable t: &testing::T) {
     testenv::must_have_exec(t)
-    let test_cases: [struct { desc: string, flags: [string], want: string }] = [struct { desc: string, flags: [string], want: string } { desc: "Issue 48502: call runtime.Goexit in t.Cleanup after panic", flags: ["-test.run=^TestGoexitInCleanupAfterPanicHelper$"], want: "panic: die\n\tpanic: test executed panic(nil) or runtime.Goexit" }, struct { desc: string, flags: [string], want: string } { desc: "Issue 48515: call t.Run in t.Cleanup should trigger panic", flags: ["-test.run=^TestCallRunInCleanupHelper$"], want: "panic: testing: t.Run called during t.Cleanup" }]
+    let test_cases: [struct { desc: string, flags: [string], want: string }] = [struct { desc: string, flags: [string], want: string } { desc: "Issue 48502: call runtime.Goexit in t.Cleanup after panic", flags: ["-test.run=^test_goexit_in_cleanup_after_panic_helper$"], want: "panic: die\n\tpanic: test executed panic(nil) or runtime.Goexit" }, struct { desc: string, flags: [string], want: string } { desc: "Issue 48515: call t.Run in t.Cleanup should trigger panic", flags: ["-test.run=^test_call_run_in_cleanup_helper$"], want: "panic: testing: t.Run called during t.Cleanup" }]
     for tc in test_cases {
         let mutable cmd = exec::command(testenv::executable(t), tc.flags...)
         cmd.env = os::environ().appending("GO_WANT_HELPER_PROCESS=1")

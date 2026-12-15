@@ -43,12 +43,7 @@ function vet_cmd(t: &testing::T, arg: string, pkg: string) -> &exec::Cmd {
 
 export function test_vet(mutable t: &testing::T) {
     t.parallel()
-    for pkg in [
-        "appends", "asm", "assign", "atomic", "bool", "buildtag", "cgo", "composite", "copylock",
-        "deadcode", "directive", "hostport", "httpresponse", "lostcancel", "method", "nilfunc",
-        "print", "shift", "slog", "structtag", "testingpkg", "unmarshal", "unsafeptr", "unused",
-        "waitgroup"
-    ] {
+    for pkg in (([string]) { "appends", "asm", "assign", "atomic", "bool", "buildtag", "cgo", "composite", "copylock", "deadcode", "directive", "hostport", "httpresponse", "lostcancel", "method", "nilfunc", "print", "shift", "slog", "structtag", "testingpkg", "unmarshal", "unsafeptr", "unused", "waitgroup" }) {
         t.run(pkg, function(mutable t: &testing::T) {
             t.parallel()
             if pkg == "cgo" and not cgo_enabled(t) {
@@ -63,8 +58,8 @@ export function test_vet(mutable t: &testing::T) {
             if err != nil {
                 t.fatal(err)
             }
-            let mutable asms: [string] = nil
-            (asms, err) = filepath::glob(filepath::join(dir, "*.s"))
+            let (asms, _re_0_1) = filepath::glob(filepath::join(dir, "*.s"))
+            err = _re_0_1
             if err != nil {
                 t.fatal(err)
             }
@@ -138,7 +133,7 @@ function errchk(mutable c: &exec::Cmd, files: [string], mutable t: &testing::T) 
 // test_tags verifies that the -tags argument controls which files to check.
 export function test_tags(mutable t: &testing::T) {
     t.parallel()
-    for (tag, want_file) in { "testtag": 1, "x testtag y": 1, "othertag": 2 } {
+    for (tag, want_file) in (({string: integer}) { "testtag": 1, "x testtag y": 1, "othertag": 2 }) {
         t.run(tag, function(mutable t: &testing::T) {
             t.parallel()
             t.logf("-tags=%s", tag)

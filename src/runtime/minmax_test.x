@@ -12,12 +12,10 @@ import unsafe
 
 let zero = math::copysign(0, +1)
 
-//x:linkname neg_zero runtime.negZero
 let neg_zero = math::copysign(0, -1)
 
 let inf = math::inf(+1)
 
-//x:linkname neg_inf runtime.negInf
 let neg_inf = math::inf(-1)
 
 let nan = math::nan()
@@ -33,13 +31,12 @@ let tests: [struct { min: float, max: float }] = [
     struct { min: float, max: float } { min: neg_inf, max: 1 }
 ]
 
-let all = [1, 2, -1, -2, zero, neg_zero, inf, neg_inf, nan]
+let all = ([float]) { 1, 2, -1, -2, zero, neg_zero, inf, neg_inf, nan }
 
 function eq(x: float, y: float) -> boolean {
     return x == y and math::signbit(x) == math::signbit(y)
 }
 
-//x:linkname test_min_float runtime.TestMinFloat
 export function test_min_float(mutable t: &testing::T) {
     for tt in tests {
         {
@@ -71,7 +68,6 @@ export function test_min_float(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_max_float runtime.TestMaxFloat
 export function test_max_float(mutable t: &testing::T) {
     for tt in tests {
         {
@@ -140,22 +136,18 @@ function test_min_max<T: integer | uint8 | string>(mutable t: &testing::T, vals:
     }
 }
 
-//x:linkname test_min_max_int runtime.TestMinMaxInt
 export function test_min_max_int(t: &testing::T) {
     test_min_max<integer>(t, -7, 0, 9)
 }
 
-//x:linkname test_min_max_uint8 runtime.TestMinMaxUint8
 export function test_min_max_uint8(t: &testing::T) {
     test_min_max<uint8>(t, 0, 1, 2, 4, 7)
 }
 
-//x:linkname test_min_max_string runtime.TestMinMaxString
 export function test_min_max_string(t: &testing::T) {
     test_min_max<string>(t, "a", "b", "c")
 }
 
-//x:linkname test_min_max_string_ties runtime.TestMinMaxStringTies
 // test_min_max_string_ties ensures that min(a, b) returns a when a == b.
 export function test_min_max_string_ties(mutable t: &testing::T) {
     let s = "xxx"
@@ -182,7 +174,6 @@ export function test_min_max_string_ties(mutable t: &testing::T) {
     test(2, 1, 0)
 }
 
-//x:linkname benchmark_min_float runtime.BenchmarkMinFloat
 export function benchmark_min_float(b: &testing::B) {
     let mutable m: float = 0
     {
@@ -196,7 +187,6 @@ export function benchmark_min_float(b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_max_float runtime.BenchmarkMaxFloat
 export function benchmark_max_float(b: &testing::B) {
     let mutable m: float = 0
     {

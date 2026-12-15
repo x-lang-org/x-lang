@@ -220,8 +220,8 @@ function get_esc(mutable chunk: string) -> (character, string, Error) {
             return (r, nchunk, err)
         }
     }
-    let mutable n: integer = 0
-    (r, n) = utf8::decode_rune_in_string(chunk)
+    let (_re_0_0, n) = utf8::decode_rune_in_string(chunk)
+    r = _re_0_0
     if r == utf8::RUNE_ERROR and n == 1 {
         err = err_bad_pattern
     }

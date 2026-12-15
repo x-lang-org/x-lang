@@ -8,9 +8,7 @@ module simd_test
 
 import fmt
 import simd
-import unsafe as _
 
-//x:linkname example_int8s_add simd.ExampleInt8s_Add
 export function example_int8s_add() {
     let in1: [int8] = [
         1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -30,7 +28,6 @@ export function example_int8s_add() {
     fmt::println(out[..<16])
 }
 
-//x:linkname example_int8s_masked simd.ExampleInt8s_Masked
 export function example_int8s_masked() {
     let v1 = simd::load_int8s([
         1, -2, 3, -4, 5, -6, 7, -8, 9, -10, 11, -12, 13, -14, 15, -16, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -45,7 +42,6 @@ export function example_int8s_masked() {
     fmt::println(out[..<16])
 }
 
-//x:linkname example_load_int8s_part simd.ExampleLoadInt8sPart
 export function example_load_int8s_part() {
     let s: [int8] = [1, 2, 3, 4, 5]
     let (v, n) = simd::load_int8s_part(s)
@@ -55,7 +51,6 @@ export function example_load_int8s_part() {
     fmt::println(out)
 }
 
-//x:linkname example_float32s_mul_add simd.ExampleFloat32s_MulAdd
 export function example_float32s_mul_add() {
     let v1 = simd::load_float32s([1.5, 2.5, 3.5, 4.5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
     let v2 = simd::load_float32s([2.0, 2.0, 2.0, 2.0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
@@ -66,7 +61,6 @@ export function example_float32s_mul_add() {
     fmt::println(out[..<4])
 }
 
-//x:linkname example_int16s_shift_all_left simd.ExampleInt16s_ShiftAllLeft
 export function example_int16s_shift_all_left() {
     let in: [int16] = [
         1, 2, 4, 8, 16, 32, 64, 128, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -79,7 +73,6 @@ export function example_int16s_shift_all_left() {
     fmt::println(out[..<8])
 }
 
-//x:linkname example_int16s_rotate_all_left simd.ExampleInt16s_RotateAllLeft
 export function example_int16s_rotate_all_left() {
     let in: [int16] = [
         0x00f0, 0x1234, 0, 0, 0, 0, 0, 0x7000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,

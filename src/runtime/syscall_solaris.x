@@ -50,7 +50,7 @@ function syscall_sysvicall6(fn: uintptr, nargs: uintptr, mutable a1: uintptr, a2
     let mutable call = Libcall { fn: fn, n: nargs, args: (&a1) as unsafe::Pointer as uintptr }
     entersyscallblock()
     asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
-    exitsyscall()
+    exitsyscall_inner()
     return (call.r1, call.r2, call.err)
 }
 
@@ -137,7 +137,7 @@ function syscall_gethostname() -> (string, uintptr) {
     let mutable call = Libcall { fn: (&libc_gethostname) as unsafe::Pointer as uintptr, n: 2, args: (&args[0]) as unsafe::Pointer as uintptr }
     entersyscallblock()
     asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
-    exitsyscall()
+    exitsyscall_inner()
     if call.r1 != 0 {
         return ("", call.err)
     }
@@ -233,7 +233,7 @@ function syscall_syscall(mutable trap: uintptr, a1: uintptr, a2: uintptr, a3: ui
     let mutable call = Libcall { fn: (&libc_syscall) as unsafe::Pointer as uintptr, n: 4, args: (&trap) as unsafe::Pointer as uintptr }
     entersyscallblock()
     asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
-    exitsyscall()
+    exitsyscall_inner()
     return (call.r1, call.r2, call.err)
 }
 
@@ -243,7 +243,7 @@ function syscall_wait4(mutable pid: uintptr, wstatus: &uint32, options: uintptr,
     let mutable call = Libcall { fn: (&libc_wait4) as unsafe::Pointer as uintptr, n: 4, args: (&pid) as unsafe::Pointer as uintptr }
     entersyscallblock()
     asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
-    exitsyscall()
+    exitsyscall_inner()
     keep_alive(wstatus)
     keep_alive(rusage)
     return (call.r1 as integer, call.err)

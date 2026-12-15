@@ -19,7 +19,7 @@ export struct Node {
     mark: integer,
 }
 
-let tree = &Node { name: "testdata", entries: [&Node { name: "a", entries: nil, mark: 0 }, &Node { name: "b", entries: [], mark: 0 }, &Node { name: "c", entries: nil, mark: 0 }, &Node { name: "d", entries: [&Node { name: "x", entries: nil, mark: 0 }, &Node { name: "y", entries: [], mark: 0 }, &Node { name: "z", entries: [&Node { name: "u", entries: nil, mark: 0 }, &Node { name: "v", entries: nil, mark: 0 }], mark: 0 }], mark: 0 }], mark: 0 }
+let tree = &Node { name: "testdata", entries: [&Node { name: "a", entries: nil, mark: 0 }, &Node { name: "b", entries: ([&Node])::with_length(0), mark: 0 }, &Node { name: "c", entries: nil, mark: 0 }, &Node { name: "d", entries: [&Node { name: "x", entries: nil, mark: 0 }, &Node { name: "y", entries: ([&Node])::with_length(0), mark: 0 }, &Node { name: "z", entries: [&Node { name: "u", entries: nil, mark: 0 }, &Node { name: "v", entries: nil, mark: 0 }], mark: 0 }], mark: 0 }], mark: 0 }
 
 function walk_tree(n: &Node, path: string, f: (string, &Node) -> unit) {
     f(path, n)
@@ -84,13 +84,13 @@ export function test_walk_dir(mutable t: &testing::T) {
 }
 
 export function test_walk_dir_symlink(mutable t: &testing::T) {
-    let fsys = {
+    let fsys: fstest::MapFS = {
         "link": &fstest::MapFile { data: "dir" as [byte], mode: MODE_SYMLINK },
         "dir/a": &fstest::MapFile {},
         "dir/b/c": &fstest::MapFile {},
         "dir/d": &fstest::MapFile { data: "b" as [byte], mode: MODE_SYMLINK },
     }
-    let want_types = { "link": MODE_DIR, "link/a": 0, "link/b": MODE_DIR, "link/b/c": 0, "link/d": MODE_SYMLINK }
+    let want_types: {string: FileMode} = { "link": MODE_DIR, "link/a": 0, "link/b": MODE_DIR, "link/b/c": 0, "link/d": MODE_SYMLINK }
     let mutable marks = ({string: integer})::new()
     let walk_fn = function(path: string, entry: DirEntry, err: Error) -> Error {
         marks[path] += 1
@@ -128,7 +128,7 @@ export function test_walk_dir_symlink(mutable t: &testing::T) {
 
 export function test_issue51617(mutable t: &testing::T) {
     let dir = t.temp_dir()
-    for sub in ["a", filepath::join("a", "bad"), filepath::join("a", "next")] {
+    for sub in (([string]) { "a", filepath::join("a", "bad"), filepath::join("a", "next") }) {
         {
             let err = os::mkdir(filepath::join(dir, sub), 0o755)
             if err != nil {

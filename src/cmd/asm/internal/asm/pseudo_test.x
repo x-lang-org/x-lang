@@ -10,7 +10,7 @@ import testing
 import cmd.asm.internal.lex
 
 function tokenize(s: string) -> [[lex::Token]] {
-    let mutable res: [[lex::Token]] = []
+    let mutable res = ([[lex::Token]])::with_length(0)
     if s.length() == 0 {
         return res
     }

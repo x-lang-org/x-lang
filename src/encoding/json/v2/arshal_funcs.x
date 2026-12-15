@@ -378,7 +378,7 @@ function (va: AddressableValue).cast_to(to: reflect::Type) -> reflect::Value {
 // castable_to_from_any reports whether "to" can be casted to from any
 // of the dynamic types used to represent arbitrary JSON.
 function castable_to_from_any(to: reflect::Type) -> boolean {
-    for from in [any_type, bool_type, string_type, float64_type, map_string_any_type, slice_any_type] {
+    for from in (([reflect::Type]) { any_type, bool_type, string_type, float64_type, map_string_any_type, slice_any_type }) {
         if castable_to(from, to) {
             return true
         }

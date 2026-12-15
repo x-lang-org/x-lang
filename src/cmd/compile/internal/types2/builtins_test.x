@@ -123,7 +123,7 @@ let builtin_calls: [struct { name: string, src: string, sig: string }] = [
 
 export function test_builtin_signatures(mutable t: &testing::T) {
     def_predeclared_test_funcs()
-    let mutable seen = { "trace": true }
+    let mutable seen: {string: boolean} = { "trace": true }
     for call in builtin_calls {
         test_builtin_signature(t, call.name, call.src, call.sig)
         seen[call.name] = true

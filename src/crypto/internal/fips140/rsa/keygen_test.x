@@ -67,8 +67,8 @@ export function test_miller_rabin(mutable t: &testing::T) {
                         t.logf("B = %s", b)
                         t.fatalf("failed to set up Miller-Rabin test: %v", err)
                     }
-                    let mutable result: boolean = false
-                    (result, err) = miller_rabin_iteration(mr, decode_hex(t, b))
+                    let (result, _re_0_1) = miller_rabin_iteration(mr, decode_hex(t, b))
+                    err = _re_0_1
                     if err != nil {
                         t.logf("W = %s", w_1)
                         t.logf("B = %s", b)
@@ -147,8 +147,8 @@ export function test_totient(mutable t: &testing::T) {
                     if a.bits()[0] % 4 != 2 or b.bits()[0] % 4 != 2 {
                         t.skip("skipping test with invalid input for totient")
                     }
-                    let mutable lcm: &bigmod::Modulus = nil
-                    (lcm, err) = totient(p, q)
+                    let (mutable lcm, _re_1_1) = totient(p, q)
+                    err = _re_1_1
                     if (&big::Int {}).set_bytes(decode_hex(t, gcd_1)).bit_len() > 32 {
                         if err != err_divisor_too_large {
                             t.fatalf("expected divisor too large error, got %v", err)

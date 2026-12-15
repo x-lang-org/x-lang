@@ -27,6 +27,10 @@ export function (self_recv: HtmlPrinter).markdown(d: &Doc) -> [byte] {
     return self_recv.printer.markdown(d)
 }
 
+export function (self_recv: HtmlPrinter).text(d: &Doc) -> [byte] {
+    return self_recv.printer.text(d)
+}
+
 function (self_recv: HtmlPrinter).doc_link_url_inner(link: &DocLink) -> string {
     return self_recv.printer.doc_link_url_inner(link)
 }
@@ -62,7 +66,7 @@ function (mutable p: &HtmlPrinter).block(mutable out: &bytes::Buffer, x: Block) 
                 if not p.tight {
                     out.write_string("<p>")
                 }
-                p.text(out, x.text)
+                p.text_inner(out, x.text)
                 out.write_string("\n")
             }
             &Heading as x => {
@@ -78,7 +82,7 @@ function (mutable p: &HtmlPrinter).block(mutable out: &bytes::Buffer, x: Block) 
                     }
                 }
                 out.write_string(">")
-                p.text(out, x.text)
+                p.text_inner(out, x.text)
                 out.write_string("</h")
                 out.write_string(h)
                 out.write_string(">\n")
@@ -142,8 +146,8 @@ function inc(s: string) -> string {
     return "1" + (b as string)
 }
 
-// HtmlPrinter.text prints the text sequence x to out.
-function (mutable p: &HtmlPrinter).text(mutable out: &bytes::Buffer, x: [Text]) {
+// HtmlPrinter.text_inner prints the text sequence x to out.
+function (mutable p: &HtmlPrinter).text_inner(mutable out: &bytes::Buffer, x: [Text]) {
     for t in x {
         when t is {
             Plain as t => {
@@ -158,7 +162,7 @@ function (mutable p: &HtmlPrinter).text(mutable out: &bytes::Buffer, x: [Text]) 
                 out.write_string("<a href=\"")
                 p.escape(out, t.url)
                 out.write_string("\">")
-                p.text(out, t.text)
+                p.text_inner(out, t.text)
                 out.write_string("</a>")
             }
             &DocLink as t => {
@@ -168,7 +172,7 @@ function (mutable p: &HtmlPrinter).text(mutable out: &bytes::Buffer, x: [Text]) 
                     p.escape(out, url)
                     out.write_string("\">")
                 }
-                p.text(out, t.text)
+                p.text_inner(out, t.text)
                 if url != "" {
                     out.write_string("</a>")
                 }

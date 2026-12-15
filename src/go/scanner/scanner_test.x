@@ -274,18 +274,7 @@ export function test_scan(mutable t: &testing::T) {
 }
 
 export function test_strip_cr(mutable t: &testing::T) {
-    for test in [
-        struct { have: string, want: string } { have: "//\n", want: "//\n" },
-        struct { have: string, want: string } { have: "//\r\n", want: "//\n" },
-        struct { have: string, want: string } { have: "//\r\r\r\n", want: "//\n" },
-        struct { have: string, want: string } { have: "//\r*\r/\r\n", want: "//*/\n" },
-        struct { have: string, want: string } { have: "/**/", want: "/**/" },
-        struct { have: string, want: string } { have: "/*\r/*/", want: "/*/*/" },
-        struct { have: string, want: string } { have: "/*\r*/", want: "/**/" },
-        struct { have: string, want: string } { have: "/**\r/*/", want: "/**\r/*/" },
-        struct { have: string, want: string } { have: "/*\r/\r*\r/*/", want: "/*/*\r/*/" },
-        struct { have: string, want: string } { have: "/*\r\r\r\r*/", want: "/**/" }
-    ] {
+    for test in (([struct { have: string, want: string }]) { struct { have: string, want: string } { have: "//\n", want: "//\n" }, struct { have: string, want: string } { have: "//\r\n", want: "//\n" }, struct { have: string, want: string } { have: "//\r\r\r\n", want: "//\n" }, struct { have: string, want: string } { have: "//\r*\r/\r\n", want: "//*/\n" }, struct { have: string, want: string } { have: "/**/", want: "/**/" }, struct { have: string, want: string } { have: "/*\r/*/", want: "/*/*/" }, struct { have: string, want: string } { have: "/*\r*/", want: "/**/" }, struct { have: string, want: string } { have: "/**\r/*/", want: "/**\r/*/" }, struct { have: string, want: string } { have: "/*\r/\r*\r/*/", want: "/*/*\r/*/" }, struct { have: string, want: string } { have: "/*\r\r\r\r*/", want: "/**/" } }) {
         let got = strip_cr(test.have as [byte], test.have.length() >= 2 and test.have[1] == '*') as string
         if got != test.want {
             t.errorf("stripCR(%q) = %q; want %q", test.have, got, test.want)
@@ -928,7 +917,7 @@ export function test_scan_errors(t: &testing::T) {
 }
 
 export function test_utf16(mutable t: &testing::T) {
-    for src in ["\xfe\xff\x00p\x00a\x00c\x00k\x00a\x00g\x00e\x00 \x00p", "\xff\xfep\x00a\x00c\x00k\x00a\x00g\x00e\x00 \x00p\x00"] {
+    for src in (([string]) { "\xfe\xff\x00p\x00a\x00c\x00k\x00a\x00g\x00e\x00 \x00p", "\xff\xfep\x00a\x00c\x00k\x00a\x00g\x00e\x00 \x00p\x00" }) {
         let mutable got: [string] = nil
         let eh = function(posn: token::Position, msg: string) {
             got = got.appending(fmt::sprintf("#%d: %s", posn.offset, msg))
@@ -1001,7 +990,7 @@ export function benchmark_scan(mutable b: &testing::B) {
 }
 
 export function benchmark_scan_files(mutable b: &testing::B) {
-    for p in ["go/types/expr.go", "go/parser/parser.go", "net/http/server.go", "go/scanner/errors.go"] {
+    for p in (([string]) { "go/types/expr.go", "go/parser/parser.go", "net/http/server.go", "go/scanner/errors.go" }) {
         b.run(p, function(mutable b: &testing::B) {
             b.stop_timer()
             let filename = filepath::join("..", "..", filepath::from_slash(p))
@@ -1032,7 +1021,7 @@ export function benchmark_scan_files(mutable b: &testing::B) {
 }
 
 export function test_numbers(mutable t: &testing::T) {
-    for test in [struct { tok: token::Token, src: string, tokens: string, err: string } {
+    for test in (([struct { tok: token::Token, src: string, tokens: string, err: string }]) { struct { tok: token::Token, src: string, tokens: string, err: string } {
         tok: token::INT,
         src: "0b0",
         tokens: "0b0",
@@ -1587,7 +1576,7 @@ export function test_numbers(mutable t: &testing::T) {
         src: "0x1.0_p0",
         tokens: "0x1.0_p0",
         err: "'_' must separate successive digits",
-    }] {
+    } }) {
         let mutable s = Scanner {}
         let mutable err: string = ""
         s.init(fset.add_file("", fset.base(), test.src.length()), test.src as [byte], function(_: token::Position, msg: string) {

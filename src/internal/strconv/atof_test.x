@@ -382,9 +382,9 @@ export function test_parse_float_prefix(mutable t: &testing::T) {
         if test.err != nil {
             continue
         }
-        for suffix in [" ", "q", "+", "-", "<", "=", ">", "(", ")", "i", "init"] {
+        for suffix in (([string]) { " ", "q", "+", "-", "<", "=", ">", "(", ")", "i", "init" }) {
             let in = test.in + suffix
-            let (_, n, err) = parse_float_prefix(in, 64)
+            let (_, n, err) = parse_float_prefix_local(in, 64)
             if err != nil {
                 t.errorf("ParseFloatPrefix(%q, 64): err = %v; want no error", in, err)
             }
@@ -510,7 +510,7 @@ export function test_round_trip32(mutable t: &testing::T) {
                 err != nil => {
                     t.errorf("ParseFloat(%q, 32) gave error %s", s, err)
                 }
-                parsed32 as float != parsed => {
+                (parsed32 as float) != parsed => {
                     t.errorf("ParseFloat(%q, 32) = %v, not a float32 (nearest is %v)", s, parsed, parsed32)
                 }
                 parsed32 != f => {
@@ -529,7 +529,7 @@ export function test_round_trip32(mutable t: &testing::T) {
 export function test_parse_float_incorrect_bit_size(mutable t: &testing::T) {
     const S = "1.5e308"
     const WANT = 1.5e308
-    for bit_size in [0, 10, 100, 128] {
+    for bit_size in (([integer]) { 0, 10, 100, 128 }) {
         let (f, err) = parse_float(S, bit_size)
         if err != nil {
             t.fatalf("ParseFloat(%q, %d) gave error %s", S, bit_size, err)

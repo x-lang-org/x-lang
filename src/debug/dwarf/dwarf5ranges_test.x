@@ -24,8 +24,8 @@ export function test_dwarf5_ranges(mutable t: &testing::T) {
         }
     }
     let u = &UnitType { asize: 8, vers: 5, is64: true }
-    let mutable ret: [[uint64; 2]] = nil
-    (ret, err) = d.dwarf5_ranges(u, nil, 0x5fbd, 0xc, [])
+    let (ret, _re_0_1) = d.dwarf5_ranges(u, nil, 0x5fbd, 0xc, ([[uint64; 2]])::with_length(0))
+    err = _re_0_1
     if err != nil {
         t.fatalf("could not read rnglist: %v", err)
     }

@@ -25,7 +25,7 @@ import testing
 export function test_hosting_ourselves(mutable t: &testing::T) {
     testenv::must_have_exec(t)
     let h = &Handler { path: os::args[0], root: "/test.go" }
-    let expected_map = {
+    let expected_map: {string: string} = {
         "test": "Hello CGI-in-CGI",
         "param-a": "b",
         "param-foo": "bar",
@@ -132,7 +132,7 @@ export function test_kill_child_after_copy_error(mutable t: &testing::T) {
 export function test_child_only_headers(mutable t: &testing::T) {
     testenv::must_have_exec(t)
     let h = &Handler { path: os::args[0], root: "/test.go" }
-    let expected_map = { "_body": "" }
+    let expected_map: {string: string} = { "_body": "" }
     let mutable replay = run_cgi_test(t, h, "GET /test.go?no-body=1 HTTP/1.0\nHost: example.com\n\n", expected_map)
     {
         let expected = "X-Test-Value"
@@ -148,7 +148,7 @@ export function test_child_only_headers(mutable t: &testing::T) {
 export function test_nil_request_body(t: &testing::T) {
     testenv::must_have_exec(t)
     let h = &Handler { path: os::args[0], root: "/test.go" }
-    let expected_map = { "nil-request-body": "false" }
+    let expected_map: {string: string} = { "nil-request-body": "false" }
     _ = run_cgi_test(t, h, "POST /test.go?nil-request-body=1 HTTP/1.0\nHost: example.com\n\n", expected_map)
     _ = run_cgi_test(t, h, "POST /test.go?nil-request-body=1 HTTP/1.0\nHost: example.com\nContent-Length: 0\n\n", expected_map)
 }
@@ -159,7 +159,7 @@ export function test_child_content_type(mutable t: &testing::T) {
     let tests: [struct { name: string, body: string, want_ct: string }] = [struct { name: string, body: string, want_ct: string } { name: "no body", want_ct: "text/plain; charset=utf-8" }, struct { name: string, body: string, want_ct: string } { name: "html", body: "<html><head><title>test page</title></head><body>This is a body</body></html>", want_ct: "text/html; charset=utf-8" }, struct { name: string, body: string, want_ct: string } { name: "text", body: strings::repeat("gopher", 86), want_ct: "text/plain; charset=utf-8" }, struct { name: string, body: string, want_ct: string } { name: "jpg", body: "\xFF\xD8\xFF" + strings::repeat("B", 1024), want_ct: "image/jpeg" }]
     for tt in tests {
         t.run(tt.name, function(mutable t: &testing::T) {
-            let expected_map = { "_body": tt.body }
+            let expected_map: {string: string} = { "_body": tt.body }
             let req = fmt::sprintf("GET /test.go?exact-body=%s HTTP/1.0\nHost: example.com\n\n", url::query_escape(tt.body))
             let mutable replay = run_cgi_test(t, h, req, expected_map)
             {
@@ -187,7 +187,7 @@ export function test500_with_empty_headers(t: &testing::T) {
 
 function want500_test(mutable t: &testing::T, path: string) {
     let h = &Handler { path: os::args[0], root: "/test.go" }
-    let expected_map = { "_body": "" }
+    let expected_map: {string: string} = { "_body": "" }
     let replay = run_cgi_test(t, h, "GET " + path + " HTTP/1.0\nHost: example.com\n\n", expected_map)
     if replay.code != 500 {
         t.errorf("Got code %d; want 500", replay.code)

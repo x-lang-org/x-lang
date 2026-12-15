@@ -7,12 +7,12 @@ module cpu
 
 import unsafe as _
 
-//x:linkname get_auxv_fn golang.org/x/sys/cpu.getAuxvFn
+//x:linkname get_auxv_fn vendor/golang.org/x/sys/cpu.getAuxvFn
 // get_auxv_fn is non-nil on Go 1.21+ (via runtime_auxv_go121.go init)
 // on platforms that use auxv.
 let mutable get_auxv_fn: () -> [uintptr]
 
-//x:linkname get_auxv golang.org/x/sys/cpu.getAuxv
+//x:linkname get_auxv vendor/golang.org/x/sys/cpu.getAuxv
 function get_auxv() -> [uintptr] {
     if get_auxv_fn == nil {
         return nil

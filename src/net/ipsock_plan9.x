@@ -32,7 +32,7 @@ function probe(filename: string, query: string) -> boolean {
             return false
         }
     }
-    defer file.close()
+    defer file.close_inner()
     let mutable r = false
     {
         let (mutable line, mutable ok) = file.read_line()
@@ -82,20 +82,19 @@ function read_plan9_addr(net: string, filename: string) -> (Addr, Error) {
     let mutable addr: Addr = nil
     let mutable err: Error = nil
     let buf: [byte; 128] = ([byte; 128])::zero()
-    let mutable f: &os::File = nil
-    (f, err) = os::open(filename)
+    let (mutable f, _re_0_1) = os::open(filename)
+    err = _re_0_1
     if err != nil {
         return (addr, err)
     }
     defer f.close()
-    let mutable n: integer = 0
-    (n, err) = f.read(buf[..])
+    let (n, _re_1_1) = f.read(buf[..])
+    err = _re_1_1
     if err != nil {
         return (addr, err)
     }
-    let mutable ip: IP = nil
-    let mutable port: integer = 0
-    (ip, port, err) = parse_plan9_addr(buf[..<n] as string)
+    let (mutable ip, port, _re_2_2) = parse_plan9_addr(buf[..<n] as string)
+    err = _re_2_2
     if err != nil {
         return (addr, err)
     }
@@ -148,20 +147,21 @@ function start_plan9(ctx: context::Context, net: string, addr: Addr) -> (&os::Fi
         err = "port should be < 65536" as InvalidAddrError
         return (ctl, dest, proto, name, err)
     }
-    let mutable clone: string = ""
-    (clone, dest, err) = query_cs1(ctx, proto, ip, port)
+    let (clone, _re_3_1, _re_4_2) = query_cs1(ctx, proto, ip, port)
+    dest = _re_3_1
+    err = _re_4_2
     if err != nil {
         err = handle_plan9_dns_error(err, net + ":" + ip.string() + ":" + strconv::itoa(port))
         return (ctl, dest, proto, name, err)
     }
-    let mutable f: &os::File = nil
-    (f, err) = os::open_file(clone, os::O_RDWR, 0)
+    let (mutable f, _re_5_1) = os::open_file(clone, os::O_RDWR, 0)
+    err = _re_5_1
     if err != nil {
         return (ctl, dest, proto, name, err)
     }
     let buf: [byte; 16] = ([byte; 16])::zero()
-    let mutable n: integer = 0
-    (n, err) = f.read(buf[..])
+    let (n, _re_6_1) = f.read(buf[..])
+    err = _re_6_1
     if err != nil {
         f.close()
         return (ctl, dest, proto, name, err)
@@ -209,8 +209,7 @@ function fix_err(err: Error) {
     }
 }
 
-function dial_plan9(ctx: context::Context, net: string, laddr: Addr, raddr: Addr) -> (&NetFD, Error) {
-    let err: Error = nil
+function dial_plan9(ctx: context::Context, net: string, laddr: Addr, raddr: Addr) -> (mutable fd: &NetFD, mutable err: Error) {
     defer function() {
         fix_err(err)
     }()
@@ -246,11 +245,8 @@ function dial_plan9_blocking(ctx: context::Context, net: string, mutable laddr: 
     if is_wildcard(raddr) {
         raddr = to_local(raddr, net)
     }
-    let mutable f: &os::File = nil
-    let mutable dest: string = ""
-    let mutable proto: string = ""
-    let mutable name: string = ""
-    (f, dest, proto, name, err) = start_plan9(ctx, net, raddr)
+    let (mutable f, dest, proto, name, _re_7_4) = start_plan9(ctx, net, raddr)
+    err = _re_7_4
     if err != nil {
         return (nil, err)
     }
@@ -266,8 +262,8 @@ function dial_plan9_blocking(ctx: context::Context, net: string, mutable laddr: 
         f.close()
         return (nil, err)
     }
-    let mutable data: &os::File = nil
-    (data, err) = os::open_file(netdir + "/" + proto + "/" + name + "/data", os::O_RDWR, 0)
+    let (mutable data, _re_8_1) = os::open_file(netdir + "/" + proto + "/" + name + "/data", os::O_RDWR, 0)
+    err = _re_8_1
     if err != nil {
         f.close()
         return (nil, err)
@@ -281,16 +277,12 @@ function dial_plan9_blocking(ctx: context::Context, net: string, mutable laddr: 
     return (new_fd(proto, name, nil, f, data, laddr, raddr), nil)
 }
 
-function listen_plan9(ctx: context::Context, net: string, mutable laddr: Addr) -> (&NetFD, Error) {
-    let mutable err: Error = nil
+function listen_plan9(ctx: context::Context, net: string, mutable laddr: Addr) -> (mutable fd: &NetFD, mutable err: Error) {
     defer function() {
         fix_err(err)
     }()
-    let mutable f: &os::File = nil
-    let mutable dest: string = ""
-    let mutable proto: string = ""
-    let mutable name: string = ""
-    (f, dest, proto, name, err) = start_plan9(ctx, net, laddr)
+    let (mutable f, dest, proto, name, _re_9_4) = start_plan9(ctx, net, laddr)
+    err = _re_9_4
     if err != nil {
         return (nil, err)
     }
@@ -311,8 +303,7 @@ function (fd: &NetFD).net_fd() -> &NetFD {
     return new_fd(fd.net, fd.n, fd.listen, fd.ctl, fd.data, fd.laddr, fd.raddr)
 }
 
-function (mutable fd: &NetFD).accept_plan9() -> (&NetFD, Error) {
-    let mutable err: Error = nil
+function (mutable fd: &NetFD).accept_plan9() -> (mutable nfd: &NetFD, mutable err: Error) {
     defer function() {
         fix_err(err)
     }()
@@ -323,34 +314,34 @@ function (mutable fd: &NetFD).accept_plan9() -> (&NetFD, Error) {
         }
     }
     defer fd.pfd.read_unlock()
-    let mutable listen: &os::File = nil
-    (listen, err) = os::open(fd.dir + "/listen")
+    let (mutable listen, _re_10_1) = os::open(fd.dir + "/listen")
+    err = _re_10_1
     if err != nil {
         return (nil, err)
     }
     let buf: [byte; 16] = ([byte; 16])::zero()
-    let mutable n: integer = 0
-    (n, err) = listen.read(buf[..])
+    let (n, _re_11_1) = listen.read(buf[..])
+    err = _re_11_1
     if err != nil {
         listen.close()
         return (nil, err)
     }
     let name = buf[..<n] as string
-    let mutable ctl: &os::File = nil
-    (ctl, err) = os::open_file(netdir + "/" + fd.net + "/" + name + "/ctl", os::O_RDWR, 0)
+    let (mutable ctl, _re_12_1) = os::open_file(netdir + "/" + fd.net + "/" + name + "/ctl", os::O_RDWR, 0)
+    err = _re_12_1
     if err != nil {
         listen.close()
         return (nil, err)
     }
-    let mutable data: &os::File = nil
-    (data, err) = os::open_file(netdir + "/" + fd.net + "/" + name + "/data", os::O_RDWR, 0)
+    let (mutable data, _re_13_1) = os::open_file(netdir + "/" + fd.net + "/" + name + "/data", os::O_RDWR, 0)
+    err = _re_13_1
     if err != nil {
         listen.close()
         ctl.close()
         return (nil, err)
     }
-    let mutable raddr: Addr = nil
-    (raddr, err) = read_plan9_addr(fd.net, netdir + "/" + fd.net + "/" + name + "/remote")
+    let (raddr, _re_14_1) = read_plan9_addr(fd.net, netdir + "/" + fd.net + "/" + name + "/remote")
+    err = _re_14_1
     if err != nil {
         listen.close()
         ctl.close()

@@ -22,13 +22,11 @@ import strconv
 import syscall
 import testing
 import time
-import unsafe as _
 
 const PTY_FD = 3
 
 const CONTROL_FD = 4
 
-//x:linkname test_terminal_signal os/signal.TestTerminalSignal
 // test_terminal_signal tests that read from a pseudo-terminal does not return an
 // error if the process is SIGSTOP'd and put in the background during the read.
 // This test simulates stopping a Go process running in a shell with ^Z and
@@ -80,15 +78,14 @@ export function test_terminal_signal(mutable t: &testing::T) {
         t.fatal(err)
     }
     defer pty.close()
-    let mutable proc_tty: &os::File = nil
-    (proc_tty, err) = os::open_file(proc_tty_name, os::O_RDWR, 0)
+    let (mutable proc_tty, _re_0_1) = os::open_file(proc_tty_name, os::O_RDWR, 0)
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
     defer proc_tty.close()
-    let mutable control_r: &os::File = nil
-    let mutable control_w: &os::File = nil
-    (control_r, control_w, err) = os::pipe()
+    let (mutable control_r, mutable control_w, _re_1_2) = os::pipe()
+    err = _re_1_2
     if err != nil {
         t.fatal(err)
     }
@@ -130,8 +127,8 @@ export function test_terminal_signal(mutable t: &testing::T) {
         }
     }
     let mutable b = ([byte])::with_length(8)
-    let mutable n: integer = 0
-    (n, err) = control_r.read(b)
+    let (n, _re_2_1) = control_r.read(b)
+    err = _re_2_1
     if err != nil {
         t.fatalf("error reading child pid: %v\n", err)
     }
@@ -139,8 +136,8 @@ export function test_terminal_signal(mutable t: &testing::T) {
         t.fatalf("unexpected short read n = %d\n", n)
     }
     let pid = binary::little_endian.uint64(b[..])
-    let mutable process: &os::Process = nil
-    (process, err) = os::find_process(pid as integer)
+    let (mutable process, _re_3_1) = os::find_process(pid as integer)
+    err = _re_3_1
     if err != nil {
         t.fatalf("unable to find child process: %v", err)
     }
@@ -185,7 +182,6 @@ export function test_terminal_signal(mutable t: &testing::T) {
     }
 }
 
-//x:linkname run_session_leader os/signal.runSessionLeader
 // GO_TEST_TERMINAL_SIGNALS=1 subprocess above.
 function run_session_leader(mutable t: &testing::T, pause: time::Duration) {
     signal::ignore(syscall::SIGTTOU)
@@ -275,7 +271,6 @@ function run_session_leader(mutable t: &testing::T, pause: time::Duration) {
     os::exit(0)
 }
 
-//x:linkname run_stopping_child os/signal.runStoppingChild
 // GO_TEST_TERMINAL_SIGNALS=2 subprocess above.
 function run_stopping_child() {
     let mutable pty = os::new_file(PTY_FD, "pty")

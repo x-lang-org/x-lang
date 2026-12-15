@@ -24,8 +24,9 @@ export function (mutable a: &Asm).func(decl: string) -> &Func {
     if not ok {
         a.fatalf("func decl does not begin with 'func '")
     }
-    let mutable name: string = ""
-    (name, d, ok) = strings::cut(d, "(")
+    let (name, _re_0_1, _re_1_2) = strings::cut(d, "(")
+    d = _re_0_1
+    ok = _re_1_2
     if not ok {
         a.fatalf("func decl does not have func arg list")
     }

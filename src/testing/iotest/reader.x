@@ -125,8 +125,8 @@ export function (mutable r: &SmallByteReader).read(p: [byte]) -> (integer, Error
     if n > p.length() {
         n = p.length()
     }
-    let mutable err: Error = nil
-    (n, err) = r.r.read(p[0..<n])
+    let (_re_0_0, mutable err) = r.r.read(p[0..<n])
+    n = _re_0_0
     if err != nil and err != io::eof {
         err = fmt::errorf("Read(%d bytes at offset %d): %v", n, r.off, err)
     }
@@ -154,8 +154,8 @@ export function test_reader(r: io::Reader, content: [byte]) -> Error {
     if not bytes::equal(data, content) {
         return fmt::errorf("ReadAll(small amounts) = %q\n\twant %q", data, content)
     }
-    let mutable n: integer = 0
-    (n, err) = r.read(([byte])::with_length(10))
+    let (n, _re_1_1) = r.read(([byte])::with_length(10))
+    err = _re_1_1
     if n != 0 or err != io::eof {
         return fmt::errorf("Read(10) at EOF = %v, %v, want 0, EOF", n, err)
     }

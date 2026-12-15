@@ -11,11 +11,10 @@ import runtime
 import strings
 import testing
 import time
-import unsafe as _
+import internal.poll as poll_pkg
 
-//x:linkname test_mutex_lock internal/poll.TestMutexLock
 export function test_mutex_lock(mutable t: &testing::T) {
-    let mu: XFDMutex = any::zero()
+    let mutable mu: XFDMutex = poll_pkg::XFDMutex {}
     if not mu.incref() {
         t.fatal("broken")
     }
@@ -36,9 +35,8 @@ export function test_mutex_lock(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_mutex_close internal/poll.TestMutexClose
 export function test_mutex_close(mutable t: &testing::T) {
-    let mu: XFDMutex = any::zero()
+    let mutable mu: XFDMutex = poll_pkg::XFDMutex {}
     if not mu.incref_and_close() {
         t.fatal("broken")
     }
@@ -56,10 +54,9 @@ export function test_mutex_close(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_mutex_close_unblock internal/poll.TestMutexCloseUnblock
 export function test_mutex_close_unblock(mutable t: &testing::T) {
     let c = Channel<boolean>::new(4)
-    let mu: XFDMutex = any::zero()
+    let mutable mu: XFDMutex = poll_pkg::XFDMutex {}
     mu.rw_lock(true)
     {
         let mutable i = 0
@@ -104,7 +101,6 @@ export function test_mutex_close_unblock(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_mutex_panic internal/poll.TestMutexPanic
 export function test_mutex_panic(mutable t: &testing::T) {
     let ensure_panics = function(f: () -> unit) {
         defer function() {
@@ -114,7 +110,7 @@ export function test_mutex_panic(mutable t: &testing::T) {
         }()
         f()
     }
-    let mu: XFDMutex = any::zero()
+    let mutable mu: XFDMutex = poll_pkg::XFDMutex {}
     ensure_panics(function() {
         mu.decref()
     })
@@ -147,7 +143,6 @@ export function test_mutex_panic(mutable t: &testing::T) {
     mu.rw_unlock(false)
 }
 
-//x:linkname test_mutex_overflow_panic internal/poll.TestMutexOverflowPanic
 export function test_mutex_overflow_panic(mutable t: &testing::T) {
     defer function() {
         let r = recover()
@@ -162,7 +157,7 @@ export function test_mutex_overflow_panic(mutable t: &testing::T) {
             t.fatalf("wrong panic message %q", msg)
         }
     }()
-    let mu1: XFDMutex = any::zero()
+    let mutable mu1: XFDMutex = poll_pkg::XFDMutex {}
     {
         let mutable i = 0
         while i < 1 << 21 {
@@ -172,7 +167,6 @@ export function test_mutex_overflow_panic(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_mutex_stress internal/poll.TestMutexStress
 export function test_mutex_stress(mutable t: &testing::T) {
     let mutable p_1 = 8
     let mutable n = 1e6 as integer
@@ -182,7 +176,7 @@ export function test_mutex_stress(mutable t: &testing::T) {
     }
     defer runtime::gomaxprocs(runtime::gomaxprocs(p_1))
     let done = Channel<boolean>::new(p_1)
-    let mu: XFDMutex = any::zero()
+    let mutable mu: XFDMutex = poll_pkg::XFDMutex {}
     let mutable read_state: [uint64; 2] = ([uint64; 2])::zero()
     let mutable write_state: [uint64; 2] = ([uint64; 2])::zero()
     {

@@ -38,8 +38,7 @@ export function fprint(w: io::Writer, fset: &token::FileSet, x: any, f: FieldFil
     return fprint_inner(w, fset, x, f)
 }
 
-function fprint_inner(w: io::Writer, fset: &token::FileSet, x: any, f: FieldFilter) -> Error {
-    let mutable err: Error = nil
+function fprint_inner(w: io::Writer, fset: &token::FileSet, x: any, f: FieldFilter) -> (mutable err: Error) {
     let mutable p = Printer { output: w, fset: fset, filter: f, ptrmap: ({any: integer})::new(), last: '\n' }
     defer function() {
         {
@@ -51,11 +50,11 @@ function fprint_inner(w: io::Writer, fset: &token::FileSet, x: any, f: FieldFilt
     }()
     if x == nil {
         p.printf("nil\n")
-        return err
+        return
     }
     p.print(reflect::value_of(x))
     p.printf("\n")
-    return err
+    return
 }
 
 // print prints x to standard output, skipping nil fields.

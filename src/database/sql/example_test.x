@@ -71,8 +71,8 @@ export function example_db_exec_context() {
     if err != nil {
         log::fatal(err)
     }
-    let mutable rows: int64 = 0
-    (rows, err) = result.rows_affected()
+    let (rows, _re_0_1) = result.rows_affected()
+    err = _re_0_1
     if err != nil {
         log::fatal(err)
     }
@@ -103,7 +103,7 @@ export function example_db_query_multiple_result_sets() {
     if not rows.next_result_set() {
         log::fatalf("expected more result sets: %v", rows.err())
     }
-    let role_map = { 1: "user", 2: "admin", 3: "gopher" }
+    let role_map: {int64: string} = { 1: "user", 2: "admin", 3: "gopher" }
     while rows.next() {
         let mutable id: int64 = 0
         let mutable role: int64 = 0
@@ -160,8 +160,8 @@ export function example_tx_prepare() {
         log::fatal(err)
     }
     defer tx.rollback()
-    let mutable stmt: &sql::Stmt = nil
-    (stmt, err) = tx.prepare("INSERT INTO projects(id, mascot, release, category) VALUES( ?, ?, ?, ? )")
+    let (mutable stmt, _re_1_1) = tx.prepare("INSERT INTO projects(id, mascot, release, category) VALUES( ?, ?, ?, ? )")
+    err = _re_1_1
     if err != nil {
         log::fatal(err)
     }
@@ -208,13 +208,13 @@ export function example_conn_exec_context() {
     }
     defer conn.close()
     let id = 41
-    let mutable result: sql::Result = nil
-    (result, err) = conn.exec_context(ctx, "UPDATE balances SET balance = balance + 10 WHERE user_id = ?;", id)
+    let (result, _re_2_1) = conn.exec_context(ctx, "UPDATE balances SET balance = balance + 10 WHERE user_id = ?;", id)
+    err = _re_2_1
     if err != nil {
         log::fatal(err)
     }
-    let mutable rows: int64 = 0
-    (rows, err) = result.rows_affected()
+    let (rows, _re_3_1) = result.rows_affected()
+    err = _re_3_1
     if err != nil {
         log::fatal(err)
     }

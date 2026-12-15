@@ -199,7 +199,7 @@ export function test_append_quote(mutable t: &testing::T) {
             {
                 let (got, got_err) = append_quote(nil, tt.in as [byte], &flags)
                 when {
-                    tt.want_err_utf8 == nil and (got as string != tt.want or not reflect::deep_equal(got_err, tt.want_err)) => {
+                    tt.want_err_utf8 == nil and ((got as string) != tt.want or not reflect::deep_equal(got_err, tt.want_err)) => {
                         t.errorf("AppendQuote(nil, %q, ...) = (%s, %v), want (%s, %v)", tt.in, got, got_err, tt.want, tt.want_err)
                     }
                     tt.want_err_utf8 != nil and (not strings::has_prefix(tt.want, got as string) or not reflect::deep_equal(got_err, tt.want_err_utf8)) => {
@@ -292,7 +292,7 @@ let test_canonical_number_lines = flag::float64_val("canonical-number-lines", 1e
 // See https://github.com/cyberphone/json-canonicalization/tree/master/testdata#es6-numbers.
 export function test_canonical_number(mutable t: &testing::T) {
     const TESTFILE_URL = "https://github.com/cyberphone/json-canonicalization/releases/download/es6testfile/es6testfile100m.txt.gz"
-    let hashes = {
+    let hashes: {float: string} = {
         1e3: "be18b62b6f69cdab33a7e0dae0d9cfa869fda80ddc712221570f9f40a5878687",
         1e4: "b9f7a8e75ef22a835685a52ccba7f7d6bdc99e34b010992cbc5864cd12be6892",
         1e5: "22776e6d4b49fa294a0d0f349268e5c28808fe7e0cb2bcbe28f63894e494d4c7",
@@ -333,7 +333,7 @@ export function test_canonical_number(mutable t: &testing::T) {
             return f
         }
     }
-    for check_golden in [false, true] {
+    for check_golden in (([boolean]) { false, true }) {
         let mutable br: &bufio::Reader = nil
         if check_golden {
             let (resp, mutable err) = http::get(TESTFILE_URL)
@@ -341,8 +341,8 @@ export function test_canonical_number(mutable t: &testing::T) {
                 t.fatalf("http.Get error: %v", err)
             }
             defer resp.body.close()
-            let mutable zr: &gzip::Reader = nil
-            (zr, err) = gzip::new_reader(resp.body)
+            let (zr, _re_0_1) = gzip::new_reader(resp.body)
+            err = _re_0_1
             if err != nil {
                 t.fatalf("gzip.NewReader error: %v", err)
             }

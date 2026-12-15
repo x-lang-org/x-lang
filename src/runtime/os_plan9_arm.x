@@ -10,6 +10,6 @@ function checkgoarm() {
 }
 
 //x:nosplit
-function cputicks() -> int64 {
-    return nanotime()
+function cputicks_inner() -> int64 {
+    return nanotime_inner()
 }

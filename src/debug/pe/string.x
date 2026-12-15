@@ -42,8 +42,8 @@ function read_string_table(fh: &FileHeader, r: io::ReadSeeker) -> (StringTable, 
         return (nil, nil)
     }
     l -= 4
-    let mutable buf: [byte] = nil
-    (buf, err) = saferio::read_data(r, l as uint64)
+    let (buf, _re_0_1) = saferio::read_data(r, l as uint64)
+    err = _re_0_1
     if err != nil {
         return (nil, fmt::errorf("fail to read string table: %v", err))
     }

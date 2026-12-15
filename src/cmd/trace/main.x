@@ -65,8 +65,8 @@ function main() {
         log_and_die(fmt::errorf("failed to read trace file: %w", err))
     }
     defer tracef.close()
-    let mutable fi: os::FileInfo = nil
-    (fi, err) = tracef.stat()
+    let (fi, _re_0_1) = tracef.stat()
+    err = _re_0_1
     if err != nil {
         log_and_die(fmt::errorf("failed to stat trace file: %v", err))
     }
@@ -94,8 +94,8 @@ function main() {
                 log_and_die(fmt::errorf("unknown pprof type %s\n", *pprof_flag))
             }
         }
-        let mutable records: [traceviewer::ProfileRecord] = nil
-        (records, err) = f(&http::Request {})
+        let (records, _re_1_1) = f(&http::Request {})
+        err = _re_1_1
         if err != nil {
             log_and_die(fmt::errorf("failed to generate pprof: %v\n", err))
         }
@@ -123,26 +123,25 @@ function main() {
             }
         }
     }
-    let mutable addr: string = ""
-    (addr, err) = listen_addr(*http_flag)
+    let (mutable addr, _re_2_1) = listen_addr(*http_flag)
+    err = _re_2_1
     if err != nil {
         log_and_die(fmt::errorf("malformed -http value %q: %v", *http_flag, err))
     }
-    let mutable ln: net::Listener = nil
-    (ln, err) = net::listen("tcp", addr)
+    let (ln, _re_3_1) = net::listen("tcp", addr)
+    err = _re_3_1
     if err != nil {
         log_and_die(fmt::errorf("failed to create server socket: %w", err))
     }
     addr = ln.addr().string()
-    let mutable url: string = ""
-    let mutable simplified: boolean = false
-    (url, simplified, err) = addr_url(addr)
+    let (url, simplified, _re_4_2) = addr_url(addr)
+    err = _re_4_2
     if err != nil {
         log_and_die(fmt::errorf("failed to compute server URL: %v", err))
     }
     log::print("Preparing trace for viewer...")
-    let mutable parsed: &ParsedTrace = nil
-    (parsed, err) = parse_trace_interactive(tracef, trace_size)
+    let (parsed, _re_5_1) = parse_trace_interactive(tracef, trace_size)
+    err = _re_5_1
     if err != nil {
         log_and_die(err)
     }
@@ -154,8 +153,8 @@ function main() {
         log::printf("Lost %.2f%% of the latest trace data due to error (%s of %s)", pct, lost as ByteCount, parsed.size as ByteCount)
     }
     log::print("Splitting trace for viewer...")
-    let mutable ranges: [traceviewer::Range] = nil
-    (ranges, err) = split_trace(parsed)
+    let (ranges, _re_6_1) = split_trace(parsed)
+    err = _re_6_1
     if err != nil {
         log_and_die(err)
     }
@@ -225,8 +224,8 @@ function addr_url(addr: string) -> (string, boolean, Error) {
         host = "localhost"
         return ("http://" + net::join_host_port(host, port), true, nil)
     }
-    let mutable ipaddr = netip::Addr {}
-    (ipaddr, err) = netip::parse_addr(host)
+    let (ipaddr, _re_7_1) = netip::parse_addr(host)
+    err = _re_7_1
     if err != nil {
         return ("http://" + net::join_host_port(host, port), false, nil)
     }

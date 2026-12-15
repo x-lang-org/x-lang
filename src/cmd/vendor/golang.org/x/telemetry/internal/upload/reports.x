@@ -246,8 +246,7 @@ function (mutable u: &Uploader).create_report(start: time::Time, expiry_date: st
 // It returns a boolean indicating whether the exclusive handle was acquired,
 // and an error indicating whether the operation succeeded.
 // If the file already exists, exclusiveWrite returns (false, nil).
-function exclusive_write(filename: string, content: [byte]) -> (boolean, Error) {
-    let mutable rerr: Error = nil
+function exclusive_write(filename: string, content: [byte]) -> (_: boolean, mutable rerr: Error) {
     let (mutable f, err) = os::open_file(filename, os::O_WRONLY | os::O_CREATE | os::O_EXCL, 0o644)
     if err != nil {
         if os::is_exist(err) {

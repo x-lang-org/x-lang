@@ -42,7 +42,7 @@ export struct Timex {
     export errcnt: int32,
     export stbcnt: int32,
     export tai: int32,
-    _pad0: [byte; 44],
+    _: [byte; 44],
 }
 
 export type Time_t = int32
@@ -80,14 +80,14 @@ export struct Rusage {
 
 export struct Stat_t {
     export dev: uint64,
-    _uint16: uint16,
-    _uint32_1: uint32,
+    _: uint16,
+    _: uint32,
     export mode: uint32,
     export nlink: uint32,
     export uid: uint32,
     export gid: uint32,
     export rdev: uint64,
-    _uint16_2: uint16,
+    _: uint16,
     export size: int64,
     export blksize: int32,
     export blocks: int64,
@@ -103,7 +103,7 @@ export struct Dirent {
     export reclen: uint16,
     export type: uint8,
     export name: [int8; 256],
-    _pad0: [byte; 1],
+    _: [byte; 1],
 }
 
 export struct Flock_t {
@@ -218,7 +218,7 @@ export struct Sysinfo_t {
     export totalhigh: uint32,
     export freehigh: uint32,
     export unit: uint32,
-    _pad0: [int8; 8],
+    _: [int8; 8],
 }
 
 export struct Ustat_t {
@@ -254,7 +254,7 @@ export struct Siginfo {
     export signo: int32,
     export errno: int32,
     export code: int32,
-    _pad0: [byte; 116],
+    _: [byte; 116],
 }
 
 export struct Termios {
@@ -273,7 +273,7 @@ export struct Taskstats {
     export ac_exitcode: uint32,
     export ac_flag: uint8,
     export ac_nice: uint8,
-    _pad0: [byte; 6],
+    _: [byte; 6],
     export cpu_count: uint64,
     export cpu_delay_total: uint64,
     export blkio_count: uint64,
@@ -285,13 +285,13 @@ export struct Taskstats {
     export ac_comm: [int8; 32],
     export ac_sched: uint8,
     export ac_pad: [uint8; 3],
-    _pad1: [byte; 4],
+    _: [byte; 4],
     export ac_uid: uint32,
     export ac_gid: uint32,
     export ac_pid: uint32,
     export ac_ppid: uint32,
     export ac_btime: uint32,
-    _pad2: [byte; 4],
+    _: [byte; 4],
     export ac_etime: uint64,
     export ac_utime: uint64,
     export ac_stime: uint64,
@@ -321,7 +321,7 @@ export struct Taskstats {
     export compact_count: uint64,
     export compact_delay_total: uint64,
     export ac_tgid: uint32,
-    _pad3: [byte; 4],
+    _: [byte; 4],
     export ac_tgetime: uint64,
     export ac_exe_dev: uint64,
     export ac_exe_inode: uint64,
@@ -490,7 +490,7 @@ export const C_BIT_FIELD_MASK_BIT63 = 0x8000000000000000
 export struct SockaddrStorage {
     export family: uint16,
     export data: [byte; 122],
-    _uint32: uint32,
+    _: uint32,
 }
 
 export struct HDGeometry {
@@ -735,11 +735,11 @@ export struct SysvIpcPerm {
     export cuid: uint32,
     export cgid: uint32,
     export mode: uint16,
-    _pad0: [uint8; 2],
+    _: [uint8; 2],
     export seq: uint16,
-    _uint16_1: uint16,
-    _uint32_2: uint32,
-    _uint32_3: uint32,
+    _: uint16,
+    _: uint32,
+    _: uint32,
 }
 
 export struct SysvShmDesc {
@@ -754,6 +754,6 @@ export struct SysvShmDesc {
     export cpid: int32,
     export lpid: int32,
     export nattch: uint32,
-    _uint32: uint32,
-    _uint32_1: uint32,
+    _: uint32,
+    _: uint32,
 }

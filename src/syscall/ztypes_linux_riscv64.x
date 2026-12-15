@@ -55,7 +55,7 @@ export struct Timex {
     export errcnt: int64,
     export stbcnt: int64,
     export tai: int32,
-    _pad0: [byte; 44],
+    _: [byte; 44],
 }
 
 export type Time_t = int64
@@ -138,7 +138,7 @@ export struct Dirent {
     export reclen: uint16,
     export type: uint8,
     export name: [uint8; 256],
-    _pad0: [byte; 5],
+    _: [byte; 5],
 }
 
 export struct Fsid {
@@ -151,7 +151,7 @@ export struct Flock_t {
     export start: int64,
     export len: int64,
     export pid: int32,
-    _pad0: [byte; 4],
+    _: [byte; 4],
 }
 
 export struct RawSockaddrInet4 {
@@ -237,7 +237,7 @@ export struct Msghdr {
     export control: &byte,
     export controllen: uint64,
     export flags: int32,
-    _pad0: [byte; 4],
+    _: [byte; 4],
 }
 
 export struct Cmsghdr {
@@ -671,7 +671,7 @@ export struct Sysinfo_t {
     export freehigh: uint64,
     export unit: uint32,
     export x_f: [uint8; 0],
-    _pad0: [byte; 4],
+    _: [byte; 4],
 }
 
 export struct Utsname {
@@ -688,12 +688,12 @@ export struct Ustat_t {
     export tinode: uint64,
     export fname: [uint8; 6],
     export fpack: [uint8; 6],
-    _pad0: [byte; 4],
+    _: [byte; 4],
 }
 
 export struct EpollEvent {
     export events: uint32,
-    _int32: int32,
+    _: int32,
     export fd: int32,
     export pad: int32,
 }

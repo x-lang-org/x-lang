@@ -14,7 +14,7 @@ import net.mail
 import strings
 
 export function example_new_reader() {
-    let msg = &mail::Message { header: { "Content-Type": ["multipart/mixed; boundary=foo"] }, body: strings::new_reader("--foo\r\nFoo: one\r\n\r\nA section\r\n" + "--foo\r\nFoo: two\r\n\r\nAnd another\r\n" + "--foo--\r\n") }
+    let msg = &mail::Message { header: ({string: [string]}) { "Content-Type": ["multipart/mixed; boundary=foo"] }, body: strings::new_reader("--foo\r\nFoo: one\r\n\r\nA section\r\n" + "--foo\r\nFoo: two\r\n\r\nAnd another\r\n" + "--foo--\r\n") }
     let (media_type, params, err) = mime::parse_media_type(msg.header.get("Content-Type"))
     if err != nil {
         log::fatal(err)
@@ -29,8 +29,8 @@ export function example_new_reader() {
             if err != nil {
                 log::fatal(err)
             }
-            let mutable slurp: [byte] = nil
-            (slurp, err) = io::read_all(p)
+            let (slurp, _re_0_1) = io::read_all(p)
+            err = _re_0_1
             if err != nil {
                 log::fatal(err)
             }

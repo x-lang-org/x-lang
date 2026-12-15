@@ -50,8 +50,8 @@ export function consume_varint(b: [byte]) -> (uint64, integer) {
 // consume_varint_int64 parses a variable-length integer as an int64.
 export function consume_varint_int64(b: [byte]) -> (int64, integer) {
     let mutable n: integer = 0
-    let mutable u: uint64 = 0
-    (u, n) = consume_varint(b)
+    let (u, _re_0_1) = consume_varint(b)
+    n = _re_0_1
     return (u as int64, n)
 }
 

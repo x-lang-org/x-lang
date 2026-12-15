@@ -131,13 +131,13 @@ function cgocall(fn: unsafe::Pointer, arg: unsafe::Pointer) -> int32 {
     if fn == nil {
         throw("cgocall nil")
     }
-    if RACEENABLED {
+    if RACEENABLED_inner {
         racereleasemerge((&racecgosync) as unsafe::Pointer)
     }
-    let mutable mp = getg().m
+    let mutable mp = getg_inner().m
     mp.ncgocall += 1
     mp.cgo_callers[0] = 0
-    entersyscall()
+    entersyscall_inner()
     os_preempt_ext_enter(mp)
     mp.incgo = true
     mp.ncgo += 1
@@ -146,14 +146,14 @@ function cgocall(fn: unsafe::Pointer, arg: unsafe::Pointer) -> int32 {
     mp.ncgo -= 1
     os_preempt_ext_exit(mp)
     let winsyscall = mp.winsyscall
-    exitsyscall()
-    getg().m.winsyscall = winsyscall
-    if RACEENABLED {
+    exitsyscall_inner()
+    getg_inner().m.winsyscall = winsyscall
+    if RACEENABLED_inner {
         raceacquire((&racecgosync) as unsafe::Pointer)
     }
     if sys::dit_supported {
         let dit_enabled = sys::dit_enabled()
-        let gp = getg()
+        let gp = getg_inner()
         if not gp.dit_wanted and dit_enabled {
             sys::disable_dit()
         } else if gp.dit_wanted and not dit_enabled {
@@ -171,7 +171,7 @@ function cgocall(fn: unsafe::Pointer, arg: unsafe::Pointer) -> int32 {
 // Must be nosplit because it is called by needm prior to fully initializing
 // the M.
 //x:nosplit
-function callback_update_system_stack(mutable mp: &M, sp: uintptr, signal: boolean) {
+function callback_update_system_stack(mutable mp: &M_inner, sp: uintptr, signal: boolean) {
     let mutable g0 = mp.g0
     if not mp.isextra {
         return
@@ -199,7 +199,7 @@ function callback_update_system_stack(mutable mp: &M, sp: uintptr, signal: boole
 // Call from C back to Go. fn must point to an ABIInternal Go entry-point.
 //x:nosplit
 function cgocallbackg(fn: unsafe::Pointer, frame: unsafe::Pointer, ctxt: uintptr) {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     if gp != gp.m.curg {
         println("runtime: bad g in cgocallback")
         exit(2)
@@ -214,7 +214,7 @@ function cgocallbackg(fn: unsafe::Pointer, frame: unsafe::Pointer, ctxt: uintptr
     let savedsp = gp.syscallsp as unsafe::Pointer
     let savedpc = gp.syscallpc
     let savedbp = gp.syscallbp as unsafe::Pointer
-    exitsyscall()
+    exitsyscall_inner()
     gp.m.incgo = false
     if gp.m.isextra {
         gp.m.is_extra_in_c = false
@@ -242,7 +242,7 @@ function cgocallbackg(fn: unsafe::Pointer, frame: unsafe::Pointer, ctxt: uintptr
 }
 
 function cgocallbackg1(fn: unsafe::Pointer, frame: unsafe::Pointer, ctxt: uintptr) {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     if gp.m.needextram or extra_m_waiters.load() > 0 {
         gp.m.needextram = false
         systemstack(newextram)
@@ -253,13 +253,13 @@ function cgocallbackg1(fn: unsafe::Pointer, frame: unsafe::Pointer, ctxt: uintpt
         atomicstorep((&p.array) as unsafe::Pointer, (&s[0]) as unsafe::Pointer)
         p.cap = s.capacity()
         p.len = s.length()
-        defer function(mutable gp: &G) {
+        defer function(mutable gp: &G_inner) {
             let mutable p = (&gp.cgo_ctxt) as unsafe::Pointer as &Slice
             p.len -= 1
         }(gp)
     }
     if gp.m.ncgo == 0 {
-        if RACEENABLED or not main_init_done.load() {
+        if RACEENABLED_inner or not main_init_done.load() {
             main_init_done_chan.receive()
         }
     }
@@ -279,14 +279,14 @@ function cgocallbackg1(fn: unsafe::Pointer, frame: unsafe::Pointer, ctxt: uintpt
         gp.dit_wanted = dit_enabled
         gp.m.dit_enabled = dit_enabled
     }
-    if RACEENABLED {
+    if RACEENABLED_inner {
         raceacquire((&racecgosync) as unsafe::Pointer)
     }
     let mutable cb: (unsafe::Pointer) -> unit = nil
     let mutable cb_fv = Funcval { fn: fn as uintptr }
     *((&cb) as unsafe::Pointer as &unsafe::Pointer) = noescape((&cb_fv) as unsafe::Pointer)
     cb(frame)
-    if RACEENABLED {
+    if RACEENABLED_inner {
         racereleasemerge((&racecgosync) as unsafe::Pointer)
     }
     if debug.dataindependenttiming == 1 and not dit_state_m {
@@ -303,16 +303,16 @@ function cgocallbackg1(fn: unsafe::Pointer, frame: unsafe::Pointer, ctxt: uintpt
 
 function unwindm(restore: &boolean) {
     if *restore {
-        let mutable mp = acquirem()
+        let mutable mp = acquirem_inner()
         let mutable sched = &mp.g0.sched
-        sched.sp = *((sched.sp + align_up(sys::MIN_FRAME_SIZE, sys::STACK_ALIGN)) as unsafe::Pointer as &uintptr)
+        sched.sp = *((sched.sp + align_up_inner(sys::MIN_FRAME_SIZE, sys::STACK_ALIGN)) as unsafe::Pointer as &uintptr)
         if mp.ncgo > 0 {
             mp.incgo = false
             mp.ncgo -= 1
             os_preempt_ext_exit(mp)
         }
         unlock_os_thread_inner()
-        releasem(mp)
+        releasem_inner(mp)
     }
 }
 
@@ -328,9 +328,9 @@ function cgounimpl() {
 
 let mutable racecgosync: uint64
 
-// cgo_check_pointer checks if the argument contains a Go pointer that
+// cgo_check_pointer_inner checks if the argument contains a Go pointer that
 // points to an unpinned Go pointer, and panics if it does.
-function cgo_check_pointer(mutable ptr: any, mutable arg: any) {
+function cgo_check_pointer_inner(mutable ptr: any, mutable arg: any) {
     if not goexperiment::CGO_CHECK2 and debug.cgocheck == 0 {
         return
     }
@@ -440,7 +440,7 @@ function cgo_check_arg(mutable t: &Type, mutable p: unsafe::Pointer, indir: bool
             if not cgo_is_go_pointer(p) {
                 return
             }
-            if not top and not is_pinned(p) {
+            if not top and not is_pinned_inner(p) {
                 panic(cgo_format_err(msg, t.kind()))
             }
             cgo_check_arg(it, p, not it.is_direct_iface(), false, msg)
@@ -452,7 +452,7 @@ function cgo_check_arg(mutable t: &Type, mutable p: unsafe::Pointer, indir: bool
             if p == nil or not cgo_is_go_pointer(p) {
                 return
             }
-            if not top and not is_pinned(p) {
+            if not top and not is_pinned_inner(p) {
                 panic(cgo_format_err(msg, t.kind()))
             }
             if not st.elem.pointers() {
@@ -472,7 +472,7 @@ function cgo_check_arg(mutable t: &Type, mutable p: unsafe::Pointer, indir: bool
             if not cgo_is_go_pointer(ss.str) {
                 return
             }
-            if not top and not is_pinned(ss.str) {
+            if not top and not is_pinned_inner(ss.str) {
                 panic(cgo_format_err(msg, t.kind()))
             }
         }
@@ -502,7 +502,7 @@ function cgo_check_arg(mutable t: &Type, mutable p: unsafe::Pointer, indir: bool
             if not cgo_is_go_pointer(p) {
                 return
             }
-            if not top and not is_pinned(p) {
+            if not top and not is_pinned_inner(p) {
                 panic(cgo_format_err(msg, t.kind()))
             }
             cgo_check_unknown_pointer(p, msg)
@@ -537,7 +537,7 @@ function cgo_check_unknown_pointer(p: unsafe::Pointer, msg: CgoErrorMsg) -> (uin
                 }
             }
             let pp = *(addr as unsafe::Pointer as &unsafe::Pointer)
-            if cgo_is_go_pointer(pp) and not is_pinned(pp) {
+            if cgo_is_go_pointer(pp) and not is_pinned_inner(pp) {
                 panic(cgo_format_err(msg, abi::POINTER))
             }
         }

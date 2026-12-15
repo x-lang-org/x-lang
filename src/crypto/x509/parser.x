@@ -62,7 +62,7 @@ function parse_asn1_string(tag: cryptobyte_asn1::Tag, mutable value: [byte]) -> 
             }
             return (value as string, nil)
         }
-        asn1::TAG_BMP_STRING as cryptobyte_asn1::Tag => {
+        (asn1::TAG_BMP_STRING as cryptobyte_asn1::Tag) => {
             if value.length() % 2 != 0 {
                 return ("", errors::new("invalid BMPString"))
             }
@@ -90,7 +90,7 @@ function parse_asn1_string(tag: cryptobyte_asn1::Tag, mutable value: [byte]) -> 
             }
             return (s, nil)
         }
-        asn1::TAG_NUMERIC_STRING as cryptobyte_asn1::Tag => {
+        (asn1::TAG_NUMERIC_STRING as cryptobyte_asn1::Tag) => {
             for b in value {
                 if not (('0' <= b and b <= '9') or b == ' ') {
                     return ("", errors::new("invalid NumericString"))
@@ -110,7 +110,7 @@ function read_asn1_any(mutable der: &cryptobyte::StringValue) -> (any, Error) {
         return (nil, errors::new("invalid ASN.1 element"))
     }
     when value_tag is {
-        cryptobyte_asn1::T61_STRING | cryptobyte_asn1::PRINTABLE_STRING | cryptobyte_asn1::UTF8_STRING | asn1::TAG_BMP_STRING as cryptobyte_asn1::Tag | cryptobyte_asn1::IA5_STRING | asn1::TAG_NUMERIC_STRING as cryptobyte_asn1::Tag => {
+        cryptobyte_asn1::T61_STRING | cryptobyte_asn1::PRINTABLE_STRING | cryptobyte_asn1::UTF8_STRING | (asn1::TAG_BMP_STRING as cryptobyte_asn1::Tag) | cryptobyte_asn1::IA5_STRING | (asn1::TAG_NUMERIC_STRING as cryptobyte_asn1::Tag) => {
             let mutable raw_value: [byte] = nil
             if not full_value.read_asn1((&raw_value) as &cryptobyte::StringValue, value_tag) {
                 return (nil, errors::new("invalid ASN.1 element"))
@@ -250,8 +250,8 @@ function parse_validity(mutable der: cryptobyte::StringValue) -> (time::Time, ti
     if err != nil {
         return (time::Time {}, time::Time {}, err)
     }
-    let mutable not_after = time::Time {}
-    (not_after, err) = read_asn1_time(&der)
+    let (not_after, _re_0_1) = read_asn1_time(&der)
+    err = _re_0_1
     if err != nil {
         return (time::Time {}, time::Time {}, err)
     }
@@ -980,8 +980,8 @@ function parse_certificate_inner(der: [byte]) -> (&Certificate, Error) {
         return (nil, errors::new("x509: malformed issuer"))
     }
     cert.raw_issuer = issuer_seq
-    let mutable issuer_rd_ns: &pkix::RDNSequence = nil
-    (issuer_rd_ns, err) = parse_name(issuer_seq)
+    let (issuer_rd_ns, _re_1_1) = parse_name(issuer_seq)
+    err = _re_1_1
     if err != nil {
         return (nil, err)
     }
@@ -999,8 +999,8 @@ function parse_certificate_inner(der: [byte]) -> (&Certificate, Error) {
         return (nil, errors::new("x509: malformed issuer"))
     }
     cert.raw_subject = subject_seq
-    let mutable subject_rd_ns: &pkix::RDNSequence = nil
-    (subject_rd_ns, err) = parse_name(subject_seq)
+    let (subject_rd_ns, _re_2_1) = parse_name(subject_seq)
+    err = _re_2_1
     if err != nil {
         return (nil, err)
     }
@@ -1017,8 +1017,8 @@ function parse_certificate_inner(der: [byte]) -> (&Certificate, Error) {
     if not spki.read_asn1(&pk_ai_seq, cryptobyte_asn1::SEQUENCE) {
         return (nil, errors::new("x509: malformed public key algorithm identifier"))
     }
-    let mutable pk_ai = pkix::AlgorithmIdentifier {}
-    (pk_ai, err) = parse_ai(pk_ai_seq)
+    let (pk_ai, _re_3_1) = parse_ai(pk_ai_seq)
+    err = _re_3_1
     if err != nil {
         return (nil, err)
     }
@@ -1176,8 +1176,8 @@ export function parse_revocation_list(der: [byte]) -> (&RevocationList, Error) {
         return (nil, errors::new("x509: malformed issuer"))
     }
     rl.raw_issuer = issuer_seq
-    let mutable issuer_rd_ns: &pkix::RDNSequence = nil
-    (issuer_rd_ns, err) = parse_name(issuer_seq)
+    let (issuer_rd_ns, _re_4_1) = parse_name(issuer_seq)
+    err = _re_4_1
     if err != nil {
         return (nil, err)
     }

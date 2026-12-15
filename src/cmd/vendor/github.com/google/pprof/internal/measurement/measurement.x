@@ -287,7 +287,7 @@ export let unit_types: [UnitType_inner] = [UnitType_inner { units: [
     UnitType { canonical_name: "ms", aliases: ["ms", "millisecond"], factor: time::MILLISECOND as float },
     UnitType { canonical_name: "s", aliases: ["s", "sec", "second"], factor: time::SECOND as float },
     UnitType { canonical_name: "hrs", aliases: ["hour", "hr"], factor: time::HOUR as float }
-], default_unit: UnitType { canonical_name: "s", aliases: [], factor: time::SECOND as float } }, UnitType_inner { units: [
+], default_unit: UnitType { canonical_name: "s", aliases: ([string])::with_length(0), factor: time::SECOND as float } }, UnitType_inner { units: [
     UnitType { canonical_name: "n*GCU", aliases: ["nanogcu"], factor: 1e-9 },
     UnitType { canonical_name: "u*GCU", aliases: ["microgcu"], factor: 1e-6 },
     UnitType { canonical_name: "m*GCU", aliases: ["milligcu"], factor: 1e-3 },
@@ -297,4 +297,4 @@ export let unit_types: [UnitType_inner] = [UnitType_inner { units: [
     UnitType { canonical_name: "G*GCU", aliases: ["gigagcu"], factor: 1e9 },
     UnitType { canonical_name: "T*GCU", aliases: ["teragcu"], factor: 1e12 },
     UnitType { canonical_name: "P*GCU", aliases: ["petagcu"], factor: 1e15 }
-], default_unit: UnitType { canonical_name: "GCU", aliases: [], factor: 1.0 } }]
+], default_unit: UnitType { canonical_name: "GCU", aliases: ([string])::with_length(0), factor: 1.0 } }]

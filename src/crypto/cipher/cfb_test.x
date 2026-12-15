@@ -46,23 +46,23 @@ export function test_cfb_vectors(mutable t: &testing::T) {
         if err != nil {
             t.fatal(err)
         }
-        let mutable iv: [byte] = nil
-        (iv, err) = hex::decode_string(test.iv)
+        let (iv, _re_0_1) = hex::decode_string(test.iv)
+        err = _re_0_1
         if err != nil {
             t.fatal(err)
         }
-        let mutable plaintext: [byte] = nil
-        (plaintext, err) = hex::decode_string(test.plaintext)
+        let (plaintext, _re_1_1) = hex::decode_string(test.plaintext)
+        err = _re_1_1
         if err != nil {
             t.fatal(err)
         }
-        let mutable expected: [byte] = nil
-        (expected, err) = hex::decode_string(test.ciphertext)
+        let (expected, _re_2_1) = hex::decode_string(test.ciphertext)
+        err = _re_2_1
         if err != nil {
             t.fatal(err)
         }
-        let mutable block: cipher::Block = nil
-        (block, err) = aes::new_cipher(key)
+        let (block, _re_3_1) = aes::new_cipher(key)
+        err = _re_3_1
         if err != nil {
             t.fatal(err)
         }
@@ -104,7 +104,7 @@ export function test_cfb_inverse(mutable t: &testing::T) {
 }
 
 export function test_cfb_stream(mutable t: &testing::T) {
-    for keylen in [128, 192, 256] {
+    for keylen in (([integer]) { 128, 192, 256 }) {
         t.run(fmt::sprintf("AES-%d", keylen), function(mutable t: &testing::T) {
             let rng = new_rand_reader(t)
             let key = ([byte])::with_length(keylen / 8)

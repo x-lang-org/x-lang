@@ -558,8 +558,8 @@ function parse_host(scheme: string, mutable host: string) -> (string, Error) {
                 if err != nil {
                     return ("", err)
                 }
-                let mutable zone_part: string = ""
-                (zone_part, err) = unescape(hostname[zone_idx..], ENCODE_ZONE)
+                let (zone_part, _re_0_1) = unescape(hostname[zone_idx..], ENCODE_ZONE)
+                err = _re_0_1
                 if err != nil {
                     return ("", err)
                 }
@@ -571,8 +571,8 @@ function parse_host(scheme: string, mutable host: string) -> (string, Error) {
                     return ("", err)
                 }
             }
-            let mutable addr = netip::Addr {}
-            (addr, err) = netip::parse_addr(unescaped_hostname)
+            let (addr, _re_1_1) = netip::parse_addr(unescaped_hostname)
+            err = _re_1_1
             if err != nil {
                 return ("", fmt::errorf("invalid host: %w", err))
             }
@@ -965,10 +965,10 @@ function parse_query_inner(mutable m: Values, mutable query: string) -> Error {
         if key == "" {
             continue
         }
-        let mutable value: string = ""
-        (key, value, _) = strings::cut(key, "=")
-        let mutable err1: Error = nil
-        (key, err1) = query_unescape(key)
+        let (_re_2_0, mutable value, _) = strings::cut(key, "=")
+        key = _re_2_0
+        let (_re_3_0, mutable err1) = query_unescape(key)
+        key = _re_3_0
         if err1 != nil {
             if err == nil {
                 err = err1
@@ -996,7 +996,7 @@ export function (v: Values).encode() -> string {
     let mutable buf = strings::Builder {}
     let mutable keys = ([string])::with_length(v.length())
     let mutable i: integer = 0
-    for k in v.keys() {
+    for (k, _) in v {
         keys[i] = k
         i += 1
     }
@@ -1220,7 +1220,7 @@ export function (mutable u: &URL).join_path(elem: [string]...) -> &URL {
 }
 
 function (mutable u: &URL).join_path_inner(mutable elem: [string]...) -> (&URL, Error) {
-    elem = [u.escaped_path()].extend(elem)
+    elem = ([string]) { u.escaped_path() }.extend(elem)
     let mutable p: string = ""
     if not strings::has_prefix(elem[0], "/") {
         elem[0] = "/" + elem[0]
@@ -1293,13 +1293,13 @@ function string_contains_ctl_byte(s: string) -> boolean {
 export function join_path(base: string, elem: [string]...) -> (string, Error) {
     let result: string = ""
     let mutable err: Error = nil
-    let mutable url: &URL = nil
-    (url, err) = parse(base)
+    let (mutable url, _re_4_1) = parse(base)
+    err = _re_4_1
     if err != nil {
         return (result, err)
     }
-    let mutable res: &URL = nil
-    (res, err) = url.join_path_inner(elem...)
+    let (mutable res, _re_5_1) = url.join_path_inner(elem...)
+    err = _re_5_1
     if err != nil {
         return ("", err)
     }
@@ -1311,9 +1311,13 @@ export function (u: &URL).clone() -> &URL {
     if u == nil {
         return nil
     }
-    let mutable uc = &&U {}
+    let mutable uc = function(v: URL) -> &URL {
+        return &v
+    }(*u)
     if u.user != nil {
-        uc.user = &&User {}
+        uc.user = function(v: Userinfo) -> &Userinfo {
+            return &v
+        }(*u.user)
     }
     return uc
 }

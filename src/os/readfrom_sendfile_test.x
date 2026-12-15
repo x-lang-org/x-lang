@@ -9,9 +9,7 @@ module os_test
 import io
 import os as .
 import testing
-import unsafe as _
 
-//x:linkname benchmark_send_file os.BenchmarkSendFile
 export function benchmark_send_file(mutable b: &testing::B) {
     let hook = hook_send_file_tb(b)
     // 1 GiB file size for copy.

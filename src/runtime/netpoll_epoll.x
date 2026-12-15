@@ -42,8 +42,8 @@ function netpollinit() {
         println("runtime: epollcreate failed with", errno)
         throw("runtime: netpollinit failed")
     }
-    let mutable efd: int32 = 0
-    (efd, errno) = linux::eventfd(0, linux::EFD_CLOEXEC | linux::EFD_NONBLOCK)
+    let (efd, _re_0_1) = linux::eventfd(0, linux::EFD_CLOEXEC | linux::EFD_NONBLOCK)
+    errno = _re_0_1
     if errno != 0 {
         println("runtime: eventfd failed with", errno)
         throw("runtime: eventfd failed")
@@ -79,16 +79,16 @@ function netpollarm(pd: &PollDesc, mode: integer) {
     throw("runtime: unused")
 }
 
-//x:linkname netpoll_break runtime.netpollBreak
-// netpoll_break interrupts an epollwait.
-function netpoll_break() {
+//x:linkname netpoll_break_inner runtime.netpollBreak
+// netpoll_break_inner interrupts an epollwait.
+function netpoll_break_inner() {
     if not netpoll_wake_sig.compare_and_swap(0, 1) {
         return
     }
     let mutable one: uint64 = 1
     let one_size = unsafe::sizeof(one) as int32
     loop {
-        let n = write(netpoll_event_fd, noescape((&one) as unsafe::Pointer), one_size)
+        let n = write_inner(netpoll_event_fd, noescape((&one) as unsafe::Pointer), one_size)
         if n == one_size {
             break
         }
@@ -103,14 +103,15 @@ function netpoll_break() {
     }
 }
 
-// netpoll checks for ready network connections.
+//x:linkname netpoll_inner runtime.netpoll
+// netpoll_inner checks for ready network connections.
 // Returns a list of tasks that become runnable,
 // and a delta to add to netpollWaiters.
 // This must never return an empty list with a non-zero delta.
 // delay < 0: blocks indefinitely
 // delay == 0: does not block, just polls
 // delay > 0: block for up to that many nanoseconds
-function netpoll(delay: int64) -> (GList, int32) {
+function netpoll_inner(delay: int64) -> (GList, int32) {
     if epfd == -1 {
         return (GList {}, 0)
     }
@@ -157,7 +158,7 @@ function netpoll(delay: int64) -> (GList, int32) {
                 }
                 if delay != 0 {
                     let mutable one: uint64 = 0
-                    read(netpoll_event_fd as int32, noescape((&one) as unsafe::Pointer), unsafe::sizeof(one) as int32)
+                    read_inner(netpoll_event_fd as int32, noescape((&one) as unsafe::Pointer), unsafe::sizeof(one) as int32)
                     netpoll_wake_sig.store(0)
                 }
                 i += 1

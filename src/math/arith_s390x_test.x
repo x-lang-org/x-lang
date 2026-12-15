@@ -9,9 +9,7 @@ module math_test
 
 import math as .
 import testing
-import unsafe as _
 
-//x:linkname test_cos_novec math.TestCosNovec
 export function test_cos_novec(mutable t: &testing::T) {
     if not has_vx {
         t.skipf("no vector support")
@@ -42,7 +40,6 @@ export function test_cos_novec(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cosh_novec math.TestCoshNovec
 export function test_cosh_novec(mutable t: &testing::T) {
     if not has_vx {
         t.skipf("no vector support")
@@ -73,7 +70,6 @@ export function test_cosh_novec(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_sin_novec math.TestSinNovec
 export function test_sin_novec(mutable t: &testing::T) {
     if not has_vx {
         t.skipf("no vector support")
@@ -104,7 +100,6 @@ export function test_sin_novec(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_sinh_novec math.TestSinhNovec
 export function test_sinh_novec(mutable t: &testing::T) {
     if not has_vx {
         t.skipf("no vector support")
@@ -135,7 +130,6 @@ export function test_sinh_novec(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_large_cos_novec math.TestLargeCosNovec
 // Check that math functions of high angle values
 // return accurate results. [Since (vf[i] + large) - large != vf[i],
 // testing for Trig(vf[i] + large) == Trig(vf[i]), where large is
@@ -158,7 +152,6 @@ export function test_large_cos_novec(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_large_sin_novec math.TestLargeSinNovec
 export function test_large_sin_novec(mutable t: &testing::T) {
     if not has_vx {
         t.skipf("no vector support")
@@ -177,7 +170,6 @@ export function test_large_sin_novec(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_large_tan_novec math.TestLargeTanNovec
 export function test_large_tan_novec(mutable t: &testing::T) {
     if not has_vx {
         t.skipf("no vector support")
@@ -196,7 +188,6 @@ export function test_large_tan_novec(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_tan_novec math.TestTanNovec
 export function test_tan_novec(mutable t: &testing::T) {
     if not has_vx {
         t.skipf("no vector support")
@@ -227,7 +218,6 @@ export function test_tan_novec(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_tanh_novec math.TestTanhNovec
 export function test_tanh_novec(mutable t: &testing::T) {
     if not has_vx {
         t.skipf("no vector support")
@@ -258,7 +248,6 @@ export function test_tanh_novec(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_log10_novec math.TestLog10Novec
 export function test_log10_novec(mutable t: &testing::T) {
     if not has_vx {
         t.skipf("no vector support")
@@ -296,7 +285,6 @@ export function test_log10_novec(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_log1p_novec math.TestLog1pNovec
 export function test_log1p_novec(mutable t: &testing::T) {
     if not has_vx {
         t.skipf("no vector support")
@@ -335,7 +323,6 @@ export function test_log1p_novec(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_atanh_novec math.TestAtanhNovec
 export function test_atanh_novec(mutable t: &testing::T) {
     if not has_vx {
         t.skipf("no vector support")
@@ -367,7 +354,6 @@ export function test_atanh_novec(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_acos_novec math.TestAcosNovec
 export function test_acos_novec(mutable t: &testing::T) {
     if not has_vx {
         t.skipf("no vector support")
@@ -399,7 +385,6 @@ export function test_acos_novec(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_asin_novec math.TestAsinNovec
 export function test_asin_novec(mutable t: &testing::T) {
     if not has_vx {
         t.skipf("no vector support")
@@ -431,7 +416,6 @@ export function test_asin_novec(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_acosh_novec math.TestAcoshNovec
 export function test_acosh_novec(mutable t: &testing::T) {
     if not has_vx {
         t.skipf("no vector support")
@@ -463,7 +447,6 @@ export function test_acosh_novec(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_asinh_novec math.TestAsinhNovec
 export function test_asinh_novec(mutable t: &testing::T) {
     if not has_vx {
         t.skipf("no vector support")
@@ -494,7 +477,6 @@ export function test_asinh_novec(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_erf_novec math.TestErfNovec
 export function test_erf_novec(mutable t: &testing::T) {
     if not has_vx {
         t.skipf("no vector support")
@@ -526,7 +508,6 @@ export function test_erf_novec(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_erfc_novec math.TestErfcNovec
 export function test_erfc_novec(mutable t: &testing::T) {
     if not has_vx {
         t.skipf("no vector support")
@@ -558,7 +539,6 @@ export function test_erfc_novec(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_atan_novec math.TestAtanNovec
 export function test_atan_novec(mutable t: &testing::T) {
     if not has_vx {
         t.skipf("no vector support")
@@ -589,7 +569,6 @@ export function test_atan_novec(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_atan2_novec math.TestAtan2Novec
 export function test_atan2_novec(mutable t: &testing::T) {
     if not has_vx {
         t.skipf("no vector support")
@@ -620,7 +599,6 @@ export function test_atan2_novec(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cbrt_novec math.TestCbrtNovec
 export function test_cbrt_novec(mutable t: &testing::T) {
     if not has_vx {
         t.skipf("no vector support")
@@ -651,7 +629,6 @@ export function test_cbrt_novec(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_log_novec math.TestLogNovec
 export function test_log_novec(mutable t: &testing::T) {
     if not has_vx {
         t.skipf("no vector support")
@@ -689,7 +666,6 @@ export function test_log_novec(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_exp_novec math.TestExpNovec
 export function test_exp_novec(mutable t: &testing::T) {
     if not has_vx {
         t.skipf("no vector support")
@@ -698,7 +674,6 @@ export function test_exp_novec(mutable t: &testing::T) {
     test_exp_novec_inner(t, exp_go, "ExpGo")
 }
 
-//x:linkname test_exp_novec_inner math.testExpNovec
 function test_exp_novec_inner(mutable t: &testing::T, exp: (float) -> float, name: string) {
     {
         let mutable i = 0
@@ -726,7 +701,6 @@ function test_exp_novec_inner(mutable t: &testing::T, exp: (float) -> float, nam
     }
 }
 
-//x:linkname test_expm1_novec math.TestExpm1Novec
 export function test_expm1_novec(mutable t: &testing::T) {
     if not has_vx {
         t.skipf("no vector support")
@@ -771,7 +745,6 @@ export function test_expm1_novec(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_pow_novec math.TestPowNovec
 export function test_pow_novec(mutable t: &testing::T) {
     if not has_vx {
         t.skipf("no vector support")

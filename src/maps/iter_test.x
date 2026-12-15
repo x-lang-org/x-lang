@@ -79,7 +79,7 @@ export function test_values(mutable t: &testing::T) {
 }
 
 export function test_insert(mutable t: &testing::T) {
-    let got = { 1: 1, 2: 1 }
+    let got: {integer: integer} = { 1: 1, 2: 1 }
     insert(got, function(yield: (integer, integer) -> boolean) {
         {
             let mutable i = 0
@@ -91,8 +91,8 @@ export function test_insert(mutable t: &testing::T) {
             }
         }
     })
-    let mutable want = { 1: 1, 2: 1 }
-    for (i, v) in { 0: 1, 2: 3, 4: 5, 6: 7, 8: 9 } {
+    let mutable want: {integer: integer} = { 1: 1, 2: 1 }
+    for (i, v) in (({integer: integer}) { 0: 1, 2: 3, 4: 5, 6: 7, 8: 9 }) {
         want[i] = v
     }
     if not equal(got, want) {
@@ -101,7 +101,7 @@ export function test_insert(mutable t: &testing::T) {
 }
 
 export function test_collect(mutable t: &testing::T) {
-    let m = { 0: 1, 2: 3, 4: 5, 6: 7, 8: 9 }
+    let m: {integer: integer} = { 0: 1, 2: 3, 4: 5, 6: 7, 8: 9 }
     let got = collect(all(m))
     if not equal(got, m) {
         t.errorf("Collect got: %v, want: %v", got, m)

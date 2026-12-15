@@ -335,8 +335,9 @@ function (mutable b: &ProfileBuilder).build() -> Error {
     let mutable values: [int64] = [0, 0]
     let mutable locs: [uint64] = nil
     {
-        let mutable e = b.m.all
-        while e != nil {
+        let mutable e_iter_0 = b.m.all
+        while e_iter_0 != nil {
+            let mutable e = e_iter_0
             values[0] = e.count
             values[1] = e.count * b.period
             let mutable labels: () -> unit = nil
@@ -349,7 +350,7 @@ function (mutable b: &ProfileBuilder).build() -> Error {
             }
             locs = b.append_locs_for_stack(locs[..<0], e.stk)
             b.pb_sample(values, locs, labels)
-            e = e.next_all
+            e_iter_0 = e_iter_0.next_all
         }
     }
     for (i, m) in b.mem {
@@ -537,9 +538,9 @@ function (mutable b: &ProfileBuilder).emit_location() -> uint64 {
     let id = (b.locs.length() as uint64) + 1
     b.locs[addr] = LocInfo {
         id: id,
-        pcs: (nil as [uintptr]).extend(b.deck.pcs),
+        pcs: ([uintptr])::with_length(0).extend(b.deck.pcs),
         first_pc_symbolize_result: b.deck.first_pc_symbolize_result,
-        first_pc_frames: (nil as [runtime::Frame]).extend(b.deck.frames[..<b.deck.first_pc_frames]),
+        first_pc_frames: ([runtime::Frame])::with_length(0).extend(b.deck.frames[..<b.deck.first_pc_frames]),
     }
     let start = b.pb.start_message()
     b.pb.uint64_opt(TAG_LOCATION_ID, id)
@@ -601,8 +602,8 @@ function parse_proc_self_maps(mutable data: [byte], add_mapping: (uint64, uint64
         if err != nil {
             continue
         }
-        let mutable hi: uint64 = 0
-        (hi, err) = strconv::parse_uint(hi_str, 16, 64)
+        let (hi, _re_1_1) = strconv::parse_uint(hi_str, 16, 64)
+        err = _re_1_1
         if err != nil {
             continue
         }
@@ -610,8 +611,8 @@ function parse_proc_self_maps(mutable data: [byte], add_mapping: (uint64, uint64
         if perm.length() < 4 or perm[2] != 'x' {
             continue
         }
-        let mutable offset: uint64 = 0
-        (offset, err) = strconv::parse_uint(next() as string, 16, 64)
+        let (offset, _re_2_1) = strconv::parse_uint(next() as string, 16, 64)
+        err = _re_2_1
         if err != nil {
             continue
         }

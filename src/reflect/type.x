@@ -803,10 +803,10 @@ extern function resolve_text_off(rtype: unsafe::Pointer, off: int32) -> unsafe::
 //x:noescape
 extern function add_reflect_off(ptr: unsafe::Pointer) -> int32
 
-//x:linkname resolve_reflect_name reflect.resolveReflectName
-// resolve_reflect_name adds a name to the reflection lookup map in the runtime.
+//x:linkname resolve_reflect_name_inner reflect.resolveReflectName
+// resolve_reflect_name_inner adds a name to the reflection lookup map in the runtime.
 // It returns a new nameOff that can be used to refer to the pointer.
-function resolve_reflect_name(n: abi::Name) -> ANameOff {
+function resolve_reflect_name_inner(n: abi::Name) -> ANameOff {
     return add_reflect_off(n.bytes as unsafe::Pointer) as ANameOff
 }
 
@@ -1479,7 +1479,7 @@ struct FieldScan {
 export function (t: &StructType).field_by_name_func(match: (string) -> boolean) -> (StructField, boolean) {
     let mutable result = StructField {}
     let mutable ok: boolean = false
-    let mutable current: [FieldScan] = []
+    let mutable current = ([FieldScan])::with_length(0)
     let mutable next: [FieldScan] = [FieldScan { typ: t }]
     let mutable next_count: {&StructType: integer} = nil
     let mutable visited = ({&StructType: boolean})::new()
@@ -1630,7 +1630,7 @@ function (mutable t: &Rtype).ptr_to() -> &abi::Type {
     let mutable iptr: any = nil as &unsafe::Pointer
     let prototype = *((&iptr) as unsafe::Pointer as &&PtrType)
     let mutable pp = *prototype
-    pp.ptr_type.type.str = resolve_reflect_name(new_name(s, "", false, false))
+    pp.ptr_type.type.str = resolve_reflect_name_inner(new_name(s, "", false, false))
     pp.ptr_type.type.ptr_to_this = 0
     pp.ptr_type.type.hash = fnv1(t.t.hash, '*')
     pp.ptr_type.elem = at
@@ -2036,7 +2036,7 @@ export function chan_of(dir: ChanDir, mutable t: Type) -> Type {
     let mutable ch = *prototype
     ch.type.t_flag = abi::T_FLAG_REGULAR_MEMORY | abi::T_FLAG_DIRECT_IFACE
     ch.dir = dir as abi::ChanDir
-    ch.type.str = resolve_reflect_name(new_name(s, "", false, false))
+    ch.type.str = resolve_reflect_name_inner(new_name(s, "", false, false))
     ch.type.hash = fnv1(typ.hash, 'c', dir as byte)
     ch.elem = typ
     let (ti, _) = lookup_cache.load_or_store(ckey, to_r_type(&ch.type))
@@ -2147,7 +2147,7 @@ export function func_of(in: [Type], out: [Type], variadic: boolean) -> Type {
             return add_to_cache(tt)
         }
     }
-    ft.type.str = resolve_reflect_name(new_name(str, "", false, false))
+    ft.type.str = resolve_reflect_name_inner(new_name(str, "", false, false))
     ft.type.ptr_to_this = 0
     return add_to_cache(&ft.type)
 }
@@ -2327,7 +2327,7 @@ export function slice_of(mutable t: Type) -> Type {
     let prototype = *((&islice) as unsafe::Pointer as &&SliceType)
     let mutable slice = *prototype
     slice.slice_type.type.t_flag = 0
-    slice.slice_type.type.str = resolve_reflect_name(new_name(s, "", false, false))
+    slice.slice_type.type.str = resolve_reflect_name_inner(new_name(s, "", false, false))
     slice.slice_type.type.hash = fnv1(typ.hash, '[')
     slice.slice_type.elem = typ
     slice.slice_type.type.ptr_to_this = 0
@@ -2481,13 +2481,13 @@ function is_valid_field_name(field_name: string) -> boolean {
     return field_name.length() > 0
 }
 
-//x:linkname is_regular_memory reflect.isRegularMemory
+//x:linkname is_regular_memory_inner reflect.isRegularMemory
 // This must match cmd/compile/internal/compare.IsRegularMemory
-function is_regular_memory(t: Type) -> boolean {
+function is_regular_memory_inner(t: Type) -> boolean {
     when t.kind() is {
         ARRAY => {
             let elem = t.elem()
-            if is_regular_memory(elem) {
+            if is_regular_memory_inner(elem) {
                 return true
             }
             return elem.comparable() and t.len() == 0
@@ -2506,12 +2506,12 @@ function is_regular_memory(t: Type) -> boolean {
                     if field.name == "_" {
                         return false
                     }
-                    return is_regular_memory(field.type)
+                    return is_regular_memory_inner(field.type)
                 }
                 _ => {
                     for i in 0..<num {
                         let field = t.field(i)
-                        if field.name == "_" or not is_regular_memory(field.type) or is_padded_field(t, i) {
+                        if field.name == "_" or not is_regular_memory_inner(field.type) or is_padded_field(t, i) {
                             return false
                         }
                     }
@@ -2594,7 +2594,7 @@ export function struct_of(fields: [StructField]) -> Type {
                         }
                         let fn_stub = resolve_reflect_text(abi::func_pcabi_internal(embedded_iface_meth_stub) as unsafe::Pointer)
                         methods = methods.appending(abi::Method {
-                            name: resolve_reflect_name(ift.name_off(m.name)),
+                            name: resolve_reflect_name_inner(ift.name_off(m.name)),
                             mtyp: resolve_reflect_type(ift.type_off(m.typ)),
                             ifn: fn_stub,
                             tfn: fn_stub,
@@ -2618,7 +2618,7 @@ export function struct_of(fields: [StructField]) -> Type {
                                     panic("reflect: embedded interface with unexported method(s) not implemented")
                                 }
                                 methods = methods.appending(abi::Method {
-                                    name: resolve_reflect_name(mname),
+                                    name: resolve_reflect_name_inner(mname),
                                     mtyp: resolve_reflect_type(type_off_for(ft, m.mtyp)),
                                     ifn: resolve_reflect_text(text_off_for(ft, m.ifn)),
                                     tfn: resolve_reflect_text(text_off_for(ft, m.tfn)),
@@ -2635,7 +2635,7 @@ export function struct_of(fields: [StructField]) -> Type {
                                     panic("reflect: embedded interface with unexported method(s) not implemented")
                                 }
                                 methods = methods.appending(abi::Method {
-                                    name: resolve_reflect_name(mname),
+                                    name: resolve_reflect_name_inner(mname),
                                     mtyp: resolve_reflect_type(type_off_for(ptr.ptr_type.elem, m.mtyp)),
                                     ifn: resolve_reflect_text(text_off_for(ptr.ptr_type.elem, m.ifn)),
                                     tfn: resolve_reflect_text(text_off_for(ptr.ptr_type.elem, m.tfn)),
@@ -2660,7 +2660,7 @@ export function struct_of(fields: [StructField]) -> Type {
                                     panic("reflect: embedded interface with unexported method(s) not implemented")
                                 }
                                 methods = methods.appending(abi::Method {
-                                    name: resolve_reflect_name(mname),
+                                    name: resolve_reflect_name_inner(mname),
                                     mtyp: resolve_reflect_type(type_off_for(ft, m.mtyp)),
                                     ifn: resolve_reflect_text(text_off_for(ft, m.ifn)),
                                     tfn: resolve_reflect_text(text_off_for(ft, m.tfn)),
@@ -2784,8 +2784,8 @@ export function struct_of(fields: [StructField]) -> Type {
             return add_to_cache(to_type(t))
         }
     }
-    typ.struct_type.type.str = resolve_reflect_name(new_name(str, "", false, false))
-    if is_regular_memory(to_type(&typ.struct_type.type)) {
+    typ.struct_type.type.str = resolve_reflect_name_inner(new_name(str, "", false, false))
+    if is_regular_memory_inner(to_type(&typ.struct_type.type)) {
         typ.struct_type.type.t_flag = abi::T_FLAG_REGULAR_MEMORY
     } else {
         typ.struct_type.type.t_flag = 0
@@ -2916,7 +2916,7 @@ export function array_of(length: integer, mutable elem: Type) -> Type {
     let prototype = *((&iarray) as unsafe::Pointer as &&ArrayType)
     let mutable array = *prototype
     array.type.t_flag = typ.t_flag & abi::T_FLAG_REGULAR_MEMORY
-    array.type.str = resolve_reflect_name(new_name(s, "", false, false))
+    array.type.str = resolve_reflect_name_inner(new_name(s, "", false, false))
     array.type.hash = fnv1(typ.hash, '[')
     {
         let mutable n = length as uint32
@@ -3077,15 +3077,15 @@ struct LayoutType {
 //x:linkname layout_cache reflect.layoutCache
 let mutable layout_cache: sync::Map
 
-//x:linkname func_layout reflect.funcLayout
-// func_layout computes a struct type representing the layout of the
+//x:linkname func_layout_inner reflect.funcLayout
+// func_layout_inner computes a struct type representing the layout of the
 // stack-assigned function arguments and return values for the function
 // type t.
 // If rcvr != nil, rcvr specifies the type of the receiver.
 // The returned type exists only for GC, so we only fill out GC relevant info.
 // Currently, that's just size and the GC program. We also fill in
 // the name for possible debugging use.
-function func_layout(mutable t: &FuncType, mutable rcvr: &abi::Type) -> (&abi::Type, &sync::Pool, AbiDesc) {
+function func_layout_inner(mutable t: &FuncType, mutable rcvr: &abi::Type) -> (&abi::Type, &sync::Pool, AbiDesc) {
     let mutable frame_pool: &sync::Pool = nil
     let mutable abid = AbiDesc {}
     if t.type.kind() != abi::FUNC {
@@ -3113,7 +3113,7 @@ function func_layout(mutable t: &FuncType, mutable rcvr: &abi::Type) -> (&abi::T
     } else {
         s = "funcargs(" + string_for(&t.type) + ")"
     }
-    x.str = resolve_reflect_name(new_name(s, "", false, false))
+    x.str = resolve_reflect_name_inner(new_name(s, "", false, false))
     frame_pool = &sync::Pool { new: function() -> any {
         return unsafe_new(x)
     } }

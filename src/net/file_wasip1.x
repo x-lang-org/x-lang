@@ -16,8 +16,8 @@ function file_listener_inner(mutable f: &os::File) -> (Listener, Error) {
     if err != nil {
         return (nil, err)
     }
-    let mutable net: string = ""
-    (net, err) = file_listen_net(filetype)
+    let (net, _re_0_1) = file_listen_net(filetype)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
@@ -39,8 +39,8 @@ function file_conn_inner(mutable f: &os::File) -> (Conn, Error) {
     if err != nil {
         return (nil, err)
     }
-    let mutable net: string = ""
-    (net, err) = file_conn_net(filetype)
+    let (net, _re_1_1) = file_conn_net(filetype)
+    err = _re_1_1
     if err != nil {
         return (nil, err)
     }

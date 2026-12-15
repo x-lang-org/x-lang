@@ -345,8 +345,8 @@ function too_large(x: integer) -> boolean {
     return x > MAX or x < -MAX
 }
 
-// parsenum converts ASCII to integer.  num is 0 (and isnum is false) if no number present.
-function parsenum(s: string, start: integer, end: integer) -> (integer, boolean, integer) {
+// parsenum_inner converts ASCII to integer.  num is 0 (and isnum is false) if no number present.
+function parsenum_inner(s: string, start: integer, end: integer) -> (integer, boolean, integer) {
     let mutable num: integer = 0
     let mutable isnum: boolean = false
     let mutable newi: integer = 0
@@ -1057,7 +1057,7 @@ function parse_arg_number(format: string) -> (integer, integer, boolean) {
         let mutable i = 1
         while i < format.length() {
             if format[i] == ']' {
-                let (width, ok, newi) = parsenum(format, 1, i)
+                let (width, ok, newi) = parsenum_inner(format, 1, i)
                 if not ok or newi != i {
                     return (0, i + 1, false)
                 }
@@ -1180,7 +1180,7 @@ function (mutable p: &Pp).do_printf(format: string, a: [any]) {
             }
             after_index = false
         } else {
-            (p.fmt.wid, p.fmt.fmt_flags.wid_present, i) = parsenum(format, i, end)
+            (p.fmt.wid, p.fmt.fmt_flags.wid_present, i) = parsenum_inner(format, i, end)
             if after_index and p.fmt.fmt_flags.wid_present {
                 p.good_arg_num = false
             }
@@ -1203,7 +1203,7 @@ function (mutable p: &Pp).do_printf(format: string, a: [any]) {
                 }
                 after_index = false
             } else {
-                (p.fmt.prec, p.fmt.fmt_flags.prec_present, i) = parsenum(format, i, end)
+                (p.fmt.prec, p.fmt.fmt_flags.prec_present, i) = parsenum_inner(format, i, end)
                 if not p.fmt.fmt_flags.prec_present {
                     p.fmt.prec = 0
                     p.fmt.fmt_flags.prec_present = true

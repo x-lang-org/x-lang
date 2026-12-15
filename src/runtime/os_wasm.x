@@ -9,11 +9,11 @@ import internal.runtime.atomic
 import unsafe
 
 function osinit() {
-    phys_page_size = 64 * 1024
+    phys_page_size_inner = 64 * 1024
     init_bloc()
-    bloc_max = (current_memory() as uintptr) * phys_page_size
+    bloc_max = (current_memory() as uintptr) * phys_page_size_inner
     num_cpu_startup = get_cpu_count()
-    getg().m.procid = 2
+    getg_inner().m.procid = 2
 }
 
 //x:linkname get_cpu_count runtime.getCPUCount
@@ -24,7 +24,7 @@ function get_cpu_count() -> int32 {
 const SIGSEGV = 0xb
 
 function sigpanic() {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     if not canpanic() {
         throw("unexpected signal during runtime execution")
     }
@@ -50,14 +50,14 @@ struct Sigset {}
 
 // Called to initialize a new m (including the bootstrap m).
 // Called on the parent thread (main thread in case of bootstrap), can allocate memory.
-function mpreinit(mutable mp: &M) {
+function mpreinit(mutable mp: &M_inner) {
     mp.gsignal = malg(32 * 1024)
     mp.gsignal.m = mp
 }
 
 //x:nosplit
 function usleep_no_g(usec: uint32) {
-    usleep(usec)
+    usleep_inner(usec)
 }
 
 //x:nosplit
@@ -89,7 +89,7 @@ function unminit() {
 
 // Called from exitm, but not from drop, to undo the effect of thread-owned
 // resources in minit, semacreate, or elsewhere. Do not take locks after calling this.
-function mdestroy(mp: &M) {
+function mdestroy(mp: &M_inner) {
 }
 
 // wasm has no signals
@@ -108,7 +108,7 @@ function initsig(preinit: boolean) {
 
 // May run with m.p==nil, so write barriers are not allowed.
 //x:nowritebarrier
-function newosproc(mp: &M) {
+function newosproc(mp: &M_inner) {
     throw("newosproc: not implemented")
 }
 
@@ -126,17 +126,17 @@ function syscall_now() -> (int64, int32) {
 }
 
 //x:nosplit
-function cputicks() -> int64 {
-    return nanotime()
+function cputicks_inner() -> int64 {
+    return nanotime_inner()
 }
 
 // GsignalStack is unused on js.
 struct GsignalStack {}
 
-const PREEMPT_M_SUPPORTED = false
+const PREEMPT_M_SUPPORTED_inner = false
 
 //x:linkname preempt_m runtime.preemptM
-function preempt_m(mp: &M) {
+function preempt_m(mp: &M_inner) {
 }
 
 // getfp returns the frame pointer register of its caller or 0 if not implemented.
@@ -163,8 +163,9 @@ function sigenable(_: uint32) {
 function sigignore(_: uint32) {
 }
 
+//x:linkname open_inner runtime.open
 // Stubs so tests can link correctly. These should never be called.
-function open(name: &byte, mode: int32, perm: int32) -> int32 {
+function open_inner(name: &byte, mode: int32, perm: int32) -> int32 {
     panic("not implemented")
 }
 
@@ -172,6 +173,7 @@ function closefd(fd: int32) -> int32 {
     panic("not implemented")
 }
 
-function read(fd: int32, p: unsafe::Pointer, n: int32) -> int32 {
+//x:linkname read_inner runtime.read
+function read_inner(fd: int32, p: unsafe::Pointer, n: int32) -> int32 {
     panic("not implemented")
 }

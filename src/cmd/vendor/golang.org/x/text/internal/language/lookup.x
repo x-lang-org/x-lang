@@ -390,7 +390,7 @@ const MAX_LEN = MAX_ALT_TAGLEN
 
 // grandfathered_map holds a mapping from legacy and grandfathered tags to
 // their base language or index to more elaborate tag.
-let grandfathered_map = {
+let grandfathered_map: {[byte; MAX_LEN]: int16} = {
     ([byte; MAX_LEN]) { 'a', 'r', 't', '-', 'l', 'o', 'j', 'b', 'a', 'n' }: JBO,
     ([byte; MAX_LEN]) { 'i', '-', 'a', 'm', 'i' }: AMI,
     ([byte; MAX_LEN]) { 'i', '-', 'b', 'n', 'n' }: BNN,

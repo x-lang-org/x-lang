@@ -61,7 +61,7 @@ function log2(x: float) -> float {
     if frac == 0.5 {
         return (exp - 1) as float
     }
-    return ((nlog(frac) * 1 / math::LN2) as float) + (exp as float)
+    return ((nlog(frac) * (1 / math::LN2)) as float) + (exp as float)
 }
 
 // nlog is a local copy of math.Log with explicit float64 conversions

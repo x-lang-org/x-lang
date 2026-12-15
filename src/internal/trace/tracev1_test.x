@@ -30,8 +30,8 @@ export function test_trace_v1(mutable t: &testing::T) {
                 t.fatalf("failed to open test %q: %s", p, err)
             }
             defer f.close()
-            let mutable tr: &trace::Reader = nil
-            (tr, err) = trace::new_reader(f)
+            let (mutable tr, _re_0_1) = trace::new_reader(f)
+            err = _re_0_1
             if err != nil {
                 t.fatalf("failed to create reader: %s", err)
             }
@@ -53,7 +53,7 @@ export function test_trace_v1(mutable t: &testing::T) {
                 }
                 if test_name == "user_task_region_1_21_good" {
                     tested_user_regions = true
-                    let valid_regions = { "post-existing region": struct {}, "region0": struct {}, "region1": struct {} }
+                    let valid_regions: {string: struct {}} = { "post-existing region": struct {}, "region0": struct {}, "region1": struct {} }
                     when ev.kind() is {
                         trace::EVENT_REGION_BEGIN | trace::EVENT_REGION_END => {
                             {

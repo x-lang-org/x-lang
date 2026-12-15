@@ -650,7 +650,7 @@ export const SW_FORCEMINIMIZE = 11
 
 export struct StartupInfo {
     export cb: uint32,
-    _pad0: &uint16,
+    _: &uint16,
     export desktop: &uint16,
     export title: &uint16,
     export x: uint32,
@@ -662,8 +662,8 @@ export struct StartupInfo {
     export fill_attribute: uint32,
     export flags: uint32,
     export show_window: uint16,
-    _uint16_1: uint16,
-    _pad2: &byte,
+    _: uint16,
+    _: &byte,
     export std_input: Handle,
     export std_output: Handle,
     export std_err: Handle,
@@ -681,7 +681,7 @@ struct ProcThreadAttributeListContainer {
 
 const PROC_THREAD_ATTRIBUTE_PARENT_PROCESS = 0x00020000
 
-const PROC_THREAD_ATTRIBUTE_HANDLE_LIST = 0x00020002
+const PROC_THREAD_ATTRIBUTE_HANDLE_LIST_inner = 0x00020002
 
 struct STARTUPINFOEXW {
     export startup_info: StartupInfo,

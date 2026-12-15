@@ -18,9 +18,9 @@ export function is_path_separator(c: uint8) -> boolean {
     return PATH_SEPARATOR == c
 }
 
-//x:linkname split_path os.splitPath
-// split_path returns the base name and parent directory.
-function split_path(mutable path: string) -> (string, string) {
+//x:linkname split_path_inner os.splitPath
+// split_path_inner returns the base name and parent directory.
+function split_path_inner(mutable path: string) -> (string, string) {
     let mutable dirname = "."
     while path.length() > 1 and path[0] == '/' and path[1] == '/' {
         path = path[1..]

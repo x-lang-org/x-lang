@@ -33,7 +33,7 @@ export function (mutable r: &Rand).norm_float64() -> float {
         }
         if i == 0 {
             loop {
-                x = -math::log(r.float64()) * 1.0 / RN
+                x = -math::log(r.float64()) * (1.0 / RN)
                 let y = -math::log(r.float64())
                 if y + y >= x * x {
                     break

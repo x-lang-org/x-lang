@@ -10,6 +10,7 @@ import fmt
 import io
 import testing
 import text.tabwriter as .
+import text.tabwriter as tabwriter_pkg
 
 struct Buffer {
     a: [byte],
@@ -69,7 +70,7 @@ function verify(mutable t: &testing::T, testname: string, mutable w: &Writer, mu
 function check(t: &testing::T, testname: string, minwidth: integer, tabwidth: integer, padding: integer, padchar: byte, flags: uint, src: string, expected: string) {
     let mutable b = Buffer {}
     b.init(1000)
-    let mutable w: Writer = tabwriter::Writer {}
+    let mutable w: Writer = tabwriter_pkg::Writer {}
     w.init(&b, minwidth, tabwidth, padding, padchar, flags)
     let mutable title = testname + " (written all at once)"
     b.clear()
@@ -629,10 +630,10 @@ export function test_panic_during_write(mutable t: &testing::T) {
 }
 
 export function benchmark_table(mutable b: &testing::B) {
-    for w in ([integer; 3]) { 1, 10, 100 } {
+    for w in (([integer; 3]) { 1, 10, 100 }) {
         let mutable line = bytes::repeat("a\t" as [byte], w)
         line = line.appending('\n')
-        for h in ([integer; 3]) { 10, 1000, 100000 } {
+        for h in (([integer; 3]) { 10, 1000, 100000 }) {
             b.run(fmt::sprintf("%dx%d", w, h), function(mutable b: &testing::B) {
                 b.run("new", function(mutable b: &testing::B) {
                     b.report_allocs()
@@ -676,7 +677,7 @@ export function benchmark_table(mutable b: &testing::B) {
 }
 
 export function benchmark_pyramid(mutable b: &testing::B) {
-    for x in ([integer; 3]) { 10, 100, 1000 } {
+    for x in (([integer; 3]) { 10, 100, 1000 }) {
         let line = bytes::repeat("a\t" as [byte], x)
         b.run(fmt::sprintf("%d", x), function(mutable b: &testing::B) {
             b.report_allocs()
@@ -702,10 +703,10 @@ export function benchmark_pyramid(mutable b: &testing::B) {
 
 export function benchmark_ragged(mutable b: &testing::B) {
     let mutable lines: [[byte]; 8] = ([[byte]; 8])::zero()
-    for (i, w) in ([integer; 8]) { 6, 2, 9, 5, 5, 7, 3, 8 } {
+    for (i, w) in (([integer; 8]) { 6, 2, 9, 5, 5, 7, 3, 8 }) {
         lines[i] = bytes::repeat("a\t" as [byte], w)
     }
-    for h in ([integer; 3]) { 10, 100, 1000 } {
+    for h in (([integer; 3]) { 10, 100, 1000 }) {
         b.run(fmt::sprintf("%d", h), function(mutable b: &testing::B) {
             b.report_allocs()
             {

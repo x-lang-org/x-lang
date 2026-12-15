@@ -33,20 +33,21 @@ struct MWaitList {}
 function lock_verify_m_size() {
 }
 
-//x:linkname mutex_contended runtime.mutexContended
-function mutex_contended(l: &Mutex) -> boolean {
+//x:linkname mutex_contended_inner runtime.mutexContended
+function mutex_contended_inner(l: &Mutex_inner) -> boolean {
     return false
 }
 
-function lock(l: &Mutex) {
+//x:linkname lock_inner runtime.lock
+function lock_inner(l: &Mutex_inner) {
     lock_with_rank(l, get_lock_rank(l))
 }
 
-function lock2(mutable l: &Mutex) {
+function lock2(mutable l: &Mutex_inner) {
     if l.key == MUTEX_LOCKED {
         throw("self deadlock")
     }
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     if gp.m.locks < 0 {
         throw("lock count")
     }
@@ -54,15 +55,16 @@ function lock2(mutable l: &Mutex) {
     l.key = MUTEX_LOCKED
 }
 
-function unlock(l: &Mutex) {
+//x:linkname unlock_inner runtime.unlock
+function unlock_inner(l: &Mutex_inner) {
     unlock_with_rank(l)
 }
 
-function unlock2(mutable l: &Mutex) {
+function unlock2(mutable l: &Mutex_inner) {
     if l.key == MUTEX_UNLOCKED {
         throw("unlock of unlocked lock")
     }
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     gp.m.locks -= MUTEX_M_LOCKS_DELTA
     if gp.m.locks < 0 {
         throw("lock count")
@@ -100,12 +102,12 @@ function notetsleep(n: &Note, ns: int64) -> boolean {
 
 // same as runtime·notetsleep, but called on user g (not g0)
 function notetsleepg(mutable n: &Note, ns: int64) -> boolean {
-    let gp = getg()
+    let gp = getg_inner()
     if gp == gp.m.g0 {
         throw("notetsleepg on g0")
     }
     if ns >= 0 {
-        let deadline = nanotime() + ns
+        let deadline = nanotime_inner() + ns
         let mutable delay = ns / 1000000 + 1
         if delay > (1 << 31) - 1 {
             delay = (1 << 31) - 1
@@ -143,7 +145,7 @@ function notetsleepg(mutable n: &Note, ns: int64) -> boolean {
 //x:linkname check_timeouts runtime.checkTimeouts
 // check_timeouts resumes tasks that are waiting on a note which has reached its deadline.
 function check_timeouts() {
-    let now = nanotime()
+    let now = nanotime_inner()
     {
         let mutable n = all_deadline_notes
         while n != nil {
@@ -160,7 +162,7 @@ function check_timeouts() {
 let mutable events: [&Event]
 
 struct Event {
-    gp: &G,
+    gp: &G_inner,
     returned: boolean,
 }
 
@@ -201,7 +203,7 @@ let mutable idle_timeout: &TimeoutEvent
 // indicates with otherReady that some task became ready.
 // TODO(drchase): need to understand if write barriers are really okay in this context.
 //x:yeswritebarrierrec
-function before_idle(now: int64, poll_until: int64) -> (&G, boolean) {
+function before_idle(now: int64, poll_until: int64) -> (&G_inner, boolean) {
     let mutable delay = (-1) as int64
     if poll_until != 0 {
         delay = (poll_until - now - 1) / 1e6 + 1
@@ -229,7 +231,7 @@ let mutable idle_start: int64
 
 //x:linkname handle_async_event runtime.handleAsyncEvent
 function handle_async_event() {
-    idle_start = nanotime()
+    idle_start = nanotime_inner()
     pause(sys::get_caller_sp() - 16)
 }
 
@@ -257,8 +259,8 @@ extern function clear_timeout_event(id: int32)
 // When no other task is awake any more, beforeIdle resumes the handler task. Now that the same task
 // is running as was running when the call came in from JavaScript, execution can be safely passed back to JavaScript.
 function handle_event() {
-    sched.idle_time.add(nanotime() - idle_start)
-    let mutable e = &Event { gp: getg(), returned: false }
+    sched.idle_time.add(nanotime_inner() - idle_start)
+    let mutable e = &Event { gp: getg_inner(), returned: false }
     events = events.appending(e)
     if not event_handler() {
         clear_idle_timeout()
@@ -267,7 +269,7 @@ function handle_event() {
     gopark(nil, nil, WAIT_REASON_ZERO, TRACE_BLOCK_GENERIC, 1)
     events[events.length() - 1] = nil
     events = events[..<events.length() - 1]
-    idle_start = nanotime()
+    idle_start = nanotime_inner()
     pause(sys::get_caller_sp() - 16)
 }
 

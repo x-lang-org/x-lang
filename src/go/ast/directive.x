@@ -95,7 +95,7 @@ export struct DirectiveArg {
 // If the arguments do not conform to this syntax, it returns an error.
 export function (d: &Directive).parse_args() -> ([DirectiveArg], Error) {
     let mutable args = DirectiveScanner { str: d.args, pos: d.args_pos }
-    let mutable list: [DirectiveArg] = []
+    let mutable list = ([DirectiveArg])::with_length(0)
     {
         args.skip_space()
         while args.str != "" {

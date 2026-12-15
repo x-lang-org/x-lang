@@ -66,7 +66,7 @@ function checkptr_arithmetic(p: unsafe::Pointer, originals: [unsafe::Pointer]) {
 //x:linkname checkptr_base runtime.checkptrBase
 function checkptr_base(p: unsafe::Pointer) -> uintptr {
     {
-        let gp = getg()
+        let gp = getg_inner()
         if gp.stack.lo <= p as uintptr and p as uintptr < gp.stack.hi {
             return 1
         }

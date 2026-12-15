@@ -211,7 +211,7 @@ function (mutable c: &Conn).read_client_hello(ctx: context::Context) -> (&Client
     c.have_vers = true
     c.in.version = c.vers
     c.out.version = c.vers
-    if c.vers != VERSION_TLS13 and ech != nil and not ech.inner {
+    if c.vers != VERSION_TLS13 and (ech != nil and not ech.inner) {
         c.send_alert(ALERT_ILLEGAL_PARAMETER)
         return (nil, nil, errors::new("tls: Encrypted Client Hello cannot be used pre-TLS 1.3"))
     }
@@ -259,8 +259,8 @@ function (mutable hs: &ServerHandshakeState).process_client_hello() -> Error {
     if hs.client_hello.server_name.length() > 0 {
         c.server_name = hs.client_hello.server_name
     }
-    let mutable selected_proto: string = ""
-    (selected_proto, err) = negotiate_alpn(c.config.next_protos, hs.client_hello.alpn_protocols, false)
+    let (selected_proto, _re_0_1) = negotiate_alpn(c.config.next_protos, hs.client_hello.alpn_protocols, false)
+    err = _re_0_1
     if err != nil {
         c.send_alert(ALERT_NO_APPLICATION_PROTOCOL)
         return err
@@ -649,8 +649,8 @@ function (mutable hs: &ServerHandshakeState).do_full_handshake() -> Error {
         }
     }
     let mutable pub: crypto::PublicKey = nil
-    let mutable msg: any = nil
-    (msg, err) = c.read_handshake(&hs.finished_hash)
+    let (mutable msg, _re_1_1) = c.read_handshake(&hs.finished_hash)
+    err = _re_1_1
     if err != nil {
         return err
     }
@@ -688,8 +688,8 @@ function (mutable hs: &ServerHandshakeState).do_full_handshake() -> Error {
         c.send_alert(ALERT_UNEXPECTED_MESSAGE)
         return unexpected_message_error(ckx, msg)
     }
-    let mutable pre_master_secret: [byte] = nil
-    (pre_master_secret, err) = key_agreement.process_client_key_exchange(c.config, hs.cert, ckx, c.vers)
+    let (pre_master_secret, _re_2_1) = key_agreement.process_client_key_exchange(c.config, hs.cert, ckx, c.vers)
+    err = _re_2_1
     if err != nil {
         c.send_alert(ALERT_ILLEGAL_PARAMETER)
         return err

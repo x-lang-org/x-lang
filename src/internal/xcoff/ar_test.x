@@ -23,8 +23,8 @@ let mutable arch_test: [ArchiveTest] = [ArchiveTest {
 }, ArchiveTest {
     file: "testdata/bigar-empty",
     hdr: ArchiveHeader { magic: AIAMAGBIG },
-    members: [],
-    members_file_header: [],
+    members: ([&MemberHeader])::with_length(0),
+    members_file_header: ([FileHeader])::with_length(0),
 }]
 
 export function test_open_archive(mutable t: &testing::T) {

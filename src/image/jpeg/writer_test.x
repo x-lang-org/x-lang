@@ -120,8 +120,8 @@ export function test_writer(mutable t: &testing::T) {
             t.error(tc.filename, err)
             continue
         }
-        let mutable m1: image::Image = nil
-        (m1, err) = decode(&buf)
+        let (m1, _re_0_1) = decode(&buf)
+        err = _re_0_1
         if err != nil {
             t.error(tc.filename, err)
             continue

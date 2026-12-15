@@ -8,15 +8,12 @@ module simd_test
 
 import simd
 import testing
-import unsafe as _
 
-//x:linkname mul_add simd.mulAdd
 //x:noinline
 function mul_add(a: simd::Float32s, b: simd::Float32s, c: simd::Float32s) -> simd::Float32s {
     return a.mul_add(b, c)
 }
 
-//x:linkname test_mul_add simd.TestMulAdd
 export function test_mul_add(mutable t: &testing::T) {
     let a: [float32] = [2, 3, 5, 7]
     let b: [float32] = [11, 13, 17, 19]

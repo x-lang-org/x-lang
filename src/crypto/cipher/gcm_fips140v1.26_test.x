@@ -57,7 +57,7 @@ export function test_gcm_nonces_fipsv126(mutable t: &testing::T) {
             }
             return nonce
         }
-        for mask in [decode_hex(t, "ffffffffffffffffffffffff"), decode_hex(t, "aabbccddeeff001122334455"), decode_hex(t, "000000000000000000000000")] {
+        for mask in (([[byte]]) { decode_hex(t, "ffffffffffffffffffffffff"), decode_hex(t, "aabbccddeeff001122334455"), decode_hex(t, "000000000000000000000000") }) {
             let mutable g = new_gcm()
             expect_ok(t, g, nonce(mask, 0))
             expect_ok(t, g, nonce(mask, 1))

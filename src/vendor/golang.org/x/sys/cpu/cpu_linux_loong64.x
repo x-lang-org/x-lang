@@ -16,7 +16,7 @@ function doinit() {
     loong64.has_lasx = hwc_is_set(hw_cap, HWCAP_LOONGARCH_LASX)
 }
 
-//x:linkname hwc_is_set golang.org/x/sys/cpu.hwcIsSet
+//x:linkname hwc_is_set vendor/golang.org/x/sys/cpu.hwcIsSet
 function hwc_is_set(hwc: uint, val: uint) -> boolean {
     return hwc & val != 0
 }

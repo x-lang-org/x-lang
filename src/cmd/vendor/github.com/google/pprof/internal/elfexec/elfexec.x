@@ -37,7 +37,7 @@ struct ElfNote {
 function parse_notes(reader: io::Reader, alignment: integer, order: binary::ByteOrder) -> ([ElfNote], Error) {
     let mutable r = bufio::new_reader(reader)
     let padding = function(size: integer) -> integer {
-        return ((size + alignment - 1) & ~(alignment - 1)) - size
+        return ((size + (alignment - 1)) & ~(alignment - 1)) - size
     }
     let mutable notes: [ElfNote] = nil
     loop {

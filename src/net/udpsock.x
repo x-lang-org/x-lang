@@ -228,9 +228,8 @@ function (mutable c: &UDPConn).read_from_udp_inner(b: [byte], mutable addr: &UDP
     if not c.conn.ok() {
         return (0, nil, syscall::EINVAL)
     }
-    let mutable n: integer = 0
-    let mutable err: Error = nil
-    (n, addr, err) = c.read_from_inner(b, addr)
+    let (n, _re_0_1, mutable err) = c.read_from_inner(b, addr)
+    addr = _re_0_1
     if err != nil {
         err = &OpError { op: "read", net: c.conn.fd.net, source: c.conn.fd.laddr, addr: c.conn.fd.raddr, err: err }
     }

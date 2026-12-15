@@ -23,8 +23,9 @@ function make_sequence(start: integer, n: integer) -> [byte] {
 
 export function test_window(mutable t: &testing::T) {
     {
-        let mutable size = 0
-        while size <= 3 {
+        let mutable size_iter_0 = 0
+        while size_iter_0 <= 3 {
+            let mutable size = size_iter_0
             {
                 let mutable i = 0
                 while i <= 2 * size {
@@ -49,7 +50,7 @@ export function test_window(mutable t: &testing::T) {
                     i += 1
                 }
             }
-            size += 1
+            size_iter_0 += 1
         }
     }
 }

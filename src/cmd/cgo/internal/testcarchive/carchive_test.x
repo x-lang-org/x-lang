@@ -208,8 +208,8 @@ function gen_header(mutable t: &testing::T, header: string, dir: string) {
         t.fatal(err)
     }
     defer os::remove_all(obj_dir)
-    let mutable files: [string] = nil
-    (files, err) = filepath::glob(filepath::join(dir, "*.go"))
+    let (files, _re_0_1) = filepath::glob(filepath::join(dir, "*.go"))
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -685,8 +685,8 @@ function run_signal_forwarding_test(mutable t: &testing::T, arg: string) -> Erro
     if err != nil {
         t.fatal(err)
     }
-    let mutable ok: string = ""
-    (ok, err) = r.read_string('\n')
+    let (ok, _re_1_1) = r.read_string('\n')
+    err = _re_1_1
     if err != nil or ok != "OK\n" {
         t.fatal("Did not receive OK signal")
     }

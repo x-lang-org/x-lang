@@ -9,13 +9,13 @@ module unix
 
 import unsafe as _
 
-//x:linkname major golang.org/x/sys/unix.Major
+//x:linkname major cmd/vendor/golang.org/x/sys/unix.Major
 // major returns the major component of a NetBSD device number.
 export function major(dev: uint64) -> uint32 {
     return ((dev & 0x000fff00) >> 8) as uint32
 }
 
-//x:linkname minor golang.org/x/sys/unix.Minor
+//x:linkname minor cmd/vendor/golang.org/x/sys/unix.Minor
 // minor returns the minor component of a NetBSD device number.
 export function minor(dev: uint64) -> uint32 {
     let mutable minor = ((dev & 0x000000ff) >> 0) as uint32
@@ -23,7 +23,7 @@ export function minor(dev: uint64) -> uint32 {
     return minor
 }
 
-//x:linkname mkdev golang.org/x/sys/unix.Mkdev
+//x:linkname mkdev cmd/vendor/golang.org/x/sys/unix.Mkdev
 // mkdev returns a NetBSD device number generated from the given major and minor
 // components.
 export function mkdev(major: uint32, minor: uint32) -> uint64 {

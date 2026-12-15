@@ -20,18 +20,18 @@ import testing
 import encoding.json.internal.jsontest
 
 struct CodeResponse {
-    export tree: &CodeNode,
-    export username: string,
+    export tree: &CodeNode `json:"tree"`,
+    export username: string `json:"username"`,
 }
 
 struct CodeNode {
-    export name: string,
-    export kids: [&CodeNode],
-    export cl_weight: float,
-    export touches: integer,
-    export min_t: int64,
-    export max_t: int64,
-    export mean_t: int64,
+    export name: string `json:"name"`,
+    export kids: [&CodeNode] `json:"kids"`,
+    export cl_weight: float `json:"cl_weight"`,
+    export touches: integer `json:"touches"`,
+    export min_t: int64 `json:"min_t"`,
+    export max_t: int64 `json:"max_t"`,
+    export mean_t: int64 `json:"mean_t"`,
 }
 
 let mutable code_json: [byte]
@@ -252,7 +252,7 @@ export function benchmark_marshal_bytes_error(mutable b: &testing::B) {
 
 export function benchmark_marshal_map(mutable b: &testing::B) {
     b.report_allocs()
-    let m = { "key3": 3, "key2": 2, "key1": 1 }
+    let m: {string: integer} = { "key3": 3, "key2": 2, "key1": 1 }
     b.run_parallel(function(mutable pb: &testing::PB) {
         while pb.next() {
             {
@@ -477,7 +477,7 @@ export function benchmark_issue10335(mutable b: &testing::B) {
 
 export function benchmark_issue34127(mutable b: &testing::B) {
     b.report_allocs()
-    let mutable j = struct { export bar: string } { bar: "foobar" }
+    let mutable j = struct { export bar: string `json:"bar,string"` } { bar: "foobar" }
     b.run_parallel(function(mutable pb: &testing::PB) {
         while pb.next() {
             {

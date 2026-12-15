@@ -13,13 +13,7 @@ import testing
 import slices
 
 export function test_routing_first_segment(mutable t: &testing::T) {
-    for test in [
-        struct { in: string, want: [string] } { in: "/a/b/c", want: ["a", "b", "c"] },
-        struct { in: string, want: [string] } { in: "/a/b/", want: ["a", "b", "/"] },
-        struct { in: string, want: [string] } { in: "/", want: ["/"] },
-        struct { in: string, want: [string] } { in: "/a/%62/c", want: ["a", "b", "c"] },
-        struct { in: string, want: [string] } { in: "/a%2Fb%2fc", want: ["a/b/c"] }
-    ] {
+    for test in (([struct { in: string, want: [string] }]) { struct { in: string, want: [string] } { in: "/a/b/c", want: ["a", "b", "c"] }, struct { in: string, want: [string] } { in: "/a/b/", want: ["a", "b", "/"] }, struct { in: string, want: [string] } { in: "/", want: ["/"] }, struct { in: string, want: [string] } { in: "/a/%62/c", want: ["a", "b", "c"] }, struct { in: string, want: [string] } { in: "/a%2Fb%2fc", want: ["a/b/c"] } }) {
         let mutable got: [string] = nil
         let mutable rest = test.in
         while rest.length() > 0 {
@@ -102,7 +96,7 @@ export function test_routing_node_match(mutable t: &testing::T) {
         TestCase { method: "Get", host: "", path: "/g/h/j", want_pat: "/g/{x}/j", want_matches: ["h"] }
     ])
     let tree = build_tree("/item/", "POST /item/{user}", "GET /item/{user}", "/item/{user}", "/item/{user}/{id}", "/item/{user}/new", "/item/{$}", "POST alt.com/item/{user}", "GET /headwins", "HEAD /headwins", "/path/{p...}")
-    test(tree, [TestCase { method: "GET", host: "", path: "/item/jba", want_pat: "GET /item/{user}", want_matches: ["jba"] }, TestCase { method: "POST", host: "", path: "/item/jba", want_pat: "POST /item/{user}", want_matches: ["jba"] }, TestCase { method: "HEAD", host: "", path: "/item/jba", want_pat: "GET /item/{user}", want_matches: ["jba"] }, TestCase { method: "get", host: "", path: "/item/jba", want_pat: "/item/{user}", want_matches: ["jba"] }, TestCase { method: "POST", host: "", path: "/item/jba/17", want_pat: "/item/{user}/{id}", want_matches: ["jba", "17"] }, TestCase { method: "GET", host: "", path: "/item/jba/new", want_pat: "/item/{user}/new", want_matches: ["jba"] }, TestCase { method: "GET", host: "", path: "/item/", want_pat: "/item/{$}", want_matches: [] }, TestCase { method: "GET", host: "", path: "/item/jba/17/line2", want_pat: "/item/", want_matches: nil }, TestCase {
+    test(tree, [TestCase { method: "GET", host: "", path: "/item/jba", want_pat: "GET /item/{user}", want_matches: ["jba"] }, TestCase { method: "POST", host: "", path: "/item/jba", want_pat: "POST /item/{user}", want_matches: ["jba"] }, TestCase { method: "HEAD", host: "", path: "/item/jba", want_pat: "GET /item/{user}", want_matches: ["jba"] }, TestCase { method: "get", host: "", path: "/item/jba", want_pat: "/item/{user}", want_matches: ["jba"] }, TestCase { method: "POST", host: "", path: "/item/jba/17", want_pat: "/item/{user}/{id}", want_matches: ["jba", "17"] }, TestCase { method: "GET", host: "", path: "/item/jba/new", want_pat: "/item/{user}/new", want_matches: ["jba"] }, TestCase { method: "GET", host: "", path: "/item/", want_pat: "/item/{$}", want_matches: ([string])::with_length(0) }, TestCase { method: "GET", host: "", path: "/item/jba/17/line2", want_pat: "/item/", want_matches: nil }, TestCase {
         method: "POST",
         host: "alt.com",
         path: "/item/jba",
@@ -120,7 +114,7 @@ export function test_routing_node_match(mutable t: &testing::T) {
 
 export function test_matching_methods(mutable t: &testing::T) {
     let host_tree = build_tree("GET a.com/", "PUT b.com/", "POST /foo/{x}")
-    for test in [struct { name: string, tree: &RoutingNode, host: string, path: string, want: string } {
+    for test in (([struct { name: string, tree: &RoutingNode, host: string, path: string, want: string }]) { struct { name: string, tree: &RoutingNode, host: string, path: string, want: string } {
         name: "post",
         tree: build_tree("POST /"),
         host: "",
@@ -162,7 +156,7 @@ export function test_matching_methods(mutable t: &testing::T) {
         host: "",
         path: "/",
         want: "",
-    }] {
+    } }) {
         t.run(test.name, function(mutable t: &testing::T) {
             let ms = ({string: boolean})::new()
             test.tree.matching_methods(test.host, test.path, ms)

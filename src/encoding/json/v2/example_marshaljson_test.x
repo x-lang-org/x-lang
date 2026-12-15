@@ -84,7 +84,7 @@ export function (mutable s: &IntSet).unmarshal_json_from(mutable dec: &jsontext:
 
 // Custom types may define custom marshal behavior with [MarshalerTo].
 export function example_marshaler_to() {
-    let mutable set = { 1: struct {}, 2: struct {}, 3: struct {} }
+    let mutable set: IntSet = { 1: struct {}, 2: struct {}, 3: struct {} }
     let (b, err) = json::marshal(&set, json::deterministic(true))
     if err != nil {
         log::fatal(err)

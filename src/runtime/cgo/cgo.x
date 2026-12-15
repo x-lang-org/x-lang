@@ -15,5 +15,5 @@ import internal.runtime.sys
 
 // Incomplete is used specifically for the semantics of incomplete C types.
 export struct Incomplete {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
 }

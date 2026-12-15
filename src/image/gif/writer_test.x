@@ -23,8 +23,8 @@ function read_img(filename: string) -> (image::Image, Error) {
         return (nil, err)
     }
     defer f.close()
-    let mutable m: image::Image = nil
-    (m, _, err) = image::decode(f)
+    let (m, _, _re_0_2) = image::decode(f)
+    err = _re_0_2
     return (m, err)
 }
 
@@ -95,8 +95,8 @@ export function test_writer(mutable t: &testing::T) {
             t.error(tc.filename, err)
             continue
         }
-        let mutable m1: image::Image = nil
-        (m1, err) = decode(&buf)
+        let (m1, _re_1_1) = decode(&buf)
+        err = _re_1_1
         if err != nil {
             t.error(tc.filename, err)
             continue
@@ -124,8 +124,8 @@ export function test_sub_image(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("Encode: %v", err)
     }
-    let mutable m1: image::Image = nil
-    (m1, err) = decode(&buf)
+    let (m1, _re_2_1) = decode(&buf)
+    err = _re_2_1
     if err != nil {
         t.fatalf("Decode: %v", err)
     }
@@ -218,8 +218,8 @@ function test_encode_all(mutable t: &testing::T, go1_dot5_fields: boolean, use_g
     if err != nil {
         t.fatal("DecodeConfig:", err)
     }
-    let mutable g1: &GIF = nil
-    (g1, err) = decode_all(bytes::new_reader(encoded))
+    let (g1, _re_3_1) = decode_all(bytes::new_reader(encoded))
+    err = _re_3_1
     if err != nil {
         t.fatal("DecodeAll:", err)
     }
@@ -320,7 +320,7 @@ export function test_encode_zero_gif(mutable t: &testing::T) {
 
 export function test_encode_all_frames_out_of_bounds(mutable t: &testing::T) {
     let images: [&image::Paletted] = [image::new_paletted(image::rect(0, 0, 5, 5), palette::plan9), image::new_paletted(image::rect(2, 2, 8, 8), palette::plan9), image::new_paletted(image::rect(3, 3, 4, 4), palette::plan9)]
-    for upper_bound in [6, 10] {
+    for upper_bound in (([integer]) { 6, 10 }) {
         let g = &GIF {
             image: images,
             delay: ([integer])::with_length(images.length()),
@@ -420,7 +420,7 @@ export function test_encode_non_zero_min_point(mutable t: &testing::T) {
 }
 
 export function test_encode_implicit_config_size(mutable t: &testing::T) {
-    for lower_bound in [-1, 0, 1] {
+    for lower_bound in (([integer]) { -1, 0, 1 }) {
         let images: [&image::Paletted] = [image::new_paletted(image::rect(lower_bound, lower_bound, 4, 4), palette::plan9)]
         let g = &GIF { image: images, delay: ([integer])::with_length(images.length()) }
         let err = encode_all(io::discard, g)
@@ -439,13 +439,7 @@ export function test_encode_implicit_config_size(mutable t: &testing::T) {
 export function test_encode_palettes(mutable t: &testing::T) {
     const W = 5
     const H = 5
-    let pals: [color::Palette] = [[color::RGBA { r: 0x00, g: 0x00, b: 0x00, a: 0xff }, color::RGBA { r: 0x01, g: 0x00, b: 0x00, a: 0xff }, color::RGBA { r: 0x02, g: 0x00, b: 0x00, a: 0xff }], [color::RGBA { r: 0x00, g: 0x00, b: 0x00, a: 0xff }, color::RGBA { r: 0x00, g: 0x01, b: 0x00, a: 0xff }], [color::RGBA { r: 0x00, g: 0x00, b: 0x03, a: 0xff }, color::RGBA { r: 0x00, g: 0x00, b: 0x02, a: 0xff }, color::RGBA { r: 0x00, g: 0x00, b: 0x01, a: 0xff }, color::RGBA { r: 0x00, g: 0x00, b: 0x00, a: 0xff }], [
-        color::RGBA { r: 0x10, g: 0x07, b: 0xf0, a: 0xff },
-        color::RGBA { r: 0x20, g: 0x07, b: 0xf0, a: 0xff },
-        color::RGBA { r: 0x30, g: 0x07, b: 0xf0, a: 0xff },
-        color::RGBA { r: 0x40, g: 0x07, b: 0xf0, a: 0xff },
-        color::RGBA { r: 0x50, g: 0x07, b: 0xf0, a: 0xff }
-    ]]
+    let pals: [color::Palette] = [color::Palette { color::RGBA { r: 0x00, g: 0x00, b: 0x00, a: 0xff }, color::RGBA { r: 0x01, g: 0x00, b: 0x00, a: 0xff }, color::RGBA { r: 0x02, g: 0x00, b: 0x00, a: 0xff } }, color::Palette { color::RGBA { r: 0x00, g: 0x00, b: 0x00, a: 0xff }, color::RGBA { r: 0x00, g: 0x01, b: 0x00, a: 0xff } }, color::Palette { color::RGBA { r: 0x00, g: 0x00, b: 0x03, a: 0xff }, color::RGBA { r: 0x00, g: 0x00, b: 0x02, a: 0xff }, color::RGBA { r: 0x00, g: 0x00, b: 0x01, a: 0xff }, color::RGBA { r: 0x00, g: 0x00, b: 0x00, a: 0xff } }, color::Palette { color::RGBA { r: 0x10, g: 0x07, b: 0xf0, a: 0xff }, color::RGBA { r: 0x20, g: 0x07, b: 0xf0, a: 0xff }, color::RGBA { r: 0x30, g: 0x07, b: 0xf0, a: 0xff }, color::RGBA { r: 0x40, g: 0x07, b: 0xf0, a: 0xff }, color::RGBA { r: 0x50, g: 0x07, b: 0xf0, a: 0xff } }]
     let g0 = &GIF {
         image: [image::new_paletted(image::rect(0, 0, W, H), pals[0]), image::new_paletted(image::rect(0, 0, W, H), pals[1]), image::new_paletted(image::rect(0, 0, W, H), pals[2]), image::new_paletted(image::rect(0, 0, W, H), pals[3])],
         delay: ([integer])::with_length(pals.length()),
@@ -480,8 +474,8 @@ export function test_encode_palettes(mutable t: &testing::T) {
 export function test_encode_bad_palettes(mutable t: &testing::T) {
     const W = 5
     const H = 5
-    for n in [256, 257] {
-        for nil_colors in [false, true] {
+    for n in (([integer]) { 256, 257 }) {
+        for nil_colors in (([boolean]) { false, true }) {
             let mutable pal = color::Palette::with_length(n)
             if not nil_colors {
                 for i in 0..<pal.length() {
@@ -591,8 +585,8 @@ export function test_encode_wrapped_image(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("Encode: %v", err)
     }
-    let mutable w1: image::Image = nil
-    (w1, err) = decode(buf)
+    let (mutable w1, _re_4_1) = decode(buf)
+    err = _re_4_1
     if err != nil {
         t.fatalf("Dencode: %v", err)
     }

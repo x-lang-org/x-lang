@@ -237,8 +237,8 @@ export function dial_http_path(network: string, address: string, path: string) -
         return (nil, err)
     }
     io::write_string(conn, "CONNECT " + path + " HTTP/1.0\n\n")
-    let mutable resp: &http::Response = nil
-    (resp, err) = http::read_response(bufio::new_reader(conn), &http::Request { method: "CONNECT" })
+    let (resp, _re_0_1) = http::read_response(bufio::new_reader(conn), &http::Request { method: "CONNECT" })
+    err = _re_0_1
     if err == nil and resp.status == connected {
         return (new_client(conn), nil)
     }

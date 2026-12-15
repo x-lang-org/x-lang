@@ -126,15 +126,15 @@ function names_defined(cs: &CallSite) -> ([&ir::Name], [&ir::Name], &FuncProps) 
         if not ok {
             return (nil, nil, nil)
         }
-        let mutable aname: &ir::Name = nil
-        (aname, ok) = try_as<&ir::Name>(asgn.x)
+        let (aname, _re_0_1) = try_as<&ir::Name>(asgn.x)
+        ok = _re_0_1
         if not ok {
             return (nil, nil, nil)
         }
         return ([aname], [nil], func_inl_heur.props)
     }
-    let mutable asgn: &ir::AssignListStmt = nil
-    (asgn, ok) = try_as<&ir::AssignListStmt>(cs.assign)
+    let (asgn, _re_1_1) = try_as<&ir::AssignListStmt>(cs.assign)
+    ok = _re_1_1
     if not ok or not asgn.def {
         return (nil, nil, nil)
     }
@@ -314,7 +314,7 @@ function (rua: &ResultUseAnalyzer).fold_check_results(cond: ir::Node) {
 }
 
 function collect_names_used(expr: ir::Node) -> [&ir::Name] {
-    let mutable res: [&ir::Name] = []
+    let mutable res = ([&ir::Name])::with_length(0)
     ir::visit(expr, function(n: ir::Node) {
         if n.op() != ir::ONAME {
             return

@@ -46,8 +46,8 @@ export function test_node(mutable t: &testing::T) {
         t.fatal(err)
     }
     let fset = token::new_file_set()
-    let mutable file: &ast::File = nil
-    (file, err) = parser::parse_file(fset, TESTFILE, src, parser::PARSE_COMMENTS | parser::SKIP_OBJECT_RESOLUTION)
+    let (file, _re_0_1) = parser::parse_file(fset, TESTFILE, src, parser::PARSE_COMMENTS | parser::SKIP_OBJECT_RESOLUTION)
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -96,8 +96,8 @@ export function test_source(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable res: [byte] = nil
-    (res, err) = source(src)
+    let (res, _re_1_1) = source(src)
+    err = _re_1_1
     if err != nil {
         t.fatal("Source failed:", err)
     }

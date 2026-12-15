@@ -659,7 +659,7 @@ function update_workspace_roots(ld: &Loader, ctx: context::Context, direct: {str
 // roots) until the set of roots has converged.
 function tidy_pruned_roots(ld: &Loader, ctx: context::Context, main_module: module_val::Version, mutable old: &Requirements, pkgs: [&LoadPkg]) -> (&Requirements, Error) {
     let mutable roots: [module_val::Version] = nil
-    let mutable path_is_root = { main_module.path: true }
+    let mutable path_is_root: {string: boolean} = { main_module.path: true }
     {
         let (v, ok) = old.root_selected(ld, "go")
         if ok {

@@ -33,8 +33,8 @@ export function test_join_returns_nil(mutable t: &testing::T) {
 export function test_join(mutable t: &testing::T) {
     let err1 = errors::new("err1")
     let err2 = errors::new("err2")
-    let merr: MultiErr = [errors::new("err3")]
-    for test in [struct { errs: [Error], want: [Error] } { errs: [err1], want: [err1] }, struct { errs: [Error], want: [Error] } { errs: [err1, err2], want: [err1, err2] }, struct { errs: [Error], want: [Error] } { errs: [err1, nil, err2], want: [err1, err2] }, struct { errs: [Error], want: [Error] } { errs: [merr], want: [merr] }] {
+    let merr = MultiErr { errors::new("err3") }
+    for test in (([struct { errs: [Error], want: [Error] }]) { struct { errs: [Error], want: [Error] } { errs: [err1], want: [err1] }, struct { errs: [Error], want: [Error] } { errs: [err1, err2], want: [err1, err2] }, struct { errs: [Error], want: [Error] } { errs: [err1, nil, err2], want: [err1, err2] }, struct { errs: [Error], want: [Error] } { errs: [merr], want: [merr] } }) {
         let got = (assert_as<interface { function unwrap() -> [Error] }>(errors::join(test.errs...))).unwrap()
         if not reflect::deep_equal(got, test.want) {
             t.errorf("Join(%v) = %v; want %v", test.errs, got, test.want)
@@ -48,7 +48,7 @@ export function test_join(mutable t: &testing::T) {
 export function test_join_error_method(mutable t: &testing::T) {
     let err1 = errors::new("err1")
     let err2 = errors::new("err2")
-    for test in [struct { errs: [Error], want: string } { errs: [err1], want: "err1" }, struct { errs: [Error], want: string } { errs: [err1, err2], want: "err1\nerr2" }, struct { errs: [Error], want: string } { errs: [err1, nil, err2], want: "err1\nerr2" }] {
+    for test in (([struct { errs: [Error], want: string }]) { struct { errs: [Error], want: string } { errs: [err1], want: "err1" }, struct { errs: [Error], want: string } { errs: [err1, err2], want: "err1\nerr2" }, struct { errs: [Error], want: string } { errs: [err1, nil, err2], want: "err1\nerr2" } }) {
         let got = errors::join(test.errs...).error()
         if got != test.want {
             t.errorf("Join(%v).Error() = %q; want %q", test.errs, got, test.want)

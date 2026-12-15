@@ -181,9 +181,8 @@ function (mutable w: &Worker).minimize(mutable ctx: context::Context, input: Fuz
         defer cancel()
     }
     let args = MinimizeArgs { limit: input.limit, timeout: input.timeout, keep_coverage: input.keep_coverage }
-    let mutable entry = CorpusEntry {}
-    let mutable resp = MinimizeResponse {}
-    (entry, resp, err) = w.client.minimize(ctx, input.entry, args)
+    let (entry, resp, _re_0_2) = w.client.minimize(ctx, input.entry, args)
+    err = _re_0_2
     if err != nil {
         w.stop()
         if ctx.err() != nil or w.interrupted or is_interrupt_error(w.wait_err) {
@@ -273,16 +272,14 @@ function (mutable w: &Worker).start() -> Error {
     let mutable cmd = exec::command(w.bin_path, w.args...)
     cmd.dir = w.dir
     cmd.env = w.env[..<w.env.length()].clip()
-    let mutable fuzz_in_r: &os::File = nil
-    let mutable fuzz_in_w: &os::File = nil
-    (fuzz_in_r, fuzz_in_w, err) = os::pipe()
+    let (mutable fuzz_in_r, mutable fuzz_in_w, _re_1_2) = os::pipe()
+    err = _re_1_2
     if err != nil {
         return err
     }
     defer fuzz_in_r.close()
-    let mutable fuzz_out_r: &os::File = nil
-    let mutable fuzz_out_w: &os::File = nil
-    (fuzz_out_r, fuzz_out_w, err) = os::pipe()
+    let (mutable fuzz_out_r, mutable fuzz_out_w, _re_2_2) = os::pipe()
+    err = _re_2_2
     if err != nil {
         fuzz_in_w.close()
         return err
@@ -544,8 +541,7 @@ const CHAINED_MUTATIONS = 5
 // initial PRNG state in shared memory and increments a counter in shared
 // memory before each call to the test function. The caller may reconstruct
 // the crashing input with this information, since the PRNG is deterministic.
-function (mutable ws: &WorkerServer).fuzz(mutable ctx: context::Context, args: FuzzArgs) -> FuzzResponse {
-    let mutable resp = FuzzResponse {}
+function (mutable ws: &WorkerServer).fuzz(mutable ctx: context::Context, args: FuzzArgs) -> (mutable resp: FuzzResponse) {
     if args.coverage_data != nil {
         if ws.coverage_mask != nil and args.coverage_data.length() != ws.coverage_mask.length() {
             resp.internal_err = fmt::sprintf("unexpected size for CoverageData: got %d, expected %d", args.coverage_data.length(), ws.coverage_mask.length())
@@ -642,8 +638,7 @@ function (mutable ws: &WorkerServer).fuzz(mutable ctx: context::Context, args: F
     }
 }
 
-function (mutable ws: &WorkerServer).minimize(mutable ctx: context::Context, args: MinimizeArgs) -> MinimizeResponse {
-    let mutable resp = MinimizeResponse {}
+function (mutable ws: &WorkerServer).minimize(mutable ctx: context::Context, args: MinimizeArgs) -> (mutable resp: MinimizeResponse) {
     let start = time::now()
     defer function() {
         resp.duration = time::since(start)
@@ -662,8 +657,8 @@ function (mutable ws: &WorkerServer).minimize(mutable ctx: context::Context, arg
         (ctx, cancel) = context::with_timeout(ctx, args.timeout)
         defer cancel()
     }
-    let mutable success: boolean = false
-    (success, err) = ws.minimize_input(ctx, vals, mem, args)
+    let (success, _re_3_1) = ws.minimize_input(ctx, vals, mem, args)
+    err = _re_3_1
     if success {
         write_to_mem(vals, mem)
         let out_hash = sha256::sum256(mem.value_copy())
@@ -904,8 +899,8 @@ function (mutable wc: &WorkerClient).fuzz(ctx: context::Context, entry_in: Corpu
         return (CorpusEntry {}, FuzzResponse {}, true, err_shared_mem_closed)
     }
     mem.header().count = 0
-    let mutable inp: [byte] = nil
-    (inp, err) = corpus_entry_data(entry_in)
+    let (inp, _re_4_1) = corpus_entry_data(entry_in)
+    err = _re_4_1
     if err != nil {
         wc.worker_comm.mem_mu.send(mem)
         return (CorpusEntry {}, FuzzResponse {}, true, err)

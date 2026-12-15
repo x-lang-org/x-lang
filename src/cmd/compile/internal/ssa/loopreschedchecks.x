@@ -59,7 +59,7 @@ function insert_loop_resched_checks(mutable f: &Func) {
     if f.pass.debug > 1 {
         fmt::printf("before %s = %s\n", f.name, sdom.treestructure(f.entry))
     }
-    let mutable tofix_backedges: [EdgeMem] = []
+    let mutable tofix_backedges = ([EdgeMem])::with_length(0)
     for e in backedges_1 {
         tofix_backedges = tofix_backedges.appending(EdgeMem { e: e, m: nil })
     }
@@ -378,9 +378,9 @@ struct BackedgesState {
 // backedges returns a slice of successor edges that are back
 // edges.  For reducible loops, edge.b is the header.
 function backedges(mutable f: &Func) -> [Edge] {
-    let mutable edges: [Edge] = []
+    let mutable edges = ([Edge])::with_length(0)
     let mutable mark = ([MarkKind])::with_length(f.num_blocks())
-    let mutable stack: [BackedgesState] = []
+    let mutable stack = ([BackedgesState])::with_length(0)
     mark[f.entry.id] = NOT_EXPLORED
     stack = stack.appending(BackedgesState { b: f.entry, i: 0 })
     while stack.length() > 0 {

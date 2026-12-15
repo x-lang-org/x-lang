@@ -34,7 +34,7 @@ const INST_VARIANT_MASKED: InstVariant = 2
 
 let mutable operand_remarks: integer
 
-let skip_mem_ops_instrs = {
+let skip_mem_ops_instrs: {string: boolean} = {
     "SHA1MSG1": true,
     "SHA1MSG2": true,
     "SHA1RNDS4": true,
@@ -397,7 +397,7 @@ function (o: OperandImm).add_to_def(mutable b: &unify::DefBuilder) {
     b.add("bits", str_val(o.bits))
 }
 
-let action_encoding = {
+let action_encoding: {string: OperandAction} = {
     "r": OperandAction { r: true },
     "cr": OperandAction { r: true, cr: true },
     "w": OperandAction { w: true },
@@ -724,7 +724,7 @@ let mutable isa_set_vl = regexp::must_compile("_(128N?|256N?|512)$")
 // cpu_feature_map maps from XED's "ISA_SET" (or "EXTENSION") to a CPU feature
 // name to expose in the SIMD feature check API.
 // See XED's datafiles/*/cpuid.xed.txt for how ISA set names map to CPUID flags.
-let cpu_feature_map = {
+let cpu_feature_map: {string: string} = {
     "AVX": "AVX",
     "AVX_VNNI": "AVXVNNI",
     "AVX2": "AVX2",
@@ -748,7 +748,7 @@ let cpu_feature_map = {
 }
 
 function init() {
-    let features = {
+    let features: {string: FeatureInfo} = {
         "AVX2": FeatureInfo { implies: ["AVX"] },
         "AVX512": FeatureInfo { implies: ["AVX2"] },
         "AVXAES": FeatureInfo { virtual: true, implies: ["AVX", "AES"] },
@@ -800,7 +800,7 @@ struct FixedReg {
     width: integer,
 }
 
-let fixed_reg_map = { "XED_REG_XMM0": FixedReg { class: VREG_CLASS, name: "x0", width: 128 } }
+let fixed_reg_map: {string: FixedReg} = { "XED_REG_XMM0": FixedReg { class: VREG_CLASS, name: "x0", width: 128 } }
 
 // decode_reg returns class (NOT_REG_CLASS, VREG_CLASS, GREG_CLASS, VREG_CLASS_FIXED,
 // GREG_CLASS_FIXED), width in bits and reg name(if fixed).

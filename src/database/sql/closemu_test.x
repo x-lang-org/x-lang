@@ -151,7 +151,7 @@ export function test_closing_mutex_lock_r_lock_race(mutable t: &testing::T) {
 }
 
 export function test_closing_mutex_panics(mutable t: &testing::T) {
-    for test in [struct { name: string, f: () -> unit } { name: "double RUnlock", f: function() {
+    for test in (([struct { name: string, f: () -> unit }]) { struct { name: string, f: () -> unit } { name: "double RUnlock", f: function() {
         let mutable m = ClosingMutex {}
         m.r_lock()
         m.r_unlock()
@@ -161,7 +161,7 @@ export function test_closing_mutex_panics(mutable t: &testing::T) {
         m.lock()
         m.unlock()
         m.unlock()
-    } }] {
+    } } }) {
         let mutable got: any = nil
         function() {
             defer function() {

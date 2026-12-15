@@ -11,9 +11,7 @@ import net
 import os
 import syscall
 import testing
-import unsafe as _
 
-//x:linkname test_scm_credentials syscall.TestSCMCredentials
 // test_scm_credentials tests the sending and receiving of credentials
 // (PID, UID, GID) in an ancillary message between two UNIX
 // sockets. The SO_PASSCRED socket option is enabled on the sending
@@ -35,15 +33,15 @@ export function test_scm_credentials(mutable t: &testing::T) {
         let mutable cli_file = os::new_file(fds[1] as uintptr, "client")
         defer srv_file.close()
         defer cli_file.close()
-        let mutable srv: net::Conn = nil
-        (srv, err) = net::file_conn(srv_file)
+        let (srv, _re_0_1) = net::file_conn(srv_file)
+        err = _re_0_1
         if err != nil {
             t.errorf("FileConn: %v", err)
             return
         }
         defer srv.close()
-        let mutable cli: net::Conn = nil
-        (cli, err) = net::file_conn(cli_file)
+        let (cli, _re_1_1) = net::file_conn(cli_file)
+        err = _re_1_1
         if err != nil {
             t.errorf("FileConn: %v", err)
             return
@@ -80,9 +78,8 @@ export function test_scm_credentials(mutable t: &testing::T) {
         ucred.uid = os::getuid() as uint32
         ucred.gid = os::getgid() as uint32
         let oob = syscall::unix_credentials(&ucred)
-        let mutable n: integer = 0
-        let mutable oobn: integer = 0
-        (n, oobn, err) = (assert_as<&net::UnixConn>(cli)).write_msg_unix(nil, oob, nil)
+        let (mutable n, oobn, _re_2_2) = (assert_as<&net::UnixConn>(cli)).write_msg_unix(nil, oob, nil)
+        err = _re_2_2
         if err != nil {
             t.fatalf("WriteMsgUnix: %v", err)
         }
@@ -93,9 +90,9 @@ export function test_scm_credentials(mutable t: &testing::T) {
             t.fatalf("WriteMsgUnix oobn = %d, want %d", oobn, oob.length())
         }
         let mutable oob2 = ([byte])::with_length(10 * oob.length())
-        let mutable oobn2: integer = 0
-        let mutable flags: integer = 0
-        (n, oobn2, flags, _, err) = (assert_as<&net::UnixConn>(srv)).read_msg_unix(nil, oob2)
+        let (_re_3_0, oobn2, flags, _, _re_4_4) = (assert_as<&net::UnixConn>(srv)).read_msg_unix(nil, oob2)
+        n = _re_3_0
+        err = _re_4_4
         if err != nil {
             t.fatalf("ReadMsgUnix: %v", err)
         }
@@ -112,13 +109,13 @@ export function test_scm_credentials(mutable t: &testing::T) {
         if not bytes::equal(oob, oob2) {
             t.fatal("ReadMsgUnix oob bytes don't match")
         }
-        let mutable scm: [syscall::SocketControlMessage] = nil
-        (scm, err) = syscall::parse_socket_control_message(oob2)
+        let (mutable scm, _re_5_1) = syscall::parse_socket_control_message(oob2)
+        err = _re_5_1
         if err != nil {
             t.fatalf("ParseSocketControlMessage: %v", err)
         }
-        let mutable new_ucred: &syscall::Ucred = nil
-        (new_ucred, err) = syscall::parse_unix_credentials(&scm[0])
+        let (new_ucred, _re_6_1) = syscall::parse_unix_credentials(&scm[0])
+        err = _re_6_1
         if err != nil {
             t.fatalf("ParseUnixCredentials: %v", err)
         }

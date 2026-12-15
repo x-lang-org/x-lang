@@ -119,8 +119,8 @@ export function test_decode(mutable t: &testing::T) {
         if image_format == "gif" {
             continue
         }
-        let mutable c = image::Config {}
-        (c, _, err) = decode_config(it.filename)
+        let (c, _, _re_0_2) = decode_config(it.filename)
+        err = _re_0_2
         if err != nil {
             t.errorf("%s: %v", it.filename, err)
             continue 'loop

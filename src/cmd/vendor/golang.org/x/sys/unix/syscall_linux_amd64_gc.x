@@ -9,6 +9,6 @@ module unix
 import syscall as syscall_pkg
 import unsafe as _
 
-//x:linkname gettimeofday_inner golang.org/x/sys/unix.gettimeofday
+//x:linkname gettimeofday_inner cmd/vendor/golang.org/x/sys/unix.gettimeofday
 //x:noescape
 extern function gettimeofday_inner(tv: &Timeval) -> syscall_pkg::Errno

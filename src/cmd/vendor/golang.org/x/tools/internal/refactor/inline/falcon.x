@@ -88,7 +88,7 @@ struct FalconType {
 // dependencies of the caller). So, in effect, we are forced to map
 // the problem in a neutral (callee-type-independent) constraint
 // system that can be verified later.
-function falcon(logf: (string, [any]) -> unit, fset: &token::FileSet, params: {&types::Var: &ParamInfo}, info: &types::Info, decl: &ast::FuncDecl) -> FalconResult {
+function falcon(logf: (string, [any]...) -> unit, fset: &token::FileSet, params: {&types::Var: &ParamInfo}, info: &types::Info, decl: &ast::FuncDecl) -> FalconResult {
     let mutable st = &FalconState { logf: logf, fset: fset, params: params, info: info, decl: decl }
     st.int = st.typename(types::typ[types::INT])
     st.any = "interface{}"
@@ -102,7 +102,7 @@ function falcon(logf: (string, [any]) -> unit, fset: &token::FileSet, params: {&
 }
 
 struct FalconState {
-    logf: (string, [any]) -> unit,
+    logf: (string, [any]...) -> unit,
     fset: &token::FileSet,
     params: {&types::Var: &ParamInfo},
     info: &types::Info,
@@ -282,8 +282,7 @@ function (mutable st: &FalconState).field_types(fields: &ast::FieldList) {
 // and i are already constants, because we know the expression
 // is sound, but it is sometimes easier to emit these
 // redundant constraints than to avoid them.
-function (mutable st: &FalconState).expr(e: ast::Expr) -> any {
-    let mutable res: any = nil
+function (mutable st: &FalconState).expr(e: ast::Expr) -> (mutable res: any) {
     let tv = st.info.types[e]
     if tv.value != nil {
         defer function() {
@@ -583,7 +582,7 @@ function (mutable st: &FalconState).expr(e: ast::Expr) -> any {
             _ = st.expr(e.value)
         }
     }
-    return res
+    return
 }
 
 // FalconState.to_expr converts the result of visitExpr to a falcon expression.

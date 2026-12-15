@@ -9,9 +9,11 @@ module time
 import errors
 import runtime
 import syscall
+import unsafe as _
 
+//x:linkname interrupt_inner time.interrupt
 // for testing: whatever interrupts a sleep
-function interrupt() {
+function interrupt_inner() {
     if runtime::GOOS != "wasip1" {
         syscall::kill(syscall::getpid(), syscall::SIGCHLD)
     }

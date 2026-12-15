@@ -83,8 +83,8 @@ export function testing_only_large_exponent_verify_pkcs1v15(mutable pub: &Testin
     if err != nil {
         return err_verification
     }
-    let mutable expected: [byte] = nil
-    (expected, err) = pkcs1v15_construct_em(&PublicKey { n: pub.n }, hash, hashed)
+    let (expected, _re_0_1) = pkcs1v15_construct_em(&PublicKey { n: pub.n }, hash, hashed)
+    err = _re_0_1
     if err != nil {
         return err_verification
     }
@@ -147,23 +147,23 @@ export function testing_only_new_large_exponent_private_key_with_precomputation(
     if err != nil {
         return (nil, err)
     }
-    let mutable p: &bigmod::Modulus = nil
-    (p, err) = bigmod::new_modulus(p_1)
+    let (p, _re_1_1) = bigmod::new_modulus(p_1)
+    err = _re_1_1
     if err != nil {
         return (nil, err)
     }
-    let mutable q: &bigmod::Modulus = nil
-    (q, err) = bigmod::new_modulus(q_1)
+    let (q, _re_2_1) = bigmod::new_modulus(q_1)
+    err = _re_2_1
     if err != nil {
         return (nil, err)
     }
-    let mutable d_n: &bigmod::Nat = nil
-    (d_n, err) = bigmod::new_nat().set_bytes(d, n)
+    let (d_n, _re_3_1) = bigmod::new_nat().set_bytes(d, n)
+    err = _re_3_1
     if err != nil {
         return (nil, err)
     }
-    let mutable q_inv_nat: &bigmod::Nat = nil
-    (q_inv_nat, err) = bigmod::new_nat().set_bytes(q_inv, p)
+    let (q_inv_nat, _re_4_1) = bigmod::new_nat().set_bytes(q_inv, p)
+    err = _re_4_1
     if err != nil {
         return (nil, err)
     }
@@ -211,8 +211,8 @@ function check_large_exponent_private_key(priv: &TestingOnlyLargeExponentPrivate
     if err != nil {
         return errors::new("crypto/rsa: invalid prime")
     }
-    let mutable d_p: &bigmod::Nat = nil
-    (d_p, err) = bigmod::new_nat().set_bytes(priv.d_p, p_minus1)
+    let (d_p, _re_5_1) = bigmod::new_nat().set_bytes(priv.d_p, p_minus1)
+    err = _re_5_1
     if err != nil {
         return errors::new("crypto/rsa: invalid CRT exponent")
     }
@@ -228,13 +228,13 @@ function check_large_exponent_private_key(priv: &TestingOnlyLargeExponentPrivate
     if de.is_one() != 1 {
         return errors::new("crypto/rsa: invalid CRT exponent")
     }
-    let mutable q_minus1: &bigmod::Modulus = nil
-    (q_minus1, err) = bigmod::new_modulus(q.nat().sub_one(q).bytes(q))
+    let (q_minus1, _re_6_1) = bigmod::new_modulus(q.nat().sub_one(q).bytes(q))
+    err = _re_6_1
     if err != nil {
         return errors::new("crypto/rsa: invalid prime")
     }
-    let mutable d_q: &bigmod::Nat = nil
-    (d_q, err) = bigmod::new_nat().set_bytes(priv.d_q, q_minus1)
+    let (d_q, _re_7_1) = bigmod::new_nat().set_bytes(priv.d_q, q_minus1)
+    err = _re_7_1
     if err != nil {
         return errors::new("crypto/rsa: invalid CRT exponent")
     }
@@ -249,8 +249,8 @@ function check_large_exponent_private_key(priv: &TestingOnlyLargeExponentPrivate
     if de.is_one() != 1 {
         return errors::new("crypto/rsa: invalid CRT exponent")
     }
-    let mutable q_p: &bigmod::Nat = nil
-    (q_p, err) = bigmod::new_nat().set_overflowing_bytes(q.nat().bytes(q), p)
+    let (mutable q_p, _re_8_1) = bigmod::new_nat().set_overflowing_bytes(q.nat().bytes(q), p)
+    err = _re_8_1
     if err != nil {
         q_p = bigmod::new_nat().mod(q.nat(), p)
     }

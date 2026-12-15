@@ -31,16 +31,17 @@ import internal.runtime.atomic
 import internal.runtime.sys
 import unsafe
 
-// DEBUG_LOG_BYTES is the size of each per-M ring buffer. This is
+// DEBUG_LOG_BYTES_inner is the size of each per-M ring buffer. This is
 // allocated off-heap to avoid blowing up the M and hence the GC'd
 // heap size.
-const DEBUG_LOG_BYTES = 16 << 10
+const DEBUG_LOG_BYTES_inner = 16 << 10
 
-// DEBUG_LOG_STRING_LIMIT is the maximum number of bytes in a string.
+// DEBUG_LOG_STRING_LIMIT_inner is the maximum number of bytes in a string.
 // Above this, the string will be truncated with "..(n more bytes).."
-const DEBUG_LOG_STRING_LIMIT = DEBUG_LOG_BYTES / 8
+const DEBUG_LOG_STRING_LIMIT_inner = DEBUG_LOG_BYTES_inner / 8
 
-// dlog returns a debug logger. The caller can use methods on the
+//x:linkname dlog_inner runtime.dlog
+// dlog_inner returns a debug logger. The caller can use methods on the
 // returned logger to add values, which will be space-separated in the
 // final output, much like println. The caller must call end() to
 // finish the message.
@@ -54,7 +55,7 @@ const DEBUG_LOG_STRING_LIMIT = DEBUG_LOG_BYTES / 8
 // call with "if dlogEnabled".
 //x:nosplit
 //x:nowritebarrierrec
-function dlog() -> Dlogger {
+function dlog_inner() -> Dlogger_inner {
     return dlog1()
 }
 
@@ -69,8 +70,8 @@ function dlog_fake() -> DloggerFake {
 //x:nosplit
 //x:nowritebarrierrec
 function dlog_impl() -> &DloggerImpl {
-    let tick = cputicks() as uint64
-    let nano = nanotime() as uint64
+    let tick = cputicks_inner() as uint64
+    let nano = nanotime_inner() as uint64
     let mutable l = get_cached_dlogger()
     if l == nil {
         let allp = (&all_dloggers) as unsafe::Pointer as &uintptr
@@ -113,7 +114,7 @@ function dlog_impl() -> &DloggerImpl {
     l.w.write += DEBUG_LOG_HEADER_SIZE
     l.w.uvarint(tick - l.w.tick)
     l.w.uvarint(nano - l.w.nano)
-    let gp = getg()
+    let gp = getg_inner()
     if gp != nil and gp.m != nil and gp.m.p != 0 {
         l.w.varint(gp.m.p.ptr().id as int64)
     } else {
@@ -126,7 +127,7 @@ function dlog_impl() -> &DloggerImpl {
 // To obtain a dloggerImpl, call dlog(). When done with the dloggerImpl, call
 // end().
 struct DloggerImpl {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
     w: DebugLogWriter,
     all_link: &DloggerImpl,
     owned: atomic::Uint32,
@@ -146,7 +147,7 @@ function (l: DloggerFake).end() {
 }
 
 //x:nosplit
-function (mutable l: &DloggerImpl).end() {
+function (mutable l: &DloggerImpl).end_inner() {
     let size = l.w.write - l.w.r.end
     if not l.w.write_frame_at(l.w.r.end, size) {
         throw("record too large")
@@ -190,7 +191,7 @@ function (l: DloggerFake).b(x: boolean) -> DloggerFake {
 }
 
 //x:nosplit
-function (mutable l: &DloggerImpl).b(x: boolean) -> &DloggerImpl {
+function (mutable l: &DloggerImpl).b_inner(x: boolean) -> &DloggerImpl {
     if x {
         l.w.byte(DEBUG_LOG_BOOL_TRUE)
     } else {
@@ -205,7 +206,7 @@ function (l: DloggerFake).i(x: integer) -> DloggerFake {
 }
 
 //x:nosplit
-function (mutable l: &DloggerImpl).i(x: integer) -> &DloggerImpl {
+function (mutable l: &DloggerImpl).i_inner(x: integer) -> &DloggerImpl {
     return l.i64(x as int64)
 }
 
@@ -225,7 +226,7 @@ function (l: DloggerFake).i16(x: int16) -> DloggerFake {
 }
 
 //x:nosplit
-function (mutable l: &DloggerImpl).i16(x: int16) -> &DloggerImpl {
+function (mutable l: &DloggerImpl).i16_inner(x: int16) -> &DloggerImpl {
     return l.i64(x as int64)
 }
 
@@ -258,7 +259,7 @@ function (l: DloggerFake).u(x: uint) -> DloggerFake {
 
 //x:nosplit
 function (mutable l: &DloggerImpl).u(x: uint) -> &DloggerImpl {
-    return l.u64(x as uint64)
+    return l.u64_inner(x as uint64)
 }
 
 //x:nosplit
@@ -268,7 +269,7 @@ function (l: DloggerFake).uptr(x: uintptr) -> DloggerFake {
 
 //x:nosplit
 function (mutable l: &DloggerImpl).uptr(x: uintptr) -> &DloggerImpl {
-    return l.u64(x as uint64)
+    return l.u64_inner(x as uint64)
 }
 
 //x:nosplit
@@ -278,7 +279,7 @@ function (l: DloggerFake).u8(x: uint8) -> DloggerFake {
 
 //x:nosplit
 function (mutable l: &DloggerImpl).u8(x: uint8) -> &DloggerImpl {
-    return l.u64(x as uint64)
+    return l.u64_inner(x as uint64)
 }
 
 //x:nosplit
@@ -288,7 +289,7 @@ function (l: DloggerFake).u16(x: uint16) -> DloggerFake {
 
 //x:nosplit
 function (mutable l: &DloggerImpl).u16(x: uint16) -> &DloggerImpl {
-    return l.u64(x as uint64)
+    return l.u64_inner(x as uint64)
 }
 
 //x:nosplit
@@ -298,7 +299,7 @@ function (l: DloggerFake).u32(x: uint32) -> DloggerFake {
 
 //x:nosplit
 function (mutable l: &DloggerImpl).u32(x: uint32) -> &DloggerImpl {
-    return l.u64(x as uint64)
+    return l.u64_inner(x as uint64)
 }
 
 //x:nosplit
@@ -307,7 +308,7 @@ function (l: DloggerFake).u64(x: uint64) -> DloggerFake {
 }
 
 //x:nosplit
-function (mutable l: &DloggerImpl).u64(x: uint64) -> &DloggerImpl {
+function (mutable l: &DloggerImpl).u64_inner(x: uint64) -> &DloggerImpl {
     l.w.byte(DEBUG_LOG_UINT)
     l.w.uvarint(x)
     return l
@@ -319,7 +320,7 @@ function (l: DloggerFake).hex(x: uint64) -> DloggerFake {
 }
 
 //x:nosplit
-function (mutable l: &DloggerImpl).hex(x: uint64) -> &DloggerImpl {
+function (mutable l: &DloggerImpl).hex_inner(x: uint64) -> &DloggerImpl {
     l.w.byte(DEBUG_LOG_HEX)
     l.w.uvarint(x)
     return l
@@ -331,7 +332,7 @@ function (l: DloggerFake).p(x: any) -> DloggerFake {
 }
 
 //x:nosplit
-function (mutable l: &DloggerImpl).p(mutable x: any) -> &DloggerImpl {
+function (mutable l: &DloggerImpl).p_inner(mutable x: any) -> &DloggerImpl {
     l.w.byte(DEBUG_LOG_PTR)
     if x == nil {
         l.w.uvarint(0)
@@ -355,7 +356,7 @@ function (l: DloggerFake).s(x: string) -> DloggerFake {
 }
 
 //x:nosplit
-function (mutable l: &DloggerImpl).s(x: string) -> &DloggerImpl {
+function (mutable l: &DloggerImpl).s_inner(x: string) -> &DloggerImpl {
     let str_data = unsafe::string_data(x)
     let datap = &firstmoduledata
     if x.length() > 4 and datap.etext <= str_data as unsafe::Pointer as uintptr and str_data as unsafe::Pointer as uintptr < datap.end {
@@ -368,8 +369,8 @@ function (mutable l: &DloggerImpl).s(x: string) -> &DloggerImpl {
         let mutable bb = (&b) as unsafe::Pointer as &Slice
         bb.array = str_data as unsafe::Pointer
         (bb.len, bb.cap) = (x.length(), x.length())
-        if b.length() > DEBUG_LOG_STRING_LIMIT {
-            b = b[..<DEBUG_LOG_STRING_LIMIT]
+        if b.length() > DEBUG_LOG_STRING_LIMIT_inner {
+            b = b[..<DEBUG_LOG_STRING_LIMIT_inner]
         }
         l.w.uvarint(b.length() as uint64)
         l.w.bytes(b)
@@ -392,8 +393,8 @@ function (mutable l: &DloggerImpl).hexdump(p: unsafe::Pointer, bytes: uintptr) -
     let mutable bb = (&b) as unsafe::Pointer as &Slice
     bb.array = p as unsafe::Pointer
     (bb.len, bb.cap) = (bytes as integer, bytes as integer)
-    if b.length() > DEBUG_LOG_STRING_LIMIT {
-        b = b[..<DEBUG_LOG_STRING_LIMIT]
+    if b.length() > DEBUG_LOG_STRING_LIMIT_inner {
+        b = b[..<DEBUG_LOG_STRING_LIMIT_inner]
     }
     l.w.byte(DEBUG_LOG_HEXDUMP)
     l.w.uvarint(p as uintptr as uint64)
@@ -412,7 +413,7 @@ function (l: DloggerFake).pc(x: uintptr) -> DloggerFake {
 }
 
 //x:nosplit
-function (mutable l: &DloggerImpl).pc(x: uintptr) -> &DloggerImpl {
+function (mutable l: &DloggerImpl).pc_inner(x: uintptr) -> &DloggerImpl {
     l.w.byte(DEBUG_LOG_PC)
     l.w.uvarint(x as uint64)
     return l
@@ -445,7 +446,7 @@ function (mutable l: &DloggerImpl).traceback(x: [uintptr]) -> &DloggerImpl {
 // the log as it gets overwritten. That reader state is where an
 // actual log reader would start.
 struct DebugLogWriter {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
     write: uint64,
     data: DebugLogBuf,
     tick: uint64,
@@ -455,8 +456,8 @@ struct DebugLogWriter {
 }
 
 struct DebugLogBuf {
-    _not_in_heap: sys::NotInHeap,
-    b: [byte; DEBUG_LOG_BYTES],
+    _: sys::NotInHeap,
+    b: [byte; DEBUG_LOG_BYTES_inner],
 }
 
 // DEBUG_LOG_HEADER_SIZE is the number of bytes in the framing
@@ -763,7 +764,7 @@ function (mutable r: &DebugLogReader).print_val() -> boolean {
 //x:linkname print_debug_log runtime.printDebugLog
 // print_debug_log prints the debug log.
 function print_debug_log() {
-    if DLOG_ENABLED {
+    if DLOG_ENABLED_inner {
         print_debug_log_impl()
     }
 }
@@ -785,20 +786,13 @@ function print_debug_log_impl() {
         printunlock()
         return
     }
-    // Prepare read state for all logs.
-    struct ReadState {
-        debug_log_reader: DebugLogReader,
-        first: boolean,
-        lost: uint64,
-        next_tick: uint64,
-    }
-    let state1 = sys_alloc_os(unsafe::sizeof(ReadState {}) * (n as uintptr), "debug log")
+    let state1 = sys_alloc_os(unsafe::sizeof(ReadState_debuglog_0 {}) * (n as uintptr), "debug log")
     if state1 == nil {
         println("failed to allocate read state for", n, "logs")
         printunlock()
         return
     }
-    let mutable state = (state1 as &[ReadState; 1 << 20])[..<n]
+    let mutable state = (state1 as &[ReadState_debuglog_0; 1 << 20])[..<n]
     {
         let mutable l = all
         for i in 0..<state.length() {
@@ -881,4 +875,44 @@ function print_debug_log_pc(mutable pc: uintptr, return_pc: boolean) {
         let (file, line) = funcline(fn, pc)
         print(" [", name, "+", (pc - fn.entry()) as Hex, " ", file, ":", line, "]")
     }
+}
+
+// Prepare read state for all logs.
+struct ReadState_debuglog_0 {
+    debug_log_reader: DebugLogReader,
+    first: boolean,
+    lost: uint64,
+    next_tick: uint64,
+}
+
+function (self_recv: &ReadState_debuglog_0).header() -> (uint64, uint64, uint64, integer) {
+    return self_recv.debug_log_reader.header()
+}
+
+function (self_recv: &ReadState_debuglog_0).peek() -> uint64 {
+    return self_recv.debug_log_reader.peek()
+}
+
+function (self_recv: &ReadState_debuglog_0).print_val() -> boolean {
+    return self_recv.debug_log_reader.print_val()
+}
+
+function (self_recv: &ReadState_debuglog_0).read_uint16_le_at(pos: uint64) -> uint16 {
+    return self_recv.debug_log_reader.read_uint16_le_at(pos)
+}
+
+function (self_recv: &ReadState_debuglog_0).read_uint64_le_at(pos: uint64) -> uint64 {
+    return self_recv.debug_log_reader.read_uint64_le_at(pos)
+}
+
+function (self_recv: &ReadState_debuglog_0).skip() -> uint64 {
+    return self_recv.debug_log_reader.skip()
+}
+
+function (self_recv: &ReadState_debuglog_0).uvarint() -> uint64 {
+    return self_recv.debug_log_reader.uvarint()
+}
+
+function (self_recv: &ReadState_debuglog_0).varint() -> int64 {
+    return self_recv.debug_log_reader.varint()
 }

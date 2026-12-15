@@ -23,7 +23,7 @@ export struct Struct {
 export function new_struct(fields: [&Var], tags: [string]) -> &Struct {
     let mutable fset: Objset = nil
     for f in fields {
-        if f.object.name_field != "_" and fset.insert(f) != nil {
+        if f.object.name_field != "_" and fset.insert_inner(f) != nil {
             panic("multiple fields with the same name")
         }
     }
@@ -178,7 +178,7 @@ function embedded_field_ident(e: ast::Expr) -> &ast::Ident {
 
 function (mutable check: &Checker).declare_in_set(mutable oset: &Objset, pos: token::Pos, obj: Object) -> boolean {
     {
-        let alt = oset.insert(obj)
+        let alt = oset.insert_inner(obj)
         if alt != nil {
             let mutable err = check.new_error(DUPLICATE_DECL)
             err.addf(pos as AtPos, "%s redeclared", obj.name())

@@ -8,7 +8,7 @@ module cpu
 
 import unsafe as _
 
-//x:linkname darwin_supports_avx512 golang.org/x/sys/cpu.darwinSupportsAVX512
+//x:linkname darwin_supports_avx512 vendor/golang.org/x/sys/cpu.darwinSupportsAVX512
 function darwin_supports_avx512() -> boolean {
     panic("only implemented for gc && amd64 && darwin")
 }

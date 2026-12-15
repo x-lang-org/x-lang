@@ -62,8 +62,8 @@ function (mutable check: &Checker).direct_cycle(mutable tname: &TypeName, mutabl
         if not ok {
             break
         }
-        let mutable tname1: &TypeName = nil
-        (tname1, ok) = try_as<&TypeName>(check.pkg.scope_field.lookup(rhs.value))
+        let (tname1, _re_0_1) = try_as<&TypeName>(check.pkg.scope_field.lookup(rhs.value))
+        ok = _re_0_1
         if not ok {
             break
         }

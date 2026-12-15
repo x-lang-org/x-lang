@@ -587,8 +587,8 @@ function classify_examples(mutable p: &Package, examples: [&Example]) {
                     i = strings::last_index_byte(ex.name[..<i], '_')
                     continue
                 }
-                let mutable exs: &[&Example] = nil
-                (exs, ok) = ids[prefix]
+                let (mutable exs, _re_0_1) = ids[prefix]
+                ok = _re_0_1
                 if not ok {
                     i = strings::last_index_byte(ex.name[..<i], '_')
                     continue

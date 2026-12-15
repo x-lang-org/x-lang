@@ -7,11 +7,9 @@ module atomic_test
 
 import internal.runtime.atomic
 import testing
-import unsafe as _
 
 let mutable sink: any
 
-//x:linkname benchmark_atomic_load64 internal/runtime/atomic.BenchmarkAtomicLoad64
 export function benchmark_atomic_load64(b: &testing::B) {
     let mutable x: uint64 = 0
     sink = &x
@@ -24,7 +22,6 @@ export function benchmark_atomic_load64(b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_atomic_store64 internal/runtime/atomic.BenchmarkAtomicStore64
 export function benchmark_atomic_store64(b: &testing::B) {
     let mutable x: uint64 = 0
     sink = &x
@@ -37,7 +34,6 @@ export function benchmark_atomic_store64(b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_atomic_load internal/runtime/atomic.BenchmarkAtomicLoad
 export function benchmark_atomic_load(b: &testing::B) {
     let mutable x: uint32 = 0
     sink = &x
@@ -50,7 +46,6 @@ export function benchmark_atomic_load(b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_atomic_store internal/runtime/atomic.BenchmarkAtomicStore
 export function benchmark_atomic_store(b: &testing::B) {
     let mutable x: uint32 = 0
     sink = &x
@@ -63,7 +58,6 @@ export function benchmark_atomic_store(b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_atomic_load8 internal/runtime/atomic.BenchmarkAtomicLoad8
 export function benchmark_atomic_load8(b: &testing::B) {
     let mutable x: uint8 = 0
     sink = &x
@@ -76,7 +70,6 @@ export function benchmark_atomic_load8(b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_atomic_store8 internal/runtime/atomic.BenchmarkAtomicStore8
 export function benchmark_atomic_store8(b: &testing::B) {
     let mutable x: uint8 = 0
     sink = &x
@@ -89,7 +82,6 @@ export function benchmark_atomic_store8(b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_and8 internal/runtime/atomic.BenchmarkAnd8
 export function benchmark_and8(b: &testing::B) {
     let mutable x: [uint8; 512] = ([byte; 512])::zero()
     sink = &x
@@ -102,7 +94,6 @@ export function benchmark_and8(b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_and internal/runtime/atomic.BenchmarkAnd
 export function benchmark_and(b: &testing::B) {
     let mutable x: [uint32; 128] = ([uint32; 128])::zero()
     sink = &x
@@ -115,7 +106,6 @@ export function benchmark_and(b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_and8_parallel internal/runtime/atomic.BenchmarkAnd8Parallel
 export function benchmark_and8_parallel(mutable b: &testing::B) {
     let mutable x: [uint8; 512] = ([byte; 512])::zero()
     sink = &x
@@ -128,7 +118,6 @@ export function benchmark_and8_parallel(mutable b: &testing::B) {
     })
 }
 
-//x:linkname benchmark_and_parallel internal/runtime/atomic.BenchmarkAndParallel
 export function benchmark_and_parallel(mutable b: &testing::B) {
     let mutable x: [uint32; 128] = ([uint32; 128])::zero()
     sink = &x
@@ -141,7 +130,6 @@ export function benchmark_and_parallel(mutable b: &testing::B) {
     })
 }
 
-//x:linkname benchmark_or8 internal/runtime/atomic.BenchmarkOr8
 export function benchmark_or8(b: &testing::B) {
     let mutable x: [uint8; 512] = ([byte; 512])::zero()
     sink = &x
@@ -154,7 +142,6 @@ export function benchmark_or8(b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_or internal/runtime/atomic.BenchmarkOr
 export function benchmark_or(b: &testing::B) {
     let mutable x: [uint32; 128] = ([uint32; 128])::zero()
     sink = &x
@@ -167,7 +154,6 @@ export function benchmark_or(b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_or8_parallel internal/runtime/atomic.BenchmarkOr8Parallel
 export function benchmark_or8_parallel(mutable b: &testing::B) {
     let mutable x: [uint8; 512] = ([byte; 512])::zero()
     sink = &x
@@ -180,7 +166,6 @@ export function benchmark_or8_parallel(mutable b: &testing::B) {
     })
 }
 
-//x:linkname benchmark_or_parallel internal/runtime/atomic.BenchmarkOrParallel
 export function benchmark_or_parallel(mutable b: &testing::B) {
     let mutable x: [uint32; 128] = ([uint32; 128])::zero()
     sink = &x
@@ -193,7 +178,6 @@ export function benchmark_or_parallel(mutable b: &testing::B) {
     })
 }
 
-//x:linkname benchmark_xadd internal/runtime/atomic.BenchmarkXadd
 export function benchmark_xadd(mutable b: &testing::B) {
     let mutable x: uint32 = 0
     let ptr = &x
@@ -204,7 +188,6 @@ export function benchmark_xadd(mutable b: &testing::B) {
     })
 }
 
-//x:linkname benchmark_xadd64 internal/runtime/atomic.BenchmarkXadd64
 export function benchmark_xadd64(mutable b: &testing::B) {
     let mutable x: uint64 = 0
     let ptr = &x
@@ -215,7 +198,6 @@ export function benchmark_xadd64(mutable b: &testing::B) {
     })
 }
 
-//x:linkname benchmark_cas internal/runtime/atomic.BenchmarkCas
 export function benchmark_cas(mutable b: &testing::B) {
     let mutable x: uint32 = 0
     x = 1
@@ -228,7 +210,6 @@ export function benchmark_cas(mutable b: &testing::B) {
     })
 }
 
-//x:linkname benchmark_cas64 internal/runtime/atomic.BenchmarkCas64
 export function benchmark_cas64(mutable b: &testing::B) {
     let mutable x: uint64 = 0
     x = 1
@@ -241,7 +222,6 @@ export function benchmark_cas64(mutable b: &testing::B) {
     })
 }
 
-//x:linkname benchmark_xchg internal/runtime/atomic.BenchmarkXchg
 export function benchmark_xchg(mutable b: &testing::B) {
     let mutable x: uint32 = 0
     x = 1
@@ -256,7 +236,6 @@ export function benchmark_xchg(mutable b: &testing::B) {
     })
 }
 
-//x:linkname benchmark_xchg64 internal/runtime/atomic.BenchmarkXchg64
 export function benchmark_xchg64(mutable b: &testing::B) {
     let mutable x: uint64 = 0
     x = 1

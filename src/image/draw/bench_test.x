@@ -18,7 +18,7 @@ const SRCW = 400
 
 const SRCH = 300
 
-let palette: color::Palette = [color::black, color::white]
+let palette = color::Palette { color::black, color::white }
 
 // bench benchmarks drawing src and mask images onto a dst image with the
 // given op and the color models to create those images from.

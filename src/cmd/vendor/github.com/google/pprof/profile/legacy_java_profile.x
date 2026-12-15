@@ -185,8 +185,8 @@ function parse_java_samples(p_type: string, mutable b: [byte], mutable p: &Profi
             let value1 = sample[2]
             let value2 = sample[1]
             let value3 = sample[3]
-            let mutable addrs: [uint64] = nil
-            (addrs, err) = parse_hex_addresses(value3)
+            let (addrs, _re_0_1) = parse_hex_addresses(value3)
+            err = _re_0_1
             if err != nil {
                 return (nil, nil, fmt::errorf("malformed sample: %s: %v", line, err))
             }
@@ -267,8 +267,8 @@ function parse_java_locations(b: [byte], locs: {uint64: &Location}, mutable p: &
         if jloc.length() != 3 {
             continue
         }
-        let mutable addr: uint64 = 0
-        (addr, err) = strconv::parse_uint(jloc[1], 16, 64)
+        let (addr, _re_1_1) = strconv::parse_uint(jloc[1], 16, 64)
+        err = _re_1_1
         if err != nil {
             return fmt::errorf("parsing sample %s: %v", line, err)
         }

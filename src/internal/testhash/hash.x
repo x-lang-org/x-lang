@@ -29,8 +29,8 @@ export function test_hash(mutable t: &testing::T, mh: MakeHash) {
         }
         let prefix = "tmp" as [byte]
         write_to_hash(t, h, prefix)
-        let mutable h2: hash::Cloner = nil
-        (h2, err) = h.clone()
+        let (h2, _re_0_1) = h.clone()
+        err = _re_0_1
         if err != nil {
             t.fatalf("Clone failed: %v", err)
         }

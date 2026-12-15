@@ -56,12 +56,12 @@ const FIRST_SETTINGS_TIMEOUT = 2 * time::SECOND
 
 const HANDLER_CHUNK_WRITE_SIZE = 4 << 10
 
-const DEFAULT_MAX_STREAMS = 250
+const DEFAULT_MAX_STREAMS_inner = 250
 
-// MAX_QUEUED_CONTROL_FRAMES is the maximum number of control frames like
+// MAX_QUEUED_CONTROL_FRAMES_inner is the maximum number of control frames like
 // SETTINGS, PING and RST_STREAM that will be queued for writing before
 // the connection is closed to prevent memory exhaustion attacks.
-const MAX_QUEUED_CONTROL_FRAMES = 10000
+const MAX_QUEUED_CONTROL_FRAMES_inner = 10000
 
 let err_client_disconnected = errors::new("client disconnected")
 
@@ -81,16 +81,16 @@ let mutable test_hook_on_conn: () -> unit
 
 let mutable test_hook_on_panic_mu: &sync::Mutex
 
-let mutable test_hook_on_panic: (&ServerConn, any) -> boolean
+let mutable test_hook_on_panic: (&ServerConn_inner, any) -> boolean
 
 // Server is an HTTP/2 server.
 export struct Server {
     mu: sync::Mutex,
-    active_conns: {&ServerConn: struct {}},
+    active_conns: {&ServerConn_inner: struct {}},
     err_chan_pool: sync::Pool,
 }
 
-function (mutable s: &Server).register_conn(sc: &ServerConn) {
+function (mutable s: &Server).register_conn(sc: &ServerConn_inner) {
     if s == nil {
         return
     }
@@ -99,7 +99,7 @@ function (mutable s: &Server).register_conn(sc: &ServerConn) {
     s.mu.unlock()
 }
 
-function (mutable s: &Server).unregister_conn(sc: &ServerConn) {
+function (mutable s: &Server).unregister_conn(sc: &ServerConn_inner) {
     if s == nil {
         return
     }
@@ -114,7 +114,7 @@ function (mutable s: &Server).start_graceful_shutdown() {
     }
     s.mu.lock()
     for sc in s.active_conns.keys() {
-        sc.start_graceful_shutdown()
+        sc.start_graceful_shutdown_inner()
     }
     s.mu.unlock()
 }
@@ -141,7 +141,7 @@ function (mutable s: &Server).put_err_chan(ch: Channel<Error>) {
 }
 
 export function (mutable s: &Server).configure(conf: ServerConfig, tcfg: &tls::Config) -> Error {
-    s.active_conns = ({&ServerConn: struct {}})::new()
+    s.active_conns = ({&ServerConn_inner: struct {}})::new()
     s.err_chan_pool = sync::Pool { new: function() -> any {
         return Channel<Error>::new(1)
     } }
@@ -197,24 +197,28 @@ export function (mutable s: &Server).serve_conn(c: net::Conn, mutable opts: &Ser
     if opts == nil {
         opts = &ServeConnOpts {}
     }
-    let mutable newf: (&ServerConn) -> unit = nil
+    let mutable newf: (&ServerConn_inner) -> unit = nil
     if in_tests {
-        (newf, _) = try_as<(&ServerConn) -> unit>(opts.context.value(new_conn_context_key))
+        (newf, _) = try_as<(&ServerConn_inner) -> unit>(opts.context.value(new_conn_context_key))
     }
     s.serve_conn_inner(c, opts, newf)
 }
 
 type ContextKey = string
 
-export let new_conn_context_key = &string::zero()
+export let new_conn_context_key = function(v: string) -> &string {
+    return &v
+}("NewConnContextKey")
 
-export let connection_state_context_key = &string::zero()
+export let connection_state_context_key = function(v: string) -> &string {
+    return &v
+}("ConnectionStateContextKey")
 
-function (mutable s: &Server).serve_conn_inner(c: net::Conn, mutable opts: &ServeConnOpts, newf: (&ServerConn) -> unit) {
+function (mutable s: &Server).serve_conn_inner(c: net::Conn, mutable opts: &ServeConnOpts, newf: (&ServerConn_inner) -> unit) {
     let (base_ctx, cancel) = server_conn_base_context(c, opts)
     defer cancel()
     let conf = config_from_server(opts.base_config)
-    let mutable sc = &ServerConn {
+    let mutable sc = &ServerConn_inner {
         srv: s,
         hs: opts.base_config,
         conn: c,
@@ -222,7 +226,7 @@ function (mutable s: &Server).serve_conn_inner(c: net::Conn, mutable opts: &Serv
         remote_addr_str: c.remote_addr().string(),
         bw: new_buffered_writer(c, conf.write_byte_timeout),
         handler: opts.handler,
-        streams: ({uint32: &Stream})::new(),
+        streams: ({uint32: &Stream_inner})::new(),
         read_frame_ch: Channel<ReadFrameResult>::new(),
         want_write_frame_ch: Channel<FrameWriteRequest>::new(8),
         serve_msg_ch: Channel<any>::new(8),
@@ -246,14 +250,14 @@ function (mutable s: &Server).serve_conn_inner(c: net::Conn, mutable opts: &Serv
     defer s.unregister_conn(sc)
     when {
         sc.hs.disable_client_priority() => {
-            sc.write_sched = new_round_robin_write_scheduler()
+            sc.write_sched = new_round_robin_write_scheduler_inner()
         }
         _ => {
-            sc.write_sched = new_priority_write_scheduler_rfc9218()
+            sc.write_sched = new_priority_write_scheduler_rfc9218_inner()
         }
     }
     sc.flow.init()
-    sc.inflow.init(INITIAL_WINDOW_SIZE)
+    sc.inflow.init(INITIAL_WINDOW_SIZE_inner)
     sc.hpack_encoder = hpack::new_encoder(&sc.header_write_buf)
     sc.hpack_encoder.set_max_dynamic_table_size_limit(conf.max_encoder_header_table_size as uint32)
     let mutable fr = new_framer(sc.bw, c)
@@ -310,14 +314,14 @@ function server_conn_base_context(c: net::Conn, mutable opts: &ServeConnOpts) ->
     return context::with_cancel(opts.context_inner())
 }
 
-function (mutable sc: &ServerConn).reject_conn(err: ErrCode, debug: string) {
+function (mutable sc: &ServerConn_inner).reject_conn(err: ErrCode, debug: string) {
     sc.vlogf("http2: server rejecting conn: %v, %s", err, debug)
     sc.framer_field.write_go_away(0, err, debug as [byte])
     sc.bw.flush()
     sc.conn.close()
 }
 
-struct ServerConn {
+struct ServerConn_inner {
     srv: &Server,
     hs: ServerConfig,
     conn: net::Conn,
@@ -354,7 +358,7 @@ struct ServerConn {
     cur_handlers: uint32,
     max_client_stream_id: uint32,
     max_push_promise_id: uint32,
-    streams: {uint32: &Stream},
+    streams: {uint32: &Stream_inner},
     unstarted_handlers: [UnstartedHandler],
     initial_stream_recv_window_size: int32,
     max_frame_size: int32,
@@ -382,7 +386,7 @@ struct ServerConn {
     priority_aware: boolean,
 }
 
-function (sc: &ServerConn).write_sched_ignores_rfc7540() -> boolean {
+function (sc: &ServerConn_inner).write_sched_ignores_rfc7540() -> boolean {
     when sc.write_sched is {
         &PriorityWriteSchedulerRFC9218 => {
             return true
@@ -398,7 +402,7 @@ function (sc: &ServerConn).write_sched_ignores_rfc7540() -> boolean {
 
 export const DEFAULT_MAX_HEADER_BYTES = 1 << 20
 
-function (sc: &ServerConn).max_header_list_size() -> uint32 {
+function (sc: &ServerConn_inner).max_header_list_size() -> uint32 {
     let mutable n = sc.hs.max_header_bytes()
     if n <= 0 {
         n = DEFAULT_MAX_HEADER_BYTES
@@ -406,20 +410,20 @@ function (sc: &ServerConn).max_header_list_size() -> uint32 {
     return adjust_http1_max_header_size(n as int64) as uint32
 }
 
-function (sc: &ServerConn).cur_open_streams() -> uint32 {
+function (sc: &ServerConn_inner).cur_open_streams() -> uint32 {
     sc.serve_g.check()
     return sc.cur_client_streams + sc.cur_pushed_streams
 }
 
-// Stream represents a stream. This is the minimal metadata needed by
+// Stream_inner represents a stream. This is the minimal metadata needed by
 // the serve task. Most of the actual stream state is owned by
 // the http.Handler's task in the responseWriter. Because the
 // responseWriter's responseWriterState is recycled at the end of a
 // handler, this struct intentionally has no pointer to the
 // *responseWriter{,State} itself, as the Handler ending nils out the
 // responseWriter's state field.
-struct Stream {
-    sc: &ServerConn,
+struct Stream_inner {
+    sc: &ServerConn_inner,
     id: uint32,
     body: &Pipe,
     req_body: &RequestBody,
@@ -430,7 +434,7 @@ struct Stream {
     decl_body_bytes: int64,
     flow: Outflow,
     inflow: Inflow,
-    state: StreamState,
+    state: StreamState_inner,
     reset_queued: boolean,
     got_trailer_header: boolean,
     wrote_headers: boolean,
@@ -441,23 +445,23 @@ struct Stream {
     req_trailer: Header,
 }
 
-export function (sc: &ServerConn).framer() -> &Framer {
+export function (sc: &ServerConn_inner).framer() -> &Framer {
     return sc.framer_field
 }
 
-export function (sc: &ServerConn).close_conn() -> Error {
+export function (sc: &ServerConn_inner).close_conn() -> Error {
     return sc.conn.close()
 }
 
-export function (mutable sc: &ServerConn).flush() -> Error {
+export function (mutable sc: &ServerConn_inner).flush() -> Error {
     return sc.bw.flush()
 }
 
-export function (mutable sc: &ServerConn).header_encoder() -> (&hpack::Encoder, &bytes::Buffer) {
+export function (mutable sc: &ServerConn_inner).header_encoder() -> (&hpack::Encoder, &bytes::Buffer) {
     return (sc.hpack_encoder, &sc.header_write_buf)
 }
 
-function (sc: &ServerConn).state(stream_id: uint32) -> (StreamState, &Stream) {
+function (sc: &ServerConn_inner).state(stream_id: uint32) -> (StreamState_inner, &Stream_inner) {
     sc.serve_g.check()
     {
         let (st, ok) = sc.streams[stream_id]
@@ -467,30 +471,30 @@ function (sc: &ServerConn).state(stream_id: uint32) -> (StreamState, &Stream) {
     }
     if stream_id % 2 == 1 {
         if stream_id <= sc.max_client_stream_id {
-            return (STATE_CLOSED, nil)
+            return (STATE_CLOSED_inner, nil)
         }
     } else {
         if stream_id <= sc.max_push_promise_id {
-            return (STATE_CLOSED, nil)
+            return (STATE_CLOSED_inner, nil)
         }
     }
-    return (STATE_IDLE, nil)
+    return (STATE_IDLE_inner, nil)
 }
 
 // ServerConn.set_conn_state calls the net/http ConnState hook for this connection, if configured.
 // Note that the net/http package does StateNew and StateClosed for us.
 // There is currently no plan for StateHijacked or hijacking HTTP/2 connections.
-function (sc: &ServerConn).set_conn_state(state: ConnState) {
+function (sc: &ServerConn_inner).set_conn_state(state: ConnState) {
     sc.hs.conn_state(sc.conn, state)
 }
 
-function (mutable sc: &ServerConn).vlogf(format: string, args: [any]...) {
+function (mutable sc: &ServerConn_inner).vlogf(format: string, args: [any]...) {
     if verbose_logs {
         sc.logf(format, args...)
     }
 }
 
-function (sc: &ServerConn).logf(format: string, args: [any]...) {
+function (sc: &ServerConn_inner).logf(format: string, args: [any]...) {
     {
         let mutable lg = sc.hs.error_log()
         if lg != nil {
@@ -546,7 +550,7 @@ function is_closed_conn_error(err: Error) -> boolean {
     return false
 }
 
-function (mutable sc: &ServerConn).condlogf(err: Error, format: string, args: [any]...) {
+function (mutable sc: &ServerConn_inner).condlogf(err: Error, format: string, args: [any]...) {
     if err == nil {
         return
     }
@@ -564,7 +568,7 @@ function (mutable sc: &ServerConn).condlogf(err: Error, format: string, args: [a
 // if the peer sends an unbounded number of unique header keys.
 const MAX_CACHED_CANONICAL_HEADERS_KEYS_SIZE = 2048
 
-function (mutable sc: &ServerConn).canonical_header(v: string) -> string {
+function (mutable sc: &ServerConn_inner).canonical_header(v: string) -> string {
     sc.serve_g.check()
     let (mutable cv, mutable ok) = httpcommon::cached_canonical_header(v)
     if ok {
@@ -596,7 +600,7 @@ struct ReadFrameResult {
 // It takes care to only read one frame at a time, blocking until the
 // consumer is done with the frame.
 // It's run on its own task.
-function (mutable sc: &ServerConn).read_frames() {
+function (mutable sc: &ServerConn_inner).read_frames() {
     let gate = Channel<struct {}>::new()
     let gate_done = function() {
         gate.send(struct {})
@@ -625,7 +629,7 @@ function (mutable sc: &ServerConn).read_frames() {
 
 // FrameWriteResult is the message passed from writeFrameAsync to the serve task.
 struct FrameWriteResult {
-    _incomparable: Incomparable,
+    _: Incomparable,
     wr: FrameWriteRequest,
     err: Error,
 }
@@ -634,7 +638,7 @@ struct FrameWriteResult {
 // and then reports when it's done.
 // At most one task can be running writeFrameAsync at a time per
 // serverConn.
-function (mutable sc: &ServerConn).write_frame_async(wr: FrameWriteRequest, wd: &WriteData) {
+function (mutable sc: &ServerConn_inner).write_frame_async(wr: FrameWriteRequest, wd: &WriteData) {
     let mutable err: Error = nil
     if wd == nil {
         err = wr.write.write_frame(sc)
@@ -644,14 +648,14 @@ function (mutable sc: &ServerConn).write_frame_async(wr: FrameWriteRequest, wd: 
     sc.wrote_frame_ch.send(FrameWriteResult { wr: wr, err: err })
 }
 
-function (mutable sc: &ServerConn).close_all_streams_on_conn_close() {
+function (mutable sc: &ServerConn_inner).close_all_streams_on_conn_close() {
     sc.serve_g.check()
     for st in sc.streams.values() {
         sc.close_stream(st, err_client_disconnected)
     }
 }
 
-function (sc: &ServerConn).stop_shutdown_timer() {
+function (sc: &ServerConn_inner).stop_shutdown_timer() {
     sc.serve_g.check()
     {
         let mutable t = sc.shutdown_timer
@@ -661,7 +665,7 @@ function (sc: &ServerConn).stop_shutdown_timer() {
     }
 }
 
-function (sc: &ServerConn).note_panic() {
+function (sc: &ServerConn_inner).note_panic() {
     if test_hook_on_panic_mu != nil {
         test_hook_on_panic_mu.lock()
         defer test_hook_on_panic_mu.unlock()
@@ -678,7 +682,7 @@ function (sc: &ServerConn).note_panic() {
     }
 }
 
-function (mutable sc: &ServerConn).serve(conf: Config) {
+function (mutable sc: &ServerConn_inner).serve(conf: Config) {
     sc.serve_g.check()
     defer sc.note_panic()
     defer sc.conn.close()
@@ -688,13 +692,7 @@ function (mutable sc: &ServerConn).serve(conf: Config) {
     if verbose_logs {
         sc.vlogf("http2: server connection from %v on %p", sc.conn.remote_addr(), sc.hs)
     }
-    let mutable settings: WriteSettings = [
-        Setting { id: SETTING_MAX_FRAME_SIZE, val: conf.max_read_frame_size as uint32 },
-        Setting { id: SETTING_MAX_CONCURRENT_STREAMS, val: sc.adv_max_streams },
-        Setting { id: SETTING_MAX_HEADER_LIST_SIZE, val: sc.max_header_list_size() },
-        Setting { id: SETTING_HEADER_TABLE_SIZE, val: conf.max_decoder_header_table_size as uint32 },
-        Setting { id: SETTING_INITIAL_WINDOW_SIZE, val: sc.initial_stream_recv_window_size as uint32 }
-    ]
+    let mutable settings = WriteSettings { Setting { id: SETTING_MAX_FRAME_SIZE, val: conf.max_read_frame_size as uint32 }, Setting { id: SETTING_MAX_CONCURRENT_STREAMS, val: sc.adv_max_streams }, Setting { id: SETTING_MAX_HEADER_LIST_SIZE, val: sc.max_header_list_size() }, Setting { id: SETTING_HEADER_TABLE_SIZE, val: conf.max_decoder_header_table_size as uint32 }, Setting { id: SETTING_INITIAL_WINDOW_SIZE, val: sc.initial_stream_recv_window_size as uint32 } }
     if not disable_extended_connect_protocol {
         settings = settings.appending(Setting { id: SETTING_ENABLE_CONNECT_PROTOCOL, val: 1 })
     }
@@ -704,7 +702,7 @@ function (mutable sc: &ServerConn).serve(conf: Config) {
     sc.write_frame(FrameWriteRequest { write: settings })
     sc.unacked_settings += 1
     {
-        let diff = conf.max_receive_buffer_per_connection - INITIAL_WINDOW_SIZE
+        let diff = conf.max_receive_buffer_per_connection - INITIAL_WINDOW_SIZE_inner
         if diff > 0 {
             sc.send_window_update(nil, diff as integer)
         }
@@ -812,7 +810,7 @@ function (mutable sc: &ServerConn).serve(conf: Config) {
                         &StartPushRequest as v => {
                             sc.start_push(v)
                         }
-                        (&ServerConn) -> unit as v => {
+                        (&ServerConn_inner) -> unit as v => {
                             v(sc)
                         }
                         _ => {
@@ -822,7 +820,7 @@ function (mutable sc: &ServerConn).serve(conf: Config) {
                 }
             }
         }
-        if sc.queued_control_frames > MAX_QUEUED_CONTROL_FRAMES {
+        if sc.queued_control_frames > MAX_QUEUED_CONTROL_FRAMES_inner {
             sc.vlogf("http2: too many control frames in send queue, closing connection")
             return
         }
@@ -834,7 +832,7 @@ function (mutable sc: &ServerConn).serve(conf: Config) {
     }
 }
 
-function (mutable sc: &ServerConn).handle_ping_timer(last_frame_read_time: time::Time) {
+function (mutable sc: &ServerConn_inner).handle_ping_timer(last_frame_read_time: time::Time) {
     if sc.ping_sent {
         sc.logf("timeout waiting for PING response")
         {
@@ -872,23 +870,23 @@ let graceful_shutdown_msg = &ServerMessage::zero()
 
 let handler_done_msg = &ServerMessage::zero()
 
-function (mutable sc: &ServerConn).on_settings_timer() {
+function (mutable sc: &ServerConn_inner).on_settings_timer() {
     sc.send_serve_msg(settings_timer_msg)
 }
 
-function (mutable sc: &ServerConn).on_idle_timer() {
+function (mutable sc: &ServerConn_inner).on_idle_timer() {
     sc.send_serve_msg(idle_timer_msg)
 }
 
-function (mutable sc: &ServerConn).on_read_idle_timer() {
+function (mutable sc: &ServerConn_inner).on_read_idle_timer() {
     sc.send_serve_msg(read_idle_timer_msg)
 }
 
-function (mutable sc: &ServerConn).on_shutdown_timer() {
+function (mutable sc: &ServerConn_inner).on_shutdown_timer() {
     sc.send_serve_msg(shutdown_timer_msg)
 }
 
-function (sc: &ServerConn).send_serve_msg(msg: any) {
+function (sc: &ServerConn_inner).send_serve_msg(msg: any) {
     sc.serve_g.check_not_on()
     wait race {
         sc.serve_msg_ch.send(msg) => {
@@ -903,7 +901,7 @@ let err_preface_timeout = errors::new("timeout waiting for client preface")
 // ServerConn.read_preface reads the ClientPreface greeting from the peer or
 // returns errPrefaceTimeout on timeout, or an error if the greeting
 // is invalid.
-function (mutable sc: &ServerConn).read_preface() -> Error {
+function (mutable sc: &ServerConn_inner).read_preface() -> Error {
     if sc.saw_client_preface {
         return nil
     }
@@ -944,7 +942,7 @@ let mutable write_data_pool = sync::Pool { new: function() -> any {
 
 // ServerConn.write_data_from_handler writes DATA response frames from a handler on
 // the given stream.
-function (mutable sc: &ServerConn).write_data_from_handler(stream: &Stream, data: [byte], end_stream: boolean) -> Error {
+function (mutable sc: &ServerConn_inner).write_data_from_handler(stream: &Stream_inner, data: [byte], end_stream: boolean) -> Error {
     let ch = sc.srv.get_err_chan()
     let mutable write_arg = assert_as<&WriteData>(write_data_pool.get())
     *write_arg = WriteData { stream_id: stream.id, p: data, end_stream: end_stream }
@@ -984,7 +982,7 @@ function (mutable sc: &ServerConn).write_data_from_handler(stream: &Stream, data
 // deadlock writing to sc.wantWriteFrameCh (which is only mildly
 // buffered and is read by serve itself). If you're on the serve
 // task, call writeFrame instead.
-function (sc: &ServerConn).write_frame_from_handler(wr: FrameWriteRequest) -> Error {
+function (sc: &ServerConn_inner).write_frame_from_handler(wr: FrameWriteRequest) -> Error {
     sc.serve_g.check_not_on()
     wait race {
         sc.want_write_frame_ch.send(wr) => {
@@ -1002,14 +1000,14 @@ function (sc: &ServerConn).write_frame_from_handler(wr: FrameWriteRequest) -> Er
 // the http.Handlers that block, waiting for their previous frames to
 // make it onto the wire
 // If you're not on the serve task, use writeFrameFromHandler instead.
-function (mutable sc: &ServerConn).write_frame(mutable wr: FrameWriteRequest) {
+function (mutable sc: &ServerConn_inner).write_frame(mutable wr: FrameWriteRequest) {
     sc.serve_g.check()
     let mutable ignore_write: boolean = false
     if wr.stream_id() != 0 {
         let (_, is_reset) = try_as<StreamError>(wr.write)
         {
             let (state, _) = sc.state(wr.stream_id())
-            if state == STATE_CLOSED and not is_reset {
+            if state == STATE_CLOSED_inner and not is_reset {
                 ignore_write = true
             }
         }
@@ -1042,7 +1040,7 @@ function (mutable sc: &ServerConn).write_frame(mutable wr: FrameWriteRequest) {
 // ServerConn.start_frame_write starts a task to write wr (in a separate
 // task since that might block on the network), and updates the
 // serve task's state about the world, updated from info in wr.
-function (mutable sc: &ServerConn).start_frame_write(mutable wr: FrameWriteRequest) {
+function (mutable sc: &ServerConn_inner).start_frame_write(mutable wr: FrameWriteRequest) {
     sc.serve_g.check()
     if sc.writing_frame {
         panic("internal error: can only be writing one frame at a time")
@@ -1050,7 +1048,7 @@ function (mutable sc: &ServerConn).start_frame_write(mutable wr: FrameWriteReque
     let st = wr.stream
     if st != nil {
         when st.state is {
-            STATE_HALF_CLOSED_LOCAL => {
+            STATE_HALF_CLOSED_LOCAL_inner => {
                 when wr.write is {
                     StreamError | HandlerPanicRST | WriteWindowUpdate => {
                     }
@@ -1059,7 +1057,7 @@ function (mutable sc: &ServerConn).start_frame_write(mutable wr: FrameWriteReque
                     }
                 }
             }
-            STATE_CLOSED => {
+            STATE_CLOSED_inner => {
                 panic(fmt::sprintf("internal error: attempt to send frame on a closed stream: %v", wr))
             }
         }
@@ -1109,7 +1107,7 @@ let err_handler_panicked = errors::new("http2: handler panicked")
 
 // ServerConn.wrote_frame is called on the serve task with the result of
 // whatever happened on writeFrameAsync.
-function (mutable sc: &ServerConn).wrote_frame(res: FrameWriteResult) {
+function (mutable sc: &ServerConn_inner).wrote_frame(res: FrameWriteResult) {
     sc.serve_g.check()
     if not sc.writing_frame {
         panic("internal error: expected to be already writing a frame")
@@ -1126,11 +1124,11 @@ function (mutable sc: &ServerConn).wrote_frame(res: FrameWriteResult) {
             panic("internal error: expecting non-nil stream")
         }
         when st.state is {
-            STATE_OPEN => {
-                st.state = STATE_HALF_CLOSED_LOCAL
+            STATE_OPEN_inner => {
+                st.state = STATE_HALF_CLOSED_LOCAL_inner
                 sc.reset_stream(stream_error(st.id, ERR_CODE_NO))
             }
-            STATE_HALF_CLOSED_REMOTE => {
+            STATE_HALF_CLOSED_REMOTE_inner => {
                 sc.close_stream(st, err_handler_complete)
             }
         }
@@ -1160,7 +1158,7 @@ function (mutable sc: &ServerConn).wrote_frame(res: FrameWriteResult) {
 // to send is selected by writeSched.
 // If a frame isn't being written and there's nothing else to send, we
 // flush the write buffer.
-function (mutable sc: &ServerConn).schedule_frame_write() {
+function (mutable sc: &ServerConn_inner).schedule_frame_write() {
     sc.serve_g.check()
     if sc.writing_frame or sc.in_frame_schedule_loop {
         return
@@ -1207,13 +1205,13 @@ function (mutable sc: &ServerConn).schedule_frame_write() {
     sc.in_frame_schedule_loop = false
 }
 
-// ServerConn.start_graceful_shutdown gracefully shuts down a connection. This
+// ServerConn.start_graceful_shutdown_inner gracefully shuts down a connection. This
 // sends GOAWAY with ErrCodeNo to tell the client we're gracefully
 // shutting down. The connection isn't closed until all current
 // streams are done.
 // startGracefulShutdown returns immediately; it does not wait until
 // the connection has shut down.
-function (mutable sc: &ServerConn).start_graceful_shutdown() {
+function (mutable sc: &ServerConn_inner).start_graceful_shutdown_inner() {
     sc.serve_g.check_not_on()
     sc.shutdown_once.do(function() {
         sc.send_serve_msg(graceful_shutdown_msg)
@@ -1234,11 +1232,11 @@ function (mutable sc: &ServerConn).start_graceful_shutdown() {
 // TODO: configurable?
 let go_away_timeout = 1 * time::SECOND
 
-function (mutable sc: &ServerConn).start_graceful_shutdown_internal() {
+function (mutable sc: &ServerConn_inner).start_graceful_shutdown_internal() {
     sc.go_away(ERR_CODE_NO)
 }
 
-function (mutable sc: &ServerConn).go_away(code: ErrCode) {
+function (mutable sc: &ServerConn_inner).go_away(code: ErrCode) {
     sc.serve_g.check()
     if sc.in_go_away {
         if sc.go_away_code == ERR_CODE_NO {
@@ -1252,12 +1250,12 @@ function (mutable sc: &ServerConn).go_away(code: ErrCode) {
     sc.schedule_frame_write()
 }
 
-function (mutable sc: &ServerConn).shut_down_in(d: time::Duration) {
+function (mutable sc: &ServerConn_inner).shut_down_in(d: time::Duration) {
     sc.serve_g.check()
     sc.shutdown_timer = time::after_func(d, sc.on_shutdown_timer)
 }
 
-function (mutable sc: &ServerConn).reset_stream(se: StreamError) {
+function (mutable sc: &ServerConn_inner).reset_stream(se: StreamError) {
     sc.serve_g.check()
     sc.write_frame(FrameWriteRequest { write: se })
     {
@@ -1271,7 +1269,7 @@ function (mutable sc: &ServerConn).reset_stream(se: StreamError) {
 // ServerConn.process_frame_from_reader processes the serve loop's read from readFrameCh from the
 // frame-reading task.
 // processFrameFromReader returns whether the connection should be kept open.
-function (mutable sc: &ServerConn).process_frame_from_reader(res: ReadFrameResult) -> boolean {
+function (mutable sc: &ServerConn_inner).process_frame_from_reader(res: ReadFrameResult) -> boolean {
     sc.serve_g.check()
     let mutable err = res.err
     if err != nil {
@@ -1286,7 +1284,7 @@ function (mutable sc: &ServerConn).process_frame_from_reader(res: ReadFrameResul
     } else {
         let f = res.f
         if verbose_logs {
-            sc.vlogf("http2: server read frame %v", summarize_frame(f))
+            sc.vlogf("http2: server read frame %v", summarize_frame_inner(f))
         }
         err = sc.process_frame(f)
         if err == nil {
@@ -1326,7 +1324,7 @@ function (mutable sc: &ServerConn).process_frame_from_reader(res: ReadFrameResul
     }
 }
 
-function (mutable sc: &ServerConn).process_frame(f: Frame) -> Error {
+function (mutable sc: &ServerConn_inner).process_frame(f: Frame) -> Error {
     sc.serve_g.check()
     if not sc.saw_first_settings {
         {
@@ -1390,7 +1388,7 @@ function (mutable sc: &ServerConn).process_frame(f: Frame) -> Error {
     }
 }
 
-function (mutable sc: &ServerConn).process_ping(mutable f: &PingFrame) -> Error {
+function (mutable sc: &ServerConn_inner).process_ping(mutable f: &PingFrame) -> Error {
     sc.serve_g.check()
     if f.is_ack() {
         if sc.ping_sent and sc.sent_ping_data == f.data {
@@ -1406,12 +1404,12 @@ function (mutable sc: &ServerConn).process_ping(mutable f: &PingFrame) -> Error 
     return nil
 }
 
-function (mutable sc: &ServerConn).process_window_update(f: &WindowUpdateFrame) -> Error {
+function (mutable sc: &ServerConn_inner).process_window_update(f: &WindowUpdateFrame) -> Error {
     sc.serve_g.check()
     when {
         f.frame_header.stream_id != 0 => {
             let (state, mutable st) = sc.state(f.frame_header.stream_id)
-            if state == STATE_IDLE {
+            if state == STATE_IDLE_inner {
                 return sc.count_error("stream_idle", ERR_CODE_PROTOCOL as ConnectionError)
             }
             if st == nil {
@@ -1434,10 +1432,10 @@ function (mutable sc: &ServerConn).process_window_update(f: &WindowUpdateFrame) 
     return nil
 }
 
-function (mutable sc: &ServerConn).process_reset_stream(f: &RSTStreamFrame) -> Error {
+function (mutable sc: &ServerConn_inner).process_reset_stream(f: &RSTStreamFrame) -> Error {
     sc.serve_g.check()
     let (state, st) = sc.state(f.frame_header.stream_id)
-    if state == STATE_IDLE {
+    if state == STATE_IDLE_inner {
         return sc.count_error("reset_idle_stream", ERR_CODE_PROTOCOL as ConnectionError)
     }
     if st != nil {
@@ -1447,12 +1445,12 @@ function (mutable sc: &ServerConn).process_reset_stream(f: &RSTStreamFrame) -> E
     return nil
 }
 
-function (mutable sc: &ServerConn).close_stream(mutable st: &Stream, mutable err: Error) {
+function (mutable sc: &ServerConn_inner).close_stream(mutable st: &Stream_inner, mutable err: Error) {
     sc.serve_g.check()
-    if st.state == STATE_IDLE or st.state == STATE_CLOSED {
+    if st.state == STATE_IDLE_inner or st.state == STATE_CLOSED_inner {
         panic(fmt::sprintf("invariant; can't close stream in state %v", st.state))
     }
-    st.state = STATE_CLOSED
+    st.state = STATE_CLOSED_inner
     if st.read_deadline != nil {
         st.read_deadline.stop()
     }
@@ -1497,7 +1495,7 @@ function (mutable sc: &ServerConn).close_stream(mutable st: &Stream, mutable err
     sc.write_sched.close_stream(st.id)
 }
 
-function (mutable sc: &ServerConn).process_settings(mutable f: &SettingsFrame) -> Error {
+function (mutable sc: &ServerConn_inner).process_settings(mutable f: &SettingsFrame) -> Error {
     sc.serve_g.check()
     if f.is_ack() {
         sc.unacked_settings -= 1
@@ -1520,7 +1518,7 @@ function (mutable sc: &ServerConn).process_settings(mutable f: &SettingsFrame) -
     return nil
 }
 
-function (mutable sc: &ServerConn).process_setting(s: Setting) -> Error {
+function (mutable sc: &ServerConn_inner).process_setting(s: Setting) -> Error {
     sc.serve_g.check()
     {
         let err = s.valid()
@@ -1570,7 +1568,7 @@ function (mutable sc: &ServerConn).process_setting(s: Setting) -> Error {
     return nil
 }
 
-function (mutable sc: &ServerConn).process_setting_initial_window_size(val: uint32) -> Error {
+function (mutable sc: &ServerConn_inner).process_setting_initial_window_size(val: uint32) -> Error {
     sc.serve_g.check()
     if not sc.flow.change_initial_window_size(val as int64) {
         return sc.count_error("setting_win_size", ERR_CODE_FLOW_CONTROL as ConnectionError)
@@ -1578,15 +1576,15 @@ function (mutable sc: &ServerConn).process_setting_initial_window_size(val: uint
     return nil
 }
 
-function (mutable sc: &ServerConn).process_data(mutable f: &DataFrame) -> Error {
+function (mutable sc: &ServerConn_inner).process_data(mutable f: &DataFrame) -> Error {
     sc.serve_g.check()
     let id = f.frame_header.header().stream_id
     let data = f.data()
     let (state, mutable st) = sc.state(id)
-    if id == 0 or state == STATE_IDLE {
+    if id == 0 or state == STATE_IDLE_inner {
         return sc.count_error("data_on_idle", ERR_CODE_PROTOCOL as ConnectionError)
     }
-    if st == nil or state != STATE_OPEN or st.got_trailer_header or st.reset_queued {
+    if st == nil or state != STATE_OPEN_inner or st.got_trailer_header or st.reset_queued {
         if not sc.inflow.take(f.frame_header.length) {
             return sc.count_error("data_flow", stream_error(id, ERR_CODE_FLOW_CONTROL))
         }
@@ -1632,7 +1630,7 @@ function (mutable sc: &ServerConn).process_data(mutable f: &DataFrame) -> Error 
     return nil
 }
 
-function (mutable sc: &ServerConn).process_go_away(f: &GoAwayFrame) -> Error {
+function (mutable sc: &ServerConn_inner).process_go_away(f: &GoAwayFrame) -> Error {
     sc.serve_g.check()
     if f.err_code != ERR_CODE_NO {
         sc.logf("http2: received GOAWAY %+v, starting graceful shutdown", f)
@@ -1645,13 +1643,13 @@ function (mutable sc: &ServerConn).process_go_away(f: &GoAwayFrame) -> Error {
 }
 
 // Stream.is_pushed reports whether the stream is server-initiated.
-function (st: &Stream).is_pushed() -> boolean {
+function (st: &Stream_inner).is_pushed() -> boolean {
     return st.id % 2 == 0
 }
 
 // Stream.end_stream closes a Request.Body's pipe. It is called when a DATA
 // frame says a request body is over (or after trailers).
-function (mutable st: &Stream).end_stream() {
+function (mutable st: &Stream_inner).end_stream() {
     let sc = st.sc
     sc.serve_g.check()
     if st.decl_body_bytes != -1 and st.decl_body_bytes != st.body_bytes {
@@ -1660,12 +1658,12 @@ function (mutable st: &Stream).end_stream() {
         st.body.close_with_error_and_code(io::eof, st.copy_trailers_to_handler_request)
         st.body.close_with_error(io::eof)
     }
-    st.state = STATE_HALF_CLOSED_REMOTE
+    st.state = STATE_HALF_CLOSED_REMOTE_inner
 }
 
 // Stream.copy_trailers_to_handler_request is run in the Handler's task in
 // its Request.Body.Read just before it gets io.EOF.
-function (mutable st: &Stream).copy_trailers_to_handler_request() {
+function (mutable st: &Stream_inner).copy_trailers_to_handler_request() {
     for (k, vv) in st.trailer {
         {
             let (_, ok) = st.req_trailer[k]
@@ -1678,7 +1676,7 @@ function (mutable st: &Stream).copy_trailers_to_handler_request() {
 
 // Stream.on_read_timeout is run on its own task (from time.AfterFunc)
 // when the stream's ReadTimeout has fired.
-function (mutable st: &Stream).on_read_timeout() {
+function (mutable st: &Stream_inner).on_read_timeout() {
     if st.body != nil {
         st.body.close_with_error(fmt::errorf("%w", os::err_deadline_exceeded))
     }
@@ -1686,11 +1684,11 @@ function (mutable st: &Stream).on_read_timeout() {
 
 // Stream.on_write_timeout is run on its own task (from time.AfterFunc)
 // when the stream's WriteTimeout has fired.
-function (mutable st: &Stream).on_write_timeout() {
+function (mutable st: &Stream_inner).on_write_timeout() {
     st.sc.write_frame_from_handler(FrameWriteRequest { write: StreamError { stream_id: st.id, code: ERR_CODE_INTERNAL, cause: os::err_deadline_exceeded } })
 }
 
-function (mutable sc: &ServerConn).process_headers(mutable f: &MetaHeadersFrame) -> Error {
+function (mutable sc: &ServerConn_inner).process_headers(mutable f: &MetaHeadersFrame) -> Error {
     sc.serve_g.check()
     let id = f.headers_frame.frame_header.stream_id
     if id % 2 != 1 {
@@ -1702,7 +1700,7 @@ function (mutable sc: &ServerConn).process_headers(mutable f: &MetaHeadersFrame)
             if st.reset_queued {
                 return nil
             }
-            if st.state == STATE_HALF_CLOSED_REMOTE {
+            if st.state == STATE_HALF_CLOSED_REMOTE_inner {
                 return sc.count_error("headers_half_closed", stream_error(id, ERR_CODE_STREAM_CLOSED))
             }
             return st.process_trailer_headers(f)
@@ -1721,9 +1719,9 @@ function (mutable sc: &ServerConn).process_headers(mutable f: &MetaHeadersFrame)
         }
         return sc.count_error("over_max_streams_race", stream_error(id, ERR_CODE_REFUSED_STREAM))
     }
-    let mutable initial_state = STATE_OPEN
+    let mutable initial_state = STATE_OPEN_inner
     if f.headers_frame.stream_ended() {
-        initial_state = STATE_HALF_CLOSED_REMOTE
+        initial_state = STATE_HALF_CLOSED_REMOTE_inner
     }
     let mutable initial_priority = default_rfc9218_priority(sc.priority_aware and not sc.has_intermediary)
     {
@@ -1776,11 +1774,11 @@ function (mutable sc: &ServerConn).process_headers(mutable f: &MetaHeadersFrame)
     return sc.schedule_handler(st, rw, req, handler)
 }
 
-function (mutable sc: &ServerConn).upgrade_request(mutable req: &ServerRequest) {
+function (mutable sc: &ServerConn_inner).upgrade_request(mutable req: &ServerRequest) {
     sc.serve_g.check()
     let id = 1 as uint32
     sc.max_client_stream_id = id
-    let mutable st = sc.new_stream(id, 0, STATE_HALF_CLOSED_REMOTE, default_rfc9218_priority(sc.priority_aware and not sc.has_intermediary))
+    let mutable st = sc.new_stream(id, 0, STATE_HALF_CLOSED_REMOTE_inner, default_rfc9218_priority(sc.priority_aware and not sc.has_intermediary))
     st.req_trailer = req.trailer
     if st.req_trailer != nil {
         st.trailer = Header::new()
@@ -1792,7 +1790,7 @@ function (mutable sc: &ServerConn).upgrade_request(mutable req: &ServerRequest) 
     concurrently { sc.run_handler(rw, req, sc.handler.serve_http) }
 }
 
-function (mutable st: &Stream).process_trailer_headers(mutable f: &MetaHeadersFrame) -> Error {
+function (mutable st: &Stream_inner).process_trailer_headers(mutable f: &MetaHeadersFrame) -> Error {
     let mutable sc = st.sc
     sc.serve_g.check()
     if st.got_trailer_header {
@@ -1821,14 +1819,14 @@ function (mutable st: &Stream).process_trailer_headers(mutable f: &MetaHeadersFr
     return nil
 }
 
-function (mutable sc: &ServerConn).check_priority(stream_id: uint32, p: PriorityParam) -> Error {
+function (mutable sc: &ServerConn_inner).check_priority(stream_id: uint32, p: PriorityParam) -> Error {
     if stream_id == p.stream_dep {
         return sc.count_error("priority", stream_error(stream_id, ERR_CODE_PROTOCOL))
     }
     return nil
 }
 
-function (mutable sc: &ServerConn).process_priority(f: &PriorityFrame) -> Error {
+function (mutable sc: &ServerConn_inner).process_priority(f: &PriorityFrame) -> Error {
     {
         let err = sc.check_priority(f.frame_header.stream_id, f.priority_param)
         if err != nil {
@@ -1842,7 +1840,7 @@ function (mutable sc: &ServerConn).process_priority(f: &PriorityFrame) -> Error 
     return nil
 }
 
-function (mutable sc: &ServerConn).process_priority_update(f: &PriorityUpdateFrame) -> Error {
+function (mutable sc: &ServerConn_inner).process_priority_update(f: &PriorityUpdateFrame) -> Error {
     sc.priority_aware = true
     {
         let (_, ok) = try_as<&PriorityWriteSchedulerRFC9218>(sc.write_sched)
@@ -1858,13 +1856,13 @@ function (mutable sc: &ServerConn).process_priority_update(f: &PriorityUpdateFra
     return nil
 }
 
-function (mutable sc: &ServerConn).new_stream(id: uint32, pusher_id: uint32, state: StreamState, priority: PriorityParam) -> &Stream {
+function (mutable sc: &ServerConn_inner).new_stream(id: uint32, pusher_id: uint32, state: StreamState_inner, priority: PriorityParam) -> &Stream_inner {
     sc.serve_g.check()
     if id == 0 {
         panic("internal error: cannot create stream with id 0")
     }
     let (ctx, cancel_ctx) = context::with_cancel(sc.base_ctx)
-    let mutable st = &Stream { sc: sc, id: id, state: state, ctx: ctx, cancel_ctx: cancel_ctx }
+    let mutable st = &Stream_inner { sc: sc, id: id, state: state, ctx: ctx, cancel_ctx: cancel_ctx }
     st.cw.init()
     st.flow.conn = &sc.flow
     st.inflow.init(sc.initial_stream_recv_window_size)
@@ -1887,7 +1885,7 @@ function (mutable sc: &ServerConn).new_stream(id: uint32, pusher_id: uint32, sta
     return st
 }
 
-function (mutable sc: &ServerConn).new_writer_and_request(mutable st: &Stream, mutable f: &MetaHeadersFrame) -> (&ResponseWriter_inner, &ServerRequest, Error) {
+function (mutable sc: &ServerConn_inner).new_writer_and_request(mutable st: &Stream_inner, mutable f: &MetaHeadersFrame) -> (&ResponseWriter_inner, &ServerRequest, Error) {
     sc.serve_g.check()
     let mutable rp = httpcommon::ServerRequestParam {
         method: f.pseudo_value("method"),
@@ -1959,7 +1957,7 @@ function (mutable sc: &ServerConn).new_writer_and_request(mutable st: &Stream, m
     return (rw, req, nil)
 }
 
-function (mutable sc: &ServerConn).new_writer_and_request_no_body(mutable st: &Stream, rp: httpcommon::ServerRequestParam) -> (&ResponseWriter_inner, &ServerRequest, Error) {
+function (mutable sc: &ServerConn_inner).new_writer_and_request_no_body(mutable st: &Stream_inner, rp: httpcommon::ServerRequestParam) -> (&ResponseWriter_inner, &ServerRequest, Error) {
     sc.serve_g.check()
     let res = httpcommon::new_server_request(rp)
     if res.invalid_reason != "" {
@@ -1985,7 +1983,7 @@ function (mutable sc: &ServerConn).new_writer_and_request_no_body(mutable st: &S
     return (rw, &rw.rws.req, nil)
 }
 
-function (sc: &ServerConn).new_response_writer(st: &Stream) -> &ResponseWriter_inner {
+function (sc: &ServerConn_inner).new_response_writer(st: &Stream_inner) -> &ResponseWriter_inner {
     let mutable rws = assert_as<&ResponseWriterState>(response_writer_state_pool.get())
     let bw_save = rws.bw
     *rws = ResponseWriterState {}
@@ -2006,7 +2004,7 @@ struct UnstartedHandler {
 
 // ServerConn.schedule_handler starts a handler task,
 // or schedules one to start as soon as an existing handler finishes.
-function (mutable sc: &ServerConn).schedule_handler(st: &Stream, rw: &ResponseWriter_inner, req: &ServerRequest, handler: (&ResponseWriter, &ServerRequest) -> unit) -> Error {
+function (mutable sc: &ServerConn_inner).schedule_handler(st: &Stream_inner, rw: &ResponseWriter_inner, req: &ServerRequest, handler: (&ResponseWriter, &ServerRequest) -> unit) -> Error {
     sc.serve_g.check()
     let max_handlers = sc.adv_max_streams
     if sc.cur_handlers < max_handlers {
@@ -2021,7 +2019,7 @@ function (mutable sc: &ServerConn).schedule_handler(st: &Stream, rw: &ResponseWr
     return nil
 }
 
-function (mutable sc: &ServerConn).handler_done() {
+function (mutable sc: &ServerConn_inner).handler_done() {
     sc.serve_g.check()
     sc.cur_handlers -= 1
     let mutable i = 0
@@ -2051,7 +2049,7 @@ function (mutable sc: &ServerConn).handler_done() {
 }
 
 // Run on its own task.
-function (mutable sc: &ServerConn).run_handler(mutable rw: &ResponseWriter_inner, mutable req: &ServerRequest, handler: (&ResponseWriter, &ServerRequest) -> unit) {
+function (mutable sc: &ServerConn_inner).run_handler(mutable rw: &ResponseWriter_inner, mutable req: &ServerRequest, handler: (&ResponseWriter, &ServerRequest) -> unit) {
     defer sc.send_serve_msg(handler_done_msg)
     let mutable did_panic = true
     defer function() {
@@ -2094,7 +2092,7 @@ function handle_header_list_too_long(mutable w: &ResponseWriter, r: &ServerReque
 
 // called from handler tasks.
 // h may be nil.
-function (mutable sc: &ServerConn).write_headers(st: &Stream, header_data: &WriteResHeaders) -> Error {
+function (mutable sc: &ServerConn_inner).write_headers(st: &Stream_inner, header_data: &WriteResHeaders) -> Error {
     sc.serve_g.check_not_on()
     let mutable errc: Channel<Error> = nil
     if header_data.h != nil {
@@ -2124,21 +2122,21 @@ function (mutable sc: &ServerConn).write_headers(st: &Stream, header_data: &Writ
 }
 
 // called from handler tasks.
-function (mutable sc: &ServerConn).write100_continue_headers(st: &Stream) {
+function (mutable sc: &ServerConn_inner).write100_continue_headers(st: &Stream_inner) {
     sc.write_frame_from_handler(FrameWriteRequest { write: Write100ContinueHeadersFrame { stream_id: st.id }, stream: st })
 }
 
 // A bodyReadMsg tells the server loop that the http.Handler read n
 // bytes of the DATA from the client on the given stream.
 struct BodyReadMsg {
-    st: &Stream,
+    st: &Stream_inner,
     n: integer,
 }
 
 // called from handler tasks.
 // Notes that the handler for the given stream ID read n bytes of its body
 // and schedules flow control tokens to be sent.
-function (sc: &ServerConn).note_body_read_from_handler(st: &Stream, n: integer, err: Error) {
+function (sc: &ServerConn_inner).note_body_read_from_handler(st: &Stream_inner, n: integer, err: Error) {
     sc.serve_g.check_not_on()
     if n > 0 {
         wait race {
@@ -2150,21 +2148,21 @@ function (sc: &ServerConn).note_body_read_from_handler(st: &Stream, n: integer, 
     }
 }
 
-function (mutable sc: &ServerConn).note_body_read(st: &Stream, n: integer) {
+function (mutable sc: &ServerConn_inner).note_body_read(st: &Stream_inner, n: integer) {
     sc.serve_g.check()
     sc.send_window_update(nil, n)
-    if st != nil and st.state != STATE_HALF_CLOSED_REMOTE and st.state != STATE_CLOSED {
+    if st != nil and st.state != STATE_HALF_CLOSED_REMOTE_inner and st.state != STATE_CLOSED_inner {
         sc.send_window_update(st, n)
     }
 }
 
 // st may be nil for conn-level
-function (mutable sc: &ServerConn).send_window_update32(st: &Stream, n: int32) {
+function (mutable sc: &ServerConn_inner).send_window_update32(st: &Stream_inner, n: int32) {
     sc.send_window_update(st, n as integer)
 }
 
 // st may be nil for conn-level
-function (mutable sc: &ServerConn).send_window_update(mutable st: &Stream, n: integer) {
+function (mutable sc: &ServerConn_inner).send_window_update(mutable st: &Stream_inner, n: integer) {
     sc.serve_g.check()
     let mutable stream_id: uint32 = 0
     let mutable send: int32 = 0
@@ -2183,9 +2181,9 @@ function (mutable sc: &ServerConn).send_window_update(mutable st: &Stream, n: in
 // RequestBody is the Handler's Request.Body type.
 // Read and Close may be called concurrently.
 struct RequestBody {
-    _incomparable: Incomparable,
-    stream: &Stream,
-    conn: &ServerConn,
+    _: Incomparable,
+    stream: &Stream_inner,
+    conn: &ServerConn_inner,
     close_once: sync::Once,
     saw_eof: boolean,
     pipe: &Pipe,
@@ -2236,9 +2234,9 @@ struct ResponseWriter_inner {
 }
 
 struct ResponseWriterState {
-    stream: &Stream,
+    stream: &Stream_inner,
     req: ServerRequest,
-    conn: &ServerConn,
+    conn: &ServerConn_inner,
     bw: &bufio::Writer,
     handler_header: Header,
     snap_header: Header,
@@ -2355,7 +2353,7 @@ function (mutable rws: &ResponseWriterState).write_chunk(p: [byte]) -> (integer,
                 let v = rws.snap_header.get("Connection")
                 rws.snap_header.remove("Connection")
                 if v == "close" {
-                    rws.conn.start_graceful_shutdown()
+                    rws.conn.start_graceful_shutdown_inner()
                 }
             }
         }
@@ -2453,7 +2451,7 @@ export function (mutable w: &ResponseWriter_inner).set_read_deadline(deadline: t
         st.on_read_timeout()
         return nil
     }
-    w.rws.conn.send_serve_msg(function(sc: &ServerConn) {
+    w.rws.conn.send_serve_msg(function(sc: &ServerConn_inner) {
         if st.read_deadline != nil {
             if not st.read_deadline.stop() {
                 return
@@ -2476,7 +2474,7 @@ export function (mutable w: &ResponseWriter_inner).set_write_deadline(deadline: 
         st.on_write_timeout()
         return nil
     }
-    w.rws.conn.send_serve_msg(function(sc: &ServerConn) {
+    w.rws.conn.send_serve_msg(function(sc: &ServerConn_inner) {
         if st.write_deadline != nil {
             if not st.write_deadline.stop() {
                 return
@@ -2737,16 +2735,16 @@ export function (w: &ResponseWriter_inner).push(target: string, mutable method: 
 }
 
 struct StartPushRequest {
-    parent: &Stream,
+    parent: &Stream_inner,
     method: string,
     url: &url::URL,
     header: Header,
     done: Channel<Error>,
 }
 
-function (mutable sc: &ServerConn).start_push(mutable msg: &StartPushRequest) {
+function (mutable sc: &ServerConn_inner).start_push(mutable msg: &StartPushRequest) {
     sc.serve_g.check()
-    if msg.parent.state != STATE_OPEN and msg.parent.state != STATE_HALF_CLOSED_REMOTE {
+    if msg.parent.state != STATE_OPEN_inner and msg.parent.state != STATE_HALF_CLOSED_REMOTE_inner {
         msg.done.send(err_stream_closed)
         return
     }
@@ -2768,7 +2766,7 @@ function (mutable sc: &ServerConn).start_push(mutable msg: &StartPushRequest) {
         }
         sc.max_push_promise_id += 2
         let promised_id = sc.max_push_promise_id
-        let promised = sc.new_stream(promised_id, msg.parent.id, STATE_HALF_CLOSED_REMOTE, default_rfc9218_priority(sc.priority_aware and not sc.has_intermediary))
+        let promised = sc.new_stream(promised_id, msg.parent.id, STATE_HALF_CLOSED_REMOTE_inner, default_rfc9218_priority(sc.priority_aware and not sc.has_intermediary))
         let (rw, req, err) = sc.new_writer_and_request_no_body(promised, httpcommon::ServerRequestParam {
             method: msg.method,
             scheme: msg.url.scheme,
@@ -2856,7 +2854,7 @@ function h1_server_keep_alives_disabled(hs: ServerConfig) -> boolean {
     return not hs.do_keep_alives()
 }
 
-function (sc: &ServerConn).count_error(name: string, err: Error) -> Error {
+function (sc: &ServerConn_inner).count_error(name: string, err: Error) -> Error {
     if sc == nil or sc.srv == nil {
         return err
     }

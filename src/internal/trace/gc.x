@@ -59,13 +59,13 @@ export function mutator_utilization_v2(mutable events: [Event], flags: UtilFlags
         time: int64,
         n: integer,
     }
-    let mutable out: [[MutatorUtil]] = []
+    let mutable out = ([[MutatorUtil]])::with_length(0)
     let mutable stw = 0
-    let mutable ps: [PerP] = []
+    let mutable ps = ([PerP])::with_length(0)
     let mutable in_gc = ({GoID: boolean})::new()
     let mutable states = ({GoID: GoState})::new()
     let mutable bg_mark = ({GoID: boolean})::new()
-    let mutable procs: [ProcsCount] = []
+    let mutable procs = ([ProcsCount])::with_length(0)
     let mutable n_sync = 0
     let handle_stw = function(r: Range) -> boolean {
         return flags & UTIL_STW != 0 and is_gcstw(r)
@@ -333,9 +333,9 @@ export function new_mmu_curve(utils: [[MutatorUtil]]) -> &MMUCurve {
     return &MMUCurve { series: series }
 }
 
-// bands_per_series is the number of bands to divide each series into.
+// bands_per_series_inner is the number of bands to divide each series into.
 // This is only changed by tests.
-let bands_per_series = 1000
+let bands_per_series_inner = 1000
 
 function new_mmu_series(util: [MutatorUtil]) -> MmuSeries {
     let mutable sums = ([TotalUtil])::with_length(util.length())
@@ -346,7 +346,7 @@ function new_mmu_series(util: [MutatorUtil]) -> MmuSeries {
         sums[j] = sum
         prev = u
     }
-    let mutable num_bands = bands_per_series
+    let mutable num_bands = bands_per_series_inner
     if num_bands > util.length() {
         num_bands = util.length()
     }
@@ -549,7 +549,7 @@ export function (mutable c: &MMUCurve).examples(window: time::Duration, n: integ
 // more efficient to use the MMU method.)
 export function (mutable c: &MMUCurve).mud(window: time::Duration, quantiles: [float]) -> [float] {
     if quantiles.length() == 0 {
-        return []
+        return ([float])::with_length(0)
     }
     let mutable max_q = quantiles[0]
     for q in quantiles {

@@ -15,8 +15,8 @@ export function example() {
     }
     let encapsulation_key = dk.encapsulation_key().bytes()
     let ciphertext = bob(encapsulation_key)
-    let mutable shared_secret: [byte] = nil
-    (shared_secret, err) = dk.decapsulate(ciphertext)
+    let (shared_secret, _re_0_1) = dk.decapsulate(ciphertext)
+    err = _re_0_1
     if err != nil {
         log::fatal(err)
     }
@@ -29,8 +29,8 @@ export function bob(encapsulation_key: [byte]) -> [byte] {
     if err != nil {
         log::fatal(err)
     }
-    let mutable shared_secret: [byte] = nil
-    (shared_secret, ciphertext) = ek.encapsulate()
+    let (shared_secret, _re_1_1) = ek.encapsulate()
+    ciphertext = _re_1_1
     _ = shared_secret
     return ciphertext
 }

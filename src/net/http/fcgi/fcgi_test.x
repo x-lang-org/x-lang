@@ -28,8 +28,8 @@ export function test_size(mutable t: &testing::T) {
         if not bytes::equal(b[..<n], test.bytes) {
             t.errorf("%d expected %x, encoded %x", i, test.bytes, b)
         }
-        let mutable size: uint32 = 0
-        (size, n) = read_size(test.bytes)
+        let (size, _re_0_1) = read_size(test.bytes)
+        n = _re_0_1
         if size != test.size {
             t.errorf("%d expected %d, read %d", i, test.size, size)
         }
@@ -347,7 +347,7 @@ export function test_slow_request(mutable t: &testing::T) {
     let (pr, mutable pw) = io::pipe()
     let writer_done = Channel<struct {}>::new()
     concurrently { function() {
-        for buf in [stream_begin_type_stdin, make_record(TYPE_STDIN, 1, nil)] {
+        for buf in (([[byte]]) { stream_begin_type_stdin, make_record(TYPE_STDIN, 1, nil) }) {
             pw.write(buf)
             time::sleep(100 * time::MILLISECOND)
         }

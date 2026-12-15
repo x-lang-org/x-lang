@@ -22,7 +22,7 @@ function dns_read_config(filename: string) -> &DnsConfig {
         conf.err = err
         return conf
     }
-    defer file.close()
+    defer file.close_inner()
     {
         let (fi, err) = file.file.stat()
         if err == nil {

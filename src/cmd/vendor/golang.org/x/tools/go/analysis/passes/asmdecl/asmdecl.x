@@ -611,7 +611,7 @@ function asm_parse_decl(pass: &analysis::Pass, decl: &ast::FuncDecl) -> {string:
 }
 
 // asm_check_var checks a single variable reference.
-function asm_check_var(badf: (string, [any]) -> unit, fn: &AsmFunc, line: string, expr: string, off: integer, v: &AsmVar, arch_def: &AsmArch) {
+function asm_check_var(badf: (string, [any]...) -> unit, fn: &AsmFunc, line: string, expr: string, off: integer, v: &AsmVar, arch_def: &AsmArch) {
     let m = asm_opcode.find_string_submatch(line)
     if m == nil {
         if not strings::has_prefix(strings::trim_space(line), "//") {

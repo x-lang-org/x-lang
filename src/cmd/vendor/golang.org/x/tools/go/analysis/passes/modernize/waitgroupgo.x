@@ -19,7 +19,6 @@ import "golang.org/x/tools/internal/astutil"
 import "golang.org/x/tools/internal/refactor"
 import "golang.org/x/tools/internal/typesinternal/typeindex"
 import "golang.org/x/tools/internal/versions"
-import "golang.org/x/tools/go/ast/inspector"
 
 export let wait_group_go_analyzer = &analysis::Analyzer {
     name: "waitgroupgo",
@@ -72,13 +71,13 @@ function waitgroup(mutable pass: &analysis::Pass) -> (any, Error) {
         if not ok {
             continue
         }
-        let mutable go_stmt: &ast::GoStmt = nil
-        (go_stmt, ok) = try_as<&ast::GoStmt>(cur_next.node())
+        let (mutable go_stmt, _re_0_1) = try_as<&ast::GoStmt>(cur_next.node())
+        ok = _re_0_1
         if not ok {
             continue
         }
-        let mutable lit: &ast::FuncLit = nil
-        (lit, ok) = try_as<&ast::FuncLit>(go_stmt.call.fun)
+        let (mutable lit, _re_1_1) = try_as<&ast::FuncLit>(go_stmt.call.fun)
+        ok = _re_1_1
         if not ok or go_stmt.call.args.length() != 0 {
             continue
         }
@@ -111,8 +110,8 @@ function waitgroup(mutable pass: &analysis::Pass) -> (any, Error) {
         if done_stmt == nil {
             continue
         }
-        let mutable cur_done_stmt = inspector::Cursor {}
-        (cur_done_stmt, ok) = cur_next.find_node(done_stmt)
+        let (cur_done_stmt, _re_2_1) = cur_next.find_node(done_stmt)
+        ok = _re_2_1
         if not ok {
             panic("can't find Cursor for 'done' statement")
         }
@@ -130,7 +129,7 @@ function waitgroup(mutable pass: &analysis::Pass) -> (any, Error) {
             pos: go_stmt.pos(),
             end: lit.type.end(),
             message: "Goroutine creation can be simplified using WaitGroup.Go",
-            suggested_fixes: [analysis::SuggestedFix { message: "Simplify by using WaitGroup.Go", text_edits: slices::concat(refactor::delete_stmt(tok_file, cur_add_stmt), refactor::delete_stmt(tok_file, cur_done_stmt), [analysis::TextEdit { pos: go_stmt.pos(), end: go_stmt.call.pos(), new_text: fmt::appendf(nil, "%s.Go(", add_call_recv_text.string()) }, analysis::TextEdit { pos: go_stmt.call.lparen, end: go_stmt.call.rparen }]) }],
+            suggested_fixes: [analysis::SuggestedFix { message: "Simplify by using WaitGroup.Go", text_edits: slices::concat(refactor::delete_stmt(tok_file, cur_add_stmt), refactor::delete_stmt(tok_file, cur_done_stmt), ([analysis::TextEdit]) { analysis::TextEdit { pos: go_stmt.pos(), end: go_stmt.call.pos(), new_text: fmt::appendf(nil, "%s.Go(", add_call_recv_text.string()) }, analysis::TextEdit { pos: go_stmt.call.lparen, end: go_stmt.call.rparen } }) }],
         })
     }
     return (nil, nil)

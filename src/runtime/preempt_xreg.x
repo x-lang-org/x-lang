@@ -25,14 +25,14 @@ import unsafe
 // XRegState is long-lived extended register state. It is allocated off-heap and
 // manually managed.
 struct XRegState {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
     regs: XRegs,
 }
 
-// XRegPerG stores extended register state while a task is asynchronously
+// XRegPerG_inner stores extended register state while a task is asynchronously
 // preempted. This is nil otherwise, so we can reuse a (likely small) pool of
 // xRegState objects.
-struct XRegPerG {
+struct XRegPerG_inner {
     state: &XRegState,
 }
 
@@ -43,7 +43,7 @@ struct XRegPerP {
 
 //x:linkname x_reg_alloc runtime.xRegAlloc
 // x_reg_alloc allocates xRegState objects.
-let mutable x_reg_alloc: struct { lock: Mutex, alloc: Fixalloc }
+let mutable x_reg_alloc: struct { lock: Mutex_inner, alloc: Fixalloc }
 
 //x:linkname x_reg_init_alloc runtime.xRegInitAlloc
 function x_reg_init_alloc() {
@@ -55,7 +55,7 @@ function x_reg_init_alloc() {
 // x_reg_save saves the extended register state on this P to gp.
 // This must run on the system stack because it assumes the P won't change.
 //x:systemstack
-function x_reg_save(mutable gp: &G) {
+function x_reg_save(mutable gp: &G_inner) {
     if gp.x_regs.state != nil {
         throw("gp.xRegState.p != nil on async preempt")
     }
@@ -65,9 +65,9 @@ function x_reg_save(mutable gp: &G) {
         dest = pp.x_regs.cache
         pp.x_regs.cache = nil
     } else {
-        lock(&x_reg_alloc.lock)
+        lock_inner(&x_reg_alloc.lock)
         dest = x_reg_alloc.alloc.alloc() as &XRegState
-        unlock(&x_reg_alloc.lock)
+        unlock_inner(&x_reg_alloc.lock)
     }
     dest.regs = pp.x_regs.scratch
     gp.x_regs.state = dest
@@ -82,7 +82,7 @@ function x_reg_save(mutable gp: &G) {
 // This is called with asyncPreempt on the stack and thus must not grow the
 // stack.
 //x:nosplit
-function x_reg_restore(mutable gp: &G) {
+function x_reg_restore(mutable gp: &G_inner) {
     if gp.x_regs.state == nil {
         throw("gp.xRegState.p == nil on return from async preempt")
     }
@@ -98,17 +98,17 @@ function x_reg_restore(mutable gp: &G) {
 
 function (mutable x_regs: &XRegPerP).free() {
     if x_regs.cache != nil {
-        lock(&x_reg_alloc.lock)
+        lock_inner(&x_reg_alloc.lock)
         x_reg_alloc.alloc.free(x_regs.cache as unsafe::Pointer)
         x_regs.cache = nil
-        unlock(&x_reg_alloc.lock)
+        unlock_inner(&x_reg_alloc.lock)
     }
 }
 
 //x:linkname x_reg_scan runtime.xRegScan
 // x_reg_scan conservatively scans the extended register state.
 // This is supposed to be called only by scanstack when it handles async preemption.
-function x_reg_scan(mutable gp: &G, gcw: &GcWork, state: &StackScanState) {
+function x_reg_scan(mutable gp: &G_inner, gcw: &GcWork, state: &StackScanState) {
     if gp.x_regs.state == nil {
         let mutable u = Unwinder {}
         {

@@ -229,8 +229,8 @@ function is_valid_name(name: string) -> boolean {
 
 // new_verifier construct a new `Verifier` from an encoded verifier key.
 export function new_verifier(mutable vkey: string) -> (Verifier, Error) {
-    let mutable name: string = ""
-    (name, vkey, _) = strings::cut(vkey, "+")
+    let (name, _re_0_1, _) = strings::cut(vkey, "+")
+    vkey = _re_0_1
     let (hash16, key64, _) = strings::cut(vkey, "+")
     let (hash, err1) = strconv::parse_uint(hash16, 16, 32)
     let (mutable key, err2) = base64::std_encoding.decode_string(key64)
@@ -287,12 +287,12 @@ export function (v: &Verifier_inner).verify(msg: [byte], sig: [byte]) -> boolean
 
 // new_signer constructs a new `Signer` from an encoded signer key.
 export function new_signer(mutable skey: string) -> (Signer, Error) {
-    let mutable priv1: string = ""
-    (priv1, skey, _) = strings::cut(skey, "+")
-    let mutable priv2: string = ""
-    (priv2, skey, _) = strings::cut(skey, "+")
-    let mutable name: string = ""
-    (name, skey, _) = strings::cut(skey, "+")
+    let (priv1, _re_1_1, _) = strings::cut(skey, "+")
+    skey = _re_1_1
+    let (priv2, _re_2_1, _) = strings::cut(skey, "+")
+    skey = _re_2_1
+    let (name, _re_3_1, _) = strings::cut(skey, "+")
+    skey = _re_3_1
     let (hash16, key64, _) = strings::cut(skey, "+")
     let (hash, err1) = strconv::parse_uint(hash16, 16, 32)
     let (mutable key, err2) = base64::std_encoding.decode_string(key64)
@@ -309,7 +309,7 @@ export function new_signer(mutable skey: string) -> (Signer, Error) {
                 return (nil, err_signer_id)
             }
             key = ed25519::new_key_from_seed(key)
-            pubkey = [ALG_ED25519].extend(key[32..])
+            pubkey = ([byte]) { ALG_ED25519 }.extend(key[32..])
             s.sign_field = function(msg: [byte]) -> ([byte], Error) {
                 return (ed25519::sign(key, msg), nil)
             }
@@ -362,14 +362,13 @@ export function generate_key(rand: io::Reader, name: string) -> (string, string,
     let mutable skey: string = ""
     let mutable vkey: string = ""
     let mutable err: Error = nil
-    let mutable pub: ed25519::PublicKey = nil
-    let mutable priv: ed25519::PrivateKey = nil
-    (pub, priv, err) = ed25519::generate_key(rand)
+    let (pub, priv, _re_4_2) = ed25519::generate_key(rand)
+    err = _re_4_2
     if err != nil {
         return ("", "", err)
     }
-    let pubkey = [ALG_ED25519].extend(pub)
-    let privkey = [ALG_ED25519].extend(priv.seed())
+    let pubkey = ([byte]) { ALG_ED25519 }.extend(pub)
+    let privkey = ([byte]) { ALG_ED25519 }.extend(priv.seed())
     let h = key_hash(name, pubkey)
     skey = fmt::sprintf("PRIVATE+KEY+%s+%08x+%s", name, h, base64::std_encoding.encode_to_string(privkey))
     vkey = fmt::sprintf("%s+%08x+%s", name, h, base64::std_encoding.encode_to_string(pubkey))
@@ -382,7 +381,7 @@ export function new_ed25519_verifier_key(name: string, key: ed25519::PublicKey) 
     if key.length() != ed25519::PUBLIC_KEY_SIZE {
         return ("", fmt::errorf("invalid public key size %d, expected %d", key.length(), ed25519::PUBLIC_KEY_SIZE))
     }
-    let pubkey = [ALG_ED25519].extend(key)
+    let pubkey = ([byte]) { ALG_ED25519 }.extend(key)
     let hash = key_hash(name, pubkey)
     let b64_key = base64::std_encoding.encode_to_string(pubkey)
     return (fmt::sprintf("%s+%08x+%s", name, hash, b64_key), nil)
@@ -552,8 +551,8 @@ export function open(msg: [byte], mutable known: Verifiers) -> (&Note, Error) {
                 return (nil, err_malformed_note)
             }
         }
-        let mutable v: Verifier = nil
-        (v, err) = known.verifier(name, hash)
+        let (v, _re_5_1) = known.verifier(name, hash)
+        err = _re_5_1
         {
             let (_, ok) = try_as<&UnknownVerifierError>(err)
             if ok {
@@ -621,7 +620,7 @@ export function sign(n: &Note, signers: [Signer]...) -> ([byte], Error) {
         sigs.write_string("\n")
     }
     buf.write_string("\n")
-    for list in [n.sigs, n.unverified_sigs] {
+    for list in (([[Signature]]) { n.sigs, n.unverified_sigs }) {
         for sig in list {
             let name = sig.name
             let hash = sig.hash

@@ -254,8 +254,8 @@ function test_golden_marshal_inner(mutable t: &testing::T) {
                     t.errorf("could not marshal: %v", err)
                     return
                 }
-                let mutable state_append: [byte] = nil
-                (state_append, err) = (assert_as<encoding::BinaryAppender>(h)).append_binary(([byte])::with_length_and_capacity(4, 32))
+                let (mutable state_append, _re_0_1) = (assert_as<encoding::BinaryAppender>(h)).append_binary(([byte])::with_length_and_capacity(4, 32))
+                err = _re_0_1
                 if err != nil {
                     t.errorf("could not marshal: %v", err)
                     return
@@ -370,9 +370,7 @@ struct UnmarshalTest {
 
 let large_unmarshal_tests: [UnmarshalTest] = [UnmarshalTest { state: "sha\aηe\x0f\x0f\xe1r]#\aoJ!.{5B\xe4\x140\x91\xdd\x00a\xe1\xb3E&\xb9\xbb\aJ\x9f^\x9f\x03ͺD\x96H\x80\xb0X\x9d\xdeʸ\f\xf7:\xd5\xe6'\xb9\x93f\xddA\xf0~\xe1\x02\x14\x00\x01\x02\x03\x04\x05\x06\a\b\t\n\v\f\r\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuv\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x87VCw", sum: "12d612357a1dbc74a28883dff79b83e7d2b881ae40d7a67fd7305490bc8a641cd1ce9ece598192080d6e9ac7e75d5988567a58a9812991299eb99a04ecb69523" }, UnmarshalTest { state: "sha\a2\xd2\xdc\xf5\xd7\xe2\xf9\x97\xaa\xe7}Fϱ\xbc\x8e\xbf\x12h\x83Z\xa1\xc7\xf5p>bfS T\xea\xee\x1e\xa6Z\x9c\xa4ڶ\u0086\bn\xe47\x8fsGs3\xe0\xda\\\x9dqZ\xa5\xf6\xd0kM\xa1\xf2\x00\x01\x02\x03\x04\x05\x06\a\b\t\n\v\f\r\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuv\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\xa7VCw", sum: "94a04b9a901254cd94ca0313557e4be3ab1ca86e920c1f3efdc22d361e9ae12be66bc6d6dc5db79a0a4aa6eca6f293c1e9095bbae127ae405f6c325478343299" }]
 
-function safe_sum(h: hash::Hash) -> ([byte], Error) {
-    let mutable err: Error = nil
-    _ = err
+function safe_sum(h: hash::Hash) -> (mutable sum: [byte], mutable err: Error) {
     defer function() {
         {
             let r = recover()
@@ -473,25 +471,25 @@ export function test_extra_methods(mutable t: &testing::T) {
     t.run("SHA-384", function(t: &testing::T) {
         cryptotest::test_all_implementations(t, "sha512", function(t: &testing::T) {
             let h = maybe_cloner(new384())
-            cryptotest::no_extra_methods(t, h, "MarshalBinary", "UnmarshalBinary", "AppendBinary")
+            cryptotest::no_extra_methods(t, h, "marshal_binary", "unmarshal_binary", "append_binary")
         })
     })
     t.run("SHA-512/224", function(t: &testing::T) {
         cryptotest::test_all_implementations(t, "sha512", function(t: &testing::T) {
             let h = maybe_cloner(new512_224())
-            cryptotest::no_extra_methods(t, h, "MarshalBinary", "UnmarshalBinary", "AppendBinary")
+            cryptotest::no_extra_methods(t, h, "marshal_binary", "unmarshal_binary", "append_binary")
         })
     })
     t.run("SHA-512/256", function(t: &testing::T) {
         cryptotest::test_all_implementations(t, "sha512", function(t: &testing::T) {
             let h = maybe_cloner(new512_256())
-            cryptotest::no_extra_methods(t, h, "MarshalBinary", "UnmarshalBinary", "AppendBinary")
+            cryptotest::no_extra_methods(t, h, "marshal_binary", "unmarshal_binary", "append_binary")
         })
     })
     t.run("SHA-512", function(t: &testing::T) {
         cryptotest::test_all_implementations(t, "sha512", function(t: &testing::T) {
             let h = maybe_cloner(new())
-            cryptotest::no_extra_methods(t, h, "MarshalBinary", "UnmarshalBinary", "AppendBinary")
+            cryptotest::no_extra_methods(t, h, "marshal_binary", "unmarshal_binary", "append_binary")
         })
     })
 }

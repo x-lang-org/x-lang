@@ -106,8 +106,8 @@ export function example_template_share() {
     if err != nil {
         log::fatal("parsing T2: ", err)
     }
-    let mutable second: &template::Template = nil
-    (second, err) = drivers.clone()
+    let (mutable second, _re_0_1) = drivers.clone()
+    err = _re_0_1
     if err != nil {
         log::fatal("cloning drivers: ", err)
     }

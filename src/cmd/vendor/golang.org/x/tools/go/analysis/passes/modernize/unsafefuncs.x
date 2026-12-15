@@ -83,7 +83,7 @@ function unsafefuncs(pass: &analysis::Pass) -> (any, Error) {
                 }
                 let (unsafedot, mutable edits) = refactor::add_import(info, file, "unsafe", "unsafe", "Add", sum.pos())
                 edits = edits.extend(delete_conv(cur_result))
-                edits = edits.extend([analysis::TextEdit { pos: sum.pos(), end: ptr.pos(), new_text: fmt::appendf(nil, "%sAdd(", unsafedot) }, analysis::TextEdit { pos: ptr.end(), end: sum.y.pos(), new_text: ", " as [byte] }, analysis::TextEdit { pos: sum.y.end(), end: sum.y.end(), new_text: ")" as [byte] }])
+                edits = edits.extend(([analysis::TextEdit]) { analysis::TextEdit { pos: sum.pos(), end: ptr.pos(), new_text: fmt::appendf(nil, "%sAdd(", unsafedot) }, analysis::TextEdit { pos: ptr.end(), end: sum.y.pos(), new_text: ", " as [byte] }, analysis::TextEdit { pos: sum.y.end(), end: sum.y.end(), new_text: ")" as [byte] } })
                 {
                     let (t, _) = is_conversion(cur_y)
                     if t != nil and is_integer(t) {

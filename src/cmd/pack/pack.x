@@ -196,8 +196,8 @@ function (mutable ar: &Archive).add_files() {
         if err != nil {
             log::fatal(err)
         }
-        let mutable aro: &archive::Archive = nil
-        (aro, err) = archive::parse(f, false)
+        let (aro, _re_0_1) = archive::parse(f, false)
+        err = _re_0_1
         if err != nil or not is_go_compiler_obj_file(aro) {
             f.seek(0, io::SEEK_START)
             ar.add_file(f)
@@ -245,8 +245,8 @@ function (mutable ar: &Archive).add_pkgdef() {
         if err != nil {
             log::fatal(err)
         }
-        let mutable aro: &archive::Archive = nil
-        (aro, err) = archive::parse(f, false)
+        let (aro, _re_1_1) = archive::parse(f, false)
+        err = _re_1_1
         if err != nil or not is_go_compiler_obj_file(aro) {
             jump 'close
         }

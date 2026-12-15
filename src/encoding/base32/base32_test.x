@@ -147,12 +147,12 @@ export function test_decode(mutable t: &testing::T) {
         (dbuf, err) = std_encoding.decode_string(p.encoded)
         test_equal(t, "DecodeString(%q) = error %v, want %v", p.encoded, err, nil as Error)
         test_equal(t, "DecodeString(%q) = %q, want %q", p.encoded, dbuf as string, p.decoded)
-        let mutable dst: [byte] = nil
-        (dst, err) = std_encoding.append_decode("lead" as [byte], p.encoded as [byte])
+        let (mutable dst, _re_0_1) = std_encoding.append_decode("lead" as [byte], p.encoded as [byte])
+        err = _re_0_1
         test_equal(t, "AppendDecode(%q) = error %v, want %v", p.encoded, err, nil as Error)
         test_equal(t, "AppendDecode(\"lead\", %q) = %q, want %q", p.encoded, dst as string, "lead" + p.decoded)
-        let mutable dst2: [byte] = nil
-        (dst2, err) = std_encoding.append_decode(dst[..<0].with_max_capacity(p.decoded.length()), p.encoded as [byte])
+        let (mutable dst2, _re_1_1) = std_encoding.append_decode(dst[..<0].with_max_capacity(p.decoded.length()), p.encoded as [byte])
+        err = _re_1_1
         test_equal(t, "AppendDecode(%q) = error %v, want %v", p.encoded, err, nil as Error)
         test_equal(t, "AppendDecode(\"\", %q) = %q, want %q", p.encoded, dst2 as string, p.decoded)
         if dst.length() > 0 and dst2.length() > 0 and &dst[0] != &dst2[0] {
@@ -269,7 +269,7 @@ export function test_issue20044(t: &testing::T) {
 // test_decoder_error verifies decode errors are propagated when there are no read
 // errors.
 export function test_decoder_error(mutable t: &testing::T) {
-    for read_err in [io::eof, nil] {
+    for read_err in (([Error]) { io::eof, nil }) {
         let input = "MZXW6YTb"
         let dbuf = ([byte])::with_length(std_encoding.decoded_len(input.length()))
         let mutable br = BadReader { data: input as [byte], errs: [read_err] }
@@ -288,7 +288,7 @@ export function test_decoder_error(mutable t: &testing::T) {
 // test_reader_eof ensures decoder.Read behaves correctly when input data is
 // exhausted.
 export function test_reader_eof(t: &testing::T) {
-    for read_err in [io::eof, nil] {
+    for read_err in (([Error]) { io::eof, nil }) {
         let input = "MZXW6YTB"
         let mutable br = BadReader { data: input as [byte], errs: [nil, read_err] }
         let decoder = new_decoder(std_encoding, &br)
@@ -396,8 +396,8 @@ export function test_big(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("Encoder.Close() = %v want nil", err)
     }
-    let mutable decoded: [byte] = nil
-    (decoded, err) = io::read_all(new_decoder(std_encoding, encoded))
+    let (decoded, _re_2_1) = io::read_all(new_decoder(std_encoding, encoded))
+    err = _re_2_1
     if err != nil {
         t.fatalf("io.ReadAll(NewDecoder(...)): %v", err)
     }

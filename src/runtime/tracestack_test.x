@@ -8,25 +8,22 @@ module runtime_test
 import runtime
 import strconv
 import testing
-import unsafe as _
 
-//x:linkname benchmark_trace_stack runtime.BenchmarkTraceStack
 export function benchmark_trace_stack(mutable b: &testing::B) {
-    for stack_depth in [1, 10, 100] {
+    for stack_depth in (([integer]) { 1, 10, 100 }) {
         b.run("stackDepth=" + strconv::itoa(stack_depth), function(b: &testing::B) {
             benchmark_trace_stack_inner(b, stack_depth)
         })
     }
 }
 
-//x:linkname benchmark_trace_stack_inner runtime.benchmarkTraceStack
 function benchmark_trace_stack_inner(mutable b: &testing::B, stack_depth: integer) {
-    let mutable tab: runtime::TraceStackTable = any::zero()
+    let mutable tab = runtime::TraceStackTable {}
     defer tab.reset()
     let wait = Channel<struct {}>::new()
     let ready = Channel<struct {}>::new()
     let done = Channel<struct {}>::new()
-    let mutable gp: &runtime::G = any::zero()
+    let mutable gp: &runtime::G = nil
     concurrently { function() {
         gp = runtime::getg()
         use_stack_and_call(stack_depth, function() {

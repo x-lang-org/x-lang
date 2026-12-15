@@ -86,7 +86,7 @@ function (mutable p: &Parser).errorf(mutable format: string, mutable args: [any]
     p.error_line = p.line_num
     if p.lex != nil {
         format = "%s:%d: " + format + "\n"
-        args = [p.lex.file(), p.line_num].extend(args)
+        args = ([any]) { p.lex.file(), p.line_num }.extend(args)
     }
     fmt::fprintf(p.error_writer, format, args...)
     p.error_count += 1
@@ -646,8 +646,8 @@ function (mutable p: &Parser).register_reference(name: string) -> (int16, boolea
         p.errorf("parsing register list: %s", err)
         return (0, false)
     }
-    let mutable ok: boolean = false
-    (r, ok) = p.arch.register_number(name, num as int16)
+    let (_re_0_0, ok) = p.arch.register_number(name, num as int16)
+    r = _re_0_0
     if not ok {
         p.errorf("illegal register %s(%d)", name, r)
         return (0, false)
@@ -1403,8 +1403,8 @@ function (mutable p: &Parser).register_list_x86(mutable a: &obj::Addr) {
         }
     }
     let hi_name = p.next().string()
-    let mutable hi: int16 = 0
-    (hi, ok) = p.arch.register[hi_name]
+    let (hi, _re_1_1) = p.arch.register[hi_name]
+    ok = _re_1_1
     if not ok {
         p.errorf("register list: bad high register in `[%s-%s`", lo_name, hi_name)
         return

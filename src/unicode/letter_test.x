@@ -420,7 +420,7 @@ export function test_latin_offset(mutable t: &testing::T) {
 
 export function test_special_case_no_mapping(mutable t: &testing::T) {
     let no_change_for_capital_a = CaseRange { lo: 'A', hi: 'A', delta: ([character; MAX_CASE]) { 0, 0, 0 } }
-    let got = strings::to_lower_special([no_change_for_capital_a] as SpecialCase, "ABC")
+    let got = strings::to_lower_special(([CaseRange]) { no_change_for_capital_a } as SpecialCase, "ABC")
     let want = "Abc"
     if got != want {
         t.errorf("got %q; want %q", got, want)

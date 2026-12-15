@@ -98,7 +98,7 @@ function (mutable imb: &SpanInlineMarkBits).init(class_val: SpanClass, needzero:
         throw("runtime: span inline mark bits nil?")
     }
     if needzero {
-        memclr_no_heap_pointers(imb as unsafe::Pointer, unsafe::sizeof(SpanInlineMarkBits {}))
+        memclr_no_heap_pointers_inner(imb as unsafe::Pointer, unsafe::sizeof(SpanInlineMarkBits {}))
     }
     imb.class = class_val
 }
@@ -228,8 +228,8 @@ function try_defer_to_span_scan(p: uintptr, mutable gcw: &GcWork) -> boolean {
     if ha == nil {
         return false
     }
-    let page_idx = p / PAGE_SIZE_inner / 8 % (ha.page_in_use.length() as uintptr)
-    let page_mask = (1 << (p / PAGE_SIZE_inner % 8)) as byte
+    let page_idx = p / PAGE_SIZE_inner_2 / 8 % (ha.page_in_use.length() as uintptr)
+    let page_mask = (1 << (p / PAGE_SIZE_inner_2 % 8)) as byte
     if ha.page_use_span_inline_mark_bits[page_idx] & page_mask == 0 {
         return false
     }
@@ -511,7 +511,7 @@ function (mutable q: &SpanQueue).destroy() {
     if not q.empty() {
         throw("spanQueue.destroy on non-empty queue")
     }
-    lock(&work.span_spm_cs.lock)
+    lock_inner(&work.span_spm_cs.lock)
     {
         let mutable r = q.chain.tail.load() as &SpanSPMC
         while r != nil {
@@ -524,7 +524,7 @@ function (mutable q: &SpanQueue).destroy() {
     q.chain.head = nil
     q.chain.tail.store(nil)
     q.puts_since_drain = 0
-    unlock(&work.span_spm_cs.lock)
+    unlock_inner(&work.span_spm_cs.lock)
 }
 
 // SpanSPMC is a ring buffer of objptrs that represent spans.
@@ -548,8 +548,8 @@ function (mutable q: &SpanQueue).destroy() {
 // memory safety. This means we temporarily waste some memory, but it's only
 // until the end of the mark phase.
 struct SpanSPMC {
-    _not_in_heap: sys::NotInHeap,
-    allnode: ListNodeManual,
+    _: sys::NotInHeap,
+    allnode: ListNodeManual_inner,
     dead: atomic::Bool,
     prev: atomic::UnsafePointer,
     head: atomic::Uint32,
@@ -563,11 +563,11 @@ struct SpanSPMC {
 // newSpanSPMC may override the capacity with a larger one if the provided one would
 // waste memory.
 function new_span_spmc(mutable cap: uint32) -> &SpanSPMC {
-    lock(&work.span_spm_cs.lock)
+    lock_inner(&work.span_spm_cs.lock)
     let mutable r = mheap_.span_spmc_alloc.alloc() as &SpanSPMC
     work.span_spm_cs.list.push(r as unsafe::Pointer)
-    unlock(&work.span_spm_cs.lock)
-    let page_cap = (phys_page_size / goarch::PTR_SIZE) as uint32
+    unlock_inner(&work.span_spm_cs.lock)
+    let page_cap = (phys_page_size_inner / goarch::PTR_SIZE) as uint32
     if cap < page_cap {
         cap = page_cap
     }
@@ -597,7 +597,7 @@ function (mutable r: &SpanSPMC).deinit() {
     r.head.store(0)
     r.tail.store(0)
     r.cap = 0
-    r.allnode = ListNodeManual {}
+    r.allnode = ListNodeManual_inner {}
 }
 
 // SpanSPMC.slot returns a pointer to slot i%r.cap.
@@ -609,9 +609,9 @@ function (r: &SpanSPMC).slot(i: uint32) -> &Objptr {
 //x:linkname free_dead_span_spm_cs runtime.freeDeadSpanSPMCs
 // free_dead_span_spm_cs frees dead spanSPMCs back to the OS.
 function free_dead_span_spm_cs() {
-    lock(&work.span_spm_cs.lock)
+    lock_inner(&work.span_spm_cs.lock)
     if gcphase != G_COFF or work.span_spm_cs.list.empty() {
-        unlock(&work.span_spm_cs.lock)
+        unlock_inner(&work.span_spm_cs.lock)
         return
     }
     let mutable r = work.span_spm_cs.list.head() as &SpanSPMC
@@ -624,15 +624,15 @@ function free_dead_span_spm_cs() {
         }
         r = next
     }
-    unlock(&work.span_spm_cs.lock)
+    unlock_inner(&work.span_spm_cs.lock)
 }
 
 // GcWork.try_steal_span attempts to steal a span from another P's local queue.
 // Returns a non-zero objptr on success.
 function (mutable w: &GcWork).try_steal_span() -> Objptr {
-    let pp = getg().m.p.ptr()
+    let pp = getg_inner().m.p.ptr()
     {
-        let mutable enum_val = steal_order.start(cheaprand())
+        let mutable enum_val = steal_order.start(cheaprand_inner())
         while not enum_val.done() {
             if not work.spanq_mask.read(enum_val.position()) {
                 enum_val.next()
@@ -818,7 +818,7 @@ function scan_object_small(span_base: uintptr, b: uintptr, obj_size: uintptr, mu
 function scan_objects_small(base: uintptr, obj_size: uintptr, elems: uint16, mutable gcw: &GcWork, scans: &gc_pkg::ObjMask) {
     let mutable nptrs = 0
     for (i, bits) in scans {
-        if i * goarch::PTR_SIZE * 8 > elems as integer {
+        if i * (goarch::PTR_SIZE * 8) > elems as integer {
             break
         }
         let n = sys::ones_count64(bits as uint64)
@@ -827,7 +827,7 @@ function scan_objects_small(base: uintptr, obj_size: uintptr, elems: uint16, mut
         for _ in 0..<n {
             let j = sys::trailing_zeros64(bits as uint64)
             bits &= ~(1 << j)
-            let b = base + ((i * goarch::PTR_SIZE * 8 + j) as uintptr) * obj_size
+            let b = base + ((i * (goarch::PTR_SIZE * 8) + j) as uintptr) * obj_size
             let mutable ptr_bits = extract_heap_bits_small(hbits, base, b, obj_size)
             gcw.heap_scan_work += (sys::len64(ptr_bits as uint64) * goarch::PTR_SIZE) as int64
             let n = sys::ones_count64(ptr_bits as uint64)
@@ -914,7 +914,7 @@ function dump_scan_stats() {
     print("scan: total ", sparse_objs_scanned, "+", span_objs_sparse_scanned, "+", span_objs_dense_scanned, "=", total_objs, " objs")
     print(", ", spans_sparse_scanned, "+", spans_dense_scanned, "=", total_spans, " spans\n")
     for (i, stats) in memstats.last_scan_stats {
-        if stats == SizeClassScanStats {} {
+        if stats == (SizeClassScanStats {}) {
             continue
         }
         let total_objs = stats.sparse_objs_scanned + stats.span_objs_sparse_scanned + stats.span_objs_dense_scanned

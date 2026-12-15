@@ -29,8 +29,8 @@ function func_output(profile: string, output_file: string) -> Error {
     if err != nil {
         return err
     }
-    let mutable dirs: {string: &Pkg} = nil
-    (dirs, err) = find_pkgs(profiles)
+    let (dirs, _re_0_1) = find_pkgs(profiles)
+    err = _re_0_1
     if err != nil {
         return err
     }
@@ -56,8 +56,8 @@ function func_output(profile: string, output_file: string) -> Error {
         if err != nil {
             return err
         }
-        let mutable funcs: [&FuncExtent] = nil
-        (funcs, err) = find_funcs(file)
+        let (funcs, _re_1_1) = find_funcs(file)
+        err = _re_1_1
         if err != nil {
             return err
         }
@@ -169,7 +169,7 @@ function find_pkgs(profiles: [&cover::Profile]) -> ({string: &Pkg}, Error) {
         return (pkgs, nil)
     }
     let go_tool = filepath::join(runtime::goroot(), "bin/go")
-    let mutable cmd = exec::command(go_tool, ["list", "-e", "-json"].extend(list)...)
+    let mutable cmd = exec::command(go_tool, ([string]) { "list", "-e", "-json" }.extend(list)...)
     let mutable stderr = bytes::Buffer {}
     cmd.stderr = &stderr
     let (stdout, err) = cmd.output()

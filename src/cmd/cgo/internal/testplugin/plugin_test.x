@@ -70,8 +70,8 @@ function test_main_inner(mutable m: &testing::M) -> integer {
         log::fatal(err)
     }
     goroot = filepath::join(cwd, "../../../../..")
-    let mutable gopath: string = ""
-    (gopath, err) = os::mkdir_temp("", "plugin_test")
+    let (gopath, _re_0_1) = os::mkdir_temp("", "plugin_test")
+    err = _re_0_1
     if err != nil {
         log::panic(err)
     }
@@ -80,7 +80,7 @@ function test_main_inner(mutable m: &testing::M) -> integer {
     fmt::printf("TMPDIR=%s\n", tmp_dir)
     let mod_root = filepath::join(gopath, "src", "testplugin")
     let alt_root = filepath::join(gopath, "alt", "src", "testplugin")
-    for (src_root, dst_root) in { "testdata": mod_root, filepath::join("altpath", "testdata"): alt_root } {
+    for (src_root, dst_root) in (({string: string}) { "testdata": mod_root, filepath::join("altpath", "testdata"): alt_root }) {
         {
             let err = cgotest::overlay_dir(dst_root, src_root)
             if err != nil {
@@ -121,8 +121,8 @@ function test_main_inner(mutable m: &testing::M) -> integer {
     os::setenv("LD_LIBRARY_PATH", mod_root)
     go_cmd(nil, "build", "-buildmode=plugin", "./plugin1")
     go_cmd(nil, "build", "-buildmode=plugin", "./plugin2")
-    let mutable so: [byte] = nil
-    (so, err) = os::read_file("plugin2.so")
+    let (so, _re_1_1) = os::read_file("plugin2.so")
+    err = _re_1_1
     if err != nil {
         log::panic(err)
     }
@@ -148,7 +148,7 @@ function go_cmd(mutable t: &testing::T, op: string, args: [string]...) -> string
     if op != "tool" {
         flags = ["-gcflags", gcflags]
     }
-    return run(t, filepath::join(goroot, "bin", "go"), [op].extend(flags).extend(args)...)
+    return run(t, filepath::join(goroot, "bin", "go"), ([string]) { op }.extend(flags).extend(args)...)
 }
 
 // escape converts a string to something suitable for a shell command line.

@@ -394,7 +394,7 @@ function origin(obj: types::Object) -> types::Object {
 // example, fmt.Printf forwards to fmt.Fprintf. We avoid relying on the
 // driver applying analyzers to standard packages because "go vet" does
 // not do so with gccgo, and nor do some other build systems.
-let is_print = {
+let is_print: StringSet = {
     "fmt.Appendf": true,
     "fmt.Append": true,
     "fmt.Appendln": true,
@@ -1040,7 +1040,7 @@ type StringSet = {string: boolean}
 
 export function (ss: StringSet).string() -> string {
     let mutable list: [string] = nil
-    for name in ss.keys() {
+    for (name, _) in ss {
         list = list.appending(name)
     }
     sort::strings(list)

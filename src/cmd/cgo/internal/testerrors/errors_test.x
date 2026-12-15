@@ -78,8 +78,8 @@ function expect(mutable t: &testing::T, errors: [&regexp::Regexp], files: [strin
         args = args.appending(path(file))
     }
     let mutable cmd = exec::command(testenv::go_tool_path(t), args...)
-    let mutable out: [byte] = nil
-    (out, err) = cmd.combined_output()
+    let (out, _re_0_1) = cmd.combined_output()
+    err = _re_0_1
     if err == nil {
         t.errorf("expected cgo to fail but it succeeded")
     }
@@ -110,8 +110,8 @@ function sizeof_long_double(mutable t: &testing::T) -> integer {
     if err != nil {
         t.fatalf("%#q: %v:\n%s", cmd, err, out)
     }
-    let mutable i: integer = 0
-    (i, err) = strconv::atoi(strings::trim_space(out as string))
+    let (i, _re_1_1) = strconv::atoi(strings::trim_space(out as string))
+    err = _re_1_1
     if err != nil {
         t.fatalf("long_double_size.go printed invalid size: %s", out)
     }
@@ -119,22 +119,18 @@ function sizeof_long_double(mutable t: &testing::T) -> integer {
 }
 
 export function test_reports_type_errors(t: &testing::T) {
-    for file in [
-        "err1.go", "err2.go", "err5.go", "issue11097a.go", "issue11097b.go", "issue18452.go",
-        "issue18889.go", "issue28721.go", "issue33061.go", "issue50710.go", "issue67517.go",
-        "issue67707.go", "issue69176.go"
-    ] {
+    for file in (([string]) { "err1.go", "err2.go", "err5.go", "issue11097a.go", "issue11097b.go", "issue18452.go", "issue18889.go", "issue28721.go", "issue33061.go", "issue50710.go", "issue67517.go", "issue67707.go", "issue69176.go" }) {
         check(t, file)
     }
     if sizeof_long_double(t) > 8 {
-        for file in ["err4.go", "issue28069.go"] {
+        for file in (([string]) { "err4.go", "issue28069.go" }) {
             check(t, file)
         }
     }
 }
 
 export function test_tolerates_optimization_flag(mutable t: &testing::T) {
-    for cflags in ["", "-O"] {
+    for cflags in (([string]) { "", "-O" }) {
         t.run(cflags, function(mutable t: &testing::T) {
             testenv::must_have_go_build(t)
             testenv::must_have_cgo(t)

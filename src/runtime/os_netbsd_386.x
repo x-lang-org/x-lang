@@ -8,7 +8,7 @@ module runtime
 import internal.abi
 import unsafe
 
-function lwp_mcontext_init(mutable mc: &Mcontextt, stk: unsafe::Pointer, mp: &M, gp: &G, fn: uintptr) {
+function lwp_mcontext_init(mutable mc: &Mcontextt, stk: unsafe::Pointer, mp: &M_inner, gp: &G_inner, fn: uintptr) {
     mc.gregs[REG_EIP] = abi::func_pcabi0(lwp_tramp) as uint32
     mc.gregs[REG_UESP] = stk as uintptr as uint32
     mc.gregs[REG_EBX] = mp as unsafe::Pointer as uintptr as uint32

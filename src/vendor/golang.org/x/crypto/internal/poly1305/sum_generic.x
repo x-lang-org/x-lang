@@ -11,14 +11,14 @@ import encoding.binary
 import math.bits
 import unsafe as _
 
-//x:linkname sum_generic golang.org/x/crypto/internal/poly1305.sumGeneric
+//x:linkname sum_generic vendor/golang.org/x/crypto/internal/poly1305.sumGeneric
 function sum_generic(out: &[byte; TAG_SIZE], msg: [byte], key: &[byte; 32]) {
     let mutable h = new_mac_generic(key)
     h.write(msg)
     h.sum(out)
 }
 
-//x:linkname new_mac_generic golang.org/x/crypto/internal/poly1305.newMACGeneric
+//x:linkname new_mac_generic vendor/golang.org/x/crypto/internal/poly1305.newMACGeneric
 function new_mac_generic(key: &[byte; 32]) -> MacGeneric {
     let mutable m = MacGeneric {}
     initialize(key, &m.mac_state)
@@ -103,22 +103,22 @@ function mul64(a: uint64, b: uint64) -> Uint128 {
 
 function add128(a: Uint128, b: Uint128) -> Uint128 {
     let (lo, mutable c) = bits::add64(a.lo, b.lo, 0)
-    let mutable hi: uint64 = 0
-    (hi, c) = bits::add64(a.hi, b.hi, c)
+    let (hi, _re_0_1) = bits::add64(a.hi, b.hi, c)
+    c = _re_0_1
     if c != 0 {
         panic("poly1305: unexpected overflow")
     }
     return Uint128 { lo: lo, hi: hi }
 }
 
-//x:linkname shift_right_by2 golang.org/x/crypto/internal/poly1305.shiftRightBy2
+//x:linkname shift_right_by2 vendor/golang.org/x/crypto/internal/poly1305.shiftRightBy2
 function shift_right_by2(mutable a: Uint128) -> Uint128 {
     a.lo = (a.lo >> 2) | ((a.hi & 3) << 62)
     a.hi = a.hi >> 2
     return a
 }
 
-//x:linkname update_generic golang.org/x/crypto/internal/poly1305.updateGeneric
+//x:linkname update_generic vendor/golang.org/x/crypto/internal/poly1305.updateGeneric
 // update_generic absorbs msg into the state.h accumulator. For each chunk m of
 // 128 bits of message, it computes
 // h₊ = (h + m) * r  mod  2¹³⁰ - 5
@@ -163,10 +163,10 @@ function update_generic(mutable state: &MacState, mutable msg: [byte]) {
         let m2 = add128(h2r0, h1r1)
         let m3 = h2r1
         let t0 = m0.lo
-        let mutable t1: uint64 = 0
-        (t1, c) = bits::add64(m1.lo, m0.hi, 0)
-        let mutable t2: uint64 = 0
-        (t2, c) = bits::add64(m2.lo, m1.hi, c)
+        let (t1, _re_1_1) = bits::add64(m1.lo, m0.hi, 0)
+        c = _re_1_1
+        let (t2, _re_2_1) = bits::add64(m2.lo, m1.hi, c)
+        c = _re_2_1
         let (t3, _) = bits::add64(m3.lo, m2.hi, c)
         (h0, h1, h2) = (t0, t1, t2 & MASK_LOW2_BITS)
         let mutable cc = Uint128 { lo: t2 & MASK_NOT_LOW2_BITS, hi: t3 }
@@ -203,13 +203,13 @@ function finalize(out: &[byte; TAG_SIZE], h: &[uint64; 3], s: &[uint64; 2]) {
     let mutable h1 = h[1]
     let h2 = h[2]
     let (h_minus_p0, mutable b) = bits::sub64(h0, P0, 0)
-    let mutable h_minus_p1: uint64 = 0
-    (h_minus_p1, b) = bits::sub64(h1, P1, b)
+    let (h_minus_p1, _re_3_1) = bits::sub64(h1, P1, b)
+    b = _re_3_1
     (_, b) = bits::sub64(h2, P2, b)
     h0 = select64(b, h0, h_minus_p0)
     h1 = select64(b, h1, h_minus_p1)
-    let mutable c: uint64 = 0
-    (h0, c) = bits::add64(h0, s[0], 0)
+    let (_re_4_0, c) = bits::add64(h0, s[0], 0)
+    h0 = _re_4_0
     (h1, _) = bits::add64(h1, s[1], c)
     binary::little_endian.put_uint64(out[0..<8], h0)
     binary::little_endian.put_uint64(out[8..<16], h1)

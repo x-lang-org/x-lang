@@ -15,7 +15,7 @@ function check_path_escapes(mutable r: &Root, name: string) -> Error {
         return err_closed
     }
     if not filepathlite::is_local(name) {
-        return err_path_escapes
+        return err_path_escapes_inner
     }
     return nil
 }

@@ -14,9 +14,10 @@ import slices
 import strconv
 import strings
 import testing
+import net.http as http_pkg
 
 let sniff_tests: [struct { desc: string, data: [byte], content_type: string }] = [
-    struct { desc: string, data: [byte], content_type: string } { desc: "Empty", data: [], content_type: "text/plain; charset=utf-8" },
+    struct { desc: string, data: [byte], content_type: string } { desc: "Empty", data: ([byte])::with_length(0), content_type: "text/plain; charset=utf-8" },
     struct { desc: string, data: [byte], content_type: string } { desc: "Binary", data: [1, 2, 3], content_type: "application/octet-stream" },
     struct { desc: string, data: [byte], content_type: string } { desc: "HTML document #1", data: "<HtMl><bOdY>blah blah blah</body></html>" as [byte], content_type: "text/html; charset=utf-8" },
     struct { desc: string, data: [byte], content_type: string } { desc: "HTML document #2", data: "<HTML></HTML>" as [byte], content_type: "text/html; charset=utf-8" },
@@ -95,8 +96,8 @@ function test_server_content_type_sniff_inner(mutable t: &testing::T, mode: Test
                 t.errorf("%v: Content-Type = %q, want %q", tt.desc, ct, want_content_type)
             }
         }
-        let mutable data: [byte] = nil
-        (data, err) = io::read_all(resp.body)
+        let (data, _re_0_1) = io::read_all(resp.body)
+        err = _re_0_1
         if err != nil {
             t.errorf("%v: reading body: %v", tt.desc, err)
         } else if not bytes::equal(data, tt.data) {
@@ -152,12 +153,12 @@ export function test_content_type_with_various_sources(t: &testing::T) {
 function test_content_type_with_various_sources_inner(mutable t: &testing::T, mode: TestMode) {
     const INPUT = "\n<html>\n\t<head>\n"
     const EXPECTED = "text/html; charset=utf-8"
-    for test in [struct { name: string, handler: (http::ResponseWriter, &http::Request) -> unit } { name: "write", handler: function(w: ResponseWriter, r: &Request) {
+    for test in (([struct { name: string, handler: (ResponseWriter, &Request) -> unit }]) { struct { name: string, handler: (http_pkg::ResponseWriter, &http_pkg::Request) -> unit } { name: "write", handler: function(w: ResponseWriter, r: &Request) {
         let (n, err) = w.write(INPUT as [byte])
         if n as integer != INPUT.length() or err != nil {
             t.errorf("w.Write(%q) = %v, %v want %d, nil", INPUT, n, err, INPUT.length())
         }
-    } }, struct { name: string, handler: (http::ResponseWriter, &http::Request) -> unit } { name: "write one byte at a time", handler: function(w: ResponseWriter, r: &Request) {
+    } }, struct { name: string, handler: (http_pkg::ResponseWriter, &http_pkg::Request) -> unit } { name: "write one byte at a time", handler: function(w: ResponseWriter, r: &Request) {
         let buf = INPUT as [byte]
         for i in 0..<buf.length() {
             let (n, err) = w.write(buf[i..<i + 1])
@@ -165,28 +166,24 @@ function test_content_type_with_various_sources_inner(mutable t: &testing::T, mo
                 t.errorf("w.Write(%q) = %v, %v want 1, nil", INPUT, n, err)
             }
         }
-    } }, struct { name: string, handler: (http::ResponseWriter, &http::Request) -> unit } { name: "copy from Reader", handler: function(w: ResponseWriter, r: &Request) {
-        // Use io.Copy from a plain Reader.
-        struct ReaderOnly {
-            export reader: io::Reader,
-        }
+    } }, struct { name: string, handler: (http_pkg::ResponseWriter, &http_pkg::Request) -> unit } { name: "copy from Reader", handler: function(w: ResponseWriter, r: &Request) {
         let buf = bytes::new_buffer(INPUT as [byte])
-        let (n, err) = io::copy(w, ReaderOnly { reader: buf })
+        let (n, err) = io::copy(w, ReaderOnly_sniff_test_2 { reader: buf })
         if n as integer != INPUT.length() or err != nil {
             t.errorf("io.Copy(w, %q) = %v, %v want %d, nil", INPUT, n, err, INPUT.length())
         }
-    } }, struct { name: string, handler: (http::ResponseWriter, &http::Request) -> unit } { name: "copy from bytes.Buffer", handler: function(w: ResponseWriter, r: &Request) {
+    } }, struct { name: string, handler: (http_pkg::ResponseWriter, &http_pkg::Request) -> unit } { name: "copy from bytes.Buffer", handler: function(w: ResponseWriter, r: &Request) {
         let buf = bytes::new_buffer(INPUT as [byte])
         let (n, err) = io::copy(w, buf)
         if n as integer != INPUT.length() or err != nil {
             t.errorf("io.Copy(w, %q) = %v, %v want %d, nil", INPUT, n, err, INPUT.length())
         }
-    } }, struct { name: string, handler: (http::ResponseWriter, &http::Request) -> unit } { name: "copy one byte at a time", handler: function(w: ResponseWriter, r: &Request) {
+    } }, struct { name: string, handler: (http_pkg::ResponseWriter, &http_pkg::Request) -> unit } { name: "copy one byte at a time", handler: function(w: ResponseWriter, r: &Request) {
         let (n, err) = io::copy(w, &ByteAtATimeReader { buf: INPUT as [byte] })
         if n as integer != INPUT.length() or err != nil {
             t.errorf("io.Copy(w, %q) = %v, %v want %d, nil", INPUT, n, err, INPUT.length())
         }
-    } }] {
+    } } }) {
         t.run(test.name, function(mutable t: &testing::T) {
             let mutable cst = new_client_server_test(t, mode, test.handler as HandlerFunc)
             let (resp, mutable err) = cst.c.get(cst.ts.url)
@@ -206,8 +203,8 @@ function test_content_type_with_various_sources_inner(mutable t: &testing::T, mo
                     t.errorf("Content-Length = %q, want %q", want, got)
                 }
             }
-            let mutable data: [byte] = nil
-            (data, err) = io::read_all(resp.body)
+            let (data, _re_1_1) = io::read_all(resp.body)
+            err = _re_1_1
             if err != nil {
                 t.errorf("reading body: %v", err)
             } else if not bytes::equal(data, INPUT as [byte]) {
@@ -234,7 +231,7 @@ function test_sniff_write_size_inner(mutable t: &testing::T, mode: TestMode) {
             t.errorf("write of %d bytes wrote %d bytes", size, written)
         }
     } as HandlerFunc)
-    for size in [0, 1, 200, 600, 999, 1000, 1023, 1024, 512 << 10, 1 << 20] {
+    for size in (([integer]) { 0, 1, 200, 600, 999, 1000, 1023, 1024, 512 << 10, 1 << 20 }) {
         let (res, err) = cst.c.get(fmt::sprintf("%s/?size=%d", cst.ts.url, size))
         if err != nil {
             t.fatalf("size %d: %v", size, err)
@@ -252,4 +249,13 @@ function test_sniff_write_size_inner(mutable t: &testing::T, mode: TestMode) {
             }
         }
     }
+}
+
+// Use io.Copy from a plain Reader.
+struct ReaderOnly_sniff_test_2 {
+    export reader: io::Reader,
+}
+
+export function (self_recv: ReaderOnly_sniff_test_2).read(p: [byte]) -> (integer, Error) {
+    return self_recv.reader.read(p)
 }

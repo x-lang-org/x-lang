@@ -36,7 +36,7 @@ let arm64_reg_info_keys = [
     "v21ImmNarrow2", "v11ImmLong2", "v21Long2", "v21List", "v31ResultInArg0List"
 ]
 
-let amd64_reg_info_set = {
+let amd64_reg_info_set: {string: boolean} = {
     "v11": true,
     "v21": true,
     "v2k": true,
@@ -75,7 +75,7 @@ let amd64_reg_info_set = {
     "v31x0AtIn2": true,
 }
 
-let arm64_reg_info_set = {
+let arm64_reg_info_set: {string: boolean} = {
     "v11": true,
     "v21": true,
     "v21Imm": true,

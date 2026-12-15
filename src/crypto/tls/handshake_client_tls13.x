@@ -319,9 +319,8 @@ function (mutable hs: &ClientHandshakeStateTLS13).process_hello_retry_request() 
                 c.send_alert(ALERT_INTERNAL_ERROR)
                 return errors::new("tls: internal error: supportsCurve accepted unimplemented curve")
             }
-            let mutable priv: &KeySharePrivateKeys = nil
-            let mutable shares: [KeyShare] = nil
-            (priv, shares, err) = ke.key_shares(c.config.rand_inner())
+            let (priv, shares, _re_0_2) = ke.key_shares(c.config.rand_inner())
+            err = _re_0_2
             if err != nil {
                 c.send_alert(ALERT_INTERNAL_ERROR)
                 return err
@@ -463,8 +462,8 @@ function (mutable hs: &ClientHandshakeStateTLS13).establish_handshake_keys() -> 
         c.send_alert(ALERT_INTERNAL_ERROR)
         return err
     }
-    let mutable shared_key: [byte] = nil
-    (shared_key, err) = ke.client_shared_secret(hs.key_share_keys[server_share.group], server_share.data)
+    let (shared_key, _re_1_1) = ke.client_shared_secret(hs.key_share_keys[server_share.group], server_share.data)
+    err = _re_1_1
     if err != nil {
         c.send_alert(ALERT_ILLEGAL_PARAMETER)
         return errors::new("tls: invalid server key share")
@@ -592,8 +591,8 @@ function (mutable hs: &ClientHandshakeStateTLS13).read_server_certificate() -> E
             return err
         }
     }
-    let mutable cert_msg: &CertificateMsgTLS13 = nil
-    (cert_msg, ok) = try_as<&CertificateMsgTLS13>(msg)
+    let (cert_msg, _re_2_1) = try_as<&CertificateMsgTLS13>(msg)
+    ok = _re_2_1
     if not ok {
         c.send_alert(ALERT_UNEXPECTED_MESSAGE)
         return unexpected_message_error(cert_msg, msg)
@@ -614,8 +613,8 @@ function (mutable hs: &ClientHandshakeStateTLS13).read_server_certificate() -> E
     if err != nil {
         return err
     }
-    let mutable cert_verify: &CertificateVerifyMsg = nil
-    (cert_verify, ok) = try_as<&CertificateVerifyMsg>(msg)
+    let (cert_verify, _re_3_1) = try_as<&CertificateVerifyMsg>(msg)
+    ok = _re_3_1
     if not ok {
         c.send_alert(ALERT_UNEXPECTED_MESSAGE)
         return unexpected_message_error(cert_verify, msg)
@@ -624,9 +623,8 @@ function (mutable hs: &ClientHandshakeStateTLS13).read_server_certificate() -> E
         c.send_alert(ALERT_ILLEGAL_PARAMETER)
         return errors::new("tls: certificate used with invalid signature algorithm")
     }
-    let mutable sig_type: byte = 0
-    let mutable sig_hash: crypto::Hash = 0
-    (sig_type, sig_hash, err) = type_and_hash_from_signature_scheme(cert_verify.signature_algorithm)
+    let (sig_type, sig_hash, _re_4_2) = type_and_hash_from_signature_scheme(cert_verify.signature_algorithm)
+    err = _re_4_2
     if err != nil {
         return c.send_alert(ALERT_INTERNAL_ERROR)
     }
@@ -741,9 +739,8 @@ function (mutable hs: &ClientHandshakeStateTLS13).send_client_certificate() -> E
         c.send_alert(ALERT_HANDSHAKE_FAILURE)
         return err
     }
-    let mutable sig_type: byte = 0
-    let mutable sig_hash: crypto::Hash = 0
-    (sig_type, sig_hash, err) = type_and_hash_from_signature_scheme(cert_verify_msg.signature_algorithm)
+    let (sig_type, sig_hash, _re_5_2) = type_and_hash_from_signature_scheme(cert_verify_msg.signature_algorithm)
+    err = _re_5_2
     if err != nil {
         return c.send_alert(ALERT_INTERNAL_ERROR)
     }
@@ -752,8 +749,8 @@ function (mutable hs: &ClientHandshakeStateTLS13).send_client_certificate() -> E
     if sig_type == SIGNATURE_RSAPSS {
         sign_opts = &rsa::PSSOptions { salt_length: rsa::PSS_SALT_LENGTH_EQUALS_HASH, hash: sig_hash }
     }
-    let mutable sig: [byte] = nil
-    (sig, err) = crypto::sign_message(assert_as<crypto::Signer>(cert.private_key), c.config.rand_inner(), signed, sign_opts)
+    let (sig, _re_6_1) = crypto::sign_message(assert_as<crypto::Signer>(cert.private_key), c.config.rand_inner(), signed, sign_opts)
+    err = _re_6_1
     if err != nil {
         c.send_alert(ALERT_INTERNAL_ERROR)
         return errors::new("tls: failed to sign handshake: " + err.error())

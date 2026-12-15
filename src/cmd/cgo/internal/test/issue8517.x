@@ -8,6 +8,6 @@ module cgotest
 
 import testing
 
-function test8517(mutable t: &testing::T) {
+function test8517_inner(mutable t: &testing::T) {
     t.skip("skipping windows only test")
 }

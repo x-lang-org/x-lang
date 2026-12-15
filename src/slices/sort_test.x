@@ -266,7 +266,7 @@ export function test_min_max_panics(mutable t: &testing::T) {
     let int_cmp = function(a: integer, b: integer) -> integer {
         return a - b
     }
-    let empty_slice: [integer] = []
+    let empty_slice = ([integer])::with_length(0)
     if not panics(function() {
         _ = min(empty_slice)
     }) {
@@ -297,12 +297,12 @@ export function test_binary_search(mutable t: &testing::T) {
     let str_repeats = ["ba", "ca", "da", "da", "da", "ka", "ma", "ma", "ta"]
     let str_same = ["xx", "xx", "xx"]
     let tests: [struct { data: [string], target: string, want_pos: integer, want_found: boolean }] = [struct { data: [string], target: string, want_pos: integer, want_found: boolean } {
-        data: [],
+        data: ([string])::with_length(0),
         target: "foo",
         want_pos: 0,
         want_found: false,
     }, struct { data: [string], target: string, want_pos: integer, want_found: boolean } {
-        data: [],
+        data: ([string])::with_length(0),
         target: "",
         want_pos: 0,
         want_found: false,
@@ -510,7 +510,7 @@ export function test_binary_search_ints(mutable t: &testing::T) {
 }
 
 export function test_binary_search_floats(mutable t: &testing::T) {
-    let data = [math::nan(), -0.25, 0.0, 1.4]
+    let data = ([float]) { math::nan(), -0.25, 0.0, 1.4 }
     let tests: [struct { target: float, want_pos: integer, want_found: boolean }] = [
         struct { target: float, want_pos: integer, want_found: boolean } { target: math::nan(), want_pos: 0, want_found: true },
         struct { target: float, want_pos: integer, want_found: boolean } { target: math::inf(-1), want_pos: 1, want_found: false },

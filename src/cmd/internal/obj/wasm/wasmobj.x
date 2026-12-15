@@ -15,7 +15,7 @@ import internal.abi
 import io
 import math
 
-export let register = {
+export let register: {string: int16} = {
     "SP": REG_SP,
     "CTXT": REG_CTXT,
     "g": REG_G,
@@ -106,7 +106,7 @@ function rconv(r: integer) -> string {
     return register_names[r - MINREG]
 }
 
-let unary_dst = {
+let unary_dst: {obj::As: boolean} = {
     A_SET: true,
     A_TEE: true,
     A_CALL: true,
@@ -434,8 +434,9 @@ function preprocess(mutable ctxt: &obj::Link, mutable s: &obj::LSym, newprog: ob
         }
     }
     {
-        let mutable p = s.func().text
-        while p != nil {
+        let mutable p_iter_0 = s.func().text
+        while p_iter_0 != nil {
+            let mutable p = p_iter_0
             when p.from.name is {
                 obj::NAME_AUTO => {
                     p.from.offset += framesize
@@ -587,7 +588,8 @@ function preprocess(mutable ctxt: &obj::Link, mutable s: &obj::LSym, newprog: ob
                     }
                 }
             }
-            p = p.link
+            p_iter_0 = p
+            p_iter_0 = p_iter_0.link
         }
     }
     {
@@ -659,7 +661,7 @@ function preprocess(mutable ctxt: &obj::Link, mutable s: &obj::LSym, newprog: ob
 }
 
 // Generate function body for wasmimport wrapper function.
-function gen_wasm_import_wrapper(mutable s: &obj::LSym, appendp: (&obj::Prog, obj::As, [obj::Addr]) -> &obj::Prog) {
+function gen_wasm_import_wrapper(mutable s: &obj::LSym, appendp: (&obj::Prog, obj::As, [obj::Addr]...) -> &obj::Prog) {
     let mutable wi = s.func().wasm_import
     wi.create_aux_sym()
     let mutable p = s.func().text
@@ -766,7 +768,7 @@ function gen_wasm_import_wrapper(mutable s: &obj::LSym, appendp: (&obj::Prog, ob
 }
 
 // Generate function body for wasmexport wrapper function.
-function gen_wasm_export_wrapper(mutable s: &obj::LSym, appendp: (&obj::Prog, obj::As, [obj::Addr]) -> &obj::Prog) {
+function gen_wasm_export_wrapper(mutable s: &obj::LSym, appendp: (&obj::Prog, obj::As, [obj::Addr]...) -> &obj::Prog) {
     let mutable we = s.func().wasm_export
     we.create_aux_sym()
     let mutable p = s.func().text
@@ -891,7 +893,7 @@ function reg_addr(reg: int16) -> obj::Addr {
 
 // Most of the Go functions has a single parameter (PC_B) in
 // Wasm ABI. This is a list of exceptions.
-let not_use_pc_b = {
+let not_use_pc_b: {string: boolean} = {
     "_rt0_wasm_js": true,
     "_rt0_wasm_wasip1": true,
     "_rt0_wasm_wasip1_lib": true,
@@ -942,7 +944,7 @@ function assemble(mutable ctxt: &obj::Link, mutable s: &obj::LSym, newprog: obj:
     }
     when s.name is {
         "_rt0_wasm_js" | "_rt0_wasm_wasip1" | "_rt0_wasm_wasip1_lib" | "wasm_export_run" | "wasm_export_resume" | "wasm_export_getsp" | "wasm_pc_f_loop" | "runtime.wasmDiv" | "runtime.wasmTruncS" | "runtime.wasmTruncU" | "memeqbody" => {
-            var_decls = []
+            var_decls = ([&VarDecl])::with_length(0)
             use_assembly_reg_map()
         }
         "wasm_pc_f_loop_export" => {

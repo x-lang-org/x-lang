@@ -15,7 +15,7 @@ import unsafe
 // latency.
 // TODO: This should likely be based on byte size, as copying costs will
 // dominate grow latency for large objects.
-const MAX_TABLE_CAPACITY = 1024
+const MAX_TABLE_CAPACITY_inner = 1024
 
 // Table is a Swiss table hash table structure.
 // Each table is a complete hash table implementation.
@@ -26,7 +26,7 @@ const MAX_TABLE_CAPACITY = 1024
 struct Table {
     used_field: uint16,
     capacity: uint16,
-    growth_left: uint16,
+    growth_left_field: uint16,
     local_depth: uint8,
     index: integer,
     groups: GroupsReference,
@@ -38,11 +38,11 @@ function new_table(typ: &abi::MapType, mutable capacity: uint64, index: integer,
         capacity = abi::MAP_GROUP_SLOTS
     }
     let mutable t = &Table { index: index, local_depth: local_depth }
-    if capacity > MAX_TABLE_CAPACITY {
+    if capacity > MAX_TABLE_CAPACITY_inner {
         panic("initial table capacity too large")
     }
-    let mutable overflow: boolean = false
-    (capacity, overflow) = align_up_pow2(capacity)
+    let (_re_0_0, overflow) = align_up_pow2_inner(capacity)
+    capacity = _re_0_0
     if overflow {
         panic("rounded-up capacity overflows uint64")
     }
@@ -56,7 +56,7 @@ function (mutable t: &Table).reset(typ: &abi::MapType, capacity: uint16) {
     let group_count = (capacity as uint64) / abi::MAP_GROUP_SLOTS
     t.groups = new_groups(typ, group_count)
     t.capacity = capacity
-    t.growth_left = t.max_growth_left()
+    t.growth_left_field = t.max_growth_left()
     {
         let mutable i = 0 as uint64
         while i <= t.groups.length_mask {
@@ -75,10 +75,10 @@ function (t: &Table).max_growth_left() -> uint16 {
     } else if t.capacity <= abi::MAP_GROUP_SLOTS {
         return t.capacity - 1
     } else {
-        if t.capacity > math::MAX_UINT16 / MAX_AVG_GROUP_LOAD {
+        if t.capacity > math::MAX_UINT16 / MAX_AVG_GROUP_LOAD_inner {
             panic("overflow")
         }
-        return t.capacity * MAX_AVG_GROUP_LOAD / abi::MAP_GROUP_SLOTS
+        return t.capacity * MAX_AVG_GROUP_LOAD_inner / abi::MAP_GROUP_SLOTS
     }
 }
 
@@ -209,12 +209,12 @@ export function (mutable t: &Table).put_slot(mutable typ: &abi::MapType, mutable
         if first_deleted_group.data != nil {
             g = first_deleted_group
             i = first_deleted_slot
-            t.growth_left += 1
+            t.growth_left_field += 1
         }
-        if t.growth_left == 0 {
+        if t.growth_left_field == 0 {
             t.prune_tombstones(typ, m)
         }
-        if t.growth_left > 0 {
+        if t.growth_left_field > 0 {
             let mutable slot_key = g.key(typ, i)
             if typ.indirect_key() {
                 let kmem = newobject(typ.key)
@@ -229,7 +229,7 @@ export function (mutable t: &Table).put_slot(mutable typ: &abi::MapType, mutable
                 slot_elem = emem
             }
             g.ctrls().set(i, h2_hash as Ctrl)
-            t.growth_left -= 1
+            t.growth_left_field -= 1
             t.used_field += 1
             m.used_field += 1
             t.check_invariants(typ, m)
@@ -254,7 +254,7 @@ export function (mutable t: &Table).put_slot(mutable typ: &abi::MapType, mutable
 // changes (by sourcing those pointers from another indirect key/elem
 // map).
 function (mutable t: &Table).unchecked_put_slot(mutable typ: &abi::MapType, hash: uintptr, key: unsafe::Pointer, elem: unsafe::Pointer) {
-    if t.growth_left == 0 {
+    if t.growth_left_field == 0 {
         panic("invariant failed: growthLeft is unexpectedly 0")
     }
     let mutable seq = make_probe_seq(h1(hash), t.groups.length_mask)
@@ -275,7 +275,7 @@ function (mutable t: &Table).unchecked_put_slot(mutable typ: &abi::MapType, hash
             } else {
                 typedmemmove(typ.elem, slot_elem, elem)
             }
-            t.growth_left -= 1
+            t.growth_left_field -= 1
             t.used_field += 1
             g.ctrls().set(i, h2(hash) as Ctrl)
             return
@@ -295,7 +295,7 @@ function (mutable t: &Table).unchecked_put_slot(mutable typ: &abi::MapType, hash
 // For indirect elements, memory is pre-allocated and the slot is returned
 // to the caller, who must write the element value into it.
 function (mutable t: &Table).unchecked_put_slot_for_assign(mutable typ: &abi::MapType, hash: uintptr, key: unsafe::Pointer) -> unsafe::Pointer {
-    if t.growth_left == 0 {
+    if t.growth_left_field == 0 {
         panic("invariant failed: growthLeft is unexpectedly 0")
     }
     let mutable seq = make_probe_seq(h1(hash), t.groups.length_mask)
@@ -317,7 +317,7 @@ function (mutable t: &Table).unchecked_put_slot_for_assign(mutable typ: &abi::Ma
                 *(slot_elem as &unsafe::Pointer) = emem
                 slot_elem = emem
             }
-            t.growth_left -= 1
+            t.growth_left_field -= 1
             t.used_field += 1
             g.ctrls().set(i, h2(hash) as Ctrl)
             return slot_elem
@@ -357,7 +357,7 @@ export function (mutable t: &Table).delete(mutable typ: &abi::MapType, mutable m
                 let mutable tombstone: boolean = false
                 if g.ctrls().match_empty() != 0 {
                     g.ctrls().set(i, CTRL_EMPTY)
-                    t.growth_left += 1
+                    t.growth_left_field += 1
                 } else {
                     g.ctrls().set(i, CTRL_DELETED)
                     tombstone = true
@@ -391,7 +391,7 @@ function (mutable t: &Table).prune_tombstones(mutable typ: &abi::MapType, m: &Ma
     if t.tombstones() * 10 < t.capacity {
         return
     }
-    let mutable needed: [uint32; (MAX_TABLE_CAPACITY / abi::MAP_GROUP_SLOTS + 31) / 32] = ([uint32; 4])::zero()
+    let mutable needed: [uint32; (MAX_TABLE_CAPACITY_inner / abi::MAP_GROUP_SLOTS + 31) / 32] = ([uint32; 4])::zero()
     {
         let mutable i = 0 as uint64
         while i <= t.groups.length_mask {
@@ -459,7 +459,7 @@ function (mutable t: &Table).prune_tombstones(mutable typ: &abi::MapType, m: &Ma
                 let k = m.first()
                 m = m.remove_first()
                 g.ctrls().set(k, CTRL_EMPTY)
-                t.growth_left += 1
+                t.growth_left_field += 1
             }
             i += 1
         }
@@ -470,13 +470,13 @@ function (mutable t: &Table).prune_tombstones(mutable typ: &abi::MapType, m: &Ma
 // tombstone is a slot that has been deleted but is still considered occupied
 // so as not to violate the probing invariant.
 function (t: &Table).tombstones() -> uint16 {
-    return t.capacity * MAX_AVG_GROUP_LOAD / abi::MAP_GROUP_SLOTS - t.used_field - t.growth_left
+    return t.capacity * MAX_AVG_GROUP_LOAD_inner / abi::MAP_GROUP_SLOTS - t.used_field - t.growth_left_field
 }
 
 // Table.clear deletes all entries from the table resulting in an empty table.
 export function (mutable t: &Table).clear(typ: &abi::MapType) {
     let mgl = t.max_growth_left()
-    if t.used_field == 0 and t.growth_left == mgl {
+    if t.used_field == 0 and t.growth_left_field == mgl {
         return
     }
     let mutable full_test = (t.used_field as uint64) * 4 <= t.groups.length_mask
@@ -513,7 +513,7 @@ export function (mutable t: &Table).clear(typ: &abi::MapType) {
         }
     }
     t.used_field = 0
-    t.growth_left = mgl
+    t.growth_left_field = mgl
 }
 
 export struct Iter {
@@ -629,9 +629,8 @@ export function (mutable it: &Iter).next() {
             let mutable elem: unsafe::Pointer = nil
             if grown {
                 let mutable ok: boolean = false
-                let mutable new_key: unsafe::Pointer = nil
-                let mutable new_elem: unsafe::Pointer = nil
-                (new_key, new_elem, ok) = it.m.get_with_key(it.typ, key)
+                let (new_key, new_elem, _re_1_2) = it.m.get_with_key(it.typ, key)
+                ok = _re_1_2
                 if not ok {
                     if it.clear_seq == it.m.clear_seq and not it.typ.key.equal(key, key) {
                         elem = it.group.elem(it.typ, k)
@@ -793,7 +792,7 @@ export function (mutable it: &Iter).next() {
 // modified.
 function (mutable t: &Table).rehash(typ: &abi::MapType, m: &Map) {
     let new_capacity = 2 * t.capacity
-    if new_capacity <= MAX_TABLE_CAPACITY {
+    if new_capacity <= MAX_TABLE_CAPACITY_inner {
         t.grow(typ, m, new_capacity)
         return
     }
@@ -813,8 +812,8 @@ function local_depth_mask(local_depth: uint8) -> uintptr {
 function (mutable t: &Table).split(mutable typ: &abi::MapType, mutable m: &Map) {
     let mutable local_depth = t.local_depth
     local_depth += 1
-    let left = new_table(typ, MAX_TABLE_CAPACITY, -1, local_depth)
-    let right = new_table(typ, MAX_TABLE_CAPACITY, -1, local_depth)
+    let left = new_table(typ, MAX_TABLE_CAPACITY_inner, -1, local_depth)
+    let right = new_table(typ, MAX_TABLE_CAPACITY_inner, -1, local_depth)
     let mask = local_depth_mask(local_depth)
     {
         let mutable i = 0 as uint64

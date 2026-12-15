@@ -72,7 +72,7 @@ export function compose_dot(w: io::Writer, mutable g: &Graph, a: &DotAttributes,
     for n in g.nodes {
         builder.add_node(n, node_id_map[n], max_flat)
         has_nodelets[n] = builder.add_nodelets(n, node_id_map[n])
-        for e in n.out.values() {
+        for (_, e) in n.out {
             edges[&Node {}] = e
         }
     }
@@ -182,11 +182,11 @@ function (mutable b: &Builder).add_nodelets(node: &Node, node_id: integer) -> bo
     let mutable nodelets: string = ""
     let mutable ts: [&Tag] = nil
     let mutable lnts = ({string: [&Tag]})::new()
-    for t in node.label_tags.values() {
+    for (_, t) in node.label_tags {
         ts = ts.appending(t)
     }
     for (l, tm) in node.numeric_tags {
-        for t in tm.values() {
+        for (_, t) in tm {
             lnts[l] = lnts[l].appending(t)
         }
     }

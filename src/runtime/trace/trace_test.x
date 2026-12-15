@@ -10,12 +10,9 @@ import flag
 import runtime.trace as .
 import testing
 import time
-import unsafe as _
 
-//x:linkname dump_traces runtime/trace.dumpTraces
 let dump_traces = flag::bool_val("dump-traces", false, "dump traces to a file, even on success")
 
-//x:linkname test_trace_start_stop runtime/trace.TestTraceStartStop
 export function test_trace_start_stop(mutable t: &testing::T) {
     if is_enabled() {
         t.skip("skipping because -test.trace is set")
@@ -38,7 +35,6 @@ export function test_trace_start_stop(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_trace_double_start runtime/trace.TestTraceDoubleStart
 export function test_trace_double_start(mutable t: &testing::T) {
     if is_enabled() {
         t.skip("skipping because -test.trace is set")

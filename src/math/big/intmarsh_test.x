@@ -24,7 +24,7 @@ export function test_int_gob_encoding(mutable t: &testing::T) {
     let mutable enc = gob::new_encoder(&medium)
     let mutable dec = gob::new_decoder(&medium)
     for test in encoding_tests {
-        for sign in ["", "+", "-"] {
+        for sign in (([string]) { "", "+", "-" }) {
             let x = sign + test
             medium.reset()
             let mutable tx = Int {}
@@ -80,7 +80,7 @@ export function test_gob_encoding_nil_int_in_slice(mutable t: &testing::T) {
 //x:linkname test_int_json_encoding math/big.TestIntJSONEncoding
 export function test_int_json_encoding(mutable t: &testing::T) {
     for test in encoding_tests {
-        for sign in ["", "+", "-"] {
+        for sign in (([string]) { "", "+", "-" }) {
             let x = sign + test
             let mutable tx = Int {}
             tx.set_string(x, 10)
@@ -121,7 +121,7 @@ export function test_int_json_encoding_nil(mutable t: &testing::T) {
 //x:linkname test_int_xml_encoding math/big.TestIntXMLEncoding
 export function test_int_xml_encoding(mutable t: &testing::T) {
     for test in encoding_tests {
-        for sign in ["", "+", "-"] {
+        for sign in (([string]) { "", "+", "-" }) {
             let x = sign + test
             let mutable tx = Int {}
             tx.set_string(x, 0)
@@ -148,7 +148,7 @@ export function test_int_xml_encoding(mutable t: &testing::T) {
 //x:linkname test_int_append_text math/big.TestIntAppendText
 export function test_int_append_text(mutable t: &testing::T) {
     for test in encoding_tests {
-        for sign in ["", "+", "-"] {
+        for sign in (([string]) { "", "+", "-" }) {
             let x = sign + test
             let mutable tx = Int {}
             tx.set_string(x, 10)

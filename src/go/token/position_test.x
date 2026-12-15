@@ -39,9 +39,9 @@ export function test_no_pos(mutable t: &testing::T) {
 
 let tests: [struct { filename: string, source: [byte], size: integer, lines: [integer] }] = [struct { filename: string, source: [byte], size: integer, lines: [integer] } {
     filename: "a",
-    source: [],
+    source: ([byte])::with_length(0),
     size: 0,
-    lines: [],
+    lines: ([integer])::with_length(0),
 }, struct { filename: string, source: [byte], size: integer, lines: [integer] } {
     filename: "b",
     source: "01234" as [byte],

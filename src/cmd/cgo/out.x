@@ -225,8 +225,8 @@ function (mutable p: &Package).write_defs() {
         if err != nil {
             fatalf("%s", err)
         }
-        let mutable fgcch: &os::File = nil
-        (fgcch, err) = os::open(filepath::join(output_dir(), "_cgo_export.h"))
+        let (mutable fgcch, _re_0_1) = os::open(filepath::join(output_dir(), "_cgo_export.h"))
+        err = _re_0_1
         if err != nil {
             fatalf("%s", err)
         }
@@ -378,8 +378,8 @@ function dynimport(obj: string) {
                 check_import_sym_name(s.name)
                 fmt::fprintf(stdout, "//go:cgo_import_dynamic %s %s %q\n", s.name, s.name, s.library)
             }
-            let mutable lib: [string] = nil
-            (lib, err) = f.imported_libraries()
+            let (lib, _re_1_1) = f.imported_libraries()
+            err = _re_1_1
             if err != nil {
                 fatalf("cannot load imported libraries from XCOFF file %s: %v", obj, err)
             }
@@ -657,7 +657,7 @@ function fix_go(name: string) -> string {
     return name
 }
 
-let is_builtin = {
+let is_builtin: {string: boolean} = {
     "_Cfunc_CString": true,
     "_Cfunc_CBytes": true,
     "_Cfunc_GoString": true,
@@ -1248,7 +1248,7 @@ function c(repr: string, args: [any]...) -> &TypeRepr {
 }
 
 // Map predeclared Go types to Type.
-let go_types = {
+let go_types: {string: &Type} = {
     "bool": &Type { size: 1, align: 1, c: c("GoUint8") },
     "byte": &Type { size: 1, align: 1, c: c("GoUint8") },
     "int": &Type { size: 0, align: 0, c: c("GoInt") },
@@ -1443,7 +1443,7 @@ const C_BYTES_DEF = "\n// CBytes converts the Go []byte slice b to a C array.\n/
 
 const C_MALLOC_DEF = "\nfunc _Cfunc__CMalloc(n _Ctype_size_t) unsafe.Pointer {\n\treturn _cgo_cmalloc(uint64(n))\n}\n"
 
-let builtin_defs = {
+let builtin_defs: {string: string} = {
     "GoString": GO_STRING_DEF,
     "GoStringN": GO_STRING_N_DEF,
     "GoBytes": GO_BYTES_DEF,

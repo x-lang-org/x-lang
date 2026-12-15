@@ -113,14 +113,14 @@ const CALLBACK_LAST_VCH = 2
 // Only implemented on windows/386, which is the only
 // arch that loads TLS when calling getg(). Others
 // use a dedicated register.
-extern function sig_fetch_g_safe() -> &G
+extern function sig_fetch_g_safe() -> &G_inner
 
 //x:linkname sig_fetch_g runtime.sigFetchG
-function sig_fetch_g() -> &G {
+function sig_fetch_g() -> &G_inner {
     if GOARCH == "386" {
         return sig_fetch_g_safe()
     }
-    return getg()
+    return getg_inner()
 }
 
 // sigtrampgo is called from the exception handler function, sigtramp,
@@ -137,7 +137,7 @@ function sigtrampgo(mutable ep: &windows::ExceptionPointers, kind: integer) -> i
     if gp != gp.m.g0 and gp.stack.lo != 0 and sys::get_caller_sp() < gp.stack.lo {
         throw("exception dispatched below goroutine stack bottom")
     }
-    let mutable fn: (&windows::ExceptionRecord, &windows::Context, &G) -> int32 = nil
+    let mutable fn: (&windows::ExceptionRecord, &windows::Context, &G_inner) -> int32 = nil
     when kind is {
         CALLBACK_VEH => {
             fn = exceptionhandler
@@ -178,7 +178,7 @@ function sigtrampgo(mutable ep: &windows::ExceptionPointers, kind: integer) -> i
 // This is nosplit to avoid growing the stack until we've checked for
 // _EXCEPTION_BREAKPOINT, which is raised by abort() if we overflow the g0 stack.
 //x:nosplit
-function exceptionhandler(info: &windows::ExceptionRecord, mutable r: &windows::Context, mutable gp: &G) -> int32 {
+function exceptionhandler(info: &windows::ExceptionRecord, mutable r: &windows::Context, mutable gp: &G_inner) -> int32 {
     if not isgoexception(info, r) {
         return windows::EXCEPTION_CONTINUE_SEARCH
     }
@@ -201,7 +201,7 @@ function exceptionhandler(info: &windows::ExceptionRecord, mutable r: &windows::
 // It is nosplit for the same reason as exceptionhandler.
 //x:nosplit
 function sehhandler(_: &windows::ExceptionRecord, _: uint64, _: &windows::Context, mutable dctxt: &windows::DISPATCHER_CONTEXT) -> int32 {
-    let g0 = getg()
+    let g0 = getg_inner()
     if g0 == nil or g0.m.curg == nil {
         return windows::EXCEPTION_CONTINUE_SEARCH_SEH
     }
@@ -228,7 +228,7 @@ function sehhandler(_: &windows::ExceptionRecord, _: uint64, _: &windows::Contex
 // if exceptionhandler did the same earlier.
 // It is nosplit for the same reason as exceptionhandler.
 //x:nosplit
-function firstcontinuehandler(info: &windows::ExceptionRecord, r: &windows::Context, gp: &G) -> int32 {
+function firstcontinuehandler(info: &windows::ExceptionRecord, r: &windows::Context, gp: &G_inner) -> int32 {
     if not isgoexception(info, r) {
         return windows::EXCEPTION_CONTINUE_SEARCH
     }
@@ -239,7 +239,7 @@ function firstcontinuehandler(info: &windows::ExceptionRecord, r: &windows::Cont
 // current exception. lastcontinuehandler will print crash info and exit.
 // It is nosplit for the same reason as exceptionhandler.
 //x:nosplit
-function lastcontinuehandler(info: &windows::ExceptionRecord, mutable r: &windows::Context, gp: &G) -> int32 {
+function lastcontinuehandler(info: &windows::ExceptionRecord, mutable r: &windows::Context, gp: &G_inner) -> int32 {
     if islibrary or isarchive {
         return windows::EXCEPTION_CONTINUE_SEARCH
     }
@@ -252,8 +252,8 @@ function lastcontinuehandler(info: &windows::ExceptionRecord, mutable r: &window
 
 // Always called on g0. gp is the G where the exception occurred.
 //x:nosplit
-function winthrow(info: &windows::ExceptionRecord, mutable r: &windows::Context, mutable gp: &G) {
-    let mutable g0 = getg()
+function winthrow(info: &windows::ExceptionRecord, mutable r: &windows::Context, mutable gp: &G_inner) {
+    let mutable g0 = getg_inner()
     if panicking.load() != 0 {
         exit(2)
     }
@@ -285,7 +285,7 @@ function winthrow(info: &windows::ExceptionRecord, mutable r: &windows::Context,
 }
 
 function sigpanic() {
-    let gp = getg()
+    let gp = getg_inner()
     if not canpanic() {
         throw("unexpected signal during runtime execution")
     }
@@ -344,7 +344,7 @@ function crash() {
 //x:nosplit
 function die_from_exception(mutable info: &windows::ExceptionRecord, r: &windows::Context) {
     if info == nil {
-        let gp = getg()
+        let gp = getg_inner()
         if gp.sig != 0 {
             info = &windows::ExceptionRecord { exception_address: gp.sigpc, exception_code: gp.sig, number_parameters: 2 }
             info.exception_information[0] = gp.sigcode0

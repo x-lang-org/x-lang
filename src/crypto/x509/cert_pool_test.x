@@ -19,14 +19,14 @@ export function test_cert_pool_equal(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable populated_system: &CertPool = nil
-    (populated_system, err) = system_cert_pool()
+    let (mutable populated_system, _re_0_1) = system_cert_pool()
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
     populated_system.add_cert(tc)
-    let mutable populated_system_alt: &CertPool = nil
-    (populated_system_alt, err) = system_cert_pool()
+    let (mutable populated_system_alt, _re_1_1) = system_cert_pool()
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }

@@ -8,9 +8,7 @@ module runtime_test
 
 import runtime
 import testing
-import unsafe as _
 
-//x:linkname gnu_hash runtime.gnuHash
 // DT_GNU_HASH hash function.
 function gnu_hash(s: string) -> uint32 {
     let mutable h = 5381 as uint32
@@ -20,7 +18,6 @@ function gnu_hash(s: string) -> uint32 {
     return h
 }
 
-//x:linkname sym_hash runtime.symHash
 // DT_HASH hash function.
 function sym_hash(s: string) -> uint32 {
     let mutable h: uint32 = 0
@@ -36,9 +33,8 @@ function sym_hash(s: string) -> uint32 {
     return h
 }
 
-//x:linkname test_vdso_hash runtime.TestVDSOHash
 export function test_vdso_hash(mutable t: &testing::T) {
-    for (_, sym) in runtime::vdso_symbol_keys() {
+    for sym in runtime::vdso_symbol_keys() {
         let name = sym.name()
         t.run(name, function(mutable t: &testing::T) {
             let mutable want = sym_hash(name)

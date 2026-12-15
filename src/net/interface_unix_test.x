@@ -127,7 +127,7 @@ export function test_interface_arrival_and_departure(mutable t: &testing::T) {
     let local = "169.254.0.1"
     let remote = "169.254.0.254"
     let ip = parse_ip(remote)
-    for vid in [1002, 1003, 1004, 1005] {
+    for vid in (([integer]) { 1002, 1003, 1004, 1005 }) {
         let (ift1, mutable err) = interfaces()
         if err != nil {
             t.fatal(err)
@@ -147,8 +147,8 @@ export function test_interface_arrival_and_departure(mutable t: &testing::T) {
                 time::sleep(3 * time::MILLISECOND)
             }
         }
-        let mutable ift2: [Interface] = nil
-        (ift2, err) = interfaces()
+        let (ift2, _re_0_1) = interfaces()
+        err = _re_0_1
         if err != nil {
             ti.teardown()
             t.fatal(err)
@@ -187,8 +187,8 @@ export function test_interface_arrival_and_departure(mutable t: &testing::T) {
                 time::sleep(3 * time::MILLISECOND)
             }
         }
-        let mutable ift3: [Interface] = nil
-        (ift3, err) = interfaces()
+        let (ift3, _re_1_1) = interfaces()
+        err = _re_1_1
         if err != nil {
             t.fatal(err)
         }

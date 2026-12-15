@@ -6,7 +6,6 @@
 // X 0.0.1 — src/simd/archsimd/internal/simd_test/convert_arm64_test.x
 module simd_test
 
-import simd.archsimd
 import testing
 
 export function test_convert_arm64(t: &testing::T) {

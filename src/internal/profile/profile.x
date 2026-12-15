@@ -120,15 +120,15 @@ export function parse(r: io::Reader) -> (&Profile, Error) {
         if err != nil {
             return (nil, fmt::errorf("decompressing profile: %v", err))
         }
-        let mutable data: [byte] = nil
-        (data, err) = io::read_all(gz)
+        let (data, _re_0_1) = io::read_all(gz)
+        err = _re_0_1
         if err != nil {
             return (nil, fmt::errorf("decompressing profile: %v", err))
         }
         orig = data
     }
-    let mutable p: &Profile = nil
-    (p, err) = parse_uncompressed(orig)
+    let (mutable p, _re_1_1) = parse_uncompressed(orig)
+    err = _re_1_1
     if err != nil {
         return (nil, fmt::errorf("parsing profile: %w", err))
     }
@@ -452,7 +452,7 @@ export function (p: &Profile).has_functions() -> boolean {
 // symbolized file and line number information.
 export function (p: &Profile).has_file_lines() -> boolean {
     for l in p.location {
-        if l.mapping == nil or not l.mapping.has_filenames or not l.mapping.has_line_numbers {
+        if l.mapping == nil or (not l.mapping.has_filenames or not l.mapping.has_line_numbers) {
             return false
         }
     }

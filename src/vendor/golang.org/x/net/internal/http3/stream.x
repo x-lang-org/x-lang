@@ -55,8 +55,8 @@ function (mutable st: &Stream).read_frame_header() -> (FrameType, Error) {
     if err != nil {
         return (0, err)
     }
-    let mutable size: int64 = 0
-    (size, err) = st.read_varint()
+    let (size, _re_0_1) = st.read_varint()
+    err = _re_0_1
     if err != nil {
         return (0, err)
     }
@@ -170,8 +170,8 @@ export function (mutable st: &Stream).flush() -> Error {
 function (mutable st: &Stream).read_varint() -> (int64, Error) {
     let mutable v: int64 = 0
     let mutable err: Error = nil
-    let mutable b: byte = 0
-    (b, err) = st.stream.read_byte()
+    let (b, _re_1_1) = st.stream.read_byte()
+    err = _re_1_1
     if err != nil {
         return (0, err)
     }

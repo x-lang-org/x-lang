@@ -18,7 +18,7 @@ function set_max_stack(in: integer) -> integer {
 //x:linkname set_panic_on_fault runtime/debug.setPanicOnFault
 function set_panic_on_fault(new: boolean) -> boolean {
     let mutable old: boolean = false
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     old = gp.paniconfault
     gp.paniconfault = new
     return old

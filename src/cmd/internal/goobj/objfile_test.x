@@ -51,13 +51,13 @@ export function test_read_write(mutable t: &testing::T) {
     b = b[SYM_SIZE..]
     let mutable r2: Reloc = Reloc::zero()
     r2.from_bytes(b)
-    if r2.off() != 12 or r2.siz() != 4 or r2.type() != objabi::R_ADDR as uint16 or r2.add() != 54321 or r2.sym() != SymRef { pkg_idx: 11, sym_idx: 22 } {
+    if r2.off() != 12 or r2.siz() != 4 or r2.type() != objabi::R_ADDR as uint16 or r2.add() != 54321 or r2.sym() != (SymRef { pkg_idx: 11, sym_idx: 22 }) {
         t.errorf("read Reloc2 mismatch: got %v %v %v %v %v", r2.off(), r2.siz(), r2.type(), r2.add(), r2.sym())
     }
     b = b[RELOC_SIZE..]
     let mutable a2: Aux = Aux::zero()
     a2.from_bytes(b)
-    if a2.type() != AUX_FUNC_INFO or a2.sym() != SymRef { pkg_idx: 33, sym_idx: 44 } {
+    if a2.type() != AUX_FUNC_INFO or a2.sym() != (SymRef { pkg_idx: 33, sym_idx: 44 }) {
         t.errorf("read Aux2 mismatch: got %v %v", a2.type(), a2.sym())
     }
 }
@@ -95,8 +95,8 @@ export function test_issue41621_large_number_of_relocations(mutable t: &testing:
     w.reset()
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "build", "-o", "large")
     cmd.dir = tmpdir
-    let mutable out: [byte] = nil
-    (out, err) = cmd.combined_output()
+    let (out, _re_0_1) = cmd.combined_output()
+    err = _re_0_1
     if err != nil {
         t.fatalf("Build failed: %v, output: %s", err, out)
     }

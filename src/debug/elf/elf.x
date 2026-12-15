@@ -4491,7 +4491,7 @@ export struct Dyn64 {
 // ELF64 Compression header.
 export struct Chdr64 {
     export type: uint32,
-    _uint32: uint32,
+    _: uint32,
     export size: uint64,
     export addralign: uint64,
 }

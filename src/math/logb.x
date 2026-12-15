@@ -53,7 +53,7 @@ export function ilogb(x: float) -> integer {
 // ilogb_inner returns the binary exponent of x. It assumes x is finite and
 // non-zero.
 function ilogb_inner(mutable x: float) -> integer {
-    let mutable exp: integer = 0
-    (x, exp) = normalize(x)
+    let (_re_0_0, exp) = normalize(x)
+    x = _re_0_0
     return (((float64bits(x) >> SHIFT) & MASK) as integer) - BIAS + exp
 }

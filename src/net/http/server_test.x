@@ -38,33 +38,10 @@ export function (Handler_inner).serve_http(_: ResponseWriter, _: &Request) {
 
 export function test_find_handler(mutable t: &testing::T) {
     let mutable mux = new_serve_mux()
-    for ph in [
-        struct { pat: string, h: Handler } { pat: "/", h: &Handler_inner { i: 1 } },
-        struct { pat: string, h: Handler } { pat: "/foo/", h: &Handler_inner { i: 2 } },
-        struct { pat: string, h: Handler } { pat: "/foo", h: &Handler_inner { i: 3 } },
-        struct { pat: string, h: Handler } { pat: "/bar/", h: &Handler_inner { i: 4 } },
-        struct { pat: string, h: Handler } { pat: "//foo", h: &Handler_inner { i: 5 } }
-    ] {
+    for ph in (([struct { pat: string, h: Handler }]) { struct { pat: string, h: Handler } { pat: "/", h: &Handler_inner { i: 1 } }, struct { pat: string, h: Handler } { pat: "/foo/", h: &Handler_inner { i: 2 } }, struct { pat: string, h: Handler } { pat: "/foo", h: &Handler_inner { i: 3 } }, struct { pat: string, h: Handler } { pat: "/bar/", h: &Handler_inner { i: 4 } }, struct { pat: string, h: Handler } { pat: "//foo", h: &Handler_inner { i: 5 } } }) {
         mux.handle(ph.pat, ph.h)
     }
-    for test in [
-        struct { method: string, path: string, want_handler: string } { method: "GET", path: "/", want_handler: "&http.handler{i:1}" },
-        struct { method: string, path: string, want_handler: string } { method: "GET", path: "//", want_handler: "&http.redirectHandler{url:\"/\", code:307}" },
-        struct { method: string, path: string, want_handler: string } { method: "GET", path: "/foo/../bar/./..//baz", want_handler: "&http.redirectHandler{url:\"/baz\", code:307}" },
-        struct { method: string, path: string, want_handler: string } { method: "GET", path: "/foo", want_handler: "&http.handler{i:3}" },
-        struct { method: string, path: string, want_handler: string } { method: "GET", path: "/foo/x", want_handler: "&http.handler{i:2}" },
-        struct { method: string, path: string, want_handler: string } { method: "GET", path: "/bar/x", want_handler: "&http.handler{i:4}" },
-        struct { method: string, path: string, want_handler: string } { method: "GET", path: "/bar", want_handler: "&http.redirectHandler{url:\"/bar/\", code:307}" },
-        struct { method: string, path: string, want_handler: string } { method: "CONNECT", path: "", want_handler: "(http.HandlerFunc)(.*)" },
-        struct { method: string, path: string, want_handler: string } { method: "CONNECT", path: "/", want_handler: "&http.handler{i:1}" },
-        struct { method: string, path: string, want_handler: string } { method: "CONNECT", path: "//", want_handler: "&http.handler{i:1}" },
-        struct { method: string, path: string, want_handler: string } { method: "CONNECT", path: "//foo", want_handler: "&http.handler{i:5}" },
-        struct { method: string, path: string, want_handler: string } { method: "CONNECT", path: "/foo/../bar/./..//baz", want_handler: "&http.handler{i:2}" },
-        struct { method: string, path: string, want_handler: string } { method: "CONNECT", path: "/foo", want_handler: "&http.handler{i:3}" },
-        struct { method: string, path: string, want_handler: string } { method: "CONNECT", path: "/foo/x", want_handler: "&http.handler{i:2}" },
-        struct { method: string, path: string, want_handler: string } { method: "CONNECT", path: "/bar/x", want_handler: "&http.handler{i:4}" },
-        struct { method: string, path: string, want_handler: string } { method: "CONNECT", path: "/bar", want_handler: "&http.redirectHandler{url:\"/bar/\", code:307}" }
-    ] {
+    for test in (([struct { method: string, path: string, want_handler: string }]) { struct { method: string, path: string, want_handler: string } { method: "GET", path: "/", want_handler: "&http.handler{i:1}" }, struct { method: string, path: string, want_handler: string } { method: "GET", path: "//", want_handler: "&http.redirectHandler{url:\"/\", code:307}" }, struct { method: string, path: string, want_handler: string } { method: "GET", path: "/foo/../bar/./..//baz", want_handler: "&http.redirectHandler{url:\"/baz\", code:307}" }, struct { method: string, path: string, want_handler: string } { method: "GET", path: "/foo", want_handler: "&http.handler{i:3}" }, struct { method: string, path: string, want_handler: string } { method: "GET", path: "/foo/x", want_handler: "&http.handler{i:2}" }, struct { method: string, path: string, want_handler: string } { method: "GET", path: "/bar/x", want_handler: "&http.handler{i:4}" }, struct { method: string, path: string, want_handler: string } { method: "GET", path: "/bar", want_handler: "&http.redirectHandler{url:\"/bar/\", code:307}" }, struct { method: string, path: string, want_handler: string } { method: "CONNECT", path: "", want_handler: "(http.HandlerFunc)(.*)" }, struct { method: string, path: string, want_handler: string } { method: "CONNECT", path: "/", want_handler: "&http.handler{i:1}" }, struct { method: string, path: string, want_handler: string } { method: "CONNECT", path: "//", want_handler: "&http.handler{i:1}" }, struct { method: string, path: string, want_handler: string } { method: "CONNECT", path: "//foo", want_handler: "&http.handler{i:5}" }, struct { method: string, path: string, want_handler: string } { method: "CONNECT", path: "/foo/../bar/./..//baz", want_handler: "&http.handler{i:2}" }, struct { method: string, path: string, want_handler: string } { method: "CONNECT", path: "/foo", want_handler: "&http.handler{i:3}" }, struct { method: string, path: string, want_handler: string } { method: "CONNECT", path: "/foo/x", want_handler: "&http.handler{i:2}" }, struct { method: string, path: string, want_handler: string } { method: "CONNECT", path: "/bar/x", want_handler: "&http.handler{i:4}" }, struct { method: string, path: string, want_handler: string } { method: "CONNECT", path: "/bar", want_handler: "&http.redirectHandler{url:\"/bar/\", code:307}" } }) {
         let mutable r = Request {}
         r.method = test.method
         r.host = "example.com"
@@ -93,13 +70,7 @@ export function test_register_err(mutable t: &testing::T) {
     let mutable mux = new_serve_mux()
     let h = &Handler_inner {}
     mux.handle("/a", h)
-    for test in [
-        struct { pattern: string, handler: Handler, want_regexp: string } { pattern: "", handler: h, want_regexp: "invalid pattern" },
-        struct { pattern: string, handler: Handler, want_regexp: string } { pattern: "/", handler: nil, want_regexp: "nil handler" },
-        struct { pattern: string, handler: Handler, want_regexp: string } { pattern: "/", handler: nil as HandlerFunc, want_regexp: "nil handler" },
-        struct { pattern: string, handler: Handler, want_regexp: string } { pattern: "/{x", handler: h, want_regexp: "parsing \"/\\{x\": at offset 1: bad wildcard segment" },
-        struct { pattern: string, handler: Handler, want_regexp: string } { pattern: "/a", handler: h, want_regexp: "conflicts with pattern.* \\(registered at .*/server_test.go:\\d+" }
-    ] {
+    for test in (([struct { pattern: string, handler: Handler, want_regexp: string }]) { struct { pattern: string, handler: Handler, want_regexp: string } { pattern: "", handler: h, want_regexp: "invalid pattern" }, struct { pattern: string, handler: Handler, want_regexp: string } { pattern: "/", handler: nil, want_regexp: "nil handler" }, struct { pattern: string, handler: Handler, want_regexp: string } { pattern: "/", handler: nil as HandlerFunc, want_regexp: "nil handler" }, struct { pattern: string, handler: Handler, want_regexp: string } { pattern: "/{x", handler: h, want_regexp: "parsing \"/\\{x\": at offset 1: bad wildcard segment" }, struct { pattern: string, handler: Handler, want_regexp: string } { pattern: "/a", handler: h, want_regexp: "conflicts with pattern.* \\(registered at .*/server_test.go:\\d+" } }) {
         t.run(fmt::sprintf("%s:%#v", test.pattern, test.handler), function(mutable t: &testing::T) {
             let err = mux.register_err(test.pattern, test.handler)
             if err == nil {
@@ -117,16 +88,7 @@ export function test_register_err(mutable t: &testing::T) {
 }
 
 export function test_exact_match(mutable t: &testing::T) {
-    for test in [
-        struct { pattern: string, path: string, want: boolean } { pattern: "", path: "/a", want: false },
-        struct { pattern: string, path: string, want: boolean } { pattern: "/", path: "/a", want: false },
-        struct { pattern: string, path: string, want: boolean } { pattern: "/a", path: "/a", want: true },
-        struct { pattern: string, path: string, want: boolean } { pattern: "/a/{x...}", path: "/a/b", want: false },
-        struct { pattern: string, path: string, want: boolean } { pattern: "/a/{x}", path: "/a/b", want: true },
-        struct { pattern: string, path: string, want: boolean } { pattern: "/a/b/", path: "/a/b/", want: true },
-        struct { pattern: string, path: string, want: boolean } { pattern: "/a/b/{$}", path: "/a/b/", want: true },
-        struct { pattern: string, path: string, want: boolean } { pattern: "/a/", path: "/a/b/", want: false }
-    ] {
+    for test in (([struct { pattern: string, path: string, want: boolean }]) { struct { pattern: string, path: string, want: boolean } { pattern: "", path: "/a", want: false }, struct { pattern: string, path: string, want: boolean } { pattern: "/", path: "/a", want: false }, struct { pattern: string, path: string, want: boolean } { pattern: "/a", path: "/a", want: true }, struct { pattern: string, path: string, want: boolean } { pattern: "/a/{x...}", path: "/a/b", want: false }, struct { pattern: string, path: string, want: boolean } { pattern: "/a/{x}", path: "/a/b", want: true }, struct { pattern: string, path: string, want: boolean } { pattern: "/a/b/", path: "/a/b/", want: true }, struct { pattern: string, path: string, want: boolean } { pattern: "/a/b/{$}", path: "/a/b/", want: true }, struct { pattern: string, path: string, want: boolean } { pattern: "/a/", path: "/a/b/", want: false } }) {
         let mutable n: &RoutingNode = nil
         if test.pattern != "" {
             let pat = must_parse_pattern(t, test.pattern)
@@ -182,14 +144,7 @@ export function test_escaped_paths_and_patterns(mutable t: &testing::T) {
 }
 
 export function test_clean_path(mutable t: &testing::T) {
-    for test in [
-        struct { in: string, want: string } { in: "//", want: "/" },
-        struct { in: string, want: string } { in: "/x", want: "/x" },
-        struct { in: string, want: string } { in: "//x", want: "/x" },
-        struct { in: string, want: string } { in: "x//", want: "/x/" },
-        struct { in: string, want: string } { in: "a//b/////c", want: "/a/b/c" },
-        struct { in: string, want: string } { in: "/foo/../bar/./..//baz", want: "/baz" }
-    ] {
+    for test in (([struct { in: string, want: string }]) { struct { in: string, want: string } { in: "//", want: "/" }, struct { in: string, want: string } { in: "/x", want: "/x" }, struct { in: string, want: string } { in: "//x", want: "/x" }, struct { in: string, want: string } { in: "x//", want: "/x/" }, struct { in: string, want: string } { in: "a//b/////c", want: "/a/b/c" }, struct { in: string, want: string } { in: "/foo/../bar/./..//baz", want: "/baz" } }) {
         let got = clean_path(test.in)
         if got != test.want {
             t.errorf("%s: got %q, want %q", test.in, got, test.want)

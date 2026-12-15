@@ -34,19 +34,19 @@ import unsafe
 // before we introduced the second level of list, and
 // BenchmarkSemTable/OneAddrCollision/* for a benchmark that exercises this.
 struct SemaRoot {
-    lock: Mutex,
+    lock: Mutex_inner,
     treap: &Sudog,
     nwait: atomic::Uint32,
 }
 
-let mutable semtable: SemTable
+let mutable semtable: SemTable_inner
 
 // Prime to not correlate with any user patterns.
 const SEM_TAB_SIZE = 251
 
-type SemTable = [struct { root: SemaRoot, pad: [byte; cpu::CACHE_LINE_PAD_SIZE - unsafe::sizeof(SemaRoot {})] }; SEM_TAB_SIZE]
+type SemTable_inner = [struct { root: SemaRoot, pad: [byte; cpu::CACHE_LINE_PAD_SIZE - unsafe::sizeof(SemaRoot {})] }; SEM_TAB_SIZE]
 
-function (mutable t: &SemTable).root_for(addr: &uint32) -> &SemaRoot {
+function (mutable t: &SemTable_inner).root_for(addr: &uint32) -> &SemaRoot {
     return &t[((addr as unsafe::Pointer as uintptr) >> 3) % SEM_TAB_SIZE].root
 }
 
@@ -76,7 +76,7 @@ function poll_runtime_semacquire(addr: &uint32) {
 // See go.dev/issue/67401.
 //x:linkname sync_runtime_semrelease sync.runtime_Semrelease
 function sync_runtime_semrelease(addr: &uint32, handoff: boolean, skipframes: integer) {
-    semrelease1(addr, handoff, skipframes)
+    semrelease1_inner(addr, handoff, skipframes)
 }
 
 //x:linkname internal_sync_runtime_semacquire_mutex internal/sync.runtime_SemacquireMutex
@@ -110,13 +110,13 @@ function poll_runtime_semrelease(addr: &uint32) {
 
 //x:linkname internal_sync_runtime_semrelease internal/sync.runtime_Semrelease
 function internal_sync_runtime_semrelease(addr: &uint32, handoff: boolean, skipframes: integer) {
-    semrelease1(addr, handoff, skipframes)
+    semrelease1_inner(addr, handoff, skipframes)
 }
 
 //x:linkname ready_with_time runtime.readyWithTime
 function ready_with_time(mutable s: &Sudog, traceskip: integer) {
     if s.releasetime != 0 {
-        s.releasetime = cputicks()
+        s.releasetime = cputicks_inner()
     }
     goready(s.g, traceskip)
 }
@@ -127,13 +127,14 @@ const SEMA_BLOCK_PROFILE: SemaProfileFlags = 1
 
 const SEMA_MUTEX_PROFILE: SemaProfileFlags = 2
 
+//x:linkname semacquire_inner runtime.semacquire
 // Called from runtime.
-function semacquire(addr: &uint32) {
+function semacquire_inner(addr: &uint32) {
     semacquire1(addr, false, 0, 0, WAIT_REASON_SEMACQUIRE)
 }
 
 function semacquire1(addr: &uint32, lifo: boolean, profile: SemaProfileFlags, skipframes: integer, reason: WaitReason) {
-    let gp = getg()
+    let gp = getg_inner()
     if gp != gp.m.curg {
         throw("semacquire not on the G stack")
     }
@@ -147,12 +148,12 @@ function semacquire1(addr: &uint32, lifo: boolean, profile: SemaProfileFlags, sk
     s.acquiretime = 0
     s.ticket = 0
     if profile & SEMA_BLOCK_PROFILE != 0 and blockprofilerate > 0 {
-        t0 = cputicks()
+        t0 = cputicks_inner()
         s.releasetime = -1
     }
     if profile & SEMA_MUTEX_PROFILE != 0 and mutexprofilerate > 0 {
         if t0 == 0 {
-            t0 = cputicks()
+            t0 = cputicks_inner()
         }
         s.acquiretime = t0
     }
@@ -161,7 +162,7 @@ function semacquire1(addr: &uint32, lifo: boolean, profile: SemaProfileFlags, sk
         root.nwait.add(1)
         if cansemacquire(addr) {
             root.nwait.add(-1)
-            unlock(&root.lock)
+            unlock_inner(&root.lock)
             break
         }
         root.queue(addr, s, lifo)
@@ -177,10 +178,11 @@ function semacquire1(addr: &uint32, lifo: boolean, profile: SemaProfileFlags, sk
 }
 
 function semrelease(addr: &uint32) {
-    semrelease1(addr, false, 0)
+    semrelease1_inner(addr, false, 0)
 }
 
-function semrelease1(addr: &uint32, handoff: boolean, skipframes: integer) {
+//x:linkname semrelease1_inner runtime.semrelease1
+function semrelease1_inner(addr: &uint32, handoff: boolean, skipframes: integer) {
     let mutable root = semtable.root_for(addr)
     atomic::xadd(addr, 1)
     if root.nwait.load() == 0 {
@@ -188,14 +190,14 @@ function semrelease1(addr: &uint32, handoff: boolean, skipframes: integer) {
     }
     lock_with_rank(&root.lock, LOCK_RANK_ROOT)
     if root.nwait.load() == 0 {
-        unlock(&root.lock)
+        unlock_inner(&root.lock)
         return
     }
     let (mutable s, t0, tailtime) = root.dequeue(addr)
     if s != nil {
         root.nwait.add(-1)
     }
-    unlock(&root.lock)
+    unlock_inner(&root.lock)
     if s != nil {
         let acquiretime = s.acquiretime
         if acquiretime != 0 {
@@ -214,7 +216,7 @@ function semrelease1(addr: &uint32, handoff: boolean, skipframes: integer) {
             s.ticket = 1
         }
         ready_with_time(s, 5 + skipframes)
-        if s.ticket == 1 and getg().m.locks == 0 and getg() != getg().m.g0 {
+        if s.ticket == 1 and getg_inner().m.locks == 0 and getg_inner() != getg_inner().m.g0 {
             goyield()
         }
     }
@@ -234,7 +236,7 @@ function cansemacquire(addr: &uint32) -> boolean {
 
 // SemaRoot.queue adds s to the blocked tasks in semaRoot.
 function (mutable root: &SemaRoot).queue(addr: &uint32, mutable s: &Sudog, lifo: boolean) {
-    s.g = getg()
+    s.g = getg_inner()
     s.elem.set(addr as unsafe::Pointer)
     s.g.waiting = s
     s.next = nil
@@ -295,7 +297,7 @@ function (mutable root: &SemaRoot).queue(addr: &uint32, mutable s: &Sudog, lifo:
             t = *pt
         }
     }
-    s.ticket = cheaprand() | 1
+    s.ticket = cheaprand_inner() | 1
     s.parent = last
     *pt = s
     while s.parent != nil and s.parent.ticket > s.ticket {
@@ -337,7 +339,7 @@ function (mutable root: &SemaRoot).dequeue(addr: &uint32) -> (&Sudog, int64, int
     label 'found:
     now = 0 as int64
     if s.acquiretime != 0 {
-        now = cputicks()
+        now = cputicks_inner()
     }
     {
         let mutable t = s.waitlink
@@ -451,7 +453,7 @@ function (mutable root: &SemaRoot).rotate_right(mutable y: &Sudog) {
 struct NotifyList {
     wait: atomic::Uint32,
     notify: uint32,
-    lock: Mutex,
+    lock: Mutex_inner,
     head: &Sudog,
     tail: &Sudog,
 }
@@ -476,18 +478,18 @@ function notify_list_add(mutable l: &NotifyList) -> uint32 {
 function notify_list_wait(mutable l: &NotifyList, t: uint32) {
     lock_with_rank(&l.lock, LOCK_RANK_NOTIFY_LIST)
     if less(t, l.notify) {
-        unlock(&l.lock)
+        unlock_inner(&l.lock)
         return
     }
     let mutable s = acquire_sudog()
-    s.g = getg()
+    s.g = getg_inner()
     s.elem.set(l as unsafe::Pointer)
     s.g.waiting = s
     s.ticket = t
     s.releasetime = 0
     let mutable t0 = 0 as int64
     if blockprofilerate > 0 {
-        t0 = cputicks()
+        t0 = cputicks_inner()
         s.releasetime = -1
     }
     if l.tail == nil {
@@ -516,11 +518,11 @@ function notify_list_notify_all(mutable l: &NotifyList) {
     l.head = nil
     l.tail = nil
     atomic::store(&l.notify, l.wait.load())
-    unlock(&l.lock)
+    unlock_inner(&l.lock)
     while s != nil {
         let next = s.next
         s.next = nil
-        if s.g.bubble != nil and getg().bubble != s.g.bubble {
+        if s.g.bubble != nil and getg_inner().bubble != s.g.bubble {
             println("semaphore wake of synctest goroutine", s.g.goid, "from outside bubble")
             fatal("semaphore wake of synctest goroutine from outside bubble")
         }
@@ -538,7 +540,7 @@ function notify_list_notify_one(mutable l: &NotifyList) {
     lock_with_rank(&l.lock, LOCK_RANK_NOTIFY_LIST)
     let t = l.notify
     if t == l.wait.load() {
-        unlock(&l.lock)
+        unlock_inner(&l.lock)
         return
     }
     atomic::store(&l.notify, t + 1)
@@ -556,9 +558,9 @@ function notify_list_notify_one(mutable l: &NotifyList) {
                 if n == nil {
                     l.tail = p
                 }
-                unlock(&l.lock)
+                unlock_inner(&l.lock)
                 s.next = nil
-                if s.g.bubble != nil and getg().bubble != s.g.bubble {
+                if s.g.bubble != nil and getg_inner().bubble != s.g.bubble {
                     println("semaphore wake of synctest goroutine", s.g.goid, "from outside bubble")
                     fatal("semaphore wake of synctest goroutine from outside bubble")
                 }
@@ -568,7 +570,7 @@ function notify_list_notify_one(mutable l: &NotifyList) {
             (p, s) = (s, s.next)
         }
     }
-    unlock(&l.lock)
+    unlock_inner(&l.lock)
 }
 
 //x:linkname notify_list_check sync.runtime_notifyListCheck
@@ -581,5 +583,5 @@ function notify_list_check(sz: uintptr) {
 
 //x:linkname internal_sync_nanotime internal/sync.runtime_nanotime
 function internal_sync_nanotime() -> int64 {
-    return nanotime()
+    return nanotime_inner()
 }

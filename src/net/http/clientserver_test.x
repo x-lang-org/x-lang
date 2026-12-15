@@ -40,10 +40,10 @@ import "golang.org/x/net/quic"
 import unsafe as _
 import "golang.org/x/net/http3" as _
 
-//x:linkname register_http3_transport net/http.registerHTTP3Transport
+//x:linkname register_http3_transport net/http_test.registerHTTP3Transport
 extern function register_http3_transport(_: &http::Transport) -> Channel<&quic::Endpoint>
 
-//x:linkname register_http3_server net/http.registerHTTP3Server
+//x:linkname register_http3_server net/http_test.registerHTTP3Server
 extern function register_http3_server(_: &http::Server) -> Channel<&quic::Endpoint>
 
 type TestMode = string
@@ -62,7 +62,6 @@ type TestAddMode = [TestMode]
 
 type TestSkipMode = [TestMode]
 
-//x:linkname http3_skipped_mode net/http.http3SkippedMode
 // http3_skipped_mode is a convenient alias for []testMode{http1Mode, http2Mode},
 // which was the default test mode used by run and runSynctest prior to HTTP/3
 // development.
@@ -86,7 +85,6 @@ export function (m: TestMode).scheme() -> string {
 
 struct TestNotParallelOpt {}
 
-//x:linkname test_not_parallel net/http.testNotParallel
 let test_not_parallel = TestNotParallelOpt {}
 
 export interface TBRun<T> extends testing::TB {
@@ -156,7 +154,6 @@ function run<T: TBRun<T>>(t: T, f: (T, TestMode) -> unit, opts: [any]...) {
     }
 }
 
-//x:linkname run_synctest net/http.runSynctest
 // run_synctest is run combined with synctest.Run.
 // The TB passed to f arranges for cleanup functions to be run in the synctest bubble.
 function run_synctest(t: &testing::T, f: (&testing::T, TestMode) -> unit, opts: [any]...) {
@@ -188,8 +185,8 @@ function (mutable t: &ClientServerTest).get_url(u: string) -> string {
         t.t.fatal(err)
     }
     defer res.body.close()
-    let mutable slurp: [byte] = nil
-    (slurp, err) = io::read_all(res.body)
+    let (slurp, _re_0_1) = io::read_all(res.body)
+    err = _re_0_1
     if err != nil {
         t.t.fatal(err)
     }
@@ -203,22 +200,18 @@ function (t: &ClientServerTest).scheme() -> string {
     return "http"
 }
 
-//x:linkname opt_quiet_log net/http.optQuietLog
 let opt_quiet_log = function(mutable ts: &httptest::Server) {
     ts.config.error_log = quiet_log
 }
 
-//x:linkname opt_with_server_log net/http.optWithServerLog
 function opt_with_server_log(lg: &log::Logger) -> (&httptest::Server) -> unit {
     return function(mutable ts: &httptest::Server) {
         ts.config.error_log = lg
     }
 }
 
-//x:linkname opt_fake_net net/http.optFakeNet
 let opt_fake_net = &struct {}
 
-//x:linkname new_client_server_test net/http.newClientServerTest
 // new_client_server_test creates and starts an httptest.Server.
 // The mode parameter selects the implementation to test:
 // HTTP/1, HTTP/2, etc. Tests using newClientServerTest should use
@@ -388,7 +381,6 @@ export function (w: TestLogWriter).write(b: [byte]) -> (integer, Error) {
     return (b.length(), nil)
 }
 
-//x:linkname test_new_client_server_test net/http.TestNewClientServerTest
 // Testing the newClientServerTest helper itself.
 export function test_new_client_server_test(mutable t: &testing::T) {
     let modes: [TestMode] = [HTTP1_MODE, HTTPS1_MODE, HTTP2_MODE]
@@ -404,7 +396,6 @@ export function test_new_client_server_test(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_new_client_server_test_inner net/http.testNewClientServerTest
 function test_new_client_server_test_inner(mutable t: &testing::T, mode: TestMode, opts: [any]...) {
     let mutable got = struct { export mutex: sync::Mutex, proto: string, has_tls: boolean } {}
     let h = function(w: ResponseWriter, r: &Request) {
@@ -444,12 +435,10 @@ function test_new_client_server_test_inner(mutable t: &testing::T, mode: TestMod
     }
 }
 
-//x:linkname test_chunked_response_headers net/http.TestChunkedResponseHeaders
 export function test_chunked_response_headers(t: &testing::T) {
     run(t, test_chunked_response_headers_inner, http3_skipped_mode)
 }
 
-//x:linkname test_chunked_response_headers_inner net/http.testChunkedResponseHeaders
 function test_chunked_response_headers_inner(mutable t: &testing::T, mode: TestMode) {
     log::set_output(io::discard)
     defer log::set_output(os::stderr)
@@ -515,8 +504,8 @@ function (tt: H12Compare).run(mutable t: &testing::T) {
         t.errorf("HTTP/1 request: %v", err)
         return
     }
-    let mutable res2: &http::Response = nil
-    (res2, err) = tt.req_func_inner()(cst2.c, cst2.ts.url)
+    let (mutable res2, _re_1_1) = tt.req_func_inner()(cst2.c, cst2.ts.url)
+    err = _re_1_1
     if err != nil {
         t.errorf("HTTP/2 request: %v", err)
         return
@@ -550,7 +539,6 @@ function (tt: H12Compare).run(mutable t: &testing::T) {
     }
 }
 
-//x:linkname mostly_copy net/http.mostlyCopy
 function mostly_copy(r: &Response) -> &Response {
     let mutable c = *r
     c.body = nil
@@ -598,21 +586,18 @@ function (tt: H12Compare).normalize_res(mutable t: &testing::T, mutable res: &Re
     }
 }
 
-//x:linkname test_h12_head_content_length_no_body net/http.TestH12_HeadContentLengthNoBody
 // Issue 13532
 export function test_h12_head_content_length_no_body(t: &testing::T) {
     H12Compare { req_func: (&Client)::head, handler: function(w: ResponseWriter, r: &Request) {
     } }.run(t)
 }
 
-//x:linkname test_h12_head_content_length_small_body net/http.TestH12_HeadContentLengthSmallBody
 export function test_h12_head_content_length_small_body(t: &testing::T) {
     H12Compare { req_func: (&Client)::head, handler: function(w: ResponseWriter, r: &Request) {
         io::write_string(w, "small")
     } }.run(t)
 }
 
-//x:linkname test_h12_head_content_length_large_body net/http.TestH12_HeadContentLengthLargeBody
 export function test_h12_head_content_length_large_body(t: &testing::T) {
     H12Compare { req_func: (&Client)::head, handler: function(w: ResponseWriter, r: &Request) {
         let chunk = strings::repeat("x", 512 << 10)
@@ -626,42 +611,35 @@ export function test_h12_head_content_length_large_body(t: &testing::T) {
     } }.run(t)
 }
 
-//x:linkname test_h12_200_no_body net/http.TestH12_200NoBody
 export function test_h12_200_no_body(t: &testing::T) {
     H12Compare { handler: function(w: ResponseWriter, r: &Request) {
     } }.run(t)
 }
 
-//x:linkname test_h2_204_no_body net/http.TestH2_204NoBody
 export function test_h2_204_no_body(t: &testing::T) {
     test_h12_no_body(t, 204)
 }
 
-//x:linkname test_h2_304_no_body net/http.TestH2_304NoBody
 export function test_h2_304_no_body(t: &testing::T) {
     test_h12_no_body(t, 304)
 }
 
-//x:linkname test_h2_404_no_body net/http.TestH2_404NoBody
 export function test_h2_404_no_body(t: &testing::T) {
     test_h12_no_body(t, 404)
 }
 
-//x:linkname test_h12_no_body net/http.testH12_noBody
 function test_h12_no_body(t: &testing::T, status: integer) {
     H12Compare { handler: function(w: ResponseWriter, r: &Request) {
         w.write_header(status)
     } }.run(t)
 }
 
-//x:linkname test_h12_small_body net/http.TestH12_SmallBody
 export function test_h12_small_body(t: &testing::T) {
     H12Compare { handler: function(w: ResponseWriter, r: &Request) {
         io::write_string(w, "small body")
     } }.run(t)
 }
 
-//x:linkname test_h12_explicit_content_length net/http.TestH12_ExplicitContentLength
 export function test_h12_explicit_content_length(t: &testing::T) {
     H12Compare { handler: function(w: ResponseWriter, r: &Request) {
         w.header().set("Content-Length", "3")
@@ -669,7 +647,6 @@ export function test_h12_explicit_content_length(t: &testing::T) {
     } }.run(t)
 }
 
-//x:linkname test_h12_flush_before_body net/http.TestH12_FlushBeforeBody
 export function test_h12_flush_before_body(t: &testing::T) {
     H12Compare { handler: function(w: ResponseWriter, r: &Request) {
         (assert_as<Flusher>(w)).flush()
@@ -677,7 +654,6 @@ export function test_h12_flush_before_body(t: &testing::T) {
     } }.run(t)
 }
 
-//x:linkname test_h12_flush_mid_body net/http.TestH12_FlushMidBody
 export function test_h12_flush_mid_body(t: &testing::T) {
     H12Compare { handler: function(w: ResponseWriter, r: &Request) {
         io::write_string(w, "foo")
@@ -686,7 +662,6 @@ export function test_h12_flush_mid_body(t: &testing::T) {
     } }.run(t)
 }
 
-//x:linkname test_h12_head_explicit_len net/http.TestH12_Head_ExplicitLen
 export function test_h12_head_explicit_len(mutable t: &testing::T) {
     H12Compare { req_func: (&Client)::head, handler: function(w: ResponseWriter, r: &Request) {
         if r.method != "HEAD" {
@@ -696,7 +671,6 @@ export function test_h12_head_explicit_len(mutable t: &testing::T) {
     } }.run(t)
 }
 
-//x:linkname test_h12_head_implicit_len net/http.TestH12_Head_ImplicitLen
 export function test_h12_head_implicit_len(mutable t: &testing::T) {
     H12Compare { req_func: (&Client)::head, handler: function(w: ResponseWriter, r: &Request) {
         if r.method != "HEAD" {
@@ -706,7 +680,6 @@ export function test_h12_head_implicit_len(mutable t: &testing::T) {
     } }.run(t)
 }
 
-//x:linkname test_h12_handler_writes_too_little net/http.TestH12_HandlerWritesTooLittle
 export function test_h12_handler_writes_too_little(mutable t: &testing::T) {
     H12Compare { handler: function(w: ResponseWriter, r: &Request) {
         w.header().set("Content-Length", "3")
@@ -726,7 +699,6 @@ export function test_h12_handler_writes_too_little(mutable t: &testing::T) {
     } }.run(t)
 }
 
-//x:linkname test_handler_writes_too_much net/http.TestHandlerWritesTooMuch
 // Tests that the HTTP/1 and HTTP/2 servers prevent handlers from
 // writing more than they declared. This test does not test whether
 // the transport deals with too much data, though, since the server
@@ -737,7 +709,6 @@ export function test_handler_writes_too_much(t: &testing::T) {
     run(t, test_handler_writes_too_much_inner)
 }
 
-//x:linkname test_handler_writes_too_much_inner net/http.testHandlerWritesTooMuch
 function test_handler_writes_too_much_inner(mutable t: &testing::T, mode: TestMode) {
     let want_body = "123" as [byte]
     let mutable cst = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
@@ -765,7 +736,6 @@ function test_handler_writes_too_much_inner(mutable t: &testing::T, mode: TestMo
     }
 }
 
-//x:linkname test_h12_auto_gzip net/http.TestH12_AutoGzip
 // Verify that both our HTTP/1 and HTTP/2 request and auto-decompress gzip.
 // Some hosts send gzip even if you don't ask for it; see golang.org/issue/13298
 export function test_h12_auto_gzip(mutable t: &testing::T) {
@@ -783,7 +753,6 @@ export function test_h12_auto_gzip(mutable t: &testing::T) {
     } }.run(t)
 }
 
-//x:linkname test_h12_auto_gzip_disabled net/http.TestH12_AutoGzip_Disabled
 export function test_h12_auto_gzip_disabled(mutable t: &testing::T) {
     H12Compare { opts: [function(mutable tr: &Transport) {
         tr.disable_compression = true
@@ -798,7 +767,6 @@ export function test_h12_auto_gzip_disabled(mutable t: &testing::T) {
     } }.run(t)
 }
 
-//x:linkname test304_responses net/http.Test304Responses
 // test304_responses verifies that 304s don't declare that they're
 // chunking in their response headers and aren't allowed to produce
 // output.
@@ -806,7 +774,6 @@ export function test304_responses(t: &testing::T) {
     run(t, test304_responses_inner)
 }
 
-//x:linkname test304_responses_inner net/http.test304Responses
 function test304_responses_inner(mutable t: &testing::T, mode: TestMode) {
     let mutable cst = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
         w.write_header(STATUS_NOT_MODIFIED)
@@ -823,8 +790,8 @@ function test304_responses_inner(mutable t: &testing::T, mode: TestMode) {
     if res.transfer_encoding.length() > 0 {
         t.errorf("expected no TransferEncoding; got %v", res.transfer_encoding)
     }
-    let mutable body: [byte] = nil
-    (body, err) = io::read_all(res.body)
+    let (body, _re_2_1) = io::read_all(res.body)
+    err = _re_2_1
     if err != nil {
         t.error(err)
     }
@@ -833,7 +800,6 @@ function test304_responses_inner(mutable t: &testing::T, mode: TestMode) {
     }
 }
 
-//x:linkname test_h12_server_empty_content_length net/http.TestH12_ServerEmptyContentLength
 export function test_h12_server_empty_content_length(t: &testing::T) {
     H12Compare { handler: function(w: ResponseWriter, r: &Request) {
         w.header()["Content-Type"] = [""]
@@ -841,28 +807,24 @@ export function test_h12_server_empty_content_length(t: &testing::T) {
     } }.run(t)
 }
 
-//x:linkname test_h12_request_content_length_known_non_zero net/http.TestH12_RequestContentLength_Known_NonZero
 export function test_h12_request_content_length_known_non_zero(t: &testing::T) {
     h12request_content_length(t, function() -> io::Reader {
         return strings::new_reader("FOUR")
     }, 4)
 }
 
-//x:linkname test_h12_request_content_length_known_zero net/http.TestH12_RequestContentLength_Known_Zero
 export function test_h12_request_content_length_known_zero(t: &testing::T) {
     h12request_content_length(t, function() -> io::Reader {
         return nil
     }, 0)
 }
 
-//x:linkname test_h12_request_content_length_unknown net/http.TestH12_RequestContentLength_Unknown
 export function test_h12_request_content_length_unknown(t: &testing::T) {
     h12request_content_length(t, function() -> io::Reader {
-        return Anon_clientserver_test_0 { reader: strings::new_reader("Stuff") }
+        return Anon_clientserver_test_3 { reader: strings::new_reader("Stuff") }
     }, -1)
 }
 
-//x:linkname h12request_content_length net/http.h12requestContentLength
 function h12request_content_length(mutable t: &testing::T, bodyfn: () -> io::Reader, want_len: int64) {
     H12Compare { handler: function(w: ResponseWriter, r: &Request) {
         w.header().set("Got-Length", fmt::sprint(r.content_length))
@@ -880,14 +842,12 @@ function h12request_content_length(mutable t: &testing::T, bodyfn: () -> io::Rea
     } }.run(t)
 }
 
-//x:linkname test_cancel_request_mid_body net/http.TestCancelRequestMidBody
 // Tests that closing the Request.Cancel channel also while still
 // reading the response body. Issue 13159.
 export function test_cancel_request_mid_body(t: &testing::T) {
     run(t, test_cancel_request_mid_body_inner, http3_skipped_mode)
 }
 
-//x:linkname test_cancel_request_mid_body_inner net/http.testCancelRequestMidBody
 function test_cancel_request_mid_body_inner(mutable t: &testing::T, mode: TestMode) {
     let unblock = Channel<boolean>::new()
     let did_flush = Channel<boolean>::new(1)
@@ -909,15 +869,15 @@ function test_cancel_request_mid_body_inner(mutable t: &testing::T, mode: TestMo
     defer res.body.close()
     did_flush.receive()
     let mutable first_read = ([byte])::with_length(10)
-    let mutable n: integer = 0
-    (n, err) = res.body.read(first_read)
+    let (n, _re_4_1) = res.body.read(first_read)
+    err = _re_4_1
     if err != nil {
         t.fatal(err)
     }
     first_read = first_read[..<n]
     cancel.close()
-    let mutable rest: [byte] = nil
-    (rest, err) = io::read_all(res.body)
+    let (rest, _re_5_1) = io::read_all(res.body)
+    err = _re_5_1
     let all = (first_read as string) + (rest as string)
     if all != "Hello" {
         t.errorf("Read %q (%q + %q); want Hello", all, first_read, rest)
@@ -927,13 +887,11 @@ function test_cancel_request_mid_body_inner(mutable t: &testing::T, mode: TestMo
     }
 }
 
-//x:linkname test_trailers_client_to_server net/http.TestTrailersClientToServer
 // Tests that clients can send trailers to a server and that the server can read them.
 export function test_trailers_client_to_server(t: &testing::T) {
     run(t, test_trailers_client_to_server_inner)
 }
 
-//x:linkname test_trailers_client_to_server_inner net/http.testTrailersClientToServer
 function test_trailers_client_to_server_inner(mutable t: &testing::T, mode: TestMode) {
     let mutable cst = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
         let (slurp, err) = io::read_all(r.body)
@@ -970,7 +928,6 @@ function test_trailers_client_to_server_inner(mutable t: &testing::T, mode: Test
     }
 }
 
-//x:linkname test_trailers_server_to_client net/http.TestTrailersServerToClient
 // Tests that servers send trailers to a client and that the client can read them.
 export function test_trailers_server_to_client(t: &testing::T) {
     run(t, function(t: &testing::T, mode: TestMode) {
@@ -978,14 +935,12 @@ export function test_trailers_server_to_client(t: &testing::T) {
     }, http3_skipped_mode)
 }
 
-//x:linkname test_trailers_server_to_client_flush net/http.TestTrailersServerToClientFlush
 export function test_trailers_server_to_client_flush(t: &testing::T) {
     run(t, function(t: &testing::T, mode: TestMode) {
         test_trailers_server_to_client_inner(t, mode, true)
     })
 }
 
-//x:linkname test_trailers_server_to_client_inner net/http.testTrailersServerToClient
 function test_trailers_server_to_client_inner(mutable t: &testing::T, mode: TestMode, flush: boolean) {
     const BODY = "Some body"
     let mutable cst = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
@@ -1003,7 +958,7 @@ function test_trailers_server_to_client_inner(mutable t: &testing::T, mode: Test
     if err != nil {
         t.fatal(err)
     }
-    let mutable want_header = { "Content-Type": ["text/plain; charset=utf-8"] }
+    let mutable want_header: Header = { "Content-Type": ["text/plain; charset=utf-8"] }
     let mutable want_len = -1
     if mode == HTTP2_MODE and not flush {
         want_len = BODY.length()
@@ -1018,7 +973,7 @@ function test_trailers_server_to_client_inner(mutable t: &testing::T, mode: Test
     }
     {
         let got = res.trailer
-        let want = { "Server-Trailer-A": nil, "Server-Trailer-B": nil, "Server-Trailer-C": nil }
+        let want: Header = { "Server-Trailer-A": nil, "Server-Trailer-B": nil, "Server-Trailer-C": nil }
         if not reflect::deep_equal(got, want) {
             t.errorf("Trailer before body read = %v; want %v", got, want)
         }
@@ -1031,20 +986,18 @@ function test_trailers_server_to_client_inner(mutable t: &testing::T, mode: Test
     }
     {
         let got = res.trailer
-        let want = { "Server-Trailer-A": ["valuea"], "Server-Trailer-B": nil, "Server-Trailer-C": ["valuec"] }
+        let want: Header = { "Server-Trailer-A": ["valuea"], "Server-Trailer-B": nil, "Server-Trailer-C": ["valuec"] }
         if not reflect::deep_equal(got, want) {
             t.errorf("Trailer after body read = %v; want %v", got, want)
         }
     }
 }
 
-//x:linkname test_response_body_read_after_close net/http.TestResponseBodyReadAfterClose
 // Don't allow a Body.Read after Body.Close. Issue 13648.
 export function test_response_body_read_after_close(t: &testing::T) {
     run(t, test_response_body_read_after_close_inner)
 }
 
-//x:linkname test_response_body_read_after_close_inner net/http.testResponseBodyReadAfterClose
 function test_response_body_read_after_close_inner(mutable t: &testing::T, mode: TestMode) {
     const BODY = "Some body"
     let mutable cst = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
@@ -1055,19 +1008,17 @@ function test_response_body_read_after_close_inner(mutable t: &testing::T, mode:
         t.fatal(err)
     }
     res.body.close()
-    let mutable data: [byte] = nil
-    (data, err) = io::read_all(res.body)
+    let (data, _re_6_1) = io::read_all(res.body)
+    err = _re_6_1
     if data.length() != 0 or err == nil {
         t.fatalf("ReadAll returned %q, %v; want error", data, err)
     }
 }
 
-//x:linkname test_concurrent_read_write_req_body net/http.TestConcurrentReadWriteReqBody
 export function test_concurrent_read_write_req_body(t: &testing::T) {
     run(t, test_concurrent_read_write_req_body_inner)
 }
 
-//x:linkname test_concurrent_read_write_req_body_inner net/http.testConcurrentReadWriteReqBody
 function test_concurrent_read_write_req_body_inner(mutable t: &testing::T, mode: TestMode) {
     const REQ_BODY = "some request body"
     const RES_BODY = "some response body"
@@ -1101,8 +1052,8 @@ function test_concurrent_read_write_req_body_inner(mutable t: &testing::T, mode:
     if err != nil {
         t.fatal(err)
     }
-    let mutable data: [byte] = nil
-    (data, err) = io::read_all(res.body)
+    let (data, _re_7_1) = io::read_all(res.body)
+    err = _re_7_1
     defer res.body.close()
     if err != nil {
         t.fatal(err)
@@ -1112,12 +1063,10 @@ function test_concurrent_read_write_req_body_inner(mutable t: &testing::T, mode:
     }
 }
 
-//x:linkname test_connect_request net/http.TestConnectRequest
 export function test_connect_request(t: &testing::T) {
     run(t, test_connect_request_inner)
 }
 
-//x:linkname test_connect_request_inner net/http.testConnectRequest
 function test_connect_request_inner(mutable t: &testing::T, mode: TestMode) {
     let gotc = Channel<&Request>::new(1)
     let mutable cst = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
@@ -1148,12 +1097,10 @@ function test_connect_request_inner(mutable t: &testing::T, mode: TestMode) {
     }
 }
 
-//x:linkname test_transport_user_agent net/http.TestTransportUserAgent
 export function test_transport_user_agent(t: &testing::T) {
     run(t, test_transport_user_agent_inner, http3_skipped_mode)
 }
 
-//x:linkname test_transport_user_agent_inner net/http.testTransportUserAgent
 function test_transport_user_agent_inner(mutable t: &testing::T, mode: TestMode) {
     let mutable cst = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
         fmt::fprintf(w, "%q", r.header["User-Agent"])
@@ -1182,8 +1129,8 @@ function test_transport_user_agent_inner(mutable t: &testing::T, mode: TestMode)
             t.errorf("%d. RoundTrip = %v", i, err)
             continue
         }
-        let mutable slurp: [byte] = nil
-        (slurp, err) = io::read_all(res.body)
+        let (slurp, _re_8_1) = io::read_all(res.body)
+        err = _re_8_1
         res.body.close()
         if err != nil {
             t.errorf("%d. read body = %v", i, err)
@@ -1195,9 +1142,8 @@ function test_transport_user_agent_inner(mutable t: &testing::T, mode: TestMode)
     }
 }
 
-//x:linkname test_star_request_method net/http.TestStarRequestMethod
 export function test_star_request_method(mutable t: &testing::T) {
-    for method in ["FOO", "OPTIONS"] {
+    for method in (([string]) { "FOO", "OPTIONS" }) {
         t.run(method, function(t: &testing::T) {
             run(t, function(t: &testing::T, mode: TestMode) {
                 test_star_request_inner(t, method, mode)
@@ -1206,7 +1152,6 @@ export function test_star_request_method(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_star_request_inner net/http.testStarRequest
 function test_star_request_inner(mutable t: &testing::T, method: string, mode: TestMode) {
     let gotc = Channel<&Request>::new(1)
     let mutable cst = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
@@ -1220,8 +1165,8 @@ function test_star_request_inner(mutable t: &testing::T, method: string, mode: T
     }
     u.path = "*"
     let mutable req = &Request { method: method, header: Header::new(), url: u }
-    let mutable res: &http::Response = nil
-    (res, err) = cst.c.do(req)
+    let (res, _re_9_1) = cst.c.do(req)
+    err = _re_9_1
     if err != nil {
         t.fatalf("RoundTrip = %v", err)
     }
@@ -1268,13 +1213,11 @@ function test_star_request_inner(mutable t: &testing::T, method: string, mode: T
     }
 }
 
-//x:linkname test_transport_discards_unneeded_conns net/http.TestTransportDiscardsUnneededConns
 // Issue 13957
 export function test_transport_discards_unneeded_conns(t: &testing::T) {
     run(t, test_transport_discards_unneeded_conns_inner, ([TestMode]) { HTTP2_MODE })
 }
 
-//x:linkname test_transport_discards_unneeded_conns_inner net/http.testTransportDiscardsUnneededConns
 function test_transport_discards_unneeded_conns_inner(mutable t: &testing::T, mode: TestMode) {
     let mutable cst = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
         fmt::fprintf(w, "Hello, %v", r.remote_addr)
@@ -1317,8 +1260,8 @@ function test_transport_discards_unneeded_conns_inner(mutable t: &testing::T, mo
                     }
                 }
                 defer resp.body.close()
-                let mutable slurp: [byte] = nil
-                (slurp, err) = io::read_all(resp.body)
+                let (slurp, _re_10_1) = io::read_all(resp.body)
+                err = _re_10_1
                 if err != nil {
                     t.error(err)
                 }
@@ -1358,7 +1301,6 @@ function test_transport_discards_unneeded_conns_inner(mutable t: &testing::T, mo
     t.errorf("%d connections opened, %d closed; want %d to close", open, close, open - 1)
 }
 
-//x:linkname test_transport_gc_request net/http.TestTransportGCRequest
 // tests that Transport doesn't retain a pointer to the provided request.
 export function test_transport_gc_request(t: &testing::T) {
     run(t, function(mutable t: &testing::T, mode: TestMode) {
@@ -1371,7 +1313,6 @@ export function test_transport_gc_request(t: &testing::T) {
     })
 }
 
-//x:linkname test_transport_gc_request_inner net/http.testTransportGCRequest
 function test_transport_gc_request_inner(mutable t: &testing::T, mode: TestMode, body: boolean) {
     let mutable cst = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
         io::read_all(r.body)
@@ -1415,12 +1356,10 @@ function test_transport_gc_request_inner(mutable t: &testing::T, mode: TestMode,
     }
 }
 
-//x:linkname test_transport_rejects_invalid_headers net/http.TestTransportRejectsInvalidHeaders
 export function test_transport_rejects_invalid_headers(t: &testing::T) {
     run(t, test_transport_rejects_invalid_headers_inner, http3_skipped_mode)
 }
 
-//x:linkname test_transport_rejects_invalid_headers_inner net/http.testTransportRejectsInvalidHeaders
 function test_transport_rejects_invalid_headers_inner(mutable t: &testing::T, mode: TestMode) {
     let mutable cst = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
         fmt::fprintf(w, "Handler saw headers: %q", r.header)
@@ -1467,7 +1406,6 @@ function test_transport_rejects_invalid_headers_inner(mutable t: &testing::T, mo
     }
 }
 
-//x:linkname test_interrupt_with_panic net/http.TestInterruptWithPanic
 export function test_interrupt_with_panic(t: &testing::T) {
     run(t, function(mutable t: &testing::T, mode: TestMode) {
         t.run("boom", function(t: &testing::T) {
@@ -1483,7 +1421,6 @@ export function test_interrupt_with_panic(t: &testing::T) {
     }, test_not_parallel, http3_skipped_mode)
 }
 
-//x:linkname test_interrupt_with_panic_inner net/http.testInterruptWithPanic
 function test_interrupt_with_panic_inner(mutable t: &testing::T, mode: TestMode, panic_value: any) {
     const MSG = "hello"
     let test_done = Channel<struct {}>::new()
@@ -1509,8 +1446,8 @@ function test_interrupt_with_panic_inner(mutable t: &testing::T, mode: TestMode,
     }
     got_headers.send(true)
     defer res.body.close()
-    let mutable slurp: [byte] = nil
-    (slurp, err) = io::read_all(res.body)
+    let (slurp, _re_11_1) = io::read_all(res.body)
+    err = _re_11_1
     if slurp as string != MSG {
         t.errorf("client read %q; want %q", slurp, MSG)
     }
@@ -1662,7 +1599,6 @@ export function (mutable b: &LockedBytesBuffer).write(p: [byte]) -> (integer, Er
     return b.buffer.write(p)
 }
 
-//x:linkname test_h12_auto_gzip_with_dump_response net/http.TestH12_AutoGzipWithDumpResponse
 // Issue 15366
 export function test_h12_auto_gzip_with_dump_response(mutable t: &testing::T) {
     H12Compare { handler: function(w: ResponseWriter, r: &Request) {
@@ -1688,13 +1624,11 @@ export function test_h12_auto_gzip_with_dump_response(mutable t: &testing::T) {
     } }.run(t)
 }
 
-//x:linkname test_close_idle_connections net/http.TestCloseIdleConnections
 // Issue 14607
 export function test_close_idle_connections(t: &testing::T) {
     run(t, test_close_idle_connections_inner)
 }
 
-//x:linkname test_close_idle_connections_inner net/http.testCloseIdleConnections
 function test_close_idle_connections_inner(mutable t: &testing::T, mode: TestMode) {
     let mutable cst = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
         w.header().set("X-Addr", r.remote_addr)
@@ -1766,12 +1700,10 @@ export function (mutable r: TestErrorReader).read(p: [byte]) -> (integer, Error)
     return (0, io::eof)
 }
 
-//x:linkname test_no_sniff_expect_request_body net/http.TestNoSniffExpectRequestBody
 export function test_no_sniff_expect_request_body(t: &testing::T) {
     run(t, test_no_sniff_expect_request_body_inner)
 }
 
-//x:linkname test_no_sniff_expect_request_body_inner net/http.testNoSniffExpectRequestBody
 function test_no_sniff_expect_request_body_inner(mutable t: &testing::T, mode: TestMode) {
     let mutable cst = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
         w.write_header(STATUS_UNAUTHORIZED)
@@ -1783,8 +1715,8 @@ function test_no_sniff_expect_request_body_inner(mutable t: &testing::T, mode: T
     }
     req.content_length = 0
     req.header.set("Expect", "100-continue")
-    let mutable res: &http::Response = nil
-    (res, err) = cst.tr.round_trip(req)
+    let (res, _re_12_1) = cst.tr.round_trip(req)
+    err = _re_12_1
     if err != nil {
         t.fatal(err)
     }
@@ -1794,12 +1726,10 @@ function test_no_sniff_expect_request_body_inner(mutable t: &testing::T, mode: T
     }
 }
 
-//x:linkname test_server_undeclared_trailers net/http.TestServerUndeclaredTrailers
 export function test_server_undeclared_trailers(t: &testing::T) {
     run(t, test_server_undeclared_trailers_inner, http3_skipped_mode)
 }
 
-//x:linkname test_server_undeclared_trailers_inner net/http.testServerUndeclaredTrailers
 function test_server_undeclared_trailers_inner(mutable t: &testing::T, mode: TestMode) {
     let mutable cst = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
         w.header().set("Foo", "Bar")
@@ -1822,33 +1752,31 @@ function test_server_undeclared_trailers_inner(mutable t: &testing::T, mode: Tes
     res.header.remove("Date")
     res.header.remove("Content-Type")
     {
-        let want = { "Foo": ["Bar"] }
+        let want: Header = { "Foo": ["Bar"] }
         if not reflect::deep_equal(res.header, want) {
             t.errorf("Header = %#v; want %#v", res.header, want)
         }
     }
     {
-        let want = { "Foo": ["Baz", "Baz2"], "Bar": ["Quux"] }
+        let want: Header = { "Foo": ["Baz", "Baz2"], "Bar": ["Quux"] }
         if not reflect::deep_equal(res.trailer, want) {
             t.errorf("Trailer = %#v; want %#v", res.trailer, want)
         }
     }
 }
 
-//x:linkname test_bad_response_after_reading_body net/http.TestBadResponseAfterReadingBody
 export function test_bad_response_after_reading_body(t: &testing::T) {
     run(t, test_bad_response_after_reading_body_inner, ([TestMode]) { HTTP1_MODE })
 }
 
-//x:linkname test_bad_response_after_reading_body_inner net/http.testBadResponseAfterReadingBody
 function test_bad_response_after_reading_body_inner(mutable t: &testing::T, mode: TestMode) {
     let mutable cst = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
         let (_, mutable err) = io::copy(io::discard, r.body)
         if err != nil {
             t.fatal(err)
         }
-        let mutable c: net::Conn = nil
-        (c, _, err) = (assert_as<Hijacker>(w)).hijack()
+        let (c, _, _re_13_2) = (assert_as<Hijacker>(w)).hijack()
+        err = _re_13_2
         if err != nil {
             t.fatal(err)
         }
@@ -1866,12 +1794,10 @@ function test_bad_response_after_reading_body_inner(mutable t: &testing::T, mode
     }
 }
 
-//x:linkname test_write_header0 net/http.TestWriteHeader0
 export function test_write_header0(t: &testing::T) {
     run(t, test_write_header0_inner)
 }
 
-//x:linkname test_write_header0_inner net/http.testWriteHeader0
 function test_write_header0_inner(mutable t: &testing::T, mode: TestMode) {
     let gotpanic = Channel<boolean>::new(1)
     let mutable cst = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
@@ -1904,7 +1830,6 @@ function test_write_header0_inner(mutable t: &testing::T, mode: TestMode) {
     }
 }
 
-//x:linkname test_write_header_no_code_check net/http.TestWriteHeaderNoCodeCheck
 // Issue 23010: don't be super strict checking WriteHeader's code if
 // it's not even valid to call WriteHeader then anyway.
 export function test_write_header_no_code_check(t: &testing::T) {
@@ -1913,12 +1838,10 @@ export function test_write_header_no_code_check(t: &testing::T) {
     }, http3_skipped_mode)
 }
 
-//x:linkname test_write_header_no_code_check_h1hijack net/http.TestWriteHeaderNoCodeCheck_h1hijack
 export function test_write_header_no_code_check_h1hijack(t: &testing::T) {
     test_write_header_after_write(t, HTTP1_MODE, true)
 }
 
-//x:linkname test_write_header_after_write net/http.testWriteHeaderAfterWrite
 function test_write_header_after_write(mutable t: &testing::T, mode: TestMode, hijack: boolean) {
     let mutable error_log = LockedBytesBuffer {}
     let mutable cst = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
@@ -1942,8 +1865,8 @@ function test_write_header_after_write(mutable t: &testing::T, mode: TestMode, h
         t.fatal(err)
     }
     defer res.body.close()
-    let mutable body: [byte] = nil
-    (body, err) = io::read_all(res.body)
+    let (body, _re_14_1) = io::read_all(res.body)
+    err = _re_14_1
     if err != nil {
         t.fatal(err)
     }
@@ -1967,12 +1890,10 @@ function test_write_header_after_write(mutable t: &testing::T, mode: TestMode, h
     }
 }
 
-//x:linkname test_bidi_stream_reverse_proxy net/http.TestBidiStreamReverseProxy
 export function test_bidi_stream_reverse_proxy(t: &testing::T) {
     run(t, test_bidi_stream_reverse_proxy_inner, ([TestMode]) { HTTP2_MODE })
 }
 
-//x:linkname test_bidi_stream_reverse_proxy_inner net/http.testBidiStreamReverseProxy
 function test_bidi_stream_reverse_proxy_inner(mutable t: &testing::T, mode: TestMode) {
     let mutable backend = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
         {
@@ -2006,15 +1927,15 @@ function test_bidi_stream_reverse_proxy_inner(mutable t: &testing::T, mode: Test
             body_res.send(h)
         }
     }() }
-    let mutable res: &http::Response = nil
-    (res, err) = backend.c.do(req)
+    let (res, _re_15_1) = backend.c.do(req)
+    err = _re_15_1
     if err != nil {
         t.fatal(err)
     }
     defer res.body.close()
     let hgot = sha1::new()
-    let mutable n: int64 = 0
-    (n, err) = io::copy(hgot, res.body)
+    let (n, _re_16_1) = io::copy(hgot, res.body)
+    err = _re_16_1
     if err != nil {
         t.fatal(err)
     }
@@ -2040,7 +1961,6 @@ function test_bidi_stream_reverse_proxy_inner(mutable t: &testing::T, mode: Test
     }
 }
 
-//x:linkname test_h12_web_socket_upgrade net/http.TestH12_WebSocketUpgrade
 // Always use HTTP/1.1 for WebSocket upgrades.
 export function test_h12_web_socket_upgrade(mutable t: &testing::T) {
     H12Compare {
@@ -2068,12 +1988,10 @@ export function test_h12_web_socket_upgrade(mutable t: &testing::T) {
     }.run(t)
 }
 
-//x:linkname test_identity_transfer_encoding net/http.TestIdentityTransferEncoding
 export function test_identity_transfer_encoding(t: &testing::T) {
     run(t, test_identity_transfer_encoding_inner)
 }
 
-//x:linkname test_identity_transfer_encoding_inner net/http.testIdentityTransferEncoding
 function test_identity_transfer_encoding_inner(mutable t: &testing::T, mode: TestMode) {
     const BODY = "body"
     let mutable cst = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
@@ -2096,8 +2014,8 @@ function test_identity_transfer_encoding_inner(mutable t: &testing::T, mode: Tes
         t.fatal(err)
     }
     defer res.body.close()
-    let mutable got_body: [byte] = nil
-    (got_body, err) = io::read_all(res.body)
+    let (got_body, _re_17_1) = io::read_all(res.body)
+    err = _re_17_1
     if err != nil {
         t.fatal(err)
     }
@@ -2110,12 +2028,10 @@ function test_identity_transfer_encoding_inner(mutable t: &testing::T, mode: Tes
     }
 }
 
-//x:linkname test_early_hints_request net/http.TestEarlyHintsRequest
 export function test_early_hints_request(t: &testing::T) {
     run(t, test_early_hints_request_inner)
 }
 
-//x:linkname test_early_hints_request_inner net/http.testEarlyHintsRequest
 function test_early_hints_request_inner(mutable t: &testing::T, mode: TestMode) {
     let mutable wg = sync::WaitGroup {}
     wg.add(1)
@@ -2143,7 +2059,7 @@ function test_early_hints_request_inner(mutable t: &testing::T, mode: TestMode) 
     }
     let check_excluded_headers = function(mutable t: &testing::T, header: textproto::MIMEHeader) {
         t.helper()
-        for h in ["Content-Length", "Transfer-Encoding"] {
+        for h in (([string]) { "Content-Length", "Transfer-Encoding" }) {
             {
                 let (v, ok) = header[h]
                 if ok {
@@ -2190,7 +2106,6 @@ function test_early_hints_request_inner(mutable t: &testing::T, mode: TestMode) 
     }
 }
 
-//x:linkname test_client_server_tls_conn_wrapper net/http.TestClientServerTLSConnWrapper
 // test_client_server_tls_conn_wrapper verifies that the Transport and Server can
 // negotiate an HTTP/2 connection using a net.Conn that has a
 // "ConnectionState() tls.ConnectionState" method but is not a *tls.Conn.
@@ -2294,10 +2209,10 @@ export function (c: &TestTLSConn).connection_state() -> tls::ConnectionState {
     return c.state
 }
 
-struct Anon_clientserver_test_0 {
+struct Anon_clientserver_test_3 {
     export reader: io::Reader,
 }
 
-export function (self_recv: Anon_clientserver_test_0).read(p: [byte]) -> (integer, Error) {
+export function (self_recv: Anon_clientserver_test_3).read(p: [byte]) -> (integer, Error) {
     return self_recv.reader.read(p)
 }

@@ -270,8 +270,8 @@ function (mutable f: &File_inner).rotate1() -> time::Time {
         }
     }
     let name = filepath::join(dir, base_name)
-    let mutable m: &MappedFile = nil
-    (m, err) = open_mapped(name, meta)
+    let (mutable m, _re_0_1) = open_mapped(name, meta)
+    err = _re_0_1
     if err != nil {
         fail(fmt::errorf("openMapped: %v", err))
         return time::Time {}
@@ -303,9 +303,8 @@ function (mutable f: &File_inner).new_counter1(name: string) -> (&atomic::Uint64
             return (v, nop)
         }
     }
-    let mutable new_m: &MappedFile = nil
-    let mutable err: Error = nil
-    (v, new_m, err) = current.new_counter(name)
+    let (_re_1_0, new_m, err) = current.new_counter(name)
+    v = _re_1_0
     if err != nil {
         debug_printf("newCounter %s: %v\n", name, err)
         return (nil, nop)
@@ -422,15 +421,14 @@ struct MappedFile {
 // exactly.
 // existing should be nil the first time this is called for a file,
 // and when remapping, should be the previous mappedFile.
-function open_mapped(name: string, meta: string) -> (&MappedFile, Error) {
-    let mutable err: Error = nil
-    let mutable hdr: [byte] = nil
-    (hdr, err) = mapped_header(meta)
+function open_mapped(name: string, meta: string) -> (_: &MappedFile, mutable err: Error) {
+    let (hdr, _re_2_1) = mapped_header(meta)
+    err = _re_2_1
     if err != nil {
         return (nil, err)
     }
-    let mutable f: &os::File = nil
-    (f, err) = os::open_file(name, os::O_RDWR | os::O_CREATE, 0o666)
+    let (mutable f, _re_3_1) = os::open_file(name, os::O_RDWR | os::O_CREATE, 0o666)
+    err = _re_3_1
     if err != nil {
         return (nil, err)
     }
@@ -440,8 +438,8 @@ function open_mapped(name: string, meta: string) -> (&MappedFile, Error) {
             m.close()
         }
     }()
-    let mutable info: os::FileInfo = nil
-    (info, err) = f.stat()
+    let (mutable info, _re_4_1) = f.stat()
+    err = _re_4_1
     if err != nil {
         return (nil, err)
     }
@@ -466,8 +464,8 @@ function open_mapped(name: string, meta: string) -> (&MappedFile, Error) {
             return (nil, fmt::errorf("counter: writing file did not extend it"))
         }
     }
-    let mutable mapping: &mmap::Data = nil
-    (mapping, err) = memmap(f)
+    let (mapping, _re_5_1) = memmap(f)
+    err = _re_5_1
     if err != nil {
         return (nil, err)
     }
@@ -618,11 +616,7 @@ function (mutable m: &MappedFile).lookup(name: string) -> (&atomic::Uint64, uint
 
 // MappedFile.new_counter allocates and writes a new counter record with the given name.
 // If name is already recorded in the file, newCounter returns the existing counter.
-function (mutable m: &MappedFile).new_counter(name: string) -> (&atomic::Uint64, &MappedFile, Error) {
-    let mutable v: &atomic::Uint64 = nil
-    let mutable m1: &MappedFile = nil
-    _ = m1
-    let err: Error = nil
+function (mutable m: &MappedFile).new_counter(name: string) -> (mutable v: &atomic::Uint64, mutable m1: &MappedFile, mutable err: Error) {
     if name.length() > MAX_NAME_LEN {
         return (nil, nil, fmt::errorf("counter name too long"))
     }
@@ -636,10 +630,8 @@ function (mutable m: &MappedFile).new_counter(name: string) -> (&atomic::Uint64,
             }
         }
     }()
-    let mutable head_off: uint32 = 0
-    let mutable head: uint32 = 0
-    let mutable ok: boolean = false
-    (v, head_off, head, ok) = m.lookup(name)
+    let (_re_6_0, mutable head_off, mutable head, mutable ok) = m.lookup(name)
+    v = _re_6_0
     {
         let mutable tries = 0
         while not ok {
@@ -700,8 +692,9 @@ function (mutable m: &MappedFile).new_counter(name: string) -> (&atomic::Uint64,
             break
         }
     }
-    let mutable next: &atomic::Uint32 = nil
-    (next, v, ok) = m.write_entry_at(start, name)
+    let (mutable next, _re_7_1, _re_8_2) = m.write_entry_at(start, name)
+    v = _re_7_1
+    ok = _re_8_2
     if not ok {
         debug_fatalf("corrupt: failed to write entry: %#x+%d vs %#x\n", start, name.length(), m.mapping.data.length())
         return (nil, nil, err_corrupt)
@@ -744,8 +737,8 @@ function (mutable m: &MappedFile).extend(mutable end: uint32) -> (&MappedFile, E
             }
         }
     }
-    let mutable new_m: &MappedFile = nil
-    (new_m, err) = open_mapped(m.f.name(), m.meta)
+    let (mutable new_m, _re_9_1) = open_mapped(m.f.name(), m.meta)
+    err = _re_9_1
     if err != nil {
         return (nil, err)
     }

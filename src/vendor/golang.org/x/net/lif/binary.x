@@ -8,10 +8,10 @@ module lif
 
 import unsafe as _
 
-//x:linkname little_endian golang.org/x/net/lif.littleEndian
+//x:linkname little_endian vendor/golang.org/x/net/lif.littleEndian
 let mutable little_endian: BinaryLittleEndian
 
-//x:linkname big_endian golang.org/x/net/lif.bigEndian
+//x:linkname big_endian vendor/golang.org/x/net/lif.bigEndian
 let mutable big_endian: BinaryBigEndian
 
 interface BinaryByteOrder {

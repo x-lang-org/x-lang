@@ -25,9 +25,9 @@ function roundupsize(size: uintptr, noscan: boolean) -> uintptr {
         }
         return (gc_pkg::size_class_to_size[gc_pkg::size_to_size_class128[div_round_up(req_size - gc_pkg::SMALL_SIZE_MAX, gc_pkg::LARGE_SIZE_DIV)]] as uintptr) - (req_size - size)
     }
-    req_size += PAGE_SIZE_inner - 1
+    req_size += PAGE_SIZE_inner_2 - 1
     if req_size < size {
         return size
     }
-    return req_size & ~((PAGE_SIZE_inner - 1) as uintptr)
+    return req_size & ~((PAGE_SIZE_inner_2 - 1) as uintptr)
 }

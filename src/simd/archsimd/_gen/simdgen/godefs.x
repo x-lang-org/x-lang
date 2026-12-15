@@ -184,7 +184,7 @@ export function (o: &Operation).vector_width() -> integer {
 // are both VPMOVWB128.
 // To make them distinguishable we need to append the input size to them as well.
 // TODO: document them well in the generated code.
-let demoting_convert_ops = {
+let demoting_convert_ops: {string: boolean} = {
     "VPMOVQD128": true,
     "VPMOVSQD128": true,
     "VPMOVUSQD128": true,

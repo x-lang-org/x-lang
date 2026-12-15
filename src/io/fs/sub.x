@@ -89,8 +89,8 @@ export function (mutable f: &SubFS_inner).open(name: string) -> (File, Error) {
     if err != nil {
         return (nil, err)
     }
-    let mutable file: File = nil
-    (file, err) = f.fsys.open(full)
+    let (file, _re_0_1) = f.fsys.open(full)
+    err = _re_0_1
     return (file, f.fix_err(err))
 }
 
@@ -99,8 +99,8 @@ export function (mutable f: &SubFS_inner).read_dir(name: string) -> ([DirEntry],
     if err != nil {
         return (nil, err)
     }
-    let mutable dir: [DirEntry] = nil
-    (dir, err) = read_dir(f.fsys, full)
+    let (dir, _re_1_1) = read_dir(f.fsys, full)
+    err = _re_1_1
     return (dir, f.fix_err(err))
 }
 
@@ -109,8 +109,8 @@ export function (mutable f: &SubFS_inner).read_file(name: string) -> ([byte], Er
     if err != nil {
         return (nil, err)
     }
-    let mutable data: [byte] = nil
-    (data, err) = read_file(f.fsys, full)
+    let (data, _re_2_1) = read_file(f.fsys, full)
+    err = _re_2_1
     return (data, f.fix_err(err))
 }
 
@@ -119,8 +119,8 @@ export function (mutable f: &SubFS_inner).read_link(name: string) -> (string, Er
     if err != nil {
         return ("", err)
     }
-    let mutable target: string = ""
-    (target, err) = read_link(f.fsys, full)
+    let (target, _re_3_1) = read_link(f.fsys, full)
+    err = _re_3_1
     if err != nil {
         return ("", f.fix_err(err))
     }
@@ -132,8 +132,8 @@ export function (mutable f: &SubFS_inner).lstat(name: string) -> (FileInfo, Erro
     if err != nil {
         return (nil, err)
     }
-    let mutable info: FileInfo = nil
-    (info, err) = lstat(f.fsys, full)
+    let (info, _re_4_1) = lstat(f.fsys, full)
+    err = _re_4_1
     if err != nil {
         return (nil, f.fix_err(err))
     }

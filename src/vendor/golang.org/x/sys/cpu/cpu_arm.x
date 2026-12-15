@@ -63,7 +63,7 @@ const HWCAP2_SHA2 = 1 << 3
 
 const HWCAP2_CRC32 = 1 << 4
 
-//x:linkname init_options golang.org/x/sys/cpu.initOptions
+//x:linkname init_options vendor/golang.org/x/sys/cpu.initOptions
 function init_options() {
     options = [
         Option { name: "pmull", feature: &arm.has_pmull },

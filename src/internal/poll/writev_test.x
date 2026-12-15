@@ -8,9 +8,7 @@ module poll_test
 import internal.poll
 import reflect
 import testing
-import unsafe as _
 
-//x:linkname test_consume internal/poll.TestConsume
 export function test_consume(mutable t: &testing::T) {
     let tests: [struct { in: [[byte]], consume: int64, want: [[byte]] }] = [
         struct { in: [[byte]], consume: int64, want: [[byte]] } { in: ["foo" as [byte], "bar" as [byte]], consume: 0, want: ["foo" as [byte], "bar" as [byte]] },
@@ -19,7 +17,7 @@ export function test_consume(mutable t: &testing::T) {
         struct { in: [[byte]], consume: int64, want: [[byte]] } { in: ["foo" as [byte], "bar" as [byte]], consume: 4, want: ["ar" as [byte]] },
         struct { in: [[byte]], consume: int64, want: [[byte]] } { in: [nil, nil, nil, "bar" as [byte]], consume: 1, want: ["ar" as [byte]] },
         struct { in: [[byte]], consume: int64, want: [[byte]] } { in: [nil, nil, nil, "foo" as [byte]], consume: 0, want: ["foo" as [byte]] },
-        struct { in: [[byte]], consume: int64, want: [[byte]] } { in: [nil, nil, nil], consume: 0, want: [] }
+        struct { in: [[byte]], consume: int64, want: [[byte]] } { in: [nil, nil, nil], consume: 0, want: ([[byte]])::with_length(0) }
     ]
     for (i, tt) in tests {
         let mutable in = tt.in

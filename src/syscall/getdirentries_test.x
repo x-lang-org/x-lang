@@ -15,16 +15,14 @@ import syscall
 import testing
 import unsafe
 
-//x:linkname test_getdirentries syscall.TestGetdirentries
 export function test_getdirentries(mutable t: &testing::T) {
-    for count in [10, 1000] {
+    for count in (([integer]) { 10, 1000 }) {
         t.run(fmt::sprintf("n=%d", count), function(t: &testing::T) {
             test_getdirentries_inner(t, count)
         })
     }
 }
 
-//x:linkname test_getdirentries_inner syscall.testGetdirentries
 function test_getdirentries_inner(mutable t: &testing::T, count: integer) {
     if count > 100 and testing::short() and testenv::builder() == "" {
         t.skip("skipping in -short mode")

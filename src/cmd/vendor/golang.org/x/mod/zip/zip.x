@@ -379,8 +379,8 @@ export function check_zip(m: module_val::Version, zip_file: string) -> (CheckedF
         return (CheckedFiles {}, err)
     }
     defer f.close()
-    let mutable cf = CheckedFiles {}
-    (_, cf, err) = check_zip_inner(m, f)
+    let (_, cf, _re_0_2) = check_zip_inner(m, f)
+    err = _re_0_2
     return (cf, err)
 }
 
@@ -412,8 +412,8 @@ function check_zip_inner(m: module_val::Version, mutable f: &os::File) -> (&zip:
     let add_error = function(zf: &zip::File, err: Error) {
         cf.invalid = cf.invalid.appending(FileError { path: zf.file_header.name, err: err })
     }
-    let mutable z: &zip::Reader = nil
-    (z, err) = zip::new_reader(f, zip_size)
+    let (z, _re_1_1) = zip::new_reader(f, zip_size)
+    err = _re_1_1
     if err != nil {
         return (nil, CheckedFiles {}, err)
     }
@@ -494,8 +494,7 @@ function check_zip_inner(m: module_val::Version, mutable f: &os::File) -> (&zip:
 // In particular, Create will not include files in modules found in
 // subdirectories, most files in vendor directories, or irregular files (such
 // as symbolic links) in the output archive.
-export function create(w: io::Writer, m: module_val::Version, files: [File]) -> Error {
-    let mutable err: Error = nil
+export function create(w: io::Writer, m: module_val::Version, files: [File]) -> (mutable err: Error) {
     defer function() {
         if err != nil {
             err = &ZipError { verb: "create zip", err: err }
@@ -528,8 +527,8 @@ export function create(w: io::Writer, m: module_val::Version, files: [File]) -> 
             return err
         }
         defer rc.close()
-        let mutable w: io::Writer = nil
-        (w, err) = zw.create(prefix + path)
+        let (w, _re_2_1) = zw.create(prefix + path)
+        err = _re_2_1
         if err != nil {
             return err
         }
@@ -568,8 +567,7 @@ export function create(w: io::Writer, m: module_val::Version, files: [File]) -> 
 // or irregular files (such as symbolic links) in the output archive.
 // Additionally, unlike `create`, CreateFromDir will not include directories
 // named ".bzr", ".git", ".hg", or ".svn".
-export function create_from_dir(w: io::Writer, m: module_val::Version, dir: string) -> Error {
-    let mutable err: Error = nil
+export function create_from_dir(w: io::Writer, m: module_val::Version, dir: string) -> (mutable err: Error) {
     defer function() {
         {
             let (mutable zerr, ok) = try_as<&ZipError>(err)
@@ -580,8 +578,8 @@ export function create_from_dir(w: io::Writer, m: module_val::Version, dir: stri
             }
         }
     }()
-    let mutable files: [File] = nil
-    (files, _, err) = list_files_in_dir(dir)
+    let (files, _, _re_3_2) = list_files_in_dir(dir)
+    err = _re_3_2
     if err != nil {
         return err
     }
@@ -601,8 +599,7 @@ export function create_from_dir(w: io::Writer, m: module_val::Version, dir: stri
 // string.
 // If CreateFromVCS returns `UnrecognizedVCSError`, consider falling back to
 // `create_from_dir`.
-export function create_from_vcs(w: io::Writer, m: module_val::Version, repo_root: string, revision: string, subdir: string) -> Error {
-    let mutable err: Error = nil
+export function create_from_vcs(w: io::Writer, m: module_val::Version, repo_root: string, revision: string, subdir: string) -> (mutable err: Error) {
     defer function() {
         {
             let (mutable zerr, ok) = try_as<&ZipError>(err)
@@ -834,8 +831,7 @@ function is_vendored_package(name: string, vers: string) -> boolean {
 // size does not match its declared size).
 // dir may or may not exist: Unzip will create it and any missing parent
 // directories if it doesn't exist. If dir exists, it must be empty.
-export function unzip(dir: string, m: module_val::Version, zip_file: string) -> Error {
-    let mutable err: Error = nil
+export function unzip(dir: string, m: module_val::Version, zip_file: string) -> (mutable err: Error) {
     defer function() {
         if err != nil {
             err = &ZipError { verb: "unzip", path: zip_file, err: err }
@@ -847,15 +843,14 @@ export function unzip(dir: string, m: module_val::Version, zip_file: string) -> 
             return fmt::errorf("target directory %v exists and is not empty", dir)
         }
     }
-    let mutable f: &os::File = nil
-    (f, err) = os::open(zip_file)
+    let (mutable f, _re_4_1) = os::open(zip_file)
+    err = _re_4_1
     if err != nil {
         return err
     }
     defer f.close()
-    let mutable z: &zip::Reader = nil
-    let mutable cf = CheckedFiles {}
-    (z, cf, err) = check_zip_inner(m, f)
+    let (z, cf, _re_5_2) = check_zip_inner(m, f)
+    err = _re_5_2
     if err != nil {
         return err
     }
@@ -888,8 +883,8 @@ export function unzip(dir: string, m: module_val::Version, zip_file: string) -> 
         if err != nil {
             return err
         }
-        let mutable r: io::ReadCloser = nil
-        (r, err) = zf.open()
+        let (r, _re_6_1) = zf.open()
+        err = _re_6_1
         if err != nil {
             w.close()
             return err
@@ -970,8 +965,8 @@ function list_files_in_dir(dir: string) -> ([File], [FileError], Error) {
         if err != nil {
             return err
         }
-        let mutable rel_path: string = ""
-        (rel_path, err) = filepath::rel(dir, file_path)
+        let (rel_path, _re_7_1) = filepath::rel(dir, file_path)
+        err = _re_7_1
         if err != nil {
             return err
         }

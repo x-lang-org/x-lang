@@ -73,7 +73,7 @@ export function test_parse_range(mutable t: &testing::T) {
 }
 
 export function test_parse_range_limit(mutable t: &testing::T) {
-    for tc in [struct { name: string, godebug: string, num_ranges: integer, want: integer, want_non_def: boolean } { name: "default limit not exceeded", num_ranges: DEFAULT_MAX_CONTENT_RANGES, want: DEFAULT_MAX_CONTENT_RANGES }, struct { name: string, godebug: string, num_ranges: integer, want: integer, want_non_def: boolean } { name: "default limit exceeded", num_ranges: DEFAULT_MAX_CONTENT_RANGES + 1, want: 0 }, struct { name: string, godebug: string, num_ranges: integer, want: integer, want_non_def: boolean } {
+    for tc in (([struct { name: string, godebug: string, num_ranges: integer, want: integer, want_non_def: boolean }]) { struct { name: string, godebug: string, num_ranges: integer, want: integer, want_non_def: boolean } { name: "default limit not exceeded", num_ranges: DEFAULT_MAX_CONTENT_RANGES, want: DEFAULT_MAX_CONTENT_RANGES }, struct { name: string, godebug: string, num_ranges: integer, want: integer, want_non_def: boolean } { name: "default limit exceeded", num_ranges: DEFAULT_MAX_CONTENT_RANGES + 1, want: 0 }, struct { name: string, godebug: string, num_ranges: integer, want: integer, want_non_def: boolean } {
         name: "small limit exceeded",
         godebug: "httpservecontentmaxranges=10",
         num_ranges: 11,
@@ -116,7 +116,7 @@ export function test_parse_range_limit(mutable t: &testing::T) {
         godebug: "httpservecontentmaxranges=abc",
         num_ranges: DEFAULT_MAX_CONTENT_RANGES + 1,
         want: 0,
-    }] {
+    } }) {
         t.run(tc.name, function(mutable t: &testing::T) {
             t.setenv("GODEBUG", tc.godebug)
             let mutable m: [metrics::Sample; 1] = ([metrics::Sample; 1])::zero()

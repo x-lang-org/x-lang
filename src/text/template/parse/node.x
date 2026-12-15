@@ -175,7 +175,7 @@ function (t: &TextNode).tree() -> &Tree {
 }
 
 export function (t: &TextNode).copy() -> Node {
-    return &TextNode { tr: t.tr, node_type: NODE_TEXT, pos: t.pos, text: (nil as [byte]).extend(t.text) }
+    return &TextNode { tr: t.tr, node_type: NODE_TEXT, pos: t.pos, text: ([byte])::with_length(0).extend(t.text) }
 }
 
 // CommentNode holds a comment.
@@ -497,7 +497,7 @@ function (v: &VariableNode).tree() -> &Tree {
 }
 
 export function (v: &VariableNode).copy() -> Node {
-    return &VariableNode { tr: v.tr, node_type: NODE_VARIABLE, pos: v.pos, ident: (nil as [string]).extend(v.ident) }
+    return &VariableNode { tr: v.tr, node_type: NODE_VARIABLE, pos: v.pos, ident: ([string])::with_length(0).extend(v.ident) }
 }
 
 // DotNode holds the special identifier '.'.
@@ -610,7 +610,7 @@ function (f: &FieldNode).tree() -> &Tree {
 }
 
 export function (f: &FieldNode).copy() -> Node {
-    return &FieldNode { tr: f.tr, node_type: NODE_FIELD, pos: f.pos, ident: (nil as [string]).extend(f.ident) }
+    return &FieldNode { tr: f.tr, node_type: NODE_FIELD, pos: f.pos, ident: ([string])::with_length(0).extend(f.ident) }
 }
 
 // ChainNode holds a term followed by a chain of field accesses (identifier starting with '.').
@@ -676,7 +676,13 @@ function (c: &ChainNode).tree() -> &Tree {
 }
 
 export function (c: &ChainNode).copy() -> Node {
-    return &ChainNode { tr: c.tr, node_type: NODE_CHAIN, pos: c.pos, node: c.node, field: (nil as [string]).extend(c.field) }
+    return &ChainNode {
+        tr: c.tr,
+        node_type: NODE_CHAIN,
+        pos: c.pos,
+        node: c.node,
+        field: ([string])::with_length(0).extend(c.field),
+    }
 }
 
 // BoolNode holds a boolean constant.
@@ -696,7 +702,7 @@ export function (self_recv: BoolNode).type() -> NodeType {
 }
 
 function (t: &Tree).new_bool(pos: Pos, true_val: boolean) -> &BoolNode {
-    return &BoolNode { tr: t, node_type: NODE_BOOL, pos: pos, true_val: true }
+    return &BoolNode { tr: t, node_type: NODE_BOOL, pos: pos, true_val: true_val }
 }
 
 export function (b: &BoolNode).string() -> string {
@@ -789,8 +795,8 @@ function (t: &Tree).new_number(pos: Pos, text: string, typ: ItemType) -> (&Numbe
         n.is_uint = true
         n.uint64 = u
     }
-    let mutable i: int64 = 0
-    (i, err) = strconv::parse_int(text, 0, 64)
+    let (i, _re_0_1) = strconv::parse_int(text, 0, 64)
+    err = _re_0_1
     if err == nil {
         n.is_int = true
         n.int64 = i

@@ -16,9 +16,7 @@ struct Recorder {
     header_received: boolean,
 }
 
-export function (mutable w: &Recorder).write(b: [byte]) -> (integer, Error) {
-    let mutable n: integer = 0
-    let mutable err: Error = nil
+export function (mutable w: &Recorder).write(b: [byte]) -> (mutable n: integer, mutable err: Error) {
     let mutable r = w.r
     defer function() {
         if err != nil {
@@ -38,9 +36,8 @@ export function (mutable w: &Recorder).write(b: [byte]) -> (integer, Error) {
     if b.length() == n {
         return (n, nil)
     }
-    let mutable ba = Batch {}
-    let mutable nb: uint64 = 0
-    (ba, nb, err) = read_batch(b[n..])
+    let (ba, nb, _re_0_2) = read_batch(b[n..])
+    err = _re_0_2
     if err != nil {
         return (b.length() - (nb as integer) - n, err)
     }

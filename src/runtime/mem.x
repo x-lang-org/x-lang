@@ -157,7 +157,7 @@ function sys_reserve_aligned(v: unsafe::Pointer, size: uintptr, align: uintptr, 
         }
         GOOS == "windows" => {
             sys_unreserve(p as unsafe::Pointer, size + align)
-            p = align_up(p, align)
+            p = align_up_inner(p, align)
             let p2 = sys_reserve(p as unsafe::Pointer, size, vma_name)
             if p != p2 as uintptr {
                 sys_unreserve(p2, size)
@@ -172,7 +172,7 @@ function sys_reserve_aligned(v: unsafe::Pointer, size: uintptr, align: uintptr, 
             return (p2, size)
         }
         _ => {
-            let p_aligned = align_up(p, align)
+            let p_aligned = align_up_inner(p, align)
             let end = p_aligned + size
             let end_len = p + size + align - end
             if ASANENABLED {

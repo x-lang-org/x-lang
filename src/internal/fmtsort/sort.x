@@ -51,16 +51,16 @@ export function sort(map_value: reflect::Value) -> SortedMap {
         sorted = sorted.appending(KeyValue { key: iter.key(), value: iter.value() })
     }
     slices::sort_stable_func(sorted, function(a: KeyValue, b: KeyValue) -> integer {
-        return compare(a.key, b.key)
+        return compare_inner(a.key, b.key)
     })
     return sorted
 }
 
-// compare compares two values of the same type. It returns -1, 0, 1
+// compare_inner compares two values of the same type. It returns -1, 0, 1
 // according to whether a > b (1), a == b (0), or a < b (-1).
 // If the types differ, it returns -1.
 // See the comment on Sort for the comparison rules.
-function compare(a_val: reflect::Value, b_val: reflect::Value) -> integer {
+function compare_inner(a_val: reflect::Value, b_val: reflect::Value) -> integer {
     let a_type = a_val.type()
     let b_type = b_val.type()
     if a_type != b_type {
@@ -122,7 +122,7 @@ function compare(a_val: reflect::Value, b_val: reflect::Value) -> integer {
                 let mutable i = 0
                 while i < a_val.num_field() {
                     {
-                        let c = compare(a_val.field(i), b_val.field(i))
+                        let c = compare_inner(a_val.field(i), b_val.field(i))
                         if c != 0 {
                             return c
                         }
@@ -137,7 +137,7 @@ function compare(a_val: reflect::Value, b_val: reflect::Value) -> integer {
                 let mutable i = 0
                 while i < a_val.len() {
                     {
-                        let c = compare(a_val.index(i), b_val.index(i))
+                        let c = compare_inner(a_val.index(i), b_val.index(i))
                         if c != 0 {
                             return c
                         }
@@ -154,11 +154,11 @@ function compare(a_val: reflect::Value, b_val: reflect::Value) -> integer {
                     return c
                 }
             }
-            let c = compare(reflect::value_of(a_val.elem().type()), reflect::value_of(b_val.elem().type()))
+            let c = compare_inner(reflect::value_of(a_val.elem().type()), reflect::value_of(b_val.elem().type()))
             if c != 0 {
                 return c
             }
-            return compare(a_val.elem(), b_val.elem())
+            return compare_inner(a_val.elem(), b_val.elem())
         }
         _ => {
             panic("bad type in compare: " + a_type.string())

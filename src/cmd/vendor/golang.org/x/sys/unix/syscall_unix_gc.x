@@ -9,14 +9,14 @@ module unix
 import syscall as syscall_pkg
 import unsafe as _
 
-//x:linkname syscall golang.org/x/sys/unix.Syscall
+//x:linkname syscall cmd/vendor/golang.org/x/sys/unix.Syscall
 export extern function syscall(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, uintptr, syscall_pkg::Errno)
 
-//x:linkname syscall6 golang.org/x/sys/unix.Syscall6
+//x:linkname syscall6 cmd/vendor/golang.org/x/sys/unix.Syscall6
 export extern function syscall6(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, syscall_pkg::Errno)
 
-//x:linkname raw_syscall golang.org/x/sys/unix.RawSyscall
+//x:linkname raw_syscall cmd/vendor/golang.org/x/sys/unix.RawSyscall
 export extern function raw_syscall(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, uintptr, syscall_pkg::Errno)
 
-//x:linkname raw_syscall6 golang.org/x/sys/unix.RawSyscall6
+//x:linkname raw_syscall6 cmd/vendor/golang.org/x/sys/unix.RawSyscall6
 export extern function raw_syscall6(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, syscall_pkg::Errno)

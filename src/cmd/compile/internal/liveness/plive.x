@@ -741,7 +741,7 @@ function (mutable lv: &Liveness).enable_clobber() {
 // Inserts code to clobber pointer slots in all the dead variables (locals and args)
 // at every synchronous safepoint in b.
 function (mutable lv: &Liveness).clobber(mutable b: &ssa::Block) {
-    let mutable old_sched = (nil as [&ssa::Value]).extend(b.values)
+    let mutable old_sched = ([&ssa::Value])::with_length(0).extend(b.values)
     b.values = b.values[..<0]
     let mutable idx = 0
     if b == lv.f.entry {

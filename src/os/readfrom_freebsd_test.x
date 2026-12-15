@@ -8,26 +8,20 @@ module os_test
 import internal.poll
 import os as .
 import testing
-import unsafe as _
 
-//x:linkname copy_file_tests os.copyFileTests
 let copy_file_tests: [CopyFileTestFunc] = [new_copy_file_range_test]
 
-//x:linkname copy_file_hooks os.copyFileHooks
 let copy_file_hooks: [CopyFileTestHook] = [hook_copy_file_range]
 
-//x:linkname test_copy_files os.testCopyFiles
 function test_copy_files(t: &testing::T, size: int64, limit: int64) {
     test_copy_file_range(t, size, limit)
 }
 
-//x:linkname test_copy_file_range os.testCopyFileRange
 function test_copy_file_range(t: &testing::T, size: int64, limit: int64) {
     let (dst, src, data, hook, name) = new_copy_file_range_test(t, size)
     test_copy_file_inner(t, dst, src, data, hook, limit, name)
 }
 
-//x:linkname new_copy_file_range_test os.newCopyFileRangeTest
 // new_copy_file_range_test initializes a new test for copy_file_range.
 // It hooks package os' call to poll.CopyFileRange and returns the hook,
 // so it can be inspected.
@@ -44,7 +38,6 @@ function new_copy_file_range_test(mutable t: &testing::T, size: int64) -> (&File
     return (dst, src, data, hook, name)
 }
 
-//x:linkname hook_copy_file_range os.hookCopyFileRange
 function hook_copy_file_range(mutable t: &testing::T) -> (&CopyFileHook, string) {
     let mutable hook: &CopyFileHook = nil
     let mutable name: string = ""

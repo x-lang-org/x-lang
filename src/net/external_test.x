@@ -16,7 +16,7 @@ export function test_resolve_google(mutable t: &testing::T) {
     if not supports_i_pv4() or not supports_i_pv6() or not (*test_i_pv4) or not (*test_i_pv6) {
         t.skip("both IPv4 and IPv6 are required")
     }
-    for network in ["tcp", "tcp4", "tcp6"] {
+    for network in (([string]) { "tcp", "tcp4", "tcp6" }) {
         let (addr, err) = resolve_tcp_addr(network, "www.google.com:http")
         if err != nil {
             t.error(err)
@@ -72,8 +72,8 @@ function google_literal_addrs() -> ([string], [string], Error) {
     let mutable lits4: [string] = nil
     let mutable lits6: [string] = nil
     let mutable err: Error = nil
-    let mutable ips: [IP] = nil
-    (ips, err) = lookup_ip("www.google.com")
+    let (ips, _re_0_1) = lookup_ip("www.google.com")
+    err = _re_0_1
     if err != nil {
         return (nil, nil, err)
     }
@@ -126,8 +126,8 @@ function fetch_google(dial: (string, string) -> (Conn, Error), network: string, 
         }
     }
     let b = ([byte])::with_length(1000)
-    let mutable n: integer = 0
-    (n, err) = io::read_full(c, b)
+    let (n, _re_1_1) = io::read_full(c, b)
+    err = _re_1_1
     if err != nil {
         return err
     }

@@ -138,7 +138,7 @@ struct Stack {
 
 export let no_string = ""
 
-export let no_stack: [trace::StackFrame] = []
+export let no_stack = ([trace::StackFrame])::with_length(0)
 
 // Generation represents a single generation in the trace.
 export struct Generation {

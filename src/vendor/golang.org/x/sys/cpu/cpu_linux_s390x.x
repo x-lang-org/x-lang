@@ -26,7 +26,7 @@ const HWCAP_VX = 2048
 
 const HWCAP_VXE = 8192
 
-//x:linkname init_s390_xbase golang.org/x/sys/cpu.initS390Xbase
+//x:linkname init_s390_xbase vendor/golang.org/x/sys/cpu.initS390Xbase
 function init_s390_xbase() {
     let has = function(feature_mask: uint) -> boolean {
         return hw_cap & feature_mask == feature_mask

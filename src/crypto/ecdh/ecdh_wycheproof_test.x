@@ -14,10 +14,10 @@ import fmt
 import testing
 
 export function test_secp_ecdh_wycheproof(mutable t: &testing::T) {
-    let flags_should_pass = { "CompressedPoint": false, "CompressedPublic": false }
-    let curve_to_curve = { "secp256r1": ecdh::p256(), "secp384r1": ecdh::p384(), "secp521r1": ecdh::p521() }
-    let curve_to_key_size = { "secp256r1": 32, "secp384r1": 48, "secp521r1": 66 }
-    for file in ["ecdh_secp256r1_ecpoint_test.json", "ecdh_secp384r1_ecpoint_test.json", "ecdh_secp521r1_ecpoint_test.json"] {
+    let flags_should_pass: {string: boolean} = { "CompressedPoint": false, "CompressedPublic": false }
+    let curve_to_curve: {string: ecdh::Curve} = { "secp256r1": ecdh::p256(), "secp384r1": ecdh::p384(), "secp521r1": ecdh::p521() }
+    let curve_to_key_size: {string: integer} = { "secp256r1": 32, "secp384r1": 48, "secp521r1": 66 }
+    for file in (([string]) { "ecdh_secp256r1_ecpoint_test.json", "ecdh_secp384r1_ecpoint_test.json", "ecdh_secp521r1_ecpoint_test.json" }) {
         let mutable testdata = wycheproof::EcdhEcpointTestSchemaV1Json {}
         wycheproof::load_vector_file(t, file, &testdata)
         for tg in testdata.test_groups {
@@ -50,7 +50,7 @@ export function test_secp_ecdh_wycheproof(mutable t: &testing::T) {
 }
 
 export function test_secp_ecdhspki_wycheproof(mutable t: &testing::T) {
-    let flags_should_pass = {
+    let flags_should_pass: {string: boolean} = {
         "CompressedPublic": false,
         "CompressedPoint": false,
         "UnnamedCurve": false,
@@ -74,9 +74,9 @@ export function test_secp_ecdhspki_wycheproof(mutable t: &testing::T) {
         }
         return ecdsa_pub.ecdh()
     }
-    let curve_to_curve = { "secp256r1": ecdh::p256(), "secp384r1": ecdh::p384(), "secp521r1": ecdh::p521() }
-    let curve_to_key_size = { "secp256r1": 32, "secp384r1": 48, "secp521r1": 66 }
-    for file in ["ecdh_secp256r1_test.json", "ecdh_secp384r1_test.json", "ecdh_secp521r1_test.json"] {
+    let curve_to_curve: {string: ecdh::Curve} = { "secp256r1": ecdh::p256(), "secp384r1": ecdh::p384(), "secp521r1": ecdh::p521() }
+    let curve_to_key_size: {string: integer} = { "secp256r1": 32, "secp384r1": 48, "secp521r1": 66 }
+    for file in (([string]) { "ecdh_secp256r1_test.json", "ecdh_secp384r1_test.json", "ecdh_secp521r1_test.json" }) {
         let mutable testdata = wycheproof::EcdhTestSchemaV1Json {}
         wycheproof::load_vector_file(t, file, &testdata)
         for tg in testdata.test_groups {
@@ -109,7 +109,7 @@ export function test_secp_ecdhspki_wycheproof(mutable t: &testing::T) {
 }
 
 export function test_x25519_ecdh_wycheproof(mutable t: &testing::T) {
-    let flags_should_pass = {
+    let flags_should_pass: {string: boolean} = {
         "Twist": true,
         "SmallPublicKey": false,
         "LowOrderPublic": false,
@@ -172,16 +172,16 @@ function run_ecdh_wycheproof_test(mutable t: &testing::T, curve: ecdh::Curve, ex
         return
     }
     let priv_bytes = wycheproof::must_decode_hex(tv.private)
-    let mutable priv: &ecdh::PrivateKey = nil
-    (priv, err) = curve.new_private_key(priv_bytes)
+    let (mutable priv, _re_0_1) = curve.new_private_key(priv_bytes)
+    err = _re_0_1
     if err != nil {
         if should_pass and priv_bytes.length() == expected_key_size {
             t.errorf("NewPrivateKey: %v", err)
         }
         return
     }
-    let mutable x: [byte] = nil
-    (x, err) = priv.ecdh(pub)
+    let (x, _re_1_1) = priv.ecdh(pub)
+    err = _re_1_1
     if err != nil {
         if should_pass {
             t.fatalf("ECDH: %v", err)

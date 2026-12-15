@@ -19,7 +19,7 @@ import strconv
 import strings
 import "golang.org/x/net/http/httpguts"
 
-let resp_exclude_header = { "Content-Length": true, "Transfer-Encoding": true, "Trailer": true }
+let resp_exclude_header: {string: boolean} = { "Content-Length": true, "Transfer-Encoding": true, "Trailer": true }
 
 // Response represents the response from an HTTP request.
 // The `Client` and `Transport` return Responses from servers once
@@ -102,8 +102,8 @@ export function read_response(r: &bufio::Reader, req: &Request) -> (&Response, E
             return (nil, bad_string_error("malformed HTTP version", resp.proto))
         }
     }
-    let mutable mime_header: textproto::MIMEHeader = nil
-    (mime_header, err) = tp.read_mime_header()
+    let (mime_header, _re_0_1) = tp.read_mime_header()
+    err = _re_0_1
     if err != nil {
         if err == io::eof {
             err = io::err_unexpected_eof
@@ -184,7 +184,7 @@ export function (r: &Response).write(w: io::Writer) -> Error {
             r1.body = no_body
         } else {
             r1.content_length = -1
-            r1.body = Anon_response_0 { reader: io::multi_reader(bytes::new_reader(buf[..<1]), r.body), closer: r.body }
+            r1.body = Anon_response_1 { reader: io::multi_reader(bytes::new_reader(buf[..<1]), r.body), closer: r.body }
         }
     }
     if r1.content_length == -1 and not r1.close and r1.proto_at_least(1, 1) and not chunked(r1.transfer_encoding) and not r1.uncompressed {
@@ -260,15 +260,15 @@ function is_protocol_switch_header(h: Header) -> boolean {
     return h.get("Upgrade") != "" and httpguts::header_values_contains_token(h["Connection"], "Upgrade")
 }
 
-struct Anon_response_0 {
+struct Anon_response_1 {
     export reader: io::Reader,
     export closer: io::Closer,
 }
 
-export function (self_recv: Anon_response_0).close() -> Error {
+export function (self_recv: Anon_response_1).close() -> Error {
     return self_recv.closer.close()
 }
 
-export function (self_recv: Anon_response_0).read(p: [byte]) -> (integer, Error) {
+export function (self_recv: Anon_response_1).read(p: [byte]) -> (integer, Error) {
     return self_recv.reader.read(p)
 }

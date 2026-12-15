@@ -111,7 +111,7 @@ function (p: &Noder).error(err: Error) {
 
 // pragmas that are allowed in the std lib, but don't have
 // a syntax.Pragma value (see lex.go) associated with them.
-let allowed_std_pragmas = {
+let allowed_std_pragmas: {string: boolean} = {
     "go:cgo_export_static": true,
     "go:cgo_export_dynamic": true,
     "go:cgo_import_static": true,

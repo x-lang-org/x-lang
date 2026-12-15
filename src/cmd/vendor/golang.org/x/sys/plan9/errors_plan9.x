@@ -37,50 +37,50 @@ export const S_IFLNK = 0xa000
 
 export const S_IFSOCK = 0xc000
 
-//x:linkname einval golang.org/x/sys/plan9.EINVAL
+//x:linkname einval cmd/vendor/golang.org/x/sys/plan9.EINVAL
 export let einval = syscall_pkg::new_error("bad arg in system call")
 
-//x:linkname enotdir golang.org/x/sys/plan9.ENOTDIR
+//x:linkname enotdir cmd/vendor/golang.org/x/sys/plan9.ENOTDIR
 export let enotdir = syscall_pkg::new_error("not a directory")
 
-//x:linkname eisdir golang.org/x/sys/plan9.EISDIR
+//x:linkname eisdir cmd/vendor/golang.org/x/sys/plan9.EISDIR
 export let eisdir = syscall_pkg::new_error("file is a directory")
 
-//x:linkname enoent golang.org/x/sys/plan9.ENOENT
+//x:linkname enoent cmd/vendor/golang.org/x/sys/plan9.ENOENT
 export let enoent = syscall_pkg::new_error("file does not exist")
 
-//x:linkname eexist golang.org/x/sys/plan9.EEXIST
+//x:linkname eexist cmd/vendor/golang.org/x/sys/plan9.EEXIST
 export let eexist = syscall_pkg::new_error("file already exists")
 
-//x:linkname emfile golang.org/x/sys/plan9.EMFILE
+//x:linkname emfile cmd/vendor/golang.org/x/sys/plan9.EMFILE
 export let emfile = syscall_pkg::new_error("no free file descriptors")
 
-//x:linkname eio golang.org/x/sys/plan9.EIO
+//x:linkname eio cmd/vendor/golang.org/x/sys/plan9.EIO
 export let eio = syscall_pkg::new_error("i/o error")
 
-//x:linkname enametoolong golang.org/x/sys/plan9.ENAMETOOLONG
+//x:linkname enametoolong cmd/vendor/golang.org/x/sys/plan9.ENAMETOOLONG
 export let enametoolong = syscall_pkg::new_error("file name too long")
 
-//x:linkname eintr golang.org/x/sys/plan9.EINTR
+//x:linkname eintr cmd/vendor/golang.org/x/sys/plan9.EINTR
 export let eintr = syscall_pkg::new_error("interrupted")
 
-//x:linkname eperm golang.org/x/sys/plan9.EPERM
+//x:linkname eperm cmd/vendor/golang.org/x/sys/plan9.EPERM
 export let eperm = syscall_pkg::new_error("permission denied")
 
-//x:linkname ebusy golang.org/x/sys/plan9.EBUSY
+//x:linkname ebusy cmd/vendor/golang.org/x/sys/plan9.EBUSY
 export let ebusy = syscall_pkg::new_error("no free devices")
 
-//x:linkname etimedout golang.org/x/sys/plan9.ETIMEDOUT
+//x:linkname etimedout cmd/vendor/golang.org/x/sys/plan9.ETIMEDOUT
 export let etimedout = syscall_pkg::new_error("connection timed out")
 
-//x:linkname eplan9 golang.org/x/sys/plan9.EPLAN9
+//x:linkname eplan9 cmd/vendor/golang.org/x/sys/plan9.EPLAN9
 export let eplan9 = syscall_pkg::new_error("not supported by plan 9")
 
-//x:linkname eacces golang.org/x/sys/plan9.EACCES
+//x:linkname eacces cmd/vendor/golang.org/x/sys/plan9.EACCES
 // The following errors do not correspond to any
 // Plan 9 system messages. Invented to support
 // what package os and others expect.
 export let eacces = syscall_pkg::new_error("access permission denied")
 
-//x:linkname eafnosupport golang.org/x/sys/plan9.EAFNOSUPPORT
+//x:linkname eafnosupport cmd/vendor/golang.org/x/sys/plan9.EAFNOSUPPORT
 export let eafnosupport = syscall_pkg::new_error("address family not supported by protocol")

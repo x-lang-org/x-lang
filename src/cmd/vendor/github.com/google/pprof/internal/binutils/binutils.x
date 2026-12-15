@@ -143,7 +143,7 @@ function init_tools(mutable b: &Binrep, config: string) {
         paths[name] = paths[name].appending(path)
     }
     let default_path = paths[""]
-    (b.llvm_symbolizer, b.llvm_symbolizer_found) = choose_exe(["llvm-symbolizer"], [], paths["llvm-symbolizer"].extend(default_path))
+    (b.llvm_symbolizer, b.llvm_symbolizer_found) = choose_exe(["llvm-symbolizer"], ([string])::with_length(0), paths["llvm-symbolizer"].extend(default_path))
     (b.addr2line, b.addr2line_found) = choose_exe(["addr2line"], ["gaddr2line"], paths["addr2line"].extend(default_path))
     (b.nm, b.nm_found) = choose_exe(["llvm-nm", "nm"], ["gnm"], paths["nm"].extend(default_path))
     (b.objdump, b.objdump_found, b.is_llvm_objdump) = find_objdump(paths["objdump"].extend(default_path))
@@ -219,8 +219,8 @@ function is_llvm_objdump(output: string) -> boolean {
     if err != nil {
         return false
     }
-    let mutable ver_patch: integer = 0
-    (ver_patch, err) = strconv::atoi(fields[3])
+    let (ver_patch, _re_0_1) = strconv::atoi(fields[3])
+    err = _re_0_1
     if err != nil {
         return false
     }
@@ -547,13 +547,13 @@ function (mutable f: &File).compute_base(addr: uint64) -> Error {
         return fmt::errorf("error parsing %s: %v", f.name_field, err)
     }
     defer ef.close()
-    let mutable ph: &elf::ProgHeader = nil
-    (ph, err) = f.m.find_program_header(ef, addr)
+    let (ph, _re_1_1) = f.m.find_program_header(ef, addr)
+    err = _re_1_1
     if err != nil {
         return fmt::errorf("failed to find program header for file %q, ELF mapping %#v, address %x: %v", f.name_field, *f.m, addr, err)
     }
-    let mutable base: uint64 = 0
-    (base, err) = elfexec::get_base(&ef.file_header, ph, f.m.kernel_offset, f.m.start, f.m.limit, f.m.offset)
+    let (base, _re_2_1) = elfexec::get_base(&ef.file_header, ph, f.m.kernel_offset, f.m.start, f.m.limit, f.m.offset)
+    err = _re_2_1
     if err != nil {
         return err
     }

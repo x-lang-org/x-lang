@@ -9,10 +9,10 @@ module unix
 import syscall as syscall_pkg
 import unsafe
 
-//x:linkname syscall9 golang.org/x/sys/unix.Syscall9
+//x:linkname syscall9 cmd/vendor/golang.org/x/sys/unix.Syscall9
 export extern function syscall9(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr, a7: uintptr, a8: uintptr, a9: uintptr) -> (uintptr, uintptr, syscall_pkg::Errno)
 
-//x:linkname fstatfs golang.org/x/sys/unix.Fstatfs
+//x:linkname fstatfs cmd/vendor/golang.org/x/sys/unix.Fstatfs
 export function fstatfs(fd: integer, buf: &Statfs_t) -> Error {
     let mutable err: Error = nil
     let (_, _, e) = syscall(SYS_FSTATFS64, fd as uintptr, unsafe::sizeof(*buf), buf as unsafe::Pointer as uintptr)
@@ -22,11 +22,11 @@ export function fstatfs(fd: integer, buf: &Statfs_t) -> Error {
     return err
 }
 
-//x:linkname statfs golang.org/x/sys/unix.Statfs
+//x:linkname statfs cmd/vendor/golang.org/x/sys/unix.Statfs
 export function statfs(path: string, buf: &Statfs_t) -> Error {
     let mutable err: Error = nil
-    let mutable p: &byte = nil
-    (p, err) = byte_ptr_from_string(path)
+    let (p, _re_0_1) = byte_ptr_from_string(path)
+    err = _re_0_1
     if err != nil {
         return err
     }
@@ -37,7 +37,7 @@ export function statfs(path: string, buf: &Statfs_t) -> Error {
     return err
 }
 
-//x:linkname seek golang.org/x/sys/unix.Seek
+//x:linkname seek cmd/vendor/golang.org/x/sys/unix.Seek
 export function seek(fd: integer, offset: int64, whence: integer) -> (int64, Error) {
     let mutable off: int64 = 0
     let mutable err: Error = nil
@@ -48,17 +48,17 @@ export function seek(fd: integer, offset: int64, whence: integer) -> (int64, Err
     return (off, err)
 }
 
-//x:linkname set_timespec golang.org/x/sys/unix.setTimespec
+//x:linkname set_timespec cmd/vendor/golang.org/x/sys/unix.setTimespec
 function set_timespec(sec: int64, nsec: int64) -> Timespec {
     return Timespec { sec: sec as int32, nsec: nsec as int32 }
 }
 
-//x:linkname set_timeval golang.org/x/sys/unix.setTimeval
+//x:linkname set_timeval cmd/vendor/golang.org/x/sys/unix.setTimeval
 function set_timeval(sec: int64, usec: int64) -> Timeval {
     return Timeval { sec: sec as int32, usec: usec as int32 }
 }
 
-//x:linkname mmap_inner golang.org/x/sys/unix.mmap
+//x:linkname mmap_inner cmd/vendor/golang.org/x/sys/unix.mmap
 function mmap_inner(addr: uintptr, length: uintptr, prot: integer, flags: integer, fd: integer, offset: int64) -> (uintptr, Error) {
     let page = (offset / 4096) as uintptr
     if offset != (page as int64) * 4096 {
@@ -76,7 +76,7 @@ struct Rlimit32 {
     export max: uint32,
 }
 
-//x:linkname getrlimit golang.org/x/sys/unix.Getrlimit
+//x:linkname getrlimit cmd/vendor/golang.org/x/sys/unix.Getrlimit
 export function getrlimit(resource: integer, mutable rlim: &Rlimit) -> Error {
     let mutable err: Error = nil
     err = prlimit(0, resource, nil, rlim)

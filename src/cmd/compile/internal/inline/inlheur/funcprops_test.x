@@ -114,7 +114,7 @@ function compare_entries(mutable t: &testing::T, tc: string, dentry: &FnInlHeur,
             }
         }
     }
-    for k in dcsites.keys() {
+    for (k, _) in dcsites {
         {
             let (_, ok) = ecsites[k]
             if not ok {
@@ -152,8 +152,8 @@ function read_dump(mutable t: &testing::T, path: string) -> ([FnInlHeur], [Encod
     if not found {
         return (nil, nil, fmt::errorf("malformed testcase file %s, missing preamble delimiter", path))
     }
-    let mutable res: [FnInlHeur] = []
-    let mutable csres: [EncodedCallSiteTab] = []
+    let mutable res = ([FnInlHeur])::with_length(0)
+    let mutable csres = ([EncodedCallSiteTab])::with_length(0)
     loop {
         let (dentry, dcst, err) = dr.read_entry()
         if err != nil {
@@ -336,8 +336,8 @@ function gen_expected(td: string, testcase: string) -> (string, Error) {
         return ("", err)
     }
     let gopath = "testdata/props/" + testcase + ".go"
-    let mutable content: [byte] = nil
-    (content, err) = os::read_file(gopath)
+    let (content, _re_0_1) = os::read_file(gopath)
+    err = _re_0_1
     if err != nil {
         return ("", err)
     }
@@ -444,8 +444,8 @@ function update_expected(mutable t: &testing::T, testcase: string, mutable dentr
     if didx != nd {
         t.logf("didx=%d wanted %d", didx, nd)
     }
-    let mutable of: &os::File = nil
-    (of, err) = os::open_file(newgopath, os::O_WRONLY | os::O_CREATE | os::O_TRUNC, 0o644)
+    let (mutable of, _re_1_1) = os::open_file(newgopath, os::O_WRONLY | os::O_CREATE | os::O_TRUNC, 0o644)
+    err = _re_1_1
     if err != nil {
         t.fatalf("opening %s: %v", newgopath, err)
     }

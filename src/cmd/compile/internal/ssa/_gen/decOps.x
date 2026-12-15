@@ -5,9 +5,9 @@
 // X 0.0.1 — src/cmd/compile/internal/ssa/_gen/decOps.x
 module main
 
-let dec_ops: [OpData] = []
+let dec_ops = ([OpData])::with_length(0)
 
-let dec_blocks: [BlockData] = []
+let dec_blocks = ([BlockData])::with_length(0)
 
 function init() {
     archs = archs.appending(Arch { name_field: "dec", ops: dec_ops, blocks: dec_blocks, generic: true })

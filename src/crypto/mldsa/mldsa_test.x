@@ -17,6 +17,7 @@ import flag
 import math.rand.v2 as rand
 import strings
 import testing
+import crypto.mldsa as mldsa_pkg
 
 let sixty_million_flag = flag::bool_val("60million", false, "run 60M-iterations accumulated test")
 
@@ -81,14 +82,14 @@ function test_accumulated_inner(mutable t: &testing::T, params: Parameters, n: i
             }
             let pk = dk.public_key().bytes()
             o.write(pk)
-            let mutable sig: [byte] = nil
-            (sig, err) = dk.sign_deterministic(msg, nil)
+            let (sig, _re_0_1) = dk.sign_deterministic(msg, nil)
+            err = _re_0_1
             if err != nil {
                 t.fatalf("SignDeterministic: %v", err)
             }
             o.write(sig)
-            let mutable pub: &mldsa::PublicKey = nil
-            (pub, err) = new_public_key(params, pk)
+            let (pub, _re_1_1) = new_public_key(params, pk)
+            err = _re_1_1
             if err != nil {
                 t.fatalf("NewPublicKey: %v", err)
             }
@@ -113,7 +114,7 @@ function test_accumulated_inner(mutable t: &testing::T, params: Parameters, n: i
 }
 
 function test_all_parameters(mutable t: &testing::T, f: (&testing::T, Parameters) -> unit) {
-    for params in [mldsa44(), mldsa65(), mldsa87()] {
+    for params in (([Parameters]) { mldsa44(), mldsa65(), mldsa87() }) {
         t.run(params.string(), function(t: &testing::T) {
             f(t, params)
         })
@@ -129,16 +130,16 @@ function test_generate_key_inner(mutable t: &testing::T, params: Parameters) {
     if err != nil {
         t.fatalf("GenerateKey: %v", err)
     }
-    let mutable k2: &mldsa::PrivateKey = nil
-    (k2, err) = generate_key(params)
+    let (k2, _re_2_1) = generate_key(params)
+    err = _re_2_1
     if err != nil {
         t.fatalf("GenerateKey: %v", err)
     }
     if k1.equal(k2) {
         t.errorf("two generated keys are equal")
     }
-    let mutable k1x: &mldsa::PrivateKey = nil
-    (k1x, err) = new_private_key(params, k1.bytes())
+    let (k1x, _re_3_1) = new_private_key(params, k1.bytes())
+    err = _re_3_1
     if err != nil {
         t.fatalf("NewPrivateKey: %v", err)
     }
@@ -163,8 +164,8 @@ export function test_allocations(mutable t: &testing::T) {
                 t.fatalf("GenerateKey: %v", err)
             }
             let seed = k.bytes()
-            let mutable kk: &mldsa::PrivateKey = nil
-            (kk, err) = new_private_key(mldsa44(), seed)
+            let (kk, _re_4_1) = new_private_key(mldsa44(), seed)
+            err = _re_4_1
             if err != nil {
                 t.fatalf("NewPrivateKey: %v", err)
             }
@@ -172,15 +173,15 @@ export function test_allocations(mutable t: &testing::T) {
                 t.fatalf("keys not equal")
             }
             let pk_bytes = k.public_key().bytes()
-            let mutable pk: &mldsa::PublicKey = nil
-            (pk, err) = new_public_key(mldsa44(), pk_bytes)
+            let (pk, _re_5_1) = new_public_key(mldsa44(), pk_bytes)
+            err = _re_5_1
             if err != nil {
                 t.fatalf("NewPublicKey: %v", err)
             }
             let message = "Hello, world!" as [byte]
             let context = "test"
-            let mutable sig: [byte] = nil
-            (sig, err) = k.sign(nil, message, &Options { context: context })
+            let (sig, _re_6_1) = k.sign(nil, message, &Options { context: context })
+            err = _re_6_1
             if err != nil {
                 t.fatalf("Sign: %v", err)
             }
@@ -242,8 +243,8 @@ export function test_sign(t: &testing::T) {
         }
         let pk = sk.public_key()
         let msg = "test message" as [byte]
-        let mutable sig1: [byte] = nil
-        (sig1, err) = sk.sign(nil, msg, nil)
+        let (sig1, _re_7_1) = sk.sign(nil, msg, nil)
+        err = _re_7_1
         if err != nil {
             t.fatalf("Sign(nil opts): %v", err)
         }
@@ -265,8 +266,8 @@ export function test_sign(t: &testing::T) {
                 t.errorf("Verify of nil-opts signature with empty Options: %v", err)
             }
         }
-        let mutable sig2: [byte] = nil
-        (sig2, err) = sk.sign(nil, msg, &Options {})
+        let (sig2, _re_8_1) = sk.sign(nil, msg, &Options {})
+        err = _re_8_1
         if err != nil {
             t.fatalf("Sign(&Options{}): %v", err)
         }
@@ -276,8 +277,8 @@ export function test_sign(t: &testing::T) {
                 t.errorf("Verify of empty-Options signature with nil opts: %v", err)
             }
         }
-        let mutable sig3: [byte] = nil
-        (sig3, err) = sk.sign(nil, msg, FakeSignerOpts { h: 0 })
+        let (sig3, _re_9_1) = sk.sign(nil, msg, FakeSignerOpts { h: 0 })
+        err = _re_9_1
         if err != nil {
             t.fatalf("Sign(fakeSignerOpts{0}): %v", err)
         }
@@ -287,8 +288,8 @@ export function test_sign(t: &testing::T) {
                 t.errorf("Verify of fake-opts signature: %v", err)
             }
         }
-        let mutable sig4: [byte] = nil
-        (sig4, err) = sk.sign(nil, msg, 0 as crypto::Hash)
+        let (sig4, _re_10_1) = sk.sign(nil, msg, 0 as crypto::Hash)
+        err = _re_10_1
         if err != nil {
             t.fatalf("Sign(crypto.Hash(0)): %v", err)
         }
@@ -310,21 +311,21 @@ export function test_sign(t: &testing::T) {
                 t.errorf("SignDeterministic with crypto.SHA256 opts: want error, got nil")
             }
         }
-        let mutable det_a: [byte] = nil
-        (det_a, err) = sk.sign_deterministic(msg, nil)
+        let (det_a, _re_11_1) = sk.sign_deterministic(msg, nil)
+        err = _re_11_1
         if err != nil {
             t.fatalf("SignDeterministic(nil): %v", err)
         }
-        let mutable det_b: [byte] = nil
-        (det_b, err) = sk.sign_deterministic(msg, &Options {})
+        let (det_b, _re_12_1) = sk.sign_deterministic(msg, &Options {})
+        err = _re_12_1
         if err != nil {
             t.fatalf("SignDeterministic(&Options{}): %v", err)
         }
         if not bytes::equal(det_a, det_b) {
             t.errorf("SignDeterministic with nil and &Options{} differ")
         }
-        let mutable det_ctx: [byte] = nil
-        (det_ctx, err) = sk.sign_deterministic(msg, &Options { context: "ctx" })
+        let (det_ctx, _re_13_1) = sk.sign_deterministic(msg, &Options { context: "ctx" })
+        err = _re_13_1
         if err != nil {
             t.fatalf("SignDeterministic(ctx): %v", err)
         }
@@ -378,13 +379,13 @@ export function test_sign(t: &testing::T) {
                 t.errorf("Verify of modified message: want error, got nil")
             }
         }
-        let mutable sk_other: &mldsa::PrivateKey = nil
-        (sk_other, err) = generate_key(params)
+        let (mutable sk_other, _re_14_1) = generate_key(params)
+        err = _re_14_1
         if err != nil {
             t.fatalf("GenerateKey: %v", err)
         }
-        let mutable sig_other: [byte] = nil
-        (sig_other, err) = sk_other.sign_deterministic(msg, nil)
+        let (sig_other, _re_15_1) = sk_other.sign_deterministic(msg, nil)
+        err = _re_15_1
         if err != nil {
             t.fatalf("SignDeterministic: %v", err)
         }
@@ -406,7 +407,7 @@ export function test_external_mu(t: &testing::T) {
         let mutable pk = sk.public_key()
         let pk_bytes = pk.bytes()
         let msg = "hello mu" as [byte]
-        for ctx in ["", "ctx"] {
+        for ctx in (([string]) { "", "ctx" }) {
             let μ = compute_mu(pk_bytes, ctx as [byte], msg)
             let (sig, mutable err) = sk.sign(nil, μ, crypto::MLDSA_MU)
             if err != nil {
@@ -418,8 +419,8 @@ export function test_external_mu(t: &testing::T) {
                     t.errorf("Verify of MLDSAMu signature, ctx=%q: %v", ctx, err)
                 }
             }
-            let mutable det_sig: [byte] = nil
-            (det_sig, err) = sk.sign_deterministic(μ, crypto::MLDSA_MU)
+            let (det_sig, _re_16_1) = sk.sign_deterministic(μ, crypto::MLDSA_MU)
+            err = _re_16_1
             if err != nil {
                 t.fatalf("SignDeterministic(MLDSAMu, ctx=%q): %v", ctx, err)
             }
@@ -429,8 +430,8 @@ export function test_external_mu(t: &testing::T) {
                     t.errorf("Verify of deterministic MLDSAMu signature, ctx=%q: %v", ctx, err)
                 }
             }
-            let mutable det_sig2: [byte] = nil
-            (det_sig2, err) = sk.sign_deterministic(μ, crypto::MLDSA_MU)
+            let (det_sig2, _re_17_1) = sk.sign_deterministic(μ, crypto::MLDSA_MU)
+            err = _re_17_1
             if err != nil {
                 t.fatalf("SignDeterministic(MLDSAMu) second call: %v", err)
             }
@@ -439,8 +440,8 @@ export function test_external_mu(t: &testing::T) {
             }
         }
         let μ_a = compute_mu(pk_bytes, "a" as [byte], msg)
-        let mutable sig_a: [byte] = nil
-        (sig_a, err) = sk.sign(nil, μ_a, crypto::MLDSA_MU)
+        let (sig_a, _re_18_1) = sk.sign(nil, μ_a, crypto::MLDSA_MU)
+        err = _re_18_1
         if err != nil {
             t.fatalf("Sign(MLDSAMu, ctx=a): %v", err)
         }
@@ -474,17 +475,17 @@ export function test_external_mu(t: &testing::T) {
 }
 
 export function test_public_key(mutable t: &testing::T) {
-    let cases: [struct { params: Parameters, name: string, pk_size: integer, sig_size: integer }] = [struct { params: mldsa::Parameters, name: string, pk_size: integer, sig_size: integer } {
+    let cases: [struct { params: Parameters, name: string, pk_size: integer, sig_size: integer }] = [struct { params: mldsa_pkg::Parameters, name: string, pk_size: integer, sig_size: integer } {
         params: mldsa44(),
         name: "ML-DSA-44",
         pk_size: MLDSA44_PUBLIC_KEY_SIZE,
         sig_size: MLDSA44_SIGNATURE_SIZE,
-    }, struct { params: mldsa::Parameters, name: string, pk_size: integer, sig_size: integer } {
+    }, struct { params: mldsa_pkg::Parameters, name: string, pk_size: integer, sig_size: integer } {
         params: mldsa65(),
         name: "ML-DSA-65",
         pk_size: MLDSA65_PUBLIC_KEY_SIZE,
         sig_size: MLDSA65_SIGNATURE_SIZE,
-    }, struct { params: mldsa::Parameters, name: string, pk_size: integer, sig_size: integer } {
+    }, struct { params: mldsa_pkg::Parameters, name: string, pk_size: integer, sig_size: integer } {
         params: mldsa87(),
         name: "ML-DSA-87",
         pk_size: MLDSA87_PUBLIC_KEY_SIZE,
@@ -541,16 +542,16 @@ export function test_public_key(mutable t: &testing::T) {
             if not pk.equal(pub2) {
                 t.errorf("PrivateKey.Public() does not equal PublicKey()")
             }
-            let mutable sk2: &mldsa::PrivateKey = nil
-            (sk2, err) = new_private_key(tc.params, sk.bytes())
+            let (sk2, _re_19_1) = new_private_key(tc.params, sk.bytes())
+            err = _re_19_1
             if err != nil {
                 t.fatalf("NewPrivateKey round-trip: %v", err)
             }
             if not sk.equal(sk2) {
                 t.errorf("PrivateKey round-trip not equal")
             }
-            let mutable pk2: &mldsa::PublicKey = nil
-            (pk2, err) = new_public_key(tc.params, pk.bytes())
+            let (pk2, _re_20_1) = new_public_key(tc.params, pk.bytes())
+            err = _re_20_1
             if err != nil {
                 t.fatalf("NewPublicKey round-trip: %v", err)
             }
@@ -578,8 +579,8 @@ export function test_equal_wrong_type(mutable t: &testing::T) {
     if sk.public_key().equal(nil as &PrivateKey) {
         t.errorf("PublicKey.Equal(*PrivateKey) = true, want false")
     }
-    let mutable sk2: &mldsa::PrivateKey = nil
-    (sk2, err) = generate_key(mldsa44())
+    let (mutable sk2, _re_21_1) = generate_key(mldsa44())
+    err = _re_21_1
     if err != nil {
         t.fatalf("GenerateKey: %v", err)
     }
@@ -592,7 +593,7 @@ export function test_equal_wrong_type(mutable t: &testing::T) {
 }
 
 export function test_invalid_parameters(mutable t: &testing::T) {
-    let zero: Parameters = mldsa::Parameters {}
+    let zero: Parameters = mldsa_pkg::Parameters {}
     {
         let (_, err) = generate_key(zero)
         if err == nil {
@@ -644,8 +645,8 @@ export function test_invalid_size(mutable t: &testing::T) {
             t.fatalf("GenerateKey: %v", err)
         }
         let msg = "test message" as [byte]
-        let mutable sig: [byte] = nil
-        (sig, err) = sk.sign_deterministic(msg, nil)
+        let (sig, _re_22_1) = sk.sign_deterministic(msg, nil)
+        err = _re_22_1
         if err != nil {
             t.fatalf("SignDeterministic: %v", err)
         }
@@ -679,19 +680,19 @@ export function test_uninitialized(mutable t: &testing::T) {
         let msg = "attacker-controlled message" as [byte]
         let sig = ([byte])::with_length(MLDSA44_SIGNATURE_SIZE)
         let cases: [struct { name: string, fn: () -> Error }] = [struct { name: string, fn: () -> Error } { name: "empty signature/nil opts", fn: function() -> Error {
-            let mutable pk: PublicKey = mldsa::PublicKey {}
+            let mutable pk: PublicKey = mldsa_pkg::PublicKey {}
             return verify(&pk, msg, nil, nil)
         } }, struct { name: string, fn: () -> Error } { name: "empty signature/empty opts", fn: function() -> Error {
-            let mutable pk: PublicKey = mldsa::PublicKey {}
+            let mutable pk: PublicKey = mldsa_pkg::PublicKey {}
             return verify(&pk, msg, nil, &Options {})
         } }, struct { name: string, fn: () -> Error } { name: "zero length signature", fn: function() -> Error {
-            let mutable pk: PublicKey = mldsa::PublicKey {}
-            return verify(&pk, msg, [], nil)
+            let mutable pk: PublicKey = mldsa_pkg::PublicKey {}
+            return verify(&pk, msg, ([byte])::with_length(0), nil)
         } }, struct { name: string, fn: () -> Error } { name: "full length signature", fn: function() -> Error {
-            let mutable pk: PublicKey = mldsa::PublicKey {}
+            let mutable pk: PublicKey = mldsa_pkg::PublicKey {}
             return verify(&pk, msg, sig, nil)
         } }, struct { name: string, fn: () -> Error } { name: "full length signature/with context", fn: function() -> Error {
-            let mutable pk: PublicKey = mldsa::PublicKey {}
+            let mutable pk: PublicKey = mldsa_pkg::PublicKey {}
             return verify(&pk, msg, sig, &Options { context: "ctx" })
         } }]
         for c in cases {
@@ -706,28 +707,28 @@ export function test_uninitialized(mutable t: &testing::T) {
             })
         }
     })
-    let sign_funcs: [struct { name: string, sign: (&PrivateKey, [byte], crypto::SignerOpts) -> ([byte], Error) }] = [struct { name: string, sign: (&mldsa::PrivateKey, [byte], crypto::SignerOpts) -> ([byte], Error) } { name: "Sign", sign: function(mutable sk: &PrivateKey, msg: [byte], opts: crypto::SignerOpts) -> ([byte], Error) {
+    let sign_funcs: [struct { name: string, sign: (&PrivateKey, [byte], crypto::SignerOpts) -> ([byte], Error) }] = [struct { name: string, sign: (&mldsa_pkg::PrivateKey, [byte], crypto::SignerOpts) -> ([byte], Error) } { name: "Sign", sign: function(mutable sk: &PrivateKey, msg: [byte], opts: crypto::SignerOpts) -> ([byte], Error) {
         return sk.sign(nil, msg, opts)
-    } }, struct { name: string, sign: (&mldsa::PrivateKey, [byte], crypto::SignerOpts) -> ([byte], Error) } { name: "SignDeterministic", sign: function(mutable sk: &PrivateKey, msg: [byte], opts: crypto::SignerOpts) -> ([byte], Error) {
+    } }, struct { name: string, sign: (&mldsa_pkg::PrivateKey, [byte], crypto::SignerOpts) -> ([byte], Error) } { name: "SignDeterministic", sign: function(mutable sk: &PrivateKey, msg: [byte], opts: crypto::SignerOpts) -> ([byte], Error) {
         return sk.sign_deterministic(msg, opts)
     } }]
     for f in sign_funcs {
         t.run(f.name, function(mutable t: &testing::T) {
             let msg = "message" as [byte]
             let cases: [struct { name: string, fn: () -> Error }] = [struct { name: string, fn: () -> Error } { name: "nil opts", fn: function() -> Error {
-                let mutable sk: PrivateKey = mldsa::PrivateKey {}
+                let mutable sk: PrivateKey = mldsa_pkg::PrivateKey {}
                 let (_, err) = sk.sign(nil, msg, nil)
                 return err
             } }, struct { name: string, fn: () -> Error } { name: "empty opts", fn: function() -> Error {
-                let mutable sk: PrivateKey = mldsa::PrivateKey {}
+                let mutable sk: PrivateKey = mldsa_pkg::PrivateKey {}
                 let (_, err) = sk.sign(nil, msg, &Options {})
                 return err
             } }, struct { name: string, fn: () -> Error } { name: "typed nil opts", fn: function() -> Error {
-                let mutable sk: PrivateKey = mldsa::PrivateKey {}
+                let mutable sk: PrivateKey = mldsa_pkg::PrivateKey {}
                 let (_, err) = sk.sign(nil, msg, nil as &Options)
                 return err
             } }, struct { name: string, fn: () -> Error } { name: "mu opts", fn: function() -> Error {
-                let mutable sk: PrivateKey = mldsa::PrivateKey {}
+                let mutable sk: PrivateKey = mldsa_pkg::PrivateKey {}
                 let (_, err) = sk.sign(nil, msg, MuOptions {})
                 return err
             } }]
@@ -788,10 +789,7 @@ export function test_uninitialized(mutable t: &testing::T) {
     })
 }
 
-function call(fn: () -> Error) -> (Error, any) {
-    let mutable err: Error = nil
-    let mutable panicked: any = nil
-    _ = panicked
+function call(fn: () -> Error) -> (mutable err: Error, mutable panicked: any) {
     defer function() {
         panicked = recover()
     }()
@@ -857,8 +855,8 @@ function benchmark_verify_inner(mutable b: &testing::B, params: Parameters) {
         b.fatalf("GenerateKey: %v", err)
     }
     let msg = ([byte])::with_length(128)
-    let mutable sig: [byte] = nil
-    (sig, err) = priv.sign_deterministic(msg, &Options { context: "context" })
+    let (sig, _re_23_1) = priv.sign_deterministic(msg, &Options { context: "context" })
+    err = _re_23_1
     if err != nil {
         b.fatalf("SignDeterministic: %v", err)
     }

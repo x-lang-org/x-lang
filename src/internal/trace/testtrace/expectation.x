@@ -74,8 +74,8 @@ function parse_matcher(quoted: string) -> (&regexp::Regexp, Error) {
     if err != nil {
         return (nil, fmt::errorf("malformed pattern: not correctly quoted: %s: %v", quoted, err))
     }
-    let mutable matcher: &regexp::Regexp = nil
-    (matcher, err) = regexp::compile(pattern)
+    let (matcher, _re_0_1) = regexp::compile(pattern)
+    err = _re_0_1
     if err != nil {
         return (nil, fmt::errorf("malformed pattern: not a valid regexp: %s: %v", pattern, err))
     }

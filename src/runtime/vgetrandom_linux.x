@@ -14,7 +14,7 @@ import unsafe
 extern function vgetrandom1(buf: &byte, length: uintptr, flags: uint32, state: uintptr, state_size: uintptr) -> integer
 
 //x:linkname vgetrandom_alloc runtime.vgetrandomAlloc
-let mutable vgetrandom_alloc: struct { states: [uintptr], states_lock: Mutex, state_size: uintptr, mmap_prot: int32, mmap_flags: int32 }
+let mutable vgetrandom_alloc: struct { states: [uintptr], states_lock: Mutex_inner, state_size: uintptr, mmap_prot: int32, mmap_flags: int32 }
 
 //x:linkname vgetrandom_init runtime.vgetrandomInit
 function vgetrandom_init() {
@@ -33,15 +33,15 @@ function vgetrandom_init() {
 
 //x:linkname vgetrandom_get_state runtime.vgetrandomGetState
 function vgetrandom_get_state() -> uintptr {
-    lock(&vgetrandom_alloc.states_lock)
+    lock_inner(&vgetrandom_alloc.states_lock)
     if vgetrandom_alloc.states.length() == 0 {
         let mutable num = num_cpu_startup as uintptr
         let state_size_cache_aligned = (vgetrandom_alloc.state_size + cpu::cache_line_size - 1) & ~(cpu::cache_line_size - 1)
-        let alloc_size = (num * state_size_cache_aligned + phys_page_size - 1) & ~(phys_page_size - 1)
-        num = phys_page_size / state_size_cache_aligned * alloc_size / phys_page_size
-        let (p, err) = mmap(nil, alloc_size, vgetrandom_alloc.mmap_prot, vgetrandom_alloc.mmap_flags, -1, 0)
+        let alloc_size = (num * state_size_cache_aligned + phys_page_size_inner - 1) & ~(phys_page_size_inner - 1)
+        num = phys_page_size_inner / state_size_cache_aligned * (alloc_size / phys_page_size_inner)
+        let (p, err) = mmap_inner(nil, alloc_size, vgetrandom_alloc.mmap_prot, vgetrandom_alloc.mmap_flags, -1, 0)
         if err != 0 {
-            unlock(&vgetrandom_alloc.states_lock)
+            unlock_inner(&vgetrandom_alloc.states_lock)
             return 0
         }
         set_vma_name(p, alloc_size, "getrandom states")
@@ -52,8 +52,8 @@ function vgetrandom_get_state() -> uintptr {
         {
             let mutable i = 0 as uintptr
             while i < num {
-                if (new_block & (phys_page_size - 1)) + vgetrandom_alloc.state_size > phys_page_size {
-                    new_block = (new_block + phys_page_size - 1) & ~(phys_page_size - 1)
+                if (new_block & (phys_page_size_inner - 1)) + vgetrandom_alloc.state_size > phys_page_size_inner {
+                    new_block = (new_block + phys_page_size_inner - 1) & ~(phys_page_size_inner - 1)
                 }
                 vgetrandom_alloc.states = vgetrandom_alloc.states.appending(new_block)
                 new_block += state_size_cache_aligned
@@ -63,20 +63,20 @@ function vgetrandom_get_state() -> uintptr {
     }
     let state = vgetrandom_alloc.states[vgetrandom_alloc.states.length() - 1]
     vgetrandom_alloc.states = vgetrandom_alloc.states[..<vgetrandom_alloc.states.length() - 1]
-    unlock(&vgetrandom_alloc.states_lock)
+    unlock_inner(&vgetrandom_alloc.states_lock)
     return state
 }
 
 //x:linkname vgetrandom_destroy runtime.vgetrandomDestroy
 // Free vgetrandom state from the M (if any) prior to destroying the M.
 // This may allocate, so it must have a P.
-function vgetrandom_destroy(mp: &M) {
+function vgetrandom_destroy(mp: &M_inner) {
     if mp.m_os.vgetrandom_state == 0 {
         return
     }
-    lock(&vgetrandom_alloc.states_lock)
+    lock_inner(&vgetrandom_alloc.states_lock)
     vgetrandom_alloc.states = vgetrandom_alloc.states.appending(mp.m_os.vgetrandom_state)
-    unlock(&vgetrandom_alloc.states_lock)
+    unlock_inner(&vgetrandom_alloc.states_lock)
 }
 
 // This is exported for use in internal/syscall/unix as well as x/sys/unix.
@@ -85,11 +85,11 @@ function vgetrandom(p: [byte], flags: uint32) -> (integer, boolean) {
     if vgetrandom_alloc.state_size == 0 {
         return (-1, false)
     }
-    let gp = getg()
+    let gp = getg_inner()
     if goexperiment::RUNTIME_SECRET and gp.secret > 0 {
         secret_erase_registers()
     }
-    let mutable mp = getg().m
+    let mutable mp = getg_inner().m
     if mp.m_os.vgetrandom_state == 0 {
         mp.locks += 1
         let state = vgetrandom_get_state()

@@ -12,9 +12,9 @@ import internal.trace.tracev2
 // writing strings out into the trace.
 // ID 0 is reserved for the empty string.
 struct TraceStringTable {
-    lock: Mutex,
+    lock: Mutex_inner,
     buf: &TraceBuf,
-    tab: TraceMap,
+    tab: TraceMap_inner,
 }
 
 // TraceStringTable.put adds a string to the table, emits it, and returns a unique ID for it.
@@ -51,7 +51,7 @@ function (mutable t: &TraceStringTable).write_string(gen: uintptr, id: uint64, m
     if s.length() > tracev2::MAX_EVENT_TRAILER_DATA_SIZE {
         s = s[..<tracev2::MAX_EVENT_TRAILER_DATA_SIZE]
     }
-    lock(&t.lock)
+    lock_inner(&t.lock)
     let mutable w = unsafe_trace_writer(gen, t.buf)
     let mutable flushed: boolean = false
     (w, flushed) = w.ensure(2 + 2 * TRACE_BYTES_PER_NUMBER + s.length())
@@ -63,7 +63,7 @@ function (mutable t: &TraceStringTable).write_string(gen: uintptr, id: uint64, m
     w.trace_buf.varint(s.length() as uint64)
     w.trace_buf.string_data(s)
     t.buf = w.trace_buf
-    unlock(&t.lock)
+    unlock_inner(&t.lock)
 }
 
 // TraceStringTable.reset clears the string table and flushes any buffers it has.
@@ -72,9 +72,9 @@ function (mutable t: &TraceStringTable).write_string(gen: uintptr, id: uint64, m
 function (mutable t: &TraceStringTable).reset(gen: uintptr) {
     if t.buf != nil {
         systemstack(function() {
-            lock(&trace.lock)
+            lock_inner(&trace.lock)
             trace_buf_flush(t.buf, gen)
-            unlock(&trace.lock)
+            unlock_inner(&trace.lock)
         })
         t.buf = nil
     }

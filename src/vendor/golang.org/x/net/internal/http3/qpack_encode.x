@@ -21,8 +21,8 @@ function (qe: &QpackEncoder).encode(headers: ((IndexType, string, string) -> uni
     b = append_prefixed_int(b, 0, 8, 0)
     b = append_prefixed_int(b, 0, 7, 0)
     headers(function(itype: IndexType, mutable name: string, value: string) {
-        let mutable ascii: boolean = false
-        (name, ascii) = httpcommon::lower_header(name)
+        let (_re_0_0, ascii) = httpcommon::lower_header(name)
+        name = _re_0_0
         if not ascii {
             return
         }

@@ -8,7 +8,7 @@ module unix
 
 import unsafe
 
-//x:linkname read_dirent golang.org/x/sys/unix.ReadDirent
+//x:linkname read_dirent cmd/vendor/golang.org/x/sys/unix.ReadDirent
 // read_dirent reads directory entries from fd and writes them into buf.
 export function read_dirent(fd: integer, buf: [byte]) -> (integer, Error) {
     let base = (&uint64::zero()) as unsafe::Pointer as &uintptr

@@ -9,9 +9,7 @@ module runtime_test
 import internal.race
 import runtime
 import testing
-import unsafe as _
 
-//x:linkname test_not_in_go_metric runtime.TestNotInGoMetric
 export function test_not_in_go_metric(mutable t: &testing::T) {
     when runtime::GOOS is {
         "windows" | "plan9" => {

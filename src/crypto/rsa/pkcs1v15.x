@@ -62,7 +62,7 @@ export function encrypt_pkcs1v15(mutable random: io::Reader, mutable pub: &Publi
     em[1] = 2
     let ps = em[2..<em.length() - msg.length() - 1]
     let mm = em[em.length() - msg.length()..]
-    let mutable err = non_zero_random_bytes(ps, random)
+    let mutable err = non_zero_random_bytes_inner(ps, random)
     if err != nil {
         return (nil, err)
     }
@@ -76,8 +76,8 @@ export function encrypt_pkcs1v15(mutable random: io::Reader, mutable pub: &Publi
         }
         return boring::encrypt_rsa_no_padding(bkey, em)
     }
-    let mutable fk: &rsa::PublicKey = nil
-    (fk, err) = fips_public_key(pub)
+    let (fk, _re_0_1) = fips_public_key(pub)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
@@ -105,8 +105,8 @@ export function decrypt_pkcs1v15(random: io::Reader, mutable priv: &PrivateKey, 
         if err != nil {
             return (nil, err)
         }
-        let mutable out: [byte] = nil
-        (out, err) = boring::decrypt_rsapkcs1(bkey, ciphertext)
+        let (out, _re_1_1) = boring::decrypt_rsapkcs1(bkey, ciphertext)
+        err = _re_1_1
         if err != nil {
             return (nil, err_decryption)
         }
@@ -237,8 +237,8 @@ function decrypt_pkcs1v15_inner(mutable priv: &PrivateKey, ciphertext: [byte]) -
     return (valid, em, index, nil)
 }
 
-// non_zero_random_bytes fills the given slice with non-zero random octets.
-function non_zero_random_bytes(mutable s: [byte], random: io::Reader) -> Error {
+// non_zero_random_bytes_inner fills the given slice with non-zero random octets.
+function non_zero_random_bytes_inner(mutable s: [byte], random: io::Reader) -> Error {
     let mutable err: Error = nil
     (_, err) = io::read_full(random, s)
     if err != nil {

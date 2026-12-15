@@ -9,9 +9,7 @@ import fmt
 import os
 import runtime
 import strings
-import unsafe as _
 
-//x:linkname example_frames runtime.ExampleFrames
 export function example_frames() {
     let c = function() {
         let mutable pc = ([uintptr])::with_length(10)
@@ -42,7 +40,6 @@ export function example_frames() {
     a()
 }
 
-//x:linkname example_add_cleanup runtime.ExampleAddCleanup
 export function example_add_cleanup() {
     let (mutable temp_file, err) = os::create_temp(os::temp_dir(), "file.*")
     if err != nil {

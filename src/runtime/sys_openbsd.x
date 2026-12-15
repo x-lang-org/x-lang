@@ -128,11 +128,12 @@ function thrkill(mutable tid: int32, sig: integer) {
 
 extern function thrkill_trampoline()
 
-// mmap is used to do low-level memory allocation via mmap. Don't allow stack
+//x:linkname mmap_inner runtime.mmap
+// mmap_inner is used to do low-level memory allocation via mmap. Don't allow stack
 // splits, since this function (used by sysAlloc) is called in a lot of low-level
 // parts of the runtime and callers often assume it won't acquire any locks.
 //x:nosplit
-function mmap(addr: unsafe::Pointer, n: uintptr, prot: int32, flags: int32, fd: int32, off: uint32) -> (unsafe::Pointer, integer) {
+function mmap_inner(addr: unsafe::Pointer, n: uintptr, prot: int32, flags: int32, fd: int32, off: uint32) -> (unsafe::Pointer, integer) {
     let mutable args = struct { addr: unsafe::Pointer, n: uintptr, prot: int32, flags: int32, fd: int32, off: uint32, ret1: unsafe::Pointer, ret2: integer } {
         addr: addr,
         n: n,
@@ -150,9 +151,10 @@ function mmap(addr: unsafe::Pointer, n: uintptr, prot: int32, flags: int32, fd: 
 
 extern function mmap_trampoline()
 
+//x:linkname munmap_inner runtime.munmap
 //x:nosplit
 //x:cgo_unsafe_args
-function munmap(mutable addr: unsafe::Pointer, n: uintptr) {
+function munmap_inner(mutable addr: unsafe::Pointer, n: uintptr) {
     libc_call(abi::func_pcabi0(munmap_trampoline) as unsafe::Pointer, (&addr) as unsafe::Pointer)
     keep_alive(addr)
 }
@@ -168,9 +170,10 @@ function madvise(mutable addr: unsafe::Pointer, n: uintptr, flags: int32) {
 
 extern function madvise_trampoline()
 
+//x:linkname open_inner runtime.open
 //x:nosplit
 //x:cgo_unsafe_args
-function open(mutable name: &byte, mode: int32, perm: int32) -> int32 {
+function open_inner(mutable name: &byte, mode: int32, perm: int32) -> int32 {
     let mutable ret: int32 = 0
     ret = libc_call(abi::func_pcabi0(open_trampoline) as unsafe::Pointer, (&name) as unsafe::Pointer)
     keep_alive(name)
@@ -187,9 +190,10 @@ function closefd(mutable fd: int32) -> int32 {
 
 extern function close_trampoline()
 
+//x:linkname read_inner runtime.read
 //x:nosplit
 //x:cgo_unsafe_args
-function read(mutable fd: int32, p: unsafe::Pointer, n: int32) -> int32 {
+function read_inner(mutable fd: int32, p: unsafe::Pointer, n: int32) -> int32 {
     let ret = libc_call(abi::func_pcabi0(read_trampoline) as unsafe::Pointer, (&fd) as unsafe::Pointer)
     keep_alive(p)
     return ret
@@ -227,9 +231,10 @@ function setitimer(mutable mode: int32, new: &Itimerval, old: &Itimerval) {
 
 extern function setitimer_trampoline()
 
+//x:linkname usleep_inner runtime.usleep
 //x:nosplit
 //x:cgo_unsafe_args
-function usleep(mutable usec: uint32) {
+function usleep_inner(mutable usec: uint32) {
     libc_call(abi::func_pcabi0(usleep_trampoline) as unsafe::Pointer, (&usec) as unsafe::Pointer)
 }
 
@@ -256,7 +261,7 @@ extern function sysctl_trampoline()
 
 //x:nosplit
 //x:cgo_unsafe_args
-function fcntl(fd: int32, cmd: int32, arg: int32) -> (int32, int32) {
+function fcntl_inner(fd: int32, cmd: int32, arg: int32) -> (int32, int32) {
     let mutable args = struct { fd: int32, cmd: int32, arg: int32, ret: int32, errno: int32 } { fd: fd, cmd: cmd, arg: arg, ret: 0, errno: 0 }
     libc_call(abi::func_pcabi0(fcntl_trampoline) as unsafe::Pointer, (&args) as unsafe::Pointer)
     return (args.ret, args.errno)
@@ -374,9 +379,9 @@ function syscall_syscall(mutable fn: uintptr, a1: uintptr, a2: uintptr, a3: uint
     let r1: uintptr = 0
     let r2: uintptr = 0
     let err: uintptr = 0
-    entersyscall()
+    entersyscall_inner()
     libc_call(abi::func_pcabi0(syscall) as unsafe::Pointer, (&fn) as unsafe::Pointer)
-    exitsyscall()
+    exitsyscall_inner()
     return (r1, r2, err)
 }
 
@@ -389,9 +394,9 @@ function syscall_syscall_x(mutable fn: uintptr, a1: uintptr, a2: uintptr, a3: ui
     let r1: uintptr = 0
     let r2: uintptr = 0
     let err: uintptr = 0
-    entersyscall()
+    entersyscall_inner()
     libc_call(abi::func_pcabi0(syscall_x) as unsafe::Pointer, (&fn) as unsafe::Pointer)
-    exitsyscall()
+    exitsyscall_inner()
     return (r1, r2, err)
 }
 
@@ -408,9 +413,9 @@ function syscall_syscall6(mutable fn: uintptr, a1: uintptr, a2: uintptr, a3: uin
     let r1: uintptr = 0
     let r2: uintptr = 0
     let err: uintptr = 0
-    entersyscall()
+    entersyscall_inner()
     libc_call(abi::func_pcabi0(syscall6) as unsafe::Pointer, (&fn) as unsafe::Pointer)
-    exitsyscall()
+    exitsyscall_inner()
     return (r1, r2, err)
 }
 
@@ -423,9 +428,9 @@ function syscall_syscall6_x(mutable fn: uintptr, a1: uintptr, a2: uintptr, a3: u
     let r1: uintptr = 0
     let r2: uintptr = 0
     let err: uintptr = 0
-    entersyscall()
+    entersyscall_inner()
     libc_call(abi::func_pcabi0(syscall6_x) as unsafe::Pointer, (&fn) as unsafe::Pointer)
-    exitsyscall()
+    exitsyscall_inner()
     return (r1, r2, err)
 }
 
@@ -442,9 +447,9 @@ function syscall_syscall10(mutable fn: uintptr, a1: uintptr, a2: uintptr, a3: ui
     let r1: uintptr = 0
     let r2: uintptr = 0
     let err: uintptr = 0
-    entersyscall()
+    entersyscall_inner()
     libc_call(abi::func_pcabi0(syscall10) as unsafe::Pointer, (&fn) as unsafe::Pointer)
-    exitsyscall()
+    exitsyscall_inner()
     return (r1, r2, err)
 }
 
@@ -457,9 +462,9 @@ function syscall_syscall10_x(mutable fn: uintptr, a1: uintptr, a2: uintptr, a3: 
     let r1: uintptr = 0
     let r2: uintptr = 0
     let err: uintptr = 0
-    entersyscall()
+    entersyscall_inner()
     libc_call(abi::func_pcabi0(syscall10_x) as unsafe::Pointer, (&fn) as unsafe::Pointer)
-    exitsyscall()
+    exitsyscall_inner()
     return (r1, r2, err)
 }
 

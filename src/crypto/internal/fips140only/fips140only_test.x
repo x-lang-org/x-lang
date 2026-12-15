@@ -171,7 +171,7 @@ function test_fips140_only_inner(mutable t: &testing::T) {
     expect_err(t, err_ret2(ecdh::x25519().generate_key(rand::reader)))
     expect_err(t, err_ret2(ecdh::x25519().new_private_key(([byte])::with_length(32))))
     expect_err(t, err_ret2(ecdh::x25519().new_public_key(([byte])::with_length(32))))
-    for curve in [ecdh::p256(), ecdh::p384(), ecdh::p521()] {
+    for curve in (([ecdh::Curve]) { ecdh::p256(), ecdh::p384(), ecdh::p521() }) {
         expect_err_if_custom_rand(t, err_ret2(curve.generate_key(ReaderWrap { reader: rand::reader })))
         let (mutable k, err) = curve.generate_key(rand::reader)
         if err != nil {
@@ -180,7 +180,7 @@ function test_fips140_only_inner(mutable t: &testing::T) {
         expect_no_err(t, err_ret2(curve.new_private_key(k.bytes())))
         expect_no_err(t, err_ret2(curve.new_public_key(k.public_key().bytes())))
     }
-    for curve in [elliptic::p256(), elliptic::p384(), elliptic::p521()] {
+    for curve in (([elliptic::Curve]) { elliptic::p256(), elliptic::p384(), elliptic::p521() }) {
         expect_err_if_custom_rand(t, err_ret2(ecdsa::generate_key(curve, ReaderWrap { reader: rand::reader })))
         let (mutable k, err) = ecdsa::generate_key(curve, rand::reader)
         if err != nil {
@@ -201,8 +201,8 @@ function test_fips140_only_inner(mutable t: &testing::T) {
     }
     let custom_curve = &elliptic::CurveParams { name: "custom", p: big::new_int(1) }
     expect_err(t, err_ret2(ecdsa::generate_key(custom_curve, rand::reader)))
-    let mutable ed25519_key: ed25519::PrivateKey = nil
-    (_, ed25519_key, err) = ed25519::generate_key(rand::reader)
+    let (_, ed25519_key, _re_0_2) = ed25519::generate_key(rand::reader)
+    err = _re_0_2
     if err != nil {
         t.fatal(err)
     }
@@ -215,16 +215,16 @@ function test_fips140_only_inner(mutable t: &testing::T) {
     expect_err(t, err_ret2(rsa::generate_key(rand::reader, 1024)))
     expect_err(t, err_ret2(rsa::generate_key(rand::reader, 2049)))
     expect_err_if_custom_rand(t, err_ret2(rsa::generate_key(ReaderWrap { reader: rand::reader }, 2048)))
-    let mutable rsa_key: &rsa::PrivateKey = nil
-    (rsa_key, err) = rsa::generate_key(rand::reader, 2048)
+    let (mutable rsa_key, _re_1_1) = rsa::generate_key(rand::reader, 2048)
+    err = _re_1_1
     expect_no_err(t, err)
     let mutable small_key = parse_key(testing_key("-----BEGIN RSA TESTING KEY-----\nMIICXQIBAAKBgQDMrln6XoAa3Rjts+kRi5obbP86qSf/562RcuDO+yMXeTLHfi4M\n8ubyhoFY+UKBCGBLmmTO7ikbvQgdipkT3xVkU8nM3XTW4sxrnw0X5QXsl4PGlMo0\n5UufxYyQxe7bbjuwFz2XnN6Jz4orpOfO0s36/KVHj9lZRl+REpr/Jy+nJQIDAQAB\nAoGAJ9WEwGO01cWSzOwXH2mGX/EKCQ4TsUuS7XwogU/B6BcXyVhmuPFq/ecsdDbq\nePc62mvdU6JpELNsyWcIXKQtYsRgJHxNS+KJkCQIq6YeiAWRG0XL6q+qVj+HtT8a\n1Qrmul9ZBd23Y9wLF8pg/xWDQYvb8DPAb/xJ0e/KEBZcWU8CQQDXFCFCGpCfwyxY\nCq8G/3B94D9UYwk5mK6jRIH5m8LbaX9bKKetf8+If8TWVgeuiRjjN4WEQ78lPoSg\n3Fsz2qs3AkEA85/JCudNUf2FnY+T6h1c/2SWekZiZ1NS4lCh/C7iYuAN3oa8zGkf\ngjjR5e0+Z8rUAcZkTukxyLLaNqy6rs9GgwJAVR6pXvEGhcQHe7yWso1LpvWl+q7L\nStkrXIBTdEb54j4pYhl/6wFnUB1I+I7JsYCeseYaWFM7hfDtKoCrM6V6FwJBANxh\nKmfmnJcSkw/YlaEuNrYAs+6gRNvbEBsRfba2Yqu2qlUl5Ruz7IDMDXPEjLMvU2DX\nql2HrTU0NRlIXwdLESkCQQDGJ54H6WK1eE1YvtxCaLm28zmogcFlvc21pym+PpM1\nbXVL8iKLrG91IYQByUHZIn3WVAd2bfi4MfKagRt0ggd4\n-----END RSA TESTING KEY-----"))
     expect_no_err(t, err_ret2(rsa_key.sign(rand::reader, ([byte])::with_length(32), crypto::SHA256)))
     expect_err(t, err_ret2(small_key.sign(rand::reader, ([byte])::with_length(32), crypto::SHA256)))
     expect_err(t, err_ret2(rsa_key.sign(rand::reader, ([byte])::with_length(20), crypto::SHA1)))
     expect_no_err(t, err_ret2(rsa_key.sign(ReaderWrap { reader: rand::reader }, ([byte])::with_length(32), crypto::SHA256)))
-    let mutable sig_pkcs1v15: [byte] = nil
-    (sig_pkcs1v15, err) = rsa::sign_pkcs1v15(rand::reader, rsa_key, crypto::SHA256, ([byte])::with_length(32))
+    let (sig_pkcs1v15, _re_2_1) = rsa::sign_pkcs1v15(rand::reader, rsa_key, crypto::SHA256, ([byte])::with_length(32))
+    err = _re_2_1
     expect_no_err(t, err)
     expect_err(t, err_ret2(rsa::sign_pkcs1v15(rand::reader, small_key, crypto::SHA256, ([byte])::with_length(32))))
     expect_err(t, err_ret2(rsa::sign_pkcs1v15(rand::reader, rsa_key, crypto::SHA1, ([byte])::with_length(20))))
@@ -234,8 +234,8 @@ function test_fips140_only_inner(mutable t: &testing::T) {
     expect_err(t, rsa::verify_pkcs1v15(&small_key.public_key, crypto::SHA256, ([byte])::with_length(32), sig_pkcs1v15))
     expect_err(t, rsa::verify_pkcs1v15(&rsa_key.public_key, crypto::SHA1, ([byte])::with_length(20), sig_pkcs1v15))
     expect_err(t, rsa::verify_pkcs1v15(&rsa_key.public_key, 0 as crypto::Hash, ([byte])::with_length(32), sig_pkcs1v15))
-    let mutable sig_pss: [byte] = nil
-    (sig_pss, err) = rsa::sign_pss(rand::reader, rsa_key, crypto::SHA256, ([byte])::with_length(32), nil)
+    let (sig_pss, _re_3_1) = rsa::sign_pss(rand::reader, rsa_key, crypto::SHA256, ([byte])::with_length(32), nil)
+    err = _re_3_1
     expect_no_err(t, err)
     expect_err(t, err_ret2(rsa::sign_pss(rand::reader, small_key, crypto::SHA256, ([byte])::with_length(32), nil)))
     expect_err(t, err_ret2(rsa::sign_pss(rand::reader, rsa_key, crypto::SHA1, ([byte])::with_length(20), nil)))
@@ -244,8 +244,8 @@ function test_fips140_only_inner(mutable t: &testing::T) {
     expect_err(t, rsa::verify_pss(&small_key.public_key, crypto::SHA256, ([byte])::with_length(32), sig_pss, nil))
     expect_err(t, rsa::verify_pss(&rsa_key.public_key, crypto::SHA1, ([byte])::with_length(20), sig_pss, nil))
     let oaep_msg = ([byte])::with_length(32)
-    let mutable oaep_ciphertext: [byte] = nil
-    (oaep_ciphertext, err) = rsa::encrypt_oaep(sha256::new(), rand::reader, &rsa_key.public_key, oaep_msg, nil)
+    let (oaep_ciphertext, _re_4_1) = rsa::encrypt_oaep(sha256::new(), rand::reader, &rsa_key.public_key, oaep_msg, nil)
+    err = _re_4_1
     expect_no_err(t, err)
     expect_err(t, err_ret2(rsa::encrypt_oaep(sha256::new(), rand::reader, &small_key.public_key, oaep_msg, nil)))
     expect_err(t, err_ret2(rsa::encrypt_oaep(sha1::new(), rand::reader, &rsa_key.public_key, oaep_msg, nil)))
@@ -266,31 +266,27 @@ function test_fips140_only_inner(mutable t: &testing::T) {
         expect_err(t, err_ret2(rsa_key.decrypt(nil, oaep_ciphertext, &rsa::OAEPOptions { hash: h })))
         expect_err(t, err_ret2(rsa_key.decrypt(nil, oaep_ciphertext, &rsa::OAEPOptions { hash: crypto::SHA256, mgf_hash: h })))
     })
-    let mutable k: &mlkem::DecapsulationKey768 = nil
-    (k, err) = mlkem::generate_key768()
+    let (mutable k, _re_5_1) = mlkem::generate_key768()
+    err = _re_5_1
     expect_no_err(t, err)
     expect_err(t, err_ret3(mlkemtest::encapsulate768(k.encapsulation_key(), ([byte])::with_length(32))))
-    let mutable k1024: &mlkem::DecapsulationKey1024 = nil
-    (k1024, err) = mlkem::generate_key1024()
+    let (mutable k1024, _re_6_1) = mlkem::generate_key1024()
+    err = _re_6_1
     expect_no_err(t, err)
     expect_err(t, err_ret3(mlkemtest::encapsulate1024(k1024.encapsulation_key(), ([byte])::with_length(32))))
-    for kem in [
-        hpke::dhkem(ecdh::p256()), hpke::dhkem(ecdh::p384()), hpke::dhkem(ecdh::p521()),
-        hpke::mlkem768(), hpke::mlkem1024(), hpke::mlkem768_p256(), hpke::mlkem1024_p384(),
-        hpke::mlkem768_x25519()
-    ] {
+    for kem in (([hpke::KEM]) { hpke::dhkem(ecdh::p256()), hpke::dhkem(ecdh::p384()), hpke::dhkem(ecdh::p521()), hpke::mlkem768(), hpke::mlkem1024(), hpke::mlkem768_p256(), hpke::mlkem1024_p384(), hpke::mlkem768_x25519() }) {
         t.run(fmt::sprintf("HKPE KEM %04x", kem.id()), function(t: &testing::T) {
             let (k, mutable err) = kem.generate_key()
             expect_no_err(t, err)
             expect_no_err(t, err_ret2(kem.derive_key_pair(([byte])::with_length(64))))
-            let mutable kb: [byte] = nil
-            (kb, err) = k.bytes()
+            let (kb, _re_7_1) = k.bytes()
+            err = _re_7_1
             expect_no_err(t, err)
             expect_no_err(t, err_ret2(kem.new_private_key(kb)))
             expect_no_err(t, err_ret2(kem.new_public_key(k.public_key().bytes())))
             cryptotest::must_minimum_fips140_module_version(t, "v1.26.0")
-            let mutable c: [byte] = nil
-            (c, err) = hpke::seal(k.public_key(), hpke::hkdfsha256(), hpke::aes128_gcm(), nil, nil)
+            let (c, _re_8_1) = hpke::seal(k.public_key(), hpke::hkdfsha256(), hpke::aes128_gcm(), nil, nil)
+            err = _re_8_1
             expect_no_err(t, err)
             (_, err) = hpke::open(k, hpke::hkdfsha256(), hpke::aes128_gcm(), nil, c)
             expect_no_err(t, err)
@@ -300,8 +296,8 @@ function test_fips140_only_inner(mutable t: &testing::T) {
     expect_err(t, err_ret2(hpke::dhkem(ecdh::x25519()).derive_key_pair(([byte])::with_length(64))))
     expect_err(t, err_ret2(hpke::dhkem(ecdh::x25519()).new_private_key(([byte])::with_length(32))))
     expect_err(t, err_ret2(hpke::dhkem(ecdh::x25519()).new_public_key(([byte])::with_length(32))))
-    let mutable hpke_k: hpke::PrivateKey = nil
-    (hpke_k, err) = hpke::mlkem768().generate_key()
+    let (hpke_k, _re_9_1) = hpke::mlkem768().generate_key()
+    err = _re_9_1
     expect_no_err(t, err)
     expect_err(t, err_ret2(hpke::seal(hpke_k.public_key(), hpke::hkdfsha256(), hpke::cha_cha20_poly1305(), nil, nil)))
     expect_err(t, err_ret2(hpke::open(hpke_k, hpke::hkdfsha256(), hpke::cha_cha20_poly1305(), nil, ([byte])::with_length(2000))))

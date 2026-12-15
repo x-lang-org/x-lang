@@ -31,7 +31,7 @@ export let deadcode = deadcode_inner
 export let copyelim = copyelim_inner
 
 //x:linkname test_ctxts cmd/compile/internal/ssa.testCtxts
-let test_ctxts = {
+let test_ctxts: {string: &obj::Link} = {
     "amd64": obj::linknew(&x86::linkamd64),
     "s390x": obj::linknew(&s390x::links390x),
     "arm64": obj::linknew(&arm64::linkarm64),

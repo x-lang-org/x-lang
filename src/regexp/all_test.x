@@ -418,7 +418,7 @@ let split_tests: [struct { s: string, r: string, n: integer, out: [string] }] = 
     r: ",",
     n: 3,
     out: ["a", "b", "c,d,e,f"],
-}, struct { s: string, r: string, n: integer, out: [string] } { s: "a,b,c,d,e,f", r: ",", n: 0, out: nil }, struct { s: string, r: string, n: integer, out: [string] } { s: ",", r: ",", n: -1, out: ["", ""] }, struct { s: string, r: string, n: integer, out: [string] } { s: ",,,", r: ",", n: -1, out: ["", "", "", ""] }, struct { s: string, r: string, n: integer, out: [string] } { s: "", r: ",", n: -1, out: [""] }, struct { s: string, r: string, n: integer, out: [string] } { s: "", r: ".*", n: -1, out: [""] }, struct { s: string, r: string, n: integer, out: [string] } { s: "", r: ".+", n: -1, out: [""] }, struct { s: string, r: string, n: integer, out: [string] } { s: "", r: "", n: -1, out: [] }, struct { s: string, r: string, n: integer, out: [string] } {
+}, struct { s: string, r: string, n: integer, out: [string] } { s: "a,b,c,d,e,f", r: ",", n: 0, out: nil }, struct { s: string, r: string, n: integer, out: [string] } { s: ",", r: ",", n: -1, out: ["", ""] }, struct { s: string, r: string, n: integer, out: [string] } { s: ",,,", r: ",", n: -1, out: ["", "", "", ""] }, struct { s: string, r: string, n: integer, out: [string] } { s: "", r: ",", n: -1, out: [""] }, struct { s: string, r: string, n: integer, out: [string] } { s: "", r: ".*", n: -1, out: [""] }, struct { s: string, r: string, n: integer, out: [string] } { s: "", r: ".+", n: -1, out: [""] }, struct { s: string, r: string, n: integer, out: [string] } { s: "", r: "", n: -1, out: ([string])::with_length(0) }, struct { s: string, r: string, n: integer, out: [string] } {
     s: "foobar",
     r: "",
     n: -1,
@@ -454,13 +454,13 @@ export function test_split(mutable t: &testing::T) {
 export function test_parse_and_compile(mutable t: &testing::T) {
     let expr = "a$"
     let s = "a\nb"
-    for (i, tc) in [struct { re_flags: syntax::Flags, exp_match: boolean } { re_flags: syntax::PERL | syntax::ONE_LINE, exp_match: false }, struct { re_flags: syntax::Flags, exp_match: boolean } { re_flags: syntax::PERL & ~(syntax::ONE_LINE as syntax::Flags), exp_match: true }] {
+    for (i, tc) in (([struct { re_flags: syntax::Flags, exp_match: boolean }]) { struct { re_flags: syntax::Flags, exp_match: boolean } { re_flags: syntax::PERL | syntax::ONE_LINE, exp_match: false }, struct { re_flags: syntax::Flags, exp_match: boolean } { re_flags: syntax::PERL & ~(syntax::ONE_LINE as syntax::Flags), exp_match: true } }) {
         let (mutable parsed, mutable err) = syntax::parse(expr, tc.re_flags)
         if err != nil {
             t.fatalf("%d: parse: %v", i, err)
         }
-        let mutable re: &Regexp = nil
-        (re, err) = compile(parsed.string())
+        let (mutable re, _re_0_1) = compile(parsed.string())
+        err = _re_0_1
         if err != nil {
             t.fatalf("%d: compile: %v", i, err)
         }
@@ -479,8 +479,8 @@ export function test_one_pass_cutoff(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("parse: %v", err)
     }
-    let mutable p: &syntax::Prog = nil
-    (p, err) = syntax::compile(re.simplify())
+    let (p, _re_1_1) = syntax::compile(re.simplify())
+    err = _re_1_1
     if err != nil {
         t.fatalf("compile: %v", err)
     }
@@ -994,8 +994,8 @@ export function test_unmarshal_text(mutable t: &testing::T) {
             t.errorf("UnmarshalText returned unexpected value: %s", unmarshaled.string())
         }
         let buf = ([byte])::with_length_and_capacity(4, 32)
-        let mutable marshal_append: [byte] = nil
-        (marshal_append, err) = re.append_text(buf)
+        let (mutable marshal_append, _re_2_1) = re.append_text(buf)
+        err = _re_2_1
         if err != nil {
             t.errorf("regexp %#q failed to marshal: %s", re, err)
             continue

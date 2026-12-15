@@ -86,8 +86,9 @@ export function (e: &DeadlineExceededError).temporary() -> boolean {
 // for event notification.
 export let err_not_pollable = errors::new("not pollable")
 
-// consume removes data from a slice of byte slices, for writev.
-function consume(mutable v: &[[byte]], mutable n: int64) {
+//x:linkname consume_inner internal/poll.consume
+// consume_inner removes data from a slice of byte slices, for writev.
+function consume_inner(mutable v: &[[byte]], mutable n: int64) {
     while (*v).length() > 0 {
         let ln0 = (*v)[0].length() as int64
         if ln0 > n {

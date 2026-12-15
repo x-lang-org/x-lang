@@ -36,8 +36,8 @@ export function abs_file(dir: string, file: string, rewrites: string) -> string 
     if dir != "" and not filepath::is_abs(file) {
         abs = filepath::join(dir, file)
     }
-    let mutable rewritten: boolean = false
-    (abs, rewritten) = apply_rewrites(abs, rewrites)
+    let (_re_0_0, rewritten) = apply_rewrites(abs, rewrites)
+    abs = _re_0_0
     if not rewritten and buildcfg::goroot != "" and has_path_prefix(abs, buildcfg::goroot) {
         abs = "$GOROOT" + abs[buildcfg::goroot.length()..]
     }

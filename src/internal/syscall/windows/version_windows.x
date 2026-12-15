@@ -129,8 +129,8 @@ export let support_unix_socket = sync::once_value(function() -> boolean {
     (_, _) = syscall::wsa_enum_protocols(nil, nil, &size)
     let mutable n = (size as int32) / (unsafe::sizeof(syscall::WSAProtocolInfo {}) as int32)
     let mutable buf = ([syscall::WSAProtocolInfo])::with_length(n)
-    let mutable err: Error = nil
-    (n, err) = syscall::wsa_enum_protocols(nil, &buf[0], &size)
+    let (_re_0_0, err) = syscall::wsa_enum_protocols(nil, &buf[0], &size)
+    n = _re_0_0
     if err != nil {
         return false
     }

@@ -16,8 +16,7 @@ export struct Free {
 }
 
 // Free.has reports whether the specified type has a free type parameter.
-export function (mutable w: &Free).has(typ: types::Type) -> boolean {
-    let res: boolean = false
+export function (mutable w: &Free).has(typ: types::Type) -> (mutable res: boolean) {
     {
         let (x, ok) = w.seen[typ]
         if ok {

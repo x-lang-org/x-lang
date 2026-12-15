@@ -213,16 +213,16 @@ let mutable testing_only_generate_key: () -> &ecdh::PrivateKey
 function (mutable pk: &DhKEMPublicKey).encap() -> ([byte], [byte], Error) {
     let mutable shared_secret: [byte] = nil
     let mutable err: Error = nil
-    let mutable priv_eph: &ecdh::PrivateKey = nil
-    (priv_eph, err) = pk.pub.curve().generate_key(rand::reader)
+    let (mutable priv_eph, _re_0_1) = pk.pub.curve().generate_key(rand::reader)
+    err = _re_0_1
     if err != nil {
         return (nil, nil, err)
     }
     if testing_only_generate_key != nil {
         priv_eph = testing_only_generate_key()
     }
-    let mutable dh_val: [byte] = nil
-    (dh_val, err) = priv_eph.ecdh(pk.pub)
+    let (dh_val, _re_1_1) = priv_eph.ecdh(pk.pub)
+    err = _re_1_1
     if err != nil {
         return (nil, nil, err)
     }
@@ -298,8 +298,8 @@ export function (mutable kem: &DhKEM).derive_key_pair(ikm: [byte]) -> (PrivateKe
         if kem == dh_kemp521 {
             s[0] &= 0x01
         }
-        let mutable r: PrivateKey = nil
-        (r, err) = kem.new_private_key(s)
+        let (r, _re_2_1) = kem.new_private_key(s)
+        err = _re_2_1
         if err != nil {
             counter += 1
             continue
@@ -337,8 +337,8 @@ function (mutable k: &DhKEMPrivateKey).decap(enc_pub_eph: [byte]) -> ([byte], Er
     if err != nil {
         return (nil, err)
     }
-    let mutable dh_val: [byte] = nil
-    (dh_val, err) = k.priv.ecdh(pub_eph)
+    let (dh_val, _re_3_1) = k.priv.ecdh(pub_eph)
+    err = _re_3_1
     if err != nil {
         return (nil, err)
     }

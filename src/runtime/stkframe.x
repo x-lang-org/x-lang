@@ -192,7 +192,7 @@ function stkobjinit() {
         throw("methodValueCallFrameObjs is not in a module")
     }
     method_value_call_frame_objs[0] = StackObjectRecord {
-        off: -(align_up(abi_reg_args_type.size_, 8) as int32),
+        off: -(align_up_inner(abi_reg_args_type.size_, 8) as int32),
         size: abi_reg_args_type.size_ as int32,
         ptr_bytes: abi_reg_args_type.ptr_bytes as int32,
         gcdataoff: ((get_gc_mask(abi_reg_args_type) as unsafe::Pointer as uintptr) - mod.rodata) as uint32,

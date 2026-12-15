@@ -281,8 +281,8 @@ export function test_call_depth_connection(mutable t: &testing::T) {
                     t.fatalf("expected exec.ExitError: %v", err)
                 }
             }
-            let mutable first_line: [byte] = nil
-            (_, first_line, err) = bufio::scan_lines(out, true)
+            let (_, first_line, _re_0_2) = bufio::scan_lines(out, true)
+            err = _re_0_2
             if err != nil {
                 t.fatalf("failed to split line: %v", err)
             }
@@ -390,14 +390,7 @@ export function test_alloc(mutable t: &testing::T) {
 }
 
 export function test_set_attrs(mutable t: &testing::T) {
-    for test in [
-        struct { args: [any], want: [Attr] } { args: nil, want: nil },
-        struct { args: [any], want: [Attr] } { args: ["a", 1], want: [int_val("a", 1)] },
-        struct { args: [any], want: [Attr] } { args: ["a", 1, "b", "two"], want: [int_val("a", 1), string_val("b", "two")] },
-        struct { args: [any], want: [Attr] } { args: ["a"], want: [string_val(BAD_KEY, "a")] },
-        struct { args: [any], want: [Attr] } { args: ["a", 1, "b"], want: [int_val("a", 1), string_val(BAD_KEY, "b")] },
-        struct { args: [any], want: [Attr] } { args: ["a", 1, 2, 3], want: [int_val("a", 1), int_val(BAD_KEY, 2), int_val(BAD_KEY, 3)] }
-    ] {
+    for test in (([struct { args: [any], want: [Attr] }]) { struct { args: [any], want: [Attr] } { args: nil, want: nil }, struct { args: [any], want: [Attr] } { args: ["a", 1], want: [int_val("a", 1)] }, struct { args: [any], want: [Attr] } { args: ["a", 1, "b", "two"], want: [int_val("a", 1), string_val("b", "two")] }, struct { args: [any], want: [Attr] } { args: ["a"], want: [string_val(BAD_KEY, "a")] }, struct { args: [any], want: [Attr] } { args: ["a", 1, "b"], want: [int_val("a", 1), string_val(BAD_KEY, "b")] }, struct { args: [any], want: [Attr] } { args: ["a", 1, 2, 3], want: [int_val("a", 1), int_val(BAD_KEY, 2), int_val(BAD_KEY, 3)] } }) {
         let mutable r = new_record(time_pkg::Time {}, 0, "", 0)
         r.add(test.args...)
         let got = attrs_slice(r)
@@ -442,7 +435,7 @@ export function test_log_logger_level_for_default_handler(mutable t: &testing::T
     let mutable log_buf = bytes::Buffer {}
     log_pkg::set_output(&log_buf)
     log_pkg::set_flags(0)
-    for test in [struct { log_level: Level, log_fn: (string, [any]) -> unit, want: string } { log_level: LEVEL_DEBUG, log_fn: debug, want: "DEBUG a" }, struct { log_level: Level, log_fn: (string, [any]) -> unit, want: string } { log_level: LEVEL_DEBUG, log_fn: info, want: "INFO a" }, struct { log_level: Level, log_fn: (string, [any]) -> unit, want: string } { log_level: LEVEL_INFO, log_fn: debug, want: "" }, struct { log_level: Level, log_fn: (string, [any]) -> unit, want: string } { log_level: LEVEL_INFO, log_fn: info, want: "INFO a" }] {
+    for test in (([struct { log_level: Level, log_fn: (string, [any]...) -> unit, want: string }]) { struct { log_level: Level, log_fn: (string, [any]...) -> unit, want: string } { log_level: LEVEL_DEBUG, log_fn: debug, want: "DEBUG a" }, struct { log_level: Level, log_fn: (string, [any]...) -> unit, want: string } { log_level: LEVEL_DEBUG, log_fn: info, want: "INFO a" }, struct { log_level: Level, log_fn: (string, [any]...) -> unit, want: string } { log_level: LEVEL_INFO, log_fn: debug, want: "" }, struct { log_level: Level, log_fn: (string, [any]...) -> unit, want: string } { log_level: LEVEL_INFO, log_fn: info, want: "INFO a" } }) {
         set_log_logger_level(test.log_level)
         test.log_fn("a")
         check_log_output(t, log_buf.string(), test.want)
@@ -520,16 +513,7 @@ export function test_context(mutable t: &testing::T) {
     let l = new(h)
     defer set_default(default())
     set_default(l)
-    for test in [
-        struct { f: (context::Context, string, [any]) -> unit, want_level: Level } { f: l.debug_context, want_level: LEVEL_DEBUG },
-        struct { f: (context::Context, string, [any]) -> unit, want_level: Level } { f: l.info_context, want_level: LEVEL_INFO },
-        struct { f: (context::Context, string, [any]) -> unit, want_level: Level } { f: l.warn_context, want_level: LEVEL_WARN },
-        struct { f: (context::Context, string, [any]) -> unit, want_level: Level } { f: l.error_context, want_level: LEVEL_ERROR },
-        struct { f: (context::Context, string, [any]) -> unit, want_level: Level } { f: debug_context, want_level: LEVEL_DEBUG },
-        struct { f: (context::Context, string, [any]) -> unit, want_level: Level } { f: info_context, want_level: LEVEL_INFO },
-        struct { f: (context::Context, string, [any]) -> unit, want_level: Level } { f: warn_context, want_level: LEVEL_WARN },
-        struct { f: (context::Context, string, [any]) -> unit, want_level: Level } { f: error_context, want_level: LEVEL_ERROR }
-    ] {
+    for test in (([struct { f: (context::Context, string, [any]...) -> unit, want_level: Level }]) { struct { f: (context::Context, string, [any]...) -> unit, want_level: Level } { f: l.debug_context, want_level: LEVEL_DEBUG }, struct { f: (context::Context, string, [any]...) -> unit, want_level: Level } { f: l.info_context, want_level: LEVEL_INFO }, struct { f: (context::Context, string, [any]...) -> unit, want_level: Level } { f: l.warn_context, want_level: LEVEL_WARN }, struct { f: (context::Context, string, [any]...) -> unit, want_level: Level } { f: l.error_context, want_level: LEVEL_ERROR }, struct { f: (context::Context, string, [any]...) -> unit, want_level: Level } { f: debug_context, want_level: LEVEL_DEBUG }, struct { f: (context::Context, string, [any]...) -> unit, want_level: Level } { f: info_context, want_level: LEVEL_INFO }, struct { f: (context::Context, string, [any]...) -> unit, want_level: Level } { f: warn_context, want_level: LEVEL_WARN }, struct { f: (context::Context, string, [any]...) -> unit, want_level: Level } { f: error_context, want_level: LEVEL_ERROR } }) {
         h.clear()
         let ctx = context::with_value(context::background(), "L", test.want_level)
         test.f(ctx, "msg")
@@ -747,13 +731,13 @@ export function test_panics(mutable t: &testing::T) {
     log_pkg::set_output(&log_buf)
     log_pkg::set_flags(log_pkg::LSHORTFILE & ~log_pkg::LSTD_FLAGS)
     set_default(new(new_default_handler(loginternal::default_output)))
-    for pt in [struct { in: any, out: string } { in: nil as &PanicTextAndJsonMarshaler, out: "logger_test.go:\\d+: INFO msg p=<nil>" }, struct { in: any, out: string } { in: PanicTextAndJsonMarshaler { msg: io::err_unexpected_eof }, out: "logger_test.go:\\d+: INFO msg p=\"!PANIC: unexpected EOF\"" }, struct { in: any, out: string } { in: PanicTextAndJsonMarshaler { msg: "panicking" }, out: "logger_test.go:\\d+: INFO msg p=\"!PANIC: panicking\"" }, struct { in: any, out: string } { in: PanicTextAndJsonMarshaler { msg: 42 }, out: "logger_test.go:\\d+: INFO msg p=\"!PANIC: 42\"" }] {
+    for pt in (([struct { in: any, out: string }]) { struct { in: any, out: string } { in: nil as &PanicTextAndJsonMarshaler, out: "logger_test.go:\\d+: INFO msg p=<nil>" }, struct { in: any, out: string } { in: PanicTextAndJsonMarshaler { msg: io::err_unexpected_eof }, out: "logger_test.go:\\d+: INFO msg p=\"!PANIC: unexpected EOF\"" }, struct { in: any, out: string } { in: PanicTextAndJsonMarshaler { msg: "panicking" }, out: "logger_test.go:\\d+: INFO msg p=\"!PANIC: panicking\"" }, struct { in: any, out: string } { in: PanicTextAndJsonMarshaler { msg: 42 }, out: "logger_test.go:\\d+: INFO msg p=\"!PANIC: 42\"" } }) {
         info("msg", "p", pt.in)
         check_log_output(t, log_buf.string(), pt.out)
         log_buf.reset()
     }
     set_default(new(new_json_handler(&log_buf, nil)))
-    for pt in [struct { in: any, out: string } { in: nil as &PanicTextAndJsonMarshaler, out: "{\"time\":\"" + JSON_TIME_RE + "\",\"level\":\"INFO\",\"msg\":\"msg\",\"p\":null}" }, struct { in: any, out: string } { in: PanicTextAndJsonMarshaler { msg: io::err_unexpected_eof }, out: "{\"time\":\"" + JSON_TIME_RE + "\",\"level\":\"INFO\",\"msg\":\"msg\",\"p\":\"!PANIC: unexpected EOF\"}" }, struct { in: any, out: string } { in: PanicTextAndJsonMarshaler { msg: "panicking" }, out: "{\"time\":\"" + JSON_TIME_RE + "\",\"level\":\"INFO\",\"msg\":\"msg\",\"p\":\"!PANIC: panicking\"}" }, struct { in: any, out: string } { in: PanicTextAndJsonMarshaler { msg: 42 }, out: "{\"time\":\"" + JSON_TIME_RE + "\",\"level\":\"INFO\",\"msg\":\"msg\",\"p\":\"!PANIC: 42\"}" }] {
+    for pt in (([struct { in: any, out: string }]) { struct { in: any, out: string } { in: nil as &PanicTextAndJsonMarshaler, out: "{\"time\":\"" + JSON_TIME_RE + "\",\"level\":\"INFO\",\"msg\":\"msg\",\"p\":null}" }, struct { in: any, out: string } { in: PanicTextAndJsonMarshaler { msg: io::err_unexpected_eof }, out: "{\"time\":\"" + JSON_TIME_RE + "\",\"level\":\"INFO\",\"msg\":\"msg\",\"p\":\"!PANIC: unexpected EOF\"}" }, struct { in: any, out: string } { in: PanicTextAndJsonMarshaler { msg: "panicking" }, out: "{\"time\":\"" + JSON_TIME_RE + "\",\"level\":\"INFO\",\"msg\":\"msg\",\"p\":\"!PANIC: panicking\"}" }, struct { in: any, out: string } { in: PanicTextAndJsonMarshaler { msg: 42 }, out: "{\"time\":\"" + JSON_TIME_RE + "\",\"level\":\"INFO\",\"msg\":\"msg\",\"p\":\"!PANIC: 42\"}" } }) {
         info("msg", "p", pt.in)
         check_log_output(t, log_buf.string(), pt.out)
         log_buf.reset()

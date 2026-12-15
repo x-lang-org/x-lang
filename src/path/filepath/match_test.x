@@ -140,7 +140,7 @@ export function test_glob(mutable t: &testing::T) {
             t.errorf("Glob(%#q) = %#v want %v", pattern, matches, result)
         }
     }
-    for pattern in ["no_match", "../*/no_match"] {
+    for pattern in (([string]) { "no_match", "../*/no_match" }) {
         let (matches, err) = glob(pattern)
         if err != nil {
             t.errorf("Glob error for %q: %s", pattern, err)
@@ -200,8 +200,8 @@ export function test_glob_symlink(mutable t: &testing::T) {
         if tt.broken_link {
             os::remove(path)
         }
-        let mutable matches: [string] = nil
-        (matches, err) = glob(dest)
+        let (matches, _re_0_1) = glob(dest)
+        err = _re_0_1
         if err != nil {
             t.errorf("GlobSymlink error for %q: %s", dest, err)
         }
@@ -284,12 +284,13 @@ export function test_windows_glob(mutable t: &testing::T) {
     }
     let tests: [GlobTest] = [
         GlobTest { pattern: "a", matches: ["a"] }, GlobTest { pattern: "b", matches: ["b"] },
-        GlobTest { pattern: "c", matches: [] },
+        GlobTest { pattern: "c", matches: ([string])::with_length(0) },
         GlobTest { pattern: "*", matches: ["a", "b", "dir"] },
         GlobTest { pattern: "d*", matches: ["dir"] },
         GlobTest { pattern: "*i*", matches: ["dir"] },
         GlobTest { pattern: "*r", matches: ["dir"] },
-        GlobTest { pattern: "?ir", matches: ["dir"] }, GlobTest { pattern: "?r", matches: [] },
+        GlobTest { pattern: "?ir", matches: ["dir"] },
+        GlobTest { pattern: "?r", matches: ([string])::with_length(0) },
         GlobTest { pattern: "d*/*/bin/git.exe", matches: ["dir/d/bin/git.exe"] }
     ]
     for test in tests {

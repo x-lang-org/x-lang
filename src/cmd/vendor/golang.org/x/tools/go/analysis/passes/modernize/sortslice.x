@@ -72,7 +72,7 @@ function slicessort(pass: &analysis::Pass) -> (any, Error) {
                                         pos: call.fun.pos(),
                                         end: call.fun.end(),
                                         message: "sort.Slice can be modernized using slices.Sort",
-                                        suggested_fixes: [analysis::SuggestedFix { message: "Replace sort.Slice call by slices.Sort", text_edits: import_edits.extend([analysis::TextEdit { pos: call.fun.pos(), end: call.fun.end(), new_text: (prefix + "Sort") as [byte] }, analysis::TextEdit { pos: call.args[0].end(), end: call.rparen }]) }],
+                                        suggested_fixes: [analysis::SuggestedFix { message: "Replace sort.Slice call by slices.Sort", text_edits: import_edits.extend(([analysis::TextEdit]) { analysis::TextEdit { pos: call.fun.pos(), end: call.fun.end(), new_text: (prefix + "Sort") as [byte] }, analysis::TextEdit { pos: call.args[0].end(), end: call.rparen } }) }],
                                     })
                                 }
                             }

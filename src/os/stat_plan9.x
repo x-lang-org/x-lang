@@ -102,7 +102,8 @@ function lstat_nolog(name: string) -> (FileInfo, Error) {
     return stat_nolog(name)
 }
 
+//x:linkname atime_inner os.atime
 // For testing.
-function atime(fi: FileInfo) -> time::Time {
+function atime_inner(fi: FileInfo) -> time::Time {
     return time::unix((assert_as<&syscall::Dir>(fi.sys())).atime as int64, 0)
 }

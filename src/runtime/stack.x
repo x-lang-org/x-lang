@@ -71,8 +71,8 @@ const STACK_NO_CACHE = 0
 // check the BP links during traceback.
 const DEBUG_CHECK_BP = false
 
-//x:linkname stack_poison_copy runtime.stackPoisonCopy
-let stack_poison_copy = 0
+//x:linkname stack_poison_copy_inner runtime.stackPoisonCopy
+let stack_poison_copy_inner = 0
 
 const UINTPTR_MASK = (1 << (8 * goarch::PTR_SIZE)) - 1
 
@@ -95,17 +95,17 @@ const STACK_POISON_MIN = UINTPTR_MASK & -4096
 // Stacks are assigned an order according to size.
 // order = log_2(size/FixedStack)
 // There is a free list for each order.
-let mutable stackpool: [struct { item: StackpoolItem, _pad0: [byte; (cpu::CACHE_LINE_PAD_SIZE - unsafe::sizeof(StackpoolItem {}) % cpu::CACHE_LINE_PAD_SIZE) % cpu::CACHE_LINE_PAD_SIZE] }; NUM_STACK_ORDERS]
+let mutable stackpool: [struct { item: StackpoolItem, _: [byte; (cpu::CACHE_LINE_PAD_SIZE - unsafe::sizeof(StackpoolItem {}) % cpu::CACHE_LINE_PAD_SIZE) % cpu::CACHE_LINE_PAD_SIZE] }; NUM_STACK_ORDERS]
 
 struct StackpoolItem {
-    _not_in_heap: sys::NotInHeap,
-    mu: Mutex,
+    _: sys::NotInHeap,
+    mu: Mutex_inner,
     span: MSpanList,
 }
 
 //x:linkname stack_large runtime.stackLarge
 // Global pool of large stack spans.
-let mutable stack_large: struct { lock: Mutex, free: [MSpanList; HEAP_ADDR_BITS - gc_pkg::PAGE_SHIFT] }
+let mutable stack_large: struct { lock: Mutex_inner, free: [MSpanList; HEAP_ADDR_BITS - gc_pkg::PAGE_SHIFT] }
 
 function stackinit() {
     if STACK_CACHE_SIZE & PAGE_MASK != 0 {
@@ -203,14 +203,14 @@ function stackcacherefill(mutable c: &Mcache, order: uint8) {
     }
     let mutable list: Gclinkptr = 0
     let mutable size: uintptr = 0
-    lock(&stackpool[order].item.mu)
+    lock_inner(&stackpool[order].item.mu)
     while size < STACK_CACHE_SIZE / 2 {
         let x = stackpoolalloc(order)
         x.ptr().next = list
         list = x
         size += FIXED_STACK << order
     }
-    unlock(&stackpool[order].item.mu)
+    unlock_inner(&stackpool[order].item.mu)
     c.stackcache[order].list = list
     c.stackcache[order].size = size
 }
@@ -222,14 +222,14 @@ function stackcacherelease(mutable c: &Mcache, order: uint8) {
     }
     let mutable x = c.stackcache[order].list
     let mutable size = c.stackcache[order].size
-    lock(&stackpool[order].item.mu)
+    lock_inner(&stackpool[order].item.mu)
     while size > STACK_CACHE_SIZE / 2 {
         let y = x.ptr().next
         stackpoolfree(x, order)
         x = y
         size -= FIXED_STACK << order
     }
-    unlock(&stackpool[order].item.mu)
+    unlock_inner(&stackpool[order].item.mu)
     c.stackcache[order].list = x
     c.stackcache[order].size = size
 }
@@ -242,7 +242,7 @@ function stackcache_clear(mutable c: &Mcache) {
     {
         let mutable order = 0 as uint8
         while order < NUM_STACK_ORDERS {
-            lock(&stackpool[order].item.mu)
+            lock_inner(&stackpool[order].item.mu)
             let mutable x = c.stackcache[order].list
             while x.ptr() != nil {
                 let y = x.ptr().next
@@ -251,7 +251,7 @@ function stackcache_clear(mutable c: &Mcache) {
             }
             c.stackcache[order].list = 0
             c.stackcache[order].size = 0
-            unlock(&stackpool[order].item.mu)
+            unlock_inner(&stackpool[order].item.mu)
             order += 1
         }
     }
@@ -262,7 +262,7 @@ function stackcache_clear(mutable c: &Mcache) {
 // resources and must not split the stack.
 //x:systemstack
 function stackalloc(mutable n: uint32) -> Stack {
-    let thisg = getg()
+    let thisg = getg_inner()
     if thisg != thisg.m.g0 {
         throw("stackalloc not on scheduler stack")
     }
@@ -273,7 +273,7 @@ function stackalloc(mutable n: uint32) -> Stack {
         print("stackalloc ", n, "\n")
     }
     if debug.efence != 0 or STACK_FROM_SYSTEM != 0 {
-        n = align_up(n as uintptr, phys_page_size) as uint32
+        n = align_up_inner(n as uintptr, phys_page_size_inner) as uint32
         let v = sys_alloc(n as uintptr, &memstats.stacks_sys, "goroutine stack (system)")
         if v == nil {
             throw("out of memory (stackalloc)")
@@ -290,9 +290,9 @@ function stackalloc(mutable n: uint32) -> Stack {
         }
         let mutable x: Gclinkptr = 0
         if STACK_NO_CACHE != 0 or thisg.m.p == 0 or thisg.m.preemptoff != "" {
-            lock(&stackpool[order].item.mu)
+            lock_inner(&stackpool[order].item.mu)
             x = stackpoolalloc(order)
-            unlock(&stackpool[order].item.mu)
+            unlock_inner(&stackpool[order].item.mu)
         } else {
             let mutable c = thisg.m.p.ptr().mcache
             x = c.stackcache[order].list
@@ -311,12 +311,12 @@ function stackalloc(mutable n: uint32) -> Stack {
         let mutable s: &Mspan = nil
         let npage = (n as uintptr) >> gc_pkg::PAGE_SHIFT
         let log2npage = stacklog2(npage)
-        lock(&stack_large.lock)
+        lock_inner(&stack_large.lock)
         if not stack_large.free[log2npage].is_empty() {
             s = stack_large.free[log2npage].first
             stack_large.free[log2npage].remove(s)
         }
-        unlock(&stack_large.lock)
+        unlock_inner(&stack_large.lock)
         lock_with_rank_may_acquire(&mheap_.lock, LOCK_RANK_MHEAP)
         if s == nil {
             s = mheap_.alloc_manual(npage, SPAN_ALLOC_STACK)
@@ -335,7 +335,7 @@ function stackalloc(mutable n: uint32) -> Stack {
             trace_release(trace)
         }
     }
-    if RACEENABLED {
+    if RACEENABLED_inner {
         racemalloc(v, n as uintptr)
     }
     if MSANENABLED {
@@ -358,7 +358,7 @@ function stackalloc(mutable n: uint32) -> Stack {
 // resources and must not split the stack.
 //x:systemstack
 function stackfree(stk: Stack) {
-    let gp = getg()
+    let gp = getg_inner()
     let v = stk.lo as unsafe::Pointer
     let n = stk.hi - stk.lo
     if n & (n - 1) != 0 {
@@ -369,7 +369,7 @@ function stackfree(stk: Stack) {
     }
     if STACK_DEBUG >= 1 {
         println("stackfree", v, n)
-        memclr_no_heap_pointers(v, n)
+        memclr_no_heap_pointers_inner(v, n)
     }
     if debug.efence != 0 or STACK_FROM_SYSTEM != 0 {
         if debug.efence != 0 or STACK_FAULT_ON_FREE != 0 {
@@ -404,12 +404,12 @@ function stackfree(stk: Stack) {
         }
         let x = v as Gclinkptr
         if STACK_NO_CACHE != 0 or gp.m.p == 0 or gp.m.preemptoff != "" {
-            lock(&stackpool[order].item.mu)
+            lock_inner(&stackpool[order].item.mu)
             if VALGRINDENABLED {
                 valgrind_malloc(x.ptr() as unsafe::Pointer, unsafe::sizeof(x.ptr()))
             }
             stackpoolfree(x, order)
-            unlock(&stackpool[order].item.mu)
+            unlock_inner(&stackpool[order].item.mu)
         } else {
             let mutable c = gp.m.p.ptr().mcache
             if c.stackcache[order].size >= STACK_CACHE_SIZE {
@@ -433,9 +433,9 @@ function stackfree(stk: Stack) {
             mheap_.free_manual(s, SPAN_ALLOC_STACK)
         } else {
             let log2npage = stacklog2(s.npages)
-            lock(&stack_large.lock)
+            lock_inner(&stack_large.lock)
             stack_large.free[log2npage].insert(s)
-            unlock(&stack_large.lock)
+            unlock_inner(&stack_large.lock)
         }
     }
 }
@@ -515,7 +515,7 @@ function adjustpointers(scanp: unsafe::Pointer, mutable bv: &Bitvector, adjinfo:
                 label 'retry:
                 let p = *pp
                 if f.valid() and 0 < p and p < MIN_LEGAL_POINTER and debug.invalidptr != 0 {
-                    getg().m.traceback = 2
+                    getg_inner().m.traceback = 2
                     print("runtime: bad pointer in frame ", funcname(f), " at ", pp, ": ", p as Hex, "\n")
                     throw("invalid pointer found on stack")
                 }
@@ -601,7 +601,7 @@ function adjustframe(mutable frame: &Stkframe, adjinfo: &Adjustinfo) {
     }
 }
 
-function adjustctxt(mutable gp: &G, adjinfo: &Adjustinfo) {
+function adjustctxt(mutable gp: &G_inner, adjinfo: &Adjustinfo) {
     adjustpointer(adjinfo, (&gp.sched.ctxt) as unsafe::Pointer)
     if not FRAMEPOINTER_ENABLED {
         return
@@ -618,13 +618,13 @@ function adjustctxt(mutable gp: &G, adjinfo: &Adjustinfo) {
     adjustpointer(adjinfo, (&gp.sched.bp) as unsafe::Pointer)
     if GOARCH == "arm64" {
         if oldfp == gp.sched.sp - goarch::PTR_SIZE {
-            memmove(gp.sched.bp as unsafe::Pointer, oldfp as unsafe::Pointer, goarch::PTR_SIZE)
+            memmove_inner(gp.sched.bp as unsafe::Pointer, oldfp as unsafe::Pointer, goarch::PTR_SIZE)
             adjustpointer(adjinfo, gp.sched.bp as unsafe::Pointer)
         }
     }
 }
 
-function adjustdefers(mutable gp: &G, adjinfo: &Adjustinfo) {
+function adjustdefers(mutable gp: &G_inner, adjinfo: &Adjustinfo) {
     adjustpointer(adjinfo, (&gp.defer) as unsafe::Pointer)
     {
         let mutable d = gp.defer
@@ -637,11 +637,11 @@ function adjustdefers(mutable gp: &G, adjinfo: &Adjustinfo) {
     }
 }
 
-function adjustpanics(mutable gp: &G, adjinfo: &Adjustinfo) {
+function adjustpanics(mutable gp: &G_inner, adjinfo: &Adjustinfo) {
     adjustpointer(adjinfo, (&gp.panic) as unsafe::Pointer)
 }
 
-function adjustsudogs(gp: &G, adjinfo: &Adjustinfo) {
+function adjustsudogs(gp: &G_inner, adjinfo: &Adjustinfo) {
     {
         let mutable s = gp.waiting
         while s != nil {
@@ -662,7 +662,7 @@ function fillstack(stk: Stack, b: byte) {
     }
 }
 
-function findsghi(gp: &G, stk: Stack) -> uintptr {
+function findsghi(gp: &G_inner, stk: Stack) -> uintptr {
     let mutable sghi: uintptr = 0
     {
         let mutable sg = gp.waiting
@@ -680,7 +680,7 @@ function findsghi(gp: &G, stk: Stack) -> uintptr {
 // syncadjustsudogs adjusts gp's sudogs and copies the part of gp's
 // stack they refer to while synchronizing with concurrent channel
 // operations. It returns the number of bytes of stack copied.
-function syncadjustsudogs(gp: &G, used: uintptr, adjinfo: &Adjustinfo) -> uintptr {
+function syncadjustsudogs(gp: &G_inner, used: uintptr, adjinfo: &Adjustinfo) -> uintptr {
     if gp.waiting == nil {
         return 0
     }
@@ -701,14 +701,14 @@ function syncadjustsudogs(gp: &G, used: uintptr, adjinfo: &Adjustinfo) -> uintpt
         let old_bot = adjinfo.old.hi - used
         let new_bot = old_bot + adjinfo.delta
         sgsize = adjinfo.sghi - old_bot
-        memmove(new_bot as unsafe::Pointer, old_bot as unsafe::Pointer, sgsize)
+        memmove_inner(new_bot as unsafe::Pointer, old_bot as unsafe::Pointer, sgsize)
     }
     lastc = nil
     {
         let mutable sg = gp.waiting
         while sg != nil {
             if sg.c.get() != lastc {
-                unlock(&sg.c.get().lock)
+                unlock_inner(&sg.c.get().lock)
             }
             lastc = sg.c.get()
             sg = sg.waitlink
@@ -719,7 +719,7 @@ function syncadjustsudogs(gp: &G, used: uintptr, adjinfo: &Adjustinfo) -> uintpt
 
 // Copies gp's stack to a new stack of a different size.
 // Caller must have changed gp status to Gcopystack.
-function copystack(mutable gp: &G, newsize: uintptr) {
+function copystack(mutable gp: &G_inner, newsize: uintptr) {
     if gp.syscallsp != 0 {
         throw("stack growth not allowed in system call")
     }
@@ -728,9 +728,9 @@ function copystack(mutable gp: &G, newsize: uintptr) {
         throw("nil stackbase")
     }
     let used = old.hi - gp.sched.sp
-    gc_controller.add_scannable_stack(getg().m.p.ptr(), (newsize as int64) - ((old.hi - old.lo) as int64))
+    gc_controller.add_scannable_stack(getg_inner().m.p.ptr(), (newsize as int64) - ((old.hi - old.lo) as int64))
     let new = stackalloc(newsize as uint32)
-    if stack_poison_copy != 0 {
+    if stack_poison_copy_inner != 0 {
         fillstack(new, 0xfd)
     }
     if STACK_DEBUG >= 1 {
@@ -749,7 +749,7 @@ function copystack(mutable gp: &G, newsize: uintptr) {
         adjinfo.sghi = findsghi(gp, old)
         ncopy -= syncadjustsudogs(gp, used, &adjinfo)
     }
-    memmove((new.hi - ncopy) as unsafe::Pointer, (old.hi - ncopy) as unsafe::Pointer, ncopy)
+    memmove_inner((new.hi - ncopy) as unsafe::Pointer, (old.hi - ncopy) as unsafe::Pointer, ncopy)
     adjustctxt(gp, &adjinfo)
     adjustdefers(gp, &adjinfo)
     adjustpanics(gp, &adjinfo)
@@ -776,10 +776,10 @@ function copystack(mutable gp: &G, newsize: uintptr) {
         }
     }
     if goexperiment::RUNTIME_SECRET and gp.secret > 0 {
-        memclr_no_heap_pointers(old.lo as unsafe::Pointer, old.hi - old.lo)
+        memclr_no_heap_pointers_inner(old.lo as unsafe::Pointer, old.hi - old.lo)
         secret_erase_registers()
     }
-    if stack_poison_copy != 0 {
+    if stack_poison_copy_inner != 0 {
         fillstack(old, 0xfc)
     }
     stackfree(old)
@@ -804,7 +804,7 @@ function round2(x: int32) -> int32 {
 // compiler doesn't check this.
 //x:nowritebarrierrec
 function newstack() {
-    let mutable thisg = getg()
+    let mutable thisg = getg_inner()
     if thisg.m.morebuf.g.ptr().stackguard0 == STACK_FORK {
         throw("stack growth after fork")
     }
@@ -935,7 +935,7 @@ function gostartcallfn(gobuf: &Gobuf, fv: &Funcval) {
 // gp's stack. Shrinking the stack is only safe when we have precise
 // pointer maps for all frames on the stack. The caller must hold the
 // _Gscan bit for gp or must be running gp itself.
-function is_shrink_stack_safe(mutable gp: &G) -> boolean {
+function is_shrink_stack_safe(mutable gp: &G_inner) -> boolean {
     if gp.syscallsp != 0 {
         return false
     }
@@ -954,14 +954,14 @@ function is_shrink_stack_safe(mutable gp: &G) -> boolean {
 // Maybe shrink the stack being used by gp.
 // gp must be stopped and we must own its stack. It may be in
 // _Grunning, but only if this is our own user G.
-function shrinkstack(gp: &G) {
+function shrinkstack(gp: &G_inner) {
     if gp.stack.lo == 0 {
         throw("missing stack in shrinkstack")
     }
     {
         let s = readgstatus(gp)
         if s & GSCAN == 0 {
-            if not (gp == getg().m.curg and getg() != getg().m.curg and s == GRUNNING) {
+            if not (gp == getg_inner().m.curg and getg_inner() != getg_inner().m.curg and s == GRUNNING) {
                 throw("bad status in shrinkstack")
             }
         }
@@ -969,7 +969,7 @@ function shrinkstack(gp: &G) {
     if not is_shrink_stack_safe(gp) {
         throw("shrinkstack at bad time")
     }
-    if gp == getg().m.curg and gp.m.libcallsp != 0 {
+    if gp == getg_inner().m.curg and gp.m.libcallsp != 0 {
         throw("shrinking stack in libcall")
     }
     if debug.gcshrinkstackoff > 0 {
@@ -997,7 +997,7 @@ function shrinkstack(gp: &G) {
 // free_stack_spans frees unused stack spans at the end of GC.
 function free_stack_spans() {
     for order in 0..<stackpool.length() {
-        lock(&stackpool[order].item.mu)
+        lock_inner(&stackpool[order].item.mu)
         let mutable list = &stackpool[order].item.span
         {
             let mutable s = list.first
@@ -1012,9 +1012,9 @@ function free_stack_spans() {
                 s = next
             }
         }
-        unlock(&stackpool[order].item.mu)
+        unlock_inner(&stackpool[order].item.mu)
     }
-    lock(&stack_large.lock)
+    lock_inner(&stack_large.lock)
     for i in 0..<stack_large.free.length() {
         {
             let mutable s = stack_large.free[i].first
@@ -1027,7 +1027,7 @@ function free_stack_spans() {
             }
         }
     }
-    unlock(&stack_large.lock)
+    unlock_inner(&stack_large.lock)
 }
 
 // A stackObjectRecord is generated by the compiler for each stack object in a stack frame.

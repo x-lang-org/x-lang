@@ -84,8 +84,8 @@ function (mutable c: &Client).init_work() {
         c.init_err = err
         return
     }
-    let mutable verifier: note::Verifier = nil
-    (verifier, err) = note::new_verifier(strings::trim_space(vkey as string))
+    let (verifier, _re_0_1) = note::new_verifier(strings::trim_space(vkey as string))
+    err = _re_0_1
     if err != nil {
         c.init_err = err
         return
@@ -99,8 +99,8 @@ function (mutable c: &Client).init_work() {
             return
         }
     }
-    let mutable data: [byte] = nil
-    (data, err) = c.ops.read_config(c.name + "/latest")
+    let (data, _re_1_1) = c.ops.read_config(c.name + "/latest")
+    err = _re_1_1
     if err != nil {
         c.init_err = err
         return
@@ -159,8 +159,7 @@ function (c: &Client).skip(target: string) -> boolean {
 // Client.lookup returns the go.sum lines for the given module path and version.
 // The version may end in a /go.mod suffix, in which case Lookup returns
 // the go.sum lines for the module's go.mod-only hash.
-export function (mutable c: &Client).lookup(path: string, vers: string) -> ([string], Error) {
-    let mutable err: Error = nil
+export function (mutable c: &Client).lookup(path: string, vers: string) -> (mutable lines: [string], mutable err: Error) {
     atomic::store_uint32(&c.did_lookup, 1)
     if c.skip(path) {
         return (nil, err_gonosumdb)
@@ -176,13 +175,13 @@ export function (mutable c: &Client).lookup(path: string, vers: string) -> ([str
             return (nil, err)
         }
     }
-    let mutable epath: string = ""
-    (epath, err) = module_val::escape_path(path)
+    let (epath, _re_2_1) = module_val::escape_path(path)
+    err = _re_2_1
     if err != nil {
         return (nil, err)
     }
-    let mutable evers: string = ""
-    (evers, err) = module_val::escape_version(strings::trim_suffix(vers, "/go.mod"))
+    let (evers, _re_3_1) = module_val::escape_version(strings::trim_suffix(vers, "/go.mod"))
+    err = _re_3_1
     if err != nil {
         return (nil, err)
     }
@@ -207,10 +206,8 @@ export function (mutable c: &Client).lookup(path: string, vers: string) -> ([str
             }
             write_cache = true
         }
-        let mutable id: int64 = 0
-        let mutable text: [byte] = nil
-        let mutable tree_msg: [byte] = nil
-        (id, text, tree_msg, err) = tlog::parse_record(data)
+        let (id, text, tree_msg, _re_4_3) = tlog::parse_record(data)
+        err = _re_4_3
         if err != nil {
             return Cached { data: nil, err: err }
         }
@@ -266,8 +263,8 @@ function (mutable c: &Client).merge_latest(msg: [byte]) -> Error {
         if err != nil {
             return err
         }
-        let mutable when_val: integer = 0
-        (when_val, err) = c.merge_latest_mem(msg)
+        let (when_val, _re_5_1) = c.merge_latest_mem(msg)
+        err = _re_5_1
         if err != nil {
             return err
         }
@@ -311,13 +308,13 @@ function (mutable c: &Client).merge_latest_mem(msg: [byte]) -> (integer, Error) 
         }
         return (MSG_PAST, nil)
     }
-    let mutable note: &note::Note = nil
-    (note, err) = note::open(msg, c.verifiers)
+    let (note, _re_6_1) = note::open(msg, c.verifiers)
+    err = _re_6_1
     if err != nil {
         return (0, fmt::errorf("reading tree note: %v\nnote:\n%s", err, msg))
     }
-    let mutable tree = tlog::Tree {}
-    (tree, err) = tlog::parse_tree(note.text as [byte])
+    let (tree, _re_7_1) = tlog::parse_tree(note.text as [byte])
+    err = _re_7_1
     if err != nil {
         return (0, fmt::errorf("reading tree: %v\ntree:\n%s", err, note.text))
     }

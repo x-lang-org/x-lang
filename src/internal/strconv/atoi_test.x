@@ -499,7 +499,7 @@ export function benchmark_atoi(mutable b: &testing::B) {
 function benchmark_atoi_inner(mutable b: &testing::B, neg: integer) {
     let mutable cases: [BenchCase] = [BenchCase { name: "7bit", num: (1 << 7) - 1 }, BenchCase { name: "26bit", num: (1 << 26) - 1 }, BenchCase { name: "31bit", num: (1 << 31) - 1 }]
     if INT_SIZE == 64 {
-        cases = cases.extend([BenchCase { name: "56bit", num: (1 << 56) - 1 }, BenchCase { name: "63bit", num: (1 << 63) - 1 }])
+        cases = cases.extend(([BenchCase]) { BenchCase { name: "56bit", num: (1 << 56) - 1 }, BenchCase { name: "63bit", num: (1 << 63) - 1 } })
     }
     for cs in cases {
         b.run(cs.name, function(b: &testing::B) {

@@ -16,7 +16,7 @@ function time_runtime_now() -> (int64, int32, int64) {
     let mutable sec: int64 = 0
     let mutable nsec: int32 = 0
     {
-        let bubble = getg().bubble
+        let bubble = getg_inner().bubble
         if bubble != nil {
             sec = bubble.now / (1000 * 1000 * 1000)
             nsec = (bubble.now % (1000 * 1000 * 1000)) as int32
@@ -35,16 +35,16 @@ function crypto_internal_fips140deps_time_mono_time() -> int64 {
 
 //x:linkname time_runtime_nano time.runtimeNano
 function time_runtime_nano() -> int64 {
-    let gp = getg()
+    let gp = getg_inner()
     if gp.bubble != nil {
         return gp.bubble.now
     }
-    return nanotime()
+    return nanotime_inner()
 }
 
 //x:linkname time_runtime_is_bubbled time.runtimeIsBubbled
 function time_runtime_is_bubbled() -> boolean {
-    return getg().bubble != nil
+    return getg_inner().bubble != nil
 }
 
 // A timer is a potentially repeating trigger for calling t.f(t.arg, t.seq).
@@ -56,7 +56,7 @@ function time_runtime_is_bubbled() -> boolean {
 // t's state bits published in t.astate to enable certain fast paths to make
 // decisions about a timer without acquiring the lock.
 struct Timer {
-    mu: Mutex,
+    mu: Mutex_inner,
     astate: atomic::Uint8,
     state: uint8,
     is_chan: boolean,
@@ -69,7 +69,7 @@ struct Timer {
     arg: any,
     seq: uintptr,
     ts: &Timers,
-    send_lock: Mutex,
+    send_lock: Mutex_inner,
     is_sending: atomic::Int32,
 }
 
@@ -85,7 +85,7 @@ function (mutable t: &Timer).init(f: (any, uintptr, int64) -> unit, arg: any) {
 
 // A timers is a per-P set of timers.
 struct Timers {
-    mu: Mutex,
+    mu: Mutex_inner,
     heap: [TimerWhen],
     len: atomic::Uint32,
     zombies: atomic::Int32,
@@ -115,12 +115,12 @@ function (tw: TimerWhen).less(other: TimerWhen) -> boolean {
 }
 
 function (mutable ts: &Timers).lock() {
-    lock(&ts.mu)
+    lock_inner(&ts.mu)
 }
 
 function (mutable ts: &Timers).unlock() {
     ts.len.store(ts.heap.length() as uint32)
-    unlock(&ts.mu)
+    unlock_inner(&ts.mu)
 }
 
 // TIMER_HEAPED is set when the timer is stored in some P's heap.
@@ -176,7 +176,7 @@ function (ts: &Timers).trace(op: string) {
 
 // Timer.lock locks the timer, allowing reading or writing any of the timer fields.
 function (mutable t: &Timer).lock() {
-    lock(&t.mu)
+    lock_inner(&t.mu)
     t.trace("lock")
 }
 
@@ -184,7 +184,7 @@ function (mutable t: &Timer).lock() {
 function (mutable t: &Timer).unlock() {
     t.trace("unlock")
     t.astate.store(t.state)
-    unlock(&t.mu)
+    unlock_inner(&t.mu)
 }
 
 // Timer.hchan returns the channel in t.arg.
@@ -240,7 +240,7 @@ function time_sleep(ns: int64) {
     if ns <= 0 {
         return
     }
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     let mutable t = gp.timer
     if t == nil {
         t = &Timer {}
@@ -256,7 +256,7 @@ function time_sleep(ns: int64) {
         if bubble != nil {
             now = bubble.now
         } else {
-            now = nanotime()
+            now = nanotime_inner()
         }
     }
     let mutable when_val = now + ns
@@ -277,7 +277,7 @@ function time_sleep(ns: int64) {
 // We can't call timer.reset in timeSleep itself because if this is a short
 // sleep and there are many tasks then the P can wind up running the
 // timer function, goroutineReady, before the task has been parked.
-function reset_for_sleep(mutable gp: &G, _: unsafe::Pointer) -> boolean {
+function reset_for_sleep(mutable gp: &G_inner, _: unsafe::Pointer) -> boolean {
     gp.timer.reset(gp.sleep_when, 0)
     return true
 }
@@ -285,72 +285,72 @@ function reset_for_sleep(mutable gp: &G, _: unsafe::Pointer) -> boolean {
 // A timeTimer is a runtime-allocated time.Timer or time.Ticker
 // with the additional runtime state following it.
 // The runtime state is inaccessible to package time.
-struct TimeTimer {
+struct TimeTimer_inner {
     c: unsafe::Pointer,
     init: boolean,
     timer: Timer,
 }
 
-function (self_recv: &TimeTimer).hchan() -> &Hchan {
+function (self_recv: &TimeTimer_inner).hchan() -> &Hchan {
     return self_recv.timer.hchan()
 }
 
-function (self_recv: &TimeTimer).lock() {
+function (self_recv: &TimeTimer_inner).lock() {
     self_recv.timer.lock()
 }
 
-function (self_recv: &TimeTimer).maybe_add() {
+function (self_recv: &TimeTimer_inner).maybe_add() {
     self_recv.timer.maybe_add()
 }
 
-function (self_recv: &TimeTimer).maybe_run_chan(c: &Hchan) {
+function (self_recv: &TimeTimer_inner).maybe_run_chan(c: &Hchan) {
     self_recv.timer.maybe_run_chan(c)
 }
 
-function (self_recv: &TimeTimer).modify(when_val: int64, period: int64, f: (any, uintptr, int64) -> unit, arg: any, seq: uintptr) -> boolean {
+function (self_recv: &TimeTimer_inner).modify(when_val: int64, period: int64, f: (any, uintptr, int64) -> unit, arg: any, seq: uintptr) -> boolean {
     return self_recv.timer.modify(when_val, period, f, arg, seq)
 }
 
-function (self_recv: &TimeTimer).needs_add() -> boolean {
+function (self_recv: &TimeTimer_inner).needs_add() -> boolean {
     return self_recv.timer.needs_add()
 }
 
-function (self_recv: &TimeTimer).reset(when_val: int64, period: int64) -> boolean {
+function (self_recv: &TimeTimer_inner).reset(when_val: int64, period: int64) -> boolean {
     return self_recv.timer.reset(when_val, period)
 }
 
-function (self_recv: &TimeTimer).stop() -> boolean {
+function (self_recv: &TimeTimer_inner).stop() -> boolean {
     return self_recv.timer.stop()
 }
 
-function (self_recv: &TimeTimer).trace(op: string) {
+function (self_recv: &TimeTimer_inner).trace(op: string) {
     self_recv.timer.trace(op)
 }
 
-function (self_recv: &TimeTimer).trace1(op: string) {
+function (self_recv: &TimeTimer_inner).trace1(op: string) {
     self_recv.timer.trace1(op)
 }
 
-function (self_recv: &TimeTimer).unlock() {
+function (self_recv: &TimeTimer_inner).unlock() {
     self_recv.timer.unlock()
 }
 
-function (self_recv: &TimeTimer).unlock_and_run(now: int64, bubble: &SynctestBubble) {
+function (self_recv: &TimeTimer_inner).unlock_and_run(now: int64, bubble: &SynctestBubble) {
     self_recv.timer.unlock_and_run(now, bubble)
 }
 
-function (self_recv: &TimeTimer).update_heap() -> boolean {
+function (self_recv: &TimeTimer_inner).update_heap() -> boolean {
     return self_recv.timer.update_heap()
 }
 
 // new_timer allocates and returns a new time.Timer or time.Ticker (same layout)
 // with the given parameters.
 //x:linkname new_timer time.newTimer
-function new_timer(when_val: int64, period: int64, f: (any, uintptr, int64) -> unit, arg: any, mutable c: &Hchan) -> &TimeTimer {
-    let mutable t = &TimeTimer {}
+function new_timer(when_val: int64, period: int64, f: (any, uintptr, int64) -> unit, arg: any, mutable c: &Hchan) -> &TimeTimer_inner {
+    let mutable t = &TimeTimer_inner {}
     t.timer.init(nil, nil)
     t.timer.trace("new")
-    if RACEENABLED {
+    if RACEENABLED_inner {
         racerelease((&t.timer) as unsafe::Pointer)
     }
     if c != nil {
@@ -362,7 +362,7 @@ function new_timer(when_val: int64, period: int64, f: (any, uintptr, int64) -> u
         }
     }
     {
-        let bubble = getg().bubble
+        let bubble = getg_inner().bubble
         if bubble != nil {
             t.timer.is_fake = true
         }
@@ -375,8 +375,8 @@ function new_timer(when_val: int64, period: int64, f: (any, uintptr, int64) -> u
 // stop_timer stops a timer.
 // It reports whether t was stopped before being run.
 //x:linkname stop_timer time.stopTimer
-function stop_timer(mutable t: &TimeTimer) -> boolean {
-    if t.timer.is_fake and getg().bubble == nil {
+function stop_timer(mutable t: &TimeTimer_inner) -> boolean {
+    if t.timer.is_fake and getg_inner().bubble == nil {
         fatal("stop of synctest timer from outside bubble")
     }
     return t.timer.stop()
@@ -385,11 +385,11 @@ function stop_timer(mutable t: &TimeTimer) -> boolean {
 // reset_timer resets an inactive timer, adding it to the timer heap.
 // Reports whether the timer was modified before it was run.
 //x:linkname reset_timer time.resetTimer
-function reset_timer(mutable t: &TimeTimer, when_val: int64, period: int64) -> boolean {
-    if RACEENABLED {
+function reset_timer(mutable t: &TimeTimer_inner, when_val: int64, period: int64) -> boolean {
+    if RACEENABLED_inner {
         racerelease((&t.timer) as unsafe::Pointer)
     }
-    if t.timer.is_fake and getg().bubble == nil {
+    if t.timer.is_fake and getg_inner().bubble == nil {
         fatal("reset of synctest timer from outside bubble")
     }
     return t.timer.reset(when_val, period)
@@ -398,7 +398,7 @@ function reset_timer(mutable t: &TimeTimer, when_val: int64, period: int64) -> b
 //x:linkname goroutine_ready runtime.goroutineReady
 // Ready the task arg.
 function goroutine_ready(arg: any, _: uintptr, _: int64) {
-    goready(assert_as<&G>(arg), 0)
+    goready(assert_as<&G_inner>(arg), 0)
 }
 
 // Timers.add_heap adds t to the timers heap.
@@ -409,7 +409,7 @@ function goroutine_ready(arg: any, _: uintptr, _: int64) {
 function (mutable ts: &Timers).add_heap(mutable t: &Timer) {
     assert_world_stopped_or_lock_held(&ts.mu)
     if netpoll_inited.load() == 0 {
-        netpoll_generic_init()
+        netpoll_generic_init_inner()
     }
     if t.ts != nil {
         throw("ts set in timer")
@@ -428,7 +428,7 @@ function (mutable ts: &Timers).add_heap(mutable t: &Timer) {
 // Reports whether the timer was stopped before it was run.
 function (mutable t: &Timer).stop() -> boolean {
     if t.is_chan {
-        lock(&t.send_lock)
+        lock_inner(&t.send_lock)
     }
     t.lock()
     t.trace("stop")
@@ -449,7 +449,7 @@ function (mutable t: &Timer).stop() -> boolean {
     }
     t.unlock()
     if t.is_chan {
-        unlock(&t.send_lock)
+        unlock_inner(&t.send_lock)
         if timerchandrain(t.hchan()) {
             pending = true
         }
@@ -493,7 +493,7 @@ function (mutable t: &Timer).modify(when_val: int64, period: int64, f: (any, uin
         throw("timer period must be non-negative")
     }
     if t.is_chan {
-        lock(&t.send_lock)
+        lock_inner(&t.send_lock)
     }
     t.lock()
     t.trace("modify")
@@ -524,14 +524,14 @@ function (mutable t: &Timer).modify(when_val: int64, period: int64, f: (any, uin
     }
     let add = t.needs_add()
     if add and t.is_fake {
-        let bubble = getg().bubble
+        let bubble = getg_inner().bubble
         if bubble == nil {
             throw("fake timer executing with no bubble")
         }
         if t.state & TIMER_HEAPED == 0 and when_val <= bubble.now {
             systemstack(function() {
                 if t.is_chan {
-                    unlock(&t.send_lock)
+                    unlock_inner(&t.send_lock)
                 }
                 t.unlock_and_run(bubble.now, bubble)
             })
@@ -549,7 +549,7 @@ function (mutable t: &Timer).modify(when_val: int64, period: int64, f: (any, uin
         if timerchandrain(t.hchan()) {
             pending = true
         }
-        unlock(&t.send_lock)
+        unlock_inner(&t.send_lock)
     }
     if add {
         t.maybe_add()
@@ -590,10 +590,10 @@ function (mutable t: &Timer).needs_add() -> boolean {
 // may result in concurrent calls to t.maybeAdd,
 // so we cannot assume that t is not in a heap on entry to t.maybeAdd.
 function (mutable t: &Timer).maybe_add() {
-    let mp = acquirem()
+    let mp = acquirem_inner()
     let mutable ts: &Timers = nil
     if t.is_fake {
-        let mutable bubble = getg().bubble
+        let mutable bubble = getg_inner().bubble
         if bubble == nil {
             throw("invalid timer: fake time but no syncgroup")
         }
@@ -609,7 +609,7 @@ function (mutable t: &Timer).maybe_add() {
     let mutable wake = false
     if t.needs_add() {
         if t.is_fake {
-            t.rand = cheaprand()
+            t.rand = cheaprand_inner()
         }
         t.state |= TIMER_HEAPED
         when_val = t.when
@@ -619,7 +619,7 @@ function (mutable t: &Timer).maybe_add() {
     }
     t.unlock()
     ts.unlock()
-    releasem(mp)
+    releasem_inner(mp)
     if wake {
         wake_net_poller(when_val)
     }
@@ -639,7 +639,7 @@ function (mutable t: &Timer).reset(when_val: int64, period: int64) -> boolean {
 function (mutable ts: &Timers).clean_head() {
     ts.trace("cleanHead")
     assert_lock_held(&ts.mu)
-    let gp = getg()
+    let gp = getg_inner()
     loop {
         if ts.heap.length() == 0 {
             return
@@ -806,13 +806,13 @@ function (mutable ts: &Timers).check(mutable now: int64, bubble: &SynctestBubble
         return (now, 0, false)
     }
     if now == 0 {
-        now = nanotime()
+        now = nanotime_inner()
     }
     let zombies = ts.zombies.load()
     if zombies < 0 {
         bad_timer()
     }
-    let mutable force = ts == &getg().m.p.ptr().timers and zombies as integer > (ts.len.load() as integer) / 4
+    let mutable force = ts == &getg_inner().m.p.ptr().timers and zombies as integer > (ts.len.load() as integer) / 4
     if now < next and not force {
         return (now, next, false)
     }
@@ -831,7 +831,7 @@ function (mutable ts: &Timers).check(mutable now: int64, bubble: &SynctestBubble
             }
             ran = true
         }
-        force = ts == &getg().m.p.ptr().timers and ts.zombies.load() as integer > (ts.len.load() as integer) / 4
+        force = ts == &getg_inner().m.p.ptr().timers and ts.zombies.load() as integer > (ts.len.load() as integer) / 4
         if force {
             ts.adjust(now, true)
         }
@@ -890,8 +890,8 @@ function (mutable t: &Timer).unlock_and_run(now: int64, mutable bubble: &Synctes
     if t.ts != nil {
         assert_lock_held(&t.ts.mu)
     }
-    if RACEENABLED {
-        let mutable ts_local = &getg().m.p.ptr().timers
+    if RACEENABLED_inner {
+        let mutable ts_local = &getg_inner().m.p.ptr().timers
         if ts_local.race_ctx == 0 {
             ts_local.race_ctx = racegostart(abi::func_pcabi_internal((&Timers)::run) + sys::PC_QUANTUM)
         }
@@ -929,8 +929,8 @@ function (mutable t: &Timer).unlock_and_run(now: int64, mutable bubble: &Synctes
         }
     }
     t.unlock()
-    if RACEENABLED {
-        let mutable gp = getg()
+    if RACEENABLED_inner {
+        let mutable gp = getg_inner()
         if gp.racectx != 0 {
             throw("unexpected racectx")
         }
@@ -940,7 +940,7 @@ function (mutable t: &Timer).unlock_and_run(now: int64, mutable bubble: &Synctes
         ts.unlock()
     }
     if bubble != nil {
-        let mutable gp = getg()
+        let mutable gp = getg_inner()
         if gp.bubble != nil {
             throw("unexpected syncgroup set")
         }
@@ -948,7 +948,7 @@ function (mutable t: &Timer).unlock_and_run(now: int64, mutable bubble: &Synctes
         bubble.changegstatus(gp, GDEAD, GRUNNING)
     }
     if t.is_chan {
-        lock(&t.send_lock)
+        lock_inner(&t.send_lock)
         if t.period == 0 {
             if t.is_sending.add(-1) < 0 {
                 throw("mismatched isSending updates")
@@ -961,12 +961,12 @@ function (mutable t: &Timer).unlock_and_run(now: int64, mutable bubble: &Synctes
     }
     f(arg, seq, delay)
     if t.is_chan {
-        unlock(&t.send_lock)
+        unlock_inner(&t.send_lock)
     }
     if bubble != nil {
-        let mutable gp = getg()
+        let mutable gp = getg_inner()
         bubble.changegstatus(gp, GRUNNING, GDEAD)
-        if RACEENABLED {
+        if RACEENABLED_inner {
             racereleasemergeg(gp, bubble.raceaddr())
         }
         gp.bubble = nil
@@ -974,8 +974,8 @@ function (mutable t: &Timer).unlock_and_run(now: int64, mutable bubble: &Synctes
     if ts != nil {
         ts.lock()
     }
-    if RACEENABLED {
-        let mutable gp = getg()
+    if RACEENABLED_inner {
+        let mutable gp = getg_inner()
         gp.racectx = 0
     }
 }
@@ -1035,7 +1035,7 @@ function (mutable ts: &Timers).update_min_when_modified(when_val: int64) {
 // This is only called by sysmon and checkdead.
 function time_sleep_until() -> int64 {
     let mutable next = MAX_WHEN as int64
-    lock(&allp_lock)
+    lock_inner(&allp_lock)
     for pp in allp {
         if pp == nil {
             continue
@@ -1047,7 +1047,7 @@ function time_sleep_until() -> int64 {
             }
         }
     }
-    unlock(&allp_lock)
+    unlock_inner(&allp_lock)
     return next
 }
 
@@ -1144,16 +1144,16 @@ function bad_timer() {
 // to send a value to its associated channel. If so, it does.
 // The timer must not be locked.
 function (mutable t: &Timer).maybe_run_chan(c: &Hchan) {
-    if t.is_fake and getg().bubble != c.bubble {
+    if t.is_fake and getg_inner().bubble != c.bubble {
         fatal("synctest timer accessed from outside bubble")
     }
     if t.astate.load() & TIMER_HEAPED != 0 {
         return
     }
     t.lock()
-    let mutable now = nanotime()
+    let mutable now = nanotime_inner()
     if t.is_fake {
-        now = getg().bubble.now
+        now = getg_inner().bubble.now
     }
     if t.state & TIMER_HEAPED != 0 or t.when == 0 or t.when > now {
         t.trace("maybeRunChan-")
@@ -1173,7 +1173,7 @@ function (mutable t: &Timer).maybe_run_chan(c: &Hchan) {
 // adding it if needed.
 function block_timer_chan(c: &Hchan) {
     let mutable t = c.timer
-    if t.is_fake and c.bubble != getg().bubble {
+    if t.is_fake and c.bubble != getg_inner().bubble {
         fatal("synctest timer accessed from outside bubble")
     }
     t.lock()

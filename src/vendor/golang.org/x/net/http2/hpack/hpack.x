@@ -301,9 +301,8 @@ function (mutable d: &Decoder).parse_header_field_repr() -> Error {
 // (same invariants and behavior as parseHeaderFieldRepr)
 function (mutable d: &Decoder).parse_field_indexed() -> Error {
     let mutable buf = d.buf
-    let mutable idx: uint64 = 0
-    let mutable err: Error = nil
-    (idx, buf, err) = read_var_int(7, buf)
+    let (idx, _re_0_1, err) = read_var_int(7, buf)
+    buf = _re_0_1
     if err != nil {
         return err
     }
@@ -318,9 +317,8 @@ function (mutable d: &Decoder).parse_field_indexed() -> Error {
 // (same invariants and behavior as parseHeaderFieldRepr)
 function (mutable d: &Decoder).parse_field_literal(n: uint8, it: IndexType) -> Error {
     let mutable buf = d.buf
-    let mutable name_idx: uint64 = 0
-    let mutable err: Error = nil
-    (name_idx, buf, err) = read_var_int(n, buf)
+    let (name_idx, _re_1_1, mutable err) = read_var_int(n, buf)
+    buf = _re_1_1
     if err != nil {
         return err
     }
@@ -339,8 +337,9 @@ function (mutable d: &Decoder).parse_field_literal(n: uint8, it: IndexType) -> E
             return err
         }
     }
-    let mutable undecoded_value = UndecodedString {}
-    (undecoded_value, buf, err) = d.read_string(buf)
+    let (undecoded_value, _re_2_1, _re_3_2) = d.read_string(buf)
+    buf = _re_2_1
+    err = _re_3_2
     if err != nil {
         return err
     }
@@ -382,9 +381,8 @@ function (mutable d: &Decoder).parse_dynamic_table_size_update() -> Error {
         return DecodingError { err: errors::new("dynamic table size update MUST occur at the beginning of a header block") }
     }
     let mutable buf = d.buf
-    let mutable size: uint64 = 0
-    let mutable err: Error = nil
-    (size, buf, err) = read_var_int(5, buf)
+    let (size, _re_4_1, err) = read_var_int(5, buf)
+    buf = _re_4_1
     if err != nil {
         return err
     }
@@ -447,8 +445,9 @@ function (d: &Decoder).read_string(mutable p: [byte]) -> (UndecodedString, [byte
         return (u, p, err_need_more)
     }
     let is_huff = p[0] & 128 != 0
-    let mutable str_len: uint64 = 0
-    (str_len, p, err) = read_var_int(7, p)
+    let (str_len, _re_5_1, _re_6_2) = read_var_int(7, p)
+    p = _re_5_1
+    err = _re_6_2
     if err != nil {
         return (u, p, err)
     }

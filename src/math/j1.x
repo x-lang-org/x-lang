@@ -136,7 +136,7 @@ export function y1(x: float) -> float {
     let z = x * x
     let u = U00 + z * (U01 + z * (U02 + z * (U03 + z * U04)))
     let v = 1 + z * (V00 + z * (V01 + z * (V02 + z * (V03 + z * V04))))
-    return x * u / v + 2 / PI * (j1(x) * log(x) - 1 / x)
+    return x * (u / v) + 2 / PI * (j1(x) * log(x) - 1 / x)
 }
 
 //x:linkname p1_r8 math.p1R8

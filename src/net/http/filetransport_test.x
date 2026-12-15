@@ -43,8 +43,8 @@ export function test_file_transport(mutable t: &testing::T) {
         if res.body == nil {
             t.fatalf("for %s, nil Body", urlstr)
         }
-        let mutable slurp: [byte] = nil
-        (slurp, err) = io::read_all(res.body)
+        let (slurp, _re_0_1) = io::read_all(res.body)
+        err = _re_0_1
         res.body.close()
         check("ReadAll " + urlstr, err)
         if slurp as string != "Bar" {
@@ -58,8 +58,8 @@ export function test_file_transport(mutable t: &testing::T) {
         }
     }
     const BAD_URL = "file://../no-exist.txt"
-    let mutable res: &Response = nil
-    (res, err) = c.get(BAD_URL)
+    let (res, _re_1_1) = c.get(BAD_URL)
+    err = _re_1_1
     check("Get " + BAD_URL, err)
     if res.status_code != 404 {
         t.errorf("for %s, StatusCode = %d, want 404", BAD_URL, res.status_code)
@@ -69,7 +69,7 @@ export function test_file_transport(mutable t: &testing::T) {
 
 export function test_file_transport_fs(mutable t: &testing::T) {
     let check = checker(t)
-    let fsys = { "index.html": &fstest::MapFile { data: "index.html says hello" as [byte] } }
+    let fsys: fstest::MapFS = { "index.html": &fstest::MapFile { data: "index.html says hello" as [byte] } }
     let mutable tr = &Transport {}
     tr.register_protocol("file", new_file_transport_fs(fsys))
     let mutable c = &Client { transport: tr }
@@ -86,8 +86,8 @@ export function test_file_transport_fs(mutable t: &testing::T) {
         if res.body == nil {
             t.fatalf("for %s, nil Body", urlstr)
         }
-        let mutable slurp: [byte] = nil
-        (slurp, err) = io::read_all(res.body)
+        let (slurp, _re_2_1) = io::read_all(res.body)
+        err = _re_2_1
         res.body.close()
         check("ReadAll " + urlstr, err)
         if slurp as string != mfile.data as string {

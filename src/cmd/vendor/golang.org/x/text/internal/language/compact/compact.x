@@ -23,8 +23,8 @@ export type ID = uint16
 
 function get_core_index(t: language::Tag) -> (ID, boolean) {
     let mutable ok: boolean = false
-    let mutable cci: language::CompactCoreInfo = 0
-    (cci, ok) = language::get_compact_core(t)
+    let (cci, _re_0_1) = language::get_compact_core(t)
+    ok = _re_0_1
     if not ok {
         return (0, false)
     }

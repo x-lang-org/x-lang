@@ -156,15 +156,15 @@ function find_macho_code_signature(r: any) -> (&macho::File, codesign::CodeSigCm
     if err != nil {
         return (nil, codesign::CodeSigCmd {}, false)
     }
-    let mutable cmd = codesign::CodeSigCmd {}
-    (cmd, ok) = codesign::find_code_sig_cmd(f)
+    let (cmd, _re_0_1) = codesign::find_code_sig_cmd(f)
+    ok = _re_0_1
     return (f, cmd, ok)
 }
 
 function find_host_build_id(r: io::Reader) -> (int64, int64, boolean) {
     let mutable ok: boolean = false
-    let mutable ra: io::ReaderAt = nil
-    (ra, ok) = try_as<io::ReaderAt>(r)
+    let (ra, _re_1_1) = try_as<io::ReaderAt>(r)
+    ok = _re_1_1
     if not ok {
         return (0, 0, false)
     }
@@ -176,8 +176,8 @@ function find_host_build_id(r: io::Reader) -> (int64, int64, boolean) {
         }
         return ((sect.section_header.offset + 16) as int64, (sect.section_header.size - 16) as int64, true)
     }
-    let mutable mf: &macho::File = nil
-    (mf, err) = macho::new_file(ra)
+    let (mf, _re_2_1) = macho::new_file(ra)
+    err = _re_2_1
     if err != nil {
         return (0, 0, false)
     }

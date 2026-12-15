@@ -90,9 +90,9 @@ function dwrite(data: unsafe::Pointer, len: uintptr) {
         nbuf += len
         return
     }
-    write(dumpfd, (&buf) as unsafe::Pointer, nbuf as int32)
+    write_inner(dumpfd, (&buf) as unsafe::Pointer, nbuf as int32)
     if len >= BUF_SIZE {
-        write(dumpfd, data, len as int32)
+        write_inner(dumpfd, data, len as int32)
         nbuf = 0
     } else {
         buf[..].copy_from((data as &[byte; BUF_SIZE])[..<len])
@@ -105,7 +105,7 @@ function dwritebyte(mutable b: byte) {
 }
 
 function flush() {
-    write(dumpfd, (&buf) as unsafe::Pointer, nbuf as int32)
+    write_inner(dumpfd, (&buf) as unsafe::Pointer, nbuf as int32)
     nbuf = 0
 }
 
@@ -336,7 +336,7 @@ function dumpframe(mutable s: &Stkframe, mutable child: &ChildInfo) {
     return
 }
 
-function dumpgoroutine(gp: &G) {
+function dumpgoroutine(gp: &G_inner) {
     let mutable sp: uintptr = 0
     let mutable pc: uintptr = 0
     let mutable lr: uintptr = 0
@@ -413,7 +413,7 @@ function dumpgoroutine(gp: &G) {
 
 function dumpgs() {
     assert_world_stopped()
-    for_each_g(function(gp: &G) {
+    for_each_g(function(gp: &G_inner) {
         let status = readgstatus(gp)
         when status is {
             GRUNNING => {
@@ -700,7 +700,7 @@ function mdump(m: &MemStats) {
             s.ensure_swept()
         }
     }
-    memclr_no_heap_pointers((&typecache) as unsafe::Pointer, unsafe::sizeof(typecache))
+    memclr_no_heap_pointers_inner((&typecache) as unsafe::Pointer, unsafe::sizeof(typecache))
     dwrite((&dumphdr[0]) as unsafe::Pointer, dumphdr.length() as uintptr)
     dumpparams()
     dumpitabs()
@@ -716,7 +716,7 @@ function mdump(m: &MemStats) {
 
 function writeheapdump_m(fd: uintptr, m: &MemStats) {
     assert_world_stopped()
-    let gp = getg()
+    let gp = getg_inner()
     cas_g_to_waiting(gp.m.curg, GRUNNING, WAIT_REASON_DUMPING_HEAP)
     dumpfd = fd
     mdump(m)

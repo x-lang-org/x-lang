@@ -296,7 +296,7 @@ function val_inner(mutable lit: string) -> Value {
     return make_from_literal(lit, tok, 0)
 }
 
-let optab = {
+let optab: {string: token::Token} = {
     "!": token::NOT,
     "+": token::ADD,
     "-": token::SUB,
@@ -336,8 +336,7 @@ function panic_handler(mutable v: &Value) {
     }
 }
 
-function do_op(x: Value, op: token::Token, y: Value) -> Value {
-    let mutable z: Value = nil
+function do_op(x: Value, op: token::Token, y: Value) -> (mutable z: Value) {
     defer panic_handler(&z)
     if x == nil {
         return unary_op(op, y, 0)
@@ -433,7 +432,7 @@ export function test_unknown(mutable t: &testing::T) {
 
 export function test_make_float64(mutable t: &testing::T) {
     let zero: float = 0.0
-    for arg in [-math::MAX_FLOAT32, -10, -0.5, -zero, zero, 1, 10, 123456789.87654321e-23, 1e10, math::MAX_FLOAT64] {
+    for arg in (([float]) { -math::MAX_FLOAT32, -10, -0.5, -zero, zero, 1, 10, 123456789.87654321e-23, 1e10, math::MAX_FLOAT64 }) {
         let val = make_float64(arg)
         if val.kind() != FLOAT {
             t.errorf("%v: got kind = %d; want %d", arg, val.kind(), FLOAT)
@@ -443,7 +442,7 @@ export function test_make_float64(mutable t: &testing::T) {
             t.errorf("%v: got %v (exact = %v)", arg, got, exact)
         }
     }
-    for sign in 0..<[-1, 1].length() {
+    for sign in 0..<([integer]) { -1, 1 }.length() {
         let arg = math::inf(sign)
         let val = make_float64(arg)
         if val.kind() != UNKNOWN {
@@ -463,16 +462,7 @@ function dup(k: Kind, x: any) -> MakeTestCase {
 }
 
 export function test_make(mutable t: &testing::T) {
-    for test in [
-        MakeTestCase { kind: BOOL, arg: false, want: false },
-        MakeTestCase { kind: STRING, arg: "hello", want: "hello" },
-        MakeTestCase { kind: INT, arg: 1 as int64, want: 1 as int64 },
-        MakeTestCase { kind: INT, arg: big::new_int(10), want: 10 as int64 },
-        MakeTestCase { kind: INT, arg: (&big::Int {}).lsh(big::new_int(1), 62), want: (1 << 62) as int64 },
-        dup(INT, (&big::Int {}).lsh(big::new_int(1), 63)),
-        MakeTestCase { kind: FLOAT, arg: big::new_float(0), want: float_val0.val },
-        dup(FLOAT, big::new_float(2.0)), dup(FLOAT, big::new_rat(1, 3))
-    ] {
+    for test in (([MakeTestCase]) { MakeTestCase { kind: BOOL, arg: false, want: false }, MakeTestCase { kind: STRING, arg: "hello", want: "hello" }, MakeTestCase { kind: INT, arg: 1 as int64, want: 1 as int64 }, MakeTestCase { kind: INT, arg: big::new_int(10), want: 10 as int64 }, MakeTestCase { kind: INT, arg: (&big::Int {}).lsh(big::new_int(1), 62), want: (1 << 62) as int64 }, dup(INT, (&big::Int {}).lsh(big::new_int(1), 63)), MakeTestCase { kind: FLOAT, arg: big::new_float(0), want: float_val0.val }, dup(FLOAT, big::new_float(2.0)), dup(FLOAT, big::new_rat(1, 3)) }) {
         let val_1 = make(test.arg)
         let got = val(val_1)
         if val_1.kind() != test.kind or got != test.want {
@@ -483,8 +473,9 @@ export function test_make(mutable t: &testing::T) {
 
 export function benchmark_string_add(mutable b: &testing::B) {
     {
-        let mutable size = 1
-        while size <= 65536 {
+        let mutable size_iter_0 = 1
+        while size_iter_0 <= 65536 {
+            let mutable size = size_iter_0
             b.run(fmt::sprint(size), function(mutable b: &testing::B) {
                 b.report_allocs()
                 let mutable n = 0 as int64
@@ -508,7 +499,7 @@ export function benchmark_string_add(mutable b: &testing::B) {
                     b.fatalf("bad string %d != %d", n, (b.n as int64) * (size as int64) * 100)
                 }
             })
-            size *= 4
+            size_iter_0 *= 4
         }
     }
 }

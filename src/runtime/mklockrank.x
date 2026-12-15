@@ -37,7 +37,7 @@ const RANKS = "\n# Sysmon\nNONE\n< sysmon\n< scavenge, forcegc, computeMaxProcs,
 // cyclic_ranks lists lock ranks that allow multiple locks of the same
 // rank to be acquired simultaneously. The runtime enforces ordering
 // within these ranks using a separate mechanism.
-let cyclic_ranks = { "timers": true, "hchan": true, "hchanLeaf": true, "deadlock": true }
+let cyclic_ranks: {string: boolean} = { "timers": true, "hchan": true, "hchanLeaf": true, "deadlock": true }
 
 function main() {
     let flag_o = flag::string_val("o", "", "write to `file` instead of stdout")
@@ -112,7 +112,7 @@ function generate_go(w: io::Writer, mutable g: &dag::Graph) {
         if is_pseudo(rank) {
             continue
         }
-        let mutable list: [string] = []
+        let mutable list = ([string])::with_length(0)
         for before in g.edges(rank) {
             if not is_pseudo(before) {
                 list = list.appending(cname(before))

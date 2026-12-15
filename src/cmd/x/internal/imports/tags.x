@@ -18,7 +18,7 @@ export function tags() -> {string: boolean} {
 let load_tags_once = sync::once_value(load_tags)
 
 function load_tags() -> {string: boolean} {
-    let mutable tags = {
+    let mutable tags: {string: boolean} = {
         cfg::build_context.goos: true,
         cfg::build_context.goarch: true,
         cfg::build_context.compiler: true,

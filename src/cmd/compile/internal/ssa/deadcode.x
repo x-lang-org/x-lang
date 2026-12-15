@@ -143,8 +143,9 @@ function live_values(mutable f: &Func, reachable: [boolean]) -> ([boolean], [&Va
     return (live, live_order_stmts)
 }
 
-// deadcode removes dead code from f.
-function deadcode(mutable f: &Func) {
+//x:linkname deadcode_inner cmd/compile/internal/ssa.deadcode
+// deadcode_inner removes dead code from f.
+function deadcode_inner(mutable f: &Func) {
     if f.reg_alloc != nil {
         f.fatalf("deadcode after regalloc")
     }
@@ -176,7 +177,7 @@ function deadcode(mutable f: &Func) {
         b.kind = BLOCK_PLAIN
         b.likely = BRANCH_UNKNOWN
     }
-    copyelim(f)
+    copyelim_inner(f)
     let (live, order) = live_values(f, reachable)
     defer function() {
         f.cache.free_bool_slice(live)

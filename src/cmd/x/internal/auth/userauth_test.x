@@ -11,8 +11,8 @@ import testing
 
 export function test_parse_user_auth(mutable t: &testing::T) {
     let data = "https://example.com\n\nAuthorization: Basic YWxhZGRpbjpvcGVuc2VzYW1l\nAuthorization: Basic jpvcGVuc2VzYW1lYWxhZGRpb\n\nhttps://hello.com\n\nAuthorization: Basic GVuc2VzYW1lYWxhZGRpbjpvc\nAuthorization: Basic 1lYWxhZGRplW1lYWxhZGRpbs\nData: Test567\n\n"
-    let header1 = { "Authorization": ["Basic YWxhZGRpbjpvcGVuc2VzYW1l", "Basic jpvcGVuc2VzYW1lYWxhZGRpb"] }
-    let header2 = { "Authorization": ["Basic GVuc2VzYW1lYWxhZGRpbjpvc", "Basic 1lYWxhZGRplW1lYWxhZGRpbs"], "Data": ["Test567"] }
+    let header1: http::Header = { "Authorization": ["Basic YWxhZGRpbjpvcGVuc2VzYW1l", "Basic jpvcGVuc2VzYW1lYWxhZGRpb"] }
+    let header2: http::Header = { "Authorization": ["Basic GVuc2VzYW1lYWxhZGRpbjpvc", "Basic 1lYWxhZGRplW1lYWxhZGRpbs"], "Data": ["Test567"] }
     let (credentials, err) = parse_user_auth(data)
     if err != nil {
         t.errorf("parseUserAuth(%s): %v", data, err)
@@ -55,7 +55,7 @@ export function test_parse_user_auth_invalid(mutable t: &testing::T) {
 
 export function test_parse_user_auth_duplicated(mutable t: &testing::T) {
     let data = "https://example.com\n\nAuthorization: Basic YWxhZGRpbjpvcGVuc2VzYW1l\nAuthorization: Basic jpvcGVuc2VzYW1lYWxhZGRpb\n\nhttps://example.com\n\nAuthorization: Basic GVuc2VzYW1lYWxhZGRpbjpvc\nAuthorization: Basic 1lYWxhZGRplW1lYWxhZGRpbs\nData: Test567\n\n"
-    let header = { "Authorization": ["Basic GVuc2VzYW1lYWxhZGRpbjpvc", "Basic 1lYWxhZGRplW1lYWxhZGRpbs"], "Data": ["Test567"] }
+    let header: http::Header = { "Authorization": ["Basic GVuc2VzYW1lYWxhZGRpbjpvc", "Basic 1lYWxhZGRplW1lYWxhZGRpbs"], "Data": ["Test567"] }
     let (credentials, err) = parse_user_auth(data)
     if err != nil {
         t.errorf("parseUserAuth(%s): %v", data, err)

@@ -29,8 +29,8 @@ export function test_go_defs(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable gopath: string = ""
-    (gopath, err) = os::mkdir_temp("", "testgodefs-gopath")
+    let (gopath, _re_0_1) = os::mkdir_temp("", "testgodefs-gopath")
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -78,8 +78,8 @@ export function test_go_defs(mutable t: &testing::T) {
             t.errorf("%s: comment with generating cgo -godefs command not found", fn)
         }
     }
-    let mutable main: [byte] = nil
-    (main, err) = os::read_file(filepath::join("testdata", "main.go"))
+    let (main, _re_1_1) = os::read_file(filepath::join("testdata", "main.go"))
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }

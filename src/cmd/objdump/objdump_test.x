@@ -146,10 +146,10 @@ function test_disasm_inner(mutable t: &testing::T, srcfname: string, print_code:
     }
     args = ["-s", "main.main", hello]
     if print_code {
-        args = ["-S"].extend(args)
+        args = ([string]) { "-S" }.extend(args)
     }
     if print_gnu_asm {
-        args = ["-gnu"].extend(args)
+        args = ([string]) { "-gnu" }.extend(args)
     }
     cmd = testenv::command(t, testenv::executable(t), args...)
     cmd.dir = "testdata"
@@ -276,7 +276,7 @@ export function test_goobj_file_number(mutable t: &testing::T) {
         t.fatalf("objdump failed: %v\n%s", err, out)
     }
     let text = out as string
-    for s in ["a.go", "b.go", "c.go"] {
+    for s in (([string]) { "a.go", "b.go", "c.go" }) {
         if not strings::contains(text, s) {
             t.errorf("output missing '%s'", s)
         }

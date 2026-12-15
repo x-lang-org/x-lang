@@ -14,7 +14,6 @@ import strings
 import testing
 import unsafe
 
-//x:linkname test_hexdumper runtime.TestHexdumper
 export function test_hexdumper(mutable t: &testing::T) {
     let check = function(label: string, mutable got: string, mutable want: string) {
         got = strings::trim_right(got, "\n")
@@ -62,13 +61,12 @@ export function test_hexdumper(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_hexdump_words runtime.TestHexdumpWords
 export function test_hexdump_words(mutable t: &testing::T) {
     if goarch::BIG_ENDIAN or goarch::PTR_SIZE != 8 {
         t.skip("requires 64-bit little endian")
     }
     let pc = abi::func_pcabi_internal(test_hexdump_words)
-    let mutable pcs = slices::repeat([pc], 3)
+    let mutable pcs = slices::repeat(([uintptr]) { pc }, 3)
     let mutable p = runtime::Pinner {}
     defer p.unpin()
     p.pin(&pcs[0])

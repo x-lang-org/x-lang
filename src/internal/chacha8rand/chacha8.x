@@ -24,8 +24,9 @@ const CHUNK = 32
 
 const RESEED = 4
 
-// block is the chacha8rand block function.
-extern function block(seed: &[uint64; 4], blocks: &[uint64; 32], counter: uint32)
+//x:linkname block_inner internal/chacha8rand.block
+// block_inner is the chacha8rand block function.
+extern function block_inner(seed: &[uint64; 4], blocks: &[uint64; 32], counter: uint32)
 
 // A State holds the state for a single random generator.
 // It must be used from one task at a time.
@@ -64,7 +65,7 @@ export function (mutable s: &State).init(seed: [byte; 32]) {
 // State.init64 seeds the state with the given seed value.
 export function (mutable s: &State).init64(seed: [uint64; 4]) {
     s.seed = seed
-    block(&s.seed, &s.buf, 0)
+    block_inner(&s.seed, &s.buf, 0)
     s.c = 0
     s.i = 0
     s.n = CHUNK
@@ -82,7 +83,7 @@ export function (mutable s: &State).refill() {
         s.seed[3] = s.buf[s.buf.length() - RESEED + 3]
         s.c = 0
     }
-    block(&s.seed, &s.buf, s.c)
+    block_inner(&s.seed, &s.buf, s.c)
     s.i = 0
     s.n = s.buf.length() as uint32
     if s.c == CTR_MAX - CTR_INC {
@@ -145,8 +146,8 @@ export function unmarshal(mutable s: &State, data: [byte]) -> Error {
     for i in 0..<s.seed.length() {
         s.seed[i] = byteorder::le_uint64(data[(2 + i) * 8..])
     }
-    s.c = CTR_INC * (used as uint32) / CHUNK
-    block(&s.seed, &s.buf, s.c)
+    s.c = CTR_INC * ((used as uint32) / CHUNK)
+    block_inner(&s.seed, &s.buf, s.c)
     s.i = (used as uint32) % CHUNK
     s.n = CHUNK
     if s.c == CTR_MAX - CTR_INC {

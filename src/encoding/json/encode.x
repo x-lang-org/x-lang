@@ -390,9 +390,7 @@ export function (self_recv: JsonError).error() -> string {
     return self_recv.error_field.error()
 }
 
-function (mutable e: &EncodeState).marshal(v: any, opts: EncOpts) -> Error {
-    let mutable err: Error = nil
-    _ = err
+function (mutable e: &EncodeState).marshal(v: any, opts: EncOpts) -> (mutable err: Error) {
     defer function() {
         {
             let r = recover()
@@ -1138,7 +1136,7 @@ interface IsZeroer {
 let is_zeroer_type = reflect::type_for<IsZeroer>()
 
 function type_fields(t: reflect::Type) -> StructFields {
-    let mutable current: [Field] = []
+    let mutable current = ([Field])::with_length(0)
     let mutable next: [Field] = [Field { typ: t }]
     let mutable count: {reflect::Type: integer} = nil
     let mutable next_count: {reflect::Type: integer} = nil

@@ -40,8 +40,8 @@ function append_html_escape(mutable dst: [byte], src: [byte]) -> [byte] {
 export function compact(mutable dst: &bytes::Buffer, src: [byte]) -> Error {
     dst.grow(src.length())
     let mutable b = dst.available_buffer()
-    let mutable err: Error = nil
-    (b, err) = append_compact(b, src, false)
+    let (_re_0_0, err) = append_compact(b, src, false)
+    b = _re_0_0
     dst.write(b)
     return err
 }
@@ -121,8 +121,8 @@ const INDENT_GROWTH_FACTOR = 2
 export function indent(mutable dst: &bytes::Buffer, src: [byte], prefix: string, indent: string) -> Error {
     dst.grow(INDENT_GROWTH_FACTOR * src.length())
     let mutable b = dst.available_buffer()
-    let mutable err: Error = nil
-    (b, err) = append_indent(b, src, prefix, indent)
+    let (_re_1_0, err) = append_indent(b, src, prefix, indent)
+    b = _re_1_0
     dst.write(b)
     return err
 }

@@ -28,9 +28,9 @@ export type MethodSet = {string: &ast::FuncDecl}
 export type TypeMethods = {string: MethodSet}
 
 export struct Comments {
-    export types: {string: string},
-    export functions: {string: string},
-    export methods: {string: {string: string}},
+    export types: {string: string} `yaml:"types"`,
+    export functions: {string: string} `yaml:"functions"`,
+    export methods: {string: {string: string}} `yaml:"methods"`,
 }
 
 let go_root = flag::string_val("goroot", "../../../../..", "Go root")
@@ -119,7 +119,7 @@ function main() {
     ]
     let emulated_file = *go_root + "/src/simd/simd_emulated.go"
     let arch_and_files: [ArchAndFiles] = [ArchAndFiles { arch: "wasm", files: wasm_files }, ArchAndFiles { arch: "amd64", files: amd64_files }, ArchAndFiles { arch: "arm64", files: neon_files }]
-    let map128 = {
+    let map128: {string: string} = {
         "Int8": "Int8x16",
         "Int16": "Int16x8",
         "Int32": "Int32x4",
@@ -135,7 +135,7 @@ function main() {
         "Mask32": "Mask32x4",
         "Mask64": "Mask64x2",
     }
-    let map256 = {
+    let map256: {string: string} = {
         "Int8": "Int8x32",
         "Int16": "Int16x16",
         "Int32": "Int32x8",
@@ -151,7 +151,7 @@ function main() {
         "Mask32": "Mask32x8",
         "Mask64": "Mask64x4",
     }
-    let map512 = {
+    let map512: {string: string} = {
         "Int8": "Int8x64",
         "Int16": "Int16x32",
         "Int32": "Int32x16",
@@ -213,8 +213,8 @@ function main() {
         return recv_type
     }
     let mutable emulated = ({TypeMethod: boolean})::new()
-    let mutable f: &ast::File = nil
-    (f, err) = parser::parse_file(fset, emulated_file, nil, parser::PARSE_COMMENTS)
+    let (f, _re_0_1) = parser::parse_file(fset, emulated_file, nil, parser::PARSE_COMMENTS)
+    err = _re_0_1
     if err != nil {
         log::fatalf("Failed to parse %s: %v", emulated_file, err)
     }
@@ -817,8 +817,8 @@ function format_and_write(filename: string, do_writes: (io::Writer) -> unit) {
     defer f.close()
     let mutable out = &bytes::Buffer {}
     do_writes(out)
-    let mutable b: [byte] = nil
-    (b, err) = format::source(out.bytes())
+    let (b, _re_1_1) = format::source(out.bytes())
+    err = _re_1_1
     if err != nil {
         fmt::fprintf(os::stderr, "There was a problem formatting the generated code for %s, %v\n", filename, err)
         fmt::fprintf(os::stderr, "%s\n", number_lines(out.bytes()))

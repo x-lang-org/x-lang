@@ -66,14 +66,14 @@ function macho_combine_dwarf(ctxt: &Link, mutable exef: &os::File, mutable exem:
         return err
     }
     defer dwarff.close()
-    let mutable outf: &os::File = nil
-    (outf, err) = os::open_file(outexe, os::O_RDWR | os::O_CREATE | os::O_TRUNC, 0o755)
+    let (mutable outf, _re_0_1) = os::open_file(outexe, os::O_RDWR | os::O_CREATE | os::O_TRUNC, 0o755)
+    err = _re_0_1
     if err != nil {
         return err
     }
     defer outf.close()
-    let mutable dwarfm: &macho::File = nil
-    (dwarfm, err) = macho::new_file(dwarff)
+    let (mutable dwarfm, _re_1_1) = macho::new_file(dwarff)
+    err = _re_1_1
     if err != nil {
         return err
     }
@@ -98,9 +98,8 @@ function macho_combine_dwarf(ctxt: &Link, mutable exef: &os::File, mutable exem:
     if realdwarf == nil {
         return fmt::errorf("missing __DWARF segment")
     }
-    let mutable compressed_sects: [&macho::Section] = nil
-    let mutable compressed_bytes: [byte] = nil
-    (compressed_sects, compressed_bytes, err) = macho_compress_sections(ctxt, dwarfm)
+    let (compressed_sects, compressed_bytes, _re_2_2) = macho_compress_sections(ctxt, dwarfm)
+    err = _re_2_2
     if err != nil {
         return err
     }
@@ -270,9 +269,8 @@ function macho_compress_sections(ctxt: &Link, mutable dwarfm: &macho::File) -> (
         if err != nil {
             return (nil, nil, err)
         }
-        let mutable compressed: boolean = false
-        let mutable contents: [byte] = nil
-        (compressed, contents, err) = macho_compress_section(data)
+        let (compressed, contents, _re_3_2) = macho_compress_section(data)
+        err = _re_3_2
         if err != nil {
             return (nil, nil, err)
         }

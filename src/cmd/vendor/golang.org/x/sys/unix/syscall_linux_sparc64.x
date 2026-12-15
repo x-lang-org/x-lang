@@ -8,17 +8,17 @@ module unix
 
 import unsafe as _
 
-//x:linkname ioperm golang.org/x/sys/unix.Ioperm
+//x:linkname ioperm cmd/vendor/golang.org/x/sys/unix.Ioperm
 export function ioperm(from: integer, num: integer, on: integer) -> Error {
     return enosys
 }
 
-//x:linkname iopl golang.org/x/sys/unix.Iopl
+//x:linkname iopl cmd/vendor/golang.org/x/sys/unix.Iopl
 export function iopl(level: integer) -> Error {
     return enosys
 }
 
-//x:linkname time golang.org/x/sys/unix.Time
+//x:linkname time cmd/vendor/golang.org/x/sys/unix.Time
 export function time(mutable t: &Time_t) -> (Time_t, Error) {
     let mutable err: Error = nil
     let mutable tv: Timeval = any::zero()
@@ -32,12 +32,12 @@ export function time(mutable t: &Time_t) -> (Time_t, Error) {
     return (time_t(tv.sec), nil)
 }
 
-//x:linkname set_timespec golang.org/x/sys/unix.setTimespec
+//x:linkname set_timespec cmd/vendor/golang.org/x/sys/unix.setTimespec
 function set_timespec(sec: int64, nsec: int64) -> Timespec {
     return Timespec { sec: sec, nsec: nsec }
 }
 
-//x:linkname set_timeval golang.org/x/sys/unix.setTimeval
+//x:linkname set_timeval cmd/vendor/golang.org/x/sys/unix.setTimeval
 function set_timeval(sec: int64, usec: int64) -> Timeval {
     return Timeval { sec: sec, usec: usec as int32 }
 }

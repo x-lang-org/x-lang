@@ -96,7 +96,7 @@ export function (h: Header).clone() -> Header {
         return nil
     }
     let mutable nv = 0
-    for vv in h.values() {
+    for (_, vv) in h {
         nv += vv.length()
     }
     let mutable sv = ([string])::with_length(nv)
@@ -199,7 +199,7 @@ function (h: Header).write_subset_inner(w: io::Writer, exclude: {string: boolean
         for v in kv.values {
             v = header_newline_to_space.replace(v)
             v = textproto::trim_string(v)
-            for s in [kv.key, ": ", v, "\r\n"] {
+            for s in (([string]) { kv.key, ": ", v, "\r\n" }) {
                 {
                     let (_, err) = ws.write_string(s)
                     if err != nil {

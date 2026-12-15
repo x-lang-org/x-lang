@@ -108,13 +108,13 @@ function windows_test_account(mutable t: &testing::T) -> (syscall::Token, &User)
     if err != nil {
         t.fatal(err)
     }
-    let mutable pwd16: &uint16 = nil
-    (pwd16, err) = syscall::utf16_ptr_from_string(password)
+    let (pwd16, _re_0_1) = syscall::utf16_ptr_from_string(password)
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
-    let mutable domain: &uint16 = nil
-    (domain, err) = syscall::utf16_ptr_from_string(".")
+    let (domain, _re_1_1) = syscall::utf16_ptr_from_string(".")
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }
@@ -130,8 +130,8 @@ function windows_test_account(mutable t: &testing::T) -> (syscall::Token, &User)
     t.cleanup(function() {
         token.close()
     })
-    let mutable usr: &User = nil
-    (usr, err) = lookup(name)
+    let (usr, _re_2_1) = lookup(name)
+    err = _re_2_1
     if err != nil {
         t.fatal(err)
     }
@@ -190,8 +190,8 @@ export function test_impersonated(mutable t: &testing::T) {
             panic(err)
         }
     }()
-    let mutable got: &User = nil
-    (got, err) = current_inner()
+    let (got, _re_3_1) = current_inner()
+    err = _re_3_1
     if err != nil {
         t.fatal(err)
     }

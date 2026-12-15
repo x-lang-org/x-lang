@@ -11,11 +11,7 @@ import unsafe as _
 //x:linkname executable_path os.executablePath
 let mutable executable_path: string
 
-//x:linkname init_cwd os.initCwd
-let mutable init_cwd
-
-//x:linkname init_cwd_err os.initCwdErr
-let mutable init_cwd_err
+let (init_cwd, init_cwd_err) = getwd()
 
 //x:linkname executable_inner os.executable
 function executable_inner() -> (string, Error) {

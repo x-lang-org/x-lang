@@ -36,7 +36,7 @@ export function test_parse_bool(mutable t: &testing::T) {
     }
 }
 
-let bool_string = { true: "true", false: "false" }
+let bool_string: {boolean: string} = { true: "true", false: "false" }
 
 export function test_format_bool(mutable t: &testing::T) {
     for (b, s) in bool_string {

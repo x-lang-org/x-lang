@@ -12,12 +12,12 @@ function fixwd() {
     syscall_pkg::fixwd()
 }
 
-//x:linkname getwd golang.org/x/sys/plan9.Getwd
+//x:linkname getwd cmd/vendor/golang.org/x/sys/plan9.Getwd
 export function getwd() -> (string, Error) {
     return syscall_pkg::getwd()
 }
 
-//x:linkname chdir golang.org/x/sys/plan9.Chdir
+//x:linkname chdir cmd/vendor/golang.org/x/sys/plan9.Chdir
 export function chdir(path: string) -> Error {
     return syscall_pkg::chdir(path)
 }

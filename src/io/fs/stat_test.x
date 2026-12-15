@@ -8,12 +8,13 @@ module fs_test
 import fmt
 import io.fs as .
 import testing
+import io.fs as fs_pkg
 
 struct StatOnly {
     export stat_fs: StatFS,
 }
 
-export function (self_recv: StatOnly).stat(name: string) -> (fs::FileInfo, Error) {
+export function (self_recv: StatOnly).stat(name: string) -> (fs_pkg::FileInfo, Error) {
     return self_recv.stat_fs.stat(name)
 }
 

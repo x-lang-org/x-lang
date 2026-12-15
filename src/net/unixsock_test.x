@@ -34,8 +34,8 @@ export function test_read_unixgram_with_unnamed_socket(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable c: &UnixConn = nil
-    (c, err) = listen_unixgram("unixgram", la)
+    let (mutable c, _re_0_1) = listen_unixgram("unixgram", la)
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -67,9 +67,8 @@ export function test_read_unixgram_with_unnamed_socket(mutable t: &testing::T) {
     off.receive()
     let b = ([byte])::with_length(64)
     c.conn.set_read_deadline(time::now().add(100 * time::MILLISECOND))
-    let mutable n: integer = 0
-    let mutable from: Addr = nil
-    (n, from, err) = c.read_from(b)
+    let (n, from, _re_1_2) = c.read_from(b)
+    err = _re_1_2
     if err != nil {
         t.fatal(err)
     }
@@ -94,7 +93,7 @@ export function test_unixgram_zero_byte_payload(mutable t: &testing::T) {
     }
     defer os::remove(c2.local_addr().string())
     defer c2.close()
-    for generic_read in [false, true] {
+    for generic_read in (([boolean]) { false, true }) {
         let (n, mutable err) = c2.write(nil)
         if err != nil {
             t.fatal(err)
@@ -139,7 +138,7 @@ export function test_unixgram_zero_byte_buffer(mutable t: &testing::T) {
     defer os::remove(c2.local_addr().string())
     defer c2.close()
     let b = "UNIXGRAM ZERO BYTE BUFFER TEST" as [byte]
-    for generic_read in [false, true] {
+    for generic_read in (([boolean]) { false, true }) {
         let (n, mutable err) = c2.write(b)
         if err != nil {
             t.fatal(err)
@@ -178,8 +177,8 @@ export function test_unixgram_write(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable c: PacketConn = nil
-    (c, err) = listen_packet("unixgram", addr)
+    let (c, _re_2_1) = listen_packet("unixgram", addr)
+    err = _re_2_1
     if err != nil {
         t.fatal(err)
     }
@@ -269,14 +268,14 @@ export function test_unix_conn_local_and_remote_names(mutable t: &testing::T) {
     }
     let handler = function(ls: &LocalServer, ln: Listener) {
     }
-    for laddr in ["", test_unix_addr(t)] {
+    for laddr in (([string]) { "", test_unix_addr(t) }) {
         let taddr = test_unix_addr(t)
         let (ta, mutable err) = resolve_unix_addr("unix", taddr)
         if err != nil {
             t.fatal(err)
         }
-        let mutable ln: &UnixListener = nil
-        (ln, err) = listen_unix("unix", ta)
+        let (mutable ln, _re_3_1) = listen_unix("unix", ta)
+        err = _re_3_1
         if err != nil {
             t.fatal(err)
         }
@@ -288,13 +287,13 @@ export function test_unix_conn_local_and_remote_names(mutable t: &testing::T) {
                 t.fatal(err)
             }
         }
-        let mutable la: &UnixAddr = nil
-        (la, err) = resolve_unix_addr("unix", laddr)
+        let (la, _re_4_1) = resolve_unix_addr("unix", laddr)
+        err = _re_4_1
         if err != nil {
             t.fatal(err)
         }
-        let mutable c: &UnixConn = nil
-        (c, err) = dial_unix("unix", la, ta)
+        let (mutable c, _re_5_1) = dial_unix("unix", la, ta)
+        err = _re_5_1
         if err != nil {
             t.fatal(err)
         }
@@ -330,14 +329,14 @@ export function test_unixgram_conn_local_and_remote_names(mutable t: &testing::T
     if not testable_network("unixgram") {
         t.skip("unixgram test")
     }
-    for laddr in ["", test_unix_addr(t)] {
+    for laddr in (([string]) { "", test_unix_addr(t) }) {
         let taddr = test_unix_addr(t)
         let (ta, mutable err) = resolve_unix_addr("unixgram", taddr)
         if err != nil {
             t.fatal(err)
         }
-        let mutable c1: &UnixConn = nil
-        (c1, err) = listen_unixgram("unixgram", ta)
+        let (mutable c1, _re_6_1) = listen_unixgram("unixgram", ta)
+        err = _re_6_1
         if err != nil {
             t.fatal(err)
         }
@@ -354,8 +353,8 @@ export function test_unixgram_conn_local_and_remote_names(mutable t: &testing::T
                 }
             }
         }
-        let mutable c2: &UnixConn = nil
-        (c2, err) = dial_unix("unixgram", la, ta)
+        let (mutable c2, _re_7_1) = dial_unix("unixgram", la, ta)
+        err = _re_7_1
         if err != nil {
             t.fatal(err)
         }
@@ -403,8 +402,8 @@ export function test_unix_unlink(mutable t: &testing::T) {
         if err != nil {
             t.fatal(err)
         }
-        let mutable ln: Listener = nil
-        (ln, err) = file_listener(f)
+        let (ln, _re_8_1) = file_listener(f)
+        err = _re_8_1
         if err != nil {
             t.fatal(err)
         }

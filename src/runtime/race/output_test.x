@@ -15,9 +15,7 @@ import regexp
 import runtime
 import strings
 import testing
-import unsafe as _
 
-//x:linkname test_output runtime/race.TestOutput
 export function test_output(mutable t: &testing::T) {
     let pkgdir = t.temp_dir()
     let (out, err) = exec::command(testenv::go_tool_path(t), "install", "-race", "-pkgdir=" + pkgdir, "testing").combined_output()

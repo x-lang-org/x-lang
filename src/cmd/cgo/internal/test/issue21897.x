@@ -11,7 +11,7 @@ import runtime.debug
 import testing
 import unsafe
 
-function test21897(t: &testing::T) {
+function test21897_inner(t: &testing::T) {
     defer debug::set_gc_percent(debug::set_gc_percent(1))
     {
         let mutable i = 0

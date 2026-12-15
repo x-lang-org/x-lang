@@ -45,7 +45,7 @@ function go_callback(p: unsafe::Pointer) {
     f()
 }
 
-function test_callback(mutable t: &testing::T) {
+function test_callback_inner(mutable t: &testing::T) {
     let mutable x = false
     nested_call(function() {
         x = true
@@ -55,11 +55,11 @@ function test_callback(mutable t: &testing::T) {
     }
 }
 
-function test_callback_gc(t: &testing::T) {
+function test_callback_gc_inner(t: &testing::T) {
     nested_call(runtime::gc)
 }
 
-function test_callback_panic(mutable t: &testing::T) {
+function test_callback_panic_inner(mutable t: &testing::T) {
     if locked_os_thread() {
         t.fatal("locked OS thread on entry to TestCallbackPanic")
     }
@@ -81,17 +81,17 @@ function test_callback_panic(mutable t: &testing::T) {
     panic("nestedCall returned")
 }
 
-function test_callback_panic_loop(t: &testing::T) {
+function test_callback_panic_loop_inner(t: &testing::T) {
     {
         let mutable i = 0
         while i < 100000 {
-            test_callback_panic(t)
+            test_callback_panic_inner(t)
             i += 1
         }
     }
 }
 
-function test_callback_panic_locked(mutable t: &testing::T) {
+function test_callback_panic_locked_inner(mutable t: &testing::T) {
     runtime::lock_os_thread()
     defer runtime::unlock_os_thread()
     if not locked_os_thread() {
@@ -117,7 +117,7 @@ function test_callback_panic_locked(mutable t: &testing::T) {
 
 // Callback with zero arguments used to make the stack misaligned,
 // which broke the garbage collector and other things.
-function test_zero_arg_callback(mutable t: &testing::T) {
+function test_zero_arg_callback_inner(mutable t: &testing::T) {
     defer function() {
         let s = recover()
         if s != nil {
@@ -145,7 +145,7 @@ function go_foo() {
 function variadic(x: [any]...) {
 }
 
-function test_blocking(mutable t: &testing::T) {
+function test_blocking_inner(mutable t: &testing::T) {
     let c = Channel<integer>::new()
     concurrently { function() {
         {
@@ -175,7 +175,7 @@ function test_blocking(mutable t: &testing::T) {
 
 // Test that the stack can be unwound through a call out and call back
 // into Go.
-function test_callback_callers(mutable t: &testing::T) {
+function test_callback_callers_inner(mutable t: &testing::T) {
     if runtime::COMPILER != "gc" {
         t.skip("skipping for non-gc toolchain")
     }
@@ -217,7 +217,7 @@ function test_callback_callers(mutable t: &testing::T) {
     }
 }
 
-function test_panic_from_c(mutable t: &testing::T) {
+function test_panic_from_c_inner(mutable t: &testing::T) {
     defer function() {
         let r = recover()
         if r == nil {
@@ -232,7 +232,7 @@ function test_panic_from_c(mutable t: &testing::T) {
 
 // Test that C code can return a value if it calls a Go function that
 // causes a stack copy.
-function test_return_after_grow(mutable t: &testing::T) {
+function test_return_after_grow_inner(mutable t: &testing::T) {
     let c = Channel<integer>::new()
     concurrently { function() {
         c.send(c::return_after_grow() as integer)
@@ -248,7 +248,7 @@ function test_return_after_grow(mutable t: &testing::T) {
 
 // Test that we can return a value from Go->C->Go if the Go code
 // causes a stack copy.
-function test_return_after_grow_from_go(mutable t: &testing::T) {
+function test_return_after_grow_from_go_inner(mutable t: &testing::T) {
     let c = Channel<integer>::new()
     concurrently { function() {
         c.send(c::return_after_grow_from_go() as integer)
@@ -279,7 +279,7 @@ function go_return_val() -> c::Int {
 }
 
 // Test that C can pass in a Go string from a string constant.
-function test_call_go_with_string(mutable t: &testing::T) {
+function test_call_go_with_string_inner(mutable t: &testing::T) {
     c::call_go_with_string()
     let want = "string passed from C to Go"
     if string_from_go != want {
@@ -294,7 +294,7 @@ function go_with_string(s: string) {
     string_from_go = s
 }
 
-function test_callback_stack(t: &testing::T) {
+function test_callback_stack_inner(t: &testing::T) {
     for f in split_tests {
         f()
     }

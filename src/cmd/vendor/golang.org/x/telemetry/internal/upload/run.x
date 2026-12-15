@@ -189,8 +189,8 @@ function debug_log_file(debug_dir: string) -> (&os::File, Error) {
             return (nil, nil)
         }
     }
-    let mutable f: &os::File = nil
-    (f, err) = os::open_file(fname, os::O_WRONLY | os::O_CREATE | os::O_EXCL, 0o666)
+    let (f, _re_0_1) = os::open_file(fname, os::O_WRONLY | os::O_CREATE | os::O_EXCL, 0o666)
+    err = _re_0_1
     if err != nil {
         if os::is_exist(err) {
             return (nil, nil)

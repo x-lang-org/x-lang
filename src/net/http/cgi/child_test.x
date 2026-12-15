@@ -14,7 +14,7 @@ import strings
 import testing
 
 export function test_request(mutable t: &testing::T) {
-    let env = {
+    let env: {string: string} = {
         "SERVER_PROTOCOL": "HTTP/1.1",
         "REQUEST_METHOD": "GET",
         "HTTP_HOST": "example.com",
@@ -106,7 +106,7 @@ export function test_request(mutable t: &testing::T) {
 }
 
 export function test_request_with_tls(mutable t: &testing::T) {
-    let env = {
+    let env: {string: string} = {
         "SERVER_PROTOCOL": "HTTP/1.1",
         "REQUEST_METHOD": "GET",
         "HTTP_HOST": "example.com",
@@ -133,7 +133,7 @@ export function test_request_with_tls(mutable t: &testing::T) {
 }
 
 export function test_request_without_host(mutable t: &testing::T) {
-    let env = {
+    let env: {string: string} = {
         "SERVER_PROTOCOL": "HTTP/1.1",
         "HTTP_HOST": "",
         "REQUEST_METHOD": "GET",
@@ -157,7 +157,7 @@ export function test_request_without_host(mutable t: &testing::T) {
 }
 
 export function test_request_without_request_uri(mutable t: &testing::T) {
-    let env = {
+    let env: {string: string} = {
         "SERVER_PROTOCOL": "HTTP/1.1",
         "HTTP_HOST": "example.com",
         "REQUEST_METHOD": "GET",
@@ -183,7 +183,7 @@ export function test_request_without_request_uri(mutable t: &testing::T) {
 }
 
 export function test_request_without_remote_port(mutable t: &testing::T) {
-    let env = {
+    let env: {string: string} = {
         "SERVER_PROTOCOL": "HTTP/1.1",
         "HTTP_HOST": "example.com",
         "REQUEST_METHOD": "GET",
@@ -207,7 +207,7 @@ export function test_request_without_remote_port(mutable t: &testing::T) {
 // CGI Specification RFC 3875 - section 4.1.16
 // INCLUDED value for SERVER_PROTOCOL must be treated as an HTTP/1.0 request
 export function test_included_server_protocol(mutable t: &testing::T) {
-    let env = { "REQUEST_METHOD": "GET", "SERVER_PROTOCOL": "INCLUDED" }
+    let env: {string: string} = { "REQUEST_METHOD": "GET", "SERVER_PROTOCOL": "INCLUDED" }
     let (req, err) = request_from_map(env)
     if req.proto != "INCLUDED" {
         t.errorf("unexpected change to SERVER_PROTOCOL")

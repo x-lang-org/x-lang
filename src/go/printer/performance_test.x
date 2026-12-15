@@ -40,8 +40,8 @@ function initialize() {
     if err != nil {
         log::fatalf("%s", err)
     }
-    let mutable file: &ast::File = nil
-    (file, err) = parser::parse_file(fset, FILENAME, src, parser::PARSE_COMMENTS | parser::SKIP_OBJECT_RESOLUTION)
+    let (file, _re_0_1) = parser::parse_file(fset, FILENAME, src, parser::PARSE_COMMENTS | parser::SKIP_OBJECT_RESOLUTION)
+    err = _re_0_1
     if err != nil {
         log::fatalf("%s", err)
     }

@@ -19,9 +19,7 @@ import strconv
 import strings
 import syscall
 import testing
-import unsafe as _
 
-//x:linkname test_death_signal_setuid syscall.TestDeathSignalSetuid
 // test_death_signal_setuid verifies that a command run with a different UID still
 // receives PDeathsig; it is a regression test for https://go.dev/issue/9686.
 export function test_death_signal_setuid(mutable t: &testing::T) {
@@ -36,8 +34,8 @@ export function test_death_signal_setuid(mutable t: &testing::T) {
         t.fatalf("cannot open binary %q, %v", os::args[0], err)
     }
     defer src.close()
-    let mutable dst: &os::File = nil
-    (dst, err) = os::open_file(tmp_binary, os::O_WRONLY | os::O_CREATE | os::O_TRUNC, 0o755)
+    let (mutable dst, _re_0_1) = os::open_file(tmp_binary, os::O_WRONLY | os::O_CREATE | os::O_TRUNC, 0o755)
+    err = _re_0_1
     if err != nil {
         t.fatalf("cannot create temporary binary %q, %v", tmp_binary, err)
     }
@@ -53,13 +51,13 @@ export function test_death_signal_setuid(mutable t: &testing::T) {
     }
     let mutable cmd = testenv::command(t, tmp_binary)
     cmd.env = cmd.environ().appending("GO_DEATHSIG_PARENT=1")
-    let mutable chld_stdin: io::WriteCloser = nil
-    (chld_stdin, err) = cmd.stdin_pipe()
+    let (chld_stdin, _re_1_1) = cmd.stdin_pipe()
+    err = _re_1_1
     if err != nil {
         t.fatalf("failed to create new stdin pipe: %v", err)
     }
-    let mutable chld_stdout: io::ReadCloser = nil
-    (chld_stdout, err) = cmd.stdout_pipe()
+    let (chld_stdout, _re_2_1) = cmd.stdout_pipe()
+    err = _re_2_1
     if err != nil {
         t.fatalf("failed to create new stdout pipe: %v", err)
     }
@@ -96,7 +94,6 @@ export function test_death_signal_setuid(mutable t: &testing::T) {
     }
 }
 
-//x:linkname death_signal_parent syscall.deathSignalParent
 function death_signal_parent() {
     let mutable u: &user::User = nil
     let mutable err: Error = nil
@@ -120,14 +117,14 @@ function death_signal_parent() {
             os::exit(1)
         }
     }
-    let mutable uid: uint64 = 0
-    (uid, err) = strconv::parse_uint(u.uid, 10, 32)
+    let (uid, _re_3_1) = strconv::parse_uint(u.uid, 10, 32)
+    err = _re_3_1
     if err != nil {
         fmt::fprintf(os::stderr, "invalid UID: %v\n", err)
         os::exit(1)
     }
-    let mutable gid: uint64 = 0
-    (gid, err) = strconv::parse_uint(u.gid, 10, 32)
+    let (gid, _re_4_1) = strconv::parse_uint(u.gid, 10, 32)
+    err = _re_4_1
     if err != nil {
         fmt::fprintf(os::stderr, "invalid GID: %v\n", err)
         os::exit(1)
@@ -154,7 +151,6 @@ function death_signal_parent() {
     os::exit(0)
 }
 
-//x:linkname death_signal_child syscall.deathSignalChild
 function death_signal_child() {
     let c = Channel<os::Signal>::new(1)
     signal::notify(c, syscall::SIGUSR1)

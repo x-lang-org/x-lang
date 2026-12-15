@@ -145,7 +145,7 @@ const PDEAD = 4
 // but on the contention path they sleep in the kernel.
 // A zeroed Mutex is unlocked (no need to initialize each lock).
 // Initialization is helpful for static lock ranking, but not required.
-struct Mutex {
+struct Mutex_inner {
     lock_rank_struct: LockRankStruct,
     key: uintptr,
 }
@@ -191,12 +191,12 @@ function eface_of(ep: &any) -> &Eface {
 type Guintptr = uintptr
 
 //x:nosplit
-function (gp: Guintptr).ptr() -> &G {
-    return gp as unsafe::Pointer as &G
+function (gp: Guintptr).ptr() -> &G_inner {
+    return gp as unsafe::Pointer as &G_inner
 }
 
 //x:nosplit
-function (mutable gp: &Guintptr).set(g: &G) {
+function (mutable gp: &Guintptr).set(g: &G_inner) {
     *gp = g as unsafe::Pointer as Guintptr
 }
 
@@ -206,7 +206,7 @@ function (gp: &Guintptr).cas(old: Guintptr, new: Guintptr) -> boolean {
 }
 
 //x:nosplit
-function (gp: &G).guintptr() -> Guintptr {
+function (gp: &G_inner).guintptr() -> Guintptr {
     return gp as unsafe::Pointer as Guintptr
 }
 
@@ -215,7 +215,7 @@ function (gp: &G).guintptr() -> Guintptr {
 // For times when it's impractical to use a guintptr.
 //x:nosplit
 //x:nowritebarrier
-function set_g_no_wb(gp: &&G, new: &G) {
+function set_g_no_wb(gp: &&G_inner, new: &G_inner) {
     (gp as unsafe::Pointer as &Guintptr).set(new)
 }
 
@@ -240,12 +240,12 @@ function (mutable pp: &Puintptr).set(p: &P) {
 type Muintptr = uintptr
 
 //x:nosplit
-function (mp: Muintptr).ptr() -> &M {
-    return mp as unsafe::Pointer as &M
+function (mp: Muintptr).ptr() -> &M_inner {
+    return mp as unsafe::Pointer as &M_inner
 }
 
 //x:nosplit
-function (mutable mp: &Muintptr).set(m: &M) {
+function (mutable mp: &Muintptr).set(m: &M_inner) {
     *mp = m as unsafe::Pointer as Muintptr
 }
 
@@ -254,7 +254,7 @@ function (mutable mp: &Muintptr).set(m: &M) {
 // For times when it's impractical to use an muintptr.
 //x:nosplit
 //x:nowritebarrier
-function set_m_no_wb(mp: &&M, new: &M) {
+function set_m_no_wb(mp: &&M_inner, new: &M_inner) {
     (mp as unsafe::Pointer as &Muintptr).set(new)
 }
 
@@ -352,7 +352,7 @@ function (mutable p: &MaybeTraceableChan).get() -> &Hchan {
 // sudogs are allocated from a special pool. Use acquireSudog and
 // releaseSudog to allocate and free them.
 struct Sudog {
-    g: &G,
+    g: &G_inner,
     next: &Sudog,
     prev: &Sudog,
     elem: MaybeTraceablePtr,
@@ -388,16 +388,16 @@ struct Stack {
 // HeldLockInfo gives info on a held lock and the rank of that lock
 struct HeldLockInfo {
     lock_addr: uintptr,
-    rank: LockRank,
+    rank: LockRank_inner,
 }
 
-struct G {
+struct G_inner {
     stack: Stack,
     stackguard0: uintptr,
     stackguard1: uintptr,
     panic: &Panic,
     defer: &Defer,
-    m: &M,
+    m: &M_inner,
     sched: Gobuf,
     syscallsp: uintptr,
     syscallpc: uintptr,
@@ -453,15 +453,15 @@ struct G {
     goroutine_profiled: GoroutineProfileStateHolder,
     coroarg: &Coro,
     bubble: &SynctestBubble,
-    x_regs: XRegPerG,
+    x_regs: XRegPerG_inner,
     trace: GTraceState,
     gc_assist_bytes: int64,
     valgrind_stack_id: uintptr,
 }
 
-// G_TRACKING_PERIOD is the number of transitions out of _Grunning between
+// G_TRACKING_PERIOD_inner is the number of transitions out of _Grunning between
 // latency tracking runs.
-const G_TRACKING_PERIOD = 8
+const G_TRACKING_PERIOD_inner = 8
 
 // TLS_SLOTS is the number of pointer-sized slots reserved for TLS on some platforms,
 // like Windows.
@@ -475,17 +475,17 @@ const FREE_M_REF = 1
 
 const FREE_M_WAIT = 2
 
-struct M {
-    g0: &G,
+struct M_inner {
+    g0: &G_inner,
     morebuf: Gobuf,
     divmod: uint32,
     procid: uint64,
-    gsignal: &G,
+    gsignal: &G_inner,
     go_sig_stack: GsignalStack,
     sigmask: Sigset,
     tls: [uintptr; TLS_SLOTS],
     mstartfn: () -> unit,
-    curg: &G,
+    curg: &G_inner,
     caughtsig: Guintptr,
     signal_secret: boolean,
     p: Puintptr,
@@ -516,9 +516,9 @@ struct M {
     cgo_callers_use: atomic::Uint32,
     cgo_callers: &CgoCallers,
     park: Note,
-    alllink: &M,
+    alllink: &M_inner,
     schedlink: Muintptr,
-    idle_node: ListNodeManual,
+    idle_node: ListNodeManual_inner,
     lockedg: Guintptr,
     createstack: [uintptr; 32],
     locked_ext: uint32,
@@ -527,12 +527,12 @@ struct M {
     dit_enabled: boolean,
     m_lock_profile: MLockProfile,
     prof_stack: [uintptr],
-    waitunlockf: (&G, unsafe::Pointer) -> boolean,
+    waitunlockf: (&G_inner, unsafe::Pointer) -> boolean,
     waitlock: unsafe::Pointer,
     wait_trace_skip: integer,
     wait_trace_block_reason: TraceBlockReason,
     syscalltick: uint32,
-    freelink: &M,
+    freelink: &M_inner,
     trace: MTraceState,
     libcallpc: uintptr,
     libcallsp: uintptr,
@@ -556,8 +556,8 @@ struct M {
 const M_RED_ZONE_SIZE = (16 << 3) * ASANENABLED_BIT
 
 struct MPadded {
-    m: M,
-    _pad0: [byte; (1 - goarch::IS_WASM) * (2048 - MALLOC_HEADER_SIZE - M_RED_ZONE_SIZE - unsafe::sizeof(M {}))],
+    m: M_inner,
+    _: [byte; (1 - goarch::IS_WASM) * (2048 - MALLOC_HEADER_SIZE - M_RED_ZONE_SIZE - unsafe::sizeof(M_inner {}))],
 }
 
 function (self_recv: &MPadded).become_spinning() {
@@ -583,17 +583,17 @@ function (self_recv: &MPadded).snapshot_allp() -> [&P] {
 // Note that get may race with M exit. A successful get will keep the m object
 // alive, but the M itself may be exited and thus not actually usable.
 struct MWeakPointer {
-    m: &atomic::Pointer<M>,
+    m: &atomic::Pointer<M_inner>,
 }
 
 //x:linkname new_m_weak_pointer runtime.newMWeakPointer
-function new_m_weak_pointer(mp: &M) -> MWeakPointer {
-    let mutable w = MWeakPointer { m: &atomic::Pointer<M> {} }
+function new_m_weak_pointer(mp: &M_inner) -> MWeakPointer {
+    let mutable w = MWeakPointer { m: &atomic::Pointer<M_inner> {} }
     w.m.store(mp)
     return w
 }
 
-function (mutable w: MWeakPointer).get() -> &M {
+function (mutable w: MWeakPointer).get() -> &M_inner {
     if w.m == nil {
         return nil
     }
@@ -615,7 +615,7 @@ struct P {
     sysmontick: Sysmontick,
     m: Muintptr,
     mcache: &Mcache,
-    pcache: PageCache,
+    pcache: PageCache_inner,
     raceprocctx: uintptr,
     oldm: MWeakPointer,
     deferpool: [&Defer],
@@ -660,8 +660,8 @@ struct Schedt {
     lastpoll: atomic::Int64,
     poll_until: atomic::Int64,
     polling_net: atomic::Int32,
-    lock: Mutex,
-    midle: ListHeadManual,
+    lock: Mutex_inner,
+    midle: ListHeadManual_inner,
     nmidle: int32,
     nmidlelocked: int32,
     mnext: int64,
@@ -676,12 +676,12 @@ struct Schedt {
     needspinning: atomic::Uint32,
     runq: GQueue,
     disable: struct { user: boolean, runnable: GQueue },
-    g_free: struct { lock: Mutex, stack: GList, no_stack: GList },
-    sudoglock: Mutex,
+    g_free: struct { lock: Mutex_inner, stack: GList, no_stack: GList },
+    sudoglock: Mutex_inner,
     sudogcache: &Sudog,
-    deferlock: Mutex,
+    deferlock: Mutex_inner,
     deferpool: &Defer,
-    freem: &M,
+    freem: &M_inner,
     gcwaiting: atomic::Bool,
     stopwait: int32,
     stopnote: Note,
@@ -694,14 +694,14 @@ struct Schedt {
     procresizetime: int64,
     totaltime: int64,
     custom_gomaxprocs: boolean,
-    sysmonlock: Mutex,
-    time_to_run: TimeHistogram,
+    sysmonlock: Mutex_inner,
+    time_to_run: TimeHistogram_inner,
     idle_time: atomic::Int64,
     total_mutex_wait_time: atomic::Int64,
-    stw_stopping_time_gc: TimeHistogram,
-    stw_stopping_time_other: TimeHistogram,
-    stw_total_time_gc: TimeHistogram,
-    stw_total_time_other: TimeHistogram,
+    stw_stopping_time_gc: TimeHistogram_inner,
+    stw_stopping_time_other: TimeHistogram_inner,
+    stw_total_time_gc: TimeHistogram_inner,
+    stw_total_time_other: TimeHistogram_inner,
     total_runtime_lock_wait_time: atomic::Int64,
     goroutines_created: atomic::Uint64,
 }
@@ -742,7 +742,7 @@ struct Func_inner {
     start_line: int32,
     func_id: abi::FuncID,
     flag: abi::FuncFlag,
-    _pad0: [byte; 1],
+    _: [byte; 1],
     nfuncdata: uint8,
 }
 
@@ -769,8 +769,8 @@ struct Lfnode {
 }
 
 struct Forcegcstate {
-    lock: Mutex,
-    g: &G,
+    lock: Mutex_inner,
+    g: &G_inner,
     idle: atomic::Bool,
 }
 
@@ -981,7 +981,7 @@ function (w: WaitReason).is_idle_in_synctest() -> boolean {
 let is_idle_in_synctest = ([boolean; wait_reason_strings.length()]) { false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, true, true, true, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, true, true, true, true, true, true, false }
 
 // Linked-list of all Ms. Written under sched.lock, read atomically.
-let mutable allm: &M
+let mutable allm: &M_inner
 
 //x:linkname gomaxprocs_inner runtime.gomaxprocs
 let mutable gomaxprocs_inner: int32
@@ -998,7 +998,7 @@ let mutable newprocs: int32
 //x:linkname allp_lock runtime.allpLock
 // allp_lock protects P-less reads and size changes of allp, idlepMask,
 // and timerpMask, and all writes to allp.
-let mutable allp_lock: Mutex
+let mutable allp_lock: Mutex_inner
 
 // allp.length() == gomaxprocs; may change at safe points, otherwise
 // immutable.

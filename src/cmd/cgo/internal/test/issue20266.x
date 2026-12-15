@@ -9,7 +9,7 @@ module cgotest
 import "C" as c
 import testing
 
-function test20266(mutable t: &testing::T) {
+function test20266_inner(mutable t: &testing::T) {
     {
         let got = c::issue20266
         let want = 20266

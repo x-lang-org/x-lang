@@ -19,17 +19,15 @@ import strconv
 import syscall
 import testing
 import time
-import unsafe as _
 
 // Tests that below functions, structures and constants are consistent
 // on all Unix-like systems.
 function _() {
-    syscall::setpriority
-    syscall::getpriority
-    syscall::Flock_t { type: 0 as int16, whence: 0 as int16, start: 0 as int64, len: 0 as int64, pid: 0 as int32 }
+    _ = syscall::setpriority
+    _ = syscall::getpriority
+    _ = syscall::Flock_t { type: 0 as int16, whence: 0 as int16, start: 0 as int64, len: 0 as int64, pid: 0 as int32 }
 }
 
-//x:linkname test_fcntl_flock syscall.TestFcntlFlock
 // test_fcntl_flock tests whether the file locking structure matches
 // the calling convention of each kernel.
 // On some Linux systems, glibc uses another set of values for the
@@ -67,8 +65,8 @@ export function test_fcntl_flock(mutable t: &testing::T) {
         let mutable cmd = exec::command(testenv::executable(t), "-test.run=^TestFcntlFlock$")
         cmd.env = os::environ().appending("GO_WANT_HELPER_PROCESS=1")
         cmd.extra_files = [f]
-        let mutable out: [byte] = nil
-        (out, err) = cmd.combined_output()
+        let (out, _re_0_1) = cmd.combined_output()
+        err = _re_0_1
         if out.length() > 0 or err != nil {
             t.fatalf("child process: %q, %v", out, err)
         }
@@ -91,7 +89,6 @@ export function test_fcntl_flock(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_pass_fd syscall.TestPassFD
 // test_pass_fd tests passing a file descriptor over a Unix socket.
 // This test involved both a parent and child process. The parent
 // process is invoked as a normal test, with "go test", which then
@@ -113,8 +110,8 @@ export function test_pass_fd(mutable t: &testing::T) {
             t.skip("skipping on AIX because oslevel -s hasn't the right length")
         }
         let aix_ver = out[..<4] as string
-        let mutable tl: integer = 0
-        (tl, err) = strconv::atoi(out[5..<7] as string)
+        let (tl, _re_1_1) = strconv::atoi(out[5..<7] as string)
+        err = _re_1_1
         if err != nil {
             t.skipf("skipping on AIX because oslevel -s output cannot be parsed: %v", err)
         }
@@ -134,13 +131,13 @@ export function test_pass_fd(mutable t: &testing::T) {
     let mutable cmd = exec::command(testenv::executable(t), "-test.run=^TestPassFD$", "--", temp_dir)
     cmd.env = os::environ().appending("GO_WANT_HELPER_PROCESS=1")
     cmd.extra_files = [write_file]
-    let mutable out: [byte] = nil
-    (out, err) = cmd.combined_output()
+    let (out, _re_2_1) = cmd.combined_output()
+    err = _re_2_1
     if out.length() > 0 or err != nil {
         t.fatalf("child process: %q, %v", out, err)
     }
-    let mutable c: net::Conn = nil
-    (c, err) = net::file_conn(read_file)
+    let (c, _re_3_1) = net::file_conn(read_file)
+    err = _re_3_1
     if err != nil {
         t.fatalf("FileConn: %v", err)
     }
@@ -155,14 +152,14 @@ export function test_pass_fd(mutable t: &testing::T) {
         t.logf("timeout reading from unix socket")
         uc.close()
     })
-    let mutable oobn: integer = 0
-    (_, oobn, _, _, err) = uc.read_msg_unix(buf, oob)
+    let (_, oobn, _, _, _re_4_4) = uc.read_msg_unix(buf, oob)
+    err = _re_4_4
     if err != nil {
         t.fatalf("ReadMsgUnix: %v", err)
     }
     close_unix.stop()
-    let mutable scms: [syscall::SocketControlMessage] = nil
-    (scms, err) = syscall::parse_socket_control_message(oob[..<oobn])
+    let (scms, _re_5_1) = syscall::parse_socket_control_message(oob[..<oobn])
+    err = _re_5_1
     if err != nil {
         t.fatalf("ParseSocketControlMessage: %v", err)
     }
@@ -170,8 +167,8 @@ export function test_pass_fd(mutable t: &testing::T) {
         t.fatalf("expected 1 SocketControlMessage; got scms = %#v", scms)
     }
     let mutable scm = scms[0]
-    let mutable got_fds: [integer] = nil
-    (got_fds, err) = syscall::parse_unix_rights(&scm)
+    let (got_fds, _re_6_1) = syscall::parse_unix_rights(&scm)
+    err = _re_6_1
     if err != nil {
         t.fatalf("syscall.ParseUnixRights: %v", err)
     }
@@ -180,15 +177,14 @@ export function test_pass_fd(mutable t: &testing::T) {
     }
     let mutable f = os::new_file(got_fds[0] as uintptr, "fd-from-child")
     defer f.close()
-    let mutable got: [byte] = nil
-    (got, err) = io::read_all(f)
+    let (got, _re_7_1) = io::read_all(f)
+    err = _re_7_1
     let want = "Hello from child process!\n"
     if got as string != want {
         t.errorf("child process ReadAll: %q, %v; want %q", got, err, want)
     }
 }
 
-//x:linkname pass_fd_child syscall.passFDChild
 // pass_fd_child is the child process used by TestPassFD.
 function pass_fd_child() {
     defer os::exit(0)
@@ -222,9 +218,8 @@ function pass_fd_child() {
     f.seek(0, io::SEEK_START)
     let rights = syscall::unix_rights(f.fd() as integer)
     let dummy_byte = "x" as [byte]
-    let mutable n: integer = 0
-    let mutable oobn: integer = 0
-    (n, oobn, err) = uc.write_msg_unix(dummy_byte, rights, nil)
+    let (n, oobn, _re_8_2) = uc.write_msg_unix(dummy_byte, rights, nil)
+    err = _re_8_2
     if err != nil {
         fmt::printf("WriteMsgUnix: %v", err)
         return
@@ -235,13 +230,12 @@ function pass_fd_child() {
     }
 }
 
-//x:linkname test_unix_rights_roundtrip syscall.TestUnixRightsRoundtrip
 // test_unix_rights_roundtrip tests that UnixRights, ParseSocketControlMessage,
 // and ParseUnixRights are able to successfully round-trip lists of file descriptors.
 export function test_unix_rights_roundtrip(mutable t: &testing::T) {
-    let test_cases = ([[[integer]]; 5]) { [[42]], [[1, 2]], [[3, 4, 5]], [[]], [[1, 2], [3, 4, 5], [], [7]] }
+    let test_cases = ([[[integer]]; 5]) { [[42]], [[1, 2]], [[3, 4, 5]], [([integer])::with_length(0)], [[1, 2], [3, 4, 5], ([integer])::with_length(0), [7]] }
     for test_case in test_cases {
-        let mutable b: [byte] = []
+        let mutable b = ([byte])::with_length(0)
         let mutable n: integer = 0
         for fds in test_case {
             n = b.length() + syscall::cmsg_len(4 * fds.length())
@@ -273,7 +267,6 @@ export function test_unix_rights_roundtrip(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_seek_failure syscall.TestSeekFailure
 export function test_seek_failure(mutable t: &testing::T) {
     let (_, err) = syscall::seek(-1, 0, io::SEEK_START)
     if err == nil {
@@ -286,7 +279,6 @@ export function test_seek_failure(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_setsockopt_string syscall.TestSetsockoptString
 export function test_setsockopt_string(mutable t: &testing::T) {
     let err = syscall::setsockopt_string(-1, 0, 0, "")
     if err == nil {
@@ -294,7 +286,6 @@ export function test_setsockopt_string(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_enfile_temporary syscall.TestENFILETemporary
 export function test_enfile_temporary(mutable t: &testing::T) {
     if not syscall::ENFILE.temporary() {
         t.error("ENFILE is not treated as a temporary error")

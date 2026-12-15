@@ -21,10 +21,10 @@ export function test_flag(mutable t: &testing::T) {
         return
     }
     testenv::must_have_exec(t)
-    for flag in ["", "-test.v", "-test.v=test2json"] {
+    for flag in (([string]) { "", "-test.v", "-test.v=test2json" }) {
         t.run(flag, function(mutable t: &testing::T) {
             t.parallel()
-            let mutable cmd = exec::command(testenv::executable(t), "-test.run=^TestFlag$", "-test_flag_arg=" + flag)
+            let mutable cmd = exec::command(testenv::executable(t), "-test.run=^test_flag$", "-test_flag_arg=" + flag)
             if flag != "" {
                 cmd.args = cmd.args.appending(flag)
             }
@@ -52,8 +52,8 @@ function test_flag_helper(mutable t: &testing::T) {
     } else if not bf.is_bool_flag() {
         t.error("test.v IsBoolFlag() returned false")
     }
-    let mutable gf: flag::Getter = nil
-    (gf, ok) = try_as<flag::Getter>(f.value)
+    let (gf, _re_0_1) = try_as<flag::Getter>(f.value)
+    ok = _re_0_1
     if not ok {
         t.fatalf("test.v flag (type %T) does not have Get method", f)
     }

@@ -31,9 +31,9 @@ export function new_client_codec(conn: io::ReadWriteCloser) -> rpc::ClientCodec 
 }
 
 struct ClientRequest {
-    export method: string,
-    export params: [any; 1],
-    export id: uint64,
+    export method: string `json:"method"`,
+    export params: [any; 1] `json:"params"`,
+    export id: uint64 `json:"id"`,
 }
 
 export function (mutable c: &ClientCodec).write_request(r: &rpc::Request, param: any) -> Error {
@@ -47,9 +47,9 @@ export function (mutable c: &ClientCodec).write_request(r: &rpc::Request, param:
 }
 
 struct ClientResponse {
-    export id: uint64,
-    export result: &json::RawMessage,
-    export error: any,
+    export id: uint64 `json:"id"`,
+    export result: &json::RawMessage `json:"result"`,
+    export error: any `json:"error"`,
 }
 
 function (mutable r: &ClientResponse).reset() {

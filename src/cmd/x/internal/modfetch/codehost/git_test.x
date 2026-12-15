@@ -82,8 +82,7 @@ let mutable local_git_url_once: sync::Once
 
 let mutable local_git_url_err: Error
 
-function test_main_inner(mutable m: &testing::M) -> Error {
-    let mutable err: Error = nil
+function test_main_inner(mutable m: &testing::M) -> (mutable err: Error) {
     cfg::build_x = testing::verbose()
     let mutable srv: &vcstest::Server = nil
     (srv, err) = vcstest::new_server()
@@ -172,7 +171,7 @@ function test_repo(ctx: context::Context, mutable t: &testing::T, remote: string
         return new_repo(ctx, "git", local_git_url(t), false)
     }
     let mutable vcs_name = "git"
-    for k in ["hg"] {
+    for k in ([string]) { "hg" } {
         if strings::contains(remote, "/" + k + "/") {
             vcs_name = k
         }
@@ -189,15 +188,7 @@ function test_repo(ctx: context::Context, mutable t: &testing::T, remote: string
 
 export function test_extract_git_version(mutable t: &testing::T) {
     t.parallel()
-    for tbl in [
-        struct { in: string, exp: string } { in: "git version 2.52.0.rc2", exp: "v2.52.0" },
-        struct { in: string, exp: string } { in: "git version 2.52.0.38.g5e6e4854e0", exp: "v2.52.0" },
-        struct { in: string, exp: string } { in: "git version 2.51.2", exp: "v2.51.2" },
-        struct { in: string, exp: string } { in: "git version 1.5.0.5.GIT", exp: "v1.5.0" },
-        struct { in: string, exp: string } { in: "git version 1.5.1-rc3.GIT", exp: "v1.5.1" },
-        struct { in: string, exp: string } { in: "git version 1.5.2.GIT", exp: "v1.5.2" },
-        struct { in: string, exp: string } { in: "git version 2.43.0.rc2.23.gc3cc3e1da7", exp: "v2.43.0" }
-    ] {
+    for tbl in ([struct { in: string, exp: string }]) { struct { in: string, exp: string } { in: "git version 2.52.0.rc2", exp: "v2.52.0" }, struct { in: string, exp: string } { in: "git version 2.52.0.38.g5e6e4854e0", exp: "v2.52.0" }, struct { in: string, exp: string } { in: "git version 2.51.2", exp: "v2.51.2" }, struct { in: string, exp: string } { in: "git version 1.5.0.5.GIT", exp: "v1.5.0" }, struct { in: string, exp: string } { in: "git version 1.5.1-rc3.GIT", exp: "v1.5.1" }, struct { in: string, exp: string } { in: "git version 1.5.2.GIT", exp: "v1.5.2" }, struct { in: string, exp: string } { in: "git version 2.43.0.rc2.23.gc3cc3e1da7", exp: "v2.43.0" } } {
         t.run(tbl.exp, function(mutable t: &testing::T) {
             let (out, extr_err) = extract_git_version(tbl.in as [byte])
             if extr_err != nil {
@@ -244,7 +235,7 @@ export function test_tags(mutable t: &testing::T) {
             }
         }
     }
-    for tt in [TagsTest { repo: gitrepo1, prefix: "xxx", tags: [], def_git_hash: "" }, TagsTest { repo: gitrepo1, prefix: "xxx", tags: [], def_git_hash: "sha256" }, TagsTest { repo: gitrepo1, prefix: "xxx", tags: [], def_git_hash: "sha1" }, TagsTest {
+    for tt in ([TagsTest]) { TagsTest { repo: gitrepo1, prefix: "xxx", tags: [], def_git_hash: "" }, TagsTest { repo: gitrepo1, prefix: "xxx", tags: [], def_git_hash: "sha256" }, TagsTest { repo: gitrepo1, prefix: "xxx", tags: [], def_git_hash: "sha1" }, TagsTest {
         repo: gitrepo1,
         prefix: "",
         tags: [
@@ -320,7 +311,7 @@ export function test_tags(mutable t: &testing::T) {
         prefix: "v1",
         tags: [Tag { name: "v1.2.3", hash: "47b8b51b2a2d9d5caa3d460096c4e01f05700ce3a9390deb54400bd508214c5c" }, Tag { name: "v1.2.4-annotated", hash: "47b8b51b2a2d9d5caa3d460096c4e01f05700ce3a9390deb54400bd508214c5c" }, Tag { name: "v1.3.0", hash: "a9157cad2aa6dc2f78aa31fced5887f04e758afa8703f04d0178702ebf04ee17" }],
         def_git_hash: "sha256",
-    }, TagsTest { repo: gitsha256repo, prefix: "2", tags: [], def_git_hash: "" }] {
+    }, TagsTest { repo: gitsha256repo, prefix: "2", tags: [], def_git_hash: "" } } {
         t.run(path::base(tt.repo) + "/" + tt.prefix, run_test(tt))
         if tt.repo == gitrepo1 {
             let mutable clear_tags: [Tag] = []
@@ -372,7 +363,7 @@ export function test_latest(mutable t: &testing::T) {
             }
         }
     }
-    for tt in [LatestTest { repo: gitrepo1, info: &RevInfo {
+    for tt in ([LatestTest]) { LatestTest { repo: gitrepo1, info: &RevInfo {
         origin: &Origin { vcs: "git", url: gitrepo1, ref: "HEAD", hash: "ede458df7cd0fdca520df19a33158086a8a68e81" },
         name: "ede458df7cd0fdca520df19a33158086a8a68e81",
         short: "ede458df7cd0",
@@ -397,7 +388,7 @@ export function test_latest(mutable t: &testing::T) {
         short: "745aacc8b24d",
         version: "745aacc8b24decc44ac2b13870f5472b479f4d72",
         time: time::date(2018, 6, 27, 16, 16, 10, 0, time::utc),
-    } }] {
+    } } } {
         t.run(path::base(tt.repo), run_test(tt))
         if tt.repo == gitrepo1 {
             tt.repo = "localGitRepo"
@@ -457,14 +448,7 @@ export function test_read_file(mutable t: &testing::T) {
             }
         }
     }
-    for tt in [
-        ReadFileTest { repo: gitrepo1, rev: "latest", file: "README", data: "" },
-        ReadFileTest { repo: gitrepo1, rev: "v2", file: "another.txt", data: "another\n" },
-        ReadFileTest { repo: gitrepo1, rev: "v2.3.4", file: "another.txt", err: fs::err_not_exist.error() },
-        ReadFileTest { repo: gitsha256repo, rev: "latest", file: "README", data: "" },
-        ReadFileTest { repo: gitsha256repo, rev: "v2", file: "another.txt", data: "another\n" },
-        ReadFileTest { repo: gitsha256repo, rev: "v2.3.4", file: "another.txt", err: fs::err_not_exist.error() }
-    ] {
+    for tt in ([ReadFileTest]) { ReadFileTest { repo: gitrepo1, rev: "latest", file: "README", data: "" }, ReadFileTest { repo: gitrepo1, rev: "v2", file: "another.txt", data: "another\n" }, ReadFileTest { repo: gitrepo1, rev: "v2.3.4", file: "another.txt", err: fs::err_not_exist.error() }, ReadFileTest { repo: gitsha256repo, rev: "latest", file: "README", data: "" }, ReadFileTest { repo: gitsha256repo, rev: "v2", file: "another.txt", data: "another\n" }, ReadFileTest { repo: gitsha256repo, rev: "v2.3.4", file: "another.txt", err: fs::err_not_exist.error() } } {
         t.run(path::base(tt.repo) + "/" + tt.rev + "/" + tt.file, run_test(tt))
         if tt.repo == gitrepo1 {
             for _range_v in alt_repos() {
@@ -551,7 +535,7 @@ export function test_read_zip(mutable t: &testing::T) {
             }
         }
     }
-    for tt in [ReadZipTest { repo: gitrepo1, rev: "v2.3.4", subdir: "", files: { "prefix/": 0, "prefix/README": 0, "prefix/v2": 3 } }, ReadZipTest {
+    for tt in ([ReadZipTest]) { ReadZipTest { repo: gitrepo1, rev: "v2.3.4", subdir: "", files: { "prefix/": 0, "prefix/README": 0, "prefix/v2": 3 } }, ReadZipTest {
         repo: gitsha256repo,
         rev: "v2.3.4",
         subdir: "",
@@ -666,7 +650,7 @@ export function test_read_zip(mutable t: &testing::T) {
             "prefix/submod/pkg/": 0,
             "prefix/submod/pkg/p.go": 31,
         },
-    }] {
+    } } {
         t.run(path::base(tt.repo) + "/" + tt.rev + "/" + tt.subdir, run_test(tt))
         if tt.repo == gitrepo1 {
             tt.repo = "localGitRepo"
@@ -675,7 +659,7 @@ export function test_read_zip(mutable t: &testing::T) {
     }
 }
 
-let hgmap = {
+let hgmap: {string: string} = {
     "HEAD": "c0186fb00e50985709b12266419f50bf11860166",
     "9d02800338b8a55be062c838d1f02e0c5780b9eb": "b1ed98abc2683d326f89b924875bf14bd584898e",
     "76a00fb249b7f93091bc2c89a789dab1fc1bc26f": "a546811101e11d6aff2ac72072d2d439b3a88f33",
@@ -726,7 +710,7 @@ export function test_stat(mutable t: &testing::T) {
             }
         }
     }
-    for tt in [StatTest { repo: gitrepo1, rev: "HEAD", info: &RevInfo {
+    for tt in ([StatTest]) { StatTest { repo: gitrepo1, rev: "HEAD", info: &RevInfo {
         name: "ede458df7cd0fdca520df19a33158086a8a68e81",
         short: "ede458df7cd0",
         version: "ede458df7cd0fdca520df19a33158086a8a68e81",
@@ -820,7 +804,7 @@ export function test_stat(mutable t: &testing::T) {
         version: "v1.2.4-annotated",
         time: time::date(2018, 4, 17, 19, 43, 22, 0, time::utc),
         tags: ["v1.2.3", "v1.2.4-annotated"],
-    } }, StatTest { repo: gitsha256repo, rev: "aaaaaaaaab", err: "unknown revision" }] {
+    } }, StatTest { repo: gitsha256repo, rev: "aaaaaaaaab", err: "unknown revision" } } {
         t.run(path::base(tt.repo) + "/" + tt.rev, run_test(tt))
         if tt.repo == gitrepo1 {
             for _range_v in alt_repos() {

@@ -76,15 +76,15 @@ function read_wasm_import(mutable ldr: &loader::Loader, s: loader::Sym) -> obj::
     return wi
 }
 
-let wasm_func_types = {
-    "_rt0_wasm_js": &WasmFuncType { params: [] },
-    "_rt0_wasm_wasip1": &WasmFuncType { params: [] },
-    "_rt0_wasm_wasip1_lib": &WasmFuncType { params: [] },
+let wasm_func_types: {string: &WasmFuncType} = {
+    "_rt0_wasm_js": &WasmFuncType { params: ([byte])::with_length(0) },
+    "_rt0_wasm_wasip1": &WasmFuncType { params: ([byte])::with_length(0) },
+    "_rt0_wasm_wasip1_lib": &WasmFuncType { params: ([byte])::with_length(0) },
     "wasm_export__start": &WasmFuncType {},
     "wasm_export_run": &WasmFuncType { params: [I32, I32] },
-    "wasm_export_resume": &WasmFuncType { params: [] },
+    "wasm_export_resume": &WasmFuncType { params: ([byte])::with_length(0) },
     "wasm_export_getsp": &WasmFuncType { results: [I32] },
-    "wasm_pc_f_loop": &WasmFuncType { params: [] },
+    "wasm_pc_f_loop": &WasmFuncType { params: ([byte])::with_length(0) },
     "wasm_pc_f_loop_export": &WasmFuncType { params: [I32] },
     "runtime.wasmDiv": &WasmFuncType { params: [I64, I64], results: [I64] },
     "runtime.wasmTruncS": &WasmFuncType { params: [F64], results: [I64] },
@@ -414,7 +414,7 @@ function write_export_sec(mutable ctxt: &ld::Link, mutable ldr: &loader::Loader,
         }
         "js" => {
             write_uleb128(ctxt.out, (4 + ldr.wasm_exports.length()) as uint64)
-            for name in ["run", "resume", "getsp"] {
+            for name in (([string]) { "run", "resume", "getsp" }) {
                 let s = ldr.lookup("wasm_export_" + name, 0)
                 if s == 0 {
                     ld::errorf("export symbol %s not defined", "wasm_export_" + name)
@@ -498,7 +498,7 @@ function write_data_sec(mutable ctxt: &ld::Link) {
             let data_len = data.length() as int32
             let mutable segment_end: int32 = 0
             let mutable zero_end: int32 = 0
-            if segments.length() + data_sects.length() - sec_index == MAX_NUM_SEGMENTS {
+            if segments.length() + (data_sects.length() - sec_index) == MAX_NUM_SEGMENTS {
                 segment_end = data_len
                 zero_end = data_len
             } else {

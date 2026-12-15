@@ -17,10 +17,10 @@ export function gosched() {
 }
 
 function init() {
-    test_thread_lock_func = test_thread_lock
+    test_thread_lock_func = test_thread_lock_inner
 }
 
-function test_thread_lock(mutable t: &testing::T) {
+function test_thread_lock_inner(mutable t: &testing::T) {
     let stop = Channel<integer>::new()
     concurrently { function() {
         loop {

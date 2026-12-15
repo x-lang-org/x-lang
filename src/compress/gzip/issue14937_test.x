@@ -59,8 +59,8 @@ function check_zero_m_time(mutable t: &testing::T, path: string) {
         return
     }
     defer f.close()
-    let mutable gz: &Reader = nil
-    (gz, err) = new_reader(f)
+    let (mutable gz, _re_0_1) = new_reader(f)
+    err = _re_0_1
     if err != nil {
         t.errorf("cannot read gzip file %s: %s", path, err)
         return

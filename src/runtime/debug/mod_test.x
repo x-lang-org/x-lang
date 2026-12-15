@@ -9,7 +9,6 @@ import reflect
 import runtime.debug
 import strings
 import testing
-import unsafe as _
 
 // strip removes two leading tabs after each newline of s.
 function strip(s: string) -> string {
@@ -20,7 +19,6 @@ function strip(s: string) -> string {
     return replaced
 }
 
-//x:linkname fuzz_parse_build_info_round_trip runtime/debug.FuzzParseBuildInfoRoundTrip
 export function fuzz_parse_build_info_round_trip(mutable f: &testing::F) {
     f.add(strip("\n\t\tpath\trsc.io/fortune\n\t\tmod\trsc.io/fortune\tv1.0.0\n\t\t"))
     f.add("path\tcmd/test2json")
@@ -34,8 +32,8 @@ export function fuzz_parse_build_info_round_trip(mutable f: &testing::F) {
             return
         }
         let s2 = bi.string()
-        let mutable bi2: &debug::BuildInfo = nil
-        (bi2, err) = debug::parse_build_info(s2)
+        let (bi2, _re_0_1) = debug::parse_build_info(s2)
+        err = _re_0_1
         if err != nil {
             t.fatalf("%v:\n%s", err, s2)
         }

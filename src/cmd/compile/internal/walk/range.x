@@ -213,7 +213,7 @@ function walk_range(mutable nrange: &ir::RangeStmt) -> ir::Node {
                 body = body.appending(ir::new_assign_stmt(base::pos, hv2, typecheck::conv(nind, types::rune_type)))
                 let mutable nif = ir::new_if_stmt(base::pos, nil, nil, nil)
                 nif.cond = ir::new_binary_expr(base::pos, ir::OLE, hv2, ir::new_int(base::pos, utf8::RUNE_SELF - 1))
-                nif.body = [ir::new_assign_stmt(base::pos, hv1, ir::new_binary_expr(base::pos, ir::OADD, hv1, ir::new_int(base::pos, 1)))]
+                nif.body = ([ir::Node]) { ir::new_assign_stmt(base::pos, hv1, ir::new_binary_expr(base::pos, ir::OADD, hv1, ir::new_int(base::pos, 1))) }
                 let mutable fn = typecheck::lookup_runtime("decoderune")
                 let call = mkcall1(fn, fn.type().results_tuple(), &nif.else, ha, hv1)
                 let a = ir::new_assign_list_stmt(base::pos, ir::OAS2, [hv2, hv1], [call])

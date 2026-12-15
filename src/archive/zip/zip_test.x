@@ -692,14 +692,14 @@ function test_zip64_inner(t: testing::TB, size: int64) -> &RleBuffer {
             t.fatal(err)
         }
     }
-    let mutable r: &Reader = nil
-    (r, err) = new_reader(buf, buf.size())
+    let (r, _re_0_1) = new_reader(buf, buf.size())
+    err = _re_0_1
     if err != nil {
         t.fatal("reader:", err)
     }
     let mutable f0 = r.file[0]
-    let mutable rc: io::ReadCloser = nil
-    (rc, err) = f0.open()
+    let (rc, _re_1_1) = f0.open()
+    err = _re_1_1
     if err != nil {
         t.fatal("opening:", err)
     }
@@ -723,8 +723,8 @@ function test_zip64_inner(t: testing::TB, size: int64) -> &RleBuffer {
             }
         }
     }
-    let mutable got_end: [byte] = nil
-    (got_end, err) = io::read_all(rc)
+    let (got_end, _re_2_1) = io::read_all(rc)
+    err = _re_2_1
     if err != nil {
         t.fatal("read end:", err)
     }
@@ -781,8 +781,8 @@ function test_valid_header(h: &FileHeader, mutable t: &testing::T) {
         }
     }
     let b = buf.bytes()
-    let mutable zf: &Reader = nil
-    (zf, err) = new_reader(bytes::new_reader(b), b.length() as int64)
+    let (zf, _re_3_1) = new_reader(bytes::new_reader(b), b.length() as int64)
+    err = _re_3_1
     if err != nil {
         t.fatalf("got %v, expected nil", err)
     }
@@ -808,7 +808,7 @@ export function test_header_too_short(t: &testing::T) {
 }
 
 export function test_header_too_long_err(mutable t: &testing::T) {
-    let header_tests: [struct { name: string, extra: [byte], wanterr: Error }] = [struct { name: string, extra: [byte], wanterr: Error } { name: strings::repeat("x", 1 << 16), extra: [], wanterr: err_long_name }, struct { name: string, extra: [byte], wanterr: Error } { name: "long_extra", extra: bytes::repeat([0xff], 1 << 16), wanterr: err_long_extra }]
+    let header_tests: [struct { name: string, extra: [byte], wanterr: Error }] = [struct { name: string, extra: [byte], wanterr: Error } { name: strings::repeat("x", 1 << 16), extra: ([byte])::with_length(0), wanterr: err_long_name }, struct { name: string, extra: [byte], wanterr: Error } { name: "long_extra", extra: bytes::repeat([0xff], 1 << 16), wanterr: err_long_extra }]
     let buf = &bytes::Buffer {}
     let mutable w = new_writer(buf)
     for test in header_tests {
@@ -854,7 +854,7 @@ export function benchmark_zip64_test(b: &testing::B) {
 }
 
 export function benchmark_zip64_test_sizes(mutable b: &testing::B) {
-    for size in [1 << 12, 1 << 20, 1 << 26] {
+    for size in (([int64]) { 1 << 12, 1 << 20, 1 << 26 }) {
         b.run(fmt::sprint(size), function(mutable b: &testing::B) {
             b.run_parallel(function(mutable pb: &testing::PB) {
                 while pb.next() {

@@ -119,15 +119,15 @@ struct Spec {
 // ReplacementKind specifies the operation to ben done by a op.
 type ReplacementKind = integer
 
-const INLINE_FUNC = 0
+const INLINE_FUNC: ReplacementKind = 0
 
-const SUB_BASIC_LIT = 1
+const SUB_BASIC_LIT: ReplacementKind = 1
 
-const FOLD_CONDITION = 2
+const FOLD_CONDITION: ReplacementKind = 2
 
-const SUB_IDENT = 3
+const SUB_IDENT: ReplacementKind = 3
 
-const DELETE_CONST = 4
+const DELETE_CONST: ReplacementKind = 4
 
 // Op is a single inlining operation for the inliner. Any calls to the function
 // from are replaced with the inlined body of to. For non-functions, uses of from are
@@ -280,7 +280,7 @@ function inline(config: GeneratorConfig) -> [byte] {
         log::fatalf("parsing %s: %v", config.file, err)
     }
     let mutable func_decls = ({string: &ast::FuncDecl})::new()
-    let mutable import_decls: [&ast::GenDecl] = []
+    let mutable import_decls = ([&ast::GenDecl])::with_length(0)
     for decl in f.decls {
         when decl is {
             &ast::FuncDecl as decl => {
@@ -360,7 +360,9 @@ function substitute_with_basic_lit(node: ast::Node, from: string, to: string) ->
             if ok and ident.name == from {
                 let mutable replacement = *to_lit
                 replacement.value_pos = ident.name_pos
-                cursor.replace(&Replacement {})
+                cursor.replace(function(v: ast::BasicLit) -> &ast::BasicLit {
+                    return &v
+                }(replacement))
             }
         }
         return true
@@ -556,16 +558,16 @@ function is_named_const_decl(node: ast::Node, name: string) -> boolean {
     if not ok {
         return false
     }
-    let mutable gen_decl: &ast::GenDecl = nil
-    (gen_decl, ok) = try_as<&ast::GenDecl>(decl_stmt.decl)
+    let (gen_decl, _re_0_1) = try_as<&ast::GenDecl>(decl_stmt.decl)
+    ok = _re_0_1
     if not ok or gen_decl.tok != token::CONST {
         return false
     }
     if gen_decl.specs.length() != 1 {
         return false
     }
-    let mutable vs: &ast::ValueSpec = nil
-    (vs, ok) = try_as<&ast::ValueSpec>(gen_decl.specs[0])
+    let (vs, _re_1_1) = try_as<&ast::ValueSpec>(gen_decl.specs[0])
+    ok = _re_1_1
     if not ok or vs.names.length() != 1 or vs.values.length() != 1 {
         return false
     }

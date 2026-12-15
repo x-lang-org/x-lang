@@ -6,7 +6,6 @@
 // X 0.0.1 — src/simd/archsimd/internal/simd_test/ternary_arm64_test.x
 module simd_test
 
-import simd.archsimd
 import testing
 
 export function test_mul_add(t: &testing::T) {

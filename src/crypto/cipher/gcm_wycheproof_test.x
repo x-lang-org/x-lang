@@ -25,8 +25,8 @@ export function test_gcm_wycheproof(t: &testing::T) {
                     if err != nil {
                         t.fatalf("failed to construct cipher: %s", err)
                     }
-                    let mutable aead: cipher::AEAD = nil
-                    (aead, err) = cipher::new_gcm(aes_cipher)
+                    let (aead, _re_0_1) = cipher::new_gcm(aes_cipher)
+                    err = _re_0_1
                     if err != nil {
                         t.fatalf("failed to construct cipher: %s", err)
                     }
@@ -46,8 +46,8 @@ export function test_gcm_wycheproof(t: &testing::T) {
                         return
                     }
                     let gen_ct = aead.seal(nil, iv, msg, aad)
-                    let mutable gen_msg: [byte] = nil
-                    (gen_msg, err) = aead.open(nil, iv, gen_ct, aad)
+                    let (gen_msg, _re_1_1) = aead.open(nil, iv, gen_ct, aad)
+                    err = _re_1_1
                     if err != nil {
                         t.errorf("failed to decrypt generated ciphertext: %s", err)
                     }
@@ -55,8 +55,8 @@ export function test_gcm_wycheproof(t: &testing::T) {
                         t.errorf("unexpected roundtripped plaintext: got %x, want %x", gen_msg, msg)
                     }
                     let ct_with_tag = ct.extend(tag)
-                    let mutable msg2: [byte] = nil
-                    (msg2, err) = aead.open(nil, iv, ct_with_tag, aad)
+                    let (msg2, _re_2_1) = aead.open(nil, iv, ct_with_tag, aad)
+                    err = _re_2_1
                     let want_pass = wycheproof::should_pass(t, tv.result, tv.flags, nil)
                     if not want_pass and err == nil {
                         t.error("decryption succeeded when it should've failed")

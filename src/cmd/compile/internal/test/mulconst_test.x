@@ -82,8 +82,8 @@ export function test_constant_multiplies(mutable t: &testing::T) {
         t.fatalf("write file failed: %v", err)
     }
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "run", src)
-    let mutable out: [byte] = nil
-    (out, err) = cmd.combined_output()
+    let (out, _re_0_1) = cmd.combined_output()
+    err = _re_0_1
     if err != nil {
         t.fatalf("go run failed: %v\n%s", err, out)
     }

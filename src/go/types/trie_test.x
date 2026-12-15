@@ -15,7 +15,7 @@ export function test_trie(mutable t: &testing::T) {
     let okay = function(index: [integer]...) {
         let s = fmt::sprintf("%x", index)
         {
-            let (p, n) = strie.insert(index, s)
+            let (p, n) = strie.insert_inner(index, s)
             if n != 0 {
                 t.errorf("%s collided with %s (n = %d)", s, p, n)
             }
@@ -24,7 +24,7 @@ export function test_trie(mutable t: &testing::T) {
     let fail = function(collision: string, index: [integer]...) {
         let s = fmt::sprintf("%x", index)
         {
-            let (p, n) = strie.insert(index, s)
+            let (p, n) = strie.insert_inner(index, s)
             if n == 0 {
                 t.errorf("%s did not collide", s)
             } else if p != collision {
@@ -60,15 +60,17 @@ export function test_trie(mutable t: &testing::T) {
 
 export function test_any_value(mutable t: &testing::T) {
     let atrie = Trie<any>::new()
-    let val = &integer::zero()
-    let (mutable alt, mutable n) = atrie.insert([0], val)
+    let val = function(v: integer) -> &integer {
+        return &v
+    }(42)
+    let (mutable alt, mutable n) = atrie.insert_inner([0], val)
     if n != 0 {
         t.errorf("unexpected collision (n = %d)", n)
     }
     if alt != val {
         t.errorf("unexpected result (alt = %#x, val = %#x)", alt, val)
     }
-    (alt, n) = atrie.insert([0], val)
+    (alt, n) = atrie.insert_inner([0], val)
     if n == 0 {
         t.errorf("expected collision")
     }

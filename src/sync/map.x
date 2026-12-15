@@ -30,7 +30,7 @@ import internal.sync as isync
 // and `Map.compare_and_delete` is a write operation when it returns deleted set to true.
 // [the Go memory model]: https://go.dev/ref/mem
 export struct Map {
-    _no_copy: NoCopy,
+    _: NoCopy,
     m: isync::HashTrieMap<any, any>,
 }
 

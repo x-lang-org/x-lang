@@ -9,7 +9,7 @@ module runtime
 
 import unsafe
 
-const RACEENABLED = false
+const RACEENABLED_inner = false
 
 //x:linkname race_read_object_pc runtime.raceReadObjectPC
 function race_read_object_pc(t: &Type, addr: unsafe::Pointer, callerpc: uintptr, pc: uintptr) {
@@ -63,7 +63,7 @@ function raceacquire(addr: unsafe::Pointer) {
     throw("race")
 }
 
-function raceacquireg(gp: &G, addr: unsafe::Pointer) {
+function raceacquireg(gp: &G_inner, addr: unsafe::Pointer) {
     throw("race")
 }
 
@@ -75,7 +75,7 @@ function racerelease(addr: unsafe::Pointer) {
     throw("race")
 }
 
-function racereleaseg(gp: &G, addr: unsafe::Pointer) {
+function racereleaseg(gp: &G_inner, addr: unsafe::Pointer) {
     throw("race")
 }
 
@@ -83,7 +83,7 @@ function racereleaseacquire(addr: unsafe::Pointer) {
     throw("race")
 }
 
-function racereleaseacquireg(gp: &G, addr: unsafe::Pointer) {
+function racereleaseacquireg(gp: &G_inner, addr: unsafe::Pointer) {
     throw("race")
 }
 
@@ -91,7 +91,7 @@ function racereleasemerge(addr: unsafe::Pointer) {
     throw("race")
 }
 
-function racereleasemergeg(gp: &G, addr: unsafe::Pointer) {
+function racereleasemergeg(gp: &G_inner, addr: unsafe::Pointer) {
     throw("race")
 }
 

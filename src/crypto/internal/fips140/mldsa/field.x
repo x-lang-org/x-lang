@@ -152,8 +152,10 @@ function ntt(mutable f: RingElement) -> NttElement {
                 while start < 256 {
                     m += 1
                     let zeta = zetas[m]
-                    let mutable f = f[start..<start + len]
-                    let mutable flen = f[start + len..<start + len + len]
+                    let _mdef_0_0 = f[start..<start + len]
+                    let _mdef_0_1 = f[start + len..<start + len + len]
+                    let mutable f = _mdef_0_0
+                    let mutable flen = _mdef_0_1
                     {
                         let mutable j = 0
                         while j < len {
@@ -277,8 +279,10 @@ function inverse_ntt(mutable f: NttElement) -> RingElement {
                 while start < 256 {
                     let zeta = zetas[m]
                     m -= 1
-                    let mutable f = f[start..<start + len]
-                    let mutable flen = f[start + len..<start + len + len]
+                    let _mdef_1_0 = f[start..<start + len]
+                    let _mdef_1_1 = f[start + len..<start + len + len]
+                    let mutable f = _mdef_1_0
+                    let mutable flen = _mdef_1_1
                     {
                         let mutable j = 0
                         while j < len {

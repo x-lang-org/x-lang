@@ -22,7 +22,6 @@ import "golang.org/x/tools/internal/astutil"
 import "golang.org/x/tools/internal/typesinternal"
 import "golang.org/x/tools/internal/typesinternal/typeindex"
 import "golang.org/x/tools/internal/versions"
-import "golang.org/x/tools/go/ast/inspector"
 
 export let testing_context_analyzer = &analysis::Analyzer {
     name: "testingcontext",
@@ -59,8 +58,8 @@ function testing_context(pass: &analysis::Pass) -> (any, Error) {
             continue
         }
         let parent = cur.parent()
-        let mutable assign: &ast::AssignStmt = nil
-        (assign, ok) = try_as<&ast::AssignStmt>(parent.node())
+        let (mutable assign, _re_0_1) = try_as<&ast::AssignStmt>(parent.node())
+        ok = _re_0_1
         if not ok or assign.tok != token::DEFINE {
             continue
         }
@@ -70,25 +69,25 @@ function testing_context(pass: &analysis::Pass) -> (any, Error) {
             if not ok {
                 continue 'calls
             }
-            let mutable obj: types::Object = nil
-            (obj, ok) = info.defs[id]
+            let (obj, _re_1_1) = info.defs[id]
+            ok = _re_1_1
             if not ok {
                 continue 'calls
             }
             lhs = lhs.appending(obj)
         }
-        let mutable next = inspector::Cursor {}
-        (next, ok) = parent.next_sibling()
+        let (next, _re_2_1) = parent.next_sibling()
+        ok = _re_2_1
         if not ok {
             continue
         }
-        let mutable defr: &ast::DeferStmt = nil
-        (defr, ok) = try_as<&ast::DeferStmt>(next.node())
+        let (mutable defr, _re_3_1) = try_as<&ast::DeferStmt>(next.node())
+        ok = _re_3_1
         if not ok {
             continue
         }
-        let mutable defer_id: &ast::Ident = nil
-        (defer_id, ok) = try_as<&ast::Ident>(defr.call.fun)
+        let (defer_id, _re_4_1) = try_as<&ast::Ident>(defr.call.fun)
+        ok = _re_4_1
         if not ok or not sole_use_is(index, lhs[1], defer_id) {
             continue
         }

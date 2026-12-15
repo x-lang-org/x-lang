@@ -47,6 +47,7 @@ import strconv
 import strings
 import testing
 import cmd.compile.internal.types2 as .
+import cmd.compile.internal.types2 as types2_pkg
 
 let halt_on_error = flag::bool_val("halt", false, "halt on error")
 
@@ -142,7 +143,7 @@ function test_files_inner(mutable t: &testing::T, filenames: [string], srcs: [[b
             t.error(err)
         }
     }
-    let mutable conf: Config = types2::Config {}
+    let mutable conf: Config = types2_pkg::Config {}
     conf.trace = manual and testing::verbose()
     conf.importer = default_importer()
     conf.error = function(err: Error) {

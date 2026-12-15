@@ -115,7 +115,7 @@ export function test_dial_timeout_max_duration(mutable t: &testing::T) {
             }
         }
     }()
-    for tt in [struct { timeout: time::Duration, delta: time::Duration } { timeout: (1 << 63) - 1, delta: 0 }, struct { timeout: time::Duration, delta: time::Duration } { timeout: 0, delta: (1 << 63) - 1 }] {
+    for tt in (([struct { timeout: time::Duration, delta: time::Duration }]) { struct { timeout: time::Duration, delta: time::Duration } { timeout: (1 << 63) - 1, delta: 0 }, struct { timeout: time::Duration, delta: time::Duration } { timeout: 0, delta: (1 << 63) - 1 } }) {
         t.run(fmt::sprintf("timeout=%s/delta=%s", tt.timeout, tt.delta), function(mutable t: &testing::T) {
             let mutable d = Dialer { timeout: tt.timeout }
             if tt.delta != 0 {
@@ -435,8 +435,8 @@ export function test_read_from_timeout(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable c: PacketConn = nil
-    (c, err) = listen_packet(ls.packet_conn.local_addr().network(), join_host_port(host, "0"))
+    let (c, _re_0_1) = listen_packet(ls.packet_conn.local_addr().network(), join_host_port(host, "0"))
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -947,14 +947,7 @@ function test_various_deadlines_inner(mutable t: &testing::T) {
             t.fatal(err)
         }
     }
-    for timeout in [
-        1 * time::NANOSECOND, 2 * time::NANOSECOND, 5 * time::NANOSECOND, 50 * time::NANOSECOND,
-        100 * time::NANOSECOND, 200 * time::NANOSECOND, 500 * time::NANOSECOND,
-        750 * time::NANOSECOND, 1 * time::MICROSECOND, 5 * time::MICROSECOND,
-        25 * time::MICROSECOND, 250 * time::MICROSECOND, 500 * time::MICROSECOND,
-        1 * time::MILLISECOND, 5 * time::MILLISECOND, 100 * time::MILLISECOND,
-        250 * time::MILLISECOND, 500 * time::MILLISECOND, 1 * time::SECOND
-    ] {
+    for timeout in (([time::Duration]) { 1 * time::NANOSECOND, 2 * time::NANOSECOND, 5 * time::NANOSECOND, 50 * time::NANOSECOND, 100 * time::NANOSECOND, 200 * time::NANOSECOND, 500 * time::NANOSECOND, 750 * time::NANOSECOND, 1 * time::MICROSECOND, 5 * time::MICROSECOND, 25 * time::MICROSECOND, 250 * time::MICROSECOND, 500 * time::MICROSECOND, 1 * time::MILLISECOND, 5 * time::MILLISECOND, 100 * time::MILLISECOND, 250 * time::MILLISECOND, 500 * time::MILLISECOND, 1 * time::SECOND }) {
         let mutable num_runs = 3
         if testing::short() {
             num_runs = 1
@@ -978,8 +971,8 @@ function test_various_deadlines_inner(mutable t: &testing::T) {
                         t.error(err)
                     }
                 }
-                let mutable n: int64 = 0
-                (n, err) = io::copy(io::discard, c)
+                let (n, _re_1_1) = io::copy(io::discard, c)
+                err = _re_1_1
                 let dt = time::since(t0)
                 c.close()
                 {

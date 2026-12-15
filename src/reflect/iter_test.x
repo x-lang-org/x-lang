@@ -10,13 +10,11 @@ import maps
 import reflect
 import reflect as .
 import testing
-import unsafe as _
 
 export type N = int8
 
-//x:linkname test_value_seq reflect.TestValueSeq
 export function test_value_seq(t: &testing::T) {
-    let m = { "1": 1, "2": 2, "3": 3, "4": 4 }
+    let m: {string: integer} = { "1": 1, "2": 2, "3": 3, "4": 4 }
     let c = Channel<integer>::new(3)
     for i in 0..<3 {
         c.send(i)
@@ -138,7 +136,7 @@ export function test_value_seq(t: &testing::T) {
         }
     } }, struct { name: string, val: reflect::Value, check: (&testing::T, iter::Seq<reflect::Value>) -> unit } { name: "chan int", val: value_of(c), check: function(mutable t: &testing::T, s: iter::Seq<Value>) {
         let mutable i = 0
-        let mutable m = { 0: false, 1: false, 2: false }
+        let mutable m: {int64: boolean} = { 0: false, 1: false, 2: false }
         for v in s {
             {
                 let (b, ok) = m[v.int()]
@@ -169,7 +167,7 @@ export function test_value_seq(t: &testing::T) {
         if i != 4 {
             t.fatalf("should loop four times")
         }
-    } }, struct { name: string, val: reflect::Value, check: (&testing::T, iter::Seq<reflect::Value>) -> unit } { name: "method", val: value_of(MethodIter {}).method_by_name("Seq"), check: function(mutable t: &testing::T, s: iter::Seq<Value>) {
+    } }, struct { name: string, val: reflect::Value, check: (&testing::T, iter::Seq<reflect::Value>) -> unit } { name: "method", val: value_of(MethodIter {}).method_by_name("seq"), check: function(mutable t: &testing::T, s: iter::Seq<Value>) {
         let mutable i = 0 as int64
         for v in s {
             if v.int() != i {
@@ -201,9 +199,8 @@ export function test_value_seq(t: &testing::T) {
     }
 }
 
-//x:linkname test_value_seq2 reflect.TestValueSeq2
 export function test_value_seq2(t: &testing::T) {
-    let m = { "1": 1, "2": 2, "3": 3, "4": 4 }
+    let m: {string: integer} = { "1": 1, "2": 2, "3": 3, "4": 4 }
     let tests: [struct { name: string, val: Value, check: (&testing::T, iter::Seq2<Value, Value>) -> unit }] = [struct { name: string, val: reflect::Value, check: (&testing::T, iter::Seq2<reflect::Value, reflect::Value>) -> unit } { name: "*[4]int", val: value_of(&([integer; 4]) { 1, 2, 3, 4 }), check: function(mutable t: &testing::T, s: iter::Seq2<Value, Value>) {
         let mutable i = 0 as int64
         for (v1, v2) in s {
@@ -386,7 +383,6 @@ export function (MethodIter2).seq2(yield: (integer, integer) -> boolean) {
 export function (MethodIter2).non_seq2(yield: (integer, integer) -> unit) {
 }
 
-//x:linkname test_seq_ret_named_bool reflect.TestSeqRetNamedBool
 export function test_seq_ret_named_bool(mutable t: &testing::T) {
     type Bool_1 = boolean
     // Note: Type.Name() == "bool" is a incorrect check,

@@ -19,30 +19,30 @@ import unsafe
 // It implements the os.Signal interface.
 export alias Note = syscall_pkg::Note
 
-//x:linkname stdin golang.org/x/sys/plan9.Stdin
+//x:linkname stdin cmd/vendor/golang.org/x/sys/plan9.Stdin
 export let mutable stdin = 0
 
-//x:linkname stdout golang.org/x/sys/plan9.Stdout
+//x:linkname stdout cmd/vendor/golang.org/x/sys/plan9.Stdout
 export let mutable stdout = 1
 
-//x:linkname stderr golang.org/x/sys/plan9.Stderr
+//x:linkname stderr cmd/vendor/golang.org/x/sys/plan9.Stderr
 export let mutable stderr = 2
 
-//x:linkname socket_disable_i_pv6 golang.org/x/sys/plan9.SocketDisableIPv6
+//x:linkname socket_disable_i_pv6 cmd/vendor/golang.org/x/sys/plan9.SocketDisableIPv6
 // For testing: clients can set this flag to force
 // creation of IPv6 sockets to return EAFNOSUPPORT.
 export let mutable socket_disable_i_pv6: boolean
 
-//x:linkname syscall golang.org/x/sys/plan9.Syscall
+//x:linkname syscall cmd/vendor/golang.org/x/sys/plan9.Syscall
 export extern function syscall(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, uintptr, syscall_pkg::ErrorString)
 
-//x:linkname syscall6 golang.org/x/sys/plan9.Syscall6
+//x:linkname syscall6 cmd/vendor/golang.org/x/sys/plan9.Syscall6
 export extern function syscall6(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, syscall_pkg::ErrorString)
 
-//x:linkname raw_syscall golang.org/x/sys/plan9.RawSyscall
+//x:linkname raw_syscall cmd/vendor/golang.org/x/sys/plan9.RawSyscall
 export extern function raw_syscall(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, uintptr, uintptr)
 
-//x:linkname raw_syscall6 golang.org/x/sys/plan9.RawSyscall6
+//x:linkname raw_syscall6 cmd/vendor/golang.org/x/sys/plan9.RawSyscall6
 export extern function raw_syscall6(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, uintptr)
 
 function atoi(b: [byte]) -> uint {
@@ -73,11 +73,11 @@ function errstr() -> string {
     return cstring(buf[..])
 }
 
-//x:linkname exit_inner golang.org/x/sys/plan9.exit
+//x:linkname exit_inner cmd/vendor/golang.org/x/sys/plan9.exit
 // Implemented in assembly to import from runtime.
 extern function exit_inner(code: integer)
 
-//x:linkname exit golang.org/x/sys/plan9.Exit
+//x:linkname exit cmd/vendor/golang.org/x/sys/plan9.Exit
 export function exit(code: integer) {
     exit_inner(code)
 }
@@ -89,8 +89,8 @@ function readnum(path: string) -> (uint, Error) {
         return (0, e)
     }
     defer close(fd)
-    let mutable n: integer = 0
-    (n, e) = pread(fd, b[..], 0)
+    let (n, _re_0_1) = pread(fd, b[..], 0)
+    e = _re_0_1
     if e != nil {
         return (0, e)
     }
@@ -101,32 +101,32 @@ function readnum(path: string) -> (uint, Error) {
     return (atoi(b[m..<n - 1]), nil)
 }
 
-//x:linkname getpid golang.org/x/sys/plan9.Getpid
+//x:linkname getpid cmd/vendor/golang.org/x/sys/plan9.Getpid
 export function getpid() -> integer {
     let (n, _) = readnum("#c/pid")
     return n as integer
 }
 
-//x:linkname getppid golang.org/x/sys/plan9.Getppid
+//x:linkname getppid cmd/vendor/golang.org/x/sys/plan9.Getppid
 export function getppid() -> integer {
     let (n, _) = readnum("#c/ppid")
     return n as integer
 }
 
-//x:linkname read golang.org/x/sys/plan9.Read
+//x:linkname read cmd/vendor/golang.org/x/sys/plan9.Read
 export function read(fd: integer, p: [byte]) -> (integer, Error) {
     return pread(fd, p, -1)
 }
 
-//x:linkname write golang.org/x/sys/plan9.Write
+//x:linkname write cmd/vendor/golang.org/x/sys/plan9.Write
 export function write(fd: integer, p: [byte]) -> (integer, Error) {
     return pwrite(fd, p, -1)
 }
 
-//x:linkname io_sync golang.org/x/sys/plan9.ioSync
+//x:linkname io_sync cmd/vendor/golang.org/x/sys/plan9.ioSync
 let mutable io_sync: int64
 
-//x:linkname fd2path golang.org/x/sys/plan9.Fd2path
+//x:linkname fd2path cmd/vendor/golang.org/x/sys/plan9.Fd2path
 export function fd2path(fd: integer) -> (string, Error) {
     let buf: [byte; 512] = ([byte; 512])::zero()
     let e = fd2path_inner(fd, buf[..])
@@ -136,7 +136,7 @@ export function fd2path(fd: integer) -> (string, Error) {
     return (cstring(buf[..]), nil)
 }
 
-//x:linkname pipe golang.org/x/sys/plan9.Pipe
+//x:linkname pipe cmd/vendor/golang.org/x/sys/plan9.Pipe
 export function pipe(mutable p: [integer]) -> Error {
     let mutable err: Error = nil
     if p.length() != 2 {
@@ -151,28 +151,28 @@ export function pipe(mutable p: [integer]) -> Error {
     return err
 }
 
-//x:linkname seek_inner golang.org/x/sys/plan9.seek
+//x:linkname seek_inner cmd/vendor/golang.org/x/sys/plan9.seek
 // Underlying system call writes to newoffset via pointer.
 // Implemented in assembly to avoid allocation.
 extern function seek_inner(placeholder: uintptr, fd: integer, offset: int64, whence: integer) -> (int64, string)
 
-//x:linkname seek golang.org/x/sys/plan9.Seek
+//x:linkname seek cmd/vendor/golang.org/x/sys/plan9.Seek
 export function seek(fd: integer, offset: int64, whence: integer) -> (int64, Error) {
     let mutable newoffset: int64 = 0
     let mutable err: Error = nil
-    let mutable e: string = ""
-    (newoffset, e) = seek_inner(0, fd, offset, whence)
+    let (_re_1_0, e) = seek_inner(0, fd, offset, whence)
+    newoffset = _re_1_0
     if newoffset == -1 {
         err = e as syscall_pkg::ErrorString
     }
     return (newoffset, err)
 }
 
-//x:linkname mkdir golang.org/x/sys/plan9.Mkdir
+//x:linkname mkdir cmd/vendor/golang.org/x/sys/plan9.Mkdir
 export function mkdir(path: string, mode: uint32) -> Error {
     let mutable err: Error = nil
-    let mutable fd: integer = 0
-    (fd, err) = create(path, O_RDONLY, DMDIR | mode)
+    let (fd, _re_2_1) = create(path, O_RDONLY, DMDIR | mode)
+    err = _re_2_1
     if fd != -1 {
         close(fd)
     }
@@ -200,13 +200,13 @@ export function (w: Waitmsg).exit_status() -> integer {
     return 1
 }
 
-//x:linkname await_val golang.org/x/sys/plan9.Await
+//x:linkname await_val cmd/vendor/golang.org/x/sys/plan9.Await
 export function await_val(mutable w: &Waitmsg) -> Error {
     let mutable err: Error = nil
     let buf: [byte; 512] = ([byte; 512])::zero()
     let mutable f: [[byte]; 5] = ([[byte]; 5])::zero()
-    let mutable n: integer = 0
-    (n, err) = await_val_inner(buf[..])
+    let (n, _re_3_1) = await_val_inner(buf[..])
+    err = _re_3_1
     if err != nil or w == nil {
         return err
     }
@@ -239,12 +239,12 @@ export function await_val(mutable w: &Waitmsg) -> Error {
     return err
 }
 
-//x:linkname unmount golang.org/x/sys/plan9.Unmount
+//x:linkname unmount cmd/vendor/golang.org/x/sys/plan9.Unmount
 export function unmount(name: string, old: string) -> Error {
     let mutable err: Error = nil
     fixwd()
-    let mutable oldp: &byte = nil
-    (oldp, err) = byte_ptr_from_string(old)
+    let (oldp, _re_4_1) = byte_ptr_from_string(old)
+    err = _re_4_1
     if err != nil {
         return err
     }
@@ -266,11 +266,11 @@ export function unmount(name: string, old: string) -> Error {
     return err
 }
 
-//x:linkname fchdir golang.org/x/sys/plan9.Fchdir
+//x:linkname fchdir cmd/vendor/golang.org/x/sys/plan9.Fchdir
 export function fchdir(fd: integer) -> Error {
     let mutable err: Error = nil
-    let mutable path: string = ""
-    (path, err) = fd2path(fd)
+    let (path, _re_5_1) = fd2path(fd)
+    err = _re_5_1
     if err != nil {
         return err
     }
@@ -287,7 +287,7 @@ export struct Timeval {
     export usec: int32,
 }
 
-//x:linkname nsec_to_timeval golang.org/x/sys/plan9.NsecToTimeval
+//x:linkname nsec_to_timeval cmd/vendor/golang.org/x/sys/plan9.NsecToTimeval
 export function nsec_to_timeval(mutable nsec: int64) -> Timeval {
     let mutable tv = Timeval {}
     nsec += 999
@@ -305,80 +305,80 @@ function nsec() -> int64 {
     return r0 as int64
 }
 
-//x:linkname gettimeofday golang.org/x/sys/plan9.Gettimeofday
+//x:linkname gettimeofday cmd/vendor/golang.org/x/sys/plan9.Gettimeofday
 export function gettimeofday(mutable tv: &Timeval) -> Error {
     let nsec_1 = nsec()
     *tv = nsec_to_timeval(nsec_1)
     return nil
 }
 
-//x:linkname getpagesize golang.org/x/sys/plan9.Getpagesize
+//x:linkname getpagesize cmd/vendor/golang.org/x/sys/plan9.Getpagesize
 export function getpagesize() -> integer {
     return 0x1000
 }
 
-//x:linkname getegid golang.org/x/sys/plan9.Getegid
+//x:linkname getegid cmd/vendor/golang.org/x/sys/plan9.Getegid
 export function getegid() -> integer {
     return -1
 }
 
-//x:linkname geteuid golang.org/x/sys/plan9.Geteuid
+//x:linkname geteuid cmd/vendor/golang.org/x/sys/plan9.Geteuid
 export function geteuid() -> integer {
     return -1
 }
 
-//x:linkname getgid golang.org/x/sys/plan9.Getgid
+//x:linkname getgid cmd/vendor/golang.org/x/sys/plan9.Getgid
 export function getgid() -> integer {
     return -1
 }
 
-//x:linkname getuid golang.org/x/sys/plan9.Getuid
+//x:linkname getuid cmd/vendor/golang.org/x/sys/plan9.Getuid
 export function getuid() -> integer {
     return -1
 }
 
-//x:linkname getgroups golang.org/x/sys/plan9.Getgroups
+//x:linkname getgroups cmd/vendor/golang.org/x/sys/plan9.Getgroups
 export function getgroups() -> ([integer], Error) {
     return (([integer])::with_length(0), nil)
 }
 
-//x:linkname open golang.org/x/sys/plan9.Open
+//x:linkname open cmd/vendor/golang.org/x/sys/plan9.Open
 export function open(path: string, mode: integer) -> (integer, Error) {
     fixwd()
     return open_inner(path, mode)
 }
 
-//x:linkname create golang.org/x/sys/plan9.Create
+//x:linkname create cmd/vendor/golang.org/x/sys/plan9.Create
 export function create(path: string, mode: integer, perm: uint32) -> (integer, Error) {
     fixwd()
     return create_inner(path, mode, perm)
 }
 
-//x:linkname remove golang.org/x/sys/plan9.Remove
+//x:linkname remove cmd/vendor/golang.org/x/sys/plan9.Remove
 export function remove(path: string) -> Error {
     fixwd()
     return remove_inner(path)
 }
 
-//x:linkname stat golang.org/x/sys/plan9.Stat
+//x:linkname stat cmd/vendor/golang.org/x/sys/plan9.Stat
 export function stat(path: string, edir: [byte]) -> (integer, Error) {
     fixwd()
     return stat_inner(path, edir)
 }
 
-//x:linkname bind golang.org/x/sys/plan9.Bind
+//x:linkname bind cmd/vendor/golang.org/x/sys/plan9.Bind
 export function bind(name: string, old: string, flag: integer) -> Error {
     fixwd()
     return bind_inner(name, old, flag)
 }
 
-//x:linkname mount golang.org/x/sys/plan9.Mount
+//x:linkname mount cmd/vendor/golang.org/x/sys/plan9.Mount
 export function mount(fd: integer, afd: integer, old: string, flag: integer, aname: string) -> Error {
     fixwd()
     return mount_inner(fd, afd, old, flag, aname)
 }
 
-//x:linkname wstat golang.org/x/sys/plan9.Wstat
+//x:linkname wstat cmd/vendor/golang.org/x/sys/plan9.Wstat
 export function wstat(path: string, edir: [byte]) -> Error {
     fixwd()
     return wstat_inner(path, edir)

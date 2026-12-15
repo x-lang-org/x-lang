@@ -12,9 +12,7 @@ import runtime
 import syscall
 import testing
 import time
-import unsafe as _
 
-//x:linkname test_process_literal os.TestProcessLiteral
 export function test_process_literal(mutable t: &testing::T) {
     if runtime::GOOS == "windows" {
         t.skip("Process literals do not work on Windows. FindProcess/etc must initialize the process handle")
@@ -41,7 +39,6 @@ export function test_process_literal(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_process_release_twice os.TestProcessReleaseTwice
 export function test_process_release_twice(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     t.parallel()
@@ -51,8 +48,8 @@ export function test_process_release_twice(mutable t: &testing::T) {
     }
     defer r.close()
     defer w.close()
-    let mutable p: &os::Process = nil
-    (p, err) = os::start_process(testenv::go_tool_path(t), ["go"], &os::ProcAttr { files: [r, w, w] })
+    let (mutable p, _re_0_1) = os::start_process(testenv::go_tool_path(t), ["go"], &os::ProcAttr { files: [r, w, w] })
+    err = _re_0_1
     if err != nil {
         t.fatalf("starting test process: %v", err)
     }

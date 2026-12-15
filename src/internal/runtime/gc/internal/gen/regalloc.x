@@ -95,7 +95,7 @@ interface Loc {
 }
 
 //x:linkname op_rmw internal/runtime/gc/internal/gen.opRMW
-let op_rmw = { "VPERMI2B": 2, "VPERMI2B.Z": 3, "VPERMI2B.mask": 3, "VPERMT2B": 1, "VPBROADCASTQ.mask": 2 }
+let op_rmw: {string: integer} = { "VPERMI2B": 2, "VPERMI2B.Z": 3, "VPERMI2B.mask": 3, "VPERMT2B": 1, "VPBROADCASTQ.mask": 2 }
 
 const REG_SB = 0
 

@@ -36,10 +36,10 @@ export function sincos(mutable x: float) -> (float, float) {
     let mutable j: uint64 = 0
     let mutable y: float = 0.0
     let mutable z: float = 0.0
-    if x >= REDUCE_THRESHOLD {
-        (j, z) = trig_reduce(x)
+    if x >= REDUCE_THRESHOLD_inner {
+        (j, z) = trig_reduce_inner(x)
     } else {
-        j = (x * 4 / PI) as uint64
+        j = (x * (4 / PI)) as uint64
         y = j as float
         if j & 1 == 1 {
             j += 1

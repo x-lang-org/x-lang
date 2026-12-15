@@ -21,7 +21,7 @@ import strings
 // set of parsed files.
 export function example_scope() {
     let mutable files: [&syntax::File] = nil
-    for src in ["package main\nimport \"fmt\"\nfunc main() {\n\tfreezing := FToC(-18)\n\tfmt.Println(freezing, Boiling) }\n", "package main\nimport \"fmt\"\ntype Celsius float64\nfunc (c Celsius) String() string { return fmt.Sprintf(\"%g°C\", c) }\nfunc FToC(f float64) Celsius { return Celsius(f - 32 / 9 * 5) }\nconst Boiling Celsius = 100\nfunc Unused() { {}; {{ var x int; _ = x }} } // make sure empty block scopes get printed\n"] {
+    for src in (([string]) { "package main\nimport \"fmt\"\nfunc main() {\n\tfreezing := FToC(-18)\n\tfmt.Println(freezing, Boiling) }\n", "package main\nimport \"fmt\"\ntype Celsius float64\nfunc (c Celsius) String() string { return fmt.Sprintf(\"%g°C\", c) }\nfunc FToC(f float64) Celsius { return Celsius(f - 32 / 9 * 5) }\nconst Boiling Celsius = 100\nfunc Unused() { {}; {{ var x int; _ = x }} } // make sure empty block scopes get printed\n" }) {
         files = files.appending(must_parse(src))
     }
     let mutable conf = types2::Config { importer: default_importer() }

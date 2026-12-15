@@ -10,9 +10,7 @@ import slices
 import strings
 import testing
 import time
-import unsafe as _
 
-//x:linkname test_panic_with_directly_printable_custom_types runtime.TestPanicWithDirectlyPrintableCustomTypes
 // Test that panics print out the underlying value
 // when the underlying kind is directly printable.
 // Issue: https://golang.org/issues/37531
@@ -49,7 +47,6 @@ export function test_panic_with_directly_printable_custom_types(t: &testing::T) 
     }
 }
 
-//x:linkname test_panic_recover_speed runtime.TestPanicRecoverSpeed
 export function test_panic_recover_speed(mutable t: &testing::T) {
     t.skip("This test is too flaky at the moment. But it does normally pass. Suggestions for making it less flaky are welcome.")
     let mutable f: (integer) -> unit = nil
@@ -97,7 +94,6 @@ export function test_panic_recover_speed(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_panic_nil_error_prefix runtime.TestPanicNilErrorPrefix
 // Test that panics with nil arguments produce the prefix
 // "runtime error:" per https://golang.org/issues/63813.
 export function test_panic_nil_error_prefix(mutable t: &testing::T) {
@@ -153,7 +149,6 @@ function (self_recv: &WrapperTestW).m() -> WrapperTestI {
     return self_recv.wrapper_test_t.m()
 }
 
-//x:linkname test_wrapper_panic_linked runtime.testWrapperPanicLinked
 //x:noinline
 function test_wrapper_panic_linked(i: WrapperTestI) -> WrapperTestI {
     for _ in 0..<1 {
@@ -163,7 +158,6 @@ function test_wrapper_panic_linked(i: WrapperTestI) -> WrapperTestI {
     return i.m()
 }
 
-//x:linkname test_wrapper_panic_open runtime.testWrapperPanicOpen
 //x:noinline
 function test_wrapper_panic_open(i: WrapperTestI) -> WrapperTestI {
     defer function() {
@@ -171,7 +165,6 @@ function test_wrapper_panic_open(i: WrapperTestI) -> WrapperTestI {
     return i.m()
 }
 
-//x:linkname test_wrapper_panic_unwind runtime.TestWrapperPanicUnwind
 export function test_wrapper_panic_unwind(mutable t: &testing::T) {
     t.run("OpenCoded", function(mutable t: &testing::T) {
         defer function() {

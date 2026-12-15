@@ -41,13 +41,13 @@ export function test_query(mutable t: &testing::T) {
 // Issue #25192: Test that ParseForm fails but still parses the form when a URL
 // containing a semicolon is provided.
 export function test_parse_form_semicolon_separator(mutable t: &testing::T) {
-    for method in ["POST", "PATCH", "PUT", "GET"] {
+    for method in (([string]) { "POST", "PATCH", "PUT", "GET" }) {
         let (mutable req, _) = new_request(method, "http://www.google.com/search?q=foo;q=bar&a=1", strings::new_reader("q"))
         let err = req.parse_form()
         if err == nil {
             t.fatalf("for method %s, ParseForm expected an error, got success", method)
         }
-        let want_form = { "a": ["1"] }
+        let want_form: url::Values = { "a": ["1"] }
         if not reflect::deep_equal(req.form, want_form) {
             t.fatalf("for method %s, ParseForm expected req.Form = %v, want %v", method, req.form, want_form)
         }
@@ -83,13 +83,13 @@ export function test_parse_form_query(mutable t: &testing::T) {
     }
     {
         let qs = req.form["q"]
-        if not slices::equal(qs, ["foo", "bar"]) {
+        if not slices::equal(qs, ([string]) { "foo", "bar" }) {
             t.errorf("req.Form[\"q\"] = %q, want [\"foo\", \"bar\"]", qs)
         }
     }
     {
         let both = req.form["both"]
-        if not slices::equal(both, ["y", "x"]) {
+        if not slices::equal(both, ([string]) { "y", "x" }) {
             t.errorf("req.Form[\"both\"] = %q, want [\"y\", \"x\"]", both)
         }
     }
@@ -101,19 +101,19 @@ export function test_parse_form_query(mutable t: &testing::T) {
     }
     {
         let orphan = req.form["orphan"]
-        if not slices::equal(orphan, ["", "nope"]) {
+        if not slices::equal(orphan, ([string]) { "", "nope" }) {
             t.errorf("req.FormValue(\"orphan\") = %q, want \"\" (from body)", orphan)
         }
     }
     {
         let empty = req.form["empty"]
-        if not slices::equal(empty, ["", "not"]) {
+        if not slices::equal(empty, ([string]) { "", "not" }) {
             t.errorf("req.FormValue(\"empty\") = %q, want \"\" (from body)", empty)
         }
     }
     {
         let nokey = req.form[""]
-        if not slices::equal(nokey, ["nokey"]) {
+        if not slices::equal(nokey, ([string]) { "nokey" }) {
             t.errorf("req.FormValue(\"nokey\") = %q, want \"nokey\" (from body)", nokey)
         }
     }
@@ -121,7 +121,7 @@ export function test_parse_form_query(mutable t: &testing::T) {
 
 // Tests that we only parse the form automatically for certain methods.
 export function test_parse_form_query_methods(mutable t: &testing::T) {
-    for method in ["POST", "PATCH", "PUT", "FOO"] {
+    for method in (([string]) { "POST", "PATCH", "PUT", "FOO" }) {
         let (mutable req, _) = new_request(method, "http://www.google.com/search", strings::new_reader("foo=bar"))
         req.header.set("Content-Type", "application/x-www-form-urlencoded; param=value")
         let mutable want = "bar"
@@ -138,7 +138,7 @@ export function test_parse_form_query_methods(mutable t: &testing::T) {
 }
 
 export function test_parse_form_unknown_content_type(mutable t: &testing::T) {
-    for test in [struct { name: string, want_err: string, content_type: http::Header } { name: "text", want_err: "", content_type: { "Content-Type": ["text/plain"] } }, struct { name: string, want_err: string, content_type: http::Header } { name: "empty", want_err: "", content_type: Header::new() }, struct { name: string, want_err: string, content_type: http::Header } { name: "boundary", want_err: "mime: invalid media parameter", content_type: { "Content-Type": ["text/plain; boundary="] } }, struct { name: string, want_err: string, content_type: http::Header } { name: "unknown", want_err: "", content_type: { "Content-Type": ["application/unknown"] } }] {
+    for test in (([struct { name: string, want_err: string, content_type: Header }]) { struct { name: string, want_err: string, content_type: http::Header } { name: "text", want_err: "", content_type: { "Content-Type": ["text/plain"] } }, struct { name: string, want_err: string, content_type: http::Header } { name: "empty", want_err: "", content_type: Header::new() }, struct { name: string, want_err: string, content_type: http::Header } { name: "boundary", want_err: "mime: invalid media parameter", content_type: { "Content-Type": ["text/plain; boundary="] } }, struct { name: string, want_err: string, content_type: http::Header } { name: "unknown", want_err: "", content_type: { "Content-Type": ["application/unknown"] } } }) {
         t.run(test.name, function(mutable t: &testing::T) {
             let mutable req = &Request { method: "POST", header: test.content_type, body: io::nop_closer(strings::new_reader("body")) }
             let err = req.parse_form()
@@ -192,7 +192,7 @@ export function test_multipart_reader(mutable t: &testing::T) {
 export function test_parse_multipart_form_populates_post_form(mutable t: &testing::T) {
     let post_data = "--xxx\nContent-Disposition: form-data; name=\"field1\"\n\nvalue1\n--xxx\nContent-Disposition: form-data; name=\"field2\"\n\nvalue2\n--xxx\nContent-Disposition: form-data; name=\"file\"; filename=\"file\"\nContent-Type: application/octet-stream\nContent-Transfer-Encoding: binary\n\nbinary data\n--xxx--\n"
     let mutable req = &Request { method: "POST", header: { "Content-Type": ["multipart/form-data; boundary=xxx"] }, body: io::nop_closer(strings::new_reader(post_data)) }
-    let initial_form_items = { "language": "Go", "name": "gopher", "skill": "go-ing", "field2": "initial-value2" }
+    let initial_form_items: {string: string} = { "language": "Go", "name": "gopher", "skill": "go-ing", "field2": "initial-value2" }
     req.form = url::Values::new()
     for (k, v) in initial_form_items {
         req.form.add(k, v)
@@ -201,7 +201,7 @@ export function test_parse_multipart_form_populates_post_form(mutable t: &testin
     if err != nil {
         t.fatalf("unexpected multipart error %v", err)
     }
-    let want_form = {
+    let want_form: url::Values = {
         "language": ["Go"],
         "name": ["gopher"],
         "skill": ["go-ing"],
@@ -211,7 +211,7 @@ export function test_parse_multipart_form_populates_post_form(mutable t: &testin
     if not reflect::deep_equal(req.form, want_form) {
         t.fatalf("req.Form = %v, want %v", req.form, want_form)
     }
-    let want_post_form = { "field1": ["value1"], "field2": ["value2"] }
+    let want_post_form: url::Values = { "field1": ["value1"], "field2": ["value2"] }
     if not reflect::deep_equal(req.post_form, want_post_form) {
         t.fatalf("req.PostForm = %v, want %v", req.post_form, want_post_form)
     }
@@ -279,14 +279,14 @@ function test_max_int64_for_multipart_form_max_memory_overflow_inner(mutable t: 
             t.fatal(err)
         }
     }
-    let mutable req: &http::Request = nil
-    (req, err) = new_request("POST", cst.url, f_buf)
+    let (req, _re_0_1) = new_request("POST", cst.url, f_buf)
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
     req.header.set("Content-Type", mw.form_data_content_type())
-    let mutable res: &http::Response = nil
-    (res, err) = cst.client().do(req)
+    let (res, _re_1_1) = cst.client().do(req)
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }
@@ -535,8 +535,8 @@ export function test_request_invalid_method(mutable t: &testing::T) {
     if err == nil {
         t.error("expected error from NewRequest with invalid method")
     }
-    let mutable req: &http::Request = nil
-    (req, err) = new_request("GET", "http://foo.example/", nil)
+    let (mutable req, _re_2_1) = new_request("GET", "http://foo.example/", nil)
+    err = _re_2_1
     if err != nil {
         t.fatal(err)
     }
@@ -565,7 +565,7 @@ export function test_new_request_content_length(mutable t: &testing::T) {
         struct { r: io::Reader, want: int64 } { r: strings::new_reader("12345"), want: 5 },
         struct { r: io::Reader, want: int64 } { r: strings::new_reader(""), want: 0 },
         struct { r: io::Reader, want: int64 } { r: no_body, want: 0 },
-        struct { r: io::Reader, want: int64 } { r: Anon_request_test_0 { reader: strings::new_reader("xyz") }, want: 0 },
+        struct { r: io::Reader, want: int64 } { r: Anon_request_test_3 { reader: strings::new_reader("xyz") }, want: 0 },
         struct { r: io::Reader, want: int64 } { r: io::new_section_reader(strings::new_reader("x"), 0, 6), want: 0 },
         struct { r: io::Reader, want: int64 } { r: read_byte(io::new_section_reader(strings::new_reader("xy"), 0, 6)), want: 0 }
     ]
@@ -758,7 +758,7 @@ export function (mutable l: LogWrites).write(p: [byte]) -> (integer, Error) {
 }
 
 export function test_request_write_buffered_writer(mutable t: &testing::T) {
-    let mutable got: [string] = []
+    let mutable got = ([string])::with_length(0)
     let (mutable req, _) = new_request("GET", "http://foo.com/", nil)
     req.write(LogWrites { t: t, dst: &got })
     let want = ["GET / HTTP/1.1\r\n", "Host: foo.com\r\n", "User-Agent: " + default_user_agent + "\r\n", "\r\n"]
@@ -768,7 +768,7 @@ export function test_request_write_buffered_writer(mutable t: &testing::T) {
 }
 
 export function test_request_bad_host_header(mutable t: &testing::T) {
-    let mutable got: [string] = []
+    let mutable got = ([string])::with_length(0)
     let (mutable req, err) = new_request("GET", "http://foo/after", nil)
     if err != nil {
         t.fatal(err)
@@ -783,7 +783,7 @@ export function test_request_bad_host_header(mutable t: &testing::T) {
 }
 
 export function test_request_bad_user_agent(mutable t: &testing::T) {
-    let mutable got: [string] = []
+    let mutable got = ([string])::with_length(0)
     let (mutable req, err) = new_request("GET", "http://foo/after", nil)
     if err != nil {
         t.fatal(err)
@@ -819,8 +819,8 @@ export function test_star_request(mutable t: &testing::T) {
     if strings::contains(out.string(), "chunked") {
         t.error("wrote chunked request; want no body")
     }
-    let mutable back: &http::Request = nil
-    (back, err) = read_request(bufio::new_reader(strings::new_reader(out.string())))
+    let (mutable back, _re_4_1) = read_request(bufio::new_reader(strings::new_reader(out.string())))
+    err = _re_4_1
     if err != nil {
         t.fatal(err)
     }
@@ -1087,18 +1087,18 @@ export function test_new_request_get_body(mutable t: &testing::T) {
             t.errorf("test[%d]: GetBody = nil", i)
             continue
         }
-        let mutable slurp1: [byte] = nil
-        (slurp1, err) = io::read_all(req.body)
+        let (slurp1, _re_5_1) = io::read_all(req.body)
+        err = _re_5_1
         if err != nil {
             t.errorf("test[%d]: ReadAll(Body) = %v", i, err)
         }
-        let mutable new_body: io::ReadCloser = nil
-        (new_body, err) = req.get_body()
+        let (new_body, _re_6_1) = req.get_body()
+        err = _re_6_1
         if err != nil {
             t.errorf("test[%d]: GetBody = %v", i, err)
         }
-        let mutable slurp2: [byte] = nil
-        (slurp2, err) = io::read_all(new_body)
+        let (slurp2, _re_7_1) = io::read_all(new_body)
+        err = _re_7_1
         if err != nil {
             t.errorf("test[%d]: ReadAll(GetBody()) = %v", i, err)
         }
@@ -1204,14 +1204,14 @@ function test_multipart_file(mutable t: &testing::T, mutable req: &Request, key:
 // Issue 53181: verify Request.Cookie return the correct Cookie.
 // Return ErrNoCookie instead of the first cookie when name is "".
 export function test_request_cookie(mutable t: &testing::T) {
-    for tt in [struct { name: string, value: string, expected_err: Error } { name: "foo", value: "bar", expected_err: nil }, struct { name: string, value: string, expected_err: Error } { name: "", expected_err: err_no_cookie }] {
+    for tt in (([struct { name: string, value: string, expected_err: Error }]) { struct { name: string, value: string, expected_err: Error } { name: "foo", value: "bar", expected_err: nil }, struct { name: string, value: string, expected_err: Error } { name: "", expected_err: err_no_cookie } }) {
         let (mutable req, mutable err) = new_request("GET", "http://example.com/", nil)
         if err != nil {
             t.fatal(err)
         }
         req.add_cookie(&Cookie { name: tt.name, value: tt.value })
-        let mutable c: &http::Cookie = nil
-        (c, err) = req.cookie(tt.name)
+        let (c, _re_8_1) = req.cookie(tt.name)
+        err = _re_8_1
         if err != tt.expected_err {
             t.errorf("got %v, want %v", err, tt.expected_err)
         }
@@ -1231,9 +1231,9 @@ export function test_request_cookies_by_name(mutable t: &testing::T) {
     let tests: [struct { in: [&Cookie], filter: string, want: [&Cookie] }] = [
         struct { in: [&http::Cookie], filter: string, want: [&http::Cookie] } { in: [&http::Cookie { name: "foo", value: "foo-1" }, &http::Cookie { name: "bar", value: "bar" }], filter: "foo", want: [&http::Cookie { name: "foo", value: "foo-1" }] },
         struct { in: [&http::Cookie], filter: string, want: [&http::Cookie] } { in: [&http::Cookie { name: "foo", value: "foo-1" }, &http::Cookie { name: "foo", value: "foo-2" }, &http::Cookie { name: "bar", value: "bar" }], filter: "foo", want: [&http::Cookie { name: "foo", value: "foo-1" }, &http::Cookie { name: "foo", value: "foo-2" }] },
-        struct { in: [&http::Cookie], filter: string, want: [&http::Cookie] } { in: [&http::Cookie { name: "bar", value: "bar" }], filter: "foo", want: [] },
-        struct { in: [&http::Cookie], filter: string, want: [&http::Cookie] } { in: [&http::Cookie { name: "bar", value: "bar" }], filter: "", want: [] },
-        struct { in: [&http::Cookie], filter: string, want: [&http::Cookie] } { in: [], filter: "foo", want: [] }
+        struct { in: [&http::Cookie], filter: string, want: [&http::Cookie] } { in: [&http::Cookie { name: "bar", value: "bar" }], filter: "foo", want: ([&Cookie])::with_length(0) },
+        struct { in: [&http::Cookie], filter: string, want: [&http::Cookie] } { in: [&http::Cookie { name: "bar", value: "bar" }], filter: "", want: ([&Cookie])::with_length(0) },
+        struct { in: [&http::Cookie], filter: string, want: [&http::Cookie] } { in: ([&Cookie])::with_length(0), filter: "foo", want: ([&Cookie])::with_length(0) }
     ]
     for tt in tests {
         t.run(tt.filter, function(mutable t: &testing::T) {
@@ -1382,8 +1382,8 @@ function run_file_and_server_benchmarks(mutable b: &testing::B, mode: TestMode, 
             }
             req.content_length = n
             req.header.set("Content-Type", "application/octet-stream")
-            let mutable res: &http::Response = nil
-            (res, err) = cst.client().do(req)
+            let (res, _re_9_1) = cst.client().do(req)
+            err = _re_9_1
             if err != nil {
                 b.fatalf("Failed to make request to backend: %v", err)
             }
@@ -1420,7 +1420,7 @@ export function test_path_value_no_match(mutable t: &testing::T) {
 }
 
 export function test_path_value_and_pattern(mutable t: &testing::T) {
-    for test in [struct { pattern: string, url: string, want: {string: string} } { pattern: "/{a}/is/{b}/{c...}", url: "/now/is/the/time/for/all", want: { "a": "now", "b": "the", "c": "time/for/all", "d": "" } }, struct { pattern: string, url: string, want: {string: string} } { pattern: "/names/{name}/{other...}", url: "/names/%2fjohn/address", want: { "name": "/john", "other": "address" } }, struct { pattern: string, url: string, want: {string: string} } { pattern: "/names/{name}/{other...}", url: "/names/john%2Fdoe/there/is%2F/more", want: { "name": "john/doe", "other": "there/is//more" } }, struct { pattern: string, url: string, want: {string: string} } { pattern: "/names/{name}/{other...}", url: "/names/n/*", want: { "name": "n", "other": "*" } }] {
+    for test in (([struct { pattern: string, url: string, want: {string: string} }]) { struct { pattern: string, url: string, want: {string: string} } { pattern: "/{a}/is/{b}/{c...}", url: "/now/is/the/time/for/all", want: { "a": "now", "b": "the", "c": "time/for/all", "d": "" } }, struct { pattern: string, url: string, want: {string: string} } { pattern: "/names/{name}/{other...}", url: "/names/%2fjohn/address", want: { "name": "/john", "other": "address" } }, struct { pattern: string, url: string, want: {string: string} } { pattern: "/names/{name}/{other...}", url: "/names/john%2Fdoe/there/is%2F/more", want: { "name": "john/doe", "other": "there/is//more" } }, struct { pattern: string, url: string, want: {string: string} } { pattern: "/names/{name}/{other...}", url: "/names/n/*", want: { "name": "n", "other": "*" } } }) {
         let mutable mux = new_serve_mux()
         mux.handle_func(test.pattern, function(w: ResponseWriter, mutable r: &Request) {
             for (name, want) in test.want {
@@ -1446,7 +1446,7 @@ export function test_path_value_and_pattern(mutable t: &testing::T) {
 export function test_set_path_value(mutable t: &testing::T) {
     let mutable mux = new_serve_mux()
     mux.handle_func("/a/{b}/c/{d...}", function(_: ResponseWriter, mutable r: &Request) {
-        let kvs = { "b": "X", "d": "Y", "a": "Z" }
+        let kvs: {string: string} = { "b": "X", "d": "Y", "a": "Z" }
         for (k, v) in kvs {
             r.set_path_value(k, v)
         }
@@ -1479,7 +1479,7 @@ export function test_status(mutable t: &testing::T) {
     mux.handle("GET /r/", h)
     let mutable server = httptest::new_server(mux)
     defer server.close()
-    for test in [struct { method: string, path: string, want_status: integer, want_allow: string } {
+    for test in (([struct { method: string, path: string, want_status: integer, want_allow: string }]) { struct { method: string, path: string, want_status: integer, want_allow: string } {
         method: "GET",
         path: "/g",
         want_status: 200,
@@ -1539,13 +1539,13 @@ export function test_status(mutable t: &testing::T) {
         path: "/r",
         want_status: 200,
         want_allow: "",
-    }] {
+    } }) {
         let (req, mutable err) = http::new_request(test.method, server.url + test.path, nil)
         if err != nil {
             t.fatal(err)
         }
-        let mutable res: &http::Response = nil
-        (res, err) = http::default_client.do(req)
+        let (res, _re_10_1) = http::default_client.do(req)
+        err = _re_10_1
         if err != nil {
             t.fatal(err)
         }
@@ -1567,10 +1567,10 @@ export function test_status(mutable t: &testing::T) {
     }
 }
 
-struct Anon_request_test_0 {
+struct Anon_request_test_3 {
     export reader: io::Reader,
 }
 
-export function (self_recv: Anon_request_test_0).read(p: [byte]) -> (integer, Error) {
+export function (self_recv: Anon_request_test_3).read(p: [byte]) -> (integer, Error) {
     return self_recv.reader.read(p)
 }

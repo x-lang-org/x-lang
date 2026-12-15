@@ -812,7 +812,7 @@ function (f: &XcoffFile).update_previous_file(ctxt: &Link, last: boolean) {
 // The symbol table is split with C_FILE corresponding to each package
 // and not to each source file as it should be.
 function (mutable f: &XcoffFile).write_symbol_func(ctxt: &Link, x: loader::Sym) -> [XcoffSym] {
-    let mutable syms: [XcoffSym] = []
+    let mutable syms = ([XcoffSym])::with_length(0)
     let mutable ldr = ctxt.loader
     let mutable name = ldr.sym_name(x)
     if strings::contains(name, "-tramp") or strings::has_prefix(name, "runtime.text.") {
@@ -869,7 +869,7 @@ function (mutable f: &XcoffFile).write_symbol_func(ctxt: &Link, x: loader::Sym) 
 
 // put function used by genasmsym to write symbol table.
 function putaixsym(mutable ctxt: &Link, x: loader::Sym, t: SymbolType) {
-    let mutable syms: [XcoffSym] = []
+    let mutable syms = ([XcoffSym])::with_length(0)
     let mutable ldr = ctxt.loader
     let mutable name = ldr.sym_name(x)
     if t == UNDEFINED_SYM {

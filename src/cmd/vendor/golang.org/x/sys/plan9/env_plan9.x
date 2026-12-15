@@ -9,27 +9,27 @@ module plan9
 import syscall as syscall_pkg
 import unsafe as _
 
-//x:linkname getenv golang.org/x/sys/plan9.Getenv
+//x:linkname getenv cmd/vendor/golang.org/x/sys/plan9.Getenv
 export function getenv(key: string) -> (string, boolean) {
     return syscall_pkg::getenv(key)
 }
 
-//x:linkname setenv golang.org/x/sys/plan9.Setenv
+//x:linkname setenv cmd/vendor/golang.org/x/sys/plan9.Setenv
 export function setenv(key: string, value: string) -> Error {
     return syscall_pkg::setenv(key, value)
 }
 
-//x:linkname clearenv golang.org/x/sys/plan9.Clearenv
+//x:linkname clearenv cmd/vendor/golang.org/x/sys/plan9.Clearenv
 export function clearenv() {
     syscall_pkg::clearenv()
 }
 
-//x:linkname environ golang.org/x/sys/plan9.Environ
+//x:linkname environ cmd/vendor/golang.org/x/sys/plan9.Environ
 export function environ() -> [string] {
     return syscall_pkg::environ()
 }
 
-//x:linkname unsetenv golang.org/x/sys/plan9.Unsetenv
+//x:linkname unsetenv cmd/vendor/golang.org/x/sys/plan9.Unsetenv
 export function unsetenv(key: string) -> Error {
     return syscall_pkg::unsetenv(key)
 }

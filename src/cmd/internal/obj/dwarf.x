@@ -99,16 +99,16 @@ function putpclcdelta(linkctxt: &Link, dctxt: DwCtxt, s: &LSym, mutable delta_pc
         }
     } else if delta_lc < LINE_BASE + LINE_RANGE {
         if delta_pc >= PC_RANGE {
-            opcode = OPCODE_BASE + delta_lc - LINE_BASE + LINE_RANGE * PC_RANGE
+            opcode = OPCODE_BASE + (delta_lc - LINE_BASE) + LINE_RANGE * PC_RANGE
             if opcode > 255 {
                 opcode -= LINE_RANGE
             }
         } else {
-            opcode = OPCODE_BASE + delta_lc - LINE_BASE + LINE_RANGE * (delta_pc as int64)
+            opcode = OPCODE_BASE + (delta_lc - LINE_BASE) + LINE_RANGE * (delta_pc as int64)
         }
     } else {
         if delta_pc <= PC_RANGE {
-            opcode = OPCODE_BASE + LINE_RANGE - 1 + LINE_RANGE * (delta_pc as int64)
+            opcode = OPCODE_BASE + (LINE_RANGE - 1) + LINE_RANGE * (delta_pc as int64)
             if opcode > 255 {
                 opcode = 255
             }

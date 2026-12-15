@@ -35,8 +35,8 @@ export function benchmark_udp6_link_local_unicast(mutable b: &testing::B) {
         b.fatal(err)
     }
     defer c1.close()
-    let mutable c2: PacketConn = nil
-    (c2, err) = listen_packet("udp6", join_host_port(lla + "%" + ifi.name, "0"))
+    let (c2, _re_0_1) = listen_packet("udp6", join_host_port(lla + "%" + ifi.name, "0"))
+    err = _re_0_1
     if err != nil {
         b.fatal(err)
     }
@@ -183,7 +183,7 @@ export function test_write_to_udp(mutable t: &testing::T) {
             t.skipf("not supported on %s", runtime::GOOS)
         }
     }
-    for network in ["udp4", "udp6"] {
+    for network in (([string]) { "udp4", "udp6" }) {
         t.run(network, function(mutable t: &testing::T) {
             if not testable_network(network) {
                 t.skipf("skipping: %s not supported", network)
@@ -205,8 +205,8 @@ function test_write_to_conn(mutable t: &testing::T, network: string, raddr: stri
         t.fatal(err)
     }
     defer c.close()
-    let mutable ra: &UDPAddr = nil
-    (ra, err) = resolve_udp_addr(network, raddr)
+    let (mutable ra, _re_1_1) = resolve_udp_addr(network, raddr)
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }
@@ -233,9 +233,8 @@ function test_write_to_conn(mutable t: &testing::T, network: string, raddr: stri
     }
     (_, _, err) = (assert_as<&UDPConn>(c)).write_msg_udp(b, nil, ra)
     assert_err_write_to_connected(t, err)
-    let mutable n: integer = 0
-    let mutable oobn: integer = 0
-    (n, oobn, err) = (assert_as<&UDPConn>(c)).write_msg_udp(b, nil, nil)
+    let (mutable n, mutable oobn, _re_2_2) = (assert_as<&UDPConn>(c)).write_msg_udp(b, nil, nil)
+    err = _re_2_2
     if err != nil {
         t.errorf("c.WriteMsgUDP(b, nil, nil) = %v; want nil", err)
     }
@@ -259,8 +258,8 @@ function test_write_to_packet_conn(mutable t: &testing::T, network: string, radd
         t.fatal(err)
     }
     defer c.close()
-    let mutable ra: &UDPAddr = nil
-    (ra, err) = resolve_udp_addr(network, raddr)
+    let (mutable ra, _re_3_1) = resolve_udp_addr(network, raddr)
+    err = _re_3_1
     if err != nil {
         t.fatal(err)
     }
@@ -284,9 +283,8 @@ function test_write_to_packet_conn(mutable t: &testing::T, network: string, radd
     if err != nil and (assert_as<&OpError>(err)).err != err_missing_address {
         t.fatalf("should fail as errMissingAddress: %v", err)
     }
-    let mutable n: integer = 0
-    let mutable oobn: integer = 0
-    (n, oobn, err) = (assert_as<&UDPConn>(c)).write_msg_udp(b, nil, ra)
+    let (mutable n, mutable oobn, _re_4_2) = (assert_as<&UDPConn>(c)).write_msg_udp(b, nil, ra)
+    err = _re_4_2
     if err != nil {
         t.fatal(err)
     }
@@ -331,7 +329,7 @@ export function test_udp_conn_local_and_remote_names(mutable t: &testing::T) {
     if not testable_network("udp") {
         t.skipf("skipping: udp not available")
     }
-    for laddr in ["", "127.0.0.1:0"] {
+    for laddr in (([string]) { "", "127.0.0.1:0" }) {
         let (c1, mutable err) = listen_packet("udp", "127.0.0.1:0")
         if err != nil {
             t.fatal(err)
@@ -347,8 +345,8 @@ export function test_udp_conn_local_and_remote_names(mutable t: &testing::T) {
                 }
             }
         }
-        let mutable c2: &UDPConn = nil
-        (c2, err) = dial_udp("udp", la, assert_as<&UDPAddr>(c1.local_addr()))
+        let (mutable c2, _re_5_1) = dial_udp("udp", la, assert_as<&UDPAddr>(c1.local_addr()))
+        err = _re_5_1
         if err != nil {
             t.fatal(err)
         }
@@ -394,8 +392,8 @@ export function test_i_pv6_link_local_unicast_udp(mutable t: &testing::T) {
                 t.fatalf("got %v; expected a proper address with zone identifier", la)
             }
         }
-        let mutable c2: Conn = nil
-        (c2, err) = dial(tt.network, ls.packet_conn.local_addr().string())
+        let (c2, _re_6_1) = dial(tt.network, ls.packet_conn.local_addr().string())
+        err = _re_6_1
         if err != nil {
             t.fatal(err)
         }
@@ -445,7 +443,7 @@ export function test_udp_zero_byte_payload(mutable t: &testing::T) {
     }
     let c = new_local_packet_listener(t, "udp")
     defer c.close()
-    for generic_read in [false, true] {
+    for generic_read in (([boolean]) { false, true }) {
         let (n, mutable err) = c.write_to(nil, c.local_addr())
         if err != nil {
             t.fatal(err)
@@ -481,7 +479,7 @@ export function test_udp_zero_byte_buffer(mutable t: &testing::T) {
     let c = new_local_packet_listener(t, "udp")
     defer c.close()
     let b = "UDP ZERO BYTE BUFFER TEST" as [byte]
-    for generic_read in [false, true] {
+    for generic_read in (([boolean]) { false, true }) {
         let (n, mutable err) = c.write_to(b, c.local_addr())
         if err != nil {
             t.fatal(err)
@@ -527,7 +525,7 @@ export function test_udp_read_size_error(mutable t: &testing::T) {
     }
     defer c2.close()
     let b1 = "READ SIZE ERROR TEST" as [byte]
-    for generic_read in [false, true] {
+    for generic_read in (([boolean]) { false, true }) {
         let (mutable n, mutable err) = c2.write(b1)
         if err != nil {
             t.fatal(err)
@@ -560,17 +558,16 @@ export function test_udp_read_timeout(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable c: &UDPConn = nil
-    (c, err) = listen_udp("udp4", la)
+    let (mutable c, _re_7_1) = listen_udp("udp4", la)
+    err = _re_7_1
     if err != nil {
         t.fatal(err)
     }
     defer c.conn.close()
     c.conn.set_deadline(time::now())
     let b = ([byte])::with_length(1)
-    let mutable n: integer = 0
-    let mutable addr: &UDPAddr = nil
-    (n, addr, err) = c.read_from_udp(b)
+    let (n, addr, _re_8_2) = c.read_from_udp(b)
+    err = _re_8_2
     if not errors::is(err, os::err_deadline_exceeded) {
         t.errorf("ReadFromUDP got err %v want os.ErrDeadlineExceeded", err)
     }
@@ -756,8 +753,8 @@ export function test_udpip_version_read_msg(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable saddr = netip::AddrPort {}
-    (_, _, _, saddr, err) = conn.read_msg_udp_addr_port(buf, nil)
+    let (_, _, _, saddr, _re_9_4) = conn.read_msg_udp_addr_port(buf, nil)
+    err = _re_9_4
     if err != nil {
         t.fatal(err)
     }
@@ -768,8 +765,8 @@ export function test_udpip_version_read_msg(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable soldaddr: &UDPAddr = nil
-    (_, _, _, soldaddr, err) = conn.read_msg_udp(buf, nil)
+    let (_, _, _, soldaddr, _re_10_4) = conn.read_msg_udp(buf, nil)
+    err = _re_10_4
     if err != nil {
         t.fatal(err)
     }
@@ -878,8 +875,8 @@ export function test_read_write_msg_udp_addr_port_empty_cmsg(mutable t: &testing
     let buf = ([byte])::with_length(8)
     let cmsg_buf = ([byte])::with_length(8)[..<0]
     let daddr = (assert_as<&UDPAddr>(conn.conn.local_addr())).addr_port()
-    let mutable cmsgn: integer = 0
-    (_, cmsgn, err) = conn.write_msg_udp_addr_port(buf, cmsg_buf, daddr)
+    let (_, mutable cmsgn, _re_11_2) = conn.write_msg_udp_addr_port(buf, cmsg_buf, daddr)
+    err = _re_11_2
     if err != nil {
         t.fatalf("WriteMsgUDPAddrPort failed: %v", err)
     }

@@ -22,8 +22,8 @@ function overlay_dir(mutable dst_root: string, mutable src_root: string) -> Erro
             return err
         }
     }
-    let mutable err: Error = nil
-    (src_root, err) = filepath::abs(src_root)
+    let (_re_0_0, err) = filepath::abs(src_root)
+    src_root = _re_0_0
     if err != nil {
         return err
     }
@@ -39,8 +39,8 @@ function overlay_dir(mutable dst_root: string, mutable src_root: string) -> Erro
             suffix = suffix[1..]
         }
         let dst_path = filepath::join(dst_root, suffix)
-        let mutable info: fs::FileInfo = nil
-        (info, err) = entry.info()
+        let (mutable info, _re_1_1) = entry.info()
+        err = _re_1_1
         if err != nil {
             return err
         }
@@ -61,14 +61,14 @@ function overlay_dir(mutable dst_root: string, mutable src_root: string) -> Erro
                 return nil
             }
         }
-        let mutable src: &os::File = nil
-        (src, err) = os::open(src_path)
+        let (mutable src, _re_2_1) = os::open(src_path)
+        err = _re_2_1
         if err != nil {
             return err
         }
         defer src.close()
-        let mutable dst: &os::File = nil
-        (dst, err) = os::open_file(dst_path, os::O_WRONLY | os::O_CREATE | os::O_EXCL, perm)
+        let (mutable dst, _re_3_1) = os::open_file(dst_path, os::O_WRONLY | os::O_CREATE | os::O_EXCL, perm)
+        err = _re_3_1
         if err != nil {
             return err
         }

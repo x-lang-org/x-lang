@@ -9,6 +9,6 @@ import "C" as c
 import testing
 
 export function test27054(t: &testing::T) {
-    0
-    0
+    _ = 0
+    _ = 0
 }

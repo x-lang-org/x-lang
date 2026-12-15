@@ -155,7 +155,7 @@
 #define const_rb4 const_RB4
 #define const_rb5 const_RB5
 #define const_rb6 const_RB6
-#define const_reduceThreshold const_REDUCE_THRESHOLD
+#define const_reduceThreshold const_REDUCE_THRESHOLD_inner
 #define const_sa1 const_SA1
 #define const_sa2 const_SA2
 #define const_sa3 const_SA3

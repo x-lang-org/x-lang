@@ -186,7 +186,7 @@ import internal.trace.tracev2
 import unsafe
 
 // trace is global tracing context.
-let mutable trace: struct { lock: Mutex, reading: &TraceBuf, empty: &TraceBuf, full: [TraceBufQueue; 2], work_available: atomic::Bool, reader_gen: atomic::Uintptr, flushed_gen: atomic::Uintptr, header_written: boolean, end_of_generation_written: boolean, done_sema: [uint32; 2], stack_tab: [TraceStackTable; 2], string_tab: [TraceStringTable; 2], type_tab: [TraceTypeTable; 2], cpu_log_read: [&ProfBuf; 2], signal_lock: atomic::Uint32, cpu_log_write: [atomic::Pointer<ProfBuf>; 2], cpu_sleep: &WakeableSleep, cpu_log_done: Channel<struct {}>, cpu_buf: [&TraceBuf; 2], reader: atomic::Pointer<G>, mark_worker_labels: [[TraceArg; gc_mark_worker_mode_strings.length()]; 2], go_stop_reasons: [[TraceArg; trace_go_stop_reason_strings.length()]; 2], go_block_reasons: [[TraceArg; trace_block_reason_strings.length()]; 2], enabled: boolean, enabled_with_alloc_free: boolean, gen: atomic::Uintptr, last_non_zero_gen: uintptr, shutdown: atomic::Bool, exiting_syscall: atomic::Int32, seq_gc: uint64, min_page_heap_addr: uint64, debug_malloc: boolean }
+let mutable trace: struct { lock: Mutex_inner, reading: &TraceBuf, empty: &TraceBuf, full: [TraceBufQueue; 2], work_available: atomic::Bool, reader_gen: atomic::Uintptr, flushed_gen: atomic::Uintptr, header_written: boolean, end_of_generation_written: boolean, done_sema: [uint32; 2], stack_tab: [TraceStackTable_inner; 2], string_tab: [TraceStringTable; 2], type_tab: [TraceTypeTable; 2], cpu_log_read: [&ProfBuf_inner; 2], signal_lock: atomic::Uint32, cpu_log_write: [atomic::Pointer<ProfBuf_inner>; 2], cpu_sleep: &WakeableSleep, cpu_log_done: Channel<struct {}>, cpu_buf: [&TraceBuf; 2], reader: atomic::Pointer<G_inner>, mark_worker_labels: [[TraceArg; gc_mark_worker_mode_strings.length()]; 2], go_stop_reasons: [[TraceArg; trace_go_stop_reason_strings.length()]; 2], go_block_reasons: [[TraceArg; trace_block_reason_strings.length()]; 2], enabled: boolean, enabled_with_alloc_free: boolean, gen: atomic::Uintptr, last_non_zero_gen: uintptr, shutdown: atomic::Bool, exiting_syscall: atomic::Int32, seq_gc: uint64, min_page_heap_addr: uint64, debug_malloc: boolean }
 
 //x:linkname trace_advance_sema runtime.traceAdvanceSema
 let mutable trace_advance_sema: uint32 = 1
@@ -204,9 +204,9 @@ export function start_trace() -> Error {
     if trace_enabled() or trace_shutting_down() {
         return "tracing is already enabled" as ErrorString
     }
-    semacquire(&trace_shutdown_sema)
+    semacquire_inner(&trace_shutdown_sema)
     semrelease(&trace_shutdown_sema)
-    semacquire(&trace_advance_sema)
+    semacquire_inner(&trace_advance_sema)
     trace_init_read_cpu()
     let first_gen = trace_next_gen(trace.last_non_zero_gen)
     trace.seq_gc = 1
@@ -216,8 +216,8 @@ export function start_trace() -> Error {
     trace_register_labels_and_reasons(first_gen)
     let frequency = trace_clock_units_per_second()
     let stw = stop_the_world(STW_START_TRACE)
-    lock(&sched.sysmonlock)
-    trace.min_page_heap_addr = mheap_.pages.in_use.ranges[0].base.addr() as uint64
+    lock_inner(&sched.sysmonlock)
+    trace.min_page_heap_addr = mheap_.pages.in_use_field.ranges[0].base.addr() as uint64
     for pp in allp {
         pp.trace.m_syscall_id = -1
     }
@@ -243,7 +243,7 @@ export function start_trace() -> Error {
     }
     tl.heap_goal()
     trace_release(tl)
-    unlock(&sched.sysmonlock)
+    unlock_inner(&sched.sysmonlock)
     start_the_world(stw)
     trace_start_read_cpu()
     trace_advancer.start()
@@ -265,7 +265,7 @@ export function stop_trace() {
 // traceAdvance is called by runtime/trace and golang.org/x/exp/trace using linkname.
 //x:linkname trace_advance runtime.traceAdvance
 function trace_advance(stop_trace: boolean) {
-    semacquire(&trace_advance_sema)
+    semacquire_inner(&trace_advance_sema)
     let gen = trace.gen.load()
     if gen == 0 {
         semrelease(&trace_advance_sema)
@@ -273,7 +273,7 @@ function trace_advance(stop_trace: boolean) {
     }
     // Collect all the untraced Gs.
     struct UntracedG {
-        gp: &G,
+        gp: &G_inner,
         goid: uint64,
         mid: int64,
         stack_id: uint64,
@@ -282,14 +282,14 @@ function trace_advance(stop_trace: boolean) {
         in_mark_assist: boolean,
     }
     let mutable untraced_gs: [UntracedG] = nil
-    for_each_g_race(function(mutable gp: &G) {
+    for_each_g_race(function(mutable gp: &G_inner) {
         gp.trace.trace_sched_resource_state.ready_next_gen(gen)
         if gp.trace.trace_sched_resource_state.status_was_traced(gen) {
             return
         }
         let mutable ug = UntracedG { gp: gp, mid: -1 }
         systemstack(function() {
-            let me = getg().m.curg
+            let me = getg_inner().m.curg
             cas_g_to_waiting_for_suspend_g(me, GRUNNING, WAIT_REASON_TRACE_GOROUTINE_STATUS)
             let s = suspend_g(gp)
             if not s.dead {
@@ -300,7 +300,7 @@ function trace_advance(stop_trace: boolean) {
                 ug.status = readgstatus(s.g) & ~(GSCAN as uint32)
                 ug.waitreason = s.g.waitreason
                 ug.in_mark_assist = s.g.in_mark_assist
-                ug.stack_id = trace_stack(0, gp, &trace.stack_tab[gen % 2])
+                ug.stack_id = trace_stack_inner(0, gp, &trace.stack_tab[gen % 2])
             }
             resume_g(s)
             casgstatus(me, GWAITING, GRUNNING)
@@ -313,7 +313,7 @@ function trace_advance(stop_trace: boolean) {
         trace_register_labels_and_reasons(trace_next_gen(gen))
     }
     let frequency = trace_clock_units_per_second()
-    semacquire(&worldsema)
+    semacquire_inner(&worldsema)
     for_each_p(WAIT_REASON_TRACE_PROC_STATUS, function(mutable pp: &P) {
         let tl = trace_acquire()
         if not pp.trace.trace_sched_resource_state.status_was_traced(tl.gen) {
@@ -324,14 +324,14 @@ function trace_advance(stop_trace: boolean) {
     for pp in allp[allp.length()..<allp.capacity()] {
         pp.trace.trace_sched_resource_state.ready_next_gen(gen)
     }
-    let mp = acquirem()
+    let mp = acquirem_inner()
     trace.last_non_zero_gen = gen
     if stop_trace {
         systemstack(function() {
-            lock(&trace.lock)
+            lock_inner(&trace.lock)
             trace.shutdown.store(true)
             trace.gen.store(0)
-            unlock(&trace.lock)
+            unlock_inner(&trace.lock)
             trace.enabled = false
         })
     } else {
@@ -348,9 +348,9 @@ function trace_advance(stop_trace: boolean) {
         tl.gc_active()
         trace_release(tl)
     }
-    releasem(mp)
+    releasem_inner(mp)
     semrelease(&worldsema)
-    lock(&sched.lock)
+    lock_inner(&sched.lock)
     let mutable m_to_flush = allm
     {
         let mutable mp = m_to_flush
@@ -367,7 +367,7 @@ function trace_advance(stop_trace: boolean) {
             mp = mp.freelink
         }
     }
-    unlock(&sched.lock)
+    unlock_inner(&sched.lock)
     // Iterate over our snapshot, flushing every buffer until we're done.
     // Because trace writers read the generation while the write flag is
     // held, we can be certain that when there are no writers there are
@@ -387,14 +387,14 @@ function trace_advance(stop_trace: boolean) {
                         mp = mp.trace.link
                         continue
                     }
-                    lock(&trace.lock)
+                    lock_inner(&trace.lock)
                     for (exp, buf) in mp.trace.buf[gen % 2] {
                         if buf != nil {
                             trace_buf_flush(buf, gen)
                             mp.trace.buf[gen % 2][exp] = nil
                         }
                     }
-                    unlock(&trace.lock)
+                    unlock_inner(&trace.lock)
                     *prev = mp.trace.link
                     mp.trace.link = nil
                     mp = *prev
@@ -434,24 +434,24 @@ function trace_advance(stop_trace: boolean) {
     trace.type_tab[gen % 2].dump(gen)
     trace.string_tab[gen % 2].reset(gen)
     systemstack(function() {
-        lock(&trace.lock)
+        lock_inner(&trace.lock)
         trace.flushed_gen.store(gen)
-        unlock(&trace.lock)
+        unlock_inner(&trace.lock)
     })
     if stop_trace {
-        semacquire(&trace_shutdown_sema)
+        semacquire_inner(&trace_shutdown_sema)
         trace_stop_read_cpu()
         if trace.enabled_with_alloc_free {
             trace.enabled_with_alloc_free = false
             debug.malloc = trace.debug_malloc
         }
     }
-    semacquire(&trace.done_sema[gen % 2])
-    if RACEENABLED {
+    semacquire_inner(&trace.done_sema[gen % 2])
+    if RACEENABLED_inner {
         raceacquire((&trace.done_sema[gen % 2]) as unsafe::Pointer)
     }
     systemstack(function() {
-        lock(&trace.lock)
+        lock_inner(&trace.lock)
         if not trace.full[gen % 2].empty() {
             throw("trace: non-empty full trace buffer for done generation")
         }
@@ -470,19 +470,19 @@ function trace_advance(stop_trace: boolean) {
             trace.header_written = false
             trace.shutdown.store(false)
         }
-        unlock(&trace.lock)
+        unlock_inner(&trace.lock)
     })
     if stop_trace {
-        let mp = acquirem()
+        let mp = acquirem_inner()
         for pp in allp[..<allp.capacity()] {
             pp.trace.in_sweep = false
             pp.trace.may_sweep = false
             pp.trace.swept = 0
             pp.trace.reclaimed = 0
         }
-        releasem(mp)
+        releasem_inner(mp)
     }
-    semrelease1(&trace_advance_sema, true, 0)
+    semrelease1_inner(&trace_advance_sema, true, 0)
     if stop_trace {
         trace_advancer.stop()
         semrelease(&trace_shutdown_sema)
@@ -527,7 +527,7 @@ export function read_trace() -> [byte] {
         (buf, park) = read_trace0()
     })
     if park {
-        gopark(function(gp: &G, _: unsafe::Pointer) -> boolean {
+        gopark(function(gp: &G_inner, _: unsafe::Pointer) -> boolean {
             if not trace.reader.compare_and_swap_no_wb(nil, gp) {
                 return false
             }
@@ -553,18 +553,18 @@ export function read_trace() -> [byte] {
 // system stack because it acquires trace.lock.
 //x:systemstack
 function read_trace0() -> ([byte], boolean) {
-    if RACEENABLED {
-        if getg().racectx != 0 {
+    if RACEENABLED_inner {
+        if getg_inner().racectx != 0 {
             throw("expected racectx == 0")
         }
-        getg().racectx = getg().m.curg.racectx
+        getg_inner().racectx = getg_inner().m.curg.racectx
         defer function() {
-            getg().racectx = 0
+            getg_inner().racectx = 0
         }()
     }
-    lock(&trace.lock)
+    lock_inner(&trace.lock)
     if trace.reader.load() != nil {
-        unlock(&trace.lock)
+        unlock_inner(&trace.lock)
         println("runtime: ReadTrace called from multiple goroutines simultaneously")
         return (nil, false)
     }
@@ -578,7 +578,7 @@ function read_trace0() -> ([byte], boolean) {
     }
     if not trace.header_written {
         trace.header_written = true
-        unlock(&trace.lock)
+        unlock_inner(&trace.lock)
         return ("go 1.26 trace\x00\x00\x00" as [byte], false)
     }
     if trace.reader_gen.load() == 0 {
@@ -594,34 +594,34 @@ function read_trace0() -> ([byte], boolean) {
         if trace.flushed_gen.load() == gen {
             if not trace.end_of_generation_written {
                 trace.end_of_generation_written = true
-                unlock(&trace.lock)
+                unlock_inner(&trace.lock)
                 return ([tracev2::EV_END_OF_GENERATION as byte], false)
             }
             trace.end_of_generation_written = false
             if trace.shutdown.load() {
-                unlock(&trace.lock)
-                if RACEENABLED {
+                unlock_inner(&trace.lock)
+                if RACEENABLED_inner {
                     racerelease((&trace.done_sema[gen % 2]) as unsafe::Pointer)
                 }
                 semrelease(&trace.done_sema[gen % 2])
                 return (nil, false)
             }
             trace.reader_gen.store(trace.gen.load())
-            unlock(&trace.lock)
-            if RACEENABLED {
+            unlock_inner(&trace.lock)
+            if RACEENABLED_inner {
                 racerelease((&trace.done_sema[gen % 2]) as unsafe::Pointer)
             }
             semrelease(&trace.done_sema[gen % 2])
-            lock(&trace.lock)
+            lock_inner(&trace.lock)
             continue
         }
         trace.work_available.store(false)
-        unlock(&trace.lock)
+        unlock_inner(&trace.lock)
         return (nil, true)
     }
     let tbuf = trace.full[gen % 2].pop()
     trace.reading = tbuf
-    unlock(&trace.lock)
+    unlock_inner(&trace.lock)
     return (tbuf.arr[..<tbuf.trace_buf_header.pos], false)
 }
 
@@ -630,7 +630,7 @@ function read_trace0() -> ([byte], boolean) {
 // Callers should first check (traceEnabled() || traceShuttingDown()).
 // This must run on the system stack because it acquires trace.lock.
 //x:systemstack
-function trace_reader() -> &G {
+function trace_reader() -> &G_inner {
     let gp = trace_reader_available()
     if gp == nil or not trace.reader.compare_and_swap_no_wb(gp, nil) {
         return nil
@@ -642,7 +642,7 @@ function trace_reader() -> &G {
 // trace_reader_available returns the trace reader if it is not currently
 // scheduled and should be. Callers should first check that
 // (traceEnabled() || traceShuttingDown()) is true.
-function trace_reader_available() -> &G {
+function trace_reader_available() -> &G_inner {
     if trace.flushed_gen.load() == trace.reader_gen.load() or trace.work_available.load() {
         return trace.reader.load()
     }
@@ -689,7 +689,7 @@ const DEFAULT_TRACE_ADVANCE_PERIOD = 1e9
 // must be called before another use.
 struct WakeableSleep {
     timer: &Timer,
-    lock: Mutex,
+    lock: Mutex_inner,
     wakeup: Channel<struct {}>,
 }
 
@@ -712,16 +712,16 @@ function new_wakeable_sleep() -> &WakeableSleep {
 // Must not be called by more than one task at a time and
 // must not be called concurrently with close.
 function (mutable s: &WakeableSleep).sleep(ns: int64) {
-    s.timer.reset(nanotime() + ns, 0)
-    lock(&s.lock)
-    if RACEENABLED {
+    s.timer.reset(nanotime_inner() + ns, 0)
+    lock_inner(&s.lock)
+    if RACEENABLED_inner {
         raceacquire((&s.lock) as unsafe::Pointer)
     }
     let wakeup = s.wakeup
-    if RACEENABLED {
+    if RACEENABLED_inner {
         racerelease((&s.lock) as unsafe::Pointer)
     }
-    unlock(&s.lock)
+    unlock_inner(&s.lock)
     wakeup.receive()
     s.timer.stop()
 }
@@ -729,8 +729,8 @@ function (mutable s: &WakeableSleep).sleep(ns: int64) {
 // WakeableSleep.wake awakens any task sleeping on the timer.
 // Safe for concurrent use with all other methods.
 function (mutable s: &WakeableSleep).wake() {
-    lock(&s.lock)
-    if RACEENABLED {
+    lock_inner(&s.lock)
+    if RACEENABLED_inner {
         raceacquire((&s.lock) as unsafe::Pointer)
     }
     if s.wakeup != nil {
@@ -741,10 +741,10 @@ function (mutable s: &WakeableSleep).wake() {
             }
         }
     }
-    if RACEENABLED {
+    if RACEENABLED_inner {
         racerelease((&s.lock) as unsafe::Pointer)
     }
-    unlock(&s.lock)
+    unlock_inner(&s.lock)
 }
 
 // WakeableSleep.close wakes any task sleeping on the timer and prevents
@@ -753,16 +753,16 @@ function (mutable s: &WakeableSleep).wake() {
 // It must only be called once no task is sleeping on the
 // timer *and* nothing else will call wake concurrently.
 function (mutable s: &WakeableSleep).close() {
-    lock(&s.lock)
-    if RACEENABLED {
+    lock_inner(&s.lock)
+    if RACEENABLED_inner {
         raceacquire((&s.lock) as unsafe::Pointer)
     }
     let wakeup = s.wakeup
     s.wakeup = nil
     wakeup.close()
-    if RACEENABLED {
+    if RACEENABLED_inner {
         racerelease((&s.lock) as unsafe::Pointer)
     }
-    unlock(&s.lock)
+    unlock_inner(&s.lock)
     return
 }

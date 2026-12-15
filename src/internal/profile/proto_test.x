@@ -14,7 +14,7 @@ export function test_packed_encoding(mutable t: &testing::T) {
         int64s: [int64],
         encoded: [byte],
     }
-    for (i, tc) in [Testcase { uint64s: [0, 1, 10, 100, 1000, 10000], int64s: [1000, 0, 1000], encoded: [10, 8, 0, 1, 10, 100, 232, 7, 144, 78, 18, 5, 232, 7, 0, 232, 7] }, Testcase { uint64s: [10000], int64s: nil, encoded: [8, 144, 78] }, Testcase { uint64s: nil, int64s: [-10000], encoded: [16, 240, 177, 255, 255, 255, 255, 255, 255, 255, 1] }] {
+    for (i, tc) in (([Testcase]) { Testcase { uint64s: [0, 1, 10, 100, 1000, 10000], int64s: [1000, 0, 1000], encoded: [10, 8, 0, 1, 10, 100, 232, 7, 144, 78, 18, 5, 232, 7, 0, 232, 7] }, Testcase { uint64s: [10000], int64s: nil, encoded: [8, 144, 78] }, Testcase { uint64s: nil, int64s: [-10000], encoded: [16, 240, 177, 255, 255, 255, 255, 255, 255, 255, 1] } }) {
         let source = &PackedInts { uint64s: tc.uint64s, int64s: tc.int64s }
         {
             let got = marshal(source)

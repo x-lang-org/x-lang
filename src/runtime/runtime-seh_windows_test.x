@@ -20,7 +20,6 @@ function sehf1() -> integer {
 function sehf2() {
 }
 
-//x:linkname test_seh_lookup_function_entry runtime.TestSehLookupFunctionEntry
 export function test_seh_lookup_function_entry(mutable t: &testing::T) {
     if runtime::GOARCH != "amd64" {
         t.skip("skipping amd64-only test")
@@ -56,7 +55,6 @@ export function test_seh_lookup_function_entry(mutable t: &testing::T) {
     }
 }
 
-//x:linkname new_ctx runtime.newCtx
 //x:noinline
 function new_ctx() -> &windows::Context {
     let mutable ctx = windows::Context {}
@@ -66,7 +64,6 @@ function new_ctx() -> &windows::Context {
     return &ctx
 }
 
-//x:linkname seh_callers runtime.sehCallers
 function seh_callers() -> [uintptr] {
     let mutable ctx = new_ctx()
     let mutable pcs = ([uintptr])::with_length(15)
@@ -105,7 +102,6 @@ function sehf4(pan: boolean) -> [uintptr] {
     return pcs
 }
 
-//x:linkname test_seh_callers_equal runtime.testSehCallersEqual
 function test_seh_callers_equal(mutable t: &testing::T, pcs: [uintptr], want: [string]) {
     t.helper()
     let mutable got = ([string])::with_capacity(want.length())
@@ -130,7 +126,6 @@ function test_seh_callers_equal(mutable t: &testing::T, pcs: [uintptr], want: [s
     }
 }
 
-//x:linkname test_seh_unwind runtime.TestSehUnwind
 export function test_seh_unwind(mutable t: &testing::T) {
     if runtime::GOARCH != "amd64" {
         t.skip("skipping amd64-only test")
@@ -139,7 +134,6 @@ export function test_seh_unwind(mutable t: &testing::T) {
     test_seh_callers_equal(t, pcs, ["runtime_test.sehf4", "runtime_test.sehf3", "runtime_test.TestSehUnwind"])
 }
 
-//x:linkname test_seh_unwind_panic runtime.TestSehUnwindPanic
 export function test_seh_unwind_panic(mutable t: &testing::T) {
     if runtime::GOARCH != "amd64" {
         t.skip("skipping amd64-only test")
@@ -161,7 +155,6 @@ export function test_seh_unwind_panic(mutable t: &testing::T) {
     sehf3(true)
 }
 
-//x:linkname test_seh_unwind_double_panic runtime.TestSehUnwindDoublePanic
 export function test_seh_unwind_double_panic(mutable t: &testing::T) {
     if runtime::GOARCH != "amd64" {
         t.skip("skipping amd64-only test")
@@ -187,7 +180,6 @@ export function test_seh_unwind_double_panic(mutable t: &testing::T) {
     panic(1)
 }
 
-//x:linkname test_seh_unwind_nil_pointer_panic runtime.TestSehUnwindNilPointerPanic
 export function test_seh_unwind_nil_pointer_panic(mutable t: &testing::T) {
     if runtime::GOARCH != "amd64" {
         t.skip("skipping amd64-only test")

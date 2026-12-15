@@ -278,8 +278,8 @@ function (mutable r: &Reader).skip_frame() -> Error {
             if err != nil {
                 return r.wrap_error(0, err)
             }
-            let mutable end: int64 = 0
-            (end, err) = seeker.seek(0, io::SEEK_END)
+            let (end, _re_0_1) = seeker.seek(0, io::SEEK_END)
+            err = _re_0_1
             if err != nil {
                 return r.wrap_error(0, err)
             }

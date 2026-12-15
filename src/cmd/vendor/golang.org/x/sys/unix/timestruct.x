@@ -9,13 +9,13 @@ module unix
 import time as time_pkg
 import unsafe as _
 
-//x:linkname timespec_to_nsec golang.org/x/sys/unix.TimespecToNsec
+//x:linkname timespec_to_nsec cmd/vendor/golang.org/x/sys/unix.TimespecToNsec
 // timespec_to_nsec returns the time stored in ts as nanoseconds.
 export function timespec_to_nsec(mutable ts: Timespec) -> int64 {
     return ts.nano()
 }
 
-//x:linkname nsec_to_timespec golang.org/x/sys/unix.NsecToTimespec
+//x:linkname nsec_to_timespec cmd/vendor/golang.org/x/sys/unix.NsecToTimespec
 // nsec_to_timespec converts a number of nanoseconds into a Timespec.
 export function nsec_to_timespec(mutable nsec: int64) -> Timespec {
     let mutable sec = nsec / 1e9
@@ -27,7 +27,7 @@ export function nsec_to_timespec(mutable nsec: int64) -> Timespec {
     return set_timespec(sec, nsec)
 }
 
-//x:linkname time_to_timespec golang.org/x/sys/unix.TimeToTimespec
+//x:linkname time_to_timespec cmd/vendor/golang.org/x/sys/unix.TimeToTimespec
 // time_to_timespec converts t into a Timespec.
 // On some 32-bit systems the range of valid Timespec values are smaller
 // than that of time.Time values.  So if t is out of the valid range of
@@ -42,13 +42,13 @@ export function time_to_timespec(t: time_pkg::Time) -> (Timespec, Error) {
     return (ts, nil)
 }
 
-//x:linkname timeval_to_nsec golang.org/x/sys/unix.TimevalToNsec
+//x:linkname timeval_to_nsec cmd/vendor/golang.org/x/sys/unix.TimevalToNsec
 // timeval_to_nsec returns the time stored in tv as nanoseconds.
 export function timeval_to_nsec(mutable tv: Timeval) -> int64 {
     return tv.nano()
 }
 
-//x:linkname nsec_to_timeval golang.org/x/sys/unix.NsecToTimeval
+//x:linkname nsec_to_timeval cmd/vendor/golang.org/x/sys/unix.NsecToTimeval
 // nsec_to_timeval converts a number of nanoseconds into a Timeval.
 export function nsec_to_timeval(mutable nsec: int64) -> Timeval {
     nsec += 999

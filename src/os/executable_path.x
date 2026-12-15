@@ -8,14 +8,10 @@ module os
 
 import unsafe as _
 
-//x:linkname init_wd os.initWd
 // We query the working directory at init, to use it later to search for the
 // executable file
 // errWd will be checked later, if we need to use initWd
-let mutable init_wd
-
-//x:linkname err_wd os.errWd
-let mutable err_wd
+let (init_wd, err_wd) = getwd()
 
 //x:linkname executable_inner os.executable
 function executable_inner() -> (string, Error) {

@@ -40,7 +40,7 @@ export function (mutable f: &File).readdir(n: integer) -> ([FileInfo], Error) {
     }
     let (_, _, mutable infos, err) = f.readdir_inner(n, READDIR_FILE_INFO)
     if infos == nil {
-        infos = []
+        infos = ([FileInfo])::with_length(0)
     }
     return (infos, err)
 }
@@ -66,7 +66,7 @@ export function (mutable f: &File).readdirnames(n: integer) -> ([string], Error)
     }
     (names, _, _, err) = f.readdir_inner(n, READDIR_NAME)
     if names == nil {
-        names = []
+        names = ([string])::with_length(0)
     }
     return (names, err)
 }
@@ -89,7 +89,7 @@ export function (mutable f: &File).read_dir(n: integer) -> ([DirEntry], Error) {
     }
     let (_, mutable dirents, _, err) = f.readdir_inner(n, READDIR_DIR_ENTRY)
     if dirents == nil {
-        dirents = []
+        dirents = ([DirEntry])::with_length(0)
     }
     return (dirents, err)
 }
@@ -106,8 +106,8 @@ export function read_dir(name: string) -> ([DirEntry], Error) {
         return (nil, err)
     }
     defer f.close()
-    let mutable dirs: [DirEntry] = nil
-    (dirs, err) = f.read_dir(-1)
+    let (dirs, _re_0_1) = f.read_dir(-1)
+    err = _re_0_1
     slices::sort_func(dirs, function(a: DirEntry, b: DirEntry) -> integer {
         return bytealg::compare_string(a.name(), b.name())
     })
@@ -132,8 +132,8 @@ export function copy_fs(dir: string, fsys: fs::FS) -> Error {
         if err != nil {
             return err
         }
-        let mutable fpath: string = ""
-        (fpath, err) = filepathlite::localize(path)
+        let (fpath, _re_1_1) = filepathlite::localize(path)
+        err = _re_1_1
         if err != nil {
             return err
         }
@@ -155,13 +155,13 @@ export function copy_fs(dir: string, fsys: fs::FS) -> Error {
                     return err
                 }
                 defer r.close()
-                let mutable info: fs::FileInfo = nil
-                (info, err) = r.stat()
+                let (info, _re_2_1) = r.stat()
+                err = _re_2_1
                 if err != nil {
                     return err
                 }
-                let mutable w: &File = nil
-                (w, err) = open_file(new_path, O_CREATE | O_EXCL | O_WRONLY, 0o666 | (info.mode() & 0o777))
+                let (mutable w, _re_3_1) = open_file(new_path, O_CREATE | O_EXCL | O_WRONLY, 0o666 | (info.mode() & 0o777))
+                err = _re_3_1
                 if err != nil {
                     return err
                 }

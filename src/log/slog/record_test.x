@@ -30,7 +30,7 @@ export function test_record_attrs(mutable t: &testing::T) {
             t.errorf("got %v, want %v", got, as)
         }
     }
-    for stop in [2, 6] {
+    for stop in (([integer]) { 2, 6 }) {
         let mutable got: [Attr] = nil
         r.attrs(function(a: Attr) -> boolean {
             got = got.appending(a)
@@ -44,7 +44,7 @@ export function test_record_attrs(mutable t: &testing::T) {
 }
 
 export function test_record_source(mutable t: &testing::T) {
-    for test in [struct { depth: integer, want_function: string, want_file: string, want_line_positive: boolean, want_nil: boolean } {
+    for test in (([struct { depth: integer, want_function: string, want_file: string, want_line_positive: boolean, want_nil: boolean }]) { struct { depth: integer, want_function: string, want_file: string, want_line_positive: boolean, want_nil: boolean } {
         depth: 0,
         want_function: "",
         want_file: "",
@@ -68,7 +68,7 @@ export function test_record_source(mutable t: &testing::T) {
         want_file: "testing.go",
         want_line_positive: true,
         want_nil: false,
-    }] {
+    } }) {
         let mutable pc: uintptr = 0
         if test.depth > 0 {
             pc = caller_pc(test.depth + 1)
@@ -158,8 +158,9 @@ function attrs_equal(as1: [Attr], as2: [Attr]) -> boolean {
 // to call it for every log message.
 export function benchmark_pc(mutable b: &testing::B) {
     {
-        let mutable depth = 0
-        while depth < 5 {
+        let mutable depth_iter_0 = 0
+        while depth_iter_0 < 5 {
+            let mutable depth = depth_iter_0
             b.run(strconv::itoa(depth), function(mutable b: &testing::B) {
                 b.report_allocs()
                 let mutable x: uintptr = 0
@@ -172,7 +173,7 @@ export function benchmark_pc(mutable b: &testing::B) {
                 }
                 _ = x
             })
-            depth += 1
+            depth_iter_0 += 1
         }
     }
 }

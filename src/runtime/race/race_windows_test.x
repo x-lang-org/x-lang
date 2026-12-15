@@ -11,7 +11,6 @@ import syscall
 import testing
 import unsafe
 
-//x:linkname test_atomic_mmap runtime/race.TestAtomicMmap
 export function test_atomic_mmap(mutable t: &testing::T) {
     let kernel32 = syscall::new_lazy_dll("kernel32.dll")
     let virtual_alloc = kernel32.new_proc("VirtualAlloc")

@@ -15,8 +15,8 @@ type TagOptions = string
 // parse_tag splits a struct field's json tag into its name and
 // comma-separated options.
 function parse_tag(mutable tag: string) -> (string, TagOptions) {
-    let mutable opt: string = ""
-    (tag, opt, _) = strings::cut(tag, ",")
+    let (_re_0_0, opt, _) = strings::cut(tag, ",")
+    tag = _re_0_0
     return (tag, opt as TagOptions)
 }
 

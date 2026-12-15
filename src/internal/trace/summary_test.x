@@ -55,7 +55,7 @@ export function test_summarize_goroutines_regions_trace(mutable t: &testing::T) 
         start_kind: trace::EventKind,
         end_kind: trace::EventKind,
     }
-    let want_regions = {
+    let want_regions: {string: Region} = {
         "": Region { start_kind: trace::EVENT_STATE_TRANSITION, end_kind: trace::EVENT_STATE_TRANSITION },
         "task0 region": Region { start_kind: trace::EVENT_REGION_BEGIN, end_kind: trace::EVENT_BAD },
         "region0": Region { start_kind: trace::EVENT_REGION_BEGIN, end_kind: trace::EVENT_REGION_END },
@@ -93,7 +93,7 @@ export function test_summarize_tasks_trace(mutable t: &testing::T) {
         *p = id
         return p
     }
-    let want_tasks = {
+    let want_tasks: {trace::TaskID: Task} = {
         trace::BACKGROUND_TASK: Task { logs: [trace::Log { task: trace::BACKGROUND_TASK, category: "log", message: "before do" }, trace::Log { task: trace::BACKGROUND_TASK, category: "log", message: "before do" }], goroutines: [1] },
         1: Task { children: [3, 7, 16], logs: [trace::Log { task: 1, category: "log", message: "before do" }, trace::Log { task: 1, category: "log", message: "before do" }], goroutines: [1] },
         2: Task { children: [8, 17], logs: [trace::Log { task: 2, category: "log", message: "before do" }, trace::Log { task: 2, category: "log", message: "before do" }], goroutines: [1] },
@@ -218,8 +218,8 @@ function summarize_trace_test(mutable t: &testing::T, test_path: string) -> &tra
         t.fatalf("malformed test %s: bad trace file: %v", test_path, err)
     }
     let mutable s = trace::new_summarizer()
-    let mutable r: &trace::Reader = nil
-    (r, err) = trace::new_reader(trc)
+    let (mutable r, _re_0_1) = trace::new_reader(trc)
+    err = _re_0_1
     if err != nil {
         t.fatalf("failed to create trace reader for %s: %v", test_path, err)
     }
@@ -349,8 +349,8 @@ export function test_related_goroutines_v2_trace(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("malformed test %s: bad trace file: %v", test_path, err)
     }
-    let mutable r: &trace::Reader = nil
-    (r, err) = trace::new_reader(trc)
+    let (mutable r, _re_1_1) = trace::new_reader(trc)
+    err = _re_1_1
     if err != nil {
         t.fatalf("failed to create trace reader for %s: %v", test_path, err)
     }
@@ -367,7 +367,7 @@ export function test_related_goroutines_v2_trace(mutable t: &testing::T) {
     }
     let targetg = 86 as trace::GoID
     let got = trace::related_goroutines_v2(events, targetg)
-    let want = {
+    let want: {trace::GoID: struct {}} = {
         86 as trace::GoID: struct {},
         71 as trace::GoID: struct {},
         25 as trace::GoID: struct {},

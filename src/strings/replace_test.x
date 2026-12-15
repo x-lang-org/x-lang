@@ -9,6 +9,7 @@ import bytes
 import fmt
 import strings as .
 import testing
+import strings as strings_pkg
 
 let mutable html_escaper = new_replacer("&", "&amp;", "<", "&lt;", ">", "&gt;", "\"", "&quot;", "'", "&apos;")
 
@@ -35,7 +36,7 @@ export function test_replacer(mutable t: &testing::T) {
     }
     let mutable test_cases: [TestCase] = nil
     let str = function(b: byte) -> string {
-        return [b] as string
+        return ([byte]) { b } as string
     }
     let mutable s: [string] = nil
     s = nil
@@ -67,14 +68,15 @@ export function test_replacer(mutable t: &testing::T) {
             i += 1
         }
     }
-    let repeat = new_replacer(s...)
+    let repeat_1 = new_replacer(s...)
     test_cases = test_cases.appending_all([
         TestCase { r: html_escaper, in: "No changes", out: "No changes" },
         TestCase { r: html_escaper, in: "I <3 escaping & stuff", out: "I &lt;3 escaping &amp; stuff" },
         TestCase { r: html_escaper, in: "&&&", out: "&amp;&amp;&amp;" },
         TestCase { r: html_escaper, in: "", out: "" },
-        TestCase { r: repeat, in: "brad", out: "bbrrrrrrrrrrrrrrrrrradddd" },
-        TestCase { r: repeat, in: "abba", out: "abbbba" }, TestCase { r: repeat, in: "", out: "" },
+        TestCase { r: repeat_1, in: "brad", out: "bbrrrrrrrrrrrrrrrrrradddd" },
+        TestCase { r: repeat_1, in: "abba", out: "abbbba" },
+        TestCase { r: repeat_1, in: "", out: "" },
         TestCase { r: new_replacer("a", "11", "a", "22"), in: "brad", out: "br11d" }
     ])
     test_cases = test_cases.appending_all([
@@ -184,12 +186,12 @@ export function test_replacer(mutable t: &testing::T) {
 }
 
 let algorithm_test_cases: [struct { r: &Replacer, want: string }] = [
-    struct { r: &strings::Replacer, want: string } { r: capital_letters, want: "*strings.byteReplacer" },
-    struct { r: &strings::Replacer, want: string } { r: html_escaper, want: "*strings.byteStringReplacer" },
-    struct { r: &strings::Replacer, want: string } { r: new_replacer("12", "123"), want: "*strings.singleStringReplacer" },
-    struct { r: &strings::Replacer, want: string } { r: new_replacer("1", "12"), want: "*strings.byteStringReplacer" },
-    struct { r: &strings::Replacer, want: string } { r: new_replacer("", "X"), want: "*strings.genericReplacer" },
-    struct { r: &strings::Replacer, want: string } { r: new_replacer("a", "1", "b", "12", "cde", "123"), want: "*strings.genericReplacer" }
+    struct { r: &strings_pkg::Replacer, want: string } { r: capital_letters, want: "*strings.ByteReplacer" },
+    struct { r: &strings_pkg::Replacer, want: string } { r: html_escaper, want: "*strings.ByteStringReplacer" },
+    struct { r: &strings_pkg::Replacer, want: string } { r: new_replacer("12", "123"), want: "*strings.SingleStringReplacer" },
+    struct { r: &strings_pkg::Replacer, want: string } { r: new_replacer("1", "12"), want: "*strings.ByteStringReplacer" },
+    struct { r: &strings_pkg::Replacer, want: string } { r: new_replacer("", "X"), want: "*strings.GenericReplacer" },
+    struct { r: &strings_pkg::Replacer, want: string } { r: new_replacer("a", "1", "b", "12", "cde", "123"), want: "*strings.GenericReplacer" }
 ]
 
 // test_pick_algorithm tests that NewReplacer picks the correct algorithm.

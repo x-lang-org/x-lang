@@ -7,9 +7,7 @@ module unix_test
 
 import internal.syscall.unix
 import testing
-import unsafe as _
 
-//x:linkname test_kernel_version_ge internal/syscall/unix.TestKernelVersionGE
 export function test_kernel_version_ge(mutable t: &testing::T) {
     let (major, minor) = unix::kernel_version()
     t.logf("Running on kernel %d.%d", major, minor)

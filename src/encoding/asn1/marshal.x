@@ -185,7 +185,7 @@ function make_big_int(mutable n: &big::Int) -> (Encoder, Error) {
             bytes[i] ^= 0xff
         }
         if bytes.length() == 0 or bytes[0] & 0x80 == 0 {
-            return ([byte_ff_encoder, bytes as BytesEncoder] as MultiEncoder, nil)
+            return (([Encoder]) { byte_ff_encoder, bytes as BytesEncoder } as MultiEncoder, nil)
         }
         return (bytes as BytesEncoder, nil)
     } else if n.sign() == 0 {
@@ -193,7 +193,7 @@ function make_big_int(mutable n: &big::Int) -> (Encoder, Error) {
     } else {
         let bytes = n.bytes()
         if bytes.length() > 0 and bytes[0] & 0x80 != 0 {
-            return ([byte00_encoder, bytes as BytesEncoder] as MultiEncoder, nil)
+            return (([Encoder]) { byte00_encoder, bytes as BytesEncoder } as MultiEncoder, nil)
         }
         return (bytes as BytesEncoder, nil)
     }

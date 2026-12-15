@@ -1572,8 +1572,7 @@ function (mutable db: &DB).exec_inner(ctx: context::Context, query: string, args
     return db.exec_dc(ctx, dc, dc.release_conn, query, args)
 }
 
-function (db: &DB).exec_dc(ctx: context::Context, dc: &DriverConn, release: (Error) -> unit, query: string, args: [any]) -> (Result, Error) {
-    let mutable err: Error = nil
+function (db: &DB).exec_dc(ctx: context::Context, dc: &DriverConn, release: (Error) -> unit, query: string, args: [any]) -> (mutable res: Result, mutable err: Error) {
     defer function() {
         release(err)
     }()
@@ -1680,8 +1679,8 @@ function (db: &DB).query_dc(ctx: context::Context, txctx: context::Context, dc: 
         return (nil, err)
     }
     let mutable ds = &DriverStmt { locker: dc, si: si }
-    let mutable rowsi: driver::Rows = nil
-    (rowsi, err) = rowsi_from_statement(ctx, dc.ci, ds, args...)
+    let (rowsi, _re_0_1) = rowsi_from_statement(ctx, dc.ci, ds, args...)
+    err = _re_0_1
     if err != nil {
         ds.close()
         release_conn(err)
@@ -1743,8 +1742,8 @@ export function (mutable db: &DB).begin() -> (&Tx, Error) {
 
 function (mutable db: &DB).begin_inner(ctx: context::Context, opts: &TxOptions, strategy: ConnReuseStrategy) -> (&Tx, Error) {
     let mutable err: Error = nil
-    let mutable dc: &DriverConn = nil
-    (dc, err) = db.conn_inner(ctx, strategy)
+    let (dc, _re_1_1) = db.conn_inner(ctx, strategy)
+    err = _re_1_1
     if err != nil {
         return (nil, err)
     }
@@ -1767,8 +1766,8 @@ function (db: &DB).begin_dc(mutable ctx: context::Context, dc: &DriverConn, rele
         release(err)
         return (nil, err)
     }
-    let mutable cancel: context::CancelFunc = nil
-    (ctx, cancel) = context::with_cancel(ctx)
+    let (_re_2_0, cancel) = context::with_cancel(ctx)
+    ctx = _re_2_0
     tx = &Tx {
         db: db,
         dc: dc,
@@ -1902,13 +1901,12 @@ export function (mutable c: &Conn).prepare_context(ctx: context::Context, query:
 // duration of f. The driverConn must not be used outside of f.
 // Once f returns and err is not `driver::err_bad_conn`, the `Conn` will continue to be usable
 // until `Conn.close` is called.
-export function (mutable c: &Conn).raw(f: (any) -> Error) -> Error {
-    let mutable err: Error = nil
+export function (mutable c: &Conn).raw(f: (any) -> Error) -> (mutable err: Error) {
     let mutable dc: &DriverConn = nil
     let mutable release: ReleaseConn = nil
     (dc, release, err) = c.grab_conn(nil)
     if err != nil {
-        return err
+        return
     }
     let mutable f_panic = true
     dc.mutex.lock()
@@ -1921,7 +1919,7 @@ export function (mutable c: &Conn).raw(f: (any) -> Error) -> Error {
     }()
     err = f(dc.ci)
     f_panic = false
-    return err
+    return
 }
 
 // Conn.begin_tx starts a transaction.
@@ -2011,10 +2009,10 @@ function (mutable tx: &Tx).is_done() -> boolean {
 // that has already been committed or rolled back.
 export let err_tx_done = errors::new("sql: transaction has already been committed or rolled back")
 
-// Tx.close returns the connection to the pool and
+// Tx.close_inner returns the connection to the pool and
 // must only be called by Tx.rollback or Tx.Commit while
 // tx is already canceled and won't be executed concurrently.
-function (mutable tx: &Tx).close(err: Error) {
+function (mutable tx: &Tx).close_inner(err: Error) {
     tx.release_conn(err)
     tx.dc = nil
     tx.txi = nil
@@ -2090,7 +2088,7 @@ export function (mutable tx: &Tx).commit() -> Error {
     if not errors::is(err, driver::err_bad_conn) {
         tx.close_prepared()
     }
-    tx.close(err)
+    tx.close_inner(err)
     return err
 }
 
@@ -2119,7 +2117,7 @@ function (mutable tx: &Tx).rollback_inner(discard_conn: boolean) -> Error {
     if discard_conn {
         err = driver::err_bad_conn
     }
-    tx.close(err)
+    tx.close_inner(err)
     return err
 }
 
@@ -2140,8 +2138,8 @@ export function (mutable tx: &Tx).prepare_context(ctx: context::Context, query: 
     if err != nil {
         return (nil, err)
     }
-    let mutable stmt: &Stmt = nil
-    (stmt, err) = tx.db.prepare_dc(ctx, dc, release, tx, query)
+    let (stmt, _re_3_1) = tx.db.prepare_dc(ctx, dc, release, tx, query)
+    err = _re_3_1
     if err != nil {
         return (nil, err)
     }
@@ -2372,8 +2370,8 @@ function result_from_statement(ctx: context::Context, ci: driver::Conn, ds: &Dri
     if err != nil {
         return (nil, err)
     }
-    let mutable resi: driver::Result = nil
-    (resi, err) = ctx_driver_stmt_exec(ctx, ds.si, dargs)
+    let (resi, _re_4_1) = ctx_driver_stmt_exec(ctx, ds.si, dargs)
+    err = _re_4_1
     if err != nil {
         return (nil, err)
     }

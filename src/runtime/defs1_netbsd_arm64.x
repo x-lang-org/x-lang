@@ -10,13 +10,13 @@ const EFAULT = 0xe
 
 const EAGAIN = 0x23
 
-const O_WRONLY = 0x1
+const O_WRONLY_inner = 0x1
 
 const O_NONBLOCK = 0x4
 
-const O_CREAT = 0x200
+const O_CREAT_inner = 0x200
 
-const O_TRUNC = 0x400
+const O_TRUNC_inner = 0x400
 
 const O_CLOEXEC = 0x400000
 
@@ -28,11 +28,11 @@ const PROT_WRITE = 0x2
 
 const PROT_EXEC = 0x4
 
-const MAP_ANON = 0x1000
+const MAP_ANON_inner = 0x1000
 
-const MAP_PRIVATE = 0x2
+const MAP_PRIVATE_inner = 0x2
 
-const MAP_FIXED = 0x10
+const MAP_FIXED_inner = 0x10
 
 const MADV_DONTNEED = 0x4
 
@@ -166,7 +166,7 @@ struct Sigset {
     bits: [uint32; 4],
 }
 
-struct Siginfo {
+struct Siginfo_inner {
     signo: int32,
     code: int32,
     errno: int32,
@@ -193,7 +193,7 @@ function (mutable ts: &Timespec).set_nsec(ns: int64) {
 struct Timeval {
     tv_sec: int64,
     tv_usec: int32,
-    _pad0: [byte; 4],
+    _: [byte; 4],
 }
 
 function (mutable tv: &Timeval).set_usec(x: int32) {
@@ -208,7 +208,7 @@ struct Itimerval {
 struct Mcontextt {
     gregs: [uint64; 35],
     fregs: [byte; 4160],
-    _pad0: [uint64; 8],
+    _: [uint64; 8],
 }
 
 struct Ucontextt {
@@ -216,7 +216,7 @@ struct Ucontextt {
     uc_link: &Ucontextt,
     uc_sigmask: Sigset,
     uc_stack: Stackt,
-    _pad0: [byte; 4],
+    _: [byte; 4],
     uc_mcontext: Mcontextt,
     uc_pad: [int32; 2],
 }

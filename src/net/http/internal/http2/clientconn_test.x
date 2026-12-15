@@ -23,6 +23,7 @@ import testing.synctest
 import time
 import unsafe as _
 import "golang.org/x/net/http2/hpack"
+import net.http.internal.http2 as http2_pkg
 
 // test_test_client_conn demonstrates usage of testClientConn.
 export function test_test_client_conn(t: &testing::T) {
@@ -72,7 +73,7 @@ function (self_recv: &TestClientConn).decode_header(header_block: [byte]) -> [[s
     return self_recv.test_conn_framer.decode_header(header_block)
 }
 
-function (self_recv: &TestClientConn).read_frame() -> http2::Frame {
+function (self_recv: &TestClientConn).read_frame() -> http2_pkg::Frame {
     return self_recv.test_conn_framer.read_frame()
 }
 
@@ -84,11 +85,11 @@ function (self_recv: &TestClientConn).want_data(want: WantData) {
     self_recv.test_conn_framer.want_data(want)
 }
 
-function (self_recv: &TestClientConn).want_frame_type(want: http2::FrameType) {
+function (self_recv: &TestClientConn).want_frame_type(want: http2_pkg::FrameType) {
     self_recv.test_conn_framer.want_frame_type(want)
 }
 
-function (self_recv: &TestClientConn).want_go_away(max_stream_id: uint32, code: http2::ErrCode) {
+function (self_recv: &TestClientConn).want_go_away(max_stream_id: uint32, code: http2_pkg::ErrCode) {
     self_recv.test_conn_framer.want_go_away(max_stream_id, code)
 }
 
@@ -100,11 +101,11 @@ function (self_recv: &TestClientConn).want_idle() {
     self_recv.test_conn_framer.want_idle()
 }
 
-function (self_recv: &TestClientConn).want_rst_stream(stream_id: uint32, code: http2::ErrCode) {
+function (self_recv: &TestClientConn).want_rst_stream(stream_id: uint32, code: http2_pkg::ErrCode) {
     self_recv.test_conn_framer.want_rst_stream(stream_id, code)
 }
 
-function (self_recv: &TestClientConn).want_settings(want: {http2::SettingID: uint32}) {
+function (self_recv: &TestClientConn).want_settings(want: {http2_pkg::SettingID: uint32}) {
     self_recv.test_conn_framer.want_settings(want)
 }
 
@@ -132,15 +133,15 @@ function (self_recv: &TestClientConn).write_data_padded(stream_id: uint32, end_s
     self_recv.test_conn_framer.write_data_padded(stream_id, end_stream, data, pad)
 }
 
-function (self_recv: &TestClientConn).write_go_away(max_stream_id: uint32, code: http2::ErrCode, debug_data: [byte]) {
+function (self_recv: &TestClientConn).write_go_away(max_stream_id: uint32, code: http2_pkg::ErrCode, debug_data: [byte]) {
     self_recv.test_conn_framer.write_go_away(max_stream_id, code, debug_data)
 }
 
-function (self_recv: &TestClientConn).write_headers(p: http2::HeadersFrameParam) {
+function (self_recv: &TestClientConn).write_headers(p: http2_pkg::HeadersFrameParam) {
     self_recv.test_conn_framer.write_headers(p)
 }
 
-function (self_recv: &TestClientConn).write_headers_mode(mode: HeaderType, p: http2::HeadersFrameParam) {
+function (self_recv: &TestClientConn).write_headers_mode(mode: HeaderType, p: http2_pkg::HeadersFrameParam) {
     self_recv.test_conn_framer.write_headers_mode(mode, p)
 }
 
@@ -148,7 +149,7 @@ function (self_recv: &TestClientConn).write_ping(ack: boolean, data: [byte; 8]) 
     self_recv.test_conn_framer.write_ping(ack, data)
 }
 
-function (self_recv: &TestClientConn).write_priority(id: uint32, p: http2::PriorityParam) {
+function (self_recv: &TestClientConn).write_priority(id: uint32, p: http2_pkg::PriorityParam) {
     self_recv.test_conn_framer.write_priority(id, p)
 }
 
@@ -156,11 +157,11 @@ function (self_recv: &TestClientConn).write_priority_update(id: uint32, p: strin
     self_recv.test_conn_framer.write_priority_update(id, p)
 }
 
-function (self_recv: &TestClientConn).write_rst_stream(stream_id: uint32, code: http2::ErrCode) {
+function (self_recv: &TestClientConn).write_rst_stream(stream_id: uint32, code: http2_pkg::ErrCode) {
     self_recv.test_conn_framer.write_rst_stream(stream_id, code)
 }
 
-function (self_recv: &TestClientConn).write_settings(settings: http2::Setting...) {
+function (self_recv: &TestClientConn).write_settings(settings: http2_pkg::Setting...) {
     self_recv.test_conn_framer.write_settings(settings...)
 }
 
@@ -172,7 +173,7 @@ function (self_recv: &TestClientConn).write_window_update(stream_id: uint32, inc
     self_recv.test_conn_framer.write_window_update(stream_id, incr)
 }
 
-function new_test_client_conn_from_client_conn(mutable t: &testing::T, tr: &Transport, cc: &ClientConn) -> &TestClientConn {
+function new_test_client_conn_from_client_conn(mutable t: &testing::T, tr: &Transport, mutable cc: &ClientConn) -> &TestClientConn {
     let mutable tc = &TestClientConn { t: t, tr: tr, cc: cc }
     let (cli, mutable srv) = synctest_net_pipe()
     cc.test_set_net_conn(cli)
@@ -180,7 +181,7 @@ function new_test_client_conn_from_client_conn(mutable t: &testing::T, tr: &Tran
     tc.netconn = srv
     tc.enc = hpack::new_encoder(&tc.encbuf)
     tc.fr = new_framer(srv, srv)
-    tc.test_conn_framer = TestConnFramer { t: t, fr: tc.fr, dec: hpack::new_decoder(initial_header_table_size, nil) }
+    tc.test_conn_framer = TestConnFramer { t: t, fr: tc.fr, dec: hpack::new_decoder(INITIAL_HEADER_TABLE_SIZE, nil) }
     tc.fr.set_max_read_frame_size(10 << 20)
     t.cleanup(function() {
         tc.close_write()
@@ -206,7 +207,7 @@ function new_test_client_conn(mutable t: &testing::T, opts: [any]...) -> &TestCl
     t.helper()
     let mutable tt = new_test_transport(t, opts...)
     const SINGLE_USE = false
-    let tr = assert_as<&Transport>(transport_from_h1_transport(tt.tr1))
+    let mutable tr = assert_as<&Transport>(transport_from_h1_transport(tt.tr1))
     let (_, err) = tr.test_new_client_conn(nil, SINGLE_USE, nil)
     if err != nil {
         t.fatalf("newClientConn: %v", err)
@@ -608,7 +609,7 @@ function new_test_transport(mutable t: &testing::T, opts: [any]...) -> &TestTran
         }
     }
     tt.tr1 = tr1
-    let tr2 = assert_as<&Transport>(transport_from_h1_transport(tr1))
+    let mutable tr2 = assert_as<&Transport>(transport_from_h1_transport(tr1))
     tr2.test_set_new_client_conn_hook(function(cc: &ClientConn) {
         let tc = new_test_client_conn_from_client_conn(t, tr2, cc)
         tt.ccs = tt.ccs.appending(tc)

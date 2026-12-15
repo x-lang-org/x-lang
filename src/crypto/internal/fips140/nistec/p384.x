@@ -69,8 +69,8 @@ export function (mutable p: &P384Point).set_bytes(b: [byte]) -> (&P384Point, Err
             if err != nil {
                 return (nil, err)
             }
-            let mutable y: &fiat::P384Element = nil
-            (y, err) = (&fiat::P384Element {}).set_bytes(b[1 + P384_ELEMENT_LENGTH..])
+            let (y, _re_0_1) = (&fiat::P384Element {}).set_bytes(b[1 + P384_ELEMENT_LENGTH..])
+            err = _re_0_1
             if err != nil {
                 return (nil, err)
             }

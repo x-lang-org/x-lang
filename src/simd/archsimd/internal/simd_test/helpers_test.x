@@ -224,61 +224,27 @@ let snan64 = math::float64frombits(0x7ff0000000000001)
 // N controls how large the test vectors are
 export const N = 144
 
-let float32s = n_of(N, [
-    inf as float32, ninf as float32, 1, nan as float32, snan32, -(nan as float32), -snan32,
-    zero as float32, 2, nan as float32, zero as float32, 3, (-zero) as float32,
-    (1.0 / zero) as float32, (-1.0 / zero) as float32, 1.0 / 2, 1.0 / 4, 1.0 / 8, 1.0 / 1000,
-    1.0 / 1000000, 1, -1, 0, 2, -2, 3, -3, math::MAX_FLOAT32, 1 / math::MAX_FLOAT32, 10, -10,
-    100, 20, -20, 300, -300, -4000, -80, -160, -3200, -64, -4, -8, -16, -32, -64
-])
+let float32s = n_of(N, ([float32]) { inf as float32, ninf as float32, 1, nan as float32, snan32, -(nan as float32), -snan32, zero as float32, 2, nan as float32, zero as float32, 3, (-zero) as float32, (1.0 / zero) as float32, (-1.0 / zero) as float32, 1.0 / 2, 1.0 / 4, 1.0 / 8, 1.0 / 1000, 1.0 / 1000000, 1, -1, 0, 2, -2, 3, -3, math::MAX_FLOAT32, 1 / math::MAX_FLOAT32, 10, -10, 100, 20, -20, 300, -300, -4000, -80, -160, -3200, -64, -4, -8, -16, -32, -64 })
 
-let float64s = n_of(N, [
-    inf, ninf, nan, snan64, -nan, -snan64, zero, -zero, 1 / zero, -1 / zero, 0.0001, 0.0000001,
-    1, -1, 0, 2, -2, 3, -3, math::MAX_FLOAT64, 1.0 / math::MAX_FLOAT64, 10, -10, 100, 20, -20,
-    300, -300, -4000, -80, -16, -32, -64
-])
+let float64s = n_of(N, ([float]) { inf, ninf, nan, snan64, -nan, -snan64, zero, -zero, 1 / zero, -1 / zero, 0.0001, 0.0000001, 1, -1, 0, 2, -2, 3, -3, math::MAX_FLOAT64, 1.0 / math::MAX_FLOAT64, 10, -10, 100, 20, -20, 300, -300, -4000, -80, -16, -32, -64 })
 
-let int32s = n_of(N, [
-    1, -1, 0, 2, 4, 8, 1024, 0xffffff, -0xffffff, 0x55555, 0x77777, 0xccccc, -0x55555,
-    -0x77777, -0xccccc, -4, -8, -16, -32, -64
-])
+let int32s = n_of(N, ([int32]) { 1, -1, 0, 2, 4, 8, 1024, 0xffffff, -0xffffff, 0x55555, 0x77777, 0xccccc, -0x55555, -0x77777, -0xccccc, -4, -8, -16, -32, -64 })
 
-let uint32s = n_of(N, [
-    1, 0, 2, 4, 8, 1024, 0xffffff, ~(0xffffff as uint32), 0x55555, 0x77777, 0xccccc,
-    ~(0x55555 as uint32), ~(0x77777 as uint32), ~(0xccccc as uint32)
-])
+let uint32s = n_of(N, ([uint32]) { 1, 0, 2, 4, 8, 1024, 0xffffff, ~(0xffffff as uint32), 0x55555, 0x77777, 0xccccc, ~(0x55555 as uint32), ~(0x77777 as uint32), ~(0xccccc as uint32) })
 
-let int64s = n_of(N, [
-    1, -1, 0, 2, 4, 8, 1024, 0xffffff, -0xffffff, 0x55555, 0x77777, 0xccccc, -0x55555,
-    -0x77777, -0xccccc, -4, -8, -16, -32, -64
-])
+let int64s = n_of(N, ([int64]) { 1, -1, 0, 2, 4, 8, 1024, 0xffffff, -0xffffff, 0x55555, 0x77777, 0xccccc, -0x55555, -0x77777, -0xccccc, -4, -8, -16, -32, -64 })
 
-let uint64s = n_of(N, [
-    1, 0, 2, 4, 8, 1024, 0xffffff, ~(0xffffff as uint64), 0x55555, 0x77777, 0xccccc,
-    ~(0x55555 as uint64), ~(0x77777 as uint64), ~(0xccccc as uint64)
-])
+let uint64s = n_of(N, ([uint64]) { 1, 0, 2, 4, 8, 1024, 0xffffff, ~(0xffffff as uint64), 0x55555, 0x77777, 0xccccc, ~(0x55555 as uint64), ~(0x77777 as uint64), ~(0xccccc as uint64) })
 
-let int16s = n_of(N, [
-    1, -1, 0, 2, 4, 8, 1024, 3, 5, 7, 11, 13, 3000, 5555, 7777, 11111, 32767, 32766, -32767,
-    -32768, -11111, -4, -8, -16, -32, -64
-])
+let int16s = n_of(N, ([int16]) { 1, -1, 0, 2, 4, 8, 1024, 3, 5, 7, 11, 13, 3000, 5555, 7777, 11111, 32767, 32766, -32767, -32768, -11111, -4, -8, -16, -32, -64 })
 
-let uint16s = n_of(N, [
-    1, 0, 2, 4, 8, 1024, 3, 5, 7, 11, 13, 3000, 5555, 7777, 11111, 32767, 32766, 32768, 65535,
-    45678, 56789
-])
+let uint16s = n_of(N, ([uint16]) { 1, 0, 2, 4, 8, 1024, 3, 5, 7, 11, 13, 3000, 5555, 7777, 11111, 32767, 32766, 32768, 65535, 45678, 56789 })
 
-let int8s = n_of(N, [
-    0, 1, 2, 3, 5, 7, 11, 22, 33, 55, 77, 121, 127, -1, -2, -3, -5, -7, -11, -77, -121, -127,
-    -128, 4, 8, 16, 32, 64, -4, -8, -16, -32, -64
-])
+let int8s = n_of(N, ([int8]) { 0, 1, 2, 3, 5, 7, 11, 22, 33, 55, 77, 121, 127, -1, -2, -3, -5, -7, -11, -77, -121, -127, -128, 4, 8, 16, 32, 64, -4, -8, -16, -32, -64 })
 
-let uint8s = n_of(N, [0, 1, 2, 3, 5, 7, 11, 22, 33, 55, 77, 121, 127, 128, 255, 233, 211, 177, 144, 4, 8, 16, 32, 64])
+let uint8s = n_of(N, ([uint8]) { 0, 1, 2, 3, 5, 7, 11, 22, 33, 55, 77, 121, 127, 128, 255, 233, 211, 177, 144, 4, 8, 16, 32, 64 })
 
-let bools = n_of(N, [
-    true, false, true, true, false, false, true, true, true, false, false, false, true, true,
-    true, true, false, false, false, false
-])
+let bools = n_of(N, ([boolean]) { true, false, true, true, false, false, true, true, true, false, false, false, true, true, true, true, false, false, false, false })
 
 function for_slice<T: Number>(mutable t: &testing::T, s: [T], n: integer, f: ([T]) -> boolean) {
     t.helper()

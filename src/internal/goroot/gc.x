@@ -58,19 +58,19 @@ function (mutable gd: &GccgoDirs).init() {
     if err != nil {
         return
     }
-    let mutable all_dirs: [byte] = nil
-    (all_dirs, err) = exec::command(bin, "-print-search-dirs").output()
+    let (all_dirs, _re_0_1) = exec::command(bin, "-print-search-dirs").output()
+    err = _re_0_1
     if err != nil {
         return
     }
-    let mutable version_b: [byte] = nil
-    (version_b, err) = exec::command(bin, "-dumpversion").output()
+    let (version_b, _re_1_1) = exec::command(bin, "-dumpversion").output()
+    err = _re_1_1
     if err != nil {
         return
     }
     let version = strings::trim_space(version_b as string)
-    let mutable machine_b: [byte] = nil
-    (machine_b, err) = exec::command(bin, "-dumpmachine").output()
+    let (machine_b, _re_2_1) = exec::command(bin, "-dumpmachine").output()
+    err = _re_2_1
     if err != nil {
         return
     }

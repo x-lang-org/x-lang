@@ -10,7 +10,6 @@ import fmt
 import math.rand.v2 as rand
 import simd
 import testing
-import unsafe as _
 
 function fill(mutable x: [float32], mutable y: [float32]) {
     for i in 0..<x.length() {
@@ -19,7 +18,6 @@ function fill(mutable x: [float32], mutable y: [float32]) {
     }
 }
 
-//x:linkname check_errors simd.checkErrors
 function check_errors(mutable b: &testing::B, errors: integer) {
     b.helper()
     if errors > 0 {
@@ -27,7 +25,6 @@ function check_errors(mutable b: &testing::B, errors: integer) {
     }
 }
 
-//x:linkname benchmark_ipfma simd.BenchmarkIPFMA
 // benchmark_ipfma is simd vector inner product computing using FMA.
 export function benchmark_ipfma(mutable b: &testing::B) {
     let x = ([float32])::with_length(IP_BENCH_LEN)
@@ -44,7 +41,6 @@ export function benchmark_ipfma(mutable b: &testing::B) {
     check_errors(b, errors)
 }
 
-//x:linkname ip_fma simd.ipFMA
 function ip_fma(x: [float32], y: [float32]) -> (float32, integer, boolean) {
     let mutable a = simd::Float32s {}
     let sum_width = a.len() * 32
@@ -65,7 +61,6 @@ function ip_fma(x: [float32], y: [float32]) -> (float32, integer, boolean) {
     return (sum(a), sum_width, emulated)
 }
 
-//x:linkname test_ip simd.TestIP
 export function test_ip(mutable t: &testing::T) {
     let mutable a: [float32; 50] = ([float32; 50])::zero()
     let mutable b: [float32; 50] = ([float32; 50])::zero()
@@ -84,7 +79,6 @@ export function test_ip(mutable t: &testing::T) {
     fmt::printf("ip: sum was computed in width %d, emulated = %v\n", sum_width, emulated)
 }
 
-//x:linkname test_ip_go_to simd.TestIPGoTo
 export function test_ip_go_to(mutable t: &testing::T) {
     let mutable a: [float32; 50] = ([float32; 50])::zero()
     let mutable b: [float32; 50] = ([float32; 50])::zero()
@@ -109,7 +103,6 @@ function first<T, U>(t: T, u: U) -> T {
 
 const IP_BENCH_LEN = 300000
 
-//x:linkname benchmark_ip simd.BenchmarkIP
 // benchmark_ip is simd vector inner product, vanilla transcription.
 export function benchmark_ip(mutable b: &testing::B) {
     let x = ([float32])::with_length(IP_BENCH_LEN)
@@ -126,7 +119,6 @@ export function benchmark_ip(mutable b: &testing::B) {
     check_errors(b, errors)
 }
 
-//x:linkname benchmark_ip_unroll simd.BenchmarkIPUnroll
 // benchmark_ip_unroll is simd vector inner product, unrolled 4x vector ops.
 export function benchmark_ip_unroll(mutable b: &testing::B) {
     let x = ([float32])::with_length(IP_BENCH_LEN)
@@ -143,7 +135,6 @@ export function benchmark_ip_unroll(mutable b: &testing::B) {
     check_errors(b, errors)
 }
 
-//x:linkname benchmark_ip_unroll_more simd.BenchmarkIPUnrollMore
 // benchmark_ip_unroll_more is simd vector inner product, unrolled 5x vector ops
 export function benchmark_ip_unroll_more(mutable b: &testing::B) {
     let x = ([float32])::with_length(IP_BENCH_LEN)
@@ -160,7 +151,6 @@ export function benchmark_ip_unroll_more(mutable b: &testing::B) {
     check_errors(b, errors)
 }
 
-//x:linkname ip_nosimd simd.ipNosimd
 // ip_nosimd computes inner product with serial
 // addition order of the terms (to make the)
 // check comparison turn out right.
@@ -172,7 +162,6 @@ function ip_nosimd(x: [float32], y: [float32]) -> float32 {
     return z
 }
 
-//x:linkname benchmark_i_pnosimd0 simd.BenchmarkIPnosimd0
 // BenchmarkIPnosimd1 is serial, just a vanilla inner product.
 export function benchmark_i_pnosimd0(mutable b: &testing::B) {
     let x = ([float32])::with_length(IP_BENCH_LEN)
@@ -192,7 +181,6 @@ export function benchmark_i_pnosimd0(mutable b: &testing::B) {
     check_errors(b, errors)
 }
 
-//x:linkname benchmark_i_pnosimd1 simd.BenchmarkIPnosimd1
 // benchmark_i_pnosimd1 is serial, but with a no-op subslice that
 // makes it clear that x and y have the same length.
 export function benchmark_i_pnosimd1(mutable b: &testing::B) {
@@ -214,7 +202,6 @@ export function benchmark_i_pnosimd1(mutable b: &testing::B) {
     check_errors(b, errors)
 }
 
-//x:linkname benchmark_i_pnosimd_a simd.BenchmarkIPnosimdA
 // benchmark_i_pnosimd_a is serial, rewritten to use arrays instead of slices,
 // so no bounds checking, gosh darn it to heck.
 export function benchmark_i_pnosimd_a(mutable b: &testing::B) {
@@ -241,13 +228,11 @@ let mutable y: [float32; IP_BENCH_LEN]
 
 let mutable ip0: float32
 
-//x:linkname init_ip0 simd.initIp0
 function init_ip0() {
     fill(x[..], y[..])
     ip0 = ip_nosimd(x[..], y[..])
 }
 
-//x:linkname benchmark_i_pnosimd_anot_bloop simd.BenchmarkIPnosimdAnotBloop
 // benchmark_i_pnosimd_anot_bloop is serial, rewritten to use arrays instead of slices,
 // and using a classic iterated loop to see if b.Loop affects subscript inference,
 // so no bounds checking, gosh darn it to heck, this time, for sure.
@@ -288,7 +273,6 @@ function ip(x: [float32], y: [float32]) -> (float32, integer, boolean) {
     return (sum(a), sum_width, emulated)
 }
 
-//x:linkname ip_u simd.ipU
 function ip_u(x: [float32], y: [float32]) -> (float32, integer, boolean) {
     const U = 4
     let mutable a = simd::Float32s {}
@@ -334,7 +318,6 @@ function ip_u(x: [float32], y: [float32]) -> (float32, integer, boolean) {
     return (sum(a), sum_width, emulated)
 }
 
-//x:linkname ip_umore simd.ipUmore
 function ip_umore(x: [float32], y: [float32]) -> (float32, integer, boolean) {
     const U = 5
     let mutable a = simd::Float32s {}
@@ -385,7 +368,6 @@ function ip_umore(x: [float32], y: [float32]) -> (float32, integer, boolean) {
     return (sum(a), sum_width, emulated)
 }
 
-//x:linkname ip_go_to simd.ipGoTo
 function ip_go_to(x: [float32], y: [float32]) -> (float32, integer, boolean) {
     let mutable a = simd::Float32s {}
     let sum_width = a.len() * 32
@@ -409,7 +391,6 @@ function ip_go_to(x: [float32], y: [float32]) -> (float32, integer, boolean) {
     return (sum(a), sum_width, emulated)
 }
 
-//x:linkname boring_sum simd.boringSum
 function boring_sum(x: simd::Float32s) -> float32 {
     let s = ([float32])::with_length(x.len())
     x.store(s)

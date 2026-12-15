@@ -856,7 +856,7 @@ function ssa_gen_value(mutable s: &ssagen::State, mutable v: &ssa::Value) {
     }
 }
 
-let block_jump = {
+let block_jump: {ssa::BlockKind: struct { asm: obj::As, invasm: obj::As }} = {
     ssa::BLOCK_MIPSEQ: struct { asm: obj::As, invasm: obj::As } { asm: mips::ABEQ, invasm: mips::ABNE },
     ssa::BLOCK_MIPSNE: struct { asm: obj::As, invasm: obj::As } { asm: mips::ABNE, invasm: mips::ABEQ },
     ssa::BLOCK_MIPSLTZ: struct { asm: obj::As, invasm: obj::As } { asm: mips::ABLTZ, invasm: mips::ABGEZ },

@@ -112,7 +112,7 @@ export struct Dirent {
     export off: int64,
     export reclen: uint16,
     export name: [int8; 1],
-    _pad0: [byte; 5],
+    _: [byte; 5],
 }
 
 type Fsblkcnt_t = uint64
@@ -146,7 +146,7 @@ export struct RawSockaddrInet6 {
     export flowinfo: uint32,
     export addr: [byte; 16],
     export scope_id: uint32,
-    _uint32: uint32,
+    _: uint32,
 }
 
 export struct RawSockaddrUnix {
@@ -203,7 +203,7 @@ export struct Msghdr {
     export iovlen: int32,
     export accrights: &int8,
     export accrightslen: int32,
-    _pad0: [byte; 4],
+    _: [byte; 4],
 }
 
 export struct Cmsghdr {
@@ -279,7 +279,7 @@ export struct Ustat_t {
     export tinode: uint64,
     export fname: [int8; 6],
     export fpack: [int8; 6],
-    _pad0: [byte; 4],
+    _: [byte; 4],
 }
 
 export const AT_FDCWD = 0xffd19553
@@ -390,7 +390,7 @@ export struct BpfStat {
     export recv: uint64,
     export drop: uint64,
     export capt: uint64,
-    _pad0: [uint64; 13],
+    _: [uint64; 13],
 }
 
 export struct BpfProgram {
@@ -415,7 +415,7 @@ export struct BpfHdr {
     export caplen: uint32,
     export datalen: uint32,
     export hdrlen: uint16,
-    _pad0: [byte; 2],
+    _: [byte; 2],
 }
 
 export struct Termios {
@@ -424,7 +424,7 @@ export struct Termios {
     export cflag: uint32,
     export lflag: uint32,
     export cc: [uint8; 19],
-    _pad0: [byte; 1],
+    _: [byte; 1],
 }
 
 export struct Termio {
@@ -434,7 +434,7 @@ export struct Termio {
     export lflag: uint16,
     export line: int8,
     export cc: [uint8; 8],
-    _pad0: [byte; 1],
+    _: [byte; 1],
 }
 
 export struct Winsize {

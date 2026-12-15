@@ -146,9 +146,9 @@ function parse_nss_conf_file(file: string) -> &NssConf {
     if err != nil {
         return &NssConf { err: err }
     }
-    defer f.close()
-    let mutable mtime = time::Time {}
-    (mtime, _, err) = f.stat()
+    defer f.close_inner()
+    let (mtime, _, _re_0_2) = f.stat()
+    err = _re_0_2
     if err != nil {
         return &NssConf { err: err }
     }

@@ -28,12 +28,12 @@ struct AuthTest {
 
 let auth_tests: [AuthTest] = [AuthTest {
     auth: plain_auth("", "user", "pass", "testserver"),
-    challenges: [],
+    challenges: ([string])::with_length(0),
     name: "PLAIN",
     responses: ["\x00user\x00pass"],
 }, AuthTest {
     auth: plain_auth("foo", "bar", "baz", "testserver"),
-    challenges: [],
+    challenges: ([string])::with_length(0),
     name: "PLAIN",
     responses: ["foo\x00bar\x00baz"],
 }, AuthTest {
@@ -619,8 +619,8 @@ export function test_new_client_with_tls(mutable t: &testing::T) {
         t.fatalf("loadcert: %v", err)
     }
     let mutable config = tls::Config { certificates: [cert] }
-    let mutable ln: net::Listener = nil
-    (ln, err) = tls::listen("tcp", "127.0.0.1:0", &config)
+    let (mutable ln, _re_1_1) = tls::listen("tcp", "127.0.0.1:0", &config)
+    err = _re_1_1
     if err != nil {
         (ln, err) = tls::listen("tcp", "[::1]:0", &config)
         if err != nil {
@@ -641,14 +641,14 @@ export function test_new_client_with_tls(mutable t: &testing::T) {
         }
     }() }
     config.insecure_skip_verify = true
-    let mutable conn: &tls::Conn = nil
-    (conn, err) = tls::dial("tcp", ln.addr().string(), &config)
+    let (mutable conn, _re_2_1) = tls::dial("tcp", ln.addr().string(), &config)
+    err = _re_2_1
     if err != nil {
         t.fatalf("client: dial: %v", err)
     }
     defer conn.close()
-    let mutable client: &Client = nil
-    (client, err) = new_client(conn, ln.addr().string())
+    let (client, _re_3_1) = new_client(conn, ln.addr().string())
+    err = _re_3_1
     if err != nil {
         t.fatalf("smtp: newclient: %v", err)
     }
@@ -843,8 +843,8 @@ export function test_send_mail_with_auth(mutable t: &testing::T) {
         defer conn.close()
         let mutable tc = textproto::new_conn(conn)
         tc.writer.printf_line("220 hello world")
-        let mutable msg: string = ""
-        (msg, err) = tc.reader.read_line()
+        let (msg, _re_4_1) = tc.reader.read_line()
+        err = _re_4_1
         if err != nil {
             err_ch.send(fmt::errorf("ReadLine error: %v", err))
             return

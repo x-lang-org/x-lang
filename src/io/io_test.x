@@ -14,6 +14,7 @@ import strings
 import sync
 import sync.atomic
 import testing
+import io as io_pkg
 
 // A version of bytes.Buffer without ReadFrom and WriteTo
 export struct Buffer {
@@ -224,7 +225,7 @@ export function (self_recv: &WriteToChecker).read_bytes(delim: byte) -> ([byte],
     return self_recv.buffer.read_bytes(delim)
 }
 
-export function (self_recv: &WriteToChecker).read_from(r: io::Reader) -> (int64, Error) {
+export function (self_recv: &WriteToChecker).read_from(r: io_pkg::Reader) -> (int64, Error) {
     return self_recv.buffer.read_from(r)
 }
 
@@ -297,7 +298,7 @@ struct ZeroErrReader {
 }
 
 export function (r: ZeroErrReader).read(p: [byte]) -> (integer, Error) {
-    return (p.copy_from([0]), r.err)
+    return (p.copy_from(([byte]) { 0 }), r.err)
 }
 
 struct ErrWriter {
@@ -476,7 +477,7 @@ export function (self_recv: &DataAndErrorBuffer).read_bytes(delim: byte) -> ([by
     return self_recv.buffer.read_bytes(delim)
 }
 
-export function (self_recv: &DataAndErrorBuffer).read_from(r: io::Reader) -> (int64, Error) {
+export function (self_recv: &DataAndErrorBuffer).read_from(r: io_pkg::Reader) -> (int64, Error) {
     return self_recv.buffer.read_from(r)
 }
 
@@ -524,7 +525,7 @@ export function (self_recv: &DataAndErrorBuffer).write_string(s: string) -> (int
     return self_recv.buffer.write_string(s)
 }
 
-export function (self_recv: &DataAndErrorBuffer).write_to(w: io::Writer) -> (int64, Error) {
+export function (self_recv: &DataAndErrorBuffer).write_to(w: io_pkg::Writer) -> (int64, Error) {
     return self_recv.buffer.write_to(w)
 }
 
@@ -755,7 +756,7 @@ export function test_section_reader_read_at(mutable t: &testing::T) {
 export function test_section_reader_seek(mutable t: &testing::T) {
     let mutable br = bytes::new_reader("foo" as [byte])
     let mutable sr = new_section_reader(br, 0, "foo".length() as int64)
-    for whence in [SEEK_START, SEEK_CURRENT, SEEK_END] {
+    for whence in (([integer]) { SEEK_START, SEEK_CURRENT, SEEK_END }) {
         {
             let mutable offset = (-3) as int64
             while offset <= 4 {
@@ -772,8 +773,8 @@ export function test_section_reader_seek(mutable t: &testing::T) {
     if err != nil or got != 100 {
         t.errorf("Seek = %v, %v; want 100, nil", got, err)
     }
-    let mutable n: integer = 0
-    (n, err) = sr.read(([byte])::with_length(10))
+    let (n, _re_0_1) = sr.read(([byte])::with_length(10))
+    err = _re_0_1
     if n != 0 or err != eof {
         t.errorf("Read = %v, %v; want 0, EOF", n, err)
     }
@@ -847,7 +848,7 @@ export function test_copy_large_writer(mutable t: &testing::T) {
 }
 
 export function test_nop_closer_writer_to_forwarding(mutable t: &testing::T) {
-    for tc in ([struct { export name: string, r: io::Reader }; 2]) { struct { export name: string, r: io::Reader } { name: "not a WriterTo", r: nil as Reader }, struct { export name: string, r: io::Reader } { name: "a WriterTo", r: Anon_io_test_0 {} } } {
+    for tc in (([struct { export name: string, r: io_pkg::Reader }; 2]) { struct { export name: string, r: io_pkg::Reader } { name: "not a WriterTo", r: nil as Reader }, struct { export name: string, r: io_pkg::Reader } { name: "a WriterTo", r: Anon_io_test_1 {} } }) {
         let nc = nop_closer(tc.r)
         let (_, expected) = try_as<WriterTo>(tc.r)
         let (_, got) = try_as<WriterTo>(nc)
@@ -866,7 +867,7 @@ export function test_offset_writer_seek(mutable t: &testing::T) {
     defer tmpfile.close()
     let mutable w = new_offset_writer(tmpfile, 0)
     t.run("errWhence", function(mutable t: &testing::T) {
-        for whence in [-3, -2, -1, 3, 4, 5] {
+        for whence in (([integer]) { -3, -2, -1, 3, 4, 5 }) {
             let offset: int64 = 0
             let (got_off, got_err) = w.seek(offset, whence)
             if got_off != 0 or got_err != err_whence {
@@ -875,7 +876,7 @@ export function test_offset_writer_seek(mutable t: &testing::T) {
         }
     })
     t.run("errOffset", function(mutable t: &testing::T) {
-        for whence in [SEEK_START, SEEK_CURRENT] {
+        for whence in (([integer]) { SEEK_START, SEEK_CURRENT }) {
             {
                 let mutable offset = (-3) as int64
                 while offset < 0 {
@@ -933,8 +934,8 @@ export function test_offset_writer_write_at(mutable t: &testing::T) {
         }
         wg.wait()
         let buf = ([byte])::with_length(content_size + 1)
-        let mutable read_n: integer = 0
-        (read_n, err) = tmpfile.read_at(buf, off + at)
+        let (read_n, _re_2_1) = tmpfile.read_at(buf, off + at)
+        err = _re_2_1
         if err != eof {
             t.fatalf("ReadAt failed: %v", err)
         }
@@ -1025,15 +1026,15 @@ export function test_offset_writer_write(mutable t: &testing::T) {
     })
 }
 
-struct Anon_io_test_0 {
+struct Anon_io_test_1 {
     export reader: Reader,
     export writer_to: WriterTo,
 }
 
-export function (self_recv: Anon_io_test_0).read(p: [byte]) -> (integer, Error) {
+export function (self_recv: Anon_io_test_1).read(p: [byte]) -> (integer, Error) {
     return self_recv.reader.read(p)
 }
 
-export function (self_recv: Anon_io_test_0).write_to(w: io::Writer) -> (int64, Error) {
+export function (self_recv: Anon_io_test_1).write_to(w: io_pkg::Writer) -> (int64, Error) {
     return self_recv.writer_to.write_to(w)
 }

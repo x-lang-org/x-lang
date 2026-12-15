@@ -9,11 +9,9 @@ import reflect
 import testing
 import time
 import time.tzdata as _
-import unsafe as _
 
 let zones = ["Asia/Jerusalem", "America/Los_Angeles"]
 
-//x:linkname test_embedded_tz_data time.TestEmbeddedTZData
 export function test_embedded_tz_data(mutable t: &testing::T) {
     let undo = time::disable_platform_sources()
     defer undo()
@@ -23,14 +21,14 @@ export function test_embedded_tz_data(mutable t: &testing::T) {
             t.errorf("LoadLocation(%q): %v", zone, err)
             continue
         }
-        let mutable embedded: any = any::zero()
-        (embedded, err) = time::load_from_embedded_tz_data(zone)
+        let (embedded, _re_0_1) = time::load_from_embedded_tz_data(zone)
+        err = _re_0_1
         if err != nil {
             t.errorf("LoadFromEmbeddedTZData(%q): %v", zone, err)
             continue
         }
-        let mutable sample: &time::Location = nil
-        (sample, err) = time::load_location_from_tz_data(zone, embedded as [byte])
+        let (sample, _re_1_1) = time::load_location_from_tz_data(zone, embedded as [byte])
+        err = _re_1_1
         if err != nil {
             t.errorf("LoadLocationFromTZData failed for %q: %v", zone, err)
             continue

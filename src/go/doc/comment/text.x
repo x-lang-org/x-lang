@@ -32,6 +32,10 @@ export function (self_recv: TextPrinter).markdown(d: &Doc) -> [byte] {
     return self_recv.printer.markdown(d)
 }
 
+export function (self_recv: TextPrinter).text(d: &Doc) -> [byte] {
+    return self_recv.printer.text(d)
+}
+
 function (self_recv: TextPrinter).doc_link_url_inner(link: &DocLink) -> string {
     return self_recv.printer.doc_link_url_inner(link)
 }
@@ -104,12 +108,12 @@ function (mutable p: &TextPrinter).block(mutable out: &bytes::Buffer, x: Block) 
             }
             &Paragraph as x => {
                 out.write_string(p.prefix)
-                p.text(out, "", x.text)
+                p.text_inner(out, "", x.text)
             }
             &Heading as x => {
                 out.write_string(p.prefix)
                 out.write_string("# ")
-                p.text(out, "", x.text)
+                p.text_inner(out, "", x.text)
             }
             &Code as x => {
                 let mutable text = x.text
@@ -145,7 +149,7 @@ function (mutable p: &TextPrinter).block(mutable out: &bytes::Buffer, x: Block) 
                             out.write_string(p.prefix)
                             out.write_string(FOUR_SPACE)
                         }
-                        p.text(out, FOUR_SPACE, (assert_as<&Paragraph>(blk)).text)
+                        p.text_inner(out, FOUR_SPACE, (assert_as<&Paragraph>(blk)).text)
                     }
                 }
             }
@@ -153,8 +157,8 @@ function (mutable p: &TextPrinter).block(mutable out: &bytes::Buffer, x: Block) 
     }
 }
 
-// TextPrinter.text prints the text sequence x to out.
-function (mutable p: &TextPrinter).text(mutable out: &bytes::Buffer, indent: string, x: [Text]) {
+// TextPrinter.text_inner prints the text sequence x to out.
+function (mutable p: &TextPrinter).text_inner(mutable out: &bytes::Buffer, indent: string, x: [Text]) {
     p.one_long_line(&p.long, x)
     let words = strings::fields(p.long.string())
     p.long.reset()

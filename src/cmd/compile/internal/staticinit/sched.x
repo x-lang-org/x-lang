@@ -977,7 +977,7 @@ function try_wrap_global_init(n: ir::Node) -> &ir::Func {
     if base::debug.wrap_global_map_dbg > 0 {
         fmt::fprintf(os::stderr, "=-= generated func is %v\n", fn)
     }
-    fn.body = [as]
+    fn.body = ([ir::Node]) { as }
     typecheck::finish_func_body()
     if base::debug.wrap_global_map_dbg > 1 {
         fmt::fprintf(os::stderr, "=-= mapvar is %v\n", nm)

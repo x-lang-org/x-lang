@@ -9,9 +9,9 @@ import math
 import strconv
 import testing
 
-let m1 = { 1: 2, 2: 4, 4: 8, 8: 16 }
+let m1: {integer: integer} = { 1: 2, 2: 4, 4: 8, 8: 16 }
 
-let m2 = { 1: "2", 2: "4", 4: "8", 8: "16" }
+let m2: {integer: string} = { 1: "2", 2: "4", 4: "8", 8: "16" }
 
 export function test_equal(mutable t: &testing::T) {
     if not equal(m1, m1) {
@@ -27,12 +27,12 @@ export function test_equal(mutable t: &testing::T) {
         t.error("Equal(nil, nil) = false, want true")
     }
     {
-        let ms = { 1: 2 }
+        let ms: {integer: integer} = { 1: 2 }
         if equal(m1, ms) {
             t.errorf("Equal(%v, %v) = true, want false", m1, ms)
         }
     }
-    let mf = { 1: 0, 2: math::nan() }
+    let mf: {integer: float} = { 1: 0, 2: math::nan() }
     if equal(mf, mf) {
         t.errorf("Equal(%v, %v) = true, want false", mf, mf)
     }
@@ -70,12 +70,12 @@ export function test_equal_func(mutable t: &testing::T) {
         t.error("EqualFunc(nil, nil, equal) = false, want true")
     }
     {
-        let ms = { 1: 2 }
+        let ms: {integer: integer} = { 1: 2 }
         if equal_func(m1, ms, equal_inner<integer>) {
             t.errorf("EqualFunc(%v, %v, equal) = true, want false", m1, ms)
         }
     }
-    let mf = { 1: 0, 2: math::nan() }
+    let mf: {integer: float} = { 1: 0, 2: math::nan() }
     if equal_func(mf, mf, equal_inner<float>) {
         t.errorf("EqualFunc(%v, %v, equal) = true, want false", mf, mf)
     }
@@ -112,8 +112,8 @@ export function test_copy(mutable t: &testing::T) {
     if not equal(mc, m1) {
         t.errorf("Copy(%v, %v) = %v, want %v", m1, m1, mc, m1)
     }
-    copy(mc, { 16: 32 })
-    let want = { 1: 2, 2: 4, 4: 8, 8: 16, 16: 32 }
+    copy(mc, ({integer: integer}) { 16: 32 })
+    let want: {integer: integer} = { 1: 2, 2: 4, 4: 8, 8: 16, 16: 32 }
     if not equal(mc, want) {
         t.errorf("Copy result = %v, want %v", mc, want)
     }
@@ -133,7 +133,7 @@ export function test_delete_func(mutable t: &testing::T) {
     delete_func(mc, function(k: integer, v: integer) -> boolean {
         return k > 3
     })
-    let want = { 1: 2, 2: 4 }
+    let want: {integer: integer} = { 1: 2, 2: 4 }
     if not equal(mc, want) {
         t.errorf("DeleteFunc result = %v, want %v", mc, want)
     }

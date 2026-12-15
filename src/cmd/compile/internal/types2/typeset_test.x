@@ -16,7 +16,7 @@ export function test_invalid_type_set(mutable t: &testing::T) {
 }
 
 export function test_type_set_string(mutable t: &testing::T) {
-    for (body, want) in {
+    for (body, want) in (({string: string}) {
         "{}": "𝓤",
         "{int}": "{int}",
         "{~int}": "{~int}",
@@ -38,7 +38,7 @@ export function test_type_set_string(mutable t: &testing::T) {
         "{E}; type E interface{}": "𝓤",
         "{E}; type E interface{int;string}": "∅",
         "{E}; type E interface{comparable}": "{comparable}",
-    } {
+    }) {
         let errh = function(_: Error) {
         }
         let src = "package p; type T interface" + body
@@ -47,8 +47,8 @@ export function test_type_set_string(mutable t: &testing::T) {
             t.fatalf("%s: %v (invalid test case)", body, err)
         }
         let mutable conf = Config {}
-        let mutable pkg: &Package = nil
-        (pkg, err) = conf.check(file.pkg_name.value, [file], nil)
+        let (mutable pkg, _re_0_1) = conf.check(file.pkg_name.value, [file], nil)
+        err = _re_0_1
         if err != nil {
             t.fatalf("%s: %v (invalid test case)", body, err)
         }

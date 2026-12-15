@@ -8,7 +8,7 @@ module lif
 
 import unsafe
 
-//x:linkname native_endian golang.org/x/net/lif.nativeEndian
+//x:linkname native_endian vendor/golang.org/x/net/lif.nativeEndian
 let mutable native_endian: BinaryByteOrder
 
 function init() {

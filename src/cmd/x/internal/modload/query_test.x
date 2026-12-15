@@ -28,8 +28,7 @@ export function test_main(m: &testing::M) {
     }
 }
 
-function test_main_inner(mutable m: &testing::M) -> Error {
-    let mutable err: Error = nil
+function test_main_inner(mutable m: &testing::M) -> (mutable err: Error) {
     cfg::goproxy = "direct"
     cfg::mod_cache_rw = true
     let mutable srv: &vcstest::Server = nil

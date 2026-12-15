@@ -8,7 +8,7 @@ module test
 
 // pass_flag_to_test contains the flags that should be forwarded to
 // the test binary with the prefix "test.".
-let pass_flag_to_test = {
+let pass_flag_to_test: {string: boolean} = {
     "artifacts": true,
     "bench": true,
     "benchmem": true,
@@ -40,7 +40,7 @@ let pass_flag_to_test = {
     "v": true,
 }
 
-let pass_analyzers_to_vet = {
+let pass_analyzers_to_vet: {string: boolean} = {
     "appends": true,
     "asmdecl": true,
     "assign": true,

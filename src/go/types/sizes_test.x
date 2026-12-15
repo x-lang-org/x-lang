@@ -87,7 +87,7 @@ export function test_atomic_align(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     const SRC = "\npackage main\n\nimport \"sync/atomic\"\n\nvar s struct {\n\tx int32\n\ty atomic.Int64\n\tz int64\n}\n"
     let want: [int64] = [0, 8, 16]
-    for arch in ["386", "amd64"] {
+    for arch in (([string]) { "386", "amd64" }) {
         t.run(arch, function(mutable t: &testing::T) {
             let mutable conf = types::Config { importer: default_importer(token::new_file_set()), sizes: types::sizes_for("gc", arch) }
             let mutable ts = find_struct_type_config(t, SRC, &conf)

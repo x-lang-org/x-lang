@@ -200,15 +200,15 @@ export function comparable_val(t: Type) -> boolean {
 // If T is comparable, comparableType returns nil.
 // Otherwise it returns a type error explaining why T is not comparable.
 // If dynamic is set, non-type parameter interfaces are always comparable.
-function comparable_type(t: Type, dynamic: boolean, mutable seen: {Type: boolean}) -> &TypeError {
-    if seen[t] {
+function comparable_type(t_1: Type, dynamic: boolean, mutable seen: {Type: boolean}) -> &TypeError {
+    if seen[t_1] {
         return nil
     }
     if seen == nil {
         seen = ({Type: boolean})::new()
     }
-    seen[t] = true
-    when t.underlying() is {
+    seen[t_1] = true
+    when t_1.underlying() is {
         &Basic as t => {
             if t.kind_field == UNTYPED_NIL {
                 return type_errorf("")
@@ -225,11 +225,11 @@ function comparable_type(t: Type, dynamic: boolean, mutable seen: {Type: boolean
         }
         &Array as t => {
             if comparable_type(t.elem_field, dynamic, seen) != nil {
-                return type_errorf("%s cannot be compared", t)
+                return type_errorf("%s cannot be compared", t_1)
             }
         }
         &Interface as t => {
-            if (dynamic and not is_type_param(t)) or t.type_set().is_comparable(seen) {
+            if (dynamic and not is_type_param(t_1)) or t.type_set().is_comparable(seen) {
                 return nil
             }
             let mutable cause: string = ""

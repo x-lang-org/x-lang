@@ -28,16 +28,13 @@ import runtime
 import strings
 import sync
 import testing
-import unsafe as _
 
-//x:linkname skip_debug_log runtime.skipDebugLog
 function skip_debug_log(mutable t: &testing::T) {
-    if runtime::dlog_enabled {
+    if runtime::DLOG_ENABLED {
         t.skip("debug log tests disabled to avoid collisions with real debug logs")
     }
 }
 
-//x:linkname dlog_canonicalize runtime.dlogCanonicalize
 function dlog_canonicalize(mutable x: string) -> string {
     let mutable begin = regexp::must_compile("(?m)^>> begin log \\d+ <<\\n")
     x = begin.replace_all_string(x, "")
@@ -46,7 +43,6 @@ function dlog_canonicalize(mutable x: string) -> string {
     return x
 }
 
-//x:linkname test_debug_log runtime.TestDebugLog
 export function test_debug_log(mutable t: &testing::T) {
     skip_debug_log(t)
     runtime::reset_debug_log()
@@ -60,7 +56,6 @@ export function test_debug_log(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_debug_log_types runtime.TestDebugLogTypes
 export function test_debug_log_types(mutable t: &testing::T) {
     skip_debug_log(t)
     runtime::reset_debug_log()
@@ -75,7 +70,6 @@ export function test_debug_log_types(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_debug_log_sym runtime.TestDebugLogSym
 export function test_debug_log_sym(mutable t: &testing::T) {
     skip_debug_log(t)
     runtime::reset_debug_log()
@@ -88,7 +82,6 @@ export function test_debug_log_sym(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_debug_log_interleaving runtime.TestDebugLogInterleaving
 export function test_debug_log_interleaving(mutable t: &testing::T) {
     skip_debug_log(t)
     runtime::reset_debug_log()
@@ -104,7 +97,7 @@ export function test_debug_log_interleaving(mutable t: &testing::T) {
         wg.add(1)
         concurrently { function() {
             defer wg.done()
-            let mutable log: &runtime::Dlogger = any::zero()
+            let mutable log: &runtime::Dlogger = nil
             loop {
                 chans[gid].receive()
                 if log != nil {
@@ -143,7 +136,6 @@ export function test_debug_log_interleaving(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_debug_log_wraparound runtime.TestDebugLogWraparound
 export function test_debug_log_wraparound(mutable t: &testing::T) {
     skip_debug_log(t)
     runtime::lock_os_thread()
@@ -154,7 +146,7 @@ export function test_debug_log_wraparound(mutable t: &testing::T) {
     {
         let mutable i = 0
         let mutable j = 0
-        while j < 2 * runtime::debug_log_bytes {
+        while j < 2 * runtime::DEBUG_LOG_BYTES {
             runtime::dlog().i(i).s(long_string).end()
             fmt::fprintf(&want, "[] %d %s\n", i, long_string)
             (i, j) = (i + 1, j + long_string.length())
@@ -172,14 +164,13 @@ export function test_debug_log_wraparound(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_debug_log_long_string runtime.TestDebugLogLongString
 export function test_debug_log_long_string(mutable t: &testing::T) {
     skip_debug_log(t)
     runtime::reset_debug_log()
-    let long_string = strings::repeat("a", runtime::debug_log_string_limit + 1)
+    let long_string = strings::repeat("a", runtime::DEBUG_LOG_STRING_LIMIT + 1)
     runtime::dlog().s(long_string).end()
     let got = dlog_canonicalize(runtime::dump_debug_log())
-    let want = "[] " + strings::repeat("a", runtime::debug_log_string_limit) + " ..(1 more bytes)..\n"
+    let want = "[] " + strings::repeat("a", runtime::DEBUG_LOG_STRING_LIMIT) + " ..(1 more bytes)..\n"
     if got != want {
         t.fatalf("want %q, got %q", want, got)
     }

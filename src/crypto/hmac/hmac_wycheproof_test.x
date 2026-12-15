@@ -16,7 +16,7 @@ import hash
 import testing
 
 export function test_hmac_wycheproof(mutable t: &testing::T) {
-    let files_to_hash = {
+    let files_to_hash: {string: () -> hash::Hash} = {
         "hmac_sha1_test.json": sha1::new,
         "hmac_sha224_test.json": sha256::new224,
         "hmac_sha256_test.json": sha256::new,

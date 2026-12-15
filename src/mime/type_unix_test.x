@@ -19,7 +19,7 @@ function init_mime_unix_test(mutable t: &testing::T) {
 
 export function test_type_by_extension_unix(mutable t: &testing::T) {
     init_mime_unix_test(t)
-    let type_tests = {
+    let type_tests: {string: string} = {
         ".T1": "application/test",
         ".t2": "text/test; charset=utf-8",
         ".t3": "document/test",

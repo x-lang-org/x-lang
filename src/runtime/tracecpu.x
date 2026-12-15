@@ -16,8 +16,8 @@ function trace_init_read_cpu() {
     if trace_enabled() {
         throw("traceInitReadCPU called with trace enabled")
     }
-    trace.cpu_log_read[0] = new_prof_buf(3, PROF_BUF_WORD_COUNT, PROF_BUF_TAG_COUNT)
-    trace.cpu_log_read[1] = new_prof_buf(3, PROF_BUF_WORD_COUNT, PROF_BUF_TAG_COUNT)
+    trace.cpu_log_read[0] = new_prof_buf_inner(3, PROF_BUF_WORD_COUNT, PROF_BUF_TAG_COUNT)
+    trace.cpu_log_read[1] = new_prof_buf_inner(3, PROF_BUF_WORD_COUNT, PROF_BUF_TAG_COUNT)
     trace.cpu_log_write[0].store(trace.cpu_log_read[0])
     trace.cpu_log_write[1].store(trace.cpu_log_read[1])
 }
@@ -59,8 +59,8 @@ function trace_stop_read_cpu() {
     }
     trace.cpu_log_write[0].store(nil)
     trace.cpu_log_write[1].store(nil)
-    trace.cpu_log_read[0].close()
-    trace.cpu_log_read[1].close()
+    trace.cpu_log_read[0].close_inner()
+    trace.cpu_log_read[1].close_inner()
     trace.cpu_sleep.wake()
     trace.cpu_log_done.receive()
     trace.cpu_log_done = nil
@@ -82,7 +82,7 @@ function trace_stop_read_cpu() {
 // operations.
 function trace_read_cpu(gen: uintptr) -> boolean {
     let mutable pc_buf: [uintptr; tracev2::MAX_FRAMES_PER_STACK] = ([uintptr; 128])::zero()
-    let (mutable data, mutable tags, eof) = trace.cpu_log_read[gen % 2].read(PROF_BUF_NON_BLOCKING)
+    let (mutable data, mutable tags, eof) = trace.cpu_log_read[gen % 2].read_inner(PROF_BUF_NON_BLOCKING_inner)
     while data.length() > 0 {
         if data.length() < 4 or data[0] > data.length() as uint64 {
             break
@@ -143,9 +143,9 @@ function trace_cpu_flush(gen: uintptr) {
         let buf = trace.cpu_buf[gen % 2]
         if buf != nil {
             systemstack(function() {
-                lock(&trace.lock)
+                lock_inner(&trace.lock)
                 trace_buf_flush(buf, gen)
-                unlock(&trace.lock)
+                unlock_inner(&trace.lock)
                 trace.cpu_buf[gen % 2] = nil
             })
         }
@@ -156,7 +156,7 @@ function trace_cpu_flush(gen: uintptr) {
 // trace_cpu_sample writes a CPU profile sample stack to the execution tracer's
 // profiling buffer. It is called from a signal handler, so is limited in what
 // it can do. mp must be the thread that is currently stopped in a signal.
-function trace_cpu_sample(gp: &G, mutable mp: &M, pp: &P, stk: [uintptr]) {
+function trace_cpu_sample(gp: &G_inner, mutable mp: &M_inner, pp: &P, stk: [uintptr]) {
     if not trace_enabled() {
         return
     }
@@ -192,7 +192,7 @@ function trace_cpu_sample(gp: &G, mutable mp: &M, pp: &P, stk: [uintptr]) {
     {
         let mutable log = trace.cpu_log_write[gen % 2].load()
         if log != nil {
-            log.write(nil, now as int64, hdr[..], stk)
+            log.write_inner(nil, now as int64, hdr[..], stk)
         }
     }
     trace.signal_lock.store(0)

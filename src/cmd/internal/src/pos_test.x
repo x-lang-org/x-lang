@@ -20,7 +20,7 @@ export function test_pos(mutable t: &testing::T) {
     let ft = new_line_pragma_base(make_pos(fp, 7, 1), "t.go", "t.go", 20, 1)
     let fv = new_line_pragma_base(make_pos(fp, 10, 1), "v.go", "v.go", 30, 1)
     let ff = new_line_pragma_base(make_pos(fp, 13, 1), "f.go", "f.go", 40, 1)
-    for test in [struct { pos: Pos, string: string, filename: string, line: uint, col: uint, rel_filename: string, rel_line: uint, rel_col: uint } {
+    for test in (([struct { pos: Pos, string: string, filename: string, line: uint, col: uint, rel_filename: string, rel_line: uint, rel_col: uint }]) { struct { pos: Pos, string: string, filename: string, line: uint, col: uint, rel_filename: string, rel_line: uint, rel_col: uint } {
         pos: Pos {},
         string: "<unknown line number>",
         filename: "",
@@ -146,7 +146,7 @@ export function test_pos(mutable t: &testing::T) {
         rel_filename: "f.go",
         rel_line: 40,
         rel_col: 1,
-    }] {
+    } }) {
         let pos = test.pos
         {
             let got = pos.string()
@@ -196,7 +196,7 @@ export function test_pos(mutable t: &testing::T) {
 export function test_predicates(mutable t: &testing::T) {
     let b1 = new_file_base("b1", "b1")
     let b2 = new_file_base("b2", "b2")
-    for test in [struct { p: Pos, q: Pos, known: boolean, before: boolean, after: boolean } {
+    for test in (([struct { p: Pos, q: Pos, known: boolean, before: boolean, after: boolean }]) { struct { p: Pos, q: Pos, known: boolean, before: boolean, after: boolean } {
         p: no_pos,
         q: no_pos,
         known: false,
@@ -298,7 +298,7 @@ export function test_predicates(mutable t: &testing::T) {
         known: true,
         before: false,
         after: false,
-    }] {
+    } }) {
         {
             let got = test.p.is_known()
             if got != test.known {
@@ -321,7 +321,7 @@ export function test_predicates(mutable t: &testing::T) {
 }
 
 export function test_lico(mutable t: &testing::T) {
-    for test in [struct { x: Lico, string: string, line: uint, col: uint } { x: 0, string: ":0", line: 0, col: 0 }, struct { x: Lico, string: string, line: uint, col: uint } { x: make_lico(0, 0), string: ":0", line: 0, col: 0 }, struct { x: Lico, string: string, line: uint, col: uint } { x: make_lico(0, 1), string: ":0:1", line: 0, col: 1 }, struct { x: Lico, string: string, line: uint, col: uint } { x: make_lico(1, 0), string: ":1", line: 1, col: 0 }, struct { x: Lico, string: string, line: uint, col: uint } { x: make_lico(1, 1), string: ":1:1", line: 1, col: 1 }, struct { x: Lico, string: string, line: uint, col: uint } { x: make_lico(2, 3), string: ":2:3", line: 2, col: 3 }, struct { x: Lico, string: string, line: uint, col: uint } {
+    for test in (([struct { x: Lico, string: string, line: uint, col: uint }]) { struct { x: Lico, string: string, line: uint, col: uint } { x: 0, string: ":0", line: 0, col: 0 }, struct { x: Lico, string: string, line: uint, col: uint } { x: make_lico(0, 0), string: ":0", line: 0, col: 0 }, struct { x: Lico, string: string, line: uint, col: uint } { x: make_lico(0, 1), string: ":0:1", line: 0, col: 1 }, struct { x: Lico, string: string, line: uint, col: uint } { x: make_lico(1, 0), string: ":1", line: 1, col: 0 }, struct { x: Lico, string: string, line: uint, col: uint } { x: make_lico(1, 1), string: ":1:1", line: 1, col: 1 }, struct { x: Lico, string: string, line: uint, col: uint } { x: make_lico(2, 3), string: ":2:3", line: 2, col: 3 }, struct { x: Lico, string: string, line: uint, col: uint } {
         x: make_lico(LINE_MAX, 1),
         string: fmt::sprintf(":%d", LINE_MAX),
         line: LINE_MAX,
@@ -346,7 +346,7 @@ export function test_lico(mutable t: &testing::T) {
         string: fmt::sprintf(":%d", LINE_MAX),
         line: LINE_MAX,
         col: 0,
-    }] {
+    } }) {
         let x = test.x
         {
             let got = formatstr("", x.line(), x.col(), true)
@@ -361,7 +361,7 @@ export function test_is_stmt(mutable t: &testing::T) {
     let def = fmt::sprintf(":%d", POS_DEFAULT_STMT)
     let is = fmt::sprintf(":%d", POS_IS_STMT)
     let negate = fmt::sprintf(":%d", POS_NOT_STMT)
-    for test in [struct { x: Lico, string: string, line: uint, col: uint } { x: 0, string: ":0" + negate, line: 0, col: 0 }, struct { x: Lico, string: string, line: uint, col: uint } { x: make_lico(0, 0), string: ":0" + negate, line: 0, col: 0 }, struct { x: Lico, string: string, line: uint, col: uint } { x: make_lico(0, 1), string: ":0:1" + def, line: 0, col: 1 }, struct { x: Lico, string: string, line: uint, col: uint } { x: make_lico(1, 0), string: ":1" + def, line: 1, col: 0 }, struct { x: Lico, string: string, line: uint, col: uint } { x: make_lico(1, 1), string: ":1:1" + def, line: 1, col: 1 }, struct { x: Lico, string: string, line: uint, col: uint } {
+    for test in (([struct { x: Lico, string: string, line: uint, col: uint }]) { struct { x: Lico, string: string, line: uint, col: uint } { x: 0, string: ":0" + negate, line: 0, col: 0 }, struct { x: Lico, string: string, line: uint, col: uint } { x: make_lico(0, 0), string: ":0" + negate, line: 0, col: 0 }, struct { x: Lico, string: string, line: uint, col: uint } { x: make_lico(0, 1), string: ":0:1" + def, line: 0, col: 1 }, struct { x: Lico, string: string, line: uint, col: uint } { x: make_lico(1, 0), string: ":1" + def, line: 1, col: 0 }, struct { x: Lico, string: string, line: uint, col: uint } { x: make_lico(1, 1), string: ":1:1" + def, line: 1, col: 1 }, struct { x: Lico, string: string, line: uint, col: uint } {
         x: make_lico(1, 1).with_is_stmt(),
         string: ":1:1" + is,
         line: 1,
@@ -406,7 +406,7 @@ export function test_is_stmt(mutable t: &testing::T) {
         string: fmt::sprintf(":%d", LINE_MAX) + negate,
         line: LINE_MAX,
         col: 0,
-    }] {
+    } }) {
         let x = test.x
         {
             let got = formatstr("", x.line(), x.col(), true) + fmt::sprintf(":%d", x.is_stmt())
@@ -423,7 +423,7 @@ export function test_logue(mutable t: &testing::T) {
     let epi = fmt::sprintf(":%d", POS_EPILOGUE_BEGIN)
     let defs = fmt::sprintf(":%d", POS_DEFAULT_STMT)
     let negate = fmt::sprintf(":%d", POS_NOT_STMT)
-    for (i, test) in [struct { x: Lico, string: string, line: uint, col: uint } {
+    for (i, test) in (([struct { x: Lico, string: string, line: uint, col: uint }]) { struct { x: Lico, string: string, line: uint, col: uint } {
         x: make_lico(0, 0).with_xlogue(POS_DEFAULT_LOGUE),
         string: ":0" + negate + defp,
         line: 0,
@@ -498,7 +498,7 @@ export function test_logue(mutable t: &testing::T) {
         string: fmt::sprintf(":%d", LINE_MAX) + defs + epi,
         line: LINE_MAX,
         col: 1,
-    }] {
+    } }) {
         let x = test.x
         {
             let got = formatstr("", x.line(), x.col(), true) + fmt::sprintf(":%d:%d", x.is_stmt(), x.xlogue())

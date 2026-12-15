@@ -18,7 +18,7 @@ struct File {
     at_eof: boolean,
 }
 
-function (mutable f: &File).close() {
+function (mutable f: &File).close_inner() {
     f.file.close()
 }
 
@@ -75,8 +75,8 @@ function (mutable f: &File).read_line() -> (string, boolean) {
 
 function (mutable f: &File).stat() -> (time::Time, int64, Error) {
     let mutable err: Error = nil
-    let mutable st: os::FileInfo = nil
-    (st, err) = f.file.stat()
+    let (st, _re_0_1) = f.file.stat()
+    err = _re_0_1
     if err != nil {
         return (time::Time {}, 0, err)
     }
@@ -93,8 +93,8 @@ function open(name: string) -> (&File, Error) {
 
 function stat(name: string) -> (time::Time, int64, Error) {
     let mutable err: Error = nil
-    let mutable st: os::FileInfo = nil
-    (st, err) = os::stat(name)
+    let (st, _re_1_1) = os::stat(name)
+    err = _re_1_1
     if err != nil {
         return (time::Time {}, 0, err)
     }
@@ -237,7 +237,7 @@ function lower_ascii_bytes(mutable x: [byte]) {
 // lower_ascii returns the ASCII lowercase version of b.
 function lower_ascii(b: byte) -> byte {
     if 'A' <= b and b <= 'Z' {
-        return b + 'a' - 'A'
+        return b + ('a' - 'A')
     }
     return b
 }

@@ -15,7 +15,7 @@ import strings
 // https://www.w3.org/TR/html5/Overview.html#attributes-1
 // as well as "%URI"-typed attributes from
 // https://www.w3.org/TR/html4/index/attributes.html
-let attr_type_map = {
+let attr_type_map: {string: ContentType} = {
     "accept": CONTENT_TYPE_PLAIN,
     "accept-charset": CONTENT_TYPE_UNSAFE,
     "action": CONTENT_TYPE_URL,

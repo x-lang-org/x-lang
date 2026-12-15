@@ -346,33 +346,33 @@ let mask_for: {&SimdType: &SimdType} = {
 
 export type OpFlags = uint16
 
-export const IS_CONST = 1
+export const IS_CONST: OpFlags = 1
 
-export const IS_LOAD = 2
+export const IS_LOAD: OpFlags = 2
 
-export const IS_STORE = 4
+export const IS_STORE: OpFlags = 4
 
-export const IS_SHIFT = 8
+export const IS_SHIFT: OpFlags = 8
 
-export const IS_SPLAT = 16
+export const IS_SPLAT: OpFlags = 16
 
-export const IS_BITWISE = 32
+export const IS_BITWISE: OpFlags = 32
 
-export const IS_RELATION = 64
+export const IS_RELATION: OpFlags = 64
 
-export const IS_TEST = 128
+export const IS_TEST: OpFlags = 128
 
-export const IS_EXTRACT = 256
+export const IS_EXTRACT: OpFlags = 256
 
-export const IS_COMMUTATIVE = 512
+export const IS_COMMUTATIVE: OpFlags = 512
 
-export const IS_CONVERSION = 1024
+export const IS_CONVERSION: OpFlags = 1024
 
-export const NAME_HAS_FORMAT = 2048
+export const NAME_HAS_FORMAT: OpFlags = 2048
 
-export const NON_SIGNED = 4096
+export const NON_SIGNED: OpFlags = 4096
 
-export const EMULATED_RULE = 8192
+export const EMULATED_RULE: OpFlags = 8192
 
 export function (o: OpFlags).one_string() -> string {
     when o is {
@@ -891,7 +891,7 @@ let rotates = ["RotateAllLeft", "RotateAllRight"]
 // Some operations are renamed, and some are not directly present as an intrinsic
 // or generic SIMD operation.  A name beginning "_" means the intrinsic begins with
 // that underscore and there must be an emulation written in terms of that intrinsic.
-let gonames = {
+let gonames: {string: string} = {
     "any_true": "-",
     "add_sat_s": "AddSaturated",
     "add_sat_u": "AddSaturated",
@@ -1130,7 +1130,7 @@ function init_wasm_ops() {
     }
 }
 
-let mutable wasm_ops: [&WasmOp] = []
+let mutable wasm_ops = ([&WasmOp])::with_length(0)
 
 // Given a slice of simd types and a slice of operations with the specified argCount,
 // add the resulting wasm operations to wasmOps.  after is a function that applies

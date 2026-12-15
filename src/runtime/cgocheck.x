@@ -29,14 +29,14 @@ function cgo_check_ptr_write(dst: &unsafe::Pointer, src: unsafe::Pointer) {
     if cgo_is_go_pointer(dst as unsafe::Pointer) {
         return
     }
-    let gp = getg()
+    let gp = getg_inner()
     if gp == gp.m.g0 or gp == gp.m.gsignal {
         return
     }
     if gp.m.mallocing != 0 {
         return
     }
-    if is_pinned(src) {
+    if is_pinned_inner(src) {
         return
     }
     if in_persistent_alloc(dst as unsafe::Pointer as uintptr) {
@@ -156,7 +156,7 @@ function cgo_check_bits(mutable src: unsafe::Pointer, gcbits: &byte, mutable off
             } else {
                 if bits & 1 != 0 {
                     let v = *(add(src, i) as &unsafe::Pointer)
-                    if cgo_is_go_pointer(v) and not is_pinned(v) {
+                    if cgo_is_go_pointer(v) and not is_pinned_inner(v) {
                         throw(CGO_WRITE_BARRIER_FAIL)
                     }
                 }

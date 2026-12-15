@@ -272,8 +272,8 @@ function (name: Handler).serve_delta_profile(w: http::ResponseWriter, mutable r:
         serve_error(w, http::STATUS_BAD_REQUEST, "seconds and debug params are incompatible")
         return
     }
-    let mutable p0: &profile_pkg::Profile = nil
-    (p0, err) = collect_profile(p)
+    let (mutable p0, _re_0_1) = collect_profile(p)
+    err = _re_0_1
     if err != nil {
         serve_error(w, http::STATUS_INTERNAL_SERVER_ERROR, "failed to collect profile")
         return
@@ -293,8 +293,8 @@ function (name: Handler).serve_delta_profile(w: http::ResponseWriter, mutable r:
         t.c.receive() => {
         }
     }
-    let mutable p1: &profile_pkg::Profile = nil
-    (p1, err) = collect_profile(p)
+    let (mutable p1, _re_1_1) = collect_profile(p)
+    err = _re_1_1
     if err != nil {
         serve_error(w, http::STATUS_INTERNAL_SERVER_ERROR, "failed to collect profile")
         return
@@ -331,7 +331,7 @@ function collect_profile(mutable p: &pprof::Profile) -> (&profile_pkg::Profile, 
     return (p0, nil)
 }
 
-let profile_supports_delta = {
+let profile_supports_delta: {Handler: boolean} = {
     "allocs": true,
     "block": true,
     "goroutineleak": true,
@@ -341,7 +341,7 @@ let profile_supports_delta = {
     "threadcreate": true,
 }
 
-let profile_descriptions = {
+let profile_descriptions: {string: string} = {
     "allocs": "A sampling of all past memory allocations",
     "block": "Stack traces that led to blocking on synchronization primitives",
     "cmdline": "The command line invocation of the current program",
@@ -382,7 +382,7 @@ export function index(w: http::ResponseWriter, r: &http::Request) {
     for p in pprof::profiles() {
         profiles = profiles.appending(ProfileEntry { name: p.name(), href: p.name(), desc: profile_descriptions[p.name()], count: p.count() })
     }
-    for p in ["cmdline", "profile", "symbol", "trace"] {
+    for p in (([string]) { "cmdline", "profile", "symbol", "trace" }) {
         profiles = profiles.appending(ProfileEntry { name: p, href: p, desc: profile_descriptions[p] })
     }
     slices::sort_func(profiles, function(a: ProfileEntry, b: ProfileEntry) -> integer {

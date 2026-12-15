@@ -99,8 +99,8 @@ function test_ranges(mutable t: &testing::T, name: string, want: [WantRange]) {
             }
             continue
         }
-        let mutable ranges: [[uint64; 2]] = nil
-        (ranges, err) = d.ranges(entry)
+        let (ranges, _re_0_1) = d.ranges(entry)
+        err = _re_0_1
         if err != nil {
             t.errorf("%s: %v", name, err)
             continue
@@ -113,7 +113,7 @@ function test_ranges(mutable t: &testing::T, name: string, want: [WantRange]) {
 
 export function test_reader_ranges(mutable t: &testing::T) {
     type Subprograms = [struct { name: string, ranges: [[uint64; 2]] }]
-    let tests: [struct { filename: string, subprograms: Subprograms }] = [struct { filename: string, subprograms: Subprograms } { filename: "testdata/line-gcc.elf", subprograms: [struct { name: string, ranges: [[uint64; 2]] } { name: "f1", ranges: [([uint64; 2]) { 0x40059d, 0x4005e7 }] }, struct { name: string, ranges: [[uint64; 2]] } { name: "main", ranges: [([uint64; 2]) { 0x4005e7, 0x400601 }] }, struct { name: string, ranges: [[uint64; 2]] } { name: "f2", ranges: [([uint64; 2]) { 0x400601, 0x400611 }] }] }, struct { filename: string, subprograms: Subprograms } { filename: "testdata/line-gcc-dwarf5.elf", subprograms: [struct { name: string, ranges: [[uint64; 2]] } { name: "main", ranges: [([uint64; 2]) { 0x401147, 0x401166 }] }, struct { name: string, ranges: [[uint64; 2]] } { name: "f1", ranges: [([uint64; 2]) { 0x401122, 0x401147 }] }, struct { name: string, ranges: [[uint64; 2]] } { name: "f2", ranges: [([uint64; 2]) { 0x401166, 0x401179 }] }] }, struct { filename: string, subprograms: Subprograms } { filename: "testdata/line-clang-dwarf5.elf", subprograms: [struct { name: string, ranges: [[uint64; 2]] } { name: "main", ranges: [([uint64; 2]) { 0x401130, 0x401144 }] }, struct { name: string, ranges: [[uint64; 2]] } { name: "f1", ranges: [([uint64; 2]) { 0x401150, 0x40117e }] }, struct { name: string, ranges: [[uint64; 2]] } { name: "f2", ranges: [([uint64; 2]) { 0x401180, 0x401197 }] }] }, struct { filename: string, subprograms: Subprograms } { filename: "testdata/line-gcc-zstd.elf", subprograms: [struct { name: string, ranges: [[uint64; 2]] } { name: "f2", ranges: nil }, struct { name: string, ranges: [[uint64; 2]] } { name: "main", ranges: [([uint64; 2]) { 0x40114b, 0x40116a }] }, struct { name: string, ranges: [[uint64; 2]] } { name: "f1", ranges: [([uint64; 2]) { 0x401126, 0x40114b }] }, struct { name: string, ranges: [[uint64; 2]] } { name: "f2", ranges: [([uint64; 2]) { 0x40116a, 0x401180 }] }] }]
+    let tests: [struct { filename: string, subprograms: Subprograms }] = [struct { filename: string, subprograms: Subprograms } { filename: "testdata/line-gcc.elf", subprograms: Subprograms { struct { name: string, ranges: [[uint64; 2]] } { name: "f1", ranges: [([uint64; 2]) { 0x40059d, 0x4005e7 }] }, struct { name: string, ranges: [[uint64; 2]] } { name: "main", ranges: [([uint64; 2]) { 0x4005e7, 0x400601 }] }, struct { name: string, ranges: [[uint64; 2]] } { name: "f2", ranges: [([uint64; 2]) { 0x400601, 0x400611 }] } } }, struct { filename: string, subprograms: Subprograms } { filename: "testdata/line-gcc-dwarf5.elf", subprograms: Subprograms { struct { name: string, ranges: [[uint64; 2]] } { name: "main", ranges: [([uint64; 2]) { 0x401147, 0x401166 }] }, struct { name: string, ranges: [[uint64; 2]] } { name: "f1", ranges: [([uint64; 2]) { 0x401122, 0x401147 }] }, struct { name: string, ranges: [[uint64; 2]] } { name: "f2", ranges: [([uint64; 2]) { 0x401166, 0x401179 }] } } }, struct { filename: string, subprograms: Subprograms } { filename: "testdata/line-clang-dwarf5.elf", subprograms: Subprograms { struct { name: string, ranges: [[uint64; 2]] } { name: "main", ranges: [([uint64; 2]) { 0x401130, 0x401144 }] }, struct { name: string, ranges: [[uint64; 2]] } { name: "f1", ranges: [([uint64; 2]) { 0x401150, 0x40117e }] }, struct { name: string, ranges: [[uint64; 2]] } { name: "f2", ranges: [([uint64; 2]) { 0x401180, 0x401197 }] } } }, struct { filename: string, subprograms: Subprograms } { filename: "testdata/line-gcc-zstd.elf", subprograms: Subprograms { struct { name: string, ranges: [[uint64; 2]] } { name: "f2", ranges: nil }, struct { name: string, ranges: [[uint64; 2]] } { name: "main", ranges: [([uint64; 2]) { 0x40114b, 0x40116a }] }, struct { name: string, ranges: [[uint64; 2]] } { name: "f1", ranges: [([uint64; 2]) { 0x401126, 0x40114b }] }, struct { name: string, ranges: [[uint64; 2]] } { name: "f2", ranges: [([uint64; 2]) { 0x40116a, 0x401180 }] } } }]
     for test in tests {
         let mutable d = elf_data(t, test.filename)
         let subprograms = test.subprograms
@@ -313,7 +313,7 @@ export function test_issue51758(mutable t: &testing::T) {
         0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff
     ]
     let aranges: [byte] = [0x2c]
-    let frame: [byte] = []
+    let frame = ([byte])::with_length(0)
     let info: [byte] = [0x5, 0x0, 0x0, 0x0, 0x4, 0x0, 0x0, 0x2d, 0x0, 0x5, 0x0, 0x0, 0x0, 0x4, 0x0, 0x0, 0x2d, 0x0]
     {
         let mutable i = 0
@@ -357,13 +357,13 @@ export function test_issue57046(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("elf.Open returns err: %v", err)
     }
-    let mutable d: &dwarf::Data = nil
-    (d, err) = f.dwarf()
+    let (mutable d, _re_1_1) = f.dwarf()
+    err = _re_1_1
     if err != nil {
         t.fatalf("f.DWARF returns err: %v", err)
     }
-    let mutable spdies: [Offset] = []
-    let mutable lopcs: [uint64] = []
+    let mutable spdies = ([Offset])::with_length(0)
+    let mutable lopcs = ([uint64])::with_length(0)
     let mutable r = d.reader()
     loop {
         let (mutable e, err) = r.next()
@@ -398,8 +398,8 @@ export function test_issue57046(mutable t: &testing::T) {
     }
     let mutable r2 = d.reader()
     r2.seek(spdies[1])
-    let mutable e: &dwarf::Entry = nil
-    (e, err) = r2.next()
+    let (mutable e, _re_2_1) = r2.next()
+    err = _re_2_1
     if err != nil {
         t.fatalf("r2.Next() returns err: %v", err)
     }

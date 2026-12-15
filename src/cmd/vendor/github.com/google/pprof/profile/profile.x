@@ -277,7 +277,7 @@ function adjacent(m1: &Mapping, m2: &Mapping) -> boolean {
         return false
     }
     if m1.offset != 0 and m2.offset != 0 {
-        let offset = m1.offset + m1.limit - m1.start
+        let offset = m1.offset + (m1.limit - m1.start)
         if offset != m2.offset {
             return false
         }
@@ -578,7 +578,7 @@ function (m: &Mapping).string() -> string {
 // Location.string dumps a text representation of a location. Intended mainly
 // for debugging purposes.
 function (l: &Location).string() -> string {
-    let mutable ss: [string] = []
+    let mutable ss = ([string])::with_length(0)
     let mutable loc_str = fmt::sprintf("%6d: %#x ", l.id, l.address)
     {
         let m = l.mapping
@@ -612,7 +612,7 @@ function (l: &Location).string() -> string {
 // Sample.string dumps a text representation of a sample. Intended mainly
 // for debugging purposes.
 function (s: &Sample).string() -> string {
-    let mutable ss: [string] = []
+    let mutable ss = ([string])::with_length(0)
     let mutable sv: string = ""
     for v in s.value {
         sv = fmt::sprintf("%s %10d", sv, v)
@@ -635,7 +635,7 @@ function (s: &Sample).string() -> string {
 // labels_to_string returns a string representation of a
 // map representing labels.
 function labels_to_string(labels: {string: [string]}) -> string {
-    let mutable ls: [string] = []
+    let mutable ls = ([string])::with_length(0)
     for (k, v) in labels {
         ls = ls.appending(fmt::sprintf("%s:%v", k, v))
     }
@@ -646,7 +646,7 @@ function labels_to_string(labels: {string: [string]}) -> string {
 // num_labels_to_string returns a string representation of a map
 // representing numeric labels.
 function num_labels_to_string(num_labels: {string: [int64]}, num_units: {string: [string]}) -> string {
-    let mutable ls: [string] = []
+    let mutable ls = ([string])::with_length(0)
     for (k, v) in num_labels {
         let units = num_units[k]
         let mutable label_string: string = ""

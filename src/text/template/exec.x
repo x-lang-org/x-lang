@@ -208,8 +208,7 @@ export function (mutable t: &Template).execute(wr: io::Writer, data: any) -> Err
     return t.execute_inner(wr, data)
 }
 
-function (mutable t: &Template).execute_inner(wr: io::Writer, data: any) -> Error {
-    let mutable err: Error = nil
+function (mutable t: &Template).execute_inner(wr: io::Writer, data: any) -> (mutable err: Error) {
     defer err_recover(&err)
     let (mutable value, ok) = try_as<reflect::Value>(data)
     if not ok {
@@ -220,7 +219,7 @@ function (mutable t: &Template).execute_inner(wr: io::Writer, data: any) -> Erro
         state.errorf("%q is an incomplete or empty template", t.name())
     }
     state.walk(value, t.tree.root)
-    return err
+    return
 }
 
 // Template.defined_templates returns a string listing the defined templates,
@@ -712,8 +711,8 @@ function (mutable s: &State).eval_field(dot: reflect::Value, field_name: string,
         return zero
     }
     let typ = receiver.type()
-    let mutable is_nil: boolean = false
-    (receiver, is_nil) = indirect(receiver)
+    let (_re_0_0, is_nil) = indirect(receiver)
+    receiver = _re_0_0
     if receiver.kind() == reflect::INTERFACE and is_nil {
         s.errorf("nil pointer evaluating %s.%s", typ, field_name)
         return zero
@@ -871,7 +870,7 @@ function (mutable s: &State).eval_call(dot: reflect::Value, mutable fun: reflect
         } else {
             callee_name = args[0].string()
         }
-        argv = [reflect::value_of(callee_name)].extend(argv)
+        argv = ([reflect::Value]) { reflect::value_of(callee_name) }.extend(argv)
         fun = reflect::value_of(call)
     }
     let (v, err) = safe_call(fun, argv)

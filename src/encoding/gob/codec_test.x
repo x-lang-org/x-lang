@@ -544,7 +544,7 @@ export function test_end_to_end(mutable t: &testing::T) {
         empty_map: ({string: integer})::new(),
         n: &([float; 3]) { 1.5, 2.5, 3.5 },
         strs: &([string; 2]) { s1, s2 },
-        int64s: &[77, 89, 123412342134],
+        int64s: &([int64]) { 77, 89, 123412342134 },
         ri: 17 - 23i,
         s: "Now is the time",
         y: "hello, sailor" as [byte],
@@ -1023,12 +1023,12 @@ export struct NoInterfaceItem {
 export function test_interface(mutable t: &testing::T) {
     let i_val = 3 as Int
     let f_val = 5 as FloatValue
-    let v_val = [1, 2, 3]
+    let v_val = Vector { 1, 2, 3 }
     let b = &bytes::Buffer {}
     let item1 = &InterfaceItem { i: 1, sq1: i_val, sq2: f_val, sq3: v_val, f: 11.5, sq: [i_val, f_val, nil, v_val] }
     register(0 as Int)
     register(0 as FloatValue)
-    register(nil as Vector)
+    register(Vector::with_length(0))
     let mutable err = new_encoder(b).encode(item1)
     if err != nil {
         t.error("expected no encode error; got", err)
@@ -1232,7 +1232,7 @@ export function test_unexported_fields(mutable t: &testing::T) {
 
 let singletons: [any] = [
     true, 7, 10 as uint, 3.2, "hello", ([integer; 3]) { 11, 22, 33 },
-    ([float32]) { 0.5, 0.25, 0.125 }, { "one": 1, "two": 2 }
+    ([float32]) { 0.5, 0.25, 0.125 }, ({string: integer}) { "one": 1, "two": 2 }
 ]
 
 export function test_debug_singleton(mutable t: &testing::T) {
@@ -1400,8 +1400,9 @@ export function test_fuzz_one_byte(mutable t: &testing::T) {
     }
     for i in indices {
         {
-            let mutable j = 0
-            while j < 256 {
+            let mutable j_iter_0 = 0
+            while j_iter_0 < 256 {
+                let mutable j = j_iter_0
                 let mutable b = s as [byte]
                 b[i] ^= j as byte
                 let mutable e = DT {}
@@ -1418,7 +1419,7 @@ export function test_fuzz_one_byte(mutable t: &testing::T) {
                     let err = new_decoder(bytes::new_reader(b)).decode(&e)
                     _ = err
                 }()
-                j += 3
+                j_iter_0 += 3
             }
         }
     }

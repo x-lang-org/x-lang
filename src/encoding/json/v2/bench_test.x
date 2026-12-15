@@ -58,17 +58,17 @@ let json_funcs = function() -> struct { marshal: (any) -> ([byte], Error), unmar
             }
         }
         "v1in2" => {
-            funcs.marshal = jsonv1::marshal
-            funcs.unmarshal = jsonv1::unmarshal
+            funcs.marshal = jsonv1in2::marshal
+            funcs.unmarshal = jsonv1in2::unmarshal
             funcs.encode_value = function(w: io::Writer, b: [byte]) -> Error {
-                return jsonv1::new_encoder(w).encode(b as jsonv1::RawMessage)
+                return jsonv1in2::new_encoder(w).encode(b as jsonv1in2::RawMessage)
             }
             funcs.decode_value = function(r: io::Reader) -> Error {
-                let mutable v: jsonv1::RawMessage = nil
-                return jsonv1::new_decoder(r).decode(&v)
+                let mutable v: jsonv1in2::RawMessage = nil
+                return jsonv1in2::new_decoder(r).decode(&v)
             }
             funcs.decode_tokens = function(r: io::Reader) -> Error {
-                let mutable d = jsonv1::new_decoder(r)
+                let mutable d = jsonv1in2::new_decoder(r)
                 loop {
                     {
                         let (_, err) = d.token()
@@ -285,7 +285,7 @@ let arshal_testdata: [struct { name: string, raw: [byte], val: any, new: () -> a
 }, struct { name: string, raw: [byte], val: any, new: () -> any, skip_v1: boolean } {
     name: "Map/OneLarge",
     raw: "{\"A\":\"A\",\"B\":\"B\",\"C\":\"C\",\"D\":\"D\",\"E\":\"E\",\"F\":\"F\",\"G\":\"G\",\"H\":\"H\",\"I\":\"I\",\"J\":\"J\",\"K\":\"K\",\"L\":\"L\",\"M\":\"M\",\"N\":\"N\",\"O\":\"O\",\"P\":\"P\",\"Q\":\"Q\",\"R\":\"R\",\"S\":\"S\",\"T\":\"T\",\"U\":\"U\",\"V\":\"V\",\"W\":\"W\",\"X\":\"X\",\"Y\":\"Y\",\"Z\":\"Z\"}" as [byte],
-    val: addr({
+    val: addr(({string: string}) {
         "A": "A",
         "B": "B",
         "C": "C",
@@ -319,7 +319,7 @@ let arshal_testdata: [struct { name: string, raw: [byte], val: any, new: () -> a
 }, struct { name: string, raw: [byte], val: any, new: () -> any, skip_v1: boolean } {
     name: "Map/ManySmall",
     raw: "{\"A\":{\"K\":\"V\"},\"B\":{\"K\":\"V\"},\"C\":{\"K\":\"V\"},\"D\":{\"K\":\"V\"},\"E\":{\"K\":\"V\"},\"F\":{\"K\":\"V\"},\"G\":{\"K\":\"V\"},\"H\":{\"K\":\"V\"},\"I\":{\"K\":\"V\"},\"J\":{\"K\":\"V\"},\"K\":{\"K\":\"V\"},\"L\":{\"K\":\"V\"},\"M\":{\"K\":\"V\"},\"N\":{\"K\":\"V\"},\"O\":{\"K\":\"V\"},\"P\":{\"K\":\"V\"},\"Q\":{\"K\":\"V\"},\"R\":{\"K\":\"V\"},\"S\":{\"K\":\"V\"},\"T\":{\"K\":\"V\"},\"U\":{\"K\":\"V\"},\"V\":{\"K\":\"V\"},\"W\":{\"K\":\"V\"},\"X\":{\"K\":\"V\"},\"Y\":{\"K\":\"V\"},\"Z\":{\"K\":\"V\"}}" as [byte],
-    val: addr({
+    val: addr(({string: {string: string}}) {
         "A": { "K": "V" },
         "B": { "K": "V" },
         "C": { "K": "V" },
@@ -434,7 +434,7 @@ let arshal_testdata: [struct { name: string, raw: [byte], val: any, new: () -> a
     val: addr(function() -> [[string]] {
         let mutable out: [[string]] = nil
         for _ in 0..<100 {
-            out = out.appending([])
+            out = out.appending(([string])::with_length(0))
         }
         return out
     }()),
@@ -444,20 +444,14 @@ let arshal_testdata: [struct { name: string, raw: [byte], val: any, new: () -> a
 }, struct { name: string, raw: [byte], val: any, new: () -> any, skip_v1: boolean } {
     name: "Slice/OneLarge",
     raw: "[\"A\",\"B\",\"C\",\"D\",\"E\",\"F\",\"G\",\"H\",\"I\",\"J\",\"K\",\"L\",\"M\",\"N\",\"O\",\"P\",\"Q\",\"R\",\"S\",\"T\",\"U\",\"V\",\"W\",\"X\",\"Y\",\"Z\"]" as [byte],
-    val: addr([
-        "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R",
-        "S", "T", "U", "V", "W", "X", "Y", "Z"
-    ]),
+    val: addr(([string]) { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" }),
     new: function() -> any {
         return &([string])::zero()
     },
 }, struct { name: string, raw: [byte], val: any, new: () -> any, skip_v1: boolean } {
     name: "Slice/ManySmall",
     raw: "[[\"A\"],[\"B\"],[\"C\"],[\"D\"],[\"E\"],[\"F\"],[\"G\"],[\"H\"],[\"I\"],[\"J\"],[\"K\"],[\"L\"],[\"M\"],[\"N\"],[\"O\"],[\"P\"],[\"Q\"],[\"R\"],[\"S\"],[\"T\"],[\"U\"],[\"V\"],[\"W\"],[\"X\"],[\"Y\"],[\"Z\"]]" as [byte],
-    val: addr([
-        ["A"], ["B"], ["C"], ["D"], ["E"], ["F"], ["G"], ["H"], ["I"], ["J"], ["K"], ["L"], ["M"],
-        ["N"], ["O"], ["P"], ["Q"], ["R"], ["S"], ["T"], ["U"], ["V"], ["W"], ["X"], ["Y"], ["Z"]
-    ]),
+    val: addr(([[string]]) { ["A"], ["B"], ["C"], ["D"], ["E"], ["F"], ["G"], ["H"], ["I"], ["J"], ["K"], ["L"], ["M"], ["N"], ["O"], ["P"], ["Q"], ["R"], ["S"], ["T"], ["U"], ["V"], ["W"], ["X"], ["Y"], ["Z"] }),
     new: function() -> any {
         return &([[string]])::zero()
     },
@@ -478,11 +472,7 @@ let arshal_testdata: [struct { name: string, raw: [byte], val: any, new: () -> a
 }, struct { name: string, raw: [byte], val: any, new: () -> any, skip_v1: boolean } {
     name: "Bytes/Slice",
     raw: "\"47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=\"" as [byte],
-    val: addr([
-        0xe3, 0xb0, 0xc4, 0x42, 0x98, 0xfc, 0x1c, 0x14, 0x9a, 0xfb, 0xf4, 0xc8, 0x99, 0x6f, 0xb9,
-        0x24, 0x27, 0xae, 0x41, 0xe4, 0x64, 0x9b, 0x93, 0x4c, 0xa4, 0x95, 0x99, 0x1b, 0x78, 0x52,
-        0xb8, 0x55
-    ]),
+    val: addr(([byte]) { 0xe3, 0xb0, 0xc4, 0x42, 0x98, 0xfc, 0x1c, 0x14, 0x9a, 0xfb, 0xf4, 0xc8, 0x99, 0x6f, 0xb9, 0x24, 0x27, 0xae, 0x41, 0xe4, 0x64, 0x9b, 0x93, 0x4c, 0xa4, 0x95, 0x99, 0x1b, 0x78, 0x52, 0xb8, 0x55 }),
     new: function() -> any {
         return &([byte])::zero()
     },
@@ -533,7 +523,7 @@ let arshal_testdata: [struct { name: string, raw: [byte], val: any, new: () -> a
 }]
 
 struct TextArshaler {
-    _pad0: [integer; 4],
+    _: [integer; 4],
 }
 
 export function (TextArshaler).marshal_text() -> ([byte], Error) {
@@ -548,7 +538,7 @@ export function (&TextArshaler).unmarshal_text(b: [byte]) -> Error {
 }
 
 struct JsonArshalerV1 {
-    _pad0: [integer; 4],
+    _: [integer; 4],
 }
 
 export function (JsonArshalerV1).marshal_json() -> ([byte], Error) {
@@ -563,7 +553,7 @@ export function (&JsonArshalerV1).unmarshal_json(b: [byte]) -> Error {
 }
 
 struct JsonArshalerV2 {
-    _pad0: [integer; 4],
+    _: [integer; 4],
 }
 
 export function (JsonArshalerV2).marshal_json_to(mutable enc: &jsontext::Encoder) -> Error {
@@ -679,8 +669,8 @@ export function benchmark_testdata(b: &testing::B) {
 
 function run_all_testdata(tb: testing::TB) {
     for td in jsontest::data {
-        for arshal_name in ["Marshal", "Unmarshal"] {
-            for type_name in ["Concrete", "Interface"] {
+        for arshal_name in (([string]) { "Marshal", "Unmarshal" }) {
+            for type_name in (([string]) { "Concrete", "Interface" }) {
                 let mutable new_value = function() -> any {
                     return &any::zero()
                 }
@@ -699,9 +689,9 @@ function run_all_testdata(tb: testing::TB) {
         }
         let tokens = must_decode_tokens(tb, td.data())
         let buffer = ([byte])::with_capacity(2 * td.data().length())
-        for code_name in ["Encode", "Decode"] {
-            for type_name in ["Token", "Value"] {
-                for mode_name in ["Streaming", "Buffered"] {
+        for code_name in (([string]) { "Encode", "Decode" }) {
+            for type_name in (([string]) { "Token", "Value" }) {
+                for mode_name in (([string]) { "Streaming", "Buffered" }) {
                     let name = path::join(td.name, code_name, type_name, mode_name)
                     run_test_or_bench(tb, name, td.data().length() as int64, function(tb: testing::TB) {
                         run_code(tb, code_name, type_name, mode_name, buffer, td.data(), tokens)
@@ -876,7 +866,7 @@ export function benchmark_slow_streaming_decode(b: &testing::B) {
 
 function run_all_slow_streaming_decode(tb: testing::TB) {
     for td in slow_streaming_decode_testdata {
-        for type_name in ["Token", "Value"] {
+        for type_name in (([string]) { "Token", "Value" }) {
             let name = path::join(td.name, type_name)
             run_test_or_bench(tb, name, len64(td.data), function(tb: testing::TB) {
                 run_slow_streaming_decode(tb, type_name, td.data)
@@ -931,7 +921,7 @@ function run_value(tb: testing::TB) {
     run_test_or_bench(tb, "IsValid", len64(data), function(tb: testing::TB) {
         (data as jsontext::Value).is_valid()
     })
-    let methods: [struct { name: string, format: (&jsontext::Value, [jsontext::Options]) -> Error }] = [struct { name: string, format: (&jsontext::Value, [jsontext::Options]) -> Error } { name: "Compact", format: (&jsontext::Value)::compact }, struct { name: string, format: (&jsontext::Value, [jsontext::Options]) -> Error } { name: "Indent", format: (&jsontext::Value)::indent }, struct { name: string, format: (&jsontext::Value, [jsontext::Options]) -> Error } { name: "Canonicalize", format: (&jsontext::Value)::canonicalize }]
+    let methods: [struct { name: string, format: (&jsontext::Value, [jsontext::Options]...) -> Error }] = [struct { name: string, format: (&jsontext::Value, [jsontext::Options]...) -> Error } { name: "Compact", format: (&jsontext::Value)::compact }, struct { name: string, format: (&jsontext::Value, [jsontext::Options]...) -> Error } { name: "Indent", format: (&jsontext::Value)::indent }, struct { name: string, format: (&jsontext::Value, [jsontext::Options]...) -> Error } { name: "Canonicalize", format: (&jsontext::Value)::canonicalize }]
     let mutable v: jsontext::Value = nil
     for method in methods {
         run_test_or_bench(tb, method.name, len64(data), function(tb: testing::TB) {

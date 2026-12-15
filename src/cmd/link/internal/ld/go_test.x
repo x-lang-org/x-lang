@@ -123,8 +123,8 @@ export function test_ldobj_rejects_go_object_and_unknown_syso(mutable t: &testin
             t.fatal(err)
         }
     }
-    let mutable f2: &bio::Reader = nil
-    (f2, err) = bio::open(unknown_syso)
+    let (mutable f2, _re_0_1) = bio::open(unknown_syso)
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }

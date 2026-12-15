@@ -41,7 +41,7 @@ export struct Caller {
     enclosing_func: &ast::FuncDecl,
 }
 
-alias Logger = (string, [any]) -> unit
+alias Logger = (string, [any]...) -> unit
 
 // Options specifies parameters affecting the inliner algorithm.
 // All fields are optional.
@@ -246,7 +246,7 @@ struct NewImport {
 
 // ImportState tracks information about imports.
 struct ImportState {
-    logf: (string, [any]) -> unit,
+    logf: (string, [any]...) -> unit,
     caller: &Caller,
     import_map: {string: [string]},
     new_imports: [NewImport],
@@ -254,7 +254,7 @@ struct ImportState {
 }
 
 // new_import_state returns an importState with initial information about the caller's imports.
-function new_import_state(logf: (string, [any]) -> unit, caller: &Caller, callee: &GobCallee) -> &ImportState {
+function new_import_state(logf: (string, [any]...) -> unit, caller: &Caller, callee: &GobCallee) -> &ImportState {
     let mutable ist = &ImportState { logf: logf, caller: caller, import_map: ({string: [string]})::new() }
     let mutable count_uses = caller.count_uses
     if count_uses == nil {
@@ -456,9 +456,8 @@ function (mutable st: &State).inline_call() -> (&InlineCallResult, Error) {
         return (nil, err)
     }
     let mutable res = &InlineCallResult { new_imports: istate.new_imports, old_imports: istate.old_imports }
-    let mutable callee_fset: &token::FileSet = nil
-    let mutable callee_decl: &ast::FuncDecl = nil
-    (callee_fset, callee_decl, err) = parse_compact(callee.content)
+    let (callee_fset, mutable callee_decl, _re_0_2) = parse_compact(callee.content)
+    err = _re_0_2
     if err != nil {
         return (nil, err)
     }
@@ -491,8 +490,8 @@ function (mutable st: &State).inline_call() -> (&InlineCallResult, Error) {
             }
         }
     }
-    let mutable args: [&Argument] = nil
-    (args, err) = st.arguments(caller, callee_decl, assign1)
+    let (mutable args, _re_1_1) = st.arguments(caller, callee_decl, assign1)
+    err = _re_1_1
     if err != nil {
         return (nil, err)
     }
@@ -1404,7 +1403,7 @@ function (g: SubstGraph).prune() {
         }
         return true
     }
-    for arg in g.keys() {
+    for (arg, _) in g {
         visit(arg, ({&Argument: UnitType})::new())
     }
 }
@@ -2161,7 +2160,7 @@ function find_ident(root: ast::Node, pos: token::Pos) -> ([ast::Node], &ast::Ide
 }
 
 function prepend<T>(elem: T, slice: [T]...) -> [T] {
-    return [elem].extend(slice)
+    return ([T]) { elem }.extend(slice)
 }
 
 // debug_format_node formats a node or returns a formatting error.

@@ -485,8 +485,8 @@ export function append(mutable buf: [byte], order: ByteOrder, data: any) -> ([by
     if size < 0 {
         return (nil, errors::new("binary.Append: some values are not fixed-sized in type " + reflect::type_of(data).string()))
     }
-    let mutable pos: [byte] = nil
-    (buf, pos) = ensure(buf, size)
+    let (_re_0_0, pos) = ensure(buf, size)
+    buf = _re_0_0
     let mutable e = &Encoder { order: order, buf: pos }
     e.value(v)
     return (buf, nil)

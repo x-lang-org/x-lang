@@ -38,14 +38,16 @@ export function test_wrap(mutable t: &testing::T) {
         }
     }
     {
-        let mutable n = 1
-        while n <= words.length() and not t.failed() {
+        let mutable n_iter_0 = 1
+        while n_iter_0 <= words.length() and not t.failed() {
+            let mutable n = n_iter_0
             t.run(fmt::sprint("n=", n), function(mutable t: &testing::T) {
                 let words = words[..<n]
                 t.logf("words: %v", words)
                 {
-                    let mutable max = 1
-                    while max < 100 and not t.failed() {
+                    let mutable max_iter_1 = 1
+                    while max_iter_1 < 100 and not t.failed() {
+                        let mutable max = max_iter_1
                         t.run(fmt::sprint("max=", max), function(mutable t: &testing::T) {
                             let seq = wrap(words, max)
                             let mutable start = 0
@@ -83,11 +85,11 @@ export function test_wrap(mutable t: &testing::T) {
                                 t.fatalf("wrap score = %d != wrapSlow score %d\nwrap: %v\nslow: %v", score, slow_score, seq, slow_seq)
                             }
                         })
-                        max += 1
+                        max_iter_1 += 1
                     }
                 }
             })
-            n += 1
+            n_iter_0 += 1
         }
     }
 }

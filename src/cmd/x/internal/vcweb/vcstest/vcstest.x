@@ -37,9 +37,7 @@ export struct Server {
 // new_server returns a new test-local vcweb server that serves VCS requests
 // for modules with paths that begin with "vcs-test.golang.org" using the
 // scripts in cmd/go/testdata/vcstest.
-export function new_server() -> (&Server, Error) {
-    let mutable srv: &Server = nil
-    let mutable err: Error = nil
+export function new_server() -> (mutable srv: &Server, mutable err: Error) {
     if vcs::vcs_test_repo_url != "" {
         panic("vcs URL hooks already set")
     }

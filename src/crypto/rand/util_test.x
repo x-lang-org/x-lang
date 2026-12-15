@@ -100,8 +100,9 @@ export function (mutable r: &CountingReader).read(p: [byte]) -> (integer, Error)
 // max at each bit length
 export function test_int_reads(mutable t: &testing::T) {
     {
-        let mutable i = 0
-        while i < 32 {
+        let mutable i_iter_0 = 0
+        while i_iter_0 < 32 {
+            let mutable i = i_iter_0
             let max = (1 << (i as uint64)) as int64
             t.run(fmt::sprintf("max=%d", max), function(mutable t: &testing::T) {
                 let reader = &CountingReader { r: rand::reader }
@@ -114,7 +115,7 @@ export function test_int_reads(mutable t: &testing::T) {
                     t.errorf("Int(reader, %d) should read %d bytes, but it read: %d", max, expected, reader.n)
                 }
             })
-            i += 1
+            i_iter_0 += 1
         }
     }
 }
@@ -122,8 +123,9 @@ export function test_int_reads(mutable t: &testing::T) {
 // Test that Int does not mask out valid return values
 export function test_int_mask(mutable t: &testing::T) {
     {
-        let mutable max = 1
-        while max <= 256 {
+        let mutable max_iter_1 = 1
+        while max_iter_1 <= 256 {
+            let mutable max = max_iter_1
             t.run(fmt::sprintf("max=%d", max), function(mutable t: &testing::T) {
                 {
                     let mutable i = 0
@@ -144,7 +146,7 @@ export function test_int_mask(mutable t: &testing::T) {
                     }
                 }
             })
-            max += 1
+            max_iter_1 += 1
         }
     }
 }

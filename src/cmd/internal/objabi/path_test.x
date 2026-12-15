@@ -67,8 +67,8 @@ export function test_runtime_package_list(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable pkg_list: [byte] = nil
-    (pkg_list, err) = exec::command(go_cmd, "list", "-deps", "runtime").output()
+    let (pkg_list, _re_0_1) = exec::command(go_cmd, "list", "-deps", "runtime").output()
+    err = _re_0_1
     if err != nil {
         {
             let (err, ok) = try_as<&exec::ExitError>(err)

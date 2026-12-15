@@ -56,15 +56,17 @@ function read_batch(mutable b: [byte]) -> (Batch, uint64, Error) {
     }
     total += n
     b = b[n..]
-    let mutable ts: uint64 = 0
-    (ts, n, err) = read_uvarint(b)
+    let (ts, _re_0_1, _re_1_2) = read_uvarint(b)
+    n = _re_0_1
+    err = _re_1_2
     if err != nil {
         return (Batch {}, (total + n) as uint64, fmt::errorf("error reading batch timestamp: %w", err))
     }
     total += n
     b = b[n..]
-    let mutable size: uint64 = 0
-    (size, n, err) = read_uvarint(b)
+    let (size, _re_2_1, _re_3_2) = read_uvarint(b)
+    n = _re_2_1
+    err = _re_3_2
     if err != nil {
         return (Batch {}, (total + n) as uint64, fmt::errorf("error reading batch size: %w", err))
     }

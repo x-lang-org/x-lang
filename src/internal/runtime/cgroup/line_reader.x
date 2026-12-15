@@ -16,22 +16,22 @@ export function (e: StringError).error() -> string {
     return e as string
 }
 
-//x:linkname err_incomplete_line internal/runtime/cgroup.errIncompleteLine
+//x:linkname err_incomplete_line_inner internal/runtime/cgroup.errIncompleteLine
 // The entire line did not fit into the scratch buffer.
-let err_incomplete_line: Error = "incomplete line" as StringError
+let err_incomplete_line_inner: Error = "incomplete line" as StringError
 
 //x:linkname err_syscall_failed internal/runtime/cgroup.errSyscallFailed
 // A system call failed.
 let err_syscall_failed: Error = "syscall failed" as StringError
 
-//x:linkname err_eof internal/runtime/cgroup.errEOF
+//x:linkname err_eof_inner internal/runtime/cgroup.errEOF
 // Reached EOF.
-let err_eof: Error = "end of file" as StringError
+let err_eof_inner: Error = "end of file" as StringError
 
-// LineReader reads line-by-line using only a single fixed scratch buffer.
+// LineReader_inner reads line-by-line using only a single fixed scratch buffer.
 // When a single line is too long for the scratch buffer, the remainder of the
 //line will be skipped.
-struct LineReader {
+struct LineReader_inner {
     read: (integer, [byte]) -> (integer, uintptr),
     fd: integer,
     scratch: [byte],
@@ -40,8 +40,8 @@ struct LineReader {
     eof: boolean,
 }
 
-//x:linkname new_line_reader internal/runtime/cgroup.newLineReader
-// new_line_reader returns a lineReader which reads lines from fd.
+//x:linkname new_line_reader_inner internal/runtime/cgroup.newLineReader
+// new_line_reader_inner returns a lineReader which reads lines from fd.
 // fd is the file descriptor to read from.
 // scratch is the scratch buffer to read into. Note that scratch.length() is the
 // longest line that can be read. Lines longer than scratch.length() will have the
@@ -49,11 +49,11 @@ struct LineReader {
 // read is the function used to read more bytes from fd. This is usually
 // internal/runtime/syscall/linux.Read. Note that this follows syscall semantics (not
 // io.Reader), so EOF is indicated with n=0, errno=0.
-function new_line_reader(fd: integer, scratch: [byte], read: (integer, [byte]) -> (integer, uintptr)) -> &LineReader {
-    return &LineReader { read: read, fd: fd, scratch: scratch, n: 0, newline: -1 }
+function new_line_reader_inner(fd: integer, scratch: [byte], read: (integer, [byte]) -> (integer, uintptr)) -> &LineReader_inner {
+    return &LineReader_inner { read: read, fd: fd, scratch: scratch, n: 0, newline: -1 }
 }
 
-// LineReader.next advances to the next line.
+// LineReader.next_inner advances to the next line.
 // May return errIncompleteLine if the scratch buffer is too small to hold the
 // entire line, in which case [r.line] will return the beginning of the line. A
 // subsequent call to next will skip the remainder of the incomplete line.
@@ -62,7 +62,7 @@ function new_line_reader(fd: integer, scratch: [byte], read: (integer, [byte]) -
 // options, but we don't care about those. The mount type will appear early in
 // the line.
 // Returns errEOF when there are no more lines.
-function (mutable r: &LineReader).next() -> Error {
+function (mutable r: &LineReader_inner).next_inner() -> Error {
     let mutable prev_complete = r.newline >= 0
     let first_call = r.n == 0
     loop {
@@ -83,18 +83,18 @@ function (mutable r: &LineReader).next() -> Error {
         }
         r.n += n
         if r.n == 0 {
-            return err_eof
+            return err_eof_inner
         }
         r.newline = bytealg::index_byte(r.scratch[..<r.n], '\n')
         if prev_complete or first_call {
             if r.newline < 0 {
-                return err_incomplete_line
+                return err_incomplete_line_inner
             }
             return nil
         } else {
             if r.newline < 0 {
                 if n == 0 {
-                    return err_eof
+                    return err_eof_inner
                 }
                 continue
             }
@@ -103,12 +103,12 @@ function (mutable r: &LineReader).next() -> Error {
     }
 }
 
-// LineReader.line returns a view of the current line, excluding the trailing newline.
+// LineReader.line_inner returns a view of the current line, excluding the trailing newline.
 // If [r.next] returned errIncompleteLine, then this returns only the beginning
 // of the line.
 // Preconditions: [r.next] is called prior to the first call to line.
 // Postconditions: The caller must not keep a reference to the returned slice.
-function (r: &LineReader).line() -> [byte] {
+function (r: &LineReader_inner).line_inner() -> [byte] {
     if r.newline < 0 {
         return r.scratch[..<r.n]
     }

@@ -238,7 +238,7 @@ export function test_acvp_rejection_ka_ts(mutable t: &testing::T) {
                 t.fatalf("NewPrivateKey: %v", err)
             }
             if strings::contains(t.name(), "/Path/") {
-                let mutable reached = { "z": false, "r0": false, "ct0": false, "h": false }
+                let mutable reached: {string: boolean} = { "z": false, "r0": false, "ct0": false, "h": false }
                 if priv.public_key().parameters() != "ML-DSA-44" {
                     reached.remove("ct0")
                 }
@@ -264,8 +264,8 @@ export function test_acvp_rejection_ka_ts(mutable t: &testing::T) {
             if not bytes::equal(key_hash_got[..], key_hash_want) {
                 t.errorf("Key hash mismatch:\n  got:  %X\n  want: %X", key_hash_got, key_hash_want)
             }
-            let mutable pub: &PublicKey = nil
-            (pub, err) = tc.new_public_key(pk)
+            let (mutable pub, _re_0_1) = tc.new_public_key(pk)
+            err = _re_0_1
             if err != nil {
                 t.fatalf("NewPublicKey: %v", err)
             }
@@ -283,8 +283,8 @@ export function test_acvp_rejection_ka_ts(mutable t: &testing::T) {
             let μ = ([byte])::with_length(64)
             h.read(μ)
             t.logf("Computed μ: %x", μ)
-            let mutable sig: [byte] = nil
-            (sig, err) = sign_external_mu_deterministic(priv, μ)
+            let (sig, _re_1_1) = sign_external_mu_deterministic(priv, μ)
+            err = _re_1_1
             if err != nil {
                 t.fatalf("SignExternalMuDeterministic: %v", err)
             }
@@ -311,7 +311,7 @@ export function test_acvp_rejection_ka_ts(mutable t: &testing::T) {
 }
 
 export function test_cast_rejection_paths(mutable t: &testing::T) {
-    let mutable reached = { "z": false, "r0": false, "ct0": false, "h": false }
+    let mutable reached: {string: boolean} = { "z": false, "r0": false, "ct0": false, "h": false }
     testing_only_rejection_reason = function(reason: string) {
         t.log(reason, "rejection")
         reached[reason] = true
@@ -347,8 +347,8 @@ export function benchmark_cast(mutable b: &testing::B) {
             if sha256::sum256(sk) != sk_hash as [byte; 32] {
                 b.fatalf("sk hash mismatch, got %x", sha256::sum256(sk))
             }
-            let mutable sig: [byte] = nil
-            (sig, err) = sign_external_mu_deterministic(priv, μ)
+            let (sig, _re_2_1) = sign_external_mu_deterministic(priv, μ)
+            err = _re_2_1
             if err != nil {
                 b.fatalf("SignExternalMuDeterministic: %v", err)
             }
@@ -377,8 +377,8 @@ export function benchmark_cast(mutable b: &testing::B) {
             if sha256::sum256(sk) != sk_hash as [byte; 32] {
                 b.fatalf("sk hash mismatch, got %x", sha256::sum256(sk))
             }
-            let mutable sig: [byte] = nil
-            (sig, err) = sign_external_mu_deterministic(priv, μ)
+            let (sig, _re_3_1) = sign_external_mu_deterministic(priv, μ)
+            err = _re_3_1
             if err != nil {
                 b.fatalf("SignExternalMuDeterministic: %v", err)
             }

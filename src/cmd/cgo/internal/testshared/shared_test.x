@@ -122,8 +122,8 @@ function test_main_inner(mutable m: &testing::M) -> (integer, Error) {
         log::fatal(err)
     }
     old_goroot = filepath::join(cwd, "../../../../..")
-    let mutable work_dir: string = ""
-    (work_dir, err) = os::mkdir_temp("", "shared_test")
+    let (work_dir, _re_0_1) = os::mkdir_temp("", "shared_test")
+    err = _re_0_1
     if err != nil {
         return (0, err)
     }
@@ -135,8 +135,8 @@ function test_main_inner(mutable m: &testing::M) -> (integer, Error) {
     }
     os::setenv("GO111MODULE", "off")
     let gopath = filepath::join(work_dir, "gopath")
-    let mutable mod_root: string = ""
-    (mod_root, err) = clone_testdata_module(gopath)
+    let (mod_root, _re_1_1) = clone_testdata_module(gopath)
+    err = _re_1_1
     if err != nil {
         return (0, err)
     }
@@ -162,14 +162,14 @@ function test_main_inner(mutable m: &testing::M) -> (integer, Error) {
     let mutable my_context = build::default
     my_context.goroot = goroot
     my_context.gopath = gopath
-    go_cmd(nil, ["install", "-buildmode=shared"].extend(minpkgs)...)
+    go_cmd(nil, ([string]) { "install", "-buildmode=shared" }.extend(minpkgs)...)
     let shlib = go_cmd(nil, "list", "-linkshared", "-f={{.Shlib}}", "runtime")
     if shlib != "" {
         goroot_install_dir = filepath::dir(shlib)
     }
     my_context.install_suffix = "_dynlink"
-    let mutable dep_p: &build::Package = nil
-    (dep_p, err) = my_context.import("./depBase", ".", build::IMPORT_COMMENT)
+    let (dep_p, _re_2_1) = my_context.import("./depBase", ".", build::IMPORT_COMMENT)
+    err = _re_2_1
     if err != nil {
         return (0, fmt::errorf("import failed: %v", err))
     }
@@ -311,8 +311,8 @@ export function test_no_dup_symbols(mutable t: &testing::T) {
         t.fatal("elf.Open failed: ", err)
     }
     defer f.close()
-    let mutable syms: [elf::Symbol] = nil
-    (syms, err) = f.symbols()
+    let (syms, _re_3_1) = f.symbols()
+    err = _re_3_1
     if err != nil {
         t.errorf("error reading symbols %v", err)
         return
@@ -329,7 +329,7 @@ export function test_no_dup_symbols(mutable t: &testing::T) {
 // name of the shared library containing it.
 export function test_shlibname_files(mutable t: &testing::T) {
     global_skip(t)
-    let mutable pkgs = (nil as [string]).extend(minpkgs)
+    let mutable pkgs = ([string])::with_length(0).extend(minpkgs)
     pkgs = pkgs.appending("runtime/cgo")
     if runtime::GOARCH == "arm" {
         pkgs = pkgs.appending("math")
@@ -419,13 +419,13 @@ function read_notes(f: &elf::File) -> ([&Note], Error) {
             if err != nil {
                 return (nil, fmt::errorf("read type failed: %v", err))
             }
-            let mutable name: [byte] = nil
-            (name, err) = readwithpad(r, namesize)
+            let (name, _re_4_1) = readwithpad(r, namesize)
+            err = _re_4_1
             if err != nil {
                 return (nil, fmt::errorf("read name failed: %v", err))
             }
-            let mutable desc: [byte] = nil
-            (desc, err) = readwithpad(r, descsize)
+            let (desc, _re_5_1) = readwithpad(r, descsize)
+            err = _re_5_1
             if err != nil {
                 return (nil, fmt::errorf("read desc failed: %v", err))
             }
@@ -442,8 +442,8 @@ function dyn_strings(mutable t: &testing::T, path: string, flag: elf::DynTag) ->
         t.fatalf("elf.Open(%q) failed: %v", path, err)
     }
     defer f.close()
-    let mutable dynstrings: [string] = nil
-    (dynstrings, err) = f.dyn_string(flag)
+    let (dynstrings, _re_6_1) = f.dyn_string(flag)
+    err = _re_6_1
     if err != nil {
         t.fatalf("DynString(%s) failed on %s: %v", flag, path, err)
     }
@@ -467,7 +467,7 @@ export function assert_is_linked_to(mutable t: &testing::T, path: string, lib: s
 
 export function assert_has_r_path(mutable t: &testing::T, path: string, dir: string) {
     t.helper()
-    for tag in [elf::DT_RPATH, elf::DT_RUNPATH] {
+    for tag in (([elf::DynTag]) { elf::DT_RPATH, elf::DT_RUNPATH }) {
         for dynstring in dyn_strings(t, path, tag) {
             for rpath in strings::split(dynstring, ":") {
                 if filepath::clean(rpath) == filepath::clean(dir) {
@@ -655,8 +655,8 @@ export function test_notes(mutable t: &testing::T) {
         t.fatal(err)
     }
     defer f.close()
-    let mutable notes: [&Note] = nil
-    (notes, err) = read_notes(f)
+    let (notes, _re_7_1) = read_notes(f)
+    err = _re_7_1
     if err != nil {
         t.fatal(err)
     }
@@ -737,8 +737,8 @@ function require_gccgo(mutable t: &testing::T) {
         t.skip("gccgo not found")
     }
     let mutable cmd = exec::command(gccgo_path, "-dumpversion")
-    let mutable output: [byte] = nil
-    (output, err) = cmd.combined_output()
+    let (mutable output, _re_8_1) = cmd.combined_output()
+    err = _re_8_1
     if err != nil {
         t.fatalf("%s -dumpversion failed: %v\n%s", gccgo_path, err, output)
     }
@@ -746,16 +746,16 @@ function require_gccgo(mutable t: &testing::T) {
     if dot > 0 {
         output = output[..<dot]
     }
-    let mutable major: integer = 0
-    (major, err) = strconv::atoi(strings::trim_space(output as string))
+    let (major, _re_9_1) = strconv::atoi(strings::trim_space(output as string))
+    err = _re_9_1
     if err != nil {
         t.skipf("can't parse gccgo version number %s", output)
     }
     if major < 5 {
         t.skipf("gccgo too old (%s)", strings::trim_space(output as string))
     }
-    let mutable gomod: [byte] = nil
-    (gomod, err) = exec::command("go", "env", "GOMOD").output()
+    let (gomod, _re_10_1) = exec::command("go", "env", "GOMOD").output()
+    err = _re_10_1
     if err != nil {
         t.fatalf("go env GOMOD: %v", err)
     }
@@ -865,8 +865,8 @@ function touch(mutable t: &testing::T, path: string) -> () -> unit {
     } else {
         data = data.appending('\n')
     }
-    let mutable fi: os::FileInfo = nil
-    (fi, err) = os::lstat(path)
+    let (mutable fi, _re_11_1) = os::lstat(path)
+    err = _re_11_1
     if err == nil and not fi.mode().is_regular() {
         (fi, err) = os::stat(path)
         {

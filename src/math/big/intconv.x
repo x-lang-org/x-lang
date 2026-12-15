@@ -142,7 +142,7 @@ export function (mutable x: &Int).format(s: fmt::State, ch: character) {
     if ch == 'X' {
         for (i, d) in digits {
             if 'a' <= d and d <= 'z' {
-                digits[i] = 'A' + d - 'a'
+                digits[i] = 'A' + (d - 'a')
             }
         }
     }
@@ -203,7 +203,7 @@ function (mutable z: &Int).scan_inner(r: io::ByteScanner, mutable base: integer)
     if err != nil {
         return (nil, 0, err)
     }
-    (z.abs_field, base, _, err) = z.abs_field.scan(r, base, false)
+    (z.abs_field, base, _, err) = z.abs_field.scan_inner(r, base, false)
     if err != nil {
         return (nil, base, err)
     }

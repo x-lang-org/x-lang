@@ -547,7 +547,7 @@ function fiat_scalar_from_montgomery(mutable out1: &FiatScalarNonMontgomeryDomai
     (_, x29) = bits::add64(x16, x24, 0x0 as uint64)
     let mutable x30: uint64 = 0
     let mutable x31: uint64 = 0
-    (x30, x31) = bits::add64((x17 as FiatScalarUint1 as uint64) + (x15 as FiatScalarUint1 as uint64) + (x11 as FiatScalarUint1 as uint64) + x7, x26, x29 as FiatScalarUint1 as uint64)
+    (x30, x31) = bits::add64((x17 as FiatScalarUint1 as uint64) + ((x15 as FiatScalarUint1 as uint64) + ((x11 as FiatScalarUint1 as uint64) + x7)), x26, x29 as FiatScalarUint1 as uint64)
     let mutable x32: uint64 = 0
     let mutable x33: uint64 = 0
     (x32, x33) = bits::add64(x4, (x27 as FiatScalarUint1 as uint64) + x23, x31 as FiatScalarUint1 as uint64)
@@ -587,7 +587,7 @@ function fiat_scalar_from_montgomery(mutable out1: &FiatScalarNonMontgomeryDomai
     (x56, x57) = bits::add64(x40, (x51 as FiatScalarUint1 as uint64) + x47, x55 as FiatScalarUint1 as uint64)
     let mutable x58: uint64 = 0
     let mutable x59: uint64 = 0
-    (x58, x59) = bits::add64((x41 as FiatScalarUint1 as uint64) + (x35 as FiatScalarUint1 as uint64) + x21, x44, x57 as FiatScalarUint1 as uint64)
+    (x58, x59) = bits::add64((x41 as FiatScalarUint1 as uint64) + ((x35 as FiatScalarUint1 as uint64) + x21), x44, x57 as FiatScalarUint1 as uint64)
     let mutable x60: uint64 = 0
     let mutable x61: uint64 = 0
     (x60, x61) = bits::add64(x54, arg1[3], 0x0 as uint64)
@@ -621,7 +621,7 @@ function fiat_scalar_from_montgomery(mutable out1: &FiatScalarNonMontgomeryDomai
     (x80, x81) = bits::add64(x64, (x75 as FiatScalarUint1 as uint64) + x71, x79 as FiatScalarUint1 as uint64)
     let mutable x82: uint64 = 0
     let mutable x83: uint64 = 0
-    (x82, x83) = bits::add64((x65 as FiatScalarUint1 as uint64) + (x59 as FiatScalarUint1 as uint64) + x45, x68, x81 as FiatScalarUint1 as uint64)
+    (x82, x83) = bits::add64((x65 as FiatScalarUint1 as uint64) + ((x59 as FiatScalarUint1 as uint64) + x45), x68, x81 as FiatScalarUint1 as uint64)
     let x84 = (x83 as FiatScalarUint1 as uint64) + x69
     let mutable x85: uint64 = 0
     let mutable x86: uint64 = 0
@@ -740,7 +740,7 @@ function fiat_scalar_to_montgomery(mutable out1: &FiatScalarMontgomeryDomainFiel
     (x55, x56) = bits::add64(x35, x47, x54 as FiatScalarUint1 as uint64)
     let mutable x57: uint64 = 0
     let mutable x58: uint64 = 0
-    (x57, x58) = bits::add64((x36 as FiatScalarUint1 as uint64) + (x18 as FiatScalarUint1 as uint64) + x6 + x22, x49, x56 as FiatScalarUint1 as uint64)
+    (x57, x58) = bits::add64((x36 as FiatScalarUint1 as uint64) + ((x18 as FiatScalarUint1 as uint64) + x6) + x22, x49, x56 as FiatScalarUint1 as uint64)
     let mutable x59: uint64 = 0
     (_, x59) = bits::mul64(x51, 0xd2b51da312547e1b)
     let mutable x61: uint64 = 0
@@ -798,7 +798,7 @@ function fiat_scalar_to_montgomery(mutable out1: &FiatScalarMontgomeryDomainFiel
     (x95, x96) = bits::add64(x75, x87, x94 as FiatScalarUint1 as uint64)
     let mutable x97: uint64 = 0
     let mutable x98: uint64 = 0
-    (x97, x98) = bits::add64((x76 as FiatScalarUint1 as uint64) + (x58 as FiatScalarUint1 as uint64) + (x50 as FiatScalarUint1 as uint64) + x38 + x62, x89, x96 as FiatScalarUint1 as uint64)
+    (x97, x98) = bits::add64((x76 as FiatScalarUint1 as uint64) + ((x58 as FiatScalarUint1 as uint64) + ((x50 as FiatScalarUint1 as uint64) + x38)) + x62, x89, x96 as FiatScalarUint1 as uint64)
     let mutable x99: uint64 = 0
     (_, x99) = bits::mul64(x91, 0xd2b51da312547e1b)
     let mutable x101: uint64 = 0
@@ -856,7 +856,7 @@ function fiat_scalar_to_montgomery(mutable out1: &FiatScalarMontgomeryDomainFiel
     (x135, x136) = bits::add64(x115, x127, x134 as FiatScalarUint1 as uint64)
     let mutable x137: uint64 = 0
     let mutable x138: uint64 = 0
-    (x137, x138) = bits::add64((x116 as FiatScalarUint1 as uint64) + (x98 as FiatScalarUint1 as uint64) + (x90 as FiatScalarUint1 as uint64) + x78 + x102, x129, x136 as FiatScalarUint1 as uint64)
+    (x137, x138) = bits::add64((x116 as FiatScalarUint1 as uint64) + ((x98 as FiatScalarUint1 as uint64) + ((x90 as FiatScalarUint1 as uint64) + x78)) + x102, x129, x136 as FiatScalarUint1 as uint64)
     let mutable x139: uint64 = 0
     (_, x139) = bits::mul64(x131, 0xd2b51da312547e1b)
     let mutable x141: uint64 = 0
@@ -882,7 +882,7 @@ function fiat_scalar_to_montgomery(mutable out1: &FiatScalarMontgomeryDomainFiel
     let mutable x155: uint64 = 0
     let mutable x156: uint64 = 0
     (x155, x156) = bits::add64(x137, x141, x154 as FiatScalarUint1 as uint64)
-    let x157 = (x156 as FiatScalarUint1 as uint64) + (x138 as FiatScalarUint1 as uint64) + (x130 as FiatScalarUint1 as uint64) + x118 + x142
+    let x157 = (x156 as FiatScalarUint1 as uint64) + ((x138 as FiatScalarUint1 as uint64) + ((x130 as FiatScalarUint1 as uint64) + x118)) + x142
     let mutable x158: uint64 = 0
     let mutable x159: uint64 = 0
     (x158, x159) = bits::sub64(x151, 0x5812631a5cf5d3ed, 0x0 as uint64)

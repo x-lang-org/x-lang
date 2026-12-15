@@ -63,7 +63,7 @@ function new_addr2_liner_nm(mutable cmd: string, file: string, base: uint64) -> 
 }
 
 function parse_addr2_liner_nm(base: uint64, nm: io::Reader) -> (&Addr2LinerNM, Error) {
-    let mutable a = &Addr2LinerNM { m: [] }
+    let mutable a = &Addr2LinerNM { m: ([SymbolInfo])::with_length(0) }
     let mutable buf = bufio::new_reader(nm)
     loop {
         let (mutable line, mutable err) = buf.read_string('\n')
@@ -78,13 +78,13 @@ function parse_addr2_liner_nm(base: uint64, nm: io::Reader) -> (&Addr2LinerNM, E
         if fields.length() != 4 {
             continue
         }
-        let mutable address: uint64 = 0
-        (address, err) = strconv::parse_uint(fields[2], 16, 64)
+        let (address, _re_0_1) = strconv::parse_uint(fields[2], 16, 64)
+        err = _re_0_1
         if err != nil {
             continue
         }
-        let mutable size: uint64 = 0
-        (size, err) = strconv::parse_uint(fields[3], 16, 64)
+        let (size, _re_1_1) = strconv::parse_uint(fields[3], 16, 64)
+        err = _re_1_1
         if err != nil {
             continue
         }

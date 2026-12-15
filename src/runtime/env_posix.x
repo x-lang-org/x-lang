@@ -46,7 +46,7 @@ function env_key_equal(a: string, b: string) -> boolean {
 //x:linkname lower_ascii runtime.lowerASCII
 function lower_ascii(c: byte) -> byte {
     if 'A' <= c and c <= 'Z' {
-        return c + 'a' - 'A'
+        return c + ('a' - 'A')
     }
     return c
 }

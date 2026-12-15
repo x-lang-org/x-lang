@@ -51,7 +51,7 @@ export function (s: Size).marshal_text() -> ([byte], Error) {
 
 export function example_text_marshal_xml() {
     let blob = "\n\t<sizes>\n\t\t<size>small</size>\n\t\t<size>regular</size>\n\t\t<size>large</size>\n\t\t<size>unrecognized</size>\n\t\t<size>small</size>\n\t\t<size>normal</size>\n\t\t<size>small</size>\n\t\t<size>large</size>\n\t</sizes>"
-    let mutable inventory = struct { export sizes: [Size] } {}
+    let mutable inventory: struct { export sizes: [Size] `xml:"size"` } = struct { export sizes: [Size] "xml:\"size\"" } {}
     {
         let err = xml::unmarshal(blob as [byte], &inventory)
         if err != nil {

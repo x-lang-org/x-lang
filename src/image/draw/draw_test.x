@@ -813,7 +813,7 @@ export function test_draw(mutable t: &testing::T) {
 }
 
 export function test_draw_overlap(mutable t: &testing::T) {
-    for op in [OVER, SRC] {
+    for op in (([Op]) { OVER, SRC }) {
         {
             let mutable yoff = -2
             while yoff <= 2 {
@@ -1002,7 +1002,7 @@ export function test_draw_src_nonpremultiplied(mutable t: &testing::T) {
 export function test_floyd_steinberg_checkerboard(mutable t: &testing::T) {
     let b = image::rect(0, 0, 640, 480)
     let src = &image::Uniform { c: color::Gray16 { y: 0x7fff } }
-    let mutable dst = image::new_paletted(b, [color::black, color::white])
+    let mutable dst = image::new_paletted(b, color::Palette { color::black, color::white })
     floyd_steinberg.draw(dst, b, src, image::Point {})
     let mutable n_err = 0
     {
@@ -1088,15 +1088,15 @@ export function test_paletted(mutable t: &testing::T) {
         t.fatalf("open: %v", err)
     }
     defer f.close()
-    let mutable video001: image::Image = nil
-    (video001, err) = png::decode(f)
+    let (video001, _re_0_1) = png::decode(f)
+    err = _re_0_1
     if err != nil {
         t.fatalf("decode: %v", err)
     }
     let b = video001.bounds()
-    let cga_palette: color::Palette = [color::RGBA { r: 0x00, g: 0x00, b: 0x00, a: 0xff }, color::RGBA { r: 0x55, g: 0xff, b: 0xff, a: 0xff }, color::RGBA { r: 0xff, g: 0x55, b: 0xff, a: 0xff }, color::RGBA { r: 0xff, g: 0xff, b: 0xff, a: 0xff }]
-    let drawers = { "src": SRC, "floyd-steinberg": floyd_steinberg }
-    let sources = { "uniform": &image::Uniform { c: color::RGBA { r: 0xff, g: 0x7f, b: 0xff, a: 0xff } }, "video001": video001 }
+    let cga_palette = color::Palette { color::RGBA { r: 0x00, g: 0x00, b: 0x00, a: 0xff }, color::RGBA { r: 0x55, g: 0xff, b: 0xff, a: 0xff }, color::RGBA { r: 0xff, g: 0x55, b: 0xff, a: 0xff }, color::RGBA { r: 0xff, g: 0xff, b: 0xff, a: 0xff } }
+    let drawers: {string: Drawer} = { "src": SRC, "floyd-steinberg": floyd_steinberg }
+    let sources: {string: image::Image} = { "uniform": &image::Uniform { c: color::RGBA { r: 0xff, g: 0x7f, b: 0xff, a: 0xff } }, "video001": video001 }
     for (d_name, d) in drawers {
         label 'loop:
         for (s_name, src) in sources {

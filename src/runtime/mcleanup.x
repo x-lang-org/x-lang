@@ -161,11 +161,11 @@ export function (c: Cleanup).stop() {
     if span == nil {
         return
     }
-    let mp = acquirem()
+    let mp = acquirem_inner()
     span.ensure_swept()
     let offset = c.ptr - span.base()
     let mutable found: &Special = nil
-    lock(&span.speciallock)
+    lock_inner(&span.speciallock)
     let (mutable iter, exists) = span.special_find_splice_point(offset, KIND_SPECIAL_CLEANUP)
     if exists {
         loop {
@@ -187,14 +187,14 @@ export function (c: Cleanup).stop() {
     if span.specials == nil {
         span_has_no_specials(span)
     }
-    unlock(&span.speciallock)
-    releasem(mp)
+    unlock_inner(&span.speciallock)
+    releasem_inner(mp)
     if found == nil {
         return
     }
-    lock(&mheap_.speciallock)
+    lock_inner(&mheap_.speciallock)
     mheap_.special_cleanup_alloc.free(found as unsafe::Pointer)
-    unlock(&mheap_.speciallock)
+    unlock_inner(&mheap_.speciallock)
     if debug.checkfinalizers != 0 {
         clear_cleanup_context(c.ptr, c.id)
     }
@@ -225,7 +225,7 @@ struct CleanupFn {
 let mutable cleanup_block_ptr_mask: [byte; CLEANUP_BLOCK_SIZE / goarch::PTR_SIZE / 8]
 
 struct CleanupBlockHeader {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
     lfnode: Lfnode,
     alllink: &CleanupBlock,
     n: uint32,
@@ -271,13 +271,13 @@ function (mutable a: &CleanupBlock).take(mutable b: &CleanupBlock) {
 struct CleanupQueue {
     full: Lfstack,
     work_units: atomic::Uint64,
-    _pad0: [byte; cpu::CACHE_LINE_PAD_SIZE - unsafe::sizeof(0 as Lfstack) - unsafe::sizeof(atomic::Uint64 {})],
+    _: [byte; cpu::CACHE_LINE_PAD_SIZE - unsafe::sizeof(0 as Lfstack) - unsafe::sizeof(atomic::Uint64 {})],
     free: Lfstack,
     flushed: atomic::Bool,
-    _pad1: [byte; cpu::CACHE_LINE_PAD_SIZE - unsafe::sizeof(0 as Lfstack) - 1],
+    _: [byte; cpu::CACHE_LINE_PAD_SIZE - unsafe::sizeof(0 as Lfstack) - 1],
     all: atomic::UnsafePointer,
-    _pad2: [byte; cpu::CACHE_LINE_PAD_SIZE - unsafe::sizeof(atomic::UnsafePointer {})],
-    lock: Mutex,
+    _: [byte; cpu::CACHE_LINE_PAD_SIZE - unsafe::sizeof(atomic::UnsafePointer {})],
+    lock: Mutex_inner,
     sleeping: GList,
     asleep: atomic::Uint32,
     running: atomic::Uint32,
@@ -309,7 +309,7 @@ function (mutable q: &CleanupQueue).try_take_work() -> boolean {
 // CleanupQueue.enqueue queues a single cleanup for execution.
 // Called by the sweeper, and only the sweeper.
 function (mutable q: &CleanupQueue).enqueue(c: CleanupFn) {
-    let mp = acquirem()
+    let mp = acquirem_inner()
     let mutable pp = mp.p.ptr()
     let mutable b = pp.cleanups
     if b == nil {
@@ -318,7 +318,7 @@ function (mutable q: &CleanupQueue).enqueue(c: CleanupFn) {
         }
         b = q.free.pop() as &CleanupBlock
         if b == nil {
-            b = persistentalloc(CLEANUP_BLOCK_SIZE, TAG_ALIGN, &memstats.gc_misc_sys) as &CleanupBlock
+            b = persistentalloc(CLEANUP_BLOCK_SIZE, TAG_ALIGN_inner, &memstats.gc_misc_sys) as &CleanupBlock
             loop {
                 let next = q.all.load() as &CleanupBlock
                 b.cleanup_block_header.alllink = next
@@ -338,7 +338,7 @@ function (mutable q: &CleanupQueue).enqueue(c: CleanupFn) {
         }
     }
     pp.cleanups_queued += 1
-    releasem(mp)
+    releasem_inner(mp)
 }
 
 // CleanupQueue.dequeue pops a block of cleanups from the queue. Blocks until one is available
@@ -348,14 +348,14 @@ function (mutable q: &CleanupQueue).dequeue() -> &CleanupBlock {
         if q.try_take_work() {
             return q.full.pop() as &CleanupBlock
         }
-        lock(&q.lock)
+        lock_inner(&q.lock)
         q.asleep.add(1)
         if q.work_units.load() > 0 {
             q.asleep.add(-1)
-            unlock(&q.lock)
+            unlock_inner(&q.lock)
             continue
         }
-        q.sleeping.push(getg())
+        q.sleeping.push(getg_inner())
         goparkunlock(&q.lock, WAIT_REASON_CLEANUP_WAIT, TRACE_BLOCK_SYSTEM_GOROUTINE, 1)
     }
 }
@@ -366,7 +366,7 @@ function (mutable q: &CleanupQueue).dequeue() -> &CleanupBlock {
 // are being queued, such as after the final sweeper for the cycle is done
 // but before the next mark phase.
 function (mutable q: &CleanupQueue).flush() {
-    let mp = acquirem()
+    let mp = acquirem_inner()
     let mutable flushed = 0
     let mutable emptied = 0
     let mutable missing = 0
@@ -409,7 +409,7 @@ function (mutable q: &CleanupQueue).flush() {
         throw("failed to correctly flush all P-owned cleanup blocks")
     }
     q.flushed.store(true)
-    releasem(mp)
+    releasem_inner(mp)
 }
 
 // CleanupQueue.needs_wake returns true if cleanup tasks may need to be awoken or created to handle cleanup load.
@@ -421,7 +421,7 @@ function (mutable q: &CleanupQueue).needs_wake() -> boolean {
 // enough sleeping tasks to handle the demand, wake will arrange for new tasks
 // to be created.
 function (mutable q: &CleanupQueue).wake() {
-    lock(&q.lock)
+    lock_inner(&q.lock)
     let mutable wake: uint32 = 0
     let mutable extra: uint32 = 0
     let work = q.work_units.load()
@@ -444,7 +444,7 @@ function (mutable q: &CleanupQueue).wake() {
         }
     }
     if wake == 0 {
-        unlock(&q.lock)
+        unlock_inner(&q.lock)
         return
     }
     q.asleep.add(-(wake as int32))
@@ -452,7 +452,7 @@ function (mutable q: &CleanupQueue).wake() {
     for _ in 0..<wake {
         list.push(q.sleeping.pop())
     }
-    unlock(&q.lock)
+    unlock_inner(&q.lock)
     injectglist(&list)
     return
 }
@@ -469,7 +469,7 @@ function (mutable q: &CleanupQueue).need_g() -> boolean {
 }
 
 function (mutable q: &CleanupQueue).create_gs() {
-    lock(&q.lock)
+    lock_inner(&q.lock)
     let have = q.ng.load()
     let mutable need = min(q.needg.swap(0), max_cleanup_gs() - have)
     if have == 0 and need == 0 {
@@ -478,24 +478,24 @@ function (mutable q: &CleanupQueue).create_gs() {
     if need > 0 {
         q.ng.add(need as int32)
     }
-    unlock(&q.lock)
+    unlock_inner(&q.lock)
     for _ in 0..<need {
         concurrently { run_cleanups() }
     }
 }
 
 function (mutable q: &CleanupQueue).begin_running_cleanups() {
-    let mp = acquirem()
-    getg().running_cleanups.store(true)
+    let mp = acquirem_inner()
+    getg_inner().running_cleanups.store(true)
     q.running.add(1)
-    releasem(mp)
+    releasem_inner(mp)
 }
 
 function (mutable q: &CleanupQueue).end_running_cleanups() {
-    let mp = acquirem()
-    getg().running_cleanups.store(false)
+    let mp = acquirem_inner()
+    getg_inner().running_cleanups.store(false)
     q.running.add(-1)
-    releasem(mp)
+    releasem_inner(mp)
 }
 
 function (mutable q: &CleanupQueue).read_queue_stats() -> (uint64, uint64) {
@@ -523,7 +523,7 @@ let mutable gc_cleanups: CleanupQueue
 function run_cleanups() {
     loop {
         let mutable b = gc_cleanups.dequeue()
-        if RACEENABLED {
+        if RACEENABLED_inner {
             racefingo()
         }
         gc_cleanups.begin_running_cleanups()
@@ -533,13 +533,13 @@ function run_cleanups() {
                 let c = b.cleanups[i]
                 b.cleanups[i] = CleanupFn {}
                 let mutable racectx: uintptr = 0
-                if RACEENABLED {
+                if RACEENABLED_inner {
                     racerelease(c.arg as unsafe::Pointer)
                     racectx = race_enter_new_ctx()
                     raceacquire(c.arg as unsafe::Pointer)
                 }
                 c.call(c.fn, c.arg)
-                if RACEENABLED {
+                if RACEENABLED_inner {
                     race_restore_ctx(racectx)
                 }
                 i += 1
@@ -557,14 +557,14 @@ function run_cleanups() {
 // Returns true if the cleanup queue was emptied.
 // This is used by the sync and unique tests.
 function (mutable q: &CleanupQueue).block_until_empty(timeout: int64) -> boolean {
-    let start = nanotime()
-    while nanotime() - start < timeout {
-        lock(&q.lock)
+    let start = nanotime_inner()
+    while nanotime_inner() - start < timeout {
+        lock_inner(&q.lock)
         if q.flushed.load() and q.full.empty() and q.sleeping.size as uint32 == q.ng.load() {
-            unlock(&q.lock)
+            unlock_inner(&q.lock)
             return true
         }
-        unlock(&q.lock)
+        unlock_inner(&q.lock)
         gosched()
     }
     return false
@@ -587,13 +587,13 @@ function sync_test_runtime_block_until_empty_cleanup_queue(timeout: int64) -> bo
 // instrumentation.
 //x:nosplit
 function race_enter_new_ctx() -> uintptr {
-    let mp = acquirem()
-    let gp = getg()
-    let ctx = getg().racectx
+    let mp = acquirem_inner()
+    let gp = getg_inner()
+    let ctx = getg_inner().racectx
     racefree(gp.stack.lo as unsafe::Pointer, gp.stack.hi - gp.stack.lo)
-    getg().racectx = racectxstart(gp.gopc, ctx)
+    getg_inner().racectx = racectxstart(gp.gopc, ctx)
     racemalloc(gp.stack.lo as unsafe::Pointer, gp.stack.hi - gp.stack.lo)
-    releasem(mp)
+    releasem_inner(mp)
     return ctx
 }
 
@@ -604,11 +604,11 @@ function race_enter_new_ctx() -> uintptr {
 // instrumentation.
 //x:nosplit
 function race_restore_ctx(ctx: uintptr) {
-    let mp = acquirem()
-    let gp = getg()
+    let mp = acquirem_inner()
+    let gp = getg_inner()
     racefree(gp.stack.lo as unsafe::Pointer, gp.stack.hi - gp.stack.lo)
-    racectxend(getg().racectx)
+    racectxend(getg_inner().racectx)
     racemalloc(gp.stack.lo as unsafe::Pointer, gp.stack.hi - gp.stack.lo)
-    getg().racectx = ctx
-    releasem(mp)
+    getg_inner().racectx = ctx
+    releasem_inner(mp)
 }

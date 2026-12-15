@@ -91,7 +91,7 @@ export function test_import_testdata(mutable t: &testing::T) {
         t.skipf("gc-built packages not available (compiler = %s)", runtime::COMPILER)
     }
     testenv::must_have_go_build(t)
-    let testfiles = { "exports.go": ["go/ast"], "generics.go": nil }
+    let testfiles: {string: [string]} = { "exports.go": ["go/ast"], "generics.go": nil }
     for (testfile, want_imports) in testfiles {
         let tmpdir = mktmpdir(t)
         let mutable import_map = ({string: string})::new()
@@ -174,8 +174,8 @@ export function test_version_handling(mutable t: &testing::T) {
             t.errorf("import %q failed: %v", pkgpath, err)
             continue
         }
-        let mutable data: [byte] = nil
-        (data, err) = os::read_file(filepath::join(DIR, name))
+        let (mutable data, _re_0_1) = os::read_file(filepath::join(DIR, name))
+        err = _re_0_1
         if err != nil {
             t.fatal(err)
         }
@@ -399,8 +399,8 @@ export function test_issue13566(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable json_export: string = ""
-    (json_export, _, err) = exportdata::find_pkg("encoding/json", "testdata")
+    let (json_export, _, _re_1_2) = exportdata::find_pkg("encoding/json", "testdata")
+    err = _re_1_2
     if json_export == "" {
         t.fatalf("no export data found for encoding/json: %v", err)
     }
@@ -573,7 +573,7 @@ export function test_issue69912(mutable t: &testing::T) {
     // Use the resulting package concurrently, via dot-imports, to exercise the
     // race of issue #69912.
     const P_SRC = "package p\n\nimport . \"issue69912\"\n\ntype S struct {\n\tf T\n}\n"
-    let importer = { "issue69912": issue69912 }
+    let importer: ImportMap = { "issue69912": issue69912 }
     let mutable wg = sync::WaitGroup {}
     for _ in 0..<10 {
         wg.add(1)
@@ -617,7 +617,7 @@ export function test_issue63285(mutable t: &testing::T) {
         return config.check(pkgname, [f], nil)
     }
     const P_SRC = "package p\n\nimport \"issue63285\"\n\nvar _ issue63285.A[issue63285.B[any]]\n"
-    let importer = { "issue63285": issue63285 }
+    let importer: ImportMap = { "issue63285": issue63285 }
     {
         let (_, err) = check("p", P_SRC, importer)
         if err != nil {
@@ -653,7 +653,7 @@ export function test_gen_meth(mutable t: &testing::T) {
         return config.check(pkgname, [f], nil)
     }
     const P_SRC = "package p\n\nimport \"genmeth\"\n\nfunc _() {\n\tvar ex func(int) genmeth.List[int]\n\tvar fl func(genmeth.List[int]) genmeth.List[int]\n\n\tvar l genmeth.List[int]\n\tl = l.Map(ex).FlatMap(fl)\n\n\tvar bl genmeth.BiList[int, any]\n\tbl = bl.MapKeys(ex).Flip().FlatMapValues(fl).Flip()\n\n\tvar id func(int) int\n\n\tvar op genmeth.Option[int]\n\tvar _ int = op.MapIfPresent(id).Get()\n\n\tvar ol genmeth.OrderedList[int]\n\tvar _ int = ol.Min().Get()\n\n\tvar b genmeth.Box[int]\n\tb.Set(42)\n\tvar _ int = b.Get()\n}\n"
-    let importer = { "genmeth": genmeth }
+    let importer: ImportMap = { "genmeth": genmeth }
     {
         let (_, err) = check("p", P_SRC, importer)
         if err != nil {

@@ -293,7 +293,7 @@ export function test_read_unique_directory_entries(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable got_names: [string] = []
+    let mutable got_names = ([string])::with_length(0)
     for fi in got {
         got_names = got_names.appending(fi.name())
     }

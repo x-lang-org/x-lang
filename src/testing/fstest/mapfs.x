@@ -181,7 +181,7 @@ function (fsys: MapFS).lstat_inner(name: string) -> (&MapFileInfo, Error) {
         return (&MapFileInfo { name_field: elem, f: &MapFile { mode: fs::MODE_DIR | 0o555 } }, nil)
     }
     let prefix = real_name + "/"
-    for fname in fsys.keys() {
+    for (fname, _) in fsys {
         if strings::has_prefix(fname, prefix) {
             return (&MapFileInfo { name_field: elem, f: &MapFile { mode: fs::MODE_DIR | 0o555 } }, nil)
         }

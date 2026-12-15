@@ -89,7 +89,7 @@ let mutable cgo_always_false: boolean
 let cgo_yield_inner = &cgo_yield
 
 function cgo_no_callback(v: boolean) {
-    let mutable g = getg()
+    let mutable g = getg_inner()
     if g.nocgocallback and v {
         panic("runtime: unexpected setting cgoNoCallback")
     }

@@ -13,7 +13,7 @@ import unsafe
 // TraceRegionAlloc is a thread-safe region allocator.
 // It holds a linked list of traceRegionAllocBlock.
 struct TraceRegionAlloc {
-    lock: Mutex,
+    lock: Mutex_inner,
     dropping: atomic::Bool,
     current: atomic::UnsafePointer,
     full: &TraceRegionAllocBlock,
@@ -24,7 +24,7 @@ struct TraceRegionAlloc {
 // contain heap pointers. Writes to pointers to traceRegionAllocBlocks do
 // not need write barriers.
 struct TraceRegionAllocBlock {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
     trace_region_alloc_block_header: TraceRegionAllocBlockHeader,
     data: [byte; TRACE_REGION_ALLOC_BLOCK_DATA],
 }
@@ -38,7 +38,7 @@ const TRACE_REGION_ALLOC_BLOCK_DATA = (64 << 10) - unsafe::sizeof(TraceRegionAll
 
 // TraceRegionAlloc.alloc allocates n-byte block. The block is always aligned to 8 bytes, regardless of platform.
 function (mutable a: &TraceRegionAlloc).alloc(mutable n: uintptr) -> &NotInHeap {
-    n = align_up(n, 8)
+    n = align_up_inner(n, 8)
     if n > TRACE_REGION_ALLOC_BLOCK_DATA {
         throw("traceRegion: alloc too large")
     }
@@ -54,12 +54,12 @@ function (mutable a: &TraceRegionAlloc).alloc(mutable n: uintptr) -> &NotInHeap 
     }
     let mutable x: &NotInHeap = nil
     systemstack(function() {
-        lock(&a.lock)
+        lock_inner(&a.lock)
         block = a.current.load() as &TraceRegionAllocBlock
         if block != nil {
             let r = block.trace_region_alloc_block_header.off.add(n)
             if r <= block.data.length() as uintptr {
-                unlock(&a.lock)
+                unlock_inner(&a.lock)
                 x = (&block.data[r - n]) as unsafe::Pointer as &NotInHeap
                 return
             }
@@ -73,7 +73,7 @@ function (mutable a: &TraceRegionAlloc).alloc(mutable n: uintptr) -> &NotInHeap 
         block.trace_region_alloc_block_header.off.store(n)
         x = (&block.data[0]) as unsafe::Pointer as &NotInHeap
         a.current.store_no_wb(block as unsafe::Pointer)
-        unlock(&a.lock)
+        unlock_inner(&a.lock)
     })
     return x
 }

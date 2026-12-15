@@ -207,7 +207,7 @@ function maybe_nan(mutable t: types::Type) -> boolean {
 // equivalent to the built-in functions and suggests removing them.
 function check_user_defined_min_max(mutable pass: &analysis::Pass) {
     let mutable index = assert_as<&typeindex::Index>(pass.result_of[typeindexanalyzer::analyzer])
-    for func_name in ["min", "max"] {
+    for func_name in (([string]) { "min", "max" }) {
         {
             let (fn, ok) = try_as<&types::Func>(pass.pkg.scope().lookup(func_name))
             if ok {
@@ -307,8 +307,8 @@ function check_min_max_pattern(if_stmt: &ast::IfStmt, false_result: ast::Expr, f
     if if_stmt.body.list.length() != 1 {
         return false
     }
-    let mutable then_ret: &ast::ReturnStmt = nil
-    (then_ret, ok) = try_as<&ast::ReturnStmt>(if_stmt.body.list[0])
+    let (then_ret, _re_0_1) = try_as<&ast::ReturnStmt>(if_stmt.body.list[0])
+    ok = _re_0_1
     if not ok or then_ret.results.length() != 1 {
         return false
     }
@@ -318,13 +318,13 @@ function check_min_max_pattern(if_stmt: &ast::IfStmt, false_result: ast::Expr, f
     }
     let t = then_ret.results[0]
     let f = false_result
-    let mutable x: &ast::Ident = nil
-    (x, ok) = try_as<&ast::Ident>(cmp.x)
+    let (x, _re_1_1) = try_as<&ast::Ident>(cmp.x)
+    ok = _re_1_1
     if not ok {
         return false
     }
-    let mutable y: &ast::Ident = nil
-    (y, ok) = try_as<&ast::Ident>(cmp.y)
+    let (y, _re_2_1) = try_as<&ast::Ident>(cmp.y)
+    ok = _re_2_1
     if not ok {
         return false
     }

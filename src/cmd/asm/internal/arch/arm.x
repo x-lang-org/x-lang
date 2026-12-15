@@ -12,7 +12,7 @@ import strings
 import cmd.internal.obj
 import cmd.internal.obj.arm
 
-let arm_ls = {
+let arm_ls: {string: uint8} = {
     "U": arm::C_UBIT,
     "S": arm::C_SBIT,
     "W": arm::C_WBIT,
@@ -21,7 +21,7 @@ let arm_ls = {
     "WP": arm::C_WBIT | arm::C_PBIT,
 }
 
-let arm_scond = {
+let arm_scond: {string: uint8} = {
     "EQ": arm::C_SCOND_EQ,
     "NE": arm::C_SCOND_NE,
     "CS": arm::C_SCOND_HS,
@@ -56,7 +56,7 @@ let arm_scond = {
     "DA": 0,
 }
 
-let arm_jump = {
+let arm_jump: {string: boolean} = {
     "B": true,
     "BL": true,
     "BX": true,
@@ -155,8 +155,8 @@ export function armmrc_offset(op: obj::As, cond: string, x0: int64, x1: int64, x
     if op == arm::AMRC {
         op1 = 1
     }
-    let mutable bits: byte = 0
-    (bits, ok) = parse_arm_condition(cond)
+    let (bits, _re_0_1) = parse_arm_condition(cond)
+    ok = _re_0_1
     if not ok {
         return (offset, op0, ok)
     }

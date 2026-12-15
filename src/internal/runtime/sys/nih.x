@@ -32,5 +32,5 @@ struct Nih {}
 // inefficient. This mechanism is reasonably safe and does not compromise
 // the readability of the runtime.
 export struct NotInHeap {
-    _nih: Nih,
+    _: Nih,
 }

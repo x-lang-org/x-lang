@@ -77,7 +77,7 @@ function write_err(mutable b: [byte]) {
         write_pos += 1
         if v == '\n' or write_pos == dst.length() - 1 {
             dst[write_pos] = 0
-            write(write_fd, (&write_buf[0]) as unsafe::Pointer, (hlen + write_pos) as int32)
+            write_inner(write_fd, (&write_buf[0]) as unsafe::Pointer, (hlen + write_pos) as int32)
             dst.clear()
             write_pos = 0
         }
@@ -86,10 +86,10 @@ function write_err(mutable b: [byte]) {
 
 //x:linkname init_legacy runtime.initLegacy
 function init_legacy() {
-    write_fd = open(&write_path[0], 0x1, 0) as uintptr
+    write_fd = open_inner(&write_path[0], 0x1, 0) as uintptr
     if write_fd == 0 {
         let mutable msg = "runtime: cannot open /dev/log/main\x00" as [byte]
-        write(2, (&msg[0]) as unsafe::Pointer, msg.length() as int32)
+        write_inner(2, (&msg[0]) as unsafe::Pointer, msg.length() as int32)
         exit(2)
     }
     write_buf[..<write_header.length()].copy_from(write_header)
@@ -106,13 +106,13 @@ function init_logd() {
     let fd = socket(AF_UNIX, SOCK_DGRAM | O_CLOEXEC, 0)
     if fd < 0 {
         let mutable msg = "runtime: cannot create a socket for logging\x00" as [byte]
-        write(2, (&msg[0]) as unsafe::Pointer, msg.length() as int32)
+        write_inner(2, (&msg[0]) as unsafe::Pointer, msg.length() as int32)
         exit(2)
     }
     let errno = connect(fd, (&logd_addr) as unsafe::Pointer, unsafe::sizeof(logd_addr) as int32)
     if errno < 0 {
         let mutable msg = "runtime: cannot connect to /dev/socket/logdw\x00" as [byte]
-        write(2, (&msg[0]) as unsafe::Pointer, msg.length() as int32)
+        write_inner(2, (&msg[0]) as unsafe::Pointer, msg.length() as int32)
         exit(2)
     }
     write_fd = fd as uintptr

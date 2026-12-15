@@ -15,7 +15,6 @@ import testing.synctest
 import time
 import internal.trace as itrace
 import internal.trace.testtrace
-import internal.trace.traceviewer
 
 // Regression test for go.dev/issue/74850.
 export function test_syscall_profile74850(mutable t: &testing::T) {
@@ -37,13 +36,13 @@ export function test_syscall_profile74850(mutable t: &testing::T) {
     if t.failed() {
         return
     }
-    let mutable parsed: &ParsedTrace = nil
-    (parsed, err) = parse_trace(&buf, buf.len() as int64)
+    let (parsed, _re_0_1) = parse_trace(&buf, buf.len() as int64)
+    err = _re_0_1
     if err != nil {
         t.fatalf("parsing trace: %v", err)
     }
-    let mutable records: [traceviewer::ProfileRecord] = nil
-    (records, err) = pprof_by_goroutine(compute_pprof_syscall(), parsed)(&http::Request {})
+    let (records, _re_1_1) = pprof_by_goroutine(compute_pprof_syscall(), parsed)(&http::Request {})
+    err = _re_1_1
     if err != nil {
         t.fatalf("failed to generate pprof: %v\n", err)
     }

@@ -100,7 +100,7 @@ let err_invalid_signer_opts = errors::new("mldsa: invalid SignerOpts")
 // argument is ignored.
 // [pre-hashed μ message representative]: https://www.rfc-editor.org/rfc/rfc9881.html#externalmu
 export function (mutable sk: &PrivateKey).sign(_: io::Reader, message: [byte], mutable opts: crypto::SignerOpts) -> ([byte], Error) {
-    if sk.k == mldsa::PrivateKey {} {
+    if sk.k == (mldsa::PrivateKey {}) {
         return (nil, errors::new("mldsa: zero private key"))
     }
     if opts == nil {
@@ -129,7 +129,7 @@ export function (mutable sk: &PrivateKey).sign(_: io::Reader, message: [byte], m
 // PrivateKey.sign_deterministic works like `PrivateKey.sign`, but the signature is
 // deterministic.
 export function (mutable sk: &PrivateKey).sign_deterministic(message: [byte], mutable opts: crypto::SignerOpts) -> ([byte], Error) {
-    if sk.k == mldsa::PrivateKey {} {
+    if sk.k == (mldsa::PrivateKey {}) {
         return (nil, errors::new("mldsa: zero private key"))
     }
     if opts == nil {
@@ -231,7 +231,7 @@ export function verify(mutable pk: &PublicKey, message: [byte], signature: [byte
     if pk == nil {
         return errors::new("mldsa: nil public key")
     }
-    if pk.p == mldsa::PublicKey {} {
+    if pk.p == (mldsa::PublicKey {}) {
         return errors::new("mldsa: zero public key")
     }
     if opts == nil {

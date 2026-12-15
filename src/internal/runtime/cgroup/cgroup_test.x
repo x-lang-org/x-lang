@@ -10,9 +10,7 @@ import internal.runtime.cgroup
 import io
 import strings
 import testing
-import unsafe as _
 
-//x:linkname test_parse_v1_number internal/runtime/cgroup.TestParseV1Number
 export function test_parse_v1_number(mutable t: &testing::T) {
     let tests: [struct { name: string, contents: string, want: int64, want_err: boolean }] = [
         struct { name: string, contents: string, want: int64, want_err: boolean } { name: "disabled", contents: "-1\n", want: -1 },
@@ -41,7 +39,6 @@ export function test_parse_v1_number(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_parse_v2_limit internal/runtime/cgroup.TestParseV2Limit
 export function test_parse_v2_limit(mutable t: &testing::T) {
     let tests: [struct { name: string, contents: string, want: float, want_ok: boolean, want_err: boolean }] = [struct { name: string, contents: string, want: float, want_ok: boolean, want_err: boolean } { name: "disabled", contents: "max 100000\n", want_ok: false }, struct { name: string, contents: string, want: float, want_ok: boolean, want_err: boolean } {
         name: "5",
@@ -86,7 +83,6 @@ export function test_parse_v2_limit(mutable t: &testing::T) {
     }
 }
 
-//x:linkname read_string internal/runtime/cgroup.readString
 function read_string(contents: string) -> (integer, [byte]) -> (integer, uintptr) {
     let mutable r = strings::new_reader(contents)
     return function(fd: integer, b: [byte]) -> (integer, uintptr) {
@@ -99,7 +95,6 @@ function read_string(contents: string) -> (integer, [byte]) -> (integer, uintptr
     }
 }
 
-//x:linkname test_parse_cpu_cgroup internal/runtime/cgroup.TestParseCPUCgroup
 export function test_parse_cpu_cgroup(mutable t: &testing::T) {
     let very_long_path_name = strings::repeat("a", cgroup::PATH_SIZE + 10)
     let even_longer_path_name = strings::repeat("a", cgroup::PARSE_SIZE + 10)
@@ -137,9 +132,8 @@ export function test_parse_cpu_cgroup(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_parse_cpu_cgroup_malformed internal/runtime/cgroup.TestParseCPUCgroupMalformed
 export function test_parse_cpu_cgroup_malformed(mutable t: &testing::T) {
-    for contents in ["\n", "0\n", "0:\n", "0::\n", "0::a\n"] {
+    for contents in (([string]) { "\n", "0\n", "0:\n", "0::\n", "0::a\n" }) {
         t.run("", function(mutable t: &testing::T) {
             let got: [byte; cgroup::PATH_SIZE] = ([byte; 4096])::zero()
             let scratch: [byte; cgroup::PARSE_SIZE] = ([byte; 65536])::zero()
@@ -151,7 +145,6 @@ export function test_parse_cpu_cgroup_malformed(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_contains_cpu internal/runtime/cgroup.TestContainsCPU
 export function test_contains_cpu(mutable t: &testing::T) {
     let tests: [struct { in: string, want: boolean }] = [
         struct { in: string, want: boolean } { in: "", want: false },
@@ -172,7 +165,6 @@ export function test_contains_cpu(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_parse_cpu_mount internal/runtime/cgroup.TestParseCPUMount
 export function test_parse_cpu_mount(mutable t: &testing::T) {
     // Used for v2-longline. We want an overlayfs mount to have an option
     // so long that the entire line can't possibly fit in the scratch
@@ -296,8 +288,8 @@ export function test_parse_cpu_mount(mutable t: &testing::T) {
             let got: [byte; cgroup::PATH_SIZE] = ([byte; 4096])::zero()
             let scratch: [byte; cgroup::PARSE_SIZE] = ([byte; 65536])::zero()
             let mutable n = got[..].copy_from(tc.cgroup)
-            let mutable err: any = any::zero()
-            (n, err) = cgroup::parse_cpu_mount(0, read_string(tc.contents), got[..], got[..<n], tc.version, scratch[..])
+            let (_re_0_0, err) = cgroup::parse_cpu_mount(0, read_string(tc.contents), got[..], got[..<n], tc.version, scratch[..])
+            n = _re_0_0
             if (err != nil) != tc.want_err {
                 t.fatalf("parseCPUMount got err %v want %v", err, tc.want_err)
             }
@@ -308,14 +300,8 @@ export function test_parse_cpu_mount(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_parse_cpu_mount_malformed internal/runtime/cgroup.TestParseCPUMountMalformed
 export function test_parse_cpu_mount_malformed(mutable t: &testing::T) {
-    for contents in [
-        "\n", "22\n", "22 1 8:1\n", "22 1 8:1 /\n", "22 1 8:1 / /cgroup\n",
-        "22 1 8:1 / /cgroup rw\n", "22 1 8:1 / /cgroup rw -\n", "22 1 8:1 / /cgroup rw - \n",
-        "22 1 8:1 / /cgroup rw - cgroup\n", "22 1 8:1 / /cgroup rw - cgroup cgroup\n",
-        "22 1 8:1 a /cgroup rw - cgroup cgroup cpu\n"
-    ] {
+    for contents in (([string]) { "\n", "22\n", "22 1 8:1\n", "22 1 8:1 /\n", "22 1 8:1 / /cgroup\n", "22 1 8:1 / /cgroup rw\n", "22 1 8:1 / /cgroup rw -\n", "22 1 8:1 / /cgroup rw - \n", "22 1 8:1 / /cgroup rw - cgroup\n", "22 1 8:1 / /cgroup rw - cgroup cgroup\n", "22 1 8:1 a /cgroup rw - cgroup cgroup cpu\n" }) {
         t.run("", function(mutable t: &testing::T) {
             let got: [byte; cgroup::PATH_SIZE] = ([byte; 4096])::zero()
             let scratch: [byte; cgroup::PARSE_SIZE] = ([byte; 65536])::zero()
@@ -327,7 +313,6 @@ export function test_parse_cpu_mount_malformed(mutable t: &testing::T) {
     }
 }
 
-//x:linkname escape_path internal/runtime/cgroup.escapePath
 // escape_path performs escaping equivalent to Linux's show_path.
 // That is, '\', ' ', '\t', and '\n' are converted to octal escape sequences,
 // like '\040' for space.
@@ -346,7 +331,6 @@ function escape_path(s: string) -> string {
     return out as string
 }
 
-//x:linkname test_escape_path internal/runtime/cgroup.TestEscapePath
 export function test_escape_path(mutable t: &testing::T) {
     let tests: [struct { name: string, unescaped: string, escaped: string }] = [
         struct { name: string, unescaped: string, escaped: string } { name: "boring", unescaped: "/a/b/c", escaped: "/a/b/c" },
@@ -393,12 +377,8 @@ export function test_escape_path(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_unescape_invalid_path internal/runtime/cgroup.TestUnescapeInvalidPath
 export function test_unescape_invalid_path(mutable t: &testing::T) {
-    for in in [
-        "/a/b\\c", "/a/b\\01", "/a/b\\018", "/a/b\\01c", "/a/b\\777", "01234567890123456789",
-        "\\001\\002\\003\\004\\005\\006\\007\\010\\011"
-    ] {
+    for in in (([string]) { "/a/b\\c", "/a/b\\01", "/a/b\\018", "/a/b\\01c", "/a/b\\777", "01234567890123456789", "\\001\\002\\003\\004\\005\\006\\007\\010\\011" }) {
         let out = ([byte])::with_length(8)
         t.run(in, function(mutable t: &testing::T) {
             let (_, err) = cgroup::unescape_path(out, in as [byte])

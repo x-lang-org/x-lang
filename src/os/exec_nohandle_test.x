@@ -10,9 +10,7 @@ import internal.testenv
 import os as .
 import testing
 import time
-import unsafe as _
 
-//x:linkname test_process_with_handle_unsupported os.TestProcessWithHandleUnsupported
 export function test_process_with_handle_unsupported(mutable t: &testing::T) {
     const ENV_VAR = "OSTEST_PROCESS_WITH_HANDLE"
     if getenv(ENV_VAR) != "" {

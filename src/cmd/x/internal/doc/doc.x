@@ -78,9 +78,7 @@ function usage(flag_set: &flag::FlagSet) {
 }
 
 // do is the workhorse, broken out of runDoc to make testing easier.
-function do(ctx: context::Context, mutable writer: io::Writer, mutable flag_set: &flag::FlagSet, args: [string]) -> Error {
-    let mutable err: Error = nil
-    _ = err
+function do(ctx: context::Context, mutable writer: io::Writer, mutable flag_set: &flag::FlagSet, args: [string]) -> (mutable err: Error) {
     flag_set.usage = function() {
         usage(flag_set)
     }

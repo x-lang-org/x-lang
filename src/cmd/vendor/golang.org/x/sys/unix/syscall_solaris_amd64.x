@@ -8,12 +8,12 @@ module unix
 
 import unsafe as _
 
-//x:linkname set_timespec golang.org/x/sys/unix.setTimespec
+//x:linkname set_timespec cmd/vendor/golang.org/x/sys/unix.setTimespec
 function set_timespec(sec: int64, nsec: int64) -> Timespec {
     return Timespec { sec: sec, nsec: nsec }
 }
 
-//x:linkname set_timeval golang.org/x/sys/unix.setTimeval
+//x:linkname set_timeval cmd/vendor/golang.org/x/sys/unix.setTimeval
 function set_timeval(sec: int64, usec: int64) -> Timeval {
     return Timeval { sec: sec, usec: usec }
 }

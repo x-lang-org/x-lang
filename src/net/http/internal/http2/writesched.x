@@ -26,7 +26,7 @@ export struct OpenStreamOptions {
 // FrameWriteRequest is a request to write a frame.
 export struct FrameWriteRequest {
     write: WriteFramer,
-    stream: &Stream,
+    stream: &Stream_inner,
     done: Channel<Error>,
 }
 
@@ -78,8 +78,8 @@ export function (mutable wr: FrameWriteRequest).consume(n: int32) -> (FrameWrite
     if not ok or wd.p.length() == 0 {
         return (wr, empty, 1)
     }
-    let mutable avail: int32 = 0
-    (avail, ok) = wr.stream.flow.available()
+    let (avail, _re_0_1) = wr.stream.flow.available()
+    ok = _re_0_1
     if not ok {
         return (empty, empty, 0)
     }

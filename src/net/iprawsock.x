@@ -76,8 +76,8 @@ export function resolve_ip_addr(mutable network: string, address: string) -> (&I
             return (nil, network as UnknownNetworkError)
         }
     }
-    let mutable addrs: AddrList = nil
-    (addrs, err) = default_resolver.internet_addr_list(context::background(), afnet, address)
+    let (addrs, _re_0_1) = default_resolver.internet_addr_list(context::background(), afnet, address)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }

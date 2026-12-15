@@ -181,7 +181,7 @@ function same_complex(c1: complex64, c2: complex64) -> boolean {
 export function test_parse_complex_incorrect_bit_size(mutable t: &testing::T) {
     const S = "1.5e308+1.0e307i"
     const WANT = 1.5e308 + 1.0e307i
-    for bit_size in [0, 10, 100, 256] {
+    for bit_size in (([integer]) { 0, 10, 100, 256 }) {
         let (c, err) = parse_complex(S, bit_size)
         if err != nil {
             t.fatalf("ParseComplex(%q, %d) gave error %s", S, bit_size, err)

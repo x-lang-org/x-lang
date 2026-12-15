@@ -79,9 +79,8 @@ export function (mutable m: &Matcher_inner).match(want: [Tag]...) -> (Tag, integ
     let mutable index: integer = 0
     let mutable c: Confidence = 0
     let mutable tt = language::Tag {}
-    let mutable match: &HaveTag = nil
-    let mutable w = language::Tag {}
-    (match, w, c) = m.get_best(want...)
+    let (match, w, _re_0_2) = m.get_best(want...)
+    c = _re_0_2
     if match != nil {
         (tt, index) = (match.tag, match.index)
     } else {

@@ -30,14 +30,14 @@ function max_listener_backlog() -> integer {
     if err != nil {
         return syscall::SOMAXCONN
     }
-    defer fd.close()
+    defer fd.close_inner()
     let (l, mutable ok) = fd.read_line()
     if not ok {
         return syscall::SOMAXCONN
     }
     let f = get_fields(l)
-    let mutable n: integer = 0
-    (n, _, ok) = dtoi(f[0])
+    let (n, _, _re_0_2) = dtoi(f[0])
+    ok = _re_0_2
     if n == 0 or not ok {
         return syscall::SOMAXCONN
     }

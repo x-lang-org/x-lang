@@ -61,8 +61,8 @@ function (mutable f: &File).read_from_inner(mutable r: io::Reader) -> (int64, bo
             }
         }
     }
-    let mutable sc: syscall::RawConn = nil
-    (sc, err) = src.syscall_conn()
+    let (sc, _re_0_1) = src.syscall_conn()
+    err = _re_0_1
     if err != nil {
         return (written, handled, err)
     }

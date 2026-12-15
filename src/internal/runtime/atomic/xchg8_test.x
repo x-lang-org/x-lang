@@ -7,9 +7,7 @@ module atomic_test
 
 import internal.runtime.atomic
 import testing
-import unsafe as _
 
-//x:linkname test_xchg8 internal/runtime/atomic.TestXchg8
 export function test_xchg8(mutable t: &testing::T) {
     let mutable a: [uint8; 16] = ([byte; 16])::zero()
     for i in 0..<a.length() {
@@ -34,7 +32,6 @@ export function test_xchg8(mutable t: &testing::T) {
     }
 }
 
-//x:linkname benchmark_xchg8 internal/runtime/atomic.BenchmarkXchg8
 export function benchmark_xchg8(b: &testing::B) {
     let mutable x: [uint8; 512] = ([byte; 512])::zero()
     sink = &x
@@ -47,7 +44,6 @@ export function benchmark_xchg8(b: &testing::B) {
     }
 }
 
-//x:linkname benchmark_xchg8_parallel internal/runtime/atomic.BenchmarkXchg8Parallel
 export function benchmark_xchg8_parallel(mutable b: &testing::B) {
     let mutable x: [uint8; 512] = ([byte; 512])::zero()
     sink = &x

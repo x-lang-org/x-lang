@@ -148,7 +148,7 @@ export function (mutable s: &Ssafn).alloc_frame(f: &ssa::Func) {
         return cmpstackvarlt(fn.dcl[i], fn.dcl[j], mls)
     })
     if mls != nil {
-        let mutable followers: [&ir::Name] = []
+        let mutable followers = ([&ir::Name])::with_length(0)
         let mutable newdcl = ([&ir::Name])::with_capacity(fn.dcl.length())
         {
             let mutable i = 0

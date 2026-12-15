@@ -15,9 +15,7 @@ import runtime
 import strconv
 import strings
 import testing
-import unsafe as _
 
-//x:linkname test_remove_all os.TestRemoveAll
 export function test_remove_all(mutable t: &testing::T) {
     t.parallel()
     let tmp_dir = t.temp_dir()
@@ -106,7 +104,7 @@ export function test_remove_all(mutable t: &testing::T) {
                 t.fatalf("MkdirAll %q: %s", dpath, err)
             }
         }
-        for s in [fpath, dpath + "/file1", path + "/zzz"] {
+        for s in (([string]) { fpath, dpath + "/file1", path + "/zzz" }) {
             (fd, err) = create(s)
             if err != nil {
                 t.fatalf("create %q: %s", s, err)
@@ -121,7 +119,7 @@ export function test_remove_all(mutable t: &testing::T) {
         }
         remove_all(path)
         chmod(dpath, 0o777)
-        for s in [fpath, path + "/zzz"] {
+        for s in (([string]) { fpath, path + "/zzz" }) {
             {
                 (_, err) = lstat(s)
                 if err == nil {
@@ -144,7 +142,6 @@ export function test_remove_all(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_remove_all_large os.TestRemoveAllLarge
 // Test RemoveAll on a large directory.
 export function test_remove_all_large(mutable t: &testing::T) {
     if testing::short() {
@@ -185,7 +182,6 @@ export function test_remove_all_large(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_remove_all_long_path os.TestRemoveAllLongPath
 export function test_remove_all_long_path(mutable t: &testing::T) {
     when runtime::GOOS is {
         "aix" | "darwin" | "ios" | "dragonfly" | "freebsd" | "linux" | "netbsd" | "openbsd" | "illumos" | "solaris" => {
@@ -226,7 +222,6 @@ export function test_remove_all_long_path(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_remove_all_dot os.TestRemoveAllDot
 export function test_remove_all_dot(mutable t: &testing::T) {
     t.chdir(t.temp_dir())
     {
@@ -237,7 +232,6 @@ export function test_remove_all_dot(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_remove_all_dot_dot os.TestRemoveAllDotDot
 export function test_remove_all_dot_dot(mutable t: &testing::T) {
     t.parallel()
     let temp_dir = t.temp_dir()
@@ -255,7 +249,7 @@ export function test_remove_all_dot_dot(mutable t: &testing::T) {
             t.error(err)
         }
     }
-    for dir in [subsubdir, subdir] {
+    for dir in (([string]) { subsubdir, subdir }) {
         {
             let (_, err) = stat(dir)
             if err == nil {
@@ -265,7 +259,6 @@ export function test_remove_all_dot_dot(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_remove_read_only_dir os.TestRemoveReadOnlyDir
 // Issue #29178.
 export function test_remove_read_only_dir(mutable t: &testing::T) {
     t.parallel()
@@ -292,7 +285,6 @@ export function test_remove_read_only_dir(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_remove_all_but_read_only_and_path_error os.TestRemoveAllButReadOnlyAndPathError
 // Issue #29983.
 export function test_remove_all_but_read_only_and_path_error(mutable t: &testing::T) {
     test_requires_permissions(t)
@@ -359,7 +351,6 @@ export function test_remove_all_but_read_only_and_path_error(mutable t: &testing
     }
 }
 
-//x:linkname test_remove_unreadable_dir os.TestRemoveUnreadableDir
 export function test_remove_unreadable_dir(mutable t: &testing::T) {
     when runtime::GOOS is {
         "js" => {
@@ -392,7 +383,6 @@ export function test_remove_unreadable_dir(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_remove_all_with_more_error_than_req_size os.TestRemoveAllWithMoreErrorThanReqSize
 // Issue 29921
 export function test_remove_all_with_more_error_than_req_size(mutable t: &testing::T) {
     if testing::short() {
@@ -436,8 +426,8 @@ export function test_remove_all_with_more_error_than_req_size(mutable t: &testin
         }
         t.fatal("RemoveAll(<read-only directory>) = nil; want error")
     }
-    let mutable dir: &os::File = nil
-    (dir, err) = open(path)
+    let (mutable dir, _re_0_1) = open(path)
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -448,7 +438,6 @@ export function test_remove_all_with_more_error_than_req_size(mutable t: &testin
     }
 }
 
-//x:linkname test_remove_all_no_fcntl os.TestRemoveAllNoFcntl
 export function test_remove_all_no_fcntl(mutable t: &testing::T) {
     if testing::short() {
         t.skip("skipping in short mode")
@@ -509,8 +498,8 @@ export function test_remove_all_no_fcntl(mutable t: &testing::T) {
     let mutable cmd = testenv::command(t, "/bin/strace", "-f", "-e", "fcntl", me, "-test.run=^TestRemoveAllNoFcntl$")
     cmd = testenv::clean_cmd_env(cmd)
     cmd.env = cmd.env.appending(ENV + "=" + subdir)
-    let mutable out: [byte] = nil
-    (out, err) = cmd.combined_output()
+    let (out, _re_1_1) = cmd.combined_output()
+    err = _re_1_1
     if out.length() > 0 {
         t.logf("%s", out)
     }
@@ -525,7 +514,6 @@ export function test_remove_all_no_fcntl(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_remove_all_trailing_slash os.TestRemoveAllTrailingSlash
 export function test_remove_all_trailing_slash(mutable t: &testing::T) {
     let mutable slashes = ["/"]
     if runtime::GOOS == "windows" {
@@ -549,7 +537,6 @@ export function test_remove_all_trailing_slash(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_remove_all_symlink_removal_failure os.TestRemoveAllSymlinkRemovalFailure
 export function test_remove_all_symlink_removal_failure(mutable t: &testing::T) {
     test_requires_permissions(t)
     let dir = makefs(t, ["parent/", "parent/link => target"])
@@ -569,7 +556,6 @@ export function test_remove_all_symlink_removal_failure(mutable t: &testing::T) 
     _ = err.error()
 }
 
-//x:linkname test_requires_permissions os.testRequiresPermissions
 function test_requires_permissions(mutable t: &testing::T) {
     t.helper()
     when runtime::GOOS is {
@@ -582,7 +568,6 @@ function test_requires_permissions(mutable t: &testing::T) {
     }
 }
 
-//x:linkname benchmark_remove_all os.BenchmarkRemoveAll
 export function benchmark_remove_all(mutable b: &testing::B) {
     let tmp_dir = filepath::join(b.temp_dir(), "target")
     b.report_allocs()

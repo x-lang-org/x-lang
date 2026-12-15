@@ -8,9 +8,7 @@ module runtime_test
 import internal.synctest
 import runtime
 import testing
-import unsafe as _
 
-//x:linkname test_synctest runtime.TestSynctest
 export function test_synctest(mutable t: &testing::T) {
     let output = run_test_prog(t, "testsynctest", "")
     let want = "success\n"
@@ -19,11 +17,10 @@ export function test_synctest(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_synctest_assoc_consts runtime.TestSynctestAssocConsts
 // test_synctest_assoc_consts verifies that constants defined
 // in both runtime and internal/synctest match.
 export function test_synctest_assoc_consts(mutable t: &testing::T) {
-    if runtime::bubble_assoc_unbubbled != synctest::UNBUBBLED or runtime::bubble_assoc_current_bubble != synctest::CURRENT_BUBBLE or runtime::bubble_assoc_other_bubble != synctest::OTHER_BUBBLE {
+    if runtime::BUBBLE_ASSOC_UNBUBBLED != synctest::UNBUBBLED or runtime::BUBBLE_ASSOC_CURRENT_BUBBLE != synctest::CURRENT_BUBBLE or runtime::BUBBLE_ASSOC_OTHER_BUBBLE != synctest::OTHER_BUBBLE {
         t.fatal("mismatch: runtime.BubbleAssoc? != synctest.*")
     }
 }

@@ -34,9 +34,9 @@ export function new_server_codec(conn: io::ReadWriteCloser) -> rpc::ServerCodec 
 }
 
 struct ServerRequest {
-    export method: string,
-    export params: &json::RawMessage,
-    export id: &json::RawMessage,
+    export method: string `json:"method"`,
+    export params: &json::RawMessage `json:"params"`,
+    export id: &json::RawMessage `json:"id"`,
 }
 
 function (mutable r: &ServerRequest).reset() {
@@ -46,9 +46,9 @@ function (mutable r: &ServerRequest).reset() {
 }
 
 struct ServerResponse {
-    export id: &json::RawMessage,
-    export result: any,
-    export error: any,
+    export id: &json::RawMessage `json:"id"`,
+    export result: any `json:"result"`,
+    export error: any `json:"error"`,
 }
 
 export function (mutable c: &ServerCodec).read_request_header(mutable r: &rpc::Request) -> Error {

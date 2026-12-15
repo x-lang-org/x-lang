@@ -377,7 +377,7 @@ export function imports(mutable fset: &token::FileSet, f: &ast::File) -> [[&ast:
         if not ok or gen_decl.tok != token::IMPORT {
             break
         }
-        let mutable group: [&ast::ImportSpec] = []
+        let mutable group = ([&ast::ImportSpec])::with_length(0)
         let mutable last_line: integer = 0
         for spec in gen_decl.specs {
             let import_spec = assert_as<&ast::ImportSpec>(spec)
@@ -385,7 +385,7 @@ export function imports(mutable fset: &token::FileSet, f: &ast::File) -> [[&ast:
             let line = fset.position(pos).line
             if last_line > 0 and pos > 0 and line - last_line > 1 {
                 groups = groups.appending(group)
-                group = []
+                group = ([&ast::ImportSpec])::with_length(0)
             }
             group = group.appending(import_spec)
             last_line = line

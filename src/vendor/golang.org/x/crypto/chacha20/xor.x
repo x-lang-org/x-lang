@@ -11,7 +11,7 @@ import unsafe as _
 // Platforms that have fast unaligned 32-bit little endian accesses.
 const UNALIGNED = runtime::GOARCH == "386" or runtime::GOARCH == "amd64" or runtime::GOARCH == "arm64" or runtime::GOARCH == "ppc64le" or runtime::GOARCH == "s390x"
 
-//x:linkname add_xor golang.org/x/crypto/chacha20.addXor
+//x:linkname add_xor vendor/golang.org/x/crypto/chacha20.addXor
 // add_xor reads a little endian uint32 from src, XORs it with (a + b) and
 // places the result in little endian byte order in dst.
 function add_xor(mutable dst: [byte], src: [byte], mutable a: uint32, b: uint32) {

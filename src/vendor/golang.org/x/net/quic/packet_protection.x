@@ -182,8 +182,8 @@ function new_aesaead(key: [byte]) -> cipher::AEAD {
     if err != nil {
         panic(err)
     }
-    let mutable aead: cipher::AEAD = nil
-    (aead, err) = cipher::new_gcm(c)
+    let (aead, _re_0_1) = cipher::new_gcm(c)
+    err = _re_0_1
     if err != nil {
         panic(err)
     }
@@ -192,8 +192,8 @@ function new_aesaead(key: [byte]) -> cipher::AEAD {
 
 function new_cha_cha20_aead(key: [byte]) -> cipher::AEAD {
     let mutable err: Error = nil
-    let mutable aead: cipher::AEAD = nil
-    (aead, err) = chacha20poly1305::new(key)
+    let (aead, _re_1_1) = chacha20poly1305::new(key)
+    err = _re_1_1
     if err != nil {
         panic(err)
     }
@@ -262,9 +262,9 @@ function (k: FixedKeys).protect(hdr: [byte], pay: [byte], pnum_off: integer, pnu
 function (k: FixedKeys).unprotect(pkt: [byte], pnum_off: integer, pnum_max: PacketNumber) -> ([byte], PacketNumber, Error) {
     let mutable pay: [byte] = nil
     let mutable err: Error = nil
-    let mutable hdr: [byte] = nil
-    let mutable pnum: PacketNumber = 0
-    (hdr, pay, pnum, err) = k.hdr.unprotect(pkt, pnum_off, pnum_max)
+    let (hdr, _re_2_1, pnum, _re_3_3) = k.hdr.unprotect(pkt, pnum_off, pnum_max)
+    pay = _re_2_1
+    err = _re_3_3
     if err != nil {
         return (nil, 0, err)
     }
@@ -411,8 +411,10 @@ function (mutable k: &UpdatingKeyPair).unprotect(pkt: [byte], pnum_off: integer,
     let mutable pay: [byte] = nil
     let mutable pnum: PacketNumber = 0
     let mutable err: Error = nil
-    let mutable hdr: [byte] = nil
-    (hdr, pay, pnum, err) = k.r.hdr.unprotect(pkt, pnum_off, pnum_max)
+    let (hdr, _re_4_1, _re_5_2, _re_6_3) = k.r.hdr.unprotect(pkt, pnum_off, pnum_max)
+    pay = _re_4_1
+    pnum = _re_5_2
+    err = _re_6_3
     if err != nil {
         return (nil, 0, err)
     }

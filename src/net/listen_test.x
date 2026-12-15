@@ -73,8 +73,8 @@ export function test_tcp_listener(mutable t: &testing::T) {
                 t.fatal(err)
             }
         }
-        let mutable ln2: Listener = nil
-        (ln2, err) = listen(tt.network, join_host_port(tt.address, (assert_as<&TCPListener>(ln1)).port()))
+        let (ln2, _re_0_1) = listen(tt.network, join_host_port(tt.address, (assert_as<&TCPListener>(ln1)).port()))
+        err = _re_0_1
         if err == nil {
             ln2.close()
         }
@@ -132,8 +132,8 @@ export function test_udp_listener(mutable t: &testing::T) {
                 t.fatal(err)
             }
         }
-        let mutable c2: PacketConn = nil
-        (c2, err) = listen_packet(tt.network, join_host_port(tt.address, (assert_as<&UDPConn>(c1)).port()))
+        let (c2, _re_1_1) = listen_packet(tt.network, join_host_port(tt.address, (assert_as<&UDPConn>(c1)).port()))
+        err = _re_1_1
         if err == nil {
             c2.close()
         }
@@ -300,8 +300,8 @@ export function test_dual_stack_tcp_listener(mutable t: &testing::T) {
                         t.fatal(err)
                     }
                 }
-                let mutable ln2: Listener = nil
-                (ln2, err) = listen(tt.network2, join_host_port(tt.address2, (assert_as<&TCPListener>(ln1)).port()))
+                let (ln2, _re_2_1) = listen(tt.network2, join_host_port(tt.address2, (assert_as<&TCPListener>(ln1)).port()))
+                err = _re_2_1
                 if err == nil {
                     ln2.close()
                 }
@@ -479,8 +479,8 @@ export function test_dual_stack_udp_listener(mutable t: &testing::T) {
                         t.fatal(err)
                     }
                 }
-                let mutable c2: PacketConn = nil
-                (c2, err) = listen_packet(tt.network2, join_host_port(tt.address2, (assert_as<&UDPConn>(c1)).port()))
+                let (c2, _re_3_1) = listen_packet(tt.network2, join_host_port(tt.address2, (assert_as<&UDPConn>(c1)).port()))
+                err = _re_3_1
                 if err == nil {
                     c2.close()
                 }
@@ -708,7 +708,7 @@ export function test_i_pv4_multicast_listener(mutable t: &testing::T) {
             }
         }
     }
-    for ifi in [loopback_interface(), nil] {
+    for ifi in (([&Interface]) { loopback_interface(), nil }) {
         if ifi == nil or not (*test_i_pv4) {
             continue
         }
@@ -785,7 +785,7 @@ export function test_i_pv6_multicast_listener(mutable t: &testing::T) {
             }
         }
     }
-    for ifi in [loopback_interface(), nil] {
+    for ifi in (([&Interface]) { loopback_interface(), nil }) {
         if ifi == nil and not (*test_i_pv6) {
             continue
         }
@@ -901,7 +901,7 @@ export function test_listen_config_control(mutable t: &testing::T) {
         }
     }
     t.run("StreamListen", function(t: &testing::T) {
-        for network in ["tcp", "tcp4", "tcp6", "unix", "unixpacket"] {
+        for network in (([string]) { "tcp", "tcp4", "tcp6", "unix", "unixpacket" }) {
             if not testable_network(network) {
                 continue
             }
@@ -910,7 +910,7 @@ export function test_listen_config_control(mutable t: &testing::T) {
         }
     })
     t.run("PacketListen", function(t: &testing::T) {
-        for network in ["udp", "udp4", "udp6", "unixgram"] {
+        for network in (([string]) { "udp", "udp4", "udp6", "unixgram" }) {
             if not testable_network(network) {
                 continue
             }

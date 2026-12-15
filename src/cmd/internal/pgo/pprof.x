@@ -41,9 +41,8 @@ export function from_p_prof(r: io::Reader) -> (&Profile, Error) {
     if g.nodes.length() == 0 {
         return (empty_profile(), nil)
     }
-    let mutable named_edge_map = NamedEdgeMap {}
-    let mutable total_weight: int64 = 0
-    (named_edge_map, total_weight, err) = create_named_edge_map(g)
+    let (named_edge_map, total_weight, _re_0_2) = create_named_edge_map(g)
+    err = _re_0_2
     if err != nil {
         return (nil, err)
     }

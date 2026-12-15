@@ -29,8 +29,8 @@ function eq(a: [string], b: [string]) -> boolean {
 
 export function test_pragma_fields(mutable t: &testing::T) {
     let tests: [struct { in: string, want: [string] }] = [
-        struct { in: string, want: [string] } { in: "", want: [] },
-        struct { in: string, want: [string] } { in: " \t ", want: [] },
+        struct { in: string, want: [string] } { in: "", want: ([string])::with_length(0) },
+        struct { in: string, want: [string] } { in: " \t ", want: ([string])::with_length(0) },
         struct { in: string, want: [string] } { in: "\"\"\"\"", want: ["\"\"", "\"\""] },
         struct { in: string, want: [string] } { in: "  a'b'c  ", want: ["a'b'c"] },
         struct { in: string, want: [string] } { in: "1 2 3 4", want: ["1", "2", "3", "4"] },
@@ -76,9 +76,9 @@ export function test_pragcgo(mutable t: &testing::T) {
         TestStruct { in: "go:cgo_ldflag \"-L\\q\\\"foo\\\"\"", want: ["<unknown position>: usage: //go:cgo_ldflag \"arg\""] }
     ]
     if runtime::GOOS != "aix" {
-        tests = tests.extend([TestStruct { in: "go:cgo_import_dynamic local remote \"library\"", want: ["cgo_import_dynamic", "local", "remote", "library"] }, TestStruct { in: "go:cgo_import_dynamic local' remote' \"lib rary\"", want: ["cgo_import_dynamic", "local'", "remote'", "lib rary"] }])
+        tests = tests.extend(([TestStruct]) { TestStruct { in: "go:cgo_import_dynamic local remote \"library\"", want: ["cgo_import_dynamic", "local", "remote", "library"] }, TestStruct { in: "go:cgo_import_dynamic local' remote' \"lib rary\"", want: ["cgo_import_dynamic", "local'", "remote'", "lib rary"] } })
     } else {
-        tests = tests.extend([TestStruct { in: "go:cgo_import_dynamic local remote \"lib.a/obj.o\"", want: ["cgo_import_dynamic", "local", "remote", "lib.a/obj.o"] }, TestStruct { in: "go:cgo_import_dynamic local' remote' \"library\"", want: ["<unknown position>: usage: //go:cgo_import_dynamic local [remote [\"lib.a/object.o\"]]"] }])
+        tests = tests.extend(([TestStruct]) { TestStruct { in: "go:cgo_import_dynamic local remote \"lib.a/obj.o\"", want: ["cgo_import_dynamic", "local", "remote", "lib.a/obj.o"] }, TestStruct { in: "go:cgo_import_dynamic local' remote' \"library\"", want: ["<unknown position>: usage: //go:cgo_import_dynamic local [remote [\"lib.a/object.o\"]]"] } })
     }
     for tt in tests {
         let mutable p = Noder {}
@@ -156,7 +156,7 @@ export function test_pragma_cgo_import_dynamic(mutable t: &testing::T) {
         }
         return nil
     }
-    for goos in ["linux", "darwin", "windows"] {
+    for goos in (([string]) { "linux", "darwin", "windows" }) {
         buildcfg::goos = goos
         for lib in libs {
             {

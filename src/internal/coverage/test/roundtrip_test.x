@@ -35,8 +35,8 @@ export function test_meta_data_empty_package(mutable t: &testing::T) {
     let mutable drws = &slicewriter::WriteSeeker {}
     b.emit(drws)
     drws.seek(0, io::SEEK_START)
-    let mutable dec: &decodemeta::CoverageMetaDataDecoder = nil
-    (dec, err) = decodemeta::new_coverage_meta_data_decoder(drws.bytes_written(), false)
+    let (mutable dec, _re_0_1) = decodemeta::new_coverage_meta_data_decoder(drws.bytes_written(), false)
+    err = _re_0_1
     if err != nil {
         t.fatalf("making decoder: %v", err)
     }
@@ -79,8 +79,8 @@ export function test_meta_data_encoder_decoder(mutable t: &testing::T) {
     let mutable drws = &slicewriter::WriteSeeker {}
     b.emit(drws)
     drws.seek(0, io::SEEK_START)
-    let mutable dec: &decodemeta::CoverageMetaDataDecoder = nil
-    (dec, err) = decodemeta::new_coverage_meta_data_decoder(drws.bytes_written(), false)
+    let (mutable dec, _re_1_1) = decodemeta::new_coverage_meta_data_decoder(drws.bytes_written(), false)
+    err = _re_1_1
     if err != nil {
         t.fatalf("NewCoverageMetaDataDecoder error: %v", err)
     }
@@ -117,12 +117,12 @@ export function test_meta_data_encoder_decoder(mutable t: &testing::T) {
 }
 
 function create_funcs(i: integer) -> [coverage::FuncDesc] {
-    let mutable res: [coverage::FuncDesc] = []
+    let mutable res = ([coverage::FuncDesc])::with_length(0)
     let mutable lc = 1 as uint32
     {
         let mutable fi = 0
         while fi < i + 1 {
-            let mutable units: [coverage::CoverableUnit] = []
+            let mutable units = ([coverage::CoverableUnit])::with_length(0)
             {
                 let mutable ui = 0
                 while ui < (fi + 1) * (i + 1) {
@@ -155,7 +155,7 @@ function create_blob(mutable t: &testing::T, i: integer) -> [byte] {
 }
 
 function create_meta_data_blobs(t: &testing::T, nb: integer) -> [[byte]] {
-    let mutable res: [[byte]] = []
+    let mutable res = ([[byte]])::with_length(0)
     {
         let mutable i = 0
         while i < nb {
@@ -214,8 +214,8 @@ export function test_meta_data_writer_reader(mutable t: &testing::T) {
                     }
                 }
             }
-            let mutable mfr: &decodemeta::CoverageMetaFileReader = nil
-            (mfr, err) = decodemeta::new_coverage_meta_file_reader(inf, file_view)
+            let (mutable mfr, _re_2_1) = decodemeta::new_coverage_meta_file_reader(inf, file_view)
+            err = _re_2_1
             if err != nil {
                 t.fatalf("k=%d NewCoverageMetaFileReader failed with: %v", k, err)
             }
@@ -233,7 +233,7 @@ export function test_meta_data_writer_reader(mutable t: &testing::T) {
             if gran != wgran {
                 t.fatalf("k=%d wanted gran %d got %d", k, wgran, gran)
             }
-            let mutable payload: [byte] = []
+            let mutable payload = ([byte])::with_length(0)
             {
                 let mutable pi = 0
                 while pi < np as integer {
@@ -285,7 +285,7 @@ export function test_meta_data_decode_lit_flag_issue57942(mutable t: &testing::T
     const NF = 6
     const NCU = 1
     let ln = 10 as uint32
-    let mutable wantfds: [coverage::FuncDesc] = []
+    let mutable wantfds = ([coverage::FuncDesc])::with_length(0)
     {
         let mutable fi = 0 as uint32
         while fi < NF {
@@ -304,8 +304,8 @@ export function test_meta_data_decode_lit_flag_issue57942(mutable t: &testing::T
     let mutable drws = &slicewriter::WriteSeeker {}
     b.emit(drws)
     drws.seek(0, io::SEEK_START)
-    let mutable dec: &decodemeta::CoverageMetaDataDecoder = nil
-    (dec, err) = decodemeta::new_coverage_meta_data_decoder(drws.bytes_written(), false)
+    let (mutable dec, _re_3_1) = decodemeta::new_coverage_meta_data_decoder(drws.bytes_written(), false)
+    err = _re_3_1
     if err != nil {
         t.fatalf("making decoder: %v", err)
     }

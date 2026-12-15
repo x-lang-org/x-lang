@@ -20,8 +20,8 @@ export function test_copy_from_tty(mutable t: &testing::T) {
         t.skipf("skipping test because pty open failed: %v", err)
     }
     defer pty.close()
-    let mutable tty_fd: integer = 0
-    (tty_fd, err) = syscall::open(tty_name, syscall::O_RDWR, 0)
+    let (tty_fd, _re_0_1) = syscall::open(tty_name, syscall::O_RDWR, 0)
+    err = _re_0_1
     if err != nil {
         t.skipf("skipping test because tty open failed: %v", err)
     }
@@ -52,8 +52,8 @@ export function test_copy_from_tty(mutable t: &testing::T) {
         }
         ch.send(true)
     }() }
-    let mutable conn: Conn = nil
-    (conn, err) = dial("tcp", ln.addr().string())
+    let (conn, _re_1_1) = dial("tcp", ln.addr().string())
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }

@@ -211,8 +211,8 @@ export function open(name: string) -> (&File, Error) {
     if err != nil {
         return (nil, err)
     }
-    let mutable ff: &File = nil
-    (ff, err) = new_file(f)
+    let (mutable ff, _re_0_1) = new_file(f)
+    err = _re_0_1
     if err != nil {
         f.close()
         return (nil, err)
@@ -352,13 +352,13 @@ export function new_file(r: io::ReaderAt) -> (&File, Error) {
                     } else {
                         symsz = 12
                     }
-                    let mutable symdat: [byte] = nil
-                    (symdat, err) = saferio::read_data_at(r, (hdr.nsyms as uint64) * (symsz as uint64), hdr.symoff as int64)
+                    let (symdat, _re_1_1) = saferio::read_data_at(r, (hdr.nsyms as uint64) * (symsz as uint64), hdr.symoff as int64)
+                    err = _re_1_1
                     if err != nil {
                         return (nil, err)
                     }
-                    let mutable st: &Symtab = nil
-                    (st, err) = f.parse_symtab(symdat, strtab, cmddat, &hdr, offset)
+                    let (st, _re_2_1) = f.parse_symtab(symdat, strtab, cmddat, &hdr, offset)
+                    err = _re_2_1
                     if err != nil {
                         return (nil, err)
                     }
@@ -684,10 +684,7 @@ export function (f: &File).dwarf() -> (&dwarf::Data, Error) {
                 return ""
             }
         }
-        for longname in [
-            "__debug_str_offsets", "__zdebug_line_str", "__zdebug_loclists", "__zdebug_pubnames",
-            "__zdebug_pubtypes", "__zdebug_rnglists", "__zdebug_str_offsets"
-        ] {
+        for longname in (([string]) { "__debug_str_offsets", "__zdebug_line_str", "__zdebug_loclists", "__zdebug_pubnames", "__zdebug_pubtypes", "__zdebug_rnglists", "__zdebug_str_offsets" }) {
             if sectname == longname[..<16] {
                 sectname = longname
                 break
@@ -706,8 +703,8 @@ export function (f: &File).dwarf() -> (&dwarf::Data, Error) {
             if err != nil {
                 return (nil, err)
             }
-            let mutable dbuf: [byte] = nil
-            (dbuf, err) = saferio::read_data(r, dlen)
+            let (dbuf, _re_3_1) = saferio::read_data(r, dlen)
+            err = _re_3_1
             if err != nil {
                 return (nil, err)
             }
@@ -721,7 +718,7 @@ export function (f: &File).dwarf() -> (&dwarf::Data, Error) {
         }
         return (b, nil)
     }
-    let mutable dat = { "abbrev": nil, "info": nil, "str": nil, "line": nil, "ranges": nil }
+    let mutable dat: {string: [byte]} = { "abbrev": nil, "info": nil, "str": nil, "line": nil, "ranges": nil }
     for s in f.sections {
         let suffix = dwarf_suffix(s)
         if suffix == "" {

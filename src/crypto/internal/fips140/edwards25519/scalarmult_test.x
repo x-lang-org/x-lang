@@ -9,10 +9,17 @@ import testing
 import testing.quick
 
 // a random scalar generated using dalek.
-let mutable dalek_scalar
+let (dalek_scalar, _) = (&Scalar {}).set_canonical_bytes([
+    219, 106, 114, 9, 174, 249, 155, 89, 69, 203, 201, 93, 92, 116, 234, 187, 78, 115, 103,
+    172, 182, 98, 62, 103, 187, 136, 13, 100, 248, 110, 12, 4
+])
 
 // the above, times the edwards25519 basepoint.
-let mutable dalek_scalar_basepoint
+let (mutable dalek_scalar_basepoint, _) = (&Point {}).set_bytes([
+    0xf4, 0xef, 0x7c, 0xa, 0x34, 0x55, 0x7b, 0x9f, 0x72, 0x3b, 0xb6, 0x1e, 0xf9, 0x46, 0x9,
+    0x91, 0x1c, 0xb9, 0xc0, 0x6c, 0x17, 0x28, 0x2d, 0x8b, 0x43, 0x2b, 0x5, 0x18, 0x6a, 0x54,
+    0x3e, 0x48
+])
 
 export function test_scalar_mult_small_scalars(mutable t: &testing::T) {
     let mutable z = Scalar {}

@@ -42,24 +42,24 @@ function test_round_trip_inner<E: EncapsulationKey, D: DecapsulationKey<E>>(muta
     }
     let ek = dk.encapsulation_key()
     let (ke, c) = ek.encapsulate()
-    let mutable kd: [byte] = nil
-    (kd, err) = dk.decapsulate(c)
+    let (kd, _re_0_1) = dk.decapsulate(c)
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
     if not bytes::equal(ke, kd) {
         t.fail()
     }
-    let mutable ek1: E = E::zero()
-    (ek1, err) = new_encapsulation_key(ek.bytes())
+    let (ek1, _re_1_1) = new_encapsulation_key(ek.bytes())
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }
     if not bytes::equal(ek.bytes(), ek1.bytes()) {
         t.fail()
     }
-    let mutable dk1: D = D::zero()
-    (dk1, err) = new_decapsulation_key(dk.bytes())
+    let (dk1, _re_2_1) = new_decapsulation_key(dk.bytes())
+    err = _re_2_1
     if err != nil {
         t.fatal(err)
     }
@@ -67,16 +67,16 @@ function test_round_trip_inner<E: EncapsulationKey, D: DecapsulationKey<E>>(muta
         t.fail()
     }
     let (ke1, c1) = ek1.encapsulate()
-    let mutable kd1: [byte] = nil
-    (kd1, err) = dk1.decapsulate(c1)
+    let (kd1, _re_3_1) = dk1.decapsulate(c1)
+    err = _re_3_1
     if err != nil {
         t.fatal(err)
     }
     if not bytes::equal(ke1, kd1) {
         t.fail()
     }
-    let mutable dk2: D = D::zero()
-    (dk2, err) = generate_key()
+    let (dk2, _re_4_1) = generate_key()
+    err = _re_4_1
     if err != nil {
         t.fatal(err)
     }
@@ -224,16 +224,15 @@ export function test_accumulated(mutable t: &testing::T) {
             let mutable ek = dk.encapsulation_key()
             o.write(ek.bytes())
             s.read(msg)
-            let mutable k: [byte] = nil
-            let mutable ct: [byte] = nil
-            (k, ct, err) = mlkemtest::encapsulate768(ek, msg)
+            let (k, ct, _re_5_2) = mlkemtest::encapsulate768(ek, msg)
+            err = _re_5_2
             if err != nil {
                 t.fatal(err)
             }
             o.write(ct)
             o.write(k)
-            let mutable kk: [byte] = nil
-            (kk, err) = dk.decapsulate(ct)
+            let (kk, _re_6_1) = dk.decapsulate(ct)
+            err = _re_6_1
             if err != nil {
                 t.fatal(err)
             }
@@ -241,8 +240,8 @@ export function test_accumulated(mutable t: &testing::T) {
                 t.errorf("k: got %x, expected %x", kk, k)
             }
             s.read(ct1)
-            let mutable k1: [byte] = nil
-            (k1, err) = dk.decapsulate(ct1)
+            let (k1, _re_7_1) = dk.decapsulate(ct1)
+            err = _re_7_1
             if err != nil {
                 t.fatal(err)
             }
@@ -333,8 +332,8 @@ export function benchmark_round_trip(mutable b: &testing::B) {
                 }
                 let ek_s = dk_s.encapsulation_key().bytes()
                 sink ^= ek_s[0]
-                let mutable ks: [byte] = nil
-                (ks, err) = dk.decapsulate(c)
+                let (ks, _re_8_1) = dk.decapsulate(c)
+                err = _re_8_1
                 if err != nil {
                     b.fatal(err)
                 }

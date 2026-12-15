@@ -99,8 +99,8 @@ export function (mutable h: &HMAC).reset() {
     }
     h.outer.reset()
     h.outer.write(h.opad)
-    let mutable omarshal: [byte] = nil
-    (omarshal, err) = marshalable_outer.marshal_binary()
+    let (omarshal, _re_0_1) = marshalable_outer.marshal_binary()
+    err = _re_0_1
     if err != nil {
         return
     }
@@ -127,8 +127,8 @@ export function (h: &HMAC).clone() -> (hash::Cloner, Error) {
     if not ok {
         return (nil, ErrCloneUnsupported {})
     }
-    let mutable oc: hash::Cloner = nil
-    (oc, ok) = try_as<hash::Cloner>(h.outer)
+    let (oc, _re_1_1) = try_as<hash::Cloner>(h.outer)
+    ok = _re_1_1
     if not ok {
         return (nil, ErrCloneUnsupported {})
     }

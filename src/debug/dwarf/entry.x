@@ -98,7 +98,7 @@ function (mutable d: &Data).parse_abbrev(off: uint64, vers: integer) -> (AbbrevT
 // attr_is_exprloc indicates attributes that allow exprloc values that
 // are encoded as block values in DWARF 2 and 3. See DWARF 4, Figure
 // 20.
-let attr_is_exprloc = {
+let attr_is_exprloc: {Attr: boolean} = {
     ATTR_LOCATION: true,
     ATTR_BYTE_SIZE: true,
     ATTR_BIT_OFFSET: true,
@@ -123,7 +123,7 @@ let attr_is_exprloc = {
 
 // attr_ptr_class indicates the *ptr class of attributes that have
 // encoding formSecOffset in DWARF 4 or formData* in DWARF 2 and 3.
-let attr_ptr_class = {
+let attr_ptr_class: {Attr: Class} = {
     ATTR_LOCATION: CLASS_LOC_LIST_PTR,
     ATTR_STMT_LIST: CLASS_LINE_PTR,
     ATTR_STRING_LENGTH: CLASS_LOC_LIST_PTR,
@@ -899,8 +899,8 @@ export function (mutable r: &Reader).seek_pc(pc: uint64) -> (&Entry, Error) {
             if e == nil or e.tag == 0 {
                 return (nil, err_unknown_pc)
             }
-            let mutable ranges: [[uint64; 2]] = nil
-            (ranges, err) = r.d.ranges(e)
+            let (ranges, _re_0_1) = r.d.ranges(e)
+            err = _re_0_1
             if err != nil {
                 return (nil, err)
             }
@@ -1086,8 +1086,8 @@ function (mutable d: &Data).dwarf5_ranges(u: &UnitType, mutable cu: &Entry, muta
                 if err != nil {
                     return (nil, err)
                 }
-                let mutable end: uint64 = 0
-                (end, err) = d.debug_addr(u, addr_base as uint64, end_idx)
+                let (end, _re_1_1) = d.debug_addr(u, addr_base as uint64, end_idx)
+                err = _re_1_1
                 if err != nil {
                     return (nil, err)
                 }

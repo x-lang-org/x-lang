@@ -470,7 +470,7 @@ export function test_read_response_close_in_middle(mutable t: &testing::T) {
     t.parallel()
     for test in read_response_close_in_middle_tests {
         let fatalf = function(format: string, mutable args: [any]...) {
-            args = [test.chunked, test.compressed].extend(args)
+            args = ([any]) { test.chunked, test.compressed }.extend(args)
             t.fatalf("on test chunked=%v, compressed=%v: " + format, args...)
         }
         let check_err = function(err: Error, msg: string) {
@@ -534,8 +534,8 @@ export function test_read_response_close_in_middle(mutable t: &testing::T) {
             resp.body = &ReaderAndCloser { reader: gz_reader, closer: resp.body }
         }
         let rbuf = ([byte])::with_length(2500)
-        let mutable n: integer = 0
-        (n, err) = io::read_full(resp.body, rbuf)
+        let (n, _re_0_1) = io::read_full(resp.body, rbuf)
+        err = _re_0_1
         check_err(err, "2500 byte ReadFull")
         if n != 2500 {
             fatalf("ReadFull only read %d bytes", n)
@@ -544,8 +544,8 @@ export function test_read_response_close_in_middle(mutable t: &testing::T) {
             fatalf("ReadFull didn't read 2500 'x'; got %q", rbuf as string)
         }
         resp.body.close()
-        let mutable rest: [byte] = nil
-        (rest, err) = io::read_all(bufr)
+        let (rest, _re_1_1) = io::read_all(bufr)
+        err = _re_1_1
         check_err(err, "ReadAll on remainder")
         {
             let e = "Next Request Here"
@@ -663,8 +663,8 @@ export function test_response_content_length_short_body(mutable t: &testing::T) 
         t.fatalf("Content-Length = %d; want 123", res.content_length)
     }
     let mutable buf = strings::Builder {}
-    let mutable n: int64 = 0
-    (n, err) = io::copy(&buf, res.body)
+    let (n, _re_2_1) = io::copy(&buf, res.body)
+    err = _re_2_1
     if n != SHORT_BODY.length() as int64 {
         t.errorf("Copied %d bytes; want %d, len(%q)", n, SHORT_BODY.length(), SHORT_BODY)
     }

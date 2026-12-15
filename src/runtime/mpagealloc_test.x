@@ -9,10 +9,9 @@ import fmt
 import internal.goos
 import runtime as .
 import testing
-import unsafe as _
+import runtime as runtime_pkg
 
-//x:linkname check_page_alloc runtime.checkPageAlloc
-function check_page_alloc(mutable t: &testing::T, want: &PageAlloc, got: &PageAlloc) {
+function check_page_alloc(mutable t: &testing::T, mutable want: &PageAlloc, mutable got: &PageAlloc) {
     let (want_start, want_end) = want.bounds()
     let (got_start, got_end) = got.bounds()
     if got_start != want_start {
@@ -24,8 +23,8 @@ function check_page_alloc(mutable t: &testing::T, want: &PageAlloc, got: &PageAl
     {
         let mutable i = got_start
         while i < got_end {
-            let gb = got.palloc_data(i)
-            let wb = want.palloc_data(i)
+            let mutable gb = got.palloc_data(i)
+            let mutable wb = want.palloc_data(i)
             if gb == nil and wb == nil {
                 i += 1
                 continue
@@ -44,7 +43,6 @@ function check_page_alloc(mutable t: &testing::T, want: &PageAlloc, got: &PageAl
     }
 }
 
-//x:linkname test_page_alloc_grow runtime.TestPageAllocGrow
 export function test_page_alloc_grow(mutable t: &testing::T) {
     if GOOS == "openbsd" and testing::short() {
         t.skip("skipping because virtual memory is limited; see #36210")
@@ -53,7 +51,7 @@ export function test_page_alloc_grow(mutable t: &testing::T) {
         chunks: [ChunkIdx],
         in_use: [AddrRange],
     }
-    let mutable tests = {
+    let mutable tests: {string: Test} = {
         "One": Test { chunks: [base_chunk_idx], in_use: [make_addr_range(page_base(base_chunk_idx, 0), page_base(base_chunk_idx + 1, 0))] },
         "Contiguous2": Test { chunks: [base_chunk_idx, base_chunk_idx + 1], in_use: [make_addr_range(page_base(base_chunk_idx, 0), page_base(base_chunk_idx + 2, 0))] },
         "Contiguous5": Test { chunks: [base_chunk_idx, base_chunk_idx + 1, base_chunk_idx + 2, base_chunk_idx + 3, base_chunk_idx + 4], in_use: [make_addr_range(page_base(base_chunk_idx, 0), page_base(base_chunk_idx + 5, 0))] },
@@ -106,16 +104,16 @@ export function test_page_alloc_grow(mutable t: &testing::T) {
             make_addr_range(page_base(base_chunk_idx + 64, 0), page_base(base_chunk_idx + 65, 0))
         ] },
     }
-    if page_alloc64_bit != 0 and goos::IS_IOS == 0 {
+    if PAGE_ALLOC64_BIT != 0 and goos::IS_IOS == 0 {
         tests["ExtremelyDiscontiguous"] = Test { chunks: [base_chunk_idx, base_chunk_idx + 0x100000], in_use: [make_addr_range(page_base(base_chunk_idx, 0), page_base(base_chunk_idx + 1, 0)), make_addr_range(page_base(base_chunk_idx + 0x100000, 0), page_base(base_chunk_idx + 0x100001, 0))] }
     }
     for (name, v) in tests {
         t.run(name, function(mutable t: &testing::T) {
             let mutable x = ({ChunkIdx: [BitRange]})::new()
             for c in v.chunks {
-                x[c] = []
+                x[c] = ([BitRange])::with_length(0)
             }
-            let b = new_page_alloc(x, nil)
+            let mutable b = new_page_alloc(x, nil)
             defer free_page_alloc(b)
             let got = b.in_use()
             let want = v.in_use
@@ -144,7 +142,6 @@ export function test_page_alloc_grow(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_page_alloc_alloc runtime.TestPageAllocAlloc
 export function test_page_alloc_alloc(mutable t: &testing::T) {
     if GOOS == "openbsd" and testing::short() {
         t.skip("skipping because virtual memory is limited; see #36210")
@@ -160,226 +157,230 @@ export function test_page_alloc_alloc(mutable t: &testing::T) {
         after: {ChunkIdx: [BitRange]},
         hits: [Hit],
     }
-    let mutable tests = {
+    let mutable tests: {string: Test} = {
         "AllFree1": Test {
-            before: { base_chunk_idx: [] },
-            scav: { base_chunk_idx: [any { 0, 1 }, any { 2, 2 }] },
+            before: { base_chunk_idx: ([runtime_pkg::BitRange])::with_length(0) },
+            scav: { base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: 1 }, runtime_pkg::BitRange { i: 2, n: 2 }] },
             hits: [
-                Hit { npages: 1, base: page_base(base_chunk_idx, 0), scav: page_size },
+                Hit { npages: 1, base: page_base(base_chunk_idx, 0), scav: PAGE_SIZE },
                 Hit { npages: 1, base: page_base(base_chunk_idx, 1), scav: 0 },
-                Hit { npages: 1, base: page_base(base_chunk_idx, 2), scav: page_size },
-                Hit { npages: 1, base: page_base(base_chunk_idx, 3), scav: page_size },
+                Hit { npages: 1, base: page_base(base_chunk_idx, 2), scav: PAGE_SIZE },
+                Hit { npages: 1, base: page_base(base_chunk_idx, 3), scav: PAGE_SIZE },
                 Hit { npages: 1, base: page_base(base_chunk_idx, 4), scav: 0 }
             ],
-            after: { base_chunk_idx: [any { 0, 5 }] },
+            after: { base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: 5 }] },
         },
         "ManyArena1": Test {
             before: {
-                base_chunk_idx: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + 1: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + 2: [any { 0, palloc_chunk_pages - 1 }],
+                base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 1: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 2: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES - 1 }],
             },
             scav: {
-                base_chunk_idx: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + 1: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + 2: [any { 0, palloc_chunk_pages }],
+                base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 1: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 2: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
             },
-            hits: [Hit { npages: 1, base: page_base(base_chunk_idx + 2, palloc_chunk_pages - 1), scav: page_size }],
+            hits: [Hit { npages: 1, base: page_base(base_chunk_idx + 2, PALLOC_CHUNK_PAGES - 1), scav: PAGE_SIZE }],
             after: {
-                base_chunk_idx: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + 1: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + 2: [any { 0, palloc_chunk_pages }],
+                base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 1: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 2: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
             },
         },
         "NotContiguous1": Test {
-            before: { base_chunk_idx: [any { 0, palloc_chunk_pages }], base_chunk_idx + 0xff: [any { 0, 0 }] },
-            scav: { base_chunk_idx: [any { 0, palloc_chunk_pages }], base_chunk_idx + 0xff: [any { 0, palloc_chunk_pages }] },
-            hits: [Hit { npages: 1, base: page_base(base_chunk_idx + 0xff, 0), scav: page_size }],
-            after: { base_chunk_idx: [any { 0, palloc_chunk_pages }], base_chunk_idx + 0xff: [any { 0, 1 }] },
+            before: { base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }], base_chunk_idx + 0xff: [runtime_pkg::BitRange { i: 0, n: 0 }] },
+            scav: { base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }], base_chunk_idx + 0xff: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }] },
+            hits: [Hit { npages: 1, base: page_base(base_chunk_idx + 0xff, 0), scav: PAGE_SIZE }],
+            after: { base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }], base_chunk_idx + 0xff: [runtime_pkg::BitRange { i: 0, n: 1 }] },
         },
         "AllFree2": Test {
-            before: { base_chunk_idx: [] },
-            scav: { base_chunk_idx: [any { 0, 3 }, any { 7, 1 }] },
+            before: { base_chunk_idx: ([runtime_pkg::BitRange])::with_length(0) },
+            scav: { base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: 3 }, runtime_pkg::BitRange { i: 7, n: 1 }] },
             hits: [
-                Hit { npages: 2, base: page_base(base_chunk_idx, 0), scav: 2 * page_size },
-                Hit { npages: 2, base: page_base(base_chunk_idx, 2), scav: page_size },
+                Hit { npages: 2, base: page_base(base_chunk_idx, 0), scav: 2 * PAGE_SIZE },
+                Hit { npages: 2, base: page_base(base_chunk_idx, 2), scav: PAGE_SIZE },
                 Hit { npages: 2, base: page_base(base_chunk_idx, 4), scav: 0 },
-                Hit { npages: 2, base: page_base(base_chunk_idx, 6), scav: page_size },
+                Hit { npages: 2, base: page_base(base_chunk_idx, 6), scav: PAGE_SIZE },
                 Hit { npages: 2, base: page_base(base_chunk_idx, 8), scav: 0 }
             ],
-            after: { base_chunk_idx: [any { 0, 10 }] },
+            after: { base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: 10 }] },
         },
         "Straddle2": Test {
-            before: { base_chunk_idx: [any { 0, palloc_chunk_pages - 1 }], base_chunk_idx + 1: [any { 1, palloc_chunk_pages - 1 }] },
-            scav: { base_chunk_idx: [any { palloc_chunk_pages - 1, 1 }], base_chunk_idx + 1: [] },
-            hits: [Hit { npages: 2, base: page_base(base_chunk_idx, palloc_chunk_pages - 1), scav: page_size }],
-            after: { base_chunk_idx: [any { 0, palloc_chunk_pages }], base_chunk_idx + 1: [any { 0, palloc_chunk_pages }] },
+            before: { base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES - 1 }], base_chunk_idx + 1: [runtime_pkg::BitRange { i: 1, n: PALLOC_CHUNK_PAGES - 1 }] },
+            scav: { base_chunk_idx: [runtime_pkg::BitRange { i: PALLOC_CHUNK_PAGES - 1, n: 1 }], base_chunk_idx + 1: ([runtime_pkg::BitRange])::with_length(0) },
+            hits: [Hit { npages: 2, base: page_base(base_chunk_idx, PALLOC_CHUNK_PAGES - 1), scav: PAGE_SIZE }],
+            after: { base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }], base_chunk_idx + 1: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }] },
         },
         "AllFree5": Test {
-            before: { base_chunk_idx: [] },
-            scav: { base_chunk_idx: [any { 0, 8 }, any { 9, 1 }, any { 17, 5 }] },
+            before: { base_chunk_idx: ([runtime_pkg::BitRange])::with_length(0) },
+            scav: { base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: 8 }, runtime_pkg::BitRange { i: 9, n: 1 }, runtime_pkg::BitRange { i: 17, n: 5 }] },
             hits: [
-                Hit { npages: 5, base: page_base(base_chunk_idx, 0), scav: 5 * page_size },
-                Hit { npages: 5, base: page_base(base_chunk_idx, 5), scav: 4 * page_size },
+                Hit { npages: 5, base: page_base(base_chunk_idx, 0), scav: 5 * PAGE_SIZE },
+                Hit { npages: 5, base: page_base(base_chunk_idx, 5), scav: 4 * PAGE_SIZE },
                 Hit { npages: 5, base: page_base(base_chunk_idx, 10), scav: 0 },
-                Hit { npages: 5, base: page_base(base_chunk_idx, 15), scav: 3 * page_size },
-                Hit { npages: 5, base: page_base(base_chunk_idx, 20), scav: 2 * page_size }
+                Hit { npages: 5, base: page_base(base_chunk_idx, 15), scav: 3 * PAGE_SIZE },
+                Hit { npages: 5, base: page_base(base_chunk_idx, 20), scav: 2 * PAGE_SIZE }
             ],
-            after: { base_chunk_idx: [any { 0, 25 }] },
+            after: { base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: 25 }] },
         },
         "ExhaustPallocChunkPages-3": Test {
-            before: { base_chunk_idx: [] },
-            scav: { base_chunk_idx: [any { 10, 1 }] },
+            before: { base_chunk_idx: ([runtime_pkg::BitRange])::with_length(0) },
+            scav: { base_chunk_idx: [runtime_pkg::BitRange { i: 10, n: 1 }] },
             hits: [
-                Hit { npages: palloc_chunk_pages - 3, base: page_base(base_chunk_idx, 0), scav: page_size },
-                Hit { npages: palloc_chunk_pages - 3, base: 0, scav: 0 },
-                Hit { npages: 1, base: page_base(base_chunk_idx, palloc_chunk_pages - 3), scav: 0 },
-                Hit { npages: 2, base: page_base(base_chunk_idx, palloc_chunk_pages - 2), scav: 0 },
+                Hit { npages: PALLOC_CHUNK_PAGES - 3, base: page_base(base_chunk_idx, 0), scav: PAGE_SIZE },
+                Hit { npages: PALLOC_CHUNK_PAGES - 3, base: 0, scav: 0 },
+                Hit { npages: 1, base: page_base(base_chunk_idx, PALLOC_CHUNK_PAGES - 3), scav: 0 },
+                Hit { npages: 2, base: page_base(base_chunk_idx, PALLOC_CHUNK_PAGES - 2), scav: 0 },
                 Hit { npages: 1, base: 0, scav: 0 },
-                Hit { npages: palloc_chunk_pages - 3, base: 0, scav: 0 }
+                Hit { npages: PALLOC_CHUNK_PAGES - 3, base: 0, scav: 0 }
             ],
-            after: { base_chunk_idx: [any { 0, palloc_chunk_pages }] },
+            after: { base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }] },
         },
         "AllFreePallocChunkPages": Test {
-            before: { base_chunk_idx: [] },
-            scav: { base_chunk_idx: [any { 0, 1 }, any { palloc_chunk_pages - 1, 1 }] },
-            hits: [Hit { npages: palloc_chunk_pages, base: page_base(base_chunk_idx, 0), scav: 2 * page_size }, Hit { npages: palloc_chunk_pages, base: 0, scav: 0 }, Hit { npages: 1, base: 0, scav: 0 }],
-            after: { base_chunk_idx: [any { 0, palloc_chunk_pages }] },
+            before: { base_chunk_idx: ([runtime_pkg::BitRange])::with_length(0) },
+            scav: { base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: 1 }, runtime_pkg::BitRange { i: PALLOC_CHUNK_PAGES - 1, n: 1 }] },
+            hits: [Hit { npages: PALLOC_CHUNK_PAGES, base: page_base(base_chunk_idx, 0), scav: 2 * PAGE_SIZE }, Hit { npages: PALLOC_CHUNK_PAGES, base: 0, scav: 0 }, Hit { npages: 1, base: 0, scav: 0 }],
+            after: { base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }] },
         },
         "StraddlePallocChunkPages+1": Test {
-            before: { base_chunk_idx: [any { 0, palloc_chunk_pages / 2 }], base_chunk_idx + 1: [] },
-            scav: { base_chunk_idx: [any { 0, palloc_chunk_pages }], base_chunk_idx + 1: [any { 0, palloc_chunk_pages }] },
-            hits: [Hit { npages: palloc_chunk_pages + 1, base: page_base(base_chunk_idx, palloc_chunk_pages / 2), scav: (palloc_chunk_pages + 1) * page_size }, Hit { npages: palloc_chunk_pages, base: 0, scav: 0 }, Hit { npages: 1, base: page_base(base_chunk_idx + 1, palloc_chunk_pages / 2 + 1), scav: page_size }],
-            after: { base_chunk_idx: [any { 0, palloc_chunk_pages }], base_chunk_idx + 1: [any { 0, palloc_chunk_pages / 2 + 2 }] },
+            before: { base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES / 2 }], base_chunk_idx + 1: ([runtime_pkg::BitRange])::with_length(0) },
+            scav: { base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }], base_chunk_idx + 1: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }] },
+            hits: [Hit { npages: PALLOC_CHUNK_PAGES + 1, base: page_base(base_chunk_idx, PALLOC_CHUNK_PAGES / 2), scav: (PALLOC_CHUNK_PAGES + 1) * PAGE_SIZE }, Hit { npages: PALLOC_CHUNK_PAGES, base: 0, scav: 0 }, Hit { npages: 1, base: page_base(base_chunk_idx + 1, PALLOC_CHUNK_PAGES / 2 + 1), scav: PAGE_SIZE }],
+            after: { base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }], base_chunk_idx + 1: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES / 2 + 2 }] },
         },
         "AllFreePallocChunkPages*2": Test {
-            before: { base_chunk_idx: [], base_chunk_idx + 1: [] },
-            scav: { base_chunk_idx: [], base_chunk_idx + 1: [] },
-            hits: [Hit { npages: palloc_chunk_pages * 2, base: page_base(base_chunk_idx, 0), scav: 0 }, Hit { npages: palloc_chunk_pages * 2, base: 0, scav: 0 }, Hit { npages: 1, base: 0, scav: 0 }],
-            after: { base_chunk_idx: [any { 0, palloc_chunk_pages }], base_chunk_idx + 1: [any { 0, palloc_chunk_pages }] },
+            before: { base_chunk_idx: ([runtime_pkg::BitRange])::with_length(0), base_chunk_idx + 1: ([runtime_pkg::BitRange])::with_length(0) },
+            scav: { base_chunk_idx: ([runtime_pkg::BitRange])::with_length(0), base_chunk_idx + 1: ([runtime_pkg::BitRange])::with_length(0) },
+            hits: [Hit { npages: PALLOC_CHUNK_PAGES * 2, base: page_base(base_chunk_idx, 0), scav: 0 }, Hit { npages: PALLOC_CHUNK_PAGES * 2, base: 0, scav: 0 }, Hit { npages: 1, base: 0, scav: 0 }],
+            after: { base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }], base_chunk_idx + 1: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }] },
         },
         "NotContiguousPallocChunkPages*2": Test {
-            before: { base_chunk_idx: [], base_chunk_idx + 0x40: [], base_chunk_idx + 0x41: [] },
-            scav: {
-                base_chunk_idx: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + 0x40: [],
-                base_chunk_idx + 0x41: [],
+            before: {
+                base_chunk_idx: ([runtime_pkg::BitRange])::with_length(0),
+                base_chunk_idx + 0x40: ([runtime_pkg::BitRange])::with_length(0),
+                base_chunk_idx + 0x41: ([runtime_pkg::BitRange])::with_length(0),
             },
-            hits: [Hit { npages: palloc_chunk_pages * 2, base: page_base(base_chunk_idx + 0x40, 0), scav: 0 }, Hit { npages: 21, base: page_base(base_chunk_idx, 0), scav: 21 * page_size }, Hit { npages: 1, base: page_base(base_chunk_idx, 21), scav: page_size }],
+            scav: {
+                base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 0x40: ([runtime_pkg::BitRange])::with_length(0),
+                base_chunk_idx + 0x41: ([runtime_pkg::BitRange])::with_length(0),
+            },
+            hits: [Hit { npages: PALLOC_CHUNK_PAGES * 2, base: page_base(base_chunk_idx + 0x40, 0), scav: 0 }, Hit { npages: 21, base: page_base(base_chunk_idx, 0), scav: 21 * PAGE_SIZE }, Hit { npages: 1, base: page_base(base_chunk_idx, 21), scav: PAGE_SIZE }],
             after: {
-                base_chunk_idx: [any { 0, 22 }],
-                base_chunk_idx + 0x40: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + 0x41: [any { 0, palloc_chunk_pages }],
+                base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: 22 }],
+                base_chunk_idx + 0x40: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 0x41: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
             },
         },
         "StraddlePallocChunkPages*5/4": Test {
             before: {
-                base_chunk_idx: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + 1: [any { 0, palloc_chunk_pages * 3 / 4 }],
-                base_chunk_idx + 2: [any { 0, palloc_chunk_pages * 3 / 4 }],
-                base_chunk_idx + 3: [any { 0, 0 }],
+                base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 1: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES * 3 / 4 }],
+                base_chunk_idx + 2: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES * 3 / 4 }],
+                base_chunk_idx + 3: [runtime_pkg::BitRange { i: 0, n: 0 }],
             },
             scav: {
-                base_chunk_idx: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + 1: [any { palloc_chunk_pages / 2, palloc_chunk_pages / 4 + 1 }],
-                base_chunk_idx + 2: [any { palloc_chunk_pages / 3, 1 }],
-                base_chunk_idx + 3: [any { palloc_chunk_pages * 2 / 3, 1 }],
+                base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 1: [runtime_pkg::BitRange { i: PALLOC_CHUNK_PAGES / 2, n: PALLOC_CHUNK_PAGES / 4 + 1 }],
+                base_chunk_idx + 2: [runtime_pkg::BitRange { i: PALLOC_CHUNK_PAGES / 3, n: 1 }],
+                base_chunk_idx + 3: [runtime_pkg::BitRange { i: PALLOC_CHUNK_PAGES * 2 / 3, n: 1 }],
             },
-            hits: [Hit { npages: palloc_chunk_pages * 5 / 4, base: page_base(base_chunk_idx + 2, palloc_chunk_pages * 3 / 4), scav: page_size }, Hit { npages: palloc_chunk_pages * 5 / 4, base: 0, scav: 0 }, Hit { npages: 1, base: page_base(base_chunk_idx + 1, palloc_chunk_pages * 3 / 4), scav: page_size }],
+            hits: [Hit { npages: PALLOC_CHUNK_PAGES * 5 / 4, base: page_base(base_chunk_idx + 2, PALLOC_CHUNK_PAGES * 3 / 4), scav: PAGE_SIZE }, Hit { npages: PALLOC_CHUNK_PAGES * 5 / 4, base: 0, scav: 0 }, Hit { npages: 1, base: page_base(base_chunk_idx + 1, PALLOC_CHUNK_PAGES * 3 / 4), scav: PAGE_SIZE }],
             after: {
-                base_chunk_idx: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + 1: [any { 0, palloc_chunk_pages * 3 / 4 + 1 }],
-                base_chunk_idx + 2: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + 3: [any { 0, palloc_chunk_pages }],
+                base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 1: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES * 3 / 4 + 1 }],
+                base_chunk_idx + 2: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 3: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
             },
         },
     }
-    if palloc_chunk_pages >= 512 {
+    if PALLOC_CHUNK_PAGES >= 512 {
         tests["AllFree64"] = Test {
-            before: { base_chunk_idx: [] },
-            scav: { base_chunk_idx: [any { 21, 1 }, any { 63, 65 }] },
-            hits: [Hit { npages: 64, base: page_base(base_chunk_idx, 0), scav: 2 * page_size }, Hit { npages: 64, base: page_base(base_chunk_idx, 64), scav: 64 * page_size }, Hit { npages: 64, base: page_base(base_chunk_idx, 128), scav: 0 }],
-            after: { base_chunk_idx: [any { 0, 192 }] },
+            before: { base_chunk_idx: ([runtime_pkg::BitRange])::with_length(0) },
+            scav: { base_chunk_idx: [runtime_pkg::BitRange { i: 21, n: 1 }, runtime_pkg::BitRange { i: 63, n: 65 }] },
+            hits: [Hit { npages: 64, base: page_base(base_chunk_idx, 0), scav: 2 * PAGE_SIZE }, Hit { npages: 64, base: page_base(base_chunk_idx, 64), scav: 64 * PAGE_SIZE }, Hit { npages: 64, base: page_base(base_chunk_idx, 128), scav: 0 }],
+            after: { base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: 192 }] },
         }
         tests["AllFree65"] = Test {
-            before: { base_chunk_idx: [] },
-            scav: { base_chunk_idx: [any { 129, 1 }] },
-            hits: [Hit { npages: 65, base: page_base(base_chunk_idx, 0), scav: 0 }, Hit { npages: 65, base: page_base(base_chunk_idx, 65), scav: page_size }, Hit { npages: 65, base: page_base(base_chunk_idx, 130), scav: 0 }],
-            after: { base_chunk_idx: [any { 0, 195 }] },
+            before: { base_chunk_idx: ([runtime_pkg::BitRange])::with_length(0) },
+            scav: { base_chunk_idx: [runtime_pkg::BitRange { i: 129, n: 1 }] },
+            hits: [Hit { npages: 65, base: page_base(base_chunk_idx, 0), scav: 0 }, Hit { npages: 65, base: page_base(base_chunk_idx, 65), scav: PAGE_SIZE }, Hit { npages: 65, base: page_base(base_chunk_idx, 130), scav: 0 }],
+            after: { base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: 195 }] },
         }
         tests["StraddlePallocChunkPages"] = Test {
-            before: { base_chunk_idx: [any { 0, palloc_chunk_pages / 2 }], base_chunk_idx + 1: [any { palloc_chunk_pages / 2, palloc_chunk_pages / 2 }] },
-            scav: { base_chunk_idx: [], base_chunk_idx + 1: [any { 3, 100 }] },
-            hits: [Hit { npages: palloc_chunk_pages, base: page_base(base_chunk_idx, palloc_chunk_pages / 2), scav: 100 * page_size }, Hit { npages: palloc_chunk_pages, base: 0, scav: 0 }, Hit { npages: 1, base: 0, scav: 0 }],
-            after: { base_chunk_idx: [any { 0, palloc_chunk_pages }], base_chunk_idx + 1: [any { 0, palloc_chunk_pages }] },
+            before: { base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES / 2 }], base_chunk_idx + 1: [runtime_pkg::BitRange { i: PALLOC_CHUNK_PAGES / 2, n: PALLOC_CHUNK_PAGES / 2 }] },
+            scav: { base_chunk_idx: ([runtime_pkg::BitRange])::with_length(0), base_chunk_idx + 1: [runtime_pkg::BitRange { i: 3, n: 100 }] },
+            hits: [Hit { npages: PALLOC_CHUNK_PAGES, base: page_base(base_chunk_idx, PALLOC_CHUNK_PAGES / 2), scav: 100 * PAGE_SIZE }, Hit { npages: PALLOC_CHUNK_PAGES, base: 0, scav: 0 }, Hit { npages: 1, base: 0, scav: 0 }],
+            after: { base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }], base_chunk_idx + 1: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }] },
         }
         tests["AllFreePallocChunkPages*7+5"] = Test {
             before: {
-                base_chunk_idx: [],
-                base_chunk_idx + 1: [],
-                base_chunk_idx + 2: [],
-                base_chunk_idx + 3: [],
-                base_chunk_idx + 4: [],
-                base_chunk_idx + 5: [],
-                base_chunk_idx + 6: [],
-                base_chunk_idx + 7: [],
+                base_chunk_idx: ([runtime_pkg::BitRange])::with_length(0),
+                base_chunk_idx + 1: ([runtime_pkg::BitRange])::with_length(0),
+                base_chunk_idx + 2: ([runtime_pkg::BitRange])::with_length(0),
+                base_chunk_idx + 3: ([runtime_pkg::BitRange])::with_length(0),
+                base_chunk_idx + 4: ([runtime_pkg::BitRange])::with_length(0),
+                base_chunk_idx + 5: ([runtime_pkg::BitRange])::with_length(0),
+                base_chunk_idx + 6: ([runtime_pkg::BitRange])::with_length(0),
+                base_chunk_idx + 7: ([runtime_pkg::BitRange])::with_length(0),
             },
             scav: {
-                base_chunk_idx: [any { 50, 1 }],
-                base_chunk_idx + 1: [any { 31, 1 }],
-                base_chunk_idx + 2: [any { 7, 1 }],
-                base_chunk_idx + 3: [any { 200, 1 }],
-                base_chunk_idx + 4: [any { 3, 1 }],
-                base_chunk_idx + 5: [any { 51, 1 }],
-                base_chunk_idx + 6: [any { 20, 1 }],
-                base_chunk_idx + 7: [any { 1, 1 }],
+                base_chunk_idx: [runtime_pkg::BitRange { i: 50, n: 1 }],
+                base_chunk_idx + 1: [runtime_pkg::BitRange { i: 31, n: 1 }],
+                base_chunk_idx + 2: [runtime_pkg::BitRange { i: 7, n: 1 }],
+                base_chunk_idx + 3: [runtime_pkg::BitRange { i: 200, n: 1 }],
+                base_chunk_idx + 4: [runtime_pkg::BitRange { i: 3, n: 1 }],
+                base_chunk_idx + 5: [runtime_pkg::BitRange { i: 51, n: 1 }],
+                base_chunk_idx + 6: [runtime_pkg::BitRange { i: 20, n: 1 }],
+                base_chunk_idx + 7: [runtime_pkg::BitRange { i: 1, n: 1 }],
             },
-            hits: [Hit { npages: palloc_chunk_pages * 7 + 5, base: page_base(base_chunk_idx, 0), scav: 8 * page_size }, Hit { npages: palloc_chunk_pages * 7 + 5, base: 0, scav: 0 }, Hit { npages: 1, base: page_base(base_chunk_idx + 7, 5), scav: 0 }],
+            hits: [Hit { npages: PALLOC_CHUNK_PAGES * 7 + 5, base: page_base(base_chunk_idx, 0), scav: 8 * PAGE_SIZE }, Hit { npages: PALLOC_CHUNK_PAGES * 7 + 5, base: 0, scav: 0 }, Hit { npages: 1, base: page_base(base_chunk_idx + 7, 5), scav: 0 }],
             after: {
-                base_chunk_idx: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + 1: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + 2: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + 3: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + 4: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + 5: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + 6: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + 7: [any { 0, 6 }],
+                base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 1: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 2: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 3: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 4: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 5: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 6: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 7: [runtime_pkg::BitRange { i: 0, n: 6 }],
             },
         }
         tests["StraddlePallocChunkPages*2"] = Test {
             before: {
-                base_chunk_idx: [any { 0, palloc_chunk_pages / 2 }],
-                base_chunk_idx + 1: [],
-                base_chunk_idx + 2: [any { palloc_chunk_pages / 2, palloc_chunk_pages / 2 }],
+                base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES / 2 }],
+                base_chunk_idx + 1: ([runtime_pkg::BitRange])::with_length(0),
+                base_chunk_idx + 2: [runtime_pkg::BitRange { i: PALLOC_CHUNK_PAGES / 2, n: PALLOC_CHUNK_PAGES / 2 }],
             },
             scav: {
-                base_chunk_idx: [any { 0, 7 }],
-                base_chunk_idx + 1: [any { 3, 5 }, any { 121, 10 }],
-                base_chunk_idx + 2: [any { palloc_chunk_pages / 2 + 12, 2 }],
+                base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: 7 }],
+                base_chunk_idx + 1: [runtime_pkg::BitRange { i: 3, n: 5 }, runtime_pkg::BitRange { i: 121, n: 10 }],
+                base_chunk_idx + 2: [runtime_pkg::BitRange { i: PALLOC_CHUNK_PAGES / 2 + 12, n: 2 }],
             },
-            hits: [Hit { npages: palloc_chunk_pages * 2, base: page_base(base_chunk_idx, palloc_chunk_pages / 2), scav: 15 * page_size }, Hit { npages: palloc_chunk_pages * 2, base: 0, scav: 0 }, Hit { npages: 1, base: 0, scav: 0 }],
+            hits: [Hit { npages: PALLOC_CHUNK_PAGES * 2, base: page_base(base_chunk_idx, PALLOC_CHUNK_PAGES / 2), scav: 15 * PAGE_SIZE }, Hit { npages: PALLOC_CHUNK_PAGES * 2, base: 0, scav: 0 }, Hit { npages: 1, base: 0, scav: 0 }],
             after: {
-                base_chunk_idx: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + 1: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + 2: [any { 0, palloc_chunk_pages }],
+                base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 1: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 2: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
             },
         }
     }
-    if page_alloc64_bit != 0 and goos::IS_IOS == 0 {
+    if PAGE_ALLOC64_BIT != 0 and goos::IS_IOS == 0 {
         const CHUNK_IDX_BIG_JUMP = 0x100000
-        let sums_per_phys_page = chunk_idx(phys_page_size / palloc_sum_bytes)
-        let base_chunk_idx = base_chunk_idx & ~(sums_per_phys_page - 1)
+        let sums_per_phys_page = (phys_page_size / PALLOC_SUM_BYTES) as ChunkIdx
+        let base_chunk_idx_1 = base_chunk_idx & ~(sums_per_phys_page - 1)
         tests["DiscontiguousMappedSumBoundary"] = Test {
-            before: { base_chunk_idx + sums_per_phys_page - 1: [], base_chunk_idx + CHUNK_IDX_BIG_JUMP: [] },
-            scav: { base_chunk_idx + sums_per_phys_page - 1: [], base_chunk_idx + CHUNK_IDX_BIG_JUMP: [] },
+            before: { base_chunk_idx_1 + sums_per_phys_page - 1: ([runtime_pkg::BitRange])::with_length(0), base_chunk_idx_1 + CHUNK_IDX_BIG_JUMP: ([runtime_pkg::BitRange])::with_length(0) },
+            scav: { base_chunk_idx_1 + sums_per_phys_page - 1: ([runtime_pkg::BitRange])::with_length(0), base_chunk_idx_1 + CHUNK_IDX_BIG_JUMP: ([runtime_pkg::BitRange])::with_length(0) },
             hits: [
-                Hit { npages: palloc_chunk_pages - 1, base: page_base(base_chunk_idx + sums_per_phys_page - 1, 0), scav: 0 },
-                Hit { npages: 1, base: page_base(base_chunk_idx + sums_per_phys_page - 1, palloc_chunk_pages - 1), scav: 0 },
-                Hit { npages: 1, base: page_base(base_chunk_idx + CHUNK_IDX_BIG_JUMP, 0), scav: 0 },
-                Hit { npages: palloc_chunk_pages - 1, base: page_base(base_chunk_idx + CHUNK_IDX_BIG_JUMP, 1), scav: 0 },
+                Hit { npages: PALLOC_CHUNK_PAGES - 1, base: page_base(base_chunk_idx_1 + sums_per_phys_page - 1, 0), scav: 0 },
+                Hit { npages: 1, base: page_base(base_chunk_idx_1 + sums_per_phys_page - 1, PALLOC_CHUNK_PAGES - 1), scav: 0 },
+                Hit { npages: 1, base: page_base(base_chunk_idx_1 + CHUNK_IDX_BIG_JUMP, 0), scav: 0 },
+                Hit { npages: PALLOC_CHUNK_PAGES - 1, base: page_base(base_chunk_idx_1 + CHUNK_IDX_BIG_JUMP, 1), scav: 0 },
                 Hit { npages: 1, base: 0, scav: 0 }
             ],
-            after: { base_chunk_idx + sums_per_phys_page - 1: [any { 0, palloc_chunk_pages }], base_chunk_idx + CHUNK_IDX_BIG_JUMP: [any { 0, palloc_chunk_pages }] },
+            after: { base_chunk_idx_1 + sums_per_phys_page - 1: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }], base_chunk_idx_1 + CHUNK_IDX_BIG_JUMP: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }] },
         }
         // Test to check for issue #40191. Essentially, the candidate searchAddr
         // discovered by find may not point to mapped memory, so we need to handle
@@ -390,26 +391,26 @@ export function test_page_alloc_alloc(mutable t: &testing::T) {
         const CHUNK_IDX_SMALL_OFFSET = 0x503
         tests["DiscontiguousBadSearchAddr"] = Test {
             before: {
-                base_chunk_idx + CHUNK_IDX_BIG_JUMP * 0: [any { 0, palloc_chunk_pages - 1 }],
-                base_chunk_idx + CHUNK_IDX_BIG_JUMP * 1 + CHUNK_IDX_SMALL_OFFSET: [any { 0, palloc_chunk_pages - 10 }, any { palloc_chunk_pages - 1, 1 }],
-                base_chunk_idx + CHUNK_IDX_BIG_JUMP * 2: [],
+                base_chunk_idx + CHUNK_IDX_BIG_JUMP * 0: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES - 1 }],
+                base_chunk_idx + CHUNK_IDX_BIG_JUMP * 1 + CHUNK_IDX_SMALL_OFFSET: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES - 10 }, runtime_pkg::BitRange { i: PALLOC_CHUNK_PAGES - 1, n: 1 }],
+                base_chunk_idx + CHUNK_IDX_BIG_JUMP * 2: ([runtime_pkg::BitRange])::with_length(0),
             },
             scav: {
-                base_chunk_idx + CHUNK_IDX_BIG_JUMP * 0: [],
-                base_chunk_idx + CHUNK_IDX_BIG_JUMP * 1 + CHUNK_IDX_SMALL_OFFSET: [],
-                base_chunk_idx + CHUNK_IDX_BIG_JUMP * 2: [],
+                base_chunk_idx + CHUNK_IDX_BIG_JUMP * 0: ([runtime_pkg::BitRange])::with_length(0),
+                base_chunk_idx + CHUNK_IDX_BIG_JUMP * 1 + CHUNK_IDX_SMALL_OFFSET: ([runtime_pkg::BitRange])::with_length(0),
+                base_chunk_idx + CHUNK_IDX_BIG_JUMP * 2: ([runtime_pkg::BitRange])::with_length(0),
             },
-            hits: [Hit { npages: 1, base: page_base(base_chunk_idx, palloc_chunk_pages - 1), scav: 0 }, Hit { npages: 100, base: page_base(base_chunk_idx + CHUNK_IDX_BIG_JUMP * 2, 0), scav: 0 }, Hit { npages: 9, base: page_base(base_chunk_idx + CHUNK_IDX_BIG_JUMP * 1 + CHUNK_IDX_SMALL_OFFSET, palloc_chunk_pages - 10), scav: 0 }],
+            hits: [Hit { npages: 1, base: page_base(base_chunk_idx, PALLOC_CHUNK_PAGES - 1), scav: 0 }, Hit { npages: 100, base: page_base(base_chunk_idx_1 + CHUNK_IDX_BIG_JUMP * 2, 0), scav: 0 }, Hit { npages: 9, base: page_base(base_chunk_idx_1 + CHUNK_IDX_BIG_JUMP * 1 + CHUNK_IDX_SMALL_OFFSET, PALLOC_CHUNK_PAGES - 10), scav: 0 }],
             after: {
-                base_chunk_idx + CHUNK_IDX_BIG_JUMP * 0: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + CHUNK_IDX_BIG_JUMP * 1 + CHUNK_IDX_SMALL_OFFSET: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + CHUNK_IDX_BIG_JUMP * 2: [any { 0, 100 }],
+                base_chunk_idx + CHUNK_IDX_BIG_JUMP * 0: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + CHUNK_IDX_BIG_JUMP * 1 + CHUNK_IDX_SMALL_OFFSET: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + CHUNK_IDX_BIG_JUMP * 2: [runtime_pkg::BitRange { i: 0, n: 100 }],
             },
         }
     }
     for (name, v) in tests {
         t.run(name, function(mutable t: &testing::T) {
-            let b = new_page_alloc(v.before, v.scav)
+            let mutable b = new_page_alloc(v.before, v.scav)
             defer free_page_alloc(b)
             for (iter, i) in v.hits {
                 let (a, s) = b.alloc(i.npages)
@@ -427,24 +428,23 @@ export function test_page_alloc_alloc(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_page_alloc_exhaust runtime.TestPageAllocExhaust
 export function test_page_alloc_exhaust(mutable t: &testing::T) {
     if GOOS == "openbsd" and testing::short() {
         t.skip("skipping because virtual memory is limited; see #36210")
     }
-    for npages in [1, 2, 3, 4, 5, 8, 16, 64, 1024, 1025, 2048, 2049] {
+    for npages in (([uintptr]) { 1, 2, 3, 4, 5, 8, 16, 64, 1024, 1025, 2048, 2049 }) {
         t.run(fmt::sprintf("%d", npages), function(mutable t: &testing::T) {
             let mutable b_desc = ({ChunkIdx: [BitRange]})::new()
             {
-                let mutable i = chunk_idx(0)
+                let mutable i = 0 as ChunkIdx
                 while i < 4 {
-                    b_desc[base_chunk_idx + i] = []
+                    b_desc[base_chunk_idx + i] = ([BitRange])::with_length(0)
                     i += 1
                 }
             }
-            let b = new_page_alloc(b_desc, nil)
+            let mutable b = new_page_alloc(b_desc, nil)
             defer free_page_alloc(b)
-            let n_alloc = palloc_chunk_pages * 4 / (npages as integer)
+            let n_alloc = PALLOC_CHUNK_PAGES * 4 / (npages as integer)
             {
                 let mutable i = 0
                 while i < n_alloc {
@@ -467,16 +467,16 @@ export function test_page_alloc_exhaust(mutable t: &testing::T) {
             let mutable alloc_pages = n_alloc * (npages as integer)
             let mutable want_desc = ({ChunkIdx: [BitRange]})::new()
             {
-                let mutable i = chunk_idx(0)
+                let mutable i = 0 as ChunkIdx
                 while i < 4 {
-                    if alloc_pages >= palloc_chunk_pages {
-                        want_desc[base_chunk_idx + i] = [any { 0, palloc_chunk_pages }]
-                        alloc_pages -= palloc_chunk_pages
+                    if alloc_pages >= PALLOC_CHUNK_PAGES {
+                        want_desc[base_chunk_idx + i] = [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }]
+                        alloc_pages -= PALLOC_CHUNK_PAGES
                     } else if alloc_pages > 0 {
-                        want_desc[base_chunk_idx + i] = [any { 0, alloc_pages as uint }]
+                        want_desc[base_chunk_idx + i] = [runtime_pkg::BitRange { i: 0, n: alloc_pages as uint }]
                         alloc_pages = 0
                     } else {
-                        want_desc[base_chunk_idx + i] = []
+                        want_desc[base_chunk_idx + i] = ([BitRange])::with_length(0)
                     }
                     i += 1
                 }
@@ -488,7 +488,6 @@ export function test_page_alloc_exhaust(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_page_alloc_free runtime.TestPageAllocFree
 export function test_page_alloc_free(mutable t: &testing::T) {
     if GOOS == "openbsd" and testing::short() {
         t.skip("skipping because virtual memory is limited; see #36210")
@@ -499,135 +498,135 @@ export function test_page_alloc_free(mutable t: &testing::T) {
         npages: uintptr,
         frees: [uintptr],
     }
-    let mutable tests = {
+    let mutable tests: {string: Test} = {
         "Free1": Test {
             npages: 1,
-            before: { base_chunk_idx: [any { 0, palloc_chunk_pages }] },
+            before: { base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }] },
             frees: [
                 page_base(base_chunk_idx, 0), page_base(base_chunk_idx, 1), page_base(base_chunk_idx, 2),
                 page_base(base_chunk_idx, 3), page_base(base_chunk_idx, 4)
             ],
-            after: { base_chunk_idx: [any { 5, palloc_chunk_pages - 5 }] },
+            after: { base_chunk_idx: [runtime_pkg::BitRange { i: 5, n: PALLOC_CHUNK_PAGES - 5 }] },
         },
         "ManyArena1": Test {
             npages: 1,
             before: {
-                base_chunk_idx: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + 1: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + 2: [any { 0, palloc_chunk_pages }],
+                base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 1: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 2: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
             },
-            frees: [page_base(base_chunk_idx, palloc_chunk_pages / 2), page_base(base_chunk_idx + 1, 0), page_base(base_chunk_idx + 2, palloc_chunk_pages - 1)],
+            frees: [page_base(base_chunk_idx, PALLOC_CHUNK_PAGES / 2), page_base(base_chunk_idx + 1, 0), page_base(base_chunk_idx + 2, PALLOC_CHUNK_PAGES - 1)],
             after: {
-                base_chunk_idx: [any { 0, palloc_chunk_pages / 2 }, any { palloc_chunk_pages / 2 + 1, palloc_chunk_pages / 2 - 1 }],
-                base_chunk_idx + 1: [any { 1, palloc_chunk_pages - 1 }],
-                base_chunk_idx + 2: [any { 0, palloc_chunk_pages - 1 }],
+                base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES / 2 }, runtime_pkg::BitRange { i: PALLOC_CHUNK_PAGES / 2 + 1, n: PALLOC_CHUNK_PAGES / 2 - 1 }],
+                base_chunk_idx + 1: [runtime_pkg::BitRange { i: 1, n: PALLOC_CHUNK_PAGES - 1 }],
+                base_chunk_idx + 2: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES - 1 }],
             },
         },
         "Free2": Test {
             npages: 2,
-            before: { base_chunk_idx: [any { 0, palloc_chunk_pages }] },
+            before: { base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }] },
             frees: [
                 page_base(base_chunk_idx, 0), page_base(base_chunk_idx, 2), page_base(base_chunk_idx, 4),
                 page_base(base_chunk_idx, 6), page_base(base_chunk_idx, 8)
             ],
-            after: { base_chunk_idx: [any { 10, palloc_chunk_pages - 10 }] },
+            after: { base_chunk_idx: [runtime_pkg::BitRange { i: 10, n: PALLOC_CHUNK_PAGES - 10 }] },
         },
         "Straddle2": Test {
             npages: 2,
-            before: { base_chunk_idx: [any { palloc_chunk_pages - 1, 1 }], base_chunk_idx + 1: [any { 0, 1 }] },
-            frees: [page_base(base_chunk_idx, palloc_chunk_pages - 1)],
-            after: { base_chunk_idx: [], base_chunk_idx + 1: [] },
+            before: { base_chunk_idx: [runtime_pkg::BitRange { i: PALLOC_CHUNK_PAGES - 1, n: 1 }], base_chunk_idx + 1: [runtime_pkg::BitRange { i: 0, n: 1 }] },
+            frees: [page_base(base_chunk_idx, PALLOC_CHUNK_PAGES - 1)],
+            after: { base_chunk_idx: ([runtime_pkg::BitRange])::with_length(0), base_chunk_idx + 1: ([runtime_pkg::BitRange])::with_length(0) },
         },
         "Free5": Test {
             npages: 5,
-            before: { base_chunk_idx: [any { 0, palloc_chunk_pages }] },
+            before: { base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }] },
             frees: [
                 page_base(base_chunk_idx, 0), page_base(base_chunk_idx, 5), page_base(base_chunk_idx, 10),
                 page_base(base_chunk_idx, 15), page_base(base_chunk_idx, 20)
             ],
-            after: { base_chunk_idx: [any { 25, palloc_chunk_pages - 25 }] },
+            after: { base_chunk_idx: [runtime_pkg::BitRange { i: 25, n: PALLOC_CHUNK_PAGES - 25 }] },
         },
         "FreePallocChunkPages": Test {
-            npages: palloc_chunk_pages,
-            before: { base_chunk_idx: [any { 0, palloc_chunk_pages }] },
+            npages: PALLOC_CHUNK_PAGES,
+            before: { base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }] },
             frees: [page_base(base_chunk_idx, 0)],
-            after: { base_chunk_idx: [] },
+            after: { base_chunk_idx: ([runtime_pkg::BitRange])::with_length(0) },
         },
         "StraddlePallocChunkPages": Test {
-            npages: palloc_chunk_pages,
-            before: { base_chunk_idx: [any { palloc_chunk_pages / 2, palloc_chunk_pages / 2 }], base_chunk_idx + 1: [any { 0, palloc_chunk_pages / 2 }] },
-            frees: [page_base(base_chunk_idx, palloc_chunk_pages / 2)],
-            after: { base_chunk_idx: [], base_chunk_idx + 1: [] },
+            npages: PALLOC_CHUNK_PAGES,
+            before: { base_chunk_idx: [runtime_pkg::BitRange { i: PALLOC_CHUNK_PAGES / 2, n: PALLOC_CHUNK_PAGES / 2 }], base_chunk_idx + 1: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES / 2 }] },
+            frees: [page_base(base_chunk_idx, PALLOC_CHUNK_PAGES / 2)],
+            after: { base_chunk_idx: ([runtime_pkg::BitRange])::with_length(0), base_chunk_idx + 1: ([runtime_pkg::BitRange])::with_length(0) },
         },
         "StraddlePallocChunkPages+1": Test {
-            npages: palloc_chunk_pages + 1,
-            before: { base_chunk_idx: [any { 0, palloc_chunk_pages }], base_chunk_idx + 1: [any { 0, palloc_chunk_pages }] },
-            frees: [page_base(base_chunk_idx, palloc_chunk_pages / 2)],
-            after: { base_chunk_idx: [any { 0, palloc_chunk_pages / 2 }], base_chunk_idx + 1: [any { palloc_chunk_pages / 2 + 1, palloc_chunk_pages / 2 - 1 }] },
+            npages: PALLOC_CHUNK_PAGES + 1,
+            before: { base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }], base_chunk_idx + 1: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }] },
+            frees: [page_base(base_chunk_idx, PALLOC_CHUNK_PAGES / 2)],
+            after: { base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES / 2 }], base_chunk_idx + 1: [runtime_pkg::BitRange { i: PALLOC_CHUNK_PAGES / 2 + 1, n: PALLOC_CHUNK_PAGES / 2 - 1 }] },
         },
         "FreePallocChunkPages*2": Test {
-            npages: palloc_chunk_pages * 2,
-            before: { base_chunk_idx: [any { 0, palloc_chunk_pages }], base_chunk_idx + 1: [any { 0, palloc_chunk_pages }] },
+            npages: PALLOC_CHUNK_PAGES * 2,
+            before: { base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }], base_chunk_idx + 1: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }] },
             frees: [page_base(base_chunk_idx, 0)],
-            after: { base_chunk_idx: [], base_chunk_idx + 1: [] },
+            after: { base_chunk_idx: ([runtime_pkg::BitRange])::with_length(0), base_chunk_idx + 1: ([runtime_pkg::BitRange])::with_length(0) },
         },
         "StraddlePallocChunkPages*2": Test {
-            npages: palloc_chunk_pages * 2,
+            npages: PALLOC_CHUNK_PAGES * 2,
             before: {
-                base_chunk_idx: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + 1: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + 2: [any { 0, palloc_chunk_pages }],
+                base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 1: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 2: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
             },
-            frees: [page_base(base_chunk_idx, palloc_chunk_pages / 2)],
+            frees: [page_base(base_chunk_idx, PALLOC_CHUNK_PAGES / 2)],
             after: {
-                base_chunk_idx: [any { 0, palloc_chunk_pages / 2 }],
-                base_chunk_idx + 1: [],
-                base_chunk_idx + 2: [any { palloc_chunk_pages / 2, palloc_chunk_pages / 2 }],
+                base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES / 2 }],
+                base_chunk_idx + 1: ([runtime_pkg::BitRange])::with_length(0),
+                base_chunk_idx + 2: [runtime_pkg::BitRange { i: PALLOC_CHUNK_PAGES / 2, n: PALLOC_CHUNK_PAGES / 2 }],
             },
         },
         "AllFreePallocChunkPages*7+5": Test {
-            npages: palloc_chunk_pages * 7 + 5,
+            npages: PALLOC_CHUNK_PAGES * 7 + 5,
             before: {
-                base_chunk_idx: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + 1: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + 2: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + 3: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + 4: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + 5: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + 6: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + 7: [any { 0, palloc_chunk_pages }],
+                base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 1: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 2: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 3: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 4: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 5: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 6: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 7: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
             },
             frees: [page_base(base_chunk_idx, 0)],
             after: {
-                base_chunk_idx: [],
-                base_chunk_idx + 1: [],
-                base_chunk_idx + 2: [],
-                base_chunk_idx + 3: [],
-                base_chunk_idx + 4: [],
-                base_chunk_idx + 5: [],
-                base_chunk_idx + 6: [],
-                base_chunk_idx + 7: [any { 5, palloc_chunk_pages - 5 }],
+                base_chunk_idx: ([runtime_pkg::BitRange])::with_length(0),
+                base_chunk_idx + 1: ([runtime_pkg::BitRange])::with_length(0),
+                base_chunk_idx + 2: ([runtime_pkg::BitRange])::with_length(0),
+                base_chunk_idx + 3: ([runtime_pkg::BitRange])::with_length(0),
+                base_chunk_idx + 4: ([runtime_pkg::BitRange])::with_length(0),
+                base_chunk_idx + 5: ([runtime_pkg::BitRange])::with_length(0),
+                base_chunk_idx + 6: ([runtime_pkg::BitRange])::with_length(0),
+                base_chunk_idx + 7: [runtime_pkg::BitRange { i: 5, n: PALLOC_CHUNK_PAGES - 5 }],
             },
         },
     }
-    if palloc_chunk_pages >= 512 {
-        let palloc_chunk_pages: uint = palloc_chunk_pages
+    if PALLOC_CHUNK_PAGES >= 512 {
+        let palloc_chunk_pages: uint = PALLOC_CHUNK_PAGES
         tests["Free64"] = Test {
             npages: 64,
-            before: { base_chunk_idx: [any { 0, palloc_chunk_pages }] },
+            before: { base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: palloc_chunk_pages }] },
             frees: [page_base(base_chunk_idx, 0), page_base(base_chunk_idx, 64), page_base(base_chunk_idx, 128)],
-            after: { base_chunk_idx: [any { 192, palloc_chunk_pages - 192 }] },
+            after: { base_chunk_idx: [runtime_pkg::BitRange { i: 192, n: palloc_chunk_pages - 192 }] },
         }
         tests["Free65"] = Test {
             npages: 65,
-            before: { base_chunk_idx: [any { 0, palloc_chunk_pages }] },
+            before: { base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: palloc_chunk_pages }] },
             frees: [page_base(base_chunk_idx, 0), page_base(base_chunk_idx, 65), page_base(base_chunk_idx, 130)],
-            after: { base_chunk_idx: [any { 195, palloc_chunk_pages - 195 }] },
+            after: { base_chunk_idx: [runtime_pkg::BitRange { i: 195, n: palloc_chunk_pages - 195 }] },
         }
     }
     for (name, v) in tests {
         t.run(name, function(t: &testing::T) {
-            let b = new_page_alloc(v.before, nil)
+            let mutable b = new_page_alloc(v.before, nil)
             defer free_page_alloc(b)
             for addr in v.frees {
                 b.free(addr, v.npages)
@@ -639,7 +638,6 @@ export function test_page_alloc_free(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_page_alloc_alloc_and_free runtime.TestPageAllocAllocAndFree
 export function test_page_alloc_alloc_and_free(mutable t: &testing::T) {
     if GOOS == "openbsd" and testing::short() {
         t.skip("skipping because virtual memory is limited; see #36210")
@@ -649,29 +647,29 @@ export function test_page_alloc_alloc_and_free(mutable t: &testing::T) {
         npages: uintptr,
         base: uintptr,
     }
-    let tests = { "Chunks8": struct { init: {any: [any]}, hits: [Hit] } { init: {
-        base_chunk_idx: [],
-        base_chunk_idx + 1: [],
-        base_chunk_idx + 2: [],
-        base_chunk_idx + 3: [],
-        base_chunk_idx + 4: [],
-        base_chunk_idx + 5: [],
-        base_chunk_idx + 6: [],
-        base_chunk_idx + 7: [],
+    let tests: {string: struct { init: {ChunkIdx: [BitRange]}, hits: [Hit] }} = { "Chunks8": struct { init: {runtime_pkg::ChunkIdx: [runtime_pkg::BitRange]}, hits: [Hit] } { init: {
+        base_chunk_idx: ([runtime_pkg::BitRange])::with_length(0),
+        base_chunk_idx + 1: ([runtime_pkg::BitRange])::with_length(0),
+        base_chunk_idx + 2: ([runtime_pkg::BitRange])::with_length(0),
+        base_chunk_idx + 3: ([runtime_pkg::BitRange])::with_length(0),
+        base_chunk_idx + 4: ([runtime_pkg::BitRange])::with_length(0),
+        base_chunk_idx + 5: ([runtime_pkg::BitRange])::with_length(0),
+        base_chunk_idx + 6: ([runtime_pkg::BitRange])::with_length(0),
+        base_chunk_idx + 7: ([runtime_pkg::BitRange])::with_length(0),
     }, hits: [
-        Hit { alloc: true, npages: palloc_chunk_pages * 8, base: page_base(base_chunk_idx, 0) },
-        Hit { alloc: false, npages: palloc_chunk_pages * 8, base: page_base(base_chunk_idx, 0) },
-        Hit { alloc: true, npages: palloc_chunk_pages * 8, base: page_base(base_chunk_idx, 0) },
-        Hit { alloc: false, npages: palloc_chunk_pages * 8, base: page_base(base_chunk_idx, 0) },
-        Hit { alloc: true, npages: palloc_chunk_pages * 8, base: page_base(base_chunk_idx, 0) },
-        Hit { alloc: false, npages: palloc_chunk_pages * 8, base: page_base(base_chunk_idx, 0) },
+        Hit { alloc: true, npages: PALLOC_CHUNK_PAGES * 8, base: page_base(base_chunk_idx, 0) },
+        Hit { alloc: false, npages: PALLOC_CHUNK_PAGES * 8, base: page_base(base_chunk_idx, 0) },
+        Hit { alloc: true, npages: PALLOC_CHUNK_PAGES * 8, base: page_base(base_chunk_idx, 0) },
+        Hit { alloc: false, npages: PALLOC_CHUNK_PAGES * 8, base: page_base(base_chunk_idx, 0) },
+        Hit { alloc: true, npages: PALLOC_CHUNK_PAGES * 8, base: page_base(base_chunk_idx, 0) },
+        Hit { alloc: false, npages: PALLOC_CHUNK_PAGES * 8, base: page_base(base_chunk_idx, 0) },
         Hit { alloc: true, npages: 1, base: page_base(base_chunk_idx, 0) },
         Hit { alloc: false, npages: 1, base: page_base(base_chunk_idx, 0) },
-        Hit { alloc: true, npages: palloc_chunk_pages * 8, base: page_base(base_chunk_idx, 0) }
+        Hit { alloc: true, npages: PALLOC_CHUNK_PAGES * 8, base: page_base(base_chunk_idx, 0) }
     ] } }
     for (name, v) in tests {
         t.run(name, function(mutable t: &testing::T) {
-            let b = new_page_alloc(v.init, nil)
+            let mutable b = new_page_alloc(v.init, nil)
             defer free_page_alloc(b)
             for (iter, i) in v.hits {
                 if i.alloc {

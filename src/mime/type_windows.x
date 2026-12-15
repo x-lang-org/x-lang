@@ -24,8 +24,8 @@ function init_mime_windows() {
         if err != nil {
             continue
         }
-        let mutable v: string = ""
-        (v, _, err) = k.get_string_value("Content Type")
+        let (v, _, _re_0_2) = k.get_string_value("Content Type")
+        err = _re_0_2
         k.close()
         if err != nil {
             continue

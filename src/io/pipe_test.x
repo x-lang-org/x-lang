@@ -280,7 +280,7 @@ export function test_pipe_write_close2(mutable t: &testing::T) {
 export function test_write_empty(t: &testing::T) {
     let (mutable r, mutable w) = pipe()
     concurrently { function() {
-        w.write([])
+        w.write(([byte])::with_length(0))
         w.close()
     }() }
     let b: [byte; 2] = ([byte; 2])::zero()
@@ -330,39 +330,33 @@ export function test_write_after_writer_close(mutable t: &testing::T) {
 }
 
 export function test_pipe_close_error(mutable t: &testing::T) {
-    struct TestError1 {
-        error: Error,
-    }
-    struct TestError2 {
-        error: Error,
-    }
     let (mutable r, mutable w) = pipe()
-    r.close_with_error(TestError1 {})
+    r.close_with_error(TestError1_pipe_test_0 {})
     {
         let (_, err) = w.write(nil)
-        if err != TestError1 {} {
+        if err != (TestError1_pipe_test_0 {}) {
             t.errorf("Write error: got %T, want testError1", err)
         }
     }
-    r.close_with_error(TestError2 {})
+    r.close_with_error(TestError2_pipe_test_1 {})
     {
         let (_, err) = w.write(nil)
-        if err != TestError1 {} {
+        if err != (TestError1_pipe_test_0 {}) {
             t.errorf("Write error: got %T, want testError1", err)
         }
     }
     (r, w) = pipe()
-    w.close_with_error(TestError1 {})
+    w.close_with_error(TestError1_pipe_test_0 {})
     {
         let (_, err) = r.read(nil)
-        if err != TestError1 {} {
+        if err != (TestError1_pipe_test_0 {}) {
             t.errorf("Read error: got %T, want testError1", err)
         }
     }
-    w.close_with_error(TestError2 {})
+    w.close_with_error(TestError2_pipe_test_1 {})
     {
         let (_, err) = r.read(nil)
-        if err != TestError1 {} {
+        if err != (TestError1_pipe_test_0 {}) {
             t.errorf("Read error: got %T, want testError1", err)
         }
     }
@@ -479,4 +473,20 @@ export function test_pipe_allocations(mutable t: &testing::T) {
     if num_allocs as integer > expected_allocs {
         t.fatalf("too many allocations for io.Pipe() call: %f", num_allocs)
     }
+}
+
+struct TestError1_pipe_test_0 {
+    error_field: Error,
+}
+
+export function (self_recv: TestError1_pipe_test_0).error() -> string {
+    return self_recv.error_field.error()
+}
+
+struct TestError2_pipe_test_1 {
+    error_field: Error,
+}
+
+export function (self_recv: TestError2_pipe_test_1).error() -> string {
+    return self_recv.error_field.error()
 }

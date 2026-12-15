@@ -129,7 +129,7 @@ export function (mutable d: &Dstate).setup() {
         fmt::printf(" * expected to change from one Go release to the next.\n")
         fmt::printf(" *\n")
         fmt::printf(" * produced by:\n")
-        let mutable args = [os::args[0]].appending(DEBUG_DUMP_MODE)
+        let mutable args = ([string]) { os::args[0] }.appending(DEBUG_DUMP_MODE)
         args = args.extend(os::args[1..])
         fmt::printf(" *\t%s\n", strings::join(args, " "))
         fmt::printf(" */\n")
@@ -213,7 +213,7 @@ export function (mutable d: &Dstate).visit_meta_data_file(mdf: string, mutable m
     }
     d.pkm = ({uint32: uint32})::new()
     let np = mfr.num_packages() as uint32
-    let mutable payload: [byte] = []
+    let mutable payload = ([byte])::with_length(0)
     {
         let mutable pk_idx = 0 as uint32
         while pk_idx < np {

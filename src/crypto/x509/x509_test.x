@@ -64,8 +64,8 @@ export function test_parse_pkcs1_private_key(mutable t: &testing::T) {
         p: priv.primes[0],
         q: priv.primes[1],
     })
-    let mutable p2: &rsa::PrivateKey = nil
-    (p2, err) = parse_pkcs1_private_key(b)
+    let (mutable p2, _re_0_1) = parse_pkcs1_private_key(b)
+    err = _re_0_1
     if err != nil {
         t.fatalf("parsing partial private key resulted in an error: %v", err)
     }
@@ -101,13 +101,13 @@ export function test_marshal_invalid_public_key(mutable t: &testing::T) {
 function test_parse_pkix_public_key_inner(mutable t: &testing::T, pem_bytes: string) -> any {
     let mutable pub: any = nil
     let (block, _) = pem::decode(pem_bytes as [byte])
-    let mutable err: Error = nil
-    (pub, err) = parse_pkix_public_key(block.bytes)
+    let (_re_1_0, mutable err) = parse_pkix_public_key(block.bytes)
+    pub = _re_1_0
     if err != nil {
         t.fatalf("Failed to parse public key: %s", err)
     }
-    let mutable pub_bytes2: [byte] = nil
-    (pub_bytes2, err) = marshal_pkix_public_key(pub)
+    let (pub_bytes2, _re_2_1) = marshal_pkix_public_key(pub)
+    err = _re_2_1
     if err != nil {
         t.errorf("Failed to marshal public key for the second time: %s", err)
         return pub
@@ -240,16 +240,16 @@ export function test_marshal_rsa_public_key(mutable t: &testing::T) {
     if pub.n.cmp(pub2.n) != 0 or pub.e != pub2.e {
         t.errorf("ParsePKCS1PublicKey = %+v, want %+v", pub, pub2)
     }
-    let mutable der_bytes2: [byte] = nil
-    (der_bytes2, err) = asn1::marshal(*pub)
+    let (der_bytes2, _re_3_1) = asn1::marshal(*pub)
+    err = _re_3_1
     if err != nil {
         t.errorf("Marshal(rsa.PublicKey): %v", err)
     } else if not bytes::equal(der_bytes, der_bytes2) {
         t.errorf("Marshal(rsa.PublicKey) = %x, want %x", der_bytes2, der_bytes)
     }
     let pub3 = &rsa::PublicKey {}
-    let mutable rest: [byte] = nil
-    (rest, err) = asn1::unmarshal(der_bytes, pub3)
+    let (rest, _re_4_1) = asn1::unmarshal(der_bytes, pub3)
+    err = _re_4_1
     if err != nil {
         t.errorf("Unmarshal(rsa.PublicKey): %v", err)
     }
@@ -461,9 +461,8 @@ export function test_create_self_signed_certificate(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("Failed to generate ECDSA key: %s", err)
     }
-    let mutable ed25519_pub: ed25519::PublicKey = nil
-    let mutable ed25519_priv: ed25519::PrivateKey = nil
-    (ed25519_pub, ed25519_priv, err) = ed25519::generate_key(random)
+    let (ed25519_pub, ed25519_priv, _re_5_2) = ed25519::generate_key(random)
+    err = _re_5_2
     if err != nil {
         t.fatalf("Failed to generate Ed25519 key: %s", err)
     }
@@ -525,7 +524,7 @@ export function test_create_self_signed_certificate(mutable t: &testing::T) {
         tests = tests.appending(Test { name: "ML-DSA-44", pub: mldsa_priv.public_key(), priv: mldsa_priv, check_sig: true, sig_algo: MLDSA44 })
     }
     let test_ext_key_usage: [ExtKeyUsage] = [EXT_KEY_USAGE_CLIENT_AUTH, EXT_KEY_USAGE_SERVER_AUTH]
-    let test_unknown_ext_key_usage: [asn1::ObjectIdentifier] = [[1, 2, 3], [2, 59, 1]]
+    let test_unknown_ext_key_usage: [asn1::ObjectIdentifier] = [([integer]) { 1, 2, 3 }, ([integer]) { 2, 59, 1 }]
     let extra_extension_data = "extra extension" as [byte]
     for test in tests {
         let common_name = "test.example.com"
@@ -535,7 +534,7 @@ export function test_create_self_signed_certificate(mutable t: &testing::T) {
                 common_name: common_name,
                 organization: ["Σ Acme Co"],
                 country: ["US"],
-                extra_names: [pkix::AttributeTypeAndValue { type: [2, 5, 4, 42], value: "Gopher" }, pkix::AttributeTypeAndValue { type: [2, 5, 4, 6], value: "NL" }],
+                extra_names: [pkix::AttributeTypeAndValue { type: ([integer]) { 2, 5, 4, 42 }, value: "Gopher" }, pkix::AttributeTypeAndValue { type: ([integer]) { 2, 5, 4, 6 }, value: "NL" }],
             },
             not_before: time::unix(1000, 0),
             not_after: time::unix(100000, 0),
@@ -562,15 +561,15 @@ export function test_create_self_signed_certificate(mutable t: &testing::T) {
             permitted_uri_domains: [".bar.com", "bar.com"],
             excluded_uri_domains: [".bar2.com", "bar2.com"],
             crl_distribution_points: ["http://crl1.example.com/ca1.crl", "http://crl2.example.com/ca1.crl"],
-            extra_extensions: [pkix::Extension { id: [1, 2, 3, 4], value: extra_extension_data }, pkix::Extension { id: oid_extension_subject_key_id, critical: false, value: [0x04, 0x04, 4, 3, 2, 1] }],
+            extra_extensions: [pkix::Extension { id: ([integer]) { 1, 2, 3, 4 }, value: extra_extension_data }, pkix::Extension { id: oid_extension_subject_key_id, critical: false, value: [0x04, 0x04, 4, 3, 2, 1] }],
         }
         let (der_bytes, mutable err) = create_certificate(random, &template, &template, test.pub, test.priv)
         if err != nil {
             t.errorf("%s: failed to create certificate: %s", test.name, err)
             continue
         }
-        let mutable cert: &Certificate = nil
-        (cert, err) = parse_certificate(der_bytes)
+        let (mutable cert, _re_6_1) = parse_certificate(der_bytes)
+        err = _re_6_1
         if err != nil {
             t.errorf("%s: failed to parse certificate: %s", test.name, err)
             continue
@@ -617,7 +616,7 @@ export function test_create_self_signed_certificate(mutable t: &testing::T) {
         }
         let mutable found = false
         for atv in cert.subject.names {
-            if atv.type.equal([2, 5, 4, 42]) {
+            if atv.type.equal(([integer]) { 2, 5, 4, 42 }) {
                 found = true
                 break
             }
@@ -778,7 +777,7 @@ let rsa_pss_self_signed_pem = "-----BEGIN CERTIFICATE-----\nMIIGHjCCA9KgAwIBAgIB
 let rsa_pss_self_signed_open_ssl110_pem = "-----BEGIN CERTIFICATE-----\nMIIDwDCCAnigAwIBAgIJAM9LAMHTE5xpMD0GCSqGSIb3DQEBCjAwoA0wCwYJYIZI\nAWUDBAIBoRowGAYJKoZIhvcNAQEIMAsGCWCGSAFlAwQCAaIDAgEgMEUxCzAJBgNV\nBAYTAlVTMQswCQYDVQQIDAJDQTELMAkGA1UEBwwCU0YxDTALBgNVBAoMBFRlc3Qx\nDTALBgNVBAMMBFRlc3QwHhcNMTgwMjIyMjIxMzE4WhcNMjgwMjIwMjIxMzE4WjBF\nMQswCQYDVQQGEwJVUzELMAkGA1UECAwCQ0ExCzAJBgNVBAcMAlNGMQ0wCwYDVQQK\nDARUZXN0MQ0wCwYDVQQDDARUZXN0MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIB\nCgKCAQEA4Zrsydod+GoTAJLLutWNF87qhhVPBsK1zB1Gj+NAAe4+VbrZ1E41H1wp\nqITx7DA8DRtJEf+NqrTAnAdZWBG/tAOA5LfXVax0ZSQtLnYLSeylLoMtDyY3eFAj\nTmuTOoyVy6raktowCnHCh01NsstqqTfrx6SbmzOmDmKTkq/I+7K0MCVsn41xRDVM\n+ShD0WGFGioEGoiWnFSWupxJDA3Q6jIDEygVwNKHwnhv/2NgG2kqZzrZSQA67en0\niKAXtoDNPpmyD5oS9YbEJ+2Nbm7oLeON30i6kZvXKIzJXx+UWViazHZqnsi5rQ8G\nRHF+iVFXsqd0MzDKmkKOT5FDhrsbKQIDAQABo1MwUTAdBgNVHQ4EFgQU9uFY/nlg\ngLH00NBnr/o7QvpN9ugwHwYDVR0jBBgwFoAU9uFY/nlggLH00NBnr/o7QvpN9ugw\nDwYDVR0TAQH/BAUwAwEB/zA9BgkqhkiG9w0BAQowMKANMAsGCWCGSAFlAwQCAaEa\nMBgGCSqGSIb3DQEBCDALBglghkgBZQMEAgGiAwIBIAOCAQEAhJzpwxBNGKvzKWDe\nWLqv6RMrl/q4GcH3b7M9wjxe0yOm4F+Tb2zJ7re4h+D39YkJf8cX1NV9UQVu6z4s\nFvo2kmlR0qZOXAg5augmCQ1xS0WHFoF6B52anNzHkZQbAIYJ3kGoFsUHzs7Sz7F/\n656FsRpHA9UzJQ3avPPMrA4Y4aoJ7ANJ6XIwTrdWrhULOVuvYRLCl4CdTVztVFX6\nwxX8nS1ISYd8jXPUMgsBKVbWufvLoIymMJW8CZbpprVZel5zFn0bmPrON8IHS30w\nGs+ITJjKEnZgXmAQ25SLKVzkZkBcGANs2GsdHNJ370Puisy0FIPD2NXR5uASAf7J\n+w9fjQ==\n-----END CERTIFICATE-----"
 
 export function test_rsapss_self_signed(mutable t: &testing::T) {
-    for (i, pem_block) in [rsa_pss_self_signed_pem, rsa_pss_self_signed_open_ssl110_pem] {
+    for (i, pem_block) in (([string]) { rsa_pss_self_signed_pem, rsa_pss_self_signed_open_ssl110_pem }) {
         let (der, _) = pem::decode(pem_block as [byte])
         if der == nil {
             t.errorf("#%d: failed to find PEM block", i)
@@ -856,8 +855,8 @@ export function test_crl_creation(mutable t: &testing::T) {
             t.errorf("%s: error creating CRL: %s", test.name, err)
             continue
         }
-        let mutable parsed_crl: &pkix::CertificateList = nil
-        (parsed_crl, err) = parse_dercrl(crl_bytes)
+        let (parsed_crl, _re_7_1) = parse_dercrl(crl_bytes)
+        err = _re_7_1
         if err != nil {
             t.errorf("%s: error reparsing CRL: %s", test.name, err)
             continue
@@ -944,18 +943,18 @@ export function test_create_certificate_request(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("Failed to generate ECDSA key: %s", err)
     }
-    let mutable ecdsa384_priv: &ecdsa::PrivateKey = nil
-    (ecdsa384_priv, err) = ecdsa::generate_key(elliptic::p384(), rand::reader)
+    let (ecdsa384_priv, _re_8_1) = ecdsa::generate_key(elliptic::p384(), rand::reader)
+    err = _re_8_1
     if err != nil {
         t.fatalf("Failed to generate ECDSA key: %s", err)
     }
-    let mutable ecdsa521_priv: &ecdsa::PrivateKey = nil
-    (ecdsa521_priv, err) = ecdsa::generate_key(elliptic::p521(), rand::reader)
+    let (ecdsa521_priv, _re_9_1) = ecdsa::generate_key(elliptic::p521(), rand::reader)
+    err = _re_9_1
     if err != nil {
         t.fatalf("Failed to generate ECDSA key: %s", err)
     }
-    let mutable ed25519_priv: ed25519::PrivateKey = nil
-    (_, ed25519_priv, err) = ed25519::generate_key(random)
+    let (_, ed25519_priv, _re_10_2) = ed25519::generate_key(random)
+    err = _re_10_2
     if err != nil {
         t.fatalf("Failed to generate Ed25519 key: %s", err)
     }
@@ -992,8 +991,8 @@ export function test_create_certificate_request(mutable t: &testing::T) {
             t.errorf("%s: failed to create certificate request: %s", test.name, err)
             continue
         }
-        let mutable out: &CertificateRequest = nil
-        (out, err) = parse_certificate_request(der_bytes)
+        let (mutable out, _re_11_1) = parse_certificate_request(der_bytes)
+        err = _re_11_1
         if err != nil {
             t.errorf("%s: failed to create certificate request: %s", test.name, err)
             continue
@@ -1023,8 +1022,8 @@ function marshal_and_parse_csr(mutable t: &testing::T, template: &CertificateReq
     if err != nil {
         t.fatal(err)
     }
-    let mutable csr: &CertificateRequest = nil
-    (csr, err) = parse_certificate_request(der_bytes)
+    let (csr, _re_12_1) = parse_certificate_request(der_bytes)
+    err = _re_12_1
     if err != nil {
         t.fatal(err)
     }
@@ -1055,8 +1054,8 @@ export function test_certificate_request_overrides(mutable t: &testing::T) {
     if not csr.attributes[0].type.equal(oid_extension_request) or csr.attributes[0].value.length() != 1 or csr.attributes[0].value[0].length() != 2 {
         t.errorf("bad attributes: %#v\n", csr.attributes)
     }
-    let mutable san_contents2: [byte] = nil
-    (san_contents2, err) = marshal_sa_ns(["foo2.example.com"], nil, nil, nil)
+    let (san_contents2, _re_13_1) = marshal_sa_ns(["foo2.example.com"], nil, nil, nil)
+    err = _re_13_1
     if err != nil {
         t.fatal(err)
     }
@@ -1131,8 +1130,8 @@ function serialise_and_parse(mutable t: &testing::T, template: &Certificate) -> 
         t.fatalf("failed to create certificate: %s", err)
         return nil
     }
-    let mutable cert: &Certificate = nil
-    (cert, err) = parse_certificate(der_bytes)
+    let (cert, _re_14_1) = parse_certificate(der_bytes)
+    err = _re_14_1
     if err != nil {
         t.fatalf("failed to parse certificate: %s", err)
         return nil
@@ -1465,8 +1464,8 @@ export function test_system_cert_pool(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable b: &CertPool = nil
-    (b, err) = system_cert_pool()
+    let (mutable b, _re_15_1) = system_cert_pool()
+    err = _re_15_1
     if err != nil {
         t.fatal(err)
     }
@@ -1506,16 +1505,16 @@ export function test_pkix_name_string(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable certs: [&Certificate] = nil
-    (certs, err) = parse_certificates(der)
+    let (certs, _re_16_1) = parse_certificates(der)
+    err = _re_16_1
     if err != nil {
         t.fatal(err)
     }
-    let mutable rdns = pkix::Name { locality: ["Gophertown"], extra_names: [pkix::AttributeTypeAndValue { type: [1, 2, 3, 4, 5] as asn1::ObjectIdentifier, value: "golang.org" }] }.to_rdn_sequence()
+    let mutable rdns = pkix::Name { locality: ["Gophertown"], extra_names: [pkix::AttributeTypeAndValue { type: ([integer]) { 1, 2, 3, 4, 5 } as asn1::ObjectIdentifier, value: "golang.org" }] }.to_rdn_sequence()
     let mutable nn = pkix::Name {}
     nn.fill_from_rdn_sequence(&rdns)
-    let extra: [pkix::AttributeTypeAndValue] = [pkix::AttributeTypeAndValue { type: [1, 2, 3, 4, 5] as asn1::ObjectIdentifier, value: "backing array" }]
-    let extra_not_nil = pkix::Name { locality: ["Gophertown"], extra_names: extra[..<0], names: [pkix::AttributeTypeAndValue { type: [1, 2, 3, 4, 5] as asn1::ObjectIdentifier, value: "golang.org" }] }
+    let extra: [pkix::AttributeTypeAndValue] = [pkix::AttributeTypeAndValue { type: ([integer]) { 1, 2, 3, 4, 5 } as asn1::ObjectIdentifier, value: "backing array" }]
+    let extra_not_nil = pkix::Name { locality: ["Gophertown"], extra_names: extra[..<0], names: [pkix::AttributeTypeAndValue { type: ([integer]) { 1, 2, 3, 4, 5 } as asn1::ObjectIdentifier, value: "golang.org" }] }
     let tests: [struct { dn: pkix::Name, want: string }] = [struct { dn: pkix::Name, want: string } { dn: nn, want: "L=Gophertown,1.2.3.4.5=golang.org" }, struct { dn: pkix::Name, want: string } { dn: extra_not_nil, want: "L=Gophertown" }, struct { dn: pkix::Name, want: string } { dn: pkix::Name {
         common_name: "Steve Kille",
         organization: ["Isode Limited"],
@@ -1526,7 +1525,7 @@ export function test_pkix_name_string(mutable t: &testing::T) {
         postal_code: ["TW9 1DT"],
         serial_number: "RFC 2253",
         country: ["GB"],
-    }, want: "SERIALNUMBER=RFC 2253,CN=Steve Kille,OU=RFCs,O=Isode Limited,POSTALCODE=TW9 1DT,STREET=The Square,L=Richmond,ST=Surrey,C=GB" }, struct { dn: pkix::Name, want: string } { dn: certs[0].subject, want: "CN=mail.google.com,O=Google LLC,L=Mountain View,ST=California,C=US" }, struct { dn: pkix::Name, want: string } { dn: pkix::Name { organization: ["#Google, Inc. \n-> 'Alphabet\" "], country: ["US"] }, want: "O=\\#Google\\, Inc. \n-\\> 'Alphabet\\\"\\ ,C=US" }, struct { dn: pkix::Name, want: string } { dn: pkix::Name { common_name: "foo.com", organization: ["Gopher Industries"], extra_names: [pkix::AttributeTypeAndValue { type: [2, 5, 4, 3] as asn1::ObjectIdentifier, value: "bar.com" }] }, want: "CN=bar.com,O=Gopher Industries" }, struct { dn: pkix::Name, want: string } { dn: pkix::Name { locality: ["Gophertown"], extra_names: [pkix::AttributeTypeAndValue { type: [1, 2, 3, 4, 5] as asn1::ObjectIdentifier, value: "golang.org" }] }, want: "1.2.3.4.5=golang.org,L=Gophertown" }, struct { dn: pkix::Name, want: string } { dn: pkix::Name { locality: ["Gophertown"], names: [pkix::AttributeTypeAndValue { type: [1, 2, 3, 4, 5] as asn1::ObjectIdentifier, value: "golang.org" }] }, want: "L=Gophertown,1.2.3.4.5=golang.org" }, struct { dn: pkix::Name, want: string } { dn: pkix::Name { locality: ["Gophertown"], extra_names: [pkix::AttributeTypeAndValue { type: [1, 2, 3, 4, 5] as asn1::ObjectIdentifier, value: "golang.org" }], names: [pkix::AttributeTypeAndValue { type: [1, 2, 3, 4, 6] as asn1::ObjectIdentifier, value: "example.com" }] }, want: "1.2.3.4.5=golang.org,L=Gophertown" }, struct { dn: pkix::Name, want: string } { dn: pkix::Name { common_name: "foobar", extra_names: [pkix::AttributeTypeAndValue { type: [1, 2, 3, 4] as asn1::ObjectIdentifier, value: 42 }] }, want: "1.2.3.4=#02012a,CN=foobar" }, struct { dn: pkix::Name, want: string } { dn: pkix::Name { common_name: "foobar", extra_names: [pkix::AttributeTypeAndValue { type: [2, 3, 4, 5] as asn1::ObjectIdentifier, value: "Lučić" }] }, want: "2.3.4.5=Lučić,CN=foobar" }, struct { dn: pkix::Name, want: string } { dn: pkix::Name { common_name: "foobar", extra_names: [pkix::AttributeTypeAndValue { type: [2, 3, 4, 5] as asn1::ObjectIdentifier, value: "#abcdef" }] }, want: "2.3.4.5=\\#abcdef,CN=foobar" }, struct { dn: pkix::Name, want: string } { dn: pkix::Name { common_name: "foobar", extra_names: [pkix::AttributeTypeAndValue { type: [2, 3, 4, 5] as asn1::ObjectIdentifier, value: "abcdef,GHI" }] }, want: "2.3.4.5=abcdef\\,GHI,CN=foobar" }, struct { dn: pkix::Name, want: string } { dn: pkix::Name { common_name: "foobar", extra_names: [pkix::AttributeTypeAndValue { type: [2, 3, 4, 5] as asn1::ObjectIdentifier, value: "   abcdef " }] }, want: "2.3.4.5=\\   abcdef\\ ,CN=foobar" }]
+    }, want: "SERIALNUMBER=RFC 2253,CN=Steve Kille,OU=RFCs,O=Isode Limited,POSTALCODE=TW9 1DT,STREET=The Square,L=Richmond,ST=Surrey,C=GB" }, struct { dn: pkix::Name, want: string } { dn: certs[0].subject, want: "CN=mail.google.com,O=Google LLC,L=Mountain View,ST=California,C=US" }, struct { dn: pkix::Name, want: string } { dn: pkix::Name { organization: ["#Google, Inc. \n-> 'Alphabet\" "], country: ["US"] }, want: "O=\\#Google\\, Inc. \n-\\> 'Alphabet\\\"\\ ,C=US" }, struct { dn: pkix::Name, want: string } { dn: pkix::Name { common_name: "foo.com", organization: ["Gopher Industries"], extra_names: [pkix::AttributeTypeAndValue { type: ([integer]) { 2, 5, 4, 3 } as asn1::ObjectIdentifier, value: "bar.com" }] }, want: "CN=bar.com,O=Gopher Industries" }, struct { dn: pkix::Name, want: string } { dn: pkix::Name { locality: ["Gophertown"], extra_names: [pkix::AttributeTypeAndValue { type: ([integer]) { 1, 2, 3, 4, 5 } as asn1::ObjectIdentifier, value: "golang.org" }] }, want: "1.2.3.4.5=golang.org,L=Gophertown" }, struct { dn: pkix::Name, want: string } { dn: pkix::Name { locality: ["Gophertown"], names: [pkix::AttributeTypeAndValue { type: ([integer]) { 1, 2, 3, 4, 5 } as asn1::ObjectIdentifier, value: "golang.org" }] }, want: "L=Gophertown,1.2.3.4.5=golang.org" }, struct { dn: pkix::Name, want: string } { dn: pkix::Name { locality: ["Gophertown"], extra_names: [pkix::AttributeTypeAndValue { type: ([integer]) { 1, 2, 3, 4, 5 } as asn1::ObjectIdentifier, value: "golang.org" }], names: [pkix::AttributeTypeAndValue { type: ([integer]) { 1, 2, 3, 4, 6 } as asn1::ObjectIdentifier, value: "example.com" }] }, want: "1.2.3.4.5=golang.org,L=Gophertown" }, struct { dn: pkix::Name, want: string } { dn: pkix::Name { common_name: "foobar", extra_names: [pkix::AttributeTypeAndValue { type: ([integer]) { 1, 2, 3, 4 } as asn1::ObjectIdentifier, value: 42 }] }, want: "1.2.3.4=#02012a,CN=foobar" }, struct { dn: pkix::Name, want: string } { dn: pkix::Name { common_name: "foobar", extra_names: [pkix::AttributeTypeAndValue { type: ([integer]) { 2, 3, 4, 5 } as asn1::ObjectIdentifier, value: "Lučić" }] }, want: "2.3.4.5=Lučić,CN=foobar" }, struct { dn: pkix::Name, want: string } { dn: pkix::Name { common_name: "foobar", extra_names: [pkix::AttributeTypeAndValue { type: ([integer]) { 2, 3, 4, 5 } as asn1::ObjectIdentifier, value: "#abcdef" }] }, want: "2.3.4.5=\\#abcdef,CN=foobar" }, struct { dn: pkix::Name, want: string } { dn: pkix::Name { common_name: "foobar", extra_names: [pkix::AttributeTypeAndValue { type: ([integer]) { 2, 3, 4, 5 } as asn1::ObjectIdentifier, value: "abcdef,GHI" }] }, want: "2.3.4.5=abcdef\\,GHI,CN=foobar" }, struct { dn: pkix::Name, want: string } { dn: pkix::Name { common_name: "foobar", extra_names: [pkix::AttributeTypeAndValue { type: ([integer]) { 2, 3, 4, 5 } as asn1::ObjectIdentifier, value: "   abcdef " }] }, want: "2.3.4.5=\\   abcdef\\ ,CN=foobar" }]
     for (i, test) in tests {
         {
             let got = test.dn.string()
@@ -1545,7 +1544,7 @@ export function test_rdn_sequence_string(mutable t: &testing::T) {
     let oid_organization = [2, 5, 4, 10]
     let oid_organizational_unit = [2, 5, 4, 11]
     let oid_common_name = [2, 5, 4, 3]
-    let tests: [struct { seq: pkix::RDNSequence, want: string }] = [struct { seq: pkix::RDNSequence, want: string } { seq: [[pkix::AttributeTypeAndValue { type: oid_country, value: "US" }], [pkix::AttributeTypeAndValue { type: oid_organization, value: "Widget Inc." }], [pkix::AttributeTypeAndValue { type: oid_organizational_unit, value: "Sales" }, pkix::AttributeTypeAndValue { type: oid_common_name, value: "J. Smith" }]], want: "OU=Sales+CN=J. Smith,O=Widget Inc.,C=US" }]
+    let tests: [struct { seq: pkix::RDNSequence, want: string }] = [struct { seq: pkix::RDNSequence, want: string } { seq: pkix::RDNSequence { pkix::RelativeDistinguishedNameSET { pkix::AttributeTypeAndValue { type: oid_country, value: "US" } }, pkix::RelativeDistinguishedNameSET { pkix::AttributeTypeAndValue { type: oid_organization, value: "Widget Inc." } }, pkix::RelativeDistinguishedNameSET { pkix::AttributeTypeAndValue { type: oid_organizational_unit, value: "Sales" }, pkix::AttributeTypeAndValue { type: oid_common_name, value: "J. Smith" } } }, want: "OU=Sales+CN=J. Smith,O=Widget Inc.,C=US" }]
     for (i, test) in tests {
         {
             let got = test.seq.string()
@@ -1605,8 +1604,8 @@ export function test_empty_serial_number(mutable t: &testing::T) {
         if err != nil {
             t.fatalf("failed to create certificate: %s", err)
         }
-        let mutable cert: &Certificate = nil
-        (cert, err) = parse_certificate(der_bytes)
+        let (mutable cert, _re_17_1) = parse_certificate(der_bytes)
+        err = _re_17_1
         if err != nil {
             t.fatalf("failed to parse certificate: %s", err)
         }
@@ -1616,8 +1615,8 @@ export function test_empty_serial_number(mutable t: &testing::T) {
                 t.fatalf("generated a non positive serial, sign: %d", sign)
             }
         }
-        let mutable b: [byte] = nil
-        (b, err) = asn1::marshal(cert.serial_number)
+        let (b, _re_18_1) = asn1::marshal(cert.serial_number)
+        err = _re_18_1
         if err != nil {
             t.fatalf("failed to marshal generated serial number: %s", err)
         }
@@ -1636,8 +1635,8 @@ export function test_empty_subject(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("failed to create certificate: %s", err)
     }
-    let mutable cert: &Certificate = nil
-    (cert, err) = parse_certificate(der_bytes)
+    let (cert, _re_19_1) = parse_certificate(der_bytes)
+    err = _re_19_1
     if err != nil {
         t.fatalf("failed to parse certificate: %s", err)
     }
@@ -1692,8 +1691,8 @@ export function test_create_revocation_list(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("Failed to generate ECDSA P256 key: %s", err)
     }
-    let mutable ed25519_priv: ed25519::PrivateKey = nil
-    (_, ed25519_priv, err) = ed25519::generate_key(rand::reader)
+    let (_, ed25519_priv, _re_20_2) = ed25519::generate_key(rand::reader)
+    err = _re_20_2
     if err != nil {
         t.fatalf("Failed to generate Ed25519 key: %s", err)
     }
@@ -1751,13 +1750,13 @@ export function test_create_revocation_list(mutable t: &testing::T) {
         name: "long Number",
         key: ec256_priv,
         issuer: &Certificate { key_usage: KEY_USAGE_CRL_SIGN, subject: pkix::Name { common_name: "testing" }, subject_key_id: [1, 2, 3] },
-        template: &RevocationList { this_update: time::Time {}.add(time::HOUR * 24), next_update: time::Time {}.add(time::HOUR * 48), number: big::new_int(0).set_bytes([1].extend(([byte])::with_length(20))) },
+        template: &RevocationList { this_update: time::Time {}.add(time::HOUR * 24), next_update: time::Time {}.add(time::HOUR * 48), number: big::new_int(0).set_bytes(([byte]) { 1 }.extend(([byte])::with_length(20))) },
         expected_error: "x509: CRL number exceeds 20 octets",
     }, Test {
         name: "long Number (20 bytes, MSB set)",
         key: ec256_priv,
         issuer: &Certificate { key_usage: KEY_USAGE_CRL_SIGN, subject: pkix::Name { common_name: "testing" }, subject_key_id: [1, 2, 3] },
-        template: &RevocationList { this_update: time::Time {}.add(time::HOUR * 24), next_update: time::Time {}.add(time::HOUR * 48), number: big::new_int(0).set_bytes([255].extend(([byte])::with_length(19))) },
+        template: &RevocationList { this_update: time::Time {}.add(time::HOUR * 24), next_update: time::Time {}.add(time::HOUR * 48), number: big::new_int(0).set_bytes(([byte]) { 255 }.extend(([byte])::with_length(19))) },
         expected_error: "x509: CRL number exceeds 20 octets",
     }, Test {
         name: "invalid signature algorithm",
@@ -1796,7 +1795,7 @@ export function test_create_revocation_list(mutable t: &testing::T) {
         key: ec256_priv,
         issuer: &Certificate { key_usage: KEY_USAGE_CRL_SIGN, subject: pkix::Name { common_name: "testing" }, subject_key_id: [1, 2, 3] },
         template: &RevocationList {
-            revoked_certificate_entries: [RevocationListEntry { serial_number: big::new_int(2), revocation_time: time::Time {}.add(time::HOUR), extra_extensions: [pkix::Extension { id: [2, 5, 29, 99], value: [5, 0] }] }],
+            revoked_certificate_entries: [RevocationListEntry { serial_number: big::new_int(2), revocation_time: time::Time {}.add(time::HOUR), extra_extensions: [pkix::Extension { id: ([integer]) { 2, 5, 29, 99 }, value: [5, 0] }] }],
             number: big::new_int(5),
             this_update: time::Time {}.add(time::HOUR * 24),
             next_update: time::Time {}.add(time::HOUR * 48),
@@ -1831,14 +1830,14 @@ export function test_create_revocation_list(mutable t: &testing::T) {
             number: big::new_int(5),
             this_update: time::Time {}.add(time::HOUR * 24),
             next_update: time::Time {}.add(time::HOUR * 48),
-            extra_extensions: [pkix::Extension { id: [2, 5, 29, 99], value: [5, 0] }],
+            extra_extensions: [pkix::Extension { id: ([integer]) { 2, 5, 29, 99 }, value: [5, 0] }],
         },
     }, Test {
         name: "valid, deprecated entries with extension",
         key: ec256_priv,
         issuer: &Certificate { key_usage: KEY_USAGE_CRL_SIGN, subject: pkix::Name { common_name: "testing" }, subject_key_id: [1, 2, 3] },
         template: &RevocationList {
-            revoked_certificates: [pkix::RevokedCertificate { serial_number: big::new_int(2), revocation_time: time::Time {}.add(time::HOUR), extensions: [pkix::Extension { id: [2, 5, 29, 99], value: [5, 0] }] }],
+            revoked_certificates: [pkix::RevokedCertificate { serial_number: big::new_int(2), revocation_time: time::Time {}.add(time::HOUR), extensions: [pkix::Extension { id: ([integer]) { 2, 5, 29, 99 }, value: [5, 0] }] }],
             number: big::new_int(5),
             this_update: time::Time {}.add(time::HOUR * 24),
             next_update: time::Time {}.add(time::HOUR * 48),
@@ -1884,8 +1883,8 @@ export function test_create_revocation_list(mutable t: &testing::T) {
             if tc.expected_error != "" {
                 return
             }
-            let mutable parsed_crl: &RevocationList = nil
-            (parsed_crl, err) = parse_revocation_list(crl)
+            let (mutable parsed_crl, _re_21_1) = parse_revocation_list(crl)
+            err = _re_21_1
             if err != nil {
                 t.fatalf("Failed to parse generated CRL: %s", err)
             }
@@ -1916,8 +1915,8 @@ export function test_create_revocation_list(mutable t: &testing::T) {
             if parsed_crl.extensions.length() != 2 + tc.template.extra_extensions.length() {
                 t.fatalf("Generated CRL has wrong number of extensions, wanted: %d, got: %d", 2 + tc.template.extra_extensions.length(), parsed_crl.extensions.length())
             }
-            let mutable expected_aki: [byte] = nil
-            (expected_aki, err) = asn1::marshal(AuthKeyId { id: tc.issuer.subject_key_id })
+            let (expected_aki, _re_22_1) = asn1::marshal(AuthKeyId { id: tc.issuer.subject_key_id })
+            err = _re_22_1
             if err != nil {
                 t.fatalf("asn1.Marshal failed: %s", err)
             }
@@ -1925,8 +1924,8 @@ export function test_create_revocation_list(mutable t: &testing::T) {
             if not reflect::deep_equal(parsed_crl.extensions[0], aki_ext) {
                 t.fatalf("Unexpected first extension: got %v, want %v", parsed_crl.extensions[0], aki_ext)
             }
-            let mutable expected_num: [byte] = nil
-            (expected_num, err) = asn1::marshal(tc.template.number)
+            let (expected_num, _re_23_1) = asn1::marshal(tc.template.number)
+            err = _re_23_1
             if err != nil {
                 t.fatalf("asn1.Marshal failed: %s", err)
             }
@@ -1995,8 +1994,8 @@ export function test_rsapsa_parameters(mutable t: &testing::T) {
         if err != nil {
             t.fatalf("failed to marshal MGF parameters: %s", err)
         }
-        let mutable serialized: [byte] = nil
-        (serialized, err) = asn1::marshal(params)
+        let (serialized, _re_24_1) = asn1::marshal(params)
+        err = _re_24_1
         if err != nil {
             t.fatalf("failed to marshal parameters: %s", err)
         }
@@ -2027,8 +2026,8 @@ export function test_ia5_san_enforcement(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("ecdsa.GenerateKey failed: %s", err)
     }
-    let mutable test_url: &url::URL = nil
-    (test_url, err) = url::parse("https://example.com/")
+    let (mutable test_url, _re_25_1) = url::parse("https://example.com/")
+    err = _re_25_1
     if err != nil {
         t.fatalf("url.Parse failed: %s", err)
     }
@@ -2121,8 +2120,8 @@ export function test_mismatched_template_signature_algorithm(mutable t: &testing
     if err != nil {
         t.fatalf("Failed to generate ECDSA key: %s", err)
     }
-    let mutable ed25519_priv: ed25519::PrivateKey = nil
-    (_, ed25519_priv, err) = ed25519::generate_key(rand::reader)
+    let (_, ed25519_priv, _re_26_2) = ed25519::generate_key(rand::reader)
+    err = _re_26_2
     if err != nil {
         t.fatalf("Failed to generate Ed25519 key: %s", err)
     }
@@ -2232,8 +2231,8 @@ export function test_mismatched_template_signature_algorithm(mutable t: &testing
                 }
             }
             let csr_tmpl = &CertificateRequest { subject: pkix::Name { common_name: "test" }, signature_algorithm: tc.sig_algo }
-            let mutable csr_der: [byte] = nil
-            (csr_der, err) = create_certificate_request(rand::reader, csr_tmpl, tc.key)
+            let (csr_der, _re_27_1) = create_certificate_request(rand::reader, csr_tmpl, tc.key)
+            err = _re_27_1
             check(t, "CreateCertificateRequest", err, tc.want_err)
             if tc.want_err == "" and err == nil {
                 let (csr, err) = parse_certificate_request(csr_der)
@@ -2251,8 +2250,8 @@ export function test_mismatched_template_signature_algorithm(mutable t: &testing
                 this_update: time::Time {}.add(time::HOUR * 24),
                 next_update: time::Time {}.add(time::HOUR * 48),
             }
-            let mutable crl_der: [byte] = nil
-            (crl_der, err) = create_revocation_list(rand::reader, crl_tmpl, crl_issuer, tc.key)
+            let (crl_der, _re_28_1) = create_revocation_list(rand::reader, crl_tmpl, crl_issuer, tc.key)
+            err = _re_28_1
             check(t, "CreateRevocationList", err, tc.want_err)
             if tc.want_err == "" and err == nil {
                 let (crl, err) = parse_revocation_list(crl_der)
@@ -2314,8 +2313,8 @@ function cert_pool_equal(a: &CertPool, b: &CertPool) -> boolean {
         if err != nil {
             panic(err)
         }
-        let mutable cb: &Certificate = nil
-        (cb, err) = la.get_cert()
+        let (cb, _re_29_1) = la.get_cert()
+        err = _re_29_1
         if err != nil {
             panic(err)
         }
@@ -2331,8 +2330,8 @@ export function test_certificate_request_roundtrip_fields(mutable t: &testing::T
     if err != nil {
         t.fatal(err)
     }
-    let mutable url_b: &url::URL = nil
-    (url_b, err) = url::parse("https://example.org/_")
+    let (url_b, _re_30_1) = url::parse("https://example.org/_")
+    err = _re_30_1
     if err != nil {
         t.fatal(err)
     }
@@ -2413,8 +2412,8 @@ export function test_raw_signature_algorithm(mutable t: &testing::T) {
         if err != nil {
             t.fatalf("failed to create CSR: %s", err)
         }
-        let mutable csr: &CertificateRequest = nil
-        (csr, err) = parse_certificate_request(csr_der)
+        let (csr, _re_31_1) = parse_certificate_request(csr_der)
+        err = _re_31_1
         if err != nil {
             t.fatalf("failed to parse CSR: %s", err)
         }
@@ -2434,18 +2433,18 @@ export function test_raw_signature_algorithm(mutable t: &testing::T) {
         if err != nil {
             t.fatalf("failed to create issuer: %s", err)
         }
-        let mutable issuer: &Certificate = nil
-        (issuer, err) = parse_certificate(issuer_der)
+        let (issuer, _re_32_1) = parse_certificate(issuer_der)
+        err = _re_32_1
         if err != nil {
             t.fatalf("failed to parse issuer: %s", err)
         }
-        let mutable crl_der: [byte] = nil
-        (crl_der, err) = create_revocation_list(rand::reader, &RevocationList { number: big::new_int(1), this_update: time::now(), next_update: time::now().add(time::HOUR) }, issuer, priv)
+        let (crl_der, _re_33_1) = create_revocation_list(rand::reader, &RevocationList { number: big::new_int(1), this_update: time::now(), next_update: time::now().add(time::HOUR) }, issuer, priv)
+        err = _re_33_1
         if err != nil {
             t.fatalf("failed to create CRL: %s", err)
         }
-        let mutable crl: &RevocationList = nil
-        (crl, err) = parse_revocation_list(crl_der)
+        let (crl, _re_34_1) = parse_revocation_list(crl_der)
+        err = _re_34_1
         if err != nil {
             t.fatalf("failed to parse CRL: %s", err)
         }
@@ -2475,7 +2474,7 @@ const MISMATCHING_SIG_ALG_IDPEM = "-----BEGIN CERTIFICATE-----\nMIIBBzCBrqADAgEC
 const MISMATCHING_SIG_ALG_PARAM_PEM = "-----BEGIN CERTIFICATE-----\nMIIBCTCBrqADAgECAgEAMAoGCCqGSM49BAMCMAAwIhgPMDAwMTAxMDEwMDAwMDBa\nGA8wMDAxMDEwMTAwMDAwMFowADBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABOqV\nEDuVXxwZgIU3+dOwv1SsMu0xuV48hf7xmK8n7sAMYgllB+96DnPqBeboJj4snYnx\n0AcE0PDVQ1l4Z3YXsQWjFTATMBEGA1UdEQEB/wQHMAWCA2FzZDAMBggqhkjOPQQD\nAgUAA0gAMEUCIGLWPP9PYdPmcB+sPvOyBH7ryqHsStzpDiqXFgE6AobhAiEA62Mi\nf5C0D5ur7nk/ee3FM5VGrSe/WbCeSPC31xBH0Wc=\n-----END CERTIFICATE-----"
 
 export function test_sig_alg_mismatch(mutable t: &testing::T) {
-    for cert_pem in [MISMATCHING_SIG_ALG_IDPEM, MISMATCHING_SIG_ALG_PARAM_PEM] {
+    for cert_pem in (([string]) { MISMATCHING_SIG_ALG_IDPEM, MISMATCHING_SIG_ALG_PARAM_PEM }) {
         let (b, _) = pem::decode(cert_pem as [byte])
         if b == nil {
             t.fatalf("couldn't decode test certificate")
@@ -2548,8 +2547,8 @@ export function test_disable_sha1_for_cert_only(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("failed to generate test cert: %s", err)
     }
-    let mutable cert: &Certificate = nil
-    (cert, err) = parse_certificate(cert_der)
+    let (mutable cert, _re_35_1) = parse_certificate(cert_der)
+    err = _re_35_1
     if err != nil {
         t.fatalf("failed to parse test cert: %s", err)
     }
@@ -2564,18 +2563,18 @@ export function test_disable_sha1_for_cert_only(mutable t: &testing::T) {
             }
         }
     }
-    let mutable crl_der: [byte] = nil
-    (crl_der, err) = create_revocation_list(rand::reader, &RevocationList {
+    let (crl_der, _re_36_1) = create_revocation_list(rand::reader, &RevocationList {
         signature_algorithm: SHA1_WITH_RSA,
         number: big::new_int(1),
         this_update: time::now().add(-time::HOUR),
         next_update: time::now().add(time::HOUR),
     }, cert, rsa_private_key)
+    err = _re_36_1
     if err != nil {
         t.fatalf("failed to generate test CRL: %s", err)
     }
-    let mutable crl: &RevocationList = nil
-    (crl, err) = parse_revocation_list(crl_der)
+    let (mutable crl, _re_37_1) = parse_revocation_list(crl_der)
+    err = _re_37_1
     if err != nil {
         t.fatalf("failed to parse test CRL: %s", err)
     }
@@ -2586,8 +2585,8 @@ export function test_disable_sha1_for_cert_only(mutable t: &testing::T) {
         }
     }
     let ocsp_tbs_hex = "30819fa2160414884451ff502a695e2d88f421bad90cf2cecbea7c180f32303133303631383037323434335a30743072304a300906052b0e03021a0500041448b60d38238df8456e4ee5843ea394111802979f0414884451ff502a695e2d88f421bad90cf2cecbea7c021100f78b13b946fc9635d8ab49de9d2148218000180f32303133303631383037323434335aa011180f32303133303632323037323434335a"
-    let mutable ocsp_tbs: [byte] = nil
-    (ocsp_tbs, err) = hex::decode_string(ocsp_tbs_hex)
+    let (ocsp_tbs, _re_38_1) = hex::decode_string(ocsp_tbs_hex)
+    err = _re_38_1
     if err != nil {
         t.fatalf("failed to decode OCSP response TBS hex: %s", err)
     }
@@ -2617,8 +2616,8 @@ export function test_revocation_list_check_signature_from(mutable t: &testing::T
     if err != nil {
         t.fatalf("failed to generate test key: %s", err)
     }
-    let mutable bad_key: &ecdsa::PrivateKey = nil
-    (bad_key, err) = ecdsa::generate_key(elliptic::p224(), rand::reader)
+    let (mutable bad_key, _re_39_1) = ecdsa::generate_key(elliptic::p224(), rand::reader)
+    err = _re_39_1
     if err != nil {
         t.fatalf("failed to generate test key: %s", err)
     }
@@ -2669,8 +2668,8 @@ export function test_revocation_list_check_signature_from(mutable t: &testing::T
             if err != nil {
                 t.fatalf("failed to generate CRL: %s", err)
             }
-            let mutable crl: &RevocationList = nil
-            (crl, err) = parse_revocation_list(crl_der)
+            let (mutable crl, _re_40_1) = parse_revocation_list(crl_der)
+            err = _re_40_1
             if err != nil {
                 t.fatalf("failed to parse test CRL: %s", err)
             }
@@ -2695,8 +2694,8 @@ export function test_omit_empty_extensions(mutable t: &testing::T) {
         not_after: time::now().add(time::HOUR),
         not_before: time::now().add(-time::HOUR),
     }
-    let mutable der: [byte] = nil
-    (der, err) = create_certificate(rand::reader, tmpl, tmpl, k.public(), k)
+    let (der, _re_41_1) = create_certificate(rand::reader, tmpl, tmpl, k.public(), k)
+    err = _re_41_1
     if err != nil {
         t.fatal(err)
     }
@@ -2780,16 +2779,16 @@ export function test_certificate_oid_policies_godebug(mutable t: &testing::T) {
         subject: pkix::Name { common_name: "Cert" },
         not_before: time::unix(1000, 0),
         not_after: time::unix(100000, 0),
-        policy_identifiers: [[1, 2, 3]],
+        policy_identifiers: [([integer]) { 1, 2, 3 }],
     }
-    let expect_policy_identifiers: [asn1::ObjectIdentifier] = [[1, 2, 3]]
+    let expect_policy_identifiers: [asn1::ObjectIdentifier] = [([integer]) { 1, 2, 3 }]
     let expect_policies: [OID] = [must_new_oid_from_ints([1, 2, 3])]
     let (cert_der, mutable err) = create_certificate(rand::reader, &template, &template, rsa_private_key.public(), rsa_private_key)
     if err != nil {
         t.fatalf("CreateCertificate() unexpected error: %v", err)
     }
-    let mutable cert: &Certificate = nil
-    (cert, err) = parse_certificate(cert_der)
+    let (cert, _re_42_1) = parse_certificate(cert_der)
+    err = _re_42_1
     if err != nil {
         t.fatalf("ParseCertificate() unexpected error: %v", err)
     }
@@ -2810,7 +2809,7 @@ export function test_certificate_policies(mutable t: &testing::T) {
         subject: pkix::Name { common_name: "Cert" },
         not_before: time::unix(1000, 0),
         not_after: time::unix(100000, 0),
-        policy_identifiers: [[1, 2, 3]],
+        policy_identifiers: [([integer]) { 1, 2, 3 }],
         policies: [must_new_oid_from_ints([1, 2, math::MAX_UINT32 + 1])],
     }
     let mutable expect_policies: [OID] = [must_new_oid_from_ints([1, 2, math::MAX_UINT32 + 1])]
@@ -2818,8 +2817,8 @@ export function test_certificate_policies(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("CreateCertificate() unexpected error: %v", err)
     }
-    let mutable cert: &Certificate = nil
-    (cert, err) = parse_certificate(cert_der)
+    let (mutable cert, _re_43_1) = parse_certificate(cert_der)
+    err = _re_43_1
     if err != nil {
         t.fatalf("ParseCertificate() unexpected error: %v", err)
     }
@@ -2855,7 +2854,7 @@ export function test_reject_critical_aki(mutable t: &testing::T) {
         subject: pkix::Name { common_name: "Cert" },
         not_before: time::unix(1000, 0),
         not_after: time::unix(100000, 0),
-        extra_extensions: [pkix::Extension { id: [2, 5, 29, 35], critical: true, value: [1, 2, 3] }],
+        extra_extensions: [pkix::Extension { id: asn1::ObjectIdentifier { 2, 5, 29, 35 }, critical: true, value: [1, 2, 3] }],
     }
     let (cert_der, mutable err) = create_certificate(rand::reader, &template, &template, rsa_private_key.public(), rsa_private_key)
     if err != nil {
@@ -2874,7 +2873,7 @@ export function test_reject_critical_aia(mutable t: &testing::T) {
         subject: pkix::Name { common_name: "Cert" },
         not_before: time::unix(1000, 0),
         not_after: time::unix(100000, 0),
-        extra_extensions: [pkix::Extension { id: [1, 3, 6, 1, 5, 5, 7, 1, 1], critical: true, value: [1, 2, 3] }],
+        extra_extensions: [pkix::Extension { id: asn1::ObjectIdentifier { 1, 3, 6, 1, 5, 5, 7, 1, 1 }, critical: true, value: [1, 2, 3] }],
     }
     let (cert_der, mutable err) = create_certificate(rand::reader, &template, &template, rsa_private_key.public(), rsa_private_key)
     if err != nil {
@@ -2893,7 +2892,7 @@ export function test_reject_critical_ski(mutable t: &testing::T) {
         subject: pkix::Name { common_name: "Cert" },
         not_before: time::unix(1000, 0),
         not_after: time::unix(100000, 0),
-        extra_extensions: [pkix::Extension { id: [2, 5, 29, 14], critical: true, value: [1, 2, 3] }],
+        extra_extensions: [pkix::Extension { id: asn1::ObjectIdentifier { 2, 5, 29, 14 }, critical: true, value: [1, 2, 3] }],
     }
     let (cert_der, mutable err) = create_certificate(rand::reader, &template, &template, rsa_private_key.public(), rsa_private_key)
     if err != nil {
@@ -2943,8 +2942,8 @@ export function test_message_signer(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("CreateCertificate failed: %s", err)
     }
-    let mutable cert: &Certificate = nil
-    (cert, err) = parse_certificate(cert_der)
+    let (mutable cert, _re_44_1) = parse_certificate(cert_der)
+    err = _re_44_1
     if err != nil {
         t.fatalf("ParseCertificate failed: %s", err)
     }
@@ -3021,16 +3020,16 @@ function test_mldsa_inner(mutable t: &testing::T, private_key_pem: string, publi
     if hex::encode_to_string((assert_as<&mldsa::PrivateKey>(priv_key)).bytes()) != "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f" {
         t.fatal("ParsePKCS8PrivateKey returned wrong private key value")
     }
-    let mutable got: [byte] = nil
-    (got, err) = marshal_pkcs8_private_key(priv_key)
+    let (mutable got, _re_45_1) = marshal_pkcs8_private_key(priv_key)
+    err = _re_45_1
     if err != nil {
         t.fatalf("MarshalPKCS8PrivateKey failed: %s", err)
     }
     if not bytes::equal(got, pem_decode(t, private_key_pem)) {
         t.fatal("MarshalPKCS8PrivateKey did not return original DER bytes")
     }
-    let mutable pub_key: any = nil
-    (pub_key, err) = parse_pkix_public_key(pem_decode(t, public_key_pem))
+    let (pub_key, _re_46_1) = parse_pkix_public_key(pem_decode(t, public_key_pem))
+    err = _re_46_1
     if err != nil {
         t.fatalf("ParsePKIXPublicKey failed: %s", err)
     }
@@ -3050,8 +3049,8 @@ function test_mldsa_inner(mutable t: &testing::T, private_key_pem: string, publi
     if not bytes::equal(got, pem_decode(t, public_key_pem)) {
         t.fatal("MarshalPKIXPublicKey did not return original DER bytes")
     }
-    let mutable cert: &Certificate = nil
-    (cert, err) = parse_certificate(pem_decode(t, cert_pem))
+    let (mutable cert, _re_47_1) = parse_certificate(pem_decode(t, cert_pem))
+    err = _re_47_1
     if err != nil {
         t.fatalf("ParseCertificate failed: %s", err)
     }
@@ -3091,8 +3090,8 @@ function test_mldsa_inner(mutable t: &testing::T, private_key_pem: string, publi
     if err != nil {
         t.fatalf("CreateCertificate failed: %s", err)
     }
-    let mutable cert2: &Certificate = nil
-    (cert2, err) = parse_certificate(got)
+    let (mutable cert2, _re_48_1) = parse_certificate(got)
+    err = _re_48_1
     if err != nil {
         t.fatalf("ParseCertificate failed: %s", err)
     }
@@ -3109,13 +3108,13 @@ function test_mldsa_inner(mutable t: &testing::T, private_key_pem: string, publi
         }
     }
     let msg = "test message" as [byte]
-    let mutable sig: [byte] = nil
-    (sig, err) = (assert_as<&mldsa::PrivateKey>(priv_key)).sign(rand::reader, msg, 0 as crypto::Hash)
+    let (sig, _re_49_1) = (assert_as<&mldsa::PrivateKey>(priv_key)).sign(rand::reader, msg, 0 as crypto::Hash)
+    err = _re_49_1
     if err != nil {
         t.fatalf("Sign failed: %s", err)
     }
     let cert_params = (assert_as<&mldsa::PublicKey>(cert.public_key)).parameters()
-    for tc in [struct { algo: SignatureAlgorithm, params: mldsa::Parameters, name: string } { algo: MLDSA44, params: mldsa::mldsa44(), name: "ML-DSA-44" }, struct { algo: SignatureAlgorithm, params: mldsa::Parameters, name: string } { algo: MLDSA65, params: mldsa::mldsa65(), name: "ML-DSA-65" }, struct { algo: SignatureAlgorithm, params: mldsa::Parameters, name: string } { algo: MLDSA87, params: mldsa::mldsa87(), name: "ML-DSA-87" }] {
+    for tc in (([struct { algo: SignatureAlgorithm, params: mldsa::Parameters, name: string }]) { struct { algo: SignatureAlgorithm, params: mldsa::Parameters, name: string } { algo: MLDSA44, params: mldsa::mldsa44(), name: "ML-DSA-44" }, struct { algo: SignatureAlgorithm, params: mldsa::Parameters, name: string } { algo: MLDSA65, params: mldsa::mldsa65(), name: "ML-DSA-65" }, struct { algo: SignatureAlgorithm, params: mldsa::Parameters, name: string } { algo: MLDSA87, params: mldsa::mldsa87(), name: "ML-DSA-87" } }) {
         let err = cert.check_signature(tc.algo, msg, sig)
         if tc.params == cert_params {
             if err != nil {
@@ -3164,7 +3163,7 @@ const IPV4_MAPPED_SAN_CERT = "308201a33082010ca003020102020101300d06092a864886f7
 const IPV4_MAPPED_CONSTRAINT_CERT = "308201c23082012ba003020102020101300d06092a864886f70d01010b05003000301e170d3236303431393135333435315a170d3236303432313135333435315a300030819f300d06092a864886f70d010101050003818d0030818902818100b1a1e0945b9289c4d3f1329f8a982c4a2dcd59bfd372fb8085a9c517554607ebd2f7990eef216ac9f4605f71a03b04f42a5255b158cf8e0844191f5119348baa44c35056e20609bcf9510f30ead4b481c81d7865fb27b8e0090e112b717f3ee08cdfc4012da1f1f7cf2a1bc34c73a54a12b06372d09714742dd7895eadde4aa50203010001a34c304a30170603551d110101ff040d300b82096c6f63616c686f7374302f0603551d1e04283026a1243022872000000000000000000000ffffc0000201ffffffffffffffffffffffffffffffff300d06092a864886f70d01010b050003818100973c4ba96f538b2fbd38a71be95e9953777b949f93ea6e4de09aeef6d19bb20cf07daf2896d4662f22ca8cfb239df6ab723b8cb0b80486ff1242124b61d5eca92824aa8cc2b8bf58e2a237cbf4db43ebfd01c4960dc546f5e139612db0059c9c413c565facc191af601ef968c17acd9476e5393778656c51a0979d66508e77e6"
 
 export function test_i_pv4_mapped_i_ps_parse(mutable t: &testing::T) {
-    for tc in [struct { name: string, der: string } { name: "SAN", der: IPV4_MAPPED_SAN_CERT }, struct { name: string, der: string } { name: "constraint", der: IPV4_MAPPED_CONSTRAINT_CERT }] {
+    for tc in (([struct { name: string, der: string }]) { struct { name: string, der: string } { name: "SAN", der: IPV4_MAPPED_SAN_CERT }, struct { name: string, der: string } { name: "constraint", der: IPV4_MAPPED_CONSTRAINT_CERT } }) {
         t.run(tc.name, function(mutable t: &testing::T) {
             let (der, mutable err) = hex::decode_string(tc.der)
             if err != nil {
@@ -3193,8 +3192,8 @@ export function test_i_pv4_mapped_i_ps_san_create(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("unexpected error creating certificate: %v", err)
     }
-    let mutable cert: &Certificate = nil
-    (cert, err) = parse_certificate(der)
+    let (cert, _re_50_1) = parse_certificate(der)
+    err = _re_50_1
     if err != nil {
         t.fatalf("unexpected error parsing certificate: %v", err)
     }

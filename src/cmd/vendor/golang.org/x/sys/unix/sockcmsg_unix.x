@@ -9,14 +9,14 @@ module unix
 
 import unsafe
 
-//x:linkname cmsg_len golang.org/x/sys/unix.CmsgLen
+//x:linkname cmsg_len cmd/vendor/golang.org/x/sys/unix.CmsgLen
 // cmsg_len returns the value to store in the Len field of the Cmsghdr
 // structure, taking into account any necessary alignment.
 export function cmsg_len(datalen: integer) -> integer {
     return cmsg_align_of(SIZEOF_CMSGHDR) + datalen
 }
 
-//x:linkname cmsg_space golang.org/x/sys/unix.CmsgSpace
+//x:linkname cmsg_space cmd/vendor/golang.org/x/sys/unix.CmsgSpace
 // cmsg_space returns the number of bytes an ancillary element with
 // payload of the passed data length occupies.
 export function cmsg_space(datalen: integer) -> integer {
@@ -33,7 +33,7 @@ export struct SocketControlMessage {
     export data: [byte],
 }
 
-//x:linkname parse_socket_control_message golang.org/x/sys/unix.ParseSocketControlMessage
+//x:linkname parse_socket_control_message cmd/vendor/golang.org/x/sys/unix.ParseSocketControlMessage
 // parse_socket_control_message parses b as an array of socket control
 // messages.
 export function parse_socket_control_message(b: [byte]) -> ([SocketControlMessage], Error) {
@@ -51,16 +51,15 @@ export function parse_socket_control_message(b: [byte]) -> ([SocketControlMessag
     return (msgs, nil)
 }
 
-//x:linkname parse_one_socket_control_message golang.org/x/sys/unix.ParseOneSocketControlMessage
+//x:linkname parse_one_socket_control_message cmd/vendor/golang.org/x/sys/unix.ParseOneSocketControlMessage
 // parse_one_socket_control_message parses a single socket control message from b, returning the message header,
 // message data (a slice of b), and the remainder of b after that single message.
 // When there are no remaining messages, remainder.length() == 0.
 export function parse_one_socket_control_message(b: [byte]) -> (Cmsghdr, [byte], [byte], Error) {
     let mutable remainder: [byte] = nil
     let mutable err: Error = nil
-    let mutable h: &Cmsghdr = nil
-    let mutable dbuf: [byte] = nil
-    (h, dbuf, err) = socket_control_message_header_and_data(b)
+    let (h, dbuf, _re_0_2) = socket_control_message_header_and_data(b)
+    err = _re_0_2
     if err != nil {
         return (Cmsghdr {}, nil, nil, err)
     }
@@ -73,7 +72,7 @@ export function parse_one_socket_control_message(b: [byte]) -> (Cmsghdr, [byte],
     return (*h, dbuf, remainder, nil)
 }
 
-//x:linkname socket_control_message_header_and_data golang.org/x/sys/unix.socketControlMessageHeaderAndData
+//x:linkname socket_control_message_header_and_data cmd/vendor/golang.org/x/sys/unix.socketControlMessageHeaderAndData
 function socket_control_message_header_and_data(mutable b: [byte]) -> (&Cmsghdr, [byte], Error) {
     let h = (&b[0]) as unsafe::Pointer as &Cmsghdr
     if h.len < SIZEOF_CMSGHDR or h.len as uint64 > b.length() as uint64 {
@@ -82,7 +81,7 @@ function socket_control_message_header_and_data(mutable b: [byte]) -> (&Cmsghdr,
     return (h, b[cmsg_align_of(SIZEOF_CMSGHDR)..<h.len], nil)
 }
 
-//x:linkname unix_rights golang.org/x/sys/unix.UnixRights
+//x:linkname unix_rights cmd/vendor/golang.org/x/sys/unix.UnixRights
 // unix_rights encodes a set of open file descriptors into a socket
 // control message for sending to another process.
 export function unix_rights(fds: [integer]...) -> [byte] {
@@ -98,7 +97,7 @@ export function unix_rights(fds: [integer]...) -> [byte] {
     return b
 }
 
-//x:linkname parse_unix_rights golang.org/x/sys/unix.ParseUnixRights
+//x:linkname parse_unix_rights cmd/vendor/golang.org/x/sys/unix.ParseUnixRights
 // parse_unix_rights decodes a socket control message that contains an
 // integer array of open file descriptors from another process.
 export function parse_unix_rights(mutable m: &SocketControlMessage) -> ([integer], Error) {

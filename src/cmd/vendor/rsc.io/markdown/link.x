@@ -13,16 +13,16 @@ import "golang.org/x/text/cases"
 
 function parse_link_ref_def(p: BuildState, s: string) -> (integer, boolean) {
     let mutable i = skip_space(s, 0)
-    let mutable label: string = ""
-    let mutable ok: boolean = false
-    (label, i, ok) = parse_link_label(assert_as<&ParseState>(p), s, i)
+    let (mutable label, _re_0_1, mutable ok) = parse_link_label(assert_as<&ParseState>(p), s, i)
+    i = _re_0_1
     if not ok or i >= s.length() or s[i] != ':' {
         return (0, false)
     }
     i = skip_space(s, i + 1)
     let suf = s[i..]
-    let mutable dest: string = ""
-    (dest, i, ok) = parse_link_dest(s, i)
+    let (dest, _re_1_1, _re_2_2) = parse_link_dest(s, i)
+    i = _re_1_1
+    ok = _re_2_2
     if not ok {
         if suf != "" and suf[0] == '<' {
             (assert_as<&ParseState>(p)).corner = true
@@ -767,8 +767,10 @@ function (mutable p: &ParseState).parse_auto_mailto(s: string, i: integer) -> (&
     if j >= s.length() or s[j] != '@' {
         return (link, after, ok)
     }
-    let mutable before: string = ""
-    (before, link, after, ok) = p.parse_auto_email(s[i..], j - i)
+    let (before, _re_3_1, _re_4_2, _re_5_3) = p.parse_auto_email(s[i..], j - i)
+    link = _re_3_1
+    after = _re_4_2
+    ok = _re_5_3
     if before != "mailto:" or not ok {
         return (nil, "", false)
     }
@@ -787,8 +789,10 @@ function (mutable p: &ParseState).parse_auto_xmpp(s: string, i: integer) -> (&Li
     if j >= s.length() or s[j] != '@' {
         return (link, after, ok)
     }
-    let mutable before: string = ""
-    (before, link, after, ok) = p.parse_auto_email(s[i..], j - i)
+    let (before, _re_6_1, _re_7_2, _re_8_3) = p.parse_auto_email(s[i..], j - i)
+    link = _re_6_1
+    after = _re_7_2
+    ok = _re_8_3
     if before != "xmpp:" or not ok {
         return (nil, "", false)
     }

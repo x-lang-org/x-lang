@@ -43,8 +43,8 @@ export function test_for_compiler(mutable t: &testing::T) {
         let math_big_int = pkg.scope().lookup("Int")
         let posn = fset.position(math_big_int.pos())
         let filename = strings::replace(posn.filename, "$GOROOT", testenv::goroot(t), 1)
-        let mutable data: [byte] = nil
-        (data, err) = os::read_file(filename)
+        let (data, _re_0_1) = os::read_file(filename)
+        err = _re_0_1
         if err != nil {
             t.fatalf("can't read file containing declaration of math/big.Int: %v", err)
         }

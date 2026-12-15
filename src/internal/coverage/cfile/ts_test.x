@@ -77,7 +77,7 @@ export function test_test_support(mutable t: &testing::T) {
 export function test_coverage_snapshot(mutable t: &testing::T) {
     testenv::must_have_go_run(t)
     let args = [
-        "test", "-tags", "SELECT_USING_THIS_TAG", "-cover", "-run=TestCoverageSnapshotImpl",
+        "test", "-tags", "SELECT_USING_THIS_TAG", "-cover", "-run=test_coverage_snapshot_impl",
         "internal/coverage/cfile"
     ]
     let mutable cmd = exec::command(testenv::go_tool_path(t), args...)
@@ -164,8 +164,8 @@ export function test_aux_meta_data_files(mutable t: &testing::T) {
             t.fatalf("removing metafiles file: %v", err)
         }
     }
-    let mutable contents: [byte] = nil
-    (contents, err) = os::read_file(textfile)
+    let (contents, _re_0_1) = os::read_file(textfile)
+    err = _re_0_1
     let strc = contents as string
     if err != nil {
         t.fatalf("problems reading text file %s: %v", textfile, err)

@@ -16,9 +16,9 @@ extern function cpuid(eax_arg: uint32, ecx_arg: uint32) -> (uint32, uint32, uint
 // xgetbv with ecx = 0 is implemented in cpu_x86.s.
 extern function xgetbv() -> (uint32, uint32)
 
-//x:linkname get_goamd64level internal/cpu.getGOAMD64level
-// get_goamd64level is implemented in cpu_x86.s. Returns number in [1,4].
-extern function get_goamd64level() -> int32
+//x:linkname get_goamd64level_inner internal/cpu.getGOAMD64level
+// get_goamd64level_inner is implemented in cpu_x86.s. Returns number in [1,4].
+extern function get_goamd64level_inner() -> int32
 
 // eax bits
 const CPUID_AVXVNNI = 1 << 4
@@ -104,7 +104,7 @@ const CPUID_RDTSCP = 1 << 27
 let mutable max_extended_function_information: uint32
 
 function doinit() {
-    options = [
+    options_inner = [
         Option { name: "adx", feature: &x86.has_adx },
         Option { name: "aes", feature: &x86.has_aes },
         Option { name: "erms", feature: &x86.has_erms },
@@ -114,9 +114,9 @@ function doinit() {
         Option { name: "sha", feature: &x86.has_sha },
         Option { name: "vpclmulqdq", feature: &x86.has_avx512_vpclmulqdq }
     ]
-    let level = get_goamd64level()
+    let level = get_goamd64level_inner()
     if level < 2 {
-        options = options.appending_all([
+        options_inner = options_inner.appending_all([
             Option { name: "popcnt", feature: &x86.has_popcnt },
             Option { name: "sse3", feature: &x86.has_sse3 },
             Option { name: "sse41", feature: &x86.has_sse41 },
@@ -125,7 +125,7 @@ function doinit() {
         ])
     }
     if level < 3 {
-        options = options.appending_all([
+        options_inner = options_inner.appending_all([
             Option { name: "avx", feature: &x86.has_avx },
             Option { name: "avx2", feature: &x86.has_avx2 },
             Option { name: "bmi1", feature: &x86.has_bmi1 },
@@ -134,7 +134,7 @@ function doinit() {
         ])
     }
     if level < 4 {
-        options = options.appending_all([
+        options_inner = options_inner.appending_all([
             Option { name: "avx512f", feature: &x86.has_avx512_f },
             Option { name: "avx512cd", feature: &x86.has_avx512_cd },
             Option { name: "avx512bw", feature: &x86.has_avx512_bw },

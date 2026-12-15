@@ -15,8 +15,7 @@ import os
 import strings
 import time
 
-function run_example(mutable eg: InternalExample) -> boolean {
-    let mutable ok: boolean = false
+function run_example(mutable eg: InternalExample) -> (mutable ok: boolean) {
     if chatty.on {
         fmt::printf("%s=== RUN   %s\n", chatty.prefix(), eg.name)
     }
@@ -50,5 +49,5 @@ function run_example(mutable eg: InternalExample) -> boolean {
     }()
     eg.f()
     finished = true
-    return ok
+    return
 }

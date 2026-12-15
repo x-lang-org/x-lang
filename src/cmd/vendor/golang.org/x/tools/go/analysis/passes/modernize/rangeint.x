@@ -201,7 +201,7 @@ function rangeint(pass: &analysis::Pass) -> (any, Error) {
                                     pos: init.pos(),
                                     end: loop_count.post.end(),
                                     message: "for loop can be modernized using range over int",
-                                    suggested_fixes: [analysis::SuggestedFix { message: fmt::sprintf("Replace for loop with range %s", astutil::format(pass.fset, limit)), text_edits: edits.extend([analysis::TextEdit { pos: init.rhs[0].pos(), end: limit.pos(), new_text: "range " as [byte] }, analysis::TextEdit { pos: limit.pos(), end: limit.pos(), new_text: before_limit as [byte] }, analysis::TextEdit { pos: limit.end(), end: loop_count.post.end() }, analysis::TextEdit { pos: limit.end(), end: limit.end(), new_text: after_limit as [byte] }]) }],
+                                    suggested_fixes: [analysis::SuggestedFix { message: fmt::sprintf("Replace for loop with range %s", astutil::format(pass.fset, limit)), text_edits: edits.extend(([analysis::TextEdit]) { analysis::TextEdit { pos: init.rhs[0].pos(), end: limit.pos(), new_text: "range " as [byte] }, analysis::TextEdit { pos: limit.pos(), end: limit.pos(), new_text: before_limit as [byte] }, analysis::TextEdit { pos: limit.end(), end: loop_count.post.end() }, analysis::TextEdit { pos: limit.end(), end: limit.end(), new_text: after_limit as [byte] } }) }],
                                 })
                             }
                         }

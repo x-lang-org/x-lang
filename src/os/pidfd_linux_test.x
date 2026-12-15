@@ -13,9 +13,7 @@ import os.exec
 import syscall
 import testing
 import time
-import unsafe as _
 
-//x:linkname test_find_process_via_pidfd os.TestFindProcessViaPidfd
 export function test_find_process_via_pidfd(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     t.parallel()
@@ -30,16 +28,16 @@ export function test_find_process_via_pidfd(mutable t: &testing::T) {
         t.fatalf("starting test process: %v", err)
     }
     p.wait()
-    let mutable proc: &os::Process = nil
-    (proc, err) = os::find_process(p.pid)
+    let (mutable proc, _re_0_1) = os::find_process(p.pid)
+    err = _re_0_1
     if err != nil {
         t.fatalf("FindProcess: got error %v, want <nil>", err)
     }
     if proc == nil {
         t.fatal("FindProcess: got nil, want non-nil")
     }
-    if proc.status() != os::status_done {
-        t.fatalf("got process status: %v, want %d", proc.status(), os::status_done)
+    if proc.status() != os::STATUS_DONE {
+        t.fatalf("got process status: %v, want %d", proc.status(), os::STATUS_DONE)
     }
     {
         let err = proc.kill()
@@ -67,7 +65,6 @@ export function test_find_process_via_pidfd(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_start_process_with_pidfd os.TestStartProcessWithPidfd
 export function test_start_process_with_pidfd(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     t.parallel()
@@ -95,7 +92,6 @@ export function test_start_process_with_pidfd(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_pidfd_leak os.TestPidfdLeak
 // Issue #69284
 export function test_pidfd_leak(mutable t: &testing::T) {
     let exe = testenv::executable(t)
@@ -136,7 +132,6 @@ export function test_pidfd_leak(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_process_with_handle_linux os.TestProcessWithHandleLinux
 export function test_process_with_handle_linux(mutable t: &testing::T) {
     t.parallel()
     let have_pidfd = os::check_pidfd_once() == nil

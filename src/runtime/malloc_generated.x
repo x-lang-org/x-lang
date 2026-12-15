@@ -16,11 +16,11 @@ function mallocgc_small_scan_no_header_sc1(size: uintptr, typ: &Type, needzero: 
             throw("mallocgc called with gcphase == _GCmarktermination")
         }
     }
-    let mutable mp: &M = nil
-    mp = acquirem()
-    let force_slow_path = debug.malloc or gc_blacken_enabled != 0 or (goexperiment::RUNTIME_SECRET and getg().secret > 0)
+    let mutable mp: &M_inner = nil
+    mp = acquirem_inner()
+    let force_slow_path = debug.malloc or gc_blacken_enabled != 0 or (goexperiment::RUNTIME_SECRET and getg_inner().secret > 0)
     if force_slow_path {
-        releasem(mp)
+        releasem_inner(mp)
         const SPC = ((1 << 1) as SpanClass) | (0 as SpanClass)
         const ELEMSIZE = 8 as uintptr
         return mallocgc_small_scan_slow_path(size, typ, needzero, SPC, ELEMSIZE)
@@ -60,7 +60,7 @@ function mallocgc_small_scan_no_header_sc1(size: uintptr, typ: &Type, needzero: 
         x = v as unsafe::Pointer
     }
     if span.needzero != 0 {
-        memclr_no_heap_pointers(x, ELEMSIZE)
+        memclr_no_heap_pointers_inner(x, ELEMSIZE)
     }
     if goarch::PTR_SIZE == 8 and ELEMSIZE == 8 {
         c.scan_alloc += 8
@@ -91,7 +91,7 @@ function mallocgc_small_scan_no_header_sc1(size: uintptr, typ: &Type, needzero: 
                 }
             }
         }
-        let (dst_base, _) = span_heap_bits_range(span.base(), PAGE_SIZE_inner, ELEMSIZE)
+        let (dst_base, _) = span_heap_bits_range(span.base(), PAGE_SIZE_inner_2, ELEMSIZE)
         let dst = dst_base as unsafe::Pointer
         let o = (x - span.base()) / goarch::PTR_SIZE
         let i = o / PTR_BITS
@@ -125,7 +125,7 @@ function mallocgc_small_scan_no_header_sc1(size: uintptr, typ: &Type, needzero: 
         profilealloc(mp, x, ELEMSIZE)
     }
     mp.mallocing = 0
-    releasem(mp)
+    releasem_inner(mp)
     if check_gc_trigger {
         {
             let t = GcTrigger { kind: GC_TRIGGER_HEAP }
@@ -144,11 +144,11 @@ function mallocgc_small_scan_no_header_sc2(size: uintptr, typ: &Type, needzero: 
             throw("mallocgc called with gcphase == _GCmarktermination")
         }
     }
-    let mutable mp: &M = nil
-    mp = acquirem()
-    let force_slow_path = debug.malloc or gc_blacken_enabled != 0 or (goexperiment::RUNTIME_SECRET and getg().secret > 0)
+    let mutable mp: &M_inner = nil
+    mp = acquirem_inner()
+    let force_slow_path = debug.malloc or gc_blacken_enabled != 0 or (goexperiment::RUNTIME_SECRET and getg_inner().secret > 0)
     if force_slow_path {
-        releasem(mp)
+        releasem_inner(mp)
         const SPC = ((2 << 1) as SpanClass) | (0 as SpanClass)
         const ELEMSIZE = 16 as uintptr
         return mallocgc_small_scan_slow_path(size, typ, needzero, SPC, ELEMSIZE)
@@ -188,7 +188,7 @@ function mallocgc_small_scan_no_header_sc2(size: uintptr, typ: &Type, needzero: 
         x = v as unsafe::Pointer
     }
     if span.needzero != 0 {
-        memclr_no_heap_pointers(x, ELEMSIZE)
+        memclr_no_heap_pointers_inner(x, ELEMSIZE)
     }
     if goarch::PTR_SIZE == 8 and ELEMSIZE == 8 {
         c.scan_alloc += 8
@@ -219,7 +219,7 @@ function mallocgc_small_scan_no_header_sc2(size: uintptr, typ: &Type, needzero: 
                 }
             }
         }
-        let (dst_base, _) = span_heap_bits_range(span.base(), PAGE_SIZE_inner, ELEMSIZE)
+        let (dst_base, _) = span_heap_bits_range(span.base(), PAGE_SIZE_inner_2, ELEMSIZE)
         let dst = dst_base as unsafe::Pointer
         let o = (x - span.base()) / goarch::PTR_SIZE
         let i = o / PTR_BITS
@@ -253,7 +253,7 @@ function mallocgc_small_scan_no_header_sc2(size: uintptr, typ: &Type, needzero: 
         profilealloc(mp, x, ELEMSIZE)
     }
     mp.mallocing = 0
-    releasem(mp)
+    releasem_inner(mp)
     if check_gc_trigger {
         {
             let t = GcTrigger { kind: GC_TRIGGER_HEAP }
@@ -272,11 +272,11 @@ function mallocgc_small_scan_no_header_sc3(size: uintptr, typ: &Type, needzero: 
             throw("mallocgc called with gcphase == _GCmarktermination")
         }
     }
-    let mutable mp: &M = nil
-    mp = acquirem()
-    let force_slow_path = debug.malloc or gc_blacken_enabled != 0 or (goexperiment::RUNTIME_SECRET and getg().secret > 0)
+    let mutable mp: &M_inner = nil
+    mp = acquirem_inner()
+    let force_slow_path = debug.malloc or gc_blacken_enabled != 0 or (goexperiment::RUNTIME_SECRET and getg_inner().secret > 0)
     if force_slow_path {
-        releasem(mp)
+        releasem_inner(mp)
         const SPC = ((3 << 1) as SpanClass) | (0 as SpanClass)
         const ELEMSIZE = 24 as uintptr
         return mallocgc_small_scan_slow_path(size, typ, needzero, SPC, ELEMSIZE)
@@ -316,7 +316,7 @@ function mallocgc_small_scan_no_header_sc3(size: uintptr, typ: &Type, needzero: 
         x = v as unsafe::Pointer
     }
     if span.needzero != 0 {
-        memclr_no_heap_pointers(x, ELEMSIZE)
+        memclr_no_heap_pointers_inner(x, ELEMSIZE)
     }
     if goarch::PTR_SIZE == 8 and ELEMSIZE == 8 {
         c.scan_alloc += 8
@@ -347,7 +347,7 @@ function mallocgc_small_scan_no_header_sc3(size: uintptr, typ: &Type, needzero: 
                 }
             }
         }
-        let (dst_base, _) = span_heap_bits_range(span.base(), PAGE_SIZE_inner, ELEMSIZE)
+        let (dst_base, _) = span_heap_bits_range(span.base(), PAGE_SIZE_inner_2, ELEMSIZE)
         let dst = dst_base as unsafe::Pointer
         let o = (x - span.base()) / goarch::PTR_SIZE
         let i = o / PTR_BITS
@@ -381,7 +381,7 @@ function mallocgc_small_scan_no_header_sc3(size: uintptr, typ: &Type, needzero: 
         profilealloc(mp, x, ELEMSIZE)
     }
     mp.mallocing = 0
-    releasem(mp)
+    releasem_inner(mp)
     if check_gc_trigger {
         {
             let t = GcTrigger { kind: GC_TRIGGER_HEAP }
@@ -400,11 +400,11 @@ function mallocgc_small_scan_no_header_sc4(size: uintptr, typ: &Type, needzero: 
             throw("mallocgc called with gcphase == _GCmarktermination")
         }
     }
-    let mutable mp: &M = nil
-    mp = acquirem()
-    let force_slow_path = debug.malloc or gc_blacken_enabled != 0 or (goexperiment::RUNTIME_SECRET and getg().secret > 0)
+    let mutable mp: &M_inner = nil
+    mp = acquirem_inner()
+    let force_slow_path = debug.malloc or gc_blacken_enabled != 0 or (goexperiment::RUNTIME_SECRET and getg_inner().secret > 0)
     if force_slow_path {
-        releasem(mp)
+        releasem_inner(mp)
         const SPC = ((4 << 1) as SpanClass) | (0 as SpanClass)
         const ELEMSIZE = 32 as uintptr
         return mallocgc_small_scan_slow_path(size, typ, needzero, SPC, ELEMSIZE)
@@ -444,7 +444,7 @@ function mallocgc_small_scan_no_header_sc4(size: uintptr, typ: &Type, needzero: 
         x = v as unsafe::Pointer
     }
     if span.needzero != 0 {
-        memclr_no_heap_pointers(x, ELEMSIZE)
+        memclr_no_heap_pointers_inner(x, ELEMSIZE)
     }
     if goarch::PTR_SIZE == 8 and ELEMSIZE == 8 {
         c.scan_alloc += 8
@@ -475,7 +475,7 @@ function mallocgc_small_scan_no_header_sc4(size: uintptr, typ: &Type, needzero: 
                 }
             }
         }
-        let (dst_base, _) = span_heap_bits_range(span.base(), PAGE_SIZE_inner, ELEMSIZE)
+        let (dst_base, _) = span_heap_bits_range(span.base(), PAGE_SIZE_inner_2, ELEMSIZE)
         let dst = dst_base as unsafe::Pointer
         let o = (x - span.base()) / goarch::PTR_SIZE
         let i = o / PTR_BITS
@@ -509,7 +509,7 @@ function mallocgc_small_scan_no_header_sc4(size: uintptr, typ: &Type, needzero: 
         profilealloc(mp, x, ELEMSIZE)
     }
     mp.mallocing = 0
-    releasem(mp)
+    releasem_inner(mp)
     if check_gc_trigger {
         {
             let t = GcTrigger { kind: GC_TRIGGER_HEAP }
@@ -528,11 +528,11 @@ function mallocgc_small_scan_no_header_sc5(size: uintptr, typ: &Type, needzero: 
             throw("mallocgc called with gcphase == _GCmarktermination")
         }
     }
-    let mutable mp: &M = nil
-    mp = acquirem()
-    let force_slow_path = debug.malloc or gc_blacken_enabled != 0 or (goexperiment::RUNTIME_SECRET and getg().secret > 0)
+    let mutable mp: &M_inner = nil
+    mp = acquirem_inner()
+    let force_slow_path = debug.malloc or gc_blacken_enabled != 0 or (goexperiment::RUNTIME_SECRET and getg_inner().secret > 0)
     if force_slow_path {
-        releasem(mp)
+        releasem_inner(mp)
         const SPC = ((5 << 1) as SpanClass) | (0 as SpanClass)
         const ELEMSIZE = 48 as uintptr
         return mallocgc_small_scan_slow_path(size, typ, needzero, SPC, ELEMSIZE)
@@ -572,7 +572,7 @@ function mallocgc_small_scan_no_header_sc5(size: uintptr, typ: &Type, needzero: 
         x = v as unsafe::Pointer
     }
     if span.needzero != 0 {
-        memclr_no_heap_pointers(x, ELEMSIZE)
+        memclr_no_heap_pointers_inner(x, ELEMSIZE)
     }
     if goarch::PTR_SIZE == 8 and ELEMSIZE == 8 {
         c.scan_alloc += 8
@@ -603,7 +603,7 @@ function mallocgc_small_scan_no_header_sc5(size: uintptr, typ: &Type, needzero: 
                 }
             }
         }
-        let (dst_base, _) = span_heap_bits_range(span.base(), PAGE_SIZE_inner, ELEMSIZE)
+        let (dst_base, _) = span_heap_bits_range(span.base(), PAGE_SIZE_inner_2, ELEMSIZE)
         let dst = dst_base as unsafe::Pointer
         let o = (x - span.base()) / goarch::PTR_SIZE
         let i = o / PTR_BITS
@@ -637,7 +637,7 @@ function mallocgc_small_scan_no_header_sc5(size: uintptr, typ: &Type, needzero: 
         profilealloc(mp, x, ELEMSIZE)
     }
     mp.mallocing = 0
-    releasem(mp)
+    releasem_inner(mp)
     if check_gc_trigger {
         {
             let t = GcTrigger { kind: GC_TRIGGER_HEAP }
@@ -656,11 +656,11 @@ function mallocgc_small_scan_no_header_sc6(size: uintptr, typ: &Type, needzero: 
             throw("mallocgc called with gcphase == _GCmarktermination")
         }
     }
-    let mutable mp: &M = nil
-    mp = acquirem()
-    let force_slow_path = debug.malloc or gc_blacken_enabled != 0 or (goexperiment::RUNTIME_SECRET and getg().secret > 0)
+    let mutable mp: &M_inner = nil
+    mp = acquirem_inner()
+    let force_slow_path = debug.malloc or gc_blacken_enabled != 0 or (goexperiment::RUNTIME_SECRET and getg_inner().secret > 0)
     if force_slow_path {
-        releasem(mp)
+        releasem_inner(mp)
         const SPC = ((6 << 1) as SpanClass) | (0 as SpanClass)
         const ELEMSIZE = 64 as uintptr
         return mallocgc_small_scan_slow_path(size, typ, needzero, SPC, ELEMSIZE)
@@ -700,7 +700,7 @@ function mallocgc_small_scan_no_header_sc6(size: uintptr, typ: &Type, needzero: 
         x = v as unsafe::Pointer
     }
     if span.needzero != 0 {
-        memclr_no_heap_pointers(x, ELEMSIZE)
+        memclr_no_heap_pointers_inner(x, ELEMSIZE)
     }
     if goarch::PTR_SIZE == 8 and ELEMSIZE == 8 {
         c.scan_alloc += 8
@@ -731,7 +731,7 @@ function mallocgc_small_scan_no_header_sc6(size: uintptr, typ: &Type, needzero: 
                 }
             }
         }
-        let (dst_base, _) = span_heap_bits_range(span.base(), PAGE_SIZE_inner, ELEMSIZE)
+        let (dst_base, _) = span_heap_bits_range(span.base(), PAGE_SIZE_inner_2, ELEMSIZE)
         let dst = dst_base as unsafe::Pointer
         let o = (x - span.base()) / goarch::PTR_SIZE
         let i = o / PTR_BITS
@@ -765,7 +765,7 @@ function mallocgc_small_scan_no_header_sc6(size: uintptr, typ: &Type, needzero: 
         profilealloc(mp, x, ELEMSIZE)
     }
     mp.mallocing = 0
-    releasem(mp)
+    releasem_inner(mp)
     if check_gc_trigger {
         {
             let t = GcTrigger { kind: GC_TRIGGER_HEAP }
@@ -784,11 +784,11 @@ function mallocgc_small_scan_no_header_sc7(size: uintptr, typ: &Type, needzero: 
             throw("mallocgc called with gcphase == _GCmarktermination")
         }
     }
-    let mutable mp: &M = nil
-    mp = acquirem()
-    let force_slow_path = debug.malloc or gc_blacken_enabled != 0 or (goexperiment::RUNTIME_SECRET and getg().secret > 0)
+    let mutable mp: &M_inner = nil
+    mp = acquirem_inner()
+    let force_slow_path = debug.malloc or gc_blacken_enabled != 0 or (goexperiment::RUNTIME_SECRET and getg_inner().secret > 0)
     if force_slow_path {
-        releasem(mp)
+        releasem_inner(mp)
         const SPC = ((7 << 1) as SpanClass) | (0 as SpanClass)
         const ELEMSIZE = 80 as uintptr
         return mallocgc_small_scan_slow_path(size, typ, needzero, SPC, ELEMSIZE)
@@ -828,7 +828,7 @@ function mallocgc_small_scan_no_header_sc7(size: uintptr, typ: &Type, needzero: 
         x = v as unsafe::Pointer
     }
     if span.needzero != 0 {
-        memclr_no_heap_pointers(x, ELEMSIZE)
+        memclr_no_heap_pointers_inner(x, ELEMSIZE)
     }
     if goarch::PTR_SIZE == 8 and ELEMSIZE == 8 {
         c.scan_alloc += 8
@@ -859,7 +859,7 @@ function mallocgc_small_scan_no_header_sc7(size: uintptr, typ: &Type, needzero: 
                 }
             }
         }
-        let (dst_base, _) = span_heap_bits_range(span.base(), PAGE_SIZE_inner, ELEMSIZE)
+        let (dst_base, _) = span_heap_bits_range(span.base(), PAGE_SIZE_inner_2, ELEMSIZE)
         let dst = dst_base as unsafe::Pointer
         let o = (x - span.base()) / goarch::PTR_SIZE
         let i = o / PTR_BITS
@@ -893,7 +893,7 @@ function mallocgc_small_scan_no_header_sc7(size: uintptr, typ: &Type, needzero: 
         profilealloc(mp, x, ELEMSIZE)
     }
     mp.mallocing = 0
-    releasem(mp)
+    releasem_inner(mp)
     if check_gc_trigger {
         {
             let t = GcTrigger { kind: GC_TRIGGER_HEAP }
@@ -912,11 +912,11 @@ function mallocgc_tiny_sc2(size: uintptr, typ: &Type, needzero: boolean) -> unsa
             throw("mallocgc called with gcphase == _GCmarktermination")
         }
     }
-    let mutable mp: &M = nil
-    mp = acquirem()
-    let force_slow_path = debug.malloc or gc_blacken_enabled != 0 or (goexperiment::RUNTIME_SECRET and getg().secret > 0)
+    let mutable mp: &M_inner = nil
+    mp = acquirem_inner()
+    let force_slow_path = debug.malloc or gc_blacken_enabled != 0 or (goexperiment::RUNTIME_SECRET and getg_inner().secret > 0)
     if force_slow_path {
-        releasem(mp)
+        releasem_inner(mp)
         return mallocgc_tiny_slow_path(size, typ, needzero)
     }
     lock_rank_may_queue_finalizer()
@@ -928,20 +928,20 @@ function mallocgc_tiny_sc2(size: uintptr, typ: &Type, needzero: boolean) -> unsa
     let mutable c = get_m_cache(mp)
     let mutable off = c.tinyoffset
     if size & 7 == 0 {
-        off = align_up(off, 8)
+        off = align_up_inner(off, 8)
     } else if goarch::PTR_SIZE == 4 and size == 12 {
-        off = align_up(off, 8)
+        off = align_up_inner(off, 8)
     } else if size & 3 == 0 {
-        off = align_up(off, 4)
+        off = align_up_inner(off, 4)
     } else if size & 1 == 0 {
-        off = align_up(off, 2)
+        off = align_up_inner(off, 2)
     }
     if off + size <= MAX_TINY_SIZE and c.tiny != 0 {
         let x = (c.tiny + off) as unsafe::Pointer
         c.tinyoffset = off + size
         c.tiny_allocs += 1
         mp.mallocing = 0
-        releasem(mp)
+        releasem_inner(mp)
         const ELEMSIZE = 0
         return x
     }
@@ -970,7 +970,7 @@ function mallocgc_tiny_sc2(size: uintptr, typ: &Type, needzero: boolean) -> unsa
     let x = v as unsafe::Pointer
     (x as &[uint64; 2])[0] = 0
     (x as &[uint64; 2])[1] = 0
-    if not RACEENABLED and (size < c.tinyoffset or c.tiny == 0) {
+    if not RACEENABLED_inner and (size < c.tinyoffset or c.tiny == 0) {
         c.tiny = x as uintptr
         c.tinyoffset = size
     }
@@ -981,7 +981,7 @@ function mallocgc_tiny_sc2(size: uintptr, typ: &Type, needzero: boolean) -> unsa
         profilealloc(mp, x, ELEMSIZE)
     }
     mp.mallocing = 0
-    releasem(mp)
+    releasem_inner(mp)
     if check_gc_trigger {
         {
             let t = GcTrigger { kind: GC_TRIGGER_HEAP }
@@ -1000,11 +1000,11 @@ function mallocgc_small_no_scan_sc2(size: uintptr, typ: &Type, needzero: boolean
             throw("mallocgc called with gcphase == _GCmarktermination")
         }
     }
-    let mutable mp: &M = nil
-    mp = acquirem()
-    let force_slow_path = debug.malloc or gc_blacken_enabled != 0 or (goexperiment::RUNTIME_SECRET and getg().secret > 0)
+    let mutable mp: &M_inner = nil
+    mp = acquirem_inner()
+    let force_slow_path = debug.malloc or gc_blacken_enabled != 0 or (goexperiment::RUNTIME_SECRET and getg_inner().secret > 0)
     if force_slow_path {
-        releasem(mp)
+        releasem_inner(mp)
         const SPC = ((2 << 1) as SpanClass) | (1 as SpanClass)
         const ELEMSIZE = 16 as uintptr
         return mallocgc_small_no_scan_slow_path(size, typ, needzero, SPC, ELEMSIZE)
@@ -1022,10 +1022,10 @@ function mallocgc_small_no_scan_sc2(size: uintptr, typ: &Type, needzero: boolean
     let mutable span = c.alloc[SPC]
     let mutable v: Gclinkptr = 0
     let mutable x: unsafe::Pointer = nil
-    if RUNTIME_FREEGC_ENABLED and c.has_reusable_noscan(SPC) {
+    if RUNTIME_FREEGC_ENABLED_inner and c.has_reusable_noscan(SPC) {
         x = mallocgc_small_noscan_reuse(c, span, SPC, ELEMSIZE, needzero)
         mp.mallocing = 0
-        releasem(mp)
+        releasem_inner(mp)
         return x
     }
     {
@@ -1050,7 +1050,7 @@ function mallocgc_small_no_scan_sc2(size: uintptr, typ: &Type, needzero: boolean
         x = v as unsafe::Pointer
     }
     if needzero and span.needzero != 0 {
-        memclr_no_heap_pointers(x, ELEMSIZE)
+        memclr_no_heap_pointers_inner(x, ELEMSIZE)
     }
     publication_barrier()
     span.free_index_for_scan = span.freeindex
@@ -1059,7 +1059,7 @@ function mallocgc_small_no_scan_sc2(size: uintptr, typ: &Type, needzero: boolean
         profilealloc(mp, x, ELEMSIZE)
     }
     mp.mallocing = 0
-    releasem(mp)
+    releasem_inner(mp)
     if check_gc_trigger {
         {
             let t = GcTrigger { kind: GC_TRIGGER_HEAP }
@@ -1078,11 +1078,11 @@ function mallocgc_small_no_scan_sc3(size: uintptr, typ: &Type, needzero: boolean
             throw("mallocgc called with gcphase == _GCmarktermination")
         }
     }
-    let mutable mp: &M = nil
-    mp = acquirem()
-    let force_slow_path = debug.malloc or gc_blacken_enabled != 0 or (goexperiment::RUNTIME_SECRET and getg().secret > 0)
+    let mutable mp: &M_inner = nil
+    mp = acquirem_inner()
+    let force_slow_path = debug.malloc or gc_blacken_enabled != 0 or (goexperiment::RUNTIME_SECRET and getg_inner().secret > 0)
     if force_slow_path {
-        releasem(mp)
+        releasem_inner(mp)
         const SPC = ((3 << 1) as SpanClass) | (1 as SpanClass)
         const ELEMSIZE = 24 as uintptr
         return mallocgc_small_no_scan_slow_path(size, typ, needzero, SPC, ELEMSIZE)
@@ -1100,10 +1100,10 @@ function mallocgc_small_no_scan_sc3(size: uintptr, typ: &Type, needzero: boolean
     let mutable span = c.alloc[SPC]
     let mutable v: Gclinkptr = 0
     let mutable x: unsafe::Pointer = nil
-    if RUNTIME_FREEGC_ENABLED and c.has_reusable_noscan(SPC) {
+    if RUNTIME_FREEGC_ENABLED_inner and c.has_reusable_noscan(SPC) {
         x = mallocgc_small_noscan_reuse(c, span, SPC, ELEMSIZE, needzero)
         mp.mallocing = 0
-        releasem(mp)
+        releasem_inner(mp)
         return x
     }
     {
@@ -1128,7 +1128,7 @@ function mallocgc_small_no_scan_sc3(size: uintptr, typ: &Type, needzero: boolean
         x = v as unsafe::Pointer
     }
     if needzero and span.needzero != 0 {
-        memclr_no_heap_pointers(x, ELEMSIZE)
+        memclr_no_heap_pointers_inner(x, ELEMSIZE)
     }
     publication_barrier()
     span.free_index_for_scan = span.freeindex
@@ -1137,7 +1137,7 @@ function mallocgc_small_no_scan_sc3(size: uintptr, typ: &Type, needzero: boolean
         profilealloc(mp, x, ELEMSIZE)
     }
     mp.mallocing = 0
-    releasem(mp)
+    releasem_inner(mp)
     if check_gc_trigger {
         {
             let t = GcTrigger { kind: GC_TRIGGER_HEAP }
@@ -1156,11 +1156,11 @@ function mallocgc_small_no_scan_sc4(size: uintptr, typ: &Type, needzero: boolean
             throw("mallocgc called with gcphase == _GCmarktermination")
         }
     }
-    let mutable mp: &M = nil
-    mp = acquirem()
-    let force_slow_path = debug.malloc or gc_blacken_enabled != 0 or (goexperiment::RUNTIME_SECRET and getg().secret > 0)
+    let mutable mp: &M_inner = nil
+    mp = acquirem_inner()
+    let force_slow_path = debug.malloc or gc_blacken_enabled != 0 or (goexperiment::RUNTIME_SECRET and getg_inner().secret > 0)
     if force_slow_path {
-        releasem(mp)
+        releasem_inner(mp)
         const SPC = ((4 << 1) as SpanClass) | (1 as SpanClass)
         const ELEMSIZE = 32 as uintptr
         return mallocgc_small_no_scan_slow_path(size, typ, needzero, SPC, ELEMSIZE)
@@ -1178,10 +1178,10 @@ function mallocgc_small_no_scan_sc4(size: uintptr, typ: &Type, needzero: boolean
     let mutable span = c.alloc[SPC]
     let mutable v: Gclinkptr = 0
     let mutable x: unsafe::Pointer = nil
-    if RUNTIME_FREEGC_ENABLED and c.has_reusable_noscan(SPC) {
+    if RUNTIME_FREEGC_ENABLED_inner and c.has_reusable_noscan(SPC) {
         x = mallocgc_small_noscan_reuse(c, span, SPC, ELEMSIZE, needzero)
         mp.mallocing = 0
-        releasem(mp)
+        releasem_inner(mp)
         return x
     }
     {
@@ -1206,7 +1206,7 @@ function mallocgc_small_no_scan_sc4(size: uintptr, typ: &Type, needzero: boolean
         x = v as unsafe::Pointer
     }
     if needzero and span.needzero != 0 {
-        memclr_no_heap_pointers(x, ELEMSIZE)
+        memclr_no_heap_pointers_inner(x, ELEMSIZE)
     }
     publication_barrier()
     span.free_index_for_scan = span.freeindex
@@ -1215,7 +1215,7 @@ function mallocgc_small_no_scan_sc4(size: uintptr, typ: &Type, needzero: boolean
         profilealloc(mp, x, ELEMSIZE)
     }
     mp.mallocing = 0
-    releasem(mp)
+    releasem_inner(mp)
     if check_gc_trigger {
         {
             let t = GcTrigger { kind: GC_TRIGGER_HEAP }
@@ -1234,11 +1234,11 @@ function mallocgc_small_no_scan_sc5(size: uintptr, typ: &Type, needzero: boolean
             throw("mallocgc called with gcphase == _GCmarktermination")
         }
     }
-    let mutable mp: &M = nil
-    mp = acquirem()
-    let force_slow_path = debug.malloc or gc_blacken_enabled != 0 or (goexperiment::RUNTIME_SECRET and getg().secret > 0)
+    let mutable mp: &M_inner = nil
+    mp = acquirem_inner()
+    let force_slow_path = debug.malloc or gc_blacken_enabled != 0 or (goexperiment::RUNTIME_SECRET and getg_inner().secret > 0)
     if force_slow_path {
-        releasem(mp)
+        releasem_inner(mp)
         const SPC = ((5 << 1) as SpanClass) | (1 as SpanClass)
         const ELEMSIZE = 48 as uintptr
         return mallocgc_small_no_scan_slow_path(size, typ, needzero, SPC, ELEMSIZE)
@@ -1256,10 +1256,10 @@ function mallocgc_small_no_scan_sc5(size: uintptr, typ: &Type, needzero: boolean
     let mutable span = c.alloc[SPC]
     let mutable v: Gclinkptr = 0
     let mutable x: unsafe::Pointer = nil
-    if RUNTIME_FREEGC_ENABLED and c.has_reusable_noscan(SPC) {
+    if RUNTIME_FREEGC_ENABLED_inner and c.has_reusable_noscan(SPC) {
         x = mallocgc_small_noscan_reuse(c, span, SPC, ELEMSIZE, needzero)
         mp.mallocing = 0
-        releasem(mp)
+        releasem_inner(mp)
         return x
     }
     {
@@ -1284,7 +1284,7 @@ function mallocgc_small_no_scan_sc5(size: uintptr, typ: &Type, needzero: boolean
         x = v as unsafe::Pointer
     }
     if needzero and span.needzero != 0 {
-        memclr_no_heap_pointers(x, ELEMSIZE)
+        memclr_no_heap_pointers_inner(x, ELEMSIZE)
     }
     publication_barrier()
     span.free_index_for_scan = span.freeindex
@@ -1293,7 +1293,7 @@ function mallocgc_small_no_scan_sc5(size: uintptr, typ: &Type, needzero: boolean
         profilealloc(mp, x, ELEMSIZE)
     }
     mp.mallocing = 0
-    releasem(mp)
+    releasem_inner(mp)
     if check_gc_trigger {
         {
             let t = GcTrigger { kind: GC_TRIGGER_HEAP }
@@ -1312,11 +1312,11 @@ function mallocgc_small_no_scan_sc6(size: uintptr, typ: &Type, needzero: boolean
             throw("mallocgc called with gcphase == _GCmarktermination")
         }
     }
-    let mutable mp: &M = nil
-    mp = acquirem()
-    let force_slow_path = debug.malloc or gc_blacken_enabled != 0 or (goexperiment::RUNTIME_SECRET and getg().secret > 0)
+    let mutable mp: &M_inner = nil
+    mp = acquirem_inner()
+    let force_slow_path = debug.malloc or gc_blacken_enabled != 0 or (goexperiment::RUNTIME_SECRET and getg_inner().secret > 0)
     if force_slow_path {
-        releasem(mp)
+        releasem_inner(mp)
         const SPC = ((6 << 1) as SpanClass) | (1 as SpanClass)
         const ELEMSIZE = 64 as uintptr
         return mallocgc_small_no_scan_slow_path(size, typ, needzero, SPC, ELEMSIZE)
@@ -1334,10 +1334,10 @@ function mallocgc_small_no_scan_sc6(size: uintptr, typ: &Type, needzero: boolean
     let mutable span = c.alloc[SPC]
     let mutable v: Gclinkptr = 0
     let mutable x: unsafe::Pointer = nil
-    if RUNTIME_FREEGC_ENABLED and c.has_reusable_noscan(SPC) {
+    if RUNTIME_FREEGC_ENABLED_inner and c.has_reusable_noscan(SPC) {
         x = mallocgc_small_noscan_reuse(c, span, SPC, ELEMSIZE, needzero)
         mp.mallocing = 0
-        releasem(mp)
+        releasem_inner(mp)
         return x
     }
     {
@@ -1362,7 +1362,7 @@ function mallocgc_small_no_scan_sc6(size: uintptr, typ: &Type, needzero: boolean
         x = v as unsafe::Pointer
     }
     if needzero and span.needzero != 0 {
-        memclr_no_heap_pointers(x, ELEMSIZE)
+        memclr_no_heap_pointers_inner(x, ELEMSIZE)
     }
     publication_barrier()
     span.free_index_for_scan = span.freeindex
@@ -1371,7 +1371,7 @@ function mallocgc_small_no_scan_sc6(size: uintptr, typ: &Type, needzero: boolean
         profilealloc(mp, x, ELEMSIZE)
     }
     mp.mallocing = 0
-    releasem(mp)
+    releasem_inner(mp)
     if check_gc_trigger {
         {
             let t = GcTrigger { kind: GC_TRIGGER_HEAP }
@@ -1390,11 +1390,11 @@ function mallocgc_small_no_scan_sc7(size: uintptr, typ: &Type, needzero: boolean
             throw("mallocgc called with gcphase == _GCmarktermination")
         }
     }
-    let mutable mp: &M = nil
-    mp = acquirem()
-    let force_slow_path = debug.malloc or gc_blacken_enabled != 0 or (goexperiment::RUNTIME_SECRET and getg().secret > 0)
+    let mutable mp: &M_inner = nil
+    mp = acquirem_inner()
+    let force_slow_path = debug.malloc or gc_blacken_enabled != 0 or (goexperiment::RUNTIME_SECRET and getg_inner().secret > 0)
     if force_slow_path {
-        releasem(mp)
+        releasem_inner(mp)
         const SPC = ((7 << 1) as SpanClass) | (1 as SpanClass)
         const ELEMSIZE = 80 as uintptr
         return mallocgc_small_no_scan_slow_path(size, typ, needzero, SPC, ELEMSIZE)
@@ -1412,10 +1412,10 @@ function mallocgc_small_no_scan_sc7(size: uintptr, typ: &Type, needzero: boolean
     let mutable span = c.alloc[SPC]
     let mutable v: Gclinkptr = 0
     let mutable x: unsafe::Pointer = nil
-    if RUNTIME_FREEGC_ENABLED and c.has_reusable_noscan(SPC) {
+    if RUNTIME_FREEGC_ENABLED_inner and c.has_reusable_noscan(SPC) {
         x = mallocgc_small_noscan_reuse(c, span, SPC, ELEMSIZE, needzero)
         mp.mallocing = 0
-        releasem(mp)
+        releasem_inner(mp)
         return x
     }
     {
@@ -1440,7 +1440,7 @@ function mallocgc_small_no_scan_sc7(size: uintptr, typ: &Type, needzero: boolean
         x = v as unsafe::Pointer
     }
     if needzero and span.needzero != 0 {
-        memclr_no_heap_pointers(x, ELEMSIZE)
+        memclr_no_heap_pointers_inner(x, ELEMSIZE)
     }
     publication_barrier()
     span.free_index_for_scan = span.freeindex
@@ -1449,7 +1449,7 @@ function mallocgc_small_no_scan_sc7(size: uintptr, typ: &Type, needzero: boolean
         profilealloc(mp, x, ELEMSIZE)
     }
     mp.mallocing = 0
-    releasem(mp)
+    releasem_inner(mp)
     if check_gc_trigger {
         {
             let t = GcTrigger { kind: GC_TRIGGER_HEAP }
@@ -1468,8 +1468,8 @@ function mallocgc_tiny_slow_path(size: uintptr, typ: &Type, needzero: boolean) -
             throw("mallocgc called with gcphase == _GCmarktermination")
         }
     }
-    let mutable mp: &M = nil
-    let gp = getg()
+    let mutable mp: &M_inner = nil
+    let gp = getg_inner()
     if goexperiment::RUNTIME_SECRET and gp.secret > 0 {
         return mallocgc_small_no_scan_sc2(size, typ, needzero)
     }
@@ -1483,7 +1483,7 @@ function mallocgc_tiny_slow_path(size: uintptr, typ: &Type, needzero: boolean) -
         }
     }
     if gc_blacken_enabled != 0 {
-        let mutable assist_g = getg()
+        let mutable assist_g = getg_inner()
         if assist_g.m.curg != nil {
             assist_g = assist_g.m.curg
         }
@@ -1492,7 +1492,7 @@ function mallocgc_tiny_slow_path(size: uintptr, typ: &Type, needzero: boolean) -
             gc_assist_alloc(assist_g)
         }
     }
-    mp = acquirem()
+    mp = acquirem_inner()
     const ELEMSIZE = 16
     if DOUBLE_CHECK_MALLOC {
         double_check_tiny(size, typ, mp)
@@ -1501,24 +1501,24 @@ function mallocgc_tiny_slow_path(size: uintptr, typ: &Type, needzero: boolean) -
     let mutable c = get_m_cache(mp)
     let mutable off = c.tinyoffset
     if size & 7 == 0 {
-        off = align_up(off, 8)
+        off = align_up_inner(off, 8)
     } else if goarch::PTR_SIZE == 4 and size == 12 {
-        off = align_up(off, 8)
+        off = align_up_inner(off, 8)
     } else if size & 3 == 0 {
-        off = align_up(off, 4)
+        off = align_up_inner(off, 4)
     } else if size & 1 == 0 {
-        off = align_up(off, 2)
+        off = align_up_inner(off, 2)
     }
     if off + size <= MAX_TINY_SIZE and c.tiny != 0 {
         let x = (c.tiny + off) as unsafe::Pointer
         c.tinyoffset = off + size
         c.tiny_allocs += 1
         mp.mallocing = 0
-        releasem(mp)
+        releasem_inner(mp)
         const ELEMSIZE = 0
         if gc_blacken_enabled != 0 and ELEMSIZE != 0 {
             {
-                let mutable assist_g = getg().m.curg
+                let mutable assist_g = getg_inner().m.curg
                 if assist_g != nil {
                     assist_g.gc_assist_bytes -= (ELEMSIZE - size) as int64
                 }
@@ -1554,7 +1554,7 @@ function mallocgc_tiny_slow_path(size: uintptr, typ: &Type, needzero: boolean) -
     let x = v as unsafe::Pointer
     (x as &[uint64; 2])[0] = 0
     (x as &[uint64; 2])[1] = 0
-    if not RACEENABLED and (size < c.tinyoffset or c.tiny == 0) {
+    if not RACEENABLED_inner and (size < c.tinyoffset or c.tiny == 0) {
         c.tiny = x as uintptr
         c.tinyoffset = size
     }
@@ -1569,7 +1569,7 @@ function mallocgc_tiny_slow_path(size: uintptr, typ: &Type, needzero: boolean) -
         profilealloc(mp, x, ELEMSIZE)
     }
     mp.mallocing = 0
-    releasem(mp)
+    releasem_inner(mp)
     if check_gc_trigger {
         {
             let t = GcTrigger { kind: GC_TRIGGER_HEAP }
@@ -1580,7 +1580,7 @@ function mallocgc_tiny_slow_path(size: uintptr, typ: &Type, needzero: boolean) -
     }
     if gc_blacken_enabled != 0 and ELEMSIZE != 0 {
         {
-            let mutable assist_g = getg().m.curg
+            let mutable assist_g = getg_inner().m.curg
             if assist_g != nil {
                 assist_g.gc_assist_bytes -= (ELEMSIZE - size) as int64
             }
@@ -1599,7 +1599,7 @@ function mallocgc_small_scan_slow_path(size: uintptr, typ: &Type, needzero: bool
             throw("mallocgc called with gcphase == _GCmarktermination")
         }
     }
-    let mutable mp: &M = nil
+    let mutable mp: &M_inner = nil
     lock_rank_may_queue_finalizer()
     if debug.malloc {
         {
@@ -1610,7 +1610,7 @@ function mallocgc_small_scan_slow_path(size: uintptr, typ: &Type, needzero: bool
         }
     }
     if gc_blacken_enabled != 0 {
-        let mutable assist_g = getg()
+        let mutable assist_g = getg_inner()
         if assist_g.m.curg != nil {
             assist_g = assist_g.m.curg
         }
@@ -1619,7 +1619,7 @@ function mallocgc_small_scan_slow_path(size: uintptr, typ: &Type, needzero: bool
             gc_assist_alloc(assist_g)
         }
     }
-    mp = acquirem()
+    mp = acquirem_inner()
     if DOUBLE_CHECK_MALLOC {
         double_check_small_scan_no_header(size, typ, mp)
     }
@@ -1651,7 +1651,7 @@ function mallocgc_small_scan_slow_path(size: uintptr, typ: &Type, needzero: bool
         x = v as unsafe::Pointer
     }
     if span.needzero != 0 {
-        memclr_no_heap_pointers(x, elemsize)
+        memclr_no_heap_pointers_inner(x, elemsize)
     }
     if goarch::PTR_SIZE == 8 and elemsize == 8 {
         c.scan_alloc += 8
@@ -1681,7 +1681,7 @@ function mallocgc_small_scan_slow_path(size: uintptr, typ: &Type, needzero: bool
                 }
             }
         }
-        let (dst_base, _) = span_heap_bits_range(span.base(), PAGE_SIZE_inner, elemsize)
+        let (dst_base, _) = span_heap_bits_range(span.base(), PAGE_SIZE_inner_2, elemsize)
         let dst = dst_base as unsafe::Pointer
         let o = (x - span.base()) / goarch::PTR_SIZE
         let i = o / PTR_BITS
@@ -1719,7 +1719,7 @@ function mallocgc_small_scan_slow_path(size: uintptr, typ: &Type, needzero: bool
         profilealloc(mp, x, elemsize)
     }
     mp.mallocing = 0
-    releasem(mp)
+    releasem_inner(mp)
     if check_gc_trigger {
         {
             let t = GcTrigger { kind: GC_TRIGGER_HEAP }
@@ -1728,13 +1728,13 @@ function mallocgc_small_scan_slow_path(size: uintptr, typ: &Type, needzero: bool
             }
         }
     }
-    let gp = getg()
+    let gp = getg_inner()
     if goexperiment::RUNTIME_SECRET and gp.secret > 0 {
         add_secret(x, size)
     }
     if gc_blacken_enabled != 0 and elemsize != 0 {
         {
-            let mutable assist_g = getg().m.curg
+            let mutable assist_g = getg_inner().m.curg
             if assist_g != nil {
                 assist_g.gc_assist_bytes -= (elemsize - size) as int64
             }
@@ -1753,7 +1753,7 @@ function mallocgc_small_no_scan_slow_path(size: uintptr, typ: &Type, needzero: b
             throw("mallocgc called with gcphase == _GCmarktermination")
         }
     }
-    let mutable mp: &M = nil
+    let mutable mp: &M_inner = nil
     lock_rank_may_queue_finalizer()
     if debug.malloc {
         {
@@ -1764,7 +1764,7 @@ function mallocgc_small_no_scan_slow_path(size: uintptr, typ: &Type, needzero: b
         }
     }
     if gc_blacken_enabled != 0 {
-        let mutable assist_g = getg()
+        let mutable assist_g = getg_inner()
         if assist_g.m.curg != nil {
             assist_g = assist_g.m.curg
         }
@@ -1773,7 +1773,7 @@ function mallocgc_small_no_scan_slow_path(size: uintptr, typ: &Type, needzero: b
             gc_assist_alloc(assist_g)
         }
     }
-    mp = acquirem()
+    mp = acquirem_inner()
     if DOUBLE_CHECK_MALLOC {
         double_check_small_no_scan(typ, mp)
     }
@@ -1783,10 +1783,10 @@ function mallocgc_small_no_scan_slow_path(size: uintptr, typ: &Type, needzero: b
     let mutable span = c.alloc[spc]
     let mutable v: Gclinkptr = 0
     let mutable x: unsafe::Pointer = nil
-    if RUNTIME_FREEGC_ENABLED and c.has_reusable_noscan(spc) {
+    if RUNTIME_FREEGC_ENABLED_inner and c.has_reusable_noscan(spc) {
         x = mallocgc_small_noscan_reuse(c, span, spc, elemsize, needzero)
         mp.mallocing = 0
-        releasem(mp)
+        releasem_inner(mp)
         jump 'post
     }
     {
@@ -1811,7 +1811,7 @@ function mallocgc_small_no_scan_slow_path(size: uintptr, typ: &Type, needzero: b
         x = v as unsafe::Pointer
     }
     if needzero and span.needzero != 0 {
-        memclr_no_heap_pointers(x, elemsize)
+        memclr_no_heap_pointers_inner(x, elemsize)
     }
     publication_barrier()
     if write_barrier.enabled {
@@ -1824,7 +1824,7 @@ function mallocgc_small_no_scan_slow_path(size: uintptr, typ: &Type, needzero: b
         profilealloc(mp, x, elemsize)
     }
     mp.mallocing = 0
-    releasem(mp)
+    releasem_inner(mp)
     if check_gc_trigger {
         {
             let t = GcTrigger { kind: GC_TRIGGER_HEAP }
@@ -1834,13 +1834,13 @@ function mallocgc_small_no_scan_slow_path(size: uintptr, typ: &Type, needzero: b
         }
     }
     label 'post:
-    let gp = getg()
+    let gp = getg_inner()
     if goexperiment::RUNTIME_SECRET and gp.secret > 0 {
         add_secret(x, size)
     }
     if gc_blacken_enabled != 0 and elemsize != 0 {
         {
-            let mutable assist_g = getg().m.curg
+            let mutable assist_g = getg_inner().m.curg
             if assist_g != nil {
                 assist_g.gc_assist_bytes -= (elemsize - size) as int64
             }

@@ -24,7 +24,7 @@ import internal.buildcfg
 import log
 import os
 
-let arch_inits = {
+let arch_inits: {string: (&ssagen::ArchInfo) -> unit} = {
     "386": x86::init,
     "amd64": amd64::init,
     "arm": arm::init,

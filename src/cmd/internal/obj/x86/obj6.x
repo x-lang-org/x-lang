@@ -1089,7 +1089,7 @@ function error_check(mutable ctxt: &obj::Link, mutable s: &obj::LSym) {
     }
 }
 
-let unary_dst = {
+let unary_dst: {obj::As: boolean} = {
     ABSWAPL: true,
     ABSWAPQ: true,
     ACLDEMOTE: true,

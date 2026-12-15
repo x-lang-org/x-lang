@@ -292,8 +292,8 @@ function writebench(filename: string) -> Error {
     fmt::fprintln(&buf, "goos:", runtime::GOOS)
     fmt::fprintln(&buf, "goarch:", runtime::GOARCH)
     base::timer.write(&buf, "BenchmarkCompile:" + base::ctxt.pkgpath + ":")
-    let mutable n: integer = 0
-    (n, err) = f.write(buf.bytes())
+    let (n, _re_0_1) = f.write(buf.bytes())
+    err = _re_0_1
     if err != nil {
         return err
     }

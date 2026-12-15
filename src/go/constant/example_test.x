@@ -21,8 +21,8 @@ export function example_complex_numbers() {
     if not exact {
         fmt::printf("Could not represent real part %s exactly as float64\n", constant::real(c))
     }
-    let mutable ai_1: float = 0.0
-    (ai, exact) = constant::float64_val(constant::imag(c))
+    let (ai_1, _re_0_1) = constant::float64_val(constant::imag(c))
+    exact = _re_0_1
     if not exact {
         fmt::printf("Could not represent imaginary part %s as exactly as float64\n", constant::imag(c))
     }

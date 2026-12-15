@@ -397,7 +397,7 @@ let mutable pkg_tags = ({string: [string]})::new()
 // The tags list, which came from go/build's Package.AllTags,
 // is known to be sorted.
 function tag_key(dir: string, context: &build::Context, mutable tags: [string]) -> string {
-    let mutable ctags = { context.goos: true, context.goarch: true }
+    let mutable ctags: {string: boolean} = { context.goos: true, context.goarch: true }
     if context.cgo_enabled {
         ctags["cgo"] = true
     }
@@ -648,7 +648,7 @@ function (mutable w: &Walker).import_from_inner(from_path: string, from_dir: str
             }
         }
     }
-    let filenames = (nil as [string]).extend(info.go_files).extend(info.cgo_files)
+    let filenames = ([string])::with_length(0).extend(info.go_files).extend(info.cgo_files)
     let mutable files: [&ast::File] = nil
     for file in filenames {
         let (f, err) = w.parse_file(dir, file)
@@ -662,8 +662,8 @@ function (mutable w: &Walker).import_from_inner(from_path: string, from_dir: str
         sizes = types::sizes_for(w.context.compiler, w.context.goarch)
     }
     let mutable conf = types::Config { ignore_func_bodies: true, fake_import_c: true, importer: w, sizes: sizes }
-    let mutable tpkg: &types::Package = nil
-    (tpkg, err) = conf.check(name, fset, files, nil)
+    let (tpkg, _re_0_1) = conf.check(name, fset, files, nil)
+    err = _re_0_1
     if err != nil {
         let mutable ctxt = "<no context>"
         if w.context != nil {

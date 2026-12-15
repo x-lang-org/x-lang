@@ -8,9 +8,7 @@ module runtime_test
 import internal.testenv
 import runtime
 import testing
-import unsafe as _
 
-//x:linkname test_syscall_args runtime.TestSyscallArgs
 export function test_syscall_args(mutable t: &testing::T) {
     if runtime::GOOS != "darwin" {
         t.skipf("skipping test: GOARCH=%s", runtime::GOARCH)

@@ -45,19 +45,19 @@ function genhash_sig(mutable sig: string) -> &obj::LSym {
         (SIG_MEMORY as string) + "16" => {
             return sys_closure("memhash128")
         }
-        SIG_STRING as string => {
+        (SIG_STRING as string) => {
             return sys_closure("strhash")
         }
-        SIG_IFACE as string => {
+        (SIG_IFACE as string) => {
             return sys_closure("interhash")
         }
-        SIG_EFACE as string => {
+        (SIG_EFACE as string) => {
             return sys_closure("nilinterhash")
         }
-        SIG_FLOAT32 as string => {
+        (SIG_FLOAT32 as string) => {
             return sys_closure("f32hash")
         }
-        SIG_FLOAT64 as string => {
+        (SIG_FLOAT64 as string) => {
             return sys_closure("f64hash")
         }
         (SIG_FLOAT32 as string) + (SIG_FLOAT32 as string) => {
@@ -263,19 +263,19 @@ function geneq_sig(mutable sig: string) -> &obj::LSym {
                 return sys_closure("memequal128")
             }
         }
-        SIG_STRING as string => {
+        (SIG_STRING as string) => {
             return sys_closure("strequal")
         }
-        SIG_IFACE as string => {
+        (SIG_IFACE as string) => {
             return sys_closure("interequal")
         }
-        SIG_EFACE as string => {
+        (SIG_EFACE as string) => {
             return sys_closure("nilinterequal")
         }
-        SIG_FLOAT32 as string => {
+        (SIG_FLOAT32 as string) => {
             return sys_closure("f32equal")
         }
-        SIG_FLOAT64 as string => {
+        (SIG_FLOAT64 as string) => {
             return sys_closure("f64equal")
         }
         (SIG_FLOAT32 as string) + (SIG_FLOAT32 as string) => {

@@ -58,7 +58,7 @@ export function (a: Animal).marshal_xml(mutable e: &xml::Encoder, start: xml::St
 
 export function example_custom_marshal_xml() {
     let blob = "\n\t<animals>\n\t\t<animal>gopher</animal>\n\t\t<animal>armadillo</animal>\n\t\t<animal>zebra</animal>\n\t\t<animal>unknown</animal>\n\t\t<animal>gopher</animal>\n\t\t<animal>bee</animal>\n\t\t<animal>gopher</animal>\n\t\t<animal>zebra</animal>\n\t</animals>"
-    let mutable zoo = struct { export animals: [Animal] } {}
+    let mutable zoo: struct { export animals: [Animal] `xml:"animal"` } = struct { export animals: [Animal] "xml:\"animal\"" } {}
     {
         let err = xml::unmarshal(blob as [byte], &zoo)
         if err != nil {

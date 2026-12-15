@@ -38,8 +38,7 @@ function (mutable fd: &NetFD).init() -> Error {
     return fd.pfd.init(fd.net, true)
 }
 
-function (mutable fd: &NetFD).connect(ctx: context::Context, la: syscall::Sockaddr, ra: syscall::Sockaddr) -> (syscall::Sockaddr, Error) {
-    let mutable ret: Error = nil
+function (mutable fd: &NetFD).connect(ctx: context::Context, la: syscall::Sockaddr, ra: syscall::Sockaddr) -> (mutable rsa: syscall::Sockaddr, mutable ret: Error) {
     {
         let err = connect_func(fd.pfd.sysfd, ra)
         when err is {
@@ -127,7 +126,7 @@ function (mutable fd: &NetFD).connect(ctx: context::Context, la: syscall::Sockad
                 syscall::EISCONN => {
                     return (nil, nil)
                 }
-                0 as syscall::Errno => {
+                (0 as syscall::Errno) => {
                     {
                         let (rsa, err) = syscall::getpeername(fd.pfd.sysfd)
                         if err == nil {
@@ -144,13 +143,11 @@ function (mutable fd: &NetFD).connect(ctx: context::Context, la: syscall::Sockad
     }
 }
 
-function (mutable fd: &NetFD).accept() -> (&NetFD, Error) {
+function (mutable fd: &NetFD).accept_inner() -> (&NetFD, Error) {
     let mutable netfd: &NetFD = nil
     let mutable err: Error = nil
-    let mutable d: integer = 0
-    let mutable rsa: syscall::Sockaddr = nil
-    let mutable errcall: string = ""
-    (d, rsa, errcall, err) = fd.pfd.accept()
+    let (d, rsa, errcall, _re_0_3) = fd.pfd.accept()
+    err = _re_0_3
     if err != nil {
         if errcall != "" {
             err = wrap_syscall_error(errcall, err)
@@ -176,9 +173,8 @@ extern function new_unix_file(fd: integer, name: string) -> &os::File
 
 function (mutable fd: &NetFD).dup() -> (&os::File, Error) {
     let mutable err: Error = nil
-    let mutable ns: integer = 0
-    let mutable call: string = ""
-    (ns, call, err) = fd.pfd.dup()
+    let (ns, call, _re_1_2) = fd.pfd.dup()
+    err = _re_1_2
     if err != nil {
         if call != "" {
             err = os::new_syscall_error(call, err)

@@ -51,7 +51,7 @@ export function test_parse_bool(mutable t: &testing::T) {
     }
 }
 
-let bool_string = { true: "true", false: "false" }
+let bool_string: {boolean: string} = { true: "true", false: "false" }
 
 export function test_format_bool(mutable t: &testing::T) {
     for (b, s) in bool_string {
@@ -257,7 +257,7 @@ export function test_parse_complex(mutable t: &testing::T) {
 export function test_parse_complex_incorrect_bit_size(mutable t: &testing::T) {
     const S = "1.5e308+1.0e307i"
     const WANT = 1.5e308 + 1.0e307i
-    for bit_size in [0, 10, 100, 256] {
+    for bit_size in (([integer]) { 0, 10, 100, 256 }) {
         let (c, err) = parse_complex(S, bit_size)
         if err != nil {
             t.fatalf("ParseComplex(%q, %d) gave error %s", S, bit_size, err)
@@ -625,11 +625,11 @@ export function test_atoi(mutable t: &testing::T) {
 }
 
 function bit_size_err_stub(name: string, bit_size: integer) -> Error {
-    return bit_size_error(name, "0", bit_size)
+    return bit_size_error_local(name, "0", bit_size)
 }
 
 function base_err_stub(name: string, base: integer) -> Error {
-    return base_error(name, "0", base)
+    return base_error_local(name, "0", base)
 }
 
 function no_err_stub(name: string, arg: integer) -> Error {

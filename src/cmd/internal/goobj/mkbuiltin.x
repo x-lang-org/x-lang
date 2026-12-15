@@ -114,7 +114,7 @@ function mkbuiltin(w: io::Writer) {
 // reflect.go:writeType() in the compiler.
 function enumerate_basic_types() -> [Extra] {
     let names = ([string; 18]) { "int8", "uint8", "int16", "uint16", "int32", "uint32", "int64", "uint64", "float32", "float64", "complex64", "complex128", "unsafe.Pointer", "uintptr", "bool", "string", "error", "func(error) string" }
-    let mutable result: [Extra] = []
+    let mutable result = ([Extra])::with_length(0)
     for n in names {
         result = result.appending(Extra { name: "type:" + n, abi: 0 })
         result = result.appending(Extra { name: "type:*" + n, abi: 0 })

@@ -26,7 +26,6 @@ import testing
 import time
 import unsafe
 
-//x:linkname prepare_all_metrics_samples runtime.prepareAllMetricsSamples
 function prepare_all_metrics_samples() -> ({string: metrics::Description}, [metrics::Sample]) {
     let all = metrics::all()
     let mutable samples = ([metrics::Sample])::with_length(all.length())
@@ -38,7 +37,6 @@ function prepare_all_metrics_samples() -> ({string: metrics::Description}, [metr
     return (descs, samples)
 }
 
-//x:linkname test_read_metrics runtime.TestReadMetrics
 export function test_read_metrics(mutable t: &testing::T) {
     runtime::gc()
     let limit = (512 * 1024 * 1024) as int64
@@ -222,7 +220,6 @@ export function test_read_metrics(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_read_metrics_consistency runtime.TestReadMetricsConsistency
 export function test_read_metrics_consistency(mutable t: &testing::T) {
     runtime::gc()
     runtime::gc()
@@ -467,7 +464,6 @@ export function test_read_metrics_consistency(mutable t: &testing::T) {
     }
 }
 
-//x:linkname benchmark_read_metrics_latency runtime.BenchmarkReadMetricsLatency
 export function benchmark_read_metrics_latency(mutable b: &testing::B) {
     let stop = apply_gc_load(b)
     let mutable latencies = ([time::Duration])::with_capacity(1024)
@@ -495,10 +491,8 @@ export function benchmark_read_metrics_latency(mutable b: &testing::B) {
     b.report_metric(latencies[latencies.length() * 99 / 100] as float, "p99-ns")
 }
 
-//x:linkname read_metrics_sink runtime.readMetricsSink
 let mutable read_metrics_sink: [any; 1024]
 
-//x:linkname test_read_metrics_cumulative runtime.TestReadMetricsCumulative
 export function test_read_metrics_cumulative(mutable t: &testing::T) {
     let descs = metrics::all()
     let mutable samples: [[metrics::Sample]; 2] = ([[metrics::Sample]; 2])::zero()
@@ -595,16 +589,14 @@ export function test_read_metrics_cumulative(mutable t: &testing::T) {
     wg.wait()
 }
 
-//x:linkname within_epsilon runtime.withinEpsilon
 function within_epsilon(v1: float, v2: float, e: float) -> boolean {
     return v2 - v2 * e <= v1 and v1 <= v2 + v2 * e
 }
 
-//x:linkname test_mutex_wait_time_metric runtime.TestMutexWaitTimeMetric
 export function test_mutex_wait_time_metric(mutable t: &testing::T) {
     let mutable sample: [metrics::Sample; 1] = ([metrics::Sample; 1])::zero()
     sample[0].name = "/sync/mutex/wait/total:seconds"
-    let locks: [Locker2] = [&Mutex {}, &RwmutexWrite {}, &RwmutexReadWrite {}, &RwmutexWriteRead {}]
+    let locks: [Locker2] = [&Mutex_local {}, &RwmutexWrite {}, &RwmutexReadWrite {}, &RwmutexWriteRead {}]
     for lock in locks {
         t.run(reflect::type_of(lock).elem().name(), function(mutable t: &testing::T) {
             metrics::read(sample[..])
@@ -633,23 +625,23 @@ interface Locker2 {
     function unlock2()
 }
 
-struct Mutex {
+struct Mutex_local {
     mu: sync::Mutex,
 }
 
-export function (mutable m: &Mutex).lock1() {
+export function (mutable m: &Mutex_local).lock1() {
     m.mu.lock()
 }
 
-export function (mutable m: &Mutex).unlock1() {
+export function (mutable m: &Mutex_local).unlock1() {
     m.mu.unlock()
 }
 
-export function (mutable m: &Mutex).lock2() {
+export function (mutable m: &Mutex_local).lock2() {
     m.mu.lock()
 }
 
-export function (mutable m: &Mutex).unlock2() {
+export function (mutable m: &Mutex_local).unlock2() {
     m.mu.unlock()
 }
 
@@ -713,7 +705,6 @@ export function (mutable m: &RwmutexWriteRead).unlock2() {
     m.mu.r_unlock()
 }
 
-//x:linkname generate_mutex_wait_time runtime.generateMutexWaitTime
 // generate_mutex_wait_time causes a couple of tasks
 // to block a whole bunch of times on a sync.Mutex, returning
 // the minimum amount of time that should be visible in the
@@ -750,7 +741,6 @@ function generate_mutex_wait_time(mu: Locker2) -> time::Duration {
     return BLOCK_TIME
 }
 
-//x:linkname test_cpu_metrics_sleep runtime.TestCPUMetricsSleep
 // See issue #60276.
 export function test_cpu_metrics_sleep(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {
@@ -809,7 +799,6 @@ export function test_cpu_metrics_sleep(mutable t: &testing::T) {
     t.errorf("time.Sleep did not contribute enough to \"idle\" class: minimum idle time = %.5fs", min_idle_cpu_seconds)
 }
 
-//x:linkname test_sched_pause_metrics_inner runtime.testSchedPauseMetrics
 // Call f() and verify that the correct STW metrics increment. If isGC is true,
 // fn triggers a GC STW. If isOther is true, fn triggers an other STW. If both
 // are false, fn does not trigger any STW.
@@ -890,7 +879,6 @@ function test_sched_pause_metrics_inner(mutable t: &testing::T, fn: (&testing::T
     }
 }
 
-//x:linkname test_sched_pause_metrics runtime.TestSchedPauseMetrics
 export function test_sched_pause_metrics(mutable t: &testing::T) {
     let tests: [struct { name: string, is_gc: boolean, is_none: boolean, fn: (&testing::T) -> unit }] = [struct { name: string, is_gc: boolean, is_none: boolean, fn: (&testing::T) -> unit } { name: "runtime/metrics.Read", is_none: true, fn: function(t: &testing::T) {
         let descs = metrics::all()
@@ -951,7 +939,6 @@ export function test_sched_pause_metrics(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_runtime_lock_metrics_and_profile runtime.TestRuntimeLockMetricsAndProfile
 export function test_runtime_lock_metrics_and_profile(mutable t: &testing::T) {
     let old = runtime::set_mutex_profile_fraction(0)
     defer runtime::set_mutex_profile_fraction(old)
@@ -1016,9 +1003,7 @@ export function test_runtime_lock_metrics_and_profile(mutable t: &testing::T) {
             let mutable profile_growth: [int64] = nil
             let mutable n: int64 = 0
             let mutable value: int64 = 0
-            let mutable total_profile_growth: float = 0.0
-            let mutable p: &profile::Profile = nil
-            (metric_growth, total_profile_growth, p) = measure_delta(t, function() {
+            let (_re_0_0, total_profile_growth, p) = measure_delta(t, function() {
                 let mutable started = sync::WaitGroup {}
                 let mutable stopped = sync::WaitGroup {}
                 started.add(workers)
@@ -1038,6 +1023,7 @@ export function test_runtime_lock_metrics_and_profile(mutable t: &testing::T) {
                 }
                 stopped.wait()
             })
+            metric_growth = _re_0_0
             if total_profile_growth == 0 {
                 t.errorf("no increase in mutex profile")
             }
@@ -1052,7 +1038,7 @@ export function test_runtime_lock_metrics_and_profile(mutable t: &testing::T) {
                     if not slices::contains_func(stk, function(s: string) -> boolean {
                         return s == "runtime.systemstack" or s == "runtime.mcall" or s == "runtime.mstart"
                     }) {
-                        stk = ["runtime.unlockWithRank"].extend(stk)
+                        stk = ([string]) { "runtime.unlockWithRank" }.extend(stk)
                     }
                 }
                 accept_stacks[i] = stk
@@ -1222,7 +1208,7 @@ export function test_runtime_lock_metrics_and_profile(mutable t: &testing::T) {
                 }
             }
             let cpu_g_hz = (runtime::cycles_per_second() as float) / 1e9
-            for set in [struct { name: string, prof_time: int64, min_time: int64, max_time: int64 } {
+            for set in (([struct { name: string, prof_time: int64, min_time: int64, max_time: int64 }]) { struct { name: string, prof_time: int64, min_time: int64, max_time: int64 } {
                 name: "slow",
                 prof_time: profile_growth[SLOW_ROLE],
                 min_time: ((slow_min_ticks as float) / cpu_g_hz) as int64,
@@ -1232,7 +1218,7 @@ export function test_runtime_lock_metrics_and_profile(mutable t: &testing::T) {
                 prof_time: profile_growth[FAST_ROLE],
                 min_time: ((fast_min_ticks as float) / cpu_g_hz) as int64,
                 max_time: ((slow_max_ticks as float) / cpu_g_hz) as int64,
-            }] {
+            } }) {
                 t.logf("profile's view of delays due to %q critical section:                 %dns", set.name, set.prof_time)
                 t.logf("test's view of known-contended time within %q critical section:      %dns", set.name, set.min_time)
                 t.logf("test's view of lock duration before critical sections other than %q: %dns", set.name, set.max_time)
@@ -1337,12 +1323,10 @@ export function test_runtime_lock_metrics_and_profile(mutable t: &testing::T) {
     })
 }
 
-//x:linkname slow_marker_frame runtime.slowMarkerFrame
 function slow_marker_frame(fn: () -> unit) {
     fn()
 }
 
-//x:linkname fast_marker_frame runtime.fastMarkerFrame
 function fast_marker_frame(fn: () -> unit) {
     fn()
 }
@@ -1361,7 +1345,6 @@ function (w: &ContentionWorker).run() {
     }
 }
 
-//x:linkname test_cpu_stats runtime.TestCPUStats
 export function test_cpu_stats(mutable t: &testing::T) {
     runtime::gc()
     runtime::gc()
@@ -1393,7 +1376,6 @@ export function test_cpu_stats(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_metric_heap_unused_large_object_overflow runtime.TestMetricHeapUnusedLargeObjectOverflow
 export function test_metric_heap_unused_large_object_overflow(mutable t: &testing::T) {
     let done = Channel<struct {}>::new()
     let mutable wg = sync::WaitGroup {}
@@ -1426,7 +1408,6 @@ export function test_metric_heap_unused_large_object_overflow(mutable t: &testin
     wg.wait()
 }
 
-//x:linkname test_read_metrics_cleanups runtime.TestReadMetricsCleanups
 export function test_read_metrics_cleanups(mutable t: &testing::T) {
     runtime::gc()
     runtime::block_until_empty_cleanup_queue((1 * time::SECOND) as int64)
@@ -1463,7 +1444,6 @@ export function test_read_metrics_cleanups(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_read_metrics_finalizers runtime.TestReadMetricsFinalizers
 export function test_read_metrics_finalizers(mutable t: &testing::T) {
     runtime::gc()
     runtime::block_until_empty_finalizer_queue((1 * time::SECOND) as int64)
@@ -1501,7 +1481,6 @@ export function test_read_metrics_finalizers(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_read_metrics_sched runtime.TestReadMetricsSched
 export function test_read_metrics_sched(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "SchedMetrics")
     let want = "OK\n"

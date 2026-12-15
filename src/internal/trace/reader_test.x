@@ -157,8 +157,8 @@ export function test_trace_gen_sync(mutable t: &testing::T) {
             if err != nil {
                 t.fatalf("malformed test %s: bad trace file: %v", test_path, err)
             }
-            let mutable tr: &trace::Reader = nil
-            (tr, err) = trace::new_reader(r)
+            let (mutable tr, _re_0_1) = trace::new_reader(r)
+            err = _re_0_1
             if err != nil {
                 t.fatalf("malformed test %s: bad trace file: %v", test_path, err)
             }

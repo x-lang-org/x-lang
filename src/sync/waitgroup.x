@@ -110,7 +110,7 @@ export function (mutable wg: &WaitGroup).add(delta: integer) {
         synctest::disassociate(wg)
     }
     while w != 0 {
-        runtime_semrelease(&wg.sema, false, 0)
+        runtime_semrelease_inner(&wg.sema, false, 0)
         w -= 1
     }
 }

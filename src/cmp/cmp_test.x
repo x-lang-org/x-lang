@@ -99,7 +99,7 @@ export function test_compare(mutable t: &testing::T) {
 }
 
 export function test_sort(mutable t: &testing::T) {
-    let input = [1.0, 0.0, negzero, math::inf(1), math::inf(-1), math::nan()]
+    let input = ([float]) { 1.0, 0.0, negzero, math::inf(1), math::inf(-1), math::nan() }
     sort::float64s(input)
     {
         let mutable i = 0

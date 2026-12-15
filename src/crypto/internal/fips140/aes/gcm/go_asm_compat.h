@@ -2,7 +2,7 @@
 #define GCMWithCounterNonce_prefixReady GCMWithCounterNonce_prefix_ready
 #define GCMWithCounterNonce_startReady GCMWithCounterNonce_start_ready
 #define GCM_gcmPlatformData GCM_gcm_platform_data
-#define GCM_nonceSize GCM_nonce_size
+#define GCM_nonceSize GCM_nonce_size_field
 #define GCM_tagSize GCM_tag_size
 #define const_gcmBlockSize const_GCM_BLOCK_SIZE
 #define const_gcmMinimumTagSize const_GCM_MINIMUM_TAG_SIZE

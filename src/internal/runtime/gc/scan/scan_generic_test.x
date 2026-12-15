@@ -7,9 +7,7 @@ module scan_test
 
 import internal.runtime.gc.scan
 import testing
-import unsafe as _
 
-//x:linkname test_scan_span_packed_go internal/runtime/gc/scan.TestScanSpanPackedGo
 export function test_scan_span_packed_go(t: &testing::T) {
     test_scan_span_packed(t, scan::scan_span_packed_go)
 }

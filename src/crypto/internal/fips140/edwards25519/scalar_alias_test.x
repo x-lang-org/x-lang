@@ -79,7 +79,7 @@ export function test_scalar_aliasing(mutable t: &testing::T) {
         }
         return x == x1 and y == y1
     }
-    for (name, f) in {
+    for (name, f) in (({string: any}) {
         "Negate": function(v: Scalar, x: Scalar) -> boolean {
             return check_aliasing_one_arg((&Scalar)::negate, v, x)
         },
@@ -107,7 +107,7 @@ export function test_scalar_aliasing(mutable t: &testing::T) {
                 return v.multiply_add(x, y, &fixed)
             }, v, x, y)
         },
-    } {
+    }) {
         let err = quick::check(f, quick_check_config(32))
         if err != nil {
             t.errorf("%v: %v", name, err)

@@ -817,8 +817,8 @@ function add_mul_vvw(mutable z: [uint], x: [uint], y: uint) -> uint {
     _ = x[z.length() - 1]
     for i in 0..<z.length() {
         let (mutable hi, mutable lo) = bits::mul(x[i], y)
-        let mutable c: uint = 0
-        (lo, c) = bits::add(lo, z[i], 0)
+        let (_re_0_0, mutable c) = bits::add(lo, z[i], 0)
+        lo = _re_0_0
         (hi, _) = bits::add(hi, 0, c)
         (lo, c) = bits::add(lo, carry, 0)
         (hi, _) = bits::add(hi, 0, c)
@@ -918,7 +918,7 @@ export function (mutable out: &Nat).exp(x: &Nat, e: [byte], m: &Modulus) -> &Nat
     out.montgomery_representation(m)
     let mutable tmp = new_nat().expand_for(m)
     for b in e {
-        for j in [4, 0] {
+        for j in (([integer]) { 4, 0 }) {
             out.montgomery_mul(out, out, m)
             out.montgomery_mul(out, out, m)
             out.montgomery_mul(out, out, m)

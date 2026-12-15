@@ -197,8 +197,8 @@ export function (s: &Ss).width() -> (integer, boolean) {
 // If getRune reaches EOF, the return value is EOF (-1).
 function (mutable s: &Ss).get_rune() -> character {
     let mutable r: character = '\0'
-    let mutable err: Error = nil
-    (r, _, err) = s.read_rune()
+    let (_re_0_0, _, err) = s.read_rune()
+    r = _re_0_0
     if err != nil {
         if err == io::eof {
             return EOF
@@ -235,9 +235,7 @@ function (s: &Ss).error_string(err: string) {
     panic(ScanError { err: errors::new(err) })
 }
 
-export function (mutable s: &Ss).token(skip_space: boolean, mutable f: (character) -> boolean) -> ([byte], Error) {
-    let mutable tok: [byte] = nil
-    let mutable err: Error = nil
+export function (mutable s: &Ss).token(skip_space: boolean, mutable f: (character) -> boolean) -> (mutable tok: [byte], mutable err: Error) {
     defer function() {
         {
             let e = recover()
@@ -258,7 +256,7 @@ export function (mutable s: &Ss).token(skip_space: boolean, mutable f: (characte
     }
     s.buf = s.buf[..<0]
     tok = s.token_inner(skip_space, f)
-    return (tok, err)
+    return
 }
 
 // space is a copy of the unicode.White_Space ranges,
@@ -271,7 +269,7 @@ let space: [[uint16; 2]] = [
     ([uint16; 2]) { 0x205f, 0x205f }, ([uint16; 2]) { 0x3000, 0x3000 }
 ]
 
-function is_space(r: character) -> boolean {
+function is_space_inner(r: character) -> boolean {
     if r >= 1 << 16 {
         return false
     }
@@ -289,7 +287,7 @@ function is_space(r: character) -> boolean {
 
 // not_space is the default scanning function used in Token.
 function not_space(r: character) -> boolean {
-    return not is_space(r)
+    return not is_space_inner(r)
 }
 
 // ReadRune is a structure to enable reading UTF-8 encoded code points
@@ -314,8 +312,8 @@ function (mutable r: &ReadRune).read_byte() -> (byte, Error) {
         r.pending -= 1
         return (b, err)
     }
-    let mutable n: integer = 0
-    (n, err) = io::read_full(r.reader, r.pend_buf[..<1])
+    let (n, _re_1_1) = io::read_full(r.reader, r.pend_buf[..<1])
+    err = _re_1_1
     if n != 1 {
         return (0, err)
     }
@@ -437,7 +435,7 @@ export function (mutable s: &Ss).skip_space() {
             s.error_string("unexpected newline")
             return
         }
-        if not is_space(r) {
+        if not is_space_inner(r) {
             s.unread_rune()
             break
         }
@@ -799,8 +797,8 @@ function (mutable s: &Ss).convert_float(str: string, n: integer) -> float {
                 }
                 s.error(err)
             }
-            let mutable m: integer = 0
-            (m, err) = strconv::atoi(str[p + 1..])
+            let (m, _re_2_1) = strconv::atoi(str[p + 1..])
+            err = _re_2_1
             if err != nil {
                 {
                     let (mutable e, ok) = try_as<&strconv::NumError>(err)
@@ -925,14 +923,14 @@ function (mutable s: &Ss).hex_byte() -> (byte, boolean) {
     if rune1 == EOF {
         return (b, ok)
     }
-    let mutable value1: integer = 0
-    (value1, ok) = hex_digit(rune1)
+    let (value1, _re_3_1) = hex_digit(rune1)
+    ok = _re_3_1
     if not ok {
         s.unread_rune()
         return (b, ok)
     }
-    let mutable value2: integer = 0
-    (value2, ok) = hex_digit(s.must_read_rune())
+    let (value2, _re_4_1) = hex_digit(s.must_read_rune())
+    ok = _re_4_1
     if not ok {
         s.error_string("illegal hex digit")
         return (b, ok)
@@ -1136,9 +1134,7 @@ function error_handler(mutable errp: &Error) {
 }
 
 // Ss.do_scan does the real work for scanning without a format string.
-function (mutable s: &Ss).do_scan(a: [any]) -> (integer, Error) {
-    let mutable num_processed: integer = 0
-    let mutable err: Error = nil
+function (mutable s: &Ss).do_scan(a: [any]) -> (mutable num_processed: integer, mutable err: Error) {
     defer error_handler(&err)
     for arg in a {
         s.scan_one('v', arg)
@@ -1150,13 +1146,13 @@ function (mutable s: &Ss).do_scan(a: [any]) -> (integer, Error) {
             if r == '\n' or r == EOF {
                 break
             }
-            if not is_space(r) {
+            if not is_space_inner(r) {
                 s.error_string("expected newline")
                 break
             }
         }
     }
-    return (num_processed, err)
+    return
 }
 
 // Ss.advance determines whether the next characters in the input match
@@ -1171,10 +1167,10 @@ function (mutable s: &Ss).advance(format: string) -> integer {
     let mutable i: integer = 0
     while i < format.length() {
         let (mutable fmtc, mutable w) = utf8::decode_rune_in_string(format[i..])
-        if is_space(fmtc) {
+        if is_space_inner(fmtc) {
             let mutable newlines = 0
             let mutable trailing_space = false
-            while is_space(fmtc) and i < format.length() {
+            while is_space_inner(fmtc) and i < format.length() {
                 if fmtc == '\n' {
                     newlines += 1
                     trailing_space = false
@@ -1188,7 +1184,7 @@ function (mutable s: &Ss).advance(format: string) -> integer {
                 let mutable j = 0
                 while j < newlines {
                     let mutable inputc = s.get_rune()
-                    while is_space(inputc) and inputc != '\n' {
+                    while is_space_inner(inputc) and inputc != '\n' {
                         inputc = s.get_rune()
                     }
                     if inputc != '\n' and inputc != EOF {
@@ -1200,14 +1196,14 @@ function (mutable s: &Ss).advance(format: string) -> integer {
             if trailing_space {
                 let mutable inputc = s.get_rune()
                 if newlines == 0 {
-                    if not is_space(inputc) and inputc != EOF {
+                    if not is_space_inner(inputc) and inputc != EOF {
                         s.error_string("expected space in input to match format")
                     }
                     if inputc == '\n' {
                         s.error_string("newline in input does not match format")
                     }
                 }
-                while is_space(inputc) and inputc != '\n' {
+                while is_space_inner(inputc) and inputc != '\n' {
                     inputc = s.get_rune()
                 }
                 if inputc != EOF {
@@ -1238,9 +1234,7 @@ function (mutable s: &Ss).advance(format: string) -> integer {
 
 // Ss.do_scanf does the real work when scanning with a format string.
 // At the moment, it handles only pointers to basic types.
-function (mutable s: &Ss).do_scanf(format: string, a: [any]) -> (integer, Error) {
-    let mutable num_processed: integer = 0
-    let mutable err: Error = nil
+function (mutable s: &Ss).do_scanf(format: string, a: [any]) -> (mutable num_processed: integer, mutable err: Error) {
     defer error_handler(&err)
     let end = format.length() - 1
     {
@@ -1259,12 +1253,12 @@ function (mutable s: &Ss).do_scanf(format: string, a: [any]) -> (integer, Error)
             }
             i += 1
             let mutable wid_present: boolean = false
-            (s.ssave.max_wid, wid_present, i) = parsenum(format, i, end)
+            (s.ssave.max_wid, wid_present, i) = parsenum_inner(format, i, end)
             if not wid_present {
                 s.ssave.max_wid = HUGE_WID
             }
-            let mutable c: int32 = '\0'
-            (c, w) = utf8::decode_rune_in_string(format[i..])
+            let (c, _re_5_1) = utf8::decode_rune_in_string(format[i..])
+            w = _re_5_1
             i += w
             if c != 'c' {
                 s.skip_space()
@@ -1293,5 +1287,5 @@ function (mutable s: &Ss).do_scanf(format: string, a: [any]) -> (integer, Error)
     if num_processed < a.length() {
         s.error_string("too many operands")
     }
-    return (num_processed, err)
+    return
 }

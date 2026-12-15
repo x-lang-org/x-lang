@@ -24,8 +24,8 @@ export function example_ed25519ctx() {
         log::fatal(err)
     }
     let msg = "The quick brown fox jumps over the lazy dog" as [byte]
-    let mutable sig: [byte] = nil
-    (sig, err) = priv.sign(nil, msg, &Options { context: "Example_ed25519ctx" })
+    let (sig, _re_0_1) = priv.sign(nil, msg, &Options { context: "Example_ed25519ctx" })
+    err = _re_0_1
     if err != nil {
         log::fatal(err)
     }
@@ -55,16 +55,16 @@ export function test_generate_key(mutable t: &testing::T) {
     if not bytes::equal(private, from_seed) {
         t.errorf("recreating key pair from seed gave different private key")
     }
-    let mutable k2: PrivateKey = nil
-    (_, k2, err) = generate_key(nil)
+    let (_, k2, _re_1_2) = generate_key(nil)
+    err = _re_1_2
     if err != nil {
         t.fatal(err)
     }
     if bytes::equal(private, k2) {
         t.errorf("GenerateKey returned the same private key twice")
     }
-    let mutable k3: PrivateKey = nil
-    (_, k3, err) = generate_key(rand::reader)
+    let (_, k3, _re_2_2) = generate_key(rand::reader)
+    err = _re_2_2
     if err != nil {
         t.fatal(err)
     }
@@ -73,8 +73,8 @@ export function test_generate_key(mutable t: &testing::T) {
     }
     let seed = ([byte])::with_length(SEED_SIZE)
     rand::read(seed)
-    let mutable k4: PrivateKey = nil
-    (_, k4, err) = generate_key(bytes::new_reader(seed))
+    let (_, k4, _re_3_2) = generate_key(bytes::new_reader(seed))
+    err = _re_3_2
     if err != nil {
         t.fatal(err)
     }
@@ -230,8 +230,8 @@ export function test_crypto_signer(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("error from Sign(): %s", err)
     }
-    let mutable signature2: [byte] = nil
-    (signature2, err) = signer.sign(zero, message, &Options { hash: no_hash })
+    let (signature2, _re_4_1) = signer.sign(zero, message, &Options { hash: no_hash })
+    err = _re_4_1
     if err != nil {
         t.fatalf("error from Sign(): %s", err)
     }
@@ -269,8 +269,8 @@ export function test_golden(mutable t: &testing::T) {
         t.fatal(err)
     }
     defer test_data_z.close()
-    let mutable test_data: &gzip::Reader = nil
-    (test_data, err) = gzip::new_reader(test_data_z)
+    let (mutable test_data, _re_5_1) = gzip::new_reader(test_data_z)
+    err = _re_5_1
     if err != nil {
         t.fatal(err)
     }

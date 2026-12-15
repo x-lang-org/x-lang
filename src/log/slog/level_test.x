@@ -11,19 +11,7 @@ import strings
 import testing
 
 export function test_level_string(mutable t: &testing::T) {
-    for test in [
-        struct { in: Level, want: string } { in: 0, want: "INFO" },
-        struct { in: Level, want: string } { in: LEVEL_ERROR, want: "ERROR" },
-        struct { in: Level, want: string } { in: LEVEL_ERROR + 2, want: "ERROR+2" },
-        struct { in: Level, want: string } { in: LEVEL_ERROR - 2, want: "WARN+2" },
-        struct { in: Level, want: string } { in: LEVEL_WARN, want: "WARN" },
-        struct { in: Level, want: string } { in: LEVEL_WARN - 1, want: "INFO+3" },
-        struct { in: Level, want: string } { in: LEVEL_INFO, want: "INFO" },
-        struct { in: Level, want: string } { in: LEVEL_INFO + 1, want: "INFO+1" },
-        struct { in: Level, want: string } { in: LEVEL_INFO - 3, want: "DEBUG+1" },
-        struct { in: Level, want: string } { in: LEVEL_DEBUG, want: "DEBUG" },
-        struct { in: Level, want: string } { in: LEVEL_DEBUG - 2, want: "DEBUG-2" }
-    ] {
+    for test in (([struct { in: Level, want: string }]) { struct { in: Level, want: string } { in: 0, want: "INFO" }, struct { in: Level, want: string } { in: LEVEL_ERROR, want: "ERROR" }, struct { in: Level, want: string } { in: LEVEL_ERROR + 2, want: "ERROR+2" }, struct { in: Level, want: string } { in: LEVEL_ERROR - 2, want: "WARN+2" }, struct { in: Level, want: string } { in: LEVEL_WARN, want: "WARN" }, struct { in: Level, want: string } { in: LEVEL_WARN - 1, want: "INFO+3" }, struct { in: Level, want: string } { in: LEVEL_INFO, want: "INFO" }, struct { in: Level, want: string } { in: LEVEL_INFO + 1, want: "INFO+1" }, struct { in: Level, want: string } { in: LEVEL_INFO - 3, want: "DEBUG+1" }, struct { in: Level, want: string } { in: LEVEL_DEBUG, want: "DEBUG" }, struct { in: Level, want: string } { in: LEVEL_DEBUG - 2, want: "DEBUG-2" } }) {
         let got = test.in.string()
         if got != test.want {
             t.errorf("%d: got %s, want %s", test.in, got, test.want)
@@ -116,17 +104,7 @@ export function test_level_append_text(mutable t: &testing::T) {
 }
 
 export function test_level_parse(mutable t: &testing::T) {
-    for test in [
-        struct { in: string, want: Level } { in: "DEBUG", want: LEVEL_DEBUG },
-        struct { in: string, want: Level } { in: "INFO", want: LEVEL_INFO },
-        struct { in: string, want: Level } { in: "WARN", want: LEVEL_WARN },
-        struct { in: string, want: Level } { in: "ERROR", want: LEVEL_ERROR },
-        struct { in: string, want: Level } { in: "debug", want: LEVEL_DEBUG },
-        struct { in: string, want: Level } { in: "iNfo", want: LEVEL_INFO },
-        struct { in: string, want: Level } { in: "INFO+87", want: LEVEL_INFO + 87 },
-        struct { in: string, want: Level } { in: "Error-18", want: LEVEL_ERROR - 18 },
-        struct { in: string, want: Level } { in: "Error-8", want: LEVEL_INFO }
-    ] {
+    for test in (([struct { in: string, want: Level }]) { struct { in: string, want: Level } { in: "DEBUG", want: LEVEL_DEBUG }, struct { in: string, want: Level } { in: "INFO", want: LEVEL_INFO }, struct { in: string, want: Level } { in: "WARN", want: LEVEL_WARN }, struct { in: string, want: Level } { in: "ERROR", want: LEVEL_ERROR }, struct { in: string, want: Level } { in: "debug", want: LEVEL_DEBUG }, struct { in: string, want: Level } { in: "iNfo", want: LEVEL_INFO }, struct { in: string, want: Level } { in: "INFO+87", want: LEVEL_INFO + 87 }, struct { in: string, want: Level } { in: "Error-18", want: LEVEL_ERROR - 18 }, struct { in: string, want: Level } { in: "Error-8", want: LEVEL_INFO } }) {
         let mutable got: Level = 0
         {
             let err = got.parse(test.in)
@@ -141,13 +119,7 @@ export function test_level_parse(mutable t: &testing::T) {
 }
 
 export function test_level_parse_error(mutable t: &testing::T) {
-    for test in [
-        struct { in: string, want: string } { in: "", want: "unknown name" },
-        struct { in: string, want: string } { in: "dbg", want: "unknown name" },
-        struct { in: string, want: string } { in: "INFO+", want: "invalid syntax" },
-        struct { in: string, want: string } { in: "INFO-", want: "invalid syntax" },
-        struct { in: string, want: string } { in: "ERROR+23x", want: "invalid syntax" }
-    ] {
+    for test in (([struct { in: string, want: string }]) { struct { in: string, want: string } { in: "", want: "unknown name" }, struct { in: string, want: string } { in: "dbg", want: "unknown name" }, struct { in: string, want: string } { in: "INFO+", want: "invalid syntax" }, struct { in: string, want: string } { in: "INFO-", want: "invalid syntax" }, struct { in: string, want: string } { in: "ERROR+23x", want: "invalid syntax" } }) {
         let mutable l: Level = 0
         let err = l.parse(test.in)
         if err == nil or not strings::contains(err.error(), test.want) {

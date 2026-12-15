@@ -82,8 +82,8 @@ export function test_lookup(mutable t: &testing::T) {
             t.skipf("skipping: %v", err)
         }
     }
-    let mutable got: &User = nil
-    (got, err) = lookup(want.username)
+    let (got, _re_0_1) = lookup(want.username)
+    err = _re_0_1
     if err != nil {
         t.fatalf("Lookup: %v", err)
     }
@@ -100,8 +100,8 @@ export function test_lookup_id(mutable t: &testing::T) {
             t.skipf("skipping: %v", err)
         }
     }
-    let mutable got: &User = nil
-    (got, err) = lookup_id(want.uid)
+    let (got, _re_1_1) = lookup_id(want.uid)
+    err = _re_1_1
     if err != nil {
         t.fatalf("LookupId: %v", err)
     }
@@ -130,8 +130,8 @@ export function test_lookup_group(mutable t: &testing::T) {
             t.skipf("skipping: %v", err)
         }
     }
-    let mutable g1: &Group = nil
-    (g1, err) = lookup_group_id(user.gid)
+    let (g1, _re_2_1) = lookup_group_id(user.gid)
+    err = _re_2_1
     if err != nil {
         t.logf("LookupGroupId(%q): %v", user.gid, err)
         return
@@ -139,8 +139,8 @@ export function test_lookup_group(mutable t: &testing::T) {
     if g1.gid != user.gid {
         t.errorf("LookupGroupId(%q).Gid = %s; want %s", user.gid, g1.gid, user.gid)
     }
-    let mutable g2: &Group = nil
-    (g2, err) = lookup_group(g1.name)
+    let (g2, _re_3_1) = lookup_group(g1.name)
+    err = _re_3_1
     if err != nil {
         t.fatalf("LookupGroup(%q): %v", g1.name, err)
     }
@@ -166,8 +166,8 @@ export function test_group_ids(mutable t: &testing::T) {
             t.skipf("skipping: %v", err)
         }
     }
-    let mutable gids: [string] = nil
-    (gids, err) = user.group_ids()
+    let (gids, _re_4_1) = user.group_ids()
+    err = _re_4_1
     if err != nil {
         t.fatalf("%+v.GroupIds(): %v", user, err)
     }

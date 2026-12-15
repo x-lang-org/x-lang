@@ -26,10 +26,10 @@ const OFFSET_LOONG64_HAS_LSX = unsafe::offsetof(cpu::loong64.has_lsx)
 
 const OFFSET_LOONG64_HAS_LASX = unsafe::offsetof(cpu::loong64.has_lasx)
 
-//x:linkname x86_has_avx runtime.x86HasAVX
+//x:linkname x86_has_avx_inner runtime.x86HasAVX
 // Set in runtime.cpuinit.
 // TODO: deprecate these; use internal/cpu directly.
-let mutable x86_has_avx: boolean
+let mutable x86_has_avx_inner: boolean
 
 //x:linkname x86_has_fma runtime.x86HasFMA
 let mutable x86_has_fma: boolean

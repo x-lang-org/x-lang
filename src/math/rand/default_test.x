@@ -30,8 +30,9 @@ export function test_default_race(mutable t: &testing::T) {
     }
     t.parallel()
     {
-        let mutable i = 0
-        while i < 6 {
+        let mutable i_iter_0 = 0
+        while i_iter_0 < 6 {
+            let mutable i = i_iter_0
             t.run(strconv::itoa(i), function(mutable t: &testing::T) {
                 t.parallel()
                 let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=^TestDefaultRace$")
@@ -48,7 +49,7 @@ export function test_default_race(mutable t: &testing::T) {
                     t.error(err)
                 }
             })
-            i += 1
+            i_iter_0 += 1
         }
     }
 }

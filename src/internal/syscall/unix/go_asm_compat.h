@@ -46,7 +46,7 @@
 #define const_is64bit const_IS64BIT
 #define const_linkatTrap const_LINKAT_TRAP
 #define const_mkdiratTrap const_MKDIRAT_TRAP
-#define const_noFollowErrno const_NO_FOLLOW_ERRNO
+#define const_noFollowErrno const_NO_FOLLOW_ERRNO_inner
 #define const_openat2Trap const_OPENAT2_TRAP
 #define const_openatTrap const_OPENAT_TRAP
 #define const_pidfdOpenTrap const_PIDFD_OPEN_TRAP

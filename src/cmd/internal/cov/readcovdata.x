@@ -126,8 +126,8 @@ function (mutable r: &CovDataReader).visit_pod(p: pods::Pod) -> Error {
     }
     defer f.close()
     let mutable br = bio::new_reader(f)
-    let mutable fi: os::FileInfo = nil
-    (fi, err) = f.stat()
+    let (fi, _re_0_1) = f.stat()
+    err = _re_0_1
     if err != nil {
         return r.fatal("unable to stat metafile %s: %v", p.meta_file, err)
     }
@@ -181,7 +181,7 @@ function (mutable r: &CovDataReader).visit_pod(p: pods::Pod) -> Error {
     }
     r.vis.end_counters()
     let np = mfr.num_packages() as uint32
-    let mutable payload: [byte] = []
+    let mutable payload = ([byte])::with_length(0)
     {
         let mutable pk_idx = 0 as uint32
         while pk_idx < np {

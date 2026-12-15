@@ -8,9 +8,11 @@ module time
 
 import errors
 import syscall
+import unsafe as _
 
+//x:linkname interrupt_inner time.interrupt
 // for testing: whatever interrupts a sleep
-function interrupt() {
+function interrupt_inner() {
 }
 
 function open(name: string) -> (uintptr, Error) {

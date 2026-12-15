@@ -18,9 +18,9 @@ import unsafe as _
 const DIGITS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
 // MAX_BASE is the largest number base accepted for string conversions.
-export const MAX_BASE = 10 + 'z' - 'a' + 1 + 'Z' - 'A' + 1
+export const MAX_BASE = 10 + ('z' - 'a' + 1) + ('Z' - 'A' + 1)
 
-const MAX_BASE_SMALL = 10 + 'z' - 'a' + 1
+const MAX_BASE_SMALL = 10 + ('z' - 'a' + 1)
 
 //x:linkname max_pow math/big.maxPow
 // max_pow returns (b**n, n) such that b**n is the largest power b**n <= _M.
@@ -61,7 +61,7 @@ let err_no_digits = errors::new("number has no digits")
 //x:linkname err_inval_sep math/big.errInvalSep
 let err_inval_sep = errors::new("'_' must separate successive digits")
 
-// Nat.scan scans the number corresponding to the longest possible prefix
+// Nat.scan_inner scans the number corresponding to the longest possible prefix
 // from r representing an unsigned number in a given conversion base.
 // scan returns the corresponding natural number res, the actual base b,
 // a digit count, and a read or syntax error err, if any.
@@ -98,7 +98,7 @@ let err_inval_sep = errors::new("'_' must separate successive digits")
 // parsed. A digit count <= 0 indicates the presence of a period (if fracOk
 // is set, only), and -count is the number of fractional digits found.
 // In this case, the actual value of the scanned number is res * b**count.
-function (mutable z: Nat).scan(r: io::ByteScanner, base: integer, mutable frac_ok: boolean) -> (Nat, integer, integer, Error) {
+function (mutable z: Nat).scan_inner(r: io::ByteScanner, base: integer, mutable frac_ok: boolean) -> (Nat, integer, integer, Error) {
     let mutable res: Nat = nil
     let mutable b: integer = 0
     let mutable count: integer = 0
@@ -109,8 +109,8 @@ function (mutable z: Nat).scan(r: io::ByteScanner, base: integer, mutable frac_o
     }
     let mutable prev = '.'
     let mutable inval_sep = false
-    let mutable ch: byte = 0
-    (ch, err) = r.read_byte()
+    let (mutable ch, _re_0_1) = r.read_byte()
+    err = _re_0_1
     let mutable prefix: integer = 0
     (b, prefix) = (base, 0)
     if base == 0 {

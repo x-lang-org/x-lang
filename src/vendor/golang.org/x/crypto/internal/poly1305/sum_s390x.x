@@ -9,7 +9,7 @@ module poly1305
 import "golang.org/x/sys/cpu"
 import unsafe as _
 
-//x:linkname update_vx golang.org/x/crypto/internal/poly1305.updateVX
+//x:linkname update_vx vendor/golang.org/x/crypto/internal/poly1305.updateVX
 // update_vx is an assembly implementation of Poly1305 that uses vector
 // instructions. It must only be called if the vector facility (vx) is
 // available.

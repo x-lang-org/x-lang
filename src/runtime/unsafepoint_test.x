@@ -17,17 +17,14 @@ import strings
 import testing
 import unsafe
 
-//x:linkname set_global_pointer runtime.setGlobalPointer
 // This is the function we'll be testing.
 // It has a simple write barrier in it.
 function set_global_pointer() {
     global_pointer = nil
 }
 
-//x:linkname global_pointer runtime.globalPointer
 let mutable global_pointer: &integer
 
-//x:linkname test_unsafe_point runtime.TestUnsafePoint
 export function test_unsafe_point(mutable t: &testing::T) {
     testenv::must_have_exec(t)
     when runtime::GOARCH is {
@@ -128,10 +125,8 @@ export function (self_recv: TailCallOuter).m() -> integer {
     return self_recv.tail_call_inner.m()
 }
 
-//x:linkname tail_call_value runtime.tailCallValue
 let mutable tail_call_value: TailCallInner = TailCallOuter { tail_call_inner: TailCallImpl {} }
 
-//x:linkname test_unsafe_point_tail_call runtime.TestUnsafePointTailCall
 export function test_unsafe_point_tail_call(mutable t: &testing::T) {
     when runtime::GOARCH is {
         "ppc64" | "ppc64le" => {

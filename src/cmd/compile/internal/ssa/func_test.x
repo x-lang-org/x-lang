@@ -234,13 +234,13 @@ export function if_cond(cond: string, sub: string, alt: string) -> Ctrl {
 //x:linkname exit cmd/compile/internal/ssa.Exit
 // exit specifies a BlockExit.
 export function exit(arg: string) -> Ctrl {
-    return Ctrl { kind: BLOCK_EXIT, control: arg, succs: [] }
+    return Ctrl { kind: BLOCK_EXIT, control: arg, succs: ([string])::with_length(0) }
 }
 
 //x:linkname ret cmd/compile/internal/ssa.Ret
 // ret specifies a BlockRet.
 export function ret(arg: string) -> Ctrl {
-    return Ctrl { kind: BLOCK_RET, control: arg, succs: [] }
+    return Ctrl { kind: BLOCK_RET, control: arg, succs: ([string])::with_length(0) }
 }
 
 //x:linkname eq cmd/compile/internal/ssa.Eq
@@ -281,7 +281,7 @@ export function test_args(mutable t: &testing::T) {
     let mutable c = test_config(t)
     let fun = c.fun("entry", bloc("entry", valu("a", OP_CONST64, c.config.types.int64, 14, nil), valu("b", OP_CONST64, c.config.types.int64, 26, nil), valu("sum", OP_ADD64, c.config.types.int64, 0, nil, "a", "b"), valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), goto("exit")), bloc("exit", exit("mem")))
     let sum = fun.values["sum"]
-    for (i, name) in ["a", "b"] {
+    for (i, name) in (([string]) { "a", "b" }) {
         if sum.args[i] != fun.values[name] {
             t.errorf("arg %d for sum is incorrect: want %s, got %s", i, sum.args[i], fun.values[name])
         }

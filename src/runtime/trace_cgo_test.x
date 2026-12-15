@@ -16,9 +16,7 @@ import os
 import runtime
 import strings
 import testing
-import unsafe as _
 
-//x:linkname test_trace_unwind_cgo runtime.TestTraceUnwindCGO
 // test_trace_unwind_cgo verifies that trace events emitted in cgo callbacks
 // produce the same stack traces and don't cause any crashes regardless of
 // tracefpunwindoff being set to 0 or 1.
@@ -40,7 +38,7 @@ export function test_trace_unwind_cgo(mutable t: &testing::T) {
     for category in want_logs {
         logs[category] = nil
     }
-    for tracefpunwindoff in [1, 0] {
+    for tracefpunwindoff in (([integer]) { 1, 0 }) {
         let env = fmt::sprintf("GODEBUG=tracefpunwindoff=%d", tracefpunwindoff)
         let got = run_built_test_prog(t, exe, "Trace", env)
         let (prefix, trace_path, found) = strings::cut(got, ":")
@@ -72,7 +70,6 @@ export function test_trace_unwind_cgo(mutable t: &testing::T) {
     }
 }
 
-//x:linkname must_find_log_v2 runtime.mustFindLogV2
 function must_find_log_v2(mutable t: &testing::T, trc: io::Reader, category: string) -> trace::Event {
     let (mutable r, err) = trace::new_reader(trc)
     if err != nil {
@@ -99,7 +96,6 @@ function must_find_log_v2(mutable t: &testing::T, trc: io::Reader, category: str
     return candidates[0]
 }
 
-//x:linkname dump_stack_v2 runtime.dumpStackV2
 // dump_stack_v2 returns e.Stack() as a string.
 function dump_stack_v2(e: &trace::Event) -> string {
     let mutable buf = bytes::Buffer {}

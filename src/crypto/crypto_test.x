@@ -88,8 +88,8 @@ export function test_disallowed_assembly_instructions(mutable t: &testing::T) {
             if strings::contains(path, boring_sig_path) {
                 return nil
             }
-            let mutable f: [byte] = nil
-            (f, err) = os::read_file(path)
+            let (f, _re_0_1) = os::read_file(path)
+            err = _re_0_1
             if err != nil {
                 t.fatal(err)
             }
@@ -109,7 +109,7 @@ export function test_disallowed_assembly_instructions(mutable t: &testing::T) {
 }
 
 export function test_register_hash_limits(mutable t: &testing::T) {
-    for h in [0, 21, crypto::MLDSA_MU] {
+    for h in (([crypto::Hash]) { 0, 21, crypto::MLDSA_MU }) {
         t.run(fmt::sprintf("h=%d", h), function(mutable t: &testing::T) {
             defer function() {
                 {

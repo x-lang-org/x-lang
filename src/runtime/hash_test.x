@@ -19,19 +19,17 @@ import strings
 import testing
 import unsafe
 
-//x:linkname test_mem_hash32_align_access runtime.TestMemHash32AlignAccess
 // Test that unalgined access to memhash32 doesn't cause a problem.
 export function test_mem_hash32_align_access(t: &testing::T) {
     struct Key {
-        _pad0: [byte; 1],
+        _: [byte; 1],
         k: [byte; 4],
-        _pad1: [byte; 3],
+        _: [byte; 3],
     }
     let mutable key = Key {}
     sink = mem_hash32((&key.k) as unsafe::Pointer, 0) as uint64
 }
 
-//x:linkname test_mem_hash32_equality runtime.TestMemHash32Equality
 export function test_mem_hash32_equality(mutable t: &testing::T) {
     if *use_aeshash {
         t.skip("skipping since AES hash implementation is used")
@@ -53,19 +51,17 @@ export function test_mem_hash32_equality(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_mem_hash64_align_access runtime.TestMemHash64AlignAccess
 // Test that unalgined access to memhash64 doesn't cause a problem.
 export function test_mem_hash64_align_access(t: &testing::T) {
     struct Key {
-        _pad0: [byte; 1],
+        _: [byte; 1],
         k: [byte; 8],
-        _pad1: [byte; 7],
+        _: [byte; 7],
     }
     let mutable key = Key {}
     sink = mem_hash64((&key.k) as unsafe::Pointer, 0) as uint64
 }
 
-//x:linkname test_mem_hash64_equality runtime.TestMemHash64Equality
 export function test_mem_hash64_equality(mutable t: &testing::T) {
     if *use_aeshash {
         t.skip("skipping since AES hash implementation is used")
@@ -87,7 +83,6 @@ export function test_mem_hash64_equality(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_smhasher_sanity runtime.TestSmhasherSanity
 // Sanity checks.
 // hash should not depend on values outside key.
 // hash should not depend on alignment.
@@ -129,7 +124,6 @@ export struct HashSet {
     list: [uintptr],
 }
 
-//x:linkname new_hash_set runtime.newHashSet
 function new_hash_set() -> &HashSet {
     return &HashSet { list: ([uintptr])::with_capacity(1024) }
 }
@@ -174,7 +168,6 @@ function (mutable s: &HashSet).check(mutable t: &testing::T) {
     s.list = s.list[..<0]
 }
 
-//x:linkname test_smhasher_appended_zeros runtime.TestSmhasherAppendedZeros
 // a string plus adding zeros must make distinct hashes
 export function test_smhasher_appended_zeros(t: &testing::T) {
     let s = "hello" + strings::repeat("\x00", 256)
@@ -189,7 +182,6 @@ export function test_smhasher_appended_zeros(t: &testing::T) {
     h.check(t)
 }
 
-//x:linkname test_smhasher_small_keys runtime.TestSmhasherSmallKeys
 // All 0-3 byte strings have distinct hashes.
 export function test_smhasher_small_keys(mutable t: &testing::T) {
     if race::ENABLED {
@@ -227,7 +219,6 @@ export function test_smhasher_small_keys(mutable t: &testing::T) {
     h.check(t)
 }
 
-//x:linkname test_smhasher_zeros runtime.TestSmhasherZeros
 // Different length strings of all zeros have distinct hashes.
 export function test_smhasher_zeros(mutable t: &testing::T) {
     t.parallel()
@@ -247,7 +238,6 @@ export function test_smhasher_zeros(mutable t: &testing::T) {
     h.check(t)
 }
 
-//x:linkname test_smhasher_two_nonzero runtime.TestSmhasherTwoNonzero
 // Strings with up to two nonzero bytes all have distinct hashes.
 export function test_smhasher_two_nonzero(mutable t: &testing::T) {
     if GOARCH == "wasm" {
@@ -271,7 +261,6 @@ export function test_smhasher_two_nonzero(mutable t: &testing::T) {
     h.check(t)
 }
 
-//x:linkname two_non_zero runtime.twoNonZero
 function two_non_zero(mutable h: &HashSet, n: integer) {
     let mutable b = ([byte])::with_length(n)
     h.add_b(b)
@@ -321,7 +310,6 @@ function two_non_zero(mutable h: &HashSet, n: integer) {
     }
 }
 
-//x:linkname test_smhasher_cyclic runtime.TestSmhasherCyclic
 // Test strings with repeats, like "abcdabcdabcdabcd..."
 export function test_smhasher_cyclic(mutable t: &testing::T) {
     if testing::short() {
@@ -364,7 +352,6 @@ export function test_smhasher_cyclic(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_smhasher_sparse runtime.TestSmhasherSparse
 // Test strings with only a few bits set
 export function test_smhasher_sparse(mutable t: &testing::T) {
     if GOARCH == "wasm" {
@@ -408,7 +395,6 @@ function setbits(mutable h: &HashSet, mutable b: [byte], i: integer, k: integer)
     }
 }
 
-//x:linkname test_smhasher_permutation runtime.TestSmhasherPermutation
 // Test all possible combinations of n blocks from the set s.
 // "permutation" is a bad name here, but it is what Smhasher uses.
 export function test_smhasher_permutation(mutable t: &testing::T) {
@@ -436,7 +422,6 @@ function permutation(t: &testing::T, mutable h: &HashSet, s: [uint32], n: intege
     h.check(t)
 }
 
-//x:linkname gen_perm runtime.genPerm
 function gen_perm(mutable h: &HashSet, b: [byte], s: [uint32], n: integer) {
     h.add_b(b[..<n])
     if n == b.length() {
@@ -602,7 +587,6 @@ function (k: &IfaceKey).name() -> string {
     return "Iface"
 }
 
-//x:linkname test_smhasher_avalanche runtime.TestSmhasherAvalanche
 // Flipping a single bit of a key should flip each output bit with 50% probability.
 export function test_smhasher_avalanche(mutable t: &testing::T) {
     if GOARCH == "wasm" {
@@ -627,7 +611,6 @@ export function test_smhasher_avalanche(mutable t: &testing::T) {
     avalanche_test1(t, &IfaceKey {})
 }
 
-//x:linkname avalanche_test1 runtime.avalancheTest1
 function avalanche_test1(mutable t: &testing::T, k: Key) {
     const REP = 100000
     let r = rand::new(rand::new_source(1234))
@@ -690,7 +673,6 @@ function avalanche_test1(mutable t: &testing::T, k: Key) {
     }
 }
 
-//x:linkname test_smhasher_windowed runtime.TestSmhasherWindowed
 // All bit rotations of a set of distinct keys
 export function test_smhasher_windowed(mutable t: &testing::T) {
     if race::ENABLED {
@@ -710,7 +692,7 @@ function windowed(mutable t: &testing::T, mutable h: &HashSet, k: Key) {
     if GOARCH == "wasm" {
         t.skip("Too slow on wasm")
     }
-    if ptr_size == 4 {
+    if PTR_SIZE == 4 {
         t.skip("Flaky on 32-bit systems")
     }
     if testing::short() {
@@ -743,7 +725,6 @@ function windowed(mutable t: &testing::T, mutable h: &HashSet, k: Key) {
     }
 }
 
-//x:linkname test_smhasher_text runtime.TestSmhasherText
 // All keys of the form prefix + [A-Za-z0-9]*N + suffix.
 export function test_smhasher_text(mutable t: &testing::T) {
     if testing::short() {
@@ -796,7 +777,6 @@ function text(t: &testing::T, mutable h: &HashSet, prefix: string, suffix: strin
     h.check(t)
 }
 
-//x:linkname test_smhasher_seed runtime.TestSmhasherSeed
 // Make sure different seed values generate different hashes.
 export function test_smhasher_seed(t: &testing::T) {
     let mutable h = new_hash_set()
@@ -812,7 +792,6 @@ export function test_smhasher_seed(t: &testing::T) {
     h.check(t)
 }
 
-//x:linkname test_issue66841 runtime.TestIssue66841
 export function test_issue66841(mutable t: &testing::T) {
     if *use_aeshash and os::getenv("TEST_ISSUE_66841") == "" {
         let mutable cmd = testenv::clean_cmd_env(testenv::command(t, testenv::executable(t), "-test.run=^TestIssue66841$"))
@@ -839,14 +818,12 @@ export function test_issue66841(mutable t: &testing::T) {
 // size of the hash output (32 or 64 bits)
 const HASH_SIZE = 32 + (((~(0 as uintptr) >> 63) << 5) as integer)
 
-//x:linkname rand_bytes runtime.randBytes
 function rand_bytes(mutable r: &rand::Rand, mutable b: [byte]) {
     for i in 0..<b.length() {
         b[i] = r.uint32() as byte
     }
 }
 
-//x:linkname benchmark_hash runtime.benchmarkHash
 function benchmark_hash(mutable b: &testing::B, n: integer) {
     let s = strings::repeat("A", n)
     {
@@ -859,32 +836,26 @@ function benchmark_hash(mutable b: &testing::B, n: integer) {
     b.set_bytes(n as int64)
 }
 
-//x:linkname benchmark_hash5 runtime.BenchmarkHash5
 export function benchmark_hash5(b: &testing::B) {
     benchmark_hash(b, 5)
 }
 
-//x:linkname benchmark_hash16 runtime.BenchmarkHash16
 export function benchmark_hash16(b: &testing::B) {
     benchmark_hash(b, 16)
 }
 
-//x:linkname benchmark_hash64 runtime.BenchmarkHash64
 export function benchmark_hash64(b: &testing::B) {
     benchmark_hash(b, 64)
 }
 
-//x:linkname benchmark_hash1024 runtime.BenchmarkHash1024
 export function benchmark_hash1024(b: &testing::B) {
     benchmark_hash(b, 1024)
 }
 
-//x:linkname benchmark_hash65536 runtime.BenchmarkHash65536
 export function benchmark_hash65536(b: &testing::B) {
     benchmark_hash(b, 65536)
 }
 
-//x:linkname test_array_hash runtime.TestArrayHash
 export function test_array_hash(mutable t: &testing::T) {
     let f = function() {
         // Make the key type at most 128 bytes. Otherwise,
@@ -924,7 +895,6 @@ export function test_array_hash(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_struct_hash runtime.TestStructHash
 export function test_struct_hash(mutable t: &testing::T) {
     let f = function() {
         struct Key {
@@ -995,7 +965,6 @@ export function test_struct_hash(mutable t: &testing::T) {
 
 let mutable sink: uint64
 
-//x:linkname benchmark_aligned_load runtime.BenchmarkAlignedLoad
 export function benchmark_aligned_load(b: &testing::B) {
     let mutable buf: [byte; 16] = ([byte; 16])::zero()
     let p = (&buf[0]) as unsafe::Pointer
@@ -1010,7 +979,6 @@ export function benchmark_aligned_load(b: &testing::B) {
     sink = s
 }
 
-//x:linkname benchmark_unaligned_load runtime.BenchmarkUnalignedLoad
 export function benchmark_unaligned_load(b: &testing::B) {
     let mutable buf: [byte; 16] = ([byte; 16])::zero()
     let p = (&buf[1]) as unsafe::Pointer
@@ -1025,7 +993,6 @@ export function benchmark_unaligned_load(b: &testing::B) {
     sink = s
 }
 
-//x:linkname test_collisions runtime.TestCollisions
 export function test_collisions(mutable t: &testing::T) {
     if testing::short() {
         t.skip("Skipping in short mode")

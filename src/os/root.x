@@ -291,7 +291,7 @@ function split_path_in_root(mutable s: string, mutable prefix: [string], mutable
         return (nil, false, errors::new("empty path"))
     }
     if is_path_separator(s[0]) {
-        return (nil, false, err_path_escapes)
+        return (nil, false, err_path_escapes_inner)
     }
     if runtime::GOOS == "windows" {
         (s, err) = root_clean_path(s, prefix, suffix)
@@ -363,8 +363,8 @@ export function (rfs: &RootFS).read_dir(name: string) -> ([DirEntry], Error) {
         return (nil, err)
     }
     defer f.close()
-    let mutable dirs: [DirEntry] = nil
-    (dirs, err) = f.read_dir(-1)
+    let (dirs, _re_0_1) = f.read_dir(-1)
+    err = _re_0_1
     slices::sort_func(dirs, function(a: DirEntry, b: DirEntry) -> integer {
         return bytealg::compare_string(a.name(), b.name())
     })

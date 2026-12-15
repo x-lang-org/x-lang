@@ -537,7 +537,7 @@ function (mutable c: &Ctxtz).stacksplit_post(mutable p: &obj::Prog, mutable p_pr
     return p
 }
 
-let unary_dst = {
+let unary_dst: {obj::As: boolean} = {
     ASTCK: true,
     ASTCKC: true,
     ASTCKE: true,

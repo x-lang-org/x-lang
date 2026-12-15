@@ -20,11 +20,11 @@ import strings
 
 export let goroot = os::getenv("GOROOT")
 
-export let goarch = env_or("GOARCH", default_goarch)
+export let goarch = env_or("GOARCH", DEFAULT_GOARCH)
 
-export let goos = env_or("GOOS", default_goos)
+export let goos = env_or("GOOS", DEFAULT_GOOS)
 
-export let go386 = env_or("GO386", default_go386)
+export let go386 = env_or("GO386", DEFAULT_GO386)
 
 export let goamd64 = goamd64_inner()
 
@@ -44,11 +44,11 @@ export let gowasm = gowasm_inner()
 
 export let tool_tags = tool_tags_inner()
 
-export let go_ldso = default_go_ldso
+export let go_ldso = DEFAULT_GO_LDSO
 
 export let gofips140 = gofips140_inner()
 
-export let version = version
+export let version = VERSION
 
 // error_val is one of the errors found (if any) in the build configuration.
 export let mutable error_val: Error
@@ -73,7 +73,7 @@ function env_or(key: string, value: string) -> string {
 
 function goamd64_inner() -> integer {
     {
-        let v = env_or("GOAMD64", default_goamd64)
+        let v = env_or("GOAMD64", DEFAULT_GOAMD64)
         when v is {
             "v1" => {
                 return 1
@@ -90,11 +90,11 @@ function goamd64_inner() -> integer {
         }
     }
     error_val = fmt::errorf("invalid GOAMD64: must be v1, v2, v3, v4")
-    return (default_goamd64["v".length()] - '0') as integer
+    return (DEFAULT_GOAMD64["v".length()] - '0') as integer
 }
 
 function gofips140_inner() -> string {
-    let v = env_or("GOFIPS140", default_gofips140)
+    let v = env_or("GOFIPS140", DEFAULT_GOFIPS140)
     when v is {
         "off" | "latest" | "inprocess" | "certified" => {
             return v
@@ -104,14 +104,14 @@ function gofips140_inner() -> string {
         return v
     }
     error_val = fmt::errorf("invalid GOFIPS140: must be off, latest, inprocess, certified, or v1.Y.Z")
-    return default_gofips140
+    return DEFAULT_GOFIPS140
 }
 
 // is_fips_version reports whether v is a valid FIPS version,
 // of the form v1.Y.Z or v1.Y.Z-hhhhhhhh or v1.Y.Z-rcN.
 function is_fips_version(mutable v: string) -> boolean {
-    let mutable ok: boolean = false
-    (v, ok) = strings::cut_prefix(v, "v1.")
+    let (_re_0_0, mutable ok) = strings::cut_prefix(v, "v1.")
+    v = _re_0_0
     if not ok {
         return false
     }
@@ -181,7 +181,7 @@ function goarm_inner() -> GoarmFeatures {
     let mutable g = GoarmFeatures {}
     const SOFT_FLOAT_OPT = ",softfloat"
     const HARD_FLOAT_OPT = ",hardfloat"
-    let mutable def = default_goarm
+    let mutable def = DEFAULT_GOARM
     if goos == "android" and goarch == "arm" {
         def = "7"
     }
@@ -264,7 +264,7 @@ export function parse_goarm64(mutable v: string) -> (Goarm64Features, Error) {
         }
         _ => {
             e = fmt::errorf("invalid GOARM64: must start with v8.{0-9} or v9.{0-5} and may optionally end in %q and/or %q", LSE_OPT, CRYPTO_OPT)
-            g.version = default_goarm64
+            g.version = DEFAULT_GOARM64
         }
     }
     return (g, e)
@@ -272,7 +272,7 @@ export function parse_goarm64(mutable v: string) -> (Goarm64Features, Error) {
 
 function goarm64_inner() -> Goarm64Features {
     let mutable g = Goarm64Features {}
-    (g, error_val) = parse_goarm64(env_or("GOARM64", default_goarm64))
+    (g, error_val) = parse_goarm64(env_or("GOARM64", DEFAULT_GOARM64))
     return g
 }
 
@@ -300,7 +300,7 @@ export function (g: Goarm64Features).supports(s: string) -> boolean {
 
 function gomips_inner() -> string {
     {
-        let v = env_or("GOMIPS", default_gomips)
+        let v = env_or("GOMIPS", DEFAULT_GOMIPS)
         when v is {
             "hardfloat" | "softfloat" => {
                 return v
@@ -308,12 +308,12 @@ function gomips_inner() -> string {
         }
     }
     error_val = fmt::errorf("invalid GOMIPS: must be hardfloat, softfloat")
-    return default_gomips
+    return DEFAULT_GOMIPS
 }
 
 function gomips64_inner() -> string {
     {
-        let v = env_or("GOMIPS64", default_gomips64)
+        let v = env_or("GOMIPS64", DEFAULT_GOMIPS64)
         when v is {
             "hardfloat" | "softfloat" => {
                 return v
@@ -321,12 +321,12 @@ function gomips64_inner() -> string {
         }
     }
     error_val = fmt::errorf("invalid GOMIPS64: must be hardfloat, softfloat")
-    return default_gomips64
+    return DEFAULT_GOMIPS64
 }
 
 function goppc64_inner() -> integer {
     {
-        let v = env_or("GOPPC64", default_goppc64)
+        let v = env_or("GOPPC64", DEFAULT_GOPPC64)
         when v is {
             "power8" => {
                 return 8
@@ -340,12 +340,12 @@ function goppc64_inner() -> integer {
         }
     }
     error_val = fmt::errorf("invalid GOPPC64: must be power8, power9, power10")
-    return (default_goppc64["power".length()] - '0') as integer
+    return (DEFAULT_GOPPC64["power".length()] - '0') as integer
 }
 
 function goriscv64_inner() -> integer {
     {
-        let v = env_or("GORISCV64", default_goriscv64)
+        let v = env_or("GORISCV64", DEFAULT_GORISCV64)
         when v is {
             "rva20u64" => {
                 return 20
@@ -359,7 +359,7 @@ function goriscv64_inner() -> integer {
         }
     }
     error_val = fmt::errorf("invalid GORISCV64: must be rva20u64, rva22u64, rva23u64")
-    let v = default_goriscv64["rva".length()..]
+    let v = DEFAULT_GORISCV64["rva".length()..]
     let i = strings::index_func(v, function(r: character) -> boolean {
         return r < '0' or r > '9'
     })
@@ -393,7 +393,7 @@ function gowasm_inner() -> GowasmFeatures {
 }
 
 export function getgoextlinkenabled() -> string {
-    return env_or("GO_EXTLINK_ENABLED", default_go_extlink_enabled)
+    return env_or("GO_EXTLINK_ENABLED", DEFAULT_GO_EXTLINK_ENABLED)
 }
 
 function tool_tags_inner() -> [string] {

@@ -84,8 +84,8 @@ export function test_set_global_random(mutable t: &testing::T) {
             t.fatalf("mlkem.NewDecapsulationKey768: %v", err)
         }
         set_global_random(t, 1)
-        let mutable got: &mlkem::DecapsulationKey768 = nil
-        (got, err) = mlkem::generate_key768()
+        let (mutable got, _re_0_1) = mlkem::generate_key768()
+        err = _re_0_1
         if err != nil {
             t.fatalf("mlkem.GenerateKey768: %v", err)
         }
@@ -102,8 +102,8 @@ export function test_set_global_random(mutable t: &testing::T) {
             t.fatalf("ecdsa.ParseRawPrivateKey: %v", err)
         }
         set_global_random(t, 1)
-        let mutable got: &ecdsa::PrivateKey = nil
-        (got, err) = ecdsa::generate_key(elliptic::p384(), bytes::new_reader("this reader is ignored" as [byte]))
+        let (mutable got, _re_1_1) = ecdsa::generate_key(elliptic::p384(), bytes::new_reader("this reader is ignored" as [byte]))
+        err = _re_1_1
         if err != nil {
             t.fatalf("ecdsa.GenerateKey: %v", err)
         }
@@ -126,8 +126,8 @@ export function test_set_global_random(mutable t: &testing::T) {
         if err != nil {
             t.fatalf("ecdsa.ParseRawPrivateKey: %v", err)
         }
-        let mutable exp2: &ecdsa::PrivateKey = nil
-        (exp2, err) = ecdsa::parse_raw_private_key(elliptic::p384(), buf[1..<49])
+        let (mutable exp2, _re_2_1) = ecdsa::parse_raw_private_key(elliptic::p384(), buf[1..<49])
+        err = _re_2_1
         if err != nil {
             t.fatalf("ecdsa.ParseRawPrivateKey: %v", err)
         }

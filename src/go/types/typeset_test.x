@@ -5,7 +5,6 @@
 // X 0.0.1 — src/go/types/typeset_test.x
 module types
 
-import go.ast
 import go.parser
 import go.token
 import testing
@@ -17,7 +16,7 @@ export function test_invalid_type_set(mutable t: &testing::T) {
 }
 
 export function test_type_set_string(mutable t: &testing::T) {
-    for (body, want) in {
+    for (body, want) in (({string: string}) {
         "{}": "𝓤",
         "{int}": "{int}",
         "{~int}": "{~int}",
@@ -39,7 +38,7 @@ export function test_type_set_string(mutable t: &testing::T) {
         "{E}; type E interface{}": "𝓤",
         "{E}; type E interface{int;string}": "∅",
         "{E}; type E interface{comparable}": "{comparable}",
-    } {
+    }) {
         let src = "package p; type T interface" + body
         let fset = token::new_file_set()
         let (file, mutable err) = parser::parse_file(fset, "p.go", src, parser::ALL_ERRORS | parser::SKIP_OBJECT_RESOLUTION)
@@ -47,8 +46,8 @@ export function test_type_set_string(mutable t: &testing::T) {
             t.fatalf("%s: %v (invalid test case)", body, err)
         }
         let mutable conf = Config {}
-        let mutable pkg: &Package = nil
-        (pkg, err) = conf.check(file.name.name, fset, [file], nil)
+        let (mutable pkg, _re_0_1) = conf.check(file.name.name, fset, [file], nil)
+        err = _re_0_1
         if err != nil {
             t.fatalf("%s: %v (invalid test case)", body, err)
         }

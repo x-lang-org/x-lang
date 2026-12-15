@@ -79,8 +79,8 @@ export function new_archive(dir: string) -> (&Archive, Error) {
         if d.is_dir() {
             return nil
         }
-        let mutable info: fs::FileInfo = nil
-        (info, err) = d.info()
+        let (info, _re_0_1) = d.info()
+        err = _re_0_1
         if err != nil {
             return err
         }

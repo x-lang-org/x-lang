@@ -12,7 +12,6 @@ import io
 import os
 import path.filepath
 import testing
-import debug.dwarf
 
 export function fuzz_reader(mutable f: &testing::F) {
     if testing::short() {
@@ -61,8 +60,8 @@ export function fuzz_reader(mutable f: &testing::F) {
         f.section(".text")
         f.section_by_type(elf::SHT_GNU_VERSYM)
         f.symbols()
-        let mutable dw: &dwarf::Data = nil
-        (dw, err) = f.dwarf()
+        let (mutable dw, _re_0_1) = f.dwarf()
+        err = _re_0_1
         if err != nil {
             return
         }

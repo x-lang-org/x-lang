@@ -7,7 +7,7 @@ module loong64
 
 import cmd.internal.obj
 
-let oprrrr = {
+let oprrrr: {obj::As: uint32} = {
     AFMADDF: 0x81 << 20,
     AFMADDD: 0x82 << 20,
     AFMSUBF: 0x85 << 20,
@@ -20,7 +20,7 @@ let oprrrr = {
     AXVSHUFB: 0x0d6 << 20,
 }
 
-let oprrr = {
+let oprrr: {obj::As: uint32} = {
     AADD: 0x20 << 15,
     AADDW: 0x20 << 15,
     AADDV: 0x21 << 15,
@@ -543,7 +543,7 @@ let oprrr = {
     AXVSHUFV: 0x0eaf7 << 15,
 }
 
-let oprr = {
+let oprr: {obj::As: uint32} = {
     ACLOW: 0x4 << 10,
     ACLZW: 0x5 << 10,
     ACTOW: 0x6 << 10,
@@ -698,11 +698,11 @@ let oprr = {
     AXVSETALLNEV: (0x1da72f << 10) | (0x0 << 3),
 }
 
-let opi = { ASYSCALL: 0x56 << 15, ABREAK: 0x54 << 15, ADBAR: 0x70e4 << 15 }
+let opi: {obj::As: uint32} = { ASYSCALL: 0x56 << 15, ABREAK: 0x54 << 15, ADBAR: 0x70e4 << 15 }
 
-let opir = { ALU12_IW: 0x0a << 25, ALU32_ID: 0x0b << 25, APCALAU12_I: 0x0d << 25, APCADDU12_I: 0x0e << 25 }
+let opir: {obj::As: uint32} = { ALU12_IW: 0x0a << 25, ALU32_ID: 0x0b << 25, APCALAU12_I: 0x0d << 25, APCADDU12_I: 0x0e << 25 }
 
-let opirr = {
+let opirr: {obj::As: uint32} = {
     ASGT: 0x008 << 22,
     ASGTU: 0x009 << 22,
     AADD: 0x00a << 22,
@@ -898,18 +898,18 @@ let opirr = {
     AXVBITREVV: (0x1dc6 << 18) | (0x1 << 16),
 }
 
-let opirrr = { AALSLW: 0x2 << 17, AALSLWU: 0x3 << 17, AALSLV: 0x16 << 17 }
+let opirrr: {obj::As: uint32} = { AALSLW: 0x2 << 17, AALSLWU: 0x3 << 17, AALSLV: 0x16 << 17 }
 
-let opirir = {
+let opirir: {obj::As: uint32} = {
     ABSTRINSW: (0x3 << 21) | (0x0 << 15),
     ABSTRINSV: 0x2 << 22,
     ABSTRPICKW: (0x3 << 21) | (0x1 << 15),
     ABSTRPICKV: 0x3 << 22,
 }
 
-let opiir = { APRELD: 0x0ab << 22 }
+let opiir: {obj::As: uint32} = { APRELD: 0x0ab << 22 }
 
-let atomic_inst = {
+let atomic_inst: {obj::As: uint32} = {
     AAMSWAPB: 0x070B8 << 15,
     AAMSWAPH: 0x070B9 << 15,
     AAMSWAPW: 0x070C0 << 15,

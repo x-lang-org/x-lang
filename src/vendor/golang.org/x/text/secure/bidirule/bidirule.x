@@ -157,8 +157,8 @@ export function (mutable t: &Transformer).span(src: [byte], at_eof: boolean) -> 
     if t.state == RULE_INVALID and t.is_rtl() {
         return (0, err_invalid)
     }
-    let mutable ok: boolean = false
-    (n, ok) = t.advance(src)
+    let (_re_0_0, ok) = t.advance(src)
+    n = _re_0_0
     when {
         not ok => {
             err = err_invalid

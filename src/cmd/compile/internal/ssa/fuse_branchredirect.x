@@ -59,7 +59,7 @@ function fuse_branch_redirect(f: &Func) -> boolean {
                     ft.checkpoint()
                     add_branch_restrictions(ft, p, pbranch)
                     let parent = b
-                    for (j, bbranch) in ([Branch; 2]) { POSITIVE, NEGATIVE } {
+                    for (j, bbranch) in (([Branch; 2]) { POSITIVE, NEGATIVE }) {
                         ft.checkpoint()
                         add_branch_restrictions(ft, parent, bbranch)
                         let unsat = ft.unsat

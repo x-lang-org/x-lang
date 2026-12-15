@@ -142,7 +142,7 @@ export function (p: Pos).rel_line() -> uint {
     if b.line() == 0 {
         return 0
     }
-    return b.line() + p.lico.line() - b.pos().lico.line()
+    return b.line() + (p.lico.line() - b.pos().lico.line())
 }
 
 // Pos.rel_col returns the column number relative to the position's base.
@@ -152,7 +152,7 @@ export function (p: Pos).rel_col() -> uint {
         return 0
     }
     if p.lico.line() == b.pos().lico.line() {
-        return b.col() + p.lico.col() - b.pos().lico.col()
+        return b.col() + (p.lico.col() - b.pos().lico.col())
     }
     return p.lico.col()
 }

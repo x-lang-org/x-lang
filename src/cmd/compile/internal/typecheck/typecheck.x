@@ -124,8 +124,7 @@ function typekind_inner(mutable t: &types::Type) -> string {
 // typecheck type checks node n.
 // The result of typecheck MUST be assigned back to n, e.g.
 // n.Left = typecheck(n.Left, top)
-function typecheck(mutable n: ir::Node, top: integer) -> ir::Node {
-    let mutable res: ir::Node = nil
+function typecheck(mutable n: ir::Node, top: integer) -> (mutable res: ir::Node) {
     if n == nil {
         return nil
     }

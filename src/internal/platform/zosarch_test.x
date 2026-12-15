@@ -55,8 +55,8 @@ export function test_generated(mutable t: &testing::T) {
     }
     cmd = testenv::command(t, "gofmt")
     cmd.stdin = bytes::new_reader(tmpl_out.bytes())
-    let mutable want: [byte] = nil
-    (want, err) = cmd.output()
+    let (want, _re_0_1) = cmd.output()
+    err = _re_0_1
     if err != nil {
         t.logf("stdin:\n%s", tmpl_out.bytes())
         {
@@ -67,8 +67,8 @@ export function test_generated(mutable t: &testing::T) {
         }
         t.fatalf("%v: %v", cmd, err)
     }
-    let mutable got: [byte] = nil
-    (got, err) = os::read_file("zosarch.go")
+    let (got, _re_1_1) = os::read_file("zosarch.go")
+    err = _re_1_1
     if err == nil and bytes::equal(got, want) {
         return
     }

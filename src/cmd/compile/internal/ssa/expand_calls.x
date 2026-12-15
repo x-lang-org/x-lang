@@ -191,7 +191,7 @@ function expand_calls(mutable f: &Func) {
 function (mutable x: &ExpandState).rewrite_func_results(mutable v: &Value, mutable b: &Block, mutable aux: &AuxCall) {
     let m0 = v.memory_arg()
     let mutable mem = m0
-    let mutable all_results: [&Value] = []
+    let mutable all_results = ([&Value])::with_length(0)
     let mutable old_args: [&Value] = nil
     let args_without_mem = v.args[..<v.args.length() - 1]
     for (j, a) in args_without_mem {
@@ -240,8 +240,8 @@ function (mutable x: &ExpandState).rewrite_call_args(mutable v: &Value, first_ar
     let mutable aux = assert_as<&AuxCall>(v.aux)
     let m0 = v.memory_arg()
     let mutable mem = m0
-    let mutable all_results: [&Value] = []
-    let mutable old_args: [&Value] = []
+    let mutable all_results = ([&Value])::with_length(0)
+    let mutable old_args = ([&Value])::with_length(0)
     let args_without_mem = v.args[first_arg..<v.args.length() - 1]
     let mutable sp = x.sp
     if v.op == OP_TAIL_LE_CALL or v.op == OP_TAIL_LE_CALL_INTER {

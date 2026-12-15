@@ -14,7 +14,7 @@ import sync.atomic
 import testing
 import cmd.cgo.internal.test.issue9400
 
-function test9400(mutable t: &testing::T) {
+function test9400_inner(mutable t: &testing::T) {
     defer runtime::gomaxprocs(runtime::gomaxprocs(2))
     atomic::store_int32(&issue9400::baton, 0)
     concurrently { function() {

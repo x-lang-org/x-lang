@@ -44,13 +44,13 @@ export function parse_tree(text: [byte]) -> (Tree, Error) {
         return (Tree {}, err_malformed_tree)
     }
     let lines = strings::split_n(text as string, "\n", 4)
-    let mutable n: int64 = 0
-    (n, err) = strconv::parse_int(lines[1], 10, 64)
+    let (n, _re_0_1) = strconv::parse_int(lines[1], 10, 64)
+    err = _re_0_1
     if err != nil or n < 0 or lines[1] != strconv::format_int(n, 10) {
         return (Tree {}, err_malformed_tree)
     }
-    let mutable h: [byte] = nil
-    (h, err) = base64::std_encoding.decode_string(lines[2])
+    let (h, _re_1_1) = base64::std_encoding.decode_string(lines[2])
+    err = _re_1_1
     if err != nil or h.length() != HASH_SIZE {
         return (Tree {}, err_malformed_tree)
     }

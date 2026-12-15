@@ -26,7 +26,7 @@ function (x: Bits).add(y: Bits) -> Bits {
     return x.extend(y)
 }
 
-function (x: Bits).mul(y: Bits) -> Bits {
+function (x: Bits).mul_inner(y: Bits) -> Bits {
     let mutable p: Bits = nil
     for x in x {
         for y in y {
@@ -38,16 +38,8 @@ function (x: Bits).mul(y: Bits) -> Bits {
 
 //x:linkname test_mul_bits math/big.TestMulBits
 export function test_mul_bits(mutable t: &testing::T) {
-    for test in [
-        struct { x: Bits, y: Bits, want: Bits } { x: nil, y: nil, want: nil },
-        struct { x: Bits, y: Bits, want: Bits } { x: [], y: [], want: nil },
-        struct { x: Bits, y: Bits, want: Bits } { x: [0], y: [0], want: [0] },
-        struct { x: Bits, y: Bits, want: Bits } { x: [0], y: [1], want: [1] },
-        struct { x: Bits, y: Bits, want: Bits } { x: [1], y: [1, 2, 3], want: [2, 3, 4] },
-        struct { x: Bits, y: Bits, want: Bits } { x: [-1], y: [1], want: [0] },
-        struct { x: Bits, y: Bits, want: Bits } { x: [-10, -1, 0, 1, 10], y: [1, 2, 3], want: [-9, -8, -7, 0, 1, 2, 1, 2, 3, 2, 3, 4, 11, 12, 13] }
-    ] {
-        let got = fmt::sprintf("%v", test.x.mul(test.y))
+    for test in (([struct { x: Bits, y: Bits, want: Bits }]) { struct { x: Bits, y: Bits, want: Bits } { x: nil, y: nil, want: nil }, struct { x: Bits, y: Bits, want: Bits } { x: Bits::with_length(0), y: Bits::with_length(0), want: nil }, struct { x: Bits, y: Bits, want: Bits } { x: Bits { 0 }, y: Bits { 0 }, want: Bits { 0 } }, struct { x: Bits, y: Bits, want: Bits } { x: Bits { 0 }, y: Bits { 1 }, want: Bits { 1 } }, struct { x: Bits, y: Bits, want: Bits } { x: Bits { 1 }, y: Bits { 1, 2, 3 }, want: Bits { 2, 3, 4 } }, struct { x: Bits, y: Bits, want: Bits } { x: Bits { -1 }, y: Bits { 1 }, want: Bits { 0 } }, struct { x: Bits, y: Bits, want: Bits } { x: Bits { -10, -1, 0, 1, 10 }, y: Bits { 1, 2, 3 }, want: Bits { -9, -8, -7, 0, 1, 2, 1, 2, 3, 2, 3, 4, 11, 12, 13 } } }) {
+        let got = fmt::sprintf("%v", test.x.mul_inner(test.y))
         let want = fmt::sprintf("%v", test.want)
         if got != want {
             t.errorf("%v * %v = %s; want %s", test.x, test.y, got, want)
@@ -79,14 +71,7 @@ function (x: Bits).norm() -> Bits {
 
 //x:linkname test_norm_bits math/big.TestNormBits
 export function test_norm_bits(mutable t: &testing::T) {
-    for test in [
-        struct { x: Bits, want: Bits } { x: nil, want: nil },
-        struct { x: Bits, want: Bits } { x: [], want: [] },
-        struct { x: Bits, want: Bits } { x: [0], want: [0] },
-        struct { x: Bits, want: Bits } { x: [0, 0], want: [1] },
-        struct { x: Bits, want: Bits } { x: [3, 1, 1], want: [2, 3] },
-        struct { x: Bits, want: Bits } { x: [10, 9, 8, 7, 6, 6], want: [11] }
-    ] {
+    for test in (([struct { x: Bits, want: Bits }]) { struct { x: Bits, want: Bits } { x: nil, want: nil }, struct { x: Bits, want: Bits } { x: Bits::with_length(0), want: Bits::with_length(0) }, struct { x: Bits, want: Bits } { x: Bits { 0 }, want: Bits { 0 } }, struct { x: Bits, want: Bits } { x: Bits { 0, 0 }, want: Bits { 1 } }, struct { x: Bits, want: Bits } { x: Bits { 3, 1, 1 }, want: Bits { 2, 3 } }, struct { x: Bits, want: Bits } { x: Bits { 10, 9, 8, 7, 6, 6 }, want: Bits { 11 } } }) {
         let got = fmt::sprintf("%v", test.x.norm())
         let want = fmt::sprintf("%v", test.want)
         if got != want {
@@ -181,19 +166,7 @@ export function (bits: Bits).float() -> &FloatValue {
 
 //x:linkname test_from_bits math/big.TestFromBits
 export function test_from_bits(mutable t: &testing::T) {
-    for test in [
-        struct { bits: Bits, want: string } { bits: nil, want: "0" },
-        struct { bits: Bits, want: string } { bits: [0], want: "0x.8p+1" },
-        struct { bits: Bits, want: string } { bits: [1], want: "0x.8p+2" },
-        struct { bits: Bits, want: string } { bits: [-1], want: "0x.8p+0" },
-        struct { bits: Bits, want: string } { bits: [63], want: "0x.8p+64" },
-        struct { bits: Bits, want: string } { bits: [33, -30], want: "0x.8000000000000001p+34" },
-        struct { bits: Bits, want: string } { bits: [255, 0], want: "0x.8000000000000000000000000000000000000000000000000000000000000001p+256" },
-        struct { bits: Bits, want: string } { bits: [0, 0], want: "0x.8p+2" },
-        struct { bits: Bits, want: string } { bits: [0, 0, 0, 0], want: "0x.8p+3" },
-        struct { bits: Bits, want: string } { bits: [0, 1, 0], want: "0x.8p+3" },
-        struct { bits: Bits, want: string } { bits: Bits { 2, 1, 0 }.extend([3, 1]), want: "0x.88p+5" }
-    ] {
+    for test in (([struct { bits: Bits, want: string }]) { struct { bits: Bits, want: string } { bits: nil, want: "0" }, struct { bits: Bits, want: string } { bits: Bits { 0 }, want: "0x.8p+1" }, struct { bits: Bits, want: string } { bits: Bits { 1 }, want: "0x.8p+2" }, struct { bits: Bits, want: string } { bits: Bits { -1 }, want: "0x.8p+0" }, struct { bits: Bits, want: string } { bits: Bits { 63 }, want: "0x.8p+64" }, struct { bits: Bits, want: string } { bits: Bits { 33, -30 }, want: "0x.8000000000000001p+34" }, struct { bits: Bits, want: string } { bits: Bits { 255, 0 }, want: "0x.8000000000000000000000000000000000000000000000000000000000000001p+256" }, struct { bits: Bits, want: string } { bits: Bits { 0, 0 }, want: "0x.8p+2" }, struct { bits: Bits, want: string } { bits: Bits { 0, 0, 0, 0 }, want: "0x.8p+3" }, struct { bits: Bits, want: string } { bits: Bits { 0, 1, 0 }, want: "0x.8p+3" }, struct { bits: Bits, want: string } { bits: Bits { 2, 1, 0 }.extend(Bits { 3, 1 }), want: "0x.88p+5" } }) {
         let mutable f = test.bits.float()
         {
             let got = f.text('p', 0)

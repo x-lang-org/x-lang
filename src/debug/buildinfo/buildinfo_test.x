@@ -259,8 +259,8 @@ export function test117(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("ReadFile got err %v, want nil", err)
     }
-    let mutable info: &buildinfo::BuildInfo = nil
-    (info, err) = buildinfo::read(bytes::new_reader(b))
+    let (info, _re_0_1) = buildinfo::read(bytes::new_reader(b))
+    err = _re_0_1
     if err != nil {
         t.fatalf("Read got err %v, want nil", err)
     }
@@ -327,10 +327,11 @@ export function test_issue54968(mutable t: &testing::T) {
         }
     }
     {
-        let mutable i = 1
-        while i < PADDING_SIZE - build_info_magic.length() {
+        let mutable i_iter_1 = 1
+        while i_iter_1 < PADDING_SIZE - build_info_magic.length() {
+            let mutable i = i_iter_1
             if i % BUILD_INFO_ALIGN == 0 {
-                i += 1
+                i_iter_1 += 1
                 continue
             }
             t.run(fmt::sprintf("start_at_%d", i), function(mutable t: &testing::T) {
@@ -351,7 +352,7 @@ export function test_issue54968(mutable t: &testing::T) {
                     }
                 }
             })
-            i += 1
+            i_iter_1 += 1
         }
     }
 }
@@ -362,8 +363,8 @@ export function fuzz_read(mutable f: &testing::F) {
         f.errorf("Error reading go117: %v", err)
     }
     f.add(go117)
-    let mutable notgo: [byte] = nil
-    (notgo, err) = obscuretestdata::read_file("testdata/notgo/notgo.base64")
+    let (notgo, _re_2_1) = obscuretestdata::read_file("testdata/notgo/notgo.base64")
+    err = _re_2_1
     if err != nil {
         f.errorf("Error reading notgo: %v", err)
     }

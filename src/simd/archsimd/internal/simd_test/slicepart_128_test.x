@@ -148,7 +148,7 @@ export function test_part_int32(mutable t: &testing::T) {
 
 export function test_part_float64(mutable t: &testing::T) {
     let l = 2
-    let c = [1, 2, 3, 86, 86, 86, 86]
+    let c = ([float]) { 1, 2, 3, 86, 86, 86, 86 }
     let a = c[..<l + 1]
     for i in 0..<a.length() {
         let e = a[i..]

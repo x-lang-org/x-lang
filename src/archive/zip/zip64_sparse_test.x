@@ -200,8 +200,8 @@ function read_sparse_file(path: string) -> (&SparseFile, Error) {
         return (nil, err)
     }
     defer f.close()
-    let mutable zr: &gzip::Reader = nil
-    (zr, err) = gzip::new_reader(f)
+    let (mutable zr, _re_0_1) = gzip::new_reader(f)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }

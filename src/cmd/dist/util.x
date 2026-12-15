@@ -310,8 +310,8 @@ function xreaddir(dir: string) -> [string] {
         fatalf("%v", err)
     }
     defer f.close()
-    let mutable names: [string] = nil
-    (names, err) = f.readdirnames(-1)
+    let (names, _re_0_1) = f.readdirnames(-1)
+    err = _re_0_1
     if err != nil {
         fatalf("reading %s: %v", dir, err)
     }

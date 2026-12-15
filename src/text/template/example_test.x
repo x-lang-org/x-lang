@@ -32,14 +32,14 @@ export function example_template() {
 export function example_template_block() {
     const MASTER = "Names:{{block \"list\" .}}{{\"\\n\"}}{{range .}}{{println \"-\" .}}{{end}}{{end}}"
     const OVERLAY = "{{define \"list\"}} {{join . \", \"}}{{end}} "
-    let funcs = { "join": strings::join }
+    let funcs: template::FuncMap = { "join": strings::join }
     let guardians = ["Gamora", "Groot", "Nebula", "Rocket", "Star-Lord"]
     let (mutable master_tmpl, mutable err) = template::new("master").funcs(funcs).parse(MASTER)
     if err != nil {
         log::fatal(err)
     }
-    let mutable overlay_tmpl: &template::Template = nil
-    (overlay_tmpl, err) = template::must(master_tmpl.clone()).parse(OVERLAY)
+    let (mutable overlay_tmpl, _re_0_1) = template::must(master_tmpl.clone()).parse(OVERLAY)
+    err = _re_0_1
     if err != nil {
         log::fatal(err)
     }

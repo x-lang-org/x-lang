@@ -26,7 +26,7 @@ import "golang.org/x/crypto/cryptobyte"
 
 function set_policy(mutable t: &testing::T, kex: string, auth: string) {
     t.helper()
-    for v in [kex, auth] {
+    for v in (([string]) { kex, auth }) {
         if v != "all" and v != "no256ecc" and v != "pq" {
             t.fatalf("unknown policy %q", v)
         }
@@ -71,7 +71,7 @@ export function test_policy_curves(mutable t: &testing::T) {
         kex: "pq",
         auth: "all",
         version: VERSION_TLS12,
-        want: [],
+        want: ([CurveID])::with_length(0),
     }, struct { kex: string, auth: string, version: uint16, want: [CurveID] } {
         kex: "all",
         auth: "pq",
@@ -146,7 +146,7 @@ export function test_policy_signature_algorithms(mutable t: &testing::T) {
         kex: "all",
         auth: "pq",
         version: VERSION_TLS12,
-        want: [],
+        want: ([SignatureScheme])::with_length(0),
     }, struct { kex: string, auth: string, version: uint16, want: [SignatureScheme] } {
         kex: "pq",
         auth: "all",
@@ -328,13 +328,13 @@ export function test_policy_kex_certificate_curve(mutable t: &testing::T) {
 
 export function test_policy_client_hello_signature_algorithms(mutable t: &testing::T) {
     set_policy(t, "all", "no256ecc")
-    for max_version in [VERSION_TLS12, VERSION_TLS13] {
+    for max_version in (([uint16]) { VERSION_TLS12, VERSION_TLS13 }) {
         let mutable c = client(nil, &Config { server_name: "example.com", min_version: VERSION_TLS12, max_version: max_version })
         let (hello, _, _, err) = c.make_client_hello()
         if err != nil {
             t.fatal(err)
         }
-        for algorithms in [hello.supported_signature_algorithms, hello.supported_signature_algorithms_cert] {
+        for algorithms in (([[SignatureScheme]]) { hello.supported_signature_algorithms, hello.supported_signature_algorithms_cert }) {
             {
                 let got = slices::contains(algorithms, ECDSA_WITH_P256_AND_SHA256)
                 let want = max_version == VERSION_TLS12
@@ -347,7 +347,7 @@ export function test_policy_client_hello_signature_algorithms(mutable t: &testin
 }
 
 export function test_policy_certificate_selection(mutable t: &testing::T) {
-    for version in [VERSION_TLS10, VERSION_TLS11, VERSION_TLS12, VERSION_TLS13] {
+    for version in (([uint16]) { VERSION_TLS10, VERSION_TLS11, VERSION_TLS12, VERSION_TLS13 }) {
         t.run(version_name(version), function(mutable t: &testing::T) {
             if fips140tls::required() and version < VERSION_TLS12 {
                 t.skip("skipping test not compatible with TLS FIPS mode")
@@ -439,7 +439,7 @@ export function test_policy_certificates(mutable t: &testing::T) {
         struct { name: string, peers: PolicyPeers, want_err: string } { name: "Client/P256", peers: PolicyPeers { server_cert: c.p384, client_cert: c.p256 }, want_err: "client didn't provide a certificate" }
     ]
     for test in tests {
-        for version in [VERSION_TLS12, VERSION_TLS13] {
+        for version in (([uint16]) { VERSION_TLS12, VERSION_TLS13 }) {
             t.run(test.name + "/" + version_name(version), function(mutable t: &testing::T) {
                 set_policy(t, "all", "no256ecc")
                 let (client_config, server_config) = test.peers.configs(version)
@@ -511,7 +511,7 @@ export function test_policy_legacy_client_certificate(mutable t: &testing::T) {
 
 export function test_policy_peer_leaf(mutable t: &testing::T) {
     set_policy(t, "all", "no256ecc")
-    let new_conn = function(mutable t: &testing::T, client: boolean, config: &Config) -> &Conn {
+    let new_conn = function(mutable t: &testing::T, client_1: boolean, config: &Config) -> &Conn {
         let (c, s) = local_pipe(t)
         t.cleanup(function() {
             c.close()
@@ -519,7 +519,7 @@ export function test_policy_peer_leaf(mutable t: &testing::T) {
         })
         concurrently { io::copy(io::discard, s) }
         let mutable conn = server(c, config)
-        if client {
+        if client_1 {
             conn = client(c, config)
         }
         conn.vers = VERSION_TLS13
@@ -735,7 +735,7 @@ export function test_policy_resumption_chains(mutable t: &testing::T) {
             t.error("accepted a cached chain whose trust anchor was replaced")
         }
     })
-    for version in [VERSION_TLS12, VERSION_TLS13] {
+    for version in (([uint16]) { VERSION_TLS12, VERSION_TLS13 }) {
         t.run(version_name(version), function(mutable t: &testing::T) {
             let mutable client_config = &Config {
                 server_name: "example.com",
@@ -755,7 +755,7 @@ export function test_policy_resumption_chains(mutable t: &testing::T) {
                 if ss.did_resume != want_resume {
                     t.errorf("DidResume = %v, want %v", ss.did_resume, want_resume)
                 }
-                for (side, chains) in { "client": cs.verified_chains, "server": ss.verified_chains } {
+                for (side, chains) in (({string: [[&x509::Certificate]]}) { "client": cs.verified_chains, "server": ss.verified_chains }) {
                     if chains.length() != want_chains {
                         t.errorf("%s got %d verified chains, want %d", side, chains.length(), want_chains)
                     }
@@ -778,7 +778,7 @@ export function test_policy_resumption_chains(mutable t: &testing::T) {
             handshake(true, 1)
             let mutable p256_only = x509::new_cert_pool()
             p256_only.add_cert(root_p256.cert)
-            for side in ["Client", "Server"] {
+            for side in (([string]) { "Client", "Server" }) {
                 t.run(side, function(mutable t: &testing::T) {
                     let mutable cli = client_config.clone()
                     let mutable srv = server_config.clone()
@@ -887,8 +887,8 @@ function test_ech_key(mutable t: &testing::T, id: uint8, kem: hpke::KEM) -> Encr
     if err != nil {
         t.fatal(err)
     }
-    let mutable priv_bytes: [byte] = nil
-    (priv_bytes, err) = priv.bytes()
+    let (priv_bytes, _re_0_1) = priv.bytes()
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -997,7 +997,7 @@ export function test_policy_ech(mutable t: &testing::T) {
     }
     t.run("retry/invalid", function(mutable t: &testing::T) {
         let invalid = EncryptedClientHelloKey { config: [1, 2, 3], send_as_retry: true }
-        for (kex, want) in { "all": test_ech_config_list(invalid, mlkem768), "pq": test_ech_config_list(mlkem768) } {
+        for (kex, want) in (({string: [byte]}) { "all": test_ech_config_list(invalid, mlkem768), "pq": test_ech_config_list(mlkem768) }) {
             set_policy(t, kex, "all")
             {
                 let (got, err) = build_retry_config_list([invalid, mlkem768])
@@ -1064,17 +1064,9 @@ export function test_policy_godebug(mutable t: &testing::T) {
     if fips140::version() == "v1.0.0" {
         auth_pq = "panic: crypto/tls: GODEBUG setting tlsauth=pq requires ML-DSA"
     }
-    for test in [
-        struct { godebug: string, want: string } { godebug: "", want: "tlskex=all,tlsauth=all" },
-        struct { godebug: string, want: string } { godebug: "tlskex=,tlsauth=", want: "tlskex=all,tlsauth=all" },
-        struct { godebug: string, want: string } { godebug: "tlskex=all", want: "tlskex=all,tlsauth=all" },
-        struct { godebug: string, want: string } { godebug: "tlskex=pq,tlsauth=no256ecc", want: "tlskex=pq,tlsauth=no256ecc" },
-        struct { godebug: string, want: string } { godebug: "tlsauth=pq", want: auth_pq },
-        struct { godebug: string, want: string } { godebug: "tlskex=bogus", want: "panic: crypto/tls: unknown GODEBUG setting tlskex=bogus" },
-        struct { godebug: string, want: string } { godebug: "tlsauth=1", want: "panic: crypto/tls: unknown GODEBUG setting tlsauth=1" }
-    ] {
+    for test in (([struct { godebug: string, want: string }]) { struct { godebug: string, want: string } { godebug: "", want: "tlskex=all,tlsauth=all" }, struct { godebug: string, want: string } { godebug: "tlskex=,tlsauth=", want: "tlskex=all,tlsauth=all" }, struct { godebug: string, want: string } { godebug: "tlskex=all", want: "tlskex=all,tlsauth=all" }, struct { godebug: string, want: string } { godebug: "tlskex=pq,tlsauth=no256ecc", want: "tlskex=pq,tlsauth=no256ecc" }, struct { godebug: string, want: string } { godebug: "tlsauth=pq", want: auth_pq }, struct { godebug: string, want: string } { godebug: "tlskex=bogus", want: "panic: crypto/tls: unknown GODEBUG setting tlskex=bogus" }, struct { godebug: string, want: string } { godebug: "tlsauth=1", want: "panic: crypto/tls: unknown GODEBUG setting tlsauth=1" } }) {
         t.run(test.godebug, function(mutable t: &testing::T) {
-            let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=^TestPolicyGODEBUG$")
+            let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=^test_policy_godebug$")
             cmd.env = cmd.environ().appending_all(["GODEBUG=" + test.godebug, "GO_TLS_POLICY_TEST=1"])
             let (out, err) = cmd.combined_output()
             if not strings::contains(out as string, test.want) {

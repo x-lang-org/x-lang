@@ -76,7 +76,7 @@ export function (mutable n: &MiniNode).set_walked(x: boolean) {
 }
 
 export function (n: &MiniNode).init() -> Nodes {
-    return []
+    return Nodes::with_length(0)
 }
 
 function (n: &MiniNode).no(name: string) -> string {

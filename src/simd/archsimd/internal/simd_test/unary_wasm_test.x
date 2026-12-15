@@ -6,7 +6,6 @@
 // X 0.0.1 — src/simd/archsimd/internal/simd_test/unary_wasm_test.x
 module simd_test
 
-import simd.archsimd
 import testing
 
 export function test_ones_count_wasm(t: &testing::T) {

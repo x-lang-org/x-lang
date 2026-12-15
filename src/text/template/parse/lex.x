@@ -110,7 +110,7 @@ const ITEM_TEMPLATE: ItemType = 33
 
 const ITEM_WITH: ItemType = 34
 
-let key = {
+let key: {string: ItemType} = {
     ".": ITEM_DOT,
     "block": ITEM_BLOCK,
     "break": ITEM_BREAK,

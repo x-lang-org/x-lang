@@ -2069,7 +2069,7 @@ function (mutable p: &Parser).labeled_stmt_or_nil(label: &Name) -> Stmt {
         defer p.trace("labeledStmt")()
     }
     let mutable s = &LabeledStmt {}
-    s.stmt.node.pos_field = p.pos()
+    s.stmt_2.node.pos_field = p.pos()
     s.label = label
     p.want(COLON)
     if p.scanner.tok == RBRACE {
@@ -2082,7 +2082,7 @@ function (mutable p: &Parser).labeled_stmt_or_nil(label: &Name) -> Stmt {
     if s.stmt != nil {
         return s
     }
-    p.syntax_error_at(s.stmt.node.pos_field, "missing statement after label")
+    p.syntax_error_at(s.stmt_2.node.pos_field, "missing statement after label")
     return nil
 }
 

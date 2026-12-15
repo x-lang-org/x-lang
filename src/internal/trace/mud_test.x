@@ -69,9 +69,8 @@ export function test_mud_tracking(mutable t: &testing::T) {
                     let r = rnd.float64()
                     mud.add(l, r, area)
                     mass += area
-                    let mutable u: float = 0.0
-                    let mutable ok: boolean = false
-                    (l, u, ok) = mud.approx_inv_cumulative_sum()
+                    let (_re_0_0, u, ok) = mud.approx_inv_cumulative_sum()
+                    l = _re_0_0
                     let (inv, ok2) = mud.inv_cumulative_sum(track_mass)
                     if mass < track_mass {
                         if ok {

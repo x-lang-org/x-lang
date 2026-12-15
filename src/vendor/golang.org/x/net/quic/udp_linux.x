@@ -26,8 +26,8 @@ function parse_iptos(b: [byte]) -> (EcnBits, boolean) {
 }
 
 function append_cmsg_ec_nv4(mutable b: [byte], ecn: EcnBits) -> [byte] {
-    let mutable data: [byte] = nil
-    (b, data) = append_cmsg(b, syscall::IPPROTO_IP, syscall::IP_TOS, 1)
+    let (_re_0_0, mutable data) = append_cmsg(b, syscall::IPPROTO_IP, syscall::IP_TOS, 1)
+    b = _re_0_0
     data[0] = ecn as byte
     return b
 }

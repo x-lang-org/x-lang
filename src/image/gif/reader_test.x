@@ -127,7 +127,7 @@ export function test_decode(mutable t: &testing::T) {
             pix: [0, 0],
             stride: 2,
             rect: image::rect(0, 0, 2, 1),
-            palette: [color::RGBA { r: 0x10, g: 0x20, b: 0x30, a: 0xff }, color::RGBA { r: 0x40, g: 0x50, b: 0x60, a: 0xff }],
+            palette: color::Palette { color::RGBA { r: 0x10, g: 0x20, b: 0x30, a: 0xff }, color::RGBA { r: 0x40, g: 0x50, b: 0x60, a: 0xff } },
         }
         if not reflect::deep_equal(got, want) {
             t.errorf("nPix=%d, extraExisting=%d, extraSeparate=%d\ngot  %v\nwant %v", tc.n_pix, tc.extra_existing, tc.extra_separate, got, want)
@@ -166,7 +166,7 @@ export function test_transparent_index(mutable t: &testing::T) {
     let c0 = color::RGBA { r: PALETTE_STR[0], g: PALETTE_STR[1], b: PALETTE_STR[2], a: 0xff }
     let c1 = color::RGBA { r: PALETTE_STR[3], g: PALETTE_STR[4], b: PALETTE_STR[5], a: 0xff }
     let cz = color::RGBA {}
-    let wants: [color::Palette] = [[cz, c1], [c0, cz], [c0, c1]]
+    let wants: [color::Palette] = [color::Palette { cz, c1 }, color::Palette { c0, cz }, color::Palette { c0, c1 }]
     if g.image.length() != wants.length() {
         t.fatalf("got %d images, want %d", g.image.length(), wants.length())
     }
@@ -231,7 +231,7 @@ export function test_no_palette(t: &testing::T) {
 }
 
 export function test_pixel_outside_palette_range(t: &testing::T) {
-    for pval in [0, 1, 2, 3] {
+    for pval in (([byte]) { 0, 1, 2, 3 }) {
         let mutable b = &bytes::Buffer {}
         b.write_string(HEADER_STR)
         b.write_string(PALETTE_STR)
@@ -276,8 +276,8 @@ export function test_loop_count(mutable t: &testing::T) {
             if err != nil {
                 t.fatal("EncodeAll:", err)
             }
-            let mutable img1: &GIF = nil
-            (img1, err) = decode_all(w)
+            let (img1, _re_0_1) = decode_all(w)
+            err = _re_0_1
             if err != nil {
                 t.fatal("DecodeAll:", err)
             }
@@ -357,8 +357,8 @@ export function benchmark_decode(mutable b: &testing::B) {
     if err != nil {
         b.fatal(err)
     }
-    let mutable cfg = image::Config {}
-    (cfg, err) = decode_config(bytes::new_reader(data))
+    let (cfg, _re_1_1) = decode_config(bytes::new_reader(data))
+    err = _re_1_1
     if err != nil {
         b.fatal(err)
     }
@@ -379,8 +379,8 @@ export function test_reencode_extended_palette(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable img: image::Image = nil
-    (img, err) = decode(bytes::new_reader(data))
+    let (img, _re_2_1) = decode(bytes::new_reader(data))
+    err = _re_2_1
     if err != nil {
         t.fatal(err)
     }

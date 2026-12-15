@@ -9,9 +9,7 @@ import errors
 import internal.syscall.windows
 import syscall
 import testing
-import unsafe as _
 
-//x:linkname test_support_unix_socket internal/syscall/windows.TestSupportUnixSocket
 export function test_support_unix_socket(mutable t: &testing::T) {
     let mutable d = syscall::WSAData {}
     {

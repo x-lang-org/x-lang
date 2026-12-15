@@ -12,7 +12,7 @@ import os
 import strings
 
 export function example_new_reader() {
-    for s in ["=48=65=6C=6C=6F=2C=20=47=6F=70=68=65=72=73=21", "invalid escape: <b style=\"font-size: 200%\">hello</b>", "Hello, Gophers! This symbol will be unescaped: =3D and this will be written in =\r\none line."] {
+    for s in (([string]) { "=48=65=6C=6C=6F=2C=20=47=6F=70=68=65=72=73=21", "invalid escape: <b style=\"font-size: 200%\">hello</b>", "Hello, Gophers! This symbol will be unescaped: =3D and this will be written in =\r\none line." }) {
         let (b, err) = io::read_all(quotedprintable::new_reader(strings::new_reader(s)))
         fmt::printf("%s %v\n", b, err)
     }

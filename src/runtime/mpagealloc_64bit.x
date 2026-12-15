@@ -14,7 +14,7 @@ const SUMMARY_LEVELS = 5
 // Constants for testing.
 const PAGE_ALLOC32_BIT = 0
 
-const PAGE_ALLOC64_BIT = 1
+const PAGE_ALLOC64_BIT_inner = 1
 
 // Number of bits needed to represent all indices into the L1 of the
 // chunks map.
@@ -45,16 +45,16 @@ let level_log_pages = ([uint; SUMMARY_LEVELS]) { LOG_PALLOC_CHUNK_PAGES + 4 * SU
 // PageAlloc.sys_init performs architecture-dependent initialization of fields
 // in pageAlloc. pageAlloc should be uninitialized except for sysStat
 // if any runtime statistic should be updated.
-function (mutable p: &PageAlloc).sys_init(test: boolean) {
+function (mutable p: &PageAlloc_inner).sys_init(test: boolean) {
     for (l, shift) in level_shift {
         let entries = 1 << (HEAP_ADDR_BITS - shift)
-        let b = align_up((entries as uintptr) * PALLOC_SUM_BYTES, phys_page_size)
+        let b = align_up_inner((entries as uintptr) * PALLOC_SUM_BYTES_inner, phys_page_size_inner)
         let r = sys_reserve(nil, b, "page summary")
         if r == nil {
             throw("failed to reserve page summary memory")
         }
         let mutable sl = NotInHeapSlice { array: r as &NotInHeap, len: 0, cap: entries }
-        p.summary[l] = *((&sl) as unsafe::Pointer as &[PallocSum])
+        p.summary[l] = *((&sl) as unsafe::Pointer as &[PallocSum_inner])
     }
 }
 
@@ -66,37 +66,37 @@ function (mutable p: &PageAlloc).sys_init(test: boolean) {
 // the first address past the end of the newly-added heap memory.
 // Both must be aligned to pallocChunkBytes.
 // The caller must update p.start and p.end after calling sysGrow.
-function (mutable p: &PageAlloc).sys_grow(base: uintptr, limit: uintptr) {
+function (mutable p: &PageAlloc_inner).sys_grow(base: uintptr, limit: uintptr) {
     if base % PALLOC_CHUNK_BYTES != 0 or limit % PALLOC_CHUNK_BYTES != 0 {
         print("runtime: base = ", base as Hex, ", limit = ", limit as Hex, "\n")
         throw("sysGrow bounds not aligned to pallocChunkBytes")
     }
-    let addr_range_to_summary_range = function(level: integer, r: AddrRange) -> (integer, integer) {
+    let addr_range_to_summary_range = function(level: integer, r: AddrRange_inner) -> (integer, integer) {
         let (sum_idx_base, sum_idx_limit) = addrs_to_summary_range(level, r.base.addr(), r.limit.addr())
         return block_align_summary_range(level, sum_idx_base, sum_idx_limit)
     }
-    let summary_range_to_sum_addr_range = function(level: integer, sum_idx_base: integer, sum_idx_limit: integer) -> AddrRange {
-        let base_offset = align_down((sum_idx_base as uintptr) * PALLOC_SUM_BYTES, phys_page_size)
-        let limit_offset = align_up((sum_idx_limit as uintptr) * PALLOC_SUM_BYTES, phys_page_size)
+    let summary_range_to_sum_addr_range = function(level: integer, sum_idx_base: integer, sum_idx_limit: integer) -> AddrRange_inner {
+        let base_offset = align_down((sum_idx_base as uintptr) * PALLOC_SUM_BYTES_inner, phys_page_size_inner)
+        let limit_offset = align_up_inner((sum_idx_limit as uintptr) * PALLOC_SUM_BYTES_inner, phys_page_size_inner)
         let base = (&p.summary[level][0]) as unsafe::Pointer
-        return AddrRange { base: OffAddr { a: add(base, base_offset) as uintptr }, limit: OffAddr { a: add(base, limit_offset) as uintptr } }
+        return AddrRange_inner { base: OffAddr { a: add(base, base_offset) as uintptr }, limit: OffAddr { a: add(base, limit_offset) as uintptr } }
     }
-    let addr_range_to_sum_addr_range = function(level: integer, r: AddrRange) -> AddrRange {
+    let addr_range_to_sum_addr_range = function(level: integer, r: AddrRange_inner) -> AddrRange_inner {
         let (sum_idx_base, sum_idx_limit) = addr_range_to_summary_range(level, r)
         return summary_range_to_sum_addr_range(level, sum_idx_base, sum_idx_limit)
     }
-    let in_use_index = p.in_use.find_succ(base)
+    let in_use_index = p.in_use_field.find_succ(base)
     for l in 0..<p.summary.length() {
-        let (need_idx_base, need_idx_limit) = addr_range_to_summary_range(l, make_addr_range(base, limit))
+        let (need_idx_base, need_idx_limit) = addr_range_to_summary_range(l, make_addr_range_inner(base, limit))
         if need_idx_limit > p.summary[l].length() {
             p.summary[l] = p.summary[l][..<need_idx_limit]
         }
         let mutable need = summary_range_to_sum_addr_range(l, need_idx_base, need_idx_limit)
         if in_use_index > 0 {
-            need = need.subtract(addr_range_to_sum_addr_range(l, p.in_use.ranges[in_use_index - 1]))
+            need = need.subtract(addr_range_to_sum_addr_range(l, p.in_use_field.ranges[in_use_index - 1]))
         }
-        if in_use_index < p.in_use.ranges.length() {
-            need = need.subtract(addr_range_to_sum_addr_range(l, p.in_use.ranges[in_use_index]))
+        if in_use_index < p.in_use_field.ranges.length() {
+            need = need.subtract(addr_range_to_sum_addr_range(l, p.in_use_field.ranges[in_use_index]))
         }
         if need.size() == 0 {
             continue
@@ -109,7 +109,7 @@ function (mutable p: &PageAlloc).sys_grow(base: uintptr, limit: uintptr) {
 
 // ScavengeIndex.sys_grow increases the index's backing store in response to a heap growth.
 // Returns the amount of memory added to sysStat.
-function (mutable s: &ScavengeIndex).sys_grow(base: uintptr, limit: uintptr, sys_stat: &SysMemStat) -> uintptr {
+function (mutable s: &ScavengeIndex_inner).sys_grow(base: uintptr, limit: uintptr, sys_stat: &SysMemStat) -> uintptr {
     if base % PALLOC_CHUNK_BYTES != 0 or limit % PALLOC_CHUNK_BYTES != 0 {
         print("runtime: base = ", base as Hex, ", limit = ", limit as Hex, "\n")
         throw("sysGrow bounds not aligned to pallocChunkBytes")
@@ -117,8 +117,8 @@ function (mutable s: &ScavengeIndex).sys_grow(base: uintptr, limit: uintptr, sys
     let sc_size = unsafe::sizeof(AtomicScavChunkData {})
     let have_min = s.min.load()
     let have_max = s.max.load()
-    let mutable need_min = align_down(chunk_index(base) as uintptr, phys_page_size / sc_size)
-    let mutable need_max = align_up(chunk_index(limit) as uintptr, phys_page_size / sc_size)
+    let mutable need_min = align_down(chunk_index(base) as uintptr, phys_page_size_inner / sc_size)
+    let mutable need_max = align_up_inner(chunk_index(limit) as uintptr, phys_page_size_inner / sc_size)
     if need_max < have_min {
         need_max = have_min
     }
@@ -126,8 +126,8 @@ function (mutable s: &ScavengeIndex).sys_grow(base: uintptr, limit: uintptr, sys
         need_min = have_max
     }
     let chunks_base = (&s.chunks[0]) as unsafe::Pointer as uintptr
-    let have = make_addr_range(chunks_base + have_min * sc_size, chunks_base + have_max * sc_size)
-    let mutable need = make_addr_range(chunks_base + need_min * sc_size, chunks_base + need_max * sc_size)
+    let have = make_addr_range_inner(chunks_base + have_min * sc_size, chunks_base + have_max * sc_size)
+    let mutable need = make_addr_range_inner(chunks_base + need_min * sc_size, chunks_base + need_max * sc_size)
     need = need.subtract(have)
     if need.size() != 0 {
         sys_map(need.base.addr() as unsafe::Pointer, need.size(), sys_stat, "scavenge index")
@@ -144,7 +144,7 @@ function (mutable s: &ScavengeIndex).sys_grow(base: uintptr, limit: uintptr, sys
 
 // ScavengeIndex.sys_init initializes the scavengeIndex' chunks array.
 // Returns the amount of memory added to sysStat.
-function (mutable s: &ScavengeIndex).sys_init(test: boolean, sys_stat: &SysMemStat) -> uintptr {
+function (mutable s: &ScavengeIndex_inner).sys_init(test: boolean, sys_stat: &SysMemStat) -> uintptr {
     let n = ((1 << HEAP_ADDR_BITS) as uintptr) / PALLOC_CHUNK_BYTES
     let nbytes = n * unsafe::sizeof(AtomicScavChunkData {})
     let r = sys_reserve(nil, nbytes, "scavenge index")

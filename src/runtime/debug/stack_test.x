@@ -17,9 +17,7 @@ import runtime.debug
 import runtime.debug as .
 import strings
 import testing
-import unsafe as _
 
-//x:linkname test_main runtime/debug.TestMain
 export function test_main(mutable m: &testing::M) {
     when os::getenv("GO_RUNTIME_DEBUG_TEST_ENTRYPOINT") is {
         "dumpgoroot" => {
@@ -54,7 +52,6 @@ function (mutable t: T).method() -> [byte] {
     return t.ptrmethod()
 }
 
-//x:linkname test_stack runtime/debug.TestStack
 // The traceback should look something like this, modulo line numbers and hex constants.
 // Don't worry much about the base levels, but check the ones in our own package.
 // task 10 [running]:
@@ -112,14 +109,13 @@ export function test_stack(mutable t: &testing::T) {
         n += 1
     }
     n += 1
-    frame("runtime/debug/stack.go", "runtime/debug.Stack")
-    frame("runtime/debug/stack_test.go", "runtime/debug_test.(*T).ptrmethod")
-    frame("runtime/debug/stack_test.go", "runtime/debug_test.T.method")
-    frame("runtime/debug/stack_test.go", "runtime/debug_test.TestStack")
-    frame("testing/testing.go", "")
+    frame("runtime/debug/stack.x", "runtime/debug.Stack")
+    frame("runtime/debug/stack_test.x", "runtime/debug_test.(*T).ptrmethod")
+    frame("runtime/debug/stack_test.x", "runtime/debug_test.T.method")
+    frame("runtime/debug/stack_test.x", "runtime/debug_test.test_stack")
+    frame("testing/testing.x", "")
 }
 
-//x:linkname test_set_crash_output runtime/debug.TestSetCrashOutput
 export function test_set_crash_output(mutable t: &testing::T) {
     let crash_output = filepath::join(t.temp_dir(), "crash.out")
     let mutable cmd = exec::command(testenv::executable(t))
@@ -131,15 +127,15 @@ export function test_set_crash_output(mutable t: &testing::T) {
         t.fatalf("child process succeeded unexpectedly (stderr: %s)", stderr)
     }
     t.logf("child process finished with error %v and stderr <<%s>>", err, stderr)
-    let mutable data: [byte] = nil
-    (data, err) = os::read_file(crash_output)
+    let (data, _re_0_1) = os::read_file(crash_output)
+    err = _re_0_1
     if err != nil {
         t.fatalf("child process failed to write crash report: %v", err)
     }
     let crash = data as string
     t.logf("crash = <<%s>>", crash)
     t.logf("stderr = <<%s>>", stderr)
-    for want in ["panic: oops", "goroutine 1", "debug_test.TestMain"] {
+    for want in (([string]) { "panic: oops", "goroutine 1", "debug_test.test_main" }) {
         if not strings::contains(crash, want) {
             t.errorf("crash output does not contain %q", want)
         }

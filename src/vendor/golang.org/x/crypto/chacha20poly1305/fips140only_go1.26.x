@@ -9,7 +9,7 @@ module chacha20poly1305
 import crypto.fips140
 import unsafe as _
 
-//x:linkname fips140_enforced golang.org/x/crypto/chacha20poly1305.fips140Enforced
+//x:linkname fips140_enforced vendor/golang.org/x/crypto/chacha20poly1305.fips140Enforced
 function fips140_enforced() -> boolean {
     return fips140::enforced()
 }

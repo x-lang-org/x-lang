@@ -259,8 +259,8 @@ function (mutable fd: &FD).exec_io(mode: integer, submit: (&Operation) -> (uint3
             defer syscall::close_handle(h)
         }
     }
-    let mutable qty: uint32 = 0
-    (qty, err) = submit(o)
+    let (mutable qty, _re_0_1) = submit(o)
+    err = _re_0_1
     let mutable wait_err: Error = nil
     if not fd.is_blocking and (err == syscall::ERROR_IO_PENDING or (err == nil and fd.wait_on_success)) {
         wait_err = fd.wait_io(o)
@@ -540,7 +540,7 @@ export function (mutable fd: &FD).read(mutable buf: [byte]) -> (integer, Error) 
         }
     }
     if buf.length() != 0 {
-        err = fd.eof_error(n, err)
+        err = fd.eof_error_inner(n, err)
     }
     return (n, err)
 }
@@ -654,7 +654,7 @@ export function (mutable fd: &FD).pread(mutable buf: [byte], off: int64) -> (int
         err = io::eof
     }
     if buf.length() != 0 {
-        err = fd.eof_error(n, err)
+        err = fd.eof_error_inner(n, err)
     }
     return (n, err)
 }
@@ -683,7 +683,7 @@ export function (mutable fd: &FD).read_from(mutable buf: [byte]) -> (integer, sy
         err = syscall::wsa_recv_from(fd.sysfd, new_wsa_buf(buf), 1, &qty, &flags, &rsa.name, &rsa.namelen, &o.o, nil)
         return (qty, err)
     }, unsafe::slice_data(buf), rsa)
-    err = fd.eof_error(n, err)
+    err = fd.eof_error_inner(n, err)
     if err != nil {
         return (n, nil, err)
     }
@@ -715,7 +715,7 @@ export function (mutable fd: &FD).read_from_inet4(mutable buf: [byte], sa4: &sys
         err = syscall::wsa_recv_from(fd.sysfd, new_wsa_buf(buf), 1, &qty, &flags, &rsa.name, &rsa.namelen, &o.o, nil)
         return (qty, err)
     }, unsafe::slice_data(buf), rsa)
-    err = fd.eof_error(n, err)
+    err = fd.eof_error_inner(n, err)
     if err != nil {
         return (n, err)
     }
@@ -747,7 +747,7 @@ export function (mutable fd: &FD).read_from_inet6(mutable buf: [byte], sa6: &sys
         err = syscall::wsa_recv_from(fd.sysfd, new_wsa_buf(buf), 1, &qty, &flags, &rsa.name, &rsa.namelen, &o.o, nil)
         return (qty, err)
     }, unsafe::slice_data(buf), rsa)
-    err = fd.eof_error(n, err)
+    err = fd.eof_error_inner(n, err)
     if err != nil {
         return (n, err)
     }
@@ -929,7 +929,7 @@ export function (mutable fd: &FD).writev(buf: &[[byte]]) -> (int64, Error) {
         return (qty, err)
     })
     test_hook_did_writev(n)
-    consume(buf, n as int64)
+    consume_inner(buf, n as int64)
     return (n as int64, err)
 }
 
@@ -1096,8 +1096,8 @@ export function (mutable fd: &FD).accept(sys_socket: () -> (syscall::Handle, Err
         if err != nil {
             return (syscall::INVALID_HANDLE, nil, 0, "", err)
         }
-        let mutable errcall: string = ""
-        (errcall, err) = fd.accept_one(s, rawsa[..])
+        let (errcall, _re_1_1) = fd.accept_one(s, rawsa[..])
+        err = _re_1_1
         if err == nil {
             return (s, rawsa[..], unsafe::sizeof(rawsa[0]) as uint32, "", nil)
         }
@@ -1353,7 +1353,7 @@ export function (mutable fd: &FD).read_msg(mutable p: [byte], oob: [byte], flags
         err = windows::wsa_recv_msg(fd.sysfd, msg, &qty, &o.o, nil)
         return (qty, err)
     }, rsa, msg)
-    err = fd.eof_error(n, err)
+    err = fd.eof_error_inner(n, err)
     let mutable sa: syscall::Sockaddr = nil
     if err == nil {
         (sa, err) = msg.name.sockaddr()
@@ -1383,7 +1383,7 @@ export function (mutable fd: &FD).read_msg_inet4(mutable p: [byte], oob: [byte],
         err = windows::wsa_recv_msg(fd.sysfd, msg, &qty, &o.o, nil)
         return (qty, err)
     }, rsa, msg)
-    err = fd.eof_error(n, err)
+    err = fd.eof_error_inner(n, err)
     if err == nil {
         raw_to_sockaddr_inet4(msg.name, sa4)
     }
@@ -1412,7 +1412,7 @@ export function (mutable fd: &FD).read_msg_inet6(mutable p: [byte], oob: [byte],
         err = windows::wsa_recv_msg(fd.sysfd, msg, &qty, &o.o, nil)
         return (qty, err)
     }, rsa, msg)
-    err = fd.eof_error(n, err)
+    err = fd.eof_error_inner(n, err)
     if err == nil {
         raw_to_sockaddr_inet6(msg.name, sa6)
     }

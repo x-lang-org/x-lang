@@ -27,9 +27,9 @@ export function test_float_gob_encoding(mutable t: &testing::T) {
     let mutable enc = gob::new_encoder(&medium)
     let mutable dec = gob::new_decoder(&medium)
     for test in float_vals {
-        for sign in ["", "+", "-"] {
-            for prec in [0, 1, 2, 10, 53, 64, 100, 1000] {
-                for mode in [TO_NEAREST_EVEN, TO_NEAREST_AWAY, TO_ZERO, AWAY_FROM_ZERO, TO_NEGATIVE_INF, TO_POSITIVE_INF] {
+        for sign in (([string]) { "", "+", "-" }) {
+            for prec in (([uint]) { 0, 1, 2, 10, 53, 64, 100, 1000 }) {
+                for mode in (([RoundingMode]) { TO_NEAREST_EVEN, TO_NEAREST_AWAY, TO_ZERO, AWAY_FROM_ZERO, TO_NEGATIVE_INF, TO_POSITIVE_INF }) {
                     medium.reset()
                     let x = sign + test
                     let mutable tx = FloatValue {}
@@ -111,8 +111,8 @@ export function test_float_corrupt_gob(mutable t: &testing::T) {
 //x:linkname test_float_json_encoding math/big.TestFloatJSONEncoding
 export function test_float_json_encoding(mutable t: &testing::T) {
     for test in float_vals {
-        for sign in ["", "+", "-"] {
-            for prec in [0, 1, 2, 10, 53, 64, 100, 1000] {
+        for sign in (([string]) { "", "+", "-" }) {
+            for prec in (([uint]) { 0, 1, 2, 10, 53, 64, 100, 1000 }) {
                 if prec > 53 and testing::short() {
                     continue
                 }
@@ -123,8 +123,8 @@ export function test_float_json_encoding(mutable t: &testing::T) {
                     t.errorf("parsing of %s (prec = %d) failed (invalid test case): %v", x, prec, err)
                     continue
                 }
-                let mutable b: [byte] = nil
-                (b, err) = json::marshal(&tx)
+                let (b, _re_0_1) = json::marshal(&tx)
+                err = _re_0_1
                 if err != nil {
                     t.errorf("marshaling of %v (prec = %d) failed: %v", &tx, prec, err)
                     continue
@@ -148,7 +148,7 @@ export function test_float_json_encoding(mutable t: &testing::T) {
 
 //x:linkname test_float_gob_decode_short_buffer math/big.TestFloatGobDecodeShortBuffer
 export function test_float_gob_decode_short_buffer(mutable t: &testing::T) {
-    for tc in [[0x1, 0x0, 0x0, 0x0], [0x1, 0xfa, 0x0, 0x0, 0x0, 0x0]] {
+    for tc in (([[byte]]) { [0x1, 0x0, 0x0, 0x0], [0x1, 0xfa, 0x0, 0x0, 0x0, 0x0] }) {
         let err = new_float(0).gob_decode(tc)
         if err == nil {
             t.error("expected GobDecode to return error for malformed input")
@@ -158,10 +158,10 @@ export function test_float_gob_decode_short_buffer(mutable t: &testing::T) {
 
 //x:linkname test_float_gob_decode_invalid math/big.TestFloatGobDecodeInvalid
 export function test_float_gob_decode_invalid(mutable t: &testing::T) {
-    for tc in [struct { buf: [byte], msg: string } { buf: [
+    for tc in (([struct { buf: [byte], msg: string }]) { struct { buf: [byte], msg: string } { buf: [
         0x1, 0x2a, 0x20, 0x20, 0x20, 0x20, 0x0, 0x20, 0x20, 0x20, 0x0, 0x20, 0x20, 0x20, 0x20, 0x0,
         0x0, 0x0, 0x0, 0xc
-    ], msg: "Float.GobDecode: msb not set in last word" }, struct { buf: [byte], msg: string } { buf: [1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0], msg: "Float.GobDecode: nonzero finite number with empty mantissa" }] {
+    ], msg: "Float.GobDecode: msb not set in last word" }, struct { buf: [byte], msg: string } { buf: [1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0], msg: "Float.GobDecode: nonzero finite number with empty mantissa" } }) {
         let err = new_float(0).gob_decode(tc.buf)
         if err == nil or not strings::has_prefix(err.error(), tc.msg) {
             t.errorf("expected GobDecode error prefix: %s, got: %v", tc.msg, err)
@@ -172,8 +172,8 @@ export function test_float_gob_decode_invalid(mutable t: &testing::T) {
 //x:linkname test_float_append_text math/big.TestFloatAppendText
 export function test_float_append_text(mutable t: &testing::T) {
     for test in float_vals {
-        for sign in ["", "+", "-"] {
-            for prec in [0, 1, 2, 10, 53, 64, 100, 1000] {
+        for sign in (([string]) { "", "+", "-" }) {
+            for prec in (([uint]) { 0, 1, 2, 10, 53, 64, 100, 1000 }) {
                 if prec > 53 and testing::short() {
                     continue
                 }
@@ -185,8 +185,8 @@ export function test_float_append_text(mutable t: &testing::T) {
                     continue
                 }
                 let buf = ([byte])::with_length_and_capacity(4, 32)
-                let mutable b: [byte] = nil
-                (b, err) = tx.append_text(buf)
+                let (b, _re_1_1) = tx.append_text(buf)
+                err = _re_1_1
                 if err != nil {
                     t.errorf("marshaling of %v (prec = %d) failed: %v", &tx, prec, err)
                     continue

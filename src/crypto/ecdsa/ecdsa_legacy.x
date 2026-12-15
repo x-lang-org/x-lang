@@ -61,8 +61,8 @@ export function sign(rand: io::Reader, priv: &PrivateKey, hash: [byte]) -> (&big
     let mutable r: &big::Int = nil
     let mutable s: &big::Int = nil
     let mutable err: Error = nil
-    let mutable sig: [byte] = nil
-    (sig, err) = sign_asn1(rand, priv, hash)
+    let (sig, _re_0_1) = sign_asn1(rand, priv, hash)
+    err = _re_0_1
     if err != nil {
         return (nil, nil, err)
     }

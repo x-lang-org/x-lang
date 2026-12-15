@@ -209,9 +209,9 @@ function log_files_in_gomodcache() {
 
 let mutable cleaned = ({&load::Package: boolean})::new()
 
-let clean_file = { "_testmain.go": true, "test.out": true, "build.out": true, "a.out": true }
+let clean_file: {string: boolean} = { "_testmain.go": true, "test.out": true, "build.out": true, "a.out": true }
 
-let clean_ext = { ".5": true, ".6": true, ".8": true, ".a": true, ".o": true, ".so": true }
+let clean_ext: {string: boolean} = { ".5": true, ".6": true, ".8": true, ".a": true, ".o": true, ".so": true }
 
 function clean(mutable p: &load::Package) {
     if cleaned[p] {

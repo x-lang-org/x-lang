@@ -23,7 +23,7 @@ let limbo_cases = flag::string_val("limbo_cases", "", "comma-separated limbo cas
 
 // Instances where we do **not** produce an error, but the test corpus says
 // we should have. The map value justifies each allow.
-let allowed_unexpected_verifications = {
+let allowed_unexpected_verifications: {string: string} = {
     "rfc5280::san::noncritical-with-empty-subject": "TODO(#79741)",
     "webpki::san::san-critical-with-nonempty-subject": "TODO(#79741)",
     "rfc5280::nc::not-allowed-in-ee-noncritical": "TODO(#79742)",
@@ -76,14 +76,14 @@ let allowed_unexpected_verifications = {
 
 // Instances where we produce an error, but the test corpus says we
 // shouldn't have. The map value justifies each allow.
-let allowed_unexpected_failures = {
+let allowed_unexpected_failures: {string: string} = {
     "rfc5280::nc::permitted-self-issued": "TODO(#79746)",
     "pathlen::self-issued-certs-pathlen": "Go prefers a stricter pathen implementation",
     "rfc5280::nc::nc-forbids-othername-noop": "Go rejects critical NC with GeneralName types it doesn't implement",
     "rfc5280::validity::notafter-fractional": "Go uses instantaneous time comparisons",
 }
 
-let ext_key_usages_map = {
+let ext_key_usages_map: {x509limbo::KnownEKUs: ExtKeyUsage} = {
     x509limbo::KNOWN_EK_US_ANY_EXTENDED_KEY_USAGE: EXT_KEY_USAGE_ANY,
     x509limbo::KNOWN_EK_US_CLIENT_AUTH: EXT_KEY_USAGE_CLIENT_AUTH,
     x509limbo::KNOWN_EK_US_CODE_SIGNING: EXT_KEY_USAGE_CODE_SIGNING,

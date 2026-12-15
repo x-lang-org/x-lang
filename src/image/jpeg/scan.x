@@ -213,8 +213,8 @@ function (mutable d: &Decoder).process_sos(n: integer) -> Error {
                                             if value > 16 {
                                                 return "excessive DC component" as UnsupportedError
                                             }
-                                            let mutable dc_delta: int32 = 0
-                                            (dc_delta, err) = d.receive_extend(value)
+                                            let (dc_delta, _re_0_1) = d.receive_extend(value)
+                                            err = _re_0_1
                                             if err != nil {
                                                 return err
                                             }

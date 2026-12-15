@@ -314,9 +314,8 @@ export struct SockaddrUnix {
 //x:linkname bind syscall.Bind
 export function bind(fd: integer, sa: Sockaddr) -> Error {
     let mutable err: Error = nil
-    let mutable ptr: unsafe::Pointer = nil
-    let mutable n: Socklen = 0
-    (ptr, n, err) = sa.sockaddr()
+    let (ptr, n, _re_0_2) = sa.sockaddr()
+    err = _re_0_2
     if err != nil {
         return err
     }
@@ -326,9 +325,8 @@ export function bind(fd: integer, sa: Sockaddr) -> Error {
 //x:linkname connect syscall.Connect
 export function connect(fd: integer, sa: Sockaddr) -> Error {
     let mutable err: Error = nil
-    let mutable ptr: unsafe::Pointer = nil
-    let mutable n: Socklen = 0
-    (ptr, n, err) = sa.sockaddr()
+    let (ptr, n, _re_1_2) = sa.sockaddr()
+    err = _re_1_2
     if err != nil {
         return err
     }
@@ -524,9 +522,8 @@ function sendmsg_n_inet6(fd: integer, p: [byte], oob: [byte], mutable to: &Socka
 //x:linkname sendto_inet4 syscall.sendtoInet4
 function sendto_inet4(fd: integer, p: [byte], flags: integer, mutable to: &SockaddrInet4) -> Error {
     let mutable err: Error = nil
-    let mutable ptr: unsafe::Pointer = nil
-    let mutable n: Socklen = 0
-    (ptr, n, err) = to.sockaddr()
+    let (ptr, n, _re_2_2) = to.sockaddr()
+    err = _re_2_2
     if err != nil {
         return err
     }
@@ -536,9 +533,8 @@ function sendto_inet4(fd: integer, p: [byte], flags: integer, mutable to: &Socka
 //x:linkname sendto_inet6 syscall.sendtoInet6
 function sendto_inet6(fd: integer, p: [byte], flags: integer, mutable to: &SockaddrInet6) -> Error {
     let mutable err: Error = nil
-    let mutable ptr: unsafe::Pointer = nil
-    let mutable n: Socklen = 0
-    (ptr, n, err) = to.sockaddr()
+    let (ptr, n, _re_3_2) = to.sockaddr()
+    err = _re_3_2
     if err != nil {
         return err
     }

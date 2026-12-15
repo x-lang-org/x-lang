@@ -179,7 +179,7 @@ function add_gc_locals() {
         if fn == nil {
             continue
         }
-        for gcsym in [fn.gc_args, fn.gc_locals] {
+        for gcsym in (([&obj::LSym]) { fn.gc_args, fn.gc_locals }) {
             if gcsym != nil and not gcsym.attribute.on_list() {
                 objw::global(gcsym, gcsym.p.length() as int32, obj::RODATA | obj::DUPOK)
             }

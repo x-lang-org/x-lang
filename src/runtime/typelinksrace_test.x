@@ -6,9 +6,7 @@
 module runtime_test
 
 import testing
-import unsafe as _
 
-//x:linkname test_typelinks_race runtime.TestTypelinksRace
 export function test_typelinks_race(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "TypelinksRace")
     let want = "OK\n"

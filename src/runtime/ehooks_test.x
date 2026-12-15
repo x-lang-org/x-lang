@@ -8,9 +8,7 @@ module runtime_test
 import os.exec
 import strings
 import testing
-import unsafe as _
 
-//x:linkname test_exit_hooks runtime.TestExitHooks
 export function test_exit_hooks(mutable t: &testing::T) {
     if testing::short() {
         t.skip("skipping due to -short")

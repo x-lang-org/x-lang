@@ -125,7 +125,7 @@ export function test_read_dot_bytes(mutable t: &testing::T) {
 export function test_read_mime_header(mutable t: &testing::T) {
     let mutable r = reader("my-key: Value 1  \r\nLong-key: Even \n Longer Value\r\nmy-Key: Value 2\r\n\n")
     let (m, err) = r.read_mime_header()
-    let want = { "My-Key": ["Value 1", "Value 2"], "Long-Key": ["Even Longer Value"] }
+    let want: MIMEHeader = { "My-Key": ["Value 1", "Value 2"], "Long-Key": ["Even Longer Value"] }
     if not reflect::deep_equal(m, want) or err != nil {
         t.fatalf("ReadMIMEHeader: %v, %v; want %v", m, err, want)
     }
@@ -134,7 +134,7 @@ export function test_read_mime_header(mutable t: &testing::T) {
 export function test_read_mime_header_single(mutable t: &testing::T) {
     let mutable r = reader("Foo: bar\n\n")
     let (m, err) = r.read_mime_header()
-    let want = { "Foo": ["bar"] }
+    let want: MIMEHeader = { "Foo": ["bar"] }
     if not reflect::deep_equal(m, want) or err != nil {
         t.fatalf("ReadMIMEHeader: %v, %v; want %v", m, err, want)
     }
@@ -143,15 +143,7 @@ export function test_read_mime_header_single(mutable t: &testing::T) {
 // test_reader_upcoming_header_keys is testing an internal function, but it's very
 // difficult to test well via the external API.
 export function test_reader_upcoming_header_keys(mutable t: &testing::T) {
-    for test in [
-        struct { input: string, want: integer } { input: "", want: 0 },
-        struct { input: string, want: integer } { input: "A: v", want: 1 },
-        struct { input: string, want: integer } { input: "A: v\r\nB: v\r\n", want: 2 },
-        struct { input: string, want: integer } { input: "A: v\nB: v\n", want: 2 },
-        struct { input: string, want: integer } { input: "A: v\r\n  continued\r\n  still continued\r\nB: v\r\n\r\n", want: 2 },
-        struct { input: string, want: integer } { input: "A: v\r\n\r\nB: v\r\nC: v\r\n", want: 1 },
-        struct { input: string, want: integer } { input: "A: v" + strings::repeat("\n", 1000), want: 1 }
-    ] {
+    for test in (([struct { input: string, want: integer }]) { struct { input: string, want: integer } { input: "", want: 0 }, struct { input: string, want: integer } { input: "A: v", want: 1 }, struct { input: string, want: integer } { input: "A: v\r\nB: v\r\n", want: 2 }, struct { input: string, want: integer } { input: "A: v\nB: v\n", want: 2 }, struct { input: string, want: integer } { input: "A: v\r\n  continued\r\n  still continued\r\nB: v\r\n\r\n", want: 2 }, struct { input: string, want: integer } { input: "A: v\r\n\r\nB: v\r\nC: v\r\n", want: 1 }, struct { input: string, want: integer } { input: "A: v" + strings::repeat("\n", 1000), want: 1 } }) {
         let mutable r = reader(test.input)
         let got = r.upcoming_header_keys()
         if test.want != got {
@@ -195,7 +187,7 @@ export function test_large_read_mime_header(mutable t: &testing::T) {
 export function test_read_mime_header_non_compliant(mutable t: &testing::T) {
     let mutable r = reader("Foo: bar\r\n" + "Content-Language: en\r\n" + "SID : 0\r\n" + "Audio Mode : None\r\n" + "Privilege : 127\r\n\r\n")
     let (m, err) = r.read_mime_header()
-    let want = {
+    let want: MIMEHeader = {
         "Foo": ["bar"],
         "Content-Language": ["en"],
         "SID ": ["0"],
@@ -299,7 +291,7 @@ export function test_read_mime_header_trim_continued(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let want = { "A": ["0"], "B": ["1"], "C": ["2 3 4"] }
+    let want: MIMEHeader = { "A": ["0"], "B": ["1"], "C": ["2 3 4"] }
     if not reflect::deep_equal(m, want) {
         t.fatalf("ReadMIMEHeader mismatch.\n got: %q\nwant: %q", m, want)
     }
@@ -454,7 +446,7 @@ let server_headers = strings::replace("Content-Type: text/html; charset=utf-8\nC
 
 export function benchmark_read_mime_header(mutable b: &testing::B) {
     b.report_allocs()
-    for set in [struct { name: string, headers: string } { name: "client_headers", headers: client_headers }, struct { name: string, headers: string } { name: "server_headers", headers: server_headers }] {
+    for set in (([struct { name: string, headers: string }]) { struct { name: string, headers: string } { name: "client_headers", headers: client_headers }, struct { name: string, headers: string } { name: "server_headers", headers: server_headers } }) {
         b.run(set.name, function(mutable b: &testing::B) {
             let mutable buf = bytes::Buffer {}
             let br = bufio::new_reader(&buf)

@@ -61,7 +61,7 @@ function (env: &Environment).lookup_scope(name: string) -> (&Scope, Object) {
         while s != nil {
             {
                 let obj = s.lookup(name)
-                if obj != nil and (not env.expr_pos.is_valid() or cmp_pos(obj.scope_pos(), env.expr_pos) <= 0) {
+                if obj != nil and (not env.expr_pos.is_valid() or cmp_pos_inner(obj.scope_pos(), env.expr_pos) <= 0) {
                     return (s, obj)
                 }
             }
@@ -379,14 +379,13 @@ function (mutable check: &Checker).handle_bailout(mutable err: &Error) {
 }
 
 // Checker.files checks the provided files as part of the checker's package.
-export function (mutable check: &Checker).files(files: [&ast::File]) -> Error {
-    let mutable err: Error = nil
+export function (mutable check: &Checker).files(files: [&ast::File]) -> (mutable err: Error) {
     if check.pkg == unsafe {
         return nil
     }
     defer check.handle_bailout(&err)
     check.check_files(files)
-    return err
+    return
 }
 
 // Checker.check_files type-checks the specified files. Errors are reported as

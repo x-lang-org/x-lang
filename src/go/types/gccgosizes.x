@@ -9,7 +9,7 @@
 // X 0.0.1 — src/go/types/gccgosizes.x
 module types
 
-let gccgo_arch_sizes = {
+let gccgo_arch_sizes: {string: &StdSizes} = {
     "386": &StdSizes { word_size: 4, max_align: 4 },
     "alpha": &StdSizes { word_size: 8, max_align: 8 },
     "amd64": &StdSizes { word_size: 8, max_align: 8 },

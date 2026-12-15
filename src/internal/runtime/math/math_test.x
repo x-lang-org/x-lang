@@ -7,7 +7,6 @@ module math_test
 
 import internal.runtime.math as .
 import testing
-import unsafe as _
 
 export const UINTPTR_SIZE = 32 << (~(0 as uintptr) >> 63)
 
@@ -17,7 +16,6 @@ struct MulUintptrTest {
     overflow: boolean,
 }
 
-//x:linkname mul_uintptr_tests internal/runtime/math.mulUintptrTests
 let mul_uintptr_tests: [MulUintptrTest] = [
     MulUintptrTest { a: 0, b: 0, overflow: false },
     MulUintptrTest { a: 1000, b: 1000, overflow: false },
@@ -35,7 +33,6 @@ let mul_uintptr_tests: [MulUintptrTest] = [
     MulUintptrTest { a: MAX_UINTPTR, b: MAX_UINTPTR, overflow: true }
 ]
 
-//x:linkname test_mul_uintptr internal/runtime/math.TestMulUintptr
 export function test_mul_uintptr(mutable t: &testing::T) {
     for test in mul_uintptr_tests {
         let mutable a = test.a
@@ -54,17 +51,14 @@ export function test_mul_uintptr(mutable t: &testing::T) {
     }
 }
 
-//x:linkname sink_uintptr internal/runtime/math.SinkUintptr
 export let mutable sink_uintptr: uintptr
 
-//x:linkname sink_bool internal/runtime/math.SinkBool
 export let mutable sink_bool: boolean
 
 let mutable x: uintptr
 
 let mutable y: uintptr
 
-//x:linkname benchmark_mul_uintptr internal/runtime/math.BenchmarkMulUintptr
 export function benchmark_mul_uintptr(mutable b: &testing::B) {
     (x, y) = (1, 2)
     b.run("small", function(b: &testing::B) {

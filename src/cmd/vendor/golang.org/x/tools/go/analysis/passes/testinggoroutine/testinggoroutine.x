@@ -137,8 +137,8 @@ function type_is_testing_dot_t_or_b(expr: ast::Expr) -> (string, boolean) {
     if not ok {
         return ("", false)
     }
-    let mutable sel_expr: &ast::SelectorExpr = nil
-    (sel_expr, ok) = try_as<&ast::SelectorExpr>(star_expr.x)
+    let (sel_expr, _re_0_1) = try_as<&ast::SelectorExpr>(star_expr.x)
+    ok = _re_0_1
     if not ok {
         return ("", false)
     }

@@ -11,39 +11,36 @@ import path.filepath
 import runtime
 import syscall
 import testing
-import unsafe as _
 
-//x:linkname is_readonly_error os.isReadonlyError
 let mutable is_readonly_error = function(_: Error) -> boolean {
     return false
 }
 
-//x:linkname test_mkdir_all os.TestMkdirAll
 export function test_mkdir_all(t: &testing::T) {
     test_maybe_rooted(t, function(mutable t: &testing::T, r: &Root) {
-        let mutable mkdir_all = mkdir_all
-        let mutable create = create
+        let mutable mkdir_all_1 = mkdir_all
+        let mutable create_1 = create
         if r != nil {
-            mkdir_all = r.mkdir_all
-            create = r.create
+            mkdir_all_1 = r.mkdir_all
+            create_1 = r.create
         }
         let path = "_TestMkdirAll_/dir/./dir2"
-        let mutable err = mkdir_all(path, 0o777)
+        let mutable err = mkdir_all_1(path, 0o777)
         if err != nil {
             t.fatalf("MkdirAll %q: %s", path, err)
         }
-        err = mkdir_all(path, 0o777)
+        err = mkdir_all_1(path, 0o777)
         if err != nil {
             t.fatalf("MkdirAll %q (second time): %s", path, err)
         }
         let fpath = path + "/file"
-        let mutable f: &os::File = nil
-        (f, err) = create(fpath)
+        let (mutable f, _re_0_1) = create_1(fpath)
+        err = _re_0_1
         if err != nil {
             t.fatalf("create %q: %s", fpath, err)
         }
         defer f.close()
-        err = mkdir_all(fpath, 0o777)
+        err = mkdir_all_1(fpath, 0o777)
         if err == nil {
             t.fatalf("MkdirAll %q: no error", fpath)
         }
@@ -55,7 +52,7 @@ export function test_mkdir_all(t: &testing::T) {
             t.fatalf("MkdirAll %q returned wrong error path: %q not %q", fpath, filepath::clean(perr.path), filepath::clean(fpath))
         }
         let ffpath = fpath + "/subdir"
-        err = mkdir_all(ffpath, 0o777)
+        err = mkdir_all_1(ffpath, 0o777)
         if err == nil {
             t.fatalf("MkdirAll %q: no error", ffpath)
         }
@@ -68,7 +65,7 @@ export function test_mkdir_all(t: &testing::T) {
         }
         if runtime::GOOS == "windows" {
             let path = "_TestMkdirAll_\\dir\\.\\dir2\\"
-            let err = mkdir_all(path, 0o777)
+            let err = mkdir_all_1(path, 0o777)
             if err != nil {
                 t.fatalf("MkdirAll %q: %s", path, err)
             }
@@ -76,7 +73,6 @@ export function test_mkdir_all(t: &testing::T) {
     })
 }
 
-//x:linkname test_mkdir_all_abs_path os.TestMkdirAllAbsPath
 export function test_mkdir_all_abs_path(mutable t: &testing::T) {
     t.parallel()
     let tmp_dir = t.temp_dir()
@@ -96,7 +92,6 @@ export function test_mkdir_all_abs_path(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_mkdir_all_with_symlink os.TestMkdirAllWithSymlink
 export function test_mkdir_all_with_symlink(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
     t.parallel()
@@ -124,7 +119,6 @@ export function test_mkdir_all_with_symlink(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_mkdir_all_at_slash os.TestMkdirAllAtSlash
 export function test_mkdir_all_at_slash(mutable t: &testing::T) {
     when runtime::GOOS is {
         "android" | "ios" | "plan9" | "windows" => {

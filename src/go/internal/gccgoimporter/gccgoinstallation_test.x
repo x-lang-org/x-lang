@@ -39,7 +39,7 @@ export function test_installation_importer(mutable t: &testing::T) {
             t.error(err)
         }
     }
-    for test in ([ImporterTest; 6]) { ImporterTest { pkgpath: "io", name: "Reader", want: "type Reader interface{Read(p []byte) (n int, err error)}" }, ImporterTest { pkgpath: "io", name: "ReadWriter", want: "type ReadWriter interface{Reader; Writer}" }, ImporterTest { pkgpath: "math", name: "Pi", want: "const Pi untyped float" }, ImporterTest { pkgpath: "math", name: "Sin", want: "func Sin(x float64) float64" }, ImporterTest { pkgpath: "sort", name: "Search", want: "func Search(n int, f func(int) bool) int" }, ImporterTest { pkgpath: "unsafe", name: "Pointer", want: "type Pointer" } } {
+    for test in (([ImporterTest; 6]) { ImporterTest { pkgpath: "io", name: "Reader", want: "type Reader interface{Read(p []byte) (n int, err error)}" }, ImporterTest { pkgpath: "io", name: "ReadWriter", want: "type ReadWriter interface{Reader; Writer}" }, ImporterTest { pkgpath: "math", name: "Pi", want: "const Pi untyped float" }, ImporterTest { pkgpath: "math", name: "Sin", want: "func Sin(x float64) float64" }, ImporterTest { pkgpath: "sort", name: "Search", want: "func Search(n int, f func(int) bool) int" }, ImporterTest { pkgpath: "unsafe", name: "Pointer", want: "type Pointer" } }) {
         run_importer_test(t, imp, nil, &test)
     }
 }

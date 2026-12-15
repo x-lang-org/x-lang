@@ -51,7 +51,7 @@ function (mutable check: &Checker).usage(scope: &Scope) {
         }
     }
     slices::sort_func(unused, function(a: &Var, b: &Var) -> integer {
-        return cmp_pos(a.object.pos_field, b.object.pos_field)
+        return cmp_pos_inner(a.object.pos_field, b.object.pos_field)
     })
     for v in unused {
         check.soft_errorf(v, UNUSED_VAR, "declared and not used: %s", v.object.name_field)
@@ -157,7 +157,7 @@ function (mutable check: &Checker).close_scope() {
 
 function assign_op(op: token::Token) -> token::Token {
     if token::ADD_ASSIGN <= op and op <= token::AND_NOT_ASSIGN {
-        return op + token::ADD - token::ADD_ASSIGN
+        return op + (token::ADD - token::ADD_ASSIGN)
     }
     return token::ILLEGAL
 }

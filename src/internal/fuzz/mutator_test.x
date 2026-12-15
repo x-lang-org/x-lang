@@ -18,7 +18,7 @@ export function benchmark_mutator_bytes(mutable b: &testing::B) {
     }()
     os::setenv("GODEBUG", fmt::sprintf("%s,fuzzseed=123", orig_env))
     let mutable m = new_mutator()
-    for size in [1, 10, 100, 1000, 10000, 100000] {
+    for size in (([integer]) { 1, 10, 100, 1000, 10000, 100000 }) {
         b.run(strconv::itoa(size), function(mutable b: &testing::B) {
             let mutable buf = ([byte])::with_length(size)
             b.reset_timer()
@@ -42,7 +42,7 @@ export function benchmark_mutator_string(mutable b: &testing::B) {
     }()
     os::setenv("GODEBUG", fmt::sprintf("%s,fuzzseed=123", orig_env))
     let mutable m = new_mutator()
-    for size in [1, 10, 100, 1000, 10000, 100000] {
+    for size in (([integer]) { 1, 10, 100, 1000, 10000, 100000 }) {
         b.run(strconv::itoa(size), function(mutable b: &testing::B) {
             let mutable buf = ([byte])::with_length(size)
             b.reset_timer()

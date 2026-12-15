@@ -124,10 +124,7 @@ function script_environ(home_dir: string) -> [string] {
         "USER=gopher", home_env_name() + "=" + home_dir, "GIT_CONFIG_NOSYSTEM=1",
         "HGRCPATH=" + filepath::join(home_dir, ".hgrc"), "HGENCODING=utf-8"
     ]
-    for k in [
-        path_env_name(), temp_env_name(), "SYSTEMROOT", "WINDIR", "ComSpec", "DYLD_LIBRARY_PATH",
-        "LD_LIBRARY_PATH", "LIBRARY_PATH", "PYTHONPATH"
-    ] {
+    for k in ([string]) { path_env_name(), temp_env_name(), "SYSTEMROOT", "WINDIR", "ComSpec", "DYLD_LIBRARY_PATH", "LD_LIBRARY_PATH", "LIBRARY_PATH", "PYTHONPATH" } {
         {
             let (v, ok) = os::lookup_env(k)
             if ok {
@@ -275,8 +272,7 @@ function script_handle() -> script::Cmd {
 }
 
 function script_modzip() -> script::Cmd {
-    return script::command(script::CmdUsage { summary: "create a Go module zip file from a directory", args: "zipfile path@version dir" }, function(mutable st: &script::State, args: [string]...) -> (script::WaitFunc, Error) {
-        let mutable err: Error = nil
+    return script::command(script::CmdUsage { summary: "create a Go module zip file from a directory", args: "zipfile path@version dir" }, function(mutable st: &script::State, args: [string]...) -> (mutable wait: script::WaitFunc, mutable err: Error) {
         if args.length() != 3 {
             return (nil, script::err_usage)
         }

@@ -50,8 +50,8 @@ export function new_state(mutable ctx: context::Context, workdir: string, initia
     if err != nil {
         return (nil, err)
     }
-    let mutable cancel: context::CancelFunc = nil
-    (ctx, cancel) = context::with_cancel(ctx)
+    let (_re_0_0, cancel) = context::with_cancel(ctx)
+    ctx = _re_0_0
     let env = clean_env(initial_env, abs_work)
     let mutable env_map = ({string: string})::with_capacity(env.length())
     env_map["/"] = os::PATH_SEPARATOR as string

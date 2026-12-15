@@ -34,8 +34,8 @@ extern function asmsysvicall6()
 
 //x:nosplit
 function sysvicall0(fn: &LibcFunc) -> uintptr {
-    let gp = getg()
-    let mutable mp: &M = nil
+    let gp = getg_inner()
+    let mutable mp: &M_inner = nil
     if gp != nil {
         mp = gp.m
     }
@@ -68,8 +68,8 @@ function sysvicall1(fn: &LibcFunc, a1: uintptr) -> uintptr {
 // This is used by sysvicall1 and pipe.
 //x:nosplit
 function sysvicall1_err(fn: &LibcFunc, mutable a1: uintptr) -> (uintptr, uintptr) {
-    let gp = getg()
-    let mutable mp: &M = nil
+    let gp = getg_inner()
+    let mutable mp: &M_inner = nil
     if gp != nil {
         mp = gp.m
     }
@@ -101,8 +101,8 @@ function sysvicall2(fn: &LibcFunc, a1: uintptr, a2: uintptr) -> uintptr {
 // sysvicall2_err returns both the system call result and the errno value.
 // This is used by sysvicall2 and pipe2.
 function sysvicall2_err(fn: &LibcFunc, mutable a1: uintptr, a2: uintptr) -> (uintptr, uintptr) {
-    let gp = getg()
-    let mutable mp: &M = nil
+    let gp = getg_inner()
+    let mutable mp: &M_inner = nil
     if gp != nil {
         mp = gp.m
     }
@@ -134,8 +134,8 @@ function sysvicall3(fn: &LibcFunc, a1: uintptr, a2: uintptr, a3: uintptr) -> uin
 // sysvicall3_err returns both the system call result and the errno value.
 // This is used by sysvicall3 and write1.
 function sysvicall3_err(fn: &LibcFunc, mutable a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, uintptr) {
-    let gp = getg()
-    let mutable mp: &M = nil
+    let gp = getg_inner()
+    let mutable mp: &M_inner = nil
     if gp != nil {
         mp = gp.m
     }
@@ -160,8 +160,8 @@ function sysvicall3_err(fn: &LibcFunc, mutable a1: uintptr, a2: uintptr, a3: uin
 //x:nosplit
 //x:cgo_unsafe_args
 function sysvicall4(fn: &LibcFunc, mutable a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr) -> uintptr {
-    let gp = getg()
-    let mutable mp: &M = nil
+    let gp = getg_inner()
+    let mutable mp: &M_inner = nil
     if gp != nil {
         mp = gp.m
     }
@@ -186,8 +186,8 @@ function sysvicall4(fn: &LibcFunc, mutable a1: uintptr, a2: uintptr, a3: uintptr
 //x:nosplit
 //x:cgo_unsafe_args
 function sysvicall5(fn: &LibcFunc, mutable a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr) -> uintptr {
-    let gp = getg()
-    let mutable mp: &M = nil
+    let gp = getg_inner()
+    let mutable mp: &M_inner = nil
     if gp != nil {
         mp = gp.m
     }
@@ -212,8 +212,8 @@ function sysvicall5(fn: &LibcFunc, mutable a1: uintptr, a2: uintptr, a3: uintptr
 //x:nosplit
 //x:cgo_unsafe_args
 function sysvicall6(fn: &LibcFunc, mutable a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> uintptr {
-    let gp = getg()
-    let mutable mp: &M = nil
+    let gp = getg_inner()
+    let mutable mp: &M_inner = nil
     if gp != nil {
         mp = gp.m
     }

@@ -115,8 +115,8 @@ function file_string_sym(pos: src::XPos, file: string, readonly: boolean, hash_b
         return (nil, 0, err)
     }
     defer f.close()
-    let mutable info: os::FileInfo = nil
-    (info, err) = f.stat()
+    let (info, _re_0_1) = f.stat()
+    err = _re_0_1
     if err != nil {
         return (nil, 0, err)
     }

@@ -177,7 +177,7 @@ export function test_ctr_aes_multiblock_random_iv(mutable t: &testing::T) {
     let r = rand::new(rand::new_source(54321))
     let iv = rand_bytes(t, r, AES_BLOCK_SIZE)
     const SIZE = 100
-    for key_size in [16, 24, 32] {
+    for key_size in (([integer]) { 16, 24, 32 }) {
         t.run(fmt::sprintf("keySize=%d", key_size), function(mutable t: &testing::T) {
             let key = rand_bytes(t, r, key_size)
             let (aes_block, err) = aes::new_cipher(key)
@@ -189,12 +189,14 @@ export function test_ctr_aes_multiblock_random_iv(mutable t: &testing::T) {
             let generic_ciphertext = ([byte])::with_length(plaintext.length())
             generic_ctr.xor_key_stream(generic_ciphertext, plaintext)
             {
-                let mutable part1 = 0
-                while part1 <= SIZE {
+                let mutable part1_iter_0 = 0
+                while part1_iter_0 <= SIZE {
+                    let mutable part1 = part1_iter_0
                     t.run(fmt::sprintf("part1=%d", part1), function(mutable t: &testing::T) {
                         {
-                            let mutable part2 = 0
-                            while part2 <= SIZE - part1 {
+                            let mutable part2_iter_1 = 0
+                            while part2_iter_1 <= SIZE - part1 {
+                                let mutable part2 = part2_iter_1
                                 t.run(fmt::sprintf("part2=%d", part2), function(mutable t: &testing::T) {
                                     let (_, multiblock_ctr) = make_testing_ciphers(aes_block, iv)
                                     let multiblock_ciphertext = ([byte])::with_length(plaintext.length())
@@ -205,11 +207,11 @@ export function test_ctr_aes_multiblock_random_iv(mutable t: &testing::T) {
                                         t.fatal("multiblock CTR's output does not match generic CTR's output")
                                     }
                                 })
-                                part2 += 1
+                                part2_iter_1 += 1
                             }
                         }
                     })
-                    part1 += 1
+                    part1_iter_0 += 1
                 }
             }
         })
@@ -243,7 +245,7 @@ export function test_ctr_aes_multiblock_overflow_iv(mutable t: &testing::T) {
         parse_hex("00 00 00 00 00 00 00 01   FF FF FF FF FF FF FF fe"),
         parse_hex("00 00 00 00 00 00 00 01   FF FF FF FF FF FF FF 00")
     ]
-    for key_size in [16, 24, 32] {
+    for key_size in (([integer]) { 16, 24, 32 }) {
         t.run(fmt::sprintf("keySize=%d", key_size), function(mutable t: &testing::T) {
             for iv in ivs {
                 let key = rand_bytes(t, r, key_size)
@@ -252,7 +254,7 @@ export function test_ctr_aes_multiblock_overflow_iv(mutable t: &testing::T) {
                     t.fatal(err)
                 }
                 t.run(fmt::sprintf("iv=%s", hex::encode_to_string(iv)), function(mutable t: &testing::T) {
-                    for offset in [0, 1, 16, 1024] {
+                    for offset in (([integer]) { 0, 1, 16, 1024 }) {
                         t.run(fmt::sprintf("offset=%d", offset), function(mutable t: &testing::T) {
                             let (generic_ctr, multiblock_ctr) = make_testing_ciphers(aes_block, iv)
                             let generic_ciphertext = ([byte])::with_length(SIZE)
@@ -279,7 +281,7 @@ export function test_ctr_aes_multiblock_xor_key_stream_at(mutable t: &testing::T
     let mutable r = rand::new(rand::new_source(12345))
     const SIZE = 32 * 1024 * 1024
     let plaintext = rand_bytes(t, r, SIZE)
-    for key_size in [16, 24, 32] {
+    for key_size in (([integer]) { 16, 24, 32 }) {
         t.run(fmt::sprintf("keySize=%d", key_size), function(mutable t: &testing::T) {
             let key = rand_bytes(t, r, key_size)
             let iv = rand_bytes(t, r, AES_BLOCK_SIZE)

@@ -62,8 +62,8 @@ let try_go_build = sync::once_value(function() -> Error {
     }
     let mutable cmd = exec::command(go_tool, "tool", "-n", "compile")
     cmd.env = orig_env
-    let mutable out: [byte] = nil
-    (out, err) = cmd.output()
+    let (mutable out, _re_0_1) = cmd.output()
+    err = _re_0_1
     if err != nil {
         return fmt::errorf("%v: %w", cmd, err)
     }
@@ -169,8 +169,8 @@ let find_goroot = sync::once_values(function() -> (string, Error) {
             return (path, nil)
         }
     }
-    let mutable cwd: string = ""
-    (cwd, err) = os::getwd()
+    let (cwd, _re_1_1) = os::getwd()
+    err = _re_1_1
     if err != nil {
         return ("", fmt::errorf("finding GOROOT: %w", err))
     }
@@ -187,7 +187,7 @@ let find_goroot = sync::once_values(function() -> (string, Error) {
                 continue
             }
         }
-        let (b, err) = os::read_file(filepath::join(dir, "go.mod"))
+        let (b, err) = os::read_file(filepath::join(dir, "x.mod"))
         if err != nil {
             if os::is_not_exist(err) {
                 dir = parent
@@ -234,7 +234,19 @@ export function go_tool() -> (string, Error) {
 }
 
 let go_tool_inner = sync::once_values(function() -> (string, Error) {
-    return exec::look_path("go")
+    let (goroot, err) = find_goroot()
+    if err == nil {
+        let mutable exe_name = "x"
+        if runtime::GOOS == "windows" {
+            exe_name = "x.exe"
+        }
+        let cand = filepath::join(goroot, "bin", exe_name)
+        let (_, st_err) = os::stat(cand)
+        if st_err == nil {
+            return (cand, nil)
+        }
+    }
+    return exec::look_path("x")
 })
 
 // must_have_source checks that the entire source tree is available under GOROOT.
@@ -255,7 +267,7 @@ export function must_have_source(t: testing::TB) {
         t.skipf("skipping test: cannot locate GOROOT: %v", err)
     }
     {
-        let (_, err) = os::stat(filepath::join(goroot, "src", "go.mod"))
+        let (_, err) = os::stat(filepath::join(goroot, "src", "x.mod"))
         if err != nil {
             t.skipf("skipping test: GOROOT/src not available: %v", err)
         }
@@ -294,13 +306,13 @@ let has_cgo_inner = sync::once_value(function() -> boolean {
     }
     let mutable cmd = exec::command(go_tool, "env", "CGO_ENABLED")
     cmd.env = orig_env
-    let mutable out: [byte] = nil
-    (out, err) = cmd.output()
+    let (out, _re_2_1) = cmd.output()
+    err = _re_2_1
     if err != nil {
         panic(fmt::sprintf("%v: %v", cmd, out))
     }
-    let mutable ok: boolean = false
-    (ok, err) = strconv::parse_bool(bytes::trim_space(out) as string)
+    let (ok, _re_3_1) = strconv::parse_bool(bytes::trim_space(out) as string)
+    err = _re_3_1
     if err != nil {
         panic(fmt::sprintf("%v: non-boolean output %q", cmd, out))
     }

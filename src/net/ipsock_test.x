@@ -18,23 +18,23 @@ let addr_list_tests: [struct { filter: (IPAddr) -> boolean, ips: [IPAddr], ineta
     ips: [IPAddr { ip: i_pv4(127, 0, 0, 1) }, IPAddr { ip: i_pv6loopback }],
     inetaddr: test_inetaddr,
     first: &TCPAddr { ip: i_pv4(127, 0, 0, 1), port: 5682 },
-    primaries: [&TCPAddr { ip: i_pv4(127, 0, 0, 1), port: 5682 }],
-    fallbacks: [&TCPAddr { ip: i_pv6loopback, port: 5682 }],
+    primaries: AddrList { &TCPAddr { ip: i_pv4(127, 0, 0, 1), port: 5682 } },
+    fallbacks: AddrList { &TCPAddr { ip: i_pv6loopback, port: 5682 } },
     err: nil,
 }, struct { filter: (IPAddr) -> boolean, ips: [IPAddr], inetaddr: (IPAddr) -> Addr, first: Addr, primaries: AddrList, fallbacks: AddrList, err: Error } {
     filter: nil,
     ips: [IPAddr { ip: i_pv6loopback }, IPAddr { ip: i_pv4(127, 0, 0, 1) }],
     inetaddr: test_inetaddr,
     first: &TCPAddr { ip: i_pv4(127, 0, 0, 1), port: 5682 },
-    primaries: [&TCPAddr { ip: i_pv6loopback, port: 5682 }],
-    fallbacks: [&TCPAddr { ip: i_pv4(127, 0, 0, 1), port: 5682 }],
+    primaries: AddrList { &TCPAddr { ip: i_pv6loopback, port: 5682 } },
+    fallbacks: AddrList { &TCPAddr { ip: i_pv4(127, 0, 0, 1), port: 5682 } },
     err: nil,
 }, struct { filter: (IPAddr) -> boolean, ips: [IPAddr], inetaddr: (IPAddr) -> Addr, first: Addr, primaries: AddrList, fallbacks: AddrList, err: Error } {
     filter: nil,
     ips: [IPAddr { ip: i_pv4(127, 0, 0, 1) }, IPAddr { ip: i_pv4(192, 168, 0, 1) }],
     inetaddr: test_inetaddr,
     first: &TCPAddr { ip: i_pv4(127, 0, 0, 1), port: 5682 },
-    primaries: [&TCPAddr { ip: i_pv4(127, 0, 0, 1), port: 5682 }, &TCPAddr { ip: i_pv4(192, 168, 0, 1), port: 5682 }],
+    primaries: AddrList { &TCPAddr { ip: i_pv4(127, 0, 0, 1), port: 5682 }, &TCPAddr { ip: i_pv4(192, 168, 0, 1), port: 5682 } },
     fallbacks: nil,
     err: nil,
 }, struct { filter: (IPAddr) -> boolean, ips: [IPAddr], inetaddr: (IPAddr) -> Addr, first: Addr, primaries: AddrList, fallbacks: AddrList, err: Error } {
@@ -42,7 +42,7 @@ let addr_list_tests: [struct { filter: (IPAddr) -> boolean, ips: [IPAddr], ineta
     ips: [IPAddr { ip: i_pv6loopback }, IPAddr { ip: parse_ip("fe80::1"), zone: "eth0" }],
     inetaddr: test_inetaddr,
     first: &TCPAddr { ip: i_pv6loopback, port: 5682 },
-    primaries: [&TCPAddr { ip: i_pv6loopback, port: 5682 }, &TCPAddr { ip: parse_ip("fe80::1"), port: 5682, zone: "eth0" }],
+    primaries: AddrList { &TCPAddr { ip: i_pv6loopback, port: 5682 }, &TCPAddr { ip: parse_ip("fe80::1"), port: 5682, zone: "eth0" } },
     fallbacks: nil,
     err: nil,
 }, struct { filter: (IPAddr) -> boolean, ips: [IPAddr], inetaddr: (IPAddr) -> Addr, first: Addr, primaries: AddrList, fallbacks: AddrList, err: Error } {
@@ -50,39 +50,39 @@ let addr_list_tests: [struct { filter: (IPAddr) -> boolean, ips: [IPAddr], ineta
     ips: [IPAddr { ip: i_pv4(127, 0, 0, 1) }, IPAddr { ip: i_pv4(192, 168, 0, 1) }, IPAddr { ip: i_pv6loopback }, IPAddr { ip: parse_ip("fe80::1"), zone: "eth0" }],
     inetaddr: test_inetaddr,
     first: &TCPAddr { ip: i_pv4(127, 0, 0, 1), port: 5682 },
-    primaries: [&TCPAddr { ip: i_pv4(127, 0, 0, 1), port: 5682 }, &TCPAddr { ip: i_pv4(192, 168, 0, 1), port: 5682 }],
-    fallbacks: [&TCPAddr { ip: i_pv6loopback, port: 5682 }, &TCPAddr { ip: parse_ip("fe80::1"), port: 5682, zone: "eth0" }],
+    primaries: AddrList { &TCPAddr { ip: i_pv4(127, 0, 0, 1), port: 5682 }, &TCPAddr { ip: i_pv4(192, 168, 0, 1), port: 5682 } },
+    fallbacks: AddrList { &TCPAddr { ip: i_pv6loopback, port: 5682 }, &TCPAddr { ip: parse_ip("fe80::1"), port: 5682, zone: "eth0" } },
     err: nil,
 }, struct { filter: (IPAddr) -> boolean, ips: [IPAddr], inetaddr: (IPAddr) -> Addr, first: Addr, primaries: AddrList, fallbacks: AddrList, err: Error } {
     filter: nil,
     ips: [IPAddr { ip: i_pv6loopback }, IPAddr { ip: parse_ip("fe80::1"), zone: "eth0" }, IPAddr { ip: i_pv4(127, 0, 0, 1) }, IPAddr { ip: i_pv4(192, 168, 0, 1) }],
     inetaddr: test_inetaddr,
     first: &TCPAddr { ip: i_pv4(127, 0, 0, 1), port: 5682 },
-    primaries: [&TCPAddr { ip: i_pv6loopback, port: 5682 }, &TCPAddr { ip: parse_ip("fe80::1"), port: 5682, zone: "eth0" }],
-    fallbacks: [&TCPAddr { ip: i_pv4(127, 0, 0, 1), port: 5682 }, &TCPAddr { ip: i_pv4(192, 168, 0, 1), port: 5682 }],
+    primaries: AddrList { &TCPAddr { ip: i_pv6loopback, port: 5682 }, &TCPAddr { ip: parse_ip("fe80::1"), port: 5682, zone: "eth0" } },
+    fallbacks: AddrList { &TCPAddr { ip: i_pv4(127, 0, 0, 1), port: 5682 }, &TCPAddr { ip: i_pv4(192, 168, 0, 1), port: 5682 } },
     err: nil,
 }, struct { filter: (IPAddr) -> boolean, ips: [IPAddr], inetaddr: (IPAddr) -> Addr, first: Addr, primaries: AddrList, fallbacks: AddrList, err: Error } {
     filter: nil,
     ips: [IPAddr { ip: i_pv4(127, 0, 0, 1) }, IPAddr { ip: i_pv6loopback }, IPAddr { ip: i_pv4(192, 168, 0, 1) }, IPAddr { ip: parse_ip("fe80::1"), zone: "eth0" }],
     inetaddr: test_inetaddr,
     first: &TCPAddr { ip: i_pv4(127, 0, 0, 1), port: 5682 },
-    primaries: [&TCPAddr { ip: i_pv4(127, 0, 0, 1), port: 5682 }, &TCPAddr { ip: i_pv4(192, 168, 0, 1), port: 5682 }],
-    fallbacks: [&TCPAddr { ip: i_pv6loopback, port: 5682 }, &TCPAddr { ip: parse_ip("fe80::1"), port: 5682, zone: "eth0" }],
+    primaries: AddrList { &TCPAddr { ip: i_pv4(127, 0, 0, 1), port: 5682 }, &TCPAddr { ip: i_pv4(192, 168, 0, 1), port: 5682 } },
+    fallbacks: AddrList { &TCPAddr { ip: i_pv6loopback, port: 5682 }, &TCPAddr { ip: parse_ip("fe80::1"), port: 5682, zone: "eth0" } },
     err: nil,
 }, struct { filter: (IPAddr) -> boolean, ips: [IPAddr], inetaddr: (IPAddr) -> Addr, first: Addr, primaries: AddrList, fallbacks: AddrList, err: Error } {
     filter: nil,
     ips: [IPAddr { ip: i_pv6loopback }, IPAddr { ip: i_pv4(127, 0, 0, 1) }, IPAddr { ip: parse_ip("fe80::1"), zone: "eth0" }, IPAddr { ip: i_pv4(192, 168, 0, 1) }],
     inetaddr: test_inetaddr,
     first: &TCPAddr { ip: i_pv4(127, 0, 0, 1), port: 5682 },
-    primaries: [&TCPAddr { ip: i_pv6loopback, port: 5682 }, &TCPAddr { ip: parse_ip("fe80::1"), port: 5682, zone: "eth0" }],
-    fallbacks: [&TCPAddr { ip: i_pv4(127, 0, 0, 1), port: 5682 }, &TCPAddr { ip: i_pv4(192, 168, 0, 1), port: 5682 }],
+    primaries: AddrList { &TCPAddr { ip: i_pv6loopback, port: 5682 }, &TCPAddr { ip: parse_ip("fe80::1"), port: 5682, zone: "eth0" } },
+    fallbacks: AddrList { &TCPAddr { ip: i_pv4(127, 0, 0, 1), port: 5682 }, &TCPAddr { ip: i_pv4(192, 168, 0, 1), port: 5682 } },
     err: nil,
 }, struct { filter: (IPAddr) -> boolean, ips: [IPAddr], inetaddr: (IPAddr) -> Addr, first: Addr, primaries: AddrList, fallbacks: AddrList, err: Error } {
     filter: ipv4only,
     ips: [IPAddr { ip: i_pv4(127, 0, 0, 1) }, IPAddr { ip: i_pv6loopback }],
     inetaddr: test_inetaddr,
     first: &TCPAddr { ip: i_pv4(127, 0, 0, 1), port: 5682 },
-    primaries: [&TCPAddr { ip: i_pv4(127, 0, 0, 1), port: 5682 }],
+    primaries: AddrList { &TCPAddr { ip: i_pv4(127, 0, 0, 1), port: 5682 } },
     fallbacks: nil,
     err: nil,
 }, struct { filter: (IPAddr) -> boolean, ips: [IPAddr], inetaddr: (IPAddr) -> Addr, first: Addr, primaries: AddrList, fallbacks: AddrList, err: Error } {
@@ -90,7 +90,7 @@ let addr_list_tests: [struct { filter: (IPAddr) -> boolean, ips: [IPAddr], ineta
     ips: [IPAddr { ip: i_pv6loopback }, IPAddr { ip: i_pv4(127, 0, 0, 1) }],
     inetaddr: test_inetaddr,
     first: &TCPAddr { ip: i_pv4(127, 0, 0, 1), port: 5682 },
-    primaries: [&TCPAddr { ip: i_pv4(127, 0, 0, 1), port: 5682 }],
+    primaries: AddrList { &TCPAddr { ip: i_pv4(127, 0, 0, 1), port: 5682 } },
     fallbacks: nil,
     err: nil,
 }, struct { filter: (IPAddr) -> boolean, ips: [IPAddr], inetaddr: (IPAddr) -> Addr, first: Addr, primaries: AddrList, fallbacks: AddrList, err: Error } {
@@ -98,7 +98,7 @@ let addr_list_tests: [struct { filter: (IPAddr) -> boolean, ips: [IPAddr], ineta
     ips: [IPAddr { ip: i_pv4(127, 0, 0, 1) }, IPAddr { ip: i_pv6loopback }],
     inetaddr: test_inetaddr,
     first: &TCPAddr { ip: i_pv6loopback, port: 5682 },
-    primaries: [&TCPAddr { ip: i_pv6loopback, port: 5682 }],
+    primaries: AddrList { &TCPAddr { ip: i_pv6loopback, port: 5682 } },
     fallbacks: nil,
     err: nil,
 }, struct { filter: (IPAddr) -> boolean, ips: [IPAddr], inetaddr: (IPAddr) -> Addr, first: Addr, primaries: AddrList, fallbacks: AddrList, err: Error } {
@@ -106,7 +106,7 @@ let addr_list_tests: [struct { filter: (IPAddr) -> boolean, ips: [IPAddr], ineta
     ips: [IPAddr { ip: i_pv6loopback }, IPAddr { ip: i_pv4(127, 0, 0, 1) }],
     inetaddr: test_inetaddr,
     first: &TCPAddr { ip: i_pv6loopback, port: 5682 },
-    primaries: [&TCPAddr { ip: i_pv6loopback, port: 5682 }],
+    primaries: AddrList { &TCPAddr { ip: i_pv6loopback, port: 5682 } },
     fallbacks: nil,
     err: nil,
 }, struct { filter: (IPAddr) -> boolean, ips: [IPAddr], inetaddr: (IPAddr) -> Addr, first: Addr, primaries: AddrList, fallbacks: AddrList, err: Error } {
@@ -185,10 +185,10 @@ export function test_addr_list(mutable t: &testing::T) {
 }
 
 export function test_addr_list_partition(mutable t: &testing::T) {
-    let addrs: AddrList = [&IPAddr { ip: parse_ip("fe80::"), zone: "eth0" }, &IPAddr { ip: parse_ip("fe80::1"), zone: "eth0" }, &IPAddr { ip: parse_ip("fe80::2"), zone: "eth0" }]
-    let cases: [struct { last_byte: byte, primaries: AddrList, fallbacks: AddrList }] = [struct { last_byte: byte, primaries: AddrList, fallbacks: AddrList } { last_byte: 0, primaries: [addrs[0]], fallbacks: [addrs[1], addrs[2]] }, struct { last_byte: byte, primaries: AddrList, fallbacks: AddrList } { last_byte: 1, primaries: [addrs[0], addrs[2]], fallbacks: [addrs[1]] }, struct { last_byte: byte, primaries: AddrList, fallbacks: AddrList } { last_byte: 2, primaries: [addrs[0], addrs[1]], fallbacks: [addrs[2]] }, struct { last_byte: byte, primaries: AddrList, fallbacks: AddrList } { last_byte: 3, primaries: [addrs[0], addrs[1], addrs[2]], fallbacks: nil }]
+    let addrs = AddrList { &IPAddr { ip: parse_ip("fe80::"), zone: "eth0" }, &IPAddr { ip: parse_ip("fe80::1"), zone: "eth0" }, &IPAddr { ip: parse_ip("fe80::2"), zone: "eth0" } }
+    let cases: [struct { last_byte: byte, primaries: AddrList, fallbacks: AddrList }] = [struct { last_byte: byte, primaries: AddrList, fallbacks: AddrList } { last_byte: 0, primaries: AddrList { addrs[0] }, fallbacks: AddrList { addrs[1], addrs[2] } }, struct { last_byte: byte, primaries: AddrList, fallbacks: AddrList } { last_byte: 1, primaries: AddrList { addrs[0], addrs[2] }, fallbacks: AddrList { addrs[1] } }, struct { last_byte: byte, primaries: AddrList, fallbacks: AddrList } { last_byte: 2, primaries: AddrList { addrs[0], addrs[1] }, fallbacks: AddrList { addrs[2] } }, struct { last_byte: byte, primaries: AddrList, fallbacks: AddrList } { last_byte: 3, primaries: AddrList { addrs[0], addrs[1], addrs[2] }, fallbacks: nil }]
     for (i, tt) in cases {
-        for invert in [false, true] {
+        for invert in (([boolean]) { false, true }) {
             let (primaries, fallbacks) = addrs.partition(function(a: Addr) -> boolean {
                 let ip = (assert_as<&IPAddr>(a)).ip
                 return (ip[ip.length() - 1] == tt.last_byte) != invert

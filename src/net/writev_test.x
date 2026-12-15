@@ -16,10 +16,7 @@ import testing
 
 export function test_buffers_read(mutable t: &testing::T) {
     const STORY = "once upon a time in Gopherland ... "
-    let mutable buffers: Buffers = [
-        "once " as [byte], "upon " as [byte], "a " as [byte], "time " as [byte], "in " as [byte],
-        "Gopherland ... " as [byte]
-    ]
+    let mutable buffers = Buffers { "once " as [byte], "upon " as [byte], "a " as [byte], "time " as [byte], "in " as [byte], "Gopherland ... " as [byte] }
     let (got, err) = io::read_all(&buffers)
     if err != nil {
         t.fatal(err)
@@ -34,13 +31,13 @@ export function test_buffers_read(mutable t: &testing::T) {
 
 export function test_buffers_consume(mutable t: &testing::T) {
     let tests: [struct { in: Buffers, consume: int64, want: Buffers }] = [
-        struct { in: Buffers, consume: int64, want: Buffers } { in: ["foo" as [byte], "bar" as [byte]], consume: 0, want: ["foo" as [byte], "bar" as [byte]] },
-        struct { in: Buffers, consume: int64, want: Buffers } { in: ["foo" as [byte], "bar" as [byte]], consume: 2, want: ["o" as [byte], "bar" as [byte]] },
-        struct { in: Buffers, consume: int64, want: Buffers } { in: ["foo" as [byte], "bar" as [byte]], consume: 3, want: ["bar" as [byte]] },
-        struct { in: Buffers, consume: int64, want: Buffers } { in: ["foo" as [byte], "bar" as [byte]], consume: 4, want: ["ar" as [byte]] },
-        struct { in: Buffers, consume: int64, want: Buffers } { in: [nil, nil, nil, "bar" as [byte]], consume: 1, want: ["ar" as [byte]] },
-        struct { in: Buffers, consume: int64, want: Buffers } { in: [nil, nil, nil, "foo" as [byte]], consume: 0, want: ["foo" as [byte]] },
-        struct { in: Buffers, consume: int64, want: Buffers } { in: [nil, nil, nil], consume: 0, want: [] }
+        struct { in: Buffers, consume: int64, want: Buffers } { in: Buffers { "foo" as [byte], "bar" as [byte] }, consume: 0, want: Buffers { "foo" as [byte], "bar" as [byte] } },
+        struct { in: Buffers, consume: int64, want: Buffers } { in: Buffers { "foo" as [byte], "bar" as [byte] }, consume: 2, want: Buffers { "o" as [byte], "bar" as [byte] } },
+        struct { in: Buffers, consume: int64, want: Buffers } { in: Buffers { "foo" as [byte], "bar" as [byte] }, consume: 3, want: Buffers { "bar" as [byte] } },
+        struct { in: Buffers, consume: int64, want: Buffers } { in: Buffers { "foo" as [byte], "bar" as [byte] }, consume: 4, want: Buffers { "ar" as [byte] } },
+        struct { in: Buffers, consume: int64, want: Buffers } { in: Buffers { nil, nil, nil, "bar" as [byte] }, consume: 1, want: Buffers { "ar" as [byte] } },
+        struct { in: Buffers, consume: int64, want: Buffers } { in: Buffers { nil, nil, nil, "foo" as [byte] }, consume: 0, want: Buffers { "foo" as [byte] } },
+        struct { in: Buffers, consume: int64, want: Buffers } { in: Buffers { nil, nil, nil }, consume: 0, want: Buffers::with_length(0) }
     ]
     for (i, tt) in tests {
         let mutable in = tt.in
@@ -52,8 +49,8 @@ export function test_buffers_consume(mutable t: &testing::T) {
 }
 
 export function test_buffers_write_to(mutable t: &testing::T) {
-    for name in ["WriteTo", "Copy"] {
-        for size in [0, 10, 1023, 1024, 1025] {
+    for name in (([string]) { "WriteTo", "Copy" }) {
+        for size in (([integer]) { 0, 10, 1023, 1024, 1025 }) {
             t.run(fmt::sprintf("%s/%d", name, size), function(t: &testing::T) {
                 test_buffer_write_to(t, size, name == "Copy")
             })

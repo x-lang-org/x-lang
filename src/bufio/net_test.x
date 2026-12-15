@@ -52,8 +52,8 @@ export function test_copy_unixpacket(mutable t: &testing::T) {
             }
         }
     }() }
-    let mutable client_conn: &net::UnixConn = nil
-    (client_conn, err) = net::dial_unix("unixpacket", nil, addr)
+    let (mutable client_conn, _re_0_1) = net::dial_unix("unixpacket", nil, addr)
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -61,8 +61,8 @@ export function test_copy_unixpacket(mutable t: &testing::T) {
     defer client_conn.close()
     const DATA = "data"
     let r = bufio::new_reader(strings::new_reader(DATA))
-    let mutable n: int64 = 0
-    (n, err) = io::copy(client_conn, r)
+    let (n, _re_1_1) = io::copy(client_conn, r)
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }

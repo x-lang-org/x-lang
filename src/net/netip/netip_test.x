@@ -18,10 +18,11 @@ import slices
 import strings
 import testing
 import unique
+import net.netip as netip_pkg
 
 let long = flag::bool_val("long", false, "run long tests")
 
-alias Uint128 = Uint128
+alias Uint128_local = Uint128
 
 let must_prefix = must_parse_prefix
 
@@ -31,24 +32,24 @@ let must_ip_port = must_parse_addr_port
 
 export function test_parse_addr(mutable t: &testing::T) {
     let valid_i_ps: [struct { in: string, ip: Addr, str: string, want_err: string }] = [
-        struct { in: string, ip: netip::Addr, str: string, want_err: string } { in: "0.0.0.0", ip: mk_addr(mk128(0, 0xffff00000000), z4) },
-        struct { in: string, ip: netip::Addr, str: string, want_err: string } { in: "192.168.140.255", ip: mk_addr(mk128(0, 0xffffc0a88cff), z4) },
-        struct { in: string, ip: netip::Addr, str: string, want_err: string } { in: "010.000.015.001", want_err: "ParseAddr(\"010.000.015.001\"): IPv4 field has octet with leading zero" },
-        struct { in: string, ip: netip::Addr, str: string, want_err: string } { in: "000001.00000002.00000003.000000004", want_err: "ParseAddr(\"000001.00000002.00000003.000000004\"): IPv4 field has octet with leading zero" },
-        struct { in: string, ip: netip::Addr, str: string, want_err: string } { in: "::ffff:1.2.03.4", want_err: "ParseAddr(\"::ffff:1.2.03.4\"): IPv4 field has octet with leading zero" },
-        struct { in: string, ip: netip::Addr, str: string, want_err: string } { in: "::ffff:1.2.3.z", want_err: "ParseAddr(\"::ffff:1.2.3.z\"): unexpected character (at \"z\")" },
-        struct { in: string, ip: netip::Addr, str: string, want_err: string } { in: "::", ip: mk_addr(mk128(0, 0), z6noz) },
-        struct { in: string, ip: netip::Addr, str: string, want_err: string } { in: "::1", ip: mk_addr(mk128(0, 1), z6noz) },
-        struct { in: string, ip: netip::Addr, str: string, want_err: string } { in: "fd7a:115c:a1e0:ab12:4843:cd96:626b:430b", ip: mk_addr(mk128(0xfd7a115ca1e0ab12, 0x4843cd96626b430b), z6noz) },
-        struct { in: string, ip: netip::Addr, str: string, want_err: string } { in: "fd7a:115c::626b:430b", ip: mk_addr(mk128(0xfd7a115c00000000, 0x00000000626b430b), z6noz) },
-        struct { in: string, ip: netip::Addr, str: string, want_err: string } { in: "fd7a:115c:a1e0:ab12:4843:cd96::", ip: mk_addr(mk128(0xfd7a115ca1e0ab12, 0x4843cd9600000000), z6noz) },
-        struct { in: string, ip: netip::Addr, str: string, want_err: string } { in: "fd7a:115c:a1e0:ab12:4843:cd96:626b::", ip: mk_addr(mk128(0xfd7a115ca1e0ab12, 0x4843cd96626b0000), z6noz), str: "fd7a:115c:a1e0:ab12:4843:cd96:626b:0" },
-        struct { in: string, ip: netip::Addr, str: string, want_err: string } { in: "fd7a:115c:a1e0::4843:cd96:626b:430b", ip: mk_addr(mk128(0xfd7a115ca1e00000, 0x4843cd96626b430b), z6noz), str: "fd7a:115c:a1e0:0:4843:cd96:626b:430b" },
-        struct { in: string, ip: netip::Addr, str: string, want_err: string } { in: "::ffff:192.168.140.255", ip: mk_addr(mk128(0, 0x0000ffffc0a88cff), z6noz), str: "::ffff:192.168.140.255" },
-        struct { in: string, ip: netip::Addr, str: string, want_err: string } { in: "fd7a:115c:a1e0:ab12:4843:cd96:626b:430b%eth0", ip: mk_addr(mk128(0xfd7a115ca1e0ab12, 0x4843cd96626b430b), unique::make(make_addr_detail(true, "eth0"))) },
-        struct { in: string, ip: netip::Addr, str: string, want_err: string } { in: "1:2::ffff:192.168.140.255%eth1", ip: mk_addr(mk128(0x0001000200000000, 0x0000ffffc0a88cff), unique::make(make_addr_detail(true, "eth1"))), str: "1:2::ffff:c0a8:8cff%eth1" },
-        struct { in: string, ip: netip::Addr, str: string, want_err: string } { in: "::ffff:192.168.140.255%eth1", ip: mk_addr(mk128(0, 0x0000ffffc0a88cff), unique::make(make_addr_detail(true, "eth1"))), str: "::ffff:192.168.140.255%eth1" },
-        struct { in: string, ip: netip::Addr, str: string, want_err: string } { in: "FD9E:1A04:F01D::1", ip: mk_addr(mk128(0xfd9e1a04f01d0000, 0x1), z6noz), str: "fd9e:1a04:f01d::1" }
+        struct { in: string, ip: netip_pkg::Addr, str: string, want_err: string } { in: "0.0.0.0", ip: mk_addr(mk128(0, 0xffff00000000), z4) },
+        struct { in: string, ip: netip_pkg::Addr, str: string, want_err: string } { in: "192.168.140.255", ip: mk_addr(mk128(0, 0xffffc0a88cff), z4) },
+        struct { in: string, ip: netip_pkg::Addr, str: string, want_err: string } { in: "010.000.015.001", want_err: "ParseAddr(\"010.000.015.001\"): IPv4 field has octet with leading zero" },
+        struct { in: string, ip: netip_pkg::Addr, str: string, want_err: string } { in: "000001.00000002.00000003.000000004", want_err: "ParseAddr(\"000001.00000002.00000003.000000004\"): IPv4 field has octet with leading zero" },
+        struct { in: string, ip: netip_pkg::Addr, str: string, want_err: string } { in: "::ffff:1.2.03.4", want_err: "ParseAddr(\"::ffff:1.2.03.4\"): IPv4 field has octet with leading zero" },
+        struct { in: string, ip: netip_pkg::Addr, str: string, want_err: string } { in: "::ffff:1.2.3.z", want_err: "ParseAddr(\"::ffff:1.2.3.z\"): unexpected character (at \"z\")" },
+        struct { in: string, ip: netip_pkg::Addr, str: string, want_err: string } { in: "::", ip: mk_addr(mk128(0, 0), z6noz) },
+        struct { in: string, ip: netip_pkg::Addr, str: string, want_err: string } { in: "::1", ip: mk_addr(mk128(0, 1), z6noz) },
+        struct { in: string, ip: netip_pkg::Addr, str: string, want_err: string } { in: "fd7a:115c:a1e0:ab12:4843:cd96:626b:430b", ip: mk_addr(mk128(0xfd7a115ca1e0ab12, 0x4843cd96626b430b), z6noz) },
+        struct { in: string, ip: netip_pkg::Addr, str: string, want_err: string } { in: "fd7a:115c::626b:430b", ip: mk_addr(mk128(0xfd7a115c00000000, 0x00000000626b430b), z6noz) },
+        struct { in: string, ip: netip_pkg::Addr, str: string, want_err: string } { in: "fd7a:115c:a1e0:ab12:4843:cd96::", ip: mk_addr(mk128(0xfd7a115ca1e0ab12, 0x4843cd9600000000), z6noz) },
+        struct { in: string, ip: netip_pkg::Addr, str: string, want_err: string } { in: "fd7a:115c:a1e0:ab12:4843:cd96:626b::", ip: mk_addr(mk128(0xfd7a115ca1e0ab12, 0x4843cd96626b0000), z6noz), str: "fd7a:115c:a1e0:ab12:4843:cd96:626b:0" },
+        struct { in: string, ip: netip_pkg::Addr, str: string, want_err: string } { in: "fd7a:115c:a1e0::4843:cd96:626b:430b", ip: mk_addr(mk128(0xfd7a115ca1e00000, 0x4843cd96626b430b), z6noz), str: "fd7a:115c:a1e0:0:4843:cd96:626b:430b" },
+        struct { in: string, ip: netip_pkg::Addr, str: string, want_err: string } { in: "::ffff:192.168.140.255", ip: mk_addr(mk128(0, 0x0000ffffc0a88cff), z6noz), str: "::ffff:192.168.140.255" },
+        struct { in: string, ip: netip_pkg::Addr, str: string, want_err: string } { in: "fd7a:115c:a1e0:ab12:4843:cd96:626b:430b%eth0", ip: mk_addr(mk128(0xfd7a115ca1e0ab12, 0x4843cd96626b430b), unique::make(make_addr_detail(true, "eth0"))) },
+        struct { in: string, ip: netip_pkg::Addr, str: string, want_err: string } { in: "1:2::ffff:192.168.140.255%eth1", ip: mk_addr(mk128(0x0001000200000000, 0x0000ffffc0a88cff), unique::make(make_addr_detail(true, "eth1"))), str: "1:2::ffff:c0a8:8cff%eth1" },
+        struct { in: string, ip: netip_pkg::Addr, str: string, want_err: string } { in: "::ffff:192.168.140.255%eth1", ip: mk_addr(mk128(0, 0x0000ffffc0a88cff), unique::make(make_addr_detail(true, "eth1"))), str: "::ffff:192.168.140.255%eth1" },
+        struct { in: string, ip: netip_pkg::Addr, str: string, want_err: string } { in: "FD9E:1A04:F01D::1", ip: mk_addr(mk128(0xfd9e1a04f01d0000, 0x1), z6noz), str: "fd9e:1a04:f01d::1" }
     ]
     for test in valid_i_ps {
         t.run(test.in, function(mutable t: &testing::T) {
@@ -65,8 +66,8 @@ export function test_parse_addr(mutable t: &testing::T) {
             if got != test.ip {
                 t.errorf("got %#v, want %#v", got, test.ip)
             }
-            let mutable got2 = netip::Addr {}
-            (got2, err) = parse_addr(test.in)
+            let (got2, _re_0_1) = parse_addr(test.in)
+            err = _re_0_1
             if err != nil {
                 t.fatal(err)
             }
@@ -74,16 +75,16 @@ export function test_parse_addr(mutable t: &testing::T) {
                 t.errorf("ParseAddr(%q) got 2 different results: %#v, %#v", test.in, got, got2)
             }
             let mutable s = got.string()
-            let mutable got3 = netip::Addr {}
-            (got3, err) = parse_addr(s)
+            let (got3, _re_1_1) = parse_addr(s)
+            err = _re_1_1
             if err != nil {
                 t.fatal(err)
             }
             if got != got3 {
                 t.errorf("ParseAddr(%q) != ParseAddr(ParseIP(%q).String()). Got %#v, want %#v", test.in, test.in, got3, got)
             }
-            let mutable slow = netip::Addr {}
-            (slow, err) = parse_ip_slow(test.in)
+            let (slow, _re_2_1) = parse_ip_slow(test.in)
+            err = _re_2_1
             if err != nil {
                 t.fatal(err)
             }
@@ -100,7 +101,7 @@ export function test_parse_addr(mutable t: &testing::T) {
             }
             test_append_to_marshal(t, got)
             let js = "\"" + test.in + "\""
-            let mutable jsgot: Addr = netip::Addr {}
+            let mutable jsgot: Addr = netip_pkg::Addr {}
             {
                 let err = json::unmarshal(js as [byte], &jsgot)
                 if err != nil {
@@ -110,8 +111,8 @@ export function test_parse_addr(mutable t: &testing::T) {
             if jsgot != got {
                 t.errorf("json.Unmarshal(%q) = %#v, want %#v", test.in, jsgot, got)
             }
-            let mutable jsb: [byte] = nil
-            (jsb, err) = json::marshal(jsgot)
+            let (jsb, _re_3_1) = json::marshal(jsgot)
+            err = _re_3_1
             if err != nil {
                 t.fatal(err)
             }
@@ -137,8 +138,8 @@ export function test_parse_addr(mutable t: &testing::T) {
             if err == nil {
                 t.errorf("ParseAddr(%q) = %#v, want error", s, got)
             }
-            let mutable slow = netip::Addr {}
-            (slow, err) = parse_ip_slow(s)
+            let (slow, _re_4_1) = parse_ip_slow(s)
+            err = _re_4_1
             if err == nil {
                 t.errorf("parseIPSlow(%q) = %#v, want error", s, slow)
             }
@@ -149,7 +150,7 @@ export function test_parse_addr(mutable t: &testing::T) {
             if s == "" {
                 return
             }
-            let mutable jsgot: Addr = netip::Addr {}
+            let mutable jsgot: Addr = netip_pkg::Addr {}
             let js = ("\"" + s + "\"") as [byte]
             {
                 let err = json::unmarshal(js, &jsgot)
@@ -162,7 +163,7 @@ export function test_parse_addr(mutable t: &testing::T) {
 }
 
 export function test_addr_from_slice(mutable t: &testing::T) {
-    let tests: [struct { ip: [byte], want_addr: Addr, want_ok: boolean }] = [struct { ip: [byte], want_addr: netip::Addr, want_ok: boolean } { ip: [10, 0, 0, 1], want_addr: must_ip("10.0.0.1"), want_ok: true }, struct { ip: [byte], want_addr: netip::Addr, want_ok: boolean } { ip: [0xfe, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x01], want_addr: must_ip("fe80::01"), want_ok: true }, struct { ip: [byte], want_addr: netip::Addr, want_ok: boolean } { ip: [0, 1, 2], want_addr: Addr {}, want_ok: false }, struct { ip: [byte], want_addr: netip::Addr, want_ok: boolean } { ip: nil, want_addr: Addr {}, want_ok: false }]
+    let tests: [struct { ip: [byte], want_addr: Addr, want_ok: boolean }] = [struct { ip: [byte], want_addr: netip_pkg::Addr, want_ok: boolean } { ip: [10, 0, 0, 1], want_addr: must_ip("10.0.0.1"), want_ok: true }, struct { ip: [byte], want_addr: netip_pkg::Addr, want_ok: boolean } { ip: [0xfe, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x01], want_addr: must_ip("fe80::01"), want_ok: true }, struct { ip: [byte], want_addr: netip_pkg::Addr, want_ok: boolean } { ip: [0, 1, 2], want_addr: Addr {}, want_ok: false }, struct { ip: [byte], want_addr: netip_pkg::Addr, want_ok: boolean } { ip: nil, want_addr: Addr {}, want_ok: false }]
     for tt in tests {
         let (addr, ok) = addr_from_slice(tt.ip)
         if ok != tt.want_ok or addr != tt.want_addr {
@@ -179,17 +180,17 @@ export function test_i_pv4_constructors(mutable t: &testing::T) {
 
 export function test_addr_append_text(mutable t: &testing::T) {
     let tests: [struct { ip: Addr, want: string }] = [
-        struct { ip: netip::Addr, want: string } { ip: Addr {}, want: "" },
-        struct { ip: netip::Addr, want: string } { ip: must_ip("1.2.3.4"), want: "1.2.3.4" },
-        struct { ip: netip::Addr, want: string } { ip: must_ip("fd7a:115c:a1e0:ab12:4843:cd96:626b:430b"), want: "fd7a:115c:a1e0:ab12:4843:cd96:626b:430b" },
-        struct { ip: netip::Addr, want: string } { ip: must_ip("::ffff:192.168.140.255"), want: "::ffff:192.168.140.255" },
-        struct { ip: netip::Addr, want: string } { ip: must_ip("::ffff:192.168.140.255%en0"), want: "::ffff:192.168.140.255%en0" }
+        struct { ip: netip_pkg::Addr, want: string } { ip: Addr {}, want: "" },
+        struct { ip: netip_pkg::Addr, want: string } { ip: must_ip("1.2.3.4"), want: "1.2.3.4" },
+        struct { ip: netip_pkg::Addr, want: string } { ip: must_ip("fd7a:115c:a1e0:ab12:4843:cd96:626b:430b"), want: "fd7a:115c:a1e0:ab12:4843:cd96:626b:430b" },
+        struct { ip: netip_pkg::Addr, want: string } { ip: must_ip("::ffff:192.168.140.255"), want: "::ffff:192.168.140.255" },
+        struct { ip: netip_pkg::Addr, want: string } { ip: must_ip("::ffff:192.168.140.255%en0"), want: "::ffff:192.168.140.255%en0" }
     ]
     for (i, tc) in tests {
         let ip = tc.ip
         let mutable mt_append = ([byte])::with_length_and_capacity(4, 32)
-        let mutable err: Error = nil
-        (mt_append, err) = ip.append_text(mt_append)
+        let (_re_5_0, err) = ip.append_text(mt_append)
+        mt_append = _re_5_0
         mt_append = mt_append[4..]
         if err != nil {
             t.fatal(err)
@@ -209,7 +210,7 @@ export function test_addr_marshal_unmarshal_binary(mutable t: &testing::T) {
         struct { ip: string, want_size: integer } { ip: "::ffff:c000:0280%eth0", want_size: 20 }
     ]
     for tc in tests {
-        let mutable ip: Addr = netip::Addr {}
+        let mutable ip: Addr = netip_pkg::Addr {}
         if tc.ip.length() > 0 {
             ip = must_ip(tc.ip)
         }
@@ -220,7 +221,7 @@ export function test_addr_marshal_unmarshal_binary(mutable t: &testing::T) {
         if b.length() != tc.want_size {
             t.fatalf("%q encoded to size %d; want %d", tc.ip, b.length(), tc.want_size)
         }
-        let mutable ip2: Addr = netip::Addr {}
+        let mutable ip2: Addr = netip_pkg::Addr {}
         {
             let err = ip2.unmarshal_binary(b)
             if err != nil {
@@ -239,7 +240,7 @@ export function test_addr_marshal_unmarshal_binary(mutable t: &testing::T) {
         if b_append.length() != tc.want_size {
             t.fatalf("%q encoded to size %d; want %d", tc.ip, b_append.length(), tc.want_size)
         }
-        let mutable ip3: Addr = netip::Addr {}
+        let mutable ip3: Addr = netip_pkg::Addr {}
         {
             let err = ip3.unmarshal_binary(b_append)
             if err != nil {
@@ -250,8 +251,8 @@ export function test_addr_marshal_unmarshal_binary(mutable t: &testing::T) {
             t.fatalf("got %v; want %v", ip3, ip)
         }
     }
-    for n in [3, 5] {
-        let mutable ip2: Addr = netip::Addr {}
+    for n in (([integer]) { 3, 5 }) {
+        let mutable ip2: Addr = netip_pkg::Addr {}
         {
             let err = ip2.unmarshal_binary(bytes::repeat([1], n))
             if err == nil {
@@ -263,12 +264,12 @@ export function test_addr_marshal_unmarshal_binary(mutable t: &testing::T) {
 
 export function test_addr_port_marshal_text_string(mutable t: &testing::T) {
     let tests: [struct { in: AddrPort, want: string }] = [
-        struct { in: netip::AddrPort, want: string } { in: must_ip_port("1.2.3.4:80"), want: "1.2.3.4:80" },
-        struct { in: netip::AddrPort, want: string } { in: must_ip_port("[::]:80"), want: "[::]:80" },
-        struct { in: netip::AddrPort, want: string } { in: must_ip_port("[1::CAFE]:80"), want: "[1::cafe]:80" },
-        struct { in: netip::AddrPort, want: string } { in: must_ip_port("[1::CAFE%en0]:80"), want: "[1::cafe%en0]:80" },
-        struct { in: netip::AddrPort, want: string } { in: must_ip_port("[::FFFF:192.168.140.255]:80"), want: "[::ffff:192.168.140.255]:80" },
-        struct { in: netip::AddrPort, want: string } { in: must_ip_port("[::FFFF:192.168.140.255%en0]:80"), want: "[::ffff:192.168.140.255%en0]:80" }
+        struct { in: netip_pkg::AddrPort, want: string } { in: must_ip_port("1.2.3.4:80"), want: "1.2.3.4:80" },
+        struct { in: netip_pkg::AddrPort, want: string } { in: must_ip_port("[::]:80"), want: "[::]:80" },
+        struct { in: netip_pkg::AddrPort, want: string } { in: must_ip_port("[1::CAFE]:80"), want: "[1::cafe]:80" },
+        struct { in: netip_pkg::AddrPort, want: string } { in: must_ip_port("[1::CAFE%en0]:80"), want: "[1::cafe%en0]:80" },
+        struct { in: netip_pkg::AddrPort, want: string } { in: must_ip_port("[::FFFF:192.168.140.255]:80"), want: "[::ffff:192.168.140.255]:80" },
+        struct { in: netip_pkg::AddrPort, want: string } { in: must_ip_port("[::FFFF:192.168.140.255%en0]:80"), want: "[::ffff:192.168.140.255%en0]:80" }
     ]
     for (i, tt) in tests {
         {
@@ -301,7 +302,7 @@ export function test_addr_port_marshal_text_string(mutable t: &testing::T) {
 export function test_addr_port_marshal_unmarshal_binary(mutable t: &testing::T) {
     let tests: [struct { ipport: string, want_size: integer }] = [struct { ipport: string, want_size: integer } { ipport: "1.2.3.4:51820", want_size: 4 + 2 }, struct { ipport: string, want_size: integer } { ipport: "[fd7a:115c:a1e0:ab12:4843:cd96:626b:430b]:80", want_size: 16 + 2 }, struct { ipport: string, want_size: integer } { ipport: "[::ffff:c000:0280]:65535", want_size: 16 + 2 }, struct { ipport: string, want_size: integer } { ipport: "[::ffff:c000:0280%eth0]:1", want_size: 20 + 2 }]
     for tc in tests {
-        let mutable ipport: AddrPort = netip::AddrPort {}
+        let mutable ipport: AddrPort = netip_pkg::AddrPort {}
         if tc.ipport.length() > 0 {
             ipport = must_ip_port(tc.ipport)
         }
@@ -312,7 +313,7 @@ export function test_addr_port_marshal_unmarshal_binary(mutable t: &testing::T) 
         if b.length() != tc.want_size {
             t.fatalf("%q encoded to size %d; want %d", tc.ipport, b.length(), tc.want_size)
         }
-        let mutable ipport2: AddrPort = netip::AddrPort {}
+        let mutable ipport2: AddrPort = netip_pkg::AddrPort {}
         {
             let err = ipport2.unmarshal_binary(b)
             if err != nil {
@@ -331,7 +332,7 @@ export function test_addr_port_marshal_unmarshal_binary(mutable t: &testing::T) 
         if b_append.length() != tc.want_size {
             t.fatalf("%q encoded to size %d; want %d", tc.ipport, b_append.length(), tc.want_size)
         }
-        let mutable ipport3: AddrPort = netip::AddrPort {}
+        let mutable ipport3: AddrPort = netip_pkg::AddrPort {}
         {
             let err = ipport3.unmarshal_binary(b_append)
             if err != nil {
@@ -342,8 +343,8 @@ export function test_addr_port_marshal_unmarshal_binary(mutable t: &testing::T) 
             t.fatalf("got %v; want %v", ipport3, ipport)
         }
     }
-    for n in [3, 7] {
-        let mutable ipport2: AddrPort = netip::AddrPort {}
+    for n in (([integer]) { 3, 7 }) {
+        let mutable ipport2: AddrPort = netip_pkg::AddrPort {}
         {
             let err = ipport2.unmarshal_binary(bytes::repeat([1], n))
             if err == nil {
@@ -355,11 +356,11 @@ export function test_addr_port_marshal_unmarshal_binary(mutable t: &testing::T) 
 
 export function test_prefix_marshal_text_string(mutable t: &testing::T) {
     let tests: [struct { in: Prefix, want: string }] = [
-        struct { in: netip::Prefix, want: string } { in: must_prefix("1.2.3.4/24"), want: "1.2.3.4/24" },
-        struct { in: netip::Prefix, want: string } { in: must_prefix("fd7a:115c:a1e0:ab12:4843:cd96:626b:430b/118"), want: "fd7a:115c:a1e0:ab12:4843:cd96:626b:430b/118" },
-        struct { in: netip::Prefix, want: string } { in: must_prefix("::ffff:c000:0280/96"), want: "::ffff:192.0.2.128/96" },
-        struct { in: netip::Prefix, want: string } { in: must_prefix("::ffff:192.168.140.255/8"), want: "::ffff:192.168.140.255/8" },
-        struct { in: netip::Prefix, want: string } { in: prefix_from(must_ip("::ffff:c000:0280").with_zone("eth0"), 37), want: "::ffff:192.0.2.128/37" }
+        struct { in: netip_pkg::Prefix, want: string } { in: must_prefix("1.2.3.4/24"), want: "1.2.3.4/24" },
+        struct { in: netip_pkg::Prefix, want: string } { in: must_prefix("fd7a:115c:a1e0:ab12:4843:cd96:626b:430b/118"), want: "fd7a:115c:a1e0:ab12:4843:cd96:626b:430b/118" },
+        struct { in: netip_pkg::Prefix, want: string } { in: must_prefix("::ffff:c000:0280/96"), want: "::ffff:192.0.2.128/96" },
+        struct { in: netip_pkg::Prefix, want: string } { in: must_prefix("::ffff:192.168.140.255/8"), want: "::ffff:192.168.140.255/8" },
+        struct { in: netip_pkg::Prefix, want: string } { in: prefix_from(must_ip("::ffff:c000:0280").with_zone("eth0"), 37), want: "::ffff:192.0.2.128/37" }
     ]
     for (i, tt) in tests {
         {
@@ -405,7 +406,7 @@ export function test_prefix_marshal_unmarshal_binary(mutable t: &testing::T) {
         if b.length() != tc.want_size {
             t.fatalf("%q encoded to size %d; want %d", tc.prefix, b.length(), tc.want_size)
         }
-        let mutable prefix2: Prefix = netip::Prefix {}
+        let mutable prefix2: Prefix = netip_pkg::Prefix {}
         {
             let err = prefix2.unmarshal_binary(b)
             if err != nil {
@@ -424,7 +425,7 @@ export function test_prefix_marshal_unmarshal_binary(mutable t: &testing::T) {
         if b_append.length() != tc.want_size {
             t.fatalf("%q encoded to size %d; want %d", tc.prefix, b_append.length(), tc.want_size)
         }
-        let mutable prefix3: Prefix = netip::Prefix {}
+        let mutable prefix3: Prefix = netip_pkg::Prefix {}
         {
             let err = prefix3.unmarshal_binary(b_append)
             if err != nil {
@@ -435,8 +436,8 @@ export function test_prefix_marshal_unmarshal_binary(mutable t: &testing::T) {
             t.fatalf("got %v; want %v", prefix3, prefix)
         }
     }
-    for n in [3, 6] {
-        let mutable prefix2: Prefix = netip::Prefix {}
+    for n in (([integer]) { 3, 6 }) {
+        let mutable prefix2: Prefix = netip_pkg::Prefix {}
         {
             let err = prefix2.unmarshal_binary(bytes::repeat([1], n))
             if err == nil {
@@ -448,14 +449,14 @@ export function test_prefix_marshal_unmarshal_binary(mutable t: &testing::T) {
 
 export function test_addr_marshal_unmarshal(mutable t: &testing::T) {
     let orig = "\"\""
-    let mutable ip: Addr = netip::Addr {}
+    let mutable ip: Addr = netip_pkg::Addr {}
     {
         let err = json::unmarshal(orig as [byte], &ip)
         if err != nil {
             t.fatalf("Unmarshal(%q) got error %v", orig, err)
         }
     }
-    if ip != Addr {} {
+    if ip != (Addr {}) {
         t.errorf("Unmarshal(%q) is not the zero Addr", orig)
     }
     let (jsb, err) = json::marshal(ip)
@@ -469,7 +470,7 @@ export function test_addr_marshal_unmarshal(mutable t: &testing::T) {
 }
 
 export function test_addr_from16(mutable t: &testing::T) {
-    let tests: [struct { name: string, in: [byte; 16], want: Addr }] = [struct { name: string, in: [byte; 16], want: netip::Addr } { name: "v6-raw", in: ([byte; 16]) { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 }, want: mk_addr(mk128(0, 1), z6noz) }, struct { name: string, in: [byte; 16], want: netip::Addr } { name: "v4-raw", in: ([byte; 16]) { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 1, 2, 3, 4 }, want: mk_addr(mk128(0, 0xffff01020304), z6noz) }]
+    let tests: [struct { name: string, in: [byte; 16], want: Addr }] = [struct { name: string, in: [byte; 16], want: netip_pkg::Addr } { name: "v6-raw", in: ([byte; 16]) { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 }, want: mk_addr(mk128(0, 1), z6noz) }, struct { name: string, in: [byte; 16], want: netip_pkg::Addr } { name: "v4-raw", in: ([byte; 16]) { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 1, 2, 3, 4 }, want: mk_addr(mk128(0, 0xffff01020304), z6noz) }]
     for tt in tests {
         t.run(tt.name, function(mutable t: &testing::T) {
             let got = addr_from16(tt.in)
@@ -481,7 +482,7 @@ export function test_addr_from16(mutable t: &testing::T) {
 }
 
 export function test_ip_properties(mutable t: &testing::T) {
-    let nil_ip: Addr = netip::Addr {}
+    let nil_ip: Addr = netip_pkg::Addr {}
     let unicast4 = must_ip("192.0.2.1")
     let unicast6 = must_ip("2001:db8::1")
     let unicast_zone6 = must_ip("2001:db8::1%eth0")
@@ -503,72 +504,72 @@ export function test_ip_properties(mutable t: &testing::T) {
     let private6mapped4a = must_ip("::ffff:10.0.0.1")
     let private6mapped4b = must_ip("::ffff:172.16.0.1")
     let private6mapped4c = must_ip("::ffff:192.168.1.1")
-    let tests: [struct { name: string, ip: Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean }] = [struct { name: string, ip: netip::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } { name: "nil", ip: nil_ip }, struct { name: string, ip: netip::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } { name: "unicast v4Addr", ip: unicast4, global_unicast: true }, struct { name: string, ip: netip::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } { name: "unicast v6 mapped v4Addr", ip: addr_from16(unicast4.as16()), global_unicast: true }, struct { name: string, ip: netip::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } { name: "unicast v6Addr", ip: unicast6, global_unicast: true }, struct { name: string, ip: netip::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } { name: "unicast v6AddrZone", ip: unicast_zone6, global_unicast: true }, struct { name: string, ip: netip::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } { name: "unicast v6Addr unassigned", ip: unicast6_unassigned, global_unicast: true }, struct { name: string, ip: netip::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } {
+    let tests: [struct { name: string, ip: Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean }] = [struct { name: string, ip: netip_pkg::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } { name: "nil", ip: nil_ip }, struct { name: string, ip: netip_pkg::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } { name: "unicast v4Addr", ip: unicast4, global_unicast: true }, struct { name: string, ip: netip_pkg::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } { name: "unicast v6 mapped v4Addr", ip: addr_from16(unicast4.as16()), global_unicast: true }, struct { name: string, ip: netip_pkg::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } { name: "unicast v6Addr", ip: unicast6, global_unicast: true }, struct { name: string, ip: netip_pkg::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } { name: "unicast v6AddrZone", ip: unicast_zone6, global_unicast: true }, struct { name: string, ip: netip_pkg::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } { name: "unicast v6Addr unassigned", ip: unicast6_unassigned, global_unicast: true }, struct { name: string, ip: netip_pkg::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } {
         name: "multicast v4Addr",
         ip: multicast4,
         link_local_multicast: true,
         multicast: true,
-    }, struct { name: string, ip: netip::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } {
+    }, struct { name: string, ip: netip_pkg::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } {
         name: "multicast v6 mapped v4Addr",
         ip: addr_from16(multicast4.as16()),
         link_local_multicast: true,
         multicast: true,
-    }, struct { name: string, ip: netip::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } {
+    }, struct { name: string, ip: netip_pkg::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } {
         name: "multicast v6Addr",
         ip: multicast6,
         link_local_multicast: true,
         multicast: true,
-    }, struct { name: string, ip: netip::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } {
+    }, struct { name: string, ip: netip_pkg::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } {
         name: "multicast v6AddrZone",
         ip: multicast_zone6,
         link_local_multicast: true,
         multicast: true,
-    }, struct { name: string, ip: netip::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } { name: "link-local unicast v4Addr", ip: llu4, link_local_unicast: true }, struct { name: string, ip: netip::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } { name: "link-local unicast v6 mapped v4Addr", ip: addr_from16(llu4.as16()), link_local_unicast: true }, struct { name: string, ip: netip::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } { name: "link-local unicast v6Addr", ip: llu6, link_local_unicast: true }, struct { name: string, ip: netip::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } { name: "link-local unicast v6Addr upper bound", ip: llu6_last, link_local_unicast: true }, struct { name: string, ip: netip::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } { name: "link-local unicast v6AddrZone", ip: llu_zone6, link_local_unicast: true }, struct { name: string, ip: netip::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } { name: "loopback v4Addr", ip: loopback4, loopback: true }, struct { name: string, ip: netip::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } { name: "loopback v6Addr", ip: i_pv6_loopback(), loopback: true }, struct { name: string, ip: netip::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } { name: "loopback v6 mapped v4Addr", ip: addr_from16(i_pv6_loopback().as16()), loopback: true }, struct { name: string, ip: netip::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } {
+    }, struct { name: string, ip: netip_pkg::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } { name: "link-local unicast v4Addr", ip: llu4, link_local_unicast: true }, struct { name: string, ip: netip_pkg::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } { name: "link-local unicast v6 mapped v4Addr", ip: addr_from16(llu4.as16()), link_local_unicast: true }, struct { name: string, ip: netip_pkg::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } { name: "link-local unicast v6Addr", ip: llu6, link_local_unicast: true }, struct { name: string, ip: netip_pkg::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } { name: "link-local unicast v6Addr upper bound", ip: llu6_last, link_local_unicast: true }, struct { name: string, ip: netip_pkg::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } { name: "link-local unicast v6AddrZone", ip: llu_zone6, link_local_unicast: true }, struct { name: string, ip: netip_pkg::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } { name: "loopback v4Addr", ip: loopback4, loopback: true }, struct { name: string, ip: netip_pkg::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } { name: "loopback v6Addr", ip: i_pv6_loopback(), loopback: true }, struct { name: string, ip: netip_pkg::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } { name: "loopback v6 mapped v4Addr", ip: addr_from16(i_pv6_loopback().as16()), loopback: true }, struct { name: string, ip: netip_pkg::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } {
         name: "interface-local multicast v6Addr",
         ip: ilm6,
         interface_local_multicast: true,
         multicast: true,
-    }, struct { name: string, ip: netip::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } {
+    }, struct { name: string, ip: netip_pkg::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } {
         name: "interface-local multicast v6AddrZone",
         ip: ilm_zone6,
         interface_local_multicast: true,
         multicast: true,
-    }, struct { name: string, ip: netip::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } {
+    }, struct { name: string, ip: netip_pkg::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } {
         name: "private v4Addr 10/8",
         ip: private4a,
         global_unicast: true,
         private: true,
-    }, struct { name: string, ip: netip::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } {
+    }, struct { name: string, ip: netip_pkg::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } {
         name: "private v4Addr 172.16/12",
         ip: private4b,
         global_unicast: true,
         private: true,
-    }, struct { name: string, ip: netip::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } {
+    }, struct { name: string, ip: netip_pkg::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } {
         name: "private v4Addr 192.168/16",
         ip: private4c,
         global_unicast: true,
         private: true,
-    }, struct { name: string, ip: netip::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } {
+    }, struct { name: string, ip: netip_pkg::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } {
         name: "private v6Addr",
         ip: private6,
         global_unicast: true,
         private: true,
-    }, struct { name: string, ip: netip::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } {
+    }, struct { name: string, ip: netip_pkg::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } {
         name: "private v6 mapped v4Addr 10/8",
         ip: private6mapped4a,
         global_unicast: true,
         private: true,
-    }, struct { name: string, ip: netip::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } {
+    }, struct { name: string, ip: netip_pkg::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } {
         name: "private v6 mapped v4Addr 172.16/12",
         ip: private6mapped4b,
         global_unicast: true,
         private: true,
-    }, struct { name: string, ip: netip::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } {
+    }, struct { name: string, ip: netip_pkg::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } {
         name: "private v6 mapped v4Addr 192.168/16",
         ip: private6mapped4c,
         global_unicast: true,
         private: true,
-    }, struct { name: string, ip: netip::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } { name: "unspecified v4Addr", ip: i_pv4_unspecified(), unspecified: true }, struct { name: string, ip: netip::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } { name: "unspecified v6Addr", ip: i_pv6_unspecified(), unspecified: true }]
+    }, struct { name: string, ip: netip_pkg::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } { name: "unspecified v4Addr", ip: i_pv4_unspecified(), unspecified: true }, struct { name: string, ip: netip_pkg::Addr, global_unicast: boolean, interface_local_multicast: boolean, link_local_multicast: boolean, link_local_unicast: boolean, loopback: boolean, multicast: boolean, private: boolean, unspecified: boolean } { name: "unspecified v6Addr", ip: i_pv6_unspecified(), unspecified: true }]
     for tt in tests {
         t.run(tt.name, function(mutable t: &testing::T) {
             let gu = tt.ip.is_global_unicast()
@@ -609,11 +610,11 @@ export function test_ip_properties(mutable t: &testing::T) {
 
 export function test_addr_well_known(mutable t: &testing::T) {
     let tests: [struct { name: string, ip: Addr, std: net::IP }] = [
-        struct { name: string, ip: netip::Addr, std: net::IP } { name: "IPv4 unspecified", ip: i_pv4_unspecified(), std: net::i_pv4zero },
-        struct { name: string, ip: netip::Addr, std: net::IP } { name: "IPv6 link-local all nodes", ip: i_pv6_link_local_all_nodes(), std: net::i_pv6linklocalallnodes },
-        struct { name: string, ip: netip::Addr, std: net::IP } { name: "IPv6 link-local all routers", ip: i_pv6_link_local_all_routers(), std: net::i_pv6linklocalallrouters },
-        struct { name: string, ip: netip::Addr, std: net::IP } { name: "IPv6 loopback", ip: i_pv6_loopback(), std: net::i_pv6loopback },
-        struct { name: string, ip: netip::Addr, std: net::IP } { name: "IPv6 unspecified", ip: i_pv6_unspecified(), std: net::i_pv6unspecified }
+        struct { name: string, ip: netip_pkg::Addr, std: net::IP } { name: "IPv4 unspecified", ip: i_pv4_unspecified(), std: net::i_pv4zero },
+        struct { name: string, ip: netip_pkg::Addr, std: net::IP } { name: "IPv6 link-local all nodes", ip: i_pv6_link_local_all_nodes(), std: net::i_pv6linklocalallnodes },
+        struct { name: string, ip: netip_pkg::Addr, std: net::IP } { name: "IPv6 link-local all routers", ip: i_pv6_link_local_all_routers(), std: net::i_pv6linklocalallrouters },
+        struct { name: string, ip: netip_pkg::Addr, std: net::IP } { name: "IPv6 loopback", ip: i_pv6_loopback(), std: net::i_pv6loopback },
+        struct { name: string, ip: netip_pkg::Addr, std: net::IP } { name: "IPv6 unspecified", ip: i_pv6_unspecified(), std: net::i_pv6unspecified }
     ]
     for tt in tests {
         t.run(tt.name, function(mutable t: &testing::T) {
@@ -628,22 +629,22 @@ export function test_addr_well_known(mutable t: &testing::T) {
 
 export function test_addr_less_compare(mutable t: &testing::T) {
     let tests: [struct { a: Addr, b: Addr, want: boolean }] = [
-        struct { a: netip::Addr, b: netip::Addr, want: boolean } { a: Addr {}, b: Addr {}, want: false },
-        struct { a: netip::Addr, b: netip::Addr, want: boolean } { a: Addr {}, b: must_ip("1.2.3.4"), want: true },
-        struct { a: netip::Addr, b: netip::Addr, want: boolean } { a: must_ip("1.2.3.4"), b: Addr {}, want: false },
-        struct { a: netip::Addr, b: netip::Addr, want: boolean } { a: must_ip("1.2.3.4"), b: must_ip("0102:0304::0"), want: true },
-        struct { a: netip::Addr, b: netip::Addr, want: boolean } { a: must_ip("0102:0304::0"), b: must_ip("1.2.3.4"), want: false },
-        struct { a: netip::Addr, b: netip::Addr, want: boolean } { a: must_ip("1.2.3.4"), b: must_ip("1.2.3.4"), want: false },
-        struct { a: netip::Addr, b: netip::Addr, want: boolean } { a: must_ip("::1"), b: must_ip("::2"), want: true },
-        struct { a: netip::Addr, b: netip::Addr, want: boolean } { a: must_ip("::1"), b: must_ip("::1%foo"), want: true },
-        struct { a: netip::Addr, b: netip::Addr, want: boolean } { a: must_ip("::1%foo"), b: must_ip("::2"), want: true },
-        struct { a: netip::Addr, b: netip::Addr, want: boolean } { a: must_ip("::2"), b: must_ip("::3"), want: true },
-        struct { a: netip::Addr, b: netip::Addr, want: boolean } { a: must_ip("::"), b: must_ip("0.0.0.0"), want: false },
-        struct { a: netip::Addr, b: netip::Addr, want: boolean } { a: must_ip("0.0.0.0"), b: must_ip("::"), want: true },
-        struct { a: netip::Addr, b: netip::Addr, want: boolean } { a: must_ip("::1%a"), b: must_ip("::1%b"), want: true },
-        struct { a: netip::Addr, b: netip::Addr, want: boolean } { a: must_ip("::1%a"), b: must_ip("::1%a"), want: false },
-        struct { a: netip::Addr, b: netip::Addr, want: boolean } { a: must_ip("::1%b"), b: must_ip("::1%a"), want: false },
-        struct { a: netip::Addr, b: netip::Addr, want: boolean } { a: must_ip("::ffff:11.1.1.12"), b: must_ip("11.1.1.12"), want: false }
+        struct { a: netip_pkg::Addr, b: netip_pkg::Addr, want: boolean } { a: Addr {}, b: Addr {}, want: false },
+        struct { a: netip_pkg::Addr, b: netip_pkg::Addr, want: boolean } { a: Addr {}, b: must_ip("1.2.3.4"), want: true },
+        struct { a: netip_pkg::Addr, b: netip_pkg::Addr, want: boolean } { a: must_ip("1.2.3.4"), b: Addr {}, want: false },
+        struct { a: netip_pkg::Addr, b: netip_pkg::Addr, want: boolean } { a: must_ip("1.2.3.4"), b: must_ip("0102:0304::0"), want: true },
+        struct { a: netip_pkg::Addr, b: netip_pkg::Addr, want: boolean } { a: must_ip("0102:0304::0"), b: must_ip("1.2.3.4"), want: false },
+        struct { a: netip_pkg::Addr, b: netip_pkg::Addr, want: boolean } { a: must_ip("1.2.3.4"), b: must_ip("1.2.3.4"), want: false },
+        struct { a: netip_pkg::Addr, b: netip_pkg::Addr, want: boolean } { a: must_ip("::1"), b: must_ip("::2"), want: true },
+        struct { a: netip_pkg::Addr, b: netip_pkg::Addr, want: boolean } { a: must_ip("::1"), b: must_ip("::1%foo"), want: true },
+        struct { a: netip_pkg::Addr, b: netip_pkg::Addr, want: boolean } { a: must_ip("::1%foo"), b: must_ip("::2"), want: true },
+        struct { a: netip_pkg::Addr, b: netip_pkg::Addr, want: boolean } { a: must_ip("::2"), b: must_ip("::3"), want: true },
+        struct { a: netip_pkg::Addr, b: netip_pkg::Addr, want: boolean } { a: must_ip("::"), b: must_ip("0.0.0.0"), want: false },
+        struct { a: netip_pkg::Addr, b: netip_pkg::Addr, want: boolean } { a: must_ip("0.0.0.0"), b: must_ip("::"), want: true },
+        struct { a: netip_pkg::Addr, b: netip_pkg::Addr, want: boolean } { a: must_ip("::1%a"), b: must_ip("::1%b"), want: true },
+        struct { a: netip_pkg::Addr, b: netip_pkg::Addr, want: boolean } { a: must_ip("::1%a"), b: must_ip("::1%a"), want: false },
+        struct { a: netip_pkg::Addr, b: netip_pkg::Addr, want: boolean } { a: must_ip("::1%b"), b: must_ip("::1%a"), want: false },
+        struct { a: netip_pkg::Addr, b: netip_pkg::Addr, want: boolean } { a: must_ip("::ffff:11.1.1.12"), b: must_ip("11.1.1.12"), want: false }
     ]
     for tt in tests {
         let got = tt.a.less(tt.b)
@@ -688,15 +689,15 @@ export function test_addr_less_compare(mutable t: &testing::T) {
 
 export function test_addr_port_compare(mutable t: &testing::T) {
     let tests: [struct { a: AddrPort, b: AddrPort, want: integer }] = [
-        struct { a: netip::AddrPort, b: netip::AddrPort, want: integer } { a: AddrPort {}, b: AddrPort {}, want: 0 },
-        struct { a: netip::AddrPort, b: netip::AddrPort, want: integer } { a: AddrPort {}, b: must_ip_port("1.2.3.4:80"), want: -1 },
-        struct { a: netip::AddrPort, b: netip::AddrPort, want: integer } { a: must_ip_port("1.2.3.4:80"), b: must_ip_port("1.2.3.4:80"), want: 0 },
-        struct { a: netip::AddrPort, b: netip::AddrPort, want: integer } { a: must_ip_port("[::1]:80"), b: must_ip_port("[::1]:80"), want: 0 },
-        struct { a: netip::AddrPort, b: netip::AddrPort, want: integer } { a: must_ip_port("1.2.3.4:80"), b: must_ip_port("2.3.4.5:22"), want: -1 },
-        struct { a: netip::AddrPort, b: netip::AddrPort, want: integer } { a: must_ip_port("[::1]:80"), b: must_ip_port("[::2]:22"), want: -1 },
-        struct { a: netip::AddrPort, b: netip::AddrPort, want: integer } { a: must_ip_port("1.2.3.4:80"), b: must_ip_port("1.2.3.4:443"), want: -1 },
-        struct { a: netip::AddrPort, b: netip::AddrPort, want: integer } { a: must_ip_port("[::1]:80"), b: must_ip_port("[::1]:443"), want: -1 },
-        struct { a: netip::AddrPort, b: netip::AddrPort, want: integer } { a: must_ip_port("1.2.3.4:80"), b: must_ip_port("[0102:0304::0]:80"), want: -1 }
+        struct { a: netip_pkg::AddrPort, b: netip_pkg::AddrPort, want: integer } { a: AddrPort {}, b: AddrPort {}, want: 0 },
+        struct { a: netip_pkg::AddrPort, b: netip_pkg::AddrPort, want: integer } { a: AddrPort {}, b: must_ip_port("1.2.3.4:80"), want: -1 },
+        struct { a: netip_pkg::AddrPort, b: netip_pkg::AddrPort, want: integer } { a: must_ip_port("1.2.3.4:80"), b: must_ip_port("1.2.3.4:80"), want: 0 },
+        struct { a: netip_pkg::AddrPort, b: netip_pkg::AddrPort, want: integer } { a: must_ip_port("[::1]:80"), b: must_ip_port("[::1]:80"), want: 0 },
+        struct { a: netip_pkg::AddrPort, b: netip_pkg::AddrPort, want: integer } { a: must_ip_port("1.2.3.4:80"), b: must_ip_port("2.3.4.5:22"), want: -1 },
+        struct { a: netip_pkg::AddrPort, b: netip_pkg::AddrPort, want: integer } { a: must_ip_port("[::1]:80"), b: must_ip_port("[::2]:22"), want: -1 },
+        struct { a: netip_pkg::AddrPort, b: netip_pkg::AddrPort, want: integer } { a: must_ip_port("1.2.3.4:80"), b: must_ip_port("1.2.3.4:443"), want: -1 },
+        struct { a: netip_pkg::AddrPort, b: netip_pkg::AddrPort, want: integer } { a: must_ip_port("[::1]:80"), b: must_ip_port("[::1]:443"), want: -1 },
+        struct { a: netip_pkg::AddrPort, b: netip_pkg::AddrPort, want: integer } { a: must_ip_port("1.2.3.4:80"), b: must_ip_port("[0102:0304::0]:80"), want: -1 }
     ]
     for tt in tests {
         let got = tt.a.compare(tt.b)
@@ -727,17 +728,17 @@ export function test_addr_port_compare(mutable t: &testing::T) {
 
 export function test_prefix_compare(mutable t: &testing::T) {
     let tests: [struct { a: Prefix, b: Prefix, want: integer }] = [
-        struct { a: netip::Prefix, b: netip::Prefix, want: integer } { a: Prefix {}, b: Prefix {}, want: 0 },
-        struct { a: netip::Prefix, b: netip::Prefix, want: integer } { a: Prefix {}, b: must_prefix("1.2.3.0/24"), want: -1 },
-        struct { a: netip::Prefix, b: netip::Prefix, want: integer } { a: must_prefix("1.2.3.0/24"), b: must_prefix("1.2.3.0/24"), want: 0 },
-        struct { a: netip::Prefix, b: netip::Prefix, want: integer } { a: must_prefix("fe80::/64"), b: must_prefix("fe80::/64"), want: 0 },
-        struct { a: netip::Prefix, b: netip::Prefix, want: integer } { a: must_prefix("1.2.3.0/24"), b: must_prefix("1.2.4.0/24"), want: -1 },
-        struct { a: netip::Prefix, b: netip::Prefix, want: integer } { a: must_prefix("fe80::/64"), b: must_prefix("fe90::/64"), want: -1 },
-        struct { a: netip::Prefix, b: netip::Prefix, want: integer } { a: must_prefix("1.2.0.0/16"), b: must_prefix("1.2.0.0/24"), want: -1 },
-        struct { a: netip::Prefix, b: netip::Prefix, want: integer } { a: must_prefix("fe80::/48"), b: must_prefix("fe80::/64"), want: -1 },
-        struct { a: netip::Prefix, b: netip::Prefix, want: integer } { a: must_prefix("1.2.3.0/24"), b: must_prefix("fe80::/8"), want: -1 },
-        struct { a: netip::Prefix, b: netip::Prefix, want: integer } { a: must_prefix("1.2.3.0/24"), b: must_prefix("1.2.3.4/24"), want: -1 },
-        struct { a: netip::Prefix, b: netip::Prefix, want: integer } { a: must_prefix("1.2.3.0/24"), b: must_prefix("1.2.3.0/28"), want: -1 }
+        struct { a: netip_pkg::Prefix, b: netip_pkg::Prefix, want: integer } { a: Prefix {}, b: Prefix {}, want: 0 },
+        struct { a: netip_pkg::Prefix, b: netip_pkg::Prefix, want: integer } { a: Prefix {}, b: must_prefix("1.2.3.0/24"), want: -1 },
+        struct { a: netip_pkg::Prefix, b: netip_pkg::Prefix, want: integer } { a: must_prefix("1.2.3.0/24"), b: must_prefix("1.2.3.0/24"), want: 0 },
+        struct { a: netip_pkg::Prefix, b: netip_pkg::Prefix, want: integer } { a: must_prefix("fe80::/64"), b: must_prefix("fe80::/64"), want: 0 },
+        struct { a: netip_pkg::Prefix, b: netip_pkg::Prefix, want: integer } { a: must_prefix("1.2.3.0/24"), b: must_prefix("1.2.4.0/24"), want: -1 },
+        struct { a: netip_pkg::Prefix, b: netip_pkg::Prefix, want: integer } { a: must_prefix("fe80::/64"), b: must_prefix("fe90::/64"), want: -1 },
+        struct { a: netip_pkg::Prefix, b: netip_pkg::Prefix, want: integer } { a: must_prefix("1.2.0.0/16"), b: must_prefix("1.2.0.0/24"), want: -1 },
+        struct { a: netip_pkg::Prefix, b: netip_pkg::Prefix, want: integer } { a: must_prefix("fe80::/48"), b: must_prefix("fe80::/64"), want: -1 },
+        struct { a: netip_pkg::Prefix, b: netip_pkg::Prefix, want: integer } { a: must_prefix("1.2.3.0/24"), b: must_prefix("fe80::/8"), want: -1 },
+        struct { a: netip_pkg::Prefix, b: netip_pkg::Prefix, want: integer } { a: must_prefix("1.2.3.0/24"), b: must_prefix("1.2.3.4/24"), want: -1 },
+        struct { a: netip_pkg::Prefix, b: netip_pkg::Prefix, want: integer } { a: must_prefix("1.2.3.0/24"), b: must_prefix("1.2.3.0/28"), want: -1 }
     ]
     for tt in tests {
         let got = tt.a.compare(tt.b)
@@ -795,11 +796,11 @@ export function test_prefix_compare(mutable t: &testing::T) {
 
 export function test_ip_string_expanded(mutable t: &testing::T) {
     let tests: [struct { ip: Addr, s: string }] = [
-        struct { ip: netip::Addr, s: string } { ip: Addr {}, s: "invalid IP" },
-        struct { ip: netip::Addr, s: string } { ip: must_ip("192.0.2.1"), s: "192.0.2.1" },
-        struct { ip: netip::Addr, s: string } { ip: must_ip("::ffff:192.0.2.1"), s: "0000:0000:0000:0000:0000:ffff:c000:0201" },
-        struct { ip: netip::Addr, s: string } { ip: must_ip("2001:db8::1"), s: "2001:0db8:0000:0000:0000:0000:0000:0001" },
-        struct { ip: netip::Addr, s: string } { ip: must_ip("2001:db8::1%eth0"), s: "2001:0db8:0000:0000:0000:0000:0000:0001%eth0" }
+        struct { ip: netip_pkg::Addr, s: string } { ip: Addr {}, s: "invalid IP" },
+        struct { ip: netip_pkg::Addr, s: string } { ip: must_ip("192.0.2.1"), s: "192.0.2.1" },
+        struct { ip: netip_pkg::Addr, s: string } { ip: must_ip("::ffff:192.0.2.1"), s: "0000:0000:0000:0000:0000:ffff:c000:0201" },
+        struct { ip: netip_pkg::Addr, s: string } { ip: must_ip("2001:db8::1"), s: "2001:0db8:0000:0000:0000:0000:0000:0001" },
+        struct { ip: netip_pkg::Addr, s: string } { ip: must_ip("2001:db8::1%eth0"), s: "2001:0db8:0000:0000:0000:0000:0000:0001%eth0" }
     ]
     for tt in tests {
         t.run(tt.ip.string(), function(mutable t: &testing::T) {
@@ -867,7 +868,7 @@ export function test_prefix_marshal_unmarshal(mutable t: &testing::T) {
     for s in tests {
         t.run(s, function(mutable t: &testing::T) {
             let orig = "\"" + s + "\""
-            let mutable p: Prefix = netip::Prefix {}
+            let mutable p: Prefix = netip_pkg::Prefix {}
             {
                 let err = json::unmarshal(orig as [byte], &p)
                 if err != nil {
@@ -898,13 +899,13 @@ export function test_prefix_unmarshal_text_non_zero(mutable t: &testing::T) {
 
 export function test_is4_and_is6(mutable t: &testing::T) {
     let tests: [struct { ip: Addr, is4: boolean, is6: boolean }] = [
-        struct { ip: netip::Addr, is4: boolean, is6: boolean } { ip: Addr {}, is4: false, is6: false },
-        struct { ip: netip::Addr, is4: boolean, is6: boolean } { ip: must_ip("1.2.3.4"), is4: true, is6: false },
-        struct { ip: netip::Addr, is4: boolean, is6: boolean } { ip: must_ip("127.0.0.2"), is4: true, is6: false },
-        struct { ip: netip::Addr, is4: boolean, is6: boolean } { ip: must_ip("::1"), is4: false, is6: true },
-        struct { ip: netip::Addr, is4: boolean, is6: boolean } { ip: must_ip("::ffff:192.0.2.128"), is4: false, is6: true },
-        struct { ip: netip::Addr, is4: boolean, is6: boolean } { ip: must_ip("::fffe:c000:0280"), is4: false, is6: true },
-        struct { ip: netip::Addr, is4: boolean, is6: boolean } { ip: must_ip("::1%eth0"), is4: false, is6: true }
+        struct { ip: netip_pkg::Addr, is4: boolean, is6: boolean } { ip: Addr {}, is4: false, is6: false },
+        struct { ip: netip_pkg::Addr, is4: boolean, is6: boolean } { ip: must_ip("1.2.3.4"), is4: true, is6: false },
+        struct { ip: netip_pkg::Addr, is4: boolean, is6: boolean } { ip: must_ip("127.0.0.2"), is4: true, is6: false },
+        struct { ip: netip_pkg::Addr, is4: boolean, is6: boolean } { ip: must_ip("::1"), is4: false, is6: true },
+        struct { ip: netip_pkg::Addr, is4: boolean, is6: boolean } { ip: must_ip("::ffff:192.0.2.128"), is4: false, is6: true },
+        struct { ip: netip_pkg::Addr, is4: boolean, is6: boolean } { ip: must_ip("::fffe:c000:0280"), is4: false, is6: true },
+        struct { ip: netip_pkg::Addr, is4: boolean, is6: boolean } { ip: must_ip("::1%eth0"), is4: false, is6: true }
     ]
     for tt in tests {
         let got4 = tt.ip.is4()
@@ -920,17 +921,17 @@ export function test_is4_and_is6(mutable t: &testing::T) {
 
 export function test_is4_in6(mutable t: &testing::T) {
     let tests: [struct { ip: Addr, want: boolean, want_unmap: Addr }] = [
-        struct { ip: netip::Addr, want: boolean, want_unmap: netip::Addr } { ip: Addr {}, want: false, want_unmap: Addr {} },
-        struct { ip: netip::Addr, want: boolean, want_unmap: netip::Addr } { ip: must_ip("::ffff:c000:0280"), want: true, want_unmap: must_ip("192.0.2.128") },
-        struct { ip: netip::Addr, want: boolean, want_unmap: netip::Addr } { ip: must_ip("::ffff:192.0.2.128"), want: true, want_unmap: must_ip("192.0.2.128") },
-        struct { ip: netip::Addr, want: boolean, want_unmap: netip::Addr } { ip: must_ip("::ffff:192.0.2.128%eth0"), want: true, want_unmap: must_ip("192.0.2.128") },
-        struct { ip: netip::Addr, want: boolean, want_unmap: netip::Addr } { ip: must_ip("::fffe:c000:0280"), want: false, want_unmap: must_ip("::fffe:c000:0280") },
-        struct { ip: netip::Addr, want: boolean, want_unmap: netip::Addr } { ip: must_ip("::ffff:127.1.2.3"), want: true, want_unmap: must_ip("127.1.2.3") },
-        struct { ip: netip::Addr, want: boolean, want_unmap: netip::Addr } { ip: must_ip("::ffff:7f01:0203"), want: true, want_unmap: must_ip("127.1.2.3") },
-        struct { ip: netip::Addr, want: boolean, want_unmap: netip::Addr } { ip: must_ip("0:0:0:0:0000:ffff:127.1.2.3"), want: true, want_unmap: must_ip("127.1.2.3") },
-        struct { ip: netip::Addr, want: boolean, want_unmap: netip::Addr } { ip: must_ip("0:0:0:0::ffff:127.1.2.3"), want: true, want_unmap: must_ip("127.1.2.3") },
-        struct { ip: netip::Addr, want: boolean, want_unmap: netip::Addr } { ip: must_ip("::1"), want: false, want_unmap: must_ip("::1") },
-        struct { ip: netip::Addr, want: boolean, want_unmap: netip::Addr } { ip: must_ip("1.2.3.4"), want: false, want_unmap: must_ip("1.2.3.4") }
+        struct { ip: netip_pkg::Addr, want: boolean, want_unmap: netip_pkg::Addr } { ip: Addr {}, want: false, want_unmap: Addr {} },
+        struct { ip: netip_pkg::Addr, want: boolean, want_unmap: netip_pkg::Addr } { ip: must_ip("::ffff:c000:0280"), want: true, want_unmap: must_ip("192.0.2.128") },
+        struct { ip: netip_pkg::Addr, want: boolean, want_unmap: netip_pkg::Addr } { ip: must_ip("::ffff:192.0.2.128"), want: true, want_unmap: must_ip("192.0.2.128") },
+        struct { ip: netip_pkg::Addr, want: boolean, want_unmap: netip_pkg::Addr } { ip: must_ip("::ffff:192.0.2.128%eth0"), want: true, want_unmap: must_ip("192.0.2.128") },
+        struct { ip: netip_pkg::Addr, want: boolean, want_unmap: netip_pkg::Addr } { ip: must_ip("::fffe:c000:0280"), want: false, want_unmap: must_ip("::fffe:c000:0280") },
+        struct { ip: netip_pkg::Addr, want: boolean, want_unmap: netip_pkg::Addr } { ip: must_ip("::ffff:127.1.2.3"), want: true, want_unmap: must_ip("127.1.2.3") },
+        struct { ip: netip_pkg::Addr, want: boolean, want_unmap: netip_pkg::Addr } { ip: must_ip("::ffff:7f01:0203"), want: true, want_unmap: must_ip("127.1.2.3") },
+        struct { ip: netip_pkg::Addr, want: boolean, want_unmap: netip_pkg::Addr } { ip: must_ip("0:0:0:0:0000:ffff:127.1.2.3"), want: true, want_unmap: must_ip("127.1.2.3") },
+        struct { ip: netip_pkg::Addr, want: boolean, want_unmap: netip_pkg::Addr } { ip: must_ip("0:0:0:0::ffff:127.1.2.3"), want: true, want_unmap: must_ip("127.1.2.3") },
+        struct { ip: netip_pkg::Addr, want: boolean, want_unmap: netip_pkg::Addr } { ip: must_ip("::1"), want: false, want_unmap: must_ip("::1") },
+        struct { ip: netip_pkg::Addr, want: boolean, want_unmap: netip_pkg::Addr } { ip: must_ip("1.2.3.4"), want: false, want_unmap: must_ip("1.2.3.4") }
     ]
     for tt in tests {
         let got = tt.ip.is4_in6()
@@ -945,7 +946,7 @@ export function test_is4_in6(mutable t: &testing::T) {
 }
 
 export function test_prefix_masked(mutable t: &testing::T) {
-    let tests: [struct { prefix: Prefix, masked: Prefix }] = [struct { prefix: netip::Prefix, masked: netip::Prefix } { prefix: must_prefix("192.168.0.255/24"), masked: must_prefix("192.168.0.0/24") }, struct { prefix: netip::Prefix, masked: netip::Prefix } { prefix: must_prefix("2100::/3"), masked: must_prefix("2000::/3") }, struct { prefix: netip::Prefix, masked: netip::Prefix } { prefix: prefix_from(must_ip("2000::"), 129), masked: Prefix {} }, struct { prefix: netip::Prefix, masked: netip::Prefix } { prefix: prefix_from(must_ip("1.2.3.4"), 33), masked: Prefix {} }]
+    let tests: [struct { prefix: Prefix, masked: Prefix }] = [struct { prefix: netip_pkg::Prefix, masked: netip_pkg::Prefix } { prefix: must_prefix("192.168.0.255/24"), masked: must_prefix("192.168.0.0/24") }, struct { prefix: netip_pkg::Prefix, masked: netip_pkg::Prefix } { prefix: must_prefix("2100::/3"), masked: must_prefix("2000::/3") }, struct { prefix: netip_pkg::Prefix, masked: netip_pkg::Prefix } { prefix: prefix_from(must_ip("2000::"), 129), masked: Prefix {} }, struct { prefix: netip_pkg::Prefix, masked: netip_pkg::Prefix } { prefix: prefix_from(must_ip("1.2.3.4"), 33), masked: Prefix {} }]
     for test in tests {
         t.run(test.prefix.string(), function(mutable t: &testing::T) {
             let got = test.prefix.masked()
@@ -957,43 +958,43 @@ export function test_prefix_masked(mutable t: &testing::T) {
 }
 
 export function test_prefix(mutable t: &testing::T) {
-    let tests: [struct { prefix: string, ip: Addr, bits: integer, str: string, contains: [Addr], not_contains: [Addr] }] = [struct { prefix: string, ip: netip::Addr, bits: integer, str: string, contains: [netip::Addr], not_contains: [netip::Addr] } {
+    let tests: [struct { prefix: string, ip: Addr, bits: integer, str: string, contains: [Addr], not_contains: [Addr] }] = [struct { prefix: string, ip: netip_pkg::Addr, bits: integer, str: string, contains: [netip_pkg::Addr], not_contains: [netip_pkg::Addr] } {
         prefix: "192.168.0.0/24",
         ip: must_ip("192.168.0.0"),
         bits: 24,
         contains: must_i_ps("192.168.0.1", "192.168.0.55"),
         not_contains: must_i_ps("192.168.1.1", "1.1.1.1"),
-    }, struct { prefix: string, ip: netip::Addr, bits: integer, str: string, contains: [netip::Addr], not_contains: [netip::Addr] } {
+    }, struct { prefix: string, ip: netip_pkg::Addr, bits: integer, str: string, contains: [netip_pkg::Addr], not_contains: [netip_pkg::Addr] } {
         prefix: "192.168.1.1/32",
         ip: must_ip("192.168.1.1"),
         bits: 32,
         contains: must_i_ps("192.168.1.1"),
         not_contains: must_i_ps("192.168.1.2"),
-    }, struct { prefix: string, ip: netip::Addr, bits: integer, str: string, contains: [netip::Addr], not_contains: [netip::Addr] } {
+    }, struct { prefix: string, ip: netip_pkg::Addr, bits: integer, str: string, contains: [netip_pkg::Addr], not_contains: [netip_pkg::Addr] } {
         prefix: "100.64.0.0/10",
         ip: must_ip("100.64.0.0"),
         bits: 10,
         contains: must_i_ps("100.64.0.0", "100.64.0.1", "100.81.251.94", "100.100.100.100", "100.127.255.254", "100.127.255.255"),
         not_contains: must_i_ps("100.63.255.255", "100.128.0.0"),
-    }, struct { prefix: string, ip: netip::Addr, bits: integer, str: string, contains: [netip::Addr], not_contains: [netip::Addr] } {
+    }, struct { prefix: string, ip: netip_pkg::Addr, bits: integer, str: string, contains: [netip_pkg::Addr], not_contains: [netip_pkg::Addr] } {
         prefix: "2001:db8::/96",
         ip: must_ip("2001:db8::"),
         bits: 96,
         contains: must_i_ps("2001:db8::aaaa:bbbb", "2001:db8::1"),
         not_contains: must_i_ps("2001:db8::1:aaaa:bbbb", "2001:db9::"),
-    }, struct { prefix: string, ip: netip::Addr, bits: integer, str: string, contains: [netip::Addr], not_contains: [netip::Addr] } {
+    }, struct { prefix: string, ip: netip_pkg::Addr, bits: integer, str: string, contains: [netip_pkg::Addr], not_contains: [netip_pkg::Addr] } {
         prefix: "0.0.0.0/0",
         ip: must_ip("0.0.0.0"),
         bits: 0,
         contains: must_i_ps("192.168.0.1", "1.1.1.1"),
         not_contains: must_i_ps("2001:db8::1").appending(Addr {}),
-    }, struct { prefix: string, ip: netip::Addr, bits: integer, str: string, contains: [netip::Addr], not_contains: [netip::Addr] } {
+    }, struct { prefix: string, ip: netip_pkg::Addr, bits: integer, str: string, contains: [netip_pkg::Addr], not_contains: [netip_pkg::Addr] } {
         prefix: "::/0",
         ip: must_ip("::"),
         bits: 0,
         contains: must_i_ps("::1", "2001:db8::1"),
         not_contains: must_i_ps("192.0.2.1"),
-    }, struct { prefix: string, ip: netip::Addr, bits: integer, str: string, contains: [netip::Addr], not_contains: [netip::Addr] } {
+    }, struct { prefix: string, ip: netip_pkg::Addr, bits: integer, str: string, contains: [netip_pkg::Addr], not_contains: [netip_pkg::Addr] } {
         prefix: "2000::/3",
         ip: must_ip("2000::"),
         bits: 3,
@@ -1041,19 +1042,19 @@ export function test_prefix_from_invalid_bits(mutable t: &testing::T) {
     let v4 = must_parse_addr("1.2.3.4")
     let v6 = must_parse_addr("66::66")
     let tests: [struct { ip: Addr, in: integer, want: integer }] = [
-        struct { ip: netip::Addr, in: integer, want: integer } { ip: v4, in: 0, want: 0 },
-        struct { ip: netip::Addr, in: integer, want: integer } { ip: v6, in: 0, want: 0 },
-        struct { ip: netip::Addr, in: integer, want: integer } { ip: v4, in: 1, want: 1 },
-        struct { ip: netip::Addr, in: integer, want: integer } { ip: v4, in: 33, want: -1 },
-        struct { ip: netip::Addr, in: integer, want: integer } { ip: v6, in: 33, want: 33 },
-        struct { ip: netip::Addr, in: integer, want: integer } { ip: v6, in: 127, want: 127 },
-        struct { ip: netip::Addr, in: integer, want: integer } { ip: v6, in: 128, want: 128 },
-        struct { ip: netip::Addr, in: integer, want: integer } { ip: v4, in: 254, want: -1 },
-        struct { ip: netip::Addr, in: integer, want: integer } { ip: v4, in: 255, want: -1 },
-        struct { ip: netip::Addr, in: integer, want: integer } { ip: v4, in: -1, want: -1 },
-        struct { ip: netip::Addr, in: integer, want: integer } { ip: v6, in: -1, want: -1 },
-        struct { ip: netip::Addr, in: integer, want: integer } { ip: v4, in: -5, want: -1 },
-        struct { ip: netip::Addr, in: integer, want: integer } { ip: v6, in: -5, want: -1 }
+        struct { ip: netip_pkg::Addr, in: integer, want: integer } { ip: v4, in: 0, want: 0 },
+        struct { ip: netip_pkg::Addr, in: integer, want: integer } { ip: v6, in: 0, want: 0 },
+        struct { ip: netip_pkg::Addr, in: integer, want: integer } { ip: v4, in: 1, want: 1 },
+        struct { ip: netip_pkg::Addr, in: integer, want: integer } { ip: v4, in: 33, want: -1 },
+        struct { ip: netip_pkg::Addr, in: integer, want: integer } { ip: v6, in: 33, want: 33 },
+        struct { ip: netip_pkg::Addr, in: integer, want: integer } { ip: v6, in: 127, want: 127 },
+        struct { ip: netip_pkg::Addr, in: integer, want: integer } { ip: v6, in: 128, want: 128 },
+        struct { ip: netip_pkg::Addr, in: integer, want: integer } { ip: v4, in: 254, want: -1 },
+        struct { ip: netip_pkg::Addr, in: integer, want: integer } { ip: v4, in: 255, want: -1 },
+        struct { ip: netip_pkg::Addr, in: integer, want: integer } { ip: v4, in: -1, want: -1 },
+        struct { ip: netip_pkg::Addr, in: integer, want: integer } { ip: v6, in: -1, want: -1 },
+        struct { ip: netip_pkg::Addr, in: integer, want: integer } { ip: v4, in: -5, want: -1 },
+        struct { ip: netip_pkg::Addr, in: integer, want: integer } { ip: v6, in: -5, want: -1 }
     ]
     for tt in tests {
         let p = prefix_from(tt.ip, tt.in)
@@ -1120,13 +1121,13 @@ export function test_parse_prefix_error(mutable t: &testing::T) {
 
 export function test_prefix_is_single_ip(mutable t: &testing::T) {
     let tests: [struct { ipp: Prefix, want: boolean }] = [
-        struct { ipp: netip::Prefix, want: boolean } { ipp: must_prefix("127.0.0.1/32"), want: true },
-        struct { ipp: netip::Prefix, want: boolean } { ipp: must_prefix("127.0.0.1/31"), want: false },
-        struct { ipp: netip::Prefix, want: boolean } { ipp: must_prefix("127.0.0.1/0"), want: false },
-        struct { ipp: netip::Prefix, want: boolean } { ipp: must_prefix("::1/128"), want: true },
-        struct { ipp: netip::Prefix, want: boolean } { ipp: must_prefix("::1/127"), want: false },
-        struct { ipp: netip::Prefix, want: boolean } { ipp: must_prefix("::1/0"), want: false },
-        struct { ipp: netip::Prefix, want: boolean } { ipp: Prefix {}, want: false }
+        struct { ipp: netip_pkg::Prefix, want: boolean } { ipp: must_prefix("127.0.0.1/32"), want: true },
+        struct { ipp: netip_pkg::Prefix, want: boolean } { ipp: must_prefix("127.0.0.1/31"), want: false },
+        struct { ipp: netip_pkg::Prefix, want: boolean } { ipp: must_prefix("127.0.0.1/0"), want: false },
+        struct { ipp: netip_pkg::Prefix, want: boolean } { ipp: must_prefix("::1/128"), want: true },
+        struct { ipp: netip_pkg::Prefix, want: boolean } { ipp: must_prefix("::1/127"), want: false },
+        struct { ipp: netip_pkg::Prefix, want: boolean } { ipp: must_prefix("::1/0"), want: false },
+        struct { ipp: netip_pkg::Prefix, want: boolean } { ipp: Prefix {}, want: false }
     ]
     for tt in tests {
         let got = tt.ipp.is_single_ip()
@@ -1157,7 +1158,7 @@ export function benchmark_binary_marshal_round_trip(mutable b: &testing::B) {
                     if err != nil {
                         b.fatal(err)
                     }
-                    let mutable ip2: Addr = netip::Addr {}
+                    let mutable ip2: Addr = netip_pkg::Addr {}
                     {
                         let err = ip2.unmarshal_binary(bt)
                         if err != nil {
@@ -1173,7 +1174,7 @@ export function benchmark_binary_marshal_round_trip(mutable b: &testing::B) {
 
 export function benchmark_std_i_pv4(mutable b: &testing::B) {
     b.report_allocs()
-    let mutable ips: [net::IP] = []
+    let mutable ips = ([net::IP])::with_length(0)
     {
         let mutable i = 0
         while i < b.n {
@@ -1193,7 +1194,7 @@ export function benchmark_std_i_pv4(mutable b: &testing::B) {
 
 export function benchmark_i_pv4(mutable b: &testing::B) {
     b.report_allocs()
-    let mutable ips: [Addr] = []
+    let mutable ips = ([Addr])::with_length(0)
     {
         let mutable i = 0
         while i < b.n {
@@ -1230,7 +1231,7 @@ function newip4i_v4(a: byte, b: byte, c: byte, d: byte) -> Ip4i {
 // benchmark_i_pv4_inline benchmarks the candidate representation, ip4i.
 export function benchmark_i_pv4_inline(mutable b: &testing::B) {
     b.report_allocs()
-    let mutable ips: [Ip4i] = []
+    let mutable ips = ([Ip4i])::with_length(0)
     {
         let mutable i = 0
         while i < b.n {
@@ -1250,7 +1251,7 @@ export function benchmark_i_pv4_inline(mutable b: &testing::B) {
 
 export function benchmark_std_i_pv6(mutable b: &testing::B) {
     b.report_allocs()
-    let mutable ips: [net::IP] = []
+    let mutable ips = ([net::IP])::with_length(0)
     {
         let mutable i = 0
         while i < b.n {
@@ -1270,7 +1271,7 @@ export function benchmark_std_i_pv6(mutable b: &testing::B) {
 
 export function benchmark_i_pv6(mutable b: &testing::B) {
     b.report_allocs()
-    let mutable ips: [Addr] = []
+    let mutable ips = ([Addr])::with_length(0)
     {
         let mutable i = 0
         while i < b.n {
@@ -1437,15 +1438,15 @@ export function benchmark_addr_port_marshal_text(mutable b: &testing::B) {
 
 export function benchmark_prefix_masking(mutable b: &testing::B) {
     let tests: [struct { name: string, ip: Addr, bits: integer }] = [
-        struct { name: string, ip: netip::Addr, bits: integer } { name: "IPv4 /32", ip: i_pv4(192, 0, 2, 0), bits: 32 },
-        struct { name: string, ip: netip::Addr, bits: integer } { name: "IPv4 /17", ip: i_pv4(192, 0, 2, 0), bits: 17 },
-        struct { name: string, ip: netip::Addr, bits: integer } { name: "IPv4 /0", ip: i_pv4(192, 0, 2, 0), bits: 0 },
-        struct { name: string, ip: netip::Addr, bits: integer } { name: "IPv6 /128", ip: must_ip("2001:db8::1"), bits: 128 },
-        struct { name: string, ip: netip::Addr, bits: integer } { name: "IPv6 /65", ip: must_ip("2001:db8::1"), bits: 65 },
-        struct { name: string, ip: netip::Addr, bits: integer } { name: "IPv6 /0", ip: must_ip("2001:db8::1"), bits: 0 },
-        struct { name: string, ip: netip::Addr, bits: integer } { name: "IPv6 zone /128", ip: must_ip("2001:db8::1%eth0"), bits: 128 },
-        struct { name: string, ip: netip::Addr, bits: integer } { name: "IPv6 zone /65", ip: must_ip("2001:db8::1%eth0"), bits: 65 },
-        struct { name: string, ip: netip::Addr, bits: integer } { name: "IPv6 zone /0", ip: must_ip("2001:db8::1%eth0"), bits: 0 }
+        struct { name: string, ip: netip_pkg::Addr, bits: integer } { name: "IPv4 /32", ip: i_pv4(192, 0, 2, 0), bits: 32 },
+        struct { name: string, ip: netip_pkg::Addr, bits: integer } { name: "IPv4 /17", ip: i_pv4(192, 0, 2, 0), bits: 17 },
+        struct { name: string, ip: netip_pkg::Addr, bits: integer } { name: "IPv4 /0", ip: i_pv4(192, 0, 2, 0), bits: 0 },
+        struct { name: string, ip: netip_pkg::Addr, bits: integer } { name: "IPv6 /128", ip: must_ip("2001:db8::1"), bits: 128 },
+        struct { name: string, ip: netip_pkg::Addr, bits: integer } { name: "IPv6 /65", ip: must_ip("2001:db8::1"), bits: 65 },
+        struct { name: string, ip: netip_pkg::Addr, bits: integer } { name: "IPv6 /0", ip: must_ip("2001:db8::1"), bits: 0 },
+        struct { name: string, ip: netip_pkg::Addr, bits: integer } { name: "IPv6 zone /128", ip: must_ip("2001:db8::1%eth0"), bits: 128 },
+        struct { name: string, ip: netip_pkg::Addr, bits: integer } { name: "IPv6 zone /65", ip: must_ip("2001:db8::1%eth0"), bits: 65 },
+        struct { name: string, ip: netip_pkg::Addr, bits: integer } { name: "IPv6 zone /0", ip: must_ip("2001:db8::1%eth0"), bits: 0 }
     ]
     for tt in tests {
         b.run(tt.name, function(mutable b: &testing::B) {
@@ -1508,15 +1509,13 @@ export function benchmark_parse_addr_port(mutable b: &testing::B) {
 
 export function test_as4(mutable t: &testing::T) {
     let tests: [struct { ip: Addr, want: [byte; 4], want_panic: boolean }] = [
-        struct { ip: netip::Addr, want: [byte; 4], want_panic: boolean } { ip: must_ip("1.2.3.4"), want: ([byte; 4]) { 1, 2, 3, 4 } },
-        struct { ip: netip::Addr, want: [byte; 4], want_panic: boolean } { ip: addr_from16(must_ip("1.2.3.4").as16()), want: ([byte; 4]) { 1, 2, 3, 4 } },
-        struct { ip: netip::Addr, want: [byte; 4], want_panic: boolean } { ip: must_ip("0.0.0.0"), want: ([byte; 4]) { 0, 0, 0, 0 } },
-        struct { ip: netip::Addr, want: [byte; 4], want_panic: boolean } { ip: Addr {}, want_panic: true },
-        struct { ip: netip::Addr, want: [byte; 4], want_panic: boolean } { ip: must_ip("::1"), want_panic: true }
+        struct { ip: netip_pkg::Addr, want: [byte; 4], want_panic: boolean } { ip: must_ip("1.2.3.4"), want: ([byte; 4]) { 1, 2, 3, 4 } },
+        struct { ip: netip_pkg::Addr, want: [byte; 4], want_panic: boolean } { ip: addr_from16(must_ip("1.2.3.4").as16()), want: ([byte; 4]) { 1, 2, 3, 4 } },
+        struct { ip: netip_pkg::Addr, want: [byte; 4], want_panic: boolean } { ip: must_ip("0.0.0.0"), want: ([byte; 4]) { 0, 0, 0, 0 } },
+        struct { ip: netip_pkg::Addr, want: [byte; 4], want_panic: boolean } { ip: Addr {}, want_panic: true },
+        struct { ip: netip_pkg::Addr, want: [byte; 4], want_panic: boolean } { ip: must_ip("::1"), want_panic: true }
     ]
-    let as4 = function(ip: Addr) -> ([byte; 4], boolean) {
-        let mutable v: [byte; 4] = ([byte; 4])::zero()
-        let mutable got_panic: boolean = false
+    let as4 = function(ip: Addr) -> (mutable v: [byte; 4], mutable got_panic: boolean) {
         defer function() {
             if recover() != nil {
                 got_panic = true
@@ -1524,7 +1523,7 @@ export function test_as4(mutable t: &testing::T) {
             }
         }()
         v = ip.as4()
-        return (v, got_panic)
+        return
     }
     for (i, tt) in tests {
         let (got, got_panic) = as4(tt.ip)
@@ -1541,24 +1540,24 @@ export function test_as4(mutable t: &testing::T) {
 export function test_prefix_overlaps(mutable t: &testing::T) {
     let pfx = must_prefix
     let tests: [struct { a: Prefix, b: Prefix, want: boolean }] = [
-        struct { a: netip::Prefix, b: netip::Prefix, want: boolean } { a: Prefix {}, b: pfx("1.2.0.0/16"), want: false },
-        struct { a: netip::Prefix, b: netip::Prefix, want: boolean } { a: pfx("1.2.0.0/16"), b: Prefix {}, want: false },
-        struct { a: netip::Prefix, b: netip::Prefix, want: boolean } { a: pfx("::0/3"), b: pfx("0.0.0.0/3"), want: false },
-        struct { a: netip::Prefix, b: netip::Prefix, want: boolean } { a: pfx("1.2.0.0/16"), b: pfx("1.2.0.0/16"), want: true },
-        struct { a: netip::Prefix, b: netip::Prefix, want: boolean } { a: pfx("1.2.0.0/16"), b: pfx("1.2.3.0/24"), want: true },
-        struct { a: netip::Prefix, b: netip::Prefix, want: boolean } { a: pfx("1.2.3.0/24"), b: pfx("1.2.0.0/16"), want: true },
-        struct { a: netip::Prefix, b: netip::Prefix, want: boolean } { a: pfx("1.2.0.0/16"), b: pfx("1.2.3.0/32"), want: true },
-        struct { a: netip::Prefix, b: netip::Prefix, want: boolean } { a: pfx("1.2.3.0/32"), b: pfx("1.2.0.0/16"), want: true },
-        struct { a: netip::Prefix, b: netip::Prefix, want: boolean } { a: pfx("1.2.3.0/32"), b: pfx("0.0.0.0/0"), want: true },
-        struct { a: netip::Prefix, b: netip::Prefix, want: boolean } { a: pfx("0.0.0.0/0"), b: pfx("1.2.3.0/32"), want: true },
-        struct { a: netip::Prefix, b: netip::Prefix, want: boolean } { a: pfx("1.2.3.0/32"), b: pfx("5.5.5.5/0"), want: true },
-        struct { a: netip::Prefix, b: netip::Prefix, want: boolean } { a: pfx("5::1/128"), b: pfx("5::0/8"), want: true },
-        struct { a: netip::Prefix, b: netip::Prefix, want: boolean } { a: pfx("5::0/8"), b: pfx("5::1/128"), want: true },
-        struct { a: netip::Prefix, b: netip::Prefix, want: boolean } { a: pfx("1::1/128"), b: pfx("2::2/128"), want: false },
-        struct { a: netip::Prefix, b: netip::Prefix, want: boolean } { a: pfx("0100::0/8"), b: pfx("::1/128"), want: false },
-        struct { a: netip::Prefix, b: netip::Prefix, want: boolean } { a: prefix_from(addr_from16(must_ip("1.2.0.0").as16()), 16), b: pfx("1.2.3.0/24"), want: false },
-        struct { a: netip::Prefix, b: netip::Prefix, want: boolean } { a: prefix_from(must_ip("1.2.3.4"), 33), b: pfx("1.2.3.0/24"), want: false },
-        struct { a: netip::Prefix, b: netip::Prefix, want: boolean } { a: prefix_from(must_ip("2000::"), 129), b: pfx("2000::/64"), want: false }
+        struct { a: netip_pkg::Prefix, b: netip_pkg::Prefix, want: boolean } { a: Prefix {}, b: pfx("1.2.0.0/16"), want: false },
+        struct { a: netip_pkg::Prefix, b: netip_pkg::Prefix, want: boolean } { a: pfx("1.2.0.0/16"), b: Prefix {}, want: false },
+        struct { a: netip_pkg::Prefix, b: netip_pkg::Prefix, want: boolean } { a: pfx("::0/3"), b: pfx("0.0.0.0/3"), want: false },
+        struct { a: netip_pkg::Prefix, b: netip_pkg::Prefix, want: boolean } { a: pfx("1.2.0.0/16"), b: pfx("1.2.0.0/16"), want: true },
+        struct { a: netip_pkg::Prefix, b: netip_pkg::Prefix, want: boolean } { a: pfx("1.2.0.0/16"), b: pfx("1.2.3.0/24"), want: true },
+        struct { a: netip_pkg::Prefix, b: netip_pkg::Prefix, want: boolean } { a: pfx("1.2.3.0/24"), b: pfx("1.2.0.0/16"), want: true },
+        struct { a: netip_pkg::Prefix, b: netip_pkg::Prefix, want: boolean } { a: pfx("1.2.0.0/16"), b: pfx("1.2.3.0/32"), want: true },
+        struct { a: netip_pkg::Prefix, b: netip_pkg::Prefix, want: boolean } { a: pfx("1.2.3.0/32"), b: pfx("1.2.0.0/16"), want: true },
+        struct { a: netip_pkg::Prefix, b: netip_pkg::Prefix, want: boolean } { a: pfx("1.2.3.0/32"), b: pfx("0.0.0.0/0"), want: true },
+        struct { a: netip_pkg::Prefix, b: netip_pkg::Prefix, want: boolean } { a: pfx("0.0.0.0/0"), b: pfx("1.2.3.0/32"), want: true },
+        struct { a: netip_pkg::Prefix, b: netip_pkg::Prefix, want: boolean } { a: pfx("1.2.3.0/32"), b: pfx("5.5.5.5/0"), want: true },
+        struct { a: netip_pkg::Prefix, b: netip_pkg::Prefix, want: boolean } { a: pfx("5::1/128"), b: pfx("5::0/8"), want: true },
+        struct { a: netip_pkg::Prefix, b: netip_pkg::Prefix, want: boolean } { a: pfx("5::0/8"), b: pfx("5::1/128"), want: true },
+        struct { a: netip_pkg::Prefix, b: netip_pkg::Prefix, want: boolean } { a: pfx("1::1/128"), b: pfx("2::2/128"), want: false },
+        struct { a: netip_pkg::Prefix, b: netip_pkg::Prefix, want: boolean } { a: pfx("0100::0/8"), b: pfx("::1/128"), want: false },
+        struct { a: netip_pkg::Prefix, b: netip_pkg::Prefix, want: boolean } { a: prefix_from(addr_from16(must_ip("1.2.0.0").as16()), 16), b: pfx("1.2.3.0/24"), want: false },
+        struct { a: netip_pkg::Prefix, b: netip_pkg::Prefix, want: boolean } { a: prefix_from(must_ip("1.2.3.4"), 33), b: pfx("1.2.3.0/24"), want: false },
+        struct { a: netip_pkg::Prefix, b: netip_pkg::Prefix, want: boolean } { a: prefix_from(must_ip("2000::"), 129), b: pfx("2000::/64"), want: false }
     ]
     for (i, tt) in tests {
         {
@@ -1784,12 +1783,12 @@ export function test_no_allocs(mutable t: &testing::T) {
 
 export function test_addr_string_allocs(mutable t: &testing::T) {
     let tests: [struct { name: string, ip: Addr, want_allocs: integer }] = [
-        struct { name: string, ip: netip::Addr, want_allocs: integer } { name: "zero", ip: Addr {}, want_allocs: 0 },
-        struct { name: string, ip: netip::Addr, want_allocs: integer } { name: "ipv4", ip: must_parse_addr("192.168.1.1"), want_allocs: 1 },
-        struct { name: string, ip: netip::Addr, want_allocs: integer } { name: "ipv6", ip: must_parse_addr("2001:db8::1"), want_allocs: 1 },
-        struct { name: string, ip: netip::Addr, want_allocs: integer } { name: "ipv6+zone", ip: must_parse_addr("2001:db8::1%eth0"), want_allocs: 1 },
-        struct { name: string, ip: netip::Addr, want_allocs: integer } { name: "ipv4-in-ipv6", ip: must_parse_addr("::ffff:192.168.1.1"), want_allocs: 1 },
-        struct { name: string, ip: netip::Addr, want_allocs: integer } { name: "ipv4-in-ipv6+zone", ip: must_parse_addr("::ffff:192.168.1.1%eth0"), want_allocs: 1 }
+        struct { name: string, ip: netip_pkg::Addr, want_allocs: integer } { name: "zero", ip: Addr {}, want_allocs: 0 },
+        struct { name: string, ip: netip_pkg::Addr, want_allocs: integer } { name: "ipv4", ip: must_parse_addr("192.168.1.1"), want_allocs: 1 },
+        struct { name: string, ip: netip_pkg::Addr, want_allocs: integer } { name: "ipv6", ip: must_parse_addr("2001:db8::1"), want_allocs: 1 },
+        struct { name: string, ip: netip_pkg::Addr, want_allocs: integer } { name: "ipv6+zone", ip: must_parse_addr("2001:db8::1%eth0"), want_allocs: 1 },
+        struct { name: string, ip: netip_pkg::Addr, want_allocs: integer } { name: "ipv4-in-ipv6", ip: must_parse_addr("::ffff:192.168.1.1"), want_allocs: 1 },
+        struct { name: string, ip: netip_pkg::Addr, want_allocs: integer } { name: "ipv4-in-ipv6+zone", ip: must_parse_addr("::ffff:192.168.1.1%eth0"), want_allocs: 1 }
     ]
     let optimization_off = testenv::optimization_off()
     for tc in tests {
@@ -1808,7 +1807,7 @@ export function test_addr_string_allocs(mutable t: &testing::T) {
 }
 
 export function test_prefix_string(mutable t: &testing::T) {
-    let tests: [struct { ipp: Prefix, want: string }] = [struct { ipp: netip::Prefix, want: string } { ipp: Prefix {}, want: "invalid Prefix" }, struct { ipp: netip::Prefix, want: string } { ipp: prefix_from(Addr {}, 8), want: "invalid Prefix" }, struct { ipp: netip::Prefix, want: string } { ipp: prefix_from(must_parse_addr("1.2.3.4"), 88), want: "invalid Prefix" }]
+    let tests: [struct { ipp: Prefix, want: string }] = [struct { ipp: netip_pkg::Prefix, want: string } { ipp: Prefix {}, want: "invalid Prefix" }, struct { ipp: netip_pkg::Prefix, want: string } { ipp: prefix_from(Addr {}, 8), want: "invalid Prefix" }, struct { ipp: netip_pkg::Prefix, want: string } { ipp: prefix_from(must_parse_addr("1.2.3.4"), 88), want: "invalid Prefix" }]
     for tt in tests {
         {
             let got = tt.ipp.string()
@@ -1821,11 +1820,11 @@ export function test_prefix_string(mutable t: &testing::T) {
 
 export function test_addr_port_string(mutable t: &testing::T) {
     let tests: [struct { ipp: AddrPort, want: string }] = [
-        struct { ipp: netip::AddrPort, want: string } { ipp: must_parse_addr_port("127.0.0.1:80"), want: "127.0.0.1:80" },
-        struct { ipp: netip::AddrPort, want: string } { ipp: must_parse_addr_port("[0000::0]:8080"), want: "[::]:8080" },
-        struct { ipp: netip::AddrPort, want: string } { ipp: must_parse_addr_port("[FFFF::1]:8080"), want: "[ffff::1]:8080" },
-        struct { ipp: netip::AddrPort, want: string } { ipp: AddrPort {}, want: "invalid AddrPort" },
-        struct { ipp: netip::AddrPort, want: string } { ipp: addr_port_from(Addr {}, 80), want: "invalid AddrPort" }
+        struct { ipp: netip_pkg::AddrPort, want: string } { ipp: must_parse_addr_port("127.0.0.1:80"), want: "127.0.0.1:80" },
+        struct { ipp: netip_pkg::AddrPort, want: string } { ipp: must_parse_addr_port("[0000::0]:8080"), want: "[::]:8080" },
+        struct { ipp: netip_pkg::AddrPort, want: string } { ipp: must_parse_addr_port("[FFFF::1]:8080"), want: "[ffff::1]:8080" },
+        struct { ipp: netip_pkg::AddrPort, want: string } { ipp: AddrPort {}, want: "invalid AddrPort" },
+        struct { ipp: netip_pkg::AddrPort, want: string } { ipp: addr_port_from(Addr {}, 80), want: "invalid AddrPort" }
     ]
     for tt in tests {
         {
@@ -1838,7 +1837,7 @@ export function test_addr_port_string(mutable t: &testing::T) {
 }
 
 export function test_as_slice(mutable t: &testing::T) {
-    let tests: [struct { in: Addr, want: [byte] }] = [struct { in: netip::Addr, want: [byte] } { in: Addr {}, want: nil }, struct { in: netip::Addr, want: [byte] } { in: must_ip("1.2.3.4"), want: [1, 2, 3, 4] }, struct { in: netip::Addr, want: [byte] } { in: must_ip("ffff::1"), want: [0xff, 0xff, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1] }]
+    let tests: [struct { in: Addr, want: [byte] }] = [struct { in: netip_pkg::Addr, want: [byte] } { in: Addr {}, want: nil }, struct { in: netip_pkg::Addr, want: [byte] } { in: must_ip("1.2.3.4"), want: [1, 2, 3, 4] }, struct { in: netip_pkg::Addr, want: [byte] } { in: must_ip("ffff::1"), want: [0xff, 0xff, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1] }]
     for test in tests {
         let got = test.in.as_slice()
         if not bytes::equal(got, test.want) {

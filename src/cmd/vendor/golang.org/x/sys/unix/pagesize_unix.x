@@ -7,10 +7,10 @@
 // X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/pagesize_unix.x
 module unix
 
-import syscall
+import syscall as syscall_pkg
 import unsafe as _
 
-//x:linkname getpagesize golang.org/x/sys/unix.Getpagesize
+//x:linkname getpagesize cmd/vendor/golang.org/x/sys/unix.Getpagesize
 export function getpagesize() -> integer {
-    return syscall::getpagesize()
+    return syscall_pkg::getpagesize()
 }

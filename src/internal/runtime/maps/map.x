@@ -61,18 +61,18 @@ export function new_map(mt: &abi::MapType, hint: uintptr, mutable m: &Map, max_a
     if hint <= abi::MAP_GROUP_SLOTS {
         return m
     }
-    let target_capacity = hint * abi::MAP_GROUP_SLOTS / MAX_AVG_GROUP_LOAD
+    let target_capacity = hint * abi::MAP_GROUP_SLOTS / MAX_AVG_GROUP_LOAD_inner
     if target_capacity < hint {
         return m
     }
-    let mutable dir_size = ((target_capacity as uint64) + MAX_TABLE_CAPACITY - 1) / MAX_TABLE_CAPACITY
-    let mutable overflow: boolean = false
-    (dir_size, overflow) = align_up_pow2(dir_size)
+    let mutable dir_size = ((target_capacity as uint64) + MAX_TABLE_CAPACITY_inner - 1) / MAX_TABLE_CAPACITY_inner
+    let (_re_0_0, mutable overflow) = align_up_pow2_inner(dir_size)
+    dir_size = _re_0_0
     if overflow or dir_size > math::MAX_UINTPTR as uint64 {
         return m
     }
-    let mutable groups: uintptr = 0
-    (groups, overflow) = math::mul_uintptr(dir_size as uintptr, MAX_TABLE_CAPACITY)
+    let (groups, _re_1_1) = math::mul_uintptr(dir_size as uintptr, MAX_TABLE_CAPACITY_inner)
+    overflow = _re_1_1
     if overflow {
         return m
     } else {

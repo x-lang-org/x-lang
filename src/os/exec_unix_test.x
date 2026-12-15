@@ -13,9 +13,7 @@ import os as .
 import runtime
 import syscall
 import testing
-import unsafe as _
 
-//x:linkname test_err_process_done os.TestErrProcessDone
 export function test_err_process_done(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     t.parallel()
@@ -32,7 +30,6 @@ export function test_err_process_done(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_process_already_done os.TestProcessAlreadyDone
 // Lookup of a process that does not exist at time of lookup.
 export function test_process_already_done(mutable t: &testing::T) {
     let mutable pid = math::MAX_INT32
@@ -57,7 +54,6 @@ export function test_process_already_done(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_unix_process_alive os.TestUNIXProcessAlive
 export function test_unix_process_alive(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     t.parallel()
@@ -66,8 +62,8 @@ export function test_unix_process_alive(mutable t: &testing::T) {
         t.skipf("starting test process: %v", err)
     }
     defer p.kill()
-    let mutable proc: &os::Process = nil
-    (proc, err) = find_process(p.pid)
+    let (mutable proc, _re_0_1) = find_process(p.pid)
+    err = _re_0_1
     if err != nil {
         t.errorf("OS reported error for running process: %v", err)
     }
@@ -77,7 +73,6 @@ export function test_unix_process_alive(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_process_bad_pid os.TestProcessBadPID
 export function test_process_bad_pid(mutable t: &testing::T) {
     let (mutable p, mutable err) = find_process(-1)
     if err != nil {

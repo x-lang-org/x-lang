@@ -31,7 +31,7 @@ export interface TestingT {
 }
 
 //x:linkname fmt_sprintf runtime.FmtSprintf
-export let mutable fmt_sprintf: (string, [any]) -> string
+export let mutable fmt_sprintf: (string, [any]...) -> string
 
 //x:linkname testenv_optimization_off runtime.TestenvOptimizationOff
 export let mutable testenv_optimization_off: () -> boolean

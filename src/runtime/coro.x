@@ -25,7 +25,7 @@ import unsafe
 struct Coro {
     gp: Guintptr,
     f: (&Coro) -> unit,
-    mp: &M,
+    mp: &M_inner,
     locked_ext: uint32,
     locked_int: uint32,
 }
@@ -37,7 +37,7 @@ function newcoro(f: (&Coro) -> unit) -> &Coro {
     let mutable c = &Coro {}
     c.f = f
     let pc = sys::get_caller_pc()
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     systemstack(function() {
         let mp = gp.m
         let mutable start = corostart
@@ -58,7 +58,7 @@ function newcoro(f: (&Coro) -> unit) -> &Coro {
 // It runs the coroutine user function f passed to corostart
 // and then calls coroexit to remove the extra concurrency.
 function corostart() {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     let c = gp.coroarg
     gp.coroarg = nil
     defer coroexit(c)
@@ -68,7 +68,7 @@ function corostart() {
 // coroexit is like coroswitch but closes the coro
 // and exits the current task
 function coroexit(c: &Coro) {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     gp.coroarg = c
     gp.coroexit = true
     mcall(coroswitch_m)
@@ -77,7 +77,7 @@ function coroexit(c: &Coro) {
 // coroswitch switches to the task blocked on c
 // and then blocks the current task on c.
 function coroswitch(c: &Coro) {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     gp.coroarg = c
     mcall(coroswitch_m)
 }
@@ -93,7 +93,7 @@ function coroswitch(c: &Coro) {
 // and the one at the bottom on gnext.atomicstatus.
 // It is important not to add more atomic operations or other
 // expensive operations to the fast path.
-function coroswitch_m(mutable gp: &G) {
+function coroswitch_m(mutable gp: &G_inner) {
     let mutable c = gp.coroarg
     gp.coroarg = nil
     let exit = gp.coroexit
@@ -128,7 +128,7 @@ function coroswitch_m(mutable gp: &G) {
         }
         set_m_no_wb(&gp.m, nil)
     }
-    let mutable gnext: &G = nil
+    let mutable gnext: &G_inner = nil
     loop {
         let next = c.gp
         if next.ptr() == nil {

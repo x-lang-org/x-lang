@@ -198,8 +198,8 @@ export function (mutable d: &WordDecoder).decode(mutable word: string) -> (strin
     if charset == "" {
         return ("", err_invalid_word)
     }
-    let mutable encoding: string = ""
-    (encoding, text, _) = strings::cut(text, "?")
+    let (encoding, _re_0_1, _) = strings::cut(text, "?")
+    text = _re_0_1
     if encoding.length() != 1 {
         return ("", err_invalid_word)
     }

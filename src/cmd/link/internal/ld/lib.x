@@ -403,10 +403,10 @@ function (ctxt: &Link).extld() -> [string] {
     if flag_extld.length() == 0 {
         when buildcfg::goos is {
             "darwin" | "freebsd" | "openbsd" => {
-                flag_extld = ["clang"]
+                flag_extld = ([string]) { "clang" }
             }
             _ => {
-                flag_extld = ["gcc"]
+                flag_extld = ([string]) { "gcc" }
             }
         }
     }
@@ -764,7 +764,7 @@ function (mutable ctxt: &Link).linksetup() {
         }
     }
     ctxt.library = postorder(ctxt.library)
-    let mutable intlibs: [boolean] = []
+    let mutable intlibs = ([boolean])::with_length(0)
     for lib in ctxt.library {
         intlibs = intlibs.appending(is_runtime_dep_pkg(lib.pkg))
     }
@@ -1105,8 +1105,8 @@ function (mutable ctxt: &Link).hostobj_copy() -> [string] {
                     exitf("cannot seek %s: %v", h.pn, err)
                 }
             }
-            let mutable w: &os::File = nil
-            (w, err) = os::create(dst)
+            let (mutable w, _re_0_1) = os::create(dst)
+            err = _re_0_1
             if err != nil {
                 exitf("cannot create %s: %v", dst, err)
             }
@@ -1604,7 +1604,7 @@ function (mutable ctxt: &Link).hostlink() {
         check_static(p)
     }
     if ctxt.target.build_mode == BUILD_MODE_EXE and not ctxt.target.link_shared and not (ctxt.target.is_darwin() and ctxt.target.is_arm64()) {
-        for nopie in ["-no-pie", "-nopie"] {
+        for nopie in (([string]) { "-no-pie", "-nopie" }) {
             if linker_flag_supported(ctxt.target.arch, argv[0], alt_linker, nopie) {
                 argv = argv.appending(nopie)
                 break
@@ -1688,8 +1688,8 @@ function (mutable ctxt: &Link).hostlink() {
             exitf("%s: %s failed: %v", os::args[0], op, err)
         }
         defer exef.close()
-        let mutable exem: &macho::File = nil
-        (exem, err) = macho::new_file(exef)
+        let (exem, _re_1_1) = macho::new_file(exef)
+        err = _re_1_1
         if err != nil {
             exitf("%s: parsing Mach-O header failed: %v", os::args[0], err)
         }
@@ -1836,7 +1836,7 @@ function linker_flag_supported(arch: &sys::Arch, linker: string, alt_linker: str
     let out_path = filepath::join(*flag_tmpdir, "a.out")
     flags = flags.appending_all(["-o", out_path, flag, trivial_path])
     let mutable cmd = exec::command(linker, flags...)
-    cmd.env = ["LC_ALL=C"].extend(os::environ())
+    cmd.env = ([string]) { "LC_ALL=C" }.extend(os::environ())
     let (out, err) = cmd.combined_output()
     return err == nil and not bytes::contains(out, "unrecognized" as [byte]) and not bytes::contains(out, "unknown" as [byte])
 }
@@ -1858,7 +1858,7 @@ function pe_has_load_config_directory_support(arch: &sys::Arch, linker: string) 
     let mutable flags = hostlink_arch_args(arch)
     flags = flags.appending_all(["-o", out_path, src])
     let mutable cmd = exec::command(linker, flags...)
-    cmd.env = ["LC_ALL=C"].extend(os::environ())
+    cmd.env = ([string]) { "LC_ALL=C" }.extend(os::environ())
     {
         let err = cmd.run()
         if err != nil {
@@ -2222,13 +2222,13 @@ function readnote(f: &elf::File, name: [byte], typ: int32) -> ([byte], Error) {
             if err != nil {
                 return (nil, fmt::errorf("read type failed: %v", err))
             }
-            let mutable note_name: [byte] = nil
-            (note_name, err) = readwithpad(r, namesize)
+            let (note_name, _re_2_1) = readwithpad(r, namesize)
+            err = _re_2_1
             if err != nil {
                 return (nil, fmt::errorf("read name failed: %v", err))
             }
-            let mutable desc: [byte] = nil
-            (desc, err) = readwithpad(r, descsize)
+            let (desc, _re_3_1) = readwithpad(r, descsize)
+            err = _re_3_1
             if err != nil {
                 return (nil, fmt::errorf("read desc failed: %v", err))
             }
@@ -2281,14 +2281,14 @@ function ldshlibsyms(mutable ctxt: &Link, mutable shlib: string) {
         errorf("cannot open shared library: %s", libpath)
         return
     }
-    let mutable hash: [byte] = nil
-    (hash, err) = readnote(f, elf_note_go_name, ELF_NOTE_GOABIHASH_TAG)
+    let (hash, _re_4_1) = readnote(f, elf_note_go_name, ELF_NOTE_GOABIHASH_TAG)
+    err = _re_4_1
     if err != nil {
         errorf("cannot read ABI hash from shared library %s: %v", libpath, err)
         return
     }
-    let mutable depsbytes: [byte] = nil
-    (depsbytes, err) = readnote(f, elf_note_go_name, ELF_NOTE_GODEPS_TAG)
+    let (depsbytes, _re_5_1) = readnote(f, elf_note_go_name, ELF_NOTE_GODEPS_TAG)
+    err = _re_5_1
     if err != nil {
         errorf("cannot read dep list from shared library %s: %v", libpath, err)
         return
@@ -2309,8 +2309,8 @@ function ldshlibsyms(mutable ctxt: &Link, mutable shlib: string) {
         }
         deps = deps.appending(dep)
     }
-    let mutable syms: [elf::Symbol] = nil
-    (syms, err) = f.dynamic_symbols()
+    let (syms, _re_6_1) = f.dynamic_symbols()
+    err = _re_6_1
     if err != nil {
         errorf("cannot read symbols from shared library: %s", libpath)
         return
@@ -2364,8 +2364,8 @@ function ldshlibsyms(mutable ctxt: &Link, mutable shlib: string) {
         }
         addends = true
     }
-    let mutable data: [byte] = nil
-    (data, err) = sect.data()
+    let (mutable data, _re_7_1) = sect.data()
+    err = _re_7_1
     if err != nil {
         log::fatalf("can't read relocation section of %s: %v", shlib, err)
     }
@@ -2386,15 +2386,15 @@ function ldshlibsyms(mutable ctxt: &Link, mutable shlib: string) {
                 idx = info >> 32
                 let typ = info & 0xffff
                 when typ is {
-                    elf::R_X86_64_64 as uint64 => {
+                    (elf::R_X86_64_64 as uint64) => {
                     }
-                    elf::R_AARCH64_ABS64 as uint64 => {
+                    (elf::R_AARCH64_ABS64 as uint64) => {
                     }
-                    elf::R_LARCH_64 as uint64 => {
+                    (elf::R_LARCH_64 as uint64) => {
                     }
-                    elf::R_390_64 as uint64 => {
+                    (elf::R_390_64 as uint64) => {
                     }
-                    elf::R_PPC64_ADDR64 as uint64 => {
+                    (elf::R_PPC64_ADDR64 as uint64) => {
                     }
                     _ => {
                         continue
@@ -2412,9 +2412,9 @@ function ldshlibsyms(mutable ctxt: &Link, mutable shlib: string) {
                 idx = (info >> 8) as uint64
                 let typ = info & 0xff
                 when typ is {
-                    elf::R_386_32 as uint32 => {
+                    (elf::R_386_32 as uint32) => {
                     }
-                    elf::R_ARM_ABS32 as uint32 => {
+                    (elf::R_ARM_ABS32 as uint32) => {
                     }
                     _ => {
                         continue

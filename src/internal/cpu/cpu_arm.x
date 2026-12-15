@@ -28,7 +28,7 @@ const HWCAP_IDIVA = 1 << 17
 const HWCAP_LPAE = 1 << 20
 
 function doinit() {
-    options = [Option { name: "vfpv4", feature: &arm.has_vf_pv4 }, Option { name: "idiva", feature: &arm.has_idiva }, Option { name: "v7atomics", feature: &arm.has_v7_atomics }]
+    options_inner = [Option { name: "vfpv4", feature: &arm.has_vf_pv4 }, Option { name: "idiva", feature: &arm.has_idiva }, Option { name: "v7atomics", feature: &arm.has_v7_atomics }]
     arm.has_vf_pv4 = is_set(hw_cap, HWCAP_VF_PV4)
     arm.has_idiva = is_set(hw_cap, HWCAP_IDIVA)
     arm.has_v7_atomics = is_set(hw_cap, HWCAP_LPAE) and is_v7(platform)

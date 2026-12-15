@@ -55,7 +55,7 @@ const RETURN_FEEDS_CONCRETE_TO_INTERFACE_CALL_ADJ: ScoreAdjustTyp = 16384
 
 const SENTINEL_SCORE_ADJ: ScoreAdjustTyp = 32768
 
-let mutable adj_values = {
+let mutable adj_values: {ScoreAdjustTyp: integer} = {
     PANIC_PATH_ADJ: 40,
     INIT_FUNC_ADJ: 20,
     IN_LOOP_ADJ: -5,
@@ -414,7 +414,7 @@ function (mutable csa: &CallSiteAnalyzer).score_calls_region(fn: &ir::Func, regi
         fmt::fprintf(os::stderr, "=-= scoreCallsRegion(%v, %s) len(cstab)=%d\n", ir::func_name(fn), region[0].op().string(), cstab.length())
     }
     let mutable csl = score_calls_cache.csl[..<0]
-    for cs in cstab.values() {
+    for (_, cs) in cstab {
         csl = csl.appending(cs)
     }
     score_calls_cache.csl = csl[..<0]
@@ -605,7 +605,7 @@ export function dump_inl_call_site_scores(profile: &pgoir::Profile, budget_callb
     }
     if base::debug.dump_inl_call_site_scores != 0 {
         let mutable sl: [&CallSite] = nil
-        for cs in all_call_sites.values() {
+        for (_, cs) in all_call_sites {
             sl = sl.appending(cs)
         }
         slices::sort_func(sl, function(a: &CallSite, b: &CallSite) -> integer {

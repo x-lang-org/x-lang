@@ -11,9 +11,7 @@ module os_test
 import os
 import syscall
 import testing
-import unsafe as _
 
-//x:linkname test_raw_conn_read_write os.TestRawConnReadWrite
 export function test_raw_conn_read_write(mutable t: &testing::T) {
     t.parallel()
     let (mutable r, mutable w, mutable err) = os::pipe()
@@ -22,13 +20,13 @@ export function test_raw_conn_read_write(mutable t: &testing::T) {
     }
     defer r.close()
     defer w.close()
-    let mutable rconn: syscall::RawConn = nil
-    (rconn, err) = r.syscall_conn()
+    let (rconn, _re_0_1) = r.syscall_conn()
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
-    let mutable wconn: syscall::RawConn = nil
-    (wconn, err) = w.syscall_conn()
+    let (wconn, _re_1_1) = w.syscall_conn()
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }

@@ -1544,7 +1544,7 @@ export function (x: Int64s).store_part(s: [int64]) -> integer {
 
 // Int64s.string returns a string representation of the vector.
 export function (x: Int64s).string() -> string {
-    return slice_to_string([x.a as int64, x.b as int64])
+    return slice_to_string(([int64]) { x.a as int64, x.b as int64 })
 }
 
 // Int64s.sub returns the element-wise difference of x and y.
@@ -2916,7 +2916,7 @@ export function (x: Uint64s).store_part(s: [uint64]) -> integer {
 
 // Uint64s.string returns a string representation of the vector.
 export function (x: Uint64s).string() -> string {
-    return slice_to_string([x.a, x.b])
+    return slice_to_string(([uint64]) { x.a, x.b })
 }
 
 // Uint64s.sub returns the element-wise difference of x and y.
@@ -3568,7 +3568,7 @@ export function (x: Float64s).store_part(s: [float]) -> integer {
 
 // Float64s.string returns a string representation of the vector.
 export function (x: Float64s).string() -> string {
-    return slice_to_string([x.get(0), x.get(1)])
+    return slice_to_string(([float]) { x.get(0), x.get(1) })
 }
 
 // Float64s.sub returns the element-wise difference of x and y.

@@ -342,7 +342,7 @@ export function encode_all(w: io::Writer, mutable g: &GIF) -> Error {
     if e.g.disposal != nil and e.g.image.length() != e.g.disposal.length() {
         return errors::new("gif: mismatched image and disposal lengths")
     }
-    if e.g.config == image::Config {} {
+    if e.g.config == (image::Config {}) {
         let p = g.image[0].bounds().max
         e.g.config.width = p.x
         e.g.config.height = p.y
@@ -420,7 +420,7 @@ export function encode(w: io::Writer, m: image::Image, o: &Options) -> Error {
         }
         opts.drawer.draw(pm, b, m, b.min)
     }
-    if pm.rect.min != image::Point {} {
+    if pm.rect.min != (image::Point {}) {
         let mutable dup = *pm
         dup.rect = dup.rect.sub(dup.rect.min)
         pm = &dup

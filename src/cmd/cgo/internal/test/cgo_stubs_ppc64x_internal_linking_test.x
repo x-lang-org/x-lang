@@ -11,10 +11,10 @@ import testing
 // If gcc is used, and linking internally, __mulsc3 and __muldc3
 // will be linked in from libgcc which make several R_PPC64_TOC16_DS
 // relocations which may not be resolvable with the internal linker.
-function test8694(mutable t: &testing::T) {
+function test8694_inner(mutable t: &testing::T) {
     t.skip("not supported on ppc64/ppc64le with internal linking")
 }
 
-function test9510(mutable t: &testing::T) {
+function test9510_inner(mutable t: &testing::T) {
     t.skip("not supported on ppc64/ppc64le with internal linking")
 }

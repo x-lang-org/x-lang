@@ -170,7 +170,7 @@ function print_comment(w: io::Writer, classes: [Class]) {
         }
         let span_size = c.npages * PAGE_SIZE
         let objects = span_size / c.size
-        let tail_waste = span_size - c.size * span_size / c.size
+        let tail_waste = span_size - c.size * (span_size / c.size)
         let max_waste = (((c.size - prev_size - 1) * objects + tail_waste) as float) / (span_size as float)
         let mutable align_bits = bits::trailing_zeros(c.size as uint)
         if align_bits > PAGE_SHIFT {

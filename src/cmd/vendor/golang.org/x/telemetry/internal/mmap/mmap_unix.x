@@ -18,7 +18,7 @@ function mmap_file(mutable f: &os::File) -> (&Data, Error) {
     }
     let size = st.size()
     let pagesize = os::getpagesize() as int64
-    if (size + pagesize - 1) as integer as int64 != size + pagesize - 1 {
+    if (size + (pagesize - 1)) as integer as int64 != size + (pagesize - 1) {
         return (nil, fmt::errorf("%s: too large for mmap", f.name()))
     }
     let n = size as integer
@@ -26,8 +26,8 @@ function mmap_file(mutable f: &os::File) -> (&Data, Error) {
         return (&Data { f: f, data: nil, windows: nil }, nil)
     }
     let mmap_length = ((size + pagesize - 1) / pagesize * pagesize) as integer
-    let mutable data: [byte] = nil
-    (data, err) = syscall::mmap(f.fd() as integer, 0, mmap_length, syscall::PROT_READ | syscall::PROT_WRITE, syscall::MAP_SHARED)
+    let (data, _re_0_1) = syscall::mmap(f.fd() as integer, 0, mmap_length, syscall::PROT_READ | syscall::PROT_WRITE, syscall::MAP_SHARED)
+    err = _re_0_1
     if err != nil {
         return (nil, &fs::PathError { op: "mmap", path: f.name(), err: err })
     }

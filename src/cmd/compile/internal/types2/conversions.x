@@ -14,9 +14,9 @@ import unicode
 // The result is in x.
 function (mutable check: &Checker).conversion(mutable x: &Operand, t_1: Type) {
     let const_arg = x.mode() == CONSTANT_
-    let const_convertible_to = function(t: Type, mutable val: &constant::Value) -> boolean {
+    let const_convertible_to = function(t_1: Type, mutable val: &constant::Value) -> boolean {
         {
-            let (t, _) = try_as<&Basic>(t.underlying())
+            let (t, _) = try_as<&Basic>(t_1.underlying())
             when {
                 t == nil => {
                 }

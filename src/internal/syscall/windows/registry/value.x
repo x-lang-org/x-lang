@@ -60,8 +60,8 @@ export let err_unexpected_type = errors::new("unexpected key value type")
 export function (k: Key).get_value(name: string, mutable buf: [byte]) -> (integer, uint32, Error) {
     let mutable valtype: uint32 = 0
     let mutable err: Error = nil
-    let mutable pname: &uint16 = nil
-    (pname, err) = syscall::utf16_ptr_from_string(name)
+    let (pname, _re_0_1) = syscall::utf16_ptr_from_string(name)
+    err = _re_0_1
     if err != nil {
         return (0, 0, err)
     }
@@ -79,8 +79,8 @@ export function (k: Key).get_value(name: string, mutable buf: [byte]) -> (intege
 
 function (k: Key).get_value_inner(name: string, mutable buf: [byte]) -> ([byte], uint32, Error) {
     let mutable err: Error = nil
-    let mutable p: &uint16 = nil
-    (p, err) = syscall::utf16_ptr_from_string(name)
+    let (p, _re_1_1) = syscall::utf16_ptr_from_string(name)
+    err = _re_1_1
     if err != nil {
         return (nil, 0, err)
     }
@@ -268,7 +268,7 @@ export function (k: Key).get_binary_value(name: string) -> ([byte], uint32, Erro
     return (data, typ, nil)
 }
 
-function (k: Key).set_value(name: string, valtype: uint32, mutable data: [byte]) -> Error {
+function (k: Key).set_value_inner(name: string, valtype: uint32, mutable data: [byte]) -> Error {
     let (p, err) = syscall::utf16_ptr_from_string(name)
     if err != nil {
         return err
@@ -282,13 +282,13 @@ function (k: Key).set_value(name: string, valtype: uint32, mutable data: [byte])
 // Key.set_d_word_value sets the data and type of a name value
 // under key k to value and DWORD.
 export function (k: Key).set_d_word_value(name: string, mutable value: uint32) -> Error {
-    return k.set_value(name, DWORD, ((&value) as unsafe::Pointer as &[byte; 4])[..])
+    return k.set_value_inner(name, DWORD, ((&value) as unsafe::Pointer as &[byte; 4])[..])
 }
 
 // Key.set_q_word_value sets the data and type of a name value
 // under key k to value and QWORD.
 export function (k: Key).set_q_word_value(name: string, mutable value: uint64) -> Error {
-    return k.set_value(name, QWORD, ((&value) as unsafe::Pointer as &[byte; 8])[..])
+    return k.set_value_inner(name, QWORD, ((&value) as unsafe::Pointer as &[byte; 8])[..])
 }
 
 function (k: Key).set_string_value_inner(name: string, valtype: uint32, value: string) -> Error {
@@ -297,7 +297,7 @@ function (k: Key).set_string_value_inner(name: string, valtype: uint32, value: s
         return err
     }
     let buf = ((&v[0]) as unsafe::Pointer as &[byte; 1 << 29])[..<v.length() * 2].clip()
-    return k.set_value(name, valtype, buf)
+    return k.set_value_inner(name, valtype, buf)
 }
 
 // Key.set_string_value sets the data and type of a name value
@@ -331,13 +331,13 @@ export function (k: Key).set_strings_value(name: string, value: [string]) -> Err
     }
     let mutable v = utf16::encode((ss + "\x00") as [character])
     let buf = ((&v[0]) as unsafe::Pointer as &[byte; 1 << 29])[..<v.length() * 2].clip()
-    return k.set_value(name, MULTI_SZ, buf)
+    return k.set_value_inner(name, MULTI_SZ, buf)
 }
 
 // Key.set_binary_value sets the data and type of a name value
 // under key k to value and BINARY.
 export function (k: Key).set_binary_value(name: string, value: [byte]) -> Error {
-    return k.set_value(name, BINARY, value)
+    return k.set_value_inner(name, BINARY, value)
 }
 
 // Key.delete_value removes a named value from the key k.

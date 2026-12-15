@@ -34,8 +34,8 @@ export function getwd() -> (string, Error) {
 export function getgroups() -> ([integer], Error) {
     let mutable gids: [integer] = nil
     let mutable err: Error = nil
-    let mutable n: integer = 0
-    (n, err) = getgroups_inner(0, nil)
+    let (mutable n, _re_0_1) = getgroups_inner(0, nil)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
@@ -441,8 +441,8 @@ export function kevent(kq: integer, mutable changes: [Kevent_t], mutable events:
 //x:linkname sysctl syscall.Sysctl
 export function sysctl(name: string) -> (string, Error) {
     let mutable err: Error = nil
-    let mutable mib: [C_int] = nil
-    (mib, err) = nametomib(name)
+    let (mib, _re_1_1) = nametomib(name)
+    err = _re_1_1
     if err != nil {
         return ("", err)
     }
@@ -472,8 +472,8 @@ export function sysctl(name: string) -> (string, Error) {
 //x:linkname sysctl_uint32 syscall.SysctlUint32
 export function sysctl_uint32(name: string) -> (uint32, Error) {
     let mutable err: Error = nil
-    let mutable mib: [C_int] = nil
-    (mib, err) = nametomib(name)
+    let (mib, _re_2_1) = nametomib(name)
+    err = _re_2_1
     if err != nil {
         return (0, err)
     }

@@ -40,7 +40,7 @@ export const ERR_CODE_INADEQUATE_SECURITY: ErrCode = 0xc
 
 export const ERR_CODE_HTTP11_REQUIRED: ErrCode = 0xd
 
-let err_code_name = {
+let err_code_name: {ErrCode: string} = {
     ERR_CODE_NO: "NO_ERROR",
     ERR_CODE_PROTOCOL: "PROTOCOL_ERROR",
     ERR_CODE_INTERNAL: "INTERNAL_ERROR",
@@ -162,9 +162,9 @@ export function (e: ConnError).error() -> string {
     return fmt::sprintf("http2: connection error: %v: %v", e.code, e.reason)
 }
 
-type PseudoHeaderError = string
+type PseudoHeaderError_inner = string
 
-export function (e: PseudoHeaderError).error() -> string {
+export function (e: PseudoHeaderError_inner).error() -> string {
     return fmt::sprintf("invalid pseudo-header %q", e as string)
 }
 
@@ -174,15 +174,15 @@ export function (e: DuplicatePseudoHeaderError).error() -> string {
     return fmt::sprintf("duplicate pseudo-header %q", e as string)
 }
 
-type HeaderFieldNameError = string
+type HeaderFieldNameError_inner = string
 
-export function (e: HeaderFieldNameError).error() -> string {
+export function (e: HeaderFieldNameError_inner).error() -> string {
     return fmt::sprintf("invalid header field name %q", e as string)
 }
 
-type HeaderFieldValueError = string
+type HeaderFieldValueError_inner = string
 
-export function (e: HeaderFieldValueError).error() -> string {
+export function (e: HeaderFieldValueError_inner).error() -> string {
     return fmt::sprintf("invalid header field value for %q", e as string)
 }
 

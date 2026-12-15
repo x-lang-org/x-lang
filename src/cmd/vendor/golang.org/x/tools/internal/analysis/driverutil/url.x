@@ -23,8 +23,8 @@ export function resolve_url(a: &analysis::Analyzer, d: analysis::Diagnostic) -> 
     if err != nil {
         return ("", fmt::errorf("invalid Diagnostic.URL %q: %s", raw, err))
     }
-    let mutable base: &url::URL = nil
-    (base, err) = url::parse(a.url)
+    let (mutable base, _re_0_1) = url::parse(a.url)
+    err = _re_0_1
     if err != nil {
         return ("", fmt::errorf("invalid Analyzer.URL %q: %s", a.url, err))
     }

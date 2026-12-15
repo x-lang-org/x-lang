@@ -92,15 +92,15 @@ function parse(file: string, mutable f: &elf::File, mutable t: &testing::T) -> (
         f.close()
         t.fatalf("reading %s gosymtab: %v", file, err)
     }
-    let mutable pclndat: [byte] = nil
-    (pclndat, err) = f.section(".gopclntab").data()
+    let (pclndat, _re_0_1) = f.section(".gopclntab").data()
+    err = _re_0_1
     if err != nil {
         f.close()
         t.fatalf("reading %s gopclntab: %v", file, err)
     }
     let pcln = new_line_table(pclndat, f.section(".text").section_header.addr)
-    let mutable tab: &Table = nil
-    (tab, err) = new_table(symdat, pcln)
+    let (tab, _re_1_1) = new_table(symdat, pcln)
+    err = _re_1_1
     if err != nil {
         f.close()
         t.fatalf("parsing %s gosymtab: %v", file, err)

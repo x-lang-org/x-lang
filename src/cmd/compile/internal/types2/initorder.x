@@ -40,7 +40,7 @@ function (mutable check: &Checker).init_order() {
         fmt::println("Transposed object dependency graph (functions eliminated):")
         for n in pq {
             fmt::printf("\t%s depends on %d nodes\n", n.obj.name(), n.ndeps)
-            for p in n.pred.keys() {
+            for (p, _) in n.pred {
                 fmt::printf("\t\t%s is dependent\n", p.obj.name())
             }
         }
@@ -59,7 +59,7 @@ function (mutable check: &Checker).init_order() {
                 check.report_cycle(cycle)
             }
         }
-        for p in n.pred.keys() {
+        for (p, _) in n.pred {
             p.ndeps -= 1
             heap::fix(&pq, p.index)
         }
@@ -215,9 +215,9 @@ function dependency_graph(obj_map: {Object: &DeclInfo}) -> [&GraphNode] {
         return cmp::compare(a.cost(), b.cost())
     })
     for n in func_g {
-        for p in n.pred.keys() {
+        for (p, _) in n.pred {
             if p != n {
-                for s in n.succ.keys() {
+                for (s, _) in n.succ {
                     if s != n {
                         p.succ.add(s)
                         s.pred.add(p)
@@ -226,7 +226,7 @@ function dependency_graph(obj_map: {Object: &DeclInfo}) -> [&GraphNode] {
                 p.succ.remove(n)
             }
         }
-        for s in n.succ.keys() {
+        for (s, _) in n.succ {
             s.pred.remove(n)
         }
     }

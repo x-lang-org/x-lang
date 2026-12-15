@@ -102,8 +102,8 @@ function append_text_value(mutable s: &HandleState, v: Value) -> Error {
                 let (ta, ok) = try_as<encoding::TextAppender>(v.any_field)
                 if ok {
                     let mutable buf: [byte] = nil
-                    let mutable err: Error = nil
-                    (buf, err) = ta.append_text(buf)
+                    let (_re_0_0, err) = ta.append_text(buf)
+                    buf = _re_0_0
                     if err != nil {
                         return err
                     }

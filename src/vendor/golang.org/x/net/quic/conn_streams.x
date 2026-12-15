@@ -101,9 +101,9 @@ function (mutable c: &Conn).new_local_stream(ctx: context::Context, styp: Stream
 // because it carries data from the peer to us.
 type StreamFrameType = uint8
 
-const SEND_STREAM = 0
+const SEND_STREAM: StreamFrameType = 0
 
-const RECV_STREAM = 1
+const RECV_STREAM: StreamFrameType = 1
 
 // Conn.stream_for_id returns the stream with the given id.
 // If the stream does not exist, it returns nil.

@@ -64,12 +64,12 @@ type Gid_t = uint32
 export struct Stat_t {
     export dev: uint64,
     export mode: uint32,
-    _pad0: [byte; 4],
+    _: [byte; 4],
     export ino: uint64,
     export nlink: uint32,
     export uid: uint32,
     export gid: uint32,
-    _pad1: [byte; 4],
+    _: [byte; 4],
     export rdev: uint64,
     export atim: Timespec,
     export mtim: Timespec,
@@ -81,7 +81,7 @@ export struct Stat_t {
     export flags: uint32,
     export gen: uint32,
     export spare: [uint32; 2],
-    _pad2: [byte; 4],
+    _: [byte; 4],
 }
 
 export type Statfs_t = [byte; 0]

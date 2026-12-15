@@ -33,8 +33,8 @@ export function setenv(key: string, value: string) -> Error {
     if err != nil {
         return err
     }
-    let mutable keyp: &uint16 = nil
-    (keyp, err) = utf16_ptr_from_string(key)
+    let (keyp, _re_0_1) = utf16_ptr_from_string(key)
+    err = _re_0_1
     if err != nil {
         return err
     }

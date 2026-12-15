@@ -453,8 +453,8 @@ export function (mutable a: &Archive).add_entry(typ: EntryType, name: string, mt
     if err != nil {
         log::fatal(err)
     }
-    let mutable n: integer = 0
-    (n, err) = fmt::fprintf(a.f, ENTRY_HEADER, exactly16_bytes(name), mtime, uid, gid, mode, size)
+    let (n, _re_0_1) = fmt::fprintf(a.f, ENTRY_HEADER, exactly16_bytes(name), mtime, uid, gid, mode, size)
+    err = _re_0_1
     if err != nil or n != ENTRY_LEN {
         log::fatal("writing entry header: ", err)
     }

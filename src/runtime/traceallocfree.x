@@ -29,7 +29,7 @@ function trace_snapshot_memory(gen: uintptr) {
         w.trace_buf.byte(TRACE_ALLOC_FREE_INFO_BATCH as byte)
     }
     w.trace_buf.varint(trace.min_page_heap_addr)
-    w.trace_buf.varint(PAGE_SIZE_inner as uint64)
+    w.trace_buf.varint(PAGE_SIZE_inner_2 as uint64)
     w.trace_buf.varint(gc_pkg::MIN_HEAP_ALIGN as uint64)
     w.trace_buf.varint(FIXED_STACK as uint64)
     w.flush().end()
@@ -58,7 +58,7 @@ function trace_snapshot_memory(gen: uintptr) {
             }
         }
     }
-    for_each_g_race(function(gp: &G) {
+    for_each_g_race(function(gp: &G_inner) {
         trace_1.goroutine_stack_exists(gp.stack.lo, gp.stack.hi - gp.stack.lo)
     })
     trace_release(trace_1)
@@ -90,7 +90,7 @@ export function (tl: TraceLocker).span_free(s: &Mspan) {
 //x:linkname trace_span_id runtime.traceSpanID
 // trace_span_id creates a trace ID for the span s for the trace.
 function trace_span_id(mutable s: &Mspan) -> TraceArg {
-    return (((s.base() as uint64) - trace.min_page_heap_addr) as TraceArg) / PAGE_SIZE_inner
+    return (((s.base() as uint64) - trace.min_page_heap_addr) as TraceArg) / PAGE_SIZE_inner_2
 }
 
 // TraceLocker.heap_object_exists records that an object already exists at addr with the provided type.

@@ -19,9 +19,7 @@ import sync
 import syscall
 import testing
 import time
-import unsafe as _
 
-//x:linkname test_splice_file os.TestSpliceFile
 export function test_splice_file(mutable t: &testing::T) {
     let sizes = [1, 42, 1025, syscall::getpagesize() + 1, 32769]
     t.run("Basic-TCP", function(mutable t: &testing::T) {
@@ -90,7 +88,6 @@ export function test_splice_file(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_splice_file_inner os.testSpliceFile
 function test_splice_file_inner(mutable t: &testing::T, proto: string, size: int64, limit: int64) {
     let (mutable dst, src, mutable data, hook, cleanup) = new_splice_file_test(t, proto, size)
     defer cleanup()
@@ -119,8 +116,8 @@ function test_splice_file_inner(mutable t: &testing::T, proto: string, size: int
     if not ok {
         t.fatalf("server Conn is not a syscall.Conn")
     }
-    let mutable rc: syscall::RawConn = nil
-    (rc, err) = sc.syscall_conn()
+    let (rc, _re_0_1) = sc.syscall_conn()
+    err = _re_0_1
     if err != nil {
         t.fatalf("server Conn SyscallConn error: %v", err)
     }
@@ -134,8 +131,8 @@ function test_splice_file_inner(mutable t: &testing::T, proto: string, size: int
             t.fatalf("server Conn Control error: %v", err)
         }
     }
-    let mutable dstoff: int64 = 0
-    (dstoff, err) = dst.seek(0, io::SEEK_CURRENT)
+    let (dstoff, _re_1_1) = dst.seek(0, io::SEEK_CURRENT)
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }
@@ -157,7 +154,6 @@ function test_splice_file_inner(mutable t: &testing::T, proto: string, size: int
     }
 }
 
-//x:linkname test_splice_to_tty os.testSpliceToTTY
 // Issue #59041.
 function test_splice_to_tty(mutable t: &testing::T, proto: string, size: int64) {
     let mutable wg = sync::WaitGroup {}
@@ -167,8 +163,8 @@ function test_splice_to_tty(mutable t: &testing::T, proto: string, size: int64) 
         t.skipf("skipping test because pty open failed: %v", err)
     }
     defer pty.close()
-    let mutable tty_fd: integer = 0
-    (tty_fd, err) = syscall::open(tty_name, syscall::O_RDWR, 0)
+    let (tty_fd, _re_2_1) = syscall::open(tty_name, syscall::O_RDWR, 0)
+    err = _re_2_1
     if err != nil {
         t.skipf("skipping test because failed to open tty: %v", err)
     }
@@ -220,24 +216,19 @@ function test_splice_to_tty(mutable t: &testing::T, proto: string, size: int64) 
     }
 }
 
-//x:linkname copy_file_tests os.copyFileTests
 let copy_file_tests: [CopyFileTestFunc] = [new_copy_file_range_test]
 
-//x:linkname copy_file_hooks os.copyFileHooks
 let copy_file_hooks: [CopyFileTestHook] = [hook_copy_file_range]
 
-//x:linkname test_copy_files os.testCopyFiles
 function test_copy_files(t: &testing::T, size: int64, limit: int64) {
     test_copy_file_range(t, size, limit)
 }
 
-//x:linkname test_copy_file_range os.testCopyFileRange
 function test_copy_file_range(t: &testing::T, size: int64, limit: int64) {
     let (dst, src, data, hook, name) = new_copy_file_range_test(t, size)
     test_copy_file_inner(t, dst, src, data, hook, limit, name)
 }
 
-//x:linkname new_copy_file_range_test os.newCopyFileRangeTest
 // new_copy_file_range_test initializes a new test for copy_file_range.
 // It hooks package os' call to poll.CopyFileRange and returns the hook,
 // so it can be inspected.
@@ -254,7 +245,6 @@ function new_copy_file_range_test(mutable t: &testing::T, size: int64) -> (&File
     return (dst, src, data, hook, name)
 }
 
-//x:linkname new_splice_file_test os.newSpliceFileTest
 // new_splice_file_test initializes a new test for splice.
 // It creates source sockets and destination file, and populates the source sockets
 // with random data of the specified size. It also hooks package os' call
@@ -286,7 +276,6 @@ function new_splice_file_test(mutable t: &testing::T, proto: string, size: int64
     })
 }
 
-//x:linkname hook_copy_file_range os.hookCopyFileRange
 function hook_copy_file_range(mutable t: &testing::T) -> (&CopyFileHook, string) {
     let mutable hook: &CopyFileHook = nil
     let mutable name: string = ""
@@ -306,7 +295,6 @@ function hook_copy_file_range(mutable t: &testing::T) -> (&CopyFileHook, string)
     return (hook, name)
 }
 
-//x:linkname hook_splice_file os.hookSpliceFile
 function hook_splice_file(mutable t: &testing::T) -> &SpliceFileHook {
     let mutable h = &SpliceFileHook {}
     h.install()
@@ -341,7 +329,6 @@ function (h: &SpliceFileHook).uninstall() {
     *poll_splice_file = h.original
 }
 
-//x:linkname test_proc_copy os.TestProcCopy
 // On some kernels copy_file_range fails on files in /proc.
 export function test_proc_copy(mutable t: &testing::T) {
     t.parallel()
@@ -350,15 +337,15 @@ export function test_proc_copy(mutable t: &testing::T) {
     if err != nil {
         t.skipf("can't read /proc file: %v", err)
     }
-    let mutable in: &os::File = nil
-    (in, err) = open(CMDLINE_FILE)
+    let (mutable in, _re_3_1) = open(CMDLINE_FILE)
+    err = _re_3_1
     if err != nil {
         t.fatal(err)
     }
     defer in.close()
     let out_file = filepath::join(t.temp_dir(), "cmdline")
-    let mutable out: &os::File = nil
-    (out, err) = create(out_file)
+    let (mutable out, _re_4_1) = create(out_file)
+    err = _re_4_1
     if err != nil {
         t.fatal(err)
     }
@@ -374,8 +361,8 @@ export function test_proc_copy(mutable t: &testing::T) {
             t.fatal(err)
         }
     }
-    let mutable copy: [byte] = nil
-    (copy, err) = read_file(out_file)
+    let (copy, _re_5_1) = read_file(out_file)
+    err = _re_5_1
     if err != nil {
         t.fatal(err)
     }
@@ -384,7 +371,6 @@ export function test_proc_copy(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_get_poll_fd_and_network os.TestGetPollFDAndNetwork
 export function test_get_poll_fd_and_network(mutable t: &testing::T) {
     t.run("tcp4", function(t: &testing::T) {
         test_get_poll_fd_and_network_inner(t, "tcp4")
@@ -394,7 +380,6 @@ export function test_get_poll_fd_and_network(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_get_poll_fd_and_network_inner os.testGetPollFDAndNetwork
 function test_get_poll_fd_and_network_inner(mutable t: &testing::T, proto: string) {
     let (_, server) = create_socket_pair(t, proto)
     let (sc, ok) = try_as<syscall::Conn>(server)
@@ -407,7 +392,7 @@ function test_get_poll_fd_and_network_inner(mutable t: &testing::T, proto: strin
     }
     {
         err = rc.control(function(fd: uintptr) {
-            let (pfd, network) = get_poll_fd_and_network(server)
+            let (mutable pfd, network) = get_poll_fd_and_network(server)
             if pfd == nil {
                 t.fatalf("GetPollFDAndNetwork didn't return poll.FD")
             }

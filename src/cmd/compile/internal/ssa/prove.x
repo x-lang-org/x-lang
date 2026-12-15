@@ -1189,7 +1189,7 @@ function (mutable ft: &FactsTable).update(mutable parent: &Block, mutable v: &Va
 }
 
 //x:linkname op_min cmd/compile/internal/ssa.opMin
-let op_min = {
+let op_min: {Op: int64} = {
     OP_ADD64: math::MIN_INT64,
     OP_SUB64: math::MIN_INT64,
     OP_ADD32: math::MIN_INT32,
@@ -1197,7 +1197,7 @@ let op_min = {
 }
 
 //x:linkname op_max cmd/compile/internal/ssa.opMax
-let op_max = {
+let op_max: {Op: int64} = {
     OP_ADD64: math::MAX_INT64,
     OP_SUB64: math::MAX_INT64,
     OP_ADD32: math::MAX_INT32,
@@ -1205,7 +1205,7 @@ let op_max = {
 }
 
 //x:linkname op_u_max cmd/compile/internal/ssa.opUMax
-let op_u_max = {
+let op_u_max: {Op: uint64} = {
     OP_ADD64: math::MAX_UINT64,
     OP_SUB64: math::MAX_UINT64,
     OP_ADD32: math::MAX_UINT32,
@@ -1271,7 +1271,7 @@ let reverse_bits = ([Relation; 8]) { 0, 4, 2, 6, 1, 5, 3, 7 }
 // v1 = (OpLess8 v2 v3).
 // If we learn that v1 is true, then we can deduce that v2<v3
 // in the signed domain.
-let domain_relation_table = {
+let domain_relation_table: {Op: struct { d: Domain, r: Relation }} = {
     OP_EQ8: struct { d: Domain, r: Relation } { d: SIGNED | UNSIGNED, r: EQ },
     OP_EQ16: struct { d: Domain, r: Relation } { d: SIGNED | UNSIGNED, r: EQ },
     OP_EQ32: struct { d: Domain, r: Relation } { d: SIGNED | UNSIGNED, r: EQ },
@@ -1304,7 +1304,7 @@ let domain_relation_table = {
 
 // FactsTable.cleanup returns the posets to the free list
 function (ft: &FactsTable).cleanup(mutable f: &Func) {
-    for po in [ft.order_s, ft.order_u] {
+    for po in (([&Poset]) { ft.order_s, ft.order_u }) {
         if check_enabled {
             {
                 let err = po.check_empty()
@@ -2593,7 +2593,7 @@ function add_local_facts_phi(mutable ft: &FactsTable, v: &Value) {
 }
 
 //x:linkname ctz_non_zero_op cmd/compile/internal/ssa.ctzNonZeroOp
-let ctz_non_zero_op = {
+let ctz_non_zero_op: {Op: Op} = {
     OP_CTZ8: OP_CTZ8_NON_ZERO,
     OP_CTZ16: OP_CTZ16_NON_ZERO,
     OP_CTZ32: OP_CTZ32_NON_ZERO,
@@ -2601,7 +2601,7 @@ let ctz_non_zero_op = {
 }
 
 //x:linkname most_negative_dividend cmd/compile/internal/ssa.mostNegativeDividend
-let most_negative_dividend = {
+let most_negative_dividend: {Op: int64} = {
     OP_DIV16: -1 << 15,
     OP_MOD16: -1 << 15,
     OP_DIV32: -1 << 31,
@@ -2611,7 +2611,7 @@ let most_negative_dividend = {
 }
 
 //x:linkname unsigned_op cmd/compile/internal/ssa.unsignedOp
-let unsigned_op = {
+let unsigned_op: {Op: Op} = {
     OP_DIV8: OP_DIV8U,
     OP_DIV16: OP_DIV16U,
     OP_DIV32: OP_DIV32U,
@@ -2648,7 +2648,7 @@ let bytesize_to_neq = ([Op; 9]) { 0, OP_NEQ8, OP_NEQ16, 0, OP_NEQ32, 0, 0, 0, OP
 let bytesize_to_and = ([Op; 9]) { 0, OP_AND8, OP_AND16, 0, OP_AND32, 0, 0, 0, OP_AND64 }
 
 //x:linkname invert_eq_neq_op cmd/compile/internal/ssa.invertEqNeqOp
-let invert_eq_neq_op = {
+let invert_eq_neq_op: {Op: Op} = {
     OP_EQ8: OP_NEQ8,
     OP_NEQ8: OP_EQ8,
     OP_EQ16: OP_NEQ16,
@@ -3005,7 +3005,7 @@ function (mutable ft: &FactsTable).simplify_block(sdom: SparseTree, b: &Block) {
         return
     }
     let parent = b
-    for (i, branch) in ([Branch; 2]) { POSITIVE, NEGATIVE } {
+    for (i, branch) in (([Branch; 2]) { POSITIVE, NEGATIVE }) {
         let child = parent.succs[i].b
         if get_branch(sdom, parent, child) != UNKNOWN {
             continue
@@ -3099,8 +3099,7 @@ function is_clean_ext(mutable v: &Value) -> boolean {
 }
 
 //x:linkname get_dependency_score cmd/compile/internal/ssa.getDependencyScore
-function get_dependency_score(mutable scores: [uint], v: &Value) -> uint {
-    let mutable score: uint = 0
+function get_dependency_score(mutable scores: [uint], v: &Value) -> (mutable score: uint) {
     {
         score = scores[v.id]
         if score != 0 {

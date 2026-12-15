@@ -359,7 +359,7 @@ export function test_array(mutable t: &testing::T) {
 
 export function test_recursive_map_type(mutable t: &testing::T) {
     type RecursiveMap = {string: RecursiveMap}
-    let r1 = { "A": { "B": nil, "C": nil }, "D": nil }
+    let r1: RecursiveMap = { "A": { "B": nil, "C": nil }, "D": nil }
     let mutable r2 = RecursiveMap::new()
     {
         let err = enc_and_dec(r1, &r2)
@@ -371,7 +371,7 @@ export function test_recursive_map_type(mutable t: &testing::T) {
 
 export function test_recursive_slice_type(mutable t: &testing::T) {
     type RecursiveSlice = [RecursiveSlice]
-    let r1: RecursiveSlice = [[nil], nil]
+    let r1 = RecursiveSlice { RecursiveSlice { nil }, nil }
     let mutable r2 = RecursiveSlice::with_length(0)
     {
         let err = enc_and_dec(r1, &r2)
@@ -389,7 +389,7 @@ export function test_defaults_in_array(mutable t: &testing::T) {
         export s: [string],
         export f: [float],
     }
-    let t7 = Type7 { b: [false, false, true], i: [0, 0, 1], s: ["hi", "", "there"], f: [0, 0, 1] }
+    let t7 = Type7 { b: [false, false, true], i: [0, 0, 1], s: ["hi", "", "there"], f: ([float]) { 0, 0, 1 } }
     let mutable t7p = Type7 {}
     {
         let err = enc_and_dec(t7, &t7p)
@@ -422,7 +422,7 @@ let single_tests: [SingleTest] = [
     SingleTest { in: 17.5 as float32, out: &test_float32, err: "" },
     SingleTest { in: "bike shed", out: &test_string, err: "" },
     SingleTest { in: ([string]) { "bike", "shed", "paint", "color" }, out: &test_slice_inner, err: "" },
-    SingleTest { in: { "seven": 7, "twelve": 12 }, out: &test_map, err: "" },
+    SingleTest { in: ({string: integer}) { "seven": 7, "twelve": 12 }, out: &test_map, err: "" },
     SingleTest { in: ([integer; 7]) { 4, 55, 0, 0, 0, 0, 0 }, out: &test_array_inner, err: "" },
     SingleTest { in: ([integer; 7]) { 4, 55, 1, 44, 22, 66, 1234 }, out: &test_array_inner, err: "" },
     SingleTest { in: 172, out: &test_float32, err: "type" }
@@ -626,13 +626,13 @@ export function test_nested_interfaces(mutable t: &testing::T) {
     if not ok {
         t.fatalf("v not Bug0Outer: %T", v)
     }
-    let mutable outer2: &Bug0Outer = nil
-    (outer2, ok) = try_as<&Bug0Outer>(outer1.bug0_field)
+    let (outer2, _re_0_1) = try_as<&Bug0Outer>(outer1.bug0_field)
+    ok = _re_0_1
     if not ok {
         t.fatalf("v.Bug0Field not Bug0Outer: %T", outer1.bug0_field)
     }
-    let mutable inner: &Bug0Inner = nil
-    (inner, ok) = try_as<&Bug0Inner>(outer2.bug0_field)
+    let (inner, _re_1_1) = try_as<&Bug0Inner>(outer2.bug0_field)
+    ok = _re_1_1
     if not ok {
         t.fatalf("v.Bug0Field.Bug0Field not Bug0Inner: %T", outer2.bug0_field)
     }
@@ -670,7 +670,7 @@ export function test_map_bug1(mutable t: &testing::T) {
 }
 
 export function test_gob_map_interface_encode(mutable t: &testing::T) {
-    let m = {
+    let m: {string: any} = {
         "up": 0 as uintptr,
         "i0": ([integer]) { -1 },
         "i1": ([int8]) { -1 },
@@ -918,9 +918,7 @@ export function test_top_level_nil_pointer(mutable t: &testing::T) {
     }
 }
 
-function encode_and_recover(value: any) -> (Error, Error) {
-    let mutable encode_err: Error = nil
-    let mutable panic_err: Error = nil
+function encode_and_recover(value: any) -> (mutable encode_err: Error, mutable panic_err: Error) {
     defer function() {
         let e = recover()
         if e != nil {
@@ -938,7 +936,7 @@ function encode_and_recover(value: any) -> (Error, Error) {
         }
     }()
     encode_err = new_encoder(io::discard).encode(value)
-    return (encode_err, panic_err)
+    return
 }
 
 export function test_nil_pointer_panics(mutable t: &testing::T) {
@@ -1129,7 +1127,7 @@ export function test_decode_error_multiple_types(mutable t: &testing::T) {
 export function test_marshal_float_map(mutable t: &testing::T) {
     let nan1 = math::nan()
     let nan2 = math::float64frombits(math::float64bits(nan1) ^ 1)
-    let in = { nan1: "a", nan1: "b", nan2: "c" }
+    let in: {float: string} = { nan1: "a", nan1: "b", nan2: "c" }
     let mutable b = bytes::Buffer {}
     let mutable enc = new_encoder(&b)
     {

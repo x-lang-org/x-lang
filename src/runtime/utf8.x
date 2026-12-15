@@ -72,7 +72,7 @@ function decoderune(mutable s: string, k: uint) -> (character, uint) {
     s = s[k..]
     when {
         T2 <= s[0] and s[0] < T3 => {
-            if s.length() > 1 and LOCB <= s[1] and s[1] <= HICB {
+            if s.length() > 1 and (LOCB <= s[1] and s[1] <= HICB) {
                 r = (((s[0] & MASK2) as character) << 6) | ((s[1] & MASKX) as character)
                 pos += 2
                 if RUNE1_MAX < r {
@@ -81,7 +81,7 @@ function decoderune(mutable s: string, k: uint) -> (character, uint) {
             }
         }
         T3 <= s[0] and s[0] < T4 => {
-            if s.length() > 2 and LOCB <= s[1] and s[1] <= HICB and LOCB <= s[2] and s[2] <= HICB {
+            if s.length() > 2 and (LOCB <= s[1] and s[1] <= HICB) and (LOCB <= s[2] and s[2] <= HICB) {
                 r = (((s[0] & MASK3) as character) << 12) | (((s[1] & MASKX) as character) << 6) | ((s[2] & MASKX) as character)
                 pos += 3
                 if RUNE2_MAX < r and not (SURROGATE_MIN <= r and r <= SURROGATE_MAX) {
@@ -90,7 +90,7 @@ function decoderune(mutable s: string, k: uint) -> (character, uint) {
             }
         }
         T4 <= s[0] and s[0] < T5 => {
-            if s.length() > 3 and LOCB <= s[1] and s[1] <= HICB and LOCB <= s[2] and s[2] <= HICB and LOCB <= s[3] and s[3] <= HICB {
+            if s.length() > 3 and (LOCB <= s[1] and s[1] <= HICB) and (LOCB <= s[2] and s[2] <= HICB) and (LOCB <= s[3] and s[3] <= HICB) {
                 r = (((s[0] & MASK4) as character) << 18) | (((s[1] & MASKX) as character) << 12) | (((s[2] & MASKX) as character) << 6) | ((s[3] & MASKX) as character)
                 pos += 4
                 if RUNE3_MAX < r and r <= MAX_RUNE {

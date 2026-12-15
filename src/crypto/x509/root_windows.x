@@ -30,8 +30,8 @@ function create_store_context(mutable leaf: &Certificate, mutable opts: &VerifyO
         return (nil, err)
     }
     defer syscall::cert_free_certificate_context(leaf_ctx)
-    let mutable handle: syscall::Handle = 0
-    (handle, err) = syscall::cert_open_store(syscall::CERT_STORE_PROV_MEMORY, 0, 0, syscall::CERT_STORE_DEFER_CLOSE_UNTIL_LAST_FREE_FLAG, 0)
+    let (handle, _re_0_1) = syscall::cert_open_store(syscall::CERT_STORE_PROV_MEMORY, 0, 0, syscall::CERT_STORE_DEFER_CLOSE_UNTIL_LAST_FREE_FLAG, 0)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
@@ -48,8 +48,8 @@ function create_store_context(mutable leaf: &Certificate, mutable opts: &VerifyO
                 if err != nil {
                     return (nil, err)
                 }
-                let mutable ctx: &syscall::CertContext = nil
-                (ctx, err) = syscall::cert_create_certificate_context(syscall::X509_ASN_ENCODING | syscall::PKCS_7_ASN_ENCODING, &intermediate.raw[0], intermediate.raw.length() as uint32)
+                let (ctx, _re_1_1) = syscall::cert_create_certificate_context(syscall::X509_ASN_ENCODING | syscall::PKCS_7_ASN_ENCODING, &intermediate.raw[0], intermediate.raw.length() as uint32)
+                err = _re_1_1
                 if err != nil {
                     return (nil, err)
                 }
@@ -195,8 +195,8 @@ function verify_chain(c: &Certificate, chain_ctx: &syscall::CertChainContext, op
 function (c: &Certificate).system_verify(opts: &VerifyOptions) -> ([[&Certificate]], Error) {
     let mutable chains: [[&Certificate]] = nil
     let mutable err: Error = nil
-    let mutable store_ctx: &syscall::CertContext = nil
-    (store_ctx, err) = create_store_context(c, opts)
+    let (store_ctx, _re_2_1) = create_store_context(c, opts)
+    err = _re_2_1
     if err != nil {
         return (nil, err)
     }

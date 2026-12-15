@@ -192,8 +192,8 @@ function (mutable r: &Reader).read_code_line_inner(expect_code: integer) -> (int
     let continued: boolean = false
     let message: string = ""
     let mutable err: Error = nil
-    let mutable line: string = ""
-    (line, err) = r.read_line()
+    let (line, _re_0_1) = r.read_line()
+    err = _re_0_1
     if err != nil {
         return (code, continued, message, err)
     }
@@ -238,8 +238,10 @@ export function (mutable r: &Reader).read_code_line(expect_code: integer) -> (in
     let mutable code: integer = 0
     let mutable message: string = ""
     let mutable err: Error = nil
-    let mutable continued: boolean = false
-    (code, continued, message, err) = r.read_code_line_inner(expect_code)
+    let (_re_1_0, continued, _re_2_2, _re_3_3) = r.read_code_line_inner(expect_code)
+    code = _re_1_0
+    message = _re_2_2
+    err = _re_3_3
     if err == nil and continued {
         err = fmt::sprintf("unexpected multi-line response: %q", message) as ProtocolError
     }
@@ -270,9 +272,9 @@ export function (mutable r: &Reader).read_response(expect_code: integer) -> (int
     let mutable code: integer = 0
     let mutable message: string = ""
     let mutable err: Error = nil
-    let mutable continued: boolean = false
-    let mutable first: string = ""
-    (code, continued, first, err) = r.read_code_line_inner(expect_code)
+    let (_re_4_0, mutable continued, first, _re_5_3) = r.read_code_line_inner(expect_code)
+    code = _re_4_0
+    err = _re_5_3
     let multi = continued
     let mutable message_builder = strings::Builder {}
     message_builder.write_string(first)
@@ -508,8 +510,8 @@ function read_mime_header(mutable r: &Reader, mutable max_memory: int64, mutable
         if not ok {
             return (m, fmt::sprintf("malformed MIME header line: %q", kv) as ProtocolError)
         }
-        let mutable key: string = ""
-        (key, ok) = canonical_mime_header_key_inner(k)
+        let (key, _re_6_1) = canonical_mime_header_key_inner(k)
+        ok = _re_6_1
         if not ok {
             return (m, fmt::sprintf("malformed MIME header line: %q", kv) as ProtocolError)
         }
@@ -721,15 +723,7 @@ let mutable common_header_once: sync::Once
 //x:linkname init_common_header net/textproto.initCommonHeader
 function init_common_header() {
     common_header = ({string: string})::new()
-    for v in [
-        "Accept", "Accept-Charset", "Accept-Encoding", "Accept-Language", "Accept-Ranges",
-        "Cache-Control", "Cc", "Connection", "Content-Id", "Content-Language", "Content-Length",
-        "Content-Transfer-Encoding", "Content-Type", "Cookie", "Date", "Dkim-Signature", "Etag",
-        "Expires", "From", "Host", "If-Modified-Since", "If-None-Match", "In-Reply-To",
-        "Last-Modified", "Location", "Message-Id", "Mime-Version", "Pragma", "Received", "Referer",
-        "Return-Path", "Server", "Set-Cookie", "Subject", "To", "User-Agent", "Via",
-        "X-Forwarded-For", "X-Imforwards", "X-Powered-By"
-    ] {
+    for v in (([string]) { "Accept", "Accept-Charset", "Accept-Encoding", "Accept-Language", "Accept-Ranges", "Cache-Control", "Cc", "Connection", "Content-Id", "Content-Language", "Content-Length", "Content-Transfer-Encoding", "Content-Type", "Cookie", "Date", "Dkim-Signature", "Etag", "Expires", "From", "Host", "If-Modified-Since", "If-None-Match", "In-Reply-To", "Last-Modified", "Location", "Message-Id", "Mime-Version", "Pragma", "Received", "Referer", "Return-Path", "Server", "Set-Cookie", "Subject", "To", "User-Agent", "Via", "X-Forwarded-For", "X-Imforwards", "X-Powered-By" }) {
         common_header[v] = v
     }
 }

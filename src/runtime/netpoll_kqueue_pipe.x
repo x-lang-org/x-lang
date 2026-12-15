@@ -16,7 +16,7 @@ let mutable netpoll_break_wr: uintptr
 
 //x:linkname add_wakeup_event runtime.addWakeupEvent
 function add_wakeup_event(kq: int32) {
-    let (r, w, errno) = nonblocking_pipe()
+    let (r, w, errno) = nonblocking_pipe_inner()
     if errno != 0 {
         println("runtime: pipe failed with", -errno)
         throw("runtime: pipe failed")
@@ -36,7 +36,7 @@ function add_wakeup_event(kq: int32) {
 function wake_netpoll(_: int32) {
     loop {
         let mutable b: byte = 0
-        let n = write(netpoll_break_wr, (&b) as unsafe::Pointer, 1)
+        let n = write_inner(netpoll_break_wr, (&b) as unsafe::Pointer, 1)
         if n == 1 or n == -EAGAIN {
             break
         }
@@ -66,7 +66,7 @@ function process_wakeup_event(_: int32, is_blocking: boolean) {
         return
     }
     let mutable buf: [byte; 16] = ([byte; 16])::zero()
-    read(netpoll_break_rd as int32, noescape((&buf[0]) as unsafe::Pointer), buf.length() as int32)
+    read_inner(netpoll_break_rd as int32, noescape((&buf[0]) as unsafe::Pointer), buf.length() as int32)
 }
 
 //x:linkname netpoll_is_poll_descriptor runtime.netpollIsPollDescriptor

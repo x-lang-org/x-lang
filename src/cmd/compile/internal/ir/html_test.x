@@ -30,11 +30,11 @@ export function test_html_writer(mutable t: &testing::T) {
     let mutable n = &Name { sym_field: &types::Sym { name: "VarX" }, class: PAUTO }
     n.mini_expr.mini_node.op_field = ONAME
     n.mini_expr.mini_node.pos_field = base::ctxt.pos_table.x_pos(pos)
-    fn.body = [n]
+    fn.body = ([Node]) { n }
     w.html_writer_base.write_phase("phase2", "Phase 2")
     let mutable n2 = &Name { sym_field: &types::Sym { name: "<Bad>" }, class: PAUTO }
     n2.mini_expr.mini_node.op_field = ONAME
-    fn.body = [n2]
+    fn.body = ([Node]) { n2 }
     w.html_writer_base.write_phase("phase3", "Phase 3")
     w.html_writer_base.close("Writing html ast output for %s to %s\n", pkg_func_name(w.func), w.html_writer_base.path_field)
     let (content, err) = os::read_file(out_file)

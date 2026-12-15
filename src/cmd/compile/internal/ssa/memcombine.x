@@ -518,7 +518,7 @@ function combine_stores(mutable root: &Value) {
         let mutable size = 0 as int64
         while i < all_mergeable.length() {
             size += all_mergeable[i].size
-            for bucket_size in [8, 4, 2] {
+            for bucket_size in (([int64]) { 8, 4, 2 }) {
                 if size == bucket_size {
                     mergeable_set[size] = slices::clone(all_mergeable[..<i + 1])
                     break
@@ -531,7 +531,7 @@ function combine_stores(mutable root: &Value) {
     let mutable a_total_size: int64 = 0
     let mutable mem: &Value = nil
     let mutable pos = src::XPos {}
-    for s in [8, 4, 2] {
+    for s in (([int64]) { 8, 4, 2 }) {
         let candidate = mergeable_set[s]
         if candidate.length() >= 2 {
             mem = candidate[candidate.length() - 1].store.args[2]
@@ -640,7 +640,7 @@ function combine_stores(mutable root: &Value) {
             load_mem = nil
             break
         }
-        if idx != load_idx + a[i].offset - a[0].offset {
+        if idx != load_idx + (a[i].offset - a[0].offset) {
             load_mem = nil
             break
         }

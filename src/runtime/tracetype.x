@@ -14,7 +14,7 @@ import unsafe
 // TraceTypeTable maps types to unique uint32 ids.
 // It is lock-free for reading.
 struct TraceTypeTable {
-    tab: TraceMap,
+    tab: TraceMap_inner,
 }
 
 // TraceTypeTable.put returns a unique id for the type typ and caches it in the table,

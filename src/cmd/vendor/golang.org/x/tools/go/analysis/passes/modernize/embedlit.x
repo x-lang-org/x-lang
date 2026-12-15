@@ -100,7 +100,7 @@ function embedlit_unnest(mutable pass: &analysis::Pass, mutable info: &types::In
                                     end_pos = next_line_start
                                 }
                             }
-                            edits = edits.extend([analysis::TextEdit { pos: start_pos, end: end_pos }, analysis::TextEdit { pos: closing_pos, end: inner_lit.rbrace + 1 }])
+                            edits = edits.extend(([analysis::TextEdit]) { analysis::TextEdit { pos: start_pos, end: end_pos }, analysis::TextEdit { pos: closing_pos, end: inner_lit.rbrace + 1 } })
                             names = names.appending((assert_as<&ast::Ident>(kv.key)).name)
                             check_lit(inner_lit)
                         }
@@ -201,19 +201,19 @@ function embedlit_combine(mutable pass: &analysis::Pass, index: &typeindex::Inde
         if not ok {
             break
         }
-        let mutable assign: &ast::AssignStmt = nil
-        (assign, ok) = try_as<&ast::AssignStmt>(cur_stmt.node())
+        let (assign, _re_0_1) = try_as<&ast::AssignStmt>(cur_stmt.node())
+        ok = _re_0_1
         if not ok or assign.lhs.length() != 1 or not (assign.tok == token::ASSIGN or assign.tok == token::DEFINE) {
             break
         }
         let expr = assign.lhs[0]
-        let mutable sel: &ast::SelectorExpr = nil
-        (sel, ok) = try_as<&ast::SelectorExpr>(expr)
+        let (sel, _re_1_1) = try_as<&ast::SelectorExpr>(expr)
+        ok = _re_1_1
         if not ok {
             break
         }
-        let mutable sel_x_id: &ast::Ident = nil
-        (sel_x_id, ok) = try_as<&ast::Ident>(sel.x)
+        let (sel_x_id, _re_2_1) = try_as<&ast::Ident>(sel.x)
+        ok = _re_2_1
         if not ok {
             break
         }
@@ -222,8 +222,8 @@ function embedlit_combine(mutable pass: &analysis::Pass, index: &typeindex::Inde
             break
         }
         let (field_obj, assign_idx, indirect) = types::lookup_field_or_method(comp_lit_type, true, pass.pkg, sel.sel.name)
-        let mutable field_var: &types::Var = nil
-        (field_var, ok) = try_as<&types::Var>(field_obj)
+        let (mutable field_var, _re_3_1) = try_as<&types::Var>(field_obj)
+        ok = _re_3_1
         if not ok or assign_idx.length() == 0 or indirect {
             break
         }
@@ -350,8 +350,8 @@ function keyed_field(mutable info: &types::Info, kv: &ast::KeyValueExpr) -> &typ
     if not ok {
         return nil
     }
-    let mutable obj: &types::Var = nil
-    (obj, ok) = try_as<&types::Var>(info.object_of(k))
+    let (mutable obj, _re_4_1) = try_as<&types::Var>(info.object_of(k))
+    ok = _re_4_1
     if not ok or not obj.is_field() {
         return nil
     }

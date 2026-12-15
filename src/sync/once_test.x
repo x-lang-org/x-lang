@@ -7,7 +7,7 @@ module sync_test
 
 import sync as .
 import testing
-import unsafe as _
+import sync as sync_pkg
 
 type One = integer
 
@@ -28,7 +28,6 @@ function run(mutable t: &testing::T, mutable once: &Once, mutable o: &One, c: Ch
     c.send(true)
 }
 
-//x:linkname test_once sync.TestOnce
 export function test_once(mutable t: &testing::T) {
     let o = &One::zero()
     let once = &Once {}
@@ -53,9 +52,8 @@ export function test_once(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_once_panic sync.TestOncePanic
 export function test_once_panic(mutable t: &testing::T) {
-    let mutable once: Once = sync::Once {}
+    let mutable once: Once = sync_pkg::Once {}
     function() {
         defer function() {
             {
@@ -74,9 +72,8 @@ export function test_once_panic(mutable t: &testing::T) {
     })
 }
 
-//x:linkname benchmark_once sync.BenchmarkOnce
 export function benchmark_once(mutable b: &testing::B) {
-    let mutable once: Once = sync::Once {}
+    let mutable once: Once = sync_pkg::Once {}
     let f = function() {
     }
     b.run_parallel(function(mutable pb: &testing::PB) {

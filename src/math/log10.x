@@ -19,7 +19,7 @@ export function log10(x: float) -> float {
 
 //x:linkname log10_inner math.log10
 function log10_inner(x: float) -> float {
-    return log(x) * 1 / LN10
+    return log(x) * (1 / LN10)
 }
 
 //x:linkname log2 math.Log2
@@ -38,5 +38,5 @@ function log2_inner(x: float) -> float {
     if frac == 0.5 {
         return (exp - 1) as float
     }
-    return log(frac) * 1 / LN2 + (exp as float)
+    return log(frac) * (1 / LN2) + (exp as float)
 }

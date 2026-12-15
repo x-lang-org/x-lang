@@ -37,8 +37,8 @@ export function test_generated_files_up_to_date(mutable t: &testing::T) {
     let tmpdir = t.temp_dir()
     let mutable gen_files = ({string: boolean})::new()
     let gen_prefix = EXPECTED_HEADER as [byte]
-    let mutable ssa_files: [string] = nil
-    (ssa_files, err) = filepath::glob(filepath::join(wd, "*.go"))
+    let (ssa_files, _re_0_1) = filepath::glob(filepath::join(wd, "*.go"))
+    err = _re_0_1
     if err != nil {
         t.fatalf("could not glob for .go files in ssa directory: %v", err)
     }
@@ -51,8 +51,8 @@ export function test_generated_files_up_to_date(mutable t: &testing::T) {
             gen_files[filepath::base(f)] = true
         }
     }
-    let mutable go_files: [string] = nil
-    (go_files, err) = filepath::glob(filepath::join(gen_dir, "*.go"))
+    let (go_files, _re_1_1) = filepath::glob(filepath::join(gen_dir, "*.go"))
+    err = _re_1_1
     if err != nil {
         t.fatalf("could not glob for .go files in _gen: %v", err)
     }
@@ -67,13 +67,13 @@ export function test_generated_files_up_to_date(mutable t: &testing::T) {
     let mutable log_args = fmt::sprintf("%v", args)
     log_args = log_args[1..<log_args.length() - 2]
     t.logf("%s %v", testenv::go_tool_path(t), log_args)
-    let mutable output: [byte] = nil
-    (output, err) = testenv::command(t, testenv::go_tool_path(t), args...).combined_output()
+    let (output, _re_2_1) = testenv::command(t, testenv::go_tool_path(t), args...).combined_output()
+    err = _re_2_1
     if err != nil {
         t.fatalf("go run in _gen failed: %v\n%s", err, output)
     }
-    let mutable files: [os::DirEntry] = nil
-    (files, err) = os::read_dir(tmpdir)
+    let (files, _re_3_1) = os::read_dir(tmpdir)
+    err = _re_3_1
     if err != nil {
         t.fatalf("could not read tmpdir %s: %v", tmpdir, err)
     }
@@ -93,8 +93,8 @@ export function test_generated_files_up_to_date(mutable t: &testing::T) {
             t.errorf("could not read generated file %s: %v", generated_path, err)
             continue
         }
-        let mutable original_data: [byte] = nil
-        (original_data, err) = os::read_file(original_path)
+        let (original_data, _re_4_1) = os::read_file(original_path)
+        err = _re_4_1
         if err != nil {
             if os::is_not_exist(err) {
                 t.errorf("generated file %s was created, but does not exist in the ssa directory. It may need to be added to the repository.", filename)

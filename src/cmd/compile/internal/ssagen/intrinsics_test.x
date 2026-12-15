@@ -23,7 +23,7 @@ struct TestIntrinsicKey {
     fn: string,
 }
 
-let want_intrinsics = {
+let want_intrinsics: {TestIntrinsicKey: struct {}} = {
     TestIntrinsicKey { arch_name: "386", pkg: "internal/runtime/math", fn: "MulUintptr" }: struct {},
     TestIntrinsicKey { arch_name: "386", pkg: "internal/runtime/sys", fn: "Bswap32" }: struct {},
     TestIntrinsicKey { arch_name: "386", pkg: "internal/runtime/sys", fn: "Bswap64" }: struct {},
@@ -1351,7 +1351,7 @@ export function test_intrinsics(mutable t: &testing::T) {
     init_intrinsics(cfg)
     if *update_intrinsics {
         let mutable updated_intrinsics: [&TestIntrinsicKey] = nil
-        for ik in intrinsics.keys() {
+        for (ik, _) in intrinsics {
             updated_intrinsics = updated_intrinsics.appending(&TestIntrinsicKey { arch_name: ik.arch.name, pkg: ik.pkg, fn: ik.fn })
         }
         slices::sort_func(updated_intrinsics, function(a: &TestIntrinsicKey, b: &TestIntrinsicKey) -> integer {
@@ -1375,7 +1375,7 @@ export function test_intrinsics(mutable t: &testing::T) {
         return
     }
     let mutable got_intrinsics = ({TestIntrinsicKey: struct {}})::new()
-    for ik in intrinsics.keys() {
+    for (ik, _) in intrinsics {
         got_intrinsics[TestIntrinsicKey { arch_name: ik.arch.name, pkg: ik.pkg, fn: ik.fn }] = struct {}
     }
     for ik in got_intrinsics.keys() {

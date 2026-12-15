@@ -18,14 +18,14 @@ export function test_unix_conn_local_windows(mutable t: &testing::T) {
     }
     let handler = function(ls: &LocalServer, ln: Listener) {
     }
-    for laddr in ["", test_unix_addr(t)] {
+    for laddr in (([string]) { "", test_unix_addr(t) }) {
         let taddr = test_unix_addr(t)
         let (ta, mutable err) = resolve_unix_addr("unix", taddr)
         if err != nil {
             t.fatal(err)
         }
-        let mutable ln: &UnixListener = nil
-        (ln, err) = listen_unix("unix", ta)
+        let (mutable ln, _re_0_1) = listen_unix("unix", ta)
+        err = _re_0_1
         if err != nil {
             t.fatal(err)
         }
@@ -37,13 +37,13 @@ export function test_unix_conn_local_windows(mutable t: &testing::T) {
                 t.fatal(err)
             }
         }
-        let mutable la: &UnixAddr = nil
-        (la, err) = resolve_unix_addr("unix", laddr)
+        let (la, _re_1_1) = resolve_unix_addr("unix", laddr)
+        err = _re_1_1
         if err != nil {
             t.fatal(err)
         }
-        let mutable c: &UnixConn = nil
-        (c, err) = dial_unix("unix", la, ta)
+        let (mutable c, _re_2_1) = dial_unix("unix", la, ta)
+        err = _re_2_1
         if err != nil {
             t.fatal(err)
         }
@@ -81,8 +81,8 @@ export function test_unix_abstract_long_name_nul_start(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable c: &UnixListener = nil
-    (c, err) = listen_unix("unix", la)
+    let (mutable c, _re_3_1) = listen_unix("unix", la)
+    err = _re_3_1
     if err != nil {
         t.fatal(err)
     }
@@ -99,8 +99,8 @@ export function test_mode_socket(mutable t: &testing::T) {
         t.fatal(err)
     }
     defer l.close()
-    let mutable stat: os::FileInfo = nil
-    (stat, err) = os::stat(addr)
+    let (stat, _re_4_1) = os::stat(addr)
+    err = _re_4_1
     if err != nil {
         t.fatal(err)
     }

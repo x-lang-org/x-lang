@@ -338,7 +338,7 @@ function (mutable check: &Checker).tags(pos: token::Pos, e: constraint::Expr) {
 // go version constraint.
 function malformed_go_tag(tag: string) -> boolean {
     if not strings::has_prefix(tag, "go1") {
-        for pre in ["go.", "g1.", "go"] {
+        for pre in (([string]) { "go.", "g1.", "go" }) {
             let suffix = strings::trim_prefix(tag, pre)
             if suffix != tag and valid_go_version("go1." + suffix) {
                 return true

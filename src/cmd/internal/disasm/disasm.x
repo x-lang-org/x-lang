@@ -53,14 +53,13 @@ function disasm_for_entry(mutable e: &objfile::Entry) -> (&Disasm, Error) {
     if err != nil {
         return (nil, err)
     }
-    let mutable pcln: objfile::Liner = nil
-    (pcln, err) = e.pc_line_table()
+    let (pcln, _re_0_1) = e.pc_line_table()
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
-    let mutable text_start: uint64 = 0
-    let mutable text_bytes: [byte] = nil
-    (text_start, text_bytes, err) = e.text()
+    let (text_start, text_bytes, _re_1_2) = e.text()
+    err = _re_1_2
     if err != nil {
         return (nil, err)
     }
@@ -418,7 +417,7 @@ function disasm_s390x(code: [byte], pc: uint64, lookup: LookupFunc, _: binary::B
     return (text, size)
 }
 
-let disasms = {
+let disasms: {string: DisasmFunc} = {
     "386": disasm_386,
     "amd64": disasm_amd64,
     "arm": disasm_arm,
@@ -430,7 +429,7 @@ let disasms = {
     "s390x": disasm_s390x,
 }
 
-let byte_orders = {
+let byte_orders: {string: binary::ByteOrder} = {
     "386": binary::little_endian,
     "amd64": binary::little_endian,
     "arm": binary::little_endian,

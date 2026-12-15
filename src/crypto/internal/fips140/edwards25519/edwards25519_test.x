@@ -149,8 +149,8 @@ export function test_non_canonical_points(mutable t: &testing::T) {
             if err != nil {
                 t.fatalf("error decoding non-canonical point: %v", err)
             }
-            let mutable p2: &Point = nil
-            (p2, err) = (&Point {}).set_bytes(decode_hex(tt.canonical))
+            let (p2, _re_0_1) = (&Point {}).set_bytes(decode_hex(tt.canonical))
+            err = _re_0_1
             if err != nil {
                 t.fatalf("error decoding canonical point: %v", err)
             }

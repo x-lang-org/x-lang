@@ -25,7 +25,7 @@ export function test_repo_root_for_import_path(mutable t: &testing::T) {
     let ts = httptest::new_server(http::not_found_handler())
     t.cleanup(ts.close)
     let mutable interceptors: [intercept::Interceptor] = nil
-    for d in ["hub.jazz.net", "hubajazz.net", "hub2.jazz.net", "different.example.com"] {
+    for d in ([string]) { "hub.jazz.net", "hubajazz.net", "hub2.jazz.net", "different.example.com" } {
         interceptors = interceptors.appending_all([intercept::Interceptor { scheme: "https", from_host: d, to_host: ts.listener.addr().string() }, intercept::Interceptor { scheme: "http", from_host: d, to_host: ts.listener.addr().string() }])
     }
     intercept::enable_test_hooks(interceptors)

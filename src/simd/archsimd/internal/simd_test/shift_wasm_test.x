@@ -6,7 +6,6 @@
 // X 0.0.1 — src/simd/archsimd/internal/simd_test/shift_wasm_test.x
 module simd_test
 
-import simd.archsimd
 import testing
 
 export function test_shift_all8(t: &testing::T) {

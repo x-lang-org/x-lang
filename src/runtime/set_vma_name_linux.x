@@ -13,15 +13,15 @@ import unsafe
 //x:linkname pr_set_vma_unsupported runtime.prSetVMAUnsupported
 let mutable pr_set_vma_unsupported: atomic::Bool
 
-//x:linkname set_vma_name_supported runtime.setVMANameSupported
-function set_vma_name_supported() -> boolean {
+//x:linkname set_vma_name_supported_inner runtime.setVMANameSupported
+function set_vma_name_supported_inner() -> boolean {
     return not pr_set_vma_unsupported.load()
 }
 
 //x:linkname set_vma_name runtime.setVMAName
 // set_vma_name calls prctl(PR_SET_VMA, PR_SET_VMA_ANON_NAME, start, len, name)
 function set_vma_name(start: unsafe::Pointer, length: uintptr, name: string) {
-    if debug.decoratemappings == 0 or not set_vma_name_supported() {
+    if debug.decoratemappings == 0 or not set_vma_name_supported_inner() {
         return
     }
     let mutable sys_name: [byte; 80] = ([byte; 80])::zero()

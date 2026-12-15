@@ -19,7 +19,7 @@ import errors
 // with the correct contents.
 // For any new entry, also add the size to `hash_size`, and if applicable, add
 // the hash name to `check_approved_hash_name`.
-let hash_prefixes = {
+let hash_prefixes: {string: [byte]} = {
     "MD5": [
         0x30, 0x20, 0x30, 0x0c, 0x06, 0x08, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x02, 0x05, 0x05,
         0x00, 0x04, 0x10
@@ -65,7 +65,7 @@ let hash_prefixes = {
         0x30, 0x51, 0x30, 0x0d, 0x06, 0x09, 0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x02, 0x0a,
         0x05, 0x00, 0x04, 0x40
     ],
-    "MD5+SHA1": [],
+    "MD5+SHA1": ([byte])::with_length(0),
     "RIPEMD-160": [0x30, 0x20, 0x30, 0x08, 0x06, 0x06, 0x28, 0xcf, 0x06, 0x03, 0x00, 0x31, 0x04, 0x14],
 }
 
@@ -143,8 +143,8 @@ function verify_pkcs1v15_inner(mutable pub: &PublicKey, hash: string, hashed: [b
     if err != nil {
         return err_verification
     }
-    let mutable expected: [byte] = nil
-    (expected, err) = pkcs1v15_construct_em(pub, hash, hashed)
+    let (expected, _re_0_1) = pkcs1v15_construct_em(pub, hash, hashed)
+    err = _re_0_1
     if err != nil {
         return err_verification
     }

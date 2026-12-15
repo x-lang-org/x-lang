@@ -13,9 +13,7 @@ import os as .
 import strconv
 import syscall
 import testing
-import unsafe as _
 
-//x:linkname test_send_file os.TestSendFile
 export function test_send_file(mutable t: &testing::T) {
     let sizes = [1, 42, 1025, syscall::getpagesize() + 1, 32769]
     t.run("sendfile-to-unix", function(mutable t: &testing::T) {
@@ -34,7 +32,6 @@ export function test_send_file(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_send_file_inner os.testSendFile
 function test_send_file_inner(mutable t: &testing::T, proto: string, size: int64) {
     let (dst, mutable src, recv, data, hook) = new_send_file_test(t, proto, size)
     let (n, mutable err) = io::copy(dst, src)
@@ -51,8 +48,8 @@ function test_send_file_inner(mutable t: &testing::T, proto: string, size: int64
     if not ok {
         t.fatalf("destination is not a syscall.Conn")
     }
-    let mutable rc: syscall::RawConn = nil
-    (rc, err) = sc.syscall_conn()
+    let (rc, _re_0_1) = sc.syscall_conn()
+    err = _re_0_1
     if err != nil {
         t.fatalf("destination SyscallConn error: %v", err)
     }
@@ -68,8 +65,8 @@ function test_send_file_inner(mutable t: &testing::T, proto: string, size: int64
     }
     let data_size = data.length()
     let dst_data = ([byte])::with_length(data_size)
-    let mutable m: integer = 0
-    (m, err) = io::read_full(recv, dst_data)
+    let (m, _re_1_1) = io::read_full(recv, dst_data)
+    err = _re_1_1
     if err != nil {
         t.fatalf("server Conn Read error: %v", err)
     }
@@ -84,7 +81,6 @@ function test_send_file_inner(mutable t: &testing::T, proto: string, size: int64
     }
 }
 
-//x:linkname new_send_file_test os.newSendFileTest
 // new_send_file_test initializes a new test for sendfile.
 // It creates source file and destination sockets, and populates the source file
 // with random data of the specified size. It also hooks package os' call
@@ -97,7 +93,6 @@ function new_send_file_test(mutable t: &testing::T, proto: string, size: int64) 
     return (client, temp_file, server, data, hook)
 }
 
-//x:linkname hook_send_file os.hookSendFile
 function hook_send_file(mutable t: &testing::T) -> &SendFileHook {
     let mutable h = &SendFileHook {}
     let orig = poll::test_hook_did_send_file

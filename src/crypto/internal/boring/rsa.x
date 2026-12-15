@@ -93,10 +93,7 @@ function (k: &PrivateKeyRSA).with_key(f: (&c::GO_RSA) -> c::Int) -> c::Int {
     return f(k.key)
 }
 
-function setup_rsa(with_key: ((&c::GO_RSA) -> c::Int) -> c::Int, padding: c::Int, h: hash::Hash, mgf_hash: hash::Hash, label: [byte], salt_len: integer, ch: crypto::Hash, init: (&c::GO_EVP_PKEY_CTX) -> c::Int) -> (&c::GO_EVP_PKEY, &c::GO_EVP_PKEY_CTX, Error) {
-    let mutable pkey: &c::GO_EVP_PKEY = any::zero()
-    let mutable ctx: &c::GO_EVP_PKEY_CTX = any::zero()
-    let err: Error = nil
+function setup_rsa(with_key: ((&c::GO_RSA) -> c::Int) -> c::Int, padding: c::Int, h: hash::Hash, mgf_hash: hash::Hash, label: [byte], salt_len: integer, ch: crypto::Hash, init: (&c::GO_EVP_PKEY_CTX) -> c::Int) -> (mutable pkey: &c::GO_EVP_PKEY, mutable ctx: &c::GO_EVP_PKEY_CTX, mutable err: Error) {
     defer function() {
         if err != nil {
             if pkey != nil {

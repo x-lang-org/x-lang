@@ -360,16 +360,16 @@ function lock_path(tpkg: &types::Package, mutable typ: types::Type, mutable seen
         }
         return nil
     }
-    let mutable styp: &types::Struct = nil
-    (styp, ok) = try_as<&types::Struct>(typ.underlying())
+    let (mutable styp, _re_0_1) = try_as<&types::Struct>(typ.underlying())
+    ok = _re_0_1
     if not ok {
         return nil
     }
     if types::implements(types::new_pointer(typ), locker_type) and not types::implements(typ, locker_type) {
-        return [typ.string()]
+        return ([string]) { typ.string() }
     }
     if typesinternal::is_type_named(typ, "sync", "noCopy") {
-        return [typ.string()]
+        return ([string]) { typ.string() }
     }
     let nfields = styp.num_fields()
     for i in 0..<nfields {

@@ -410,7 +410,7 @@ export function populate_abi_in_reg_arg_ops(mutable f: &Func) {
         values = values.appending(v)
         f.named_values[sl] = values
     }
-    let mutable new_values: [&Value] = []
+    let mutable new_values = ([&Value])::with_length(0)
     let abi_reg_index_to_register = function(reg: abi::RegIndex) -> int8 {
         let i = f.abi_self.float_index_for(reg)
         if i >= 0 {
@@ -1464,7 +1464,7 @@ export function build_func_debug_no_optimized(ctxt: &obj::Link, mutable f: &Func
         let slid = rval.var_slots.length()
         rval.var_slots = rval.var_slots.appending([slid as SlotID])
     }
-    let mutable params: [abi::ABIParamAssignment] = []
+    let mutable params = ([abi::ABIParamAssignment])::with_length(0)
     for inp in pri.in_params() {
         if not is_named_reg_param(inp) {
             continue

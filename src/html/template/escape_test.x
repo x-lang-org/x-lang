@@ -35,7 +35,7 @@ export function test_escape(mutable t: &testing::T) {
         g: "<Goodbye>",
         h: "<Hello>",
         a: ["<a>", "<b>"],
-        e: [],
+        e: ([string])::with_length(0),
         n: 42,
         b: &BadMarshaler {},
         m: &GoodMarshaler {},
@@ -223,8 +223,8 @@ export function test_escape(mutable t: &testing::T) {
 }
 
 export function test_escape_map(mutable t: &testing::T) {
-    let data = { "html": "<h1>Hi!</h1>", "urlquery": "http://www.foo.com/index.html?title=main" }
-    for test in ([struct { desc: string, input: string, output: string }; 2]) { struct { desc: string, input: string, output: string } { desc: "field with predefined escaper name 1", input: "{{.html | print}}", output: "&lt;h1&gt;Hi!&lt;/h1&gt;" }, struct { desc: string, input: string, output: string } { desc: "field with predefined escaper name 2", input: "{{.urlquery | print}}", output: "http://www.foo.com/index.html?title=main" } } {
+    let data: {string: string} = { "html": "<h1>Hi!</h1>", "urlquery": "http://www.foo.com/index.html?title=main" }
+    for test in (([struct { desc: string, input: string, output: string }; 2]) { struct { desc: string, input: string, output: string } { desc: "field with predefined escaper name 1", input: "{{.html | print}}", output: "&lt;h1&gt;Hi!&lt;/h1&gt;" }, struct { desc: string, input: string, output: string } { desc: "field with predefined escaper name 2", input: "{{.urlquery | print}}", output: "http://www.foo.com/index.html?title=main" } }) {
         let mutable tmpl = must(new("").parse(test.input))
         let mutable b = &strings::Builder {}
         {
@@ -262,7 +262,7 @@ export function test_escape_set(mutable t: &testing::T) {
         struct { inputs: {string: string}, want: string } { inputs: { "main": "<script>var x={{template \"helper\"}}/{{\"42\"}};</script>", "helper": "{{126}}" }, want: "<script>var x= 126 /\"42\";</script>" },
         struct { inputs: {string: string}, want: string } { inputs: { "main": "<script>var x=[{{template \"countdown\" 4}}];</script>", "countdown": "{{.}}{{if .}},{{template \"countdown\" . | pred}}{{end}}" }, want: "<script>var x=[ 4 , 3 , 2 , 1 , 0 ];</script>" }
     ]
-    let fns = { "pred": function(a: [any]...) -> (any, Error) {
+    let fns: FuncMap = { "pred": function(a: [any]...) -> (any, Error) {
         if a.length() == 1 {
             {
                 let (i, _) = try_as<integer>(a[0])
@@ -564,8 +564,8 @@ export function test_escape_text(mutable t: &testing::T) {
 
 export function test_ensure_pipeline_contains(mutable t: &testing::T) {
     let tests: [struct { input: string, output: string, ids: [string] }] = [
-        struct { input: string, output: string, ids: [string] } { input: "{{.X}}", output: ".X", ids: [] },
-        struct { input: string, output: string, ids: [string] } { input: "{{.X | html}}", output: ".X | html", ids: [] },
+        struct { input: string, output: string, ids: [string] } { input: "{{.X}}", output: ".X", ids: ([string])::with_length(0) },
+        struct { input: string, output: string, ids: [string] } { input: "{{.X | html}}", output: ".X | html", ids: ([string])::with_length(0) },
         struct { input: string, output: string, ids: [string] } { input: "{{.X}}", output: ".X | html", ids: ["html"] },
         struct { input: string, output: string, ids: [string] } { input: "{{html .X}}", output: "_eval_args_ .X | html | urlquery", ids: ["html", "urlquery"] },
         struct { input: string, output: string, ids: [string] } { input: "{{html .X .Y .Z}}", output: "_eval_args_ .X .Y .Z | html | urlquery", ids: ["html", "urlquery"] },
@@ -648,9 +648,9 @@ export function test_redundant_funcs(mutable t: &testing::T) {
         "Hello, World & O'Reilly\\x21" as JSStr, "greeting=H%69&addressee=(World)" as URL
     ]
     for (n0, m) in redundant_funcs {
-        let f0 = assert_as<([any]) -> string>(func_map[n0])
+        let f0 = assert_as<([any]...) -> string>(func_map[n0])
         for n1 in m.keys() {
-            let f1 = assert_as<([any]) -> string>(func_map[n1])
+            let f1 = assert_as<([any]...) -> string>(func_map[n1])
             for input in inputs {
                 let want = f0(input)
                 {

@@ -17,18 +17,18 @@ import unsafe
 // pcBuf[1:] after inline expansion.
 const LOGICAL_STACK_SENTINEL = ~(0 as uintptr)
 
-//x:linkname trace_stack runtime.traceStack
-// trace_stack captures a stack trace from a task and registers it in the trace
+//x:linkname trace_stack_inner runtime.traceStack
+// trace_stack_inner captures a stack trace from a task and registers it in the trace
 // stack table. It then returns its unique ID. If gp == nil, then traceStack will
 // attempt to use the current execution context.
 // skip controls the number of leaf frames to omit in order to hide tracer internals
 // from stack traces, see CL 5523.
 // Avoid calling this function directly. Prefer traceEventWriter.stack.
-function trace_stack(skip: integer, mutable gp: &G, mutable tab: &TraceStackTable) -> uint64 {
-    let mutable pc_buf = getg().m.prof_stack
-    let mutable mp: &M = nil
+function trace_stack_inner(skip: integer, mutable gp: &G_inner, mutable tab: &TraceStackTable_inner) -> uint64 {
+    let mutable pc_buf = getg_inner().m.prof_stack
+    let mutable mp: &M_inner = nil
     if gp == nil {
-        mp = getg().m
+        mp = getg_inner().m
         gp = mp.curg
     }
     if debug.trace_check_stack_ownership != 0 and gp != nil {
@@ -36,7 +36,7 @@ function trace_stack(skip: integer, mutable gp: &G, mutable tab: &TraceStackTabl
         if status & GSCAN == 0 {
             when go_status_to_trace_go_status(status, gp.waitreason) is {
                 tracev2::GO_RUNNING | tracev2::GO_SYSCALL => {
-                    if getg() == gp or mp.curg == gp {
+                    if getg_inner() == gp or mp.curg == gp {
                         break
                     }
                     {
@@ -57,14 +57,14 @@ function trace_stack(skip: integer, mutable gp: &G, mutable tab: &TraceStackTabl
     let mutable nstk = 1
     if tracefpunwindoff() or (mp != nil and mp.has_cgo_on_stack()) {
         pc_buf[0] = LOGICAL_STACK_SENTINEL
-        if getg() == gp {
+        if getg_inner() == gp {
             nstk += callers_inner(skip + 1, pc_buf[1..])
         } else if gp != nil {
             nstk += gcallers(gp, skip, pc_buf[1..])
         }
     } else {
         pc_buf[0] = skip as uintptr
-        if getg() == gp {
+        if getg_inner() == gp {
             nstk += fp_traceback_p_cs(getfp() as unsafe::Pointer, pc_buf[1..])
         } else if gp != nil {
             if gp.syscallsp != 0 {
@@ -95,15 +95,15 @@ function trace_stack(skip: integer, mutable gp: &G, mutable tab: &TraceStackTabl
     return id
 }
 
-// TraceStackTable maps stack traces (arrays of PC's) to unique IDs.
+// TraceStackTable_inner maps stack traces (arrays of PC's) to unique IDs.
 // ID 0 is reserved for a zero-length stack.
-struct TraceStackTable {
-    tab: TraceMap,
+struct TraceStackTable_inner {
+    tab: TraceMap_inner,
 }
 
 // TraceStackTable.put returns a unique id for the stack trace pcs and caches it in the table,
 // if it sees the trace for the first time.
-function (mutable t: &TraceStackTable).put(mutable pcs: [uintptr]) -> uint64 {
+function (mutable t: &TraceStackTable_inner).put(mutable pcs: [uintptr]) -> uint64 {
     if pcs.length() == 0 {
         return 0
     }
@@ -114,7 +114,7 @@ function (mutable t: &TraceStackTable).put(mutable pcs: [uintptr]) -> uint64 {
 // TraceStackTable.dump writes all previously cached stacks to trace buffers,
 // releases all memory and resets state. It must only be called once the caller
 // can guarantee that there are no more writers to the table.
-function (mutable t: &TraceStackTable).dump(gen: uintptr) {
+function (mutable t: &TraceStackTable_inner).dump(gen: uintptr) {
     let stack_buf = ([uintptr])::with_length(tracev2::MAX_FRAMES_PER_STACK)
     let mutable w = unsafe_trace_writer(gen, nil)
     {

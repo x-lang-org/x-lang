@@ -14,8 +14,8 @@ import "golang.org/x/crypto/cryptobyte"
 import "golang.org/x/crypto/cryptobyte/asn1"
 
 export function test_dsa_wycheproof(mutable t: &testing::T) {
-    let flags_should_pass = { "MissingZero": false }
-    for file in ["dsa_2048_224_sha224_test.json", "dsa_2048_224_sha256_test.json", "dsa_2048_256_sha256_test.json", "dsa_3072_256_sha256_test.json"] {
+    let flags_should_pass: {string: boolean} = { "MissingZero": false }
+    for file in (([string]) { "dsa_2048_224_sha224_test.json", "dsa_2048_224_sha256_test.json", "dsa_2048_256_sha256_test.json", "dsa_3072_256_sha256_test.json" }) {
         let mutable testdata = wycheproof::DsaVerifySchemaV1Json {}
         wycheproof::load_vector_file(t, file, &testdata)
         for tg in testdata.test_groups {

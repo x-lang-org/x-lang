@@ -75,9 +75,9 @@ const IMPLICIT_STREAM_LIMIT = 100
 // A connSide distinguishes between the client and server sides of a connection.
 type ConnSide = int8
 
-const CLIENT_SIDE = 0
+const CLIENT_SIDE: ConnSide = 0
 
-const SERVER_SIDE = 1
+const SERVER_SIDE: ConnSide = 1
 
 export function (s: ConnSide).string() -> string {
     when s is {
@@ -105,13 +105,13 @@ function (s: ConnSide).peer() -> ConnSide {
 // https://www.rfc-editor.org/rfc/rfc9000.html#section-12.3-7
 type NumberSpace = byte
 
-const INITIAL_SPACE = 0
+const INITIAL_SPACE: NumberSpace = 0
 
-const HANDSHAKE_SPACE = 1
+const HANDSHAKE_SPACE: NumberSpace = 1
 
-const APP_DATA_SPACE = 2
+const APP_DATA_SPACE: NumberSpace = 2
 
-const NUMBER_SPACE_COUNT = 3
+const NUMBER_SPACE_COUNT: NumberSpace = 3
 
 export function (n: NumberSpace).string() -> string {
     when n is {
@@ -133,11 +133,11 @@ export function (n: NumberSpace).string() -> string {
 // A streamType is the type of a stream: bidirectional or unidirectional.
 type StreamType = uint8
 
-const BIDI_STREAM = 0
+const BIDI_STREAM: StreamType = 0
 
-const UNI_STREAM = 1
+const UNI_STREAM: StreamType = 1
 
-const STREAM_TYPE_COUNT = 2
+const STREAM_TYPE_COUNT: StreamType = 2
 
 function (s: StreamType).qlog_string() -> string {
     when s is {
@@ -216,6 +216,6 @@ function (s: StreamID).stream_type() -> StreamType {
 // or declared lost.
 type PacketFate = byte
 
-const PACKET_LOST = 0
+const PACKET_LOST: PacketFate = 0
 
-const PACKET_ACKED = 1
+const PACKET_ACKED: PacketFate = 1

@@ -23,7 +23,7 @@ export function test_intended_inlining(mutable t: &testing::T) {
     }
     testenv::must_have_go_run(t)
     t.parallel()
-    let mutable want = {
+    let mutable want: {string: [string]} = {
         "runtime": [
             "add", "acquirem", "add1", "addb", "adjustpanics", "adjustpointer", "alignDown", "alignUp",
             "chanbuf", "fastlog2", "float64bits", "funcspdelta", "getm", "getMCache",
@@ -47,7 +47,7 @@ export function test_intended_inlining(mutable t: &testing::T) {
         "internal/abi": ["(*Type).IsDirectIface", "UseInterfaceSwitchCache"],
         "internal/runtime/math": ["MulUintptr"],
         "internal/runtime/maps": ["readUnaligned32", "readUnaligned64"],
-        "internal/runtime/sys": [],
+        "internal/runtime/sys": ([string])::with_length(0),
         "compress/flate": ["(*dictDecoder).tryWriteCopy"],
         "encoding/base64": ["assemble32", "assemble64"],
         "unicode/utf8": [
@@ -130,7 +130,7 @@ export function test_intended_inlining(mutable t: &testing::T) {
             not_inlined_reason[full_name] = "unknown reason"
         }
     }
-    let args = ["build", "-gcflags=-m -m", "-tags=math_big_pure_go"].extend(pkgs)
+    let args = ([string]) { "build", "-gcflags=-m -m", "-tags=math_big_pure_go" }.extend(pkgs)
     let mutable cmd = testenv::clean_cmd_env(testenv::command(t, testenv::go_tool_path(t), args...))
     let (pr, mutable pw) = io::pipe()
     cmd.stdout = pw

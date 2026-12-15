@@ -177,17 +177,17 @@ function (mutable fd: &NetFD).dup() -> (&os::File, Error) {
     if not fd.ok() or fd.data == nil {
         return (nil, syscall::einval)
     }
-    return fd.file(fd.data, fd.dir + "/data")
+    return fd.file_inner(fd.data, fd.dir + "/data")
 }
 
 function (mutable l: &TCPListener).dup() -> (&os::File, Error) {
     if not l.fd.ok() {
         return (nil, syscall::einval)
     }
-    return l.fd.file(l.fd.ctl, l.fd.dir + "/ctl")
+    return l.fd.file_inner(l.fd.ctl, l.fd.dir + "/ctl")
 }
 
-function (fd: &NetFD).file(mutable f: &os::File, s: string) -> (&os::File, Error) {
+function (fd: &NetFD).file_inner(mutable f: &os::File, s: string) -> (&os::File, Error) {
     let (dfd, err) = syscall::dup(f.fd() as integer, -1)
     if err != nil {
         return (nil, os::new_syscall_error("dup", err))

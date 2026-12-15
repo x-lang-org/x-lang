@@ -14,14 +14,14 @@ import unsafe as _
 // is used.
 let karatsuba_threshold = 40
 
-// Nat.mul sets z = x*y, using stk for temporary storage.
+// Nat.mul_inner sets z = x*y, using stk for temporary storage.
 // The caller may pass stk == nil to request that mul obtain and release one itself.
-function (mutable z: Nat).mul(mutable stk: &Stack, x: Nat, y: Nat) -> Nat {
+function (mutable z: Nat).mul_inner(mutable stk: &Stack, x: Nat, y: Nat) -> Nat {
     let m = x.length()
     let n = y.length()
     when {
         m < n => {
-            return z.mul(stk, y, x)
+            return z.mul_inner(stk, y, x)
         }
         m == 0 or n == 0 => {
             return z[..<0]
@@ -50,7 +50,7 @@ function (mutable z: Nat).mul(mutable stk: &Stack, x: Nat, y: Nat) -> Nat {
         {
             let mutable i = n
             while i < m {
-                t = t.mul(stk, x[i..<min(i + n, x.length())], y)
+                t = t.mul_inner(stk, x[i..<min(i + n, x.length())], y)
                 add_to(z[i..], t)
                 i += n
             }

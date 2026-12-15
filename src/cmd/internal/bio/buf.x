@@ -227,7 +227,7 @@ export function (w: &Writer).file() -> &os::File {
 // backing memory is read-only.
 export function (mutable r: &Reader).slice(length: uint64) -> ([byte], boolean, Error) {
     if length == 0 {
-        return ([], false, nil)
+        return (([byte])::with_length(0), false, nil)
     }
     let (mutable data, ok) = r.slice_os(length)
     if ok {

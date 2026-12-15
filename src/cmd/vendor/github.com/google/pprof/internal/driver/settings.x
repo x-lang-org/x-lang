@@ -9,12 +9,12 @@ import path.filepath
 
 // Settings holds pprof settings.
 struct Settings {
-    export configs: [NamedConfig],
+    export configs: [NamedConfig] `json:"configs"`,
 }
 
 // NamedConfig associates a name with a config.
 struct NamedConfig {
-    export name: string,
+    export name: string `json:"name"`,
     export config: Config,
 }
 

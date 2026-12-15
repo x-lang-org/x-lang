@@ -100,9 +100,9 @@ function new_file_inner(h: syscall::Handle, name: string, kind: NewFileKind, mut
     return f
 }
 
-//x:linkname new_console_file os.newConsoleFile
-// new_console_file creates new File that will be used as console.
-function new_console_file(h: syscall::Handle, name: string) -> &File {
+//x:linkname new_console_file_inner os.newConsoleFile
+// new_console_file_inner creates new File that will be used as console.
+function new_console_file_inner(h: syscall::Handle, name: string) -> &File {
     return new_file_inner(h, name, KIND_CONSOLE, false)
 }
 
@@ -309,8 +309,8 @@ export function link(oldname: string, newname: string) -> Error {
     if err != nil {
         return &LinkError { op: "link", old: oldname, new: newname, err: err }
     }
-    let mutable o: &uint16 = nil
-    (o, err) = syscall::utf16_ptr_from_string(fix_long_path(oldname))
+    let (o, _re_0_1) = syscall::utf16_ptr_from_string(fix_long_path(oldname))
+    err = _re_0_1
     if err != nil {
         return &LinkError { op: "link", old: oldname, new: newname, err: err }
     }
@@ -346,8 +346,8 @@ export function symlink(mutable oldname: string, newname: string) -> Error {
     }
     let (fi, mutable err) = stat(destpath)
     let isdir = err == nil and fi.is_dir()
-    let mutable n: &uint16 = nil
-    (n, err) = syscall::utf16_ptr_from_string(fix_long_path(newname))
+    let (n, _re_1_1) = syscall::utf16_ptr_from_string(fix_long_path(newname))
+    err = _re_1_1
     if err != nil {
         return &LinkError { op: "symlink", old: oldname, new: newname, err: err }
     }
@@ -386,8 +386,8 @@ function open_symlink(path: string) -> (syscall::Handle, Error) {
     }
     let mutable attrs = syscall::FILE_FLAG_BACKUP_SEMANTICS as uint32
     attrs |= syscall::FILE_FLAG_OPEN_REPARSE_POINT
-    let mutable h: syscall::Handle = 0
-    (h, err) = syscall::create_file(p, 0, 0, nil, syscall::OPEN_EXISTING, attrs, 0)
+    let (h, _re_2_1) = syscall::create_file(p, 0, 0, nil, syscall::OPEN_EXISTING, attrs, 0)
+    err = _re_2_1
     if err != nil {
         return (0, err)
     }

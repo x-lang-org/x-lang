@@ -154,7 +154,7 @@ function (mutable b: &Batch).flow(k: Hole, mutable src: &Location) {
             if base::flag.lower_m >= 2 {
                 fmt_pkg::printf("%s: %v escapes to heap in %v:\n", pos, src.n, ir::func_name(src.curfn))
             }
-            let explanation = b.explain_flow(pos, dst, src, k.derefs, k.notes, [])
+            let explanation = b.explain_flow(pos, dst, src, k.derefs, k.notes, ([&logopt::LoggedOpt])::with_length(0))
             if logopt::enabled() {
                 let e_curfn: &ir::Func = nil
                 logopt::log_opt(src.n.pos(), "escapes", "escape", ir::func_name(e_curfn), fmt_pkg::sprintf("%v escapes to heap", src.n), explanation)

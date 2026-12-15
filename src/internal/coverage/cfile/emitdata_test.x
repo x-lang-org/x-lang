@@ -139,7 +139,7 @@ function mkdir(mutable t: &testing::T, d: string) -> string {
 // GOCOVERDIR to 'gcd' (if setGoCoverDir is TRUE) or removes
 // GOCOVERDIR from the environment (if setGoCoverDir is false).
 function update_go_cover_dir(env: [string], gcd: string, set_go_cover_dir: boolean) -> [string] {
-    let mutable rv: [string] = []
+    let mutable rv = ([string])::with_length(0)
     let mutable found = false
     for v in env {
         if strings::has_prefix(v, "GOCOVERDIR=") {
@@ -227,8 +227,8 @@ function test_emit_to_dir(mutable t: &testing::T, harness_path: string, dir: str
             t.logf("%s", output)
             t.fatalf("running 'harness -tp emitDir': %v", err)
         }
-        let mutable dents: [os::DirEntry] = nil
-        (dents, err) = os::read_dir(edir)
+        let (dents, _re_0_1) = os::read_dir(edir)
+        err = _re_0_1
         if err != nil {
             t.fatalf("os.ReadDir(%s) failed: %v", edir, err)
         }

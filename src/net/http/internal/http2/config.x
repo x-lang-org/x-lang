@@ -47,20 +47,20 @@ function set_default<T: integer | int32 | uint32 | int64>(mutable v: &T, minval:
 }
 
 function set_config_defaults(mutable conf: &Config, server: boolean) {
-    set_default(&conf.max_concurrent_streams, 1, math::MAX_INT32, DEFAULT_MAX_STREAMS)
-    set_default(&conf.max_encoder_header_table_size, 1, math::MAX_INT32, INITIAL_HEADER_TABLE_SIZE)
-    set_default(&conf.max_decoder_header_table_size, 1, math::MAX_INT32, INITIAL_HEADER_TABLE_SIZE)
+    set_default(&conf.max_concurrent_streams, 1, math::MAX_INT32, DEFAULT_MAX_STREAMS_inner)
+    set_default(&conf.max_encoder_header_table_size, 1, math::MAX_INT32, INITIAL_HEADER_TABLE_SIZE_inner)
+    set_default(&conf.max_decoder_header_table_size, 1, math::MAX_INT32, INITIAL_HEADER_TABLE_SIZE_inner)
     if server {
-        set_default(&conf.max_receive_buffer_per_connection, INITIAL_WINDOW_SIZE, math::MAX_INT32, 1 << 20)
+        set_default(&conf.max_receive_buffer_per_connection, INITIAL_WINDOW_SIZE_inner, math::MAX_INT32, 1 << 20)
     } else {
-        set_default(&conf.max_receive_buffer_per_connection, INITIAL_WINDOW_SIZE, math::MAX_INT32, TRANSPORT_DEFAULT_CONN_FLOW)
+        set_default(&conf.max_receive_buffer_per_connection, INITIAL_WINDOW_SIZE_inner, math::MAX_INT32, TRANSPORT_DEFAULT_CONN_FLOW)
     }
     if server {
         set_default(&conf.max_receive_buffer_per_stream, 1, math::MAX_INT32, 1 << 20)
     } else {
         set_default(&conf.max_receive_buffer_per_stream, 1, math::MAX_INT32, TRANSPORT_DEFAULT_STREAM_FLOW)
     }
-    set_default(&conf.max_read_frame_size, MIN_MAX_FRAME_SIZE, MAX_FRAME_SIZE, DEFAULT_MAX_READ_FRAME_SIZE)
+    set_default(&conf.max_read_frame_size, MIN_MAX_FRAME_SIZE_inner, MAX_FRAME_SIZE_inner, DEFAULT_MAX_READ_FRAME_SIZE_inner)
     set_default(&conf.ping_timeout, 1, math::MAX_INT64, 15 * time::SECOND)
 }
 

@@ -74,7 +74,7 @@ export function (mutable z: &Rat).set_string(s: string) -> (&Rat, boolean) {
             let mutable r = strings::new_reader(s[sep + 1..])
             let mutable err: Error = nil
             {
-                (z.b.abs_field, _, _, err) = z.b.abs_field.scan(r, 0, false)
+                (z.b.abs_field, _, _, err) = z.b.abs_field.scan_inner(r, 0, false)
                 if err != nil {
                     return (nil, false)
                 }
@@ -98,7 +98,7 @@ export function (mutable z: &Rat).set_string(s: string) -> (&Rat, boolean) {
     }
     let mutable base: integer = 0
     let mutable fcount: integer = 0
-    (z.a.abs_field, base, fcount, err) = z.a.abs_field.scan(r, 0, true)
+    (z.a.abs_field, base, fcount, err) = z.a.abs_field.scan_inner(r, 0, true)
     if err != nil {
         return (nil, false)
     }
@@ -171,7 +171,7 @@ export function (mutable z: &Rat).set_string(s: string) -> (&Rat, boolean) {
         }
         let pow5 = z.b.abs_field.exp_nn(stk, nat_five, (nil as Nat).set_word(n as Word), nil, false)
         if exp5 > 0 {
-            z.a.abs_field = z.a.abs_field.mul(stk, z.a.abs_field, pow5)
+            z.a.abs_field = z.a.abs_field.mul_inner(stk, z.a.abs_field, pow5)
             z.b.abs_field = z.b.abs_field.set_word(1)
         } else {
             z.b.abs_field = pow5
@@ -209,8 +209,8 @@ function scan_exponent(r: io::ByteScanner, base2ok: boolean, sep_ok: boolean) ->
     let mutable exp: int64 = 0
     let mutable base: integer = 0
     let mutable err: Error = nil
-    let mutable ch: byte = 0
-    (ch, err) = r.read_byte()
+    let (mutable ch, _re_0_1) = r.read_byte()
+    err = _re_0_1
     if err != nil {
         if err == io::eof {
             err = nil
@@ -332,9 +332,9 @@ export function (mutable x: &Rat).float_string(prec: integer) -> string {
     if prec > 0 {
         p = (nil as Nat).exp_nn(stk, nat_ten, (nil as Nat).set_uint64(prec as uint64), nil, false)
     }
-    r = r.mul(stk, r, p)
-    let mutable r2: Nat = nil
-    (r, r2) = r.div(stk, nil as Nat, r, x.b.abs_field)
+    r = r.mul_inner(stk, r, p)
+    let (_re_1_0, mutable r2) = r.div(stk, nil as Nat, r, x.b.abs_field)
+    r = _re_1_0
     r2 = r2.add(r2, r2)
     if x.b.abs_field.cmp(r2) <= 0 {
         r = r.add(r, nat_one)
@@ -388,7 +388,7 @@ export function (mutable x: &Rat).float_prec() -> (integer, boolean) {
     // the power of 5 in q.
     const FP = 13
     let mutable tab: [Nat] = nil
-    let mutable f: Nat = [1220703125]
+    let mutable f = Nat { 1220703125 }
     let mutable t: Nat = nil
     let mutable r: Nat = nil
     loop {

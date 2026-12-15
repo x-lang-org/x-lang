@@ -38,8 +38,8 @@ export function example() {
             panic(err)
         }
         let message = "|-()-|" as [byte]
-        let mutable ct: [byte] = nil
-        (ct, err) = seal(public_key, kdf, aead, "example" as [byte], message)
+        let (ct, _re_0_1) = seal(public_key, kdf, aead, "example" as [byte], message)
+        err = _re_0_1
         if err != nil {
             panic(err)
         }
@@ -67,13 +67,13 @@ export function test_round_trip(mutable t: &testing::T) {
             if err != nil {
                 t.fatal(err)
             }
-            let mutable kb: [byte] = nil
-            (kb, err) = k.bytes()
+            let (kb, _re_1_1) = k.bytes()
+            err = _re_1_1
             if err != nil {
                 t.fatal(err)
             }
-            let mutable kk: PrivateKey = nil
-            (kk, err) = kem.new_private_key(kb)
+            let (kk, _re_2_1) = kem.new_private_key(kb)
+            err = _re_2_1
             if err != nil {
                 t.fatal(err)
             }
@@ -85,8 +85,8 @@ export function test_round_trip(mutable t: &testing::T) {
                     t.errorf("re-serialized key mismatch: got %x, want %x", got, kb)
                 }
             }
-            let mutable pk: PublicKey = nil
-            (pk, err) = kem.new_public_key(k.public_key().bytes())
+            let (pk, _re_3_1) = kem.new_public_key(k.public_key().bytes())
+            err = _re_3_1
             if err != nil {
                 t.fatal(err)
             }
@@ -104,8 +104,8 @@ export function test_round_trip(mutable t: &testing::T) {
                             if err != nil {
                                 t.fatal(err)
                             }
-                            let mutable p: [byte] = nil
-                            (p, err) = open(kk, kdf, aead, "info" as [byte], c)
+                            let (mutable p, _re_4_1) = open(kk, kdf, aead, "info" as [byte], c)
+                            err = _re_4_1
                             if err != nil {
                                 t.fatal(err)
                             }
@@ -176,17 +176,16 @@ export function test_round_trip(mutable t: &testing::T) {
                             check_slice("Open info", info_o)
                             check_slice("Open ciphertext", ciphertext_o)
                             let info_sender = pad_slice("info" as [byte])
-                            let mutable enc: [byte] = nil
-                            let mutable sender: &Sender = nil
-                            (enc, sender, err) = new_sender(pk, kdf, aead, info_sender)
+                            let (enc, mutable sender, _re_5_2) = new_sender(pk, kdf, aead, info_sender)
+                            err = _re_5_2
                             if err != nil {
                                 t.fatal(err)
                             }
                             check_slice("NewSender info", info_sender)
                             let aad_seal = pad_slice("aad" as [byte])
                             let plaintext_seal = pad_slice("plaintext" as [byte])
-                            let mutable ct: [byte] = nil
-                            (ct, err) = sender.seal(aad_seal, plaintext_seal)
+                            let (ct, _re_6_1) = sender.seal(aad_seal, plaintext_seal)
+                            err = _re_6_1
                             if err != nil {
                                 t.fatal(err)
                             }
@@ -194,8 +193,8 @@ export function test_round_trip(mutable t: &testing::T) {
                             check_slice("Sender.Seal plaintext", plaintext_seal)
                             let info_recipient = pad_slice("info" as [byte])
                             let enc_padded = pad_slice(enc)
-                            let mutable recipient: &Recipient = nil
-                            (recipient, err) = new_recipient(enc_padded, kk, kdf, aead, info_recipient)
+                            let (mutable recipient, _re_7_1) = new_recipient(enc_padded, kk, kdf, aead, info_recipient)
+                            err = _re_7_1
                             if err != nil {
                                 t.fatal(err)
                             }
@@ -243,7 +242,7 @@ function test_vectors_inner(mutable t: &testing::T, name: string) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable vectors: [struct { export mode: uint16, export kem: uint16, export kdf: uint16, export aead: uint16, export info: string, export ikm_e: string, export ikm_r: string, export sk_rm: string, export pk_rm: string, export enc: string, export encryptions: [struct { export aad: string, export ct: string, export nonce: string, export pt: string }], export exports: [struct { export context: string, export l: integer, export value: string }], export acc_encryptions: string, export acc_exports: string }] = nil
+    let mutable vectors: [struct { export mode: uint16 `json:"mode"`, export kem: uint16 `json:"kem_id"`, export kdf: uint16 `json:"kdf_id"`, export aead: uint16 `json:"aead_id"`, export info: string `json:"info"`, export ikm_e: string `json:"ikmE"`, export ikm_r: string `json:"ikmR"`, export sk_rm: string `json:"skRm"`, export pk_rm: string `json:"pkRm"`, export enc: string `json:"enc"`, export encryptions: [struct { export aad: string `json:"aad"`, export ct: string `json:"ct"`, export nonce: string `json:"nonce"`, export pt: string `json:"pt"` }] `json:"encryptions"`, export exports: [struct { export context: string `json:"exporter_context"`, export l: integer `json:"L"`, export value: string `json:"exported_value"` }] `json:"exports"`, export acc_encryptions: string `json:"encryptions_accumulated"`, export acc_exports: string `json:"exports_accumulated"` }] = nil
     {
         let err = json::unmarshal(vectors_json, &vectors)
         if err != nil {
@@ -272,16 +271,16 @@ function test_vectors_inner(mutable t: &testing::T, name: string) {
             if kdf.id() != vector.kdf {
                 t.errorf("unexpected KDF ID: got %04x, want %04x", kdf.id(), vector.kdf)
             }
-            let mutable aead: AEAD = nil
-            (aead, err) = new_aead(vector.aead)
+            let (aead, _re_8_1) = new_aead(vector.aead)
+            err = _re_8_1
             if err != nil {
                 t.fatal(err)
             }
             if aead.id() != vector.aead {
                 t.errorf("unexpected AEAD ID: got %04x, want %04x", aead.id(), vector.aead)
             }
-            let mutable kem: KEM = nil
-            (kem, err) = new_kem(vector.kem)
+            let (kem, _re_9_1) = new_kem(vector.kem)
+            err = _re_9_1
             if err != nil {
                 t.fatal(err)
             }
@@ -289,8 +288,8 @@ function test_vectors_inner(mutable t: &testing::T, name: string) {
                 t.errorf("unexpected KEM ID: got %04x, want %04x", kem.id(), vector.kem)
             }
             let pub_key_bytes = must_decode_hex(t, vector.pk_rm)
-            let mutable kem_sender: PublicKey = nil
-            (kem_sender, err) = kem.new_public_key(pub_key_bytes)
+            let (kem_sender, _re_10_1) = kem.new_public_key(pub_key_bytes)
+            err = _re_10_1
             if err != nil {
                 t.fatal(err)
             }
@@ -303,9 +302,8 @@ function test_vectors_inner(mutable t: &testing::T, name: string) {
             let ikm_e = must_decode_hex(t, vector.ikm_e)
             setup_derandomized_encap(t, ikm_e, kem_sender)
             let info = must_decode_hex(t, vector.info)
-            let mutable encap: [byte] = nil
-            let mutable sender: &Sender = nil
-            (encap, sender, err) = new_sender(kem_sender, kdf, aead, info)
+            let (encap, mutable sender, _re_11_2) = new_sender(kem_sender, kdf, aead, info)
+            err = _re_11_2
             if err != nil {
                 t.fatal(err)
             }
@@ -317,16 +315,16 @@ function test_vectors_inner(mutable t: &testing::T, name: string) {
                 t.errorf("unexpected encapsulated key, got: %x, want %x", encap, expected_encap)
             }
             let priv_key_bytes = must_decode_hex(t, vector.sk_rm)
-            let mutable kem_recipient: PrivateKey = nil
-            (kem_recipient, err) = kem.new_private_key(priv_key_bytes)
+            let (kem_recipient, _re_12_1) = kem.new_private_key(priv_key_bytes)
+            err = _re_12_1
             if err != nil {
                 t.fatal(err)
             }
             if kem_recipient.kem() != kem {
                 t.errorf("unexpected KEM from recipient: got %04x, want %04x", kem_recipient.kem().id(), kem.id())
             }
-            let mutable kem_recipient_bytes: [byte] = nil
-            (kem_recipient_bytes, err) = kem_recipient.bytes()
+            let (kem_recipient_bytes, _re_13_1) = kem_recipient.bytes()
+            err = _re_13_1
             if err != nil {
                 t.fatal(err)
             }
@@ -338,8 +336,8 @@ function test_vectors_inner(mutable t: &testing::T, name: string) {
                 if err != nil {
                     t.fatal(err)
                 }
-                let mutable kem_recipient_bytes2: [byte] = nil
-                (kem_recipient_bytes2, err) = kem2.bytes()
+                let (kem_recipient_bytes2, _re_14_1) = kem2.bytes()
+                err = _re_14_1
                 if err != nil {
                     t.fatal(err)
                 }
@@ -354,13 +352,13 @@ function test_vectors_inner(mutable t: &testing::T, name: string) {
                 t.errorf("unexpected KEM sender bytes: got %x, want %x", kem_recipient.public_key().bytes(), pub_key_bytes)
             }
             let ikm = must_decode_hex(t, vector.ikm_r)
-            let mutable deriv_recipient: PrivateKey = nil
-            (deriv_recipient, err) = kem.derive_key_pair(ikm)
+            let (deriv_recipient, _re_15_1) = kem.derive_key_pair(ikm)
+            err = _re_15_1
             if err != nil {
                 t.fatal(err)
             }
-            let mutable deriv_recipient_bytes: [byte] = nil
-            (deriv_recipient_bytes, err) = deriv_recipient.bytes()
+            let (deriv_recipient_bytes, _re_16_1) = deriv_recipient.bytes()
+            err = _re_16_1
             if err != nil {
                 t.fatal(err)
             }
@@ -370,8 +368,8 @@ function test_vectors_inner(mutable t: &testing::T, name: string) {
             if not bytes::equal(deriv_recipient.public_key().bytes(), pub_key_bytes) {
                 t.errorf("unexpected KEM sender bytes from seed: got %x, want %x", deriv_recipient.public_key().bytes(), pub_key_bytes)
             }
-            let mutable recipient: &Recipient = nil
-            (recipient, err) = new_recipient(encap, kem_recipient, kdf, aead, info)
+            let (mutable recipient, _re_17_1) = new_recipient(encap, kem_recipient, kdf, aead, info)
+            err = _re_17_1
             if err != nil {
                 t.fatal(err)
             }
@@ -386,8 +384,8 @@ function test_vectors_inner(mutable t: &testing::T, name: string) {
                         t.fatal(err)
                     }
                     sink.write(ciphertext)
-                    let mutable got: [byte] = nil
-                    (got, err) = recipient.open(aad, ciphertext)
+                    let (got, _re_18_1) = recipient.open(aad, ciphertext)
+                    err = _re_18_1
                     if err != nil {
                         t.fatal(err)
                     }
@@ -413,8 +411,8 @@ function test_vectors_inner(mutable t: &testing::T, name: string) {
                     if not bytes::equal(ciphertext, expected_ciphertext) {
                         t.errorf("unexpected ciphertext, got: %x, want %x", ciphertext, expected_ciphertext)
                     }
-                    let mutable got: [byte] = nil
-                    (got, err) = recipient.open(aad, ciphertext)
+                    let (got, _re_19_1) = recipient.open(aad, ciphertext)
+                    err = _re_19_1
                     if err != nil {
                         t.fatal(err)
                     }
@@ -446,8 +444,8 @@ function test_vectors_inner(mutable t: &testing::T, name: string) {
                         t.fatal(err)
                     }
                     sink.write(value)
-                    let mutable got: [byte] = nil
-                    (got, err) = recipient.export(context, l)
+                    let (got, _re_20_1) = recipient.export(context, l)
+                    err = _re_20_1
                     if err != nil {
                         t.fatal(err)
                     }
@@ -472,8 +470,8 @@ function test_vectors_inner(mutable t: &testing::T, name: string) {
                     if not bytes::equal(value, expected_value) {
                         t.errorf("unexpected exported value, got: %x, want %x", value, expected_value)
                     }
-                    let mutable got: [byte] = nil
-                    (got, err) = recipient.export(context, exp.l)
+                    let (got, _re_21_1) = recipient.export(context, exp.l)
+                    err = _re_21_1
                     if err != nil {
                         t.fatal(err)
                     }

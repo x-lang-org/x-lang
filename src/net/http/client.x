@@ -174,8 +174,8 @@ function send(ireq: &Request, rt: RoundTripper, deadline: time::Time) -> (&Respo
     if not deadline.is_zero() {
         fork_req()
     }
-    let mutable stop_timer: () -> unit = nil
-    (stop_timer, did_timeout) = set_request_cancel(req, rt, deadline)
+    let (stop_timer, _re_0_1) = set_request_cancel(req, rt, deadline)
+    did_timeout = _re_0_1
     (resp, err) = rt.round_trip(req)
     if err != nil {
         stop_timer()
@@ -370,8 +370,8 @@ export function get(url: string) -> (&Response, Error) {
 // and Client.Do.
 export function (mutable c: &Client).get(url: string) -> (&Response, Error) {
     let mutable err: Error = nil
-    let mutable req: &Request = nil
-    (req, err) = new_request("GET", url, nil)
+    let (req, _re_1_1) = new_request("GET", url, nil)
+    err = _re_1_1
     if err != nil {
         return (nil, err)
     }
@@ -485,9 +485,7 @@ export function (mutable c: &Client).do(req: &Request) -> (&Response, Error) {
 
 let mutable test_hook_client_do_result: (&Response, Error) -> unit
 
-function (mutable c: &Client).do_inner(mutable req: &Request) -> (&Response, Error) {
-    let retres: &Response = nil
-    let reterr: Error = nil
+function (mutable c: &Client).do_inner(mutable req: &Request) -> (mutable retres: &Response, mutable reterr: Error) {
     if test_hook_client_do_result != nil {
         defer function() {
             test_hook_client_do_result(retres, reterr)
@@ -702,8 +700,8 @@ export function post(url: string, content_type: string, body: io::Reader) -> (&R
 // are handled.
 export function (mutable c: &Client).post(url: string, content_type: string, body: io::Reader) -> (&Response, Error) {
     let mutable err: Error = nil
-    let mutable req: &Request = nil
-    (req, err) = new_request("POST", url, body)
+    let (req, _re_2_1) = new_request("POST", url, body)
+    err = _re_2_1
     if err != nil {
         return (nil, err)
     }
@@ -767,8 +765,8 @@ export function head(url: string) -> (&Response, Error) {
 // and `Client.do`.
 export function (mutable c: &Client).head(url: string) -> (&Response, Error) {
     let mutable err: Error = nil
-    let mutable req: &Request = nil
-    (req, err) = new_request("HEAD", url, nil)
+    let (req, _re_3_1) = new_request("HEAD", url, nil)
+    err = _re_3_1
     if err != nil {
         return (nil, err)
     }
@@ -831,10 +829,10 @@ function should_copy_header_on_redirect(mutable initial: &url::URL, mutable dest
     if err1 != nil or err2 != nil {
         return false
     }
-    let mutable ok1: boolean = false
-    (ihost, ok1) = ascii::to_lower(ihost)
-    let mutable ok2: boolean = false
-    (dhost, ok2) = ascii::to_lower(dhost)
+    let (_re_4_0, ok1) = ascii::to_lower(ihost)
+    ihost = _re_4_0
+    let (_re_5_0, ok2) = ascii::to_lower(dhost)
+    dhost = _re_5_0
     return ok1 and ok2 and is_domain_or_subdomain(dhost, ihost)
 }
 

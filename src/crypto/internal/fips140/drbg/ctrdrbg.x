@@ -69,8 +69,8 @@ function (mutable c: &Counter).update(seed: &[byte; SEED_SIZE]) {
 function increment(v: &[byte; aes::BLOCK_SIZE]) {
     let mutable hi = byteorder::be_uint64(v[..<8])
     let mutable lo = byteorder::be_uint64(v[8..])
-    let mutable c: uint64 = 0
-    (lo, c) = bits::add64(lo, 1, 0)
+    let (_re_0_0, c) = bits::add64(lo, 1, 0)
+    lo = _re_0_0
     (hi, _) = bits::add64(hi, 0, c)
     byteorder::be_put_uint64(v[..<8], hi)
     byteorder::be_put_uint64(v[8..], lo)

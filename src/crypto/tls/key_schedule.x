@@ -174,13 +174,13 @@ function (ke: &EcdhKeyExchange).server_shared_secret(rand: io::Reader, client_ke
     if err != nil {
         return (nil, KeyShare {}, err)
     }
-    let mutable peer_key: &ecdh::PublicKey = nil
-    (peer_key, err) = ke.curve.new_public_key(client_key_share)
+    let (peer_key, _re_0_1) = ke.curve.new_public_key(client_key_share)
+    err = _re_0_1
     if err != nil {
         return (nil, KeyShare {}, err)
     }
-    let mutable shared_key: [byte] = nil
-    (shared_key, err) = key.ecdh(peer_key)
+    let (shared_key, _re_1_1) = key.ecdh(peer_key)
+    err = _re_1_1
     if err != nil {
         return (nil, KeyShare {}, err)
     }
@@ -192,8 +192,8 @@ function (ke: &EcdhKeyExchange).client_shared_secret(mutable priv: &KeySharePriv
     if err != nil {
         return (nil, err)
     }
-    let mutable shared_key: [byte] = nil
-    (shared_key, err) = priv.ecdhe.ecdh(peer_key)
+    let (shared_key, _re_2_1) = priv.ecdhe.ecdh(peer_key)
+    err = _re_2_1
     if err != nil {
         return (nil, err)
     }
@@ -255,8 +255,8 @@ function (mutable ke: &HybridKeyExchange).server_shared_secret(rand: io::Reader,
     if err != nil {
         return (nil, KeyShare {}, err)
     }
-    let mutable mlkem_peer_key: crypto::Encapsulator = nil
-    (mlkem_peer_key, err) = ke.mlkem_new_public_key(mlkem_share_data)
+    let (mlkem_peer_key, _re_3_1) = ke.mlkem_new_public_key(mlkem_share_data)
+    err = _re_3_1
     if err != nil {
         return (nil, KeyShare {}, err)
     }
@@ -294,8 +294,8 @@ function (mutable ke: &HybridKeyExchange).client_shared_secret(priv: &KeySharePr
     if err != nil {
         return (nil, err)
     }
-    let mutable mlkem_shared_secret: [byte] = nil
-    (mlkem_shared_secret, err) = priv.mlkem.decapsulate(mlkem_share_data)
+    let (mlkem_shared_secret, _re_4_1) = priv.mlkem.decapsulate(mlkem_share_data)
+    err = _re_4_1
     if err != nil {
         return (nil, err)
     }

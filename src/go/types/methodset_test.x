@@ -8,9 +8,9 @@ module types_test
 import slices
 import strings
 import testing
-import go.ast
 import go.token
 import go.types as .
+import go.types as types_pkg
 
 export function test_new_method_set(mutable t: &testing::T) {
     struct Method {
@@ -18,14 +18,14 @@ export function test_new_method_set(mutable t: &testing::T) {
         index: [integer],
         indirect: boolean,
     }
-    let tests = {
+    let tests: {string: [Method]} = {
         "var a T; type T struct{}; func (T) f() {}": [Method { name: "f", index: [0], indirect: false }],
         "var a *T; type T struct{}; func (T) f() {}": [Method { name: "f", index: [0], indirect: true }],
-        "var a T; type T struct{}; func (*T) f() {}": [],
+        "var a T; type T struct{}; func (*T) f() {}": ([Method])::with_length(0),
         "var a *T; type T struct{}; func (*T) f() {}": [Method { name: "f", index: [0], indirect: true }],
         "var a T[int]; type T[P any] struct{}; func (T[P]) f() {}": [Method { name: "f", index: [0], indirect: false }],
         "var a *T[int]; type T[P any] struct{}; func (T[P]) f() {}": [Method { name: "f", index: [0], indirect: true }],
-        "var a T[int]; type T[P any] struct{}; func (*T[P]) f() {}": [],
+        "var a T[int]; type T[P any] struct{}; func (*T[P]) f() {}": ([Method])::with_length(0),
         "var a *T[int]; type T[P any] struct{}; func (*T[P]) f() {}": [Method { name: "f", index: [0], indirect: true }],
         "var a T; type T interface{ f() }": [Method { name: "f", index: [0], indirect: true }],
         "var a T1; type ( T1 T2; T2 interface{ f() } )": [Method { name: "f", index: [0], indirect: true }],
@@ -37,20 +37,20 @@ export function test_new_method_set(mutable t: &testing::T) {
         "var a *struct{ E }; type E interface{ f() }": [Method { name: "f", index: [0, 0], indirect: true }],
         "var a struct{ E }; type E struct{}; func (E) f() {}": [Method { name: "f", index: [0, 0], indirect: false }],
         "var a struct{ *E }; type E struct{}; func (E) f() {}": [Method { name: "f", index: [0, 0], indirect: true }],
-        "var a struct{ E }; type E struct{}; func (*E) f() {}": [],
+        "var a struct{ E }; type E struct{}; func (*E) f() {}": ([Method])::with_length(0),
         "var a struct{ *E }; type E struct{}; func (*E) f() {}": [Method { name: "f", index: [0, 0], indirect: true }],
         "var a struct{ E[int] }; type E[P any] interface{ f() }": [Method { name: "f", index: [0, 0], indirect: true }],
         "var a *struct{ E[int] }; type E[P any] interface{ f() }": [Method { name: "f", index: [0, 0], indirect: true }],
         "var a struct{ E[int] }; type E[P any] struct{}; func (E[P]) f() {}": [Method { name: "f", index: [0, 0], indirect: false }],
         "var a struct{ *E[int] }; type E[P any] struct{}; func (E[P]) f() {}": [Method { name: "f", index: [0, 0], indirect: true }],
-        "var a struct{ E[int] }; type E[P any] struct{}; func (*E[P]) f() {}": [],
+        "var a struct{ E[int] }; type E[P any] struct{}; func (*E[P]) f() {}": ([Method])::with_length(0),
         "var a struct{ *E[int] }; type E[P any] struct{}; func (*E[P]) f() {}": [Method { name: "f", index: [0, 0], indirect: true }],
-        "var a struct{ E1; *E2 }; type ( E1 interface{ f() }; E2 struct{ f int })": [],
-        "var a struct{ E1; *E2 }; type ( E1 struct{ f int }; E2 struct{} ); func (E2) f() {}": [],
+        "var a struct{ E1; *E2 }; type ( E1 interface{ f() }; E2 struct{ f int })": ([Method])::with_length(0),
+        "var a struct{ E1; *E2 }; type ( E1 struct{ f int }; E2 struct{} ); func (E2) f() {}": ([Method])::with_length(0),
         "var a T[int]; type ( T[P any] struct { *N[P] }; N[P any] struct { *T[P] } ); func (N[P]) m() {}": [Method { name: "m", index: [0, 0], indirect: true }],
         "var a T[int]; type ( T[P any] struct { *N[P] }; N[P any] struct { *T[P] } ); func (T[P]) m() {}": [Method { name: "m", index: [0], indirect: false }],
     }
-    let t_param_tests = { "type C interface{ f() }; func g[T C](a T){}": [Method { name: "f", index: [0], indirect: true }], "type C interface{ f() }; func g[T C]() { var a T; _ = a }": [Method { name: "f", index: [0], indirect: true }] }
+    let t_param_tests: {string: [Method]} = { "type C interface{ f() }; func g[T C](a T){}": [Method { name: "f", index: [0], indirect: true }], "type C interface{ f() }; func g[T C]() { var a T; _ = a }": [Method { name: "f", index: [0], indirect: true }] }
     let check = function(src: string, methods: [Method], generic: boolean) {
         let mutable pkg = must_typecheck("package p;" + src, nil, nil)
         let mutable scope = pkg.scope()
@@ -125,14 +125,14 @@ export function test_issue60634(mutable t: &testing::T) {
     const SRC = "\npackage p\ntype T *int\nfunc (T) m() {} // expected error: invalid receiver type\n"
     let fset = token::new_file_set()
     let f = must_parse(fset, SRC)
-    let mutable conf: Config = types::Config {}
+    let mutable conf: Config = types_pkg::Config {}
     let (mutable pkg, err) = conf.check("p", fset, [f], nil)
     if err == nil or not strings::contains(err.error(), "invalid receiver type") {
         t.fatalf("missing or unexpected error: %v", err)
     }
     let t_1 = pkg.scope().lookup("T").type()
     let name = "m"
-    for recv in [t_1, new_pointer(t_1)] {
+    for recv in (([Type]) { t_1, new_pointer(t_1) }) {
         let (obj1, _, _) = lookup_field_or_method(recv, false, pkg, name)
         let mutable mset = new_method_set(recv)
         if (obj1 != nil) != (mset.len() == 1) {

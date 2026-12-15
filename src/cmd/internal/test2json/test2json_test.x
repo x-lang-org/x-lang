@@ -68,7 +68,7 @@ export function test_golden(mutable t: &testing::T) {
             }
             let mutable buf = bytes::Buffer {}
             let mutable c = new_converter(&buf, "", 0)
-            let mutable in = (nil as [byte]).extend(orig)
+            let mutable in = ([byte])::with_length(0).extend(orig)
             for line in bytes::split_after(in, "\n" as [byte]) {
                 write_and_kill(c, line)
             }
@@ -84,8 +84,8 @@ export function test_golden(mutable t: &testing::T) {
                 }
                 return
             }
-            let mutable want: [byte] = nil
-            (want, err) = os::read_file(strings::trim_suffix(file, ".test") + ".json")
+            let (want, _re_0_1) = os::read_file(strings::trim_suffix(file, ".test") + ".json")
+            err = _re_0_1
             if err != nil {
                 t.fatal(err)
             }
@@ -96,7 +96,7 @@ export function test_golden(mutable t: &testing::T) {
             t.run("bulk", function(t: &testing::T) {
                 buf.reset()
                 c = new_converter(&buf, "", 0)
-                in = (nil as [byte]).extend(orig)
+                in = ([byte])::with_length(0).extend(orig)
                 write_and_kill(c, in)
                 c.close()
                 diff_json(t, buf.bytes(), want)
@@ -112,7 +112,7 @@ export function test_golden(mutable t: &testing::T) {
             t.run("even2", function(t: &testing::T) {
                 buf.reset()
                 c = new_converter(&buf, "", 0)
-                in = (nil as [byte]).extend(orig)
+                in = ([byte])::with_length(0).extend(orig)
                 {
                     let mutable i = 0
                     while i < in.length() {
@@ -130,7 +130,7 @@ export function test_golden(mutable t: &testing::T) {
             t.run("odd2", function(t: &testing::T) {
                 buf.reset()
                 c = new_converter(&buf, "", 0)
-                in = (nil as [byte]).extend(orig)
+                in = ([byte])::with_length(0).extend(orig)
                 if in.length() > 0 {
                     write_and_kill(c, in[..<1])
                 }
@@ -149,8 +149,9 @@ export function test_golden(mutable t: &testing::T) {
                 diff_json(t, buf.bytes(), want)
             })
             {
-                let mutable b = 5
-                while b <= 8 {
+                let mutable b_iter_1 = 5
+                while b_iter_1 <= 8 {
+                    let mutable b = b_iter_1
                     t.run(fmt::sprintf("tiny%d", b), function(t: &testing::T) {
                         let old_in = in_buffer
                         let old_out = out_buffer
@@ -162,12 +163,12 @@ export function test_golden(mutable t: &testing::T) {
                         out_buffer = b
                         buf.reset()
                         c = new_converter(&buf, "", 0)
-                        in = (nil as [byte]).extend(orig)
+                        in = ([byte])::with_length(0).extend(orig)
                         write_and_kill(c, in)
                         c.close()
                         diff_json(t, buf.bytes(), want)
                     })
-                    b += 1
+                    b_iter_1 += 1
                 }
             }
         })
@@ -180,8 +181,8 @@ function run_test(mutable t: &testing::T, ctx: context::Context, mutable engine:
     if err != nil {
         t.fatal(err)
     }
-    let mutable a: &txtar::Archive = nil
-    (a, err) = txtar::parse_file(src_file)
+    let (a, _re_2_1) = txtar::parse_file(src_file)
+    err = _re_2_1
     if err != nil {
         t.fatal(err)
     }
@@ -192,10 +193,7 @@ function run_test(mutable t: &testing::T, ctx: context::Context, mutable engine:
             t.fatal(err)
         }
     }
-    let mutable stdout: string = ""
-    (err, stdout) = function() -> (Error, string) {
-        let mutable err: Error = nil
-        let mutable stdout: string = ""
+    let (_re_3_0, mutable stdout) = function() -> (mutable err: Error, mutable stdout: string) {
         let mutable log = &strings::Builder {}
         t.helper()
         defer function() {
@@ -228,8 +226,9 @@ function run_test(mutable t: &testing::T, ctx: context::Context, mutable engine:
         }
         let test_script = bytes::new_reader(a.comment)
         err = engine.execute(s, src_file, bufio::new_reader(test_script), log)
-        return (err, stdout)
+        return
     }()
+    err = _re_3_0
     {
         let mutable skip = scripttest::SkipError {}
         if errors::as(err, &skip) {

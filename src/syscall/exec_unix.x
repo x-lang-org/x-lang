@@ -105,8 +105,8 @@ export function close_on_exec(fd: integer) {
 //x:linkname set_nonblock syscall.SetNonblock
 export function set_nonblock(fd: integer, nonblocking: boolean) -> Error {
     let mutable err: Error = nil
-    let mutable flag: integer = 0
-    (flag, err) = fcntl(fd, F_GETFL, 0)
+    let (mutable flag, _re_0_1) = fcntl(fd, F_GETFL, 0)
+    err = _re_0_1
     if err != nil {
         return err
     }
@@ -161,18 +161,18 @@ function fork_exec_inner(argv0: string, argv: [string], mutable attr: &ProcAttr)
     if sys == nil {
         sys = &zero_sys_proc_attr
     }
-    let mutable argv0p: &byte = nil
-    (argv0p, err) = byte_ptr_from_string(argv0)
+    let (argv0p, _re_1_1) = byte_ptr_from_string(argv0)
+    err = _re_1_1
     if err != nil {
         return (0, err)
     }
-    let mutable argvp: [&byte] = nil
-    (argvp, err) = slice_ptr_from_strings(argv)
+    let (mutable argvp, _re_2_1) = slice_ptr_from_strings(argv)
+    err = _re_2_1
     if err != nil {
         return (0, err)
     }
-    let mutable envvp: [&byte] = nil
-    (envvp, err) = slice_ptr_from_strings(attr.env)
+    let (envvp, _re_3_1) = slice_ptr_from_strings(attr.env)
+    err = _re_3_1
     if err != nil {
         return (0, err)
     }
@@ -271,23 +271,23 @@ let mutable execve_libc: (&byte, &&byte, &&byte) -> Error
 // exec invokes the execve(2) system call.
 export function exec(argv0: string, argv: [string], envv: [string]) -> Error {
     let mutable err: Error = nil
-    let mutable argv0p: &byte = nil
-    (argv0p, err) = byte_ptr_from_string(argv0)
+    let (argv0p, _re_4_1) = byte_ptr_from_string(argv0)
+    err = _re_4_1
     if err != nil {
         return err
     }
-    let mutable argvp: [&byte] = nil
-    (argvp, err) = slice_ptr_from_strings(argv)
+    let (mutable argvp, _re_5_1) = slice_ptr_from_strings(argv)
+    err = _re_5_1
     if err != nil {
         return err
     }
-    let mutable envvp: [&byte] = nil
-    (envvp, err) = slice_ptr_from_strings(envv)
+    let (mutable envvp, _re_6_1) = slice_ptr_from_strings(envv)
+    err = _re_6_1
     if err != nil {
         return err
     }
     runtime_before_exec()
-    let rlim = orig_rlimit_nofile.load()
+    let rlim = orig_rlimit_nofile_inner.load()
     if rlim != nil {
         setrlimit(RLIMIT_NOFILE, rlim)
     }

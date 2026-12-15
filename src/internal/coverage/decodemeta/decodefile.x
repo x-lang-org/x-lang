@@ -96,8 +96,8 @@ function (mutable r: &CoverageMetaFileReader).read_file_header() -> Error {
         }
     }
     let b = ([byte])::with_length(r.hdr.str_tab_length)
-    let mutable nr: integer = 0
-    (nr, err) = r.file_rdr.read(b)
+    let (nr, _re_0_1) = r.file_rdr.read(b)
+    err = _re_0_1
     if err != nil {
         return err
     }
@@ -171,8 +171,8 @@ export function (mutable r: &CoverageMetaFileReader).get_package_decoder(pk_idx:
     if err != nil {
         return (nil, nil, err)
     }
-    let mutable mdd: &CoverageMetaDataDecoder = nil
-    (mdd, err) = new_coverage_meta_data_decoder(pp, r.file_view != nil)
+    let (mdd, _re_1_1) = new_coverage_meta_data_decoder(pp, r.file_view != nil)
+    err = _re_1_1
     if err != nil {
         return (nil, nil, err)
     }

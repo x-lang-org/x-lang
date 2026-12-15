@@ -12,7 +12,7 @@ import unsafe
 
 export alias Errno = syscall::Errno
 
-//x:linkname darwin_sysctl_enabled golang.org/x/sys/cpu.darwinSysctlEnabled
+//x:linkname darwin_sysctl_enabled vendor/golang.org/x/sys/cpu.darwinSysctlEnabled
 // adapted from internal/cpu/cpu_arm64_darwin.go
 function darwin_sysctl_enabled(mutable name: [byte]) -> boolean {
     let mutable out = 0 as int32

@@ -26,17 +26,17 @@ export const TIMESTAMP: Mode = 1
 
 // Event is the JSON struct we emit.
 struct Event {
-    export time: &time::Time,
+    export time: &time::Time `json:",omitempty"`,
     export action: string,
-    export package: string,
-    export test: string,
-    export elapsed: &float,
-    export output: &TextBytes,
-    export output_type: string,
-    export failed_build: string,
-    export key: string,
-    export value: string,
-    export path: string,
+    export package: string `json:",omitempty"`,
+    export test: string `json:",omitempty"`,
+    export elapsed: &float `json:",omitempty"`,
+    export output: &TextBytes `json:",omitempty"`,
+    export output_type: string `json:",omitempty"`,
+    export failed_build: string `json:",omitempty"`,
+    export key: string `json:",omitempty"`,
+    export value: string `json:",omitempty"`,
+    export path: string `json:",omitempty"`,
 }
 
 // TextBytes is a hack to get JSON to emit a [byte] as a string

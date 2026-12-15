@@ -55,7 +55,7 @@ function init() {
     let r9 = build_reg("R9")
     let gponly: [RegMask] = [gp]
     let fponly: [RegMask] = [fp]
-    let gp01 = RegInfo { inputs: [], outputs: gponly }
+    let gp01 = RegInfo { inputs: ([RegMask])::with_length(0), outputs: gponly }
     let gp11 = RegInfo { inputs: [gp], outputs: gponly }
     let gp11sp = RegInfo { inputs: [gpsp], outputs: gponly }
     let gp21 = RegInfo { inputs: [gp, gp], outputs: gponly }
@@ -80,7 +80,7 @@ function init() {
     let gpstorelaa = RegInfo { inputs: [ptrspsb, gpsp, RegMask {}], outputs: gponly }
     let gpstorelab = RegInfo { inputs: [r1, gpsp, RegMask {}], clobbers: r1 }
     let gpmvc = RegInfo { inputs: [ptrsp, ptrsp, RegMask {}] }
-    let fp01 = RegInfo { inputs: [], outputs: fponly }
+    let fp01 = RegInfo { inputs: ([RegMask])::with_length(0), outputs: fponly }
     let fp21 = RegInfo { inputs: [fp, fp], outputs: fponly }
     let fp31 = RegInfo { inputs: [fp, fp, fp], outputs: fponly }
     let fp21clobber = RegInfo { inputs: [fp, fp], outputs: fponly }

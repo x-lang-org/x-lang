@@ -14,9 +14,7 @@ import reflect
 import runtime
 import testing
 import time
-import unsafe as _
 
-//x:linkname test_fake_time runtime.TestFakeTime
 export function test_fake_time(mutable t: &testing::T) {
     if runtime::GOOS == "windows" {
         t.skip("faketime not supported on windows")
@@ -59,7 +57,6 @@ struct FakeTimeFrame {
     data: string,
 }
 
-//x:linkname parse_fake_time runtime.parseFakeTime
 function parse_fake_time(mutable x: [byte]) -> ([FakeTimeFrame], Error) {
     let mutable frames: [FakeTimeFrame] = nil
     while x.length() != 0 {
@@ -82,7 +79,6 @@ function parse_fake_time(mutable x: [byte]) -> ([FakeTimeFrame], Error) {
     return (frames, nil)
 }
 
-//x:linkname test_time_timer_type runtime.TestTimeTimerType
 export function test_time_timer_type(mutable t: &testing::T) {
     let runtime_time_timer = reflect::type_of(runtime::TimeTimer {})
     let check = function(name: string, typ: reflect::Type) {

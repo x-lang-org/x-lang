@@ -7,9 +7,7 @@ module math_test
 
 import testing
 import math as .
-import unsafe as _
 
-//x:linkname test_max_uint math.TestMaxUint
 export function test_max_uint(mutable t: &testing::T) {
     {
         let v = MAX_UINT as uint
@@ -43,7 +41,6 @@ export function test_max_uint(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_max_int math.TestMaxInt
 export function test_max_int(mutable t: &testing::T) {
     {
         let v = MAX_INT as integer

@@ -44,7 +44,7 @@ function (mutable s: &GTraceState).reset() {
 struct MTraceState {
     writing: atomic::Bool,
     buf: [[&TraceBuf; tracev2::NUM_EXPERIMENTS]; 2],
-    link: &M,
+    link: &M_inner,
     reentered: uint32,
     entry_gen: uintptr,
     oldthrowsplit: boolean,
@@ -187,7 +187,7 @@ function trace_shutting_down() -> boolean {
 // is valid, the tracer observes all operations on the G/M/P or trace events being
 // written as happening atomically.
 struct TraceLocker {
-    mp: &M,
+    mp: &M_inner,
     gen: uintptr,
 }
 
@@ -216,7 +216,7 @@ function trace_acquire() -> TraceLocker {
 //x:nosplit
 function trace_acquire_enabled() -> TraceLocker {
     lock_rank_may_trace_flush()
-    let mutable mp = acquirem()
+    let mutable mp = acquirem_inner()
     if mp.trace.writing.load() {
         mp.trace.reentered += 1
         return TraceLocker { mp: mp, gen: mp.trace.entry_gen }
@@ -225,7 +225,7 @@ function trace_acquire_enabled() -> TraceLocker {
     let gen = trace.gen.load()
     if gen == 0 {
         mp.trace.writing.store(false)
-        releasem(mp)
+        releasem_inner(mp)
         return TraceLocker {}
     }
     mp.trace.entry_gen = gen
@@ -249,7 +249,7 @@ function trace_release(mutable tl: TraceLocker) {
     } else {
         tl.mp.trace.writing.store(false)
     }
-    releasem(tl.mp)
+    releasem_inner(tl.mp)
 }
 
 //x:linkname trace_exiting_syscall runtime.traceExitingSyscall
@@ -373,7 +373,7 @@ export function (tl: TraceLocker).gc_mark_assist_done() {
 }
 
 // TraceLocker.go_create emits a GoCreate event.
-export function (tl: TraceLocker).go_create(mutable newg: &G, pc: uintptr, blocked: boolean) {
+export function (tl: TraceLocker).go_create(mutable newg: &G_inner, pc: uintptr, blocked: boolean) {
     newg.trace.trace_sched_resource_state.set_status_traced(tl.gen)
     let mutable ev = tracev2::EV_GO_CREATE
     if blocked {
@@ -385,7 +385,7 @@ export function (tl: TraceLocker).go_create(mutable newg: &G, pc: uintptr, block
 // TraceLocker.go_start emits a GoStart event.
 // Must be called with a valid P.
 export function (tl: TraceLocker).go_start() {
-    let mutable gp = getg().m.curg
+    let mutable gp = getg_inner().m.curg
     let pp = gp.m.p
     let w = tl.event_writer(tracev2::GO_RUNNABLE, tracev2::PROC_RUNNING)
     w.event(tracev2::EV_GO_START, gp.goid as TraceArg, gp.trace.trace_sched_resource_state.next_seq(tl.gen))
@@ -423,14 +423,14 @@ export function (tl: TraceLocker).go_park(reason: TraceBlockReason, skip: intege
 }
 
 // TraceLocker.go_unpark emits a GoUnblock event.
-export function (tl: TraceLocker).go_unpark(mutable gp: &G, skip: integer) {
+export function (tl: TraceLocker).go_unpark(mutable gp: &G_inner, skip: integer) {
     tl.emit_unblock_status(gp, tl.gen)
     tl.event_writer(tracev2::GO_RUNNING, tracev2::PROC_RUNNING).event(tracev2::EV_GO_UNBLOCK, gp.goid as TraceArg, gp.trace.trace_sched_resource_state.next_seq(tl.gen), tl.stack(skip))
 }
 
 // TraceLocker.go_switch emits a GoSwitch event. If destroy is true, the calling task
 // is simultaneously being destroyed.
-export function (tl: TraceLocker).go_switch(mutable nextg: &G, destroy: boolean) {
+export function (tl: TraceLocker).go_switch(mutable nextg: &G_inner, destroy: boolean) {
     tl.emit_unblock_status(nextg, tl.gen)
     let w = tl.event_writer(tracev2::GO_RUNNING, tracev2::PROC_RUNNING)
     let mutable ev = tracev2::EV_GO_SWITCH
@@ -442,7 +442,7 @@ export function (tl: TraceLocker).go_switch(mutable nextg: &G, destroy: boolean)
 
 // TraceLocker.emit_unblock_status emits a GoStatus GoWaiting event for a task about to be
 // unblocked to the trace writer.
-function (tl: TraceLocker).emit_unblock_status(mutable gp: &G, gen: uintptr) {
+function (tl: TraceLocker).emit_unblock_status(mutable gp: &G_inner, gen: uintptr) {
     if not gp.trace.trace_sched_resource_state.status_was_traced(gen) and gp.trace.trace_sched_resource_state.acquire_status(gen) {
         tl.writer().write_go_status(gp.goid, -1, tracev2::GO_WAITING, gp.in_mark_assist, 0).end()
     }
@@ -511,7 +511,7 @@ export function (tl: TraceLocker).heap_goal() {
 // Unlike GoCreate, the caller must be running on gp.
 // This occurs when C code calls into Go. On pthread platforms it occurs only when
 // a C thread calls into Go code for the first time.
-export function (tl: TraceLocker).go_create_syscall(mutable gp: &G) {
+export function (tl: TraceLocker).go_create_syscall(mutable gp: &G_inner) {
     gp.trace.trace_sched_resource_state.set_status_traced(tl.gen)
     tl.raw_event_writer().event(tracev2::EV_GO_CREATE_SYSCALL, gp.goid as TraceArg)
 }
@@ -592,14 +592,14 @@ function trace_user_log(id: uint64, category: string, message: string) {
 // sched.freem.
 // mp must not be able to emit trace events anymore.
 // sched.lock must be held to synchronize with traceAdvance.
-function trace_thread_destroy(mutable mp: &M) {
+function trace_thread_destroy(mutable mp: &M_inner) {
     assert_lock_held(&sched.lock)
     if DEBUG_TRACE_REENTRANCY and mp.trace.writing.load() {
         throw("bad use of trace.writing")
     }
     mp.trace.writing.store(true)
     systemstack(function() {
-        lock(&trace.lock)
+        lock_inner(&trace.lock)
         for i in 0..<mp.trace.buf.length() {
             for (exp, buf) in mp.trace.buf[i] {
                 if buf != nil {
@@ -608,7 +608,7 @@ function trace_thread_destroy(mutable mp: &M) {
                 }
             }
         }
-        unlock(&trace.lock)
+        unlock_inner(&trace.lock)
     })
     mp.trace.writing.store(false)
 }

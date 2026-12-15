@@ -147,7 +147,7 @@ export function test_abi_utils_method(t: &testing::T) {
 export function test_abi_utils_interfaces(t: &testing::T) {
     let ei = types::types[types::TINTER]
     let pei = types::new_ptr(ei)
-    let fldt = mk_func_type(types::fake_recv_type(), [], [types::types[types::TSTRING]])
+    let fldt = mk_func_type(types::fake_recv_type(), ([&types::Type])::with_length(0), [types::types[types::TSTRING]])
     let field = types::new_field(src::no_x_pos, typecheck::lookup("F"), fldt)
     let nei = types::new_interface([field])
     let i16 = types::types[types::TINT16]

@@ -17,9 +17,7 @@ import runtime.debug
 import strconv
 import strings
 import testing
-import unsafe as _
 
-//x:linkname crash_via_panic runtime.crashViaPanic
 // This is the entrypoint of the child process used by
 // TestTracebackSystem/panic. It prints a crash report to stdout.
 function crash_via_panic() {
@@ -33,7 +31,6 @@ function crash_via_panic() {
     }
 }
 
-//x:linkname crash_via_trap runtime.crashViaTrap
 // This is the entrypoint of the child process used by
 // TestTracebackSystem/trap. It prints a crash report to stdout.
 function crash_via_trap() {
@@ -96,7 +93,6 @@ function trap1() {
     trap2()
 }
 
-//x:linkname sink_ptr runtime.sinkPtr
 let mutable sink_ptr: &integer
 
 function trap2() {
@@ -107,7 +103,6 @@ function trap3(mutable i: &integer) {
     *i = 42
 }
 
-//x:linkname test_traceback_system runtime.TestTracebackSystem
 // test_traceback_system tests that the syntax of crash reports produced
 // by GOTRACEBACK=system (see traceback2) contains a complete,
 // parseable list of program counters for the running task that
@@ -140,8 +135,8 @@ export function test_traceback_system(mutable t: &testing::T) {
             if strings::count(crash, "\n") < 2 {
                 t.fatalf("child process did not produce a crash report")
             }
-            let mutable pcs: [uintptr] = nil
-            (pcs, err) = parse_stack_p_cs(crash)
+            let (pcs, _re_0_1) = parse_stack_p_cs(crash)
+            err = _re_0_1
             if err != nil {
                 t.fatal(err)
             }
@@ -153,7 +148,6 @@ export function test_traceback_system(mutable t: &testing::T) {
     }
 }
 
-//x:linkname parse_stack_p_cs runtime.parseStackPCs
 // parse_stack_p_cs parses the parent process's program counters for the
 // first running task out of a GOTRACEBACK=system traceback,
 // adjusting them so that they are valid for the child process's text
@@ -260,12 +254,10 @@ function sentinel() -> uint64 {
     return reflect::value_of(sentinel).pointer() as uint64
 }
 
-//x:linkname write_sentinel runtime.writeSentinel
 function write_sentinel(out: io::Writer) {
     fmt::fprintf(out, "sentinel %x\n", sentinel())
 }
 
-//x:linkname format_stack runtime.formatStack
 // format_stack formats a stack of PC values using the symbol table,
 // redacting information that cannot be relied upon in the test.
 function format_stack(pcs: [uintptr]) -> string {

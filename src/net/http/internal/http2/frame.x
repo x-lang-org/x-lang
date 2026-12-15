@@ -94,7 +94,7 @@ export const FLAG_PUSH_PROMISE_END_HEADERS: Flags = 0x4
 
 export const FLAG_PUSH_PROMISE_PADDED: Flags = 0x8
 
-let flag_name = {
+let flag_name: {FrameType: {Flags: string}} = {
     FRAME_DATA: { FLAG_DATA_END_STREAM: "END_STREAM", FLAG_DATA_PADDED: "PADDED" },
     FRAME_HEADERS: {
         FLAG_HEADERS_END_STREAM: "END_STREAM",
@@ -200,7 +200,7 @@ let mutable fh_bytes = sync::Pool { new: function() -> any {
     return &buf
 } }
 
-function invalid_http1_looking_frame_header() -> FrameHeader {
+function invalid_http1_looking_frame_header_inner() -> FrameHeader {
     let (fh, _) = read_frame_header_inner(([byte])::with_length(FRAME_HEADER_LEN), strings::new_reader("HTTP/1.1 "))
     return fh
 }
@@ -260,8 +260,8 @@ export struct Framer {
     log_writes: boolean,
     debug_framer: &Framer,
     debug_framer_buf: &bytes::Buffer,
-    debug_read_loggerf: (string, [any]) -> unit,
-    debug_write_loggerf: (string, [any]) -> unit,
+    debug_read_loggerf: (string, [any]...) -> unit,
+    debug_write_loggerf: (string, [any]...) -> unit,
     frame_cache: &FrameCache,
 }
 
@@ -312,7 +312,7 @@ function (mutable f: &Framer).log_write() {
         f.debug_write_loggerf("http2: Framer %p: failed to decode just-written frame", f)
         return
     }
-    f.debug_write_loggerf("http2: Framer %p: wrote %v", f, summarize_frame(fr))
+    f.debug_write_loggerf("http2: Framer %p: wrote %v", f, summarize_frame_inner(fr))
 }
 
 function (mutable f: &Framer).write_byte(v: byte) {
@@ -331,9 +331,9 @@ function (mutable f: &Framer).write_uint32(v: uint32) {
     f.wbuf = f.wbuf.appending_all([(v >> 24) as byte, (v >> 16) as byte, (v >> 8) as byte, v as byte])
 }
 
-const MIN_MAX_FRAME_SIZE = 1 << 14
+const MIN_MAX_FRAME_SIZE_inner = 1 << 14
 
-const MAX_FRAME_SIZE = (1 << 24) - 1
+const MAX_FRAME_SIZE_inner = (1 << 24) - 1
 
 // Framer.set_reuse_frames allows the Framer to reuse Frames.
 // If called on a Framer, Frames returned by calls to ReadFrame are only
@@ -363,8 +363,8 @@ export function new_framer(w: io::Writer, r: io::Reader) -> &Framer {
         r: r,
         count_error: function(_: string) {
         },
-        log_reads: log_frame_reads,
-        log_writes: log_frame_writes,
+        log_reads: log_frame_reads_inner,
+        log_writes: log_frame_writes_inner,
         debug_read_loggerf: log::printf,
         debug_write_loggerf: log::printf,
     }
@@ -375,7 +375,7 @@ export function new_framer(w: io::Writer, r: io::Reader) -> &Framer {
         fr.read_buf = ([byte])::with_length(size)
         return fr.read_buf
     }
-    fr.set_max_read_frame_size(MAX_FRAME_SIZE)
+    fr.set_max_read_frame_size(MAX_FRAME_SIZE_inner)
     return fr
 }
 
@@ -384,8 +384,8 @@ export function new_framer(w: io::Writer, r: io::Reader) -> &Framer {
 // It is the caller's responsibility to advertise this
 // limit with a SETTINGS frame.
 export function (mutable fr: &Framer).set_max_read_frame_size(mutable v: uint32) {
-    if v > MAX_FRAME_SIZE {
-        v = MAX_FRAME_SIZE
+    if v > MAX_FRAME_SIZE_inner {
+        v = MAX_FRAME_SIZE_inner
     }
     fr.max_read_size = v
 }
@@ -432,7 +432,7 @@ export function (mutable fr: &Framer).read_frame_header() -> (FrameHeader, Error
         return (fh, err)
     }
     if fh.length > fr.max_read_size {
-        if fh == invalid_http1_looking_frame_header() {
+        if fh == invalid_http1_looking_frame_header_inner() {
             return (fh, fmt::errorf("http2: failed reading the frame payload: %w, note that the frame header looked like an HTTP/1.1 header", err_frame_too_large))
         }
         return (fh, err_frame_too_large)
@@ -457,7 +457,7 @@ export function (mutable fr: &Framer).read_frame_for_header(fh: FrameHeader) -> 
     {
         let (_, err) = io::read_full(fr.r, payload)
         if err != nil {
-            if fh == invalid_http1_looking_frame_header() {
+            if fh == invalid_http1_looking_frame_header_inner() {
                 return (nil, fmt::errorf("http2: failed reading the frame payload: %w, note that the frame header looked like an HTTP/1.1 header", err))
             }
             return (nil, err)
@@ -475,7 +475,7 @@ export function (mutable fr: &Framer).read_frame_for_header(fh: FrameHeader) -> 
     }
     fr.last_frame = f
     if fr.log_reads {
-        fr.debug_read_loggerf("http2: Framer %p: read %v", fr, summarize_frame(f))
+        fr.debug_read_loggerf("http2: Framer %p: read %v", fr, summarize_frame_inner(f))
     }
     if fh.type == FRAME_HEADERS and fr.read_meta_headers != nil {
         return fr.read_meta_frame(assert_as<&HeadersFrame>(f))
@@ -1728,7 +1728,7 @@ function (mh: &MetaHeadersFrame).rfc9218_priority(mutable priority_aware: boolea
             s = field.value
             priority_aware = true
         }
-        if slices::contains(["via", "forwarded", "x-forwarded-for"], field.name) {
+        if slices::contains(([string]) { "via", "forwarded", "x-forwarded-for" }, field.name) {
             has_intermediary = true
         }
     }
@@ -1749,7 +1749,7 @@ function (mutable mh: &MetaHeadersFrame).check_pseudos() -> Error {
                 is_response = true
             }
             _ => {
-                return hf.name as PseudoHeaderError
+                return hf.name as PseudoHeaderError_inner
             }
         }
         for hf2 in pf[..<i] {
@@ -1796,7 +1796,7 @@ function (mutable fr: &Framer).read_meta_frame(hf: &HeadersFrame) -> (Frame, Err
             fr.debug_read_loggerf("http2: decoded hpack field %+v", hf)
         }
         if not httpguts::valid_header_field_value(hf.value) {
-            invalid = hf.name as HeaderFieldValueError
+            invalid = hf.name as HeaderFieldValueError_inner
         }
         let is_pseudo = strings::has_prefix(hf.name, ":")
         if is_pseudo {
@@ -1806,7 +1806,7 @@ function (mutable fr: &Framer).read_meta_frame(hf: &HeadersFrame) -> (Frame, Err
         } else {
             saw_regular = true
             if not valid_wire_header_field_name(hf.name) {
-                invalid = hf.name as HeaderFieldNameError
+                invalid = hf.name as HeaderFieldNameError_inner
             }
         }
         if invalid != nil {
@@ -1901,7 +1901,7 @@ function (mutable fr: &Framer).read_meta_frame(hf: &HeadersFrame) -> (Frame, Err
     return (mh, nil)
 }
 
-function summarize_frame(f: Frame) -> string {
+function summarize_frame_inner(f: Frame) -> string {
     let mutable buf = bytes::Buffer {}
     f.header().write_debug(&buf)
     when f is {

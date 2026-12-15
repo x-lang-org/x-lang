@@ -249,12 +249,13 @@ function (mutable d: &DeadcodePass).flood() {
             if not isgotype {
                 panic("method found on non-type symbol")
             }
-            let methodsigs = d.decodetype_methods(d.ldr, d.ctxt.target.arch, sym_idx, &relocs)
+            let (methodsigs, exported) = d.decodetype_methods(d.ldr, d.ctxt.target.arch, sym_idx, &relocs)
             if methods.length() != methodsigs.length() {
                 panic(fmt::sprintf("%q has %d method relocations for %d methods", d.ldr.sym_name(sym_idx), methods.length(), methodsigs.length()))
             }
             for (i, m) in methodsigs {
                 methods[i].m = m
+                methods[i].exported = exported[i]
                 if d.ctxt.debugvlog > 1 {
                     d.ctxt.logf("markable method: %v of sym %v %s\n", m, sym_idx, d.ldr.sym_name(sym_idx))
                 }
@@ -411,9 +412,13 @@ struct Methodref {
     m: Methodsig,
     src: loader::Sym,
     r: integer,
+    exported: boolean,
 }
 
 function (m: Methodref).is_exported() -> boolean {
+    if m.exported {
+        return true
+    }
     for r in m.m.name {
         return unicode::is_upper(r)
     }
@@ -425,21 +430,23 @@ function (m: Methodref).is_exported() -> boolean {
 // nameOff for the method name, and the next 4 bytes is a typeOff for
 // the function type.
 // Conveniently this is the layout of both runtime.method and runtime.imethod.
-function (mutable d: &DeadcodePass).decode_method_sig(ldr: &loader::Loader, arch: &sys::Arch, sym_idx: loader::Sym, relocs: &loader::Relocs, mutable off: integer, size: integer, count: integer) -> [Methodsig] {
+function (mutable d: &DeadcodePass).decode_method_sig(ldr: &loader::Loader, arch: &sys::Arch, sym_idx: loader::Sym, relocs: &loader::Relocs, mutable off: integer, size: integer, count: integer) -> ([Methodsig], [boolean]) {
     if d.methodsigstmp.capacity() < count {
         d.methodsigstmp = d.methodsigstmp[..<0].extend(([Methodsig])::with_length(count))
     }
     let mutable methods = d.methodsigstmp[..<count]
+    let mutable exported = ([boolean])::with_length(count)
     {
         let mutable i = 0
         while i < count {
             methods[i].name = decodetype_name(ldr, sym_idx, relocs, off)
             methods[i].typ = decode_reloc_sym(ldr, sym_idx, relocs, (off + 4) as int32)
+            exported[i] = decodetype_name_exported(ldr, sym_idx, relocs, off)
             off += size
             i += 1
         }
     }
-    return methods
+    return (methods, exported)
 }
 
 // Decode the method of interface type symbol symIdx at offset off.
@@ -463,7 +470,7 @@ function (d: &DeadcodePass).decode_generic_iface_method(mutable ldr: &loader::Lo
     return ldr.data_string(sym_idx)
 }
 
-function (mutable d: &DeadcodePass).decodetype_methods(mutable ldr: &loader::Loader, arch: &sys::Arch, sym_idx: loader::Sym, relocs: &loader::Relocs) -> [Methodsig] {
+function (mutable d: &DeadcodePass).decodetype_methods(mutable ldr: &loader::Loader, arch: &sys::Arch, sym_idx: loader::Sym, relocs: &loader::Relocs) -> ([Methodsig], [boolean]) {
     let p = ldr.data(sym_idx)
     if not decodetype_has_uncommon(arch, p) {
         panic(fmt::sprintf("no methods on %q", ldr.sym_name(sym_idx)))

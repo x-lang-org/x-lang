@@ -20,7 +20,7 @@ type Termlist = [&Term]
 
 // all_termlist represents the set of all types.
 // It is in normal form.
-let all_termlist: Termlist = [&Term {}]
+let all_termlist = Termlist { &Term {} }
 
 // TERM_SEP is the separator used between individual terms.
 const TERM_SEP = " | "

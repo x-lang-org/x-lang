@@ -134,13 +134,13 @@ function dns_packet_round_trip(c: Conn, id: uint16, query: dnsmessage::Question,
             return (dnsmessage::Parser {}, dnsmessage::Header {}, err)
         }
         let mutable p = dnsmessage::Parser {}
-        let mutable h = dnsmessage::Header {}
-        (h, err) = p.start(b[..<n])
+        let (h, _re_0_1) = p.start(b[..<n])
+        err = _re_0_1
         if err != nil {
             continue
         }
-        let mutable q = dnsmessage::Question {}
-        (q, err) = p.question()
+        let (q, _re_1_1) = p.question()
+        err = _re_1_1
         if err != nil or not check_response(id, query, h, q) {
             continue
         }
@@ -171,13 +171,13 @@ function dns_stream_round_trip(c: Conn, id: uint16, query: dnsmessage::Question,
         return (dnsmessage::Parser {}, dnsmessage::Header {}, err)
     }
     let mutable p = dnsmessage::Parser {}
-    let mutable h = dnsmessage::Header {}
-    (h, err) = p.start(b[..<n])
+    let (h, _re_2_1) = p.start(b[..<n])
+    err = _re_2_1
     if err != nil {
         return (dnsmessage::Parser {}, dnsmessage::Header {}, err_cannot_unmarshal_dns_message)
     }
-    let mutable q = dnsmessage::Question {}
-    (q, err) = p.question()
+    let (q, _re_3_1) = p.question()
+    err = _re_3_1
     if err != nil {
         return (dnsmessage::Parser {}, dnsmessage::Header {}, err_cannot_unmarshal_dns_message)
     }
@@ -553,7 +553,7 @@ const HOST_LOOKUP_FILES: HostLookupOrder = 3
 
 const HOST_LOOKUP_DNS: HostLookupOrder = 4
 
-let lookup_order_name = {
+let lookup_order_name: {HostLookupOrder: string} = {
     HOST_LOOKUP_CGO: "cgo",
     HOST_LOOKUP_FILES_DNS: "files,dns",
     HOST_LOOKUP_DNS_FILES: "dns,files",
@@ -583,8 +583,8 @@ function (mutable r: &Resolver).go_lookup_host_order(ctx: context::Context, name
             return (nil, new_dns_error(err_no_such_host, name, ""))
         }
     }
-    let mutable ips: [IPAddr] = nil
-    (ips, _, err) = r.go_lookup_ipcname_order(ctx, "ip", name, order, conf)
+    let (ips, _, _re_4_2) = r.go_lookup_ipcname_order(ctx, "ip", name, order, conf)
+    err = _re_4_2
     if err != nil {
         return (addrs, err)
     }
@@ -599,8 +599,8 @@ function (mutable r: &Resolver).go_lookup_host_order(ctx: context::Context, name
 function go_lookup_ip_files(name: string) -> ([IPAddr], string) {
     let mutable addrs: [IPAddr] = nil
     let mutable canonical: string = ""
-    let mutable addr: [string] = nil
-    (addr, canonical) = lookup_static_host(name)
+    let (addr, _re_5_1) = lookup_static_host(name)
+    canonical = _re_5_1
     for haddr in addr {
         let (haddr, zone) = split_host_zone(haddr)
         {
@@ -821,9 +821,8 @@ function (mutable r: &Resolver).go_lookup_ptr(ctx: context::Context, addr: strin
     if err != nil {
         return (nil, err)
     }
-    let mutable p = dnsmessage::Parser {}
-    let mutable server: string = ""
-    (p, server, err) = r.lookup(ctx, arpa, dnsmessage::TYPE_PTR, conf)
+    let (mutable p, server, _re_6_2) = r.lookup(ctx, arpa, dnsmessage::TYPE_PTR, conf)
+    err = _re_6_2
     if err != nil {
         {
             let (dns_err, ok) = errors::as_type<&DNSError>(err)
@@ -854,8 +853,8 @@ function (mutable r: &Resolver).go_lookup_ptr(ctx: context::Context, addr: strin
             }
             continue
         }
-        let mutable ptr = dnsmessage::PTRResource {}
-        (ptr, err) = p.ptr_resource()
+        let (ptr, _re_7_1) = p.ptr_resource()
+        err = _re_7_1
         if err != nil {
             return (nil, &DNSError { err: err_cannot_unmarshal_dns_message.error(), name: addr, server: server })
         }

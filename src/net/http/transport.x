@@ -505,8 +505,7 @@ function validate_headers(hdrs: Header) -> string {
 }
 
 // Transport.round_trip_inner implements a RoundTripper over HTTP.
-function (mutable t: &Transport).round_trip_inner(mutable req: &Request) -> (&Response, Error) {
-    let err: Error = nil
+function (mutable t: &Transport).round_trip_inner(mutable req: &Request) -> (_: &Response, mutable err: Error) {
     t.next_proto_once.do(t.once_set_next_proto_defaults)
     let mutable ctx = req.context()
     let trace = httptrace::context_client_trace(ctx)
@@ -566,8 +565,8 @@ function (mutable t: &Transport).round_trip_inner(mutable req: &Request) -> (&Re
         req.close_body()
         return (nil, errors::new("http: no Host in request URL"))
     }
-    let mutable cancel: context::CancelCauseFunc = nil
-    (ctx, cancel) = context::with_cancel_cause(req.context())
+    let (_re_0_0, mutable cancel) = context::with_cancel_cause(req.context())
+    ctx = _re_0_0
     if orig_req.cancel != nil {
         concurrently { await_legacy_cancel(ctx, cancel, orig_req) }
     }
@@ -592,8 +591,8 @@ function (mutable t: &Transport).round_trip_inner(mutable req: &Request) -> (&Re
             req.close_body()
             return (nil, err)
         }
-        let mutable pconn: &PersistConn = nil
-        (pconn, err) = t.get_conn(treq, cm)
+        let (mutable pconn, _re_1_1) = t.get_conn(treq, cm)
+        err = _re_1_1
         if err != nil {
             req.close_body()
             return (nil, err)
@@ -602,7 +601,7 @@ function (mutable t: &Transport).round_trip_inner(mutable req: &Request) -> (&Re
         if pconn.alt != nil {
             (resp, err) = pconn.alt.round_trip(req)
         } else {
-            (resp, err) = pconn.round_trip(treq)
+            (resp, err) = pconn.round_trip_inner(treq)
         }
         if err == nil {
             if pconn.alt != nil {
@@ -712,8 +711,8 @@ function rewind_body(mutable req: &Request) -> (&Request, Error) {
     if req.get_body == nil {
         return (nil, err_cannot_rewind)
     }
-    let mutable body: io::ReadCloser = nil
-    (body, err) = req.get_body()
+    let (body, _re_2_1) = req.get_body()
+    err = _re_2_1
     if err != nil {
         return (nil, err)
     }
@@ -832,7 +831,7 @@ export function (mutable t: &Transport).close_idle_connections() {
     t.idle_mu.unlock()
     for conns in m.values() {
         for pconn in conns {
-            pconn.close(err_close_idle_conns)
+            pconn.close_inner(err_close_idle_conns)
         }
     }
     t.conns_per_host_mu.lock()
@@ -1000,7 +999,7 @@ function (mutable t: &Transport).put_or_close_idle_conn(mutable pconn: &PersistC
     {
         let err = t.try_put_idle_conn(pconn)
         if err != nil {
-            pconn.close(err)
+            pconn.close_inner(err)
         }
     }
 }
@@ -1098,7 +1097,7 @@ function (mutable t: &Transport).try_put_idle_conn(mutable pconn: &PersistConn) 
     t.idle_lru.add(pconn)
     if t.max_idle_conns != 0 and t.idle_lru.len() > t.max_idle_conns {
         let mutable oldest = t.idle_lru.remove_oldest()
-        oldest.close(err_too_many_idle)
+        oldest.close_inner(err_too_many_idle)
         t.remove_idle_conn_locked(oldest)
     }
     if t.idle_conn_timeout > 0 and pconn.alt == nil {
@@ -1412,8 +1411,7 @@ function (t: &Transport).custom_dial_tls(ctx: context::Context, network: string,
 // specified in the connectMethod. This includes doing a proxy CONNECT
 // and/or setting up TLS.  If this doesn't return an error, the persistConn
 // is ready to write requests to.
-function (mutable t: &Transport).get_conn(treq: &TransportRequest, mutable cm: ConnectMethod) -> (&PersistConn, Error) {
-    let err: Error = nil
+function (mutable t: &Transport).get_conn(treq: &TransportRequest, mutable cm: ConnectMethod) -> (_: &PersistConn, mutable err: Error) {
     let mutable req = treq.request
     let trace = treq.trace
     let ctx = req.context()
@@ -1621,7 +1619,7 @@ function (mutable pconn: &PersistConn).add_tls(ctx: context::Context, name: stri
         let err = errc.receive()
         if err != nil {
             plain_conn.close()
-            if err == TlsHandshakeTimeoutError {} {
+            if err == (TlsHandshakeTimeoutError {}) {
                 errc.receive()
             }
             if trace != nil and trace.tls_handshake_done != nil {
@@ -1985,7 +1983,7 @@ export function (mutable w: PersistConnWriter).read_from(r: io::Reader) -> (int6
 // https://proxy.com|https|foo.com   https to proxy, then CONNECT to foo.com
 // https://proxy.com|http            https to proxy, http to anywhere after that
 struct ConnectMethod {
-    _incomparable: Incomparable,
+    _: Incomparable,
     proxy_url: &url::URL,
     target_scheme: string,
     target_addr: string,
@@ -2145,7 +2143,7 @@ function (mutable pc: &PersistConn).close_conn_if_still_idle() {
         }
     }
     t.remove_idle_conn_locked(pc)
-    pc.close(err_idle_conn_timeout)
+    pc.close_inner(err_idle_conn_timeout)
 }
 
 // PersistConn.map_round_trip_error returns the appropriate error value for
@@ -2245,7 +2243,7 @@ let err_closed_early = errors::new("net/http: response body closed early")
 function (mutable pc: &PersistConn).read_loop() {
     let mutable close_err = err_read_loop_exiting
     defer function() {
-        pc.close(close_err)
+        pc.close_inner(close_err)
         pc.t.remove_idle_conn(pc)
         if pc.internal_state_hook != nil {
             pc.internal_state_hook()
@@ -2537,7 +2535,7 @@ function new_read_write_closer_body(mutable br: &bufio::Reader, rwc: io::ReadWri
 // the concrete type for a Response.Body on the 101 Switching
 // Protocols response, as used by WebSockets, h2c, etc.
 struct ReadWriteCloserBody {
-    _incomparable: Incomparable,
+    _: Incomparable,
     br: &bufio::Reader,
     export read_write_closer: io::ReadWriteCloser,
 }
@@ -2617,7 +2615,7 @@ function (mutable pc: &PersistConn).write_loop() {
                 pc.write_err_ch.send(err)
                 wr.ch.send(err)
                 if err != nil {
-                    pc.close(err)
+                    pc.close_inner(err)
                     return
                 }
             }
@@ -2628,13 +2626,13 @@ function (mutable pc: &PersistConn).write_loop() {
     }
 }
 
-//x:linkname max_write_wait_before_conn_reuse net/http.maxWriteWaitBeforeConnReuse
-// max_write_wait_before_conn_reuse is how long the a Transport RoundTrip
+//x:linkname max_write_wait_before_conn_reuse_inner net/http.maxWriteWaitBeforeConnReuse
+// max_write_wait_before_conn_reuse_inner is how long the a Transport RoundTrip
 // will wait to see the Request's Body.Write result after getting a
 // response from the server. See comments in (*persistConn).wroteRequest.
 // In tests, we set this to a large value to avoid flakiness from inconsistent
 // recycling of connections.
-let max_write_wait_before_conn_reuse = 50 * time::MILLISECOND
+let max_write_wait_before_conn_reuse_inner = 50 * time::MILLISECOND
 
 // PersistConn.wrote_request is a check before recycling a connection that the previous write
 // (from writeLoop above) happened and was successful.
@@ -2644,7 +2642,7 @@ function (pc: &PersistConn).wrote_request() -> boolean {
             return err == nil
         }
         _ => {
-            let mutable t = time::new_timer(max_write_wait_before_conn_reuse)
+            let mutable t = time::new_timer(max_write_wait_before_conn_reuse_inner)
             defer t.stop()
             wait race {
                 let err = pc.write_err_ch.receive() => {
@@ -2661,13 +2659,13 @@ function (pc: &PersistConn).wrote_request() -> boolean {
 // ResponseAndError is how the task reading from an HTTP/1 server
 // communicates with the task doing the RoundTrip.
 struct ResponseAndError {
-    _incomparable: Incomparable,
+    _: Incomparable,
     res: &Response,
     err: Error,
 }
 
 struct RequestAndChan {
-    _incomparable: Incomparable,
+    _: Incomparable,
     treq: &TransportRequest,
     ch: Channel<ResponseAndError>,
     added_gzip: boolean,
@@ -2761,7 +2759,7 @@ function (pc: &PersistConn).wait_for_availability(ctx: context::Context) -> Erro
     }
 }
 
-function (mutable pc: &PersistConn).round_trip(mutable req: &TransportRequest) -> (&Response, Error) {
+function (mutable pc: &PersistConn).round_trip_inner(mutable req: &TransportRequest) -> (&Response, Error) {
     test_hook_enter_round_trip()
     pc.mu.lock()
     if pc.is_client_conn {
@@ -2827,7 +2825,7 @@ function (mutable pc: &PersistConn).round_trip(mutable req: &TransportRequest) -
                     req.logf("writeErrCh recv: %T/%#v", err, err)
                 }
                 if err != nil {
-                    pc.close(fmt::errorf("write error: %w", err))
+                    pc.close_inner(fmt::errorf("write error: %w", err))
                     return (nil, pc.map_round_trip_error(req, start_bytes_written, err))
                 }
                 {
@@ -2859,7 +2857,7 @@ function (mutable pc: &PersistConn).round_trip(mutable req: &TransportRequest) -
                 if DEBUG_ROUND_TRIP {
                     req.logf("timeout waiting for response headers.")
                 }
-                pc.close(err_timeout)
+                pc.close_inner(err_timeout)
                 return (nil, err_timeout)
             }
             let re = resc.receive() => {
@@ -2885,7 +2883,7 @@ struct TLogKey {}
 
 function (mutable tr: &TransportRequest).logf(format: string, args: [any]...) {
     {
-        let (logf, ok) = try_as<(string, [any]) -> unit>(tr.request.context().value(TLogKey {}))
+        let (logf, ok) = try_as<(string, [any]...) -> unit>(tr.request.context().value(TLogKey {}))
         if ok {
             logf(time::now().format(time::RFC3339_NANO) + ": " + format, args...)
         }
@@ -2900,11 +2898,11 @@ function (mutable pc: &PersistConn).mark_reused() {
     pc.mu.unlock()
 }
 
-// PersistConn.close closes the underlying TCP connection and closes
+// PersistConn.close_inner closes the underlying TCP connection and closes
 // the pc.closech channel.
 // The provided err is only for testing and debugging; in normal
 // circumstances it should never be seen by users.
-function (mutable pc: &PersistConn).close(err: Error) {
+function (mutable pc: &PersistConn).close_inner(err: Error) {
     pc.mu.lock()
     defer pc.mu.unlock()
     pc.close_locked(err)
@@ -3059,7 +3057,7 @@ function (mutable es: &BodyEOFSignal).condfn(err: Error) -> Error {
 // After Close is called it puts gzip.Reader to the pool immediately
 // if there is no Read in progress or later when Read completes.
 struct GzipReader {
-    _incomparable: Incomparable,
+    _: Incomparable,
     body: &BodyEOFSignal,
     mu: sync::Mutex,
     zr: &gzip::Reader,
@@ -3157,8 +3155,8 @@ function (mutable gz: &GzipReader).close_inner() {
 
 export function (mutable gz: &GzipReader).read(p: [byte]) -> (integer, Error) {
     let mutable err: Error = nil
-    let mutable zr: &gzip::Reader = nil
-    (zr, err) = gz.acquire()
+    let (mutable zr, _re_3_1) = gz.acquire()
+    err = _re_3_1
     if err != nil {
         return (0, err)
     }

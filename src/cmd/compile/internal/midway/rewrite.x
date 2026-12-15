@@ -120,7 +120,7 @@ function (r: &Rewriter).inject_import(mutable file_ast: &syntax::File, to_import
     let mutable import_decl = &syntax::ImportDecl { path: &syntax::BasicLit { value: "\"" + to_import + "\"", kind: syntax::STRING_LIT } }
     import_decl.path.set_pos(simd_import_pos)
     import_decl.set_pos(simd_import_pos)
-    file_ast.decl_list = [import_decl].extend(file_ast.decl_list)
+    file_ast.decl_list = ([syntax::Decl]) { import_decl }.extend(file_ast.decl_list)
 }
 
 function (mutable r: &Rewriter).create_dispatcher_body(mutable d: &syntax::FuncDecl, sig: &types2::Signature) -> &syntax::BlockStmt {
@@ -144,7 +144,7 @@ function (mutable r: &Rewriter).create_dispatcher_body(mutable d: &syntax::FuncD
         e.set_pos(d.pos())
         return e
     }
-    let mutable switch_stmt = &syntax::SwitchStmt { tag: pe(&syntax::CallExpr { fun: pe(&syntax::SelectorExpr { x: syntax::new_name(d.pos(), SIMD_PKG), sel: syntax::new_name(d.pos(), VECTOR_SIZE_FN) }) }), body: [] }
+    let mutable switch_stmt = &syntax::SwitchStmt { tag: pe(&syntax::CallExpr { fun: pe(&syntax::SelectorExpr { x: syntax::new_name(d.pos(), SIMD_PKG), sel: syntax::new_name(d.pos(), VECTOR_SIZE_FN) }) }), body: ([&syntax::CaseClause])::with_length(0) }
     let mutable emulation: syntax::Stmt = nil
     for k in r.sizes {
         let fn_name = fmt::sprintf("%s@simd%d", d.name.value, k)

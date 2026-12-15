@@ -12,9 +12,9 @@ import cmd.internal.obj
 import cmd.internal.obj.arm64
 import errors
 
-let arm64_ls = { "P": arm64::C_XPOST, "W": arm64::C_XPRE }
+let arm64_ls: {string: uint8} = { "P": arm64::C_XPOST, "W": arm64::C_XPRE }
 
-let arm64_jump = {
+let arm64_jump: {string: boolean} = {
     "B": true,
     "BL": true,
     "BEQ": true,
@@ -62,7 +62,7 @@ export function arm64_special_operand(name: string) -> arm64::SpecialOperand {
                 opd += 1
             }
         }
-        let special_mapping = { "CS": arm64::SPOP_HS, "CC": arm64::SPOP_LO }
+        let special_mapping: {string: arm64::SpecialOperand} = { "CS": arm64::SPOP_HS, "CC": arm64::SPOP_LO }
         for (s, opd) in special_mapping {
             arm64_special_operand_inner[s] = opd
         }

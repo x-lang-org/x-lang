@@ -91,7 +91,7 @@ function stringscut(pass: &analysis::Pass) -> (any, Error) {
     let bytes_index_byte = index.object("bytes", "IndexByte")
     stringsplit_cut(pass, index)
     let mutable scope_fix_count = ({&types::Scope: integer})::new()
-    for obj in [strings_index, strings_index_byte, bytes_index, bytes_index_byte] {
+    for obj in (([types::Object]) { strings_index, strings_index_byte, bytes_index, bytes_index_byte }) {
         label 'nextcall:
         for cur_call in index.calls(obj) {
             if not analyzerutil::file_uses_go_version(pass, astutil::enclosing_file(cur_call), versions::GO1_18) {
@@ -206,14 +206,14 @@ function stringscut(pass: &analysis::Pass) -> (any, Error) {
                     "strings" => {
                         let search_byte_val = info.types[substr].value
                         if search_byte_val == nil {
-                            edits = edits.extend([analysis::TextEdit { pos: substr.pos(), new_text: "string(" as [byte] }, analysis::TextEdit { pos: substr.end(), new_text: ")" as [byte] }])
+                            edits = edits.extend(([analysis::TextEdit]) { analysis::TextEdit { pos: substr.pos(), new_text: "string(" as [byte] }, analysis::TextEdit { pos: substr.end(), new_text: ")" as [byte] } })
                         } else {
                             let (val, _) = constant::int64_val(search_byte_val)
                             edits = edits.appending(analysis::TextEdit { pos: substr.pos(), end: substr.end(), new_text: strconv::append_quote(nil, val as byte as string) })
                         }
                     }
                     "bytes" => {
-                        edits = edits.extend([analysis::TextEdit { pos: substr.pos(), new_text: "[]byte{" as [byte] }, analysis::TextEdit { pos: substr.end(), new_text: "}" as [byte] }])
+                        edits = edits.extend(([analysis::TextEdit]) { analysis::TextEdit { pos: substr.pos(), new_text: "[]byte{" as [byte] }, analysis::TextEdit { pos: substr.end(), new_text: "}" as [byte] } })
                     }
                 }
             }
@@ -246,7 +246,7 @@ function stringsplit_cut(pass: &analysis::Pass, mutable index: &typeindex::Index
     let info = pass.types_info
     let strings_split = index.object("strings", "Split")
     let strings_split_n = index.object("strings", "SplitN")
-    for obj in [strings_split, strings_split_n] {
+    for obj in (([types::Object]) { strings_split, strings_split_n }) {
         for cur_call in index.calls(obj) {
             let call_expr = assert_as<&ast::CallExpr>(cur_call.node())
             if obj.name() == "SplitN" and not is_int_literal(info, call_expr.args[2], 2) {

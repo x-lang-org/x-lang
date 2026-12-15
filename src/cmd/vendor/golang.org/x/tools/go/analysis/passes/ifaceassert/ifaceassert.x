@@ -79,11 +79,11 @@ function run(mutable pass: &analysis::Pass) -> (any, Error) {
         }
         let v = pass.types_info.type_of(assert.x)
         for target in targets {
-            let t = pass.types_info.type_of(target)
+            let t_1 = pass.types_info.type_of(target)
             {
-                let mutable f = assertable_to(&free, v, t)
+                let mutable f = assertable_to(&free, v, t_1)
                 if f != nil {
-                    pass.reportf(target.pos(), "impossible type assertion: no type can implement both %v and %v (conflicting types for %v method)", v, t, f.name())
+                    pass.reportf(target.pos(), "impossible type assertion: no type can implement both %v and %v (conflicting types for %v method)", v, t_1, f.name())
                 }
             }
         }

@@ -75,8 +75,8 @@ function bad_format_at(info: &types::Info, e: ast::Expr) -> integer {
     if not ok {
         return -1
     }
-    let mutable t: &types::Basic = nil
-    (t, ok) = try_as<&types::Basic>(tv.type)
+    let (mutable t, _re_0_1) = try_as<&types::Basic>(tv.type)
+    ok = _re_0_1
     if not ok or t.info() & types::IS_STRING == 0 {
         return -1
     }

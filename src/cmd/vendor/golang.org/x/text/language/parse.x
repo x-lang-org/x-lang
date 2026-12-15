@@ -38,23 +38,20 @@ export function parse(s: string) -> (Tag, Error) {
 // and extensions to this standard defined in
 // https://www.unicode.org/reports/tr35/#Unicode_Language_and_Locale_Identifiers.
 // The resulting tag is canonicalized using the canonicalization type c.
-export function (c: CanonType).parse(s: string) -> (Tag, Error) {
-    let mutable t = Tag {}
-    _ = t
-    let mutable err: Error = nil
+export function (c: CanonType).parse(s: string) -> (mutable t: Tag, mutable err: Error) {
     defer function() {
         if recover() != nil {
             t = Tag {}
             err = language::err_syntax
         }
     }()
-    let mutable tt = language::Tag {}
-    (tt, err) = language::parse(s)
+    let (mutable tt, _re_0_1) = language::parse(s)
+    err = _re_0_1
     if err != nil {
         return (make_tag(tt), err)
     }
-    let mutable changed: boolean = false
-    (tt, changed) = canonicalize(c, tt)
+    let (_re_1_0, changed) = canonicalize(c, tt)
+    tt = _re_1_0
     if changed {
         tt.remake_string()
     }
@@ -85,10 +82,7 @@ export function compose(part: [any]...) -> (Tag, Error) {
 // values and typically only makes sense as the first argument. The resulting
 // tag is returned after canonicalizing using CanonType c. If one or more errors
 // are encountered, one of the errors is returned.
-export function (c: CanonType).compose(part: [any]...) -> (Tag, Error) {
-    let mutable t = Tag {}
-    _ = t
-    let mutable err: Error = nil
+export function (c: CanonType).compose(part: [any]...) -> (mutable t: Tag, mutable err: Error) {
     defer function() {
         if recover() != nil {
             t = Tag {}
@@ -171,11 +165,7 @@ let err_tag_list_too_large = errors::new("tag list exceeds max length")
 // The Tags will be sorted by highest weight first and then by first occurrence.
 // Tags with a weight of zero will be dropped. An error will be returned if the
 // input could not be parsed.
-export function parse_accept_language(mutable s: string) -> ([Tag], [float32], Error) {
-    let mutable tag: [Tag] = nil
-    let mutable q: [float32] = nil
-    let mutable err: Error = nil
-    _ = err
+export function parse_accept_language(mutable s: string) -> (mutable tag: [Tag], mutable q: [float32], mutable err: Error) {
     defer function() {
         if recover() != nil {
             tag = nil
@@ -245,7 +235,7 @@ function split(s: string, c: byte) -> (string, string) {
 
 // Add hack mapping to deal with a small number of cases that occur
 // in Accept-Language (with reasonable frequency).
-let accept_fallback = { "english": EN, "deutsch": DE, "italian": IT, "french": FR, "*": MUL }
+let accept_fallback: {string: language::Language} = { "english": EN, "deutsch": DE, "italian": IT, "french": FR, "*": MUL }
 
 struct TagSort {
     tag: [Tag],

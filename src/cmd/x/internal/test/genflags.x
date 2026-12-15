@@ -28,7 +28,7 @@ function regenerate() -> Error {
         return err
     }
     let mutable t = template::must(template::new("fileTemplate").parse(FILE_TEMPLATE))
-    let t_data = { "testFlags": genflags::short_test_flags(), "vetAnalyzers": vet_analyzers }
+    let t_data: {string: [string]} = { "testFlags": genflags::short_test_flags(), "vetAnalyzers": vet_analyzers }
     let buf = bytes::new_buffer(nil)
     {
         let err = t.execute(buf, t_data)

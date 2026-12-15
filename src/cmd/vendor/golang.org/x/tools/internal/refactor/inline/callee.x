@@ -83,7 +83,7 @@ struct Object {
 // The content should be the actual input to the compiler, not the
 // apparent source file according to any //line directives that
 // may be present within it.
-export function analyze_callee(logf: (string, [any]) -> unit, mutable fset: &token::FileSet, mutable pkg: &types::Package, mutable info: &types::Info, mutable decl: &ast::FuncDecl, mutable content: [byte]) -> (&Callee, Error) {
+export function analyze_callee(logf: (string, [any]...) -> unit, mutable fset: &token::FileSet, mutable pkg: &types::Package, mutable info: &types::Info, mutable decl: &ast::FuncDecl, mutable content: [byte]) -> (&Callee, Error) {
     check_info_fields(info)
     let mutable fn = assert_as<&types::Func>(info.defs[decl.name])
     let mutable sig = assert_as<&types::Signature>(fn.type())
@@ -355,7 +355,7 @@ struct RefInfo {
 // It returns two new arrays, one of the receiver and parameters, and
 // the other of the result variables of the function.
 // The input must be well-typed.
-function analyze_params(logf: (string, [any]) -> unit, fset: &token::FileSet, info: &types::Info, mutable decl: &ast::FuncDecl) -> ([&ParamInfo], [&ParamInfo], [integer], FalconResult) {
+function analyze_params(logf: (string, [any]...) -> unit, fset: &token::FileSet, info: &types::Info, mutable decl: &ast::FuncDecl) -> ([&ParamInfo], [&ParamInfo], [integer], FalconResult) {
     let mutable params: [&ParamInfo] = nil
     let mutable results: [&ParamInfo] = nil
     let mutable effects: [integer] = nil

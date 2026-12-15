@@ -455,7 +455,7 @@ function errno_err(e: Errno) -> Error {
 }
 
 //x:linkname errno_by_code syscall.errnoByCode
-let errno_by_code = {
+let errno_by_code: {string: Errno} = {
     "EPERM": EPERM,
     "ENOENT": ENOENT,
     "ESRCH": ESRCH,

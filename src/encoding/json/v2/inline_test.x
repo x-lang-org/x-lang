@@ -22,7 +22,7 @@ export function test_inline(mutable t: &testing::T) {
     if not test_inline_inner {
         t.skip_now()
     }
-    let pkgs = {
+    let pkgs: {string: {string: boolean}} = {
         ".": { "hash64": true, "foldName": true },
         "./internal/jsonwire": {
             "ConsumeWhitespace": true,

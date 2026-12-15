@@ -227,7 +227,7 @@ export function (x: FloatVal).string() -> string {
     let mutable mant = big::FloatValue {}
     let exp = f.mant_exp(&mant)
     let (mutable m, _) = mant.float64()
-    let d = (exp as float) * math::LN2 / math::LN10
+    let d = (exp as float) * (math::LN2 / math::LN10)
     let mutable e = d as int64
     m *= math::pow(10, d - (e as float))
     {
@@ -920,7 +920,7 @@ export function bytes(x: Value) -> [byte] {
 // make_from_bytes returns the `INT` value given the bytes of its little-endian
 // binary representation. An empty byte slice argument represents 0.
 export function make_from_bytes(bytes: [byte]) -> Value {
-    let mutable words = ([big::Word])::with_length((bytes.length() + WORD_SIZE - 1) / WORD_SIZE)
+    let mutable words = ([big::Word])::with_length((bytes.length() + (WORD_SIZE - 1)) / WORD_SIZE)
     let mutable i = 0
     let mutable w: big::Word = 0
     let mutable s: uint = 0

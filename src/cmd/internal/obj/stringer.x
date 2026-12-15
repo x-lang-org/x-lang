@@ -35,8 +35,8 @@ function main() {
     if err != nil {
         log::fatal(err)
     }
-    let mutable fd: &os::File = nil
-    (fd, err) = os::create(*output)
+    let (fd, _re_0_1) = os::create(*output)
+    err = _re_0_1
     if err != nil {
         log::fatal(err)
     }

@@ -56,8 +56,8 @@ export function test_integrity_check_failure(mutable t: &testing::T) {
     t.logf("running modified binary...")
     let mutable cmd = testenv::command(t, bin_path, "-test.v", "-test.run=^TestIntegrityCheck$")
     cmd.env = cmd.environ().appending("GODEBUG=fips140=on")
-    let mutable out: [byte] = nil
-    (out, err) = cmd.combined_output()
+    let (out, _re_0_1) = cmd.combined_output()
+    err = _re_0_1
     t.logf("running with GODEBUG=fips140=on:\n%s", out)
     if err == nil {
         t.errorf("modified binary did not fail as expected")

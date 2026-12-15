@@ -21,8 +21,7 @@ let socksno_deadline = time::Time {}
 
 let socksa_long_time_ago = time::unix(1, 0)
 
-function (d: &SocksDialer).connect(ctx: context::Context, c: net::Conn, address: string) -> (net::Addr, Error) {
-    let mutable ctx_err: Error = nil
+function (d: &SocksDialer).connect(ctx: context::Context, c: net::Conn, address: string) -> (_: net::Addr, mutable ctx_err: Error) {
     let (host, port, err) = sockssplit_host_port(address)
     if err != nil {
         return (nil, err)
@@ -72,13 +71,13 @@ function (d: &SocksDialer).connect(ctx: context::Context, c: net::Conn, address:
     {
         (_, ctx_err) = c.write(b)
         if ctx_err != nil {
-            return (nil, ctx_err)
+            return
         }
     }
     {
         (_, ctx_err) = io::read_full(c, b[..<2])
         if ctx_err != nil {
-            return (nil, ctx_err)
+            return
         }
     }
     if b[0] != SOCKS_VERSION5 {
@@ -92,7 +91,7 @@ function (d: &SocksDialer).connect(ctx: context::Context, c: net::Conn, address:
         {
             ctx_err = d.authenticate(ctx, c, am)
             if ctx_err != nil {
-                return (nil, ctx_err)
+                return
             }
         }
     }
@@ -131,13 +130,13 @@ function (d: &SocksDialer).connect(ctx: context::Context, c: net::Conn, address:
     {
         (_, ctx_err) = c.write(b)
         if ctx_err != nil {
-            return (nil, ctx_err)
+            return
         }
     }
     {
         (_, ctx_err) = io::read_full(c, b[..<4])
         if ctx_err != nil {
-            return (nil, ctx_err)
+            return
         }
     }
     if b[0] != SOCKS_VERSION5 {
@@ -184,7 +183,7 @@ function (d: &SocksDialer).connect(ctx: context::Context, c: net::Conn, address:
     {
         (_, ctx_err) = io::read_full(c, b)
         if ctx_err != nil {
-            return (nil, ctx_err)
+            return
         }
     }
     if a.ip != nil {
@@ -201,8 +200,8 @@ function sockssplit_host_port(address: string) -> (string, integer, Error) {
     if err != nil {
         return ("", 0, err)
     }
-    let mutable portnum: integer = 0
-    (portnum, err) = strconv::atoi(port)
+    let (portnum, _re_0_1) = strconv::atoi(port)
+    err = _re_0_1
     if err != nil {
         return ("", 0, err)
     }
@@ -402,8 +401,8 @@ export function (mutable d: &SocksDialer).dial_context(ctx: context::Context, ne
         let (proxy, dst, _) = d.path_addrs(address)
         return (nil, &net::OpError { op: d.cmd.string(), net: network, source: proxy, addr: dst, err: err })
     }
-    let mutable a: net::Addr = nil
-    (a, err) = d.connect(ctx, c, address)
+    let (a, _re_1_1) = d.connect(ctx, c, address)
+    err = _re_1_1
     if err != nil {
         c.close()
         let (proxy, dst, _) = d.path_addrs(address)
@@ -492,7 +491,7 @@ function (d: &SocksDialer).path_addrs(address: string) -> (net::Addr, net::Addr,
     let mutable proxy: net::Addr = nil
     let mutable dst: net::Addr = nil
     let err: Error = nil
-    for (i, s) in [d.proxy_address, address] {
+    for (i, s) in (([string]) { d.proxy_address, address }) {
         let (host, port, err) = sockssplit_host_port(s)
         if err != nil {
             return (nil, nil, err)

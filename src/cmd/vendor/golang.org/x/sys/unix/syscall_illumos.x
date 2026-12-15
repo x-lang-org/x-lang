@@ -22,7 +22,7 @@ function bytes2iovec(bs: [[byte]]) -> [Iovec] {
     return iovecs
 }
 
-//x:linkname readv golang.org/x/sys/unix.Readv
+//x:linkname readv cmd/vendor/golang.org/x/sys/unix.Readv
 export function readv(fd: integer, iovs: [[byte]]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -31,7 +31,7 @@ export function readv(fd: integer, iovs: [[byte]]) -> (integer, Error) {
     return (n, err)
 }
 
-//x:linkname preadv golang.org/x/sys/unix.Preadv
+//x:linkname preadv cmd/vendor/golang.org/x/sys/unix.Preadv
 export function preadv(fd: integer, iovs: [[byte]], off: int64) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -40,7 +40,7 @@ export function preadv(fd: integer, iovs: [[byte]], off: int64) -> (integer, Err
     return (n, err)
 }
 
-//x:linkname writev golang.org/x/sys/unix.Writev
+//x:linkname writev cmd/vendor/golang.org/x/sys/unix.Writev
 export function writev(fd: integer, iovs: [[byte]]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -49,7 +49,7 @@ export function writev(fd: integer, iovs: [[byte]]) -> (integer, Error) {
     return (n, err)
 }
 
-//x:linkname pwritev golang.org/x/sys/unix.Pwritev
+//x:linkname pwritev cmd/vendor/golang.org/x/sys/unix.Pwritev
 export function pwritev(fd: integer, iovs: [[byte]], off: int64) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -58,7 +58,7 @@ export function pwritev(fd: integer, iovs: [[byte]], off: int64) -> (integer, Er
     return (n, err)
 }
 
-//x:linkname accept4 golang.org/x/sys/unix.Accept4
+//x:linkname accept4 cmd/vendor/golang.org/x/sys/unix.Accept4
 export function accept4(fd: integer, flags: integer) -> (integer, Sockaddr, Error) {
     let mutable nfd: integer = 0
     let mutable sa: Sockaddr = nil

@@ -13,19 +13,19 @@ import "golang.org/x/net/internal/quic/quicwire"
 // https://www.rfc-editor.org/rfc/rfc9000.html#section-17
 type PacketType = byte
 
-const PACKET_TYPE_INVALID = 0
+const PACKET_TYPE_INVALID: PacketType = 0
 
-const PACKET_TYPE_INITIAL = 1
+const PACKET_TYPE_INITIAL: PacketType = 1
 
-const PACKET_TYPE0_RTT = 2
+const PACKET_TYPE0_RTT: PacketType = 2
 
-const PACKET_TYPE_HANDSHAKE = 3
+const PACKET_TYPE_HANDSHAKE: PacketType = 3
 
-const PACKET_TYPE_RETRY = 4
+const PACKET_TYPE_RETRY: PacketType = 4
 
-const PACKET_TYPE1_RTT = 5
+const PACKET_TYPE1_RTT: PacketType = 5
 
-const PACKET_TYPE_VERSION_NEGOTIATION = 6
+const PACKET_TYPE_VERSION_NEGOTIATION: PacketType = 6
 
 export function (p: PacketType).string() -> string {
     when p is {

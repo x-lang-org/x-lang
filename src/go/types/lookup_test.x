@@ -22,8 +22,8 @@ export function benchmark_lookup_field_or_method(mutable b: &testing::B) {
         b.fatal(err)
     }
     let mutable conf = Config { importer: default_importer(fset) }
-    let mutable pkg: &types::Package = nil
-    (pkg, err) = conf.check("http", fset, files, nil)
+    let (mutable pkg, _re_0_1) = conf.check("http", fset, files, nil)
+    err = _re_0_1
     if err != nil {
         b.fatal(err)
     }

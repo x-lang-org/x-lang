@@ -16,16 +16,16 @@ import strings
 import testing
 import unsafe
 
-let equal_int_tests: [struct { s1: [integer], s2: [integer], want: boolean }] = [struct { s1: [integer], s2: [integer], want: boolean } { s1: [1], s2: nil, want: false }, struct { s1: [integer], s2: [integer], want: boolean } { s1: [], s2: nil, want: true }, struct { s1: [integer], s2: [integer], want: boolean } { s1: [1, 2, 3], s2: [1, 2, 3], want: true }, struct { s1: [integer], s2: [integer], want: boolean } { s1: [1, 2, 3], s2: [1, 2, 3, 4], want: false }]
+let equal_int_tests: [struct { s1: [integer], s2: [integer], want: boolean }] = [struct { s1: [integer], s2: [integer], want: boolean } { s1: [1], s2: nil, want: false }, struct { s1: [integer], s2: [integer], want: boolean } { s1: ([integer])::with_length(0), s2: nil, want: true }, struct { s1: [integer], s2: [integer], want: boolean } { s1: [1, 2, 3], s2: [1, 2, 3], want: true }, struct { s1: [integer], s2: [integer], want: boolean } { s1: [1, 2, 3], s2: [1, 2, 3, 4], want: false }]
 
 let equal_float_tests: [struct { s1: [float], s2: [float], want_equal: boolean, want_equal_nan: boolean }] = [struct { s1: [float], s2: [float], want_equal: boolean, want_equal_nan: boolean } {
-    s1: [1, 2],
-    s2: [1, 2],
+    s1: ([float]) { 1, 2 },
+    s2: ([float]) { 1, 2 },
     want_equal: true,
     want_equal_nan: true,
 }, struct { s1: [float], s2: [float], want_equal: boolean, want_equal_nan: boolean } {
-    s1: [1, 2, math::nan()],
-    s2: [1, 2, math::nan()],
+    s1: ([float]) { 1, 2, math::nan() },
+    s2: ([float]) { 1, 2, math::nan() },
     want_equal: false,
     want_equal_nan: true,
 }]
@@ -128,9 +128,9 @@ export function benchmark_equal_func_large(b: &testing::B) {
 
 let compare_int_tests: [struct { s1: [integer], s2: [integer], want: integer }] = [
     struct { s1: [integer], s2: [integer], want: integer } { s1: [1], s2: [1], want: 0 },
-    struct { s1: [integer], s2: [integer], want: integer } { s1: [1], s2: [], want: 1 },
-    struct { s1: [integer], s2: [integer], want: integer } { s1: [], s2: [1], want: -1 },
-    struct { s1: [integer], s2: [integer], want: integer } { s1: [], s2: [], want: 0 },
+    struct { s1: [integer], s2: [integer], want: integer } { s1: [1], s2: ([integer])::with_length(0), want: 1 },
+    struct { s1: [integer], s2: [integer], want: integer } { s1: ([integer])::with_length(0), s2: [1], want: -1 },
+    struct { s1: [integer], s2: [integer], want: integer } { s1: ([integer])::with_length(0), s2: ([integer])::with_length(0), want: 0 },
     struct { s1: [integer], s2: [integer], want: integer } { s1: [1, 2, 3], s2: [1, 2, 3], want: 0 },
     struct { s1: [integer], s2: [integer], want: integer } { s1: [1, 2, 3], s2: [1, 2, 3, 4], want: -1 },
     struct { s1: [integer], s2: [integer], want: integer } { s1: [1, 2, 3, 4], s2: [1, 2, 3], want: +1 },
@@ -140,16 +140,16 @@ let compare_int_tests: [struct { s1: [integer], s2: [integer], want: integer }] 
 ]
 
 let compare_float_tests: [struct { s1: [float], s2: [float], want: integer }] = [
-    struct { s1: [float], s2: [float], want: integer } { s1: [], s2: [], want: 0 },
-    struct { s1: [float], s2: [float], want: integer } { s1: [1], s2: [1], want: 0 },
-    struct { s1: [float], s2: [float], want: integer } { s1: [math::nan()], s2: [math::nan()], want: 0 },
-    struct { s1: [float], s2: [float], want: integer } { s1: [1, 2, math::nan()], s2: [1, 2, math::nan()], want: 0 },
-    struct { s1: [float], s2: [float], want: integer } { s1: [1, math::nan(), 3], s2: [1, math::nan(), 4], want: -1 },
-    struct { s1: [float], s2: [float], want: integer } { s1: [1, math::nan(), 3], s2: [1, 2, 4], want: -1 },
-    struct { s1: [float], s2: [float], want: integer } { s1: [1, math::nan(), 3], s2: [1, 2, math::nan()], want: -1 },
-    struct { s1: [float], s2: [float], want: integer } { s1: [1, 2, 3], s2: [1, 2, math::nan()], want: +1 },
-    struct { s1: [float], s2: [float], want: integer } { s1: [1, 2, 3], s2: [1, math::nan(), 3], want: +1 },
-    struct { s1: [float], s2: [float], want: integer } { s1: [1, math::nan(), 3, 4], s2: [1, 2, math::nan()], want: -1 }
+    struct { s1: [float], s2: [float], want: integer } { s1: ([float])::with_length(0), s2: ([float])::with_length(0), want: 0 },
+    struct { s1: [float], s2: [float], want: integer } { s1: ([float]) { 1 }, s2: ([float]) { 1 }, want: 0 },
+    struct { s1: [float], s2: [float], want: integer } { s1: ([float]) { math::nan() }, s2: ([float]) { math::nan() }, want: 0 },
+    struct { s1: [float], s2: [float], want: integer } { s1: ([float]) { 1, 2, math::nan() }, s2: ([float]) { 1, 2, math::nan() }, want: 0 },
+    struct { s1: [float], s2: [float], want: integer } { s1: ([float]) { 1, math::nan(), 3 }, s2: ([float]) { 1, math::nan(), 4 }, want: -1 },
+    struct { s1: [float], s2: [float], want: integer } { s1: ([float]) { 1, math::nan(), 3 }, s2: ([float]) { 1, 2, 4 }, want: -1 },
+    struct { s1: [float], s2: [float], want: integer } { s1: ([float]) { 1, math::nan(), 3 }, s2: ([float]) { 1, 2, math::nan() }, want: -1 },
+    struct { s1: [float], s2: [float], want: integer } { s1: ([float]) { 1, 2, 3 }, s2: ([float]) { 1, 2, math::nan() }, want: +1 },
+    struct { s1: [float], s2: [float], want: integer } { s1: ([float]) { 1, 2, 3 }, s2: ([float]) { 1, math::nan(), 3 }, want: +1 },
+    struct { s1: [float], s2: [float], want: integer } { s1: ([float]) { 1, math::nan(), 3, 4 }, s2: ([float]) { 1, 2, math::nan() }, want: -1 }
 ]
 
 export function test_compare(mutable t: &testing::T) {
@@ -279,7 +279,7 @@ export function test_compare_func(mutable t: &testing::T) {
 
 let index_tests: [struct { s: [integer], v: integer, want: integer }] = [
     struct { s: [integer], v: integer, want: integer } { s: nil, v: 0, want: -1 },
-    struct { s: [integer], v: integer, want: integer } { s: [], v: 0, want: -1 },
+    struct { s: [integer], v: integer, want: integer } { s: ([integer])::with_length(0), v: 0, want: -1 },
     struct { s: [integer], v: integer, want: integer } { s: [1, 2, 3], v: 2, want: 1 },
     struct { s: [integer], v: integer, want: integer } { s: [1, 2, 2, 3], v: 2, want: 1 },
     struct { s: [integer], v: integer, want: integer } { s: [1, 2, 3, 2], v: 2, want: 1 }
@@ -499,7 +499,7 @@ export function test_insert_overlap(mutable t: &testing::T) {
 export function test_insert_panics(mutable t: &testing::T) {
     let a = ([integer; 3])::zero()
     let b = ([integer; 1])::zero()
-    for test in [struct { name: string, s: [integer], i: integer, v: [integer] } {
+    for test in (([struct { name: string, s: [integer], i: integer, v: [integer] }]) { struct { name: string, s: [integer], i: integer, v: [integer] } {
         name: "with negative index",
         s: a[..<1].clip(),
         i: -1,
@@ -539,7 +539,7 @@ export function test_insert_panics(mutable t: &testing::T) {
         s: a[..<1].with_max_capacity(3),
         i: 2,
         v: b[..],
-    }] {
+    } }) {
         if not panics(function() {
             _ = insert(test.s, test.i, test.v...)
         }) {
@@ -548,13 +548,12 @@ export function test_insert_panics(mutable t: &testing::T) {
     }
 }
 
-let delete_tests: [struct { s: [integer], i: integer, j: integer, want: [integer] }] = [
-    struct { s: [integer], i: integer, j: integer, want: [integer] } { s: [1, 2, 3], i: 0, j: 0, want: [1, 2, 3] },
-    struct { s: [integer], i: integer, j: integer, want: [integer] } { s: [1, 2, 3], i: 0, j: 1, want: [2, 3] },
-    struct { s: [integer], i: integer, j: integer, want: [integer] } { s: [1, 2, 3], i: 3, j: 3, want: [1, 2, 3] },
-    struct { s: [integer], i: integer, j: integer, want: [integer] } { s: [1, 2, 3], i: 0, j: 2, want: [3] },
-    struct { s: [integer], i: integer, j: integer, want: [integer] } { s: [1, 2, 3], i: 0, j: 3, want: [] }
-]
+let delete_tests: [struct { s: [integer], i: integer, j: integer, want: [integer] }] = [struct { s: [integer], i: integer, j: integer, want: [integer] } { s: [1, 2, 3], i: 0, j: 0, want: [1, 2, 3] }, struct { s: [integer], i: integer, j: integer, want: [integer] } { s: [1, 2, 3], i: 0, j: 1, want: [2, 3] }, struct { s: [integer], i: integer, j: integer, want: [integer] } { s: [1, 2, 3], i: 3, j: 3, want: [1, 2, 3] }, struct { s: [integer], i: integer, j: integer, want: [integer] } { s: [1, 2, 3], i: 0, j: 2, want: [3] }, struct { s: [integer], i: integer, j: integer, want: [integer] } {
+    s: [1, 2, 3],
+    i: 0,
+    j: 3,
+    want: ([integer])::with_length(0),
+}]
 
 export function test_delete(mutable t: &testing::T) {
     for test in delete_tests {
@@ -594,9 +593,7 @@ export function test_delete_func(mutable t: &testing::T) {
     }
 }
 
-function panics(f: () -> unit) -> boolean {
-    let mutable b: boolean = false
-    _ = b
+function panics(f: () -> unit) -> (mutable b: boolean) {
     defer function() {
         {
             let x = recover()
@@ -613,7 +610,7 @@ export function test_delete_panics(mutable t: &testing::T) {
     let mutable s = [0, 1, 2, 3, 4]
     s = s[0..<2]
     _ = s[0..<4]
-    for test in [struct { name: string, s: [integer], i: integer, j: integer } {
+    for test in (([struct { name: string, s: [integer], i: integer, j: integer }]) { struct { name: string, s: [integer], i: integer, j: integer } {
         name: "with negative first index",
         s: [42],
         i: -2,
@@ -648,7 +645,7 @@ export function test_delete_panics(mutable t: &testing::T) {
         s: s,
         i: 3,
         j: 3,
-    }] {
+    } }) {
         if not panics(function() {
             _ = delete(test.s, test.i, test.j)
         }) {
@@ -962,7 +959,7 @@ export function test_grow(mutable t: &testing::T) {
 }
 
 export function test_clip(mutable t: &testing::T) {
-    let s1 = [1, 2, 3, 4, 5, 6][..<3]
+    let s1 = ([integer]) { 1, 2, 3, 4, 5, 6 }[..<3]
     let orig = clone(s1)
     if s1.length() != 3 {
         t.errorf("len(%v) = %d, want 3", s1, s1.length())
@@ -1023,7 +1020,7 @@ function naive_replace<S: [E], E>(mutable s: S, i: integer, j: integer, v: [E]..
 }
 
 export function test_replace(mutable t: &testing::T) {
-    for test in [struct { s: [integer], v: [integer], i: integer, j: integer } {}, struct { s: [integer], v: [integer], i: integer, j: integer } { s: [1, 2, 3, 4], v: [5], i: 1, j: 2 }, struct { s: [integer], v: [integer], i: integer, j: integer } { s: [1, 2, 3, 4], v: [5, 6, 7, 8], i: 1, j: 2 }, struct { s: [integer], v: [integer], i: integer, j: integer } {
+    for test in (([struct { s: [integer], v: [integer], i: integer, j: integer }]) { struct { s: [integer], v: [integer], i: integer, j: integer } {}, struct { s: [integer], v: [integer], i: integer, j: integer } { s: [1, 2, 3, 4], v: [5], i: 1, j: 2 }, struct { s: [integer], v: [integer], i: integer, j: integer } { s: [1, 2, 3, 4], v: [5, 6, 7, 8], i: 1, j: 2 }, struct { s: [integer], v: [integer], i: integer, j: integer } {
         s: function() -> [integer] {
             let mutable s = ([integer])::with_length_and_capacity(3, 20)
             s[0] = 0
@@ -1034,7 +1031,7 @@ export function test_replace(mutable t: &testing::T) {
         v: [3, 4, 5, 6, 7],
         i: 0,
         j: 1,
-    }] {
+    } }) {
         let ss = clone(test.s)
         let vv = clone(test.v)
         let want = naive_replace(ss, test.i, test.j, vv...)
@@ -1049,7 +1046,7 @@ export function test_replace_panics(mutable t: &testing::T) {
     let mutable s = [0, 1, 2, 3, 4]
     s = s[0..<2]
     _ = s[0..<4]
-    for test in [struct { name: string, s: [integer], v: [integer], i: integer, j: integer } {
+    for test in (([struct { name: string, s: [integer], v: [integer], i: integer, j: integer }]) { struct { name: string, s: [integer], v: [integer], i: integer, j: integer } {
         name: "indexes out of order",
         s: [1, 2],
         v: [3],
@@ -1073,7 +1070,7 @@ export function test_replace_panics(mutable t: &testing::T) {
         v: nil,
         i: 0,
         j: 4,
-    }] {
+    } }) {
         let ss = clone(test.s)
         let vv = clone(test.v)
         if not panics(function() {
@@ -1312,10 +1309,10 @@ export function test_inference(mutable t: &testing::T) {
         }
     }
     type S = [integer]
-    let s2 = [4, 5, 6]
+    let s2 = S { 4, 5, 6 }
     apply(s2, reverse)
     {
-        let want = [6, 5, 4]
+        let want = S { 6, 5, 4 }
         if not equal(s2, want) {
             t.errorf("Reverse(%v) = %v, want %v", S { 4, 5, 6 }, s2, want)
         }
@@ -1379,29 +1376,7 @@ export function test_concat_too_large(mutable t: &testing::T) {
 }
 
 export function test_repeat(mutable t: &testing::T) {
-    for tc in [
-        struct { x: [integer], count: integer, want: [integer] } { x: nil as [integer], count: 0, want: [] },
-        struct { x: [integer], count: integer, want: [integer] } { x: nil as [integer], count: 1, want: [] },
-        struct { x: [integer], count: integer, want: [integer] } { x: nil as [integer], count: math::MAX_INT, want: [] },
-        struct { x: [integer], count: integer, want: [integer] } { x: [], count: 0, want: [] },
-        struct { x: [integer], count: integer, want: [integer] } { x: [], count: 1, want: [] },
-        struct { x: [integer], count: integer, want: [integer] } { x: [], count: math::MAX_INT, want: [] },
-        struct { x: [integer], count: integer, want: [integer] } { x: [0], count: 0, want: [] },
-        struct { x: [integer], count: integer, want: [integer] } { x: [0], count: 1, want: [0] },
-        struct { x: [integer], count: integer, want: [integer] } { x: [0], count: 2, want: [0, 0] },
-        struct { x: [integer], count: integer, want: [integer] } { x: [0], count: 3, want: [0, 0, 0] },
-        struct { x: [integer], count: integer, want: [integer] } { x: [0], count: 4, want: [0, 0, 0, 0] },
-        struct { x: [integer], count: integer, want: [integer] } { x: [0, 1], count: 0, want: [] },
-        struct { x: [integer], count: integer, want: [integer] } { x: [0, 1], count: 1, want: [0, 1] },
-        struct { x: [integer], count: integer, want: [integer] } { x: [0, 1], count: 2, want: [0, 1, 0, 1] },
-        struct { x: [integer], count: integer, want: [integer] } { x: [0, 1], count: 3, want: [0, 1, 0, 1, 0, 1] },
-        struct { x: [integer], count: integer, want: [integer] } { x: [0, 1], count: 4, want: [0, 1, 0, 1, 0, 1, 0, 1] },
-        struct { x: [integer], count: integer, want: [integer] } { x: [0, 1, 2], count: 0, want: [] },
-        struct { x: [integer], count: integer, want: [integer] } { x: [0, 1, 2], count: 1, want: [0, 1, 2] },
-        struct { x: [integer], count: integer, want: [integer] } { x: [0, 1, 2], count: 2, want: [0, 1, 2, 0, 1, 2] },
-        struct { x: [integer], count: integer, want: [integer] } { x: [0, 1, 2], count: 3, want: [0, 1, 2, 0, 1, 2, 0, 1, 2] },
-        struct { x: [integer], count: integer, want: [integer] } { x: [0, 1, 2], count: 4, want: [0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2] }
-    ] {
+    for tc in (([struct { x: [integer], count: integer, want: [integer] }]) { struct { x: [integer], count: integer, want: [integer] } { x: nil as [integer], count: 0, want: ([integer])::with_length(0) }, struct { x: [integer], count: integer, want: [integer] } { x: nil as [integer], count: 1, want: ([integer])::with_length(0) }, struct { x: [integer], count: integer, want: [integer] } { x: nil as [integer], count: math::MAX_INT, want: ([integer])::with_length(0) }, struct { x: [integer], count: integer, want: [integer] } { x: ([integer])::with_length(0), count: 0, want: ([integer])::with_length(0) }, struct { x: [integer], count: integer, want: [integer] } { x: ([integer])::with_length(0), count: 1, want: ([integer])::with_length(0) }, struct { x: [integer], count: integer, want: [integer] } { x: ([integer])::with_length(0), count: math::MAX_INT, want: ([integer])::with_length(0) }, struct { x: [integer], count: integer, want: [integer] } { x: [0], count: 0, want: ([integer])::with_length(0) }, struct { x: [integer], count: integer, want: [integer] } { x: [0], count: 1, want: [0] }, struct { x: [integer], count: integer, want: [integer] } { x: [0], count: 2, want: [0, 0] }, struct { x: [integer], count: integer, want: [integer] } { x: [0], count: 3, want: [0, 0, 0] }, struct { x: [integer], count: integer, want: [integer] } { x: [0], count: 4, want: [0, 0, 0, 0] }, struct { x: [integer], count: integer, want: [integer] } { x: [0, 1], count: 0, want: ([integer])::with_length(0) }, struct { x: [integer], count: integer, want: [integer] } { x: [0, 1], count: 1, want: [0, 1] }, struct { x: [integer], count: integer, want: [integer] } { x: [0, 1], count: 2, want: [0, 1, 0, 1] }, struct { x: [integer], count: integer, want: [integer] } { x: [0, 1], count: 3, want: [0, 1, 0, 1, 0, 1] }, struct { x: [integer], count: integer, want: [integer] } { x: [0, 1], count: 4, want: [0, 1, 0, 1, 0, 1, 0, 1] }, struct { x: [integer], count: integer, want: [integer] } { x: [0, 1, 2], count: 0, want: ([integer])::with_length(0) }, struct { x: [integer], count: integer, want: [integer] } { x: [0, 1, 2], count: 1, want: [0, 1, 2] }, struct { x: [integer], count: integer, want: [integer] } { x: [0, 1, 2], count: 2, want: [0, 1, 2, 0, 1, 2] }, struct { x: [integer], count: integer, want: [integer] } { x: [0, 1, 2], count: 3, want: [0, 1, 2, 0, 1, 2, 0, 1, 2] }, struct { x: [integer], count: integer, want: [integer] } { x: [0, 1, 2], count: 4, want: [0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2] } }) {
         {
             let got = repeat(tc.x, tc.count)
             if got == nil or got.capacity() != tc.want.capacity() or not equal(got, tc.want) {
@@ -1409,17 +1384,7 @@ export function test_repeat(mutable t: &testing::T) {
             }
         }
     }
-    for tc in [
-        struct { x: [struct {}], count: integer, want: [struct {}] } { x: ([struct {}])::with_length(math::MAX_INT / 1 - 0), count: 1, want: ([struct {}])::with_length(1 * (math::MAX_INT / 1 - 0)) },
-        struct { x: [struct {}], count: integer, want: [struct {}] } { x: ([struct {}])::with_length(math::MAX_INT / 2 - 1), count: 2, want: ([struct {}])::with_length(2 * (math::MAX_INT / 2 - 1)) },
-        struct { x: [struct {}], count: integer, want: [struct {}] } { x: ([struct {}])::with_length(math::MAX_INT / 3 - 2), count: 3, want: ([struct {}])::with_length(3 * (math::MAX_INT / 3 - 2)) },
-        struct { x: [struct {}], count: integer, want: [struct {}] } { x: ([struct {}])::with_length(math::MAX_INT / 4 - 3), count: 4, want: ([struct {}])::with_length(4 * (math::MAX_INT / 4 - 3)) },
-        struct { x: [struct {}], count: integer, want: [struct {}] } { x: ([struct {}])::with_length(math::MAX_INT / 5 - 4), count: 5, want: ([struct {}])::with_length(5 * (math::MAX_INT / 5 - 4)) },
-        struct { x: [struct {}], count: integer, want: [struct {}] } { x: ([struct {}])::with_length(math::MAX_INT / 6 - 5), count: 6, want: ([struct {}])::with_length(6 * (math::MAX_INT / 6 - 5)) },
-        struct { x: [struct {}], count: integer, want: [struct {}] } { x: ([struct {}])::with_length(math::MAX_INT / 7 - 6), count: 7, want: ([struct {}])::with_length(7 * (math::MAX_INT / 7 - 6)) },
-        struct { x: [struct {}], count: integer, want: [struct {}] } { x: ([struct {}])::with_length(math::MAX_INT / 8 - 7), count: 8, want: ([struct {}])::with_length(8 * (math::MAX_INT / 8 - 7)) },
-        struct { x: [struct {}], count: integer, want: [struct {}] } { x: ([struct {}])::with_length(math::MAX_INT / 9 - 8), count: 9, want: ([struct {}])::with_length(9 * (math::MAX_INT / 9 - 8)) }
-    ] {
+    for tc in (([struct { x: [struct {}], count: integer, want: [struct {}] }]) { struct { x: [struct {}], count: integer, want: [struct {}] } { x: ([struct {}])::with_length(math::MAX_INT / 1 - 0), count: 1, want: ([struct {}])::with_length(1 * (math::MAX_INT / 1 - 0)) }, struct { x: [struct {}], count: integer, want: [struct {}] } { x: ([struct {}])::with_length(math::MAX_INT / 2 - 1), count: 2, want: ([struct {}])::with_length(2 * (math::MAX_INT / 2 - 1)) }, struct { x: [struct {}], count: integer, want: [struct {}] } { x: ([struct {}])::with_length(math::MAX_INT / 3 - 2), count: 3, want: ([struct {}])::with_length(3 * (math::MAX_INT / 3 - 2)) }, struct { x: [struct {}], count: integer, want: [struct {}] } { x: ([struct {}])::with_length(math::MAX_INT / 4 - 3), count: 4, want: ([struct {}])::with_length(4 * (math::MAX_INT / 4 - 3)) }, struct { x: [struct {}], count: integer, want: [struct {}] } { x: ([struct {}])::with_length(math::MAX_INT / 5 - 4), count: 5, want: ([struct {}])::with_length(5 * (math::MAX_INT / 5 - 4)) }, struct { x: [struct {}], count: integer, want: [struct {}] } { x: ([struct {}])::with_length(math::MAX_INT / 6 - 5), count: 6, want: ([struct {}])::with_length(6 * (math::MAX_INT / 6 - 5)) }, struct { x: [struct {}], count: integer, want: [struct {}] } { x: ([struct {}])::with_length(math::MAX_INT / 7 - 6), count: 7, want: ([struct {}])::with_length(7 * (math::MAX_INT / 7 - 6)) }, struct { x: [struct {}], count: integer, want: [struct {}] } { x: ([struct {}])::with_length(math::MAX_INT / 8 - 7), count: 8, want: ([struct {}])::with_length(8 * (math::MAX_INT / 8 - 7)) }, struct { x: [struct {}], count: integer, want: [struct {}] } { x: ([struct {}])::with_length(math::MAX_INT / 9 - 8), count: 9, want: ([struct {}])::with_length(9 * (math::MAX_INT / 9 - 8)) } }) {
         {
             let got = repeat(tc.x, tc.count)
             if got == nil or got.length() != tc.want.length() or got.capacity() != tc.want.capacity() {
@@ -1430,7 +1395,7 @@ export function test_repeat(mutable t: &testing::T) {
 }
 
 export function test_repeat_panics(mutable t: &testing::T) {
-    for test in [struct { name: string, x: [struct {}], count: integer } { name: "cannot be negative", x: ([struct {}])::with_length(0), count: -1 }, struct { name: string, x: [struct {}], count: integer } { name: "the result of (len(x) * count) overflows, hi > 0", x: ([struct {}])::with_length(3), count: math::MAX_INT }, struct { name: string, x: [struct {}], count: integer } { name: "the result of (len(x) * count) overflows, lo > maxInt", x: ([struct {}])::with_length(2), count: 1 + math::MAX_INT / 2 }] {
+    for test in (([struct { name: string, x: [struct {}], count: integer }]) { struct { name: string, x: [struct {}], count: integer } { name: "cannot be negative", x: ([struct {}])::with_length(0), count: -1 }, struct { name: string, x: [struct {}], count: integer } { name: "the result of (len(x) * count) overflows, hi > 0", x: ([struct {}])::with_length(3), count: math::MAX_INT }, struct { name: string, x: [struct {}], count: integer } { name: "the result of (len(x) * count) overflows, lo > maxInt", x: ([struct {}])::with_length(2), count: 1 + math::MAX_INT / 2 } }) {
         if not panics(function() {
             _ = repeat(test.x, test.count)
         }) {
@@ -1443,8 +1408,8 @@ let mutable leak: &integer
 
 export function test_issue68488(mutable t: &testing::T) {
     let mutable s = ([integer])::with_length(3)
-    let clone = clone(s[1..<1])
-    when unsafe::slice_data(clone) is {
+    let clone_1 = clone(s[1..<1])
+    when unsafe::slice_data(clone_1) is {
         &s[0] | &s[1] | &s[2] => {
             t.error("clone keeps alive s due to array overlap")
         }
@@ -1456,7 +1421,7 @@ export function test_issue68488(mutable t: &testing::T) {
 // Some operations preserve the nilness of their operand while others
 // do not, but in all cases the behavior is documented.
 export function test_nilness(mutable t: &testing::T) {
-    let empty_slice: [integer] = []
+    let empty_slice = ([integer])::with_length(0)
     let nil_slice = nil as [integer]
     let empty_seq = function(yield: (integer) -> boolean) {
     }
@@ -1482,13 +1447,13 @@ export function test_nilness(mutable t: &testing::T) {
     want_non_nil(insert(empty_slice, 0), "Insert(empty, 0)")
     want_nil(delete(nil_slice, 0, 0), "Delete(nil, 0, 0)")
     want_non_nil(delete(empty_slice, 0, 0), "Delete(empty, 0, 0)")
-    want_non_nil(delete([1], 0, 1), "Delete([]int{1}, 0, 1)")
+    want_non_nil(delete(([integer]) { 1 }, 0, 1), "Delete([]int{1}, 0, 1)")
     want_nil(delete_func(nil_slice, truth), "DeleteFunc(nil, f)")
     want_non_nil(delete_func(empty_slice, truth), "DeleteFunc(empty, f)")
-    want_non_nil(delete_func([1], truth), "DeleteFunc([]int{1}, truth)")
+    want_non_nil(delete_func(([integer]) { 1 }, truth), "DeleteFunc([]int{1}, truth)")
     want_nil(replace(nil_slice, 0, 0), "Replace(nil, 0, 0)")
     want_non_nil(replace(empty_slice, 0, 0), "Replace(empty, 0, 0)")
-    want_non_nil(replace([1], 0, 1), "Replace([]int{1}, 0, 1)")
+    want_non_nil(replace(([integer]) { 1 }, 0, 1), "Replace([]int{1}, 0, 1)")
     want_nil(clone(nil_slice), "Clone(nil)")
     want_non_nil(clone(empty_slice), "Clone(empty)")
     want_nil(compact(nil_slice), "Compact(nil)")
@@ -1499,7 +1464,7 @@ export function test_nilness(mutable t: &testing::T) {
     want_non_nil(grow(empty_slice, 0), "Grow(empty, 0)")
     want_nil(clip(nil_slice), "Clip(nil)")
     want_non_nil(clip(empty_slice), "Clip(empty)")
-    want_non_nil(clip([1][..<0].clip()), "Clip([]int{1}[:0:0])")
+    want_non_nil(clip(([integer]) { 1 }[..<0].clip()), "Clip([]int{1}[:0:0])")
     want_nil(concat(nil_slice, empty_slice, nil_slice, empty_slice), "Concat(nil, ...empty...)")
     want_nil(concat(empty_slice, empty_slice, nil_slice, empty_slice), "Concat(empty, ...empty...)")
     want_nil(concat<[integer]>(), "Concat()")

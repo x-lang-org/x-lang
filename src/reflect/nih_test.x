@@ -12,13 +12,12 @@ import testing
 import unsafe
 
 struct Nih {
-    _incomplete: cgo::Incomplete,
+    _: cgo::Incomplete,
     x: integer,
 }
 
 let global_nih = Nih { x: 7 }
 
-//x:linkname test_not_in_heap_deref reflect.TestNotInHeapDeref
 export function test_not_in_heap_deref(mutable t: &testing::T) {
     let mutable v = value_of(nil as &Nih)
     v.elem()

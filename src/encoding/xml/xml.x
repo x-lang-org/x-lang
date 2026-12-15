@@ -760,7 +760,7 @@ function (mutable d: &Decoder).raw_token_inner() -> (Token, Error) {
             return (nil, d.err)
         }
     }
-    attr = []
+    attr = ([Attr])::with_length(0)
     loop {
         d.space()
         {
@@ -955,7 +955,7 @@ function (mutable d: &Decoder).ungetc(b: byte) {
     d.offset -= 1
 }
 
-let entity = { "lt": '<', "gt": '>', "amp": '&', "apos": '\'', "quot": '"' }
+let entity: {string: character} = { "lt": '<', "gt": '>', "amp": '&', "apos": '\'', "quot": '"' }
 
 // Read plain text section (XML calls it character data).
 // If quote >= 0, we are in a quoted string and need to find the matching quote.
@@ -1136,8 +1136,8 @@ function is_in_character_range(r: character) -> boolean {
 function (mutable d: &Decoder).nsname() -> (Name, boolean) {
     let mutable name = Name {}
     let mutable ok: boolean = false
-    let mutable s: string = ""
-    (s, ok) = d.name()
+    let (s, _re_0_1) = d.name()
+    ok = _re_0_1
     if not ok {
         return (name, ok)
     }
@@ -1571,7 +1571,7 @@ let second = &unicode::RangeTable { r16: [
 // See the `Decoder.strict` and `Decoder.entity` fields' documentation.
 export let html_entity: {string: string} = html_entity_inner
 
-let html_entity_inner = {
+let html_entity_inner: {string: string} = {
     "nbsp": "\u00A0",
     "iexcl": "\u00A1",
     "cent": "\u00A2",

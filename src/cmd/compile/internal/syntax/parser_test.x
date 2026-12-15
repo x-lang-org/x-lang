@@ -65,7 +65,7 @@ export function test_std_lib(mutable t: &testing::T) {
     let results = Channel<ParseResult>::new()
     concurrently { function() {
         defer results.close()
-        for dir in [filepath::join(goroot, "src"), filepath::join(goroot, "misc")] {
+        for dir in (([string]) { filepath::join(goroot, "src"), filepath::join(goroot, "misc") }) {
             if filepath::base(dir) == "misc" {
                 {
                     let (_, err) = os::stat(dir)
@@ -165,8 +165,8 @@ function verify_print(mutable t: &testing::T, filename: string, ast1: &File) {
         panic(err)
     }
     let bytes1 = buf1.bytes()
-    let mutable ast2: &File = nil
-    (ast2, err) = parse(new_file_base(filename), &buf1, nil, nil, 0)
+    let (ast2, _re_0_1) = parse(new_file_base(filename), &buf1, nil, nil, 0)
+    err = _re_0_1
     if err != nil {
         panic(err)
     }
@@ -222,7 +222,7 @@ export function test_line_directives(mutable t: &testing::T) {
     // VALID line directives lead to this syntax error after them
     const VALID = "syntax error: package statement must be first"
     const FILENAME = "directives.go"
-    for test in [struct { src: string, msg: string, filename: string, line: uint, col: uint } {
+    for test in (([struct { src: string, msg: string, filename: string, line: uint, col: uint }]) { struct { src: string, msg: string, filename: string, line: uint, col: uint } {
         src: "//\n",
         msg: VALID,
         filename: FILENAME,
@@ -714,7 +714,7 @@ export function test_line_directives(mutable t: &testing::T) {
         filename: filepath::clean("foo/../bar"),
         line: 1,
         col: 0,
-    }] {
+    } }) {
         let base = new_file_base(FILENAME)
         let (_, err) = parse(base, strings::new_reader(test.src), nil, nil, 0)
         if err == nil {

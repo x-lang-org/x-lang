@@ -73,13 +73,12 @@ export function do(f: () -> unit) {
 }
 
 //x:linkname do_helper runtime/secret.doHelper
-function do_helper(f: () -> unit) -> any {
-    let mutable p: any = nil
+function do_helper(f: () -> unit) -> (mutable p: any) {
     defer function() {
         p = recover()
     }()
     f()
-    return p
+    return
 }
 
 //x:linkname enabled runtime/secret.Enabled

@@ -103,8 +103,8 @@ let mutable none = ([byte; 5]) { 'n', 'o', 'n', 'e', 0 }
 
 let mutable slash = ([byte; 2]) { '/', 0 }
 
-//x:linkname force_clone3 syscall.forceClone3
-let force_clone3 = false
+//x:linkname force_clone3_inner syscall.forceClone3
+let force_clone3_inner = false
 
 //x:linkname runtime_before_fork syscall.runtime_BeforeFork
 // Implemented in runtime package.
@@ -130,11 +130,8 @@ extern function runtime_after_fork_in_child()
 function fork_and_exec_in_child(argv0: &byte, argv: [&byte], envv: [&byte], chroot: &byte, dir: &byte, attr: &ProcAttr, mutable sys: &SysProcAttr, pipe: integer) -> (integer, Errno) {
     let mutable pid: integer = 0
     let mutable err: Errno = 0
-    let mutable upid: uintptr = 0
-    let mutable pidfd: int32 = 0
-    let mutable map_pipe: [integer; 2] = ([integer; 2])::zero()
-    let mutable locked: boolean = false
-    (upid, pidfd, err, map_pipe, locked) = fork_and_exec_in_child1(argv0, argv, envv, chroot, dir, attr, sys, pipe)
+    let (upid, pidfd, _re_0_2, map_pipe, locked) = fork_and_exec_in_child1(argv0, argv, envv, chroot, dir, attr, sys, pipe)
+    err = _re_0_2
     if locked {
         runtime_after_fork()
     }
@@ -248,7 +245,7 @@ function fork_and_exec_in_child1(argv0: &byte, mutable argv: [&byte], mutable en
     let mutable rlim: &Rlimit = nil
     let mutable lim = Rlimit {}
     pidfd = -1
-    rlim = orig_rlimit_nofile.load()
+    rlim = orig_rlimit_nofile_inner.load()
     if sys.uid_mappings != nil {
         puid = "/proc/self/uid_map\000" as [byte]
         uidmap = format_id_mappings(sys.uid_mappings)
@@ -264,7 +261,7 @@ function fork_and_exec_in_child1(argv0: &byte, mutable argv: [&byte], mutable en
         gidmap = format_id_mappings(sys.gid_mappings)
     }
     if sys.pdeathsig != 0 {
-        (ppid, _) = raw_syscall_no_error(SYS_GETPID, 0, 0, 0)
+        (ppid, _) = raw_syscall_no_error_inner(SYS_GETPID, 0, 0, 0)
     }
     let mutable fd = ([integer])::with_length(attr.files.length())
     nextfd = attr.files.length()
@@ -291,7 +288,7 @@ function fork_and_exec_in_child1(argv0: &byte, mutable argv: [&byte], mutable en
     if sys.pid_fd != nil {
         flags |= CLONE_PIDFD
     }
-    if sys.use_cgroup_fd or flags & CLONE_NEWTIME != 0 or force_clone3 {
+    if sys.use_cgroup_fd or flags & CLONE_NEWTIME != 0 or force_clone3_inner {
         clone3 = &CloneArgs { flags: flags as uint64, exit_signal: SIGCHLD as uint64 }
         if sys.use_cgroup_fd {
             clone3.flags |= CLONE_INTO_CGROUP
@@ -357,7 +354,7 @@ function fork_and_exec_in_child1(argv0: &byte, mutable argv: [&byte], mutable en
     if sys.foreground {
         pgrp = sys.pgid as int32
         if pgrp == 0 {
-            (pid, _) = raw_syscall_no_error(SYS_GETPID, 0, 0, 0)
+            (pid, _) = raw_syscall_no_error_inner(SYS_GETPID, 0, 0, 0)
             pgrp = pid as int32
         }
         (_, _, err1) = raw_syscall(SYS_IOCTL, sys.ctty as uintptr, TIOCSPGRP as uintptr, (&pgrp) as unsafe::Pointer as uintptr)
@@ -505,9 +502,9 @@ function fork_and_exec_in_child1(argv0: &byte, mutable argv: [&byte], mutable en
         if err1 != 0 {
             jump 'childerror
         }
-        (pid, _) = raw_syscall_no_error(SYS_GETPPID, 0, 0, 0)
+        (pid, _) = raw_syscall_no_error_inner(SYS_GETPPID, 0, 0, 0)
         if pid != ppid {
-            (pid, _) = raw_syscall_no_error(SYS_GETPID, 0, 0, 0)
+            (pid, _) = raw_syscall_no_error_inner(SYS_GETPID, 0, 0, 0)
             (_, _, err1) = raw_syscall(SYS_KILL, pid, sys.pdeathsig as uintptr, 0)
             if err1 != 0 {
                 jump 'childerror
@@ -728,12 +725,12 @@ function os_check_clone_pidfd() -> Error {
     const IS64BIT = ~(0 as uint) >> 63
     struct SigInfo {
         export signo: int32,
-        _pad0: struct { export errno: int32, export code: int32 },
-        _pad1: [int32; IS64BIT],
+        _: struct { export errno: int32, export code: int32 },
+        _: [int32; IS64BIT],
         export pid: int32,
         export uid: uint32,
         export status: int32,
-        _pad2: [byte; 128 - (6 + IS64BIT) * 4],
+        _: [byte; 128 - (6 + IS64BIT) * 4],
     }
     loop {
         const P_PIDFD = 3

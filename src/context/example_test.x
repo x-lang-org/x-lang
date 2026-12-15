@@ -156,8 +156,8 @@ export function example_after_func_connection() {
         return
     }
     defer listener.close()
-    let mutable conn: net::Conn = nil
-    (conn, err) = net::dial(listener.addr().network(), listener.addr().string())
+    let (conn, _re_0_1) = net::dial(listener.addr().network(), listener.addr().string())
+    err = _re_0_1
     if err != nil {
         fmt::println(err)
         return
@@ -174,8 +174,8 @@ export function example_after_func_connection() {
 // the cancellation signals of two Contexts.
 export function example_after_func_merge() {
     let merge_cancel = function(mutable ctx: context::Context, cancel_ctx: context::Context) -> (context::Context, context::CancelFunc) {
-        let mutable cancel: context::CancelCauseFunc = nil
-        (ctx, cancel) = context::with_cancel_cause(ctx)
+        let (_re_1_0, cancel) = context::with_cancel_cause(ctx)
+        ctx = _re_1_0
         let stop = context::after_func(cancel_ctx, function() {
             cancel(context::cause(cancel_ctx))
         })

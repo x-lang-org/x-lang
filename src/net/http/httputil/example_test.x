@@ -30,14 +30,14 @@ export function example_dump_request() {
         log::fatal(err)
     }
     req.host = "www.example.org"
-    let mutable resp: &http::Response = nil
-    (resp, err) = http::default_client.do(req)
+    let (resp, _re_0_1) = http::default_client.do(req)
+    err = _re_0_1
     if err != nil {
         log::fatal(err)
     }
     defer resp.body.close()
-    let mutable b: [byte] = nil
-    (b, err) = io::read_all(resp.body)
+    let (b, _re_1_1) = io::read_all(resp.body)
+    err = _re_1_1
     if err != nil {
         log::fatal(err)
     }
@@ -50,8 +50,8 @@ export function example_dump_request_out() {
     if err != nil {
         log::fatal(err)
     }
-    let mutable dump: [byte] = nil
-    (dump, err) = httputil::dump_request_out(req, true)
+    let (dump, _re_2_1) = httputil::dump_request_out(req, true)
+    err = _re_2_1
     if err != nil {
         log::fatal(err)
     }
@@ -70,8 +70,8 @@ export function example_dump_response() {
         log::fatal(err)
     }
     defer resp.body.close()
-    let mutable dump: [byte] = nil
-    (dump, err) = httputil::dump_response(resp, true)
+    let (dump, _re_3_1) = httputil::dump_response(resp, true)
+    err = _re_3_1
     if err != nil {
         log::fatal(err)
     }
@@ -92,13 +92,13 @@ export function example_reverse_proxy() {
         r.set_url(rp_url)
     } })
     defer frontend_proxy.close()
-    let mutable resp: &http::Response = nil
-    (resp, err) = http::get(frontend_proxy.url)
+    let (resp, _re_4_1) = http::get(frontend_proxy.url)
+    err = _re_4_1
     if err != nil {
         log::fatal(err)
     }
-    let mutable b: [byte] = nil
-    (b, err) = io::read_all(resp.body)
+    let (b, _re_5_1) = io::read_all(resp.body)
+    err = _re_5_1
     if err != nil {
         log::fatal(err)
     }

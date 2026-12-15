@@ -261,7 +261,7 @@ function bogo_shim() {
         cfg.next_protos = ["unnegotiableprotocol"]
     }
     if *decline_alpn {
-        cfg.next_protos = []
+        cfg.next_protos = ([string])::with_length(0)
     }
     if *select_alpn != "" {
         cfg.next_protos = [*select_alpn]
@@ -312,8 +312,8 @@ function bogo_shim() {
             log::fatalf("load trust-cert err: %s", err)
         }
         let (block, _) = pem::decode(cert_file)
-        let mutable cert: &x509::Certificate = nil
-        (cert, err) = x509::parse_certificate(block.bytes)
+        let (cert, _re_0_1) = x509::parse_certificate(block.bytes)
+        err = _re_0_1
         if err != nil {
             log::fatalf("parse trust-cert err: %s", err)
         }
@@ -349,8 +349,8 @@ function bogo_shim() {
             if err != nil {
                 log::fatalf("parse ech-server-config err: %s", err)
             }
-            let mutable priv_bytes: [byte] = nil
-            (priv_bytes, err) = base64::std_encoding.decode_string((*ech_server_key)[i])
+            let (priv_bytes, _re_1_1) = base64::std_encoding.decode_string((*ech_server_key)[i])
+            err = _re_1_1
             if err != nil {
                 log::fatalf("parse ech-server-key err: %s", err)
             }
@@ -546,8 +546,8 @@ export function test_bogo_suite(mutable t: &testing::T) {
     }
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), args...)
     cmd.dir = filepath::join(bogo_dir, "ssl/test/runner")
-    let mutable out: [byte] = nil
-    (out, err) = cmd.combined_output()
+    let (out, _re_2_1) = cmd.combined_output()
+    err = _re_2_1
     let (results_json, json_err) = os::read_file(results_file)
     if json_err != nil {
         if err != nil {
@@ -570,7 +570,7 @@ export function test_bogo_suite(mutable t: &testing::T) {
             }
         }
     }
-    let assert_results = {
+    let assert_results: {string: string} = {
         "CurveTest-Client-X25519MLKEM768-TLS13": "PASS",
         "CurveTest-Server-X25519MLKEM768-TLS13": "PASS",
         "CurveTest-Client-MLKEM1024-TLS13": "PASS",
@@ -671,12 +671,12 @@ function generate_report(results: BogoResults, out_path: string) -> Error {
 
 // BogoResults is a copy of boringssl.googlesource.com/boringssl/testresults.Results
 struct BogoResults {
-    export version: integer,
-    export interrupted: boolean,
-    export path_delimiter: string,
-    export seconds_since_epoch: float,
-    export num_failures_by_type: {string: integer},
-    export tests: {string: struct { export actual: string, export expected: string, export is_unexpected: boolean, export error: string }},
+    export version: integer `json:"version"`,
+    export interrupted: boolean `json:"interrupted"`,
+    export path_delimiter: string `json:"path_delimiter"`,
+    export seconds_since_epoch: float `json:"seconds_since_epoch"`,
+    export num_failures_by_type: {string: integer} `json:"num_failures_by_type"`,
+    export tests: {string: struct { export actual: string `json:"actual"`, export expected: string `json:"expected"`, export is_unexpected: boolean `json:"is_unexpected"`, export error: string `json:"error,omitempty"` }} `json:"tests"`,
 }
 
 struct ReportData {

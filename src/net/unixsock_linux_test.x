@@ -25,8 +25,8 @@ export function test_unixgram_autobind(mutable t: &testing::T) {
     if auto_addr.name[0] != '@' {
         t.fatalf("invalid autobind address: %v", auto_addr)
     }
-    let mutable c2: &UnixConn = nil
-    (c2, err) = dial_unix("unixgram", nil, auto_addr)
+    let (mutable c2, _re_0_1) = dial_unix("unixgram", nil, auto_addr)
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -52,8 +52,8 @@ export function test_unix_abstract_long_name_nul_start(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable c: &UnixListener = nil
-    (c, err) = listen_unix("unix", la)
+    let (mutable c, _re_1_1) = listen_unix("unix", la)
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }
@@ -72,8 +72,8 @@ export function test_unixgram_linux_abstract_long_name(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable c: &UnixConn = nil
-    (c, err) = listen_unixgram("unixgram", la)
+    let (mutable c, _re_2_1) = listen_unixgram("unixgram", la)
+    err = _re_2_1
     if err != nil {
         t.fatal(err)
     }
@@ -102,9 +102,8 @@ export function test_unixgram_linux_abstract_long_name(mutable t: &testing::T) {
     off.receive()
     let b = ([byte])::with_length(64)
     c.conn.set_read_deadline(time::now().add(100 * time::MILLISECOND))
-    let mutable n: integer = 0
-    let mutable from: Addr = nil
-    (n, from, err) = c.read_from(b)
+    let (n, from, _re_3_2) = c.read_from(b)
+    err = _re_3_2
     if err != nil {
         t.fatal(err)
     }

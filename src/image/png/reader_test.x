@@ -41,7 +41,7 @@ function read_png(filename: string) -> (image::Image, Error) {
 // fakeb_kg_ds maps from filenames to fake bKGD chunks for our approximation to
 // the sng command-line tool. Package png doesn't keep that metadata when
 // png.Decode returns an image.Image.
-let fakeb_kg_ds = {
+let fakeb_kg_ds: {string: string} = {
     "ftbbn0g01": "bKGD {gray: 0;}\n",
     "ftbbn0g02": "bKGD {gray: 0;}\n",
     "ftbbn0g04": "bKGD {gray: 0;}\n",
@@ -58,7 +58,7 @@ let fakeb_kg_ds = {
 // fakeg_am_as maps from filenames to fake gAMA chunks for our approximation to
 // the sng command-line tool. Package png doesn't keep that metadata when
 // png.Decode returns an image.Image.
-let fakeg_am_as = { "ftbbn0g01": "", "ftbbn0g02": "gAMA {0.45455}\n" }
+let fakeg_am_as: {string: string} = { "ftbbn0g01": "", "ftbbn0g02": "gAMA {0.45455}\n" }
 
 // fake_ihdr_usings maps from filenames to fake IHDR "using" lines for our
 // approximation to the sng command-line tool. The PNG model is that
@@ -69,7 +69,7 @@ let fakeg_am_as = { "ftbbn0g01": "", "ftbbn0g02": "gAMA {0.45455}\n" }
 // transparency. This map is a hack to work around the fact that the Go model
 // can't otherwise discriminate PNG's "IHDR says color (with no alpha) but tRNS
 // says alpha" and "IHDR says color with alpha".
-let fake_ihdr_usings = {
+let fake_ihdr_usings: {string: string} = {
     "ftbbn0g01": "    using grayscale;\n",
     "ftbbn0g02": "    using grayscale;\n",
     "ftbbn0g04": "    using grayscale;\n",
@@ -373,8 +373,8 @@ export function test_reader(mutable t: &testing::T) {
         let mutable pb = bufio::new_scanner(piper)
         concurrently { sng(pipew, fn, img) }
         defer piper.close()
-        let mutable sf: &os::File = nil
-        (sf, err) = os::open("testdata/pngsuite/" + fn + ".sng")
+        let (mutable sf, _re_0_1) = os::open("testdata/pngsuite/" + fn + ".sng")
+        err = _re_0_1
         if err != nil {
             t.error(fn, err)
             continue
@@ -441,8 +441,8 @@ export function test_paletted_decode_config(mutable t: &testing::T) {
             continue
         }
         defer f.close()
-        let mutable cfg = image::Config {}
-        (cfg, err) = decode_config(f)
+        let (cfg, _re_1_1) = decode_config(f)
+        err = _re_1_1
         if err != nil {
             t.errorf("%s: %v", fn, err)
             continue
@@ -464,8 +464,8 @@ export function test_interlaced(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable b: image::Image = nil
-    (b, err) = read_png("testdata/gray-gradient.interlaced.png")
+    let (b, _re_2_1) = read_png("testdata/gray-gradient.interlaced.png")
+    err = _re_2_1
     if err != nil {
         t.fatal(err)
     }
@@ -496,12 +496,12 @@ export function test_trailing_idat_chunks(mutable t: &testing::T) {
     // Non-zero-length trailing IDAT chunks should be ignored (recoverable error).
     // The following chunk contains a single pixel with color.Gray{0}.
     const IDAT_BLACK = "\x00\x00\x00\x0eIDAT\x78\x9c\x62\x62\x00\x04\x00\x00\xff\xff\x00\x06\x00\x03\xfa\xd0\x59\xae"
-    let mutable img: image::Image = nil
-    (img, err) = decode(strings::new_reader(PNG_HEADER + IHDR + IDAT_WHITE + IDAT_BLACK + IEND))
+    let (img, _re_3_1) = decode(strings::new_reader(PNG_HEADER + IHDR + IDAT_WHITE + IDAT_BLACK + IEND))
+    err = _re_3_1
     if err != nil {
         t.fatalf("trailing IDAT not ignored: %v", err)
     }
-    if img.at(0, 0) == color::Gray { y: 0 } {
+    if img.at(0, 0) == (color::Gray { y: 0 }) {
         t.fatal("decoded image from trailing IDAT chunk")
     }
 }
@@ -779,8 +779,8 @@ export function test_decode_paletted_with_transparency(mutable t: &testing::T) {
             }
         }
     }
-    let mutable img: image::Image = nil
-    (img, err) = decode(bytes::new_reader(src))
+    let (img, _re_4_1) = decode(bytes::new_reader(src))
+    err = _re_4_1
     if err != nil {
         t.fatalf("Decode: %v", err)
     } else {
@@ -798,8 +798,8 @@ function benchmark_decode(mutable b: &testing::B, filename: string, bytes_per_pi
     if err != nil {
         b.fatal(err)
     }
-    let mutable cfg = image::Config {}
-    (cfg, err) = decode_config(bytes::new_reader(data))
+    let (cfg, _re_5_1) = decode_config(bytes::new_reader(data))
+    err = _re_5_1
     if err != nil {
         b.fatal(err)
     }

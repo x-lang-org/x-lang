@@ -92,9 +92,9 @@ export const PERL = CLASS_NL | ONE_LINE | PERL_X | UNICODE_GROUPS
 
 export const POSIX: Flags = 0
 
-const OP_LEFT_PAREN = 128
+const OP_LEFT_PAREN: Op = 128
 
-const OP_VERTICAL_BAR = 129
+const OP_VERTICAL_BAR: Op = 129
 
 // MAX_HEIGHT is the maximum height of a regexp parse tree.
 // It is somewhat arbitrarily chosen, but the idea is to be large enough
@@ -364,9 +364,9 @@ function min_fold_rune(mutable r: character) -> character {
     return m
 }
 
-// Parser.op pushes a regexp with the given op onto the stack
+// Parser.op_inner pushes a regexp with the given op onto the stack
 // and returns that regexp.
-function (mutable p: &Parser).op(op: Op) -> &Regexp {
+function (mutable p: &Parser).op_inner(op: Op) -> &Regexp {
     let mutable re = p.new_regexp(op)
     re.flags = p.flags
     return p.push(re)
@@ -795,8 +795,7 @@ export function parse(s: string, flags: Flags) -> (&Regexp, Error) {
     return parse_inner(s, flags)
 }
 
-function parse_inner(s: string, flags: Flags) -> (&Regexp, Error) {
-    let mutable err: Error = nil
+function parse_inner(s: string, flags: Flags) -> (_: &Regexp, mutable err: Error) {
     defer function() {
         {
             let r = recover()
@@ -846,7 +845,7 @@ function parse_inner(s: string, flags: Flags) -> (&Regexp, Error) {
                     break
                 }
                 p.num_cap += 1
-                p.op(OP_LEFT_PAREN).cap = p.num_cap
+                p.op_inner(OP_LEFT_PAREN).cap = p.num_cap
                 t = t[1..]
             }
             '|' => {
@@ -864,25 +863,25 @@ function parse_inner(s: string, flags: Flags) -> (&Regexp, Error) {
             }
             '^' => {
                 if p.flags & ONE_LINE != 0 {
-                    p.op(OP_BEGIN_TEXT)
+                    p.op_inner(OP_BEGIN_TEXT)
                 } else {
-                    p.op(OP_BEGIN_LINE)
+                    p.op_inner(OP_BEGIN_LINE)
                 }
                 t = t[1..]
             }
             '$' => {
                 if p.flags & ONE_LINE != 0 {
-                    p.op(OP_END_TEXT).flags |= WAS_DOLLAR
+                    p.op_inner(OP_END_TEXT).flags |= WAS_DOLLAR
                 } else {
-                    p.op(OP_END_LINE)
+                    p.op_inner(OP_END_LINE)
                 }
                 t = t[1..]
             }
             '.' => {
                 if p.flags & DOT_NL != 0 {
-                    p.op(OP_ANY_CHAR)
+                    p.op_inner(OP_ANY_CHAR)
                 } else {
-                    p.op(OP_ANY_CHAR_NOT_NL)
+                    p.op_inner(OP_ANY_CHAR_NOT_NL)
                 }
                 t = t[1..]
             }
@@ -942,17 +941,17 @@ function parse_inner(s: string, flags: Flags) -> (&Regexp, Error) {
                 if p.flags & PERL_X != 0 and t.length() >= 2 {
                     when t[1] is {
                         'A' => {
-                            p.op(OP_BEGIN_TEXT)
+                            p.op_inner(OP_BEGIN_TEXT)
                             t = t[2..]
                             break 'big_switch
                         }
                         'b' => {
-                            p.op(OP_WORD_BOUNDARY)
+                            p.op_inner(OP_WORD_BOUNDARY)
                             t = t[2..]
                             break 'big_switch
                         }
                         'B' => {
-                            p.op(OP_NO_WORD_BOUNDARY)
+                            p.op_inner(OP_NO_WORD_BOUNDARY)
                             t = t[2..]
                             break 'big_switch
                         }
@@ -973,7 +972,7 @@ function parse_inner(s: string, flags: Flags) -> (&Regexp, Error) {
                             break 'big_switch
                         }
                         'z' => {
-                            p.op(OP_END_TEXT)
+                            p.op_inner(OP_END_TEXT)
                             t = t[2..]
                             break 'big_switch
                         }
@@ -1120,7 +1119,7 @@ function (mutable p: &Parser).parse_perl_flags(s: string) -> (string, Error) {
             return ("", &ErrorValue { code: ERR_INVALID_NAMED_CAPTURE, expr: capture })
         }
         p.num_cap += 1
-        let mutable re = p.op(OP_LEFT_PAREN)
+        let mutable re = p.op_inner(OP_LEFT_PAREN)
         re.cap = p.num_cap
         re.name = name
         return (t[end + 1..], nil)
@@ -1171,7 +1170,7 @@ function (mutable p: &Parser).parse_perl_flags(s: string) -> (string, Error) {
                     flags = ~flags
                 }
                 if c == ':' {
-                    p.op(OP_LEFT_PAREN)
+                    p.op_inner(OP_LEFT_PAREN)
                 }
                 p.flags = flags
                 return (t, nil)
@@ -1271,7 +1270,7 @@ function match_rune(re: &Regexp, r: character) -> boolean {
 function (mutable p: &Parser).parse_vertical_bar() {
     p.concat()
     if not p.swap_vertical_bar() {
-        p.op(OP_VERTICAL_BAR)
+        p.op_inner(OP_VERTICAL_BAR)
     }
 }
 
@@ -1375,8 +1374,9 @@ function (p: &Parser).parse_escape(s: string) -> (character, string, Error) {
     if t == "" {
         return (0, "", &ErrorValue { code: ERR_TRAILING_BACKSLASH, expr: "" })
     }
-    let mutable c: int32 = '\0'
-    (c, t, err) = next_rune(t)
+    let (mutable c, _re_0_1, _re_1_2) = next_rune(t)
+    t = _re_0_1
+    err = _re_1_2
     if err != nil {
         return (0, "", err)
     }
@@ -1706,8 +1706,9 @@ function (mutable p: &Parser).parse_unicode_class(s: string, mutable r: [charact
         sign = -1
     }
     let mutable t = s[2..]
-    let mutable c: int32 = '\0'
-    (c, t, err) = next_rune(t)
+    let (c, _re_2_1, _re_3_2) = next_rune(t)
+    t = _re_2_1
+    err = _re_3_2
     if err != nil {
         return (out, rest, err)
     }
@@ -2176,8 +2177,8 @@ function check_utf8(mutable s: string) -> Error {
 
 function next_rune(s: string) -> (character, string, Error) {
     let mutable c: character = '\0'
-    let mutable size: integer = 0
-    (c, size) = utf8::decode_rune_in_string(s)
+    let (_re_4_0, size) = utf8::decode_rune_in_string(s)
+    c = _re_4_0
     if c == utf8::RUNE_ERROR and size == 1 {
         return (0, "", &ErrorValue { code: ERR_INVALID_UTF8, expr: s })
     }

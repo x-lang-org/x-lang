@@ -88,7 +88,7 @@ export function benchmark_find_child(mutable b: &testing::B) {
     if children.length() != 32 {
         panic("bad len")
     }
-    for n in [2, 4, 8, 16, 32] {
+    for n in (([integer]) { 2, 4, 8, 16, 32 }) {
         let list = children[..<n]
         b.run(fmt::sprintf("n=%d", n), function(mutable b: &testing::B) {
             b.run("rep=linear", function(mutable b: &testing::B) {

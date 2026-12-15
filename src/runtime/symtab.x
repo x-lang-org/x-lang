@@ -270,7 +270,7 @@ struct PcHeader {
     ptr_size: uint8,
     nfunc: integer,
     nfiles: uint,
-    _uintptr: uintptr,
+    _: uintptr,
     funcname_offset: uintptr,
     cu_offset: uintptr,
     filetab_offset: uintptr,
@@ -424,7 +424,7 @@ function modulesinit() {
                 continue
             }
             *modules = (*modules).appending(md)
-            if md.gcdatamask == Bitvector {} {
+            if md.gcdatamask == (Bitvector {}) {
                 let scan_data_size = md.edata - md.data
                 md.gcdatamask = prog_to_pointer_mask(md.gcdata as unsafe::Pointer as &byte, scan_data_size)
                 let scan_bss_size = md.ebss - md.bss
@@ -526,7 +526,7 @@ function moduledataverify1(mutable datap: &Moduledata) {
     let minpc = datap.minpc
     let mutable maxpc = datap.maxpc
     if GOARCH == "wasm" {
-        maxpc = align_up(maxpc, 1 << 16)
+        maxpc = align_up_inner(maxpc, 1 << 16)
     }
     if minpc != min or maxpc != max {
         println("minpc=", minpc as Hex, "min=", min as Hex, "maxpc=", maxpc as Hex, "max=", max as Hex)
@@ -594,7 +594,7 @@ function (md: &Moduledata).text_off(pc: uintptr) -> (uint32, boolean) {
             if sect.baseaddr > pc {
                 return (0, false)
             }
-            let mutable end = sect.baseaddr + sect.end - sect.vaddr
+            let mutable end = sect.baseaddr + (sect.end - sect.vaddr)
             if i == md.textsectmap.length() - 1 {
                 end += 1
             }
@@ -676,8 +676,8 @@ export function (mutable f: &Func).file_line(pc: uintptr) -> (string, integer) {
         let fi = fn as unsafe::Pointer as &Funcinl
         return (fi.file, fi.line as integer)
     }
-    let mutable line32: int32 = 0
-    (file, line32) = funcline1(f.func_info(), pc, false)
+    let (_re_0_0, line32) = funcline1(f.func_info(), pc, false)
+    file = _re_0_0
     return (file, line32 as integer)
 }
 
@@ -858,7 +858,7 @@ function pcvalue(f: FuncInfo, off: uint32, targetpc: uintptr, strict: boolean) -
     let mutable check_pc: uintptr = 0
     let ck = pcvalue_cache_key(targetpc)
     if not SKIP_CACHE {
-        let mutable mp = acquirem()
+        let mutable mp = acquirem_inner()
         let mutable cache = &mp.pcvalue_cache
         cache.in_use += 1
         if cache.in_use == 1 {
@@ -872,7 +872,7 @@ function pcvalue(f: FuncInfo, off: uint32, targetpc: uintptr, strict: boolean) -
                         break
                     } else {
                         cache.in_use -= 1
-                        releasem(mp)
+                        releasem_inner(mp)
                         return (val, pc)
                     }
                 }
@@ -881,7 +881,7 @@ function pcvalue(f: FuncInfo, off: uint32, targetpc: uintptr, strict: boolean) -
             throw("cache.inUse out of range")
         }
         cache.in_use -= 1
-        releasem(mp)
+        releasem_inner(mp)
     }
     if not f.valid() {
         if strict and panicking.load() == 0 {
@@ -908,7 +908,7 @@ function pcvalue(f: FuncInfo, off: uint32, targetpc: uintptr, strict: boolean) -
                     throw("bad pcvalue cache")
                 }
             } else {
-                let mutable mp = acquirem()
+                let mutable mp = acquirem_inner()
                 let mutable cache = &mp.pcvalue_cache
                 cache.in_use += 1
                 if cache.in_use == 1 {
@@ -918,7 +918,7 @@ function pcvalue(f: FuncInfo, off: uint32, targetpc: uintptr, strict: boolean) -
                     e[0] = PcvalueCacheEnt { targetpc: targetpc, off: off, val: val, val_pc: prevpc }
                 }
                 cache.in_use -= 1
-                releasem(mp)
+                releasem_inner(mp)
             }
             return (val, prevpc)
         }

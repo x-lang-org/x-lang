@@ -11,7 +11,7 @@ import "C" as c
 import runtime
 import testing
 
-function test_sigaltstack(mutable t: &testing::T) {
+function test_sigaltstack_inner(mutable t: &testing::T) {
     when {
         runtime::GOOS == "solaris" | runtime::GOOS == "illumos" | runtime::GOOS == "ios" and runtime::GOARCH == "arm64" => {
             t.skipf("switching signal stack not implemented on %s/%s", runtime::GOOS, runtime::GOARCH)

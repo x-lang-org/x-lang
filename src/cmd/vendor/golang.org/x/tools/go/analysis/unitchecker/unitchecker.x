@@ -127,8 +127,8 @@ export function run(config_file: string, analyzers: [&analysis::Analyzer]) {
         os::stdout = f
     }
     let fset = token::new_file_set()
-    let mutable results: [Result] = nil
-    (results, err) = run_inner(fset, cfg, analyzers)
+    let (results, _re_0_1) = run_inner(fset, cfg, analyzers)
+    err = _re_0_1
     if err != nil {
         log::fatal(err)
     }
@@ -350,8 +350,8 @@ function run_inner(fset: &token::FileSet, cfg: &Config, mutable analyzers: [&ana
         }
     }
     analyzers = filtered
-    let mutable facts: &facts::Set = nil
-    (facts, err) = facts::new_decoder(pkg).decode(make_fact_importer(cfg))
+    let (mutable facts, _re_1_1) = facts::new_decoder(pkg).decode(make_fact_importer(cfg))
+    err = _re_1_1
     if err != nil {
         return (nil, err)
     }

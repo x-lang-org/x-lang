@@ -22,19 +22,19 @@ import sync
 import unicode
 
 export struct VersionHeader {
-    export version: integer,
-    export package: string,
-    export goos: string,
-    export goarch: string,
-    export gc_version: string,
-    export file: string,
+    export version: integer `json:"version"`,
+    export package: string `json:"package"`,
+    export goos: string `json:"goos"`,
+    export goarch: string `json:"goarch"`,
+    export gc_version: string `json:"gc_version"`,
+    export file: string `json:"file,omitempty"`,
 }
 
 export type DocumentURI = string
 
 export struct Position {
-    export line: uint,
-    export character_val: uint,
+    export line: uint `json:"line"`,
+    export character_val: uint `json:"character"`,
 }
 
 // A Range in a text document expressed as (zero-based) start and end positions.
@@ -42,14 +42,14 @@ export struct Position {
 // If you want to specify a range that contains a line including the line ending character(s)
 // then use an end position denoting the start of the next line.
 export struct Range {
-    export start: Position,
-    export end: Position,
+    export start: Position `json:"start"`,
+    export end: Position `json:"end"`,
 }
 
 // A Location represents a location inside a resource, such as a line inside a text file.
 export struct Location {
-    export uri: DocumentURI,
-    export range: Range,
+    export uri: DocumentURI `json:"uri"`,
+    export range: Range `json:"range"`,
 }
 
 // DiagnosticRelatedInformation defined:
@@ -57,8 +57,8 @@ export struct Location {
 // used to point to code locations that cause or related to a diagnostics, e.g when duplicating
 // a symbol in a scope.
 export struct DiagnosticRelatedInformation {
-    export location: Location,
-    export message: string,
+    export location: Location `json:"location"`,
+    export message: string `json:"message"`,
 }
 
 // DiagnosticSeverity defines constants
@@ -75,13 +75,13 @@ export type DiagnosticTag = uint
 // Represents a diagnostic, such as a compiler error or warning. Diagnostic objects
 // are only valid in the scope of a resource.
 export struct Diagnostic {
-    export range: Range,
-    export severity: DiagnosticSeverity,
-    export code: string,
-    export source: string,
-    export message: string,
-    export tags: [DiagnosticTag],
-    export related_information: [DiagnosticRelatedInformation],
+    export range: Range `json:"range"`,
+    export severity: DiagnosticSeverity `json:"severity,omitempty"`,
+    export code: string `json:"code,omitempty"`,
+    export source: string `json:"source,omitempty"`,
+    export message: string `json:"message"`,
+    export tags: [DiagnosticTag] `json:"tags,omitempty"`,
+    export related_information: [DiagnosticRelatedInformation] `json:"relatedInformation,omitempty"`,
 }
 
 // A LoggedOpt is what the compiler produces and accumulates,

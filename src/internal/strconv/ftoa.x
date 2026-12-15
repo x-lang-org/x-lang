@@ -149,9 +149,9 @@ function ftoa32(dst: [byte], val: float32, fmt: byte, mutable prec: integer) -> 
         when fmt is {
             'f' => {
                 if exp >= 0 {
-                    digits = 1 + log10_pow2(1 + exp) + prec
+                    digits = 1 + log10_pow2_inner(1 + exp) + prec
                 } else {
-                    digits = 1 + prec - log10_pow2(-exp)
+                    digits = 1 + prec - log10_pow2_inner(-exp)
                 }
             }
             'e' | 'E' => {
@@ -275,9 +275,9 @@ function ftoa64(dst: [byte], val: float, fmt: byte, mutable prec: integer) -> [b
         when fmt is {
             'f' => {
                 if exp >= 0 {
-                    digits = 1 + log10_pow2(1 + exp) + prec
+                    digits = 1 + log10_pow2_inner(1 + exp) + prec
                 } else {
-                    digits = 1 + prec - log10_pow2(-exp)
+                    digits = 1 + prec - log10_pow2_inner(-exp)
                 }
             }
             'e' | 'E' => {

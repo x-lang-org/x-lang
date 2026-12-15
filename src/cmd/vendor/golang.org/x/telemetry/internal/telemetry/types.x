@@ -17,14 +17,14 @@ export struct UploadConfig {
 export struct ProgramConfig {
     export name: string,
     export versions: [string],
-    export counters: [CounterConfig],
-    export stacks: [CounterConfig],
+    export counters: [CounterConfig] `json:",omitempty"`,
+    export stacks: [CounterConfig] `json:",omitempty"`,
 }
 
 export struct CounterConfig {
     export name: string,
     export rate: float,
-    export depth: integer,
+    export depth: integer `json:",omitempty"`,
 }
 
 // A Report is the weekly aggregate of counters.

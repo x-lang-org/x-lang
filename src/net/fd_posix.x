@@ -67,7 +67,7 @@ export function (mutable fd: &NetFD).read(p: [byte]) -> (integer, Error) {
     return (n, wrap_syscall_error(READ_SYSCALL_NAME, err))
 }
 
-function (mutable fd: &NetFD).read_from(p: [byte]) -> (integer, syscall::Sockaddr, Error) {
+function (mutable fd: &NetFD).read_from_inner(p: [byte]) -> (integer, syscall::Sockaddr, Error) {
     let mutable n: integer = 0
     let mutable sa: syscall::Sockaddr = nil
     let mutable err: Error = nil
@@ -131,7 +131,7 @@ export function (mutable fd: &NetFD).write(p: [byte]) -> (integer, Error) {
     return (nn, wrap_syscall_error(WRITE_SYSCALL_NAME, err))
 }
 
-function (mutable fd: &NetFD).write_to(p: [byte], sa: syscall::Sockaddr) -> (integer, Error) {
+function (mutable fd: &NetFD).write_to_inner(p: [byte], sa: syscall::Sockaddr) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
     (n, err) = fd.pfd.write_to(p, sa)

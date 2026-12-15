@@ -47,7 +47,7 @@ export function setup_test_go_root(mutable t: &testing::T, tmpdir: string, goroo
         t.fatal("failed to find toolsub")
     }
     let tomake = ["bin", "src", "pkg", filepath::join("pkg", "include"), toolsub]
-    let mutable made: [string] = []
+    let mutable made = ([string])::with_length(0)
     let tgr = filepath::join(tmpdir, "testgoroot")
     must_mkdir(tgr)
     for targ in tomake {
@@ -111,8 +111,8 @@ function link_or_copy(mutable t: &testing::T, src: string, dst: string) {
     if err == nil {
         return
     }
-    let mutable fi: os::FileInfo = nil
-    (fi, err) = os::stat(src)
+    let (fi, _re_0_1) = os::stat(src)
+    err = _re_0_1
     if err != nil {
         t.fatalf("copying %s to %s: %v", src, dst, err)
     }
@@ -125,15 +125,15 @@ function link_or_copy(mutable t: &testing::T, src: string, dst: string) {
         }
         return
     }
-    let mutable srcf: &os::File = nil
-    (srcf, err) = os::open(src)
+    let (mutable srcf, _re_1_1) = os::open(src)
+    err = _re_1_1
     if err != nil {
         t.fatalf("copying %s to %s: %v", src, dst, err)
     }
     defer srcf.close()
     let perm = os::O_WRONLY | os::O_CREATE | os::O_EXCL
-    let mutable dstf: &os::File = nil
-    (dstf, err) = os::open_file(dst, perm, 0o777)
+    let (mutable dstf, _re_2_1) = os::open_file(dst, perm, 0o777)
+    err = _re_2_1
     if err != nil {
         t.fatalf("copying %s to %s: %v", src, dst, err)
     }

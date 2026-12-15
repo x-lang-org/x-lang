@@ -71,8 +71,8 @@ function main() {
                 }
             }
             let cmd = exec::command(ofcmd, args...)
-            let mutable out: any = any::zero()
-            (out, err) = cmd.combined_output()
+            let (out, _re_0_1) = cmd.combined_output()
+            err = _re_0_1
             if err != nil {
                 fmt::fprintf(os::stderr, "%#q failed: %v\n", cmd, err)
             }

@@ -24,7 +24,7 @@ function interesting_values() -> [InterestingValue] {
         return [InterestingValue { v: Q - 1, m: MINUS_ONE }]
     }
     let mutable values: [InterestingValue] = nil
-    for v in [0, 1, 2, 3, Q - 3, Q - 2, Q - 1, Q / 2, (Q + 1) / 2] {
+    for v in (([uint32]) { 0, 1, 2, 3, Q - 3, Q - 2, Q - 1, Q / 2, (Q + 1) / 2 }) {
         let (m, _) = field_to_montgomery(v)
         values = values.appending(InterestingValue { v: v, m: m })
         values = values.appending(InterestingValue { v: field_from_montgomery(v as FieldElement), m: v as FieldElement })

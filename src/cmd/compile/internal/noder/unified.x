@@ -50,13 +50,13 @@ export function lookup_func(full_name: string) -> (&ir::Func, Error) {
     if not ok {
         return (nil, fmt::errorf("pkg %s doesn't exist in %v", pkg_path, types::pkg_map()))
     }
-    let mutable fn: &ir::Func = nil
-    (fn, err) = lookup_function(pkg, sym_name)
+    let (mutable fn, _re_0_1) = lookup_function(pkg, sym_name)
+    err = _re_0_1
     if err == nil {
         return (fn, nil)
     }
-    let mutable m_err: Error = nil
-    (fn, m_err) = lookup_method(pkg, sym_name)
+    let (_re_1_0, m_err) = lookup_method(pkg, sym_name)
+    fn = _re_1_0
     if m_err == nil {
         return (fn, nil)
     }
@@ -97,8 +97,8 @@ function lookup_method(pkg: &types::Pkg, sym_name: string) -> (&ir::Func, Error)
     if not ok {
         return (nil, fmt::errorf("type sym %v missing objReader", typ))
     }
-    let mutable node: ir::Node = nil
-    (node, err) = pri.pr.obj_idx_may_fail(pri.idx, nil, nil, false)
+    let (node, _re_2_1) = pri.pr.obj_idx_may_fail(pri.idx, nil, nil, false)
+    err = _re_2_1
     if err != nil {
         return (nil, fmt::errorf("func sym %v lookup error: %w", typ, err))
     }

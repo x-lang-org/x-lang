@@ -70,7 +70,7 @@ export function jn(mutable n: integer, mutable x: float) -> float {
                 let mutable i = 1
                 let mutable a = j0(x)
                 while i < n {
-                    (a, b) = (b, b * ((i + i) as float) / x - a)
+                    (a, b) = (b, b * (((i + i) as float) / x) - a)
                     i += 1
                 }
             }

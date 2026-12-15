@@ -12,7 +12,6 @@ import syscall
 import testing
 import unsafe
 
-//x:linkname test_open internal/syscall/windows.TestOpen
 export function test_open(mutable t: &testing::T) {
     t.parallel()
     let dir = t.temp_dir()
@@ -41,8 +40,8 @@ export function test_open(mutable t: &testing::T) {
             continue
         }
         let base = filepath::base(tt.path)
-        let mutable h: syscall::Handle = 0
-        (h, err) = windows::openat(dirfd, base, tt.flag as uint64, 0o660)
+        let (h, _re_0_1) = windows::openat(dirfd, base, tt.flag as uint64, 0o660)
+        err = _re_0_1
         syscall::close_handle(dirfd)
         if err == nil {
             syscall::close_handle(h)
@@ -53,7 +52,6 @@ export function test_open(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_delete_at internal/syscall/windows.TestDeleteAt
 export function test_delete_at(mutable t: &testing::T) {
     let test_cases: [struct { name: string, modifier: (&testing::T, string) -> unit }] = [struct { name: string, modifier: (&testing::T, string) -> unit } { name: "DeleteAt removes normal file", modifier: function(t: &testing::T, name: string) {
     } }, struct { name: string, modifier: (&testing::T, string) -> unit } { name: "DeleteAt removes file with no read permission", modifier: make_file_not_readable }, struct { name: string, modifier: (&testing::T, string) -> unit } { name: "DeleteAt removes readonly file", modifier: make_file_readonly }]
@@ -68,8 +66,8 @@ export function test_delete_at(mutable t: &testing::T) {
             }
             f.close()
             tc.modifier(t, file)
-            let mutable dirfd: syscall::Handle = 0
-            (dirfd, err) = syscall::open(dir, syscall::O_RDONLY, 0)
+            let (dirfd, _re_1_1) = syscall::open(dir, syscall::O_RDONLY, 0)
+            err = _re_1_1
             if err != nil {
                 t.fatal(err)
             }
@@ -89,7 +87,6 @@ export function test_delete_at(mutable t: &testing::T) {
     }
 }
 
-//x:linkname make_file_readonly internal/syscall/windows.makeFileReadonly
 function make_file_readonly(mutable t: &testing::T, name: string) {
     {
         let err = os::chmod(name, 0)
@@ -99,19 +96,18 @@ function make_file_readonly(mutable t: &testing::T, name: string) {
     }
 }
 
-//x:linkname make_file_not_readable internal/syscall/windows.makeFileNotReadable
 function make_file_not_readable(mutable t: &testing::T, name: string) {
     let (creator_owner_sid, mutable err) = syscall::string_to_sid("S-1-3-0")
     if err != nil {
         t.fatal(err)
     }
-    let mutable creator_group_sid: &syscall::SID = nil
-    (creator_group_sid, err) = syscall::string_to_sid("S-1-3-1")
+    let (creator_group_sid, _re_2_1) = syscall::string_to_sid("S-1-3-1")
+    err = _re_2_1
     if err != nil {
         t.fatal(err)
     }
-    let mutable everyone_sid: &syscall::SID = nil
-    (everyone_sid, err) = syscall::string_to_sid("S-1-1-0")
+    let (everyone_sid, _re_3_1) = syscall::string_to_sid("S-1-1-0")
+    err = _re_3_1
     if err != nil {
         t.fatal(err)
     }

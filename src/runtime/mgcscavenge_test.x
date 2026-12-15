@@ -13,13 +13,12 @@ import math.rand
 import runtime as .
 import testing
 import time
-import unsafe as _
+import runtime as runtime_pkg
 
-//x:linkname make_palloc_data runtime.makePallocData
 // make_palloc_data produces an initialized PallocData by setting
 // the ranges of described in alloc and scavenge.
 function make_palloc_data(alloc: [BitRange], scavenged: [BitRange]) -> &PallocData {
-    let b = &PallocData::zero()
+    let mutable b = &PallocData {}
     for v in alloc {
         if v.n == 0 {
             continue
@@ -35,7 +34,6 @@ function make_palloc_data(alloc: [BitRange], scavenged: [BitRange]) -> &PallocDa
     return b
 }
 
-//x:linkname test_fill_aligned runtime.TestFillAligned
 export function test_fill_aligned(mutable t: &testing::T) {
     let fill_aligned_slow = function(x: uint64, m: uint) -> uint64 {
         if m == 1 {
@@ -108,7 +106,6 @@ export function test_fill_aligned(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_palloc_data_find_scavenge_candidate runtime.TestPallocDataFindScavengeCandidate
 export function test_palloc_data_find_scavenge_candidate(mutable t: &testing::T) {
     struct Test {
         alloc: [BitRange],
@@ -117,154 +114,164 @@ export function test_palloc_data_find_scavenge_candidate(mutable t: &testing::T)
         max: uintptr,
         want: BitRange,
     }
-    let mutable tests = { "MixedMin1": Test {
-        alloc: [any { 0, 40 }, any { 42, palloc_chunk_pages - 42 }],
-        scavenged: [any { 0, 41 }, any { 42, palloc_chunk_pages - 42 }],
+    let mutable tests: {string: Test} = { "MixedMin1": Test {
+        alloc: [runtime_pkg::BitRange { i: 0, n: 40 }, runtime_pkg::BitRange { i: 42, n: PALLOC_CHUNK_PAGES - 42 }],
+        scavenged: [runtime_pkg::BitRange { i: 0, n: 41 }, runtime_pkg::BitRange { i: 42, n: PALLOC_CHUNK_PAGES - 42 }],
         min: 1,
-        max: palloc_chunk_pages,
-        want: BitRange { 41, 1 },
+        max: PALLOC_CHUNK_PAGES,
+        want: BitRange { i: 41, n: 1 },
     } }
-    if palloc_chunk_pages >= 512 {
-        let palloc_chunk_pages: uint = palloc_chunk_pages
+    if PALLOC_CHUNK_PAGES >= 512 {
+        let palloc_chunk_pages: uint = PALLOC_CHUNK_PAGES
         tests["MultiMin1"] = Test {
-            alloc: [any { 0, 63 }, any { 65, 20 }, any { 87, palloc_chunk_pages - 87 }],
-            scavenged: [any { 86, 1 }],
+            alloc: [runtime_pkg::BitRange { i: 0, n: 63 }, runtime_pkg::BitRange { i: 65, n: 20 }, runtime_pkg::BitRange { i: 87, n: palloc_chunk_pages - 87 }],
+            scavenged: [runtime_pkg::BitRange { i: 86, n: 1 }],
             min: 1,
-            max: palloc_chunk_pages,
-            want: BitRange { 85, 1 },
+            max: PALLOC_CHUNK_PAGES,
+            want: BitRange { i: 85, n: 1 },
         }
     }
     {
         let mutable m = 1 as uintptr
         while m <= 64 {
             let suffix = fmt::sprintf("Min%d", m)
-            tests["AllFree" + suffix] = Test { min: m, max: palloc_chunk_pages, want: BitRange { 0, palloc_chunk_pages } }
-            tests["AllScavenged" + suffix] = Test { scavenged: [any { 0, palloc_chunk_pages }], min: m, max: palloc_chunk_pages, want: BitRange { 0, 0 } }
-            tests["NoneFree" + suffix] = Test {
-                alloc: [any { 0, palloc_chunk_pages }],
-                scavenged: [any { palloc_chunk_pages / 2, palloc_chunk_pages / 2 }],
+            tests["AllFree" + suffix] = Test { min: m, max: PALLOC_CHUNK_PAGES, want: BitRange { i: 0, n: PALLOC_CHUNK_PAGES } }
+            tests["AllScavenged" + suffix] = Test {
+                scavenged: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
                 min: m,
-                max: palloc_chunk_pages,
-                want: BitRange { 0, 0 },
+                max: PALLOC_CHUNK_PAGES,
+                want: BitRange { i: 0, n: 0 },
+            }
+            tests["NoneFree" + suffix] = Test {
+                alloc: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                scavenged: [runtime_pkg::BitRange { i: PALLOC_CHUNK_PAGES / 2, n: PALLOC_CHUNK_PAGES / 2 }],
+                min: m,
+                max: PALLOC_CHUNK_PAGES,
+                want: BitRange { i: 0, n: 0 },
             }
             tests["StartFree" + suffix] = Test {
-                alloc: [any { m as uint, palloc_chunk_pages - (m as uint) }],
+                alloc: [runtime_pkg::BitRange { i: m as uint, n: PALLOC_CHUNK_PAGES - (m as uint) }],
                 min: m,
-                max: palloc_chunk_pages,
-                want: BitRange { 0, m as uint },
+                max: PALLOC_CHUNK_PAGES,
+                want: BitRange { i: 0, n: m as uint },
             }
             tests["EndFree" + suffix] = Test {
-                alloc: [any { 0, palloc_chunk_pages - (m as uint) }],
+                alloc: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES - (m as uint) }],
                 min: m,
-                max: palloc_chunk_pages,
-                want: BitRange { palloc_chunk_pages - (m as uint), m as uint },
+                max: PALLOC_CHUNK_PAGES,
+                want: BitRange { i: PALLOC_CHUNK_PAGES - (m as uint), n: m as uint },
             }
-            if palloc_chunk_pages >= 512 {
+            if PALLOC_CHUNK_PAGES >= 512 {
                 tests["Straddle64" + suffix] = Test {
-                    alloc: [any { 0, 64 - (m as uint) }, any { 64 + (m as uint), palloc_chunk_pages - (64 + (m as uint)) }],
+                    alloc: [runtime_pkg::BitRange { i: 0, n: 64 - (m as uint) }, runtime_pkg::BitRange { i: 64 + (m as uint), n: PALLOC_CHUNK_PAGES - (64 + (m as uint)) }],
                     min: m,
                     max: 2 * m,
-                    want: BitRange { 64 - (m as uint), 2 * (m as uint) },
+                    want: BitRange { i: 64 - (m as uint), n: 2 * (m as uint) },
                 }
                 tests["BottomEdge64WithFull" + suffix] = Test {
-                    alloc: [any { 64, 64 }, any { 128 + 3 * (m as uint), palloc_chunk_pages - (128 + 3 * (m as uint)) }],
-                    scavenged: [any { 1, 10 }],
+                    alloc: [runtime_pkg::BitRange { i: 64, n: 64 }, runtime_pkg::BitRange { i: 128 + 3 * (m as uint), n: PALLOC_CHUNK_PAGES - (128 + 3 * (m as uint)) }],
+                    scavenged: [runtime_pkg::BitRange { i: 1, n: 10 }],
                     min: m,
                     max: 3 * m,
-                    want: BitRange { 128, 3 * (m as uint) },
+                    want: BitRange { i: 128, n: 3 * (m as uint) },
                 }
                 tests["BottomEdge64WithPocket" + suffix] = Test {
-                    alloc: [any { 64, 62 }, any { 127, 1 }, any { 128 + 3 * (m as uint), palloc_chunk_pages - (128 + 3 * (m as uint)) }],
-                    scavenged: [any { 1, 10 }],
+                    alloc: [runtime_pkg::BitRange { i: 64, n: 62 }, runtime_pkg::BitRange { i: 127, n: 1 }, runtime_pkg::BitRange { i: 128 + 3 * (m as uint), n: PALLOC_CHUNK_PAGES - (128 + 3 * (m as uint)) }],
+                    scavenged: [runtime_pkg::BitRange { i: 1, n: 10 }],
                     min: m,
                     max: 3 * m,
-                    want: BitRange { 128, 3 * (m as uint) },
+                    want: BitRange { i: 128, n: 3 * (m as uint) },
                 }
             }
             tests["Max0" + suffix] = Test {
-                scavenged: [any { 0, palloc_chunk_pages - (m as uint) }],
+                scavenged: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES - (m as uint) }],
                 min: m,
                 max: 0,
-                want: BitRange { palloc_chunk_pages - (m as uint), m as uint },
+                want: BitRange { i: PALLOC_CHUNK_PAGES - (m as uint), n: m as uint },
             }
             if m <= 8 {
                 tests["OneFree"] = Test {
-                    alloc: [any { 0, 40 }, any { 40 + (m as uint), palloc_chunk_pages - (40 + (m as uint)) }],
+                    alloc: [runtime_pkg::BitRange { i: 0, n: 40 }, runtime_pkg::BitRange { i: 40 + (m as uint), n: PALLOC_CHUNK_PAGES - (40 + (m as uint)) }],
                     min: m,
-                    max: palloc_chunk_pages,
-                    want: BitRange { 40, m as uint },
+                    max: PALLOC_CHUNK_PAGES,
+                    want: BitRange { i: 40, n: m as uint },
                 }
                 tests["OneScavenged"] = Test {
-                    alloc: [any { 0, 40 }, any { 40 + (m as uint), palloc_chunk_pages - (40 + (m as uint)) }],
-                    scavenged: [any { 40, 1 }],
+                    alloc: [runtime_pkg::BitRange { i: 0, n: 40 }, runtime_pkg::BitRange { i: 40 + (m as uint), n: PALLOC_CHUNK_PAGES - (40 + (m as uint)) }],
+                    scavenged: [runtime_pkg::BitRange { i: 40, n: 1 }],
                     min: m,
-                    max: palloc_chunk_pages,
-                    want: BitRange { 0, 0 },
+                    max: PALLOC_CHUNK_PAGES,
+                    want: BitRange { i: 0, n: 0 },
                 }
             }
             if m > 1 {
-                if palloc_chunk_pages >= m * 2 {
+                if PALLOC_CHUNK_PAGES >= m * 2 {
                     tests["MaxUnaligned" + suffix] = Test {
-                        scavenged: [any { 0, palloc_chunk_pages - ((m * 2 - 1) as uint) }],
+                        scavenged: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES - ((m * 2 - 1) as uint) }],
                         min: m,
                         max: m - 2,
-                        want: BitRange { palloc_chunk_pages - (m as uint), m as uint },
+                        want: BitRange { i: PALLOC_CHUNK_PAGES - (m as uint), n: m as uint },
                     }
                 }
-                if palloc_chunk_pages >= 512 {
-                    let palloc_chunk_pages_1: uint = palloc_chunk_pages
+                if PALLOC_CHUNK_PAGES >= 512 {
+                    let palloc_chunk_pages_1: uint = PALLOC_CHUNK_PAGES
                     tests["SkipSmall" + suffix] = Test {
-                        alloc: [any { 0, 64 - (m as uint) }, any { 64, 5 }, any { 70, 11 }, any { 82, palloc_chunk_pages_1 - 82 }],
+                        alloc: [runtime_pkg::BitRange { i: 0, n: 64 - (m as uint) }, runtime_pkg::BitRange { i: 64, n: 5 }, runtime_pkg::BitRange { i: 70, n: 11 }, runtime_pkg::BitRange { i: 82, n: palloc_chunk_pages_1 - 82 }],
                         min: m,
                         max: m,
-                        want: BitRange { 64 - (m as uint), m as uint },
+                        want: BitRange { i: 64 - (m as uint), n: m as uint },
                     }
                     tests["SkipMisaligned" + suffix] = Test {
-                        alloc: [any { 0, 64 - (m as uint) }, any { 64, 63 }, any { 127 + (m as uint), palloc_chunk_pages_1 - (127 + (m as uint)) }],
+                        alloc: [runtime_pkg::BitRange { i: 0, n: 64 - (m as uint) }, runtime_pkg::BitRange { i: 64, n: 63 }, runtime_pkg::BitRange { i: 127 + (m as uint), n: palloc_chunk_pages_1 - (127 + (m as uint)) }],
                         min: m,
                         max: m,
-                        want: BitRange { 64 - (m as uint), m as uint },
+                        want: BitRange { i: 64 - (m as uint), n: m as uint },
                     }
                 }
                 tests["MaxLessThan" + suffix] = Test {
-                    scavenged: [any { 0, palloc_chunk_pages - (m as uint) }],
+                    scavenged: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES - (m as uint) }],
                     min: m,
                     max: 1,
-                    want: BitRange { palloc_chunk_pages - (m as uint), m as uint },
+                    want: BitRange { i: PALLOC_CHUNK_PAGES - (m as uint), n: m as uint },
                 }
             }
             m *= 2
         }
     }
-    if phys_huge_page_size > page_size as uintptr {
-        let bits = (phys_huge_page_size / (page_size as uintptr)) as uint
-        if bits < palloc_chunk_pages {
-            tests["PreserveHugePageBottom"] = Test { alloc: [any { bits + 2, palloc_chunk_pages - (bits + 2) }], min: 1, max: 3, want: BitRange { 0, bits + 2 } }
-            if 3 * bits < palloc_chunk_pages {
+    if phys_huge_page_size > PAGE_SIZE as uintptr {
+        let bits = (phys_huge_page_size / (PAGE_SIZE as uintptr)) as uint
+        if bits < PALLOC_CHUNK_PAGES {
+            tests["PreserveHugePageBottom"] = Test {
+                alloc: [runtime_pkg::BitRange { i: bits + 2, n: PALLOC_CHUNK_PAGES - (bits + 2) }],
+                min: 1,
+                max: 3,
+                want: BitRange { i: 0, n: bits + 2 },
+            }
+            if 3 * bits < PALLOC_CHUNK_PAGES {
                 tests["PreserveHugePageMiddle"] = Test {
-                    alloc: [any { 0, bits - 10 }, any { 2 * bits + 10, palloc_chunk_pages - (2 * bits + 10) }],
+                    alloc: [runtime_pkg::BitRange { i: 0, n: bits - 10 }, runtime_pkg::BitRange { i: 2 * bits + 10, n: PALLOC_CHUNK_PAGES - (2 * bits + 10) }],
                     min: 1,
                     max: 12,
-                    want: BitRange { bits, bits + 10 },
+                    want: BitRange { i: bits, n: bits + 10 },
                 }
             }
             tests["PreserveHugePageTop"] = Test {
-                alloc: [any { 0, palloc_chunk_pages - bits }],
+                alloc: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES - bits }],
                 min: 1,
                 max: 1,
-                want: BitRange { palloc_chunk_pages - bits, bits },
+                want: BitRange { i: PALLOC_CHUNK_PAGES - bits, n: bits },
             }
-        } else if bits == palloc_chunk_pages {
-            tests["PreserveHugePageAll"] = Test { min: 1, max: 1, want: BitRange { 0, palloc_chunk_pages } }
+        } else if bits == PALLOC_CHUNK_PAGES {
+            tests["PreserveHugePageAll"] = Test { min: 1, max: 1, want: BitRange { i: 0, n: PALLOC_CHUNK_PAGES } }
         } else {
-            tests["PreserveHugePageNone"] = Test { min: 1, max: 1, want: BitRange { palloc_chunk_pages - 1, 1 } }
+            tests["PreserveHugePageNone"] = Test { min: 1, max: 1, want: BitRange { i: PALLOC_CHUNK_PAGES - 1, n: 1 } }
         }
     }
     for (name, v) in tests {
         t.run(name, function(mutable t: &testing::T) {
-            let b = make_palloc_data(v.alloc, v.scavenged)
-            let (start, size) = b.find_scavenge_candidate(palloc_chunk_pages - 1, v.min, v.max)
-            let got = BitRange { start, size }
+            let mutable b = make_palloc_data(v.alloc, v.scavenged)
+            let (start, size) = b.find_scavenge_candidate(PALLOC_CHUNK_PAGES - 1, v.min, v.max)
+            let got = BitRange { i: start, n: size }
             if not (got.n == 0 and v.want.n == 0) and got != v.want {
                 t.fatalf("candidate mismatch: got %v, want %v", got, v.want)
             }
@@ -272,7 +279,6 @@ export function test_palloc_data_find_scavenge_candidate(mutable t: &testing::T)
     }
 }
 
-//x:linkname test_page_alloc_scavenge runtime.TestPageAllocScavenge
 // Tests end-to-end scavenging on a pageAlloc.
 export function test_page_alloc_scavenge(mutable t: &testing::T) {
     if GOOS == "openbsd" and testing::short() {
@@ -282,7 +288,7 @@ export function test_page_alloc_scavenge(mutable t: &testing::T) {
         request: uintptr,
         expect: uintptr,
     }
-    let mutable min_pages = phys_page_size / page_size
+    let mutable min_pages = phys_page_size / PAGE_SIZE
     if min_pages < 1 {
         min_pages = 1
     }
@@ -292,63 +298,79 @@ export function test_page_alloc_scavenge(mutable t: &testing::T) {
         expect: [Test],
         after_scav: {ChunkIdx: [BitRange]},
     }
-    let mutable tests = {
+    let mutable tests: {string: Setup} = {
         "AllFreeUnscavExhaust": Setup {
-            before_alloc: { base_chunk_idx: [], base_chunk_idx + 1: [], base_chunk_idx + 2: [] },
-            before_scav: { base_chunk_idx: [], base_chunk_idx + 1: [], base_chunk_idx + 2: [] },
-            expect: [Test { request: ~(0 as uintptr), expect: 3 * palloc_chunk_pages * page_size }],
+            before_alloc: {
+                base_chunk_idx: ([runtime_pkg::BitRange])::with_length(0),
+                base_chunk_idx + 1: ([runtime_pkg::BitRange])::with_length(0),
+                base_chunk_idx + 2: ([runtime_pkg::BitRange])::with_length(0),
+            },
+            before_scav: {
+                base_chunk_idx: ([runtime_pkg::BitRange])::with_length(0),
+                base_chunk_idx + 1: ([runtime_pkg::BitRange])::with_length(0),
+                base_chunk_idx + 2: ([runtime_pkg::BitRange])::with_length(0),
+            },
+            expect: [Test { request: ~(0 as uintptr), expect: 3 * PALLOC_CHUNK_PAGES * PAGE_SIZE }],
             after_scav: {
-                base_chunk_idx: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + 1: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + 2: [any { 0, palloc_chunk_pages }],
+                base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 1: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 2: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
             },
         },
         "NoneFreeUnscavExhaust": Setup {
             before_alloc: {
-                base_chunk_idx: [any { 0, palloc_chunk_pages }],
-                base_chunk_idx + 1: [],
-                base_chunk_idx + 2: [any { 0, palloc_chunk_pages }],
+                base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 1: ([runtime_pkg::BitRange])::with_length(0),
+                base_chunk_idx + 2: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
             },
-            before_scav: { base_chunk_idx: [], base_chunk_idx + 1: [any { 0, palloc_chunk_pages }], base_chunk_idx + 2: [] },
+            before_scav: {
+                base_chunk_idx: ([runtime_pkg::BitRange])::with_length(0),
+                base_chunk_idx + 1: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 2: ([runtime_pkg::BitRange])::with_length(0),
+            },
             expect: [Test { request: ~(0 as uintptr), expect: 0 }],
-            after_scav: { base_chunk_idx: [], base_chunk_idx + 1: [any { 0, palloc_chunk_pages }], base_chunk_idx + 2: [] },
+            after_scav: {
+                base_chunk_idx: ([runtime_pkg::BitRange])::with_length(0),
+                base_chunk_idx + 1: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
+                base_chunk_idx + 2: ([runtime_pkg::BitRange])::with_length(0),
+            },
         },
         "ScavHighestPageFirst": Setup {
-            before_alloc: { base_chunk_idx: [] },
-            before_scav: { base_chunk_idx: [any { uint_val(min_pages), palloc_chunk_pages - uint_val(2 * min_pages) }] },
-            expect: [Test { request: 1, expect: min_pages * page_size }],
-            after_scav: { base_chunk_idx: [any { uint_val(min_pages), palloc_chunk_pages - uint_val(min_pages) }] },
+            before_alloc: { base_chunk_idx: ([runtime_pkg::BitRange])::with_length(0) },
+            before_scav: { base_chunk_idx: [runtime_pkg::BitRange { i: min_pages as uint, n: PALLOC_CHUNK_PAGES - ((2 * min_pages) as uint) }] },
+            expect: [Test { request: 1, expect: min_pages * PAGE_SIZE }],
+            after_scav: { base_chunk_idx: [runtime_pkg::BitRange { i: min_pages as uint, n: PALLOC_CHUNK_PAGES - (min_pages as uint) }] },
         },
         "ScavMultiple": Setup {
-            before_alloc: { base_chunk_idx: [] },
-            before_scav: { base_chunk_idx: [any { uint_val(min_pages), palloc_chunk_pages - uint_val(2 * min_pages) }] },
-            expect: [Test { request: min_pages * page_size, expect: min_pages * page_size }, Test { request: min_pages * page_size, expect: min_pages * page_size }],
-            after_scav: { base_chunk_idx: [any { 0, palloc_chunk_pages }] },
+            before_alloc: { base_chunk_idx: ([runtime_pkg::BitRange])::with_length(0) },
+            before_scav: { base_chunk_idx: [runtime_pkg::BitRange { i: min_pages as uint, n: PALLOC_CHUNK_PAGES - ((2 * min_pages) as uint) }] },
+            expect: [Test { request: min_pages * PAGE_SIZE, expect: min_pages * PAGE_SIZE }, Test { request: min_pages * PAGE_SIZE, expect: min_pages * PAGE_SIZE }],
+            after_scav: { base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }] },
         },
         "ScavMultiple2": Setup {
-            before_alloc: { base_chunk_idx: [], base_chunk_idx + 1: [] },
-            before_scav: { base_chunk_idx: [any { uint_val(min_pages), palloc_chunk_pages - uint_val(2 * min_pages) }], base_chunk_idx + 1: [any { 0, palloc_chunk_pages - uint_val(2 * min_pages) }] },
-            expect: [Test { request: 2 * min_pages * page_size, expect: 2 * min_pages * page_size }, Test { request: min_pages * page_size, expect: min_pages * page_size }, Test { request: min_pages * page_size, expect: min_pages * page_size }],
-            after_scav: { base_chunk_idx: [any { 0, palloc_chunk_pages }], base_chunk_idx + 1: [any { 0, palloc_chunk_pages }] },
+            before_alloc: { base_chunk_idx: ([runtime_pkg::BitRange])::with_length(0), base_chunk_idx + 1: ([runtime_pkg::BitRange])::with_length(0) },
+            before_scav: { base_chunk_idx: [runtime_pkg::BitRange { i: min_pages as uint, n: PALLOC_CHUNK_PAGES - ((2 * min_pages) as uint) }], base_chunk_idx + 1: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES - ((2 * min_pages) as uint) }] },
+            expect: [Test { request: 2 * min_pages * PAGE_SIZE, expect: 2 * min_pages * PAGE_SIZE }, Test { request: min_pages * PAGE_SIZE, expect: min_pages * PAGE_SIZE }, Test { request: min_pages * PAGE_SIZE, expect: min_pages * PAGE_SIZE }],
+            after_scav: { base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }], base_chunk_idx + 1: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }] },
         },
         "ScavDiscontiguous": Setup {
-            before_alloc: { base_chunk_idx: [], base_chunk_idx + 0xe: [] },
-            before_scav: { base_chunk_idx: [any { uint_val(min_pages), palloc_chunk_pages - uint_val(2 * min_pages) }], base_chunk_idx + 0xe: [any { uint_val(2 * min_pages), palloc_chunk_pages - uint_val(2 * min_pages) }] },
-            expect: [Test { request: 2 * min_pages * page_size, expect: 2 * min_pages * page_size }, Test { request: ~(0 as uintptr), expect: 2 * min_pages * page_size }, Test { request: ~(0 as uintptr), expect: 0 }],
-            after_scav: { base_chunk_idx: [any { 0, palloc_chunk_pages }], base_chunk_idx + 0xe: [any { 0, palloc_chunk_pages }] },
+            before_alloc: { base_chunk_idx: ([runtime_pkg::BitRange])::with_length(0), base_chunk_idx + 0xe: ([runtime_pkg::BitRange])::with_length(0) },
+            before_scav: { base_chunk_idx: [runtime_pkg::BitRange { i: min_pages as uint, n: PALLOC_CHUNK_PAGES - ((2 * min_pages) as uint) }], base_chunk_idx + 0xe: [runtime_pkg::BitRange { i: (2 * min_pages) as uint, n: PALLOC_CHUNK_PAGES - ((2 * min_pages) as uint) }] },
+            expect: [Test { request: 2 * min_pages * PAGE_SIZE, expect: 2 * min_pages * PAGE_SIZE }, Test { request: ~(0 as uintptr), expect: 2 * min_pages * PAGE_SIZE }, Test { request: ~(0 as uintptr), expect: 0 }],
+            after_scav: { base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }], base_chunk_idx + 0xe: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }] },
         },
     }
-    if page_alloc64_bit != 0 and goos::IS_IOS == 0 {
+    if PAGE_ALLOC64_BIT != 0 and goos::IS_IOS == 0 {
         tests["ScavAllVeryDiscontiguous"] = Setup {
-            before_alloc: { base_chunk_idx: [], base_chunk_idx + 0x1000: [] },
-            before_scav: { base_chunk_idx: [], base_chunk_idx + 0x1000: [] },
-            expect: [Test { request: ~(0 as uintptr), expect: 2 * palloc_chunk_pages * page_size }, Test { request: ~(0 as uintptr), expect: 0 }],
-            after_scav: { base_chunk_idx: [any { 0, palloc_chunk_pages }], base_chunk_idx + 0x1000: [any { 0, palloc_chunk_pages }] },
+            before_alloc: { base_chunk_idx: ([runtime_pkg::BitRange])::with_length(0), base_chunk_idx + 0x1000: ([runtime_pkg::BitRange])::with_length(0) },
+            before_scav: { base_chunk_idx: ([runtime_pkg::BitRange])::with_length(0), base_chunk_idx + 0x1000: ([runtime_pkg::BitRange])::with_length(0) },
+            expect: [Test { request: ~(0 as uintptr), expect: 2 * PALLOC_CHUNK_PAGES * PAGE_SIZE }, Test { request: ~(0 as uintptr), expect: 0 }],
+            after_scav: { base_chunk_idx: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }], base_chunk_idx + 0x1000: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }] },
         }
     }
     for (name, v) in tests {
         t.run(name, function(mutable t: &testing::T) {
-            let b = new_page_alloc(v.before_alloc, v.before_scav)
+            let mutable b = new_page_alloc(v.before_alloc, v.before_scav)
             defer free_page_alloc(b)
             for (iter, h) in v.expect {
                 {
@@ -365,7 +387,6 @@ export function test_page_alloc_scavenge(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_scavenger runtime.TestScavenger
 export function test_scavenger(mutable t: &testing::T) {
     let worked_time = function(bytes: uintptr) -> int64 {
         return (((bytes + 4095) / 4096) as int64) * ((10 * time::MICROSECOND) as int64)
@@ -375,7 +396,7 @@ export function test_scavenger(mutable t: &testing::T) {
     let mutable total_worked = atomic::Int64 {}
     let mutable available_work = atomic::Uint64 {}
     let mutable stop_at = atomic::Uint64 {}
-    let mutable s: Scavenger = any::zero()
+    let mutable s: Scavenger = runtime_pkg::Scavenger {}
     s.sleep = function(ns: int64) -> int64 {
         total_slept.add(ns)
         return ns
@@ -409,7 +430,7 @@ export function test_scavenger(mutable t: &testing::T) {
                 t.errorf("want %d bytes of work done, got %d", exp_work, work_done)
             }
         }
-        let ideal_fraction = (scavenge_percent as float) / 100.0
+        let ideal_fraction = (SCAVENGE_PERCENT as float) / 100.0
         let cpu_fraction = (total_worked.load() as float) / ((total_worked.load() + total_slept.load()) as float)
         if cpu_fraction < ideal_fraction - 0.005 or cpu_fraction > ideal_fraction + 0.005 {
             t.errorf("want %f CPU fraction, got %f", ideal_fraction, cpu_fraction)
@@ -440,11 +461,10 @@ export function test_scavenger(mutable t: &testing::T) {
     if not s.block_until_parked(2e9) {
         t.fatal("timed out waiting for scavenger to run to completion")
     }
-    verify_scavenger_state(t, 2 * total_work + total_work - stopping_point)
+    verify_scavenger_state(t, 2 * total_work + (total_work - stopping_point))
     s.stop()
 }
 
-//x:linkname test_scavenge_index runtime.TestScavengeIndex
 export function test_scavenge_index(mutable t: &testing::T) {
     // MarkFunc is a function that makes the address range [base, limit)
     // available for scavenging in a test index.
@@ -458,7 +478,7 @@ export function test_scavenge_index(mutable t: &testing::T) {
         let mutable find: FindFunc = nil
         let mutable next_gen: () -> unit = nil
         t.helper()
-        let si = new_scavenge_index(base_chunk_idx, base_chunk_idx + 64)
+        let mutable si = new_scavenge_index(base_chunk_idx, base_chunk_idx + 64)
         si.alloc_range(page_base(base_chunk_idx, 0), page_base(base_chunk_idx + 64, 0))
         si.next_gen()
         si.free_range(page_base(base_chunk_idx, 0), page_base(base_chunk_idx + 64, 0))
@@ -518,11 +538,11 @@ export function test_scavenge_index(mutable t: &testing::T) {
     } }, TestCase { name: "WholeChunk", mark: function(mark: MarkFunc) {
         mark(page_base(base_chunk_idx, 0), page_base(base_chunk_idx + 1, 0))
     }, find: function(find: FindFunc) {
-        find(base_chunk_idx, palloc_chunk_pages - 1)
+        find(base_chunk_idx, PALLOC_CHUNK_PAGES - 1)
     } }, TestCase { name: "LastPage", mark: function(mark: MarkFunc) {
-        mark(page_base(base_chunk_idx, palloc_chunk_pages - 1), page_base(base_chunk_idx + 1, 0))
+        mark(page_base(base_chunk_idx, PALLOC_CHUNK_PAGES - 1), page_base(base_chunk_idx + 1, 0))
     }, find: function(find: FindFunc) {
-        find(base_chunk_idx, palloc_chunk_pages - 1)
+        find(base_chunk_idx, PALLOC_CHUNK_PAGES - 1)
     } }, TestCase { name: "SevenChunksOffset", mark: function(mark: MarkFunc) {
         mark(page_base(base_chunk_idx + 6, 11), page_base(base_chunk_idx + 13, 15))
     }, find: function(find: FindFunc) {
@@ -530,7 +550,7 @@ export function test_scavenge_index(mutable t: &testing::T) {
         {
             let mutable i = base_chunk_idx + 12
             while i >= base_chunk_idx + 6 {
-                find(i, palloc_chunk_pages - 1)
+                find(i, PALLOC_CHUNK_PAGES - 1)
                 i -= 1
             }
         }
@@ -540,7 +560,7 @@ export function test_scavenge_index(mutable t: &testing::T) {
         {
             let mutable i = base_chunk_idx + 31
             while i >= base_chunk_idx {
-                find(i, palloc_chunk_pages - 1)
+                find(i, PALLOC_CHUNK_PAGES - 1)
                 i -= 1
             }
         }
@@ -550,7 +570,7 @@ export function test_scavenge_index(mutable t: &testing::T) {
         {
             let mutable i = base_chunk_idx + 34
             while i >= base_chunk_idx + 3 {
-                find(i, palloc_chunk_pages - 1)
+                find(i, PALLOC_CHUNK_PAGES - 1)
                 i -= 1
             }
         }
@@ -566,7 +586,7 @@ export function test_scavenge_index(mutable t: &testing::T) {
         {
             let mutable i = base_chunk_idx + 31
             while i >= base_chunk_idx {
-                find(i, palloc_chunk_pages - 1)
+                find(i, PALLOC_CHUNK_PAGES - 1)
                 i -= 1
             }
         }
@@ -574,7 +594,7 @@ export function test_scavenge_index(mutable t: &testing::T) {
         mark(page_base(base_chunk_idx, 0), page_base(base_chunk_idx + 1, 0))
         mark(page_base(base_chunk_idx, 0), page_base(base_chunk_idx + 1, 0))
     }, find: function(find: FindFunc) {
-        find(base_chunk_idx, palloc_chunk_pages - 1)
+        find(base_chunk_idx, PALLOC_CHUNK_PAGES - 1)
     } }, TestCase { name: "MarkIdempotentThirtyTwoChunks", mark: function(mark: MarkFunc) {
         mark(page_base(base_chunk_idx, 0), page_base(base_chunk_idx + 32, 0))
         mark(page_base(base_chunk_idx, 0), page_base(base_chunk_idx + 32, 0))
@@ -582,7 +602,7 @@ export function test_scavenge_index(mutable t: &testing::T) {
         {
             let mutable i = base_chunk_idx + 31
             while i >= base_chunk_idx {
-                find(i, palloc_chunk_pages - 1)
+                find(i, PALLOC_CHUNK_PAGES - 1)
                 i -= 1
             }
         }
@@ -593,22 +613,22 @@ export function test_scavenge_index(mutable t: &testing::T) {
         {
             let mutable i = base_chunk_idx + 35
             while i >= base_chunk_idx + 4 {
-                find(i, palloc_chunk_pages - 1)
+                find(i, PALLOC_CHUNK_PAGES - 1)
                 i -= 1
             }
         }
     } }]
-    if palloc_chunk_pages >= 512 {
+    if PALLOC_CHUNK_PAGES >= 512 {
         tests = tests.appending_all([TestCase { name: "TwoChunks", mark: function(mark: MarkFunc) {
             mark(page_base(base_chunk_idx, 128), page_base(base_chunk_idx + 1, 128))
         }, find: function(find: FindFunc) {
             find(base_chunk_idx + 1, 127)
-            find(base_chunk_idx, palloc_chunk_pages - 1)
+            find(base_chunk_idx, PALLOC_CHUNK_PAGES - 1)
         } }, TestCase { name: "TwoChunksOffset", mark: function(mark: MarkFunc) {
             mark(page_base(base_chunk_idx + 7, 128), page_base(base_chunk_idx + 8, 129))
         }, find: function(find: FindFunc) {
             find(base_chunk_idx + 8, 128)
-            find(base_chunk_idx + 7, palloc_chunk_pages - 1)
+            find(base_chunk_idx + 7, PALLOC_CHUNK_PAGES - 1)
         } }])
     }
     for test in tests {
@@ -634,7 +654,7 @@ export function test_scavenge_index(mutable t: &testing::T) {
             while i < base_chunk_idx + 32 {
                 mark(page_base(i, 0), page_base(i + 1, 0))
                 next_gen()
-                find(i, palloc_chunk_pages - 1)
+                find(i, PALLOC_CHUNK_PAGES - 1)
                 i += 1
             }
         }
@@ -646,7 +666,7 @@ export function test_scavenge_index(mutable t: &testing::T) {
             let mutable i = base_chunk_idx
             while i < base_chunk_idx + 32 {
                 mark(page_base(i, 0), page_base(i + 1, 0))
-                find(i, palloc_chunk_pages - 1)
+                find(i, PALLOC_CHUNK_PAGES - 1)
                 i += 1
             }
         }
@@ -654,9 +674,8 @@ export function test_scavenge_index(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_scav_chunk_data_pack runtime.TestScavChunkDataPack
 export function test_scav_chunk_data_pack(mutable t: &testing::T) {
-    if palloc_chunk_pages >= 512 {
+    if PALLOC_CHUNK_PAGES >= 512 {
         if not check_pack_scav_chunk_data(1918237402, 512, 512, 0b11) {
             t.error("failed pack/unpack check for scavChunkData 1")
         }
@@ -666,7 +685,6 @@ export function test_scav_chunk_data_pack(mutable t: &testing::T) {
     }
 }
 
-//x:linkname fuzz_pi_controller runtime.FuzzPIController
 export function fuzz_pi_controller(mutable f: &testing::F) {
     let is_normal = function(x: float) -> boolean {
         return not math::is_inf(x, 0) and not math::is_nan(x)
@@ -687,7 +705,7 @@ export function fuzz_pi_controller(mutable f: &testing::F) {
         let rand_float64 = function() -> float {
             return math::float64frombits(rs.uint64())
         }
-        let p = new_pi_controller(kp, ti, tt, min, max)
+        let mutable p = new_pi_controller(kp, ti, tt, min, max)
         let mutable state = 0 as float
         {
             let mutable i = 0

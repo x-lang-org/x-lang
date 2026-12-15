@@ -110,13 +110,13 @@ export function test_obj_importer(mutable t: &testing::T) {
     if vers.length() == 0 {
         t.fatalf("could not find version number in %s", verout)
     }
-    let mutable major: integer = 0
-    (major, err) = strconv::atoi(vers[1] as string)
+    let (major, _re_0_1) = strconv::atoi(vers[1] as string)
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
-    let mutable minor: integer = 0
-    (minor, err) = strconv::atoi(vers[2] as string)
+    let (minor, _re_1_1) = strconv::atoi(vers[2] as string)
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }

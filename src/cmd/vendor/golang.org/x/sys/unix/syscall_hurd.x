@@ -18,7 +18,7 @@ function ioctl(fd: integer, req: uint, arg: uintptr) -> Error {
     return err
 }
 
-//x:linkname ioctl_ptr golang.org/x/sys/unix.ioctlPtr
+//x:linkname ioctl_ptr cmd/vendor/golang.org/x/sys/unix.ioctlPtr
 function ioctl_ptr(fd: integer, req: uint, arg: unsafe::Pointer) -> Error {
     let mutable err: Error = nil
     let (r0, er) = c::ioctl(c::int_val(fd), c::ulong(req), c::uintptr_t(arg as uintptr))

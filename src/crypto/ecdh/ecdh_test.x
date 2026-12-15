@@ -27,13 +27,13 @@ export function test_ecdh(t: &testing::T) {
         if err != nil {
             t.fatal(err)
         }
-        let mutable bob_key: &ecdh::PrivateKey = nil
-        (bob_key, err) = curve.generate_key(rand::reader)
+        let (mutable bob_key, _re_0_1) = curve.generate_key(rand::reader)
+        err = _re_0_1
         if err != nil {
             t.fatal(err)
         }
-        let mutable alice_pub_key: &ecdh::PublicKey = nil
-        (alice_pub_key, err) = curve.new_public_key(alice_key.public_key().bytes())
+        let (mutable alice_pub_key, _re_1_1) = curve.new_public_key(alice_key.public_key().bytes())
+        err = _re_1_1
         if err != nil {
             t.error(err)
         }
@@ -43,8 +43,8 @@ export function test_ecdh(t: &testing::T) {
         if not alice_key.public_key().equal(alice_pub_key) {
             t.error("encoded and decoded public keys are different")
         }
-        let mutable alice_priv_key: &ecdh::PrivateKey = nil
-        (alice_priv_key, err) = curve.new_private_key(alice_key.bytes())
+        let (mutable alice_priv_key, _re_2_1) = curve.new_private_key(alice_key.bytes())
+        err = _re_2_1
         if err != nil {
             t.error(err)
         }
@@ -54,13 +54,13 @@ export function test_ecdh(t: &testing::T) {
         if not alice_key.equal(alice_priv_key) {
             t.error("encoded and decoded private keys are different")
         }
-        let mutable bob_secret: [byte] = nil
-        (bob_secret, err) = bob_key.ecdh(alice_key.public_key())
+        let (bob_secret, _re_3_1) = bob_key.ecdh(alice_key.public_key())
+        err = _re_3_1
         if err != nil {
             t.fatal(err)
         }
-        let mutable alice_secret: [byte] = nil
-        (alice_secret, err) = alice_key.ecdh(bob_key.public_key())
+        let (alice_secret, _re_4_1) = alice_key.ecdh(bob_key.public_key())
+        err = _re_4_1
         if err != nil {
             t.fatal(err)
         }
@@ -98,7 +98,7 @@ export function test_generate_key(t: &testing::T) {
     })
 }
 
-let vectors = {
+let vectors: {ecdh::Curve: struct { export private_key: string, export public_key: string, export peer_public_key: string, export shared_secret: string }} = {
     ecdh::p256(): struct { export private_key: string, export public_key: string, export peer_public_key: string, export shared_secret: string } {
         private_key: "7d7dc5f71eb29ddaf80d6214632eeae03d9058af1fb6d22ed80badb62bc1a534",
         public_key: "04ead218590119e8876b29146ff89ca61770c4edbbf97d38ce385ed281d8a6b230" + "28af61281fd35e2fa7002523acc85a429cb06ee6648325389f59edfce1405141",
@@ -135,13 +135,13 @@ export function test_vectors(t: &testing::T) {
         if not bytes::equal(key.public_key().bytes(), hex_decode(t, v.public_key)) {
             t.error("public key derived from the private key does not match")
         }
-        let mutable peer: &ecdh::PublicKey = nil
-        (peer, err) = curve.new_public_key(hex_decode(t, v.peer_public_key))
+        let (peer, _re_5_1) = curve.new_public_key(hex_decode(t, v.peer_public_key))
+        err = _re_5_1
         if err != nil {
             t.fatal(err)
         }
-        let mutable secret: [byte] = nil
-        (secret, err) = key.ecdh(peer)
+        let (secret, _re_6_1) = key.ecdh(peer)
+        err = _re_6_1
         if err != nil {
             t.fatal(err)
         }
@@ -186,13 +186,13 @@ function test_x25519_failure_inner(mutable t: &testing::T, private: [byte], publ
     if err != nil {
         t.fatal(err)
     }
-    let mutable pub: &ecdh::PublicKey = nil
-    (pub, err) = ecdh::x25519().new_public_key(public)
+    let (pub, _re_7_1) = ecdh::x25519().new_public_key(public)
+    err = _re_7_1
     if err != nil {
         t.fatal(err)
     }
-    let mutable secret: [byte] = nil
-    (secret, err) = priv.ecdh(pub)
+    let (secret, _re_8_1) = priv.ecdh(pub)
+    err = _re_8_1
     if err == nil {
         t.error("expected ECDH error")
     }
@@ -201,7 +201,7 @@ function test_x25519_failure_inner(mutable t: &testing::T, private: [byte], publ
     }
 }
 
-let invalid_private_keys = {
+let invalid_private_keys: {ecdh::Curve: [string]} = {
     ecdh::p256(): [
         "", "01", "01010101010101010101010101010101010101010101010101010101010101",
         "000101010101010101010101010101010101010101010101010101010101010101",
@@ -254,7 +254,7 @@ export function test_new_private_key(t: &testing::T) {
     })
 }
 
-let invalid_public_keys = {
+let invalid_public_keys: {ecdh::Curve: [string]} = {
     ecdh::p256(): [
         "", "04", strings::repeat("04", 200), "00",
         "036b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296",
@@ -279,7 +279,7 @@ let invalid_public_keys = {
         "04000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
         "0402000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100d9254fdf800496acb33790b103c5ee9fac12832fe546c632225b0f7fce3da4574b1a879b623d722fa8fc34d5fc2a8731aad691a9a8bb8b554c95a051d6aa505acf"
     ],
-    ecdh::x25519(): [],
+    ecdh::x25519(): ([string])::with_length(0),
 }
 
 export function test_new_public_key(t: &testing::T) {
@@ -319,8 +319,8 @@ export function benchmark_ecdh(b: &testing::B) {
             b.fatal(err)
         }
         let rand = cipher::StreamReader { s: c, r: zero_reader }
-        let mutable peer_key: &ecdh::PrivateKey = nil
-        (peer_key, err) = curve.generate_key(rand)
+        let (mutable peer_key, _re_9_1) = curve.generate_key(rand)
+        err = _re_9_1
         if err != nil {
             b.fatal(err)
         }
@@ -336,13 +336,13 @@ export function benchmark_ecdh(b: &testing::B) {
                     b.fatal(err)
                 }
                 let share = key.public_key().bytes()
-                let mutable peer_pub_key: &ecdh::PublicKey = nil
-                (peer_pub_key, err) = curve.new_public_key(peer_share)
+                let (peer_pub_key, _re_10_1) = curve.new_public_key(peer_share)
+                err = _re_10_1
                 if err != nil {
                     b.fatal(err)
                 }
-                let mutable secret: [byte] = nil
-                (secret, err) = key.ecdh(peer_pub_key)
+                let (secret, _re_11_1) = key.ecdh(peer_pub_key)
+                err = _re_11_1
                 if err != nil {
                     b.fatal(err)
                 }

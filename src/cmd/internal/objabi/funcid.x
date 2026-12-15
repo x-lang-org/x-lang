@@ -8,7 +8,7 @@ module objabi
 import internal.abi
 import strings
 
-let func_i_ds = {
+let func_i_ds: {string: abi::FuncID} = {
     "abort": abi::FUNC_ID_ABORT,
     "asmcgocall": abi::FUNC_ID_ASMCGOCALL,
     "asyncPreempt": abi::FUNC_ID_ASYNC_PREEMPT,

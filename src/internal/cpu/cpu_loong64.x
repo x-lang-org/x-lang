@@ -31,7 +31,7 @@ const CPUCFG3_DBAR_HINTS = 1 << 17
 extern function get_cpucfg(reg: uint32) -> uint32
 
 function doinit() {
-    options = [
+    options_inner = [
         Option { name: "lsx", feature: &loong64.has_lsx },
         Option { name: "lasx", feature: &loong64.has_lasx },
         Option { name: "crc32", feature: &loong64.has_crc32 },

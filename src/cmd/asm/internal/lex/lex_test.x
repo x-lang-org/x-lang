@@ -106,8 +106,7 @@ export function test_bad_lex(mutable t: &testing::T) {
 }
 
 // first_error returns the first error value triggered by the input.
-function first_error(mutable input: &Input) -> Error {
-    let mutable err: Error = nil
+function first_error(mutable input: &Input) -> (mutable err: Error) {
     panic_on_error = true
     defer function() {
         panic_on_error = false
@@ -129,7 +128,7 @@ function first_error(mutable input: &Input) -> Error {
     loop {
         let tok = input.next()
         if tok == scanner::EOF {
-            return err
+            return
         }
     }
 }

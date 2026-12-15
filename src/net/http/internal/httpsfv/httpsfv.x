@@ -37,7 +37,7 @@ function is_t_char(b: byte) -> boolean {
     if is_alpha(b) or is_digit(b) {
         return true
     }
-    return slices::contains(['!', '#', '$', '%', '&', '\'', '*', '+', '-', '.', '^', '_', '`', '|', '~'], b)
+    return slices::contains(([byte]) { '!', '#', '$', '%', '&', '\'', '*', '+', '-', '.', '^', '_', '`', '|', '~' }, b)
 }
 
 function count_left_whitespace(s: string) -> integer {
@@ -187,8 +187,8 @@ function consume_bare_inner_list(s: string, f: (string, string) -> unit) -> (str
 // given string, the ok value returned will be false.
 export function parse_bare_inner_list(s: string, f: (string, string) -> unit) -> boolean {
     let mutable ok: boolean = false
-    let mutable rest: string = ""
-    (_, rest, ok) = consume_bare_inner_list(s, f)
+    let (_, rest, _re_0_2) = consume_bare_inner_list(s, f)
+    ok = _re_0_2
     return rest == "" and ok
 }
 
@@ -226,8 +226,8 @@ function consume_item(s: string, f: (string, string) -> unit) -> (string, string
 // https://www.rfc-editor.org/rfc/rfc9651.html#name-parsing-an-item.
 export function parse_item(s: string, f: (string, string) -> unit) -> boolean {
     let mutable ok: boolean = false
-    let mutable rest: string = ""
-    (_, rest, ok) = consume_item(s, f)
+    let (_, rest, _re_1_2) = consume_item(s, f)
+    ok = _re_1_2
     return rest == "" and ok
 }
 
@@ -338,8 +338,8 @@ function consume_parameter(s: string, f: (string, string) -> unit) -> (string, s
 // https://www.rfc-editor.org/rfc/rfc9651.html#parse-param.
 export function parse_parameter(s: string, f: (string, string) -> unit) -> boolean {
     let mutable ok: boolean = false
-    let mutable rest: string = ""
-    (_, rest, ok) = consume_parameter(s, f)
+    let (_, rest, _re_2_2) = consume_parameter(s, f)
+    ok = _re_2_2
     return rest == "" and ok
 }
 

@@ -37,11 +37,10 @@ type MediumPointerEven = [&SmallPointer; 1024]
 
 type MediumPointerOdd = [&SmallPointer; 1023]
 
-type LargeScalar = [byte; user_arena_chunk_bytes + 1]
+type LargeScalar = [byte; USER_ARENA_CHUNK_BYTES + 1]
 
-type LargePointer = [&SmallPointer; user_arena_chunk_bytes / unsafe::sizeof(&SmallPointer {}) + 1]
+type LargePointer = [&SmallPointer; USER_ARENA_CHUNK_BYTES / unsafe::sizeof(&SmallPointer {}) + 1]
 
-//x:linkname test_user_arena runtime.TestUserArena
 export function test_user_arena(mutable t: &testing::T) {
     if clobberfree() {
         t.skip("triggers SEGV with GODEBUG=clobberfree=1")
@@ -75,12 +74,12 @@ export function test_user_arena(mutable t: &testing::T) {
         }
         run_sub_test_user_arena_new(t, mpo, true)
         let mutable ls = &LargeScalar::zero()
-        for i in ls {
+        for i in 0..<ls.length() {
             ls[i] = 123
         }
         run_sub_test_user_arena_new(t, ls, false)
         let mutable lp = &LargePointer::zero()
-        for i in lp {
+        for i in 0..<lp.length() {
             lp[i] = sp
         }
         run_sub_test_user_arena_new(t, lp, false)
@@ -94,13 +93,13 @@ export function test_user_arena(mutable t: &testing::T) {
             mpos[i] = *mpo
         }
         run_sub_test_user_arena_slice(t, mpos, true)
-        let mutable sps = ([SmallPointer])::with_length(user_arena_chunk_bytes / unsafe::sizeof(SmallPointer {}) + 1)
+        let mutable sps = ([SmallPointer])::with_length(USER_ARENA_CHUNK_BYTES / unsafe::sizeof(SmallPointer {}) + 1)
         for i in 0..<sps.length() {
             sps[i] = *sp
         }
         run_sub_test_user_arena_slice(t, sps, false)
         t.run("struct{}", function(mutable t: &testing::T) {
-            let arena = new_user_arena()
+            let mutable arena = new_user_arena()
             let mutable x: any = nil
             x = nil as &struct {}
             arena.new(&x)
@@ -113,7 +112,7 @@ export function test_user_arena(mutable t: &testing::T) {
             arena.free()
         })
         t.run("[]struct{}", function(mutable t: &testing::T) {
-            let arena = new_user_arena()
+            let mutable arena = new_user_arena()
             let mutable sl: [struct {}] = nil
             arena.slice(&sl, 10)
             {
@@ -125,7 +124,7 @@ export function test_user_arena(mutable t: &testing::T) {
             arena.free()
         })
         t.run("[]int (cap 0)", function(mutable t: &testing::T) {
-            let arena = new_user_arena()
+            let mutable arena = new_user_arena()
             let mutable sl: [integer] = nil
             arena.slice(&sl, 0)
             if sl.length() != 0 {
@@ -148,11 +147,11 @@ function run_sub_test_user_arena_new<S: Comparable>(mutable t: &testing::T, valu
         if parallel {
             t.parallel()
         }
-        let mutable n = (user_arena_chunk_bytes / unsafe::sizeof(*value)) as integer
+        let mutable n = (USER_ARENA_CHUNK_BYTES / unsafe::sizeof(*value)) as integer
         if n == 0 {
             n = 1
         }
-        let arena = new_user_arena()
+        let mutable arena = new_user_arena()
         let mutable arena_values = ([&S])::with_capacity(n)
         {
             let mutable j = 0
@@ -180,11 +179,11 @@ function run_sub_test_user_arena_slice<S: Comparable>(mutable t: &testing::T, va
         if parallel {
             t.parallel()
         }
-        let mutable n = (user_arena_chunk_bytes / (unsafe::sizeof(*(&S::zero())) * (value.capacity() as uintptr))) as integer
+        let mutable n = (USER_ARENA_CHUNK_BYTES / (unsafe::sizeof(*(&S::zero())) * (value.capacity() as uintptr))) as integer
         if n == 0 {
             n = 1
         }
-        let arena = new_user_arena()
+        let mutable arena = new_user_arena()
         let mutable arena_values = ([[S]])::with_capacity(n)
         {
             let mutable j = 0
@@ -209,7 +208,6 @@ function run_sub_test_user_arena_slice<S: Comparable>(mutable t: &testing::T, va
     })
 }
 
-//x:linkname test_user_arena_liveness runtime.TestUserArenaLiveness
 export function test_user_arena_liveness(mutable t: &testing::T) {
     if clobberfree() {
         t.skip("triggers SEGV with GODEBUG=clobberfree=1")
@@ -222,7 +220,6 @@ export function test_user_arena_liveness(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_user_arena_liveness_inner runtime.testUserArenaLiveness
 function test_user_arena_liveness_inner(mutable t: &testing::T, use_arena_finalizer: boolean) {
     defer debug::set_gc_percent(debug::set_gc_percent(-1))
     gc()
@@ -254,7 +251,7 @@ function test_user_arena_liveness_inner(mutable t: &testing::T, use_arena_finali
     gc()
     {
         let mutable i = 0
-        while i < (user_arena_chunk_bytes / unsafe::sizeof(MediumScalarEven::zero())) as integer {
+        while i < (USER_ARENA_CHUNK_BYTES / unsafe::sizeof(MediumScalarEven::zero())) as integer {
             let mutable x: any = nil
             x = nil as &MediumScalarEven
             arena.new(&x)
@@ -285,7 +282,6 @@ function test_user_arena_liveness_inner(mutable t: &testing::T, use_arena_finali
     }
 }
 
-//x:linkname test_user_arena_clears_pointer_bits runtime.TestUserArenaClearsPointerBits
 export function test_user_arena_clears_pointer_bits(mutable t: &testing::T) {
     if clobberfree() {
         t.skip("triggers SEGV with GODEBUG=clobberfree=1")
@@ -299,7 +295,7 @@ export function test_user_arena_clears_pointer_bits(mutable t: &testing::T) {
     let mutable a = new_user_arena()
     {
         let mutable i = 0
-        while i < (user_arena_chunk_bytes / goarch::PTR_SIZE * 3) as integer {
+        while i < (USER_ARENA_CHUNK_BYTES / goarch::PTR_SIZE * 3) as integer {
             let mutable x: any = nil
             x = nil as &SmallPointer
             a.new(&x)
@@ -312,7 +308,7 @@ export function test_user_arena_clears_pointer_bits(mutable t: &testing::T) {
     a = new_user_arena()
     {
         let mutable i = 0
-        while i < (user_arena_chunk_bytes / goarch::PTR_SIZE * 2) as integer {
+        while i < (USER_ARENA_CHUNK_BYTES / goarch::PTR_SIZE * 2) as integer {
             let mutable x: any = nil
             x = nil as &SmallScalar
             a.new(&x)
@@ -336,9 +332,8 @@ export function test_user_arena_clears_pointer_bits(mutable t: &testing::T) {
     gc()
 }
 
-//x:linkname test_user_arena_clone_string runtime.TestUserArenaCloneString
 export function test_user_arena_clone_string(mutable t: &testing::T) {
-    let a = new_user_arena()
+    let mutable a = new_user_arena()
     let s = "abcdefghij"
     let mutable b: [byte] = nil
     a.slice(&b, s.length())
@@ -374,9 +369,8 @@ export function test_user_arena_clone_string(mutable t: &testing::T) {
     a.free()
 }
 
-//x:linkname test_user_arena_clone_pointer runtime.TestUserArenaClonePointer
 export function test_user_arena_clone_pointer(mutable t: &testing::T) {
-    let a = new_user_arena()
+    let mutable a = new_user_arena()
     let x = escape(&SmallScalar {})
     let x_copy = user_arena_clone(x)
     if x as unsafe::Pointer != x_copy as unsafe::Pointer {
@@ -396,9 +390,8 @@ export function test_user_arena_clone_pointer(mutable t: &testing::T) {
     a.free()
 }
 
-//x:linkname test_user_arena_clone_slice runtime.TestUserArenaCloneSlice
 export function test_user_arena_clone_slice(mutable t: &testing::T) {
-    let a = new_user_arena()
+    let mutable a = new_user_arena()
     let s = "klmnopqrstuv"
     let mutable b: [byte] = nil
     a.slice(&b, s.length())
@@ -439,7 +432,6 @@ export function test_user_arena_clone_slice(mutable t: &testing::T) {
     a.free()
 }
 
-//x:linkname test_user_arena_clone_panic runtime.TestUserArenaClonePanic
 export function test_user_arena_clone_panic(mutable t: &testing::T) {
     let mutable s: string = ""
     function() {

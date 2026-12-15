@@ -59,7 +59,7 @@ function fork_and_exec_in_child(argv0: &byte, mutable argv: [&byte], mutable env
     let mutable groups: uintptr = 0
     let mutable upid: uintptr = 0
     let mutable ppid: uintptr = 0
-    let rlim = orig_rlimit_nofile.load()
+    let rlim = orig_rlimit_nofile_inner.load()
     if sys.pdeathsig != 0 {
         (ppid, _, _) = raw_syscall(SYS_GETPID, 0, 0, 0)
     }

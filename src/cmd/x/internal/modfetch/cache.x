@@ -733,8 +733,7 @@ function temp_file(ctx: context::Context, dir: string, prefix: string, perm: fs:
 
 // rewrite_version_list rewrites the version list in dir
 // after a new *.mod file has been written.
-function rewrite_version_list(ctx: context::Context, dir: string) -> Error {
-    let mutable err: Error = nil
+function rewrite_version_list(ctx: context::Context, dir: string) -> (mutable err: Error) {
     if filepath::base(dir) != "@v" {
         base::fatalf("go: internal error: misuse of rewriteVersionList")
     }

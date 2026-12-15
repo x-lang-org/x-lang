@@ -44,7 +44,6 @@ const F_OK = 0
 
 const R_OK = 4
 
-//x:linkname test_faccessat syscall.TestFaccessat
 export function test_faccessat(mutable t: &testing::T) {
     t.chdir(t.temp_dir())
     touch(t, "file1")
@@ -84,7 +83,6 @@ export function test_faccessat(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_fchmodat syscall.TestFchmodat
 export function test_fchmodat(mutable t: &testing::T) {
     t.chdir(t.temp_dir())
     touch(t, "file1")
@@ -93,8 +91,8 @@ export function test_fchmodat(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("Fchmodat: unexpected error: %v", err)
     }
-    let mutable fi: os::FileInfo = nil
-    (fi, err) = os::stat("file1")
+    let (fi, _re_0_1) = os::stat("file1")
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -107,7 +105,6 @@ export function test_fchmodat(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_main syscall.TestMain
 export function test_main(mutable m: &testing::M) {
     if os::getenv("GO_DEATHSIG_PARENT") == "1" {
         death_signal_parent()
@@ -119,9 +116,8 @@ export function test_main(mutable m: &testing::M) {
     os::exit(m.run())
 }
 
-//x:linkname test_parse_netlink_message syscall.TestParseNetlinkMessage
 export function test_parse_netlink_message(mutable t: &testing::T) {
-    for (i, b) in [[
+    for (i, b) in (([[byte]]) { [
         103, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 2, 11, 0, 1, 0, 0, 0, 0, 5, 8,
         0, 3, 0, 8, 0, 6, 0, 0, 0, 0, 1, 63, 0, 10, 0, 69, 16, 0, 59, 39, 82, 64, 0, 64, 6, 21, 89,
         127, 0, 0, 1, 127, 0, 0, 1, 230, 228, 31, 144, 32, 186, 155, 211, 185, 151, 209, 179, 128,
@@ -139,7 +135,7 @@ export function test_parse_netlink_message(mutable t: &testing::T) {
         127, 0, 0, 1, 127, 0, 0, 1, 237, 206, 31, 144, 73, 197, 128, 86, 250, 60, 192, 97, 128, 24,
         1, 86, 104, 64, 0, 0, 1, 1, 8, 10, 0, 52, 198, 200, 0, 51, 135, 232, 101, 115, 97, 103,
         103, 10
-    ]] {
+    ] }) {
         let (m, err) = syscall::parse_netlink_message(b)
         if err != syscall::EINVAL {
             t.errorf("#%d: got %v; want EINVAL", i, err)
@@ -150,7 +146,6 @@ export function test_parse_netlink_message(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_syscall_no_error syscall.TestSyscallNoError
 export function test_syscall_no_error(mutable t: &testing::T) {
     if unsafe::sizeof(0 as uintptr) != 4 {
         t.skip("skipping on non-32bit architecture")
@@ -175,8 +170,8 @@ export function test_syscall_no_error(mutable t: &testing::T) {
         t.fatalf("cannot open binary %q, %v", os::args[0], err)
     }
     defer src.close()
-    let mutable dst: &os::File = nil
-    (dst, err) = os::open_file(tmp_binary, os::O_WRONLY | os::O_CREATE | os::O_TRUNC, 0o755)
+    let (mutable dst, _re_1_1) = os::open_file(tmp_binary, os::O_WRONLY | os::O_CREATE | os::O_TRUNC, 0o755)
+    err = _re_1_1
     if err != nil {
         t.fatalf("cannot create temporary binary %q, %v", tmp_binary, err)
     }
@@ -201,8 +196,8 @@ export function test_syscall_no_error(mutable t: &testing::T) {
     }
     let mutable cmd = exec::command(tmp_binary)
     cmd.env = os::environ().appending("GO_SYSCALL_NOERROR=1")
-    let mutable out: [byte] = nil
-    (out, err) = cmd.combined_output()
+    let (out, _re_2_1) = cmd.combined_output()
+    err = _re_2_1
     if err != nil {
         t.fatalf("failed to start first child process: %v", err)
     }
@@ -216,7 +211,6 @@ export function test_syscall_no_error(mutable t: &testing::T) {
     }
 }
 
-//x:linkname filesystem_is_no_suid syscall.filesystemIsNoSUID
 // filesystem_is_no_suid reports whether the filesystem for the given
 // path is mounted nosuid.
 function filesystem_is_no_suid(path: string) -> boolean {
@@ -227,10 +221,9 @@ function filesystem_is_no_suid(path: string) -> boolean {
     return st.flags & syscall::MS_NOSUID != 0
 }
 
-//x:linkname syscall_no_error syscall.syscallNoError
 function syscall_no_error() {
-    let (euid1, _, e) = syscall::raw_syscall(syscall::sys_geteuid, 0, 0, 0)
-    let (euid2, _) = syscall::raw_syscall_no_error(syscall::sys_geteuid, 0, 0, 0)
+    let (euid1, _, e) = syscall::raw_syscall(syscall::SYS_GETEUID_inner, 0, 0, 0)
+    let (euid2, _) = syscall::raw_syscall_no_error(syscall::SYS_GETEUID_inner, 0, 0, 0)
     fmt::println(euid1 as uintptr, "/", e as integer, "/", euid2 as uintptr)
     os::exit(0)
 }
@@ -239,7 +232,6 @@ export const PR_GET_KEEPCAPS: uintptr = 7
 
 export const PR_SET_KEEPCAPS = 8
 
-//x:linkname test_all_threads_syscall syscall.TestAllThreadsSyscall
 // test_all_threads_syscall tests that the go runtime can perform
 // syscalls that execute on all OSThreads - with which to support
 // POSIX semantics for security state changes.
@@ -336,7 +328,6 @@ export function test_all_threads_syscall(mutable t: &testing::T) {
     }
 }
 
-//x:linkname compare_status syscall.compareStatus
 // compare_status is used to confirm the contents of the thread
 // specific status files match expectations.
 function compare_status(filter: string, expect: string) -> Error {
@@ -386,7 +377,6 @@ function compare_status(filter: string, expect: string) -> Error {
     return nil
 }
 
-//x:linkname kill_a_thread syscall.killAThread
 // kill_a_thread locks the task to an OS thread and exits; this
 // causes an OS thread to terminate.
 function kill_a_thread(c: Channel<struct {}>) {
@@ -395,7 +385,6 @@ function kill_a_thread(c: Channel<struct {}>) {
     return
 }
 
-//x:linkname test_setuid_etc syscall.TestSetuidEtc
 // test_setuid_etc performs tests on all of the wrapped system calls
 // that mirror to the 9 glibc syscalls with POSIX semantics. The test
 // here is considered authoritative and should compile and run
@@ -590,7 +579,6 @@ export function test_setuid_etc(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_all_threads_syscall_error syscall.TestAllThreadsSyscallError
 // test_all_threads_syscall_error verifies that errors are properly returned when
 // the syscall fails on the original thread.
 export function test_all_threads_syscall_error(mutable t: &testing::T) {
@@ -603,7 +591,6 @@ export function test_all_threads_syscall_error(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_all_threads_syscall_blocked_syscall syscall.TestAllThreadsSyscallBlockedSyscall
 // test_all_threads_syscall_blocked_syscall confirms that AllThreadsSyscall
 // can interrupt threads in long-running system calls. This test will
 // deadlock if this doesn't work correctly.
@@ -652,10 +639,9 @@ export function test_all_threads_syscall_blocked_syscall(mutable t: &testing::T)
     wg.wait()
 }
 
-//x:linkname test_prlimit_self syscall.TestPrlimitSelf
 export function test_prlimit_self(mutable t: &testing::T) {
     let orig_limit = syscall::orig_rlimit_nofile()
-    let orig_rlimit_nofile = syscall::get_internal_orig_rlimit_nofile()
+    let mutable orig_rlimit_nofile = syscall::get_internal_orig_rlimit_nofile()
     if orig_limit == nil {
         defer orig_rlimit_nofile.store(orig_limit)
         orig_rlimit_nofile.store(&syscall::Rlimit { cur: 1024, max: 65536 })
@@ -679,10 +665,9 @@ export function test_prlimit_self(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_prlimit_other_process syscall.TestPrlimitOtherProcess
 export function test_prlimit_other_process(mutable t: &testing::T) {
     let orig_limit = syscall::orig_rlimit_nofile()
-    let orig_rlimit_nofile = syscall::get_internal_orig_rlimit_nofile()
+    let mutable orig_rlimit_nofile = syscall::get_internal_orig_rlimit_nofile()
     if orig_limit == nil {
         defer orig_rlimit_nofile.store(orig_limit)
         orig_rlimit_nofile.store(&syscall::Rlimit { cur: 1024, max: 65536 })
@@ -715,7 +700,6 @@ export function test_prlimit_other_process(mutable t: &testing::T) {
 
 const MAGIC_RLIMIT_VALUE = 42
 
-//x:linkname test_prlimit_file_limit syscall.TestPrlimitFileLimit
 // test_prlimit_file_limit tests that we can start a Go program, use
 // prlimit to change its NOFILE limit, and have that updated limit be
 // seen by children. See issue #66797.
@@ -730,7 +714,7 @@ export function test_prlimit_file_limit(mutable t: &testing::T) {
             return
         }
     }
-    let orig_rlimit_nofile = syscall::get_internal_orig_rlimit_nofile()
+    let mutable orig_rlimit_nofile = syscall::get_internal_orig_rlimit_nofile()
     defer orig_rlimit_nofile.store(orig_rlimit_nofile.load())
     let mutable lim = syscall::Rlimit {}
     {
@@ -751,17 +735,15 @@ export function test_prlimit_file_limit(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable r1: &os::File = nil
-    let mutable w1: &os::File = nil
-    (r1, w1, err) = os::pipe()
+    let (mutable r1, mutable w1, _re_3_2) = os::pipe()
+    err = _re_3_2
     if err != nil {
         t.fatal(err)
     }
     defer r1.close()
     defer w1.close()
-    let mutable r2: &os::File = nil
-    let mutable w2: &os::File = nil
-    (r2, w2, err) = os::pipe()
+    let (mutable r2, mutable w2, _re_4_2) = os::pipe()
+    err = _re_4_2
     if err != nil {
         t.fatal(err)
     }
@@ -815,7 +797,6 @@ export function test_prlimit_file_limit(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_prlimit_file_limit_helper1 syscall.testPrlimitFileLimitHelper1
 // test_prlimit_file_limit_helper1 is run by TestPrlimitFileLimit.
 function test_prlimit_file_limit_helper1(mutable t: &testing::T) {
     let mutable lim = syscall::Rlimit {}
@@ -873,8 +854,8 @@ function test_prlimit_file_limit_helper1(mutable t: &testing::T) {
     cmd = testenv::clean_cmd_env(cmd)
     cmd.env = cmd.env.appending("GO_WANT_HELPER_PROCESS=prlimit2")
     t.logf("running %s %s", exe, ARG)
-    let mutable out: [byte] = nil
-    (out, err) = cmd.combined_output()
+    let (out, _re_5_1) = cmd.combined_output()
+    err = _re_5_1
     if out.length() > 0 {
         t.logf("%s", out)
     }
@@ -885,7 +866,6 @@ function test_prlimit_file_limit_helper1(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_prlimit_file_limit_helper2 syscall.testPrlimitFileLimitHelper2
 // test_prlimit_file_limit_helper2 is run by testPrlimitFileLimit1.
 function test_prlimit_file_limit_helper2(mutable t: &testing::T) {
     let mutable lim = syscall::Rlimit {}

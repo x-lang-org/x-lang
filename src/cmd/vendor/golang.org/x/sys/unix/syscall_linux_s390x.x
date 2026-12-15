@@ -8,7 +8,7 @@ module unix
 
 import unsafe
 
-//x:linkname time golang.org/x/sys/unix.Time
+//x:linkname time cmd/vendor/golang.org/x/sys/unix.Time
 export function time(mutable t: &Time_t) -> (Time_t, Error) {
     let mutable err: Error = nil
     let mutable tv = Timeval {}
@@ -22,22 +22,22 @@ export function time(mutable t: &Time_t) -> (Time_t, Error) {
     return (tv.sec as Time_t, nil)
 }
 
-//x:linkname set_timespec golang.org/x/sys/unix.setTimespec
+//x:linkname set_timespec cmd/vendor/golang.org/x/sys/unix.setTimespec
 function set_timespec(sec: int64, nsec: int64) -> Timespec {
     return Timespec { sec: sec, nsec: nsec }
 }
 
-//x:linkname set_timeval golang.org/x/sys/unix.setTimeval
+//x:linkname set_timeval cmd/vendor/golang.org/x/sys/unix.setTimeval
 function set_timeval(sec: int64, usec: int64) -> Timeval {
     return Timeval { sec: sec, usec: usec }
 }
 
-//x:linkname ioperm golang.org/x/sys/unix.Ioperm
+//x:linkname ioperm cmd/vendor/golang.org/x/sys/unix.Ioperm
 export function ioperm(from: integer, num: integer, on: integer) -> Error {
     return ENOSYS
 }
 
-//x:linkname iopl golang.org/x/sys/unix.Iopl
+//x:linkname iopl cmd/vendor/golang.org/x/sys/unix.Iopl
 export function iopl(level: integer) -> Error {
     return ENOSYS
 }
@@ -70,7 +70,7 @@ export function (mutable rsa: &RawSockaddrNFCLLCP).set_service_name_len(length: 
     rsa.service_name_len = length as uint64
 }
 
-//x:linkname mmap_inner golang.org/x/sys/unix.mmap
+//x:linkname mmap_inner cmd/vendor/golang.org/x/sys/unix.mmap
 // Linux on s390x uses the old mmap interface, which requires arguments to be passed in a struct.
 // mmap2 also requires arguments to be passed in a struct; it is currently not exposed in <asm/unistd.h>.
 function mmap_inner(addr: uintptr, length: uintptr, prot: integer, flags: integer, fd: integer, offset: int64) -> (uintptr, Error) {
@@ -126,7 +126,7 @@ const NET_RECV_M_MSG = 19
 
 const NET_SEND_M_MSG = 20
 
-//x:linkname accept4_inner golang.org/x/sys/unix.accept4
+//x:linkname accept4_inner cmd/vendor/golang.org/x/sys/unix.accept4
 function accept4_inner(s: integer, rsa: &RawSockaddrAny, addrlen: &Socklen, flags: integer) -> (integer, Error) {
     let mutable args = ([uintptr; 4]) { s as uintptr, rsa as unsafe::Pointer as uintptr, addrlen as unsafe::Pointer as uintptr, flags as uintptr }
     let (fd, _, err) = syscall(SYS_SOCKETCALL, NET_ACCEPT4, (&args) as unsafe::Pointer as uintptr, 0)
@@ -136,7 +136,7 @@ function accept4_inner(s: integer, rsa: &RawSockaddrAny, addrlen: &Socklen, flag
     return (fd as integer, nil)
 }
 
-//x:linkname getsockname_inner golang.org/x/sys/unix.getsockname
+//x:linkname getsockname_inner cmd/vendor/golang.org/x/sys/unix.getsockname
 function getsockname_inner(s: integer, rsa: &RawSockaddrAny, addrlen: &Socklen) -> Error {
     let mutable args = ([uintptr; 3]) { s as uintptr, rsa as unsafe::Pointer as uintptr, addrlen as unsafe::Pointer as uintptr }
     let (_, _, err) = raw_syscall(SYS_SOCKETCALL, NET_GET_SOCK_NAME, (&args) as unsafe::Pointer as uintptr, 0)
@@ -146,7 +146,7 @@ function getsockname_inner(s: integer, rsa: &RawSockaddrAny, addrlen: &Socklen) 
     return nil
 }
 
-//x:linkname getpeername_inner golang.org/x/sys/unix.getpeername
+//x:linkname getpeername_inner cmd/vendor/golang.org/x/sys/unix.getpeername
 function getpeername_inner(s: integer, rsa: &RawSockaddrAny, addrlen: &Socklen) -> Error {
     let mutable args = ([uintptr; 3]) { s as uintptr, rsa as unsafe::Pointer as uintptr, addrlen as unsafe::Pointer as uintptr }
     let (_, _, err) = raw_syscall(SYS_SOCKETCALL, NET_GET_PEER_NAME, (&args) as unsafe::Pointer as uintptr, 0)
@@ -156,7 +156,7 @@ function getpeername_inner(s: integer, rsa: &RawSockaddrAny, addrlen: &Socklen) 
     return nil
 }
 
-//x:linkname socketpair_inner golang.org/x/sys/unix.socketpair
+//x:linkname socketpair_inner cmd/vendor/golang.org/x/sys/unix.socketpair
 function socketpair_inner(domain: integer, typ: integer, flags: integer, fd: &[int32; 2]) -> Error {
     let mutable args = ([uintptr; 4]) { domain as uintptr, typ as uintptr, flags as uintptr, fd as unsafe::Pointer as uintptr }
     let (_, _, err) = raw_syscall(SYS_SOCKETCALL, NET_SOCKET_PAIR, (&args) as unsafe::Pointer as uintptr, 0)
@@ -166,7 +166,7 @@ function socketpair_inner(domain: integer, typ: integer, flags: integer, fd: &[i
     return nil
 }
 
-//x:linkname bind_inner golang.org/x/sys/unix.bind
+//x:linkname bind_inner cmd/vendor/golang.org/x/sys/unix.bind
 function bind_inner(s: integer, addr: unsafe::Pointer, addrlen: Socklen) -> Error {
     let mutable args = ([uintptr; 3]) { s as uintptr, addr as uintptr, addrlen as uintptr }
     let (_, _, err) = syscall(SYS_SOCKETCALL, NET_BIND, (&args) as unsafe::Pointer as uintptr, 0)
@@ -176,7 +176,7 @@ function bind_inner(s: integer, addr: unsafe::Pointer, addrlen: Socklen) -> Erro
     return nil
 }
 
-//x:linkname connect_inner golang.org/x/sys/unix.connect
+//x:linkname connect_inner cmd/vendor/golang.org/x/sys/unix.connect
 function connect_inner(s: integer, addr: unsafe::Pointer, addrlen: Socklen) -> Error {
     let mutable args = ([uintptr; 3]) { s as uintptr, addr as uintptr, addrlen as uintptr }
     let (_, _, err) = syscall(SYS_SOCKETCALL, NET_CONNECT, (&args) as unsafe::Pointer as uintptr, 0)
@@ -186,7 +186,7 @@ function connect_inner(s: integer, addr: unsafe::Pointer, addrlen: Socklen) -> E
     return nil
 }
 
-//x:linkname socket_inner golang.org/x/sys/unix.socket
+//x:linkname socket_inner cmd/vendor/golang.org/x/sys/unix.socket
 function socket_inner(domain: integer, typ: integer, proto: integer) -> (integer, Error) {
     let mutable args = ([uintptr; 3]) { domain as uintptr, typ as uintptr, proto as uintptr }
     let (fd, _, err) = raw_syscall(SYS_SOCKETCALL, NET_SOCKET, (&args) as unsafe::Pointer as uintptr, 0)
@@ -214,7 +214,7 @@ function setsockopt(s: integer, level: integer, name: integer, val: unsafe::Poin
     return nil
 }
 
-//x:linkname recvfrom_inner golang.org/x/sys/unix.recvfrom
+//x:linkname recvfrom_inner cmd/vendor/golang.org/x/sys/unix.recvfrom
 function recvfrom_inner(s: integer, mutable p: [byte], flags: integer, from: &RawSockaddrAny, fromlen: &Socklen) -> (integer, Error) {
     let mutable base: uintptr = 0
     if p.length() > 0 {
@@ -228,7 +228,7 @@ function recvfrom_inner(s: integer, mutable p: [byte], flags: integer, from: &Ra
     return (n as integer, nil)
 }
 
-//x:linkname sendto_inner golang.org/x/sys/unix.sendto
+//x:linkname sendto_inner cmd/vendor/golang.org/x/sys/unix.sendto
 function sendto_inner(s: integer, mutable p: [byte], flags: integer, to: unsafe::Pointer, addrlen: Socklen) -> Error {
     let mutable base: uintptr = 0
     if p.length() > 0 {
@@ -242,7 +242,7 @@ function sendto_inner(s: integer, mutable p: [byte], flags: integer, to: unsafe:
     return nil
 }
 
-//x:linkname recvmsg_inner golang.org/x/sys/unix.recvmsg
+//x:linkname recvmsg_inner cmd/vendor/golang.org/x/sys/unix.recvmsg
 function recvmsg_inner(s: integer, msg: &Msghdr, flags: integer) -> (integer, Error) {
     let mutable args = ([uintptr; 3]) { s as uintptr, msg as unsafe::Pointer as uintptr, flags as uintptr }
     let (n, _, err) = syscall(SYS_SOCKETCALL, NET_RECV_MSG, (&args) as unsafe::Pointer as uintptr, 0)
@@ -252,7 +252,7 @@ function recvmsg_inner(s: integer, msg: &Msghdr, flags: integer) -> (integer, Er
     return (n as integer, nil)
 }
 
-//x:linkname sendmsg_inner golang.org/x/sys/unix.sendmsg
+//x:linkname sendmsg_inner cmd/vendor/golang.org/x/sys/unix.sendmsg
 function sendmsg_inner(s: integer, msg: &Msghdr, flags: integer) -> (integer, Error) {
     let mutable args = ([uintptr; 3]) { s as uintptr, msg as unsafe::Pointer as uintptr, flags as uintptr }
     let (n, _, err) = syscall(SYS_SOCKETCALL, NET_SEND_MSG, (&args) as unsafe::Pointer as uintptr, 0)
@@ -262,7 +262,7 @@ function sendmsg_inner(s: integer, msg: &Msghdr, flags: integer) -> (integer, Er
     return (n as integer, nil)
 }
 
-//x:linkname listen golang.org/x/sys/unix.Listen
+//x:linkname listen cmd/vendor/golang.org/x/sys/unix.Listen
 export function listen(s: integer, n: integer) -> Error {
     let mutable args = ([uintptr; 2]) { s as uintptr, n as uintptr }
     let (_, _, err) = syscall(SYS_SOCKETCALL, NET_LISTEN, (&args) as unsafe::Pointer as uintptr, 0)
@@ -272,7 +272,7 @@ export function listen(s: integer, n: integer) -> Error {
     return nil
 }
 
-//x:linkname shutdown golang.org/x/sys/unix.Shutdown
+//x:linkname shutdown cmd/vendor/golang.org/x/sys/unix.Shutdown
 export function shutdown(s: integer, how: integer) -> Error {
     let mutable args = ([uintptr; 2]) { s as uintptr, how as uintptr }
     let (_, _, err) = syscall(SYS_SOCKETCALL, NET_SHUTDOWN, (&args) as unsafe::Pointer as uintptr, 0)
@@ -282,7 +282,7 @@ export function shutdown(s: integer, how: integer) -> Error {
     return nil
 }
 
-//x:linkname kexec_file_load golang.org/x/sys/unix.KexecFileLoad
+//x:linkname kexec_file_load cmd/vendor/golang.org/x/sys/unix.KexecFileLoad
 export function kexec_file_load(kernel_fd: integer, initrd_fd: integer, cmdline: string, flags: integer) -> Error {
     let mutable cmdline_len = cmdline.length()
     if cmdline_len > 0 {

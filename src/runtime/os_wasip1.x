@@ -96,7 +96,7 @@ alias Userdata = uint64
 // struct size because errno is declared as a 32 bits type, so we declare the
 // error field as a plain uint16.
 struct Event {
-    _host_layout: structs::HostLayout,
+    _: structs::HostLayout,
     userdata: Userdata,
     error: uint16,
     typ: Eventtype,
@@ -104,7 +104,7 @@ struct Event {
 }
 
 struct EventFdReadwrite {
-    _host_layout: structs::HostLayout,
+    _: structs::HostLayout,
     nbytes: Filesize,
     flags: Eventrwflags,
 }
@@ -114,7 +114,7 @@ alias Subclockflags = uint16
 const SUBSCRIPTION_CLOCK_ABSTIME: Subclockflags = 1
 
 struct SubscriptionClock {
-    _host_layout: structs::HostLayout,
+    _: structs::HostLayout,
     id: Clockid,
     timeout: Timestamp,
     precision: Timestamp,
@@ -122,12 +122,12 @@ struct SubscriptionClock {
 }
 
 struct SubscriptionFdReadwrite {
-    _host_layout: structs::HostLayout,
+    _: structs::HostLayout,
     fd: int32,
 }
 
 struct Subscription {
-    _host_layout: structs::HostLayout,
+    _: structs::HostLayout,
     userdata: Userdata,
     u: SubscriptionUnion,
 }
@@ -159,7 +159,8 @@ function write1(fd: uintptr, p: unsafe::Pointer, n: int32) -> int32 {
     return nwritten as int32
 }
 
-function usleep(usec: uint32) {
+//x:linkname usleep_inner runtime.usleep
+function usleep_inner(usec: uint32) {
     let mutable in = Subscription {}
     let mutable out = Event {}
     let mutable nevents: Size = 0
@@ -209,20 +210,20 @@ function goenvs() {
     if environ_sizes_get(&environ_count, &environ_buf_len) != 0 {
         throw("environ_sizes_get failed")
     }
-    envs = ([string])::with_length(environ_count)
+    envs_inner = ([string])::with_length(environ_count)
     if environ_count > 0 {
         let mutable environ = ([Uintptr32])::with_length(environ_count)
         let mutable environ_buf = ([byte])::with_length(environ_buf_len)
         if environ_get(&environ[0], &environ_buf[0]) != 0 {
             throw("environ_get failed")
         }
-        for i in 0..<envs.length() {
+        for i in 0..<envs_inner.length() {
             let start = environ[i] - ((&environ_buf[0]) as unsafe::Pointer as uintptr as Uintptr32)
             let mutable end = start
             while environ_buf[end] != 0 {
                 end += 1
             }
-            envs[i] = environ_buf[start..<end] as string
+            envs_inner[i] = environ_buf[start..<end] as string
         }
     }
 }

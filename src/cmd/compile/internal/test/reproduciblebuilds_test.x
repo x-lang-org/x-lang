@@ -36,8 +36,8 @@ export function test_reproducible_builds(mutable t: &testing::T) {
                     if err != nil {
                         t.fatalf("failed to compile: %v\n%s", err, out)
                     }
-                    let mutable obj: [byte] = nil
-                    (obj, err) = os::read_file(tmp.name())
+                    let (obj, _re_0_1) = os::read_file(tmp.name())
+                    err = _re_0_1
                     if err != nil {
                         t.fatalf("failed to read object file: %v", err)
                     }

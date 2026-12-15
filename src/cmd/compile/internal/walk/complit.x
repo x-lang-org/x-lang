@@ -364,8 +364,8 @@ function maplit(mutable n: &ir::CompLitExpr, m: ir::Node, init: &ir::Nodes) {
         body = typecheck::stmt(body)
         body = order_stmt_in_place(body, ({string: [&ir::Name]})::new())
         let mutable loop_count = ir::new_for_stmt(base::pos, nil, cond, incr, nil, false)
-        loop_count.body = [body]
-        loop_count.set_init([zero])
+        loop_count.body = ([ir::Node]) { body }
+        loop_count.set_init(([ir::Node]) { zero })
         append_walk_stmt(init, loop_count)
         return
     }

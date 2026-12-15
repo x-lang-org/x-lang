@@ -7,11 +7,11 @@ module runtime
 
 import unsafe
 
-// ListHeadManual points to the head of an intrusive doubly-linked list of
+// ListHeadManual_inner points to the head of an intrusive doubly-linked list of
 // objects.
 // Prior to use, you must call init to store the offset of listNodeManual fields.
 // Every object in the list should be the same type.
-struct ListHeadManual {
+struct ListHeadManual_inner {
     obj: uintptr,
     initialized: boolean,
     node_offset: uintptr,
@@ -19,12 +19,12 @@ struct ListHeadManual {
 
 // ListHeadManual.init initializes the list head. off is the offset (via unsafe.Offsetof) of
 // the listNodeManual field in the objects in the list.
-function (mutable head: &ListHeadManual).init(off: uintptr) {
+function (mutable head: &ListHeadManual_inner).init(off: uintptr) {
     head.initialized = true
     head.node_offset = off
 }
 
-// ListNodeManual is the linked list node for objects in a listHeadManual list.
+// ListNodeManual_inner is the linked list node for objects in a listHeadManual list.
 // listNodeManual must be stored as a field in objects placed in the linked list.
 // The offset of the field is registered via listHeadManual.init.
 // For example:
@@ -34,33 +34,33 @@ function (mutable head: &ListHeadManual).init(off: uintptr) {
 // }
 // var fooHead listHeadManual
 // fooHead.init(unsafe.Offsetof(foo{}.node))
-struct ListNodeManual {
+struct ListNodeManual_inner {
     prev: uintptr,
     next: uintptr,
 }
 
-function (head: &ListHeadManual).get_node(p: unsafe::Pointer) -> &ListNodeManual {
+function (head: &ListHeadManual_inner).get_node(p: unsafe::Pointer) -> &ListNodeManual_inner {
     if not head.initialized {
         throw("runtime: uninitialized listHead")
     }
     if p == nil {
         return nil
     }
-    return unsafe::add(p, head.node_offset) as &ListNodeManual
+    return unsafe::add(p, head.node_offset) as &ListNodeManual_inner
 }
 
 // Returns true if the list is empty.
-function (head: &ListHeadManual).empty() -> boolean {
+function (head: &ListHeadManual_inner).empty() -> boolean {
     return head.obj == 0
 }
 
 // Returns the head of the list without removing it.
-function (head: &ListHeadManual).head() -> unsafe::Pointer {
+function (head: &ListHeadManual_inner).head() -> unsafe::Pointer {
     return head.obj as unsafe::Pointer
 }
 
 // Push p onto the front of the list.
-function (mutable head: &ListHeadManual).push(p: unsafe::Pointer) {
+function (mutable head: &ListHeadManual_inner).push(p: unsafe::Pointer) {
     let mutable p_node = head.get_node(p)
     p_node.next = head.obj
     if head.obj != 0 {
@@ -71,7 +71,7 @@ function (mutable head: &ListHeadManual).push(p: unsafe::Pointer) {
 }
 
 // Pop removes the head of the list.
-function (mutable head: &ListHeadManual).pop() -> unsafe::Pointer {
+function (mutable head: &ListHeadManual_inner).pop() -> unsafe::Pointer {
     if head.obj == 0 {
         return nil
     }
@@ -87,7 +87,7 @@ function (mutable head: &ListHeadManual).pop() -> unsafe::Pointer {
 }
 
 // Remove p from the middle of the list.
-function (mutable head: &ListHeadManual).remove(p: unsafe::Pointer) {
+function (mutable head: &ListHeadManual_inner).remove(p: unsafe::Pointer) {
     if head.obj as unsafe::Pointer == p {
         head.pop()
         return

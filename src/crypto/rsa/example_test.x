@@ -24,8 +24,8 @@ export function example_generate_key() {
         fmt::fprintf(os::stderr, "Error generating RSA key: %s", err)
         return
     }
-    let mutable der: [byte] = nil
-    (der, err) = x509::marshal_pkcs8_private_key(private_key)
+    let (der, _re_0_1) = x509::marshal_pkcs8_private_key(private_key)
+    err = _re_0_1
     if err != nil {
         fmt::fprintf(os::stderr, "Error marshalling RSA private key: %s", err)
         return
@@ -77,14 +77,14 @@ export function example_decrypt_pkcs1v15_session_key() {
         panic("aes.NewCipher failed: " + err.error())
     }
     let zero_nonce: [byte; 12] = ([byte; 12])::zero()
-    let mutable aead: cipher::AEAD = nil
-    (aead, err) = cipher::new_gcm(block)
+    let (aead, _re_1_1) = cipher::new_gcm(block)
+    err = _re_1_1
     if err != nil {
         panic("cipher.NewGCM failed: " + err.error())
     }
     let (ciphertext, _) = hex::decode_string("00112233445566")
-    let mutable plaintext: [byte] = nil
-    (plaintext, err) = aead.open(nil, zero_nonce[..], ciphertext, nil)
+    let (plaintext, _re_2_1) = aead.open(nil, zero_nonce[..], ciphertext, nil)
+    err = _re_2_1
     if err != nil {
         fmt::fprintf(os::stderr, "Error decrypting: %s\n", err)
         return

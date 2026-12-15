@@ -102,8 +102,8 @@ export function test_entropy_samples(mutable t: &testing::T) {
             t.fatalf("failed to get current working directory: %v", err)
         }
         t.logf("running ea_non_iid analysis")
-        let mutable out: [byte] = nil
-        (out, err) = testenv::command(t, "docker", "run", "--rm", "-v", fmt::sprintf("%s:%s", pwd, pwd), "-w", pwd, "nist-sp800-90b", "ea_non_iid", seq_samples_name, "8").combined_output()
+        let (mutable out, _re_0_1) = testenv::command(t, "docker", "run", "--rm", "-v", fmt::sprintf("%s:%s", pwd, pwd), "-w", pwd, "nist-sp800-90b", "ea_non_iid", seq_samples_name, "8").combined_output()
+        err = _re_0_1
         if err != nil {
             t.fatalf("ea_non_iid failed: %v\n%s", err, out)
         }
@@ -228,8 +228,8 @@ export function test_entropy_unchanged(mutable t: &testing::T) {
             if d.is_dir() {
                 return nil
             }
-            let mutable data: [byte] = nil
-            (data, err) = fs::read_file(root, path)
+            let (data, _re_1_1) = fs::read_file(root, path)
+            err = _re_1_1
             if err != nil {
                 return err
             }
@@ -242,7 +242,7 @@ export function test_entropy_unchanged(mutable t: &testing::T) {
             t.fatalf("WalkDir: %v", err)
         }
     }
-    let exp = "2541273241ae8aafe55026328354ed3799df1e2fb308b2097833203a42911b53"
+    let exp = "dd4f23a74a2f9336022e1e2a3ecf158312b22ad3975c07fd4a35ac81f49172d2"
     {
         let got = hex::encode_to_string(h.sum(nil))
         if got != exp {

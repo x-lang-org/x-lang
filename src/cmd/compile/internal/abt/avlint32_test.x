@@ -18,7 +18,7 @@ function make_tree(mutable te: &testing::T, x: [int32], check: boolean) -> (&T, 
     k = 0
     min = 0x7fffffff as int32
     max = (-0x80000000) as int32
-    let mutable history: [&T] = []
+    let mutable history = ([&T])::with_length(0)
     for d in x {
         d = d + d
         if check {
@@ -147,7 +147,7 @@ function applic_bounds(mutable te: &testing::T, x: [int32]) {
 function applic_delete_min(mutable te: &testing::T, x: [int32]) {
     let (mutable t, _, _, _) = make_tree(te, x, false)
     let (_, mutable size) = t.well_formed()
-    let mutable history: [&T] = []
+    let mutable history = ([&T])::with_length(0)
     while not t.is_empty() {
         let (k, _) = t.min()
         history = history.appending(t.copy())
@@ -186,7 +186,7 @@ function applic_delete_min(mutable te: &testing::T, x: [int32]) {
 function applic_delete_max(mutable te: &testing::T, x: [int32]) {
     let (mutable t, _, _, _) = make_tree(te, x, false)
     let (_, mutable size) = t.well_formed()
-    let mutable history: [&T] = []
+    let mutable history = ([&T])::with_length(0)
     while not t.is_empty() {
         let (k, _) = t.max()
         history = history.appending(t.copy())
@@ -225,7 +225,7 @@ function applic_delete_max(mutable te: &testing::T, x: [int32]) {
 function applic_delete(mutable te: &testing::T, x: [int32]) {
     let (mutable t, _, _, _) = make_tree(te, x, false)
     let (_, mutable size) = t.well_formed()
-    let mutable history: [&T] = []
+    let mutable history = ([&T])::with_length(0)
     let missing = t.delete(11)
     if missing != nil {
         te.errorf("Returned a value when there should have been none, %v", missing)

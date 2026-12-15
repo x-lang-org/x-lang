@@ -58,8 +58,8 @@ export function create_temp(mutable dir: string, pattern: string) -> (&File, Err
     }
 }
 
-//x:linkname err_pattern_has_separator os.errPatternHasSeparator
-let err_pattern_has_separator = errors::new("pattern contains path separator")
+//x:linkname err_pattern_has_separator_inner os.errPatternHasSeparator
+let err_pattern_has_separator_inner = errors::new("pattern contains path separator")
 
 //x:linkname prefix_and_suffix os.prefixAndSuffix
 // prefix_and_suffix splits pattern by the last wildcard "*", if applicable,
@@ -71,7 +71,7 @@ function prefix_and_suffix(pattern: string) -> (string, string, Error) {
         let mutable i = 0
         while i < pattern.length() {
             if is_path_separator(pattern[i]) {
-                return ("", "", err_pattern_has_separator)
+                return ("", "", err_pattern_has_separator_inner)
             }
             i += 1
         }

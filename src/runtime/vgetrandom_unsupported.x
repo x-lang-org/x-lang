@@ -14,7 +14,7 @@ function vgetrandom(p: [byte], flags: uint32) -> (integer, boolean) {
 }
 
 //x:linkname vgetrandom_destroy runtime.vgetrandomDestroy
-function vgetrandom_destroy(mp: &M) {
+function vgetrandom_destroy(mp: &M_inner) {
 }
 
 //x:linkname vgetrandom_init runtime.vgetrandomInit

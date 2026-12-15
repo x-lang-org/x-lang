@@ -54,9 +54,9 @@ const PHYS_PAGE_ALIGNED_STACKS = GOOS == "openbsd"
 // mheap must not be heap-allocated because it contains mSpanLists,
 // which must not be heap-allocated.
 struct Mheap {
-    _not_in_heap: sys::NotInHeap,
-    lock: Mutex,
-    pages: PageAlloc,
+    _: sys::NotInHeap,
+    lock: Mutex_inner,
+    pages: PageAlloc_inner,
     sweepgen: uint32,
     allspans: [&Mspan],
     pages_in_use: atomic::Uintptr,
@@ -66,7 +66,7 @@ struct Mheap {
     sweep_pages_per_byte: float,
     reclaim_index: atomic::Uint64,
     reclaim_credit: atomic::Uintptr,
-    _cache_line_pad_1: cpu::CacheLinePad,
+    _: cpu::CacheLinePad,
     arenas: [&[&HeapArena; 1 << ARENA_L2_BITS]; 1 << ARENA_L1_BITS],
     arenas_huge_pages: boolean,
     heap_arena_alloc: LinearAlloc,
@@ -91,11 +91,11 @@ struct Mheap {
     special_weak_handle_alloc: Fixalloc,
     special_bubble_alloc: Fixalloc,
     special_secret_alloc: Fixalloc,
-    speciallock: Mutex,
+    speciallock: Mutex_inner,
     arena_hint_alloc: Fixalloc,
     user_arena: struct { arena_hints: &ArenaHint, quarantine_list: MSpanList, ready_list: MSpanList },
     cleanup_id: uint64,
-    _cache_line_pad_2: cpu::CacheLinePad,
+    _: cpu::CacheLinePad,
     immortal_weak_handles: ImmortalWeakHandleMap,
     unused: &Specialfinalizer,
 }
@@ -105,7 +105,7 @@ let mutable mheap_: Mheap
 // A heapArena stores metadata for a heap arena. heapArenas are stored
 // outside of the Go heap and accessed via the mheap_.arenas index.
 struct HeapArena {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
     spans: [&Mspan; PAGES_PER_ARENA],
     page_in_use: [uint8; PAGES_PER_ARENA / 8],
     page_marks: [uint8; PAGES_PER_ARENA / 8],
@@ -118,7 +118,7 @@ struct HeapArena {
 // ArenaHint is a hint for where to grow the heap arenas. See
 // mheap_.arenaHints.
 struct ArenaHint {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
     addr: uintptr,
     down: boolean,
     next: &ArenaHint,
@@ -173,7 +173,7 @@ function (mutable b: &MSpanStateBox).get() -> MSpanState {
 }
 
 struct Mspan {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
     next: &Mspan,
     prev: &Mspan,
     list: &MSpanList,
@@ -197,9 +197,9 @@ struct Mspan {
     alloc_count_before_cache: uint16,
     elemsize: uintptr,
     limit: uintptr,
-    speciallock: Mutex,
+    speciallock: Mutex_inner,
     specials: &Special,
-    user_arena_chunk_free: AddrRange,
+    user_arena_chunk_free: AddrRange_inner,
     large_type: &Type,
 }
 
@@ -376,7 +376,7 @@ function span_of(p: uintptr) -> &Mspan {
     if ha == nil {
         return nil
     }
-    return ha.spans[p / PAGE_SIZE_inner % PAGES_PER_ARENA]
+    return ha.spans[p / PAGE_SIZE_inner_2 % PAGES_PER_ARENA]
 }
 
 //x:linkname span_of_unchecked runtime.spanOfUnchecked
@@ -386,7 +386,7 @@ function span_of(p: uintptr) -> &Mspan {
 //x:nosplit
 function span_of_unchecked(p: uintptr) -> &Mspan {
     let ai = arena_index(p)
-    return mheap_.arenas[ai.l1()][ai.l2()].spans[p / PAGE_SIZE_inner % PAGES_PER_ARENA]
+    return mheap_.arenas[ai.l1()][ai.l2()].spans[p / PAGE_SIZE_inner_2 % PAGES_PER_ARENA]
 }
 
 //x:linkname span_of_heap runtime.spanOfHeap
@@ -411,8 +411,8 @@ function page_index_of(p: uintptr) -> (&HeapArena, uintptr, uint8) {
     let mutable page_mask: uint8 = 0
     let ai = arena_index(p)
     arena = mheap_.arenas[ai.l1()][ai.l2()]
-    page_idx = p / PAGE_SIZE_inner / 8 % (arena.page_in_use.length() as uintptr)
-    page_mask = (1 << (p / PAGE_SIZE_inner % 8)) as byte
+    page_idx = p / PAGE_SIZE_inner_2 / 8 % (arena.page_in_use.length() as uintptr)
+    page_mask = (1 << (p / PAGE_SIZE_inner_2 % 8)) as byte
     return (arena, page_idx, page_mask)
 }
 
@@ -470,7 +470,7 @@ function (mutable h: &Mheap).reclaim(mutable npage: uintptr) {
     if h.reclaim_index.load() >= 1 << 63 {
         return
     }
-    let mp = acquirem()
+    let mp = acquirem_inner()
     let mutable trace = trace_acquire()
     if trace.ok() {
         trace.gc_sweep_start()
@@ -498,7 +498,7 @@ function (mutable h: &Mheap).reclaim(mutable npage: uintptr) {
             break
         }
         if not locked {
-            lock(&h.lock)
+            lock_inner(&h.lock)
             locked = true
         }
         let nfound = h.reclaim_chunk(arenas, idx, PAGES_PER_RECLAIMER_CHUNK)
@@ -510,14 +510,14 @@ function (mutable h: &Mheap).reclaim(mutable npage: uintptr) {
         }
     }
     if locked {
-        unlock(&h.lock)
+        unlock_inner(&h.lock)
     }
     trace = trace_acquire()
     if trace.ok() {
         trace.gc_sweep_done()
         trace_release(trace)
     }
-    releasem(mp)
+    releasem_inner(mp)
 }
 
 // Mheap.reclaim_chunk sweeps unmarked spans that start at page indexes [pageIdx, pageIdx+n).
@@ -557,11 +557,11 @@ function (mutable h: &Mheap).reclaim_chunk(arenas: [ArenaIdx], mutable page_idx:
                             let (mutable s, ok) = sl.try_acquire(s)
                             if ok {
                                 let npages = s.mspan.npages
-                                unlock(&h.lock)
+                                unlock_inner(&h.lock)
                                 if s.sweep(false) {
                                     n_freed += npages
                                 }
-                                lock(&h.lock)
+                                lock_inner(&h.lock)
                                 in_use_unmarked = atomic::load8(&in_use[i]) & ~marked[i]
                             }
                         }
@@ -576,10 +576,10 @@ function (mutable h: &Mheap).reclaim_chunk(arenas: [ArenaIdx], mutable page_idx:
     sweep.active.end(sl)
     let trace = trace_acquire()
     if trace.ok() {
-        unlock(&h.lock)
-        trace.gc_sweep_span((n0 - n_freed) * PAGE_SIZE_inner)
+        unlock_inner(&h.lock)
+        trace.gc_sweep_span((n0 - n_freed) * PAGE_SIZE_inner_2)
         trace_release(trace)
-        lock(&h.lock)
+        lock_inner(&h.lock)
     }
     assert_lock_held(&h.lock)
     return n_freed
@@ -637,7 +637,7 @@ function (mutable h: &Mheap).alloc_manual(npages: uintptr, typ: SpanAllocType) -
 // Mheap.set_spans modifies the span map so [spanOf(base), spanOf(base+npage*pageSize))
 // is s.
 function (h: &Mheap).set_spans(base: uintptr, npage: uintptr, s: &Mspan) {
-    let p = base / PAGE_SIZE_inner
+    let p = base / PAGE_SIZE_inner_2
     let mutable ai = arena_index(base)
     let mutable ha = h.arenas[ai.l1()][ai.l2()]
     {
@@ -645,7 +645,7 @@ function (h: &Mheap).set_spans(base: uintptr, npage: uintptr, s: &Mspan) {
         while n < npage {
             let i = (p + n) % PAGES_PER_ARENA
             if i == 0 {
-                ai = arena_index(base + n * PAGE_SIZE_inner)
+                ai = arena_index(base + n * PAGE_SIZE_inner_2)
                 ha = h.arenas[ai.l1()][ai.l2()]
             }
             ha.spans[i] = s
@@ -672,7 +672,7 @@ function (h: &Mheap).alloc_needs_zero(mutable base: uintptr, mutable npage: uint
         if arena_base < zeroed_base {
             need_zero = true
         }
-        let mutable arena_limit = arena_base + npage * PAGE_SIZE_inner
+        let mutable arena_limit = arena_base + npage * PAGE_SIZE_inner_2
         if arena_limit > HEAP_ARENA_BYTES {
             arena_limit = HEAP_ARENA_BYTES
         }
@@ -686,7 +686,7 @@ function (h: &Mheap).alloc_needs_zero(mutable base: uintptr, mutable npage: uint
             }
         }
         base += arena_limit - arena_base
-        npage -= (arena_limit - arena_base) / PAGE_SIZE_inner
+        npage -= (arena_limit - arena_base) / PAGE_SIZE_inner_2
     }
     return need_zero
 }
@@ -701,7 +701,7 @@ function (h: &Mheap).alloc_needs_zero(mutable base: uintptr, mutable npage: uint
 // may be relaxed if its use is necessary elsewhere.
 //x:systemstack
 function (h: &Mheap).try_alloc_m_span() -> &Mspan {
-    let mutable pp = getg().m.p.ptr()
+    let mutable pp = getg_inner().m.p.ptr()
     if pp == nil or pp.mspancache.len == 0 {
         return nil
     }
@@ -719,7 +719,7 @@ function (h: &Mheap).try_alloc_m_span() -> &Mspan {
 //x:systemstack
 function (mutable h: &Mheap).alloc_m_span_locked() -> &Mspan {
     assert_lock_held(&h.lock)
-    let mutable pp = getg().m.p.ptr()
+    let mutable pp = getg_inner().m.p.ptr()
     if pp == nil {
         return h.spanalloc.alloc() as &Mspan
     }
@@ -748,7 +748,7 @@ function (mutable h: &Mheap).alloc_m_span_locked() -> &Mspan {
 //x:systemstack
 function (mutable h: &Mheap).free_m_span_locked(s: &Mspan) {
     assert_lock_held(&h.lock)
-    let mutable pp = getg().m.p.ptr()
+    let mutable pp = getg_inner().m.p.ptr()
     if pp != nil and pp.mspancache.len < pp.mspancache.buf.length() {
         pp.mspancache.buf[pp.mspancache.len] = s
         pp.mspancache.len += 1
@@ -771,20 +771,20 @@ function (mutable h: &Mheap).free_m_span_locked(s: &Mspan) {
 //x:systemstack
 function (mutable h: &Mheap).alloc_span(npages: uintptr, typ: SpanAllocType, spanclass: SpanClass) -> &Mspan {
     let mutable s: &Mspan = nil
-    let gp = getg()
+    let gp = getg_inner()
     let mutable base = 0 as uintptr
     let mutable scav = 0 as uintptr
     let mutable growth = 0 as uintptr
-    let need_phys_page_align = PHYS_PAGE_ALIGNED_STACKS and typ == SPAN_ALLOC_STACK and PAGE_SIZE_inner < phys_page_size
+    let need_phys_page_align = PHYS_PAGE_ALIGNED_STACKS and typ == SPAN_ALLOC_STACK and PAGE_SIZE_inner_2 < phys_page_size_inner
     let mutable pp = gp.m.p.ptr()
-    if not need_phys_page_align and pp != nil and npages < PAGE_CACHE_PAGES / 4 {
+    if not need_phys_page_align and pp != nil and npages < PAGE_CACHE_PAGES_inner / 4 {
         let mutable c = &pp.pcache
-        if c.empty() {
-            lock(&h.lock)
-            *c = h.pages.alloc_to_cache()
-            unlock(&h.lock)
+        if c.empty_inner() {
+            lock_inner(&h.lock)
+            *c = h.pages.alloc_to_cache_inner()
+            unlock_inner(&h.lock)
         }
-        (base, scav) = c.alloc(npages)
+        (base, scav) = c.alloc_inner(npages)
         if base != 0 {
             s = h.try_alloc_m_span()
             if s != nil {
@@ -792,15 +792,15 @@ function (mutable h: &Mheap).alloc_span(npages: uintptr, typ: SpanAllocType, spa
             }
         }
     }
-    lock(&h.lock)
+    lock_inner(&h.lock)
     if need_phys_page_align {
-        let extra_pages = phys_page_size / PAGE_SIZE_inner
+        let extra_pages = phys_page_size_inner / PAGE_SIZE_inner_2
         (base, _) = h.pages.find(npages + extra_pages)
         if base == 0 {
             let mutable ok: boolean = false
             (growth, ok) = h.grow(npages + extra_pages)
             if not ok {
-                unlock(&h.lock)
+                unlock_inner(&h.lock)
                 return nil
             }
             (base, _) = h.pages.find(npages + extra_pages)
@@ -808,19 +808,19 @@ function (mutable h: &Mheap).alloc_span(npages: uintptr, typ: SpanAllocType, spa
                 throw("grew heap, but no adequate free space found")
             }
         }
-        base = align_up(base, phys_page_size)
+        base = align_up_inner(base, phys_page_size_inner)
         scav = h.pages.alloc_range(base, npages)
     }
     if base == 0 {
-        (base, scav) = h.pages.alloc(npages)
+        (base, scav) = h.pages.alloc_inner(npages)
         if base == 0 {
             let mutable ok: boolean = false
             (growth, ok) = h.grow(npages)
             if not ok {
-                unlock(&h.lock)
+                unlock_inner(&h.lock)
                 return nil
             }
-            (base, scav) = h.pages.alloc(npages)
+            (base, scav) = h.pages.alloc_inner(npages)
             if base == 0 {
                 throw("grew heap, but no adequate free space found")
             }
@@ -829,7 +829,7 @@ function (mutable h: &Mheap).alloc_span(npages: uintptr, typ: SpanAllocType, spa
     if s == nil {
         s = h.alloc_m_span_locked()
     }
-    unlock(&h.lock)
+    unlock_inner(&h.lock)
     label 'have_span:
     let mutable bytes_to_scavenge = 0 as uintptr
     let mutable force_scavenge = false
@@ -865,13 +865,13 @@ function (mutable h: &Mheap).alloc_span(npages: uintptr, typ: SpanAllocType, spa
     }
     let mutable now: int64 = 0
     if pp != nil and bytes_to_scavenge > 0 {
-        let start = nanotime()
+        let start = nanotime_inner()
         let track = pp.limiter_event.start(LIMITER_EVENT_SCAVENGE_ASSIST, start)
-        let released = h.pages.scavenge(bytes_to_scavenge, function() -> boolean {
+        let released = h.pages.scavenge_inner(bytes_to_scavenge, function() -> boolean {
             return gc_cpu_limiter.limiting()
         }, force_scavenge)
         mheap_.pages.scav.released_eager.add(released)
-        now = nanotime()
+        now = nanotime_inner()
         if track {
             pp.limiter_event.stop(LIMITER_EVENT_SCAVENGE_ASSIST, now)
         }
@@ -879,9 +879,9 @@ function (mutable h: &Mheap).alloc_span(npages: uintptr, typ: SpanAllocType, spa
     }
     h.init_span(s, typ, spanclass, base, npages, scav)
     if VALGRINDENABLED {
-        valgrind_mempool_malloc(arena_base(arena_index(base)) as unsafe::Pointer, base as unsafe::Pointer, npages * PAGE_SIZE_inner)
+        valgrind_mempool_malloc(arena_base(arena_index(base)) as unsafe::Pointer, base as unsafe::Pointer, npages * PAGE_SIZE_inner_2)
     }
-    let nbytes = npages * PAGE_SIZE_inner
+    let nbytes = npages * PAGE_SIZE_inner_2
     if scav != 0 {
         sys_used(base as unsafe::Pointer, nbytes, scav)
         gc_controller.heap_released.add(-(scav as int64))
@@ -920,10 +920,10 @@ function (mutable h: &Mheap).alloc_span(npages: uintptr, typ: SpanAllocType, spa
 function (mutable h: &Mheap).init_span(mutable s: &Mspan, typ: SpanAllocType, spanclass: SpanClass, base: uintptr, npages: uintptr, scav: uintptr) {
     s.init(base, npages)
     let need_zero = h.alloc_needs_zero(base, npages)
-    if (need_zero_after_sys_unused() or scav != npages * PAGE_SIZE_inner) and need_zero {
+    if (need_zero_after_sys_unused() or scav != npages * PAGE_SIZE_inner_2) and need_zero {
         s.needzero = 1
     }
-    let nbytes = npages * PAGE_SIZE_inner
+    let nbytes = npages * PAGE_SIZE_inner_2
     if typ.manual() {
         s.manual_free_list = 0
         s.nelems = 0
@@ -984,10 +984,10 @@ function (mutable h: &Mheap).init_span(mutable s: &Mspan, typ: SpanAllocType, sp
 function (mutable h: &Mheap).grow(npage: uintptr) -> (uintptr, boolean) {
     assert_lock_held(&h.lock)
     let first_grow = h.cur_arena.base == 0
-    let ask = align_up(npage, PALLOC_CHUNK_PAGES) * PAGE_SIZE_inner
+    let ask = align_up_inner(npage, PALLOC_CHUNK_PAGES_inner) * PAGE_SIZE_inner_2
     let mutable total_growth = 0 as uintptr
     let end = h.cur_arena.base + ask
-    let mutable n_base = align_up(end, phys_page_size)
+    let mutable n_base = align_up_inner(end, phys_page_size_inner)
     if n_base > h.cur_arena.end or end < h.cur_arena.base {
         let (av, asize) = h.sys_alloc(ask, &h.arena_hints, &h.heap_arenas)
         if av == nil {
@@ -1017,7 +1017,7 @@ function (mutable h: &Mheap).grow(npage: uintptr) -> (uintptr, boolean) {
                 h.cur_arena.base = align_down(h.cur_arena.base | (offset << LOG_PALLOC_CHUNK_BYTES), PALLOC_CHUNK_BYTES)
             }
         }
-        n_base = align_up(h.cur_arena.base + ask, phys_page_size)
+        n_base = align_up_inner(h.cur_arena.base + ask, phys_page_size_inner)
     }
     let v = h.cur_arena.base
     h.cur_arena.base = n_base
@@ -1029,7 +1029,7 @@ function (mutable h: &Mheap).grow(npage: uintptr) -> (uintptr, boolean) {
     total_growth += n_base - v
     if first_grow and RANDOMIZE_HEAP_BASE {
         let rand_offset = next_heap_rand_bits(LOG_PALLOC_CHUNK_BYTES)
-        let rand_num_pages = align_down(rand_offset, PAGE_SIZE_inner) / PAGE_SIZE_inner
+        let rand_num_pages = align_down(rand_offset, PAGE_SIZE_inner_2) / PAGE_SIZE_inner_2
         if rand_num_pages != 0 {
             h.pages.mark_random_padding_pages(v, rand_num_pages)
         }
@@ -1047,7 +1047,7 @@ function (mutable h: &Mheap).free_span(mutable s: &Mspan) {
                 trace_release(trace)
             }
         }
-        lock(&h.lock)
+        lock_inner(&h.lock)
         if MSANENABLED {
             let base = s.base() as unsafe::Pointer
             let bytes = s.npages << gc_pkg::PAGE_SHIFT
@@ -1063,7 +1063,7 @@ function (mutable h: &Mheap).free_span(mutable s: &Mspan) {
             valgrind_mempool_free(arena_base(arena_index(base)) as unsafe::Pointer, base as unsafe::Pointer)
         }
         h.free_span_locked(s, SPAN_ALLOC_HEAP)
-        unlock(&h.lock)
+        unlock_inner(&h.lock)
     })
 }
 
@@ -1084,13 +1084,13 @@ function (mutable h: &Mheap).free_manual(mutable s: &Mspan, typ: SpanAllocType) 
         }
     }
     s.needzero = 1
-    lock(&h.lock)
+    lock_inner(&h.lock)
     if VALGRINDENABLED {
         let base = s.base()
         valgrind_mempool_free(arena_base(arena_index(base)) as unsafe::Pointer, base as unsafe::Pointer)
     }
     h.free_span_locked(s, typ)
-    unlock(&h.lock)
+    unlock_inner(&h.lock)
 }
 
 function (mutable h: &Mheap).free_span_locked(mutable s: &Mspan, typ: SpanAllocType) {
@@ -1120,7 +1120,7 @@ function (mutable h: &Mheap).free_span_locked(mutable s: &Mspan, typ: SpanAllocT
             throw("mheap.freeSpanLocked - invalid span state")
         }
     }
-    let nbytes = s.npages * PAGE_SIZE_inner
+    let nbytes = s.npages * PAGE_SIZE_inner_2
     gc_controller.heap_free.add(nbytes as int64)
     if typ == SPAN_ALLOC_HEAP {
         gc_controller.heap_in_use.add(-(nbytes as int64))
@@ -1138,7 +1138,7 @@ function (mutable h: &Mheap).free_span_locked(mutable s: &Mspan, typ: SpanAllocT
         }
     }
     memstats.heap_stats.release()
-    h.pages.free(s.base(), s.npages)
+    h.pages.free_inner(s.base(), s.npages)
     s.state.set(M_SPAN_DEAD)
     h.free_m_span_locked(s)
 }
@@ -1149,9 +1149,9 @@ function (mutable h: &Mheap).free_span_locked(mutable s: &Mspan, typ: SpanAllocT
 // Must run on the system stack because it acquires the heap lock.
 //x:systemstack
 function (mutable h: &Mheap).scavenge_all() {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     gp.m.mallocing += 1
-    let released = h.pages.scavenge(~(0 as uintptr), nil, true)
+    let released = h.pages.scavenge_inner(~(0 as uintptr), nil, true)
     gp.m.mallocing -= 1
     if debug.scavtrace > 0 {
         print_scav_trace(0, released, true)
@@ -1195,7 +1195,7 @@ function (span: &Mspan).in_list() -> boolean {
 
 // MSpanList heads a linked list of spans.
 struct MSpanList {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
     first: &Mspan,
     last: &Mspan,
 }
@@ -1321,7 +1321,7 @@ const KIND_SPECIAL_BUBBLE = 9
 const KIND_SPECIAL_SECRET = 10
 
 struct Special {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
     next: &Special,
     offset: uintptr,
     kind: byte,
@@ -1330,7 +1330,7 @@ struct Special {
 //x:linkname span_has_specials runtime.spanHasSpecials
 // span_has_specials marks a span as having specials in the arena bitmap.
 function span_has_specials(mutable s: &Mspan) {
-    let arena_page = s.base() / PAGE_SIZE_inner % PAGES_PER_ARENA
+    let arena_page = s.base() / PAGE_SIZE_inner_2 % PAGES_PER_ARENA
     let ai = arena_index(s.base())
     let mutable ha = mheap_.arenas[ai.l1()][ai.l2()]
     atomic::or8(&ha.page_specials[arena_page / 8], (1 as uint8) << (arena_page % 8))
@@ -1339,7 +1339,7 @@ function span_has_specials(mutable s: &Mspan) {
 //x:linkname span_has_no_specials runtime.spanHasNoSpecials
 // span_has_no_specials marks a span as having no specials in the arena bitmap.
 function span_has_no_specials(mutable s: &Mspan) {
-    let arena_page = s.base() / PAGE_SIZE_inner % PAGES_PER_ARENA
+    let arena_page = s.base() / PAGE_SIZE_inner_2 % PAGES_PER_ARENA
     let ai = arena_index(s.base())
     let mutable ha = mheap_.arenas[ai.l1()][ai.l2()]
     atomic::and8(&ha.page_specials[arena_page / 8], ~((1 as uint8) << (arena_page % 8)))
@@ -1356,11 +1356,11 @@ function addspecial(p: unsafe::Pointer, mutable s: &Special, force: boolean) -> 
     if span == nil {
         throw("addspecial on invalid pointer")
     }
-    let mp = acquirem()
+    let mp = acquirem_inner()
     span.ensure_swept()
     let offset = (p as uintptr) - span.base()
     let kind = s.kind
-    lock(&span.speciallock)
+    lock_inner(&span.speciallock)
     let (mutable iter, exists) = span.special_find_splice_point(offset, kind)
     if not exists or force {
         s.offset = offset
@@ -1368,8 +1368,8 @@ function addspecial(p: unsafe::Pointer, mutable s: &Special, force: boolean) -> 
         *iter = s
         span_has_specials(span)
     }
-    unlock(&span.speciallock)
-    releasem(mp)
+    unlock_inner(&span.speciallock)
+    releasem_inner(mp)
     keep_alive(p)
     return not exists or force
 }
@@ -1382,11 +1382,11 @@ function removespecial(p: unsafe::Pointer, kind: uint8) -> &Special {
     if span == nil {
         throw("removespecial on invalid pointer")
     }
-    let mp = acquirem()
+    let mp = acquirem_inner()
     span.ensure_swept()
     let offset = (p as uintptr) - span.base()
     let mutable result: &Special = nil
-    lock(&span.speciallock)
+    lock_inner(&span.speciallock)
     let (mutable iter, exists) = span.special_find_splice_point(offset, kind)
     if exists {
         let s = *iter
@@ -1396,8 +1396,8 @@ function removespecial(p: unsafe::Pointer, kind: uint8) -> &Special {
     if span.specials == nil {
         span_has_no_specials(span)
     }
-    unlock(&span.speciallock)
-    releasem(mp)
+    unlock_inner(&span.speciallock)
+    releasem_inner(mp)
     return result
 }
 
@@ -1428,7 +1428,7 @@ function (mutable span: &Mspan).special_find_splice_point(offset: uintptr, kind:
 // specialfinalizer is allocated from non-GC'd memory, so any heap
 // pointers must be specially handled.
 struct Specialfinalizer {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
     special: Special,
     fn: &Funcval,
     nret: uintptr,
@@ -1438,9 +1438,9 @@ struct Specialfinalizer {
 
 // Adds a finalizer to the object p. Returns true if it succeeded.
 function addfinalizer(p: unsafe::Pointer, f: &Funcval, nret: uintptr, fint: &Type, ot: &Ptrtype) -> boolean {
-    lock(&mheap_.speciallock)
+    lock_inner(&mheap_.speciallock)
     let mutable s = mheap_.specialfinalizeralloc.alloc() as &Specialfinalizer
-    unlock(&mheap_.speciallock)
+    unlock_inner(&mheap_.speciallock)
     s.special.kind = KIND_SPECIAL_FINALIZER
     s.fn = f
     s.nret = nret
@@ -1449,19 +1449,19 @@ function addfinalizer(p: unsafe::Pointer, f: &Funcval, nret: uintptr, fint: &Typ
     if addspecial(p, &s.special, false) {
         if gcphase != G_COFF {
             let (base, span, _) = find_object(p as uintptr, 0, 0)
-            let mp = acquirem()
+            let mp = acquirem_inner()
             let gcw = &mp.p.ptr().gcw
             if not span.spanclass.noscan() {
                 scan_object(base, gcw)
             }
             scanblock((&s.fn) as unsafe::Pointer as uintptr, goarch::PTR_SIZE, &oneptrmask[0], gcw, nil)
-            releasem(mp)
+            releasem_inner(mp)
         }
         return true
     }
-    lock(&mheap_.speciallock)
+    lock_inner(&mheap_.speciallock)
     mheap_.specialfinalizeralloc.free(s as unsafe::Pointer)
-    unlock(&mheap_.speciallock)
+    unlock_inner(&mheap_.speciallock)
     return false
 }
 
@@ -1471,14 +1471,14 @@ function removefinalizer(p: unsafe::Pointer) {
     if s == nil {
         return
     }
-    lock(&mheap_.speciallock)
+    lock_inner(&mheap_.speciallock)
     mheap_.specialfinalizeralloc.free(s as unsafe::Pointer)
-    unlock(&mheap_.speciallock)
+    unlock_inner(&mheap_.speciallock)
 }
 
 // The described object has a cleanup set for it.
 struct SpecialCleanup {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
     special: Special,
     cleanup: CleanupFn,
     id: uint64,
@@ -1490,27 +1490,27 @@ struct SpecialCleanup {
 // A cleanup id is returned which can be used to uniquely identify
 // the cleanup.
 function add_cleanup_inner(p: unsafe::Pointer, c: CleanupFn) -> uint64 {
-    lock(&mheap_.speciallock)
+    lock_inner(&mheap_.speciallock)
     let mutable s = mheap_.special_cleanup_alloc.alloc() as &SpecialCleanup
     mheap_.cleanup_id += 1
     let id = mheap_.cleanup_id
-    unlock(&mheap_.speciallock)
+    unlock_inner(&mheap_.speciallock)
     s.special.kind = KIND_SPECIAL_CLEANUP
     s.cleanup = c
     s.id = id
-    let mp = acquirem()
+    let mp = acquirem_inner()
     addspecial(p, &s.special, true)
     if gcphase != G_COFF {
         gc_scan_cleanup(s, &mp.p.ptr().gcw)
     }
-    releasem(mp)
+    releasem_inner(mp)
     keep_alive(c)
     return id
 }
 
 // Always paired with a specialCleanup or specialfinalizer, adds context.
 struct SpecialCheckFinalizer {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
     special: Special,
     cleanup_id: uint64,
     create_pc: uintptr,
@@ -1530,17 +1530,17 @@ function set_finalizer_context(ptr: unsafe::Pointer, ptr_type: &Type, create_pc:
 // finalizer or cleanup special attached. Pass 0 for the cleanupID to indicate
 // a finalizer.
 function set_cleanup_context(ptr: unsafe::Pointer, ptr_type: &Type, create_pc: uintptr, func_pc: uintptr, cleanup_id: uint64) {
-    lock(&mheap_.speciallock)
+    lock_inner(&mheap_.speciallock)
     let mutable s = mheap_.special_check_finalizer_alloc.alloc() as &SpecialCheckFinalizer
-    unlock(&mheap_.speciallock)
+    unlock_inner(&mheap_.speciallock)
     s.special.kind = KIND_SPECIAL_CHECK_FINALIZER
     s.cleanup_id = cleanup_id
     s.create_pc = create_pc
     s.func_pc = func_pc
     s.ptr_type = ptr_type
-    let mp = acquirem()
+    let mp = acquirem_inner()
     addspecial(ptr, &s.special, true)
-    releasem(mp)
+    releasem_inner(mp)
     keep_alive(ptr)
 }
 
@@ -1587,11 +1587,11 @@ function clear_cleanup_context(ptr: uintptr, cleanup_id: uint64) {
     if span == nil {
         return
     }
-    let mp = acquirem()
+    let mp = acquirem_inner()
     span.ensure_swept()
     let offset = ptr - span.base()
     let mutable found: &Special = nil
-    lock(&span.speciallock)
+    lock_inner(&span.speciallock)
     let (mutable iter, exists) = span.special_find_splice_point(offset, KIND_SPECIAL_CHECK_FINALIZER)
     if exists {
         loop {
@@ -1613,20 +1613,20 @@ function clear_cleanup_context(ptr: uintptr, cleanup_id: uint64) {
     if span.specials == nil {
         span_has_no_specials(span)
     }
-    unlock(&span.speciallock)
-    releasem(mp)
+    unlock_inner(&span.speciallock)
+    releasem_inner(mp)
     if found == nil {
         return
     }
-    lock(&mheap_.speciallock)
+    lock_inner(&mheap_.speciallock)
     mheap_.special_check_finalizer_alloc.free(found as unsafe::Pointer)
-    unlock(&mheap_.speciallock)
+    unlock_inner(&mheap_.speciallock)
 }
 
 // Indicates that an allocation is a tiny block.
 // Used only if debug.checkfinalizers != 0.
 struct SpecialTinyBlock {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
     special: Special,
 }
 
@@ -1636,13 +1636,13 @@ struct SpecialTinyBlock {
 // A tiny block is only marked if it actually contains more than one distinct
 // value, since we're using this for debugging.
 function set_tiny_block_context(ptr: unsafe::Pointer) {
-    lock(&mheap_.speciallock)
+    lock_inner(&mheap_.speciallock)
     let mutable s = mheap_.special_tiny_block_alloc.alloc() as &SpecialTinyBlock
-    unlock(&mheap_.speciallock)
+    unlock_inner(&mheap_.speciallock)
     s.special.kind = KIND_SPECIAL_TINY_BLOCK
-    let mp = acquirem()
+    let mp = acquirem_inner()
     addspecial(ptr, &s.special, false)
-    releasem(mp)
+    releasem_inner(mp)
     keep_alive(ptr)
 }
 
@@ -1679,7 +1679,7 @@ function in_tiny_block(mutable ptr: uintptr) -> boolean {
 // specialWeakHandle is allocated from non-GC'd memory, so any heap
 // pointers must be specially handled.
 struct SpecialWeakHandle {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
     special: Special,
     handle: &atomic::Uintptr,
 }
@@ -1692,23 +1692,23 @@ function internal_weak_runtime_register_weak_pointer(p: unsafe::Pointer) -> unsa
 //x:linkname internal_weak_runtime_make_strong_from_weak weak.runtime_makeStrongFromWeak
 function internal_weak_runtime_make_strong_from_weak(u: unsafe::Pointer) -> unsafe::Pointer {
     let mutable handle = u as &atomic::Uintptr
-    let mutable mp = acquirem()
+    let mutable mp = acquirem_inner()
     if work.strong_from_weak.block {
-        releasem(mp)
+        releasem_inner(mp)
         mp = gc_park_strong_from_weak()
     }
     let p = handle.load()
     if p == 0 {
-        releasem(mp)
+        releasem_inner(mp)
         return nil
     }
     let mutable span = span_of_heap(p)
     if span == nil {
         if is_go_pointer_without_span(p as unsafe::Pointer) {
-            releasem(mp)
+            releasem_inner(mp)
             return p as unsafe::Pointer
         }
-        releasem(mp)
+        releasem_inner(mp)
         return nil
     }
     span.ensure_swept()
@@ -1716,21 +1716,21 @@ function internal_weak_runtime_make_strong_from_weak(u: unsafe::Pointer) -> unsa
     if gcphase != G_COFF {
         shade(ptr as uintptr)
     }
-    releasem(mp)
+    releasem_inner(mp)
     keep_alive(ptr)
     return ptr
 }
 
 //x:linkname gc_park_strong_from_weak runtime.gcParkStrongFromWeak
 // gc_park_strong_from_weak puts the current task on the weak->strong queue and parks.
-function gc_park_strong_from_weak() -> &M {
-    let mutable mp = acquirem()
+function gc_park_strong_from_weak() -> &M_inner {
+    let mutable mp = acquirem_inner()
     while work.strong_from_weak.block {
-        lock(&work.strong_from_weak.lock)
-        releasem(mp)
-        work.strong_from_weak.q.push_back(getg())
+        lock_inner(&work.strong_from_weak.lock)
+        releasem_inner(mp)
+        work.strong_from_weak.q.push_back(getg_inner())
         goparkunlock(&work.strong_from_weak.lock, WAIT_REASON_GC_WEAK_TO_STRONG_WAIT, TRACE_BLOCK_GC_WEAK_TO_STRONG_WAIT, 2)
-        mp = acquirem()
+        mp = acquirem_inner()
     }
     return mp
 }
@@ -1741,10 +1741,10 @@ function gc_park_strong_from_weak() -> &M {
 // work.strongFromWeak.block must be false to prevent woken tasks
 // from immediately going back to sleep.
 function gc_wake_all_strong_from_weak() {
-    lock(&work.strong_from_weak.lock)
+    lock_inner(&work.strong_from_weak.lock)
     let mutable list = work.strong_from_weak.q.pop_list()
     injectglist(&list)
-    unlock(&work.strong_from_weak.lock)
+    unlock_inner(&work.strong_from_weak.lock)
 }
 
 //x:linkname get_or_add_weak_handle runtime.getOrAddWeakHandle
@@ -1762,16 +1762,16 @@ function get_or_add_weak_handle(p: unsafe::Pointer) -> &atomic::Uintptr {
             return handle
         }
     }
-    lock(&mheap_.speciallock)
+    lock_inner(&mheap_.speciallock)
     let mutable s = mheap_.special_weak_handle_alloc.alloc() as &SpecialWeakHandle
-    unlock(&mheap_.speciallock)
+    unlock_inner(&mheap_.speciallock)
     // N.B. Pad the weak handle to ensure it doesn't share a tiny
     // block with any other allocations. This can lead to leaks, such
     // as in go.dev/issue/76007. As an alternative, we could consider
     // using the currently-unused 8-byte noscan size class.
     struct WeakHandleBox {
         h: atomic::Uintptr,
-        _pad0: [byte; MAX_TINY_SIZE - unsafe::sizeof(atomic::Uintptr {})],
+        _: [byte; MAX_TINY_SIZE - unsafe::sizeof(atomic::Uintptr {})],
     }
     let mutable handle = &(&WeakHandleBox {}).h
     s.special.kind = KIND_SPECIAL_WEAK_HANDLE
@@ -1779,18 +1779,18 @@ function get_or_add_weak_handle(p: unsafe::Pointer) -> &atomic::Uintptr {
     handle.store(p as uintptr)
     if addspecial(p, &s.special, false) {
         if gcphase != G_COFF {
-            let mp = acquirem()
+            let mp = acquirem_inner()
             let gcw = &mp.p.ptr().gcw
             scanblock((&s.handle) as unsafe::Pointer as uintptr, goarch::PTR_SIZE, &oneptrmask[0], gcw, nil)
-            releasem(mp)
+            releasem_inner(mp)
         }
         keep_alive(p)
         keep_alive(handle)
         return handle
     }
-    lock(&mheap_.speciallock)
+    lock_inner(&mheap_.speciallock)
     mheap_.special_weak_handle_alloc.free(s as unsafe::Pointer)
-    unlock(&mheap_.speciallock)
+    unlock_inner(&mheap_.speciallock)
     handle = get_weak_handle(p)
     if handle == nil {
         throw("failed to get or create weak handle")
@@ -1809,17 +1809,17 @@ function get_weak_handle(p: unsafe::Pointer) -> &atomic::Uintptr {
         }
         throw("getWeakHandle on invalid pointer")
     }
-    let mp = acquirem()
+    let mp = acquirem_inner()
     span.ensure_swept()
     let offset = (p as uintptr) - span.base()
-    lock(&span.speciallock)
+    lock_inner(&span.speciallock)
     let mutable handle: &atomic::Uintptr = nil
     let (iter, exists) = span.special_find_splice_point(offset, KIND_SPECIAL_WEAK_HANDLE)
     if exists {
         handle = ((*iter) as unsafe::Pointer as &SpecialWeakHandle).handle
     }
-    unlock(&span.speciallock)
-    releasem(mp)
+    unlock_inner(&span.speciallock)
+    releasem_inner(mp)
     keep_alive(p)
     return handle
 }
@@ -1838,7 +1838,7 @@ struct ImmortalWeakHandleMap {
 // - Intentionally devolves into a linked list on hash collisions (the hash bits will all
 // get shifted out during iteration, and new nodes will just be appended to the 0th child).
 struct ImmortalWeakHandle {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
     children: [atomic::UnsafePointer; 2],
     ptr: uintptr,
 }
@@ -1877,16 +1877,16 @@ function (mutable tab: &ImmortalWeakHandleMap).get_or_add(mutable p: uintptr) ->
 
 // The described object is being heap profiled.
 struct Specialprofile {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
     special: Special,
     b: &Bucket,
 }
 
 // Set the heap profile bucket associated with addr to b.
 function setprofilebucket(p: unsafe::Pointer, b: &Bucket) {
-    lock(&mheap_.speciallock)
+    lock_inner(&mheap_.speciallock)
     let mutable s = mheap_.specialprofilealloc.alloc() as &Specialprofile
-    unlock(&mheap_.speciallock)
+    unlock_inner(&mheap_.speciallock)
     s.special.kind = KIND_SPECIAL_PROFILE
     s.b = b
     if not addspecial(p, &s.special, false) {
@@ -1911,7 +1911,7 @@ struct SpecialPinCounter {
 // SpecialSecret tracks whether we need to zero an object immediately
 // upon freeing.
 struct SpecialSecret {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
     special: Special,
     size: uintptr,
 }
@@ -1959,64 +1959,64 @@ function free_special(s: &Special, p: unsafe::Pointer, size: uintptr) {
         KIND_SPECIAL_FINALIZER => {
             let sf = s as unsafe::Pointer as &Specialfinalizer
             queuefinalizer(p, sf.fn, sf.nret, sf.fint, sf.ot)
-            lock(&mheap_.speciallock)
+            lock_inner(&mheap_.speciallock)
             mheap_.specialfinalizeralloc.free(sf as unsafe::Pointer)
-            unlock(&mheap_.speciallock)
+            unlock_inner(&mheap_.speciallock)
         }
         KIND_SPECIAL_WEAK_HANDLE => {
             let mutable sw = s as unsafe::Pointer as &SpecialWeakHandle
             sw.handle.store(0)
-            lock(&mheap_.speciallock)
+            lock_inner(&mheap_.speciallock)
             mheap_.special_weak_handle_alloc.free(s as unsafe::Pointer)
-            unlock(&mheap_.speciallock)
+            unlock_inner(&mheap_.speciallock)
         }
         KIND_SPECIAL_PROFILE => {
             let sp = s as unsafe::Pointer as &Specialprofile
             m_prof_free(sp.b)
-            lock(&mheap_.speciallock)
+            lock_inner(&mheap_.speciallock)
             mheap_.specialprofilealloc.free(sp as unsafe::Pointer)
-            unlock(&mheap_.speciallock)
+            unlock_inner(&mheap_.speciallock)
         }
         KIND_SPECIAL_REACHABLE => {
             let mutable sp = s as unsafe::Pointer as &SpecialReachable
             sp.done = true
         }
         KIND_SPECIAL_PIN_COUNTER => {
-            lock(&mheap_.speciallock)
+            lock_inner(&mheap_.speciallock)
             mheap_.special_pin_counter_alloc.free(s as unsafe::Pointer)
-            unlock(&mheap_.speciallock)
+            unlock_inner(&mheap_.speciallock)
         }
         KIND_SPECIAL_CLEANUP => {
             let sc = s as unsafe::Pointer as &SpecialCleanup
             gc_cleanups.enqueue(sc.cleanup)
-            lock(&mheap_.speciallock)
+            lock_inner(&mheap_.speciallock)
             mheap_.special_cleanup_alloc.free(sc as unsafe::Pointer)
-            unlock(&mheap_.speciallock)
+            unlock_inner(&mheap_.speciallock)
         }
         KIND_SPECIAL_CHECK_FINALIZER => {
             let sc = s as unsafe::Pointer as &SpecialCheckFinalizer
-            lock(&mheap_.speciallock)
+            lock_inner(&mheap_.speciallock)
             mheap_.special_check_finalizer_alloc.free(sc as unsafe::Pointer)
-            unlock(&mheap_.speciallock)
+            unlock_inner(&mheap_.speciallock)
         }
         KIND_SPECIAL_TINY_BLOCK => {
             let st = s as unsafe::Pointer as &SpecialTinyBlock
-            lock(&mheap_.speciallock)
+            lock_inner(&mheap_.speciallock)
             mheap_.special_tiny_block_alloc.free(st as unsafe::Pointer)
-            unlock(&mheap_.speciallock)
+            unlock_inner(&mheap_.speciallock)
         }
         KIND_SPECIAL_BUBBLE => {
             let st = s as unsafe::Pointer as &SpecialBubble
-            lock(&mheap_.speciallock)
+            lock_inner(&mheap_.speciallock)
             mheap_.special_bubble_alloc.free(st as unsafe::Pointer)
-            unlock(&mheap_.speciallock)
+            unlock_inner(&mheap_.speciallock)
         }
         KIND_SPECIAL_SECRET => {
             let ss = s as unsafe::Pointer as &SpecialSecret
-            memclr_no_heap_pointers(p, ss.size)
-            lock(&mheap_.speciallock)
+            memclr_no_heap_pointers_inner(p, ss.size)
+            lock_inner(&mheap_.speciallock)
             mheap_.special_secret_alloc.free(s as unsafe::Pointer)
-            unlock(&mheap_.speciallock)
+            unlock_inner(&mheap_.speciallock)
         }
         _ => {
             throw("bad special kind")
@@ -2027,7 +2027,7 @@ function free_special(s: &Special, p: unsafe::Pointer, size: uintptr) {
 
 // GcBits is an alloc/mark bitmap. This is always used as gcBits.x.
 struct GcBits {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
     x: uint8,
 }
 
@@ -2052,14 +2052,14 @@ struct GcBitsHeader {
 }
 
 struct GcBitsArena {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
     free: uintptr,
     next: &GcBitsArena,
     bits: [GcBits; GC_BITS_CHUNK_BYTES - GC_BITS_HEADER_BYTES],
 }
 
 //x:linkname gc_bits_arenas runtime.gcBitsArenas
-let mutable gc_bits_arenas: struct { lock: Mutex, free: &GcBitsArena, next: &GcBitsArena, current: &GcBitsArena, previous: &GcBitsArena }
+let mutable gc_bits_arenas: struct { lock: Mutex_inner, free: &GcBitsArena, next: &GcBitsArena, current: &GcBitsArena, previous: &GcBitsArena }
 
 // GcBitsArena.try_alloc allocates from b or returns nil if b does not have enough room.
 // This is safe to call concurrently.
@@ -2088,11 +2088,11 @@ function new_mark_bits(nelems: uintptr) -> &GcBits {
             return p
         }
     }
-    lock(&gc_bits_arenas.lock)
+    lock_inner(&gc_bits_arenas.lock)
     {
         let p = gc_bits_arenas.next.try_alloc(bytes_needed)
         if p != nil {
-            unlock(&gc_bits_arenas.lock)
+            unlock_inner(&gc_bits_arenas.lock)
             return p
         }
     }
@@ -2102,7 +2102,7 @@ function new_mark_bits(nelems: uintptr) -> &GcBits {
         if p != nil {
             fresh.next = gc_bits_arenas.free
             gc_bits_arenas.free = fresh
-            unlock(&gc_bits_arenas.lock)
+            unlock_inner(&gc_bits_arenas.lock)
             return p
         }
     }
@@ -2112,7 +2112,7 @@ function new_mark_bits(nelems: uintptr) -> &GcBits {
     }
     fresh.next = gc_bits_arenas.next
     atomic::storep_no_wb((&gc_bits_arenas.next) as unsafe::Pointer, fresh as unsafe::Pointer)
-    unlock(&gc_bits_arenas.lock)
+    unlock_inner(&gc_bits_arenas.lock)
     return p
 }
 
@@ -2142,7 +2142,7 @@ function new_alloc_bits(nelems: uintptr) -> &GcBits {
 // by pointing gcAllocBits into the gcBitsArenas.current.
 // The gcBitsArenas.previous is released to the gcBitsArenas.free list.
 function next_mark_bit_arena_epoch() {
-    lock(&gc_bits_arenas.lock)
+    lock_inner(&gc_bits_arenas.lock)
     if gc_bits_arenas.previous != nil {
         if gc_bits_arenas.free == nil {
             gc_bits_arenas.free = gc_bits_arenas.previous
@@ -2161,7 +2161,7 @@ function next_mark_bit_arena_epoch() {
     gc_bits_arenas.previous = gc_bits_arenas.current
     gc_bits_arenas.current = gc_bits_arenas.next
     atomic::storep_no_wb((&gc_bits_arenas.next) as unsafe::Pointer, nil)
-    unlock(&gc_bits_arenas.lock)
+    unlock_inner(&gc_bits_arenas.lock)
 }
 
 //x:linkname new_arena_may_unlock runtime.newArenaMayUnlock
@@ -2170,16 +2170,16 @@ function next_mark_bit_arena_epoch() {
 function new_arena_may_unlock() -> &GcBitsArena {
     let mutable result: &GcBitsArena = nil
     if gc_bits_arenas.free == nil {
-        unlock(&gc_bits_arenas.lock)
+        unlock_inner(&gc_bits_arenas.lock)
         result = sys_alloc(GC_BITS_CHUNK_BYTES, &memstats.gc_misc_sys, "gc bits") as &GcBitsArena
         if result == nil {
             throw("runtime: cannot allocate memory")
         }
-        lock(&gc_bits_arenas.lock)
+        lock_inner(&gc_bits_arenas.lock)
     } else {
         result = gc_bits_arenas.free
         gc_bits_arenas.free = gc_bits_arenas.free.next
-        memclr_no_heap_pointers(result as unsafe::Pointer, GC_BITS_CHUNK_BYTES)
+        memclr_no_heap_pointers_inner(result as unsafe::Pointer, GC_BITS_CHUNK_BYTES)
     }
     result.next = nil
     if unsafe::offsetof(GcBitsArena {}.bits) & 7 == 0 {

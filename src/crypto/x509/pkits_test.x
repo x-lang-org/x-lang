@@ -11,7 +11,7 @@ import path.filepath
 import slices
 import testing
 
-let nist_test_policies = {
+let nist_test_policies: {string: OID} = {
     "anyPolicy": any_policy_oid,
     "NIST-test-policy-1": must_new_oid_from_ints([2, 16, 840, 1, 101, 3, 2, 1, 48, 1]),
     "NIST-test-policy-2": must_new_oid_from_ints([2, 16, 840, 1, 101, 3, 2, 1, 48, 2]),
@@ -21,7 +21,7 @@ let nist_test_policies = {
 
 export function test_nistpkits_policy(mutable t: &testing::T) {
     let cert_dir = "testdata/nist-pkits/certs"
-    let mutable testcases: [struct { export name: string, export cert_path: [string], export initial_policy_set: [string], export initial_policy_mapping_inhibit: boolean, export initial_explicit_policy: boolean, export initial_any_policy_inhibit: boolean, export should_validate: boolean, export skipped: boolean }] = nil
+    let mutable testcases: [struct { export name: string `json:"Name"`, export cert_path: [string] `json:"CertPath"`, export initial_policy_set: [string] `json:"InitialPolicySet"`, export initial_policy_mapping_inhibit: boolean `json:"InitialPolicyMappingInhibit"`, export initial_explicit_policy: boolean `json:"InitialExplicitPolicy"`, export initial_any_policy_inhibit: boolean `json:"InitialAnyPolicyInhibit"`, export should_validate: boolean `json:"ShouldValidate"`, export skipped: boolean `json:"Skipped"` }] = nil
     let (b, err) = os::read_file("testdata/nist-pkits/vectors.json")
     if err != nil {
         t.fatal(err)
@@ -32,7 +32,7 @@ export function test_nistpkits_policy(mutable t: &testing::T) {
             t.fatal(err)
         }
     }
-    let policy_tests = {
+    let policy_tests: {string: boolean} = {
         "4.8.1 All Certificates Same Policy Test1 (Subpart 1)": true,
         "4.8.1 All Certificates Same Policy Test1 (Subpart 2)": true,
         "4.8.1 All Certificates Same Policy Test1 (Subpart 3)": true,
@@ -133,8 +133,8 @@ export function test_nistpkits_policy(mutable t: &testing::T) {
                 if err != nil {
                     t.fatal(err)
                 }
-                let mutable cert: &Certificate = nil
-                (cert, err) = parse_certificate(cert_der)
+                let (cert, _re_0_1) = parse_certificate(cert_der)
+                err = _re_0_1
                 if err != nil {
                     t.fatal(err)
                 }

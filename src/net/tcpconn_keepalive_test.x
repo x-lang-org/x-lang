@@ -8,7 +8,6 @@ module net
 
 import runtime
 import testing
-import syscall
 
 export function test_tcp_conn_keep_alive_config_dialer(mutable t: &testing::T) {
     maybe_skip_keep_alive_test(t)
@@ -49,8 +48,8 @@ export function test_tcp_conn_keep_alive_config_dialer(mutable t: &testing::T) {
         if err_hook != nil {
             t.fatal(err_hook)
         }
-        let mutable sc: syscall::RawConn = nil
-        (sc, err) = (assert_as<&TCPConn>(c)).syscall_conn()
+        let (sc, _re_0_1) = (assert_as<&TCPConn>(c)).syscall_conn()
+        err = _re_0_1
         if err != nil {
             t.fatal(err)
         }
@@ -105,8 +104,8 @@ export function test_tcp_conn_keep_alive_config_listener(mutable t: &testing::T)
         if err_hook != nil {
             t.fatal(err_hook)
         }
-        let mutable sc: syscall::RawConn = nil
-        (sc, err) = (assert_as<&TCPConn>(cc)).syscall_conn()
+        let (sc, _re_1_1) = (assert_as<&TCPConn>(cc)).syscall_conn()
+        err = _re_1_1
         if err != nil {
             t.fatal(err)
         }
@@ -147,8 +146,8 @@ export function test_tcp_conn_keep_alive_config(mutable t: &testing::T) {
             t.fatal(err)
         }
         defer c.close()
-        let mutable sc: syscall::RawConn = nil
-        (sc, err) = (assert_as<&TCPConn>(c)).syscall_conn()
+        let (sc, _re_2_1) = (assert_as<&TCPConn>(c)).syscall_conn()
+        err = _re_2_1
         if err != nil {
             t.fatal(err)
         }

@@ -9,7 +9,7 @@ module cgotest
 import "C" as c
 import testing
 
-function test_ppc64_call_stubs(mutable t: &testing::T) {
+function test_ppc64_call_stubs_inner(mutable t: &testing::T) {
     if c::test_ppc64_stubs() != 0 {
         t.skipf("This test requires binutils 2.35 or newer.")
     }

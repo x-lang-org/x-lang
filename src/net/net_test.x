@@ -14,7 +14,6 @@ import runtime
 import sync
 import testing
 import time
-import net.netip
 
 export function test_close_read(mutable t: &testing::T) {
     when runtime::GOOS is {
@@ -23,7 +22,7 @@ export function test_close_read(mutable t: &testing::T) {
         }
     }
     t.parallel()
-    for network in ["tcp", "unix", "unixpacket"] {
+    for network in (([string]) { "tcp", "unix", "unixpacket" }) {
         t.run(network, function(mutable t: &testing::T) {
             if not testable_network(network) {
                 t.skipf("network %s is not testable on the current platform", network)
@@ -64,8 +63,8 @@ export function test_close_read(mutable t: &testing::T) {
                 t.fatal(err)
             }
             let b: [byte; 1] = ([byte; 1])::zero()
-            let mutable n: integer = 0
-            (n, err) = c.read(b[..])
+            let (n, _re_0_1) = c.read(b[..])
+            err = _re_0_1
             if n != 0 or err == nil {
                 t.fatalf("got (%d, %v); want (0, error)", n, err)
             }
@@ -84,7 +83,7 @@ export function test_close_write(mutable t: &testing::T) {
     if not deadline.is_zero() {
         deadline = deadline.add(-time::until(deadline) / 10)
     }
-    for network in ["tcp", "unix", "unixpacket"] {
+    for network in (([string]) { "tcp", "unix", "unixpacket" }) {
         t.run(network, function(mutable t: &testing::T) {
             if not testable_network(network) {
                 t.skipf("network %s is not testable on the current platform", network)
@@ -104,8 +103,8 @@ export function test_close_write(mutable t: &testing::T) {
                 }
                 defer c.close()
                 let b: [byte; 1] = ([byte; 1])::zero()
-                let mutable n: integer = 0
-                (n, err) = c.read(b[..])
+                let (mutable n, _re_1_1) = c.read(b[..])
+                err = _re_1_1
                 if n != 0 or err != io::eof {
                     t.errorf("got (%d, %v); want (0, io.EOF)", n, err)
                     return
@@ -173,8 +172,8 @@ export function test_close_write(mutable t: &testing::T) {
                 t.fatal(err)
             }
             let b: [byte; 1] = ([byte; 1])::zero()
-            let mutable n: integer = 0
-            (n, err) = c.read(b[..])
+            let (mutable n, _re_2_1) = c.read(b[..])
+            err = _re_2_1
             if n != 0 or err != io::eof {
                 t.fatalf("got (%d, %v); want (0, io.EOF)", n, err)
             }
@@ -188,7 +187,7 @@ export function test_close_write(mutable t: &testing::T) {
 
 export function test_conn_close(mutable t: &testing::T) {
     t.parallel()
-    for network in ["tcp", "unix", "unixpacket"] {
+    for network in (([string]) { "tcp", "unix", "unixpacket" }) {
         t.run(network, function(mutable t: &testing::T) {
             if not testable_network(network) {
                 t.skipf("network %s is not testable on the current platform", network)
@@ -224,8 +223,8 @@ export function test_conn_close(mutable t: &testing::T) {
                 }
             }
             let b: [byte; 1] = ([byte; 1])::zero()
-            let mutable n: integer = 0
-            (n, err) = c.read(b[..])
+            let (n, _re_3_1) = c.read(b[..])
+            err = _re_3_1
             if n != 0 or err == nil {
                 t.fatalf("got (%d, %v); want (0, error)", n, err)
             }
@@ -235,7 +234,7 @@ export function test_conn_close(mutable t: &testing::T) {
 
 export function test_listener_close(mutable t: &testing::T) {
     t.parallel()
-    for network in ["tcp", "unix", "unixpacket"] {
+    for network in (([string]) { "tcp", "unix", "unixpacket" }) {
         t.run(network, function(mutable t: &testing::T) {
             if not testable_network(network) {
                 t.skipf("network %s is not testable on the current platform", network)
@@ -270,7 +269,7 @@ export function test_listener_close(mutable t: &testing::T) {
 
 export function test_packet_conn_close(mutable t: &testing::T) {
     t.parallel()
-    for network in ["udp", "unixgram"] {
+    for network in (([string]) { "udp", "unixgram" }) {
         t.run(network, function(mutable t: &testing::T) {
             if not testable_network(network) {
                 t.skipf("network %s is not testable on the current platform", network)
@@ -364,7 +363,7 @@ export function test_accept_ignore_aborted_conn_request(mutable t: &testing::T) 
 
 export function test_zero_byte_read(mutable t: &testing::T) {
     t.parallel()
-    for network in ["tcp", "unix", "unixpacket"] {
+    for network in (([string]) { "tcp", "unix", "unixpacket" }) {
         t.run(network, function(mutable t: &testing::T) {
             if not testable_network(network) {
                 t.skipf("network %s is not testable on the current platform", network)
@@ -401,8 +400,8 @@ export function test_zero_byte_read(mutable t: &testing::T) {
             if runtime::GOOS == "windows" {
                 concurrently { io::write_string(sc, "a") }
             }
-            let mutable n: integer = 0
-            (n, err) = c.read(nil)
+            let (mutable n, _re_4_1) = c.read(nil)
+            err = _re_4_1
             if n != 0 or err != nil {
                 t.errorf("%s: zero byte client read = %v, %v; want 0, nil", network, n, err)
             }
@@ -544,9 +543,8 @@ export function test_close_unblocks_read_udp(mutable t: &testing::T) {
         panic("timeout waiting for Close")
     })
     defer timer.stop()
-    let mutable n: integer = 0
-    let mutable src = netip::AddrPort {}
-    (n, src, err) = (assert_as<&UDPConn>(pc)).read_from_udp_addr_port([])
+    let (n, src, _re_5_2) = (assert_as<&UDPConn>(pc)).read_from_udp_addr_port(([byte])::with_length(0))
+    err = _re_5_2
     if n > 0 {
         t.fatalf("unexpected Read success from ReadFromUDPAddrPort; read %d bytes from %v, err=%v", n, src, err)
     }
@@ -600,14 +598,14 @@ export function test_not_temporary_read(mutable t: &testing::T) {
 
 // The various errors should implement the Error interface.
 export function test_errors(mutable t: &testing::T) {
-    &OpError {}
-    &ParseError {}
-    &AddrError {}
-    "" as UnknownNetworkError
-    "" as InvalidAddrError
-    &TimeoutError {}
-    &DNSConfigError {}
-    &DNSError {}
+    _ = &OpError {}
+    _ = &ParseError {}
+    _ = &AddrError {}
+    _ = "" as UnknownNetworkError
+    _ = "" as InvalidAddrError
+    _ = &TimeoutError {}
+    _ = &DNSConfigError {}
+    _ = &DNSError {}
     {
         let (_, ok) = try_as<ErrorValue>(err_closed)
         if not ok {

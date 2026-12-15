@@ -64,16 +64,16 @@ function stat_inner(funcname: string, name: string, follow_surrogates: boolean) 
         }
     }
     let flags: uint32 = syscall::FILE_FLAG_BACKUP_SEMANTICS | syscall::FILE_FLAG_OPEN_REPARSE_POINT
-    let mutable h: syscall::Handle = 0
-    (h, err) = syscall::create_file(namep, 0, 0, nil, syscall::OPEN_EXISTING, flags, 0)
+    let (mutable h, _re_0_1) = syscall::create_file(namep, 0, 0, nil, syscall::OPEN_EXISTING, flags, 0)
+    err = _re_0_1
     if err == windows::ERROR_INVALID_PARAMETER {
         (h, err) = syscall::create_file(namep, syscall::GENERIC_READ, 0, nil, syscall::OPEN_EXISTING, flags, 0)
     }
     if err != nil {
         return (nil, &PathError { op: "CreateFile", path: name, err: err })
     }
-    let mutable fi: FileInfo = nil
-    (fi, err) = stat_handle(name, h)
+    let (fi, _re_1_1) = stat_handle(name, h)
+    err = _re_1_1
     syscall::close_handle(h)
     if err == nil and follow_surrogates and (assert_as<&FileStat>(fi)).is_reparse_tag_name_surrogate() {
         (h, err) = syscall::create_file(namep, 0, 0, nil, syscall::OPEN_EXISTING, syscall::FILE_FLAG_BACKUP_SEMANTICS, 0)
@@ -97,8 +97,8 @@ function stat_handle(name: string, h: syscall::Handle) -> (FileInfo, Error) {
             return (&FileStat { name_field: filepathlite::base(name), filetype: ft }, nil)
         }
     }
-    let mutable fs: &FileStat = nil
-    (fs, err) = new_file_stat_from_get_file_information_by_handle(name, h)
+    let (mutable fs, _re_2_1) = new_file_stat_from_get_file_information_by_handle(name, h)
+    err = _re_2_1
     if err != nil {
         return (nil, err)
     }

@@ -6,13 +6,13 @@
 // X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/auxv.x
 module unix
 
-import syscall
+import syscall as syscall_pkg
 import unsafe
 
 //x:linkname runtime_get_auxv runtime.getAuxv
 extern function runtime_get_auxv() -> [uintptr]
 
-//x:linkname auxv golang.org/x/sys/unix.Auxv
+//x:linkname auxv cmd/vendor/golang.org/x/sys/unix.Auxv
 // auxv returns the ELF auxiliary vector as a sequence of key/value pairs.
 // The returned slice is always a fresh copy, owned by the caller.
 // It returns an error on non-ELF platforms, or if the auxiliary vector cannot be accessed,
@@ -21,10 +21,10 @@ export function auxv() -> ([[uintptr; 2]], Error) {
     let vec = runtime_get_auxv()
     let vec_len = vec.length()
     if vec_len == 0 {
-        return (nil, syscall::ENOENT)
+        return (nil, syscall_pkg::ENOENT)
     }
     if vec_len % 2 != 0 {
-        return (nil, syscall::EINVAL)
+        return (nil, syscall_pkg::EINVAL)
     }
     let mutable result = ([uintptr])::with_length(vec_len)
     result.copy_from(vec)

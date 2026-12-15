@@ -17,7 +17,7 @@ let read_protocols_once = sync::once_func(function() {
     if err != nil {
         return
     }
-    defer file.close()
+    defer file.close_inner()
     {
         let (mutable line, mutable ok) = file.read_line()
         while ok {
@@ -77,8 +77,8 @@ function (mutable r: &Resolver).lookup_ip_inner(ctx: context::Context, network: 
     if order == HOST_LOOKUP_CGO {
         return cgo_lookup_ip(ctx, network, host)
     }
-    let mutable ips: [IPAddr] = nil
-    (ips, _, err) = r.go_lookup_ipcname_order(ctx, network, host, order, conf)
+    let (ips, _, _re_0_2) = r.go_lookup_ipcname_order(ctx, network, host, order, conf)
+    err = _re_0_2
     return (ips, err)
 }
 

@@ -104,8 +104,8 @@ function (mutable f: &PeFile).pcln() -> (uint64, [byte], Error) {
     let mutable text_start: uint64 = 0
     let mutable pclntab: [byte] = nil
     let mutable err: Error = nil
-    let mutable image_base: uint64 = 0
-    (image_base, err) = f.image_base()
+    let (image_base, _re_0_1) = f.image_base()
+    err = _re_0_1
     if err != nil {
         return (0, nil, err)
     }
@@ -134,8 +134,8 @@ function (mutable f: &PeFile).text() -> (uint64, [byte], Error) {
     let mutable text_start: uint64 = 0
     let mutable text: [byte] = nil
     let mutable err: Error = nil
-    let mutable image_base: uint64 = 0
-    (image_base, err) = f.image_base()
+    let (image_base, _re_1_1) = f.image_base()
+    err = _re_1_1
     if err != nil {
         return (0, nil, err)
     }
@@ -169,8 +169,8 @@ function load_pe_table(f: &pe::File, sname: string, ename: string) -> ([byte], E
     if err != nil {
         return (nil, err)
     }
-    let mutable esym: &pe::Symbol = nil
-    (esym, err) = find_pe_symbol(f, ename)
+    let (esym, _re_2_1) = find_pe_symbol(f, ename)
+    err = _re_2_1
     if err != nil {
         return (nil, err)
     }
@@ -178,8 +178,8 @@ function load_pe_table(f: &pe::File, sname: string, ename: string) -> ([byte], E
         return (nil, fmt::errorf("%s and %s symbols must be in the same section", sname, ename))
     }
     let mutable sect = f.sections[ssym.section_number - 1]
-    let mutable data: [byte] = nil
-    (data, err) = sect.data()
+    let (data, _re_3_1) = sect.data()
+    err = _re_3_1
     if err != nil {
         return (nil, err)
     }

@@ -34,11 +34,11 @@ export function test_decode_eof(mutable t: &testing::T) {
     let start = StartElement { name: Name { local: "test" } }
     let tests: [struct { name: string, tokens: [Token], ok: boolean }] = [struct { name: string, tokens: [Token], ok: boolean } { name: "OK", tokens: [start, start.end()], ok: true }, struct { name: string, tokens: [Token], ok: boolean } { name: "Malformed", tokens: [start, StartElement { name: Name { local: "bad" } }, start.end()], ok: false }]
     for tc in tests {
-        for eof in [true, false] {
+        for eof in (([boolean]) { true, false }) {
             let name = fmt::sprintf("%s/earlyEOF=%v", tc.name, eof)
             t.run(name, function(mutable t: &testing::T) {
                 let mutable d = new_token_decoder(&Toks { early_eof: eof, t: tc.tokens })
-                let err = d.decode(&struct { export xml_name: Name } {})
+                let err = d.decode(&struct { export xml_name: Name `xml:"test"` } {})
                 if tc.ok and err != nil {
                     t.fatalf("d.Decode: expected nil error, got %v", err)
                 }
@@ -72,14 +72,14 @@ export function (mutable t: &ToksNil).token() -> (Token, Error) {
 }
 
 export function test_decode_nil_token(mutable t: &testing::T) {
-    for strict in [true, false] {
+    for strict in (([boolean]) { true, false }) {
         let name = fmt::sprintf("Strict=%v", strict)
         t.run(name, function(mutable t: &testing::T) {
             let start = StartElement { name: Name { local: "test" } }
             let bad = StartElement { name: Name { local: "bad" } }
             let mutable d = new_token_decoder(&ToksNil { t: [start, bad, start.end()] })
             d.strict = strict
-            let err = d.decode(&struct { export xml_name: Name } {})
+            let err = d.decode(&struct { export xml_name: Name `xml:"test"` } {})
             {
                 let (_, ok) = try_as<&SyntaxError>(err)
                 if not ok {
@@ -92,7 +92,7 @@ export function test_decode_nil_token(mutable t: &testing::T) {
 
 const TEST_INPUT = "\n<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Transitional//EN\"\n  \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd\">\n<body xmlns:foo=\"ns1\" xmlns=\"ns2\" xmlns:tag=\"ns3\" " + "\r\n\t" + "  >\n  <hello lang=\"en\">World &lt;&gt;&apos;&quot; &#x767d;&#40300;翔</hello>\n  <query>&何; &is-it;</query>\n  <goodbye />\n  <outer foo:attr=\"value\" xmlns:tag=\"ns4\">\n    <inner/>\n  </outer>\n  <tag:name>\n    <![CDATA[Some text here.]]>\n  </tag:name>\n</body><!-- missing final newline -->"
 
-let test_entity = { "何": "What", "is-it": "is it?" }
+let test_entity: {string: string} = { "何": "What", "is-it": "is it?" }
 
 let raw_tokens: [Token] = [
     "\n" as CharData,
@@ -105,15 +105,17 @@ let raw_tokens: [Token] = [
     StartElement { name: Name { space: "", local: "hello" }, attr: [Attr { name: Name { space: "", local: "lang" }, value: "en" }] },
     "World <>'\" 白鵬翔" as CharData,
     EndElement { name: Name { space: "", local: "hello" } }, "\n  " as CharData,
-    StartElement { name: Name { space: "", local: "query" }, attr: [] },
+    StartElement { name: Name { space: "", local: "query" }, attr: ([Attr])::with_length(0) },
     "What is it?" as CharData, EndElement { name: Name { space: "", local: "query" } },
-    "\n  " as CharData, StartElement { name: Name { space: "", local: "goodbye" }, attr: [] },
+    "\n  " as CharData,
+    StartElement { name: Name { space: "", local: "goodbye" }, attr: ([Attr])::with_length(0) },
     EndElement { name: Name { space: "", local: "goodbye" } }, "\n  " as CharData,
     StartElement { name: Name { space: "", local: "outer" }, attr: [Attr { name: Name { space: "foo", local: "attr" }, value: "value" }, Attr { name: Name { space: "xmlns", local: "tag" }, value: "ns4" }] },
-    "\n    " as CharData, StartElement { name: Name { space: "", local: "inner" }, attr: [] },
+    "\n    " as CharData,
+    StartElement { name: Name { space: "", local: "inner" }, attr: ([Attr])::with_length(0) },
     EndElement { name: Name { space: "", local: "inner" } }, "\n  " as CharData,
     EndElement { name: Name { space: "", local: "outer" } }, "\n  " as CharData,
-    StartElement { name: Name { space: "tag", local: "name" }, attr: [] },
+    StartElement { name: Name { space: "tag", local: "name" }, attr: ([Attr])::with_length(0) },
     "\n    " as CharData, "Some text here." as CharData, "\n  " as CharData,
     EndElement { name: Name { space: "tag", local: "name" } }, "\n" as CharData,
     EndElement { name: Name { space: "", local: "body" } }, " missing final newline " as Comment
@@ -130,17 +132,17 @@ let cooked_tokens: [Token] = [
     StartElement { name: Name { space: "ns2", local: "hello" }, attr: [Attr { name: Name { space: "", local: "lang" }, value: "en" }] },
     "World <>'\" 白鵬翔" as CharData,
     EndElement { name: Name { space: "ns2", local: "hello" } }, "\n  " as CharData,
-    StartElement { name: Name { space: "ns2", local: "query" }, attr: [] },
+    StartElement { name: Name { space: "ns2", local: "query" }, attr: ([Attr])::with_length(0) },
     "What is it?" as CharData, EndElement { name: Name { space: "ns2", local: "query" } },
     "\n  " as CharData,
-    StartElement { name: Name { space: "ns2", local: "goodbye" }, attr: [] },
+    StartElement { name: Name { space: "ns2", local: "goodbye" }, attr: ([Attr])::with_length(0) },
     EndElement { name: Name { space: "ns2", local: "goodbye" } }, "\n  " as CharData,
     StartElement { name: Name { space: "ns2", local: "outer" }, attr: [Attr { name: Name { space: "ns1", local: "attr" }, value: "value" }, Attr { name: Name { space: "xmlns", local: "tag" }, value: "ns4" }] },
     "\n    " as CharData,
-    StartElement { name: Name { space: "ns2", local: "inner" }, attr: [] },
+    StartElement { name: Name { space: "ns2", local: "inner" }, attr: ([Attr])::with_length(0) },
     EndElement { name: Name { space: "ns2", local: "inner" } }, "\n  " as CharData,
     EndElement { name: Name { space: "ns2", local: "outer" } }, "\n  " as CharData,
-    StartElement { name: Name { space: "ns3", local: "name" }, attr: [] },
+    StartElement { name: Name { space: "ns3", local: "name" }, attr: ([Attr])::with_length(0) },
     "\n    " as CharData, "Some text here." as CharData, "\n  " as CharData,
     EndElement { name: Name { space: "ns3", local: "name" } }, "\n" as CharData,
     EndElement { name: Name { space: "ns2", local: "body" } },
@@ -152,7 +154,8 @@ const TEST_INPUT_ALT_ENCODING = "\n<?xml version=\"1.0\" encoding=\"x-testing-up
 let raw_tokens_alt_encoding: [Token] = [
     "\n" as CharData,
     ProcInst { target: "xml", inst: "version=\"1.0\" encoding=\"x-testing-uppercase\"" as [byte] },
-    "\n" as CharData, StartElement { name: Name { space: "", local: "tag" }, attr: [] },
+    "\n" as CharData,
+    StartElement { name: Name { space: "", local: "tag" }, attr: ([Attr])::with_length(0) },
     "value" as CharData, EndElement { name: Name { space: "", local: "tag" } }
 ]
 
@@ -173,22 +176,29 @@ export function test_raw_token(t: &testing::T) {
 const NON_STRICT_INPUT = "\n<tag>non&entity</tag>\n<tag>&unknown;entity</tag>\n<tag>&#123</tag>\n<tag>&#zzz;</tag>\n<tag>&なまえ3;</tag>\n<tag>&lt-gt;</tag>\n<tag>&;</tag>\n<tag>&0a;</tag>\n"
 
 let non_strict_tokens: [Token] = [
-    "\n" as CharData, StartElement { name: Name { space: "", local: "tag" }, attr: [] },
+    "\n" as CharData,
+    StartElement { name: Name { space: "", local: "tag" }, attr: ([Attr])::with_length(0) },
     "non&entity" as CharData, EndElement { name: Name { space: "", local: "tag" } },
-    "\n" as CharData, StartElement { name: Name { space: "", local: "tag" }, attr: [] },
+    "\n" as CharData,
+    StartElement { name: Name { space: "", local: "tag" }, attr: ([Attr])::with_length(0) },
     "&unknown;entity" as CharData, EndElement { name: Name { space: "", local: "tag" } },
-    "\n" as CharData, StartElement { name: Name { space: "", local: "tag" }, attr: [] },
+    "\n" as CharData,
+    StartElement { name: Name { space: "", local: "tag" }, attr: ([Attr])::with_length(0) },
     "&#123" as CharData, EndElement { name: Name { space: "", local: "tag" } },
-    "\n" as CharData, StartElement { name: Name { space: "", local: "tag" }, attr: [] },
+    "\n" as CharData,
+    StartElement { name: Name { space: "", local: "tag" }, attr: ([Attr])::with_length(0) },
     "&#zzz;" as CharData, EndElement { name: Name { space: "", local: "tag" } },
-    "\n" as CharData, StartElement { name: Name { space: "", local: "tag" }, attr: [] },
+    "\n" as CharData,
+    StartElement { name: Name { space: "", local: "tag" }, attr: ([Attr])::with_length(0) },
     "&なまえ3;" as CharData, EndElement { name: Name { space: "", local: "tag" } },
-    "\n" as CharData, StartElement { name: Name { space: "", local: "tag" }, attr: [] },
+    "\n" as CharData,
+    StartElement { name: Name { space: "", local: "tag" }, attr: ([Attr])::with_length(0) },
     "&lt-gt;" as CharData, EndElement { name: Name { space: "", local: "tag" } },
-    "\n" as CharData, StartElement { name: Name { space: "", local: "tag" }, attr: [] },
+    "\n" as CharData,
+    StartElement { name: Name { space: "", local: "tag" }, attr: ([Attr])::with_length(0) },
     "&;" as CharData, EndElement { name: Name { space: "", local: "tag" } }, "\n" as CharData,
-    StartElement { name: Name { space: "", local: "tag" }, attr: [] }, "&0a;" as CharData,
-    EndElement { name: Name { space: "", local: "tag" } }, "\n" as CharData
+    StartElement { name: Name { space: "", local: "tag" }, attr: ([Attr])::with_length(0) },
+    "&0a;" as CharData, EndElement { name: Name { space: "", local: "tag" } }, "\n" as CharData
 ]
 
 export function test_non_strict_raw_token(t: &testing::T) {
@@ -290,7 +300,7 @@ function test_raw_token_inner(mutable t: &testing::T, mutable d: &Decoder, raw: 
                 }
                 t.errorf("token %d: position [%d,%d) for %T is empty", i, start, end, have)
             }
-            end > raw.length() as int64 => {
+            end > (raw.length() as int64) => {
                 t.errorf("token %d: position [%d,%d) for %T extends beyond input", i, start, end, have)
             }
             _ => {
@@ -778,9 +788,9 @@ export function test_issue5880(mutable t: &testing::T) {
 
 export function test_issue8535(mutable t: &testing::T) {
     struct ExampleConflict {
-        export xml_name: Name,
-        export link: string,
-        export atom_link: string,
+        export xml_name: Name `xml:"example"`,
+        export link: string `xml:"link"`,
+        export atom_link: string `xml:"http://www.w3.org/2005/Atom link"`,
     }
     let test_case = "<example>\n\t\t\t<title>Example</title>\n\t\t\t<link>http://example.com/default</link> <!-- not assigned -->\n\t\t\t<link>http://example.com/home</link> <!-- not assigned -->\n\t\t\t<ns:link xmlns:ns=\"http://www.w3.org/2005/Atom\">http://example.com/ns</ns:link>\n\t\t</example>"
     let mutable dest = ExampleConflict {}
@@ -815,8 +825,8 @@ export function test_encode_xmlns(mutable t: &testing::T) {
 
 function encode_xmlns1() -> ([byte], Error) {
     struct T {
-        export xml_name: Name,
-        export ns: string,
+        export xml_name: Name `xml:"Test"`,
+        export ns: string `xml:"xmlns,attr"`,
         export body: string,
     }
     let s = &T { ns: "http://example.com/ns", body: "hello world" }
@@ -825,7 +835,7 @@ function encode_xmlns1() -> ([byte], Error) {
 
 function encode_xmlns2() -> ([byte], Error) {
     struct Test {
-        export body: string,
+        export body: string `xml:"http://example.com/ns body"`,
     }
     let s = &Test { body: "hello world" }
     return marshal(s)
@@ -833,7 +843,7 @@ function encode_xmlns2() -> ([byte], Error) {
 
 function encode_xmlns3() -> ([byte], Error) {
     struct Test {
-        export xml_name: Name,
+        export xml_name: Name `xml:"http://example.com/ns Test"`,
         export body: string,
     }
     let s = &Test { body: "hello world" }
@@ -842,7 +852,7 @@ function encode_xmlns3() -> ([byte], Error) {
 
 function encode_xmlns4() -> ([byte], Error) {
     struct Test {
-        export ns: string,
+        export ns: string `xml:"xmlns,attr"`,
         export body: string,
     }
     let s = &Test { ns: "http://example.com/ns", body: "hello world" }
@@ -895,14 +905,14 @@ export function test_issue12417(mutable t: &testing::T) {
 
 export function test_issue7113(mutable t: &testing::T) {
     struct C {
-        export xml_name: Name,
+        export xml_name: Name `xml:""`,
     }
     struct D {
-        export xml_name: Name,
+        export xml_name: Name `xml:"d"`,
     }
     struct A {
-        export xml_name: Name,
-        export c: C,
+        export xml_name: Name `xml:""`,
+        export c: C `xml:""`,
         export d: D,
     }
     let mutable a = A {}
@@ -1052,7 +1062,7 @@ export function test_wrap_decoder(mutable t: &testing::T) {
         return t
     })
     d = new_token_decoder(m(d))
-    let mutable o = struct { export xml_name: Name, export chardata: string } {}
+    let mutable o = struct { export xml_name: Name `xml:"blocking"`, export chardata: string `xml:",chardata"` } {}
     {
         let err = d.decode(&o)
         if err != nil {
@@ -1141,7 +1151,7 @@ function test_round_trip_inner(mutable t: &testing::T, input: string) {
 }
 
 export function test_round_trip(mutable t: &testing::T) {
-    let tests = { "trailing colon": "<foo abc:=\"x\"></foo>", "comments in directives": "<!ENTITY x<!<!-- c1 [ \" -->--x --> > <e></e> <!DOCTYPE xxx [ x<!-- c2 \" -->--x ]>" }
+    let tests: {string: string} = { "trailing colon": "<foo abc:=\"x\"></foo>", "comments in directives": "<!ENTITY x<!<!-- c1 [ \" -->--x --> > <e></e> <!DOCTYPE xxx [ x<!-- c2 \" -->--x ]>" }
     for (name, input) in tests {
         t.run(name, function(t: &testing::T) {
             test_round_trip_inner(t, input)
@@ -1217,33 +1227,34 @@ export function benchmark_html_auto_close(mutable b: &testing::B) {
 export function test_html_auto_close(mutable t: &testing::T) {
     let want_tokens: [Token] = [
         ProcInst { target: "xml", inst: "version=\"1.0\" encoding=\"UTF-8\"" as [byte] },
-        "\n" as CharData, StartElement { name: Name { space: "", local: "br" }, attr: [] },
+        "\n" as CharData,
+        StartElement { name: Name { space: "", local: "br" }, attr: ([Attr])::with_length(0) },
         EndElement { name: Name { space: "", local: "br" } }, "\n" as CharData,
-        StartElement { name: Name { space: "", local: "br" }, attr: [] },
+        StartElement { name: Name { space: "", local: "br" }, attr: ([Attr])::with_length(0) },
         EndElement { name: Name { space: "", local: "br" } },
-        StartElement { name: Name { space: "", local: "br" }, attr: [] },
+        StartElement { name: Name { space: "", local: "br" }, attr: ([Attr])::with_length(0) },
         EndElement { name: Name { space: "", local: "br" } }, "\n" as CharData,
-        StartElement { name: Name { space: "", local: "br" }, attr: [] },
+        StartElement { name: Name { space: "", local: "br" }, attr: ([Attr])::with_length(0) },
         EndElement { name: Name { space: "", local: "br" } },
-        StartElement { name: Name { space: "", local: "br" }, attr: [] },
+        StartElement { name: Name { space: "", local: "br" }, attr: ([Attr])::with_length(0) },
         EndElement { name: Name { space: "", local: "br" } }, "\n" as CharData,
-        StartElement { name: Name { space: "", local: "br" }, attr: [] },
+        StartElement { name: Name { space: "", local: "br" }, attr: ([Attr])::with_length(0) },
         EndElement { name: Name { space: "", local: "br" } }, "\n" as CharData,
-        StartElement { name: Name { space: "", local: "BR" }, attr: [] },
+        StartElement { name: Name { space: "", local: "BR" }, attr: ([Attr])::with_length(0) },
         EndElement { name: Name { space: "", local: "BR" } }, "\n" as CharData,
-        StartElement { name: Name { space: "", local: "BR" }, attr: [] },
+        StartElement { name: Name { space: "", local: "BR" }, attr: ([Attr])::with_length(0) },
         EndElement { name: Name { space: "", local: "BR" } },
-        StartElement { name: Name { space: "", local: "BR" }, attr: [] },
+        StartElement { name: Name { space: "", local: "BR" }, attr: ([Attr])::with_length(0) },
         EndElement { name: Name { space: "", local: "BR" } }, "\n" as CharData,
-        StartElement { name: Name { space: "", local: "Br" }, attr: [] },
+        StartElement { name: Name { space: "", local: "Br" }, attr: ([Attr])::with_length(0) },
         EndElement { name: Name { space: "", local: "Br" } }, "\n" as CharData,
-        StartElement { name: Name { space: "", local: "BR" }, attr: [] },
+        StartElement { name: Name { space: "", local: "BR" }, attr: ([Attr])::with_length(0) },
         EndElement { name: Name { space: "", local: "BR" } },
         StartElement { name: Name { space: "", local: "span" }, attr: [Attr { name: Name { space: "", local: "id" }, value: "test" }] },
         "abc" as CharData, EndElement { name: Name { space: "", local: "span" } },
-        StartElement { name: Name { space: "", local: "br" }, attr: [] },
+        StartElement { name: Name { space: "", local: "br" }, attr: ([Attr])::with_length(0) },
         EndElement { name: Name { space: "", local: "br" } },
-        StartElement { name: Name { space: "", local: "br" }, attr: [] },
+        StartElement { name: Name { space: "", local: "br" }, attr: ([Attr])::with_length(0) },
         EndElement { name: Name { space: "", local: "br" } }
     ]
     let mutable d = new_decoder(strings::new_reader(TEST_INPUT_HTML_AUTO_CLOSE))

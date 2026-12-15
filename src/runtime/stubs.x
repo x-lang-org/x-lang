@@ -21,10 +21,11 @@ function add(p: unsafe::Pointer, x: uintptr) -> unsafe::Pointer {
     return ((p as uintptr) + x) as unsafe::Pointer
 }
 
-// getg returns the pointer to the current g.
+//x:linkname getg_inner runtime.getg
+// getg_inner returns the pointer to the current g.
 // The compiler rewrites calls to this function into instructions
 // that fetch the g directly (from TLS or from the dedicated register).
-extern function getg() -> &G
+extern function getg_inner() -> &G_inner
 
 // mcall switches from the g to the g0 stack and invokes fn(g),
 // where g is the task that made the call.
@@ -38,7 +39,7 @@ extern function getg() -> &G
 // This must NOT be go:noescape: if fn is a stack-allocated closure,
 // fn puts g on a run queue, and g executes before fn returns, the
 // closure will be invalidated while it is still executing.
-extern function mcall(fn: (&G) -> unit)
+extern function mcall(fn: (&G_inner) -> unit)
 
 // systemstack runs fn on a system stack.
 // If systemstack is called from the per-OS-thread (g0) stack, or
@@ -64,7 +65,7 @@ function badsystemstack() {
     write_err_str("fatal: systemstack called from unexpected goroutine")
 }
 
-// memclr_no_heap_pointers clears n bytes starting at ptr.
+// memclr_no_heap_pointers_inner clears n bytes starting at ptr.
 // Usually you should use typedmemclr. memclrNoHeapPointers should be
 // used only when the caller knows that *ptr contains no heap pointers
 // because either:
@@ -87,16 +88,16 @@ function badsystemstack() {
 // - github.com/outcaste-io/ristretto
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//x:linkname memclr_no_heap_pointers runtime.memclrNoHeapPointers
+//x:linkname memclr_no_heap_pointers_inner runtime.memclrNoHeapPointers
 //x:noescape
-extern function memclr_no_heap_pointers(ptr: unsafe::Pointer, n: uintptr)
+extern function memclr_no_heap_pointers_inner(ptr: unsafe::Pointer, n: uintptr)
 
 //x:linkname reflect_memclr_no_heap_pointers reflect.memclrNoHeapPointers
 function reflect_memclr_no_heap_pointers(ptr: unsafe::Pointer, n: uintptr) {
-    memclr_no_heap_pointers(ptr, n)
+    memclr_no_heap_pointers_inner(ptr, n)
 }
 
-// memmove copies n bytes from "from" to "to".
+// memmove_inner copies n bytes from "from" to "to".
 // memmove ensures that any pointer in "from" is written to "to" with
 // an indivisible write, so that racy reads cannot observe a
 // half-written pointer. This is necessary to prevent the garbage
@@ -118,17 +119,17 @@ function reflect_memclr_no_heap_pointers(ptr: unsafe::Pointer, n: uintptr) {
 // - github.com/sagernet/gvisor
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//x:linkname memmove runtime.memmove
+//x:linkname memmove_inner runtime.memmove
 //x:noescape
-extern function memmove(to: unsafe::Pointer, from: unsafe::Pointer, n: uintptr)
+extern function memmove_inner(to: unsafe::Pointer, from: unsafe::Pointer, n: uintptr)
 
 //x:linkname reflect_memmove reflect.memmove
 function reflect_memmove(to: unsafe::Pointer, from: unsafe::Pointer, n: uintptr) {
-    memmove(to, from, n)
+    memmove_inner(to, from, n)
 }
 
 // exported value for testing
-const HASH_LOAD = (LOAD_FACTOR_NUM as float32) / (LOAD_FACTOR_DEN as float32)
+const HASH_LOAD_inner = (LOAD_FACTOR_NUM as float32) / (LOAD_FACTOR_DEN as float32)
 
 // in internal/bytealg/equal_*.s
 // memequal should be an internal detail,
@@ -190,7 +191,7 @@ extern function gogo(buf: &Gobuf)
 
 extern function asminit()
 
-extern function setg(gg: &G)
+extern function setg(gg: &G_inner)
 
 //x:linkname breakpoint_inner runtime.breakpoint
 extern function breakpoint_inner()
@@ -361,10 +362,10 @@ extern function call1073741824(typ: unsafe::Pointer, fn: unsafe::Pointer, stack_
 
 extern function systemstack_switch()
 
-//x:linkname align_up runtime.alignUp
-// align_up rounds n up to a multiple of a. a must be a power of 2.
+//x:linkname align_up_inner runtime.alignUp
+// align_up_inner rounds n up to a multiple of a. a must be a power of 2.
 //x:nosplit
-function align_up(n: uintptr, a: uintptr) -> uintptr {
+function align_up_inner(n: uintptr, a: uintptr) -> uintptr {
     return (n + a - 1) & ~(a - 1)
 }
 

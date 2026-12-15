@@ -38,9 +38,9 @@
 #define const_cpuid_AVX512VNNI const_CPUID_AVX512_VNNI
 #define const_cpuid_AVX512VPCLMULQDQ const_CPUID_AVX512_VPCLMULQDQ
 #define const_cpuid_AVX512VPOPCNTDQ const_CPUID_AVX512_VPOPCNTDQ
-#define const_cpuid_AVX512_BITALG const_CPUID_AVX512_BITALG
-#define const_cpuid_AVX512_VBMI const_CPUID_AVX512_VBMI
-#define const_cpuid_AVX512_VBMI2 const_CPUID_AVX512_VBMI2
+#define const_cpuid_AVX512_BITALG const_CPUID_AVX512_BITALG_inner
+#define const_cpuid_AVX512_VBMI const_CPUID_AVX512_VBMI_inner
+#define const_cpuid_AVX512_VBMI2 const_CPUID_AVX512_VBMI2_inner
 #define const_cpuid_AVXVNNI const_CPUID_AVXVNNI
 #define const_cpuid_BMI1 const_CPUID_BMI1
 #define const_cpuid_BMI2 const_CPUID_BMI2

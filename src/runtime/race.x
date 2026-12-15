@@ -147,7 +147,7 @@ function race_enable_inner() {
     race_enable()
 }
 
-const RACEENABLED = true
+const RACEENABLED_inner = true
 
 //x:linkname race_read_object_pc runtime.raceReadObjectPC
 // For all functions accepting callerpc and pc,

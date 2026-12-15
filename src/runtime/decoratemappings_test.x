@@ -9,11 +9,9 @@ import os
 import regexp
 import runtime
 import testing
-import unsafe as _
 
-//x:linkname validate_map_labels runtime.validateMapLabels
 function validate_map_labels(mutable t: &testing::T, labels: [string]) {
-    let mutable regions = {
+    let mutable regions: {string: boolean} = {
         "allspans array": false,
         "gc bits": false,
         "heap": false,
@@ -41,7 +39,6 @@ function validate_map_labels(mutable t: &testing::T, labels: [string]) {
     }
 }
 
-//x:linkname test_decorate_mappings runtime.TestDecorateMappings
 export function test_decorate_mappings(mutable t: &testing::T) {
     if runtime::GOOS != "linux" {
         t.skip("decoratemappings is only supported on Linux")

@@ -188,8 +188,8 @@ function slice_for_append(in: [byte], n: integer) -> ([byte], [byte]) {
 // It implements Compress₁, according to FIPS 203, Definition 4.7,
 // followed by ByteEncode₁, according to FIPS 203, Algorithm 5.
 function ring_compress_and_encode1(mutable s: [byte], f: RingElement) -> [byte] {
-    let mutable b: [byte] = nil
-    (s, b) = slice_for_append(s, ENCODING_SIZE1)
+    let (_re_0_0, mutable b) = slice_for_append(s, ENCODING_SIZE1)
+    s = _re_0_0
     b.clear()
     for i in 0..<f.length() {
         b[i / 8] |= (compress(f[i], 1) << (i % 8)) as uint8
@@ -216,8 +216,8 @@ function ring_decode_and_decompress1(b: &[byte; ENCODING_SIZE1]) -> RingElement 
 // It implements Compress₄, according to FIPS 203, Definition 4.7,
 // followed by ByteEncode₄, according to FIPS 203, Algorithm 5.
 function ring_compress_and_encode4(mutable s: [byte], f: RingElement) -> [byte] {
-    let mutable b: [byte] = nil
-    (s, b) = slice_for_append(s, ENCODING_SIZE4)
+    let (_re_1_0, mutable b) = slice_for_append(s, ENCODING_SIZE4)
+    s = _re_1_0
     {
         let mutable i = 0
         while i < N {
@@ -250,8 +250,8 @@ function ring_decode_and_decompress4(b: &[byte; ENCODING_SIZE4]) -> RingElement 
 // It implements Compress₁₀, according to FIPS 203, Definition 4.7,
 // followed by ByteEncode₁₀, according to FIPS 203, Algorithm 5.
 function ring_compress_and_encode10(mutable s: [byte], f: RingElement) -> [byte] {
-    let mutable b: [byte] = nil
-    (s, b) = slice_for_append(s, ENCODING_SIZE10)
+    let (_re_2_0, mutable b) = slice_for_append(s, ENCODING_SIZE10)
+    s = _re_2_0
     {
         let mutable i = 0
         while i < N {
@@ -464,8 +464,10 @@ function ntt(f: RingElement) -> NttElement {
                 while start < 256 {
                     let zeta = zetas[k]
                     k += 1
-                    let mutable f = f[start..<start + len]
-                    let mutable flen = f[start + len..<start + len + len]
+                    let _mdef_3_0 = f[start..<start + len]
+                    let _mdef_3_1 = f[start + len..<start + len + len]
+                    let mutable f = _mdef_3_0
+                    let mutable flen = _mdef_3_1
                     {
                         let mutable j = 0
                         while j < len {
@@ -496,8 +498,10 @@ function inverse_ntt(mutable f: NttElement) -> RingElement {
                 while start < 256 {
                     let zeta = zetas[k]
                     k -= 1
-                    let mutable f = f[start..<start + len]
-                    let mutable flen = f[start + len..<start + len + len]
+                    let _mdef_4_0 = f[start..<start + len]
+                    let _mdef_4_1 = f[start + len..<start + len + len]
+                    let mutable f = _mdef_4_0
+                    let mutable flen = _mdef_4_1
                     {
                         let mutable j = 0
                         while j < len {

@@ -174,8 +174,8 @@ function (mutable bz2: &Reader).read_inner(buf: [byte]) -> (integer, Error) {
                     br.err_field = err
                     return (0, err)
                 }
-                let mutable z: byte = 0
-                (z, err) = br.r.read_byte()
+                let (z, _re_0_1) = br.r.read_byte()
+                err = _re_0_1
                 if err != nil {
                     if err == io::eof {
                         err = io::err_unexpected_eof

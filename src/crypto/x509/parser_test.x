@@ -137,7 +137,7 @@ export function test_policy_parse(mutable t: &testing::T) {
 }
 
 export function test_parse_policies(mutable t: &testing::T) {
-    for tc in ["testdata/policy_leaf_duplicate.pem", "testdata/policy_leaf_invalid.pem"] {
+    for tc in (([string]) { "testdata/policy_leaf_duplicate.pem", "testdata/policy_leaf_invalid.pem" }) {
         t.run(tc, function(mutable t: &testing::T) {
             let (b, mutable err) = os::read_file(tc)
             if err != nil {
@@ -164,7 +164,7 @@ export function test_parse_certificate_negative_max_path_length(mutable t: &test
 }
 
 export function test_domain_name_valid(mutable t: &testing::T) {
-    for tc in [struct { name: string, dns_name: string, constraint: boolean, valid: boolean } {
+    for tc in (([struct { name: string, dns_name: string, constraint: boolean, valid: boolean }]) { struct { name: string, dns_name: string, constraint: boolean, valid: boolean } {
         name: "254 char label, name",
         dns_name: strings::repeat("a.a", 84) + "aaa",
         constraint: false,
@@ -289,7 +289,7 @@ export function test_domain_name_valid(mutable t: &testing::T) {
         dns_name: "a." + strings::repeat("a", 63),
         constraint: true,
         valid: true,
-    }] {
+    } }) {
         t.run(tc.name, function(mutable t: &testing::T) {
             let valid = domain_name_valid(tc.dns_name, tc.constraint)
             if tc.valid != valid {
@@ -314,8 +314,8 @@ export function test_roundtrip_weird_sa_ns(mutable t: &testing::T) {
     }
     let bad_names = ["baredomain", "baredomain.", strings::repeat("a", 255), strings::repeat("a", 65) + ".com"]
     let tmpl = &Certificate { email_addresses: bad_names, dns_names: bad_names }
-    let mutable b: [byte] = nil
-    (b, err) = create_certificate(rand::reader, tmpl, tmpl, &k.public_key, k)
+    let (b, _re_0_1) = create_certificate(rand::reader, tmpl, tmpl, &k.public_key, k)
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -334,7 +334,7 @@ export function fuzz_domain_name_valid(mutable f: &testing::F) {
 
 export function test_parse_name_types(mutable t: &testing::T) {
     let (block, _) = pem::decode("\n-----BEGIN CERTIFICATE-----\nMIICGzCCAcGgAwIBAgIJAIZft7jy3RcpMAoGCCqGSM49BAMCMA8xDTALBgNVBAMM\nBFRlc3QwHhcNMjUwOTAyMTg0MzE3WhcNMjUxMDAyMTg0MzE3WjCCARUxIjAgBg0q\nhkiG9xIEAYS3CQIBDA91dGY4LXN0cmluZ/CfpooxHzAdBg0qhkiG9xIEAYS3CQIC\nBAxvY3RldC1zdHJpbmcxGDAWBg0qhkiG9xIEAYS3CQIDDQUBAgMEBTETMBEGDSqG\nSIb3EgQBhLcJAgQFADEVMBMGDSqGSIb3EgQBhLcJAgUwAgECMRQwEgYNKoZIhvcS\nBAGEtwkCBgIBKjEgMB4GDSqGSIb3EgQBhLcJAgcGDSqGSIb3EgQBhLcJAgcxGDAW\nBg0qhkiG9xIEAYS3CQIIAwUAqrvM3TEgMB4GDSqGSIb3EgQBhLcJAgkXDTI1MDkw\nMjE4NDMxN1oxFDASBg0qhkiG9xIEAYS3CQIKAQH/MFkwEwYHKoZIzj0CAQYIKoZI\nzj0DAQcDQgAE7M4zoqQtXbvGsudKaM5gd8emxyk68AFTjIYU4PO1AtiYX3wyL89k\nwbHjxgvmh/9aBg1LOj6kfsJIxULUmUpdzTAKBggqhkjOPQQDAgNIADBFAiBvKz3o\nALhCqKrRFLUbax6+tI1s1B14IPVk2ZHbBEou5gIhAOpvJRNj5qluPXKLXmZvIK8u\nOjUhiZoowYvborSS1EBK\n-----END CERTIFICATE-----\n\t" as [byte])
-    let expected = {
+    let expected: {string: any} = {
         "1.2.840.113554.4.1.72585.2.1": "utf8-string🦊",
         "1.2.840.113554.4.1.72585.2.2": "octet-string" as [byte],
         "1.2.840.113554.4.1.72585.2.3": asn1::RawValue { tag: 13, bytes: [1, 2, 3, 4, 5], full_bytes: [13, 5, 1, 2, 3, 4, 5] },
@@ -368,8 +368,8 @@ export function test_parse_name_types(mutable t: &testing::T) {
             extra.extra_names[i].value = asn1::null_raw_value
         }
     }
-    let mutable got: [byte] = nil
-    (got, err) = asn1::marshal(extra.to_rdn_sequence())
+    let (got, _re_1_1) = asn1::marshal(extra.to_rdn_sequence())
+    err = _re_1_1
     if err != nil {
         t.fatalf("asn1.Marshal failed: %v", err)
     }

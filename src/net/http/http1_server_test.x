@@ -125,17 +125,16 @@ function (mutable tc: &Http1TestConn).want_response(want_start: string, want_hea
         if err != nil {
             t.fatalf("read from conn: %v (want header)", err)
         }
-        let mutable ok: boolean = false
-        (line, ok) = strings::cut_suffix(line, "\r\n")
+        let (_re_0_0, mutable ok) = strings::cut_suffix(line, "\r\n")
+        line = _re_0_0
         if not ok {
             t.fatalf("header line has no CRLF suffix: %q", line)
         }
         if line == "" {
             break
         }
-        let mutable k: string = ""
-        let mutable v: string = ""
-        (k, v, ok) = strings::cut(line, ": ")
+        let (k, v, _re_1_2) = strings::cut(line, ": ")
+        ok = _re_1_2
         if not ok {
             t.fatalf("invalid header line: %q", line)
         }

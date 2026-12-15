@@ -10,30 +10,24 @@ module runtime_test
 
 import runtime
 import testing
-import unsafe as _
 
-//x:linkname benchmark_syscall runtime.BenchmarkSyscall
 // Syscall tests split stack between Entersyscall and Exitsyscall under race detector.
 export function benchmark_syscall(b: &testing::B) {
     benchmark_syscall_inner(b, 0, 1)
 }
 
-//x:linkname benchmark_syscall_work runtime.BenchmarkSyscallWork
 export function benchmark_syscall_work(b: &testing::B) {
     benchmark_syscall_inner(b, 100, 1)
 }
 
-//x:linkname benchmark_syscall_excess runtime.BenchmarkSyscallExcess
 export function benchmark_syscall_excess(b: &testing::B) {
     benchmark_syscall_inner(b, 0, 4)
 }
 
-//x:linkname benchmark_syscall_excess_work runtime.BenchmarkSyscallExcessWork
 export function benchmark_syscall_excess_work(b: &testing::B) {
     benchmark_syscall_inner(b, 100, 4)
 }
 
-//x:linkname benchmark_syscall_inner runtime.benchmarkSyscall
 function benchmark_syscall_inner(mutable b: &testing::B, work: integer, excess: integer) {
     b.set_parallelism(excess)
     b.run_parallel(function(mutable pb: &testing::PB) {

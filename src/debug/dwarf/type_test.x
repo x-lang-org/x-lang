@@ -13,7 +13,7 @@ import fmt
 import strconv
 import testing
 
-let typedef_tests = {
+let typedef_tests: {string: string} = {
     "t_ptr_volatile_int": "*volatile int",
     "t_ptr_const_char": "*const char",
     "t_long": "long int",
@@ -38,15 +38,15 @@ let typedef_tests = {
 // As Apple converts gcc to a clang-based front end
 // they keep breaking the DWARF output. This map lists the
 // conversion from real answer to Apple answer.
-let macho_bug = { "func(*char, ...) void": "func(*char) void", "enum my_enum {e1=1; e2=2; e3=-5; e4=1000000000000000}": "enum my_enum {e1=1; e2=2; e3=-5; e4=-1530494976}" }
+let macho_bug: {string: string} = { "func(*char, ...) void": "func(*char) void", "enum my_enum {e1=1; e2=2; e3=-5; e4=1000000000000000}": "enum my_enum {e1=1; e2=2; e3=-5; e4=-1530494976}" }
 
 function elf_data(mutable t: &testing::T, name: string) -> &Data {
     let (mutable f, mutable err) = elf::open(name)
     if err != nil {
         t.fatal(err)
     }
-    let mutable d: &dwarf::Data = nil
-    (d, err) = f.dwarf()
+    let (d, _re_0_1) = f.dwarf()
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -58,8 +58,8 @@ function macho_data(mutable t: &testing::T, name: string) -> &Data {
     if err != nil {
         t.fatal(err)
     }
-    let mutable d: &dwarf::Data = nil
-    (d, err) = f.dwarf()
+    let (d, _re_1_1) = f.dwarf()
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }
@@ -71,8 +71,8 @@ function pe_data(mutable t: &testing::T, name: string) -> &Data {
     if err != nil {
         t.fatal(err)
     }
-    let mutable d: &dwarf::Data = nil
-    (d, err) = f.dwarf()
+    let (d, _re_2_1) = f.dwarf()
+    err = _re_2_1
     if err != nil {
         t.fatal(err)
     }
@@ -144,7 +144,7 @@ function test_typedefs(mutable t: &testing::T, mutable d: &Data, kind: string, t
 export function test_typedef_cycle(mutable t: &testing::T) {
     let mutable d = elf_data(t, "testdata/cycle.elf")
     let mutable r = d.reader()
-    let mutable offsets: [Offset] = []
+    let mutable offsets = ([Offset])::with_length(0)
     loop {
         let (e, err) = r.next()
         if err != nil {
@@ -217,9 +217,9 @@ export function test_unsupported_types(mutable t: &testing::T) {
     }
 }
 
-let expected_bit_offsets1 = { "x": "S:1 DBO:32", "y": "S:4 DBO:33" }
+let expected_bit_offsets1: {string: string} = { "x": "S:1 DBO:32", "y": "S:4 DBO:33" }
 
-let expected_bit_offsets2 = { "x": "S:1 BO:7", "y": "S:4 BO:27" }
+let expected_bit_offsets2: {string: string} = { "x": "S:1 BO:7", "y": "S:4 BO:27" }
 
 export function test_bit_offsets_elf(t: &testing::T) {
     let f = "testdata/typedef.elf"
@@ -289,7 +289,7 @@ function test_bit_offsets(mutable t: &testing::T, mutable d: &Data, tag: string,
     }
 }
 
-let bitfield_tests = { "t_another_struct": "struct another_struct {quix short unsigned int@0; xyz [0]int@4; x unsigned int@4 : 1@31; array [40]long long int@8}" }
+let bitfield_tests: {string: string} = { "t_another_struct": "struct another_struct {quix short unsigned int@0; xyz [0]int@4; x unsigned int@4 : 1@31; array [40]long long int@8}" }
 
 // test_bit_field_zero_array_issue50685 checks to make sure that the DWARF
 // type reading code doesn't get confused by the presence of a

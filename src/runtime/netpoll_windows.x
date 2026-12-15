@@ -49,7 +49,7 @@ function unpack_netpoll_source(key: uintptr) -> uint8 {
 // PollOperation must be the same as beginning of internal/poll.operation.
 // Keep these in sync.
 struct PollOperation {
-    _overlapped: windows::Overlapped,
+    _: windows::Overlapped,
     pd: &PollDesc,
     mode: int32,
 }
@@ -118,8 +118,8 @@ function netpollarm(pd: &PollDesc, mode: integer) {
     throw("runtime: unused")
 }
 
-//x:linkname netpoll_break runtime.netpollBreak
-function netpoll_break() {
+//x:linkname netpoll_break_inner runtime.netpollBreak
+function netpoll_break_inner() {
     if not netpoll_wake_sig.compare_and_swap(0, 1) {
         return
     }
@@ -130,21 +130,22 @@ function netpoll_break() {
     }
 }
 
-// netpoll checks for ready network connections.
+//x:linkname netpoll_inner runtime.netpoll
+// netpoll_inner checks for ready network connections.
 // Returns a list of tasks that become runnable,
 // and a delta to add to netpollWaiters.
 // This must never return an empty list with a non-zero delta.
 // delay < 0: blocks indefinitely
 // delay == 0: does not block, just polls
 // delay > 0: block for up to that many nanoseconds
-function netpoll(mutable delay: int64) -> (GList, int32) {
+function netpoll_inner(mutable delay: int64) -> (GList, int32) {
     if iocphandle == windows::INVALID_HANDLE_VALUE {
         return (GList {}, 0)
     }
     let mutable entries: [OverlappedEntry; 64] = ([OverlappedEntry; 64])::zero()
     let mutable wait: uint32 = 0
     let mutable to_run = GList {}
-    let mutable mp = getg().m
+    let mutable mp = getg_inner().m
     if delay >= 1e15 {
         delay = 1e15
     }
@@ -202,7 +203,7 @@ function netpoll(mutable delay: int64) -> (GList, int32) {
                 NETPOLL_SOURCE_BREAK => {
                     netpoll_wake_sig.store(0)
                     if delay == 0 {
-                        netpoll_break()
+                        netpoll_break_inner()
                     }
                 }
                 NETPOLL_SOURCE_TIMER => {
@@ -223,7 +224,7 @@ function netpoll(mutable delay: int64) -> (GList, int32) {
 // It returns true if the timer expired during this call.
 function netpoll_queue_timer(delay: int64) -> boolean {
     let mutable signaled: boolean = false
-    let mp = getg().m
+    let mp = getg_inner().m
     let errno = stdcall(nt_cancel_wait_completion_packet, mp.m_os.wait_iocp_handle, 1)
     when errno is {
         windows::STATUS_CANCELLED => {

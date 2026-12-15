@@ -9,7 +9,12 @@ import encoding.asn1
 import math
 import testing
 
-let oid_tests: [struct { raw: [byte], valid: boolean, str: string, ints: [uint64] }] = [struct { raw: [byte], valid: boolean, str: string, ints: [uint64] } { raw: [], valid: false, str: "", ints: nil }, struct { raw: [byte], valid: boolean, str: string, ints: [uint64] } {
+let oid_tests: [struct { raw: [byte], valid: boolean, str: string, ints: [uint64] }] = [struct { raw: [byte], valid: boolean, str: string, ints: [uint64] } {
+    raw: ([byte])::with_length(0),
+    valid: false,
+    str: "",
+    ints: nil,
+}, struct { raw: [byte], valid: boolean, str: string, ints: [uint64] } {
     raw: [0x80, 0x01],
     valid: false,
     str: "",
@@ -155,8 +160,8 @@ export function test_oid(mutable t: &testing::T) {
             }
             asn1_oid = asn1_oid.appending(v as integer)
         }
-        let mutable o: asn1::ObjectIdentifier = nil
-        (o, ok) = oid.to_asn1_oid()
+        let (o, _re_0_1) = oid.to_asn1_oid()
+        ok = _re_0_1
         {
             let should_ok = asn1_oid != nil
             if should_ok != ok {
@@ -181,7 +186,7 @@ export function test_oid(mutable t: &testing::T) {
 
 export function test_invalid_oid(mutable t: &testing::T) {
     let cases: [struct { str: string, ints: [uint64] }] = [
-        struct { str: string, ints: [uint64] } { str: "", ints: [] },
+        struct { str: string, ints: [uint64] } { str: "", ints: ([uint64])::with_length(0) },
         struct { str: string, ints: [uint64] } { str: "1", ints: [1] },
         struct { str: string, ints: [uint64] } { str: "3", ints: [3] },
         struct { str: string, ints: [uint64] } { str: "3.100.200", ints: [3, 100, 200] },
@@ -193,8 +198,8 @@ export function test_invalid_oid(mutable t: &testing::T) {
         if err == nil {
             t.errorf("OIDFromInts(%v) = (%v, %v); want = (OID{}, %v)", tt.ints, oid, err, err_invalid_oid)
         }
-        let mutable oid2 = OID {}
-        (oid2, err) = parse_oid(tt.str)
+        let (oid2, _re_1_1) = parse_oid(tt.str)
+        err = _re_1_1
         if err == nil {
             t.errorf("ParseOID(%v) = (%v, %v); want = (OID{}, %v)", tt.str, oid2, err, err_invalid_oid)
         }
@@ -273,8 +278,8 @@ export function test_oid_marshal(mutable t: &testing::T) {
             t.errorf("ParseOID(%q) = %v; want = %v", tt.in, o2, tt.out)
             continue
         }
-        let mutable marshalled: [byte] = nil
-        (marshalled, err) = o.marshal_text()
+        let (marshalled, _re_2_1) = o.marshal_text()
+        err = _re_2_1
         if marshalled as string != tt.in or err != nil {
             t.errorf("(%#v).MarshalText() = (%v, %v); want = (%v, nil)", o, marshalled as string, err, tt.in)
             continue
@@ -286,8 +291,8 @@ export function test_oid_marshal(mutable t: &testing::T) {
             t.errorf("(%#v).AppendText() = (%v, %v); want = (%v, nil)", o, text_append as string, err, tt.in)
             continue
         }
-        let mutable binary: [byte] = nil
-        (binary, err) = o.marshal_binary()
+        let (binary, _re_3_1) = o.marshal_binary()
+        err = _re_3_1
         if err != nil {
             t.errorf("(%#v).MarshalBinary() = %v; want = nil", o, err)
         }
@@ -325,28 +330,28 @@ export function test_oid_marshal(mutable t: &testing::T) {
 export function test_oid_equal_asn1_oid(mutable t: &testing::T) {
     let max_int32_plus_one = (math::MAX_INT32 as int64) + 1
     let cases: [struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean }] = [
-        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([1, 2, 3]), oid2: [1, 2, 3], eq: true },
-        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([1, 2, 3]), oid2: [1, 2, 4], eq: false },
-        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([1, 2, 3]), oid2: [1, 2, 3, 4], eq: false },
-        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([1, 33, 22]), oid2: [1, 33, 23], eq: false },
-        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([1, 33, 23]), oid2: [1, 33, 22], eq: false },
-        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([1, 33, 127]), oid2: [1, 33, 127], eq: true },
-        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([1, 33, 128]), oid2: [1, 33, 127], eq: false },
-        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([1, 33, 128]), oid2: [1, 33, 128], eq: true },
-        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([1, 33, 129]), oid2: [1, 33, 129], eq: true },
-        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([1, 33, 128]), oid2: [1, 33, 129], eq: false },
-        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([1, 33, 129]), oid2: [1, 33, 128], eq: false },
-        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([1, 33, 255]), oid2: [1, 33, 255], eq: true },
-        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([1, 33, 256]), oid2: [1, 33, 256], eq: true },
-        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([2, 33, 257]), oid2: [2, 33, 256], eq: false },
-        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([2, 33, 256]), oid2: [2, 33, 257], eq: false },
-        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([1, 33]), oid2: [1, 33, math::MAX_INT32], eq: false },
-        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([1, 33, math::MAX_INT32]), oid2: [1, 33], eq: false },
-        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([1, 33, math::MAX_INT32]), oid2: [1, 33, math::MAX_INT32], eq: true },
-        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([1, 33, math::MAX_INT32 + 1]), oid2: [1, 33, max_int32_plus_one as integer], eq: false },
-        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([1, 33, 256]), oid2: [], eq: false },
-        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: OID {}, oid2: [1, 33, 256], eq: false },
-        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: OID {}, oid2: [], eq: false }
+        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([1, 2, 3]), oid2: asn1::ObjectIdentifier { 1, 2, 3 }, eq: true },
+        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([1, 2, 3]), oid2: asn1::ObjectIdentifier { 1, 2, 4 }, eq: false },
+        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([1, 2, 3]), oid2: asn1::ObjectIdentifier { 1, 2, 3, 4 }, eq: false },
+        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([1, 33, 22]), oid2: asn1::ObjectIdentifier { 1, 33, 23 }, eq: false },
+        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([1, 33, 23]), oid2: asn1::ObjectIdentifier { 1, 33, 22 }, eq: false },
+        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([1, 33, 127]), oid2: asn1::ObjectIdentifier { 1, 33, 127 }, eq: true },
+        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([1, 33, 128]), oid2: asn1::ObjectIdentifier { 1, 33, 127 }, eq: false },
+        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([1, 33, 128]), oid2: asn1::ObjectIdentifier { 1, 33, 128 }, eq: true },
+        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([1, 33, 129]), oid2: asn1::ObjectIdentifier { 1, 33, 129 }, eq: true },
+        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([1, 33, 128]), oid2: asn1::ObjectIdentifier { 1, 33, 129 }, eq: false },
+        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([1, 33, 129]), oid2: asn1::ObjectIdentifier { 1, 33, 128 }, eq: false },
+        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([1, 33, 255]), oid2: asn1::ObjectIdentifier { 1, 33, 255 }, eq: true },
+        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([1, 33, 256]), oid2: asn1::ObjectIdentifier { 1, 33, 256 }, eq: true },
+        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([2, 33, 257]), oid2: asn1::ObjectIdentifier { 2, 33, 256 }, eq: false },
+        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([2, 33, 256]), oid2: asn1::ObjectIdentifier { 2, 33, 257 }, eq: false },
+        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([1, 33]), oid2: asn1::ObjectIdentifier { 1, 33, math::MAX_INT32 }, eq: false },
+        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([1, 33, math::MAX_INT32]), oid2: asn1::ObjectIdentifier { 1, 33 }, eq: false },
+        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([1, 33, math::MAX_INT32]), oid2: asn1::ObjectIdentifier { 1, 33, math::MAX_INT32 }, eq: true },
+        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([1, 33, math::MAX_INT32 + 1]), oid2: asn1::ObjectIdentifier { 1, 33, max_int32_plus_one as integer }, eq: false },
+        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: must_new_oid_from_ints([1, 33, 256]), oid2: asn1::ObjectIdentifier::with_length(0), eq: false },
+        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: OID {}, oid2: asn1::ObjectIdentifier { 1, 33, 256 }, eq: false },
+        struct { oid: OID, oid2: asn1::ObjectIdentifier, eq: boolean } { oid: OID {}, oid2: asn1::ObjectIdentifier::with_length(0), eq: false }
     ]
     for tt in cases {
         {
@@ -390,22 +395,22 @@ export function benchmark_oid_marshal_unmarshal_text(mutable b: &testing::B) {
 }
 
 export function test_oid_from_asn1_oid(mutable t: &testing::T) {
-    let negative_component_oid = [-1]
+    let negative_component_oid = asn1::ObjectIdentifier { -1 }
     let (_, mutable err) = oid_from_asn1_oid(negative_component_oid)
     if err == nil or err.error() != "x509: OID components must be non-negative" {
         t.fatalf("OIDFromASN1OID() = %v; want = \"x509: OID components must be non-negative\"", err)
     }
-    let short_oid = [1]
+    let short_oid = asn1::ObjectIdentifier { 1 }
     (_, err) = oid_from_asn1_oid(short_oid)
     if err == nil or err != err_invalid_oid {
         t.fatalf("OIDFromASN1OID() = %v; want = %q", err, err_invalid_oid)
     }
-    let invalid_oid_first_component = [255, 1]
+    let invalid_oid_first_component = asn1::ObjectIdentifier { 255, 1 }
     (_, err) = oid_from_asn1_oid(invalid_oid_first_component)
     if err == nil or err != err_invalid_oid {
         t.fatalf("OIDFromASN1OID() = %v; want = %q", err, err_invalid_oid)
     }
-    let invalid_oid_second_component = [1, 255]
+    let invalid_oid_second_component = asn1::ObjectIdentifier { 1, 255 }
     (_, err) = oid_from_asn1_oid(invalid_oid_second_component)
     if err == nil or err != err_invalid_oid {
         t.fatalf("OIDFromASN1OID() = %v; want = %q", err, err_invalid_oid)

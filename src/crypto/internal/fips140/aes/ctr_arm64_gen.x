@@ -41,7 +41,7 @@ function main() {
         export n: integer,
         export with_mc: boolean,
     }
-    let funcs = {
+    let funcs: template::FuncMap = {
         "add": function(a: integer, b: integer) -> integer {
             return a + b
         },

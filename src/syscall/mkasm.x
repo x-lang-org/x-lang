@@ -26,13 +26,13 @@ function main() {
     if err != nil {
         log::fatalf("can't open syscall file: %s", err)
     }
-    let mutable in2: [byte] = nil
-    (in2, err) = os::read_file(syscall_arch_filename)
+    let (in2, _re_0_1) = os::read_file(syscall_arch_filename)
+    err = _re_0_1
     if err != nil {
         log::fatalf("can't open syscall file: %s", err)
     }
-    let mutable in3: [byte] = nil
-    (in3, err) = os::read_file("z" + syscall_arch_filename)
+    let (in3, _re_1_1) = os::read_file("z" + syscall_arch_filename)
+    err = _re_1_1
     if err != nil {
         log::fatalf("can't open syscall file: %s", err)
     }

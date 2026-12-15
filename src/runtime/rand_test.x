@@ -10,7 +10,6 @@ import strconv
 import testing
 import unsafe as _
 
-//x:linkname test_read_random runtime.TestReadRandom
 export function test_read_random(mutable t: &testing::T) {
     if *read_random_failed {
         when GOOS is {
@@ -23,21 +22,18 @@ export function test_read_random(mutable t: &testing::T) {
     }
 }
 
-//x:linkname benchmark_cheaprand runtime.BenchmarkCheaprand
 export function benchmark_cheaprand(mutable b: &testing::B) {
     while b.loop() {
         cheaprand()
     }
 }
 
-//x:linkname benchmark_cheaprand64 runtime.BenchmarkCheaprand64
 export function benchmark_cheaprand64(mutable b: &testing::B) {
     while b.loop() {
         cheaprand64()
     }
 }
 
-//x:linkname benchmark_fastrand runtime.BenchmarkFastrand
 export function benchmark_fastrand(mutable b: &testing::B) {
     b.run_parallel(function(mutable pb: &testing::PB) {
         while pb.next() {
@@ -46,7 +42,6 @@ export function benchmark_fastrand(mutable b: &testing::B) {
     })
 }
 
-//x:linkname benchmark_fastrand64 runtime.BenchmarkFastrand64
 export function benchmark_fastrand64(mutable b: &testing::B) {
     b.run_parallel(function(mutable pb: &testing::PB) {
         while pb.next() {
@@ -55,7 +50,6 @@ export function benchmark_fastrand64(mutable b: &testing::B) {
     })
 }
 
-//x:linkname benchmark_fastrand_hashiter runtime.BenchmarkFastrandHashiter
 export function benchmark_fastrand_hashiter(mutable b: &testing::B) {
     let mutable m = ({integer: integer})::with_capacity(10)
     {
@@ -76,11 +70,11 @@ export function benchmark_fastrand_hashiter(mutable b: &testing::B) {
 
 let mutable sink32: uint32
 
-//x:linkname benchmark_fastrandn runtime.BenchmarkFastrandn
 export function benchmark_fastrandn(mutable b: &testing::B) {
     {
-        let mutable n = 2 as uint32
-        while n <= 5 {
+        let mutable n_iter_0 = 2 as uint32
+        while n_iter_0 <= 5 {
+            let mutable n = n_iter_0
             b.run(strconv::itoa(n as integer), function(b: &testing::B) {
                 {
                     let mutable i = 0
@@ -90,42 +84,41 @@ export function benchmark_fastrandn(mutable b: &testing::B) {
                     }
                 }
             })
-            n += 1
+            n_iter_0 += 1
         }
     }
 }
 
-//x:linkname fastrand runtime.fastrand
-extern function fastrand() -> uint32
+//x:linkname fastrand_local runtime.fastrand
+extern function fastrand_local() -> uint32
 
-//x:linkname fastrandn runtime.fastrandn
-extern function fastrandn(_: uint32) -> uint32
+//x:linkname fastrandn_local runtime.fastrandn
+extern function fastrandn_local(_: uint32) -> uint32
 
-//x:linkname fastrand64 runtime.fastrand64
-extern function fastrand64() -> uint64
+//x:linkname fastrand64_local runtime.fastrand64
+extern function fastrand64_local() -> uint64
 
-//x:linkname test_legacy_fastrand runtime.TestLegacyFastrand
 export function test_legacy_fastrand(mutable t: &testing::T) {
     {
-        let x = fastrand()
-        let y = fastrand()
-        let z = fastrand()
+        let x = fastrand_local()
+        let y = fastrand_local()
+        let z = fastrand_local()
         if x == y and y == z {
             t.fatalf("fastrand three times = %#x, %#x, %#x, want different numbers", x, y, z)
         }
     }
     {
-        let x = fastrandn(1e9)
-        let y = fastrandn(1e9)
-        let z = fastrandn(1e9)
+        let x = fastrandn_local(1e9)
+        let y = fastrandn_local(1e9)
+        let z = fastrandn_local(1e9)
         if x == y and y == z {
             t.fatalf("fastrandn three times = %#x, %#x, %#x, want different numbers", x, y, z)
         }
     }
     {
-        let x = fastrand64()
-        let y = fastrand64()
-        let z = fastrand64()
+        let x = fastrand64_local()
+        let y = fastrand64_local()
+        let z = fastrand64_local()
         if x == y and y == z {
             t.fatalf("fastrand64 three times = %#x, %#x, %#x, want different numbers", x, y, z)
         }

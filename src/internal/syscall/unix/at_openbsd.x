@@ -83,8 +83,8 @@ export function renameat(olddirfd: integer, oldpath: string, newdirfd: integer, 
     if err != nil {
         return err
     }
-    let mutable newp: &byte = nil
-    (newp, err) = syscall::byte_ptr_from_string(newpath)
+    let (newp, _re_0_1) = syscall::byte_ptr_from_string(newpath)
+    err = _re_0_1
     if err != nil {
         return err
     }
@@ -103,8 +103,8 @@ export function linkat(olddirfd: integer, oldpath: string, newdirfd: integer, ne
     if err != nil {
         return err
     }
-    let mutable newp: &byte = nil
-    (newp, err) = syscall::byte_ptr_from_string(newpath)
+    let (newp, _re_1_1) = syscall::byte_ptr_from_string(newpath)
+    err = _re_1_1
     if err != nil {
         return err
     }
@@ -123,8 +123,8 @@ export function symlinkat(oldpath: string, newdirfd: integer, newpath: string) -
     if err != nil {
         return err
     }
-    let mutable newp: &byte = nil
-    (newp, err) = syscall::byte_ptr_from_string(newpath)
+    let (newp, _re_2_1) = syscall::byte_ptr_from_string(newpath)
+    err = _re_2_1
     if err != nil {
         return err
     }

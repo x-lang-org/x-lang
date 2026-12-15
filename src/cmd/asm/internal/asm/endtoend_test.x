@@ -364,7 +364,7 @@ export function test_arm_end_to_end(mutable t: &testing::T) {
     defer function(old: integer) {
         buildcfg::goarm.version = old
     }(buildcfg::goarm.version)
-    for goarm in [5, 6, 7] {
+    for goarm in (([integer]) { 5, 6, 7 }) {
         t.logf("GOARM=%d", goarm)
         buildcfg::goarm.version = goarm
         test_end_to_end(t, "arm", "arm")
@@ -458,7 +458,7 @@ export function test_ppc64_end_to_end(mutable t: &testing::T) {
     defer function(old: integer) {
         buildcfg::goppc64 = old
     }(buildcfg::goppc64)
-    for goppc64 in [8, 9, 10] {
+    for goppc64 in (([integer]) { 8, 9, 10 }) {
         t.logf("GOPPC64=power%d", goppc64)
         buildcfg::goppc64 = goppc64
         test_end_to_end(t, "ppc64", "ppc64")
@@ -471,7 +471,7 @@ function test_riscv64_all_profiles(mutable t: &testing::T, test_fn: (&testing::T
     defer function(orig: integer) {
         buildcfg::goriscv64 = orig
     }(buildcfg::goriscv64)
-    for goriscv64 in [20, 22, 23] {
+    for goriscv64 in (([integer]) { 20, 22, 23 }) {
         t.run(fmt::sprintf("rva%vu64", goriscv64), function(t: &testing::T) {
             buildcfg::goriscv64 = goriscv64
             test_fn(t)

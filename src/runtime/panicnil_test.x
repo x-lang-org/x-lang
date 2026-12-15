@@ -9,9 +9,7 @@ import reflect
 import runtime
 import runtime.metrics
 import testing
-import unsafe as _
 
-//x:linkname test_panic_nil runtime.TestPanicNil
 export function test_panic_nil(mutable t: &testing::T) {
     t.run("default", function(t: &testing::T) {
         check_panic_nil(t, &runtime::PanicNilError {})
@@ -26,7 +24,6 @@ export function test_panic_nil(mutable t: &testing::T) {
     })
 }
 
-//x:linkname check_panic_nil runtime.checkPanicNil
 function check_panic_nil(mutable t: &testing::T, want: any) {
     let name = "/godebug/non-default-behavior/panicnil:events"
     let s: [metrics::Sample] = [metrics::Sample { name: name }]

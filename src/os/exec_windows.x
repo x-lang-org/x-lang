@@ -15,7 +15,7 @@ import unsafe as _
 function (mutable p: &Process).wait_inner() -> (&ProcessState, Error) {
     let (handle, status) = p.handle_transient_acquire()
     when status is {
-        STATUS_DONE => {
+        STATUS_DONE_inner => {
             return (nil, err_process_done)
         }
         STATUS_RELEASED => {
@@ -52,7 +52,7 @@ function (mutable p: &Process).wait_inner() -> (&ProcessState, Error) {
 function (mutable p: &Process).signal_inner(sig: Signal) -> Error {
     let (handle, status) = p.handle_transient_acquire()
     when status is {
-        STATUS_DONE => {
+        STATUS_DONE_inner => {
             return err_process_done
         }
         STATUS_RELEASED => {
@@ -94,7 +94,7 @@ function init() {
         let (arg0, _) = executable()
         args = [arg0]
     } else {
-        args = command_line_to_argv(cmd)
+        args = command_line_to_argv_inner(cmd)
     }
 }
 
@@ -152,11 +152,11 @@ function read_next_arg(mutable cmd: string) -> ([byte], string) {
     return (append_bs_bytes(b, nslash), "")
 }
 
-//x:linkname command_line_to_argv os.commandLineToArgv
-// command_line_to_argv splits a command line into individual argument
+//x:linkname command_line_to_argv_inner os.commandLineToArgv
+// command_line_to_argv_inner splits a command line into individual argument
 // strings, following the Windows conventions documented
 // at http://daviddeley.com/autohotkey/parameters/parameters.htm#WINARGV
-function command_line_to_argv(mutable cmd: string) -> [string] {
+function command_line_to_argv_inner(mutable cmd: string) -> [string] {
     let mutable args: [string] = nil
     while cmd.length() > 0 {
         if cmd[0] == ' ' or cmd[0] == '\t' {

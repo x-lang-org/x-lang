@@ -185,8 +185,7 @@ function (mutable c: &ProgCache).send(ctx: context::Context, req: &cacheprog::Re
     }
 }
 
-function (mutable c: &ProgCache).write_to_child(mutable req: &cacheprog::Request, resc: Channel<&cacheprog::Response>) -> Error {
-    let err: Error = nil
+function (mutable c: &ProgCache).write_to_child(mutable req: &cacheprog::Request, resc: Channel<&cacheprog::Response>) -> (mutable err: Error) {
     c.mu.lock()
     if c.in_flight == nil {
         c.mu.unlock()

@@ -211,14 +211,14 @@ let winmmdll = ([uint16; 10]) { 'w', 'i', 'n', 'm', 'm', '.', 'd', 'l', 'l', 0 }
 
 // Function to be called by windows CreateThread
 // to start new os thread.
-extern function tstart_stdcall(newm: &M)
+extern function tstart_stdcall(newm: &M_inner)
 
 // Init-time helper
 extern function wintls()
 
 struct MOS {
     std_call_info: windows::StdCallInfo,
-    thread_lock: Mutex,
+    thread_lock: Mutex_inner,
     thread: uintptr,
     waitsema: uintptr,
     resumesema: uintptr,
@@ -228,8 +228,9 @@ struct MOS {
     preempt_ext_lock: uint32,
 }
 
+//x:linkname open_inner runtime.open
 // Stubs so tests can link correctly. These should never be called.
-function open(name: &byte, mode: int32, perm: int32) -> int32 {
+function open_inner(name: &byte, mode: int32, perm: int32) -> int32 {
     throw("unimplemented")
     return -1
 }
@@ -239,7 +240,8 @@ function closefd(fd: int32) -> int32 {
     return -1
 }
 
-function read(fd: int32, p: unsafe::Pointer, n: int32) -> int32 {
+//x:linkname read_inner runtime.read
+function read_inner(fd: int32, p: unsafe::Pointer, n: int32) -> int32 {
     throw("unimplemented")
     return -1
 }
@@ -352,7 +354,7 @@ function monitor_suspend_resume() {
     }
     let mutable fn: any = function(context: uintptr, change_type: uint32, setting: uintptr) -> uintptr {
         {
-            let mutable mp = atomic::loadp((&allm) as unsafe::Pointer) as &M
+            let mutable mp = atomic::loadp((&allm) as unsafe::Pointer) as &M_inner
             while mp != nil {
                 if mp.m_os.resumesema != 0 {
                     stdcall(set_event, mp.m_os.resumesema)
@@ -403,8 +405,8 @@ function get_page_size() -> uintptr {
 // in sys_windows_386.s and sys_windows_amd64.s:
 extern function getlasterror() -> uint32
 
-//x:linkname time_begin_period_ret_value runtime.timeBeginPeriodRetValue
-let mutable time_begin_period_ret_value: uint32
+//x:linkname time_begin_period_ret_value_inner runtime.timeBeginPeriodRetValue
+let mutable time_begin_period_ret_value_inner: uint32
 
 // OS_RELAX_MIN_NS indicates that sysmon shouldn't osRelax if the next
 // timer is less than 60 ms from now. Since osRelaxing may reduce
@@ -501,11 +503,11 @@ function osinit() {
     prevent_error_dialogs()
     init_exception_handler()
     init_high_res_timer()
-    time_begin_period_ret_value = os_relax(false)
+    time_begin_period_ret_value_inner = os_relax(false)
     init_sys_directory()
     init_long_path_support()
     num_cpu_startup = get_cpu_count()
-    phys_page_size = get_page_size()
+    phys_page_size_inner = get_page_size()
     stdcall(set_process_priority_boost, windows::CURRENT_PROCESS, 1)
 }
 
@@ -537,9 +539,9 @@ function goenvs() {
             i += 1
         }
     }
-    envs = ([string])::with_length(n)
-    for i in 0..<envs.length() {
-        envs[i] = gostringw(&p[0])
+    envs_inner = ([string])::with_length(n)
+    for i in 0..<envs_inner.length() {
+        envs_inner[i] = gostringw(&p[0])
         while p[0] != 0 {
             p = p[1..]
         }
@@ -557,7 +559,7 @@ let mutable exiting: uint32
 
 //x:nosplit
 function exit(code: int32) {
-    lock(&suspend_lock)
+    lock_inner(&suspend_lock)
     atomic::store(&exiting, 1)
     stdcall(exit_process, code as uintptr)
 }
@@ -605,14 +607,14 @@ function write1(fd: uintptr, buf: unsafe::Pointer, n: int32) -> int32 {
 let mutable utf16_console_back: [uint16; 1000]
 
 //x:linkname utf16_console_back_lock runtime.utf16ConsoleBackLock
-let mutable utf16_console_back_lock: Mutex
+let mutable utf16_console_back_lock: Mutex_inner
 
 //x:linkname write_console runtime.writeConsole
 // write_console writes bufLen bytes from buf to the console File.
 // It returns the number of bytes written.
 function write_console(handle: uintptr, buf: unsafe::Pointer, buf_len: int32) -> integer {
     const SURR2 = (SURROGATE_MIN + SURROGATE_MAX + 1) / 2
-    lock(&utf16_console_back_lock)
+    lock_inner(&utf16_console_back_lock)
     let mutable b = (buf as &[byte; 1 << 30])[..<buf_len]
     let s = *((&b) as unsafe::Pointer as &string)
     let mutable utf16tmp = utf16_console_back[..]
@@ -634,7 +636,7 @@ function write_console(handle: uintptr, buf: unsafe::Pointer, buf_len: int32) ->
         }
     }
     write_console_utf16(handle, utf16tmp[..<w])
-    unlock(&utf16_console_back_lock)
+    unlock_inner(&utf16_console_back_lock)
     return total
 }
 
@@ -660,20 +662,20 @@ function semasleep(ns: int64) -> int32 {
     const WAIT_FAILED = 0xFFFFFFFF
     let mutable result: uintptr = 0
     if ns < 0 {
-        result = stdcall(wait_for_single_object, getg().m.m_os.waitsema, windows::INFINITE as uintptr)
+        result = stdcall(wait_for_single_object, getg_inner().m.m_os.waitsema, windows::INFINITE as uintptr)
     } else {
-        let start = nanotime()
+        let start = nanotime_inner()
         let mutable elapsed = 0 as int64
         loop {
             let mutable ms = (ns - elapsed) / 1000000
             if ms == 0 {
                 ms = 1
             }
-            result = stdcall(wait_for_multiple_objects, 2, (&([uintptr; 2]) { getg().m.m_os.waitsema, getg().m.m_os.resumesema }) as unsafe::Pointer as uintptr, 0, ms as uintptr)
+            result = stdcall(wait_for_multiple_objects, 2, (&([uintptr; 2]) { getg_inner().m.m_os.waitsema, getg_inner().m.m_os.resumesema }) as unsafe::Pointer as uintptr, 0, ms as uintptr)
             if result != WAIT_OBJECT_0 + 1 {
                 break
             }
-            elapsed = nanotime() - start
+            elapsed = nanotime_inner() - start
             if elapsed >= ns {
                 return -1
             }
@@ -708,7 +710,7 @@ function semasleep(ns: int64) -> int32 {
 }
 
 //x:nosplit
-function semawakeup(mp: &M) {
+function semawakeup(mp: &M_inner) {
     if stdcall(set_event, mp.m_os.waitsema) == 0 {
         systemstack(function() {
             print("runtime: setevent failed; errno=", getlasterror(), "\n")
@@ -718,7 +720,7 @@ function semawakeup(mp: &M) {
 }
 
 //x:nosplit
-function semacreate(mutable mp: &M) {
+function semacreate(mutable mp: &M_inner) {
     if mp.m_os.waitsema != 0 {
         return
     }
@@ -742,7 +744,7 @@ function semacreate(mutable mp: &M) {
 
 // May run with m.p==nil, so write barriers are not allowed.
 //x:nowritebarrierrec
-function newosproc(mp: &M) {
+function newosproc(mp: &M_inner) {
     let mutable thandle: uintptr = 0
     let mutable err: uint32 = 0
     systemstack(function() {
@@ -750,8 +752,8 @@ function newosproc(mp: &M) {
     })
     if thandle == 0 {
         if atomic::load(&exiting) != 0 {
-            lock(&deadlock)
-            lock(&deadlock)
+            lock_inner(&deadlock)
+            lock_inner(&deadlock)
         }
         print("runtime: failed to create new OS thread (have ", mcount(), " already; errno=", err, ")\n")
         throw("runtime.newosproc")
@@ -806,7 +808,7 @@ function exit_thread(wait: &atomic::Uint32) {
 
 // Called to initialize a new m (including the bootstrap m).
 // Called on the parent thread (main thread in case of bootstrap), can allocate memory.
-function mpreinit(mp: &M) {
+function mpreinit(mp: &M_inner) {
 }
 
 //x:nosplit
@@ -835,8 +837,8 @@ function minit() {
         print("runtime.minit: duplicatehandle failed; errno=", getlasterror(), "\n")
         throw("runtime.minit: duplicatehandle failed")
     }
-    let mutable mp = getg().m
-    lock(&mp.m_os.thread_lock)
+    let mutable mp = getg_inner().m
+    lock_inner(&mp.m_os.thread_lock)
     mp.m_os.thread = thandle
     mp.procid = stdcall(get_current_thread_id) as uint64
     if mp.m_os.high_res_timer == 0 and have_high_res_timer {
@@ -859,7 +861,7 @@ function minit() {
             throw("NtCreateWaitCompletionPacket failed")
         }
     }
-    unlock(&mp.m_os.thread_lock)
+    unlock_inner(&mp.m_os.thread_lock)
     let mutable mbi = windows::MemoryBasicInformation {}
     let res = stdcall(virtual_query, (&mbi) as unsafe::Pointer as uintptr, (&mbi) as unsafe::Pointer as uintptr, unsafe::sizeof(mbi))
     if res == 0 {
@@ -867,7 +869,7 @@ function minit() {
         throw("VirtualQuery for stack base failed")
     }
     let base = mbi.allocation_base + (16 << 10)
-    let mutable g0 = getg()
+    let mutable g0 = getg_inner()
     if base > g0.stack.hi or g0.stack.hi - base > 64 << 20 {
         print("runtime: g0 stack [", base as Hex, ",", g0.stack.hi as Hex, ")\n")
         throw("bad g0 stack")
@@ -881,13 +883,13 @@ function minit() {
 // Called from dropm to undo the effect of an minit.
 //x:nosplit
 function unminit() {
-    let mutable mp = getg().m
-    lock(&mp.m_os.thread_lock)
+    let mutable mp = getg_inner().m
+    lock_inner(&mp.m_os.thread_lock)
     if mp.m_os.thread != 0 {
         stdcall(close_handle, mp.m_os.thread)
         mp.m_os.thread = 0
     }
-    unlock(&mp.m_os.thread_lock)
+    unlock_inner(&mp.m_os.thread_lock)
     mp.procid = 0
 }
 
@@ -896,7 +898,7 @@ function unminit() {
 // This always runs without a P, so //go:nowritebarrierrec is required.
 //x:nowritebarrierrec
 //x:nosplit
-function mdestroy(mutable mp: &M) {
+function mdestroy(mutable mp: &M_inner) {
     if mp.m_os.high_res_timer != 0 {
         stdcall(close_handle, mp.m_os.high_res_timer)
         mp.m_os.high_res_timer = 0
@@ -939,7 +941,7 @@ function stdcall_no_g(fn: StdFunction, mutable args: [uintptr]...) -> uintptr {
 //x:nosplit
 //x:uintptrkeepalive
 function stdcall(fn: StdFunction, mutable args: [uintptr]...) -> uintptr {
-    let gp = getg()
+    let gp = getg_inner()
     let mutable mp = gp.m
     mp.m_os.std_call_info.fn = fn as unsafe::Pointer as uintptr
     mp.m_os.std_call_info.n = args.length() as uintptr
@@ -978,13 +980,14 @@ function usleep_no_g(us: uint32) {
     stdcall_no_g(wait_for_single_object, windows::INVALID_HANDLE_VALUE, timeout)
 }
 
+//x:linkname usleep_inner runtime.usleep
 //x:nosplit
-function usleep(us: uint32) {
+function usleep_inner(us: uint32) {
     systemstack(function() {
         let mutable h: uintptr = 0
         let mutable timeout: uintptr = 0
-        if have_high_res_timer and getg().m.m_os.high_res_timer != 0 {
-            h = getg().m.m_os.high_res_timer
+        if have_high_res_timer and getg_inner().m.m_os.high_res_timer != 0 {
+            h = getg_inner().m.m_os.high_res_timer
             let mutable dt = -10 * (us as int64)
             stdcall(set_waitable_timer, h, (&dt) as unsafe::Pointer as uintptr, 0, 0, 0, 0)
             timeout = windows::INFINITE
@@ -1024,7 +1027,7 @@ extern function callbackasm1()
 
 let mutable profiletimer: uintptr
 
-function profilem(mp: &M, thread: uintptr) {
+function profilem(mp: &M_inner, thread: uintptr) {
     let mutable c: &windows::Context = nil
     let mutable cbuf: [byte; unsafe::sizeof(*c) + 15] = ([byte; 1247])::zero()
     c = (((&cbuf[15]) as unsafe::Pointer as uintptr) & ~(15 as uintptr)) as unsafe::Pointer as &windows::Context
@@ -1035,7 +1038,7 @@ function profilem(mp: &M, thread: uintptr) {
 }
 
 //x:linkname g_from_sp runtime.gFromSP
-function g_from_sp(mp: &M, sp: uintptr) -> &G {
+function g_from_sp(mp: &M_inner, sp: uintptr) -> &G_inner {
     {
         let gp = mp.g0
         if gp != nil and gp.stack.lo < sp and sp < gp.stack.hi {
@@ -1062,17 +1065,17 @@ function profile_loop() {
     stdcall(set_thread_priority, windows::CURRENT_THREAD, windows::THREAD_PRIORITY_HIGHEST)
     loop {
         stdcall(wait_for_single_object, profiletimer, windows::INFINITE)
-        let first = atomic::loadp((&allm) as unsafe::Pointer) as &M
+        let first = atomic::loadp((&allm) as unsafe::Pointer) as &M_inner
         {
             let mutable mp = first
             while mp != nil {
-                if mp == getg().m {
+                if mp == getg_inner().m {
                     mp = mp.alllink
                     continue
                 }
-                lock(&mp.m_os.thread_lock)
+                lock_inner(&mp.m_os.thread_lock)
                 if mp.m_os.thread == 0 or mp.profilehz == 0 or mp.blocked {
-                    unlock(&mp.m_os.thread_lock)
+                    unlock_inner(&mp.m_os.thread_lock)
                     mp = mp.alllink
                     continue
                 }
@@ -1081,7 +1084,7 @@ function profile_loop() {
                     print("runtime: duplicatehandle failed; errno=", getlasterror(), "\n")
                     throw("duplicatehandle failed")
                 }
-                unlock(&mp.m_os.thread_lock)
+                unlock_inner(&mp.m_os.thread_lock)
                 if stdcall(suspend_thread, thread) as int32 == -1 {
                     stdcall(close_handle, thread)
                     mp = mp.alllink
@@ -1124,15 +1127,15 @@ function set_thread_cpu_profiler(hz: int32) {
         due = (ms as int64) * -10000
     }
     stdcall(set_waitable_timer, profiletimer, (&due) as unsafe::Pointer as uintptr, ms as uintptr, 0, 0, 0)
-    atomic::store((&getg().m.profilehz) as unsafe::Pointer as &uint32, hz as uint32)
+    atomic::store((&getg_inner().m.profilehz) as unsafe::Pointer as &uint32, hz as uint32)
 }
 
-const PREEMPT_M_SUPPORTED = true
+const PREEMPT_M_SUPPORTED_inner = true
 
 //x:linkname suspend_lock runtime.suspendLock
 // suspend_lock protects simultaneous SuspendThread operations from
 // suspending each other.
-let mutable suspend_lock: Mutex
+let mutable suspend_lock: Mutex_inner
 
 // THREAD_PAUSED_LOCK_RANK warns the runtime against acquiring new locks on this
 // thread while it has another thread paused. The holder of this lock rank is
@@ -1150,17 +1153,17 @@ let mutable suspend_lock: Mutex
 const THREAD_PAUSED_LOCK_RANK = LOCK_RANK_LEAF_RANK
 
 //x:linkname preempt_m runtime.preemptM
-function preempt_m(mutable mp: &M) {
-    if mp == getg().m {
+function preempt_m(mutable mp: &M_inner) {
+    if mp == getg_inner().m {
         throw("self-preempt")
     }
     if not atomic::cas(&mp.m_os.preempt_ext_lock, 0, 1) {
         mp.preempt_gen.add(1)
         return
     }
-    lock(&mp.m_os.thread_lock)
+    lock_inner(&mp.m_os.thread_lock)
     if mp.m_os.thread == 0 {
-        unlock(&mp.m_os.thread_lock)
+        unlock_inner(&mp.m_os.thread_lock)
         atomic::store(&mp.m_os.preempt_ext_lock, 0)
         mp.preempt_gen.add(1)
         return
@@ -1170,15 +1173,15 @@ function preempt_m(mutable mp: &M) {
         print("runtime.preemptM: duplicatehandle failed; errno=", getlasterror(), "\n")
         throw("runtime.preemptM: duplicatehandle failed")
     }
-    unlock(&mp.m_os.thread_lock)
+    unlock_inner(&mp.m_os.thread_lock)
     let mutable c: &windows::Context = nil
     let mutable cbuf: [byte; unsafe::sizeof(*c) + 15] = ([byte; 1247])::zero()
     c = (((&cbuf[15]) as unsafe::Pointer as uintptr) & ~(15 as uintptr)) as unsafe::Pointer as &windows::Context
     c.context_flags = windows::CONTEXT_CONTROL
-    lock(&suspend_lock)
+    lock_inner(&suspend_lock)
     acquire_lock_rank_and_m(THREAD_PAUSED_LOCK_RANK)
     if stdcall(suspend_thread, thread) as int32 == -1 {
-        unlock(&suspend_lock)
+        unlock_inner(&suspend_lock)
         stdcall(close_handle, thread)
         atomic::store(&mp.m_os.preempt_ext_lock, 0)
         mp.preempt_gen.add(1)
@@ -1186,7 +1189,7 @@ function preempt_m(mutable mp: &M) {
         return
     }
     stdcall(get_thread_context, thread, c as unsafe::Pointer as uintptr)
-    unlock(&suspend_lock)
+    unlock_inner(&suspend_lock)
     let gp = g_from_sp(mp, c.sp())
     if gp != nil and want_async_preempt(gp) {
         {
@@ -1211,7 +1214,7 @@ function preempt_m(mutable mp: &M) {
 // This must be nosplit because it may be called from a syscall with
 // untyped stack slots, so the stack must not be grown or scanned.
 //x:nosplit
-function os_preempt_ext_enter(mutable mp: &M) {
+function os_preempt_ext_enter(mutable mp: &M_inner) {
     while not atomic::cas(&mp.m_os.preempt_ext_lock, 0, 1) {
         osyield()
     }
@@ -1222,7 +1225,7 @@ function os_preempt_ext_enter(mutable mp: &M) {
 // may call ExitProcess.
 // See osPreemptExtEnter for why this is nosplit.
 //x:nosplit
-function os_preempt_ext_exit(mutable mp: &M) {
+function os_preempt_ext_exit(mutable mp: &M_inner) {
     atomic::store(&mp.m_os.preempt_ext_lock, 0)
 }
 

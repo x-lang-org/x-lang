@@ -11,7 +11,6 @@ import syscall
 import testing
 import unsafe
 
-//x:linkname test_memmove_overflow runtime.TestMemmoveOverflow
 // test_memmove_overflow maps 3GB of memory and calls memmove on
 // the corresponding slice.
 export function test_memmove_overflow(mutable t: &testing::T) {

@@ -33,7 +33,7 @@ struct PairableLoadInfo {
 //x:linkname pairable_loads cmd/compile/internal/ssa.pairableLoads
 // All pairableLoad ops must take 2 arguments, a pointer and a memory.
 // They must also take an offset in Aux/AuxInt.
-let pairable_loads = {
+let pairable_loads: {Op: PairableLoadInfo} = {
     OP_ARM64_MOV_DLOAD: PairableLoadInfo { width: 8, pair: OP_ARM64_LDP },
     OP_ARM64_MOVW_ULOAD: PairableLoadInfo { width: 4, pair: OP_ARM64_LDPW },
     OP_ARM64_MOV_WLOAD: PairableLoadInfo { width: 4, pair: OP_ARM64_LDPSW },
@@ -50,7 +50,7 @@ struct PairableStoreInfo {
 // All pairableStore keys must take 3 arguments, a pointer, a value, and a memory.
 // All pairableStore values must take 4 arguments, a pointer, 2 values, and a memory.
 // They must also take an offset in Aux/AuxInt.
-let pairable_stores = {
+let pairable_stores: {Op: PairableStoreInfo} = {
     OP_ARM64_MOV_DSTORE: PairableStoreInfo { width: 8, pair: OP_ARM64_STP },
     OP_ARM64_MOV_WSTORE: PairableStoreInfo { width: 4, pair: OP_ARM64_STPW },
     OP_ARM64_FMOV_DSTORE: PairableStoreInfo { width: 8, pair: OP_ARM64_FSTPD },
@@ -285,7 +285,7 @@ function memory_barrier_test(b: &Block) -> boolean {
 function pair_stores(mutable f: &Func) {
     let mutable last = f.cache.alloc_bool_slice(f.num_values())
     defer f.cache.free_bool_slice(last)
-    let mutable mem_chain: [&Value] = []
+    let mutable mem_chain = ([&Value])::with_length(0)
     let limit = 100
     let flush_mem_chain = function() {
         if mem_chain.length() < 2 {

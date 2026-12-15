@@ -581,7 +581,7 @@ function (mutable ctxt: &Link).domacho() {
         sb.add_uint8(0)
     }
     if ctxt.target.build_mode == BUILD_MODE_PLUGIN {
-        for name in ["_cgo_topofstack", "__cgo_topofstack", "_cgo_panic", "crosscall2"] {
+        for name in (([string]) { "_cgo_topofstack", "__cgo_topofstack", "_cgo_panic", "crosscall2" }) {
             let mutable ver = 0
             if name == "_cgo_panic" {
                 ver = abi_internal_ver
@@ -1226,8 +1226,8 @@ function hostobj_macho_platform(h: &Hostobj) -> (&MachoPlatformLoad, Error) {
     }
     defer f.close()
     let sr = io::new_section_reader(f, h.off, h.length)
-    let mutable m: &macho::File = nil
-    (m, err) = macho::new_file(sr)
+    let (m, _re_0_1) = macho::new_file(sr)
+    err = _re_0_1
     if err != nil {
         return (nil, nil)
     }
@@ -1414,8 +1414,8 @@ function macho_code_sign(mutable ctxt: &Link, fname: string) -> Error {
         return err
     }
     defer f.close()
-    let mutable mf: &macho::File = nil
-    (mf, err) = macho::new_file(f)
+    let (mf, _re_1_1) = macho::new_file(f)
+    err = _re_1_1
     if err != nil {
         return err
     }
@@ -1458,8 +1458,8 @@ function macho_code_sign(mutable ctxt: &Link, fname: string) -> Error {
     if sig_off == 0 {
         return nil
     }
-    let mutable fi: os::FileInfo = nil
-    (fi, err) = f.stat()
+    let (fi, _re_2_1) = f.stat()
+    err = _re_2_1
     if err != nil {
         return err
     }

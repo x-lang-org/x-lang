@@ -238,28 +238,7 @@ export function test_mul_range_z(mutable t: &testing::T) {
 //x:linkname test_binomial math/big.TestBinomial
 export function test_binomial(mutable t: &testing::T) {
     let mutable z = Int {}
-    for test in [
-        struct { n: int64, k: int64, want: string } { n: 0, k: 0, want: "1" },
-        struct { n: int64, k: int64, want: string } { n: 0, k: 1, want: "0" },
-        struct { n: int64, k: int64, want: string } { n: 1, k: 0, want: "1" },
-        struct { n: int64, k: int64, want: string } { n: 1, k: 1, want: "1" },
-        struct { n: int64, k: int64, want: string } { n: 1, k: 10, want: "0" },
-        struct { n: int64, k: int64, want: string } { n: 4, k: 0, want: "1" },
-        struct { n: int64, k: int64, want: string } { n: 4, k: 1, want: "4" },
-        struct { n: int64, k: int64, want: string } { n: 4, k: 2, want: "6" },
-        struct { n: int64, k: int64, want: string } { n: 4, k: 3, want: "4" },
-        struct { n: int64, k: int64, want: string } { n: 4, k: 4, want: "1" },
-        struct { n: int64, k: int64, want: string } { n: 10, k: 1, want: "10" },
-        struct { n: int64, k: int64, want: string } { n: 10, k: 9, want: "10" },
-        struct { n: int64, k: int64, want: string } { n: 10, k: 5, want: "252" },
-        struct { n: int64, k: int64, want: string } { n: 11, k: 5, want: "462" },
-        struct { n: int64, k: int64, want: string } { n: 11, k: 6, want: "462" },
-        struct { n: int64, k: int64, want: string } { n: 100, k: 10, want: "17310309456440" },
-        struct { n: int64, k: int64, want: string } { n: 100, k: 90, want: "17310309456440" },
-        struct { n: int64, k: int64, want: string } { n: 1000, k: 10, want: "263409560461970212832400" },
-        struct { n: int64, k: int64, want: string } { n: 1000, k: 990, want: "263409560461970212832400" },
-        struct { n: int64, k: int64, want: string } { n: 5, k: -1, want: "0" }
-    ] {
+    for test in (([struct { n: int64, k: int64, want: string }]) { struct { n: int64, k: int64, want: string } { n: 0, k: 0, want: "1" }, struct { n: int64, k: int64, want: string } { n: 0, k: 1, want: "0" }, struct { n: int64, k: int64, want: string } { n: 1, k: 0, want: "1" }, struct { n: int64, k: int64, want: string } { n: 1, k: 1, want: "1" }, struct { n: int64, k: int64, want: string } { n: 1, k: 10, want: "0" }, struct { n: int64, k: int64, want: string } { n: 4, k: 0, want: "1" }, struct { n: int64, k: int64, want: string } { n: 4, k: 1, want: "4" }, struct { n: int64, k: int64, want: string } { n: 4, k: 2, want: "6" }, struct { n: int64, k: int64, want: string } { n: 4, k: 3, want: "4" }, struct { n: int64, k: int64, want: string } { n: 4, k: 4, want: "1" }, struct { n: int64, k: int64, want: string } { n: 10, k: 1, want: "10" }, struct { n: int64, k: int64, want: string } { n: 10, k: 9, want: "10" }, struct { n: int64, k: int64, want: string } { n: 10, k: 5, want: "252" }, struct { n: int64, k: int64, want: string } { n: 11, k: 5, want: "462" }, struct { n: int64, k: int64, want: string } { n: 11, k: 6, want: "462" }, struct { n: int64, k: int64, want: string } { n: 100, k: 10, want: "17310309456440" }, struct { n: int64, k: int64, want: string } { n: 100, k: 90, want: "17310309456440" }, struct { n: int64, k: int64, want: string } { n: 1000, k: 10, want: "263409560461970212832400" }, struct { n: int64, k: int64, want: string } { n: 1000, k: 990, want: "263409560461970212832400" }, struct { n: int64, k: int64, want: string } { n: 5, k: -1, want: "0" } }) {
         {
             let got = z.binomial(test.n, test.k).string()
             if got != test.want {
@@ -356,7 +335,7 @@ function norm(x: Nat) -> Nat {
 
 //x:linkname test_bits math/big.TestBits
 export function test_bits(mutable t: &testing::T) {
-    for test in [nil, [0], [1], [0, 1, 2, 3, 4], [4, 3, 2, 1, 0], [4, 3, 2, 1, 0, 0, 0, 0]] {
+    for test in (([Nat]) { nil, Nat { 0 }, Nat { 1 }, Nat { 0, 1, 2, 3, 4 }, Nat { 4, 3, 2, 1, 0 }, Nat { 4, 3, 2, 1, 0, 0, 0, 0 } }) {
         let mutable z = Int {}
         z.neg_field = true
         let got = z.set_bits(test)
@@ -424,8 +403,8 @@ function check_quo(x: [byte], y: [byte]) -> boolean {
         return true
     }
     let mutable r = &Int {}
-    let mutable q: &Int = nil
-    (q, r) = (&Int {}).quo_rem(u, v, r)
+    let (q, _re_0_1) = (&Int {}).quo_rem(u, v, r)
+    r = _re_0_1
     if r.cmp(v) >= 0 {
         return false
     }
@@ -462,8 +441,8 @@ export function test_quo(mutable t: &testing::T) {
         let (expected_q, _) = (&Int {}).set_string(test.q, 10)
         let (expected_r, _) = (&Int {}).set_string(test.r, 10)
         let mutable r = &Int {}
-        let mutable q: &Int = nil
-        (q, r) = (&Int {}).quo_rem(x, y, r)
+        let (mutable q, _re_1_1) = (&Int {}).quo_rem(x, y, r)
+        r = _re_1_1
         if q.cmp(expected_q) != 0 or r.cmp(expected_r) != 0 {
             t.errorf("#%d got (%s, %s) want (%s, %s)", i, q, r, expected_q, expected_r)
         }
@@ -472,11 +451,11 @@ export function test_quo(mutable t: &testing::T) {
 
 //x:linkname test_quo_step_d6 math/big.TestQuoStepD6
 export function test_quo_step_d6(mutable t: &testing::T) {
-    let u = &Int { neg_field: false, abs_field: [0, 0, 1 + (1 << (W - 1)), M ^ (1 << (W - 1))] }
-    let v = &Int { neg_field: false, abs_field: [5, 2 + (1 << (W - 1)), 1 << (W - 1)] }
+    let u = &Int { neg_field: false, abs_field: Nat { 0, 0, 1 + (1 << (W - 1)), M ^ (1 << (W - 1)) } }
+    let v = &Int { neg_field: false, abs_field: Nat { 5, 2 + (1 << (W - 1)), 1 << (W - 1) } }
     let mutable r = &Int {}
-    let mutable q: &Int = nil
-    (q, r) = (&Int {}).quo_rem(u, v, r)
+    let (mutable q, _re_2_1) = (&Int {}).quo_rem(u, v, r)
+    r = _re_2_1
     const EXPECTED_Q64 = "18446744073709551613"
     const EXPECTED_R64 = "3138550867693340382088035895064302439801311770021610913807"
     const EXPECTED_Q32 = "4294967293"
@@ -533,7 +512,7 @@ export function test_int_divide(mutable t: &testing::T) {
         }
         (nil as &Int).divide(x, y, nil, mode)
     }
-    for s in ["1", "1234", "99991", "1234567890", "12345678901234567890"] {
+    for s in (([string]) { "1", "1234", "99991", "1234567890", "12345678901234567890" }) {
         f.set_string(s, 10)
         const N: int64 = 10
         {
@@ -693,7 +672,7 @@ export function test_exp(mutable t: &testing::T) {
             t.errorf("#%d: got %x want %x", i, z1, out)
         }
         if m == nil {
-            m = &Int { abs_field: [] }
+            m = &Int { abs_field: Nat::with_length(0) }
             let mutable z2 = (&Int {}).exp(x, y, m)
             if z2.cmp(z1) != 0 {
                 t.errorf("#%d: got %x want %x", i, z2, z1)
@@ -2036,7 +2015,7 @@ function benchmark_div_inner(mutable b: &testing::B, a_size: integer, b_size: in
 
 //x:linkname benchmark_div math/big.BenchmarkDiv
 export function benchmark_div(mutable b: &testing::B) {
-    let sizes = [10, 20, 50, 100, 200, 500, 1000, 1e4, 1e5, 1e6, 1e7]
+    let sizes = ([integer]) { 10, 20, 50, 100, 200, 500, 1000, 1e4, 1e5, 1e6, 1e7 }
     for i in sizes {
         let j = 2 * i
         b.run(fmt::sprintf("%d/%d", j, i), function(b: &testing::B) {
@@ -2054,19 +2033,14 @@ export function test_fill_bytes(mutable t: &testing::T) {
             t.errorf("got 0x%x, want 0x%x: %x", got, want, buf)
         }
     }
-    let panics = function(f: () -> unit) -> boolean {
-        let mutable panic: boolean = false
+    let panics = function(f: () -> unit) -> (mutable panic: boolean) {
         defer function() {
             panic = recover() != nil
         }()
         f()
-        return panic
+        return
     }
-    for n in [
-        "0", "1000", "0xffffffff", "-0xffffffff", "0xffffffffffffffff", "0x10000000000000000",
-        "0xabababababababababababababababababababababababababa",
-        "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
-    ] {
+    for n in (([string]) { "0", "1000", "0xffffffff", "-0xffffffff", "0xffffffffffffffff", "0x10000000000000000", "0xabababababababababababababababababababababababababa", "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff" }) {
         t.run(n, function(mutable t: &testing::T) {
             t.log(n)
             let (mutable x, ok) = (&Int {}).set_string(n, 0)
@@ -2107,7 +2081,7 @@ export function test_new_int_min_int64(mutable t: &testing::T) {
 //x:linkname test_new_int_allocs math/big.TestNewIntAllocs
 export function test_new_int_allocs(mutable t: &testing::T) {
     testenv::skip_if_optimization_off(t)
-    for n in [0, 7, -7, 1 << 30, -1 << 30, 1 << 50, -1 << 50] {
+    for n in (([int64]) { 0, 7, -7, 1 << 30, -1 << 30, 1 << 50, -1 << 50 }) {
         let mutable x = new_int(3)
         let got = testing::allocs_per_run(100, function() {
             x.add(x, new_int(n))
@@ -2120,30 +2094,7 @@ export function test_new_int_allocs(mutable t: &testing::T) {
 
 //x:linkname test_float64 math/big.TestFloat64
 export function test_float64(mutable t: &testing::T) {
-    for test in [
-        struct { istr: string, f: float, acc: Accuracy } { istr: "-1000000000000000000000000000000000000000000000000000000", f: -1000000000000000078291540404596243842305360299886116864.000000, acc: BELOW },
-        struct { istr: string, f: float, acc: Accuracy } { istr: "-9223372036854775809", f: math::MIN_INT64, acc: ABOVE },
-        struct { istr: string, f: float, acc: Accuracy } { istr: "-9223372036854775808", f: -9223372036854775808, acc: EXACT },
-        struct { istr: string, f: float, acc: Accuracy } { istr: "-9223372036854775807", f: -9223372036854775807, acc: BELOW },
-        struct { istr: string, f: float, acc: Accuracy } { istr: "-18014398509481985", f: -18014398509481984.000000, acc: ABOVE },
-        struct { istr: string, f: float, acc: Accuracy } { istr: "-18014398509481984", f: -18014398509481984.000000, acc: EXACT },
-        struct { istr: string, f: float, acc: Accuracy } { istr: "-18014398509481983", f: -18014398509481984.000000, acc: BELOW },
-        struct { istr: string, f: float, acc: Accuracy } { istr: "-9007199254740993", f: -9007199254740992.000000, acc: ABOVE },
-        struct { istr: string, f: float, acc: Accuracy } { istr: "-9007199254740992", f: -9007199254740992.000000, acc: EXACT },
-        struct { istr: string, f: float, acc: Accuracy } { istr: "-9007199254740991", f: -9007199254740991.000000, acc: EXACT },
-        struct { istr: string, f: float, acc: Accuracy } { istr: "-4503599627370497", f: -4503599627370497.000000, acc: EXACT },
-        struct { istr: string, f: float, acc: Accuracy } { istr: "-4503599627370496", f: -4503599627370496.000000, acc: EXACT },
-        struct { istr: string, f: float, acc: Accuracy } { istr: "-4503599627370495", f: -4503599627370495.000000, acc: EXACT },
-        struct { istr: string, f: float, acc: Accuracy } { istr: "-12345", f: -12345, acc: EXACT },
-        struct { istr: string, f: float, acc: Accuracy } { istr: "-1", f: -1, acc: EXACT },
-        struct { istr: string, f: float, acc: Accuracy } { istr: "0", f: 0, acc: EXACT },
-        struct { istr: string, f: float, acc: Accuracy } { istr: "1", f: 1, acc: EXACT },
-        struct { istr: string, f: float, acc: Accuracy } { istr: "12345", f: 12345, acc: EXACT },
-        struct { istr: string, f: float, acc: Accuracy } { istr: "0x1010000000000000", f: 0x1010000000000000, acc: EXACT },
-        struct { istr: string, f: float, acc: Accuracy } { istr: "9223372036854775807", f: 9223372036854775808, acc: ABOVE },
-        struct { istr: string, f: float, acc: Accuracy } { istr: "9223372036854775808", f: 9223372036854775808, acc: EXACT },
-        struct { istr: string, f: float, acc: Accuracy } { istr: "1000000000000000000000000000000000000000000000000000000", f: 1000000000000000078291540404596243842305360299886116864.000000, acc: ABOVE }
-    ] {
+    for test in (([struct { istr: string, f: float, acc: Accuracy }]) { struct { istr: string, f: float, acc: Accuracy } { istr: "-1000000000000000000000000000000000000000000000000000000", f: -1000000000000000078291540404596243842305360299886116864.000000, acc: BELOW }, struct { istr: string, f: float, acc: Accuracy } { istr: "-9223372036854775809", f: math::MIN_INT64, acc: ABOVE }, struct { istr: string, f: float, acc: Accuracy } { istr: "-9223372036854775808", f: -9223372036854775808, acc: EXACT }, struct { istr: string, f: float, acc: Accuracy } { istr: "-9223372036854775807", f: -9223372036854775807, acc: BELOW }, struct { istr: string, f: float, acc: Accuracy } { istr: "-18014398509481985", f: -18014398509481984.000000, acc: ABOVE }, struct { istr: string, f: float, acc: Accuracy } { istr: "-18014398509481984", f: -18014398509481984.000000, acc: EXACT }, struct { istr: string, f: float, acc: Accuracy } { istr: "-18014398509481983", f: -18014398509481984.000000, acc: BELOW }, struct { istr: string, f: float, acc: Accuracy } { istr: "-9007199254740993", f: -9007199254740992.000000, acc: ABOVE }, struct { istr: string, f: float, acc: Accuracy } { istr: "-9007199254740992", f: -9007199254740992.000000, acc: EXACT }, struct { istr: string, f: float, acc: Accuracy } { istr: "-9007199254740991", f: -9007199254740991.000000, acc: EXACT }, struct { istr: string, f: float, acc: Accuracy } { istr: "-4503599627370497", f: -4503599627370497.000000, acc: EXACT }, struct { istr: string, f: float, acc: Accuracy } { istr: "-4503599627370496", f: -4503599627370496.000000, acc: EXACT }, struct { istr: string, f: float, acc: Accuracy } { istr: "-4503599627370495", f: -4503599627370495.000000, acc: EXACT }, struct { istr: string, f: float, acc: Accuracy } { istr: "-12345", f: -12345, acc: EXACT }, struct { istr: string, f: float, acc: Accuracy } { istr: "-1", f: -1, acc: EXACT }, struct { istr: string, f: float, acc: Accuracy } { istr: "0", f: 0, acc: EXACT }, struct { istr: string, f: float, acc: Accuracy } { istr: "1", f: 1, acc: EXACT }, struct { istr: string, f: float, acc: Accuracy } { istr: "12345", f: 12345, acc: EXACT }, struct { istr: string, f: float, acc: Accuracy } { istr: "0x1010000000000000", f: 0x1010000000000000, acc: EXACT }, struct { istr: string, f: float, acc: Accuracy } { istr: "9223372036854775807", f: 9223372036854775808, acc: ABOVE }, struct { istr: string, f: float, acc: Accuracy } { istr: "9223372036854775808", f: 9223372036854775808, acc: EXACT }, struct { istr: string, f: float, acc: Accuracy } { istr: "1000000000000000000000000000000000000000000000000000000", f: 1000000000000000078291540404596243842305360299886116864.000000, acc: ABOVE } }) {
         let (mutable i, ok) = (&Int {}).set_string(test.istr, 0)
         if not ok {
             t.errorf("SetString(%s) failed", test.istr)

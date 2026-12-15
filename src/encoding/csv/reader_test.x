@@ -250,8 +250,8 @@ function error_with_position(err: Error, rec_num: integer, positions: [[[integer
     if rec_num >= positions.length() {
         panic(fmt::errorf("no positions found for error at record %d", rec_num))
     }
-    let mutable err_pos: [integer; 2] = ([integer; 2])::zero()
-    (err_pos, ok) = err_positions[rec_num]
+    let (err_pos, _re_0_1) = err_positions[rec_num]
+    ok = _re_0_1
     if not ok {
         panic(fmt::errorf("no error position found for error at record %d", rec_num))
     }
@@ -285,12 +285,12 @@ function make_positions(mutable text: string) -> ([[[integer; 2]]], {integer: [i
             }
             '§' => {
                 if positions.length() == 0 {
-                    positions = positions.appending([])
+                    positions = positions.appending(([[integer; 2]])::with_length(0))
                 }
                 positions[positions.length() - 1] = positions[positions.length() - 1].appending(([integer; 2]) { line, col })
             }
             '¶' => {
-                positions = positions.appending([])
+                positions = positions.appending(([[integer; 2]])::with_length(0))
                 rec_num += 1
             }
             '∑' => {

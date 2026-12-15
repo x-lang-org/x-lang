@@ -26,9 +26,8 @@ import syscall
 import testing
 import testing.fstest
 import time
-import unsafe as _
+import os as os_pkg
 
-//x:linkname test_main os.TestMain
 export function test_main(mutable m: &testing::M) {
     if getenv("GO_OS_TEST_DRAIN_STDIN") == "1" {
         stdout.close()
@@ -40,8 +39,8 @@ export function test_main(mutable m: &testing::M) {
 }
 
 let dot = [
-    "dir_unix.go", "env.go", "error.go", "file.go", "os_test.go", "types.go", "stat_darwin.go",
-    "stat_linux.go"
+    "dir_unix.x", "env.x", "error.x", "file.x", "os_test.x", "types.x", "stat_darwin.x",
+    "stat_linux.x"
 ]
 
 struct SysDir {
@@ -101,8 +100,8 @@ function size(name: string, mutable t: &testing::T) -> int64 {
             }
         }
     }()
-    let mutable n: int64 = 0
-    (n, err) = io::copy(io::discard, file)
+    let (n, _re_0_1) = io::copy(io::discard, file)
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -122,12 +121,11 @@ function equal(name1: string, name2: string) -> boolean {
     return r
 }
 
-//x:linkname new_file_local os.newFile
 function new_file_local(mutable t: &testing::T) -> &File {
     let mutable f: &File = nil
     t.helper()
-    let mutable err: Error = nil
-    (f, err) = create_temp("", "_Go_" + t.name())
+    let (_re_1_0, err) = create_temp("", "_Go_" + t.name())
+    f = _re_1_0
     if err != nil {
         t.fatal(err)
     }
@@ -152,7 +150,6 @@ let sfdir = sysdir.name
 
 let sfname = sysdir.files[0]
 
-//x:linkname test_stat os.TestStat
 export function test_stat(mutable t: &testing::T) {
     t.parallel()
     let path = sfdir + "/" + sfname
@@ -169,7 +166,6 @@ export function test_stat(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_stat_error os.TestStatError
 export function test_stat_error(mutable t: &testing::T) {
     t.chdir(t.temp_dir())
     let path = "no-such-file"
@@ -207,7 +203,6 @@ export function test_stat_error(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_stat_symlink_loop os.TestStatSymlinkLoop
 export function test_stat_symlink_loop(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
     t.chdir(t.temp_dir())
@@ -230,7 +225,6 @@ export function test_stat_symlink_loop(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_fstat os.TestFstat
 export function test_fstat(mutable t: &testing::T) {
     t.parallel()
     let path = sfdir + "/" + sfname
@@ -252,7 +246,6 @@ export function test_fstat(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_lstat os.TestLstat
 export function test_lstat(mutable t: &testing::T) {
     t.parallel()
     let path = sfdir + "/" + sfname
@@ -271,7 +264,6 @@ export function test_lstat(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_read0 os.TestRead0
 // Read with length 0 should not return EOF.
 export function test_read0(mutable t: &testing::T) {
     t.parallel()
@@ -282,8 +274,8 @@ export function test_read0(mutable t: &testing::T) {
     }
     defer f.close()
     let mutable b = ([byte])::with_length(0)
-    let mutable n: integer = 0
-    (n, err) = f.read(b)
+    let (mutable n, _re_2_1) = f.read(b)
+    err = _re_2_1
     if n != 0 or err != nil {
         t.errorf("Read(0) = %d, %v, want 0, nil", n, err)
     }
@@ -294,7 +286,6 @@ export function test_read0(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_read_closed os.TestReadClosed
 // Reading a closed file should return ErrClosed error
 export function test_read_closed(mutable t: &testing::T) {
     t.parallel()
@@ -312,7 +303,6 @@ export function test_read_closed(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_readdirnames os.testReaddirnames
 function test_readdirnames(dir: string, contents: [string]) -> (&testing::T) -> unit {
     return function(mutable t: &testing::T) {
         t.parallel()
@@ -349,7 +339,6 @@ function test_readdirnames(dir: string, contents: [string]) -> (&testing::T) -> 
     }
 }
 
-//x:linkname test_readdir os.testReaddir
 function test_readdir(dir: string, contents: [string]) -> (&testing::T) -> unit {
     return function(mutable t: &testing::T) {
         t.parallel()
@@ -386,7 +375,6 @@ function test_readdir(dir: string, contents: [string]) -> (&testing::T) -> unit 
     }
 }
 
-//x:linkname test_read_dir_inner os.testReadDir
 function test_read_dir_inner(dir: string, contents: [string]) -> (&testing::T) -> unit {
     return function(mutable t: &testing::T) {
         t.parallel()
@@ -412,23 +400,23 @@ function test_read_dir_inner(dir: string, contents: [string]) -> (&testing::T) -
                     t.error("present twice:", m)
                 }
                 found = true
-                let (lstat, mutable err) = lstat(dir + "/" + m)
+                let (lstat_1, mutable err) = lstat(dir + "/" + m)
                 if err != nil {
                     t.fatal(err)
                 }
-                if n.is_dir() != lstat.is_dir() {
-                    t.errorf("%s: IsDir=%v, want %v", m, n.is_dir(), lstat.is_dir())
+                if n.is_dir() != lstat_1.is_dir() {
+                    t.errorf("%s: IsDir=%v, want %v", m, n.is_dir(), lstat_1.is_dir())
                 }
-                if n.type() != lstat.mode().type() {
-                    t.errorf("%s: IsDir=%v, want %v", m, n.type(), lstat.mode().type())
+                if n.type() != lstat_1.mode().type() {
+                    t.errorf("%s: IsDir=%v, want %v", m, n.type(), lstat_1.mode().type())
                 }
-                let mutable info: fs::FileInfo = nil
-                (info, err) = n.info()
+                let (info, _re_3_1) = n.info()
+                err = _re_3_1
                 if err != nil {
                     t.errorf("%s: Info: %v", m, err)
                     continue
                 }
-                if not same_file(info, lstat) {
+                if not same_file(info, lstat_1) {
                     t.errorf("%s: Info: SameFile(info, lstat) = false", m)
                 }
             }
@@ -442,7 +430,6 @@ function test_read_dir_inner(dir: string, contents: [string]) -> (&testing::T) -
     }
 }
 
-//x:linkname test_file_readdirnames os.TestFileReaddirnames
 export function test_file_readdirnames(mutable t: &testing::T) {
     t.parallel()
     t.run(".", test_readdirnames(".", dot))
@@ -450,7 +437,6 @@ export function test_file_readdirnames(mutable t: &testing::T) {
     t.run("TempDir", test_readdirnames(t.temp_dir(), nil))
 }
 
-//x:linkname test_file_readdir os.TestFileReaddir
 export function test_file_readdir(mutable t: &testing::T) {
     t.parallel()
     t.run(".", test_readdir(".", dot))
@@ -458,7 +444,6 @@ export function test_file_readdir(mutable t: &testing::T) {
     t.run("TempDir", test_readdir(t.temp_dir(), nil))
 }
 
-//x:linkname test_file_read_dir os.TestFileReadDir
 export function test_file_read_dir(mutable t: &testing::T) {
     t.parallel()
     t.run(".", test_read_dir_inner(".", dot))
@@ -466,7 +451,6 @@ export function test_file_read_dir(mutable t: &testing::T) {
     t.run("TempDir", test_read_dir_inner(t.temp_dir(), nil))
 }
 
-//x:linkname benchmark_readdirname_inner os.benchmarkReaddirname
 function benchmark_readdirname_inner(path: string, mutable b: &testing::B) {
     let mutable nentries: integer = 0
     {
@@ -476,8 +460,8 @@ function benchmark_readdirname_inner(path: string, mutable b: &testing::B) {
             if err != nil {
                 b.fatalf("open %q failed: %v", path, err)
             }
-            let mutable ns: [string] = nil
-            (ns, err) = f.readdirnames(-1)
+            let (ns, _re_4_1) = f.readdirnames(-1)
+            err = _re_4_1
             f.close()
             if err != nil {
                 b.fatalf("readdirnames %q failed: %v", path, err)
@@ -489,7 +473,6 @@ function benchmark_readdirname_inner(path: string, mutable b: &testing::B) {
     b.logf("benchmarkReaddirname %q: %d entries", path, nentries)
 }
 
-//x:linkname benchmark_readdir_inner os.benchmarkReaddir
 function benchmark_readdir_inner(path: string, mutable b: &testing::B) {
     let mutable nentries: integer = 0
     {
@@ -499,8 +482,8 @@ function benchmark_readdir_inner(path: string, mutable b: &testing::B) {
             if err != nil {
                 b.fatalf("open %q failed: %v", path, err)
             }
-            let mutable fs: [os::FileInfo] = nil
-            (fs, err) = f.readdir(-1)
+            let (fs, _re_5_1) = f.readdir(-1)
+            err = _re_5_1
             f.close()
             if err != nil {
                 b.fatalf("readdir %q failed: %v", path, err)
@@ -512,7 +495,6 @@ function benchmark_readdir_inner(path: string, mutable b: &testing::B) {
     b.logf("benchmarkReaddir %q: %d entries", path, nentries)
 }
 
-//x:linkname benchmark_read_dir_inner os.benchmarkReadDir
 function benchmark_read_dir_inner(path: string, mutable b: &testing::B) {
     let mutable nentries: integer = 0
     {
@@ -522,8 +504,8 @@ function benchmark_read_dir_inner(path: string, mutable b: &testing::B) {
             if err != nil {
                 b.fatalf("open %q failed: %v", path, err)
             }
-            let mutable fs: [os::DirEntry] = nil
-            (fs, err) = f.read_dir(-1)
+            let (fs, _re_6_1) = f.read_dir(-1)
+            err = _re_6_1
             f.close()
             if err != nil {
                 b.fatalf("readdir %q failed: %v", path, err)
@@ -535,22 +517,18 @@ function benchmark_read_dir_inner(path: string, mutable b: &testing::B) {
     b.logf("benchmarkReadDir %q: %d entries", path, nentries)
 }
 
-//x:linkname benchmark_readdirname os.BenchmarkReaddirname
 export function benchmark_readdirname(b: &testing::B) {
     benchmark_readdirname_inner(".", b)
 }
 
-//x:linkname benchmark_readdir os.BenchmarkReaddir
 export function benchmark_readdir(b: &testing::B) {
     benchmark_readdir_inner(".", b)
 }
 
-//x:linkname benchmark_read_dir os.BenchmarkReadDir
 export function benchmark_read_dir(b: &testing::B) {
     benchmark_read_dir_inner(".", b)
 }
 
-//x:linkname benchmark_stat os.benchmarkStat
 function benchmark_stat(mutable b: &testing::B, path: string) {
     b.reset_timer()
     {
@@ -565,7 +543,6 @@ function benchmark_stat(mutable b: &testing::B, path: string) {
     }
 }
 
-//x:linkname benchmark_lstat os.benchmarkLstat
 function benchmark_lstat(mutable b: &testing::B, path: string) {
     b.reset_timer()
     {
@@ -580,37 +557,30 @@ function benchmark_lstat(mutable b: &testing::B, path: string) {
     }
 }
 
-//x:linkname benchmark_stat_dot os.BenchmarkStatDot
 export function benchmark_stat_dot(b: &testing::B) {
     benchmark_stat(b, ".")
 }
 
-//x:linkname benchmark_stat_file os.BenchmarkStatFile
 export function benchmark_stat_file(b: &testing::B) {
     benchmark_stat(b, filepath::join(runtime::goroot(), "src/os/os_test.go"))
 }
 
-//x:linkname benchmark_stat_dir os.BenchmarkStatDir
 export function benchmark_stat_dir(b: &testing::B) {
     benchmark_stat(b, filepath::join(runtime::goroot(), "src/os"))
 }
 
-//x:linkname benchmark_lstat_dot os.BenchmarkLstatDot
 export function benchmark_lstat_dot(b: &testing::B) {
     benchmark_lstat(b, ".")
 }
 
-//x:linkname benchmark_lstat_file os.BenchmarkLstatFile
 export function benchmark_lstat_file(b: &testing::B) {
     benchmark_lstat(b, filepath::join(runtime::goroot(), "src/os/os_test.go"))
 }
 
-//x:linkname benchmark_lstat_dir os.BenchmarkLstatDir
 export function benchmark_lstat_dir(b: &testing::B) {
     benchmark_lstat(b, filepath::join(runtime::goroot(), "src/os"))
 }
 
-//x:linkname small_readdirnames os.smallReaddirnames
 // Read the directory one entry at a time.
 function small_readdirnames(mutable file: &File, length: integer, mutable t: &testing::T) -> [string] {
     let mutable names = ([string])::with_length(length)
@@ -632,7 +602,6 @@ function small_readdirnames(mutable file: &File, length: integer, mutable t: &te
     return names[0..<count]
 }
 
-//x:linkname test_readdirnames_one_at_a_time os.TestReaddirnamesOneAtATime
 // Check that reading a directory one entry at a time gives the same result
 // as reading it all at once.
 export function test_readdirnames_one_at_a_time(mutable t: &testing::T) {
@@ -681,7 +650,6 @@ export function test_readdirnames_one_at_a_time(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_readdir_n_values os.TestReaddirNValues
 export function test_readdir_n_values(mutable t: &testing::T) {
     if testing::short() {
         t.skip("test.short; skipping")
@@ -750,7 +718,7 @@ export function test_readdir_n_values(mutable t: &testing::T) {
             }
         }
     }
-    for fn in [readdir_expect, readdirnames_expect, read_dir_expect] {
+    for fn in (([(integer, integer, Error) -> unit]) { readdir_expect, readdirnames_expect, read_dir_expect }) {
         open_dir()
         fn(0, 105, nil)
         fn(0, 0, nil)
@@ -782,7 +750,6 @@ function touch(mutable t: &testing::T, name: string) {
     }
 }
 
-//x:linkname test_readdir_stat_failures os.TestReaddirStatFailures
 export function test_readdir_stat_failures(mutable t: &testing::T) {
     when runtime::GOOS is {
         "windows" | "plan9" => {
@@ -847,7 +814,6 @@ export function test_readdir_stat_failures(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_readdir_of_file os.TestReaddirOfFile
 // Readdir on a regular file should fail.
 export function test_readdir_of_file(mutable t: &testing::T) {
     t.parallel()
@@ -857,14 +823,14 @@ export function test_readdir_of_file(mutable t: &testing::T) {
     }
     f.write("foo" as [byte])
     f.close()
-    let mutable reg: &os::File = nil
-    (reg, err) = open(f.name())
+    let (mutable reg, _re_7_1) = open(f.name())
+    err = _re_7_1
     if err != nil {
         t.fatal(err)
     }
     defer reg.close()
-    let mutable names: [string] = nil
-    (names, err) = reg.readdirnames(-1)
+    let (names, _re_8_1) = reg.readdirnames(-1)
+    err = _re_8_1
     if err == nil {
         t.error("Readdirnames succeeded; want non-nil error")
     }
@@ -879,27 +845,25 @@ export function test_readdir_of_file(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_hard_link os.TestHardLink
 export function test_hard_link(t: &testing::T) {
     test_maybe_rooted(t, test_hard_link_inner)
 }
 
-//x:linkname test_hard_link_inner os.testHardLink
 function test_hard_link_inner(mutable t: &testing::T, root: &Root) {
     testenv::must_have_link(t)
-    let mutable create = create
-    let mutable link = link
-    let mutable stat = stat
+    let mutable create_1 = create
+    let mutable link_1 = link
+    let mutable stat_1 = stat
     let mutable op = "link"
     if root != nil {
-        create = root.create
-        link = root.link
-        stat = root.stat
+        create_1 = root.create
+        link_1 = root.link
+        stat_1 = root.stat
         op = "linkat"
     }
     let from = "hardlinktestfrom"
     let to = "hardlinktestto"
-    let (mutable file, mutable err) = create(to)
+    let (mutable file, mutable err) = create_1(to)
     if err != nil {
         t.fatalf("open %q failed: %v", to, err)
     }
@@ -909,32 +873,32 @@ function test_hard_link_inner(mutable t: &testing::T, root: &Root) {
             t.errorf("close %q failed: %v", to, err)
         }
     }
-    err = link(to, from)
+    err = link_1(to, from)
     if err != nil {
         t.fatalf("link %q, %q failed: %v", to, from, err)
     }
     let none = "hardlinktestnone"
-    err = link(none, none)
+    err = link_1(none, none)
     {
         let (mutable lerr, ok) = try_as<&LinkError>(err)
         if not ok or lerr.error() == "" {
             t.errorf("link %q, %q failed to return a valid error", none, none)
         }
     }
-    let mutable tostat: os::FileInfo = nil
-    (tostat, err) = stat(to)
+    let (tostat, _re_9_1) = stat_1(to)
+    err = _re_9_1
     if err != nil {
         t.fatalf("stat %q failed: %v", to, err)
     }
-    let mutable fromstat: os::FileInfo = nil
-    (fromstat, err) = stat(from)
+    let (fromstat, _re_10_1) = stat_1(from)
+    err = _re_10_1
     if err != nil {
         t.fatalf("stat %q failed: %v", from, err)
     }
     if not same_file(tostat, fromstat) {
         t.errorf("link %q, %q did not create hard link", to, from)
     }
-    err = link(to, from)
+    err = link_1(to, from)
     {
         let err = err
         when err is {
@@ -962,31 +926,29 @@ function test_hard_link_inner(mutable t: &testing::T, root: &Root) {
     }
 }
 
-//x:linkname test_symlink os.TestSymlink
 export function test_symlink(t: &testing::T) {
     test_maybe_rooted(t, test_symlink_inner)
 }
 
-//x:linkname test_symlink_inner os.testSymlink
 function test_symlink_inner(mutable t: &testing::T, root: &Root) {
     testenv::must_have_symlink(t)
-    let mutable create = create
-    let mutable open = open
-    let mutable symlink = symlink
-    let mutable stat = stat
-    let mutable lstat = lstat
-    let mutable readlink = readlink
+    let mutable create_1 = create
+    let mutable open_1 = open
+    let mutable symlink_1 = symlink
+    let mutable stat_1 = stat
+    let mutable lstat_1 = lstat
+    let mutable readlink_1 = readlink
     if root != nil {
-        create = root.create
-        open = root.open
-        symlink = root.symlink
-        stat = root.stat
-        lstat = root.lstat
-        readlink = root.readlink
+        create_1 = root.create
+        open_1 = root.open
+        symlink_1 = root.symlink
+        stat_1 = root.stat
+        lstat_1 = root.lstat
+        readlink_1 = root.readlink
     }
     let from = "symlinktestfrom"
     let to = "symlinktestto"
-    let (mutable file, mutable err) = create(to)
+    let (mutable file, mutable err) = create_1(to)
     if err != nil {
         t.fatalf("Create(%q) failed: %v", to, err)
     }
@@ -996,34 +958,34 @@ function test_symlink_inner(mutable t: &testing::T, root: &Root) {
             t.errorf("Close(%q) failed: %v", to, err)
         }
     }
-    err = symlink(to, from)
+    err = symlink_1(to, from)
     if err != nil {
         t.fatalf("Symlink(%q, %q) failed: %v", to, from, err)
     }
-    let mutable tostat: os::FileInfo = nil
-    (tostat, err) = lstat(to)
+    let (tostat, _re_11_1) = lstat_1(to)
+    err = _re_11_1
     if err != nil {
         t.fatalf("Lstat(%q) failed: %v", to, err)
     }
     if tostat.mode() & MODE_SYMLINK != 0 {
         t.fatalf("Lstat(%q).Mode()&ModeSymlink = %v, want 0", to, tostat.mode() & MODE_SYMLINK)
     }
-    let mutable fromstat: os::FileInfo = nil
-    (fromstat, err) = stat(from)
+    let (mutable fromstat, _re_12_1) = stat_1(from)
+    err = _re_12_1
     if err != nil {
         t.fatalf("Stat(%q) failed: %v", from, err)
     }
     if not same_file(tostat, fromstat) {
         t.errorf("Symlink(%q, %q) did not create symlink", to, from)
     }
-    (fromstat, err) = lstat(from)
+    (fromstat, err) = lstat_1(from)
     if err != nil {
         t.fatalf("Lstat(%q) failed: %v", from, err)
     }
     if fromstat.mode() & MODE_SYMLINK == 0 {
         t.fatalf("Lstat(%q).Mode()&ModeSymlink = 0, want %v", from, MODE_SYMLINK)
     }
-    (fromstat, err) = stat(from)
+    (fromstat, err) = stat_1(from)
     if err != nil {
         t.fatalf("Stat(%q) failed: %v", from, err)
     }
@@ -1033,22 +995,21 @@ function test_symlink_inner(mutable t: &testing::T, root: &Root) {
     if fromstat.mode() & MODE_SYMLINK != 0 {
         t.fatalf("Stat(%q).Mode()&ModeSymlink = %v, want 0", from, fromstat.mode() & MODE_SYMLINK)
     }
-    let mutable s: string = ""
-    (s, err) = readlink(from)
+    let (s, _re_13_1) = readlink_1(from)
+    err = _re_13_1
     if err != nil {
         t.fatalf("Readlink(%q) failed: %v", from, err)
     }
     if s != to {
         t.fatalf("Readlink(%q) = %q, want %q", from, s, to)
     }
-    (file, err) = open(from)
+    (file, err) = open_1(from)
     if err != nil {
         t.fatalf("Open(%q) failed: %v", from, err)
     }
     file.close()
 }
 
-//x:linkname test_long_symlink os.TestLongSymlink
 export function test_long_symlink(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
     t.chdir(t.temp_dir())
@@ -1059,8 +1020,8 @@ export function test_long_symlink(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("symlink %q, %q failed: %v", s, from, err)
     }
-    let mutable r: string = ""
-    (r, err) = readlink(from)
+    let (r, _re_14_1) = readlink(from)
+    err = _re_14_1
     if err != nil {
         t.fatalf("readlink %q failed: %v", from, err)
     }
@@ -1069,7 +1030,6 @@ export function test_long_symlink(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_rename os.TestRename
 export function test_rename(mutable t: &testing::T) {
     t.chdir(t.temp_dir())
     let from = "renamefrom"
@@ -1094,7 +1054,6 @@ export function test_rename(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_rename_overwrite_dest os.TestRenameOverwriteDest
 export function test_rename_overwrite_dest(mutable t: &testing::T) {
     t.chdir(t.temp_dir())
     let from = "renamefrom"
@@ -1120,8 +1079,8 @@ export function test_rename_overwrite_dest(mutable t: &testing::T) {
     if err != nil and not is_not_exist(err) {
         t.fatalf("stat from: %v", err)
     }
-    let mutable to_fi: os::FileInfo = nil
-    (to_fi, err) = stat(to)
+    let (to_fi, _re_15_1) = stat(to)
+    err = _re_15_1
     if err != nil {
         t.fatalf("stat %q failed: %v", to, err)
     }
@@ -1130,7 +1089,6 @@ export function test_rename_overwrite_dest(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_rename_failed os.TestRenameFailed
 export function test_rename_failed(mutable t: &testing::T) {
     t.chdir(t.temp_dir())
     let from = "renamefrom"
@@ -1160,7 +1118,6 @@ export function test_rename_failed(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_rename_not_existing os.TestRenameNotExisting
 export function test_rename_not_existing(mutable t: &testing::T) {
     t.chdir(t.temp_dir())
     let from = "doesnt-exist"
@@ -1174,7 +1131,6 @@ export function test_rename_not_existing(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_rename_to_dir_failed os.TestRenameToDirFailed
 export function test_rename_to_dir_failed(mutable t: &testing::T) {
     t.chdir(t.temp_dir())
     let from = "renamefrom"
@@ -1206,7 +1162,6 @@ export function test_rename_to_dir_failed(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_rename_case_difference os.TestRenameCaseDifference
 export function test_rename_case_difference(mutable pt: &testing::T) {
     let from = "renameFROM"
     let to = "RENAMEfrom"
@@ -1247,8 +1202,8 @@ export function test_rename_case_difference(mutable pt: &testing::T) {
             if err != nil {
                 t.fatalf("Open .: %s", err)
             }
-            let mutable dir_names: [string] = nil
-            (dir_names, err) = fd.readdirnames(-1)
+            let (dir_names, _re_16_1) = fd.readdirnames(-1)
+            err = _re_16_1
             fd.close()
             if err != nil {
                 t.fatalf("readdirnames: %s", err)
@@ -1266,7 +1221,6 @@ export function test_rename_case_difference(mutable pt: &testing::T) {
     }
 }
 
-//x:linkname test_start_process_inner os.testStartProcess
 function test_start_process_inner(dir: string, cmd: string, args: [string], expect: string) -> (&testing::T) -> unit {
     return function(mutable t: &testing::T) {
         t.parallel()
@@ -1276,8 +1230,8 @@ function test_start_process_inner(dir: string, cmd: string, args: [string], expe
         }
         defer r.close()
         let attr = &ProcAttr { dir: dir, files: [nil, w, stderr] }
-        let mutable p: &os::Process = nil
-        (p, err) = start_process(cmd, args, attr)
+        let (mutable p, _re_17_1) = start_process(cmd, args, attr)
+        err = _re_17_1
         if err != nil {
             t.fatalf("StartProcess: %v", err)
         }
@@ -1288,13 +1242,12 @@ function test_start_process_inner(dir: string, cmd: string, args: [string], expe
         let (fi1, _) = stat(strings::trim_space(output))
         let (fi2, _) = stat(expect)
         if not same_file(fi1, fi2) {
-            t.errorf("exec %q returned %q wanted %q", strings::join([cmd].extend(args), " "), output, expect)
+            t.errorf("exec %q returned %q wanted %q", strings::join(([string]) { cmd }.extend(args), " "), output, expect)
         }
         p.wait()
     }
 }
 
-//x:linkname test_start_process os.TestStartProcess
 export function test_start_process(mutable t: &testing::T) {
     testenv::must_have_exec(t)
     t.parallel()
@@ -1317,17 +1270,16 @@ export function test_start_process(mutable t: &testing::T) {
                 t.fatalf("Can't find pwd: %v", err)
             }
             dir = "/"
-            args = []
+            args = ([string])::with_length(0)
             t.logf("Testing with %v", cmd)
         }
     }
     let (cmddir, cmdbase) = filepath::split(cmd)
-    args = [cmdbase].extend(args)
+    args = ([string]) { cmdbase }.extend(args)
     t.run("absolute", test_start_process_inner(dir, cmd, args, dir))
     t.run("relative", test_start_process_inner(cmddir, cmdbase, args, cmddir))
 }
 
-//x:linkname check_mode os.checkMode
 function check_mode(mutable t: &testing::T, path: string, mode: FileMode) {
     let (dir, err) = stat(path)
     if err != nil {
@@ -1338,7 +1290,6 @@ function check_mode(mutable t: &testing::T, path: string, mode: FileMode) {
     }
 }
 
-//x:linkname test_chmod os.TestChmod
 export function test_chmod(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {
         t.skip("Chmod is not supported on " + runtime::GOOS)
@@ -1369,7 +1320,6 @@ export function test_chmod(mutable t: &testing::T) {
     check_mode(t, f.name(), fm)
 }
 
-//x:linkname check_size os.checkSize
 function check_size(mutable t: &testing::T, mutable f: &File, size: int64) {
     t.helper()
     let (dir, err) = f.stat()
@@ -1381,7 +1331,6 @@ function check_size(mutable t: &testing::T, mutable f: &File, size: int64) {
     }
 }
 
-//x:linkname test_f_truncate os.TestFTruncate
 export function test_f_truncate(mutable t: &testing::T) {
     t.parallel()
     let mutable f = new_file_local(t)
@@ -1400,7 +1349,6 @@ export function test_f_truncate(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_truncate os.TestTruncate
 export function test_truncate(mutable t: &testing::T) {
     t.parallel()
     let mutable f = new_file_local(t)
@@ -1419,7 +1367,6 @@ export function test_truncate(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_truncate_nonexistent_file os.TestTruncateNonexistentFile
 export function test_truncate_nonexistent_file(mutable t: &testing::T) {
     t.parallel()
     let assert_path_error = function(t: testing::TB, path: string, err: Error) {
@@ -1438,7 +1385,6 @@ export function test_truncate_nonexistent_file(mutable t: &testing::T) {
     assert_path_error(t, path, err)
 }
 
-//x:linkname has_noatime os.hasNoatime
 let has_noatime = sync::once_value(function() -> boolean {
     if runtime::GOOS != "netbsd" {
         return false
@@ -1447,7 +1393,6 @@ let has_noatime = sync::once_value(function() -> boolean {
     return bytes::contains(mounts, "noatime" as [byte])
 })
 
-//x:linkname test_chtimes os.TestChtimes
 export function test_chtimes(mutable t: &testing::T) {
     t.parallel()
     let mutable f = new_file_local(t)
@@ -1455,7 +1400,6 @@ export function test_chtimes(mutable t: &testing::T) {
     test_chtimes_inner(t, f.name())
 }
 
-//x:linkname test_chtimes_omit os.TestChtimesOmit
 export function test_chtimes_omit(mutable t: &testing::T) {
     t.parallel()
     test_chtimes_omit_inner(t, true, false)
@@ -1464,7 +1408,6 @@ export function test_chtimes_omit(mutable t: &testing::T) {
     test_chtimes_omit_inner(t, false, false)
 }
 
-//x:linkname test_chtimes_omit_inner os.testChtimesOmit
 function test_chtimes_omit_inner(mutable t: &testing::T, omit_at: boolean, omit_mt: boolean) {
     t.logf("omit atime: %v, mtime: %v", omit_at, omit_mt)
     let mutable file = new_file_local(t)
@@ -1473,8 +1416,8 @@ function test_chtimes_omit_inner(mutable t: &testing::T, omit_at: boolean, omit_
     if err != nil {
         t.error(err)
     }
-    let mutable fs: os::FileInfo = nil
-    (fs, err) = stat(name)
+    let (mutable fs, _re_18_1) = stat(name)
+    err = _re_18_1
     if err != nil {
         t.fatal(err)
     }
@@ -1553,13 +1496,11 @@ function test_chtimes_omit_inner(mutable t: &testing::T, omit_at: boolean, omit_
     }
 }
 
-//x:linkname test_chtimes_dir os.TestChtimesDir
 export function test_chtimes_dir(mutable t: &testing::T) {
     t.parallel()
     test_chtimes_inner(t, t.temp_dir())
 }
 
-//x:linkname test_chtimes_inner os.testChtimes
 function test_chtimes_inner(mutable t: &testing::T, name: string) {
     let (mutable st, mutable err) = stat(name)
     if err != nil {
@@ -1602,7 +1543,6 @@ function test_chtimes_inner(mutable t: &testing::T, name: string) {
     }
 }
 
-//x:linkname test_chtimes_to_unix_zero os.TestChtimesToUnixZero
 export function test_chtimes_to_unix_zero(mutable t: &testing::T) {
     let mutable file = new_file_local(t)
     let fn = file.name()
@@ -1637,15 +1577,14 @@ export function test_chtimes_to_unix_zero(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_file_chdir os.TestFileChdir
 export function test_file_chdir(mutable t: &testing::T) {
     let (wd, mutable err) = getwd()
     if err != nil {
         t.fatalf("Getwd: %s", err)
     }
     t.chdir(".")
-    let mutable fd: &os::File = nil
-    (fd, err) = open(".")
+    let (mutable fd, _re_19_1) = open(".")
+    err = _re_19_1
     if err != nil {
         t.fatalf("Open .: %s", err)
     }
@@ -1662,18 +1601,18 @@ export function test_file_chdir(mutable t: &testing::T) {
             t.fatalf("fd.Chdir: %s", err)
         }
     }
-    let mutable wd_new: string = ""
-    (wd_new, err) = getwd()
+    let (wd_new, _re_20_1) = getwd()
+    err = _re_20_1
     if err != nil {
         t.fatalf("Getwd: %s", err)
     }
-    let mutable wd_info: os::FileInfo = nil
-    (wd_info, err) = fd.stat()
+    let (wd_info, _re_21_1) = fd.stat()
+    err = _re_21_1
     if err != nil {
         t.fatal(err)
     }
-    let mutable new_info: os::FileInfo = nil
-    (new_info, err) = stat(wd_new)
+    let (new_info, _re_22_1) = stat(wd_new)
+    err = _re_22_1
     if err != nil {
         t.fatal(err)
     }
@@ -1682,7 +1621,6 @@ export function test_file_chdir(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_file_chdir_testlog os.TestFileChdirTestlog
 // test_file_chdir_testlog verifies that (*File).Chdir notifies the testlog,
 // just like os.Chdir does. cmd/go's test cache relies on every working
 // directory change being recorded so that relative paths logged by later
@@ -1711,7 +1649,7 @@ export function test_file_chdir_testlog(mutable t: &testing::T) {
     testenv::must_have_exec(t)
     let exe = testenv::executable(t)
     let logfile = filepath::join(t.temp_dir(), "testlog.txt")
-    let mutable cmd = testenv::command(t, exe, "-test.run=^TestFileChdirTestlog$", "-test.testlogfile=" + logfile)
+    let mutable cmd = testenv::command(t, exe, "-test.run=^test_file_chdir_testlog$", "-test.testlogfile=" + logfile)
     cmd = testenv::clean_cmd_env(cmd)
     cmd.env = cmd.env.appending("GO_TEST_FILE_CHDIR_TESTLOG=1")
     {
@@ -1735,7 +1673,6 @@ export function test_file_chdir_testlog(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_chdir_and_getwd os.TestChdirAndGetwd
 export function test_chdir_and_getwd(mutable t: &testing::T) {
     t.chdir(t.temp_dir())
     let mutable dirs = ["/", "/usr/bin", "/tmp"]
@@ -1748,7 +1685,7 @@ export function test_chdir_and_getwd(mutable t: &testing::T) {
         }
         "ios" | "windows" | "wasip1" => {
             dirs = nil
-            for dir in [t.temp_dir(), t.temp_dir()] {
+            for dir in (([string]) { t.temp_dir(), t.temp_dir() }) {
                 let (dir, err) = filepath::eval_symlinks(dir)
                 if err != nil {
                     t.fatalf("EvalSymlinks: %v", err)
@@ -1792,7 +1729,6 @@ export function test_chdir_and_getwd(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_prog_wide_chdir os.TestProgWideChdir
 // Test that Chdir+Getwd is program-wide.
 export function test_prog_wide_chdir(mutable t: &testing::T) {
     const N = 10
@@ -1824,8 +1760,8 @@ export function test_prog_wide_chdir(mutable t: &testing::T) {
                     t.error(err)
                     return
                 }
-                let mutable pwd: string = ""
-                (pwd, err) = getwd()
+                let (pwd, _re_23_1) = getwd()
+                err = _re_23_1
                 if err != nil {
                     t.errorf("Getwd: %v", err)
                     return
@@ -1834,8 +1770,8 @@ export function test_prog_wide_chdir(mutable t: &testing::T) {
                     t.errorf("Getwd() = %q, want %q", pwd, d)
                     return
                 }
-                let mutable f1: os::FileInfo = nil
-                (f1, err) = stat(pwd)
+                let (f1, _re_24_1) = stat(pwd)
+                err = _re_24_1
                 if err != nil {
                     t.error(err)
                     return
@@ -1863,7 +1799,6 @@ export function test_prog_wide_chdir(mutable t: &testing::T) {
     wg.wait()
 }
 
-//x:linkname test_seek os.TestSeek
 export function test_seek(mutable t: &testing::T) {
     t.parallel()
     let mutable f = new_file_local(t)
@@ -1896,7 +1831,6 @@ export function test_seek(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_seek_error os.TestSeekError
 export function test_seek_error(mutable t: &testing::T) {
     when runtime::GOOS is {
         "js" | "plan9" | "wasip1" => {
@@ -1930,7 +1864,6 @@ export function test_seek_error(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_open_error os.TestOpenError
 export function test_open_error(mutable t: &testing::T) {
     t.parallel()
     let dir = makefs(t, ["is-a-file", "is-a-dir/"])
@@ -1942,7 +1875,6 @@ export function test_open_error(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_open_error_inner os.testOpenError
 function test_open_error_inner(mutable t: &testing::T, dir: string, rooted: boolean) {
     t.parallel()
     let mutable r: &Root = nil
@@ -1954,7 +1886,7 @@ function test_open_error_inner(mutable t: &testing::T, dir: string, rooted: bool
         }
         defer r.close()
     }
-    for tt in [struct { path: string, mode: integer, error: Error } { path: "no-such-file", mode: O_RDONLY, error: syscall::ENOENT }, struct { path: string, mode: integer, error: Error } { path: "is-a-dir", mode: O_WRONLY, error: syscall::EISDIR }, struct { path: string, mode: integer, error: Error } { path: "is-a-file/no-such-file", mode: O_WRONLY, error: syscall::ENOTDIR }] {
+    for tt in (([struct { path: string, mode: integer, error: Error }]) { struct { path: string, mode: integer, error: Error } { path: "no-such-file", mode: O_RDONLY, error: syscall::ENOENT }, struct { path: string, mode: integer, error: Error } { path: "is-a-dir", mode: O_WRONLY, error: syscall::EISDIR }, struct { path: string, mode: integer, error: Error } { path: "is-a-file/no-such-file", mode: O_WRONLY, error: syscall::ENOTDIR } }) {
         let mutable f: &File = nil
         let mutable err: Error = nil
         let mutable name: string = ""
@@ -1997,7 +1929,6 @@ function test_open_error_inner(mutable t: &testing::T, dir: string, rooted: bool
     }
 }
 
-//x:linkname test_open_no_name os.TestOpenNoName
 export function test_open_no_name(mutable t: &testing::T) {
     let (mutable f, err) = open("")
     if err == nil {
@@ -2006,15 +1937,14 @@ export function test_open_no_name(mutable t: &testing::T) {
     }
 }
 
-//x:linkname run_bin_hostname os.runBinHostname
 function run_bin_hostname(mutable t: &testing::T) -> string {
     let (mutable r, mutable w, mutable err) = pipe()
     if err != nil {
         t.fatal(err)
     }
     defer r.close()
-    let mutable path: string = ""
-    (path, err) = exec::look_path("hostname")
+    let (path, _re_25_1) = exec::look_path("hostname")
+    err = _re_25_1
     if err != nil {
         if errors::is(err, exec::err_not_found) {
             t.skip("skipping test; test requires hostname but it does not exist")
@@ -2025,8 +1955,8 @@ function run_bin_hostname(mutable t: &testing::T) -> string {
     if runtime::GOOS == "aix" {
         argv = ["hostname", "-s"]
     }
-    let mutable p: &os::Process = nil
-    (p, err) = start_process(path, argv, &ProcAttr { files: [nil, w, stderr] })
+    let (mutable p, _re_26_1) = start_process(path, argv, &ProcAttr { files: [nil, w, stderr] })
+    err = _re_26_1
     if err != nil {
         t.fatal(err)
     }
@@ -2054,7 +1984,6 @@ function run_bin_hostname(mutable t: &testing::T) -> string {
     return output
 }
 
-//x:linkname test_windows_hostname os.testWindowsHostname
 function test_windows_hostname(mutable t: &testing::T, hostname: string) {
     let mutable cmd = testenv::command(t, "hostname")
     let (out, err) = cmd.output()
@@ -2067,39 +1996,37 @@ function test_windows_hostname(mutable t: &testing::T, hostname: string) {
     }
 }
 
-//x:linkname test_hostname os.TestHostname
 export function test_hostname(mutable t: &testing::T) {
     t.parallel()
-    let (hostname, err) = hostname()
+    let (hostname_1, err) = hostname()
     if err != nil {
         t.fatal(err)
     }
-    if hostname == "" {
+    if hostname_1 == "" {
         t.fatal("Hostname returned empty string and no error")
     }
-    if strings::contains(hostname, "\x00") {
-        t.fatalf("unexpected zero byte in hostname: %q", hostname)
+    if strings::contains(hostname_1, "\x00") {
+        t.fatalf("unexpected zero byte in hostname: %q", hostname_1)
     }
     when runtime::GOOS is {
         "android" | "plan9" => {
             return
         }
         "windows" => {
-            test_windows_hostname(t, hostname)
+            test_windows_hostname(t, hostname_1)
             return
         }
     }
     testenv::must_have_exec(t)
     let want = run_bin_hostname(t)
-    if hostname != want {
-        let (host, _, ok) = strings::cut(hostname, ".")
+    if hostname_1 != want {
+        let (host, _, ok) = strings::cut(hostname_1, ".")
         if not ok or host != want {
-            t.errorf("Hostname() = %q, want %q", hostname, want)
+            t.errorf("Hostname() = %q, want %q", hostname_1, want)
         }
     }
 }
 
-//x:linkname test_read_at os.TestReadAt
 export function test_read_at(mutable t: &testing::T) {
     t.parallel()
     let mutable f = new_file_local(t)
@@ -2115,7 +2042,6 @@ export function test_read_at(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_read_at_offset os.TestReadAtOffset
 // Verify that ReadAt doesn't affect seek offset.
 // In the Plan 9 kernel, there used to be a bug in the implementation of
 // the pread syscall, where the channel offset was erroneously updated after
@@ -2143,7 +2069,6 @@ export function test_read_at_offset(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_read_at_negative_offset os.TestReadAtNegativeOffset
 // Verify that ReadAt doesn't allow negative offset.
 export function test_read_at_negative_offset(mutable t: &testing::T) {
     t.parallel()
@@ -2159,7 +2084,6 @@ export function test_read_at_negative_offset(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_write_at os.TestWriteAt
 export function test_write_at(mutable t: &testing::T) {
     t.parallel()
     let mutable f = new_file_local(t)
@@ -2173,8 +2097,8 @@ export function test_write_at(mutable t: &testing::T) {
     if err != nil or n != 1 {
         t.fatal(err)
     }
-    let mutable got: [byte] = nil
-    (got, err) = read_file(f.name())
+    let (got, _re_27_1) = read_file(f.name())
+    err = _re_27_1
     if err != nil {
         t.fatalf("ReadFile %s: %v", f.name(), err)
     }
@@ -2184,7 +2108,6 @@ export function test_write_at(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_write_at_concurrent os.TestWriteAtConcurrent
 export function test_write_at_concurrent(mutable t: &testing::T) {
     t.parallel()
     let mutable f = new_file_local(t)
@@ -2215,7 +2138,6 @@ export function test_write_at_concurrent(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_write_at_negative_offset os.TestWriteAtNegativeOffset
 // Verify that WriteAt doesn't allow negative offset.
 export function test_write_at_negative_offset(mutable t: &testing::T) {
     t.parallel()
@@ -2227,7 +2149,6 @@ export function test_write_at_negative_offset(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_write_at_in_append_mode os.TestWriteAtInAppendMode
 // Verify that WriteAt doesn't work in append mode.
 export function test_write_at_in_append_mode(mutable t: &testing::T) {
     t.chdir(t.temp_dir())
@@ -2242,7 +2163,6 @@ export function test_write_at_in_append_mode(mutable t: &testing::T) {
     }
 }
 
-//x:linkname write_file_local os.writeFile
 function write_file_local(mutable t: &testing::T, mutable r: &Root, fname: string, flag: integer, text: string) -> string {
     t.helper()
     let mutable f: &File = nil
@@ -2255,21 +2175,20 @@ function write_file_local(mutable t: &testing::T, mutable r: &Root, fname: strin
     if err != nil {
         t.fatalf("Open: %v", err)
     }
-    let mutable n: integer = 0
-    (n, err) = io::write_string(f, text)
+    let (n, _re_28_1) = io::write_string(f, text)
+    err = _re_28_1
     if err != nil {
         t.fatalf("WriteString: %d, %v", n, err)
     }
     f.close()
-    let mutable data: [byte] = nil
-    (data, err) = read_file(fname)
+    let (data, _re_29_1) = read_file(fname)
+    err = _re_29_1
     if err != nil {
         t.fatalf("ReadFile: %v", err)
     }
     return data as string
 }
 
-//x:linkname test_append os.TestAppend
 export function test_append(t: &testing::T) {
     test_maybe_rooted(t, function(mutable t: &testing::T, r: &Root) {
         const F = "append.txt"
@@ -2304,13 +2223,12 @@ export function test_append(t: &testing::T) {
     })
 }
 
-//x:linkname test_file_permissions os.TestFilePermissions
 // test_file_permissions tests setting Unix permission bits on file creation.
 export function test_file_permissions(mutable t: &testing::T) {
     if getuid() == 0 {
         t.skip("skipping test when running as root")
     }
-    for test in [struct { name: string, mode: os::FileMode } { name: "r", mode: 0o444 }, struct { name: string, mode: os::FileMode } { name: "w", mode: 0o222 }, struct { name: string, mode: os::FileMode } { name: "rw", mode: 0o666 }] {
+    for test in (([struct { name: string, mode: FileMode }]) { struct { name: string, mode: os_pkg::FileMode } { name: "r", mode: 0o444 }, struct { name: string, mode: os_pkg::FileMode } { name: "w", mode: 0o222 }, struct { name: string, mode: os_pkg::FileMode } { name: "rw", mode: 0o666 } }) {
         t.run(test.name, function(mutable t: &testing::T) {
             when runtime::GOOS is {
                 "windows" => {
@@ -2335,8 +2253,8 @@ export function test_file_permissions(mutable t: &testing::T) {
                     t.fatal(err)
                 }
                 f.close()
-                let mutable b: [byte] = nil
-                (b, err) = read_file(FILENAME)
+                let (b, _re_30_1) = read_file(FILENAME)
+                err = _re_30_1
                 if test.mode & 0o444 != 0 {
                     if err != nil {
                         t.errorf("ReadFile = %v; want success", err)
@@ -2365,8 +2283,8 @@ export function test_file_permissions(mutable t: &testing::T) {
                         if err == nil {
                             t.errorf("mode: %s", st.mode())
                         }
-                        let mutable b: [byte] = nil
-                        (b, err) = read_file(FILENAME)
+                        let (b, _re_31_1) = read_file(FILENAME)
+                        err = _re_31_1
                         t.errorf("ReadFile: %v", err)
                         t.errorf("file contents: %q", b)
                     }
@@ -2376,7 +2294,6 @@ export function test_file_permissions(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_open_file_create_excl_dangling_symlink os.TestOpenFileCreateExclDanglingSymlink
 export function test_open_file_create_excl_dangling_symlink(t: &testing::T) {
     testenv::must_have_symlink(t)
     test_maybe_rooted(t, function(mutable t: &testing::T, mutable r: &Root) {
@@ -2409,10 +2326,9 @@ export function test_open_file_create_excl_dangling_symlink(t: &testing::T) {
     })
 }
 
-//x:linkname test_file_rdwr_flags os.TestFileRDWRFlags
 // test_file_rdwr_flags tests the O_RDONLY, O_WRONLY, and O_RDWR flags.
 export function test_file_rdwr_flags(mutable t: &testing::T) {
-    for test in [struct { name: string, flag: integer } { name: "O_RDONLY", flag: O_RDONLY }, struct { name: string, flag: integer } { name: "O_WRONLY", flag: O_WRONLY }, struct { name: string, flag: integer } { name: "O_RDWR", flag: O_RDWR }] {
+    for test in (([struct { name: string, flag: integer }]) { struct { name: string, flag: integer } { name: "O_RDONLY", flag: O_RDONLY }, struct { name: string, flag: integer } { name: "O_WRONLY", flag: O_WRONLY }, struct { name: string, flag: integer } { name: "O_RDWR", flag: O_RDWR } }) {
         t.run(test.name, function(t: &testing::T) {
             test_maybe_rooted(t, function(mutable t: &testing::T, mutable r: &Root) {
                 const FILENAME = "f"
@@ -2434,8 +2350,8 @@ export function test_file_rdwr_flags(mutable t: &testing::T) {
                     t.fatal(err)
                 }
                 defer f.close()
-                let mutable got: [byte] = nil
-                (got, err) = io::read_all(f)
+                let (mutable got, _re_32_1) = io::read_all(f)
+                err = _re_32_1
                 if test.flag == O_WRONLY {
                     if err == nil {
                         t.errorf("read file: %q, %v; want error", got, err)
@@ -2479,7 +2395,6 @@ export function test_file_rdwr_flags(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_stat_dir_with_trailing_slash os.TestStatDirWithTrailingSlash
 export function test_stat_dir_with_trailing_slash(mutable t: &testing::T) {
     t.parallel()
     let mutable path = t.temp_dir()
@@ -2498,7 +2413,6 @@ export function test_stat_dir_with_trailing_slash(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_nil_process_state_string os.TestNilProcessStateString
 export function test_nil_process_state_string(mutable t: &testing::T) {
     let mutable ps: &ProcessState = nil
     let s = ps.string()
@@ -2507,7 +2421,6 @@ export function test_nil_process_state_string(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_same_file os.TestSameFile
 export function test_same_file(mutable t: &testing::T) {
     t.chdir(t.temp_dir())
     let (mutable fa, mutable err) = create("a")
@@ -2515,27 +2428,27 @@ export function test_same_file(mutable t: &testing::T) {
         t.fatalf("Create(a): %v", err)
     }
     fa.close()
-    let mutable fb: &os::File = nil
-    (fb, err) = create("b")
+    let (mutable fb, _re_33_1) = create("b")
+    err = _re_33_1
     if err != nil {
         t.fatalf("Create(b): %v", err)
     }
     fb.close()
-    let mutable ia1: os::FileInfo = nil
-    (ia1, err) = stat("a")
+    let (ia1, _re_34_1) = stat("a")
+    err = _re_34_1
     if err != nil {
         t.fatalf("Stat(a): %v", err)
     }
-    let mutable ia2: os::FileInfo = nil
-    (ia2, err) = stat("a")
+    let (ia2, _re_35_1) = stat("a")
+    err = _re_35_1
     if err != nil {
         t.fatalf("Stat(a): %v", err)
     }
     if not same_file(ia1, ia2) {
         t.errorf("files should be same")
     }
-    let mutable ib: os::FileInfo = nil
-    (ib, err) = stat("b")
+    let (ib, _re_36_1) = stat("b")
+    err = _re_36_1
     if err != nil {
         t.fatalf("Stat(b): %v", err)
     }
@@ -2544,7 +2457,6 @@ export function test_same_file(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_dev_null_file_info os.testDevNullFileInfo
 function test_dev_null_file_info(mutable t: &testing::T, statname: string, dev_null_name: string, fi: FileInfo) {
     let pre = fmt::sprintf("%s(%q): ", statname, dev_null_name)
     if fi.size() != 0 {
@@ -2561,15 +2473,14 @@ function test_dev_null_file_info(mutable t: &testing::T, statname: string, dev_n
     }
 }
 
-//x:linkname test_dev_null_file_inner os.testDevNullFile
 function test_dev_null_file_inner(mutable t: &testing::T, dev_null_name: string) {
     let (mutable f, mutable err) = open(dev_null_name)
     if err != nil {
         t.fatalf("Open(%s): %v", dev_null_name, err)
     }
     defer f.close()
-    let mutable fi: os::FileInfo = nil
-    (fi, err) = f.stat()
+    let (mutable fi, _re_37_1) = f.stat()
+    err = _re_37_1
     if err != nil {
         t.fatalf("Stat(%s): %v", dev_null_name, err)
     }
@@ -2581,7 +2492,6 @@ function test_dev_null_file_inner(mutable t: &testing::T, dev_null_name: string)
     test_dev_null_file_info(t, "Stat", dev_null_name, fi)
 }
 
-//x:linkname test_dev_null_file os.TestDevNullFile
 export function test_dev_null_file(mutable t: &testing::T) {
     t.parallel()
     test_dev_null_file_inner(t, DEV_NULL)
@@ -2591,10 +2501,8 @@ export function test_dev_null_file(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_large_write os.testLargeWrite
 let test_large_write = flag::bool_val("large_write", false, "run TestLargeWriteToConsole test that floods console with output")
 
-//x:linkname test_large_write_to_console os.TestLargeWriteToConsole
 export function test_large_write_to_console(mutable t: &testing::T) {
     if not (*test_large_write) {
         t.skip("skipping console-flooding test; enable with -large_write")
@@ -2620,7 +2528,6 @@ export function test_large_write_to_console(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_stat_dir_mode_exec os.TestStatDirModeExec
 export function test_stat_dir_mode_exec(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {
         t.skip("Chmod is not supported on " + runtime::GOOS)
@@ -2643,7 +2550,6 @@ export function test_stat_dir_mode_exec(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_stat_stdin os.TestStatStdin
 export function test_stat_stdin(mutable t: &testing::T) {
     when runtime::GOOS is {
         "android" | "plan9" => {
@@ -2676,12 +2582,12 @@ export function test_stat_stdin(mutable t: &testing::T) {
             }
         }
     }
-    let mutable cmd = testenv::command(t, exe, "-test.run=^TestStatStdin$")
+    let mutable cmd = testenv::command(t, exe, "-test.run=^test_stat_stdin$")
     cmd = testenv::clean_cmd_env(cmd)
     cmd.env = cmd.env.appending("GO_WANT_HELPER_PROCESS=1")
     cmd.stdin = strings::new_reader("output")
-    let mutable output: [byte] = nil
-    (output, err) = cmd.combined_output()
+    let (output, _re_38_1) = cmd.combined_output()
+    err = _re_38_1
     if err != nil {
         t.fatalf("Failed to spawn child process: %v %q", err, output as string)
     }
@@ -2690,7 +2596,6 @@ export function test_stat_stdin(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_stat_relative_symlink os.TestStatRelativeSymlink
 export function test_stat_relative_symlink(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
     t.parallel()
@@ -2701,8 +2606,8 @@ export function test_stat_relative_symlink(mutable t: &testing::T) {
         t.fatal(err)
     }
     defer f.close()
-    let mutable st: os::FileInfo = nil
-    (st, err) = f.stat()
+    let (st, _re_39_1) = f.stat()
+    err = _re_39_1
     if err != nil {
         t.fatal(err)
     }
@@ -2711,8 +2616,8 @@ export function test_stat_relative_symlink(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable st1: os::FileInfo = nil
-    (st1, err) = stat(link)
+    let (st1, _re_40_1) = stat(link)
+    err = _re_40_1
     if err != nil {
         t.fatal(err)
     }
@@ -2735,7 +2640,6 @@ export function test_stat_relative_symlink(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_read_at_eof os.TestReadAtEOF
 export function test_read_at_eof(mutable t: &testing::T) {
     t.parallel()
     let mutable f = new_file_local(t)
@@ -2752,7 +2656,6 @@ export function test_read_at_eof(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_long_path os.TestLongPath
 export function test_long_path(mutable t: &testing::T) {
     t.parallel()
     let mutable tmpdir = t.temp_dir()
@@ -2808,7 +2711,7 @@ export function test_long_path(mutable t: &testing::T) {
                 }
                 names = names.appending("link.txt")
             }
-            for want_size in [data.length() as int64, 0] {
+            for want_size in (([int64]) { data.length() as int64, 0 }) {
                 for name in names {
                     let path = sized_temp_dir + "/" + name
                     let (dir, mutable err) = stat(path)
@@ -2837,7 +2740,6 @@ export function test_long_path(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_kill_process os.testKillProcess
 function test_kill_process(mutable t: &testing::T, process_killer: (&Process) -> unit) {
     t.parallel()
     let mutable cmd = testenv::command(t, testenv::executable(t))
@@ -2846,8 +2748,8 @@ function test_kill_process(mutable t: &testing::T, process_killer: (&Process) ->
     if err != nil {
         t.fatal(err)
     }
-    let mutable stdin: io::WriteCloser = nil
-    (stdin, err) = cmd.stdin_pipe()
+    let (stdin, _re_41_1) = cmd.stdin_pipe()
+    err = _re_41_1
     if err != nil {
         t.fatal(err)
     }
@@ -2868,7 +2770,6 @@ function test_kill_process(mutable t: &testing::T, process_killer: (&Process) ->
     process_killer(cmd.process)
 }
 
-//x:linkname test_kill_start_process os.TestKillStartProcess
 export function test_kill_start_process(mutable t: &testing::T) {
     test_kill_process(t, function(mutable p: &Process) {
         let err = p.kill()
@@ -2878,7 +2779,6 @@ export function test_kill_start_process(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_getppid os.TestGetppid
 export function test_getppid(mutable t: &testing::T) {
     if runtime::GOOS == "plan9" {
         t.skipf("skipping test on plan9; see issue 8206")
@@ -2888,7 +2788,7 @@ export function test_getppid(mutable t: &testing::T) {
         exit(0)
     }
     t.parallel()
-    let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=^TestGetppid$")
+    let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=^test_getppid$")
     cmd.env = environ().appending("GO_WANT_HELPER_PROCESS=1")
     let (output, err) = cmd.combined_output()
     if err != nil {
@@ -2901,7 +2801,6 @@ export function test_getppid(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_kill_find_process os.TestKillFindProcess
 export function test_kill_find_process(mutable t: &testing::T) {
     test_kill_process(t, function(p: &Process) {
         let (mutable p2, mutable err) = find_process(p.pid)
@@ -2915,49 +2814,47 @@ export function test_kill_find_process(mutable t: &testing::T) {
     })
 }
 
-//x:linkname nil_file_method_tests os.nilFileMethodTests
-let nil_file_method_tests: [struct { name: string, f: (&File) -> Error }] = [struct { name: string, f: (&os::File) -> Error } { name: "Chdir", f: function(mutable f: &File) -> Error {
+let nil_file_method_tests: [struct { name: string, f: (&File) -> Error }] = [struct { name: string, f: (&os_pkg::File) -> Error } { name: "Chdir", f: function(mutable f: &File) -> Error {
     return f.chdir()
-} }, struct { name: string, f: (&os::File) -> Error } { name: "Close", f: function(mutable f: &File) -> Error {
+} }, struct { name: string, f: (&os_pkg::File) -> Error } { name: "Close", f: function(mutable f: &File) -> Error {
     return f.close()
-} }, struct { name: string, f: (&os::File) -> Error } { name: "Chmod", f: function(mutable f: &File) -> Error {
+} }, struct { name: string, f: (&os_pkg::File) -> Error } { name: "Chmod", f: function(mutable f: &File) -> Error {
     return f.chmod(0)
-} }, struct { name: string, f: (&os::File) -> Error } { name: "Chown", f: function(mutable f: &File) -> Error {
+} }, struct { name: string, f: (&os_pkg::File) -> Error } { name: "Chown", f: function(mutable f: &File) -> Error {
     return f.chown(0, 0)
-} }, struct { name: string, f: (&os::File) -> Error } { name: "Read", f: function(mutable f: &File) -> Error {
+} }, struct { name: string, f: (&os_pkg::File) -> Error } { name: "Read", f: function(mutable f: &File) -> Error {
     let (_, err) = f.read(([byte])::with_length(0))
     return err
-} }, struct { name: string, f: (&os::File) -> Error } { name: "ReadAt", f: function(mutable f: &File) -> Error {
+} }, struct { name: string, f: (&os_pkg::File) -> Error } { name: "ReadAt", f: function(mutable f: &File) -> Error {
     let (_, err) = f.read_at(([byte])::with_length(0), 0)
     return err
-} }, struct { name: string, f: (&os::File) -> Error } { name: "Readdir", f: function(mutable f: &File) -> Error {
+} }, struct { name: string, f: (&os_pkg::File) -> Error } { name: "Readdir", f: function(mutable f: &File) -> Error {
     let (_, err) = f.readdir(1)
     return err
-} }, struct { name: string, f: (&os::File) -> Error } { name: "Readdirnames", f: function(mutable f: &File) -> Error {
+} }, struct { name: string, f: (&os_pkg::File) -> Error } { name: "Readdirnames", f: function(mutable f: &File) -> Error {
     let (_, err) = f.readdirnames(1)
     return err
-} }, struct { name: string, f: (&os::File) -> Error } { name: "Seek", f: function(mutable f: &File) -> Error {
+} }, struct { name: string, f: (&os_pkg::File) -> Error } { name: "Seek", f: function(mutable f: &File) -> Error {
     let (_, err) = f.seek(0, io::SEEK_START)
     return err
-} }, struct { name: string, f: (&os::File) -> Error } { name: "Stat", f: function(mutable f: &File) -> Error {
+} }, struct { name: string, f: (&os_pkg::File) -> Error } { name: "Stat", f: function(mutable f: &File) -> Error {
     let (_, err) = f.stat()
     return err
-} }, struct { name: string, f: (&os::File) -> Error } { name: "Sync", f: function(mutable f: &File) -> Error {
+} }, struct { name: string, f: (&os_pkg::File) -> Error } { name: "Sync", f: function(mutable f: &File) -> Error {
     return f.sync()
-} }, struct { name: string, f: (&os::File) -> Error } { name: "Truncate", f: function(mutable f: &File) -> Error {
+} }, struct { name: string, f: (&os_pkg::File) -> Error } { name: "Truncate", f: function(mutable f: &File) -> Error {
     return f.truncate(0)
-} }, struct { name: string, f: (&os::File) -> Error } { name: "Write", f: function(mutable f: &File) -> Error {
+} }, struct { name: string, f: (&os_pkg::File) -> Error } { name: "Write", f: function(mutable f: &File) -> Error {
     let (_, err) = f.write(([byte])::with_length(0))
     return err
-} }, struct { name: string, f: (&os::File) -> Error } { name: "WriteAt", f: function(mutable f: &File) -> Error {
+} }, struct { name: string, f: (&os_pkg::File) -> Error } { name: "WriteAt", f: function(mutable f: &File) -> Error {
     let (_, err) = f.write_at(([byte])::with_length(0), 0)
     return err
-} }, struct { name: string, f: (&os::File) -> Error } { name: "WriteString", f: function(mutable f: &File) -> Error {
+} }, struct { name: string, f: (&os_pkg::File) -> Error } { name: "WriteString", f: function(mutable f: &File) -> Error {
     let (_, err) = f.write_string("")
     return err
 } }]
 
-//x:linkname test_nil_file_methods os.TestNilFileMethods
 // Test that all File methods give ErrInvalid if the receiver is nil.
 export function test_nil_file_methods(mutable t: &testing::T) {
     t.parallel()
@@ -2970,7 +2867,6 @@ export function test_nil_file_methods(mutable t: &testing::T) {
     }
 }
 
-//x:linkname mkdir_tree os.mkdirTree
 function mkdir_tree(mutable t: &testing::T, root: string, mutable level: integer, max: integer) {
     if level >= max {
         return
@@ -2992,7 +2888,6 @@ function mkdir_tree(mutable t: &testing::T, root: string, mutable level: integer
     }
 }
 
-//x:linkname test_remove_all_race os.TestRemoveAllRace
 // Test that simultaneous RemoveAll do not report an error.
 // As long as it gets removed, we should be happy.
 export function test_remove_all_race(mutable t: &testing::T) {
@@ -3027,7 +2922,6 @@ export function test_remove_all_race(mutable t: &testing::T) {
     wg.wait()
 }
 
-//x:linkname test_pipe_threads os.TestPipeThreads
 // Test that reading from a pipe doesn't use up a thread.
 export function test_pipe_threads(mutable t: &testing::T) {
     when runtime::GOOS is {
@@ -3127,7 +3021,6 @@ export function test_pipe_threads(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_double_close_error_inner os.testDoubleCloseError
 function test_double_close_error_inner(path: string) -> (&testing::T) -> unit {
     return function(mutable t: &testing::T) {
         t.parallel()
@@ -3161,14 +3054,12 @@ function test_double_close_error_inner(path: string) -> (&testing::T) -> unit {
     }
 }
 
-//x:linkname test_double_close_error os.TestDoubleCloseError
 export function test_double_close_error(mutable t: &testing::T) {
     t.parallel()
     t.run("file", test_double_close_error_inner(filepath::join(sfdir, sfname)))
     t.run("dir", test_double_close_error_inner(sfdir))
 }
 
-//x:linkname test_user_cache_dir os.TestUserCacheDir
 export function test_user_cache_dir(mutable t: &testing::T) {
     t.parallel()
     let (dir, mutable err) = user_cache_dir()
@@ -3178,8 +3069,8 @@ export function test_user_cache_dir(mutable t: &testing::T) {
     if dir == "" {
         t.fatalf("UserCacheDir returned %q; want non-empty path or error", dir)
     }
-    let mutable fi: os::FileInfo = nil
-    (fi, err) = stat(dir)
+    let (fi, _re_42_1) = stat(dir)
+    err = _re_42_1
     if err != nil {
         if is_not_exist(err) {
             t.log(err)
@@ -3192,7 +3083,6 @@ export function test_user_cache_dir(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_user_cache_dir_xdg_config_dir_env_var os.TestUserCacheDirXDGConfigDirEnvVar
 export function test_user_cache_dir_xdg_config_dir_env_var(mutable t: &testing::T) {
     when runtime::GOOS is {
         "windows" | "darwin" | "plan9" => {
@@ -3204,8 +3094,8 @@ export function test_user_cache_dir_xdg_config_dir_env_var(mutable t: &testing::
         t.fatal(err)
     }
     t.setenv("XDG_CACHE_HOME", wd)
-    let mutable dir: string = ""
-    (dir, err) = user_cache_dir()
+    let (dir, _re_43_1) = user_cache_dir()
+    err = _re_43_1
     if err != nil {
         t.fatal(err)
     }
@@ -3219,7 +3109,6 @@ export function test_user_cache_dir_xdg_config_dir_env_var(mutable t: &testing::
     }
 }
 
-//x:linkname test_user_config_dir os.TestUserConfigDir
 export function test_user_config_dir(mutable t: &testing::T) {
     t.parallel()
     let (dir, mutable err) = user_config_dir()
@@ -3229,8 +3118,8 @@ export function test_user_config_dir(mutable t: &testing::T) {
     if dir == "" {
         t.fatalf("UserConfigDir returned %q; want non-empty path or error", dir)
     }
-    let mutable fi: os::FileInfo = nil
-    (fi, err) = stat(dir)
+    let (fi, _re_44_1) = stat(dir)
+    err = _re_44_1
     if err != nil {
         if is_not_exist(err) {
             t.log(err)
@@ -3243,7 +3132,6 @@ export function test_user_config_dir(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_user_config_dir_xdg_config_dir_env_var os.TestUserConfigDirXDGConfigDirEnvVar
 export function test_user_config_dir_xdg_config_dir_env_var(mutable t: &testing::T) {
     when runtime::GOOS is {
         "windows" | "darwin" | "plan9" => {
@@ -3255,8 +3143,8 @@ export function test_user_config_dir_xdg_config_dir_env_var(mutable t: &testing:
         t.fatal(err)
     }
     t.setenv("XDG_CONFIG_HOME", wd)
-    let mutable dir: string = ""
-    (dir, err) = user_config_dir()
+    let (dir, _re_45_1) = user_config_dir()
+    err = _re_45_1
     if err != nil {
         t.fatal(err)
     }
@@ -3270,7 +3158,6 @@ export function test_user_config_dir_xdg_config_dir_env_var(mutable t: &testing:
     }
 }
 
-//x:linkname test_user_home_dir os.TestUserHomeDir
 export function test_user_home_dir(mutable t: &testing::T) {
     t.parallel()
     let (dir, mutable err) = user_home_dir()
@@ -3280,8 +3167,8 @@ export function test_user_home_dir(mutable t: &testing::T) {
     if err != nil {
         t.skipf("skipping: %v", err)
     }
-    let mutable fi: os::FileInfo = nil
-    (fi, err) = stat(dir)
+    let (fi, _re_46_1) = stat(dir)
+    err = _re_46_1
     if err != nil {
         if is_not_exist(err) {
             t.log(err)
@@ -3294,33 +3181,32 @@ export function test_user_home_dir(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_dir_seek os.TestDirSeek
 export function test_dir_seek(mutable t: &testing::T) {
     t.parallel()
     let (wd, mutable err) = getwd()
     if err != nil {
         t.fatal(err)
     }
-    let mutable f: &os::File = nil
-    (f, err) = open(wd)
+    let (mutable f, _re_47_1) = open(wd)
+    err = _re_47_1
     if err != nil {
         t.fatal(err)
     }
-    let mutable dirnames1: [string] = nil
-    (dirnames1, err) = f.readdirnames(0)
+    let (dirnames1, _re_48_1) = f.readdirnames(0)
+    err = _re_48_1
     if err != nil {
         t.fatal(err)
     }
-    let mutable ret: int64 = 0
-    (ret, err) = f.seek(0, 0)
+    let (ret, _re_49_1) = f.seek(0, 0)
+    err = _re_49_1
     if err != nil {
         t.fatal(err)
     }
     if ret != 0 {
         t.fatalf("seek result not zero: %d", ret)
     }
-    let mutable dirnames2: [string] = nil
-    (dirnames2, err) = f.readdirnames(0)
+    let (dirnames2, _re_50_1) = f.readdirnames(0)
+    err = _re_50_1
     if err != nil {
         t.fatal(err)
     }
@@ -3335,20 +3221,19 @@ export function test_dir_seek(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_readdir_small_seek os.TestReaddirSmallSeek
 export function test_readdir_small_seek(mutable t: &testing::T) {
     t.parallel()
     let (wd, mutable err) = getwd()
     if err != nil {
         t.fatal(err)
     }
-    let mutable df: &os::File = nil
-    (df, err) = open(filepath::join(wd, "testdata", "issue37161"))
+    let (mutable df, _re_51_1) = open(filepath::join(wd, "testdata", "issue37161"))
+    err = _re_51_1
     if err != nil {
         t.fatal(err)
     }
-    let mutable names1: [string] = nil
-    (names1, err) = df.readdirnames(1)
+    let (names1, _re_52_1) = df.readdirnames(1)
+    err = _re_52_1
     if err != nil {
         t.fatal(err)
     }
@@ -3358,8 +3243,8 @@ export function test_readdir_small_seek(mutable t: &testing::T) {
             t.fatal(err)
         }
     }
-    let mutable names2: [string] = nil
-    (names2, err) = df.readdirnames(0)
+    let (names2, _re_53_1) = df.readdirnames(0)
+    err = _re_53_1
     if err != nil {
         t.fatal(err)
     }
@@ -3368,7 +3253,6 @@ export function test_readdir_small_seek(mutable t: &testing::T) {
     }
 }
 
-//x:linkname is_deadline_exceeded os.isDeadlineExceeded
 // is_deadline_exceeded reports whether err is or wraps ErrDeadlineExceeded.
 // We also check that the error has a Timeout method that returns true.
 function is_deadline_exceeded(err: Error) -> boolean {
@@ -3381,7 +3265,6 @@ function is_deadline_exceeded(err: Error) -> boolean {
     return true
 }
 
-//x:linkname test_open_file_keeps_permissions os.TestOpenFileKeepsPermissions
 // Test that opening a file does not change its permissions.  Issue 38225.
 export function test_open_file_keeps_permissions(mutable t: &testing::T) {
     t.run("OpenFile", function(t: &testing::T) {
@@ -3400,7 +3283,6 @@ export function test_open_file_keeps_permissions(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_open_file_keeps_permissions_inner os.testOpenFileKeepsPermissions
 function test_open_file_keeps_permissions_inner(mutable t: &testing::T, openf: (string, integer, FileMode) -> (&File, Error)) {
     t.parallel()
     let dir = t.temp_dir()
@@ -3443,7 +3325,6 @@ function test_open_file_keeps_permissions_inner(mutable t: &testing::T, openf: (
     }
 }
 
-//x:linkname force_mft_update_on_windows os.forceMFTUpdateOnWindows
 function force_mft_update_on_windows(mutable t: &testing::T, path: string) {
     t.helper()
     if runtime::GOOS != "windows" {
@@ -3454,21 +3335,21 @@ function force_mft_update_on_windows(mutable t: &testing::T, path: string) {
             if err != nil {
                 t.fatal(err)
             }
-            let mutable info: fs::FileInfo = nil
-            (info, err) = d.info()
+            let (info, _re_54_1) = d.info()
+            err = _re_54_1
             if err != nil {
                 t.fatal(err)
             }
-            let mutable stat: os::FileInfo = nil
-            (stat, err) = stat(path)
+            let (stat_1, _re_55_1) = stat(path)
+            err = _re_55_1
             if err != nil {
                 t.fatal(err)
             }
-            if stat.mod_time() == info.mod_time() {
+            if stat_1.mod_time() == info.mod_time() {
                 return nil
             }
             {
-                let err = chtimes(path, stat.mod_time(), stat.mod_time())
+                let err = chtimes(path, stat_1.mod_time(), stat_1.mod_time())
                 if err != nil {
                     t.log(err)
                 }
@@ -3481,13 +3362,11 @@ function force_mft_update_on_windows(mutable t: &testing::T, path: string) {
     }
 }
 
-//x:linkname test_dir_fs os.TestDirFS
 export function test_dir_fs(mutable t: &testing::T) {
     t.parallel()
     test_dir_fs_inner(t, dir_fs("./testdata/dirfs"))
 }
 
-//x:linkname test_root_dir_fs os.TestRootDirFS
 export function test_root_dir_fs(mutable t: &testing::T) {
     t.parallel()
     let (mutable r, err) = open_root("./testdata/dirfs")
@@ -3498,7 +3377,6 @@ export function test_root_dir_fs(mutable t: &testing::T) {
     test_dir_fs_inner(t, r.fs())
 }
 
-//x:linkname test_dir_fs_inner os.testDirFS
 function test_dir_fs_inner(mutable t: &testing::T, fsys: fs::FS) {
     force_mft_update_on_windows(t, "./testdata/dirfs")
     {
@@ -3542,7 +3420,6 @@ function test_dir_fs_inner(mutable t: &testing::T, fsys: fs::FS) {
     }
 }
 
-//x:linkname test_dir_fs_root_dir os.TestDirFSRootDir
 export function test_dir_fs_root_dir(mutable t: &testing::T) {
     t.parallel()
     let (mutable cwd, mutable err) = getwd()
@@ -3553,20 +3430,19 @@ export function test_dir_fs_root_dir(mutable t: &testing::T) {
     cwd = filepath::to_slash(cwd)
     cwd = strings::trim_prefix(cwd, "/")
     let d = dir_fs("/")
-    let mutable f: fs::File = nil
-    (f, err) = d.open(cwd + "/testdata/dirfs/a")
+    let (f, _re_56_1) = d.open(cwd + "/testdata/dirfs/a")
+    err = _re_56_1
     if err != nil {
         t.fatal(err)
     }
     f.close()
 }
 
-//x:linkname test_dir_fs_empty_dir os.TestDirFSEmptyDir
 export function test_dir_fs_empty_dir(mutable t: &testing::T) {
     t.parallel()
     let d = dir_fs("")
     let (cwd, _) = getwd()
-    for path in ["testdata/dirfs/a", filepath::to_slash(cwd) + "/testdata/dirfs/a"] {
+    for path in (([string]) { "testdata/dirfs/a", filepath::to_slash(cwd) + "/testdata/dirfs/a" }) {
         let (_, err) = d.open(path)
         if err == nil {
             t.fatalf("DirFS(\"\").Open(%q) succeeded", path)
@@ -3574,7 +3450,6 @@ export function test_dir_fs_empty_dir(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_dir_fs_paths_valid os.TestDirFSPathsValid
 export function test_dir_fs_paths_valid(mutable t: &testing::T) {
     if runtime::GOOS == "windows" {
         t.skipf("skipping on Windows")
@@ -3607,7 +3482,6 @@ export function test_dir_fs_paths_valid(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_read_file_proc os.TestReadFileProc
 export function test_read_file_proc(mutable t: &testing::T) {
     t.parallel()
     let name = "/proc/sys/fs/pipe-max-size"
@@ -3626,7 +3500,6 @@ export function test_read_file_proc(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_dir_fs_read_file_proc os.TestDirFSReadFileProc
 export function test_dir_fs_read_file_proc(mutable t: &testing::T) {
     t.parallel()
     let fsys = dir_fs("/")
@@ -3646,7 +3519,6 @@ export function test_dir_fs_read_file_proc(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_write_string_alloc os.TestWriteStringAlloc
 export function test_write_string_alloc(mutable t: &testing::T) {
     if runtime::GOOS == "js" {
         t.skip("js allocates a lot during File.WriteString")
@@ -3665,7 +3537,6 @@ export function test_write_string_alloc(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_file_io_close_race os.TestFileIOCloseRace
 // Test that it's OK to have parallel I/O and Close on a file.
 export function test_file_io_close_race(mutable t: &testing::T) {
     t.parallel()
@@ -3703,7 +3574,6 @@ export function test_file_io_close_race(mutable t: &testing::T) {
     wg.wait()
 }
 
-//x:linkname test_pipe_io_close_race os.TestPipeIOCloseRace
 // Test that it's OK to have parallel I/O and Close on a pipe.
 export function test_pipe_io_close_race(mutable t: &testing::T) {
     if runtime::GOOS == "js" or runtime::GOOS == "wasip1" {
@@ -3771,7 +3641,6 @@ export function test_pipe_io_close_race(mutable t: &testing::T) {
     wg.wait()
 }
 
-//x:linkname test_pipe_close_race os.TestPipeCloseRace
 // Test that it's OK to call Close concurrently on a pipe.
 export function test_pipe_close_race(mutable t: &testing::T) {
     if runtime::GOOS == "js" or runtime::GOOS == "wasip1" {
@@ -3811,7 +3680,6 @@ export function test_pipe_close_race(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_random_len os.TestRandomLen
 export function test_random_len(mutable t: &testing::T) {
     for _ in 0..<5 {
         let (dir, err) = mkdir_temp(t.temp_dir(), "*")
@@ -3836,7 +3704,6 @@ export function test_random_len(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_copy_fs os.TestCopyFS
 export function test_copy_fs(mutable t: &testing::T) {
     t.parallel()
     force_mft_update_on_windows(t, "./testdata/dirfs")
@@ -3868,7 +3735,7 @@ export function test_copy_fs(mutable t: &testing::T) {
             t.errorf("CopyFS should have failed and returned error when there is" + "any existing file in the destination directory (in disk filesystem), " + "got: %v, expected any error that indicates <file exists>", err)
         }
     }
-    fsys = {
+    fsys = fstest::MapFS {
         "william": &fstest::MapFile { data: "Shakespeare\n" as [byte] },
         "carl": &fstest::MapFile { data: "Gauss\n" as [byte] },
         "daVinci": &fstest::MapFile { data: "Leonardo\n" as [byte] },
@@ -3904,7 +3771,6 @@ export function test_copy_fs(mutable t: &testing::T) {
     }
 }
 
-//x:linkname verify_copy_fs os.verifyCopyFS
 // verify_copy_fs checks the content and permission of each file inside copied FS to ensure
 // the copied files satisfy the convention stipulated in CopyFS.
 function verify_copy_fs(mutable t: &testing::T, origin_fs: fs::FS, copied_fs: fs::FS) -> Error {
@@ -3920,14 +3786,14 @@ function verify_copy_fs(mutable t: &testing::T, origin_fs: fs::FS, copied_fs: fs
         return fmt::errorf("stat dir %q failed: %v", test_dir, err)
     }
     let want_dir_mode = dir_stat.mode()
-    let mutable f: &os::File = nil
-    (f, err) = create(filepath::join(test_dir, "tmp"))
+    let (mutable f, _re_57_1) = create(filepath::join(test_dir, "tmp"))
+    err = _re_57_1
     if err != nil {
         return fmt::errorf("open %q failed: %v", filepath::join(test_dir, "tmp"), err)
     }
     defer f.close()
-    let mutable want_file_rw_stat: os::FileInfo = nil
-    (want_file_rw_stat, err) = f.stat()
+    let (want_file_rw_stat, _re_58_1) = f.stat()
+    err = _re_58_1
     if err != nil {
         return fmt::errorf("stat file %q failed: %v", f.name(), err)
     }
@@ -3946,38 +3812,38 @@ function verify_copy_fs(mutable t: &testing::T, origin_fs: fs::FS, copied_fs: fs
             }
             return nil
         }
-        let mutable f_info: fs::File = nil
-        (f_info, err) = origin_fs.open(path)
+        let (f_info, _re_59_1) = origin_fs.open(path)
+        err = _re_59_1
         if err != nil {
             return err
         }
         defer f_info.close()
-        let mutable copied_info: fs::File = nil
-        (copied_info, err) = copied_fs.open(path)
+        let (copied_info, _re_60_1) = copied_fs.open(path)
+        err = _re_60_1
         if err != nil {
             return err
         }
         defer copied_info.close()
-        let mutable data: [byte] = nil
-        (data, err) = io::read_all(f_info)
+        let (data, _re_61_1) = io::read_all(f_info)
+        err = _re_61_1
         if err != nil {
             return err
         }
-        let mutable new_data: [byte] = nil
-        (new_data, err) = io::read_all(copied_info)
+        let (new_data, _re_62_1) = io::read_all(copied_info)
+        err = _re_62_1
         if err != nil {
             return err
         }
         if not bytes::equal(data, new_data) {
             return fmt::errorf("file %q content is %s, want %s", path, new_data, data)
         }
-        let mutable f_stat: fs::FileInfo = nil
-        (f_stat, err) = f_info.stat()
+        let (f_stat, _re_63_1) = f_info.stat()
+        err = _re_63_1
         if err != nil {
             return err
         }
-        let mutable copied_stat: fs::FileInfo = nil
-        (copied_stat, err) = copied_info.stat()
+        let (copied_stat, _re_64_1) = copied_info.stat()
+        err = _re_64_1
         if err != nil {
             return err
         }
@@ -3992,7 +3858,6 @@ function verify_copy_fs(mutable t: &testing::T, origin_fs: fs::FS, copied_fs: fs
     })
 }
 
-//x:linkname test_copy_fs_with_symlinks os.TestCopyFSWithSymlinks
 export function test_copy_fs_with_symlinks(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
     let tmp_dir = t.temp_dir()
@@ -4056,8 +3921,8 @@ export function test_copy_fs_with_symlinks(mutable t: &testing::T) {
             t.fatalf("Symlink: %v", err)
         }
     }
-    let mutable rel_inside_file: string = ""
-    (rel_inside_file, err) = filepath::rel(filepath::join(link_in_dir, "."), inside_file)
+    let (rel_inside_file, _re_65_1) = filepath::rel(filepath::join(link_in_dir, "."), inside_file)
+    err = _re_65_1
     if err != nil {
         t.fatalf("filepath.Rel: %v", err)
     }
@@ -4096,8 +3961,8 @@ export function test_copy_fs_with_symlinks(mutable t: &testing::T) {
             if d.is_dir() {
                 return nil
             }
-            let mutable fi: fs::FileInfo = nil
-            (fi, err) = d.info()
+            let (fi, _re_66_1) = d.info()
+            err = _re_66_1
             if err != nil {
                 return err
             }
@@ -4113,13 +3978,13 @@ export function test_copy_fs_with_symlinks(mutable t: &testing::T) {
                     return errors::new("copied file " + path + " should not be a symlink")
                 }
             }
-            let mutable data: [byte] = nil
-            (data, err) = fs::read_file(fsys, path)
+            let (data, _re_67_1) = fs::read_file(fsys, path)
+            err = _re_67_1
             if err != nil {
                 return err
             }
-            let mutable new_data: [byte] = nil
-            (new_data, err) = fs::read_file(tmp_fsys, path)
+            let (new_data, _re_68_1) = fs::read_file(tmp_fsys, path)
+            err = _re_68_1
             if err != nil {
                 return err
             }
@@ -4155,7 +4020,6 @@ export function test_copy_fs_with_symlinks(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_append_doesnt_overwrite os.TestAppendDoesntOverwrite
 export function test_append_doesnt_overwrite(t: &testing::T) {
     test_maybe_rooted(t, function(mutable t: &testing::T, mutable r: &Root) {
         let name = "file"
@@ -4188,8 +4052,8 @@ export function test_append_doesnt_overwrite(t: &testing::T) {
                 t.fatal(err)
             }
         }
-        let mutable got: [byte] = nil
-        (got, err) = read_file(name)
+        let (got, _re_69_1) = read_file(name)
+        err = _re_69_1
         if err != nil {
             t.fatal(err)
         }
@@ -4200,7 +4064,6 @@ export function test_append_doesnt_overwrite(t: &testing::T) {
     })
 }
 
-//x:linkname test_remove_read_only_file os.TestRemoveReadOnlyFile
 export function test_remove_read_only_file(t: &testing::T) {
     test_maybe_rooted(t, function(mutable t: &testing::T, mutable r: &Root) {
         {
@@ -4227,7 +4090,6 @@ export function test_remove_read_only_file(t: &testing::T) {
     })
 }
 
-//x:linkname test_open_file_dev_null os.TestOpenFileDevNull
 export function test_open_file_dev_null(mutable t: &testing::T) {
     t.parallel()
     let (mutable f, err) = open_file(DEV_NULL, O_WRONLY | O_CREATE | O_TRUNC, 0o644)
@@ -4237,7 +4099,6 @@ export function test_open_file_dev_null(mutable t: &testing::T) {
     f.close()
 }
 
-//x:linkname test_read_file_contents os.TestReadFileContents
 export function test_read_file_contents(mutable t: &testing::T) {
     struct ReadStep {
         buf_size: integer,

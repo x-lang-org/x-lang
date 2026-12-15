@@ -63,8 +63,7 @@ const BUILD_INFO_HEADER_SIZE = 32
 // read_file returns build information embedded in a Go binary
 // file at the given path. Most information is only available for binaries built
 // with module support.
-export function read_file(name: string) -> (&BuildInfo, Error) {
-    let mutable err: Error = nil
+export function read_file(name: string) -> (mutable info: &BuildInfo, mutable err: Error) {
     defer function() {
         {
             let (_, ok) = errors::as_type<&fs::PathError>(err)
@@ -75,8 +74,8 @@ export function read_file(name: string) -> (&BuildInfo, Error) {
             }
         }
     }()
-    let mutable f: &os::File = nil
-    (f, err) = os::open(name)
+    let (mutable f, _re_0_1) = os::open(name)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
@@ -93,8 +92,8 @@ export function read(r: io::ReaderAt) -> (&BuildInfo, Error) {
     if err != nil {
         return (nil, err)
     }
-    let mutable bi: &debug::BuildInfo = nil
-    (bi, err) = debug::parse_build_info(mod)
+    let (mutable bi, _re_1_1) = debug::parse_build_info(mod)
+    err = _re_1_1
     if err != nil {
         return (nil, err)
     }
@@ -174,13 +173,13 @@ function read_raw_build_info(r: io::ReaderAt) -> (string, string, Error) {
     if data_size == 0 {
         return ("", "", err_not_go_exe)
     }
-    let mutable addr: uint64 = 0
-    (addr, err) = search_magic(x, data_addr, data_size)
+    let (mutable addr, _re_2_1) = search_magic(x, data_addr, data_size)
+    err = _re_2_1
     if err != nil {
         return ("", "", err)
     }
-    let mutable header: [byte] = nil
-    (header, err) = read_data(x, addr, BUILD_INFO_HEADER_SIZE)
+    let (header, _re_3_1) = read_data(x, addr, BUILD_INFO_HEADER_SIZE)
+    err = _re_3_1
     if err == io::eof {
         return ("", "", err_not_go_exe)
     } else if err != nil {
@@ -290,8 +289,8 @@ function read_string(x: Exe, ptr_size: integer, read_ptr: ([byte]) -> uint64, ad
     }
     let data_addr = read_ptr(hdr)
     let data_len = read_ptr(hdr[ptr_size..])
-    let mutable data: [byte] = nil
-    (data, err) = read_data(x, data_addr, data_len)
+    let (data, _re_4_1) = read_data(x, data_addr, data_len)
+    err = _re_4_1
     if err != nil or data.length() as uint64 < data_len {
         return ""
     }
@@ -361,8 +360,8 @@ function read_data(x: Exe, addr: uint64, size: uint64) -> ([byte], Error) {
     if err != nil {
         return (nil, err)
     }
-    let mutable b: [byte] = nil
-    (b, err) = saferio::read_data_at(r, size, 0)
+    let (b, _re_5_1) = saferio::read_data_at(r, size, 0)
+    err = _re_5_1
     if b.length() > 0 and err == io::eof {
         err = nil
     }
@@ -375,8 +374,8 @@ function read_data_into(x: Exe, addr: uint64, b: [byte]) -> (integer, Error) {
     if err != nil {
         return (0, err)
     }
-    let mutable n: integer = 0
-    (n, err) = r.read_at(b, 0)
+    let (n, _re_6_1) = r.read_at(b, 0)
+    err = _re_6_1
     if n > 0 and err == io::eof {
         err = nil
     }

@@ -56,7 +56,7 @@ function gentext(mutable ctxt: &ld::Link, mutable ldr: &loader::Loader) {
         }
     }
     let mutable thunks = ([loader::Sym])::with_capacity(7 + ctxt.textp.length())
-    for r in ([struct { name: string, num: byte }; 7]) { struct { name: string, num: byte } { name: "ax", num: 0 }, struct { name: string, num: byte } { name: "cx", num: 1 }, struct { name: string, num: byte } { name: "dx", num: 2 }, struct { name: string, num: byte } { name: "bx", num: 3 }, struct { name: string, num: byte } { name: "bp", num: 5 }, struct { name: string, num: byte } { name: "si", num: 6 }, struct { name: string, num: byte } { name: "di", num: 7 } } {
+    for r in (([struct { name: string, num: byte }; 7]) { struct { name: string, num: byte } { name: "ax", num: 0 }, struct { name: string, num: byte } { name: "cx", num: 1 }, struct { name: string, num: byte } { name: "dx", num: 2 }, struct { name: string, num: byte } { name: "bx", num: 3 }, struct { name: string, num: byte } { name: "bp", num: 5 }, struct { name: string, num: byte } { name: "si", num: 6 }, struct { name: string, num: byte } { name: "di", num: 7 } }) {
         let mutable thunkfunc = ldr.create_sym_for_update("__x86.get_pc_thunk." + r.name, 0)
         {
             let t = thunkfunc.type()

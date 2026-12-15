@@ -18,7 +18,6 @@ extern function abs_clock(_: uint64) -> (integer, integer, integer)
 //x:linkname abs_date time.absDate
 extern function abs_date(_: uint64, _: boolean) -> (integer, time::Month, integer, integer)
 
-//x:linkname test_linkname time.TestLinkname
 export function test_linkname(mutable t: &testing::T) {
     let tm = time::date(2006, time::JANUARY, 2, 15, 4, 5, 6, time::utc)
     let abs = time_abs(tm)

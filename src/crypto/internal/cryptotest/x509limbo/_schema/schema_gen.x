@@ -37,15 +37,15 @@ function main() {
         log::fatalf("failed to fetch %s@%s: %v", X509_LIMBO_MODULE, X509_LIMBO_VERSION, err)
     }
     let output_name = "schema.go"
-    let mutable gen: any = any::zero()
-    (gen, err) = generator::new(generator::Config {
+    let (gen, _re_0_1) = generator::new(generator::Config {
         default_package_name: "x509limbo",
         default_output_name: output_name,
-        tags: ["json"],
+        tags: ([string]) { "json" },
         warner: function(message: string) {
             log::printf("go-jsonschema: %s", message)
         },
     })
+    err = _re_0_1
     if err != nil {
         log::fatal(err)
     }
@@ -56,8 +56,8 @@ function main() {
             log::fatalf("error processing limbo-schema.json: %v\n", err)
         }
     }
-    let mutable sources: any = any::zero()
-    (sources, err) = gen.sources()
+    let (sources, _re_1_1) = gen.sources()
+    err = _re_1_1
     if err != nil {
         log::fatalf("error generating sources: %v\n", err)
     }

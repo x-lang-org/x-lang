@@ -12,7 +12,7 @@ import errors
 import fmt
 import internal.testenv
 import io
-import io.fs
+import io.fs as fs_pkg
 import mime
 import mime.multipart
 import net
@@ -77,8 +77,8 @@ function test_serve_file_inner(mutable t: &testing::T, mode: TestMode) {
     } as HandlerFunc).ts
     let c = ts.client()
     let mutable err: Error = nil
-    let mutable file: [byte] = nil
-    (file, err) = os::read_file(TEST_FILE)
+    let (file, _re_0_1) = os::read_file(TEST_FILE)
+    err = _re_0_1
     if err != nil {
         t.fatal("reading file:", err)
     }
@@ -90,7 +90,7 @@ function test_serve_file_inner(mutable t: &testing::T, mode: TestMode) {
             t.fatal("ParseURL:", err)
         }
     }
-    for method in [METHOD_GET, METHOD_POST, METHOD_PUT, METHOD_PATCH, METHOD_DELETE, METHOD_OPTIONS, METHOD_TRACE] {
+    for method in (([string]) { METHOD_GET, METHOD_POST, METHOD_PUT, METHOD_PATCH, METHOD_DELETE, METHOD_OPTIONS, METHOD_TRACE }) {
         req.method = method
         let (_, body) = get_body(t, method, req, c)
         if not bytes::equal(body, file) {
@@ -179,8 +179,8 @@ function test_serve_file_inner(mutable t: &testing::T, mode: TestMode) {
                         t.errorf("range=%q: part Content-Range = %q; want %q", rt.r, g, w)
                     }
                 }
-                let mutable body: [byte] = nil
-                (body, err) = io::read_all(part)
+                let (body, _re_1_1) = io::read_all(part)
+                err = _re_1_1
                 if err != nil {
                     t.errorf("range=%q, reading part index %d body: %v", rt.r, ri, err)
                     continue 'cases
@@ -239,7 +239,7 @@ export function test_serve_file_dir_panic_empty_path(mutable t: &testing::T) {
 
 // Tests that ranges are ignored with serving empty content. (Issue 54794)
 export function test_serve_content_with_empty_content_ignore_ranges(mutable t: &testing::T) {
-    for r in ["bytes=0-128", "bytes=1-"] {
+    for r in (([string]) { "bytes=0-128", "bytes=1-" }) {
         let mutable rec = httptest::new_recorder()
         let req = httptest::new_request("GET", "/", nil)
         req.header.set("Range", r)
@@ -348,8 +348,8 @@ function test_file_server_escapes_names_inner(mutable t: &testing::T, mode: Test
         if err != nil {
             t.fatalf("test %q: Get: %v", test.name, err)
         }
-        let mutable b: [byte] = nil
-        (b, err) = io::read_all(res.body)
+        let (b, _re_2_1) = io::read_all(res.body)
+        err = _re_2_1
         if err != nil {
             t.fatalf("test %q: read Body: %v", test.name, err)
         }
@@ -375,15 +375,15 @@ function test_file_server_sorts_names_inner(mutable t: &testing::T, mode: TestMo
     const CONTENTS = "I am a fake file"
     let dir_mod = time::unix(123, 0).utc()
     let file_mod = time::unix(1000000000, 0).utc()
-    let mutable fs = { "/": &FakeFileInfo { dir: true, modtime: dir_mod, ents: [&FakeFileInfo { basename: "b", modtime: file_mod, contents: CONTENTS }, &FakeFileInfo { basename: "a", modtime: file_mod, contents: CONTENTS }] } }
+    let mutable fs: FakeFS = { "/": &FakeFileInfo { dir: true, modtime: dir_mod, ents: [&FakeFileInfo { basename: "b", modtime: file_mod, contents: CONTENTS }, &FakeFileInfo { basename: "a", modtime: file_mod, contents: CONTENTS }] } }
     let mutable ts = new_client_server_test(t, mode, file_server(&fs)).ts
     let (res, mutable err) = ts.client().get(ts.url)
     if err != nil {
         t.fatalf("Get: %v", err)
     }
     defer res.body.close()
-    let mutable b: [byte] = nil
-    (b, err) = io::read_all(res.body)
+    let (b, _re_3_1) = io::read_all(res.body)
+    err = _re_3_1
     if err != nil {
         t.fatalf("read Body: %v", err)
     }
@@ -418,8 +418,8 @@ function test_file_server_implicit_leading_slash_inner(mutable t: &testing::T, m
         if err != nil {
             t.fatalf("Get %s: %v", suffix, err)
         }
-        let mutable b: [byte] = nil
-        (b, err) = io::read_all(res.body)
+        let (b, _re_4_1) = io::read_all(res.body)
+        err = _re_4_1
         if err != nil {
             t.fatalf("ReadAll %s: %v", suffix, err)
         }
@@ -454,8 +454,8 @@ export function test_dir_join(mutable t: &testing::T) {
             t.fatalf("open of %s: %v", name, err)
         }
         defer f.close()
-        let mutable gfi: fs::FileInfo = nil
-        (gfi, err) = f.stat()
+        let (gfi, _re_5_1) = f.stat()
+        err = _re_5_1
         if err != nil {
             t.fatalf("stat of %s: %v", name, err)
         }
@@ -500,7 +500,7 @@ function test_serve_file_content_type_inner(mutable t: &testing::T, mode: TestMo
                 w.header().set("Content-Type", CTYPE)
             }
             "2" => {
-                w.header()["Content-Type"] = []
+                w.header()["Content-Type"] = ([string])::with_length(0)
             }
         }
         serve_file(w, r, "testdata/file")
@@ -631,13 +631,13 @@ function test_serve_file_not_modified_inner(mutable t: &testing::T, mode: TestMo
         t.fatal(err)
     }
     req.header.set("If-None-Match", "\"123\"")
-    let mutable resp: &http::Response = nil
-    (resp, err) = cst.c.do(req)
+    let (resp, _re_6_1) = cst.c.do(req)
+    err = _re_6_1
     if err != nil {
         t.fatal(err)
     }
-    let mutable b: [byte] = nil
-    (b, err) = io::read_all(resp.body)
+    let (b, _re_7_1) = io::read_all(resp.body)
+    err = _re_7_1
     resp.body.close()
     if err != nil {
         t.fatal("reading Body:", err)
@@ -691,13 +691,13 @@ function test_serve_index_html_inner(mutable t: &testing::T, mode: TestMode) {
             t.run(name, function(mutable t: &testing::T) {
                 const WANT = "index.html says hello\n"
                 let mutable ts = new_client_server_test(t, mode, h).ts
-                for path in ["/testdata/", "/testdata/index.html"] {
+                for path in (([string]) { "/testdata/", "/testdata/index.html" }) {
                     let (res, mutable err) = ts.client().get(ts.url + path)
                     if err != nil {
                         t.fatal(err)
                     }
-                    let mutable b: [byte] = nil
-                    (b, err) = io::read_all(res.body)
+                    let (b, _re_8_1) = io::read_all(res.body)
+                    err = _re_8_1
                     if err != nil {
                         t.fatal("reading Body:", err)
                     }
@@ -723,13 +723,13 @@ function test_serve_index_html_fs_inner(mutable t: &testing::T, mode: TestMode) 
     const WANT = "index.html says hello\n"
     let mutable ts = new_client_server_test(t, mode, file_server("." as Dir)).ts
     defer ts.close()
-    for path in ["/testdata/", "/testdata/index.html"] {
+    for path in (([string]) { "/testdata/", "/testdata/index.html" }) {
         let (res, mutable err) = ts.client().get(ts.url + path)
         if err != nil {
             t.fatal(err)
         }
-        let mutable b: [byte] = nil
-        (b, err) = io::read_all(res.body)
+        let (b, _re_9_1) = io::read_all(res.body)
+        err = _re_9_1
         if err != nil {
             t.fatal("reading Body:", err)
         }
@@ -754,8 +754,8 @@ function test_file_server_zero_byte_inner(mutable t: &testing::T, mode: TestMode
         t.fatal(err)
     }
     req.url.path = "/..\x00"
-    let mutable res: &http::Response = nil
-    (res, err) = cst.c.do(req)
+    let (res, _re_10_1) = cst.c.do(req)
+    err = _re_10_1
     if err != nil {
         t.fatal(err)
     }
@@ -771,7 +771,7 @@ export function test_file_server_null_byte(t: &testing::T) {
 
 function test_file_server_null_byte_inner(mutable t: &testing::T, mode: TestMode) {
     let mutable ts = new_client_server_test(t, mode, file_server("testdata" as Dir)).ts
-    for path in ["/file%00", "/%00", "/file/qwe/%00"] {
+    for path in (([string]) { "/file%00", "/%00", "/file/qwe/%00" }) {
         let (res, err) = ts.client().get(ts.url + path)
         if err != nil {
             t.fatal(err)
@@ -789,7 +789,7 @@ export function test_file_server_names_escape(t: &testing::T) {
 
 function test_file_server_names_escape_inner(mutable t: &testing::T, mode: TestMode) {
     let mutable ts = new_client_server_test(t, mode, file_server("testdata" as Dir)).ts
-    for path in ["/../testdata/file", "/NUL"] {
+    for path in (([string]) { "/../testdata/file", "/NUL" }) {
         let (res, err) = ts.client().get(ts.url + path)
         if err != nil {
             t.fatal(err)
@@ -830,15 +830,15 @@ export function (f: &FakeFileInfo).size() -> int64 {
     return f.contents.length() as int64
 }
 
-export function (f: &FakeFileInfo).mode() -> fs::FileMode {
+export function (f: &FakeFileInfo).mode() -> fs_pkg::FileMode {
     if f.dir {
-        return 0o755 | fs::MODE_DIR
+        return 0o755 | fs_pkg::MODE_DIR
     }
     return 0o644
 }
 
 export function (f: &FakeFileInfo).string() -> string {
-    return fs::format_file_info(f)
+    return fs_pkg::format_file_info(f)
 }
 
 struct FakeFile {
@@ -860,15 +860,15 @@ export function (f: &FakeFile).close() -> Error {
     return nil
 }
 
-export function (f: &FakeFile).stat() -> (fs::FileInfo, Error) {
+export function (f: &FakeFile).stat() -> (fs_pkg::FileInfo, Error) {
     return (f.fi, nil)
 }
 
-export function (mutable f: &FakeFile).readdir(count: integer) -> ([fs::FileInfo], Error) {
+export function (mutable f: &FakeFile).readdir(count: integer) -> ([fs_pkg::FileInfo], Error) {
     if not f.fi.dir {
-        return (nil, fs::err_invalid)
+        return (nil, fs_pkg::err_invalid)
     }
-    let mutable fis: [fs::FileInfo] = nil
+    let mutable fis: [fs_pkg::FileInfo] = nil
     let mutable limit = f.entpos + count
     if count <= 0 or limit > f.fi.ents.length() {
         limit = f.fi.ents.length()
@@ -890,7 +890,7 @@ export function (fsys: FakeFS).open(mutable name: string) -> (File, Error) {
     name = path::clean(name)
     let (f, ok) = fsys[name]
     if not ok {
-        return (nil, fs::err_not_exist)
+        return (nil, fs_pkg::err_not_exist)
     }
     if f.err != nil {
         return (nil, f.err)
@@ -908,7 +908,7 @@ function test_directory_if_not_modified_inner(mutable t: &testing::T, mode: Test
     let file_mod_str = file_mod.format(TIME_FORMAT)
     let dir_mod = time::unix(123, 0).utc()
     let mutable index_file = &FakeFileInfo { basename: "index.html", modtime: file_mod, contents: INDEX_CONTENTS }
-    let fs = { "/": &FakeFileInfo { dir: true, modtime: dir_mod, ents: [index_file] }, "/index.html": index_file }
+    let fs: FakeFS = { "/": &FakeFileInfo { dir: true, modtime: dir_mod, ents: [index_file] }, "/index.html": index_file }
     let mod_done = Channel<struct {}>::new()
     let fs_handler = file_server(fs)
     let mutable ts = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
@@ -922,8 +922,8 @@ function test_directory_if_not_modified_inner(mutable t: &testing::T, mode: Test
     if err != nil {
         t.fatal(err)
     }
-    let mutable b: [byte] = nil
-    (b, err) = io::read_all(res.body)
+    let (b, _re_11_1) = io::read_all(res.body)
+    err = _re_11_1
     if err != nil {
         t.fatal(err)
     }
@@ -957,7 +957,7 @@ function test_directory_if_not_modified_inner(mutable t: &testing::T, mode: Test
     res.body.close()
 }
 
-function must_stat(mutable t: &testing::T, file_name: string) -> fs::FileInfo {
+function must_stat(mutable t: &testing::T, file_name: string) -> fs_pkg::FileInfo {
     let (fi, err) = os::stat(file_name)
     if err != nil {
         t.fatal(err)
@@ -1001,7 +1001,7 @@ function test_serve_content_inner(mutable t: &testing::T, mode: TestMode) {
         want_status: integer,
     }
     let html_mod_time = must_stat(t, "testdata/index.html").mod_time()
-    let tests = {
+    let tests: {string: TestCase} = {
         "no_last_modified": TestCase { file: "testdata/style.css", want_content_type: "text/css; charset=utf-8", want_status: 200 },
         "with_last_modified": TestCase {
             file: "testdata/index.html",
@@ -1167,7 +1167,7 @@ function test_serve_content_inner(mutable t: &testing::T, mode: TestMode) {
                 }
             }
         }
-        for method in ["GET", "HEAD"] {
+        for method in (([string]) { "GET", "HEAD" }) {
             let mutable content: io::ReadSeeker = nil
             if tt.file != "" {
                 let (mutable f, err) = os::open(tt.file)
@@ -1194,8 +1194,8 @@ function test_serve_content_inner(mutable t: &testing::T, mode: TestMode) {
                 req.header.set(k, v)
             }
             let mutable c = ts.client()
-            let mutable res: &http::Response = nil
-            (res, err) = c.do(req)
+            let (res, _re_12_1) = c.do(req)
+            err = _re_12_1
             if err != nil {
                 t.fatal(err)
             }
@@ -1259,7 +1259,7 @@ export function (self_recv: Issue12991File).read(p: [byte]) -> (integer, Error) 
     return self_recv.file.read(p)
 }
 
-export function (self_recv: Issue12991File).readdir(count: integer) -> ([fs::FileInfo], Error) {
+export function (self_recv: Issue12991File).readdir(count: integer) -> ([fs_pkg::FileInfo], Error) {
     return self_recv.file.readdir(count)
 }
 
@@ -1267,8 +1267,8 @@ export function (self_recv: Issue12991File).seek(offset: int64, whence: integer)
     return self_recv.file.seek(offset, whence)
 }
 
-export function (Issue12991File).stat() -> (fs::FileInfo, Error) {
-    return (nil, fs::err_permission)
+export function (Issue12991File).stat() -> (fs_pkg::FileInfo, Error) {
+    return (nil, fs_pkg::err_permission)
 }
 
 export function (Issue12991File).close() -> Error {
@@ -1290,7 +1290,7 @@ function test_file_server_error_messages_inner(mutable t: &testing::T, mode: Tes
     if keep_headers {
         t.setenv("GODEBUG", "httpservecontentkeepheaders=1")
     }
-    let fs = { "/500": &FakeFileInfo { err: errors::new("random error") }, "/403": &FakeFileInfo { err: &fs::PathError { err: fs::err_permission } } }
+    let fs: FakeFS = { "/500": &FakeFileInfo { err: errors::new("random error") }, "/403": &FakeFileInfo { err: &fs_pkg::PathError { err: fs_pkg::err_permission } } }
     let server = file_server(fs)
     let h = function(w: http::ResponseWriter, r: &http::Request) {
         w.header().set("Etag", "étude")
@@ -1301,7 +1301,7 @@ function test_file_server_error_messages_inner(mutable t: &testing::T, mode: Tes
     }
     let mutable ts = new_client_server_test(t, mode, h as http::HandlerFunc).ts
     let mutable c = ts.client()
-    for code in [403, 404, 500] {
+    for code in (([integer]) { 403, 404, 500 }) {
         let (res, err) = c.get(fmt::sprintf("%s/%d", ts.url, code))
         if err != nil {
             t.errorf("Error fetching /%d: %v", code, err)
@@ -1311,7 +1311,7 @@ function test_file_server_error_messages_inner(mutable t: &testing::T, mode: Tes
         if res.status_code != code {
             t.errorf("GET /%d: StatusCode = %d; want %d", code, res.status_code, code)
         }
-        for hdr in ["Etag", "Last-Modified", "Cache-Control"] {
+        for hdr in (([string]) { "Etag", "Last-Modified", "Cache-Control" }) {
             {
                 let (v, got) = res.header[hdr]
                 if got != keep_headers {
@@ -1343,8 +1343,8 @@ export function test_linux_sendfile(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable lnf: &os::File = nil
-    (lnf, err) = (assert_as<&net::TCPListener>(ln)).file()
+    let (lnf, _re_13_1) = (assert_as<&net::TCPListener>(ln)).file()
+    err = _re_13_1
     if err != nil {
         t.fatal(err)
     }
@@ -1367,7 +1367,7 @@ export function test_linux_sendfile(mutable t: &testing::T) {
     let mutable buf = strings::Builder {}
     let mutable child = testenv::command(t, "strace", "-f", "-q", os::args[0], "-test.run=^TestLinuxSendfileChild$")
     child.extra_files = child.extra_files.appending(lnf)
-    child.env = ["GO_WANT_HELPER_PROCESS=1"].extend(os::environ())
+    child.env = ([string]) { "GO_WANT_HELPER_PROCESS=1" }.extend(os::environ())
     child.stdout = &buf
     child.stderr = &buf
     {
@@ -1376,8 +1376,8 @@ export function test_linux_sendfile(mutable t: &testing::T) {
             t.skipf("skipping; failed to start straced child: %v", err)
         }
     }
-    let mutable res: &http::Response = nil
-    (res, err) = get(fmt::sprintf("http://%s/%s", ln.addr(), filename))
+    let (res, _re_14_1) = get(fmt::sprintf("http://%s/%s", ln.addr(), filename))
+    err = _re_14_1
     if err != nil {
         t.fatalf("http client error: %v", err)
     }
@@ -1400,8 +1400,8 @@ function get_body(mutable t: &testing::T, test_name: string, mutable req: Reques
     if err != nil {
         t.fatalf("%s: for URL %q, send error: %v", test_name, req.url.string(), err)
     }
-    let mutable b: [byte] = nil
-    (b, err) = io::read_all(r.body)
+    let (b, _re_15_1) = io::read_all(r.body)
+    err = _re_15_1
     if err != nil {
         t.fatalf("%s: for URL %q, reading body: %v", test_name, req.url.string(), err)
     }
@@ -1464,20 +1464,20 @@ function test_file_server_not_dir_error_inner(mutable t: &testing::T, mode: Test
             if err == nil {
                 t.fatal("err == nil; want != nil")
             }
-            if not errors::is(err, fs::err_not_exist) {
-                t.errorf("err = %v; errors.Is(err, fs.ErrNotExist) = %v; want true", err, errors::is(err, fs::err_not_exist))
+            if not errors::is(err, fs_pkg::err_not_exist) {
+                t.errorf("err = %v; errors.Is(err, fs.ErrNotExist) = %v; want true", err, errors::is(err, fs_pkg::err_not_exist))
             }
             (_, err) = fsys.open("/index.html/not-a-dir/not-a-file")
             if err == nil {
                 t.fatal("err == nil; want != nil")
             }
-            if not errors::is(err, fs::err_not_exist) {
-                t.errorf("err = %v; errors.Is(err, fs.ErrNotExist) = %v; want true", err, errors::is(err, fs::err_not_exist))
+            if not errors::is(err, fs_pkg::err_not_exist) {
+                t.errorf("err = %v; errors.Is(err, fs.ErrNotExist) = %v; want true", err, errors::is(err, fs_pkg::err_not_exist))
             }
         })
     }
-    let mutable abs_path: string = ""
-    (abs_path, err) = filepath::abs("testdata")
+    let (abs_path, _re_16_1) = filepath::abs("testdata")
+    err = _re_16_1
     if err != nil {
         t.fatal("get abs path:", err)
     }
@@ -1510,7 +1510,7 @@ export function (mutable d: FileServerCleanPathDir).open(path: string) -> (File,
     if path == "/" or path == "/dir" or path == "/dir/" {
         return ("." as Dir).open(".")
     }
-    return (nil, fs::err_not_exist)
+    return (nil, fs_pkg::err_not_exist)
 }
 
 struct PanicOnSeek {
@@ -1569,8 +1569,8 @@ function test_serve_file_rejects_invalid_suffix_lengths_inner(mutable t: &testin
                 t.fatal(err)
             }
             req.header.set("Range", tt.r)
-            let mutable res: &http::Response = nil
-            (res, err) = cst.client().do(req)
+            let (res, _re_17_1) = cst.client().do(req)
+            err = _re_17_1
             if err != nil {
                 t.fatal(err)
             }
@@ -1581,8 +1581,8 @@ function test_serve_file_rejects_invalid_suffix_lengths_inner(mutable t: &testin
                     t.errorf("StatusCode mismatch: got %d want %d", g, w)
                 }
             }
-            let mutable slurp: [byte] = nil
-            (slurp, err) = io::read_all(res.body)
+            let (slurp, _re_18_1) = io::read_all(res.body)
+            err = _re_18_1
             res.body.close()
             if err != nil {
                 t.fatal(err)
@@ -1608,18 +1608,15 @@ function test_file_server_methods_inner(mutable t: &testing::T, mode: TestMode) 
     if err != nil {
         t.fatal("reading file:", err)
     }
-    for method in [
-        METHOD_GET, METHOD_HEAD, METHOD_POST, METHOD_PUT, METHOD_PATCH, METHOD_DELETE,
-        METHOD_OPTIONS, METHOD_TRACE
-    ] {
+    for method in (([string]) { METHOD_GET, METHOD_HEAD, METHOD_POST, METHOD_PUT, METHOD_PATCH, METHOD_DELETE, METHOD_OPTIONS, METHOD_TRACE }) {
         let (req, _) = new_request(method, ts.url + "/file", nil)
         t.log(req.url)
         let (res, mutable err) = ts.client().do(req)
         if err != nil {
             t.fatal(err)
         }
-        let mutable body: [byte] = nil
-        (body, err) = io::read_all(res.body)
+        let (body, _re_19_1) = io::read_all(res.body)
+        err = _re_19_1
         res.body.close()
         if err != nil {
             t.fatal(err)
@@ -1644,15 +1641,15 @@ function test_file_server_methods_inner(mutable t: &testing::T, mode: TestMode) 
 export function test_file_server_fs(mutable t: &testing::T) {
     let filename = "index.html"
     let contents = "index.html says hello" as [byte]
-    let fsys = { filename: &fstest::MapFile { data: contents } }
+    let fsys: fstest::MapFS = { filename: &fstest::MapFile { data: contents } }
     let mutable ts = new_client_server_test(t, HTTP1_MODE, file_server_fs(fsys)).ts
     defer ts.close()
     let (res, mutable err) = ts.client().get(ts.url + "/" + filename)
     if err != nil {
         t.fatal(err)
     }
-    let mutable b: [byte] = nil
-    (b, err) = io::read_all(res.body)
+    let (b, _re_20_1) = io::read_all(res.body)
+    err = _re_20_1
     if err != nil {
         t.fatal("reading Body:", err)
     }
@@ -1668,7 +1665,7 @@ export function test_file_server_fs(mutable t: &testing::T) {
 export function test_serve_file_fs(mutable t: &testing::T) {
     let filename = "index.html"
     let contents = "index.html says hello" as [byte]
-    let fsys = { filename: &fstest::MapFile { data: contents } }
+    let fsys: fstest::MapFS = { filename: &fstest::MapFile { data: contents } }
     let mutable ts = new_client_server_test(t, HTTP1_MODE, function(w: ResponseWriter, r: &Request) {
         serve_file_fs(w, r, fsys, filename)
     } as HandlerFunc).ts
@@ -1677,8 +1674,8 @@ export function test_serve_file_fs(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable b: [byte] = nil
-    (b, err) = io::read_all(res.body)
+    let (b, _re_21_1) = io::read_all(res.body)
+    err = _re_21_1
     if err != nil {
         t.fatal("reading Body:", err)
     }
@@ -1694,7 +1691,7 @@ export function test_serve_file_fs(mutable t: &testing::T) {
 export function test_serve_file_zipping_response_writer(mutable t: &testing::T) {
     let filename = "index.html"
     let contents = "contents will be sent with Content-Encoding: gzip" as [byte]
-    let fsys = { filename: &fstest::MapFile { data: contents } }
+    let fsys: fstest::MapFS = { filename: &fstest::MapFile { data: contents } }
     let mutable ts = new_client_server_test(t, HTTP1_MODE, function(w: ResponseWriter, r: &Request) {
         w.header().set("Content-Encoding", "gzip")
         let mutable gzw = gzip::new_writer(w)
@@ -1706,8 +1703,8 @@ export function test_serve_file_zipping_response_writer(mutable t: &testing::T) 
     if err != nil {
         t.fatal(err)
     }
-    let mutable b: [byte] = nil
-    (b, err) = io::read_all(res.body)
+    let (b, _re_22_1) = io::read_all(res.body)
+    err = _re_22_1
     if err != nil {
         t.fatal("reading Body:", err)
     }
@@ -1808,8 +1805,8 @@ function test_serve_content_headers_with_error_inner(mutable t: &testing::T, kee
     }
     req.header.set("Range", "bytes=100-10000")
     let mutable c = ts.client()
-    let mutable res: &http::Response = nil
-    (res, err) = c.do(req)
+    let (res, _re_23_1) = c.do(req)
+    err = _re_23_1
     if err != nil {
         t.fatal(err)
     }

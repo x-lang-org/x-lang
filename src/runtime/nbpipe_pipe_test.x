@@ -9,9 +9,7 @@ module runtime_test
 import runtime
 import syscall
 import testing
-import unsafe as _
 
-//x:linkname test_set_nonblock runtime.TestSetNonblock
 export function test_set_nonblock(mutable t: &testing::T) {
     t.parallel()
     let (r, w, errno) = runtime::pipe()

@@ -44,7 +44,7 @@ import unsafe as _
 //x:linkname zr_replace cmd/internal/obj/arm64.zrReplace
 // zr_replace is the set of instructions for which $0 in the From operand
 // should be replaced with REGZERO.
-let zr_replace = {
+let zr_replace: {obj::As: boolean} = {
     AMOVD: true,
     AMOVW: true,
     AMOVWU: true,
@@ -742,7 +742,7 @@ function nocache(mutable p: &obj::Prog) {
 }
 
 //x:linkname unary_dst cmd/internal/obj/arm64.unaryDst
-let unary_dst = { AWORD: true, ADWORD: true, ABL: true, AB: true, ACLREX: true }
+let unary_dst: {obj::As: boolean} = { AWORD: true, ADWORD: true, ABL: true, AB: true, ACLREX: true }
 
 //x:linkname linkarm64 cmd/internal/obj/arm64.Linkarm64
 export let linkarm64 = obj::LinkArch {

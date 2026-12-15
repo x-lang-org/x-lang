@@ -32,6 +32,7 @@ import sync
 import testing
 import time
 import unicode
+import context
 
 let all_codegen = flag::bool_val("all_codegen", default_all_code_gen(), "run all goos/goarch for codegen")
 
@@ -172,7 +173,7 @@ function go_files(mutable t: &testing::T, dir: string) -> [string] {
     if err != nil {
         t.fatal(err)
     }
-    let mutable names: [string] = []
+    let mutable names = ([string])::with_length(0)
     for file in files {
         let name = file.name()
         if not strings::has_prefix(name, ".") and strings::has_suffix(name, ".go") and shard_match(name) {
@@ -182,7 +183,7 @@ function go_files(mutable t: &testing::T, dir: string) -> [string] {
     return names
 }
 
-type RunCmd = ([string]) -> ([byte], Error)
+type RunCmd = ([string]...) -> ([byte], Error)
 
 function compile_file(runcmd: RunCmd, longname: string, flags: [string]) -> ([byte], Error) {
     let mutable cmd = [go_tool, "tool", "compile", "-e", "-p=p", "-importcfg=" + stdlib_importcfg_file()]
@@ -275,12 +276,76 @@ struct Test {
     go_file: string,
 }
 
+export function (self_recv: Test).artifact_dir() -> string {
+    return self_recv.t.artifact_dir()
+}
+
+export function (self_recv: Test).attr(key: string, value: string) {
+    self_recv.t.attr(key, value)
+}
+
 export function (self_recv: Test).chdir(dir: string) {
     self_recv.t.chdir(dir)
 }
 
+export function (self_recv: Test).cleanup(f: () -> unit) {
+    self_recv.t.cleanup(f)
+}
+
+export function (self_recv: Test).context() -> context::Context {
+    return self_recv.t.context()
+}
+
 export function (self_recv: Test).deadline() -> (time::Time, boolean) {
     return self_recv.t.deadline()
+}
+
+export function (self_recv: Test).error(args: any...) {
+    self_recv.t.error(args...)
+}
+
+export function (self_recv: Test).errorf(format: string, args: any...) {
+    self_recv.t.errorf(format, args...)
+}
+
+export function (self_recv: Test).fail() {
+    self_recv.t.fail()
+}
+
+export function (self_recv: Test).fail_now() {
+    self_recv.t.fail_now()
+}
+
+export function (self_recv: Test).failed() -> boolean {
+    return self_recv.t.failed()
+}
+
+export function (self_recv: Test).fatal(args: any...) {
+    self_recv.t.fatal(args...)
+}
+
+export function (self_recv: Test).fatalf(format: string, args: any...) {
+    self_recv.t.fatalf(format, args...)
+}
+
+export function (self_recv: Test).helper() {
+    self_recv.t.helper()
+}
+
+export function (self_recv: Test).log(args: any...) {
+    self_recv.t.log(args...)
+}
+
+export function (self_recv: Test).logf(format: string, args: any...) {
+    self_recv.t.logf(format, args...)
+}
+
+export function (self_recv: Test).name() -> string {
+    return self_recv.t.name()
+}
+
+export function (self_recv: Test).output() -> io::Writer {
+    return self_recv.t.output()
 }
 
 export function (self_recv: Test).parallel() {
@@ -289,6 +354,26 @@ export function (self_recv: Test).parallel() {
 
 export function (self_recv: Test).setenv(key: string, value: string) {
     self_recv.t.setenv(key, value)
+}
+
+export function (self_recv: Test).skip(args: any...) {
+    self_recv.t.skip(args...)
+}
+
+export function (self_recv: Test).skip_now() {
+    self_recv.t.skip_now()
+}
+
+export function (self_recv: Test).skipf(format: string, args: any...) {
+    self_recv.t.skipf(format, args...)
+}
+
+export function (self_recv: Test).skipped() -> boolean {
+    return self_recv.t.skipped()
+}
+
+export function (self_recv: Test).temp_dir() -> string {
+    return self_recv.t.temp_dir()
 }
 
 // Test.expect_fail reports whether the (overall) test recipe is
@@ -524,8 +609,8 @@ function (mutable t: Test).run() -> Error {
     let mutable want_error = false
     let mutable want_auto = false
     let mutable singlefilepkgs = false
-    let mutable f: [string] = nil
-    (f, err) = split_quoted(action)
+    let (f, _re_0_1) = split_quoted(action)
+    err = _re_0_1
     if err != nil {
         t.fatal("invalid test recipe:", err)
     }
@@ -837,7 +922,7 @@ function (mutable t: Test).run() -> Error {
             {
                 let longdir = filepath::join(t.test_common.goroot_test_dir, t.go_dir_name())
                 let pkgs = go_dir_packages(t.t, longdir, singlefilepkgs)
-                let mutable ldflags: [string] = []
+                let mutable ldflags = ([string])::with_length(0)
                 for (i, fl) in flags {
                     if fl == "-ldflags" {
                         ldflags = flags[i + 1..]
@@ -873,7 +958,7 @@ function (mutable t: Test).run() -> Error {
         "rundir" => {
             let longdir = filepath::join(t.test_common.goroot_test_dir, t.go_dir_name())
             let pkgs = go_dir_packages(t.t, longdir, singlefilepkgs)
-            let mutable ldflags: [string] = []
+            let mutable ldflags = ([string])::with_length(0)
             for (i, fl) in flags {
                 if fl == "-ldflags" {
                     ldflags = flags[i + 1..]
@@ -1017,8 +1102,8 @@ function (mutable t: Test).run() -> Error {
                 return nil
             }
             cmd = find_exec_cmd().appending(filepath::join(temp_dir, "a.exe"))
-            let mutable out: [byte] = nil
-            (out, err) = runcmd(cmd...)
+            let (out, _re_1_1) = runcmd(cmd...)
+            err = _re_1_1
             if err != nil {
                 return err
             }
@@ -1037,8 +1122,8 @@ function (mutable t: Test).run() -> Error {
                 return err
             }
             cmd = ["./a.exe"]
-            let mutable out: [byte] = nil
-            (out, err) = runcmd(cmd.extend(args)...)
+            let (out, _re_2_1) = runcmd(cmd.extend(args)...)
+            err = _re_2_1
             if err != nil {
                 return err
             }
@@ -1063,7 +1148,7 @@ function (mutable t: Test).run() -> Error {
                         return err
                     }
                 }
-                (out, err) = runcmd([exe].extend(args)...)
+                (out, err) = runcmd(([string]) { exe }.extend(args)...)
             } else {
                 let mutable cmd = [go_tool, "run", t.go_gcflags()]
                 if *linkshared {
@@ -1218,8 +1303,7 @@ function split_output(out: string, want_auto: boolean) -> [string] {
 // The <regexp> syntax is Perl but it's best to stick to egrep.
 // Sources files are supplied as fullshort slice.
 // It consists of pairs: full path to source file and its base name.
-function (mutable t: Test).error_check(out_str: string, want_auto: boolean, fullshort: [string]...) -> Error {
-    let err: Error = nil
+function (mutable t: Test).error_check(out_str: string, want_auto: boolean, fullshort: [string]...) -> (mutable err: Error) {
     defer function() {
         if testing::verbose() and err != nil {
             t.logf("gc output:\n%s", out_str)
@@ -1354,7 +1438,7 @@ function (Test).update_errors(out: string, file: string) {
         }
         msg = strings::replace_all(msg, file, base)
         msg = strings::trim_left(msg, " \t")
-        for r in ["\\", "*", "+", "?", "[", "]", "(", ")"] {
+        for r in (([string]) { "\\", "*", "+", "?", "[", "]", "(", ")" }) {
             msg = strings::replace_all(msg, r, "\\" + r)
         }
         msg = strings::replace_all(msg, "\"", ".")
@@ -1520,19 +1604,19 @@ let mutable rx_asm_check = regexp::must_compile(RE_MATCH_CHECK)
 // List of all architecture variants. Key is the GOARCH architecture,
 // value[0] is the variant-changing environment variable, and values[1:]
 // are the supported variants.
-let arch_variants = {
+let arch_variants: {string: [string]} = {
     "386": ["GO386", "sse2", "softfloat"],
     "amd64": ["GOAMD64", "v1", "v2", "v3", "v4"],
     "arm": ["GOARM", "5", "6", "7", "7,softfloat"],
     "arm64": ["GOARM64", "v8.0", "v8.1"],
-    "loong64": [],
+    "loong64": ([string])::with_length(0),
     "mips": ["GOMIPS", "hardfloat", "softfloat"],
     "mips64": ["GOMIPS64", "hardfloat", "softfloat"],
     "ppc64": ["GOPPC64", "power8", "power9", "power10"],
     "ppc64le": ["GOPPC64", "power8", "power9", "power10"],
-    "ppc64x": [],
-    "s390x": [],
-    "wasm": [],
+    "ppc64x": ([string])::with_length(0),
+    "s390x": ([string])::with_length(0),
+    "wasm": ([string])::with_length(0),
     "riscv64": ["GORISCV64", "rva20u64", "rva22u64", "rva23u64"],
 }
 
@@ -1574,7 +1658,7 @@ type AsmChecks = {BuildEnv: {string: [WantedAsmOpcode]}}
 // AsmChecks.envs returns all the buildEnv in which at least one check is present
 export function (a: AsmChecks).envs() -> [BuildEnv] {
     let mutable envs: [BuildEnv] = nil
-    for e in a.keys() {
+    for (e, _) in a {
         envs = envs.appending(e)
     }
     sort::slice(envs, function(i: integer, j: integer) -> boolean {
@@ -1663,8 +1747,8 @@ function (mutable t: Test).wanted_asm_opcodes(fn: string) -> AsmChecks {
                 if err != nil {
                     t.fatalf("%s:%d: error unquoting string: %v", t.go_file_name(), i + 1, err)
                 }
-                let mutable oprx: &regexp::Regexp = nil
-                (oprx, err) = regexp::compile("^" + rxsrc)
+                let (oprx, _re_3_1) = regexp::compile("^" + rxsrc)
+                err = _re_3_1
                 if err != nil {
                     t.fatalf("%s:%d: %v", t.go_file_name(), i + 1, err)
                 }
@@ -1806,8 +1890,8 @@ function overlay_dir(mutable dst_root: string, mutable src_root: string) -> Erro
             return err
         }
     }
-    let mutable err: Error = nil
-    (src_root, err) = filepath::abs(src_root)
+    let (_re_4_0, err) = filepath::abs(src_root)
+    src_root = _re_4_0
     if err != nil {
         return err
     }
@@ -1839,14 +1923,14 @@ function overlay_dir(mutable dst_root: string, mutable src_root: string) -> Erro
                 return nil
             }
         }
-        let mutable src: &os::File = nil
-        (src, err) = os::open(src_path)
+        let (mutable src, _re_5_1) = os::open(src_path)
+        err = _re_5_1
         if err != nil {
             return err
         }
         defer src.close()
-        let mutable dst: &os::File = nil
-        (dst, err) = os::open_file(dst_path, os::O_WRONLY | os::O_CREATE | os::O_EXCL, perm)
+        let (mutable dst, _re_6_1) = os::open_file(dst_path, os::O_WRONLY | os::O_CREATE | os::O_EXCL, perm)
+        err = _re_6_1
         if err != nil {
             return err
         }

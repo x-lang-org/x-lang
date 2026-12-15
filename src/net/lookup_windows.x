@@ -39,8 +39,8 @@ function win_error(call: string, err: Error) -> Error {
 
 function getprotobyname(name: string) -> (integer, Error) {
     let mutable err: Error = nil
-    let mutable p: &syscall::Protoent = nil
-    (p, err) = syscall::get_proto_by_name(name)
+    let (p, _re_0_1) = syscall::get_proto_by_name(name)
+    err = _re_0_1
     if err != nil {
         return (0, win_error("getprotobyname", err))
     }

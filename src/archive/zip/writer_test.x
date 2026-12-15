@@ -126,7 +126,7 @@ export function test_writer_utf8(mutable t: &testing::T) {
         if err != nil {
             t.fatal(err)
         }
-        w.write([])
+        w.write(([byte])::with_length(0))
     }
     {
         let err = w.close()
@@ -321,8 +321,8 @@ export function test_writer_copy(mutable t: &testing::T) {
             t.fatal(err)
         }
     }
-    let mutable r: &Reader = nil
-    (r, err) = new_reader(bytes::new_reader(buf2.bytes()), buf2.len() as int64)
+    let (r, _re_1_1) = new_reader(bytes::new_reader(buf2.bytes()), buf2.len() as int64)
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }
@@ -420,8 +420,8 @@ export function test_writer_create_raw(mutable t: &testing::T) {
             t.errorf("%s: Open err = %v", got.file_header.name, err)
             continue
         }
-        let mutable buf: [byte] = nil
-        (buf, err) = io::read_all(r)
+        let (buf, _re_2_1) = io::read_all(r)
+        err = _re_2_1
         if err != nil {
             t.errorf("%s: ReadAll err = %v", got.file_header.name, err)
             continue
@@ -456,8 +456,8 @@ function test_read_file(mutable t: &testing::T, mutable f: &File, wt: &WriteTest
     if err != nil {
         t.fatalf("opening %s: %v", f.file_header.name, err)
     }
-    let mutable b: [byte] = nil
-    (b, err) = io::read_all(rc)
+    let (b, _re_3_1) = io::read_all(rc)
+    err = _re_3_1
     if err != nil {
         t.fatalf("reading %s: %v", f.file_header.name, err)
     }
@@ -519,8 +519,8 @@ export function test_writer_add_fs(mutable t: &testing::T) {
         }
     }
     tests = tests[..<2].clip().appending_all([WriteTest { name: "subfolder", mode: 0o555 | os::MODE_DIR }, tests[2]])
-    let mutable r: &Reader = nil
-    (r, err) = new_reader(bytes::new_reader(buf.bytes()), buf.len() as int64)
+    let (r, _re_4_1) = new_reader(bytes::new_reader(buf.bytes()), buf.len() as int64)
+    err = _re_4_1
     if err != nil {
         t.fatal(err)
     }

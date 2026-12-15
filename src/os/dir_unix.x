@@ -84,8 +84,8 @@ function (mutable f: &File).readdir_inner(mutable n: integer, mode: ReaddirMode)
         }
         let rec = buf[..<reclen]
         d.bufp += reclen as integer
-        let mutable ino: uint64 = 0
-        (ino, ok) = dirent_ino(rec)
+        let (ino, _re_0_1) = dirent_ino(rec)
+        ok = _re_0_1
         if not ok {
             break
         }
@@ -93,8 +93,8 @@ function (mutable f: &File).readdir_inner(mutable n: integer, mode: ReaddirMode)
             continue
         }
         const NAMOFF = unsafe::offsetof(syscall::Dirent {}.name) as uint64
-        let mutable namlen: uint64 = 0
-        (namlen, ok) = dirent_namlen(rec)
+        let (namlen, _re_1_1) = dirent_namlen(rec)
+        ok = _re_1_1
         if not ok or NAMOFF + namlen > rec.length() as uint64 {
             break
         }

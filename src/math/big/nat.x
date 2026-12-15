@@ -31,16 +31,16 @@ import unsafe as _
 type Nat = [Word]
 
 //x:linkname nat_one math/big.natOne
-let nat_one: Nat = [1]
+let nat_one = Nat { 1 }
 
 //x:linkname nat_two math/big.natTwo
-let nat_two: Nat = [2]
+let nat_two = Nat { 2 }
 
 //x:linkname nat_five math/big.natFive
-let nat_five: Nat = [5]
+let nat_five = Nat { 5 }
 
 //x:linkname nat_ten math/big.natTen
-let nat_ten: Nat = [10]
+let nat_ten = Nat { 10 }
 
 export function (z: Nat).string() -> string {
     return "0x" + (z.itoa(false, 16) as string)
@@ -259,7 +259,7 @@ function (z: Nat).mul_range(mutable stk: &Stack, a: uint64, b: uint64) -> Nat {
             return z.set_uint64(a)
         }
         a + 1 == b => {
-            return z.mul(stk, (nil as Nat).set_uint64(a), (nil as Nat).set_uint64(b))
+            return z.mul_inner(stk, (nil as Nat).set_uint64(a), (nil as Nat).set_uint64(b))
         }
     }
     if stk == nil {
@@ -267,7 +267,7 @@ function (z: Nat).mul_range(mutable stk: &Stack, a: uint64, b: uint64) -> Nat {
         defer stk.free()
     }
     let m = a + (b - a) / 2
-    return z.mul(stk, (nil as Nat).mul_range(stk, a, m), (nil as Nat).mul_range(stk, m + 1, b))
+    return z.mul_inner(stk, (nil as Nat).mul_range(stk, a, m), (nil as Nat).mul_range(stk, m + 1, b))
 }
 
 // A stackInner provides temporary storage for complex calculations
@@ -732,7 +732,7 @@ function (mutable z: Nat).exp_nn(mutable stk: &Stack, x: Nat, y: Nat, m: Nat, sl
             zz = zz.sqr(stk, z)
             (zz, z) = (z, zz)
             if v & MASK != 0 {
-                zz = zz.mul(stk, z, x)
+                zz = zz.mul_inner(stk, z, x)
                 (zz, z) = (z, zz)
             }
             if m.length() != 0 {
@@ -753,7 +753,7 @@ function (mutable z: Nat).exp_nn(mutable stk: &Stack, x: Nat, y: Nat, m: Nat, sl
                     zz = zz.sqr(stk, z)
                     (zz, z) = (z, zz)
                     if v & MASK != 0 {
-                        zz = zz.mul(stk, z, x)
+                        zz = zz.mul_inner(stk, z, x)
                         (zz, z) = (z, zz)
                     }
                     if m.length() != 0 {
@@ -787,9 +787,9 @@ function (mutable z: Nat).exp_nn_montgomery_even(stk: &Stack, x: Nat, y: Nat, m:
     z = z.set(z2)
     z1 = z1.sub_mod2_n(z1, z2, n)
     let m2inv = (nil as Nat).mod_inverse(m2, m1)
-    z2 = z2.mul(stk, z1, m2inv)
+    z2 = z2.mul_inner(stk, z1, m2inv)
     z2 = z2.trunc(z2, n)
-    z = z.add(z, z1.mul(stk, z2, m2))
+    z = z.add(z, z1.mul_inner(stk, z2, m2))
     return z
 }
 
@@ -823,7 +823,7 @@ function (mutable z: Nat).exp_nn_windowed(mutable stk: &Stack, x: Nat, y: Nat, l
             let mutable p1 = &powers[i + 1]
             *p = p.sqr(stk, *p2)
             *p = p.trunc(*p, log_m)
-            *p1 = p1.mul(stk, *p, x)
+            *p1 = p1.mul_inner(stk, *p, x)
             *p1 = p1.trunc(*p1, log_m)
             i += 2
         }
@@ -864,7 +864,7 @@ function (mutable z: Nat).exp_nn_windowed(mutable stk: &Stack, x: Nat, y: Nat, l
                     (zz, z) = (z, zz)
                     z = z.trunc(z, log_m)
                 }
-                zz = zz.mul(stk, z, powers[yi >> (W - N)])
+                zz = zz.mul_inner(stk, z, powers[yi >> (W - N)])
                 (zz, z) = (z, zz)
                 z = z.trunc(z, log_m)
                 yi <<= N

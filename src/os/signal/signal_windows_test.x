@@ -13,7 +13,6 @@ import path.filepath
 import strings
 import syscall
 import testing
-import io
 import unsafe as _
 
 //x:linkname send_ctrl_break os/signal.sendCtrlBreak
@@ -22,13 +21,13 @@ function send_ctrl_break(pid: integer) -> Error {
     if e != nil {
         return fmt::errorf("LoadDLL: %v\n", e)
     }
-    let mutable p: &syscall::Proc = nil
-    (p, e) = d.find_proc("GenerateConsoleCtrlEvent")
+    let (mutable p, _re_0_1) = d.find_proc("GenerateConsoleCtrlEvent")
+    e = _re_0_1
     if e != nil {
         return fmt::errorf("FindProc: %v\n", e)
     }
-    let mutable r: uintptr = 0
-    (r, _, e) = p.call(syscall::CTRL_BREAK_EVENT, pid as uintptr)
+    let (r, _, _re_1_2) = p.call(syscall::CTRL_BREAK_EVENT, pid as uintptr)
+    e = _re_1_2
     if r == 0 {
         return fmt::errorf("GenerateConsoleCtrlEvent: %v\n", e)
     }
@@ -50,16 +49,16 @@ export function test_ctrl_break(mutable t: &testing::T) {
     f.write(SOURCE as [byte])
     let exe = name + ".exe"
     defer os::remove(exe)
-    let mutable o: [byte] = nil
-    (o, err) = testenv::command(t, testenv::go_tool_path(t), "build", "-o", exe, src).combined_output()
+    let (o, _re_2_1) = testenv::command(t, testenv::go_tool_path(t), "build", "-o", exe, src).combined_output()
+    err = _re_2_1
     if err != nil {
         t.fatalf("Failed to compile: %v\n%v", err, o as string)
     }
     let mutable cmd = testenv::command(t, exe)
     let mutable buf = strings::Builder {}
     cmd.stderr = &buf
-    let mutable stdout: io::ReadCloser = nil
-    (stdout, err) = cmd.stdout_pipe()
+    let (stdout, _re_3_1) = cmd.stdout_pipe()
+    err = _re_3_1
     if err != nil {
         t.fatalf("StdoutPipe failed: %v", err)
     }

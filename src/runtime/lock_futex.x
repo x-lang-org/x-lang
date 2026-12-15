@@ -30,7 +30,7 @@ function notewakeup(mutable n: &Note) {
 }
 
 function notesleep(mutable n: &Note) {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     if gp != gp.m.g0 {
         throw("notesleep not on g0")
     }
@@ -53,7 +53,7 @@ function notesleep(mutable n: &Note) {
 //x:nosplit
 //x:nowritebarrier
 function notetsleep_internal(mutable n: &Note, mutable ns: int64) -> boolean {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     if ns < 0 {
         if *cgo_yield_inner != nil {
             ns = 10e6
@@ -71,7 +71,7 @@ function notetsleep_internal(mutable n: &Note, mutable ns: int64) -> boolean {
     if atomic::load(key32(&n.key)) != 0 {
         return true
     }
-    let deadline = nanotime() + ns
+    let deadline = nanotime_inner() + ns
     loop {
         if *cgo_yield_inner != nil and ns > 10e6 {
             ns = 10e6
@@ -85,7 +85,7 @@ function notetsleep_internal(mutable n: &Note, mutable ns: int64) -> boolean {
         if atomic::load(key32(&n.key)) != 0 {
             break
         }
-        let now = nanotime()
+        let now = nanotime_inner()
         if now >= deadline {
             break
         }
@@ -95,7 +95,7 @@ function notetsleep_internal(mutable n: &Note, mutable ns: int64) -> boolean {
 }
 
 function notetsleep(n: &Note, ns: int64) -> boolean {
-    let gp = getg()
+    let gp = getg_inner()
     if gp != gp.m.g0 and gp.m.preemptoff != "" {
         throw("notetsleep not on g0")
     }
@@ -105,18 +105,18 @@ function notetsleep(n: &Note, ns: int64) -> boolean {
 // same as runtime·notetsleep, but called on user g (not g0)
 // calls only nosplit functions between entersyscallblock/exitsyscall.
 function notetsleepg(n: &Note, ns: int64) -> boolean {
-    let gp = getg()
+    let gp = getg_inner()
     if gp == gp.m.g0 {
         throw("notetsleepg on g0")
     }
     entersyscallblock()
     let ok = notetsleep_internal(n, ns)
-    exitsyscall()
+    exitsyscall_inner()
     return ok
 }
 
 //x:linkname before_idle runtime.beforeIdle
-function before_idle(_: int64, _: int64) -> (&G, boolean) {
+function before_idle(_: int64, _: int64) -> (&G_inner, boolean) {
     return (nil, false)
 }
 
@@ -125,12 +125,12 @@ function check_timeouts() {
 }
 
 //x:nosplit
-function semacreate(mp: &M) {
+function semacreate(mp: &M_inner) {
 }
 
 //x:nosplit
 function semasleep(ns: int64) -> int32 {
-    let mutable mp = getg().m
+    let mutable mp = getg_inner().m
     {
         let mutable v = atomic::xadd(&mp.m_os.waitsema, -1)
         loop {
@@ -151,7 +151,7 @@ function semasleep(ns: int64) -> int32 {
 }
 
 //x:nosplit
-function semawakeup(mutable mp: &M) {
+function semawakeup(mutable mp: &M_inner) {
     let v = atomic::xadd(&mp.m_os.waitsema, 1)
     if v == 0 {
         futexwakeup(&mp.m_os.waitsema, 1)

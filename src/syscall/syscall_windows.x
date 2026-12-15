@@ -43,7 +43,7 @@ export function utf16_from_string(s: string) -> ([uint16], Error) {
         return (nil, EINVAL)
     }
     let mutable buf = ([uint16])::with_capacity(s.length() + 1)
-    buf = encode_wtf16(s, buf)
+    buf = encode_wtf16_inner(s, buf)
     return (buf.appending(0), nil)
 }
 
@@ -70,7 +70,7 @@ export function utf16_to_string(mutable s: [uint16]) -> string {
             }
         }
     }
-    let buf = decode_wtf16(s, ([byte])::with_capacity(max_len))
+    let buf = decode_wtf16_inner(s, ([byte])::with_capacity(max_len))
     return unsafe::string(unsafe::slice_data(buf), buf.length())
 }
 
@@ -249,8 +249,8 @@ export function open(name: string, flag: integer, perm: uint32) -> (Handle, Erro
     if name.length() == 0 {
         return (INVALID_HANDLE, ERROR_FILE_NOT_FOUND)
     }
-    let mutable namep: &uint16 = nil
-    (namep, err) = utf16_ptr_from_string(name)
+    let (namep, _re_0_1) = utf16_ptr_from_string(name)
+    err = _re_0_1
     if err != nil {
         return (INVALID_HANDLE, err)
     }
@@ -316,8 +316,8 @@ export function open(name: string, flag: integer, perm: uint32) -> (Handle, Erro
             createmode = OPEN_EXISTING
         }
     }
-    let mutable h: Handle = 0
-    (h, err) = create_file_inner(namep, access, sharemode, sa, createmode, attrs, 0)
+    let (h, _re_1_1) = create_file_inner(namep, access, sharemode, sa, createmode, attrs, 0)
+    err = _re_1_1
     if h == INVALID_HANDLE {
         if err == ERROR_ACCESS_DENIED and attrs & FILE_FLAG_BACKUP_SEMANTICS == 0 {
             let (fa, e1) = get_file_attributes(namep)
@@ -502,8 +502,8 @@ export function getwd() -> (string, Error) {
 //x:linkname chdir syscall.Chdir
 export function chdir(path: string) -> Error {
     let mutable err: Error = nil
-    let mutable pathp: &uint16 = nil
-    (pathp, err) = utf16_ptr_from_string(path)
+    let (pathp, _re_2_1) = utf16_ptr_from_string(path)
+    err = _re_2_1
     if err != nil {
         return err
     }
@@ -513,8 +513,8 @@ export function chdir(path: string) -> Error {
 //x:linkname mkdir syscall.Mkdir
 export function mkdir(path: string, mode: uint32) -> Error {
     let mutable err: Error = nil
-    let mutable pathp: &uint16 = nil
-    (pathp, err) = utf16_ptr_from_string(path)
+    let (pathp, _re_3_1) = utf16_ptr_from_string(path)
+    err = _re_3_1
     if err != nil {
         return err
     }
@@ -524,8 +524,8 @@ export function mkdir(path: string, mode: uint32) -> Error {
 //x:linkname rmdir syscall.Rmdir
 export function rmdir(path: string) -> Error {
     let mutable err: Error = nil
-    let mutable pathp: &uint16 = nil
-    (pathp, err) = utf16_ptr_from_string(path)
+    let (pathp, _re_4_1) = utf16_ptr_from_string(path)
+    err = _re_4_1
     if err != nil {
         return err
     }
@@ -535,8 +535,8 @@ export function rmdir(path: string) -> Error {
 //x:linkname unlink syscall.Unlink
 export function unlink(path: string) -> Error {
     let mutable err: Error = nil
-    let mutable pathp: &uint16 = nil
-    (pathp, err) = utf16_ptr_from_string(path)
+    let (pathp, _re_5_1) = utf16_ptr_from_string(path)
+    err = _re_5_1
     if err != nil {
         return err
     }
@@ -546,13 +546,13 @@ export function unlink(path: string) -> Error {
 //x:linkname rename syscall.Rename
 export function rename(oldpath: string, newpath: string) -> Error {
     let mutable err: Error = nil
-    let mutable from: &uint16 = nil
-    (from, err) = utf16_ptr_from_string(oldpath)
+    let (from, _re_6_1) = utf16_ptr_from_string(oldpath)
+    err = _re_6_1
     if err != nil {
         return err
     }
-    let mutable to: &uint16 = nil
-    (to, err) = utf16_ptr_from_string(newpath)
+    let (to, _re_7_1) = utf16_ptr_from_string(newpath)
+    err = _re_7_1
     if err != nil {
         return err
     }
@@ -614,8 +614,8 @@ export function utimes(path: string, mutable tv: [Timeval]) -> Error {
     if e != nil {
         return e
     }
-    let mutable h: Handle = 0
-    (h, e) = create_file(pathp, FILE_WRITE_ATTRIBUTES, FILE_SHARE_WRITE, nil, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, 0)
+    let (h, _re_8_1) = create_file(pathp, FILE_WRITE_ATTRIBUTES, FILE_SHARE_WRITE, nil, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, 0)
+    e = _re_8_1
     if e != nil {
         return e
     }
@@ -643,8 +643,8 @@ export function utimes_nano(path: string, ts: [Timespec]) -> Error {
     if e != nil {
         return e
     }
-    let mutable h: Handle = 0
-    (h, e) = create_file(pathp, FILE_WRITE_ATTRIBUTES, FILE_SHARE_WRITE, nil, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, 0)
+    let (h, _re_9_1) = create_file(pathp, FILE_WRITE_ATTRIBUTES, FILE_SHARE_WRITE, nil, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, 0)
+    e = _re_9_1
     if e != nil {
         return e
     }
@@ -671,8 +671,8 @@ export function chmod(path: string, mode: uint32) -> Error {
     if e != nil {
         return e
     }
-    let mutable attrs: uint32 = 0
-    (attrs, e) = get_file_attributes(p)
+    let (mutable attrs, _re_10_1) = get_file_attributes(p)
+    e = _re_10_1
     if e != nil {
         return e
     }
@@ -858,9 +858,8 @@ export function setsockopt_int(fd: Handle, level: integer, opt: integer, value: 
 //x:linkname bind syscall.Bind
 export function bind(fd: Handle, sa: Sockaddr) -> Error {
     let mutable err: Error = nil
-    let mutable ptr: unsafe::Pointer = nil
-    let mutable n: int32 = 0
-    (ptr, n, err) = sa.sockaddr()
+    let (ptr, n, _re_11_2) = sa.sockaddr()
+    err = _re_11_2
     if err != nil {
         return err
     }
@@ -870,9 +869,8 @@ export function bind(fd: Handle, sa: Sockaddr) -> Error {
 //x:linkname connect syscall.Connect
 export function connect(fd: Handle, sa: Sockaddr) -> Error {
     let mutable err: Error = nil
-    let mutable ptr: unsafe::Pointer = nil
-    let mutable n: int32 = 0
-    (ptr, n, err) = sa.sockaddr()
+    let (ptr, n, _re_12_2) = sa.sockaddr()
+    err = _re_12_2
     if err != nil {
         return err
     }
@@ -944,9 +942,8 @@ export function wsa_sendto(s: Handle, bufs: &WSABuf, bufcnt: uint32, sent: &uint
 //x:linkname wsa_sendto_inet4 syscall.wsaSendtoInet4
 function wsa_sendto_inet4(s: Handle, bufs: &WSABuf, bufcnt: uint32, sent: &uint32, flags: uint32, mutable to: &SockaddrInet4, overlapped: &Overlapped, croutine: &byte) -> Error {
     let mutable err: Error = nil
-    let mutable rsa: unsafe::Pointer = nil
-    let mutable len: int32 = 0
-    (rsa, len, err) = to.sockaddr()
+    let (rsa, len, _re_13_2) = to.sockaddr()
+    err = _re_13_2
     if err != nil {
         return err
     }
@@ -964,9 +961,8 @@ function wsa_sendto_inet4(s: Handle, bufs: &WSABuf, bufcnt: uint32, sent: &uint3
 //x:linkname wsa_sendto_inet6 syscall.wsaSendtoInet6
 function wsa_sendto_inet6(s: Handle, bufs: &WSABuf, bufcnt: uint32, sent: &uint32, flags: uint32, mutable to: &SockaddrInet6, overlapped: &Overlapped, croutine: &byte) -> Error {
     let mutable err: Error = nil
-    let mutable rsa: unsafe::Pointer = nil
-    let mutable len: int32 = 0
-    (rsa, len, err) = to.sockaddr()
+    let (rsa, len, _re_14_2) = to.sockaddr()
+    err = _re_14_2
     if err != nil {
         return err
     }
@@ -1024,9 +1020,8 @@ export function connect_ex(fd: Handle, sa: Sockaddr, send_buf: &byte, send_data_
     if err != nil {
         return errorspkg::new("failed to find ConnectEx: " + err.error())
     }
-    let mutable ptr: unsafe::Pointer = nil
-    let mutable n: int32 = 0
-    (ptr, n, err) = sa.sockaddr()
+    let (ptr, n, _re_15_2) = sa.sockaddr()
+    err = _re_15_2
     if err != nil {
         return err
     }
@@ -1254,8 +1249,8 @@ function fdpath(fd: Handle, mutable buf: [uint16]) -> ([uint16], Error) {
 export function fchdir(fd: Handle) -> Error {
     let mutable err: Error = nil
     let buf: [uint16; MAX_PATH + 1] = ([uint16; 261])::zero()
-    let mutable path: [uint16] = nil
-    (path, err) = fdpath(fd, buf[..])
+    let (mutable path, _re_16_1) = fdpath(fd, buf[..])
+    err = _re_16_1
     if err != nil {
         return err
     }
@@ -1346,13 +1341,13 @@ export function load_create_symbolic_link() -> Error {
 export function readlink(path: string, buf: [byte]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
-    let mutable pathp: &uint16 = nil
-    (pathp, err) = utf16_ptr_from_string(path)
+    let (pathp, _re_17_1) = utf16_ptr_from_string(path)
+    err = _re_17_1
     if err != nil {
         return (-1, err)
     }
-    let mutable fd: Handle = 0
-    (fd, err) = create_file(pathp, GENERIC_READ, 0, nil, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS, 0)
+    let (fd, _re_18_1) = create_file(pathp, GENERIC_READ, 0, nil, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS, 0)
+    err = _re_18_1
     if err != nil {
         return (-1, err)
     }
@@ -1432,9 +1427,9 @@ export function post_queued_completion_status(cphandle: Handle, qty: uint32, key
     return post_queued_completion_status_inner(cphandle, qty, key as uintptr, overlapped)
 }
 
-//x:linkname new_proc_thread_attribute_list syscall.newProcThreadAttributeList
-// new_proc_thread_attribute_list allocates a new `ProcThreadAttributeListContainer`, with the requested maximum number of attributes.
-function new_proc_thread_attribute_list(max_attr_count: uint32) -> (&ProcThreadAttributeListContainer, Error) {
+//x:linkname new_proc_thread_attribute_list_inner syscall.newProcThreadAttributeList
+// new_proc_thread_attribute_list_inner allocates a new `ProcThreadAttributeListContainer`, with the requested maximum number of attributes.
+function new_proc_thread_attribute_list_inner(max_attr_count: uint32) -> (&ProcThreadAttributeListContainer, Error) {
     let mutable size: uintptr = 0
     let mutable err = initialize_proc_thread_attribute_list(nil, max_attr_count, 0, &size)
     if err != ERROR_INSUFFICIENT_BUFFER {
@@ -1444,8 +1439,8 @@ function new_proc_thread_attribute_list(max_attr_count: uint32) -> (&ProcThreadA
         return (nil, err)
     }
     const LMEM_FIXED = 0
-    let mutable alloc: uintptr = 0
-    (alloc, err) = local_alloc(LMEM_FIXED, size as uint32)
+    let (alloc, _re_19_1) = local_alloc(LMEM_FIXED, size as uint32)
+    err = _re_19_1
     if err != nil {
         return (nil, err)
     }
@@ -1461,12 +1456,12 @@ function new_proc_thread_attribute_list(max_attr_count: uint32) -> (&ProcThreadA
 // Update modifies the ProcThreadAttributeList using UpdateProcThreadAttribute.
 function (mutable al: &ProcThreadAttributeListContainer).update(attribute: uintptr, value: unsafe::Pointer, size: uintptr) -> Error {
     al.pointers = al.pointers.appending(value)
-    return update_proc_thread_attribute(al.data, 0, attribute, value, size, nil, nil)
+    return update_proc_thread_attribute_inner(al.data, 0, attribute, value, size, nil, nil)
 }
 
 // Delete frees ProcThreadAttributeList's resources.
 function (mutable al: &ProcThreadAttributeListContainer).delete() {
-    delete_proc_thread_attribute_list(al.data)
+    delete_proc_thread_attribute_list_inner(al.data)
     local_free(al.data as unsafe::Pointer as Handle)
     al.data = nil
     al.pointers = nil

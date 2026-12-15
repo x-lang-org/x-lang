@@ -74,7 +74,7 @@ export function test_full_rune(mutable t: &testing::T) {
             t.errorf("FullRune(%q) = true, want false", s1)
         }
     }
-    for s in ["\xc0", "\xc1"] {
+    for s in (([string]) { "\xc0", "\xc1" }) {
         let b = s as [byte]
         if not full_rune(b) {
             t.errorf("FullRune(%q) = false, want true", s)
@@ -185,7 +185,7 @@ export function test_decode_surrogate_rune(mutable t: &testing::T) {
 export function test_sequencing(t: &testing::T) {
     for ts in test_strings {
         for m in utf8map {
-            for s in [ts + m.str, m.str + ts, ts + m.str + ts] {
+            for s in (([string]) { ts + m.str, m.str + ts, ts + m.str + ts }) {
                 test_sequence(t, s)
             }
         }
@@ -426,8 +426,8 @@ let mutable valid_tests: [ValidTest] = [
     ValidTest { in: "abc", out: true }, ValidTest { in: "Ж", out: true },
     ValidTest { in: "ЖЖ", out: true }, ValidTest { in: "брэд-ЛГТМ", out: true },
     ValidTest { in: "☺☻☹", out: true }, ValidTest { in: "aa\xe2", out: false },
-    ValidTest { in: [66, 250] as string, out: false },
-    ValidTest { in: [66, 250, 67] as string, out: false },
+    ValidTest { in: ([byte]) { 66, 250 } as string, out: false },
+    ValidTest { in: ([byte]) { 66, 250, 67 } as string, out: false },
     ValidTest { in: "a\uFFFDb", out: true },
     ValidTest { in: "\xF4\x8F\xBF\xBF" as string, out: true },
     ValidTest { in: "\xF4\x90\x80\x80" as string, out: false },

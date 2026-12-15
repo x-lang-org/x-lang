@@ -179,7 +179,7 @@ export function test_loop_var_hashes(mutable t: &testing::T) {
         let (b, _) = cmd.combined_output()
         return b as string
     }
-    for arg in ["v001100110110110010100100", "vx336ca4"] {
+    for arg in (([string]) { "v001100110110110010100100", "vx336ca4" }) {
         let m = f(arg)
         t.log(m)
         let mutable m_count = count_matches(m, "loopvarhash triggered cmd/compile/internal/loopvar/testdata/inlines/main.go:27:6: .* 001100110110110010100100")
@@ -393,8 +393,8 @@ export function test_loop_var_line_directive(mutable t: &testing::T) {
     }
     let mutable cmd = testenv::command(t, gocmd, "build", "-o", output, ".")
     cmd.dir = tmpdir
-    let mutable b: [byte] = nil
-    (b, err) = cmd.combined_output()
+    let (mutable b, _re_0_1) = cmd.combined_output()
+    err = _re_0_1
     if err != nil {
         t.logf("build output: %s", b)
         t.fatal(err)

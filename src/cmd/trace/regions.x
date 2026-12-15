@@ -100,14 +100,7 @@ export function user_region_handler_func(t: &ParsedTrace) -> http::HandlerFunc {
             http::error_val(w, err.error(), http::STATUS_BAD_REQUEST)
             return
         }
-        // Collect all the regions with their tasks.
-        struct Region {
-            export user_region_summary: &trace::UserRegionSummary,
-            export goroutine: trace::GoID,
-            export non_overlapping_stats: {string: time::Duration},
-            export has_range_time: boolean,
-        }
-        let mutable regions: [Region] = nil
+        let mutable regions: [Region_regions_0] = nil
         let mutable max_total: time::Duration = 0
         let mutable valid_non_overlapping_stats = ({string: struct {}})::new()
         let mutable valid_range_stats = ({string: struct {}})::new()
@@ -125,7 +118,7 @@ export function user_region_handler_func(t: &ParsedTrace) -> http::HandlerFunc {
                     valid_range_stats[name] = struct {}
                     total_range_time += dt
                 }
-                regions = regions.appending(Region {
+                regions = regions.appending(Region_regions_0 {
                     user_region_summary: r,
                     goroutine: g.id,
                     non_overlapping_stats: non_overlapping_stats,
@@ -140,11 +133,11 @@ export function user_region_handler_func(t: &ParsedTrace) -> http::HandlerFunc {
         {
             let (_, ok) = valid_non_overlapping_stats[sort_by]
             if ok {
-                slices::sort_func(regions, function(a: Region, b: Region) -> integer {
+                slices::sort_func(regions, function(a: Region_regions_0, b: Region_regions_0) -> integer {
                     return cmp::compare(b.non_overlapping_stats[sort_by], a.non_overlapping_stats[sort_by])
                 })
             } else {
-                slices::sort_func(regions, function(a: Region, b: Region) -> integer {
+                slices::sort_func(regions, function(a: Region_regions_0, b: Region_regions_0) -> integer {
                     return cmp::compare(b.user_region_summary.goroutine_exec_stats.total_time, a.user_region_summary.goroutine_exec_stats.total_time)
                 })
             }
@@ -170,7 +163,7 @@ export function user_region_handler_func(t: &ParsedTrace) -> http::HandlerFunc {
             all_range_stats = all_range_stats.appending(name)
         }
         sort::strings(all_range_stats)
-        err = templ_user_region_type.execute(w, struct { export max_total: time::Duration, export regions: [Region], export name: string, export filter: &RegionFilter, export non_overlapping_stats: [string], export range_stats: [string] } {
+        err = templ_user_region_type.execute(w, struct { export max_total: time::Duration, export regions: [Region_regions_0], export name: string, export filter: &RegionFilter, export non_overlapping_stats: [string], export range_stats: [string] } {
             max_total: max_total,
             regions: regions,
             name: filter.name,
@@ -288,4 +281,16 @@ function region_interval(mutable t: &ParsedTrace, s: &trace::UserRegionSummary) 
         i.end = t.end_time()
     }
     return i
+}
+
+// Collect all the regions with their tasks.
+struct Region_regions_0 {
+    export user_region_summary: &trace::UserRegionSummary,
+    export goroutine: trace::GoID,
+    export non_overlapping_stats: {string: time::Duration},
+    export has_range_time: boolean,
+}
+
+export function (self_recv: Region_regions_0).unknown_time() -> time::Duration {
+    return self_recv.user_region_summary.goroutine_exec_stats.unknown_time()
 }

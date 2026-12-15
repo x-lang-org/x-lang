@@ -90,7 +90,7 @@ function pdqsort(data: Interface, mutable a: integer, mutable b: integer, mutabl
         }
         let (mutable pivot, mutable hint) = choose_pivot(data, a, b)
         if hint == DECREASING_HINT {
-            reverse_range(data, a, b)
+            reverse_range_inner(data, a, b)
             pivot = b - 1 - (pivot - a)
             hint = INCREASING_HINT
         }
@@ -307,7 +307,7 @@ function median_adjacent(data: Interface, a: integer, swaps: &integer) -> intege
     return median(data, a - 1, a, a + 1, swaps)
 }
 
-function reverse_range(data: Interface, a: integer, b: integer) {
+function reverse_range_inner(data: Interface, a: integer, b: integer) {
     let mutable i = a
     let mutable j = b - 1
     while i < j {

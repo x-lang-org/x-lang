@@ -85,7 +85,7 @@ export function info(ctxt: &obj::Link, mutable fnsym: &obj::LSym, mutable infosy
         }
     }
     let (decls, dwarf_vars) = create_dwarf_vars(fnsym, is_odclfunc, fn, apdecls, closure_vars)
-    let mutable typesyms: [&obj::LSym] = []
+    let mutable typesyms = ([&obj::LSym])::with_length(0)
     for t in fnsym.func().autot.keys() {
         typesyms = typesyms.appending(t)
     }

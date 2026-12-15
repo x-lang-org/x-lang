@@ -137,8 +137,8 @@ export function test_fips140(mutable t: &testing::T) {
         let ciphertext = ([byte])::with_length(plaintext.length() + g.overhead())
         gcm::seal_with_random_nonce(g, nonce, ciphertext, plaintext, nil)
         t.logf("AES-GCM ciphertext: %x", ciphertext)
-        let mutable out: [byte] = nil
-        (out, err) = g.open(nil, nonce, ciphertext, nil)
+        let (out, _re_0_1) = g.open(nil, nonce, ciphertext, nil)
+        err = _re_0_1
         fatal_if_err(t, err)
         t.logf("AES-GCM decrypted plaintext: %s", out)
         if not bytes::equal(plaintext, out) {
@@ -157,8 +157,8 @@ export function test_fips140(mutable t: &testing::T) {
         let (mutable k, mutable err) = ecdh::generate_key(ecdh::p256(), rand::reader)
         fatal_if_err(t, err)
         let pk = k.public_key()
-        let mutable shared: [byte] = nil
-        (shared, err) = ecdh::ecdh(ecdh::p256(), k, pk)
+        let (shared, _re_1_1) = ecdh::ecdh(ecdh::p256(), k, pk)
+        err = _re_1_1
         fatal_if_err(t, err)
         t.logf("KAS-ECC-SSC shared secret: %x", shared)
     })
@@ -166,8 +166,8 @@ export function test_fips140(mutable t: &testing::T) {
         ensure_service_indicator(t)
         let (mutable k, mutable err) = ecdsa::generate_key(ecdsa::p256(), rand::reader)
         fatal_if_err(t, err)
-        let mutable sig: &ecdsa::Signature = nil
-        (sig, err) = ecdsa::sign(ecdsa::p256(), sha256::new, k, rand::reader, plaintext_sha256)
+        let (mutable sig, _re_2_1) = ecdsa::sign(ecdsa::p256(), sha256::new, k, rand::reader, plaintext_sha256)
+        err = _re_2_1
         fatal_if_err(t, err)
         t.logf("ECDSA signature: %x", sig)
         err = ecdsa::verify(ecdsa::p256(), k.public_key(), plaintext_sha256, sig)
@@ -188,8 +188,8 @@ export function test_fips140(mutable t: &testing::T) {
         fatal_if_err(t, err)
         let sig = ed25519::sign(k, plaintext)
         t.logf("EDDSA signature: %x", sig)
-        let mutable pk: &ed25519::PublicKey = nil
-        (pk, err) = ed25519::new_public_key(k.public_key())
+        let (pk, _re_3_1) = ed25519::new_public_key(k.public_key())
+        err = _re_3_1
         fatal_if_err(t, err)
         err = ed25519::verify(pk, plaintext, sig)
         if err != nil {
@@ -225,8 +225,8 @@ export function test_fips140(mutable t: &testing::T) {
         fatal_if_err(t, err)
         let (ss, c) = k.encapsulation_key().encapsulate()
         t.logf("ML-KEM encapsulation: %x", c)
-        let mutable ss2: [byte] = nil
-        (ss2, err) = k.decapsulate(c)
+        let (ss2, _re_4_1) = k.decapsulate(c)
+        err = _re_4_1
         fatal_if_err(t, err)
         t.logf("ML-KEM shared secret: %x", ss)
         if not bytes::equal(ss, ss2) {
@@ -275,8 +275,8 @@ export function test_fips140(mutable t: &testing::T) {
         let (c, mutable err) = rsa::encrypt_oaep(sha256::new(), sha256::new(), rand::reader, rsa_key.public_key(), plaintext_sha256, nil)
         fatal_if_err(t, err)
         t.logf("RSA OAEP ciphertext: %x", c)
-        let mutable out: [byte] = nil
-        (out, err) = rsa::decrypt_oaep(sha256::new(), sha256::new(), rsa_key, c, nil)
+        let (out, _re_5_1) = rsa::decrypt_oaep(sha256::new(), sha256::new(), rsa_key, c, nil)
+        err = _re_5_1
         fatal_if_err(t, err)
         t.logf("RSA OAEP decrypted plaintext: %x", out)
         if not bytes::equal(plaintext_sha256, out) {

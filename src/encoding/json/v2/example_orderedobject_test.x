@@ -100,7 +100,7 @@ export function (mutable obj: &OrderedObject<V>).unmarshal_json_from(mutable dec
 // The exact order of JSON object can be preserved through the use of a
 // specialized type that implements [MarshalerTo] and [UnmarshalerFrom].
 export function example_ordered_object() {
-    let mutable want: OrderedObject<string> = [ObjectMember<string> { name: "fizz", value: "buzz" }, ObjectMember<string> { name: "hello", value: "world" }, ObjectMember<string> { name: "fizz", value: "wuzz" }]
+    let mutable want = OrderedObject<string> { ObjectMember<string> { name: "fizz", value: "buzz" }, ObjectMember<string> { name: "hello", value: "world" }, ObjectMember<string> { name: "fizz", value: "wuzz" } }
     let (b, mutable err) = json::marshal(&want, jsontext::allow_duplicate_names(true))
     if err != nil {
         log::fatal(err)

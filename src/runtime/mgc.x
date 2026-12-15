@@ -279,13 +279,13 @@ let gc_mark_worker_mode_strings = ([string; 4]) { "Not worker", "GC (dedicated)"
 // should self-preempt. It assumes it is called from the fractional
 // worker.
 function poll_fractional_worker_exit() -> boolean {
-    let now = nanotime()
+    let now = nanotime_inner()
     let delta = now - gc_controller.mark_start_time
     if delta <= 0 {
         return true
     }
-    let mutable p = getg().m.p.ptr()
-    let self_time = p.gc_fractional_mark_time.load() + now - p.gc_mark_worker_start_time
+    let mutable p = getg_inner().m.p.ptr()
+    let self_time = p.gc_fractional_mark_time.load() + (now - p.gc_mark_worker_start_time)
     return (self_time as float) / (delta as float) > 1.2 * gc_controller.fractional_utilization_goal
 }
 
@@ -293,14 +293,14 @@ let mutable work: WorkType
 
 struct WorkType {
     full: Lfstack,
-    _cache_line_pad: cpu::CacheLinePad,
+    _: cpu::CacheLinePad,
     empty: Lfstack,
-    _cache_line_pad_1: cpu::CacheLinePad,
-    wbuf_spans: struct { lock: Mutex, free: MSpanList, busy: MSpanList },
-    _cache_line_pad_2: cpu::CacheLinePad,
+    _: cpu::CacheLinePad,
+    wbuf_spans: struct { lock: Mutex_inner, free: MSpanList, busy: MSpanList },
+    _: cpu::CacheLinePad,
     spanq_mask: PMask,
-    _cache_line_pad_3: cpu::CacheLinePad,
-    span_spm_cs: struct { lock: Mutex, list: ListHeadManual },
+    _: cpu::CacheLinePad,
+    span_spm_cs: struct { lock: Mutex_inner, list: ListHeadManual_inner },
     bytes_marked: uint64,
     markroot_next: atomic::Uint32,
     markroot_jobs: atomic::Uint32,
@@ -318,16 +318,16 @@ struct WorkType {
     base_spans: uint32,
     base_stacks: uint32,
     base_end: uint32,
-    stack_roots: [&G],
+    stack_roots: [&G_inner],
     start_sema: uint32,
     mark_done_sema: uint32,
     bg_mark_done: uint32,
     mode: GcMode,
     user_forced: boolean,
     initial_heap_live: uint64,
-    assist_queue: struct { lock: Mutex, q: GQueue },
-    sweep_waiters: struct { lock: Mutex, list: GList },
-    strong_from_weak: struct { block: boolean, lock: Mutex, q: GQueue },
+    assist_queue: struct { lock: Mutex_inner, q: GQueue },
+    sweep_waiters: struct { lock: Mutex_inner, list: GList },
+    strong_from_weak: struct { block: boolean, lock: Mutex_inner, q: GQueue },
     cycles: atomic::Uint32,
     stwprocs: int32,
     maxprocs: int32,
@@ -365,12 +365,12 @@ export function gc() {
     while work.cycles.load() == n + 1 and not is_sweep_done() {
         gosched()
     }
-    let mp = acquirem()
+    let mp = acquirem_inner()
     let cycle = work.cycles.load()
     if cycle == n + 1 or (gcphase == G_CMARK and cycle == n + 2) {
         m_prof_post_sweep()
     }
-    releasem(mp)
+    releasem_inner(mp)
 }
 
 // goroutine_leak_gc runs a GC cycle that performs task leak detection.
@@ -387,16 +387,16 @@ function goroutine_leak_gc() {
 // already completed this mark phase, it returns immediately.
 function gc_wait_on_mark(n: uint32) {
     loop {
-        lock(&work.sweep_waiters.lock)
+        lock_inner(&work.sweep_waiters.lock)
         let mutable n_marks = work.cycles.load()
         if gcphase != G_CMARK {
             n_marks += 1
         }
         if n_marks > n {
-            unlock(&work.sweep_waiters.lock)
+            unlock_inner(&work.sweep_waiters.lock)
             return
         }
-        work.sweep_waiters.list.push(getg())
+        work.sweep_waiters.list.push(getg_inner())
         goparkunlock(&work.sweep_waiters.lock, WAIT_REASON_WAIT_FOR_GC_CYCLE, TRACE_BLOCK_UNTIL_GC_ENDS, 1)
     }
 }
@@ -468,18 +468,18 @@ function (t: GcTrigger).test() -> boolean {
 // This may return without performing this transition in some cases,
 // such as when called on a system stack or with locks held.
 function gc_start(trigger: GcTrigger) {
-    let mutable mp = acquirem()
+    let mutable mp = acquirem_inner()
     {
-        let gp = getg()
+        let gp = getg_inner()
         if gp == mp.g0 or mp.locks > 1 or mp.preemptoff != "" {
-            releasem(mp)
+            releasem_inner(mp)
             return
         }
     }
-    releasem(mp)
+    releasem_inner(mp)
     mp = nil
     {
-        let mutable gp = getg()
+        let mutable gp = getg_inner()
         if gp.bubble != nil {
             let bubble = gp.bubble
             gp.bubble = nil
@@ -490,7 +490,7 @@ function gc_start(trigger: GcTrigger) {
     }
     while trigger.test() and sweepone() != ~(0 as uintptr) {
     }
-    semacquire(&work.start_sema)
+    semacquire_inner(&work.start_sema)
     if not trigger.test() {
         semrelease(&work.start_sema)
         return
@@ -501,8 +501,8 @@ function gc_start(trigger: GcTrigger) {
     } else if debug.gcstoptheworld == 2 {
         mode = GC_FORCE_BLOCK_MODE
     }
-    semacquire(&gcsema)
-    semacquire(&worldsema)
+    semacquire_inner(&gcsema)
+    semacquire_inner(&worldsema)
     work.user_forced = trigger.kind == GC_TRIGGER_CYCLE
     let trace = trace_acquire()
     if trace.ok() {
@@ -530,7 +530,7 @@ function gc_start(trigger: GcTrigger) {
     work.heap0 = gc_controller.heap_live.load()
     work.pause_ns = 0
     work.mode = mode
-    let mutable now = nanotime()
+    let mutable now = nanotime_inner()
     work.t_sweep_term = now
     let mutable stw = WorldStop {}
     systemstack(function() {
@@ -560,8 +560,8 @@ function gc_start(trigger: GcTrigger) {
     gc_prepare_mark_roots()
     gc_mark_tiny_allocs()
     atomic::store(&gc_blacken_enabled, 1)
-    mp = acquirem()
-    work.cpu_stats.accumulate_gc_pause_time(nanotime() - stw.finished_stopping, work.maxprocs)
+    mp = acquirem_inner()
+    work.cpu_stats.accumulate_gc_pause_time(nanotime_inner() - stw.finished_stopping, work.maxprocs)
     systemstack(function() {
         now = start_the_world_with_sema(0, stw)
         work.pause_ns += now - stw.started_stopping
@@ -569,7 +569,7 @@ function gc_start(trigger: GcTrigger) {
         gc_cpu_limiter.finish_gc_transition(now)
     })
     semrelease(&worldsema)
-    releasem(mp)
+    releasem_inner(mp)
     if mode != GC_BACKGROUND_MODE {
         gosched()
     }
@@ -607,13 +607,13 @@ let mutable gc_debug_mark_done: struct { spin_after_ragged_barrier: atomic::Bool
 // have been marked, so the write barrier cannot shade any more
 // objects.
 function gc_mark_done() {
-    semacquire(&work.mark_done_sema)
+    semacquire_inner(&work.mark_done_sema)
     label 'top:
     if not (gcphase == G_CMARK and gc_is_mark_done()) {
         semrelease(&work.mark_done_sema)
         return
     }
-    semacquire(&worldsema)
+    semacquire_inner(&worldsema)
     work.strong_from_weak.block = true
     gc_mark_done_flushed = 0
     for_each_p(WAIT_REASON_GC_MARK_TERMINATION, function(mutable pp: &P) {
@@ -630,9 +630,9 @@ function gc_mark_done() {
     }
     while gc_debug_mark_done.spin_after_ragged_barrier.load() {
     }
-    let now = nanotime()
+    let now = nanotime_inner()
     work.t_mark_term = now
-    getg().m.preemptoff = "gcing"
+    getg_inner().m.preemptoff = "gcing"
     let mutable stw = WorldStop {}
     systemstack(function() {
         stw = stop_the_world_with_sema(STW_GC_MARK_TERM)
@@ -654,9 +654,9 @@ function gc_mark_done() {
         } else {
             work.goroutine_leak.done = find_goroutine_leaks()
         }
-        getg().m.preemptoff = ""
+        getg_inner().m.preemptoff = ""
         systemstack(function() {
-            work.cpu_stats.accumulate_gc_pause_time(nanotime() - stw.finished_stopping, work.maxprocs)
+            work.cpu_stats.accumulate_gc_pause_time(nanotime_inner() - stw.finished_stopping, work.maxprocs)
             let now = start_the_world_with_sema(0, stw)
             work.pause_ns += now - stw.started_stopping
         })
@@ -679,7 +679,7 @@ function gc_mark_done() {
 // For tasks which are semantically runnable, this will eventually return true
 // as the GC marking phase progresses. It returns false for leaked tasks, or for
 // tasks which are not yet computed as possibly runnable by the GC.
-function (mutable gp: &G).is_maybe_runnable() -> boolean {
+function (mutable gp: &G_inner).is_maybe_runnable() -> boolean {
     if readgstatus(gp) != GWAITING {
         return true
     }
@@ -751,7 +751,7 @@ function find_maybe_runnable_goroutines() -> boolean {
 // by following these pointers when runnning deadlock detection.
 function set_sync_objects_untraceable() {
     assert_world_stopped()
-    for_each_g_race(function(gp: &G) {
+    for_each_g_race(function(gp: &G_inner) {
         when {
             gp.waitreason.is_sync_wait() => {
                 {
@@ -780,7 +780,7 @@ function set_sync_objects_untraceable() {
 // Should be invoked after the task leak detection phase.
 function gc_restore_sync_objects() {
     assert_world_stopped()
-    for_each_g_race(function(gp: &G) {
+    for_each_g_race(function(gp: &G_inner) {
         {
             let mutable sg = gp.waiting
             while sg != nil {
@@ -851,8 +851,8 @@ function find_goroutine_leaks() -> boolean {
 function gc_mark_termination(stw: WorldStop) {
     set_gc_phase(G_CMARKTERMINATION)
     work.heap1 = gc_controller.heap_live.load()
-    let start_time = nanotime()
-    let mutable mp = acquirem()
+    let start_time = nanotime_inner()
+    let mutable mp = acquirem_inner()
     mp.preemptoff = "gcing"
     mp.traceback = 2
     let curgp = mp.curg
@@ -887,7 +887,7 @@ function gc_mark_termination(stw: WorldStop) {
     }
     memstats.last_heap_in_use = gc_controller.heap_in_use.load()
     systemstack(gc_controller_commit)
-    let now = nanotime()
+    let now = nanotime_inner()
     let (sec, nsec, _) = time_now()
     let unix_now = sec * 1e9 + (nsec as int64)
     work.pause_ns += now - stw.started_stopping
@@ -906,10 +906,10 @@ function gc_mark_termination(stw: WorldStop) {
     if work.user_forced {
         memstats.numforcedgc += 1
     }
-    lock(&work.sweep_waiters.lock)
+    lock_inner(&work.sweep_waiters.lock)
     memstats.numgc += 1
     injectglist(&work.sweep_waiters.list)
-    unlock(&work.sweep_waiters.lock)
+    unlock_inner(&work.sweep_waiters.lock)
     mheap_.pages.scav.index.next_gen()
     gc_cpu_limiter.finish_gc_transition(now)
     m_prof_next_cycle()
@@ -939,9 +939,9 @@ function gc_mark_termination(stw: WorldStop) {
         pp.mcache.prepare_for_sweep()
         if pp.status == PIDLE {
             systemstack(function() {
-                lock(&mheap_.lock)
-                pp.pcache.flush(&mheap_.pages)
-                unlock(&mheap_.lock)
+                lock_inner(&mheap_.lock)
+                pp.pcache.flush_inner(&mheap_.pages)
+                unlock_inner(&mheap_.lock)
             })
         }
         if debug.gctrace > 1 {
@@ -962,7 +962,7 @@ function gc_mark_termination(stw: WorldStop) {
         }
         print(": ")
         let mutable prev = work.t_sweep_term
-        for (i, ns) in [work.t_mark, work.t_mark_term, work.t_end] {
+        for (i, ns) in (([int64]) { work.t_mark, work.t_mark_term, work.t_end }) {
             if i != 0 {
                 print("+")
             }
@@ -970,13 +970,7 @@ function gc_mark_termination(stw: WorldStop) {
             prev = ns
         }
         print(" ms clock, ")
-        for (i, ns) in [
-            (work.stwprocs as int64) * (work.t_mark - work.t_sweep_term),
-            gc_controller.assist_time.load(),
-            gc_controller.dedicated_mark_time.load() + gc_controller.fractional_mark_time.load(),
-            gc_controller.idle_mark_time.load(),
-            (work.stwprocs as int64) * (work.t_end - work.t_mark_term)
-        ] {
+        for (i, ns) in (([int64]) { (work.stwprocs as int64) * (work.t_mark - work.t_sweep_term), gc_controller.assist_time.load(), gc_controller.dedicated_mark_time.load() + gc_controller.fractional_mark_time.load(), gc_controller.idle_mark_time.load(), (work.stwprocs as int64) * (work.t_end - work.t_mark_term) }) {
             if i == 2 or i == 3 {
                 print("/")
             } else if i != 0 {
@@ -1001,10 +995,10 @@ function gc_mark_termination(stw: WorldStop) {
         let cn = max((cq as int64) - (ce as int64), 0)
         println("checkfinalizers: queue:", fn, "finalizers +", cn, "cleanups")
     }
-    lock(&user_arena_state.lock)
+    lock_inner(&user_arena_state.lock)
     let fault_list = user_arena_state.fault
     user_arena_state.fault = nil
-    unlock(&user_arena_state.lock)
+    unlock_inner(&user_arena_state.lock)
     for lc in fault_list {
         lc.mspan.set_user_arena_chunk_to_fault()
     }
@@ -1015,7 +1009,7 @@ function gc_mark_termination(stw: WorldStop) {
     }
     semrelease(&worldsema)
     semrelease(&gcsema)
-    releasem(mp)
+    releasem_inner(mp)
     mp = nil
     if not CONCURRENT_SWEEP {
         gosched()
@@ -1031,13 +1025,13 @@ function gc_bg_mark_start_workers() {
     if gc_bg_mark_worker_count >= gomaxprocs_inner {
         return
     }
-    let mp = acquirem()
+    let mp = acquirem_inner()
     let ready = Channel<struct {}>::new(1)
-    releasem(mp)
+    releasem_inner(mp)
     while gc_bg_mark_worker_count < gomaxprocs_inner {
-        let mp = acquirem()
+        let mp = acquirem_inner()
         concurrently { gc_bg_mark_worker(ready) }
-        releasem(mp)
+        releasem_inner(mp)
         ready.receive()
         gc_bg_mark_worker_count += 1
     }
@@ -1061,33 +1055,33 @@ struct GcBgMarkWorkerNode {
 
 struct GcBgMarkWorkerNodePadded {
     gc_bg_mark_worker_node: GcBgMarkWorkerNode,
-    pad: [byte; TAG_ALIGN - unsafe::sizeof(GcBgMarkWorkerNode {}) - GC_BG_MARK_WORKER_NODE_RED_ZONE_SIZE],
+    pad: [byte; TAG_ALIGN_inner - unsafe::sizeof(GcBgMarkWorkerNode {}) - GC_BG_MARK_WORKER_NODE_RED_ZONE_SIZE],
 }
 
 const GC_BG_MARK_WORKER_NODE_RED_ZONE_SIZE = (16 << 2) * ASANENABLED_BIT
 
 //x:linkname gc_bg_mark_worker runtime.gcBgMarkWorker
 function gc_bg_mark_worker(ready: Channel<struct {}>) {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     gp.m.preemptoff = "GC worker init"
     let mutable node = &(&GcBgMarkWorkerNodePadded {}).gc_bg_mark_worker_node
     gp.m.preemptoff = ""
     node.gp.set(gp)
-    node.m.set(acquirem())
+    node.m.set(acquirem_inner())
     ready.send(struct {})
     loop {
-        gopark(function(g: &G, nodep: unsafe::Pointer) -> boolean {
+        gopark(function(g: &G_inner, nodep: unsafe::Pointer) -> boolean {
             let mutable node = nodep as &GcBgMarkWorkerNode
             {
                 let mp = node.m.ptr()
                 if mp != nil {
-                    releasem(mp)
+                    releasem_inner(mp)
                 }
             }
             gc_bg_mark_worker_pool.push(&node.node)
             return true
         }, node as unsafe::Pointer, WAIT_REASON_GC_WORKER_IDLE, TRACE_BLOCK_SYSTEM_GOROUTINE, 0)
-        node.m.set(acquirem())
+        node.m.set(acquirem_inner())
         let mutable pp = gp.m.p.ptr()
         if gc_blacken_enabled == 0 {
             println("worker mode", pp.gc_mark_worker_mode)
@@ -1096,7 +1090,7 @@ function gc_bg_mark_worker(ready: Channel<struct {}>) {
         if pp.gc_mark_worker_mode == GC_MARK_WORKER_NOT_WORKER {
             throw("gcBgMarkWorker: mode not set")
         }
-        let start_time = nanotime()
+        let start_time = nanotime_inner()
         pp.gc_mark_worker_start_time = start_time
         let mutable track_limiter_event: boolean = false
         if pp.gc_mark_worker_mode == GC_MARK_WORKER_IDLE_MODE {
@@ -1112,9 +1106,9 @@ function gc_bg_mark_worker(ready: Channel<struct {}>) {
                         {
                             let mutable drain_q = runqdrain(pp)
                             if not drain_q.empty() {
-                                lock(&sched.lock)
+                                lock_inner(&sched.lock)
                                 globrunqputbatch(&drain_q)
-                                unlock(&sched.lock)
+                                unlock_inner(&sched.lock)
                             }
                         }
                     }
@@ -1132,7 +1126,7 @@ function gc_bg_mark_worker(ready: Channel<struct {}>) {
             }
             casgstatus(gp, GWAITING, GRUNNING)
         })
-        let now = nanotime()
+        let now = nanotime_inner()
         let duration = now - start_time
         gc_controller.mark_worker_stop(pp.gc_mark_worker_mode, duration)
         if track_limiter_event {
@@ -1143,7 +1137,7 @@ function gc_bg_mark_worker(ready: Channel<struct {}>) {
         }
         pp.gc_mark_worker_mode = GC_MARK_WORKER_NOT_WORKER
         if gc_end_work() {
-            releasem(node.m.ptr())
+            releasem_inner(node.m.ptr())
             node.m.set(nil)
             gc_mark_done()
         }
@@ -1257,19 +1251,19 @@ function gc_sweep(mode: GcMode) -> boolean {
     if gcphase != G_COFF {
         throw("gcSweep being done but phase is not GCoff")
     }
-    lock(&mheap_.lock)
+    lock_inner(&mheap_.lock)
     mheap_.sweepgen += 2
     sweep.active.reset()
     mheap_.pages_swept.store(0)
     mheap_.sweep_arenas = mheap_.heap_arenas
     mheap_.reclaim_index.store(0)
     mheap_.reclaim_credit.store(0)
-    unlock(&mheap_.lock)
+    unlock_inner(&mheap_.lock)
     sweep.central_index.clear()
     if not CONCURRENT_SWEEP or mode == GC_FORCE_BLOCK_MODE {
-        lock(&mheap_.lock)
+        lock_inner(&mheap_.lock)
         mheap_.sweep_pages_per_byte = 0
-        unlock(&mheap_.lock)
+        unlock_inner(&mheap_.lock)
         for pp in allp {
             pp.mcache.prepare_for_sweep()
         }
@@ -1283,12 +1277,12 @@ function gc_sweep(mode: GcMode) -> boolean {
         m_prof_flush()
         return true
     }
-    lock(&sweep.lock)
+    lock_inner(&sweep.lock)
     if sweep.parked {
         sweep.parked = false
         ready(sweep.g, 0, true)
     }
-    unlock(&sweep.lock)
+    unlock_inner(&sweep.lock)
     return false
 }
 
@@ -1301,13 +1295,13 @@ function gc_sweep(mode: GcMode) -> boolean {
 // the heap lock. See mheap for details.
 //x:systemstack
 function gc_reset_mark_state() {
-    for_each_g(function(mutable gp: &G) {
+    for_each_g(function(mutable gp: &G_inner) {
         gp.gcscandone = false
         gp.gc_assist_bytes = 0
     })
-    lock(&mheap_.lock)
+    lock_inner(&mheap_.lock)
     let arenas = mheap_.heap_arenas
-    unlock(&mheap_.lock)
+    unlock_inner(&mheap_.lock)
     for ai in arenas {
         let ha = mheap_.arenas[ai.l1()][ai.l2()]
         ha.page_marks[..].clear()
@@ -1345,7 +1339,7 @@ function clearpools() {
     for p in boring_caches {
         atomicstorep(p, nil)
     }
-    lock(&sched.sudoglock)
+    lock_inner(&sched.sudoglock)
     let mutable sg: &Sudog = nil
     let mutable sgnext: &Sudog = nil
     {
@@ -1357,8 +1351,8 @@ function clearpools() {
         }
     }
     sched.sudogcache = nil
-    unlock(&sched.sudoglock)
-    lock(&sched.deferlock)
+    unlock_inner(&sched.sudoglock)
+    lock_inner(&sched.deferlock)
     let mutable d: &Defer = nil
     let mutable dlink: &Defer = nil
     {
@@ -1370,7 +1364,7 @@ function clearpools() {
         }
     }
     sched.deferpool = nil
-    unlock(&sched.deferlock)
+    unlock_inner(&sched.deferlock)
 }
 
 //x:linkname itoa_div runtime.itoaDiv
@@ -1410,33 +1404,33 @@ function fmt_ns_as_ms(mutable buf: [byte], ns: uint64) -> [byte] {
     return itoa_div(buf, x, dec)
 }
 
-//x:linkname gc_test_move_stack_on_next_call runtime.gcTestMoveStackOnNextCall
-// gc_test_move_stack_on_next_call causes the stack to be moved on a call
+//x:linkname gc_test_move_stack_on_next_call_inner runtime.gcTestMoveStackOnNextCall
+// gc_test_move_stack_on_next_call_inner causes the stack to be moved on a call
 // immediately following the call to this. It may not work correctly
 // if any other work appears after this call (such as returning).
 // Typically the following call should be marked go:noinline so it
 // performs a stack check.
 // In rare cases this may not cause the stack to move, specifically if
 // there's a preemption between this call and the next.
-function gc_test_move_stack_on_next_call() {
-    let mutable gp = getg()
+function gc_test_move_stack_on_next_call_inner() {
+    let mutable gp = getg_inner()
     gp.stackguard0 = STACK_FORCE_MOVE
 }
 
-//x:linkname gc_test_is_reachable runtime.gcTestIsReachable
-// gc_test_is_reachable performs a GC and returns a bit set where bit i
+//x:linkname gc_test_is_reachable_inner runtime.gcTestIsReachable
+// gc_test_is_reachable_inner performs a GC and returns a bit set where bit i
 // is set if ptrs[i] is reachable.
-function gc_test_is_reachable(mutable ptrs: [unsafe::Pointer]...) -> uint64 {
+function gc_test_is_reachable_inner(mutable ptrs: [unsafe::Pointer]...) -> uint64 {
     let mutable mask: uint64 = 0
     if ptrs.length() > 64 {
         panic("too many pointers for uint64 mask")
     }
-    semacquire(&gcsema)
+    semacquire_inner(&gcsema)
     let mutable specials = ([&SpecialReachable])::with_length(ptrs.length())
     for (i, p) in ptrs {
-        lock(&mheap_.speciallock)
+        lock_inner(&mheap_.speciallock)
         let mutable s = mheap_.special_reachable_alloc.alloc() as &SpecialReachable
-        unlock(&mheap_.speciallock)
+        unlock_inner(&mheap_.speciallock)
         s.special.kind = KIND_SPECIAL_REACHABLE
         if not addspecial(p, &s.special, false) {
             throw("already have a reachable special (duplicate pointer?)")
@@ -1455,23 +1449,23 @@ function gc_test_is_reachable(mutable ptrs: [unsafe::Pointer]...) -> uint64 {
         if s.reachable {
             mask |= 1 << i
         }
-        lock(&mheap_.speciallock)
+        lock_inner(&mheap_.speciallock)
         mheap_.special_reachable_alloc.free(s as unsafe::Pointer)
-        unlock(&mheap_.speciallock)
+        unlock_inner(&mheap_.speciallock)
     }
     return mask
 }
 
-//x:linkname gc_test_pointer_class runtime.gcTestPointerClass
-// gc_test_pointer_class returns the category of what p points to, one of:
+//x:linkname gc_test_pointer_class_inner runtime.gcTestPointerClass
+// gc_test_pointer_class_inner returns the category of what p points to, one of:
 // "heap", "stack", "data", "bss", "other". This is useful for checking
 // that a test is doing what it's intended to do.
 // This is nosplit simply to avoid extra pointer shuffling that may
 // complicate a test.
 //x:nosplit
-function gc_test_pointer_class(p: unsafe::Pointer) -> string {
+function gc_test_pointer_class_inner(p: unsafe::Pointer) -> string {
     let p2 = noescape(p) as uintptr
-    let gp = getg()
+    let gp = getg_inner()
     if gp.stack.lo <= p2 and p2 < gp.stack.hi {
         return "stack"
     }

@@ -142,8 +142,8 @@ export function test_eval_symlinks_canonical_names(mutable t: &testing::T) {
         if err != nil {
             t.fatal(err)
         }
-        let mutable cname: string = ""
-        (cname, err) = filepath::eval_symlinks(dir)
+        let (cname, _re_0_1) = filepath::eval_symlinks(dir)
+        err = _re_0_1
         if err != nil {
             t.errorf("EvalSymlinks(%q) error: %v", dir, err)
             continue
@@ -153,8 +153,8 @@ export function test_eval_symlinks_canonical_names(mutable t: &testing::T) {
             continue
         }
         let mutable test = strings::to_upper(dir)
-        let mutable p: string = ""
-        (p, err) = filepath::eval_symlinks(test)
+        let (mutable p, _re_1_1) = filepath::eval_symlinks(test)
+        err = _re_1_1
         if err != nil {
             t.errorf("EvalSymlinks(%q) error: %v", test, err)
             continue
@@ -444,8 +444,8 @@ function create_mount_partition(mutable t: &testing::T, vhd: string, args: strin
     if err != nil {
         t.fatal(err)
     }
-    let mutable output: [byte] = nil
-    (output, err) = testenv::command(t, "powershell", "-File", script).combined_output()
+    let (output, _re_2_1) = testenv::command(t, "powershell", "-File", script).combined_output()
+    err = _re_2_1
     if err != nil {
         t.skip("skipping test because failed to create VHD: ", err, output as string)
     }
@@ -470,13 +470,13 @@ export function test_eval_symlinks_junction_to_volume_id(mutable t: &testing::T)
     output = create_mount_partition(t, vhd, "Write-Host $vol.Path -NoNewline")
     let vol = output as string
     let dirlink = filepath::join(tmpdir, "dirlink")
-    let mutable err: Error = nil
-    (output, err) = testenv::command(t, "cmd", "/c", "mklink", "/J", dirlink, vol).combined_output()
+    let (_re_3_0, mutable err) = testenv::command(t, "cmd", "/c", "mklink", "/J", dirlink, vol).combined_output()
+    output = _re_3_0
     if err != nil {
         t.fatalf("failed to run mklink %v %v: %v %q", dirlink, vol, err, output)
     }
-    let mutable got: string = ""
-    (got, err) = filepath::eval_symlinks(dirlink)
+    let (got, _re_4_1) = filepath::eval_symlinks(dirlink)
+    err = _re_4_1
     if err != nil {
         t.fatal(err)
     }
@@ -498,8 +498,8 @@ export function test_eval_symlinks_mount_point_recursion(mutable t: &testing::T)
     }
     let vhd = filepath::join(tmpdir, "Test.vhdx")
     create_mount_partition(t, vhd, fmt::sprintf("$part | Add-PartitionAccessPath -AccessPath %q\n", dirlink))
-    let mutable got: string = ""
-    (got, err) = filepath::eval_symlinks(dirlink)
+    let (got, _re_5_1) = filepath::eval_symlinks(dirlink)
+    err = _re_5_1
     if err != nil {
         t.fatal(err)
     }
@@ -515,8 +515,8 @@ export function test_nt_namespace_symlink(mutable t: &testing::T) {
     }
     let tmpdir = temp_dir_canonical(t)
     let vol = filepath::volume_name(tmpdir)
-    let mutable err: Error = nil
-    (output, err) = exec::command("cmd", "/c", "mountvol", vol, "/L").combined_output()
+    let (_re_6_0, mutable err) = exec::command("cmd", "/c", "mountvol", vol, "/L").combined_output()
+    output = _re_6_0
     if err != nil {
         t.fatalf("failed to run mountvol %v /L: %v %q", vol, err, output)
     }
@@ -526,8 +526,8 @@ export function test_nt_namespace_symlink(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("failed to run mklink %v %v: %v %q", dirlink, target, err, output)
     }
-    let mutable got: string = ""
-    (got, err) = filepath::eval_symlinks(dirlink)
+    let (mutable got, _re_7_1) = filepath::eval_symlinks(dirlink)
+    err = _re_7_1
     if err != nil {
         t.fatal(err)
     }
@@ -593,15 +593,7 @@ export function test_issue52476(mutable t: &testing::T) {
 }
 
 export function test_abs_windows(mutable t: &testing::T) {
-    for test in [
-        struct { path: string, want: string } { path: "C:\\foo", want: "C:\\foo" },
-        struct { path: string, want: string } { path: "\\\\host\\share\\foo", want: "\\\\host\\share\\foo" },
-        struct { path: string, want: string } { path: "\\\\host", want: "\\\\host" },
-        struct { path: string, want: string } { path: "\\\\.\\NUL", want: "\\\\.\\NUL" },
-        struct { path: string, want: string } { path: "NUL", want: "\\\\.\\NUL" },
-        struct { path: string, want: string } { path: "COM1", want: "\\\\.\\COM1" },
-        struct { path: string, want: string } { path: "a/NUL", want: "\\\\.\\NUL" }
-    ] {
+    for test in (([struct { path: string, want: string }]) { struct { path: string, want: string } { path: "C:\\foo", want: "C:\\foo" }, struct { path: string, want: string } { path: "\\\\host\\share\\foo", want: "\\\\host\\share\\foo" }, struct { path: string, want: string } { path: "\\\\host", want: "\\\\host" }, struct { path: string, want: string } { path: "\\\\.\\NUL", want: "\\\\.\\NUL" }, struct { path: string, want: string } { path: "NUL", want: "\\\\.\\NUL" }, struct { path: string, want: string } { path: "COM1", want: "\\\\.\\COM1" }, struct { path: string, want: string } { path: "a/NUL", want: "\\\\.\\NUL" } }) {
         let (got, err) = filepath::abs(test.path)
         if err != nil or got != test.want {
             t.errorf("Abs(%q) = %q, %v; want %q, nil", test.path, got, err, test.want)

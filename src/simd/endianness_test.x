@@ -8,7 +8,6 @@ module simd_test
 
 import simd
 import testing
-import unsafe as _
 
 function assert_eq<T: Number>(mutable t: &testing::T, x: T, y: T, what: string) {
     t.helper()
@@ -27,7 +26,6 @@ function make_slice<T: Number>(l: integer) -> [T] {
     return x
 }
 
-//x:linkname test_len simd.TestLen
 export function test_len(t: &testing::T) {
     let u64s = simd::Uint64s {}
     let u32s = simd::Uint32s {}
@@ -38,35 +36,30 @@ export function test_len(t: &testing::T) {
     assert_eq(t, 2 * u16s.len(), u8s.len(), "2*U16s.Len()==U8s.Len()")
 }
 
-//x:linkname get_elem64 simd.getElem64
 function get_elem64(x: simd::Uint64s, i: integer) -> uint64 {
     let s = ([uint64])::with_length(x.len())
     x.store(s)
     return s[i]
 }
 
-//x:linkname get_elem32 simd.getElem32
 function get_elem32(x: simd::Uint32s, i: integer) -> uint32 {
     let s = ([uint32])::with_length(x.len())
     x.store(s)
     return s[i]
 }
 
-//x:linkname get_elem16 simd.getElem16
 function get_elem16(x: simd::Uint16s, i: integer) -> uint16 {
     let s = ([uint16])::with_length(x.len())
     x.store(s)
     return s[i]
 }
 
-//x:linkname get_elem8 simd.getElem8
 function get_elem8(x: simd::Uint8s, i: integer) -> uint8 {
     let s = ([uint8])::with_length(x.len())
     x.store(s)
     return s[i]
 }
 
-//x:linkname test_endian simd.TestEndian
 export function test_endian(t: &testing::T) {
     let mutable u64s_1 = simd::Uint64s {}
     let mutable u32s_1 = simd::Uint32s {}
@@ -86,7 +79,6 @@ export function test_endian(t: &testing::T) {
     assert_eq(t, get_elem8(u8s_1, 1), 2, "U8s[1] == 2")
 }
 
-//x:linkname test_reshape simd.TestReshape
 export function test_reshape(mutable t: &testing::T) {
     let mutable u64s_1 = simd::Uint64s {}
     let mutable u32s_1 = simd::Uint32s {}

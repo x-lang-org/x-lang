@@ -14,7 +14,7 @@ import unsafe
 const ITAB_INIT_SIZE = 512
 
 //x:linkname itab_lock runtime.itabLock
-let mutable itab_lock: Mutex
+let mutable itab_lock: Mutex_inner
 
 //x:linkname itab_table runtime.itabTable
 let mutable itab_table = &itab_table_init
@@ -60,11 +60,11 @@ function getitab(mutable inter: &Interfacetype, typ: &Type, canfail: boolean) ->
             jump 'finish
         }
     }
-    lock(&itab_lock)
+    lock_inner(&itab_lock)
     {
         m = itab_table.find(inter, typ)
         if m != nil {
-            unlock(&itab_lock)
+            unlock_inner(&itab_lock)
             jump 'finish
         }
     }
@@ -74,7 +74,7 @@ function getitab(mutable inter: &Interfacetype, typ: &Type, canfail: boolean) ->
     m.hash = 0
     itab_init(m, true)
     itab_add(m)
-    unlock(&itab_lock)
+    unlock_inner(&itab_lock)
     label 'finish:
     if m.fun[0] != 0 {
         return m
@@ -112,11 +112,11 @@ function (mutable t: &ItabTableType).find(inter: &Interfacetype, typ: &Type) -> 
 // itab_add adds the given itab to the itab hash table.
 // itabLock must be held.
 function itab_add(m: &Itab) {
-    if getg().m.mallocing != 0 {
+    if getg_inner().m.mallocing != 0 {
         throw("malloc deadlock")
     }
     let mutable t = itab_table
-    if t.count >= 3 * t.size / 4 {
+    if t.count >= 3 * (t.size / 4) {
         let mutable t2 = mallocgc((2 + 2 * t.size) * goarch::PTR_SIZE, nil, true) as &ItabTableType
         t2.size = t.size * 2
         iterate_itabs(t2.add)
@@ -218,11 +218,11 @@ function itab_init(mutable m: &Itab, first_time: boolean) -> string {
 
 function itabsinit() {
     lock_init(&itab_lock, LOCK_RANK_ITAB)
-    lock(&itab_lock)
+    lock_inner(&itab_lock)
     for md in active_modules() {
         add_module_itabs(md)
     }
-    unlock(&itab_lock)
+    unlock_inner(&itab_lock)
 }
 
 //x:linkname add_module_itabs runtime.addModuleItabs
@@ -308,7 +308,7 @@ let slice_type: &Type = eface_of(&slice_eface).type
 // conv_t converts a value of type t, which is pointed to by v, to a pointer that can
 // be used as the second word of an interface value.
 function conv_t(t: &Type, v: unsafe::Pointer) -> unsafe::Pointer {
-    if RACEENABLED {
+    if RACEENABLED_inner {
         race_read_object_pc(t, v, sys::get_caller_pc(), abi::func_pcabi_internal(conv_t))
     }
     if MSANENABLED {
@@ -324,7 +324,7 @@ function conv_t(t: &Type, v: unsafe::Pointer) -> unsafe::Pointer {
 
 //x:linkname conv_tnoptr runtime.convTnoptr
 function conv_tnoptr(t: &Type, v: unsafe::Pointer) -> unsafe::Pointer {
-    if RACEENABLED {
+    if RACEENABLED_inner {
         race_read_object_pc(t, v, sys::get_caller_pc(), abi::func_pcabi_internal(conv_tnoptr))
     }
     if MSANENABLED {
@@ -334,7 +334,7 @@ function conv_tnoptr(t: &Type, v: unsafe::Pointer) -> unsafe::Pointer {
         asanread(v, t.size_)
     }
     let x = mallocgc(t.size_, t, false)
-    memmove(x, v, t.size_)
+    memmove_inner(x, v, t.size_)
     return x
 }
 
@@ -454,11 +454,11 @@ function type_assert(mutable s: &abi::TypeAssert, t: &Type) -> &Itab {
     if not abi::use_interface_switch_cache(goarch::ARCH_FAMILY) {
         return tab
     }
-    if cheaprand() & 1023 != 0 {
+    if cheaprand_inner() & 1023 != 0 {
         return tab
     }
     let old_c = atomic::loadp((&s.cache) as unsafe::Pointer) as &abi::TypeAssertCache
-    if cheaprand() & (old_c.mask as uint32) != 0 {
+    if cheaprand_inner() & (old_c.mask as uint32) != 0 {
         return tab
     }
     let new_c = build_type_assert_cache(old_c, t, tab)
@@ -526,11 +526,11 @@ function interface_switch(mutable s: &abi::InterfaceSwitch, t: &Type) -> (intege
     if not abi::use_interface_switch_cache(goarch::ARCH_FAMILY) {
         return (case_, tab)
     }
-    if cheaprand() & 1023 != 0 {
+    if cheaprand_inner() & 1023 != 0 {
         return (case_, tab)
     }
     let old_c = atomic::loadp((&s.cache) as unsafe::Pointer) as &abi::InterfaceSwitchCache
-    if cheaprand() & (old_c.mask as uint32) != 0 {
+    if cheaprand_inner() & (old_c.mask as uint32) != 0 {
         return (case_, tab)
     }
     let new_c = build_interface_switch_cache(old_c, t, case_, tab)

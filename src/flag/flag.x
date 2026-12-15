@@ -566,9 +566,7 @@ export function set(name: string, value: string) -> Error {
 
 // is_zero_value determines whether the string represents the zero
 // value for a flag.
-function is_zero_value(flag: &Flag, value: string) -> (boolean, Error) {
-    let mutable err: Error = nil
-    _ = err
+function is_zero_value(flag: &Flag, value: string) -> (mutable ok: boolean, mutable err: Error) {
     let mutable typ = reflect::type_of(flag.value)
     let mutable z = reflect::Value {}
     if typ.kind() == reflect::POINTER {

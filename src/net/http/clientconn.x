@@ -114,8 +114,8 @@ export function (mutable t: &Transport).new_client_conn(ctx: context::Context, s
     let cm = ConnectMethod { target_scheme: scheme, target_addr: net::join_host_port(host, port), proxy_url: proxy_url }
     let mutable cc = &ClientConn {}
     const IS_CLIENT_CONN = true
-    let mutable pconn: &PersistConn = nil
-    (pconn, err) = t.dial_conn(ctx, cm, IS_CLIENT_CONN, cc.maybe_run_state_hook)
+    let (mutable pconn, _re_0_1) = t.dial_conn(ctx, cm, IS_CLIENT_CONN, cc.maybe_run_state_hook)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
@@ -314,13 +314,13 @@ struct Http1ClientConn {
 export function (mutable cc: Http1ClientConn).round_trip(mutable req: &Request) -> (&Response, Error) {
     let mutable ctx = req.context()
     let trace = httptrace::context_client_trace(ctx)
-    let mutable cancel: context::CancelCauseFunc = nil
-    (ctx, cancel) = context::with_cancel_cause(req.context())
+    let (_re_1_0, cancel) = context::with_cancel_cause(req.context())
+    ctx = _re_1_0
     if req.cancel != nil {
         concurrently { await_legacy_cancel(ctx, cancel, req) }
     }
     let treq = &TransportRequest { request: req, trace: trace, ctx: ctx, cancel: cancel }
-    let (mutable resp, err) = cc.pconn.round_trip(treq)
+    let (mutable resp, err) = cc.pconn.round_trip_inner(treq)
     if err != nil {
         return (nil, err)
     }
@@ -329,7 +329,7 @@ export function (mutable cc: Http1ClientConn).round_trip(mutable req: &Request) 
 }
 
 export function (mutable cc: Http1ClientConn).close() -> Error {
-    cc.pconn.close(errors::new("ClientConn closed"))
+    cc.pconn.close_inner(errors::new("ClientConn closed"))
     return nil
 }
 

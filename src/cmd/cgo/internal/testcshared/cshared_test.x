@@ -118,7 +118,7 @@ function test_main_inner(mutable m: &testing::M) -> integer {
     }
     when goos is {
         "darwin" | "ios" => {
-            cc = cc.extend(["-framework", "CoreFoundation", "-framework", "Foundation"])
+            cc = cc.extend(([string]) { "-framework", "CoreFoundation", "-framework", "Foundation" })
         }
         "android" => {
             cc = cc.appending("-pie")
@@ -230,8 +230,8 @@ function create_headers() -> Error {
     defer os::remove_all(obj_dir)
     let mutable args = ["go", "tool", "cgo", "-objdir", obj_dir, "-exportheader", "p.h", filepath::join(".", "p", "p.go")]
     let mutable cmd = exec::command(args[0], args[1..]...)
-    let mutable out: [byte] = nil
-    (out, err) = cmd.combined_output()
+    let (mutable out, _re_0_1) = cmd.combined_output()
+    err = _re_0_1
     if err != nil {
         return fmt::errorf("command failed: %v\n%v\n%s\n", args, err, out)
     }
@@ -374,8 +374,8 @@ function check_number_of_exported_symbols_windows(mutable t: &testing::T, mutabl
     if err != nil {
         t.fatalf("build failure: %s\n%s\n", err, out as string)
     }
-    let mutable f: &pe::File = nil
-    (f, err) = pe::open(objfile)
+    let (mutable f, _re_1_1) = pe::open(objfile)
+    err = _re_1_1
     if err != nil {
         t.fatalf("pe.Open failed: %v", err)
     }
@@ -400,20 +400,20 @@ function check_number_of_exported_symbols_windows(mutable t: &testing::T, mutabl
     if section == nil {
         t.fatal("no section contains export directory")
     }
-    let mutable d: [byte] = nil
-    (d, err) = section.data()
+    let (mutable d, _re_2_1) = section.data()
+    err = _re_2_1
     if err != nil {
         t.fatal(err)
     }
     d = d[idd.virtual_address - section.section_header.virtual_address..]
     // TODO: deduplicate this struct from cmd/link/internal/ld/pe.go
     struct IMAGE_EXPORT_DIRECTORY {
-        _pad0: [uint32; 2],
-        _pad1: [uint16; 2],
-        _pad2: [uint32; 2],
+        _: [uint32; 2],
+        _: [uint16; 2],
+        _: [uint32; 2],
         export number_of_functions: uint32,
         export number_of_names: uint32,
-        _pad3: [uint32; 3],
+        _: [uint32; 3],
     }
     let mutable e = IMAGE_EXPORT_DIRECTORY {}
     {
@@ -592,8 +592,8 @@ export function test_pie(mutable t: &testing::T) {
     if ds == nil {
         t.fatalf("no SHT_DYNAMIC section")
     }
-    let mutable d: [byte] = nil
-    (d, err) = ds.data()
+    let (mutable d, _re_3_1) = ds.data()
+    err = _re_3_1
     if err != nil {
         t.fatalf("can't read SHT_DYNAMIC contents: %v", err)
     }
@@ -635,8 +635,8 @@ export function test_cached_install(mutable t: &testing::T) {
     let env = cmd.environ().appending_all(["GOPATH=" + tmpdir, "GOBIN=" + filepath::join(tmpdir, "bin"), "GO111MODULE=off"])
     cmd.env = env
     t.log(buildcmd)
-    let mutable out: [byte] = nil
-    (out, err) = cmd.combined_output()
+    let (mutable out, _re_4_1) = cmd.combined_output()
+    err = _re_4_1
     t.logf("%s", out)
     if err != nil {
         t.fatal(err)
@@ -779,8 +779,8 @@ export function test_issue36233(mutable t: &testing::T) {
     defer os::remove_all(tmpdir)
     const EXPORT_HEADER = "issue36233.h"
     run(t, nil, "go", "tool", "cgo", "-exportheader", EXPORT_HEADER, "-objdir", tmpdir, "./issue36233/issue36233.go")
-    let mutable data: [byte] = nil
-    (data, err) = os::read_file(EXPORT_HEADER)
+    let (data, _re_5_1) = os::read_file(EXPORT_HEADER)
+    err = _re_5_1
     if err != nil {
         t.fatal(err)
     }

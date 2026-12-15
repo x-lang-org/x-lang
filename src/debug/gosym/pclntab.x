@@ -103,9 +103,8 @@ function (t: &LineTable).parse(target_pc: uint64, target_line: integer) -> ([byt
 }
 
 function (mutable t: &LineTable).slice(mutable pc: uint64) -> &LineTable {
-    let mutable data: [byte] = nil
-    let mutable line: integer = 0
-    (data, pc, line) = t.parse(pc, -1)
+    let (data, _re_0_1, line) = t.parse(pc, -1)
+    pc = _re_0_1
     return &LineTable { data: data, pc: pc, line: line }
 }
 
@@ -631,9 +630,7 @@ function (mutable t: &LineTable).find_file_line(entry: uint64, filetab: uint32, 
 }
 
 // LineTable.go12_pc_to_line maps program counter to line number for the Go 1.2+ pcln table.
-function (mutable t: &LineTable).go12_pc_to_line(pc: uint64) -> integer {
-    let mutable line: integer = 0
-    _ = line
+function (mutable t: &LineTable).go12_pc_to_line(pc: uint64) -> (mutable line: integer) {
     defer function() {
         if not DISABLE_RECOVER and recover() != nil {
             line = -1
@@ -649,9 +646,7 @@ function (mutable t: &LineTable).go12_pc_to_line(pc: uint64) -> integer {
 }
 
 // LineTable.go12_pc_to_file maps program counter to file name for the Go 1.2+ pcln table.
-function (mutable t: &LineTable).go12_pc_to_file(pc: uint64) -> string {
-    let mutable file: string = ""
-    _ = file
+function (mutable t: &LineTable).go12_pc_to_file(pc: uint64) -> (mutable file: string) {
     defer function() {
         if not DISABLE_RECOVER and recover() != nil {
             file = ""
@@ -684,9 +679,7 @@ function (mutable t: &LineTable).go12_pc_to_file(pc: uint64) -> string {
 }
 
 // LineTable.go12_line_to_pc maps a (file, line) pair to a program counter for the Go 1.2+ pcln table.
-function (mutable t: &LineTable).go12_line_to_pc(file: string, line: integer) -> uint64 {
-    let mutable pc: uint64 = 0
-    _ = pc
+function (mutable t: &LineTable).go12_line_to_pc(file: string, line: integer) -> (mutable pc: uint64) {
     defer function() {
         if not DISABLE_RECOVER and recover() != nil {
             pc = 0

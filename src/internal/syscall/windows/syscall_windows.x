@@ -179,7 +179,7 @@ export struct FILE_BASIC_INFO {
     export last_write_time: int64,
     export changed_time: int64,
     export file_attributes: uint32,
-    _uint32: uint32,
+    _: uint32,
 }
 
 export const IF_OPER_STATUS_UP = 1
@@ -353,8 +353,8 @@ export function rename(oldpath: string, newpath: string) -> Error {
     if err != nil {
         return err
     }
-    let mutable to: &uint16 = nil
-    (to, err) = syscall::utf16_ptr_from_string(newpath)
+    let (to, _re_0_1) = syscall::utf16_ptr_from_string(newpath)
+    err = _re_0_1
     if err != nil {
         return err
     }

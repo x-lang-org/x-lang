@@ -3475,7 +3475,7 @@ function p521_from_montgomery(mutable out1: &P521NonMontgomeryDomainFieldElement
     (x118, x119) = bits::add64(x68, x100, x117 as P521Uint1 as uint64)
     let mutable x120: uint64 = 0
     let mutable x121: uint64 = 0
-    (x120, x121) = bits::add64((x69 as P521Uint1 as uint64) + (x53 as P521Uint1 as uint64) + (x35 as P521Uint1 as uint64) + x3, x102, x119 as P521Uint1 as uint64)
+    (x120, x121) = bits::add64((x69 as P521Uint1 as uint64) + ((x53 as P521Uint1 as uint64) + ((x35 as P521Uint1 as uint64) + x3)), x102, x119 as P521Uint1 as uint64)
     let mutable x122: uint64 = 0
     let mutable x123: uint64 = 0
     (x122, x123) = bits::add64(x106, arg1[2], 0x0 as uint64)
@@ -3576,7 +3576,7 @@ function p521_from_montgomery(mutable out1: &P521NonMontgomeryDomainFieldElement
     (x186, x187) = bits::add64(x136, x168, x185 as P521Uint1 as uint64)
     let mutable x188: uint64 = 0
     let mutable x189: uint64 = 0
-    (x188, x189) = bits::add64((x137 as P521Uint1 as uint64) + (x121 as P521Uint1 as uint64) + (x103 as P521Uint1 as uint64) + x71, x170, x187 as P521Uint1 as uint64)
+    (x188, x189) = bits::add64((x137 as P521Uint1 as uint64) + ((x121 as P521Uint1 as uint64) + ((x103 as P521Uint1 as uint64) + x71)), x170, x187 as P521Uint1 as uint64)
     let mutable x190: uint64 = 0
     let mutable x191: uint64 = 0
     (x190, x191) = bits::add64(x174, arg1[3], 0x0 as uint64)
@@ -3677,7 +3677,7 @@ function p521_from_montgomery(mutable out1: &P521NonMontgomeryDomainFieldElement
     (x254, x255) = bits::add64(x204, x236, x253 as P521Uint1 as uint64)
     let mutable x256: uint64 = 0
     let mutable x257: uint64 = 0
-    (x256, x257) = bits::add64((x205 as P521Uint1 as uint64) + (x189 as P521Uint1 as uint64) + (x171 as P521Uint1 as uint64) + x139, x238, x255 as P521Uint1 as uint64)
+    (x256, x257) = bits::add64((x205 as P521Uint1 as uint64) + ((x189 as P521Uint1 as uint64) + ((x171 as P521Uint1 as uint64) + x139)), x238, x255 as P521Uint1 as uint64)
     let mutable x258: uint64 = 0
     let mutable x259: uint64 = 0
     (x258, x259) = bits::add64(x242, arg1[4], 0x0 as uint64)
@@ -3778,7 +3778,7 @@ function p521_from_montgomery(mutable out1: &P521NonMontgomeryDomainFieldElement
     (x322, x323) = bits::add64(x272, x304, x321 as P521Uint1 as uint64)
     let mutable x324: uint64 = 0
     let mutable x325: uint64 = 0
-    (x324, x325) = bits::add64((x273 as P521Uint1 as uint64) + (x257 as P521Uint1 as uint64) + (x239 as P521Uint1 as uint64) + x207, x306, x323 as P521Uint1 as uint64)
+    (x324, x325) = bits::add64((x273 as P521Uint1 as uint64) + ((x257 as P521Uint1 as uint64) + ((x239 as P521Uint1 as uint64) + x207)), x306, x323 as P521Uint1 as uint64)
     let mutable x326: uint64 = 0
     let mutable x327: uint64 = 0
     (x326, x327) = bits::add64(x310, arg1[5], 0x0 as uint64)
@@ -3879,7 +3879,7 @@ function p521_from_montgomery(mutable out1: &P521NonMontgomeryDomainFieldElement
     (x390, x391) = bits::add64(x340, x372, x389 as P521Uint1 as uint64)
     let mutable x392: uint64 = 0
     let mutable x393: uint64 = 0
-    (x392, x393) = bits::add64((x341 as P521Uint1 as uint64) + (x325 as P521Uint1 as uint64) + (x307 as P521Uint1 as uint64) + x275, x374, x391 as P521Uint1 as uint64)
+    (x392, x393) = bits::add64((x341 as P521Uint1 as uint64) + ((x325 as P521Uint1 as uint64) + ((x307 as P521Uint1 as uint64) + x275)), x374, x391 as P521Uint1 as uint64)
     let mutable x394: uint64 = 0
     let mutable x395: uint64 = 0
     (x394, x395) = bits::add64(x378, arg1[6], 0x0 as uint64)
@@ -3980,7 +3980,7 @@ function p521_from_montgomery(mutable out1: &P521NonMontgomeryDomainFieldElement
     (x458, x459) = bits::add64(x408, x440, x457 as P521Uint1 as uint64)
     let mutable x460: uint64 = 0
     let mutable x461: uint64 = 0
-    (x460, x461) = bits::add64((x409 as P521Uint1 as uint64) + (x393 as P521Uint1 as uint64) + (x375 as P521Uint1 as uint64) + x343, x442, x459 as P521Uint1 as uint64)
+    (x460, x461) = bits::add64((x409 as P521Uint1 as uint64) + ((x393 as P521Uint1 as uint64) + ((x375 as P521Uint1 as uint64) + x343)), x442, x459 as P521Uint1 as uint64)
     let mutable x462: uint64 = 0
     let mutable x463: uint64 = 0
     (x462, x463) = bits::add64(x446, arg1[7], 0x0 as uint64)
@@ -4081,7 +4081,7 @@ function p521_from_montgomery(mutable out1: &P521NonMontgomeryDomainFieldElement
     (x526, x527) = bits::add64(x476, x508, x525 as P521Uint1 as uint64)
     let mutable x528: uint64 = 0
     let mutable x529: uint64 = 0
-    (x528, x529) = bits::add64((x477 as P521Uint1 as uint64) + (x461 as P521Uint1 as uint64) + (x443 as P521Uint1 as uint64) + x411, x510, x527 as P521Uint1 as uint64)
+    (x528, x529) = bits::add64((x477 as P521Uint1 as uint64) + ((x461 as P521Uint1 as uint64) + ((x443 as P521Uint1 as uint64) + x411)), x510, x527 as P521Uint1 as uint64)
     let mutable x530: uint64 = 0
     let mutable x531: uint64 = 0
     (x530, x531) = bits::add64(x514, arg1[8], 0x0 as uint64)
@@ -4182,8 +4182,8 @@ function p521_from_montgomery(mutable out1: &P521NonMontgomeryDomainFieldElement
     (x594, x595) = bits::add64(x544, x576, x593 as P521Uint1 as uint64)
     let mutable x596: uint64 = 0
     let mutable x597: uint64 = 0
-    (x596, x597) = bits::add64((x545 as P521Uint1 as uint64) + (x529 as P521Uint1 as uint64) + (x511 as P521Uint1 as uint64) + x479, x578, x595 as P521Uint1 as uint64)
-    let x598 = (x597 as P521Uint1 as uint64) + (x579 as P521Uint1 as uint64) + x547
+    (x596, x597) = bits::add64((x545 as P521Uint1 as uint64) + ((x529 as P521Uint1 as uint64) + ((x511 as P521Uint1 as uint64) + x479)), x578, x595 as P521Uint1 as uint64)
+    let x598 = (x597 as P521Uint1 as uint64) + ((x579 as P521Uint1 as uint64) + x547)
     let mutable x599: uint64 = 0
     let mutable x600: uint64 = 0
     (x599, x600) = bits::sub64(x582, 0xffffffffffffffff, 0x0 as uint64)
@@ -4435,7 +4435,7 @@ function p521_to_montgomery(mutable out1: &P521MontgomeryDomainFieldElement, arg
     (x123, x124) = bits::add64(x73, x105, x122 as P521Uint1 as uint64)
     let mutable x125: uint64 = 0
     let mutable x126: uint64 = 0
-    (x125, x126) = bits::add64((x74 as P521Uint1 as uint64) + (x58 as P521Uint1 as uint64) + (x40 as P521Uint1 as uint64) + x8, x107, x124 as P521Uint1 as uint64)
+    (x125, x126) = bits::add64((x74 as P521Uint1 as uint64) + ((x58 as P521Uint1 as uint64) + ((x40 as P521Uint1 as uint64) + x8)), x107, x124 as P521Uint1 as uint64)
     let mutable x127: uint64 = 0
     let mutable x128: uint64 = 0
     (x128, x127) = bits::mul64(arg1[3], 0x400000000000)
@@ -4536,7 +4536,7 @@ function p521_to_montgomery(mutable out1: &P521MontgomeryDomainFieldElement, arg
     (x191, x192) = bits::add64(x141, x173, x190 as P521Uint1 as uint64)
     let mutable x193: uint64 = 0
     let mutable x194: uint64 = 0
-    (x193, x194) = bits::add64((x142 as P521Uint1 as uint64) + (x126 as P521Uint1 as uint64) + (x108 as P521Uint1 as uint64) + x76, x175, x192 as P521Uint1 as uint64)
+    (x193, x194) = bits::add64((x142 as P521Uint1 as uint64) + ((x126 as P521Uint1 as uint64) + ((x108 as P521Uint1 as uint64) + x76)), x175, x192 as P521Uint1 as uint64)
     let mutable x195: uint64 = 0
     let mutable x196: uint64 = 0
     (x196, x195) = bits::mul64(arg1[4], 0x400000000000)
@@ -4637,7 +4637,7 @@ function p521_to_montgomery(mutable out1: &P521MontgomeryDomainFieldElement, arg
     (x259, x260) = bits::add64(x209, x241, x258 as P521Uint1 as uint64)
     let mutable x261: uint64 = 0
     let mutable x262: uint64 = 0
-    (x261, x262) = bits::add64((x210 as P521Uint1 as uint64) + (x194 as P521Uint1 as uint64) + (x176 as P521Uint1 as uint64) + x144, x243, x260 as P521Uint1 as uint64)
+    (x261, x262) = bits::add64((x210 as P521Uint1 as uint64) + ((x194 as P521Uint1 as uint64) + ((x176 as P521Uint1 as uint64) + x144)), x243, x260 as P521Uint1 as uint64)
     let mutable x263: uint64 = 0
     let mutable x264: uint64 = 0
     (x264, x263) = bits::mul64(arg1[5], 0x400000000000)
@@ -4738,7 +4738,7 @@ function p521_to_montgomery(mutable out1: &P521MontgomeryDomainFieldElement, arg
     (x327, x328) = bits::add64(x277, x309, x326 as P521Uint1 as uint64)
     let mutable x329: uint64 = 0
     let mutable x330: uint64 = 0
-    (x329, x330) = bits::add64((x278 as P521Uint1 as uint64) + (x262 as P521Uint1 as uint64) + (x244 as P521Uint1 as uint64) + x212, x311, x328 as P521Uint1 as uint64)
+    (x329, x330) = bits::add64((x278 as P521Uint1 as uint64) + ((x262 as P521Uint1 as uint64) + ((x244 as P521Uint1 as uint64) + x212)), x311, x328 as P521Uint1 as uint64)
     let mutable x331: uint64 = 0
     let mutable x332: uint64 = 0
     (x332, x331) = bits::mul64(arg1[6], 0x400000000000)
@@ -4839,7 +4839,7 @@ function p521_to_montgomery(mutable out1: &P521MontgomeryDomainFieldElement, arg
     (x395, x396) = bits::add64(x345, x377, x394 as P521Uint1 as uint64)
     let mutable x397: uint64 = 0
     let mutable x398: uint64 = 0
-    (x397, x398) = bits::add64((x346 as P521Uint1 as uint64) + (x330 as P521Uint1 as uint64) + (x312 as P521Uint1 as uint64) + x280, x379, x396 as P521Uint1 as uint64)
+    (x397, x398) = bits::add64((x346 as P521Uint1 as uint64) + ((x330 as P521Uint1 as uint64) + ((x312 as P521Uint1 as uint64) + x280)), x379, x396 as P521Uint1 as uint64)
     let mutable x399: uint64 = 0
     let mutable x400: uint64 = 0
     (x400, x399) = bits::mul64(arg1[7], 0x400000000000)
@@ -4940,7 +4940,7 @@ function p521_to_montgomery(mutable out1: &P521MontgomeryDomainFieldElement, arg
     (x463, x464) = bits::add64(x413, x445, x462 as P521Uint1 as uint64)
     let mutable x465: uint64 = 0
     let mutable x466: uint64 = 0
-    (x465, x466) = bits::add64((x414 as P521Uint1 as uint64) + (x398 as P521Uint1 as uint64) + (x380 as P521Uint1 as uint64) + x348, x447, x464 as P521Uint1 as uint64)
+    (x465, x466) = bits::add64((x414 as P521Uint1 as uint64) + ((x398 as P521Uint1 as uint64) + ((x380 as P521Uint1 as uint64) + x348)), x447, x464 as P521Uint1 as uint64)
     let mutable x467: uint64 = 0
     let mutable x468: uint64 = 0
     (x468, x467) = bits::mul64(arg1[8], 0x400000000000)
@@ -5041,8 +5041,8 @@ function p521_to_montgomery(mutable out1: &P521MontgomeryDomainFieldElement, arg
     (x531, x532) = bits::add64(x481, x513, x530 as P521Uint1 as uint64)
     let mutable x533: uint64 = 0
     let mutable x534: uint64 = 0
-    (x533, x534) = bits::add64((x482 as P521Uint1 as uint64) + (x466 as P521Uint1 as uint64) + (x448 as P521Uint1 as uint64) + x416, x515, x532 as P521Uint1 as uint64)
-    let x535 = (x534 as P521Uint1 as uint64) + (x516 as P521Uint1 as uint64) + x484
+    (x533, x534) = bits::add64((x482 as P521Uint1 as uint64) + ((x466 as P521Uint1 as uint64) + ((x448 as P521Uint1 as uint64) + x416)), x515, x532 as P521Uint1 as uint64)
+    let x535 = (x534 as P521Uint1 as uint64) + ((x516 as P521Uint1 as uint64) + x484)
     let mutable x536: uint64 = 0
     let mutable x537: uint64 = 0
     (x536, x537) = bits::sub64(x519, 0xffffffffffffffff, 0x0 as uint64)

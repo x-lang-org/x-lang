@@ -12,9 +12,7 @@ import sync
 import sync.atomic
 import sync.atomic as .
 import testing
-import unsafe as _
 
-//x:linkname test_value sync/atomic.TestValue
 export function test_value(mutable t: &testing::T) {
     let mutable v: Value = atomic::Value {}
     if v.load() != nil {
@@ -38,7 +36,6 @@ export function test_value(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_value_large sync/atomic.TestValueLarge
 export function test_value_large(mutable t: &testing::T) {
     let mutable v: Value = atomic::Value {}
     v.store("foo")
@@ -59,7 +56,6 @@ export function test_value_large(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_value_panic sync/atomic.TestValuePanic
 export function test_value_panic(mutable t: &testing::T) {
     const NIL_ERR = "sync/atomic: store of nil value into Value"
     const BAD_ERR = "sync/atomic: store of inconsistently typed value into Value"
@@ -94,7 +90,6 @@ export function test_value_panic(mutable t: &testing::T) {
     }()
 }
 
-//x:linkname test_value_concurrent sync/atomic.TestValueConcurrent
 export function test_value_concurrent(mutable t: &testing::T) {
     let tests: [[any]] = [[0 as uint16, ~(0 as uint16), (1 + (2 << 8)) as uint16, (3 + (4 << 8)) as uint16], [0 as uint32, ~(0 as uint32), (1 + (2 << 16)) as uint32, (3 + (4 << 16)) as uint32], [0 as uint64, ~(0 as uint64), (1 + (2 << 32)) as uint64, (3 + (4 << 32)) as uint64], [complex(0, 0), complex(1, 2), complex(3, 4), complex(5, 6)]]
     let mutable p = 4 * runtime::gomaxprocs(0)
@@ -146,7 +141,6 @@ export function test_value_concurrent(mutable t: &testing::T) {
     }
 }
 
-//x:linkname benchmark_value_read sync/atomic.BenchmarkValueRead
 export function benchmark_value_read(mutable b: &testing::B) {
     let mutable v: Value = atomic::Value {}
     v.store(&integer::zero())
@@ -160,10 +154,8 @@ export function benchmark_value_read(mutable b: &testing::B) {
     })
 }
 
-//x:linkname value_swap_tests sync/atomic.Value_SwapTests
 export let value_swap_tests: [struct { init: any, new: any, want: any, err: any }] = [struct { init: any, new: any, want: any, err: any } { init: nil, new: nil, err: "sync/atomic: swap of nil value into Value" }, struct { init: any, new: any, want: any, err: any } { init: nil, new: true, want: nil, err: nil }, struct { init: any, new: any, want: any, err: any } { init: true, new: "", err: "sync/atomic: swap of inconsistently typed value into Value" }, struct { init: any, new: any, want: any, err: any } { init: true, new: false, want: true, err: nil }]
 
-//x:linkname test_value_swap sync/atomic.TestValue_Swap
 export function test_value_swap(mutable t: &testing::T) {
     for (i, tt) in value_swap_tests {
         t.run(strconv::itoa(i), function(mutable t: &testing::T) {
@@ -198,7 +190,6 @@ export function test_value_swap(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_value_swap_concurrent sync/atomic.TestValueSwapConcurrent
 export function test_value_swap_concurrent(mutable t: &testing::T) {
     let mutable v: Value = atomic::Value {}
     let mutable count: uint64 = 0
@@ -210,8 +201,9 @@ export function test_value_swap_concurrent(mutable t: &testing::T) {
         n = 1000
     }
     {
-        let mutable i = 0 as uint64
-        while i < m * n {
+        let mutable i_iter_0 = 0 as uint64
+        while i_iter_0 < m * n {
+            let mutable i = i_iter_0
             g.add(1)
             concurrently { function() {
                 let mutable c: uint64 = 0
@@ -230,12 +222,12 @@ export function test_value_swap_concurrent(mutable t: &testing::T) {
                 atomic::add_uint64(&count, c)
                 g.done()
             }() }
-            i += n
+            i_iter_0 += n
         }
     }
     g.wait()
     {
-        let want = (m * n - 1) * m * n / 2
+        let want = (m * n - 1) * (m * n) / 2
         let got = count + assert_as<uint64>(v.load())
         if got != want {
             t.errorf("sum from 0 to %d was %d, want %v", m * n - 1, got, want)
@@ -243,13 +235,10 @@ export function test_value_swap_concurrent(mutable t: &testing::T) {
     }
 }
 
-//x:linkname heap_a sync/atomic.heapA
 let heap_a = struct { uint: uint } { uint: 0 }
 
-//x:linkname heap_b sync/atomic.heapB
 let heap_b = struct { uint: uint } { uint: 0 }
 
-//x:linkname value_compare_and_swap_tests sync/atomic.Value_CompareAndSwapTests
 export let value_compare_and_swap_tests: [struct { init: any, new: any, old: any, want: boolean, err: any }] = [struct { init: any, new: any, old: any, want: boolean, err: any } {
     init: nil,
     new: nil,
@@ -292,7 +281,6 @@ export let value_compare_and_swap_tests: [struct { init: any, new: any, old: any
     err: nil,
 }]
 
-//x:linkname test_value_compare_and_swap sync/atomic.TestValue_CompareAndSwap
 export function test_value_compare_and_swap(mutable t: &testing::T) {
     for (i, tt) in value_compare_and_swap_tests {
         t.run(strconv::itoa(i), function(mutable t: &testing::T) {
@@ -321,7 +309,6 @@ export function test_value_compare_and_swap(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_value_compare_and_swap_concurrent sync/atomic.TestValueCompareAndSwapConcurrent
 export function test_value_compare_and_swap_concurrent(mutable t: &testing::T) {
     let mutable v: Value = atomic::Value {}
     let mutable w = sync::WaitGroup {}
@@ -333,8 +320,9 @@ export function test_value_compare_and_swap_concurrent(mutable t: &testing::T) {
         n = 100
     }
     {
-        let mutable i = 0
-        while i < m {
+        let mutable i_iter_1 = 0
+        while i_iter_1 < m {
+            let mutable i = i_iter_1
             w.add(1)
             concurrently { function() {
                 {
@@ -348,7 +336,7 @@ export function test_value_compare_and_swap_concurrent(mutable t: &testing::T) {
                 }
                 w.done()
             }() }
-            i += 1
+            i_iter_1 += 1
         }
     }
     w.wait()

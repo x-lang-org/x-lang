@@ -53,7 +53,7 @@ function match_packages(mutable ld: &Loader, mutable ctx: context::Context, muta
         tree_can_match = pkgpattern::tree_can_match_pattern(m.pattern())
     }
     let mutable mu = sync::Mutex {}
-    let mutable have = { "builtin": true }
+    let mutable have: {string: boolean} = { "builtin": true }
     let add_pkg = function(p: string) {
         mu.lock()
         m.pkgs = m.pkgs.appending(p)

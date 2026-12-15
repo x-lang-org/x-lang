@@ -350,15 +350,15 @@ function (mutable sp: &SourcePrinter).expand_addresses(rpt: &Report, addrs: {uin
             fmt::fprintf(os::stderr, "Failed to compute objdump address for range start %x: %v\n", r.begin, err)
             continue
         }
-        let mutable obj_end: uint64 = 0
-        (obj_end, err) = r.obj.obj_addr(r.end)
+        let (obj_end, _re_0_1) = r.obj.obj_addr(r.end)
+        err = _re_0_1
         if err != nil {
             fmt::fprintf(os::stderr, "Failed to compute objdump address for range end %x: %v\n", r.end, err)
             continue
         }
         let base = r.begin - obj_begin
-        let mutable insts: [plugin::Inst] = nil
-        (insts, err) = sp.object_tool.disasm(r.mapping.file, obj_begin, obj_end, rpt.options.intel_syntax)
+        let (insts, _re_1_1) = sp.object_tool.disasm(r.mapping.file, obj_begin, obj_end, rpt.options.intel_syntax)
+        err = _re_1_1
         if err != nil {
             continue
         }

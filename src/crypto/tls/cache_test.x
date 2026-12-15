@@ -9,7 +9,6 @@ import encoding.pem
 import runtime
 import testing
 import time
-import crypto.x509
 
 export function test_weak_cert_cache(mutable t: &testing::T) {
     let mutable wcc = WeakCertCache {}
@@ -21,8 +20,8 @@ export function test_weak_cert_cache(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("newCert failed: %s", err)
     }
-    let mutable cert_b: &x509::Certificate = nil
-    (cert_b, err) = wcc.new_cert(p.bytes)
+    let (mutable cert_b, _re_0_1) = wcc.new_cert(p.bytes)
+    err = _re_0_1
     if err != nil {
         t.fatalf("newCert failed: %s", err)
     }

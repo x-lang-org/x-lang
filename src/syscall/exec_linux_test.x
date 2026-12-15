@@ -28,7 +28,6 @@ import testing
 import time
 import unsafe
 
-//x:linkname whoami_newuser syscall.whoamiNEWUSER
 // whoami_newuser returns a command that runs "whoami" with CLONE_NEWUSER,
 // mapping uid and gid 0 to the actual uid and gid of the test.
 function whoami_newuser(mutable t: &testing::T, uid: integer, gid: integer, setgroups: boolean) -> &exec::Cmd {
@@ -44,9 +43,8 @@ function whoami_newuser(mutable t: &testing::T, uid: integer, gid: integer, setg
     return cmd
 }
 
-//x:linkname test_clone_newuser_and_remap syscall.TestCloneNEWUSERAndRemap
 export function test_clone_newuser_and_remap(mutable t: &testing::T) {
-    for setgroups in [false, true] {
+    for setgroups in (([boolean]) { false, true }) {
         t.run(fmt::sprintf("setgroups=%v", setgroups), function(mutable t: &testing::T) {
             let uid = os::getuid()
             let gid = os::getgid()
@@ -81,7 +79,6 @@ export function test_clone_newuser_and_remap(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_empty_cred_groups_disable_setgroups syscall.TestEmptyCredGroupsDisableSetgroups
 export function test_empty_cred_groups_disable_setgroups(mutable t: &testing::T) {
     let mutable cmd = whoami_newuser(t, os::getuid(), os::getgid(), false)
     cmd.sys_proc_attr.credential = &syscall::Credential {}
@@ -96,7 +93,6 @@ export function test_empty_cred_groups_disable_setgroups(mutable t: &testing::T)
     }
 }
 
-//x:linkname test_unshare syscall.TestUnshare
 export function test_unshare(mutable t: &testing::T) {
     let path = "/proc/net/dev"
     {
@@ -121,8 +117,8 @@ export function test_unshare(mutable t: &testing::T) {
     }
     let mutable cmd = testenv::command(t, "cat", path)
     cmd.sys_proc_attr = &syscall::SysProcAttr { unshareflags: syscall::CLONE_NEWNET }
-    let mutable out: [byte] = nil
-    (out, err) = cmd.combined_output()
+    let (out, _re_0_1) = cmd.combined_output()
+    err = _re_0_1
     if err != nil {
         if testenv::syscall_is_not_supported(err) {
             t.skipf("skipping due to permission error: %v", err)
@@ -142,7 +138,6 @@ export function test_unshare(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_group_cleanup syscall.TestGroupCleanup
 export function test_group_cleanup(mutable t: &testing::T) {
     testenv::must_have_exec_path(t, "id")
     let mutable cmd = testenv::command(t, "id")
@@ -162,7 +157,6 @@ export function test_group_cleanup(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_group_cleanup_user_namespace syscall.TestGroupCleanupUserNamespace
 export function test_group_cleanup_user_namespace(mutable t: &testing::T) {
     testenv::must_have_exec_path(t, "id")
     let mutable cmd = testenv::command(t, "id")
@@ -189,7 +183,6 @@ export function test_group_cleanup_user_namespace(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_unshare_mount_name_space syscall.TestUnshareMountNameSpace
 // Test for https://go.dev/issue/19661: unshare fails because systemd
 // has forced / to be shared
 export function test_unshare_mount_name_space(mutable t: &testing::T) {
@@ -238,7 +231,6 @@ export function test_unshare_mount_name_space(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_unshare_mount_name_space_chroot syscall.TestUnshareMountNameSpaceChroot
 // Test for Issue 20103: unshare fails when chroot is used
 export function test_unshare_mount_name_space_chroot(mutable t: &testing::T) {
     const MOUNT_NOT_SUPPORTED = "mount is not supported: "
@@ -304,7 +296,6 @@ export function test_unshare_mount_name_space_chroot(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_unshare_uid_gid_mapping syscall.TestUnshareUidGidMapping
 // Test for Issue 29789: unshare fails when uid/gid mapping is specified
 export function test_unshare_uid_gid_mapping(mutable t: &testing::T) {
     if asan::ENABLED {
@@ -341,7 +332,6 @@ export function test_unshare_uid_gid_mapping(mutable t: &testing::T) {
     }
 }
 
-//x:linkname prepare_cgroup_fd syscall.prepareCgroupFD
 function prepare_cgroup_fd(mutable t: &testing::T) -> (integer, string) {
     t.helper()
     const O_PATH = 0x200000
@@ -361,8 +351,8 @@ function prepare_cgroup_fd(mutable t: &testing::T) -> (integer, string) {
     if cg.length() == self_cg.length() {
         t.skipf("cgroup v2 not available (/proc/self/cgroup contents: %q)", self_cg)
     }
-    let mutable sub_cgroup: string = ""
-    (sub_cgroup, err) = os::mkdir_temp(PREFIX + (bytes::trim_space(cg) as string), "subcg-")
+    let (sub_cgroup, _re_1_1) = os::mkdir_temp(PREFIX + (bytes::trim_space(cg) as string), "subcg-")
+    err = _re_1_1
     if err != nil {
         if os::is_not_exist(err) or testenv::syscall_is_not_supported(err) {
             t.skipf("skipping: %v", err)
@@ -372,8 +362,8 @@ function prepare_cgroup_fd(mutable t: &testing::T) -> (integer, string) {
     t.cleanup(function() {
         syscall::rmdir(sub_cgroup)
     })
-    let mutable cgroup_fd: integer = 0
-    (cgroup_fd, err) = syscall::open(sub_cgroup, O_PATH, 0)
+    let (cgroup_fd, _re_2_1) = syscall::open(sub_cgroup, O_PATH, 0)
+    err = _re_2_1
     if err != nil {
         t.fatal(&os::PathError { op: "open", path: sub_cgroup, err: err })
     }
@@ -383,7 +373,6 @@ function prepare_cgroup_fd(mutable t: &testing::T) -> (integer, string) {
     return (cgroup_fd, "/" + path::base(sub_cgroup))
 }
 
-//x:linkname test_use_cgroup_fd syscall.TestUseCgroupFD
 export function test_use_cgroup_fd(mutable t: &testing::T) {
     if os::getenv("GO_WANT_HELPER_PROCESS") == "1" {
         let (self_cg, err) = os::read_file("/proc/self/cgroup")
@@ -411,7 +400,6 @@ export function test_use_cgroup_fd(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_clone_time_namespace syscall.TestCloneTimeNamespace
 export function test_clone_time_namespace(mutable t: &testing::T) {
     if os::getenv("GO_WANT_HELPER_PROCESS") == "1" {
         let (timens, err) = os::readlink("/proc/self/ns/time")
@@ -433,8 +421,8 @@ export function test_clone_time_namespace(mutable t: &testing::T) {
         }
         t.fatalf("Cmd failed with err %v, output: %s", err, out)
     }
-    let mutable timens: string = ""
-    (timens, err) = os::readlink("/proc/self/ns/time")
+    let (timens, _re_3_1) = os::readlink("/proc/self/ns/time")
+    err = _re_3_1
     if err != nil {
         t.fatal(err)
     }
@@ -445,7 +433,6 @@ export function test_clone_time_namespace(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_pid_fd_inner syscall.testPidFD
 function test_pid_fd_inner(mutable t: &testing::T, userns: boolean) -> Error {
     if os::getenv("GO_WANT_HELPER_PROCESS") == "1" {
         time::sleep(time::HOUR)
@@ -490,7 +477,6 @@ function test_pid_fd_inner(mutable t: &testing::T, userns: boolean) -> Error {
     return nil
 }
 
-//x:linkname test_pid_fd syscall.TestPidFD
 export function test_pid_fd(mutable t: &testing::T) {
     {
         let err = test_pid_fd_inner(t, false)
@@ -500,7 +486,6 @@ export function test_pid_fd(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_pid_fd_with_user_ns syscall.TestPidFDWithUserNS
 export function test_pid_fd_with_user_ns(mutable t: &testing::T) {
     {
         let err = test_pid_fd_inner(t, true)
@@ -513,7 +498,6 @@ export function test_pid_fd_with_user_ns(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_pid_fd_clone3 syscall.TestPidFDClone3
 export function test_pid_fd_clone3(mutable t: &testing::T) {
     *syscall::force_clone3 = true
     defer function() {
@@ -550,7 +534,6 @@ struct Caps {
     data: [CapData; 2],
 }
 
-//x:linkname get_caps syscall.getCaps
 function get_caps() -> (Caps, Error) {
     let mutable c = Caps {}
     {
@@ -568,12 +551,10 @@ function get_caps() -> (Caps, Error) {
     return (c, nil)
 }
 
-//x:linkname test_ambient_caps syscall.TestAmbientCaps
 export function test_ambient_caps(t: &testing::T) {
     test_ambient_caps_inner(t, false)
 }
 
-//x:linkname test_ambient_caps_userns syscall.TestAmbientCapsUserns
 export function test_ambient_caps_userns(mutable t: &testing::T) {
     let (b, err) = os::read_file("/proc/sys/kernel/apparmor_restrict_unprivileged_userns")
     if err == nil and strings::trim_space(b as string) == "1" {
@@ -582,7 +563,6 @@ export function test_ambient_caps_userns(mutable t: &testing::T) {
     test_ambient_caps_inner(t, true)
 }
 
-//x:linkname test_ambient_caps_inner syscall.testAmbientCaps
 function test_ambient_caps_inner(mutable t: &testing::T, userns: boolean) {
     if os::getenv("GO_WANT_HELPER_PROCESS") == "1" {
         let (caps, err) = get_caps()
@@ -607,18 +587,18 @@ function test_ambient_caps_inner(mutable t: &testing::T, userns: boolean) {
     if err != nil {
         t.skip("skipping: the nobody user does not exist; see Issue 71644")
     }
-    let mutable uid: int64 = 0
-    (uid, err) = strconv::parse_int(u.uid, 0, 32)
+    let (uid, _re_4_1) = strconv::parse_int(u.uid, 0, 32)
+    err = _re_4_1
     if err != nil {
         t.fatal(err)
     }
-    let mutable gid: int64 = 0
-    (gid, err) = strconv::parse_int(u.gid, 0, 32)
+    let (gid, _re_5_1) = strconv::parse_int(u.gid, 0, 32)
+    err = _re_5_1
     if err != nil {
         t.fatal(err)
     }
-    let mutable f: &os::File = nil
-    (f, err) = os::create_temp("", "gotest")
+    let (mutable f, _re_6_1) = os::create_temp("", "gotest")
+    err = _re_6_1
     if err != nil {
         t.fatal(err)
     }
@@ -627,8 +607,8 @@ function test_ambient_caps_inner(mutable t: &testing::T, userns: boolean) {
         os::remove(f.name())
     })
     let exe = testenv::executable(t)
-    let mutable e: &os::File = nil
-    (e, err) = os::open(exe)
+    let (mutable e, _re_7_1) = os::open(exe)
+    err = _re_7_1
     if err != nil {
         t.fatal(err)
     }
@@ -661,8 +641,8 @@ function test_ambient_caps_inner(mutable t: &testing::T, userns: boolean) {
         const NOBODY = 65534
         let uid = os::getuid()
         let gid = os::getgid()
-        cmd.sys_proc_attr.uid_mappings = [syscall::SysProcIDMap { container_id: NOBODY as integer, host_id: uid, size: 1 as integer }]
-        cmd.sys_proc_attr.gid_mappings = [syscall::SysProcIDMap { container_id: NOBODY as integer, host_id: gid, size: 1 as integer }]
+        cmd.sys_proc_attr.uid_mappings = ([syscall::SysProcIDMap]) { syscall::SysProcIDMap { container_id: NOBODY as integer, host_id: uid, size: 1 as integer } }
+        cmd.sys_proc_attr.gid_mappings = ([syscall::SysProcIDMap]) { syscall::SysProcIDMap { container_id: NOBODY as integer, host_id: gid, size: 1 as integer } }
         cmd.sys_proc_attr.credential = &syscall::Credential { uid: NOBODY, gid: NOBODY }
     }
     {

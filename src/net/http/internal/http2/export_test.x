@@ -169,12 +169,12 @@ export function (mutable cc: &ClientConn).test_inflow_window(stream_id: uint32) 
     return (cs.inflow.avail + cs.inflow.unsent, nil)
 }
 
-export function (mutable fr: &Framer).test_set_debug_read_loggerf(f: (string, [any]) -> unit) {
+export function (mutable fr: &Framer).test_set_debug_read_loggerf(f: (string, [any]...) -> unit) {
     fr.log_reads = true
     fr.debug_read_loggerf = f
 }
 
-export function (mutable fr: &Framer).test_set_debug_write_loggerf(f: (string, [any]) -> unit) {
+export function (mutable fr: &Framer).test_set_debug_write_loggerf(f: (string, [any]...) -> unit) {
     fr.log_writes = true
     fr.debug_write_loggerf = f
 }

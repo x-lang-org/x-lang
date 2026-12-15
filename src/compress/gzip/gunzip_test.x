@@ -259,8 +259,8 @@ export function test_decompressor(mutable t: &testing::T) {
             t.errorf("%s: got name %s", tt.desc, r2.header.name)
         }
         b.reset()
-        let mutable n: int64 = 0
-        (n, err) = io::copy(b, r2)
+        let (mutable n, _re_0_1) = io::copy(b, r2)
+        err = _re_0_1
         if err != tt.err {
             t.errorf("%s: io.Copy: %v want %v", tt.desc, err, tt.err)
         }
@@ -294,8 +294,8 @@ export function test_issue6550(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable gzip: &Reader = nil
-    (gzip, err) = new_reader(base64::new_decoder(base64::std_encoding, f))
+    let (mutable gzip, _re_1_1) = new_reader(base64::new_decoder(base64::std_encoding, f))
+    err = _re_1_1
     if err != nil {
         t.fatalf("NewReader(testdata/issue6550.gz): %v", err)
     }

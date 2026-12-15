@@ -261,7 +261,7 @@ export function test_delta_profile(mutable t: &testing::T) {
         done.send(true)
         done.receive()
     }()
-    for d in [1, 4, 16, 32] {
+    for d in (([integer]) { 1, 4, 16, 32 }) {
         let endpoint = fmt::sprintf("/debug/pprof/mutex?seconds=%d", d)
         let (p, err) = query(endpoint)
         if err != nil {
@@ -294,8 +294,8 @@ function query(endpoint: string) -> (&profile_pkg::Profile, Error) {
     if r.status_code != http::STATUS_OK {
         return (nil, fmt::errorf("failed to fetch %q: %v", url, r.status))
     }
-    let mutable b: [byte] = nil
-    (b, err) = io::read_all(r.body)
+    let (b, _re_0_1) = io::read_all(r.body)
+    err = _re_0_1
     r.body.close()
     if err != nil {
         return (nil, fmt::errorf("failed to read and parse the result from %q: %v", url, err))
@@ -337,16 +337,16 @@ export function test_delta_profile_empty_base(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("error finding go tool: %v", err)
     }
-    let mutable out: [byte] = nil
-    (out, err) = testenv::command(t, gotool, "run", filepath::join("testdata", "delta_mutex.go")).combined_output()
+    let (out, _re_1_1) = testenv::command(t, gotool, "run", filepath::join("testdata", "delta_mutex.go")).combined_output()
+    err = _re_1_1
     if err != nil {
         t.fatalf("error running profile collection: %v\noutput: %s", err, out)
     }
     let b64 = ([byte])::with_length(base64::std_encoding.encoded_len(out.length()))
     base64::std_encoding.encode(b64, out)
     t.logf("Output in base64.StdEncoding: %s", b64)
-    let mutable p: &profile_pkg::Profile = nil
-    (p, err) = profile_pkg::parse(bytes::new_reader(out))
+    let (p, _re_2_1) = profile_pkg::parse(bytes::new_reader(out))
+    err = _re_2_1
     if err != nil {
         t.fatalf("Parse got err %v want nil", err)
     }

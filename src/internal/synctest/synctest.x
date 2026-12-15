@@ -24,11 +24,11 @@ export extern function is_in_bubble() -> boolean
 // Association is the state of a pointer's bubble association.
 export type Association = integer
 
-export const UNBUBBLED = 0
+export const UNBUBBLED: Association = 0
 
-export const CURRENT_BUBBLE = 1
+export const CURRENT_BUBBLE: Association = 1
 
-export const OTHER_BUBBLE = 2
+export const OTHER_BUBBLE: Association = 2
 
 // associate attempts to associate p with the current bubble.
 // It returns the new association status of p.

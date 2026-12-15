@@ -61,8 +61,8 @@ function main() {
         log::fatal(err)
     }
     defer f.close()
-    let mutable tab: objfile::Liner = nil
-    (tab, err) = f.pc_line_table()
+    let (tab, _re_0_1) = f.pc_line_table()
+    err = _re_0_1
     if err != nil {
         log::fatalf("reading %s: %v", flag::arg(0), err)
     }

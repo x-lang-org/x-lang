@@ -61,7 +61,7 @@ export function test_macho_sections_read_only(mutable t: &testing::T) {
                     t.fatal(err)
                 }
             }
-            let cmd_args = ["build", "-o", bin_file].extend(test.args.appending(src))
+            let cmd_args = ([string]) { "build", "-o", bin_file }.extend(test.args.appending(src))
             let mutable cmd = testenv::command(t, testenv::go_tool_path(t), cmd_args...)
             {
                 let (out, err) = cmd.combined_output()
@@ -74,8 +74,8 @@ export function test_macho_sections_read_only(mutable t: &testing::T) {
                 t.fatalf("failed to open built file: %v", err)
             }
             defer fi.close()
-            let mutable macho_file: &macho::File = nil
-            (macho_file, err) = macho::new_file(fi)
+            let (mutable macho_file, _re_0_1) = macho::new_file(fi)
+            err = _re_0_1
             if err != nil {
                 t.fatalf("failed to parse macho file: %v", err)
             }

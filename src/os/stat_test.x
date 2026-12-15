@@ -12,7 +12,6 @@ import os
 import path.filepath
 import runtime
 import testing
-import unsafe as _
 
 struct TestStatAndLstatParams {
     is_link: boolean,
@@ -20,7 +19,6 @@ struct TestStatAndLstatParams {
     lstat_check: (&testing::T, string, fs::FileInfo) -> unit,
 }
 
-//x:linkname test_stat_and_lstat os.testStatAndLstat
 // test_stat_and_lstat verifies that all os.Stat, os.Lstat os.File.Stat and os.Readdir work.
 function test_stat_and_lstat(mutable t: &testing::T, path: string, params: TestStatAndLstatParams) {
     let (sfi, mutable err) = os::stat(path)
@@ -29,8 +27,8 @@ function test_stat_and_lstat(mutable t: &testing::T, path: string, params: TestS
         return
     }
     params.stat_check(t, path, sfi)
-    let mutable lsfi: os::FileInfo = nil
-    (lsfi, err) = os::lstat(path)
+    let (lsfi, _re_0_1) = os::lstat(path)
+    err = _re_0_1
     if err != nil {
         t.error(err)
         return
@@ -45,15 +43,15 @@ function test_stat_and_lstat(mutable t: &testing::T, path: string, params: TestS
             t.errorf("stat and lstat of %q should be the same", path)
         }
     }
-    let mutable f: &os::File = nil
-    (f, err) = os::open(path)
+    let (mutable f, _re_1_1) = os::open(path)
+    err = _re_1_1
     if err != nil {
         t.error(err)
         return
     }
     defer f.close()
-    let mutable sfi2: os::FileInfo = nil
-    (sfi2, err) = f.stat()
+    let (sfi2, _re_2_1) = f.stat()
+    err = _re_2_1
     if err != nil {
         t.error(err)
         return
@@ -75,15 +73,15 @@ function test_stat_and_lstat(mutable t: &testing::T, path: string, params: TestS
     if parentdir == "" or base == "" {
         return
     }
-    let mutable parent: &os::File = nil
-    (parent, err) = os::open(parentdir)
+    let (mutable parent, _re_3_1) = os::open(parentdir)
+    err = _re_3_1
     if err != nil {
         t.error(err)
         return
     }
     defer parent.close()
-    let mutable fis: [os::FileInfo] = nil
-    (fis, err) = parent.readdir(-1)
+    let (fis, _re_4_1) = parent.readdir(-1)
+    err = _re_4_1
     if err != nil {
         t.error(err)
         return
@@ -105,7 +103,6 @@ function test_stat_and_lstat(mutable t: &testing::T, path: string, params: TestS
     }
 }
 
-//x:linkname test_is_dir os.testIsDir
 // test_is_dir verifies that fi refers to directory.
 function test_is_dir(mutable t: &testing::T, path: string, fi: fs::FileInfo) {
     t.helper()
@@ -117,7 +114,6 @@ function test_is_dir(mutable t: &testing::T, path: string, fi: fs::FileInfo) {
     }
 }
 
-//x:linkname test_is_symlink os.testIsSymlink
 // test_is_symlink verifies that fi refers to symlink.
 function test_is_symlink(mutable t: &testing::T, path: string, fi: fs::FileInfo) {
     t.helper()
@@ -129,7 +125,6 @@ function test_is_symlink(mutable t: &testing::T, path: string, fi: fs::FileInfo)
     }
 }
 
-//x:linkname test_is_file os.testIsFile
 // test_is_file verifies that fi refers to file.
 function test_is_file(mutable t: &testing::T, path: string, fi: fs::FileInfo) {
     t.helper()
@@ -141,19 +136,16 @@ function test_is_file(mutable t: &testing::T, path: string, fi: fs::FileInfo) {
     }
 }
 
-//x:linkname test_dir_stats os.testDirStats
 function test_dir_stats(t: &testing::T, path: string) {
     let params = TestStatAndLstatParams { is_link: false, stat_check: test_is_dir, lstat_check: test_is_dir }
     test_stat_and_lstat(t, path, params)
 }
 
-//x:linkname test_file_stats os.testFileStats
 function test_file_stats(t: &testing::T, path: string) {
     let params = TestStatAndLstatParams { is_link: false, stat_check: test_is_file, lstat_check: test_is_file }
     test_stat_and_lstat(t, path, params)
 }
 
-//x:linkname test_symlink_stats os.testSymlinkStats
 function test_symlink_stats(t: &testing::T, path: string, isdir: boolean) {
     let mutable params = TestStatAndLstatParams { is_link: true, lstat_check: test_is_symlink }
     if isdir {
@@ -164,15 +156,14 @@ function test_symlink_stats(t: &testing::T, path: string, isdir: boolean) {
     test_stat_and_lstat(t, path, params)
 }
 
-//x:linkname test_symlink_same_file os.testSymlinkSameFile
 function test_symlink_same_file(mutable t: &testing::T, path: string, link: string) {
     let (pathfi, mutable err) = os::stat(path)
     if err != nil {
         t.error(err)
         return
     }
-    let mutable linkfi: os::FileInfo = nil
-    (linkfi, err) = os::stat(link)
+    let (mutable linkfi, _re_5_1) = os::stat(link)
+    err = _re_5_1
     if err != nil {
         t.error(err)
         return
@@ -190,7 +181,6 @@ function test_symlink_same_file(mutable t: &testing::T, path: string, link: stri
     }
 }
 
-//x:linkname test_symlink_same_file_open os.testSymlinkSameFileOpen
 function test_symlink_same_file_open(mutable t: &testing::T, link: string) {
     let (mutable f, mutable err) = os::open(link)
     if err != nil {
@@ -198,14 +188,14 @@ function test_symlink_same_file_open(mutable t: &testing::T, link: string) {
         return
     }
     defer f.close()
-    let mutable fi: os::FileInfo = nil
-    (fi, err) = f.stat()
+    let (fi, _re_6_1) = f.stat()
+    err = _re_6_1
     if err != nil {
         t.error(err)
         return
     }
-    let mutable fi2: os::FileInfo = nil
-    (fi2, err) = os::stat(link)
+    let (fi2, _re_7_1) = os::stat(link)
+    err = _re_7_1
     if err != nil {
         t.error(err)
         return
@@ -215,7 +205,6 @@ function test_symlink_same_file_open(mutable t: &testing::T, link: string) {
     }
 }
 
-//x:linkname test_dir_and_symlink_stats os.TestDirAndSymlinkStats
 export function test_dir_and_symlink_stats(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
     t.parallel()
@@ -250,7 +239,6 @@ export function test_dir_and_symlink_stats(mutable t: &testing::T) {
     test_symlink_same_file_open(t, linklink)
 }
 
-//x:linkname test_file_and_symlink_stats os.TestFileAndSymlinkStats
 export function test_file_and_symlink_stats(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
     t.parallel()
@@ -285,7 +273,6 @@ export function test_file_and_symlink_stats(mutable t: &testing::T) {
     test_symlink_same_file_open(t, linklink)
 }
 
-//x:linkname test_symlink_with_trailing_slash os.TestSymlinkWithTrailingSlash
 // see issue 27225 for details
 export function test_symlink_with_trailing_slash(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
@@ -312,8 +299,8 @@ export function test_symlink_with_trailing_slash(mutable t: &testing::T) {
         t.error(err)
         return
     }
-    let mutable fi2: os::FileInfo = nil
-    (fi2, err) = os::stat(dirlink_with_slash)
+    let (fi2, _re_8_1) = os::stat(dirlink_with_slash)
+    err = _re_8_1
     if err != nil {
         t.error(err)
         return
@@ -323,7 +310,6 @@ export function test_symlink_with_trailing_slash(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_stat_console os.TestStatConsole
 export function test_stat_console(mutable t: &testing::T) {
     if runtime::GOOS != "windows" {
         t.skip("skipping on non-Windows")
@@ -337,7 +323,6 @@ export function test_stat_console(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_closed_stat os.TestClosedStat
 export function test_closed_stat(mutable t: &testing::T) {
     when runtime::GOOS is {
         "windows" | "plan9" => {
@@ -363,7 +348,6 @@ export function test_closed_stat(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_stat_not_exist os.TestStatNotExist
 export function test_stat_not_exist(mutable t: &testing::T) {
     t.parallel()
     let mutable name = filepath::join(t.temp_dir(), "notfound")

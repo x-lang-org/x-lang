@@ -16,7 +16,7 @@ let mutable subs: [Subscription]
 
 let mutable pds: [&PollDesc]
 
-let mutable mtx: Mutex
+let mutable mtx: Mutex_inner
 
 function netpollinit() {
     subs = ([Subscription])::with_length_and_capacity(1, 128)
@@ -36,17 +36,17 @@ function netpoll_is_poll_descriptor(fd: uintptr) -> boolean {
 }
 
 function netpollopen(fd: uintptr, mutable pd: &PollDesc) -> int32 {
-    lock(&mtx)
+    lock_inner(&mtx)
     pds = pds.appending(pd)
     pd.user = ((DISARMED as uint32) << 16) | (DISARMED as uint32)
-    unlock(&mtx)
+    unlock_inner(&mtx)
     return 0
 }
 
 const DISARMED = 0xFFFF
 
 function netpollarm(mutable pd: &PollDesc, mode: integer) {
-    lock(&mtx)
+    lock_inner(&mtx)
     let mutable s = Subscription {}
     s.userdata = pd as unsafe::Pointer as uintptr as Userdata
     let mutable fd_readwrite = s.u.subscription_fd_readwrite()
@@ -54,7 +54,7 @@ function netpollarm(mutable pd: &PollDesc, mode: integer) {
     let mutable ridx = (pd.user >> 16) as integer
     let mutable widx = (pd.user & 0xFFFF) as integer
     if (mode == 'r' and ridx != DISARMED) or (mode == 'w' and widx != DISARMED) {
-        unlock(&mtx)
+        unlock_inner(&mtx)
         return
     }
     let mutable eventtype = s.u.eventtype()
@@ -74,7 +74,7 @@ function netpollarm(mutable pd: &PollDesc, mode: integer) {
     pd.user = ((ridx as uint32) << 16) | (widx as uint32)
     subs = subs.appending(s)
     evts = evts.appending(Event {})
-    unlock(&mtx)
+    unlock_inner(&mtx)
 }
 
 function netpolldisarm(pd: &PollDesc, mode: int32) {
@@ -122,7 +122,7 @@ function swapsub(mutable pd: &PollDesc, from: integer, to: integer) {
 }
 
 function netpollclose(fd: uintptr) -> int32 {
-    lock(&mtx)
+    lock_inner(&mtx)
     {
         let mutable i = 0
         while i < pds.length() {
@@ -135,16 +135,17 @@ function netpollclose(fd: uintptr) -> int32 {
             i += 1
         }
     }
-    unlock(&mtx)
+    unlock_inner(&mtx)
     return 0
 }
 
-//x:linkname netpoll_break runtime.netpollBreak
-function netpoll_break() {
+//x:linkname netpoll_break_inner runtime.netpollBreak
+function netpoll_break_inner() {
 }
 
-function netpoll(delay: int64) -> (GList, int32) {
-    lock(&mtx)
+//x:linkname netpoll_inner runtime.netpoll
+function netpoll_inner(delay: int64) -> (GList, int32) {
+    lock_inner(&mtx)
     let mutable pollsubs = subs
     if delay >= 0 {
         let mutable timeout = &subs[0]
@@ -154,7 +155,7 @@ function netpoll(delay: int64) -> (GList, int32) {
         pollsubs = subs[1..]
     }
     if pollsubs.length() == 0 {
-        unlock(&mtx)
+        unlock_inner(&mtx)
         return (GList {}, 0)
     }
     evts = evts[..<pollsubs.length()]
@@ -168,7 +169,7 @@ function netpoll(delay: int64) -> (GList, int32) {
             throw("poll_oneoff failed")
         }
         if delay > 0 {
-            unlock(&mtx)
+            unlock_inner(&mtx)
             return (GList {}, 0)
         }
         jump 'retry
@@ -200,6 +201,6 @@ function netpoll(delay: int64) -> (GList, int32) {
             i += 1
         }
     }
-    unlock(&mtx)
+    unlock_inner(&mtx)
     return (to_run, delta)
 }

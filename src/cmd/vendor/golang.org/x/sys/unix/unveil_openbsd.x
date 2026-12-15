@@ -8,7 +8,7 @@ module unix
 import fmt
 import unsafe as _
 
-//x:linkname unveil golang.org/x/sys/unix.Unveil
+//x:linkname unveil cmd/vendor/golang.org/x/sys/unix.Unveil
 // unveil implements the unveil syscall.
 // For more information see unveil(2).
 // Note that the special case of blocking further
@@ -24,15 +24,15 @@ export function unveil(path: string, flags: string) -> Error {
     if err != nil {
         return err
     }
-    let mutable flags_ptr: &byte = nil
-    (flags_ptr, err) = byte_ptr_from_string(flags)
+    let (flags_ptr, _re_0_1) = byte_ptr_from_string(flags)
+    err = _re_0_1
     if err != nil {
         return err
     }
     return unveil_inner(path_ptr, flags_ptr)
 }
 
-//x:linkname unveil_block golang.org/x/sys/unix.UnveilBlock
+//x:linkname unveil_block cmd/vendor/golang.org/x/sys/unix.UnveilBlock
 // unveil_block blocks future unveil calls.
 // For more information see unveil(2).
 export function unveil_block() -> Error {
@@ -45,7 +45,7 @@ export function unveil_block() -> Error {
     return unveil_inner(nil, nil)
 }
 
-//x:linkname supports_unveil golang.org/x/sys/unix.supportsUnveil
+//x:linkname supports_unveil cmd/vendor/golang.org/x/sys/unix.supportsUnveil
 // supports_unveil checks for availability of the unveil(2) system call based
 // on the running OpenBSD version.
 function supports_unveil() -> Error {

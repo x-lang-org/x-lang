@@ -5,154 +5,154 @@ module runtime
 
 import unsafe as _
 
-type LockRank = int64
+type LockRank_inner = int64
 
-const LOCK_RANK_UNKNOWN: LockRank = 0
+const LOCK_RANK_UNKNOWN: LockRank_inner = 0
 
-const LOCK_RANK_SYSMON: LockRank = 1
+const LOCK_RANK_SYSMON: LockRank_inner = 1
 
-const LOCK_RANK_SCAVENGE: LockRank = 2
+const LOCK_RANK_SCAVENGE: LockRank_inner = 2
 
-const LOCK_RANK_FORCEGC: LockRank = 3
+const LOCK_RANK_FORCEGC: LockRank_inner = 3
 
-const LOCK_RANK_COMPUTE_MAX_PROCS: LockRank = 4
+const LOCK_RANK_COMPUTE_MAX_PROCS: LockRank_inner = 4
 
-const LOCK_RANK_UPDATE_MAX_PROCS_G: LockRank = 5
+const LOCK_RANK_UPDATE_MAX_PROCS_G: LockRank_inner = 5
 
-const LOCK_RANK_DEFER: LockRank = 6
+const LOCK_RANK_DEFER: LockRank_inner = 6
 
-const LOCK_RANK_SWEEP_WAITERS: LockRank = 7
+const LOCK_RANK_SWEEP_WAITERS: LockRank_inner = 7
 
-const LOCK_RANK_ASSIST_QUEUE: LockRank = 8
+const LOCK_RANK_ASSIST_QUEUE: LockRank_inner = 8
 
-const LOCK_RANK_STRONG_FROM_WEAK_QUEUE: LockRank = 9
+const LOCK_RANK_STRONG_FROM_WEAK_QUEUE: LockRank_inner = 9
 
-const LOCK_RANK_CLEANUP_QUEUE: LockRank = 10
+const LOCK_RANK_CLEANUP_QUEUE: LockRank_inner = 10
 
-const LOCK_RANK_SWEEP: LockRank = 11
+const LOCK_RANK_SWEEP: LockRank_inner = 11
 
-const LOCK_RANK_TEST_R: LockRank = 12
+const LOCK_RANK_TEST_R: LockRank_inner = 12
 
-const LOCK_RANK_TEST_W: LockRank = 13
+const LOCK_RANK_TEST_W: LockRank_inner = 13
 
-const LOCK_RANK_VGETRANDOM: LockRank = 14
+const LOCK_RANK_VGETRANDOM: LockRank_inner = 14
 
-const LOCK_RANK_TIMER_SEND: LockRank = 15
+const LOCK_RANK_TIMER_SEND: LockRank_inner = 15
 
-const LOCK_RANK_ALLOCM_W: LockRank = 16
+const LOCK_RANK_ALLOCM_W: LockRank_inner = 16
 
-const LOCK_RANK_EXEC_W: LockRank = 17
+const LOCK_RANK_EXEC_W: LockRank_inner = 17
 
-const LOCK_RANK_CPUPROF: LockRank = 18
+const LOCK_RANK_CPUPROF: LockRank_inner = 18
 
-const LOCK_RANK_POLL_CACHE: LockRank = 19
+const LOCK_RANK_POLL_CACHE: LockRank_inner = 19
 
-const LOCK_RANK_POLL_DESC: LockRank = 20
+const LOCK_RANK_POLL_DESC: LockRank_inner = 20
 
-const LOCK_RANK_WAKEABLE_SLEEP: LockRank = 21
+const LOCK_RANK_WAKEABLE_SLEEP: LockRank_inner = 21
 
-const LOCK_RANK_HCHAN: LockRank = 22
+const LOCK_RANK_HCHAN: LockRank_inner = 22
 
 // SCHED
-const LOCK_RANK_ALLOCM_R: LockRank = 23
+const LOCK_RANK_ALLOCM_R: LockRank_inner = 23
 
-const LOCK_RANK_EXEC_R: LockRank = 24
+const LOCK_RANK_EXEC_R: LockRank_inner = 24
 
-const LOCK_RANK_SCHED: LockRank = 25
+const LOCK_RANK_SCHED: LockRank_inner = 25
 
-const LOCK_RANK_ALLG: LockRank = 26
+const LOCK_RANK_ALLG: LockRank_inner = 26
 
-const LOCK_RANK_ALLP: LockRank = 27
+const LOCK_RANK_ALLP: LockRank_inner = 27
 
-const LOCK_RANK_NOTIFY_LIST: LockRank = 28
+const LOCK_RANK_NOTIFY_LIST: LockRank_inner = 28
 
-const LOCK_RANK_SUDOG: LockRank = 29
+const LOCK_RANK_SUDOG: LockRank_inner = 29
 
-const LOCK_RANK_TIMERS: LockRank = 30
+const LOCK_RANK_TIMERS: LockRank_inner = 30
 
-const LOCK_RANK_TIMER: LockRank = 31
+const LOCK_RANK_TIMER: LockRank_inner = 31
 
-const LOCK_RANK_NETPOLL_INIT: LockRank = 32
+const LOCK_RANK_NETPOLL_INIT: LockRank_inner = 32
 
-const LOCK_RANK_ROOT: LockRank = 33
+const LOCK_RANK_ROOT: LockRank_inner = 33
 
-const LOCK_RANK_ITAB: LockRank = 34
+const LOCK_RANK_ITAB: LockRank_inner = 34
 
-const LOCK_RANK_REFLECT_OFFS: LockRank = 35
+const LOCK_RANK_REFLECT_OFFS: LockRank_inner = 35
 
-const LOCK_RANK_TYPELINKS: LockRank = 36
+const LOCK_RANK_TYPELINKS: LockRank_inner = 36
 
-const LOCK_RANK_SYNCTEST: LockRank = 37
+const LOCK_RANK_SYNCTEST: LockRank_inner = 37
 
-const LOCK_RANK_USER_ARENA_STATE: LockRank = 38
+const LOCK_RANK_USER_ARENA_STATE: LockRank_inner = 38
 
 // TRACEGLOBAL
-const LOCK_RANK_TRACE_BUF: LockRank = 39
+const LOCK_RANK_TRACE_BUF: LockRank_inner = 39
 
-const LOCK_RANK_TRACE_STRINGS: LockRank = 40
+const LOCK_RANK_TRACE_STRINGS: LockRank_inner = 40
 
 // MALLOC
-const LOCK_RANK_FIN: LockRank = 41
+const LOCK_RANK_FIN: LockRank_inner = 41
 
-const LOCK_RANK_SPAN_SET_SPINE: LockRank = 42
+const LOCK_RANK_SPAN_SET_SPINE: LockRank_inner = 42
 
-const LOCK_RANK_MSPAN_SPECIAL: LockRank = 43
+const LOCK_RANK_MSPAN_SPECIAL: LockRank_inner = 43
 
-const LOCK_RANK_TRACE_TYPE_TAB: LockRank = 44
+const LOCK_RANK_TRACE_TYPE_TAB: LockRank_inner = 44
 
 // MPROF
-const LOCK_RANK_GC_BITS_ARENAS: LockRank = 45
+const LOCK_RANK_GC_BITS_ARENAS: LockRank_inner = 45
 
-const LOCK_RANK_PROF_INSERT: LockRank = 46
+const LOCK_RANK_PROF_INSERT: LockRank_inner = 46
 
-const LOCK_RANK_PROF_BLOCK: LockRank = 47
+const LOCK_RANK_PROF_BLOCK: LockRank_inner = 47
 
-const LOCK_RANK_PROF_MEM_ACTIVE: LockRank = 48
+const LOCK_RANK_PROF_MEM_ACTIVE: LockRank_inner = 48
 
-const LOCK_RANK_PROF_MEM_FUTURE: LockRank = 49
+const LOCK_RANK_PROF_MEM_FUTURE: LockRank_inner = 49
 
 // STACKGROW
-const LOCK_RANK_GSCAN: LockRank = 50
+const LOCK_RANK_GSCAN: LockRank_inner = 50
 
-const LOCK_RANK_STACKPOOL: LockRank = 51
+const LOCK_RANK_STACKPOOL: LockRank_inner = 51
 
-const LOCK_RANK_STACK_LARGE: LockRank = 52
+const LOCK_RANK_STACK_LARGE: LockRank_inner = 52
 
-const LOCK_RANK_HCHAN_LEAF: LockRank = 53
+const LOCK_RANK_HCHAN_LEAF: LockRank_inner = 53
 
 // WB
-const LOCK_RANK_WBUF_SPANS: LockRank = 54
+const LOCK_RANK_WBUF_SPANS: LockRank_inner = 54
 
-const LOCK_RANK_X_REG_ALLOC: LockRank = 55
+const LOCK_RANK_X_REG_ALLOC: LockRank_inner = 55
 
-const LOCK_RANK_SPAN_SPM_CS: LockRank = 56
+const LOCK_RANK_SPAN_SPM_CS: LockRank_inner = 56
 
-const LOCK_RANK_MHEAP: LockRank = 57
+const LOCK_RANK_MHEAP: LockRank_inner = 57
 
-const LOCK_RANK_MHEAP_SPECIAL: LockRank = 58
+const LOCK_RANK_MHEAP_SPECIAL: LockRank_inner = 58
 
-const LOCK_RANK_GLOBAL_ALLOC: LockRank = 59
+const LOCK_RANK_GLOBAL_ALLOC: LockRank_inner = 59
 
 // TRACE
-const LOCK_RANK_TRACE: LockRank = 60
+const LOCK_RANK_TRACE: LockRank_inner = 60
 
-const LOCK_RANK_TRACE_STACK_TAB: LockRank = 61
+const LOCK_RANK_TRACE_STACK_TAB: LockRank_inner = 61
 
-const LOCK_RANK_PANIC: LockRank = 62
+const LOCK_RANK_PANIC: LockRank_inner = 62
 
-const LOCK_RANK_DEADLOCK: LockRank = 63
+const LOCK_RANK_DEADLOCK: LockRank_inner = 63
 
-const LOCK_RANK_RACE_FINI: LockRank = 64
+const LOCK_RANK_RACE_FINI: LockRank_inner = 64
 
-const LOCK_RANK_ALLOCM_R_INTERNAL: LockRank = 65
+const LOCK_RANK_ALLOCM_R_INTERNAL: LockRank_inner = 65
 
-const LOCK_RANK_EXEC_R_INTERNAL: LockRank = 66
+const LOCK_RANK_EXEC_R_INTERNAL: LockRank_inner = 66
 
-const LOCK_RANK_TEST_R_INTERNAL: LockRank = 67
+const LOCK_RANK_TEST_R_INTERNAL: LockRank_inner = 67
 
 // LOCK_RANK_LEAF_RANK is the rank of lock that does not have a declared rank,
 // and hence is a leaf lock.
-const LOCK_RANK_LEAF_RANK: LockRank = 1000
+const LOCK_RANK_LEAF_RANK: LockRank_inner = 1000
 
 //x:linkname lock_names runtime.lockNames
 // lock_names gives the names associated with each of the above ranks.
@@ -169,7 +169,7 @@ let lock_names = [
     "deadlock", "raceFini", "allocmRInternal", "execRInternal", "testRInternal"
 ]
 
-export function (rank: LockRank).string() -> string {
+export function (rank: LockRank_inner).string() -> string {
     if rank == 0 {
         return "UNKNOWN"
     }
@@ -182,12 +182,12 @@ export function (rank: LockRank).string() -> string {
     return lock_names[rank]
 }
 
-//x:linkname lock_partial_order runtime.lockPartialOrder
-// lock_partial_order is the transitive closure of the lock rank graph.
+//x:linkname lock_partial_order_inner runtime.lockPartialOrder
+// lock_partial_order_inner is the transitive closure of the lock rank graph.
 // An entry for rank X lists all of the ranks that can already be held
 // when rank X is acquired.
 // Lock ranks that allow self-cycles list themselves.
-let lock_partial_order: [[LockRank]] = [nil, [], [LOCK_RANK_SYSMON], [LOCK_RANK_SYSMON], [LOCK_RANK_SYSMON], [LOCK_RANK_SYSMON], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [
+let lock_partial_order_inner: [[LockRank_inner]] = [nil, ([LockRank_inner])::with_length(0), [LOCK_RANK_SYSMON], [LOCK_RANK_SYSMON], [LOCK_RANK_SYSMON], [LOCK_RANK_SYSMON], ([LockRank_inner])::with_length(0), ([LockRank_inner])::with_length(0), ([LockRank_inner])::with_length(0), ([LockRank_inner])::with_length(0), ([LockRank_inner])::with_length(0), ([LockRank_inner])::with_length(0), ([LockRank_inner])::with_length(0), ([LockRank_inner])::with_length(0), ([LockRank_inner])::with_length(0), ([LockRank_inner])::with_length(0), ([LockRank_inner])::with_length(0), ([LockRank_inner])::with_length(0), ([LockRank_inner])::with_length(0), ([LockRank_inner])::with_length(0), ([LockRank_inner])::with_length(0), ([LockRank_inner])::with_length(0), [
     LOCK_RANK_SYSMON, LOCK_RANK_SCAVENGE, LOCK_RANK_SWEEP, LOCK_RANK_TEST_R,
     LOCK_RANK_TIMER_SEND, LOCK_RANK_WAKEABLE_SLEEP, LOCK_RANK_HCHAN
 ], [
@@ -222,7 +222,7 @@ let lock_partial_order: [[LockRank]] = [nil, [], [LOCK_RANK_SYSMON], [LOCK_RANK_
     LOCK_RANK_TEST_R, LOCK_RANK_TIMER_SEND, LOCK_RANK_CPUPROF, LOCK_RANK_POLL_DESC,
     LOCK_RANK_WAKEABLE_SLEEP, LOCK_RANK_HCHAN, LOCK_RANK_ALLOCM_R, LOCK_RANK_EXEC_R,
     LOCK_RANK_SCHED
-], [], [
+], ([LockRank_inner])::with_length(0), [
     LOCK_RANK_SYSMON, LOCK_RANK_SCAVENGE, LOCK_RANK_SWEEP, LOCK_RANK_TEST_R,
     LOCK_RANK_TIMER_SEND, LOCK_RANK_WAKEABLE_SLEEP, LOCK_RANK_HCHAN, LOCK_RANK_NOTIFY_LIST
 ], [
@@ -237,12 +237,12 @@ let lock_partial_order: [[LockRank]] = [nil, [], [LOCK_RANK_SYSMON], [LOCK_RANK_
     LOCK_RANK_SYSMON, LOCK_RANK_SCAVENGE, LOCK_RANK_SWEEP, LOCK_RANK_TEST_R,
     LOCK_RANK_TIMER_SEND, LOCK_RANK_POLL_DESC, LOCK_RANK_WAKEABLE_SLEEP, LOCK_RANK_HCHAN,
     LOCK_RANK_TIMERS, LOCK_RANK_TIMER
-], [], [], [LOCK_RANK_ITAB], [], [
+], ([LockRank_inner])::with_length(0), ([LockRank_inner])::with_length(0), [LOCK_RANK_ITAB], ([LockRank_inner])::with_length(0), [
     LOCK_RANK_SYSMON, LOCK_RANK_SCAVENGE, LOCK_RANK_SWEEP_WAITERS,
     LOCK_RANK_STRONG_FROM_WEAK_QUEUE, LOCK_RANK_SWEEP, LOCK_RANK_TEST_R, LOCK_RANK_TIMER_SEND,
     LOCK_RANK_POLL_DESC, LOCK_RANK_WAKEABLE_SLEEP, LOCK_RANK_HCHAN, LOCK_RANK_NOTIFY_LIST,
     LOCK_RANK_TIMERS, LOCK_RANK_TIMER, LOCK_RANK_ROOT, LOCK_RANK_ITAB, LOCK_RANK_REFLECT_OFFS
-], [], [LOCK_RANK_SYSMON, LOCK_RANK_SCAVENGE], [LOCK_RANK_SYSMON, LOCK_RANK_SCAVENGE, LOCK_RANK_TRACE_BUF], [
+], ([LockRank_inner])::with_length(0), [LOCK_RANK_SYSMON, LOCK_RANK_SCAVENGE], [LOCK_RANK_SYSMON, LOCK_RANK_SCAVENGE, LOCK_RANK_TRACE_BUF], [
     LOCK_RANK_SYSMON, LOCK_RANK_SCAVENGE, LOCK_RANK_FORCEGC, LOCK_RANK_COMPUTE_MAX_PROCS,
     LOCK_RANK_UPDATE_MAX_PROCS_G, LOCK_RANK_SWEEP_WAITERS, LOCK_RANK_ASSIST_QUEUE,
     LOCK_RANK_STRONG_FROM_WEAK_QUEUE, LOCK_RANK_CLEANUP_QUEUE, LOCK_RANK_SWEEP,
@@ -495,7 +495,7 @@ let lock_partial_order: [[LockRank]] = [nil, [], [LOCK_RANK_SYSMON], [LOCK_RANK_
     LOCK_RANK_PROF_INSERT, LOCK_RANK_PROF_BLOCK, LOCK_RANK_PROF_MEM_ACTIVE,
     LOCK_RANK_PROF_MEM_FUTURE, LOCK_RANK_GSCAN, LOCK_RANK_STACKPOOL, LOCK_RANK_STACK_LARGE,
     LOCK_RANK_WBUF_SPANS, LOCK_RANK_MHEAP, LOCK_RANK_TRACE
-], [], [LOCK_RANK_PANIC, LOCK_RANK_DEADLOCK], [LOCK_RANK_PANIC], [
+], ([LockRank_inner])::with_length(0), [LOCK_RANK_PANIC, LOCK_RANK_DEADLOCK], [LOCK_RANK_PANIC], [
     LOCK_RANK_SYSMON, LOCK_RANK_SCAVENGE, LOCK_RANK_FORCEGC, LOCK_RANK_COMPUTE_MAX_PROCS,
     LOCK_RANK_UPDATE_MAX_PROCS_G, LOCK_RANK_SWEEP_WAITERS, LOCK_RANK_ASSIST_QUEUE,
     LOCK_RANK_STRONG_FROM_WEAK_QUEUE, LOCK_RANK_CLEANUP_QUEUE, LOCK_RANK_SWEEP,

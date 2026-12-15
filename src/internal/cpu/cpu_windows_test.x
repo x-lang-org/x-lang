@@ -9,9 +9,7 @@ import internal.cpu
 import internal.syscall.windows
 import runtime
 import testing
-import unsafe as _
 
-//x:linkname test_arm64_windows_features internal/cpu.TestARM64WindowsFeatures
 export function test_arm64_windows_features(mutable t: &testing::T) {
     if runtime::GOARCH != "amd64" {
         return

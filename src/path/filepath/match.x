@@ -220,8 +220,8 @@ function get_esc(mutable chunk: string) -> (character, string, Error) {
             return (r, nchunk, err)
         }
     }
-    let mutable n: integer = 0
-    (r, n) = utf8::decode_rune_in_string(chunk)
+    let (_re_0_0, n) = utf8::decode_rune_in_string(chunk)
+    r = _re_0_0
     if r == utf8::RUNE_ERROR and n == 1 {
         err = err_bad_pattern
     }
@@ -299,7 +299,7 @@ function clean_glob_path(path: string) -> string {
         "" => {
             return "."
         }
-        SEPARATOR as string => {
+        (SEPARATOR as string) => {
             return path
         }
         _ => {
@@ -345,8 +345,8 @@ function glob_inner(dir: string, pattern: string, matches: [string]) -> ([string
     if not fi.is_dir() {
         return (m, e)
     }
-    let mutable d: &os::File = nil
-    (d, err) = os::open(dir)
+    let (mutable d, _re_1_1) = os::open(dir)
+    err = _re_1_1
     if err != nil {
         return (m, e)
     }

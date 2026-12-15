@@ -19,9 +19,7 @@ export const SHORT_FORM: Form = 2
 
 // fprint prints node x to w in the specified form.
 // It returns the number of bytes written, and whether there was an error.
-export function fprint(w: io::Writer, x: Node, form: Form) -> (integer, Error) {
-    let mutable n: integer = 0
-    let mutable err: Error = nil
+export function fprint(w: io::Writer, x: Node, form: Form) -> (mutable n: integer, mutable err: Error) {
     let mutable p = Printer { output: w, form: form, linebreaks: form == 0 }
     defer function() {
         n = p.written
@@ -34,7 +32,7 @@ export function fprint(w: io::Writer, x: Node, form: Form) -> (integer, Error) {
     }()
     p.print(x)
     p.flush(EOF)
-    return (n, err)
+    return
 }
 
 // string_val is a convenience function that prints n in ShortForm

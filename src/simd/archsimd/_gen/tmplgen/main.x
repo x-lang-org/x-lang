@@ -238,7 +238,7 @@ function one_template(mutable t: &template::Template, base_type: string, width: 
     let base_type_1 = strings::to_upper(base_type[..<1]) + base_type[1..]
     let v_type = fmt::sprintf("%s%s", base_type_1, wxc)
     let e_type = fmt::sprintf("%s%d", base_type, width)
-    let bxc = fmt::sprintf("%dx%d", 8, count * width / 8)
+    let bxc = fmt::sprintf("%dx%d", 8, count * (width / 8))
     let mutable a_or_an = "a"
     if strings::contains("aeiou", base_type[..<1]) {
         a_or_an = "an"

@@ -10,15 +10,15 @@ import unsafe as _
 //x:linkname hostname_inner os.hostname
 function hostname_inner() -> (string, Error) {
     let mutable err: Error = nil
-    let mutable f: &File = nil
-    (f, err) = open("#c/sysname")
+    let (mutable f, _re_0_1) = open("#c/sysname")
+    err = _re_0_1
     if err != nil {
         return ("", err)
     }
     defer f.close()
     let mutable buf: [byte; 128] = ([byte; 128])::zero()
-    let mutable n: integer = 0
-    (n, err) = f.read(buf[..<buf.length() - 1])
+    let (n, _re_1_1) = f.read(buf[..<buf.length() - 1])
+    err = _re_1_1
     if err != nil {
         return ("", err)
     }

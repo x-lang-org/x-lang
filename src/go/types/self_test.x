@@ -31,10 +31,10 @@ export function test_self(mutable t: &testing::T) {
 
 export function benchmark_check(mutable b: &testing::B) {
     testenv::must_have_go_build(b)
-    for p in ["net/http", "go/parser", "go/constant", "runtime", filepath::join("go", "internal", "gcimporter")] {
+    for p in (([string]) { "net/http", "go/parser", "go/constant", "runtime", filepath::join("go", "internal", "gcimporter") }) {
         b.run(path::base(p), function(mutable b: &testing::B) {
             let path = filepath::join("..", "..", p)
-            for ignore_func_bodies in [false, true] {
+            for ignore_func_bodies in (([boolean]) { false, true }) {
                 let mutable name = "funcbodies"
                 if ignore_func_bodies {
                     name = "nofuncbodies"

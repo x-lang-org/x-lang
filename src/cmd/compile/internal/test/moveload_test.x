@@ -13,7 +13,7 @@ struct MoveLoadBenchHandle<T> {
 }
 
 export function (h: MoveLoadBenchHandle<T>).value() -> T {
-    return *h.value
+    return *h.value_field
 }
 
 struct MoveLoadBenchBig {
@@ -35,7 +35,7 @@ function move_load_bench_typ_via_value(s: MoveLoadBenchS) -> int8 {
 }
 
 function move_load_bench_typ_via_ptr(s: MoveLoadBenchS) -> int8 {
-    return (*s.h.value).typ
+    return (*s.h.value_field).typ
 }
 
 function benchmark_move_load(mutable b: &testing::B, f: (MoveLoadBenchS) -> int8) {
@@ -43,7 +43,7 @@ function benchmark_move_load(mutable b: &testing::B, f: (MoveLoadBenchS) -> int8
     let mutable ss = ([MoveLoadBenchS])::with_length(backing.length())
     for i in 0..<backing.length() {
         backing[i].typ = i as int8
-        ss[i] = MoveLoadBenchS { h: MoveLoadBenchHandle<MoveLoadBenchBig> { value: &backing[i] } }
+        ss[i] = MoveLoadBenchS { h: MoveLoadBenchHandle<MoveLoadBenchBig> { value_field: &backing[i] } }
     }
     b.reset_timer()
     let mutable x: int8 = 0

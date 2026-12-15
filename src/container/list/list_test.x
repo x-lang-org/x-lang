@@ -71,7 +71,7 @@ function check_list_pointers(mutable t: &testing::T, mutable l: &List, es: [&Ele
 
 export function test_list(mutable t: &testing::T) {
     let mutable l = new()
-    check_list_pointers(t, l, [])
+    check_list_pointers(t, l, ([&Element])::with_length(0))
     let e = l.push_front("a")
     check_list_pointers(t, l, [e])
     l.move_to_front(e)
@@ -79,7 +79,7 @@ export function test_list(mutable t: &testing::T) {
     l.move_to_back(e)
     check_list_pointers(t, l, [e])
     l.remove(e)
-    check_list_pointers(t, l, [])
+    check_list_pointers(t, l, ([&Element])::with_length(0))
     let mutable e2 = l.push_front(2)
     let e1 = l.push_front(1)
     let e3 = l.push_back(3)
@@ -143,7 +143,7 @@ export function test_list(mutable t: &testing::T) {
             e = next
         }
     }
-    check_list_pointers(t, l, [])
+    check_list_pointers(t, l, ([&Element])::with_length(0))
 }
 
 function check_list(mutable t: &testing::T, mutable l: &List, es: [any]) {

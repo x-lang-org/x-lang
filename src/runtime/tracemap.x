@@ -21,16 +21,16 @@ import internal.runtime.atomic
 import internal.runtime.sys
 import unsafe
 
-// TraceMap is a map of a variable-sized array of bytes to a unique ID.
+// TraceMap_inner is a map of a variable-sized array of bytes to a unique ID.
 // Because traceMap just operates on raw bytes, this type is used as the
 // backing store for both the trace string table and trace stack table,
 // the latter of which is just an array of PCs.
 // ID 0 is reserved for arrays of bytes of size zero.
-struct TraceMap {
+struct TraceMap_inner {
     root: atomic::UnsafePointer,
-    _cache_line_pad: cpu::CacheLinePad,
+    _: cpu::CacheLinePad,
     seq: atomic::Uint64,
-    _cache_line_pad_1: cpu::CacheLinePad,
+    _: cpu::CacheLinePad,
     mem: TraceRegionAlloc,
 }
 
@@ -46,7 +46,7 @@ struct TraceMap {
 // - Intentionally devolves into a linked list on hash collisions (the hash bits will all
 // get shifted out during iteration, and new nodes will just be appended to the 0th child).
 struct TraceMapNode {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
     children: [atomic::UnsafePointer; 4],
     hash: uintptr,
     id: uint64,
@@ -55,7 +55,7 @@ struct TraceMapNode {
 
 // TraceMap.steal_id steals an ID from the table, ensuring that it will not
 // appear in the table anymore.
-function (mutable tab: &TraceMap).steal_id() -> uint64 {
+function (mutable tab: &TraceMap_inner).steal_id() -> uint64 {
     return tab.seq.add(1)
 }
 
@@ -63,7 +63,7 @@ function (mutable tab: &TraceMap).steal_id() -> uint64 {
 // It's always safe for callers to noescape data because put copies its bytes.
 // Returns a unique ID for the data and whether this is the first time
 // the data has been added to the map.
-function (mutable tab: &TraceMap).put(data: unsafe::Pointer, size: uintptr) -> (uint64, boolean) {
+function (mutable tab: &TraceMap_inner).put(data: unsafe::Pointer, size: uintptr) -> (uint64, boolean) {
     if size == 0 {
         return (0, false)
     }
@@ -92,9 +92,9 @@ function (mutable tab: &TraceMap).put(data: unsafe::Pointer, size: uintptr) -> (
     }
 }
 
-function (mutable tab: &TraceMap).new_trace_map_node(data: unsafe::Pointer, size: uintptr, hash: uintptr, id: uint64) -> &TraceMapNode {
+function (mutable tab: &TraceMap_inner).new_trace_map_node(data: unsafe::Pointer, size: uintptr, hash: uintptr, id: uint64) -> &TraceMapNode {
     let sl = NotInHeapSlice { array: tab.mem.alloc(size), len: size as integer, cap: size as integer }
-    memmove(sl.array as unsafe::Pointer, data, size)
+    memmove_inner(sl.array as unsafe::Pointer, data, size)
     let mutable meta = tab.mem.alloc(unsafe::sizeof(TraceMapNode {})) as unsafe::Pointer as &TraceMapNode
     *((&meta.data) as unsafe::Pointer as &NotInHeapSlice) = sl
     meta.id = id
@@ -105,7 +105,7 @@ function (mutable tab: &TraceMap).new_trace_map_node(data: unsafe::Pointer, size
 // TraceMap.reset drops all allocated memory from the table and resets it.
 // The caller must ensure that there are no put operations executing concurrently
 // with this function.
-function (mutable tab: &TraceMap).reset() {
+function (mutable tab: &TraceMap_inner).reset() {
     tab.root.store(nil)
     tab.seq.store(0)
     tab.mem.drop()

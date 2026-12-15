@@ -38,9 +38,8 @@ export function fuzz_decode(mutable f: &testing::F) {
         if cfg.width * cfg.height > 1e6 {
             return
         }
-        let mutable img: image::Image = nil
-        let mutable typ: string = ""
-        (img, typ, err) = image::decode(bytes::new_reader(b))
+        let (img, typ, _re_0_2) = image::decode(bytes::new_reader(b))
+        err = _re_0_2
         if err != nil or typ != "gif" {
             return
         }
@@ -52,8 +51,8 @@ export function fuzz_decode(mutable f: &testing::F) {
                 if err != nil {
                     t.fatalf("failed to encode valid image: %s", err)
                 }
-                let mutable img1: image::Image = nil
-                (img1, err) = decode(&w)
+                let (img1, _re_1_1) = decode(&w)
+                err = _re_1_1
                 if err != nil {
                     t.fatalf("failed to decode roundtripped image: %s", err)
                 }

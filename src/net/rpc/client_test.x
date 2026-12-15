@@ -71,8 +71,8 @@ export function test_gob_error(mutable t: &testing::T) {
         panic(err)
     }
     concurrently { accept(listen) }
-    let mutable client: &Client = nil
-    (client, err) = dial("tcp", listen.addr().string())
+    let (mutable client, _re_0_1) = dial("tcp", listen.addr().string())
+    err = _re_0_1
     if err != nil {
         panic(err)
     }

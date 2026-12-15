@@ -293,7 +293,7 @@ export function (mutable curve: &CurveParams).scalar_base_mult(k: [byte]) -> (&b
 }
 
 function matches_specific_curve(params: &CurveParams) -> (Curve, boolean) {
-    for c in [p224_inner, p256_inner, p384_inner, p521_inner] {
+    for c in (([Curve]) { p224_inner, p256_inner, p384_inner, p521_inner }) {
         if params == c.params() {
             return (c, true)
         }

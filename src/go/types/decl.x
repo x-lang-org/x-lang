@@ -129,8 +129,7 @@ function (mutable check: &Checker).obj_decl(obj: Object) {
 
 // Checker.valid_cycle checks if the cycle starting with obj is valid and
 // reports an error if it is not.
-function (mutable check: &Checker).valid_cycle(obj: Object) -> boolean {
-    let valid: boolean = false
+function (mutable check: &Checker).valid_cycle(obj: Object) -> (mutable valid: boolean) {
     if DEBUG {
         let info = check.obj_map[obj]
         let in_obj_map = info != nil and (info.fdecl == nil or info.fdecl.recv == nil)
@@ -245,7 +244,7 @@ function first_in_src(path: [Object]) -> integer {
     let mutable fst = 0
     let mutable pos = path[0].pos()
     for (i, t) in path[1..] {
-        if cmp_pos(t.pos(), pos) < 0 {
+        if cmp_pos_inner(t.pos(), pos) < 0 {
             (fst, pos) = (i + 1, t.pos())
         }
     }
@@ -587,7 +586,7 @@ function (mutable check: &Checker).collect_methods(mutable obj: &TypeName) {
             while i < base.num_methods() {
                 let m = base.method(i)
                 assert(m.object.name_field != "_")
-                assert(mset.insert(m) == nil)
+                assert(mset.insert_inner(m) == nil)
                 i += 1
             }
         }
@@ -595,7 +594,7 @@ function (mutable check: &Checker).collect_methods(mutable obj: &TypeName) {
     for m in methods {
         assert(m.object.name_field != "_")
         {
-            let alt = mset.insert(m)
+            let alt = mset.insert_inner(m)
             if alt != nil {
                 if alt.pos().is_valid() {
                     check.errorf(m, DUPLICATE_METHOD, "method %s.%s already declared at %v", obj.object.name(), m.object.name_field, alt.pos())
@@ -621,14 +620,14 @@ function (mutable check: &Checker).check_field_uniqueness(mutable base: &Named) 
                 while i < base.num_methods() {
                     let m = base.method(i)
                     assert(m.object.name_field != "_")
-                    assert(mset.insert(m) == nil)
+                    assert(mset.insert_inner(m) == nil)
                     i += 1
                 }
             }
             for fld in t.fields_field {
                 if fld.object.name_field != "_" {
                     {
-                        let alt = mset.insert(fld)
+                        let alt = mset.insert_inner(fld)
                         if alt != nil {
                             _ = assert_as<&Func>(alt)
                             let mutable err = check.new_error(DUPLICATE_FIELD_AND_METHOD)

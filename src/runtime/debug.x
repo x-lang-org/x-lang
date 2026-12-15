@@ -56,16 +56,16 @@ export function gomaxprocs(mutable n: integer) -> integer {
     if GOARCH == "wasm" and n > 1 {
         n = 1
     }
-    lock(&sched.lock)
+    lock_inner(&sched.lock)
     let ret = gomaxprocs_inner as integer
     if n <= 0 {
-        unlock(&sched.lock)
+        unlock_inner(&sched.lock)
         return ret
     }
     sched.custom_gomaxprocs = true
-    unlock(&sched.lock)
-    lock(&compute_max_procs_lock)
-    unlock(&compute_max_procs_lock)
+    unlock_inner(&sched.lock)
+    lock_inner(&compute_max_procs_lock)
+    unlock_inner(&compute_max_procs_lock)
     if n == ret {
         return ret
     }
@@ -86,18 +86,18 @@ export function gomaxprocs(mutable n: integer) -> integer {
 // affinity mask or cgroup quota.
 export function set_default_gomaxprocs() {
     let procs = default_gomaxprocs(0)
-    lock(&sched.lock)
+    lock_inner(&sched.lock)
     let curr = gomaxprocs_inner
     let custom = sched.custom_gomaxprocs
-    unlock(&sched.lock)
+    unlock_inner(&sched.lock)
     if not custom and procs == curr {
         return
     }
     let stw = stop_the_world_gc(STW_GOMAXPROCS)
     newprocs = procs
-    lock(&sched.lock)
+    lock_inner(&sched.lock)
     sched.custom_gomaxprocs = false
-    unlock(&sched.lock)
+    unlock_inner(&sched.lock)
     start_the_world_gc(stw)
 }
 
@@ -115,7 +115,7 @@ export function num_cpu() -> integer {
 export function num_cgo_call() -> int64 {
     let mutable n = atomic::load64(&ncgocall) as int64
     {
-        let mutable mp = atomic::loadp((&allm) as unsafe::Pointer) as &M
+        let mutable mp = atomic::loadp((&allm) as unsafe::Pointer) as &M_inner
         while mp != nil {
             n += mp.ncgocall as int64
             mp = mp.alllink
@@ -129,7 +129,7 @@ function total_mutex_wait_time_nanos() -> int64 {
     let mutable total = sched.total_mutex_wait_time.load()
     total += sched.total_runtime_lock_wait_time.load()
     {
-        let mutable mp = atomic::loadp((&allm) as unsafe::Pointer) as &M
+        let mutable mp = atomic::loadp((&allm) as unsafe::Pointer) as &M_inner
         while mp != nil {
             total += mp.m_lock_profile.wait_time.load()
             mp = mp.alllink
@@ -165,7 +165,7 @@ function debug_modinfo() -> string {
 //x:nosplit
 //x:linkname may_more_stack_preempt runtime.mayMoreStackPreempt
 function may_more_stack_preempt() {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     if gp == gp.m.g0 or gp == gp.m.gsignal {
         return
     }
@@ -180,7 +180,7 @@ function may_more_stack_preempt() {
 //x:nosplit
 //x:linkname may_more_stack_move runtime.mayMoreStackMove
 function may_more_stack_move() {
-    let mutable gp = getg()
+    let mutable gp = getg_inner()
     if gp == gp.m.g0 or gp == gp.m.gsignal {
         return
     }

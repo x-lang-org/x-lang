@@ -37,27 +37,27 @@ struct RawContentsStruct {
 }
 
 struct ImplicitTagTest {
-    export a: integer,
+    export a: integer `asn1:"implicit,tag:5"`,
 }
 
 struct ExplicitTagTest {
-    export a: integer,
+    export a: integer `asn1:"explicit,tag:5"`,
 }
 
 struct FlagTest {
-    export a: Flag,
+    export a: Flag `asn1:"tag:0,optional"`,
 }
 
 struct GeneralizedTimeTest {
-    export a: time::Time,
+    export a: time::Time `asn1:"generalized"`,
 }
 
 struct Ia5StringTest {
-    export a: string,
+    export a: string `asn1:"ia5"`,
 }
 
 struct PrintableStringTest {
-    export a: string,
+    export a: string `asn1:"printable"`,
 }
 
 struct GenericStringTest {
@@ -65,31 +65,31 @@ struct GenericStringTest {
 }
 
 struct OptionalRawValueTest {
-    export a: RawValue,
+    export a: RawValue `asn1:"optional"`,
 }
 
 struct OmitEmptyTest {
-    export a: [string],
+    export a: [string] `asn1:"omitempty"`,
 }
 
 struct DefaultTest {
-    export a: integer,
+    export a: integer `asn1:"optional,default:1"`,
 }
 
 struct ApplicationTest {
-    export a: integer,
-    export b: integer,
+    export a: integer `asn1:"application,tag:0"`,
+    export b: integer `asn1:"application,tag:1,explicit"`,
 }
 
 struct PrivateTest {
-    export a: integer,
-    export b: integer,
-    export c: integer,
-    export d: integer,
+    export a: integer `asn1:"private,tag:0"`,
+    export b: integer `asn1:"private,tag:1,explicit"`,
+    export c: integer `asn1:"private,tag:31"`,
+    export d: integer `asn1:"private,tag:128"`,
 }
 
 struct NumericStringTest {
-    export a: string,
+    export a: string `asn1:"numeric"`,
 }
 
 type TestSET = [integer]
@@ -129,9 +129,9 @@ let marshal_tests: [MarshalTest] = [
     MarshalTest { in: GeneralizedTimeTest { a: time::unix(1258325776, 0).utc() }, out: "3011180f32303039313131353232353631365a" },
     MarshalTest { in: BitString { bytes: [0x80], bit_length: 1 }, out: "03020780" },
     MarshalTest { in: BitString { bytes: [0x81, 0xf0], bit_length: 12 }, out: "03030481f0" },
-    MarshalTest { in: [1, 2, 3, 4] as ObjectIdentifier, out: "06032a0304" },
-    MarshalTest { in: [1, 2, 840, 133549, 1, 1, 5] as ObjectIdentifier, out: "06092a864888932d010105" },
-    MarshalTest { in: [2, 100, 3] as ObjectIdentifier, out: "0603813403" },
+    MarshalTest { in: ([integer]) { 1, 2, 3, 4 } as ObjectIdentifier, out: "06032a0304" },
+    MarshalTest { in: ([integer]) { 1, 2, 840, 133549, 1, 1, 5 } as ObjectIdentifier, out: "06092a864888932d010105" },
+    MarshalTest { in: ([integer]) { 2, 100, 3 } as ObjectIdentifier, out: "0603813403" },
     MarshalTest { in: "test", out: "130474657374" },
     MarshalTest { in: "" + "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" + "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" + "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" + "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", out: "137f" + "7878787878787878787878787878787878787878787878787878787878787878" + "7878787878787878787878787878787878787878787878787878787878787878" + "7878787878787878787878787878787878787878787878787878787878787878" + "78787878787878787878787878787878787878787878787878787878787878" },
     MarshalTest { in: "" + "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" + "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" + "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" + "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", out: "138180" + "7878787878787878787878787878787878787878787878787878787878787878" + "7878787878787878787878787878787878787878787878787878787878787878" + "7878787878787878787878787878787878787878787878787878787878787878" + "7878787878787878787878787878787878787878787878787878787878787878" },
@@ -143,10 +143,10 @@ let marshal_tests: [MarshalTest] = [
     MarshalTest { in: GenericStringTest { a: "test*" }, out: "30070c05746573742a" },
     MarshalTest { in: GenericStringTest { a: "test&" }, out: "30070c057465737426" },
     MarshalTest { in: RawContentsStruct { raw: nil, a: 64 }, out: "3003020140" },
-    MarshalTest { in: RawContentsStruct { raw: [0x30, 3, 1, 2, 3], a: 64 }, out: "3003010203" },
+    MarshalTest { in: RawContentsStruct { raw: ([byte]) { 0x30, 3, 1, 2, 3 }, a: 64 }, out: "3003010203" },
     MarshalTest { in: RawValue { tag: 1, class: 2, is_compound: false, bytes: [1, 2, 3] }, out: "8103010203" },
-    MarshalTest { in: [10] as TestSET, out: "310302010a" },
-    MarshalTest { in: OmitEmptyTest { a: [] }, out: "3000" },
+    MarshalTest { in: ([integer]) { 10 } as TestSET, out: "310302010a" },
+    MarshalTest { in: OmitEmptyTest { a: ([string])::with_length(0) }, out: "3000" },
     MarshalTest { in: OmitEmptyTest { a: ["1"] }, out: "30053003130131" },
     MarshalTest { in: "Σ", out: "0c02cea3" },
     MarshalTest { in: DefaultTest { a: 0 }, out: "3003020100" },
@@ -212,14 +212,14 @@ export function test_marshal_error(mutable t: &testing::T) {
 }
 
 export function test_invalid_utf8(mutable t: &testing::T) {
-    let (_, err) = marshal([0xff, 0xff] as string)
+    let (_, err) = marshal(([byte]) { 0xff, 0xff } as string)
     if err == nil {
         t.errorf("invalid UTF8 string was accepted")
     }
 }
 
 export function test_marshal_oid(mutable t: &testing::T) {
-    let marshal_tests_oid: [MarshalTest] = [MarshalTest { in: "\x06\x01\x30" as [byte], out: "0403060130" }, MarshalTest { in: "\x06\x010" as [byte], out: "0403060130" }, MarshalTest { in: [2, 999, 3] as ObjectIdentifier, out: "0603883703" }, MarshalTest { in: [0, 0] as ObjectIdentifier, out: "060100" }]
+    let marshal_tests_oid: [MarshalTest] = [MarshalTest { in: "\x06\x01\x30" as [byte], out: "0403060130" }, MarshalTest { in: "\x06\x010" as [byte], out: "0403060130" }, MarshalTest { in: ([integer]) { 2, 999, 3 } as ObjectIdentifier, out: "0603883703" }, MarshalTest { in: ([integer]) { 0, 0 } as ObjectIdentifier, out: "060100" }]
     for (i, test) in marshal_tests_oid {
         let (data, err) = marshal(test.in)
         if err != nil {
@@ -240,12 +240,12 @@ export function test_issue11130(mutable t: &testing::T) {
         t.errorf("%v", err)
         return
     }
-    if reflect::type_of(v).string() != reflect::type_of(nil as ObjectIdentifier).string() {
+    if reflect::type_of(v).string() != reflect::type_of(ObjectIdentifier::with_length(0)).string() {
         t.errorf("marshal OID returned an invalid type")
         return
     }
-    let mutable data1: [byte] = nil
-    (data1, err) = marshal(v)
+    let (data1, _re_0_1) = marshal(v)
+    err = _re_0_1
     if err != nil {
         t.errorf("%v", err)
         return
@@ -266,7 +266,7 @@ export function test_issue11130(mutable t: &testing::T) {
 }
 
 export function test_issue68241(mutable t: &testing::T) {
-    for (i, want) in [false, true] {
+    for (i, want) in (([any]) { false, true }) {
         let (data, mutable err) = marshal(want)
         if err != nil {
             t.errorf("cannot Marshal: %v", err)
@@ -298,15 +298,15 @@ export function benchmark_marshal(mutable b: &testing::B) {
 }
 
 export function test_set_encoder(mutable t: &testing::T) {
-    let test_struct = struct { export strings: [string] } { strings: ["a", "aa", "b", "bb", "c", "cc"] }
+    let test_struct = struct { export strings: [string] `asn1:"set"` } { strings: ["a", "aa", "b", "bb", "c", "cc"] }
     let (output, mutable err) = marshal(test_struct)
     if err != nil {
         t.errorf("%v", err)
     }
     let expected_order = ["a", "b", "c", "aa", "bb", "cc"]
-    let mutable result_struct = struct { export strings: [string] } {}
-    let mutable rest: [byte] = nil
-    (rest, err) = unmarshal(output, &result_struct)
+    let mutable result_struct: struct { export strings: [string] `asn1:"set"` } = struct { export strings: [string] "asn1:\"set\"" } {}
+    let (rest, _re_1_1) = unmarshal(output, &result_struct)
+    err = _re_1_1
     if err != nil {
         t.errorf("%v", err)
     }
@@ -320,15 +320,15 @@ export function test_set_encoder(mutable t: &testing::T) {
 
 export function test_set_encoder_set_slice_suffix(mutable t: &testing::T) {
     type TestSetSET = [string]
-    let test_set = ["a", "aa", "b", "bb", "c", "cc"]
+    let test_set = TestSetSET { "a", "aa", "b", "bb", "c", "cc" }
     let (output, mutable err) = marshal(test_set)
     if err != nil {
         t.errorf("%v", err)
     }
-    let expected_order = ["a", "b", "c", "aa", "bb", "cc"]
+    let expected_order = TestSetSET { "a", "b", "c", "aa", "bb", "cc" }
     let mutable result_set: TestSetSET = nil
-    let mutable rest: [byte] = nil
-    (rest, err) = unmarshal(output, &result_set)
+    let (rest, _re_2_1) = unmarshal(output, &result_set)
+    err = _re_2_1
     if err != nil {
         t.errorf("%v", err)
     }

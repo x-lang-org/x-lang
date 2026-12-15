@@ -14,9 +14,7 @@ import sync
 import syscall
 import testing
 import time
-import unsafe as _
 
-//x:linkname test_remove_all_with_executed_process os.TestRemoveAllWithExecutedProcess
 export function test_remove_all_with_executed_process(mutable t: &testing::T) {
     if testing::short() {
         t.skip("slow test; skipping")
@@ -26,8 +24,8 @@ export function test_remove_all_with_executed_process(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable r: &os::File = nil
-    (r, err) = open(name)
+    let (mutable r, _re_0_1) = open(name)
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
@@ -99,7 +97,6 @@ export function test_remove_all_with_executed_process(mutable t: &testing::T) {
     wg.wait()
 }
 
-//x:linkname test_process_with_handle_windows os.TestProcessWithHandleWindows
 export function test_process_with_handle_windows(mutable t: &testing::T) {
     const ENV_VAR = "OSTEST_PROCESS_WITH_HANDLE"
     if getenv(ENV_VAR) != "" {

@@ -24,8 +24,8 @@ export function test_no_change(mutable t: &testing::T) {
         t.fatalf("want:\n%s\ngot:\n%s\n", with_line_numbers(want), with_line_numbers(got))
     }
     let tablefile = "../malloc_tables_generated.go"
-    let mutable wanttable: [byte] = nil
-    (wanttable, err) = os::read_file(tablefile)
+    let (wanttable, _re_0_1) = os::read_file(tablefile)
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }

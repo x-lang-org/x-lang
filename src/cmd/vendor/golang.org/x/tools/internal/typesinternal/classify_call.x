@@ -23,7 +23,7 @@ export const CALL_BUILTIN: CallKind = 3
 
 export const CALL_CONVERSION: CallKind = 4
 
-//x:linkname call_kind_names golang.org/x/tools/internal/typesinternal.callKindNames
+//x:linkname call_kind_names cmd/vendor/golang.org/x/tools/internal/typesinternal.callKindNames
 let call_kind_names = ["CallStatic", "CallInterface", "CallDynamic", "CallBuiltin", "CallConversion"]
 
 export function (k: CallKind).string() -> string {
@@ -36,7 +36,7 @@ export function (k: CallKind).string() -> string {
     return fmt::sprintf("typeutil.CallKind(%d)", k)
 }
 
-//x:linkname classify_call golang.org/x/tools/internal/typesinternal.ClassifyCall
+//x:linkname classify_call cmd/vendor/golang.org/x/tools/internal/typesinternal.ClassifyCall
 // classify_call classifies the function position of a call expression (`&ast::CallExpr`).
 // It distinguishes among true function calls, calls to builtins, and type conversions,
 // and further classifies function calls as static calls (where the function is known),
@@ -82,7 +82,7 @@ export function classify_call(info: &types::Info, call: &ast::CallExpr) -> CallK
     }
 }
 
-//x:linkname used_ident golang.org/x/tools/internal/typesinternal.UsedIdent
+//x:linkname used_ident cmd/vendor/golang.org/x/tools/internal/typesinternal.UsedIdent
 // used_ident returns the identifier such that info.Uses[UsedIdent(info, e)]
 // is the `types::Object` used by e, if any.
 // If e is one of various forms of reference:

@@ -166,14 +166,14 @@ function test_equivalents_inner<P: NistPoint<P>>(mutable t: &testing::T, new_poi
     let p2 = new_point().add(p, p)
     let (p3, mutable err) = new_point().scalar_mult(p, two)
     fatal_if_err(t, err)
-    let mutable p4: P = P::zero()
-    (p4, err) = new_point().scalar_base_mult(two)
+    let (p4, _re_0_1) = new_point().scalar_base_mult(two)
+    err = _re_0_1
     fatal_if_err(t, err)
-    let mutable p5: P = P::zero()
-    (p5, err) = new_point().scalar_mult(p, n_plus_two)
+    let (p5, _re_1_1) = new_point().scalar_mult(p, n_plus_two)
+    err = _re_1_1
     fatal_if_err(t, err)
-    let mutable p6: P = P::zero()
-    (p6, err) = new_point().scalar_base_mult(n_plus_two)
+    let (p6, _re_2_1) = new_point().scalar_base_mult(n_plus_two)
+    err = _re_2_1
     fatal_if_err(t, err)
     if not bytes::equal(p1.bytes(), p2.bytes()) {
         t.error("P+P != 2*P")
@@ -212,8 +212,8 @@ function test_scalar_mult_inner<P: NistPoint<P>>(mutable t: &testing::T, new_poi
     let check_scalar = function(mutable t: &testing::T, scalar: [byte]) {
         let (p1, mutable err) = new_point().scalar_base_mult(scalar)
         fatal_if_err(t, err)
-        let mutable p2: P = P::zero()
-        (p2, err) = new_point().scalar_mult(g, scalar)
+        let (p2, _re_3_1) = new_point().scalar_mult(g, scalar)
+        err = _re_3_1
         fatal_if_err(t, err)
         if not bytes::equal(p1.bytes(), p2.bytes()) {
             t.error("[k]G != ScalarBaseMult(k)")
@@ -237,8 +237,8 @@ function test_scalar_mult_inner<P: NistPoint<P>>(mutable t: &testing::T, new_poi
         let mutable d = (&big::Int {}).set_bytes(scalar)
         d.sub(c.params().n, d)
         d.mod(d, c.params().n)
-        let mutable g1: P = P::zero()
-        (g1, err) = new_point().scalar_base_mult(d.fill_bytes(([byte])::with_length(scalar.length())))
+        let (g1, _re_4_1) = new_point().scalar_base_mult(d.fill_bytes(([byte])::with_length(scalar.length())))
+        err = _re_4_1
         fatal_if_err(t, err)
         g1.add(g1, p1)
         if not bytes::equal(g1.bytes(), new_point().bytes()) {
@@ -271,31 +271,34 @@ function test_scalar_mult_inner<P: NistPoint<P>>(mutable t: &testing::T, new_poi
         return
     }
     {
-        let mutable i = 0
-        while i < bit_len {
+        let mutable i_iter_5 = 0
+        while i_iter_5 < bit_len {
+            let mutable i = i_iter_5
             t.run(fmt::sprintf("1<<%d", i), function(t: &testing::T) {
                 let mutable s = (&big::Int {}).lsh(big::new_int(1), i as uint)
                 check_scalar(t, s.fill_bytes(([byte])::with_length(byte_len)))
             })
-            i += 1
+            i_iter_5 += 1
         }
     }
     {
-        let mutable i = 0
-        while i <= 64 {
+        let mutable i_iter_6 = 0
+        while i_iter_6 <= 64 {
+            let mutable i = i_iter_6
             t.run(fmt::sprintf("%d", i), function(t: &testing::T) {
                 check_scalar(t, big::new_int(i as int64).fill_bytes(([byte])::with_length(byte_len)))
             })
-            i += 1
+            i_iter_6 += 1
         }
     }
     {
-        let mutable i = (-64) as int64
-        while i <= 64 {
+        let mutable i_iter_7 = (-64) as int64
+        while i_iter_7 <= 64 {
+            let mutable i = i_iter_7
             t.run(fmt::sprintf("N%+d", i), function(t: &testing::T) {
                 check_scalar(t, (&big::Int {}).add(c.params().n, big::new_int(i)).bytes())
             })
-            i += 1
+            i_iter_7 += 1
         }
     }
 }

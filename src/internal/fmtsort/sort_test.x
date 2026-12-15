@@ -83,13 +83,17 @@ struct SortTest {
     print: string,
 }
 
-let sort_tests: [SortTest] = [SortTest { data: { 7: "bar", -3: "foo" }, print: "-3:foo 7:bar" }, SortTest { data: { 7: "bar", 3: "foo" }, print: "3:foo 7:bar" }, SortTest { data: { "7": "bar", "3": "foo" }, print: "3:foo 7:bar" }, SortTest { data: { 7: "bar", -3: "foo", math::nan(): "nan", math::inf(0): "inf" }, print: "NaN:nan -3:foo 7:bar +Inf:inf" }, SortTest { data: {
+let sort_tests: [SortTest] = [SortTest { data: ({integer: string}) { 7: "bar", -3: "foo" }, print: "-3:foo 7:bar" }, SortTest { data: ({uint8: string}) { 7: "bar", 3: "foo" }, print: "3:foo 7:bar" }, SortTest { data: ({string: string}) { "7": "bar", "3": "foo" }, print: "3:foo 7:bar" }, SortTest { data: ({float: string}) { 7: "bar", -3: "foo", math::nan(): "nan", math::inf(0): "inf" }, print: "NaN:nan -3:foo 7:bar +Inf:inf" }, SortTest { data: ({complex64: string}) {
     7 + 2i: "bar2",
     7 + 1i: "bar",
     -3: "foo",
     complex(math::nan(), 0i): "nan",
     complex(math::inf(0), 0i): "inf",
-}, print: "(NaN+0i):nan (-3+0i):foo (7+1i):bar (7+2i):bar2 (+Inf+0i):inf" }, SortTest { data: { true: "true", false: "false" }, print: "false:false true:true" }, SortTest { data: chan_map(), print: "CHAN0:0 CHAN1:1 CHAN2:2" }, SortTest { data: pointer_map(), print: "PTR0:0 PTR1:1 PTR2:2" }, SortTest { data: unsafe_pointer_map(), print: "UNSAFEPTR0:0 UNSAFEPTR1:1 UNSAFEPTR2:2" }, SortTest { data: { Toy { a: 7, b: 2 }: "72", Toy { a: 7, b: 1 }: "71", Toy { a: 3, b: 4 }: "34" }, print: "{3 4}:34 {7 1}:71 {7 2}:72" }, SortTest { data: { ([integer; 2]) { 7, 2 }: "72", ([integer; 2]) { 7, 1 }: "71", ([integer; 2]) { 3, 4 }: "34" }, print: "[3 4]:34 [7 1]:71 [7 2]:72" }]
+}, print: "(NaN+0i):nan (-3+0i):foo (7+1i):bar (7+2i):bar2 (+Inf+0i):inf" }, SortTest { data: ({boolean: string}) { true: "true", false: "false" }, print: "false:false true:true" }, SortTest { data: chan_map(), print: "CHAN0:0 CHAN1:1 CHAN2:2" }, SortTest { data: pointer_map(), print: "PTR0:0 PTR1:1 PTR2:2" }, SortTest { data: unsafe_pointer_map(), print: "UNSAFEPTR0:0 UNSAFEPTR1:1 UNSAFEPTR2:2" }, SortTest { data: ({Toy: string}) { Toy { a: 7, b: 2 }: "72", Toy { a: 7, b: 1 }: "71", Toy { a: 3, b: 4 }: "34" }, print: "{3 4}:34 {7 1}:71 {7 2}:72" }, SortTest { data: ({[integer; 2]: string}) {
+    ([integer; 2]) { 7, 2 }: "72",
+    ([integer; 2]) { 7, 1 }: "71",
+    ([integer; 2]) { 3, 4 }: "34",
+}, print: "[3 4]:34 [7 1]:71 [7 2]:72" }]
 
 function sprint(data: any) -> string {
     let om = fmtsort::sort(reflect::value_of(data))
@@ -218,7 +222,7 @@ export function test_order(mutable t: &testing::T) {
 }
 
 export function test_interface(mutable t: &testing::T) {
-    let m = {
+    let m: {any: string} = {
         ([integer; 2]) { 1, 0 }: "",
         ([integer; 2]) { 0, 1 }: "",
         true: "",

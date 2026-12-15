@@ -13,25 +13,16 @@ import unicode.utf16 as .
 
 // Validate the constants redefined from unicode.
 export function test_constants(mutable t: &testing::T) {
-    if max_rune != unicode::MAX_RUNE {
-        t.errorf("utf16.maxRune is wrong: %x should be %x", max_rune, unicode::MAX_RUNE)
+    if MAX_RUNE != unicode::MAX_RUNE {
+        t.errorf("utf16.maxRune is wrong: %x should be %x", MAX_RUNE, unicode::MAX_RUNE)
     }
-    if replacement_char != unicode::REPLACEMENT_CHAR {
-        t.errorf("utf16.replacementChar is wrong: %x should be %x", replacement_char, unicode::REPLACEMENT_CHAR)
+    if REPLACEMENT_CHAR != unicode::REPLACEMENT_CHAR {
+        t.errorf("utf16.replacementChar is wrong: %x should be %x", REPLACEMENT_CHAR, unicode::REPLACEMENT_CHAR)
     }
 }
 
 export function test_rune_len(mutable t: &testing::T) {
-    for tt in [
-        struct { r: int32, length: integer } { r: 0, length: 1 },
-        struct { r: int32, length: integer } { r: surr1 - 1, length: 1 },
-        struct { r: int32, length: integer } { r: surr3, length: 1 },
-        struct { r: int32, length: integer } { r: surr_self - 1, length: 1 },
-        struct { r: int32, length: integer } { r: surr_self, length: 2 },
-        struct { r: int32, length: integer } { r: max_rune, length: 2 },
-        struct { r: int32, length: integer } { r: max_rune + 1, length: -1 },
-        struct { r: int32, length: integer } { r: -1, length: -1 }
-    ] {
+    for tt in (([struct { r: character, length: integer }]) { struct { r: int32, length: integer } { r: 0, length: 1 }, struct { r: int32, length: integer } { r: SURR1 - 1, length: 1 }, struct { r: int32, length: integer } { r: SURR3, length: 1 }, struct { r: int32, length: integer } { r: SURR_SELF - 1, length: 1 }, struct { r: int32, length: integer } { r: SURR_SELF, length: 2 }, struct { r: int32, length: integer } { r: MAX_RUNE, length: 2 }, struct { r: int32, length: integer } { r: MAX_RUNE + 1, length: -1 }, struct { r: int32, length: integer } { r: -1, length: -1 } }) {
         {
             let length = rune_len(tt.r)
             if length != tt.length {
@@ -199,7 +190,7 @@ export function benchmark_decode_valid_japanese_chars(b: &testing::B) {
 
 export function benchmark_decode_rune(mutable b: &testing::B) {
     let mutable rs = ([character])::with_length(10)
-    for (i, u) in ['𝓐', '𝓑', '𝓒', '𝓓', '𝓔'] {
+    for (i, u) in (([character]) { '𝓐', '𝓑', '𝓒', '𝓓', '𝓔' }) {
         (rs[2 * i], rs[2 * i + 1]) = encode_rune(u)
     }
     b.reset_timer()
@@ -274,7 +265,7 @@ export function benchmark_encode_rune(b: &testing::B) {
     {
         let mutable i = 0
         while i < b.n {
-            for u in ['𝓐', '𝓑', '𝓒', '𝓓', '𝓔'] {
+            for u in (([character]) { '𝓐', '𝓑', '𝓒', '𝓓', '𝓔' }) {
                 encode_rune(u)
             }
             i += 1

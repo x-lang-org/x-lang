@@ -189,7 +189,7 @@ function compute_interface_type_set(mutable check: &Checker, mutable pos: token:
     let mutable mpos = ({&Func: token::Pos})::new()
     let add_method = function(pos: token::Pos, m: &Func, explicit: boolean) {
         {
-            let other = seen.insert(m)
+            let other = seen.insert_inner(m)
             when {
                 other == nil => {
                     all_methods = all_methods.appending(m)
@@ -264,7 +264,7 @@ function compute_interface_type_set(mutable check: &Checker, mutable pos: token:
                     if pos.is_valid() and check != nil and not check.verify_versionf(pos as AtPos, go1_18, "embedding non-interface type %s", typ) {
                         continue
                     }
-                    terms = [&Term_inner { tilde_field: false, typ: typ }]
+                    terms = Termlist { &Term_inner { tilde_field: false, typ: typ } }
                 }
             }
         }
@@ -349,7 +349,7 @@ function compute_union_type_set(mutable check: &Checker, mutable union_sets: {&U
                 if t.tilde_field and not identical(t.typ, u) {
                     t = nil
                 }
-                terms = [t as &Term_inner]
+                terms = Termlist { t as &Term_inner }
             }
         }
         all_terms = all_terms.union(terms)

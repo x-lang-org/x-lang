@@ -77,7 +77,7 @@ function walk_closure(mutable clo: &ir::ClosureExpr, init: &ir::Nodes) -> ir::No
     let mutable typ = typecheck::closure_type(clo)
     let mutable clos = ir::new_comp_lit_expr(base::pos, ir::OCOMPLIT, typ, nil)
     clos.set_esc(clo.esc())
-    clos.list = [ir::new_unary_expr(base::pos, ir::OCFUNC, clofn.nname)].extend(closure_args(clo))
+    clos.list = ([ir::Node]) { ir::new_unary_expr(base::pos, ir::OCFUNC, clofn.nname) }.extend(closure_args(clo))
     for (i, value) in clos.list {
         clos.list[i] = ir::new_struct_key_expr(base::pos, typ.field(i), value)
     }
@@ -127,7 +127,7 @@ function walk_method_value(mutable n: &ir::SelectorExpr, mutable init: &ir::Node
     let typ = typecheck::method_value_type(n)
     let mutable clos = ir::new_comp_lit_expr(base::pos, ir::OCOMPLIT, typ, nil)
     clos.set_esc(n.esc())
-    clos.list = [ir::new_unary_expr(base::pos, ir::OCFUNC, method_value_wrapper(n)), n.x]
+    clos.list = ([ir::Node]) { ir::new_unary_expr(base::pos, ir::OCFUNC, method_value_wrapper(n)), n.x }
     let mutable addr = typecheck::nod_addr(clos)
     addr.set_esc(n.esc())
     let cfn = typecheck::conv_nop(addr, n.type())

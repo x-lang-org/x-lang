@@ -7,9 +7,10 @@ module rand_test
 
 import math.rand.v2 as .
 import testing
+import math.rand.v2 as v2_pkg
 
 export function benchmark_pcg_dxsm(b: &testing::B) {
-    let mutable p: PCG = rand_v2::PCG {}
+    let mutable p: PCG = v2_pkg::PCG {}
     let mutable t: uint64 = 0
     {
         let mutable n = b.n
@@ -22,7 +23,7 @@ export function benchmark_pcg_dxsm(b: &testing::B) {
 }
 
 export function test_pcg_marshal(mutable t: &testing::T) {
-    let mutable p: PCG = rand_v2::PCG {}
+    let mutable p: PCG = v2_pkg::PCG {}
     const SEED1 = 0x123456789abcdef0
     const SEED2 = 0xfedcba9876543210
     const WANT = "pcg:\x12\x34\x56\x78\x9a\xbc\xde\xf0\xfe\xdc\xba\x98\x76\x54\x32\x10"

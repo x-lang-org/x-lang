@@ -7,9 +7,7 @@ module reflect_test
 
 import reflect
 import testing
-import unsafe as _
 
-//x:linkname test_group_size_zero reflect.TestGroupSizeZero
 // See also runtime_test.TestGroupSizeZero.
 export function test_group_size_zero(mutable t: &testing::T) {
     let st = reflect::type_for<struct {}>()

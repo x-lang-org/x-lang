@@ -5,9 +5,9 @@
 // X 0.0.1 — src/cmd/compile/internal/ssa/_gen/dec64Ops.x
 module main
 
-let dec64_ops: [OpData] = []
+let dec64_ops = ([OpData])::with_length(0)
 
-let dec64_blocks: [BlockData] = []
+let dec64_blocks = ([BlockData])::with_length(0)
 
 function init() {
     archs = archs.appending(Arch { name_field: "dec64", ops: dec64_ops, blocks: dec64_blocks, generic: true })

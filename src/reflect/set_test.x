@@ -14,7 +14,6 @@ import strings
 import testing
 import unsafe
 
-//x:linkname test_implicit_map_conversion reflect.TestImplicitMapConversion
 export function test_implicit_map_conversion(mutable t: &testing::T) {
     {
         let m = ({integer: integer})::new()
@@ -131,7 +130,6 @@ export function test_implicit_map_conversion(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_implicit_set_conversion reflect.TestImplicitSetConversion
 export function test_implicit_set_conversion(mutable t: &testing::T) {
     let mutable r: io::Reader = nil
     let b = &bytes::Buffer {}
@@ -142,7 +140,6 @@ export function test_implicit_set_conversion(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_implicit_send_conversion reflect.TestImplicitSendConversion
 export function test_implicit_send_conversion(mutable t: &testing::T) {
     let c = Channel<io::Reader>::new(10)
     let b = &bytes::Buffer {}
@@ -155,7 +152,6 @@ export function test_implicit_send_conversion(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_implicit_call_conversion reflect.TestImplicitCallConversion
 export function test_implicit_call_conversion(mutable t: &testing::T) {
     let fv = value_of(io::write_string)
     let mutable b = &strings::Builder {}
@@ -165,9 +161,8 @@ export function test_implicit_call_conversion(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_implicit_append_conversion reflect.TestImplicitAppendConversion
 export function test_implicit_append_conversion(mutable t: &testing::T) {
-    let mutable s: [io::Reader] = []
+    let mutable s = ([io::Reader])::with_length(0)
     let sv = value_of(&s).elem()
     let b = &bytes::Buffer {}
     sv.set(append(sv, value_of(b)))
@@ -176,7 +171,6 @@ export function test_implicit_append_conversion(mutable t: &testing::T) {
     }
 }
 
-//x:linkname implements_tests reflect.implementsTests
 let implements_tests: [struct { x: any, t: any, b: boolean }] = [
     struct { x: any, t: any, b: boolean } { x: &(&bytes::Buffer)::zero(), t: &io::Reader::zero(), b: true },
     struct { x: any, t: any, b: boolean } { x: &bytes::Buffer {}, t: &io::Reader::zero(), b: false },
@@ -208,7 +202,6 @@ interface NotASTExpr {
     private function expr_node()
 }
 
-//x:linkname test_implements reflect.TestImplements
 export function test_implements(mutable t: &testing::T) {
     for tt in implements_tests {
         let xv = type_of(tt.x).elem()
@@ -222,7 +215,6 @@ export function test_implements(mutable t: &testing::T) {
     }
 }
 
-//x:linkname assignable_tests reflect.assignableTests
 let assignable_tests: [struct { x: any, t: any, b: boolean }] = [
     struct { x: any, t: any, b: boolean } { x: &Channel<integer>::zero(), t: &Channel<integer>::zero(), b: true },
     struct { x: any, t: any, b: boolean } { x: &Channel<integer>::zero(), t: &Channel<integer>::zero(), b: false },
@@ -238,7 +230,6 @@ export type IntPtr1 = &integer
 
 export type Ch = Channel<any>
 
-//x:linkname test_assignable_to reflect.TestAssignableTo
 export function test_assignable_to(mutable t: &testing::T) {
     for tt in assignable_tests.extend(implements_tests) {
         let xv = type_of(tt.x).elem()

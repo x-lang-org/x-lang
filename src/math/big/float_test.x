@@ -51,7 +51,7 @@ export function test_float_zero_value(mutable t: &testing::T) {
         }
         return &f
     }
-    for test in [struct { z: integer, x: integer, y: integer, want: integer, opname: int32, op: (&FloatValue, &FloatValue, &FloatValue) -> &FloatValue } {
+    for test in (([struct { z: integer, x: integer, y: integer, want: integer, opname: character, op: (&FloatValue, &FloatValue, &FloatValue) -> &FloatValue }]) { struct { z: integer, x: integer, y: integer, want: integer, opname: int32, op: (&FloatValue, &FloatValue, &FloatValue) -> &FloatValue } {
         z: 0,
         x: 0,
         y: 0,
@@ -156,7 +156,7 @@ export function test_float_zero_value(mutable t: &testing::T) {
         want: 0,
         opname: '/',
         op: (&FloatValue)::quo,
-    }] {
+    } }) {
         let mutable z = make(test.z)
         test.op(z, make(test.x), make(test.y))
         let mutable got = 0
@@ -180,22 +180,7 @@ function make_float(s: string) -> &FloatValue {
 
 //x:linkname test_float_set_prec math/big.TestFloatSetPrec
 export function test_float_set_prec(mutable t: &testing::T) {
-    for test in [
-        struct { x: string, prec: uint, want: string, acc: Accuracy } { x: "0", prec: 0, want: "0", acc: EXACT },
-        struct { x: string, prec: uint, want: string, acc: Accuracy } { x: "-0", prec: 0, want: "-0", acc: EXACT },
-        struct { x: string, prec: uint, want: string, acc: Accuracy } { x: "-Inf", prec: 0, want: "-Inf", acc: EXACT },
-        struct { x: string, prec: uint, want: string, acc: Accuracy } { x: "+Inf", prec: 0, want: "+Inf", acc: EXACT },
-        struct { x: string, prec: uint, want: string, acc: Accuracy } { x: "123", prec: 0, want: "0", acc: BELOW },
-        struct { x: string, prec: uint, want: string, acc: Accuracy } { x: "-123", prec: 0, want: "-0", acc: ABOVE },
-        struct { x: string, prec: uint, want: string, acc: Accuracy } { x: "0", prec: MAX_PREC, want: "0", acc: EXACT },
-        struct { x: string, prec: uint, want: string, acc: Accuracy } { x: "-0", prec: MAX_PREC, want: "-0", acc: EXACT },
-        struct { x: string, prec: uint, want: string, acc: Accuracy } { x: "-Inf", prec: MAX_PREC, want: "-Inf", acc: EXACT },
-        struct { x: string, prec: uint, want: string, acc: Accuracy } { x: "+Inf", prec: MAX_PREC, want: "+Inf", acc: EXACT },
-        struct { x: string, prec: uint, want: string, acc: Accuracy } { x: "1.5", prec: 1, want: "2", acc: ABOVE },
-        struct { x: string, prec: uint, want: string, acc: Accuracy } { x: "-1.5", prec: 1, want: "-2", acc: BELOW },
-        struct { x: string, prec: uint, want: string, acc: Accuracy } { x: "123", prec: 1e6, want: "123", acc: EXACT },
-        struct { x: string, prec: uint, want: string, acc: Accuracy } { x: "-123", prec: 1e6, want: "-123", acc: EXACT }
-    ] {
+    for test in (([struct { x: string, prec: uint, want: string, acc: Accuracy }]) { struct { x: string, prec: uint, want: string, acc: Accuracy } { x: "0", prec: 0, want: "0", acc: EXACT }, struct { x: string, prec: uint, want: string, acc: Accuracy } { x: "-0", prec: 0, want: "-0", acc: EXACT }, struct { x: string, prec: uint, want: string, acc: Accuracy } { x: "-Inf", prec: 0, want: "-Inf", acc: EXACT }, struct { x: string, prec: uint, want: string, acc: Accuracy } { x: "+Inf", prec: 0, want: "+Inf", acc: EXACT }, struct { x: string, prec: uint, want: string, acc: Accuracy } { x: "123", prec: 0, want: "0", acc: BELOW }, struct { x: string, prec: uint, want: string, acc: Accuracy } { x: "-123", prec: 0, want: "-0", acc: ABOVE }, struct { x: string, prec: uint, want: string, acc: Accuracy } { x: "0", prec: MAX_PREC, want: "0", acc: EXACT }, struct { x: string, prec: uint, want: string, acc: Accuracy } { x: "-0", prec: MAX_PREC, want: "-0", acc: EXACT }, struct { x: string, prec: uint, want: string, acc: Accuracy } { x: "-Inf", prec: MAX_PREC, want: "-Inf", acc: EXACT }, struct { x: string, prec: uint, want: string, acc: Accuracy } { x: "+Inf", prec: MAX_PREC, want: "+Inf", acc: EXACT }, struct { x: string, prec: uint, want: string, acc: Accuracy } { x: "1.5", prec: 1, want: "2", acc: ABOVE }, struct { x: string, prec: uint, want: string, acc: Accuracy } { x: "-1.5", prec: 1, want: "-2", acc: BELOW }, struct { x: string, prec: uint, want: string, acc: Accuracy } { x: "123", prec: 1e6, want: "123", acc: EXACT }, struct { x: string, prec: uint, want: string, acc: Accuracy } { x: "-123", prec: 1e6, want: "-123", acc: EXACT } }) {
         let mutable x = make_float(test.x).set_prec(test.prec)
         let mutable prec = test.prec
         if prec > MAX_PREC {
@@ -220,19 +205,7 @@ export function test_float_set_prec(mutable t: &testing::T) {
 //x:linkname test_float_min_prec math/big.TestFloatMinPrec
 export function test_float_min_prec(mutable t: &testing::T) {
     const MAX = 100
-    for test in [
-        struct { x: string, want: uint } { x: "0", want: 0 },
-        struct { x: string, want: uint } { x: "-0", want: 0 },
-        struct { x: string, want: uint } { x: "+Inf", want: 0 },
-        struct { x: string, want: uint } { x: "-Inf", want: 0 },
-        struct { x: string, want: uint } { x: "1", want: 1 },
-        struct { x: string, want: uint } { x: "2", want: 1 },
-        struct { x: string, want: uint } { x: "3", want: 2 },
-        struct { x: string, want: uint } { x: "0x8001", want: 16 },
-        struct { x: string, want: uint } { x: "0x8001p-1000", want: 16 },
-        struct { x: string, want: uint } { x: "0x8001p+1000", want: 16 },
-        struct { x: string, want: uint } { x: "0.1", want: MAX }
-    ] {
+    for test in (([struct { x: string, want: uint }]) { struct { x: string, want: uint } { x: "0", want: 0 }, struct { x: string, want: uint } { x: "-0", want: 0 }, struct { x: string, want: uint } { x: "+Inf", want: 0 }, struct { x: string, want: uint } { x: "-Inf", want: 0 }, struct { x: string, want: uint } { x: "1", want: 1 }, struct { x: string, want: uint } { x: "2", want: 1 }, struct { x: string, want: uint } { x: "3", want: 2 }, struct { x: string, want: uint } { x: "0x8001", want: 16 }, struct { x: string, want: uint } { x: "0x8001p-1000", want: 16 }, struct { x: string, want: uint } { x: "0x8001p+1000", want: 16 }, struct { x: string, want: uint } { x: "0.1", want: MAX } }) {
         let mutable x = make_float(test.x).set_prec(MAX)
         {
             let got = x.min_prec()
@@ -245,14 +218,7 @@ export function test_float_min_prec(mutable t: &testing::T) {
 
 //x:linkname test_float_sign math/big.TestFloatSign
 export function test_float_sign(mutable t: &testing::T) {
-    for test in [
-        struct { x: string, s: integer } { x: "-Inf", s: -1 },
-        struct { x: string, s: integer } { x: "-1", s: -1 },
-        struct { x: string, s: integer } { x: "-0", s: 0 },
-        struct { x: string, s: integer } { x: "+0", s: 0 },
-        struct { x: string, s: integer } { x: "+1", s: +1 },
-        struct { x: string, s: integer } { x: "+Inf", s: +1 }
-    ] {
+    for test in (([struct { x: string, s: integer }]) { struct { x: string, s: integer } { x: "-Inf", s: -1 }, struct { x: string, s: integer } { x: "-1", s: -1 }, struct { x: string, s: integer } { x: "-0", s: 0 }, struct { x: string, s: integer } { x: "+0", s: 0 }, struct { x: string, s: integer } { x: "+1", s: +1 }, struct { x: string, s: integer } { x: "+Inf", s: +1 } }) {
         let mutable x = make_float(test.x)
         let s = x.sign()
         if s != test.s {
@@ -276,17 +242,7 @@ function alike64(x: float, y: float) -> boolean {
 
 //x:linkname test_float_mant_exp math/big.TestFloatMantExp
 export function test_float_mant_exp(mutable t: &testing::T) {
-    for test in [
-        struct { x: string, mant: string, exp: integer } { x: "0", mant: "0", exp: 0 },
-        struct { x: string, mant: string, exp: integer } { x: "+0", mant: "0", exp: 0 },
-        struct { x: string, mant: string, exp: integer } { x: "-0", mant: "-0", exp: 0 },
-        struct { x: string, mant: string, exp: integer } { x: "Inf", mant: "+Inf", exp: 0 },
-        struct { x: string, mant: string, exp: integer } { x: "+Inf", mant: "+Inf", exp: 0 },
-        struct { x: string, mant: string, exp: integer } { x: "-Inf", mant: "-Inf", exp: 0 },
-        struct { x: string, mant: string, exp: integer } { x: "1.5", mant: "0.75", exp: 1 },
-        struct { x: string, mant: string, exp: integer } { x: "1.024e3", mant: "0.5", exp: 11 },
-        struct { x: string, mant: string, exp: integer } { x: "-0.125", mant: "-0.5", exp: -2 }
-    ] {
+    for test in (([struct { x: string, mant: string, exp: integer }]) { struct { x: string, mant: string, exp: integer } { x: "0", mant: "0", exp: 0 }, struct { x: string, mant: string, exp: integer } { x: "+0", mant: "0", exp: 0 }, struct { x: string, mant: string, exp: integer } { x: "-0", mant: "-0", exp: 0 }, struct { x: string, mant: string, exp: integer } { x: "Inf", mant: "+Inf", exp: 0 }, struct { x: string, mant: string, exp: integer } { x: "+Inf", mant: "+Inf", exp: 0 }, struct { x: string, mant: string, exp: integer } { x: "-Inf", mant: "-Inf", exp: 0 }, struct { x: string, mant: string, exp: integer } { x: "1.5", mant: "0.75", exp: 1 }, struct { x: string, mant: string, exp: integer } { x: "1.024e3", mant: "0.5", exp: 11 }, struct { x: string, mant: string, exp: integer } { x: "-0.125", mant: "-0.5", exp: -2 } }) {
         let mutable x = make_float(test.x)
         let mant = make_float(test.mant)
         let mutable m = &FloatValue {}
@@ -316,24 +272,7 @@ export function test_float_mant_exp_aliasing(mutable t: &testing::T) {
 
 //x:linkname test_float_set_mant_exp math/big.TestFloatSetMantExp
 export function test_float_set_mant_exp(mutable t: &testing::T) {
-    for test in [
-        struct { frac: string, exp: integer, z: string } { frac: "0", exp: 0, z: "0" },
-        struct { frac: string, exp: integer, z: string } { frac: "+0", exp: 0, z: "0" },
-        struct { frac: string, exp: integer, z: string } { frac: "-0", exp: 0, z: "-0" },
-        struct { frac: string, exp: integer, z: string } { frac: "Inf", exp: 1234, z: "+Inf" },
-        struct { frac: string, exp: integer, z: string } { frac: "+Inf", exp: -1234, z: "+Inf" },
-        struct { frac: string, exp: integer, z: string } { frac: "-Inf", exp: -1234, z: "-Inf" },
-        struct { frac: string, exp: integer, z: string } { frac: "0", exp: MIN_EXP, z: "0" },
-        struct { frac: string, exp: integer, z: string } { frac: "0.25", exp: MIN_EXP, z: "+0" },
-        struct { frac: string, exp: integer, z: string } { frac: "-0.25", exp: MIN_EXP, z: "-0" },
-        struct { frac: string, exp: integer, z: string } { frac: "1", exp: MAX_EXP, z: "+Inf" },
-        struct { frac: string, exp: integer, z: string } { frac: "2", exp: MAX_EXP - 1, z: "+Inf" },
-        struct { frac: string, exp: integer, z: string } { frac: "0.75", exp: 1, z: "1.5" },
-        struct { frac: string, exp: integer, z: string } { frac: "0.5", exp: 11, z: "1024" },
-        struct { frac: string, exp: integer, z: string } { frac: "-0.5", exp: -2, z: "-0.125" },
-        struct { frac: string, exp: integer, z: string } { frac: "32", exp: 5, z: "1024" },
-        struct { frac: string, exp: integer, z: string } { frac: "1024", exp: -10, z: "1" }
-    ] {
+    for test in (([struct { frac: string, exp: integer, z: string }]) { struct { frac: string, exp: integer, z: string } { frac: "0", exp: 0, z: "0" }, struct { frac: string, exp: integer, z: string } { frac: "+0", exp: 0, z: "0" }, struct { frac: string, exp: integer, z: string } { frac: "-0", exp: 0, z: "-0" }, struct { frac: string, exp: integer, z: string } { frac: "Inf", exp: 1234, z: "+Inf" }, struct { frac: string, exp: integer, z: string } { frac: "+Inf", exp: -1234, z: "+Inf" }, struct { frac: string, exp: integer, z: string } { frac: "-Inf", exp: -1234, z: "-Inf" }, struct { frac: string, exp: integer, z: string } { frac: "0", exp: MIN_EXP, z: "0" }, struct { frac: string, exp: integer, z: string } { frac: "0.25", exp: MIN_EXP, z: "+0" }, struct { frac: string, exp: integer, z: string } { frac: "-0.25", exp: MIN_EXP, z: "-0" }, struct { frac: string, exp: integer, z: string } { frac: "1", exp: MAX_EXP, z: "+Inf" }, struct { frac: string, exp: integer, z: string } { frac: "2", exp: MAX_EXP - 1, z: "+Inf" }, struct { frac: string, exp: integer, z: string } { frac: "0.75", exp: 1, z: "1.5" }, struct { frac: string, exp: integer, z: string } { frac: "0.5", exp: 11, z: "1024" }, struct { frac: string, exp: integer, z: string } { frac: "-0.5", exp: -2, z: "-0.125" }, struct { frac: string, exp: integer, z: string } { frac: "32", exp: 5, z: "1024" }, struct { frac: string, exp: integer, z: string } { frac: "1024", exp: -10, z: "1" } }) {
         let frac = make_float(test.frac)
         let mutable want = make_float(test.z)
         let mutable z = FloatValue {}
@@ -350,14 +289,7 @@ export function test_float_set_mant_exp(mutable t: &testing::T) {
 
 //x:linkname test_float_predicates math/big.TestFloatPredicates
 export function test_float_predicates(mutable t: &testing::T) {
-    for test in [
-        struct { x: string, sign: integer, signbit: boolean, inf: boolean } { x: "-Inf", sign: -1, signbit: true, inf: true },
-        struct { x: string, sign: integer, signbit: boolean, inf: boolean } { x: "-1", sign: -1, signbit: true },
-        struct { x: string, sign: integer, signbit: boolean, inf: boolean } { x: "-0", signbit: true },
-        struct { x: string, sign: integer, signbit: boolean, inf: boolean } { x: "0" },
-        struct { x: string, sign: integer, signbit: boolean, inf: boolean } { x: "1", sign: 1 },
-        struct { x: string, sign: integer, signbit: boolean, inf: boolean } { x: "+Inf", sign: 1, inf: true }
-    ] {
+    for test in (([struct { x: string, sign: integer, signbit: boolean, inf: boolean }]) { struct { x: string, sign: integer, signbit: boolean, inf: boolean } { x: "-Inf", sign: -1, signbit: true, inf: true }, struct { x: string, sign: integer, signbit: boolean, inf: boolean } { x: "-1", sign: -1, signbit: true }, struct { x: string, sign: integer, signbit: boolean, inf: boolean } { x: "-0", signbit: true }, struct { x: string, sign: integer, signbit: boolean, inf: boolean } { x: "0" }, struct { x: string, sign: integer, signbit: boolean, inf: boolean } { x: "1", sign: 1 }, struct { x: string, sign: integer, signbit: boolean, inf: boolean } { x: "+Inf", sign: 1, inf: true } }) {
         let mutable x = make_float(test.x)
         {
             let got = x.signbit()
@@ -382,10 +314,7 @@ export function test_float_predicates(mutable t: &testing::T) {
 
 //x:linkname test_float_is_int math/big.TestFloatIsInt
 export function test_float_is_int(mutable t: &testing::T) {
-    for test in [
-        "0 int", "-0 int", "1 int", "-1 int", "0.5", "1.23", "1.23e1", "1.23e2 int",
-        "0.000000001e+8", "0.000000001e+9 int", "1.2345e200 int", "Inf", "+Inf", "-Inf"
-    ] {
+    for test in (([string]) { "0 int", "-0 int", "1 int", "-1 int", "0.5", "1.23", "1.23e1", "1.23e2 int", "0.000000001e+8", "0.000000001e+9 int", "1.2345e200 int", "Inf", "+Inf", "-Inf" }) {
         let s = strings::trim_suffix(test, " int")
         let want = s != test
         {
@@ -477,7 +406,7 @@ function test_float_round_inner(mutable t: &testing::T, x: int64, r: int64, prec
 //x:linkname test_float_round math/big.TestFloatRound
 // test_float_round tests basic rounding.
 export function test_float_round(t: &testing::T) {
-    for test in [struct { prec: uint, x: string, zero: string, neven: string, naway: string, away: string } {
+    for test in (([struct { prec: uint, x: string, zero: string, neven: string, naway: string, away: string }]) { struct { prec: uint, x: string, zero: string, neven: string, naway: string, away: string } {
         prec: 5,
         x: "1000",
         zero: "1000",
@@ -925,7 +854,7 @@ export function test_float_round(t: &testing::T) {
         neven: "10000000",
         naway: "10000000",
         away: "10000000",
-    }] {
+    } }) {
         let x = from_binary(test.x)
         let z = from_binary(test.zero)
         let e = from_binary(test.neven)
@@ -966,7 +895,7 @@ export function test_float_round24(mutable t: &testing::T) {
 
 //x:linkname test_float_set_uint64 math/big.TestFloatSetUint64
 export function test_float_set_uint64(mutable t: &testing::T) {
-    for want in [0, 1, 2, 10, 100, (1 << 32) - 1, 1 << 32, (1 << 64) - 1] {
+    for want in (([uint64]) { 0, 1, 2, 10, 100, (1 << 32) - 1, 1 << 32, (1 << 64) - 1 }) {
         let mutable f = FloatValue {}
         f.set_uint64(want)
         {
@@ -994,7 +923,7 @@ export function test_float_set_uint64(mutable t: &testing::T) {
 
 //x:linkname test_float_set_int64 math/big.TestFloatSetInt64
 export function test_float_set_int64(mutable t: &testing::T) {
-    for want in [0, 1, 2, 10, 100, (1 << 32) - 1, 1 << 32, (1 << 63) - 1] {
+    for want in (([int64]) { 0, 1, 2, 10, 100, (1 << 32) - 1, 1 << 32, (1 << 63) - 1 }) {
         for i in 0..<([integer; 2])::zero().length() {
             if i & 1 != 0 {
                 want = -want
@@ -1027,11 +956,7 @@ export function test_float_set_int64(mutable t: &testing::T) {
 
 //x:linkname test_float_set_float64 math/big.TestFloatSetFloat64
 export function test_float_set_float64(mutable t: &testing::T) {
-    for want in [
-        0, 1, 2, 12345, 1e10, 1e100, 3.14159265e10, 2.718281828e-123, 1.0 / 3, math::MAX_FLOAT32,
-        math::MAX_FLOAT64, math::SMALLEST_NONZERO_FLOAT32, math::SMALLEST_NONZERO_FLOAT64,
-        math::inf(-1), math::inf(0), -math::inf(1)
-    ] {
+    for want in (([float]) { 0, 1, 2, 12345, 1e10, 1e100, 3.14159265e10, 2.718281828e-123, 1.0 / 3, math::MAX_FLOAT32, math::MAX_FLOAT64, math::SMALLEST_NONZERO_FLOAT32, math::SMALLEST_NONZERO_FLOAT64, math::inf(-1), math::inf(0), -math::inf(1) }) {
         for i in 0..<([integer; 2])::zero().length() {
             if i & 1 != 0 {
                 want = -want
@@ -1075,10 +1000,7 @@ export function test_float_set_float64(mutable t: &testing::T) {
 
 //x:linkname test_float_set_int math/big.TestFloatSetInt
 export function test_float_set_int(mutable t: &testing::T) {
-    for want in [
-        "0", "1", "-1", "1234567890", "123456789012345678901234567890",
-        "123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890"
-    ] {
+    for want in (([string]) { "0", "1", "-1", "1234567890", "123456789012345678901234567890", "123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890" }) {
         let mutable x = Int {}
         let (_, ok) = x.set_string(want, 0)
         if not ok {
@@ -1106,11 +1028,7 @@ export function test_float_set_int(mutable t: &testing::T) {
 
 //x:linkname test_float_set_rat math/big.TestFloatSetRat
 export function test_float_set_rat(mutable t: &testing::T) {
-    for want in [
-        "0", "1", "-1", "1234567890", "123456789012345678901234567890",
-        "123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890",
-        "1.2", "3.14159265"
-    ] {
+    for want in (([string]) { "0", "1", "-1", "1234567890", "123456789012345678901234567890", "123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890", "1.2", "3.14159265" }) {
         let mutable x = Rat {}
         let (_, ok) = x.set_string(want)
         if not ok {
@@ -1142,7 +1060,7 @@ export function test_float_set_rat(mutable t: &testing::T) {
 //x:linkname test_float_set_inf math/big.TestFloatSetInf
 export function test_float_set_inf(mutable t: &testing::T) {
     let mutable f = FloatValue {}
-    for test in [struct { signbit: boolean, prec: uint, want: string } { signbit: false, prec: 0, want: "+Inf" }, struct { signbit: boolean, prec: uint, want: string } { signbit: true, prec: 0, want: "-Inf" }, struct { signbit: boolean, prec: uint, want: string } { signbit: false, prec: 10, want: "+Inf" }, struct { signbit: boolean, prec: uint, want: string } { signbit: true, prec: 30, want: "-Inf" }] {
+    for test in (([struct { signbit: boolean, prec: uint, want: string }]) { struct { signbit: boolean, prec: uint, want: string } { signbit: false, prec: 0, want: "+Inf" }, struct { signbit: boolean, prec: uint, want: string } { signbit: true, prec: 0, want: "-Inf" }, struct { signbit: boolean, prec: uint, want: string } { signbit: false, prec: 10, want: "+Inf" }, struct { signbit: boolean, prec: uint, want: string } { signbit: true, prec: 30, want: "-Inf" } }) {
         let mutable x = f.set_prec(test.prec).set_inf(test.signbit)
         {
             let got = x.string()
@@ -1155,23 +1073,7 @@ export function test_float_set_inf(mutable t: &testing::T) {
 
 //x:linkname test_float_uint64 math/big.TestFloatUint64
 export function test_float_uint64(mutable t: &testing::T) {
-    for test in [
-        struct { x: string, out: uint64, acc: Accuracy } { x: "-Inf", out: 0, acc: ABOVE },
-        struct { x: string, out: uint64, acc: Accuracy } { x: "-1", out: 0, acc: ABOVE },
-        struct { x: string, out: uint64, acc: Accuracy } { x: "-1e-1000", out: 0, acc: ABOVE },
-        struct { x: string, out: uint64, acc: Accuracy } { x: "-0", out: 0, acc: EXACT },
-        struct { x: string, out: uint64, acc: Accuracy } { x: "0", out: 0, acc: EXACT },
-        struct { x: string, out: uint64, acc: Accuracy } { x: "1e-1000", out: 0, acc: BELOW },
-        struct { x: string, out: uint64, acc: Accuracy } { x: "1", out: 1, acc: EXACT },
-        struct { x: string, out: uint64, acc: Accuracy } { x: "1.000000000000000000001", out: 1, acc: BELOW },
-        struct { x: string, out: uint64, acc: Accuracy } { x: "12345.0", out: 12345, acc: EXACT },
-        struct { x: string, out: uint64, acc: Accuracy } { x: "12345.000000000000000000001", out: 12345, acc: BELOW },
-        struct { x: string, out: uint64, acc: Accuracy } { x: "18446744073709551615", out: 18446744073709551615, acc: EXACT },
-        struct { x: string, out: uint64, acc: Accuracy } { x: "18446744073709551615.000000000000000000001", out: math::MAX_UINT64, acc: BELOW },
-        struct { x: string, out: uint64, acc: Accuracy } { x: "18446744073709551616", out: math::MAX_UINT64, acc: BELOW },
-        struct { x: string, out: uint64, acc: Accuracy } { x: "1e10000", out: math::MAX_UINT64, acc: BELOW },
-        struct { x: string, out: uint64, acc: Accuracy } { x: "+Inf", out: math::MAX_UINT64, acc: BELOW }
-    ] {
+    for test in (([struct { x: string, out: uint64, acc: Accuracy }]) { struct { x: string, out: uint64, acc: Accuracy } { x: "-Inf", out: 0, acc: ABOVE }, struct { x: string, out: uint64, acc: Accuracy } { x: "-1", out: 0, acc: ABOVE }, struct { x: string, out: uint64, acc: Accuracy } { x: "-1e-1000", out: 0, acc: ABOVE }, struct { x: string, out: uint64, acc: Accuracy } { x: "-0", out: 0, acc: EXACT }, struct { x: string, out: uint64, acc: Accuracy } { x: "0", out: 0, acc: EXACT }, struct { x: string, out: uint64, acc: Accuracy } { x: "1e-1000", out: 0, acc: BELOW }, struct { x: string, out: uint64, acc: Accuracy } { x: "1", out: 1, acc: EXACT }, struct { x: string, out: uint64, acc: Accuracy } { x: "1.000000000000000000001", out: 1, acc: BELOW }, struct { x: string, out: uint64, acc: Accuracy } { x: "12345.0", out: 12345, acc: EXACT }, struct { x: string, out: uint64, acc: Accuracy } { x: "12345.000000000000000000001", out: 12345, acc: BELOW }, struct { x: string, out: uint64, acc: Accuracy } { x: "18446744073709551615", out: 18446744073709551615, acc: EXACT }, struct { x: string, out: uint64, acc: Accuracy } { x: "18446744073709551615.000000000000000000001", out: math::MAX_UINT64, acc: BELOW }, struct { x: string, out: uint64, acc: Accuracy } { x: "18446744073709551616", out: math::MAX_UINT64, acc: BELOW }, struct { x: string, out: uint64, acc: Accuracy } { x: "1e10000", out: math::MAX_UINT64, acc: BELOW }, struct { x: string, out: uint64, acc: Accuracy } { x: "+Inf", out: math::MAX_UINT64, acc: BELOW } }) {
         let mutable x = make_float(test.x)
         let (out, acc) = x.uint64()
         if out != test.out or acc != test.acc {
@@ -1182,33 +1084,7 @@ export function test_float_uint64(mutable t: &testing::T) {
 
 //x:linkname test_float_int64 math/big.TestFloatInt64
 export function test_float_int64(mutable t: &testing::T) {
-    for test in [
-        struct { x: string, out: int64, acc: Accuracy } { x: "-Inf", out: math::MIN_INT64, acc: ABOVE },
-        struct { x: string, out: int64, acc: Accuracy } { x: "-1e10000", out: math::MIN_INT64, acc: ABOVE },
-        struct { x: string, out: int64, acc: Accuracy } { x: "-9223372036854775809", out: math::MIN_INT64, acc: ABOVE },
-        struct { x: string, out: int64, acc: Accuracy } { x: "-9223372036854775808.000000000000000000001", out: math::MIN_INT64, acc: ABOVE },
-        struct { x: string, out: int64, acc: Accuracy } { x: "-9223372036854775808", out: -9223372036854775808, acc: EXACT },
-        struct { x: string, out: int64, acc: Accuracy } { x: "-9223372036854775807.000000000000000000001", out: -9223372036854775807, acc: ABOVE },
-        struct { x: string, out: int64, acc: Accuracy } { x: "-9223372036854775807", out: -9223372036854775807, acc: EXACT },
-        struct { x: string, out: int64, acc: Accuracy } { x: "-12345.000000000000000000001", out: -12345, acc: ABOVE },
-        struct { x: string, out: int64, acc: Accuracy } { x: "-12345.0", out: -12345, acc: EXACT },
-        struct { x: string, out: int64, acc: Accuracy } { x: "-1.000000000000000000001", out: -1, acc: ABOVE },
-        struct { x: string, out: int64, acc: Accuracy } { x: "-1.5", out: -1, acc: ABOVE },
-        struct { x: string, out: int64, acc: Accuracy } { x: "-1", out: -1, acc: EXACT },
-        struct { x: string, out: int64, acc: Accuracy } { x: "-1e-1000", out: 0, acc: ABOVE },
-        struct { x: string, out: int64, acc: Accuracy } { x: "0", out: 0, acc: EXACT },
-        struct { x: string, out: int64, acc: Accuracy } { x: "1e-1000", out: 0, acc: BELOW },
-        struct { x: string, out: int64, acc: Accuracy } { x: "1", out: 1, acc: EXACT },
-        struct { x: string, out: int64, acc: Accuracy } { x: "1.000000000000000000001", out: 1, acc: BELOW },
-        struct { x: string, out: int64, acc: Accuracy } { x: "1.5", out: 1, acc: BELOW },
-        struct { x: string, out: int64, acc: Accuracy } { x: "12345.0", out: 12345, acc: EXACT },
-        struct { x: string, out: int64, acc: Accuracy } { x: "12345.000000000000000000001", out: 12345, acc: BELOW },
-        struct { x: string, out: int64, acc: Accuracy } { x: "9223372036854775807", out: 9223372036854775807, acc: EXACT },
-        struct { x: string, out: int64, acc: Accuracy } { x: "9223372036854775807.000000000000000000001", out: math::MAX_INT64, acc: BELOW },
-        struct { x: string, out: int64, acc: Accuracy } { x: "9223372036854775808", out: math::MAX_INT64, acc: BELOW },
-        struct { x: string, out: int64, acc: Accuracy } { x: "1e10000", out: math::MAX_INT64, acc: BELOW },
-        struct { x: string, out: int64, acc: Accuracy } { x: "+Inf", out: math::MAX_INT64, acc: BELOW }
-    ] {
+    for test in (([struct { x: string, out: int64, acc: Accuracy }]) { struct { x: string, out: int64, acc: Accuracy } { x: "-Inf", out: math::MIN_INT64, acc: ABOVE }, struct { x: string, out: int64, acc: Accuracy } { x: "-1e10000", out: math::MIN_INT64, acc: ABOVE }, struct { x: string, out: int64, acc: Accuracy } { x: "-9223372036854775809", out: math::MIN_INT64, acc: ABOVE }, struct { x: string, out: int64, acc: Accuracy } { x: "-9223372036854775808.000000000000000000001", out: math::MIN_INT64, acc: ABOVE }, struct { x: string, out: int64, acc: Accuracy } { x: "-9223372036854775808", out: -9223372036854775808, acc: EXACT }, struct { x: string, out: int64, acc: Accuracy } { x: "-9223372036854775807.000000000000000000001", out: -9223372036854775807, acc: ABOVE }, struct { x: string, out: int64, acc: Accuracy } { x: "-9223372036854775807", out: -9223372036854775807, acc: EXACT }, struct { x: string, out: int64, acc: Accuracy } { x: "-12345.000000000000000000001", out: -12345, acc: ABOVE }, struct { x: string, out: int64, acc: Accuracy } { x: "-12345.0", out: -12345, acc: EXACT }, struct { x: string, out: int64, acc: Accuracy } { x: "-1.000000000000000000001", out: -1, acc: ABOVE }, struct { x: string, out: int64, acc: Accuracy } { x: "-1.5", out: -1, acc: ABOVE }, struct { x: string, out: int64, acc: Accuracy } { x: "-1", out: -1, acc: EXACT }, struct { x: string, out: int64, acc: Accuracy } { x: "-1e-1000", out: 0, acc: ABOVE }, struct { x: string, out: int64, acc: Accuracy } { x: "0", out: 0, acc: EXACT }, struct { x: string, out: int64, acc: Accuracy } { x: "1e-1000", out: 0, acc: BELOW }, struct { x: string, out: int64, acc: Accuracy } { x: "1", out: 1, acc: EXACT }, struct { x: string, out: int64, acc: Accuracy } { x: "1.000000000000000000001", out: 1, acc: BELOW }, struct { x: string, out: int64, acc: Accuracy } { x: "1.5", out: 1, acc: BELOW }, struct { x: string, out: int64, acc: Accuracy } { x: "12345.0", out: 12345, acc: EXACT }, struct { x: string, out: int64, acc: Accuracy } { x: "12345.000000000000000000001", out: 12345, acc: BELOW }, struct { x: string, out: int64, acc: Accuracy } { x: "9223372036854775807", out: 9223372036854775807, acc: EXACT }, struct { x: string, out: int64, acc: Accuracy } { x: "9223372036854775807.000000000000000000001", out: math::MAX_INT64, acc: BELOW }, struct { x: string, out: int64, acc: Accuracy } { x: "9223372036854775808", out: math::MAX_INT64, acc: BELOW }, struct { x: string, out: int64, acc: Accuracy } { x: "1e10000", out: math::MAX_INT64, acc: BELOW }, struct { x: string, out: int64, acc: Accuracy } { x: "+Inf", out: math::MAX_INT64, acc: BELOW } }) {
         let mutable x = make_float(test.x)
         let (out, acc) = x.int64()
         if out != test.out or acc != test.acc {
@@ -1219,64 +1095,7 @@ export function test_float_int64(mutable t: &testing::T) {
 
 //x:linkname test_float_float32 math/big.TestFloatFloat32
 export function test_float_float32(mutable t: &testing::T) {
-    for test in [
-        struct { x: string, out: float32, acc: Accuracy } { x: "0", out: 0, acc: EXACT },
-        struct { x: string, out: float32, acc: Accuracy } { x: "1e-1000", out: 0, acc: BELOW },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x0.000002p-127", out: 0, acc: BELOW },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x.0000010p-126", out: 0, acc: BELOW },
-        struct { x: string, out: float32, acc: Accuracy } { x: "1.401298464e-45", out: math::SMALLEST_NONZERO_FLOAT32, acc: ABOVE },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x.ffffff8p-149", out: math::SMALLEST_NONZERO_FLOAT32, acc: ABOVE },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x.0000018p-126", out: math::SMALLEST_NONZERO_FLOAT32, acc: ABOVE },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x.0000020p-126", out: math::SMALLEST_NONZERO_FLOAT32, acc: EXACT },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x.8p-148", out: math::SMALLEST_NONZERO_FLOAT32, acc: EXACT },
-        struct { x: string, out: float32, acc: Accuracy } { x: "1p-149", out: math::SMALLEST_NONZERO_FLOAT32, acc: EXACT },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x.fffffep-126", out: math::float32frombits(0x7fffff), acc: EXACT },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x0.0000001p-126", out: math::float32frombits(0x00000000), acc: BELOW },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x0.0000008p-126", out: math::float32frombits(0x00000000), acc: BELOW },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x0.0000010p-126", out: math::float32frombits(0x00000000), acc: BELOW },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x0.0000011p-126", out: math::float32frombits(0x00000001), acc: ABOVE },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x0.0000018p-126", out: math::float32frombits(0x00000001), acc: ABOVE },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x1.0000000p-149", out: math::float32frombits(0x00000001), acc: EXACT },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x0.0000020p-126", out: math::float32frombits(0x00000001), acc: EXACT },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x0.fffffe0p-126", out: math::float32frombits(0x007fffff), acc: EXACT },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x1.0000000p-126", out: math::float32frombits(0x00800000), acc: EXACT },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x0.8p-149", out: math::float32frombits(0x000000000), acc: BELOW },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x0.9p-149", out: math::float32frombits(0x000000001), acc: ABOVE },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x0.ap-149", out: math::float32frombits(0x000000001), acc: ABOVE },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x0.bp-149", out: math::float32frombits(0x000000001), acc: ABOVE },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x0.cp-149", out: math::float32frombits(0x000000001), acc: ABOVE },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x1.0p-149", out: math::float32frombits(0x000000001), acc: EXACT },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x1.7p-149", out: math::float32frombits(0x000000001), acc: BELOW },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x1.8p-149", out: math::float32frombits(0x000000002), acc: ABOVE },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x1.9p-149", out: math::float32frombits(0x000000002), acc: ABOVE },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x2.0p-149", out: math::float32frombits(0x000000002), acc: EXACT },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x2.8p-149", out: math::float32frombits(0x000000002), acc: BELOW },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x2.9p-149", out: math::float32frombits(0x000000003), acc: ABOVE },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x3.0p-149", out: math::float32frombits(0x000000003), acc: EXACT },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x3.7p-149", out: math::float32frombits(0x000000003), acc: BELOW },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x3.8p-149", out: math::float32frombits(0x000000004), acc: ABOVE },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x4.0p-149", out: math::float32frombits(0x000000004), acc: EXACT },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x4.8p-149", out: math::float32frombits(0x000000004), acc: BELOW },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x4.9p-149", out: math::float32frombits(0x000000005), acc: ABOVE },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x7.7p-149", out: math::float32frombits(0x000000007), acc: BELOW },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x7.8p-149", out: math::float32frombits(0x000000008), acc: ABOVE },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x7.9p-149", out: math::float32frombits(0x000000008), acc: ABOVE },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x.ffffffp-126", out: math::float32frombits(0x00800000), acc: ABOVE },
-        struct { x: string, out: float32, acc: Accuracy } { x: "1p-126", out: math::float32frombits(0x00800000), acc: EXACT },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x1.fffffep-126", out: math::float32frombits(0x00ffffff), acc: EXACT },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x1.ffffffp-126", out: math::float32frombits(0x01000000), acc: ABOVE },
-        struct { x: string, out: float32, acc: Accuracy } { x: "1", out: 1, acc: EXACT },
-        struct { x: string, out: float32, acc: Accuracy } { x: "1.000000000000000000001", out: 1, acc: BELOW },
-        struct { x: string, out: float32, acc: Accuracy } { x: "12345.0", out: 12345, acc: EXACT },
-        struct { x: string, out: float32, acc: Accuracy } { x: "12345.000000000000000000001", out: 12345, acc: BELOW },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x1.fffffe0p127", out: math::MAX_FLOAT32, acc: EXACT },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x1.fffffe8p127", out: math::MAX_FLOAT32, acc: BELOW },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x1.ffffff0p127", out: math::inf(+1) as float32, acc: ABOVE },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x1p128", out: math::inf(+1) as float32, acc: ABOVE },
-        struct { x: string, out: float32, acc: Accuracy } { x: "1e10000", out: math::inf(+1) as float32, acc: ABOVE },
-        struct { x: string, out: float32, acc: Accuracy } { x: "0x1.ffffff0p2147483646", out: math::inf(+1) as float32, acc: ABOVE },
-        struct { x: string, out: float32, acc: Accuracy } { x: "Inf", out: math::inf(+1) as float32, acc: EXACT }
-    ] {
+    for test in (([struct { x: string, out: float32, acc: Accuracy }]) { struct { x: string, out: float32, acc: Accuracy } { x: "0", out: 0, acc: EXACT }, struct { x: string, out: float32, acc: Accuracy } { x: "1e-1000", out: 0, acc: BELOW }, struct { x: string, out: float32, acc: Accuracy } { x: "0x0.000002p-127", out: 0, acc: BELOW }, struct { x: string, out: float32, acc: Accuracy } { x: "0x.0000010p-126", out: 0, acc: BELOW }, struct { x: string, out: float32, acc: Accuracy } { x: "1.401298464e-45", out: math::SMALLEST_NONZERO_FLOAT32, acc: ABOVE }, struct { x: string, out: float32, acc: Accuracy } { x: "0x.ffffff8p-149", out: math::SMALLEST_NONZERO_FLOAT32, acc: ABOVE }, struct { x: string, out: float32, acc: Accuracy } { x: "0x.0000018p-126", out: math::SMALLEST_NONZERO_FLOAT32, acc: ABOVE }, struct { x: string, out: float32, acc: Accuracy } { x: "0x.0000020p-126", out: math::SMALLEST_NONZERO_FLOAT32, acc: EXACT }, struct { x: string, out: float32, acc: Accuracy } { x: "0x.8p-148", out: math::SMALLEST_NONZERO_FLOAT32, acc: EXACT }, struct { x: string, out: float32, acc: Accuracy } { x: "1p-149", out: math::SMALLEST_NONZERO_FLOAT32, acc: EXACT }, struct { x: string, out: float32, acc: Accuracy } { x: "0x.fffffep-126", out: math::float32frombits(0x7fffff), acc: EXACT }, struct { x: string, out: float32, acc: Accuracy } { x: "0x0.0000001p-126", out: math::float32frombits(0x00000000), acc: BELOW }, struct { x: string, out: float32, acc: Accuracy } { x: "0x0.0000008p-126", out: math::float32frombits(0x00000000), acc: BELOW }, struct { x: string, out: float32, acc: Accuracy } { x: "0x0.0000010p-126", out: math::float32frombits(0x00000000), acc: BELOW }, struct { x: string, out: float32, acc: Accuracy } { x: "0x0.0000011p-126", out: math::float32frombits(0x00000001), acc: ABOVE }, struct { x: string, out: float32, acc: Accuracy } { x: "0x0.0000018p-126", out: math::float32frombits(0x00000001), acc: ABOVE }, struct { x: string, out: float32, acc: Accuracy } { x: "0x1.0000000p-149", out: math::float32frombits(0x00000001), acc: EXACT }, struct { x: string, out: float32, acc: Accuracy } { x: "0x0.0000020p-126", out: math::float32frombits(0x00000001), acc: EXACT }, struct { x: string, out: float32, acc: Accuracy } { x: "0x0.fffffe0p-126", out: math::float32frombits(0x007fffff), acc: EXACT }, struct { x: string, out: float32, acc: Accuracy } { x: "0x1.0000000p-126", out: math::float32frombits(0x00800000), acc: EXACT }, struct { x: string, out: float32, acc: Accuracy } { x: "0x0.8p-149", out: math::float32frombits(0x000000000), acc: BELOW }, struct { x: string, out: float32, acc: Accuracy } { x: "0x0.9p-149", out: math::float32frombits(0x000000001), acc: ABOVE }, struct { x: string, out: float32, acc: Accuracy } { x: "0x0.ap-149", out: math::float32frombits(0x000000001), acc: ABOVE }, struct { x: string, out: float32, acc: Accuracy } { x: "0x0.bp-149", out: math::float32frombits(0x000000001), acc: ABOVE }, struct { x: string, out: float32, acc: Accuracy } { x: "0x0.cp-149", out: math::float32frombits(0x000000001), acc: ABOVE }, struct { x: string, out: float32, acc: Accuracy } { x: "0x1.0p-149", out: math::float32frombits(0x000000001), acc: EXACT }, struct { x: string, out: float32, acc: Accuracy } { x: "0x1.7p-149", out: math::float32frombits(0x000000001), acc: BELOW }, struct { x: string, out: float32, acc: Accuracy } { x: "0x1.8p-149", out: math::float32frombits(0x000000002), acc: ABOVE }, struct { x: string, out: float32, acc: Accuracy } { x: "0x1.9p-149", out: math::float32frombits(0x000000002), acc: ABOVE }, struct { x: string, out: float32, acc: Accuracy } { x: "0x2.0p-149", out: math::float32frombits(0x000000002), acc: EXACT }, struct { x: string, out: float32, acc: Accuracy } { x: "0x2.8p-149", out: math::float32frombits(0x000000002), acc: BELOW }, struct { x: string, out: float32, acc: Accuracy } { x: "0x2.9p-149", out: math::float32frombits(0x000000003), acc: ABOVE }, struct { x: string, out: float32, acc: Accuracy } { x: "0x3.0p-149", out: math::float32frombits(0x000000003), acc: EXACT }, struct { x: string, out: float32, acc: Accuracy } { x: "0x3.7p-149", out: math::float32frombits(0x000000003), acc: BELOW }, struct { x: string, out: float32, acc: Accuracy } { x: "0x3.8p-149", out: math::float32frombits(0x000000004), acc: ABOVE }, struct { x: string, out: float32, acc: Accuracy } { x: "0x4.0p-149", out: math::float32frombits(0x000000004), acc: EXACT }, struct { x: string, out: float32, acc: Accuracy } { x: "0x4.8p-149", out: math::float32frombits(0x000000004), acc: BELOW }, struct { x: string, out: float32, acc: Accuracy } { x: "0x4.9p-149", out: math::float32frombits(0x000000005), acc: ABOVE }, struct { x: string, out: float32, acc: Accuracy } { x: "0x7.7p-149", out: math::float32frombits(0x000000007), acc: BELOW }, struct { x: string, out: float32, acc: Accuracy } { x: "0x7.8p-149", out: math::float32frombits(0x000000008), acc: ABOVE }, struct { x: string, out: float32, acc: Accuracy } { x: "0x7.9p-149", out: math::float32frombits(0x000000008), acc: ABOVE }, struct { x: string, out: float32, acc: Accuracy } { x: "0x.ffffffp-126", out: math::float32frombits(0x00800000), acc: ABOVE }, struct { x: string, out: float32, acc: Accuracy } { x: "1p-126", out: math::float32frombits(0x00800000), acc: EXACT }, struct { x: string, out: float32, acc: Accuracy } { x: "0x1.fffffep-126", out: math::float32frombits(0x00ffffff), acc: EXACT }, struct { x: string, out: float32, acc: Accuracy } { x: "0x1.ffffffp-126", out: math::float32frombits(0x01000000), acc: ABOVE }, struct { x: string, out: float32, acc: Accuracy } { x: "1", out: 1, acc: EXACT }, struct { x: string, out: float32, acc: Accuracy } { x: "1.000000000000000000001", out: 1, acc: BELOW }, struct { x: string, out: float32, acc: Accuracy } { x: "12345.0", out: 12345, acc: EXACT }, struct { x: string, out: float32, acc: Accuracy } { x: "12345.000000000000000000001", out: 12345, acc: BELOW }, struct { x: string, out: float32, acc: Accuracy } { x: "0x1.fffffe0p127", out: math::MAX_FLOAT32, acc: EXACT }, struct { x: string, out: float32, acc: Accuracy } { x: "0x1.fffffe8p127", out: math::MAX_FLOAT32, acc: BELOW }, struct { x: string, out: float32, acc: Accuracy } { x: "0x1.ffffff0p127", out: math::inf(+1) as float32, acc: ABOVE }, struct { x: string, out: float32, acc: Accuracy } { x: "0x1p128", out: math::inf(+1) as float32, acc: ABOVE }, struct { x: string, out: float32, acc: Accuracy } { x: "1e10000", out: math::inf(+1) as float32, acc: ABOVE }, struct { x: string, out: float32, acc: Accuracy } { x: "0x1.ffffff0p2147483646", out: math::inf(+1) as float32, acc: ABOVE }, struct { x: string, out: float32, acc: Accuracy } { x: "Inf", out: math::inf(+1) as float32, acc: EXACT } }) {
         {
             let mutable i = 0
             while i < 2 {
@@ -1313,57 +1132,7 @@ export function test_float_float32(mutable t: &testing::T) {
 //x:linkname test_float_float64 math/big.TestFloatFloat64
 export function test_float_float64(mutable t: &testing::T) {
     const SMALLEST_NORMAL_FLOAT64 = 2.2250738585072014e-308
-    for test in [
-        struct { x: string, out: float, acc: Accuracy } { x: "0", out: 0, acc: EXACT },
-        struct { x: string, out: float, acc: Accuracy } { x: "1e-1000", out: 0, acc: BELOW },
-        struct { x: string, out: float, acc: Accuracy } { x: "0x0.0000000000001p-1023", out: 0, acc: BELOW },
-        struct { x: string, out: float, acc: Accuracy } { x: "0x0.00000000000008p-1022", out: 0, acc: BELOW },
-        struct { x: string, out: float, acc: Accuracy } { x: "0x0.0000000000000cp-1022", out: math::SMALLEST_NONZERO_FLOAT64, acc: ABOVE },
-        struct { x: string, out: float, acc: Accuracy } { x: "0x0.00000000000010p-1022", out: math::SMALLEST_NONZERO_FLOAT64, acc: EXACT },
-        struct { x: string, out: float, acc: Accuracy } { x: "0x.8p-1073", out: math::SMALLEST_NONZERO_FLOAT64, acc: EXACT },
-        struct { x: string, out: float, acc: Accuracy } { x: "1p-1074", out: math::SMALLEST_NONZERO_FLOAT64, acc: EXACT },
-        struct { x: string, out: float, acc: Accuracy } { x: "0x.fffffffffffffp-1022", out: math::float64frombits(0x000fffffffffffff), acc: EXACT },
-        struct { x: string, out: float, acc: Accuracy } { x: "0x0.00000000000001p-1022", out: math::float64frombits(0x00000000000000000), acc: BELOW },
-        struct { x: string, out: float, acc: Accuracy } { x: "0x0.00000000000004p-1022", out: math::float64frombits(0x00000000000000000), acc: BELOW },
-        struct { x: string, out: float, acc: Accuracy } { x: "0x0.00000000000008p-1022", out: math::float64frombits(0x00000000000000000), acc: BELOW },
-        struct { x: string, out: float, acc: Accuracy } { x: "0x0.00000000000009p-1022", out: math::float64frombits(0x00000000000000001), acc: ABOVE },
-        struct { x: string, out: float, acc: Accuracy } { x: "0x0.0000000000000ap-1022", out: math::float64frombits(0x00000000000000001), acc: ABOVE },
-        struct { x: string, out: float, acc: Accuracy } { x: "0x0.8p-1074", out: math::float64frombits(0x00000000000000000), acc: BELOW },
-        struct { x: string, out: float, acc: Accuracy } { x: "0x0.9p-1074", out: math::float64frombits(0x00000000000000001), acc: ABOVE },
-        struct { x: string, out: float, acc: Accuracy } { x: "0x0.ap-1074", out: math::float64frombits(0x00000000000000001), acc: ABOVE },
-        struct { x: string, out: float, acc: Accuracy } { x: "0x0.bp-1074", out: math::float64frombits(0x00000000000000001), acc: ABOVE },
-        struct { x: string, out: float, acc: Accuracy } { x: "0x0.cp-1074", out: math::float64frombits(0x00000000000000001), acc: ABOVE },
-        struct { x: string, out: float, acc: Accuracy } { x: "0x1.0p-1074", out: math::float64frombits(0x00000000000000001), acc: EXACT },
-        struct { x: string, out: float, acc: Accuracy } { x: "0x1.7p-1074", out: math::float64frombits(0x00000000000000001), acc: BELOW },
-        struct { x: string, out: float, acc: Accuracy } { x: "0x1.8p-1074", out: math::float64frombits(0x00000000000000002), acc: ABOVE },
-        struct { x: string, out: float, acc: Accuracy } { x: "0x1.9p-1074", out: math::float64frombits(0x00000000000000002), acc: ABOVE },
-        struct { x: string, out: float, acc: Accuracy } { x: "0x2.0p-1074", out: math::float64frombits(0x00000000000000002), acc: EXACT },
-        struct { x: string, out: float, acc: Accuracy } { x: "0x2.8p-1074", out: math::float64frombits(0x00000000000000002), acc: BELOW },
-        struct { x: string, out: float, acc: Accuracy } { x: "0x2.9p-1074", out: math::float64frombits(0x00000000000000003), acc: ABOVE },
-        struct { x: string, out: float, acc: Accuracy } { x: "0x3.0p-1074", out: math::float64frombits(0x00000000000000003), acc: EXACT },
-        struct { x: string, out: float, acc: Accuracy } { x: "0x3.7p-1074", out: math::float64frombits(0x00000000000000003), acc: BELOW },
-        struct { x: string, out: float, acc: Accuracy } { x: "0x3.8p-1074", out: math::float64frombits(0x00000000000000004), acc: ABOVE },
-        struct { x: string, out: float, acc: Accuracy } { x: "0x4.0p-1074", out: math::float64frombits(0x00000000000000004), acc: EXACT },
-        struct { x: string, out: float, acc: Accuracy } { x: "0x4.8p-1074", out: math::float64frombits(0x00000000000000004), acc: BELOW },
-        struct { x: string, out: float, acc: Accuracy } { x: "0x4.9p-1074", out: math::float64frombits(0x00000000000000005), acc: ABOVE },
-        struct { x: string, out: float, acc: Accuracy } { x: "0x.fffffffffffff8p-1022", out: math::float64frombits(0x0010000000000000), acc: ABOVE },
-        struct { x: string, out: float, acc: Accuracy } { x: "1p-1022", out: math::float64frombits(0x0010000000000000), acc: EXACT },
-        struct { x: string, out: float, acc: Accuracy } { x: "1", out: 1, acc: EXACT },
-        struct { x: string, out: float, acc: Accuracy } { x: "1.000000000000000000001", out: 1, acc: BELOW },
-        struct { x: string, out: float, acc: Accuracy } { x: "12345.0", out: 12345, acc: EXACT },
-        struct { x: string, out: float, acc: Accuracy } { x: "12345.000000000000000000001", out: 12345, acc: BELOW },
-        struct { x: string, out: float, acc: Accuracy } { x: "0x1.fffffffffffff0p1023", out: math::MAX_FLOAT64, acc: EXACT },
-        struct { x: string, out: float, acc: Accuracy } { x: "0x1.fffffffffffff4p1023", out: math::MAX_FLOAT64, acc: BELOW },
-        struct { x: string, out: float, acc: Accuracy } { x: "0x1.fffffffffffff8p1023", out: math::inf(+1), acc: ABOVE },
-        struct { x: string, out: float, acc: Accuracy } { x: "0x1p1024", out: math::inf(+1), acc: ABOVE },
-        struct { x: string, out: float, acc: Accuracy } { x: "1e10000", out: math::inf(+1), acc: ABOVE },
-        struct { x: string, out: float, acc: Accuracy } { x: "0x1.fffffffffffff8p2147483646", out: math::inf(+1), acc: ABOVE },
-        struct { x: string, out: float, acc: Accuracy } { x: "Inf", out: math::inf(+1), acc: EXACT },
-        struct { x: string, out: float, acc: Accuracy } { x: "0x.fffffffffffffp-1022", out: SMALLEST_NORMAL_FLOAT64 - math::SMALLEST_NONZERO_FLOAT64, acc: EXACT },
-        struct { x: string, out: float, acc: Accuracy } { x: "4503599627370495p-1074", out: SMALLEST_NORMAL_FLOAT64 - math::SMALLEST_NONZERO_FLOAT64, acc: EXACT },
-        struct { x: string, out: float, acc: Accuracy } { x: "2.2250738585072011e-308", out: 2.225073858507201e-308, acc: BELOW },
-        struct { x: string, out: float, acc: Accuracy } { x: "2.2250738585072012e-308", out: 2.2250738585072014e-308, acc: ABOVE }
-    ] {
+    for test in (([struct { x: string, out: float, acc: Accuracy }]) { struct { x: string, out: float, acc: Accuracy } { x: "0", out: 0, acc: EXACT }, struct { x: string, out: float, acc: Accuracy } { x: "1e-1000", out: 0, acc: BELOW }, struct { x: string, out: float, acc: Accuracy } { x: "0x0.0000000000001p-1023", out: 0, acc: BELOW }, struct { x: string, out: float, acc: Accuracy } { x: "0x0.00000000000008p-1022", out: 0, acc: BELOW }, struct { x: string, out: float, acc: Accuracy } { x: "0x0.0000000000000cp-1022", out: math::SMALLEST_NONZERO_FLOAT64, acc: ABOVE }, struct { x: string, out: float, acc: Accuracy } { x: "0x0.00000000000010p-1022", out: math::SMALLEST_NONZERO_FLOAT64, acc: EXACT }, struct { x: string, out: float, acc: Accuracy } { x: "0x.8p-1073", out: math::SMALLEST_NONZERO_FLOAT64, acc: EXACT }, struct { x: string, out: float, acc: Accuracy } { x: "1p-1074", out: math::SMALLEST_NONZERO_FLOAT64, acc: EXACT }, struct { x: string, out: float, acc: Accuracy } { x: "0x.fffffffffffffp-1022", out: math::float64frombits(0x000fffffffffffff), acc: EXACT }, struct { x: string, out: float, acc: Accuracy } { x: "0x0.00000000000001p-1022", out: math::float64frombits(0x00000000000000000), acc: BELOW }, struct { x: string, out: float, acc: Accuracy } { x: "0x0.00000000000004p-1022", out: math::float64frombits(0x00000000000000000), acc: BELOW }, struct { x: string, out: float, acc: Accuracy } { x: "0x0.00000000000008p-1022", out: math::float64frombits(0x00000000000000000), acc: BELOW }, struct { x: string, out: float, acc: Accuracy } { x: "0x0.00000000000009p-1022", out: math::float64frombits(0x00000000000000001), acc: ABOVE }, struct { x: string, out: float, acc: Accuracy } { x: "0x0.0000000000000ap-1022", out: math::float64frombits(0x00000000000000001), acc: ABOVE }, struct { x: string, out: float, acc: Accuracy } { x: "0x0.8p-1074", out: math::float64frombits(0x00000000000000000), acc: BELOW }, struct { x: string, out: float, acc: Accuracy } { x: "0x0.9p-1074", out: math::float64frombits(0x00000000000000001), acc: ABOVE }, struct { x: string, out: float, acc: Accuracy } { x: "0x0.ap-1074", out: math::float64frombits(0x00000000000000001), acc: ABOVE }, struct { x: string, out: float, acc: Accuracy } { x: "0x0.bp-1074", out: math::float64frombits(0x00000000000000001), acc: ABOVE }, struct { x: string, out: float, acc: Accuracy } { x: "0x0.cp-1074", out: math::float64frombits(0x00000000000000001), acc: ABOVE }, struct { x: string, out: float, acc: Accuracy } { x: "0x1.0p-1074", out: math::float64frombits(0x00000000000000001), acc: EXACT }, struct { x: string, out: float, acc: Accuracy } { x: "0x1.7p-1074", out: math::float64frombits(0x00000000000000001), acc: BELOW }, struct { x: string, out: float, acc: Accuracy } { x: "0x1.8p-1074", out: math::float64frombits(0x00000000000000002), acc: ABOVE }, struct { x: string, out: float, acc: Accuracy } { x: "0x1.9p-1074", out: math::float64frombits(0x00000000000000002), acc: ABOVE }, struct { x: string, out: float, acc: Accuracy } { x: "0x2.0p-1074", out: math::float64frombits(0x00000000000000002), acc: EXACT }, struct { x: string, out: float, acc: Accuracy } { x: "0x2.8p-1074", out: math::float64frombits(0x00000000000000002), acc: BELOW }, struct { x: string, out: float, acc: Accuracy } { x: "0x2.9p-1074", out: math::float64frombits(0x00000000000000003), acc: ABOVE }, struct { x: string, out: float, acc: Accuracy } { x: "0x3.0p-1074", out: math::float64frombits(0x00000000000000003), acc: EXACT }, struct { x: string, out: float, acc: Accuracy } { x: "0x3.7p-1074", out: math::float64frombits(0x00000000000000003), acc: BELOW }, struct { x: string, out: float, acc: Accuracy } { x: "0x3.8p-1074", out: math::float64frombits(0x00000000000000004), acc: ABOVE }, struct { x: string, out: float, acc: Accuracy } { x: "0x4.0p-1074", out: math::float64frombits(0x00000000000000004), acc: EXACT }, struct { x: string, out: float, acc: Accuracy } { x: "0x4.8p-1074", out: math::float64frombits(0x00000000000000004), acc: BELOW }, struct { x: string, out: float, acc: Accuracy } { x: "0x4.9p-1074", out: math::float64frombits(0x00000000000000005), acc: ABOVE }, struct { x: string, out: float, acc: Accuracy } { x: "0x.fffffffffffff8p-1022", out: math::float64frombits(0x0010000000000000), acc: ABOVE }, struct { x: string, out: float, acc: Accuracy } { x: "1p-1022", out: math::float64frombits(0x0010000000000000), acc: EXACT }, struct { x: string, out: float, acc: Accuracy } { x: "1", out: 1, acc: EXACT }, struct { x: string, out: float, acc: Accuracy } { x: "1.000000000000000000001", out: 1, acc: BELOW }, struct { x: string, out: float, acc: Accuracy } { x: "12345.0", out: 12345, acc: EXACT }, struct { x: string, out: float, acc: Accuracy } { x: "12345.000000000000000000001", out: 12345, acc: BELOW }, struct { x: string, out: float, acc: Accuracy } { x: "0x1.fffffffffffff0p1023", out: math::MAX_FLOAT64, acc: EXACT }, struct { x: string, out: float, acc: Accuracy } { x: "0x1.fffffffffffff4p1023", out: math::MAX_FLOAT64, acc: BELOW }, struct { x: string, out: float, acc: Accuracy } { x: "0x1.fffffffffffff8p1023", out: math::inf(+1), acc: ABOVE }, struct { x: string, out: float, acc: Accuracy } { x: "0x1p1024", out: math::inf(+1), acc: ABOVE }, struct { x: string, out: float, acc: Accuracy } { x: "1e10000", out: math::inf(+1), acc: ABOVE }, struct { x: string, out: float, acc: Accuracy } { x: "0x1.fffffffffffff8p2147483646", out: math::inf(+1), acc: ABOVE }, struct { x: string, out: float, acc: Accuracy } { x: "Inf", out: math::inf(+1), acc: EXACT }, struct { x: string, out: float, acc: Accuracy } { x: "0x.fffffffffffffp-1022", out: SMALLEST_NORMAL_FLOAT64 - math::SMALLEST_NONZERO_FLOAT64, acc: EXACT }, struct { x: string, out: float, acc: Accuracy } { x: "4503599627370495p-1074", out: SMALLEST_NORMAL_FLOAT64 - math::SMALLEST_NONZERO_FLOAT64, acc: EXACT }, struct { x: string, out: float, acc: Accuracy } { x: "2.2250738585072011e-308", out: 2.225073858507201e-308, acc: BELOW }, struct { x: string, out: float, acc: Accuracy } { x: "2.2250738585072012e-308", out: 2.2250738585072014e-308, acc: ABOVE } }) {
         {
             let mutable i = 0
             while i < 2 {
@@ -1399,25 +1168,7 @@ export function test_float_float64(mutable t: &testing::T) {
 
 //x:linkname test_float_int math/big.TestFloatInt
 export function test_float_int(mutable t: &testing::T) {
-    for test in [
-        struct { x: string, want: string, acc: Accuracy } { x: "0", want: "0", acc: EXACT },
-        struct { x: string, want: string, acc: Accuracy } { x: "+0", want: "0", acc: EXACT },
-        struct { x: string, want: string, acc: Accuracy } { x: "-0", want: "0", acc: EXACT },
-        struct { x: string, want: string, acc: Accuracy } { x: "Inf", want: "nil", acc: BELOW },
-        struct { x: string, want: string, acc: Accuracy } { x: "+Inf", want: "nil", acc: BELOW },
-        struct { x: string, want: string, acc: Accuracy } { x: "-Inf", want: "nil", acc: ABOVE },
-        struct { x: string, want: string, acc: Accuracy } { x: "1", want: "1", acc: EXACT },
-        struct { x: string, want: string, acc: Accuracy } { x: "-1", want: "-1", acc: EXACT },
-        struct { x: string, want: string, acc: Accuracy } { x: "1.23", want: "1", acc: BELOW },
-        struct { x: string, want: string, acc: Accuracy } { x: "-1.23", want: "-1", acc: ABOVE },
-        struct { x: string, want: string, acc: Accuracy } { x: "123e-2", want: "1", acc: BELOW },
-        struct { x: string, want: string, acc: Accuracy } { x: "123e-3", want: "0", acc: BELOW },
-        struct { x: string, want: string, acc: Accuracy } { x: "123e-4", want: "0", acc: BELOW },
-        struct { x: string, want: string, acc: Accuracy } { x: "1e-1000", want: "0", acc: BELOW },
-        struct { x: string, want: string, acc: Accuracy } { x: "-1e-1000", want: "0", acc: ABOVE },
-        struct { x: string, want: string, acc: Accuracy } { x: "1e+10", want: "10000000000", acc: EXACT },
-        struct { x: string, want: string, acc: Accuracy } { x: "1e+100", want: "10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", acc: EXACT }
-    ] {
+    for test in (([struct { x: string, want: string, acc: Accuracy }]) { struct { x: string, want: string, acc: Accuracy } { x: "0", want: "0", acc: EXACT }, struct { x: string, want: string, acc: Accuracy } { x: "+0", want: "0", acc: EXACT }, struct { x: string, want: string, acc: Accuracy } { x: "-0", want: "0", acc: EXACT }, struct { x: string, want: string, acc: Accuracy } { x: "Inf", want: "nil", acc: BELOW }, struct { x: string, want: string, acc: Accuracy } { x: "+Inf", want: "nil", acc: BELOW }, struct { x: string, want: string, acc: Accuracy } { x: "-Inf", want: "nil", acc: ABOVE }, struct { x: string, want: string, acc: Accuracy } { x: "1", want: "1", acc: EXACT }, struct { x: string, want: string, acc: Accuracy } { x: "-1", want: "-1", acc: EXACT }, struct { x: string, want: string, acc: Accuracy } { x: "1.23", want: "1", acc: BELOW }, struct { x: string, want: string, acc: Accuracy } { x: "-1.23", want: "-1", acc: ABOVE }, struct { x: string, want: string, acc: Accuracy } { x: "123e-2", want: "1", acc: BELOW }, struct { x: string, want: string, acc: Accuracy } { x: "123e-3", want: "0", acc: BELOW }, struct { x: string, want: string, acc: Accuracy } { x: "123e-4", want: "0", acc: BELOW }, struct { x: string, want: string, acc: Accuracy } { x: "1e-1000", want: "0", acc: BELOW }, struct { x: string, want: string, acc: Accuracy } { x: "-1e-1000", want: "0", acc: ABOVE }, struct { x: string, want: string, acc: Accuracy } { x: "1e+10", want: "10000000000", acc: EXACT }, struct { x: string, want: string, acc: Accuracy } { x: "1e+100", want: "10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", acc: EXACT } }) {
         let mutable x = make_float(test.x)
         let (mutable res, acc) = x.int(nil)
         let mutable got = "nil"
@@ -1428,7 +1179,7 @@ export function test_float_int(mutable t: &testing::T) {
             t.errorf("%s: got %s (%s); want %s (%s)", test.x, got, acc, test.want, test.acc)
         }
     }
-    for f in ["0", "1", "-1", "1234"] {
+    for f in (([string]) { "0", "1", "-1", "1234" }) {
         let mutable x = make_float(f)
         let i = &Int {}
         {
@@ -1442,22 +1193,7 @@ export function test_float_int(mutable t: &testing::T) {
 
 //x:linkname test_float_rat math/big.TestFloatRat
 export function test_float_rat(mutable t: &testing::T) {
-    for test in [
-        struct { x: string, want: string, acc: Accuracy } { x: "0", want: "0/1", acc: EXACT },
-        struct { x: string, want: string, acc: Accuracy } { x: "+0", want: "0/1", acc: EXACT },
-        struct { x: string, want: string, acc: Accuracy } { x: "-0", want: "0/1", acc: EXACT },
-        struct { x: string, want: string, acc: Accuracy } { x: "Inf", want: "nil", acc: BELOW },
-        struct { x: string, want: string, acc: Accuracy } { x: "+Inf", want: "nil", acc: BELOW },
-        struct { x: string, want: string, acc: Accuracy } { x: "-Inf", want: "nil", acc: ABOVE },
-        struct { x: string, want: string, acc: Accuracy } { x: "1", want: "1/1", acc: EXACT },
-        struct { x: string, want: string, acc: Accuracy } { x: "-1", want: "-1/1", acc: EXACT },
-        struct { x: string, want: string, acc: Accuracy } { x: "1.25", want: "5/4", acc: EXACT },
-        struct { x: string, want: string, acc: Accuracy } { x: "-1.25", want: "-5/4", acc: EXACT },
-        struct { x: string, want: string, acc: Accuracy } { x: "1e10", want: "10000000000/1", acc: EXACT },
-        struct { x: string, want: string, acc: Accuracy } { x: "1p10", want: "1024/1", acc: EXACT },
-        struct { x: string, want: string, acc: Accuracy } { x: "-1p-10", want: "-1/1024", acc: EXACT },
-        struct { x: string, want: string, acc: Accuracy } { x: "3.14159265", want: "7244019449799623199/2305843009213693952", acc: EXACT }
-    ] {
+    for test in (([struct { x: string, want: string, acc: Accuracy }]) { struct { x: string, want: string, acc: Accuracy } { x: "0", want: "0/1", acc: EXACT }, struct { x: string, want: string, acc: Accuracy } { x: "+0", want: "0/1", acc: EXACT }, struct { x: string, want: string, acc: Accuracy } { x: "-0", want: "0/1", acc: EXACT }, struct { x: string, want: string, acc: Accuracy } { x: "Inf", want: "nil", acc: BELOW }, struct { x: string, want: string, acc: Accuracy } { x: "+Inf", want: "nil", acc: BELOW }, struct { x: string, want: string, acc: Accuracy } { x: "-Inf", want: "nil", acc: ABOVE }, struct { x: string, want: string, acc: Accuracy } { x: "1", want: "1/1", acc: EXACT }, struct { x: string, want: string, acc: Accuracy } { x: "-1", want: "-1/1", acc: EXACT }, struct { x: string, want: string, acc: Accuracy } { x: "1.25", want: "5/4", acc: EXACT }, struct { x: string, want: string, acc: Accuracy } { x: "-1.25", want: "-5/4", acc: EXACT }, struct { x: string, want: string, acc: Accuracy } { x: "1e10", want: "10000000000/1", acc: EXACT }, struct { x: string, want: string, acc: Accuracy } { x: "1p10", want: "1024/1", acc: EXACT }, struct { x: string, want: string, acc: Accuracy } { x: "-1p-10", want: "-1/1024", acc: EXACT }, struct { x: string, want: string, acc: Accuracy } { x: "3.14159265", want: "7244019449799623199/2305843009213693952", acc: EXACT } }) {
         let mutable x = make_float(test.x).set_prec(64)
         let (mutable res, acc) = x.rat(nil)
         let mutable got = "nil"
@@ -1479,7 +1215,7 @@ export function test_float_rat(mutable t: &testing::T) {
             }
         }
     }
-    for f in ["0", "1", "-1", "1234"] {
+    for f in (([string]) { "0", "1", "-1", "1234" }) {
         let mutable x = make_float(f)
         let r = &Rat {}
         {
@@ -1493,7 +1229,7 @@ export function test_float_rat(mutable t: &testing::T) {
 
 //x:linkname test_float_abs math/big.TestFloatAbs
 export function test_float_abs(mutable t: &testing::T) {
-    for test in ["0", "1", "1234", "1.23e-2", "1e-1000", "1e1000", "Inf"] {
+    for test in (([string]) { "0", "1", "1234", "1.23e-2", "1e-1000", "1e1000", "Inf" }) {
         let p = make_float(test)
         let mutable a = (&FloatValue {}).abs(p)
         if not alike(a, p) {
@@ -1509,7 +1245,7 @@ export function test_float_abs(mutable t: &testing::T) {
 
 //x:linkname test_float_neg math/big.TestFloatNeg
 export function test_float_neg(mutable t: &testing::T) {
-    for test in ["0", "1", "1234", "1.23e-2", "1e-1000", "1e1000", "Inf"] {
+    for test in (([string]) { "0", "1", "1234", "1.23e-2", "1e-1000", "1e1000", "Inf" }) {
         let mutable p1 = make_float(test)
         let mutable n1 = make_float("-" + test)
         let mutable n2 = (&FloatValue {}).neg(p1)
@@ -1554,7 +1290,7 @@ let prec_list = ([uint; 20]) { 1, 2, 5, 8, 10, 16, 23, 24, 32, 50, 53, 64, 100, 
 //x:linkname bits_list math/big.bitsList
 // Selected bits with which to run various tests.
 // Each entry is a list of bits representing a floating-point number (see fromBits).
-let bits_list = ([Bits; 8]) { [], [0], [1], [-1], [10], [-10], [100, 10, 1], [0, -1, -2, -10] }
+let bits_list = ([Bits; 8]) { Bits::with_length(0), Bits { 0 }, Bits { 1 }, Bits { -1 }, Bits { 10 }, Bits { -10 }, Bits { 100, 10, 1 }, Bits { 0, -1, -2, -10 } }
 
 //x:linkname test_float_add math/big.TestFloatAdd
 // test_float_add tests Float.Add/Sub by comparing the result of a "manual"
@@ -1568,7 +1304,7 @@ export function test_float_add(mutable t: &testing::T) {
             let y = ybits.float()
             let zbits = xbits.add(ybits)
             let z = zbits.float()
-            for (i, mode) in ([RoundingMode; 3]) { TO_ZERO, TO_NEAREST_EVEN, AWAY_FROM_ZERO } {
+            for (i, mode) in (([RoundingMode; 3]) { TO_ZERO, TO_NEAREST_EVEN, AWAY_FROM_ZERO }) {
                 for prec in prec_list {
                     let mutable got = (&FloatValue {}).set_prec(prec).set_mode(mode)
                     got.add(x, y)
@@ -1592,7 +1328,7 @@ export function test_float_add(mutable t: &testing::T) {
 // x + (-x) or x - x for non-zero x should be +0 in all cases except when
 // the rounding mode is ToNegativeInf in which case it should be -0.
 export function test_float_add_round_zero(mutable t: &testing::T) {
-    for mode in ([RoundingMode; 6]) { TO_NEAREST_EVEN, TO_NEAREST_AWAY, TO_ZERO, AWAY_FROM_ZERO, TO_POSITIVE_INF, TO_NEGATIVE_INF } {
+    for mode in (([RoundingMode; 6]) { TO_NEAREST_EVEN, TO_NEAREST_AWAY, TO_ZERO, AWAY_FROM_ZERO, TO_POSITIVE_INF, TO_NEGATIVE_INF }) {
         let x = new_float(5.0)
         let y = (&FloatValue {}).neg(x)
         let mutable want = new_float(0.0)
@@ -1714,9 +1450,9 @@ export function test_float_mul(mutable t: &testing::T) {
         for ybits in bits_list {
             let mutable x = xbits.float()
             let y = ybits.float()
-            let zbits = xbits.mul(ybits)
+            let zbits = xbits.mul_inner(ybits)
             let z = zbits.float()
-            for (i, mode) in ([RoundingMode; 3]) { TO_ZERO, TO_NEAREST_EVEN, AWAY_FROM_ZERO } {
+            for (i, mode) in (([RoundingMode; 3]) { TO_ZERO, TO_NEAREST_EVEN, AWAY_FROM_ZERO }) {
                 for prec in prec_list {
                     let mutable got = (&FloatValue {}).set_prec(prec).set_mode(mode)
                     got.mul(x, y)
@@ -1742,15 +1478,7 @@ export function test_float_mul(mutable t: &testing::T) {
 // test_float_mul64 tests that Float.Mul/Quo of numbers with
 // 53bit mantissa behaves like float64 multiplication/division.
 export function test_float_mul64(mutable t: &testing::T) {
-    for test in [
-        struct { x: float, y: float } { x: 0, y: 0 }, struct { x: float, y: float } { x: 0, y: 1 },
-        struct { x: float, y: float } { x: 1, y: 1 },
-        struct { x: float, y: float } { x: 1, y: 1.5 },
-        struct { x: float, y: float } { x: 1.234, y: 0.5678 },
-        struct { x: float, y: float } { x: 2.718281828, y: 3.14159265358979 },
-        struct { x: float, y: float } { x: 2.718281828e10, y: 3.14159265358979e-32 },
-        struct { x: float, y: float } { x: 1.0 / 3, y: 1e200 }
-    ] {
+    for test in (([struct { x: float, y: float }]) { struct { x: float, y: float } { x: 0, y: 0 }, struct { x: float, y: float } { x: 0, y: 1 }, struct { x: float, y: float } { x: 1, y: 1 }, struct { x: float, y: float } { x: 1, y: 1.5 }, struct { x: float, y: float } { x: 1.234, y: 0.5678 }, struct { x: float, y: float } { x: 2.718281828, y: 3.14159265358979 }, struct { x: float, y: float } { x: 2.718281828e10, y: 3.14159265358979e-32 }, struct { x: float, y: float } { x: 1.0 / 3, y: 1e200 } }) {
         for i in 0..<([integer; 8])::zero().length() {
             let mutable x0 = test.x
             let mutable y0 = test.y
@@ -1821,7 +1549,7 @@ export function test_float_quo(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < 8 {
-            let mutable bits = [preci - 1]
+            let mutable bits = Bits { preci - 1 }
             if i & 3 != 0 {
                 bits = bits.appending(0)
             }
@@ -1841,7 +1569,7 @@ export function test_float_quo(mutable t: &testing::T) {
                     t.errorf("got acc = %s; want exact", got)
                 }
             }
-            for mode in ([RoundingMode; 3]) { TO_ZERO, TO_NEAREST_EVEN, AWAY_FROM_ZERO } {
+            for mode in (([RoundingMode; 3]) { TO_ZERO, TO_NEAREST_EVEN, AWAY_FROM_ZERO }) {
                 {
                     let mutable d = -5
                     while d < 5 {
@@ -1923,7 +1651,7 @@ export function test_float_quo_smoke(mutable t: &testing::T) {
 // and infinite (±Inf) operands.
 export function test_float_arithmetic_special_values(mutable t: &testing::T) {
     let zero = 0.0
-    let args = [math::inf(-1), -2.71828, -1, -zero, zero, 1, 2.71828, math::inf(1)]
+    let args = ([float]) { math::inf(-1), -2.71828, -1, -zero, zero, 1, 2.71828, math::inf(1) }
     let mutable xx = &FloatValue {}
     let mutable yy = &FloatValue {}
     let got = &FloatValue {}
@@ -2005,7 +1733,7 @@ export function test_float_arithmetic_special_values(mutable t: &testing::T) {
 
 //x:linkname test_float_arithmetic_overflow math/big.TestFloatArithmeticOverflow
 export function test_float_arithmetic_overflow(mutable t: &testing::T) {
-    for test in [struct { prec: uint, mode: RoundingMode, op: byte, x: string, y: string, want: string, acc: Accuracy } {
+    for test in (([struct { prec: uint, mode: RoundingMode, op: byte, x: string, y: string, want: string, acc: Accuracy }]) { struct { prec: uint, mode: RoundingMode, op: byte, x: string, y: string, want: string, acc: Accuracy } {
         prec: 4,
         mode: TO_NEAREST_EVEN,
         op: '+',
@@ -2189,7 +1917,7 @@ export function test_float_arithmetic_overflow(mutable t: &testing::T) {
         y: "0x.8p2147483647",
         want: "0",
         acc: BELOW,
-    }] {
+    } }) {
         let mutable x = make_float(test.x)
         let mutable y = make_float(test.y)
         let mutable z = (&FloatValue {}).set_prec(test.prec).set_mode(test.mode)
@@ -2226,7 +1954,7 @@ export function test_float_arithmetic_overflow(mutable t: &testing::T) {
 // This test uses specific values that are known to fail if rounding is
 // "factored" out before setting the result sign.
 export function test_float_arithmetic_rounding(mutable t: &testing::T) {
-    for test in [struct { mode: RoundingMode, prec: uint, x: int64, y: int64, want: int64, op: byte } {
+    for test in (([struct { mode: RoundingMode, prec: uint, x: int64, y: int64, want: int64, op: byte }]) { struct { mode: RoundingMode, prec: uint, x: int64, y: int64, want: int64, op: byte } {
         mode: TO_ZERO,
         prec: 3,
         x: -0x8,
@@ -2310,7 +2038,7 @@ export function test_float_arithmetic_rounding(mutable t: &testing::T) {
         y: 0x1,
         want: -0xa,
         op: '/',
-    }] {
+    } }) {
         let mutable x = FloatValue {}
         let mutable y = FloatValue {}
         let mutable z = FloatValue {}
@@ -2349,7 +2077,7 @@ export function test_float_arithmetic_rounding(mutable t: &testing::T) {
 // operands.
 export function test_float_cmp_special_values(mutable t: &testing::T) {
     let zero = 0.0
-    let args = [math::inf(-1), -2.71828, -1, -zero, zero, 1, 2.71828, math::inf(1)]
+    let args = ([float]) { math::inf(-1), -2.71828, -1, -zero, zero, 1, 2.71828, math::inf(1) }
     let mutable xx = &FloatValue {}
     let mutable yy = &FloatValue {}
     {
@@ -2390,7 +2118,7 @@ export function benchmark_float_add(mutable b: &testing::B) {
     let mutable x = &FloatValue {}
     let mutable y = &FloatValue {}
     let mutable z = &FloatValue {}
-    for prec in [10, 1e2, 1e3, 1e4, 1e5] {
+    for prec in (([uint]) { 10, 1e2, 1e3, 1e4, 1e5 }) {
         x.set_prec(prec).set_rat(new_rat(1, 3))
         y.set_prec(prec).set_rat(new_rat(1, 6))
         z.set_prec(prec)
@@ -2412,7 +2140,7 @@ export function benchmark_float_sub(mutable b: &testing::B) {
     let mutable x = &FloatValue {}
     let mutable y = &FloatValue {}
     let mutable z = &FloatValue {}
-    for prec in [10, 1e2, 1e3, 1e4, 1e5] {
+    for prec in (([uint]) { 10, 1e2, 1e3, 1e4, 1e5 }) {
         x.set_prec(prec).set_rat(new_rat(1, 3))
         y.set_prec(prec).set_rat(new_rat(1, 6))
         z.set_prec(prec)

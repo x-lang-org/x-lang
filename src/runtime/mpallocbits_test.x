@@ -9,16 +9,15 @@ import fmt
 import math.rand
 import runtime as .
 import testing
-import unsafe as _
+import runtime as runtime_pkg
 
-//x:linkname check_palloc_bits runtime.checkPallocBits
 // Ensures that got and want are the same, and if not, reports
 // detailed diff information.
 function check_palloc_bits(mutable t: &testing::T, got: &PallocBits, want: &PallocBits) -> boolean {
     let d = diff_palloc_bits(got, want)
     if d.length() != 0 {
         t.errorf("%d range(s) different", d.length())
-        for (_, bits) in d {
+        for bits in d {
             t.logf("\t@ bit index %d", bits.i)
             t.logf("\t|  got: %s", stringify_palloc_bits(got, bits))
             t.logf("\t| want: %s", stringify_palloc_bits(want, bits))
@@ -28,24 +27,22 @@ function check_palloc_bits(mutable t: &testing::T, got: &PallocBits, want: &Pall
     return true
 }
 
-//x:linkname make_palloc_bits runtime.makePallocBits
 // make_palloc_bits produces an initialized PallocBits by setting
 // the ranges in s to 1 and the rest to zero.
 function make_palloc_bits(s: [BitRange]) -> &PallocBits {
-    let b = &PallocBits::zero()
+    let mutable b = &PallocBits::zero()
     for v in s {
         b.alloc_range(v.i, v.n)
     }
     return b
 }
 
-//x:linkname test_palloc_bits_alloc_range runtime.TestPallocBitsAllocRange
 // Ensures that PallocBits.AllocRange works, which is a fundamental
 // method used for testing and initialization since it's used by
 // makePallocBits.
 export function test_palloc_bits_alloc_range(mutable t: &testing::T) {
     let test = function(t: &testing::T, i: uint, n: uint, want: &PallocBits) {
-        check_palloc_bits(t, make_palloc_bits([any { i, n }]), want)
+        check_palloc_bits(t, make_palloc_bits([runtime_pkg::BitRange { i: i, n: n }]), want)
     }
     t.run("OneLow", function(t: &testing::T) {
         let mutable want = &PallocBits::zero()
@@ -54,10 +51,10 @@ export function test_palloc_bits_alloc_range(mutable t: &testing::T) {
     })
     t.run("OneHigh", function(t: &testing::T) {
         let mutable want = &PallocBits::zero()
-        want[palloc_chunk_pages / 64 - 1] = 1 << 63
-        test(t, palloc_chunk_pages - 1, 1, want)
+        want[PALLOC_CHUNK_PAGES / 64 - 1] = 1 << 63
+        test(t, PALLOC_CHUNK_PAGES - 1, 1, want)
     })
-    if palloc_chunk_pages >= 512 {
+    if PALLOC_CHUNK_PAGES >= 512 {
         t.run("Inner", function(t: &testing::T) {
             let mutable want = &PallocBits::zero()
             want[..][2] = 0x3e
@@ -80,7 +77,7 @@ export function test_palloc_bits_alloc_range(mutable t: &testing::T) {
             test(t, 0, 321, want)
         })
         t.run("End", function(t: &testing::T) {
-            let palloc_chunk_pages: uint = palloc_chunk_pages
+            let palloc_chunk_pages: uint = PALLOC_CHUNK_PAGES
             let mutable want = &PallocBits::zero()
             want[palloc_chunk_pages / 64 - 1] = ~(0 as uint64)
             want[palloc_chunk_pages / 64 - 2] = ~(0 as uint64)
@@ -91,22 +88,20 @@ export function test_palloc_bits_alloc_range(mutable t: &testing::T) {
     }
     t.run("All", function(t: &testing::T) {
         let mutable want = &PallocBits::zero()
-        for i in want {
+        for i in 0..<want.length() {
             want[i] = ~(0 as uint64)
         }
-        test(t, 0, palloc_chunk_pages, want)
+        test(t, 0, PALLOC_CHUNK_PAGES, want)
     })
 }
 
-//x:linkname invert_palloc_bits runtime.invertPallocBits
 // Inverts every bit in the PallocBits.
 function invert_palloc_bits(mutable b: &PallocBits) {
-    for i in b {
+    for i in 0..<b.length() {
         b[i] = ~b[i]
     }
 }
 
-//x:linkname check_palloc_sum runtime.checkPallocSum
 // Ensures two packed summaries are identical, and reports a detailed description
 // of the difference if they're not.
 function check_palloc_sum(t: testing::TB, got: PallocSum, want: PallocSum) {
@@ -121,7 +116,6 @@ function check_palloc_sum(t: testing::TB, got: PallocSum, want: PallocSum) {
     }
 }
 
-//x:linkname test_malloc_bits_popcnt_range runtime.TestMallocBitsPopcntRange
 export function test_malloc_bits_popcnt_range(mutable t: &testing::T) {
     struct Test {
         i: uint,
@@ -132,55 +126,64 @@ export function test_malloc_bits_popcnt_range(mutable t: &testing::T) {
         init: [BitRange],
         tests: [Test],
     }
-    let mutable tests = {
+    let mutable tests: {string: TestCase} = {
         "None": TestCase { tests: [
             Test { i: 0, n: 1, want: 0 }, Test { i: 5, n: 3, want: 0 }, Test { i: 2, n: 11, want: 0 },
-            Test { i: palloc_chunk_pages / 4 + 1, n: palloc_chunk_pages / 2, want: 0 },
-            Test { i: 0, n: palloc_chunk_pages, want: 0 }
+            Test { i: PALLOC_CHUNK_PAGES / 4 + 1, n: PALLOC_CHUNK_PAGES / 2, want: 0 },
+            Test { i: 0, n: PALLOC_CHUNK_PAGES, want: 0 }
         ] },
-        "All": TestCase { init: [any { 0, palloc_chunk_pages }], tests: [
+        "All": TestCase { init: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }], tests: [
             Test { i: 0, n: 1, want: 1 }, Test { i: 5, n: 3, want: 3 }, Test { i: 2, n: 11, want: 11 },
-            Test { i: palloc_chunk_pages / 4 + 1, n: palloc_chunk_pages / 2, want: palloc_chunk_pages / 2 },
-            Test { i: 0, n: palloc_chunk_pages, want: palloc_chunk_pages }
+            Test { i: PALLOC_CHUNK_PAGES / 4 + 1, n: PALLOC_CHUNK_PAGES / 2, want: PALLOC_CHUNK_PAGES / 2 },
+            Test { i: 0, n: PALLOC_CHUNK_PAGES, want: PALLOC_CHUNK_PAGES }
         ] },
-        "Half": TestCase { init: [any { palloc_chunk_pages / 2, palloc_chunk_pages / 2 }], tests: [
+        "Half": TestCase { init: [runtime_pkg::BitRange { i: PALLOC_CHUNK_PAGES / 2, n: PALLOC_CHUNK_PAGES / 2 }], tests: [
             Test { i: 0, n: 1, want: 0 }, Test { i: 5, n: 3, want: 0 }, Test { i: 2, n: 11, want: 0 },
-            Test { i: palloc_chunk_pages / 2 - 1, n: 1, want: 0 },
-            Test { i: palloc_chunk_pages / 2, n: 1, want: 1 },
-            Test { i: palloc_chunk_pages / 2 + 10, n: 1, want: 1 },
-            Test { i: palloc_chunk_pages / 2 - 1, n: 2, want: 1 },
-            Test { i: palloc_chunk_pages / 4, n: palloc_chunk_pages / 4, want: 0 },
-            Test { i: palloc_chunk_pages / 4, n: palloc_chunk_pages / 4 + 1, want: 1 },
-            Test { i: palloc_chunk_pages / 4 + 1, n: palloc_chunk_pages / 2, want: palloc_chunk_pages / 4 + 1 },
-            Test { i: 0, n: palloc_chunk_pages, want: palloc_chunk_pages / 2 }
+            Test { i: PALLOC_CHUNK_PAGES / 2 - 1, n: 1, want: 0 },
+            Test { i: PALLOC_CHUNK_PAGES / 2, n: 1, want: 1 },
+            Test { i: PALLOC_CHUNK_PAGES / 2 + 10, n: 1, want: 1 },
+            Test { i: PALLOC_CHUNK_PAGES / 2 - 1, n: 2, want: 1 },
+            Test { i: PALLOC_CHUNK_PAGES / 4, n: PALLOC_CHUNK_PAGES / 4, want: 0 },
+            Test { i: PALLOC_CHUNK_PAGES / 4, n: PALLOC_CHUNK_PAGES / 4 + 1, want: 1 },
+            Test { i: PALLOC_CHUNK_PAGES / 4 + 1, n: PALLOC_CHUNK_PAGES / 2, want: PALLOC_CHUNK_PAGES / 4 + 1 },
+            Test { i: 0, n: PALLOC_CHUNK_PAGES, want: PALLOC_CHUNK_PAGES / 2 }
         ] },
     }
-    if palloc_chunk_pages >= 512 {
-        tests["OddBound"] = TestCase { init: [any { 0, 111 }], tests: [
+    if PALLOC_CHUNK_PAGES >= 512 {
+        tests["OddBound"] = TestCase { init: [runtime_pkg::BitRange { i: 0, n: 111 }], tests: [
             Test { i: 0, n: 1, want: 1 }, Test { i: 5, n: 3, want: 3 }, Test { i: 2, n: 11, want: 11 },
             Test { i: 110, n: 2, want: 1 }, Test { i: 99, n: 50, want: 12 },
             Test { i: 110, n: 1, want: 1 }, Test { i: 111, n: 1, want: 0 },
             Test { i: 99, n: 1, want: 1 }, Test { i: 120, n: 1, want: 0 },
-            Test { i: palloc_chunk_pages / 2, n: palloc_chunk_pages / 2, want: 0 },
-            Test { i: 0, n: palloc_chunk_pages, want: 111 }
+            Test { i: PALLOC_CHUNK_PAGES / 2, n: PALLOC_CHUNK_PAGES / 2, want: 0 },
+            Test { i: 0, n: PALLOC_CHUNK_PAGES, want: 111 }
         ] }
         tests["Scattered"] = TestCase { init: [
-            any { 1, 3 }, any { 5, 1 }, any { 7, 1 }, any { 10, 2 }, any { 13, 1 }, any { 15, 4 },
-            any { 21, 1 }, any { 23, 1 }, any { 26, 2 }, any { 30, 5 }, any { 36, 2 }, any { 40, 3 },
-            any { 44, 6 }, any { 51, 1 }, any { 53, 2 }, any { 58, 3 }, any { 63, 1 }, any { 67, 2 },
-            any { 71, 10 }, any { 84, 1 }, any { 89, 7 }, any { 99, 2 }, any { 103, 1 },
-            any { 107, 2 }, any { 111, 1 }, any { 113, 1 }, any { 115, 1 }, any { 118, 1 },
-            any { 120, 2 }, any { 125, 5 }
+            runtime_pkg::BitRange { i: 1, n: 3 }, runtime_pkg::BitRange { i: 5, n: 1 },
+            runtime_pkg::BitRange { i: 7, n: 1 }, runtime_pkg::BitRange { i: 10, n: 2 },
+            runtime_pkg::BitRange { i: 13, n: 1 }, runtime_pkg::BitRange { i: 15, n: 4 },
+            runtime_pkg::BitRange { i: 21, n: 1 }, runtime_pkg::BitRange { i: 23, n: 1 },
+            runtime_pkg::BitRange { i: 26, n: 2 }, runtime_pkg::BitRange { i: 30, n: 5 },
+            runtime_pkg::BitRange { i: 36, n: 2 }, runtime_pkg::BitRange { i: 40, n: 3 },
+            runtime_pkg::BitRange { i: 44, n: 6 }, runtime_pkg::BitRange { i: 51, n: 1 },
+            runtime_pkg::BitRange { i: 53, n: 2 }, runtime_pkg::BitRange { i: 58, n: 3 },
+            runtime_pkg::BitRange { i: 63, n: 1 }, runtime_pkg::BitRange { i: 67, n: 2 },
+            runtime_pkg::BitRange { i: 71, n: 10 }, runtime_pkg::BitRange { i: 84, n: 1 },
+            runtime_pkg::BitRange { i: 89, n: 7 }, runtime_pkg::BitRange { i: 99, n: 2 },
+            runtime_pkg::BitRange { i: 103, n: 1 }, runtime_pkg::BitRange { i: 107, n: 2 },
+            runtime_pkg::BitRange { i: 111, n: 1 }, runtime_pkg::BitRange { i: 113, n: 1 },
+            runtime_pkg::BitRange { i: 115, n: 1 }, runtime_pkg::BitRange { i: 118, n: 1 },
+            runtime_pkg::BitRange { i: 120, n: 2 }, runtime_pkg::BitRange { i: 125, n: 5 }
         ], tests: [
             Test { i: 0, n: 11, want: 6 }, Test { i: 0, n: 64, want: 39 },
             Test { i: 13, n: 64, want: 40 }, Test { i: 64, n: 64, want: 34 },
             Test { i: 0, n: 128, want: 73 }, Test { i: 1, n: 128, want: 74 },
-            Test { i: 0, n: palloc_chunk_pages, want: 75 }
+            Test { i: 0, n: PALLOC_CHUNK_PAGES, want: 75 }
         ] }
     }
     for (name, v) in tests {
         t.run(name, function(mutable t: &testing::T) {
-            let b = make_palloc_bits(v.init)
+            let mutable b = make_palloc_bits(v.init)
             for h in v.tests {
                 {
                     let got = b.popcnt_range(h.i, h.n)
@@ -193,7 +196,6 @@ export function test_malloc_bits_popcnt_range(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_palloc_bits_summarize_random runtime.TestPallocBitsSummarizeRandom
 // Ensures computing bit summaries works as expected by generating random
 // bitmaps and checking against a reference implementation.
 export function test_palloc_bits_summarize_random(t: &testing::T) {
@@ -201,7 +203,7 @@ export function test_palloc_bits_summarize_random(t: &testing::T) {
     {
         let mutable i = 0
         while i < 1000 {
-            for i in b {
+            for i in 0..<b.length() {
                 b[i] = rand::uint64_val()
             }
             check_palloc_sum(t, b.summarize(), summarize_slow(b))
@@ -210,29 +212,28 @@ export function test_palloc_bits_summarize_random(t: &testing::T) {
     }
 }
 
-//x:linkname test_palloc_bits_summarize runtime.TestPallocBitsSummarize
 // Ensures computing bit summaries works as expected.
 export function test_palloc_bits_summarize(mutable t: &testing::T) {
-    let empty_sum = pack_palloc_sum(palloc_chunk_pages, palloc_chunk_pages, palloc_chunk_pages)
+    let empty_sum = pack_palloc_sum(PALLOC_CHUNK_PAGES, PALLOC_CHUNK_PAGES, PALLOC_CHUNK_PAGES)
     struct Test {
         free: [BitRange],
         hits: [PallocSum],
     }
     let mutable tests = ({string: Test})::new()
-    tests["NoneFree"] = Test { free: [], hits: [pack_palloc_sum(0, 0, 0)] }
-    tests["OnlyStart"] = Test { free: [any { 0, 10 }], hits: [pack_palloc_sum(10, 10, 0)] }
-    tests["OnlyEnd"] = Test { free: [any { palloc_chunk_pages - 40, 40 }], hits: [pack_palloc_sum(0, 40, 40)] }
-    tests["StartAndEnd"] = Test { free: [any { 0, 11 }, any { palloc_chunk_pages - 23, 23 }], hits: [pack_palloc_sum(11, 23, 23)] }
-    if palloc_chunk_pages >= 512 {
-        tests["StartMaxEnd"] = Test { free: [any { 0, 4 }, any { 50, 100 }, any { palloc_chunk_pages - 4, 4 }], hits: [pack_palloc_sum(4, 100, 4)] }
-        tests["OnlyMax"] = Test { free: [any { 1, 20 }, any { 35, 241 }, any { palloc_chunk_pages - 50, 30 }], hits: [pack_palloc_sum(0, 241, 0)] }
-        tests["MultiMax"] = Test { free: [any { 35, 2 }, any { 40, 5 }, any { 100, 5 }], hits: [pack_palloc_sum(0, 5, 0)] }
+    tests["NoneFree"] = Test { free: ([BitRange])::with_length(0), hits: [pack_palloc_sum(0, 0, 0)] }
+    tests["OnlyStart"] = Test { free: [runtime_pkg::BitRange { i: 0, n: 10 }], hits: [pack_palloc_sum(10, 10, 0)] }
+    tests["OnlyEnd"] = Test { free: [runtime_pkg::BitRange { i: PALLOC_CHUNK_PAGES - 40, n: 40 }], hits: [pack_palloc_sum(0, 40, 40)] }
+    tests["StartAndEnd"] = Test { free: [runtime_pkg::BitRange { i: 0, n: 11 }, runtime_pkg::BitRange { i: PALLOC_CHUNK_PAGES - 23, n: 23 }], hits: [pack_palloc_sum(11, 23, 23)] }
+    if PALLOC_CHUNK_PAGES >= 512 {
+        tests["StartMaxEnd"] = Test { free: [runtime_pkg::BitRange { i: 0, n: 4 }, runtime_pkg::BitRange { i: 50, n: 100 }, runtime_pkg::BitRange { i: PALLOC_CHUNK_PAGES - 4, n: 4 }], hits: [pack_palloc_sum(4, 100, 4)] }
+        tests["OnlyMax"] = Test { free: [runtime_pkg::BitRange { i: 1, n: 20 }, runtime_pkg::BitRange { i: 35, n: 241 }, runtime_pkg::BitRange { i: PALLOC_CHUNK_PAGES - 50, n: 30 }], hits: [pack_palloc_sum(0, 241, 0)] }
+        tests["MultiMax"] = Test { free: [runtime_pkg::BitRange { i: 35, n: 2 }, runtime_pkg::BitRange { i: 40, n: 5 }, runtime_pkg::BitRange { i: 100, n: 5 }], hits: [pack_palloc_sum(0, 5, 0)] }
     }
-    tests["One"] = Test { free: [any { 2, 1 }], hits: [pack_palloc_sum(0, 1, 0)] }
-    tests["AllFree"] = Test { free: [any { 0, palloc_chunk_pages }], hits: [empty_sum] }
+    tests["One"] = Test { free: [runtime_pkg::BitRange { i: 2, n: 1 }], hits: [pack_palloc_sum(0, 1, 0)] }
+    tests["AllFree"] = Test { free: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }], hits: [empty_sum] }
     for (name, v) in tests {
         t.run(name, function(t: &testing::T) {
-            let b = make_palloc_bits(v.free)
+            let mutable b = make_palloc_bits(v.free)
             invert_palloc_bits(b)
             for h in v.hits {
                 check_palloc_sum(t, b.summarize(), h)
@@ -241,7 +242,6 @@ export function test_palloc_bits_summarize(mutable t: &testing::T) {
     }
 }
 
-//x:linkname benchmark_palloc_bits_summarize runtime.BenchmarkPallocBitsSummarize
 // Benchmarks how quickly we can summarize a PallocBits.
 export function benchmark_palloc_bits_summarize(mutable b: &testing::B) {
     let patterns: [uint64] = [
@@ -271,7 +271,6 @@ export function benchmark_palloc_bits_summarize(mutable b: &testing::B) {
     }
 }
 
-//x:linkname test_palloc_bits_alloc runtime.TestPallocBitsAlloc
 // Ensures page allocation works.
 export function test_palloc_bits_alloc(mutable t: &testing::T) {
     struct Test {
@@ -280,74 +279,79 @@ export function test_palloc_bits_alloc(mutable t: &testing::T) {
         npages: uintptr,
         hits: [uint],
     }
-    let mutable tests = {
-        "AllFree1": Test { npages: 1, hits: [0, 1, 2, 3, 4, 5], after: [any { 0, 6 }] },
-        "AllFree2": Test { npages: 2, hits: [0, 2, 4, 6, 8, 10], after: [any { 0, 12 }] },
-        "AllFree5": Test { npages: 5, hits: [0, 5, 10, 15, 20], after: [any { 0, 25 }] },
+    let mutable tests: {string: Test} = {
+        "AllFree1": Test { npages: 1, hits: [0, 1, 2, 3, 4, 5], after: [runtime_pkg::BitRange { i: 0, n: 6 }] },
+        "AllFree2": Test { npages: 2, hits: [0, 2, 4, 6, 8, 10], after: [runtime_pkg::BitRange { i: 0, n: 12 }] },
+        "AllFree5": Test { npages: 5, hits: [0, 5, 10, 15, 20], after: [runtime_pkg::BitRange { i: 0, n: 25 }] },
         "NoneFree1": Test {
-            before: [any { 0, palloc_chunk_pages }],
+            before: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
             npages: 1,
             hits: [~(0 as uint), ~(0 as uint)],
-            after: [any { 0, palloc_chunk_pages }],
+            after: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
         },
         "NoneFree2": Test {
-            before: [any { 0, palloc_chunk_pages }],
+            before: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
             npages: 2,
             hits: [~(0 as uint), ~(0 as uint)],
-            after: [any { 0, palloc_chunk_pages }],
+            after: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
         },
         "NoneFree5": Test {
-            before: [any { 0, palloc_chunk_pages }],
+            before: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
             npages: 5,
             hits: [~(0 as uint), ~(0 as uint)],
-            after: [any { 0, palloc_chunk_pages }],
+            after: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
         },
         "NoneFree65": Test {
-            before: [any { 0, palloc_chunk_pages }],
+            before: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
             npages: 65,
             hits: [~(0 as uint), ~(0 as uint)],
-            after: [any { 0, palloc_chunk_pages }],
+            after: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
         },
         "ExactFit1": Test {
-            before: [any { 0, palloc_chunk_pages / 2 - 3 }, any { palloc_chunk_pages / 2 - 2, palloc_chunk_pages / 2 + 2 }],
+            before: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES / 2 - 3 }, runtime_pkg::BitRange { i: PALLOC_CHUNK_PAGES / 2 - 2, n: PALLOC_CHUNK_PAGES / 2 + 2 }],
             npages: 1,
-            hits: [palloc_chunk_pages / 2 - 3, ~(0 as uint)],
-            after: [any { 0, palloc_chunk_pages }],
+            hits: [PALLOC_CHUNK_PAGES / 2 - 3, ~(0 as uint)],
+            after: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
         },
         "ExactFit2": Test {
-            before: [any { 0, palloc_chunk_pages / 2 - 3 }, any { palloc_chunk_pages / 2 - 1, palloc_chunk_pages / 2 + 1 }],
+            before: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES / 2 - 3 }, runtime_pkg::BitRange { i: PALLOC_CHUNK_PAGES / 2 - 1, n: PALLOC_CHUNK_PAGES / 2 + 1 }],
             npages: 2,
-            hits: [palloc_chunk_pages / 2 - 3, ~(0 as uint)],
-            after: [any { 0, palloc_chunk_pages }],
+            hits: [PALLOC_CHUNK_PAGES / 2 - 3, ~(0 as uint)],
+            after: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
         },
         "ExactFit5": Test {
-            before: [any { 0, palloc_chunk_pages / 2 - 3 }, any { palloc_chunk_pages / 2 + 2, palloc_chunk_pages / 2 - 2 }],
+            before: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES / 2 - 3 }, runtime_pkg::BitRange { i: PALLOC_CHUNK_PAGES / 2 + 2, n: PALLOC_CHUNK_PAGES / 2 - 2 }],
             npages: 5,
-            hits: [palloc_chunk_pages / 2 - 3, ~(0 as uint)],
-            after: [any { 0, palloc_chunk_pages }],
+            hits: [PALLOC_CHUNK_PAGES / 2 - 3, ~(0 as uint)],
+            after: [runtime_pkg::BitRange { i: 0, n: PALLOC_CHUNK_PAGES }],
         },
     }
-    if palloc_chunk_pages >= 512 {
-        let palloc_chunk_pages: uint = palloc_chunk_pages
-        tests["AllFree64"] = Test { npages: 64, hits: [0, 64, 128], after: [any { 0, 192 }] }
-        tests["AllFree65"] = Test { npages: 65, hits: [0, 65, 130], after: [any { 0, 195 }] }
+    if PALLOC_CHUNK_PAGES >= 512 {
+        let palloc_chunk_pages: uint = PALLOC_CHUNK_PAGES
+        tests["AllFree64"] = Test { npages: 64, hits: [0, 64, 128], after: [runtime_pkg::BitRange { i: 0, n: 192 }] }
+        tests["AllFree65"] = Test { npages: 65, hits: [0, 65, 130], after: [runtime_pkg::BitRange { i: 0, n: 195 }] }
         tests["SomeFree64"] = Test {
-            before: [any { 0, 32 }, any { 64, 32 }, any { 100, palloc_chunk_pages - 100 }],
+            before: [runtime_pkg::BitRange { i: 0, n: 32 }, runtime_pkg::BitRange { i: 64, n: 32 }, runtime_pkg::BitRange { i: 100, n: palloc_chunk_pages - 100 }],
             npages: 64,
             hits: [~(0 as uint)],
-            after: [any { 0, 32 }, any { 64, 32 }, any { 100, palloc_chunk_pages - 100 }],
+            after: [runtime_pkg::BitRange { i: 0, n: 32 }, runtime_pkg::BitRange { i: 64, n: 32 }, runtime_pkg::BitRange { i: 100, n: palloc_chunk_pages - 100 }],
         }
         tests["ExactFit65"] = Test {
-            before: [any { 0, palloc_chunk_pages / 2 - 31 }, any { palloc_chunk_pages / 2 + 34, palloc_chunk_pages / 2 - 34 }],
+            before: [runtime_pkg::BitRange { i: 0, n: palloc_chunk_pages / 2 - 31 }, runtime_pkg::BitRange { i: palloc_chunk_pages / 2 + 34, n: palloc_chunk_pages / 2 - 34 }],
             npages: 65,
             hits: [palloc_chunk_pages / 2 - 31, ~(0 as uint)],
-            after: [any { 0, palloc_chunk_pages }],
+            after: [runtime_pkg::BitRange { i: 0, n: palloc_chunk_pages }],
         }
-        tests["SomeFree161"] = Test { before: [any { 0, 185 }, any { 331, 1 }], npages: 161, hits: [332], after: [any { 0, 185 }, any { 331, 162 }] }
+        tests["SomeFree161"] = Test {
+            before: [runtime_pkg::BitRange { i: 0, n: 185 }, runtime_pkg::BitRange { i: 331, n: 1 }],
+            npages: 161,
+            hits: [332],
+            after: [runtime_pkg::BitRange { i: 0, n: 185 }, runtime_pkg::BitRange { i: 331, n: 162 }],
+        }
     }
     for (name, v) in tests {
         t.run(name, function(mutable t: &testing::T) {
-            let b = make_palloc_bits(v.before)
+            let mutable b = make_palloc_bits(v.before)
             for (iter, i) in v.hits {
                 let (a, _) = b.find(v.npages, 0)
                 if i != a {
@@ -363,7 +367,6 @@ export function test_palloc_bits_alloc(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_palloc_bits_free runtime.TestPallocBitsFree
 // Ensures page freeing works.
 export function test_palloc_bits_free(mutable t: &testing::T) {
     struct Test {
@@ -372,24 +375,24 @@ export function test_palloc_bits_free(mutable t: &testing::T) {
         frees: [uint],
         npages: uintptr,
     }
-    let mutable tests = {
-        "NoneFree1": Test { npages: 1, frees: [0, 1, 2, 3, 4, 5], after_inv: [any { 0, 6 }] },
-        "NoneFree2": Test { npages: 2, frees: [0, 2, 4, 6, 8, 10], after_inv: [any { 0, 12 }] },
-        "NoneFree5": Test { npages: 5, frees: [0, 5, 10, 15, 20], after_inv: [any { 0, 25 }] },
+    let mutable tests: {string: Test} = {
+        "NoneFree1": Test { npages: 1, frees: [0, 1, 2, 3, 4, 5], after_inv: [runtime_pkg::BitRange { i: 0, n: 6 }] },
+        "NoneFree2": Test { npages: 2, frees: [0, 2, 4, 6, 8, 10], after_inv: [runtime_pkg::BitRange { i: 0, n: 12 }] },
+        "NoneFree5": Test { npages: 5, frees: [0, 5, 10, 15, 20], after_inv: [runtime_pkg::BitRange { i: 0, n: 25 }] },
     }
-    if palloc_chunk_pages >= 512 {
+    if PALLOC_CHUNK_PAGES >= 512 {
         tests["SomeFree"] = Test {
             npages: 1,
-            before_inv: [any { 0, 32 }, any { 64, 32 }, any { 100, 1 }],
+            before_inv: [runtime_pkg::BitRange { i: 0, n: 32 }, runtime_pkg::BitRange { i: 64, n: 32 }, runtime_pkg::BitRange { i: 100, n: 1 }],
             frees: [32],
-            after_inv: [any { 0, 33 }, any { 64, 32 }, any { 100, 1 }],
+            after_inv: [runtime_pkg::BitRange { i: 0, n: 33 }, runtime_pkg::BitRange { i: 64, n: 32 }, runtime_pkg::BitRange { i: 100, n: 1 }],
         }
-        tests["NoneFree64"] = Test { npages: 64, frees: [0, 64, 128], after_inv: [any { 0, 192 }] }
-        tests["NoneFree65"] = Test { npages: 65, frees: [0, 65, 130], after_inv: [any { 0, 195 }] }
+        tests["NoneFree64"] = Test { npages: 64, frees: [0, 64, 128], after_inv: [runtime_pkg::BitRange { i: 0, n: 192 }] }
+        tests["NoneFree65"] = Test { npages: 65, frees: [0, 65, 130], after_inv: [runtime_pkg::BitRange { i: 0, n: 195 }] }
     }
     for (name, v) in tests {
         t.run(name, function(t: &testing::T) {
-            let b = make_palloc_bits(v.before_inv)
+            let mutable b = make_palloc_bits(v.before_inv)
             invert_palloc_bits(b)
             for i in v.frees {
                 b.free(i, v.npages as uint)
@@ -401,7 +404,6 @@ export function test_palloc_bits_free(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_find_bit_range64 runtime.TestFindBitRange64
 export function test_find_bit_range64(mutable t: &testing::T) {
     let check = function(x: uint64, n: uint, result: uint) {
         let i = find_bit_range64(x, n)
@@ -435,7 +437,6 @@ export function test_find_bit_range64(mutable t: &testing::T) {
     check(0x0fff03ff01079fff, 16, ~(0 as uint))
 }
 
-//x:linkname benchmark_find_bit_range64 runtime.BenchmarkFindBitRange64
 export function benchmark_find_bit_range64(mutable b: &testing::B) {
     let patterns: [uint64] = [
         0, ~(0 as uint64), 0xaa, 0xaaaaaaaaaaaaaaaa, 0x80000000aaaaaaaa, 0xaaaaaaaa00000001,

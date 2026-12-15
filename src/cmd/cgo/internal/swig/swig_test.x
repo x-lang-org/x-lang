@@ -44,7 +44,7 @@ export function test_callback(mutable t: &testing::T) {
 
 function run(mutable t: &testing::T, dir: string, lto: boolean, args: [string]...) {
     testenv::must_have_go_run(t)
-    let run_args = ["run", "."].extend(args)
+    let run_args = ([string]) { "run", "." }.extend(args)
     let mutable cmd = exec::command(testenv::go_tool_path(t), run_args...)
     cmd.dir = dir
     if lto {
@@ -69,8 +69,8 @@ function must_have_cxx(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("go env CXX failed: %s", err)
     }
-    let mutable args: [string] = nil
-    (args, err) = quoted::split(cxx as string)
+    let (args, _re_0_1) = quoted::split(cxx as string)
+    err = _re_0_1
     if err != nil {
         t.skipf("could not parse 'go env CXX' output %q: %s", cxx as string, err)
     }
@@ -99,8 +99,8 @@ function must_have_swig_once(mutable t: &testing::T) {
     if err != nil {
         t.skipf("swig not in PATH: %s", err)
     }
-    let mutable output: [byte] = nil
-    (output, err) = exec::command(swig, "-go", "-swiglib").output()
+    let (output, _re_1_1) = exec::command(swig, "-go", "-swiglib").output()
+    err = _re_1_1
     if err != nil {
         t.skip("swig is missing Go support")
     }
@@ -109,8 +109,8 @@ function must_have_swig_once(mutable t: &testing::T) {
     if err != nil {
         t.skip("swig is missing Go support")
     }
-    let mutable out: [byte] = nil
-    (out, err) = exec::command(swig, "-version").combined_output()
+    let (out, _re_2_1) = exec::command(swig, "-version").combined_output()
+    err = _re_2_1
     if err != nil {
         t.skipf("failed to get swig version:%s\n%s", err, out as string)
     }

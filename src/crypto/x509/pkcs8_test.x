@@ -68,15 +68,15 @@ export function test_pkcs8(mutable t: &testing::T) {
         key_hex: pkcs8_p521_private_key_hex,
         key_type: reflect::type_of(&ecdsa::PrivateKey {}),
         curve: elliptic::p521(),
-    }, struct { name: string, key_hex: string, key_type: reflect::Type, curve: elliptic::Curve } { name: "Ed25519 private key", key_hex: pkcs8_ed25519_private_key_hex, key_type: reflect::type_of(nil as ed25519::PrivateKey) }, struct { name: string, key_hex: string, key_type: reflect::Type, curve: elliptic::Curve } { name: "X25519 private key", key_hex: pkcs8_x25519_private_key_hex, key_type: reflect::type_of(&ecdh::PrivateKey {}) }]
+    }, struct { name: string, key_hex: string, key_type: reflect::Type, curve: elliptic::Curve } { name: "Ed25519 private key", key_hex: pkcs8_ed25519_private_key_hex, key_type: reflect::type_of(ed25519::PrivateKey::with_length(0)) }, struct { name: string, key_hex: string, key_type: reflect::Type, curve: elliptic::Curve } { name: "X25519 private key", key_hex: pkcs8_x25519_private_key_hex, key_type: reflect::type_of(&ecdh::PrivateKey {}) }]
     for test in tests {
         let (der_bytes, mutable err) = hex::decode_string(test.key_hex)
         if err != nil {
             t.errorf("%s: failed to decode hex: %s", test.name, err)
             continue
         }
-        let mutable priv_key: any = nil
-        (priv_key, err) = parse_pkcs8_private_key(der_bytes)
+        let (priv_key, _re_0_1) = parse_pkcs8_private_key(der_bytes)
+        err = _re_0_1
         if err != nil {
             t.errorf("%s: failed to decode PKCS#8: %s", test.name, err)
             continue
@@ -92,8 +92,8 @@ export function test_pkcs8(mutable t: &testing::T) {
                 continue
             }
         }
-        let mutable reserialised: [byte] = nil
-        (reserialised, err) = marshal_pkcs8_private_key(priv_key)
+        let (reserialised, _re_1_1) = marshal_pkcs8_private_key(priv_key)
+        err = _re_1_1
         if err != nil {
             t.errorf("%s: failed to marshal into PKCS#8: %s", test.name, err)
             continue
@@ -112,8 +112,8 @@ export function test_pkcs8(mutable t: &testing::T) {
                     }
                     continue
                 }
-                let mutable reserialised: [byte] = nil
-                (reserialised, err) = marshal_pkcs8_private_key(ecdh_key)
+                let (reserialised, _re_2_1) = marshal_pkcs8_private_key(ecdh_key)
+                err = _re_2_1
                 if err != nil {
                     t.errorf("%s: failed to marshal into PKCS#8: %s", test.name, err)
                     continue

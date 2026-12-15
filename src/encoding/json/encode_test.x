@@ -21,23 +21,23 @@ import testing.synctest
 import time
 
 export struct OptionalsEmpty {
-    export sr: string,
-    export so: string,
-    export sw: string,
-    export ir: integer,
-    export io: integer,
-    export slr: [string],
-    export slo: [string],
-    export mr: {string: any},
-    export mo: {string: any},
-    export fr: float,
-    export fo: float,
-    export br: boolean,
-    export bo: boolean,
-    export ur: uint,
-    export uo: uint,
-    export str: struct {},
-    export sto: struct {},
+    export sr: string `json:"sr"`,
+    export so: string `json:"so,omitempty"`,
+    export sw: string `json:"-"`,
+    export ir: integer `json:"omitempty"`,
+    export io: integer `json:"io,omitempty"`,
+    export slr: [string] `json:"slr,random"`,
+    export slo: [string] `json:"slo,omitempty"`,
+    export mr: {string: any} `json:"mr"`,
+    export mo: {string: any} `json:",omitempty"`,
+    export fr: float `json:"fr"`,
+    export fo: float `json:"fo,omitempty"`,
+    export br: boolean `json:"br"`,
+    export bo: boolean `json:"bo,omitempty"`,
+    export ur: uint `json:"ur"`,
+    export uo: uint `json:"uo,omitempty"`,
+    export str: struct {} `json:"str"`,
+    export sto: struct {} `json:"sto,omitempty"`,
 }
 
 export function test_omit_empty(mutable t: &testing::T) {
@@ -65,7 +65,7 @@ export function (nzs: NonZeroStruct).is_zero() -> boolean {
 }
 
 export struct NoPanicStruct {
-    export int: integer,
+    export int: integer `json:"int,omitzero"`,
 }
 
 export function (nps: &NoPanicStruct).is_zero() -> boolean {
@@ -73,37 +73,37 @@ export function (nps: &NoPanicStruct).is_zero() -> boolean {
 }
 
 export struct OptionalsZero {
-    export sr: string,
-    export so: string,
-    export sw: string,
-    export ir: integer,
-    export io: integer,
-    export slr: [string],
-    export slo: [string],
-    export slo_non_nil: [string],
-    export mr: {string: any},
-    export mo: {string: any},
-    export moo: {string: any},
-    export fr: float,
-    export fo: float,
-    export foo: float,
-    export foo2: [float; 2],
-    export br: boolean,
-    export bo: boolean,
-    export ur: uint,
-    export uo: uint,
-    export str: struct {},
-    export sto: struct {},
-    export time: time::Time,
-    export time_local: time::Time,
-    export nzs: NonZeroStruct,
-    export nil_is_zeroer: IsZeroer,
-    export non_nil_is_zeroer: IsZeroer,
-    export no_panic_struct0: IsZeroer,
-    export no_panic_struct1: IsZeroer,
-    export no_panic_struct2: &NoPanicStruct,
-    export no_panic_struct3: &NoPanicStruct,
-    export no_panic_struct4: NoPanicStruct,
+    export sr: string `json:"sr"`,
+    export so: string `json:"so,omitzero"`,
+    export sw: string `json:"-"`,
+    export ir: integer `json:"omitzero"`,
+    export io: integer `json:"io,omitzero"`,
+    export slr: [string] `json:"slr,random"`,
+    export slo: [string] `json:"slo,omitzero"`,
+    export slo_non_nil: [string] `json:"slononnil,omitzero"`,
+    export mr: {string: any} `json:"mr"`,
+    export mo: {string: any} `json:",omitzero"`,
+    export moo: {string: any} `json:"moo,omitzero"`,
+    export fr: float `json:"fr"`,
+    export fo: float `json:"fo,omitzero"`,
+    export foo: float `json:"foo,omitzero"`,
+    export foo2: [float; 2] `json:"foo2,omitzero"`,
+    export br: boolean `json:"br"`,
+    export bo: boolean `json:"bo,omitzero"`,
+    export ur: uint `json:"ur"`,
+    export uo: uint `json:"uo,omitzero"`,
+    export str: struct {} `json:"str"`,
+    export sto: struct {} `json:"sto,omitzero"`,
+    export time: time::Time `json:"time,omitzero"`,
+    export time_local: time::Time `json:"timelocal,omitzero"`,
+    export nzs: NonZeroStruct `json:"nzs,omitzero"`,
+    export nil_is_zeroer: IsZeroer `json:"niliszeroer,omitzero"`,
+    export non_nil_is_zeroer: IsZeroer `json:"nonniliszeroer,omitzero"`,
+    export no_panic_struct0: IsZeroer `json:"nps0,omitzero"`,
+    export no_panic_struct1: IsZeroer `json:"nps1,omitzero"`,
+    export no_panic_struct2: &NoPanicStruct `json:"nps2,omitzero"`,
+    export no_panic_struct3: &NoPanicStruct `json:"nps3,omitzero"`,
+    export no_panic_struct4: NoPanicStruct `json:"nps4,omitzero"`,
 }
 
 export function test_omit_zero(mutable t: &testing::T) {
@@ -134,7 +134,7 @@ export function test_omit_zero(mutable t: &testing::T) {
 
 export function test_omit_zero_map(mutable t: &testing::T) {
     const WANT = "{\n \"foo\": {\n  \"sr\": \"\",\n  \"omitzero\": 0,\n  \"slr\": null,\n  \"mr\": null,\n  \"fr\": 0,\n  \"br\": false,\n  \"ur\": 0,\n  \"str\": {},\n  \"nzs\": {},\n  \"nps4\": {}\n }\n}"
-    let m = { "foo": OptionalsZero {} }
+    let m: {string: OptionalsZero} = { "foo": OptionalsZero {} }
     let (got, err) = marshal_indent(m, "", " ")
     if err != nil {
         t.fatalf("MarshalIndent error: %v", err)
@@ -149,25 +149,25 @@ export function test_omit_zero_map(mutable t: &testing::T) {
 }
 
 export struct OptionalsEmptyZero {
-    export sr: string,
-    export so: string,
-    export sw: string,
-    export io: integer,
-    export slr: [string],
-    export slo: [string],
-    export slo_non_nil: [string],
-    export mr: {string: any},
-    export mo: {string: any},
-    export fr: float,
-    export fo: float,
-    export br: boolean,
-    export bo: boolean,
-    export ur: uint,
-    export uo: uint,
-    export str: struct {},
-    export sto: struct {},
-    export time: time::Time,
-    export nzs: NonZeroStruct,
+    export sr: string `json:"sr"`,
+    export so: string `json:"so,omitempty,omitzero"`,
+    export sw: string `json:"-"`,
+    export io: integer `json:"io,omitempty,omitzero"`,
+    export slr: [string] `json:"slr,random"`,
+    export slo: [string] `json:"slo,omitempty,omitzero"`,
+    export slo_non_nil: [string] `json:"slononnil,omitempty,omitzero"`,
+    export mr: {string: any} `json:"mr"`,
+    export mo: {string: any} `json:",omitempty,omitzero"`,
+    export fr: float `json:"fr"`,
+    export fo: float `json:"fo,omitempty,omitzero"`,
+    export br: boolean `json:"br"`,
+    export bo: boolean `json:"bo,omitempty,omitzero"`,
+    export ur: uint `json:"ur"`,
+    export uo: uint `json:"uo,omitempty,omitzero"`,
+    export str: struct {} `json:"str"`,
+    export sto: struct {} `json:"sto,omitempty,omitzero"`,
+    export time: time::Time `json:"time,omitempty,omitzero"`,
+    export nzs: NonZeroStruct `json:"nzs,omitempty,omitzero"`,
 }
 
 export function test_omit_empty_zero(mutable t: &testing::T) {
@@ -190,11 +190,11 @@ export function test_omit_empty_zero(mutable t: &testing::T) {
 }
 
 export struct StringTag {
-    export bool_str: boolean,
-    export int_str: int64,
-    export uintptr_str: uintptr,
-    export str_str: string,
-    export number_str: Number,
+    export bool_str: boolean `json:",string"`,
+    export int_str: int64 `json:",string"`,
+    export uintptr_str: uintptr `json:",string"`,
+    export str_str: string `json:",string"`,
+    export number_str: Number `json:",string"`,
 }
 
 export function test_roundtrip_string_tag(mutable t: &testing::T) {
@@ -355,7 +355,7 @@ export function test_unsupported_value_error_value(mutable t: &testing::T) {
         struct { export case_name: any, in: any, want: any } { case_name: name(""), in: math::nan() as NamedFloat, want: math::nan() as NamedFloat },
         struct { export case_name: any, in: any, want: any } { case_name: name(""), in: math::inf(-1), want: math::inf(-1) },
         struct { export case_name: any, in: any, want: any } { case_name: name(""), in: math::inf(1) as NamedFloat, want: math::inf(1) as NamedFloat },
-        struct { export case_name: any, in: any, want: any } { case_name: name(""), in: { "x": math::inf(1) }, want: math::inf(1) },
+        struct { export case_name: any, in: any, want: any } { case_name: name(""), in: ({string: float}) { "x": math::inf(1) }, want: math::inf(1) },
         struct { export case_name: any, in: any, want: any } { case_name: name(""), in: ([NamedFloat]) { math::nan() as NamedFloat }, want: math::nan() as NamedFloat },
         struct { export case_name: any, in: any, want: any } { case_name: name(""), in: struct { export f: float } { f: math::inf(-1) }, want: math::inf(-1) }
     ]
@@ -419,7 +419,7 @@ export function test_unsupported_value_error_value_cycle(mutable t: &testing::T)
 
 // Issue 43207
 export function test_marshal_text_float_map(mutable t: &testing::T) {
-    let m = { math::nan() as Textfloat: "1", math::nan() as Textfloat: "1" }
+    let m: {Textfloat: string} = { math::nan() as Textfloat: "1", math::nan() as Textfloat: "1" }
     let (got, err) = marshal(m)
     if err != nil {
         t.errorf("Marshal error: %v", err)
@@ -536,34 +536,34 @@ export function test_marshaler_escaping(mutable t: &testing::T) {
 export function test_anonymous_fields(mutable t: &testing::T) {
     let tests: [struct { export case_name: CaseName, make_input: () -> any, want: string }] = [struct { export case_name: any, make_input: () -> any, want: string } { case_name: name("AmbiguousField"), make_input: function() -> any {
         struct S1_1 {
-            x: integer,
+            x_2: integer,
             export x: integer,
         }
         struct S2_1 {
-            x: integer,
+            x_2: integer,
             export x: integer,
         }
         struct S {
             export s1: S1_1,
             export s2: S2_1,
         }
-        return S { s1: S1_1 { x: 1, x: 2 }, s2: S2_1 { x: 3, x: 4 } }
+        return S { s1: S1_1 { x_2: 1, x: 2 }, s2: S2_1 { x_2: 3, x: 4 } }
     }, want: "{}" }, struct { export case_name: any, make_input: () -> any, want: string } { case_name: name("DominantField"), make_input: function() -> any {
         struct S1_1 {
-            x: integer,
+            x_2: integer,
             export x: integer,
         }
         struct S2_1 {
-            x: integer,
+            x_2: integer,
             export x: integer,
         }
         struct S {
             export s1: S1_1,
             export s2: S2_1,
-            x: integer,
+            x_2: integer,
             export x: integer,
         }
-        return S { s1: S1_1 { x: 1, x: 2 }, s2: S2_1 { x: 3, x: 4 }, x: 5, x: 6 }
+        return S { s1: S1_1 { x_2: 1, x: 2 }, s2: S2_1 { x_2: 3, x: 4 }, x_2: 5, x: 6 }
     }, want: "{\"X\":6}" }, struct { export case_name: any, make_input: () -> any, want: string } { case_name: name("UnexportedEmbeddedInt"), make_input: function() -> any {
         type MyInt = integer
         struct S {
@@ -594,32 +594,32 @@ export function test_anonymous_fields(mutable t: &testing::T) {
         return s
     }, want: "{\"MyInt\":5}" }, struct { export case_name: any, make_input: () -> any, want: string } { case_name: name("EmbeddedStruct"), make_input: function() -> any {
         struct S1 {
-            x: integer,
+            x_2: integer,
             export x: integer,
         }
         struct S2_1 {
-            y: integer,
+            y_2: integer,
             export y: integer,
         }
         struct S {
             export s1: S1,
             export s2: S2_1,
         }
-        return S { s1: S1 { x: 1, x: 2 }, s2: S2_1 { y: 3, y: 4 } }
+        return S { s1: S1 { x_2: 1, x: 2 }, s2: S2_1 { y_2: 3, y: 4 } }
     }, want: "{\"X\":2,\"Y\":4}" }, struct { export case_name: any, make_input: () -> any, want: string } { case_name: name("EmbeddedStructPointer"), make_input: function() -> any {
         struct S1 {
-            x: integer,
+            x_2: integer,
             export x: integer,
         }
         struct S2_1 {
-            y: integer,
+            y_2: integer,
             export y: integer,
         }
         struct S {
             export s1: &S1,
             export s2: &S2_1,
         }
-        return S { s1: &S1 { x: 1, x: 2 }, s2: &S2_1 { y: 3, y: 4 } }
+        return S { s1: &S1 { x_2: 1, x: 2 }, s2: &S2_1 { y_2: 3, y: 4 } }
     }, want: "{\"X\":2,\"Y\":4}" }, struct { export case_name: any, make_input: () -> any, want: string } { case_name: name("NestedStructAndInts"), make_input: function() -> any {
         type MyInt1 = integer
         type MyInt2 = integer
@@ -729,7 +729,7 @@ export function test_nil_marshal(mutable t: &testing::T) {
                     err != nil => {
                         t.fatalf("%s: Marshal error: %v", tt.where, err)
                     }
-                    got as string != tt.want => {
+                    (got as string) != tt.want => {
                         t.fatalf("%s: Marshal:\n\tgot:  %s\n\twant: %s", tt.where, got, tt.want)
                     }
                 }
@@ -763,7 +763,7 @@ export function test_embedded_bug(mutable t: &testing::T) {
 }
 
 export struct BugD {
-    export xxx: string,
+    export xxx: string `json:"S"`,
 }
 
 // BugD's tagged S field should dominate BugA's.
@@ -870,7 +870,7 @@ export function test_html_escape(mutable t: &testing::T) {
 // golang.org/issue/8582
 export function test_encode_pointer_string(mutable t: &testing::T) {
     struct StringPointer {
-        export n: &int64,
+        export n: &int64 `json:"n,string"`,
     }
     let mutable n: int64 = 42
     let (b, mutable err) = marshal(StringPointer { n: &n })
@@ -1019,7 +1019,12 @@ export function test_encode_bytekind(mutable t: &testing::T) {
 }
 
 export function test_text_marshaler_map_keys_are_sorted(mutable t: &testing::T) {
-    let (got, err) = marshal({ any { "x", "y" }: 1, any { "y", "x" }: 2, any { "a", "z" }: 3, any { "z", "a" }: 4 })
+    let (got, err) = marshal(({UnmarshalerText: integer}) {
+        any { "x", "y" }: 1,
+        any { "y", "x" }: 2,
+        any { "a", "z" }: 3,
+        any { "z", "a" }: 4,
+    })
     if err != nil {
         t.fatalf("Marshal error: %v", err)
     }
@@ -1031,7 +1036,7 @@ export function test_text_marshaler_map_keys_are_sorted(mutable t: &testing::T) 
 
 // https://golang.org/issue/33675
 export function test_nil_marshaler_text_map_key(mutable t: &testing::T) {
-    let (got, err) = marshal({ (*unmarshaler_text)(nil): 1, any { "A", "B" }: 2 })
+    let (got, err) = marshal(({&UnmarshalerText: integer}) { (*unmarshaler_text)(nil): 1, any { "A", "B" }: 2 })
     if err != nil {
         t.fatalf("Marshal error: %v", err)
     }
@@ -1055,7 +1060,7 @@ export function (s: TextMarshalerString).append_text(b: [byte]) -> ([byte], Erro
 // Issue 81355: string-kind map keys are used directly even if the key type
 // implements encoding.TextMarshaler. MarshalText is still called for values.
 export function test_string_kind_text_marshaler_map_key(mutable t: &testing::T) {
-    let (got, err) = marshal({ "foo": "bar" })
+    let (got, err) = marshal(({TextMarshalerString: TextMarshalerString}) { "foo": "bar" })
     if err != nil {
         t.fatalf("Marshal error: %v", err)
     }
@@ -1091,8 +1096,8 @@ export function test_marshal_float(mutable t: &testing::T) {
             return
         }
         let out = bout as string
-        let mutable g: float = 0.0
-        (g, err) = strconv::parse_float(out, bits)
+        let (g, _re_0_1) = strconv::parse_float(out, bits)
+        err = _re_0_1
         if err != nil {
             t.errorf("ParseFloat(%q) error: %v", out, err)
             nfail += 1
@@ -1166,13 +1171,13 @@ export function test_marshal_float(mutable t: &testing::T) {
 
 export function test_marshal_raw_message_value(mutable t: &testing::T) {
     struct T1 {
-        export m: RawMessage,
+        export m: RawMessage `json:",omitempty"`,
     }
     struct T2 {
-        export m: &RawMessage,
+        export m: &RawMessage `json:",omitempty"`,
     }
     let mutable raw_nil = raw_message(nil)
-    let mutable raw_empty = raw_message(nil as [byte])
+    let mutable raw_empty = raw_message(([byte])::with_length(0))
     let mutable raw_text = raw_message("\"foo\"" as [byte])
     let tests: [struct { export case_name: CaseName, in: any, want: string, ok: boolean }] = [struct { export case_name: any, in: any, want: string, ok: boolean } {
         case_name: name(""),
@@ -1191,7 +1196,7 @@ export function test_marshal_raw_message_value(mutable t: &testing::T) {
         ok: true,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
         case_name: name(""),
-        in: &[raw_nil],
+        in: &([any]) { raw_nil },
         want: "[null]",
         ok: true,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
@@ -1201,7 +1206,7 @@ export function test_marshal_raw_message_value(mutable t: &testing::T) {
         ok: true,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
         case_name: name(""),
-        in: &[&raw_nil],
+        in: &([any]) { &raw_nil },
         want: "[null]",
         ok: true,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
@@ -1226,22 +1231,22 @@ export function test_marshal_raw_message_value(mutable t: &testing::T) {
         ok: true,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
         case_name: name(""),
-        in: { "M": raw_nil },
+        in: ({string: any}) { "M": raw_nil },
         want: "{\"M\":null}",
         ok: true,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
         case_name: name(""),
-        in: &{ "M": raw_nil },
+        in: &({string: any}) { "M": raw_nil },
         want: "{\"M\":null}",
         ok: true,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
         case_name: name(""),
-        in: { "M": &raw_nil },
+        in: ({string: any}) { "M": &raw_nil },
         want: "{\"M\":null}",
         ok: true,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
         case_name: name(""),
-        in: &{ "M": &raw_nil },
+        in: &({string: any}) { "M": &raw_nil },
         want: "{\"M\":null}",
         ok: true,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
@@ -1281,7 +1286,7 @@ export function test_marshal_raw_message_value(mutable t: &testing::T) {
         ok: false,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
         case_name: name(""),
-        in: &[raw_empty],
+        in: &([any]) { raw_empty },
         want: "",
         ok: false,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
@@ -1291,7 +1296,7 @@ export function test_marshal_raw_message_value(mutable t: &testing::T) {
         ok: false,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
         case_name: name(""),
-        in: &[&raw_empty],
+        in: &([any]) { &raw_empty },
         want: "",
         ok: false,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
@@ -1316,22 +1321,22 @@ export function test_marshal_raw_message_value(mutable t: &testing::T) {
         ok: false,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
         case_name: name(""),
-        in: { "nil": raw_empty },
+        in: ({string: any}) { "nil": raw_empty },
         want: "",
         ok: false,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
         case_name: name(""),
-        in: &{ "nil": raw_empty },
+        in: &({string: any}) { "nil": raw_empty },
         want: "",
         ok: false,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
         case_name: name(""),
-        in: { "nil": &raw_empty },
+        in: ({string: any}) { "nil": &raw_empty },
         want: "",
         ok: false,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
         case_name: name(""),
-        in: &{ "nil": &raw_empty },
+        in: &({string: any}) { "nil": &raw_empty },
         want: "",
         ok: false,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
@@ -1371,7 +1376,7 @@ export function test_marshal_raw_message_value(mutable t: &testing::T) {
         ok: true,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
         case_name: name(""),
-        in: &[raw_text],
+        in: &([any]) { raw_text },
         want: "[\"foo\"]",
         ok: true,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
@@ -1381,7 +1386,7 @@ export function test_marshal_raw_message_value(mutable t: &testing::T) {
         ok: true,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
         case_name: name(""),
-        in: &[&raw_text],
+        in: &([any]) { &raw_text },
         want: "[\"foo\"]",
         ok: true,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
@@ -1406,22 +1411,22 @@ export function test_marshal_raw_message_value(mutable t: &testing::T) {
         ok: true,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
         case_name: name(""),
-        in: { "M": raw_text },
+        in: ({string: any}) { "M": raw_text },
         want: "{\"M\":\"foo\"}",
         ok: true,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
         case_name: name(""),
-        in: &{ "M": raw_text },
+        in: &({string: any}) { "M": raw_text },
         want: "{\"M\":\"foo\"}",
         ok: true,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
         case_name: name(""),
-        in: { "M": &raw_text },
+        in: ({string: any}) { "M": &raw_text },
         want: "{\"M\":\"foo\"}",
         ok: true,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
         case_name: name(""),
-        in: &{ "M": &raw_text },
+        in: &({string: any}) { "M": &raw_text },
         want: "{\"M\":\"foo\"}",
         ok: true,
     }, struct { export case_name: any, in: any, want: string, ok: boolean } {
@@ -1522,7 +1527,7 @@ export function (v: MarshaledValue).marshal_json() -> ([byte], Error) {
 }
 
 export function test_issue63379(mutable t: &testing::T) {
-    for v in ["[]<", "[]>", "[]&", "[]\u2028", "[]\u2029", "{}<", "{}>", "{}&", "{}\u2028", "{}\u2029"] {
+    for v in (([string]) { "[]<", "[]>", "[]&", "[]\u2028", "[]\u2029", "{}<", "{}>", "{}&", "{}\u2028", "{}\u2029" }) {
         let (_, err) = marshal(v as MarshaledValue)
         if err == nil {
             t.errorf("expected error for %q", v)
@@ -1538,7 +1543,7 @@ export function test_synctest_marshal(t: &testing::T) {
     for _ in 0..<5 {
         wg.go(function() {
             synctest::test(t, function(mutable t: &testing::T) {
-                let (_, err) = marshal(nil as [string])
+                let (_, err) = marshal(([string])::with_length(0))
                 if err != nil {
                     t.errorf("Marshal: %v", err)
                 }

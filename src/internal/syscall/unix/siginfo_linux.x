@@ -16,11 +16,11 @@ const IS64BIT = ~(0 as uint) >> 63
 export struct SiginfoChild {
     export signo: int32,
     export si_errno_code: SiErrnoCode,
-    _pad0: [int32; IS64BIT],
+    _: [int32; IS64BIT],
     export pid: int32,
     export uid: uint32,
     export status: int32,
-    _pad1: [byte; 128 - (6 + IS64BIT) * 4],
+    _: [byte; 128 - (6 + IS64BIT) * 4],
 }
 
 // Possible values for SiginfoChild.Code field.

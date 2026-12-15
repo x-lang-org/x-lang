@@ -287,8 +287,8 @@ function in_group(name: string, c: Check) -> Check {
         if not ok {
             return fmt::sprintf("missing group %q", name)
         }
-        let mutable g: {string: any} = nil
-        (g, ok) = try_as<{string: any}>(v)
+        let (g, _re_0_1) = try_as<{string: any}>(v)
+        ok = _re_0_1
         if not ok {
             return fmt::sprintf("value for group %q is not map[string]any", name)
         }

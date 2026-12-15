@@ -8,7 +8,7 @@ module unix
 
 import unsafe
 
-//x:linkname select golang.org/x/sys/unix.Select
+//x:linkname select cmd/vendor/golang.org/x/sys/unix.Select
 export function select(nfd: integer, r: &FdSet, w: &FdSet, e: &FdSet, timeout: &Timeval) -> (integer, Error) {
     let mutable ts: &Timespec = nil
     if timeout != nil {
@@ -17,12 +17,12 @@ export function select(nfd: integer, r: &FdSet, w: &FdSet, e: &FdSet, timeout: &
     return pselect6(nfd, r, w, e, ts, nil)
 }
 
-//x:linkname timespec_from_statx_timestamp golang.org/x/sys/unix.timespecFromStatxTimestamp
+//x:linkname timespec_from_statx_timestamp cmd/vendor/golang.org/x/sys/unix.timespecFromStatxTimestamp
 function timespec_from_statx_timestamp(x: StatxTimestamp) -> Timespec {
     return Timespec { sec: x.sec, nsec: x.nsec as int64 }
 }
 
-//x:linkname fstatat golang.org/x/sys/unix.Fstatat
+//x:linkname fstatat cmd/vendor/golang.org/x/sys/unix.Fstatat
 export function fstatat(fd: integer, path: string, mutable stat: &Stat_t, flags: integer) -> Error {
     let mutable r = Statx_t {}
     {
@@ -47,49 +47,49 @@ export function fstatat(fd: integer, path: string, mutable stat: &Stat_t, flags:
     return nil
 }
 
-//x:linkname fstat golang.org/x/sys/unix.Fstat
+//x:linkname fstat cmd/vendor/golang.org/x/sys/unix.Fstat
 export function fstat(fd: integer, stat: &Stat_t) -> Error {
     return fstatat(fd, "", stat, AT_EMPTY_PATH)
 }
 
-//x:linkname stat golang.org/x/sys/unix.Stat
+//x:linkname stat cmd/vendor/golang.org/x/sys/unix.Stat
 export function stat(path: string, stat: &Stat_t) -> Error {
     return fstatat(AT_FDCWD, path, stat, 0)
 }
 
-//x:linkname lchown golang.org/x/sys/unix.Lchown
+//x:linkname lchown cmd/vendor/golang.org/x/sys/unix.Lchown
 export function lchown(path: string, uid: integer, gid: integer) -> Error {
     return fchownat(AT_FDCWD, path, uid, gid, AT_SYMLINK_NOFOLLOW)
 }
 
-//x:linkname lstat golang.org/x/sys/unix.Lstat
+//x:linkname lstat cmd/vendor/golang.org/x/sys/unix.Lstat
 export function lstat(path: string, stat: &Stat_t) -> Error {
     return fstatat(AT_FDCWD, path, stat, AT_SYMLINK_NOFOLLOW)
 }
 
-//x:linkname ustat golang.org/x/sys/unix.Ustat
+//x:linkname ustat cmd/vendor/golang.org/x/sys/unix.Ustat
 export function ustat(dev: integer, ubuf: &Ustat_t) -> Error {
     return ENOSYS
 }
 
-//x:linkname set_timespec golang.org/x/sys/unix.setTimespec
+//x:linkname set_timespec cmd/vendor/golang.org/x/sys/unix.setTimespec
 function set_timespec(sec: int64, nsec: int64) -> Timespec {
     return Timespec { sec: sec, nsec: nsec }
 }
 
-//x:linkname set_timeval golang.org/x/sys/unix.setTimeval
+//x:linkname set_timeval cmd/vendor/golang.org/x/sys/unix.setTimeval
 function set_timeval(sec: int64, usec: int64) -> Timeval {
     return Timeval { sec: sec, usec: usec }
 }
 
-//x:linkname getrlimit golang.org/x/sys/unix.Getrlimit
+//x:linkname getrlimit cmd/vendor/golang.org/x/sys/unix.Getrlimit
 export function getrlimit(resource: integer, rlim: &Rlimit) -> Error {
     let mutable err: Error = nil
     err = prlimit(0, resource, nil, rlim)
     return err
 }
 
-//x:linkname futimesat_inner golang.org/x/sys/unix.futimesat
+//x:linkname futimesat_inner cmd/vendor/golang.org/x/sys/unix.futimesat
 function futimesat_inner(dirfd: integer, path: string, tv: &[Timeval; 2]) -> Error {
     if tv == nil {
         return utimensat(dirfd, path, nil, 0)
@@ -98,7 +98,7 @@ function futimesat_inner(dirfd: integer, path: string, tv: &[Timeval; 2]) -> Err
     return utimensat(dirfd, path, (&ts[0]) as unsafe::Pointer as &[Timespec; 2], 0)
 }
 
-//x:linkname time golang.org/x/sys/unix.Time
+//x:linkname time cmd/vendor/golang.org/x/sys/unix.Time
 export function time(mutable t: &Time_t) -> (Time_t, Error) {
     let mutable tv = Timeval {}
     let err = gettimeofday(&tv)
@@ -111,7 +111,7 @@ export function time(mutable t: &Time_t) -> (Time_t, Error) {
     return (tv.sec as Time_t, nil)
 }
 
-//x:linkname utime golang.org/x/sys/unix.Utime
+//x:linkname utime cmd/vendor/golang.org/x/sys/unix.Utime
 export function utime(path: string, buf: &Utimbuf) -> Error {
     if buf == nil {
         return utimes(path, nil)
@@ -120,7 +120,7 @@ export function utime(path: string, buf: &Utimbuf) -> Error {
     return utimes(path, tv)
 }
 
-//x:linkname utimes_inner golang.org/x/sys/unix.utimes
+//x:linkname utimes_inner cmd/vendor/golang.org/x/sys/unix.utimes
 function utimes_inner(path: string, tv: &[Timeval; 2]) -> Error {
     if tv == nil {
         return utimensat(AT_FDCWD, path, nil, 0)
@@ -157,18 +157,18 @@ export function (mutable rsa: &RawSockaddrNFCLLCP).set_service_name_len(length: 
     rsa.service_name_len = length as uint64
 }
 
-//x:linkname pause golang.org/x/sys/unix.Pause
+//x:linkname pause cmd/vendor/golang.org/x/sys/unix.Pause
 export function pause() -> Error {
     let (_, err) = ppoll_inner(nil, 0, nil, nil)
     return err
 }
 
-//x:linkname renameat golang.org/x/sys/unix.Renameat
+//x:linkname renameat cmd/vendor/golang.org/x/sys/unix.Renameat
 export function renameat(olddirfd: integer, oldpath: string, newdirfd: integer, newpath: string) -> Error {
     return renameat2(olddirfd, oldpath, newdirfd, newpath, 0)
 }
 
-//x:linkname kexec_file_load golang.org/x/sys/unix.KexecFileLoad
+//x:linkname kexec_file_load cmd/vendor/golang.org/x/sys/unix.KexecFileLoad
 export function kexec_file_load(kernel_fd: integer, initrd_fd: integer, cmdline: string, flags: integer) -> Error {
     let mutable cmdline_len = cmdline.length()
     if cmdline_len > 0 {

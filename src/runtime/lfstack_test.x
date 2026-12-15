@@ -15,31 +15,27 @@ export struct MyNode {
     data: integer,
 }
 
-//x:linkname alloc_my_node runtime.allocMyNode
 // alloc_my_node allocates nodes that are stored in an lfstack
 // outside the Go heap.
 // We require lfstack objects to live outside the heap so that
 // checkptr passes on the unsafe shenanigans used.
 function alloc_my_node(data: integer) -> &MyNode {
-    let mutable n = persistent_alloc(unsafe::sizeof(MyNode {}), tag_align) as &MyNode
+    let mutable n = persistent_alloc(unsafe::sizeof(MyNode {}), TAG_ALIGN) as &MyNode
     lf_node_validate(&n.lf_node)
     n.data = data
     return n
 }
 
-//x:linkname from_my_node runtime.fromMyNode
 function from_my_node(node: &MyNode) -> &LFNode {
-    return (*lf_node)(node as unsafe::Pointer)
+    return node as unsafe::Pointer as &LFNode
 }
 
-//x:linkname to_my_node runtime.toMyNode
 function to_my_node(node: &LFNode) -> &MyNode {
     return node as unsafe::Pointer as &MyNode
 }
 
 let mutable global: any
 
-//x:linkname test_lf_stack runtime.TestLFStack
 export function test_lf_stack(mutable t: &testing::T) {
     let stack = &uint64::zero()
     global = stack
@@ -72,7 +68,6 @@ export function test_lf_stack(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_lf_stack_stress runtime.TestLFStackStress
 export function test_lf_stack_stress(mutable t: &testing::T) {
     const K = 100
     let p_1 = 4 * gomaxprocs(-1)
@@ -131,7 +126,7 @@ export function test_lf_stack_stress(mutable t: &testing::T) {
                 }
                 cnt += 1
                 sum2 += node.data
-                node.next = 0
+                node.lf_node.next = 0
             }
             i += 1
         }

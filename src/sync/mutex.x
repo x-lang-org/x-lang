@@ -24,7 +24,7 @@ import internal.sync as isync
 // relation at all.
 // [the Go memory model]: https://go.dev/ref/mem
 export struct Mutex {
-    _no_copy: NoCopy,
+    _: NoCopy,
     mu: isync::Mutex,
 }
 

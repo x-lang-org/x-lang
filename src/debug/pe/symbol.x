@@ -166,7 +166,7 @@ export struct COFFSymbolAuxFormat5 {
     export checksum: uint32,
     export sec_num: uint16,
     export selection: uint8,
-    _pad0: [uint8; 3],
+    _: [uint8; 3],
 }
 
 export const IMAGE_COMDAT_SELECT_NODUPLICATES = 1

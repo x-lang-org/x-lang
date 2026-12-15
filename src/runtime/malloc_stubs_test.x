@@ -8,11 +8,9 @@ module runtime_test
 import internal.abi
 import runtime
 import testing
-import unsafe as _
 
 const SIZE_ = 0
 
-//x:linkname benchmark_stub_tiny runtime.benchmarkStubTiny
 function benchmark_stub_tiny(mutable b: &testing::B) {
     const SIZE = SIZE_
     struct S {
@@ -33,7 +31,6 @@ function benchmark_stub_tiny(mutable b: &testing::B) {
 
 const NOSCAN_ = false
 
-//x:linkname benchmark_stub runtime.benchmarkStub
 function benchmark_stub(mutable b: &testing::B) {
     const SIZE = SIZE_
     b.run("kind=new", function(mutable b: &testing::B) {
@@ -60,7 +57,6 @@ function benchmark_stub(mutable b: &testing::B) {
     })
 }
 
-//x:linkname benchmark_scan_slice_stub runtime.benchmarkScanSliceStub
 function benchmark_scan_slice_stub(mutable b: &testing::B) {
     const SIZE = SIZE_
     while b.loop() {

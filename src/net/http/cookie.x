@@ -103,8 +103,9 @@ export function parse_cookie(line: string) -> ([&Cookie], Error) {
         if not is_token(name) {
             return (nil, err_invalid_cookie_name)
         }
-        let mutable quoted: boolean = false
-        (value, quoted, found) = parse_cookie_value(value, true)
+        let (_re_0_0, quoted, _re_1_2) = parse_cookie_value(value, true)
+        value = _re_0_0
+        found = _re_1_2
         if not found {
             return (nil, err_invalid_cookie_value)
         }
@@ -129,8 +130,9 @@ export function parse_set_cookie(line: string) -> (&Cookie, Error) {
     if not is_token(name) {
         return (nil, err_invalid_cookie_name)
     }
-    let mutable quoted: boolean = false
-    (value, quoted, ok) = parse_cookie_value(value, true)
+    let (_re_2_0, quoted, _re_3_2) = parse_cookie_value(value, true)
+    value = _re_2_0
+    ok = _re_3_2
     if not ok {
         return (nil, err_invalid_cookie_value)
     }
@@ -247,10 +249,10 @@ export function parse_set_cookie(line: string) -> (&Cookie, Error) {
 function read_set_cookies(h: Header) -> [&Cookie] {
     let cookie_count = h["Set-Cookie"].length()
     if cookie_count == 0 {
-        return []
+        return ([&Cookie])::with_length(0)
     }
     if not cookie_num_within_max(cookie_count) {
-        return []
+        return ([&Cookie])::with_length(0)
     }
     let mutable cookies = ([&Cookie])::with_capacity(cookie_count)
     for line in h["Set-Cookie"] {
@@ -397,14 +399,14 @@ export function (c: &Cookie).valid() -> Error {
 function read_cookies(h: Header, filter: string) -> [&Cookie] {
     let lines = h["Cookie"]
     if lines.length() == 0 {
-        return []
+        return ([&Cookie])::with_length(0)
     }
     let mutable cookie_count = 0
     for line in lines {
         cookie_count += strings::count(line, ";") + 1
     }
     if not cookie_num_within_max(cookie_count) {
-        return []
+        return ([&Cookie])::with_length(0)
     }
     let mutable cookies = ([&Cookie])::with_capacity(lines.length() + strings::count(lines[0], ";"))
     for line in lines {
@@ -424,9 +426,8 @@ function read_cookies(h: Header, filter: string) -> [&Cookie] {
             if filter != "" and filter != name {
                 continue
             }
-            let mutable quoted: boolean = false
-            let mutable ok: boolean = false
-            (val, quoted, ok) = parse_cookie_value(val, true)
+            let (_re_4_0, quoted, ok) = parse_cookie_value(val, true)
+            val = _re_4_0
             if not ok {
                 continue
             }

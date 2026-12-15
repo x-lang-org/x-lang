@@ -42,7 +42,7 @@ function uninstall_test_hooks() {
 
 // force_close_sockets must be called only from TestMain.
 function force_close_sockets() {
-    for s in sw.sockets().keys() {
+    for (s, _) in sw.sockets() {
         poll::close_func(s)
     }
 }

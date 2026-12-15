@@ -11,14 +11,14 @@ import os.signal
 import syscall
 import testing
 import time
-import unsafe as _
 
 function init() {
     pipe_deadlines_test_cases = [PipeDeadlineTest { name: "anonymous pipe", create: function(mutable t: &testing::T) -> (&os::File, &os::File) {
         let mutable r: &os::File = nil
         let mutable w: &os::File = nil
-        let mutable err: Error = nil
-        (r, w, err) = os::pipe()
+        let (_re_0_0, _re_1_1, err) = os::pipe()
+        r = _re_0_0
+        w = _re_1_1
         if err != nil {
             t.fatal(err)
         }
@@ -26,7 +26,6 @@ function init() {
     } }]
 }
 
-//x:linkname test_tty_close os.TestTTYClose
 // Closing a TTY while reading from it should not hang.  Issue 23943.
 export function test_tty_close(mutable t: &testing::T) {
     signal::ignore(syscall::SIGTTIN)

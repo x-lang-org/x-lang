@@ -103,18 +103,18 @@ export function test_fold_rune(mutable t: &testing::T) {
 // any known field by name, it must fall back on case-insensitive matching.
 export function test_benchmark_unmarshal_unknown(mutable t_1: &testing::T) {
     let in = "{\"NameUnknown\":null}" as [byte]
-    for n in [1, 2, 5, 10, 20, 50, 100] {
+    for n in (([integer]) { 1, 2, 5, 10, 20, 50, 100 }) {
         let unmarshal_1 = unmarshal
         let mutable fields: [reflect::StructField] = nil
         for i in 0..<n {
             fields = fields.appending(reflect::StructField { name: fmt::sprintf("Name%d", i), type: t<integer>(), tag: "json:\",case:ignore\"" })
         }
         let out = reflect::new(reflect::struct_of(fields)).interface()
-        t_1.run(fmt::sprintf("N%d", n), function(mutable t: &testing::T) {
+        t_1.run(fmt::sprintf("N%d", n), function(mutable t_1: &testing::T) {
             {
                 let err = unmarshal_1(in, out)
                 if err != nil {
-                    t.fatalf("Unmarshal error: %v", err)
+                    t_1.fatalf("Unmarshal error: %v", err)
                 }
             }
         })

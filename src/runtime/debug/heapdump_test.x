@@ -9,9 +9,7 @@ import os
 import runtime
 import runtime.debug as .
 import testing
-import unsafe as _
 
-//x:linkname test_write_heap_dump_nonempty runtime/debug.TestWriteHeapDumpNonempty
 export function test_write_heap_dump_nonempty(mutable t: &testing::T) {
     if runtime::GOOS == "js" {
         t.skipf("WriteHeapDump is not available on %s.", runtime::GOOS)
@@ -23,8 +21,8 @@ export function test_write_heap_dump_nonempty(mutable t: &testing::T) {
     defer os::remove(f.name())
     defer f.close()
     write_heap_dump(f.fd())
-    let mutable fi: os::FileInfo = nil
-    (fi, err) = f.stat()
+    let (fi, _re_0_1) = f.stat()
+    err = _re_0_1
     if err != nil {
         t.fatalf("Stat failed: %v", err)
     }
@@ -45,7 +43,6 @@ export struct Obj {
 function objfin(x: &Obj) {
 }
 
-//x:linkname test_write_heap_dump_finalizers runtime/debug.TestWriteHeapDumpFinalizers
 export function test_write_heap_dump_finalizers(mutable t: &testing::T) {
     if runtime::GOOS == "js" {
         t.skipf("WriteHeapDump is not available on %s.", runtime::GOOS)
@@ -82,7 +79,6 @@ let dummy: I = G<integer> {}
 
 let dummy2: I = G<G<integer>> {}
 
-//x:linkname test_write_heap_dump_type_name runtime/debug.TestWriteHeapDumpTypeName
 export function test_write_heap_dump_type_name(mutable t: &testing::T) {
     if runtime::GOOS == "js" {
         t.skipf("WriteHeapDump is not available on %s.", runtime::GOOS)

@@ -282,7 +282,7 @@ function (mutable t: &Terminal).move_cursor_to_pos(pos: integer) {
 }
 
 function (mutable t: &Terminal).move(up: integer, down: integer, left: integer, right: integer) {
-    let mutable m: [character] = []
+    let mutable m = ([character])::with_length(0)
     if up == 1 {
         m = m.appending_all([KEY_ESCAPE, '[', 'A'])
     } else if up > 1 {

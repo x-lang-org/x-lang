@@ -312,8 +312,8 @@ function (w: &HuffmanBitWriter).dynamic_reuse_size(mutable lit_enc: &HuffmanEnco
 function (mutable w: &HuffmanBitWriter).dynamic_size(mutable lit_enc: &HuffmanEncoder, mutable off_enc: &HuffmanEncoder, extra_bits: integer) -> (integer, integer) {
     let mutable size: integer = 0
     let mutable num_codegens: integer = 0
-    let mutable header: integer = 0
-    (header, num_codegens) = w.header_size()
+    let (header, _re_0_1) = w.header_size()
+    num_codegens = _re_0_1
     size = header + lit_enc.bit_length(w.literal_freq[..]) + off_enc.bit_length(w.offset_freq[..]) + extra_bits
     return (size, num_codegens)
 }
@@ -495,8 +495,8 @@ function (mutable w: &HuffmanBitWriter).write_block(mutable tokens: &Tokens, eof
     let mutable num_codegens: integer = 0
     w.generate_codegen(num_literals, num_offsets, w.literal_encoding, w.offset_encoding)
     w.codegen_encoding.generate(w.codegen_freq[..], 7)
-    let mutable dynamic_size: integer = 0
-    (dynamic_size, num_codegens) = w.dynamic_size(w.literal_encoding, w.offset_encoding, extra_bits)
+    let (dynamic_size, _re_1_1) = w.dynamic_size(w.literal_encoding, w.offset_encoding, extra_bits)
+    num_codegens = _re_1_1
     if dynamic_size < size {
         size = dynamic_size
         literal_encoding = w.literal_encoding

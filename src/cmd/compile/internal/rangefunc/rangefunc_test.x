@@ -305,10 +305,10 @@ let fail: [Error] = [
 export function test_no_vars(mutable t: &testing::T) {
     let mutable i = 0
     let mutable k = 0
-    for _ in check2(of_slice_index([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])) {
+    for _ in check2(of_slice_index(([integer]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 })) {
         i += 1
     }
-    for j in check2(of_slice_index([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])) {
+    for j in check2(of_slice_index(([integer]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 })) {
         k += j
     }
     if i != 10 {
@@ -335,7 +335,7 @@ export function test_check(mutable t: &testing::T) {
             }
         }
     }()
-    for (_, x) in check2(bad_of_slice_index([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])) {
+    for (_, x) in check2(bad_of_slice_index(([integer]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 })) {
         i += x
         if i > 4 * 9 {
             break
@@ -346,7 +346,7 @@ export function test_check(mutable t: &testing::T) {
 export function test_cooperative_bad_of_slice_index(mutable t: &testing::T) {
     let mutable i = 0
     let proceed = Channel<any>::new()
-    for (_, x) in cooperative_bad_of_slice_index([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], proceed) {
+    for (_, x) in cooperative_bad_of_slice_index(([integer]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }, proceed) {
         i += x
         if i >= 36 {
             break
@@ -375,7 +375,7 @@ export function test_cooperative_bad_of_slice_index(mutable t: &testing::T) {
 export function test_cooperative_bad_of_slice_index_check(mutable t: &testing::T) {
     let mutable i = 0
     let proceed = Channel<any>::new()
-    for (_, x) in check2(cooperative_bad_of_slice_index([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], proceed)) {
+    for (_, x) in check2(cooperative_bad_of_slice_index(([integer]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }, proceed)) {
         i += x
         if i >= 36 {
             break
@@ -589,11 +589,11 @@ export function test_tricky_iter_echo2(mutable t: &testing::T) {
 export function test_break1(mutable t: &testing::T) {
     let mutable result: [integer] = nil
     let expect = [1, 2, -1, 1, 2, -2, 1, 2, -3]
-    for (_, x) in of_slice_index([-1, -2, -3, -4]) {
+    for (_, x) in of_slice_index(([integer]) { -1, -2, -3, -4 }) {
         if x == -4 {
             break
         }
-        for (_, y) in of_slice_index([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+        for (_, y) in of_slice_index(([integer]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }) {
             if y == 3 {
                 break
             }
@@ -612,8 +612,8 @@ export function test_break2(mutable t: &testing::T) {
     let mutable result: [integer] = nil
     let expect = [1, 2, -1, 1, 2, -2, 1, 2, -3]
     label 'outer:
-    for (_, x) in of_slice_index([-1, -2, -3, -4]) {
-        for (_, y) in of_slice_index([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+    for (_, x) in of_slice_index(([integer]) { -1, -2, -3, -4 }) {
+        for (_, y) in of_slice_index(([integer]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }) {
             if y == 3 {
                 break
             }
@@ -635,9 +635,9 @@ export function test_continue(mutable t: &testing::T) {
     let mutable result: [integer] = nil
     let expect = [-1, 1, 2, -2, 1, 2, -3, 1, 2, -4]
     label 'outer:
-    for (_, x) in of_slice_index([-1, -2, -3, -4]) {
+    for (_, x) in of_slice_index(([integer]) { -1, -2, -3, -4 }) {
         result = result.appending(x)
-        for (_, y) in of_slice_index([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+        for (_, y) in of_slice_index(([integer]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }) {
             if y == 3 {
                 continue 'outer
             }
@@ -659,9 +659,9 @@ export function test_break3(mutable t: &testing::T) {
     let mutable result: [integer] = nil
     let expect = [100, 10, 2, 4, 200, 10, 2, 4, 20, 2, 4, 300, 10, 2, 4, 20, 2, 4, 30]
     label 'x:
-    for (_, x) in of_slice_index([100, 200, 300, 400]) {
+    for (_, x) in of_slice_index(([integer]) { 100, 200, 300, 400 }) {
         label 'y:
-        for (_, y) in of_slice_index([10, 20, 30, 40]) {
+        for (_, y) in of_slice_index(([integer]) { 10, 20, 30, 40 }) {
             if 10 * y >= x {
                 break
             }
@@ -670,7 +670,7 @@ export function test_break3(mutable t: &testing::T) {
                 continue 'x
             }
             label 'z:
-            for (_, z) in of_slice_index([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+            for (_, z) in of_slice_index(([integer]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }) {
                 if z & 1 == 1 {
                     continue 'z
                 }
@@ -710,11 +710,11 @@ export function test_break1_bad_a(mutable t: &testing::T) {
             }
         }
     }()
-    for (_, x) in bad_of_slice_index([-1, -2, -3, -4, -5]) {
+    for (_, x) in bad_of_slice_index(([integer]) { -1, -2, -3, -4, -5 }) {
         if x == -4 {
             break
         }
-        for (_, y) in of_slice_index([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+        for (_, y) in of_slice_index(([integer]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }) {
             if y == 3 {
                 break
             }
@@ -746,11 +746,11 @@ export function test_break1_bad_b(mutable t: &testing::T) {
             }
         }
     }()
-    for (_, x) in of_slice_index([-1, -2, -3, -4, -5]) {
+    for (_, x) in of_slice_index(([integer]) { -1, -2, -3, -4, -5 }) {
         if x == -4 {
             break
         }
-        for (_, y) in bad_of_slice_index([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+        for (_, y) in bad_of_slice_index(([integer]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }) {
             if y == 3 {
                 break
             }
@@ -766,15 +766,15 @@ export function test_multi_cont0(mutable t: &testing::T) {
     let mutable result: [integer] = nil
     let expect = [1000, 10, 2, 4, 2000]
     label 'w:
-    for (_, w) in of_slice_index([1000, 2000]) {
+    for (_, w) in of_slice_index(([integer]) { 1000, 2000 }) {
         result = result.appending(w)
         if w == 2000 {
             break
         }
-        for (_, x) in of_slice_index([100, 200, 300, 400]) {
-            for (_, y) in of_slice_index([10, 20, 30, 40]) {
+        for (_, x) in of_slice_index(([integer]) { 100, 200, 300, 400 }) {
+            for (_, y) in of_slice_index(([integer]) { 10, 20, 30, 40 }) {
                 result = result.appending(y)
-                for (_, z) in of_slice_index([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+                for (_, z) in of_slice_index(([integer]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }) {
                     if z & 1 == 1 {
                         continue
                     }
@@ -816,15 +816,15 @@ export function test_multi_cont1(mutable t: &testing::T) {
         }
     }()
     label 'w:
-    for (_, w) in of_slice_index([1000, 2000]) {
+    for (_, w) in of_slice_index(([integer]) { 1000, 2000 }) {
         result = result.appending(w)
         if w == 2000 {
             break
         }
-        for (_, x) in bad_of_slice_index([100, 200, 300, 400]) {
-            for (_, y) in of_slice_index([10, 20, 30, 40]) {
+        for (_, x) in bad_of_slice_index(([integer]) { 100, 200, 300, 400 }) {
+            for (_, y) in of_slice_index(([integer]) { 10, 20, 30, 40 }) {
                 result = result.appending(y)
-                for (_, z) in of_slice_index([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+                for (_, z) in of_slice_index(([integer]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }) {
                     if z & 1 == 1 {
                         continue
                     }
@@ -866,15 +866,15 @@ export function test_multi_cont2(mutable t: &testing::T) {
         }
     }()
     label 'w:
-    for (_, w) in of_slice_index([1000, 2000]) {
+    for (_, w) in of_slice_index(([integer]) { 1000, 2000 }) {
         result = result.appending(w)
         if w == 2000 {
             break
         }
-        for (_, x) in of_slice_index([100, 200, 300, 400]) {
-            for (_, y) in bad_of_slice_index([10, 20, 30, 40]) {
+        for (_, x) in of_slice_index(([integer]) { 100, 200, 300, 400 }) {
+            for (_, y) in bad_of_slice_index(([integer]) { 10, 20, 30, 40 }) {
                 result = result.appending(y)
-                for (_, z) in of_slice_index([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+                for (_, z) in of_slice_index(([integer]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }) {
                     if z & 1 == 1 {
                         continue
                     }
@@ -916,15 +916,15 @@ export function test_multi_cont3(mutable t: &testing::T) {
         }
     }()
     label 'w:
-    for (_, w) in of_slice_index([1000, 2000]) {
+    for (_, w) in of_slice_index(([integer]) { 1000, 2000 }) {
         result = result.appending(w)
         if w == 2000 {
             break
         }
-        for (_, x) in of_slice_index([100, 200, 300, 400]) {
-            for (_, y) in of_slice_index([10, 20, 30, 40]) {
+        for (_, x) in of_slice_index(([integer]) { 100, 200, 300, 400 }) {
+            for (_, y) in of_slice_index(([integer]) { 10, 20, 30, 40 }) {
                 result = result.appending(y)
-                for (_, z) in bad_of_slice_index([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+                for (_, z) in bad_of_slice_index(([integer]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }) {
                     if z & 1 == 1 {
                         continue
                     }
@@ -966,15 +966,15 @@ export function test_multi_break0(mutable t: &testing::T) {
         }
     }()
     label 'w:
-    for (_, w) in bad_of_slice_index([1000, 2000]) {
+    for (_, w) in bad_of_slice_index(([integer]) { 1000, 2000 }) {
         result = result.appending(w)
         if w == 2000 {
             break
         }
-        for (_, x) in of_slice_index([100, 200, 300, 400]) {
-            for (_, y) in of_slice_index([10, 20, 30, 40]) {
+        for (_, x) in of_slice_index(([integer]) { 100, 200, 300, 400 }) {
+            for (_, y) in of_slice_index(([integer]) { 10, 20, 30, 40 }) {
                 result = result.appending(y)
-                for (_, z) in of_slice_index([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+                for (_, z) in of_slice_index(([integer]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }) {
                     if z & 1 == 1 {
                         continue
                     }
@@ -1016,15 +1016,15 @@ export function test_multi_break1(mutable t: &testing::T) {
         }
     }()
     label 'w:
-    for (_, w) in of_slice_index([1000, 2000]) {
+    for (_, w) in of_slice_index(([integer]) { 1000, 2000 }) {
         result = result.appending(w)
         if w == 2000 {
             break
         }
-        for (_, x) in bad_of_slice_index([100, 200, 300, 400]) {
-            for (_, y) in of_slice_index([10, 20, 30, 40]) {
+        for (_, x) in bad_of_slice_index(([integer]) { 100, 200, 300, 400 }) {
+            for (_, y) in of_slice_index(([integer]) { 10, 20, 30, 40 }) {
                 result = result.appending(y)
-                for (_, z) in of_slice_index([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+                for (_, z) in of_slice_index(([integer]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }) {
                     if z & 1 == 1 {
                         continue
                     }
@@ -1066,15 +1066,15 @@ export function test_multi_break2(mutable t: &testing::T) {
         }
     }()
     label 'w:
-    for (_, w) in of_slice_index([1000, 2000]) {
+    for (_, w) in of_slice_index(([integer]) { 1000, 2000 }) {
         result = result.appending(w)
         if w == 2000 {
             break
         }
-        for (_, x) in bad_of_slice_index([100, 200, 300, 400]) {
-            for (_, y) in bad_of_slice_index([10, 20, 30, 40]) {
+        for (_, x) in bad_of_slice_index(([integer]) { 100, 200, 300, 400 }) {
+            for (_, y) in bad_of_slice_index(([integer]) { 10, 20, 30, 40 }) {
                 result = result.appending(y)
-                for (_, z) in of_slice_index([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+                for (_, z) in of_slice_index(([integer]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }) {
                     if z & 1 == 1 {
                         continue
                     }
@@ -1116,15 +1116,15 @@ export function test_multi_break3(mutable t: &testing::T) {
         }
     }()
     label 'w:
-    for (_, w) in of_slice_index([1000, 2000]) {
+    for (_, w) in of_slice_index(([integer]) { 1000, 2000 }) {
         result = result.appending(w)
         if w == 2000 {
             break
         }
-        for (_, x) in of_slice_index([100, 200, 300, 400]) {
-            for (_, y) in of_slice_index([10, 20, 30, 40]) {
+        for (_, x) in of_slice_index(([integer]) { 100, 200, 300, 400 }) {
+            for (_, y) in of_slice_index(([integer]) { 10, 20, 30, 40 }) {
                 result = result.appending(y)
-                for (_, z) in bad_of_slice_index([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+                for (_, z) in bad_of_slice_index(([integer]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }) {
                     if z & 1 == 1 {
                         continue
                     }
@@ -1163,7 +1163,7 @@ export function test_panicky_iterator1(mutable t: &testing::T) {
             }
         }
     }()
-    for (_, z) in panicky_of_slice_index([1, 2, 3, 4]) {
+    for (_, z) in panicky_of_slice_index(([integer]) { 1, 2, 3, 4 }) {
         result = result.appending(z)
         if z == 4 {
             break
@@ -1191,7 +1191,7 @@ export function test_panicky_iterator1_check(mutable t: &testing::T) {
             }
         }
     }()
-    for (_, z) in check2(panicky_of_slice_index([1, 2, 3, 4])) {
+    for (_, z) in check2(panicky_of_slice_index(([integer]) { 1, 2, 3, 4 })) {
         result = result.appending(z)
         if z == 4 {
             break
@@ -1219,12 +1219,12 @@ export function test_panicky_iterator2(mutable t: &testing::T) {
             }
         }
     }()
-    for (_, x) in of_slice_index([100, 200]) {
+    for (_, x) in of_slice_index(([integer]) { 100, 200 }) {
         result = result.appending(x)
         label 'y:
-        for (_, y) in very_bad_of_slice_index([10, 20]) {
+        for (_, y) in very_bad_of_slice_index(([integer]) { 10, 20 }) {
             result = result.appending(y)
-            for (k, z) in panicky_of_slice_index([1, 2]) {
+            for (k, z) in panicky_of_slice_index(([integer]) { 1, 2 }) {
                 result = result.appending(z)
                 if k == 1 {
                     break 'y
@@ -1254,12 +1254,12 @@ export function test_panicky_iterator2_check(mutable t: &testing::T) {
             }
         }
     }()
-    for (_, x) in check2(of_slice_index([100, 200])) {
+    for (_, x) in check2(of_slice_index(([integer]) { 100, 200 })) {
         result = result.appending(x)
         label 'y:
-        for (_, y) in check2(very_bad_of_slice_index([10, 20])) {
+        for (_, y) in check2(very_bad_of_slice_index(([integer]) { 10, 20 })) {
             result = result.appending(y)
-            for (k, z) in check2(panicky_of_slice_index([1, 2])) {
+            for (k, z) in check2(panicky_of_slice_index(([integer]) { 1, 2 })) {
                 result = result.appending(z)
                 if k == 1 {
                     break 'y
@@ -1289,12 +1289,12 @@ export function test_panicky_iterator3(mutable t: &testing::T) {
             }
         }
     }()
-    for (_, x) in of_slice_index([100, 200]) {
+    for (_, x) in of_slice_index(([integer]) { 100, 200 }) {
         result = result.appending(x)
         label 'y:
-        for (_, y) in very_bad_of_slice_index([10, 20]) {
+        for (_, y) in very_bad_of_slice_index(([integer]) { 10, 20 }) {
             result = result.appending(y)
-            for (k, z) in of_slice_index([1, 2]) {
+            for (k, z) in of_slice_index(([integer]) { 1, 2 }) {
                 result = result.appending(z)
                 if k == 1 {
                     break 'y
@@ -1324,12 +1324,12 @@ export function test_panicky_iterator3_check(mutable t: &testing::T) {
             }
         }
     }()
-    for (_, x) in check2(of_slice_index([100, 200])) {
+    for (_, x) in check2(of_slice_index(([integer]) { 100, 200 })) {
         result = result.appending(x)
         label 'y:
-        for (_, y) in check2(very_bad_of_slice_index([10, 20])) {
+        for (_, y) in check2(very_bad_of_slice_index(([integer]) { 10, 20 })) {
             result = result.appending(y)
-            for (k, z) in check2(of_slice_index([1, 2])) {
+            for (k, z) in check2(of_slice_index(([integer]) { 1, 2 })) {
                 result = result.appending(z)
                 if k == 1 {
                     break 'y
@@ -1359,7 +1359,7 @@ export function test_panicky_iterator4(mutable t: &testing::T) {
             }
         }
     }()
-    for (_, x) in swallow_panic_of_slice_index([1, 2, 3, 4]) {
+    for (_, x) in swallow_panic_of_slice_index(([integer]) { 1, 2, 3, 4 }) {
         result = result.appending(x)
         if x == 3 {
             panic("x is 3")
@@ -1387,7 +1387,7 @@ export function test_panicky_iterator4_check(mutable t: &testing::T) {
             }
         }
     }()
-    for (_, x) in check2(swallow_panic_of_slice_index([1, 2, 3, 4])) {
+    for (_, x) in check2(swallow_panic_of_slice_index(([integer]) { 1, 2, 3, 4 })) {
         result = result.appending(x)
         if x == 3 {
             panic("x is 3")
@@ -1402,13 +1402,13 @@ export function test_panicky_iterator4_check(mutable t: &testing::T) {
 function very_bad(s: [integer]) -> [integer] {
     let mutable result: [integer] = nil
     label 'x:
-    for (_, x) in of_slice_index([1, 2, 3]) {
+    for (_, x) in of_slice_index(([integer]) { 1, 2, 3 }) {
         result = result.appending(x)
         for (_, y) in very_bad_of_slice_index(s) {
             result = result.appending(y)
             break 'x
         }
-        for (_, z) in of_slice_index([100, 200, 300]) {
+        for (_, z) in of_slice_index(([integer]) { 100, 200, 300 }) {
             result = result.appending(z)
             if z == 100 {
                 break
@@ -1424,13 +1424,13 @@ function very_bad(s: [integer]) -> [integer] {
 function very_bad_check(s: [integer]) -> [integer] {
     let mutable result: [integer] = nil
     label 'x:
-    for (_, x) in of_slice_index([1, 2, 3]) {
+    for (_, x) in of_slice_index(([integer]) { 1, 2, 3 }) {
         result = result.appending(x)
         for (_, y) in check2(very_bad_of_slice_index(s)) {
             result = result.appending(y)
             break 'x
         }
-        for (_, z) in of_slice_index([100, 200, 300]) {
+        for (_, z) in of_slice_index(([integer]) { 100, 200, 300 }) {
             result = result.appending(z)
             if z == 100 {
                 break
@@ -1445,13 +1445,13 @@ function very_bad_check(s: [integer]) -> [integer] {
 function okay(s: [integer]) -> [integer] {
     let mutable result: [integer] = nil
     label 'x:
-    for (_, x) in of_slice_index([1, 2, 3]) {
+    for (_, x) in of_slice_index(([integer]) { 1, 2, 3 }) {
         result = result.appending(x)
         for (_, y) in of_slice_index(s) {
             result = result.appending(y)
             break 'x
         }
-        for (_, z) in of_slice_index([100, 200, 300]) {
+        for (_, z) in of_slice_index(([integer]) { 100, 200, 300 }) {
             result = result.appending(z)
             if z == 100 {
                 break
@@ -1463,7 +1463,7 @@ function okay(s: [integer]) -> [integer] {
 
 // test_very_bad1 checks the behavior of an extremely poorly behaved iterator.
 export function test_very_bad1(mutable t: &testing::T) {
-    let expect: [integer] = []
+    let expect = ([integer])::with_length(0)
     let mutable result: [integer] = nil
     defer function() {
         {
@@ -1499,8 +1499,8 @@ function expect_error(mutable t: &testing::T, err: any, s: string) {
 
 // test_very_bad2 checks the behavior of an extremely poorly behaved iterator.
 export function test_very_bad2(mutable t: &testing::T) {
-    let mutable result: [integer] = []
-    let expect: [integer] = []
+    let mutable result = ([integer])::with_length(0)
+    let expect = ([integer])::with_length(0)
     defer function() {
         {
             let r = recover()
@@ -1520,7 +1520,7 @@ export function test_very_bad2(mutable t: &testing::T) {
 // test_very_bad_check checks the behavior of an extremely poorly behaved iterator,
 // which also suppresses the exceptions from "Check"
 export function test_very_bad_check(mutable t: &testing::T) {
-    let expect: [integer] = []
+    let expect = ([integer])::with_length(0)
     let mutable result: [integer] = nil
     defer function() {
         {
@@ -1548,8 +1548,7 @@ export function test_ok(mutable t: &testing::T) {
 // test_break1_bad_defer_inner checks that defer behaves properly even in
 // the presence of loop bodies panicking out of bad iterators.
 // (i.e., the instrumentation did not break defer in these loops)
-function test_break1_bad_defer_inner(mutable t: &testing::T) -> [integer] {
-    let mutable result: [integer] = nil
+function test_break1_bad_defer_inner(mutable t: &testing::T) -> (mutable result: [integer]) {
     let expect = [1, 2, -1, 1, 2, -2, 1, 2, -3, -30, -20, -10]
     defer function() {
         {
@@ -1568,14 +1567,14 @@ function test_break1_bad_defer_inner(mutable t: &testing::T) -> [integer] {
             }
         }
     }()
-    for (_, x) in bad_of_slice_index([-1, -2, -3, -4, -5]) {
+    for (_, x) in bad_of_slice_index(([integer]) { -1, -2, -3, -4, -5 }) {
         if x == -4 {
             break
         }
         defer function() {
             result = result.appending(x * 10)
         }()
-        for (_, y) in of_slice_index([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+        for (_, y) in of_slice_index(([integer]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }) {
             if y == 3 {
                 break
             }
@@ -1583,7 +1582,7 @@ function test_break1_bad_defer_inner(mutable t: &testing::T) -> [integer] {
         }
         result = result.appending(x)
     }
-    return result
+    return
 }
 
 export function test_break1_bad_defer(mutable t: &testing::T) {
@@ -1596,13 +1595,11 @@ export function test_break1_bad_defer(mutable t: &testing::T) {
 }
 
 // test_return1 has no bad iterators.
-function test_return1(t: &testing::T) -> ([integer], any) {
-    let mutable result: [integer] = nil
-    let mutable err: any = nil
+function test_return1(t: &testing::T) -> (mutable result: [integer], mutable err: any) {
     defer function() {
         err = recover()
     }()
-    for (_, x) in of_slice_index([-1, -2, -3, -4, -5]) {
+    for (_, x) in of_slice_index(([integer]) { -1, -2, -3, -4, -5 }) {
         result = result.appending(x)
         if x == -4 {
             break
@@ -1610,25 +1607,23 @@ function test_return1(t: &testing::T) -> ([integer], any) {
         defer function() {
             result = result.appending(x * 10)
         }()
-        for (_, y) in of_slice_index([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+        for (_, y) in of_slice_index(([integer]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }) {
             if y == 3 {
-                return (result, err)
+                return
             }
             result = result.appending(y)
         }
         result = result.appending(x)
     }
-    return (result, err)
+    return
 }
 
 // test_return2 has an outermost bad iterator
-function test_return2(t: &testing::T) -> ([integer], any) {
-    let mutable result: [integer] = nil
-    let mutable err: any = nil
+function test_return2(t: &testing::T) -> (mutable result: [integer], mutable err: any) {
     defer function() {
         err = recover()
     }()
-    for (_, x) in bad_of_slice_index([-1, -2, -3, -4, -5]) {
+    for (_, x) in bad_of_slice_index(([integer]) { -1, -2, -3, -4, -5 }) {
         result = result.appending(x)
         if x == -4 {
             break
@@ -1636,25 +1631,23 @@ function test_return2(t: &testing::T) -> ([integer], any) {
         defer function() {
             result = result.appending(x * 10)
         }()
-        for (_, y) in of_slice_index([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+        for (_, y) in of_slice_index(([integer]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }) {
             if y == 3 {
-                return (result, err)
+                return
             }
             result = result.appending(y)
         }
         result = result.appending(x)
     }
-    return (result, err)
+    return
 }
 
 // test_return3 has an innermost bad iterator
-function test_return3(t: &testing::T) -> ([integer], any) {
-    let mutable result: [integer] = nil
-    let mutable err: any = nil
+function test_return3(t: &testing::T) -> (mutable result: [integer], mutable err: any) {
     defer function() {
         err = recover()
     }()
-    for (_, x) in of_slice_index([-1, -2, -3, -4, -5]) {
+    for (_, x) in of_slice_index(([integer]) { -1, -2, -3, -4, -5 }) {
         result = result.appending(x)
         if x == -4 {
             break
@@ -1662,26 +1655,25 @@ function test_return3(t: &testing::T) -> ([integer], any) {
         defer function() {
             result = result.appending(x * 10)
         }()
-        for (_, y) in bad_of_slice_index([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+        for (_, y) in bad_of_slice_index(([integer]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }) {
             if y == 3 {
-                return (result, err)
+                return
             }
             result = result.appending(y)
         }
     }
-    return (result, err)
+    return
 }
 
 // test_return4 has no bad iterators, but exercises  return variable rewriting
 // differs from testReturn1 because deferred append to "result" does not change
 // the return value in this case.
-function test_return4(t: &testing::T) -> ([integer], [integer], any) {
-    let mutable err: any = nil
+function test_return4(t: &testing::T) -> (_: [integer], _: [integer], mutable err: any) {
     let mutable result: [integer] = nil
     defer function() {
         err = recover()
     }()
-    for (_, x) in of_slice_index([-1, -2, -3, -4, -5]) {
+    for (_, x) in of_slice_index(([integer]) { -1, -2, -3, -4, -5 }) {
         result = result.appending(x)
         if x == -4 {
             break
@@ -1689,7 +1681,7 @@ function test_return4(t: &testing::T) -> ([integer], [integer], any) {
         defer function() {
             result = result.appending(x * 10)
         }()
-        for (_, y) in of_slice_index([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+        for (_, y) in of_slice_index(([integer]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }) {
             if y == 3 {
                 return (result, result, nil)
             }
@@ -1697,7 +1689,7 @@ function test_return4(t: &testing::T) -> ([integer], [integer], any) {
         }
         result = result.appending(x)
     }
-    return (nil, nil, err)
+    return
 }
 
 // test_returns checks that returns through bad iterators behave properly,
@@ -1754,13 +1746,11 @@ export function test_returns(mutable t: &testing::T) {
 }
 
 // test_goto_a1 tests loop-nest-internal goto, no bad iterators.
-function test_goto_a1(t: &testing::T) -> ([integer], any) {
-    let mutable result: [integer] = nil
-    let mutable err: any = nil
+function test_goto_a1(t: &testing::T) -> (mutable result: [integer], mutable err: any) {
     defer function() {
         err = recover()
     }()
-    for (_, x) in of_slice_index([-1, -2, -3, -4, -5]) {
+    for (_, x) in of_slice_index(([integer]) { -1, -2, -3, -4, -5 }) {
         result = result.appending(x)
         if x == -4 {
             break
@@ -1768,7 +1758,7 @@ function test_goto_a1(t: &testing::T) -> ([integer], any) {
         defer function() {
             result = result.appending(x * 10)
         }()
-        for (_, y) in of_slice_index([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+        for (_, y) in of_slice_index(([integer]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }) {
             if y == 3 {
                 jump 'a
             }
@@ -1777,17 +1767,15 @@ function test_goto_a1(t: &testing::T) -> ([integer], any) {
         result = result.appending(x)
         label 'a:
     }
-    return (result, err)
+    return
 }
 
 // test_goto_a2 tests loop-nest-internal goto, outer bad iterator.
-function test_goto_a2(t: &testing::T) -> ([integer], any) {
-    let mutable result: [integer] = nil
-    let mutable err: any = nil
+function test_goto_a2(t: &testing::T) -> (mutable result: [integer], mutable err: any) {
     defer function() {
         err = recover()
     }()
-    for (_, x) in bad_of_slice_index([-1, -2, -3, -4, -5]) {
+    for (_, x) in bad_of_slice_index(([integer]) { -1, -2, -3, -4, -5 }) {
         result = result.appending(x)
         if x == -4 {
             break
@@ -1795,7 +1783,7 @@ function test_goto_a2(t: &testing::T) -> ([integer], any) {
         defer function() {
             result = result.appending(x * 10)
         }()
-        for (_, y) in of_slice_index([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+        for (_, y) in of_slice_index(([integer]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }) {
             if y == 3 {
                 jump 'a
             }
@@ -1804,17 +1792,15 @@ function test_goto_a2(t: &testing::T) -> ([integer], any) {
         result = result.appending(x)
         label 'a:
     }
-    return (result, err)
+    return
 }
 
 // test_goto_a3 tests loop-nest-internal goto, inner bad iterator.
-function test_goto_a3(t: &testing::T) -> ([integer], any) {
-    let mutable result: [integer] = nil
-    let mutable err: any = nil
+function test_goto_a3(t: &testing::T) -> (mutable result: [integer], mutable err: any) {
     defer function() {
         err = recover()
     }()
-    for (_, x) in of_slice_index([-1, -2, -3, -4, -5]) {
+    for (_, x) in of_slice_index(([integer]) { -1, -2, -3, -4, -5 }) {
         result = result.appending(x)
         if x == -4 {
             break
@@ -1822,7 +1808,7 @@ function test_goto_a3(t: &testing::T) -> ([integer], any) {
         defer function() {
             result = result.appending(x * 10)
         }()
-        for (_, y) in bad_of_slice_index([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+        for (_, y) in bad_of_slice_index(([integer]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }) {
             if y == 3 {
                 jump 'a
             }
@@ -1831,7 +1817,7 @@ function test_goto_a3(t: &testing::T) -> ([integer], any) {
         result = result.appending(x)
         label 'a:
     }
-    return (result, err)
+    return
 }
 
 export function test_goto_a(mutable t: &testing::T) {
@@ -1875,13 +1861,11 @@ export function test_goto_a(mutable t: &testing::T) {
 }
 
 // test_goto_b1 tests loop-nest-exiting goto, no bad iterators.
-function test_goto_b1(t: &testing::T) -> ([integer], any) {
-    let mutable result: [integer] = nil
-    let mutable err: any = nil
+function test_goto_b1(t: &testing::T) -> (mutable result: [integer], mutable err: any) {
     defer function() {
         err = recover()
     }()
-    for (_, x) in of_slice_index([-1, -2, -3, -4, -5]) {
+    for (_, x) in of_slice_index(([integer]) { -1, -2, -3, -4, -5 }) {
         result = result.appending(x)
         if x == -4 {
             break
@@ -1889,7 +1873,7 @@ function test_goto_b1(t: &testing::T) -> ([integer], any) {
         defer function() {
             result = result.appending(x * 10)
         }()
-        for (_, y) in of_slice_index([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+        for (_, y) in of_slice_index(([integer]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }) {
             if y == 3 {
                 jump 'b
             }
@@ -1899,17 +1883,15 @@ function test_goto_b1(t: &testing::T) -> ([integer], any) {
     }
     label 'b:
     result = result.appending(999)
-    return (result, err)
+    return
 }
 
 // test_goto_b2 tests loop-nest-exiting goto, outer bad iterator.
-function test_goto_b2(t: &testing::T) -> ([integer], any) {
-    let mutable result: [integer] = nil
-    let mutable err: any = nil
+function test_goto_b2(t: &testing::T) -> (mutable result: [integer], mutable err: any) {
     defer function() {
         err = recover()
     }()
-    for (_, x) in bad_of_slice_index([-1, -2, -3, -4, -5]) {
+    for (_, x) in bad_of_slice_index(([integer]) { -1, -2, -3, -4, -5 }) {
         result = result.appending(x)
         if x == -4 {
             break
@@ -1917,7 +1899,7 @@ function test_goto_b2(t: &testing::T) -> ([integer], any) {
         defer function() {
             result = result.appending(x * 10)
         }()
-        for (_, y) in of_slice_index([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+        for (_, y) in of_slice_index(([integer]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }) {
             if y == 3 {
                 jump 'b
             }
@@ -1927,17 +1909,15 @@ function test_goto_b2(t: &testing::T) -> ([integer], any) {
     }
     label 'b:
     result = result.appending(999)
-    return (result, err)
+    return
 }
 
 // test_goto_b3 tests loop-nest-exiting goto, inner bad iterator.
-function test_goto_b3(t: &testing::T) -> ([integer], any) {
-    let mutable result: [integer] = nil
-    let mutable err: any = nil
+function test_goto_b3(t: &testing::T) -> (mutable result: [integer], mutable err: any) {
     defer function() {
         err = recover()
     }()
-    for (_, x) in of_slice_index([-1, -2, -3, -4, -5]) {
+    for (_, x) in of_slice_index(([integer]) { -1, -2, -3, -4, -5 }) {
         result = result.appending(x)
         if x == -4 {
             break
@@ -1945,7 +1925,7 @@ function test_goto_b3(t: &testing::T) -> ([integer], any) {
         defer function() {
             result = result.appending(x * 10)
         }()
-        for (_, y) in bad_of_slice_index([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+        for (_, y) in bad_of_slice_index(([integer]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }) {
             if y == 3 {
                 jump 'b
             }
@@ -1955,7 +1935,7 @@ function test_goto_b3(t: &testing::T) -> ([integer], any) {
     }
     label 'b:
     result = result.appending(999)
-    return (result, err)
+    return
 }
 
 export function test_goto_b(mutable t: &testing::T) {
@@ -2025,7 +2005,7 @@ function f() -> string {
         recover()
     }()
     defer panic("f panic")
-    for s in ["f return"] {
+    for s in (([string]) { "f return" }) {
         return s
     }
     return "f not reached"

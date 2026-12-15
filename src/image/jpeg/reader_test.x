@@ -35,8 +35,8 @@ export function test_decode_progressive(mutable t: &testing::T) {
             t.errorf("%s: %v", tc + ".jpeg", err)
             continue
         }
-        let mutable m1: image::Image = nil
-        (m1, err) = decode_file(tc + ".progressive.jpeg")
+        let (m1, _re_0_1) = decode_file(tc + ".progressive.jpeg")
+        err = _re_0_1
         if err != nil {
             t.errorf("%s: %v", tc + ".progressive.jpeg", err)
             continue
@@ -176,8 +176,8 @@ function check(bounds: image::Rectangle, pix0: [byte], pix1: [byte], stride0: in
                             {
                                 let mutable i = 0
                                 while i < 8 {
-                                    let index0 = (y + j) * stride0 + x + i
-                                    let index1 = (y + j) * stride1 + x + i
+                                    let index0 = (y + j) * stride0 + (x + i)
+                                    let index1 = (y + j) * stride1 + (x + i)
                                     if pix0[index0] != pix1[index1] {
                                         return fmt::errorf("blocks at (%d, %d) differ:\n%sand\n%s", x, y, pix_string(pix0, stride0, x, y), pix_string(pix1, stride1, x, y))
                                     }
@@ -205,7 +205,7 @@ function pix_string(pix: [byte], stride: integer, x: integer, y: integer) -> str
             {
                 let mutable i = 0
                 while i < 8 {
-                    fmt::fprintf(s, "%02x ", pix[(y + j) * stride + x + i])
+                    fmt::fprintf(s, "%02x ", pix[(y + j) * stride + (x + i)])
                     i += 1
                 }
             }
@@ -461,8 +461,8 @@ function benchmark_decode(mutable b: &testing::B, filename: string) {
     if err != nil {
         b.fatal(err)
     }
-    let mutable cfg = image::Config {}
-    (cfg, err) = decode_config(bytes::new_reader(data))
+    let (cfg, _re_1_1) = decode_config(bytes::new_reader(data))
+    err = _re_1_1
     if err != nil {
         b.fatal(err)
     }

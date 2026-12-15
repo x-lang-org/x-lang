@@ -9,11 +9,10 @@ import reflect
 import runtime
 import sync as .
 import testing
-import unsafe as _
+import sync as sync_pkg
 
-//x:linkname test_cond_signal sync.TestCondSignal
 export function test_cond_signal(mutable t: &testing::T) {
-    let mutable m: Mutex = sync::Mutex {}
+    let mutable m: Mutex = sync_pkg::Mutex {}
     let mutable c = new_cond(&m)
     let mutable n = 2
     let running = Channel<boolean>::new(n)
@@ -62,9 +61,8 @@ export function test_cond_signal(mutable t: &testing::T) {
     c.signal()
 }
 
-//x:linkname test_cond_signal_generations sync.TestCondSignalGenerations
 export function test_cond_signal_generations(mutable t: &testing::T) {
-    let mutable m: Mutex = sync::Mutex {}
+    let mutable m: Mutex = sync_pkg::Mutex {}
     let mutable c = new_cond(&m)
     let n = 100
     let running = Channel<boolean>::new(n)
@@ -94,9 +92,8 @@ export function test_cond_signal_generations(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_cond_broadcast sync.TestCondBroadcast
 export function test_cond_broadcast(mutable t: &testing::T) {
-    let mutable m: Mutex = sync::Mutex {}
+    let mutable m: Mutex = sync_pkg::Mutex {}
     let mutable c = new_cond(&m)
     let n = 200
     let running = Channel<integer>::new(n)
@@ -167,7 +164,6 @@ export function test_cond_broadcast(mutable t: &testing::T) {
     c.broadcast()
 }
 
-//x:linkname test_race sync.TestRace
 export function test_race(mutable t: &testing::T) {
     let mutable x = 0
     let mutable c = new_cond(&Mutex {})
@@ -224,12 +220,11 @@ export function test_race(mutable t: &testing::T) {
     done.receive()
 }
 
-//x:linkname test_cond_signal_stealing sync.TestCondSignalStealing
 export function test_cond_signal_stealing(t: &testing::T) {
     {
         let mutable iters = 0
         while iters < 1000 {
-            let mutable m: Mutex = sync::Mutex {}
+            let mutable m: Mutex = sync_pkg::Mutex {}
             let mutable cond = new_cond(&m)
             let ch = Channel<struct {}>::new()
             concurrently { function() {
@@ -263,7 +258,6 @@ export function test_cond_signal_stealing(t: &testing::T) {
     }
 }
 
-//x:linkname test_cond_copy sync.TestCondCopy
 export function test_cond_copy(mutable t: &testing::T) {
     defer function() {
         let err = recover()
@@ -273,42 +267,35 @@ export function test_cond_copy(mutable t: &testing::T) {
     }()
     let mutable c = Cond { l: &Mutex {} }
     c.signal()
-    let mutable c2: Cond = sync::Cond {}
+    let mutable c2: Cond = sync_pkg::Cond {}
     reflect::value_of(&c2).elem().set(reflect::value_of(&c).elem())
     c2.signal()
 }
 
-//x:linkname benchmark_cond1 sync.BenchmarkCond1
 export function benchmark_cond1(b: &testing::B) {
     benchmark_cond(b, 1)
 }
 
-//x:linkname benchmark_cond2 sync.BenchmarkCond2
 export function benchmark_cond2(b: &testing::B) {
     benchmark_cond(b, 2)
 }
 
-//x:linkname benchmark_cond4 sync.BenchmarkCond4
 export function benchmark_cond4(b: &testing::B) {
     benchmark_cond(b, 4)
 }
 
-//x:linkname benchmark_cond8 sync.BenchmarkCond8
 export function benchmark_cond8(b: &testing::B) {
     benchmark_cond(b, 8)
 }
 
-//x:linkname benchmark_cond16 sync.BenchmarkCond16
 export function benchmark_cond16(b: &testing::B) {
     benchmark_cond(b, 16)
 }
 
-//x:linkname benchmark_cond32 sync.BenchmarkCond32
 export function benchmark_cond32(b: &testing::B) {
     benchmark_cond(b, 32)
 }
 
-//x:linkname benchmark_cond sync.benchmarkCond
 function benchmark_cond(b: &testing::B, waiters: integer) {
     let mutable c = new_cond(&Mutex {})
     let done = Channel<boolean>::new()

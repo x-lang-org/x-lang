@@ -14,7 +14,7 @@ import text.template
 // It installs the strings.Title function and uses it to
 // Make Title Text Look Good In Our Template's Output.
 export function example_template_func() {
-    let func_map = { "title": strings::title }
+    let func_map: template::FuncMap = { "title": strings::title }
     // A simple template definition to test our function.
     // We print the input text several ways:
     // - the original
@@ -39,7 +39,7 @@ export function example_template_func() {
 export function example_template_funcs() {
     // Define a simple template to test the functions.
     const TMPL = "{{ . | lower | repeat }}"
-    let func_map = { "lower": strings::to_lower, "repeat": function(s: string) -> string {
+    let func_map: template::FuncMap = { "lower": strings::to_lower, "repeat": function(s: string) -> string {
         return strings::repeat(s, 2)
     } }
     let (mutable parsed_tmpl, err) = template::new("t").funcs(func_map).parse(TMPL)

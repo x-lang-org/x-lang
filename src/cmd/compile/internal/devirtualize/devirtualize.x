@@ -111,8 +111,7 @@ const CONCRETE_TYPE_DEBUG = false
 // concrete_type determines the concrete type of n, following OCONVIFACEs and type asserts.
 // Returns nil when the concrete type could not be determined, or when there are multiple
 // (different) types assigned to an interface.
-function concrete_type(s: &State, n: ir::Node) -> &types::Type {
-    let mutable typ: &types::Type = nil
+function concrete_type(s: &State, n: ir::Node) -> (mutable typ: &types::Type) {
     if CONCRETE_TYPE_DEBUG {
         base::warn("concreteType(%v) - analyzing", n)
         defer function() {
@@ -139,8 +138,7 @@ let mutable no_type: types::Type
 // concrete_type1 analyzes the node n and returns its concrete type if it is statically known.
 // Otherwise, it returns a nil Type, indicating that a concrete type was not determined.
 // When n is known to be statically nil or a self-assignment is detected, it returns a sentinel `no_type` type instead.
-function concrete_type1(mutable s: &State, mutable n: ir::Node, mutable seen: {&ir::Name: struct {}}) -> &types::Type {
-    let mutable out_t: &types::Type = nil
+function concrete_type1(mutable s: &State, mutable n: ir::Node, mutable seen: {&ir::Name: struct {}}) -> (mutable out_t: &types::Type) {
     let nn = n
     if CONCRETE_TYPE_DEBUG {
         defer function() {

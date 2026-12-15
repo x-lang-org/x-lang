@@ -30,8 +30,8 @@ export function test_decrypt(mutable t: &testing::T) {
                 t.error("invalid private key: ", err)
             }
         }
-        let mutable plain_der: [byte] = nil
-        (plain_der, err) = base64::std_encoding.decode_string(data.plain_der)
+        let (plain_der, _re_0_1) = base64::std_encoding.decode_string(data.plain_der)
+        err = _re_0_1
         if err != nil {
             t.fatal("cannot decode test DER data: ", err)
         }
@@ -49,8 +49,8 @@ export function test_encrypt(mutable t: &testing::T) {
             t.fatal("cannot decode test DER data: ", err)
         }
         let password = "kremvax1" as [byte]
-        let mutable block: &pem::Block = nil
-        (block, err) = encrypt_pem_block(rand::reader, "RSA PRIVATE KEY", plain_der, password, data.kind)
+        let (block, _re_1_1) = encrypt_pem_block(rand::reader, "RSA PRIVATE KEY", plain_der, password, data.kind)
+        err = _re_1_1
         if err != nil {
             t.error("encrypt: ", err)
             continue
@@ -64,8 +64,8 @@ export function test_encrypt(mutable t: &testing::T) {
         if block.headers["Proc-Type"] != "4,ENCRYPTED" {
             t.errorf("block does not have correct Proc-Type header")
         }
-        let mutable der: [byte] = nil
-        (der, err) = decrypt_pem_block(block, password)
+        let (der, _re_2_1) = decrypt_pem_block(block, password)
+        err = _re_2_1
         if err != nil {
             t.error("decrypt: ", err)
             continue

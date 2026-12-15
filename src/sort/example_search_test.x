@@ -42,7 +42,7 @@ export function example_search_descending_order() {
 // This example demonstrates finding a string in a list sorted in ascending order.
 export function example_find() {
     let a = ["apple", "banana", "lemon", "mango", "pear", "strawberry"]
-    for x in ["banana", "orange"] {
+    for x in (([string]) { "banana", "orange" }) {
         let (i, found) = sort::find(a.length(), function(i: integer) -> integer {
             return strings::compare(x, a[i])
         })

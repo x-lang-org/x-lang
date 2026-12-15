@@ -151,7 +151,7 @@ function (mutable t: &Tester).run() {
     }
     if t.rebuild {
         t.out("Building packages and commands.")
-        go_install(toolenv(), goroot_bin_go, ["-a"].extend(toolchain)...)
+        go_install(toolenv(), goroot_bin_go, ([string]) { "-a" }.extend(toolchain)...)
     }
     if not t.list_mode {
         {
@@ -319,7 +319,7 @@ function (mutable opts: &GoTest).bg_command(t: &Tester, mutable stdout: io::Writ
     let mutable cmd: &exec::Cmd = nil
     let mutable flush: () -> unit = nil
     let (build, run, pkgs, test_flags, setup_cmd) = opts.build_args(t)
-    let mutable args = ["test"].extend(build)
+    let mutable args = ([string]) { "test" }.extend(build)
     if t.compile_only or opts.compile_only() {
         args = args.appending_all(["-c", "-o", os::DEV_NULL])
     } else {
@@ -427,7 +427,7 @@ function (mutable opts: &GoTest).build_args(t: &Tester) -> ([string], [string], 
     let run_on_host = opts.run_on_host and (goarch != gohostarch or goos != gohostos)
     let need_test_flags = opts.test_flags.length() > 0 or run_on_host
     if need_test_flags {
-        test_flags = ["-args"].extend(opts.test_flags)
+        test_flags = ([string]) { "-args" }.extend(opts.test_flags)
     }
     if run_on_host {
         test_flags = test_flags.appending("-target=" + goos + "/" + goarch)
@@ -551,7 +551,7 @@ function (mutable t: &Tester).register_race_bench_test(pkg: string) {
 }
 
 function (mutable t: &Tester).register_tests() {
-    let register_std_test_specially = { "cmd/internal/testdir": true }
+    let register_std_test_specially: {string: boolean} = { "cmd/internal/testdir": true }
     if t.run_names.length() > 0 {
         for name in t.run_names {
             if not strings::contains(name, ":") {
@@ -669,8 +669,8 @@ function (mutable t: &Tester).register_tests() {
         let hook_pkgs = ["runtime/...", "reflect", "sync"]
         let unhook_pkgs = ["runtime/testdata/..."]
         for hook in hooks {
-            let mutable go_flags_list: [string] = []
-            for flag in ["-gcflags", "-asmflags"] {
+            let mutable go_flags_list = ([string])::with_length(0)
+            for flag in (([string]) { "-gcflags", "-asmflags" }) {
                 for hook_pkg in hook_pkgs {
                     go_flags_list = go_flags_list.appending(flag + "=" + hook_pkg + "=-d=maymorestack=runtime." + hook)
                 }
@@ -765,7 +765,7 @@ function (mutable t: &Tester).register_tests() {
     if goos == "wasip1" {
         t.register_test("wasip1 host tests", &GoTest { variant: "host", pkg: "internal/runtime/wasitest", timeout: 1 * time::MINUTE, run_on_host: true })
     }
-    if goos == "darwin" or ((goos == "linux" or goos == "windows") and goarch == "amd64" and not strings::contains(goexperiment, "simd")) {
+    if goos == "darwin" or ((goos == "linux" or goos == "windows") and (goarch == "amd64" and not strings::contains(goexperiment, "simd"))) {
         t.register_test("API release note check", &GoTest { variant: "check", pkg: "cmd/relnote", test_flags: ["-check"] })
         t.register_test("API check", &GoTest { variant: "check", pkg: "cmd/api", timeout: 5 * time::MINUTE, test_flags: ["-check"] })
     }
@@ -1313,8 +1313,8 @@ function (t: &Tester).package_has_benchmarks(pkg: string) -> boolean {
         return true
     }
     defer d.close()
-    let mutable names: [string] = nil
-    (names, err) = d.readdirnames(-1)
+    let (names, _re_0_1) = d.readdirnames(-1)
+    err = _re_0_1
     if err != nil {
         return true
     }
@@ -1363,8 +1363,8 @@ function (t: &Tester).make_goroot_unwritable() -> () -> unit {
         if err != nil {
             return nil
         }
-        let mutable info: fs::FileInfo = nil
-        (info, err) = d.info()
+        let (info, _re_1_1) = d.info()
+        err = _re_1_1
         if err != nil {
             return nil
         }
@@ -1552,8 +1552,8 @@ function fips140_versions() -> [string] {
     for zip in zips {
         versions = versions.appending(strings::trim_suffix(filepath::base(zip), ".zip"))
     }
-    let mutable txts: [string] = nil
-    (txts, err) = filepath::glob(filepath::join(goroot, "lib/fips140/*.txt"))
+    let (txts, _re_2_1) = filepath::glob(filepath::join(goroot, "lib/fips140/*.txt"))
+    err = _re_2_1
     if err != nil {
         fatalf("%v", err)
     }

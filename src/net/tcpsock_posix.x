@@ -147,7 +147,7 @@ function (ln: &TCPListener).ok() -> boolean {
 }
 
 function (mutable ln: &TCPListener).accept_inner() -> (&TCPConn, Error) {
-    let (fd, err) = ln.fd.accept()
+    let (fd, err) = ln.fd.accept_inner()
     if err != nil {
         return (nil, err)
     }
@@ -159,7 +159,7 @@ function (mutable ln: &TCPListener).close_inner() -> Error {
 }
 
 function (mutable ln: &TCPListener).file_inner() -> (&os::File, Error) {
-    let (f, err) = ln.fd.fake_net_fd.dup()
+    let (f, err) = ln.fd.dup()
     if err != nil {
         return (nil, err)
     }

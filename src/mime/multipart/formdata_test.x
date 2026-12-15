@@ -247,7 +247,7 @@ export function test_read_form_non_file_max_memory(mutable t: &testing::T) {
 // test_read_form_metadata_too_large verifies that we account for the size of field names,
 // MIME headers, and map entry overhead while limiting the memory consumption of parsed forms.
 export function test_read_form_metadata_too_large(mutable t: &testing::T) {
-    for test in [struct { name: string, f: (&Writer) -> unit } { name: "large name", f: function(mutable fw: &Writer) {
+    for test in (([struct { name: string, f: (&Writer) -> unit }]) { struct { name: string, f: (&Writer) -> unit } { name: "large name", f: function(mutable fw: &Writer) {
         let name = strings::repeat("a", 10 << 20)
         let (w, _) = fw.create_form_field(name)
         w.write("value" as [byte])
@@ -266,7 +266,7 @@ export function test_read_form_metadata_too_large(mutable t: &testing::T) {
                 i += 1
             }
         }
-    } }] {
+    } } }) {
         t.run(test.name, function(mutable t: &testing::T) {
             let mutable buf = bytes::Buffer {}
             let mutable fw = new_writer(&buf)
@@ -352,8 +352,8 @@ function test_read_form_many_files(mutable t: &testing::T, distinct: boolean) {
                     }
                 }
             }
-            let mutable got: [byte] = nil
-            (got, err) = io::read_all(file)
+            let (got, _re_0_1) = io::read_all(file)
+            err = _re_0_1
             file.close()
             if got as string != name or err != nil {
                 t.fatalf("read form.File[%q]: %q, %v; want %q, nil", name, got as string, err, name)
@@ -361,14 +361,14 @@ function test_read_form_many_files(mutable t: &testing::T, distinct: boolean) {
             i += 1
         }
     }
-    let mutable dir: &os::File = nil
-    (dir, err) = os::open(fr.temp_dir)
+    let (mutable dir, _re_1_1) = os::open(fr.temp_dir)
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }
     defer dir.close()
-    let mutable names: [string] = nil
-    (names, err) = dir.readdirnames(0)
+    let (mutable names, _re_2_1) = dir.readdirnames(0)
+    err = _re_2_1
     if err != nil {
         t.fatal(err)
     }
@@ -395,12 +395,12 @@ function test_read_form_many_files(mutable t: &testing::T, distinct: boolean) {
 }
 
 export function test_read_form_limits(mutable t: &testing::T) {
-    for test in [struct { values: integer, files: integer, extra_keys_per_file: integer, want_err: Error, godebug: string } { values: 1000 }, struct { values: integer, files: integer, extra_keys_per_file: integer, want_err: Error, godebug: string } { values: 1001, want_err: err_message_too_large }, struct { values: integer, files: integer, extra_keys_per_file: integer, want_err: Error, godebug: string } { values: 500, files: 500 }, struct { values: integer, files: integer, extra_keys_per_file: integer, want_err: Error, godebug: string } { values: 501, files: 500, want_err: err_message_too_large }, struct { values: integer, files: integer, extra_keys_per_file: integer, want_err: Error, godebug: string } { files: 1000 }, struct { values: integer, files: integer, extra_keys_per_file: integer, want_err: Error, godebug: string } { files: 1001, want_err: err_message_too_large }, struct { values: integer, files: integer, extra_keys_per_file: integer, want_err: Error, godebug: string } { files: 1, extra_keys_per_file: 9998 }, struct { values: integer, files: integer, extra_keys_per_file: integer, want_err: Error, godebug: string } { files: 1, extra_keys_per_file: 10000, want_err: err_message_too_large }, struct { values: integer, files: integer, extra_keys_per_file: integer, want_err: Error, godebug: string } { godebug: "multipartmaxparts=100", values: 100 }, struct { values: integer, files: integer, extra_keys_per_file: integer, want_err: Error, godebug: string } { godebug: "multipartmaxparts=100", values: 101, want_err: err_message_too_large }, struct { values: integer, files: integer, extra_keys_per_file: integer, want_err: Error, godebug: string } { godebug: "multipartmaxheaders=100", files: 2, extra_keys_per_file: 48 }, struct { values: integer, files: integer, extra_keys_per_file: integer, want_err: Error, godebug: string } {
+    for test in (([struct { values: integer, files: integer, extra_keys_per_file: integer, want_err: Error, godebug: string }]) { struct { values: integer, files: integer, extra_keys_per_file: integer, want_err: Error, godebug: string } { values: 1000 }, struct { values: integer, files: integer, extra_keys_per_file: integer, want_err: Error, godebug: string } { values: 1001, want_err: err_message_too_large }, struct { values: integer, files: integer, extra_keys_per_file: integer, want_err: Error, godebug: string } { values: 500, files: 500 }, struct { values: integer, files: integer, extra_keys_per_file: integer, want_err: Error, godebug: string } { values: 501, files: 500, want_err: err_message_too_large }, struct { values: integer, files: integer, extra_keys_per_file: integer, want_err: Error, godebug: string } { files: 1000 }, struct { values: integer, files: integer, extra_keys_per_file: integer, want_err: Error, godebug: string } { files: 1001, want_err: err_message_too_large }, struct { values: integer, files: integer, extra_keys_per_file: integer, want_err: Error, godebug: string } { files: 1, extra_keys_per_file: 9998 }, struct { values: integer, files: integer, extra_keys_per_file: integer, want_err: Error, godebug: string } { files: 1, extra_keys_per_file: 10000, want_err: err_message_too_large }, struct { values: integer, files: integer, extra_keys_per_file: integer, want_err: Error, godebug: string } { godebug: "multipartmaxparts=100", values: 100 }, struct { values: integer, files: integer, extra_keys_per_file: integer, want_err: Error, godebug: string } { godebug: "multipartmaxparts=100", values: 101, want_err: err_message_too_large }, struct { values: integer, files: integer, extra_keys_per_file: integer, want_err: Error, godebug: string } { godebug: "multipartmaxheaders=100", files: 2, extra_keys_per_file: 48 }, struct { values: integer, files: integer, extra_keys_per_file: integer, want_err: Error, godebug: string } {
         godebug: "multipartmaxheaders=100",
         files: 2,
         extra_keys_per_file: 50,
         want_err: err_message_too_large,
-    }] {
+    } }) {
         let mutable name = fmt::sprintf("values=%v/files=%v/extraKeysPerFile=%v", test.values, test.files, test.extra_keys_per_file)
         if test.godebug != "" {
             name += fmt::sprintf("/godebug=%v", test.godebug)
@@ -456,7 +456,7 @@ export function test_read_form_limits(mutable t: &testing::T) {
 }
 
 export function test_read_form_endless_header_line(mutable t: &testing::T) {
-    for test in [struct { name: string, prefix: string } { name: "name", prefix: "X-" }, struct { name: string, prefix: string } { name: "value", prefix: "X-Header: " }, struct { name: string, prefix: string } { name: "continuation", prefix: "X-Header: foo\r\n  " }] {
+    for test in (([struct { name: string, prefix: string }]) { struct { name: string, prefix: string } { name: "name", prefix: "X-" }, struct { name: string, prefix: string } { name: "value", prefix: "X-Header: " }, struct { name: string, prefix: string } { name: "continuation", prefix: "X-Header: foo\r\n  " } }) {
         t.run(test.name, function(mutable t: &testing::T) {
             const EOL = "\r\n"
             let mutable s = "--boundary" + EOL
@@ -483,7 +483,7 @@ export function (r: NeverendingReader).read(mutable p: [byte]) -> (integer, Erro
 }
 
 export function benchmark_read_form(mutable b: &testing::B) {
-    for test in [struct { name: string, form: (&Writer, integer) -> unit } { name: "fields", form: function(mutable fw: &Writer, count: integer) {
+    for test in (([struct { name: string, form: (&Writer, integer) -> unit }]) { struct { name: string, form: (&Writer, integer) -> unit } { name: "fields", form: function(mutable fw: &Writer, count: integer) {
         {
             let mutable i = 0
             while i < count {
@@ -501,9 +501,9 @@ export function benchmark_read_form(mutable b: &testing::B) {
                 i += 1
             }
         }
-    } }] {
+    } } }) {
         b.run(test.name, function(mutable b: &testing::B) {
-            for max_memory in [0, 1 << 20] {
+            for max_memory in (([int64]) { 0, 1 << 20 }) {
                 let mutable buf = bytes::Buffer {}
                 let mutable fw = new_writer(&buf)
                 test.form(fw, 10)

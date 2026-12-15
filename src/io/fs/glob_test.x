@@ -11,13 +11,14 @@ import path
 import slices
 import strings
 import testing
+import io.fs as fs_pkg
 
 let glob_tests: [struct { fs: FS, pattern: string, result: string }] = [
-    struct { fs: fs::FS, pattern: string, result: string } { fs: os::dir_fs("."), pattern: "glob.go", result: "glob.go" },
-    struct { fs: fs::FS, pattern: string, result: string } { fs: os::dir_fs("."), pattern: "gl?b.go", result: "glob.go" },
-    struct { fs: fs::FS, pattern: string, result: string } { fs: os::dir_fs("."), pattern: "gl\\ob.go", result: "glob.go" },
-    struct { fs: fs::FS, pattern: string, result: string } { fs: os::dir_fs("."), pattern: "*", result: "glob.go" },
-    struct { fs: fs::FS, pattern: string, result: string } { fs: os::dir_fs(".."), pattern: "*/glob.go", result: "fs/glob.go" }
+    struct { fs: fs_pkg::FS, pattern: string, result: string } { fs: os::dir_fs("."), pattern: "glob.go", result: "glob.go" },
+    struct { fs: fs_pkg::FS, pattern: string, result: string } { fs: os::dir_fs("."), pattern: "gl?b.go", result: "glob.go" },
+    struct { fs: fs_pkg::FS, pattern: string, result: string } { fs: os::dir_fs("."), pattern: "gl\\ob.go", result: "glob.go" },
+    struct { fs: fs_pkg::FS, pattern: string, result: string } { fs: os::dir_fs("."), pattern: "*", result: "glob.go" },
+    struct { fs: fs_pkg::FS, pattern: string, result: string } { fs: os::dir_fs(".."), pattern: "*/glob.go", result: "fs/glob.go" }
 ]
 
 export function test_glob(mutable t: &testing::T) {
@@ -31,7 +32,7 @@ export function test_glob(mutable t: &testing::T) {
             t.errorf("Glob(%#q) = %#v want %v", tt.pattern, matches, tt.result)
         }
     }
-    for pattern in ["no_match", "../*/no_match", "\\*"] {
+    for pattern in (([string]) { "no_match", "../*/no_match", "\\*" }) {
         let (matches, err) = glob(os::dir_fs("."), pattern)
         if err != nil {
             t.errorf("Glob error for %q: %s", pattern, err)

@@ -264,10 +264,10 @@ function (mutable check: &Checker).builtin(mutable x: &Operand, call: &syntax::C
                 check.errorf(x, INVALID_COMPLEX, INVALID_OP + "%v (mismatched types %s and %s)", call, x.typ(), y.typ())
                 return false
             }
-            let f = function(typ: Type) -> Type {
-                assert(not is_type_param(typ))
+            let f = function(typ_1: Type) -> Type {
+                assert(not is_type_param(typ_1))
                 {
-                    let (t, _) = try_as<&Basic>(typ.underlying())
+                    let (t, _) = try_as<&Basic>(typ_1.underlying())
                     if t != nil {
                         when t.kind_field is {
                             FLOAT32 => {
@@ -385,10 +385,10 @@ function (mutable check: &Checker).builtin(mutable x: &Operand, call: &syntax::C
                     }
                 }
             }
-            let f = function(typ: Type) -> Type {
-                assert(not is_type_param(typ))
+            let f = function(typ_1: Type) -> Type {
+                assert(not is_type_param(typ_1))
                 {
-                    let (t, _) = try_as<&Basic>(typ.underlying())
+                    let (t, _) = try_as<&Basic>(typ_1.underlying())
                     if t != nil {
                         when t.kind_field is {
                             COMPLEX64 => {

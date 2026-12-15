@@ -141,8 +141,8 @@ function open_dir_nolog(name: string) -> (&File, Error) {
     if e != nil {
         return (nil, e)
     }
-    let mutable d: FileInfo = nil
-    (d, e) = f.stat()
+    let (d, _re_0_1) = f.stat()
+    e = _re_0_1
     if e != nil {
         f.close()
         return (nil, e)
@@ -307,8 +307,8 @@ function (mutable f: &File).read_inner(b: [byte]) -> (integer, Error) {
         }
     }
     defer f.file.read_unlock()
-    let mutable e: Error = nil
-    (n, e) = fix_count(syscall::read(f.file.sysfd, b))
+    let (_re_1_0, e) = fix_count(syscall::read(f.file.sysfd, b))
+    n = _re_1_0
     if n == 0 and b.length() > 0 and e == nil {
         return (0, io::eof)
     }
@@ -327,8 +327,8 @@ function (mutable f: &File).pread(b: [byte], off: int64) -> (integer, Error) {
         }
     }
     defer f.file.read_unlock()
-    let mutable e: Error = nil
-    (n, e) = fix_count(syscall::pread(f.file.sysfd, b, off))
+    let (_re_2_0, e) = fix_count(syscall::pread(f.file.sysfd, b, off))
+    n = _re_2_0
     if n == 0 and b.length() > 0 and e == nil {
         return (0, io::eof)
     }
@@ -441,8 +441,8 @@ function rename_inner(oldname: string, mutable newname: string) -> Error {
     if err != nil {
         return &LinkError { op: "rename", old: oldname, new: newname, err: err }
     }
-    let mutable f: FileInfo = nil
-    (f, err) = stat(dirname + newname)
+    let (f, _re_3_1) = stat(dirname + newname)
+    err = _re_3_1
     if err == nil and not f.is_dir() {
         remove(dirname + newname)
     }

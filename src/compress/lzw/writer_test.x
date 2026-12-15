@@ -25,8 +25,8 @@ function test_file(mutable t: &testing::T, fn: string, order: Order, lit_width: 
         return
     }
     defer golden.close()
-    let mutable raw: &os::File = nil
-    (raw, err) = os::open(fn)
+    let (mutable raw, _re_0_1) = os::open(fn)
+    err = _re_0_1
     if err != nil {
         t.errorf("%s (order=%d litWidth=%d): %v", fn, order, lit_width, err)
         return
@@ -85,7 +85,7 @@ function test_file(mutable t: &testing::T, fn: string, order: Order, lit_width: 
 
 export function test_writer(t: &testing::T) {
     for filename in filenames {
-        for order in ([Order; 2]) { LSB, MSB } {
+        for order in (([Order; 2]) { LSB, MSB }) {
             {
                 let mutable lit_width = 6
                 while lit_width <= 8 {
@@ -105,11 +105,12 @@ export function test_writer(t: &testing::T) {
 }
 
 export function test_writer_reset(mutable t: &testing::T) {
-    for order in ([Order; 2]) { LSB, MSB } {
+    for order in (([Order; 2]) { LSB, MSB }) {
         t.run(fmt::sprintf("Order %d", order), function(mutable t: &testing::T) {
             {
-                let mutable lit_width = 6
-                while lit_width <= 8 {
+                let mutable lit_width_iter_1 = 6
+                while lit_width_iter_1 <= 8 {
+                    let mutable lit_width = lit_width_iter_1
                     t.run(fmt::sprintf("LitWidth %d", lit_width), function(mutable t: &testing::T) {
                         let mutable data: [byte] = nil
                         if lit_width == 6 {
@@ -151,7 +152,7 @@ export function test_writer_reset(mutable t: &testing::T) {
                             t.errorf("bytes written were not same")
                         }
                     })
-                    lit_width += 1
+                    lit_width_iter_1 += 1
                 }
             }
         })
@@ -183,7 +184,7 @@ export function test_small_lit_width(mutable t: &testing::T) {
 }
 
 export function test_starts_with_clear_code(mutable t: &testing::T) {
-    for empty in [false, true] {
+    for empty in (([boolean]) { false, true }) {
         let mutable buf = bytes::Buffer {}
         let w = new_writer(&buf, LSB, 7)
         if not empty {

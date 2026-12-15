@@ -21,7 +21,6 @@ import sync
 import testing
 import unsafe
 
-//x:linkname test_negative_zero runtime.TestNegativeZero
 // negative zero is a good test because:
 // 1. 0 and -0 are equal, yet have distinct representations.
 // 2. 0 is represented as all zeros, -0 isn't.
@@ -52,7 +51,6 @@ export function test_negative_zero(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_map_nan runtime.testMapNan
 function test_map_nan(mutable t: &testing::T, m: {float: integer}) {
     if m.length() != 3 {
         t.error("length wrong")
@@ -72,7 +70,6 @@ function test_map_nan(mutable t: &testing::T, m: {float: integer}) {
     }
 }
 
-//x:linkname test_map_assignment_nan runtime.TestMapAssignmentNan
 // nan is a good test because nan != nan, and nan has
 // a randomized hash value.
 export function test_map_assignment_nan(t: &testing::T) {
@@ -84,7 +81,6 @@ export function test_map_assignment_nan(t: &testing::T) {
     test_map_nan(t, m)
 }
 
-//x:linkname test_map_operator_assignment_nan runtime.TestMapOperatorAssignmentNan
 // nan is a good test because nan != nan, and nan has
 // a randomized hash value.
 export function test_map_operator_assignment_nan(t: &testing::T) {
@@ -96,7 +92,6 @@ export function test_map_operator_assignment_nan(t: &testing::T) {
     test_map_nan(t, m)
 }
 
-//x:linkname test_map_operator_assignment runtime.TestMapOperatorAssignment
 export function test_map_operator_assignment(mutable t: &testing::T) {
     let mutable m = ({integer: integer})::with_capacity(0)
     m[0] = 12345
@@ -112,10 +107,8 @@ export function test_map_operator_assignment(mutable t: &testing::T) {
     }
 }
 
-//x:linkname sink_append runtime.sinkAppend
 let mutable sink_append: boolean
 
-//x:linkname test_map_append_assignment runtime.TestMapAppendAssignment
 export function test_map_append_assignment(mutable t: &testing::T) {
     let mutable m = ({integer: [integer]})::with_capacity(0)
     m[0] = nil
@@ -133,7 +126,6 @@ export function test_map_append_assignment(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_alias runtime.TestAlias
 // Maps aren't actually copied on assignment.
 export function test_alias(mutable t: &testing::T) {
     let mutable m = ({integer: integer})::with_capacity(0)
@@ -145,7 +137,6 @@ export function test_alias(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_grow_with_nan runtime.TestGrowWithNaN
 export function test_grow_with_nan(mutable t: &testing::T) {
     let mutable m = ({float: integer})::with_capacity(4)
     let nan = math::nan()
@@ -191,7 +182,6 @@ export struct FloatInt {
     y: integer,
 }
 
-//x:linkname test_grow_with_negative_zero runtime.TestGrowWithNegativeZero
 export function test_grow_with_negative_zero(mutable t: &testing::T) {
     let negzero = math::copysign(0.0, -1.0)
     let mutable m = ({FloatInt: integer})::with_capacity(4)
@@ -246,7 +236,6 @@ export function test_grow_with_negative_zero(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_iter_grow_and_delete runtime.TestIterGrowAndDelete
 export function test_iter_grow_and_delete(mutable t: &testing::T) {
     let mutable m = ({integer: integer})::with_capacity(4)
     {
@@ -282,7 +271,6 @@ export function test_iter_grow_and_delete(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_iter_grow_with_gc runtime.TestIterGrowWithGC
 // make sure old bucket arrays don't get GCd while
 // an iterator is still using them.
 export function test_iter_grow_with_gc(mutable t: &testing::T) {
@@ -324,7 +312,6 @@ export function test_iter_grow_with_gc(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_concurrent_reads_after_growth_inner runtime.testConcurrentReadsAfterGrowth
 function test_concurrent_reads_after_growth_inner(mutable t: &testing::T, use_reflect: boolean) {
     t.parallel()
     if runtime::gomaxprocs(-1) == 1 {
@@ -341,8 +328,9 @@ function test_concurrent_reads_after_growth_inner(mutable t: &testing::T, use_re
         while i < num_loop {
             let mutable m = ({integer: integer})::with_capacity(0)
             {
-                let mutable gs = 0
-                while gs < num_grow_step {
+                let mutable gs_iter_0 = 0
+                while gs_iter_0 < num_grow_step {
+                    let mutable gs = gs_iter_0
                     m[gs] = gs
                     let mutable wg = sync::WaitGroup {}
                     wg.add(num_reader * 2)
@@ -379,7 +367,7 @@ function test_concurrent_reads_after_growth_inner(mutable t: &testing::T, use_re
                         }
                     }
                     wg.wait()
-                    gs += 1
+                    gs_iter_0 += 1
                 }
             }
             i += 1
@@ -387,17 +375,14 @@ function test_concurrent_reads_after_growth_inner(mutable t: &testing::T, use_re
     }
 }
 
-//x:linkname test_concurrent_reads_after_growth runtime.TestConcurrentReadsAfterGrowth
 export function test_concurrent_reads_after_growth(t: &testing::T) {
     test_concurrent_reads_after_growth_inner(t, false)
 }
 
-//x:linkname test_concurrent_reads_after_growth_reflect runtime.TestConcurrentReadsAfterGrowthReflect
 export function test_concurrent_reads_after_growth_reflect(t: &testing::T) {
     test_concurrent_reads_after_growth_inner(t, true)
 }
 
-//x:linkname test_big_items runtime.TestBigItems
 export function test_big_items(mutable t: &testing::T) {
     let mutable key: [string; 256] = ([string; 256])::zero()
     {
@@ -440,7 +425,6 @@ export function test_big_items(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_map_huge_zero runtime.TestMapHugeZero
 export function test_map_huge_zero(mutable t: &testing::T) {
     type T = [byte; 4000]
     let m = ({integer: T})::new()
@@ -459,7 +443,6 @@ export function test_map_huge_zero(mutable t: &testing::T) {
 
 struct Empty {}
 
-//x:linkname test_empty_key_and_value runtime.TestEmptyKeyAndValue
 export function test_empty_key_and_value(mutable t: &testing::T) {
     let mutable a = ({integer: Empty})::with_capacity(4)
     let mutable b = ({Empty: integer})::with_capacity(4)
@@ -482,7 +465,6 @@ export function test_empty_key_and_value(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_single_bucket_map_string_keys_dup_len runtime.TestSingleBucketMapStringKeys_DupLen
 // Tests a map with a single bucket, with same-lengthed short keys
 // ("quick keys") as well as long keys.
 export function test_single_bucket_map_string_keys_dup_len(t: &testing::T) {
@@ -497,7 +479,6 @@ export function test_single_bucket_map_string_keys_dup_len(t: &testing::T) {
     })
 }
 
-//x:linkname test_single_bucket_map_string_keys_no_dup_len runtime.TestSingleBucketMapStringKeys_NoDupLen
 // Tests a map with a single bucket, with all keys having different lengths.
 export function test_single_bucket_map_string_keys_no_dup_len(t: &testing::T) {
     test_map_lookups(t, {
@@ -511,7 +492,6 @@ export function test_single_bucket_map_string_keys_no_dup_len(t: &testing::T) {
     })
 }
 
-//x:linkname test_map_lookups runtime.testMapLookups
 function test_map_lookups(mutable t: &testing::T, m: {string: string}) {
     for (k, v) in m {
         if m[k] != v {
@@ -520,14 +500,13 @@ function test_map_lookups(mutable t: &testing::T, m: {string: string}) {
     }
 }
 
-//x:linkname test_map_nan_grow_iterator runtime.TestMapNanGrowIterator
 // Tests whether the iterator returns the right elements when
 // started in the middle of a grow, when the keys are NaNs.
 export function test_map_nan_grow_iterator(mutable t: &testing::T) {
     let mutable m = ({float: integer})::new()
     let nan = math::nan()
     const N_BUCKETS = 16
-    let n_keys = (N_BUCKETS * runtime::hash_load) as integer
+    let n_keys = (N_BUCKETS * runtime::HASH_LOAD) as integer
     {
         let mutable i = 0
         while i < n_keys {
@@ -563,7 +542,6 @@ export function test_map_nan_grow_iterator(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_map_sparse_iter_order runtime.TestMapSparseIterOrder
 // Issue 8410
 export function test_map_sparse_iter_order(mutable t: &testing::T) {
     label 'next_round:
@@ -607,7 +585,6 @@ export function test_map_sparse_iter_order(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_map_iter_duplicate runtime.TestMapIterDuplicate
 // Map iteration must not return duplicate entries.
 export function test_map_iter_duplicate(mutable t: &testing::T) {
     for _ in 0..<1000 {
@@ -645,9 +622,8 @@ export function test_map_iter_duplicate(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_map_string_bytes_lookup runtime.TestMapStringBytesLookup
 export function test_map_string_bytes_lookup(mutable t: &testing::T) {
-    let m = { "1000000000000000000000000000000000000000000000000": 1, "2000000000000000000000000000000000000000000000000": 2 }
+    let m: {string: integer} = { "1000000000000000000000000000000000000000000000000": 1, "2000000000000000000000000000000000000000000000000": 2 }
     let mutable buf = "1000000000000000000000000000000000000000000000000" as [byte]
     {
         let x = m[buf as string]
@@ -682,7 +658,6 @@ export function test_map_string_bytes_lookup(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_map_large_key_no_pointer runtime.TestMapLargeKeyNoPointer
 export function test_map_large_key_no_pointer(mutable t: &testing::T) {
     const I = 1000
     const N = 64
@@ -723,7 +698,6 @@ export function test_map_large_key_no_pointer(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_map_large_val_no_pointer runtime.TestMapLargeValNoPointer
 export function test_map_large_val_no_pointer(mutable t: &testing::T) {
     const I = 1000
     const N = 64
@@ -771,19 +745,16 @@ export function test_map_large_val_no_pointer(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_ignore_bogus_map_hint runtime.TestIgnoreBogusMapHint
 // Test that making a map with a large or invalid hint
 // doesn't panic. (Issue 19926).
 export function test_ignore_bogus_map_hint(t: &testing::T) {
-    for hint in [-1, 1 << 62] {
+    for hint in (([int64]) { -1, 1 << 62 }) {
         _ = ({integer: integer})::with_capacity(hint)
     }
 }
 
-//x:linkname test_non_escaping_map_variable runtime.testNonEscapingMapVariable
 let test_non_escaping_map_variable: integer = 8
 
-//x:linkname test_non_escaping_map runtime.TestNonEscapingMap
 export function test_non_escaping_map(mutable t: &testing::T) {
     let mutable n = testing::allocs_per_run(1000, function() {
         let mutable m = ({integer: integer})::new()
@@ -815,7 +786,6 @@ export function test_non_escaping_map(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_defer_delete_slow runtime.TestDeferDeleteSlow
 export function test_defer_delete_slow(mutable t: &testing::T) {
     let ks: [complex64] = [0, 1, 2, 3]
     let mutable m = ({any: integer})::new()
@@ -835,7 +805,6 @@ export function test_defer_delete_slow(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_increment_after_delete_value_int runtime.TestIncrementAfterDeleteValueInt
 // test_increment_after_delete_value_int and other test Issue 25936.
 // Value types int, int32, int64 are affected. Value type string
 // works as expected.
@@ -854,7 +823,6 @@ export function test_increment_after_delete_value_int(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_increment_after_delete_value_int32 runtime.TestIncrementAfterDeleteValueInt32
 export function test_increment_after_delete_value_int32(mutable t: &testing::T) {
     const KEY1 = 12
     const KEY2 = 13
@@ -870,7 +838,6 @@ export function test_increment_after_delete_value_int32(mutable t: &testing::T) 
     }
 }
 
-//x:linkname test_increment_after_delete_value_int64 runtime.TestIncrementAfterDeleteValueInt64
 export function test_increment_after_delete_value_int64(mutable t: &testing::T) {
     const KEY1 = 12
     const KEY2 = 13
@@ -886,7 +853,6 @@ export function test_increment_after_delete_value_int64(mutable t: &testing::T) 
     }
 }
 
-//x:linkname test_increment_after_delete_key_string_value_int runtime.TestIncrementAfterDeleteKeyStringValueInt
 export function test_increment_after_delete_key_string_value_int(mutable t: &testing::T) {
     const KEY1 = ""
     const KEY2 = "x"
@@ -902,7 +868,6 @@ export function test_increment_after_delete_key_string_value_int(mutable t: &tes
     }
 }
 
-//x:linkname test_increment_after_delete_key_value_string runtime.TestIncrementAfterDeleteKeyValueString
 export function test_increment_after_delete_key_value_string(mutable t: &testing::T) {
     const KEY1 = ""
     const KEY2 = "x"
@@ -918,7 +883,6 @@ export function test_increment_after_delete_key_value_string(mutable t: &testing
     }
 }
 
-//x:linkname test_increment_after_bulk_clear_key_string_value_int runtime.TestIncrementAfterBulkClearKeyStringValueInt
 // test_increment_after_bulk_clear_key_string_value_int tests that map bulk
 // deletion (mapclear) still works as expected. Note that it was not
 // affected by Issue 25936.
@@ -945,7 +909,6 @@ export function (c: CanString).string() -> string {
     return fmt::sprintf("%d", c as integer)
 }
 
-//x:linkname test_map_interface_key runtime.TestMapInterfaceKey
 export function test_map_interface_key(t: &testing::T) {
     // Test all the special cases in runtime.typehash.
     struct GrabBag {
@@ -1014,7 +977,6 @@ export function (StructKey).string() -> string {
     return "structKey"
 }
 
-//x:linkname test_empty_map_with_interface_key runtime.TestEmptyMapWithInterfaceKey
 export function test_empty_map_with_interface_key(mutable t: &testing::T) {
     let b: boolean = false
     let i: integer = 0
@@ -1040,7 +1002,7 @@ export function test_empty_map_with_interface_key(mutable t: &testing::T) {
     let i0: any = nil
     let i1: interface { function string() -> string } = nil
     let struct_key = StructKey {}
-    let i0_panic: any = nil as [integer]
+    let i0_panic: any = ([integer])::with_length(0)
     let i1_panic: interface { function string() -> string } = PanicStructKey {}
     let panic_struct_key = PanicStructKey {}
     let sli: [integer] = nil
@@ -1153,13 +1115,11 @@ export function test_empty_map_with_interface_key(mutable t: &testing::T) {
     })
 }
 
-//x:linkname compute_hash runtime.computeHash
 function compute_hash() -> uintptr {
     let mutable v = struct {}
     return runtime::mem_hash((&v) as unsafe::Pointer, 0, unsafe::sizeof(v))
 }
 
-//x:linkname subprocess_hash runtime.subprocessHash
 function subprocess_hash(mutable t: &testing::T, env: string) -> uintptr {
     t.helper()
     let mutable cmd = testenv::clean_cmd_env(testenv::command(t, testenv::executable(t), "-test.run=^TestMemHashGlobalSeed$"))
@@ -1172,15 +1132,14 @@ function subprocess_hash(mutable t: &testing::T, env: string) -> uintptr {
         t.fatalf("cmd.Output got err %v want nil", err)
     }
     let s = strings::trim_space(out as string)
-    let mutable h: uint64 = 0
-    (h, err) = strconv::parse_uint(s, 10, 64)
+    let (h, _re_1_1) = strconv::parse_uint(s, 10, 64)
+    err = _re_1_1
     if err != nil {
         t.fatalf("Parse output %q got err %v want nil", s, err)
     }
     return h as uintptr
 }
 
-//x:linkname test_mem_hash_global_seed runtime.TestMemHashGlobalSeed
 // memhash has unique per-process seeds, so hashes should differ across
 // processes.
 // Regression test for https://go.dev/issue/66885.
@@ -1222,15 +1181,15 @@ export function test_mem_hash_global_seed(mutable t: &testing::T) {
     })
 }
 
-//x:linkname test_map_iter_delete_replace runtime.TestMapIterDeleteReplace
 export function test_map_iter_delete_replace(mutable t: &testing::T) {
     let mutable inc = 1
     if testing::short() {
         inc = 100
     }
     {
-        let mutable i = 0
-        while i < 10000 {
+        let mutable i_iter_2 = 0
+        while i_iter_2 < 10000 {
+            let mutable i = i_iter_2
             t.run(fmt::sprint(i), function(mutable t: &testing::T) {
                 let mutable m = ({integer: boolean})::new()
                 for j in 0..<i {
@@ -1246,12 +1205,11 @@ export function test_map_iter_delete_replace(mutable t: &testing::T) {
                     }
                 }
             })
-            i += inc
+            i_iter_2 += inc
         }
     }
 }
 
-//x:linkname test_hmap_size runtime.TestHmapSize
 export function test_hmap_size(mutable t: &testing::T) {
     let want_size = (2 * 8 + 4 * goarch::PTR_SIZE) as uintptr
     let got_size = unsafe::sizeof(maps::Map {})
@@ -1260,7 +1218,6 @@ export function test_hmap_size(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_group_size_zero runtime.TestGroupSizeZero
 // See also reflect_test.TestGroupSizeZero.
 export function test_group_size_zero(mutable t: &testing::T) {
     let m: {struct {}: struct {}} = nil
@@ -1271,7 +1228,6 @@ export function test_group_size_zero(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_map_iter_order runtime.TestMapIterOrder
 export function test_map_iter_order(mutable t: &testing::T) {
     let sizes = [3, 7, 9, 15]
     for n in sizes {

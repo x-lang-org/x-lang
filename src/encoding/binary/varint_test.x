@@ -39,8 +39,8 @@ function test_varint_inner(mutable t: &testing::T, x: int64) {
     if buf2 as string != "prefix" + (buf[..<n] as string) {
         t.errorf("AppendVarint(%d): got %q, want %q", x, buf2, "prefix" + (buf[..<n] as string))
     }
-    let mutable err: Error = nil
-    (y, err) = read_varint(bytes::new_reader(buf))
+    let (_re_0_0, err) = read_varint(bytes::new_reader(buf))
+    y = _re_0_0
     if err != nil {
         t.errorf("ReadVarint(%d): %s", x, err)
     }
@@ -64,8 +64,8 @@ function test_uvarint_inner(mutable t: &testing::T, x: uint64) {
     if buf2 as string != "prefix" + (buf[..<n] as string) {
         t.errorf("AppendUvarint(%d): got %q, want %q", x, buf2, "prefix" + (buf[..<n] as string))
     }
-    let mutable err: Error = nil
-    (y, err) = read_uvarint(bytes::new_reader(buf))
+    let (_re_1_0, err) = read_uvarint(bytes::new_reader(buf))
+    y = _re_1_0
     if err != nil {
         t.errorf("ReadUvarint(%d): %s", x, err)
     }
@@ -117,8 +117,8 @@ export function test_buffer_too_small(mutable t: &testing::T) {
             if x != 0 or n != 0 {
                 t.errorf("Uvarint(%v): got x = %d, n = %d", buf, x, n)
             }
-            let mutable err: Error = nil
-            (x, err) = read_uvarint(bytes::new_reader(buf))
+            let (_re_2_0, err) = read_uvarint(bytes::new_reader(buf))
+            x = _re_2_0
             let mutable want_err = io::eof
             if i > 0 {
                 want_err = io::err_unexpected_eof
@@ -190,8 +190,8 @@ function test_overflow_inner(mutable t: &testing::T, buf: [byte], x0: uint64, n0
     }
     let mutable r = bytes::new_reader(buf)
     let len = r.len()
-    let mutable err: Error = nil
-    (x, err) = read_uvarint(r)
+    let (_re_3_0, err) = read_uvarint(r)
+    x = _re_3_0
     if x != x0 or err != err0 {
         t.errorf("ReadUvarint(%v): got x = %d, err = %s; want %d, %s", buf, x, err, x0, err0)
     }

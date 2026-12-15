@@ -75,7 +75,7 @@ export function example_byte_order_get() {
 
 export function example_put_uvarint() {
     let buf = ([byte])::with_length(binary::MAX_VARINT_LEN64)
-    for x in [1, 2, 127, 128, 255, 256] {
+    for x in (([uint64]) { 1, 2, 127, 128, 255, 256 }) {
         let n = binary::put_uvarint(buf, x)
         fmt::printf("%x\n", buf[..<n])
     }
@@ -83,7 +83,7 @@ export function example_put_uvarint() {
 
 export function example_put_varint() {
     let buf = ([byte])::with_length(binary::MAX_VARINT_LEN64)
-    for x in [-65, -64, -2, -1, 0, 1, 2, 63, 64] {
+    for x in (([int64]) { -65, -64, -2, -1, 0, 1, 2, 63, 64 }) {
         let n = binary::put_varint(buf, x)
         fmt::printf("%x\n", buf[..<n])
     }

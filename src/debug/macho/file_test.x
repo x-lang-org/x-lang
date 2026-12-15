@@ -562,8 +562,8 @@ function open_obscured(name: string) -> (&File, Error) {
     if err != nil {
         return (nil, err)
     }
-    let mutable ff: &File = nil
-    (ff, err) = new_file(ra)
+    let (ff, _re_0_1) = new_file(ra)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
@@ -575,8 +575,8 @@ function open_fat_obscured(name: string) -> (&FatFile, Error) {
     if err != nil {
         return (nil, err)
     }
-    let mutable ff: &FatFile = nil
-    (ff, err) = new_fat_file(ra)
+    let (ff, _re_1_1) = new_fat_file(ra)
+    err = _re_1_1
     if err != nil {
         return (nil, err)
     }

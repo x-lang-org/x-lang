@@ -196,8 +196,8 @@ function (mutable p: &Parser).get_pkg(pkgpath: string, name: string) -> &types::
 function (mutable p: &Parser).parse_exported_name() -> (&types::Package, string) {
     let mutable pkg: &types::Package = nil
     let mutable name: string = ""
-    let mutable path: string = ""
-    (path, name) = p.parse_qualified_name()
+    let (path, _re_0_1) = p.parse_qualified_name()
+    name = _re_0_1
     let mutable pkgname: string = ""
     if p.tok == scanner::STRING {
         pkgname = p.parse_string()
@@ -440,7 +440,7 @@ function (mutable p: &Parser).parse_const(pkg: &types::Package) -> &types::Const
 // which don't have their actual type yet. When the type map is updated,
 // the actual type must replace a reserved entry (or we have an internal
 // error). Used for self-verification only - not required for correctness.
-let reserved = &struct { export type: types::Type } {}
+let reserved = &Anon_parser_1 {}
 
 // Parser.reserve reserves the type map entry n for future use.
 function (mutable p: &Parser).reserve(n: integer) {
@@ -483,7 +483,7 @@ function (mutable p: &Parser).update(t: types::Type, nlist: [any]) {
                     p.type_list[n] = t
                 }
                 &types::Pointer as n => {
-                    if *n != types::Pointer {} {
+                    if *n != (types::Pointer {}) {
                         let elem = n.elem()
                         if elem == t {
                             continue
@@ -1214,4 +1214,16 @@ function (mutable p: &Parser).parse_package() -> &types::Package {
     }
     p.pkg.mark_complete()
     return p.pkg
+}
+
+struct Anon_parser_1 {
+    export type: types::Type,
+}
+
+export function (self_recv: Anon_parser_1).string() -> string {
+    return self_recv.type.string()
+}
+
+export function (self_recv: Anon_parser_1).underlying() -> types::Type {
+    return self_recv.type.underlying()
 }

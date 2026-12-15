@@ -605,8 +605,8 @@ export function (mutable t: &Table).line_to_pc(file: string, line: integer) -> (
         }
         return (pc, t.pc_to_func(pc), nil)
     }
-    let mutable abs: integer = 0
-    (abs, err) = obj.aline_from_line(file, line)
+    let (abs, _re_0_1) = obj.aline_from_line(file, line)
+    err = _re_0_1
     if err != nil {
         return (pc, fn, err)
     }

@@ -14,9 +14,7 @@ import slices
 import syscall
 import testing
 import time
-import unsafe as _
 
-//x:linkname test_escape_arg syscall.TestEscapeArg
 export function test_escape_arg(mutable t: &testing::T) {
     let tests: [struct { input: string, output: string }] = [
         struct { input: string, output: string } { input: "", output: "\"\"" },
@@ -51,7 +49,6 @@ export function test_escape_arg(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_env_block_sorted syscall.TestEnvBlockSorted
 export function test_env_block_sorted(mutable t: &testing::T) {
     let tests: [struct { env: [string], want: [string] }] = [
         struct { env: [string], want: [string] } {},
@@ -68,7 +65,6 @@ export function test_env_block_sorted(mutable t: &testing::T) {
     }
 }
 
-//x:linkname test_changing_process_parent syscall.TestChangingProcessParent
 export function test_changing_process_parent(mutable t: &testing::T) {
     if os::getenv("GO_WANT_HELPER_PROCESS") == "parent" {
         time::sleep(time::MINUTE)
@@ -87,7 +83,7 @@ export function test_changing_process_parent(mutable t: &testing::T) {
         }
         os::exit(0)
     }
-    let mutable parent = exec::command(testenv::executable(t), "-test.run=^TestChangingProcessParent$")
+    let mutable parent = exec::command(testenv::executable(t), "-test.run=^test_changing_process_parent$")
     parent.env = os::environ().appending("GO_WANT_HELPER_PROCESS=parent")
     let mutable err = parent.start()
     if err != nil {
@@ -100,17 +96,17 @@ export function test_changing_process_parent(mutable t: &testing::T) {
     const PROCESS_CREATE_PROCESS = 0x0080
     const PROCESS_DUP_HANDLE = 0x0040
     let child_dump_path = filepath::join(t.temp_dir(), "ppid.txt")
-    let mutable ph: syscall::Handle = 0
-    (ph, err) = syscall::open_process(PROCESS_CREATE_PROCESS | PROCESS_DUP_HANDLE | syscall::PROCESS_QUERY_INFORMATION, false, parent.process.pid as uint32)
+    let (ph, _re_0_1) = syscall::open_process(PROCESS_CREATE_PROCESS | PROCESS_DUP_HANDLE | syscall::PROCESS_QUERY_INFORMATION, false, parent.process.pid as uint32)
+    err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
     defer syscall::close_handle(ph)
-    let mutable child = exec::command(testenv::executable(t), "-test.run=^TestChangingProcessParent$")
+    let mutable child = exec::command(testenv::executable(t), "-test.run=^test_changing_process_parent$")
     child.env = os::environ().appending_all(["GO_WANT_HELPER_PROCESS=child", "GO_WANT_HELPER_PROCESS_FILE=" + child_dump_path])
     child.sys_proc_attr = &syscall::SysProcAttr { parent_process: ph }
-    let mutable child_output: [byte] = nil
-    (child_output, err) = child.combined_output()
+    let (mutable child_output, _re_1_1) = child.combined_output()
+    err = _re_1_1
     if err != nil {
         t.errorf("child failed: %v: %v", err, child_output as string)
     }

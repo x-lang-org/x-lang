@@ -173,8 +173,8 @@ function verify_dominators(mutable t: &testing::T, fut: Fun, dom_fn: DomFunc, do
         if not ok {
             t.errorf("invalid block name %s", n)
         }
-        let mutable dblk: &Block = nil
-        (dblk, ok) = fut.blocks[d]
+        let (dblk, _re_0_1) = fut.blocks[d]
+        ok = _re_0_1
         if not ok {
             t.errorf("invalid block name %s", d)
         }
@@ -218,7 +218,7 @@ export function test_dominators_single_block(t: &testing::T) {
 export function test_dominators_simple(t: &testing::T) {
     let mutable c = test_config(t)
     let fun = c.fun("entry", bloc("entry", valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), goto("a")), bloc("a", goto("b")), bloc("b", goto("c")), bloc("c", goto("exit")), bloc("exit", exit("mem")))
-    let doms = { "a": "entry", "b": "a", "c": "b", "exit": "c" }
+    let doms: {string: string} = { "a": "entry", "b": "a", "c": "b", "exit": "c" }
     check_func(fun.f)
     verify_dominators(t, fun, dominators, doms)
     verify_dominators(t, fun, dominators_simple, doms)
@@ -228,7 +228,7 @@ export function test_dominators_simple(t: &testing::T) {
 export function test_dominators_mult_pred_fwd(t: &testing::T) {
     let mutable c = test_config(t)
     let fun = c.fun("entry", bloc("entry", valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), valu("p", OP_CONST_BOOL, types::types[types::TBOOL], 1, nil), if_cond("p", "a", "c")), bloc("a", if_cond("p", "b", "c")), bloc("b", goto("c")), bloc("c", goto("exit")), bloc("exit", exit("mem")))
-    let doms = { "a": "entry", "b": "a", "c": "entry", "exit": "c" }
+    let doms: {string: string} = { "a": "entry", "b": "a", "c": "entry", "exit": "c" }
     check_func(fun.f)
     verify_dominators(t, fun, dominators, doms)
     verify_dominators(t, fun, dominators_simple, doms)
@@ -238,7 +238,7 @@ export function test_dominators_mult_pred_fwd(t: &testing::T) {
 export function test_dominators_dead_code(t: &testing::T) {
     let mutable c = test_config(t)
     let fun = c.fun("entry", bloc("entry", valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), valu("p", OP_CONST_BOOL, types::types[types::TBOOL], 0, nil), if_cond("p", "b3", "b5")), bloc("b2", exit("mem")), bloc("b3", goto("b2")), bloc("b4", goto("b2")), bloc("b5", goto("b2")))
-    let doms = { "b2": "entry", "b3": "entry", "b5": "entry" }
+    let doms: {string: string} = { "b2": "entry", "b3": "entry", "b5": "entry" }
     check_func(fun.f)
     verify_dominators(t, fun, dominators, doms)
     verify_dominators(t, fun, dominators_simple, doms)
@@ -248,7 +248,7 @@ export function test_dominators_dead_code(t: &testing::T) {
 export function test_dominators_mult_pred_rev(t: &testing::T) {
     let mutable c = test_config(t)
     let fun = c.fun("entry", bloc("entry", goto("first")), bloc("first", valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), valu("p", OP_CONST_BOOL, types::types[types::TBOOL], 1, nil), goto("a")), bloc("a", if_cond("p", "b", "first")), bloc("b", goto("c")), bloc("c", if_cond("p", "exit", "b")), bloc("exit", exit("mem")))
-    let doms = { "first": "entry", "a": "first", "b": "a", "c": "b", "exit": "c" }
+    let doms: {string: string} = { "first": "entry", "a": "first", "b": "a", "c": "b", "exit": "c" }
     check_func(fun.f)
     verify_dominators(t, fun, dominators, doms)
     verify_dominators(t, fun, dominators_simple, doms)
@@ -258,7 +258,7 @@ export function test_dominators_mult_pred_rev(t: &testing::T) {
 export function test_dominators_mult_pred(t: &testing::T) {
     let mutable c = test_config(t)
     let fun = c.fun("entry", bloc("entry", valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), valu("p", OP_CONST_BOOL, types::types[types::TBOOL], 1, nil), if_cond("p", "a", "c")), bloc("a", if_cond("p", "b", "c")), bloc("b", goto("c")), bloc("c", if_cond("p", "b", "exit")), bloc("exit", exit("mem")))
-    let doms = { "a": "entry", "b": "entry", "c": "entry", "exit": "c" }
+    let doms: {string: string} = { "a": "entry", "b": "entry", "c": "entry", "exit": "c" }
     check_func(fun.f)
     verify_dominators(t, fun, dominators, doms)
     verify_dominators(t, fun, dominators_simple, doms)
@@ -269,13 +269,13 @@ export function test_infinite_loop(t: &testing::T) {
     let mutable c = test_config(t)
     let fun = c.fun("entry", bloc("entry", valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), valu("p", OP_CONST_BOOL, types::types[types::TBOOL], 1, nil), goto("a")), bloc("a", goto("b")), bloc("b", goto("a")))
     check_func(fun.f)
-    let doms = { "a": "entry", "b": "a" }
+    let doms: {string: string} = { "a": "entry", "b": "a" }
     verify_dominators(t, fun, dominators, doms)
 }
 
 //x:linkname test_dom_tricky cmd/compile/internal/ssa.TestDomTricky
 export function test_dom_tricky(t: &testing::T) {
-    let doms = { "4": "1", "2": "4", "5": "4", "11": "4", "15": "4", "10": "15", "19": "15" }
+    let doms: {string: string} = { "4": "1", "2": "4", "5": "4", "11": "4", "15": "4", "10": "15", "19": "15" }
     let if4 = ([string; 2]) { "2", "5" }
     let if5 = ([string; 2]) { "15", "11" }
     let if15 = ([string; 2]) { "19", "10" }

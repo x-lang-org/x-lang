@@ -161,7 +161,7 @@ export function test_add_materialized_symbol(mutable t: &testing::T) {
     sb1.add_bytes(d1)
     sb2.add_bytes(d2)
     let exp_rel: [[Reloc]] = [[r1, r2], [r3]]
-    for (k, sb) in [sb1, sb2] {
+    for (k, sb) in (([&SymbolBuilder]) { sb1, sb2 }) {
         let mutable rsl = sb.relocs()
         let exp = exp_rel[k]
         if not same_reloc_slice(&rsl, exp) {

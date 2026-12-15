@@ -291,8 +291,8 @@ function parse_raw_private_key_inner<P: ecdsa::Point<P>>(c: &ecdsa::Curve<P>, ne
     if err != nil {
         return (nil, err)
     }
-    let mutable k: &ecdsa::PrivateKey = nil
-    (k, err) = ecdsa::new_private_key(c, data, q.bytes())
+    let (k, _re_0_1) = ecdsa::new_private_key(c, data, q.bytes())
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
@@ -458,8 +458,8 @@ function sign_fips<P: ecdsa::Point<P>>(c: &ecdsa::Curve<P>, priv: &PrivateKey, r
     if err != nil {
         return (nil, err)
     }
-    let mutable sig: &ecdsa::Signature = nil
-    (sig, err) = ecdsa::sign(c, sha512::new, k, rand, hash)
+    let (sig, _re_1_1) = ecdsa::sign(c, sha512::new, k, rand, hash)
+    err = _re_1_1
     if err != nil {
         return (nil, err)
     }
@@ -502,8 +502,8 @@ function sign_fips_deterministic<P: ecdsa::Point<P>>(c: &ecdsa::Curve<P>, hash_f
     if fips140only::enforced() and not fips140only::approved_hash(h()) {
         return (nil, errors::new("crypto/ecdsa: use of hash functions other than SHA-2 or SHA-3 is not allowed in FIPS 140-only mode"))
     }
-    let mutable sig: &ecdsa::Signature = nil
-    (sig, err) = ecdsa::sign_deterministic(c, h, k, hash)
+    let (sig, _re_2_1) = ecdsa::sign_deterministic(c, h, k, hash)
+    err = _re_2_1
     if err != nil {
         return (nil, err)
     }
@@ -577,8 +577,8 @@ function verify_fips<P: ecdsa::Point<P>>(c: &ecdsa::Curve<P>, pub: &PublicKey, h
     if err != nil {
         return false
     }
-    let mutable k: &ecdsa::PublicKey = nil
-    (k, err) = public_key_to_fips(c, pub)
+    let (k, _re_3_1) = public_key_to_fips(c, pub)
+    err = _re_3_1
     if err != nil {
         return false
     }

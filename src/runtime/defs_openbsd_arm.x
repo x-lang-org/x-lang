@@ -14,13 +14,13 @@ const EAGAIN = 0x23
 
 const ETIMEDOUT = 0x3c
 
-const O_WRONLY = 0x1
+const O_WRONLY_inner = 0x1
 
 const O_NONBLOCK = 0x4
 
-const O_CREAT = 0x200
+const O_CREAT_inner = 0x200
 
-const O_TRUNC = 0x400
+const O_TRUNC_inner = 0x400
 
 const O_CLOEXEC = 0x10000
 
@@ -32,11 +32,11 @@ const PROT_WRITE = 0x2
 
 const PROT_EXEC = 0x4
 
-const MAP_ANON = 0x1000
+const MAP_ANON_inner = 0x1000
 
-const MAP_PRIVATE = 0x2
+const MAP_PRIVATE_inner = 0x2
 
-const MAP_FIXED = 0x10
+const MAP_FIXED_inner = 0x10
 
 const MAP_STACK = 0x4000
 
@@ -192,7 +192,7 @@ struct Sigcontext {
     sc_fpreg: [uint64; 32],
 }
 
-struct Siginfo {
+struct Siginfo_inner {
     si_signo: int32,
     si_code: int32,
     si_errno: int32,

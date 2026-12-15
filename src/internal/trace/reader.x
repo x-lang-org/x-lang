@@ -68,9 +68,7 @@ export function new_reader(r: io::Reader) -> (&Reader, Error) {
 
 // Reader.read_event reads a single event from the stream.
 // If the stream has been exhausted, it returns an invalid event and io.EOF.
-export function (mutable r: &Reader).read_event() -> (Event, Error) {
-    let mutable e = Event {}
-    let mutable err: Error = nil
+export function (mutable r: &Reader).read_event() -> (mutable e: Event, mutable err: Error) {
     if r.done {
         return (Event {}, io::eof)
     }

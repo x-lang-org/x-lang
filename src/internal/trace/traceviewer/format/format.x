@@ -14,43 +14,43 @@
 module format
 
 export struct Data {
-    export events: [&Event],
-    export frames: {string: Frame},
-    export time_unit: string,
+    export events: [&Event] `json:"traceEvents"`,
+    export frames: {string: Frame} `json:"stackFrames"`,
+    export time_unit: string `json:"displayTimeUnit"`,
 }
 
 export struct Event {
-    export name: string,
-    export phase: string,
-    export scope: string,
-    export time: float,
-    export dur: float,
-    export pid: uint64,
-    export tid: uint64,
-    export id: uint64,
-    export bind_point: string,
-    export stack: integer,
-    export end_stack: integer,
-    export arg: any,
-    export cname: string,
-    export category: string,
+    export name: string `json:"name,omitempty"`,
+    export phase: string `json:"ph"`,
+    export scope: string `json:"s,omitempty"`,
+    export time: float `json:"ts"`,
+    export dur: float `json:"dur,omitempty"`,
+    export pid: uint64 `json:"pid"`,
+    export tid: uint64 `json:"tid"`,
+    export id: uint64 `json:"id,omitempty"`,
+    export bind_point: string `json:"bp,omitempty"`,
+    export stack: integer `json:"sf,omitempty"`,
+    export end_stack: integer `json:"esf,omitempty"`,
+    export arg: any `json:"args,omitempty"`,
+    export cname: string `json:"cname,omitempty"`,
+    export category: string `json:"cat,omitempty"`,
 }
 
 export struct Frame {
-    export name: string,
-    export parent: integer,
+    export name: string `json:"name"`,
+    export parent: integer `json:"parent,omitempty"`,
 }
 
 export struct NameArg {
-    export name: string,
+    export name: string `json:"name"`,
 }
 
 export struct BlockedArg {
-    export blocked: string,
+    export blocked: string `json:"blocked"`,
 }
 
 export struct SortIndexArg {
-    export index: integer,
+    export index: integer `json:"sort_index"`,
 }
 
 export struct HeapCountersArg {
@@ -76,6 +76,6 @@ export struct ThreadCountersArg {
 }
 
 export struct SchedCtxArg {
-    export thread_id: uint64,
-    export proc_id: uint64,
+    export thread_id: uint64 `json:"thread,omitempty"`,
+    export proc_id: uint64 `json:"proc,omitempty"`,
 }

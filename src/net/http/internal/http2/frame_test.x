@@ -94,7 +94,7 @@ export function test_write_data_padded(mutable t: &testing::T) {
         stream_id: 1,
         end_stream: true,
         data: "foo" as [byte],
-        pad: [],
+        pad: ([byte])::with_length(0),
         want_header: FrameHeader { type: FRAME_DATA, flags: FLAG_DATA_END_STREAM | FLAG_DATA_PADDED, length: 4, stream_id: 1 },
     }, struct { stream_id: uint32, end_stream: boolean, data: [byte], pad: [byte], want_header: FrameHeader } {
         stream_id: 1,
@@ -1010,8 +1010,8 @@ export function test_read_frame_header_and_body(mutable t: &testing::T) {
     if not fh.equal(want_header) {
         t.fatalf("ReadFrameHeader = %+v; want %+v", fh, want_header)
     }
-    let mutable f: Frame = nil
-    (f, err) = fr.read_frame_for_header(fh)
+    let (f, _re_0_1) = fr.read_frame_for_header(fh)
+    err = _re_0_1
     if err != nil {
         t.fatalf("ReadFrameForHeader failed: %v", err)
     }

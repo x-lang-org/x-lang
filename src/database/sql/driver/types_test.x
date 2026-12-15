@@ -38,12 +38,12 @@ let value_converter_tests: [ValueConverterTest] = [ValueConverterTest { c: bool_
     c: default_parameter_converter,
     in: now as T,
     out: nil,
-    err: "unsupported type driver.t, a struct",
+    err: "unsupported type driver.T, a struct",
 }, ValueConverterTest {
     c: default_parameter_converter,
     in: Is { 1 },
     out: nil,
-    err: "unsupported type driver.is, a slice of int",
+    err: "unsupported type driver.Is, a slice of int",
 }, ValueConverterTest { c: default_parameter_converter, in: Dec { exponent: -6 }, out: Dec { exponent: -6 }, err: "" }]
 
 export function test_value_converters(mutable t: &testing::T) {

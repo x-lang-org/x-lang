@@ -562,8 +562,8 @@ function parse_heap_sample(line: string, rate: int64, sampling: string, include_
         if err != nil {
             return fmt::errorf("malformed sample: %s: %v", line, err)
         }
-        let mutable size: int64 = 0
-        (size, err) = strconv::parse_int(size_string, 10, 64)
+        let (mutable size, _re_0_1) = strconv::parse_int(size_string, 10, 64)
+        err = _re_0_1
         if err != nil {
             return fmt::errorf("malformed sample: %s: %v", line, err)
         }
@@ -787,13 +787,13 @@ function parse_contention_sample(line: string, period: int64, cpu_hz: int64) -> 
     if sample_data == nil {
         return (nil, nil, err_unrecognized)
     }
-    let mutable v1: int64 = 0
-    (v1, err) = strconv::parse_int(sample_data[1], 10, 64)
+    let (mutable v1, _re_1_1) = strconv::parse_int(sample_data[1], 10, 64)
+    err = _re_1_1
     if err != nil {
         return (nil, nil, fmt::errorf("malformed sample: %s: %v", line, err))
     }
-    let mutable v2: int64 = 0
-    (v2, err) = strconv::parse_int(sample_data[2], 10, 64)
+    let (mutable v2, _re_2_1) = strconv::parse_int(sample_data[2], 10, 64)
+    err = _re_2_1
     if err != nil {
         return (nil, nil, fmt::errorf("malformed sample: %s: %v", line, err))
     }

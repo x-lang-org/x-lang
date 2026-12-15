@@ -17,7 +17,7 @@ const EINVAL = 22
 // prevents us from allocating more stack.
 //x:nosplit
 function sys_alloc_os(n: uintptr, vma_name: string) -> unsafe::Pointer {
-    let (p, err) = mmap(nil, n, PROT_READ | PROT_WRITE, MAP_ANON | MAP_PRIVATE, -1, 0)
+    let (p, err) = mmap_inner(nil, n, PROT_READ | PROT_WRITE, MAP_ANON_inner | MAP_PRIVATE_inner, -1, 0)
     if err != 0 {
         if err == EACCES {
             print("runtime: mmap: access denied\n")
@@ -40,7 +40,7 @@ const MADVISE_UNSUPPORTED = 0
 
 //x:linkname sys_unused_os runtime.sysUnusedOS
 function sys_unused_os(v: unsafe::Pointer, n: uintptr) {
-    if (v as uintptr) & (phys_page_size - 1) != 0 or n & (phys_page_size - 1) != 0 {
+    if (v as uintptr) & (phys_page_size_inner - 1) != 0 or n & (phys_page_size_inner - 1) != 0 {
         throw("unaligned sysUnused")
     }
     let mutable advise = atomic::load(&advise_unused)
@@ -60,7 +60,7 @@ function sys_unused_os(v: unsafe::Pointer, n: uintptr) {
                 atomic::store(&advise_unused, MADVISE_UNSUPPORTED)
             }
             {
-                let (p, err) = mmap(v, n, PROT_READ | PROT_WRITE, MAP_ANON | MAP_FIXED | MAP_PRIVATE, -1, 0)
+                let (p, err) = mmap_inner(v, n, PROT_READ | PROT_WRITE, MAP_ANON_inner | MAP_FIXED_inner | MAP_PRIVATE_inner, -1, 0)
                 if err == 0 and p != nil {
                     set_vma_name(p, n, "unused")
                 }
@@ -72,21 +72,21 @@ function sys_unused_os(v: unsafe::Pointer, n: uintptr) {
             }
             atomic::store(&advise_unused, MADVISE_UNSUPPORTED)
             {
-                let (p, err) = mmap(v, n, PROT_READ | PROT_WRITE, MAP_ANON | MAP_FIXED | MAP_PRIVATE, -1, 0)
+                let (p, err) = mmap_inner(v, n, PROT_READ | PROT_WRITE, MAP_ANON_inner | MAP_FIXED_inner | MAP_PRIVATE_inner, -1, 0)
                 if err == 0 and p != nil {
                     set_vma_name(p, n, "unused")
                 }
             }
         }
         MADVISE_UNSUPPORTED => {
-            let (p, err) = mmap(v, n, PROT_READ | PROT_WRITE, MAP_ANON | MAP_FIXED | MAP_PRIVATE, -1, 0)
+            let (p, err) = mmap_inner(v, n, PROT_READ | PROT_WRITE, MAP_ANON_inner | MAP_FIXED_inner | MAP_PRIVATE_inner, -1, 0)
             if err == 0 and p != nil {
                 set_vma_name(p, n, "unused")
             }
         }
     }
     if debug.harddecommit > 0 {
-        let (p, err) = mmap(v, n, PROT_NONE, MAP_ANON | MAP_FIXED | MAP_PRIVATE, -1, 0)
+        let (p, err) = mmap_inner(v, n, PROT_NONE, MAP_ANON_inner | MAP_FIXED_inner | MAP_PRIVATE_inner, -1, 0)
         if p != v or err != 0 {
             throw("runtime: cannot disable permissions in address space")
         }
@@ -97,8 +97,8 @@ function sys_unused_os(v: unsafe::Pointer, n: uintptr) {
 //x:linkname sys_used_os runtime.sysUsedOS
 function sys_used_os(v: unsafe::Pointer, n: uintptr) {
     if debug.harddecommit > 0 {
-        let (p, err) = mmap(v, n, PROT_READ | PROT_WRITE, MAP_ANON | MAP_FIXED | MAP_PRIVATE, -1, 0)
-        if err == ENOMEM {
+        let (p, err) = mmap_inner(v, n, PROT_READ | PROT_WRITE, MAP_ANON_inner | MAP_FIXED_inner | MAP_PRIVATE_inner, -1, 0)
+        if err == ENOMEM_inner {
             throw("runtime: out of memory")
         }
         if p != v or err != 0 {
@@ -111,9 +111,9 @@ function sys_used_os(v: unsafe::Pointer, n: uintptr) {
 
 //x:linkname sys_huge_page_os runtime.sysHugePageOS
 function sys_huge_page_os(v: unsafe::Pointer, n: uintptr) {
-    if phys_huge_page_size != 0 {
-        let beg = align_up(v as uintptr, phys_huge_page_size)
-        let end = align_down((v as uintptr) + n, phys_huge_page_size)
+    if phys_huge_page_size_inner != 0 {
+        let beg = align_up_inner(v as uintptr, phys_huge_page_size_inner)
+        let end = align_down((v as uintptr) + n, phys_huge_page_size_inner)
         if beg < end {
             madvise(beg as unsafe::Pointer, end - beg, MADV_HUGEPAGE)
         }
@@ -122,7 +122,7 @@ function sys_huge_page_os(v: unsafe::Pointer, n: uintptr) {
 
 //x:linkname sys_no_huge_page_os runtime.sysNoHugePageOS
 function sys_no_huge_page_os(v: unsafe::Pointer, n: uintptr) {
-    if (v as uintptr) & (phys_page_size - 1) != 0 {
+    if (v as uintptr) & (phys_page_size_inner - 1) != 0 {
         throw("unaligned sysNoHugePageOS")
     }
     madvise(v, n, MADV_NOHUGEPAGE)
@@ -130,10 +130,10 @@ function sys_no_huge_page_os(v: unsafe::Pointer, n: uintptr) {
 
 //x:linkname sys_huge_page_collapse_os runtime.sysHugePageCollapseOS
 function sys_huge_page_collapse_os(v: unsafe::Pointer, n: uintptr) {
-    if (v as uintptr) & (phys_page_size - 1) != 0 {
+    if (v as uintptr) & (phys_page_size_inner - 1) != 0 {
         throw("unaligned sysHugePageCollapseOS")
     }
-    if phys_huge_page_size == 0 {
+    if phys_huge_page_size_inner == 0 {
         return
     }
     madvise(v, n, MADV_COLLAPSE)
@@ -144,7 +144,7 @@ function sys_huge_page_collapse_os(v: unsafe::Pointer, n: uintptr) {
 // which prevents us from allocating more stack.
 //x:nosplit
 function sys_free_os(v: unsafe::Pointer, n: uintptr) {
-    munmap(v, n)
+    munmap_inner(v, n)
 }
 
 //x:linkname sys_fault_os runtime.sysFaultOS
@@ -155,7 +155,7 @@ function sys_fault_os(v: unsafe::Pointer, n: uintptr) {
 
 //x:linkname sys_reserve_os runtime.sysReserveOS
 function sys_reserve_os(v: unsafe::Pointer, n: uintptr, vma_name: string) -> unsafe::Pointer {
-    let (p, err) = mmap(v, n, PROT_NONE, MAP_ANON | MAP_PRIVATE, -1, 0)
+    let (p, err) = mmap_inner(v, n, PROT_NONE, MAP_ANON_inner | MAP_PRIVATE_inner, -1, 0)
     if err != 0 {
         return nil
     }
@@ -165,8 +165,8 @@ function sys_reserve_os(v: unsafe::Pointer, n: uintptr, vma_name: string) -> uns
 
 //x:linkname sys_map_os runtime.sysMapOS
 function sys_map_os(v: unsafe::Pointer, n: uintptr, vma_name: string) {
-    let (p, err) = mmap(v, n, PROT_READ | PROT_WRITE, MAP_ANON | MAP_FIXED | MAP_PRIVATE, -1, 0)
-    if err == ENOMEM {
+    let (p, err) = mmap_inner(v, n, PROT_READ | PROT_WRITE, MAP_ANON_inner | MAP_FIXED_inner | MAP_PRIVATE_inner, -1, 0)
+    if err == ENOMEM_inner {
         throw("runtime: out of memory")
     }
     if p != v or err != 0 {

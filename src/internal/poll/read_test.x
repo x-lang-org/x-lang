@@ -10,9 +10,7 @@ import runtime
 import sync
 import testing
 import time
-import unsafe as _
 
-//x:linkname test_read internal/poll.TestRead
 export function test_read(mutable t: &testing::T) {
     t.run("SpecialFile", function(mutable t: &testing::T) {
         let mutable wg = sync::WaitGroup {}
@@ -46,7 +44,6 @@ export function test_read(mutable t: &testing::T) {
     })
 }
 
-//x:linkname special_files internal/poll.specialFiles
 function special_files() -> [string] {
     let mutable ps: [string] = nil
     when runtime::GOOS is {

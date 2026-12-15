@@ -101,11 +101,11 @@ export function read_mem_stats(m: &MemStats) {
     start_the_world(stw)
 }
 
-//x:linkname double_check_read_mem_stats runtime.doubleCheckReadMemStats
-// double_check_read_mem_stats controls a double-check mode for ReadMemStats that
+//x:linkname double_check_read_mem_stats_inner runtime.doubleCheckReadMemStats
+// double_check_read_mem_stats_inner controls a double-check mode for ReadMemStats that
 // ensures consistency between the values that ReadMemStats is using and the
 // runtime-internal stats.
-let double_check_read_mem_stats = false
+let double_check_read_mem_stats_inner = false
 
 // readmemstats_m populates stats for internal runtime values.
 // The world must be stopped.
@@ -136,9 +136,9 @@ function readmemstats_m(mutable stats: &MemStats) {
     let gc_work_buf_in_use = cons_stats.in_work_bufs as uint64
     let total_mapped = gc_controller.heap_in_use.load() + gc_controller.heap_free.load() + gc_controller.heap_released.load() + memstats.stacks_sys.load() + memstats.mspan_sys.load() + memstats.mcache_sys.load() + memstats.buckhash_sys.load() + memstats.gc_misc_sys.load() + memstats.other_sys.load() + stack_in_use + gc_work_buf_in_use
     let heap_goal = gc_controller.heap_goal()
-    if double_check_read_mem_stats {
-        lock(&sched.sysmonlock)
-        lock(&trace.lock)
+    if double_check_read_mem_stats_inner {
+        lock_inner(&sched.sysmonlock)
+        lock_inner(&trace.lock)
         if gc_controller.heap_in_use.load() != cons_stats.in_heap as uint64 {
             print("runtime: heapInUse=", gc_controller.heap_in_use.load(), "\n")
             print("runtime: consistent value=", cons_stats.in_heap, "\n")
@@ -173,8 +173,8 @@ function readmemstats_m(mutable stats: &MemStats) {
             print("runtime: totalMapped-released=", total_mapped - (cons_stats.released as uint64), "\n")
             throw("mappedReady and other memstats are not equal")
         }
-        unlock(&trace.lock)
-        unlock(&sched.sysmonlock)
+        unlock_inner(&trace.lock)
+        unlock_inner(&sched.sysmonlock)
     }
     stats.alloc = total_alloc - total_free
     stats.total_alloc = total_alloc
@@ -224,7 +224,7 @@ function read_gc_stats_m(mutable pauses: &[uint64]) {
     if p.capacity() < memstats.pause_ns.length() + 3 {
         throw("short slice passed to readGCStats")
     }
-    lock(&mheap_.lock)
+    lock_inner(&mheap_.lock)
     let mutable n = memstats.numgc
     if n > memstats.pause_ns.length() as uint32 {
         n = memstats.pause_ns.length() as uint32
@@ -242,7 +242,7 @@ function read_gc_stats_m(mutable pauses: &[uint64]) {
     p[n + n] = memstats.last_gc_unix
     p[n + n + 1] = memstats.numgc as uint64
     p[n + n + 2] = memstats.pause_total_ns
-    unlock(&mheap_.lock)
+    unlock_inner(&mheap_.lock)
     *pauses = p[..<n + n + 3]
 }
 
@@ -343,7 +343,7 @@ function (mutable a: &HeapStatsDelta).merge(b: &HeapStatsDelta) {
 struct ConsistentHeapStats {
     stats: [HeapStatsDelta; 3],
     gen: atomic::Uint32,
-    no_p_lock: Mutex,
+    no_p_lock: Mutex_inner,
 }
 
 // ConsistentHeapStats.acquire returns a heapStatsDelta to be updated. In effect,
@@ -361,7 +361,7 @@ struct ConsistentHeapStats {
 //x:nosplit
 function (mutable m: &ConsistentHeapStats).acquire() -> &HeapStatsDelta {
     {
-        let mutable pp = getg().m.p.ptr()
+        let mutable pp = getg_inner().m.p.ptr()
         if pp != nil {
             let seq = pp.stats_seq.add(1)
             if seq % 2 == 0 {
@@ -369,7 +369,7 @@ function (mutable m: &ConsistentHeapStats).acquire() -> &HeapStatsDelta {
                 throw("bad sequence number")
             }
         } else {
-            lock(&m.no_p_lock)
+            lock_inner(&m.no_p_lock)
         }
     }
     let gen = m.gen.load() % 3
@@ -389,7 +389,7 @@ function (mutable m: &ConsistentHeapStats).acquire() -> &HeapStatsDelta {
 //x:nosplit
 function (mutable m: &ConsistentHeapStats).release() {
     {
-        let mutable pp = getg().m.p.ptr()
+        let mutable pp = getg_inner().m.p.ptr()
         if pp != nil {
             let seq = pp.stats_seq.add(1)
             if seq % 2 != 0 {
@@ -397,7 +397,7 @@ function (mutable m: &ConsistentHeapStats).release() {
                 throw("bad sequence number")
             }
         } else {
-            unlock(&m.no_p_lock)
+            unlock_inner(&m.no_p_lock)
         }
     }
 }
@@ -427,15 +427,15 @@ function (m: &ConsistentHeapStats).unsafe_clear() {
 // Not safe to call concurrently. The world must be stopped
 // or metricsSema must be held.
 function (mutable m: &ConsistentHeapStats).read(mutable out: &HeapStatsDelta) {
-    let mp = acquirem()
+    let mp = acquirem_inner()
     let curr_gen = m.gen.load()
     let mutable prev_gen = curr_gen - 1
     if curr_gen == 0 {
         prev_gen = 2
     }
-    lock(&m.no_p_lock)
+    lock_inner(&m.no_p_lock)
     m.gen.swap((curr_gen + 1) % 3)
-    unlock(&m.no_p_lock)
+    unlock_inner(&m.no_p_lock)
     for p in allp {
         while p.stats_seq.load() % 2 != 0 {
         }
@@ -443,7 +443,7 @@ function (mutable m: &ConsistentHeapStats).read(mutable out: &HeapStatsDelta) {
     m.stats[curr_gen].merge(&m.stats[prev_gen])
     m.stats[prev_gen] = HeapStatsDelta {}
     *out = m.stats[curr_gen]
-    releasem(mp)
+    releasem_inner(mp)
 }
 
 struct CpuStats {

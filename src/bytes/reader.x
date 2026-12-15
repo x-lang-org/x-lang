@@ -156,8 +156,8 @@ export function (mutable r: &Reader).write_to(w: io::Writer) -> (int64, Error) {
         return (0, nil)
     }
     let b = r.s[r.i..]
-    let mutable m: integer = 0
-    (m, err) = w.write(b)
+    let (m, _re_0_1) = w.write(b)
+    err = _re_0_1
     if m > b.length() {
         panic("bytes.Reader.WriteTo: invalid Write count")
     }

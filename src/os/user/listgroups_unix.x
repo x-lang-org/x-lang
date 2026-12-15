@@ -58,8 +58,8 @@ function list_groups_from_reader(u: &User, r: io::Reader) -> ([string], Error) {
             continue
         }
         let gid = parts[2] as string
-        let mutable num_gid: integer = 0
-        (num_gid, err) = strconv::atoi(gid)
+        let (num_gid, _re_0_1) = strconv::atoi(gid)
+        err = _re_0_1
         if err != nil or num_gid == primary_gid {
             continue
         }

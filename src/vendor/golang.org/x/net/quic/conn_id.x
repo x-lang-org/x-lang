@@ -46,8 +46,8 @@ function (mutable s: &ConnIDState).init_client(mutable c: &Conn) -> Error {
     c.endpoint.conns_map.update_conn_i_ds(function(mutable conns: &ConnsMap) {
         conns.add_conn_id(c, locid)
     })
-    let mutable remid: [byte] = nil
-    (remid, err) = c.new_conn_id(-1)
+    let (remid, _re_0_1) = c.new_conn_id(-1)
+    err = _re_0_1
     if err != nil {
         return err
     }

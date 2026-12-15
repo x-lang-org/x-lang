@@ -121,9 +121,8 @@ export function decrypt_pem_block(b: &pem::Block, password: [byte]) -> ([byte], 
     if not ok {
         return (nil, errors::new("x509: no DEK-Info header in block"))
     }
-    let mutable mode: string = ""
-    let mutable hex_iv: string = ""
-    (mode, hex_iv, ok) = strings::cut(dek, ",")
+    let (mode, hex_iv, _re_0_2) = strings::cut(dek, ",")
+    ok = _re_0_2
     if not ok {
         return (nil, errors::new("x509: malformed DEK-Info header"))
     }
@@ -139,8 +138,8 @@ export function decrypt_pem_block(b: &pem::Block, password: [byte]) -> ([byte], 
         return (nil, errors::new("x509: incorrect IV size"))
     }
     let key = ciph.derive_key(password, iv[..<8])
-    let mutable block: cipher::Block = nil
-    (block, err) = ciph.cipher_func(key)
+    let (block, _re_1_1) = ciph.cipher_func(key)
+    err = _re_1_1
     if err != nil {
         return (nil, err)
     }

@@ -6,13 +6,11 @@
 module runtime_test
 
 import testing
-import unsafe as _
 
 let mutable res: int64
 
 let mutable ures: uint64
 
-//x:linkname test_float_truncation runtime.TestFloatTruncation
 export function test_float_truncation(mutable t: &testing::T) {
     let testdata: [struct { input: float, conv_int64: int64, conv_u_int64: uint64, overflow: boolean }] = [
         struct { input: float, conv_int64: int64, conv_u_int64: uint64, overflow: boolean } { input: 0x7fffffffffffffff, conv_int64: 0x7fffffffffffffff, conv_u_int64: 0x8000000000000000 },

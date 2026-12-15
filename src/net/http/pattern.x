@@ -62,8 +62,7 @@ struct Segment {
 // The "{$}" and "{name...}" wildcard must occur at the end of PATH.
 // PATH may end with a '/'.
 // Wildcard names in a path must be distinct.
-function parse_pattern(s: string) -> (&Pattern, Error) {
-    let mutable err: Error = nil
+function parse_pattern(s: string) -> (_: &Pattern, mutable err: Error) {
     if s.length() == 0 {
         return (nil, errors::new("empty pattern"))
     }
@@ -144,8 +143,8 @@ function parse_pattern(s: string) -> (&Pattern, Error) {
                     p.segments = p.segments.appending(Segment { s: "/" })
                     break
                 }
-                let mutable multi: boolean = false
-                (name, multi) = strings::cut_suffix(name, "...")
+                let (_re_0_0, multi) = strings::cut_suffix(name, "...")
+                name = _re_0_0
                 if multi and rest.length() != 0 {
                     return (nil, errors::new("{...} wildcard not at end"))
                 }

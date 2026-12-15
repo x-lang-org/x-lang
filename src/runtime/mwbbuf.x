@@ -132,12 +132,12 @@ function (mutable b: &WbBuf).get2() -> &[uintptr; 2] {
 //x:nowritebarrierrec
 //x:nosplit
 function wb_buf_flush() {
-    if getg().m.dying > 0 {
-        getg().m.p.ptr().wb_buf.discard()
+    if getg_inner().m.dying > 0 {
+        getg_inner().m.p.ptr().wb_buf.discard()
         return
     }
     systemstack(function() {
-        wb_buf_flush1(getg().m.p.ptr())
+        wb_buf_flush1(getg_inner().m.p.ptr())
     })
 }
 

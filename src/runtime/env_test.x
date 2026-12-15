@@ -8,9 +8,7 @@ module runtime_test
 import runtime
 import syscall
 import testing
-import unsafe as _
 
-//x:linkname test_fixed_goroot runtime.TestFixedGOROOT
 export function test_fixed_goroot(mutable t: &testing::T) {
     {
         let (orig, ok) = syscall::getenv("GOROOT")
@@ -21,7 +19,7 @@ export function test_fixed_goroot(mutable t: &testing::T) {
         }
     }
     let envs = runtime::envs()
-    let oldenvs = (nil as [string]).extend(envs)
+    let oldenvs = ([string])::with_length(0).extend(envs)
     defer runtime::set_envs(oldenvs)
     let want = runtime::goroot()
     runtime::set_envs(envs[..<0].appending("GOROOT=" + want))

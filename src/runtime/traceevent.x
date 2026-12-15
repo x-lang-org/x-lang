@@ -62,7 +62,7 @@ function (e: TraceEventWriter).event(ev: tracev2::EventType, args: [TraceArg]...
 // It then returns a traceArg representing that stack which may be
 // passed to write.
 function (tl: TraceLocker).stack(skip: integer) -> TraceArg {
-    return trace_stack(skip, nil, &trace.stack_tab[tl.gen % 2]) as TraceArg
+    return trace_stack_inner(skip, nil, &trace.stack_tab[tl.gen % 2]) as TraceArg
 }
 
 // TraceLocker.start_pc takes a start PC for a task and produces a unique

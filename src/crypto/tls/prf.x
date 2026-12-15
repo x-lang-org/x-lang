@@ -158,7 +158,7 @@ function keys_from_master_secret(version: uint16, suite: &CipherSuite_inner, mas
 function new_finished_hash(version: uint16, cipher_suite: &CipherSuite_inner) -> FinishedHash {
     let mutable buffer: [byte] = nil
     if version >= VERSION_TLS12 {
-        buffer = []
+        buffer = ([byte])::with_length(0)
     }
     let (prf, hash) = prf_and_hash_for_version(version, cipher_suite)
     if hash != 0 {

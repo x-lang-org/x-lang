@@ -71,8 +71,8 @@ function fixwd_inner(paths: [string]...) -> boolean {
 // task-specific getwd
 function getwd_inner() -> (string, Error) {
     let mutable err: Error = nil
-    let mutable fd: integer = 0
-    (fd, err) = open_inner(".", O_RDONLY)
+    let (fd, _re_0_1) = open_inner(".", O_RDONLY)
+    err = _re_0_1
     if err != nil {
         return ("", err)
     }

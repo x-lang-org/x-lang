@@ -78,7 +78,7 @@ export type PostProcessor = (io::Reader, io::Writer, plugin::UI) -> Error
 let mutable interactive_mode = false
 
 // pprof_commands are the report generation commands recognized by pprof.
-let mutable pprof_commands = {
+let mutable pprof_commands: Commands = {
     "comments": &Command {
         format: report::COMMENTS,
         post_process: nil,
@@ -282,7 +282,7 @@ let mutable pprof_commands = {
 }
 
 // config_help contains help text per configuration parameter.
-let mutable config_help = {
+let mutable config_help: {string: string} = {
     "output": help_text("Output filename for file-based outputs"),
     "drop_negative": help_text("Ignore negative differences", "Do not show any locations with values <0."),
     "call_tree": help_text("Create a context-sensitive call tree", "Treat locations reached through different paths as separate."),
@@ -408,7 +408,7 @@ function browsers() -> [string] {
             cmds = cmds.appending("cmd /c start")
         }
         _ => {
-            cmds = cmds.extend(["chrome", "google-chrome", "chromium", "firefox", "sensible-browser"])
+            cmds = cmds.extend(([string]) { "chrome", "google-chrome", "chromium", "firefox", "sensible-browser" })
             if os::getenv("DISPLAY") != "" {
                 cmds = cmds.appending("xdg-open")
             }

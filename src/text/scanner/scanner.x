@@ -84,7 +84,7 @@ export const COMMENT = -8
 // internal use only
 const SKIP_COMMENT = -9
 
-let token_string_inner = {
+let token_string_inner: {character: string} = {
     EOF: "EOF",
     IDENT: "Ident",
     INT: "Int",

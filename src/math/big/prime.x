@@ -137,7 +137,7 @@ function (n: Nat).probably_prime_lucas(stk: &Stack) -> boolean {
         return n.cmp(nat_two) == 0
     }
     let mutable p = 3 as Word
-    let mutable d: Nat = [1]
+    let mutable d = Nat { 1 }
     let mutable t1 = nil as Nat
     let int_d = &Int { abs_field: d }
     let mutable int_n = &Int { abs_field: n }
@@ -174,7 +174,7 @@ function (n: Nat).probably_prime_lucas(stk: &Stack) -> boolean {
         let mutable i = s.bit_len() as integer
         while i >= 0 {
             if s.bit(i as uint) != 0 {
-                t1 = t1.mul(stk, vk, vk1)
+                t1 = t1.mul_inner(stk, vk, vk1)
                 t1 = t1.add(t1, n)
                 t1 = t1.sub(t1, nat_p)
                 (t2, vk) = t2.div(stk, vk, t1, n)
@@ -182,7 +182,7 @@ function (n: Nat).probably_prime_lucas(stk: &Stack) -> boolean {
                 t1 = t1.add(t1, nm2)
                 (t2, vk1) = t2.div(stk, vk1, t1, n)
             } else {
-                t1 = t1.mul(stk, vk, vk1)
+                t1 = t1.mul_inner(stk, vk, vk1)
                 t1 = t1.add(t1, n)
                 t1 = t1.sub(t1, nat_p)
                 (t2, vk1) = t2.div(stk, vk1, t1, n)
@@ -194,7 +194,7 @@ function (n: Nat).probably_prime_lucas(stk: &Stack) -> boolean {
         }
     }
     if vk.cmp(nat_two) == 0 or vk.cmp(nm2) == 0 {
-        let mutable t1 = t1.mul(stk, vk, nat_p)
+        let mutable t1 = t1.mul_inner(stk, vk, nat_p)
         let mutable t2 = t2.lsh(vk1, 1)
         if t1.cmp(t2) < 0 {
             (t1, t2) = (t2, t1)

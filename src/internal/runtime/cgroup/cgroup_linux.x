@@ -66,8 +66,8 @@ export function open_cpu(scratch: [byte]) -> (CPU, Error) {
             }
             n2 = base[n..].copy_from(V1_PERIOD_FILE)
             path = base[..<n + n2]
-            let mutable period_fd: integer = 0
-            (period_fd, errno) = linux::open(&path[0], linux::O_RDONLY | linux::O_CLOEXEC, 0)
+            let (period_fd, _re_0_1) = linux::open(&path[0], linux::O_RDONLY | linux::O_CLOEXEC, 0)
+            errno = _re_0_1
             if errno != 0 {
                 return (CPU {}, err_syscall_failed)
             }
@@ -99,15 +99,15 @@ export function read_cpu_limit(c: CPU) -> (float, boolean, Error) {
         1 => {
             let (quota, mutable err) = read_v1_number(c.quota_fd)
             if err != nil {
-                return (0, false, err_malformed_file)
+                return (0, false, err_malformed_file_inner)
             }
             if quota < 0 {
                 return (0, false, nil)
             }
-            let mutable period: int64 = 0
-            (period, err) = read_v1_number(c.period_fd)
+            let (period, _re_1_1) = read_v1_number(c.period_fd)
+            err = _re_1_1
             if err != nil {
-                return (0, false, err_malformed_file)
+                return (0, false, err_malformed_file_inner)
             }
             return ((quota as float) / (period as float), true, nil)
         }
@@ -130,10 +130,10 @@ function read_v1_number(fd: integer) -> (int64, Error) {
         return (0, err_syscall_failed)
     }
     if n == b.length() {
-        return (0, err_malformed_file)
+        return (0, err_malformed_file_inner)
     }
     let buf = b[..<n]
-    return parse_v1_number(buf)
+    return parse_v1_number_inner(buf)
 }
 
 //x:linkname read_v2_limit internal/runtime/cgroup.readV2Limit
@@ -145,10 +145,10 @@ function read_v2_limit(fd: integer) -> (float, boolean, Error) {
         return (0, false, err_syscall_failed)
     }
     if n == b.length() {
-        return (0, false, err_malformed_file)
+        return (0, false, err_malformed_file_inner)
     }
     let buf = b[..<n]
-    return parse_v2_limit(buf)
+    return parse_v2_limit_inner(buf)
 }
 
 //x:linkname find_cpu internal/runtime/cgroup.FindCPU
@@ -182,7 +182,7 @@ export function find_cpu_cgroup(out: [byte], scratch: [byte]) -> (integer, Versi
     } else if errno != 0 {
         return (0, 0, err_syscall_failed)
     }
-    let (n, version, err) = parse_cpu_cgroup(fd, linux::read, out[..], scratch)
+    let (n, version, err) = parse_cpu_cgroup_inner(fd, linux::read, out[..], scratch)
     if err != nil {
         linux::close(fd)
         return (0, 0, err)
@@ -209,7 +209,7 @@ export function find_cpu_mount_point(out: [byte], cgroup: [byte], version: Versi
     } else if errno != 0 {
         return (0, err_syscall_failed)
     }
-    let (n, err) = parse_cpu_mount(fd, linux::read, out, cgroup, version, scratch)
+    let (n, err) = parse_cpu_mount_inner(fd, linux::read, out, cgroup, version, scratch)
     if err != nil {
         linux::close(fd)
         return (0, err)

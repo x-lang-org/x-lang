@@ -19,125 +19,7 @@ let mutable zero_: float
 export function test_float_set_float64_string(mutable t: &testing::T) {
     let inf = math::inf(0)
     let nan = math::nan()
-    for test in [
-        struct { s: string, x: float } { s: "0", x: 0 },
-        struct { s: string, x: float } { s: "-0", x: -zero_ },
-        struct { s: string, x: float } { s: "+0", x: 0 },
-        struct { s: string, x: float } { s: "1", x: 1 },
-        struct { s: string, x: float } { s: "-1", x: -1 },
-        struct { s: string, x: float } { s: "+1", x: 1 },
-        struct { s: string, x: float } { s: "1.234", x: 1.234 },
-        struct { s: string, x: float } { s: "-1.234", x: -1.234 },
-        struct { s: string, x: float } { s: "+1.234", x: 1.234 },
-        struct { s: string, x: float } { s: ".1", x: 0.1 },
-        struct { s: string, x: float } { s: "1.", x: 1 },
-        struct { s: string, x: float } { s: "+1.", x: 1 },
-        struct { s: string, x: float } { s: "0e100", x: 0 },
-        struct { s: string, x: float } { s: "-0e+100", x: -zero_ },
-        struct { s: string, x: float } { s: "+0e-100", x: 0 },
-        struct { s: string, x: float } { s: "0E100", x: 0 },
-        struct { s: string, x: float } { s: "-0E+100", x: -zero_ },
-        struct { s: string, x: float } { s: "+0E-100", x: 0 },
-        struct { s: string, x: float } { s: "1.e10", x: 1e10 },
-        struct { s: string, x: float } { s: "1e+10", x: 1e10 },
-        struct { s: string, x: float } { s: "+1e-10", x: 1e-10 },
-        struct { s: string, x: float } { s: "1E10", x: 1e10 },
-        struct { s: string, x: float } { s: "1.E+10", x: 1e10 },
-        struct { s: string, x: float } { s: "+1E-10", x: 1e-10 },
-        struct { s: string, x: float } { s: "Inf", x: inf },
-        struct { s: string, x: float } { s: "+Inf", x: inf },
-        struct { s: string, x: float } { s: "-Inf", x: -inf },
-        struct { s: string, x: float } { s: "inf", x: inf },
-        struct { s: string, x: float } { s: "+inf", x: inf },
-        struct { s: string, x: float } { s: "-inf", x: -inf },
-        struct { s: string, x: float } { s: "", x: nan },
-        struct { s: string, x: float } { s: "-", x: nan },
-        struct { s: string, x: float } { s: "0x", x: nan },
-        struct { s: string, x: float } { s: "0e", x: nan },
-        struct { s: string, x: float } { s: "1.2ef", x: nan },
-        struct { s: string, x: float } { s: "2..3", x: nan },
-        struct { s: string, x: float } { s: "123..", x: nan },
-        struct { s: string, x: float } { s: "infinity", x: nan },
-        struct { s: string, x: float } { s: "foobar", x: nan },
-        struct { s: string, x: float } { s: "_", x: nan },
-        struct { s: string, x: float } { s: "0_", x: nan },
-        struct { s: string, x: float } { s: "1__0", x: nan },
-        struct { s: string, x: float } { s: "123_.", x: nan },
-        struct { s: string, x: float } { s: "123._", x: nan },
-        struct { s: string, x: float } { s: "123._4", x: nan },
-        struct { s: string, x: float } { s: "1_2.3_4_", x: nan },
-        struct { s: string, x: float } { s: "_.123", x: nan },
-        struct { s: string, x: float } { s: "_123.456", x: nan },
-        struct { s: string, x: float } { s: "10._0", x: nan },
-        struct { s: string, x: float } { s: "10.0e_0", x: nan },
-        struct { s: string, x: float } { s: "10.0e0_", x: nan },
-        struct { s: string, x: float } { s: "0P-0__0", x: nan },
-        struct { s: string, x: float } { s: "3.14159265", x: 3.14159265 },
-        struct { s: string, x: float } { s: "-687436.79457e-245", x: -687436.79457e-245 },
-        struct { s: string, x: float } { s: "-687436.79457E245", x: -687436.79457e245 },
-        struct { s: string, x: float } { s: ".0000000000000000000000000000000000000001", x: 1e-40 },
-        struct { s: string, x: float } { s: "+10000000000000000000000000000000000000000e-0", x: 1e40 },
-        struct { s: string, x: float } { s: "0p0", x: 0 },
-        struct { s: string, x: float } { s: "-0p0", x: -zero_ },
-        struct { s: string, x: float } { s: "1p10", x: 1 << 10 },
-        struct { s: string, x: float } { s: "1p+10", x: 1 << 10 },
-        struct { s: string, x: float } { s: "+1p-10", x: 1.0 / (1 << 10) },
-        struct { s: string, x: float } { s: "1024p-12", x: 0.25 },
-        struct { s: string, x: float } { s: "-1p10", x: -1024 },
-        struct { s: string, x: float } { s: "1.5p1", x: 3 },
-        struct { s: string, x: float } { s: "0b0", x: 0 },
-        struct { s: string, x: float } { s: "-0b0", x: -zero_ },
-        struct { s: string, x: float } { s: "0b0e+10", x: 0 },
-        struct { s: string, x: float } { s: "-0b0e-10", x: -zero_ },
-        struct { s: string, x: float } { s: "0b1010", x: 10 },
-        struct { s: string, x: float } { s: "0B1010E2", x: 1000 },
-        struct { s: string, x: float } { s: "0b.1", x: 0.5 },
-        struct { s: string, x: float } { s: "0b.001", x: 0.125 },
-        struct { s: string, x: float } { s: "0b.001e3", x: 125 },
-        struct { s: string, x: float } { s: "0b0p+10", x: 0 },
-        struct { s: string, x: float } { s: "-0b0p-10", x: -zero_ },
-        struct { s: string, x: float } { s: "0b.1010p4", x: 10 },
-        struct { s: string, x: float } { s: "0b1p-1", x: 0.5 },
-        struct { s: string, x: float } { s: "0b001p-3", x: 0.125 },
-        struct { s: string, x: float } { s: "0b.001p3", x: 1 },
-        struct { s: string, x: float } { s: "0b0.01p2", x: 1 },
-        struct { s: string, x: float } { s: "0b0.01P+2", x: 1 },
-        struct { s: string, x: float } { s: "0o0", x: 0 },
-        struct { s: string, x: float } { s: "-0o0", x: -zero_ },
-        struct { s: string, x: float } { s: "0o0e+10", x: 0 },
-        struct { s: string, x: float } { s: "-0o0e-10", x: -zero_ },
-        struct { s: string, x: float } { s: "0o12", x: 10 },
-        struct { s: string, x: float } { s: "0O12E2", x: 1000 },
-        struct { s: string, x: float } { s: "0o.4", x: 0.5 },
-        struct { s: string, x: float } { s: "0o.01", x: 0.015625 },
-        struct { s: string, x: float } { s: "0o.01e3", x: 15.625 },
-        struct { s: string, x: float } { s: "0o0p+10", x: 0 },
-        struct { s: string, x: float } { s: "-0o0p-10", x: -zero_ },
-        struct { s: string, x: float } { s: "0o.12p6", x: 10 },
-        struct { s: string, x: float } { s: "0o4p-3", x: 0.5 },
-        struct { s: string, x: float } { s: "0o0014p-6", x: 0.1875 },
-        struct { s: string, x: float } { s: "0o.001p9", x: 1 },
-        struct { s: string, x: float } { s: "0o0.01p7", x: 2 },
-        struct { s: string, x: float } { s: "0O0.01P+2", x: 0.0625 },
-        struct { s: string, x: float } { s: "0x0", x: 0 },
-        struct { s: string, x: float } { s: "-0x0", x: -zero_ },
-        struct { s: string, x: float } { s: "0x0p+10", x: 0 },
-        struct { s: string, x: float } { s: "-0x0p-10", x: -zero_ },
-        struct { s: string, x: float } { s: "0xff", x: 255 },
-        struct { s: string, x: float } { s: "0X.8p1", x: 1 },
-        struct { s: string, x: float } { s: "-0X0.00008p16", x: -0.5 },
-        struct { s: string, x: float } { s: "-0X0.00008P+16", x: -0.5 },
-        struct { s: string, x: float } { s: "0x0.0000000000001p-1022", x: math::SMALLEST_NONZERO_FLOAT64 },
-        struct { s: string, x: float } { s: "0x1.fffffffffffffp1023", x: math::MAX_FLOAT64 },
-        struct { s: string, x: float } { s: "0_0", x: 0 },
-        struct { s: string, x: float } { s: "1_000.", x: 1000 },
-        struct { s: string, x: float } { s: "1_2_3.4_5_6", x: 123.456 },
-        struct { s: string, x: float } { s: "1.0e0_0", x: 1 },
-        struct { s: string, x: float } { s: "1p+1_0", x: 1024 },
-        struct { s: string, x: float } { s: "0b_1000", x: 0x8 },
-        struct { s: string, x: float } { s: "0b_1011_1101", x: 0xbd },
-        struct { s: string, x: float } { s: "0x_f0_0d_1eP+0_8", x: 0xf00d1e00 }
-    ] {
+    for test in (([struct { s: string, x: float }]) { struct { s: string, x: float } { s: "0", x: 0 }, struct { s: string, x: float } { s: "-0", x: -zero_ }, struct { s: string, x: float } { s: "+0", x: 0 }, struct { s: string, x: float } { s: "1", x: 1 }, struct { s: string, x: float } { s: "-1", x: -1 }, struct { s: string, x: float } { s: "+1", x: 1 }, struct { s: string, x: float } { s: "1.234", x: 1.234 }, struct { s: string, x: float } { s: "-1.234", x: -1.234 }, struct { s: string, x: float } { s: "+1.234", x: 1.234 }, struct { s: string, x: float } { s: ".1", x: 0.1 }, struct { s: string, x: float } { s: "1.", x: 1 }, struct { s: string, x: float } { s: "+1.", x: 1 }, struct { s: string, x: float } { s: "0e100", x: 0 }, struct { s: string, x: float } { s: "-0e+100", x: -zero_ }, struct { s: string, x: float } { s: "+0e-100", x: 0 }, struct { s: string, x: float } { s: "0E100", x: 0 }, struct { s: string, x: float } { s: "-0E+100", x: -zero_ }, struct { s: string, x: float } { s: "+0E-100", x: 0 }, struct { s: string, x: float } { s: "1.e10", x: 1e10 }, struct { s: string, x: float } { s: "1e+10", x: 1e10 }, struct { s: string, x: float } { s: "+1e-10", x: 1e-10 }, struct { s: string, x: float } { s: "1E10", x: 1e10 }, struct { s: string, x: float } { s: "1.E+10", x: 1e10 }, struct { s: string, x: float } { s: "+1E-10", x: 1e-10 }, struct { s: string, x: float } { s: "Inf", x: inf }, struct { s: string, x: float } { s: "+Inf", x: inf }, struct { s: string, x: float } { s: "-Inf", x: -inf }, struct { s: string, x: float } { s: "inf", x: inf }, struct { s: string, x: float } { s: "+inf", x: inf }, struct { s: string, x: float } { s: "-inf", x: -inf }, struct { s: string, x: float } { s: "", x: nan }, struct { s: string, x: float } { s: "-", x: nan }, struct { s: string, x: float } { s: "0x", x: nan }, struct { s: string, x: float } { s: "0e", x: nan }, struct { s: string, x: float } { s: "1.2ef", x: nan }, struct { s: string, x: float } { s: "2..3", x: nan }, struct { s: string, x: float } { s: "123..", x: nan }, struct { s: string, x: float } { s: "infinity", x: nan }, struct { s: string, x: float } { s: "foobar", x: nan }, struct { s: string, x: float } { s: "_", x: nan }, struct { s: string, x: float } { s: "0_", x: nan }, struct { s: string, x: float } { s: "1__0", x: nan }, struct { s: string, x: float } { s: "123_.", x: nan }, struct { s: string, x: float } { s: "123._", x: nan }, struct { s: string, x: float } { s: "123._4", x: nan }, struct { s: string, x: float } { s: "1_2.3_4_", x: nan }, struct { s: string, x: float } { s: "_.123", x: nan }, struct { s: string, x: float } { s: "_123.456", x: nan }, struct { s: string, x: float } { s: "10._0", x: nan }, struct { s: string, x: float } { s: "10.0e_0", x: nan }, struct { s: string, x: float } { s: "10.0e0_", x: nan }, struct { s: string, x: float } { s: "0P-0__0", x: nan }, struct { s: string, x: float } { s: "3.14159265", x: 3.14159265 }, struct { s: string, x: float } { s: "-687436.79457e-245", x: -687436.79457e-245 }, struct { s: string, x: float } { s: "-687436.79457E245", x: -687436.79457e245 }, struct { s: string, x: float } { s: ".0000000000000000000000000000000000000001", x: 1e-40 }, struct { s: string, x: float } { s: "+10000000000000000000000000000000000000000e-0", x: 1e40 }, struct { s: string, x: float } { s: "0p0", x: 0 }, struct { s: string, x: float } { s: "-0p0", x: -zero_ }, struct { s: string, x: float } { s: "1p10", x: 1 << 10 }, struct { s: string, x: float } { s: "1p+10", x: 1 << 10 }, struct { s: string, x: float } { s: "+1p-10", x: 1.0 / (1 << 10) }, struct { s: string, x: float } { s: "1024p-12", x: 0.25 }, struct { s: string, x: float } { s: "-1p10", x: -1024 }, struct { s: string, x: float } { s: "1.5p1", x: 3 }, struct { s: string, x: float } { s: "0b0", x: 0 }, struct { s: string, x: float } { s: "-0b0", x: -zero_ }, struct { s: string, x: float } { s: "0b0e+10", x: 0 }, struct { s: string, x: float } { s: "-0b0e-10", x: -zero_ }, struct { s: string, x: float } { s: "0b1010", x: 10 }, struct { s: string, x: float } { s: "0B1010E2", x: 1000 }, struct { s: string, x: float } { s: "0b.1", x: 0.5 }, struct { s: string, x: float } { s: "0b.001", x: 0.125 }, struct { s: string, x: float } { s: "0b.001e3", x: 125 }, struct { s: string, x: float } { s: "0b0p+10", x: 0 }, struct { s: string, x: float } { s: "-0b0p-10", x: -zero_ }, struct { s: string, x: float } { s: "0b.1010p4", x: 10 }, struct { s: string, x: float } { s: "0b1p-1", x: 0.5 }, struct { s: string, x: float } { s: "0b001p-3", x: 0.125 }, struct { s: string, x: float } { s: "0b.001p3", x: 1 }, struct { s: string, x: float } { s: "0b0.01p2", x: 1 }, struct { s: string, x: float } { s: "0b0.01P+2", x: 1 }, struct { s: string, x: float } { s: "0o0", x: 0 }, struct { s: string, x: float } { s: "-0o0", x: -zero_ }, struct { s: string, x: float } { s: "0o0e+10", x: 0 }, struct { s: string, x: float } { s: "-0o0e-10", x: -zero_ }, struct { s: string, x: float } { s: "0o12", x: 10 }, struct { s: string, x: float } { s: "0O12E2", x: 1000 }, struct { s: string, x: float } { s: "0o.4", x: 0.5 }, struct { s: string, x: float } { s: "0o.01", x: 0.015625 }, struct { s: string, x: float } { s: "0o.01e3", x: 15.625 }, struct { s: string, x: float } { s: "0o0p+10", x: 0 }, struct { s: string, x: float } { s: "-0o0p-10", x: -zero_ }, struct { s: string, x: float } { s: "0o.12p6", x: 10 }, struct { s: string, x: float } { s: "0o4p-3", x: 0.5 }, struct { s: string, x: float } { s: "0o0014p-6", x: 0.1875 }, struct { s: string, x: float } { s: "0o.001p9", x: 1 }, struct { s: string, x: float } { s: "0o0.01p7", x: 2 }, struct { s: string, x: float } { s: "0O0.01P+2", x: 0.0625 }, struct { s: string, x: float } { s: "0x0", x: 0 }, struct { s: string, x: float } { s: "-0x0", x: -zero_ }, struct { s: string, x: float } { s: "0x0p+10", x: 0 }, struct { s: string, x: float } { s: "-0x0p-10", x: -zero_ }, struct { s: string, x: float } { s: "0xff", x: 255 }, struct { s: string, x: float } { s: "0X.8p1", x: 1 }, struct { s: string, x: float } { s: "-0X0.00008p16", x: -0.5 }, struct { s: string, x: float } { s: "-0X0.00008P+16", x: -0.5 }, struct { s: string, x: float } { s: "0x0.0000000000001p-1022", x: math::SMALLEST_NONZERO_FLOAT64 }, struct { s: string, x: float } { s: "0x1.fffffffffffffp1023", x: math::MAX_FLOAT64 }, struct { s: string, x: float } { s: "0_0", x: 0 }, struct { s: string, x: float } { s: "1_000.", x: 1000 }, struct { s: string, x: float } { s: "1_2_3.4_5_6", x: 123.456 }, struct { s: string, x: float } { s: "1.0e0_0", x: 1 }, struct { s: string, x: float } { s: "1p+1_0", x: 1024 }, struct { s: string, x: float } { s: "0b_1000", x: 0x8 }, struct { s: string, x: float } { s: "0b_1011_1101", x: 0xbd }, struct { s: string, x: float } { s: "0x_f0_0d_1eP+0_8", x: 0xf00d1e00 } }) {
         let mutable x = FloatValue {}
         x.set_prec(53)
         let (_, ok) = x.set_string(test.s)
@@ -169,7 +51,7 @@ const ABOVE1E23 = 100000000000000008388608
 
 //x:linkname test_float64_text math/big.TestFloat64Text
 export function test_float64_text(mutable t: &testing::T) {
-    for test in [struct { x: float, format: byte, prec: integer, want: string } { x: 0, format: 'f', prec: 0, want: "0" }, struct { x: float, format: byte, prec: integer, want: string } {
+    for test in (([struct { x: float, format: byte, prec: integer, want: string }]) { struct { x: float, format: byte, prec: integer, want: string } { x: 0, format: 'f', prec: 0, want: "0" }, struct { x: float, format: byte, prec: integer, want: string } {
         x: math::copysign(0, -1),
         format: 'f',
         prec: 0,
@@ -359,7 +241,7 @@ export function test_float64_text(mutable t: &testing::T) {
         format: 'g',
         prec: -1,
         want: "3.8326057576481645e+17",
-    }, struct { x: float, format: byte, prec: integer, want: string } { x: 1, format: 'f', prec: -10, want: "1" }, struct { x: float, format: byte, prec: integer, want: string } { x: 1, format: 'f', prec: -11, want: "1" }, struct { x: float, format: byte, prec: integer, want: string } { x: 1, format: 'f', prec: -12, want: "1" }] {
+    }, struct { x: float, format: byte, prec: integer, want: string } { x: 1, format: 'f', prec: -10, want: "1" }, struct { x: float, format: byte, prec: integer, want: string } { x: 1, format: 'f', prec: -11, want: "1" }, struct { x: float, format: byte, prec: integer, want: string } { x: 1, format: 'f', prec: -12, want: "1" } }) {
         let mutable f = (&FloatValue {}).set_prec(actual_prec(test.x)).set_float64(test.x)
         let got = f.text(test.format, test.prec)
         if got != test.want {
@@ -396,10 +278,7 @@ export function test_round_shortest_normal(mutable t: &testing::T) {
     let text = function(x: float) -> string {
         return (&FloatValue {}).set_prec(53).set_float64(x).text('g', -1)
     }
-    for x in [
-        4.3749999999999917e+17, 4.9999999999999917e+17, 4.7619047619047597e+17,
-        3.7499999999999917e+17, 1.9047619047619039e+18, 1.1138394197049199e+18
-    ] {
+    for x in (([float]) { 4.3749999999999917e+17, 4.9999999999999917e+17, 4.7619047619047597e+17, 3.7499999999999917e+17, 1.9047619047619039e+18, 1.1138394197049199e+18 }) {
         {
             let got = text(x)
             let want = strconv::format_float(x, 'g', -1, 64)
@@ -413,7 +292,7 @@ export function test_round_shortest_normal(mutable t: &testing::T) {
 //x:linkname test_float_text math/big.TestFloatText
 export function test_float_text(mutable t: &testing::T) {
     const DEFAULT_ROUND = ~(0 as RoundingMode)
-    for test in [struct { x: string, round: RoundingMode, prec: uint, format: byte, digits: integer, want: string } {
+    for test in (([struct { x: string, round: RoundingMode, prec: uint, format: byte, digits: integer, want: string }]) { struct { x: string, round: RoundingMode, prec: uint, format: byte, digits: integer, want: string } {
         x: "0",
         round: DEFAULT_ROUND,
         prec: 10,
@@ -1253,7 +1132,7 @@ export function test_float_text(mutable t: &testing::T) {
         format: 'x',
         digits: -1,
         want: "0x1p-2147483649",
-    }] {
+    } }) {
         let (mutable f, _, err) = parse_float(test.x, 0, test.prec, TO_NEAREST_EVEN)
         if err != nil {
             t.errorf("%v: %s", test, err)
@@ -1282,105 +1161,7 @@ export function test_float_text(mutable t: &testing::T) {
 
 //x:linkname test_float_format math/big.TestFloatFormat
 export function test_float_format(mutable t: &testing::T) {
-    for test in [
-        struct { format: string, value: any, want: string } { format: "%+.3e", value: 0.0, want: "+0.000e+00" },
-        struct { format: string, value: any, want: string } { format: "%+.3e", value: 1.0, want: "+1.000e+00" },
-        struct { format: string, value: any, want: string } { format: "%+.3f", value: -1.0, want: "-1.000" },
-        struct { format: string, value: any, want: string } { format: "%+.3F", value: -1.0, want: "-1.000" },
-        struct { format: string, value: any, want: string } { format: "%+.3F", value: (-1.0) as float32, want: "-1.000" },
-        struct { format: string, value: any, want: string } { format: "%+07.2f", value: 1.0, want: "+001.00" },
-        struct { format: string, value: any, want: string } { format: "%+07.2f", value: -1.0, want: "-001.00" },
-        struct { format: string, value: any, want: string } { format: "%+10.2f", value: +1.0, want: "     +1.00" },
-        struct { format: string, value: any, want: string } { format: "%+10.2f", value: -1.0, want: "     -1.00" },
-        struct { format: string, value: any, want: string } { format: "% .3E", value: -1.0, want: "-1.000E+00" },
-        struct { format: string, value: any, want: string } { format: "% .3e", value: 1.0, want: " 1.000e+00" },
-        struct { format: string, value: any, want: string } { format: "%+.3g", value: 0.0, want: "+0" },
-        struct { format: string, value: any, want: string } { format: "%+.3g", value: 1.0, want: "+1" },
-        struct { format: string, value: any, want: string } { format: "%+.3g", value: -1.0, want: "-1" },
-        struct { format: string, value: any, want: string } { format: "% .3g", value: -1.0, want: "-1" },
-        struct { format: string, value: any, want: string } { format: "% .3g", value: 1.0, want: " 1" },
-        struct { format: string, value: any, want: string } { format: "%b", value: 1.0 as float32, want: "8388608p-23" },
-        struct { format: string, value: any, want: string } { format: "%b", value: 1.0, want: "4503599627370496p-52" },
-        struct { format: string, value: any, want: string } { format: "%e", value: 1.0, want: "1.000000e+00" },
-        struct { format: string, value: any, want: string } { format: "%e", value: 1234.5678e3, want: "1.234568e+06" },
-        struct { format: string, value: any, want: string } { format: "%e", value: 1234.5678e-8, want: "1.234568e-05" },
-        struct { format: string, value: any, want: string } { format: "%e", value: -7.0, want: "-7.000000e+00" },
-        struct { format: string, value: any, want: string } { format: "%e", value: -1e-9, want: "-1.000000e-09" },
-        struct { format: string, value: any, want: string } { format: "%f", value: 1234.5678e3, want: "1234567.800000" },
-        struct { format: string, value: any, want: string } { format: "%f", value: 1234.5678e-8, want: "0.000012" },
-        struct { format: string, value: any, want: string } { format: "%f", value: -7.0, want: "-7.000000" },
-        struct { format: string, value: any, want: string } { format: "%f", value: -1e-9, want: "-0.000000" },
-        struct { format: string, value: any, want: string } { format: "%g", value: 1234.5678e3, want: "1.2345678e+06" },
-        struct { format: string, value: any, want: string } { format: "%g", value: 1234.5678e3 as float32, want: "1.2345678e+06" },
-        struct { format: string, value: any, want: string } { format: "%g", value: 1234.5678e-8, want: "1.2345678e-05" },
-        struct { format: string, value: any, want: string } { format: "%g", value: -7.0, want: "-7" },
-        struct { format: string, value: any, want: string } { format: "%g", value: -1e-9, want: "-1e-09" },
-        struct { format: string, value: any, want: string } { format: "%g", value: (-1e-9) as float32, want: "-1e-09" },
-        struct { format: string, value: any, want: string } { format: "%E", value: 1.0, want: "1.000000E+00" },
-        struct { format: string, value: any, want: string } { format: "%E", value: 1234.5678e3, want: "1.234568E+06" },
-        struct { format: string, value: any, want: string } { format: "%E", value: 1234.5678e-8, want: "1.234568E-05" },
-        struct { format: string, value: any, want: string } { format: "%E", value: -7.0, want: "-7.000000E+00" },
-        struct { format: string, value: any, want: string } { format: "%E", value: -1e-9, want: "-1.000000E-09" },
-        struct { format: string, value: any, want: string } { format: "%G", value: 1234.5678e3, want: "1.2345678E+06" },
-        struct { format: string, value: any, want: string } { format: "%G", value: 1234.5678e3 as float32, want: "1.2345678E+06" },
-        struct { format: string, value: any, want: string } { format: "%G", value: 1234.5678e-8, want: "1.2345678E-05" },
-        struct { format: string, value: any, want: string } { format: "%G", value: -7.0, want: "-7" },
-        struct { format: string, value: any, want: string } { format: "%G", value: -1e-9, want: "-1E-09" },
-        struct { format: string, value: any, want: string } { format: "%G", value: (-1e-9) as float32, want: "-1E-09" },
-        struct { format: string, value: any, want: string } { format: "%20.6e", value: 1.2345e3, want: "        1.234500e+03" },
-        struct { format: string, value: any, want: string } { format: "%20.6e", value: 1.2345e-3, want: "        1.234500e-03" },
-        struct { format: string, value: any, want: string } { format: "%20e", value: 1.2345e3, want: "        1.234500e+03" },
-        struct { format: string, value: any, want: string } { format: "%20e", value: 1.2345e-3, want: "        1.234500e-03" },
-        struct { format: string, value: any, want: string } { format: "%20.8e", value: 1.2345e3, want: "      1.23450000e+03" },
-        struct { format: string, value: any, want: string } { format: "%20f", value: 1.23456789e3, want: "         1234.567890" },
-        struct { format: string, value: any, want: string } { format: "%20f", value: 1.23456789e-3, want: "            0.001235" },
-        struct { format: string, value: any, want: string } { format: "%20f", value: 12345678901.23456789, want: "  12345678901.234568" },
-        struct { format: string, value: any, want: string } { format: "%-20f", value: 1.23456789e3, want: "1234.567890         " },
-        struct { format: string, value: any, want: string } { format: "%20.8f", value: 1.23456789e3, want: "       1234.56789000" },
-        struct { format: string, value: any, want: string } { format: "%20.8f", value: 1.23456789e-3, want: "          0.00123457" },
-        struct { format: string, value: any, want: string } { format: "%g", value: 1.23456789e3, want: "1234.56789" },
-        struct { format: string, value: any, want: string } { format: "%g", value: 1.23456789e-3, want: "0.00123456789" },
-        struct { format: string, value: any, want: string } { format: "%g", value: 1.23456789e20, want: "1.23456789e+20" },
-        struct { format: string, value: any, want: string } { format: "%20e", value: math::inf(1), want: "                +Inf" },
-        struct { format: string, value: any, want: string } { format: "%-20f", value: math::inf(-1), want: "-Inf                " },
-        struct { format: string, value: any, want: string } { format: "%.2f", value: 1.0, want: "1.00" },
-        struct { format: string, value: any, want: string } { format: "%.2f", value: -1.0, want: "-1.00" },
-        struct { format: string, value: any, want: string } { format: "% .2f", value: 1.0, want: " 1.00" },
-        struct { format: string, value: any, want: string } { format: "% .2f", value: -1.0, want: "-1.00" },
-        struct { format: string, value: any, want: string } { format: "%+.2f", value: 1.0, want: "+1.00" },
-        struct { format: string, value: any, want: string } { format: "%+.2f", value: -1.0, want: "-1.00" },
-        struct { format: string, value: any, want: string } { format: "%7.2f", value: 1.0, want: "   1.00" },
-        struct { format: string, value: any, want: string } { format: "%7.2f", value: -1.0, want: "  -1.00" },
-        struct { format: string, value: any, want: string } { format: "% 7.2f", value: 1.0, want: "   1.00" },
-        struct { format: string, value: any, want: string } { format: "% 7.2f", value: -1.0, want: "  -1.00" },
-        struct { format: string, value: any, want: string } { format: "%+7.2f", value: 1.0, want: "  +1.00" },
-        struct { format: string, value: any, want: string } { format: "%+7.2f", value: -1.0, want: "  -1.00" },
-        struct { format: string, value: any, want: string } { format: "%07.2f", value: 1.0, want: "0001.00" },
-        struct { format: string, value: any, want: string } { format: "%07.2f", value: -1.0, want: "-001.00" },
-        struct { format: string, value: any, want: string } { format: "% 07.2f", value: 1.0, want: " 001.00" },
-        struct { format: string, value: any, want: string } { format: "% 07.2f", value: -1.0, want: "-001.00" },
-        struct { format: string, value: any, want: string } { format: "%+07.2f", value: 1.0, want: "+001.00" },
-        struct { format: string, value: any, want: string } { format: "%+07.2f", value: -1.0, want: "-001.00" },
-        struct { format: string, value: any, want: string } { format: "%020f", value: math::inf(-1), want: "                -Inf" },
-        struct { format: string, value: any, want: string } { format: "%020f", value: math::inf(+1), want: "                +Inf" },
-        struct { format: string, value: any, want: string } { format: "% 020f", value: math::inf(-1), want: "                -Inf" },
-        struct { format: string, value: any, want: string } { format: "% 020f", value: math::inf(+1), want: "                 Inf" },
-        struct { format: string, value: any, want: string } { format: "%+020f", value: math::inf(-1), want: "                -Inf" },
-        struct { format: string, value: any, want: string } { format: "%+020f", value: math::inf(+1), want: "                +Inf" },
-        struct { format: string, value: any, want: string } { format: "%20f", value: -1.0, want: "           -1.000000" },
-        struct { format: string, value: any, want: string } { format: "%v", value: 0.0, want: "0" },
-        struct { format: string, value: any, want: string } { format: "%v", value: -7.0, want: "-7" },
-        struct { format: string, value: any, want: string } { format: "%v", value: -1e-9, want: "-1e-09" },
-        struct { format: string, value: any, want: string } { format: "%v", value: (-1e-9) as float32, want: "-1e-09" },
-        struct { format: string, value: any, want: string } { format: "%010v", value: 0.0, want: "0000000000" },
-        struct { format: string, value: any, want: string } { format: "%.20f", value: "1e-20", want: "0.00000000000000000001" },
-        struct { format: string, value: any, want: string } { format: "%.20f", value: "-1e-20", want: "-0.00000000000000000001" },
-        struct { format: string, value: any, want: string } { format: "%30.20f", value: "-1e-20", want: "       -0.00000000000000000001" },
-        struct { format: string, value: any, want: string } { format: "%030.20f", value: "-1e-20", want: "-00000000.00000000000000000001" },
-        struct { format: string, value: any, want: string } { format: "%030.20f", value: "+1e-20", want: "000000000.00000000000000000001" },
-        struct { format: string, value: any, want: string } { format: "% 030.20f", value: "+1e-20", want: " 00000000.00000000000000000001" },
-        struct { format: string, value: any, want: string } { format: "%s", value: 1.0, want: "%!s(*big.Float=1)" }
-    ] {
+    for test in (([struct { format: string, value: any, want: string }]) { struct { format: string, value: any, want: string } { format: "%+.3e", value: 0.0, want: "+0.000e+00" }, struct { format: string, value: any, want: string } { format: "%+.3e", value: 1.0, want: "+1.000e+00" }, struct { format: string, value: any, want: string } { format: "%+.3f", value: -1.0, want: "-1.000" }, struct { format: string, value: any, want: string } { format: "%+.3F", value: -1.0, want: "-1.000" }, struct { format: string, value: any, want: string } { format: "%+.3F", value: (-1.0) as float32, want: "-1.000" }, struct { format: string, value: any, want: string } { format: "%+07.2f", value: 1.0, want: "+001.00" }, struct { format: string, value: any, want: string } { format: "%+07.2f", value: -1.0, want: "-001.00" }, struct { format: string, value: any, want: string } { format: "%+10.2f", value: +1.0, want: "     +1.00" }, struct { format: string, value: any, want: string } { format: "%+10.2f", value: -1.0, want: "     -1.00" }, struct { format: string, value: any, want: string } { format: "% .3E", value: -1.0, want: "-1.000E+00" }, struct { format: string, value: any, want: string } { format: "% .3e", value: 1.0, want: " 1.000e+00" }, struct { format: string, value: any, want: string } { format: "%+.3g", value: 0.0, want: "+0" }, struct { format: string, value: any, want: string } { format: "%+.3g", value: 1.0, want: "+1" }, struct { format: string, value: any, want: string } { format: "%+.3g", value: -1.0, want: "-1" }, struct { format: string, value: any, want: string } { format: "% .3g", value: -1.0, want: "-1" }, struct { format: string, value: any, want: string } { format: "% .3g", value: 1.0, want: " 1" }, struct { format: string, value: any, want: string } { format: "%b", value: 1.0 as float32, want: "8388608p-23" }, struct { format: string, value: any, want: string } { format: "%b", value: 1.0, want: "4503599627370496p-52" }, struct { format: string, value: any, want: string } { format: "%e", value: 1.0, want: "1.000000e+00" }, struct { format: string, value: any, want: string } { format: "%e", value: 1234.5678e3, want: "1.234568e+06" }, struct { format: string, value: any, want: string } { format: "%e", value: 1234.5678e-8, want: "1.234568e-05" }, struct { format: string, value: any, want: string } { format: "%e", value: -7.0, want: "-7.000000e+00" }, struct { format: string, value: any, want: string } { format: "%e", value: -1e-9, want: "-1.000000e-09" }, struct { format: string, value: any, want: string } { format: "%f", value: 1234.5678e3, want: "1234567.800000" }, struct { format: string, value: any, want: string } { format: "%f", value: 1234.5678e-8, want: "0.000012" }, struct { format: string, value: any, want: string } { format: "%f", value: -7.0, want: "-7.000000" }, struct { format: string, value: any, want: string } { format: "%f", value: -1e-9, want: "-0.000000" }, struct { format: string, value: any, want: string } { format: "%g", value: 1234.5678e3, want: "1.2345678e+06" }, struct { format: string, value: any, want: string } { format: "%g", value: 1234.5678e3 as float32, want: "1.2345678e+06" }, struct { format: string, value: any, want: string } { format: "%g", value: 1234.5678e-8, want: "1.2345678e-05" }, struct { format: string, value: any, want: string } { format: "%g", value: -7.0, want: "-7" }, struct { format: string, value: any, want: string } { format: "%g", value: -1e-9, want: "-1e-09" }, struct { format: string, value: any, want: string } { format: "%g", value: (-1e-9) as float32, want: "-1e-09" }, struct { format: string, value: any, want: string } { format: "%E", value: 1.0, want: "1.000000E+00" }, struct { format: string, value: any, want: string } { format: "%E", value: 1234.5678e3, want: "1.234568E+06" }, struct { format: string, value: any, want: string } { format: "%E", value: 1234.5678e-8, want: "1.234568E-05" }, struct { format: string, value: any, want: string } { format: "%E", value: -7.0, want: "-7.000000E+00" }, struct { format: string, value: any, want: string } { format: "%E", value: -1e-9, want: "-1.000000E-09" }, struct { format: string, value: any, want: string } { format: "%G", value: 1234.5678e3, want: "1.2345678E+06" }, struct { format: string, value: any, want: string } { format: "%G", value: 1234.5678e3 as float32, want: "1.2345678E+06" }, struct { format: string, value: any, want: string } { format: "%G", value: 1234.5678e-8, want: "1.2345678E-05" }, struct { format: string, value: any, want: string } { format: "%G", value: -7.0, want: "-7" }, struct { format: string, value: any, want: string } { format: "%G", value: -1e-9, want: "-1E-09" }, struct { format: string, value: any, want: string } { format: "%G", value: (-1e-9) as float32, want: "-1E-09" }, struct { format: string, value: any, want: string } { format: "%20.6e", value: 1.2345e3, want: "        1.234500e+03" }, struct { format: string, value: any, want: string } { format: "%20.6e", value: 1.2345e-3, want: "        1.234500e-03" }, struct { format: string, value: any, want: string } { format: "%20e", value: 1.2345e3, want: "        1.234500e+03" }, struct { format: string, value: any, want: string } { format: "%20e", value: 1.2345e-3, want: "        1.234500e-03" }, struct { format: string, value: any, want: string } { format: "%20.8e", value: 1.2345e3, want: "      1.23450000e+03" }, struct { format: string, value: any, want: string } { format: "%20f", value: 1.23456789e3, want: "         1234.567890" }, struct { format: string, value: any, want: string } { format: "%20f", value: 1.23456789e-3, want: "            0.001235" }, struct { format: string, value: any, want: string } { format: "%20f", value: 12345678901.23456789, want: "  12345678901.234568" }, struct { format: string, value: any, want: string } { format: "%-20f", value: 1.23456789e3, want: "1234.567890         " }, struct { format: string, value: any, want: string } { format: "%20.8f", value: 1.23456789e3, want: "       1234.56789000" }, struct { format: string, value: any, want: string } { format: "%20.8f", value: 1.23456789e-3, want: "          0.00123457" }, struct { format: string, value: any, want: string } { format: "%g", value: 1.23456789e3, want: "1234.56789" }, struct { format: string, value: any, want: string } { format: "%g", value: 1.23456789e-3, want: "0.00123456789" }, struct { format: string, value: any, want: string } { format: "%g", value: 1.23456789e20, want: "1.23456789e+20" }, struct { format: string, value: any, want: string } { format: "%20e", value: math::inf(1), want: "                +Inf" }, struct { format: string, value: any, want: string } { format: "%-20f", value: math::inf(-1), want: "-Inf                " }, struct { format: string, value: any, want: string } { format: "%.2f", value: 1.0, want: "1.00" }, struct { format: string, value: any, want: string } { format: "%.2f", value: -1.0, want: "-1.00" }, struct { format: string, value: any, want: string } { format: "% .2f", value: 1.0, want: " 1.00" }, struct { format: string, value: any, want: string } { format: "% .2f", value: -1.0, want: "-1.00" }, struct { format: string, value: any, want: string } { format: "%+.2f", value: 1.0, want: "+1.00" }, struct { format: string, value: any, want: string } { format: "%+.2f", value: -1.0, want: "-1.00" }, struct { format: string, value: any, want: string } { format: "%7.2f", value: 1.0, want: "   1.00" }, struct { format: string, value: any, want: string } { format: "%7.2f", value: -1.0, want: "  -1.00" }, struct { format: string, value: any, want: string } { format: "% 7.2f", value: 1.0, want: "   1.00" }, struct { format: string, value: any, want: string } { format: "% 7.2f", value: -1.0, want: "  -1.00" }, struct { format: string, value: any, want: string } { format: "%+7.2f", value: 1.0, want: "  +1.00" }, struct { format: string, value: any, want: string } { format: "%+7.2f", value: -1.0, want: "  -1.00" }, struct { format: string, value: any, want: string } { format: "%07.2f", value: 1.0, want: "0001.00" }, struct { format: string, value: any, want: string } { format: "%07.2f", value: -1.0, want: "-001.00" }, struct { format: string, value: any, want: string } { format: "% 07.2f", value: 1.0, want: " 001.00" }, struct { format: string, value: any, want: string } { format: "% 07.2f", value: -1.0, want: "-001.00" }, struct { format: string, value: any, want: string } { format: "%+07.2f", value: 1.0, want: "+001.00" }, struct { format: string, value: any, want: string } { format: "%+07.2f", value: -1.0, want: "-001.00" }, struct { format: string, value: any, want: string } { format: "%020f", value: math::inf(-1), want: "                -Inf" }, struct { format: string, value: any, want: string } { format: "%020f", value: math::inf(+1), want: "                +Inf" }, struct { format: string, value: any, want: string } { format: "% 020f", value: math::inf(-1), want: "                -Inf" }, struct { format: string, value: any, want: string } { format: "% 020f", value: math::inf(+1), want: "                 Inf" }, struct { format: string, value: any, want: string } { format: "%+020f", value: math::inf(-1), want: "                -Inf" }, struct { format: string, value: any, want: string } { format: "%+020f", value: math::inf(+1), want: "                +Inf" }, struct { format: string, value: any, want: string } { format: "%20f", value: -1.0, want: "           -1.000000" }, struct { format: string, value: any, want: string } { format: "%v", value: 0.0, want: "0" }, struct { format: string, value: any, want: string } { format: "%v", value: -7.0, want: "-7" }, struct { format: string, value: any, want: string } { format: "%v", value: -1e-9, want: "-1e-09" }, struct { format: string, value: any, want: string } { format: "%v", value: (-1e-9) as float32, want: "-1e-09" }, struct { format: string, value: any, want: string } { format: "%010v", value: 0.0, want: "0000000000" }, struct { format: string, value: any, want: string } { format: "%.20f", value: "1e-20", want: "0.00000000000000000001" }, struct { format: string, value: any, want: string } { format: "%.20f", value: "-1e-20", want: "-0.00000000000000000001" }, struct { format: string, value: any, want: string } { format: "%30.20f", value: "-1e-20", want: "       -0.00000000000000000001" }, struct { format: string, value: any, want: string } { format: "%030.20f", value: "-1e-20", want: "-00000000.00000000000000000001" }, struct { format: string, value: any, want: string } { format: "%030.20f", value: "+1e-20", want: "000000000.00000000000000000001" }, struct { format: string, value: any, want: string } { format: "% 030.20f", value: "+1e-20", want: " 00000000.00000000000000000001" }, struct { format: string, value: any, want: string } { format: "%s", value: 1.0, want: "%!s(*big.Float=1)" } }) {
         let mutable value = &FloatValue {}
         {
             let v = test.value
@@ -1411,10 +1192,7 @@ export function test_float_format(mutable t: &testing::T) {
 //x:linkname benchmark_parse_float_small_exp math/big.BenchmarkParseFloatSmallExp
 export function benchmark_parse_float_small_exp(mutable b: &testing::B) {
     while b.loop() {
-        for s in [
-            "1e0", "1e-1", "1e-2", "1e-3", "1e-4", "1e-5", "1e-10", "1e-20", "1e-50", "1e1", "1e2",
-            "1e3", "1e4", "1e5", "1e10", "1e20", "1e50"
-        ] {
+        for s in (([string]) { "1e0", "1e-1", "1e-2", "1e-3", "1e-4", "1e-5", "1e-10", "1e-20", "1e-50", "1e1", "1e2", "1e3", "1e4", "1e5", "1e10", "1e20", "1e50" }) {
             let mutable x = FloatValue {}
             let (_, _, err) = x.parse(s, 0)
             if err != nil {
@@ -1427,11 +1205,7 @@ export function benchmark_parse_float_small_exp(mutable b: &testing::B) {
 //x:linkname benchmark_parse_float_large_exp math/big.BenchmarkParseFloatLargeExp
 export function benchmark_parse_float_large_exp(mutable b: &testing::B) {
     while b.loop() {
-        for s in [
-            "1e0", "1e-10", "1e-20", "1e-30", "1e-40", "1e-50", "1e-100", "1e-500", "1e-1000",
-            "1e-5000", "1e-10000", "1e10", "1e20", "1e30", "1e40", "1e50", "1e100", "1e500", "1e1000",
-            "1e5000", "1e10000"
-        ] {
+        for s in (([string]) { "1e0", "1e-10", "1e-20", "1e-30", "1e-40", "1e-50", "1e-100", "1e-500", "1e-1000", "1e-5000", "1e-10000", "1e10", "1e20", "1e30", "1e40", "1e50", "1e100", "1e500", "1e1000", "1e5000", "1e10000" }) {
             let mutable x = FloatValue {}
             let (_, _, err) = x.parse(s, 0)
             if err != nil {

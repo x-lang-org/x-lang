@@ -45,7 +45,7 @@ const AES256_ROUNDS = 14
 
 // BlockExpanded.round_keys_size returns the number of uint32 of c.end or c.dec that are used.
 function (b: &BlockExpanded).round_keys_size() -> integer {
-    return (b.rounds + 1) * 128 / 32
+    return (b.rounds + 1) * (128 / 32)
 }
 
 export type KeySizeError = integer

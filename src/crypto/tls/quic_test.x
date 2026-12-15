@@ -103,7 +103,7 @@ let err_transport_parameters_required = errors::new("transport parameters requir
 function run_test_quic_connection(ctx: context::Context, cli: &TestQUICConn, mutable srv: &TestQUICConn, on_event: (QUICEvent, &TestQUICConn, &TestQUICConn) -> boolean) -> Error {
     let mutable a = cli
     let mutable b = srv
-    for c in [a, b] {
+    for c in (([&TestQUICConn]) { a, b }) {
         if not c.conn.conn.quic.started {
             {
                 let err = c.conn.start(ctx)
@@ -150,7 +150,7 @@ function run_test_quic_connection(ctx: context::Context, cli: &TestQUICConn, mut
             QUIC_TRANSPORT_PARAMETERS => {
                 a.got_params = e.data
                 if a.got_params == nil {
-                    a.got_params = []
+                    a.got_params = ([byte])::with_length(0)
                 }
             }
             QUIC_TRANSPORT_PARAMETERS_REQUIRED => {
@@ -233,7 +233,7 @@ export function test_quic_connection(mutable t: &testing::T) {
             t.errorf("server has no Application secret")
         }
     }
-    for level in [QUIC_ENCRYPTION_LEVEL_HANDSHAKE, QUIC_ENCRYPTION_LEVEL_APPLICATION] {
+    for level in (([QUICEncryptionLevel]) { QUIC_ENCRYPTION_LEVEL_HANDSHAKE, QUIC_ENCRYPTION_LEVEL_APPLICATION }) {
         {
             let (_, ok) = cli.read_secret[level]
             if not ok {
@@ -256,13 +256,7 @@ export function test_quic_connection(mutable t: &testing::T) {
 }
 
 export function test_quic_versions(mutable t: &testing::T) {
-    for tc in [
-        struct { name: string, client_min: uint16, client_max: uint16, server_min: uint16, server_max: uint16, want_err: boolean } { name: "defaults" },
-        struct { name: string, client_min: uint16, client_max: uint16, server_min: uint16, server_max: uint16, want_err: boolean } { name: "MinVersion TLS 1.2", client_min: VERSION_TLS12, server_min: VERSION_TLS12 },
-        struct { name: string, client_min: uint16, client_max: uint16, server_min: uint16, server_max: uint16, want_err: boolean } { name: "MinVersion TLS 1.3", client_min: VERSION_TLS13, server_min: VERSION_TLS13 },
-        struct { name: string, client_min: uint16, client_max: uint16, server_min: uint16, server_max: uint16, want_err: boolean } { name: "client MaxVersion TLS 1.2", client_max: VERSION_TLS12, want_err: true },
-        struct { name: string, client_min: uint16, client_max: uint16, server_min: uint16, server_max: uint16, want_err: boolean } { name: "server MaxVersion TLS 1.2", server_max: VERSION_TLS12, want_err: true }
-    ] {
+    for tc in (([struct { name: string, client_min: uint16, client_max: uint16, server_min: uint16, server_max: uint16, want_err: boolean }]) { struct { name: string, client_min: uint16, client_max: uint16, server_min: uint16, server_max: uint16, want_err: boolean } { name: "defaults" }, struct { name: string, client_min: uint16, client_max: uint16, server_min: uint16, server_max: uint16, want_err: boolean } { name: "MinVersion TLS 1.2", client_min: VERSION_TLS12, server_min: VERSION_TLS12 }, struct { name: string, client_min: uint16, client_max: uint16, server_min: uint16, server_max: uint16, want_err: boolean } { name: "MinVersion TLS 1.3", client_min: VERSION_TLS13, server_min: VERSION_TLS13 }, struct { name: string, client_min: uint16, client_max: uint16, server_min: uint16, server_max: uint16, want_err: boolean } { name: "client MaxVersion TLS 1.2", client_max: VERSION_TLS12, want_err: true }, struct { name: string, client_min: uint16, client_max: uint16, server_min: uint16, server_max: uint16, want_err: boolean } { name: "server MaxVersion TLS 1.2", server_max: VERSION_TLS12, want_err: true } }) {
         t.run(tc.name, function(mutable t: &testing::T) {
             let mutable client = test_config_client.clone()
             client.min_version = tc.client_min
@@ -387,7 +381,7 @@ export function test_quic_post_handshake_client_authentication(mutable t: &testi
         t.fatal(err)
     }
     {
-        let err = cli.conn.handle_data(QUIC_ENCRYPTION_LEVEL_APPLICATION, [TYPE_CERTIFICATE_REQUEST as byte, 0 as byte, 0 as byte, cert_req_bytes.length() as byte].extend(cert_req_bytes))
+        let err = cli.conn.handle_data(QUIC_ENCRYPTION_LEVEL_APPLICATION, ([byte]) { TYPE_CERTIFICATE_REQUEST as byte, 0 as byte, 0 as byte, cert_req_bytes.length() as byte }.extend(cert_req_bytes))
         if err == nil {
             t.fatalf("post-handshake authentication request: got no error, want one")
         }

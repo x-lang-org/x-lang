@@ -20,8 +20,8 @@ export function (mutable sw: &Switch).accept4(s: integer, flags: integer) -> (in
     sw.fmu.r_lock()
     let f = sw.fltab[FILTER_ACCEPT]
     sw.fmu.r_unlock()
-    let mutable af: AfterFilter = nil
-    (af, err) = f.apply(so)
+    let (af, _re_0_1) = f.apply(so)
+    err = _re_0_1
     if err != nil {
         return (-1, nil, err)
     }

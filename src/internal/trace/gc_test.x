@@ -31,16 +31,7 @@ export function test_mmu(mutable t: &testing::T) {
         trace::MutatorUtil { time: 4e9, util: 1 }, trace::MutatorUtil { time: 5e9, util: 0 }
     ]]
     let mutable mmu_curve = trace::new_mmu_curve(util)
-    for test in [
-        struct { window: time::Duration, want: float, worst: [float] } { window: 0, want: 0, worst: [] },
-        struct { window: time::Duration, want: float, worst: [float] } { window: time::MILLISECOND, want: 0, worst: [0, 0] },
-        struct { window: time::Duration, want: float, worst: [float] } { window: time::SECOND, want: 0, worst: [0, 0] },
-        struct { window: time::Duration, want: float, worst: [float] } { window: 2 * time::SECOND, want: 0.5, worst: [0.5, 0.5] },
-        struct { window: time::Duration, want: float, worst: [float] } { window: 3 * time::SECOND, want: 1 / 3.0, worst: [1 / 3.0] },
-        struct { window: time::Duration, want: float, worst: [float] } { window: 4 * time::SECOND, want: 0.5, worst: [0.5] },
-        struct { window: time::Duration, want: float, worst: [float] } { window: 5 * time::SECOND, want: 3 / 5.0, worst: [3 / 5.0] },
-        struct { window: time::Duration, want: float, worst: [float] } { window: 6 * time::SECOND, want: 3 / 5.0, worst: [3 / 5.0] }
-    ] {
+    for test in (([struct { window: time::Duration, want: float, worst: [float] }]) { struct { window: time::Duration, want: float, worst: [float] } { window: 0, want: 0, worst: ([float])::with_length(0) }, struct { window: time::Duration, want: float, worst: [float] } { window: time::MILLISECOND, want: 0, worst: ([float]) { 0, 0 } }, struct { window: time::Duration, want: float, worst: [float] } { window: time::SECOND, want: 0, worst: ([float]) { 0, 0 } }, struct { window: time::Duration, want: float, worst: [float] } { window: 2 * time::SECOND, want: 0.5, worst: [0.5, 0.5] }, struct { window: time::Duration, want: float, worst: [float] } { window: 3 * time::SECOND, want: 1 / 3.0, worst: ([float]) { 1 / 3.0 } }, struct { window: time::Duration, want: float, worst: [float] } { window: 4 * time::SECOND, want: 0.5, worst: [0.5] }, struct { window: time::Duration, want: float, worst: [float] } { window: 5 * time::SECOND, want: 3 / 5.0, worst: ([float]) { 3 / 5.0 } }, struct { window: time::Duration, want: float, worst: [float] } { window: 6 * time::SECOND, want: 3 / 5.0, worst: ([float]) { 3 / 5.0 } } }) {
         {
             let got = mmu_curve.mmu(test.window)
             if not aeq(test.want, got) {
@@ -83,7 +74,7 @@ export function test_mmu_trace(mutable t: &testing::T) {
         }(trace::bands_per_series)
         trace::bands_per_series = 1
         let mutable mmu_curve2 = trace::new_mmu_curve(mu)
-        let quantiles = [0, 1 - .999, 1 - .99]
+        let quantiles = ([float]) { 0, 1 - .999, 1 - .99 }
         {
             let mutable window = time::MICROSECOND
             while window < time::SECOND {
@@ -106,8 +97,8 @@ export function test_mmu_trace(mutable t: &testing::T) {
             t.fatalf("malformed test %s: bad trace file: %v", test_path, err)
         }
         let mutable events: [trace::Event] = nil
-        let mutable tr: &trace::Reader = nil
-        (tr, err) = trace::new_reader(r)
+        let (mutable tr, _re_0_1) = trace::new_reader(r)
+        err = _re_0_1
         if err != nil {
             t.fatalf("malformed test %s: bad trace file: %v", test_path, err)
         }

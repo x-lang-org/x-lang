@@ -176,7 +176,7 @@ struct VcsCmd {
 
 let re = lazyregexp::new
 
-let vcs_cmds = {
+let vcs_cmds: {string: &VcsCmd} = {
     "hg": &VcsCmd {
         vcs: "hg",
         repo_sum: function(remote: string) -> [string] {

@@ -11,7 +11,7 @@ import unsafe
 // The zero value is false.
 // Bool must not be copied after first use.
 export struct Bool {
-    _no_copy: NoCopy,
+    _: NoCopy,
     v: uint32,
 }
 
@@ -46,8 +46,8 @@ function b32(b: boolean) -> uint32 {
 // A Pointer is an atomic pointer of type *T. The zero value is a nil *T.
 // Pointer must not be copied after first use.
 export struct Pointer<T> {
-    _pad0: [&T; 0],
-    _no_copy_1: NoCopy,
+    _: [&T; 0],
+    _: NoCopy,
     v: unsafe::Pointer,
 }
 
@@ -74,7 +74,7 @@ export function (mutable x: &Pointer<T>).compare_and_swap(old: &T, new: &T) -> b
 // An Int32 is an atomic int32. The zero value is zero.
 // Int32 must not be copied after first use.
 export struct Int32 {
-    _no_copy: NoCopy,
+    _: NoCopy,
     v: int32,
 }
 
@@ -118,8 +118,8 @@ export function (mutable x: &Int32).or(mask: int32) -> int32 {
 // An Int64 is an atomic int64. The zero value is zero.
 // Int64 must not be copied after first use.
 export struct Int64 {
-    _no_copy: NoCopy,
-    _align64_1: Align64,
+    _: NoCopy,
+    _: Align64,
     v: int64,
 }
 
@@ -163,7 +163,7 @@ export function (mutable x: &Int64).or(mask: int64) -> int64 {
 // A Uint32 is an atomic uint32. The zero value is zero.
 // Uint32 must not be copied after first use.
 export struct Uint32 {
-    _no_copy: NoCopy,
+    _: NoCopy,
     v: uint32,
 }
 
@@ -207,8 +207,8 @@ export function (mutable x: &Uint32).or(mask: uint32) -> uint32 {
 // A Uint64 is an atomic uint64. The zero value is zero.
 // Uint64 must not be copied after first use.
 export struct Uint64 {
-    _no_copy: NoCopy,
-    _align64_1: Align64,
+    _: NoCopy,
+    _: Align64,
     v: uint64,
 }
 
@@ -252,7 +252,7 @@ export function (mutable x: &Uint64).or(mask: uint64) -> uint64 {
 // A Uintptr is an atomic uintptr. The zero value is zero.
 // Uintptr must not be copied after first use.
 export struct Uintptr {
-    _no_copy: NoCopy,
+    _: NoCopy,
     v: uintptr,
 }
 

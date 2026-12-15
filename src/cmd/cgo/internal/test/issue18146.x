@@ -17,7 +17,7 @@ import syscall
 import testing
 import time
 
-function test18146(mutable t: &testing::T) {
+function test18146_inner(mutable t: &testing::T) {
     if testing::short() {
         t.skip("skipping in short mode")
     }

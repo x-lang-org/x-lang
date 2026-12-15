@@ -42,7 +42,7 @@ export struct Timex {
     export errcnt: int32,
     export stbcnt: int32,
     export tai: int32,
-    _pad0: [byte; 44],
+    _: [byte; 44],
 }
 
 export type Time_t = int32
@@ -86,17 +86,17 @@ export struct Stat_t {
     export uid: uint32,
     export gid: uint32,
     export rdev: uint64,
-    _uint16: uint16,
-    _pad1: [byte; 6],
+    _: uint16,
+    _: [byte; 6],
     export size: int64,
     export blksize: int32,
-    _pad2: [byte; 4],
+    _: [byte; 4],
     export blocks: int64,
     export atim: Timespec,
     export mtim: Timespec,
     export ctim: Timespec,
-    _uint32_3: uint32,
-    _uint32_4: uint32,
+    _: uint32,
+    _: uint32,
 }
 
 export struct Dirent {
@@ -105,24 +105,24 @@ export struct Dirent {
     export reclen: uint16,
     export type: uint8,
     export name: [uint8; 256],
-    _pad0: [byte; 5],
+    _: [byte; 5],
 }
 
 export struct Flock_t {
     export type: int16,
     export whence: int16,
-    _pad0: [byte; 4],
+    _: [byte; 4],
     export start: int64,
     export len: int64,
     export pid: int32,
-    _pad1: [byte; 4],
+    _: [byte; 4],
 }
 
 export struct DmNameList {
     export dev: uint64,
     export next: uint32,
     export name: [byte; 0],
-    _pad0: [byte; 4],
+    _: [byte; 4],
 }
 
 export const FADV_DONTNEED = 0x4
@@ -220,7 +220,7 @@ export struct Sysinfo_t {
     export totalhigh: uint32,
     export freehigh: uint32,
     export unit: uint32,
-    _pad0: [uint8; 8],
+    _: [uint8; 8],
 }
 
 export struct Ustat_t {
@@ -232,7 +232,7 @@ export struct Ustat_t {
 
 export struct EpollEvent {
     export events: uint32,
-    _int32: int32,
+    _: int32,
     export fd: int32,
     export pad: int32,
 }
@@ -257,7 +257,7 @@ export struct Siginfo {
     export signo: int32,
     export errno: int32,
     export code: int32,
-    _pad0: [byte; 116],
+    _: [byte; 116],
 }
 
 export struct Termios {
@@ -276,7 +276,7 @@ export struct Taskstats {
     export ac_exitcode: uint32,
     export ac_flag: uint8,
     export ac_nice: uint8,
-    _pad0: [byte; 6],
+    _: [byte; 6],
     export cpu_count: uint64,
     export cpu_delay_total: uint64,
     export blkio_count: uint64,
@@ -288,13 +288,13 @@ export struct Taskstats {
     export ac_comm: [uint8; 32],
     export ac_sched: uint8,
     export ac_pad: [uint8; 3],
-    _pad1: [byte; 4],
+    _: [byte; 4],
     export ac_uid: uint32,
     export ac_gid: uint32,
     export ac_pid: uint32,
     export ac_ppid: uint32,
     export ac_btime: uint32,
-    _pad2: [byte; 4],
+    _: [byte; 4],
     export ac_etime: uint64,
     export ac_utime: uint64,
     export ac_stime: uint64,
@@ -324,7 +324,7 @@ export struct Taskstats {
     export compact_count: uint64,
     export compact_delay_total: uint64,
     export ac_tgid: uint32,
-    _pad3: [byte; 4],
+    _: [byte; 4],
     export ac_tgetime: uint64,
     export ac_exe_dev: uint64,
     export ac_exe_inode: uint64,
@@ -493,7 +493,7 @@ export const C_BIT_FIELD_MASK_BIT63 = 0x1
 export struct SockaddrStorage {
     export family: uint16,
     export data: [byte; 122],
-    _uint32: uint32,
+    _: uint32,
 }
 
 export struct HDGeometry {
@@ -516,7 +516,7 @@ export struct Statfs_t {
     export frsize: int32,
     export flags: int32,
     export spare: [int32; 4],
-    _pad0: [byte; 4],
+    _: [byte; 4],
 }
 
 export struct TpacketHdr {
@@ -547,7 +547,7 @@ export struct BlkpgPartition {
     export pno: int32,
     export devname: [uint8; 64],
     export volname: [uint8; 64],
-    _pad0: [byte; 4],
+    _: [byte; 4],
 }
 
 export const BLKPG = 0x20001269
@@ -721,7 +721,7 @@ export struct PPSKInfo {
     export assert_tu: PPSKTime,
     export clear_tu: PPSKTime,
     export current_mode: int32,
-    _pad0: [byte; 4],
+    _: [byte; 4],
 }
 
 export const PPS_GETPARAMS = 0x400470a1
@@ -742,9 +742,9 @@ export struct SysvIpcPerm {
     export cgid: uint32,
     export mode: uint32,
     export seq: uint32,
-    _uint32: uint32,
-    _uint64_1: uint64,
-    _uint64_2: uint64,
+    _: uint32,
+    _: uint64,
+    _: uint64,
 }
 
 export struct SysvShmDesc {
@@ -755,12 +755,12 @@ export struct SysvShmDesc {
     export dtime: uint32,
     export ctime_high: uint32,
     export ctime: uint32,
-    _uint32: uint32,
+    _: uint32,
     export segsz: uint32,
     export cpid: int32,
     export lpid: int32,
     export nattch: uint32,
-    _uint32_1: uint32,
-    _uint32_2: uint32,
-    _pad3: [byte; 4],
+    _: uint32,
+    _: uint32,
+    _: [byte; 4],
 }

@@ -136,8 +136,8 @@ function ctr_blocks(b: &Block, dst: [byte], src: [byte], mutable ivlo: uint64, m
 }
 
 function add128(mutable lo: uint64, mutable hi: uint64, x: uint64) -> (uint64, uint64) {
-    let mutable c: uint64 = 0
-    (lo, c) = bits::add64(lo, x, 0)
+    let (_re_0_0, c) = bits::add64(lo, x, 0)
+    lo = _re_0_0
     (hi, _) = bits::add64(hi, 0, c)
     return (lo, hi)
 }

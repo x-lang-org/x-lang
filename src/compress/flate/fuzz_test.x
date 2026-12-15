@@ -67,8 +67,8 @@ export function fuzz_encoding(mutable f: &testing::F) {
                 if err != nil {
                     t.fatal(msg, err.error())
                 }
-                let mutable data2: [byte] = nil
-                (data2, err) = io::read_all(decoder)
+                let (mutable data2, _re_0_1) = io::read_all(decoder)
+                err = _re_0_1
                 if err != nil {
                     t.fatal(msg, err.error())
                 }

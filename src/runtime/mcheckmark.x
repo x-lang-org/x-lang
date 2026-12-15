@@ -22,7 +22,7 @@ import unsafe
 // is stored on the bit corresponding to the first word of the marked
 // allocation.
 struct CheckmarksMap {
-    _not_in_heap: sys::NotInHeap,
+    _: sys::NotInHeap,
     b: [uint8; HEAP_ARENA_BYTES / goarch::PTR_SIZE / 8],
 }
 
@@ -78,7 +78,7 @@ function set_checkmark(obj: uintptr, base: uintptr, off: uintptr, mbits: MarkBit
         print("runtime: found obj at *(", base as Hex, "+", off as Hex, ")\n")
         gc_dump_object("base", base, off)
         gc_dump_object("obj", obj, ~(0 as uintptr))
-        getg().m.traceback = 2
+        getg_inner().m.traceback = 2
         throw("checkmark found unmarked object")
     }
     let (bytep, mask) = get_checkmark(obj)
@@ -118,10 +118,10 @@ function run_checkmark(prepare_root_set: (&GcWork) -> unit) {
     sched.gcwaiting.store(false)
     start_checkmarks()
     gc_reset_mark_state()
-    let mutable gcw = &getg().m.p.ptr().gcw
+    let mutable gcw = &getg_inner().m.p.ptr().gcw
     prepare_root_set(gcw)
     gc_drain(gcw, 0)
-    wb_buf_flush1(getg().m.p.ptr())
+    wb_buf_flush1(getg_inner().m.p.ptr())
     gcw.dispose()
     end_checkmarks()
     sched.gcwaiting.store(true)

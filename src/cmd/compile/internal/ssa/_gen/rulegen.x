@@ -81,8 +81,8 @@ function gen_rules_suffix(arch: Arch, suff: string) {
     let mutable readers: [NamedReader] = nil
     let mutable text: io::Reader = nil
     let name = arch.name_field + suff + ".rules"
-    let mutable err: Error = nil
-    (text, err) = os::open(name)
+    let (_re_0_0, mutable err) = os::open(name)
+    text = _re_0_0
     if err != nil {
         if suff == "" {
             log::fatalf("can't read rule file: %v", err)
@@ -251,8 +251,8 @@ function gen_rules_suffix(arch: Arch, suff: string) {
     let mutable buf = &bytes::Buffer {}
     fprint(buf, gen_file)
     let mutable fset = token::new_file_set()
-    let mutable file: &ast::File = nil
-    (file, err) = parser::parse_file(fset, "", buf, parser::PARSE_COMMENTS | parser::SKIP_OBJECT_RESOLUTION)
+    let (mutable file, _re_1_1) = parser::parse_file(fset, "", buf, parser::PARSE_COMMENTS | parser::SKIP_OBJECT_RESOLUTION)
+    err = _re_1_1
     if err != nil {
         let filename = fmt::sprintf("%s_broken.go", arch.name_field)
         {
@@ -291,8 +291,8 @@ function gen_rules_suffix(arch: Arch, suff: string) {
         return true
     }
     file = assert_as<&ast::File>(astutil::apply(file, pre, post))
-    let mutable f: &os::File = nil
-    (f, err) = os::create(out_file("rewrite" + arch.name_field + suff + ".go"))
+    let (mutable f, _re_2_1) = os::create(out_file("rewrite" + arch.name_field + suff + ".go"))
+    err = _re_2_1
     if err != nil {
         log::fatalf("can't write output: %v", err)
     }
@@ -583,10 +583,7 @@ function fprint(w: io::Writer, n: Node) {
                 let mutable seen_rewrite = ({[string; 3]: string})::new()
                 fmt::fprintf(w, "// Code generated from _gen/%s%s.rules using 'go generate'; DO NOT EDIT.\n", n.arch.name_field, n.suffix)
                 fmt::fprintf(w, "\npackage ssa\n")
-                for path in [
-                    "fmt", "internal/buildcfg", "math", "math/bits", "cmd/internal/obj",
-                    "cmd/compile/internal/base", "cmd/compile/internal/types", "cmd/compile/internal/ir"
-                ].extend(n.arch.imports) {
+                for path in ([string]) { "fmt", "internal/buildcfg", "math", "math/bits", "cmd/internal/obj", "cmd/compile/internal/base", "cmd/compile/internal/types", "cmd/compile/internal/ir" }.extend(n.arch.imports) {
                     fmt::fprintf(w, "import %q\n", path)
                 }
                 for f in n.body_base.list {
@@ -755,7 +752,7 @@ function (mutable w: &BodyBase).add(node: Statement) {
 }
 
 // predeclared contains globally known tokens that should not be redefined.
-let predeclared = { "nil": true, "false": true, "true": true }
+let predeclared: {string: boolean} = { "nil": true, "false": true, "true": true }
 
 // BodyBase.declared reports if the body contains a Declare with the given name.
 function (w: &BodyBase).declared(name: string) -> boolean {
@@ -886,7 +883,7 @@ function stmtf(format: string, a: [any]...) -> Statement {
     return (assert_as<&ast::FuncDecl>(file.decls[0])).body.list[0]
 }
 
-let reserved_names = { "v": true, "b": true, "config": true, "fe": true, "typ": true }
+let reserved_names: {string: boolean} = { "v": true, "b": true, "config": true, "fe": true, "typ": true }
 
 // declf constructs a simple "name := value" declaration,
 // using exprf for its value.
@@ -950,7 +947,7 @@ function gen_block_rewrite(rule: Rule, arch: Arch, data: BlockData) -> &RuleRewr
             pos[i] = arg + ".Pos"
         }
     }
-    for e in [struct { name: string, field: string, dcl_type: string } { name: auxint, field: "AuxInt", dcl_type: data.aux_int_type() }, struct { name: string, field: string, dcl_type: string } { name: aux, field: "Aux", dcl_type: data.aux_type() }] {
+    for e in (([struct { name: string, field: string, dcl_type: string }]) { struct { name: string, field: string, dcl_type: string } { name: auxint, field: "AuxInt", dcl_type: data.aux_int_type() }, struct { name: string, field: string, dcl_type: string } { name: aux, field: "Aux", dcl_type: data.aux_type() } }) {
         if e.name == "" {
             continue
         }
@@ -966,9 +963,9 @@ function gen_block_rewrite(rule: Rule, arch: Arch, data: BlockData) -> &RuleRewr
     if rr.cond != "" {
         rr.body_base.add(breakf("!(%s)", rr.cond))
     }
-    let mutable outop: string = ""
-    let mutable t: [string] = nil
-    (outop, _, auxint, aux, t) = extract(rr.result)
+    let (outop, _, _re_3_2, _re_4_3, t) = extract(rr.result)
+    auxint = _re_3_2
+    aux = _re_4_3
     let (block_name, outdata) = get_block_info(outop, arch)
     if t.length() < outdata.controls {
         log::fatalf("incorrect number of output arguments in %s, got %v wanted at least %v", rule, s.length(), outdata.controls)
@@ -1070,7 +1067,7 @@ function gen_match0(mutable rr: &RuleRewrite, arch: Arch, match: string, v: stri
             rr.body_base.add(breakf("len(%s.Args) < %d", v, l - 1))
         }
     }
-    for e in [struct { name: string, field: string, dcl_type: string } { name: typ, field: "Type", dcl_type: "*types.Type" }, struct { name: string, field: string, dcl_type: string } { name: auxint, field: "AuxInt", dcl_type: op.aux_int_type() }, struct { name: string, field: string, dcl_type: string } { name: aux, field: "Aux", dcl_type: op.aux_type() }] {
+    for e in (([struct { name: string, field: string, dcl_type: string }]) { struct { name: string, field: string, dcl_type: string } { name: typ, field: "Type", dcl_type: "*types.Type" }, struct { name: string, field: string, dcl_type: string } { name: auxint, field: "AuxInt", dcl_type: op.aux_int_type() }, struct { name: string, field: string, dcl_type: string } { name: aux, field: "Aux", dcl_type: op.aux_type() } }) {
         if e.name == "" {
             continue
         }

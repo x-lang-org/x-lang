@@ -156,7 +156,7 @@ export function test_cpu_profile_multithread_magnitude(mutable t: &testing::T) {
         }
         return nil
     }
-    for tc in [struct { name: string, workers: integer } { name: "serial", workers: 1 }, struct { name: string, workers: integer } { name: "parallel", workers: runtime::gomaxprocs(0) }] {
+    for tc in (([struct { name: string, workers: integer }]) { struct { name: string, workers: integer } { name: "serial", workers: 1 }, struct { name: string, workers: integer } { name: "parallel", workers: runtime::gomaxprocs(0) } }) {
         t.run(tc.name, function(mutable t: &testing::T) {
             t.logf("Running with %d workers", tc.workers)
             let mutable user_time: time::Duration = 0
@@ -167,7 +167,7 @@ export function test_cpu_profile_multithread_magnitude(mutable t: &testing::T) {
                     return false
                 }
                 let mutable ok = true
-                for (i, unit_val) in ["count", "nanoseconds"] {
+                for (i, unit_val) in (([string]) { "count", "nanoseconds" }) {
                     {
                         let have = p.sample_type[i].unit
                         let want = unit_val
@@ -790,37 +790,37 @@ export function test_block_profile(mutable t: &testing::T) {
         name: "chan recv",
         f: block_chan_recv,
         stk: ["runtime.chanrecv1", "runtime/pprof.blockChanRecv", "runtime/pprof.TestBlockProfile"],
-        re: "\n[0-9]+ [0-9]+ @( 0x[[:xdigit:]]+)+\n#\t0x[0-9a-f]+\truntime\\.chanrecv1\\+0x[0-9a-f]+\t.*runtime/chan.go:[0-9]+\n#\t0x[0-9a-f]+\truntime/pprof\\.blockChanRecv\\+0x[0-9a-f]+\t.*runtime/pprof/pprof_test.go:[0-9]+\n#\t0x[0-9a-f]+\truntime/pprof\\.TestBlockProfile\\+0x[0-9a-f]+\t.*runtime/pprof/pprof_test.go:[0-9]+\n",
+        re: "\n[0-9]+ [0-9]+ @( 0x[[:xdigit:]]+)+\n#\t0x[0-9a-f]+\truntime\\.chanrecv1\\+0x[0-9a-f]+\t.*runtime/chan.x:[0-9]+\n#\t0x[0-9a-f]+\truntime/pprof\\.blockChanRecv\\+0x[0-9a-f]+\t.*runtime/pprof/pprof_test.x:[0-9]+\n#\t0x[0-9a-f]+\truntime/pprof\\.TestBlockProfile\\+0x[0-9a-f]+\t.*runtime/pprof/pprof_test.x:[0-9]+\n",
     }, TestCase {
         name: "chan send",
         f: block_chan_send,
         stk: ["runtime.chansend1", "runtime/pprof.blockChanSend", "runtime/pprof.TestBlockProfile"],
-        re: "\n[0-9]+ [0-9]+ @( 0x[[:xdigit:]]+)+\n#\t0x[0-9a-f]+\truntime\\.chansend1\\+0x[0-9a-f]+\t.*runtime/chan.go:[0-9]+\n#\t0x[0-9a-f]+\truntime/pprof\\.blockChanSend\\+0x[0-9a-f]+\t.*runtime/pprof/pprof_test.go:[0-9]+\n#\t0x[0-9a-f]+\truntime/pprof\\.TestBlockProfile\\+0x[0-9a-f]+\t.*runtime/pprof/pprof_test.go:[0-9]+\n",
+        re: "\n[0-9]+ [0-9]+ @( 0x[[:xdigit:]]+)+\n#\t0x[0-9a-f]+\truntime\\.chansend1\\+0x[0-9a-f]+\t.*runtime/chan.x:[0-9]+\n#\t0x[0-9a-f]+\truntime/pprof\\.blockChanSend\\+0x[0-9a-f]+\t.*runtime/pprof/pprof_test.x:[0-9]+\n#\t0x[0-9a-f]+\truntime/pprof\\.TestBlockProfile\\+0x[0-9a-f]+\t.*runtime/pprof/pprof_test.x:[0-9]+\n",
     }, TestCase {
         name: "chan close",
         f: block_chan_close,
         stk: ["runtime.chanrecv1", "runtime/pprof.blockChanClose", "runtime/pprof.TestBlockProfile"],
-        re: "\n[0-9]+ [0-9]+ @( 0x[[:xdigit:]]+)+\n#\t0x[0-9a-f]+\truntime\\.chanrecv1\\+0x[0-9a-f]+\t.*runtime/chan.go:[0-9]+\n#\t0x[0-9a-f]+\truntime/pprof\\.blockChanClose\\+0x[0-9a-f]+\t.*runtime/pprof/pprof_test.go:[0-9]+\n#\t0x[0-9a-f]+\truntime/pprof\\.TestBlockProfile\\+0x[0-9a-f]+\t.*runtime/pprof/pprof_test.go:[0-9]+\n",
+        re: "\n[0-9]+ [0-9]+ @( 0x[[:xdigit:]]+)+\n#\t0x[0-9a-f]+\truntime\\.chanrecv1\\+0x[0-9a-f]+\t.*runtime/chan.x:[0-9]+\n#\t0x[0-9a-f]+\truntime/pprof\\.blockChanClose\\+0x[0-9a-f]+\t.*runtime/pprof/pprof_test.x:[0-9]+\n#\t0x[0-9a-f]+\truntime/pprof\\.TestBlockProfile\\+0x[0-9a-f]+\t.*runtime/pprof/pprof_test.x:[0-9]+\n",
     }, TestCase {
         name: "select recv async",
         f: block_select_recv_async,
         stk: ["runtime.selectgo", "runtime/pprof.blockSelectRecvAsync", "runtime/pprof.TestBlockProfile"],
-        re: "\n[0-9]+ [0-9]+ @( 0x[[:xdigit:]]+)+\n#\t0x[0-9a-f]+\truntime\\.selectgo\\+0x[0-9a-f]+\t.*runtime/select.go:[0-9]+\n#\t0x[0-9a-f]+\truntime/pprof\\.blockSelectRecvAsync\\+0x[0-9a-f]+\t.*runtime/pprof/pprof_test.go:[0-9]+\n#\t0x[0-9a-f]+\truntime/pprof\\.TestBlockProfile\\+0x[0-9a-f]+\t.*runtime/pprof/pprof_test.go:[0-9]+\n",
+        re: "\n[0-9]+ [0-9]+ @( 0x[[:xdigit:]]+)+\n#\t0x[0-9a-f]+\truntime\\.selectgo\\+0x[0-9a-f]+\t.*runtime/select.x:[0-9]+\n#\t0x[0-9a-f]+\truntime/pprof\\.blockSelectRecvAsync\\+0x[0-9a-f]+\t.*runtime/pprof/pprof_test.x:[0-9]+\n#\t0x[0-9a-f]+\truntime/pprof\\.TestBlockProfile\\+0x[0-9a-f]+\t.*runtime/pprof/pprof_test.x:[0-9]+\n",
     }, TestCase {
         name: "select send sync",
         f: block_select_send_sync,
         stk: ["runtime.selectgo", "runtime/pprof.blockSelectSendSync", "runtime/pprof.TestBlockProfile"],
-        re: "\n[0-9]+ [0-9]+ @( 0x[[:xdigit:]]+)+\n#\t0x[0-9a-f]+\truntime\\.selectgo\\+0x[0-9a-f]+\t.*runtime/select.go:[0-9]+\n#\t0x[0-9a-f]+\truntime/pprof\\.blockSelectSendSync\\+0x[0-9a-f]+\t.*runtime/pprof/pprof_test.go:[0-9]+\n#\t0x[0-9a-f]+\truntime/pprof\\.TestBlockProfile\\+0x[0-9a-f]+\t.*runtime/pprof/pprof_test.go:[0-9]+\n",
+        re: "\n[0-9]+ [0-9]+ @( 0x[[:xdigit:]]+)+\n#\t0x[0-9a-f]+\truntime\\.selectgo\\+0x[0-9a-f]+\t.*runtime/select.x:[0-9]+\n#\t0x[0-9a-f]+\truntime/pprof\\.blockSelectSendSync\\+0x[0-9a-f]+\t.*runtime/pprof/pprof_test.x:[0-9]+\n#\t0x[0-9a-f]+\truntime/pprof\\.TestBlockProfile\\+0x[0-9a-f]+\t.*runtime/pprof/pprof_test.x:[0-9]+\n",
     }, TestCase {
         name: "mutex",
         f: block_mutex,
-        stk: ["sync.(*Mutex).Lock", "runtime/pprof.blockMutex", "runtime/pprof.TestBlockProfile"],
-        re: "\n[0-9]+ [0-9]+ @( 0x[[:xdigit:]]+)+\n#\t0x[0-9a-f]+\tsync\\.\\(\\*Mutex\\)\\.Lock\\+0x[0-9a-f]+\t.*sync/mutex\\.go:[0-9]+\n#\t0x[0-9a-f]+\truntime/pprof\\.blockMutex\\+0x[0-9a-f]+\t.*runtime/pprof/pprof_test.go:[0-9]+\n#\t0x[0-9a-f]+\truntime/pprof\\.TestBlockProfile\\+0x[0-9a-f]+\t.*runtime/pprof/pprof_test.go:[0-9]+\n",
+        stk: ["sync.(*Mutex).lock", "runtime/pprof.blockMutex", "runtime/pprof.TestBlockProfile"],
+        re: "\n[0-9]+ [0-9]+ @( 0x[[:xdigit:]]+)+\n#\t0x[0-9a-f]+\tsync\\.\\(\\*Mutex\\)\\.lock\\+0x[0-9a-f]+\t.*sync/mutex\\.x:[0-9]+\n#\t0x[0-9a-f]+\truntime/pprof\\.blockMutex\\+0x[0-9a-f]+\t.*runtime/pprof/pprof_test.x:[0-9]+\n#\t0x[0-9a-f]+\truntime/pprof\\.TestBlockProfile\\+0x[0-9a-f]+\t.*runtime/pprof/pprof_test.x:[0-9]+\n",
     }, TestCase {
         name: "cond",
         f: block_cond,
-        stk: ["sync.(*Cond).Wait", "runtime/pprof.blockCond", "runtime/pprof.TestBlockProfile"],
-        re: "\n[0-9]+ [0-9]+ @( 0x[[:xdigit:]]+)+\n#\t0x[0-9a-f]+\tsync\\.\\(\\*Cond\\)\\.Wait\\+0x[0-9a-f]+\t.*sync/cond\\.go:[0-9]+\n#\t0x[0-9a-f]+\truntime/pprof\\.blockCond\\+0x[0-9a-f]+\t.*runtime/pprof/pprof_test.go:[0-9]+\n#\t0x[0-9a-f]+\truntime/pprof\\.TestBlockProfile\\+0x[0-9a-f]+\t.*runtime/pprof/pprof_test.go:[0-9]+\n",
+        stk: ["sync.(*Cond).wait", "runtime/pprof.blockCond", "runtime/pprof.TestBlockProfile"],
+        re: "\n[0-9]+ [0-9]+ @( 0x[[:xdigit:]]+)+\n#\t0x[0-9a-f]+\tsync\\.\\(\\*Cond\\)\\.wait\\+0x[0-9a-f]+\t.*sync/cond\\.x:[0-9]+\n#\t0x[0-9a-f]+\truntime/pprof\\.blockCond\\+0x[0-9a-f]+\t.*runtime/pprof/pprof_test.x:[0-9]+\n#\t0x[0-9a-f]+\truntime/pprof\\.TestBlockProfile\\+0x[0-9a-f]+\t.*runtime/pprof/pprof_test.x:[0-9]+\n",
     } }
     runtime::set_block_profile_rate(1)
     defer runtime::set_block_profile_rate(0)
@@ -1045,7 +1045,7 @@ function block_mutex_n(t: &testing::T, n: integer, d: time::Duration) {
     let mutable mu = sync::Mutex {}
     mu.lock()
     concurrently { function() {
-        await_blocked_goroutine(t, "sync.Mutex.Lock", "blockMutex", n)
+        await_blocked_goroutine(t, "sync.Mutex.Lock", "block_mutex_n", n)
         time::sleep(d)
         mu.unlock()
     }() }
@@ -1187,7 +1187,7 @@ export function test_mutex_profile(mutable t: &testing::T) {
                 t.errorf("%q didn't match %q", lines[3], r2)
             }
         }
-        let r3 = "^#.*runtime/pprof.blockMutex.*$"
+        let r3 = "^#.*runtime/pprof\\.(?:blockMutex|block_mutex_n).*$"
         {
             let (ok, err) = regexp::match_string(r3, lines[5])
             if err != nil or not ok {
@@ -1211,7 +1211,7 @@ export function test_mutex_profile(mutable t: &testing::T) {
             }
         }
         let stks = profile_stacks(p)
-        for want in [["sync.(*Mutex).Unlock", "runtime/pprof.blockMutexN.func1"]] {
+        for want in (([[string]]) { ["sync.(*Mutex).unlock", "runtime/pprof.block_mutex_n.func2"] }) {
             if not contains_stack(stks, want) {
                 t.errorf("No matching stack entry for %+v", want)
             }
@@ -1251,7 +1251,7 @@ export function test_mutex_profile(mutable t: &testing::T) {
             records = ([runtime::BlockProfileRecord])::with_length(n * 2)
         }
         let stks = block_record_stacks(records)
-        let want = ["sync.(*Mutex).Unlock", "runtime/pprof.blockMutexN.func1", "runtime.goexit"]
+        let want = ["sync.(*Mutex).unlock", "runtime/pprof.block_mutex_n.func2", "runtime.goexit"]
         if not contains_stack(stks, want) {
             t.errorf("No matching stack entry for %+v", want)
         }
@@ -1286,7 +1286,7 @@ export function test_mutex_profile_rate_adjust(mutable t: &testing::T) {
             let mutable runtime_internal: boolean = false
             for l in s.location {
                 for line in l.line {
-                    if line.function.name == "runtime/pprof.blockMutex.func1" {
+                    if line.function.name == "runtime/pprof.block_mutex.func1" {
                         match = true
                     }
                     if line.function.name == "runtime.unlock" {
@@ -1435,7 +1435,7 @@ export function test_goroutine_counts(mutable t: &testing::T) {
             t.errorf("protobuf profile is invalid: %v", err)
         }
     }
-    let expected_labels = {
+    let expected_labels: {int64: {string: string}} = {
         50: ({string: string})::new(),
         44: { "label": "value" },
         40: ({string: string})::new(),
@@ -1568,7 +1568,7 @@ export function test_goroutine_leak_profile_concurrency(mutable t: &testing::T) 
             check_frame(t, 2, 0, locations, "runtime.chanrecv1")
             check_frame(t, 3, 0, locations, "runtime/pprof.goroutineLeakExample")
             if locations.length() == 5 {
-                check_frame(t, 4, 0, locations, "runtime/pprof.TestGoroutineLeakProfileConcurrency.func4")
+                check_frame(t, 4, 0, locations, "runtime/pprof.test_goroutine_leak_profile_concurrency.func4")
             }
         }
     }
@@ -1632,8 +1632,8 @@ export function test_goroutine_leak_profile_concurrency(mutable t: &testing::T) 
     const MIN_WANT_LEAKS = TOTAL_LEAKED - 1
     t.run("overlapping profile requests", function(mutable t: &testing::T) {
         let mutable ctx = context::background()
-        let mutable cancel: context::CancelFunc = nil
-        (ctx, cancel) = context::with_timeout(ctx, time::SECOND)
+        let (_re_0_0, cancel) = context::with_timeout(ctx, time::SECOND)
+        ctx = _re_0_0
         defer cancel()
         let mutable wg = sync::WaitGroup {}
         {
@@ -1661,8 +1661,8 @@ export function test_goroutine_leak_profile_concurrency(mutable t: &testing::T) 
     })
     t.run("overlapping goroutine and goroutine leak profile requests", function(mutable t: &testing::T) {
         let mutable ctx = context::background()
-        let mutable cancel: context::CancelFunc = nil
-        (ctx, cancel) = context::with_timeout(ctx, time::SECOND)
+        let (_re_1_0, cancel) = context::with_timeout(ctx, time::SECOND)
+        ctx = _re_1_0
         defer cancel()
         let mutable wg = sync::WaitGroup {}
         {
@@ -1710,8 +1710,8 @@ export function test_goroutine_profile_concurrency(mutable t: &testing::T) {
     }
     t.run("overlapping profile requests", function(mutable t: &testing::T) {
         let mutable ctx = context::background()
-        let mutable cancel: context::CancelFunc = nil
-        (ctx, cancel) = context::with_timeout(ctx, 10 * time::SECOND)
+        let (_re_2_0, cancel) = context::with_timeout(ctx, 10 * time::SECOND)
+        ctx = _re_2_0
         defer cancel()
         let mutable wg = sync::WaitGroup {}
         {
@@ -1787,8 +1787,8 @@ export function test_goroutine_profile_concurrency(mutable t: &testing::T) {
         let mutable done = sync::WaitGroup {}
         defer done.wait()
         let mutable ctx = context::background()
-        let mutable cancel: context::CancelFunc = nil
-        (ctx, cancel) = context::with_cancel(ctx)
+        let (_re_3_0, cancel) = context::with_cancel(ctx)
+        ctx = _re_3_0
         defer cancel()
         let ch = Channel<integer>::new()
         defer ch.close()
@@ -1990,8 +1990,8 @@ export function benchmark_goroutine(mutable b: &testing::B) {
     let with_churn = function(fn: (&testing::B) -> unit) -> (&testing::B) -> unit {
         return function(mutable b: &testing::B) {
             let mutable ctx = context::background()
-            let mutable cancel: context::CancelFunc = nil
-            (ctx, cancel) = context::with_cancel(ctx)
+            let (_re_4_0, cancel) = context::with_cancel(ctx)
+            ctx = _re_4_0
             defer cancel()
             let mutable ready = sync::WaitGroup {}
             ready.add(1)
@@ -2039,7 +2039,7 @@ export function benchmark_goroutine(mutable b: &testing::B) {
         }
         b.stop_timer()
     }
-    for n in [50, 500, 5000] {
+    for n in (([integer]) { 50, 500, 5000 }) {
         b.run(fmt::sprintf("Profile.WriteTo idle %d", n), with_idle(n, bench_write_to))
         b.run(fmt::sprintf("Profile.WriteTo churn %d", n), with_idle(n, with_churn(bench_write_to)))
         b.run(fmt::sprintf("runtime.GoroutineProfile churn %d", n), with_idle(n, with_churn(bench_goroutine_profile)))
@@ -2079,9 +2079,8 @@ function stack_contains_labeled(spec: string, count: uintptr, stk: [&profile::Lo
     if not ok {
         panic("no semicolon in key/value spec")
     }
-    let mutable k: string = ""
-    let mutable v: string = ""
-    (k, v, ok) = strings::cut(kv, "=")
+    let (k, v, _re_5_2) = strings::cut(kv, "=")
+    ok = _re_5_2
     if not ok {
         panic("missing = in key/value spec")
     }
@@ -2133,8 +2132,8 @@ export function test_goroutine_profile_label_race(mutable t: &testing::T) {
     testenv::must_have_parallelism(t)
     t.run("reset", function(t: &testing::T) {
         let mutable ctx = context::background()
-        let mutable cancel: context::CancelFunc = nil
-        (ctx, cancel) = context::with_cancel(ctx)
+        let (_re_6_0, cancel) = context::with_cancel(ctx)
+        ctx = _re_6_0
         defer cancel()
         concurrently { function() {
             let mutable goroutine_prof = lookup("goroutine")
@@ -2158,8 +2157,8 @@ export function test_goroutine_profile_label_race(mutable t: &testing::T) {
     })
     t.run("churn", function(t: &testing::T) {
         let mutable ctx = context::background()
-        let mutable cancel: context::CancelFunc = nil
-        (ctx, cancel) = context::with_cancel(ctx)
+        let (_re_7_0, cancel) = context::with_cancel(ctx)
+        ctx = _re_7_0
         defer cancel()
         let mutable ready = sync::WaitGroup {}
         ready.add(1)
@@ -2474,7 +2473,7 @@ export function test_try_add(mutable t: &testing::T) {
         name: "expand_wrapper_function",
         input: [3, 0, 500, 4, 0, 50, wrapper_p_cs[0] as uint64],
         count: 2,
-        want_locs: [["runtime/pprof.inlineWrapper.dump"]],
+        want_locs: [["runtime/pprof.InlineWrapper.dump"]],
         want_samples: [&profile::Sample { value: [50, 50 * period], location: [&profile::Location { id: 1 }] }],
     }]
     for tc in test_cases {
@@ -2554,7 +2553,7 @@ export function test_profiler_stack_depth(mutable t: &testing::T) {
     const DEPTH = 128
     concurrently { produce_profile_events(t, DEPTH) }
     await_blocked_goroutine(t, "chan receive", "goroutineDeep", 1)
-    let tests: [struct { profiler: string, prefix: [string] }] = [struct { profiler: string, prefix: [string] } { profiler: "heap", prefix: ["runtime/pprof.allocDeep"] }, struct { profiler: string, prefix: [string] } { profiler: "block", prefix: ["runtime.chanrecv1", "runtime/pprof.blockChanDeep"] }, struct { profiler: string, prefix: [string] } { profiler: "mutex", prefix: ["sync.(*Mutex).Unlock", "runtime/pprof.blockMutexDeep"] }, struct { profiler: string, prefix: [string] } { profiler: "goroutine", prefix: ["runtime.gopark", "runtime.chanrecv", "runtime.chanrecv1", "runtime/pprof.goroutineDeep"] }]
+    let tests: [struct { profiler: string, prefix: [string] }] = [struct { profiler: string, prefix: [string] } { profiler: "heap", prefix: ["runtime/pprof.allocDeep"] }, struct { profiler: string, prefix: [string] } { profiler: "block", prefix: ["runtime.chanrecv1", "runtime/pprof.blockChanDeep"] }, struct { profiler: string, prefix: [string] } { profiler: "mutex", prefix: ["sync.(*Mutex).unlock", "runtime/pprof.blockMutexDeep"] }, struct { profiler: string, prefix: [string] } { profiler: "goroutine", prefix: ["runtime.gopark", "runtime.chanrecv", "runtime.chanrecv1", "runtime/pprof.goroutineDeep"] }]
     for test in tests {
         t.run(test.profiler, function(mutable t: &testing::T) {
             let mutable buf = bytes::Buffer {}
@@ -2650,7 +2649,7 @@ function block_mutex_deep(t: &testing::T, n: integer) {
         mu.lock()
         mu.lock()
     }() }
-    await_blocked_goroutine(t, "sync.Mutex.Lock", "blockMutexDeep", 1)
+    await_blocked_goroutine(t, "sync.Mutex.Lock", "block_mutex_deep", 1)
     mu.unlock()
 }
 
@@ -2816,7 +2815,7 @@ export function test_block_mutex_profile_inline_expansion(mutable t: &testing::T
     await_blocked_goroutine(t, "sync.Mutex.Lock", "inlineC", 1)
     concurrently { inline_d(&mu, &wg) }
     wg.wait()
-    let tcs: [struct { export name: string, export collect: ([runtime::BlockProfileRecord]) -> (integer, boolean), export sub_stack: string }] = [struct { export name: string, export collect: ([runtime::BlockProfileRecord]) -> (integer, boolean), export sub_stack: string } { name: "mutex", collect: runtime::mutex_profile, sub_stack: "sync.(*Mutex).Unlock\nruntime/pprof.inlineF\nruntime/pprof.inlineE\nruntime/pprof.inlineD" }, struct { export name: string, export collect: ([runtime::BlockProfileRecord]) -> (integer, boolean), export sub_stack: string } { name: "block", collect: runtime::block_profile, sub_stack: "sync.(*Mutex).Lock\nruntime/pprof.inlineC\nruntime/pprof.inlineB\nruntime/pprof.inlineA" }]
+    let tcs: [struct { export name: string, export collect: ([runtime::BlockProfileRecord]) -> (integer, boolean), export sub_stack: string }] = [struct { export name: string, export collect: ([runtime::BlockProfileRecord]) -> (integer, boolean), export sub_stack: string } { name: "mutex", collect: runtime::mutex_profile, sub_stack: "sync.(*Mutex).unlock\nruntime/pprof.inlineF\nruntime/pprof.inlineE\nruntime/pprof.inlineD" }, struct { export name: string, export collect: ([runtime::BlockProfileRecord]) -> (integer, boolean), export sub_stack: string } { name: "block", collect: runtime::block_profile, sub_stack: "sync.(*Mutex).lock\nruntime/pprof.inlineC\nruntime/pprof.inlineB\nruntime/pprof.inlineA" }]
     for tc in tcs {
         t.run(tc.name, function(mutable t: &testing::T) {
             let stacks = get_profile_stacks(tc.collect, false, false)

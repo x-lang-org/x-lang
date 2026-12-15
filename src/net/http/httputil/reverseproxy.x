@@ -369,7 +369,7 @@ export function (mutable p: &ReverseProxy).serve_http(rw: http::ResponseWriter, 
     let announced_trailers = res.trailer.length()
     if announced_trailers > 0 {
         let mutable trailer_keys = ([string])::with_capacity(res.trailer.length())
-        for k in res.trailer.keys() {
+        for (k, _) in res.trailer {
             trailer_keys = trailer_keys.appending(k)
         }
         rw.header().add("Trailer", strings::join(trailer_keys, ", "))

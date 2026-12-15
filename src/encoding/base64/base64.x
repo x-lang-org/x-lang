@@ -391,8 +391,8 @@ export function (mutable enc: &Encoding).append_decode(mutable dst: [byte], src:
     }
     n = decoded_len(n, NO_PADDING)
     dst = slices::grow(dst, n)
-    let mutable err: Error = nil
-    (n, err) = enc.decode(dst[dst.length()..][..<n], src)
+    let (_re_0_0, err) = enc.decode(dst[dst.length()..][..<n], src)
+    n = _re_0_0
     return (dst[..<dst.length() + n], err)
 }
 

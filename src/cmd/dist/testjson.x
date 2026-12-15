@@ -191,7 +191,7 @@ function synthesize_skip_event(mutable enc: &json::Encoder, pkg: string, msg: st
         export time: time::Time,
         export action: string,
         export package: string,
-        export output: string,
+        export output: string `json:",omitempty"`,
     }
     let mutable ev = Event { time: time::now(), package: pkg, action: "start" }
     enc.encode(ev)

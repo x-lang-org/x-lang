@@ -116,7 +116,7 @@ function (a: &UnixAddr).to_local(net: string) -> Sockaddr {
 
 function (mutable c: &UnixConn).read_from_inner(b: [byte]) -> (integer, &UnixAddr, Error) {
     let mutable addr: &UnixAddr = nil
-    let (n, sa, err) = c.conn.fd.fake_net_fd.read_from(b)
+    let (n, sa, err) = c.conn.fd.read_from_inner(b)
     when sa is {
         &syscall::SockaddrUnix as sa => {
             if sa.name != "" {
@@ -134,7 +134,7 @@ function (mutable c: &UnixConn).read_msg(b: [byte], oob: [byte]) -> (integer, in
     let mutable addr: &UnixAddr = nil
     let mutable err: Error = nil
     let mutable sa: syscall::Sockaddr = nil
-    (n, oobn, flags, sa, err) = c.conn.fd.fake_net_fd.read_msg(b, oob, READ_MSG_FLAGS)
+    (n, oobn, flags, sa, err) = c.conn.fd.read_msg(b, oob, READ_MSG_FLAGS)
     if READ_MSG_FLAGS == 0 and err == nil and oobn > 0 {
         set_read_msg_close_on_exec(oob[..<oobn])
     }
@@ -159,7 +159,7 @@ function (mutable c: &UnixConn).write_to_inner(b: [byte], addr: &UnixAddr) -> (i
         return (0, syscall::EAFNOSUPPORT)
     }
     let sa = &syscall::SockaddrUnix { name: addr.name }
-    return c.conn.fd.fake_net_fd.write_to(b, sa)
+    return c.conn.fd.write_to_inner(b, sa)
 }
 
 function (mutable c: &UnixConn).write_msg(b: [byte], oob: [byte], addr: &UnixAddr) -> (integer, integer, Error) {
@@ -173,7 +173,7 @@ function (mutable c: &UnixConn).write_msg(b: [byte], oob: [byte], addr: &UnixAdd
         }
         sa = &syscall::SockaddrUnix { name: addr.name }
     }
-    return c.conn.fd.fake_net_fd.write_msg(b, oob, sa)
+    return c.conn.fd.write_msg(b, oob, sa)
 }
 
 function (sd: &SysDialer).dial_unix(ctx: context::Context, laddr: &UnixAddr, raddr: &UnixAddr) -> (&UnixConn, Error) {
@@ -191,7 +191,7 @@ function (sd: &SysDialer).dial_unix(ctx: context::Context, laddr: &UnixAddr, rad
 }
 
 function (mutable ln: &UnixListener).accept_inner() -> (&UnixConn, Error) {
-    let (fd, err) = ln.fd.accept()
+    let (fd, err) = ln.fd.accept_inner()
     if err != nil {
         return (nil, err)
     }
@@ -208,7 +208,7 @@ function (mutable ln: &UnixListener).close_inner() -> Error {
 }
 
 function (mutable ln: &UnixListener).file_inner() -> (&os::File, Error) {
-    let (f, err) = ln.fd.fake_net_fd.dup()
+    let (f, err) = ln.fd.dup()
     if err != nil {
         return (nil, err)
     }

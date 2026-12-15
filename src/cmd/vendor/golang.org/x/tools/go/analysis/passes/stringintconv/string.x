@@ -119,8 +119,8 @@ function run(mutable pass: &analysis::Pass) -> (any, Error) {
             return
         }
         let v = pass.types_info.type_of(arg)
-        let mutable vtypes: [types::Type] = nil
-        (vtypes, err) = structural_types(v)
+        let (vtypes, _re_0_1) = structural_types(v)
+        err = _re_0_1
         if err != nil {
             return
         }

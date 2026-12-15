@@ -113,7 +113,7 @@ export function test_fuse_side_effects(mutable t: &testing::T) {
 
 //x:linkname benchmark_fuse cmd/compile/internal/ssa.BenchmarkFuse
 export function benchmark_fuse(mutable b: &testing::B) {
-    for n in ([integer; 5]) { 1, 10, 100, 1000, 10000 } {
+    for n in (([integer; 5]) { 1, 10, 100, 1000, 10000 }) {
         b.run(strconv::itoa(n), function(mutable b: &testing::B) {
             let mutable c = test_config(b)
             let mutable blocks = ([Bloc])::with_capacity(2 * n + 3)

@@ -35,8 +35,7 @@ export function test_main(m: &testing::M) {
     }
 }
 
-function test_main_inner(mutable m: &testing::M) -> Error {
-    let mutable err: Error = nil
+function test_main_inner(mutable m: &testing::M) -> (mutable err: Error) {
     cfg::goproxy = "direct"
     cfg::gosumdb = "off"
     let mutable dir: string = ""
@@ -81,7 +80,7 @@ const VGOTEST1GIT = "github.com/rsc/vgotest1"
 
 const VGOTEST1HG = "vcs-test.golang.org/hg/vgotest1.hg"
 
-let alt_vgotests = { "hg": VGOTEST1HG }
+let alt_vgotests: {string: string} = { "hg": VGOTEST1HG }
 
 struct CodeRepoTest {
     vcs: string,
@@ -624,7 +623,7 @@ export function test_code_repo(mutable t: &testing::T) {
     }
 }
 
-let hgmap = {
+let hgmap: {string: string} = {
     "github.com/rsc/vgotest1": "vcs-test.golang.org/hg/vgotest1.hg",
     "f18795870fb14388a21ef3ebc1d75911c8694f31": "a9ad6d1d14eb544f459f446210c7eb3b009807c6",
     "ea65f87c8f52c15ea68f3bdd9925ef17e20d91e9": "f1fc0f22021b638d073d31c752847e7bf385def7",

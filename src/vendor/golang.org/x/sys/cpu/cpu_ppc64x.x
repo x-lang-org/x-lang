@@ -10,7 +10,7 @@ import unsafe as _
 
 const CACHE_LINE_SIZE = 128
 
-//x:linkname init_options golang.org/x/sys/cpu.initOptions
+//x:linkname init_options vendor/golang.org/x/sys/cpu.initOptions
 function init_options() {
     options = [Option { name: "darn", feature: &ppc64.has_darn }, Option { name: "scv", feature: &ppc64.has_scv }]
 }

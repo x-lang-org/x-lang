@@ -16,8 +16,8 @@ import syscall
 function socket(ctx: context::Context, net: string, family: integer, sotype: integer, proto: integer, ipv6only: boolean, laddr: Sockaddr, raddr: Sockaddr, ctrl_ctx_fn: (context::Context, string, string, syscall::RawConn) -> Error) -> (&NetFD, Error) {
     let mutable fd: &NetFD = nil
     let mutable err: Error = nil
-    let mutable s: syscall::Handle = 0
-    (s, err) = sys_socket(family, sotype, proto)
+    let (s, _re_0_1) = sys_socket(family, sotype, proto)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
@@ -54,7 +54,7 @@ function socket(ctx: context::Context, net: string, family: integer, sotype: int
         }
     }
     {
-        let err = fd.dial(ctx, laddr, raddr, ctrl_ctx_fn)
+        let err = fd.dial_inner(ctx, laddr, raddr, ctrl_ctx_fn)
         if err != nil {
             fd.close()
             return (nil, err)
@@ -80,7 +80,7 @@ function (fd: &NetFD).ctrl_network() -> string {
     return fd.net + "6"
 }
 
-function (mutable fd: &NetFD).dial(ctx: context::Context, laddr: Sockaddr, raddr: Sockaddr, ctrl_ctx_fn: (context::Context, string, string, syscall::RawConn) -> Error) -> Error {
+function (mutable fd: &NetFD).dial_inner(ctx: context::Context, laddr: Sockaddr, raddr: Sockaddr, ctrl_ctx_fn: (context::Context, string, string, syscall::RawConn) -> Error) -> Error {
     let mutable c: &RawConn = nil
     if ctrl_ctx_fn != nil {
         c = new_raw_conn(fd)

@@ -232,8 +232,8 @@ function (mutable hs: &ServerHandshakeStateTLS13).process_client_hello() -> Erro
         c.send_alert(ALERT_ILLEGAL_PARAMETER)
         return errors::new("tls: invalid client key share")
     }
-    let mutable selected_proto: string = ""
-    (selected_proto, err) = negotiate_alpn(c.config.next_protos, hs.client_hello.alpn_protocols, c.quic != nil)
+    let (selected_proto, _re_0_1) = negotiate_alpn(c.config.next_protos, hs.client_hello.alpn_protocols, c.quic != nil)
+    err = _re_0_1
     if err != nil {
         c.send_alert(ALERT_NO_APPLICATION_PROTOCOL)
         return err
@@ -425,8 +425,8 @@ function clone_hash(in: hash::Hash, h: crypto::Hash) -> hash::Hash {
         return nil
     }
     let out = h.new()
-    let mutable unmarshaler: BinaryMarshaler = nil
-    (unmarshaler, ok) = try_as<BinaryMarshaler>(out)
+    let (unmarshaler, _re_1_1) = try_as<BinaryMarshaler>(out)
+    ok = _re_1_1
     if not ok {
         return nil
     }
@@ -569,8 +569,8 @@ function (mutable hs: &ServerHandshakeStateTLS13).do_hello_retry_request(selecte
                 c.send_alert(ALERT_DECRYPT_ERROR)
                 return (nil, errors::new("tls: failed to decrypt second client hello encrypted client hello extension payload"))
             }
-            let mutable ech_inner: &ClientHelloMsg = nil
-            (ech_inner, err) = decode_inner_client_hello(client_hello, encoded_inner)
+            let (ech_inner, _re_2_1) = decode_inner_client_hello(client_hello, encoded_inner)
+            err = _re_2_1
             if err != nil {
                 c.send_alert(ALERT_ILLEGAL_PARAMETER)
                 return (nil, errors::new("tls: client sent invalid encrypted client hello extension"))
@@ -796,8 +796,8 @@ function (mutable hs: &ServerHandshakeStateTLS13).send_server_certificate() -> E
     if sig_type == SIGNATURE_RSAPSS {
         sign_opts = &rsa::PSSOptions { salt_length: rsa::PSS_SALT_LENGTH_EQUALS_HASH, hash: sig_hash }
     }
-    let mutable sig: [byte] = nil
-    (sig, err) = crypto::sign_message(assert_as<crypto::Signer>(hs.cert.private_key), c.config.rand_inner(), signed, sign_opts)
+    let (sig, _re_3_1) = crypto::sign_message(assert_as<crypto::Signer>(hs.cert.private_key), c.config.rand_inner(), signed, sign_opts)
+    err = _re_3_1
     if err != nil {
         let public = (assert_as<crypto::Signer>(hs.cert.private_key)).public()
         {

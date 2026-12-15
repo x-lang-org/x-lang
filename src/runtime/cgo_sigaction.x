@@ -30,9 +30,9 @@ function sigaction(mutable sig: uint32, new: &Sigactiont, old: &Sigactiont) {
     } else {
         let mutable ret: int32 = 0
         fix_sigaction_for_cgo(new)
-        let mutable g: &G = nil
+        let mutable g: &G_inner = nil
         if main_started {
-            g = getg()
+            g = getg_inner()
         }
         let sp = (&sig) as unsafe::Pointer as uintptr
         when {

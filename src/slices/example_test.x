@@ -45,10 +45,10 @@ export function example_compact_func() {
 
 export function example_compare() {
     let names = ["Alice", "Bob", "Vera"]
-    fmt::println("Equal:", slices::compare(names, ["Alice", "Bob", "Vera"]))
-    fmt::println("V < X:", slices::compare(names, ["Alice", "Bob", "Xena"]))
-    fmt::println("V > C:", slices::compare(names, ["Alice", "Bob", "Cat"]))
-    fmt::println("3 > 2:", slices::compare(names, ["Alice", "Bob"]))
+    fmt::println("Equal:", slices::compare(names, ([string]) { "Alice", "Bob", "Vera" }))
+    fmt::println("V < X:", slices::compare(names, ([string]) { "Alice", "Bob", "Xena" }))
+    fmt::println("V > C:", slices::compare(names, ([string]) { "Alice", "Bob", "Cat" }))
+    fmt::println("3 > 2:", slices::compare(names, ([string]) { "Alice", "Bob" }))
 }
 
 export function example_compare_func() {
@@ -92,8 +92,8 @@ export function example_delete_func() {
 
 export function example_equal() {
     let numbers = [0, 42, 8]
-    fmt::println(slices::equal(numbers, [0, 42, 8]))
-    fmt::println(slices::equal(numbers, [10]))
+    fmt::println(slices::equal(numbers, ([integer]) { 0, 42, 8 }))
+    fmt::println(slices::equal(numbers, ([integer]) { 10 }))
 }
 
 export function example_equal_func() {
@@ -131,8 +131,8 @@ export function example_insert() {
 }
 
 export function example_is_sorted() {
-    fmt::println(slices::is_sorted(["Alice", "Bob", "Vera"]))
-    fmt::println(slices::is_sorted([0, 2, 1]))
+    fmt::println(slices::is_sorted(([string]) { "Alice", "Bob", "Vera" }))
+    fmt::println(slices::is_sorted(([integer]) { 0, 2, 1 }))
 }
 
 export function example_is_sorted_func() {
@@ -314,7 +314,7 @@ export function example_append_seq() {
             }
         }
     }
-    let s = slices::append_seq([1, 2], seq)
+    let s = slices::append_seq(([integer]) { 1, 2 }, seq)
     fmt::println(s)
 }
 
@@ -397,11 +397,7 @@ export function example_chunk() {
         export age: integer,
     }
     type People = [Person]
-    let people: People = [
-        Person { name: "Gopher", age: 13 }, Person { name: "Alice", age: 20 },
-        Person { name: "Bob", age: 5 }, Person { name: "Vera", age: 24 },
-        Person { name: "Zac", age: 15 }
-    ]
+    let people = People { Person { name: "Gopher", age: 13 }, Person { name: "Alice", age: 20 }, Person { name: "Bob", age: 5 }, Person { name: "Vera", age: 24 }, Person { name: "Zac", age: 15 } }
     for c in slices::chunk(people, 2) {
         fmt::println(c)
     }

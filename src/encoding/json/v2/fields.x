@@ -85,7 +85,7 @@ function make_struct_fields(root: reflect::Type) -> (StructFields, &SemanticErro
         visit_children: boolean,
     }
     let mutable queue: [QueueEntry] = [QueueEntry { typ: root, index: nil, visit_children: true }]
-    let mutable seen = { root: true }
+    let mutable seen: {reflect::Type: boolean} = { root: true }
     let mutable all_fields: [StructField] = nil
     let mutable embedded_fallbacks: [StructField] = nil
     while queue_index < queue.length() {
@@ -119,7 +119,7 @@ function make_struct_fields(root: reflect::Type) -> (StructFields, &SemanticErro
             let mutable handle_embed: () -> unit = nil
             let mutable handle_field: () -> unit = nil
             handle_embed = function() {
-                if f.field_options != FieldOptions { name: f.field_options.name, quoted_name: f.field_options.quoted_name, embed: true } {
+                if f.field_options != (FieldOptions { name: f.field_options.name, quoted_name: f.field_options.quoted_name, embed: true }) {
                     serr = or_errorf(serr, t, "Go struct field %s cannot have any options other than `embed` specified", sf.name)
                     if f.field_options.has_name {
                         handle_field()

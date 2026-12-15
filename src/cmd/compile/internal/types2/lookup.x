@@ -130,14 +130,14 @@ function lookup_field_or_method_inner(t_1: Type, addressable: boolean, pkg: &Pac
 // Thus, lookupFieldOrMethodImpl should only be called by lookupFieldOrMethod
 // and missingMethod (the latter doesn't care about struct fields).
 // The resulting object may not be fully type-checked.
-function lookup_field_or_method_impl(t: Type, addressable: boolean, pkg: &Package, name: string, fold_case: boolean) -> (Object, [integer], boolean) {
+function lookup_field_or_method_impl(t_1: Type, addressable: boolean, pkg: &Package, name: string, fold_case: boolean) -> (Object, [integer], boolean) {
     let mutable obj: Object = nil
     let mutable index: [integer] = nil
     let mutable indirect: boolean = false
     if name == "_" {
         return (obj, index, indirect)
     }
-    let (typ, is_ptr) = deref(t)
+    let (typ, is_ptr) = deref(t_1)
     if is_ptr {
         {
             let (_, ok) = try_as<&Interface>(typ.underlying())

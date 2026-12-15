@@ -18,8 +18,18 @@ const VDSO_ARRAY_MAX = (1 << 50) - 1
 // when that happens, see man 7 vdso : loongarch
 let mutable vdso_linux_version = VdsoVersionKey { version: "LINUX_5.10", ver_hash: 0xae78f70 }
 
-//x:linkname vdso_symbol_keys runtime.vdsoSymbolKeys
-let vdso_symbol_keys: [VdsoSymbolKey] = [VdsoSymbolKey { name: "__vdso_clock_gettime", sym_hash: 0xd35ec75, gnu_hash: 0x6e43a318, ptr: &vdso_clockgettime_sym }, VdsoSymbolKey { name: "__vdso_getrandom", sym_hash: 0x25425d, gnu_hash: 0x84a559bf, ptr: &vdso_getrandom_sym }]
+//x:linkname vdso_symbol_keys_inner runtime.vdsoSymbolKeys
+let vdso_symbol_keys_inner: [VdsoSymbolKey] = [VdsoSymbolKey {
+    name_field: "__vdso_clock_gettime",
+    sym_hash_field: 0xd35ec75,
+    gnu_hash_field: 0x6e43a318,
+    ptr: &vdso_clockgettime_sym,
+}, VdsoSymbolKey {
+    name_field: "__vdso_getrandom",
+    sym_hash_field: 0x25425d,
+    gnu_hash_field: 0x84a559bf,
+    ptr: &vdso_getrandom_sym,
+}]
 
 //x:linkname vdso_clockgettime_sym runtime.vdsoClockgettimeSym
 let mutable vdso_clockgettime_sym: uintptr

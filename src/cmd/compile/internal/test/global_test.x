@@ -27,8 +27,8 @@ export function test_scanf_removal(mutable t: &testing::T) {
     f.close()
     let dst = filepath::join(dir, "test")
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "build", "-o", dst, src)
-    let mutable out: [byte] = nil
-    (out, err) = cmd.combined_output()
+    let (mutable out, _re_0_1) = cmd.combined_output()
+    err = _re_0_1
     if err != nil {
         t.fatalf("could not build target: %v\n%s", err, out)
     }
@@ -55,8 +55,8 @@ export function test_dash_s(mutable t: &testing::T) {
     f.write("\npackage main\nimport \"fmt\"\nfunc main() {\n\tfmt.Println(\"hello world\")\n}\n" as [byte])
     f.close()
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "build", "-gcflags", "-S", "-o", filepath::join(dir, "test"), src)
-    let mutable out: [byte] = nil
-    (out, err) = cmd.combined_output()
+    let (out, _re_1_1) = cmd.combined_output()
+    err = _re_1_1
     if err != nil {
         t.fatalf("could not build target: %v\n%s", err, out)
     }

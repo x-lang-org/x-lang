@@ -9,7 +9,7 @@ module unix
 import syscall
 import unsafe as _
 
-//x:linkname auxv golang.org/x/sys/unix.Auxv
+//x:linkname auxv cmd/vendor/golang.org/x/sys/unix.Auxv
 export function auxv() -> ([[uintptr; 2]], Error) {
     return (nil, syscall::ENOTSUP)
 }

@@ -39,8 +39,8 @@ function copy_dir(dst: string, src: string) -> Error {
     if err != nil {
         return err
     }
-    let mutable entries: [os::DirEntry] = nil
-    (entries, err) = os::read_dir(src)
+    let (entries, _re_0_1) = os::read_dir(src)
+    err = _re_0_1
     if err != nil {
         return err
     }
@@ -53,8 +53,7 @@ function copy_dir(dst: string, src: string) -> Error {
     return nil
 }
 
-function copy_file(dst: string, src: string) -> Error {
-    let mutable err: Error = nil
+function copy_file(dst: string, src: string) -> (mutable err: Error) {
     let mutable s: &os::File = nil
     let mutable d: &os::File = nil
     (s, err) = os::open(src)
@@ -104,8 +103,8 @@ function build_goobj(mutable t: &testing::T) -> GoobjPaths {
             let go2obj = filepath::join(build_dir, "go2.o")
             let goarchive = filepath::join(build_dir, "go.a")
             let mutable cgoarchive = ""
-            let mutable gotool: string = ""
-            (gotool, err) = testenv::go_tool()
+            let (gotool, _re_1_1) = testenv::go_tool()
+            err = _re_1_1
             if err != nil {
                 return err
             }
@@ -113,8 +112,8 @@ function build_goobj(mutable t: &testing::T) -> GoobjPaths {
             let go2src = filepath::join("testdata", "go2.go")
             let importcfgfile = filepath::join(build_dir, "importcfg")
             testenv::write_importcfg(t, importcfgfile, nil, go1src, go2src)
-            let mutable out: [byte] = nil
-            (out, err) = testenv::command(t, gotool, "tool", "compile", "-importcfg=" + importcfgfile, "-p=p", "-o", go1obj, go1src).combined_output()
+            let (mutable out, _re_2_1) = testenv::command(t, gotool, "tool", "compile", "-importcfg=" + importcfgfile, "-p=p", "-o", go1obj, go1src).combined_output()
+            err = _re_2_1
             if err != nil {
                 return fmt::errorf("go tool compile -o %s %s: %v\n%s", go1obj, go1src, err, out)
             }
@@ -162,8 +161,8 @@ export function test_parse_goobj(mutable t: &testing::T) {
         t.fatal(err)
     }
     defer f.close()
-    let mutable a: &Archive = nil
-    (a, err) = parse(f, false)
+    let (a, _re_3_1) = parse(f, false)
+    err = _re_3_1
     if err != nil {
         t.fatal(err)
     }
@@ -190,8 +189,8 @@ export function test_parse_archive(mutable t: &testing::T) {
         t.fatal(err)
     }
     defer f.close()
-    let mutable a: &Archive = nil
-    (a, err) = parse(f, false)
+    let (a, _re_4_1) = parse(f, false)
+    err = _re_4_1
     if err != nil {
         t.fatal(err)
     }
@@ -233,8 +232,8 @@ export function test_parse_cgo_archive(mutable t: &testing::T) {
         t.fatal(err)
     }
     defer f.close()
-    let mutable a: &Archive = nil
-    (a, err) = parse(f, false)
+    let (a, _re_5_1) = parse(f, false)
+    err = _re_5_1
     if err != nil {
         t.fatal(err)
     }
@@ -335,8 +334,8 @@ export function test_parse_cgo_archive(mutable t: &testing::T) {
                 if err != nil {
                     t.fatal(err)
                 }
-                let mutable syms: [elf::Symbol] = nil
-                (syms, err) = ef.symbols()
+                let (syms, _re_6_1) = ef.symbols()
+                err = _re_6_1
                 if err != nil {
                     t.fatal(err)
                 }

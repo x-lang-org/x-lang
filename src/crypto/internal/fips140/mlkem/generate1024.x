@@ -15,7 +15,7 @@ import log
 import os
 import strings
 
-let replacements = {
+let replacements: {string: string} = {
     "k": "k1024",
     "CiphertextSize768": "CiphertextSize1024",
     "EncapsulationKeySize768": "EncapsulationKeySize1024",
@@ -96,8 +96,8 @@ function main() {
             }
         }
     }
-    let mutable out: &os::File = nil
-    (out, err) = os::create(*output_file)
+    let (mutable out, _re_0_1) = os::create(*output_file)
+    err = _re_0_1
     if err != nil {
         log::fatal(err)
     }

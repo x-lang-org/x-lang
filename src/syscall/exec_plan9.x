@@ -23,8 +23,8 @@ function gstringb(mutable b: [byte]) -> [byte] {
     if b.length() < 2 {
         return nil
     }
-    let mutable n: uint16 = 0
-    (n, b) = gbit16(b)
+    let (n, _re_0_1) = gbit16(b)
+    b = _re_0_1
     if n as integer > b.length() {
         return nil
     }
@@ -44,8 +44,8 @@ function gdirname(mutable buf: [byte]) -> ([byte], [byte]) {
     if buf.length() < 2 {
         return (name, rest)
     }
-    let mutable size: uint16 = 0
-    (size, buf) = gbit16(buf)
+    let (size, _re_1_1) = gbit16(buf)
+    buf = _re_1_1
     if size < STATFIXLEN or size as integer > buf.length() {
         return (name, rest)
     }
@@ -123,7 +123,7 @@ function readdirnames(dirfd: integer) -> ([string], Error) {
 }
 
 // name of the directory containing names and control files for all open file descriptors
-let mutable dupdev
+let (dupdev, _) = byte_ptr_from_string("#d")
 
 //x:linkname fork_and_exec_in_child syscall.forkAndExecInChild
 // fork_and_exec_in_child forks the process, calling dup onto 0..fd.length()
@@ -316,8 +316,8 @@ function cexec_pipe(mutable p: [integer]) -> Error {
     if e != nil {
         return e
     }
-    let mutable fd: integer = 0
-    (fd, e) = open("#d/" + strconv::itoa(p[1]), O_RDWR | O_CLOEXEC)
+    let (fd, _re_2_1) = open("#d/" + strconv::itoa(p[1]), O_RDWR | O_CLOEXEC)
+    e = _re_2_1
     if e != nil {
         close(p[0])
         close(p[1])
@@ -368,13 +368,13 @@ function fork_exec_inner(argv0: string, argv: [string], mutable attr: &ProcAttr)
     }
     p[0] = -1
     p[1] = -1
-    let mutable argv0p: &byte = nil
-    (argv0p, err) = byte_ptr_from_string(argv0)
+    let (argv0p, _re_3_1) = byte_ptr_from_string(argv0)
+    err = _re_3_1
     if err != nil {
         return (0, err)
     }
-    let mutable argvp: [&byte] = nil
-    (argvp, err) = slice_ptr_from_strings(argv)
+    let (argvp, _re_4_1) = slice_ptr_from_strings(argv)
+    err = _re_4_1
     if err != nil {
         return (0, err)
     }
@@ -540,13 +540,13 @@ export function exec(argv0: string, argv: [string], envv: [string]) -> Error {
             close(fd)
         }
     }
-    let mutable argv0p: &byte = nil
-    (argv0p, err) = byte_ptr_from_string(argv0)
+    let (argv0p, _re_5_1) = byte_ptr_from_string(argv0)
+    err = _re_5_1
     if err != nil {
         return err
     }
-    let mutable argvp: [&byte] = nil
-    (argvp, err) = slice_ptr_from_strings(argv)
+    let (mutable argvp, _re_6_1) = slice_ptr_from_strings(argv)
+    err = _re_6_1
     if err != nil {
         return err
     }

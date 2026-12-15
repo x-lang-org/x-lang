@@ -19,15 +19,15 @@ import unsafe as _
 // if it is imported.
 //x:linkname register_load_from_embedded_tz_data time.registerLoadFromEmbeddedTZData
 function register_load_from_embedded_tz_data(f: (string) -> (string, Error)) {
-    load_from_embedded_tz_data = f
+    load_from_embedded_tz_data_inner = f
 }
 
-//x:linkname load_from_embedded_tz_data time.loadFromEmbeddedTZData
-// load_from_embedded_tz_data is used to load a specific tzdata file
+//x:linkname load_from_embedded_tz_data_inner time.loadFromEmbeddedTZData
+// load_from_embedded_tz_data_inner is used to load a specific tzdata file
 // from tzdata information embedded in the binary itself.
 // This is set when the time/tzdata package is imported,
 // via registerLoadFromEmbeddedTzdata.
-let mutable load_from_embedded_tz_data: (string) -> (string, Error)
+let mutable load_from_embedded_tz_data_inner: (string) -> (string, Error)
 
 // MAX_FILE_SIZE is the max permitted size of files read by readFile.
 // As reference, the zoneinfo.zip distributed by Go is ~350 KB,
@@ -297,7 +297,7 @@ export function load_location_from_tz_data(name: string, data: [byte]) -> (&Loca
                 l.cache_end = tx[i + 1].when
             } else if l.extend != "" {
                 {
-                    let (name, offset, estart, eend, is_dst, ok) = tzset(l.extend, l.cache_start, sec)
+                    let (name, offset, estart, eend, is_dst, ok) = tzset_inner(l.extend, l.cache_start, sec)
                     if ok {
                         l.cache_start = estart
                         l.cache_end = eend
@@ -338,7 +338,7 @@ function load_tzinfo_from_dir_or_zip(dir: string, mutable name: string) -> ([byt
     if dir != "" {
         name = dir + "/" + name
     }
-    return read_file(name)
+    return read_file_inner(name)
 }
 
 // get4 returns the little-endian 32-bit value in b.
@@ -437,12 +437,12 @@ function load_tzinfo_from_zip(zipfile: string, name: string) -> ([byte], Error) 
 // found on android.
 let mutable load_tzinfo_from_tzdata: (string, string) -> ([byte], Error)
 
-//x:linkname load_tzinfo time.loadTzinfo
-// load_tzinfo returns the time zone information of the time zone
+//x:linkname load_tzinfo_inner time.loadTzinfo
+// load_tzinfo_inner returns the time zone information of the time zone
 // with the given name, from a given source. A source may be a
 // timezone database directory, tzdata database file or an uncompressed
 // zip file, containing the contents of such a directory.
-function load_tzinfo(name: string, source: string) -> ([byte], Error) {
+function load_tzinfo_inner(name: string, source: string) -> ([byte], Error) {
     if source.length() >= 6 and source[source.length() - 6..] == "tzdata" {
         return load_tzinfo_from_tzdata(source, name)
     }
@@ -458,7 +458,7 @@ function load_location_inner(name: string, sources: [string]) -> (&Location, Err
     let mutable z: &Location = nil
     let mutable first_err: Error = nil
     for source in sources {
-        let (zone_data, mutable err) = load_tzinfo(name, source)
+        let (zone_data, mutable err) = load_tzinfo_inner(name, source)
         if err == nil {
             {
                 (z, err) = load_location_from_tz_data(name, zone_data)
@@ -471,8 +471,8 @@ function load_location_inner(name: string, sources: [string]) -> (&Location, Err
             first_err = err
         }
     }
-    if load_from_embedded_tz_data != nil {
-        let (zone_data, mutable err) = load_from_embedded_tz_data(name)
+    if load_from_embedded_tz_data_inner != nil {
+        let (zone_data, mutable err) = load_from_embedded_tz_data_inner(name)
         if err == nil {
             {
                 (z, err) = load_location_from_tz_data(name, zone_data as [byte])
@@ -486,9 +486,9 @@ function load_location_inner(name: string, sources: [string]) -> (&Location, Err
         }
     }
     {
-        let (source, ok) = goroot_zone_source(runtime::goroot())
+        let (source, ok) = goroot_zone_source_inner(runtime::goroot())
         if ok {
-            let (zone_data, mutable err) = load_tzinfo(name, source)
+            let (zone_data, mutable err) = load_tzinfo_inner(name, source)
             if err == nil {
                 {
                     (z, err) = load_location_from_tz_data(name, zone_data)
@@ -508,12 +508,12 @@ function load_location_inner(name: string, sources: [string]) -> (&Location, Err
     return (nil, errors::new("unknown time zone " + name))
 }
 
-//x:linkname read_file time.readFile
-// read_file reads and returns the content of the named file.
+//x:linkname read_file_inner time.readFile
+// read_file_inner reads and returns the content of the named file.
 // It is a trivial implementation of os.ReadFile, reimplemented
 // here to avoid depending on io/ioutil or os.
 // It returns an error if name exceeds maxFileSize bytes.
-function read_file(name: string) -> ([byte], Error) {
+function read_file_inner(name: string) -> ([byte], Error) {
     let (f, mutable err) = open(name)
     if err != nil {
         return (nil, err)

@@ -32,12 +32,12 @@ export function splice(dst: &FD, src: &FD, mutable remain: int64) -> (int64, boo
     let mutable written: int64 = 0
     let mutable handled: boolean = false
     let mutable err: Error = nil
-    let mutable p: &SplicePipe = nil
-    (p, err) = get_pipe()
+    let (mutable p, _re_0_1) = get_pipe_inner()
+    err = _re_0_1
     if err != nil {
         return (0, false, err)
     }
-    defer put_pipe(p)
+    defer put_pipe_inner(p)
     let mutable in_pipe: integer = 0
     let mutable n: integer = 0
     while err == nil and remain > 0 {
@@ -172,7 +172,7 @@ struct SplicePipeFields {
     data: integer,
 }
 
-struct SplicePipe {
+struct SplicePipe_inner {
     splice_pipe_fields: SplicePipeFields,
     cleanup: runtime::Cleanup,
 }
@@ -185,39 +185,39 @@ let mutable splice_pipe_pool = sync::Pool { new: new_pool_pipe }
 
 //x:linkname new_pool_pipe internal/poll.newPoolPipe
 function new_pool_pipe() -> any {
-    let mutable p = new_pipe()
+    let mutable p = new_pipe_inner()
     if p == nil {
         return nil
     }
     p.cleanup = runtime::add_cleanup(p, function(spf: SplicePipeFields) {
-        destroy_pipe(&SplicePipe { splice_pipe_fields: spf })
+        destroy_pipe_inner(&SplicePipe_inner { splice_pipe_fields: spf })
     }, p.splice_pipe_fields)
     return p
 }
 
-//x:linkname get_pipe internal/poll.getPipe
-// get_pipe tries to acquire a pipe buffer from the pool or create a new one with newPipe() if it gets nil from the cache.
-function get_pipe() -> (&SplicePipe, Error) {
+//x:linkname get_pipe_inner internal/poll.getPipe
+// get_pipe_inner tries to acquire a pipe buffer from the pool or create a new one with newPipe() if it gets nil from the cache.
+function get_pipe_inner() -> (&SplicePipe_inner, Error) {
     let v = splice_pipe_pool.get()
     if v == nil {
         return (nil, syscall::EINVAL)
     }
-    return (assert_as<&SplicePipe>(v), nil)
+    return (assert_as<&SplicePipe_inner>(v), nil)
 }
 
-//x:linkname put_pipe internal/poll.putPipe
-function put_pipe(p: &SplicePipe) {
+//x:linkname put_pipe_inner internal/poll.putPipe
+function put_pipe_inner(p: &SplicePipe_inner) {
     if p.splice_pipe_fields.data != 0 {
         p.cleanup.stop()
-        destroy_pipe(p)
+        destroy_pipe_inner(p)
         return
     }
     splice_pipe_pool.put(p)
 }
 
-//x:linkname new_pipe internal/poll.newPipe
-// new_pipe sets up a pipe for a splice operation.
-function new_pipe() -> &SplicePipe {
+//x:linkname new_pipe_inner internal/poll.newPipe
+// new_pipe_inner sets up a pipe for a splice operation.
+function new_pipe_inner() -> &SplicePipe_inner {
     let fds: [integer; 2] = ([integer; 2])::zero()
     {
         let err = syscall::pipe2(fds[..], syscall::O_CLOEXEC | syscall::O_NONBLOCK)
@@ -226,12 +226,12 @@ function new_pipe() -> &SplicePipe {
         }
     }
     unix::fcntl(fds[0], syscall::F_SETPIPE_SZ, MAX_SPLICE_SIZE)
-    return &SplicePipe { rfd: fds[0], wfd: fds[1] }
+    return &SplicePipe_inner { splice_pipe_fields: SplicePipeFields { rfd: fds[0], wfd: fds[1] } }
 }
 
-//x:linkname destroy_pipe internal/poll.destroyPipe
-// destroy_pipe destroys a pipe.
-function destroy_pipe(p: &SplicePipe) {
+//x:linkname destroy_pipe_inner internal/poll.destroyPipe
+// destroy_pipe_inner destroys a pipe.
+function destroy_pipe_inner(p: &SplicePipe_inner) {
     close_func(p.splice_pipe_fields.rfd)
     close_func(p.splice_pipe_fields.wfd)
 }

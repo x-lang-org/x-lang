@@ -80,7 +80,7 @@ export function example_word_decoder_decode_header() {
 
 export function example_format_media_type() {
     let mediatype = "text/html"
-    let params = { "charset": "utf-8" }
+    let params: {string: string} = { "charset": "utf-8" }
     let result = mime::format_media_type(mediatype, params)
     fmt::println("result:", result)
 }

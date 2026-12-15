@@ -55,8 +55,8 @@ export function example_temp_dir_suffix() {
     }
     defer os::remove_all(logs_dir)
     let glob_pattern = filepath::join(parent_dir, "*-logs")
-    let mutable matches: [string] = nil
-    (matches, err) = filepath::glob(glob_pattern)
+    let (matches, _re_0_1) = filepath::glob(glob_pattern)
+    err = _re_0_1
     if err != nil {
         log::fatalf("Failed to match %q: %v", glob_pattern, err)
     }

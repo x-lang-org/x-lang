@@ -191,7 +191,7 @@ function kv_func_skip_args(mutable fn: &types::Func) -> (integer, boolean) {
 // ...any for key-value pairs, mapped to the number of initial args to skip in
 // order to get to the ones that match the ...any parameter.
 // The first key is the dereferenced receiver type name, or "" for a function.
-let kv_funcs = {
+let kv_funcs: {string: {string: integer}} = {
     "": {
         "Debug": 1,
         "Info": 1,

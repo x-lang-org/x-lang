@@ -183,16 +183,16 @@ struct Certificate_inner {
 
 struct TbsCertificate {
     export raw: asn1::RawContent,
-    export version: integer,
+    export version: integer `asn1:"optional,explicit,default:0,tag:0"`,
     export serial_number: &big::Int,
     export signature_algorithm: pkix::AlgorithmIdentifier,
     export issuer: asn1::RawValue,
     export validity: Validity,
     export subject: asn1::RawValue,
     export public_key: PublicKeyInfo,
-    export unique_id: asn1::BitString,
-    export subject_unique_id: asn1::BitString,
-    export extensions: [pkix::Extension],
+    export unique_id: asn1::BitString `asn1:"optional,tag:1"`,
+    export subject_unique_id: asn1::BitString `asn1:"optional,tag:2"`,
+    export extensions: [pkix::Extension] `asn1:"omitempty,optional,explicit,tag:3"`,
 }
 
 struct DsaAlgorithmParameters {
@@ -214,7 +214,7 @@ struct PublicKeyInfo {
 
 // RFC 5280,  4.2.1.1
 struct AuthKeyId {
-    export id: [byte],
+    export id: [byte] `asn1:"optional,tag:0"`,
 }
 
 export type SignatureAlgorithm = integer
@@ -309,44 +309,44 @@ export function (algo: PublicKeyAlgorithm).string() -> string {
     return strconv::itoa(algo as integer)
 }
 
-let oid_signature_md5_with_rsa = [1, 2, 840, 113549, 1, 1, 4]
+let oid_signature_md5_with_rsa = asn1::ObjectIdentifier { 1, 2, 840, 113549, 1, 1, 4 }
 
-let oid_signature_sha1_with_rsa = [1, 2, 840, 113549, 1, 1, 5]
+let oid_signature_sha1_with_rsa = asn1::ObjectIdentifier { 1, 2, 840, 113549, 1, 1, 5 }
 
-let oid_signature_sha256_with_rsa = [1, 2, 840, 113549, 1, 1, 11]
+let oid_signature_sha256_with_rsa = asn1::ObjectIdentifier { 1, 2, 840, 113549, 1, 1, 11 }
 
-let oid_signature_sha384_with_rsa = [1, 2, 840, 113549, 1, 1, 12]
+let oid_signature_sha384_with_rsa = asn1::ObjectIdentifier { 1, 2, 840, 113549, 1, 1, 12 }
 
-let oid_signature_sha512_with_rsa = [1, 2, 840, 113549, 1, 1, 13]
+let oid_signature_sha512_with_rsa = asn1::ObjectIdentifier { 1, 2, 840, 113549, 1, 1, 13 }
 
-let oid_signature_rsapss = [1, 2, 840, 113549, 1, 1, 10]
+let oid_signature_rsapss = asn1::ObjectIdentifier { 1, 2, 840, 113549, 1, 1, 10 }
 
-let oid_signature_dsa_with_sha1 = [1, 2, 840, 10040, 4, 3]
+let oid_signature_dsa_with_sha1 = asn1::ObjectIdentifier { 1, 2, 840, 10040, 4, 3 }
 
-let oid_signature_dsa_with_sha256 = [2, 16, 840, 1, 101, 3, 4, 3, 2]
+let oid_signature_dsa_with_sha256 = asn1::ObjectIdentifier { 2, 16, 840, 1, 101, 3, 4, 3, 2 }
 
-let oid_signature_ecdsa_with_sha1 = [1, 2, 840, 10045, 4, 1]
+let oid_signature_ecdsa_with_sha1 = asn1::ObjectIdentifier { 1, 2, 840, 10045, 4, 1 }
 
-let oid_signature_ecdsa_with_sha256 = [1, 2, 840, 10045, 4, 3, 2]
+let oid_signature_ecdsa_with_sha256 = asn1::ObjectIdentifier { 1, 2, 840, 10045, 4, 3, 2 }
 
-let oid_signature_ecdsa_with_sha384 = [1, 2, 840, 10045, 4, 3, 3]
+let oid_signature_ecdsa_with_sha384 = asn1::ObjectIdentifier { 1, 2, 840, 10045, 4, 3, 3 }
 
-let oid_signature_ecdsa_with_sha512 = [1, 2, 840, 10045, 4, 3, 4]
+let oid_signature_ecdsa_with_sha512 = asn1::ObjectIdentifier { 1, 2, 840, 10045, 4, 3, 4 }
 
-let oid_signature_ed25519 = [1, 3, 101, 112]
+let oid_signature_ed25519 = asn1::ObjectIdentifier { 1, 3, 101, 112 }
 
-let oid_sha256 = [2, 16, 840, 1, 101, 3, 4, 2, 1]
+let oid_sha256 = asn1::ObjectIdentifier { 2, 16, 840, 1, 101, 3, 4, 2, 1 }
 
-let oid_sha384 = [2, 16, 840, 1, 101, 3, 4, 2, 2]
+let oid_sha384 = asn1::ObjectIdentifier { 2, 16, 840, 1, 101, 3, 4, 2, 2 }
 
-let oid_sha512 = [2, 16, 840, 1, 101, 3, 4, 2, 3]
+let oid_sha512 = asn1::ObjectIdentifier { 2, 16, 840, 1, 101, 3, 4, 2, 3 }
 
-let oid_mgf1 = [1, 2, 840, 113549, 1, 1, 8]
+let oid_mgf1 = asn1::ObjectIdentifier { 1, 2, 840, 113549, 1, 1, 8 }
 
 // oid_iso_signature_sha1_with_rsa means the same as oidSignatureSHA1WithRSA
 // but it's specified by ISO. Microsoft's makecert.exe has been known
 // to produce certificates with this OID.
-let oid_iso_signature_sha1_with_rsa = [1, 3, 14, 3, 2, 29]
+let oid_iso_signature_sha1_with_rsa = asn1::ObjectIdentifier { 1, 3, 14, 3, 2, 29 }
 
 let signature_algorithm_details: [struct { algo: SignatureAlgorithm, name: string, oid: asn1::ObjectIdentifier, params: asn1::RawValue, pub_key_algo: PublicKeyAlgorithm, hash: crypto::Hash, is_rsapss: boolean }] = [struct { algo: SignatureAlgorithm, name: string, oid: asn1::ObjectIdentifier, params: asn1::RawValue, pub_key_algo: PublicKeyAlgorithm, hash: crypto::Hash, is_rsapss: boolean } {
     algo: MD5_WITH_RSA,
@@ -525,10 +525,10 @@ let pss_parameters_sha512 = asn1::RawValue { full_bytes: [
 // PssParameters reflects the parameters in an AlgorithmIdentifier that
 // specifies RSA PSS. See RFC 3447, Appendix A.2.3.
 struct PssParameters {
-    export hash: pkix::AlgorithmIdentifier,
-    export mgf: pkix::AlgorithmIdentifier,
-    export salt_length: integer,
-    export trailer_field: integer,
+    export hash: pkix::AlgorithmIdentifier `asn1:"explicit,tag:0"`,
+    export mgf: pkix::AlgorithmIdentifier `asn1:"explicit,tag:1"`,
+    export salt_length: integer `asn1:"explicit,tag:2"`,
+    export trailer_field: integer `asn1:"optional,explicit,tag:3,default:1"`,
 }
 
 function get_signature_algorithm_from_ai(ai: pkix::AlgorithmIdentifier) -> SignatureAlgorithm {
@@ -582,21 +582,21 @@ function get_signature_algorithm_from_ai(ai: pkix::AlgorithmIdentifier) -> Signa
 // rsaEncryption OBJECT IDENTIFIER ::== { pkcs1-1 1 }
 // id-dsa OBJECT IDENTIFIER ::== { iso(1) member-body(2) us(840)
 // x9-57(10040) x9cm(4) 1 }
-let oid_public_key_rsa = [1, 2, 840, 113549, 1, 1, 1]
+let oid_public_key_rsa = asn1::ObjectIdentifier { 1, 2, 840, 113549, 1, 1, 1 }
 
-let oid_public_key_dsa = [1, 2, 840, 10040, 4, 1]
+let oid_public_key_dsa = asn1::ObjectIdentifier { 1, 2, 840, 10040, 4, 1 }
 
 // RFC 5480, 2.1.1 Unrestricted Algorithm Identifier and Parameters
 // id-ecPublicKey OBJECT IDENTIFIER ::= {
 // iso(1) member-body(2) us(840) ansi-X9-62(10045) keyType(2) 1 }
-let oid_public_key_ecdsa = [1, 2, 840, 10045, 2, 1]
+let oid_public_key_ecdsa = asn1::ObjectIdentifier { 1, 2, 840, 10045, 2, 1 }
 
 // RFC 8410, Section 3
 // id-X25519    OBJECT IDENTIFIER ::= { 1 3 101 110 }
 // id-Ed25519   OBJECT IDENTIFIER ::= { 1 3 101 112 }
-let oid_public_key_x25519 = [1, 3, 101, 110]
+let oid_public_key_x25519 = asn1::ObjectIdentifier { 1, 3, 101, 110 }
 
-let oid_public_key_ed25519 = [1, 3, 101, 112]
+let oid_public_key_ed25519 = asn1::ObjectIdentifier { 1, 3, 101, 112 }
 
 // RFC 9881, Section 2
 // id-ml-dsa-44 OBJECT IDENTIFIER ::= { joint-iso-itu-t(2)
@@ -608,11 +608,11 @@ let oid_public_key_ed25519 = [1, 3, 101, 112]
 // id-ml-dsa-87 OBJECT IDENTIFIER ::= { joint-iso-itu-t(2)
 // country(16) us(840) organization(1) gov(101) csor(3)
 // nistAlgorithm(4) sigAlgs(3) id-ml-dsa-87(19) }
-let oid_public_key_mldsa44 = [2, 16, 840, 1, 101, 3, 4, 3, 17]
+let oid_public_key_mldsa44 = asn1::ObjectIdentifier { 2, 16, 840, 1, 101, 3, 4, 3, 17 }
 
-let oid_public_key_mldsa65 = [2, 16, 840, 1, 101, 3, 4, 3, 18]
+let oid_public_key_mldsa65 = asn1::ObjectIdentifier { 2, 16, 840, 1, 101, 3, 4, 3, 18 }
 
-let oid_public_key_mldsa87 = [2, 16, 840, 1, 101, 3, 4, 3, 19]
+let oid_public_key_mldsa87 = asn1::ObjectIdentifier { 2, 16, 840, 1, 101, 3, 4, 3, 19 }
 
 // get_public_key_algorithm_from_oid returns the exposed PublicKeyAlgorithm
 // identifier for public key types supported in certificates and CSRs. Marshal
@@ -641,13 +641,13 @@ function get_public_key_algorithm_from_oid(oid: asn1::ObjectIdentifier) -> Publi
     return UNKNOWN_PUBLIC_KEY_ALGORITHM
 }
 
-let oid_named_curve_p224 = [1, 3, 132, 0, 33]
+let oid_named_curve_p224 = asn1::ObjectIdentifier { 1, 3, 132, 0, 33 }
 
-let oid_named_curve_p256 = [1, 2, 840, 10045, 3, 1, 7]
+let oid_named_curve_p256 = asn1::ObjectIdentifier { 1, 2, 840, 10045, 3, 1, 7 }
 
-let oid_named_curve_p384 = [1, 3, 132, 0, 34]
+let oid_named_curve_p384 = asn1::ObjectIdentifier { 1, 3, 132, 0, 34 }
 
-let oid_named_curve_p521 = [1, 3, 132, 0, 35]
+let oid_named_curve_p521 = asn1::ObjectIdentifier { 1, 3, 132, 0, 35 }
 
 function named_curve_from_oid(oid: asn1::ObjectIdentifier) -> elliptic::Curve {
     when {
@@ -755,33 +755,33 @@ export const KEY_USAGE_ENCIPHER_ONLY: KeyUsage = 128
 
 export const KEY_USAGE_DECIPHER_ONLY: KeyUsage = 256
 
-let oid_ext_key_usage_any = [2, 5, 29, 37, 0]
+let oid_ext_key_usage_any = asn1::ObjectIdentifier { 2, 5, 29, 37, 0 }
 
-let oid_ext_key_usage_server_auth = [1, 3, 6, 1, 5, 5, 7, 3, 1]
+let oid_ext_key_usage_server_auth = asn1::ObjectIdentifier { 1, 3, 6, 1, 5, 5, 7, 3, 1 }
 
-let oid_ext_key_usage_client_auth = [1, 3, 6, 1, 5, 5, 7, 3, 2]
+let oid_ext_key_usage_client_auth = asn1::ObjectIdentifier { 1, 3, 6, 1, 5, 5, 7, 3, 2 }
 
-let oid_ext_key_usage_code_signing = [1, 3, 6, 1, 5, 5, 7, 3, 3]
+let oid_ext_key_usage_code_signing = asn1::ObjectIdentifier { 1, 3, 6, 1, 5, 5, 7, 3, 3 }
 
-let oid_ext_key_usage_email_protection = [1, 3, 6, 1, 5, 5, 7, 3, 4]
+let oid_ext_key_usage_email_protection = asn1::ObjectIdentifier { 1, 3, 6, 1, 5, 5, 7, 3, 4 }
 
-let oid_ext_key_usage_ipsec_end_system = [1, 3, 6, 1, 5, 5, 7, 3, 5]
+let oid_ext_key_usage_ipsec_end_system = asn1::ObjectIdentifier { 1, 3, 6, 1, 5, 5, 7, 3, 5 }
 
-let oid_ext_key_usage_ipsec_tunnel = [1, 3, 6, 1, 5, 5, 7, 3, 6]
+let oid_ext_key_usage_ipsec_tunnel = asn1::ObjectIdentifier { 1, 3, 6, 1, 5, 5, 7, 3, 6 }
 
-let oid_ext_key_usage_ipsec_user = [1, 3, 6, 1, 5, 5, 7, 3, 7]
+let oid_ext_key_usage_ipsec_user = asn1::ObjectIdentifier { 1, 3, 6, 1, 5, 5, 7, 3, 7 }
 
-let oid_ext_key_usage_time_stamping = [1, 3, 6, 1, 5, 5, 7, 3, 8]
+let oid_ext_key_usage_time_stamping = asn1::ObjectIdentifier { 1, 3, 6, 1, 5, 5, 7, 3, 8 }
 
-let oid_ext_key_usage_ocsp_signing = [1, 3, 6, 1, 5, 5, 7, 3, 9]
+let oid_ext_key_usage_ocsp_signing = asn1::ObjectIdentifier { 1, 3, 6, 1, 5, 5, 7, 3, 9 }
 
-let oid_ext_key_usage_microsoft_server_gated_crypto = [1, 3, 6, 1, 4, 1, 311, 10, 3, 3]
+let oid_ext_key_usage_microsoft_server_gated_crypto = asn1::ObjectIdentifier { 1, 3, 6, 1, 4, 1, 311, 10, 3, 3 }
 
-let oid_ext_key_usage_netscape_server_gated_crypto = [2, 16, 840, 1, 113730, 4, 1]
+let oid_ext_key_usage_netscape_server_gated_crypto = asn1::ObjectIdentifier { 2, 16, 840, 1, 113730, 4, 1 }
 
-let oid_ext_key_usage_microsoft_commercial_code_signing = [1, 3, 6, 1, 4, 1, 311, 2, 1, 22]
+let oid_ext_key_usage_microsoft_commercial_code_signing = asn1::ObjectIdentifier { 1, 3, 6, 1, 4, 1, 311, 2, 1, 22 }
 
-let oid_ext_key_usage_microsoft_kernel_code_signing = [1, 3, 6, 1, 4, 1, 311, 61, 1, 1]
+let oid_ext_key_usage_microsoft_kernel_code_signing = asn1::ObjectIdentifier { 1, 3, 6, 1, 4, 1, 311, 61, 1, 1 }
 
 // ExtKeyUsage represents an extended set of actions that are valid for a given key.
 // Each of the ExtKeyUsage* constants define a unique action.
@@ -1023,7 +1023,7 @@ function check_signature(algo: SignatureAlgorithm, mutable signed: [byte], signa
         }
     }
     when hash_type is {
-        0 as crypto::Hash => {
+        (0 as crypto::Hash) => {
             if pub_key_algo != ED25519 and pub_key_algo != MLDSA {
                 return err_unsupported_algorithm
             }
@@ -1132,8 +1132,8 @@ export function (h: UnhandledCriticalExtension).error() -> string {
 }
 
 struct BasicConstraints {
-    export is_ca: boolean,
-    export max_path_len: integer,
+    export is_ca: boolean `asn1:"optional"`,
+    export max_path_len: integer `asn1:"optional,default:-1"`,
 }
 
 // RFC 5280 4.2.1.4
@@ -1157,14 +1157,14 @@ struct AuthorityInfoAccess {
 
 // RFC 5280, 4.2.1.14
 struct DistributionPoint {
-    export distribution_point: DistributionPointName,
-    export reason: asn1::BitString,
-    export crl_issuer: asn1::RawValue,
+    export distribution_point: DistributionPointName `asn1:"optional,tag:0"`,
+    export reason: asn1::BitString `asn1:"optional,tag:1"`,
+    export crl_issuer: asn1::RawValue `asn1:"optional,tag:2"`,
 }
 
 struct DistributionPointName {
-    export full_name: [asn1::RawValue],
-    export relative_name: pkix::RDNSequence,
+    export full_name: [asn1::RawValue] `asn1:"optional,tag:0"`,
+    export relative_name: pkix::RDNSequence `asn1:"optional,tag:1"`,
 }
 
 function reverse_bits_in_a_byte(in: byte) -> byte {
@@ -1219,9 +1219,9 @@ let oid_extension_crl_number = [2, 5, 29, 20]
 
 let oid_extension_reason_code = [2, 5, 29, 21]
 
-let oid_authority_info_access_ocsp = [1, 3, 6, 1, 5, 5, 7, 48, 1]
+let oid_authority_info_access_ocsp = asn1::ObjectIdentifier { 1, 3, 6, 1, 5, 5, 7, 48, 1 }
 
-let oid_authority_info_access_issuers = [1, 3, 6, 1, 5, 5, 7, 48, 2]
+let oid_authority_info_access_issuers = asn1::ObjectIdentifier { 1, 3, 6, 1, 5, 5, 7, 48, 2 }
 
 // oid_in_extensions reports whether an extension with the given oid exists in
 // extensions.
@@ -1433,8 +1433,8 @@ function build_cert_extensions(template: &Certificate, subject_is_empty: boolean
         if err != nil {
             return (nil, err)
         }
-        let mutable excluded: [byte] = nil
-        (excluded, err) = serialise_constraints(template.excluded_dns_domains, template.excluded_ip_ranges, template.excluded_email_addresses, template.excluded_uri_domains)
+        let (excluded, _re_0_1) = serialise_constraints(template.excluded_dns_domains, template.excluded_ip_ranges, template.excluded_email_addresses, template.excluded_uri_domains)
+        err = _re_0_1
         if err != nil {
             return (nil, err)
         }
@@ -1751,22 +1751,21 @@ export function create_certificate(rand: io::Reader, template: &Certificate, par
     if err != nil {
         return (nil, err)
     }
-    let mutable public_key_bytes: [byte] = nil
-    let mutable public_key_algorithm = pkix::AlgorithmIdentifier {}
-    (public_key_bytes, public_key_algorithm, err) = marshal_public_key(pub)
+    let (public_key_bytes, public_key_algorithm, _re_1_2) = marshal_public_key(pub)
+    err = _re_1_2
     if err != nil {
         return (nil, err)
     }
     if get_public_key_algorithm_from_oid(public_key_algorithm.algorithm) == UNKNOWN_PUBLIC_KEY_ALGORITHM {
         return (nil, fmt::errorf("x509: unsupported public key type: %T", pub))
     }
-    let mutable asn1_issuer: [byte] = nil
-    (asn1_issuer, err) = subject_bytes(parent)
+    let (asn1_issuer, _re_2_1) = subject_bytes(parent)
+    err = _re_2_1
     if err != nil {
         return (nil, err)
     }
-    let mutable asn1_subject: [byte] = nil
-    (asn1_subject, err) = subject_bytes(template)
+    let (asn1_subject, _re_3_1) = subject_bytes(template)
+    err = _re_3_1
     if err != nil {
         return (nil, err)
     }
@@ -1797,8 +1796,8 @@ export function create_certificate(rand: io::Reader, template: &Certificate, par
             return (nil, errors::new("x509: provided PrivateKey doesn't match parent's PublicKey"))
         }
     }
-    let mutable extensions: [pkix::Extension] = nil
-    (extensions, err) = build_cert_extensions(template, bytes::equal(asn1_subject, empty_asn1_subject), authority_key_id, subject_key_id)
+    let (extensions, _re_4_1) = build_cert_extensions(template, bytes::equal(asn1_subject, empty_asn1_subject), authority_key_id, subject_key_id)
+    err = _re_4_1
     if err != nil {
         return (nil, err)
     }
@@ -1813,14 +1812,14 @@ export function create_certificate(rand: io::Reader, template: &Certificate, par
         public_key: PublicKeyInfo { raw: nil, algorithm: public_key_algorithm, public_key: encoded_public_key },
         extensions: extensions,
     }
-    let mutable tbs_cert_contents: [byte] = nil
-    (tbs_cert_contents, err) = asn1::marshal(c)
+    let (tbs_cert_contents, _re_5_1) = asn1::marshal(c)
+    err = _re_5_1
     if err != nil {
         return (nil, err)
     }
     c.raw = tbs_cert_contents
-    let mutable signature: [byte] = nil
-    (signature, err) = sign_tbs(tbs_cert_contents, key, signature_algorithm, rand)
+    let (signature, _re_6_1) = sign_tbs(tbs_cert_contents, key, signature_algorithm, rand)
+    err = _re_6_1
     if err != nil {
         return (nil, err)
     }
@@ -1876,9 +1875,8 @@ export function (c: &Certificate).create_crl(rand: io::Reader, priv: any, revoke
     if not ok {
         return (nil, errors::new("x509: certificate private key does not implement crypto.Signer"))
     }
-    let mutable signature_algorithm: SignatureAlgorithm = 0
-    let mutable algorithm_identifier = pkix::AlgorithmIdentifier {}
-    (signature_algorithm, algorithm_identifier, err) = signing_params_for_key(key, 0)
+    let (signature_algorithm, algorithm_identifier, _re_7_2) = signing_params_for_key(key, 0)
+    err = _re_7_2
     if err != nil {
         return (nil, err)
     }
@@ -1904,14 +1902,14 @@ export function (c: &Certificate).create_crl(rand: io::Reader, priv: any, revoke
         }
         tbs_cert_list.extensions = tbs_cert_list.extensions.appending(aki)
     }
-    let mutable tbs_cert_list_contents: [byte] = nil
-    (tbs_cert_list_contents, err) = asn1::marshal(tbs_cert_list)
+    let (tbs_cert_list_contents, _re_8_1) = asn1::marshal(tbs_cert_list)
+    err = _re_8_1
     if err != nil {
         return (nil, err)
     }
     tbs_cert_list.raw = tbs_cert_list_contents
-    let mutable signature: [byte] = nil
-    (signature, err) = sign_tbs(tbs_cert_list_contents, key, signature_algorithm, rand)
+    let (signature, _re_9_1) = sign_tbs(tbs_cert_list_contents, key, signature_algorithm, rand)
+    err = _re_9_1
     if err != nil {
         return (nil, err)
     }
@@ -1945,19 +1943,19 @@ struct TbsCertificateRequest {
     export version: integer,
     export subject: asn1::RawValue,
     export public_key: PublicKeyInfo,
-    export raw_attributes: [asn1::RawValue],
+    export raw_attributes: [asn1::RawValue] `asn1:"tag:0"`,
 }
 
 struct CertificateRequest_inner {
     export raw: asn1::RawContent,
     export tbscsr: TbsCertificateRequest,
-    export signature_algorithm: struct { export raw: asn1::RawContent, export algorithm: asn1::ObjectIdentifier, export parameters: asn1::RawValue },
+    export signature_algorithm: struct { export raw: asn1::RawContent, export algorithm: asn1::ObjectIdentifier, export parameters: asn1::RawValue `asn1:"optional"` },
     export signature_value: asn1::BitString,
 }
 
 // oid_extension_request is a PKCS #9 OBJECT IDENTIFIER that indicates requested
 // extensions in a CSR.
-let oid_extension_request = [1, 2, 840, 113549, 1, 9, 14]
+let oid_extension_request = asn1::ObjectIdentifier { 1, 2, 840, 113549, 1, 9, 14 }
 
 // new_raw_attributes converts AttributeTypeAndValueSETs from a template
 // CertificateRequest's Attributes into tbsCertificateRequest RawAttributes.
@@ -1967,8 +1965,8 @@ function new_raw_attributes(attributes: [pkix::AttributeTypeAndValueSET]) -> ([a
     if err != nil {
         return (nil, err)
     }
-    let mutable rest: [byte] = nil
-    (rest, err) = asn1::unmarshal(b, &raw_attributes)
+    let (rest, _re_10_1) = asn1::unmarshal(b, &raw_attributes)
+    err = _re_10_1
     if err != nil {
         return (nil, err)
     }
@@ -1997,7 +1995,7 @@ function parse_csr_extensions(raw_attributes: [asn1::RawValue]) -> ([pkix::Exten
     // Pkcs10Attribute reflects the Attribute structure from RFC 2986, Section 4.1.
     struct Pkcs10Attribute {
         export id: asn1::ObjectIdentifier,
-        export values: [asn1::RawValue],
+        export values: [asn1::RawValue] `asn1:"set"`,
     }
     let mutable ret: [pkix::Extension] = nil
     let mutable requested_exts = ({string: boolean})::new()
@@ -2054,9 +2052,8 @@ export function create_certificate_request(rand: io::Reader, template: &Certific
     if not ok {
         return (nil, errors::new("x509: certificate private key does not implement crypto.Signer"))
     }
-    let mutable signature_algorithm: SignatureAlgorithm = 0
-    let mutable algorithm_identifier = pkix::AlgorithmIdentifier {}
-    (signature_algorithm, algorithm_identifier, err) = signing_params_for_key(key, template.signature_algorithm)
+    let (signature_algorithm, algorithm_identifier, _re_11_2) = signing_params_for_key(key, template.signature_algorithm)
+    err = _re_11_2
     if err != nil {
         return (nil, err)
     }
@@ -2066,8 +2063,8 @@ export function create_certificate_request(rand: io::Reader, template: &Certific
     if err != nil {
         return (nil, err)
     }
-    let mutable extensions: [pkix::Extension] = nil
-    (extensions, err) = build_csr_extensions(template)
+    let (extensions, _re_12_1) = build_csr_extensions(template)
+    err = _re_12_1
     if err != nil {
         return (nil, err)
     }
@@ -2102,13 +2099,13 @@ export function create_certificate_request(rand: io::Reader, template: &Certific
             break
         }
     }
-    let mutable raw_attributes: [asn1::RawValue] = nil
-    (raw_attributes, err) = new_raw_attributes(attributes)
+    let (mutable raw_attributes, _re_13_1) = new_raw_attributes(attributes)
+    err = _re_13_1
     if err != nil {
         return (nil, err)
     }
     if extensions.length() > 0 and not extensions_appended {
-        let attr = struct { export type: asn1::ObjectIdentifier, export value: [[pkix::Extension]] } { type: oid_extension_request, value: [extensions] }
+        let attr = struct { export type: asn1::ObjectIdentifier, export value: [[pkix::Extension]] `asn1:"set"` } { type: oid_extension_request, value: [extensions] }
         let (b, err) = asn1::marshal(attr)
         if err != nil {
             return (nil, errors::new("x509: failed to serialise extensions attribute: " + err.error()))
@@ -2135,14 +2132,14 @@ export function create_certificate_request(rand: io::Reader, template: &Certific
         public_key: PublicKeyInfo { algorithm: public_key_algorithm, public_key: asn1::BitString { bytes: public_key_bytes, bit_length: public_key_bytes.length() * 8 } },
         raw_attributes: raw_attributes,
     }
-    let mutable tbs_csr_contents: [byte] = nil
-    (tbs_csr_contents, err) = asn1::marshal(tbs_csr)
+    let (tbs_csr_contents, _re_14_1) = asn1::marshal(tbs_csr)
+    err = _re_14_1
     if err != nil {
         return (nil, err)
     }
     tbs_csr.raw = tbs_csr_contents
-    let mutable signature: [byte] = nil
-    (signature, err) = sign_tbs(tbs_csr_contents, key, signature_algorithm, rand)
+    let (signature, _re_15_1) = sign_tbs(tbs_csr_contents, key, signature_algorithm, rand)
+    err = _re_15_1
     if err != nil {
         return (nil, err)
     }
@@ -2187,8 +2184,8 @@ function parse_certificate_request_inner(mutable in: &CertificateRequest_inner) 
             return (nil, err)
         }
     }
-    let mutable subject: &pkix::RDNSequence = nil
-    (subject, err) = parse_name(in.tbscsr.subject.full_bytes)
+    let (subject, _re_16_1) = parse_name(in.tbscsr.subject.full_bytes)
+    err = _re_16_1
     if err != nil {
         return (nil, err)
     }
@@ -2261,13 +2258,13 @@ struct CertificateList {
 
 struct TbsCertificateList {
     export raw: asn1::RawContent,
-    export version: integer,
+    export version: integer `asn1:"optional,default:0"`,
     export signature: pkix::AlgorithmIdentifier,
     export issuer: asn1::RawValue,
     export this_update: time::Time,
-    export next_update: time::Time,
-    export revoked_certificates: [pkix::RevokedCertificate],
-    export extensions: [pkix::Extension],
+    export next_update: time::Time `asn1:"optional"`,
+    export revoked_certificates: [pkix::RevokedCertificate] `asn1:"optional"`,
+    export extensions: [pkix::Extension] `asn1:"tag:0,optional,explicit"`,
 }
 
 // create_revocation_list creates a new X.509 v2 `Certificate` Revocation List,
@@ -2340,8 +2337,8 @@ export function create_revocation_list(rand: io::Reader, mutable template: &Revo
             revoked_certs[i] = rc
         }
     }
-    let mutable aki: [byte] = nil
-    (aki, err) = asn1::marshal(AuthKeyId { id: issuer.subject_key_id })
+    let (aki, _re_17_1) = asn1::marshal(AuthKeyId { id: issuer.subject_key_id })
+    err = _re_17_1
     if err != nil {
         return (nil, err)
     }
@@ -2351,13 +2348,13 @@ export function create_revocation_list(rand: io::Reader, mutable template: &Revo
             return (nil, errors::new("x509: CRL number exceeds 20 octets"))
         }
     }
-    let mutable crl_num: [byte] = nil
-    (crl_num, err) = asn1::marshal(template.number)
+    let (crl_num, _re_18_1) = asn1::marshal(template.number)
+    err = _re_18_1
     if err != nil {
         return (nil, err)
     }
-    let mutable issuer_subject: [byte] = nil
-    (issuer_subject, err) = subject_bytes(issuer)
+    let (issuer_subject, _re_19_1) = subject_bytes(issuer)
+    err = _re_19_1
     if err != nil {
         return (nil, err)
     }
@@ -2375,14 +2372,14 @@ export function create_revocation_list(rand: io::Reader, mutable template: &Revo
     if template.extra_extensions.length() > 0 {
         tbs_cert_list.extensions = tbs_cert_list.extensions.extend(template.extra_extensions)
     }
-    let mutable tbs_cert_list_contents: [byte] = nil
-    (tbs_cert_list_contents, err) = asn1::marshal(tbs_cert_list)
+    let (tbs_cert_list_contents, _re_20_1) = asn1::marshal(tbs_cert_list)
+    err = _re_20_1
     if err != nil {
         return (nil, err)
     }
     tbs_cert_list.raw = tbs_cert_list_contents
-    let mutable signature: [byte] = nil
-    (signature, err) = sign_tbs(tbs_cert_list_contents, priv, signature_algorithm, rand)
+    let (signature, _re_21_1) = sign_tbs(tbs_cert_list_contents, priv, signature_algorithm, rand)
+    err = _re_21_1
     if err != nil {
         return (nil, err)
     }

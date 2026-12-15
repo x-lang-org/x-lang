@@ -151,8 +151,8 @@ function test_sendfile_inner(mutable t: &testing::T, file_path: string, file_has
     }
     defer c.close()
     let h = sha256::new()
-    let mutable rbytes: int64 = 0
-    (rbytes, err) = io::copy(h, c)
+    let (rbytes, _re_0_1) = io::copy(h, c)
+    err = _re_0_1
     if err != nil {
         t.error(err)
     }
@@ -354,8 +354,7 @@ export function test_sendfile_on_write_timeout_exceeded(mutable t: &testing::T) 
     let ln = new_local_listener(t, "tcp")
     defer ln.close()
     let errc = Channel<Error>::new(1)
-    concurrently { function(ln: Listener) -> Error {
-        let ret_err: Error = nil
+    concurrently { function(ln: Listener) -> (mutable ret_err: Error) {
         defer function() {
             errc.send(ret_err)
             errc.close()
@@ -371,8 +370,8 @@ export function test_sendfile_on_write_timeout_exceeded(mutable t: &testing::T) 
                 return err
             }
         }
-        let mutable f: &os::File = nil
-        (f, err) = os::open(NEWTON)
+        let (mutable f, _re_1_1) = os::open(NEWTON)
+        err = _re_1_1
         if err != nil {
             return err
         }
@@ -391,8 +390,8 @@ export function test_sendfile_on_write_timeout_exceeded(mutable t: &testing::T) 
         t.fatal(err)
     }
     defer conn.close()
-    let mutable n: int64 = 0
-    (n, err) = io::copy(io::discard, conn)
+    let (n, _re_2_1) = io::copy(io::discard, conn)
+    err = _re_2_1
     if err != nil {
         t.fatalf("expected nil error, but got %v", err)
     }
@@ -451,8 +450,8 @@ export function benchmark_sendfile_zero_bytes(mutable b: &testing::B) {
             return
         }
         defer conn.close()
-        let mutable f: &os::File = nil
-        (f, err) = os::open_file(file_name, os::O_RDONLY, 0o660)
+        let (mutable f, _re_3_1) = os::open_file(file_name, os::O_RDONLY, 0o660)
+        err = _re_3_1
         if err != nil {
             b.errorf("failed to open file: %v", err)
             return
@@ -471,14 +470,14 @@ export function benchmark_sendfile_zero_bytes(mutable b: &testing::B) {
             }
         }
     }(ln, file_name) }
-    let mutable conn: Conn = nil
-    (conn, err) = dial("tcp", ln.addr().string())
+    let (conn, _re_4_1) = dial("tcp", ln.addr().string())
+    err = _re_4_1
     if err != nil {
         b.fatalf("failed to dial: %v", err)
     }
     defer conn.close()
-    let mutable n: int64 = 0
-    (n, err) = io::copy_n(io::discard, conn, data_size as int64)
+    let (n, _re_5_1) = io::copy_n(io::discard, conn, data_size as int64)
+    err = _re_5_1
     if err != nil {
         b.fatalf("failed to copy: %v", err)
     }
@@ -531,8 +530,8 @@ function (bench: SendFileBench).bench_send_file(mutable b: &testing::B) {
     b.report_allocs()
     b.set_bytes(bench.chunk_size as int64)
     b.reset_timer()
-    let mutable sent: int64 = 0
-    (sent, err) = io::copy(server, f)
+    let (sent, _re_6_1) = io::copy(server, f)
+    err = _re_6_1
     if err != nil {
         b.fatalf("failed to copy data with sendfile, error: %v", err)
     }

@@ -73,8 +73,8 @@ export function (rpt: &Report).stacks() -> StackSet {
         scale: scale,
         type: rpt.options.sample_type,
         unit: unit_val,
-        stacks: [],
-        sources: [],
+        stacks: ([Stack])::with_length(0),
+        sources: ([StackSource])::with_length(0),
         report: rpt,
     }
     s.make_initial_stacks(rpt)
@@ -107,7 +107,7 @@ function (mutable s: &StackSet).make_initial_stacks(rpt: &Report) {
             }
         }
         let file_name = trim_path(fn.filename, rpt.options.trim_path, rpt.options.source_path)
-        let mutable x = StackSource { file_name: file_name, inlined: inlined, places: [] }
+        let mutable x = StackSource { file_name: file_name, inlined: inlined, places: ([StackSlot])::with_length(0) }
         if fn.name != "" {
             x.full_name = add_line_info(fn.name, line)
             x.display = short_name_list(x.full_name)
@@ -127,7 +127,7 @@ function (mutable s: &StackSet).make_initial_stacks(rpt: &Report) {
         srcs[k] = s.sources.length() - 1
         return s.sources.length() - 1
     }
-    s.sources = [StackSource { full_name: "root", display: ["root"], places: [] }]
+    s.sources = [StackSource { full_name: "root", display: ["root"], places: ([StackSlot])::with_length(0) }]
     for sample in rpt.prof.sample {
         let value = rpt.options.sample_value(sample.value)
         let mutable stack = Stack { value: value, sources: [0] }

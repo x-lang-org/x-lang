@@ -10,80 +10,81 @@ module types_test
 import go.types as .
 import strings
 import testing
+import go.types as types_pkg
 
 export function test_instantiate_equality(mutable t: &testing::T) {
     let empty_signature = new_signature_type(nil, nil, nil, nil, nil, false)
-    let tests: [struct { src: string, name1: string, targs1: [Type], name2: string, targs2: [Type], want_equal: boolean }] = [struct { src: string, name1: string, targs1: [types::Type], name2: string, targs2: [types::Type], want_equal: boolean } {
+    let tests: [struct { src: string, name1: string, targs1: [Type], name2: string, targs2: [Type], want_equal: boolean }] = [struct { src: string, name1: string, targs1: [types_pkg::Type], name2: string, targs2: [types_pkg::Type], want_equal: boolean } {
         src: "package basictype; type T[P any] int",
         name1: "T",
         targs1: [typ[INT]],
         name2: "T",
         targs2: [typ[INT]],
         want_equal: true,
-    }, struct { src: string, name1: string, targs1: [types::Type], name2: string, targs2: [types::Type], want_equal: boolean } {
+    }, struct { src: string, name1: string, targs1: [types_pkg::Type], name2: string, targs2: [types_pkg::Type], want_equal: boolean } {
         src: "package differenttypeargs; type T[P any] int",
         name1: "T",
         targs1: [typ[INT]],
         name2: "T",
         targs2: [typ[STRING]],
         want_equal: false,
-    }, struct { src: string, name1: string, targs1: [types::Type], name2: string, targs2: [types::Type], want_equal: boolean } {
+    }, struct { src: string, name1: string, targs1: [types_pkg::Type], name2: string, targs2: [types_pkg::Type], want_equal: boolean } {
         src: "package typeslice; type T[P any] int",
         name1: "T",
         targs1: [new_slice(typ[INT])],
         name2: "T",
         targs2: [new_slice(typ[INT])],
         want_equal: true,
-    }, struct { src: string, name1: string, targs1: [types::Type], name2: string, targs2: [types::Type], want_equal: boolean } {
+    }, struct { src: string, name1: string, targs1: [types_pkg::Type], name2: string, targs2: [types_pkg::Type], want_equal: boolean } {
         src: "package equivalentinterfaces; type T[P any] int",
         name1: "T",
         targs1: [new_interface_type([new_func(nopos, nil, "M", empty_signature)], nil)],
         name2: "T",
         targs2: [new_interface_type(nil, [new_interface_type([new_func(nopos, nil, "M", empty_signature)], nil)])],
         want_equal: true,
-    }, struct { src: string, name1: string, targs1: [types::Type], name2: string, targs2: [types::Type], want_equal: boolean } {
+    }, struct { src: string, name1: string, targs1: [types_pkg::Type], name2: string, targs2: [types_pkg::Type], want_equal: boolean } {
         src: "package equivalenttypesets; type T[P any] int",
         name1: "T",
         targs1: [new_interface_type(nil, [new_union([new_term(false, typ[INT]), new_term(false, typ[STRING])])])],
         name2: "T",
         targs2: [new_interface_type(nil, [new_union([new_term(false, typ[STRING]), new_term(false, typ[INT])])])],
         want_equal: true,
-    }, struct { src: string, name1: string, targs1: [types::Type], name2: string, targs2: [types::Type], want_equal: boolean } {
+    }, struct { src: string, name1: string, targs1: [types_pkg::Type], name2: string, targs2: [types_pkg::Type], want_equal: boolean } {
         src: "package basicfunc; func F[P any]() {}",
         name1: "F",
         targs1: [typ[INT]],
         name2: "F",
         targs2: [typ[INT]],
         want_equal: true,
-    }, struct { src: string, name1: string, targs1: [types::Type], name2: string, targs2: [types::Type], want_equal: boolean } {
+    }, struct { src: string, name1: string, targs1: [types_pkg::Type], name2: string, targs2: [types_pkg::Type], want_equal: boolean } {
         src: "package funcslice; func F[P any]() {}",
         name1: "F",
         targs1: [new_slice(typ[INT])],
         name2: "F",
         targs2: [new_slice(typ[INT])],
         want_equal: true,
-    }, struct { src: string, name1: string, targs1: [types::Type], name2: string, targs2: [types::Type], want_equal: boolean } {
+    }, struct { src: string, name1: string, targs1: [types_pkg::Type], name2: string, targs2: [types_pkg::Type], want_equal: boolean } {
         src: "package funcwithparams; func F[P any](x string) float64 { return 0 }",
         name1: "F",
         targs1: [typ[INT]],
         name2: "F",
         targs2: [typ[INT]],
         want_equal: true,
-    }, struct { src: string, name1: string, targs1: [types::Type], name2: string, targs2: [types::Type], want_equal: boolean } {
+    }, struct { src: string, name1: string, targs1: [types_pkg::Type], name2: string, targs2: [types_pkg::Type], want_equal: boolean } {
         src: "package differentfuncargs; func F[P any](x string) float64 { return 0 }",
         name1: "F",
         targs1: [typ[INT]],
         name2: "F",
         targs2: [typ[STRING]],
         want_equal: false,
-    }, struct { src: string, name1: string, targs1: [types::Type], name2: string, targs2: [types::Type], want_equal: boolean } {
+    }, struct { src: string, name1: string, targs1: [types_pkg::Type], name2: string, targs2: [types_pkg::Type], want_equal: boolean } {
         src: "package funcequality; func F1[P any](x int) {}; func F2[Q any](x int) {}",
         name1: "F1",
         targs1: [typ[INT]],
         name2: "F2",
         targs2: [typ[INT]],
         want_equal: false,
-    }, struct { src: string, name1: string, targs1: [types::Type], name2: string, targs2: [types::Type], want_equal: boolean } {
+    }, struct { src: string, name1: string, targs1: [types_pkg::Type], name2: string, targs2: [types_pkg::Type], want_equal: boolean } {
         src: "package funcsymmetry; func F1[P any](x P) {}; func F2[Q any](x Q) {}",
         name1: "F1",
         targs1: [typ[INT]],
@@ -101,8 +102,8 @@ export function test_instantiate_equality(mutable t: &testing::T) {
                 t.fatal(err)
             }
             let t2 = pkg.scope().lookup(test.name2).type()
-            let mutable res2: types::Type = nil
-            (res2, err) = instantiate(ctxt, t2, test.targs2, false)
+            let (res2, _re_0_1) = instantiate(ctxt, t2, test.targs2, false)
+            err = _re_0_1
             if err != nil {
                 t.fatal(err)
             }
@@ -127,8 +128,8 @@ export function test_instantiate_non_equality(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable res2: types::Type = nil
-    (res2, err) = instantiate(ctxt, t2, [typ[INT]], false)
+    let (res2, _re_1_1) = instantiate(ctxt, t2, [typ[INT]], false)
+    err = _re_1_1
     if err != nil {
         t.fatal(err)
     }

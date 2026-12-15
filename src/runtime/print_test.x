@@ -8,9 +8,7 @@ module runtime_test
 import math
 import runtime
 import testing
-import unsafe as _
 
-//x:linkname fuzz_print_float64 runtime.FuzzPrintFloat64
 export function fuzz_print_float64(mutable f: &testing::F) {
     f.add(math::SMALLEST_NONZERO_FLOAT64)
     f.add(math::MAX_FLOAT64)
@@ -23,7 +21,6 @@ export function fuzz_print_float64(mutable f: &testing::F) {
     })
 }
 
-//x:linkname fuzz_print_float32 runtime.FuzzPrintFloat32
 export function fuzz_print_float32(mutable f: &testing::F) {
     f.add(math::SMALLEST_NONZERO_FLOAT32 as float32)
     f.add(math::MAX_FLOAT32 as float32)
@@ -36,7 +33,6 @@ export function fuzz_print_float32(mutable f: &testing::F) {
     })
 }
 
-//x:linkname fuzz_print_complex128 runtime.FuzzPrintComplex128
 export function fuzz_print_complex128(mutable f: &testing::F) {
     f.add(math::SMALLEST_NONZERO_FLOAT64, math::SMALLEST_NONZERO_FLOAT64)
     f.add(math::MAX_FLOAT64, math::MAX_FLOAT64)
@@ -50,7 +46,6 @@ export function fuzz_print_complex128(mutable f: &testing::F) {
     })
 }
 
-//x:linkname fuzz_print_complex64 runtime.FuzzPrintComplex64
 export function fuzz_print_complex64(mutable f: &testing::F) {
     f.add(math::SMALLEST_NONZERO_FLOAT32 as float32, math::SMALLEST_NONZERO_FLOAT32 as float32)
     f.add(math::MAX_FLOAT32 as float32, math::MAX_FLOAT32 as float32)

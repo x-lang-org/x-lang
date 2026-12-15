@@ -31,8 +31,8 @@ export function (c: &NistCurve).generate_key(mutable r: io::Reader) -> (&Private
         if err != nil {
             return (nil, err)
         }
-        let mutable pub: &boring::PublicKeyECDH = nil
-        (pub, err) = key.public_key()
+        let (mutable pub, _re_0_1) = key.public_key()
+        err = _re_0_1
         if err != nil {
             return (nil, err)
         }
@@ -63,8 +63,8 @@ export function (c: &NistCurve).generate_key(mutable r: io::Reader) -> (&Private
         if err != nil {
             return (nil, err)
         }
-        let mutable pub: &boring::PublicKeyECDH = nil
-        (pub, err) = bk.public_key()
+        let (pub, _re_1_1) = bk.public_key()
+        err = _re_1_1
         if err != nil {
             return (nil, err)
         }
@@ -80,8 +80,8 @@ export function (c: &NistCurve).new_private_key(key: [byte]) -> (&PrivateKey, Er
         if err != nil {
             return (nil, errors::new("crypto/ecdh: invalid private key"))
         }
-        let mutable pub: &boring::PublicKeyECDH = nil
-        (pub, err) = bk.public_key()
+        let (mutable pub, _re_2_1) = bk.public_key()
+        err = _re_2_1
         if err != nil {
             return (nil, errors::new("crypto/ecdh: invalid private key"))
         }

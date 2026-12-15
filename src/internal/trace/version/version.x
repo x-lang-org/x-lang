@@ -28,7 +28,7 @@ export const GO126: Version = 26
 
 export const CURRENT = GO126
 
-let versions = {
+let versions: {Version: [tracev2::EventSpec]} = {
     GO111: nil,
     GO119: nil,
     GO121: nil,

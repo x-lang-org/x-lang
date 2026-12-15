@@ -246,7 +246,7 @@ function (mutable cw: &ChunkWriter).flush() -> Error {
     return cw.res.conn.bufw.flush()
 }
 
-function (mutable cw: &ChunkWriter).close() {
+function (mutable cw: &ChunkWriter).close_inner() {
     if not cw.wrote_header {
         cw.write_header(nil)
     }
@@ -400,9 +400,7 @@ export function (self_recv: WriterOnly).write(p: [byte]) -> (integer, Error) {
 // Response.read_from is here to optimize copying from an `&os::File` regular file
 // to a `&net::TCPConn` with sendfile, or from a supported src type such
 // as a *net.TCPConn on Linux with splice.
-export function (mutable w: &Response_inner).read_from(mutable src: io::Reader) -> (int64, Error) {
-    let mutable n: int64 = 0
-    let mutable err: Error = nil
+export function (mutable w: &Response_inner).read_from(mutable src: io::Reader) -> (mutable n: int64, mutable err: Error) {
     let buf = get_copy_buf()
     defer put_copy_buf(buf)
     let (rf, ok) = try_as<io::ReaderFrom>(w.conn.rwc)
@@ -453,8 +451,8 @@ export function (mutable w: &Response_inner).read_from(mutable src: io::Reader) 
         w.written += n0
         return (n, err)
     }
-    let mutable n0: int64 = 0
-    (n0, err) = io::copy_buffer(WriterOnly { writer: w }, src, buf)
+    let (n0, _re_0_1) = io::copy_buffer(WriterOnly { writer: w }, src, buf)
+    err = _re_0_1
     n += n0
     return (n, err)
 }
@@ -467,13 +465,13 @@ const DEBUG_SERVER_CONNECTIONS = false
 function (s: &Server).new_conn(rwc: net::Conn) -> &Conn {
     let mutable c = &Conn { server: s, rwc: rwc }
     if DEBUG_SERVER_CONNECTIONS {
-        c.rwc = new_logging_conn("server", c.rwc)
+        c.rwc = new_logging_conn_inner("server", c.rwc)
     }
     return c
 }
 
 struct ReadResult {
-    _incomparable: Incomparable,
+    _: Incomparable,
     n: integer,
     err: Error,
     b: byte,
@@ -764,7 +762,7 @@ function (mutable s: &Server).initial_read_limit_size() -> int64 {
 // ReadTimeout, or WriteTimeout.
 function (s: &Server).tls_handshake_timeout() -> time::Duration {
     let mutable ret: time::Duration = 0
-    for v in ([time::Duration; 3]) { s.read_header_timeout, s.read_timeout, s.write_timeout } {
+    for v in (([time::Duration; 3]) { s.read_header_timeout, s.read_timeout, s.write_timeout }) {
         if v <= 0 {
             continue
         }
@@ -848,8 +846,8 @@ function (mutable c: &Conn).read_request(mutable ctx: context::Context) -> (&Res
         let (peek, _) = c.bufr.peek(4)
         c.bufr.discard(num_leading_c_ror_lf(peek))
     }
-    let mutable req: &Request = nil
-    (req, err) = read_request_limit(c.bufr, c.server.max_header_value_count_inner() as int64)
+    let (mutable req, _re_1_1) = read_request_limit(c.bufr, c.server.max_header_value_count_inner() as int64)
+    err = _re_1_1
     if err != nil {
         if c.r.hit_read_limit() {
             return (nil, err_too_large)
@@ -880,8 +878,8 @@ function (mutable c: &Conn).read_request(mutable ctx: context::Context) -> (&Res
         }
     }
     req.header.remove("Host")
-    let mutable cancel_ctx: context::CancelFunc = nil
-    (ctx, cancel_ctx) = context::with_cancel(ctx)
+    let (_re_2_0, cancel_ctx) = context::with_cancel(ctx)
+    ctx = _re_2_0
     req.ctx = ctx
     req.remote_addr = c.remote_addr
     req.tls = c.tls_state
@@ -1052,7 +1050,7 @@ export function (h: ExtraHeader).write(mutable w: &bufio::Writer) {
         w.write(h.content_length)
         w.write(crlf)
     }
-    for (i, v) in [h.content_type, h.connection, h.transfer_encoding] {
+    for (i, v) in (([string]) { h.content_type, h.connection, h.transfer_encoding }) {
         if v != "" {
             w.write(extra_header_keys[i])
             w.write(colon_space)
@@ -1102,7 +1100,7 @@ function (mutable cw: &ChunkWriter).write_header(p: [byte]) {
     }
     let mutable set_header = ExtraHeader {}
     let mutable trailers = false
-    for k in cw.header.keys() {
+    for (k, _) in cw.header {
         if strings::has_prefix(k, TRAILER_PREFIX) {
             if exclude_header == nil {
                 exclude_header = ({string: boolean})::new()
@@ -1378,7 +1376,7 @@ function (mutable w: &Response_inner).finish_request() {
     }
     w.w.flush()
     put_bufio_writer(w.w)
-    w.cw.close()
+    w.cw.close_inner()
     w.conn.bufw.flush()
     w.conn.r.abort_pending_read()
     w.req_body.register_on_hit_eof(nil)
@@ -1442,7 +1440,7 @@ function (mutable c: &Conn).final_flush() {
 }
 
 // Close the connection.
-function (mutable c: &Conn).close() {
+function (mutable c: &Conn).close_inner() {
     c.final_flush()
     c.rwc.close()
 }
@@ -1607,7 +1605,7 @@ function (mutable c: &Conn).serve(mutable ctx: context::Context) {
                 in_flight_response.conn.r.abort_pending_read()
                 in_flight_response.req_body.close()
             }
-            c.close()
+            c.close_inner()
             c.set_state(c.rwc, STATE_CLOSED, RUN_HOOKS)
         }
     }()
@@ -1684,8 +1682,8 @@ function (mutable c: &Conn).serve(mutable ctx: context::Context) {
             }
         }
     }
-    let mutable cancel_ctx: context::CancelFunc = nil
-    (ctx, cancel_ctx) = context::with_cancel(ctx)
+    let (_re_3_0, cancel_ctx) = context::with_cancel(ctx)
+    ctx = _re_3_0
     c.cancel_ctx = cancel_ctx
     defer cancel_ctx()
     c.r = &ConnReader { conn: c, rwc: c.rwc }
@@ -1840,7 +1838,7 @@ export function (h: UnencryptedHTTP2Request).serve_http(rw: ResponseWriter, muta
 // functions that only accept a *tls.Conn.
 struct UnencryptedNetConnInTLSConn {
     export conn: net::Conn,
-    conn: net::Conn,
+    conn_2: net::Conn,
 }
 
 export function (self_recv: UnencryptedNetConnInTLSConn).close() -> Error {
@@ -1876,12 +1874,12 @@ export function (self_recv: UnencryptedNetConnInTLSConn).write(b: [byte]) -> (in
 }
 
 export function (c: UnencryptedNetConnInTLSConn).unencrypted_net_conn() -> net::Conn {
-    return c.conn
+    return c.conn_2
 }
 
 //x:linkname unencrypted_tls_conn net/http.unencryptedTLSConn
 function unencrypted_tls_conn(c: net::Conn) -> &tls::Conn {
-    return tls::client(UnencryptedNetConnInTLSConn { conn: c }, nil)
+    return tls::client(UnencryptedNetConnInTLSConn { conn_2: c }, nil)
 }
 
 // TLSNextProto key to use for unencrypted HTTP/2 connections.
@@ -2063,7 +2061,7 @@ export function strip_prefix(prefix: string, h: Handler) -> Handler {
 // disables that behavior.
 export function redirect(w: ResponseWriter, mutable r: &Request, mutable url: string, code: integer) {
     {
-        let (u, err) = url::parse(url)
+        let (u, err) = urlpkg::parse(url)
         if err == nil {
             if u.scheme == "" and u.host == "" {
                 let mutable oldpath = r.url.escaped_path()
@@ -2300,8 +2298,8 @@ export function (mutable mux: &ServeMux).handler(r: &Request) -> (Handler, strin
     if use121 {
         return mux.mux121.find_handler(r)
     }
-    let mutable p: string = ""
-    (h, p, _, _) = mux.find_handler(r)
+    let (_re_4_0, p, _, _) = mux.find_handler(r)
+    h = _re_4_0
     return (h, p)
 }
 
@@ -2360,8 +2358,8 @@ function (mutable mux: &ServeMux).match_or_redirect(host: string, method: string
     let mutable matches: [string] = nil
     mux.mu.r_lock()
     defer mux.mu.r_unlock()
-    let mutable n: &RoutingNode = nil
-    (n, matches) = mux.tree.match(host, method, path)
+    let (n, _re_5_1) = mux.tree.match(host, method, path)
+    matches = _re_5_1
     if not exact_match(n, path) and u != nil and not strings::has_suffix(path, "/") and path != "" {
         path += "/"
         let (n2, _) = mux.tree.match(host, method, path)
@@ -2787,7 +2785,7 @@ export const STATE_HIJACKED: ConnState = 3
 export const STATE_CLOSED: ConnState = 4
 
 //x:linkname state_name net/http.stateName
-let state_name = {
+let state_name: {ConnState: string} = {
     STATE_NEW: "new",
     STATE_ACTIVE: "active",
     STATE_IDLE: "idle",
@@ -3612,8 +3610,8 @@ let mutable uniq_name_mu: sync::Mutex
 //x:linkname uniq_name_next net/http.uniqNameNext
 let mutable uniq_name_next = ({string: integer})::new()
 
-//x:linkname new_logging_conn net/http.newLoggingConn
-function new_logging_conn(base_name: string, c: net::Conn) -> net::Conn {
+//x:linkname new_logging_conn_inner net/http.newLoggingConn
+function new_logging_conn_inner(base_name: string, c: net::Conn) -> net::Conn {
     uniq_name_mu.lock()
     defer uniq_name_mu.unlock()
     uniq_name_next[base_name] += 1

@@ -59,7 +59,7 @@ export struct Curve<P: Point<P>> {
 
 // Point is a generic constraint for the [nistec] Point types.
 export interface Point<P> {
-    // satisfies: &nistec::P224Point | &nistec::P256Point | &nistec::P384Point | &nistec::P521Point
+    &nistec::P224Point | &nistec::P256Point | &nistec::P384Point | &nistec::P521Point
     function bytes() -> [byte]
     function bytes_x() -> ([byte], Error)
     function set_bytes(_: [byte]) -> (P, Error)
@@ -169,8 +169,8 @@ export function new_private_key<P: Point<P>>(mutable c: &Curve<P>, d_1: [byte], 
     if d_1.length() != c.n.size() {
         return (nil, errors::new("ecdsa: invalid private key length"))
     }
-    let mutable d: &bigmod::Nat = nil
-    (d, err) = bigmod::new_nat().set_bytes(d_1, c.n)
+    let (mutable d, _re_0_1) = bigmod::new_nat().set_bytes(d_1, c.n)
+    err = _re_0_1
     if err != nil {
         return (nil, err)
     }
@@ -318,13 +318,13 @@ function sign_generic<P: Point<P>>(c: &Curve<P>, priv: &PrivateKey, mutable drbg
     }
     let k_inv = bigmod::new_nat()
     inverse(c, k_inv, k)
-    let mutable rx: [byte] = nil
-    (rx, err) = r_1.bytes_x()
+    let (rx, _re_1_1) = r_1.bytes_x()
+    err = _re_1_1
     if err != nil {
         return (nil, err)
     }
-    let mutable r: &bigmod::Nat = nil
-    (r, err) = bigmod::new_nat().set_overflowing_bytes(rx, c.n)
+    let (mutable r, _re_2_1) = bigmod::new_nat().set_overflowing_bytes(rx, c.n)
+    err = _re_2_1
     if err != nil {
         return (nil, err)
     }
@@ -333,8 +333,8 @@ function sign_generic<P: Point<P>>(c: &Curve<P>, priv: &PrivateKey, mutable drbg
     }
     let e = bigmod::new_nat()
     hash_to_nat(c, e, hash)
-    let mutable s: &bigmod::Nat = nil
-    (s, err) = bigmod::new_nat().set_bytes(priv.d, c.n)
+    let (mutable s, _re_3_1) = bigmod::new_nat().set_bytes(priv.d, c.n)
+    err = _re_3_1
     if err != nil {
         return (nil, err)
     }
@@ -430,16 +430,16 @@ function verify_generic<P: Point<P>>(c: &Curve<P>, pub: &PublicKey, hash: [byte]
     if err != nil {
         return err
     }
-    let mutable r: &bigmod::Nat = nil
-    (r, err) = bigmod::new_nat().set_bytes(sig.r, c.n)
+    let (mutable r, _re_4_1) = bigmod::new_nat().set_bytes(sig.r, c.n)
+    err = _re_4_1
     if err != nil {
         return err
     }
     if r.is_zero() == 1 {
         return errors::new("ecdsa: invalid signature: r is zero")
     }
-    let mutable s: &bigmod::Nat = nil
-    (s, err) = bigmod::new_nat().set_bytes(sig.s, c.n)
+    let (mutable s, _re_5_1) = bigmod::new_nat().set_bytes(sig.s, c.n)
+    err = _re_5_1
     if err != nil {
         return err
     }
@@ -450,23 +450,23 @@ function verify_generic<P: Point<P>>(c: &Curve<P>, pub: &PublicKey, hash: [byte]
     hash_to_nat(c, e, hash)
     let mutable w = bigmod::new_nat()
     inverse(c, w, s)
-    let mutable p1: P = P::zero()
-    (p1, err) = c.new_point().scalar_base_mult(e.mul(w, c.n).bytes(c.n))
+    let (p1, _re_6_1) = c.new_point().scalar_base_mult(e.mul(w, c.n).bytes(c.n))
+    err = _re_6_1
     if err != nil {
         return err
     }
-    let mutable p2: P = P::zero()
-    (p2, err) = q.scalar_mult(q, w.mul(r, c.n).bytes(c.n))
+    let (p2, _re_7_1) = q.scalar_mult(q, w.mul(r, c.n).bytes(c.n))
+    err = _re_7_1
     if err != nil {
         return err
     }
-    let mutable rx: [byte] = nil
-    (rx, err) = p1.add(p1, p2).bytes_x()
+    let (rx, _re_8_1) = p1.add(p1, p2).bytes_x()
+    err = _re_8_1
     if err != nil {
         return err
     }
-    let mutable v: &bigmod::Nat = nil
-    (v, err) = bigmod::new_nat().set_overflowing_bytes(rx, c.n)
+    let (mutable v, _re_9_1) = bigmod::new_nat().set_overflowing_bytes(rx, c.n)
+    err = _re_9_1
     if err != nil {
         return err
     }

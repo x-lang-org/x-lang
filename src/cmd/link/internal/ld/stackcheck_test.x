@@ -29,7 +29,7 @@ export function test_stack_check_output(mutable t: &testing::T) {
         t.fatalf("no overflow errors in output")
     }
     let (limit, _) = strconv::atoi(m[1])
-    let want_map = {
+    let want_map: {string: string} = {
         "main.startSelf": fmt::sprintf("main.startSelf<0>\n    grows 1008 bytes\n    %d bytes over limit\n", 1008 - limit),
         "main.startChain": fmt::sprintf("main.startChain<0>\n    grows 32 bytes, calls main.chain0<0>\n        grows 48 bytes, calls main.chainEnd<0>\n            grows 1008 bytes\n            %d bytes over limit\n    grows 32 bytes, calls main.chain2<0>\n        grows 80 bytes, calls main.chainEnd<0>\n            grows 1008 bytes\n            %d bytes over limit\n", 32 + 48 + 1008 - limit, 32 + 80 + 1008 - limit),
         "main.startRec": "main.startRec<0>\n    grows 8 bytes, calls main.startRec0<0>\n        grows 8 bytes, calls main.startRec<0>\n        infinite cycle\n",

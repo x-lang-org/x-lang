@@ -81,8 +81,8 @@ export function test_marshal_hash(mutable t: &testing::T) {
             if not bytes::equal(enc, tt.golden) {
                 t.errorf("MarshalBinary = %x, want %x", enc, tt.golden)
             }
-            let mutable h3u: encoding::BinaryUnmarshaler = nil
-            (h3u, ok) = try_as<encoding::BinaryUnmarshaler>(h3)
+            let (h3u, _re_0_1) = try_as<encoding::BinaryUnmarshaler>(h3)
+            ok = _re_0_1
             if not ok {
                 t.fatalf("Hash does not implement UnmarshalBinary")
             }

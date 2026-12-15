@@ -39,7 +39,7 @@ function new_readline_ui() -> driver::UI {
         return nil
     }
     term::restore(0, old_state)
-    let rw = struct { export reader: io::Reader, export writer: io::Writer } { reader: os::stdin, writer: os::stderr }
+    let rw = Anon_readlineui_0 { reader: os::stdin, writer: os::stderr }
     return &ReadlineUI { term: term::new_terminal(rw, "") }
 }
 
@@ -102,4 +102,17 @@ export function (mutable r: &ReadlineUI).want_browser() -> boolean {
 // ReadlineUI.set_auto_complete instructs the UI to call complete(cmd) to obtain
 // the auto-completion of cmd, if the UI supports auto-completion at all.
 export function (r: &ReadlineUI).set_auto_complete(complete: (string) -> string) {
+}
+
+struct Anon_readlineui_0 {
+    export reader: io::Reader,
+    export writer: io::Writer,
+}
+
+export function (self_recv: Anon_readlineui_0).read(p: [byte]) -> (integer, Error) {
+    return self_recv.reader.read(p)
+}
+
+export function (self_recv: Anon_readlineui_0).write(p: [byte]) -> (integer, Error) {
+    return self_recv.writer.write(p)
 }

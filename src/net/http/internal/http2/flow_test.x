@@ -165,8 +165,8 @@ export function test_out_flow_add_overflow(mutable t: &testing::T) {
     }
     {
         let (got, ok) = f.available()
-        if not ok or got != 1 + -3 + (1 << 31) - 1 {
-            t.fatalf("size = %d, %v; want %d, true", got, ok, 1 + -3 + (1 << 31) - 1)
+        if not ok or got != 1 + -3 + ((1 << 31) - 1) {
+            t.fatalf("size = %d, %v; want %d, true", got, ok, 1 + -3 + ((1 << 31) - 1))
         }
     }
 }
