@@ -5,13 +5,6 @@
 // X 0.0.1 — src/runtime/align_test.x
 module runtime_test
 
-import go.ast
-import go.build
-import go.importer
-import go.parser
-import go.printer
-import go.token
-import go.types
 import internal.testenv
 import os
 import regexp
@@ -23,23 +16,24 @@ import testing
 // are aligned to 8 bytes. This can be a problem on 32-bit systems.
 export function test_atomic_alignment(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
-    let mutable checked = ({string: boolean})::new()
-    let (x, mutable err) = os::read_file("./align_runtime_test.go")
+    let mutable checked_vars = ({string: boolean})::new()
+    let mutable checked_fields = ({string: boolean})::new()
+    let (x, mutable err) = os::read_file("./align_runtime_test.x")
     if err != nil {
         t.fatalf("read failed: %v", err)
     }
     let mutable field_desc = ({integer: string})::new()
-    let mutable r = regexp::must_compile("unsafe[.]Offsetof[(](\\w+){}[.](\\w+)[)]")
+    let mutable r = regexp::must_compile("unsafe::offsetof\\((\\w+) \\{\\}\\.(\\w+)\\)")
     let mutable matches = r.find_all_string_submatch(x as string, -1)
     for (i, v) in matches {
-        checked["field runtime." + v[1] + "." + v[2]] = true
+        checked_fields[v[2]] = true
         field_desc[i] = v[1] + "." + v[2]
     }
     let mutable var_desc = ({integer: string})::new()
-    r = regexp::must_compile("unsafe[.]Pointer[(]&(\\w+)[)]")
+    r = regexp::must_compile("\\(&(\\w+)\\) as unsafe::Pointer")
     matches = r.find_all_string_submatch(x as string, -1)
     for (i, v) in matches {
-        checked["var " + v[1]] = true
+        checked_vars[v[1]] = true
         var_desc[i] = v[1]
     }
     for (i, d) in runtime::atomic_fields {
@@ -52,132 +46,92 @@ export function test_atomic_alignment(mutable t: &testing::T) {
             t.errorf("variable alignment of %s failed: address is %x", var_desc[i], p)
         }
     }
-    let fset = token::new_file_set()
-    let (m, _re_0_1) = parser::parse_dir(fset, ".", nil, 0)
-    err = _re_0_1
+
+    // Check that every direct 64-bit atomic operation in the runtime
+    // operates on a variable or field listed in align_runtime_test.x.
+    let (entries, err) = os::read_dir(".")
     if err != nil {
-        t.fatalf("parsing runtime failed: %v", err)
+        t.fatalf("reading runtime directory failed: %v", err)
     }
-    let pkg = m["runtime"]
-    let mutable file_map = ({string: boolean})::new()
-    for f in buildable_files(t, ".") {
-        file_map[f] = true
-    }
-    let mutable files: [&ast::File] = nil
-    for (fname, f) in pkg.files {
-        if file_map[fname] {
-            files = files.appending(f)
+    for de in entries {
+        let name = de.name()
+        if de.is_dir() or not strings::has_suffix(name, ".x") or strings::has_suffix(name, "_test.x") or name == "mklockrank.x" {
+            continue
+        }
+        let (data, err) = os::read_file(name)
+        if err != nil {
+            t.fatalf("reading %s failed: %v", name, err)
+        }
+        for line in strings::split(data as string, "\n") {
+            let trimmed = strings::trim_space(line)
+            if strings::has_prefix(trimmed, "//") {
+                continue
+            }
+            check_atomic_line(t, name, line, checked_vars, checked_fields)
         }
     }
-    let mutable info = types::Info {}
-    info.types = ({ast::Expr: types::TypeAndValue})::new()
-    let mutable conf = types::Config { importer: importer::default() }
-    (_, err) = conf.check("runtime", fset, files, &info)
-    if err != nil {
-        t.fatalf("typechecking runtime failed: %v", err)
-    }
-    let mutable v = Visitor { t: t, fset: fset, types: info.types, checked: checked }
-    ast::walk(&v, pkg)
 }
 
-export struct Visitor {
-    fset: &token::FileSet,
-    types: {ast::Expr: types::TypeAndValue},
-    checked: {string: boolean},
-    t: &testing::T,
+function is_ident_byte(c: byte) -> boolean {
+    return ('a' <= c and c <= 'z') or ('A' <= c and c <= 'Z') or ('0' <= c and c <= '9') or c == '_'
 }
 
-export function (mutable v: &Visitor).visit(n: ast::Node) -> ast::Visitor {
-    let (c, mutable ok) = try_as<&ast::CallExpr>(n)
-    if not ok {
-        return v
-    }
-    let (f, _re_1_1) = try_as<&ast::SelectorExpr>(c.fun)
-    ok = _re_1_1
-    if not ok {
-        return v
-    }
-    let (p, _re_2_1) = try_as<&ast::Ident>(f.x)
-    ok = _re_2_1
-    if not ok {
-        return v
-    }
-    if p.name != "atomic" {
-        return v
-    }
-    if not strings::has_suffix(f.sel.name, "64") {
-        return v
-    }
-    let a = c.args[0]
-    {
-        let (u, ok) = try_as<&ast::UnaryExpr>(a)
-        if ok and u.op == token::AND {
-            v.check_addr(u.x)
-            return v
+function check_addr_text(t: &testing::T, file: string, line: string, expr: string, checked_vars: {string: boolean}, checked_fields: {string: boolean}) {
+    let dot = strings::index_byte(expr, '.')
+    if dot < 0 {
+        if not checked_vars[expr] {
+            t.errorf("%s: unchecked variable %s in atomic operation: %s", file, expr, strings::trim_space(line))
         }
+        return
     }
-    v.t.logf("unchecked atomic operation %s %v", v.fset.position(n.pos()), v.print(n))
-    return v
+    let rest = expr[dot + 1..]
+    let end = strings::index_any(rest, ".[")
+    let mutable field = rest
+    if end >= 0 {
+        field = rest[..<end]
+    }
+    if not checked_fields[field] {
+        t.errorf("%s: unchecked field %s in atomic operation: %s", file, field, strings::trim_space(line))
+    }
 }
 
-// Visitor.check_addr checks to make sure n is a properly aligned address for a 64-bit atomic operation.
-function (mutable v: &Visitor).check_addr(n: ast::Node) {
-    {
-        let n = n
-        when n is {
-            &ast::IndexExpr as n => {
-                v.check_addr(n.x)
-                return
-            }
-            &ast::Ident as n => {
-                let key = "var " + v.print(n)
-                if not v.checked[key] {
-                    v.t.errorf("unchecked variable %s %s", v.fset.position(n.pos()), key)
-                }
-                return
-            }
-            &ast::SelectorExpr as n => {
-                let mutable t = v.types[n.x].type
-                if t == nil {
-                    return
-                }
-                {
-                    let (mutable p, ok) = try_as<&types::Pointer>(t)
-                    if ok {
-                        t = p.elem()
-                    } else {
-                        v.check_addr(n.x)
+function check_atomic_line(t: &testing::T, file: string, line: string, checked_vars: {string: boolean}, checked_fields: {string: boolean}) {
+    let mutable pos = 0
+    while pos < line.length() {
+        let idx = strings::index(line[pos..], "atomic::")
+        if idx < 0 {
+            return
+        }
+        let mutable i = pos + idx + "atomic::".length()
+        let name_start = i
+        while i < line.length() and is_ident_byte(line[i]) {
+            i += 1
+        }
+        let name = line[name_start..<i]
+        if i < line.length() and line[i] == '(' and strings::has_suffix(name, "64") {
+            i += 1
+            if i < line.length() and line[i] == '&' {
+                i += 1
+                let addr_start = i
+                let mutable depth = 0
+                while i < line.length() {
+                    let c = line[i]
+                    if c == '(' or c == '[' {
+                        depth += 1
+                    } else if c == ')' or c == ']' {
+                        if depth == 0 {
+                            break
+                        }
+                        depth -= 1
+                    } else if c == ',' and depth == 0 {
+                        break
                     }
+                    i += 1
                 }
-                if t.underlying() == t {
-                    v.t.errorf("analysis can't handle unnamed type %s %v", v.fset.position(n.pos()), t)
-                }
-                let key = "field " + t.string() + "." + n.sel.name
-                if not v.checked[key] {
-                    v.t.errorf("unchecked field %s %s", v.fset.position(n.pos()), key)
-                }
-            }
-            _ => {
-                v.t.errorf("unchecked atomic address %s %v", v.fset.position(n.pos()), v.print(n))
+                let expr = line[addr_start..<i]
+                check_addr_text(t, file, line, expr, checked_vars, checked_fields)
             }
         }
+        pos = i + 1
     }
-}
-
-function (v: &Visitor).print(n: ast::Node) -> string {
-    let mutable b = strings::Builder {}
-    printer::fprint(&b, v.fset, n)
-    return b.string()
-}
-
-// buildable_files returns the list of files in the given directory
-// that are actually used for the build, given GOOS/GOARCH restrictions.
-function buildable_files(mutable t: &testing::T, dir: string) -> [string] {
-    let mutable ctxt = build::default
-    ctxt.cgo_enabled = true
-    let (pkg, err) = ctxt.import_dir(dir, 0)
-    if err != nil {
-        t.fatalf("can't find buildable files: %v", err)
-    }
-    return pkg.go_files
 }

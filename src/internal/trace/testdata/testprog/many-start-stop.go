@@ -22,17 +22,17 @@ func main() {
 	// Trace a few times.
 	for i := 0; i < 10; i++ {
 		var buf bytes.Buffer
-		if err := trace.Start(&buf); err != nil {
-			log.Fatalf("failed to start tracing: %v", err)
+		if err := trace.start(&buf); err != nil {
+			log.fatalf("failed to start tracing: %v", err)
 		}
-		runtime.GC()
-		trace.Stop()
+		runtime.gc()
+		trace.stop()
 	}
 
 	// Start tracing again, this time writing out the result.
-	if err := trace.Start(os.Stdout); err != nil {
-		log.Fatalf("failed to start tracing: %v", err)
+	if err := trace.start(os.stdout); err != nil {
+		log.fatalf("failed to start tracing: %v", err)
 	}
-	runtime.GC()
-	trace.Stop()
+	runtime.gc()
+	trace.stop()
 }

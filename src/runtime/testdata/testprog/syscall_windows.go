@@ -20,9 +20,9 @@ func init() {
 
 func RaiseException() {
 	const EXCEPTION_NONCONTINUABLE = 1
-	mod := syscall.MustLoadDLL("kernel32.dll")
-	proc := mod.MustFindProc("RaiseException")
-	proc.Call(0xbad, EXCEPTION_NONCONTINUABLE, 0, 0)
+	mod := syscall.must_load_dll("kernel32.dll")
+	proc := mod.must_find_proc("RaiseException")
+	proc.call(0xbad, EXCEPTION_NONCONTINUABLE, 0, 0)
 	println("RaiseException should not return")
 }
 
@@ -33,17 +33,17 @@ func ZeroDivisionException() {
 	println(z)
 }
 
-func getPagefileUsage() (uintptr, error) {
-	p, err := syscall.GetCurrentProcess()
+func getPagefileUsage() (uintptr, Error) {
+	p, err := syscall.get_current_process()
 	if err != nil {
 		return 0, err
 	}
 	var m windows.PROCESS_MEMORY_COUNTERS
-	err = windows.GetProcessMemoryInfo(p, &m, uint32(unsafe.Sizeof(m)))
+	err = windows.get_process_memory_info(p, &m, uint32(unsafe.Sizeof(m)))
 	if err != nil {
 		return 0, err
 	}
-	return m.PagefileUsage, nil
+	return m.pagefile_usage, nil
 }
 
 func StackMemory() {
@@ -54,14 +54,14 @@ func StackMemory() {
 	const threadCount = 100
 	var wg sync.WaitGroup
 	for i := 0; i < threadCount; i++ {
-		wg.Add(1)
+		wg.add(1)
 		go func() {
-			runtime.LockOSThread()
-			wg.Done()
+			runtime.lock_os_thread()
+			wg.done()
 			select {}
 		}()
 	}
-	wg.Wait()
+	wg.wait()
 	mem2, err := getPagefileUsage()
 	if err != nil {
 		panic(err)

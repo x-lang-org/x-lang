@@ -153,6 +153,10 @@ function (self_recv: &TCPConn).ok() -> boolean {
     return self_recv.conn.ok()
 }
 
+function (self_recv: &TCPConn).write_buffers(v: &Buffers) -> (int64, Error) {
+    return self_recv.conn.write_buffers(v)
+}
+
 // KeepAliveConfig contains TCP keep-alive options.
 // If the Idle, Interval, or Count fields are zero, a default value is chosen.
 // If a field is negative, the corresponding socket-level option will be left unchanged.

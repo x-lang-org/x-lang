@@ -337,7 +337,7 @@ export function test_delta_profile_empty_base(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("error finding go tool: %v", err)
     }
-    let (out, _re_1_1) = testenv::command(t, gotool, "run", filepath::join("testdata", "delta_mutex.go")).combined_output()
+    let (out, _re_1_1) = testenv::command(t, gotool, "run", filepath::join("testdata", "delta_mutex.x")).combined_output()
     err = _re_1_1
     if err != nil {
         t.fatalf("error running profile collection: %v\noutput: %s", err, out)

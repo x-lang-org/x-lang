@@ -19,19 +19,19 @@ const N = 2
 type T int
 
 // just needs some exotic type that the compiler doesn't build its pointer type
-var t = reflect.TypeOf([5]T{})
+var t = reflect.type_of([5]T{})
 
 var ch = make(chan int, N)
 
 func TypelinksRace() {
 	for range N {
 		go func() {
-			_ = reflect.PointerTo(t)
+			_ = reflect.pointer_to(t)
 			ch <- 1
 		}()
 	}
 	for range N {
 		<-ch
 	}
-	fmt.Println("OK")
+	fmt.println("OK")
 }

@@ -43,7 +43,7 @@ func (cc *ClientConn_grpc862) resetAddrConn() {
 		cc: cc,
 	}
 	cc.conns = append(cc.conns, ac)
-	ac.ctx, ac.cancel = context.WithCancel(cc.ctx)
+	ac.ctx, ac.cancel = context.with_cancel(cc.ctx)
 	ac.resetTransport()
 }
 
@@ -55,12 +55,12 @@ type addrConn_grpc862 struct {
 
 func (ac *addrConn_grpc862) resetTransport() {
 	for retries := 1; ; retries++ {
-		_ = 2 * time.Nanosecond * time.Duration(retries)
-		timeout := 10 * time.Nanosecond
-		_, cancel := context.WithTimeout(ac.ctx, timeout)
-		_ = time.Now()
+		_ = 2 * time.NANOSECOND * time.Duration(retries)
+		timeout := 10 * time.NANOSECOND
+		_, cancel := context.with_timeout(ac.ctx, timeout)
+		_ = time.now()
 		cancel()
-		<-ac.ctx.Done()
+		<-ac.ctx.done()
 		return
 	}
 }
@@ -71,10 +71,10 @@ func (ac *addrConn_grpc862) tearDown() {
 
 func DialContext_grpc862(ctx context.Context) (conn *ClientConn_grpc862) {
 	cc := &ClientConn_grpc862{}
-	cc.ctx, cc.cancel = context.WithCancel(context.Background())
+	cc.ctx, cc.cancel = context.with_cancel(context.background())
 	defer func() {
 		select {
-		case <-ctx.Done():
+		case <-ctx.done():
 			if conn != nil {
 				conn.Close()
 			}
@@ -89,16 +89,16 @@ func DialContext_grpc862(ctx context.Context) (conn *ClientConn_grpc862) {
 }
 
 func Grpc862() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
 		// Yield several times to allow the child goroutine to run.
 		for i := 0; i < yieldCount; i++ {
-			runtime.Gosched()
+			runtime.gosched()
 		}
-		prof.WriteTo(os.Stdout, 2)
+		prof.write_to(os.stdout, 2)
 	}()
 	go func() {
-		ctx, cancel := context.WithCancel(context.Background())
+		ctx, cancel := context.with_cancel(context.background())
 		go DialContext_grpc862(ctx) // G1
 		go cancel()                 // helper goroutine
 	}()

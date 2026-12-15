@@ -367,22 +367,22 @@ export function test_can_set_field(mutable t: &testing::T) {
         export x: integer,
     }
     struct S1 {
-        embed: Embed,
+        Embed,
         x_2: integer,
         export x: integer,
     }
     struct S2 {
-        embed: &Embed,
+        &Embed,
         x_2: integer,
         export x: integer,
     }
     struct S3 {
-        export embed: Embed_1,
+        export Embed_1,
         x_2: integer,
         export x: integer,
     }
     struct S4 {
-        export embed: &Embed_1,
+        export &Embed_1,
         x_2: integer,
         export x: integer,
     }
@@ -395,19 +395,19 @@ export function test_can_set_field(mutable t: &testing::T) {
         TestCase { index: [0, 0], can_set: false }, TestCase { index: [0, 0, -1], can_set: false },
         TestCase { index: [0, -1, 0], can_set: false },
         TestCase { index: [0, -1, 0, -1], can_set: false },
-        TestCase { index: [0, 1], can_set: false }, TestCase { index: [0, 1, -1], can_set: false },
-        TestCase { index: [0, -1, 1], can_set: false },
-        TestCase { index: [0, -1, 1, -1], can_set: false }, TestCase { index: [1], can_set: false },
+        TestCase { index: [0, 1], can_set: true }, TestCase { index: [0, 1, -1], can_set: true },
+        TestCase { index: [0, -1, 1], can_set: true },
+        TestCase { index: [0, -1, 1, -1], can_set: true }, TestCase { index: [1], can_set: false },
         TestCase { index: [1, -1], can_set: false }, TestCase { index: [2], can_set: true },
         TestCase { index: [2, -1], can_set: true }
-    ] }, struct { val: reflect_pkg::Value, cases: [TestCase] } { val: value_of(&S2 { embed: &Embed {} }), cases: [
+    ] }, struct { val: reflect_pkg::Value, cases: [TestCase] } { val: value_of(&S2 { Embed: &Embed {} }), cases: [
         TestCase { index: [0], can_set: false }, TestCase { index: [0, -1], can_set: false },
         TestCase { index: [0, 0], can_set: false }, TestCase { index: [0, 0, -1], can_set: false },
         TestCase { index: [0, -1, 0], can_set: false },
         TestCase { index: [0, -1, 0, -1], can_set: false },
-        TestCase { index: [0, 1], can_set: false }, TestCase { index: [0, 1, -1], can_set: false },
-        TestCase { index: [0, -1, 1], can_set: false },
-        TestCase { index: [0, -1, 1, -1], can_set: false }, TestCase { index: [1], can_set: false },
+        TestCase { index: [0, 1], can_set: true }, TestCase { index: [0, 1, -1], can_set: true },
+        TestCase { index: [0, -1, 1], can_set: true },
+        TestCase { index: [0, -1, 1, -1], can_set: true }, TestCase { index: [1], can_set: false },
         TestCase { index: [2], can_set: true }
     ] }, struct { val: reflect_pkg::Value, cases: [TestCase] } { val: value_of(&S3 {}), cases: [
         TestCase { index: [0], can_set: true }, TestCase { index: [0, -1], can_set: true },
@@ -418,7 +418,7 @@ export function test_can_set_field(mutable t: &testing::T) {
         TestCase { index: [0, -1, 1], can_set: true },
         TestCase { index: [0, -1, 1, -1], can_set: true }, TestCase { index: [1], can_set: false },
         TestCase { index: [2], can_set: true }
-    ] }, struct { val: reflect_pkg::Value, cases: [TestCase] } { val: value_of(&S4 { embed: &Embed_1 {} }), cases: [
+    ] }, struct { val: reflect_pkg::Value, cases: [TestCase] } { val: value_of(&S4 { Embed_1: &Embed_1 {} }), cases: [
         TestCase { index: [0], can_set: true }, TestCase { index: [0, -1], can_set: true },
         TestCase { index: [0, 0], can_set: false }, TestCase { index: [0, 0, -1], can_set: false },
         TestCase { index: [0, -1, 0], can_set: false },

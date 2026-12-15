@@ -77,7 +77,7 @@ export function test_gob_error(mutable t: &testing::T) {
         panic(err)
     }
     let mutable reply = Reply {}
-    err = client.call("S.Recv", &struct {}, &reply)
+    err = client.call("S.recv", &struct {}, &reply)
     if err != nil {
         panic(err)
     }

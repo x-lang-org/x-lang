@@ -73,9 +73,9 @@ type Flow_cockroach35931 struct {
 }
 
 func (f *Flow_cockroach35931) cancel() {
-	f.flowRegistry.Lock()
+	f.flowRegistry.lock()
 	timedOutReceivers := f.flowRegistry.cancelPendingStreamsLocked(f.id)
-	f.flowRegistry.Unlock()
+	f.flowRegistry.unlock()
 
 	for _, receiver := range timedOutReceivers {
 		receiver.Push()
@@ -95,13 +95,13 @@ func makeFlowRegistry_cockroach35931() *flowRegistry_cockroach35931 {
 }
 
 func Cockroach35931() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
 		// Yield several times to allow the child goroutine to run.
 		for i := 0; i < yieldCount; i++ {
-			runtime.Gosched()
+			runtime.gosched()
 		}
-		prof.WriteTo(os.Stdout, 2)
+		prof.write_to(os.stdout, 2)
 	}()
 	go func() {
 		fr := makeFlowRegistry_cockroach35931()

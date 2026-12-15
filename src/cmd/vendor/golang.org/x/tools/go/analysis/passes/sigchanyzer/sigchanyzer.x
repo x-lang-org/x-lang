@@ -20,7 +20,7 @@ import "golang.org/x/tools/go/ast/inspector"
 import "golang.org/x/tools/internal/analysis/analyzerutil"
 import "golang.org/x/tools/internal/typesinternal"
 
-//x:embed doc.go
+//x:embed doc.x
 let mutable doc: string
 
 // analyzer describes sigchanyzer analysis function detector.
@@ -113,27 +113,27 @@ function find_decl(arg: &ast::Ident) -> ast::Node {
         return nil
     }
     when arg.obj.decl is {
-        &ast::AssignStmt as as => {
-            if as.lhs.length() != as.rhs.length() {
+        &ast::AssignStmt as assign => {
+            if assign.lhs.length() != assign.rhs.length() {
                 return nil
             }
-            for (i, lhs) in as.lhs {
+            for (i, lhs) in assign.lhs {
                 let (lid, ok) = try_as<&ast::Ident>(lhs)
                 if not ok {
                     continue
                 }
                 if lid.obj == arg.obj {
-                    return as.rhs[i]
+                    return assign.rhs[i]
                 }
             }
         }
-        &ast::ValueSpec as as => {
-            if as.names.length() != as.values.length() {
+        &ast::ValueSpec as vspec => {
+            if vspec.names.length() != vspec.values.length() {
                 return nil
             }
-            for (i, name) in as.names {
+            for (i, name) in vspec.names {
                 if name.obj == arg.obj {
-                    return as.values[i]
+                    return vspec.values[i]
                 }
             }
         }

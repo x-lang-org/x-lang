@@ -261,8 +261,8 @@ function winthrow(info: &windows::ExceptionRecord, mutable r: &windows::Context,
     g0.stack.lo = 0
     g0.stackguard0 = g0.stack.lo + STACK_GUARD
     g0.stackguard1 = g0.stackguard0
-    print("Exception ", info.exception_code as Hex, " ", info.exception_information[0] as Hex, " ", info.exception_information[1] as Hex, " ", r.pc() as Hex, "\n")
-    print("PC=", r.pc() as Hex, "\n")
+    print("Exception ", info.exception_code as hex, " ", info.exception_information[0] as hex, " ", info.exception_information[1] as hex, " ", r.pc() as hex, "\n")
+    print("PC=", r.pc() as hex, "\n")
     if g0.m.incgo and gp == g0.m.g0 and g0.m.curg != nil {
         if iscgo {
             print("signal arrived during external code execution\n")
@@ -298,9 +298,9 @@ function sigpanic() {
                 panicmem_addr(gp.sigcode1)
             }
             if in_user_arena_chunk(gp.sigcode1) {
-                print("accessed data from freed user arena ", gp.sigcode1 as Hex, "\n")
+                print("accessed data from freed user arena ", gp.sigcode1 as hex, "\n")
             } else {
-                print("unexpected fault address ", gp.sigcode1 as Hex, "\n")
+                print("unexpected fault address ", gp.sigcode1 as hex, "\n")
             }
             throw("fault")
         }

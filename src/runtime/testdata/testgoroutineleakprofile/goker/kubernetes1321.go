@@ -53,7 +53,7 @@ func (m *Mux_kubernetes1321) Watch() *muxWatcher_kubernetes1321 {
 		id:     int64(len(m.watchers)),
 	}
 	m.watchers[mw.id] = mw
-	runtime.Gosched()
+	runtime.gosched()
 	return mw
 }
 
@@ -64,17 +64,17 @@ func (m *Mux_kubernetes1321) loop() {
 }
 
 func (m *Mux_kubernetes1321) distribute() {
-	m.lock.Lock()
-	defer m.lock.Unlock()
+	m.lock.lock()
+	defer m.lock.unlock()
 	for _, w := range m.watchers {
 		w.result <- struct{}{}
-		runtime.Gosched()
+		runtime.gosched()
 	}
 }
 
 func (m *Mux_kubernetes1321) stopWatching(id int64) {
-	m.lock.Lock()
-	defer m.lock.Unlock()
+	m.lock.lock()
+	defer m.lock.unlock()
 	w, ok := m.watchers[id]
 	if !ok {
 		return
@@ -89,10 +89,10 @@ func testMuxWatcherClose_kubernetes1321() {
 }
 
 func Kubernetes1321() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 	for i := 0; i < 1000; i++ {
 		go testMuxWatcherClose_kubernetes1321() // G1

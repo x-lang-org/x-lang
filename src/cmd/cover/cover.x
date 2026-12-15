@@ -71,6 +71,10 @@ const ATOMIC_PACKAGE_PATH = "sync/atomic"
 
 const ATOMIC_PACKAGE_NAME = "_cover_atomic_"
 
+function main() {
+    main_inner()
+}
+
 function main_inner() {
     counter::open()
     objabi::add_version_flag()
@@ -666,6 +670,10 @@ function (p: &Package).annotate_file(name: string, fd: io::Writer) {
     let (content, mutable err) = os::read_file(name)
     if err != nil {
         log::fatalf("cover: %s: %s", name, err)
+    }
+    if strings::has_suffix(name, ".x") {
+        p.annotate_x_file(name, content, fd)
+        return
     }
     let (parsed_file, _re_0_1) = parser::parse_file(fset, name, content, parser::PARSE_COMMENTS | parser::SKIP_OBJECT_RESOLUTION)
     err = _re_0_1

@@ -147,7 +147,7 @@ function check_ptrace_scope(mutable t: &testing::T) {
     }
 }
 
-let hello_source = "\nimport \"fmt\"\nimport \"runtime\"\nvar gslice []string\n// TODO(prattmic): Stack allocated maps initialized inline appear \"optimized out\" in GDB.\nvar smallmapvar map[string]string\nfunc main() {\n\tsmallmapvar = make(map[string]string)\n\t// NOTE: the maps below are allocated large to ensure that they are not\n\t// \"optimized out\".\n\tmapvar := make(map[string]string, 10)\n\tslicemap := make(map[string][]string, 10)\n\tchanint := make(chan int, 10)\n\tchanstr := make(chan string, 10)\n\tchanint <- 99\n\tchanint <- 11\n\tchanstr <- \"spongepants\"\n\tchanstr <- \"squarebob\"\n\tsmallmapvar[\"abc\"] = \"def\"\n\tmapvar[\"abc\"] = \"def\"\n\tmapvar[\"ghi\"] = \"jkl\"\n\tslicemap[\"a\"] = []string{\"b\",\"c\",\"d\"}\n\tslicemap[\"e\"] = []string{\"f\",\"g\",\"h\"}\n\tstrvar := \"abc\"\n\tptrvar := &strvar\n\tslicevar := make([]string, 0, 16)\n\tslicevar = append(slicevar, mapvar[\"abc\"])\n\tfmt.Println(\"hi\")\n\truntime.KeepAlive(ptrvar)\n\t_ = ptrvar // set breakpoint here\n\tgslice = slicevar\n\tfmt.Printf(\"%v, %v, %v\\n\", slicemap, <-chanint, <-chanstr)\n\truntime.KeepAlive(smallmapvar)\n\truntime.KeepAlive(mapvar)\n}  // END_OF_PROGRAM\n"
+let hello_source = "\nimport \"fmt\"\nimport \"runtime\"\nvar gslice []string\n// TODO(prattmic): Stack allocated maps initialized inline appear \"optimized out\" in GDB.\nvar smallmapvar map[string]string\nfunc main() {\n\tsmallmapvar = make(map[string]string)\n\t// NOTE: the maps below are allocated large to ensure that they are not\n\t// \"optimized out\".\n\tmapvar := make(map[string]string, 10)\n\tslicemap := make(map[string][]string, 10)\n\tchanint := make(chan int, 10)\n\tchanstr := make(chan string, 10)\n\tchanint <- 99\n\tchanint <- 11\n\tchanstr <- \"spongepants\"\n\tchanstr <- \"squarebob\"\n\tsmallmapvar[\"abc\"] = \"def\"\n\tmapvar[\"abc\"] = \"def\"\n\tmapvar[\"ghi\"] = \"jkl\"\n\tslicemap[\"a\"] = []string{\"b\",\"c\",\"d\"}\n\tslicemap[\"e\"] = []string{\"f\",\"g\",\"h\"}\n\tstrvar := \"abc\"\n\tptrvar := &strvar\n\tslicevar := make([]string, 0, 16)\n\tslicevar = append(slicevar, mapvar[\"abc\"])\n\tfmt.println(\"hi\")\n\truntime.keep_alive(ptrvar)\n\t_ = ptrvar // set breakpoint here\n\tgslice = slicevar\n\tfmt.printf(\"%v, %v, %v\\n\", slicemap, <-chanint, <-chanstr)\n\truntime.keep_alive(smallmapvar)\n\truntime.keep_alive(mapvar)\n}  // END_OF_PROGRAM\n"
 
 function last_line(src: [byte]) -> integer {
     let eop = "END_OF_PROGRAM" as [byte]
@@ -495,7 +495,7 @@ export function test_gdb_const(mutable t: &testing::T) {
         "add-auto-load-safe-path " + filepath::join(testenv::goroot(t), "src", "runtime"), "-ex",
         "set startup-with-shell off", "-ex", "break main.main", "-ex", "run", "-ex",
         "print main.aConstant", "-ex", "print main.largeConstant", "-ex", "print main.minusOne",
-        "-ex", "print 'runtime.mSpanInUse'", "-ex", "print 'runtime._PageSize'",
+        "-ex", "print 'runtime.M_SPAN_IN_USE'", "-ex", "print 'runtime.PAGE_SIZE_inner'",
         filepath::join(dir, "a.exe")
     ]
     gdb_args_fixup(args)

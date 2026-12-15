@@ -30,23 +30,23 @@ type Manager_moby25348 struct {
 
 func (pm *Manager_moby25348) init() {
 	var group sync.WaitGroup
-	group.Add(len(pm.plugins))
+	group.add(len(pm.plugins))
 	for _, p := range pm.plugins {
 		go func(p *plugin_moby25348) {
-			defer group.Done()
+			defer group.done()
 		}(p)
-		group.Wait() // Block here
+		group.wait() // Block here
 	}
 }
 
 func Moby25348() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
 		// Yield several times to allow the child goroutine to run.
 		for i := 0; i < yieldCount; i++ {
-			runtime.Gosched()
+			runtime.gosched()
 		}
-		prof.WriteTo(os.Stdout, 2)
+		prof.write_to(os.stdout, 2)
 	}()
 	go func() {
 		p1 := &plugin_moby25348{}

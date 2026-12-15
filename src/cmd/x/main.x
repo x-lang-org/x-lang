@@ -60,6 +60,10 @@ function init() {
 
 let mutable counter_errors_gopath_entry_relative = counter::new("go/errors:gopath-entry-relative")
 
+function main() {
+    main_inner()
+}
+
 function main_inner() {
     log::set_flags(0)
     telemetry::maybe_child()

@@ -11,5 +11,5 @@ package main
 import "slices"
 
 func main() {
-	_ = slices.Clone([]string{}) // no error should be reported here
+	_ = slices.clone([]string{}) // no error should be reported here
 }

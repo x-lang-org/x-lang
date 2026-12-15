@@ -19,7 +19,7 @@ export function test_template_clone(mutable t: &testing::T) {
         t.fatal(err)
     }
     if clone.templates().length() != orig.templates().length() {
-        t.fatalf("Invalid length of t.Clone().Templates()")
+        t.fatalf("Invalid length of t.clone().templates()")
     }
     const WANT = "stuff"
     let mutable parsed = must(clone.parse(WANT))

@@ -134,12 +134,12 @@ function (c: &Sigctxt).set_sigaddr(x: uint64) {
 // the beginning of the fpstate annotated by C/F/S respectively
 function dump_sig_stack(s: string, sp: uintptr, stackhi: uintptr, ctx: uintptr) {
     println(s)
-    println("SP:\t", sp as Hex)
-    println("ctx:\t", ctx as Hex)
+    println("SP:\t", sp as hex)
+    println("ctx:\t", ctx as hex)
     let fpfield = ctx + unsafe::offsetof(Ucontext {}.uc_mcontext) + unsafe::offsetof(Mcontext {}.fpregs)
-    println("fpfield:\t", fpfield as Hex)
+    println("fpfield:\t", fpfield as hex)
     let fpbegin = (&Sigctxt { info: nil, ctxt: ctx as unsafe::Pointer }).regs().fpstate as unsafe::Pointer as uintptr
-    println("fpstate:\t", fpbegin as Hex)
+    println("fpstate:\t", fpbegin as hex)
     hexdump_words_inner(sp, stackhi, function(p: uintptr, hm: HexdumpMarker) {
         when p is {
             ctx => {

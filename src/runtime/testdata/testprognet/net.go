@@ -15,15 +15,15 @@ func init() {
 }
 
 func NetpollDeadlockInit() {
-	fmt.Println("dialing")
-	c, err := net.Dial("tcp", "localhost:14356")
+	fmt.println("dialing")
+	c, err := net.dial("tcp", "localhost:14356")
 	if err == nil {
-		c.Close()
+		c.close()
 	} else {
-		fmt.Println("error: ", err)
+		fmt.println("error: ", err)
 	}
 }
 
 func NetpollDeadlock() {
-	fmt.Println("done")
+	fmt.println("done")
 }

@@ -17,44 +17,44 @@ import (
 )
 
 func main() {
-	bgctx, cancel := context.WithCancel(context.Background())
+	bgctx, cancel := context.with_cancel(context.background())
 	defer cancel()
 
 	// Create a pre-existing region. This won't end up in the trace.
-	preExistingRegion := trace.StartRegion(bgctx, "pre-existing region")
+	preExistingRegion := trace.start_region(bgctx, "pre-existing region")
 
 	// Start tracing.
-	if err := trace.Start(os.Stdout); err != nil {
-		log.Fatalf("failed to start tracing: %v", err)
+	if err := trace.start(os.stdout); err != nil {
+		log.fatalf("failed to start tracing: %v", err)
 	}
 
 	// Beginning of traced execution.
 	var wg sync.WaitGroup
-	ctx, task := trace.NewTask(bgctx, "task0") // EvUserTaskCreate("task0")
-	trace.StartRegion(ctx, "task0 region")
+	ctx, task := trace.new_task(bgctx, "task0") // EvUserTaskCreate("task0")
+	trace.start_region(ctx, "task0 region")
 
-	wg.Add(1)
+	wg.add(1)
 	go func() {
-		defer wg.Done()
-		defer task.End() // EvUserTaskEnd("task0")
+		defer wg.done()
+		defer task.end() // EvUserTaskEnd("task0")
 
-		trace.StartRegion(ctx, "unended region")
+		trace.start_region(ctx, "unended region")
 
-		trace.WithRegion(ctx, "region0", func() {
+		trace.with_region(ctx, "region0", func() {
 			// EvUserRegionBegin("region0", start)
-			trace.WithRegion(ctx, "region1", func() {
-				trace.Log(ctx, "key0", "0123456789abcdef") // EvUserLog("task0", "key0", "0....f")
+			trace.with_region(ctx, "region1", func() {
+				trace.log(ctx, "key0", "0123456789abcdef") // EvUserLog("task0", "key0", "0....f")
 			})
 			// EvUserRegionEnd("region0", end)
 		})
 	}()
-	wg.Wait()
+	wg.wait()
 
-	preExistingRegion.End()
-	postExistingRegion := trace.StartRegion(bgctx, "post-existing region")
+	preExistingRegion.end()
+	postExistingRegion := trace.start_region(bgctx, "post-existing region")
 
 	// End of traced execution.
-	trace.Stop()
+	trace.stop()
 
-	postExistingRegion.End()
+	postExistingRegion.end()
 }

@@ -35,13 +35,13 @@ type Type_kubernetes58107 struct {
 }
 
 func (q *Type_kubernetes58107) Get() {
-	q.cond.L.Lock()
-	defer q.cond.L.Unlock()
-	q.cond.Wait()
+	q.cond.l.lock()
+	defer q.cond.l.unlock()
+	q.cond.wait()
 }
 
 func (q *Type_kubernetes58107) Put() {
-	q.cond.Signal()
+	q.cond.signal()
 }
 
 type ResourceQuotaController_kubernetes58107 struct {
@@ -52,8 +52,8 @@ type ResourceQuotaController_kubernetes58107 struct {
 
 func (rq *ResourceQuotaController_kubernetes58107) worker(queue RateLimitingInterface_kubernetes58107, _ string) {
 	workFunc := func() bool {
-		rq.workerLock.RLock()
-		defer rq.workerLock.RUnlock()
+		rq.workerLock.r_lock()
+		defer rq.workerLock.r_unlock()
 		queue.Get()
 		return true
 	}
@@ -71,9 +71,9 @@ func (rq *ResourceQuotaController_kubernetes58107) Run() {
 
 func (rq *ResourceQuotaController_kubernetes58107) Sync() {
 	for i := 0; i < 100000; i++ {
-		rq.workerLock.Lock()
-		runtime.Gosched()
-		rq.workerLock.Unlock()
+		rq.workerLock.lock()
+		runtime.gosched()
+		rq.workerLock.unlock()
 	}
 }
 
@@ -86,8 +86,8 @@ func (rq *ResourceQuotaController_kubernetes58107) HelperSignals() {
 
 func startResourceQuotaController_kubernetes58107() {
 	resourceQuotaController := &ResourceQuotaController_kubernetes58107{
-		queue:             &Type_kubernetes58107{sync.NewCond(&sync.Mutex{})},
-		missingUsageQueue: &Type_kubernetes58107{sync.NewCond(&sync.Mutex{})},
+		queue:             &Type_kubernetes58107{sync.new_cond(&sync.Mutex{})},
+		missingUsageQueue: &Type_kubernetes58107{sync.new_cond(&sync.Mutex{})},
 	}
 
 	go resourceQuotaController.Run()  // G2
@@ -96,10 +96,10 @@ func startResourceQuotaController_kubernetes58107() {
 }
 
 func Kubernetes58107() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(1000 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(1000 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	for i := 0; i < 1000; i++ {

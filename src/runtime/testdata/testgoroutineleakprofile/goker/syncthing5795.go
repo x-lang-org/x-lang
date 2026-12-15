@@ -70,20 +70,20 @@ func (c *rawConnection_syncthing5795) dispatcherLoop() {
 }
 
 func (c *rawConnection_syncthing5795) Close() {
-	c.closeOnce.Do(func() {
+	c.closeOnce.do(func() {
 		close(c.closed)
 		<-c.dispatcherLoopStopped
 	})
 }
 
 func Syncthing5795() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
 		// Yield several times to allow the child goroutine to run.
 		for i := 0; i < yieldCount; i++ {
-			runtime.Gosched()
+			runtime.gosched()
 		}
-		prof.WriteTo(os.Stdout, 2)
+		prof.write_to(os.stdout, 2)
 	}()
 	go func() { // G1
 		m := &TestModel_syncthing5795{}

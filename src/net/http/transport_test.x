@@ -5383,12 +5383,12 @@ function test_transport_event_trace_inner(mutable t: &testing::T, mode: TestMode
         }
     }
     want_once("Getting conn for dns-is-faked.golang:" + port)
-    want_once("DNS start: {Host:dns-is-faked.golang}")
-    want_once("DNS done: {Addrs:[{IP:" + ip + " Zone:}] Err:<nil> Coalesced:false}")
+    want_once("DNS start: {host:dns-is-faked.golang}")
+    want_once("DNS done: {addrs:[{ip:" + ip + " zone:}] err:<nil> coalesced:false}")
     want_once("got conn: {")
     want_once_or_more("Connecting to tcp " + addr_str)
     want_once_or_more("connected to tcp " + addr_str + " = <nil>")
-    want_once("Reused:false WasIdle:false IdleTime:0s")
+    want_once("reused:false was_idle:false idle_time:0s")
     want_once("first response byte")
     if mode == HTTP2_MODE {
         want_once("tls handshake start")
@@ -5404,7 +5404,7 @@ function test_transport_event_trace_inner(mutable t: &testing::T, mode: TestMode
     want_once("WroteHeaders")
     want_once("Wait100Continue")
     want_once("Got100Continue")
-    want_once("WroteRequest: {Err:<nil>}")
+    want_once("WroteRequest: {err:<nil>}")
     if strings::contains(got, " to udp ") {
         t.errorf("should not see UDP (DNS) connections")
     }

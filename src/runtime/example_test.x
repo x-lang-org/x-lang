@@ -21,9 +21,9 @@ export function example_frames() {
         let mutable frames = runtime::callers_frames(pc)
         loop {
             let (frame, more) = frames.next()
-            let func_val = strings::replace_all(frame.function, "main.main", "runtime_test.ExampleFrames")
+            let func_val = strings::replace_all(frame.function, "main.main", "runtime_test.example_frames")
             fmt::printf("- more:%v | %s\n", more, func_val)
-            if func_val == "runtime_test.ExampleFrames" {
+            if func_val == "runtime_test.example_frames" {
                 break
             }
             if not more {

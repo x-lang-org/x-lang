@@ -21,7 +21,7 @@ function hexdump_words_inner(p: uintptr, len: uintptr, mark: (uintptr, HexdumpMa
         let fn = findfunc(val)
         if fn.valid() {
             hm.start()
-            print("<", funcname(fn), "+", (val - fn.entry()) as Hex, ">\n")
+            print("<", funcname(fn), "+", (val - fn.entry()) as hex, ">\n")
         }
     }
     let mutable h = Hexdumper { addr: p, mark: sym_mark }

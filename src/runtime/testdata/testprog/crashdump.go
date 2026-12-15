@@ -16,7 +16,7 @@ func init() {
 
 func CrashDumpsAllThreads() {
 	const count = 4
-	runtime.GOMAXPROCS(count + 1)
+	runtime.gomaxprocs(count + 1)
 
 	chans := make([]chan bool, count)
 	for i := range chans {
@@ -30,9 +30,9 @@ func CrashDumpsAllThreads() {
 	}
 
 	// Tell our parent that all the goroutines are executing.
-	if _, err := os.NewFile(3, "pipe").WriteString("x"); err != nil {
-		fmt.Fprintf(os.Stderr, "write to pipe failed: %v\n", err)
-		os.Exit(2)
+	if _, err := os.new_file(3, "pipe").write_string("x"); err != nil {
+		fmt.fprintf(os.stderr, "write to pipe failed: %v\n", err)
+		os.exit(2)
 	}
 
 	select {}

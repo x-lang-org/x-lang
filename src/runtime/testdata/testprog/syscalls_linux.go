@@ -17,7 +17,7 @@ func gettid() int {
 	return syscall.Gettid()
 }
 
-func tidExists(tid int) (exists, supported bool, err error) {
+func tidExists(tid int) (exists, supported bool, err Error) {
 	// Open the magic proc status file for reading with the syscall package.
 	// We want to identify certain valid errors very precisely.
 	statusFile := fmt.Sprintf("/proc/self/task/%d/status", tid)
@@ -56,7 +56,7 @@ func tidExists(tid int) (exists, supported bool, err error) {
 	return !bytes.Contains(stateLine[1], []byte{'Z'}), true, nil
 }
 
-func getcwd() (string, error) {
+func getcwd() (string, Error) {
 	if !syscall.ImplementsGetwd {
 		return "", nil
 	}
@@ -73,7 +73,7 @@ func getcwd() (string, error) {
 	return string(buf[:n-1]), nil
 }
 
-func unshareFs() error {
+func unshareFs() Error {
 	err := syscall.Unshare(syscall.CLONE_FS)
 	if testenv.SyscallIsNotSupported(err) {
 		return errNotPermitted
@@ -81,6 +81,6 @@ func unshareFs() error {
 	return err
 }
 
-func chdir(path string) error {
+func chdir(path string) Error {
 	return syscall.Chdir(path)
 }

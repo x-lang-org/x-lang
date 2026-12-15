@@ -74,6 +74,13 @@ function func_output(profile: string, output_file: string) -> Error {
 
 // find_funcs parses the file and returns a slice of FuncExtent descriptors.
 function find_funcs(name: string) -> ([&FuncExtent], Error) {
+    if strings::has_suffix(name, ".x") {
+        let (funcs, errmsg) = find_x_funcs(name)
+        if errmsg != "" {
+            return (nil, errors::new(errmsg))
+        }
+        return (funcs, nil)
+    }
     let fset = token::new_file_set()
     let (parsed_file, err) = parser::parse_file(fset, name, nil, parser::SKIP_OBJECT_RESOLUTION)
     if err != nil {
@@ -144,9 +151,9 @@ function (f: &FuncExtent).coverage(profile: &cover::Profile) -> (int64, int64) {
 
 // Pkg describes a single package, compatible with the JSON output from 'go list'; see 'go help list'.
 export struct Pkg {
-    export import_path: string,
-    export dir: string,
-    export error: &struct { export err: string },
+    export import_path: string `json:"ImportPath"`,
+    export dir: string `json:"Dir"`,
+    export error: &struct { export err: string `json:"Err"` } `json:"Error"`,
 }
 
 function find_pkgs(profiles: [&cover::Profile]) -> ({string: &Pkg}, Error) {
@@ -168,7 +175,7 @@ function find_pkgs(profiles: [&cover::Profile]) -> ({string: &Pkg}, Error) {
     if list.length() == 0 {
         return (pkgs, nil)
     }
-    let go_tool = filepath::join(runtime::goroot(), "bin/go")
+    let go_tool = filepath::join(runtime::goroot(), "bin/x")
     let mutable cmd = exec::command(go_tool, ([string]) { "list", "-e", "-json" }.extend(list)...)
     let mutable stderr = bytes::Buffer {}
     cmd.stderr = &stderr

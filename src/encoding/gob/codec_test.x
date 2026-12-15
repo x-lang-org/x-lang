@@ -595,14 +595,14 @@ export function test_overflow(mutable t: &testing::T) {
     let mutable o1 = Outi8 {}
     enc.encode(it)
     err = dec.decode(&o1)
-    if err == nil or err.error() != "value for \"Maxi\" out of range" {
+    if err == nil or err.error() != "value for \"maxi\" out of range" {
         t.error("wrong overflow error for int8:", err)
     }
     it = InputT { mini: math::MIN_INT8 - 1 }
     b.reset()
     enc.encode(it)
     err = dec.decode(&o1)
-    if err == nil or err.error() != "value for \"Mini\" out of range" {
+    if err == nil or err.error() != "value for \"mini\" out of range" {
         t.error("wrong underflow error for int8:", err)
     }
     b.reset()
@@ -614,14 +614,14 @@ export function test_overflow(mutable t: &testing::T) {
     let mutable o2 = Outi16 {}
     enc.encode(it)
     err = dec.decode(&o2)
-    if err == nil or err.error() != "value for \"Maxi\" out of range" {
+    if err == nil or err.error() != "value for \"maxi\" out of range" {
         t.error("wrong overflow error for int16:", err)
     }
     it = InputT { mini: math::MIN_INT16 - 1 }
     b.reset()
     enc.encode(it)
     err = dec.decode(&o2)
-    if err == nil or err.error() != "value for \"Mini\" out of range" {
+    if err == nil or err.error() != "value for \"mini\" out of range" {
         t.error("wrong underflow error for int16:", err)
     }
     b.reset()
@@ -633,14 +633,14 @@ export function test_overflow(mutable t: &testing::T) {
     let mutable o3 = Outi32 {}
     enc.encode(it)
     err = dec.decode(&o3)
-    if err == nil or err.error() != "value for \"Maxi\" out of range" {
+    if err == nil or err.error() != "value for \"maxi\" out of range" {
         t.error("wrong overflow error for int32:", err)
     }
     it = InputT { mini: math::MIN_INT32 - 1 }
     b.reset()
     enc.encode(it)
     err = dec.decode(&o3)
-    if err == nil or err.error() != "value for \"Mini\" out of range" {
+    if err == nil or err.error() != "value for \"mini\" out of range" {
         t.error("wrong underflow error for int32:", err)
     }
     b.reset()
@@ -651,7 +651,7 @@ export function test_overflow(mutable t: &testing::T) {
     let mutable o4 = Outu8 {}
     enc.encode(it)
     err = dec.decode(&o4)
-    if err == nil or err.error() != "value for \"Maxu\" out of range" {
+    if err == nil or err.error() != "value for \"maxu\" out of range" {
         t.error("wrong overflow error for uint8:", err)
     }
     b.reset()
@@ -662,7 +662,7 @@ export function test_overflow(mutable t: &testing::T) {
     let mutable o5 = Outu16 {}
     enc.encode(it)
     err = dec.decode(&o5)
-    if err == nil or err.error() != "value for \"Maxu\" out of range" {
+    if err == nil or err.error() != "value for \"maxu\" out of range" {
         t.error("wrong overflow error for uint16:", err)
     }
     b.reset()
@@ -673,7 +673,7 @@ export function test_overflow(mutable t: &testing::T) {
     let mutable o6 = Outu32 {}
     enc.encode(it)
     err = dec.decode(&o6)
-    if err == nil or err.error() != "value for \"Maxu\" out of range" {
+    if err == nil or err.error() != "value for \"maxu\" out of range" {
         t.error("wrong overflow error for uint32:", err)
     }
     b.reset()
@@ -685,7 +685,7 @@ export function test_overflow(mutable t: &testing::T) {
     let mutable o7 = Outf32 {}
     enc.encode(it)
     err = dec.decode(&o7)
-    if err == nil or err.error() != "value for \"Maxf\" out of range" {
+    if err == nil or err.error() != "value for \"maxf\" out of range" {
         t.error("wrong overflow error for float32:", err)
     }
     b.reset()
@@ -697,7 +697,7 @@ export function test_overflow(mutable t: &testing::T) {
     let mutable o8 = Outc64 {}
     enc.encode(it)
     err = dec.decode(&o8)
-    if err == nil or err.error() != "value for \"Maxc\" out of range" {
+    if err == nil or err.error() != "value for \"maxc\" out of range" {
         t.error("wrong overflow error for complex64:", err)
     }
 }

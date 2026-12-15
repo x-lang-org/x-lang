@@ -24,7 +24,7 @@ const BAD_FORMAT = "2006-02-01"
 
 const GOOD_FORMAT = "2006-01-02"
 
-//x:embed doc.go
+//x:embed doc.x
 let mutable doc: string
 
 export let analyzer = &analysis::Analyzer {

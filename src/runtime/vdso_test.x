@@ -57,8 +57,8 @@ export function test_using_vdso(mutable t: &testing::T) {
     if goarch::PTR_SIZE == 4 {
         trace_filter += ",clock_gettime64"
     }
-    t.logf("GO_WANT_HELPER_PROCESS=1 %s -f -e %s %s -test.run=^TestUsingVDSO$", strace, trace_filter, exe)
-    let mutable cmd = testenv::command(t, strace, "-f", "-e", trace_filter, exe, "-test.run=^TestUsingVDSO$")
+    t.logf("GO_WANT_HELPER_PROCESS=1 %s -f -e %s %s -test.run=^test_using_vdso$", strace, trace_filter, exe)
+    let mutable cmd = testenv::command(t, strace, "-f", "-e", trace_filter, exe, "-test.run=^test_using_vdso$")
     cmd = testenv::clean_cmd_env(cmd)
     cmd.env = cmd.env.appending("GO_WANT_HELPER_PROCESS=1")
     let (mutable out, _re_0_1) = cmd.combined_output()

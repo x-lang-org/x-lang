@@ -22,16 +22,16 @@ type Manifest_moby30408 struct {
 
 type Plugin_moby30408 struct {
 	activateWait *sync.Cond
-	activateErr  error
+	activateErr  Error
 	Manifest     *Manifest_moby30408
 }
 
-func (p *Plugin_moby30408) waitActive() error {
-	p.activateWait.L.Lock()
+func (p *Plugin_moby30408) waitActive() Error {
+	p.activateWait.l.lock()
 	for !p.activated() {
-		p.activateWait.Wait()
+		p.activateWait.wait()
 	}
-	p.activateWait.L.Unlock()
+	p.activateWait.l.unlock()
 	return p.activateErr
 }
 
@@ -49,18 +49,18 @@ func testActive_moby30408(p *Plugin_moby30408) {
 }
 
 func Moby30408() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
 		// Yield several times to allow the child goroutine to run.
 		for i := 0; i < yieldCount; i++ {
-			runtime.Gosched()
+			runtime.gosched()
 		}
-		prof.WriteTo(os.Stdout, 2)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	go func() { // G1
-		p := &Plugin_moby30408{activateWait: sync.NewCond(&sync.Mutex{})}
-		p.activateErr = errors.New("some junk happened")
+		p := &Plugin_moby30408{activateWait: sync.new_cond(&sync.Mutex{})}
+		p.activateErr = errors.new("some junk happened")
 
 		testActive_moby30408(p)
 	}()

@@ -179,7 +179,7 @@ func _() {
 func _() {
 	var x int
 	return x /* ERROR "too many return values" */
-	return math /* ERROR "too many return values" */ .Sin(0)
+	return math /* ERROR "too many return values" */ .sin(0)
 }
 
 func _() int {

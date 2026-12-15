@@ -367,7 +367,7 @@ function resolve_name_off(ptr_in_module: unsafe::Pointer, off: NameOff) -> Name 
             if base >= md.types and base < md.etypes {
                 let res = md.types + (off as uintptr)
                 if res > md.etypes {
-                    println("runtime: nameOff", off as Hex, "out of range", md.types as Hex, "-", md.etypes as Hex)
+                    println("runtime: nameOff", off as hex, "out of range", md.types as hex, "-", md.etypes as hex)
                     throw("runtime: name offset out of range")
                 }
                 return Name { bytes: res as unsafe::Pointer as &byte }
@@ -379,11 +379,11 @@ function resolve_name_off(ptr_in_module: unsafe::Pointer, off: NameOff) -> Name 
     let (res, found) = reflect_offs.m[off as int32]
     reflect_offs_unlock()
     if not found {
-        println("runtime: nameOff", off as Hex, "base", base as Hex, "not in ranges:")
+        println("runtime: nameOff", off as hex, "base", base as hex, "not in ranges:")
         {
             let mutable next = &firstmoduledata
             while next != nil {
-                println("\ttypes", next.types as Hex, "etypes", next.etypes as Hex)
+                println("\ttypes", next.types as hex, "etypes", next.etypes as hex)
                 next = next.next
             }
         }
@@ -418,11 +418,11 @@ function resolve_type_off(ptr_in_module: unsafe::Pointer, off: TypeOff) -> &Type
         let res = reflect_offs.m[off as int32]
         reflect_offs_unlock()
         if res == nil {
-            println("runtime: typeOff", off as Hex, "base", base as Hex, "not in ranges:")
+            println("runtime: typeOff", off as hex, "base", base as hex, "not in ranges:")
             {
                 let mutable next = &firstmoduledata
                 while next != nil {
-                    println("\ttypes", next.types as Hex, "etypes", next.etypes as Hex)
+                    println("\ttypes", next.types as hex, "etypes", next.etypes as hex)
                     next = next.next
                 }
             }
@@ -439,7 +439,7 @@ function resolve_type_off(ptr_in_module: unsafe::Pointer, off: TypeOff) -> &Type
         }
     }
     if res > md.etypes {
-        println("runtime: typeOff", off as Hex, "out of range", md.types as Hex, "-", md.etypes as Hex)
+        println("runtime: typeOff", off as hex, "out of range", md.types as hex, "-", md.etypes as hex)
         throw("runtime: type offset out of range")
     }
     return res_type
@@ -470,11 +470,11 @@ function (t: Rtype).text_off(off: TextOff) -> unsafe::Pointer {
         let res = reflect_offs.m[off as int32]
         reflect_offs_unlock()
         if res == nil {
-            println("runtime: textOff", off as Hex, "base", base as Hex, "not in ranges:")
+            println("runtime: textOff", off as hex, "base", base as hex, "not in ranges:")
             {
                 let mutable next = &firstmoduledata
                 while next != nil {
-                    println("\ttypes", next.types as Hex, "etypes", next.etypes as Hex)
+                    println("\ttypes", next.types as hex, "etypes", next.etypes as hex)
                     next = next.next
                 }
             }

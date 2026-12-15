@@ -11,5 +11,5 @@ type A interface {
 }
 
 func f(a A) {
-        a.Read(nil)
+        a.read(nil)
 }

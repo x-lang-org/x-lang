@@ -683,7 +683,7 @@ export function test_panic_inlined(mutable t: &testing::T) {
         let mutable buf = ([byte])::with_length(2048)
         let n = runtime::stack(buf, false)
         buf = buf[..<n]
-        if not bytes::contains(buf, "(*point).negate(" as [byte]) {
+        if not bytes::contains(buf, "(*Point).negate(" as [byte]) {
             t.fatalf("expecting stack trace to contain call to (*point).negate()")
         }
     }()
@@ -826,7 +826,7 @@ function init() {
 }
 
 export function test_runtime_panic(mutable t: &testing::T) {
-    let mutable cmd = testenv::clean_cmd_env(exec::command(testenv::executable(t), "-test.run=^TestRuntimePanic$"))
+    let mutable cmd = testenv::clean_cmd_env(exec::command(testenv::executable(t), "-test.run=^test_runtime_panic$"))
     cmd.env = cmd.env.appending("GO_TEST_RUNTIME_PANIC=1")
     let (out, err) = cmd.combined_output()
     t.logf("%s", out)
@@ -843,7 +843,7 @@ export function test_runtime_panic(mutable t: &testing::T) {
 }
 
 export function test_traceback_runtime_function(mutable t: &testing::T) {
-    let mutable cmd = testenv::clean_cmd_env(exec::command(testenv::executable(t), "-test.run=^TestTracebackRuntimeFunction$"))
+    let mutable cmd = testenv::clean_cmd_env(exec::command(testenv::executable(t), "-test.run=^test_traceback_runtime_function$"))
     cmd.env = cmd.env.appending("GO_TEST_RUNTIME_NPE_READMEMSTATS=1")
     let (out, err) = cmd.combined_output()
     t.logf("%s", out)
@@ -860,7 +860,7 @@ export function test_traceback_runtime_function(mutable t: &testing::T) {
 }
 
 export function test_traceback_runtime_method(mutable t: &testing::T) {
-    let mutable cmd = testenv::clean_cmd_env(exec::command(testenv::executable(t), "-test.run=^TestTracebackRuntimeMethod$"))
+    let mutable cmd = testenv::clean_cmd_env(exec::command(testenv::executable(t), "-test.run=^test_traceback_runtime_method$"))
     cmd.env = cmd.env.appending("GO_TEST_RUNTIME_NPE_FUNCMETHOD=1")
     let (out, err) = cmd.combined_output()
     t.logf("%s", out)
@@ -868,7 +868,7 @@ export function test_traceback_runtime_method(mutable t: &testing::T) {
         t.error("child process did not fail")
     } else {
         {
-            let want = "runtime.(*Func).Entry"
+            let want = "runtime.(*Func).entry"
             if not bytes::contains(out, want as [byte]) {
                 t.errorf("output did not contain expected string %q", want)
             }
@@ -882,7 +882,7 @@ export function test_g0_stack_overflow(mutable t: &testing::T) {
         testenv::skip_flaky(t, 62671)
     }
     if os::getenv("TEST_G0_STACK_OVERFLOW") != "1" {
-        let mutable cmd = testenv::clean_cmd_env(testenv::command(t, testenv::executable(t), "-test.run=^TestG0StackOverflow$", "-test.v"))
+        let mutable cmd = testenv::clean_cmd_env(testenv::command(t, testenv::executable(t), "-test.run=^test_g0_stack_overflow$", "-test.v"))
         cmd.env = cmd.env.appending("TEST_G0_STACK_OVERFLOW=1")
         let (out, err) = cmd.combined_output()
         t.logf("output:\n%s", out)

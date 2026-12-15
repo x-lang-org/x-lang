@@ -15,7 +15,7 @@ func Ranger[T any]() (*Sender[T], *Receiver[T]) {
 	d := make(chan bool)
 	s := &Sender[T]{values: c, done: d}
 	r := &Receiver[T]{values: c, done: d}
-	runtime.SetFinalizer(r, r.finalize)
+	runtime.set_finalizer(r, r.finalize)
 	return s, r
 }
 

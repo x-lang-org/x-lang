@@ -20,19 +20,19 @@ func register(name string, f func()) {
 }
 
 func registerInit(name string, f func()) {
-	if len(os.Args) >= 2 && os.Args[1] == name {
+	if len(os.args) >= 2 && os.args[1] == name {
 		f()
 	}
 }
 
 func main() {
-	if len(os.Args) < 2 {
-		println("usage: " + os.Args[0] + " name-of-test")
+	if len(os.args) < 2 {
+		println("usage: " + os.args[0] + " name-of-test")
 		return
 	}
-	f := cmds[os.Args[1]]
+	f := cmds[os.args[1]]
 	if f == nil {
-		println("unknown function: " + os.Args[1])
+		println("unknown function: " + os.args[1])
 		return
 	}
 	f()

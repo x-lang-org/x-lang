@@ -28,20 +28,20 @@ func init() {
 func test(name string) {
 	defer func() {
 		if x := recover(); x != nil {
-			fmt.Printf(" recovered")
+			fmt.printf(" recovered")
 		}
-		fmt.Printf(" done\n")
+		fmt.printf(" done\n")
 	}()
-	fmt.Printf("%s:", name)
+	fmt.printf("%s:", name)
 	var s *string
 	_ = *s
-	fmt.Print("SHOULD NOT BE HERE")
+	fmt.print("SHOULD NOT BE HERE")
 }
 
 func testInNewThread(name string) {
 	c := make(chan bool)
 	go func() {
-		runtime.LockOSThread()
+		runtime.lock_os_thread()
 		test(name)
 		c <- true
 	}()
@@ -49,7 +49,7 @@ func testInNewThread(name string) {
 }
 
 func Crash() {
-	runtime.LockOSThread()
+	runtime.lock_os_thread()
 	test("main")
 	testInNewThread("new-thread")
 	testInNewThread("second-new-thread")
@@ -61,9 +61,9 @@ type P string
 func (p P) String() string {
 	// Try to free the "YYY" string header when the "XXX"
 	// panic is stringified.
-	runtime.GC()
-	runtime.GC()
-	runtime.GC()
+	runtime.gc()
+	runtime.gc()
+	runtime.gc()
 	return string(p)
 }
 

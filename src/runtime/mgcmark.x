@@ -622,7 +622,7 @@ function gc_flush_bg_credit(mutable scan_work: int64) {
 //x:systemstack
 function scanstack(mutable gp: &G_inner, gcw: &GcWork) -> int64 {
     if readgstatus(gp) & GSCAN == 0 {
-        print("runtime:scanstack: gp=", gp, ", goid=", gp.goid, ", gp->atomicstatus=", readgstatus(gp) as Hex, "\n")
+        print("runtime:scanstack: gp=", gp, ", goid=", gp.goid, ", gp->atomicstatus=", readgstatus(gp) as hex, "\n")
         throw("scanstack - bad status")
     }
     when readgstatus(gp) & ~(GSCAN as uint32) is {
@@ -664,7 +664,7 @@ function scanstack(mutable gp: &G_inner, gcw: &GcWork) -> int64 {
         println("stack trace goroutine", gp.goid)
     }
     if DEBUG_SCAN_CONSERVATIVE and gp.async_safe_point {
-        print("scanning async preempted goroutine ", gp.goid, " stack [", gp.stack.lo as Hex, ",", gp.stack.hi as Hex, ")\n")
+        print("scanning async preempted goroutine ", gp.goid, " stack [", gp.stack.lo as hex, ",", gp.stack.hi as hex, ")\n")
     }
     if gp.sched.ctxt != nil {
         scanblock((&gp.sched.ctxt) as unsafe::Pointer as uintptr, goarch::PTR_SIZE, &oneptrmask[0], gcw, &state)
@@ -716,7 +716,7 @@ function scanstack(mutable gp: &G_inner, gcw: &GcWork) -> int64 {
         obj.set_record(nil)
         if STACK_TRACE_DEBUG {
             printlock()
-            print("  live stkobj at", (state.stack.lo + (obj.off as uintptr)) as Hex, "of size", obj.size)
+            print("  live stkobj at", (state.stack.lo + (obj.off as uintptr)) as hex, "of size", obj.size)
             if conservative {
                 print(" (conservative)")
             }
@@ -743,7 +743,7 @@ function scanstack(mutable gp: &G_inner, gcw: &GcWork) -> int64 {
                         i += 1
                         continue
                     }
-                    println("  dead stkobj at", (gp.stack.lo + (obj.off as uintptr)) as Hex, "of size", obj.r.size)
+                    println("  dead stkobj at", (gp.stack.lo + (obj.off as uintptr)) as hex, "of size", obj.r.size)
                     i += 1
                 }
             }
@@ -767,7 +767,7 @@ function scanframeworker(mutable frame: &Stkframe, mutable state: &StackScanStat
     let is_debug_call = frame.fn.valid() and frame.fn.func_field.func_id == abi::FUNC_ID_DEBUG_CALL_V2
     if state.conservative or is_async_preempt or is_debug_call {
         if DEBUG_SCAN_CONSERVATIVE {
-            println("conservatively scanning function", funcname(frame.fn), "at PC", frame.continpc as Hex)
+            println("conservatively scanning function", funcname(frame.fn), "at PC", frame.continpc as hex)
         }
         if frame.varp != 0 {
             let mutable size = frame.varp - frame.sp
@@ -813,7 +813,7 @@ function scanframeworker(mutable frame: &Stkframe, mutable state: &StackScanStat
                 continue
             }
             if STACK_TRACE_DEBUG {
-                println("stkobj at", ptr as Hex, "of size", obj.size)
+                println("stkobj at", ptr as hex, "of size", obj.size)
             }
             state.add_object(ptr, obj)
         }
@@ -1157,7 +1157,7 @@ function scanblock(b0: uintptr, n0: uintptr, ptrmask: &uint8, gcw: &GcWork, muta
 function scan_conservative(b: uintptr, n: uintptr, ptrmask: &uint8, gcw: &GcWork, mutable state: &StackScanState) {
     if DEBUG_SCAN_CONSERVATIVE {
         printlock()
-        print("conservatively scanning [", b as Hex, ",", (b + n) as Hex, ")\n")
+        print("conservatively scanning [", b as hex, ",", (b + n) as hex, ")\n")
         hexdump_words_inner(b, n, function(p: uintptr, m: HexdumpMarker) {
             if ptrmask != nil {
                 let word = (p - b) / goarch::PTR_SIZE
@@ -1260,11 +1260,11 @@ function greyobject(obj: uintptr, base: uintptr, off: uintptr, mutable span: &Ms
             return
         }
         if debug.checkfinalizers > 1 {
-            print("  mark ", obj as Hex, " found at *(", base as Hex, "+", off as Hex, ")\n")
+            print("  mark ", obj as hex, " found at *(", base as hex, "+", off as hex, ")\n")
         }
     } else {
         if debug.gccheckmark > 0 and span.is_free(obj_index) {
-            print("runtime: marking free object ", obj as Hex, " found at *(", base as Hex, "+", off as Hex, ")\n")
+            print("runtime: marking free object ", obj as hex, " found at *(", base as hex, "+", off as hex, ")\n")
             gc_dump_object("base", base, off)
             gc_dump_object("obj", obj, ~(0 as uintptr))
             getg_inner().m.traceback = 2
@@ -1294,12 +1294,12 @@ function greyobject(obj: uintptr, base: uintptr, off: uintptr, mutable span: &Ms
 // field at byte offset off in obj.
 function gc_dump_object(label: string, obj: uintptr, off: uintptr) {
     let mutable s = span_of(obj)
-    print(label, "=", obj as Hex)
+    print(label, "=", obj as hex)
     if s == nil {
         print(" s=nil\n")
         return
     }
-    print(" s.base()=", s.base() as Hex, " s.limit=", s.limit as Hex, " s.spanclass=", s.spanclass, " s.elemsize=", s.elemsize, " s.state=")
+    print(" s.base()=", s.base() as hex, " s.limit=", s.limit as hex, " s.spanclass=", s.spanclass, " s.elemsize=", s.elemsize, " s.state=")
     {
         let state = s.state.get()
         if 0 <= state and state as integer < m_span_state_names.length() {
@@ -1325,7 +1325,7 @@ function gc_dump_object(label: string, obj: uintptr, off: uintptr) {
                 print(" ...\n")
                 skipped = false
             }
-            print(" *(", label, "+", i, ") = ", (*((obj + i) as unsafe::Pointer as &uintptr)) as Hex)
+            print(" *(", label, "+", i, ") = ", (*((obj + i) as unsafe::Pointer as &uintptr)) as hex)
             if i == off {
                 print(" <==")
             }

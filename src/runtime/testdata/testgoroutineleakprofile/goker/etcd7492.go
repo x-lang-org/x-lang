@@ -56,16 +56,16 @@ func NewSimpleTokenTTLKeeper_etcd7492(deletefunc func(string)) *simpleTokenTTLKe
 }
 
 func (tm *simpleTokenTTLKeeper_etcd7492) run() {
-	tokenTicker := time.NewTicker(time.Nanosecond)
-	defer tokenTicker.Stop()
+	tokenTicker := time.new_ticker(time.NANOSECOND)
+	defer tokenTicker.stop()
 	for {
 		select {
 		case <-tm.addSimpleTokenCh:
-			runtime.Gosched()
+			runtime.gosched()
 			/// Make tm.tokens not empty is enough
-			tm.tokens["1"] = time.Now()
-		case <-tokenTicker.C:
-			runtime.Gosched()
+			tm.tokens["1"] = time.now()
+		case <-tokenTicker.c:
+			runtime.gosched()
 			for t, _ := range tm.tokens {
 				tm.deleteTokenFunc(t)
 				delete(tm.tokens, t)
@@ -79,7 +79,7 @@ func (tm *simpleTokenTTLKeeper_etcd7492) run() {
 
 func (tm *simpleTokenTTLKeeper_etcd7492) addSimpleToken() {
 	tm.addSimpleTokenCh <- struct{}{}
-	runtime.Gosched()
+	runtime.gosched()
 }
 
 func (tm *simpleTokenTTLKeeper_etcd7492) stop() {
@@ -99,15 +99,15 @@ func (t *tokenSimple_etcd7492) assign() {
 }
 
 func (t *tokenSimple_etcd7492) assignSimpleTokenToUser() {
-	t.simpleTokensMu.Lock()
-	runtime.Gosched()
+	t.simpleTokensMu.lock()
+	runtime.gosched()
 	t.simpleTokenKeeper.addSimpleToken()
-	t.simpleTokensMu.Unlock()
+	t.simpleTokensMu.unlock()
 }
 func newDeleterFunc(t *tokenSimple_etcd7492) func(string) {
 	return func(tk string) {
-		t.simpleTokensMu.Lock()
-		defer t.simpleTokensMu.Unlock()
+		t.simpleTokensMu.lock()
+		defer t.simpleTokensMu.unlock()
 	}
 }
 
@@ -120,8 +120,8 @@ func (t *tokenSimple_etcd7492) disable() {
 		t.simpleTokenKeeper.stop()
 		t.simpleTokenKeeper = nil
 	}
-	t.simpleTokensMu.Lock()
-	t.simpleTokensMu.Unlock()
+	t.simpleTokensMu.lock()
+	t.simpleTokensMu.unlock()
 }
 
 func newTokenProviderSimple_etcd7492() *tokenSimple_etcd7492 {
@@ -140,24 +140,24 @@ func setupAuthStore_etcd7492() (store *authStore_etcd7492, teardownfunc func()) 
 }
 
 func Etcd7492() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 	for i := 0; i < 100; i++ {
 		go func() {
 			as, tearDown := setupAuthStore_etcd7492()
 			defer tearDown()
 			var wg sync.WaitGroup
-			wg.Add(3)
+			wg.add(3)
 			for i := 0; i < 3; i++ {
 				go func() { // G2
 					as.Authenticate()
-					defer wg.Done()
+					defer wg.done()
 				}()
 			}
-			wg.Wait()
+			wg.wait()
 		}()
 	}
 }

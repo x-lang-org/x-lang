@@ -24,7 +24,7 @@ type Mapping_syncthing4829 struct {
 }
 
 func (m *Mapping_syncthing4829) clearAddresses() {
-	m.mut.Lock() // L2
+	m.mut.lock() // L2
 	var removed []Address_syncthing4829
 	for id, addr := range m.extAddresses {
 		removed = append(removed, addr)
@@ -33,12 +33,12 @@ func (m *Mapping_syncthing4829) clearAddresses() {
 	if len(removed) > 0 {
 		m.notify(nil, removed)
 	}
-	m.mut.Unlock() // L2
+	m.mut.unlock() // L2
 }
 
 func (m *Mapping_syncthing4829) notify(added, remove []Address_syncthing4829) {
-	m.mut.RLock() // L2
-	m.mut.RUnlock() // L2
+	m.mut.r_lock() // L2
+	m.mut.r_unlock() // L2
 }
 
 type Service_syncthing4829 struct {
@@ -51,15 +51,15 @@ func (s *Service_syncthing4829) NewMapping() *Mapping_syncthing4829 {
 	mapping := &Mapping_syncthing4829{
 		extAddresses: make(map[string]Address_syncthing4829),
 	}
-	s.mut.Lock() // L1
+	s.mut.lock() // L1
 	s.mappings = append(s.mappings, mapping)
-	s.mut.Unlock() // L1
+	s.mut.unlock() // L1
 	return mapping
 }
 
 func (s *Service_syncthing4829) RemoveMapping(mapping *Mapping_syncthing4829) {
-	s.mut.Lock() // L1
-	defer s.mut.Unlock() // L1
+	s.mut.lock() // L1
+	defer s.mut.unlock() // L1
 	for _, existing := range s.mappings {
 		if existing == mapping {
 			mapping.clearAddresses()
@@ -68,13 +68,13 @@ func (s *Service_syncthing4829) RemoveMapping(mapping *Mapping_syncthing4829) {
 }
 
 func Syncthing4829() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
 		// Yield several times to allow the child goroutine to run.
 		for i := 0; i < yieldCount; i++ {
-			runtime.Gosched()
+			runtime.gosched()
 		}
-		prof.WriteTo(os.Stdout, 2)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	go func() { // G1

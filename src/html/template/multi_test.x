@@ -12,16 +12,16 @@ import strings
 import testing
 import text.template.parse
 
-let multi_exec_tests: [ExecTest] = [ExecTest { name: "empty", input: "", output: "", data: nil, ok: true }, ExecTest { name: "text", input: "some text", output: "some text", data: nil, ok: true }, ExecTest { name: "invoke x", input: "{{template \"x\" .SI}}", output: "TEXT", data: t_val, ok: true }, ExecTest { name: "invoke x no args", input: "{{template \"x\"}}", output: "TEXT", data: t_val, ok: true }, ExecTest { name: "invoke dot int", input: "{{template \"dot\" .I}}", output: "17", data: t_val, ok: true }, ExecTest { name: "invoke dot []int", input: "{{template \"dot\" .SI}}", output: "[3 4 5]", data: t_val, ok: true }, ExecTest { name: "invoke dotV", input: "{{template \"dotV\" .U}}", output: "v", data: t_val, ok: true }, ExecTest { name: "invoke nested int", input: "{{template \"nested\" .I}}", output: "17", data: t_val, ok: true }, ExecTest {
+let multi_exec_tests: [ExecTest] = [ExecTest { name: "empty", input: "", output: "", data: nil, ok: true }, ExecTest { name: "text", input: "some text", output: "some text", data: nil, ok: true }, ExecTest { name: "invoke x", input: "{{template \"x\" .si}}", output: "TEXT", data: t_val, ok: true }, ExecTest { name: "invoke x no args", input: "{{template \"x\"}}", output: "TEXT", data: t_val, ok: true }, ExecTest { name: "invoke dot int", input: "{{template \"dot\" .i}}", output: "17", data: t_val, ok: true }, ExecTest { name: "invoke dot []int", input: "{{template \"dot\" .si}}", output: "[3 4 5]", data: t_val, ok: true }, ExecTest { name: "invoke dotV", input: "{{template \"dotV\" .u}}", output: "v", data: t_val, ok: true }, ExecTest { name: "invoke nested int", input: "{{template \"nested\" .i}}", output: "17", data: t_val, ok: true }, ExecTest {
     name: "variable declared by template",
-    input: "{{template \"nested\" $x:=.SI}},{{index $x 1}}",
+    input: "{{template \"nested\" $x:=.si}},{{index $x 1}}",
     output: "[3 4 5],4",
     data: t_val,
     ok: true,
 }, ExecTest { name: "testFunc literal", input: "{{oneArg \"joe\"}}", output: "oneArg=joe", data: t_val, ok: true }, ExecTest { name: "testFunc .", input: "{{oneArg .}}", output: "oneArg=joe", data: "joe", ok: true }]
 
 // These strings are also in testdata/*.
-const MULTI_TEXT1 = "\n\t{{define \"x\"}}TEXT{{end}}\n\t{{define \"dotV\"}}{{.V}}{{end}}\n"
+const MULTI_TEXT1 = "\n\t{{define \"x\"}}TEXT{{end}}\n\t{{define \"dotV\"}}{{.v}}{{end}}\n"
 
 const MULTI_TEXT2 = "\n\t{{define \"dot\"}}{{.}}{{end}}\n\t{{define \"nested\"}}{{template \"dot\" .}}{{end}}\n"
 

@@ -97,7 +97,7 @@ func FromStrings[T interface{}, PT Setter[T]](s []string) []T {
 type Settable int
 
 func (p *Settable) Set(s string) {
-	i, _ := strconv.Atoi(s) // real code should not ignore the error
+	i, _ := strconv.atoi(s) // real code should not ignore the error
 	*p = Settable(i)
 }
 

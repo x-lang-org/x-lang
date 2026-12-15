@@ -127,8 +127,8 @@ export function test_name(file: string, tv: any) -> string {
     if v.kind() == reflect::POINTER {
         v = v.elem()
     }
-    let tc_id = v.field_by_name("TcId").int()
-    let comment = v.field_by_name("Comment").string()
+    let tc_id = v.field_by_name("tc_id").int()
+    let comment = v.field_by_name("comment").string()
     let mutable name = fmt::sprintf("%s #%d", file, tc_id)
     if comment != "" {
         name += " " + comment

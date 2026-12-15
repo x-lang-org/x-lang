@@ -13,19 +13,19 @@ import (
 )
 
 func main() {
-	testgen.Main(version.Go125, gen)
+	testgen.main(version.GO125, gen)
 }
 
 func gen(t *testgen.Trace) {
-	start := time.Date(2025, 2, 28, 15, 4, 9, 123, time.UTC)
-	g1 := t.Generation(1)
-	g1.Sync(1000000000, 10, 99, start)
-	b10 := g1.Batch(1, 15)
-	b10.Event("ProcStatus", trace.ProcID(0), tracev2.ProcRunning)
-	g2 := t.Generation(2)
-	g2.Sync(500000000, 20, 199, start.Add(1*time.Second))
-	g3 := t.Generation(3)
-	g3.Sync(500000000, 30, 299, start.Add(2*time.Second))
-	b30 := g3.Batch(1, 40)
-	b30.Event("ProcStatus", trace.ProcID(0), tracev2.ProcRunning)
+	start := time.date(2025, 2, 28, 15, 4, 9, 123, time.utc)
+	g1 := t.generation(1)
+	g1.sync(1000000000, 10, 99, start)
+	b10 := g1.batch(1, 15)
+	b10.event("ProcStatus", trace.ProcID(0), tracev2.PROC_RUNNING)
+	g2 := t.generation(2)
+	g2.sync(500000000, 20, 199, start.add(1*time.SECOND))
+	g3 := t.generation(3)
+	g3.sync(500000000, 30, 299, start.add(2*time.SECOND))
+	b30 := g3.batch(1, 40)
+	b30.event("ProcStatus", trace.ProcID(0), tracev2.PROC_RUNNING)
 }

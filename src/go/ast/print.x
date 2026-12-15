@@ -220,8 +220,9 @@ function (mutable p: &Printer).print(x: reflect::Value) {
                 let n = t.num_field()
                 while i < n {
                     {
-                        let name = t.field(i).name
-                        if is_exported(name) {
+                        let field = t.field(i)
+                        let name = field.name
+                        if field.is_exported() {
                             let value = x.field(i)
                             if p.filter == nil or p.filter(name, value) {
                                 if first {

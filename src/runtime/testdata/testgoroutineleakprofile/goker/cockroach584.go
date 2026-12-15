@@ -22,34 +22,34 @@ type gossip_cockroach584 struct {
 
 func (g *gossip_cockroach584) bootstrap() {
 	for {
-		g.mu.Lock()
+		g.mu.lock()
 		if g.closed {
 			// Missing g.mu.Unlock
 			break
 		}
-		g.mu.Unlock()
+		g.mu.unlock()
 	}
 }
 
 func (g *gossip_cockroach584) manage() {
 	for {
-		g.mu.Lock()
+		g.mu.lock()
 		if g.closed {
 			// Missing g.mu.Unlock
 			break
 		}
-		g.mu.Unlock()
+		g.mu.unlock()
 	}
 }
 
 func Cockroach584() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
 		for i := 0; i < yieldCount; i++ {
 			// Yield several times to allow the child goroutine to run.
-			runtime.Gosched()
+			runtime.gosched()
 		}
-		prof.WriteTo(os.Stdout, 2)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	g := &gossip_cockroach584{

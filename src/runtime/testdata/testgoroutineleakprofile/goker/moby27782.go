@@ -44,12 +44,12 @@ func newEvent(op Op_moby27782) Event_moby27782 {
 
 func (e *Event_moby27782) ignoreLinux(w *Watcher_moby27782) bool {
 	if e.Op != Write_moby27782 {
-		w.mu.Lock()
-		defer w.mu.Unlock()
-		w.cv.Broadcast()
+		w.mu.lock()
+		defer w.mu.unlock()
+		w.cv.broadcast()
 		return true
 	}
-	runtime.Gosched()
+	runtime.gosched()
 	return false
 }
 
@@ -65,7 +65,7 @@ func NewWatcher_moby27782() *Watcher_moby27782 {
 		Events: make(chan Event_moby27782),
 		done:   make(chan struct{}),
 	}
-	w.cv = sync.NewCond(&w.mu)
+	w.cv = sync.new_cond(&w.mu)
 	go w.readEvents() // G3
 	return w
 }
@@ -78,7 +78,7 @@ func (w *Watcher_moby27782) readEvents() {
 		}
 		event := newEvent(Write_moby27782) // MODIFY event
 		if !event.ignoreLinux(w) {
-			runtime.Gosched()
+			runtime.gosched()
 			select {
 			case w.Events <- event:
 			case <-w.done:
@@ -105,12 +105,12 @@ func (w *Watcher_moby27782) Close() {
 }
 
 func (w *Watcher_moby27782) Remove() {
-	w.mu.Lock()
-	defer w.mu.Unlock()
+	w.mu.lock()
+	defer w.mu.unlock()
 	exists := true
 	for exists {
-		w.cv.Wait()
-		runtime.Gosched()
+		w.cv.wait()
+		runtime.gosched()
 	}
 }
 
@@ -147,7 +147,7 @@ type LogWatcher_moby27782 struct {
 }
 
 func (w *LogWatcher_moby27782) Close() {
-	w.closeOnce.Do(func() {
+	w.closeOnce.do(func() {
 		close(w.closeNotifier)
 	})
 }
@@ -168,7 +168,7 @@ func followLogs_moby27782(logWatcher *LogWatcher_moby27782) {
 		fileWatcher.Close()
 	}()
 	waitRead := func() {
-		runtime.Gosched()
+		runtime.gosched()
 		select {
 		case <-fileWatcher.Events():
 		case <-logWatcher.WatchClose():
@@ -192,13 +192,13 @@ func (container *Container_moby27782) InitializeStdio() {
 	}
 }
 
-func (container *Container_moby27782) startLogging() error {
+func (container *Container_moby27782) startLogging() Error {
 	l := &JSONFileLogger_moby27782{
 		readers: make(map[*LogWatcher_moby27782]struct{}),
 	}
 	container.LogDriver = l
 	l.ReadLogs()
-	return errors.New("Some error")
+	return errors.new("Some Error")
 }
 
 func (container *Container_moby27782) Reset() {
@@ -219,16 +219,16 @@ func (l *JSONFileLogger_moby27782) ReadLogs() *LogWatcher_moby27782 {
 }
 
 func (l *JSONFileLogger_moby27782) readLogs(logWatcher *LogWatcher_moby27782) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
+	l.mu.lock()
+	defer l.mu.unlock()
 
 	l.readers[logWatcher] = struct{}{}
 	followLogs_moby27782(logWatcher)
 }
 
 func (l *JSONFileLogger_moby27782) Close() {
-	l.mu.Lock()
-	defer l.mu.Unlock()
+	l.mu.lock()
+	defer l.mu.unlock()
 
 	for r := range l.readers {
 		r.Close()
@@ -237,10 +237,10 @@ func (l *JSONFileLogger_moby27782) Close() {
 }
 
 func Moby27782() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	for i := 0; i < 10000; i++ {

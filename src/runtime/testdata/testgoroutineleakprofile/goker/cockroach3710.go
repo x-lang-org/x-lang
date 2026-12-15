@@ -35,28 +35,28 @@ type Store_cockroach3710 struct {
 }
 
 func (s *Store_cockroach3710) ForceRaftLogScanAndProcess() {
-	s.mu.RLock()
-	runtime.Gosched()
+	s.mu.r_lock()
+	runtime.gosched()
 	for _, r := range s.replicas {
 		s.raftLogQueue.MaybeAdd(r)
 	}
-	s.mu.RUnlock()
+	s.mu.r_unlock()
 }
 
 func (s *Store_cockroach3710) RaftStatus() {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
+	s.mu.r_lock()
+	defer s.mu.r_unlock()
 }
 
 func (s *Store_cockroach3710) processRaft() {
 	go func() {
 		for {
 			var replicas []*Replica_cockroach3710
-			s.mu.Lock()
+			s.mu.lock()
 			for _, r := range s.replicas {
 				replicas = append(replicas, r)
 			}
-			s.mu.Unlock()
+			s.mu.unlock()
 			break
 		}
 	}()
@@ -72,8 +72,8 @@ type baseQueue struct {
 }
 
 func (bq *baseQueue) MaybeAdd(repl *Replica_cockroach3710) {
-	bq.Lock()
-	defer bq.Unlock()
+	bq.lock()
+	defer bq.unlock()
 	bq.impl.shouldQueue(repl)
 }
 
@@ -107,10 +107,10 @@ func NewStore_cockroach3710() *Store_cockroach3710 {
 }
 
 func Cockroach3710() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 	for i := 0; i < 10000; i++ {
 		go func() {

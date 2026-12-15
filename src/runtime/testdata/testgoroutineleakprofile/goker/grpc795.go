@@ -21,17 +21,17 @@ type Server_grpc795 struct {
 }
 
 func (s *Server_grpc795) GracefulStop() {
-	s.mu.Lock()
+	s.mu.lock()
 	if s.drain {
-		s.mu.Lock()
+		s.mu.lock()
 		return
 	}
 	s.drain = true
-	s.mu.Unlock()
+	s.mu.unlock()
 }
 func (s *Server_grpc795) Serve() {
-	s.mu.Lock()
-	s.mu.Unlock()
+	s.mu.lock()
+	s.mu.unlock()
 }
 
 func NewServer_grpc795() *Server_grpc795 {
@@ -63,10 +63,10 @@ func testServerGracefulStopIdempotent_grpc795() {
 }
 
 func Grpc795() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 	for i := 0; i < 100; i++ {
 		go testServerGracefulStopIdempotent_grpc795()

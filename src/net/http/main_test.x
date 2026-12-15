@@ -34,7 +34,7 @@ function interesting_goroutines() -> [string] {
     for g in strings::split_seq(buf as string, "\n\n") {
         let (_, mutable stack, _) = strings::cut(g, "\n")
         stack = strings::trim_space(stack)
-        if stack == "" or strings::contains(stack, "testing.(*M).before.func1") or strings::contains(stack, "os/signal.signal_recv") or strings::contains(stack, "created by net.startServer") or strings::contains(stack, "created by testing.RunTests") or strings::contains(stack, "closeWriteAndWait") or strings::contains(stack, "testing.Main(") or strings::contains(stack, "runtime.goexit") or strings::contains(stack, "created by runtime.gc") or strings::contains(stack, "interestingGoroutines") or strings::contains(stack, "runtime.MHeap_Scavenger") {
+        if stack == "" or strings::contains(stack, "testing.(*M).before.func1") or strings::contains(stack, "os/signal.signal_recv") or strings::contains(stack, "created by net.startServer") or strings::contains(stack, "created by testing.RunTests") or strings::contains(stack, "closeWriteAndWait") or strings::contains(stack, "testing.Main(") or strings::contains(stack, "runtime.goexit") or strings::contains(stack, "created by runtime.gc") or strings::contains(stack, "interesting_goroutines") or strings::contains(stack, "runtime.MHeap_Scavenger") {
             continue
         }
         gs = gs.appending(stack)

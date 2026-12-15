@@ -2378,7 +2378,7 @@ export function hexdump_words(p: uintptr, bytes: uintptr) -> string {
 export function dump_print_quoted(s: string) -> string {
     let mutable gp = getg_inner()
     gp.writebuf = ([byte])::with_capacity(1 << 20)
-    print(s as Quoted)
+    print(s as quoted)
     let buf = gp.writebuf
     gp.writebuf = nil
     return buf as string

@@ -1881,9 +1881,9 @@ function test_write_header_after_write(mutable t: &testing::T, mode: TestMode, h
         return
     }
     let got_log = strings::trim_space(error_log.buffer.string())
-    let mutable want_log = "http: superfluous response.WriteHeader call from net/http_test.testWriteHeaderAfterWrite.func1 (clientserver_test.go:"
+    let mutable want_log = "http: superfluous response.WriteHeader call from net/http_test.test_write_header_after_write.func1 (clientserver_test.x:"
     if hijack {
-        want_log = "http: response.WriteHeader on hijacked connection from net/http_test.testWriteHeaderAfterWrite.func1 (clientserver_test.go:"
+        want_log = "http: response.WriteHeader on hijacked connection from net/http_test.test_write_header_after_write.func1 (clientserver_test.x:"
     }
     if not strings::has_prefix(got_log, want_log) {
         t.errorf("stderr output = %q; want %q", got_log, want_log)

@@ -26,6 +26,22 @@ function has_suffix_fold(s: string, suffix: string) -> boolean {
     return strings::has_suffix(strings::to_lower(s), strings::to_lower(suffix))
 }
 
+// has_fake_dns_environment reports whether the local DNS resolver answers
+// reserved names with RFC 2544 benchmark addresses, which is characteristic of
+// transparent proxying or fake-IP DNS on this machine.
+function has_fake_dns_environment() -> boolean {
+    let (addrs, err) = lookup_host("invalid.invalid.")
+    if err != nil {
+        return false
+    }
+    for addr in addrs {
+        if strings::has_prefix(addr, "198.18.") or strings::has_prefix(addr, "198.19.") or strings::has_prefix(addr, "2001:2:") {
+            return true
+        }
+    }
+    return false
+}
+
 function lookup_localhost(ctx: context::Context, fn: (context::Context, string, string) -> ([IPAddr], Error), network: string, host: string) -> ([IPAddr], Error) {
     when host is {
         "localhost" => {
@@ -1379,6 +1395,10 @@ export function test_lookup_no_data(mutable t: &testing::T) {
         t.skip("not supported on plan9")
     }
     must_have_external_network(t)
+    if has_fake_dns_environment() {
+        t.skip("skipping: local DNS environment resolves reserved names to benchmark addresses")
+        return
+    }
     test_lookup_no_data_inner(t, "default resolver")
     function() {
         defer force_go_dns()()
@@ -1479,6 +1499,10 @@ export function test_lookup_port_ip_network_string(t: &testing::T) {
 
 export function test_lookup_no_such_host(mutable t: &testing::T) {
     must_have_external_network(t)
+    if has_fake_dns_environment() {
+        t.skip("skipping: local DNS environment resolves reserved names to benchmark addresses")
+        return
+    }
     const TEST_NXDOMAIN = "invalid.invalid."
     const TEST_NODATA = "_ldap._tcp.google.com."
     let tests: [struct { name: string, query: () -> Error }] = [struct { name: string, query: () -> Error } { name: "LookupCNAME NXDOMAIN", query: function() -> Error {

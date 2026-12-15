@@ -10,11 +10,11 @@ import unsafe
 
 // The compiler knows that a print of a value of this type
 // should use printhex instead of printuint (decimal).
-type Hex = uint64
+type hex = uint64
 
 // The compiler knows that a print of a value of this type should use
 // printquoted instead of printstring.
-type Quoted = string
+type quoted = string
 
 function bytes(mutable s: string) -> [byte] {
     let mutable ret: [byte] = nil

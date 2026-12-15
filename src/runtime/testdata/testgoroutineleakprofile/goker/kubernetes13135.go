@@ -36,7 +36,7 @@ func Util_kubernetes13135(f func(), period time.Duration, stopCh <-chan struct{}
 		func() {
 			f()
 		}()
-		time.Sleep(period)
+		time.sleep(period)
 	}
 }
 
@@ -49,7 +49,7 @@ type Reflector_kubernetes13135 struct {
 	store Store_kubernetes13135
 }
 
-func (r *Reflector_kubernetes13135) ListAndWatch(stopCh <-chan struct{}) error {
+func (r *Reflector_kubernetes13135) ListAndWatch(stopCh <-chan struct{}) Error {
 	r.syncWith()
 	return nil
 }
@@ -73,12 +73,12 @@ type Cacher_kubernetes13135 struct {
 }
 
 func (c *Cacher_kubernetes13135) processEvent() {
-	c.Lock()
-	defer c.Unlock()
+	c.lock()
+	defer c.unlock()
 }
 
 func (c *Cacher_kubernetes13135) startCaching(stopChannel <-chan struct{}) {
-	c.Lock()
+	c.lock()
 	for {
 		err := c.reflector.ListAndWatch(stopChannel)
 		if err == nil {
@@ -94,20 +94,20 @@ type WatchCache_kubernetes13135 struct {
 }
 
 func (w *WatchCache_kubernetes13135) SetOnEvent(onEvent func()) {
-	w.Lock()
-	defer w.Unlock()
+	w.lock()
+	defer w.unlock()
 	w.onEvent = onEvent
 }
 
 func (w *WatchCache_kubernetes13135) SetOnReplace(onReplace func()) {
-	w.Lock()
-	defer w.Unlock()
+	w.lock()
+	defer w.unlock()
 	w.onReplace = onReplace
 }
 
 func (w *WatchCache_kubernetes13135) processEvent() {
-	w.Lock()
-	defer w.Unlock()
+	w.lock()
+	defer w.unlock()
 	if w.onEvent != nil {
 		w.onEvent()
 	}
@@ -118,8 +118,8 @@ func (w *WatchCache_kubernetes13135) Add(obj interface{}) {
 }
 
 func (w *WatchCache_kubernetes13135) Replace(obj interface{}) {
-	w.Lock()
-	defer w.Unlock()
+	w.lock()
+	defer w.unlock()
 	if w.onReplace != nil {
 		w.onReplace()
 	}
@@ -132,22 +132,22 @@ func NewCacher_kubernetes13135(stopCh <-chan struct{}) *Cacher_kubernetes13135 {
 		watchCache:  watchCache,
 		reflector:   NewReflector_kubernetes13135(watchCache),
 	}
-	cacher.initialized.Add(1)
+	cacher.initialized.add(1)
 	watchCache.SetOnReplace(func() {
-		cacher.initOnce.Do(func() { cacher.initialized.Done() })
-		cacher.Unlock()
+		cacher.initOnce.do(func() { cacher.initialized.done() })
+		cacher.unlock()
 	})
 	watchCache.SetOnEvent(cacher.processEvent)
 	go Util_kubernetes13135(func() { cacher.startCaching(stopCh) }, 0, stopCh) // G2
-	cacher.initialized.Wait()
+	cacher.initialized.wait()
 	return cacher
 }
 
 func Kubernetes13135() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	StopChannel_kubernetes13135 = make(chan struct{})

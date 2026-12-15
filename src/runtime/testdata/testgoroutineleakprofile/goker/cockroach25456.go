@@ -72,13 +72,13 @@ func (tc *testContext_cockroach25456) StartWithStoreConfig(stopper *Stopper_cock
 }
 
 func Cockroach25456() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
 		// Yield several times to allow the child goroutine to run.
 		for i := 0; i < yieldCount; i++ {
-			runtime.Gosched()
+			runtime.gosched()
 		}
-		prof.WriteTo(os.Stdout, 2)
+		prof.write_to(os.stdout, 2)
 	}()
 	go func() { // G1
 		stopper := NewStopper_cockroach25456()

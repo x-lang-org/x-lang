@@ -1079,7 +1079,10 @@ function (mutable ctxt: &Context).import_go(mutable p: &Package, path: string, s
             parent = d
         }
     }
-    let go_cmd = filepath::join(ctxt.goroot, "bin", "go")
+    let mutable go_cmd = filepath::join(ctxt.goroot, "bin", "x")
+    if runtime::GOOS == "windows" {
+        go_cmd += ".exe"
+    }
     let mutable cmd = exec::command(go_cmd, "list", "-e", "-compiler=" + ctxt.compiler, "-tags=" + strings::join(ctxt.build_tags, ","), "-installsuffix=" + ctxt.install_suffix, "-f={{.Dir}}\n{{.ImportPath}}\n{{.Root}}\n{{.Goroot}}\n{{if .Error}}{{.Error}}{{end}}\n", "--", path)
     if ctxt.dir != "" {
         cmd.dir = ctxt.dir
@@ -1099,7 +1102,7 @@ function (mutable ctxt: &Context).import_go(mutable p: &Package, path: string, s
     {
         let err = cmd.run()
         if err != nil {
-            return fmt::errorf("go/build: go list %s: %v\n%s\n", path, err, stderr.string())
+            return fmt::errorf("go/build: x list %s: %v\n%s\n", path, err, stderr.string())
         }
     }
     let f = strings::split_n(stdout.string(), "\n", 5)

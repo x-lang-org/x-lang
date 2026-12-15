@@ -16,11 +16,11 @@ func init() {
 
 // SignalPid1 is a helper for TestSignalPid1.
 func SignalPid1() {
-	if os.Getpid() != 1 {
-		fmt.Fprintln(os.Stderr, "I am not PID 1")
+	if os.getpid() != 1 {
+		fmt.fprintln(os.stderr, "I am not PID 1")
 		return
 	}
-	fmt.Println("ready")
+	fmt.println("ready")
 
-	time.Sleep(time.Hour)
+	time.sleep(time.HOUR)
 }

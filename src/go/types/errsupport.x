@@ -25,12 +25,12 @@ function (mutable check: &Checker).lookup_error(typ: Type, sel: string, obj: Obj
             assert(alt != sel)
             e = MISSPELLED
         } else if is_exported(sel) {
-            if is_exported(alt) {
+            if obj.exported() {
                 e = MISSPELLED
             } else if tail(sel) == tail(alt) {
                 e = UNEXPORTED
             }
-        } else if is_exported(alt) {
+        } else if obj.exported() {
             if tail(sel) == tail(alt) {
                 e = MISSPELLED
             }

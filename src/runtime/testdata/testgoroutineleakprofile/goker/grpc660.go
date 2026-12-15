@@ -30,7 +30,7 @@ func (bc *benchmarkClient_grpc660) doCloseLoopUnary() {
 	for {
 		done := make(chan bool)
 		go func() { // G2
-			if rand.Intn(10) > 7 {
+			if rand.intn(10) > 7 {
 				done <- false
 				return
 			}
@@ -45,13 +45,13 @@ func (bc *benchmarkClient_grpc660) doCloseLoopUnary() {
 }
 
 func Grpc660() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
 		// Yield several times to allow the child goroutine to run.
 		for i := 0; i < yieldCount; i++ {
-			runtime.Gosched()
+			runtime.gosched()
 		}
-		prof.WriteTo(os.Stdout, 2)
+		prof.write_to(os.stdout, 2)
 	}()
 	go func() {
 		bc := &benchmarkClient_grpc660{

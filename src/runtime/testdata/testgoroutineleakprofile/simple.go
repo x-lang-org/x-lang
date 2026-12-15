@@ -38,7 +38,7 @@ func init() {
 }
 
 func NilRecv() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	go func() {
 		var c chan int
 		<-c
@@ -46,13 +46,13 @@ func NilRecv() {
 	}()
 	// Yield several times to allow the child goroutine to run.
 	for i := 0; i < yieldCount; i++ {
-		runtime.Gosched()
+		runtime.gosched()
 	}
-	prof.WriteTo(os.Stdout, 2)
+	prof.write_to(os.stdout, 2)
 }
 
 func NilSend() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	go func() {
 		var c chan int
 		c <- 0
@@ -60,39 +60,39 @@ func NilSend() {
 	}()
 	// Yield several times to allow the child goroutine to run.
 	for i := 0; i < yieldCount; i++ {
-		runtime.Gosched()
+		runtime.gosched()
 	}
-	prof.WriteTo(os.Stdout, 2)
+	prof.write_to(os.stdout, 2)
 }
 
 func ChanRecv() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	go func() {
 		<-make(chan int)
 		panic("should not be reached")
 	}()
 	// Yield several times to allow the child goroutine to run.
 	for i := 0; i < yieldCount; i++ {
-		runtime.Gosched()
+		runtime.gosched()
 	}
-	prof.WriteTo(os.Stdout, 2)
+	prof.write_to(os.stdout, 2)
 }
 
 func SelectNoCases() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	go func() {
 		select {}
 		panic("should not be reached")
 	}()
 	// Yield several times to allow the child goroutine to run.
 	for i := 0; i < yieldCount; i++ {
-		runtime.Gosched()
+		runtime.gosched()
 	}
-	prof.WriteTo(os.Stdout, 2)
+	prof.write_to(os.stdout, 2)
 }
 
 func SelectNoCasesMain() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	ch := make(chan int)
 	go func() {
 		// Should be reported as a leak.
@@ -100,33 +100,33 @@ func SelectNoCasesMain() {
 	}()
 	go func() {
 		for i := 0; i < yieldCount; i++ {
-			runtime.Gosched()
+			runtime.gosched()
 		}
 		// Write a goroutine leak profile from
 		// the child goroutine.
-		prof.WriteTo(os.Stdout, 2)
+		prof.write_to(os.stdout, 2)
 		// Forcefully exit the program.
-		os.Exit(0)
+		os.exit(0)
 	}()
 	// Should not be reported as a leak.
 	select {}
 }
 
 func ChanSend() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	go func() {
 		make(chan int) <- 0
 		panic("should not be reached")
 	}()
 	// Yield several times to allow the child goroutine to run.
 	for i := 0; i < yieldCount; i++ {
-		runtime.Gosched()
+		runtime.gosched()
 	}
-	prof.WriteTo(os.Stdout, 2)
+	prof.write_to(os.stdout, 2)
 }
 
 func Select() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	go func() {
 		select {
 		case make(chan int) <- 0:
@@ -136,140 +136,140 @@ func Select() {
 	}()
 	// Yield several times to allow the child goroutine to run.
 	for i := 0; i < yieldCount; i++ {
-		runtime.Gosched()
+		runtime.gosched()
 	}
-	prof.WriteTo(os.Stdout, 2)
+	prof.write_to(os.stdout, 2)
 }
 
 func WaitGroup() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	go func() {
 		var wg sync.WaitGroup
-		wg.Add(1)
-		wg.Wait()
+		wg.add(1)
+		wg.wait()
 		panic("should not be reached")
 	}()
 	// Yield several times to allow the child goroutine to run.
 	for i := 0; i < yieldCount; i++ {
-		runtime.Gosched()
+		runtime.gosched()
 	}
-	prof.WriteTo(os.Stdout, 2)
+	prof.write_to(os.stdout, 2)
 }
 
 func MutexStack() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	for i := 0; i < 1000; i++ {
 		go func() {
 			var mu sync.Mutex
-			mu.Lock()
-			mu.Lock()
+			mu.lock()
+			mu.lock()
 			panic("should not be reached")
 		}()
 	}
 	// Yield several times to allow the child goroutine to run.
 	for i := 0; i < yieldCount; i++ {
-		runtime.Gosched()
+		runtime.gosched()
 	}
-	prof.WriteTo(os.Stdout, 2)
+	prof.write_to(os.stdout, 2)
 }
 
 func MutexHeap() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	for i := 0; i < 1000; i++ {
 		go func() {
 			mu := &sync.Mutex{}
 			go func() {
-				mu.Lock()
-				mu.Lock()
+				mu.lock()
+				mu.lock()
 				panic("should not be reached")
 			}()
 		}()
 	}
 	// Yield several times to allow the child goroutine to run.
 	for i := 0; i < yieldCount; i++ {
-		runtime.Gosched()
+		runtime.gosched()
 	}
-	prof.WriteTo(os.Stdout, 2)
+	prof.write_to(os.stdout, 2)
 }
 
 func RWMutexRLock() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	go func() {
 		mu := &sync.RWMutex{}
-		mu.Lock()
-		mu.RLock()
+		mu.lock()
+		mu.r_lock()
 		panic("should not be reached")
 	}()
 	// Yield several times to allow the child goroutine to run.
 	for i := 0; i < yieldCount; i++ {
-		runtime.Gosched()
+		runtime.gosched()
 	}
-	prof.WriteTo(os.Stdout, 2)
+	prof.write_to(os.stdout, 2)
 }
 
 func RWMutexLock() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	go func() {
 		mu := &sync.RWMutex{}
-		mu.Lock()
-		mu.Lock()
+		mu.lock()
+		mu.lock()
 		panic("should not be reached")
 	}()
 	// Yield several times to allow the child goroutine to run.
 	for i := 0; i < yieldCount; i++ {
-		runtime.Gosched()
+		runtime.gosched()
 	}
-	prof.WriteTo(os.Stdout, 2)
+	prof.write_to(os.stdout, 2)
 }
 
 func Cond() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	go func() {
-		cond := sync.NewCond(&sync.Mutex{})
-		cond.L.Lock()
-		cond.Wait()
+		cond := sync.new_cond(&sync.Mutex{})
+		cond.l.lock()
+		cond.wait()
 		panic("should not be reached")
 	}()
 	// Yield several times to allow the child goroutine to run.
 	for i := 0; i < yieldCount; i++ {
-		runtime.Gosched()
+		runtime.gosched()
 	}
-	prof.WriteTo(os.Stdout, 2)
+	prof.write_to(os.stdout, 2)
 }
 
 func Mixed() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	go func() {
 		ch := make(chan int)
 		wg := sync.WaitGroup{}
-		wg.Add(1)
+		wg.add(1)
 		go func() {
 			ch <- 0
-			wg.Done()
+			wg.done()
 			panic("should not be reached")
 		}()
-		wg.Wait()
+		wg.wait()
 		<-ch
 		panic("should not be reached")
 	}()
 	// Yield several times to allow the child goroutine to run.
 	for i := 0; i < yieldCount; i++ {
-		runtime.Gosched()
+		runtime.gosched()
 	}
-	prof.WriteTo(os.Stdout, 2)
+	prof.write_to(os.stdout, 2)
 }
 
 var ch = make(chan int)
 
 // No leak should be reported by this test
 func NoLeakGlobal() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	go func() {
 		<-ch
 	}()
 	// Yield several times to allow the child goroutine to run.
 	for i := 0; i < yieldCount; i++ {
-		runtime.Gosched()
+		runtime.gosched()
 	}
-	prof.WriteTo(os.Stdout, 2)
+	prof.write_to(os.stdout, 2)
 }

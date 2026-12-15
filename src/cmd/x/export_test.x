@@ -5,6 +5,3 @@
 // X 0.0.1 — src/cmd/go/export_test.x
 module main
 
-export function main() {
-    main_inner()
-}

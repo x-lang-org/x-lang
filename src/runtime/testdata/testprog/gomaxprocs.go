@@ -20,22 +20,22 @@ func init() {
 }
 
 func PrintGOMAXPROCS() {
-	println(runtime.GOMAXPROCS(0))
+	println(runtime.gomaxprocs(0))
 }
 
 func mustSetCPUMax(path string, quota int64) {
 	q := "max"
 	if quota >= 0 {
-		q = strconv.FormatInt(quota, 10)
+		q = strconv.format_int(quota, 10)
 	}
-	buf := fmt.Sprintf("%s 100000", q)
-	if err := os.WriteFile(path, []byte(buf), 0); err != nil {
-		panic(fmt.Sprintf("error setting cpu.max: %v", err))
+	buf := fmt.sprintf("%s 100000", q)
+	if err := os.write_file(path, []byte(buf), 0); err != nil {
+		panic(fmt.sprintf("error setting cpu.max: %v", err))
 	}
 }
 
 func mustParseInt64(s string) int64 {
-	v, err := strconv.ParseInt(s, 10, 64)
+	v, err := strconv.parse_int(s, 10, 64)
 	if err != nil {
 		panic(err)
 	}
@@ -46,33 +46,33 @@ func mustParseInt64(s string) int64 {
 // GO_TEST_CPU_MAX_PATH: Path to cgroup v2 cpu.max file.
 // GO_TEST_CPU_MAX_QUOTA: CPU quota to set.
 func SetLimitThenDefaultGOMAXPROCS() {
-	path := os.Getenv("GO_TEST_CPU_MAX_PATH")
-	quota := mustParseInt64(os.Getenv("GO_TEST_CPU_MAX_QUOTA"))
+	path := os.getenv("GO_TEST_CPU_MAX_PATH")
+	quota := mustParseInt64(os.getenv("GO_TEST_CPU_MAX_QUOTA"))
 
 	mustSetCPUMax(path, quota)
 
-	runtime.SetDefaultGOMAXPROCS()
-	println(runtime.GOMAXPROCS(0))
+	runtime.set_default_gomaxprocs()
+	println(runtime.gomaxprocs(0))
 }
 
 // Wait for GOMAXPROCS to change from from to to. Times out after 10s.
 func waitForMaxProcsChange(from, to int) {
-	start := time.Now()
+	start := time.now()
 	for {
-		if time.Since(start) > 10*time.Second {
+		if time.since(start) > 10*time.SECOND {
 			panic("no update for >10s")
 		}
 
-		procs := runtime.GOMAXPROCS(0)
+		procs := runtime.gomaxprocs(0)
 		println("GOMAXPROCS:", procs)
 		if procs == to {
 			return
 		}
 		if procs != from {
-			panic(fmt.Sprintf("GOMAXPROCS change got %d want %d", procs, to))
+			panic(fmt.sprintf("GOMAXPROCS change got %d want %d", procs, to))
 		}
 
-		time.Sleep(100*time.Millisecond)
+		time.sleep(100*time.MILLISECOND)
 	}
 }
 
@@ -81,19 +81,19 @@ func waitForMaxProcsChange(from, to int) {
 // It is impossible to assert that it never changes, so this just makes sure it
 // stays for 5s.
 func mustNotChangeMaxProcs(curr int) {
-	start := time.Now()
+	start := time.now()
 	for {
-		if time.Since(start) > 5*time.Second {
+		if time.since(start) > 5*time.SECOND {
 			return
 		}
 
-		procs := runtime.GOMAXPROCS(0)
+		procs := runtime.gomaxprocs(0)
 		println("GOMAXPROCS:", procs)
 		if procs != curr {
-			panic(fmt.Sprintf("GOMAXPROCS change got %d want %d", procs, curr))
+			panic(fmt.sprintf("GOMAXPROCS change got %d want %d", procs, curr))
 		}
 
-		time.Sleep(100*time.Millisecond)
+		time.sleep(100*time.MILLISECOND)
 	}
 }
 
@@ -102,15 +102,15 @@ func mustNotChangeMaxProcs(curr int) {
 func UpdateGOMAXPROCS() {
 	// We start with no limit.
 
-	ncpu := runtime.NumCPU()
+	ncpu := runtime.num_cpu()
 
-	procs := runtime.GOMAXPROCS(0)
+	procs := runtime.gomaxprocs(0)
 	println("GOMAXPROCS:", procs)
 	if procs != ncpu {
-		panic(fmt.Sprintf("GOMAXPROCS got %d want %d", procs, ncpu))
+		panic(fmt.sprintf("GOMAXPROCS got %d want %d", procs, ncpu))
 	}
 
-	path := os.Getenv("GO_TEST_CPU_MAX_PATH")
+	path := os.getenv("GO_TEST_CPU_MAX_PATH")
 
 	// Drop down to 3 CPU.
 	mustSetCPUMax(path, 300000)
@@ -129,21 +129,21 @@ func UpdateGOMAXPROCS() {
 	waitForMaxProcsChange(3, ncpu)
 
 	// Setting GOMAXPROCS explicitly disables updates.
-	runtime.GOMAXPROCS(3)
+	runtime.gomaxprocs(3)
 	mustSetCPUMax(path, 200000)
 	mustNotChangeMaxProcs(3)
 
 	// Re-enable updates. Change is immediately visible.
-	runtime.SetDefaultGOMAXPROCS()
-	procs = runtime.GOMAXPROCS(0)
+	runtime.set_default_gomaxprocs()
+	procs = runtime.gomaxprocs(0)
 	println("GOMAXPROCS:", procs)
 	if procs != 2 {
-		panic(fmt.Sprintf("GOMAXPROCS got %d want %d", procs, 2))
+		panic(fmt.sprintf("GOMAXPROCS got %d want %d", procs, 2))
 	}
 
 	// Setting GOMAXPROCS to itself also disables updates, despite not
 	// changing the value itself.
-	runtime.GOMAXPROCS(runtime.GOMAXPROCS(0))
+	runtime.gomaxprocs(runtime.gomaxprocs(0))
 	mustSetCPUMax(path, 300000)
 	mustNotChangeMaxProcs(2)
 
@@ -155,10 +155,10 @@ func UpdateGOMAXPROCS() {
 func DontUpdateGOMAXPROCS() {
 	// The caller has disabled updates. Make sure they don't happen.
 
-	curr := runtime.GOMAXPROCS(0)
+	curr := runtime.gomaxprocs(0)
 	println("GOMAXPROCS:", curr)
 
-	path := os.Getenv("GO_TEST_CPU_MAX_PATH")
+	path := os.getenv("GO_TEST_CPU_MAX_PATH")
 	mustSetCPUMax(path, 300000)
 	mustNotChangeMaxProcs(curr)
 

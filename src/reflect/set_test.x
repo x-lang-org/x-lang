@@ -216,19 +216,19 @@ export function test_implements(mutable t: &testing::T) {
 }
 
 let assignable_tests: [struct { x: any, t: any, b: boolean }] = [
-    struct { x: any, t: any, b: boolean } { x: &Channel<integer>::zero(), t: &Channel<integer>::zero(), b: true },
-    struct { x: any, t: any, b: boolean } { x: &Channel<integer>::zero(), t: &Channel<integer>::zero(), b: false },
+    struct { x: any, t: any, b: boolean } { x: &Channel<integer>::zero(), t: &Channel<out integer>::zero(), b: true },
+    struct { x: any, t: any, b: boolean } { x: &Channel<out integer>::zero(), t: &Channel<integer>::zero(), b: false },
     struct { x: any, t: any, b: boolean } { x: &(&integer)::zero(), t: &IntPtr::zero(), b: true },
     struct { x: any, t: any, b: boolean } { x: &IntPtr::zero(), t: &(&integer)::zero(), b: true },
     struct { x: any, t: any, b: boolean } { x: &IntPtr::zero(), t: &IntPtr1::zero(), b: false },
-    struct { x: any, t: any, b: boolean } { x: &Ch::zero(), t: &Channel<any>::zero(), b: true }
+    struct { x: any, t: any, b: boolean } { x: &Ch::zero(), t: &Channel<out any>::zero(), b: true }
 ]
 
 export type IntPtr = &integer
 
 export type IntPtr1 = &integer
 
-export type Ch = Channel<any>
+export type Ch = Channel<out any>
 
 export function test_assignable_to(mutable t: &testing::T) {
     for tt in assignable_tests.extend(implements_tests) {

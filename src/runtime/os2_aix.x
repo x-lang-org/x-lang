@@ -347,7 +347,7 @@ function mprotect(addr: unsafe::Pointer, n: uintptr, prot: int32) -> (unsafe::Po
 function munmap_inner(addr: unsafe::Pointer, n: uintptr) {
     let (r, err) = syscall2(&libc_munmap, addr as uintptr, n as uintptr)
     if r as int32 == -1 {
-        println("syscall munmap failed: ", err as Hex)
+        println("syscall munmap failed: ", err as hex)
         throw("syscall munmap")
     }
 }
@@ -356,7 +356,7 @@ function munmap_inner(addr: unsafe::Pointer, n: uintptr) {
 function madvise(addr: unsafe::Pointer, n: uintptr, flags: int32) {
     let (r, err) = syscall3(&libc_madvise, addr as uintptr, n as uintptr, flags as uintptr)
     if r as int32 == -1 {
-        println("syscall madvise failed: ", err as Hex)
+        println("syscall madvise failed: ", err as hex)
         throw("syscall madvise")
     }
 }
@@ -369,7 +369,7 @@ function sigaction(sig: uintptr, new: &Sigactiont, old: &Sigactiont) {
     if gp != nil {
         let (r, err) = syscall3(&libc_sigaction, sig, new as unsafe::Pointer as uintptr, old as unsafe::Pointer as uintptr)
         if r as int32 == -1 {
-            println("Sigaction failed for sig: ", sig, " with error:", err as Hex)
+            println("Sigaction failed for sig: ", sig, " with error:", err as hex)
             throw("syscall sigaction")
         }
         return
@@ -381,7 +381,7 @@ function sigaction(sig: uintptr, new: &Sigactiont, old: &Sigactiont) {
 function sigaltstack(new: &Stackt, old: &Stackt) {
     let (r, err) = syscall2(&libc_sigaltstack, new as unsafe::Pointer as uintptr, old as unsafe::Pointer as uintptr)
     if r as int32 == -1 {
-        println("syscall sigaltstack failed: ", err as Hex)
+        println("syscall sigaltstack failed: ", err as hex)
         throw("syscall sigaltstack")
     }
 }
@@ -405,7 +405,7 @@ function usleep_no_g(us: uint32) {
 function usleep_inner(us: uint32) {
     let (r, err) = syscall1(&libc_usleep, us as uintptr)
     if r as int32 == -1 {
-        println("syscall usleep failed: ", err as Hex)
+        println("syscall usleep failed: ", err as hex)
         throw("syscall usleep")
     }
 }
@@ -420,7 +420,7 @@ function clock_gettime(clockid: int32, tp: &Timespec) -> int32 {
 function setitimer(mode: int32, new: &Itimerval, old: &Itimerval) {
     let (r, err) = syscall3(&libc_setitimer, mode as uintptr, new as unsafe::Pointer as uintptr, old as unsafe::Pointer as uintptr)
     if r as int32 == -1 {
-        println("syscall setitimer failed: ", err as Hex)
+        println("syscall setitimer failed: ", err as hex)
         throw("syscall setitimer")
     }
 }
@@ -459,7 +459,7 @@ function sem_timedwait(sem: &Semt, timeout: &Timespec) -> (int32, int32) {
 function raise(sig: uint32) {
     let (r, err) = syscall1(&libc_raise, sig as uintptr)
     if r as int32 == -1 {
-        println("syscall raise failed: ", err as Hex)
+        println("syscall raise failed: ", err as hex)
         throw("syscall raise")
     }
 }
@@ -468,7 +468,7 @@ function raise(sig: uint32) {
 function raiseproc(sig: uint32) {
     let (pid, err) = syscall0(&libc_getpid)
     if pid as int32 == -1 {
-        println("syscall getpid failed: ", err as Hex)
+        println("syscall getpid failed: ", err as hex)
         throw("syscall raiseproc")
     }
     syscall2(&libc_kill, pid, sig as uintptr)
@@ -485,7 +485,7 @@ function osyield_no_g() {
 function osyield() {
     let (r, err) = syscall0(&libc_sched_yield)
     if r as int32 == -1 {
-        println("syscall osyield failed: ", err as Hex)
+        println("syscall osyield failed: ", err as hex)
         throw("syscall osyield")
     }
 }
@@ -575,7 +575,7 @@ function sigprocmask(how: int32, new: &Sigset, old: &Sigset) {
     if gp != nil and gp.m != nil {
         let (r, err) = syscall3(&libpthread_sigthreadmask, how as uintptr, new as unsafe::Pointer as uintptr, old as unsafe::Pointer as uintptr)
         if r as int32 != 0 {
-            println("syscall sigthreadmask failed: ", err as Hex)
+            println("syscall sigthreadmask failed: ", err as hex)
             throw("syscall sigthreadmask")
         }
         return

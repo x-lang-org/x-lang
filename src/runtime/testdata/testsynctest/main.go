@@ -20,12 +20,12 @@ import (
 // This includes the os package, which creates finalizers at init time.
 
 func numGCCycles() uint64 {
-	samples := []metrics.Sample{{Name: "/gc/cycles/total:gc-cycles"}}
-	metrics.Read(samples)
-	if samples[0].Value.Kind() == metrics.KindBad {
+	samples := []metrics.Sample{{name: "/gc/cycles/total:gc-cycles"}}
+	metrics.read(samples)
+	if samples[0].value.kind() == metrics.KIND_BAD {
 		panic("metric not supported")
 	}
-	return samples[0].Value.Uint64()
+	return samples[0].value.uint64()
 }
 
 type T struct {
@@ -39,17 +39,17 @@ func main() {
 		finalizerCh atomic.Pointer[chan struct{}]
 		cleanupCh   atomic.Pointer[chan struct{}]
 	)
-	synctest.Run(func() {
+	synctest.run(func() {
 		// Start the finalizer and cleanup goroutines.
 		{
 			p := new(T)
-			runtime.SetFinalizer(p, func(*T) {
+			runtime.set_finalizer(p, func(*T) {
 				ch := make(chan struct{})
-				finalizerCh.Store(&ch)
+				finalizerCh.store(&ch)
 			})
-			runtime.AddCleanup(p, func(struct{}) {
+			runtime.add_cleanup(p, func(struct{}) {
 				ch := make(chan struct{})
-				cleanupCh.Store(&ch)
+				cleanupCh.store(&ch)
 			}, struct{}{})
 		}
 		startingCycles := numGCCycles()
@@ -67,17 +67,17 @@ func main() {
 			for range 1000 {
 				v := new(T)
 				// Set finalizers on these values, just for added stress.
-				runtime.SetFinalizer(v, func(*T) {})
+				runtime.set_finalizer(v, func(*T) {})
 				ch1 <- v
 				<-ch2
 			}
 
 			// If we've improperly put a GC goroutine into the synctest group,
 			// this Wait is going to hang.
-			synctest.Wait()
+			synctest.wait()
 
 			// End the test after a couple of GC cycles have passed.
-			if numGCCycles()-startingCycles > 1 && finalizerCh.Load() != nil && cleanupCh.Load() != nil {
+			if numGCCycles()-startingCycles > 1 && finalizerCh.load() != nil && cleanupCh.load() != nil {
 				return
 			}
 		}
@@ -86,7 +86,7 @@ func main() {
 	// Close the channels created by the finalizer and cleanup func.
 	// If the funcs improperly ran inside the bubble, these channels are bubbled
 	// and trying to close them will panic.
-	close(*finalizerCh.Load())
-	close(*cleanupCh.Load())
+	close(*finalizerCh.load())
+	close(*cleanupCh.load())
 	println("success")
 }

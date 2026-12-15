@@ -26,9 +26,9 @@ type Stopper_cockroach24808 struct {
 }
 
 func (s *Stopper_cockroach24808) RunWorker(ctx context.Context, f func(context.Context)) {
-	s.stop.Add(1)
+	s.stop.add(1)
 	go func() {
-		defer s.stop.Done()
+		defer s.stop.done()
 		f(ctx)
 	}()
 }
@@ -58,13 +58,13 @@ func (c *Compactor_cockroach24808) Start(ctx context.Context, stopper *Stopper_c
 }
 
 func Cockroach24808() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
 		// Yield several times to allow the child goroutine to run.
 		for i := 0; i < yieldCount; i++ {
-			runtime.Gosched()
+			runtime.gosched()
 		}
-		prof.WriteTo(os.Stdout, 2)
+		prof.write_to(os.stdout, 2)
 	}()
 	go func() { // G1
 		stopper := &Stopper_cockroach24808{stopper: make(chan struct{})}
@@ -73,6 +73,6 @@ func Cockroach24808() {
 		compactor := &Compactor_cockroach24808{ch: make(chan struct{}, 1)}
 		compactor.ch <- struct{}{}
 
-		compactor.Start(context.Background(), stopper)
+		compactor.Start(context.background(), stopper)
 	}()
 }

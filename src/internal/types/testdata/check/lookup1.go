@@ -4,7 +4,7 @@
 
 package lookup
 
-import "math/big" // provides big.Float struct with unexported fields and methods
+import "math/big" // provides big.FloatValue struct with unexported fields and methods
 
 func _() {
 	var s struct {
@@ -60,16 +60,16 @@ func _() {
 }
 
 func _() {
-	var x big.Float
-	_ = x.neg // ERROR "x.neg undefined (type big.Float has no field or method neg, but does have method Neg)"
-	_ = x.nEg // ERROR "x.nEg undefined (type big.Float has no field or method nEg)"
-	_ = x.Neg
-	_ = x.NEg // ERROR "x.NEg undefined (type big.Float has no field or method NEg, but does have method Neg)"
+	var x big.FloatValue
+	_ = x.neg // OK
+	_ = x.Neg // ERROR "x.Neg undefined (type big.FloatValue has no field or method Neg, but does have method neg)"
+	_ = x.nEg // ERROR "x.nEg undefined (type big.FloatValue has no field or method nEg)"
+	_ = x.NeG // ERROR "x.NeG undefined (type big.FloatValue has no field or method NeG, but does have method neg)"
 
 	_ = x.form // ERROR "x.form undefined (cannot refer to unexported field form)"
-	_ = x.fOrm // ERROR "x.fOrm undefined (type big.Float has no field or method fOrm)"
-	_ = x.Form // ERROR "x.Form undefined (type big.Float has no field or method Form, but does have unexported field form)"
-	_ = x.FOrm // ERROR "x.FOrm undefined (type big.Float has no field or method FOrm)"
+	_ = x.fOrm // ERROR "x.fOrm undefined (type big.FloatValue has no field or method fOrm)"
+	_ = x.Form // ERROR "x.Form undefined (type big.FloatValue has no field or method Form, but does have unexported field form)"
+	_ = x.FOrm // ERROR "x.FOrm undefined (type big.FloatValue has no field or method FOrm)"
 }
 
 func _[P any](x P) {

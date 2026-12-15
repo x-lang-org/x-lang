@@ -20,23 +20,23 @@ import (
 )
 
 func main() {
-	testgen.Main(version.Go122, gen)
+	testgen.main(version.GO122, gen)
 }
 
 func gen(t *testgen.Trace) {
-	g1 := t.Generation(1)
+	g1 := t.generation(1)
 
 	// A running goroutine emits a task begin.
-	b1 := g1.Batch(trace.ThreadID(0), 0)
-	b1.Event("ProcStatus", trace.ProcID(0), tracev2.ProcRunning)
-	b1.Event("GoStatus", trace.GoID(1), trace.ThreadID(0), tracev2.GoRunning)
-	b1.Event("UserTaskBegin", trace.TaskID(2), trace.TaskID(0) /* 0 means no parent, not background */, "my task", testgen.NoStack)
+	b1 := g1.batch(trace.ThreadID(0), 0)
+	b1.event("ProcStatus", trace.ProcID(0), tracev2.PROC_RUNNING)
+	b1.event("GoStatus", trace.GoID(1), trace.ThreadID(0), tracev2.GO_RUNNING)
+	b1.event("UserTaskBegin", trace.TaskID(2), trace.TaskID(0) /* 0 means no parent, not background */, "my task", testgen.no_stack)
 
-	g2 := t.Generation(2)
+	g2 := t.generation(2)
 
 	// That same goroutine emits a task end in the following generation.
-	b2 := g2.Batch(trace.ThreadID(0), 5)
-	b2.Event("ProcStatus", trace.ProcID(0), tracev2.ProcRunning)
-	b2.Event("GoStatus", trace.GoID(1), trace.ThreadID(0), tracev2.GoRunning)
-	b2.Event("UserTaskEnd", trace.TaskID(2), testgen.NoStack)
+	b2 := g2.batch(trace.ThreadID(0), 5)
+	b2.event("ProcStatus", trace.ProcID(0), tracev2.PROC_RUNNING)
+	b2.event("GoStatus", trace.GoID(1), trace.ThreadID(0), tracev2.GO_RUNNING)
+	b2.event("UserTaskEnd", trace.TaskID(2), testgen.no_stack)
 }

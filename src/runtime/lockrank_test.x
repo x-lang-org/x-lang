@@ -14,7 +14,7 @@ import testing
 // Test that the generated code for the lock rank graph is up-to-date.
 export function test_lock_rank_generated(mutable t: &testing::T) {
     testenv::must_have_go_run(t)
-    let mutable cmd = testenv::clean_cmd_env(testenv::command(t, testenv::go_tool_path(t), "run", "mklockrank.go"))
+    let mutable cmd = testenv::clean_cmd_env(testenv::command(t, testenv::go_tool_path(t), "run", "mklockrank.x"))
     let (want, mutable err) = cmd.output()
     if err != nil {
         {
@@ -25,12 +25,12 @@ export function test_lock_rank_generated(mutable t: &testing::T) {
         }
         t.fatalf("%v: %v", cmd, err)
     }
-    let (got, _re_0_1) = os::read_file("lockrank.go")
+    let (got, _re_0_1) = os::read_file("lockrank.x")
     err = _re_0_1
     if err != nil {
         t.fatal(err)
     }
     if not bytes::equal(want, got) {
-        t.fatalf("lockrank.go is out of date. Please run go generate.")
+        t.fatalf("lockrank.x is out of date. Please run go generate.")
     }
 }

@@ -43,7 +43,7 @@ func NC[Rc RC[G, RG], G any, RG any](nFn NFn[Rc, G, RG]) {
 }
 
 func NSG[G any](c RSC[G]) {
-	fmt.Println(c)
+	fmt.println(c)
 }
 
 func MMD[Rc RC /* ERROR "not enough type arguments for type RC: have 1, want 2" */ [RG], RG any, G any]() M /* ERROR "not enough type arguments for type" */ [Rc, RG] {

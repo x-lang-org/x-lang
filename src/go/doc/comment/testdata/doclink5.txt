@@ -1,4 +1,4 @@
-{"DocLinkBaseURL": "https://pkg.go.dev"}
+{"doc_link_base_url": "https://pkg.go.dev"}
 -- input --
 [encoding/json.Marshal] is a doc link.
 -- markdown --

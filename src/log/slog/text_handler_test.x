@@ -46,7 +46,7 @@ export function test_text_handler(mutable t: &testing::T) {
         name: "struct",
         attr: any_val("x", &struct { export a: integer, b: integer } { a: 1, b: 2 }),
         want_key: "x",
-        want_val: "\"&{A:1 b:2}\"",
+        want_val: "\"&{a:1 b:2}\"",
     }, struct { name: string, attr: Attr, want_key: string, want_val: string } {
         name: "TextMarshaler",
         attr: any_val("t", Text { s: "abc" }),

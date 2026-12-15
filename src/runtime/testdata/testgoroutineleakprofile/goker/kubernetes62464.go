@@ -37,8 +37,8 @@ type stateMemory_kubernetes62464 struct {
 }
 
 func (s *stateMemory_kubernetes62464) GetCPUSetOrDefault() {
-	s.RLock()
-	defer s.RUnlock()
+	s.r_lock()
+	defer s.r_unlock()
 	if ok := s.GetCPUSet(); ok {
 		return
 	}
@@ -46,25 +46,25 @@ func (s *stateMemory_kubernetes62464) GetCPUSetOrDefault() {
 }
 
 func (s *stateMemory_kubernetes62464) GetCPUSet() bool {
-	runtime.Gosched()
-	s.RLock()
-	defer s.RUnlock()
+	runtime.gosched()
+	s.r_lock()
+	defer s.r_unlock()
 
-	if rand.Intn(10) > 5 {
+	if rand.intn(10) > 5 {
 		return true
 	}
 	return false
 }
 
 func (s *stateMemory_kubernetes62464) GetDefaultCPUSet() {
-	s.RLock()
-	defer s.RUnlock()
+	s.r_lock()
+	defer s.r_unlock()
 }
 
 func (s *stateMemory_kubernetes62464) SetDefaultCPUSet() {
-	s.Lock()
-	runtime.Gosched()
-	defer s.Unlock()
+	s.lock()
+	runtime.gosched()
+	defer s.unlock()
 }
 
 type staticPolicy_kubernetes62464 struct{}
@@ -104,10 +104,10 @@ func NewPolicyAndManager_kubernetes62464() (*staticPolicy_kubernetes62464, *mana
 ///
 
 func Kubernetes62464() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	for i := 0; i < 1000; i++ {

@@ -688,7 +688,7 @@ function (mutable r: &DebugLogReader).print_val() -> boolean {
             print(r.uvarint())
         }
         DEBUG_LOG_HEX | DEBUG_LOG_PTR => {
-            print(r.uvarint() as Hex)
+            print(r.uvarint() as hex)
         }
         DEBUG_LOG_STRING => {
             let mutable sl = r.uvarint()
@@ -754,7 +754,7 @@ function (mutable r: &DebugLogReader).print_val() -> boolean {
             }
         }
         _ => {
-            print("<unknown field type ", typ as Hex, " pos ", r.begin - 1, " end ", r.end, ">\n")
+            print("<unknown field type ", typ as hex, " pos ", r.begin - 1, " end ", r.end, ">\n")
             return false
         }
     }
@@ -867,13 +867,13 @@ function print_debug_log_pc(mutable pc: uintptr, return_pc: boolean) {
     if return_pc and (not fn.valid() or pc > fn.entry()) {
         pc -= 1
     }
-    print(pc as Hex)
+    print(pc as hex)
     if not fn.valid() {
         print(" [unknown PC]")
     } else {
         let name = funcname(fn)
         let (file, line) = funcline(fn, pc)
-        print(" [", name, "+", (pc - fn.entry()) as Hex, " ", file, ":", line, "]")
+        print(" [", name, "+", (pc - fn.entry()) as hex, " ", file, ":", line, "]")
     }
 }
 

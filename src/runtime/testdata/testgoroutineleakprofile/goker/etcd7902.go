@@ -55,31 +55,31 @@ func runElectionFunc_etcd7902() {
 func doRounds_etcd7902(rcs []roundClient_etcd7902, rounds int) {
 	var mu sync.Mutex
 	var wg sync.WaitGroup
-	wg.Add(len(rcs))
+	wg.add(len(rcs))
 	for i := range rcs {
 		go func(rc *roundClient_etcd7902) { // G2,G3
-			defer wg.Done()
+			defer wg.done()
 			for rc.progress < rounds || rounds <= 0 {
 				rc.acquire()
-				mu.Lock()
+				mu.lock()
 				rc.validate()
-				mu.Unlock()
-				time.Sleep(10 * time.Millisecond)
+				mu.unlock()
+				time.sleep(10 * time.MILLISECOND)
 				rc.progress++
-				mu.Lock()
+				mu.lock()
 				rc.release()
-				mu.Unlock()
+				mu.unlock()
 			}
 		}(&rcs[i])
 	}
-	wg.Wait()
+	wg.wait()
 }
 
 func Etcd7902() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 	for i := 0; i < 100; i++ {
 		go runElectionFunc_etcd7902() // G1

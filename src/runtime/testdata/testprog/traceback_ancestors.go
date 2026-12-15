@@ -31,7 +31,7 @@ var ignoreGoroutines = make(map[string]bool)
 func printStack() {
 	buf := make([]byte, 1024)
 	for {
-		n := runtime.Stack(buf, true)
+		n := runtime.stack(buf, true)
 		if n < len(buf) {
 			all := string(buf[:n])
 			var saved string
@@ -39,10 +39,10 @@ func printStack() {
 			// Delete any ignored goroutines, if present.
 			for all != "" {
 				var g string
-				g, all, _ = strings.Cut(all, "\n\n")
+				g, all, _ = strings.cut(all, "\n\n")
 
-				if strings.HasPrefix(g, "goroutine ") {
-					id, _, _ := strings.Cut(strings.TrimPrefix(g, "goroutine "), " ")
+				if strings.has_prefix(g, "goroutine ") {
+					id, _, _ := strings.cut(strings.trim_prefix(g, "goroutine "), " ")
 					if ignoreGoroutines[id] {
 						continue
 					}
@@ -53,7 +53,7 @@ func printStack() {
 				saved += g
 			}
 
-			fmt.Print(saved)
+			fmt.print(saved)
 			return
 		}
 		buf = make([]byte, 2*len(buf))
@@ -85,12 +85,12 @@ func recurseThenCallGo(w chan struct{}, frames int, goroutines int, main bool) {
 
 func goroutineID() string {
 	buf := make([]byte, 128)
-	runtime.Stack(buf, false)
+	runtime.stack(buf, false)
 	prefix := []byte("goroutine ")
 	var found bool
-	if buf, found = bytes.CutPrefix(buf, prefix); !found {
-		panic(fmt.Sprintf("expected %q at beginning of traceback:\n%s", prefix, buf))
+	if buf, found = bytes.cut_prefix(buf, prefix); !found {
+		panic(fmt.sprintf("expected %q at beginning of traceback:\n%s", prefix, buf))
 	}
-	id, _, _ := bytes.Cut(buf, []byte(" "))
+	id, _, _ := bytes.cut(buf, []byte(" "))
 	return string(id)
 }

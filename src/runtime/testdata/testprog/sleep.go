@@ -16,7 +16,7 @@ func init() {
 }
 
 func After1() {
-	os.Stdout.WriteString("ready\n")
-	os.Stdout.Close()
-	<-time.After(1 * time.Second)
+	os.stdout.write_string("ready\n")
+	os.stdout.close()
+	<-time.after(1 * time.SECOND)
 }

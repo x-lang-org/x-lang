@@ -45,7 +45,7 @@ const F_OMIT_EMPTY: FieldFlags = 128
 
 const F_MODE = F_ELEMENT | F_ATTR | F_CDATA | F_CHAR_DATA | F_INNER_XML | F_COMMENT | F_ANY
 
-const XML_NAME = "XMLName"
+const XML_NAME = "xml_name"
 
 let mutable tinfo_map: sync::Map
 

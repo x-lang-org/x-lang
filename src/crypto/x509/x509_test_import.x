@@ -28,7 +28,7 @@ function main() {
         subject: pkix::Name { common_name: "test", organization: ["Σ Acme Co"] },
         not_before: time::unix(1000, 0),
         not_after: time::unix(100000, 0),
-        key_usage: x509::key_usage_cert_sign,
+        key_usage: x509::KEY_USAGE_CERT_SIGN,
     }
     {
         (_, err) = x509::create_certificate(rand::reader, &template, &template, &rsa_priv.public_key, rsa_priv)

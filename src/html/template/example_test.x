@@ -12,7 +12,7 @@ import os
 import strings
 
 export function example() {
-    const TPL = "\n<!DOCTYPE html>\n<html>\n\t<head>\n\t\t<meta charset=\"UTF-8\">\n\t\t<title>{{.Title}}</title>\n\t</head>\n\t<body>\n\t\t{{range .Items}}<div>{{ . }}</div>{{else}}<div><strong>no rows</strong></div>{{end}}\n\t</body>\n</html>"
+    const TPL = "\n<!DOCTYPE html>\n<html>\n\t<head>\n\t\t<meta charset=\"UTF-8\">\n\t\t<title>{{.title}}</title>\n\t</head>\n\t<body>\n\t\t{{range .items}}<div>{{ . }}</div>{{else}}<div><strong>no rows</strong></div>{{end}}\n\t</body>\n</html>"
     let check = function(err: Error) {
         if err != nil {
             log::fatal(err)
@@ -55,7 +55,7 @@ export function example_escape() {
 }
 
 export function example_template_delims() {
-    const TEXT = "<<.Greeting>> {{.Name}}"
+    const TEXT = "<<.greeting>> {{.name}}"
     let data = struct { export greeting: string, export name: string } { greeting: "Hello", name: "Joe" }
     let mutable t = template::must(template::new("tpl").delims("<<", ">>").parse(TEXT))
     let err = t.execute(os::stdout, data)

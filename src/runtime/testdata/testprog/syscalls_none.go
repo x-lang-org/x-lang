@@ -11,18 +11,18 @@ func gettid() int {
 	return 0
 }
 
-func tidExists(tid int) (exists, supported bool, err error) {
+func tidExists(tid int) (exists, supported bool, err Error) {
 	return false, false, nil
 }
 
-func getcwd() (string, error) {
+func getcwd() (string, Error) {
 	return "", nil
 }
 
-func unshareFs() error {
+func unshareFs() Error {
 	return nil
 }
 
-func chdir(path string) error {
+func chdir(path string) Error {
 	return nil
 }

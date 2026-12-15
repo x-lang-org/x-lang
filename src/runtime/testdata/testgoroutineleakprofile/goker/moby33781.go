@@ -24,15 +24,15 @@ func init() {
 }
 
 func monitor_moby33781(stop chan bool) {
-	probeInterval := time.Millisecond
-	probeTimeout := time.Millisecond
+	probeInterval := time.MILLISECOND
+	probeTimeout := time.MILLISECOND
 	for {
 		select {
 		case <-stop:
 			return
-		case <-time.After(probeInterval):
+		case <-time.after(probeInterval):
 			results := make(chan bool)
-			ctx, cancelProbe := context.WithTimeout(context.Background(), probeTimeout)
+			ctx, cancelProbe := context.with_timeout(context.background(), probeTimeout)
 			go func() { // G3
 				results <- true
 				close(results)
@@ -44,7 +44,7 @@ func monitor_moby33781(stop chan bool) {
 				return
 			case <-results:
 				cancelProbe()
-			case <-ctx.Done():
+			case <-ctx.done():
 				cancelProbe()
 				<-results
 			}
@@ -53,17 +53,17 @@ func monitor_moby33781(stop chan bool) {
 }
 
 func Moby33781() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 	for i := 0; i < 100; i++ {
 		go func(i int) {
 			stop := make(chan bool)
 			go monitor_moby33781(stop) // G1
 			go func() {                // G2
-				time.Sleep(time.Duration(i) * time.Millisecond)
+				time.sleep(time.Duration(i) * time.MILLISECOND)
 				stop <- true
 			}()
 		}(i)

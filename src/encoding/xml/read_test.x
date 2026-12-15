@@ -94,42 +94,42 @@ let atom_feed = Feed {
 const PATH_TEST_STRING = "\n<Result>\n    <Before>1</Before>\n    <Items>\n        <Item1>\n            <Value>A</Value>\n        </Item1>\n        <Item2>\n            <Value>B</Value>\n        </Item2>\n        <Item1>\n            <Value>C</Value>\n            <Value>D</Value>\n        </Item1>\n        <_>\n            <Value>E</Value>\n        </_>\n    </Items>\n    <After>2</After>\n</Result>\n"
 
 export struct PathTestItem {
-    export value: string,
+    export value: string `xml:"Value"`,
 }
 
 export struct PathTestA {
-    export items: [PathTestItem] `xml:">Item1"`,
-    export before: string,
-    export after: string,
+    export items: [PathTestItem] `xml:"Items>Item1"`,
+    export before: string `xml:"Before"`,
+    export after: string `xml:"After"`,
 }
 
 export struct PathTestB {
     export other: [PathTestItem] `xml:"Items>Item1"`,
-    export before: string,
-    export after: string,
+    export before: string `xml:"Before"`,
+    export after: string `xml:"After"`,
 }
 
 export struct PathTestC {
     export values1: [string] `xml:"Items>Item1>Value"`,
     export values2: [string] `xml:"Items>Item2>Value"`,
-    export before: string,
-    export after: string,
+    export before: string `xml:"Before"`,
+    export after: string `xml:"After"`,
 }
 
 export struct PathTestSet {
-    export item1: [PathTestItem],
+    export item1: [PathTestItem] `xml:"Item1"`,
 }
 
 export struct PathTestD {
     export other: PathTestSet `xml:"Items"`,
-    export before: string,
-    export after: string,
+    export before: string `xml:"Before"`,
+    export after: string `xml:"After"`,
 }
 
 export struct PathTestE {
     export underline: string `xml:"Items>_>Value"`,
-    export before: string,
-    export after: string,
+    export before: string `xml:"Before"`,
+    export after: string `xml:"After"`,
 }
 
 let path_tests: [any] = [
@@ -168,17 +168,17 @@ export struct BadPathTestB {
 }
 
 export struct BadPathTestC {
-    export first: string,
+    export first: string `xml:"First"`,
     export second: string `xml:"First"`,
 }
 
 export struct BadPathTestD {
-    export bad_path_embedded_a: BadPathEmbeddedA,
-    export bad_path_embedded_b: BadPathEmbeddedB,
+    export BadPathEmbeddedA,
+    export BadPathEmbeddedB,
 }
 
 export struct BadPathEmbeddedA {
-    export first: string,
+    export first: string `xml:"First"`,
 }
 
 export struct BadPathEmbeddedB {
@@ -187,17 +187,17 @@ export struct BadPathEmbeddedB {
 
 let bad_path_tests: [struct { v: any, e: any }] = [struct { v: any, e: any } { v: &BadPathTestA {}, e: &TagPathError {
     struct: reflect::type_for<BadPathTestA>(),
-    field1: "First",
+    field1: "first",
     tag1: "items>item1",
-    field2: "Second",
+    field2: "second",
     tag2: "items",
 } }, struct { v: any, e: any } { v: &BadPathTestB {}, e: &TagPathError {
     struct: reflect::type_for<BadPathTestB>(),
-    field1: "First",
+    field1: "first",
     tag1: "items>item1",
-    field2: "Second",
+    field2: "second",
     tag2: "items>item1>value",
-} }, struct { v: any, e: any } { v: &BadPathTestC {}, e: &TagPathError { struct: reflect::type_for<BadPathTestC>(), field1: "First", tag1: "", field2: "Second", tag2: "First" } }, struct { v: any, e: any } { v: &BadPathTestD {}, e: &TagPathError { struct: reflect::type_for<BadPathTestD>(), field1: "First", tag1: "", field2: "Second", tag2: "First" } }]
+} }, struct { v: any, e: any } { v: &BadPathTestC {}, e: &TagPathError { struct: reflect::type_for<BadPathTestC>(), field1: "first", tag1: "First", field2: "second", tag2: "First" } }, struct { v: any, e: any } { v: &BadPathTestD {}, e: &TagPathError { struct: reflect::type_for<BadPathTestD>(), field1: "first", tag1: "First", field2: "second", tag2: "First" } }]
 
 export function test_unmarshal_bad_paths(mutable t: &testing::T) {
     for tt in bad_path_tests {
@@ -214,7 +214,7 @@ const WITHOUT_NAME_TYPE_DATA = "\n<?xml version=\"1.0\" charset=\"utf-8\"?>\n<Te
 
 export struct TestThree {
     export xml_name: Name `xml:"Test3"`,
-    export attr: string `xml:",attr"`,
+    export attr: string `xml:"Attr,attr"`,
 }
 
 export function test_unmarshal_without_name_type(mutable t: &testing::T) {
@@ -328,7 +328,7 @@ export function test_marshal_ns(mutable t: &testing::T) {
 }
 
 export struct TableAttrs {
-    export t_attr: TAttr,
+    export t_attr: TAttr `xml:"TAttr"`,
 }
 
 export struct TAttr {
@@ -407,7 +407,7 @@ export function test_marshal_ns_attr(mutable t: &testing::T) {
 }
 
 export struct MyCharData {
-    body: string,
+    body: string `xml:"body"`,
 }
 
 export function (mutable m: &MyCharData).unmarshal_xml(mutable d: &Decoder, start: StartElement) -> Error {
@@ -434,7 +434,7 @@ export function (m: &MyCharData).unmarshal_xml_attr(attr: Attr) -> Error {
 }
 
 export struct MyAttr {
-    attr: string,
+    attr: string `xml:"attr"`,
 }
 
 export function (mutable m: &MyAttr).unmarshal_xml_attr(attr: Attr) -> Error {
@@ -443,10 +443,10 @@ export function (mutable m: &MyAttr).unmarshal_xml_attr(attr: Attr) -> Error {
 }
 
 export struct MyStruct {
-    export data: &MyCharData,
-    export attr: &MyAttr `xml:",attr"`,
-    export data2: MyCharData,
-    export attr2: MyAttr `xml:",attr"`,
+    export data: &MyCharData `xml:"Data"`,
+    export attr: &MyAttr `xml:"Attr,attr"`,
+    export data2: MyCharData `xml:"Data2"`,
+    export attr2: MyAttr `xml:"Attr2,attr"`,
 }
 
 export function test_unmarshaler(mutable t: &testing::T) {
@@ -464,7 +464,7 @@ export function test_unmarshaler(mutable t: &testing::T) {
 }
 
 export struct Pea {
-    export cotelydon: string,
+    export cotelydon: string `xml:"Cotelydon"`,
 }
 
 export struct Pod {
@@ -533,37 +533,37 @@ export function test_invalid_inner_xml_type(mutable t: &testing::T) {
 }
 
 export struct Child {
-    export g: struct { export i: integer },
+    export g: struct { export i: integer } `xml:"G"`,
 }
 
 export struct ChildToEmbed {
-    export x: boolean,
+    export x: boolean `xml:"X"`,
 }
 
 export struct Parent {
-    export i: integer,
-    export i_ptr: &integer,
-    export is: [integer],
-    export i_ptrs: [&integer],
-    export f: float32,
-    export f_ptr: &float32,
-    export fs: [float32],
-    export f_ptrs: [&float32],
-    export b: boolean,
-    export b_ptr: &boolean,
-    export bs: [boolean],
-    export b_ptrs: [&boolean],
-    export bytes: [byte],
-    export bytes_ptr: &[byte],
-    export s: string,
-    export s_ptr: &string,
-    export ss: [string],
-    export s_ptrs: [&string],
-    export my_i: MyInt,
-    export child: Child,
-    export children: [Child],
-    export child_ptr: &Child,
-    export child_to_embed: ChildToEmbed,
+    export i: integer `xml:"I"`,
+    export i_ptr: &integer `xml:"IPtr"`,
+    export is: [integer] `xml:"Is"`,
+    export i_ptrs: [&integer] `xml:"IPtrs"`,
+    export f: float32 `xml:"F"`,
+    export f_ptr: &float32 `xml:"FPtr"`,
+    export fs: [float32] `xml:"Fs"`,
+    export f_ptrs: [&float32] `xml:"FPtrs"`,
+    export b: boolean `xml:"B"`,
+    export b_ptr: &boolean `xml:"BPtr"`,
+    export bs: [boolean] `xml:"Bs"`,
+    export b_ptrs: [&boolean] `xml:"BPtrs"`,
+    export bytes: [byte] `xml:"Bytes"`,
+    export bytes_ptr: &[byte] `xml:"BytesPtr"`,
+    export s: string `xml:"S"`,
+    export s_ptr: &string `xml:"SPtr"`,
+    export ss: [string] `xml:"Ss"`,
+    export s_ptrs: [&string] `xml:"SPtrs"`,
+    export my_i: MyInt `xml:"MyI"`,
+    export child: Child `xml:"Child"`,
+    export children: [Child] `xml:"Children"`,
+    export child_ptr: &Child `xml:"ChildPtr"`,
+    export ChildToEmbed,
 }
 
 const EMPTY_XML = "\n<Parent>\n    <I></I>\n    <IPtr></IPtr>\n    <Is></Is>\n    <IPtrs></IPtrs>\n    <F></F>\n    <FPtr></FPtr>\n    <Fs></Fs>\n    <FPtrs></FPtrs>\n    <B></B>\n    <BPtr></BPtr>\n    <Bs></Bs>\n    <BPtrs></BPtrs>\n    <Bytes></Bytes>\n    <BytesPtr></BytesPtr>\n    <S></S>\n    <SPtr></SPtr>\n    <Ss></Ss>\n    <SPtrs></SPtrs>\n    <MyI></MyI>\n    <Child></Child>\n    <Children></Children>\n    <ChildPtr></ChildPtr>\n    <X></X>\n</Parent>\n"
@@ -599,7 +599,7 @@ export function test_unmarshal_empty_values(mutable t: &testing::T) {
         s_ptrs: [&z_str],
         children: [Child {}],
         child_ptr: &Child {},
-        child_to_embed: ChildToEmbed {},
+        ChildToEmbed: ChildToEmbed {},
     }
     if not reflect::deep_equal(v, want) {
         t.fatalf("zero: Unmarshal:\nhave:  %#+v\nwant: %#+v", v, want)
@@ -641,7 +641,7 @@ export function test_unmarshal_empty_values(mutable t: &testing::T) {
         child: Child { g: struct { export i: integer } { i: v_int0 } },
         children: [Child { g: struct { export i: integer } { i: v_int0 } }],
         child_ptr: &Child { g: struct { export i: integer } { i: v_int0 } },
-        child_to_embed: ChildToEmbed { x: v_bool0 },
+        ChildToEmbed: ChildToEmbed { x: v_bool0 },
     }
     {
         let err = unmarshal(EMPTY_XML as [byte], v)
@@ -674,27 +674,27 @@ export function test_unmarshal_empty_values(mutable t: &testing::T) {
 }
 
 export struct WhitespaceValuesParent {
-    export b_false: boolean,
-    export b_true: boolean,
-    export i: integer,
-    export i_neg: integer,
-    export i8: int8,
-    export i8_neg: int8,
-    export i16: int16,
-    export i16_neg: int16,
-    export i32: int32,
-    export i32_neg: int32,
-    export i64: int64,
-    export i64_neg: int64,
-    export ui: uint,
-    export ui8: uint8,
-    export ui16: uint16,
-    export ui32: uint32,
-    export ui64: uint64,
-    export f32: float32,
-    export f32_neg: float32,
-    export f64: float,
-    export f64_neg: float,
+    export b_false: boolean `xml:"BFalse"`,
+    export b_true: boolean `xml:"BTrue"`,
+    export i: integer `xml:"I"`,
+    export i_neg: integer `xml:"INeg"`,
+    export i8: int8 `xml:"I8"`,
+    export i8_neg: int8 `xml:"I8Neg"`,
+    export i16: int16 `xml:"I16"`,
+    export i16_neg: int16 `xml:"I16Neg"`,
+    export i32: int32 `xml:"I32"`,
+    export i32_neg: int32 `xml:"I32Neg"`,
+    export i64: int64 `xml:"I64"`,
+    export i64_neg: int64 `xml:"I64Neg"`,
+    export ui: uint `xml:"UI"`,
+    export ui8: uint8 `xml:"UI8"`,
+    export ui16: uint16 `xml:"UI16"`,
+    export ui32: uint32 `xml:"UI32"`,
+    export ui64: uint64 `xml:"UI64"`,
+    export f32: float32 `xml:"F32"`,
+    export f32_neg: float32 `xml:"F32Neg"`,
+    export f64: float `xml:"F64"`,
+    export f64_neg: float `xml:"F64Neg"`,
 }
 
 const WHITESPACE_VALUES_XML = "\n<WhitespaceValuesParent>\n    <BFalse>   false   </BFalse>\n    <BTrue>   true   </BTrue>\n    <I>   266703   </I>\n    <INeg>   -266703   </INeg>\n    <I8>  112  </I8>\n    <I8Neg>  -112  </I8Neg>\n    <I16>  6703  </I16>\n    <I16Neg>  -6703  </I16Neg>\n    <I32>  266703  </I32>\n    <I32Neg>  -266703  </I32Neg>\n    <I64>  266703  </I64>\n    <I64Neg>  -266703  </I64Neg>\n    <UI>   266703   </UI>\n    <UI8>  112  </UI8>\n    <UI16>  6703  </UI16>\n    <UI32>  266703  </UI32>\n    <UI64>  266703  </UI64>\n    <F32>  266.703  </F32>\n    <F32Neg>  -266.703  </F32Neg>\n    <F64>  266.703  </F64>\n    <F64Neg>  -266.703  </F64Neg>\n</WhitespaceValuesParent>\n"
@@ -737,27 +737,27 @@ export function test_unmarshal_whitespace_values(mutable t: &testing::T) {
 }
 
 export struct WhitespaceAttrsParent {
-    export b_false: boolean `xml:",attr"`,
-    export b_true: boolean `xml:",attr"`,
-    export i: integer `xml:",attr"`,
-    export i_neg: integer `xml:",attr"`,
-    export i8: int8 `xml:",attr"`,
-    export i8_neg: int8 `xml:",attr"`,
-    export i16: int16 `xml:",attr"`,
-    export i16_neg: int16 `xml:",attr"`,
-    export i32: int32 `xml:",attr"`,
-    export i32_neg: int32 `xml:",attr"`,
-    export i64: int64 `xml:",attr"`,
-    export i64_neg: int64 `xml:",attr"`,
-    export ui: uint `xml:",attr"`,
-    export ui8: uint8 `xml:",attr"`,
-    export ui16: uint16 `xml:",attr"`,
-    export ui32: uint32 `xml:",attr"`,
-    export ui64: uint64 `xml:",attr"`,
-    export f32: float32 `xml:",attr"`,
-    export f32_neg: float32 `xml:",attr"`,
-    export f64: float `xml:",attr"`,
-    export f64_neg: float `xml:",attr"`,
+    export b_false: boolean `xml:"BFalse,attr"`,
+    export b_true: boolean `xml:"BTrue,attr"`,
+    export i: integer `xml:"I,attr"`,
+    export i_neg: integer `xml:"INeg,attr"`,
+    export i8: int8 `xml:"I8,attr"`,
+    export i8_neg: int8 `xml:"I8Neg,attr"`,
+    export i16: int16 `xml:"I16,attr"`,
+    export i16_neg: int16 `xml:"I16Neg,attr"`,
+    export i32: int32 `xml:"I32,attr"`,
+    export i32_neg: int32 `xml:"I32Neg,attr"`,
+    export i64: int64 `xml:"I64,attr"`,
+    export i64_neg: int64 `xml:"I64Neg,attr"`,
+    export ui: uint `xml:"UI,attr"`,
+    export ui8: uint8 `xml:"UI8,attr"`,
+    export ui16: uint16 `xml:"UI16,attr"`,
+    export ui32: uint32 `xml:"UI32,attr"`,
+    export ui64: uint64 `xml:"UI64,attr"`,
+    export f32: float32 `xml:"F32,attr"`,
+    export f32_neg: float32 `xml:"F32Neg,attr"`,
+    export f64: float `xml:"F64,attr"`,
+    export f64_neg: float `xml:"F64Neg,attr"`,
 }
 
 const WHITESPACE_ATTRS_XML = "\n<WhitespaceAttrsParent\n    BFalse=\"  false  \"\n    BTrue=\"  true  \"\n    I=\"  266703  \"\n    INeg=\"  -266703  \"\n    I8=\"  112  \"\n    I8Neg=\"  -112  \"\n    I16=\"  6703  \"\n    I16Neg=\"  -6703  \"\n    I32=\"  266703  \"\n    I32Neg=\"  -266703  \"\n    I64=\"  266703  \"\n    I64Neg=\"  -266703  \"\n    UI=\"  266703  \"\n    UI8=\"  112  \"\n    UI16=\"  6703  \"\n    UI32=\"  266703  \"\n    UI64=\"  266703  \"\n    F32=\"  266.703  \"\n    F32Neg=\"  -266.703  \"\n    F64=\"  266.703  \"\n    F64Neg=\"  -266.703  \"\n>\n</WhitespaceAttrsParent>\n"
@@ -884,7 +884,7 @@ struct StandardNode {
 }
 
 struct CustomUnmarshalerNode {
-    export body: StandardNode,
+    export body: StandardNode `xml:"Body"`,
 }
 
 export function (mutable e: &CustomUnmarshalerNode).unmarshal_xml(mutable d: &Decoder, mutable start: StartElement) -> Error {
@@ -919,7 +919,7 @@ export function test_decode_element_depth_bypass(mutable t: &testing::T) {
 }
 
 struct ManualNode {
-    export child: &ManualNode,
+    export child: &ManualNode `xml:"Child"`,
 }
 
 export function (mutable m: &ManualNode).unmarshal_xml(mutable d: &Decoder, start: StartElement) -> Error {

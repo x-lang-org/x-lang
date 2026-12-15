@@ -9,7 +9,7 @@ import go.token
 import os
 import testing
 
-let src = read_file("../printer/nodes.go")
+let src = read_file("../printer/testdata/parser.go")
 
 function read_file(filename: string) -> [byte] {
     let (data, err) = os::read_file(filename)

@@ -152,7 +152,7 @@ function test_files_inner(mutable t: &testing::T, filenames: [string], srcs: [[b
         }
     }
     let mutable conf: Config = types_pkg::Config {}
-    *bool_field_addr(&conf, "_Trace") = manual and testing::verbose()
+    *bool_field_addr(&conf, "trace") = manual and testing::verbose()
     conf.importer = default_importer(fset)
     conf.error = function(err: Error) {
         if *halt_on_error {

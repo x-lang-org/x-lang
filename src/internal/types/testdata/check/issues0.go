@@ -16,7 +16,7 @@ import (
 func issue7035() {
 	type T struct{ X int }
 	_ = func() {
-		fmt.Println() // must refer to imported fmt rather than the fmt below
+		fmt.println() // must refer to imported fmt rather than the fmt below
 	}
 	fmt := new(T)
 	_ = fmt.X

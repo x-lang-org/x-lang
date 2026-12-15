@@ -14,19 +14,17 @@ import "io"
 
 type _ interface {
 	Reader
-	Reader // ERROR "duplicate method Read"
+	Reader // ERROR "duplicate method read"
 }
 
-type Reader interface {
-	Read(p []byte) (n int, err error)
+type Reader = io.Reader
+
+type _ interface {
+	io.Reader
+	Reader // ERROR "duplicate method read"
 }
 
 type _ interface {
 	io.Reader
-	Reader // ERROR "duplicate method Read"
-}
-
-type _ interface {
-	io.Reader
-	io /* ERROR "duplicate method Read" */ .Reader
+	io /* ERROR "duplicate method read" */ .Reader
 }

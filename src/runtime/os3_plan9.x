@@ -95,7 +95,7 @@ function sighandler(ureg: &Ureg, note: &byte, mutable gp: &G_inner) -> integer {
     mp.caughtsig.set(gp)
     startpanic_m()
     print(notestr, "\n")
-    print("PC=", c.pc() as Hex, "\n")
+    print("PC=", c.pc() as hex, "\n")
     print("\n")
     (level, _, docrash) = gotraceback()
     if level > 0 {

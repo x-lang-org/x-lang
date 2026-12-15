@@ -84,7 +84,7 @@ export function test_hexdump_words(mutable t: &testing::T) {
             ascii[i] = '.'
         }
     }
-    let mutable want = fmt::sprintf("\n                   7 6 5 4  3 2 1 0   f e d c  b a 9 8  0123456789abcdef\n%016x: %s  %s  %s%s\n                  ^ <runtime_test.TestHexdumpWords+0x0>\n                                     ^ <runtime_test.TestHexdumpWords+0x0>\n", start, pc_str, pc_str, ascii, ascii)
+    let mutable want = fmt::sprintf("\n                   7 6 5 4  3 2 1 0   f e d c  b a 9 8  0123456789abcdef\n%016x: %s  %s  %s%s\n                  ^ <runtime_test.test_hexdump_words+0x0>\n                                     ^ <runtime_test.test_hexdump_words+0x0>\n", start, pc_str, pc_str, ascii, ascii)
     want = strings::trim_prefix(want, "\n")
     if got != want {
         t.errorf("got\n%s\nwant\n%s", got, want)

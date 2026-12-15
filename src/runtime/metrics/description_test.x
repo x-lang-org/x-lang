@@ -5,15 +5,9 @@
 // X 0.0.1 — src/runtime/metrics/description_test.x
 module metrics_test
 
-import bytes
 import flag
 import fmt
-import go.doc
 import go.doc.comment
-import go.format
-import go.parser
-import go.token
-import internal.diff
 import os
 import regexp
 import runtime.metrics
@@ -78,81 +72,94 @@ function format_desc(t: &testing::T) -> string {
     return b.string()
 }
 
-let generate = flag::bool_val("generate", false, "update doc.go for go generate")
+let generate = flag::bool_val("generate", false, "update doc.x for go generate")
+
+function normalize_doc(lines: [string]) -> string {
+    let mutable out = ([string])::with_length(0)
+    for line in lines {
+        out = out.appending(strings::trim_left(line, "\t"))
+    }
+    return strings::trim(strings::join(out, "\n"), "\n")
+}
 
 export function test_docs(mutable t: &testing::T) {
-    let want = format_desc(t)
-    let (src, mutable err) = os::read_file("doc.go")
+    let want = normalize_doc(strings::split(format_desc(t), "\n"))
+    let (src, mutable err) = os::read_file("doc.x")
     if err != nil {
         t.fatal(err)
     }
-    let fset = token::new_file_set()
-    let (f, _re_0_1) = parser::parse_file(fset, "doc.go", src, parser::PARSE_COMMENTS | parser::SKIP_OBJECT_RESOLUTION)
-    err = _re_0_1
-    if err != nil {
-        t.fatal(err)
-    }
-    let mutable fdoc = f.doc
-    if fdoc == nil {
-        t.fatal("no doc comment in doc.go")
-    }
-    let (pkg, _re_1_1) = doc::new_from_files(fset, [f], "runtime/metrics")
-    err = _re_1_1
-    if err != nil {
-        t.fatal(err)
-    }
-    if pkg.doc == "" {
-        t.fatal("doc.NewFromFiles lost doc comment")
-    }
-    let doc = (&comment::Parser {}).parse(pkg.doc)
-    let mutable expect_code = false
-    let mutable found_code = false
-    let mutable updated = false
-    for block in doc.content {
-        when block is {
-            &comment::Heading as b => {
-                expect_code = false
-                if b.text[0] == "Supported metrics" as comment::Plain {
-                    expect_code = true
-                }
-            }
-            &comment::Code as b => {
-                if expect_code {
-                    found_code = true
-                    if b.text != want {
-                        if not (*generate) {
-                            t.fatalf("doc comment out of date; use go generate to rebuild\n%s", diff::diff("old", b.text as [byte], "want", want as [byte]))
-                        }
-                        b.text = want
-                        updated = true
-                    }
-                }
-            }
+    let lines = strings::split(src as string, "\n")
+    let prose = "// Below is the full list of supported metrics, ordered lexicographically."
+    let mutable prose_idx = -1
+    let mutable banner = -1
+    for (i, line) in lines {
+        if line == prose {
+            prose_idx = i
+        }
+        if strings::has_prefix(line, "// X 0.0.1") {
+            banner = i
         }
     }
-    if not found_code {
-        t.fatalf("did not find Supported metrics list in doc.go")
+    if prose_idx < 0 or banner < 0 {
+        t.fatal("did not find Supported metrics list in doc.x")
     }
-    if updated {
-        fmt::fprintf(os::stderr, "go test -generate: writing new doc.go\n")
-        let mutable buf = bytes::Buffer {}
-        buf.write(src[..<fdoc.pos() - f.file_start])
-        buf.write_string("/*\n")
-        buf.write((&comment::Printer {}).comment(doc))
-        buf.write_string("*/")
-        buf.write(src[fdoc.end() - f.file_start..])
-        let (src, err) = format::source(buf.bytes())
+    let mutable code_start = prose_idx + 1
+    while code_start < banner and (lines[code_start] == "// " or lines[code_start] == "//") {
+        code_start += 1
+    }
+    let mutable code_lines = ([string])::with_length(0)
+    {
+        let mutable i = code_start
+        while i < banner {
+            let line = lines[i]
+            if line == "" {
+                break
+            }
+            if strings::has_prefix(line, "// ") {
+                code_lines = code_lines.appending(line[3..])
+            } else if line == "//" {
+                code_lines = code_lines.appending("")
+            } else if strings::has_prefix(line, "//") {
+                code_lines = code_lines.appending(line[2..])
+            } else {
+                break
+            }
+            i += 1
+        }
+    }
+    let got = normalize_doc(code_lines)
+    if got != want {
+        if not (*generate) {
+            t.fatalf("doc comment out of date; use go generate to rebuild")
+        }
+        let mutable b = strings::Builder {}
+        let mut_lines_before = prose_idx + 1
+        let mutable i = 0
+        while i < mut_lines_before {
+            b.write_string(lines[i])
+            b.write_string("\n")
+            i += 1
+        }
+        b.write_string("// \n")
+        for line in strings::split(format_desc(t), "\n") {
+            b.write_string("// ")
+            b.write_string(strings::trim_left(line, "\t"))
+            b.write_string("\n")
+        }
+        b.write_string("// \n\n")
+        i = banner
+        while i < lines.length() {
+            b.write_string(lines[i])
+            if i + 1 < lines.length() {
+                b.write_string("\n")
+            }
+            i += 1
+        }
+        err = os::write_file("doc.x", b.string() as [byte], 0o666)
         if err != nil {
             t.fatal(err)
         }
-        {
-            let err = os::write_file("doc.go", src, 0o666)
-            if err != nil {
-                t.fatal(err)
-            }
-        }
-    } else if *generate {
-        fmt::fprintf(os::stderr, "go test -generate: doc.go already up-to-date\n")
+        fmt::fprintf(os::stderr, "go test -generate: updated doc.x\n")
     }
 }
 

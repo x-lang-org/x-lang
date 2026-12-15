@@ -1,0 +1,420 @@
+-- expect --
+SUCCESS
+-- trace --
+Trace Go1.26
+EventBatch gen=1 m=18446744073709551615 time=164491585764 size=25
+Sync
+Frequency freq=9660273
+ClockSnapshot dt=15 mono=16861451266000 sec=1797313540 nsec=651714700
+EventBatch gen=1 m=6648 time=164491586478 size=30
+ProcStatus dt=31 p=9 pstatus=2
+ProcStart dt=1 p=9 p_seq=1
+GoStart dt=55 g=19 g_seq=1
+HeapAlloc dt=100 heapalloc_value=3047424
+HeapAlloc dt=56 heapalloc_value=3063808
+GoBlock dt=42 reason_string=12 stack=27
+ProcStop dt=13
+EventBatch gen=1 m=13192 time=164491586654 size=10
+ProcStatus dt=22 p=8 pstatus=2
+ProcStart dt=1 p=8 p_seq=1
+ProcStop dt=19
+EventBatch gen=1 m=4580 time=164491586080 size=67
+ProcStatus dt=30 p=10 pstatus=2
+ProcStart dt=1 p=10 p_seq=1
+ProcStop dt=91
+ProcStart dt=115 p=10 p_seq=2
+GoStart dt=66 g=18 g_seq=1
+HeapAlloc dt=142 heapalloc_value=3006464
+HeapAlloc dt=43 heapalloc_value=3022848
+GoBlock dt=32 reason_string=12 stack=14
+GoStart dt=7 g=20 g_seq=1
+HeapAlloc dt=29 heapalloc_value=3039232
+HeapAlloc dt=54 heapalloc_value=3055616
+HeapAlloc dt=33 heapalloc_value=3080192
+HeapAlloc dt=73 heapalloc_value=3096576
+GoSyscallBegin dt=34 p_seq=3 stack=31
+EventBatch gen=1 m=29312 time=164491585793 size=226
+ProcStatus dt=10 p=11 pstatus=1
+GoStatus dt=1 g=1 m=29312 gstatus=2
+ProcsChange dt=94 procs_value=12 stack=1
+STWBegin dt=8 kind_string=23 stack=2
+HeapGoal dt=2 heapgoal_value=4194304
+ProcsChange dt=10 procs_value=12 stack=3
+STWEnd dt=28
+HeapAlloc dt=89 heapalloc_value=2957312
+HeapAlloc dt=35 heapalloc_value=2965504
+HeapAlloc dt=37 heapalloc_value=2973696
+GoCreate dt=151 new_g=18 new_stack=4 stack=5
+HeapAlloc dt=68 heapalloc_value=2981888
+GoCreate dt=25 new_g=19 new_stack=6 stack=7
+HeapAlloc dt=22 heapalloc_value=2990080
+GoCreate dt=75 new_g=20 new_stack=8 stack=9
+HeapAlloc dt=49 heapalloc_value=2998272
+UserTaskBegin dt=23 task=1 parent_task=0 name_string=24 stack=10
+HeapAlloc dt=23 heapalloc_value=3014656
+UserRegionBegin dt=20 task=1 name_string=25 stack=11
+GoCreate dt=17 new_g=21 new_stack=12 stack=13
+HeapAlloc dt=22 heapalloc_value=3031040
+GoBlock dt=20 reason_string=10 stack=15
+GoStart dt=4 g=21 g_seq=1
+UserRegionBegin dt=5 task=1 name_string=26 stack=16
+UserRegionBegin dt=3 task=1 name_string=27 stack=17
+UserRegionBegin dt=2 task=1 name_string=28 stack=18
+UserLog dt=5 task=1 key_string=29 value_string=30 stack=19
+UserRegionEnd dt=2 task=1 name_string=28 stack=20
+UserRegionEnd dt=1 task=1 name_string=27 stack=21
+UserTaskEnd dt=2 task=1 stack=22
+GoUnblock dt=39 g=1 g_seq=1 stack=23
+GoDestroy dt=2
+GoStart dt=4 g=1 g_seq=2
+UserRegionBegin dt=7 task=0 name_string=31 stack=24
+HeapAlloc dt=72 heapalloc_value=3088384
+HeapAlloc dt=35 heapalloc_value=3104768
+HeapAlloc dt=32 heapalloc_value=3112960
+ProcStatus dt=17 p=7 pstatus=2
+ProcStatus dt=1 p=6 pstatus=2
+ProcStatus dt=1 p=5 pstatus=2
+ProcStatus dt=1 p=4 pstatus=2
+ProcStatus dt=1 p=3 pstatus=2
+ProcStatus dt=1 p=2 pstatus=2
+ProcStatus dt=1 p=1 pstatus=2
+ProcStatus dt=1 p=0 pstatus=2
+ProcSteal dt=1 p=10 p_seq=4 m=4580
+EventBatch gen=1 m=18446744073709551615 time=164491586883 size=75
+GoStatusStack dt=13 g=2 m=18446744073709551615 gstatus=4 stack=25
+GoStatusStack dt=1 g=3 m=18446744073709551615 gstatus=4 stack=26
+GoStatusStack dt=1 g=4 m=18446744073709551615 gstatus=4 stack=28
+GoStatusStack dt=1 g=5 m=18446744073709551615 gstatus=4 stack=29
+GoStatusStack dt=1 g=6 m=18446744073709551615 gstatus=4 stack=30
+EventBatch gen=1 m=18446744073709551615 time=164491587737 size=1183
+Stacks
+Stack id=1 nframes=7
+	pc=140702717355491 func=32 file=33 line=270
+	pc=140702717551089 func=34 file=35 line=236
+	pc=140702717832635 func=36 file=37 line=149
+	pc=140702717832427 func=38 file=37 line=118
+	pc=140702717831684 func=39 file=37 line=87
+	pc=140702717837764 func=40 file=41 line=120
+	pc=140702717837738 func=42 file=43 line=27
+Stack id=4 nframes=1
+	pc=140702717385536 func=44 file=45 line=35
+Stack id=14 nframes=3
+	pc=140702717125329 func=46 file=47 line=389
+	pc=140702717339253 func=48 file=35 line=725
+	pc=140702717385604 func=44 file=45 line=37
+Stack id=16 nframes=1
+	pc=140702717838386 func=49 file=43 line=41
+Stack id=31 nframes=15
+	pc=140702717548455 func=50 file=51 line=323
+	pc=140702717635517 func=52 file=53 line=88
+	pc=140702717635879 func=54 file=53 line=116
+	pc=140702717632853 func=55 file=53 line=174
+	pc=140702717633937 func=56 file=53 line=303
+	pc=140702717642702 func=57 file=53 line=316
+	pc=140702717642697 func=58 file=53 line=325
+	pc=140702717642670 func=59 file=60 line=1731
+	pc=140702717757961 func=61 file=62 line=408
+	pc=140702717757938 func=63 file=64 line=794
+	pc=140702717752300 func=65 file=64 line=262
+	pc=140702717755196 func=66 file=64 line=791
+	pc=140702717773124 func=67 file=68 line=52
+	pc=140702717772292 func=69 file=70 line=324
+	pc=140702717833411 func=71 file=37 line=161
+Stack id=22 nframes=2
+	pc=140702717838745 func=72 file=73 line=61
+	pc=140702717838458 func=49 file=43 line=50
+Stack id=7 nframes=7
+	pc=140702717338974 func=74 file=35 line=665
+	pc=140702717551312 func=34 file=35 line=249
+	pc=140702717832635 func=36 file=37 line=149
+	pc=140702717832427 func=38 file=37 line=118
+	pc=140702717831684 func=39 file=37 line=87
+	pc=140702717837764 func=40 file=41 line=120
+	pc=140702717837738 func=42 file=43 line=27
+Stack id=10 nframes=1
+	pc=140702717837874 func=42 file=43 line=33
+Stack id=15 nframes=2
+	pc=140702717619172 func=75 file=76 line=165
+	pc=140702717838052 func=42 file=43 line=51
+Stack id=19 nframes=5
+	pc=140702717838675 func=77 file=43 line=46
+	pc=140702717834832 func=78 file=73 line=108
+	pc=140702717838596 func=79 file=43 line=45
+	pc=140702717834832 func=78 file=73 line=108
+	pc=140702717838440 func=49 file=43 line=43
+Stack id=30 nframes=2
+	pc=140702717507785 func=80 file=81 line=308
+	pc=140702717446630 func=82 file=83 line=181
+Stack id=12 nframes=1
+	pc=140702717838240 func=49 file=43 line=37
+Stack id=5 nframes=7
+	pc=140702717564006 func=84 file=45 line=35
+	pc=140702717551300 func=34 file=35 line=248
+	pc=140702717832635 func=36 file=37 line=149
+	pc=140702717832427 func=38 file=37 line=118
+	pc=140702717831684 func=39 file=37 line=87
+	pc=140702717837764 func=40 file=41 line=120
+	pc=140702717837738 func=42 file=43 line=27
+Stack id=13 nframes=1
+	pc=140702717838040 func=42 file=43 line=37
+Stack id=18 nframes=3
+	pc=140702717838596 func=79 file=43 line=45
+	pc=140702717834832 func=78 file=73 line=108
+	pc=140702717838440 func=49 file=43 line=43
+Stack id=29 nframes=3
+	pc=140702717507785 func=80 file=81 line=308
+	pc=140702717529830 func=85 file=81 line=314
+	pc=140702717529796 func=86 file=81 line=5344
+Stack id=20 nframes=3
+	pc=140702717838596 func=79 file=43 line=45
+	pc=140702717834832 func=78 file=73 line=108
+	pc=140702717838440 func=49 file=43 line=43
+Stack id=24 nframes=1
+	pc=140702717838118 func=42 file=43 line=54
+Stack id=2 nframes=6
+	pc=140702717551109 func=34 file=35 line=237
+	pc=140702717832635 func=36 file=37 line=149
+	pc=140702717832427 func=38 file=37 line=118
+	pc=140702717831684 func=39 file=37 line=87
+	pc=140702717837764 func=40 file=41 line=120
+	pc=140702717837738 func=42 file=43 line=27
+Stack id=8 nframes=1
+	pc=140702717833312 func=71 file=37 line=158
+Stack id=9 nframes=5
+	pc=140702717832952 func=36 file=37 line=158
+	pc=140702717832427 func=38 file=37 line=118
+	pc=140702717831684 func=39 file=37 line=87
+	pc=140702717837764 func=40 file=41 line=120
+	pc=140702717837738 func=42 file=43 line=27
+Stack id=3 nframes=7
+	pc=140702717511582 func=87 file=81 line=1223
+	pc=140702717551293 func=34 file=35 line=247
+	pc=140702717832635 func=36 file=37 line=149
+	pc=140702717832427 func=38 file=37 line=118
+	pc=140702717831684 func=39 file=37 line=87
+	pc=140702717837764 func=40 file=41 line=120
+	pc=140702717837738 func=42 file=43 line=27
+Stack id=17 nframes=1
+	pc=140702717838440 func=49 file=43 line=43
+Stack id=23 nframes=3
+	pc=140702717618856 func=88 file=76 line=113
+	pc=140702717838813 func=89 file=76 line=125
+	pc=140702717838473 func=49 file=43 line=50
+Stack id=6 nframes=1
+	pc=140702717383712 func=90 file=35 line=665
+Stack id=28 nframes=4
+	pc=140702717507785 func=80 file=81 line=308
+	pc=140702717176904 func=85 file=81 line=314
+	pc=140702717176877 func=91 file=92 line=260
+	pc=140702717178267 func=93 file=92 line=399
+Stack id=27 nframes=3
+	pc=140702717125329 func=46 file=47 line=389
+	pc=140702717339253 func=48 file=35 line=725
+	pc=140702717383751 func=90 file=35 line=667
+Stack id=26 nframes=3
+	pc=140702717507785 func=80 file=81 line=308
+	pc=140702717184979 func=85 file=81 line=314
+	pc=140702717184945 func=94 file=95 line=217
+Stack id=11 nframes=1
+	pc=140702717837906 func=42 file=43 line=34
+Stack id=25 nframes=3
+	pc=140702717507785 func=80 file=81 line=308
+	pc=140702717250519 func=85 file=81 line=314
+	pc=140702717250485 func=96 file=81 line=234
+Stack id=21 nframes=1
+	pc=140702717838440 func=49 file=43 line=43
+EventBatch gen=1 m=18446744073709551615 time=164490637488 size=2951
+Strings
+String id=1
+	data="Not worker"
+String id=2
+	data="GC (dedicated)"
+String id=3
+	data="GC (fractional)"
+String id=4
+	data="GC (idle)"
+String id=5
+	data="unspecified"
+String id=6
+	data="forever"
+String id=7
+	data="network"
+String id=8
+	data="select"
+String id=9
+	data="sync.(*Cond).Wait"
+String id=10
+	data="sync"
+String id=11
+	data="chan send"
+String id=12
+	data="chan receive"
+String id=13
+	data="GC mark assist wait for work"
+String id=14
+	data="GC background sweeper wait"
+String id=15
+	data="system goroutine wait"
+String id=16
+	data="preempted"
+String id=17
+	data="wait for debug call"
+String id=18
+	data="wait until GC ends"
+String id=19
+	data="sleep"
+String id=20
+	data="GC weak to strong wait"
+String id=21
+	data="synctest"
+String id=22
+	data="runtime.Gosched"
+String id=23
+	data="start trace"
+String id=24
+	data="task0"
+String id=25
+	data="task0 region"
+String id=26
+	data="unended region"
+String id=27
+	data="region0"
+String id=28
+	data="region1"
+String id=29
+	data="key0"
+String id=30
+	data="0123456789abcdef"
+String id=31
+	data="post-existing region"
+String id=32
+	data="runtime.TraceLocker.gomaxprocs"
+String id=33
+	data="C:/Users/ixion/workspace/x-lang/src/runtime/traceruntime.x"
+String id=34
+	data="runtime.StartTrace"
+String id=35
+	data="C:/Users/ixion/workspace/x-lang/src/runtime/trace.x"
+String id=36
+	data="runtime/trace.(*TraceMultiplexer).start_locked"
+String id=37
+	data="C:/Users/ixion/workspace/x-lang/src/runtime/trace/subscribe.x"
+String id=38
+	data="runtime/trace.(*TraceMultiplexer).added_subscriber"
+String id=39
+	data="runtime/trace.(*TraceMultiplexer).subscribe_trace_start_writer"
+String id=40
+	data="runtime/trace.Start"
+String id=41
+	data="C:/Users/ixion/workspace/x-lang/src/runtime/trace/trace.x"
+String id=42
+	data="main.main"
+String id=43
+	data="C:/Users/ixion/workspace/x-lang/src/internal/trace/testdata/testprog/annotations.go"
+String id=44
+	data="runtime.trace_start_read_cpu.func1"
+String id=45
+	data="C:/Users/ixion/workspace/x-lang/src/runtime/tracecpu.x"
+String id=46
+	data="runtime.chanrecv1"
+String id=47
+	data="C:/Users/ixion/workspace/x-lang/src/runtime/chan.x"
+String id=48
+	data="runtime.(*WakeableSleep).sleep"
+String id=49
+	data="main.main.func1"
+String id=50
+	data="syscall.syscalln"
+String id=51
+	data="C:/Users/ixion/workspace/x-lang/src/runtime/syscall_windows.x"
+String id=52
+	data="syscall.SyscallN"
+String id=53
+	data="C:/Users/ixion/workspace/x-lang/src/syscall/dll_windows.x"
+String id=54
+	data="syscall.getprocaddress"
+String id=55
+	data="syscall.(*DLL).find_proc"
+String id=56
+	data="syscall.(*LazyProc).find"
+String id=57
+	data="syscall.(*LazyProc).must_find"
+String id=58
+	data="syscall.(*LazyProc).addr"
+String id=59
+	data="syscall.writeFile"
+String id=60
+	data="C:/Users/ixion/workspace/x-lang/src/syscall/zsyscall_windows.x"
+String id=61
+	data="syscall.WriteFile"
+String id=62
+	data="C:/Users/ixion/workspace/x-lang/src/syscall/syscall_windows.x"
+String id=63
+	data="internal/poll.(*FD).write.func1"
+String id=64
+	data="C:/Users/ixion/workspace/x-lang/src/internal/poll/fd_windows.x"
+String id=65
+	data="internal/poll.(*FD).exec_io"
+String id=66
+	data="internal/poll.(*FD).write"
+String id=67
+	data="os.(*File).write_inner"
+String id=68
+	data="C:/Users/ixion/workspace/x-lang/src/os/file_posix.x"
+String id=69
+	data="os.(*File).write"
+String id=70
+	data="C:/Users/ixion/workspace/x-lang/src/os/file.x"
+String id=71
+	data="runtime/trace.(*TraceMultiplexer).start_locked.func1"
+String id=72
+	data="runtime/trace.(*Task).end"
+String id=73
+	data="C:/Users/ixion/workspace/x-lang/src/runtime/trace/annotation.x"
+String id=74
+	data="runtime.(*TraceAdvancerState).start"
+String id=75
+	data="sync.(*WaitGroup).wait"
+String id=76
+	data="C:/Users/ixion/workspace/x-lang/src/sync/waitgroup.x"
+String id=77
+	data="main.main.func1.1.1"
+String id=78
+	data="runtime/trace.WithRegion"
+String id=79
+	data="main.main.func1.1"
+String id=80
+	data="runtime.gopark"
+String id=81
+	data="C:/Users/ixion/workspace/x-lang/src/runtime/proc.x"
+String id=82
+	data="runtime.runFinalizers"
+String id=83
+	data="C:/Users/ixion/workspace/x-lang/src/runtime/mfinal.x"
+String id=84
+	data="runtime.traceStartReadCPU"
+String id=85
+	data="runtime.goparkunlock"
+String id=86
+	data="runtime.updateMaxProcsGoroutine"
+String id=87
+	data="runtime.startTheWorld"
+String id=88
+	data="sync.(*WaitGroup).add"
+String id=89
+	data="sync.(*WaitGroup).done"
+String id=90
+	data="runtime.(*TraceAdvancerState).start.func1"
+String id=91
+	data="runtime.(*ScavengerState).park"
+String id=92
+	data="C:/Users/ixion/workspace/x-lang/src/runtime/mgcscavenge.x"
+String id=93
+	data="runtime.bgscavenge"
+String id=94
+	data="runtime.bgsweep"
+String id=95
+	data="C:/Users/ixion/workspace/x-lang/src/runtime/mgcsweep.x"
+String id=96
+	data="runtime.forcegchelper"
+EndOfGeneration

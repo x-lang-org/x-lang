@@ -192,8 +192,8 @@ function (c: &Sigctxt).set_sigaddr(x: uint64) {
 //x:linkname dump_sig_stack runtime.dumpSigStack
 function dump_sig_stack(s: string, sp: uintptr, stackhi: uintptr, ctx: uintptr) {
     println(s)
-    println("SP:\t", sp as Hex)
-    println("ctx:\t", ctx as Hex)
+    println("SP:\t", sp as hex)
+    println("ctx:\t", ctx as hex)
     let entries_start = (&(ctx as unsafe::Pointer as &Ucontext).uc_mcontext.reserved) as unsafe::Pointer as uintptr
     hexdump_words_inner(sp, stackhi, function(p: uintptr, hm: HexdumpMarker) {
         when p is {

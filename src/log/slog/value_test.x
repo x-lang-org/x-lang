@@ -176,7 +176,7 @@ export function test_log_value(mutable t: &testing::T) {
     }
     {
         let got = got_err.error()
-        let want = "TestLogValue"
+        let want = "test_log_value"
         if not strings::contains(got, want) {
             t.errorf("got %q, want substring %q", got, want)
         }

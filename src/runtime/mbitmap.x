@@ -554,9 +554,9 @@ function (mutable span: &Mspan).write_heap_bits_small(x: uintptr, data_size: uin
     if DOUBLE_CHECK {
         let src_read = span.heap_bits_small_for_addr(x)
         if src_read != src {
-            print("runtime: x=", x as Hex, " i=", i, " j=", j, " bits=", bits, "\n")
+            print("runtime: x=", x as hex, " i=", i, " j=", j, " bits=", bits, "\n")
             print("runtime: dataSize=", data_size, " typ.Size_=", typ.size_, " typ.PtrBytes=", typ.ptr_bytes, "\n")
-            print("runtime: src0=", src0 as Hex, " src=", src as Hex, " srcRead=", src_read as Hex, "\n")
+            print("runtime: src0=", src0 as hex, " src=", src as hex, " srcRead=", src_read as hex, "\n")
             throw("bad pointer bits written for small object")
         }
     }
@@ -650,7 +650,7 @@ function double_check_heap_pointers(x: uintptr, data_size: uintptr, typ: &Type, 
                     println("runtime: found bad iterator")
                 }
                 if addr != x + i {
-                    print("runtime: addr=", addr as Hex, " x+i=", (x + i) as Hex, "\n")
+                    print("runtime: addr=", addr as hex, " x+i=", (x + i) as hex, "\n")
                     bad = true
                 }
             }
@@ -663,12 +663,12 @@ function double_check_heap_pointers(x: uintptr, data_size: uintptr, typ: &Type, 
         if addr == 0 {
             return
         }
-        println("runtime: extra pointer:", addr as Hex)
+        println("runtime: extra pointer:", addr as hex)
     }
     print("runtime: hasHeader=", header != nil, " typ.Size_=", typ.size_, " TFlagGCMaskOnDemaind=", typ.t_flag & abi::T_FLAG_GC_MASK_ON_DEMAND != 0, "\n")
-    print("runtime: x=", x as Hex, " dataSize=", data_size, " elemsize=", span.elemsize, "\n")
+    print("runtime: x=", x as hex, " dataSize=", data_size, " elemsize=", span.elemsize, "\n")
     print("runtime: typ=", typ as unsafe::Pointer, " typ.PtrBytes=", typ.ptr_bytes, "\n")
-    print("runtime: limit=", (x + span.elemsize) as Hex, "\n")
+    print("runtime: limit=", (x + span.elemsize) as hex, "\n")
     tp = span.type_pointers_of_unchecked(x)
     dump_type_pointers(tp)
     loop {
@@ -681,7 +681,7 @@ function double_check_heap_pointers(x: uintptr, data_size: uintptr, typ: &Type, 
                 break
             }
         }
-        print("runtime: addr=", addr as Hex, "\n")
+        print("runtime: addr=", addr as hex, "\n")
         dump_type_pointers(tp)
     }
     throw("heapSetType: pointer entry not correct")
@@ -691,7 +691,7 @@ function double_check_heap_pointers(x: uintptr, data_size: uintptr, typ: &Type, 
 function double_check_heap_pointers_interior(x: uintptr, interior: uintptr, size: uintptr, data_size: uintptr, typ: &Type, header: &&Type, mutable span: &Mspan) {
     let mutable bad = false
     if interior < x {
-        print("runtime: interior=", interior as Hex, " x=", x as Hex, "\n")
+        print("runtime: interior=", interior as hex, " x=", x as hex, "\n")
         throw("found bad interior pointer")
     }
     let off = interior - x
@@ -715,7 +715,7 @@ function double_check_heap_pointers_interior(x: uintptr, interior: uintptr, size
                     bad = true
                 }
                 if addr != x + i {
-                    print("runtime: addr=", addr as Hex, " x+i=", (x + i) as Hex, "\n")
+                    print("runtime: addr=", addr as hex, " x+i=", (x + i) as hex, "\n")
                     bad = true
                 }
             }
@@ -728,11 +728,11 @@ function double_check_heap_pointers_interior(x: uintptr, interior: uintptr, size
         if addr == 0 {
             return
         }
-        println("runtime: extra pointer:", addr as Hex)
+        println("runtime: extra pointer:", addr as hex)
     }
     print("runtime: hasHeader=", header != nil, " typ.Size_=", typ.size_, "\n")
-    print("runtime: x=", x as Hex, " dataSize=", data_size, " elemsize=", span.elemsize, " interior=", interior as Hex, " size=", size, "\n")
-    print("runtime: limit=", (interior + size) as Hex, "\n")
+    print("runtime: x=", x as hex, " dataSize=", data_size, " elemsize=", span.elemsize, " interior=", interior as hex, " size=", size, "\n")
+    print("runtime: limit=", (interior + size) as hex, "\n")
     tp = span.type_pointers_of(interior, size)
     dump_type_pointers(tp)
     loop {
@@ -745,7 +745,7 @@ function double_check_heap_pointers_interior(x: uintptr, interior: uintptr, size
                 break
             }
         }
-        print("runtime: addr=", addr as Hex, "\n")
+        print("runtime: addr=", addr as hex, "\n")
         dump_type_pointers(tp)
     }
     print("runtime: want: ")
@@ -800,7 +800,7 @@ function double_check_type_pointers_of_type(mutable s: &Mspan, mutable typ: &Typ
     if failed {
         let mutable tp0 = s.type_pointers_of_type(typ, addr)
         let mutable tp1 = s.type_pointers_of(addr, size)
-        print("runtime: addr=", addr as Hex, " size=", size, "\n")
+        print("runtime: addr=", addr as hex, " size=", size, "\n")
         print("runtime: type=", to_r_type(typ).string(), "\n")
         dump_type_pointers(tp0)
         dump_type_pointers(tp1)
@@ -809,7 +809,7 @@ function double_check_type_pointers_of_type(mutable s: &Mspan, mutable typ: &Typ
             let mutable addr1: uintptr = 0
             (tp0, addr0) = tp0.next(addr + size)
             (tp1, addr1) = tp1.next(addr + size)
-            print("runtime: ", addr0 as Hex, " ", addr1 as Hex, "\n")
+            print("runtime: ", addr0 as hex, " ", addr1 as hex, "\n")
             if addr0 == 0 and addr1 == 0 {
                 break
             }
@@ -820,8 +820,8 @@ function double_check_type_pointers_of_type(mutable s: &Mspan, mutable typ: &Typ
 
 //x:linkname dump_type_pointers runtime.dumpTypePointers
 function dump_type_pointers(tp: TypePointers) {
-    print("runtime: tp.elem=", tp.elem as Hex, " tp.typ=", tp.typ as unsafe::Pointer, "\n")
-    print("runtime: tp.addr=", tp.addr as Hex, " tp.mask=")
+    print("runtime: tp.elem=", tp.elem as hex, " tp.typ=", tp.typ as unsafe::Pointer, "\n")
+    print("runtime: tp.addr=", tp.addr as hex, " tp.mask=")
     {
         let mutable i = 0 as uintptr
         while i < PTR_BITS {
@@ -1071,7 +1071,7 @@ const CLOBBERDEAD_PTR_inner = (0xdeaddead | (0xdeaddead << ((~(0 as uintptr) >> 
 // bad_pointer throws bad pointer in heap panic.
 function bad_pointer(mutable s: &Mspan, p: uintptr, ref_base: uintptr, ref_off: uintptr) {
     printlock()
-    print("runtime: pointer ", p as Hex)
+    print("runtime: pointer ", p as hex)
     if s != nil {
         let state = s.state.get()
         if state != M_SPAN_IN_USE {
@@ -1079,11 +1079,11 @@ function bad_pointer(mutable s: &Mspan, p: uintptr, ref_base: uintptr, ref_off: 
         } else {
             print(" to unused region of span")
         }
-        print(" span.base()=", s.base() as Hex, " span.limit=", s.limit as Hex, " span.state=", state)
+        print(" span.base()=", s.base() as hex, " span.limit=", s.limit as hex, " span.state=", state)
     }
     print("\n")
     if ref_base != 0 {
-        print("runtime: found in object at *(", ref_base as Hex, "+", ref_off as Hex, ")\n")
+        print("runtime: found in object at *(", ref_base as hex, "+", ref_off as hex, ")\n")
         gc_dump_object("object", ref_base, ref_off)
     }
     getg_inner().m.traceback = 2
@@ -1464,7 +1464,7 @@ function dump_gc_prog(mutable p: &byte) {
             {
                 let mutable i = 0
                 while i < n {
-                    print(" ", (*p) as Hex)
+                    print(" ", (*p) as hex)
                     p = add1(p)
                     i += 1
                 }

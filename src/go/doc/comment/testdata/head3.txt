@@ -1,4 +1,4 @@
-{"HeadingLevel": 5}
+{"heading_level": 5}
 -- input --
 # Heading
 -- markdown --

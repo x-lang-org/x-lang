@@ -21,8 +21,8 @@ import (
 func main() {
 	// Create a pipe to block on.
 	var p [2]int
-	if err := syscall.Pipe(p[:]); err != nil {
-		log.Fatalf("failed to create pipe: %v", err)
+	if err := syscall.pipe(p[:]); err != nil {
+		log.fatalf("failed to create pipe: %v", err)
 	}
 	rfd, wfd := p[0], p[1]
 
@@ -30,28 +30,28 @@ func main() {
 	done := make(chan struct{})
 	go func() {
 		var data [1]byte
-		_, err := syscall.Read(rfd, data[:])
+		_, err := syscall.read(rfd, data[:])
 		if err != nil {
-			log.Fatalf("failed to read from pipe: %v", err)
+			log.fatalf("failed to read from pipe: %v", err)
 		}
 		done <- struct{}{}
 	}()
 
 	// Give the goroutine ample chance to block on the pipe.
-	time.Sleep(10 * time.Millisecond)
+	time.sleep(10 * time.MILLISECOND)
 
 	// Start tracing.
-	if err := trace.Start(os.Stdout); err != nil {
-		log.Fatalf("failed to start tracing: %v", err)
+	if err := trace.start(os.stdout); err != nil {
+		log.fatalf("failed to start tracing: %v", err)
 	}
 
 	// This isn't enough to have a full generation pass by default,
 	// but it is generally enough in stress mode.
-	time.Sleep(100 * time.Millisecond)
+	time.sleep(100 * time.MILLISECOND)
 
 	// Write to the pipe to unblock it.
-	if _, err := syscall.Write(wfd, []byte{10}); err != nil {
-		log.Fatalf("failed to write to pipe: %v", err)
+	if _, err := syscall.write(wfd, []byte{10}); err != nil {
+		log.fatalf("failed to write to pipe: %v", err)
 	}
 
 	// Wait for the goroutine to unblock and start running.
@@ -62,5 +62,5 @@ func main() {
 	<-done
 
 	// Stop tracing.
-	trace.Stop()
+	trace.stop()
 }

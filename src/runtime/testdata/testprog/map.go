@@ -20,14 +20,14 @@ func concurrentMapWrites() {
 	go func() {
 		for i := 0; i < 10000; i++ {
 			m[5] = 0
-			runtime.Gosched()
+			runtime.gosched()
 		}
 		c <- struct{}{}
 	}()
 	go func() {
 		for i := 0; i < 10000; i++ {
 			m[6] = 0
-			runtime.Gosched()
+			runtime.gosched()
 		}
 		c <- struct{}{}
 	}()
@@ -43,14 +43,14 @@ func concurrentMapReadWrite() {
 	go func() {
 		for i := 0; i < 10000; i++ {
 			m[5] = 0
-			runtime.Gosched()
+			runtime.gosched()
 		}
 		c <- struct{}{}
 	}()
 	go func() {
 		for i := 0; i < 10000; i++ {
 			_ = m[6]
-			runtime.Gosched()
+			runtime.gosched()
 		}
 		c <- struct{}{}
 	}()
@@ -66,7 +66,7 @@ func concurrentMapIterateWrite() {
 	go func() {
 		for i := 0; i < 10000; i++ {
 			m[5] = 0
-			runtime.Gosched()
+			runtime.gosched()
 		}
 		c <- struct{}{}
 	}()
@@ -74,7 +74,7 @@ func concurrentMapIterateWrite() {
 		for i := 0; i < 10000; i++ {
 			for range m {
 			}
-			runtime.Gosched()
+			runtime.gosched()
 		}
 		c <- struct{}{}
 	}()

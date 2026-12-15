@@ -11,5 +11,5 @@ func init() {
 }
 
 func NumGoroutine() {
-	println(runtime.NumGoroutine())
+	println(runtime.num_goroutine())
 }

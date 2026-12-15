@@ -1149,13 +1149,13 @@ export function test_runtime_lock_metrics_and_profile(mutable t: &testing::T) {
         }
         let mutable stks = ([[string]])::with_length(2)
         for i in 0..<stks.length() {
-            let mutable marker = "runtime_test.fastMarkerFrame"
+            let mutable marker = "runtime_test.fast_marker_frame"
             if i == SLOW_ROLE {
-                marker = "runtime_test.slowMarkerFrame"
+                marker = "runtime_test.slow_marker_frame"
             }
             stks[i] = [
                 "runtime.unlock", "runtime_test." + name + ".func4.1.1", marker,
-                "runtime_test." + name + ".func4.1", "runtime_test.(*contentionWorker).run"
+                "runtime_test." + name + ".func4.1", "runtime_test.(*ContentionWorker).run"
             ]
         }
         t.run("sample-1", function(mutable t: &testing::T) {
@@ -1308,10 +1308,10 @@ export function test_runtime_lock_metrics_and_profile(mutable t: &testing::T) {
             }
             return true
         }
-        let stks: [[string]] = [["runtime.unlock", "runtime.semrelease1", "runtime_test.TestRuntimeLockMetricsAndProfile.func5.1", "runtime_test.(*contentionWorker).run"], [
+        let stks: [[string]] = [["runtime.unlock", "runtime.semrelease1", "runtime_test.test_runtime_lock_metrics_and_profile.func5.1", "runtime_test.(*ContentionWorker).run"], [
             "runtime.unlock", "runtime.semacquire1", "runtime.semacquire",
-            "runtime_test.TestRuntimeLockMetricsAndProfile.func5.1",
-            "runtime_test.(*contentionWorker).run"
+            "runtime_test.test_runtime_lock_metrics_and_profile.func5.1",
+            "runtime_test.(*ContentionWorker).run"
         ]]
         testcase(false, stks, WORKERS, fn)(t)
         {

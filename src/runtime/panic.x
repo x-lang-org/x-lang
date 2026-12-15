@@ -658,8 +658,14 @@ function preprintpanics(mutable p: &Panic) {
             Error as v => {
                 p.arg = v.error()
             }
+            GoError as v => {
+                p.arg = v.Error()
+            }
             Stringer as v => {
                 p.arg = v.string()
+            }
+            GoStringer as v => {
+                p.arg = v.String()
             }
         }
         p = p.link
@@ -1140,7 +1146,7 @@ function recovery(mutable gp: &G_inner) {
         gp.param = (&SavedOpenDeferState { retpc: p0.retpc, defer_bits_offset: (p0.defer_bits_ptr as unsafe::Pointer as uintptr) - (p0.sp as uintptr), slots_offset: (p0.slots_ptr as uintptr) - (p0.sp as uintptr) }) as unsafe::Pointer
     }
     if sp != 0 and (sp < gp.stack.lo or gp.stack.hi < sp) {
-        print("recover: ", sp as Hex, " not in [", gp.stack.lo as Hex, ", ", gp.stack.hi as Hex, "]\n")
+        print("recover: ", sp as hex, " not in [", gp.stack.lo as hex, ", ", gp.stack.hi as hex, "]\n")
         throw("bad recovery")
     }
     gp.sched.sp = sp
@@ -1276,9 +1282,9 @@ function dopanic_m(gp: &G_inner, pc: uintptr, sp: uintptr, bubble: &SynctestBubb
         if signame_1 != "" {
             print("[signal ", signame_1)
         } else {
-            print("[signal ", gp.sig as Hex)
+            print("[signal ", gp.sig as hex)
         }
-        print(" code=", gp.sigcode0 as Hex, " addr=", gp.sigcode1 as Hex, " pc=", gp.sigpc as Hex, "]\n")
+        print(" code=", gp.sigcode0 as hex, " addr=", gp.sigcode1 as hex, " pc=", gp.sigpc as hex, "]\n")
     }
     let (level, mutable all, docrash) = gotraceback()
     if level > 0 {
@@ -1386,9 +1392,9 @@ function dump_panic_defer_state(where: string, gp: &G_inner) {
         {
             u.init(gp, 0)
             while u.valid() {
-                println("  frame sp=", u.frame.sp as Hex, "fp=", u.frame.fp as Hex, "pc=", pc_name(u.frame.pc), "+", pc_off(u.frame.pc))
+                println("  frame sp=", u.frame.sp as hex, "fp=", u.frame.fp as hex, "pc=", pc_name(u.frame.pc), "+", pc_off(u.frame.pc))
                 while p != nil and p.sp as uintptr == u.frame.sp {
-                    println("    panic", p, "sp=", p.sp, "fp=", p.fp, "arg=", p.arg, "recovered=", p.recovered, "pc=", pc_name(p.pc), "+", pc_off(p.pc), "retpc=", pc_name(p.retpc), "+", pc_off(p.retpc), "startsp=", p.start_sp, "startPC=", p.start_pc as Hex, pc_name(p.start_pc), "+", pc_off(p.start_pc))
+                    println("    panic", p, "sp=", p.sp, "fp=", p.fp, "arg=", p.arg, "recovered=", p.recovered, "pc=", pc_name(p.pc), "+", pc_off(p.pc), "retpc=", pc_name(p.retpc), "+", pc_off(p.retpc), "startsp=", p.start_sp, "startPC=", p.start_pc as hex, pc_name(p.start_pc), "+", pc_off(p.start_pc))
                     p = p.link
                 }
                 while d != nil and d.sp == u.frame.sp {
@@ -1437,12 +1443,12 @@ function pc_name(pc: uintptr) -> string {
 }
 
 //x:linkname pc_off runtime.pcOff
-function pc_off(pc: uintptr) -> Hex {
+function pc_off(pc: uintptr) -> hex {
     let fn = findfunc(pc)
     if not fn.valid() {
         return 0
     }
-    return (pc - fn.entry()) as Hex
+    return (pc - fn.entry()) as hex
 }
 
 //x:linkname fn_name runtime.fnName

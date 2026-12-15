@@ -6,8 +6,8 @@ package main
 
 import "syscall"
 
-func pipe() (r, w syscall.Handle, err error) {
+func pipe() (r, w syscall.Handle, err Error) {
 	var p [2]syscall.Handle
-	err = syscall.Pipe(p[:])
+	err = syscall.pipe(p[:])
 	return p[0], p[1], err
 }

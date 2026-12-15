@@ -43,7 +43,7 @@ function cgo_check_ptr_write(dst: &unsafe::Pointer, src: unsafe::Pointer) {
         return
     }
     systemstack(function() {
-        println("write of unpinned Go pointer", src as uintptr as Hex, "to non-Go memory", dst as unsafe::Pointer as uintptr as Hex)
+        println("write of unpinned Go pointer", src as uintptr as hex, "to non-Go memory", dst as unsafe::Pointer as uintptr as hex)
         throw(CGO_WRITE_BARRIER_FAIL)
     })
 }

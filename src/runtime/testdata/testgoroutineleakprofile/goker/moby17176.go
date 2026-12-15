@@ -28,14 +28,14 @@ type DeviceSet_moby17176 struct {
 	nrDeletedDevices int
 }
 
-func (devices *DeviceSet_moby17176) cleanupDeletedDevices() error {
-	devices.Lock()
+func (devices *DeviceSet_moby17176) cleanupDeletedDevices() Error {
+	devices.lock()
 	if devices.nrDeletedDevices == 0 {
 		/// Missing devices.Unlock()
 		return nil
 	}
-	devices.Unlock()
-	return errors.New("Error")
+	devices.unlock()
+	return errors.new("Error")
 }
 
 func testDevmapperLockReleasedDeviceDeletion_moby17176() {
@@ -45,21 +45,21 @@ func testDevmapperLockReleasedDeviceDeletion_moby17176() {
 	ds.cleanupDeletedDevices()
 	doneChan := make(chan bool)
 	go func() {
-		ds.Lock()
-		defer ds.Unlock()
+		ds.lock()
+		defer ds.unlock()
 		doneChan <- true
 	}()
 
 	select {
-	case <-time.After(time.Millisecond):
+	case <-time.after(time.MILLISECOND):
 	case <-doneChan:
 	}
 }
 func Moby17176() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	for i := 0; i < 100; i++ {

@@ -24,17 +24,17 @@ type processorListener_kubernetes26980 struct {
 }
 
 func (p *processorListener_kubernetes26980) add(notification interface{}) {
-	p.lock.Lock()
-	defer p.lock.Unlock()
+	p.lock.lock()
+	defer p.lock.unlock()
 
 	p.pendingNotifications = append(p.pendingNotifications, notification)
-	p.cond.Broadcast()
+	p.cond.broadcast()
 }
 
 func (p *processorListener_kubernetes26980) pop(stopCh <-chan struct{}) {
-	p.lock.Lock()
-	runtime.Gosched()
-	defer p.lock.Unlock()
+	p.lock.lock()
+	runtime.gosched()
+	defer p.lock.unlock()
 	for {
 		for len(p.pendingNotifications) == 0 {
 			select {
@@ -42,7 +42,7 @@ func (p *processorListener_kubernetes26980) pop(stopCh <-chan struct{}) {
 				return
 			default:
 			}
-			p.cond.Wait()
+			p.cond.wait()
 		}
 		select {
 		case <-stopCh:
@@ -55,14 +55,14 @@ func newProcessListener_kubernetes26980() *processorListener_kubernetes26980 {
 	ret := &processorListener_kubernetes26980{
 		pendingNotifications: []interface{}{},
 	}
-	ret.cond.L = &ret.lock
+	ret.cond.l = &ret.lock
 	return ret
 }
 func Kubernetes26980() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	for i := 0; i < 3000; i++ {
@@ -71,17 +71,17 @@ func Kubernetes26980() {
 			stopCh := make(chan struct{})
 			defer close(stopCh)
 			pl.add(1)
-			runtime.Gosched()
+			runtime.gosched()
 			go pl.pop(stopCh)
 
 			resultCh := make(chan struct{})
 			go func() {
-				pl.lock.Lock()
+				pl.lock.lock()
 				close(resultCh)
 			}()
-			runtime.Gosched()
+			runtime.gosched()
 			<-resultCh
-			pl.lock.Unlock()
+			pl.lock.unlock()
 		}()
 	}
 }

@@ -18,25 +18,25 @@ import (
 )
 
 func main() {
-	baseCtx := context.Background()
+	baseCtx := context.background()
 
 	// Create a task that starts and ends entirely outside of the trace.
-	ctx0, t0 := trace.NewTask(baseCtx, "parent")
+	ctx0, t0 := trace.new_task(baseCtx, "parent")
 
 	// Create a task that starts before the trace and ends during the trace.
-	ctx1, t1 := trace.NewTask(ctx0, "type1")
+	ctx1, t1 := trace.new_task(ctx0, "type1")
 
 	// Start tracing.
-	if err := trace.Start(os.Stdout); err != nil {
-		log.Fatalf("failed to start tracing: %v", err)
+	if err := trace.start(os.stdout); err != nil {
+		log.fatalf("failed to start tracing: %v", err)
 	}
-	t1.End()
+	t1.end()
 
 	// Create a task that starts during the trace and ends after.
-	ctx2, t2 := trace.NewTask(ctx0, "type2")
+	ctx2, t2 := trace.new_task(ctx0, "type2")
 
 	// Create a task that starts and ends during the trace.
-	ctx3, t3 := trace.NewTask(baseCtx, "type3")
+	ctx3, t3 := trace.new_task(baseCtx, "type3")
 
 	// Generate some events.
 	for i := 0; i < 2; i++ {
@@ -48,27 +48,27 @@ func main() {
 	}
 
 	// Finish up tasks according to their lifetime relative to the trace.
-	t3.End()
-	trace.Stop()
-	t2.End()
-	t0.End()
+	t3.end()
+	trace.stop()
+	t2.end()
+	t0.end()
 }
 
 func do(ctx context.Context, k int) {
-	trace.Log(ctx, "log", "before do")
+	trace.log(ctx, "log", "before do")
 
 	var t *trace.Task
-	ctx, t = trace.NewTask(ctx, "do")
-	defer t.End()
+	ctx, t = trace.new_task(ctx, "do")
+	defer t.end()
 
-	trace.Log(ctx, "log2", "do")
+	trace.log(ctx, "log2", "do")
 
 	// Create a region and spawn more tasks and more workers.
-	trace.WithRegion(ctx, "fanout", func() {
+	trace.with_region(ctx, "fanout", func() {
 		for i := 0; i < k; i++ {
 			go func(i int) {
-				trace.WithRegion(ctx, fmt.Sprintf("region%d", i), func() {
-					trace.Logf(ctx, "log", "fanout region%d", i)
+				trace.with_region(ctx, fmt.sprintf("region%d", i), func() {
+					trace.logf(ctx, "log", "fanout region%d", i)
 					if i == 2 {
 						do(ctx, 0)
 						return
@@ -80,5 +80,5 @@ func do(ctx context.Context, k int) {
 
 	// Sleep to let things happen, but also increase the chance that we
 	// advance a generation.
-	time.Sleep(10 * time.Millisecond)
+	time.sleep(10 * time.MILLISECOND)
 }

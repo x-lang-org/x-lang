@@ -68,7 +68,7 @@ struct MWaitList {
 function lock_verify_m_size() {
     let size = roundupsize(unsafe::sizeof(MPadded {}), false) + gc_pkg::MALLOC_HEADER_SIZE
     if size & MUTEX_M_MASK != 0 {
-        print("M structure uses sizeclass ", size, "/", size as Hex, " bytes; ", "incompatible with mutex flag mask ", MUTEX_M_MASK as Hex, "\n")
+        print("M structure uses sizeclass ", size, "/", size as hex, " bytes; ", "incompatible with mutex flag mask ", MUTEX_M_MASK as hex, "\n")
         throw("runtime.m memory alignment too small for spinbit mutex")
     }
 }

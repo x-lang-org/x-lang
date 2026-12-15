@@ -126,7 +126,7 @@ function x_reg_scan(mutable gp: &G_inner, gcw: &GcWork, state: &StackScanState) 
     let b = (&gp.x_regs.state.regs) as unsafe::Pointer as uintptr
     let n = unsafe::sizeof(gp.x_regs.state.regs) as uintptr
     if DEBUG_SCAN_CONSERVATIVE {
-        print("begin scan xRegs of goroutine ", gp.goid, " at [", b as Hex, ",", (b + n) as Hex, ")\n")
+        print("begin scan xRegs of goroutine ", gp.goid, " at [", b as hex, ",", (b + n) as hex, ")\n")
     }
     scan_conservative(b, n, nil, gcw, state)
     if DEBUG_SCAN_CONSERVATIVE {

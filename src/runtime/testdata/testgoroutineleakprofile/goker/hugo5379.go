@@ -19,12 +19,12 @@ func init() {
 
 type shortcodeHandler_hugo5379 struct {
 	p                      *PageWithoutContent_hugo5379
-	contentShortcodes      map[int]func() error
-	contentShortcodesDelta map[int]func() error
+	contentShortcodes      map[int]func() Error
+	contentShortcodesDelta map[int]func() Error
 	init                   sync.Once // O1
 }
 
-func (s *shortcodeHandler_hugo5379) executeShortcodesForDelta(p *PageWithoutContent_hugo5379) error {
+func (s *shortcodeHandler_hugo5379) executeShortcodesForDelta(p *PageWithoutContent_hugo5379) Error {
 	for k, _ := range s.contentShortcodesDelta {
 		render := s.contentShortcodesDelta[k]
 		if err := render(); err != nil {
@@ -35,11 +35,11 @@ func (s *shortcodeHandler_hugo5379) executeShortcodesForDelta(p *PageWithoutCont
 }
 
 func (s *shortcodeHandler_hugo5379) updateDelta() {
-	s.init.Do(func() {
+	s.init.do(func() {
 		s.contentShortcodes = createShortcodeRenderers_hugo5379(s.p.withoutContent())
 	})
 
-	delta := make(map[int]func() error)
+	delta := make(map[int]func() Error)
 
 	for k, v := range s.contentShortcodes {
 		if _, ok := delta[k]; !ok {
@@ -69,24 +69,24 @@ func (p *Page_hugo5379) initContentPlainAndMeta() {
 }
 
 func (p *Page_hugo5379) initPlain(lock bool) {
-	p.plainInit.Do(func() {
+	p.plainInit.do(func() {
 		if lock {
 			/// Double locking here.
-			p.contentInitMu.Lock()
-			defer p.contentInitMu.Unlock()
+			p.contentInitMu.lock()
+			defer p.contentInitMu.unlock()
 		}
 	})
 }
 
 func (p *Page_hugo5379) withoutContent() *PageWithoutContent_hugo5379 {
-	p.pageInit_hugo5379.withoutContentInit.Do(func() {
+	p.pageInit_hugo5379.withoutContentInit.do(func() {
 		p.pageWithoutContent = &PageWithoutContent_hugo5379{Page_hugo5379: p}
 	})
 	return p.pageWithoutContent
 }
 
-func (p *Page_hugo5379) prepareForRender() error {
-	var err error
+func (p *Page_hugo5379) prepareForRender() Error {
+	var err Error
 	if err = handleShortcodes_hugo5379(p.withoutContent()); err != nil {
 		return err
 	}
@@ -98,15 +98,15 @@ func (p *Page_hugo5379) setContentInit() {
 }
 
 func (p *Page_hugo5379) initContent() {
-	p.contentInit.Do(func() {
-		ctx, cancel := context.WithTimeout(context.Background(), time.Millisecond)
+	p.contentInit.do(func() {
+		ctx, cancel := context.with_timeout(context.background(), time.MILLISECOND)
 		defer cancel()
-		c := make(chan error, 1)
+		c := make(chan Error, 1)
 
 		go func() { // G2
-			var err error
-			p.contentInitMu.Lock() // first lock here
-			defer p.contentInitMu.Unlock()
+			var err Error
+			p.contentInitMu.lock() // first lock here
+			defer p.contentInitMu.unlock()
 
 			err = p.prepareForRender()
 			if err != nil {
@@ -117,7 +117,7 @@ func (p *Page_hugo5379) initContent() {
 		}()
 
 		select {
-		case <-ctx.Done():
+		case <-ctx.done():
 		case <-c:
 		}
 	})
@@ -185,11 +185,11 @@ func (s *Site_hugo5379) renderPages() {
 	wg := &sync.WaitGroup{}
 
 	for i := 0; i < numWorkers; i++ {
-		wg.Add(1)
+		wg.add(1)
 		go pageRenderer_hugo5379(s, wg) // G3
 	}
 
-	wg.Wait()
+	wg.wait()
 }
 
 type sitesBuilder_hugo5379 struct {
@@ -205,7 +205,7 @@ func (s *sitesBuilder_hugo5379) build() *sitesBuilder_hugo5379 {
 	return s
 }
 
-func (s *sitesBuilder_hugo5379) CreateSitesE() error {
+func (s *sitesBuilder_hugo5379) CreateSitesE() Error {
 	sites, err := NewHugoSites_hugo5379()
 	if err != nil {
 		return err
@@ -216,12 +216,12 @@ func (s *sitesBuilder_hugo5379) CreateSitesE() error {
 
 func (s *sitesBuilder_hugo5379) CreateSites() *sitesBuilder_hugo5379 {
 	if err := s.CreateSitesE(); err != nil {
-		log.Fatalf("Failed to create sites: %s", err)
+		log.fatalf("Failed to create sites: %s", err)
 	}
 	return s
 }
 
-func newHugoSites_hugo5379(sites ...*Site_hugo5379) (*HugoSites_hugo5379, error) {
+func newHugoSites_hugo5379(sites ...*Site_hugo5379) (*HugoSites_hugo5379, Error) {
 	h := &HugoSites_hugo5379{Sites: sites}
 	return h, nil
 }
@@ -244,55 +244,55 @@ func createSitesFromConfig_hugo5379() []*Site_hugo5379 {
 	return sites
 }
 
-func NewHugoSites_hugo5379() (*HugoSites_hugo5379, error) {
+func NewHugoSites_hugo5379() (*HugoSites_hugo5379, Error) {
 	sites := createSitesFromConfig_hugo5379()
 	return newHugoSites_hugo5379(sites...)
 }
 
-func prepareShortcodeForPage_hugo5379(p *PageWithoutContent_hugo5379) map[int]func() error {
-	m := make(map[int]func() error)
-	m[0] = func() error {
+func prepareShortcodeForPage_hugo5379(p *PageWithoutContent_hugo5379) map[int]func() Error {
+	m := make(map[int]func() Error)
+	m[0] = func() Error {
 		return renderShortcode_hugo5379(p)
 	}
 	return m
 }
 
-func renderShortcode_hugo5379(p *PageWithoutContent_hugo5379) error {
+func renderShortcode_hugo5379(p *PageWithoutContent_hugo5379) Error {
 	return renderShortcodeWithPage_hugo5379(p)
 }
 
-func renderShortcodeWithPage_hugo5379(p *PageWithoutContent_hugo5379) error {
+func renderShortcodeWithPage_hugo5379(p *PageWithoutContent_hugo5379) Error {
 	/// Omit reflections
 	p.WordCount()
 	return nil
 }
 
-func createShortcodeRenderers_hugo5379(p *PageWithoutContent_hugo5379) map[int]func() error {
+func createShortcodeRenderers_hugo5379(p *PageWithoutContent_hugo5379) map[int]func() Error {
 	return prepareShortcodeForPage_hugo5379(p)
 }
 
 func newShortcodeHandler_hugo5379(p *Page_hugo5379) *shortcodeHandler_hugo5379 {
 	return &shortcodeHandler_hugo5379{
 		p:                      p.withoutContent(),
-		contentShortcodes:      make(map[int]func() error),
-		contentShortcodesDelta: make(map[int]func() error),
+		contentShortcodes:      make(map[int]func() Error),
+		contentShortcodesDelta: make(map[int]func() Error),
 	}
 }
 
-func handleShortcodes_hugo5379(p *PageWithoutContent_hugo5379) error {
+func handleShortcodes_hugo5379(p *PageWithoutContent_hugo5379) Error {
 	return p.shortcodeState.executeShortcodesForDelta(p)
 }
 
 func pageRenderer_hugo5379(s *Site_hugo5379, wg *sync.WaitGroup) {
-	defer wg.Done()
+	defer wg.done()
 	s.renderAndWritePage()
 }
 
 func Hugo5379() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	for i := 0; i < 100; i++ {

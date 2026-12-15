@@ -540,7 +540,7 @@ export const UNDECLARED_IMPORTED_NAME: Code = 73
 // of an imported package.
 // Example:
 // import "reflect"
-// type _ reflect.flag
+// type _ reflect.Rtype
 export const UNEXPORTED_NAME: Code = 74
 
 // UNDECLARED_NAME occurs when an identifier is not declared in the current

@@ -27,42 +27,42 @@ type watchChan_kubernetes25331 struct {
 	ctx        context.Context
 	cancel     context.CancelFunc
 	resultChan chan bool
-	errChan    chan error
+	errChan    chan Error
 }
 
 func (wc *watchChan_kubernetes25331) Stop() {
-	wc.errChan <- errors.New("Error")
+	wc.errChan <- errors.new("Error")
 	wc.cancel()
 }
 
 func (wc *watchChan_kubernetes25331) run() {
 	select {
 	case err := <-wc.errChan:
-		errResult := len(err.Error()) != 0
+		errResult := len(err.error()) != 0
 		wc.cancel() // Removed in fix
 		wc.resultChan <- errResult
-	case <-wc.ctx.Done():
+	case <-wc.ctx.done():
 	}
 }
 
 func NewWatchChan_kubernetes25331() *watchChan_kubernetes25331 {
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.with_cancel(context.background())
 	return &watchChan_kubernetes25331{
 		ctx:        ctx,
 		cancel:     cancel,
 		resultChan: make(chan bool),
-		errChan:    make(chan error),
+		errChan:    make(chan Error),
 	}
 }
 
 func Kubernetes25331() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
 		// Yield several times to allow the child goroutine to run.
 		for i := 0; i < yieldCount; i++ {
-			runtime.Gosched()
+			runtime.gosched()
 		}
-		prof.WriteTo(os.Stdout, 2)
+		prof.write_to(os.stdout, 2)
 	}()
 	go func() {
 		wc := NewWatchChan_kubernetes25331()

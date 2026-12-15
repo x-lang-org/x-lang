@@ -25,8 +25,8 @@ let tests: [struct { x: any, s: string }] = [
     struct { x: any, s: string } { x: ([integer]) { 1, 2, 3 }, s: "0  []int (len = 3) {\n\t\t1  .  0: 1\n\t\t2  .  1: 2\n\t\t3  .  2: 3\n\t\t4  }" },
     struct { x: any, s: string } { x: struct {}, s: "0  struct {} {}" },
     struct { x: any, s: string } { x: struct { x: integer } { x: 0o07 }, s: "0  struct { x int } {}" },
-    struct { x: any, s: string } { x: struct { export x: integer, y: integer } { x: 42, y: 991 }, s: "0  struct { X int; y int } {\n\t\t1  .  X: 42\n\t\t2  }" },
-    struct { x: any, s: string } { x: struct { export x: integer, export y: integer } { x: 42, y: 991 }, s: "0  struct { X int; Y int } {\n\t\t1  .  X: 42\n\t\t2  .  Y: 991\n\t\t3  }" }
+    struct { x: any, s: string } { x: struct { export x: integer, y: integer } { x: 42, y: 991 }, s: "0  struct { x int; y int } {\n\t\t1  .  x: 42\n\t\t2  }" },
+    struct { x: any, s: string } { x: struct { export x: integer, export y: integer } { x: 42, y: 991 }, s: "0  struct { x int; y int } {\n\t\t1  .  x: 42\n\t\t2  .  y: 991\n\t\t3  }" }
 ]
 
 // Split s into lines, trim whitespace from all lines, and return

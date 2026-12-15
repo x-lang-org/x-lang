@@ -21,33 +21,33 @@ func init() {
 }
 
 func spawnGC(i int) {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	if i == 0 {
 		return
 	}
 	wg := &sync.WaitGroup{}
-	wg.Add(i + 1)
+	wg.add(i + 1)
 	go func() {
-		wg.Done()
+		wg.done()
 		<-make(chan int)
 	}()
 	for j := 0; j < i; j++ {
 		go func() {
-			wg.Done()
+			wg.done()
 			spawnGC(i - 1)
 		}()
 	}
-	wg.Wait()
-	runtime.Gosched()
+	wg.wait()
+	runtime.gosched()
 	if i == spawnGCMaxDepth {
-		prof.WriteTo(os.Stdout, 2)
+		prof.write_to(os.stdout, 2)
 	} else {
 		// We want to concurrently trigger the profile in order to concurrently run
 		// the GC, but we don't want to stream all the profiles to standard output.
 		//
 		// Only output the profile for the root call to spawnGC, and otherwise stream
 		// the profile outputs to /dev/null to avoid jumbling.
-		prof.WriteTo(io.Discard, 2)
+		prof.write_to(io.discard, 2)
 	}
 }
 
@@ -65,16 +65,16 @@ func SpawnGC() {
 // This illustrates a pathological worstcase for the goroutine leak GC complexity,
 // as opposed to the regular GC, which is not negatively affected by this pattern.
 func DaisyChain() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(time.Second)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(time.SECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 	var chain func(i int, ch chan struct{})
 	chain = func(i int, ch chan struct{}) {
 		if i <= 0 {
 			go func() {
-				time.Sleep(time.Hour)
+				time.sleep(time.HOUR)
 				ch <- struct{}{}
 			}()
 			return

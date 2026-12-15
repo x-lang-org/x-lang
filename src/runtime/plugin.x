@@ -40,14 +40,14 @@ function plugin_lastmoduleinit() -> (string, {string: any}, [&InitTask], string)
         }
         if in_range(pmd.text, pmd.etext, md.text, md.etext) or in_range(pmd.bss, pmd.ebss, md.bss, md.ebss) or in_range(pmd.data, pmd.edata, md.data, md.edata) or in_range(pmd.types, pmd.etypes, md.types, md.etypes) {
             println("plugin: new module data overlaps with previous moduledata")
-            println("\tpmd.text-etext=", pmd.text as Hex, "-", pmd.etext as Hex)
-            println("\tpmd.bss-ebss=", pmd.bss as Hex, "-", pmd.ebss as Hex)
-            println("\tpmd.data-edata=", pmd.data as Hex, "-", pmd.edata as Hex)
-            println("\tpmd.types-etypes=", pmd.types as Hex, "-", pmd.etypes as Hex)
-            println("\tmd.text-etext=", md.text as Hex, "-", md.etext as Hex)
-            println("\tmd.bss-ebss=", md.bss as Hex, "-", md.ebss as Hex)
-            println("\tmd.data-edata=", md.data as Hex, "-", md.edata as Hex)
-            println("\tmd.types-etypes=", md.types as Hex, "-", md.etypes as Hex)
+            println("\tpmd.text-etext=", pmd.text as hex, "-", pmd.etext as hex)
+            println("\tpmd.bss-ebss=", pmd.bss as hex, "-", pmd.ebss as hex)
+            println("\tpmd.data-edata=", pmd.data as hex, "-", pmd.edata as hex)
+            println("\tpmd.types-etypes=", pmd.types as hex, "-", pmd.etypes as hex)
+            println("\tmd.text-etext=", md.text as hex, "-", md.etext as hex)
+            println("\tmd.bss-ebss=", md.bss as hex, "-", md.ebss as hex)
+            println("\tmd.data-edata=", md.data as hex, "-", md.edata as hex)
+            println("\tmd.types-etypes=", md.types as hex, "-", md.etypes as hex)
             throw("plugin: new module data overlaps with previous moduledata")
         }
     }
@@ -100,7 +100,7 @@ function pluginftabverify(mutable md: &Moduledata) {
                 entry2 = f2.entry()
             }
             badtable = true
-            println("ftab entry", entry as Hex, "/", entry2 as Hex, ": ", name, "/", name2, "outside pc range:[", md.minpc as Hex, ",", md.maxpc as Hex, "], modulename=", md.modulename, ", pluginpath=", md.pluginpath)
+            println("ftab entry", entry as hex, "/", entry2 as hex, ": ", name, "/", name2, "outside pc range:[", md.minpc as hex, ",", md.maxpc as hex, "], modulename=", md.modulename, ", pluginpath=", md.pluginpath)
             i += 1
         }
     }

@@ -16,9 +16,9 @@ import encoding.json
 
 export function example_marshal() {
     struct ColorGroup {
-        export id: integer,
-        export name: string,
-        export colors: [string],
+        export id: integer `json:"ID"`,
+        export name: string `json:"Name"`,
+        export colors: [string] `json:"Colors"`,
     }
     let group = ColorGroup { id: 1, name: "Reds", colors: ["Crimson", "Red", "Ruby", "Maroon"] }
     let (b, err) = json::marshal(group)
@@ -31,8 +31,8 @@ export function example_marshal() {
 export function example_unmarshal() {
     let json_blob = "[\n\t{\"Name\": \"Platypus\", \"Order\": \"Monotremata\"},\n\t{\"Name\": \"Quoll\",    \"Order\": \"Dasyuromorphia\"}\n]" as [byte]
     struct Animal {
-        export name: string,
-        export order: string,
+        export name: string `json:"Name"`,
+        export order: string `json:"Order"`,
     }
     let mutable animals: [Animal] = nil
     let err = json::unmarshal(json_blob, &animals)
@@ -46,8 +46,8 @@ export function example_unmarshal() {
 export function example_decoder() {
     const JSON_STREAM = "\n\t{\"Name\": \"Ed\", \"Text\": \"Knock knock.\"}\n\t{\"Name\": \"Sam\", \"Text\": \"Who's there?\"}\n\t{\"Name\": \"Ed\", \"Text\": \"Go fmt.\"}\n\t{\"Name\": \"Sam\", \"Text\": \"Go fmt who?\"}\n\t{\"Name\": \"Ed\", \"Text\": \"Go fmt yourself!\"}\n"
     struct Message {
-        export name: string,
-        export text: string,
+        export name: string `json:"Name"`,
+        export text: string `json:"Text"`,
     }
     let mutable dec = json::new_decoder(strings::new_reader(JSON_STREAM))
     loop {
@@ -88,8 +88,8 @@ export function example_decoder_token() {
 export function example_decoder_decode_stream() {
     const JSON_STREAM = "\n\t[\n\t\t{\"Name\": \"Ed\", \"Text\": \"Knock knock.\"},\n\t\t{\"Name\": \"Sam\", \"Text\": \"Who's there?\"},\n\t\t{\"Name\": \"Ed\", \"Text\": \"Go fmt.\"},\n\t\t{\"Name\": \"Sam\", \"Text\": \"Go fmt who?\"},\n\t\t{\"Name\": \"Ed\", \"Text\": \"Go fmt yourself!\"}\n\t]\n"
     struct Message {
-        export name: string,
-        export text: string,
+        export name: string `json:"Name"`,
+        export text: string `json:"Text"`,
     }
     let mutable dec = json::new_decoder(strings::new_reader(JSON_STREAM))
     let (mutable t, mutable err) = dec.token()
@@ -115,18 +115,18 @@ export function example_decoder_decode_stream() {
 // This example uses RawMessage to delay parsing part of a JSON message.
 export function example_raw_message_unmarshal() {
     struct Color {
-        export space: string,
-        export point: json::RawMessage,
+        export space: string `json:"Space"`,
+        export point: json::RawMessage `json:"Point"`,
     }
     struct RGB {
-        export r: uint8,
-        export g: uint8,
-        export b: uint8,
+        export r: uint8 `json:"R"`,
+        export g: uint8 `json:"G"`,
+        export b: uint8 `json:"B"`,
     }
     struct YCbCr {
-        export y: uint8,
-        export cb: int8,
-        export cr: int8,
+        export y: uint8 `json:"Y"`,
+        export cb: int8 `json:"Cb"`,
+        export cr: int8 `json:"Cr"`,
     }
     let j = "[\n\t{\"Space\": \"YCbCr\", \"Point\": {\"Y\": 255, \"Cb\": 0, \"Cr\": -10}},\n\t{\"Space\": \"RGB\",   \"Point\": {\"R\": 98, \"G\": 218, \"B\": 255}}\n]" as [byte]
     let mutable colors: [Color] = nil
@@ -165,8 +165,8 @@ export function example_raw_message_marshal() {
 
 export function example_indent() {
     struct Road {
-        export name: string,
-        export number: integer,
+        export name: string `json:"Name"`,
+        export number: integer `json:"Number"`,
     }
     let roads: [Road] = [Road { name: "Diamond Fork", number: 29 }, Road { name: "Sheep Creek", number: 51 }]
     let (b, err) = json::marshal(roads)

@@ -17,11 +17,11 @@ export function test_linker_gc(mutable t: &testing::T) {
         t.skip("skipping in short mode")
     }
     t.parallel()
-    let tests: [struct { name: string, program: string, want: [string], bad: [string] }] = [struct { name: string, program: string, want: [string], bad: [string] } { name: "empty_import", program: "package main\nimport _ \"crypto/tls\"\nfunc main() {}\n", bad: ["tls.(*Conn)", "type:crypto/tls.clientHandshakeState", "type:crypto/tls.serverHandshakeState"] }, struct { name: string, program: string, want: [string], bad: [string] } { name: "client_and_server", program: "package main\nimport \"crypto/tls\"\nfunc main() {\n  tls.Dial(\"\", \"\", nil)\n  tls.Server(nil, nil)\n}\n", want: ["crypto/tls.(*Conn).clientHandshake", "crypto/tls.(*Conn).serverHandshake"] }, struct { name: string, program: string, want: [string], bad: [string] } {
+    let tests: [struct { name: string, program: string, want: [string], bad: [string] }] = [struct { name: string, program: string, want: [string], bad: [string] } { name: "empty_import", program: "package main\nimport _ \"crypto/tls\"\nfunc main() {}\n", bad: ["tls.(*Conn)", "type:crypto/tls.ClientHandshakeState", "type:crypto/tls.ServerHandshakeState"] }, struct { name: string, program: string, want: [string], bad: [string] } { name: "client_and_server", program: "package main\nimport \"crypto/tls\"\nfunc main() {\n  tls.dial(\"\", \"\", nil)\n  tls.server(nil, nil)\n}\n", want: ["crypto/tls.(*Conn).client_handshake", "crypto/tls.(*Conn).server_handshake"] }, struct { name: string, program: string, want: [string], bad: [string] } {
         name: "only_client",
-        program: "package main\nimport \"crypto/tls\"\nfunc main() { tls.Dial(\"\", \"\", nil) }\n",
-        want: ["crypto/tls.(*Conn).clientHandshake"],
-        bad: ["crypto/tls.(*Conn).serverHandshake"],
+        program: "package main\nimport \"crypto/tls\"\nfunc main() { tls.dial(\"\", \"\", nil) }\n",
+        want: ["crypto/tls.(*Conn).client_handshake"],
+        bad: ["crypto/tls.(*Conn).server_handshake"],
     }]
     let tmp_dir = t.temp_dir()
     let go_file = filepath::join(tmp_dir, "x.go")

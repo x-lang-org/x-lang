@@ -341,8 +341,8 @@ export function test_json_and_text_handlers(mutable t: &testing::T) {
             return remove_keys(TIME_KEY, LEVEL_KEY)(gs, a)
         },
         add_source: true,
-        want_text: "source=handler_test.go:$LINE msg=message",
-        want_json: "{\"source\":{\"function\":\"log/slog.TestJSONAndTextHandlers\",\"file\":\"handler_test.go\",\"line\":$LINE},\"msg\":\"message\"}",
+        want_text: "source=handler_test.x:$LINE msg=message",
+        want_json: "{\"source\":{\"function\":\"log/slog.test_json_and_text_handlers\",\"file\":\"handler_test.x\",\"line\":$LINE},\"msg\":\"message\"}",
     }, struct { name: string, replace: ([string], Attr) -> Attr, add_source: boolean, with: (Handler) -> Handler, pre_attrs: [Attr], attrs: [Attr], want_text: string, want_json: string } {
         name: "replace built-in with group",
         replace: function(_: [string], a: Attr) -> Attr {

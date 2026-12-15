@@ -7,9 +7,9 @@ package p
 import "math"
 
 var (
-	_ = math.Sqrt
-	_ = math.SQrt /* ERROR "undefined: math.SQrt (but have Sqrt)" */
-	_ = math.sqrt /* ERROR "name sqrt not exported by package math" */
+	_ = math.sqrt
+	_ = math.SQrt /* ERROR "undefined: math.SQrt (but have sqrt)" */
+	_ = math.Sin  /* ERROR "undefined: math.Sin (but have sin)" */
 	_ = math.Foo  /* ERROR "undefined: math.Foo" */
 	_ = math.foo  /* ERROR "undefined: math.foo" */
 )

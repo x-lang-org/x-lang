@@ -309,7 +309,7 @@ function os_stack_free(s: &Mspan) {
 function os_stack_remap(mutable s: &Mspan, flags: int32) {
     let (a, err) = mmap_inner(s.base() as unsafe::Pointer, s.npages * PAGE_SIZE_inner_2, PROT_READ | PROT_WRITE, MAP_PRIVATE_inner | MAP_ANON_inner | MAP_FIXED_inner | flags, -1, 0)
     if err != 0 or a as uintptr != s.base() {
-        print("runtime: remapping stack memory ", s.base() as Hex, " ", s.npages * PAGE_SIZE_inner_2, " a=", a, " err=", err, "\n")
+        print("runtime: remapping stack memory ", s.base() as hex, " ", s.npages * PAGE_SIZE_inner_2, " a=", a, " err=", err, "\n")
         throw("remapping stack memory failed")
     }
 }

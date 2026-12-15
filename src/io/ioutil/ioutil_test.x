@@ -28,7 +28,7 @@ export function test_read_file(mutable t: &testing::T) {
     if err == nil {
         t.fatalf("ReadFile %s: error expected, none found", filename)
     }
-    filename = "ioutil_test.go"
+    filename = "ioutil_test.x"
     (contents, err) = read_file(filename)
     if err != nil {
         t.fatalf("ReadFile %s: %v", filename, err)
@@ -110,7 +110,7 @@ export function test_read_dir(mutable t: &testing::T) {
     let mutable found_sub_dir = false
     for dir in list {
         when {
-            not dir.is_dir() and dir.name() == "io_test.go" => {
+            not dir.is_dir() and dir.name() == "io_test.x" => {
                 found_file = true
             }
             dir.is_dir() and dir.name() == "ioutil" => {
@@ -119,7 +119,7 @@ export function test_read_dir(mutable t: &testing::T) {
         }
     }
     if not found_file {
-        t.fatalf("ReadDir %s: io_test.go file not found", dirname)
+        t.fatalf("ReadDir %s: io_test.x file not found", dirname)
     }
     if not found_sub_dir {
         t.fatalf("ReadDir %s: ioutil directory not found", dirname)

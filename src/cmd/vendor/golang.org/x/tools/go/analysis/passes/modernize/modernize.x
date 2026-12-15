@@ -25,7 +25,7 @@ import "golang.org/x/tools/internal/packagepath"
 import "golang.org/x/tools/internal/stdlib"
 import "golang.org/x/tools/internal/typesinternal"
 
-//x:embed doc.go
+//x:embed doc.x
 let mutable doc: string
 
 // suite lists all modernize analyzers.

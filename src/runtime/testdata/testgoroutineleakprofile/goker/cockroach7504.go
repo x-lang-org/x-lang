@@ -55,13 +55,13 @@ type tableState_cockroach7504 struct {
 }
 
 func (t *tableState_cockroach7504) release(lease *LeaseState_cockroach7504) {
-	t.mu.Lock()         // L3
-	defer t.mu.Unlock() // L3
+	t.mu.lock()         // L3
+	defer t.mu.unlock() // L3
 
 	s := t.active.find(MakeCacheKey_cockroach7504(lease))
-	s.mu.Lock() // L1
-	runtime.Gosched()
-	defer s.mu.Unlock() // L1
+	s.mu.lock() // L1
+	runtime.gosched()
+	defer s.mu.unlock() // L1
 
 	t.removeLease(s)
 }
@@ -76,8 +76,8 @@ type tableNameCache_cockroach7504 struct {
 }
 
 func (c *tableNameCache_cockroach7504) get(id int) {
-	c.mu.Lock()         // L2
-	defer c.mu.Unlock() // L2
+	c.mu.lock()         // L2
+	defer c.mu.unlock() // L2
 	lease, ok := c.tables[id]
 	if !ok {
 		return
@@ -85,14 +85,14 @@ func (c *tableNameCache_cockroach7504) get(id int) {
 	if lease == nil {
 		panic("nil lease in name cache")
 	}
-	lease.mu.Lock()         // L1
-	defer lease.mu.Unlock() // L1
+	lease.mu.lock()         // L1
+	defer lease.mu.unlock() // L1
 }
 
 func (c *tableNameCache_cockroach7504) remove(lease *LeaseState_cockroach7504) {
-	c.mu.Lock() // L2
-	runtime.Gosched()
-	defer c.mu.Unlock() // L2
+	c.mu.lock() // L2
+	runtime.gosched()
+	defer c.mu.unlock() // L2
 	key := MakeCacheKey_cockroach7504(lease)
 	existing, ok := c.tables[key]
 	if !ok {
@@ -143,10 +143,10 @@ func NewLeaseSet_cockroach7504(n int) *LeaseSet_cockroach7504 {
 }
 
 func Cockroach7504() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 	for i := 0; i < 100; i++ {
 		go func() {

@@ -15,7 +15,7 @@ func _() {
 	for e := range x.m /* ERROR "x.m undefined (type int has no field or method m)" */ () {
 		switch e.(type) {
 		case int:
-			fmt.Println()
+			fmt.println()
 		}
 	}
 

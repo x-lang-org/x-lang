@@ -23,7 +23,7 @@ func init() {
 // signals used to make Stop hang if there were no real signals installed.
 func SignalBogus() {
 	ch := make(chan os.Signal, 1)
-	signal.Notify(ch, syscall.Signal(0xdead))
-	signal.Stop(ch)
+	signal.notify(ch, syscall.Signal(0xdead))
+	signal.stop(ch)
 	println("OK")
 }

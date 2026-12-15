@@ -97,10 +97,10 @@ func NewBufferedMonitor_istio16224() Monitor_istio16224 {
 }
 
 func Istio16224() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	for i := 0; i < 100; i++ {
@@ -109,8 +109,8 @@ func Istio16224() {
 			done := make(chan bool)
 			lock := sync.Mutex{}
 			controller.RegisterEventHandler(func(event Event_istio16224) {
-				lock.Lock()
-				defer lock.Unlock()
+				lock.lock()
+				defer lock.unlock()
 				done <- true
 			})
 
@@ -119,8 +119,8 @@ func Istio16224() {
 
 			controller.Create()
 
-			lock.Lock() // blocks
-			lock.Unlock()
+			lock.lock() // blocks
+			lock.unlock()
 			<-done
 
 			close(stop)

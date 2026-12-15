@@ -44,6 +44,10 @@ export const DEFAULT_GOEXPERIMENT = DEFAULT_GOEXPERIMENT_inner
 // Note: must agree with runtime.framepointer_enabled.
 export let frame_pointer_enabled = goarch == "amd64" or goarch == "arm64"
 
+function exp_name(name: string) -> string {
+    return strings::replace(strings::to_lower(name), "_", "", -1)
+}
+
 // parse_goexperiment parses a (GOOS, GOARCH, GOEXPERIMENT)
 // configuration tuple and returns the enabled and baseline experiment
 // flag sets.
@@ -76,7 +80,7 @@ export function parse_goexperiment(goos: string, goarch: string, goexp: string) 
             let mutable i = 0
             while i < rt.num_field() {
                 let field = rv.field(i)
-                names[strings::to_lower(rt.field(i).name)] = field.set_bool
+                names[exp_name(rt.field(i).name)] = field.set_bool
                 i += 1
             }
         }
@@ -138,7 +142,7 @@ function exp_list(exp: &goexperiment::Flags, base: &goexperiment::Flags, all: bo
     {
         let mutable i = 0
         while i < rt.num_field() {
-            let name = strings::to_lower(rt.field(i).name)
+            let name = exp_name(rt.field(i).name)
             let val = rv.field(i).bool()
             let mutable base_val = false
             if base != nil {

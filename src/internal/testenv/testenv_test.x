@@ -87,24 +87,24 @@ export function test_has_go_build(mutable t: &testing::T) {
         has_exec = true
     })
     t.run("MustHaveExecPath", function(t: &testing::T) {
-        testenv::must_have_exec_path(t, "go")
+        testenv::must_have_exec_path(t, "x")
         has_exec_go = true
     })
     if not has_exec {
         t.errorf("MustHaveExec(t) skipped unexpectedly")
     }
     if not has_exec_go {
-        t.errorf("MustHaveExecPath(t, \"go\") skipped unexpectedly")
+        t.errorf("MustHaveExecPath(t, \"x\") skipped unexpectedly")
     }
     let dir = t.temp_dir()
-    let main_go = filepath::join(dir, "main.go")
+    let main_x = filepath::join(dir, "main.x")
     {
-        let err = os::write_file(main_go, "package main\nfunc main() {}\n" as [byte], 0o644)
+        let err = os::write_file(main_x, "module main\n\nfunction main() {}\n" as [byte], 0o644)
         if err != nil {
             t.fatal(err)
         }
     }
-    let mutable cmd = testenv::command(t, "go", "build", "-o", os::DEV_NULL, main_go)
+    let mutable cmd = testenv::command(t, "x", "build", "-o", os::DEV_NULL, main_x)
     let (out, err) = cmd.combined_output()
     if err != nil {
         t.fatalf("%v: %v\n%s", cmd, err, out)

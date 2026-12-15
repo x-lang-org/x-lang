@@ -116,7 +116,7 @@ export function test_traceback_system(mutable t: &testing::T) {
     if runtime::GOOS == "android" {
         t.skip("Can't read source code for this file on Android")
     }
-    let tests: [struct { name: string, want: string }] = [struct { name: string, want: string } { name: "panic", want: "redacted.go:0: runtime.gopanic\ntraceback_system_test.go:100: runtime_test.child7: \tpanic(\"oops\")\ntraceback_system_test.go:83: runtime_test.child6: \tchild7() // appears in stack trace\ntraceback_system_test.go:74: runtime_test.child5: \tchild6() // appears in stack trace\ntraceback_system_test.go:68: runtime_test.child4: \tchild5()\ntraceback_system_test.go:64: runtime_test.child3: \tchild4()\ntraceback_system_test.go:60: runtime_test.child2: \tchild3()\ntraceback_system_test.go:56: runtime_test.child1: \tchild2()\ntraceback_system_test.go:35: runtime_test.crashViaPanic.func1: \t\tchild1()\nredacted.go:0: runtime.goexit\n" }, struct { name: string, want: string } { name: "trap", want: "redacted.go:0: runtime.gopanic\nredacted.go:0: runtime.panicmem\nredacted.go:0: runtime.sigpanic\ntraceback_system_test.go:114: runtime_test.trap3: \t*i = 42\ntraceback_system_test.go:110: runtime_test.trap2: \ttrap3(sinkPtr)\ntraceback_system_test.go:104: runtime_test.trap1: \ttrap2()\ntraceback_system_test.go:50: runtime_test.crashViaTrap.func1: \t\ttrap1()\nredacted.go:0: runtime.goexit\n" }]
+    let tests: [struct { name: string, want: string }] = [struct { name: string, want: string } { name: "panic", want: "redacted.go:0: runtime.gopanic\ntraceback_system_test.x:89: runtime_test.child7:     panic(\"oops\")\ntraceback_system_test.x:75: runtime_test.child6:     child7()\ntraceback_system_test.x:66: runtime_test.child5:     child6()\ntraceback_system_test.x:60: runtime_test.child4:     child5()\ntraceback_system_test.x:56: runtime_test.child3:     child4()\ntraceback_system_test.x:52: runtime_test.child2:     child3()\ntraceback_system_test.x:48: runtime_test.child1:     child2()\ntraceback_system_test.x:28: runtime_test.crash_via_panic.func1:         child1()\nredacted.go:0: runtime.goexit\n" }, struct { name: string, want: string } { name: "trap", want: "redacted.go:0: runtime.gopanic\nredacted.go:0: runtime.panicmem\nredacted.go:0: runtime.sigpanic\ntraceback_system_test.x:103: runtime_test.trap3:     *i = 42\ntraceback_system_test.x:99: runtime_test.trap2:     trap3(sink_ptr)\ntraceback_system_test.x:93: runtime_test.trap1:     trap2()\ntraceback_system_test.x:41: runtime_test.crash_via_trap.func1:         trap1()\nredacted.go:0: runtime.goexit\n" }]
     for tc in tests {
         t.run(tc.name, function(mutable t: &testing::T) {
             let (exe, mutable err) = os::executable()
@@ -274,7 +274,7 @@ function format_stack(pcs: [uintptr]) -> string {
         }
         {
             let base = filepath::base(fr.file)
-            if base == "traceback_system_test.go" or DEBUG {
+            if base == "traceback_system_test.x" or DEBUG {
                 let (content, err) = os::read_file(fr.file)
                 if err != nil {
                     panic(err)

@@ -28,16 +28,16 @@ type Rows_cockroach13755 struct {
 }
 
 func (rs *Rows_cockroach13755) initContextClose(ctx context.Context) {
-	ctx, rs.cancel = context.WithCancel(ctx)
+	ctx, rs.cancel = context.with_cancel(ctx)
 	go rs.awaitDone(ctx)
 }
 
 func (rs *Rows_cockroach13755) awaitDone(ctx context.Context) {
-	<-ctx.Done()
-	rs.close(ctx.Err())
+	<-ctx.done()
+	rs.close(ctx.err())
 }
 
-func (rs *Rows_cockroach13755) close(err error) {
+func (rs *Rows_cockroach13755) close(err Error) {
 	rs.cancel()
 }
 
@@ -52,15 +52,15 @@ func (rs *Rows_cockroach13755) close(err error) {
 //----------------G2 leak-----------------
 
 func Cockroach13755() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
 		// Yield several times to allow the child goroutine to run.
 		for i := 0; i < yieldCount; i++ {
-			runtime.Gosched()
+			runtime.gosched()
 		}
-		prof.WriteTo(os.Stdout, 2)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	rs := &Rows_cockroach13755{}
-	rs.initContextClose(context.Background())
+	rs.initContextClose(context.background())
 }

@@ -12,7 +12,7 @@ func init() {
 
 func CheckAVX() {
 	checkAVX()
-	fmt.Println("OK")
+	fmt.println("OK")
 }
 
 func checkAVX()

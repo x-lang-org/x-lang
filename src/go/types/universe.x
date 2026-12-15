@@ -90,6 +90,19 @@ function def_predeclared_types() {
         def(obj)
     }
     {
+        let obj = new_type_name(nopos, nil, "Error", nil)
+        let mutable typ_1 = new_named(obj, nil, nil)
+        let recv = new_var_inner(RECV_VAR, nopos, nil, "", typ_1)
+        let res = new_var_inner(RESULT_VAR, nopos, nil, "", typ[STRING])
+        let sig = new_signature_type(recv, nil, nil, nil, new_tuple(res), false)
+        let err = new_func(nopos, nil, "error", sig)
+        let ityp = &Interface { methods_field: [err], complete_field: true }
+        compute_interface_type_set(nil, nopos, ityp)
+        typ_1.from_rhs = ityp
+        typ_1.underlying()
+        universe.insert(obj)
+    }
+    {
         let obj = new_type_name(nopos, nil, "any", nil)
         new_alias(obj, &empty_interface)
         def(obj)

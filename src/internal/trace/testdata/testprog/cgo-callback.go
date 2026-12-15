@@ -49,13 +49,13 @@ func go_callback() {
 
 //export go_callback2
 func go_callback2() {
-	runtime.GC()
+	runtime.gc()
 }
 
 func main() {
 	// Start tracing.
-	if err := trace.Start(os.Stdout); err != nil {
-		log.Fatalf("failed to start tracing: %v", err)
+	if err := trace.start(os.stdout); err != nil {
+		log.fatalf("failed to start tracing: %v", err)
 	}
 
 	// Do a whole bunch of cgocallbacks.
@@ -73,8 +73,8 @@ func main() {
 
 	// Do something to steal back any Ps from the Ms, just
 	// for coverage.
-	runtime.GC()
+	runtime.gc()
 
 	// End of traced execution.
-	trace.Stop()
+	trace.stop()
 }

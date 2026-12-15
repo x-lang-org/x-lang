@@ -1122,7 +1122,7 @@ function compute_hash() -> uintptr {
 
 function subprocess_hash(mutable t: &testing::T, env: string) -> uintptr {
     t.helper()
-    let mutable cmd = testenv::clean_cmd_env(testenv::command(t, testenv::executable(t), "-test.run=^TestMemHashGlobalSeed$"))
+    let mutable cmd = testenv::clean_cmd_env(testenv::command(t, testenv::executable(t), "-test.run=^test_mem_hash_global_seed$"))
     cmd.env = cmd.env.appending("GO_TEST_SUBPROCESS_HASH=1")
     if env != "" {
         cmd.env = cmd.env.appending(env)

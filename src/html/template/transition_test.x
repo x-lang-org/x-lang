@@ -41,7 +41,7 @@ export function test_find_end_tag(mutable t: &testing::T) {
 export function benchmark_template_special_tags(mutable b: &testing::B) {
     let r = struct { export name: string, export gift: string } { name: "Aunt Mildred", gift: "bone china tea set" }
     let h1 = "<textarea> Hello Hello Hello </textarea> "
-    let h2 = "<textarea> <p> Dear {{.Name}},\n{{with .Gift}}Thank you for the lovely {{.}}. {{end}}\nBest wishes. </p>\n</textarea>"
+    let h2 = "<textarea> <p> Dear {{.name}},\n{{with .gift}}Thank you for the lovely {{.}}. {{end}}\nBest wishes. </p>\n</textarea>"
     let html = strings::repeat(h1, 100) + h2 + strings::repeat(h1, 100) + h2
     let mutable buf = bytes::Buffer {}
     {

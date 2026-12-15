@@ -12,7 +12,6 @@
 package main
 
 import (
-	"io"
 	"os"
 	"runtime/pprof"
 	"time"
@@ -34,19 +33,35 @@ type recvBufferReader_grpc1275 struct {
 	recv *recvBuffer_grpc1275
 }
 
-func (r *recvBufferReader_grpc1275) Read(p []byte) (int, error) {
+func (r *recvBufferReader_grpc1275) Read(p []byte) (int, Error) {
 	select {
 	case <-r.recv.get():
 	}
 	return 0, nil
 }
 
-type Stream_grpc1275 struct {
-	trReader io.Reader
+type reader_grpc1275 interface {
+	Read(p []byte) (int, Error)
 }
 
-func (s *Stream_grpc1275) Read(p []byte) (int, error) {
-	return io.ReadFull(s.trReader, p)
+func read_full_grpc1275(r reader_grpc1275, buf []byte) (int, Error) {
+	n := 0
+	for n < len(buf) {
+		nn, err := r.Read(buf[n:])
+		n += nn
+		if err != nil {
+			return n, err
+		}
+	}
+	return n, nil
+}
+
+type Stream_grpc1275 struct {
+	trReader reader_grpc1275
+}
+
+func (s *Stream_grpc1275) Read(p []byte) (int, Error) {
+	return read_full_grpc1275(s.trReader, p)
 }
 
 type http2Client_grpc1275 struct{}
@@ -78,13 +93,13 @@ func testInflightStreamClosing_grpc1275() {
 
 	client.CloseStream(stream)
 
-	timeout := time.NewTimer(300 * time.Nanosecond)
+	timeout := time.new_timer(300 * time.NANOSECOND)
 	select {
 	case <-donec:
-		if !timeout.Stop() {
-			<-timeout.C
+		if !timeout.stop() {
+			<-timeout.c
 		}
-	case <-timeout.C:
+	case <-timeout.c:
 	}
 }
 
@@ -100,10 +115,10 @@ func testInflightStreamClosing_grpc1275() {
 ///
 
 func Grpc1275() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 	go func() {
 		testInflightStreamClosing_grpc1275() // G1

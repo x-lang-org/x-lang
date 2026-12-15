@@ -11,7 +11,7 @@ import (
 	_ "math"
 	_ "net/rpc"
 	init /* ERROR "cannot import package as init" */ "fmt"
-	// reflect defines a type "flag" which shows up in the gc export data
+	// reflect exports deep_equal and other names in the export data
 	"reflect"
 	. /* ERROR "imported and not used" */ "reflect"
 )
@@ -32,7 +32,7 @@ import f2 "fmt"
 
 // reflect.flag must not be visible in this package
 type flag int
-type _ reflect.flag /* ERROR "name flag not exported by package reflect" */
+type _ reflect.flag /* ERROR "undefined: reflect.flag" */
 
 // imported package name may conflict with local objects
 type reflect /* ERROR "reflect already declared" */ int
@@ -40,14 +40,14 @@ type reflect /* ERROR "reflect already declared" */ int
 // dot-imported exported objects may conflict with local objects
 type Value /* ERROR "Value already declared through dot-import of package reflect" */ struct{}
 
-var _ = fmt.Println // use "fmt"
+var _ = fmt.println // use "fmt"
 
 func _() {
-	f1.Println() // use "fmt"
+	f1.println() // use "fmt"
 }
 
 func _() {
 	_ = func() {
-		f2.Println() // use "fmt"
+		f2.println() // use "fmt"
 	}
 }

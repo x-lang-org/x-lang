@@ -37,19 +37,19 @@ func (s *statusManager_kubernetes10182) Start() {
 }
 
 func (s *statusManager_kubernetes10182) syncBatch() {
-	runtime.Gosched()
+	runtime.gosched()
 	<-s.podStatusChannel
 	s.DeletePodStatus()
 }
 
 func (s *statusManager_kubernetes10182) DeletePodStatus() {
-	s.podStatusesLock.Lock()
-	defer s.podStatusesLock.Unlock()
+	s.podStatusesLock.lock()
+	defer s.podStatusesLock.unlock()
 }
 
 func (s *statusManager_kubernetes10182) SetPodStatus() {
-	s.podStatusesLock.Lock()
-	defer s.podStatusesLock.Unlock()
+	s.podStatusesLock.lock()
+	defer s.podStatusesLock.unlock()
 	s.podStatusChannel <- true
 }
 
@@ -78,10 +78,10 @@ func NewStatusManager_kubernetes10182() *statusManager_kubernetes10182 {
 //	-----------------------------------G1,G3 leak-------------------------------------
 
 func Kubernetes10182() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	for i := 0; i < 1000; i++ {

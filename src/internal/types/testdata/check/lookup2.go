@@ -65,30 +65,32 @@ func _() {
 
 // The following tests follow the same pattern as above but operate on an imported type instead of S.
 // Currently our testing framework doesn't make it easy to define an imported package for testing, so
-// instead we use the big.Float and ast.File types as they provide a suitable mix of exported and un-
+// instead we use the big.FloatValue and ast.File types as they provide a suitable mix of exported and un-
 // exported fields and methods.
 
 func _() {
-	var x *big.Float
-	_ = x.Neg  // OK
-	_ = x.NeG  // ERROR "x.NeG undefined (type *big.Float has no field or method NeG, but does have method Neg)"
-	_ = x.Form // ERROR "x.Form undefined (type *big.Float has no field or method Form, but does have unexported field form)"
-	_ = x.ForM // ERROR "x.ForM undefined (type *big.Float has no field or method ForM)"
+	var x *big.FloatValue
+	_ = x.neg  // OK
+	_ = x.Neg  // ERROR "x.Neg undefined (type *big.FloatValue has no field or method Neg, but does have method neg)"
+	_ = x.NeG  // ERROR "x.NeG undefined (type *big.FloatValue has no field or method NeG, but does have method neg)"
+	_ = x.Form // ERROR "x.Form undefined (type *big.FloatValue has no field or method Form, but does have unexported field form)"
+	_ = x.ForM // ERROR "x.ForM undefined (type *big.FloatValue has no field or method ForM)"
 
-	_ = x.abs  // ERROR "x.abs undefined (type *big.Float has no field or method abs, but does have method Abs)"
-	_ = x.abS  // ERROR "x.abS undefined (type *big.Float has no field or method abS)"
+	_ = x.abs  // OK
+	_ = x.Abs  // ERROR "x.Abs undefined (type *big.FloatValue has no field or method Abs, but does have method abs)"
+	_ = x.abS  // ERROR "x.abS undefined (type *big.FloatValue has no field or method abS)"
 	_ = x.form // ERROR "x.form undefined (cannot refer to unexported field form)"
-	_ = x.forM // ERROR "x.forM undefined (type *big.Float has no field or method forM)"
+	_ = x.forM // ERROR "x.forM undefined (type *big.FloatValue has no field or method forM)"
 }
 
 func _() {
-	_ = ast.File{Name: nil} // OK
-	_ = ast.File{NamE /* ERROR "unknown field NamE in struct literal of type ast.File, but does have Name" */ : nil}
-	_ = big.Float{Form /* ERROR "unknown field Form in struct literal of type big.Float, but does have unexported form" */ : 0}
-	_ = big.Float{ForM /* ERROR "unknown field ForM in struct literal of type big.Float" */ : 0}
+	_ = ast.File{name: nil} // OK
+	_ = ast.File{NamE /* ERROR "unknown field NamE in struct literal of type ast.File, but does have name" */ : nil}
+	_ = ast.File{Name /* ERROR "unknown field Name in struct literal of type ast.File, but does have name" */ : nil}
+	_ = big.FloatValue{Form /* ERROR "unknown field Form in struct literal of type big.FloatValue, but does have unexported form" */ : 0}
+	_ = big.FloatValue{ForM /* ERROR "unknown field ForM in struct literal of type big.FloatValue" */ : 0}
 
-	_ = ast.File{name /* ERROR "unknown field name in struct literal of type ast.File, but does have Name" */ : nil}
 	_ = ast.File{namE /* ERROR "unknown field namE in struct literal of type ast.File" */ : nil}
-	_ = big.Float{form /* ERROR "cannot refer to unexported field form in struct literal of type big.Float" */ : 0}
-	_ = big.Float{forM /* ERROR "unknown field forM in struct literal of type big.Float" */ : 0}
+	_ = big.FloatValue{form /* ERROR "cannot refer to unexported field form in struct literal of type big.FloatValue" */ : 0}
+	_ = big.FloatValue{forM /* ERROR "unknown field forM in struct literal of type big.FloatValue" */ : 0}
 }

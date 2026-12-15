@@ -1,4 +1,4 @@
-{"TextWidth": 40}
+{"text_width": 40}
 -- input --
 If the arguments have version suffixes (like @latest or @v1.0.0), "go install"
 builds packages in module-aware mode, ignoring the go.mod file in the current

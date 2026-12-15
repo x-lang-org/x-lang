@@ -41,7 +41,7 @@ func (b *Breaker_serving2137) Maybe(thunk func()) bool {
 		// Defer releasing capacity in the active and pending request queue.
 		defer func() {
 			<-b.activeRequests
-			runtime.Gosched()
+			runtime.gosched()
 			<-b.pendingRequests
 		}()
 		// Do the thing.
@@ -53,21 +53,21 @@ func (b *Breaker_serving2137) Maybe(thunk func()) bool {
 
 func (b *Breaker_serving2137) concurrentRequest() request_serving2137 {
 	r := request_serving2137{lock: &sync.Mutex{}, accepted: make(chan bool, 1)}
-	r.lock.Lock()
+	r.lock.lock()
 	var start sync.WaitGroup
-	start.Add(1)
+	start.add(1)
 	go func() { // G2, G3
-		start.Done()
-		runtime.Gosched()
+		start.done()
+		runtime.gosched()
 		ok := b.Maybe(func() {
 			// Will block on locked mutex.
-			r.lock.Lock()
-			runtime.Gosched()
-			r.lock.Unlock()
+			r.lock.lock()
+			runtime.gosched()
+			r.lock.unlock()
 		})
 		r.accepted <- ok
 	}()
-	start.Wait() // Ensure that the go func has had a chance to execute.
+	start.wait() // Ensure that the go func has had a chance to execute.
 	return r
 }
 
@@ -89,11 +89,11 @@ func NewBreaker_serving2137(queueDepth, maxConcurrency int32) *Breaker_serving21
 }
 
 func unlock_serving2137(req request_serving2137) {
-	req.lock.Unlock()
-	runtime.Gosched()
+	req.lock.unlock()
+	runtime.gosched()
 	// Verify that function has completed
 	ok := <-req.accepted
-	runtime.Gosched()
+	runtime.gosched()
 	// Requeue for next usage
 	req.accepted <- ok
 }
@@ -105,10 +105,10 @@ func unlockAll_serving2137(requests []request_serving2137) {
 }
 
 func Serving2137() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	for i := 0; i < 1000; i++ {

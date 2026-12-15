@@ -32,7 +32,7 @@ type Replica_cockroach10790 struct {
 }
 
 func (r *Replica_cockroach10790) beginCmds(ctx context.Context) {
-	ctxDone := ctx.Done()
+	ctxDone := ctx.done()
 	for _, ch := range r.chans {
 		select {
 		case <-ch:
@@ -50,7 +50,7 @@ func (r *Replica_cockroach10790) sendChans(ctx context.Context) {
 	for _, ch := range r.chans {
 		select {
 		case ch <- true:
-		case <-ctx.Done():
+		case <-ctx.done():
 			return
 		}
 	}
@@ -80,16 +80,16 @@ func NewReplica_cockroach10790() *Replica_cockroach10790 {
 //
 
 func Cockroach10790() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	for i := 0; i < 100; i++ {
 		go func() {
 			r := NewReplica_cockroach10790()
-			ctx, cancel := context.WithCancel(context.Background())
+			ctx, cancel := context.with_cancel(context.background())
 			go r.sendChans(ctx) // helper goroutine
 			go r.beginCmds(ctx) // G1
 			go cancel()         // G2

@@ -34,12 +34,12 @@ export function test_semantic_error(mutable t_1: &testing::T) {
         json_pointer: "/3",
         go_type: t<struct { export fizz: string, export buzz: string }>(),
         err: err_unknown_name,
-    }, want: "json: cannot unmarshal into Go struct { Fizz string; Buzz string }: unknown object member name \"3\"" }, struct { err: Error, want: string } { err: &SemanticError {
+    }, want: "json: cannot unmarshal into Go struct { fizz string; buzz string }: unknown object member name \"3\"" }, struct { err: Error, want: string } { err: &SemanticError {
         action: "unmarshal",
         json_pointer: "/foo/2/bar/3",
         go_type: t<struct { export foo: string }>(),
         err: err_unknown_name,
-    }, want: "json: cannot unmarshal into Go struct { Foo string }: unknown object member name \"3\" within \"/foo/2/bar\"" }, struct { err: Error, want: string } { err: &SemanticError {
+    }, want: "json: cannot unmarshal into Go struct { foo string }: unknown object member name \"3\" within \"/foo/2/bar\"" }, struct { err: Error, want: string } { err: &SemanticError {
         json_pointer: "/foo/bar",
         byte_offset: 16,
         go_type: t<string>(),

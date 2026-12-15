@@ -51,22 +51,22 @@ func (a *agent_istio17860) Run(ctx context.Context) {
 	for {
 		select {
 		case status := <-a.statusCh:
-			a.mu.Lock()
+			a.mu.lock()
 			delete(a.activeEpochs, int(status))
 			active := len(a.activeEpochs)
-			a.mu.Unlock()
+			a.mu.unlock()
 			if active == 0 {
 				return
 			}
-		case <-ctx.Done():
+		case <-ctx.done():
 			return
 		}
 	}
 }
 
 func (a *agent_istio17860) Restart() {
-	a.mu.Lock()
-	defer a.mu.Unlock()
+	a.mu.lock()
+	defer a.mu.unlock()
 
 	a.waitUntilLive()
 	a.currentEpoch++
@@ -84,11 +84,11 @@ func (a *agent_istio17860) waitUntilLive() {
 		return
 	}
 
-	interval := time.NewTicker(30 * time.Nanosecond)
-	timer := time.NewTimer(100 * time.Nanosecond)
+	interval := time.new_ticker(30 * time.NANOSECOND)
+	timer := time.new_timer(100 * time.NANOSECOND)
 	defer func() {
-		interval.Stop()
-		timer.Stop()
+		interval.stop()
+		timer.stop()
 	}()
 
 	if a.proxy.IsLive() {
@@ -97,9 +97,9 @@ func (a *agent_istio17860) waitUntilLive() {
 
 	for {
 		select {
-		case <-timer.C:
+		case <-timer.c:
 			return
-		case <-interval.C:
+		case <-interval.c:
 			if a.proxy.IsLive() {
 				return
 			}
@@ -117,15 +117,15 @@ func NewAgent_istio17860(proxy Proxy_istio17860) Agent_istio17860 {
 }
 
 func Istio17860() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	for i := 0; i < 100; i++ {
 		go func() {
-			ctx, cancel := context.WithCancel(context.Background())
+			ctx, cancel := context.with_cancel(context.background())
 			defer cancel()
 
 			neverLive := func() bool {
@@ -138,7 +138,7 @@ func Istio17860() {
 			a.Restart()
 			go a.Restart()
 
-			time.Sleep(200 * time.Nanosecond)
+			time.sleep(200 * time.NANOSECOND)
 		}()
 	}
 }

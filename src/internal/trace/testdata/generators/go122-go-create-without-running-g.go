@@ -19,16 +19,16 @@ import (
 )
 
 func main() {
-	testgen.Main(version.Go122, gen)
+	testgen.main(version.GO122, gen)
 }
 
 func gen(t *testgen.Trace) {
-	g1 := t.Generation(1)
+	g1 := t.generation(1)
 
 	// A goroutine gets created on a running P, then starts running.
-	b0 := g1.Batch(trace.ThreadID(0), 0)
-	b0.Event("ProcStatus", trace.ProcID(0), tracev2.ProcRunning)
-	b0.Event("GoCreate", trace.GoID(5), testgen.NoStack, testgen.NoStack)
-	b0.Event("GoStart", trace.GoID(5), testgen.Seq(1))
-	b0.Event("GoStop", "whatever", testgen.NoStack)
+	b0 := g1.batch(trace.ThreadID(0), 0)
+	b0.event("ProcStatus", trace.ProcID(0), tracev2.PROC_RUNNING)
+	b0.event("GoCreate", trace.GoID(5), testgen.no_stack, testgen.no_stack)
+	b0.event("GoStart", trace.GoID(5), testgen.Seq(1))
+	b0.event("GoStop", "whatever", testgen.no_stack)
 }

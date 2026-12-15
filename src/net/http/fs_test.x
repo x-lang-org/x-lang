@@ -476,7 +476,7 @@ export function test_dir_join(mutable t: &testing::T) {
 
 export function test_empty_dir_open_cwd(mutable t: &testing::T) {
     let test = function(d: Dir) {
-        let name = "fs_test.go"
+        let name = "fs_test.x"
         let (f, err) = d.open(name)
         if err != nil {
             t.fatalf("open of %s: %v", name, err)
@@ -551,7 +551,7 @@ export function test_serve_file_from_cwd(t: &testing::T) {
 
 function test_serve_file_from_cwd_inner(mutable t: &testing::T, mode: TestMode) {
     let mutable ts = new_client_server_test(t, mode, function(w: ResponseWriter, r: &Request) {
-        serve_file(w, r, "fs_test.go")
+        serve_file(w, r, "fs_test.x")
     } as HandlerFunc).ts
     let (r, err) = ts.client().get(ts.url)
     if err != nil {

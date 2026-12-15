@@ -12,10 +12,10 @@ import (
 	_ "unsafe"
 )
 
-var modeflag = flag.String("mode", "", "mode to run in")
+var modeflag = flag.string_val("mode", "", "mode to run in")
 
 func main() {
-	flag.Parse()
+	flag.parse()
 	switch *modeflag {
 	case "simple":
 		testSimple()
@@ -37,18 +37,18 @@ func main() {
 func testSimple() {
 	f1 := func() { println("foo") }
 	f2 := func() { println("bar") }
-	exithook.Add(exithook.Hook{F: f1})
-	exithook.Add(exithook.Hook{F: f2})
+	exithook.add(exithook.Hook{f: f1})
+	exithook.add(exithook.Hook{f: f2})
 	// no explicit call to os.Exit
 }
 
 func testGoodExit() {
 	f1 := func() { println("apple") }
 	f2 := func() { println("orange") }
-	exithook.Add(exithook.Hook{F: f1})
-	exithook.Add(exithook.Hook{F: f2})
+	exithook.add(exithook.Hook{f: f1})
+	exithook.add(exithook.Hook{f: f2})
 	// explicit call to os.Exit
-	os.Exit(0)
+	os.exit(0)
 }
 
 func testBadExit() {
@@ -57,39 +57,39 @@ func testBadExit() {
 	f3 := func() { println("blek") }
 	f4 := func() { println("blub") }
 	f5 := func() { println("blat") }
-	exithook.Add(exithook.Hook{F: f1})
-	exithook.Add(exithook.Hook{F: f2, RunOnFailure: true})
-	exithook.Add(exithook.Hook{F: f3})
-	exithook.Add(exithook.Hook{F: f4, RunOnFailure: true})
-	exithook.Add(exithook.Hook{F: f5})
-	os.Exit(1)
+	exithook.add(exithook.Hook{f: f1})
+	exithook.add(exithook.Hook{f: f2, run_on_failure: true})
+	exithook.add(exithook.Hook{f: f3})
+	exithook.add(exithook.Hook{f: f4, run_on_failure: true})
+	exithook.add(exithook.Hook{f: f5})
+	os.exit(1)
 }
 
 func testPanics() {
 	f1 := func() { println("ok") }
 	f2 := func() { panic("BADBADBAD") }
 	f3 := func() { println("good") }
-	exithook.Add(exithook.Hook{F: f1, RunOnFailure: true})
-	exithook.Add(exithook.Hook{F: f2, RunOnFailure: true})
-	exithook.Add(exithook.Hook{F: f3, RunOnFailure: true})
-	os.Exit(0)
+	exithook.add(exithook.Hook{f: f1, run_on_failure: true})
+	exithook.add(exithook.Hook{f: f2, run_on_failure: true})
+	exithook.add(exithook.Hook{f: f3, run_on_failure: true})
+	os.exit(0)
 }
 
 func testHookCallsExit() {
 	f1 := func() { println("ok") }
-	f2 := func() { os.Exit(1) }
+	f2 := func() { os.exit(1) }
 	f3 := func() { println("good") }
-	exithook.Add(exithook.Hook{F: f1, RunOnFailure: true})
-	exithook.Add(exithook.Hook{F: f2, RunOnFailure: true})
-	exithook.Add(exithook.Hook{F: f3, RunOnFailure: true})
-	os.Exit(1)
+	exithook.add(exithook.Hook{f: f1, run_on_failure: true})
+	exithook.add(exithook.Hook{f: f2, run_on_failure: true})
+	exithook.add(exithook.Hook{f: f3, run_on_failure: true})
+	os.exit(1)
 }
 
 func testExit2() {
-	f1 := func() { time.Sleep(100 * time.Millisecond) }
-	exithook.Add(exithook.Hook{F: f1})
+	f1 := func() { time.sleep(100 * time.MILLISECOND) }
+	exithook.add(exithook.Hook{f: f1})
 	for range 10 {
-		go os.Exit(0)
+		go os.exit(0)
 	}
-	os.Exit(0)
+	os.exit(0)
 }

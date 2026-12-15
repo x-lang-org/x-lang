@@ -15,13 +15,13 @@ func init() {
 
 func PanicRace() {
 	var wg sync.WaitGroup
-	wg.Add(1)
+	wg.add(1)
 	go func() {
 		defer func() {
-			wg.Done()
-			runtime.Gosched()
+			wg.done()
+			runtime.gosched()
 		}()
 		panic("crash")
 	}()
-	wg.Wait()
+	wg.wait()
 }

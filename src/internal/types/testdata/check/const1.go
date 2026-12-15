@@ -50,7 +50,7 @@ const (
 	//           without overflow. For now we match the compiler.
 	//           See also issue #44057.
 	// smallestFloat64 = 1.0 / (1<<(1023 - 1 + 52))
-	smallestFloat64 = math.SmallestNonzeroFloat64
+	smallestFloat64 = math.SMALLEST_NONZERO_FLOAT64
 )
 
 const (
@@ -65,7 +65,7 @@ const (
 	//           without overflow. For now we match the compiler.
 	//           See also issue #44057.
 	// maxFloat64 = 1<<1023 * (1<<53 - 1) / (1.0<<52)
-	maxFloat64 = math.MaxFloat64
+	maxFloat64 = math.MAX_FLOAT64
 )
 
 const (

@@ -81,31 +81,31 @@ export function test_connections(mutable t: &testing::T) {
     log_pkg::set_output(&logbuf)
     log_pkg::set_flags(log_pkg::LSHORTFILE & ~log_pkg::LSTD_FLAGS)
     info("msg", "a", 1)
-    check_log_output(t, logbuf.string(), "logger_test.go:\\d+: INFO msg a=1")
+    check_log_output(t, logbuf.string(), "logger_test.x:\\d+: INFO msg a=1")
     logbuf.reset()
     info("msg", "p", nil)
-    check_log_output(t, logbuf.string(), "logger_test.go:\\d+: INFO msg p=<nil>")
+    check_log_output(t, logbuf.string(), "logger_test.x:\\d+: INFO msg p=<nil>")
     logbuf.reset()
     let r: &regexp::Regexp = nil
     info("msg", "r", r)
-    check_log_output(t, logbuf.string(), "logger_test.go:\\d+: INFO msg r=<nil>")
+    check_log_output(t, logbuf.string(), "logger_test.x:\\d+: INFO msg r=<nil>")
     logbuf.reset()
     warn("msg", "b", 2)
-    check_log_output(t, logbuf.string(), "logger_test.go:\\d+: WARN msg b=2")
+    check_log_output(t, logbuf.string(), "logger_test.x:\\d+: WARN msg b=2")
     logbuf.reset()
     error_val("msg", "err", io::eof, "c", 3)
-    check_log_output(t, logbuf.string(), "logger_test.go:\\d+: ERROR msg err=EOF c=3")
+    check_log_output(t, logbuf.string(), "logger_test.x:\\d+: ERROR msg err=EOF c=3")
     logbuf.reset()
     debug("msg", "c", 3)
     check_log_output(t, logbuf.string(), "")
     t.run("wrap default handler", function(t: &testing::T) {
         let mutable logger = new(WrappingHandler { h: default().handler() })
         logger.info("msg", "d", 4)
-        check_log_output(t, logbuf.string(), "logger_test.go:\\d+: INFO msg d=4")
+        check_log_output(t, logbuf.string(), "logger_test.x:\\d+: INFO msg d=4")
     })
     set_default(new(new_text_handler(&slogbuf, &HandlerOptions { add_source: true })))
     log_pkg::print("msg2")
-    check_log_output(t, slogbuf.string(), "time=" + TEXT_TIME_RE + " level=INFO source=.*logger_test.go:\\d{3}\"? msg=msg2")
+    check_log_output(t, slogbuf.string(), "time=" + TEXT_TIME_RE + " level=INFO source=.*logger_test.x:\\d{3}\"? msg=msg2")
     slogbuf.reset()
     set_default(new(new_text_handler(&slogbuf, &HandlerOptions { level: LEVEL_WARN })))
     log_pkg::print("should not appear")
@@ -120,7 +120,7 @@ export function test_connections(mutable t: &testing::T) {
     log_pkg::set_output(&logbuf)
     log_pkg::set_flags(log_pkg::LSHORTFILE & ~log_pkg::LSTD_FLAGS)
     log_pkg::print("msg3")
-    check_log_output(t, logbuf.string(), "logger_test.go:\\d+: msg3")
+    check_log_output(t, logbuf.string(), "logger_test.x:\\d+: msg3")
     {
         let got = slogbuf.string()
         if got != "" {
@@ -170,8 +170,8 @@ export function test_call_depth(mutable t: &testing::T) {
     let mutable start_line: integer = 0
     let check = function(count: integer) {
         t.helper()
-        const WANT_FUNC = "log/slog.TestCallDepth"
-        const WANT_FILE = "logger_test.go"
+        const WANT_FUNC = "log/slog.test_call_depth"
+        const WANT_FILE = "logger_test.x"
         let want_line = start_line + count * 2
         let got = h.r.source()
         if got == nil {
@@ -186,7 +186,7 @@ export function test_call_depth(mutable t: &testing::T) {
     let mutable logger = new(h)
     set_default(logger)
     let (f, _) = runtime::callers_frames([caller_pc(2)]).next()
-    start_line = f.line + 4
+    start_line = f.line + 2
     logger.log(ctx, LEVEL_INFO, "")
     check(0)
     logger.log_attrs(ctx, LEVEL_INFO, "")
@@ -222,35 +222,24 @@ export function test_call_depth_connection(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("Executable failed: %v", err)
     }
-    let tests: [struct { name: string, log: () -> unit }] = [struct { name: string, log: () -> unit } { name: "log.Fatal", log: function() {
-        log_pkg::fatal("log.Fatal")
-    } }, struct { name: string, log: () -> unit } { name: "log.Fatalf", log: function() {
-        log_pkg::fatalf("log.Fatalf")
-    } }, struct { name: string, log: () -> unit } { name: "log.Fatalln", log: function() {
-        log_pkg::fatalln("log.Fatalln")
-    } }, struct { name: string, log: () -> unit } { name: "log.Output", log: function() {
-        log_pkg::output(1, "log.Output")
-    } }, struct { name: string, log: () -> unit } { name: "log.Panic", log: function() {
-        log_pkg::panic("log.Panic")
-    } }, struct { name: string, log: () -> unit } { name: "log.Panicf", log: function() {
-        log_pkg::panicf("log.Panicf")
-    } }, struct { name: string, log: () -> unit } { name: "log.Panicln", log: function() {
-        log_pkg::panicf("log.Panicln")
-    } }, struct { name: string, log: () -> unit } { name: "log.Default.Fatal", log: function() {
-        log_pkg::default().fatal("log.Default.Fatal")
-    } }, struct { name: string, log: () -> unit } { name: "log.Default.Fatalf", log: function() {
-        log_pkg::default().fatalf("log.Default.Fatalf")
-    } }, struct { name: string, log: () -> unit } { name: "log.Default.Fatalln", log: function() {
-        log_pkg::default().fatalln("log.Default.Fatalln")
-    } }, struct { name: string, log: () -> unit } { name: "log.Default.Output", log: function() {
-        log_pkg::default().output(1, "log.Default.Output")
-    } }, struct { name: string, log: () -> unit } { name: "log.Default.Panic", log: function() {
-        log_pkg::default().panic("log.Default.Panic")
-    } }, struct { name: string, log: () -> unit } { name: "log.Default.Panicf", log: function() {
-        log_pkg::default().panicf("log.Default.Panicf")
-    } }, struct { name: string, log: () -> unit } { name: "log.Default.Panicln", log: function() {
-        log_pkg::default().panicf("log.Default.Panicln")
-    } }]
+    let tests: [struct { name: string, log: () -> unit }] = [
+        struct { name: string, log: () -> unit } { name: "log.Fatal", log: function() { log_pkg::fatal("log.Fatal") } },
+        struct { name: string, log: () -> unit } { name: "log.Fatalf", log: function() { log_pkg::fatalf("log.Fatalf") } },
+        struct { name: string, log: () -> unit } { name: "log.Fatalln", log: function() { log_pkg::fatalln("log.Fatalln") } },
+        struct { name: string, log: () -> unit } { name: "log.Output", log: function() { log_pkg::output(1, "log.Output") } },
+        struct { name: string, log: () -> unit } { name: "log.Panic", log: function() { log_pkg::panic("log.Panic") } },
+        struct { name: string, log: () -> unit } { name: "log.Panicf", log: function() { log_pkg::panicf("log.Panicf") } },
+        struct { name: string, log: () -> unit } { name: "log.Panicln", log: function() { log_pkg::panicf("log.Panicln") } },
+        struct { name: string, log: () -> unit } { name: "log.Default.Fatal", log: function() { log_pkg::default().fatal("log.Default.Fatal") } },
+        struct { name: string, log: () -> unit } { name: "log.Default.Fatalf", log: function() { log_pkg::default().fatalf("log.Default.Fatalf") } },
+        struct { name: string, log: () -> unit } { name: "log.Default.Fatalln", log: function() { log_pkg::default().fatalln("log.Default.Fatalln") } },
+        struct { name: string, log: () -> unit } { name: "log.Default.Output", log: function() { log_pkg::default().output(1, "log.Default.Output") } },
+        struct { name: string, log: () -> unit } { name: "log.Default.Panic", log: function() { log_pkg::default().panic("log.Default.Panic") } },
+        struct { name: string, log: () -> unit } { name: "log.Default.Panicf", log: function() { log_pkg::default().panicf("log.Default.Panicf") } },
+        struct { name: string, log: () -> unit } { name: "log.Default.Panicln", log: function() { log_pkg::default().panicf("log.Default.Panicln") } }
+    ]
+
+    // calculate the line offset until the first test case
     let (_, _, mutable line, ok) = runtime::caller(0)
     if not ok {
         t.fatalf("runtime.Caller failed")
@@ -287,7 +276,7 @@ export function test_call_depth_connection(mutable t: &testing::T) {
                 t.fatalf("failed to split line: %v", err)
             }
             let got = first_line as string
-            let want = fmt::sprintf("msg=\"logger_test.go:%d: %s\"", line + i, tt.name)
+            let want = fmt::sprintf("msg=\"logger_test.x:%d: %s\"", line + i, tt.name)
             if got != want {
                 t.errorf("output from %s() mismatch:\n\t got: %s\n\twant: %s", tt.name, got, want)
             }
@@ -731,7 +720,7 @@ export function test_panics(mutable t: &testing::T) {
     log_pkg::set_output(&log_buf)
     log_pkg::set_flags(log_pkg::LSHORTFILE & ~log_pkg::LSTD_FLAGS)
     set_default(new(new_default_handler(loginternal::default_output)))
-    for pt in (([struct { in: any, out: string }]) { struct { in: any, out: string } { in: nil as &PanicTextAndJsonMarshaler, out: "logger_test.go:\\d+: INFO msg p=<nil>" }, struct { in: any, out: string } { in: PanicTextAndJsonMarshaler { msg: io::err_unexpected_eof }, out: "logger_test.go:\\d+: INFO msg p=\"!PANIC: unexpected EOF\"" }, struct { in: any, out: string } { in: PanicTextAndJsonMarshaler { msg: "panicking" }, out: "logger_test.go:\\d+: INFO msg p=\"!PANIC: panicking\"" }, struct { in: any, out: string } { in: PanicTextAndJsonMarshaler { msg: 42 }, out: "logger_test.go:\\d+: INFO msg p=\"!PANIC: 42\"" } }) {
+    for pt in (([struct { in: any, out: string }]) { struct { in: any, out: string } { in: nil as &PanicTextAndJsonMarshaler, out: "logger_test.x:\\d+: INFO msg p=<nil>" }, struct { in: any, out: string } { in: PanicTextAndJsonMarshaler { msg: io::err_unexpected_eof }, out: "logger_test.x:\\d+: INFO msg p=\"!PANIC: unexpected EOF\"" }, struct { in: any, out: string } { in: PanicTextAndJsonMarshaler { msg: "panicking" }, out: "logger_test.x:\\d+: INFO msg p=\"!PANIC: panicking\"" }, struct { in: any, out: string } { in: PanicTextAndJsonMarshaler { msg: 42 }, out: "logger_test.x:\\d+: INFO msg p=\"!PANIC: 42\"" } }) {
         info("msg", "p", pt.in)
         check_log_output(t, log_buf.string(), pt.out)
         log_buf.reset()

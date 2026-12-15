@@ -65,7 +65,7 @@ function (frame: &Stkframe).arg_map_internal() -> (Bitvector, boolean) {
             }
             if arg0 >= min_sp {
                 if frame.pc != f.entry() {
-                    print("runtime: confused by ", funcname(f), ": no frame (sp=", frame.sp as Hex, " fp=", frame.fp as Hex, ") at entry+", (frame.pc - f.entry()) as Hex, "\n")
+                    print("runtime: confused by ", funcname(f), ": no frame (sp=", frame.sp as hex, " fp=", frame.fp as hex, ") at entry+", (frame.pc - f.entry()) as hex, "\n")
                     throw("reflect mismatch")
                 }
                 return (Bitvector {}, false)
@@ -122,12 +122,12 @@ function (mutable frame: &Stkframe).get_stack_map(debug: boolean) -> (Bitvector,
         let stackid = pcdata
         let stkmap = funcdata(f, abi::FUNCDATA_LOCALS_POINTER_MAPS) as &Stackmap
         if stkmap == nil or stkmap.n <= 0 {
-            print("runtime: frame ", funcname(f), " untyped locals ", (frame.varp - size) as Hex, "+", size as Hex, "\n")
+            print("runtime: frame ", funcname(f), " untyped locals ", (frame.varp - size) as hex, "+", size as hex, "\n")
             throw("missing stackmap")
         }
         if stkmap.nbit > 0 {
             if stackid < 0 or stackid >= stkmap.n {
-                print("runtime: pcdata is ", stackid, " and ", stkmap.n, " locals stack map entries for ", funcname(f), " (targetpc=", targetpc as Hex, ")\n")
+                print("runtime: pcdata is ", stackid, " and ", stkmap.n, " locals stack map entries for ", funcname(f), " (targetpc=", targetpc as hex, ")\n")
                 throw("bad symbol table")
             }
             locals = stackmapdata(stkmap, stackid)
@@ -143,11 +143,11 @@ function (mutable frame: &Stkframe).get_stack_map(debug: boolean) -> (Bitvector,
     if args.n > 0 and args.bytedata == nil {
         let stackmap = funcdata(f, abi::FUNCDATA_ARGS_POINTER_MAPS) as &Stackmap
         if stackmap == nil or stackmap.n <= 0 {
-            print("runtime: frame ", funcname(f), " untyped args ", frame.argp as Hex, "+", (args.n * goarch::PTR_SIZE) as Hex, "\n")
+            print("runtime: frame ", funcname(f), " untyped args ", frame.argp as hex, "+", (args.n * goarch::PTR_SIZE) as hex, "\n")
             throw("missing stackmap")
         }
         if pcdata < 0 or pcdata >= stackmap.n {
-            print("runtime: pcdata is ", pcdata, " and ", stackmap.n, " args stack map entries for ", funcname(f), " (targetpc=", targetpc as Hex, ")\n")
+            print("runtime: pcdata is ", pcdata, " and ", stackmap.n, " args stack map entries for ", funcname(f), " (targetpc=", targetpc as hex, ")\n")
             throw("bad symbol table")
         }
         if stackmap.nbit == 0 {

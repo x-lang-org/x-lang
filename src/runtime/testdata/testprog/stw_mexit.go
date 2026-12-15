@@ -40,7 +40,7 @@ func init() {
 func mexitSTW() {
 	// Ensure we have multiple Ps, but not too many, as we want the
 	// runnable goroutines likely to run on Ps with oldm set.
-	runtime.GOMAXPROCS(4)
+	runtime.gomaxprocs(4)
 
 	// Background busy work so there is always something runnable.
 	for i := range 2 {
@@ -48,22 +48,22 @@ func mexitSTW() {
 	}
 
 	// Wait for children to start running.
-	ping.Store(1)
-	for pong[0].Load() != 1 {}
-	for pong[1].Load() != 1 {}
+	ping.store(1)
+	for pong[0].load() != 1 {}
+	for pong[1].load() != 1 {}
 
 	for range 100 {
 		// Exit a thread. The last P to run this will have it in oldm.
 		go func() {
-			runtime.LockOSThread()
+			runtime.lock_os_thread()
 		}()
 
 		// STW
 		var ms runtime.MemStats
-		runtime.ReadMemStats(&ms)
+		runtime.read_mem_stats(&ms)
 	}
 
-	stop.Store(true)
+	stop.store(true)
 
 	println("OK")
 }

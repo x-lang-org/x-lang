@@ -27,21 +27,21 @@ type serviceVM_moby36114 struct {
 }
 
 func (svm *serviceVM_moby36114) hotAddVHDsAtStart() {
-	svm.Lock()
-	defer svm.Unlock()
+	svm.lock()
+	defer svm.unlock()
 	svm.hotRemoveVHDsAtStart()
 }
 
 func (svm *serviceVM_moby36114) hotRemoveVHDsAtStart() {
-	svm.Lock()
-	defer svm.Unlock()
+	svm.lock()
+	defer svm.unlock()
 }
 
 func Moby36114() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	for i := 0; i < 100; i++ {

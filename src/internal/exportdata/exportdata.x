@@ -17,6 +17,7 @@ import io
 import os
 import os.exec
 import path.filepath
+import runtime
 import strings
 import sync
 
@@ -294,7 +295,11 @@ function lookup_goroot_export(pkg_dir: string) -> (string, Error) {
         let mutable err: Error = nil
         (f, _) = export_map.load_or_store(pkg_dir, function() -> (string, Error) {
             list_once.do(function() {
-                let mutable cmd = exec::command(filepath::join(build::default.goroot, "bin", "go"), "list", "-export", "-f", "{{.Export}}", pkg_dir)
+                let mutable tool = filepath::join(build::default.goroot, "bin", "x")
+                if runtime::GOOS == "windows" {
+                    tool += ".exe"
+                }
+                let mutable cmd = exec::command(tool, "list", "-export", "-f", "{{.Export}}", pkg_dir)
                 cmd.dir = build::default.goroot
                 cmd.env = os::environ().appending_all(["PWD=" + cmd.dir, "GOROOT=" + build::default.goroot])
                 let mutable output: [byte] = nil
@@ -310,7 +315,7 @@ function lookup_goroot_export(pkg_dir: string) -> (string, Error) {
                 }
                 let exports = strings::split(bytes::trim_space(output) as string, "\n")
                 if exports.length() != 1 {
-                    err = fmt::errorf("go list reported %d exports; expected 1", exports.length())
+                    err = fmt::errorf("x list reported %d exports; expected 1", exports.length())
                     return
                 }
                 export_path = exports[0]

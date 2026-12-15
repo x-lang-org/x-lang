@@ -69,7 +69,7 @@ export function example_template_if() {
         export stars: float32,
         export name: string,
     }
-    let (mutable tpl, mutable err) = template::new("book").parse("{{ if (gt .Stars 4.0) }}\"{{.Name }}\" is a great book.{{ else }}\"{{.Name}}\" is not a great book.{{ end }}")
+    let (mutable tpl, mutable err) = template::new("book").parse("{{ if (gt .stars 4.0) }}\"{{.name }}\" is a great book.{{ else }}\"{{.name}}\" is not a great book.{{ end }}")
     if err != nil {
         log::fatalf("failed to parse template: %s", err)
     }

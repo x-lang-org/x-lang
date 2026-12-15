@@ -548,17 +548,17 @@ export function test_verify_hostname(mutable t: &testing::T) {
 
 export function test_real_resumption(mutable t: &testing::T) {
     testenv::must_have_external_network(t)
-    let config = &Config { server_name: "yahoo.com", client_session_cache: new_lru_client_session_cache(0) }
+    let config = &Config { server_name: "www.google.com", client_session_cache: new_lru_client_session_cache(0) }
     for _ in 0..<10 {
-        let (mutable conn, mutable err) = dial("tcp", "yahoo.com:443", config)
+        let (mutable conn, mutable err) = dial("tcp", "www.google.com:443", config)
         if err != nil {
             t.log("Dial error:", err)
             continue
         }
-        fmt::fprintf(conn, "GET / HTTP/1.1\r\nHost: yahoo.com\r\nConnection: close\r\n\r\n")
+        fmt::fprintf(conn, "GET / HTTP/1.1\r\nHost: www.google.com\r\nConnection: close\r\n\r\n")
         conn.read(([byte])::with_length(4096))
         conn.close()
-        (conn, err) = dial("tcp", "yahoo.com:443", config)
+        (conn, err) = dial("tcp", "www.google.com:443", config)
         if err != nil {
             t.log("second Dial error:", err)
             continue

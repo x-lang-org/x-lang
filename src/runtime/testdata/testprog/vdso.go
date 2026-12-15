@@ -18,37 +18,37 @@ func init() {
 }
 
 func signalInVDSO() {
-	f, err := os.CreateTemp("", "timeprofnow")
+	f, err := os.create_temp("", "timeprofnow")
 	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(2)
+		fmt.fprintln(os.stderr, err)
+		os.exit(2)
 	}
 
-	if err := pprof.StartCPUProfile(f); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(2)
+	if err := pprof.start_cpu_profile(f); err != nil {
+		fmt.fprintln(os.stderr, err)
+		os.exit(2)
 	}
 
-	t0 := time.Now()
+	t0 := time.now()
 	t1 := t0
 	// We should get a profiling signal 100 times a second,
 	// so running for 1 second should be sufficient.
-	for t1.Sub(t0) < time.Second {
-		t1 = time.Now()
+	for t1.sub(t0) < time.SECOND {
+		t1 = time.now()
 	}
 
-	pprof.StopCPUProfile()
+	pprof.stop_cpu_profile()
 
-	name := f.Name()
-	if err := f.Close(); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(2)
+	name := f.name()
+	if err := f.close(); err != nil {
+		fmt.fprintln(os.stderr, err)
+		os.exit(2)
 	}
 
-	if err := os.Remove(name); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(2)
+	if err := os.remove(name); err != nil {
+		fmt.fprintln(os.stderr, err)
+		os.exit(2)
 	}
 
-	fmt.Println("success")
+	fmt.println("success")
 }

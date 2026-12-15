@@ -17,7 +17,7 @@ func init() {
 	register("Etcd5509", Etcd5509)
 }
 
-var ErrConnClosed_etcd5509 error
+var ErrConnClosed_etcd5509 Error
 
 type Client_etcd5509 struct {
 	mu     sync.RWMutex
@@ -26,15 +26,15 @@ type Client_etcd5509 struct {
 }
 
 func (c *Client_etcd5509) Close() {
-	c.mu.Lock()
-	defer c.mu.Unlock()
+	c.mu.lock()
+	defer c.mu.unlock()
 	if c.cancel == nil {
 		return
 	}
 	c.cancel()
 	c.cancel = nil
-	c.mu.Unlock()
-	c.mu.Lock()
+	c.mu.unlock()
+	c.mu.lock()
 }
 
 type remoteClient_etcd5509 struct {
@@ -42,16 +42,16 @@ type remoteClient_etcd5509 struct {
 	mu     sync.Mutex
 }
 
-func (r *remoteClient_etcd5509) acquire(ctx context.Context) error {
+func (r *remoteClient_etcd5509) acquire(ctx context.Context) Error {
 	for {
-		r.client.mu.RLock()
+		r.client.mu.r_lock()
 		closed := r.client.cancel == nil
-		r.mu.Lock()
-		r.mu.Unlock()
+		r.mu.lock()
+		r.mu.unlock()
 		if closed {
 			return ErrConnClosed_etcd5509 // Missing RUnlock before return
 		}
-		r.client.mu.RUnlock()
+		r.client.mu.r_unlock()
 	}
 }
 
@@ -59,11 +59,11 @@ type kv_etcd5509 struct {
 	rc *remoteClient_etcd5509
 }
 
-func (kv *kv_etcd5509) Get(ctx context.Context) error {
+func (kv *kv_etcd5509) Get(ctx context.Context) Error {
 	return kv.Do(ctx)
 }
 
-func (kv *kv_etcd5509) Do(ctx context.Context) error {
+func (kv *kv_etcd5509) Do(ctx context.Context) Error {
 	for {
 		err := kv.do(ctx)
 		if err == nil {
@@ -73,18 +73,18 @@ func (kv *kv_etcd5509) Do(ctx context.Context) error {
 	}
 }
 
-func (kv *kv_etcd5509) do(ctx context.Context) error {
+func (kv *kv_etcd5509) do(ctx context.Context) Error {
 	err := kv.getRemote(ctx)
 	return err
 }
 
-func (kv *kv_etcd5509) getRemote(ctx context.Context) error {
+func (kv *kv_etcd5509) getRemote(ctx context.Context) Error {
 	return kv.rc.acquire(ctx)
 }
 
 type KV interface {
-	Get(ctx context.Context) error
-	Do(ctx context.Context) error
+	Get(ctx context.Context) Error
+	Do(ctx context.Context) Error
 }
 
 func NewKV_etcd5509(c *Client_etcd5509) KV {
@@ -94,17 +94,17 @@ func NewKV_etcd5509(c *Client_etcd5509) KV {
 }
 
 func Etcd5509() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
 		// Yield several times to allow the child goroutine to run.
 		for i := 0; i < yieldCount; i++ {
-			runtime.Gosched()
+			runtime.gosched()
 		}
-		prof.WriteTo(os.Stdout, 2)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	go func() {
-		ctx, _ := context.WithCancel(context.TODO())
+		ctx, _ := context.with_cancel(context.todo())
 		cli := &Client_etcd5509{
 			ctx: ctx,
 		}
@@ -112,13 +112,13 @@ func Etcd5509() {
 		donec := make(chan struct{})
 		go func() {
 			defer close(donec)
-			err := kv.Get(context.TODO())
+			err := kv.Get(context.todo())
 			if err != nil && err != ErrConnClosed_etcd5509 {
-				io.Discard.Write([]byte("Expect ErrConnClosed"))
+				io.discard.write([]byte("Expect ErrConnClosed"))
 			}
 		}()
 
-		runtime.Gosched()
+		runtime.gosched()
 		cli.Close()
 
 		<-donec

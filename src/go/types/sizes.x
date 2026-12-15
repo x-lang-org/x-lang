@@ -91,7 +91,8 @@ function is_sync_atomic_align64(t: Type) -> boolean {
         return false
     }
     let mutable obj = named.obj()
-    return obj.object.name() == "align64" and obj.object.pkg() != nil and (obj.object.pkg().path() == "sync/atomic" or obj.object.pkg().path() == "internal/runtime/atomic")
+    let name = obj.object.name()
+    return (name == "align64" or name == "Align64") and obj.object.pkg() != nil and (obj.object.pkg().path() == "sync/atomic" or obj.object.pkg().path() == "internal/runtime/atomic")
 }
 
 export function (mutable s: &StdSizes).offsetsof(fields: [&Var]) -> [int64] {

@@ -22,7 +22,7 @@ import (
 )
 
 func main() {
-	defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(8))
+	defer runtime.gomaxprocs(runtime.gomaxprocs(8))
 	outerDone := make(chan bool)
 
 	go func() {
@@ -33,43 +33,43 @@ func main() {
 		var wg sync.WaitGroup
 		done := make(chan bool)
 
-		wg.Add(1)
+		wg.add(1)
 		go func() {
 			<-done
-			wg.Done()
+			wg.done()
 		}()
 
-		rp, wp, err := os.Pipe()
+		rp, wp, err := os.pipe()
 		if err != nil {
-			log.Fatalf("failed to create pipe: %v", err)
+			log.fatalf("failed to create pipe: %v", err)
 			return
 		}
 		defer func() {
-			rp.Close()
-			wp.Close()
+			rp.close()
+			wp.close()
 		}()
-		wg.Add(1)
+		wg.add(1)
 		go func() {
 			var tmp [1]byte
-			rp.Read(tmp[:])
+			rp.read(tmp[:])
 			<-done
-			wg.Done()
+			wg.done()
 		}()
-		time.Sleep(time.Millisecond)
+		time.sleep(time.MILLISECOND)
 
 		go func() {
-			runtime.LockOSThread()
+			runtime.lock_os_thread()
 			for {
 				select {
 				case <-done:
 					return
 				default:
-					runtime.Gosched()
+					runtime.gosched()
 				}
 			}
 		}()
 
-		runtime.GC()
+		runtime.gc()
 		// Trigger GC from malloc.
 		n := 512
 		for i := 0; i < n; i++ {
@@ -78,7 +78,7 @@ func main() {
 
 		// Create a bunch of busy goroutines to load all Ps.
 		for p := 0; p < 10; p++ {
-			wg.Add(1)
+			wg.add(1)
 			go func() {
 				// Do something useful.
 				tmp := make([]byte, 1<<16)
@@ -87,80 +87,80 @@ func main() {
 				}
 				_ = tmp
 				<-done
-				wg.Done()
+				wg.done()
 			}()
 		}
 
 		// Block in syscall.
-		wg.Add(1)
+		wg.add(1)
 		go func() {
 			var tmp [1]byte
-			rp.Read(tmp[:])
+			rp.read(tmp[:])
 			<-done
-			wg.Done()
+			wg.done()
 		}()
 
-		runtime.GOMAXPROCS(runtime.GOMAXPROCS(1))
+		runtime.gomaxprocs(runtime.gomaxprocs(1))
 
 		// Test timers.
 		timerDone := make(chan bool)
 		go func() {
-			time.Sleep(time.Millisecond)
+			time.sleep(time.MILLISECOND)
 			timerDone <- true
 		}()
 		<-timerDone
 
 		// A bit of network.
-		ln, err := net.Listen("tcp", "127.0.0.1:0")
+		ln, err := net.listen("tcp", "127.0.0.1:0")
 		if err != nil {
-			log.Fatalf("listen failed: %v", err)
+			log.fatalf("listen failed: %v", err)
 			return
 		}
-		defer ln.Close()
+		defer ln.close()
 		go func() {
-			c, err := ln.Accept()
+			c, err := ln.accept()
 			if err != nil {
 				return
 			}
-			time.Sleep(time.Millisecond)
+			time.sleep(time.MILLISECOND)
 			var buf [1]byte
-			c.Write(buf[:])
-			c.Close()
+			c.write(buf[:])
+			c.close()
 		}()
-		c, err := net.Dial("tcp", ln.Addr().String())
+		c, err := net.dial("tcp", ln.addr().string())
 		if err != nil {
-			log.Fatalf("dial failed: %v", err)
+			log.fatalf("dial failed: %v", err)
 			return
 		}
 		var tmp [1]byte
-		c.Read(tmp[:])
-		c.Close()
+		c.read(tmp[:])
+		c.close()
 
 		go func() {
-			runtime.Gosched()
+			runtime.gosched()
 			select {}
 		}()
 
 		// Unblock helper goroutines and wait them to finish.
-		wp.Write(tmp[:])
-		wp.Write(tmp[:])
+		wp.write(tmp[:])
+		wp.write(tmp[:])
 		close(done)
-		wg.Wait()
+		wg.wait()
 	}()
 
 	const iters = 5
 	for i := 0; i < iters; i++ {
 		var w io.Writer
 		if i == iters-1 {
-			w = os.Stdout
+			w = os.stdout
 		} else {
 			w = new(bytes.Buffer)
 		}
-		if err := trace.Start(w); err != nil {
-			log.Fatalf("failed to start tracing: %v", err)
+		if err := trace.start(w); err != nil {
+			log.fatalf("failed to start tracing: %v", err)
 		}
-		time.Sleep(time.Millisecond)
-		trace.Stop()
+		time.sleep(time.MILLISECOND)
+		trace.stop()
 	}
 	<-outerDone
 }

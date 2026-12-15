@@ -9,7 +9,6 @@ import bytes
 import fmt
 import internal.testenv
 import os
-import os.exec
 import path
 import path.filepath
 import runtime
@@ -313,7 +312,7 @@ export function test_import_std_lib(mutable t: &testing::T) {
         t.skipf("gc-built packages not available (compiler = %s)", runtime::COMPILER)
     }
     let mutable stderr = bytes::Buffer {}
-    let mutable cmd = exec::command("go", "list", "-f", "{{if .GoFiles}}{{.ImportPath}}{{end}}", "std")
+    let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "list", "-f", "{{if .GoFiles}}{{.ImportPath}}{{end}}", "std")
     cmd.stderr = &stderr
     let (out, err) = cmd.output()
     if err != nil {
@@ -342,18 +341,18 @@ let imported_object_tests: [struct { name: string, want: string }] = [
     struct { name: string, want: string } { name: "crypto.Hash", want: "type Hash uint" },
     struct { name: string, want: string } { name: "go/ast.ObjKind", want: "type ObjKind int" },
     struct { name: string, want: string } { name: "go/types.Qualifier", want: "type Qualifier func(*Package) string" },
-    struct { name: string, want: string } { name: "go/types.Comparable", want: "func Comparable(T Type) bool" },
-    struct { name: string, want: string } { name: "math.Pi", want: "const Pi untyped float" },
-    struct { name: string, want: string } { name: "math.Sin", want: "func Sin(x float64) float64" },
-    struct { name: string, want: string } { name: "go/ast.NotNilFilter", want: "func NotNilFilter(_ string, v reflect.Value) bool" },
-    struct { name: string, want: string } { name: "internal/exportdata.FindPkg", want: "func FindPkg(path string, srcDir string) (filename string, id string, err error)" },
-    struct { name: string, want: string } { name: "context.Context", want: "type Context interface{Deadline() (deadline time.Time, ok bool); Done() <-chan struct{}; Err() error; Value(key any) any}" },
-    struct { name: string, want: string } { name: "crypto.Decrypter", want: "type Decrypter interface{Decrypt(rand io.Reader, msg []byte, opts DecrypterOpts) (plaintext []byte, err error); Public() PublicKey}" },
-    struct { name: string, want: string } { name: "encoding.BinaryMarshaler", want: "type BinaryMarshaler interface{MarshalBinary() (data []byte, err error)}" },
-    struct { name: string, want: string } { name: "io.Reader", want: "type Reader interface{Read(p []byte) (n int, err error)}" },
+    struct { name: string, want: string } { name: "go/types.comparable_val", want: "func comparable_val(t Type) bool" },
+    struct { name: string, want: string } { name: "math.PI", want: "const PI untyped float" },
+    struct { name: string, want: string } { name: "math.sin", want: "func sin(x float64) float64" },
+    struct { name: string, want: string } { name: "go/ast.not_nil_filter", want: "func not_nil_filter(_ string, v reflect.Value) bool" },
+    struct { name: string, want: string } { name: "internal/exportdata.find_pkg", want: "func find_pkg(path string, src_dir string) (string, string, Error)" },
+    struct { name: string, want: string } { name: "context.Context", want: "type Context interface{deadline() (time.Time, bool); done() chan struct{}; err() Error; value(key any) any}" },
+    struct { name: string, want: string } { name: "crypto.Decrypter", want: "type Decrypter interface{decrypt(rand io.Reader, msg []byte, opts DecrypterOpts) ([]byte, Error); public() PublicKey}" },
+    struct { name: string, want: string } { name: "encoding.BinaryMarshaler", want: "type BinaryMarshaler interface{marshal_binary() ([]byte, Error)}" },
+    struct { name: string, want: string } { name: "io.Reader", want: "type Reader interface{read(p []byte) (int, Error)}" },
     struct { name: string, want: string } { name: "io.ReadWriter", want: "type ReadWriter interface{Reader; Writer}" },
-    struct { name: string, want: string } { name: "go/ast.Node", want: "type Node interface{End() go/token.Pos; Pos() go/token.Pos}" },
-    struct { name: string, want: string } { name: "go/types.Type", want: "type Type interface{String() string; Underlying() Type}" }
+    struct { name: string, want: string } { name: "go/ast.Node", want: "type Node interface{end() go/token.Pos; pos() go/token.Pos}" },
+    struct { name: string, want: string } { name: "go/types.Type", want: "type Type interface{string() string; underlying() Type}" }
 ]
 
 export function test_imported_types(mutable t: &testing::T) {
@@ -478,7 +477,7 @@ export function test_correct_method_package(mutable t: &testing::T) {
     }
     let mutex = (assert_as<&types::TypeName>(imports["sync"].scope().lookup("Mutex"))).type()
     let mutable mset = types::new_method_set(types::new_pointer(mutex))
-    let mutable sel = mset.lookup(nil, "Lock")
+    let mutable sel = mset.lookup(imports["sync"], "lock")
     let mutable lock = assert_as<&types::Func>(sel.obj())
     {
         let got = lock.pkg().path()
@@ -549,10 +548,10 @@ export function test_issue13898(mutable t: &testing::T) {
     if not ok {
         t.fatalf("go/types.Object type is %v; wanted named type", typ)
     }
-    let (mutable sel, _re_2_1) = types::lookup_selection(typ, false, nil, "Pkg")
+    let (mutable sel, _re_2_1) = types::lookup_selection(typ, false, go_types_pkg, "pkg")
     ok = _re_2_1
     if not ok {
-        t.fatalf("go/types.Object.Pkg not found")
+        t.fatalf("go/types.Object.pkg not found")
     }
     if sel.obj().pkg().path() != "go/types" {
         t.fatalf("found %v; want go/types", sel.obj().pkg())

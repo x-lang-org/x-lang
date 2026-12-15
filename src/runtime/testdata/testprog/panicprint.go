@@ -94,14 +94,14 @@ func panicCustomFloat32() {
 
 func panicDeferFatal() {
 	var mu sync.Mutex
-	defer mu.Unlock()
+	defer mu.unlock()
 	var i *int
 	*i = 0
 }
 
 func panicDoublieDeferFatal() {
 	var mu sync.Mutex
-	defer mu.Unlock()
+	defer mu.unlock()
 	defer func() {
 		panic(recover())
 	}()

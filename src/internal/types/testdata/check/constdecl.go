@@ -11,12 +11,12 @@ var v int
 
 // Const decls must be initialized by constants.
 const _ = v /* ERROR "not constant" */
-const _ = math /* ERROR "not constant" */ .Sin(0)
+const _ = math /* ERROR "not constant" */ .sin(0)
 const _ = int /* ERROR "not an expression" */
 
 func _() {
 	const _ = v /* ERROR "not constant" */
-	const _ = math /* ERROR "not constant" */ .Sin(0)
+	const _ = math /* ERROR "not constant" */ .sin(0)
 	const _ = int /* ERROR "not an expression" */
 }
 

@@ -149,25 +149,25 @@ export function test_issue7827(mutable t: &testing::T) {
 // level.
 export function test_issue13898(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
-    const SRC0 = "\npackage main\n\nimport \"go/types\"\n\nfunc main() {\n\tvar info types.Info\n\tfor _, obj := range info.Uses {\n\t\t_ = obj.Pkg()\n\t}\n}\n"
+    const SRC0 = "\npackage main\n\nimport \"go/types\"\n\nfunc main() {\n\tvar info types.Info\n\tfor _, obj := range info.uses {\n\t\t_ = obj.pkg()\n\t}\n}\n"
     // like src0, but also imports go/importer
-    const SRC1 = "\npackage main\n\nimport (\n\t\"go/types\"\n\t_ \"go/importer\"\n)\n\nfunc main() {\n\tvar info types.Info\n\tfor _, obj := range info.Uses {\n\t\t_ = obj.Pkg()\n\t}\n}\n"
+    const SRC1 = "\npackage main\n\nimport (\n\t\"go/types\"\n\t_ \"go/importer\"\n)\n\nfunc main() {\n\tvar info types.Info\n\tfor _, obj := range info.uses {\n\t\t_ = obj.pkg()\n\t}\n}\n"
     // like src1 but with different import order
     // (used to fail with this issue)
-    const SRC2 = "\npackage main\n\nimport (\n\t_ \"go/importer\"\n\t\"go/types\"\n)\n\nfunc main() {\n\tvar info types.Info\n\tfor _, obj := range info.Uses {\n\t\t_ = obj.Pkg()\n\t}\n}\n"
+    const SRC2 = "\npackage main\n\nimport (\n\t_ \"go/importer\"\n\t\"go/types\"\n)\n\nfunc main() {\n\tvar info types.Info\n\tfor _, obj := range info.uses {\n\t\t_ = obj.pkg()\n\t}\n}\n"
     let f = function(test: string, src: string) {
         let info = &Info { uses: ({&ast::Ident: Object})::new() }
         must_typecheck(src, nil, info)
         let mutable pkg: &Package = nil
         let mutable count = 0
         for (id, obj) in info.uses {
-            if id.name == "Pkg" {
+            if id.name == "pkg" {
                 pkg = obj.pkg()
                 count += 1
             }
         }
         if count != 1 {
-            t.fatalf("%s: got %d entries named Pkg; want 1", test, count)
+            t.fatalf("%s: got %d entries named pkg; want 1", test, count)
         }
         if pkg.name() != "types" {
             t.fatalf("%s: got %v; want package types", test, pkg)

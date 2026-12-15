@@ -666,9 +666,9 @@ function fatalsignal(sig: uint32, mutable c: &Sigctxt, mutable gp: &G_inner, mp:
     if is_secure_mode() {
         exit(2)
     }
-    print("PC=", c.sigpc() as Hex, " m=", mp.id, " sigcode=", c.sigcode())
+    print("PC=", c.sigpc() as hex, " m=", mp.id, " sigcode=", c.sigcode())
     if sig == SIGSEGV or sig == SIGBUS {
-        print(" addr=", c.fault() as Hex)
+        print(" addr=", c.fault() as hex)
     }
     print("\n")
     if mp.incgo and gp == mp.g0 and mp.curg != nil {
@@ -691,7 +691,7 @@ function fatalsignal(sig: uint32, mutable c: &Sigctxt, mutable gp: &G_inner, mp:
         {
             let mutable i = 0 as uintptr
             while i < n {
-                print(" ", b[i] as Hex)
+                print(" ", b[i] as hex)
                 i += 1
             }
         }
@@ -727,7 +727,7 @@ function sigpanic() {
             if gp.paniconfault {
                 panicmem_addr(gp.sigcode1)
             }
-            print("unexpected fault address ", gp.sigcode1 as Hex, "\n")
+            print("unexpected fault address ", gp.sigcode1 as hex, "\n")
             throw("fault")
         }
         SIGSEGV => {
@@ -738,9 +738,9 @@ function sigpanic() {
                 panicmem_addr(gp.sigcode1)
             }
             if in_user_arena_chunk(gp.sigcode1) {
-                print("accessed data from freed user arena ", gp.sigcode1 as Hex, "\n")
+                print("accessed data from freed user arena ", gp.sigcode1 as hex, "\n")
             } else {
-                print("unexpected fault address ", gp.sigcode1 as Hex, "\n")
+                print("unexpected fault address ", gp.sigcode1 as hex, "\n")
             }
             throw("fault")
         }
@@ -870,8 +870,8 @@ function no_signal_stack(sig: uint32) {
 // sigaction without setting the SS_ONSTACK flag.
 function sig_not_on_stack(sig: uint32, sp: uintptr, mp: &M_inner) {
     println("signal", sig, "received but handler not on signal stack")
-    print("mp.gsignal stack [", mp.gsignal.stack.lo as Hex, " ", mp.gsignal.stack.hi as Hex, "], ")
-    print("mp.g0 stack [", mp.g0.stack.lo as Hex, " ", mp.g0.stack.hi as Hex, "], sp=", sp as Hex, "\n")
+    print("mp.gsignal stack [", mp.gsignal.stack.lo as hex, " ", mp.gsignal.stack.hi as hex, "], ")
+    print("mp.g0 stack [", mp.g0.stack.lo as hex, " ", mp.g0.stack.hi as hex, "], sp=", sp as hex, "\n")
     throw("non-Go code set up signal handler without SA_ONSTACK flag")
 }
 

@@ -42,8 +42,8 @@ func (ccc *lbCacheClientConn_grpc3017) NewSubConn(addrs []Address_grpc3017) SubC
 		return SubConn_grpc3017(1)
 	}
 	addrWithoutMD := addrs[0]
-	ccc.mu.Lock() // L1
-	defer ccc.mu.Unlock()
+	ccc.mu.lock() // L1
+	defer ccc.mu.unlock()
 	if entry, ok := ccc.subConnCache[addrWithoutMD]; ok {
 		entry.cancel()
 		delete(ccc.subConnCache, addrWithoutMD)
@@ -55,8 +55,8 @@ func (ccc *lbCacheClientConn_grpc3017) NewSubConn(addrs []Address_grpc3017) SubC
 }
 
 func (ccc *lbCacheClientConn_grpc3017) RemoveSubConn(sc SubConn_grpc3017) {
-	ccc.mu.Lock() // L1
-	defer ccc.mu.Unlock()
+	ccc.mu.lock() // L1
+	defer ccc.mu.unlock()
 	addr, ok := ccc.subConnToAddr[sc]
 	if !ok {
 		return
@@ -74,29 +74,29 @@ func (ccc *lbCacheClientConn_grpc3017) RemoveSubConn(sc SubConn_grpc3017) {
 	}
 	ccc.subConnCache[addr] = entry
 
-	timer := time.AfterFunc(ccc.timeout, func() { // G3
-		runtime.Gosched()
-		ccc.mu.Lock() // L1
+	timer := time.after_func(ccc.timeout, func() { // G3
+		runtime.gosched()
+		ccc.mu.lock() // L1
 		if entry.abortDeleting {
 			return // Missing unlock
 		}
 		delete(ccc.subConnToAddr, sc)
 		delete(ccc.subConnCache, addr)
-		ccc.mu.Unlock()
+		ccc.mu.unlock()
 	})
 
 	entry.cancel = func() {
-		if !timer.Stop() {
+		if !timer.stop() {
 			entry.abortDeleting = true
 		}
 	}
 }
 
 func Grpc3017() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	for i := 0; i < 100; i++ {
@@ -104,7 +104,7 @@ func Grpc3017() {
 			done := make(chan struct{})
 
 			ccc := &lbCacheClientConn_grpc3017{
-				timeout:       time.Nanosecond,
+				timeout:       time.NANOSECOND,
 				subConnCache:  make(map[Address_grpc3017]*subConnCacheEntry_grpc3017),
 				subConnToAddr: make(map[SubConn_grpc3017]Address_grpc3017),
 			}

@@ -110,15 +110,15 @@ export function test_summarize_tasks_trace(mutable t: &testing::T) {
             logs: [
                 trace::Log { task: 12, category: "log2", message: "do" },
                 trace::Log { task: 12, category: "log", message: "fanout region4" },
+                trace::Log { task: 12, category: "log", message: "fanout region3" },
                 trace::Log { task: 12, category: "log", message: "fanout region0" },
-                trace::Log { task: 12, category: "log", message: "fanout region1" },
                 trace::Log { task: 12, category: "log", message: "fanout region2" },
                 trace::Log { task: 12, category: "log", message: "before do" },
-                trace::Log { task: 12, category: "log", message: "fanout region3" }
+                trace::Log { task: 12, category: "log", message: "fanout region1" }
             ],
-            goroutines: [1, 5, 6, 7, 8, 9],
+            goroutines: [1, 20, 21, 22, 23, 24],
         },
-        13: Task { parent: parent(12), logs: [trace::Log { task: 13, category: "log2", message: "do" }], goroutines: [7] },
+        13: Task { parent: parent(12), logs: [trace::Log { task: 13, category: "log2", message: "do" }], goroutines: [22] },
     }
     for (id, summary) in summaries {
         let (want, ok) = want_tasks[id]
@@ -365,13 +365,17 @@ export function test_related_goroutines_v2_trace(mutable t: &testing::T) {
         }
         events = events.appending(ev)
     }
-    let targetg = 86 as trace::GoID
+    let targetg = 13 as trace::GoID
     let got = trace::related_goroutines_v2(events, targetg)
     let want: {trace::GoID: struct {}} = {
-        86 as trace::GoID: struct {},
-        71 as trace::GoID: struct {},
-        25 as trace::GoID: struct {},
-        122 as trace::GoID: struct {},
+        13 as trace::GoID: struct {},
+        14 as trace::GoID: struct {},
+        15 as trace::GoID: struct {},
+        16 as trace::GoID: struct {},
+        19 as trace::GoID: struct {},
+        39 as trace::GoID: struct {},
+        41 as trace::GoID: struct {},
+        44 as trace::GoID: struct {},
     }
     for goid in got.keys() {
         {

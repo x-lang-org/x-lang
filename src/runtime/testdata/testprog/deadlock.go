@@ -52,16 +52,16 @@ func InitDeadlock() {
 }
 
 func LockedDeadlock() {
-	runtime.LockOSThread()
+	runtime.lock_os_thread()
 	select {}
 }
 
 func LockedDeadlock2() {
 	go func() {
-		runtime.LockOSThread()
+		runtime.lock_os_thread()
 		select {}
 	}()
-	time.Sleep(time.Millisecond)
+	time.sleep(time.MILLISECOND)
 	select {}
 }
 
@@ -73,7 +73,7 @@ func GoexitDeadlock() {
 
 	go F()
 	go F()
-	runtime.Goexit()
+	runtime.goexit()
 }
 
 func StackOverflow() {
@@ -82,16 +82,16 @@ func StackOverflow() {
 		var buf [64 << 10]byte
 		return buf[0] + f()
 	}
-	debug.SetMaxStack(1474560)
+	debug.set_max_stack(1474560)
 	f()
 }
 
 func ThreadExhaustion() {
-	debug.SetMaxThreads(10)
+	debug.set_max_threads(10)
 	c := make(chan int)
 	for i := 0; i < 100; i++ {
 		go func() {
-			runtime.LockOSThread()
+			runtime.lock_os_thread()
 			c <- 0
 			select {}
 		}()
@@ -102,7 +102,7 @@ func ThreadExhaustion() {
 func RecursivePanic() {
 	func() {
 		defer func() {
-			fmt.Println(recover())
+			fmt.println(recover())
 		}()
 		var x [8192]byte
 		func(x [8192]byte) {
@@ -122,7 +122,7 @@ func RecursivePanic() {
 func RecursivePanic2() {
 	func() {
 		defer func() {
-			fmt.Println(recover())
+			fmt.println(recover())
 		}()
 		var x [8192]byte
 		func(x [8192]byte) {
@@ -130,7 +130,7 @@ func RecursivePanic2() {
 				panic("second panic")
 			}()
 			defer func() {
-				fmt.Println(recover())
+				fmt.println(recover())
 			}()
 			panic("first panic")
 		}(x)
@@ -188,11 +188,11 @@ func three() {
 	}()
 
 	defer func() {
-		fmt.Println(recover())
+		fmt.println(recover())
 	}()
 
 	defer func() {
-		fmt.Println(recover())
+		fmt.println(recover())
 		panic("second panic")
 	}()
 
@@ -202,15 +202,15 @@ func three() {
 func GoexitExit() {
 	println("t1")
 	go func() {
-		time.Sleep(time.Millisecond)
+		time.sleep(time.MILLISECOND)
 	}()
 	i := 0
 	println("t2")
-	runtime.SetFinalizer(&i, func(p *int) {})
+	runtime.set_finalizer(&i, func(p *int) {})
 	println("t3")
-	runtime.GC()
+	runtime.gc()
 	println("t4")
-	runtime.Goexit()
+	runtime.goexit()
 }
 
 func GoNil() {
@@ -228,29 +228,29 @@ func MainGoroutineID() {
 
 func NoHelperGoroutines() {
 	i := 0
-	runtime.SetFinalizer(&i, func(p *int) {})
-	time.AfterFunc(time.Hour, func() {})
+	runtime.set_finalizer(&i, func(p *int) {})
+	time.after_func(time.HOUR, func() {})
 	panic("oops")
 }
 
 func Breakpoint() {
-	runtime.Breakpoint()
+	runtime.breakpoint()
 }
 
 func GoexitInPanic() {
 	go func() {
 		defer func() {
-			runtime.Goexit()
+			runtime.goexit()
 		}()
 		panic("hello")
 	}()
-	runtime.Goexit()
+	runtime.goexit()
 }
 
 type errorThatGosched struct{}
 
 func (errorThatGosched) Error() string {
-	runtime.Gosched()
+	runtime.gosched()
 	return "errorThatGosched"
 }
 
@@ -261,8 +261,8 @@ func GoschedInPanic() {
 type errorThatPrint struct{}
 
 func (errorThatPrint) Error() string {
-	fmt.Println("1")
-	fmt.Println("2")
+	fmt.println("1")
+	fmt.println("2")
 	return "3"
 }
 
@@ -274,7 +274,7 @@ func PanicAfterGoexit() {
 	defer func() {
 		panic("hello")
 	}()
-	runtime.Goexit()
+	runtime.goexit()
 }
 
 func RecoveredPanicAfterGoexit() {
@@ -287,7 +287,7 @@ func RecoveredPanicAfterGoexit() {
 		}()
 		panic("hello")
 	}()
-	runtime.Goexit()
+	runtime.goexit()
 }
 
 func RecoverBeforePanicAfterGoexit() {
@@ -307,7 +307,7 @@ func RecoverBeforePanicAfterGoexit() {
 	defer func() {
 		panic("hello")
 	}()
-	runtime.Goexit()
+	runtime.goexit()
 }
 
 func RecoverBeforePanicAfterGoexit2() {
@@ -331,7 +331,7 @@ func RecoverBeforePanicAfterGoexit2() {
 	defer func() {
 		panic("hello")
 	}()
-	runtime.Goexit()
+	runtime.goexit()
 }
 
 func PanicTraceback() {

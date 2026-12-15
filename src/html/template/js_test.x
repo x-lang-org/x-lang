@@ -109,7 +109,7 @@ export function test_js_val_escaper(mutable t: &testing::T) {
         struct { x: any, js: string, skip_nest: boolean } { x: "foo", js: "\"foo\"", skip_nest: false },
         struct { x: any, js: string, skip_nest: boolean } { x: "\r\n\u2028\u2029", js: "\"\\r\\n\\u2028\\u2029\"", skip_nest: false },
         struct { x: any, js: string, skip_nest: boolean } { x: "\t\x0b", js: "\"\\t\\u000b\"", skip_nest: false },
-        struct { x: any, js: string, skip_nest: boolean } { x: struct { export x: integer, export y: integer } { x: 1, y: 2 }, js: "{\"X\":1,\"Y\":2}", skip_nest: false },
+        struct { x: any, js: string, skip_nest: boolean } { x: struct { export x: integer, export y: integer } { x: 1, y: 2 }, js: "{\"x\":1,\"y\":2}", skip_nest: false },
         struct { x: any, js: string, skip_nest: boolean } { x: ([any])::with_length(0), js: "[]", skip_nest: false },
         struct { x: any, js: string, skip_nest: boolean } { x: ([any]) { 42, "foo", nil }, js: "[42,\"foo\",null]", skip_nest: false },
         struct { x: any, js: string, skip_nest: boolean } { x: ([string]) { "<!--", "</script>", "-->" }, js: "[\"\\u003c!--\",\"\\u003c/script\\u003e\",\"--\\u003e\"]", skip_nest: false },
@@ -120,7 +120,7 @@ export function test_js_val_escaper(mutable t: &testing::T) {
         struct { x: any, js: string, skip_nest: boolean } { x: "</script", js: "\"\\u003c/script\"", skip_nest: false },
         struct { x: any, js: string, skip_nest: boolean } { x: "\U0001D11E", js: "\"\U0001D11E\"", skip_nest: false },
         struct { x: any, js: string, skip_nest: boolean } { x: nil, js: " null ", skip_nest: false },
-        struct { x: any, js: string, skip_nest: boolean } { x: &JsonErrType {}, js: " /* json: error calling MarshalJSON for type *template.jsonErrType: a * / b \\x3Cscript c \\x3C/script d \\x3C!-- e \\x3Cscript f \\x3C/script */null ", skip_nest: true }
+        struct { x: any, js: string, skip_nest: boolean } { x: &JsonErrType {}, js: " /* json: error calling MarshalJSON for type *template.JsonErrType: a * / b \\x3Cscript c \\x3C/script d \\x3C!-- e \\x3Cscript f \\x3C/script */null ", skip_nest: true }
     ]
     for test in tests {
         {

@@ -19,7 +19,7 @@ import "golang.org/x/tools/internal/astutil"
 import "golang.org/x/tools/internal/refactor"
 import "golang.org/x/tools/internal/typesinternal"
 
-//x:embed doc.go
+//x:embed doc.x
 let mutable doc: string
 
 export let analyzer = &analysis::Analyzer {

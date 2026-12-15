@@ -794,7 +794,7 @@ export function test_smhasher_seed(t: &testing::T) {
 
 export function test_issue66841(mutable t: &testing::T) {
     if *use_aeshash and os::getenv("TEST_ISSUE_66841") == "" {
-        let mutable cmd = testenv::clean_cmd_env(testenv::command(t, testenv::executable(t), "-test.run=^TestIssue66841$"))
+        let mutable cmd = testenv::clean_cmd_env(testenv::command(t, testenv::executable(t), "-test.run=^test_issue66841$"))
         cmd.env = cmd.env.appending_all(["GODEBUG=cpu.aes=off", "TEST_ISSUE_66841=1"])
         let (out, err) = cmd.combined_output()
         if err != nil {

@@ -328,8 +328,8 @@ function (f: CbFunc).c_src(w: io::Writer, cdecl: boolean) {
     let mutable c_args = ([string])::with_length(t.num_in())
     for i in 0..<c_types.length() {
         c_types[i] = t.in(i).name() + "_t"
-        if t.in(i).name() == "uint8Pair" {
-            c_args[i] = fmt::sprintf("(uint8Pair_t){%d,1}", i)
+        if t.in(i).name() == "Uint8Pair" {
+            c_args[i] = fmt::sprintf("(Uint8Pair_t){%d,1}", i)
         } else {
             c_args[i] = fmt::sprintf("%d", i + 1)
         }
@@ -501,7 +501,7 @@ function (d: &CbDLL).make_src(mutable t: &testing::T, path: string) {
         t.fatalf("failed to create source file: %v", err)
     }
     defer f.close()
-    fmt::fprint(f, "\n#include <stdint.h>\ntypedef struct { uint8_t x, y; } uint8Pair_t;\n")
+    fmt::fprint(f, "\n#include <stdint.h>\ntypedef struct { uint8_t x, y; } Uint8Pair_t;\n")
     for cbf in get_callback_test_funcs() {
         cbf.c_src(f, false)
         cbf.c_src(f, true)
@@ -631,7 +631,7 @@ export function test_wer_dialogue(mutable t: &testing::T) {
     if err != nil {
         t.fatal(err)
     }
-    let mutable cmd = testenv::clean_cmd_env(testenv::command(t, exe, "-test.run=^TestWERDialogue$"))
+    let mutable cmd = testenv::clean_cmd_env(testenv::command(t, exe, "-test.run=^test_wer_dialogue$"))
     cmd.env = cmd.env.appending_all(["TEST_WER_DIALOGUE=1", "GOTRACEBACK=wer"])
     (_, err) = cmd.combined_output()
     if err == nil {
@@ -956,7 +956,7 @@ export function test_num_cpu(mutable t: &testing::T) {
     let mutable kernel32 = syscall::must_load_dll("kernel32.dll")
     let mutable get_process_affinity_mask = kernel32.must_find_proc("GetProcessAffinityMask")
     let mutable set_process_affinity_mask = kernel32.must_find_proc("SetProcessAffinityMask")
-    let mutable cmd = exec::command(testenv::executable(t), "-test.run=^TestNumCPU$")
+    let mutable cmd = exec::command(testenv::executable(t), "-test.run=^test_num_cpu$")
     cmd.env = os::environ().appending("GO_WANT_HELPER_PROCESS=1")
     let mutable buf = strings::Builder {}
     cmd.stdout = &buf

@@ -143,7 +143,7 @@ export struct Foo {
 export function test_struct_type(mutable t: &testing::T) {
     let sstruct = get_type_unlocked("Foo", reflect::type_for<Foo>())
     let str = sstruct.string()
-    let expected = "Foo = struct { A int; B int; C string; D bytes; E float; F float; G Bar = struct { X string; }; H Bar; I Foo; }"
+    let expected = "Foo = struct { a int; b int; c string; d bytes; e float; f float; g Bar = struct { x string; }; h Bar; i Foo; }"
     if str != expected {
         t.errorf("struct printed as %q; expected %q", str, expected)
     }

@@ -29,13 +29,13 @@ func init() {
 }
 
 func GCSys() {
-	runtime.GOMAXPROCS(1)
+	runtime.gomaxprocs(1)
 	memstats := new(runtime.MemStats)
-	runtime.GC()
-	runtime.ReadMemStats(memstats)
-	sys := memstats.Sys
+	runtime.gc()
+	runtime.read_mem_stats(memstats)
+	sys := memstats.sys
 
-	runtime.MemProfileRate = 0 // disable profiler
+	runtime.mem_profile_rate = 0 // disable profiler
 
 	itercount := 100000
 	for i := 0; i < itercount; i++ {
@@ -44,17 +44,17 @@ func GCSys() {
 
 	// Should only be using a few MB.
 	// We allocated 100 MB or (if not short) 1 GB.
-	runtime.ReadMemStats(memstats)
-	if sys > memstats.Sys {
+	runtime.read_mem_stats(memstats)
+	if sys > memstats.sys {
 		sys = 0
 	} else {
-		sys = memstats.Sys - sys
+		sys = memstats.sys - sys
 	}
 	if sys > 16<<20 {
-		fmt.Printf("using too much memory: %d bytes\n", sys)
+		fmt.printf("using too much memory: %d bytes\n", sys)
 		return
 	}
-	fmt.Printf("OK\n")
+	fmt.printf("OK\n")
 }
 
 var sink []byte
@@ -65,42 +65,42 @@ func workthegc() []byte {
 }
 
 func GCFairness() {
-	runtime.GOMAXPROCS(1)
-	f, err := os.Open("/dev/null")
-	if os.IsNotExist(err) {
+	runtime.gomaxprocs(1)
+	f, err := os.open("/dev/null")
+	if os.is_not_exist(err) {
 		// This test tests what it is intended to test only if writes are fast.
 		// If there is no /dev/null, we just don't execute the test.
-		fmt.Println("OK")
+		fmt.println("OK")
 		return
 	}
 	if err != nil {
-		fmt.Println(err)
-		os.Exit(1)
+		fmt.println(err)
+		os.exit(1)
 	}
 	for i := 0; i < 2; i++ {
 		go func() {
 			for {
-				f.Write([]byte("."))
+				f.write([]byte("."))
 			}
 		}()
 	}
-	time.Sleep(10 * time.Millisecond)
-	fmt.Println("OK")
+	time.sleep(10 * time.MILLISECOND)
+	fmt.println("OK")
 }
 
 func GCFairness2() {
 	// Make sure user code can't exploit the GC's high priority
 	// scheduling to make scheduling of user code unfair. See
 	// issue #15706.
-	runtime.GOMAXPROCS(1)
-	debug.SetGCPercent(1)
+	runtime.gomaxprocs(1)
+	debug.set_gc_percent(1)
 	var count [3]int64
 	var sink [3]any
 	for i := range count {
 		go func(i int) {
 			for {
 				sink[i] = make([]byte, 1024)
-				atomic.AddInt64(&count[i], 1)
+				atomic.add_int64(&count[i], 1)
 			}
 		}(i)
 	}
@@ -115,23 +115,23 @@ func GCFairness2() {
 	// 20ms, so we need a long time to ensure all goroutines have
 	// run. If they haven't run after 30ms, give it another 1000ms
 	// and check again.
-	time.Sleep(30 * time.Millisecond)
+	time.sleep(30 * time.MILLISECOND)
 	var fail bool
 	for i := range count {
-		if atomic.LoadInt64(&count[i]) == 0 {
+		if atomic.load_int64(&count[i]) == 0 {
 			fail = true
 		}
 	}
 	if fail {
-		time.Sleep(1 * time.Second)
+		time.sleep(1 * time.SECOND)
 		for i := range count {
-			if atomic.LoadInt64(&count[i]) == 0 {
-				fmt.Printf("goroutine %d did not run\n", i)
+			if atomic.load_int64(&count[i]) == 0 {
+				fmt.printf("goroutine %d did not run\n", i)
 				return
 			}
 		}
 	}
-	fmt.Println("OK")
+	fmt.println("OK")
 }
 
 func GCPhys() {
@@ -156,7 +156,7 @@ func GCPhys() {
 	// If the page size is too big and the allocations are too small,
 	// they might not be aligned to the physical page size, so the scavenger
 	// will gloss over them.
-	pageSize := os.Getpagesize()
+	pageSize := os.getpagesize()
 	var allocChunk int
 	if pageSize <= 8<<10 {
 		allocChunk = 64 << 10
@@ -167,11 +167,11 @@ func GCPhys() {
 
 	// Set GC percent just so this test is a little more consistent in the
 	// face of varying environments.
-	debug.SetGCPercent(100)
+	debug.set_gc_percent(100)
 
 	// Set GOMAXPROCS to 1 to minimize the amount of memory held in the page cache,
 	// and to reduce the chance that the background scavenger gets scheduled.
-	defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(1))
+	defer runtime.gomaxprocs(runtime.gomaxprocs(1))
 
 	// Allocate allocTotal bytes of memory in allocChunk byte chunks.
 	// Alternate between whether the chunk will be held live or will be
@@ -188,13 +188,13 @@ func GCPhys() {
 	}
 
 	// Run a GC cycle just so we're at a consistent state.
-	runtime.GC()
+	runtime.gc()
 
 	// Drop the only reference to all the condemned memory.
 	condemned = nil
 
 	// Clear the condemned memory.
-	runtime.GC()
+	runtime.gc()
 
 	// At this point, the background scavenger is likely running
 	// and could pick up the work, so the next line of code doesn't
@@ -217,8 +217,8 @@ func GCPhys() {
 	// this is memory that may be hidden from the scavenger per-P. Since
 	// GOMAXPROCS=1 here, subtracting it out once is fine.
 	var stats runtime.MemStats
-	runtime.ReadMemStats(&stats)
-	heapBacked := stats.HeapSys - stats.HeapReleased - maxPageCache
+	runtime.read_mem_stats(&stats)
+	heapBacked := stats.heap_sys - stats.heap_released - maxPageCache
 	// If heapBacked does not exceed the heap goal by more than retainExtraPercent
 	// then the scavenger is working as expected; the newly-created holes have been
 	// scavenged immediately as part of the allocations which cannot fit in the holes.
@@ -227,7 +227,7 @@ func GCPhys() {
 	// theoretically there should be no more free and unscavenged memory. However due
 	// to other allocations that happen during this test we may still see some physical
 	// memory over-use.
-	overuse := (float64(heapBacked) - float64(stats.HeapAlloc)) / float64(stats.HeapAlloc)
+	overuse := (float64(heapBacked) - float64(stats.heap_alloc)) / float64(stats.heap_alloc)
 	// Check against our overuse threshold, which is what the scavenger always reserves
 	// to encourage allocation of memory that doesn't need to be faulted in.
 	//
@@ -237,7 +237,7 @@ func GCPhys() {
 	// allocation.
 	threshold := 0.1 + float64(pageSize)/float64(allocChunk)
 	if overuse <= threshold {
-		fmt.Println("OK")
+		fmt.println("OK")
 		return
 	}
 	// Physical memory utilization exceeds the threshold, so heap-growth scavenging
@@ -246,11 +246,11 @@ func GCPhys() {
 	// In the context of this test, this indicates a large amount of
 	// fragmentation with physical pages that are otherwise unused but not
 	// returned to the OS.
-	fmt.Printf("exceeded physical memory overuse threshold of %3.2f%%: %3.2f%%\n"+
+	fmt.printf("exceeded physical memory overuse threshold of %3.2f%%: %3.2f%%\n"+
 		"(alloc: %d, goal: %d, sys: %d, rel: %d, objs: %d)\n", threshold*100, overuse*100,
-		stats.HeapAlloc, stats.NextGC, stats.HeapSys, stats.HeapReleased, len(saved))
-	runtime.KeepAlive(saved)
-	runtime.KeepAlive(condemned)
+		stats.heap_alloc, stats.next_gc, stats.heap_sys, stats.heap_released, len(saved))
+	runtime.keep_alive(saved)
+	runtime.keep_alive(condemned)
 }
 
 // Test that defer closure is correctly scanned when the stack is scanned.
@@ -265,9 +265,9 @@ func DeferLiveness() {
 	defer fn()
 
 	x[0] = 42
-	runtime.GC()
-	runtime.GC()
-	runtime.GC()
+	runtime.gc()
+	runtime.gc()
+	runtime.gc()
 }
 
 //go:noinline
@@ -295,7 +295,7 @@ func GCZombie() {
 	}
 
 	// Free the unreferenced objects.
-	runtime.GC()
+	runtime.gc()
 
 	// Bring the free objects back to life.
 	for _, p := range free {
@@ -303,10 +303,10 @@ func GCZombie() {
 	}
 
 	// GC should detect the zombie objects.
-	runtime.GC()
+	runtime.gc()
 	println("failed")
-	runtime.KeepAlive(keep)
-	runtime.KeepAlive(zombies)
+	runtime.keep_alive(keep)
+	runtime.keep_alive(zombies)
 }
 
 func GCMemoryLimit() {
@@ -323,33 +323,33 @@ func GCMemoryLimitNoGCPercent() {
 // implementation is in the runtime, and testprog gives us a more
 // consistent testing environment to help avoid flakiness.
 func gcMemoryLimit(gcPercent int) {
-	if oldProcs := runtime.GOMAXPROCS(4); oldProcs < 4 {
+	if oldProcs := runtime.gomaxprocs(4); oldProcs < 4 {
 		// Fail if the default GOMAXPROCS isn't at least 4.
 		// Whatever invokes this should check and do a proper t.Skip.
 		println("insufficient CPUs")
 		return
 	}
-	debug.SetGCPercent(gcPercent)
+	debug.set_gc_percent(gcPercent)
 
 	const myLimit = 256 << 20
-	if limit := debug.SetMemoryLimit(-1); limit != math.MaxInt64 {
+	if limit := debug.set_memory_limit(-1); limit != math.MAX_INT64 {
 		print("expected MaxInt64 limit, got ", limit, " bytes instead\n")
 		return
 	}
-	if limit := debug.SetMemoryLimit(myLimit); limit != math.MaxInt64 {
+	if limit := debug.set_memory_limit(myLimit); limit != math.MAX_INT64 {
 		print("expected MaxInt64 limit, got ", limit, " bytes instead\n")
 		return
 	}
-	if limit := debug.SetMemoryLimit(-1); limit != myLimit {
+	if limit := debug.set_memory_limit(-1); limit != myLimit {
 		print("expected a ", myLimit, "-byte limit, got ", limit, " bytes instead\n")
 		return
 	}
 
 	target := make(chan int64)
 	var wg sync.WaitGroup
-	wg.Add(1)
+	wg.add(1)
 	go func() {
-		defer wg.Done()
+		defer wg.done()
 
 		sinkSize := int(<-target / memLimitUnit)
 		for {
@@ -365,10 +365,10 @@ func gcMemoryLimit(gcPercent int) {
 				}
 			}
 			// Again, Gosched to slow down the allocator.
-			runtime.Gosched()
+			runtime.gosched()
 			select {
 			case newTarget := <-target:
-				if newTarget == math.MaxInt64 {
+				if newTarget == math.MAX_INT64 {
 					return
 				}
 				sinkSize = int(newTarget / memLimitUnit)
@@ -377,8 +377,8 @@ func gcMemoryLimit(gcPercent int) {
 		}
 	}()
 	var m [2]metrics.Sample
-	m[0].Name = "/memory/classes/total:bytes"
-	m[1].Name = "/memory/classes/heap/released:bytes"
+	m[0].name = "/memory/classes/total:bytes"
+	m[1].name = "/memory/classes/heap/released:bytes"
 
 	// Don't set this too high, because this is a *live heap* target which
 	// is not directly comparable to a total memory limit.
@@ -398,19 +398,19 @@ func gcMemoryLimit(gcPercent int) {
 		if runtime.GOOS == "darwin" {
 			bound += 48 << 20 // Be more lax on Darwin, see issue 73136.
 		}
-		start := time.Now()
-		for time.Since(start) < 200*time.Millisecond {
-			metrics.Read(m[:])
-			retained := int64(m[0].Value.Uint64() - m[1].Value.Uint64())
+		start := time.now()
+		for time.since(start) < 200*time.MILLISECOND {
+			metrics.read(m[:])
+			retained := int64(m[0].value.uint64() - m[1].value.uint64())
 			if retained > bound {
 				print("retained=", retained, " limit=", myLimit, " bound=", bound, "\n")
 				panic("exceeded memory limit by more than bound allows")
 			}
-			runtime.Gosched()
+			runtime.gosched()
 		}
 	}
 
-	if limit := debug.SetMemoryLimit(math.MaxInt64); limit != myLimit {
+	if limit := debug.set_memory_limit(math.MAX_INT64); limit != myLimit {
 		print("expected a ", myLimit, "-byte limit, got ", limit, " bytes instead\n")
 		return
 	}

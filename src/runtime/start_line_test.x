@@ -53,12 +53,12 @@ function inline_closure() -> integer {
 export function test_start_line(mutable t: &testing::T) {
     testenv::skip_if_optimization_off(t)
     let test_cases: [struct { name: string, fn: () -> integer, want: integer }] = [
-        struct { name: string, fn: () -> integer, want: integer } { name: "normal", fn: normal_func, want: 21 },
-        struct { name: string, fn: () -> integer, want: integer } { name: "multiline-declaration", fn: multiline_declaration_func, want: 30 },
-        struct { name: string, fn: () -> integer, want: integer } { name: "blank-lines", fn: blank_lines_func, want: 35 },
-        struct { name: string, fn: () -> integer, want: integer } { name: "inline", fn: inline_func, want: 49 },
-        struct { name: string, fn: () -> integer, want: integer } { name: "normal-closure", fn: normal_closure, want: 57 },
-        struct { name: string, fn: () -> integer, want: integer } { name: "inline-closure", fn: inline_closure, want: 64 }
+        struct { name: string, fn: () -> integer, want: integer } { name: "normal", fn: normal_func, want: 13 },
+        struct { name: string, fn: () -> integer, want: integer } { name: "multiline-declaration", fn: multiline_declaration_func, want: 22 },
+        struct { name: string, fn: () -> integer, want: integer } { name: "blank-lines", fn: blank_lines_func, want: 26 },
+        struct { name: string, fn: () -> integer, want: integer } { name: "inline", fn: inline_func, want: 34 },
+        struct { name: string, fn: () -> integer, want: integer } { name: "normal-closure", fn: normal_closure, want: 41 },
+        struct { name: string, fn: () -> integer, want: integer } { name: "inline-closure", fn: inline_closure, want: 48 }
     ]
     for tc in test_cases {
         t.run(tc.name, function(mutable t: &testing::T) {

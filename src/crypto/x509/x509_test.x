@@ -926,9 +926,9 @@ export function test_imports(mutable t: &testing::T) {
         t.skip("skipping in -short mode")
     }
     {
-        let (out, err) = testenv::command(t, testenv::go_tool_path(t), "run", "x509_test_import.go").combined_output()
+        let (out, err) = testenv::command(t, testenv::go_tool_path(t), "run", "x509_test_import.x").combined_output()
         if err != nil {
-            t.errorf("failed to run x509_test_import.go: %s\n%s", err, out)
+            t.errorf("failed to run x509_test_import.x: %s\n%s", err, out)
         }
     }
 }

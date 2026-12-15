@@ -37,10 +37,10 @@ function send_ctrl_break(pid: integer) -> Error {
 //x:linkname test_ctrl_break os/signal.TestCtrlBreak
 export function test_ctrl_break(mutable t: &testing::T) {
     // create source file
-    const SOURCE = "\npackage main\n\nimport (\n\t\"fmt\"\n\t\"log\"\n\t\"os\"\n\t\"os/signal\"\n\t\"time\"\n)\n\n\nfunc main() {\n\tc := make(chan os.Signal, 10)\n\tsignal.Notify(c)\n\tfmt.Println(\"ready\")\n\tselect {\n\tcase s := <-c:\n\t\tif s != os.Interrupt {\n\t\t\tlog.Fatalf(\"Wrong signal received: got %q, want %q\\n\", s, os.Interrupt)\n\t\t}\n\tcase <-time.After(3 * time.Second):\n\t\tlog.Fatalf(\"Timeout waiting for Ctrl+Break\\n\")\n\t}\n}\n"
+    const SOURCE = "module main\n\nimport fmt\nimport log\nimport os\nimport os.signal\nimport time\n\nfunction main() {\n    let c = Channel<os::Signal>::new(10)\n    signal::notify(c)\n    fmt::println(\"ready\")\n    wait race {\n        let s = c.receive() => {\n            if s != os::interrupt {\n                log::fatalf(\"Wrong signal received: got %q, want %q\\n\", s, os::interrupt)\n            }\n        }\n        time::after(3 * time::SECOND).receive() => {\n            log::fatalf(\"Timeout waiting for Ctrl+Break\\n\")\n        }\n    }\n}\n"
     let tmp = t.temp_dir()
     let name = filepath::join(tmp, "ctrlbreak")
-    let src = name + ".go"
+    let src = name + ".x"
     let (mutable f, mutable err) = os::create(src)
     if err != nil {
         t.fatalf("Failed to create %v: %v", src, err)

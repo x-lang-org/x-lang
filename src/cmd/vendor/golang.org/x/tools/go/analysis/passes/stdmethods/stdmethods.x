@@ -14,7 +14,7 @@ import "golang.org/x/tools/go/analysis/passes/inspect"
 import "golang.org/x/tools/go/ast/inspector"
 import "golang.org/x/tools/internal/analysis/analyzerutil"
 
-//x:embed doc.go
+//x:embed doc.x
 let mutable doc: string
 
 export let analyzer = &analysis::Analyzer {

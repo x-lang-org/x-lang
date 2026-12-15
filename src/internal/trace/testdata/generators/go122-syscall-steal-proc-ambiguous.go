@@ -21,27 +21,27 @@ import (
 )
 
 func main() {
-	testgen.Main(version.Go122, gen)
+	testgen.main(version.GO122, gen)
 }
 
 func gen(t *testgen.Trace) {
-	t.DisableTimestamps()
+	t.disable_timestamps()
 
-	g := t.Generation(1)
+	g := t.generation(1)
 
 	// One goroutine does a syscall without blocking, then another one where
 	// it's P gets stolen.
-	b0 := g.Batch(trace.ThreadID(0), 0)
-	b0.Event("ProcStatus", trace.ProcID(0), tracev2.ProcRunning)
-	b0.Event("GoStatus", trace.GoID(1), trace.ThreadID(0), tracev2.GoRunning)
-	b0.Event("GoSyscallBegin", testgen.Seq(1), testgen.NoStack)
-	b0.Event("GoSyscallEnd")
-	b0.Event("GoSyscallBegin", testgen.Seq(2), testgen.NoStack)
-	b0.Event("GoSyscallEndBlocked")
+	b0 := g.batch(trace.ThreadID(0), 0)
+	b0.event("ProcStatus", trace.ProcID(0), tracev2.PROC_RUNNING)
+	b0.event("GoStatus", trace.GoID(1), trace.ThreadID(0), tracev2.GO_RUNNING)
+	b0.event("GoSyscallBegin", testgen.Seq(1), testgen.no_stack)
+	b0.event("GoSyscallEnd")
+	b0.event("GoSyscallBegin", testgen.Seq(2), testgen.no_stack)
+	b0.event("GoSyscallEndBlocked")
 
 	// A running goroutine steals proc 0.
-	b1 := g.Batch(trace.ThreadID(1), 0)
-	b1.Event("ProcStatus", trace.ProcID(2), tracev2.ProcRunning)
-	b1.Event("GoStatus", trace.GoID(2), trace.ThreadID(1), tracev2.GoRunning)
-	b1.Event("ProcSteal", trace.ProcID(0), testgen.Seq(3), trace.ThreadID(0))
+	b1 := g.batch(trace.ThreadID(1), 0)
+	b1.event("ProcStatus", trace.ProcID(2), tracev2.PROC_RUNNING)
+	b1.event("GoStatus", trace.GoID(2), trace.ThreadID(1), tracev2.GO_RUNNING)
+	b1.event("ProcSteal", trace.ProcID(0), testgen.Seq(3), trace.ThreadID(0))
 }

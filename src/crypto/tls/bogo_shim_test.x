@@ -21,6 +21,7 @@ import io
 import log
 import net
 import os
+import os.exec
 import path.filepath
 import runtime
 import slices
@@ -518,6 +519,10 @@ export function test_bogo_suite(mutable t: &testing::T) {
         t.skip("#66913: windows network connections are flakey on builders")
     }
     skip_fips(t)
+    let (go_tool, mutable go_err) = exec::look_path("go")
+    if go_err != nil or go_tool == "" {
+        t.skip("skipping: building the BoringSSL test runner requires a Go toolchain")
+    }
     {
         let (_, err) = os::stat("bogo_config.json")
         if err != nil {
@@ -544,7 +549,7 @@ export function test_bogo_suite(mutable t: &testing::T) {
     if *bogo_filter != "" {
         args = args.appending(fmt::sprintf("-test=%s", *bogo_filter))
     }
-    let mutable cmd = testenv::command(t, testenv::go_tool_path(t), args...)
+    let mutable cmd = testenv::command(t, go_tool, args...)
     cmd.dir = filepath::join(bogo_dir, "ssl/test/runner")
     let (out, _re_2_1) = cmd.combined_output()
     err = _re_2_1

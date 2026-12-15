@@ -25,9 +25,9 @@ func init() {
 	register("Kubernetes5316", Kubernetes5316)
 }
 
-func finishRequest_kubernetes5316(timeout time.Duration, fn func() error) {
+func finishRequest_kubernetes5316(timeout time.Duration, fn func() Error) {
 	ch := make(chan bool)
-	errCh := make(chan error)
+	errCh := make(chan Error)
 	go func() { // G2
 		if err := fn(); err != nil {
 			errCh <- err
@@ -39,30 +39,30 @@ func finishRequest_kubernetes5316(timeout time.Duration, fn func() error) {
 	select {
 	case <-ch:
 	case <-errCh:
-	case <-time.After(timeout):
+	case <-time.after(timeout):
 	}
 }
 
 func Kubernetes5316() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
 		// Wait a bit because the child goroutine relies on timed operations.
-		time.Sleep(100 * time.Millisecond)
+		time.sleep(100 * time.MILLISECOND)
 
 		// Yield several times to allow the child goroutine to run
 		for i := 0; i < yieldCount; i++ {
-			runtime.Gosched()
+			runtime.gosched()
 		}
-		prof.WriteTo(os.Stdout, 2)
+		prof.write_to(os.stdout, 2)
 	}()
 	go func() {
-		fn := func() error {
-			time.Sleep(2 * time.Millisecond)
-			if rand.Intn(10) > 5 {
-				return errors.New("Error")
+		fn := func() Error {
+			time.sleep(2 * time.MILLISECOND)
+			if rand.intn(10) > 5 {
+				return errors.new("Error")
 			}
 			return nil
 		}
-		go finishRequest_kubernetes5316(time.Microsecond, fn) // G1
+		go finishRequest_kubernetes5316(time.MICROSECOND, fn) // G1
 	}()
 }

@@ -1168,12 +1168,14 @@ function (mutable d: &Dwctxt).write_dir_file_tables(unit_val: &sym::CompilationU
         }
         files = files.appending(FileDir { base: file, dir: dir_idx })
         {
-            let i = strings::index(name, "runtime/proc.go")
+            let mutable i = strings::index(name, "runtime/proc.go")
+            if i < 0 {
+                i = strings::index(name, "runtime/proc.x")
+            }
             if i >= 0 and unit_val.lib.pkg == "runtime" {
                 d.dwmu.lock()
                 if gdbscript == "" {
-                    let k = strings::index(name, "runtime/proc.go")
-                    gdbscript = name[..<k] + "runtime/runtime-gdb.py"
+                    gdbscript = name[..<i] + "runtime/runtime-gdb.py"
                 }
                 d.dwmu.unlock()
             }

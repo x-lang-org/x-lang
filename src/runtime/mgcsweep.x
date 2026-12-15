@@ -754,7 +754,7 @@ function (mutable s: &Mspan).report_zombies() {
         let mutable i = 0 as uintptr
         while i < s.nelems as uintptr {
             let addr = s.base() + i * s.elemsize
-            print(addr as Hex)
+            print(addr as hex)
             let alloc = i < s.freeindex as uintptr or abits.is_marked()
             if alloc {
                 print(" alloc")

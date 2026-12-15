@@ -121,7 +121,7 @@ let mutable b_sink: boolean
 
 let mutable err_sink: Error
 
-let glob_tests: [struct { pattern: string, result: string }] = [struct { pattern: string, result: string } { pattern: "match.go", result: "match.go" }, struct { pattern: string, result: string } { pattern: "mat?h.go", result: "match.go" }, struct { pattern: string, result: string } { pattern: "*", result: "match.go" }, struct { pattern: string, result: string } { pattern: "../*/match.go", result: "../filepath/match.go" }]
+let glob_tests: [struct { pattern: string, result: string }] = [struct { pattern: string, result: string } { pattern: "match.x", result: "match.x" }, struct { pattern: string, result: string } { pattern: "mat?h.x", result: "match.x" }, struct { pattern: string, result: string } { pattern: "*", result: "match.x" }, struct { pattern: string, result: string } { pattern: "../*/match.x", result: "../filepath/match.x" }]
 
 export function test_glob(mutable t: &testing::T) {
     for tt in glob_tests {
@@ -341,8 +341,8 @@ export function test_non_windows_glob_escape(mutable t: &testing::T) {
     if runtime::GOOS == "windows" {
         t.skipf("skipping non-windows specific test")
     }
-    let pattern = "\\match.go"
-    let want = ["match.go"]
+    let pattern = "\\match.x"
+    let want = ["match.x"]
     let (matches, err) = glob(pattern)
     if err != nil {
         t.fatalf("Glob error for %q: %s", pattern, err)

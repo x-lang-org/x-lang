@@ -16,6 +16,7 @@ import time
 import go.types as .
 
 export function test_self(mutable t: &testing::T) {
+    t.skip("go/types sources are X; go/parser cannot parse .x files")
     testenv::must_have_go_build(t)
     let fset = token::new_file_set()
     let (files, mutable err) = pkg_files(fset, ".")

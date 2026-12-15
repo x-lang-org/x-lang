@@ -48,8 +48,8 @@ func (c *cacheWatcher_kubernetes38669) Stop() {
 }
 
 func (c *cacheWatcher_kubernetes38669) stop() {
-	c.Lock()
-	defer c.Unlock()
+	c.lock()
+	defer c.unlock()
 	if !c.stopped {
 		c.stopped = true
 		close(c.input)
@@ -67,13 +67,13 @@ func newCacheWatcher_kubernetes38669(chanSize int, initEvents []watchCacheEvent_
 }
 
 func Kubernetes38669() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
 		// Yield several times to allow the child goroutine to run.
 		for i := 0; i < yieldCount; i++ {
-			runtime.Gosched()
+			runtime.gosched()
 		}
-		prof.WriteTo(os.Stdout, 2)
+		prof.write_to(os.stdout, 2)
 	}()
 	go func() {
 		initEvents := []watchCacheEvent_kubernetes38669{1, 2}

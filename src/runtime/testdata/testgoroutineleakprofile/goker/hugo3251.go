@@ -23,25 +23,25 @@ type remoteLock_hugo3251 struct {
 }
 
 func (l *remoteLock_hugo3251) URLLock(url string) {
-	l.Lock() // L1
+	l.lock() // L1
 	if _, ok := l.m[url]; !ok {
 		l.m[url] = &sync.Mutex{}
 	}
-	l.m[url].Lock() // L2
-	runtime.Gosched()
-	l.Unlock() // L1
+	l.m[url].lock() // L2
+	runtime.gosched()
+	l.unlock() // L1
 	// runtime.Gosched()
 }
 
 func (l *remoteLock_hugo3251) URLUnlock(url string) {
-	l.RLock()         // L1
-	defer l.RUnlock() // L1
+	l.r_lock()         // L1
+	defer l.r_unlock() // L1
 	if um, ok := l.m[url]; ok {
-		um.Unlock() // L2
+		um.unlock() // L2
 	}
 }
 
-func resGetRemote_hugo3251(remoteURLLock *remoteLock_hugo3251, url string) error {
+func resGetRemote_hugo3251(remoteURLLock *remoteLock_hugo3251, url string) Error {
 	remoteURLLock.URLLock(url)
 	defer func() { remoteURLLock.URLUnlock(url) }()
 
@@ -49,10 +49,10 @@ func resGetRemote_hugo3251(remoteURLLock *remoteLock_hugo3251, url string) error
 }
 
 func Hugo3251() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(time.Second)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(time.SECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	for i := 0; i < 11; i++ {
@@ -62,19 +62,19 @@ func Hugo3251() {
 			for range []bool{false, true} {
 				var wg sync.WaitGroup
 				for i := 0; i < 100; i++ {
-					wg.Add(1)
+					wg.add(1)
 					go func(gor int) { // G2
-						defer wg.Done()
+						defer wg.done()
 						for j := 0; j < 200; j++ {
 							err := resGetRemote_hugo3251(remoteURLLock, url)
 							if err != nil {
-								fmt.Errorf("Error getting resource content: %s", err)
+								fmt.errorf("Error getting resource content: %s", err)
 							}
-							time.Sleep(300 * time.Nanosecond)
+							time.sleep(300 * time.NANOSECOND)
 						}
 					}(i)
 				}
-				wg.Wait()
+				wg.wait()
 			}
 		}()
 	}

@@ -37,8 +37,8 @@ type Store_cockroach10214 struct {
 }
 
 func (s *Store_cockroach10214) sendQueuedHeartbeats() {
-	s.coalescedMu.Lock() // L1 acquire
-	defer s.coalescedMu.Unlock() // L2 release
+	s.coalescedMu.lock() // L1 acquire
+	defer s.coalescedMu.unlock() // L2 release
 	for i := 0; i < len(s.coalescedMu.heartbeatResponses); i++ {
 		s.sendQueuedHeartbeatsToNode() // L2
 	}
@@ -58,20 +58,20 @@ type Replica_cockroach10214 struct {
 }
 
 func (r *Replica_cockroach10214) reportUnreachable() {
-	r.raftMu.Lock() // L2 acquire
-	time.Sleep(time.Millisecond)
-	defer r.raftMu.Unlock() // L2 release
+	r.raftMu.lock() // L2 acquire
+	time.sleep(time.MILLISECOND)
+	defer r.raftMu.unlock() // L2 release
 }
 
 func (r *Replica_cockroach10214) tick() {
-	r.raftMu.Lock() // L2 acquire
-	defer r.raftMu.Unlock() // L2 release
+	r.raftMu.lock() // L2 acquire
+	defer r.raftMu.unlock() // L2 release
 	r.tickRaftMuLocked()
 }
 
 func (r *Replica_cockroach10214) tickRaftMuLocked() {
-	r.mu.Lock() // L3 acquire
-	defer r.mu.Unlock() // L3 release
+	r.mu.lock() // L3 acquire
+	defer r.mu.unlock() // L3 release
 	if r.maybeQuiesceLocked() {
 		return
 	}
@@ -90,19 +90,19 @@ func (r *Replica_cockroach10214) maybeCoalesceHeartbeat() bool {
 	msgtype := uintptr(unsafe.Pointer(r)) % 3
 	switch msgtype {
 	case 0, 1, 2:
-		r.store.coalescedMu.Lock() // L1 acquire
+		r.store.coalescedMu.lock() // L1 acquire
 	default:
 		return false
 	}
-	r.store.coalescedMu.Unlock() // L1 release
+	r.store.coalescedMu.unlock() // L1 release
 	return true
 }
 
 func Cockroach10214() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 	for i := 0; i < 1000; i++ {
 		go func() {

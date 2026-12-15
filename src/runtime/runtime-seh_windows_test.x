@@ -115,7 +115,7 @@ function test_seh_callers_equal(mutable t: &testing::T, pcs: [uintptr], want: [s
             "runtime.panicmem" => {
                 continue
             }
-            "runtime_test.sehCallers" => {
+            "runtime_test.seh_callers" => {
                 continue
             }
         }
@@ -131,7 +131,7 @@ export function test_seh_unwind(mutable t: &testing::T) {
         t.skip("skipping amd64-only test")
     }
     let pcs = sehf3(false)
-    test_seh_callers_equal(t, pcs, ["runtime_test.sehf4", "runtime_test.sehf3", "runtime_test.TestSehUnwind"])
+    test_seh_callers_equal(t, pcs, ["runtime_test.sehf4", "runtime_test.sehf3", "runtime_test.test_seh_unwind"])
 }
 
 export function test_seh_unwind_panic(mutable t: &testing::T) {
@@ -139,8 +139,8 @@ export function test_seh_unwind_panic(mutable t: &testing::T) {
         t.skip("skipping amd64-only test")
     }
     let want = [
-        "runtime_test.TestSehUnwindPanic.func1", "runtime.gopanic", "runtime_test.sehf4",
-        "runtime_test.sehf3", "runtime_test.TestSehUnwindPanic"
+        "runtime_test.test_seh_unwind_panic.func1", "runtime.gopanic", "runtime_test.sehf4",
+        "runtime_test.sehf3", "runtime_test.test_seh_unwind_panic"
     ]
     defer function() {
         {
@@ -160,9 +160,9 @@ export function test_seh_unwind_double_panic(mutable t: &testing::T) {
         t.skip("skipping amd64-only test")
     }
     let want = [
-        "runtime_test.TestSehUnwindDoublePanic.func1.1", "runtime.gopanic",
-        "runtime_test.TestSehUnwindDoublePanic.func1", "runtime.gopanic",
-        "runtime_test.TestSehUnwindDoublePanic"
+        "runtime_test.test_seh_unwind_double_panic.func1.1", "runtime.gopanic",
+        "runtime_test.test_seh_unwind_double_panic.func1", "runtime.gopanic",
+        "runtime_test.test_seh_unwind_double_panic"
     ]
     defer function() {
         defer function() {
@@ -184,7 +184,7 @@ export function test_seh_unwind_nil_pointer_panic(mutable t: &testing::T) {
     if runtime::GOARCH != "amd64" {
         t.skip("skipping amd64-only test")
     }
-    let want = ["runtime_test.TestSehUnwindNilPointerPanic.func1", "runtime.gopanic", "runtime.sigpanic", "runtime_test.TestSehUnwindNilPointerPanic"]
+    let want = ["runtime_test.test_seh_unwind_nil_pointer_panic.func1", "runtime.gopanic", "runtime.sigpanic", "runtime_test.test_seh_unwind_nil_pointer_panic"]
     defer function() {
         {
             let r = recover()

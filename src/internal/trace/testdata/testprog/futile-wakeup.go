@@ -22,63 +22,63 @@ import (
 )
 
 func main() {
-	if err := trace.Start(os.Stdout); err != nil {
-		log.Fatalf("failed to start tracing: %v", err)
+	if err := trace.start(os.stdout); err != nil {
+		log.fatalf("failed to start tracing: %v", err)
 	}
 
-	defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(8))
+	defer runtime.gomaxprocs(runtime.gomaxprocs(8))
 	c0 := make(chan int, 1)
 	c1 := make(chan int, 1)
 	c2 := make(chan int, 1)
 	const procs = 2
 	var done sync.WaitGroup
-	done.Add(4 * procs)
+	done.add(4 * procs)
 	for p := 0; p < procs; p++ {
 		const iters = 1e3
 		go func() {
-			trace.WithRegion(context.Background(), "special", func() {
+			trace.with_region(context.background(), "special", func() {
 				for i := 0; i < iters; i++ {
-					runtime.Gosched()
+					runtime.gosched()
 					c0 <- 0
 				}
-				done.Done()
+				done.done()
 			})
 		}()
 		go func() {
-			trace.WithRegion(context.Background(), "special", func() {
+			trace.with_region(context.background(), "special", func() {
 				for i := 0; i < iters; i++ {
-					runtime.Gosched()
+					runtime.gosched()
 					<-c0
 				}
-				done.Done()
+				done.done()
 			})
 		}()
 		go func() {
-			trace.WithRegion(context.Background(), "special", func() {
+			trace.with_region(context.background(), "special", func() {
 				for i := 0; i < iters; i++ {
-					runtime.Gosched()
+					runtime.gosched()
 					select {
 					case c1 <- 0:
 					case c2 <- 0:
 					}
 				}
-				done.Done()
+				done.done()
 			})
 		}()
 		go func() {
-			trace.WithRegion(context.Background(), "special", func() {
+			trace.with_region(context.background(), "special", func() {
 				for i := 0; i < iters; i++ {
-					runtime.Gosched()
+					runtime.gosched()
 					select {
 					case <-c1:
 					case <-c2:
 					}
 				}
-				done.Done()
+				done.done()
 			})
 		}()
 	}
-	done.Wait()
+	done.wait()
 
-	trace.Stop()
+	trace.stop()
 }

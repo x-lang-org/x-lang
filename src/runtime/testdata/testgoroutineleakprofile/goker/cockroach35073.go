@@ -32,7 +32,7 @@ type rowSourceBase_cockroach35073 struct {
 }
 
 func (rb *rowSourceBase_cockroach35073) consumerClosed() {
-	atomic.StoreUint32((*uint32)(&rb.consumerStatus), uint32(ConsumerClosed_cockroach35073))
+	atomic.store_uint32((*uint32)(&rb.consumerStatus), uint32(ConsumerClosed_cockroach35073))
 }
 
 type RowChannelMsg_cockroach35073 int
@@ -52,7 +52,7 @@ func (rc *RowChannel_cockroach35073) ConsumerClosed() {
 
 func (rc *RowChannel_cockroach35073) Push() ConsumerStatus_cockroach35073 {
 	consumerStatus := ConsumerStatus_cockroach35073(
-		atomic.LoadUint32((*uint32)(&rc.consumerStatus)))
+		atomic.load_uint32((*uint32)(&rc.consumerStatus)))
 	switch consumerStatus {
 	case NeedMoreRows_cockroach35073:
 		rc.dataChan <- RowChannelMsg_cockroach35073(0)
@@ -80,25 +80,25 @@ func (m *outbox_cockroach35073) init() {
 
 func (m *outbox_cockroach35073) start(wg *sync.WaitGroup) {
 	if wg != nil {
-		wg.Add(1)
+		wg.add(1)
 	}
 	go m.run(wg)
 }
 
 func (m *outbox_cockroach35073) run(wg *sync.WaitGroup) {
 	if wg != nil {
-		wg.Done()
+		wg.done()
 	}
 }
 
 func Cockroach35073() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
 		// Yield several times to allow the child goroutine to run.
 		for i := 0; i < yieldCount; i++ {
-			runtime.Gosched()
+			runtime.gosched()
 		}
-		prof.WriteTo(os.Stdout, 2)
+		prof.write_to(os.stdout, 2)
 	}()
 	go func() {
 		outbox := &outbox_cockroach35073{}
@@ -110,15 +110,15 @@ func Cockroach35073() {
 		}
 
 		var blockedPusherWg sync.WaitGroup
-		blockedPusherWg.Add(1)
+		blockedPusherWg.add(1)
 		go func() {
 			outbox.Push()
-			blockedPusherWg.Done()
+			blockedPusherWg.done()
 		}()
 
 		outbox.start(&wg)
 
-		wg.Wait()
+		wg.wait()
 		outbox.RowChannel_cockroach35073.Push()
 	}()
 }

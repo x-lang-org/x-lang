@@ -38,18 +38,18 @@ Loop:
 	for {
 		select {
 		case <-i.conn.closeChan:
-			i.writeLock.Lock()
+			i.writeLock.lock()
 			close(resetChan)
 			i.resetChan = nil
-			i.writeLock.Unlock()
+			i.writeLock.unlock()
 			break Loop
 		}
 	}
 }
 
 func (i *idleAwareFramer_kubernetes6632) WriteFrame() {
-	i.writeLock.Lock()
-	defer i.writeLock.Unlock()
+	i.writeLock.lock()
+	defer i.writeLock.unlock()
 	if i.resetChan == nil {
 		return
 	}
@@ -66,10 +66,10 @@ func NewIdleAwareFramer_kubernetes6632() *idleAwareFramer_kubernetes6632 {
 }
 
 func Kubernetes6632() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	for i := 0; i < 100; i++ {

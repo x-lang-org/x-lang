@@ -22,13 +22,13 @@ import (
 )
 
 func main() {
-	testgen.Main(version.Go122, gen)
+	testgen.main(version.GO122, gen)
 }
 
 func gen(t *testgen.Trace) {
-	t.ExpectFailure(".*expected a proc but didn't have one.*")
+	t.expect_failure(".*expected a proc but didn't have one.*")
 
-	g := t.Generation(1)
+	g := t.generation(1)
 
 	// A C thread calls into Go and acquires a P. It returns
 	// back to C, destroying the G. It then comes back to Go
@@ -38,16 +38,16 @@ func gen(t *testgen.Trace) {
 	// same thread because the m is stashed in TLS between
 	// calls into Go, until the thread dies. This is still
 	// possible on other platforms, however.
-	b0 := g.Batch(trace.ThreadID(0), 0)
-	b0.Event("GoCreateSyscall", trace.GoID(4))
-	b0.Event("ProcStatus", trace.ProcID(0), tracev2.ProcIdle)
-	b0.Event("ProcStart", trace.ProcID(0), testgen.Seq(1))
-	b0.Event("GoSyscallEndBlocked")
-	b0.Event("GoStart", trace.GoID(4), testgen.Seq(1))
-	b0.Event("GoSyscallBegin", testgen.Seq(2), testgen.NoStack)
-	b0.Event("GoDestroySyscall")
-	b0.Event("GoCreateSyscall", trace.GoID(4))
-	b0.Event("GoSyscallEnd")
-	b0.Event("GoSyscallBegin", testgen.Seq(3), testgen.NoStack)
-	b0.Event("GoDestroySyscall")
+	b0 := g.batch(trace.ThreadID(0), 0)
+	b0.event("GoCreateSyscall", trace.GoID(4))
+	b0.event("ProcStatus", trace.ProcID(0), tracev2.PROC_IDLE)
+	b0.event("ProcStart", trace.ProcID(0), testgen.Seq(1))
+	b0.event("GoSyscallEndBlocked")
+	b0.event("GoStart", trace.GoID(4), testgen.Seq(1))
+	b0.event("GoSyscallBegin", testgen.Seq(2), testgen.no_stack)
+	b0.event("GoDestroySyscall")
+	b0.event("GoCreateSyscall", trace.GoID(4))
+	b0.event("GoSyscallEnd")
+	b0.event("GoSyscallBegin", testgen.Seq(3), testgen.no_stack)
+	b0.event("GoDestroySyscall")
 }

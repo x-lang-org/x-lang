@@ -43,7 +43,7 @@ function (&TintPointer).m() {
 
 export function test_finalizer_register_abi(mutable t: &testing::T) {
     if os::getenv("TEST_FINALIZER_REGABI") != "1" {
-        let mutable cmd = testenv::clean_cmd_env(exec::command(testenv::executable(t), "-test.run=^TestFinalizerRegisterABI$", "-test.v"))
+        let mutable cmd = testenv::clean_cmd_env(exec::command(testenv::executable(t), "-test.run=^test_finalizer_register_abi$", "-test.v"))
         cmd.env = cmd.env.appending("TEST_FINALIZER_REGABI=1")
         let (out, err) = cmd.combined_output()
         if not strings::contains(out as string, "PASS\n") or err != nil {

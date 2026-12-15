@@ -14,8 +14,8 @@ func g[T any](...T) {}
 // Interface and non-interface types do not match.
 func _() {
 	var file *os.File
-	g(file, io /* ERROR "type io.Writer of io.Discard does not match inferred type *os.File for T" */ .Discard)
-	g(file, os.Stdout)
+	g(file, io /* ERROR "type io.Writer of io.discard does not match inferred type *os.File for T" */ .discard)
+	g(file, os.stdout)
 }
 
 func _() {
@@ -26,13 +26,13 @@ func _() {
 }
 
 var writer interface {
-	Write(p []byte) (n int, err error)
+	io.Writer
 }
 
 func _() {
 	var file *os.File
-	g(file, writer /* ERROR "type interface{Write(p []byte) (n int, err error)} of writer does not match inferred type *os.File for T" */)
-	g(writer, file /* ERROR "type *os.File of file does not match inferred type interface{Write(p []byte) (n int, err error)} for T" */)
+	g(file, writer /* ERROR "type interface{io.Writer} of writer does not match inferred type *os.File for T" */)
+	g(writer, file /* ERROR "type *os.File of file does not match inferred type interface{io.Writer} for T" */)
 }
 
 // Different named interface types do not match.

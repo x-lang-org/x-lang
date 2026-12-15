@@ -167,7 +167,7 @@ function (mutable w: &TypeWriter).typ(typ: Type) {
                         w.byte(';')
                     }
                     let mutable pkg_annotate = false
-                    if w.qf == nil and w.pkg_info and not is_exported(f.object.name_field) {
+                    if w.qf == nil and w.pkg_info and not f.object.exported() {
                         pkg_annotate = true
                         w.pkg_info = false
                     }

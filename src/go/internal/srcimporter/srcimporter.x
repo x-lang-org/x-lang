@@ -17,6 +17,7 @@ import io
 import os
 import os.exec
 import path.filepath
+import runtime
 import strings
 import sync
 import unsafe as _
@@ -172,9 +173,12 @@ function (p: &Importer).cgo(bp: &build::Package) -> (&ast::File, Error) {
         return (nil, err)
     }
     defer os::remove_all(tmpdir)
-    let mutable go_cmd = "go"
+    let mutable go_cmd = "x"
+    if runtime::GOOS == "windows" {
+        go_cmd = "x.exe"
+    }
     if p.ctxt.goroot != "" {
-        go_cmd = filepath::join(p.ctxt.goroot, "bin", "go")
+        go_cmd = filepath::join(p.ctxt.goroot, "bin", go_cmd)
     }
     let mutable args = [go_cmd, "tool", "cgo", "-objdir", tmpdir]
     if bp.goroot {

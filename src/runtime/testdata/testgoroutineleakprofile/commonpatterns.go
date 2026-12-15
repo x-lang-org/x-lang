@@ -57,10 +57,10 @@ func noCloseRange(list []any, workers int) {
 }
 
 func NoCloseRange() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	go noCloseRange([]any{1, 2, 3}, 0)
@@ -119,23 +119,23 @@ func workerLifecycle(items []any) {
 		w.AddToQueue(item)
 	}
 
-	runtime.Gosched()
+	runtime.gosched()
 	// Exits without calling ’Stop’. Goroutine created by `Start` eventually leaks.
 }
 
 func MethodContractViolation() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		runtime.Gosched()
-		prof.WriteTo(os.Stdout, 2)
+		runtime.gosched()
+		prof.write_to(os.stdout, 2)
 	}()
 
 	workerLifecycle(make([]any, 10))
-	runtime.Gosched()
+	runtime.gosched()
 }
 
 // doubleSend incoming channel must send a message (incoming error simulates an error generated internally).
-func doubleSend(ch chan any, err error) {
+func doubleSend(ch chan any, err Error) {
 	if err != nil {
 		// In case of an error, send nil.
 		ch <- nil
@@ -147,11 +147,11 @@ func doubleSend(ch chan any, err error) {
 }
 
 func DoubleSend() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	ch := make(chan any)
 	defer func() {
-		runtime.Gosched()
-		prof.WriteTo(os.Stdout, 2)
+		runtime.gosched()
+		prof.write_to(os.stdout, 2)
 	}()
 
 	go func() {
@@ -160,13 +160,13 @@ func DoubleSend() {
 	<-ch
 
 	go func() {
-		doubleSend(ch, fmt.Errorf("error"))
+		doubleSend(ch, fmt.errorf("Error"))
 	}()
 	<-ch
 
 	ch1 := make(chan any, 1)
 	go func() {
-		doubleSend(ch1, fmt.Errorf("error"))
+		doubleSend(ch1, fmt.errorf("Error"))
 	}()
 	<-ch1
 }
@@ -174,7 +174,7 @@ func DoubleSend() {
 // earlyReturn demonstrates a common pattern of goroutine leaks.
 // A return statement interrupts the evaluation of the parent goroutine before it can consume a message.
 // Incoming error simulates an error produced internally.
-func earlyReturn(err error) {
+func earlyReturn(err Error) {
 	// Create a synchronous channel
 	ch := make(chan any)
 
@@ -196,13 +196,13 @@ func earlyReturn(err error) {
 }
 
 func EarlyReturn() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		runtime.Gosched()
-		prof.WriteTo(os.Stdout, 2)
+		runtime.gosched()
+		prof.write_to(os.stdout, 2)
 	}()
 
-	go earlyReturn(fmt.Errorf("error"))
+	go earlyReturn(fmt.errorf("Error"))
 }
 
 // nCastLeak processes a number of items. First result to pass the post is retrieved from the channel queue.
@@ -225,14 +225,14 @@ func nCastLeak(items []any) {
 }
 
 func NCastLeak() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
 		for i := 0; i < yieldCount; i++ {
 			// Yield enough times  to allow all the leaky goroutines to
 			// reach the execution point.
-			runtime.Gosched()
+			runtime.gosched()
 		}
-		prof.WriteTo(os.Stdout, 2)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	go func() {
@@ -256,19 +256,19 @@ func timeout(ctx context.Context) {
 	select {
 	case <-ch: // Receive message
 		// Sender is released
-	case <-ctx.Done(): // Context was cancelled or timed out
+	case <-ctx.done(): // Context was cancelled or timed out
 		// Sender is leaked
 	}
 }
 
 func Timeout() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		runtime.Gosched()
-		prof.WriteTo(os.Stdout, 2)
+		runtime.gosched()
+		prof.write_to(os.stdout, 2)
 	}()
 
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.with_cancel(context.background())
 	cancel()
 
 	for i := 0; i < 100; i++ {

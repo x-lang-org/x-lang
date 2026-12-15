@@ -1054,7 +1054,7 @@ function test_dwarf_inner(mutable t: &testing::T, linktype: integer) {
     }
     testenv::must_have_go_run(t)
     let tmpdir = t.temp_dir()
-    let src = filepath::join(tmpdir, "a.go")
+    let src = filepath::join(tmpdir, "a.x")
     let (mutable file, mutable err) = os::create(src)
     if err != nil {
         t.fatal(err)
@@ -1212,7 +1212,7 @@ export function test_dwarf(t: &testing::T) {
     test_dwarf_inner(t, LINK_NO_CGO)
 }
 
-const TESTPROG = "\npackage main\n\nimport \"fmt\"\nimport \"syscall\"\nimport \"unsafe\"\n{{if .}}import \"C\"\n{{end}}\n\n// struct MODULEINFO from the Windows SDK\ntype moduleinfo struct {\n\tBaseOfDll uintptr\n\tSizeOfImage uint32\n\tEntryPoint uintptr\n}\n\nfunc add(p unsafe.Pointer, x uintptr) unsafe.Pointer {\n\treturn unsafe.Pointer(uintptr(p) + x)\n}\n\nfunc funcPC(f interface{}) uintptr {\n\tvar a uintptr\n\treturn **(**uintptr)(add(unsafe.Pointer(&f), unsafe.Sizeof(a)))\n}\n\nfunc main() {\n\tkernel32 := syscall.MustLoadDLL(\"kernel32.dll\")\n\tpsapi := syscall.MustLoadDLL(\"psapi.dll\")\n\tgetModuleHandle := kernel32.MustFindProc(\"GetModuleHandleW\")\n\tgetCurrentProcess := kernel32.MustFindProc(\"GetCurrentProcess\")\n\tgetModuleInformation := psapi.MustFindProc(\"GetModuleInformation\")\n\n\tprocHandle, _, _ := getCurrentProcess.Call()\n\tmoduleHandle, _, err := getModuleHandle.Call(0)\n\tif moduleHandle == 0 {\n\t\tpanic(fmt.Sprintf(\"GetModuleHandle() failed: %d\", err))\n\t}\n\n\tvar info moduleinfo\n\tret, _, err := getModuleInformation.Call(procHandle, moduleHandle,\n\t\tuintptr(unsafe.Pointer(&info)), unsafe.Sizeof(info))\n\n\tif ret == 0 {\n\t\tpanic(fmt.Sprintf(\"GetModuleInformation() failed: %d\", err))\n\t}\n\n\toffset := funcPC(main) - info.BaseOfDll\n\tfmt.Printf(\"base=0x%x\\n\", info.BaseOfDll)\n\tfmt.Printf(\"main=%p\\n\", main)\n\tfmt.Printf(\"offset=0x%x\\n\", offset)\n}\n"
+const TESTPROG = "module main\n\nimport fmt\nimport syscall\nimport unsafe\n\nstruct module_info {\n    base_of_dll: uintptr,\n    size_of_image: uint32,\n    entry_point: uintptr,\n}\n\nfunction add(p: unsafe::Pointer, x: uintptr) -> unsafe::Pointer {\n    return unsafe::Pointer((p as uintptr) + x)\n}\n\nfunction func_pc(f: any) -> uintptr {\n    let mutable a: uintptr\n    return **((add((&f) as unsafe::Pointer, unsafe::sizeof(a))) as &&uintptr)\n}\n\nfunction main() {\n    let kernel32 = syscall::must_load_dll(\"kernel32.dll\")\n    let psapi = syscall::must_load_dll(\"psapi.dll\")\n    let get_module_handle = kernel32.must_find_proc(\"GetModuleHandleW\")\n    let get_current_process = kernel32.must_find_proc(\"GetCurrentProcess\")\n    let get_module_information = psapi.must_find_proc(\"GetModuleInformation\")\n\n    let (mutable proc_handle, _, _) = get_current_process.call()\n    let (mutable module_handle, _, mutable err) = get_module_handle.call(0)\n    if module_handle == 0 {\n        panic(fmt::sprintf(\"GetModuleHandle() failed: %d\", err))\n    }\n\n    let mutable info: module_info\n    let (mutable ret, _, err) = get_module_information.call(proc_handle, module_handle, uintptr((&info) as unsafe::Pointer), unsafe::sizeof(info))\n\n    if ret == 0 {\n        panic(fmt::sprintf(\"GetModuleInformation() failed: %d\", err))\n    }\n\n    let offset = func_pc(main) - info.base_of_dll\n    fmt::printf(\"base=0x%x\\n\", info.base_of_dll)\n    fmt::printf(\"main=%p\\n\", main)\n    fmt::printf(\"offset=0x%x\\n\", offset)\n}\n"
 
 export function test_building_windows_gui(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
@@ -1220,9 +1220,9 @@ export function test_building_windows_gui(mutable t: &testing::T) {
         t.skip("skipping windows only test")
     }
     let tmpdir = t.temp_dir()
-    let src = filepath::join(tmpdir, "a.go")
+    let src = filepath::join(tmpdir, "a.x")
     {
-        let err = os::write_file(src, "package main; func main() {}" as [byte], 0o644)
+        let err = os::write_file(src, "module main\n\nfunction main() {}\n" as [byte], 0o644)
         if err != nil {
             t.fatal(err)
         }

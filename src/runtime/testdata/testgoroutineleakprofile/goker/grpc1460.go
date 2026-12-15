@@ -32,19 +32,19 @@ type http2Client_grpc1460 struct {
 }
 
 func (t *http2Client_grpc1460) keepalive() {
-	t.mu.Lock()
+	t.mu.lock()
 	if len(t.activeStream) < 1 {
 		<-t.awakenKeepalive
-		runtime.Gosched()
-		t.mu.Unlock()
+		runtime.gosched()
+		t.mu.unlock()
 	} else {
-		t.mu.Unlock()
+		t.mu.unlock()
 	}
 }
 
 func (t *http2Client_grpc1460) NewStream() {
-	t.mu.Lock()
-	runtime.Gosched()
+	t.mu.lock()
+	runtime.gosched()
 	t.activeStream = append(t.activeStream, &Stream_grpc1460{})
 	if len(t.activeStream) == 1 {
 		select {
@@ -52,7 +52,7 @@ func (t *http2Client_grpc1460) NewStream() {
 		default:
 		}
 	}
-	t.mu.Unlock()
+	t.mu.unlock()
 }
 
 ///
@@ -66,10 +66,10 @@ func (t *http2Client_grpc1460) NewStream() {
 ///
 
 func Grpc1460() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	for i := 0; i < 1000; i++ {

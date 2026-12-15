@@ -17,8 +17,8 @@ struct Testpoint {
 
 export function test_read_coff_symbol_aux_info(mutable t: &testing::T) {
     let testpoints: {integer: Testpoint} = {
-        39: Testpoint { name: ".rdata$.refptr.__native_startup_lock", ok: true, auxstr: "{Size:8 NumRelocs:1 NumLineNumbers:0 Checksum:0 SecNum:16 Selection:2 _:[0 0 0]}" },
-        81: Testpoint { name: ".debug_line", ok: true, auxstr: "{Size:994 NumRelocs:1 NumLineNumbers:0 Checksum:1624223678 SecNum:32 Selection:0 _:[0 0 0]}" },
+        39: Testpoint { name: ".rdata$.refptr.__native_startup_lock", ok: true, auxstr: "{size:8 num_relocs:1 num_line_numbers:0 checksum:0 sec_num:16 selection:2 _:[0 0 0]}" },
+        81: Testpoint { name: ".debug_line", ok: true, auxstr: "{size:994 num_relocs:1 num_line_numbers:0 checksum:1624223678 sec_num:32 selection:0 _:[0 0 0]}" },
         155: Testpoint { name: ".file", ok: false, err: "incorrect symbol storage class" },
     }
     let (mutable f, err) = open("testdata/llvm-mingw-20211002-msvcrt-x86_64-crt2")

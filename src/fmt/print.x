@@ -649,10 +649,29 @@ function (mutable p: &Pp).catch_panic(arg: any, verb: character, method: string)
     }
 }
 
+function (mutable p: &Pp).call_format(arg: any, formatter: Formatter, verb: character) {
+    defer p.catch_panic(arg, verb, "Format")
+    formatter.format(p, verb)
+}
+
+function (mutable p: &Pp).call_go_string(arg: any, stringer: GoStringer, verb: character) {
+    defer p.catch_panic(arg, verb, "GoString")
+    p.fmt.fmt_s(stringer.go_string())
+}
+
+function (mutable p: &Pp).call_error(arg: any, err: Error, value: reflect::Value, verb: character) {
+    defer p.catch_panic(arg, verb, "Error")
+    p.fmt_string(arg, value, err.error(), verb)
+}
+
+function (mutable p: &Pp).call_string(arg: any, stringer: Stringer, value: reflect::Value, verb: character) {
+    defer p.catch_panic(arg, verb, "String")
+    p.fmt_string(arg, value, stringer.string(), verb)
+}
+
 function (mutable p: &Pp).handle_methods(arg: any, value: reflect::Value, mutable verb: character) -> boolean {
-    let mutable handled: boolean = false
     if p.erroring {
-        return handled
+        return false
     }
     if verb == 'w' {
         let (_, ok) = try_as<Error>(arg)
@@ -665,20 +684,16 @@ function (mutable p: &Pp).handle_methods(arg: any, value: reflect::Value, mutabl
     {
         let (formatter, ok) = try_as<Formatter>(arg)
         if ok {
-            handled = true
-            defer p.catch_panic(arg, verb, "Format")
-            formatter.format(p, verb)
-            return handled
+            p.call_format(arg, formatter, verb)
+            return true
         }
     }
     if p.fmt.fmt_flags.sharp_v {
         {
             let (stringer, ok) = try_as<GoStringer>(arg)
             if ok {
-                handled = true
-                defer p.catch_panic(arg, verb, "GoString")
-                p.fmt.fmt_s(stringer.go_string())
-                return handled
+                p.call_go_string(arg, stringer, verb)
+                return true
             }
         }
     } else {
@@ -686,16 +701,12 @@ function (mutable p: &Pp).handle_methods(arg: any, value: reflect::Value, mutabl
             'v' | 's' | 'x' | 'X' | 'q' => {
                 when arg is {
                     Error as v => {
-                        handled = true
-                        defer p.catch_panic(arg, verb, "Error")
-                        p.fmt_string(arg, value, v.error(), verb)
-                        return handled
+                        p.call_error(arg, v, value, verb)
+                        return true
                     }
                     Stringer as v => {
-                        handled = true
-                        defer p.catch_panic(arg, verb, "String")
-                        p.fmt_string(arg, value, v.string(), verb)
-                        return handled
+                        p.call_string(arg, v, value, verb)
+                        return true
                     }
                 }
             }

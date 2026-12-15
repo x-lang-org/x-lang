@@ -491,7 +491,7 @@ const DEBUG_PCLN = false
 function moduledataverify1(mutable datap: &Moduledata) {
     let hdr = datap.pc_header
     if hdr.magic != abi::CURRENT_PC_LN_TAB_MAGIC or hdr.pad1 != 0 or hdr.pad2 != 0 or hdr.min_lc != sys::PC_QUANTUM or hdr.ptr_size != goarch::PTR_SIZE {
-        println("runtime: pcHeader: magic=", hdr.magic as Hex, "pad1=", hdr.pad1, "pad2=", hdr.pad2, "minLC=", hdr.min_lc, "ptrSize=", hdr.ptr_size, "pluginpath=", datap.pluginpath)
+        println("runtime: pcHeader: magic=", hdr.magic as hex, "pad1=", hdr.pad1, "pad2=", hdr.pad2, "minLC=", hdr.min_lc, "ptrSize=", hdr.ptr_size, "pluginpath=", datap.pluginpath)
         throw("invalid function symbol table")
     }
     let nftab = datap.ftab.length() - 1
@@ -505,11 +505,11 @@ function moduledataverify1(mutable datap: &Moduledata) {
                 if i + 1 < nftab {
                     f2name = funcname(f2)
                 }
-                println("function symbol table not sorted by PC offset:", datap.ftab[i].entryoff as Hex, funcname(f1), ">", datap.ftab[i + 1].entryoff as Hex, f2name, ", plugin:", datap.pluginpath)
+                println("function symbol table not sorted by PC offset:", datap.ftab[i].entryoff as hex, funcname(f1), ">", datap.ftab[i + 1].entryoff as hex, f2name, ", plugin:", datap.pluginpath)
                 {
                     let mutable j = 0
                     while j <= i {
-                        println("\t", datap.ftab[j].entryoff as Hex, funcname(FuncInfo { func_field: (&datap.pclntable[datap.ftab[j].funcoff]) as unsafe::Pointer as &Func_inner, datap: datap }))
+                        println("\t", datap.ftab[j].entryoff as hex, funcname(FuncInfo { func_field: (&datap.pclntable[datap.ftab[j].funcoff]) as unsafe::Pointer as &Func_inner, datap: datap }))
                         j += 1
                     }
                 }
@@ -529,7 +529,7 @@ function moduledataverify1(mutable datap: &Moduledata) {
         maxpc = align_up_inner(maxpc, 1 << 16)
     }
     if minpc != min or maxpc != max {
-        println("minpc=", minpc as Hex, "min=", min as Hex, "maxpc=", maxpc as Hex, "max=", max as Hex)
+        println("minpc=", minpc as hex, "min=", min as hex, "maxpc=", maxpc as hex, "max=", max as hex)
         throw("minpc or maxpc invalid")
     }
     for modulehash in datap.modulehashes {
@@ -566,7 +566,7 @@ function (md: &Moduledata).text_addr(off32: uint32) -> uintptr {
             }
         }
         if res > md.etext and GOARCH != "wasm" {
-            println("runtime: textAddr", res as Hex, "out of range", md.text as Hex, "-", md.etext as Hex)
+            println("runtime: textAddr", res as hex, "out of range", md.text as hex, "-", md.etext as hex)
             throw("runtime: text offset out of range")
         }
     }
@@ -885,7 +885,7 @@ function pcvalue(f: FuncInfo, off: uint32, targetpc: uintptr, strict: boolean) -
     }
     if not f.valid() {
         if strict and panicking.load() == 0 {
-            println("runtime: no module data for", f.entry() as Hex)
+            println("runtime: no module data for", f.entry() as hex)
             throw("no module data")
         }
         return (-1, 0)
@@ -927,7 +927,7 @@ function pcvalue(f: FuncInfo, off: uint32, targetpc: uintptr, strict: boolean) -
     if panicking.load() != 0 or not strict {
         return (-1, 0)
     }
-    print("runtime: invalid pc-encoded table f=", funcname(f), " pc=", pc as Hex, " targetpc=", targetpc as Hex, " tab=", p, "\n")
+    print("runtime: invalid pc-encoded table f=", funcname(f), " pc=", pc as hex, " targetpc=", targetpc as hex, " tab=", p, "\n")
     p = datap.pctab[off..]
     pc = f.entry()
     val = -1
@@ -937,7 +937,7 @@ function pcvalue(f: FuncInfo, off: uint32, targetpc: uintptr, strict: boolean) -
         if not ok {
             break
         }
-        print("\tvalue=", val, " until pc=", pc as Hex, "\n")
+        print("\tvalue=", val, " until pc=", pc as hex, "\n")
     }
     throw("invalid runtime symbol table")
     return (-1, 0)
@@ -1012,7 +1012,7 @@ function funcline(f: FuncInfo, targetpc: uintptr) -> (string, int32) {
 function funcspdelta(f: FuncInfo, targetpc: uintptr) -> int32 {
     let (x, _) = pcvalue(f, f.func_field.pcsp, targetpc, true)
     if DEBUG_PCLN and x & (goarch::PTR_SIZE - 1) != 0 {
-        print("invalid spdelta ", funcname(f), " ", f.entry() as Hex, " ", targetpc as Hex, " ", f.func_field.pcsp as Hex, " ", x, "\n")
+        print("invalid spdelta ", funcname(f), " ", f.entry() as hex, " ", targetpc as hex, " ", f.func_field.pcsp as hex, " ", x, "\n")
         throw("bad spdelta")
     }
     return x

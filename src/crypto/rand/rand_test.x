@@ -189,7 +189,7 @@ export function test_read_error(mutable t: &testing::T) {
         t.error("Read did not crash")
         return
     }
-    let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=^TestReadError$", "-test.v")
+    let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=^test_read_error$", "-test.v")
     cmd.env = os::environ().appending("GO_TEST_READ_ERROR=1")
     let (out, err) = cmd.combined_output()
     if err == nil {

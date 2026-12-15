@@ -41,6 +41,7 @@ import internal.testenv
 import io
 import math.big
 import os
+import os.exec
 import path.filepath
 import strings
 import testing
@@ -1927,10 +1928,14 @@ export function test_acvp(mutable t: &testing::T) {
             t.fatalf("failed to stat config file: %s", err)
         }
     }
+    let (go_tool, mutable go_err) = exec::look_path("go")
+    if go_err != nil or go_tool == "" {
+        t.skip("skipping: building acvptool requires a Go toolchain")
+    }
     let bssl_dir = cryptotest::fetch_module(t, BSSL_MODULE, BSSL_VERSION)
     t.log("building acvptool")
     let tool_path = filepath::join(t.temp_dir(), "acvptool.exe")
-    let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "build", "-o", tool_path, "./util/fipstools/acvp/acvptool")
+    let mutable cmd = testenv::command(t, go_tool, "build", "-o", tool_path, "./util/fipstools/acvp/acvptool")
     cmd.dir = bssl_dir
     {
         let (out, err) = cmd.combined_output()
@@ -1950,7 +1955,7 @@ export function test_acvp(mutable t: &testing::T) {
         "-tool", tool_path, "-module-wrappers", "go:" + testenv::executable(t), "-tests",
         config_path
     ]
-    cmd = testenv::command(t, testenv::go_tool_path(t), args...)
+    cmd = testenv::command(t, go_tool, args...)
     cmd.dir = data_dir
     cmd.env = os::environ().appending_all(["ACVP_WRAPPER=1", "GODEBUG=fips140=on"])
     let (out, _re_16_1) = cmd.combined_output()

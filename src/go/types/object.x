@@ -67,6 +67,7 @@ struct Object_inner {
     name_field: string,
     typ: Type,
     order_: uint32,
+    export_state: uint8,
     scope_pos_: token::Pos,
 }
 
@@ -97,16 +98,67 @@ export function (obj: &Object_inner).type() -> Type {
     return obj.typ
 }
 
-// Object.exported reports whether the object is exported (starts with a capital letter).
+// Object.exported reports whether the object is exported (explicitly via X `export`
+// override or by starting with a capital letter in Go).
 // It doesn't take into account whether the object is in a local (function) scope
 // or not.
 export function (obj: &Object_inner).exported() -> boolean {
+    when obj.export_state is {
+        1 => {
+            return true
+        }
+        2 => {
+            return false
+        }
+    }
     return is_exported(obj.name_field)
 }
 
-// Object.id is a wrapper for Id(obj.Pkg(), obj.Name()).
+// Object.id is a wrapper for Id(obj.Pkg(), obj.Name()),
+// respecting explicit export overrides.
 export function (obj: &Object_inner).id() -> string {
-    return id(obj.pkg_field, obj.name_field)
+    if obj.exported() {
+        return obj.name_field
+    }
+    let mutable path = "_"
+    if obj.pkg_field != nil and obj.pkg_field.path_field != "" {
+        path = obj.pkg_field.path_field
+    }
+    return path + "." + obj.name_field
+}
+
+// set_object_exported records an explicit export override for obj.
+export function set_object_exported(obj: Object, b: boolean) {
+    let mutable flag: uint8 = 1
+    if not b {
+        flag = 2
+    }
+    when obj is {
+        &PkgName as o => {
+            o.object.export_state = flag
+        }
+        &Const as o => {
+            o.object.export_state = flag
+        }
+        &TypeName as o => {
+            o.object.export_state = flag
+        }
+        &Var as o => {
+            o.object.export_state = flag
+        }
+        &Func as o => {
+            o.object.export_state = flag
+        }
+        &Label as o => {
+            o.object.export_state = flag
+        }
+        &Builtin as o => {
+            o.object.export_state = flag
+        }
+        &Nil as o => {
+            o.object.export_state = flag
+        }
+    }
 }
 
 export function (obj: &Object_inner).string() -> string {
@@ -169,8 +221,8 @@ function (a: &Object_inner).cmp(b: &Object_inner) -> integer {
     if b == nil {
         return +1
     }
-    let ea = is_exported(a.name_field)
-    let eb = is_exported(b.name_field)
+    let ea = a.exported()
+    let eb = b.exported()
     if ea != eb {
         if ea {
             return -1

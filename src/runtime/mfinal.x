@@ -442,7 +442,8 @@ export function set_finalizer(mutable obj: any, mutable finalizer: any) {
     throw("runtime.SetFinalizer: cannot pass " + to_r_type(etyp).string() + " to finalizer " + to_r_type(ftyp).string())
     label 'okarg:
     let mutable nret = 0 as uintptr
-    for t in ft.out_slice() {
+    let outs = ft.out_slice()
+    for t in outs {
         nret = align_up_inner(nret, t.align_ as uintptr) + t.size_
     }
     nret = align_up_inner(nret, goarch::PTR_SIZE)

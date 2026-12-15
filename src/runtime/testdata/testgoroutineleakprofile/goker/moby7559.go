@@ -29,8 +29,8 @@ type UDPProxy_moby7559 struct {
 
 func (proxy *UDPProxy_moby7559) Run() {
 	for i := 0; i < 2; i++ {
-		proxy.connTrackLock.Lock()
-		_, err := net.DialUDP("udp", nil, nil)
+		proxy.connTrackLock.lock()
+		_, err := net.dial_udp("udp", nil, nil)
 		if err != nil {
 			continue
 			/// Missing unlock here
@@ -39,14 +39,14 @@ func (proxy *UDPProxy_moby7559) Run() {
 			break
 		}
 	}
-	proxy.connTrackLock.Unlock()
+	proxy.connTrackLock.unlock()
 }
 
 func Moby7559() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	for i := 0; i < 20; i++ {

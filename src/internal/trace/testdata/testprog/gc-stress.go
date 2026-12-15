@@ -54,7 +54,7 @@ var ballast *[16]*[1024]*node
 var sink []*node
 
 func main() {
-	debug.SetMemoryLimit(50 << 20)
+	debug.set_memory_limit(50 << 20)
 
 	for i := range trees {
 		trees[i] = makeTree(6)
@@ -69,7 +69,7 @@ func main() {
 		}
 	}
 
-	procs := runtime.GOMAXPROCS(-1)
+	procs := runtime.gomaxprocs(-1)
 	sink = make([]*node, procs)
 
 	for i := 0; i < procs; i++ {
@@ -79,21 +79,21 @@ func main() {
 				sink[i] = makeTree(3)
 				for range 5 {
 					initTree(sink[i])
-					runtime.Gosched()
+					runtime.gosched()
 				}
 			}
 		}()
 	}
 	// Increase the chance that we end up starting and stopping
 	// mid-GC by only starting to trace after a few milliseconds.
-	time.Sleep(5 * time.Millisecond)
+	time.sleep(5 * time.MILLISECOND)
 
 	// Start tracing.
-	if err := trace.Start(os.Stdout); err != nil {
-		log.Fatalf("failed to start tracing: %v", err)
+	if err := trace.start(os.stdout); err != nil {
+		log.fatalf("failed to start tracing: %v", err)
 	}
-	defer trace.Stop()
+	defer trace.stop()
 
 	// Let the tracing happen for a bit.
-	time.Sleep(400 * time.Millisecond)
+	time.sleep(400 * time.MILLISECOND)
 }

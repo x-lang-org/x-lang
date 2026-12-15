@@ -110,6 +110,10 @@ const TEXTFMT_MODE = "textfmt"
 
 const DEBUG_DUMP_MODE = "debugdump"
 
+function main() {
+    main_inner()
+}
+
 function main_inner() {
     counter::open()
     if os::args.length() < 2 {

@@ -27,7 +27,7 @@ import "golang.org/x/tools/internal/refactor/inline"
 import "golang.org/x/tools/internal/typesinternal"
 import "golang.org/x/tools/internal/typesinternal/typeindex"
 
-//x:embed doc.go
+//x:embed doc.x
 let mutable doc: string
 
 export let mutable analyzer = &analysis::Analyzer {

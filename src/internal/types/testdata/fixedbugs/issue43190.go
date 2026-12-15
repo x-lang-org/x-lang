@@ -26,6 +26,6 @@ import (
 
 // ... but remind with error again if we start a new import section after
 // other declarations
-var _ = fmt.Println
+var _ = fmt.println
 import /* ERROR "imports must appear before other declarations" */ _ "math"
 import _ "math"

@@ -60,14 +60,14 @@ let type_tests: [Pair] = [
     Pair { i: struct { x: float } {}, s: "float64" },
     Pair { i: struct { x: int8 } {}, s: "int8" },
     Pair { i: struct { x: &&int8 } {}, s: "**int8" },
-    Pair { i: struct { x: &&IntegerValue } {}, s: "**reflectlite_test.integer" },
+    Pair { i: struct { x: &&IntegerValue } {}, s: "**reflectlite_test.IntegerValue" },
     Pair { i: struct { x: [int32; 32] } {}, s: "[32]int32" },
     Pair { i: struct { x: [int8] } {}, s: "[]int8" },
     Pair { i: struct { x: {string: int32} } {}, s: "map[string]int32" },
-    Pair { i: struct { x: Channel<string> } {}, s: "chan<- string" },
+    Pair { i: struct { x: Channel<in string> } {}, s: "chan<- string" },
     Pair { i: struct { x: struct { c: Channel<&int32>, d: float32 } } {}, s: "struct { c chan *int32; d float32 }" },
     Pair { i: struct { x: (int8, int32) -> unit } {}, s: "func(int8, int32)" },
-    Pair { i: struct { x: struct { c: (Channel<&IntegerValue>, &int8) -> unit } } {}, s: "struct { c func(chan *reflectlite_test.integer, *int8) }" },
+    Pair { i: struct { x: struct { c: (Channel<&IntegerValue>, &int8) -> unit } } {}, s: "struct { c func(chan *reflectlite_test.IntegerValue, *int8) }" },
     Pair { i: struct { x: struct { a: int8, b: int32 } } {}, s: "struct { a int8; b int32 }" },
     Pair { i: struct { x: struct { a: int8, b: int8, c: int32 } } {}, s: "struct { a int8; b int8; c int32 }" },
     Pair { i: struct { x: struct { a: int8, b: int8, c: int8, d: int32 } } {}, s: "struct { a int8; b int8; c int8; d int32 }" },
@@ -76,7 +76,7 @@ let type_tests: [Pair] = [
     Pair { i: struct { x: struct { a: int8 `reflect:"hi there"` } } {}, s: "struct { a int8 \"reflect:\\\"hi there\\\"\" }" },
     Pair { i: struct { x: struct { a: int8 `reflect:"hi \x00there\t\n\"\\"` } } {}, s: "struct { a int8 \"reflect:\\\"hi \\\\x00there\\\\t\\\\n\\\\\\\"\\\\\\\\\\\"\" }" },
     Pair { i: struct { x: struct { f: ([integer]...) -> unit } } {}, s: "struct { f func(...int) }" },
-    Pair { i: struct { x: struct { int32: int32, int64: int64 } } {}, s: "struct { int32; int64 }" }
+    Pair { i: struct { x: struct { int32: int32, int64: int64 } } {}, s: "struct { int32 int32; int64 int64 }" }
 ]
 
 let value_tests: [Pair] = [
@@ -91,12 +91,12 @@ let value_tests: [Pair] = [
     Pair { i: &string::zero(), s: "stringy cheese" }, Pair { i: &boolean::zero(), s: "true" },
     Pair { i: &(&int8)::zero(), s: "*int8(0)" }, Pair { i: &(&&int8)::zero(), s: "**int8(0)" },
     Pair { i: &([int32; 5])::zero(), s: "[5]int32{0, 0, 0, 0, 0}" },
-    Pair { i: &(&&IntegerValue)::zero(), s: "**reflectlite_test.integer(0)" },
+    Pair { i: &(&&IntegerValue)::zero(), s: "**reflectlite_test.IntegerValue(0)" },
     Pair { i: &({string: int32})::zero(), s: "map[string]int32{<can't iterate on maps>}" },
-    Pair { i: &Channel<string>::zero(), s: "chan<- string" },
+    Pair { i: &Channel<in string>::zero(), s: "chan<- string" },
     Pair { i: &((int8, int32) -> unit)::zero(), s: "func(int8, int32)(arg)" },
     Pair { i: &struct { c: Channel<&int32>, d: float32 } {}, s: "struct { c chan *int32; d float32 }{chan *int32, 0}" },
-    Pair { i: &struct { c: (Channel<&IntegerValue>, &int8) -> unit } {}, s: "struct { c func(chan *reflectlite_test.integer, *int8) }{func(chan *reflectlite_test.integer, *int8)(arg)}" },
+    Pair { i: &struct { c: (Channel<&IntegerValue>, &int8) -> unit } {}, s: "struct { c func(chan *reflectlite_test.IntegerValue, *int8) }{func(chan *reflectlite_test.IntegerValue, *int8)(arg)}" },
     Pair { i: &struct { a: int8, b: int32 } {}, s: "struct { a int8; b int32 }{0, 0}" },
     Pair { i: &struct { a: int8, b: int8, c: int32 } {}, s: "struct { a int8; b int8; c int32 }{0, 0, 0}" }
 ]
@@ -191,22 +191,22 @@ export function test_can_set_field(mutable t: &testing::T) {
         export x: integer,
     }
     struct S1 {
-        export embed: Embed,
+        Embed,
         x_2: integer,
         export x: integer,
     }
     struct S2 {
-        export embed: &Embed,
+        &Embed,
         x_2: integer,
         export x: integer,
     }
     struct S3 {
-        export embed: Embed_1,
+        export Embed_1,
         x_2: integer,
         export x: integer,
     }
     struct S4 {
-        export embed: &Embed_1,
+        export &Embed_1,
         x_2: integer,
         export x: integer,
     }
@@ -218,7 +218,7 @@ export function test_can_set_field(mutable t: &testing::T) {
         TestCase { index: [0], can_set: false }, TestCase { index: [0, 0], can_set: false },
         TestCase { index: [0, 1], can_set: true }, TestCase { index: [1], can_set: false },
         TestCase { index: [2], can_set: true }
-    ] }, struct { val: reflectlite_pkg::Value, cases: [TestCase] } { val: value_of(&S2 { embed: &Embed {} }), cases: [
+    ] }, struct { val: reflectlite_pkg::Value, cases: [TestCase] } { val: value_of(&S2 { Embed: &Embed {} }), cases: [
         TestCase { index: [0], can_set: false }, TestCase { index: [0, 0], can_set: false },
         TestCase { index: [0, 1], can_set: true }, TestCase { index: [1], can_set: false },
         TestCase { index: [2], can_set: true }
@@ -226,7 +226,7 @@ export function test_can_set_field(mutable t: &testing::T) {
         TestCase { index: [0], can_set: true }, TestCase { index: [0, 0], can_set: false },
         TestCase { index: [0, 1], can_set: true }, TestCase { index: [1], can_set: false },
         TestCase { index: [2], can_set: true }
-    ] }, struct { val: reflectlite_pkg::Value, cases: [TestCase] } { val: value_of(&S4 { embed: &Embed_1 {} }), cases: [
+    ] }, struct { val: reflectlite_pkg::Value, cases: [TestCase] } { val: value_of(&S4 { Embed_1: &Embed_1 {} }), cases: [
         TestCase { index: [0], can_set: true }, TestCase { index: [0, 0], can_set: false },
         TestCase { index: [0, 1], can_set: true }, TestCase { index: [1], can_set: false },
         TestCase { index: [2], can_set: true }
@@ -979,7 +979,7 @@ export function test_alias_names(mutable t: &testing::T) {
     }
     let t2 = Talias2 { tint: 1, tint2: 2 }
     out = fmt::sprintf("%#v", t2)
-    want = "reflectlite_test.Talias2{Tint:1, Tint2:2}"
+    want = "reflectlite_test.Talias2{tint:1, tint2:2}"
     if out != want {
         t.errorf("Talias2 print:\nhave: %s\nwant: %s", out, want)
     }

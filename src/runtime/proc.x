@@ -430,7 +430,7 @@ function badmorestackg0() {
     }
     let mutable g = getg_inner()
     switch_to_crash_stack(function() {
-        print("runtime: morestack on g0, stack [", g.stack.lo as Hex, " ", g.stack.hi as Hex, "], sp=", g.sched.sp as Hex, ", called from\n")
+        print("runtime: morestack on g0, stack [", g.stack.lo as hex, " ", g.stack.hi as hex, "], sp=", g.sched.sp as hex, ", called from\n")
         g.m.traceback = 2
         traceback1(g.sched.pc, g.sched.sp, g.sched.lr, g, 0)
         print("\n")
@@ -943,13 +943,13 @@ function casfrom_gscanstatus(mutable gp: &G_inner, oldval: uint32, newval: uint3
             }
         }
         _ => {
-            print("runtime: casfrom_Gscanstatus bad oldval gp=", gp, ", oldval=", oldval as Hex, ", newval=", newval as Hex, "\n")
+            print("runtime: casfrom_Gscanstatus bad oldval gp=", gp, ", oldval=", oldval as hex, ", newval=", newval as hex, "\n")
             dumpgstatus(gp)
             throw("casfrom_Gscanstatus:top gp->status is not in scan state")
         }
     }
     if not success {
-        print("runtime: casfrom_Gscanstatus failed gp=", gp, ", oldval=", oldval as Hex, ", newval=", newval as Hex, "\n")
+        print("runtime: casfrom_Gscanstatus failed gp=", gp, ", oldval=", oldval as hex, ", newval=", newval as hex, "\n")
         dumpgstatus(gp)
         throw("casfrom_Gscanstatus: gp->status is not in scan state")
     }
@@ -970,7 +970,7 @@ function castogscanstatus(mutable gp: &G_inner, oldval: uint32, newval: uint32) 
             }
         }
     }
-    print("runtime: castogscanstatus oldval=", oldval as Hex, " newval=", newval as Hex, "\n")
+    print("runtime: castogscanstatus oldval=", oldval as hex, " newval=", newval as hex, "\n")
     throw("bad oldval passed to castogscanstatus")
     return false
 }
@@ -988,7 +988,7 @@ let casgstatus_always_track = false
 function casgstatus(mutable gp: &G_inner, oldval: uint32, newval: uint32) {
     if oldval & GSCAN != 0 or newval & GSCAN != 0 or oldval == newval {
         systemstack(function() {
-            print("runtime: casgstatus: oldval=", oldval as Hex, " newval=", newval as Hex, "\n")
+            print("runtime: casgstatus: oldval=", oldval as hex, " newval=", newval as hex, "\n")
             throw("casgstatus: bad incoming values")
         })
     }
@@ -3446,13 +3446,13 @@ function reentersyscall(pc: uintptr, sp: uintptr, bp: uintptr) {
     gp.syscallbp = bp
     if gp.syscallsp < gp.stack.lo or gp.stack.hi < gp.syscallsp {
         systemstack(function() {
-            print("entersyscall inconsistent sp ", gp.syscallsp as Hex, " [", gp.stack.lo as Hex, ",", gp.stack.hi as Hex, "]\n")
+            print("entersyscall inconsistent sp ", gp.syscallsp as hex, " [", gp.stack.lo as hex, ",", gp.stack.hi as hex, "]\n")
             throw("entersyscall")
         })
     }
     if (gp.syscallbp != 0 and gp.syscallbp < gp.stack.lo) or gp.stack.hi < gp.syscallbp {
         systemstack(function() {
-            print("entersyscall inconsistent bp ", gp.syscallbp as Hex, " [", gp.stack.lo as Hex, ",", gp.stack.hi as Hex, "]\n")
+            print("entersyscall inconsistent bp ", gp.syscallbp as hex, " [", gp.stack.lo as hex, ",", gp.stack.hi as hex, "]\n")
             throw("entersyscall")
         })
     }
@@ -3568,7 +3568,7 @@ function entersyscallblock() {
         let sp2 = gp.sched.sp
         let sp3 = gp.syscallsp
         systemstack(function() {
-            print("entersyscallblock inconsistent sp ", sp1 as Hex, " ", sp2 as Hex, " ", sp3 as Hex, " [", gp.stack.lo as Hex, ",", gp.stack.hi as Hex, "]\n")
+            print("entersyscallblock inconsistent sp ", sp1 as hex, " ", sp2 as hex, " ", sp3 as hex, " [", gp.stack.lo as hex, ",", gp.stack.hi as hex, "]\n")
             throw("entersyscallblock")
         })
     }
@@ -3585,13 +3585,13 @@ function entersyscallblock() {
     casgstatus(gp, GRUNNING, GSYSCALL)
     if gp.syscallsp < gp.stack.lo or gp.stack.hi < gp.syscallsp {
         systemstack(function() {
-            print("entersyscallblock inconsistent sp ", sp as Hex, " ", gp.sched.sp as Hex, " ", gp.syscallsp as Hex, " [", gp.stack.lo as Hex, ",", gp.stack.hi as Hex, "]\n")
+            print("entersyscallblock inconsistent sp ", sp as hex, " ", gp.sched.sp as hex, " ", gp.syscallsp as hex, " [", gp.stack.lo as hex, ",", gp.stack.hi as hex, "]\n")
             throw("entersyscallblock")
         })
     }
     if (gp.syscallbp != 0 and gp.syscallbp < gp.stack.lo) or gp.stack.hi < gp.syscallbp {
         systemstack(function() {
-            print("entersyscallblock inconsistent bp ", bp as Hex, " ", gp.sched.bp as Hex, " ", gp.syscallbp as Hex, " [", gp.stack.lo as Hex, ",", gp.stack.hi as Hex, "]\n")
+            print("entersyscallblock inconsistent bp ", bp as hex, " ", gp.sched.bp as hex, " ", gp.syscallbp as hex, " [", gp.stack.lo as hex, ",", gp.stack.hi as hex, "]\n")
             throw("entersyscallblock")
         })
     }
@@ -4759,7 +4759,7 @@ function releasep_no_trace() -> &P {
     }
     let mutable pp = gp.m.p.ptr()
     if pp.m.ptr() != gp.m or pp.status != PRUNNING {
-        print("releasep: m=", gp.m, " m->p=", gp.m.p.ptr(), " p->m=", pp.m as Hex, " p->status=", pp.status, "\n")
+        print("releasep: m=", gp.m, " m->p=", gp.m.p.ptr(), " p->m=", pp.m as hex, " p->status=", pp.status, "\n")
         throw("releasep: invalid p state")
     }
     gc_controller.release_next_gc_mark_worker(pp)

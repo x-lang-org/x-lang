@@ -29,7 +29,7 @@ export struct OptionalsEmpty {
     export slr: [string] `json:"slr,random"`,
     export slo: [string] `json:"slo,omitempty"`,
     export mr: {string: any} `json:"mr"`,
-    export mo: {string: any} `json:",omitempty"`,
+    export mo: {string: any} `json:"Mo,omitempty"`,
     export fr: float `json:"fr"`,
     export fo: float `json:"fo,omitempty"`,
     export br: boolean `json:"br"`,
@@ -86,7 +86,7 @@ export struct OptionalsZero {
     export slo: [string] `json:"slo,omitzero"`,
     export slo_non_nil: [string] `json:"slononnil,omitzero"`,
     export mr: {string: any} `json:"mr"`,
-    export mo: {string: any} `json:",omitzero"`,
+    export mo: {string: any} `json:"Mo,omitzero"`,
     export moo: {string: any} `json:"moo,omitzero"`,
     export fr: float `json:"fr"`,
     export fo: float `json:"fo,omitzero"`,
@@ -161,7 +161,7 @@ export struct OptionalsEmptyZero {
     export slo: [string] `json:"slo,omitempty,omitzero"`,
     export slo_non_nil: [string] `json:"slononnil,omitempty,omitzero"`,
     export mr: {string: any} `json:"mr"`,
-    export mo: {string: any} `json:",omitempty,omitzero"`,
+    export mo: {string: any} `json:"Mo,omitempty,omitzero"`,
     export fr: float `json:"fr"`,
     export fo: float `json:"fo,omitempty,omitzero"`,
     export br: boolean `json:"br"`,
@@ -194,11 +194,11 @@ export function test_omit_empty_zero(mutable t: &testing::T) {
 }
 
 export struct StringTag {
-    export bool_str: boolean `json:",string"`,
-    export int_str: int64 `json:",string"`,
-    export uintptr_str: uintptr `json:",string"`,
-    export str_str: string `json:",string"`,
-    export number_str: Number `json:",string"`,
+    export bool_str: boolean `json:"BoolStr,string"`,
+    export int_str: int64 `json:"IntStr,string"`,
+    export uintptr_str: uintptr `json:"UintptrStr,string"`,
+    export str_str: string `json:"StrStr,string"`,
+    export number_str: Number `json:"NumberStr,string"`,
 }
 
 export function test_roundtrip_string_tag(mutable t: &testing::T) {
@@ -257,20 +257,20 @@ export function test_encode_renamed_byte_slice(mutable t: &testing::T) {
 }
 
 export struct SamePointerNoCycle {
-    export ptr1: &SamePointerNoCycle,
-    export ptr2: &SamePointerNoCycle,
+    export ptr1: &SamePointerNoCycle `json:"Ptr1"`,
+    export ptr2: &SamePointerNoCycle `json:"Ptr2"`,
 }
 
 let mutable same_pointer_no_cycle = &SamePointerNoCycle {}
 
 export struct PointerCycle {
-    export ptr: &PointerCycle,
+    export ptr: &PointerCycle `json:"Ptr"`,
 }
 
 let mutable pointer_cycle = &PointerCycle {}
 
 export struct PointerCycleIndirect {
-    export ptrs: [any],
+    export ptrs: [any] `json:"Ptrs"`,
 }
 
 export type RecursiveSlice = [RecursiveSlice]
@@ -362,7 +362,7 @@ export function test_unsupported_value_error_value(mutable t: &testing::T) {
         struct { export case_name: CaseName, in: any, want: any } { case_name: name(""), in: math::inf(1) as NamedFloat, want: math::inf(1) as NamedFloat },
         struct { export case_name: CaseName, in: any, want: any } { case_name: name(""), in: ({string: float}) { "x": math::inf(1) }, want: math::inf(1) },
         struct { export case_name: CaseName, in: any, want: any } { case_name: name(""), in: ([NamedFloat]) { math::nan() as NamedFloat }, want: math::nan() as NamedFloat },
-        struct { export case_name: CaseName, in: any, want: any } { case_name: name(""), in: struct { export f: float } { f: math::inf(-1) }, want: math::inf(-1) }
+        struct { export case_name: CaseName, in: any, want: any } { case_name: name(""), in: struct { export f: float `json:"F"` } { f: math::inf(-1) }, want: math::inf(-1) }
     ]
     for tt in tests {
         t.run(tt.case_name.name, function(mutable t: &testing::T) {
@@ -474,7 +474,7 @@ export function (ValText).marshal_text() -> ([byte], Error) {
 }
 
 export function test_ref_val_marshal(mutable t: &testing::T) {
-    let mutable s = struct { export r0: Ref, export r1: &Ref, export r2: RefText, export r3: &RefText, export v0: Val, export v1: &Val, export v2: ValText, export v3: &ValText } {
+    let mutable s = struct { export r0: Ref `json:"R0"`, export r1: &Ref `json:"R1"`, export r2: RefText `json:"R2"`, export r3: &RefText `json:"R3"`, export v0: Val `json:"V0"`, export v1: &Val `json:"V1"`, export v2: ValText `json:"V2"`, export v3: &ValText `json:"V3"` } {
         r0: 12,
         r1: &Ref::zero(),
         r2: 14,
@@ -541,114 +541,114 @@ export function test_marshaler_escaping(mutable t: &testing::T) {
 export function test_anonymous_fields(mutable t: &testing::T) {
     let tests: [struct { export case_name: CaseName, make_input: () -> any, want: string }] = [struct { export case_name: CaseName, make_input: () -> any, want: string } { case_name: name("AmbiguousField"), make_input: function() -> any {
         struct S1_1 {
-            x_2: integer,
-            export x: integer,
+            x_2: integer `json:"x"`,
+            export x: integer `json:"X"`,
         }
         struct S2_1 {
-            x_2: integer,
-            export x: integer,
+            x_2: integer `json:"x"`,
+            export x: integer `json:"X"`,
         }
         struct S {
-            export s1: S1_1,
-            export s2: S2_1,
+            export S1_1,
+            export S2_1,
         }
-        return S { s1: S1_1 { x_2: 1, x: 2 }, s2: S2_1 { x_2: 3, x: 4 } }
+        return S { S1_1: S1_1 { x_2: 1, x: 2 }, S2_1: S2_1 { x_2: 3, x: 4 } }
     }, want: "{}" }, struct { export case_name: CaseName, make_input: () -> any, want: string } { case_name: name("DominantField"), make_input: function() -> any {
         struct S1_1 {
-            x_2: integer,
-            export x: integer,
+            x_2: integer `json:"x"`,
+            export x: integer `json:"X"`,
         }
         struct S2_1 {
-            x_2: integer,
-            export x: integer,
+            x_2: integer `json:"x"`,
+            export x: integer `json:"X"`,
         }
         struct S {
-            export s1: S1_1,
-            export s2: S2_1,
-            x_2: integer,
-            export x: integer,
+            export S1_1,
+            export S2_1,
+            x_2: integer `json:"x"`,
+            export x: integer `json:"X"`,
         }
-        return S { s1: S1_1 { x_2: 1, x: 2 }, s2: S2_1 { x_2: 3, x: 4 }, x_2: 5, x: 6 }
+        return S { S1_1: S1_1 { x_2: 1, x: 2 }, S2_1: S2_1 { x_2: 3, x: 4 }, x_2: 5, x: 6 }
     }, want: "{\"X\":6}" }, struct { export case_name: CaseName, make_input: () -> any, want: string } { case_name: name("UnexportedEmbeddedInt"), make_input: function() -> any {
         type MyInt = integer
         struct S {
-            my_int: MyInt,
+            private MyInt,
         }
-        return S { my_int: 5 }
+        return S { MyInt: 5 }
     }, want: "{}" }, struct { export case_name: CaseName, make_input: () -> any, want: string } { case_name: name("ExportedEmbeddedInt"), make_input: function() -> any {
         type MyInt_1 = integer
         struct S {
-            export my_int: MyInt_1,
+            export MyInt_1 `json:"MyInt"`,
         }
-        return S { my_int: 5 }
+        return S { MyInt_1: 5 }
     }, want: "{\"MyInt\":5}" }, struct { export case_name: CaseName, make_input: () -> any, want: string } { case_name: name("UnexportedEmbeddedIntPointer"), make_input: function() -> any {
         type MyInt = integer
         struct S {
-            my_int: &MyInt,
+            private &MyInt,
         }
-        let mutable s = S { my_int: &MyInt::zero() }
-        *s.my_int = 5
+        let mutable s = S { MyInt: &MyInt::zero() }
+        *s.MyInt = 5
         return s
     }, want: "{}" }, struct { export case_name: CaseName, make_input: () -> any, want: string } { case_name: name("ExportedEmbeddedIntPointer"), make_input: function() -> any {
         type MyInt_1 = integer
         struct S {
-            export my_int: &MyInt_1,
+            export &MyInt_1 `json:"MyInt"`,
         }
-        let mutable s = S { my_int: &MyInt_1::zero() }
-        *s.my_int = 5
+        let mutable s = S { MyInt_1: &MyInt_1::zero() }
+        *s.MyInt_1 = 5
         return s
     }, want: "{\"MyInt\":5}" }, struct { export case_name: CaseName, make_input: () -> any, want: string } { case_name: name("EmbeddedStruct"), make_input: function() -> any {
         struct S1 {
-            x_2: integer,
-            export x: integer,
+            x_2: integer `json:"x"`,
+            export x: integer `json:"X"`,
         }
         struct S2_1 {
-            y_2: integer,
-            export y: integer,
+            y_2: integer `json:"y"`,
+            export y: integer `json:"Y"`,
         }
         struct S {
-            export s1: S1,
-            export s2: S2_1,
+            private S1,
+            export S2_1,
         }
-        return S { s1: S1 { x_2: 1, x: 2 }, s2: S2_1 { y_2: 3, y: 4 } }
+        return S { S1: S1 { x_2: 1, x: 2 }, S2_1: S2_1 { y_2: 3, y: 4 } }
     }, want: "{\"X\":2,\"Y\":4}" }, struct { export case_name: CaseName, make_input: () -> any, want: string } { case_name: name("EmbeddedStructPointer"), make_input: function() -> any {
         struct S1 {
-            x_2: integer,
-            export x: integer,
+            x_2: integer `json:"x"`,
+            export x: integer `json:"X"`,
         }
         struct S2_1 {
-            y_2: integer,
-            export y: integer,
+            y_2: integer `json:"y"`,
+            export y: integer `json:"Y"`,
         }
         struct S {
-            export s1: &S1,
-            export s2: &S2_1,
+            private &S1,
+            export &S2_1,
         }
-        return S { s1: &S1 { x_2: 1, x: 2 }, s2: &S2_1 { y_2: 3, y: 4 } }
+        return S { S1: &S1 { x_2: 1, x: 2 }, S2_1: &S2_1 { y_2: 3, y: 4 } }
     }, want: "{\"X\":2,\"Y\":4}" }, struct { export case_name: CaseName, make_input: () -> any, want: string } { case_name: name("NestedStructAndInts"), make_input: function() -> any {
         type MyInt1 = integer
         type MyInt2 = integer
         type MyInt = integer
         struct S2 {
-            export my_int2: MyInt2,
-            my_int: MyInt,
+            export MyInt2,
+            private MyInt,
         }
         struct S1 {
-            export my_int1: MyInt1,
-            my_int: MyInt,
-            export s2: S2,
+            export MyInt1,
+            private MyInt,
+            private S2,
         }
         struct S {
-            export s1: S1,
-            my_int: MyInt,
+            private S1,
+            private MyInt,
         }
-        return S { s1: S1 { my_int1: 1, my_int: 2, s2: S2 { my_int2: 3, my_int: 4 } }, my_int: 6 }
+        return S { S1: S1 { MyInt1: 1, MyInt: 2, S2: S2 { MyInt2: 3, MyInt: 4 } }, MyInt: 6 }
     }, want: "{\"MyInt1\":1,\"MyInt2\":3}" }, struct { export case_name: CaseName, make_input: () -> any, want: string } { case_name: name("EmbeddedFieldBehindNilPointer"), make_input: function() -> any {
         struct S2_1 {
-            export field: string,
+            export field: string `json:"Field"`,
         }
         struct S {
-            export s2: &S2_1,
+            export &S2_1,
         }
         return S {}
     }, want: "{}" }]
@@ -670,7 +670,7 @@ export struct BugA {
 }
 
 export struct BugB {
-    export bug_a: BugA,
+    export BugA,
     export s: string,
 }
 
@@ -681,8 +681,8 @@ export struct BugC {
 // Legal Go: We never use the repeated embedded field (S).
 export struct BugX {
     export a: integer,
-    export bug_a: BugA,
-    export bug_b: BugB,
+    export BugA,
+    export BugB,
 }
 
 // golang.org/issue/16042.
@@ -718,13 +718,13 @@ export function test_nil_marshal(mutable t: &testing::T) {
         struct { export case_name: CaseName, in: any, want: string } { case_name: name(""), in: nil as [string], want: "null" },
         struct { export case_name: CaseName, in: any, want: string } { case_name: name(""), in: nil as {string: string}, want: "null" },
         struct { export case_name: CaseName, in: any, want: string } { case_name: name(""), in: nil as [byte], want: "null" },
-        struct { export case_name: CaseName, in: any, want: string } { case_name: name(""), in: struct { export m: string } { m: "gopher" }, want: "{\"M\":\"gopher\"}" },
-        struct { export case_name: CaseName, in: any, want: string } { case_name: name(""), in: struct { export m: Marshaler } {}, want: "{\"M\":null}" },
-        struct { export case_name: CaseName, in: any, want: string } { case_name: name(""), in: struct { export m: Marshaler } { m: nil as &NilJSONMarshaler }, want: "{\"M\":\"0zenil0\"}" },
-        struct { export case_name: CaseName, in: any, want: string } { case_name: name(""), in: struct { export m: any } { m: nil as &NilJSONMarshaler }, want: "{\"M\":null}" },
-        struct { export case_name: CaseName, in: any, want: string } { case_name: name(""), in: struct { export m: encoding::TextMarshaler } {}, want: "{\"M\":null}" },
-        struct { export case_name: CaseName, in: any, want: string } { case_name: name(""), in: struct { export m: encoding::TextMarshaler } { m: nil as &NilTextMarshaler }, want: "{\"M\":\"0zenil0\"}" },
-        struct { export case_name: CaseName, in: any, want: string } { case_name: name(""), in: struct { export m: any } { m: nil as &NilTextMarshaler }, want: "{\"M\":null}" }
+        struct { export case_name: CaseName, in: any, want: string } { case_name: name(""), in: struct { export m: string `json:"M"` } { m: "gopher" }, want: "{\"M\":\"gopher\"}" },
+        struct { export case_name: CaseName, in: any, want: string } { case_name: name(""), in: struct { export m: Marshaler `json:"M"` } {}, want: "{\"M\":null}" },
+        struct { export case_name: CaseName, in: any, want: string } { case_name: name(""), in: struct { export m: Marshaler `json:"M"` } { m: nil as &NilJSONMarshaler }, want: "{\"M\":\"0zenil0\"}" },
+        struct { export case_name: CaseName, in: any, want: string } { case_name: name(""), in: struct { export m: any `json:"M"` } { m: nil as &NilJSONMarshaler }, want: "{\"M\":null}" },
+        struct { export case_name: CaseName, in: any, want: string } { case_name: name(""), in: struct { export m: encoding::TextMarshaler `json:"M"` } {}, want: "{\"M\":null}" },
+        struct { export case_name: CaseName, in: any, want: string } { case_name: name(""), in: struct { export m: encoding::TextMarshaler `json:"M"` } { m: nil as &NilTextMarshaler }, want: "{\"M\":\"0zenil0\"}" },
+        struct { export case_name: CaseName, in: any, want: string } { case_name: name(""), in: struct { export m: any `json:"M"` } { m: nil as &NilTextMarshaler }, want: "{\"M\":null}" }
     ]
     for tt in tests {
         t.run(tt.case_name.name, function(mutable t: &testing::T) {
@@ -745,12 +745,12 @@ export function test_nil_marshal(mutable t: &testing::T) {
 
 // Issue 5245.
 export function test_embedded_bug(mutable t: &testing::T) {
-    let v = BugB { bug_a: BugA { s: "A" }, s: "B" }
+    let v = BugB { BugA: BugA { s: "A" }, s: "B" }
     let (mutable b, mutable err) = marshal(v)
     if err != nil {
         t.fatal("Marshal error:", err)
     }
-    let mutable want = "{\"S\":\"B\"}"
+    let mutable want = "{\"s\":\"B\"}"
     let mutable got = b as string
     if got != want {
         t.fatalf("Marshal:\n\tgot:  %s\n\twant: %s", got, want)
@@ -760,7 +760,7 @@ export function test_embedded_bug(mutable t: &testing::T) {
     if err != nil {
         t.fatal("Marshal error:", err)
     }
-    want = "{\"A\":23}"
+    want = "{\"a\":23}"
     got = b as string
     if got != want {
         t.fatalf("Marshal:\n\tgot:  %s\n\twant: %s", got, want)
@@ -768,23 +768,23 @@ export function test_embedded_bug(mutable t: &testing::T) {
 }
 
 export struct BugD {
-    export xxx: string `json:"S"`,
+    export xxx: string `json:"s"`,
 }
 
 // BugD's tagged S field should dominate BugA's.
 export struct BugY {
-    export bug_a: BugA,
-    export bug_d: BugD,
+    export BugA,
+    export BugD,
 }
 
 // Test that a field with a tag dominates untagged fields.
 export function test_tagged_field_dominates(mutable t: &testing::T) {
-    let v = BugY { bug_a: BugA { s: "BugA" }, bug_d: BugD { xxx: "BugD" } }
+    let v = BugY { BugA: BugA { s: "BugA" }, BugD: BugD { xxx: "BugD" } }
     let (b, err) = marshal(v)
     if err != nil {
         t.fatal("Marshal error:", err)
     }
-    let want = "{\"S\":\"BugD\"}"
+    let want = "{\"s\":\"BugD\"}"
     let got = b as string
     if got != want {
         t.fatalf("Marshal:\n\tgot:  %s\n\twant: %s", got, want)
@@ -793,13 +793,13 @@ export function test_tagged_field_dominates(mutable t: &testing::T) {
 
 // There are no tags here, so S should not appear.
 export struct BugZ {
-    export bug_a: BugA,
-    export bug_c: BugC,
-    export bug_y: BugY,
+    export BugA,
+    export BugC,
+    export BugY,
 }
 
 export function test_duplicated_field_disappears(mutable t: &testing::T) {
-    let v = BugZ { bug_a: BugA { s: "BugA" }, bug_c: BugC { s: "BugC" }, bug_y: BugY { bug_a: BugA { s: "nested BugA" }, bug_d: BugD { xxx: "nested BugD" } } }
+    let v = BugZ { BugA: BugA { s: "BugA" }, BugC: BugC { s: "BugC" }, BugY: BugY { BugA: BugA { s: "nested BugA" }, BugD: BugD { xxx: "nested BugD" } } }
     let (b, err) = marshal(v)
     if err != nil {
         t.fatal("Marshal error:", err)
@@ -813,7 +813,7 @@ export function test_duplicated_field_disappears(mutable t: &testing::T) {
 
 export function test_issue10281(mutable t: &testing::T) {
     struct Foo {
-        export n: Number,
+        export n: Number `json:"N"`,
     }
     let mutable x = Foo { n: "invalid" as Number }
     {
@@ -829,8 +829,8 @@ export function test_marshal_error_and_reuse_encode_state(mutable t: &testing::T
     defer debug::set_gc_percent(percent)
     // Trigger an error in Marshal with cyclic data.
     struct Dummy {
-        export name: string,
-        export next: &Dummy,
+        export name: string `json:"Name"`,
+        export next: &Dummy `json:"Next"`,
     }
     let mutable dummy = Dummy { name: "Dummy" }
     dummy.next = &dummy
@@ -841,8 +841,8 @@ export function test_marshal_error_and_reuse_encode_state(mutable t: &testing::T
         }
     }
     struct Data {
-        export a: string,
-        export i: integer,
+        export a: string `json:"A"`,
+        export i: integer `json:"I"`,
     }
     let want = Data { a: "a", i: 1 }
     let (b, err) = marshal(want)
@@ -1176,10 +1176,10 @@ export function test_marshal_float(mutable t: &testing::T) {
 
 export function test_marshal_raw_message_value(mutable t: &testing::T) {
     struct T1 {
-        export m: RawMessage `json:",omitempty"`,
+        export m: RawMessage `json:"M,omitempty"`,
     }
     struct T2 {
-        export m: &RawMessage `json:",omitempty"`,
+        export m: &RawMessage `json:"M,omitempty"`,
     }
     let mutable raw_nil = nil as RawMessage
     let mutable raw_empty = ([byte])::with_length(0) as RawMessage
@@ -1216,22 +1216,22 @@ export function test_marshal_raw_message_value(mutable t: &testing::T) {
         ok: true,
     }, struct { export case_name: CaseName, in: any, want: string, ok: boolean } {
         case_name: name(""),
-        in: struct { export m: RawMessage } { m: raw_nil },
+        in: struct { export m: RawMessage `json:"M"` } { m: raw_nil },
         want: "{\"M\":null}",
         ok: true,
     }, struct { export case_name: CaseName, in: any, want: string, ok: boolean } {
         case_name: name(""),
-        in: &struct { export m: RawMessage } { m: raw_nil },
+        in: &struct { export m: RawMessage `json:"M"` } { m: raw_nil },
         want: "{\"M\":null}",
         ok: true,
     }, struct { export case_name: CaseName, in: any, want: string, ok: boolean } {
         case_name: name(""),
-        in: struct { export m: &RawMessage } { m: &raw_nil },
+        in: struct { export m: &RawMessage `json:"M"` } { m: &raw_nil },
         want: "{\"M\":null}",
         ok: true,
     }, struct { export case_name: CaseName, in: any, want: string, ok: boolean } {
         case_name: name(""),
-        in: &struct { export m: &RawMessage } { m: &raw_nil },
+        in: &struct { export m: &RawMessage `json:"M"` } { m: &raw_nil },
         want: "{\"M\":null}",
         ok: true,
     }, struct { export case_name: CaseName, in: any, want: string, ok: boolean } {
@@ -1306,22 +1306,22 @@ export function test_marshal_raw_message_value(mutable t: &testing::T) {
         ok: false,
     }, struct { export case_name: CaseName, in: any, want: string, ok: boolean } {
         case_name: name(""),
-        in: struct { export x: RawMessage } { x: raw_empty },
+        in: struct { export x: RawMessage `json:"X"` } { x: raw_empty },
         want: "",
         ok: false,
     }, struct { export case_name: CaseName, in: any, want: string, ok: boolean } {
         case_name: name(""),
-        in: &struct { export x: RawMessage } { x: raw_empty },
+        in: &struct { export x: RawMessage `json:"X"` } { x: raw_empty },
         want: "",
         ok: false,
     }, struct { export case_name: CaseName, in: any, want: string, ok: boolean } {
         case_name: name(""),
-        in: struct { export x: &RawMessage } { x: &raw_empty },
+        in: struct { export x: &RawMessage `json:"X"` } { x: &raw_empty },
         want: "",
         ok: false,
     }, struct { export case_name: CaseName, in: any, want: string, ok: boolean } {
         case_name: name(""),
-        in: &struct { export x: &RawMessage } { x: &raw_empty },
+        in: &struct { export x: &RawMessage `json:"X"` } { x: &raw_empty },
         want: "",
         ok: false,
     }, struct { export case_name: CaseName, in: any, want: string, ok: boolean } {
@@ -1396,22 +1396,22 @@ export function test_marshal_raw_message_value(mutable t: &testing::T) {
         ok: true,
     }, struct { export case_name: CaseName, in: any, want: string, ok: boolean } {
         case_name: name(""),
-        in: struct { export m: RawMessage } { m: raw_text },
+        in: struct { export m: RawMessage `json:"M"` } { m: raw_text },
         want: "{\"M\":\"foo\"}",
         ok: true,
     }, struct { export case_name: CaseName, in: any, want: string, ok: boolean } {
         case_name: name(""),
-        in: &struct { export m: RawMessage } { m: raw_text },
+        in: &struct { export m: RawMessage `json:"M"` } { m: raw_text },
         want: "{\"M\":\"foo\"}",
         ok: true,
     }, struct { export case_name: CaseName, in: any, want: string, ok: boolean } {
         case_name: name(""),
-        in: struct { export m: &RawMessage } { m: &raw_text },
+        in: struct { export m: &RawMessage `json:"M"` } { m: &raw_text },
         want: "{\"M\":\"foo\"}",
         ok: true,
     }, struct { export case_name: CaseName, in: any, want: string, ok: boolean } {
         case_name: name(""),
-        in: &struct { export m: &RawMessage } { m: &raw_text },
+        in: &struct { export m: &RawMessage `json:"M"` } { m: &raw_text },
         want: "{\"M\":\"foo\"}",
         ok: true,
     }, struct { export case_name: CaseName, in: any, want: string, ok: boolean } {
@@ -1498,7 +1498,7 @@ export function test_marshal_panic(mutable t: &testing::T) {
 }
 
 export function test_marshal_uncommon_field_names(mutable t: &testing::T) {
-    let v = struct { export a0: integer, export à: integer, export aβ: integer } {}
+    let v = struct { export a0: integer `json:"A0"`, export à: integer `json:"À"`, export aβ: integer `json:"Aβ"` } {}
     let (b, err) = marshal(v)
     if err != nil {
         t.fatal("Marshal error:", err)

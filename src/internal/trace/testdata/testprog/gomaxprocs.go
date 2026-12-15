@@ -18,29 +18,29 @@ import (
 )
 
 func main() {
-	// Start a goroutine that calls runtime.GC to try and
+	// Start a goroutine that calls runtime.gc to try and
 	// introduce some interesting events in between the
 	// GOMAXPROCS calls.
 	go func() {
 		for {
-			runtime.GC()
-			time.Sleep(1 * time.Millisecond)
+			runtime.gc()
+			time.sleep(1 * time.MILLISECOND)
 		}
 	}()
 
 	// Start tracing.
-	if err := trace.Start(os.Stdout); err != nil {
-		log.Fatalf("failed to start tracing: %v", err)
+	if err := trace.start(os.stdout); err != nil {
+		log.fatalf("failed to start tracing: %v", err)
 	}
 	// Run GOMAXPROCS a bunch of times, up and down.
 	for i := 1; i <= 16; i *= 2 {
-		runtime.GOMAXPROCS(i)
-		time.Sleep(1 * time.Millisecond)
+		runtime.gomaxprocs(i)
+		time.sleep(1 * time.MILLISECOND)
 	}
 	for i := 16; i >= 1; i /= 2 {
-		runtime.GOMAXPROCS(i)
-		time.Sleep(1 * time.Millisecond)
+		runtime.gomaxprocs(i)
+		time.sleep(1 * time.MILLISECOND)
 	}
 	// Stop tracing.
-	trace.Stop()
+	trace.stop()
 }

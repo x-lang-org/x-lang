@@ -103,9 +103,9 @@ function sigpanic() {
                 panicmem_addr(gp.sigcode1)
             }
             if in_user_arena_chunk(gp.sigcode1) {
-                print("accessed data from freed user arena ", gp.sigcode1 as Hex, "\n")
+                print("accessed data from freed user arena ", gp.sigcode1 as hex, "\n")
             } else {
-                print("unexpected fault address ", gp.sigcode1 as Hex, "\n")
+                print("unexpected fault address ", gp.sigcode1 as hex, "\n")
             }
             throw("fault")
         }

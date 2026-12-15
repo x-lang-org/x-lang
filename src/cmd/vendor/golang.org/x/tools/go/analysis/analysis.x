@@ -129,19 +129,19 @@ export interface Fact {
 
 // A Module describes the module to which a package belongs.
 export struct Module {
-    export path: string,
-    export version: string,
-    export replace: &Module,
-    export time: &time::Time,
-    export main: boolean,
-    export indirect: boolean,
-    export dir: string,
-    export go_mod: string,
-    export go_version: string,
-    export error: &ModuleError,
+    export path: string `json:"Path"`,
+    export version: string `json:"Version"`,
+    export replace: &Module `json:"Replace"`,
+    export time: &time::Time `json:"Time"`,
+    export main: boolean `json:"Main"`,
+    export indirect: boolean `json:"Indirect"`,
+    export dir: string `json:"Dir"`,
+    export go_mod: string `json:"GoMod"`,
+    export go_version: string `json:"GoVersion"`,
+    export error: &ModuleError `json:"Error"`,
 }
 
 // ModuleError holds errors loading a module.
 export struct ModuleError {
-    export err: string,
+    export err: string `json:"Err"`,
 }

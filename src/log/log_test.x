@@ -26,11 +26,11 @@ export const RTIME = "[0-9][0-9]:[0-9][0-9]:[0-9][0-9]"
 
 export const RMICROSECONDS = "\\.[0-9][0-9][0-9][0-9][0-9][0-9]"
 
-export const RLINE = "(67|69):"
+export const RLINE = "(65|67):"
 
-export const RLONGFILE = ".*/[A-Za-z0-9_\\-]+\\.go:" + RLINE
+export const RLONGFILE = ".*/[A-Za-z0-9_\\-]+\\.x:" + RLINE
 
-export const RSHORTFILE = "[A-Za-z0-9_\\-]+\\.go:" + RLINE
+export const RSHORTFILE = "[A-Za-z0-9_\\-]+\\.x:" + RLINE
 
 struct Tester {
     flag: integer,
@@ -234,35 +234,24 @@ export function test_call_depth(mutable t: &testing::T) {
     if err != nil {
         t.fatalf("Executable failed: %v", err)
     }
-    let tests: [struct { name: string, log: () -> unit }] = [struct { name: string, log: () -> unit } { name: "Fatal", log: function() {
-        fatal("Fatal")
-    } }, struct { name: string, log: () -> unit } { name: "Fatalf", log: function() {
-        fatalf("Fatalf")
-    } }, struct { name: string, log: () -> unit } { name: "Fatalln", log: function() {
-        fatalln("Fatalln")
-    } }, struct { name: string, log: () -> unit } { name: "Output", log: function() {
-        output(1, "Output")
-    } }, struct { name: string, log: () -> unit } { name: "Panic", log: function() {
-        panic("Panic")
-    } }, struct { name: string, log: () -> unit } { name: "Panicf", log: function() {
-        panicf("Panicf")
-    } }, struct { name: string, log: () -> unit } { name: "Panicln", log: function() {
-        panicf("Panicln")
-    } }, struct { name: string, log: () -> unit } { name: "Default.Fatal", log: function() {
-        default().fatal("Default.Fatal")
-    } }, struct { name: string, log: () -> unit } { name: "Default.Fatalf", log: function() {
-        default().fatalf("Default.Fatalf")
-    } }, struct { name: string, log: () -> unit } { name: "Default.Fatalln", log: function() {
-        default().fatalln("Default.Fatalln")
-    } }, struct { name: string, log: () -> unit } { name: "Default.Output", log: function() {
-        default().output(1, "Default.Output")
-    } }, struct { name: string, log: () -> unit } { name: "Default.Panic", log: function() {
-        default().panic("Default.Panic")
-    } }, struct { name: string, log: () -> unit } { name: "Default.Panicf", log: function() {
-        default().panicf("Default.Panicf")
-    } }, struct { name: string, log: () -> unit } { name: "Default.Panicln", log: function() {
-        default().panicf("Default.Panicln")
-    } }]
+    let tests: [struct { name: string, log: () -> unit }] = [
+        struct { name: string, log: () -> unit } { name: "Fatal", log: function() { fatal("Fatal") } },
+        struct { name: string, log: () -> unit } { name: "Fatalf", log: function() { fatalf("Fatalf") } },
+        struct { name: string, log: () -> unit } { name: "Fatalln", log: function() { fatalln("Fatalln") } },
+        struct { name: string, log: () -> unit } { name: "Output", log: function() { output(1, "Output") } },
+        struct { name: string, log: () -> unit } { name: "Panic", log: function() { panic("Panic") } },
+        struct { name: string, log: () -> unit } { name: "Panicf", log: function() { panicf("Panicf") } },
+        struct { name: string, log: () -> unit } { name: "Panicln", log: function() { panicf("Panicln") } },
+        struct { name: string, log: () -> unit } { name: "Default.Fatal", log: function() { default().fatal("Default.Fatal") } },
+        struct { name: string, log: () -> unit } { name: "Default.Fatalf", log: function() { default().fatalf("Default.Fatalf") } },
+        struct { name: string, log: () -> unit } { name: "Default.Fatalln", log: function() { default().fatalln("Default.Fatalln") } },
+        struct { name: string, log: () -> unit } { name: "Default.Output", log: function() { default().output(1, "Default.Output") } },
+        struct { name: string, log: () -> unit } { name: "Default.Panic", log: function() { default().panic("Default.Panic") } },
+        struct { name: string, log: () -> unit } { name: "Default.Panicf", log: function() { default().panicf("Default.Panicf") } },
+        struct { name: string, log: () -> unit } { name: "Default.Panicln", log: function() { default().panicf("Default.Panicln") } }
+    ]
+
+    // calculate the line offset until the first test case
     let (_, _, mutable line, ok) = runtime::caller(0)
     if not ok {
         t.fatalf("runtime.Caller failed")
@@ -292,7 +281,7 @@ export function test_call_depth(mutable t: &testing::T) {
                 t.fatalf("failed to split line: %v", err)
             }
             let got = first_line as string
-            let want = fmt::sprintf("log_test.go:%d: %s", line + i, tt.name)
+            let want = fmt::sprintf("log_test.x:%d: %s", line + i, tt.name)
             if got != want {
                 t.errorf("output from %s() mismatch:\n\t got: %s\n\twant: %s", tt.name, got, want)
             }

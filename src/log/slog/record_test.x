@@ -58,14 +58,14 @@ export function test_record_source(mutable t: &testing::T) {
         want_nil: true,
     }, struct { depth: integer, want_function: string, want_file: string, want_line_positive: boolean, want_nil: boolean } {
         depth: 1,
-        want_function: "log/slog.TestRecordSource",
-        want_file: "record_test.go",
+        want_function: "log/slog.test_record_source",
+        want_file: "record_test.x",
         want_line_positive: true,
         want_nil: false,
     }, struct { depth: integer, want_function: string, want_file: string, want_line_positive: boolean, want_nil: boolean } {
         depth: 2,
         want_function: "testing.tRunner",
-        want_file: "testing.go",
+        want_file: "testing.x",
         want_line_positive: true,
         want_nil: false,
     } }) {

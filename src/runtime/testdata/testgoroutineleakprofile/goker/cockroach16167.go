@@ -50,9 +50,9 @@ func (e *Executor_cockroach16167) Start() {
 }
 
 func (e *Executor_cockroach16167) execParsed(session *Session_cockroach16167) {
-	e.systemConfigCond.L.Lock() // Same as e.systemConfigMu.RLock()
-	runtime.Gosched()
-	defer e.systemConfigCond.L.Unlock()
+	e.systemConfigCond.l.lock() // Same as e.systemConfigMu.RLock()
+	runtime.gosched()
+	defer e.systemConfigCond.l.unlock()
 	runTxnAttempt_cockroach16167(e, session)
 }
 
@@ -69,14 +69,14 @@ func (e *Executor_cockroach16167) Prepare(session *Session_cockroach16167) {
 }
 
 func (e *Executor_cockroach16167) getDatabaseCache() {
-	e.systemConfigMu.RLock()
-	defer e.systemConfigMu.RUnlock()
+	e.systemConfigMu.r_lock()
+	defer e.systemConfigMu.r_unlock()
 }
 
 func (e *Executor_cockroach16167) updateSystemConfig() {
-	e.systemConfigMu.Lock()
-	runtime.Gosched()
-	defer e.systemConfigMu.Unlock()
+	e.systemConfigMu.lock()
+	runtime.gosched()
+	defer e.systemConfigMu.unlock()
 }
 
 func runTxnAttempt_cockroach16167(e *Executor_cockroach16167, session *Session_cockroach16167) {
@@ -91,16 +91,16 @@ func NewExectorAndSession_cockroach16167() (*Executor_cockroach16167, *Session_c
 }
 
 func Cockroach16167() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	for i := 0; i < 100; i++ {
 		go func() { // G1
 			e, s := NewExectorAndSession_cockroach16167()
-			e.systemConfigCond = sync.NewCond(e.systemConfigMu.RLocker())
+			e.systemConfigCond = sync.new_cond(e.systemConfigMu.r_locker())
 			go e.Start()    // G2
 			e.execParsed(s)
 		}()

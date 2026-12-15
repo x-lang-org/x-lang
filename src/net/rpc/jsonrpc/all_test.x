@@ -81,7 +81,7 @@ export function test_server_no_params(mutable t: &testing::T) {
     defer cli.close()
     concurrently { serve_conn(srv) }
     let mutable dec = json::new_decoder(cli)
-    fmt::fprintf(cli, "{\"method\": \"Arith.Add\", \"id\": \"123\"}")
+    fmt::fprintf(cli, "{\"method\": \"Arith.add\", \"id\": \"123\"}")
     let mutable resp = ArithAddResp {}
     {
         let err = dec.decode(&resp)
@@ -120,7 +120,7 @@ export function test_server(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < 10 {
-            fmt::fprintf(cli, "{\"method\": \"Arith.Add\", \"id\": \"\\u%04d\", \"params\": [{\"A\": %d, \"B\": %d}]}", i, i, i + 1)
+            fmt::fprintf(cli, "{\"method\": \"Arith.add\", \"id\": \"\\u%04d\", \"params\": [{\"A\": %d, \"B\": %d}]}", i, i, i + 1)
             let mutable resp = ArithAddResp {}
             let err = dec.decode(&resp)
             if err != nil {
@@ -147,7 +147,7 @@ export function test_client(mutable t: &testing::T) {
     defer client.close()
     let mutable args = &Args { a: 7, b: 8 }
     let mutable reply = &Reply {}
-    let mutable err = client.call("Arith.Add", args, reply)
+    let mutable err = client.call("Arith.add", args, reply)
     if err != nil {
         t.errorf("Add: expected no error but got string %q", err.error())
     }
@@ -156,7 +156,7 @@ export function test_client(mutable t: &testing::T) {
     }
     args = &Args { a: 7, b: 8 }
     reply = &Reply {}
-    err = client.call("Arith.Mul", args, reply)
+    err = client.call("Arith.mul", args, reply)
     if err != nil {
         t.errorf("Mul: expected no error but got string %q", err.error())
     }
@@ -165,9 +165,9 @@ export function test_client(mutable t: &testing::T) {
     }
     args = &Args { a: 7, b: 8 }
     let mul_reply = &Reply {}
-    let mutable mul_call = client.go("Arith.Mul", args, mul_reply, nil)
+    let mutable mul_call = client.go("Arith.mul", args, mul_reply, nil)
     let add_reply = &Reply {}
-    let mutable add_call = client.go("Arith.Add", args, add_reply, nil)
+    let mutable add_call = client.go("Arith.add", args, add_reply, nil)
     add_call = add_call.done.receive()
     if add_call.error != nil {
         t.errorf("Add: expected no error but got string %q", add_call.error.error())
@@ -184,7 +184,7 @@ export function test_client(mutable t: &testing::T) {
     }
     args = &Args { a: 7, b: 0 }
     reply = &Reply {}
-    err = client.call("Arith.Div", args, reply)
+    err = client.call("Arith.div", args, reply)
     if err == nil {
         t.error("Div: expected error")
     } else if err.error() != "divide by zero" {
@@ -199,7 +199,7 @@ export function test_builtin_types(mutable t: &testing::T) {
     defer client.close()
     let arg = 7
     let mutable reply_map = ({integer: integer})::new()
-    let mutable err = client.call("BuiltinTypes.Map", arg, &reply_map)
+    let mutable err = client.call("BuiltinTypes.map", arg, &reply_map)
     if err != nil {
         t.errorf("Map: expected no error but got string %q", err.error())
     }
@@ -207,7 +207,7 @@ export function test_builtin_types(mutable t: &testing::T) {
         t.errorf("Map: expected %d got %d", arg, reply_map[arg])
     }
     let mutable reply_slice = ([integer])::with_length(0)
-    err = client.call("BuiltinTypes.Slice", arg, &reply_slice)
+    err = client.call("BuiltinTypes.slice", arg, &reply_slice)
     if err != nil {
         t.errorf("Slice: expected no error but got string %q", err.error())
     }
@@ -218,7 +218,7 @@ export function test_builtin_types(mutable t: &testing::T) {
         }
     }
     let mutable reply_array = ([integer; 1])::zero()
-    err = client.call("BuiltinTypes.Array", arg, &reply_array)
+    err = client.call("BuiltinTypes.array", arg, &reply_array)
     if err != nil {
         t.errorf("Array: expected no error but got string %q", err.error())
     }
@@ -244,7 +244,7 @@ export function test_malformed_output(mutable t: &testing::T) {
     defer client.close()
     let args = &Args { a: 7, b: 8 }
     let reply = &Reply {}
-    let err = client.call("Arith.Add", args, reply)
+    let err = client.call("Arith.add", args, reply)
     if err == nil {
         t.error("expected error")
     }
@@ -252,7 +252,7 @@ export function test_malformed_output(mutable t: &testing::T) {
 
 export function test_server_error_has_null_result(mutable t: &testing::T) {
     let mutable out = strings::Builder {}
-    let sc = new_server_codec(Anon_all_test_0 { reader: strings::new_reader("{\"method\": \"Arith.Add\", \"id\": \"123\", \"params\": []}"), writer: &out, closer: io::nop_closer(nil) })
+    let sc = new_server_codec(Anon_all_test_0 { reader: strings::new_reader("{\"method\": \"Arith.add\", \"id\": \"123\", \"params\": []}"), writer: &out, closer: io::nop_closer(nil) })
     let r = &rpc::Request {}
     {
         let err = sc.read_request_header(r)

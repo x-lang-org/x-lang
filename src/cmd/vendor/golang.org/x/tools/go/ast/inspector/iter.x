@@ -66,20 +66,23 @@ export function (in: &Inspector).preorder_seq(types: [ast::Node]...) -> iter::Se
 // ...
 // }
 export function all<N: interface { ast::Node }, S>(in: &Inspector) -> iter::Seq<N> {
-    let mask = type_of(nil as N)
+    let matches = function(n: ast::Node) -> boolean {
+        let (_, ok) = try_as<N>(n)
+        return ok
+    }
     return function(yield: (N) -> boolean) {
         {
             let mutable i = 0 as int32
             while i < in.events.length() as int32 {
                 let ev = in.events[i]
                 if ev.index > i {
-                    if ev.typ & mask != 0 {
+                    if matches(ev.node) {
                         if not yield(assert_as<N>(ev.node)) {
                             break
                         }
                     }
                     let pop = ev.index
-                    if in.events[pop].typ & mask == 0 {
+                    if not matches(in.events[pop].node) {
                         i = pop + 1
                         continue
                     }

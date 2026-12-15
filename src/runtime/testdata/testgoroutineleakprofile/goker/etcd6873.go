@@ -45,13 +45,13 @@ func newWatchBroadcasts_etcd6873() *watchBroadcasts_etcd6873 {
 }
 
 func (wbs *watchBroadcasts_etcd6873) coalesce(wb *watchBroadcast_etcd6873) {
-	wbs.mu.Lock()
-	wbs.mu.Unlock()
+	wbs.mu.lock()
+	wbs.mu.unlock()
 }
 
 func (wbs *watchBroadcasts_etcd6873) stop() {
-	wbs.mu.Lock()
-	defer wbs.mu.Unlock()
+	wbs.mu.lock()
+	defer wbs.mu.unlock()
 	close(wbs.updatec)
 	<-wbs.donec
 }
@@ -82,10 +82,10 @@ func (wbs *watchBroadcasts_etcd6873) update(wb *watchBroadcast_etcd6873) {
 //
 
 func Etcd6873() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	for i := 0; i < 100; i++ {

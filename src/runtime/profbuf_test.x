@@ -231,9 +231,9 @@ export function test_prof_buf_wakeup(mutable t: &testing::T) {
             wait_status = "syscall"
         }
     }
-    await_blocked_goroutine(wait_status, "TestProfBufWakeup.func1")
+    await_blocked_goroutine(wait_status, "test_prof_buf_wakeup.func1")
     b.write(nil, 1, [1, 2], [3, 4])
-    await_blocked_goroutine(wait_status, "TestProfBufWakeup.func1")
+    await_blocked_goroutine(wait_status, "test_prof_buf_wakeup.func1")
     b.write(nil, 1, [5, 6], [7, 8])
     b.close()
     wg.wait()

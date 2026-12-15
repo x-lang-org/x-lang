@@ -11,19 +11,19 @@ import internal.goarch
 import unsafe
 
 function dumpregs(c: &Sigctxt) {
-    print("eax    ", c.eax() as Hex, "\n")
-    print("ebx    ", c.ebx() as Hex, "\n")
-    print("ecx    ", c.ecx() as Hex, "\n")
-    print("edx    ", c.edx() as Hex, "\n")
-    print("edi    ", c.edi() as Hex, "\n")
-    print("esi    ", c.esi() as Hex, "\n")
-    print("ebp    ", c.ebp() as Hex, "\n")
-    print("esp    ", c.esp() as Hex, "\n")
-    print("eip    ", c.eip() as Hex, "\n")
-    print("eflags ", c.eflags() as Hex, "\n")
-    print("cs     ", c.cs() as Hex, "\n")
-    print("fs     ", c.fs() as Hex, "\n")
-    print("gs     ", c.gs() as Hex, "\n")
+    print("eax    ", c.eax() as hex, "\n")
+    print("ebx    ", c.ebx() as hex, "\n")
+    print("ecx    ", c.ecx() as hex, "\n")
+    print("edx    ", c.edx() as hex, "\n")
+    print("edi    ", c.edi() as hex, "\n")
+    print("esi    ", c.esi() as hex, "\n")
+    print("ebp    ", c.ebp() as hex, "\n")
+    print("esp    ", c.esp() as hex, "\n")
+    print("eip    ", c.eip() as hex, "\n")
+    print("eflags ", c.eflags() as hex, "\n")
+    print("cs     ", c.cs() as hex, "\n")
+    print("fs     ", c.fs() as hex, "\n")
+    print("gs     ", c.gs() as hex, "\n")
 }
 
 //x:nosplit

@@ -21,12 +21,12 @@ export function x_test_inline_unwinder(t: TestingT) {
         t.fatalf("failed to resolve tiuTest at PC %#x", pc1)
     }
     let mutable want: {string: integer} = {
-        "tiuInlined1:3 tiuTest:10": 0,
-        "tiuInlined1:3 tiuInlined2:6 tiuTest:11": 0,
-        "tiuInlined2:7 tiuTest:11": 0,
-        "tiuTest:12": 0,
+        "tiuInlined1:8 tiuTest:19": 0,
+        "tiuInlined1:8 tiuInlined2:13 tiuTest:20": 0,
+        "tiuInlined2:13 tiuTest:20": 0,
+        "tiuTest:21": 0,
     }
-    let want_start: {string: integer} = { "tiuInlined1": 2, "tiuInlined2": 5, "tiuTest": 9 }
+    let want_start: {string: integer} = { "tiuInlined1": 7, "tiuInlined2": 12, "tiuTest": 18 }
     let mutable prev_stack = "x"
     {
         let mutable pc = pc1
@@ -42,7 +42,7 @@ export function x_test_inline_unwinder(t: TestingT) {
             }
             while uf.valid() {
                 let (file, line) = u.file_line(uf)
-                const WANT_FILE = "symtabinl_test.go"
+                const WANT_FILE = "symtabinl_test.x"
                 if not stringslite::has_suffix(file, WANT_FILE) {
                     t.errorf("tiuTest+%#x: want file ...%s, got %s", pc - pc1, WANT_FILE, file)
                 }

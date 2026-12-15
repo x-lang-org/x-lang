@@ -17,7 +17,7 @@ import "golang.org/x/tools/go/types/typeutil"
 import "golang.org/x/tools/internal/analysis/analyzerutil"
 import "golang.org/x/tools/internal/typesinternal"
 
-//x:embed doc.go
+//x:embed doc.x
 let mutable doc: string
 
 export let analyzer = &analysis::Analyzer {

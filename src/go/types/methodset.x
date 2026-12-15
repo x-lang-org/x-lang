@@ -56,6 +56,16 @@ export function (mutable s: &MethodSet).lookup(pkg: &Package, name: string) -> &
             return m
         }
     }
+    // X explicit export states allow lowercase exported methods whose
+    // id is the bare name; lookup by name and visibility as fallback.
+    for m in s.list {
+        let obj = m.obj_field
+        if obj.name() == name {
+            if obj.exported() or same_pkg(obj.pkg(), pkg) {
+                return m
+            }
+        }
+    }
     return nil
 }
 

@@ -22,8 +22,8 @@ import testing
 
 // CaseName is a case name annotated with a file and line.
 export struct CaseName {
-    export name: string,
-    export where: CasePos,
+    export name: string `json:"Name"`,
+    export where: CasePos `json:"Where"`,
 }
 
 // name annotates a case name with the file and line of the caller.
@@ -36,7 +36,7 @@ export function name(s: string) -> CaseName {
 
 // CasePos represents a file and line number.
 export struct CasePos {
-    pc: [uintptr; 1],
+    pc: [uintptr; 1] `json:"pc"`,
 }
 
 export function (pos: CasePos).string() -> string {
@@ -89,8 +89,8 @@ export function test_encoder_error_and_reuse_encode_state(mutable t: &testing::T
     defer debug::set_gc_percent(percent)
     // Trigger an error in Marshal with cyclic data.
     struct Dummy {
-        export name: string,
-        export next: &Dummy,
+        export name: string `json:"Name"`,
+        export next: &Dummy `json:"Next"`,
     }
     let mutable dummy = Dummy { name: "Dummy" }
     dummy.next = &dummy
@@ -103,8 +103,8 @@ export function test_encoder_error_and_reuse_encode_state(mutable t: &testing::T
         }
     }
     struct Data {
-        export a: string,
-        export i: integer,
+        export a: string `json:"A"`,
+        export i: integer `json:"I"`,
     }
     let want = Data { a: "a", i: 1 }
     {
@@ -159,8 +159,8 @@ export function (s: &StrPtrMarshaler).marshal_json() -> ([byte], Error) {
 export function test_encoder_set_escape_html(mutable t: &testing::T) {
     let c: C = any::zero()
     let ct: CText = any::zero()
-    let tag_struct: struct { export valid: integer `json:"<>&#! "`, export invalid: integer `json:"\\"` } = struct { export valid: integer "json:\"<>&#! \"", export invalid: integer "json:\"\\\\\"" } {}
-    let marshaler_struct = &struct { export non_ptr: StrMarshaler, export ptr: StrPtrMarshaler } { non_ptr: "\"<str>\"", ptr: "\"<str>\"" }
+    let tag_struct: struct { export valid: integer `json:"<>&#! "`, export invalid: integer `json:"Invalid"` } = struct { export valid: integer `json:"<>&#! "`, export invalid: integer `json:"Invalid"` } {}
+    let marshaler_struct = &struct { export non_ptr: StrMarshaler `json:"NonPtr"`, export ptr: StrPtrMarshaler `json:"Ptr"` } { non_ptr: "\"<str>\"", ptr: "\"<str>\"" }
     let string_option = struct { export bar: string `json:"bar,string"` } { bar: "<html>foobar</html>" }
     let tests: [struct { export case_name: CaseName, v: any, want_escape: string, want: string }] = [struct { export case_name: CaseName, v: any, want_escape: string, want: string } {
         case_name: name("c"),
@@ -263,7 +263,7 @@ export function test_decoder(mutable t: &testing::T) {
 
 export function test_decoder_buffered(mutable t: &testing::T) {
     let r = strings::new_reader("{\"Name\": \"Gopher\"} extra ")
-    let mutable m = struct { export name: string } {}
+    let mutable m = struct { export name: string `json:"Name"` } {}
     let d = new_decoder(r)
     let mutable err = d.decode(&m)
     if err != nil {
@@ -304,7 +304,7 @@ function nlines(s: string, mutable n: integer) -> string {
 }
 
 export function test_raw_message(mutable t: &testing::T) {
-    let mutable data: struct { export x: float, export id: RawMessage, export y: float32 } = struct { export x: float, export id: any, export y: float32 } {}
+    let mutable data: struct { export x: float `json:"X"`, export id: RawMessage `json:"Id"`, export y: float32 `json:"Y"` } = struct { export x: float `json:"X"`, export id: any `json:"Id"`, export y: float32 `json:"Y"` } {}
     const RAW = "[\"\\u0056\",null]"
     const WANT = "{\"X\":0.1,\"Id\":[\"\\u0056\",null],\"Y\":0.2}"
     let mutable err = unmarshal(WANT as [byte], &data)
@@ -325,7 +325,7 @@ export function test_raw_message(mutable t: &testing::T) {
 }
 
 export function test_null_raw_message(mutable t: &testing::T) {
-    let mutable data: struct { export x: float, export id: RawMessage, export id_ptr: &RawMessage, export y: float32 } = struct { export x: float, export id: any, export id_ptr: any, export y: float32 } {}
+    let mutable data: struct { export x: float `json:"X"`, export id: RawMessage `json:"Id"`, export id_ptr: &RawMessage `json:"IdPtr"`, export y: float32 `json:"Y"` } = struct { export x: float `json:"X"`, export id: any `json:"Id"`, export id_ptr: any `json:"IdPtr"`, export y: float32 `json:"Y"` } {}
     const WANT = "{\"X\":0.1,\"Id\":null,\"IdPtr\":null,\"Y\":0.2}"
     let mutable err = unmarshal(WANT as [byte], &data)
     if err != nil {
@@ -371,7 +371,7 @@ export function test_blocking(mutable t: &testing::T) {
 }
 
 struct DecodeThis {
-    v: any,
+    v: any `json:"v"`,
 }
 
 export function test_decode_in_stream(mutable t: &testing::T) {
@@ -440,7 +440,7 @@ export function test_http_decoding(mutable t: &testing::T) {
         log::fatalf("http.Get error: %v", err)
     }
     defer res.body.close()
-    let mutable foo = struct { export foo: string } {}
+    let mutable foo = struct { export foo: string `json:"Foo"` } {}
     let d = new_decoder(res.body)
     err = d.decode(&foo)
     if err != nil {

@@ -621,7 +621,7 @@ function (mutable h: &Mheap).sys_alloc(mutable n: uintptr, mutable hint_list: &&
             bad = "end outside usable address space"
         }
         if bad != "" {
-            print("runtime: memory allocated by OS [", p as Hex, ", ", (p + size) as Hex, ") not in usable address space: ", bad, "\n")
+            print("runtime: memory allocated by OS [", p as hex, ", ", (p + size) as hex, ") not in usable address space: ", bad, "\n")
             throw("memory reservation exceeds address space limit")
         }
     }
@@ -1405,9 +1405,9 @@ function freegc_inner(ptr: unsafe::Pointer, mutable size: uintptr, noscan: boole
     let mutable s = c.alloc[spc]
     if DEBUG_REUSABLE_LOG {
         if s.base() <= v as uintptr and v as uintptr < s.limit {
-            println("freegc [in mcache]:", v as uintptr as Hex, "sweepgen:", mheap_.sweepgen, "writeBarrier.enabled:", write_barrier.enabled)
+            println("freegc [in mcache]:", v as uintptr as hex, "sweepgen:", mheap_.sweepgen, "writeBarrier.enabled:", write_barrier.enabled)
         } else {
-            println("freegc [NOT in mcache]:", v as uintptr as Hex, "sweepgen:", mheap_.sweepgen, "writeBarrier.enabled:", write_barrier.enabled)
+            println("freegc [NOT in mcache]:", v as uintptr as hex, "sweepgen:", mheap_.sweepgen, "writeBarrier.enabled:", write_barrier.enabled)
         }
     }
     if noscan {
@@ -1432,7 +1432,7 @@ function (mutable c: &Mcache).next_reusable_no_scan(mutable s: &Mspan, spc: Span
     }
     c.reusable_noscan[spc] = v.ptr().next
     if DEBUG_REUSABLE_LOG {
-        println("reusing from ptr free list:", v as Hex, "sweepgen:", mheap_.sweepgen, "writeBarrier.enabled:", write_barrier.enabled)
+        println("reusing from ptr free list:", v as hex, "sweepgen:", mheap_.sweepgen, "writeBarrier.enabled:", write_barrier.enabled)
     }
     if DOUBLE_CHECK_REUSABLE {
         double_check_next_reusable(v)
@@ -1468,7 +1468,7 @@ function double_check_next_reusable(v: Gclinkptr) {
         throw("nextReusable: span is not in range")
     }
     if span.obj_base(v as uintptr) != v as uintptr {
-        print("nextReusable: v=", v as Hex, " base=", span.obj_base(v as uintptr) as Hex, "\n")
+        print("nextReusable: v=", v as hex, " base=", span.obj_base(v as uintptr) as hex, "\n")
         throw("nextReusable: v is non-base-address for object found on pointer free list")
     }
     if span.is_free(obj_index) {

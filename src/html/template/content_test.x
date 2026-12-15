@@ -235,7 +235,7 @@ export function test_stringer(mutable t: &testing::T) {
 
 // https://golang.org/issue/5982
 export function test_escaping_nil_nonempty_interfaces(mutable t: &testing::T) {
-    let mutable tmpl = must(new("x").parse("{{.E}}"))
+    let mutable tmpl = must(new("x").parse("{{.e}}"))
     let mutable got = &bytes::Buffer {}
     let test_data = struct { export e: Error } {}
     tmpl.execute(got, test_data)

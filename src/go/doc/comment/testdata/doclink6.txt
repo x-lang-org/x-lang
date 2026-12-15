@@ -1,4 +1,4 @@
-{"DocLinkBaseURL": "https://go.dev/pkg/"}
+{"doc_link_base_url": "https://go.dev/pkg/"}
 -- input --
 [encoding/json.Marshal] is a doc link, and so is [rsc.io/quote.NonExist].
 -- markdown --

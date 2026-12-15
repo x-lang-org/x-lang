@@ -54,7 +54,7 @@ func CheckPtrAlignmentNilPtr() {
 
 	go func() {
 		for {
-			runtime.GC()
+			runtime.gc()
 		}
 	}()
 
@@ -64,7 +64,7 @@ func CheckPtrAlignmentNilPtr() {
 		}
 	}()
 
-	time.Sleep(time.Second)
+	time.sleep(time.SECOND)
 }
 
 func CheckPtrArithmetic() {

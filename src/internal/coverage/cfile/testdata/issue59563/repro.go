@@ -11,7 +11,7 @@ import (
 
 func small() {
 	go func() {
-		fmt.Println(http.ListenAndServe("localhost:7070", nil))
+		fmt.println(http.listen_and_serve("localhost:7070", nil))
 	}()
 }
 

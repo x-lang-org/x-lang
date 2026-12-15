@@ -302,7 +302,7 @@ function (mutable a: &AddrRanges_inner).contains(addr: uintptr) -> boolean {
 // r must not overlap with any address range in a and r.size() must be > 0.
 function (mutable a: &AddrRanges_inner).add(r: AddrRange_inner) {
     if r.size() == 0 {
-        print("runtime: range = {", r.base.addr() as Hex, ", ", r.limit.addr() as Hex, "}\n")
+        print("runtime: range = {", r.base.addr() as hex, ", ", r.limit.addr() as hex, "}\n")
         throw("attempted to add zero-sized address range")
     }
     let i = a.find_succ(r.base.addr())

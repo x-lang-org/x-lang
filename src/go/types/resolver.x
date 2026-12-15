@@ -270,8 +270,9 @@ function (mutable check: &Checker).collect_objects() {
                         if check.dot_import_map == nil {
                             check.dot_import_map = ({DotImportKey: &PkgName})::new()
                         }
-                        for (name, obj) in imp.scope_field.elems {
-                            if token::is_exported(name) {
+                        for (name, _) in imp.scope_field.elems {
+                            let obj = imp.scope_field.lookup(name)
+                            if obj != nil and obj.exported() {
                                 {
                                     let alt = file_scope.lookup(name)
                                     if alt != nil {

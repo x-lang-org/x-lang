@@ -107,8 +107,8 @@ export function benchmark_code_encoder_error(mutable b: &testing::B) {
     }
     // Trigger an error in Marshal with cyclic data.
     struct Dummy {
-        export name: string,
-        export next: &Dummy,
+        export name: string `json:"Name"`,
+        export next: &Dummy `json:"Next"`,
     }
     let mutable dummy = Dummy { name: "Dummy" }
     dummy.next = &dummy
@@ -161,8 +161,8 @@ export function benchmark_code_marshal_error(mutable b: &testing::B) {
     }
     // Trigger an error in Marshal with cyclic data.
     struct Dummy {
-        export name: string,
-        export next: &Dummy,
+        export name: string `json:"Name"`,
+        export next: &Dummy `json:"Next"`,
     }
     let mutable dummy = Dummy { name: "Dummy" }
     dummy.next = &dummy
@@ -187,7 +187,7 @@ export function benchmark_code_marshal_error(mutable b: &testing::B) {
 
 function bench_marshal_bytes(n: integer) -> (&testing::B) -> unit {
     let sample = "hello world" as [byte]
-    let v = &struct { export bytes: [byte] } { bytes: bytes::repeat(sample, n / sample.length() + 1)[..<n] }
+    let v = &struct { export bytes: [byte] `json:"Bytes"` } { bytes: bytes::repeat(sample, n / sample.length() + 1)[..<n] }
     return function(mutable b: &testing::B) {
         {
             let mutable i = 0
@@ -206,11 +206,11 @@ function bench_marshal_bytes(n: integer) -> (&testing::B) -> unit {
 
 function bench_marshal_bytes_error(n: integer) -> (&testing::B) -> unit {
     let sample = "hello world" as [byte]
-    let v = &struct { export bytes: [byte] } { bytes: bytes::repeat(sample, n / sample.length() + 1)[..<n] }
+    let v = &struct { export bytes: [byte] `json:"Bytes"` } { bytes: bytes::repeat(sample, n / sample.length() + 1)[..<n] }
     // Trigger an error in Marshal with cyclic data.
     struct Dummy {
-        export name: string,
-        export next: &Dummy,
+        export name: string `json:"Name"`,
+        export next: &Dummy `json:"Next"`,
     }
     let mutable dummy = Dummy { name: "Dummy" }
     dummy.next = &dummy
@@ -508,7 +508,7 @@ export function benchmark_unmapped(mutable b: &testing::B) {
 
 export function benchmark_encode_marshaler(mutable b: &testing::B) {
     b.report_allocs()
-    let mutable m = struct { export a: integer, export b: RawMessage } {}
+    let mutable m = struct { export a: integer `json:"A"`, export b: RawMessage `json:"B"` } {}
     b.run_parallel(function(mutable pb: &testing::PB) {
         let mutable enc = new_encoder(io::discard)
         while pb.next() {
@@ -525,8 +525,8 @@ export function benchmark_encode_marshaler(mutable b: &testing::B) {
 export function benchmark_encoder_encode(mutable b: &testing::B) {
     b.report_allocs()
     struct T {
-        export x: string,
-        export y: string,
+        export x: string `json:"X"`,
+        export y: string `json:"Y"`,
     }
     let v = &T { x: "foo", y: "bar" }
     b.run_parallel(function(mutable pb: &testing::PB) {

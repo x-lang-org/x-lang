@@ -34,7 +34,7 @@ export struct Ship {
     export drive: DriveType `xml:"drive"`,
     export age: uint `xml:"age"`,
     export passenger: [&Passenger] `xml:"passenger"`,
-    secret: string,
+    secret: string `xml:"secret"`,
 }
 
 export type NamedType = string
@@ -48,7 +48,7 @@ export struct Port {
 
 export struct Domain {
     export xml_name: struct {} `xml:"domain"`,
-    export country: string `xml:",attr,omitempty"`,
+    export country: string `xml:"Country,attr,omitempty"`,
     export name: [byte] `xml:",chardata"`,
     export comment: [byte] `xml:",comment"`,
 }
@@ -91,13 +91,13 @@ export struct Departure {
 export struct SecretAgent {
     export xml_name: struct {} `xml:"agent"`,
     export handle: string `xml:"handle,attr"`,
-    export identity: string,
+    export identity: string `xml:"Identity"`,
     export obfuscate: string `xml:",innerxml"`,
 }
 
 export struct NestedItems {
     export xml_name: struct {} `xml:"result"`,
-    export items: [string] `xml:">item"`,
+    export items: [string] `xml:"Items>item"`,
     export item1: [string] `xml:"Items>item1"`,
 }
 
@@ -126,40 +126,40 @@ export struct Service {
     export xml_name: struct {} `xml:"service"`,
     export domain: &Domain `xml:"host>domain"`,
     export port: &Port `xml:"host>port"`,
-    export extra1: any,
+    export extra1: any `xml:"Extra1"`,
     export extra2: any `xml:"host>extra2"`,
 }
 
 let mutable nil_struct: &Ship
 
 export struct EmbedA {
-    export embed_c: EmbedC,
-    export embed_b: EmbedB,
-    export field_a: string,
-    export embed_d: EmbedD,
+    export EmbedC,
+    export embed_b: EmbedB `xml:"EmbedB"`,
+    export field_a: string `xml:"FieldA"`,
+    private EmbedD,
 }
 
 export struct EmbedB {
-    export field_b: string,
-    export embed_c: &EmbedC,
+    export field_b: string `xml:"FieldB"`,
+    export &EmbedC,
 }
 
 export struct EmbedC {
     export field_a1: string `xml:"FieldA>A1"`,
     export field_a2: string `xml:"FieldA>A2"`,
-    export field_b: string,
-    export field_c: string,
+    export field_b: string `xml:"FieldB"`,
+    export field_c: string `xml:"FieldC"`,
 }
 
 struct EmbedD {
-    field_d: string,
-    export field_e: string,
+    field_d: string `xml:"fieldD"`,
+    export field_e: string `xml:"FieldE"`,
 }
 
 export struct NameCasing {
     export xml_name: struct {} `xml:"casing"`,
-    export xy: string,
-    export xy_2: string,
+    export xy: string `xml:"Xy"`,
+    export xy_2: string `xml:"XY"`,
     export xy_a: string `xml:"Xy,attr"`,
     export xya: string `xml:"XY,attr"`,
 }
@@ -167,9 +167,9 @@ export struct NameCasing {
 export struct NamePrecedence {
     export xml_name: Name `xml:"Parent"`,
     export from_tag: XMLNameWithoutTag `xml:"InTag"`,
-    export from_name_val: XMLNameWithoutTag,
+    export from_name_val: XMLNameWithoutTag `xml:"FromNameVal"`,
     export from_name_tag: XMLNameWithTag,
-    export in_field_name: string,
+    export in_field_name: string `xml:"InFieldName"`,
 }
 
 export struct XMLNameWithTag {
@@ -187,47 +187,47 @@ export struct NameInField {
 }
 
 export struct AttrTest {
-    export int: integer `xml:",attr"`,
+    export int: integer `xml:"Int,attr"`,
     export named: integer `xml:"int,attr"`,
-    export float: float `xml:",attr"`,
-    export uint8: uint8 `xml:",attr"`,
-    export bool: boolean `xml:",attr"`,
-    export str: string `xml:",attr"`,
-    export bytes: [byte] `xml:",attr"`,
+    export float: float `xml:"Float,attr"`,
+    export uint8: uint8 `xml:"Uint8,attr"`,
+    export bool: boolean `xml:"Bool,attr"`,
+    export str: string `xml:"Str,attr"`,
+    export bytes: [byte] `xml:"Bytes,attr"`,
 }
 
 export struct AttrsTest {
     export attrs: [Attr] `xml:",any,attr"`,
-    export int: integer `xml:",attr"`,
+    export int: integer `xml:"Int,attr"`,
     export named: integer `xml:"int,attr"`,
-    export float: float `xml:",attr"`,
-    export uint8: uint8 `xml:",attr"`,
-    export bool: boolean `xml:",attr"`,
-    export str: string `xml:",attr"`,
-    export bytes: [byte] `xml:",attr"`,
+    export float: float `xml:"Float,attr"`,
+    export uint8: uint8 `xml:"Uint8,attr"`,
+    export bool: boolean `xml:"Bool,attr"`,
+    export str: string `xml:"Str,attr"`,
+    export bytes: [byte] `xml:"Bytes,attr"`,
 }
 
 export struct OmitAttrTest {
-    export int: integer `xml:",attr,omitempty"`,
+    export int: integer `xml:"Int,attr,omitempty"`,
     export named: integer `xml:"int,attr,omitempty"`,
-    export float: float `xml:",attr,omitempty"`,
-    export uint8: uint8 `xml:",attr,omitempty"`,
-    export bool: boolean `xml:",attr,omitempty"`,
-    export str: string `xml:",attr,omitempty"`,
-    export bytes: [byte] `xml:",attr,omitempty"`,
-    export p_str: &string `xml:",attr,omitempty"`,
+    export float: float `xml:"Float,attr,omitempty"`,
+    export uint8: uint8 `xml:"Uint8,attr,omitempty"`,
+    export bool: boolean `xml:"Bool,attr,omitempty"`,
+    export str: string `xml:"Str,attr,omitempty"`,
+    export bytes: [byte] `xml:"Bytes,attr,omitempty"`,
+    export p_str: &string `xml:"PStr,attr,omitempty"`,
 }
 
 export struct OmitFieldTest {
-    export int: integer `xml:",omitempty"`,
+    export int: integer `xml:"Int,omitempty"`,
     export named: integer `xml:"int,omitempty"`,
-    export float: float `xml:",omitempty"`,
-    export uint8: uint8 `xml:",omitempty"`,
-    export bool: boolean `xml:",omitempty"`,
-    export str: string `xml:",omitempty"`,
-    export bytes: [byte] `xml:",omitempty"`,
-    export p_str: &string `xml:",omitempty"`,
-    export ptr: &PresenceTest `xml:",omitempty"`,
+    export float: float `xml:"Float,omitempty"`,
+    export uint8: uint8 `xml:"Uint8,omitempty"`,
+    export bool: boolean `xml:"Bool,omitempty"`,
+    export str: string `xml:"Str,omitempty"`,
+    export bytes: [byte] `xml:"Bytes,omitempty"`,
+    export p_str: &string `xml:"PStr,omitempty"`,
+    export ptr: &PresenceTest `xml:"Ptr,omitempty"`,
 }
 
 export struct AnyTest {
@@ -254,17 +254,17 @@ export struct AnyHolder {
 }
 
 export struct RecurseA {
-    export a: string,
-    export b: &RecurseB,
+    export a: string `xml:"A"`,
+    export b: &RecurseB `xml:"B"`,
 }
 
 export struct RecurseB {
-    export a: &RecurseA,
-    export b: string,
+    export a: &RecurseA `xml:"A"`,
+    export b: string `xml:"B"`,
 }
 
 export struct PresenceTest {
-    export exists: &struct {},
+    export exists: &struct {} `xml:"Exists"`,
 }
 
 export struct IgnoreTest {
@@ -274,19 +274,19 @@ export struct IgnoreTest {
 export type MyBytes = [byte]
 
 export struct Data {
-    export bytes: [byte],
-    export attr: [byte] `xml:",attr"`,
-    export custom: MyBytes,
+    export bytes: [byte] `xml:"Bytes"`,
+    export attr: [byte] `xml:"Attr,attr"`,
+    export custom: MyBytes `xml:"Custom"`,
 }
 
 export struct Plain {
-    export v: any,
+    export v: any `xml:"V"`,
 }
 
 export type MyInt = integer
 
 export struct EmbedInt {
-    export my_int: MyInt,
+    export MyInt,
 }
 
 export struct Strings {
@@ -307,8 +307,8 @@ export struct ChardataEmptyTest {
 }
 
 export struct PointerAnonFields {
-    export my_int: &MyInt,
-    export named_type: &NamedType,
+    export &MyInt,
+    export &NamedType,
 }
 
 export struct MyMarshalerTest {}
@@ -331,7 +331,7 @@ export function (m: &MyMarshalerAttrTest).unmarshal_xml_attr(attr: Attr) -> Erro
 }
 
 export struct MarshalerStruct {
-    export foo: MyMarshalerAttrTest `xml:",attr"`,
+    export foo: MyMarshalerAttrTest `xml:"Foo,attr"`,
 }
 
 export struct InnerStruct {
@@ -339,24 +339,24 @@ export struct InnerStruct {
 }
 
 export struct OuterStruct {
-    export inner_struct: InnerStruct,
+    export InnerStruct,
     export int_attr: integer `xml:"int,attr"`,
 }
 
 export struct OuterNamedStruct {
-    export inner_struct: InnerStruct,
+    export InnerStruct,
     export xml_name: Name `xml:"outerns test"`,
     export int_attr: integer `xml:"int,attr"`,
 }
 
 export struct OuterNamedOrderedStruct {
     export xml_name: Name `xml:"outerns test"`,
-    export inner_struct: InnerStruct,
+    export InnerStruct,
     export int_attr: integer `xml:"int,attr"`,
 }
 
 export struct OuterOuterStruct {
-    export outer_struct: OuterStruct,
+    export OuterStruct,
 }
 
 export struct NestedAndChardata {
@@ -391,133 +391,133 @@ export struct T1 {}
 export struct T2 {}
 
 export struct IndirComment {
-    export t1: T1,
+    export t1: T1 `xml:"T1"`,
     export comment: &string `xml:",comment"`,
-    export t2: T2,
+    export t2: T2 `xml:"T2"`,
 }
 
 export struct DirectComment {
-    export t1: T1,
+    export t1: T1 `xml:"T1"`,
     export comment: string `xml:",comment"`,
-    export t2: T2,
+    export t2: T2 `xml:"T2"`,
 }
 
 export struct IfaceComment {
-    export t1: T1,
+    export t1: T1 `xml:"T1"`,
     export comment: any `xml:",comment"`,
-    export t2: T2,
+    export t2: T2 `xml:"T2"`,
 }
 
 export struct IndirChardata {
-    export t1: T1,
+    export t1: T1 `xml:"T1"`,
     export chardata: &string `xml:",chardata"`,
-    export t2: T2,
+    export t2: T2 `xml:"T2"`,
 }
 
 export struct DirectChardata {
-    export t1: T1,
+    export t1: T1 `xml:"T1"`,
     export chardata: string `xml:",chardata"`,
-    export t2: T2,
+    export t2: T2 `xml:"T2"`,
 }
 
 export struct IfaceChardata {
-    export t1: T1,
+    export t1: T1 `xml:"T1"`,
     export chardata: any `xml:",chardata"`,
-    export t2: T2,
+    export t2: T2 `xml:"T2"`,
 }
 
 export struct IndirCDATA {
-    export t1: T1,
+    export t1: T1 `xml:"T1"`,
     export cdata: &string `xml:",cdata"`,
-    export t2: T2,
+    export t2: T2 `xml:"T2"`,
 }
 
 export struct DirectCDATA {
-    export t1: T1,
+    export t1: T1 `xml:"T1"`,
     export cdata: string `xml:",cdata"`,
-    export t2: T2,
+    export t2: T2 `xml:"T2"`,
 }
 
 export struct IfaceCDATA {
-    export t1: T1,
+    export t1: T1 `xml:"T1"`,
     export cdata: any `xml:",cdata"`,
-    export t2: T2,
+    export t2: T2 `xml:"T2"`,
 }
 
 export struct IndirInnerXML {
-    export t1: T1,
+    export t1: T1 `xml:"T1"`,
     export inner_xml: &string `xml:",innerxml"`,
-    export t2: T2,
+    export t2: T2 `xml:"T2"`,
 }
 
 export struct DirectInnerXML {
-    export t1: T1,
+    export t1: T1 `xml:"T1"`,
     export inner_xml: string `xml:",innerxml"`,
-    export t2: T2,
+    export t2: T2 `xml:"T2"`,
 }
 
 export struct IfaceInnerXML {
-    export t1: T1,
+    export t1: T1 `xml:"T1"`,
     export inner_xml: any `xml:",innerxml"`,
-    export t2: T2,
+    export t2: T2 `xml:"T2"`,
 }
 
 export struct IndirElement {
-    export t1: T1,
-    export element: &string,
-    export t2: T2,
+    export t1: T1 `xml:"T1"`,
+    export element: &string `xml:"Element"`,
+    export t2: T2 `xml:"T2"`,
 }
 
 export struct DirectElement {
-    export t1: T1,
-    export element: string,
-    export t2: T2,
+    export t1: T1 `xml:"T1"`,
+    export element: string `xml:"Element"`,
+    export t2: T2 `xml:"T2"`,
 }
 
 export struct IfaceElement {
-    export t1: T1,
-    export element: any,
-    export t2: T2,
+    export t1: T1 `xml:"T1"`,
+    export element: any `xml:"Element"`,
+    export t2: T2 `xml:"T2"`,
 }
 
 export struct IndirOmitEmpty {
-    export t1: T1,
-    export omit_empty: &string `xml:",omitempty"`,
-    export t2: T2,
+    export t1: T1 `xml:"T1"`,
+    export omit_empty: &string `xml:"OmitEmpty,omitempty"`,
+    export t2: T2 `xml:"T2"`,
 }
 
 export struct DirectOmitEmpty {
-    export t1: T1,
-    export omit_empty: string `xml:",omitempty"`,
-    export t2: T2,
+    export t1: T1 `xml:"T1"`,
+    export omit_empty: string `xml:"OmitEmpty,omitempty"`,
+    export t2: T2 `xml:"T2"`,
 }
 
 export struct IfaceOmitEmpty {
-    export t1: T1,
-    export omit_empty: any `xml:",omitempty"`,
-    export t2: T2,
+    export t1: T1 `xml:"T1"`,
+    export omit_empty: any `xml:"OmitEmpty,omitempty"`,
+    export t2: T2 `xml:"T2"`,
 }
 
 export struct IndirAny {
-    export t1: T1,
+    export t1: T1 `xml:"T1"`,
     export any: &string `xml:",any"`,
-    export t2: T2,
+    export t2: T2 `xml:"T2"`,
 }
 
 export struct DirectAny {
-    export t1: T1,
+    export t1: T1 `xml:"T1"`,
     export any: string `xml:",any"`,
-    export t2: T2,
+    export t2: T2 `xml:"T2"`,
 }
 
 export struct IfaceAny {
-    export t1: T1,
+    export t1: T1 `xml:"T1"`,
     export any: any `xml:",any"`,
-    export t2: T2,
+    export t2: T2 `xml:"T2"`,
 }
 
 export struct Generic<T> {
-    export x: T,
+    export x: T `xml:"X"`,
 }
 
 let mutable name_attr = "Sarah"
@@ -552,10 +552,10 @@ let marshal_tests: [struct { export value: any, export expect_xml: string, expor
     c1: "c1",
     d1: "d1",
 }, expect_xml: "<top xmlns=\"space0\">" + "<x><a>a</a><b>b</b>" + "<c xmlns=\"space\">c</c>" + "<c xmlns=\"space1\">c1</c>" + "<d xmlns=\"space1\">d1</d>" + "</x>" + "</top>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &struct { export xml_name: struct {} `xml:"top"`, export b: string `xml:"space x>b"`, export b1: string `xml:"space1 x>b"` } { b: "b", b1: "b1" }, expect_xml: "<top>" + "<x><b xmlns=\"space\">b</b>" + "<b xmlns=\"space1\">b1</b></x>" + "</top>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &EmbedA {
-    embed_c: EmbedC { field_a1: "", field_a2: "", field_b: "A.C.B", field_c: "A.C.C" },
-    embed_b: EmbedB { field_b: "A.B.B", embed_c: &EmbedC { field_a1: "A.B.C.A1", field_a2: "A.B.C.A2", field_b: "", field_c: "A.B.C.C" } },
+    EmbedC: EmbedC { field_a1: "", field_a2: "", field_b: "A.C.B", field_c: "A.C.C" },
+    embed_b: EmbedB { field_b: "A.B.B", EmbedC: &EmbedC { field_a1: "A.B.C.A1", field_a2: "A.B.C.A2", field_b: "", field_c: "A.B.C.C" } },
     field_a: "A.A",
-    embed_d: EmbedD { field_e: "A.D.E" },
+    EmbedD: EmbedD { field_e: "A.D.E" },
 }, expect_xml: "<EmbedA>" + "<FieldB>A.C.B</FieldB>" + "<FieldC>A.C.C</FieldC>" + "<EmbedB>" + "<FieldB>A.B.B</FieldB>" + "<FieldA>" + "<A1>A.B.C.A1</A1>" + "<A2>A.B.C.A2</A2>" + "</FieldA>" + "<FieldC>A.B.C.C</FieldC>" + "</EmbedB>" + "<FieldA>A.A</FieldA>" + "<FieldE>A.D.E</FieldE>" + "</EmbedA>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &EmbedB {}, expect_xml: "<EmbedB><FieldB></FieldB></EmbedB>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &PointerAnonFields {}, expect_xml: "<PointerAnonFields></PointerAnonFields>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &NameCasing { xy: "mixed", xy_2: "upper", xy_a: "mixedA", xya: "upperA" }, expect_xml: "<casing Xy=\"mixedA\" XY=\"upperA\"><Xy>mixed</Xy><XY>upper</XY></casing>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &NamePrecedence {
     from_tag: XMLNameWithoutTag { value: "A" },
     from_name_val: XMLNameWithoutTag { xml_name: Name { local: "InXMLName" }, value: "B" },
@@ -611,7 +611,7 @@ let marshal_tests: [struct { export value: any, export expect_xml: string, expor
     bytes: "byt" as [byte],
     p_str: &empty,
     ptr: &PresenceTest {},
-}, expect_xml: "<OmitFieldTest>" + "<Int>8</Int>" + "<int>9</int>" + "<Float>23.5</Float>" + "<Uint8>255</Uint8>" + "<Bool>true</Bool>" + "<Str>str</Str>" + "<Bytes>byt</Bytes>" + "<PStr></PStr>" + "<Ptr></Ptr>" + "</OmitFieldTest>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &OmitFieldTest {}, expect_xml: "<OmitFieldTest></OmitFieldTest>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<a><nested><value>known</value></nested><other><sub>unknown</sub></other></a>", value: &AnyTest { nested: "known", any_field: AnyHolder { xml_name: Name { local: "other" }, xml: "<sub>unknown</sub>" } } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &AnyTest { nested: "known", any_field: AnyHolder { xml: "<unknown/>", xml_name: Name { local: "AnyField" } } }, expect_xml: "<a><nested><value>known</value></nested><AnyField><unknown/></AnyField></a>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<a><nested><value>b</value></nested></a>", value: &AnyOmitTest { nested: "b" } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<a><nested><value>b</value></nested><c><d>e</d></c><g xmlns=\"f\"><h>i</h></g></a>", value: &AnySliceTest { nested: "b", any_field: [AnyHolder { xml_name: Name { local: "c" }, xml: "<d>e</d>" }, AnyHolder { xml_name: Name { space: "f", local: "g" }, xml: "<h>i</h>" }] } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<a><nested><value>b</value></nested></a>", value: &AnySliceTest { nested: "b" } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &RecurseA { a: "a1", b: &RecurseB { a: &RecurseA { a: "a2", b: nil }, b: "b1" } }, expect_xml: "<RecurseA><A>a1</A><B><A><A>a2</A></A><B>b1</B></B></RecurseA>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IgnoreTest></IgnoreTest>", value: &IgnoreTest {} }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IgnoreTest></IgnoreTest>", value: &IgnoreTest { public_secret: "can't tell" }, marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IgnoreTest><PublicSecret>ignore me</PublicSecret></IgnoreTest>", value: &IgnoreTest {}, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<a><nested><value>dquote: &#34;; squote: &#39;; ampersand: &amp;; less: &lt;; greater: &gt;;</value></nested><empty></empty></a>", value: &AnyTest { nested: "dquote: \"; squote: '; ampersand: &; less: <; greater: >;", any_field: AnyHolder { xml_name: Name { local: "empty" } } } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<a><nested><value>newline: &#xA;; cr: &#xD;; tab: &#x9;;</value></nested><AnyField></AnyField></a>", value: &AnyTest { nested: "newline: \n; cr: \r; tab: \t;", any_field: AnyHolder { xml_name: Name { local: "AnyField" } } } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<a><nested><value>1\r2\r\n3\n\r4\n5</value></nested></a>", value: &AnyTest { nested: "1\n2\n3\n\n4\n5" }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<EmbedInt><MyInt>42</MyInt></EmbedInt>", value: &EmbedInt { my_int: 42 } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<CDataTest></CDataTest>", value: &CDataTest {} }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<CDataTest><![CDATA[http://example.com/tests/1?foo=1&bar=baz]]></CDataTest>", value: &CDataTest { chardata: "http://example.com/tests/1?foo=1&bar=baz" } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<CDataTest><![CDATA[Literal <![CDATA[Nested]]]]><![CDATA[>!]]></CDataTest>", value: &CDataTest { chardata: "Literal <![CDATA[Nested]]>!" } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<CDataTest><![CDATA[<![CDATA[Nested]]]]><![CDATA[> Literal!]]></CDataTest>", value: &CDataTest { chardata: "<![CDATA[Nested]]> Literal!" } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<CDataTest><![CDATA[<![CDATA[Nested]]]]><![CDATA[> Literal! <![CDATA[Nested]]]]><![CDATA[> Literal!]]></CDataTest>", value: &CDataTest { chardata: "<![CDATA[Nested]]> Literal! <![CDATA[Nested]]> Literal!" } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<CDataTest><![CDATA[<![CDATA[<![CDATA[Nested]]]]><![CDATA[>]]]]><![CDATA[>]]></CDataTest>", value: &CDataTest { chardata: "<![CDATA[<![CDATA[Nested]]>]]>" } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<Strings><A></A></Strings>", value: &Strings {} }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<MyMarshalerTest>hello world</MyMarshalerTest>", value: &MyMarshalerTest {} }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<MarshalerStruct Foo=\"hello world\"></MarshalerStruct>", value: &MarshalerStruct {} }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<outer xmlns=\"testns\" int=\"10\"></outer>", value: &OuterStruct { int_attr: 10 } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<test xmlns=\"outerns\" int=\"10\"></test>", value: &OuterNamedStruct { xml_name: Name { space: "outerns", local: "test" }, int_attr: 10 } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<test xmlns=\"outerns\" int=\"10\"></test>", value: &OuterNamedOrderedStruct { xml_name: Name { space: "outerns", local: "test" }, int_attr: 10 } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<outer xmlns=\"testns\" int=\"10\"></outer>", value: &OuterOuterStruct { outer_struct: OuterStruct { int_attr: 10 } } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<NestedAndChardata><A><B></B><B></B></A>test</NestedAndChardata>", value: &NestedAndChardata { ab: ([string])::with_length(2), chardata: "test" } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<NestedAndComment><A><B></B><B></B></A><!--test--></NestedAndComment>", value: &NestedAndComment { ab: ([string])::with_length(2), comment: "test" } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<NestedAndCData><A><B></B><B></B></A><![CDATA[test]]></NestedAndCData>", value: &NestedAndCData { ab: ([string])::with_length(2), cdata: "test" } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirComment><T1></T1><!--hi--><T2></T2></IndirComment>", value: &IndirComment { comment: stringptr("hi") }, marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirComment><T1></T1><T2></T2></IndirComment>", value: &IndirComment { comment: stringptr("") }, marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirComment><T1></T1><T2></T2></IndirComment>", value: &IndirComment { comment: nil }, marshal_error: "xml: bad type for comment field of xml.IndirComment" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirComment><T1></T1><!--hi--><T2></T2></IndirComment>", value: &IndirComment { comment: nil }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceComment><T1></T1><!--hi--><T2></T2></IfaceComment>", value: &IfaceComment { comment: "hi" }, marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceComment><T1></T1><!--hi--><T2></T2></IfaceComment>", value: &IfaceComment { comment: nil }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceComment><T1></T1><T2></T2></IfaceComment>", value: &IfaceComment { comment: nil }, marshal_error: "xml: bad type for comment field of xml.IfaceComment" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceComment><T1></T1><T2></T2></IfaceComment>", value: &IfaceComment { comment: nil }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<DirectComment><T1></T1><!--hi--><T2></T2></DirectComment>", value: &DirectComment { comment: "hi" as string } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<DirectComment><T1></T1><T2></T2></DirectComment>", value: &DirectComment { comment: "" as string } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirChardata><T1></T1>hi<T2></T2></IndirChardata>", value: &IndirChardata { chardata: stringptr("hi") } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirChardata><T1></T1><![CDATA[hi]]><T2></T2></IndirChardata>", value: &IndirChardata { chardata: stringptr("hi") }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirChardata><T1></T1><T2></T2></IndirChardata>", value: &IndirChardata { chardata: stringptr("") } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirChardata><T1></T1><T2></T2></IndirChardata>", value: &IndirChardata { chardata: nil }, marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceChardata><T1></T1>hi<T2></T2></IfaceChardata>", value: &IfaceChardata { chardata: "hi" as string }, unmarshal_error: "cannot unmarshal into interface {}" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } {
+}, expect_xml: "<OmitFieldTest>" + "<Int>8</Int>" + "<int>9</int>" + "<Float>23.5</Float>" + "<Uint8>255</Uint8>" + "<Bool>true</Bool>" + "<Str>str</Str>" + "<Bytes>byt</Bytes>" + "<PStr></PStr>" + "<Ptr></Ptr>" + "</OmitFieldTest>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &OmitFieldTest {}, expect_xml: "<OmitFieldTest></OmitFieldTest>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<a><nested><value>known</value></nested><other><sub>unknown</sub></other></a>", value: &AnyTest { nested: "known", any_field: AnyHolder { xml_name: Name { local: "other" }, xml: "<sub>unknown</sub>" } } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &AnyTest { nested: "known", any_field: AnyHolder { xml: "<unknown/>", xml_name: Name { local: "AnyField" } } }, expect_xml: "<a><nested><value>known</value></nested><AnyField><unknown/></AnyField></a>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<a><nested><value>b</value></nested></a>", value: &AnyOmitTest { nested: "b" } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<a><nested><value>b</value></nested><c><d>e</d></c><g xmlns=\"f\"><h>i</h></g></a>", value: &AnySliceTest { nested: "b", any_field: [AnyHolder { xml_name: Name { local: "c" }, xml: "<d>e</d>" }, AnyHolder { xml_name: Name { space: "f", local: "g" }, xml: "<h>i</h>" }] } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<a><nested><value>b</value></nested></a>", value: &AnySliceTest { nested: "b" } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { value: &RecurseA { a: "a1", b: &RecurseB { a: &RecurseA { a: "a2", b: nil }, b: "b1" } }, expect_xml: "<RecurseA><A>a1</A><B><A><A>a2</A></A><B>b1</B></B></RecurseA>" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IgnoreTest></IgnoreTest>", value: &IgnoreTest {} }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IgnoreTest></IgnoreTest>", value: &IgnoreTest { public_secret: "can't tell" }, marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IgnoreTest><PublicSecret>ignore me</PublicSecret></IgnoreTest>", value: &IgnoreTest {}, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<a><nested><value>dquote: &#34;; squote: &#39;; ampersand: &amp;; less: &lt;; greater: &gt;;</value></nested><empty></empty></a>", value: &AnyTest { nested: "dquote: \"; squote: '; ampersand: &; less: <; greater: >;", any_field: AnyHolder { xml_name: Name { local: "empty" } } } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<a><nested><value>newline: &#xA;; cr: &#xD;; tab: &#x9;;</value></nested><AnyField></AnyField></a>", value: &AnyTest { nested: "newline: \n; cr: \r; tab: \t;", any_field: AnyHolder { xml_name: Name { local: "AnyField" } } } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<a><nested><value>1\r2\r\n3\n\r4\n5</value></nested></a>", value: &AnyTest { nested: "1\n2\n3\n\n4\n5" }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<EmbedInt><MyInt>42</MyInt></EmbedInt>", value: &EmbedInt { MyInt: 42 } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<CDataTest></CDataTest>", value: &CDataTest {} }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<CDataTest><![CDATA[http://example.com/tests/1?foo=1&bar=baz]]></CDataTest>", value: &CDataTest { chardata: "http://example.com/tests/1?foo=1&bar=baz" } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<CDataTest><![CDATA[Literal <![CDATA[Nested]]]]><![CDATA[>!]]></CDataTest>", value: &CDataTest { chardata: "Literal <![CDATA[Nested]]>!" } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<CDataTest><![CDATA[<![CDATA[Nested]]]]><![CDATA[> Literal!]]></CDataTest>", value: &CDataTest { chardata: "<![CDATA[Nested]]> Literal!" } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<CDataTest><![CDATA[<![CDATA[Nested]]]]><![CDATA[> Literal! <![CDATA[Nested]]]]><![CDATA[> Literal!]]></CDataTest>", value: &CDataTest { chardata: "<![CDATA[Nested]]> Literal! <![CDATA[Nested]]> Literal!" } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<CDataTest><![CDATA[<![CDATA[<![CDATA[Nested]]]]><![CDATA[>]]]]><![CDATA[>]]></CDataTest>", value: &CDataTest { chardata: "<![CDATA[<![CDATA[Nested]]>]]>" } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<Strings><A></A></Strings>", value: &Strings {} }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<MyMarshalerTest>hello world</MyMarshalerTest>", value: &MyMarshalerTest {} }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<MarshalerStruct Foo=\"hello world\"></MarshalerStruct>", value: &MarshalerStruct {} }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<outer xmlns=\"testns\" int=\"10\"></outer>", value: &OuterStruct { int_attr: 10 } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<test xmlns=\"outerns\" int=\"10\"></test>", value: &OuterNamedStruct { xml_name: Name { space: "outerns", local: "test" }, int_attr: 10 } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<test xmlns=\"outerns\" int=\"10\"></test>", value: &OuterNamedOrderedStruct { xml_name: Name { space: "outerns", local: "test" }, int_attr: 10 } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<outer xmlns=\"testns\" int=\"10\"></outer>", value: &OuterOuterStruct { OuterStruct: OuterStruct { int_attr: 10 } } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<NestedAndChardata><A><B></B><B></B></A>test</NestedAndChardata>", value: &NestedAndChardata { ab: ([string])::with_length(2), chardata: "test" } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<NestedAndComment><A><B></B><B></B></A><!--test--></NestedAndComment>", value: &NestedAndComment { ab: ([string])::with_length(2), comment: "test" } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<NestedAndCData><A><B></B><B></B></A><![CDATA[test]]></NestedAndCData>", value: &NestedAndCData { ab: ([string])::with_length(2), cdata: "test" } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirComment><T1></T1><!--hi--><T2></T2></IndirComment>", value: &IndirComment { comment: stringptr("hi") }, marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirComment><T1></T1><T2></T2></IndirComment>", value: &IndirComment { comment: stringptr("") }, marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirComment><T1></T1><T2></T2></IndirComment>", value: &IndirComment { comment: nil }, marshal_error: "xml: bad type for comment field of xml.IndirComment" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirComment><T1></T1><!--hi--><T2></T2></IndirComment>", value: &IndirComment { comment: nil }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceComment><T1></T1><!--hi--><T2></T2></IfaceComment>", value: &IfaceComment { comment: "hi" }, marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceComment><T1></T1><!--hi--><T2></T2></IfaceComment>", value: &IfaceComment { comment: nil }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceComment><T1></T1><T2></T2></IfaceComment>", value: &IfaceComment { comment: nil }, marshal_error: "xml: bad type for comment field of xml.IfaceComment" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceComment><T1></T1><T2></T2></IfaceComment>", value: &IfaceComment { comment: nil }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<DirectComment><T1></T1><!--hi--><T2></T2></DirectComment>", value: &DirectComment { comment: "hi" as string } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<DirectComment><T1></T1><T2></T2></DirectComment>", value: &DirectComment { comment: "" as string } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirChardata><T1></T1>hi<T2></T2></IndirChardata>", value: &IndirChardata { chardata: stringptr("hi") } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirChardata><T1></T1><![CDATA[hi]]><T2></T2></IndirChardata>", value: &IndirChardata { chardata: stringptr("hi") }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirChardata><T1></T1><T2></T2></IndirChardata>", value: &IndirChardata { chardata: stringptr("") } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirChardata><T1></T1><T2></T2></IndirChardata>", value: &IndirChardata { chardata: nil }, marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceChardata><T1></T1>hi<T2></T2></IfaceChardata>", value: &IfaceChardata { chardata: "hi" as string }, unmarshal_error: "cannot unmarshal into interface {}" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } {
     expect_xml: "<IfaceChardata><T1></T1><![CDATA[hi]]><T2></T2></IfaceChardata>",
     value: &IfaceChardata { chardata: "hi" as string },
     unmarshal_only: true,
@@ -621,7 +621,7 @@ let marshal_tests: [struct { export value: any, export expect_xml: string, expor
     value: &IfaceCDATA { cdata: "hi" as string },
     unmarshal_only: true,
     unmarshal_error: "cannot unmarshal into interface {}",
-}, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceCDATA><T1></T1><T2></T2></IfaceCDATA>", value: &IfaceCDATA { cdata: "" as string }, unmarshal_error: "cannot unmarshal into interface {}" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceCDATA><T1></T1><T2></T2></IfaceCDATA>", value: &IfaceCDATA { cdata: nil }, unmarshal_error: "cannot unmarshal into interface {}" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<DirectCDATA><T1></T1><![CDATA[hi]]><T2></T2></DirectCDATA>", value: &DirectCDATA { cdata: "hi" as string } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<DirectCDATA><T1></T1>hi<T2></T2></DirectCDATA>", value: &DirectCDATA { cdata: "hi" as string }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<DirectCDATA><T1></T1><T2></T2></DirectCDATA>", value: &DirectCDATA { cdata: "" as string } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirInnerXML><T1></T1><hi/><T2></T2></IndirInnerXML>", value: &IndirInnerXML { inner_xml: stringptr("<hi/>") }, marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirInnerXML><T1></T1><T2></T2></IndirInnerXML>", value: &IndirInnerXML { inner_xml: stringptr("") }, marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirInnerXML><T1></T1><T2></T2></IndirInnerXML>", value: &IndirInnerXML { inner_xml: nil } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirInnerXML><T1></T1><hi/><T2></T2></IndirInnerXML>", value: &IndirInnerXML { inner_xml: nil }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceInnerXML><T1></T1><hi/><T2></T2></IfaceInnerXML>", value: &IfaceInnerXML { inner_xml: "<hi/>" }, marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceInnerXML><T1></T1><hi/><T2></T2></IfaceInnerXML>", value: &IfaceInnerXML { inner_xml: nil }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceInnerXML><T1></T1><T2></T2></IfaceInnerXML>", value: &IfaceInnerXML { inner_xml: nil } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceInnerXML><T1></T1><T2></T2></IfaceInnerXML>", value: &IfaceInnerXML { inner_xml: nil }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<DirectInnerXML><T1></T1><hi/><T2></T2></DirectInnerXML>", value: &DirectInnerXML { inner_xml: "<hi/>" as string }, marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<DirectInnerXML><T1></T1><hi/><T2></T2></DirectInnerXML>", value: &DirectInnerXML { inner_xml: "<T1></T1><hi/><T2></T2>" as string }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<DirectInnerXML><T1></T1><T2></T2></DirectInnerXML>", value: &DirectInnerXML { inner_xml: "" as string }, marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<DirectInnerXML><T1></T1><T2></T2></DirectInnerXML>", value: &DirectInnerXML { inner_xml: "<T1></T1><T2></T2>" as string }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirElement><T1></T1><Element>hi</Element><T2></T2></IndirElement>", value: &IndirElement { element: stringptr("hi") } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirElement><T1></T1><Element></Element><T2></T2></IndirElement>", value: &IndirElement { element: stringptr("") } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirElement><T1></T1><T2></T2></IndirElement>", value: &IndirElement { element: nil } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceElement><T1></T1><Element>hi</Element><T2></T2></IfaceElement>", value: &IfaceElement { element: "hi" }, marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceElement><T1></T1><Element>hi</Element><T2></T2></IfaceElement>", value: &IfaceElement { element: nil }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceElement><T1></T1><T2></T2></IfaceElement>", value: &IfaceElement { element: nil } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceElement><T1></T1><T2></T2></IfaceElement>", value: &IfaceElement { element: nil }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<DirectElement><T1></T1><Element>hi</Element><T2></T2></DirectElement>", value: &DirectElement { element: "hi" as string } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<DirectElement><T1></T1><Element></Element><T2></T2></DirectElement>", value: &DirectElement { element: "" as string } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirOmitEmpty><T1></T1><OmitEmpty>hi</OmitEmpty><T2></T2></IndirOmitEmpty>", value: &IndirOmitEmpty { omit_empty: stringptr("hi") } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirOmitEmpty><T1></T1><OmitEmpty></OmitEmpty><T2></T2></IndirOmitEmpty>", value: &IndirOmitEmpty { omit_empty: stringptr("") }, marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirOmitEmpty><T1></T1><OmitEmpty></OmitEmpty><T2></T2></IndirOmitEmpty>", value: &IndirOmitEmpty { omit_empty: stringptr("") }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirOmitEmpty><T1></T1><T2></T2></IndirOmitEmpty>", value: &IndirOmitEmpty { omit_empty: nil } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceOmitEmpty><T1></T1><OmitEmpty>hi</OmitEmpty><T2></T2></IfaceOmitEmpty>", value: &IfaceOmitEmpty { omit_empty: "hi" }, marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceOmitEmpty><T1></T1><OmitEmpty>hi</OmitEmpty><T2></T2></IfaceOmitEmpty>", value: &IfaceOmitEmpty { omit_empty: nil }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceOmitEmpty><T1></T1><T2></T2></IfaceOmitEmpty>", value: &IfaceOmitEmpty { omit_empty: nil } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceOmitEmpty><T1></T1><T2></T2></IfaceOmitEmpty>", value: &IfaceOmitEmpty { omit_empty: nil }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<DirectOmitEmpty><T1></T1><OmitEmpty>hi</OmitEmpty><T2></T2></DirectOmitEmpty>", value: &DirectOmitEmpty { omit_empty: "hi" as string } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<DirectOmitEmpty><T1></T1><T2></T2></DirectOmitEmpty>", value: &DirectOmitEmpty { omit_empty: "" as string } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirAny><T1></T1><Any>hi</Any><T2></T2></IndirAny>", value: &IndirAny { any: stringptr("hi") } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirAny><T1></T1><Any></Any><T2></T2></IndirAny>", value: &IndirAny { any: stringptr("") } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirAny><T1></T1><T2></T2></IndirAny>", value: &IndirAny { any: nil } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceAny><T1></T1><Any>hi</Any><T2></T2></IfaceAny>", value: &IfaceAny { any: "hi" }, marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceAny><T1></T1><Any>hi</Any><T2></T2></IfaceAny>", value: &IfaceAny { any: nil }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceAny><T1></T1><T2></T2></IfaceAny>", value: &IfaceAny { any: nil } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceAny><T1></T1><T2></T2></IfaceAny>", value: &IfaceAny { any: nil }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<DirectAny><T1></T1><Any>hi</Any><T2></T2></DirectAny>", value: &DirectAny { any: "hi" as string } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<DirectAny><T1></T1><Any></Any><T2></T2></DirectAny>", value: &DirectAny { any: "" as string } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirFoo><T1></T1><Foo>hi</Foo><T2></T2></IndirFoo>", value: &IndirAny { any: stringptr("hi") }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirFoo><T1></T1><Foo></Foo><T2></T2></IndirFoo>", value: &IndirAny { any: stringptr("") }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirFoo><T1></T1><T2></T2></IndirFoo>", value: &IndirAny { any: nil }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceFoo><T1></T1><Foo>hi</Foo><T2></T2></IfaceFoo>", value: &IfaceAny { any: nil }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceFoo><T1></T1><T2></T2></IfaceFoo>", value: &IfaceAny { any: nil }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceFoo><T1></T1><T2></T2></IfaceFoo>", value: &IfaceAny { any: nil }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<DirectFoo><T1></T1><Foo>hi</Foo><T2></T2></DirectFoo>", value: &DirectAny { any: "hi" as string }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<DirectFoo><T1></T1><Foo></Foo><T2></T2></DirectFoo>", value: &DirectAny { any: "" as string }, unmarshal_only: true }]
+}, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceCDATA><T1></T1><T2></T2></IfaceCDATA>", value: &IfaceCDATA { cdata: "" as string }, unmarshal_error: "cannot unmarshal into interface {}" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceCDATA><T1></T1><T2></T2></IfaceCDATA>", value: &IfaceCDATA { cdata: nil }, unmarshal_error: "cannot unmarshal into interface {}" }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<DirectCDATA><T1></T1><![CDATA[hi]]><T2></T2></DirectCDATA>", value: &DirectCDATA { cdata: "hi" as string } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<DirectCDATA><T1></T1>hi<T2></T2></DirectCDATA>", value: &DirectCDATA { cdata: "hi" as string }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<DirectCDATA><T1></T1><T2></T2></DirectCDATA>", value: &DirectCDATA { cdata: "" as string } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirInnerXML><T1></T1><hi/><T2></T2></IndirInnerXML>", value: &IndirInnerXML { inner_xml: stringptr("<hi/>") }, marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirInnerXML><T1></T1><T2></T2></IndirInnerXML>", value: &IndirInnerXML { inner_xml: stringptr("") }, marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirInnerXML><T1></T1><T2></T2></IndirInnerXML>", value: &IndirInnerXML { inner_xml: nil } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirInnerXML><T1></T1><hi/><T2></T2></IndirInnerXML>", value: &IndirInnerXML { inner_xml: nil }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceInnerXML><T1></T1><hi/><T2></T2></IfaceInnerXML>", value: &IfaceInnerXML { inner_xml: "<hi/>" }, marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceInnerXML><T1></T1><hi/><T2></T2></IfaceInnerXML>", value: &IfaceInnerXML { inner_xml: nil }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceInnerXML><T1></T1><T2></T2></IfaceInnerXML>", value: &IfaceInnerXML { inner_xml: nil } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceInnerXML><T1></T1><T2></T2></IfaceInnerXML>", value: &IfaceInnerXML { inner_xml: nil }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<DirectInnerXML><T1></T1><hi/><T2></T2></DirectInnerXML>", value: &DirectInnerXML { inner_xml: "<hi/>" as string }, marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<DirectInnerXML><T1></T1><hi/><T2></T2></DirectInnerXML>", value: &DirectInnerXML { inner_xml: "<T1></T1><hi/><T2></T2>" as string }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<DirectInnerXML><T1></T1><T2></T2></DirectInnerXML>", value: &DirectInnerXML { inner_xml: "" as string }, marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<DirectInnerXML><T1></T1><T2></T2></DirectInnerXML>", value: &DirectInnerXML { inner_xml: "<T1></T1><T2></T2>" as string }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirElement><T1></T1><Element>hi</Element><T2></T2></IndirElement>", value: &IndirElement { element: stringptr("hi") } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirElement><T1></T1><Element></Element><T2></T2></IndirElement>", value: &IndirElement { element: stringptr("") } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirElement><T1></T1><T2></T2></IndirElement>", value: &IndirElement { element: nil } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceElement><T1></T1><Element>hi</Element><T2></T2></IfaceElement>", value: &IfaceElement { element: "hi" }, marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceElement><T1></T1><Element>hi</Element><T2></T2></IfaceElement>", value: &IfaceElement { element: nil }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceElement><T1></T1><T2></T2></IfaceElement>", value: &IfaceElement { element: nil } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceElement><T1></T1><T2></T2></IfaceElement>", value: &IfaceElement { element: nil }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<DirectElement><T1></T1><Element>hi</Element><T2></T2></DirectElement>", value: &DirectElement { element: "hi" as string } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<DirectElement><T1></T1><Element></Element><T2></T2></DirectElement>", value: &DirectElement { element: "" as string } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirOmitEmpty><T1></T1><OmitEmpty>hi</OmitEmpty><T2></T2></IndirOmitEmpty>", value: &IndirOmitEmpty { omit_empty: stringptr("hi") } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirOmitEmpty><T1></T1><OmitEmpty></OmitEmpty><T2></T2></IndirOmitEmpty>", value: &IndirOmitEmpty { omit_empty: stringptr("") }, marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirOmitEmpty><T1></T1><OmitEmpty></OmitEmpty><T2></T2></IndirOmitEmpty>", value: &IndirOmitEmpty { omit_empty: stringptr("") }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirOmitEmpty><T1></T1><T2></T2></IndirOmitEmpty>", value: &IndirOmitEmpty { omit_empty: nil } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceOmitEmpty><T1></T1><OmitEmpty>hi</OmitEmpty><T2></T2></IfaceOmitEmpty>", value: &IfaceOmitEmpty { omit_empty: "hi" }, marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceOmitEmpty><T1></T1><OmitEmpty>hi</OmitEmpty><T2></T2></IfaceOmitEmpty>", value: &IfaceOmitEmpty { omit_empty: nil }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceOmitEmpty><T1></T1><T2></T2></IfaceOmitEmpty>", value: &IfaceOmitEmpty { omit_empty: nil } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceOmitEmpty><T1></T1><T2></T2></IfaceOmitEmpty>", value: &IfaceOmitEmpty { omit_empty: nil }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<DirectOmitEmpty><T1></T1><OmitEmpty>hi</OmitEmpty><T2></T2></DirectOmitEmpty>", value: &DirectOmitEmpty { omit_empty: "hi" as string } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<DirectOmitEmpty><T1></T1><T2></T2></DirectOmitEmpty>", value: &DirectOmitEmpty { omit_empty: "" as string } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirAny><T1></T1><any>hi</any><T2></T2></IndirAny>", value: &IndirAny { any: stringptr("hi") } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirAny><T1></T1><any></any><T2></T2></IndirAny>", value: &IndirAny { any: stringptr("") } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirAny><T1></T1><T2></T2></IndirAny>", value: &IndirAny { any: nil } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceAny><T1></T1><any>hi</any><T2></T2></IfaceAny>", value: &IfaceAny { any: "hi" }, marshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceAny><T1></T1><any>hi</any><T2></T2></IfaceAny>", value: &IfaceAny { any: nil }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceAny><T1></T1><T2></T2></IfaceAny>", value: &IfaceAny { any: nil } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceAny><T1></T1><T2></T2></IfaceAny>", value: &IfaceAny { any: nil }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<DirectAny><T1></T1><any>hi</any><T2></T2></DirectAny>", value: &DirectAny { any: "hi" as string } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<DirectAny><T1></T1><any></any><T2></T2></DirectAny>", value: &DirectAny { any: "" as string } }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirFoo><T1></T1><Foo>hi</Foo><T2></T2></IndirFoo>", value: &IndirAny { any: stringptr("hi") }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirFoo><T1></T1><Foo></Foo><T2></T2></IndirFoo>", value: &IndirAny { any: stringptr("") }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IndirFoo><T1></T1><T2></T2></IndirFoo>", value: &IndirAny { any: nil }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceFoo><T1></T1><Foo>hi</Foo><T2></T2></IfaceFoo>", value: &IfaceAny { any: nil }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceFoo><T1></T1><T2></T2></IfaceFoo>", value: &IfaceAny { any: nil }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<IfaceFoo><T1></T1><T2></T2></IfaceFoo>", value: &IfaceAny { any: nil }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<DirectFoo><T1></T1><Foo>hi</Foo><T2></T2></DirectFoo>", value: &DirectAny { any: "hi" as string }, unmarshal_only: true }, struct { export value: any, export expect_xml: string, export marshal_only: boolean, export marshal_error: string, export unmarshal_only: boolean, export unmarshal_error: string } { expect_xml: "<DirectFoo><T1></T1><Foo></Foo><T2></T2></DirectFoo>", value: &DirectAny { any: "" as string }, unmarshal_only: true }]
 
 export function test_marshal(mutable t: &testing::T) {
     for (idx, test) in marshal_tests {
@@ -770,8 +770,8 @@ export function test_marshal_indent(mutable t: &testing::T) {
 }
 
 struct LimitedBytesWriter {
-    w: io::Writer,
-    remain: integer,
+    w: io::Writer `xml:"w"`,
+    remain: integer `xml:"remain"`,
 }
 
 export function (mutable lw: &LimitedBytesWriter).write(mutable p: [byte]) -> (integer, Error) {
@@ -876,7 +876,7 @@ export function benchmark_unmarshal(mutable b: &testing::B) {
 export function test_struct_pointer_marshal(mutable t: &testing::T) {
     struct A {
         export xml_name: string `xml:"a"`,
-        export b: [any],
+        export b: [any] `xml:"B"`,
     }
     struct C {
         export xml_name: Name,
@@ -1112,7 +1112,7 @@ export function test_issue16158(mutable t: &testing::T) {
 
 export struct InvalidXMLName {
     export xml_name: Name `xml:"error"`,
-    export type: struct { export xml_name: Name `xml:"type,attr"` },
+    export type: struct { export xml_name: Name `xml:"type,attr"` } `xml:"Type"`,
 }
 
 export function test_invalid_xml_name(mutable t: &testing::T) {
@@ -1137,7 +1137,7 @@ export function test_invalid_xml_name(mutable t: &testing::T) {
 export struct LayerOne {
     export xml_name: Name `xml:"l1"`,
     export value: &float `xml:"value,omitempty"`,
-    export layer_two: &LayerTwo `xml:",omitempty"`,
+    export &LayerTwo `xml:",omitempty"`,
 }
 
 export struct LayerTwo {

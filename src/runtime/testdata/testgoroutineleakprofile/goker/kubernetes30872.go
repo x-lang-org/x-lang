@@ -94,28 +94,28 @@ type federatedInformerImpl_kubernetes30872 struct {
 }
 
 func (f *federatedInformerImpl_kubernetes30872) ClustersSynced() {
-	f.Lock() // L1
-	defer f.Unlock()
+	f.lock() // L1
+	defer f.unlock()
 	f.clusterInformer.controller.HasSynced()
 }
 
 func (f *federatedInformerImpl_kubernetes30872) addCluster() {
-	f.Lock() // L1
-	defer f.Unlock()
+	f.lock() // L1
+	defer f.unlock()
 }
 
 func (f *federatedInformerImpl_kubernetes30872) Start() {
-	f.Lock() // L1
-	defer f.Unlock()
+	f.lock() // L1
+	defer f.unlock()
 
 	f.clusterInformer.stopChan = make(chan struct{})
 	go f.clusterInformer.controller.Run(f.clusterInformer.stopChan) // G2
-	runtime.Gosched()
+	runtime.gosched()
 }
 
 func (f *federatedInformerImpl_kubernetes30872) Stop() {
-	f.Lock() // L1
-	defer f.Unlock()
+	f.lock() // L1
+	defer f.unlock()
 	close(f.clusterInformer.stopChan)
 }
 
@@ -166,13 +166,13 @@ type DeltaFIFO_kubernetes30872 struct {
 }
 
 func (f *DeltaFIFO_kubernetes30872) HasSynced() {
-	f.lock.Lock() // L2
-	defer f.lock.Unlock()
+	f.lock.lock() // L2
+	defer f.lock.unlock()
 }
 
 func (f *DeltaFIFO_kubernetes30872) Pop(process PopProcessFunc_kubernetes30872) {
-	f.lock.Lock() // L2
-	defer f.lock.Unlock()
+	f.lock.lock() // L2
+	defer f.lock.unlock()
 	process()
 }
 
@@ -206,10 +206,10 @@ func NewNamespaceController_kubernetes30872() *NamespaceController_kubernetes308
 }
 
 func Kubernetes30872() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	for i := 0; i < 100; i++ {

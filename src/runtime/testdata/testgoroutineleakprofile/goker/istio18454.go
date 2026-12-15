@@ -47,29 +47,29 @@ type Strategy_istio18454 struct {
 }
 
 func (s *Strategy_istio18454) OnChange() {
-	s.stateLock.Lock()
+	s.stateLock.lock()
 	if s.timer != nil {
-		s.stateLock.Unlock()
+		s.stateLock.unlock()
 		s.resetChan <- struct{}{}
 		return
 	}
 	s.startTimerFn()
-	s.stateLock.Unlock()
+	s.stateLock.unlock()
 }
 
 func (s *Strategy_istio18454) startTimer() {
-	s.timer = time.NewTimer(s.timerFrequency)
+	s.timer = time.new_timer(s.timerFrequency)
 	eventLoop := func(ctx context.Context) {
 		for {
 			select {
-			case <-s.timer.C:
+			case <-s.timer.c:
 			case <-s.resetChan:
-				if !s.timer.Stop() {
-					<-s.timer.C
+				if !s.timer.stop() {
+					<-s.timer.c
 				}
-				s.timer.Reset(s.timerFrequency)
-			case <-ctx.Done():
-				s.timer.Stop()
+				s.timer.reset(s.timerFrequency)
+			case <-ctx.done():
+				s.timer.stop()
 				return
 			}
 		}
@@ -105,7 +105,7 @@ func (p *Processor_istio18454) Start() {
 		}()
 		for {
 			select {
-			case <-ctx.Done():
+			case <-ctx.done():
 				return
 			case <-p.eventCh:
 				p.processEvent()
@@ -121,21 +121,21 @@ func (p *Processor_istio18454) Stop() {
 
 func NewWorker_istio18454() *Worker_istio18454 {
 	worker := &Worker_istio18454{}
-	worker.ctx, worker.ctxCancel = context.WithCancel(context.Background())
+	worker.ctx, worker.ctxCancel = context.with_cancel(context.background())
 	return worker
 }
 
 func Istio18454() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	for i := 0; i < 100; i++ {
 		go func() {
 			stateStrategy := &Strategy_istio18454{
-				timerFrequency: time.Nanosecond,
+				timerFrequency: time.NANOSECOND,
 				resetChan:      make(chan struct{}, 1),
 				worker:         NewWorker_istio18454(),
 			}

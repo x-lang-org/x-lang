@@ -218,7 +218,7 @@ export function test_transfer_writer_write_body_reader_types(mutable t: &testing
                     actual_reader = reflect::type_of(lr.r)
                 } else {
                     actual_reader = reflect::type_of(mw.called_reader)
-                    if actual_reader.kind() == reflect::STRUCT and actual_reader.pkg_path() == "os" and actual_reader.name() == "fileWithoutWriteTo" {
+                    if actual_reader.kind() == reflect::STRUCT and actual_reader.pkg_path() == "os" and actual_reader.name() == "FileWithoutWriteTo" {
                         actual_reader = actual_reader.field(1).type
                     }
                 }

@@ -1,4 +1,4 @@
-{"TextPrefix":"|", "TextCodePrefix": "@"}
+{"text_prefix":"|", "text_code_prefix": "@"}
 -- input --
 Hello, world
  Code block here.

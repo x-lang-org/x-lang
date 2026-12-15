@@ -51,7 +51,7 @@ export function test_error_code_examples(mutable t: &testing::T) {
 function walk_codes(mutable t: &testing::T, f: (string, integer, &ast::ValueSpec) -> unit) {
     t.helper()
     let fset = token::new_file_set()
-    let (file, mutable err) = parser::parse_file(fset, "codes.go", nil, parser::PARSE_COMMENTS | parser::SKIP_OBJECT_RESOLUTION)
+    let (file, mutable err) = parser::parse_file(fset, "testdata/codes.go", nil, parser::PARSE_COMMENTS | parser::SKIP_OBJECT_RESOLUTION)
     if err != nil {
         t.fatal(err)
     }

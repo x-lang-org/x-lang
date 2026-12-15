@@ -26,7 +26,7 @@ func init() {
 type Progress_moby21233 struct{}
 
 type Output_moby21233 interface {
-	WriteProgress(Progress_moby21233) error
+	WriteProgress(Progress_moby21233) Error
 }
 
 type chanOutput_moby21233 chan<- Progress_moby21233
@@ -48,7 +48,7 @@ type Watcher_moby21233 struct {
 func ChanOutput_moby21233(progressChan chan<- Progress_moby21233) Output_moby21233 {
 	return chanOutput_moby21233(progressChan)
 }
-func (out chanOutput_moby21233) WriteProgress(p Progress_moby21233) error {
+func (out chanOutput_moby21233) WriteProgress(p Progress_moby21233) Error {
 	out <- p
 	return nil
 }
@@ -59,14 +59,14 @@ func NewTransfer_moby21233() *Transfer_moby21233 {
 	return &Transfer_moby21233{}
 }
 func (t *Transfer_moby21233) Release(watcher *Watcher_moby21233) {
-	t.mu.Lock()
-	t.mu.Unlock()
+	t.mu.lock()
+	t.mu.unlock()
 	close(watcher.releaseChan)
 	<-watcher.running
 }
 func (t *Transfer_moby21233) Watch(progressOutput Output_moby21233) *Watcher_moby21233 {
-	t.mu.Lock()
-	defer t.mu.Unlock()
+	t.mu.lock()
+	defer t.mu.unlock()
 	lastProgress := Progress_moby21233{}
 	w := &Watcher_moby21233{
 		releaseChan: make(chan struct{}),
@@ -79,9 +79,9 @@ func (t *Transfer_moby21233) Watch(progressOutput Output_moby21233) *Watcher_mob
 		}()
 		done := false
 		for {
-			t.mu.Lock()
-			t.mu.Unlock()
-			if rand.Int31n(2) >= 1 {
+			t.mu.lock()
+			t.mu.unlock()
+			if rand.int31n(2) >= 1 {
 				progressOutput.WriteProgress(lastProgress)
 			}
 			if done {
@@ -97,8 +97,8 @@ func (t *Transfer_moby21233) Watch(progressOutput Output_moby21233) *Watcher_mob
 	return w
 }
 func (tm *TransferManager_moby21233) Transfer(progressOutput Output_moby21233) (*Transfer_moby21233, *Watcher_moby21233) {
-	tm.mu.Lock()
-	defer tm.mu.Unlock()
+	tm.mu.lock()
+	defer tm.mu.unlock()
 	t := NewTransfer_moby21233()
 	return t, t.Watch(progressOutput)
 }
@@ -108,22 +108,22 @@ func testTransfer_moby21233() { // G1
 	progressChan := make(chan Progress_moby21233)
 	progressDone := make(chan struct{})
 	go func() { // G3
-		time.Sleep(1 * time.Millisecond)
+		time.sleep(1 * time.MILLISECOND)
 		for p := range progressChan { /// Chan consumer
-			if rand.Int31n(2) >= 1 {
+			if rand.int31n(2) >= 1 {
 				return
 			}
 			_ = p
 		}
 		close(progressDone)
 	}()
-	time.Sleep(1 * time.Millisecond)
+	time.sleep(1 * time.MILLISECOND)
 	ids := []string{"id1", "id2", "id3"}
 	xrefs := make([]*Transfer_moby21233, len(ids))
 	watchers := make([]*Watcher_moby21233, len(ids))
 	for i := range ids {
 		xrefs[i], watchers[i] = tm.Transfer(ChanOutput_moby21233(progressChan)) /// Chan producer
-		time.Sleep(2 * time.Millisecond)
+		time.sleep(2 * time.MILLISECOND)
 	}
 
 	for i := range xrefs {
@@ -135,10 +135,10 @@ func testTransfer_moby21233() { // G1
 }
 
 func Moby21233() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 	for i := 0; i < 100; i++ {
 		go testTransfer_moby21233() // G1

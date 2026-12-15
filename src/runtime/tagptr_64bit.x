@@ -56,7 +56,7 @@ const TAG_BITS = 64 - ADDR_BITS + TAG_ALIGN_BITS
 function tagged_pointer_pack(ptr: unsafe::Pointer, tag: uintptr) -> TaggedPointer {
     let t = (((ptr as uintptr as uint64) << (TAG_BITS - TAG_ALIGN_BITS)) | ((tag & ((1 << TAG_BITS) - 1)) as uint64)) as TaggedPointer
     if t.pointer() != ptr or t.tag() != tag {
-        print("runtime: taggedPointerPack invalid packing: ptr=", ptr, " tag=", tag as Hex, " packed=", t as Hex, " -> ptr=", t.pointer(), " tag=", t.tag() as Hex, "\n")
+        print("runtime: taggedPointerPack invalid packing: ptr=", ptr, " tag=", tag as hex, " packed=", t as hex, " -> ptr=", t.pointer(), " tag=", t.tag() as hex, "\n")
         throw("taggedPointerPack")
     }
     return t

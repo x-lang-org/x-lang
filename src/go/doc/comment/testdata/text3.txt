@@ -1,4 +1,4 @@
-{"TextWidth": 30}
+{"text_width": 30}
 -- input --
 Package gob manages streams of gobs - binary values exchanged between an
 Encoder (transmitter) and a Decoder (receiver). A typical use is

@@ -749,8 +749,8 @@ export function test_cmd_args(mutable t: &testing::T) {
     }
     t.parallel()
     let tmpdir = t.temp_dir()
-    const PROG = "\npackage main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n)\n\nfunc main() {\n\tfmt.Printf(\"%q\", os.Args)\n}\n"
-    let src = filepath::join(tmpdir, "main.go")
+    const PROG = "module main\n\nimport fmt\nimport os\n\nfunction main() {\n    fmt::printf(\"%q\", os::args)\n}\n"
+    let src = filepath::join(tmpdir, "main.x")
     {
         let err = os::write_file(src, PROG as [byte], 0o666)
         if err != nil {

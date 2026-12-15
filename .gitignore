@@ -10,3 +10,7 @@ src/cmd/internal/objabi/zbootstrap.go
 src/internal/buildcfg/zbootstrap.go
 src/internal/runtime/sys/zversion.go
 src/time/tzdata/zzipdata.go
+src/cmd/cgo/zdefaultcc.x
+src/cmd/go/internal/cfg/zdefaultcc.x
+src/internal/runtime/sys/zversion.x
+src/time/tzdata/zzipdata.x

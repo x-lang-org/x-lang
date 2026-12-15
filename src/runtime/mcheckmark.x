@@ -74,8 +74,8 @@ function end_checkmarks() {
 function set_checkmark(obj: uintptr, base: uintptr, off: uintptr, mbits: MarkBits) -> boolean {
     if not mbits.is_marked() {
         printlock()
-        print("runtime: checkmarks found unexpected unmarked object obj=", obj as Hex, "\n")
-        print("runtime: found obj at *(", base as Hex, "+", off as Hex, ")\n")
+        print("runtime: checkmarks found unexpected unmarked object obj=", obj as hex, "\n")
+        print("runtime: found obj at *(", base as hex, "+", off as hex, ")\n")
         gc_dump_object("base", base, off)
         gc_dump_object("obj", obj, ~(0 as uintptr))
         getg_inner().m.traceback = 2
@@ -153,7 +153,7 @@ function check_finalizers_and_cleanups() {
             return true
         }
         if debug.checkfinalizers > 1 {
-            print("Scan trace for cleanup/finalizer on ", p as Hex, ":\n")
+            print("Scan trace for cleanup/finalizer on ", p as hex, ":\n")
         }
         run_checkmark(function(gcw: &GcWork) {
             when sp.kind is {
@@ -207,7 +207,7 @@ function check_finalizers_and_cleanups() {
                 if last_ptr != 0 {
                     println()
                 }
-                print("Value of type ", to_r_type(ctx.ptr_type).string(), " at ", r.ptr as Hex, "\n")
+                print("Value of type ", to_r_type(ctx.ptr_type).string(), " at ", r.ptr as hex, "\n")
                 if r.issues & REPORT_CYCLE != 0 {
                     if r.sp.kind == KIND_SPECIAL_FINALIZER {
                         println("  is reachable from finalizer")
@@ -227,23 +227,23 @@ function check_finalizers_and_cleanups() {
                 }
             }
             println()
-            println("Has", kind, "at", r.sp as unsafe::Pointer as uintptr as Hex)
+            println("Has", kind, "at", r.sp as unsafe::Pointer as uintptr as hex)
             let func_info = findfunc(ctx.func_pc)
             if func_info.valid() {
                 let (file, line) = funcline(func_info, ctx.func_pc)
                 print("  ", funcname(func_info), "()\n")
-                print("      ", file, ":", line, " +", (ctx.func_pc - func_info.entry()) as Hex, "\n")
+                print("      ", file, ":", line, " +", (ctx.func_pc - func_info.entry()) as hex, "\n")
             } else {
-                print("  <bad pc ", ctx.func_pc as Hex, ">\n")
+                print("  <bad pc ", ctx.func_pc as hex, ">\n")
             }
             println("created at: ")
             let create_info = findfunc(ctx.create_pc)
             if create_info.valid() {
                 let (file, line) = funcline(create_info, ctx.create_pc)
                 print("  ", funcname(create_info), "()\n")
-                print("      ", file, ":", line, " +", (ctx.create_pc - create_info.entry()) as Hex, "\n")
+                print("      ", file, ":", line, " +", (ctx.create_pc - create_info.entry()) as hex, "\n")
             } else {
-                print("  <bad pc ", ctx.create_pc as Hex, ">\n")
+                print("  <bad pc ", ctx.create_pc as hex, ">\n")
             }
             last_ptr = r.ptr
         }

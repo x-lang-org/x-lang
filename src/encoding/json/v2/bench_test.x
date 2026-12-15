@@ -127,103 +127,103 @@ let json_funcs = function() -> struct { marshal: (any) -> ([byte], Error), unmar
 // BytesBuffer is identical to bytes.Buffer,
 // but a different type to avoid any optimizations for bytes.Buffer.
 struct BytesBuffer {
-    export buffer: &bytes::Buffer,
+    export &bytes::Buffer,
 }
 
 export function (self_recv: BytesBuffer).available() -> integer {
-    return self_recv.buffer.available()
+    return self_recv.Buffer.available()
 }
 
 export function (self_recv: BytesBuffer).available_buffer() -> [byte] {
-    return self_recv.buffer.available_buffer()
+    return self_recv.Buffer.available_buffer()
 }
 
 export function (self_recv: BytesBuffer).bytes() -> [byte] {
-    return self_recv.buffer.bytes()
+    return self_recv.Buffer.bytes()
 }
 
 export function (self_recv: BytesBuffer).cap() -> integer {
-    return self_recv.buffer.cap()
+    return self_recv.Buffer.cap()
 }
 
 export function (self_recv: BytesBuffer).grow(n: integer) {
-    self_recv.buffer.grow(n)
+    self_recv.Buffer.grow(n)
 }
 
 export function (self_recv: BytesBuffer).len() -> integer {
-    return self_recv.buffer.len()
+    return self_recv.Buffer.len()
 }
 
 export function (self_recv: BytesBuffer).next(n: integer) -> [byte] {
-    return self_recv.buffer.next(n)
+    return self_recv.Buffer.next(n)
 }
 
 export function (self_recv: BytesBuffer).peek(n: integer) -> ([byte], Error) {
-    return self_recv.buffer.peek(n)
+    return self_recv.Buffer.peek(n)
 }
 
 export function (self_recv: BytesBuffer).read(p: [byte]) -> (integer, Error) {
-    return self_recv.buffer.read(p)
+    return self_recv.Buffer.read(p)
 }
 
 export function (self_recv: BytesBuffer).read_byte() -> (byte, Error) {
-    return self_recv.buffer.read_byte()
+    return self_recv.Buffer.read_byte()
 }
 
 export function (self_recv: BytesBuffer).read_bytes(delim: byte) -> ([byte], Error) {
-    return self_recv.buffer.read_bytes(delim)
+    return self_recv.Buffer.read_bytes(delim)
 }
 
 export function (self_recv: BytesBuffer).read_from(r: io::Reader) -> (int64, Error) {
-    return self_recv.buffer.read_from(r)
+    return self_recv.Buffer.read_from(r)
 }
 
 export function (self_recv: BytesBuffer).read_rune() -> (int32, integer, Error) {
-    return self_recv.buffer.read_rune()
+    return self_recv.Buffer.read_rune()
 }
 
 export function (self_recv: BytesBuffer).read_string(delim: byte) -> (string, Error) {
-    return self_recv.buffer.read_string(delim)
+    return self_recv.Buffer.read_string(delim)
 }
 
 export function (self_recv: BytesBuffer).reset() {
-    self_recv.buffer.reset()
+    self_recv.Buffer.reset()
 }
 
 export function (self_recv: BytesBuffer).string() -> string {
-    return self_recv.buffer.string()
+    return self_recv.Buffer.string()
 }
 
 export function (self_recv: BytesBuffer).truncate(n: integer) {
-    self_recv.buffer.truncate(n)
+    self_recv.Buffer.truncate(n)
 }
 
 export function (self_recv: BytesBuffer).unread_byte() -> Error {
-    return self_recv.buffer.unread_byte()
+    return self_recv.Buffer.unread_byte()
 }
 
 export function (self_recv: BytesBuffer).unread_rune() -> Error {
-    return self_recv.buffer.unread_rune()
+    return self_recv.Buffer.unread_rune()
 }
 
 export function (self_recv: BytesBuffer).write(p: [byte]) -> (integer, Error) {
-    return self_recv.buffer.write(p)
+    return self_recv.Buffer.write(p)
 }
 
 export function (self_recv: BytesBuffer).write_byte(c: byte) -> Error {
-    return self_recv.buffer.write_byte(c)
+    return self_recv.Buffer.write_byte(c)
 }
 
 export function (self_recv: BytesBuffer).write_rune(r: int32) -> (integer, Error) {
-    return self_recv.buffer.write_rune(r)
+    return self_recv.Buffer.write_rune(r)
 }
 
 export function (self_recv: BytesBuffer).write_string(s: string) -> (integer, Error) {
-    return self_recv.buffer.write_string(s)
+    return self_recv.Buffer.write_string(s)
 }
 
 export function (self_recv: BytesBuffer).write_to(w: io::Writer) -> (int64, Error) {
-    return self_recv.buffer.write_to(w)
+    return self_recv.Buffer.write_to(w)
 }
 
 function addr<T>(mutable v: T) -> &T {
@@ -360,7 +360,7 @@ let arshal_testdata: [struct { name: string, raw: [byte], val: any, new: () -> a
 }, struct { name: string, raw: [byte], val: any, new: () -> any, skip_v1: boolean } {
     name: "Struct/OneLarge",
     raw: "{\"A\":\"A\",\"B\":\"B\",\"C\":\"C\",\"D\":\"D\",\"E\":\"E\",\"F\":\"F\",\"G\":\"G\",\"H\":\"H\",\"I\":\"I\",\"J\":\"J\",\"K\":\"K\",\"L\":\"L\",\"M\":\"M\",\"N\":\"N\",\"O\":\"O\",\"P\":\"P\",\"Q\":\"Q\",\"R\":\"R\",\"S\":\"S\",\"T\":\"T\",\"U\":\"U\",\"V\":\"V\",\"W\":\"W\",\"X\":\"X\",\"Y\":\"Y\",\"Z\":\"Z\"}" as [byte],
-    val: addr(struct { export a: string, export b: string, export c: string, export d: string, export e: string, export f: string, export g: string, export h: string, export i: string, export j: string, export k: string, export l: string, export m: string, export n: string, export o: string, export p: string, export q: string, export r: string, export s: string, export t: string, export u: string, export v: string, export w: string, export x: string, export y: string, export z: string } {
+    val: addr(struct { export a: string `json:"A"`, export b: string `json:"B"`, export c: string `json:"C"`, export d: string `json:"D"`, export e: string `json:"E"`, export f: string `json:"F"`, export g: string `json:"G"`, export h: string `json:"H"`, export i: string `json:"I"`, export j: string `json:"J"`, export k: string `json:"K"`, export l: string `json:"L"`, export m: string `json:"M"`, export n: string `json:"N"`, export o: string `json:"O"`, export p: string `json:"P"`, export q: string `json:"Q"`, export r: string `json:"R"`, export s: string `json:"S"`, export t: string `json:"T"`, export u: string `json:"U"`, export v: string `json:"V"`, export w: string `json:"W"`, export x: string `json:"X"`, export y: string `json:"Y"`, export z: string `json:"Z"` } {
         a: "A",
         b: "B",
         c: "C",
@@ -389,14 +389,14 @@ let arshal_testdata: [struct { name: string, raw: [byte], val: any, new: () -> a
         z: "Z",
     }),
     new: function() -> any {
-        return &struct { export a: string, export b: string, export c: string, export d: string, export e: string, export f: string, export g: string, export h: string, export i: string, export j: string, export k: string, export l: string, export m: string, export n: string, export o: string, export p: string, export q: string, export r: string, export s: string, export t: string, export u: string, export v: string, export w: string, export x: string, export y: string, export z: string } {}
+        return &struct { export a: string `json:"A"`, export b: string `json:"B"`, export c: string `json:"C"`, export d: string `json:"D"`, export e: string `json:"E"`, export f: string `json:"F"`, export g: string `json:"G"`, export h: string `json:"H"`, export i: string `json:"I"`, export j: string `json:"J"`, export k: string `json:"K"`, export l: string `json:"L"`, export m: string `json:"M"`, export n: string `json:"N"`, export o: string `json:"O"`, export p: string `json:"P"`, export q: string `json:"Q"`, export r: string `json:"R"`, export s: string `json:"S"`, export t: string `json:"T"`, export u: string `json:"U"`, export v: string `json:"V"`, export w: string `json:"W"`, export x: string `json:"X"`, export y: string `json:"Y"`, export z: string `json:"Z"` } {}
     },
 }, struct { name: string, raw: [byte], val: any, new: () -> any, skip_v1: boolean } {
     name: "Struct/ManySmall",
     raw: "{\"A\":{\"K\":\"V\"},\"B\":{\"K\":\"V\"},\"C\":{\"K\":\"V\"},\"D\":{\"K\":\"V\"},\"E\":{\"K\":\"V\"},\"F\":{\"K\":\"V\"},\"G\":{\"K\":\"V\"},\"H\":{\"K\":\"V\"},\"I\":{\"K\":\"V\"},\"J\":{\"K\":\"V\"},\"K\":{\"K\":\"V\"},\"L\":{\"K\":\"V\"},\"M\":{\"K\":\"V\"},\"N\":{\"K\":\"V\"},\"O\":{\"K\":\"V\"},\"P\":{\"K\":\"V\"},\"Q\":{\"K\":\"V\"},\"R\":{\"K\":\"V\"},\"S\":{\"K\":\"V\"},\"T\":{\"K\":\"V\"},\"U\":{\"K\":\"V\"},\"V\":{\"K\":\"V\"},\"W\":{\"K\":\"V\"},\"X\":{\"K\":\"V\"},\"Y\":{\"K\":\"V\"},\"Z\":{\"K\":\"V\"}}" as [byte],
     val: function() -> any {
-        let v = struct { export k: string } { k: "V" }
-        return addr(struct { export a: struct { export k: string }, export b: struct { export k: string }, export c: struct { export k: string }, export d: struct { export k: string }, export e: struct { export k: string }, export f: struct { export k: string }, export g: struct { export k: string }, export h: struct { export k: string }, export i: struct { export k: string }, export j: struct { export k: string }, export k: struct { export k: string }, export l: struct { export k: string }, export m: struct { export k: string }, export n: struct { export k: string }, export o: struct { export k: string }, export p: struct { export k: string }, export q: struct { export k: string }, export r: struct { export k: string }, export s: struct { export k: string }, export t: struct { export k: string }, export u: struct { export k: string }, export v: struct { export k: string }, export w: struct { export k: string }, export x: struct { export k: string }, export y: struct { export k: string }, export z: struct { export k: string } } {
+        let v = struct { export k: string `json:"K"` } { k: "V" }
+        return addr(struct { export a: struct { export k: string `json:"K"` } `json:"A"`, export b: struct { export k: string `json:"K"` } `json:"B"`, export c: struct { export k: string `json:"K"` } `json:"C"`, export d: struct { export k: string `json:"K"` } `json:"D"`, export e: struct { export k: string `json:"K"` } `json:"E"`, export f: struct { export k: string `json:"K"` } `json:"F"`, export g: struct { export k: string `json:"K"` } `json:"G"`, export h: struct { export k: string `json:"K"` } `json:"H"`, export i: struct { export k: string `json:"K"` } `json:"I"`, export j: struct { export k: string `json:"K"` } `json:"J"`, export k: struct { export k: string `json:"K"` } `json:"K"`, export l: struct { export k: string `json:"K"` } `json:"L"`, export m: struct { export k: string `json:"K"` } `json:"M"`, export n: struct { export k: string `json:"K"` } `json:"N"`, export o: struct { export k: string `json:"K"` } `json:"O"`, export p: struct { export k: string `json:"K"` } `json:"P"`, export q: struct { export k: string `json:"K"` } `json:"Q"`, export r: struct { export k: string `json:"K"` } `json:"R"`, export s: struct { export k: string `json:"K"` } `json:"S"`, export t: struct { export k: string `json:"K"` } `json:"T"`, export u: struct { export k: string `json:"K"` } `json:"U"`, export v: struct { export k: string `json:"K"` } `json:"V"`, export w: struct { export k: string `json:"K"` } `json:"W"`, export x: struct { export k: string `json:"K"` } `json:"X"`, export y: struct { export k: string `json:"K"` } `json:"Y"`, export z: struct { export k: string `json:"K"` } `json:"Z"` } {
             a: v,
             b: v,
             c: v,
@@ -426,7 +426,7 @@ let arshal_testdata: [struct { name: string, raw: [byte], val: any, new: () -> a
         })
     }(),
     new: function() -> any {
-        return &struct { export a: struct { export k: string }, export b: struct { export k: string }, export c: struct { export k: string }, export d: struct { export k: string }, export e: struct { export k: string }, export f: struct { export k: string }, export g: struct { export k: string }, export h: struct { export k: string }, export i: struct { export k: string }, export j: struct { export k: string }, export k: struct { export k: string }, export l: struct { export k: string }, export m: struct { export k: string }, export n: struct { export k: string }, export o: struct { export k: string }, export p: struct { export k: string }, export q: struct { export k: string }, export r: struct { export k: string }, export s: struct { export k: string }, export t: struct { export k: string }, export u: struct { export k: string }, export v: struct { export k: string }, export w: struct { export k: string }, export x: struct { export k: string }, export y: struct { export k: string }, export z: struct { export k: string } } {}
+        return &struct { export a: struct { export k: string `json:"K"` } `json:"A"`, export b: struct { export k: string `json:"K"` } `json:"B"`, export c: struct { export k: string `json:"K"` } `json:"C"`, export d: struct { export k: string `json:"K"` } `json:"D"`, export e: struct { export k: string `json:"K"` } `json:"E"`, export f: struct { export k: string `json:"K"` } `json:"F"`, export g: struct { export k: string `json:"K"` } `json:"G"`, export h: struct { export k: string `json:"K"` } `json:"H"`, export i: struct { export k: string `json:"K"` } `json:"I"`, export j: struct { export k: string `json:"K"` } `json:"J"`, export k: struct { export k: string `json:"K"` } `json:"K"`, export l: struct { export k: string `json:"K"` } `json:"L"`, export m: struct { export k: string `json:"K"` } `json:"M"`, export n: struct { export k: string `json:"K"` } `json:"N"`, export o: struct { export k: string `json:"K"` } `json:"O"`, export p: struct { export k: string `json:"K"` } `json:"P"`, export q: struct { export k: string `json:"K"` } `json:"Q"`, export r: struct { export k: string `json:"K"` } `json:"R"`, export s: struct { export k: string `json:"K"` } `json:"S"`, export t: struct { export k: string `json:"K"` } `json:"T"`, export u: struct { export k: string `json:"K"` } `json:"U"`, export v: struct { export k: string `json:"K"` } `json:"V"`, export w: struct { export k: string `json:"K"` } `json:"W"`, export x: struct { export k: string `json:"K"` } `json:"X"`, export y: struct { export k: string `json:"K"` } `json:"Y"`, export z: struct { export k: string `json:"K"` } `json:"Z"` } {}
     },
 }, struct { name: string, raw: [byte], val: any, new: () -> any, skip_v1: boolean } {
     name: "Slice/ManyEmpty",
@@ -787,7 +787,7 @@ function run_encode(t: testing::TB, type_name: string, mode_name: string, buffer
     let mutable w: io::Writer = nil
     when mode_name is {
         "Streaming" => {
-            w = BytesBuffer { buffer: bytes::new_buffer(buffer[..<0]) }
+            w = BytesBuffer { Buffer: bytes::new_buffer(buffer[..<0]) }
         }
         "Buffered" => {
             w = bytes::new_buffer(buffer[..<0])
@@ -820,7 +820,7 @@ function run_decode(t: testing::TB, type_name: string, mode_name: string, buffer
     let mutable r: io::Reader = nil
     when mode_name is {
         "Streaming" => {
-            r = BytesBuffer { buffer: bytes::new_buffer(data) }
+            r = BytesBuffer { Buffer: bytes::new_buffer(data) }
         }
         "Buffered" => {
             r = bytes::new_buffer(data)

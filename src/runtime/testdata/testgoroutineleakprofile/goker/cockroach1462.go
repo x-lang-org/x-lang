@@ -31,7 +31,7 @@ func NewStopper_cockroach1462() *Stopper_cockroach1462 {
 		stopper: make(chan struct{}),
 		stopped: make(chan struct{}),
 	}
-	s.drain = sync.NewCond(&s.mu)
+	s.drain = sync.new_cond(&s.mu)
 	return s
 }
 
@@ -44,12 +44,12 @@ func (s *Stopper_cockroach1462) RunWorker(f func()) {
 }
 
 func (s *Stopper_cockroach1462) AddWorker() {
-	s.stop.Add(1)
+	s.stop.add(1)
 }
 func (s *Stopper_cockroach1462) StartTask() bool {
-	s.mu.Lock()
-	runtime.Gosched()
-	defer s.mu.Unlock()
+	s.mu.lock()
+	runtime.gosched()
+	defer s.mu.unlock()
 	if s.draining {
 		return false
 	}
@@ -58,15 +58,15 @@ func (s *Stopper_cockroach1462) StartTask() bool {
 }
 
 func (s *Stopper_cockroach1462) FinishTask() {
-	s.mu.Lock()
-	runtime.Gosched()
-	defer s.mu.Unlock()
+	s.mu.lock()
+	runtime.gosched()
+	defer s.mu.unlock()
 	s.numTasks--
-	s.drain.Broadcast()
+	s.drain.broadcast()
 }
 func (s *Stopper_cockroach1462) SetStopped() {
 	if s != nil {
-		s.stop.Done()
+		s.stop.done()
 	}
 }
 func (s *Stopper_cockroach1462) ShouldStop() <-chan struct{} {
@@ -77,23 +77,23 @@ func (s *Stopper_cockroach1462) ShouldStop() <-chan struct{} {
 }
 
 func (s *Stopper_cockroach1462) Quiesce() {
-	s.mu.Lock()
-	runtime.Gosched()
-	defer s.mu.Unlock()
+	s.mu.lock()
+	runtime.gosched()
+	defer s.mu.unlock()
 	s.draining = true
 	for s.numTasks > 0 {
 		// Unlock s.mu, wait for the signal, and lock s.mu.
-		s.drain.Wait()
+		s.drain.wait()
 	}
 }
 
 func (s *Stopper_cockroach1462) Stop() {
 	s.Quiesce()
 	close(s.stopper)
-	s.stop.Wait()
-	s.mu.Lock()
-	runtime.Gosched()
-	defer s.mu.Unlock()
+	s.stop.wait()
+	s.mu.lock()
+	runtime.gosched()
+	defer s.mu.unlock()
 	close(s.stopped)
 }
 
@@ -137,7 +137,7 @@ func processEventsUntil_cockroach1462(ch <-chan interceptMessage_cockroach1462, 
 	for {
 		select {
 		case _, ok := <-ch:
-			runtime.Gosched()
+			runtime.gosched()
 			if !ok {
 				return
 			}
@@ -148,10 +148,10 @@ func processEventsUntil_cockroach1462(ch <-chan interceptMessage_cockroach1462, 
 }
 
 func Cockroach1462() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(2000 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(2000 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 	for i := 0; i <= 1000; i++ {
 		go func() { // G1

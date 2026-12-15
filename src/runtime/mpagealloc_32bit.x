@@ -72,7 +72,7 @@ function (mutable p: &PageAlloc_inner).sys_init(test: boolean) {
 // See mpagealloc_64bit.go for details.
 function (mutable p: &PageAlloc_inner).sys_grow(base: uintptr, limit: uintptr) {
     if base % PALLOC_CHUNK_BYTES != 0 or limit % PALLOC_CHUNK_BYTES != 0 {
-        print("runtime: base = ", base as Hex, ", limit = ", limit as Hex, "\n")
+        print("runtime: base = ", base as hex, ", limit = ", limit as hex, "\n")
         throw("sysGrow bounds not aligned to pallocChunkBytes")
     }
     {

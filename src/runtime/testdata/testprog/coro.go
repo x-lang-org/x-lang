@@ -53,73 +53,73 @@ func init() {
 	})
 }
 
-func CoroLockOSThread(driver func(iter.Seq[int]) error, seq iter.Seq[int]) {
+func CoroLockOSThread(driver func(iter.Seq[int]) Error, seq iter.Seq[int]) {
 	if err := driver(seq); err != nil {
-		println("error:", err.Error())
+		println("error:", err.error())
 		return
 	}
 	println("OK")
 }
 
-func callerExhaust(i iter.Seq[int]) error {
-	next, _ := iter.Pull(i)
+func callerExhaust(i iter.Seq[int]) Error {
+	next, _ := iter.pull(i)
 	for {
 		v, ok := next()
 		if !ok {
 			break
 		}
 		if v != 5 {
-			return fmt.Errorf("bad iterator: wanted value %d, got %d", 5, v)
+			return fmt.errorf("bad iterator: wanted value %d, got %d", 5, v)
 		}
 	}
 	return nil
 }
 
-func callerExhaustLocked(i iter.Seq[int]) error {
-	runtime.LockOSThread()
-	next, _ := iter.Pull(i)
+func callerExhaustLocked(i iter.Seq[int]) Error {
+	runtime.lock_os_thread()
+	next, _ := iter.pull(i)
 	for {
 		v, ok := next()
 		if !ok {
 			break
 		}
 		if v != 5 {
-			return fmt.Errorf("bad iterator: wanted value %d, got %d", 5, v)
+			return fmt.errorf("bad iterator: wanted value %d, got %d", 5, v)
 		}
 	}
-	runtime.UnlockOSThread()
+	runtime.unlock_os_thread()
 	return nil
 }
 
-func callerLockAfterPull(i iter.Seq[int]) error {
+func callerLockAfterPull(i iter.Seq[int]) Error {
 	n := 0
-	next, _ := iter.Pull(i)
+	next, _ := iter.pull(i)
 	for {
-		runtime.LockOSThread()
+		runtime.lock_os_thread()
 		n++
 		v, ok := next()
 		if !ok {
 			break
 		}
 		if v != 5 {
-			return fmt.Errorf("bad iterator: wanted value %d, got %d", 5, v)
+			return fmt.errorf("bad iterator: wanted value %d, got %d", 5, v)
 		}
 	}
 	for range n {
-		runtime.UnlockOSThread()
+		runtime.unlock_os_thread()
 	}
 	return nil
 }
 
-func callerStopLocked(i iter.Seq[int]) error {
-	runtime.LockOSThread()
-	next, stop := iter.Pull(i)
+func callerStopLocked(i iter.Seq[int]) Error {
+	runtime.lock_os_thread()
+	next, stop := iter.pull(i)
 	v, _ := next()
 	stop()
 	if v != 5 {
-		return fmt.Errorf("bad iterator: wanted value %d, got %d", 5, v)
+		return fmt.errorf("bad iterator: wanted value %d, got %d", 5, v)
 	}
-	runtime.UnlockOSThread()
+	runtime.unlock_os_thread()
 	return nil
 }
 
@@ -132,7 +132,7 @@ func iterSimple(yield func(int) bool) {
 }
 
 func iterNested(yield func(int) bool) {
-	next, stop := iter.Pull(iterSimple)
+	next, stop := iter.pull(iterSimple)
 	for {
 		v, ok := next()
 		if ok {
@@ -147,8 +147,8 @@ func iterNested(yield func(int) bool) {
 
 func iterLock(yield func(int) bool) {
 	for range 3 {
-		runtime.LockOSThread()
-		runtime.UnlockOSThread()
+		runtime.lock_os_thread()
+		runtime.unlock_os_thread()
 
 		if !yield(5) {
 			return
@@ -158,9 +158,9 @@ func iterLock(yield func(int) bool) {
 
 func iterLockYield(yield func(int) bool) {
 	for range 3 {
-		runtime.LockOSThread()
+		runtime.lock_os_thread()
 		ok := yield(5)
-		runtime.UnlockOSThread()
+		runtime.unlock_os_thread()
 		if !ok {
 			return
 		}

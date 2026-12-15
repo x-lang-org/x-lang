@@ -49,7 +49,7 @@ export function test_for_compiler(mutable t: &testing::T) {
             t.fatalf("can't read file containing declaration of math/big.Int: %v", err)
         }
         let lines = strings::split(data as string, "\n")
-        if posn.line > lines.length() or not strings::has_prefix(lines[posn.line - 1], "type Int") {
+        if posn.line > lines.length() or not (strings::has_prefix(lines[posn.line - 1], "type Int") or strings::has_prefix(lines[posn.line - 1], "export struct Int")) {
             t.fatalf("Object %v position %s does not contain its declaration", math_big_int, posn)
         }
     })

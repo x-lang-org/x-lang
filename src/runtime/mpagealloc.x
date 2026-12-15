@@ -453,8 +453,8 @@ function (mutable p: &PageAlloc_inner).find(npages: uintptr) -> (uintptr, OffAdd
             first_free.base = addr
             first_free.bound = addr.add(size - 1)
         } else if not (addr.add(size - 1).less_than(first_free.base) or first_free.bound.less_than(addr)) {
-            print("runtime: addr = ", addr.addr() as Hex, ", size = ", size, "\n")
-            print("runtime: base = ", first_free.base.addr() as Hex, ", bound = ", first_free.bound.addr() as Hex, "\n")
+            print("runtime: addr = ", addr.addr() as hex, ", size = ", size, "\n")
+            print("runtime: base = ", first_free.base.addr() as hex, ", bound = ", first_free.bound.addr() as hex, "\n")
             throw("range partially overlaps")
         }
     }
@@ -520,7 +520,7 @@ function (mutable p: &PageAlloc_inner).find(npages: uintptr) -> (uintptr, OffAdd
         }
         print("runtime: summary[", l - 1, "][", last_sum_idx, "] = ", last_sum.start(), ", ", last_sum.max(), ", ", last_sum.end(), "\n")
         print("runtime: level = ", l, ", npages = ", npages, ", j0 = ", j0, "\n")
-        print("runtime: p.searchAddr = ", p.search_addr.addr() as Hex, ", i = ", i, "\n")
+        print("runtime: p.searchAddr = ", p.search_addr.addr() as hex, ", i = ", i, "\n")
         print("runtime: levelShift[level] = ", level_shift[l], ", levelBits[level] = ", level_bits[l], "\n")
         {
             let mutable j = 0
@@ -571,7 +571,7 @@ function (mutable p: &PageAlloc_inner).alloc_inner(npages: uintptr) -> (uintptr,
                 let (j, search_idx) = p.chunk_of(i).palloc_bits_field.find(npages, chunk_page_index(p.search_addr.addr()))
                 if j == ~(0 as uint) {
                     print("runtime: max = ", max, ", npages = ", npages, "\n")
-                    print("runtime: searchIdx = ", chunk_page_index(p.search_addr.addr()), ", p.searchAddr = ", p.search_addr.addr() as Hex, "\n")
+                    print("runtime: searchIdx = ", chunk_page_index(p.search_addr.addr()), ", p.searchAddr = ", p.search_addr.addr() as hex, "\n")
                     throw("bad summary data")
                 }
                 addr = chunk_base(i) + (j as uintptr) * PAGE_SIZE_inner_2

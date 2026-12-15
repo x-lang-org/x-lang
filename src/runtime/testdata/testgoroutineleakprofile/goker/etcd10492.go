@@ -26,35 +26,35 @@ type lessor_etcd10492 struct {
 }
 
 func (le *lessor_etcd10492) Checkpoint() {
-	le.mu.Lock() // Lock acquired twice here
-	defer le.mu.Unlock()
+	le.mu.lock() // Lock acquired twice here
+	defer le.mu.unlock()
 }
 
 func (le *lessor_etcd10492) SetCheckpointer(cp Checkpointer_etcd10492) {
-	le.mu.Lock()
-	defer le.mu.Unlock()
+	le.mu.lock()
+	defer le.mu.unlock()
 
 	le.cp = cp
 }
 
 func (le *lessor_etcd10492) Renew() {
-	le.mu.Lock()
-	unlock := func() { le.mu.Unlock() }
+	le.mu.lock()
+	unlock := func() { le.mu.unlock() }
 	defer func() { unlock() }()
 
 	if le.cp != nil {
-		le.cp(context.Background())
+		le.cp(context.background())
 	}
 }
 
 func Etcd10492() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
 		// Yield several times to allow the child goroutine to run.
 		for i := 0; i < yieldCount; i++ {
-			runtime.Gosched()
+			runtime.gosched()
 		}
-		prof.WriteTo(os.Stdout, 2)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	go func() { // G1
@@ -65,8 +65,8 @@ func Etcd10492() {
 			le.Checkpoint()
 		}
 		le.SetCheckpointer(fakerCheckerpointer_etcd10492)
-		le.mu.Lock()
-		le.mu.Unlock()
+		le.mu.lock()
+		le.mu.unlock()
 		le.Renew()
 	}()
 }

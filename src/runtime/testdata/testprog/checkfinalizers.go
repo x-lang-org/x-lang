@@ -24,7 +24,7 @@ var tinySink *tiny
 func DetectFinalizerAndCleanupLeaks() {
 	type T *int
 
-	defer debug.SetGCPercent(debug.SetGCPercent(-1))
+	defer debug.set_gc_percent(debug.set_gc_percent(-1))
 
 	// Leak a cleanup.
 	cLeak := new(T)
@@ -41,13 +41,13 @@ func DetectFinalizerAndCleanupLeaks() {
 		}
 	}
 
-	runtime.AddCleanup(cLeak, func(x int) {
+	runtime.add_cleanup(cLeak, func(x int) {
 		closeOverCLeak(x)
 	}, int(0))
 
 	// Have a regular cleanup to make sure it doesn't trip the detector.
 	cNoLeak := new(T)
-	runtime.AddCleanup(cNoLeak, func(_ int) {}, int(0))
+	runtime.add_cleanup(cNoLeak, func(_ int) {}, int(0))
 
 	// Like closeOverCLeak.
 	var closeOverCNoLeak func(int)
@@ -60,11 +60,11 @@ func DetectFinalizerAndCleanupLeaks() {
 	}
 
 	// Add a cleanup that only temporarily leaks cNoLeak.
-	runtime.AddCleanup(cNoLeak, func(x int) {
+	runtime.add_cleanup(cNoLeak, func(x int) {
 		closeOverCNoLeak(x)
-	}, int(0)).Stop()
+	}, int(0)).stop()
 
-	if !asan.Enabled && !race.Enabled {
+	if !asan.ENABLED && !race.ENABLED {
 		// Ensure we create an allocation into a tiny block that shares space among several values.
 		//
 		// Don't do this with ASAN and in race mode, where the tiny allocator is disabled.
@@ -81,22 +81,22 @@ func DetectFinalizerAndCleanupLeaks() {
 				break
 			}
 		}
-		runtime.AddCleanup(ctLeak, func(_ struct{}) {}, struct{}{})
+		runtime.add_cleanup(ctLeak, func(_ struct{}) {}, struct{}{})
 	}
 
 	// Leak a finalizer.
 	fLeak := new(T)
-	runtime.SetFinalizer(fLeak, func(_ *T) {
+	runtime.set_finalizer(fLeak, func(_ *T) {
 		**fLeak = 12
 	})
 
 	// Have a regular finalizer to make sure it doesn't trip the detector.
 	fNoLeak := new(T)
-	runtime.SetFinalizer(fNoLeak, func(x *T) {
+	runtime.set_finalizer(fNoLeak, func(x *T) {
 		**x = 51
 	})
 
 	// runtime.GC here should crash.
-	runtime.GC()
+	runtime.gc()
 	println("OK")
 }

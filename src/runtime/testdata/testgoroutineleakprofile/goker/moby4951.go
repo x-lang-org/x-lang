@@ -30,14 +30,14 @@ type DeviceSet_moby4951 struct {
 }
 
 func (devices *DeviceSet_moby4951) DeleteDevice(hash string) {
-	devices.Lock()
-	defer devices.Unlock()
+	devices.lock()
+	defer devices.unlock()
 
 	info := devices.lookupDevice(hash)
 
-	info.lock.Lock()
-	runtime.Gosched()
-	defer info.lock.Unlock()
+	info.lock.lock()
+	runtime.gosched()
+	defer info.lock.unlock()
 
 	devices.deleteDevice(info)
 }
@@ -56,9 +56,9 @@ func (devices *DeviceSet_moby4951) deleteDevice(info *DevInfo_moby4951) {
 
 func (devices *DeviceSet_moby4951) removeDeviceAndWait(devname string) {
 	/// remove devices by devname
-	devices.Unlock()
-	time.Sleep(300 * time.Nanosecond)
-	devices.Lock()
+	devices.unlock()
+	time.sleep(300 * time.NANOSECOND)
+	devices.lock()
 }
 
 type DevInfo_moby4951 struct {
@@ -86,10 +86,10 @@ func NewDeviceSet_moby4951() *DeviceSet_moby4951 {
 }
 
 func Moby4951() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	go func() {

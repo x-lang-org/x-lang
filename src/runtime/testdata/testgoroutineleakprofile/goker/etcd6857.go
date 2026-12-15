@@ -65,10 +65,10 @@ func NewNode_etcd6857() *node_etcd6857 {
 }
 
 func Etcd6857() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 	for i := 0; i <= 100; i++ {
 		go func() {

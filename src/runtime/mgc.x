@@ -1197,7 +1197,7 @@ function gc_mark(start_time: int64) {
         let next = work.markroot_next.load()
         let jobs = work.markroot_jobs.load()
         if work.full != 0 or next < jobs {
-            print("runtime: full=", work.full as Hex, " next=", next, " jobs=", jobs, " nDataRoots=", work.n_data_roots, " nBSSRoots=", work.n_bss_roots, " nSpanRoots=", work.n_span_roots, " nStackRoots=", work.n_stack_roots, "\n")
+            print("runtime: full=", work.full as hex, " next=", next, " jobs=", jobs, " nDataRoots=", work.n_data_roots, " nBSSRoots=", work.n_bss_roots, " nSpanRoots=", work.n_span_roots, " nStackRoots=", work.n_stack_roots, "\n")
             panic("non-empty mark queue after concurrent mark")
         }
     }

@@ -132,7 +132,7 @@ function (mutable u: &Unwinder).init_at(mutable pc0: uintptr, mutable sp0: uintp
     let f = findfunc(frame.pc)
     if not f.valid() {
         if flags & UNWIND_SILENT_ERRORS == 0 {
-            print("runtime: g ", gp.goid, " gp=", gp, ": unknown pc ", frame.pc as Hex, "\n")
+            print("runtime: g ", gp.goid, " gp=", gp, ": unknown pc ", frame.pc as hex, "\n")
             traceback_hexdump(gp.stack, &frame, 0)
         }
         if flags & (UNWIND_PRINT_ERRORS | UNWIND_SILENT_ERRORS) == 0 {
@@ -281,7 +281,7 @@ function (mutable u: &Unwinder).next() {
             do_print = false
         }
         if fail or do_print {
-            print("runtime: g ", gp.goid, ": unexpected return pc for ", funcname(f), " called from ", frame.lr as Hex, "\n")
+            print("runtime: g ", gp.goid, ": unexpected return pc for ", funcname(f), " called from ", frame.lr as hex, "\n")
             traceback_hexdump(gp.stack, frame, 0)
         }
         if fail {
@@ -292,7 +292,7 @@ function (mutable u: &Unwinder).next() {
         return
     }
     if frame.pc == frame.lr and frame.sp == frame.fp {
-        print("runtime: traceback stuck. pc=", frame.pc as Hex, " sp=", frame.sp as Hex, "\n")
+        print("runtime: traceback stuck. pc=", frame.pc as hex, " sp=", frame.sp as hex, "\n")
         traceback_hexdump(gp.stack, frame, frame.sp)
         throw("traceback stuck")
     }
@@ -329,8 +329,8 @@ function (mutable u: &Unwinder).finish_internal() {
     u.frame.pc = 0
     let gp = u.g.ptr()
     if u.flags & (UNWIND_PRINT_ERRORS | UNWIND_SILENT_ERRORS) == 0 and u.frame.sp != gp.stktopsp {
-        print("runtime: g", gp.goid, ": frame.sp=", u.frame.sp as Hex, " top=", gp.stktopsp as Hex, "\n")
-        print("\tstack=[", gp.stack.lo as Hex, "-", gp.stack.hi as Hex, "\n")
+        print("runtime: g", gp.goid, ": frame.sp=", u.frame.sp as hex, " top=", gp.stktopsp as hex, "\n")
+        print("\tstack=[", gp.stack.lo as hex, "-", gp.stack.hi as hex, "\n")
         throw("traceback did not unwind completely")
     }
 }
@@ -440,7 +440,7 @@ function print_args(f: FuncInfo, argp: unsafe::Pointer, pc: uintptr) {
                 x = (x << shift) >> shift
             }
         }
-        print(x as Hex)
+        print(x as hex)
         if not is_live(off, slot_idx) {
             print("?")
         }
@@ -587,7 +587,7 @@ function printcreatedby1(f: FuncInfo, pc: uintptr, goid: uint64) {
     let (file, line) = funcline(f, tracepc)
     print("\t", file, ":", line)
     if pc > f.entry() {
-        print(" +", (pc - f.entry()) as Hex)
+        print(" +", (pc - f.entry()) as hex)
     }
     print("\n")
 }
@@ -722,10 +722,10 @@ function traceback2(mutable u: &Unwinder, show_runtime: boolean, mutable skip: i
                 print("\t", file, ":", line)
                 if not iu.is_inlined(uf) {
                     if u.frame.pc > f.entry() {
-                        print(" +", (u.frame.pc - f.entry()) as Hex)
+                        print(" +", (u.frame.pc - f.entry()) as hex)
                     }
                     if (gp.m != nil and gp.m.throwing >= THROW_TYPE_RUNTIME and gp == gp.m.curg) or level >= 2 {
-                        print(" fp=", u.frame.fp as Hex, " sp=", u.frame.sp as Hex, " pc=", u.frame.pc as Hex)
+                        print(" fp=", u.frame.fp as hex, " sp=", u.frame.sp as hex, " pc=", u.frame.pc as hex)
                     }
                 }
                 print("\n")
@@ -745,7 +745,7 @@ function traceback2(mutable u: &Unwinder, show_runtime: boolean, mutable skip: i
                             if stop {
                                 break
                             } else if pr {
-                                print("non-Go function at pc=", pc as Hex, "\n")
+                                print("non-Go function at pc=", pc as hex, "\n")
                             }
                         }
                     } else {
@@ -802,7 +802,7 @@ function print_ancestor_traceback_func_info(f: FuncInfo, pc: uintptr) {
     print("(...)\n")
     print("\t", file, ":", line)
     if pc > f.entry() {
-        print(" +", (pc - f.entry()) as Hex)
+        print(" +", (pc - f.entry()) as hex)
     }
     print("\n")
 }
@@ -868,6 +868,9 @@ function showfuncinfo(sf: SrcFunc, first_frame: boolean, callee_id: abi::FuncID)
 // is_exported_runtime reports whether name is an exported runtime function.
 // It is only for runtime functions, so ASCII A-Z is fine.
 function is_exported_runtime(mutable name: string) -> boolean {
+    if name == "runtime.(*Func).name" or name == "runtime.(*Func).entry" or name == "runtime.(*Func).file_line" or name == "runtime.(*Frames).next" {
+        return true
+    }
     let (_re_0_0, found) = stringslite::cut_prefix(name, "runtime.")
     name = _re_0_0
     if not found {
@@ -958,7 +961,7 @@ function goroutineheader(gp: &G_inner) {
             for (i, kv) in labels {
                 let printq = function(s: string) {
                     if traceback_string_needs_quoting(s) {
-                        print(s as Quoted)
+                        print(s as quoted)
                     } else {
                         print(s)
                     }
@@ -1055,7 +1058,7 @@ function traceback_hexdump(stk: Stack, frame: &Stkframe, bad: uintptr) {
     if hi > stk.hi {
         hi = stk.hi
     }
-    print("stack: frame={sp:", frame.sp as Hex, ", fp:", frame.fp as Hex, "} stack=[", stk.lo as Hex, ",", stk.hi as Hex, ")\n")
+    print("stack: frame={sp:", frame.sp as hex, ", fp:", frame.fp as hex, "} stack=[", stk.lo as hex, ",", stk.hi as hex, ")\n")
     hexdump_words_inner(lo, hi - lo, function(p: uintptr, m: HexdumpMarker) {
         if p == frame.fp {
             m.start()
@@ -1311,7 +1314,7 @@ function print_cgo_traceback(callers: &CgoCallers) {
             if c == 0 {
                 break
             }
-            print("non-Go function at pc=", c as Hex, "\n")
+            print("non-Go function at pc=", c as hex, "\n")
         }
         return
     }
@@ -1355,7 +1358,7 @@ function print_one_cgo_traceback(pc: uintptr, commit_frame: () -> (boolean, bool
         if arg.file != nil {
             print(gostringnocopy(arg.file), ":", arg.lineno, " ")
         }
-        print("pc=", pc as Hex, "\n")
+        print("pc=", pc as hex, "\n")
         if arg.more == 0 {
             return false
         }

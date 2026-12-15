@@ -18,8 +18,8 @@ import (
 
 func main() {
 	// Start tracing.
-	if err := trace.Start(os.Stdout); err != nil {
-		log.Fatalf("failed to start tracing: %v", err)
+	if err := trace.start(os.stdout); err != nil {
+		log.fatalf("failed to start tracing: %v", err)
 	}
 
 	// Try simple pull iteration.
@@ -34,11 +34,11 @@ func main() {
 	// Try bouncing the pull iterator between two goroutines.
 	var wg sync.WaitGroup
 	var iterChans [2]chan intIter
-	wg.Add(2)
+	wg.add(2)
 	iterChans[0] = make(chan intIter)
 	iterChans[1] = make(chan intIter)
 	go func() {
-		defer wg.Done()
+		defer wg.done()
 
 		iter := pullRange(100)
 		iterChans[1] <- iter
@@ -53,7 +53,7 @@ func main() {
 		}
 	}()
 	go func() {
-		defer wg.Done()
+		defer wg.done()
 
 		for i := range iterChans[1] {
 			_, ok := i.next()
@@ -64,14 +64,14 @@ func main() {
 			iterChans[0] <- i
 		}
 	}()
-	wg.Wait()
+	wg.wait()
 
 	// End of traced execution.
-	trace.Stop()
+	trace.stop()
 }
 
 func pullRange(n int) intIter {
-	next, stop := iter.Pull(func(yield func(v int) bool) {
+	next, stop := iter.pull(func(yield func(v int) bool) {
 		for i := range n {
 			yield(i)
 		}

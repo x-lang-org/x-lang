@@ -33,7 +33,7 @@ func restore_cockroach18101(ctx context.Context) bool {
 	}()
 	for readyForImportSpan := range readyForImportCh {
 		select {
-		case <-ctx.Done():
+		case <-ctx.done():
 			return readyForImportSpan
 		}
 	}
@@ -47,13 +47,13 @@ func splitAndScatter_cockroach18101(ctx context.Context, readyForImportCh chan b
 }
 
 func Cockroach18101() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 	for i := 0; i < 100; i++ {
-		ctx, cancel := context.WithCancel(context.Background())
+		ctx, cancel := context.with_cancel(context.background())
 		go restore_cockroach18101(ctx) // G1
 		go cancel()                    // helper goroutine
 	}

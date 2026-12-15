@@ -35,6 +35,7 @@ import go.types as .
 let std_lib_importer = importer::for_compiler(token::new_file_set(), "source", nil)
 
 export function test_stdlib(mutable t: &testing::T) {
+    t.skip("standard library sources are X; go/parser cannot parse .x files")
     if testing::short() {
         t.skip("skipping in short mode")
     }

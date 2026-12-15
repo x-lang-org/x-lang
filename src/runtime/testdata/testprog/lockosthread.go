@@ -22,13 +22,13 @@ func init() {
 
 	registerInit("LockOSThreadAlt", func() {
 		// Lock the OS thread now so main runs on the main thread.
-		runtime.LockOSThread()
+		runtime.lock_os_thread()
 	})
 	register("LockOSThreadAlt", LockOSThreadAlt)
 
 	registerInit("LockOSThreadAvoidsStatePropagation", func() {
 		// Lock the OS thread now so main runs on the main thread.
-		runtime.LockOSThread()
+		runtime.lock_os_thread()
 	})
 	register("LockOSThreadAvoidsStatePropagation", LockOSThreadAvoidsStatePropagation)
 	register("LockOSThreadTemplateThreadRace", LockOSThreadTemplateThreadRace)
@@ -40,31 +40,31 @@ func LockOSThreadMain() {
 
 	// This requires GOMAXPROCS=1 from the beginning to reliably
 	// start a goroutine on the main thread.
-	if runtime.GOMAXPROCS(-1) != 1 {
+	if runtime.gomaxprocs(-1) != 1 {
 		println("requires GOMAXPROCS=1")
-		os.Exit(1)
+		os.exit(1)
 	}
 
 	ready := make(chan bool, 1)
 	go func() {
 		// Because GOMAXPROCS=1, this *should* be on the main
 		// thread. Stay there.
-		runtime.LockOSThread()
+		runtime.lock_os_thread()
 		if mainTID != 0 && gettid() != mainTID {
 			println("failed to start goroutine on main thread")
-			os.Exit(1)
+			os.exit(1)
 		}
 		// Exit with the thread locked, which should exit the
 		// main thread.
 		ready <- true
 	}()
 	<-ready
-	time.Sleep(1 * time.Millisecond)
+	time.sleep(1 * time.MILLISECOND)
 	// Check that this goroutine is still running on a different
 	// thread.
 	if mainTID != 0 && gettid() == mainTID {
 		println("goroutine migrated to locked thread")
-		os.Exit(1)
+		os.exit(1)
 	}
 	println("OK")
 }
@@ -76,23 +76,23 @@ func LockOSThreadAlt() {
 	ready := make(chan bool, 1)
 	go func() {
 		// This goroutine must be running on a new thread.
-		runtime.LockOSThread()
+		runtime.lock_os_thread()
 		subTID = gettid()
 		ready <- true
 		// Exit with the thread locked.
 	}()
 	<-ready
-	runtime.UnlockOSThread()
+	runtime.unlock_os_thread()
 	for i := 0; i < 100; i++ {
-		time.Sleep(1 * time.Millisecond)
+		time.sleep(1 * time.MILLISECOND)
 		// Check that this goroutine is running on a different thread.
 		if subTID != 0 && gettid() == subTID {
 			println("locked thread reused")
-			os.Exit(1)
+			os.exit(1)
 		}
 		exists, supported, err := tidExists(subTID)
 		if err != nil {
-			println("error:", err.Error())
+			println("error:", err.error())
 			return
 		}
 		if !supported || !exists {
@@ -121,30 +121,30 @@ func LockOSThreadAvoidsStatePropagation() {
 
 	// GOMAXPROCS=1 makes this fail much more reliably if a tainted thread is
 	// cloned from.
-	if runtime.GOMAXPROCS(-1) != 1 {
+	if runtime.gomaxprocs(-1) != 1 {
 		println("requires GOMAXPROCS=1")
-		os.Exit(1)
+		os.exit(1)
 	}
 
 	if err := chdir("/"); err != nil {
-		println("failed to chdir:", err.Error())
-		os.Exit(1)
+		println("failed to chdir:", err.error())
+		os.exit(1)
 	}
 	// On systems other than Linux, cwd == "".
 	cwd, err := getcwd()
 	if err != nil {
-		println("failed to get cwd:", err.Error())
-		os.Exit(1)
+		println("failed to get cwd:", err.error())
+		os.exit(1)
 	}
 	if cwd != "" && cwd != "/" {
 		println("unexpected cwd", cwd, " wanted /")
-		os.Exit(1)
+		os.exit(1)
 	}
 
 	ready := make(chan bool, 1)
 	go func() {
 		// This goroutine must be running on a new thread.
-		runtime.LockOSThread()
+		runtime.lock_os_thread()
 
 		// Unshare details about the FS, like the CWD, with
 		// the rest of the process on this thread.
@@ -152,16 +152,16 @@ func LockOSThreadAvoidsStatePropagation() {
 		if err := unshareFs(); err != nil {
 			if err == errNotPermitted {
 				println("unshare not permitted")
-				os.Exit(0)
+				os.exit(0)
 			}
-			println("failed to unshare fs:", err.Error())
-			os.Exit(1)
+			println("failed to unshare fs:", err.error())
+			os.exit(1)
 		}
 		// Chdir to somewhere else on this thread.
 		// On systems other than Linux, this is a no-op.
-		if err := chdir(os.TempDir()); err != nil {
-			println("failed to chdir:", err.Error())
-			os.Exit(1)
+		if err := chdir(os.temp_dir()); err != nil {
+			println("failed to chdir:", err.error())
+			os.exit(1)
 		}
 
 		// The state on this thread is now considered "tainted", but it
@@ -179,26 +179,26 @@ func LockOSThreadAvoidsStatePropagation() {
 	// thread with high likelihood.
 	done := make(chan bool)
 	go func() {
-		runtime.LockOSThread()
+		runtime.lock_os_thread()
 
 		// Get the CWD and check if this is the same as the main thread's
 		// CWD. Every thread should share the same CWD.
 		// On systems other than Linux, wd == "".
 		wd, err := getcwd()
 		if err != nil {
-			println("failed to get cwd:", err.Error())
-			os.Exit(1)
+			println("failed to get cwd:", err.error())
+			os.exit(1)
 		}
 		if wd != cwd {
 			println("bad state from old thread propagated after it should have died")
-			os.Exit(1)
+			os.exit(1)
 		}
 		<-done
 
-		runtime.UnlockOSThread()
+		runtime.unlock_os_thread()
 	}()
 	done <- true
-	runtime.UnlockOSThread()
+	runtime.unlock_os_thread()
 	println("OK")
 }
 
@@ -213,38 +213,38 @@ func LockOSThreadTemplateThreadRace() {
 
 	// Ensure enough Ps to actually run everything in parallel. Though on
 	// <4 core machines, we are still at the whim of the kernel scheduler.
-	runtime.GOMAXPROCS(4)
+	runtime.gomaxprocs(4)
 
 	go func() {
 		// Stop the world; race with LockOSThread below.
 		var m runtime.MemStats
 		for {
-			runtime.ReadMemStats(&m)
+			runtime.read_mem_stats(&m)
 		}
 	}()
 
 	// Try to synchronize both LockOSThreads.
-	start := time.Now().Add(10 * time.Millisecond)
+	start := time.now().add(10 * time.MILLISECOND)
 
 	var wg sync.WaitGroup
-	wg.Add(2)
+	wg.add(2)
 
 	for i := 0; i < 2; i++ {
 		go func() {
-			for time.Now().Before(start) {
+			for time.now().before(start) {
 			}
 
 			// Add work to the local runq to trigger early startm
 			// in handoffp.
 			go func() {}()
 
-			runtime.LockOSThread()
-			runtime.Gosched() // add a preemption point.
-			wg.Done()
+			runtime.lock_os_thread()
+			runtime.gosched() // add a preemption point.
+			wg.done()
 		}()
 	}
 
-	wg.Wait()
+	wg.wait()
 	// If both LockOSThreads completed then we did not hit the race.
 	println("OK")
 }

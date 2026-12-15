@@ -21,31 +21,31 @@ var memProfStr string
 
 func MemProf() {
 	// Force heap sampling for determinism.
-	runtime.MemProfileRate = 1
+	runtime.mem_profile_rate = 1
 
 	for i := 0; i < 10; i++ {
-		fmt.Fprintf(&memProfBuf, "%*d\n", i, i)
+		fmt.fprintf(&memProfBuf, "%*d\n", i, i)
 	}
-	memProfStr = memProfBuf.String()
+	memProfStr = memProfBuf.string()
 
-	runtime.GC()
+	runtime.gc()
 
-	f, err := os.CreateTemp("", "memprof")
+	f, err := os.create_temp("", "memprof")
 	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(2)
+		fmt.fprintln(os.stderr, err)
+		os.exit(2)
 	}
 
-	if err := pprof.WriteHeapProfile(f); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(2)
+	if err := pprof.write_heap_profile(f); err != nil {
+		fmt.fprintln(os.stderr, err)
+		os.exit(2)
 	}
 
-	name := f.Name()
-	if err := f.Close(); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(2)
+	name := f.name()
+	if err := f.close(); err != nil {
+		fmt.fprintln(os.stderr, err)
+		os.exit(2)
 	}
 
-	fmt.Println(name)
+	fmt.println(name)
 }

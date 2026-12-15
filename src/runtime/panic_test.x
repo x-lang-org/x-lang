@@ -33,8 +33,8 @@ export function test_panic_with_directly_printable_custom_types(t: &testing::T) 
         struct { name: string, want_panic_prefix: string } { name: "panicCustomUint32", want_panic_prefix: "panic: main.MyUint32(93)" },
         struct { name: string, want_panic_prefix: string } { name: "panicCustomUint64", want_panic_prefix: "panic: main.MyUint64(93)" },
         struct { name: string, want_panic_prefix: string } { name: "panicCustomUintptr", want_panic_prefix: "panic: main.MyUintptr(93)" },
-        struct { name: string, want_panic_prefix: string } { name: "panicDeferFatal", want_panic_prefix: "panic: runtime.errorString(\"invalid memory address or nil pointer dereference\")\n\tfatal error: sync: unlock of unlocked mutex" },
-        struct { name: string, want_panic_prefix: string } { name: "panicDoublieDeferFatal", want_panic_prefix: "panic: runtime.errorString(\"invalid memory address or nil pointer dereference\") [recovered, repanicked]\n\tfatal error: sync: unlock of unlocked mutex" }
+        struct { name: string, want_panic_prefix: string } { name: "panicDeferFatal", want_panic_prefix: "panic: runtime.ErrorString(\"invalid memory address or nil pointer dereference\")\n\tfatal error: sync: unlock of unlocked mutex" },
+        struct { name: string, want_panic_prefix: string } { name: "panicDoublieDeferFatal", want_panic_prefix: "panic: runtime.ErrorString(\"invalid memory address or nil pointer dereference\") [recovered, repanicked]\n\tfatal error: sync: unlock of unlocked mutex" }
     ]
     for tt in tests {
         let mutable t = t

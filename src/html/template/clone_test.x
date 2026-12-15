@@ -118,19 +118,19 @@ export function test_clone(mutable t: &testing::T) {
     {
         let (_, err) = t0.clone()
         if err == nil {
-            t.error("t0.Clone(): got nil err want non-nil")
+            t.error("t0.clone(): got nil err want non-nil")
         }
     }
     {
         let (_, err) = t0.lookup("a").clone()
         if err == nil {
-            t.error("t0.Lookup(\"a\").Clone(): got nil err want non-nil")
+            t.error("t0.lookup(\"a\").clone(): got nil err want non-nil")
         }
     }
     {
         let (_, err) = t0.lookup("lhs").clone()
         if err == nil {
-            t.error("t0.Lookup(\"lhs\").Clone(): got nil err want non-nil")
+            t.error("t0.lookup(\"lhs\").clone(): got nil err want non-nil")
         }
     }
     b.reset()
@@ -246,7 +246,7 @@ export function test_template_clone_lookup(mutable t: &testing::T) {
     let mutable tmpl = must(new("x").parse("a"))
     tmpl = must(tmpl.clone())
     if tmpl.lookup(tmpl.name()) != tmpl {
-        t.error("after Clone, tmpl.Lookup(tmpl.Name()) != tmpl")
+        t.error("after Clone, tmpl.lookup(tmpl.name()) != tmpl")
     }
 }
 
@@ -287,7 +287,7 @@ export function test_clone_redefined_name(mutable t: &testing::T) {
 
 // Issue 24791.
 export function test_clone_pipe(mutable t: &testing::T) {
-    let mutable a = must(new("a").parse("{{define \"a\"}}{{range $v := .A}}{{$v}}{{end}}{{end}}"))
+    let mutable a = must(new("a").parse("{{define \"a\"}}{{range $v := .a}}{{$v}}{{end}}{{end}}"))
     let mutable data = struct { export a: [string] } { a: ["hi"] }
     let mutable b = must(a.clone())
     let mutable buf = strings::Builder {}

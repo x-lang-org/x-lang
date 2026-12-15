@@ -56,38 +56,38 @@ export function test_mem_stats(mutable t: &testing::T) {
         }
     }
     let fields: {string: [(any) -> Error]} = {
-        "Alloc": [nz, le(1e10)],
-        "TotalAlloc": [nz, le(1e11)],
-        "Sys": [nz, le(1e10)],
-        "Lookups": [eq(0 as uint64)],
-        "Mallocs": [nz, le(1e10)],
-        "Frees": [nz, le(1e10)],
-        "HeapAlloc": [nz, le(1e10)],
-        "HeapSys": [nz, le(1e10)],
-        "HeapIdle": [le(1e10)],
-        "HeapInuse": [nz, le(1e10)],
-        "HeapReleased": [le(1e10)],
-        "HeapObjects": [nz, le(1e10)],
-        "StackInuse": [nz, le(1e10)],
-        "StackSys": [nz, le(1e10)],
-        "MSpanInuse": [nz, le(1e10)],
-        "MSpanSys": [nz, le(1e10)],
-        "MCacheInuse": [nz, le(1e10)],
-        "MCacheSys": [nz, le(1e10)],
-        "BuckHashSys": [nz, le(1e10)],
-        "GCSys": [nz, le(1e10)],
-        "OtherSys": [nz, le(1e10)],
-        "NextGC": [nz, le(1e10)],
-        "LastGC": [nz],
-        "PauseTotalNs": [le(1e11)],
-        "PauseNs": nil,
-        "PauseEnd": nil,
-        "NumGC": [nz, le(1e9)],
-        "NumForcedGC": [nz, le(1e9)],
-        "GCCPUFraction": [le(0.99)],
-        "EnableGC": [eq(true)],
-        "DebugGC": [eq(false)],
-        "BySize": nil,
+        "alloc": [nz, le(1e10)],
+        "total_alloc": [nz, le(1e11)],
+        "sys": [nz, le(1e10)],
+        "lookups": [eq(0 as uint64)],
+        "mallocs": [nz, le(1e10)],
+        "frees": [nz, le(1e10)],
+        "heap_alloc": [nz, le(1e10)],
+        "heap_sys": [nz, le(1e10)],
+        "heap_idle": [le(1e10)],
+        "heap_inuse": [nz, le(1e10)],
+        "heap_released": [le(1e10)],
+        "heap_objects": [nz, le(1e10)],
+        "stack_inuse": [nz, le(1e10)],
+        "stack_sys": [nz, le(1e10)],
+        "m_span_inuse": [nz, le(1e10)],
+        "m_span_sys": [nz, le(1e10)],
+        "m_cache_inuse": [nz, le(1e10)],
+        "m_cache_sys": [nz, le(1e10)],
+        "buck_hash_sys": [nz, le(1e10)],
+        "gc_sys": [nz, le(1e10)],
+        "other_sys": [nz, le(1e10)],
+        "next_gc": [nz, le(1e10)],
+        "last_gc": [nz],
+        "pause_total_ns": [le(1e11)],
+        "pause_ns": nil,
+        "pause_end": nil,
+        "num_gc": [nz, le(1e9)],
+        "num_forced_gc": [nz, le(1e9)],
+        "gccpu_fraction": [le(0.99)],
+        "enable_gc": [eq(true)],
+        "debug_gc": [eq(false)],
+        "by_size": nil,
     }
     let rst = reflect::value_of(st).elem()
     {
@@ -531,7 +531,7 @@ let mutable arena_collision_sink: [&AcLink]
 
 export function test_arena_collision(mutable t: &testing::T) {
     if os::getenv("TEST_ARENA_COLLISION") != "1" {
-        let mutable cmd = testenv::clean_cmd_env(exec::command(testenv::executable(t), "-test.run=^TestArenaCollision$", "-test.v"))
+        let mutable cmd = testenv::clean_cmd_env(exec::command(testenv::executable(t), "-test.run=^test_arena_collision$", "-test.v"))
         cmd.env = cmd.env.appending("TEST_ARENA_COLLISION=1")
         let (out, err) = cmd.combined_output()
         if race::ENABLED {
@@ -768,6 +768,10 @@ export function benchmark_goroutine_idle(mutable b: &testing::B) {
 export function test_mkmalloc(mutable t: &testing::T) {
     testenv::must_have_go_run(t)
     testenv::must_have_external_network(t)
+    let (_, mutable go_err) = exec::look_path("go")
+    if go_err != nil {
+        t.skip("skipping: mkmalloc generator tests require the Go toolchain and Go-syntax generated files")
+    }
     let (output, err) = exec::command("go", "-C", "_mkmalloc", "test").combined_output()
     t.logf("test output:\n%s", output)
     if err != nil {

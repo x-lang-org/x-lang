@@ -14,11 +14,11 @@ import testing
 import io.fs as fs_pkg
 
 let glob_tests: [struct { fs: FS, pattern: string, result: string }] = [
-    struct { fs: fs_pkg::FS, pattern: string, result: string } { fs: os::dir_fs("."), pattern: "glob.go", result: "glob.go" },
-    struct { fs: fs_pkg::FS, pattern: string, result: string } { fs: os::dir_fs("."), pattern: "gl?b.go", result: "glob.go" },
-    struct { fs: fs_pkg::FS, pattern: string, result: string } { fs: os::dir_fs("."), pattern: "gl\\ob.go", result: "glob.go" },
-    struct { fs: fs_pkg::FS, pattern: string, result: string } { fs: os::dir_fs("."), pattern: "*", result: "glob.go" },
-    struct { fs: fs_pkg::FS, pattern: string, result: string } { fs: os::dir_fs(".."), pattern: "*/glob.go", result: "fs/glob.go" }
+    struct { fs: fs_pkg::FS, pattern: string, result: string } { fs: os::dir_fs("."), pattern: "glob.x", result: "glob.x" },
+    struct { fs: fs_pkg::FS, pattern: string, result: string } { fs: os::dir_fs("."), pattern: "gl?b.x", result: "glob.x" },
+    struct { fs: fs_pkg::FS, pattern: string, result: string } { fs: os::dir_fs("."), pattern: "gl\\ob.x", result: "glob.x" },
+    struct { fs: fs_pkg::FS, pattern: string, result: string } { fs: os::dir_fs("."), pattern: "*", result: "glob.x" },
+    struct { fs: fs_pkg::FS, pattern: string, result: string } { fs: os::dir_fs(".."), pattern: "*/glob.x", result: "fs/glob.x" }
 ]
 
 export function test_glob(mutable t: &testing::T) {

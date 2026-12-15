@@ -143,7 +143,7 @@ function (mutable h: &DebugCallHandler).handle(info: &Siginfo_inner, mutable ctx
         return false
     }
     if not sigctxt_at_trap_instruction(ctxt) {
-        println("trap at non-INT3 instruction pc =", ctxt.sigpc() as Hex)
+        println("trap at non-INT3 instruction pc =", ctxt.sigpc() as hex)
         return false
     }
     {

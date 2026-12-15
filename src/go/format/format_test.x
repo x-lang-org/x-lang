@@ -13,7 +13,7 @@ import os
 import strings
 import testing
 
-const TESTFILE = "format_test.go"
+const TESTFILE = "../printer/testdata/parser.go"
 
 function diff(mutable t: &testing::T, dst: [byte], src: [byte]) {
     let mutable line = 1

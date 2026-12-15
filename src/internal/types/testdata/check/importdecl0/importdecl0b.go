@@ -9,7 +9,7 @@ import m "math"
 
 import . "testing" // declares T in file scope
 import . /* ERRORx `.unsafe. imported and not used` */ "unsafe"
-import . "fmt"     // declares Println in file scope
+import . "fmt"     // declares println in file scope
 
 import (
 	"" /* ERROR "invalid import path" */
@@ -18,13 +18,13 @@ import (
 )
 
 // using "math" in this file doesn't affect its use in other files
-const Pi0 = math.Pi
-const Pi1 = m.Pi
+const Pi0 = math.PI
+const Pi1 = m.PI
 
 type _ T // use "testing"
 
 func _() func() interface{} {
 	return func() interface{} {
-		return Println // use "fmt"
+		return println // use "fmt"
 	}
 }

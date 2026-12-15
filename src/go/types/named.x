@@ -485,11 +485,12 @@ function (mutable n: &Named).resolve_underlying() {
 
 function (mutable n: &Named).lookup_method(pkg: &Package, name: string, fold_case: boolean) -> (integer, &Func) {
     n.unpack()
-    if same_pkg(n.obj_field.object.pkg_field, pkg) or is_exported(name) or fold_case {
-        {
-            let i = n.origin().method_index(name, fold_case)
-            if i >= 0 {
-                return (i, n.method(i))
+    {
+        let i = n.origin().method_index(name, fold_case)
+        if i >= 0 {
+            let m = n.method(i)
+            if fold_case or same_pkg(n.obj_field.object.pkg_field, pkg) or m.exported() {
+                return (i, m)
             }
         }
     }

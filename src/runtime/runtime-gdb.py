@@ -37,17 +37,17 @@ def read_runtime_const(varname, default):
     return int(default)
 
 
-G_IDLE = read_runtime_const("'runtime._Gidle'", 0)
-G_RUNNABLE = read_runtime_const("'runtime._Grunnable'", 1)
-G_RUNNING = read_runtime_const("'runtime._Grunning'", 2)
-G_SYSCALL = read_runtime_const("'runtime._Gsyscall'", 3)
-G_WAITING = read_runtime_const("'runtime._Gwaiting'", 4)
-G_MORIBUND_UNUSED = read_runtime_const("'runtime._Gmoribund_unused'", 5)
-G_DEAD = read_runtime_const("'runtime._Gdead'", 6)
-G_ENQUEUE_UNUSED = read_runtime_const("'runtime._Genqueue_unused'", 7)
-G_COPYSTACK = read_runtime_const("'runtime._Gcopystack'", 8)
-G_DEADEXTRA = read_runtime_const("'runtime._Gdeadextra'", 10)
-G_SCAN = read_runtime_const("'runtime._Gscan'", 0x1000)
+G_IDLE = read_runtime_const("'runtime.GIDLE'", 0)
+G_RUNNABLE = read_runtime_const("'runtime.GRUNNABLE'", 1)
+G_RUNNING = read_runtime_const("'runtime.GRUNNING'", 2)
+G_SYSCALL = read_runtime_const("'runtime.GSYSCALL'", 3)
+G_WAITING = read_runtime_const("'runtime.GWAITING'", 4)
+G_MORIBUND_UNUSED = read_runtime_const("'runtime.GMORIBUND_UNUSED'", 5)
+G_DEAD = read_runtime_const("'runtime.GDEAD'", 6)
+G_ENQUEUE_UNUSED = read_runtime_const("'runtime.GENQUEUE_UNUSED'", 7)
+G_COPYSTACK = read_runtime_const("'runtime.GCOPYSTACK'", 8)
+G_DEADEXTRA = read_runtime_const("'runtime.GDEADEXTRA'", 11)
+G_SCAN = read_runtime_const("'runtime.GSCAN'", 0x1000)
 G_SCANRUNNABLE = G_SCAN+G_RUNNABLE
 G_SCANRUNNING = G_SCAN+G_RUNNING
 G_SCANSYSCALL = G_SCAN+G_SYSCALL
@@ -207,9 +207,9 @@ class MapTypePrinter:
 		# N.B. array() takes an _inclusive_ upper bound.
 
 		# table[K,V]
-		table_type = self.val['dirPtr'].type.target().target()
+		table_type = self.val['dir_ptr'].type.target().target()
 
-		if self.val['dirLen'] <= 0:
+		if self.val['dir_len'] <= 0:
 			# Small map
 
 			# We need to find the group type we'll cast to. Since dirPtr isn't
@@ -231,7 +231,7 @@ class MapTypePrinter:
 				raise TypeError("unable to find table[K,V].groups.data")
 
 			# group = (*group[K,V])(dirPtr)
-			group = self.val['dirPtr'].cast(ptr_group_type)
+			group = self.val['dir_ptr'].cast(ptr_group_type)
 
 			yield from group_slots(group)
 
@@ -242,19 +242,19 @@ class MapTypePrinter:
 		# *table[K,V]
 		ptr_table_type = table_type.pointer()
 		# [dirLen]*table[K,V]
-		array_ptr_table_type = ptr_table_type.array(self.val['dirLen']-1)
+		array_ptr_table_type = ptr_table_type.array(self.val['dir_len']-1)
 		# *[dirLen]*table[K,V]
 		ptr_array_ptr_table_type = array_ptr_table_type.pointer()
 		# tables = (*[dirLen]*table[K,V])(dirPtr)
-		tables = self.val['dirPtr'].cast(ptr_array_ptr_table_type)
+		tables = self.val['dir_ptr'].cast(ptr_array_ptr_table_type)
 
 		cnt = 0
-		for t in xrange(self.val['dirLen']):
+		for t in xrange(self.val['dir_len']):
 			table = tables[t]
 			table = table.dereference()
 
 			groups = table['groups']['data']
-			length = table['groups']['lengthMask'] + 1
+			length = table['groups']['length_mask'] + 1
 
 			# The linker DWARF generation
 			# (cmd/link/internal/ld.(*dwctxt).synthesizemaptypes) records

@@ -9,11 +9,12 @@ import fmt
 import go.ast
 import go.token
 import io.fs
+import path.filepath as path
 import reflect
 import strings
 import testing
 
-let valid_files = ["parser.go", "parser_test.go", "error_test.go", "short_test.go"]
+let valid_files = ["testdata/self/parser.go", "testdata/self/parser_test.go", "testdata/self/error_test.go", "testdata/self/short_test.go"]
 
 export function test_parse(mutable t: &testing::T) {
     for filename in valid_files {
@@ -25,7 +26,7 @@ export function test_parse(mutable t: &testing::T) {
 }
 
 function name_filter(filename: string) -> boolean {
-    when filename is {
+    when path::base(filename) is {
         "parser.go" | "interface.go" | "parser_test.go" => {
             return true
         }
@@ -57,7 +58,7 @@ export function test_parse_expr_from(mutable t: &testing::T) {
 }
 
 export function test_parse_dir(mutable t: &testing::T) {
-    let path = "."
+    let path = "./testdata/self"
     let (pkgs, err) = parse_dir(token::new_file_set(), path, dir_filter, 0)
     if err != nil {
         t.fatalf("ParseDir(%s): %v", path, err)

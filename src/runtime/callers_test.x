@@ -45,11 +45,11 @@ function test_callers_inner(mutable t: &testing::T, pcs: [uintptr], pan: boolean
     t.logf("functions seen: %s", strings::join(seen, " "))
     let mutable f3_line: integer = 0
     if pan {
-        f3_line = 24
+        f3_line = 23
     } else {
-        f3_line = 27
+        f3_line = 26
     }
-    let want: [struct { name: string, line: integer }] = [struct { name: string, line: integer } { name: "f1", line: 15 }, struct { name: string, line: integer } { name: "f2", line: 19 }, struct { name: string, line: integer } { name: "f3", line: f3_line }]
+    let want: [struct { name: string, line: integer }] = [struct { name: string, line: integer } { name: "f1", line: 14 }, struct { name: string, line: integer } { name: "f2", line: 18 }, struct { name: string, line: integer } { name: "f3", line: f3_line }]
     for w in want {
         {
             let got = m["runtime_test." + w.name]
@@ -82,8 +82,8 @@ export function test_callers(t: &testing::T) {
 
 export function test_callers_panic(mutable t: &testing::T) {
     let want = [
-        "runtime.Callers", "runtime_test.TestCallersPanic.func1", "runtime.gopanic",
-        "runtime_test.f3", "runtime_test.f2", "runtime_test.f1", "runtime_test.TestCallersPanic"
+        "runtime.Callers", "runtime_test.test_callers_panic.func1", "runtime.gopanic",
+        "runtime_test.f3", "runtime_test.f2", "runtime_test.f1", "runtime_test.test_callers_panic"
     ]
     defer function() {
         {
@@ -102,9 +102,9 @@ export function test_callers_panic(mutable t: &testing::T) {
 
 export function test_callers_double_panic(mutable t: &testing::T) {
     let want = [
-        "runtime.Callers", "runtime_test.TestCallersDoublePanic.func1.1", "runtime.gopanic",
-        "runtime_test.TestCallersDoublePanic.func1", "runtime.gopanic",
-        "runtime_test.TestCallersDoublePanic"
+        "runtime.Callers", "runtime_test.test_callers_double_panic.func1.1", "runtime.gopanic",
+        "runtime_test.test_callers_double_panic.func1", "runtime.gopanic",
+        "runtime_test.test_callers_double_panic"
     ]
     defer function() {
         defer function() {
@@ -126,7 +126,7 @@ export function test_callers_double_panic(mutable t: &testing::T) {
 // Test that a defer after a successful recovery looks like it is called directly
 // from the function with the defers.
 export function test_callers_after_recovery(mutable t: &testing::T) {
-    let want = ["runtime.Callers", "runtime_test.TestCallersAfterRecovery.func1", "runtime_test.TestCallersAfterRecovery"]
+    let want = ["runtime.Callers", "runtime_test.test_callers_after_recovery.func1", "runtime_test.test_callers_after_recovery"]
     defer function() {
         let mutable pcs = ([uintptr])::with_length(20)
         pcs = pcs[..<runtime::callers(0, pcs)]
@@ -141,7 +141,7 @@ export function test_callers_after_recovery(mutable t: &testing::T) {
 }
 
 export function test_callers_aborted_panic(mutable t: &testing::T) {
-    let want = ["runtime.Callers", "runtime_test.TestCallersAbortedPanic.func2", "runtime_test.TestCallersAbortedPanic"]
+    let want = ["runtime.Callers", "runtime_test.test_callers_aborted_panic.func2", "runtime_test.test_callers_aborted_panic"]
     defer function() {
         let r = recover()
         if r != nil {
@@ -166,7 +166,7 @@ export function test_callers_aborted_panic(mutable t: &testing::T) {
 }
 
 export function test_callers_aborted_panic2(mutable t: &testing::T) {
-    let want = ["runtime.Callers", "runtime_test.TestCallersAbortedPanic2.func2", "runtime_test.TestCallersAbortedPanic2"]
+    let want = ["runtime.Callers", "runtime_test.test_callers_aborted_panic2.func2", "runtime_test.test_callers_aborted_panic2"]
     defer function() {
         let r = recover()
         if r != nil {
@@ -196,8 +196,8 @@ export function test_callers_aborted_panic2(mutable t: &testing::T) {
 
 export function test_callers_nil_pointer_panic(mutable t: &testing::T) {
     let want = [
-        "runtime.Callers", "runtime_test.TestCallersNilPointerPanic.func1", "runtime.gopanic",
-        "runtime.panicmem", "runtime.sigpanic", "runtime_test.TestCallersNilPointerPanic"
+        "runtime.Callers", "runtime_test.test_callers_nil_pointer_panic.func1", "runtime.gopanic",
+        "runtime.panicmem", "runtime.sigpanic", "runtime_test.test_callers_nil_pointer_panic"
     ]
     defer function() {
         {
@@ -218,8 +218,8 @@ export function test_callers_nil_pointer_panic(mutable t: &testing::T) {
 
 export function test_callers_div_zero_panic(mutable t: &testing::T) {
     let want = [
-        "runtime.Callers", "runtime_test.TestCallersDivZeroPanic.func1", "runtime.gopanic",
-        "runtime.panicdivide", "runtime_test.TestCallersDivZeroPanic"
+        "runtime.Callers", "runtime_test.test_callers_div_zero_panic.func1", "runtime.gopanic",
+        "runtime.panicdivide", "runtime_test.test_callers_div_zero_panic"
     ]
     defer function() {
         {
@@ -241,7 +241,7 @@ export function test_callers_div_zero_panic(mutable t: &testing::T) {
 export function test_callers_defer_nil_func_panic(mutable t: &testing::T) {
     let mutable state = 1
     let want = [
-        "runtime.Callers", "runtime_test.TestCallersDeferNilFuncPanic.func1", "runtime.gopanic",
+        "runtime.Callers", "runtime_test.test_callers_defer_nil_func_panic.func1", "runtime.gopanic",
         "runtime.panicmem", "runtime.sigpanic"
     ]
     defer function() {
@@ -268,9 +268,9 @@ export function test_callers_defer_nil_func_panic(mutable t: &testing::T) {
 export function test_callers_defer_nil_func_panic_with_loop(mutable t: &testing::T) {
     let mutable state = 1
     let want = [
-        "runtime.Callers", "runtime_test.TestCallersDeferNilFuncPanicWithLoop.func1",
+        "runtime.Callers", "runtime_test.test_callers_defer_nil_func_panic_with_loop.func1",
         "runtime.gopanic", "runtime.panicmem", "runtime.sigpanic", "runtime.deferreturn",
-        "runtime_test.TestCallersDeferNilFuncPanicWithLoop"
+        "runtime_test.test_callers_defer_nil_func_panic_with_loop"
     ]
     defer function() {
         {

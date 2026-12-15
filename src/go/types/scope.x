@@ -94,8 +94,11 @@ export function (s: &Scope).lookup(name: string) -> Object {
 function (mutable s: &Scope).lookup_ignoring_case(name: string, exported: boolean) -> [Object] {
     let mutable matches: [Object] = nil
     for n in s.names() {
-        if (not exported or is_exported(n)) and strings::equal_fold(n, name) {
-            matches = matches.appending(s.lookup(n))
+        if strings::equal_fold(n, name) {
+            let obj = s.lookup(n)
+            if not exported or (obj != nil and obj.exported()) {
+                matches = matches.appending(obj)
+            }
         }
     }
     return matches

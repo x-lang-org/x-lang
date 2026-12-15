@@ -25,7 +25,7 @@ type Stopper_cockroach1055 struct {
 }
 
 func (s *Stopper_cockroach1055) AddWorker() {
-	s.stop.Add(1)
+	s.stop.add(1)
 }
 
 func (s *Stopper_cockroach1055) ShouldStop() <-chan struct{} {
@@ -37,32 +37,32 @@ func (s *Stopper_cockroach1055) ShouldStop() <-chan struct{} {
 
 func (s *Stopper_cockroach1055) SetStopped() {
 	if s != nil {
-		s.stop.Done()
+		s.stop.done()
 	}
 }
 
 func (s *Stopper_cockroach1055) Quiesce() {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	atomic.StoreInt32(&s.draining, 1)
-	s.drain.Wait()
-	atomic.StoreInt32(&s.draining, 0)
+	s.mu.lock()
+	defer s.mu.unlock()
+	atomic.store_int32(&s.draining, 1)
+	s.drain.wait()
+	atomic.store_int32(&s.draining, 0)
 }
 
 func (s *Stopper_cockroach1055) Stop() {
-	s.mu.Lock() // L1
-	defer s.mu.Unlock()
-	atomic.StoreInt32(&s.draining, 1)
-	s.drain.Wait()
+	s.mu.lock() // L1
+	defer s.mu.unlock()
+	atomic.store_int32(&s.draining, 1)
+	s.drain.wait()
 	close(s.stopper)
-	s.stop.Wait()
+	s.stop.wait()
 }
 
 func (s *Stopper_cockroach1055) StartTask() bool {
-	if atomic.LoadInt32(&s.draining) == 0 {
-		s.mu.Lock()
-		defer s.mu.Unlock()
-		s.drain.Add(1)
+	if atomic.load_int32(&s.draining) == 0 {
+		s.mu.lock()
+		defer s.mu.unlock()
+		s.drain.add(1)
 		return true
 	}
 	return false
@@ -75,10 +75,10 @@ func NewStopper_cockroach1055() *Stopper_cockroach1055 {
 }
 
 func Cockroach1055() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	for i := 0; i <= 1000; i++ {

@@ -83,6 +83,10 @@ export function test_ns_lookup_mx(t: &testing::T) {
 
 export function test_ns_lookup_cname(t: &testing::T) {
     testenv::must_have_external_network(t)
+    if has_fake_dns_environment() {
+        t.skip("skipping: local DNS environment resolves reserved names to benchmark addresses")
+        return
+    }
     test_lookup(t, function(mutable t: &testing::T, mutable r: &Resolver, server: string) {
         let (cname, mutable err) = r.lookup_cname(context::background(), server)
         if err != nil {
@@ -323,7 +327,7 @@ function lookup_ptr(name: string) -> ([string], Error) {
         }
     }
     ptr = ([string])::with_capacity(10)
-    let mutable rx = regexp::must_compile("(?m)^Pinging\\s+([a-zA-Z0-9.\\-]+)\\s+\\[.*$")
+    let mutable rx = regexp::must_compile("(?m)(?:^Pinging|Ping)\\s+([a-zA-Z0-9.\\-]+)\\s+\\[.*$")
     for ans in rx.find_all_string_submatch(r, -1) {
         ptr = ptr.appending(abs_domain_name(ans[1]))
     }

@@ -31,23 +31,23 @@ import (
 )
 
 func main() {
-	testgen.Main(version.Go122, gen)
+	testgen.main(version.GO122, gen)
 }
 
 func gen(t *testgen.Trace) {
-	g := t.Generation(1)
+	g := t.generation(1)
 
 	// A C thread calls into Go and acquires a P. It returns
 	// back to C, destroying the G.
-	b0 := g.Batch(trace.ThreadID(0), 0)
-	b0.Event("GoCreateSyscall", trace.GoID(4))
-	b0.Event("GoSyscallEndBlocked")
-	b0.Event("ProcStatus", trace.ProcID(0), tracev2.ProcIdle)
-	b0.Event("ProcStart", trace.ProcID(0), testgen.Seq(1))
-	b0.Event("GoStatus", trace.GoID(4), trace.NoThread, tracev2.GoRunnable)
-	b0.Event("GoStart", trace.GoID(4), testgen.Seq(1))
-	b0.Event("GoSyscallBegin", testgen.Seq(2), testgen.NoStack)
-	b0.Event("GoDestroySyscall")
+	b0 := g.batch(trace.ThreadID(0), 0)
+	b0.event("GoCreateSyscall", trace.GoID(4))
+	b0.event("GoSyscallEndBlocked")
+	b0.event("ProcStatus", trace.ProcID(0), tracev2.PROC_IDLE)
+	b0.event("ProcStart", trace.ProcID(0), testgen.Seq(1))
+	b0.event("GoStatus", trace.GoID(4), trace.NO_THREAD, tracev2.GO_RUNNABLE)
+	b0.event("GoStart", trace.GoID(4), testgen.Seq(1))
+	b0.event("GoSyscallBegin", testgen.Seq(2), testgen.no_stack)
+	b0.event("GoDestroySyscall")
 
 	// A new Go-created thread with the same ID appears and
 	// starts running, then tries to steal the P from the
@@ -55,8 +55,8 @@ func gen(t *testgen.Trace) {
 	// the parser handles GoDestroySyscall wrong, then we
 	// have a self-steal here potentially that doesn't make
 	// sense.
-	b1 := g.Batch(trace.ThreadID(0), 0)
-	b1.Event("ProcStatus", trace.ProcID(1), tracev2.ProcIdle)
-	b1.Event("ProcStart", trace.ProcID(1), testgen.Seq(1))
-	b1.Event("ProcSteal", trace.ProcID(0), testgen.Seq(3), trace.ThreadID(0))
+	b1 := g.batch(trace.ThreadID(0), 0)
+	b1.event("ProcStatus", trace.ProcID(1), tracev2.PROC_IDLE)
+	b1.event("ProcStart", trace.ProcID(1), testgen.Seq(1))
+	b1.event("ProcSteal", trace.ProcID(0), testgen.Seq(3), trace.ThreadID(0))
 }

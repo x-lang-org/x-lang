@@ -41,7 +41,7 @@ func Until_kubernetes11298(f func(), period time.Duration, stopCh <-chan struct{
 		f()
 		select {
 		case <-stopCh:
-		case <-time.After(period):
+		case <-time.after(period):
 		}
 	}
 
@@ -54,19 +54,19 @@ type notifier_kubernetes11298 struct {
 
 // abort will be closed no matter what
 func (n *notifier_kubernetes11298) serviceLoop(abort <-chan struct{}) {
-	n.lock.Lock()
-	defer n.lock.Unlock()
+	n.lock.lock()
+	defer n.lock.unlock()
 	for {
 		select {
 		case <-abort:
 			return
 		default:
 			ch := After_kubernetes11298(func() {
-				n.cond.Wait()
+				n.cond.wait()
 			})
 			select {
 			case <-abort:
-				n.cond.Signal()
+				n.cond.signal()
 				<-ch
 				return
 			case <-ch:
@@ -78,7 +78,7 @@ func (n *notifier_kubernetes11298) serviceLoop(abort <-chan struct{}) {
 // abort will be closed no matter what
 func Notify_kubernetes11298(abort <-chan struct{}) {
 	n := &notifier_kubernetes11298{}
-	n.cond = sync.NewCond(&n.lock)
+	n.cond = sync.new_cond(&n.lock)
 	finished := After_kubernetes11298(func() {
 		Until_kubernetes11298(func() {
 			for {
@@ -87,9 +87,9 @@ func Notify_kubernetes11298(abort <-chan struct{}) {
 					return
 				default:
 					func() {
-						n.lock.Lock()
-						defer n.lock.Unlock()
-						n.cond.Signal()
+						n.lock.lock()
+						defer n.lock.unlock()
+						n.cond.signal()
 					}()
 				}
 			}
@@ -98,10 +98,10 @@ func Notify_kubernetes11298(abort <-chan struct{}) {
 	Until_kubernetes11298(func() { n.serviceLoop(finished) }, 0, abort)
 }
 func Kubernetes11298() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	for i := 0; i < 1000; i++ {
@@ -110,7 +110,7 @@ func Kubernetes11298() {
 			notifyDone := After_kubernetes11298(func() { Notify_kubernetes11298(done) })
 			go func() {
 				defer close(done)
-				time.Sleep(300 * time.Nanosecond)
+				time.sleep(300 * time.NANOSECOND)
 			}()
 			<-notifyDone
 		}()

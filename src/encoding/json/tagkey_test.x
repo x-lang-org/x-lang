@@ -117,22 +117,22 @@ export function test_struct_tag_object_key(mutable t: &testing::T) {
         case_name: name(""),
         raw: EmptyTag { w: "Pour Moi" },
         value: "Pour Moi",
-        key: "W",
+        key: "w",
     }, struct { export case_name: any, raw: any, value: string, key: string } {
         case_name: name(""),
         raw: MisnamedTag { x: "Animal Kingdom" },
         value: "Animal Kingdom",
-        key: "X",
+        key: "x",
     }, struct { export case_name: any, raw: any, value: string, key: string } {
         case_name: name(""),
         raw: BadFormatTag { y: "Orfevre" },
         value: "Orfevre",
-        key: "Y",
+        key: "y",
     }, struct { export case_name: any, raw: any, value: string, key: string } {
         case_name: name(""),
         raw: BadCodeTag { z: "Reliable Man" },
         value: "Reliable Man",
-        key: "Z",
+        key: "z",
     }, struct { export case_name: any, raw: any, value: string, key: string } {
         case_name: name(""),
         raw: PercentSlashTag { v: "brut" },

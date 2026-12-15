@@ -110,7 +110,7 @@ function upmerge_cover_data(mutable t: &testing::T, gocoverdir: string, mode: st
 // build_harness builds the helper program "harness.exe".
 function build_harness(mutable t: &testing::T, dir: string, opts: [string]) -> string {
     let harness_path = filepath::join(dir, "harness.exe")
-    let harness_src = filepath::join("testdata", "harness.go")
+    let harness_src = filepath::join("testdata", "harness.x")
     let mutable args = ["build", "-o", harness_path]
     args = args.extend(opts)
     args = args.appending(harness_src)

@@ -12,7 +12,7 @@ import text.template
 
 export function example_template() {
     // Define a template.
-    const LETTER = "\nDear {{.Name}},\n{{if .Attended}}\nIt was a pleasure to see you at the wedding.\n{{- else}}\nIt is a shame you couldn't make it to the wedding.\n{{- end}}\n{{with .Gift -}}\nThank you for the lovely {{.}}.\n{{end}}\nBest wishes,\nJosie\n"
+    const LETTER = "\nDear {{.name}},\n{{if .attended}}\nIt was a pleasure to see you at the wedding.\n{{- else}}\nIt is a shame you couldn't make it to the wedding.\n{{- end}}\n{{with .gift -}}\nThank you for the lovely {{.}}.\n{{end}}\nBest wishes,\nJosie\n"
     // Prepare some data to insert into the template.
     struct Recipient {
         export name: string,

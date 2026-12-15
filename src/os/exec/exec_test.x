@@ -357,7 +357,7 @@ export function test_echo_file_race(mutable t: &testing::T) {
 
 export function test_cat_good_and_bad_file(mutable t: &testing::T) {
     t.parallel()
-    let (bs, err) = helper_command(t, "cat", "/bogus/file.foo", "exec_test.go").combined_output()
+    let (bs, err) = helper_command(t, "cat", "/bogus/file.foo", "exec_test.x").combined_output()
     {
         let (_, ok) = try_as<&exec::ExitError>(err)
         if not ok {
@@ -371,7 +371,7 @@ export function test_cat_good_and_bad_file(mutable t: &testing::T) {
     if not strings::has_prefix(err_line, "Error: open /bogus/file.foo") {
         t.errorf("expected stderr to complain about file; got %q", err_line)
     }
-    if not strings::contains(body, "func TestCatGoodAndBadFile(t *testing.T)") {
+    if not strings::contains(body, "export function test_cat_good_and_bad_file(") {
         t.errorf("expected test code; got %q (len %d)", body, body.length())
     }
 }
@@ -698,12 +698,12 @@ export function test_extra_files(mutable t: &testing::T) {
     }
     let tempdir = t.temp_dir()
     let exe = filepath::join(tempdir, "read3.exe")
-    let mutable c = testenv::command(t, testenv::go_tool_path(t), "build", "-o", exe, "read3.go")
+    let mutable c = testenv::command(t, testenv::go_tool_path(t), "build", "-o", exe, "read3.x")
     c.env = os::environ().appending("CGO_ENABLED=0")
     {
         let (output, err) = c.combined_output()
         if err != nil {
-            t.logf("go build -o %s read3.go\n%s", exe, output)
+            t.logf("x build -o %s read3.x\n%s", exe, output)
             t.fatalf("go build failed: %v", err)
         }
     }
@@ -1681,7 +1681,7 @@ export function test_path_race(mutable t: &testing::T) {
 export function test_abs_path_exec(mutable t: &testing::T) {
     testenv::must_have_exec(t)
     testenv::must_have_go_build(t)
-    let exe = filepath::join(testenv::goroot(t), "bin/gofmt")
+    let exe = filepath::join(testenv::goroot(t), "bin/xfmt.exe")
     let mutable cmd = exec::command(exe)
     if cmd.path != exe {
         t.errorf("exec.Command(%#q) set Path=%#q", exe, cmd.path)
@@ -1695,17 +1695,17 @@ export function test_abs_path_exec(mutable t: &testing::T) {
     if err != nil {
         t.errorf("using exec.Cmd{Path: %#q}: %v", cmd.path, err)
     }
-    cmd = &exec::Cmd { path: "gofmt", dir: "/" }
+    cmd = &exec::Cmd { path: "xfmt", dir: "/" }
     err = cmd.run()
     if err == nil {
         t.errorf("using exec.Cmd{Path: %#q}: unexpected success", cmd.path)
     }
     t.run("modified", function(mutable t: &testing::T) {
-        if exec::command(filepath::join(testenv::goroot(t), "bin/go")).run() == nil {
+        if exec::command(filepath::join(testenv::goroot(t), "bin/x.exe")).run() == nil {
             t.fatal("test case needs updating to verify fix for go.dev/issue/68314")
         }
-        let exe1 = filepath::join(testenv::goroot(t), "bin/go")
-        let exe2 = filepath::join(testenv::goroot(t), "bin/gofmt")
+        let exe1 = filepath::join(testenv::goroot(t), "bin/x.exe")
+        let exe2 = filepath::join(testenv::goroot(t), "bin/xfmt.exe")
         let mutable cmd = exec::command(exe1)
         cmd.path = exe2
         cmd.args = [cmd.path]

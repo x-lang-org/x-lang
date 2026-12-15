@@ -22,8 +22,8 @@ export type OrderedObject<V> = [ObjectMember<V>]
 
 // ObjectMember is a JSON object member.
 export struct ObjectMember<V> {
-    export name: string,
-    export value: V,
+    export name: string `json:"Name"`,
+    export value: V `json:"Value"`,
 }
 
 // OrderedObject.marshal_json_to encodes obj as a JSON object into enc.

@@ -30,7 +30,7 @@ type ImplA[T comparable] struct {
 
 func NewInterfaceA[T comparable](args ...any) InterfaceA[T] {
 	return &ImplA[T]{
-		data: fmt.Sprintf("%v", args...),
+		data: fmt.sprintf("%v", args...),
 		args: args,
 	}
 }

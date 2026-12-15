@@ -44,7 +44,7 @@ var (
 	s12 = -(u + *t11) / *&v
 	s13 = a /* ERROR "shifted operand" */ << d
 	s14 = i << j
-	s18 = math.Pi * 10.0
+	s18 = math.PI * 10.0
 	s19 = s1 /* ERROR "cannot call" */ ()
  	s20 = f0 /* ERROR "no value" */ ()
 	s21 = f6(1, s1, i)
@@ -65,8 +65,8 @@ var (
 	t14 int = i << j
 	t15 math /* ERROR "math (package name) is not a type" */
 	t16 math.xxx /* ERROR "undefined" */
-	t17 math /* ERROR "not a type" */ .Pi
-	t18 float64 = math.Pi * 10.0
+	t17 math /* ERROR "not a type" */ .PI
+	t18 float64 = math.PI * 10.0
 	t19 int = t1 /* ERROR "cannot call" */ ()
 	t20 int = f0 /* ERROR "no value" */ ()
 	t21 int = a /* ERRORx `cannot use .* variable declaration` */

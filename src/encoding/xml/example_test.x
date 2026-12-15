@@ -11,8 +11,8 @@ import os
 
 export function example_marshal_indent() {
     struct Address {
-        export city: string,
-        export state: string,
+        export city: string `xml:"City"`,
+        export state: string `xml:"State"`,
     }
     struct Person {
         export xml_name: xml::Name `xml:"person"`,
@@ -21,13 +21,13 @@ export function example_marshal_indent() {
         export last_name: string `xml:"name>last"`,
         export age: integer `xml:"age"`,
         export height: float32 `xml:"height,omitempty"`,
-        export married: boolean,
-        export address: Address,
+        export married: boolean `xml:"Married"`,
+        export Address,
         export comment: string `xml:",comment"`,
     }
     let mutable v = &Person { id: 13, first_name: "John", last_name: "Doe", age: 42 }
     v.comment = " Need more details. "
-    v.address = Address { city: "Hanga Roa", state: "Easter Island" }
+    v.Address = Address { city: "Hanga Roa", state: "Easter Island" }
     let (output, err) = xml::marshal_indent(v, "  ", "    ")
     if err != nil {
         fmt::printf("error: %v\n", err)
@@ -37,8 +37,8 @@ export function example_marshal_indent() {
 
 export function example_encoder() {
     struct Address {
-        export city: string,
-        export state: string,
+        export city: string `xml:"City"`,
+        export state: string `xml:"State"`,
     }
     struct Person {
         export xml_name: xml::Name `xml:"person"`,
@@ -47,13 +47,13 @@ export function example_encoder() {
         export last_name: string `xml:"name>last"`,
         export age: integer `xml:"age"`,
         export height: float32 `xml:"height,omitempty"`,
-        export married: boolean,
-        export address: Address,
+        export married: boolean `xml:"Married"`,
+        export Address,
         export comment: string `xml:",comment"`,
     }
     let mutable v = &Person { id: 13, first_name: "John", last_name: "Doe", age: 42 }
     v.comment = " Need more details. "
-    v.address = Address { city: "Hanga Roa", state: "Easter Island" }
+    v.Address = Address { city: "Hanga Roa", state: "Easter Island" }
     let mutable enc = xml::new_encoder(os::stdout)
     enc.indent("  ", "    ")
     {
@@ -71,19 +71,19 @@ export function example_encoder() {
 export function example_unmarshal() {
     struct Email {
         export where: string `xml:"where,attr"`,
-        export addr: string,
+        export addr: string `xml:"Addr"`,
     }
     struct Address {
-        export city: string,
-        export state: string,
+        export city: string `xml:"City"`,
+        export state: string `xml:"State"`,
     }
     struct Result {
         export xml_name: xml::Name `xml:"Person"`,
         export name: string `xml:"FullName"`,
-        export phone: string,
-        export email: [Email],
+        export phone: string `xml:"Phone"`,
+        export email: [Email] `xml:"Email"`,
         export groups: [string] `xml:"Group>Value"`,
-        export address: Address,
+        export Address,
     }
     let mutable v = Result { name: "none", phone: "none" }
     let data = "\n\t\t<Person>\n\t\t\t<FullName>Grace R. Emlin</FullName>\n\t\t\t<Company>Example Inc.</Company>\n\t\t\t<Email where=\"home\">\n\t\t\t\t<Addr>gre@example.com</Addr>\n\t\t\t</Email>\n\t\t\t<Email where='work'>\n\t\t\t\t<Addr>gre@work.com</Addr>\n\t\t\t</Email>\n\t\t\t<Group>\n\t\t\t\t<Value>Friends</Value>\n\t\t\t\t<Value>Squash</Value>\n\t\t\t</Group>\n\t\t\t<City>Hanga Roa</City>\n\t\t\t<State>Easter Island</State>\n\t\t</Person>\n\t"
@@ -97,5 +97,5 @@ export function example_unmarshal() {
     fmt::printf("Phone: %q\n", v.phone)
     fmt::printf("Email: %v\n", v.email)
     fmt::printf("Groups: %v\n", v.groups)
-    fmt::printf("Address: %v\n", v.address)
+    fmt::printf("Address: %v\n", v.Address)
 }

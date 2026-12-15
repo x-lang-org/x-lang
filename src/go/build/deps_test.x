@@ -114,7 +114,7 @@ function find_imports(pkg: string) -> ([string], Error) {
         if name == "slice_go14.go" or name == "slice_go18.go" {
             continue
         }
-        if not strings::has_suffix(name, ".go") or strings::has_suffix(name, "_test.go") {
+        if not (strings::has_suffix(name, ".go") or strings::has_suffix(name, ".x")) or strings::has_suffix(name, "_test.go") or strings::has_suffix(name, "_test.x") {
             continue
         }
         let mutable info = FileInfo { name: filepath::join(dir, name), fset: fset }
@@ -130,11 +130,14 @@ function find_imports(pkg: string) -> ([string], Error) {
         if info.parsed.name.name == "main" {
             continue
         }
-        if bytes::contains(info.header, build_ignore) {
+        if bytes::contains(info.header, build_ignore) or bytes::contains(info.header, "//x:build ignore" as [byte]) {
             continue
         }
         for imp in info.imports {
             let path = imp.path
+            if path == "unsafe" and bytes::contains(info.header, "import _ \"unsafe\"" as [byte]) {
+                continue
+            }
             if not have_import[path] {
                 have_import[path] = true
                 imports = imports.appending(path)

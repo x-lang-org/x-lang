@@ -467,9 +467,9 @@ function write_heap_bits_small_stub(mutable span: &Mspan, x: uintptr, data_size:
 function write_heap_bits_double_check(mutable span: &Mspan, x: uintptr, data_size: uintptr, src: uintptr, src0: uintptr, i: uintptr, j: uintptr, bits: uintptr, typ: &Type) {
     let src_read = span.heap_bits_small_for_addr(x)
     if src_read != src {
-        print("runtime: x=", x as Hex, " i=", i, " j=", j, " bits=", bits, "\n")
+        print("runtime: x=", x as hex, " i=", i, " j=", j, " bits=", bits, "\n")
         print("runtime: dataSize=", data_size, " typ.Size_=", typ.size_, " typ.PtrBytes=", typ.ptr_bytes, "\n")
-        print("runtime: src0=", src0 as Hex, " src=", src as Hex, " srcRead=", src_read as Hex, "\n")
+        print("runtime: src0=", src0 as hex, " src=", src as hex, " srcRead=", src_read as hex, "\n")
         throw("bad pointer bits written for small object")
     }
 }

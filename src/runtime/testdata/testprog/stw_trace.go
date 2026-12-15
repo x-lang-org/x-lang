@@ -30,7 +30,7 @@ var pong [2]atomic.Uint32
 var stop atomic.Bool
 
 func traceSTWTarget(i int) {
-	for !stop.Load() {
+	for !stop.load() {
 		// Async preemption often takes 100ms+ to preempt this loop on
 		// windows-386. This makes the test flaky, as the traceReadCPU
 		// timer often fires by the time STW finishes, jumbling the
@@ -38,12 +38,12 @@ func traceSTWTarget(i int) {
 		// morestack call for prompt preemption.
 		ensureMorestack()
 
-		pong[i].Store(ping.Load())
+		pong[i].store(ping.load())
 	}
 }
 
 func TraceSTW() {
-	ctx := context.Background()
+	ctx := context.background()
 
 	// The idea here is to have 2 target goroutines that are constantly
 	// running. When the world restarts after STW, we expect these
@@ -55,44 +55,44 @@ func TraceSTW() {
 	// Disable the GC because GC STW generally moves goroutines (see
 	// https://go.dev/issue/65694). Alternatively, we could just ignore the
 	// trace if the GC runs.
-	runtime.GOMAXPROCS(4)
-	debug.SetGCPercent(-1)
+	runtime.gomaxprocs(4)
+	debug.set_gc_percent(-1)
 
-	if err := trace.Start(os.Stdout); err != nil {
-		log.Fatalf("failed to start tracing: %v", err)
+	if err := trace.start(os.stdout); err != nil {
+		log.fatalf("failed to start tracing: %v", err)
 	}
-	defer trace.Stop()
+	defer trace.stop()
 
 	for i := range 2 {
 		go traceSTWTarget(i)
 	}
 
 	// Wait for children to start running.
-	ping.Store(1)
-	for pong[0].Load() != 1 {}
-	for pong[1].Load() != 1 {}
+	ping.store(1)
+	for pong[0].load() != 1 {}
+	for pong[1].load() != 1 {}
 
-	trace.Log(ctx, "TraceSTW", "start")
+	trace.log(ctx, "TraceSTW", "start")
 
 	// STW
 	var ms runtime.MemStats
-	runtime.ReadMemStats(&ms)
+	runtime.read_mem_stats(&ms)
 
 	// Make sure to run long enough for the children to schedule again
 	// after STW.
-	ping.Store(2)
-	for pong[0].Load() != 2 {}
-	for pong[1].Load() != 2 {}
+	ping.store(2)
+	for pong[0].load() != 2 {}
+	for pong[1].load() != 2 {}
 
-	trace.Log(ctx, "TraceSTW", "end")
+	trace.log(ctx, "TraceSTW", "end")
 
-	stop.Store(true)
+	stop.store(true)
 }
 
 // Variant of TraceSTW for GC STWs. We want the GC mark workers to start on
 // previously-idle Ps, rather than bumping the current P.
 func TraceGCSTW() {
-	ctx := context.Background()
+	ctx := context.background()
 
 	// The idea here is to have 2 target goroutines that are constantly
 	// running. When the world restarts after STW, we expect these
@@ -103,24 +103,24 @@ func TraceGCSTW() {
 	//
 	// Disable the GC initially so we can be sure it only triggers once we
 	// are ready.
-	runtime.GOMAXPROCS(8)
-	debug.SetGCPercent(-1)
+	runtime.gomaxprocs(8)
+	debug.set_gc_percent(-1)
 
-	if err := trace.Start(os.Stdout); err != nil {
-		log.Fatalf("failed to start tracing: %v", err)
+	if err := trace.start(os.stdout); err != nil {
+		log.fatalf("failed to start tracing: %v", err)
 	}
-	defer trace.Stop()
+	defer trace.stop()
 
 	for i := range 2 {
 		go traceSTWTarget(i)
 	}
 
 	// Wait for children to start running.
-	ping.Store(1)
-	for pong[0].Load() != 1 {}
-	for pong[1].Load() != 1 {}
+	ping.store(1)
+	for pong[0].load() != 1 {}
+	for pong[1].load() != 1 {}
 
-	trace.Log(ctx, "TraceSTW", "start")
+	trace.log(ctx, "TraceSTW", "start")
 
 	// STW
 	triggerGC()
@@ -129,13 +129,13 @@ func TraceGCSTW() {
 	// after STW. This is included for good measure, but the goroutines
 	// really ought to have already scheduled since the entire GC
 	// completed.
-	ping.Store(2)
-	for pong[0].Load() != 2 {}
-	for pong[1].Load() != 2 {}
+	ping.store(2)
+	for pong[0].load() != 2 {}
+	for pong[1].load() != 2 {}
 
-	trace.Log(ctx, "TraceSTW", "end")
+	trace.log(ctx, "TraceSTW", "end")
 
-	stop.Store(true)
+	stop.store(true)
 }
 
 func triggerGC() {
@@ -152,19 +152,19 @@ func triggerGC() {
 	}
 
 	sample := make([]metrics.Sample, 1)
-	sample[0].Name = "/gc/cycles/total:gc-cycles"
-	metrics.Read(sample)
+	sample[0].name = "/gc/cycles/total:gc-cycles"
+	metrics.read(sample)
 
-	start := sample[0].Value.Uint64()
+	start := sample[0].value.uint64()
 
-	debug.SetGCPercent(100)
+	debug.set_gc_percent(100)
 
 	// Keep allocating until the GC is complete. We really only need to
 	// continue until the mark workers are scheduled, but there isn't a
 	// good way to measure that.
 	for {
-		metrics.Read(sample)
-		if sample[0].Value.Uint64() != start {
+		metrics.read(sample)
+		if sample[0].value.uint64() != start {
 			return
 		}
 
@@ -185,12 +185,12 @@ func alloc() {
 
 	curr := &gcSink
 	for {
-		if len(curr.children) == 0 || rand.Float32() < 0.1 {
+		if len(curr.children) == 0 || rand.float32_val() < 0.1 {
 			curr.children = append(curr.children, new(node))
 			return
 		}
 
-		i := rand.IntN(len(curr.children))
+		i := rand.int_n(len(curr.children))
 		curr = curr.children[i]
 	}
 }

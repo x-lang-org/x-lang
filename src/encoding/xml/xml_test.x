@@ -14,8 +14,8 @@ import testing
 import unicode.utf8
 
 struct Toks {
-    early_eof: boolean,
-    t: [Token],
+    early_eof: boolean `xml:"earlyEOF"`,
+    t: [Token] `xml:"t"`,
 }
 
 export function (mutable t: &Toks).token() -> (Token, Error) {
@@ -54,8 +54,8 @@ export function test_decode_eof(mutable t: &testing::T) {
 }
 
 struct ToksNil {
-    return_eof: boolean,
-    t: [Token],
+    return_eof: boolean `xml:"returnEOF"`,
+    t: [Token] `xml:"t"`,
 }
 
 export function (mutable t: &ToksNil).token() -> (Token, Error) {
@@ -208,8 +208,8 @@ export function test_non_strict_raw_token(t: &testing::T) {
 }
 
 struct DownCaser {
-    t: &testing::T,
-    r: io::ByteReader,
+    t: &testing::T `xml:"t"`,
+    r: io::ByteReader `xml:"r"`,
 }
 
 export function (d: &DownCaser).read_byte() -> (byte, Error) {
@@ -393,25 +393,25 @@ export function test_input_line_pos(mutable t: &testing::T) {
 }
 
 struct AllScalars {
-    export true1: boolean,
-    export true2: boolean,
-    export false1: boolean,
-    export false2: boolean,
-    export int: integer,
-    export int8: int8,
-    export int16: int16,
-    export int32: int32,
-    export int64: int64,
-    export uint: integer,
-    export uint8: uint8,
-    export uint16: uint16,
-    export uint32: uint32,
-    export uint64: uint64,
-    export uintptr: uintptr,
-    export float32: float32,
-    export float64: float,
-    export string: string,
-    export ptr_string: &string,
+    export true1: boolean `xml:"True1"`,
+    export true2: boolean `xml:"True2"`,
+    export false1: boolean `xml:"False1"`,
+    export false2: boolean `xml:"False2"`,
+    export int: integer `xml:"Int"`,
+    export int8: int8 `xml:"Int8"`,
+    export int16: int16 `xml:"Int16"`,
+    export int32: int32 `xml:"Int32"`,
+    export int64: int64 `xml:"Int64"`,
+    export uint: integer `xml:"Uint"`,
+    export uint8: uint8 `xml:"Uint8"`,
+    export uint16: uint16 `xml:"Uint16"`,
+    export uint32: uint32 `xml:"Uint32"`,
+    export uint64: uint64 `xml:"Uint64"`,
+    export uintptr: uintptr `xml:"Uintptr"`,
+    export float32: float32 `xml:"Float32"`,
+    export float64: float `xml:"Float64"`,
+    export string: string `xml:"String"`,
+    export ptr_string: &string `xml:"PtrString"`,
 }
 
 let all = AllScalars {
@@ -452,7 +452,7 @@ export function test_all_scalars(mutable t: &testing::T) {
 }
 
 struct Item {
-    export field_a: string,
+    export field_a: string `xml:"FieldA"`,
 }
 
 export function test_issue68387(mutable t: &testing::T) {
@@ -827,7 +827,7 @@ function encode_xmlns1() -> ([byte], Error) {
     struct T {
         export xml_name: Name `xml:"Test"`,
         export ns: string `xml:"xmlns,attr"`,
-        export body: string,
+        export body: string `xml:"Body"`,
     }
     let s = &T { ns: "http://example.com/ns", body: "hello world" }
     return marshal(s)
@@ -844,7 +844,7 @@ function encode_xmlns2() -> ([byte], Error) {
 function encode_xmlns3() -> ([byte], Error) {
     struct Test {
         export xml_name: Name `xml:"http://example.com/ns Test"`,
-        export body: string,
+        export body: string `xml:"Body"`,
     }
     let s = &Test { body: "hello world" }
     return marshal(s)
@@ -853,7 +853,7 @@ function encode_xmlns3() -> ([byte], Error) {
 function encode_xmlns4() -> ([byte], Error) {
     struct Test {
         export ns: string `xml:"xmlns,attr"`,
-        export body: string,
+        export body: string `xml:"Body"`,
     }
     let s = &Test { ns: "http://example.com/ns", body: "hello world" }
     return marshal(s)
@@ -912,7 +912,7 @@ export function test_issue7113(mutable t: &testing::T) {
     }
     struct A {
         export xml_name: Name `xml:""`,
-        export c: C `xml:""`,
+        export c: C `xml:"C"`,
         export d: D,
     }
     let mutable a = A {}
@@ -1022,8 +1022,8 @@ function token_map(mapping: (Token) -> Token) -> (TokenReader) -> TokenReader {
 }
 
 struct Mapper {
-    t: TokenReader,
-    f: (Token) -> Token,
+    t: TokenReader `xml:"t"`,
+    f: (Token) -> Token `xml:"f"`,
 }
 
 export function (m: Mapper).token() -> (Token, Error) {

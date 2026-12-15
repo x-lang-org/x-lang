@@ -466,7 +466,7 @@ export function test_base_indent(mutable t: &testing::T) {
     // The testfile must not contain multi-line raw strings since those
     // are not indented (because their values must not change) and make
     // this test fail.
-    const FILENAME = "printer.go"
+    const FILENAME = "testdata/parser.go"
     let (src, mutable err) = os::read_file(FILENAME)
     if err != nil {
         panic(err)
@@ -566,7 +566,7 @@ export function (mutable l: &LimitWriter).write(buf: [byte]) -> (integer, Error)
 // Test whether the printer stops writing after the first error
 export function test_write_errors(mutable t: &testing::T) {
     t.parallel()
-    const FILENAME = "printer.go"
+    const FILENAME = "testdata/parser.go"
     let (src, mutable err) = os::read_file(FILENAME)
     if err != nil {
         panic(err)

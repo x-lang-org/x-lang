@@ -8,4 +8,4 @@ import (
 	"errors"
 )
 
-var errNotPermitted = errors.New("operation not permitted")
+var errNotPermitted = errors.new("operation not permitted")

@@ -19,10 +19,10 @@ import (
 )
 
 func main() {
-	if err := trace.Start(os.Stdout); err != nil {
-		log.Fatalf("failed to start tracing: %v", err)
+	if err := trace.start(os.stdout); err != nil {
+		log.fatalf("failed to start tracing: %v", err)
 	}
-	defer trace.Stop() // in case of early return
+	defer trace.stop() // in case of early return
 
 	// Now we will do a bunch of things for which we verify stacks later.
 	// It is impossible to ensure that a goroutine has actually blocked
@@ -57,44 +57,44 @@ func main() {
 		}
 	}()
 	var mu sync.Mutex
-	mu.Lock()
+	mu.lock()
 	go func() { // func7
-		mu.Lock()
-		mu.Unlock()
+		mu.lock()
+		mu.unlock()
 	}()
 	var wg sync.WaitGroup
-	wg.Add(1)
+	wg.add(1)
 	go func() { // func8
-		wg.Wait()
+		wg.wait()
 	}()
-	cv := sync.NewCond(&sync.Mutex{})
+	cv := sync.new_cond(&sync.Mutex{})
 	go func() { // func9
-		cv.L.Lock()
-		cv.Wait()
-		cv.L.Unlock()
+		cv.l.lock()
+		cv.wait()
+		cv.l.unlock()
 	}()
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	ln, err := net.listen("tcp", "127.0.0.1:0")
 	if err != nil {
-		log.Fatalf("failed to listen: %v", err)
+		log.fatalf("failed to listen: %v", err)
 	}
 	go func() { // func10
-		c, err := ln.Accept()
+		c, err := ln.accept()
 		if err != nil {
-			log.Printf("failed to accept: %v", err)
+			log.printf("failed to accept: %v", err)
 			return
 		}
-		c.Close()
+		c.close()
 	}()
-	rp, wp, err := os.Pipe()
+	rp, wp, err := os.pipe()
 	if err != nil {
-		log.Fatalf("failed to create a pipe: %v", err)
+		log.fatalf("failed to create a pipe: %v", err)
 	}
-	defer rp.Close()
-	defer wp.Close()
+	defer rp.close()
+	defer wp.close()
 	pipeReadDone := make(chan bool)
 	go func() { // func11
 		var data [1]byte
-		rp.Read(data[:])
+		rp.read(data[:])
 		pipeReadDone <- true
 	}()
 	go func() { // func12
@@ -103,34 +103,34 @@ func main() {
 		}
 	}()
 
-	time.Sleep(100 * time.Millisecond)
-	runtime.GC()
-	runtime.Gosched()
-	time.Sleep(100 * time.Millisecond) // the last chance for the goroutines above to block
+	time.sleep(100 * time.MILLISECOND)
+	runtime.gc()
+	runtime.gosched()
+	time.sleep(100 * time.MILLISECOND) // the last chance for the goroutines above to block
 	done1 <- true
 	<-done2
 	select {
 	case c1 <- 0:
 	case c2 <- 0:
 	}
-	mu.Unlock()
-	wg.Done()
-	cv.Signal()
-	c, err := net.Dial("tcp", ln.Addr().String())
+	mu.unlock()
+	wg.done()
+	cv.signal()
+	c, err := net.dial("tcp", ln.addr().string())
 	if err != nil {
-		log.Fatalf("failed to dial: %v", err)
+		log.fatalf("failed to dial: %v", err)
 	}
-	c.Close()
+	c.close()
 	var data [1]byte
-	wp.Write(data[:])
+	wp.write(data[:])
 	<-pipeReadDone
 
-	oldGoMaxProcs := runtime.GOMAXPROCS(0)
-	runtime.GOMAXPROCS(oldGoMaxProcs + 1)
+	oldGoMaxProcs := runtime.gomaxprocs(0)
+	runtime.gomaxprocs(oldGoMaxProcs + 1)
 
-	trace.Stop()
+	trace.stop()
 
-	runtime.GOMAXPROCS(oldGoMaxProcs)
+	runtime.gomaxprocs(oldGoMaxProcs)
 }
 
 //go:noinline

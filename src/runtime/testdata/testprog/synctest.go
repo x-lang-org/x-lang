@@ -12,22 +12,22 @@ import (
 func init() {
 	register("SynctestCond/signal/no_bubble", func() {
 		synctestCond(func(cond *sync.Cond) {
-			cond.Signal()
+			cond.signal()
 		})
 	})
 	register("SynctestCond/broadcast/no_bubble", func() {
 		synctestCond(func(cond *sync.Cond) {
-			cond.Broadcast()
+			cond.broadcast()
 		})
 	})
 	register("SynctestCond/signal/other_bubble", func() {
 		synctestCond(func(cond *sync.Cond) {
-			synctest.Run(cond.Signal)
+			synctest.run(cond.signal)
 		})
 	})
 	register("SynctestCond/broadcast/other_bubble", func() {
 		synctestCond(func(cond *sync.Cond) {
-			synctest.Run(cond.Broadcast)
+			synctest.run(cond.broadcast)
 		})
 	})
 }
@@ -35,24 +35,26 @@ func init() {
 func synctestCond(f func(*sync.Cond)) {
 	var (
 		mu     sync.Mutex
-		cond   = sync.NewCond(&mu)
+		cond   = sync.new_cond(&mu)
 		readyc = make(chan struct{})
 		wg     sync.WaitGroup
 	)
-	defer wg.Wait()
-	wg.Go(func() {
-		synctest.Run(func() {
+	defer wg.wait()
+	wg.add(1)
+	go func() {
+		defer wg.done()
+		synctest.run(func() {
 			go func() {
-				mu.Lock()
-				defer mu.Unlock()
-				cond.Wait()
+				mu.lock()
+				defer mu.unlock()
+				cond.wait()
 			}()
-			synctest.Wait()
+			synctest.wait()
 			<-readyc // #1: signal that cond.Wait is waiting
 			<-readyc // #2: wait to continue
-			cond.Signal()
+			cond.signal()
 		})
-	})
+	}()
 	readyc <- struct{}{}
 	f(cond)
 }

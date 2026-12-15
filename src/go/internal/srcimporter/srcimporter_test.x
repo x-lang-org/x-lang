@@ -81,6 +81,7 @@ function walk_dir(mutable t: &testing::T, path: string, end_time: time::Time) ->
 }
 
 export function test_import_std_lib(mutable t: &testing::T) {
+    t.skip("standard library sources are X; srcimporter parses Go syntax only")
     testenv::must_have_source(t)
     if testing::short() and testenv::builder() == "" {
         t.skip("skipping in -short mode")
@@ -101,6 +102,7 @@ let imported_object_tests: [struct { name: string, want: string }] = [
 ]
 
 export function test_imported_types(mutable t: &testing::T) {
+    t.skip("standard library sources are X; srcimporter parses Go syntax only")
     testenv::must_have_source(t)
     for test in imported_object_tests {
         let i = strings::last_index(test.name, ".")

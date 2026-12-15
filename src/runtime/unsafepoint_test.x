@@ -35,7 +35,7 @@ export function test_unsafe_point(mutable t: &testing::T) {
         }
     }
     let mutable f = runtime::func_for_pc(reflect::value_of(set_global_pointer).pointer())
-    let mutable cmd = exec::command(testenv::go_tool_path(t), "tool", "objdump", "-s", "setGlobalPointer", os::args[0])
+    let mutable cmd = exec::command(testenv::go_tool_path(t), "tool", "objdump", "-s", "set_global_pointer", os::args[0])
     let (out, err) = cmd.combined_output()
     if err != nil {
         t.fatalf("can't objdump %v:\n%s", err, out)
@@ -53,7 +53,7 @@ export function test_unsafe_point(mutable t: &testing::T) {
         if parts.length() < 4 {
             continue
         }
-        if not strings::has_prefix(parts[0], "unsafepoint_test.go:") {
+        if not strings::has_prefix(parts[0], "unsafepoint_test.x:") {
             continue
         }
         let (pc, err) = strconv::parse_uint(parts[1][2..], 16, 64)

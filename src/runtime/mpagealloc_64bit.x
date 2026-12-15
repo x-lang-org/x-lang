@@ -68,7 +68,7 @@ function (mutable p: &PageAlloc_inner).sys_init(test: boolean) {
 // The caller must update p.start and p.end after calling sysGrow.
 function (mutable p: &PageAlloc_inner).sys_grow(base: uintptr, limit: uintptr) {
     if base % PALLOC_CHUNK_BYTES != 0 or limit % PALLOC_CHUNK_BYTES != 0 {
-        print("runtime: base = ", base as Hex, ", limit = ", limit as Hex, "\n")
+        print("runtime: base = ", base as hex, ", limit = ", limit as hex, "\n")
         throw("sysGrow bounds not aligned to pallocChunkBytes")
     }
     let addr_range_to_summary_range = function(level: integer, r: AddrRange_inner) -> (integer, integer) {
@@ -111,7 +111,7 @@ function (mutable p: &PageAlloc_inner).sys_grow(base: uintptr, limit: uintptr) {
 // Returns the amount of memory added to sysStat.
 function (mutable s: &ScavengeIndex_inner).sys_grow(base: uintptr, limit: uintptr, sys_stat: &SysMemStat) -> uintptr {
     if base % PALLOC_CHUNK_BYTES != 0 or limit % PALLOC_CHUNK_BYTES != 0 {
-        print("runtime: base = ", base as Hex, ", limit = ", limit as Hex, "\n")
+        print("runtime: base = ", base as hex, ", limit = ", limit as hex, "\n")
         throw("sysGrow bounds not aligned to pallocChunkBytes")
     }
     let sc_size = unsafe::sizeof(AtomicScavChunkData {})

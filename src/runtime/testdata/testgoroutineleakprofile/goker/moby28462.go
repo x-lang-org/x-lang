@@ -53,9 +53,9 @@ type Daemon_moby28462 struct {
 
 func (d *Daemon_moby28462) StateChanged() {
 	c := d.containers.Get()
-	c.Lock()
+	c.lock()
 	d.updateHealthMonitorElseBranch(c)
-	defer c.Unlock()
+	defer c.unlock()
 }
 
 func (d *Daemon_moby28462) updateHealthMonitorIfBranch(c *Container_moby28462) {
@@ -95,9 +95,9 @@ func monitor_moby28462(c *Container_moby28462, stop chan struct{}) {
 }
 
 func handleProbeResult_moby28462(c *Container_moby28462) {
-	runtime.Gosched()
-	c.Lock()
-	defer c.Unlock()
+	runtime.gosched()
+	c.lock()
+	defer c.unlock()
 }
 
 func NewDaemonAndContainer_moby28462() (*Daemon_moby28462, *Container_moby28462) {
@@ -109,10 +109,10 @@ func NewDaemonAndContainer_moby28462() (*Daemon_moby28462, *Container_moby28462)
 }
 
 func Moby28462() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	for i := 0; i < 100; i++ {

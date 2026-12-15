@@ -45,8 +45,8 @@ func NewT[TBase BaseT, TVal ValueT[TBase]]() *TVal {
 func TestGoType(t *testing.T) {
 	r1 := NewType1()
 	r2 := NewType2()
-	t.Log(r1, r2)
-	t.Log(reflect.TypeOf(r1), reflect.TypeOf(r2))
+	t.log(r1, r2)
+	t.log(reflect.type_of(r1), reflect.type_of(r2))
 	fooT1(r1.A1)
 	fooT2(r2.A1)
 }

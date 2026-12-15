@@ -31,23 +31,23 @@ type loggingT_cockroach9935 struct {
 }
 
 func (l *loggingT_cockroach9935) outputLogEntry() {
-	l.mu.Lock()
+	l.mu.lock()
 	if err := l.createFile(); err != nil {
 		l.exit(err)
 	}
-	l.mu.Unlock()
+	l.mu.unlock()
 }
 
-func (l *loggingT_cockroach9935) createFile() error {
-	if rand.Intn(8)%4 > 0 {
-		return errors.New("")
+func (l *loggingT_cockroach9935) createFile() Error {
+	if rand.intn(8)%4 > 0 {
+		return errors.new("")
 	}
 	return nil
 }
 
-func (l *loggingT_cockroach9935) exit(err error) {
-	l.mu.Lock() // Blocked forever
-	defer l.mu.Unlock()
+func (l *loggingT_cockroach9935) exit(err Error) {
+	l.mu.lock() // Blocked forever
+	defer l.mu.unlock()
 }
 
 // Example of goroutine leak trace:
@@ -62,10 +62,10 @@ func (l *loggingT_cockroach9935) exit(err error) {
 //-----------G1 leaks---------
 
 func Cockroach9935() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	for i := 0; i < 100; i++ {

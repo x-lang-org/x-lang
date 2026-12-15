@@ -27,7 +27,7 @@ func init() {
 type DB_cockroach13197 struct{}
 
 func (db *DB_cockroach13197) begin(ctx context.Context) *Tx_cockroach13197 {
-	ctx, cancel := context.WithCancel(ctx)
+	ctx, cancel := context.with_cancel(ctx)
 	tx := &Tx_cockroach13197{
 		cancel: cancel,
 		ctx:    ctx,
@@ -42,7 +42,7 @@ type Tx_cockroach13197 struct {
 }
 
 func (tx *Tx_cockroach13197) awaitDone() {
-	<-tx.ctx.Done()
+	<-tx.ctx.done()
 }
 
 func (tx *Tx_cockroach13197) Rollback() {
@@ -68,15 +68,15 @@ func (tx *Tx_cockroach13197) close() {
 //------------G2 leak-------------
 
 func Cockroach13197() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
 		// Yield several times to allow the child goroutine to run.
 		for i := 0; i < yieldCount; i++ {
-			runtime.Gosched()
+			runtime.gosched()
 		}
-		prof.WriteTo(os.Stdout, 2)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	db := &DB_cockroach13197{}
-	db.begin(context.Background()) // G1
+	db.begin(context.background()) // G1
 }

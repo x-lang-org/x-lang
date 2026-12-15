@@ -32,7 +32,7 @@ function init() {
     analyzer.flags.var(is_print, "funcs", "comma-separated list of print function names to check")
 }
 
-//x:embed doc.go
+//x:embed doc.x
 let mutable doc: string
 
 export let mutable analyzer = &analysis::Analyzer {

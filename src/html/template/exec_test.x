@@ -264,7 +264,7 @@ let big_int = fmt::sprintf("0x%x", ((1 << ((reflect::type_for<integer>().bits() 
 
 let big_uint = fmt::sprintf("0x%x", (1 << ((reflect::type_for<integer>().bits() - 1) as uint)) as uint)
 
-let exec_tests: [ExecTest] = [ExecTest { name: "empty", input: "", output: "", data: nil, ok: true }, ExecTest { name: "text", input: "some text", output: "some text", data: nil, ok: true }, ExecTest { name: "nil action", input: "{{nil}}", output: "", data: nil, ok: false }, ExecTest { name: "ideal int", input: "{{typeOf 3}}", output: "int", data: 0, ok: true }, ExecTest { name: "ideal float", input: "{{typeOf 1.0}}", output: "float64", data: 0, ok: true }, ExecTest { name: "ideal exp float", input: "{{typeOf 1e1}}", output: "float64", data: 0, ok: true }, ExecTest { name: "ideal complex", input: "{{typeOf 1i}}", output: "complex128", data: 0, ok: true }, ExecTest { name: "ideal int", input: "{{typeOf " + big_int + "}}", output: "int", data: 0, ok: true }, ExecTest { name: "ideal too big", input: "{{typeOf " + big_uint + "}}", output: "", data: 0, ok: false }, ExecTest { name: "ideal nil without type", input: "{{nil}}", output: "", data: 0, ok: false }, ExecTest { name: ".X", input: "-{{.X}}-", output: "-x-", data: t_val, ok: true }, ExecTest { name: ".U.V", input: "-{{.U.V}}-", output: "-v-", data: t_val, ok: true }, ExecTest { name: ".unexported", input: "{{.unexported}}", output: "", data: t_val, ok: false }, ExecTest { name: "map .one", input: "{{.MSI.one}}", output: "1", data: t_val, ok: true }, ExecTest { name: "map .two", input: "{{.MSI.two}}", output: "2", data: t_val, ok: true }, ExecTest { name: "map .NO", input: "{{.MSI.NO}}", output: "", data: t_val, ok: true }, ExecTest { name: "map .one interface", input: "{{.MXI.one}}", output: "1", data: t_val, ok: true }, ExecTest { name: "map .WRONG args", input: "{{.MSI.one 1}}", output: "", data: t_val, ok: false }, ExecTest { name: "map .WRONG type", input: "{{.MII.one}}", output: "", data: t_val, ok: false }, ExecTest { name: "dot int", input: "<{{.}}>", output: "&lt;13>", data: 13, ok: true }, ExecTest { name: "dot uint", input: "<{{.}}>", output: "&lt;14>", data: 14 as uint, ok: true }, ExecTest { name: "dot float", input: "<{{.}}>", output: "&lt;15.1>", data: 15.1, ok: true }, ExecTest { name: "dot bool", input: "<{{.}}>", output: "&lt;true>", data: true, ok: true }, ExecTest { name: "dot complex", input: "<{{.}}>", output: "&lt;(16.2-17i)>", data: 16.2 - 17i, ok: true }, ExecTest { name: "dot string", input: "<{{.}}>", output: "&lt;hello>", data: "hello", ok: true }, ExecTest { name: "dot slice", input: "<{{.}}>", output: "&lt;[-1 -2 -3]>", data: ([integer]) { -1, -2, -3 }, ok: true }, ExecTest {
+let exec_tests: [ExecTest] = [ExecTest { name: "empty", input: "", output: "", data: nil, ok: true }, ExecTest { name: "text", input: "some text", output: "some text", data: nil, ok: true }, ExecTest { name: "nil action", input: "{{nil}}", output: "", data: nil, ok: false }, ExecTest { name: "ideal int", input: "{{typeOf 3}}", output: "int", data: 0, ok: true }, ExecTest { name: "ideal float", input: "{{typeOf 1.0}}", output: "float64", data: 0, ok: true }, ExecTest { name: "ideal exp float", input: "{{typeOf 1e1}}", output: "float64", data: 0, ok: true }, ExecTest { name: "ideal complex", input: "{{typeOf 1i}}", output: "complex128", data: 0, ok: true }, ExecTest { name: "ideal int", input: "{{typeOf " + big_int + "}}", output: "int", data: 0, ok: true }, ExecTest { name: "ideal too big", input: "{{typeOf " + big_uint + "}}", output: "", data: 0, ok: false }, ExecTest { name: "ideal nil without type", input: "{{nil}}", output: "", data: 0, ok: false }, ExecTest { name: ".x", input: "-{{.x}}-", output: "-x-", data: t_val, ok: true }, ExecTest { name: ".u.v", input: "-{{.u.v}}-", output: "-v-", data: t_val, ok: true }, ExecTest { name: ".unexported", input: "{{.unexported}}", output: "", data: t_val, ok: false }, ExecTest { name: "map .one", input: "{{.msi.one}}", output: "1", data: t_val, ok: true }, ExecTest { name: "map .two", input: "{{.msi.two}}", output: "2", data: t_val, ok: true }, ExecTest { name: "map .NO", input: "{{.msi.NO}}", output: "", data: t_val, ok: true }, ExecTest { name: "map .one interface", input: "{{.mxi.one}}", output: "1", data: t_val, ok: true }, ExecTest { name: "map .WRONG args", input: "{{.msi.one 1}}", output: "", data: t_val, ok: false }, ExecTest { name: "map .WRONG type", input: "{{.mii.one}}", output: "", data: t_val, ok: false }, ExecTest { name: "dot int", input: "<{{.}}>", output: "&lt;13>", data: 13, ok: true }, ExecTest { name: "dot uint", input: "<{{.}}>", output: "&lt;14>", data: 14 as uint, ok: true }, ExecTest { name: "dot float", input: "<{{.}}>", output: "&lt;15.1>", data: 15.1, ok: true }, ExecTest { name: "dot bool", input: "<{{.}}>", output: "&lt;true>", data: true, ok: true }, ExecTest { name: "dot complex", input: "<{{.}}>", output: "&lt;(16.2-17i)>", data: 16.2 - 17i, ok: true }, ExecTest { name: "dot string", input: "<{{.}}>", output: "&lt;hello>", data: "hello", ok: true }, ExecTest { name: "dot slice", input: "<{{.}}>", output: "&lt;[-1 -2 -3]>", data: ([integer]) { -1, -2, -3 }, ok: true }, ExecTest {
     name: "dot map",
     input: "<{{.}}>",
     output: "&lt;map[two:22]>",
@@ -276,7 +276,7 @@ let exec_tests: [ExecTest] = [ExecTest { name: "empty", input: "", output: "", d
     output: "&lt;{7 seven}>",
     data: struct { a: integer, b: string } { a: 7, b: "seven" },
     ok: true,
-}, ExecTest { name: "$ int", input: "{{$}}", output: "123", data: 123, ok: true }, ExecTest { name: "$.I", input: "{{$.I}}", output: "17", data: t_val, ok: true }, ExecTest { name: "$.U.V", input: "{{$.U.V}}", output: "v", data: t_val, ok: true }, ExecTest { name: "declare in action", input: "{{$x := $.U.V}}{{$x}}", output: "v", data: t_val, ok: true }, ExecTest { name: "simple assignment", input: "{{$x := 2}}{{$x = 3}}{{$x}}", output: "3", data: t_val, ok: true }, ExecTest {
+}, ExecTest { name: "$ int", input: "{{$}}", output: "123", data: 123, ok: true }, ExecTest { name: "$.i", input: "{{$.i}}", output: "17", data: t_val, ok: true }, ExecTest { name: "$.u.v", input: "{{$.u.v}}", output: "v", data: t_val, ok: true }, ExecTest { name: "declare in action", input: "{{$x := $.u.v}}{{$x}}", output: "v", data: t_val, ok: true }, ExecTest { name: "simple assignment", input: "{{$x := 2}}{{$x = 3}}{{$x}}", output: "3", data: t_val, ok: true }, ExecTest {
     name: "nested assignment",
     input: "{{$x := 2}}{{if true}}{{$x = 3}}{{end}}{{$x}}",
     output: "3",
@@ -288,115 +288,115 @@ let exec_tests: [ExecTest] = [ExecTest { name: "empty", input: "", output: "", d
     output: "1",
     data: t_val,
     ok: true,
-}, ExecTest { name: "V{6666}.String()", input: "-{{.V0}}-", output: "-{6666}-", data: t_val, ok: true }, ExecTest { name: "&V{7777}.String()", input: "-{{.V1}}-", output: "-&lt;7777&gt;-", data: t_val, ok: true }, ExecTest { name: "(*V)(nil).String()", input: "-{{.V2}}-", output: "-nilV-", data: t_val, ok: true }, ExecTest { name: "W{888}.Error()", input: "-{{.W0}}-", output: "-{888}-", data: t_val, ok: true }, ExecTest { name: "&W{999}.Error()", input: "-{{.W1}}-", output: "-[999]-", data: t_val, ok: true }, ExecTest { name: "(*W)(nil).Error()", input: "-{{.W2}}-", output: "-nilW-", data: t_val, ok: true }, ExecTest { name: "*int", input: "{{.PI}}", output: "23", data: t_val, ok: true }, ExecTest { name: "*string", input: "{{.PS}}", output: "a string", data: t_val, ok: true }, ExecTest { name: "*[]int", input: "{{.PSI}}", output: "[21 22 23]", data: t_val, ok: true }, ExecTest { name: "*[]int[1]", input: "{{index .PSI 1}}", output: "22", data: t_val, ok: true }, ExecTest { name: "NIL", input: "{{.NIL}}", output: "&lt;nil&gt;", data: t_val, ok: true }, ExecTest { name: "empty nil", input: "{{.Empty0}}", output: "", data: t_val, ok: true }, ExecTest { name: "empty with int", input: "{{.Empty1}}", output: "3", data: t_val, ok: true }, ExecTest { name: "empty with string", input: "{{.Empty2}}", output: "empty2", data: t_val, ok: true }, ExecTest { name: "empty with slice", input: "{{.Empty3}}", output: "[7 8]", data: t_val, ok: true }, ExecTest { name: "empty with struct", input: "{{.Empty4}}", output: "{UinEmpty}", data: t_val, ok: true }, ExecTest { name: "empty with struct, field", input: "{{.Empty4.V}}", output: "UinEmpty", data: t_val, ok: true }, ExecTest { name: "field on interface", input: "{{.foo}}", output: "", data: nil, ok: true }, ExecTest { name: "field on parenthesized interface", input: "{{(.).foo}}", output: "", data: nil, ok: true }, ExecTest { name: "unparenthesized non-function", input: "{{1 2}}", output: "", data: nil, ok: false }, ExecTest { name: "parenthesized non-function", input: "{{(1) 2}}", output: "", data: nil, ok: false }, ExecTest { name: "parenthesized non-function with no args", input: "{{(1)}}", output: "1", data: nil, ok: true }, ExecTest { name: ".Method0", input: "-{{.Method0}}-", output: "-M0-", data: t_val, ok: true }, ExecTest { name: ".Method1(1234)", input: "-{{.Method1 1234}}-", output: "-1234-", data: t_val, ok: true }, ExecTest { name: ".Method1(.I)", input: "-{{.Method1 .I}}-", output: "-17-", data: t_val, ok: true }, ExecTest { name: ".Method2(3, .X)", input: "-{{.Method2 3 .X}}-", output: "-Method2: 3 x-", data: t_val, ok: true }, ExecTest {
-    name: ".Method2(.U16, `str`)",
-    input: "-{{.Method2 .U16 `str`}}-",
+}, ExecTest { name: "V{6666}.string()", input: "-{{.v0}}-", output: "-{6666}-", data: t_val, ok: true }, ExecTest { name: "&V{7777}.string()", input: "-{{.v1}}-", output: "-&lt;7777&gt;-", data: t_val, ok: true }, ExecTest { name: "(*V)(nil).string()", input: "-{{.v2}}-", output: "-nilV-", data: t_val, ok: true }, ExecTest { name: "W{888}.error()", input: "-{{.w0}}-", output: "-{888}-", data: t_val, ok: true }, ExecTest { name: "&W{999}.error()", input: "-{{.w1}}-", output: "-[999]-", data: t_val, ok: true }, ExecTest { name: "(*W)(nil).error()", input: "-{{.w2}}-", output: "-nilW-", data: t_val, ok: true }, ExecTest { name: "*int", input: "{{.pi}}", output: "23", data: t_val, ok: true }, ExecTest { name: "*string", input: "{{.ps}}", output: "a string", data: t_val, ok: true }, ExecTest { name: "*[]int", input: "{{.psi}}", output: "[21 22 23]", data: t_val, ok: true }, ExecTest { name: "*[]int[1]", input: "{{index .psi 1}}", output: "22", data: t_val, ok: true }, ExecTest { name: "NIL", input: "{{.nil_val}}", output: "&lt;nil&gt;", data: t_val, ok: true }, ExecTest { name: "empty nil", input: "{{.empty0}}", output: "", data: t_val, ok: true }, ExecTest { name: "empty with int", input: "{{.empty1}}", output: "3", data: t_val, ok: true }, ExecTest { name: "empty with string", input: "{{.empty2}}", output: "empty2", data: t_val, ok: true }, ExecTest { name: "empty with slice", input: "{{.empty3}}", output: "[7 8]", data: t_val, ok: true }, ExecTest { name: "empty with struct", input: "{{.empty4}}", output: "{UinEmpty}", data: t_val, ok: true }, ExecTest { name: "empty with struct, field", input: "{{.empty4.v}}", output: "UinEmpty", data: t_val, ok: true }, ExecTest { name: "field on interface", input: "{{.foo}}", output: "", data: nil, ok: true }, ExecTest { name: "field on parenthesized interface", input: "{{(.).foo}}", output: "", data: nil, ok: true }, ExecTest { name: "unparenthesized non-function", input: "{{1 2}}", output: "", data: nil, ok: false }, ExecTest { name: "parenthesized non-function", input: "{{(1) 2}}", output: "", data: nil, ok: false }, ExecTest { name: "parenthesized non-function with no args", input: "{{(1)}}", output: "1", data: nil, ok: true }, ExecTest { name: ".method0", input: "-{{.method0}}-", output: "-M0-", data: t_val, ok: true }, ExecTest { name: ".method1(1234)", input: "-{{.method1 1234}}-", output: "-1234-", data: t_val, ok: true }, ExecTest { name: ".method1(.i)", input: "-{{.method1 .i}}-", output: "-17-", data: t_val, ok: true }, ExecTest { name: ".method2(3, .x)", input: "-{{.method2 3 .x}}-", output: "-Method2: 3 x-", data: t_val, ok: true }, ExecTest {
+    name: ".method2(.u16, `str`)",
+    input: "-{{.method2 .u16 `str`}}-",
     output: "-Method2: 16 str-",
     data: t_val,
     ok: true,
 }, ExecTest {
-    name: ".Method2(.U16, $x)",
-    input: "{{if $x := .X}}-{{.Method2 .U16 $x}}{{end}}-",
+    name: ".method2(.u16, $x)",
+    input: "{{if $x := .x}}-{{.method2 .u16 $x}}{{end}}-",
     output: "-Method2: 16 x-",
     data: t_val,
     ok: true,
 }, ExecTest {
-    name: ".Method3(nil constant)",
-    input: "-{{.Method3 nil}}-",
+    name: ".method3(nil constant)",
+    input: "-{{.method3 nil}}-",
     output: "-Method3: &lt;nil&gt;-",
     data: t_val,
     ok: true,
 }, ExecTest {
-    name: ".Method3(nil value)",
-    input: "-{{.Method3 .MXI.unset}}-",
+    name: ".method3(nil value)",
+    input: "-{{.method3 .mxi.unset}}-",
     output: "-Method3: &lt;nil&gt;-",
     data: t_val,
     ok: true,
 }, ExecTest {
     name: "method on var",
-    input: "{{if $x := .}}-{{$x.Method2 .U16 $x.X}}{{end}}-",
+    input: "{{if $x := .}}-{{$x.method2 .u16 $x.x}}{{end}}-",
     output: "-Method2: 16 x-",
     data: t_val,
     ok: true,
 }, ExecTest {
     name: "method on chained var",
-    input: "{{range .MSIone}}{{if $.U.TrueFalse $.True}}{{$.U.TrueFalse $.True}}{{else}}WRONG{{end}}{{end}}",
+    input: "{{range .ms_ione}}{{if $.u.true_false $.true_val}}{{$.u.true_false $.true_val}}{{else}}WRONG{{end}}{{end}}",
     output: "true",
     data: t_val,
     ok: true,
 }, ExecTest {
     name: "chained method",
-    input: "{{range .MSIone}}{{if $.GetU.TrueFalse $.True}}{{$.U.TrueFalse $.True}}{{else}}WRONG{{end}}{{end}}",
+    input: "{{range .ms_ione}}{{if $.get_u.true_false $.true_val}}{{$.u.true_false $.true_val}}{{else}}WRONG{{end}}{{end}}",
     output: "true",
     data: t_val,
     ok: true,
 }, ExecTest {
     name: "chained method on variable",
-    input: "{{with $x := .}}{{with .SI}}{{$.GetU.TrueFalse $.True}}{{end}}{{end}}",
+    input: "{{with $x := .}}{{with .si}}{{$.get_u.true_false $.true_val}}{{end}}{{end}}",
     output: "true",
     data: t_val,
     ok: true,
-}, ExecTest { name: ".NilOKFunc not nil", input: "{{call .NilOKFunc .PI}}", output: "false", data: t_val, ok: true }, ExecTest { name: ".NilOKFunc nil", input: "{{call .NilOKFunc nil}}", output: "true", data: t_val, ok: true }, ExecTest {
+}, ExecTest { name: ".nil_ok_func not nil", input: "{{call .nil_ok_func .pi}}", output: "false", data: t_val, ok: true }, ExecTest { name: ".nil_ok_func nil", input: "{{call .nil_ok_func nil}}", output: "true", data: t_val, ok: true }, ExecTest {
     name: "method on nil value from slice",
-    input: "-{{range .}}{{.Method1 1234}}{{end}}-",
+    input: "-{{range .}}{{.method1 1234}}{{end}}-",
     output: "-1234-",
     data: t_slice_of_nil,
     ok: true,
 }, ExecTest {
     name: "method on typed nil interface value",
-    input: "{{.NonEmptyInterfaceTypedNil.Method0}}",
+    input: "{{.non_empty_interface_typed_nil.method0}}",
     output: "M0",
     data: t_val,
     ok: true,
-}, ExecTest { name: ".BinaryFunc", input: "{{call .BinaryFunc `1` `2`}}", output: "[1=2]", data: t_val, ok: true }, ExecTest { name: ".VariadicFunc0", input: "{{call .VariadicFunc}}", output: "&lt;&gt;", data: t_val, ok: true }, ExecTest {
+}, ExecTest { name: ".binary_func", input: "{{call .binary_func `1` `2`}}", output: "[1=2]", data: t_val, ok: true }, ExecTest { name: ".VariadicFunc0", input: "{{call .variadic_func}}", output: "&lt;&gt;", data: t_val, ok: true }, ExecTest {
     name: ".VariadicFunc2",
-    input: "{{call .VariadicFunc `he` `llo`}}",
+    input: "{{call .variadic_func `he` `llo`}}",
     output: "&lt;he&#43;llo&gt;",
     data: t_val,
     ok: true,
 }, ExecTest {
-    name: ".VariadicFuncInt",
-    input: "{{call .VariadicFuncInt 33 `he` `llo`}}",
+    name: ".variadic_func_int",
+    input: "{{call .variadic_func_int 33 `he` `llo`}}",
     output: "33=&lt;he&#43;llo&gt;",
     data: t_val,
     ok: true,
 }, ExecTest {
-    name: "if .BinaryFunc call",
-    input: "{{ if .BinaryFunc}}{{call .BinaryFunc `1` `2`}}{{end}}",
+    name: "if .binary_func call",
+    input: "{{ if .binary_func}}{{call .binary_func `1` `2`}}{{end}}",
     output: "[1=2]",
     data: t_val,
     ok: true,
 }, ExecTest {
-    name: "if not .BinaryFunc call",
-    input: "{{ if not .BinaryFunc}}{{call .BinaryFunc `1` `2`}}{{else}}No{{end}}",
+    name: "if not .binary_func call",
+    input: "{{ if not .binary_func}}{{call .binary_func `1` `2`}}{{else}}No{{end}}",
     output: "No",
     data: t_val,
     ok: true,
 }, ExecTest {
     name: "Interface Call",
-    input: "{{stringer .S}}",
+    input: "{{stringer .s}}",
     output: "foozle",
-    data: ({string: any}) { "S": bytes::new_buffer_string("foozle") },
+    data: ({string: any}) { "s": bytes::new_buffer_string("foozle") },
     ok: true,
-}, ExecTest { name: ".ErrFunc", input: "{{call .ErrFunc}}", output: "bla", data: t_val, ok: true }, ExecTest { name: "call nil", input: "{{call nil}}", output: "", data: t_val, ok: false }, ExecTest { name: ".BinaryFuncTooFew", input: "{{call .BinaryFunc `1`}}", output: "", data: t_val, ok: false }, ExecTest { name: ".BinaryFuncTooMany", input: "{{call .BinaryFunc `1` `2` `3`}}", output: "", data: t_val, ok: false }, ExecTest { name: ".BinaryFuncBad0", input: "{{call .BinaryFunc 1 3}}", output: "", data: t_val, ok: false }, ExecTest { name: ".BinaryFuncBad1", input: "{{call .BinaryFunc `1` 3}}", output: "", data: t_val, ok: false }, ExecTest { name: ".VariadicFuncBad0", input: "{{call .VariadicFunc 3}}", output: "", data: t_val, ok: false }, ExecTest { name: ".VariadicFuncIntBad0", input: "{{call .VariadicFuncInt}}", output: "", data: t_val, ok: false }, ExecTest { name: ".VariadicFuncIntBad`", input: "{{call .VariadicFuncInt `x`}}", output: "", data: t_val, ok: false }, ExecTest { name: ".VariadicFuncNilBad", input: "{{call .VariadicFunc nil}}", output: "", data: t_val, ok: false }, ExecTest {
+}, ExecTest { name: ".err_func", input: "{{call .err_func}}", output: "bla", data: t_val, ok: true }, ExecTest { name: "call nil", input: "{{call nil}}", output: "", data: t_val, ok: false }, ExecTest { name: ".BinaryFuncTooFew", input: "{{call .binary_func `1`}}", output: "", data: t_val, ok: false }, ExecTest { name: ".BinaryFuncTooMany", input: "{{call .binary_func `1` `2` `3`}}", output: "", data: t_val, ok: false }, ExecTest { name: ".BinaryFuncBad0", input: "{{call .binary_func 1 3}}", output: "", data: t_val, ok: false }, ExecTest { name: ".BinaryFuncBad1", input: "{{call .binary_func `1` 3}}", output: "", data: t_val, ok: false }, ExecTest { name: ".VariadicFuncBad0", input: "{{call .variadic_func 3}}", output: "", data: t_val, ok: false }, ExecTest { name: ".VariadicFuncIntBad0", input: "{{call .variadic_func_int}}", output: "", data: t_val, ok: false }, ExecTest { name: ".VariadicFuncIntBad`", input: "{{call .variadic_func_int `x`}}", output: "", data: t_val, ok: false }, ExecTest { name: ".VariadicFuncNilBad", input: "{{call .variadic_func nil}}", output: "", data: t_val, ok: false }, ExecTest {
     name: "pipeline",
-    input: "-{{.Method0 | .Method2 .U16}}-",
+    input: "-{{.method0 | .method2 .u16}}-",
     output: "-Method2: 16 M0-",
     data: t_val,
     ok: true,
 }, ExecTest {
     name: "pipeline func",
-    input: "-{{call .VariadicFunc `llo` | call .VariadicFunc `he` }}-",
+    input: "-{{call .variadic_func `llo` | call .variadic_func `he` }}-",
     output: "-&lt;he&#43;&lt;llo&gt;&gt;-",
     data: t_val,
     ok: true,
-}, ExecTest { name: "nil pipeline", input: "{{ .Empty0 | call .NilOKFunc }}", output: "true", data: t_val, ok: true }, ExecTest { name: "nil call arg", input: "{{ call .NilOKFunc .Empty0 }}", output: "true", data: t_val, ok: true }, ExecTest { name: "bad nil pipeline", input: "{{ .Empty0 | .VariadicFunc }}", output: "", data: t_val, ok: false }, ExecTest {
+}, ExecTest { name: "nil pipeline", input: "{{ .empty0 | call .nil_ok_func }}", output: "true", data: t_val, ok: true }, ExecTest { name: "nil call arg", input: "{{ call .nil_ok_func .empty0 }}", output: "true", data: t_val, ok: true }, ExecTest { name: "bad nil pipeline", input: "{{ .empty0 | .variadic_func }}", output: "", data: t_val, ok: false }, ExecTest {
     name: "parens in pipeline",
     input: "{{printf `%d %d %d` (1) (2 | add 3) (add 4 (add 5 6))}}",
     output: "1 5 15",
     data: t_val,
     ok: true,
-}, ExecTest { name: "parens: $ in paren", input: "{{($).X}}", output: "x", data: t_val, ok: true }, ExecTest { name: "parens: $.GetU in paren", input: "{{($.GetU).V}}", output: "v", data: t_val, ok: true }, ExecTest { name: "parens: $ in paren in pipe", input: "{{($ | echo).X}}", output: "x", data: t_val, ok: true }, ExecTest {
+}, ExecTest { name: "parens: $ in paren", input: "{{($).x}}", output: "x", data: t_val, ok: true }, ExecTest { name: "parens: $.get_u in paren", input: "{{($.get_u).v}}", output: "v", data: t_val, ok: true }, ExecTest { name: "parens: $ in paren in pipe", input: "{{($ | echo).x}}", output: "x", data: t_val, ok: true }, ExecTest {
     name: "parens: spaces and args",
     input: "{{(makemap \"up\" \"down\" \"left\" \"right\").left}}",
     output: "right",
@@ -404,19 +404,19 @@ let exec_tests: [ExecTest] = [ExecTest { name: "empty", input: "", output: "", d
     ok: true,
 }, ExecTest { name: "if true", input: "{{if true}}TRUE{{end}}", output: "TRUE", data: t_val, ok: true }, ExecTest { name: "if false", input: "{{if false}}TRUE{{else}}FALSE{{end}}", output: "FALSE", data: t_val, ok: true }, ExecTest { name: "if nil", input: "{{if nil}}TRUE{{end}}", output: "", data: t_val, ok: false }, ExecTest {
     name: "if on typed nil interface value",
-    input: "{{if .NonEmptyInterfaceTypedNil}}TRUE{{ end }}",
+    input: "{{if .non_empty_interface_typed_nil}}TRUE{{ end }}",
     output: "",
     data: t_val,
     ok: true,
 }, ExecTest { name: "if 1", input: "{{if 1}}NON-ZERO{{else}}ZERO{{end}}", output: "NON-ZERO", data: t_val, ok: true }, ExecTest { name: "if 0", input: "{{if 0}}NON-ZERO{{else}}ZERO{{end}}", output: "ZERO", data: t_val, ok: true }, ExecTest { name: "if 1.5", input: "{{if 1.5}}NON-ZERO{{else}}ZERO{{end}}", output: "NON-ZERO", data: t_val, ok: true }, ExecTest {
     name: "if 0.0",
-    input: "{{if .FloatZero}}NON-ZERO{{else}}ZERO{{end}}",
+    input: "{{if .float_zero}}NON-ZERO{{else}}ZERO{{end}}",
     output: "ZERO",
     data: t_val,
     ok: true,
 }, ExecTest { name: "if 1.5i", input: "{{if 1.5i}}NON-ZERO{{else}}ZERO{{end}}", output: "NON-ZERO", data: t_val, ok: true }, ExecTest {
     name: "if 0.0i",
-    input: "{{if .ComplexZero}}NON-ZERO{{else}}ZERO{{end}}",
+    input: "{{if .complex_zero}}NON-ZERO{{else}}ZERO{{end}}",
     output: "ZERO",
     data: t_val,
     ok: true,
@@ -434,49 +434,49 @@ let exec_tests: [ExecTest] = [ExecTest { name: "empty", input: "", output: "", d
     ok: true,
 }, ExecTest {
     name: "if emptyslice",
-    input: "{{if .SIEmpty}}NON-EMPTY{{else}}EMPTY{{end}}",
+    input: "{{if .si_empty}}NON-EMPTY{{else}}EMPTY{{end}}",
     output: "EMPTY",
     data: t_val,
     ok: true,
 }, ExecTest {
     name: "if slice",
-    input: "{{if .SI}}NON-EMPTY{{else}}EMPTY{{end}}",
+    input: "{{if .si}}NON-EMPTY{{else}}EMPTY{{end}}",
     output: "NON-EMPTY",
     data: t_val,
     ok: true,
 }, ExecTest {
     name: "if emptymap",
-    input: "{{if .MSIEmpty}}NON-EMPTY{{else}}EMPTY{{end}}",
+    input: "{{if .msi_empty}}NON-EMPTY{{else}}EMPTY{{end}}",
     output: "EMPTY",
     data: t_val,
     ok: true,
 }, ExecTest {
     name: "if map",
-    input: "{{if .MSI}}NON-EMPTY{{else}}EMPTY{{end}}",
+    input: "{{if .msi}}NON-EMPTY{{else}}EMPTY{{end}}",
     output: "NON-EMPTY",
     data: t_val,
     ok: true,
 }, ExecTest {
     name: "if map unset",
-    input: "{{if .MXI.none}}NON-ZERO{{else}}ZERO{{end}}",
+    input: "{{if .mxi.none}}NON-ZERO{{else}}ZERO{{end}}",
     output: "ZERO",
     data: t_val,
     ok: true,
 }, ExecTest {
     name: "if map not unset",
-    input: "{{if not .MXI.none}}ZERO{{else}}NON-ZERO{{end}}",
+    input: "{{if not .mxi.none}}ZERO{{else}}NON-ZERO{{end}}",
     output: "ZERO",
     data: t_val,
     ok: true,
 }, ExecTest {
     name: "if $x with $y int",
-    input: "{{if $x := true}}{{with $y := .I}}{{$x}},{{$y}}{{end}}{{end}}",
+    input: "{{if $x := true}}{{with $y := .i}}{{$x}},{{$y}}{{end}}{{end}}",
     output: "true,17",
     data: t_val,
     ok: true,
 }, ExecTest {
     name: "if $x with $x int",
-    input: "{{if $x := true}}{{with $x := .I}}{{$x}},{{end}}{{$x}}{{end}}",
+    input: "{{if $x := true}}{{with $x := .i}}{{$x}},{{end}}{{$x}}{{end}}",
     output: "17,true",
     data: t_val,
     ok: true,
@@ -492,15 +492,15 @@ let exec_tests: [ExecTest] = [ExecTest { name: "empty", input: "", output: "", d
     output: "3",
     data: t_val,
     ok: true,
-}, ExecTest { name: "print", input: "{{print \"hello, print\"}}", output: "hello, print", data: t_val, ok: true }, ExecTest { name: "print 123", input: "{{print 1 2 3}}", output: "1 2 3", data: t_val, ok: true }, ExecTest { name: "print nil", input: "{{print nil}}", output: "&lt;nil&gt;", data: t_val, ok: true }, ExecTest { name: "println", input: "{{println 1 2 3}}", output: "1 2 3\n", data: t_val, ok: true }, ExecTest { name: "printf int", input: "{{printf \"%04x\" 127}}", output: "007f", data: t_val, ok: true }, ExecTest { name: "printf float", input: "{{printf \"%g\" 3.5}}", output: "3.5", data: t_val, ok: true }, ExecTest { name: "printf complex", input: "{{printf \"%g\" 1+7i}}", output: "(1&#43;7i)", data: t_val, ok: true }, ExecTest { name: "printf string", input: "{{printf \"%s\" \"hello\"}}", output: "hello", data: t_val, ok: true }, ExecTest { name: "printf function", input: "{{printf \"%#q\" zeroArgs}}", output: "`zeroArgs`", data: t_val, ok: true }, ExecTest { name: "printf field", input: "{{printf \"%s\" .U.V}}", output: "v", data: t_val, ok: true }, ExecTest { name: "printf method", input: "{{printf \"%s\" .Method0}}", output: "M0", data: t_val, ok: true }, ExecTest { name: "printf dot", input: "{{with .I}}{{printf \"%d\" .}}{{end}}", output: "17", data: t_val, ok: true }, ExecTest {
+}, ExecTest { name: "print", input: "{{print \"hello, print\"}}", output: "hello, print", data: t_val, ok: true }, ExecTest { name: "print 123", input: "{{print 1 2 3}}", output: "1 2 3", data: t_val, ok: true }, ExecTest { name: "print nil", input: "{{print nil}}", output: "&lt;nil&gt;", data: t_val, ok: true }, ExecTest { name: "println", input: "{{println 1 2 3}}", output: "1 2 3\n", data: t_val, ok: true }, ExecTest { name: "printf int", input: "{{printf \"%04x\" 127}}", output: "007f", data: t_val, ok: true }, ExecTest { name: "printf float", input: "{{printf \"%g\" 3.5}}", output: "3.5", data: t_val, ok: true }, ExecTest { name: "printf complex", input: "{{printf \"%g\" 1+7i}}", output: "(1&#43;7i)", data: t_val, ok: true }, ExecTest { name: "printf string", input: "{{printf \"%s\" \"hello\"}}", output: "hello", data: t_val, ok: true }, ExecTest { name: "printf function", input: "{{printf \"%#q\" zeroArgs}}", output: "`zeroArgs`", data: t_val, ok: true }, ExecTest { name: "printf field", input: "{{printf \"%s\" .u.v}}", output: "v", data: t_val, ok: true }, ExecTest { name: "printf method", input: "{{printf \"%s\" .method0}}", output: "M0", data: t_val, ok: true }, ExecTest { name: "printf dot", input: "{{with .i}}{{printf \"%d\" .}}{{end}}", output: "17", data: t_val, ok: true }, ExecTest {
     name: "printf var",
-    input: "{{with $x := .I}}{{printf \"%d\" $x}}{{end}}",
+    input: "{{with $x := .i}}{{printf \"%d\" $x}}{{end}}",
     output: "17",
     data: t_val,
     ok: true,
 }, ExecTest {
     name: "printf lots",
-    input: "{{printf \"%d %s %g %s\" 127 \"hello\" 7-3i .Method0}}",
+    input: "{{printf \"%d %s %g %s\" 127 \"hello\" 7-3i .method0}}",
     output: "127 hello (7-3i) M0",
     data: t_val,
     ok: true,
@@ -516,7 +516,7 @@ let exec_tests: [ExecTest] = [ExecTest { name: "empty", input: "", output: "", d
     output: "&lt;script&gt;alert(&#34;XSS&#34;);&lt;/script&gt;",
     data: nil,
     ok: true,
-}, ExecTest { name: "html", input: "{{html .PS}}", output: "a string", data: t_val, ok: true }, ExecTest { name: "html typed nil", input: "{{html .NIL}}", output: "&lt;nil&gt;", data: t_val, ok: true }, ExecTest { name: "html untyped nil", input: "{{html .Empty0}}", output: "&lt;nil&gt;", data: t_val, ok: true }, ExecTest { name: "js", input: "{{js .}}", output: "It\\&#39;d be nice.", data: "It'd be nice.", ok: true }, ExecTest {
+}, ExecTest { name: "html", input: "{{html .ps}}", output: "a string", data: t_val, ok: true }, ExecTest { name: "html typed nil", input: "{{html .nil_val}}", output: "&lt;nil&gt;", data: t_val, ok: true }, ExecTest { name: "html untyped nil", input: "{{html .empty0}}", output: "&lt;nil&gt;", data: t_val, ok: true }, ExecTest { name: "js", input: "{{js .}}", output: "It\\&#39;d be nice.", data: "It'd be nice.", ok: true }, ExecTest {
     name: "urlquery",
     input: "{{\"http://www.example.org/\"|urlquery}}",
     output: "http%3A%2F%2Fwww.example.org%2F",
@@ -546,19 +546,19 @@ let exec_tests: [ExecTest] = [ExecTest { name: "empty", input: "", output: "", d
     output: "FALSE",
     data: nil,
     ok: true,
-}, ExecTest { name: "slice[0]", input: "{{index .SI 0}}", output: "3", data: t_val, ok: true }, ExecTest { name: "slice[1]", input: "{{index .SI 1}}", output: "4", data: t_val, ok: true }, ExecTest { name: "slice[HUGE]", input: "{{index .SI 10}}", output: "", data: t_val, ok: false }, ExecTest { name: "slice[WRONG]", input: "{{index .SI `hello`}}", output: "", data: t_val, ok: false }, ExecTest { name: "slice[nil]", input: "{{index .SI nil}}", output: "", data: t_val, ok: false }, ExecTest { name: "map[one]", input: "{{index .MSI `one`}}", output: "1", data: t_val, ok: true }, ExecTest { name: "map[two]", input: "{{index .MSI `two`}}", output: "2", data: t_val, ok: true }, ExecTest { name: "map[NO]", input: "{{index .MSI `XXX`}}", output: "0", data: t_val, ok: true }, ExecTest { name: "map[nil]", input: "{{index .MSI nil}}", output: "", data: t_val, ok: false }, ExecTest { name: "map[``]", input: "{{index .MSI ``}}", output: "0", data: t_val, ok: true }, ExecTest { name: "map[WRONG]", input: "{{index .MSI 10}}", output: "", data: t_val, ok: false }, ExecTest { name: "double index", input: "{{index .SMSI 1 `eleven`}}", output: "11", data: t_val, ok: true }, ExecTest { name: "nil[1]", input: "{{index nil 1}}", output: "", data: t_val, ok: false }, ExecTest { name: "map MI64S", input: "{{index .MI64S 2}}", output: "i642", data: t_val, ok: true }, ExecTest { name: "map MI32S", input: "{{index .MI32S 2}}", output: "two", data: t_val, ok: true }, ExecTest { name: "map MUI64S", input: "{{index .MUI64S 3}}", output: "ui643", data: t_val, ok: true }, ExecTest { name: "map MI8S", input: "{{index .MI8S 3}}", output: "i83", data: t_val, ok: true }, ExecTest { name: "map MUI8S", input: "{{index .MUI8S 2}}", output: "u82", data: t_val, ok: true }, ExecTest { name: "index of an interface field", input: "{{index .Empty3 0}}", output: "7", data: t_val, ok: true }, ExecTest { name: "slice[:]", input: "{{slice .SI}}", output: "[3 4 5]", data: t_val, ok: true }, ExecTest { name: "slice[1:]", input: "{{slice .SI 1}}", output: "[4 5]", data: t_val, ok: true }, ExecTest { name: "slice[1:2]", input: "{{slice .SI 1 2}}", output: "[4]", data: t_val, ok: true }, ExecTest { name: "slice[-1:]", input: "{{slice .SI -1}}", output: "", data: t_val, ok: false }, ExecTest { name: "slice[1:-2]", input: "{{slice .SI 1 -2}}", output: "", data: t_val, ok: false }, ExecTest { name: "slice[1:2:-1]", input: "{{slice .SI 1 2 -1}}", output: "", data: t_val, ok: false }, ExecTest { name: "slice[2:1]", input: "{{slice .SI 2 1}}", output: "", data: t_val, ok: false }, ExecTest { name: "slice[2:2:1]", input: "{{slice .SI 2 2 1}}", output: "", data: t_val, ok: false }, ExecTest { name: "out of range", input: "{{slice .SI 4 5}}", output: "", data: t_val, ok: false }, ExecTest { name: "out of range", input: "{{slice .SI 2 2 5}}", output: "", data: t_val, ok: false }, ExecTest {
+}, ExecTest { name: "slice[0]", input: "{{index .si 0}}", output: "3", data: t_val, ok: true }, ExecTest { name: "slice[1]", input: "{{index .si 1}}", output: "4", data: t_val, ok: true }, ExecTest { name: "slice[HUGE]", input: "{{index .si 10}}", output: "", data: t_val, ok: false }, ExecTest { name: "slice[WRONG]", input: "{{index .si `hello`}}", output: "", data: t_val, ok: false }, ExecTest { name: "slice[nil]", input: "{{index .si nil}}", output: "", data: t_val, ok: false }, ExecTest { name: "map[one]", input: "{{index .msi `one`}}", output: "1", data: t_val, ok: true }, ExecTest { name: "map[two]", input: "{{index .msi `two`}}", output: "2", data: t_val, ok: true }, ExecTest { name: "map[NO]", input: "{{index .msi `XXX`}}", output: "0", data: t_val, ok: true }, ExecTest { name: "map[nil]", input: "{{index .msi nil}}", output: "", data: t_val, ok: false }, ExecTest { name: "map[``]", input: "{{index .msi ``}}", output: "0", data: t_val, ok: true }, ExecTest { name: "map[WRONG]", input: "{{index .msi 10}}", output: "", data: t_val, ok: false }, ExecTest { name: "double index", input: "{{index .smsi 1 `eleven`}}", output: "11", data: t_val, ok: true }, ExecTest { name: "nil[1]", input: "{{index nil 1}}", output: "", data: t_val, ok: false }, ExecTest { name: "map MI64S", input: "{{index .mi64_s 2}}", output: "i642", data: t_val, ok: true }, ExecTest { name: "map MI32S", input: "{{index .mi32_s 2}}", output: "two", data: t_val, ok: true }, ExecTest { name: "map MUI64S", input: "{{index .mui64_s 3}}", output: "ui643", data: t_val, ok: true }, ExecTest { name: "map MI8S", input: "{{index .mi8_s 3}}", output: "i83", data: t_val, ok: true }, ExecTest { name: "map MUI8S", input: "{{index .mui8_s 2}}", output: "u82", data: t_val, ok: true }, ExecTest { name: "index of an interface field", input: "{{index .empty3 0}}", output: "7", data: t_val, ok: true }, ExecTest { name: "slice[:]", input: "{{slice .si}}", output: "[3 4 5]", data: t_val, ok: true }, ExecTest { name: "slice[1:]", input: "{{slice .si 1}}", output: "[4 5]", data: t_val, ok: true }, ExecTest { name: "slice[1:2]", input: "{{slice .si 1 2}}", output: "[4]", data: t_val, ok: true }, ExecTest { name: "slice[-1:]", input: "{{slice .si -1}}", output: "", data: t_val, ok: false }, ExecTest { name: "slice[1:-2]", input: "{{slice .si 1 -2}}", output: "", data: t_val, ok: false }, ExecTest { name: "slice[1:2:-1]", input: "{{slice .si 1 2 -1}}", output: "", data: t_val, ok: false }, ExecTest { name: "slice[2:1]", input: "{{slice .si 2 1}}", output: "", data: t_val, ok: false }, ExecTest { name: "slice[2:2:1]", input: "{{slice .si 2 2 1}}", output: "", data: t_val, ok: false }, ExecTest { name: "out of range", input: "{{slice .si 4 5}}", output: "", data: t_val, ok: false }, ExecTest { name: "out of range", input: "{{slice .si 2 2 5}}", output: "", data: t_val, ok: false }, ExecTest {
     name: "len(s) < indexes < cap(s)",
-    input: "{{slice .SICap 6 10}}",
+    input: "{{slice .si_cap 6 10}}",
     output: "[0 0 0 0]",
     data: t_val,
     ok: true,
 }, ExecTest {
     name: "len(s) < indexes < cap(s)",
-    input: "{{slice .SICap 6 10 10}}",
+    input: "{{slice .si_cap 6 10 10}}",
     output: "[0 0 0 0]",
     data: t_val,
     ok: true,
-}, ExecTest { name: "indexes > cap(s)", input: "{{slice .SICap 10 11}}", output: "", data: t_val, ok: false }, ExecTest { name: "indexes > cap(s)", input: "{{slice .SICap 6 10 11}}", output: "", data: t_val, ok: false }, ExecTest { name: "array[:]", input: "{{slice .AI}}", output: "[3 4 5]", data: t_val, ok: true }, ExecTest { name: "array[1:]", input: "{{slice .AI 1}}", output: "[4 5]", data: t_val, ok: true }, ExecTest { name: "array[1:2]", input: "{{slice .AI 1 2}}", output: "[4]", data: t_val, ok: true }, ExecTest { name: "string[:]", input: "{{slice .S}}", output: "xyz", data: t_val, ok: true }, ExecTest { name: "string[0:1]", input: "{{slice .S 0 1}}", output: "x", data: t_val, ok: true }, ExecTest { name: "string[1:]", input: "{{slice .S 1}}", output: "yz", data: t_val, ok: true }, ExecTest { name: "string[1:2]", input: "{{slice .S 1 2}}", output: "y", data: t_val, ok: true }, ExecTest { name: "out of range", input: "{{slice .S 1 5}}", output: "", data: t_val, ok: false }, ExecTest { name: "3-index slice of string", input: "{{slice .S 1 2 2}}", output: "", data: t_val, ok: false }, ExecTest { name: "slice of an interface field", input: "{{slice .Empty3 0 1}}", output: "[7]", data: t_val, ok: true }, ExecTest { name: "slice", input: "{{len .SI}}", output: "3", data: t_val, ok: true }, ExecTest { name: "map", input: "{{len .MSI }}", output: "3", data: t_val, ok: true }, ExecTest { name: "len of int", input: "{{len 3}}", output: "", data: t_val, ok: false }, ExecTest { name: "len of nothing", input: "{{len .Empty0}}", output: "", data: t_val, ok: false }, ExecTest { name: "len of an interface field", input: "{{len .Empty3}}", output: "2", data: t_val, ok: true }, ExecTest { name: "with true", input: "{{with true}}{{.}}{{end}}", output: "true", data: t_val, ok: true }, ExecTest {
+}, ExecTest { name: "indexes > cap(s)", input: "{{slice .si_cap 10 11}}", output: "", data: t_val, ok: false }, ExecTest { name: "indexes > cap(s)", input: "{{slice .si_cap 6 10 11}}", output: "", data: t_val, ok: false }, ExecTest { name: "array[:]", input: "{{slice .ai}}", output: "[3 4 5]", data: t_val, ok: true }, ExecTest { name: "array[1:]", input: "{{slice .ai 1}}", output: "[4 5]", data: t_val, ok: true }, ExecTest { name: "array[1:2]", input: "{{slice .ai 1 2}}", output: "[4]", data: t_val, ok: true }, ExecTest { name: "string[:]", input: "{{slice .s}}", output: "xyz", data: t_val, ok: true }, ExecTest { name: "string[0:1]", input: "{{slice .s 0 1}}", output: "x", data: t_val, ok: true }, ExecTest { name: "string[1:]", input: "{{slice .s 1}}", output: "yz", data: t_val, ok: true }, ExecTest { name: "string[1:2]", input: "{{slice .s 1 2}}", output: "y", data: t_val, ok: true }, ExecTest { name: "out of range", input: "{{slice .s 1 5}}", output: "", data: t_val, ok: false }, ExecTest { name: "3-index slice of string", input: "{{slice .s 1 2 2}}", output: "", data: t_val, ok: false }, ExecTest { name: "slice of an interface field", input: "{{slice .empty3 0 1}}", output: "[7]", data: t_val, ok: true }, ExecTest { name: "slice", input: "{{len .si}}", output: "3", data: t_val, ok: true }, ExecTest { name: "map", input: "{{len .msi }}", output: "3", data: t_val, ok: true }, ExecTest { name: "len of int", input: "{{len 3}}", output: "", data: t_val, ok: false }, ExecTest { name: "len of nothing", input: "{{len .empty0}}", output: "", data: t_val, ok: false }, ExecTest { name: "len of an interface field", input: "{{len .empty3}}", output: "2", data: t_val, ok: true }, ExecTest { name: "with true", input: "{{with true}}{{.}}{{end}}", output: "true", data: t_val, ok: true }, ExecTest {
     name: "with false",
     input: "{{with false}}{{.}}{{else}}FALSE{{end}}",
     output: "FALSE",
@@ -566,7 +566,7 @@ let exec_tests: [ExecTest] = [ExecTest { name: "empty", input: "", output: "", d
     ok: true,
 }, ExecTest { name: "with 1", input: "{{with 1}}{{.}}{{else}}ZERO{{end}}", output: "1", data: t_val, ok: true }, ExecTest { name: "with 0", input: "{{with 0}}{{.}}{{else}}ZERO{{end}}", output: "ZERO", data: t_val, ok: true }, ExecTest { name: "with 1.5", input: "{{with 1.5}}{{.}}{{else}}ZERO{{end}}", output: "1.5", data: t_val, ok: true }, ExecTest {
     name: "with 0.0",
-    input: "{{with .FloatZero}}{{.}}{{else}}ZERO{{end}}",
+    input: "{{with .float_zero}}{{.}}{{else}}ZERO{{end}}",
     output: "ZERO",
     data: t_val,
     ok: true,
@@ -578,7 +578,7 @@ let exec_tests: [ExecTest] = [ExecTest { name: "empty", input: "", output: "", d
     ok: true,
 }, ExecTest {
     name: "with 0.0i",
-    input: "{{with .ComplexZero}}{{.}}{{else}}ZERO{{end}}",
+    input: "{{with .complex_zero}}{{.}}{{else}}ZERO{{end}}",
     output: "ZERO",
     data: t_val,
     ok: true,
@@ -596,43 +596,43 @@ let exec_tests: [ExecTest] = [ExecTest { name: "empty", input: "", output: "", d
     ok: true,
 }, ExecTest {
     name: "with emptyslice",
-    input: "{{with .SIEmpty}}{{.}}{{else}}EMPTY{{end}}",
+    input: "{{with .si_empty}}{{.}}{{else}}EMPTY{{end}}",
     output: "EMPTY",
     data: t_val,
     ok: true,
 }, ExecTest {
     name: "with slice",
-    input: "{{with .SI}}{{.}}{{else}}EMPTY{{end}}",
+    input: "{{with .si}}{{.}}{{else}}EMPTY{{end}}",
     output: "[3 4 5]",
     data: t_val,
     ok: true,
 }, ExecTest {
     name: "with emptymap",
-    input: "{{with .MSIEmpty}}{{.}}{{else}}EMPTY{{end}}",
+    input: "{{with .msi_empty}}{{.}}{{else}}EMPTY{{end}}",
     output: "EMPTY",
     data: t_val,
     ok: true,
 }, ExecTest {
     name: "with map",
-    input: "{{with .MSIone}}{{.}}{{else}}EMPTY{{end}}",
+    input: "{{with .ms_ione}}{{.}}{{else}}EMPTY{{end}}",
     output: "map[one:1]",
     data: t_val,
     ok: true,
 }, ExecTest {
     name: "with empty interface, struct field",
-    input: "{{with .Empty4}}{{.V}}{{end}}",
+    input: "{{with .empty4}}{{.v}}{{end}}",
     output: "UinEmpty",
     data: t_val,
     ok: true,
-}, ExecTest { name: "with $x int", input: "{{with $x := .I}}{{$x}}{{end}}", output: "17", data: t_val, ok: true }, ExecTest { name: "with $x struct.U.V", input: "{{with $x := $}}{{$x.U.V}}{{end}}", output: "v", data: t_val, ok: true }, ExecTest {
+}, ExecTest { name: "with $x int", input: "{{with $x := .i}}{{$x}}{{end}}", output: "17", data: t_val, ok: true }, ExecTest { name: "with $x struct.u.v", input: "{{with $x := $}}{{$x.u.v}}{{end}}", output: "v", data: t_val, ok: true }, ExecTest {
     name: "with variable and action",
-    input: "{{with $x := $}}{{$y := $.U.V}}{{$y}}{{end}}",
+    input: "{{with $x := $}}{{$y := $.u.v}}{{$y}}{{end}}",
     output: "v",
     data: t_val,
     ok: true,
 }, ExecTest {
     name: "with on typed nil interface value",
-    input: "{{with .NonEmptyInterfaceTypedNil}}TRUE{{ end }}",
+    input: "{{with .non_empty_interface_typed_nil}}TRUE{{ end }}",
     output: "",
     data: t_val,
     ok: true,
@@ -648,93 +648,93 @@ let exec_tests: [ExecTest] = [ExecTest { name: "empty", input: "", output: "", d
     output: "notempty",
     data: t_val,
     ok: true,
-}, ExecTest { name: "range []int", input: "{{range .SI}}-{{.}}-{{end}}", output: "-3--4--5-", data: t_val, ok: true }, ExecTest { name: "range empty no else", input: "{{range .SIEmpty}}-{{.}}-{{end}}", output: "", data: t_val, ok: true }, ExecTest {
+}, ExecTest { name: "range []int", input: "{{range .si}}-{{.}}-{{end}}", output: "-3--4--5-", data: t_val, ok: true }, ExecTest { name: "range empty no else", input: "{{range .si_empty}}-{{.}}-{{end}}", output: "", data: t_val, ok: true }, ExecTest {
     name: "range []int else",
-    input: "{{range .SI}}-{{.}}-{{else}}EMPTY{{end}}",
+    input: "{{range .si}}-{{.}}-{{else}}EMPTY{{end}}",
     output: "-3--4--5-",
     data: t_val,
     ok: true,
 }, ExecTest {
     name: "range empty else",
-    input: "{{range .SIEmpty}}-{{.}}-{{else}}EMPTY{{end}}",
+    input: "{{range .si_empty}}-{{.}}-{{else}}EMPTY{{end}}",
     output: "EMPTY",
     data: t_val,
     ok: true,
 }, ExecTest {
     name: "range []int break else",
-    input: "{{range .SI}}-{{.}}-{{break}}NOTREACHED{{else}}EMPTY{{end}}",
+    input: "{{range .si}}-{{.}}-{{break}}NOTREACHED{{else}}EMPTY{{end}}",
     output: "-3-",
     data: t_val,
     ok: true,
 }, ExecTest {
     name: "range []int continue else",
-    input: "{{range .SI}}-{{.}}-{{continue}}NOTREACHED{{else}}EMPTY{{end}}",
+    input: "{{range .si}}-{{.}}-{{continue}}NOTREACHED{{else}}EMPTY{{end}}",
     output: "-3--4--5-",
     data: t_val,
     ok: true,
-}, ExecTest { name: "range []bool", input: "{{range .SB}}-{{.}}-{{end}}", output: "-true--false-", data: t_val, ok: true }, ExecTest {
+}, ExecTest { name: "range []bool", input: "{{range .sb}}-{{.}}-{{end}}", output: "-true--false-", data: t_val, ok: true }, ExecTest {
     name: "range []int method",
-    input: "{{range .SI | .MAdd .I}}-{{.}}-{{end}}",
+    input: "{{range .si | .m_add .i}}-{{.}}-{{end}}",
     output: "-20--21--22-",
     data: t_val,
     ok: true,
-}, ExecTest { name: "range map", input: "{{range .MSI}}-{{.}}-{{end}}", output: "-1--3--2-", data: t_val, ok: true }, ExecTest {
+}, ExecTest { name: "range map", input: "{{range .msi}}-{{.}}-{{end}}", output: "-1--3--2-", data: t_val, ok: true }, ExecTest {
     name: "range empty map no else",
-    input: "{{range .MSIEmpty}}-{{.}}-{{end}}",
+    input: "{{range .msi_empty}}-{{.}}-{{end}}",
     output: "",
     data: t_val,
     ok: true,
 }, ExecTest {
     name: "range map else",
-    input: "{{range .MSI}}-{{.}}-{{else}}EMPTY{{end}}",
+    input: "{{range .msi}}-{{.}}-{{else}}EMPTY{{end}}",
     output: "-1--3--2-",
     data: t_val,
     ok: true,
 }, ExecTest {
     name: "range empty map else",
-    input: "{{range .MSIEmpty}}-{{.}}-{{else}}EMPTY{{end}}",
+    input: "{{range .msi_empty}}-{{.}}-{{else}}EMPTY{{end}}",
     output: "EMPTY",
     data: t_val,
     ok: true,
 }, ExecTest {
     name: "range empty interface",
-    input: "{{range .Empty3}}-{{.}}-{{else}}EMPTY{{end}}",
+    input: "{{range .empty3}}-{{.}}-{{else}}EMPTY{{end}}",
     output: "-7--8-",
     data: t_val,
     ok: true,
-}, ExecTest { name: "range empty nil", input: "{{range .Empty0}}-{{.}}-{{end}}", output: "", data: t_val, ok: true }, ExecTest {
+}, ExecTest { name: "range empty nil", input: "{{range .empty0}}-{{.}}-{{end}}", output: "", data: t_val, ok: true }, ExecTest {
     name: "range $x SI",
-    input: "{{range $x := .SI}}<{{$x}}>{{end}}",
+    input: "{{range $x := .si}}<{{$x}}>{{end}}",
     output: "&lt;3>&lt;4>&lt;5>",
     data: t_val,
     ok: true,
 }, ExecTest {
     name: "range $x $y SI",
-    input: "{{range $x, $y := .SI}}<{{$x}}={{$y}}>{{end}}",
+    input: "{{range $x, $y := .si}}<{{$x}}={{$y}}>{{end}}",
     output: "&lt;0=3>&lt;1=4>&lt;2=5>",
     data: t_val,
     ok: true,
 }, ExecTest {
     name: "range $x MSIone",
-    input: "{{range $x := .MSIone}}<{{$x}}>{{end}}",
+    input: "{{range $x := .ms_ione}}<{{$x}}>{{end}}",
     output: "&lt;1>",
     data: t_val,
     ok: true,
 }, ExecTest {
     name: "range $x $y MSIone",
-    input: "{{range $x, $y := .MSIone}}<{{$x}}={{$y}}>{{end}}",
+    input: "{{range $x, $y := .ms_ione}}<{{$x}}={{$y}}>{{end}}",
     output: "&lt;one=1>",
     data: t_val,
     ok: true,
 }, ExecTest {
     name: "range $x PSI",
-    input: "{{range $x := .PSI}}<{{$x}}>{{end}}",
+    input: "{{range $x := .psi}}<{{$x}}>{{end}}",
     output: "&lt;21>&lt;22>&lt;23>",
     data: t_val,
     ok: true,
 }, ExecTest {
     name: "declare in range",
-    input: "{{range $x := .PSI}}<{{$foo:=$x}}{{$x}}>{{end}}",
+    input: "{{range $x := .psi}}<{{$foo:=$x}}{{$x}}>{{end}}",
     output: "&lt;21>&lt;22>&lt;23>",
     data: t_val,
     ok: true,
@@ -750,33 +750,33 @@ let exec_tests: [ExecTest] = [ExecTest { name: "empty", input: "", output: "", d
     output: "empty",
     data: t_val,
     ok: true,
-}, ExecTest { name: "or as if true", input: "{{or .SI \"slice is empty\"}}", output: "[3 4 5]", data: t_val, ok: true }, ExecTest {
+}, ExecTest { name: "or as if true", input: "{{or .si \"slice is empty\"}}", output: "[3 4 5]", data: t_val, ok: true }, ExecTest {
     name: "or as if false",
-    input: "{{or .SIEmpty \"slice is empty\"}}",
+    input: "{{or .si_empty \"slice is empty\"}}",
     output: "slice is empty",
     data: t_val,
     ok: true,
-}, ExecTest { name: "error method, error", input: "{{.MyError true}}", output: "", data: t_val, ok: false }, ExecTest { name: "error method, no error", input: "{{.MyError false}}", output: "false", data: t_val, ok: true }, ExecTest { name: "decimal", input: "{{print 1234}}", output: "1234", data: t_val, ok: true }, ExecTest { name: "decimal _", input: "{{print 12_34}}", output: "1234", data: t_val, ok: true }, ExecTest { name: "binary", input: "{{print 0b101}}", output: "5", data: t_val, ok: true }, ExecTest { name: "binary _", input: "{{print 0b_1_0_1}}", output: "5", data: t_val, ok: true }, ExecTest { name: "BINARY", input: "{{print 0B101}}", output: "5", data: t_val, ok: true }, ExecTest { name: "octal0", input: "{{print 0377}}", output: "255", data: t_val, ok: true }, ExecTest { name: "octal", input: "{{print 0o377}}", output: "255", data: t_val, ok: true }, ExecTest { name: "octal _", input: "{{print 0o_3_7_7}}", output: "255", data: t_val, ok: true }, ExecTest { name: "OCTAL", input: "{{print 0O377}}", output: "255", data: t_val, ok: true }, ExecTest { name: "hex", input: "{{print 0x123}}", output: "291", data: t_val, ok: true }, ExecTest { name: "hex _", input: "{{print 0x1_23}}", output: "291", data: t_val, ok: true }, ExecTest { name: "HEX", input: "{{print 0X123ABC}}", output: "1194684", data: t_val, ok: true }, ExecTest { name: "float", input: "{{print 123.4}}", output: "123.4", data: t_val, ok: true }, ExecTest { name: "float _", input: "{{print 0_0_1_2_3.4}}", output: "123.4", data: t_val, ok: true }, ExecTest { name: "hex float", input: "{{print +0x1.ep+2}}", output: "7.5", data: t_val, ok: true }, ExecTest { name: "hex float _", input: "{{print +0x_1.e_0p+0_2}}", output: "7.5", data: t_val, ok: true }, ExecTest { name: "HEX float", input: "{{print +0X1.EP+2}}", output: "7.5", data: t_val, ok: true }, ExecTest { name: "print multi", input: "{{print 1_2_3_4 7.5_00_00_00}}", output: "1234 7.5", data: t_val, ok: true }, ExecTest { name: "print multi2", input: "{{print 1234 0x0_1.e_0p+02}}", output: "1234 7.5", data: t_val, ok: true }, ExecTest {
+}, ExecTest { name: "error method, error", input: "{{.my_error true}}", output: "", data: t_val, ok: false }, ExecTest { name: "error method, no error", input: "{{.my_error false}}", output: "false", data: t_val, ok: true }, ExecTest { name: "decimal", input: "{{print 1234}}", output: "1234", data: t_val, ok: true }, ExecTest { name: "decimal _", input: "{{print 12_34}}", output: "1234", data: t_val, ok: true }, ExecTest { name: "binary", input: "{{print 0b101}}", output: "5", data: t_val, ok: true }, ExecTest { name: "binary _", input: "{{print 0b_1_0_1}}", output: "5", data: t_val, ok: true }, ExecTest { name: "BINARY", input: "{{print 0B101}}", output: "5", data: t_val, ok: true }, ExecTest { name: "octal0", input: "{{print 0377}}", output: "255", data: t_val, ok: true }, ExecTest { name: "octal", input: "{{print 0o377}}", output: "255", data: t_val, ok: true }, ExecTest { name: "octal _", input: "{{print 0o_3_7_7}}", output: "255", data: t_val, ok: true }, ExecTest { name: "OCTAL", input: "{{print 0O377}}", output: "255", data: t_val, ok: true }, ExecTest { name: "hex", input: "{{print 0x123}}", output: "291", data: t_val, ok: true }, ExecTest { name: "hex _", input: "{{print 0x1_23}}", output: "291", data: t_val, ok: true }, ExecTest { name: "HEX", input: "{{print 0X123ABC}}", output: "1194684", data: t_val, ok: true }, ExecTest { name: "float", input: "{{print 123.4}}", output: "123.4", data: t_val, ok: true }, ExecTest { name: "float _", input: "{{print 0_0_1_2_3.4}}", output: "123.4", data: t_val, ok: true }, ExecTest { name: "hex float", input: "{{print +0x1.ep+2}}", output: "7.5", data: t_val, ok: true }, ExecTest { name: "hex float _", input: "{{print +0x_1.e_0p+0_2}}", output: "7.5", data: t_val, ok: true }, ExecTest { name: "HEX float", input: "{{print +0X1.EP+2}}", output: "7.5", data: t_val, ok: true }, ExecTest { name: "print multi", input: "{{print 1_2_3_4 7.5_00_00_00}}", output: "1234 7.5", data: t_val, ok: true }, ExecTest { name: "print multi2", input: "{{print 1234 0x0_1.e_0p+02}}", output: "1234 7.5", data: t_val, ok: true }, ExecTest {
     name: "bug0",
-    input: "{{range .MSIone}}{{if $.Method1 .}}X{{end}}{{end}}",
+    input: "{{range .ms_ione}}{{if $.method1 .}}X{{end}}{{end}}",
     output: "X",
     data: t_val,
     ok: true,
-}, ExecTest { name: "bug1", input: "{{.Method0}}", output: "M0", data: &i_val, ok: true }, ExecTest { name: "bug2", input: "{{$.NonEmptyInterface.Method0}}", output: "M0", data: t_val, ok: true }, ExecTest { name: "bug3", input: "{{with $}}{{.Method0}}{{end}}", output: "M0", data: t_val, ok: true }, ExecTest { name: "bug4", input: "{{if .Empty0}}non-nil{{else}}nil{{end}}", output: "nil", data: t_val, ok: true }, ExecTest { name: "bug5", input: "{{.Str}}", output: "foozle", data: t_val, ok: true }, ExecTest { name: "bug5a", input: "{{.Err}}", output: "erroozle", data: t_val, ok: true }, ExecTest { name: "bug6a", input: "{{vfunc .V0 .V1}}", output: "vfunc", data: t_val, ok: true }, ExecTest { name: "bug6b", input: "{{vfunc .V0 .V0}}", output: "vfunc", data: t_val, ok: true }, ExecTest { name: "bug6c", input: "{{vfunc .V1 .V0}}", output: "vfunc", data: t_val, ok: true }, ExecTest { name: "bug6d", input: "{{vfunc .V1 .V1}}", output: "vfunc", data: t_val, ok: true }, ExecTest { name: "bug7a", input: "{{3 2}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug7b", input: "{{$x := 1}}{{$x 2}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug7c", input: "{{$x := 1}}{{3 | $x}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug8a", input: "{{3|oneArg}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug8b", input: "{{4|dddArg 3}}", output: "", data: t_val, ok: false }, ExecTest {
+}, ExecTest { name: "bug1", input: "{{.method0}}", output: "M0", data: &i_val, ok: true }, ExecTest { name: "bug2", input: "{{$.non_empty_interface.method0}}", output: "M0", data: t_val, ok: true }, ExecTest { name: "bug3", input: "{{with $}}{{.method0}}{{end}}", output: "M0", data: t_val, ok: true }, ExecTest { name: "bug4", input: "{{if .empty0}}non-nil{{else}}nil{{end}}", output: "nil", data: t_val, ok: true }, ExecTest { name: "bug5", input: "{{.str}}", output: "foozle", data: t_val, ok: true }, ExecTest { name: "bug5a", input: "{{.err}}", output: "erroozle", data: t_val, ok: true }, ExecTest { name: "bug6a", input: "{{vfunc .v0 .v1}}", output: "vfunc", data: t_val, ok: true }, ExecTest { name: "bug6b", input: "{{vfunc .v0 .v0}}", output: "vfunc", data: t_val, ok: true }, ExecTest { name: "bug6c", input: "{{vfunc .v1 .v0}}", output: "vfunc", data: t_val, ok: true }, ExecTest { name: "bug6d", input: "{{vfunc .v1 .v1}}", output: "vfunc", data: t_val, ok: true }, ExecTest { name: "bug7a", input: "{{3 2}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug7b", input: "{{$x := 1}}{{$x 2}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug7c", input: "{{$x := 1}}{{3 | $x}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug8a", input: "{{3|oneArg}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug8b", input: "{{4|dddArg 3}}", output: "", data: t_val, ok: false }, ExecTest {
     name: "bug9",
     input: "{{.cause}}",
     output: "neglect",
     data: ({string: string}) { "cause": "neglect" },
     ok: true,
-}, ExecTest { name: "bug10", input: "{{mapOfThree.three}}-{{(mapOfThree).three}}", output: "3-3", data: 0, ok: true }, ExecTest { name: "bug11", input: "{{valueString .PS}}", output: "", data: T {}, ok: false }, ExecTest { name: "bug12xe", input: "{{printf `%T` 0xef}}", output: "int", data: T {}, ok: true }, ExecTest { name: "bug12xE", input: "{{printf `%T` 0xEE}}", output: "int", data: T {}, ok: true }, ExecTest { name: "bug12Xe", input: "{{printf `%T` 0Xef}}", output: "int", data: T {}, ok: true }, ExecTest { name: "bug12XE", input: "{{printf `%T` 0XEE}}", output: "int", data: T {}, ok: true }, ExecTest { name: "bug13", input: "{{print (.Copy).I}}", output: "17", data: t_val, ok: true }, ExecTest { name: "bug14a", input: "{{(nil).True}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug14b", input: "{{$x := nil}}{{$x.anything}}", output: "", data: t_val, ok: false }, ExecTest {
+}, ExecTest { name: "bug10", input: "{{mapOfThree.three}}-{{(mapOfThree).three}}", output: "3-3", data: 0, ok: true }, ExecTest { name: "bug11", input: "{{valueString .ps}}", output: "", data: T {}, ok: false }, ExecTest { name: "bug12xe", input: "{{printf `%T` 0xef}}", output: "int", data: T {}, ok: true }, ExecTest { name: "bug12xE", input: "{{printf `%T` 0xEE}}", output: "int", data: T {}, ok: true }, ExecTest { name: "bug12Xe", input: "{{printf `%T` 0Xef}}", output: "int", data: T {}, ok: true }, ExecTest { name: "bug12XE", input: "{{printf `%T` 0XEE}}", output: "int", data: T {}, ok: true }, ExecTest { name: "bug13", input: "{{print (.copy).i}}", output: "17", data: t_val, ok: true }, ExecTest { name: "bug14a", input: "{{(nil).true_val}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug14b", input: "{{$x := nil}}{{$x.anything}}", output: "", data: t_val, ok: false }, ExecTest {
     name: "bug14c",
     input: "{{$x := (1.0)}}{{$y := (\"hello\")}}{{$x.anything}}{{$y.true}}",
     output: "",
     data: t_val,
     ok: false,
-}, ExecTest { name: "bug15", input: "{{valueString returnInt}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug16a", input: "{{true|printf}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug16b", input: "{{1|printf}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug16c", input: "{{1.1|printf}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug16d", input: "{{'x'|printf}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug16e", input: "{{0i|printf}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug16f", input: "{{true|twoArgs \"xxx\"}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug16g", input: "{{\"aaa\" |twoArgs \"bbb\"}}", output: "twoArgs=bbbaaa", data: t_val, ok: true }, ExecTest { name: "bug16h", input: "{{1|oneArg}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug16i", input: "{{\"aaa\"|oneArg}}", output: "oneArg=aaa", data: t_val, ok: true }, ExecTest { name: "bug16j", input: "{{1+2i|printf \"%v\"}}", output: "(1&#43;2i)", data: t_val, ok: true }, ExecTest { name: "bug16k", input: "{{\"aaa\"|printf }}", output: "aaa", data: t_val, ok: true }, ExecTest { name: "bug17a", input: "{{.NonEmptyInterface.X}}", output: "x", data: t_val, ok: true }, ExecTest { name: "bug17b", input: "-{{.NonEmptyInterface.Method1 1234}}-", output: "-1234-", data: t_val, ok: true }, ExecTest { name: "bug17c", input: "{{len .NonEmptyInterfacePtS}}", output: "2", data: t_val, ok: true }, ExecTest { name: "bug17d", input: "{{index .NonEmptyInterfacePtS 0}}", output: "a", data: t_val, ok: true }, ExecTest {
+}, ExecTest { name: "bug15", input: "{{valueString returnInt}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug16a", input: "{{true|printf}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug16b", input: "{{1|printf}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug16c", input: "{{1.1|printf}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug16d", input: "{{'x'|printf}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug16e", input: "{{0i|printf}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug16f", input: "{{true|twoArgs \"xxx\"}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug16g", input: "{{\"aaa\" |twoArgs \"bbb\"}}", output: "twoArgs=bbbaaa", data: t_val, ok: true }, ExecTest { name: "bug16h", input: "{{1|oneArg}}", output: "", data: t_val, ok: false }, ExecTest { name: "bug16i", input: "{{\"aaa\"|oneArg}}", output: "oneArg=aaa", data: t_val, ok: true }, ExecTest { name: "bug16j", input: "{{1+2i|printf \"%v\"}}", output: "(1&#43;2i)", data: t_val, ok: true }, ExecTest { name: "bug16k", input: "{{\"aaa\"|printf }}", output: "aaa", data: t_val, ok: true }, ExecTest { name: "bug17a", input: "{{.non_empty_interface.x}}", output: "x", data: t_val, ok: true }, ExecTest { name: "bug17b", input: "-{{.non_empty_interface.method1 1234}}-", output: "-1234-", data: t_val, ok: true }, ExecTest { name: "bug17c", input: "{{len .non_empty_interface_pt_s}}", output: "2", data: t_val, ok: true }, ExecTest { name: "bug17d", input: "{{index .non_empty_interface_pt_s 0}}", output: "a", data: t_val, ok: true }, ExecTest {
     name: "bug17e",
-    input: "{{range .NonEmptyInterfacePtS}}-{{.}}-{{end}}",
+    input: "{{range .non_empty_interface_pt_s}}-{{.}}-{{end}}",
     output: "-a--b-",
     data: t_val,
     ok: true,
@@ -938,7 +938,7 @@ export function test_delims(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < delim_pairs.length() {
-            let mutable text = ".Str"
+            let mutable text = ".str"
             let left = delim_pairs[i + 0]
             let mutable true_left = left
             let right = delim_pairs[i + 1]
@@ -973,7 +973,7 @@ export function test_delims(mutable t: &testing::T) {
 export function test_execute_error(mutable t: &testing::T) {
     let b = &bytes::Buffer {}
     let mutable tmpl = new("error")
-    let (_, mutable err) = tmpl.parse("{{.MyError true}}")
+    let (_, mutable err) = tmpl.parse("{{.my_error true}}")
     if err != nil {
         t.fatalf("parse error: %s", err)
     }
@@ -1035,7 +1035,7 @@ export struct Tree {
 
 // Use different delimiters to test Set.Delims.
 // Also test the trimming of leading and trailing spaces.
-const TREE_TEMPLATE = "\n\t(- define \"tree\" -)\n\t[\n\t\t(- .Val -)\n\t\t(- with .Left -)\n\t\t\t(template \"tree\" . -)\n\t\t(- end -)\n\t\t(- with .Right -)\n\t\t\t(- template \"tree\" . -)\n\t\t(- end -)\n\t]\n\t(- end -)\n"
+const TREE_TEMPLATE = "\n\t(- define \"tree\" -)\n\t[\n\t\t(- .val -)\n\t\t(- with .left -)\n\t\t\t(template \"tree\" . -)\n\t\t(- end -)\n\t\t(- with .right -)\n\t\t\t(- template \"tree\" . -)\n\t\t(- end -)\n\t]\n\t(- end -)\n"
 
 export function test_tree(mutable t: &testing::T) {
     let tree = &Tree { val: 1, left: &Tree { val: 2, left: &Tree { val: 3, left: &Tree { val: 4, left: nil, right: nil }, right: nil }, right: &Tree { val: 5, left: &Tree { val: 6, left: nil, right: nil }, right: nil } }, right: &Tree { val: 7, left: &Tree { val: 8, left: &Tree { val: 9, left: nil, right: nil }, right: nil }, right: &Tree { val: 10, left: &Tree { val: 11, left: nil, right: nil }, right: nil } } }
@@ -1132,8 +1132,8 @@ let cmp_tests: [CmpTest] = [
     CmpTest { expr: "eq 1 2", truth: "false", ok: true },
     CmpTest { expr: "eq `xy` `xy`", truth: "true", ok: true },
     CmpTest { expr: "eq `xy` `xyz`", truth: "false", ok: true },
-    CmpTest { expr: "eq .Uthree .Uthree", truth: "true", ok: true },
-    CmpTest { expr: "eq .Uthree .Ufour", truth: "false", ok: true },
+    CmpTest { expr: "eq .uthree .uthree", truth: "true", ok: true },
+    CmpTest { expr: "eq .uthree .ufour", truth: "false", ok: true },
     CmpTest { expr: "eq 3 4 5 6 3", truth: "true", ok: true },
     CmpTest { expr: "eq 3 4 5 6 7", truth: "false", ok: true },
     CmpTest { expr: "ne true true", truth: "false", ok: true },
@@ -1146,16 +1146,16 @@ let cmp_tests: [CmpTest] = [
     CmpTest { expr: "ne 1 2", truth: "true", ok: true },
     CmpTest { expr: "ne `xy` `xy`", truth: "false", ok: true },
     CmpTest { expr: "ne `xy` `xyz`", truth: "true", ok: true },
-    CmpTest { expr: "ne .Uthree .Uthree", truth: "false", ok: true },
-    CmpTest { expr: "ne .Uthree .Ufour", truth: "true", ok: true },
+    CmpTest { expr: "ne .uthree .uthree", truth: "false", ok: true },
+    CmpTest { expr: "ne .uthree .ufour", truth: "true", ok: true },
     CmpTest { expr: "lt 1.5 1.5", truth: "false", ok: true },
     CmpTest { expr: "lt 1.5 2.5", truth: "true", ok: true },
     CmpTest { expr: "lt 1 1", truth: "false", ok: true },
     CmpTest { expr: "lt 1 2", truth: "true", ok: true },
     CmpTest { expr: "lt `xy` `xy`", truth: "false", ok: true },
     CmpTest { expr: "lt `xy` `xyz`", truth: "true", ok: true },
-    CmpTest { expr: "lt .Uthree .Uthree", truth: "false", ok: true },
-    CmpTest { expr: "lt .Uthree .Ufour", truth: "true", ok: true },
+    CmpTest { expr: "lt .uthree .uthree", truth: "false", ok: true },
+    CmpTest { expr: "lt .uthree .ufour", truth: "true", ok: true },
     CmpTest { expr: "le 1.5 1.5", truth: "true", ok: true },
     CmpTest { expr: "le 1.5 2.5", truth: "true", ok: true },
     CmpTest { expr: "le 2.5 1.5", truth: "false", ok: true },
@@ -1165,9 +1165,9 @@ let cmp_tests: [CmpTest] = [
     CmpTest { expr: "le `xy` `xy`", truth: "true", ok: true },
     CmpTest { expr: "le `xy` `xyz`", truth: "true", ok: true },
     CmpTest { expr: "le `xyz` `xy`", truth: "false", ok: true },
-    CmpTest { expr: "le .Uthree .Uthree", truth: "true", ok: true },
-    CmpTest { expr: "le .Uthree .Ufour", truth: "true", ok: true },
-    CmpTest { expr: "le .Ufour .Uthree", truth: "false", ok: true },
+    CmpTest { expr: "le .uthree .uthree", truth: "true", ok: true },
+    CmpTest { expr: "le .uthree .ufour", truth: "true", ok: true },
+    CmpTest { expr: "le .ufour .uthree", truth: "false", ok: true },
     CmpTest { expr: "gt 1.5 1.5", truth: "false", ok: true },
     CmpTest { expr: "gt 1.5 2.5", truth: "false", ok: true },
     CmpTest { expr: "gt 1 1", truth: "false", ok: true },
@@ -1175,9 +1175,9 @@ let cmp_tests: [CmpTest] = [
     CmpTest { expr: "gt 1 2", truth: "false", ok: true },
     CmpTest { expr: "gt `xy` `xy`", truth: "false", ok: true },
     CmpTest { expr: "gt `xy` `xyz`", truth: "false", ok: true },
-    CmpTest { expr: "gt .Uthree .Uthree", truth: "false", ok: true },
-    CmpTest { expr: "gt .Uthree .Ufour", truth: "false", ok: true },
-    CmpTest { expr: "gt .Ufour .Uthree", truth: "true", ok: true },
+    CmpTest { expr: "gt .uthree .uthree", truth: "false", ok: true },
+    CmpTest { expr: "gt .uthree .ufour", truth: "false", ok: true },
+    CmpTest { expr: "gt .ufour .uthree", truth: "true", ok: true },
     CmpTest { expr: "ge 1.5 1.5", truth: "true", ok: true },
     CmpTest { expr: "ge 1.5 2.5", truth: "false", ok: true },
     CmpTest { expr: "ge 2.5 1.5", truth: "true", ok: true },
@@ -1187,55 +1187,55 @@ let cmp_tests: [CmpTest] = [
     CmpTest { expr: "ge `xy` `xy`", truth: "true", ok: true },
     CmpTest { expr: "ge `xy` `xyz`", truth: "false", ok: true },
     CmpTest { expr: "ge `xyz` `xy`", truth: "true", ok: true },
-    CmpTest { expr: "ge .Uthree .Uthree", truth: "true", ok: true },
-    CmpTest { expr: "ge .Uthree .Ufour", truth: "false", ok: true },
-    CmpTest { expr: "ge .Ufour .Uthree", truth: "true", ok: true },
-    CmpTest { expr: "eq .Uthree .Three", truth: "true", ok: true },
-    CmpTest { expr: "eq .Three .Uthree", truth: "true", ok: true },
-    CmpTest { expr: "le .Uthree .Three", truth: "true", ok: true },
-    CmpTest { expr: "le .Three .Uthree", truth: "true", ok: true },
-    CmpTest { expr: "ge .Uthree .Three", truth: "true", ok: true },
-    CmpTest { expr: "ge .Three .Uthree", truth: "true", ok: true },
-    CmpTest { expr: "lt .Uthree .Three", truth: "false", ok: true },
-    CmpTest { expr: "lt .Three .Uthree", truth: "false", ok: true },
-    CmpTest { expr: "gt .Uthree .Three", truth: "false", ok: true },
-    CmpTest { expr: "gt .Three .Uthree", truth: "false", ok: true },
-    CmpTest { expr: "eq .Ufour .Three", truth: "false", ok: true },
-    CmpTest { expr: "lt .Ufour .Three", truth: "false", ok: true },
-    CmpTest { expr: "gt .Ufour .Three", truth: "true", ok: true },
-    CmpTest { expr: "eq .NegOne .Uthree", truth: "false", ok: true },
-    CmpTest { expr: "eq .Uthree .NegOne", truth: "false", ok: true },
-    CmpTest { expr: "ne .NegOne .Uthree", truth: "true", ok: true },
-    CmpTest { expr: "ne .Uthree .NegOne", truth: "true", ok: true },
-    CmpTest { expr: "lt .NegOne .Uthree", truth: "true", ok: true },
-    CmpTest { expr: "lt .Uthree .NegOne", truth: "false", ok: true },
-    CmpTest { expr: "le .NegOne .Uthree", truth: "true", ok: true },
-    CmpTest { expr: "le .Uthree .NegOne", truth: "false", ok: true },
-    CmpTest { expr: "gt .NegOne .Uthree", truth: "false", ok: true },
-    CmpTest { expr: "gt .Uthree .NegOne", truth: "true", ok: true },
-    CmpTest { expr: "ge .NegOne .Uthree", truth: "false", ok: true },
-    CmpTest { expr: "ge .Uthree .NegOne", truth: "true", ok: true },
+    CmpTest { expr: "ge .uthree .uthree", truth: "true", ok: true },
+    CmpTest { expr: "ge .uthree .ufour", truth: "false", ok: true },
+    CmpTest { expr: "ge .ufour .uthree", truth: "true", ok: true },
+    CmpTest { expr: "eq .uthree .three", truth: "true", ok: true },
+    CmpTest { expr: "eq .three .uthree", truth: "true", ok: true },
+    CmpTest { expr: "le .uthree .three", truth: "true", ok: true },
+    CmpTest { expr: "le .three .uthree", truth: "true", ok: true },
+    CmpTest { expr: "ge .uthree .three", truth: "true", ok: true },
+    CmpTest { expr: "ge .three .uthree", truth: "true", ok: true },
+    CmpTest { expr: "lt .uthree .three", truth: "false", ok: true },
+    CmpTest { expr: "lt .three .uthree", truth: "false", ok: true },
+    CmpTest { expr: "gt .uthree .three", truth: "false", ok: true },
+    CmpTest { expr: "gt .three .uthree", truth: "false", ok: true },
+    CmpTest { expr: "eq .ufour .three", truth: "false", ok: true },
+    CmpTest { expr: "lt .ufour .three", truth: "false", ok: true },
+    CmpTest { expr: "gt .ufour .three", truth: "true", ok: true },
+    CmpTest { expr: "eq .neg_one .uthree", truth: "false", ok: true },
+    CmpTest { expr: "eq .uthree .neg_one", truth: "false", ok: true },
+    CmpTest { expr: "ne .neg_one .uthree", truth: "true", ok: true },
+    CmpTest { expr: "ne .uthree .neg_one", truth: "true", ok: true },
+    CmpTest { expr: "lt .neg_one .uthree", truth: "true", ok: true },
+    CmpTest { expr: "lt .uthree .neg_one", truth: "false", ok: true },
+    CmpTest { expr: "le .neg_one .uthree", truth: "true", ok: true },
+    CmpTest { expr: "le .uthree .neg_one", truth: "false", ok: true },
+    CmpTest { expr: "gt .neg_one .uthree", truth: "false", ok: true },
+    CmpTest { expr: "gt .uthree .neg_one", truth: "true", ok: true },
+    CmpTest { expr: "ge .neg_one .uthree", truth: "false", ok: true },
+    CmpTest { expr: "ge .uthree .neg_one", truth: "true", ok: true },
     CmpTest { expr: "eq (index `x` 0) 'x'", truth: "true", ok: true },
     CmpTest { expr: "eq (index `x` 0) 'y'", truth: "false", ok: true },
-    CmpTest { expr: "eq .V1 .V2", truth: "true", ok: true },
-    CmpTest { expr: "eq .Ptr .Ptr", truth: "true", ok: true },
-    CmpTest { expr: "eq .Ptr .NilPtr", truth: "false", ok: true },
-    CmpTest { expr: "eq .NilPtr .NilPtr", truth: "true", ok: true },
-    CmpTest { expr: "eq .Iface1 .Iface1", truth: "true", ok: true },
-    CmpTest { expr: "eq .Iface1 .Iface2", truth: "false", ok: true },
-    CmpTest { expr: "eq .Iface2 .Iface2", truth: "true", ok: true },
-    CmpTest { expr: "eq .Map .Map", truth: "true", ok: true },
-    CmpTest { expr: "eq .Map nil", truth: "true", ok: true },
-    CmpTest { expr: "eq nil .Map", truth: "true", ok: true },
-    CmpTest { expr: "eq .Map .NonNilMap", truth: "false", ok: true },
+    CmpTest { expr: "eq .v1 .v2", truth: "true", ok: true },
+    CmpTest { expr: "eq .ptr .ptr", truth: "true", ok: true },
+    CmpTest { expr: "eq .ptr .nil_ptr", truth: "false", ok: true },
+    CmpTest { expr: "eq .nil_ptr .nil_ptr", truth: "true", ok: true },
+    CmpTest { expr: "eq .iface1 .iface1", truth: "true", ok: true },
+    CmpTest { expr: "eq .iface1 .iface2", truth: "false", ok: true },
+    CmpTest { expr: "eq .iface2 .iface2", truth: "true", ok: true },
+    CmpTest { expr: "eq .map .map", truth: "true", ok: true },
+    CmpTest { expr: "eq .map nil", truth: "true", ok: true },
+    CmpTest { expr: "eq nil .map", truth: "true", ok: true },
+    CmpTest { expr: "eq .map .non_nil_map", truth: "false", ok: true },
     CmpTest { expr: "eq `xy` 1", truth: "", ok: false },
     CmpTest { expr: "eq 2 2.0", truth: "", ok: false },
     CmpTest { expr: "lt true true", truth: "", ok: false },
     CmpTest { expr: "lt 1+0i 1+0i", truth: "", ok: false },
-    CmpTest { expr: "eq .Ptr 1", truth: "", ok: false },
-    CmpTest { expr: "eq .Ptr .NegOne", truth: "", ok: false },
-    CmpTest { expr: "eq .Map .V1", truth: "", ok: false },
-    CmpTest { expr: "eq .NonNilMap .NonNilMap", truth: "", ok: false }
+    CmpTest { expr: "eq .ptr 1", truth: "", ok: false },
+    CmpTest { expr: "eq .ptr .neg_one", truth: "", ok: false },
+    CmpTest { expr: "eq .map .v1", truth: "", ok: false },
+    CmpTest { expr: "eq .non_nil_map .non_nil_map", truth: "", ok: false }
 ]
 
 export function test_comparison(mutable t: &testing::T) {
@@ -1355,7 +1355,7 @@ export function test_execute_gives_exec_error(mutable t: &testing::T) {
     if err.error() != ALWAYS_ERROR_TEXT {
         t.errorf("expected %q error; got %q", ALWAYS_ERROR_TEXT, err)
     }
-    (tmpl, err) = new("X").parse("hello, {{.X.Y}}")
+    (tmpl, err) = new("X").parse("hello, {{.x.y}}")
     if err != nil {
         t.fatal(err)
     }
@@ -1367,7 +1367,7 @@ export function test_execute_gives_exec_error(mutable t: &testing::T) {
     if not ok {
         t.fatalf("did not expect ExecError %s", eerr)
     }
-    let expect = "field X in type int"
+    let expect = "field x in type int"
     if not strings::contains(err.error(), expect) {
         t.errorf("expected %q; got %q", expect, err)
     }
@@ -1458,9 +1458,9 @@ export function test_eval_field_errors(mutable t: &testing::T) {
         want: "can't evaluate field MissingField in type *template.T",
     }, struct { name: string, src: string, value: any, want: string } {
         name: "ExistingFieldOnNil",
-        src: "{{.X}}",
+        src: "{{.x}}",
         value: nil as &T,
-        want: "nil pointer evaluating *template.T.X",
+        want: "nil pointer evaluating *template.T.x",
     }, struct { name: string, src: string, value: any, want: string } {
         name: "MissingKeyOnNilMap",
         src: "{{.MissingKey}}",
@@ -1509,7 +1509,7 @@ export function test_max_exec_depth(mutable t: &testing::T) {
 }
 
 export function test_addr_of_index(mutable t: &testing::T) {
-    let texts = ["{{range .}}{{.String}}{{end}}", "{{with index . 0}}{{.String}}{{end}}"]
+    let texts = ["{{range .}}{{.string}}{{end}}", "{{with index . 0}}{{.string}}{{end}}"]
     for text in texts {
         let mutable tmpl = must(new("tmpl").parse(text))
         let mutable buf = strings::Builder {}
@@ -1603,24 +1603,24 @@ export function test_execute_panic_during_call(mutable t: &testing::T) {
         want_err: "template: t:1:7: executing \"t\" at <doPanic>: error calling doPanic: custom panic string",
     }, struct { name: string, input: string, data: any, want_err: string } {
         name: "direct method call panics",
-        input: "{{.GetU}}",
+        input: "{{.get_u}}",
         data: nil as &T,
-        want_err: "template: t:1:2: executing \"t\" at <.GetU>: error calling GetU: runtime error: invalid memory address or nil pointer dereference",
+        want_err: "template: t:1:2: executing \"t\" at <.get_u>: error calling get_u: runtime error: invalid memory address or nil pointer dereference",
     }, struct { name: string, input: string, data: any, want_err: string } {
         name: "indirect method call panics",
-        input: "{{call .GetU}}",
+        input: "{{call .get_u}}",
         data: nil as &T,
-        want_err: "template: t:1:7: executing \"t\" at <.GetU>: error calling GetU: runtime error: invalid memory address or nil pointer dereference",
+        want_err: "template: t:1:7: executing \"t\" at <.get_u>: error calling get_u: runtime error: invalid memory address or nil pointer dereference",
     }, struct { name: string, input: string, data: any, want_err: string } {
         name: "func field call panics",
-        input: "{{call .PanicFunc}}",
+        input: "{{call .panic_func}}",
         data: t_val,
-        want_err: "template: t:1:2: executing \"t\" at <call .PanicFunc>: error calling call: test panic",
+        want_err: "template: t:1:2: executing \"t\" at <call .panic_func>: error calling call: test panic",
     }, struct { name: string, input: string, data: any, want_err: string } {
         name: "method call on nil interface",
-        input: "{{.NonEmptyInterfaceNil.Method0}}",
+        input: "{{.non_empty_interface_nil.method0}}",
         data: t_val,
-        want_err: "template: t:1:23: executing \"t\" at <.NonEmptyInterfaceNil.Method0>: nil pointer evaluating template.I.Method0",
+        want_err: "template: t:1:26: executing \"t\" at <.non_empty_interface_nil.method0>: nil pointer evaluating template.I.method0",
     }]
     for tc in tests {
         let b = &bytes::Buffer {}
@@ -1771,7 +1771,7 @@ export function (mutable r: &RecursiveInvoker).recur() -> (string, Error) {
 
 export function test_recursive_execute_via_method(mutable t: &testing::T) {
     let mutable tmpl = new("")
-    let (mutable top, mutable err) = tmpl.new("x.html").parse("{{.Recur}}")
+    let (mutable top, mutable err) = tmpl.new("x.html").parse("{{.recur}}")
     if err != nil {
         t.fatal(err)
     }

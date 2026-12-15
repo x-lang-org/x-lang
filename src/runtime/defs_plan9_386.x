@@ -62,19 +62,19 @@ function (c: &Sigctxt).savelr(x: uintptr) {
 }
 
 function dumpregs(u: &Ureg) {
-    print("ax    ", u.ax as Hex, "\n")
-    print("bx    ", u.bx as Hex, "\n")
-    print("cx    ", u.cx as Hex, "\n")
-    print("dx    ", u.dx as Hex, "\n")
-    print("di    ", u.di as Hex, "\n")
-    print("si    ", u.si as Hex, "\n")
-    print("bp    ", u.bp as Hex, "\n")
-    print("sp    ", u.sp as Hex, "\n")
-    print("pc    ", u.pc as Hex, "\n")
-    print("flags ", u.flags as Hex, "\n")
-    print("cs    ", u.cs as Hex, "\n")
-    print("fs    ", u.fs as Hex, "\n")
-    print("gs    ", u.gs as Hex, "\n")
+    print("ax    ", u.ax as hex, "\n")
+    print("bx    ", u.bx as hex, "\n")
+    print("cx    ", u.cx as hex, "\n")
+    print("dx    ", u.dx as hex, "\n")
+    print("di    ", u.di as hex, "\n")
+    print("si    ", u.si as hex, "\n")
+    print("bp    ", u.bp as hex, "\n")
+    print("sp    ", u.sp as hex, "\n")
+    print("pc    ", u.pc as hex, "\n")
+    print("flags ", u.flags as hex, "\n")
+    print("cs    ", u.cs as hex, "\n")
+    print("fs    ", u.fs as hex, "\n")
+    print("gs    ", u.gs as hex, "\n")
 }
 
 extern function sigpanictramp()

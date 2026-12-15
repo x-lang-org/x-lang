@@ -17,19 +17,19 @@ func init() {
 func AsyncPreempt() {
 	// Run with just 1 GOMAXPROCS so the runtime is required to
 	// use scheduler preemption.
-	runtime.GOMAXPROCS(1)
+	runtime.gomaxprocs(1)
 	// Disable GC so we have complete control of what we're testing.
-	debug.SetGCPercent(-1)
+	debug.set_gc_percent(-1)
 	// Out of an abundance of caution, also make sure that there are
 	// no GCs actively in progress. The sweep phase of a GC cycle
 	// for instance tries to preempt Ps at the very beginning.
-	runtime.GC()
+	runtime.gc()
 
 	// Start a goroutine with no sync safe-points.
 	var ready, ready2 uint32
 	go func() {
 		for {
-			atomic.StoreUint32(&ready, 1)
+			atomic.store_uint32(&ready, 1)
 			dummy()
 			dummy()
 		}
@@ -38,26 +38,26 @@ func AsyncPreempt() {
 	// This is an especially interesting case for
 	// LR machines.
 	go func() {
-		atomic.AddUint32(&ready2, 1)
+		atomic.add_uint32(&ready2, 1)
 		frameless()
 	}()
 	// Also test empty infinite loop.
 	go func() {
-		atomic.AddUint32(&ready2, 1)
+		atomic.add_uint32(&ready2, 1)
 		for {
 		}
 	}()
 
 	// Wait for the goroutine to stop passing through sync
 	// safe-points.
-	for atomic.LoadUint32(&ready) == 0 || atomic.LoadUint32(&ready2) < 2 {
-		runtime.Gosched()
+	for atomic.load_uint32(&ready) == 0 || atomic.load_uint32(&ready2) < 2 {
+		runtime.gosched()
 	}
 
 	// Run a GC, which will have to stop the goroutine for STW and
 	// for stack scanning. If this doesn't work, the test will
 	// deadlock and timeout.
-	runtime.GC()
+	runtime.gc()
 
 	println("OK")
 }

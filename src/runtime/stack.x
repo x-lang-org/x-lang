@@ -425,7 +425,7 @@ function stackfree(stk: Stack) {
     } else {
         let mutable s = span_of_unchecked(v as uintptr)
         if s.state.get() != M_SPAN_MANUAL {
-            println(s.base() as Hex, v)
+            println(s.base() as hex, v)
             throw("bad span state")
         }
         if gcphase == G_COFF {
@@ -458,7 +458,7 @@ function adjustpointer(adjinfo: &Adjustinfo, vpp: unsafe::Pointer) {
     let mutable pp = vpp as &uintptr
     let mutable p = *pp
     if STACK_DEBUG >= 4 {
-        print("        ", pp, ":", p as Hex, "\n")
+        print("        ", pp, ":", p as hex, "\n")
     }
     if VALGRINDENABLED {
         valgrind_make_mem_defined((&p) as unsafe::Pointer, unsafe::sizeof(&p))
@@ -466,7 +466,7 @@ function adjustpointer(adjinfo: &Adjustinfo, vpp: unsafe::Pointer) {
     if adjinfo.old.lo <= p and p < adjinfo.old.hi {
         *pp = p + adjinfo.delta
         if STACK_DEBUG >= 3 {
-            print("        adjust ptr ", pp, ":", p as Hex, " -> ", (*pp) as Hex, "\n")
+            print("        adjust ptr ", pp, ":", p as hex, " -> ", (*pp) as hex, "\n")
         }
     }
 }
@@ -502,7 +502,7 @@ function adjustpointers(scanp: unsafe::Pointer, mutable bv: &Bitvector, adjinfo:
                 {
                     let mutable j = 0 as uintptr
                     while j < 8 {
-                        print("        ", add(scanp, (i + j) * goarch::PTR_SIZE), ":", ptrnames[bv.ptrbit(i + j)], ":", (*(add(scanp, (i + j) * goarch::PTR_SIZE) as &uintptr)) as Hex, " # ", i, " ", *addb(bv.bytedata, i / 8), "\n")
+                        print("        ", add(scanp, (i + j) * goarch::PTR_SIZE), ":", ptrnames[bv.ptrbit(i + j)], ":", (*(add(scanp, (i + j) * goarch::PTR_SIZE) as &uintptr)) as hex, " # ", i, " ", *addb(bv.bytedata, i / 8), "\n")
                         j += 1
                     }
                 }
@@ -516,12 +516,12 @@ function adjustpointers(scanp: unsafe::Pointer, mutable bv: &Bitvector, adjinfo:
                 let p = *pp
                 if f.valid() and 0 < p and p < MIN_LEGAL_POINTER and debug.invalidptr != 0 {
                     getg_inner().m.traceback = 2
-                    print("runtime: bad pointer in frame ", funcname(f), " at ", pp, ": ", p as Hex, "\n")
+                    print("runtime: bad pointer in frame ", funcname(f), " at ", pp, ": ", p as hex, "\n")
                     throw("invalid pointer found on stack")
                 }
                 if minp <= p and p < maxp {
                     if STACK_DEBUG >= 3 {
-                        print("adjust ptr ", p as Hex, " ", funcname(f), "\n")
+                        print("adjust ptr ", p as hex, " ", funcname(f), "\n")
                     }
                     if use_cas {
                         let ppu = pp as unsafe::Pointer as &unsafe::Pointer
@@ -548,7 +548,7 @@ function adjustframe(mutable frame: &Stkframe, adjinfo: &Adjustinfo) {
             let bp = *(frame.varp as unsafe::Pointer as &uintptr)
             if bp != 0 and (bp < adjinfo.old.lo or bp >= adjinfo.old.hi) {
                 println("runtime: found invalid frame pointer")
-                print("bp=", bp as Hex, " min=", adjinfo.old.lo as Hex, " max=", adjinfo.old.hi as Hex, "\n")
+                print("bp=", bp as hex, " min=", adjinfo.old.lo as hex, " max=", adjinfo.old.hi as hex, "\n")
                 throw("bad frame pointer")
             }
         }
@@ -562,7 +562,7 @@ function adjustframe(mutable frame: &Stkframe, adjinfo: &Adjustinfo) {
     }
     let f = frame.fn
     if STACK_DEBUG >= 2 {
-        print("    adjusting ", funcname(f), " frame=[", frame.sp as Hex, ",", frame.fp as Hex, "] pc=", frame.pc as Hex, " continpc=", frame.continpc as Hex, "\n")
+        print("    adjusting ", funcname(f), " frame=[", frame.sp as hex, ",", frame.fp as hex, "] pc=", frame.pc as hex, " continpc=", frame.continpc as hex, "\n")
     }
     let (mutable locals, mutable args, mutable objs) = frame.get_stack_map(true)
     if locals.n > 0 {
@@ -610,7 +610,7 @@ function adjustctxt(mutable gp: &G_inner, adjinfo: &Adjustinfo) {
         let bp = gp.sched.bp
         if bp != 0 and (bp < adjinfo.old.lo or bp >= adjinfo.old.hi) {
             println("runtime: found invalid top frame pointer")
-            print("bp=", bp as Hex, " min=", adjinfo.old.lo as Hex, " max=", adjinfo.old.hi as Hex, "\n")
+            print("bp=", bp as hex, " min=", adjinfo.old.lo as hex, " max=", adjinfo.old.hi as hex, "\n")
             throw("bad top frame pointer")
         }
     }
@@ -734,7 +734,7 @@ function copystack(mutable gp: &G_inner, newsize: uintptr) {
         fillstack(new, 0xfd)
     }
     if STACK_DEBUG >= 1 {
-        print("copystack gp=", gp, " [", old.lo as Hex, " ", (old.hi - used) as Hex, " ", old.hi as Hex, "]", " -> [", new.lo as Hex, " ", (new.hi - used) as Hex, " ", new.hi as Hex, "]/", newsize, "\n")
+        print("copystack gp=", gp, " [", old.lo as hex, " ", (old.hi - used) as hex, " ", old.hi as hex, "]", " -> [", new.lo as hex, " ", (new.hi - used) as hex, " ", new.hi as hex, "]/", newsize, "\n")
     }
     let mutable adjinfo = Adjustinfo {}
     adjinfo.old = old
@@ -809,7 +809,7 @@ function newstack() {
         throw("stack growth after fork")
     }
     if thisg.m.morebuf.g.ptr() != thisg.m.curg {
-        print("runtime: newstack called from g=", thisg.m.morebuf.g as Hex, "\n" + "\tm=", thisg.m, " m->curg=", thisg.m.curg, " m->g0=", thisg.m.g0, " m->gsignal=", thisg.m.gsignal, "\n")
+        print("runtime: newstack called from g=", thisg.m.morebuf.g as hex, "\n" + "\tm=", thisg.m, " m->curg=", thisg.m.curg, " m->g0=", thisg.m.g0, " m->gsignal=", thisg.m.gsignal, "\n")
         let morebuf = thisg.m.morebuf
         traceback(morebuf.pc, morebuf.sp, morebuf.lr, morebuf.g.ptr())
         throw("runtime: wrong goroutine in newstack")
@@ -829,7 +829,7 @@ function newstack() {
             pcname = funcname(f)
             pcoff = gp.sched.pc - f.entry()
         }
-        print("runtime: newstack at ", pcname, "+", pcoff as Hex, " sp=", gp.sched.sp as Hex, " stack=[", gp.stack.lo as Hex, ", ", gp.stack.hi as Hex, "]\n", "\tmorebuf={pc:", morebuf.pc as Hex, " sp:", morebuf.sp as Hex, " lr:", morebuf.lr as Hex, "}\n", "\tsched={pc:", gp.sched.pc as Hex, " sp:", gp.sched.sp as Hex, " lr:", gp.sched.lr as Hex, " ctxt:", gp.sched.ctxt, "}\n")
+        print("runtime: newstack at ", pcname, "+", pcoff as hex, " sp=", gp.sched.sp as hex, " stack=[", gp.stack.lo as hex, ", ", gp.stack.hi as hex, "]\n", "\tmorebuf={pc:", morebuf.pc as hex, " sp:", morebuf.sp as hex, " lr:", morebuf.lr as hex, "}\n", "\tsched={pc:", gp.sched.pc as hex, " sp:", gp.sched.sp as hex, " lr:", gp.sched.lr as hex, " ctxt:", gp.sched.ctxt, "}\n")
         thisg.m.traceback = 2
         traceback(morebuf.pc, morebuf.sp, morebuf.lr, gp)
         throw("runtime: stack split at bad time")
@@ -855,11 +855,11 @@ function newstack() {
         sp -= goarch::PTR_SIZE
     }
     if STACK_DEBUG >= 1 or sp < gp.stack.lo {
-        print("runtime: newstack sp=", sp as Hex, " stack=[", gp.stack.lo as Hex, ", ", gp.stack.hi as Hex, "]\n", "\tmorebuf={pc:", morebuf.pc as Hex, " sp:", morebuf.sp as Hex, " lr:", morebuf.lr as Hex, "}\n", "\tsched={pc:", gp.sched.pc as Hex, " sp:", gp.sched.sp as Hex, " lr:", gp.sched.lr as Hex, " ctxt:", gp.sched.ctxt, "}\n")
+        print("runtime: newstack sp=", sp as hex, " stack=[", gp.stack.lo as hex, ", ", gp.stack.hi as hex, "]\n", "\tmorebuf={pc:", morebuf.pc as hex, " sp:", morebuf.sp as hex, " lr:", morebuf.lr as hex, "}\n", "\tsched={pc:", gp.sched.pc as hex, " sp:", gp.sched.sp as hex, " lr:", gp.sched.lr as hex, " ctxt:", gp.sched.ctxt, "}\n")
     }
     if sp < gp.stack.lo {
-        print("runtime: gp=", gp, ", goid=", gp.goid, ", gp->status=", readgstatus(gp) as Hex, "\n ")
-        print("runtime: split stack overflow: ", sp as Hex, " < ", gp.stack.lo as Hex, "\n")
+        print("runtime: gp=", gp, ", goid=", gp.goid, ", gp->status=", readgstatus(gp) as hex, "\n ")
+        print("runtime: split stack overflow: ", sp as hex, " < ", gp.stack.lo as hex, "\n")
         throw("runtime: split stack overflow")
     }
     if preempt {
@@ -901,7 +901,7 @@ function newstack() {
         } else {
             print("runtime: goroutine stack exceeds ", maxstackceiling, "-byte limit\n")
         }
-        print("runtime: sp=", sp as Hex, " stack=[", gp.stack.lo as Hex, ", ", gp.stack.hi as Hex, "]\n")
+        print("runtime: sp=", sp as hex, " stack=[", gp.stack.lo as hex, ", ", gp.stack.hi as hex, "]\n")
         throw("stack overflow")
     }
     casgstatus(gp, GRUNNING, GCOPYSTACK)

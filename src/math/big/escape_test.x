@@ -15,12 +15,12 @@ import unsafe as _
 //x:linkname test_escape math/big.TestEscape
 export function test_escape(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
-    let (out, err) = exec::command("go", "build", "-gcflags=-m").combined_output()
+    let (out, err) = exec::command(testenv::go_tool_path(t), "build", "-gcflags=-m").combined_output()
     if err != nil {
-        t.fatalf("go build -gcflags=-m: %v\n%s", err, out)
+        t.fatalf("x build -gcflags=-m: %v\n%s", err, out)
     }
     for line in strings::lines(out as string) {
-        if strings::contains(line, "natmul.go") and strings::contains(line, "Int") and strings::contains(line, "escapes") {
+        if strings::contains(line, "natmul.x") and strings::contains(line, "Int") and strings::contains(line, "escapes") {
             t.error(strings::trim_space(line))
         }
     }

@@ -71,14 +71,15 @@ export function extract_doc(content: string, name: string) -> (string, Error) {
         return ("", fmt::errorf("empty Go source file"))
     }
     let fset = token::new_file_set()
-    let (mutable f, err) = parser::parse_file(fset, "", content, parser::PARSE_COMMENTS | parser::PACKAGE_CLAUSE_ONLY)
+    let src = strings::replace(strings::replace(content, "\n\n// X 0.0.1", "\n// X 0.0.1", -1), "\nmodule ", "\npackage ", -1)
+    let (mutable f, err) = parser::parse_file(fset, "", src, parser::PARSE_COMMENTS | parser::PACKAGE_CLAUSE_ONLY)
     if err != nil {
         return ("", fmt::errorf("not a Go source file"))
     }
     if f.doc == nil {
         return ("", fmt::errorf("Go source file has no package doc comment"))
     }
-    for section in strings::split_seq(f.doc.text(), "\n# ") {
+    for section in strings::split_seq(f.doc.text(), "\n\n# ") {
         {
             let mutable body = strings::trim_prefix(section, "Analyzer " + name)
             if (body != section and body != "" and body[0] == '\r') or body[0] == '\n' {

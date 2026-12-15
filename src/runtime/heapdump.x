@@ -421,7 +421,7 @@ function dumpgs() {
                     dumpgoroutine(gp)
                 }
                 {
-                    print("runtime: unexpected G.status ", status as Hex, "\n")
+                    print("runtime: unexpected G.status ", status as hex, "\n")
                     throw("dumpgs in STW - bad status")
                 }
             }
@@ -431,7 +431,7 @@ function dumpgs() {
                 dumpgoroutine(gp)
             }
             _ => {
-                print("runtime: unexpected G.status ", status as Hex, "\n")
+                print("runtime: unexpected G.status ", status as hex, "\n")
                 throw("dumpgs in STW - bad status")
             }
         }

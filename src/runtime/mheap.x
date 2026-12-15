@@ -1106,7 +1106,7 @@ function (mutable h: &Mheap).free_span_locked(mutable s: &Mspan, typ: SpanAllocT
                 throw("mheap.freeSpanLocked - invalid free of user arena chunk")
             }
             if s.alloc_count != 0 or s.sweepgen != h.sweepgen {
-                print("mheap.freeSpanLocked - span ", s, " ptr ", s.base() as Hex, " allocCount ", s.alloc_count, " sweepgen ", s.sweepgen, "/", h.sweepgen, "\n")
+                print("mheap.freeSpanLocked - span ", s, " ptr ", s.base() as hex, " allocCount ", s.alloc_count, " sweepgen ", s.sweepgen, "/", h.sweepgen, "\n")
                 throw("mheap.freeSpanLocked - invalid free")
             }
             h.pages_in_use.add(-s.npages)

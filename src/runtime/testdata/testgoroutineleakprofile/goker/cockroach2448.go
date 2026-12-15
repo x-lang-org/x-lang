@@ -54,7 +54,7 @@ func (s *state_cockroach2448) start() {
 			cb()
 		default:
 			s.handleWriteResponse()
-			time.Sleep(100 * time.Microsecond)
+			time.sleep(100 * time.MICROSECOND)
 		}
 	}
 }
@@ -64,7 +64,7 @@ func (s *state_cockroach2448) handleWriteResponse() {
 		Callback: func() {
 			select {
 			case s.callbackChan <- func() { // Waiting for callbackChan consumption
-				time.Sleep(time.Nanosecond)
+				time.sleep(time.NANOSECOND)
 			}:
 			case <-s.stopper.ShouldStop():
 			}
@@ -83,7 +83,7 @@ func (s *Store_cockroach2448) processRaft() {
 			switch e := e.(type) {
 			case *EventMembershipChangeCommitted_cockroach2448:
 				callback := e.Callback
-				runtime.Gosched()
+				runtime.gosched()
 				if callback != nil {
 					callback() // Waiting for callbackChan consumption
 				}
@@ -109,10 +109,10 @@ func NewStoreAndState_cockroach2448() (*Store_cockroach2448, *state_cockroach244
 }
 
 func Cockroach2448() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 	for i := 0; i < 1000; i++ {
 		go func() {

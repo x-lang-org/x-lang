@@ -378,7 +378,7 @@ export function (Zr).read(dst: [byte]) -> (integer, Error) {
 
 let zero_reader = Zr {}
 
-const LINKER_TEST_PROGRAM = "\npackage main\nimport \"crypto/ecdh\"\nimport \"crypto/rand\"\nfunc main() {\n\t// Use P-256, since that's what the always-enabled CAST uses.\n\tcurve := ecdh.P256()\n\tkey, err := curve.GenerateKey(rand.Reader)\n\tif err != nil { panic(err) }\n\t_, err = curve.NewPublicKey(key.PublicKey().Bytes())\n\tif err != nil { panic(err) }\n\t_, err = curve.NewPrivateKey(key.Bytes())\n\tif err != nil { panic(err) }\n\t_, err = key.ECDH(key.PublicKey())\n\tif err != nil { panic(err) }\n\tprintln(\"OK\")\n}\n"
+const LINKER_TEST_PROGRAM = "\npackage main\nimport \"crypto/ecdh\"\nimport \"crypto/rand\"\nfunc main() {\n\t// Use P-256, since that's what the always-enabled CAST uses.\n\tcurve := ecdh.p256()\n\tkey, err := curve.generate_key(rand.reader)\n\tif err != nil { panic(err) }\n\t_, err = curve.new_public_key(key.public_key().bytes())\n\tif err != nil { panic(err) }\n\t_, err = curve.new_private_key(key.bytes())\n\tif err != nil { panic(err) }\n\t_, err = key.ecdh(key.public_key())\n\tif err != nil { panic(err) }\n\tprintln(\"OK\")\n}\n"
 
 // test_linker ensures that using one curve does not bring all other
 // implementations into the binary. This also guarantees that govulncheck can

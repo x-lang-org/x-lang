@@ -44,7 +44,7 @@ type httpClusterClient_etcd6708 struct {
 
 func (c *httpClusterClient_etcd6708) getLeaderEndpoint() {
 	mAPI := NewMembersAPI_etcd6708(c)
-	mAPI.Leader(context.Background())
+	mAPI.Leader(context.background())
 }
 
 func (c *httpClusterClient_etcd6708) SetEndpoints() {
@@ -56,13 +56,13 @@ func (c *httpClusterClient_etcd6708) SetEndpoints() {
 }
 
 func (c *httpClusterClient_etcd6708) Do(ctx context.Context) {
-	c.RLock()
-	c.RUnlock()
+	c.r_lock()
+	c.r_unlock()
 }
 
 func (c *httpClusterClient_etcd6708) Sync(ctx context.Context) {
-	c.Lock()
-	defer c.Unlock()
+	c.lock()
+	defer c.unlock()
 
 	c.SetEndpoints()
 }
@@ -82,19 +82,19 @@ func NewMembersAPI_etcd6708(c Client_etcd6708) MembersAPI_etcd6708 {
 }
 
 func Etcd6708() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
 		// Yield several times to allow the child goroutine to run.
 		for i := 0; i < yieldCount; i++ {
-			runtime.Gosched()
+			runtime.gosched()
 		}
-		prof.WriteTo(os.Stdout, 2)
+		prof.write_to(os.stdout, 2)
 	}()
 
 	go func() {
 		hc := &httpClusterClient_etcd6708{
 			selectionMode: EndpointSelectionPrioritizeLeader_etcd6708,
 		}
-		hc.Sync(context.Background())
+		hc.Sync(context.background())
 	}()
 }

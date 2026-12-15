@@ -182,6 +182,18 @@ interface Stringer {
     function string() -> string
 }
 
+// GoStringer matches values written in Go-syntax files that implement
+// the conventional String method.
+interface GoStringer {
+    function String() -> string
+}
+
+// GoError matches values written in Go-syntax files that implement
+// the conventional Error method.
+interface GoError {
+    function Error() -> string
+}
+
 // printpanicval prints an argument passed to panic.
 // If panic is called with a value that has a String or Error method,
 // it has already been converted into a string by preprintpanics.

@@ -30,11 +30,11 @@ export function test_traceback_inlined(mutable t: &testing::T) {
         t.helper()
         let mutable frames = parse_traceback1(t, r.printed).frames
         t.log(r.printed)
-        while frames.length() > 0 and frames[0].func_name != "runtime_test.ttiLeaf" {
+        while frames.length() > 0 and frames[0].func_name != "runtime_test.tti_leaf" {
             frames = frames[1..]
         }
         if frames.length() == 0 {
-            t.errorf("missing runtime_test.ttiLeaf")
+            t.errorf("missing runtime_test.tti_leaf")
             return
         }
         frames = frames[1..]
@@ -54,19 +54,19 @@ export function test_traceback_inlined(mutable t: &testing::T) {
     }
     t.run("simple", function(t: &testing::T) {
         let r = tti_simple1()
-        check(t, r, "runtime_test.ttiSimple3(...)", "runtime_test.ttiSimple2(...)", "runtime_test.ttiSimple1()")
+        check(t, r, "runtime_test.tti_simple3(...)", "runtime_test.tti_simple2(...)", "runtime_test.tti_simple1()")
     })
     t.run("sigpanic", function(t: &testing::T) {
         let r = tti_sigpanic1()
-        check(t, r, "runtime_test.ttiSigpanic1.func1()", "panic", "runtime_test.ttiSigpanic3(...)", "runtime_test.ttiSigpanic2(...)", "runtime_test.ttiSigpanic1()")
+        check(t, r, "runtime_test.tti_sigpanic1.func1()", "panic", "runtime_test.tti_sigpanic3(...)", "runtime_test.tti_sigpanic2(...)", "runtime_test.tti_sigpanic1()")
     })
     t.run("wrapper", function(t: &testing::T) {
         let r = tti_wrapper1()
-        check(t, r, "runtime_test.ttiWrapper.m1(...)", "runtime_test.ttiWrapper1()")
+        check(t, r, "runtime_test.TtiWrapper.m1(...)", "runtime_test.tti_wrapper1()")
     })
     t.run("excluded", function(t: &testing::T) {
         let r = tti_excluded1()
-        check(t, r, "runtime_test.ttiExcluded3(...)", "runtime_test.ttiExcluded1()")
+        check(t, r, "runtime_test.tti_excluded3(...)", "runtime_test.tti_excluded1()")
     })
 }
 
@@ -177,7 +177,7 @@ export function test_traceback_elision(mutable t: &testing::T) {
                     if i == 0 {
                         want = "runtime/debug.Stack"
                     } else if i == n - 1 {
-                        want = "runtime_test.tteStack"
+                        want = "runtime_test.tte_stack"
                     }
                     if fr.func_name != want {
                         t.errorf("want %s, got %s", want, fr.func_name)
@@ -269,51 +269,51 @@ export function test_traceback_args(mutable t: &testing::T) {
     }
     let tests: [struct { fn: () -> integer, expect: string }] = [struct { fn: () -> integer, expect: string } { fn: function() -> integer {
         return test_traceback_args1(1, 2, 3, 4, 5)
-    }, expect: "testTracebackArgs1(0x1, 0x2, 0x3, 0x4, 0x5)" }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
+    }, expect: "test_traceback_args1(0x1, 0x2, 0x3, 0x4, 0x5)" }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
         return test_traceback_args2(false, struct { a: integer, b: integer, c: integer, x: [integer; 2] } { a: 1, b: 2, c: 3, x: ([integer; 2]) { 4, 5 } }, ([integer; 0])::zero(), ([byte; 3]) { 6, 7, 8 })
-    }, expect: "testTracebackArgs2(0x0, {0x1, 0x2, 0x3, {0x4, 0x5}}, {}, {0x6, 0x7, 0x8})" }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
+    }, expect: "test_traceback_args2(0x0, {0x1, 0x2, 0x3, {0x4, 0x5}}, {}, {0x6, 0x7, 0x8})" }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
         return test_traceback_args3(([byte; 3]) { 1, 2, 3 }, 4, 5, 6, ([byte; 3]) { 7, 8, 9 })
-    }, expect: "testTracebackArgs3({0x1, 0x2, 0x3}, 0x4, 0x5, 0x6, {0x7, 0x8, 0x9})" }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
+    }, expect: "test_traceback_args3({0x1, 0x2, 0x3}, 0x4, 0x5, 0x6, {0x7, 0x8, 0x9})" }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
         return test_traceback_args4(false, ([[[[[[[[[[integer; 1]; 1]; 1]; 1]; 1]; 1]; 1]; 1]; 1]; 1])::zero())
-    }, expect: "testTracebackArgs4(0x0, {{{{{...}}}}})" }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
+    }, expect: "test_traceback_args4(0x0, {{{{{...}}}}})" }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
         let z = ([integer; 0])::zero()
         return test_traceback_args5(false, struct { x: integer, y: [integer; 0], z: [[integer; 0]; 2] } { x: 1, y: z, z: ([[integer; 0]; 2])::zero() }, z, z, z, z, z, z, z, z, z, z, z, z)
-    }, expect: "testTracebackArgs5(0x0, {0x1, {}, {{}, {}}}, {}, {}, {}, {}, {}, ...)" }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
+    }, expect: "test_traceback_args5(0x0, {0x1, {}, {{}, {}}}, {}, {}, {}, {}, {}, ...)" }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
         return test_traceback_args6a(1, 2, 3, 4, 5, 6, 7, 8, 9, 10)
-    }, expect: "testTracebackArgs6a(0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, 0x8, 0x9, 0xa)" }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
+    }, expect: "test_traceback_args6a(0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, 0x8, 0x9, 0xa)" }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
         return test_traceback_args6b(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11)
-    }, expect: "testTracebackArgs6b(0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, 0x8, 0x9, 0xa, ...)" }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
+    }, expect: "test_traceback_args6b(0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, 0x8, 0x9, 0xa, ...)" }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
         return test_traceback_args7a(([integer; 10]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 })
-    }, expect: "testTracebackArgs7a({0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, 0x8, 0x9, 0xa})" }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
+    }, expect: "test_traceback_args7a({0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, 0x8, 0x9, 0xa})" }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
         return test_traceback_args7b(([integer; 11]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 })
-    }, expect: "testTracebackArgs7b({0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, 0x8, 0x9, 0xa, ...})" }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
+    }, expect: "test_traceback_args7b({0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, 0x8, 0x9, 0xa, ...})" }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
         return test_traceback_args7c(([integer; 10]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }, 11)
-    }, expect: "testTracebackArgs7c({0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, 0x8, 0x9, 0xa}, ...)" }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
+    }, expect: "test_traceback_args7c({0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, 0x8, 0x9, 0xa}, ...)" }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
         return test_traceback_args7d(([integer; 11]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 }, 12)
-    }, expect: "testTracebackArgs7d({0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, 0x8, 0x9, 0xa, ...}, ...)" }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
+    }, expect: "test_traceback_args7d({0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, 0x8, 0x9, 0xa, ...}, ...)" }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
         return test_traceback_args8a(TestArgsType8a { a: 1, b: 2, c: 3, d: 4, e: 5, f: 6, g: 7, h: 8, i: ([integer; 2]) { 9, 10 } })
-    }, expect: "testTracebackArgs8a({0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, 0x8, {0x9, 0xa}})" }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
+    }, expect: "test_traceback_args8a({0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, 0x8, {0x9, 0xa}})" }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
         return test_traceback_args8b(TestArgsType8b { a: 1, b: 2, c: 3, d: 4, e: 5, f: 6, g: 7, h: 8, i: ([integer; 3]) { 9, 10, 11 } })
-    }, expect: "testTracebackArgs8b({0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, 0x8, {0x9, 0xa, ...}})" }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
+    }, expect: "test_traceback_args8b({0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, 0x8, {0x9, 0xa, ...}})" }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
         return test_traceback_args8c(TestArgsType8c { a: 1, b: 2, c: 3, d: 4, e: 5, f: 6, g: 7, h: 8, i: ([integer; 2]) { 9, 10 }, j: 11 })
-    }, expect: "testTracebackArgs8c({0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, 0x8, {0x9, 0xa}, ...})" }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
+    }, expect: "test_traceback_args8c({0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, 0x8, {0x9, 0xa}, ...})" }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
         return test_traceback_args8d(TestArgsType8d { a: 1, b: 2, c: 3, d: 4, e: 5, f: 6, g: 7, h: 8, i: ([integer; 3]) { 9, 10, 11 }, j: 12 })
-    }, expect: "testTracebackArgs8d({0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, 0x8, {0x9, 0xa, ...}, ...})" }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
+    }, expect: "test_traceback_args8d({0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, 0x8, {0x9, 0xa, ...}, ...})" }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
         poison_stack()
         return test_traceback_args9(1, 2, 3, 4, ([integer; 2]) { 5, 6 }, 7)
-    }, expect: abi_sel("testTracebackArgs9(0x1, 0xffffffff?, 0x3, 0xff?, {0x5, 0x6}, 0x7)", "testTracebackArgs9(0x1, 0x2, 0x3, 0x4, {0x5, 0x6}, 0x7)") }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
+    }, expect: abi_sel("test_traceback_args9(0x1, 0xffffffff?, 0x3, 0xff?, {0x5, 0x6}, 0x7)", "test_traceback_args9(0x1, 0x2, 0x3, 0x4, {0x5, 0x6}, 0x7)") }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
         poison_stack()
         return test_traceback_args10(1, 2, 3, 4, 5)
-    }, expect: abi_sel("testTracebackArgs10(0xffffffff?, 0xffffffff?, 0xffffffff?, 0xffffffff?, 0xffffffff?)", "testTracebackArgs10(0x1, 0x2, 0x3, 0x4, 0x5)") }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
+    }, expect: abi_sel("test_traceback_args10(0xffffffff?, 0xffffffff?, 0xffffffff?, 0xffffffff?, 0xffffffff?)", "test_traceback_args10(0x1, 0x2, 0x3, 0x4, 0x5)") }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
         poison_stack()
         return test_traceback_args11a(1, 2, 3)
-    }, expect: abi_sel("testTracebackArgs11a(0xffffffff?, 0xffffffff?, 0xffffffff?)", "testTracebackArgs11a(0x1, 0x2, 0x3)") }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
+    }, expect: abi_sel("test_traceback_args11a(0xffffffff?, 0xffffffff?, 0xffffffff?)", "test_traceback_args11a(0x1, 0x2, 0x3)") }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
         poison_stack()
         return test_traceback_args11b(1, 2, 3, 4)
-    }, expect: abi_sel("testTracebackArgs11b(0xffffffff?, 0xffffffff?, 0x3?, 0x4)", "testTracebackArgs11b(0x1, 0x2, 0x3, 0x4)") }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
+    }, expect: abi_sel("test_traceback_args11b(0xffffffff?, 0xffffffff?, 0x3?, 0x4)", "test_traceback_args11b(0x1, 0x2, 0x3, 0x4)") }, struct { fn: () -> integer, expect: string } { fn: function() -> integer {
         poison_stack()
         return test_traceback_args_slice(test_traceback_args_slice_backing_store[..])
-    }, expect: fmt::sprintf("testTracebackArgsSlice({%p, 0x2, ", &test_traceback_args_slice_backing_store[0]) }]
+    }, expect: fmt::sprintf("test_traceback_args_slice({%p, 0x2, ", &test_traceback_args_slice_backing_store[0]) }]
     for test in tests {
         let n = test.fn()
         let got = test_traceback_args_buf[..<n]
@@ -758,13 +758,13 @@ export function test_traceback_generic(mutable t: &testing::T) {
         t.skip("-quick")
     }
     let x = TestTracebackGenericTyp<integer> {}
-    let tests: [struct { fn: ([byte]) -> integer, expect: string }] = [struct { fn: ([byte]) -> integer, expect: string } { fn: test_traceback_generic_fn<integer>, expect: "testTracebackGenericFn[...](" }, struct { fn: ([byte]) -> integer, expect: string } { fn: function(buf: [byte]) -> integer {
+    let tests: [struct { fn: ([byte]) -> integer, expect: string }] = [struct { fn: ([byte]) -> integer, expect: string } { fn: test_traceback_generic_fn<integer>, expect: "test_traceback_generic_fn[...](" }, struct { fn: ([byte]) -> integer, expect: string } { fn: function(buf: [byte]) -> integer {
         return test_traceback_generic_fn_inlined<integer>(buf)
-    }, expect: "testTracebackGenericFnInlined[...](" }, struct { fn: ([byte]) -> integer, expect: string } { fn: x.m, expect: "testTracebackGenericTyp[...].M(" }, struct { fn: ([byte]) -> integer, expect: string } { fn: function(buf: [byte]) -> integer {
+    }, expect: "test_traceback_generic_fn_inlined[...](" }, struct { fn: ([byte]) -> integer, expect: string } { fn: x.m, expect: "TestTracebackGenericTyp[...].m(" }, struct { fn: ([byte]) -> integer, expect: string } { fn: function(buf: [byte]) -> integer {
         return x.inlined(buf)
-    }, expect: "testTracebackGenericTyp[...].Inlined(" }, struct { fn: ([byte]) -> integer, expect: string } { fn: x.g<integer>, expect: "testTracebackGenericTyp[...].G[...](" }, struct { fn: ([byte]) -> integer, expect: string } { fn: function(buf: [byte]) -> integer {
+    }, expect: "TestTracebackGenericTyp[...].inlined(" }, struct { fn: ([byte]) -> integer, expect: string } { fn: x.g<integer>, expect: "TestTracebackGenericTyp[...].g[...](" }, struct { fn: ([byte]) -> integer, expect: string } { fn: function(buf: [byte]) -> integer {
         return x.inlined_generic<integer>(buf)
-    }, expect: "testTracebackGenericTyp[...].InlinedGeneric[...](" }]
+    }, expect: "TestTracebackGenericTyp[...].inlined_generic[...](" }]
     let buf: [byte; 1000] = ([byte; 1000])::zero()
     for test in tests {
         let n = test.fn(buf[..])

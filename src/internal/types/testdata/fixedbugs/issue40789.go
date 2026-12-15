@@ -11,7 +11,7 @@ func main() {
 		"a": 6,
 		"b": 7,
 	}
-	fmt.Println(copyMap[map[string]int, string, int](m))
+	fmt.println(copyMap[map[string]int, string, int](m))
 }
 
 type Map[K comparable, V any] interface {

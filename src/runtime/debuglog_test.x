@@ -76,7 +76,7 @@ export function test_debug_log_sym(mutable t: &testing::T) {
     let (pc, _, _, _) = runtime::caller(0)
     runtime::dlog().pc(pc).end()
     let got = dlog_canonicalize(runtime::dump_debug_log())
-    let mutable want = regexp::must_compile("\\[\\] 0x[0-9a-f]+ \\[runtime_test\\.TestDebugLogSym\\+0x[0-9a-f]+ .*/debuglog_test\\.go:[0-9]+\\]\\n")
+    let mutable want = regexp::must_compile("\\[\\] 0x[0-9a-f]+ \\[runtime_test\\.test_debug_log_sym\\+0x[0-9a-f]+ .*/debuglog_test\\.x:[0-9]+\\]\\n")
     if not want.match_string(got) {
         t.fatalf("want matching %s, got %q", want, got)
     }

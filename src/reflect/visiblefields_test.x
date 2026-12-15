@@ -14,23 +14,23 @@ struct StructField_local {
     index: [integer],
 }
 
-let fields_tests: [struct { test_name: string, val: any, expect: [StructField_local] }] = [struct { test_name: string, val: any, expect: [StructField_local] } { test_name: "SimpleStruct", val: struct { export a: integer, export b: string, export c: boolean } {}, expect: [StructField_local { name: "A", index: [0] }, StructField_local { name: "B", index: [1] }, StructField_local { name: "C", index: [2] }] }, struct { test_name: string, val: any, expect: [StructField_local] } { test_name: "NonEmbeddedStructMember", val: struct { export a: struct { export x: integer } } {}, expect: [StructField_local { name: "A", index: [0] }] }, struct { test_name: string, val: any, expect: [StructField_local] } { test_name: "EmbeddedExportedStruct", val: struct { export sfg: SFG } {}, expect: [StructField_local { name: "SFG", index: [0] }, StructField_local { name: "F", index: [0, 0] }, StructField_local { name: "G", index: [0, 1] }] }, struct { test_name: string, val: any, expect: [StructField_local] } { test_name: "EmbeddedUnexportedStruct", val: struct { export s_fg: SFG_inner } {}, expect: [StructField_local { name: "sFG", index: [0] }, StructField_local { name: "F", index: [0, 0] }, StructField_local { name: "G", index: [0, 1] }] }, struct { test_name: string, val: any, expect: [StructField_local] } { test_name: "TwoEmbeddedStructsWithCancelingMembers", val: struct { export sfg: SFG, export sf: SF } {}, expect: [StructField_local { name: "SFG", index: [0] }, StructField_local { name: "G", index: [0, 1] }, StructField_local { name: "SF", index: [1] }] }, struct { test_name: string, val: any, expect: [StructField_local] } { test_name: "EmbeddedStructsWithSameFieldsAtDifferentDepths", val: struct { export sfgh3: SFGH3, export sg1: SG1, export sfg2: SFG2, export sf2: SF2, export l: integer } {}, expect: [
+let fields_tests: [struct { test_name: string, val: any, expect: [StructField_local] }] = [struct { test_name: string, val: any, expect: [StructField_local] } { test_name: "SimpleStruct", val: struct { export a: integer, export b: string, export c: boolean } {}, expect: [StructField_local { name: "a", index: [0] }, StructField_local { name: "b", index: [1] }, StructField_local { name: "c", index: [2] }] }, struct { test_name: string, val: any, expect: [StructField_local] } { test_name: "NonEmbeddedStructMember", val: struct { export a: struct { export x: integer } } {}, expect: [StructField_local { name: "a", index: [0] }] }, struct { test_name: string, val: any, expect: [StructField_local] } { test_name: "EmbeddedExportedStruct", val: struct { export SFG } {}, expect: [StructField_local { name: "SFG", index: [0] }, StructField_local { name: "f", index: [0, 0] }, StructField_local { name: "g", index: [0, 1] }] }, struct { test_name: string, val: any, expect: [StructField_local] } { test_name: "EmbeddedUnexportedStruct", val: struct { SFG_inner } {}, expect: [StructField_local { name: "SFG_inner", index: [0] }, StructField_local { name: "f", index: [0, 0] }, StructField_local { name: "g", index: [0, 1] }] }, struct { test_name: string, val: any, expect: [StructField_local] } { test_name: "TwoEmbeddedStructsWithCancelingMembers", val: struct { export SFG, export SF } {}, expect: [StructField_local { name: "SFG", index: [0] }, StructField_local { name: "g", index: [0, 1] }, StructField_local { name: "SF", index: [1] }] }, struct { test_name: string, val: any, expect: [StructField_local] } { test_name: "EmbeddedStructsWithSameFieldsAtDifferentDepths", val: struct { export SFGH3, export SG1, export SFG2, export SF2, export l: integer } {}, expect: [
     StructField_local { name: "SFGH3", index: [0] },
     StructField_local { name: "SFGH2", index: [0, 0] },
     StructField_local { name: "SFGH1", index: [0, 0, 0] },
     StructField_local { name: "SFGH", index: [0, 0, 0, 0] },
-    StructField_local { name: "H", index: [0, 0, 0, 0, 2] },
+    StructField_local { name: "h", index: [0, 0, 0, 0, 2] },
     StructField_local { name: "SG1", index: [1] },
     StructField_local { name: "SG", index: [1, 0] },
-    StructField_local { name: "G", index: [1, 0, 0] },
+    StructField_local { name: "g", index: [1, 0, 0] },
     StructField_local { name: "SFG2", index: [2] },
     StructField_local { name: "SFG1", index: [2, 0] },
     StructField_local { name: "SFG", index: [2, 0, 0] },
     StructField_local { name: "SF2", index: [3] },
     StructField_local { name: "SF1", index: [3, 0] },
     StructField_local { name: "SF", index: [3, 0, 0] },
-    StructField_local { name: "L", index: [4] }
-] }, struct { test_name: string, val: any, expect: [StructField_local] } { test_name: "EmbeddedPointerStruct", val: struct { export sf: &SF } {}, expect: [StructField_local { name: "SF", index: [0] }, StructField_local { name: "F", index: [0, 0] }] }, struct { test_name: string, val: any, expect: [StructField_local] } { test_name: "EmbeddedNotAPointer", val: struct { export m: M } {}, expect: [StructField_local { name: "M", index: [0] }] }, struct { test_name: string, val: any, expect: [StructField_local] } { test_name: "RecursiveEmbedding", val: Rec1 {}, expect: [StructField_local { name: "Rec2", index: [0] }, StructField_local { name: "F", index: [0, 0] }, StructField_local { name: "Rec1", index: [0, 1] }] }, struct { test_name: string, val: any, expect: [StructField_local] } { test_name: "RecursiveEmbedding2", val: Rec2 {}, expect: [StructField_local { name: "F", index: [0] }, StructField_local { name: "Rec1", index: [1] }, StructField_local { name: "Rec2", index: [1, 0] }] }, struct { test_name: string, val: any, expect: [StructField_local] } { test_name: "RecursiveEmbedding3", val: RS3 {}, expect: [StructField_local { name: "RS2", index: [0] }, StructField_local { name: "RS1", index: [1] }, StructField_local { name: "i", index: [1, 0] }] }]
+    StructField_local { name: "l", index: [4] }
+] }, struct { test_name: string, val: any, expect: [StructField_local] } { test_name: "EmbeddedPointerStruct", val: struct { export &SF } {}, expect: [StructField_local { name: "SF", index: [0] }, StructField_local { name: "f", index: [0, 0] }] }, struct { test_name: string, val: any, expect: [StructField_local] } { test_name: "EmbeddedNotAPointer", val: struct { export M } {}, expect: [StructField_local { name: "M", index: [0] }] }, struct { test_name: string, val: any, expect: [StructField_local] } { test_name: "RecursiveEmbedding", val: Rec1 {}, expect: [StructField_local { name: "Rec2", index: [0] }, StructField_local { name: "f", index: [0, 0] }, StructField_local { name: "Rec1", index: [0, 1] }] }, struct { test_name: string, val: any, expect: [StructField_local] } { test_name: "RecursiveEmbedding2", val: Rec2 {}, expect: [StructField_local { name: "f", index: [0] }, StructField_local { name: "Rec1", index: [1] }, StructField_local { name: "Rec2", index: [1, 0] }] }, struct { test_name: string, val: any, expect: [StructField_local] } { test_name: "RecursiveEmbedding3", val: RS3 {}, expect: [StructField_local { name: "RS2", index: [0] }, StructField_local { name: "RS1", index: [1] }, StructField_local { name: "i", index: [1, 0] }] }]
 
 export struct SFG {
     export f: integer,
@@ -38,11 +38,11 @@ export struct SFG {
 }
 
 export struct SFG1 {
-    export sfg: SFG,
+    export SFG,
 }
 
 export struct SFG2 {
-    export sfg1: SFG1,
+    export SFG1,
 }
 
 export struct SFGH {
@@ -52,15 +52,15 @@ export struct SFGH {
 }
 
 export struct SFGH1 {
-    export sfgh: SFGH,
+    export SFGH,
 }
 
 export struct SFGH2 {
-    export sfgh1: SFGH1,
+    export SFGH1,
 }
 
 export struct SFGH3 {
-    export sfgh2: SFGH2,
+    export SFGH2,
 }
 
 export struct SF {
@@ -68,11 +68,11 @@ export struct SF {
 }
 
 export struct SF1 {
-    export sf: SF,
+    export SF,
 }
 
 export struct SF2 {
-    export sf1: SF1,
+    export SF1,
 }
 
 export struct SG {
@@ -80,7 +80,7 @@ export struct SG {
 }
 
 export struct SG1 {
-    export sg: SG,
+    export SG,
 }
 
 struct SFG_inner {
@@ -93,23 +93,23 @@ export struct RS1 {
 }
 
 export struct RS2 {
-    export rs1: RS1,
+    export RS1,
 }
 
 export struct RS3 {
-    export rs2: RS2,
-    export rs1: RS1,
+    export RS2,
+    export RS1,
 }
 
 export type M = {string: any}
 
 export struct Rec1 {
-    export rec2: &Rec2,
+    export &Rec2,
 }
 
 export struct Rec2 {
     export f: string,
-    export rec1: &Rec1,
+    export &Rec1,
 }
 
 export function test_fields(mutable t: &testing::T) {
@@ -152,7 +152,7 @@ export function test_field_by_index_err(mutable t: &testing::T) {
         export s: string,
     }
     struct B {
-        export a: &A,
+        export &A,
     }
     let v = value_of(B {})
     let (_, err) = v.field_by_index_err([0, 0])

@@ -40,8 +40,8 @@ type addrConn_grpc1424 struct {
 }
 
 func (ac *addrConn_grpc1424) tearDown() {
-	ac.mu.Lock()
-	defer ac.mu.Unlock()
+	ac.mu.lock()
+	defer ac.mu.unlock()
 }
 
 type dialOption_grpc1424 struct {
@@ -81,7 +81,7 @@ func NewClientConn_grpc1424() *ClientConn_grpc1424 {
 
 func DialContext_grpc1424() {
 	cc := NewClientConn_grpc1424()
-	waitC := make(chan error, 1)
+	waitC := make(chan Error, 1)
 	go func() { // G2
 		defer close(waitC)
 		ch := cc.dopts.balancer.Notify()
@@ -96,10 +96,10 @@ func DialContext_grpc1424() {
 }
 
 func Grpc1424() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 	go DialContext_grpc1424() // G1
 }

@@ -27,43 +27,43 @@ func init() {
 }
 
 func NetpollWaiters() {
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	listener, err := net.listen("tcp", "127.0.0.1:0")
 	if err != nil {
-		log.Fatal(err)
+		log.fatal(err)
 	}
 
 	var wg sync.WaitGroup
-	wg.Add(1)
+	wg.add(1)
 	go func() {
-		defer wg.Done()
-		conn, err := listener.Accept()
+		defer wg.done()
+		conn, err := listener.accept()
 		if err != nil {
-			log.Fatal(err)
+			log.fatal(err)
 		}
-		defer conn.Close()
-		if _, err := io.Copy(io.Discard, conn); err != nil {
-			log.Fatal(err)
+		defer conn.close()
+		if _, err := io.copy(io.discard, conn); err != nil {
+			log.fatal(err)
 		}
 	}()
 
-	wg.Add(1)
+	wg.add(1)
 	go func() {
-		defer wg.Done()
-		conn, err := net.Dial("tcp", listener.Addr().String())
+		defer wg.done()
+		conn, err := net.dial("tcp", listener.addr().string())
 		if err != nil {
-			log.Fatal(err)
+			log.fatal(err)
 		}
-		defer conn.Close()
+		defer conn.close()
 		for i := 0; i < 10; i++ {
-			fmt.Fprintf(conn, "%d\n", i)
-			time.Sleep(time.Millisecond)
+			fmt.fprintf(conn, "%d\n", i)
+			time.sleep(time.MILLISECOND)
 		}
 	}()
 
-	wg.Wait()
-	if v := netpollWaiters.Load(); v != 0 {
-		log.Fatalf("current waiters %v", v)
+	wg.wait()
+	if v := netpollWaiters.load(); v != 0 {
+		log.fatalf("current waiters %v", v)
 	}
 
-	fmt.Println("OK")
+	fmt.println("OK")
 }

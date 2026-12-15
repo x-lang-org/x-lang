@@ -37,17 +37,17 @@ type rangeDescriptorCache_cockroach6181 struct {
 }
 
 func (rdc *rangeDescriptorCache_cockroach6181) LookupRangeDescriptor() {
-	rdc.rangeCacheMu.RLock()
-	runtime.Gosched()
-	io.Discard.Write([]byte(rdc.String()))
-	rdc.rangeCacheMu.RUnlock()
-	rdc.rangeCacheMu.Lock()
-	rdc.rangeCacheMu.Unlock()
+	rdc.rangeCacheMu.r_lock()
+	runtime.gosched()
+	io.discard.write([]byte(rdc.String()))
+	rdc.rangeCacheMu.r_unlock()
+	rdc.rangeCacheMu.lock()
+	rdc.rangeCacheMu.unlock()
 }
 
 func (rdc *rangeDescriptorCache_cockroach6181) String() string {
-	rdc.rangeCacheMu.RLock()
-	defer rdc.rangeCacheMu.RUnlock()
+	rdc.rangeCacheMu.r_lock()
+	defer rdc.rangeCacheMu.r_unlock()
 	return rdc.stringLocked()
 }
 
@@ -64,22 +64,22 @@ func testRangeCacheCoalescedRequests_cockroach6181() {
 	pauseLookupResumeAndAssert := func() {
 		var wg sync.WaitGroup
 		for i := 0; i < 3; i++ {
-			wg.Add(1)
+			wg.add(1)
 			go func() { // G2,G3,...
 				doLookupWithToken_cockroach6181(db.cache)
-				wg.Done()
+				wg.done()
 			}()
 		}
-		wg.Wait()
+		wg.wait()
 	}
 	pauseLookupResumeAndAssert()
 }
 
 func Cockroach6181() {
-	prof := pprof.Lookup("goroutineleak")
+	prof := pprof.lookup("goroutineleak")
 	defer func() {
-		time.Sleep(100 * time.Millisecond)
-		prof.WriteTo(os.Stdout, 2)
+		time.sleep(100 * time.MILLISECOND)
+		prof.write_to(os.stdout, 2)
 	}()
 	for i := 0; i < 100; i++ {
 		go testRangeCacheCoalescedRequests_cockroach6181() // G1

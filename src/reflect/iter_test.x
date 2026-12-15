@@ -296,7 +296,7 @@ export function test_value_seq2(t: &testing::T) {
         if i != 4 {
             t.fatalf("should loop four times")
         }
-    } }, struct { name: string, val: reflect::Value, check: (&testing::T, iter::Seq2<reflect::Value, reflect::Value>) -> unit } { name: "method", val: value_of(MethodIter2 {}).method_by_name("Seq2"), check: function(mutable t: &testing::T, s: iter::Seq2<Value, Value>) {
+    } }, struct { name: string, val: reflect::Value, check: (&testing::T, iter::Seq2<reflect::Value, reflect::Value>) -> unit } { name: "method", val: value_of(MethodIter2 {}).method_by_name("seq2"), check: function(mutable t: &testing::T, s: iter::Seq2<Value, Value>) {
         let mutable i = 0 as int64
         for (v1, v2) in s {
             if v1.int() != i {
@@ -384,24 +384,23 @@ export function (MethodIter2).non_seq2(yield: (integer, integer) -> unit) {
 }
 
 export function test_seq_ret_named_bool(mutable t: &testing::T) {
-    type Bool_1 = boolean
     // Note: Type.Name() == "bool" is a incorrect check,
     // the named boolean type below will pass the incorrect check.
-    type Bool = Bool_1
-    let v = value_of(function(_: (integer) -> boolean) {
+    type Bool = boolean
+    let v = value_of(function(_: (integer) -> Bool) {
     })
     if v.type().can_seq() {
         t.fatal("got true, want false")
     }
-    should_panic("reflect: func(func(int) reflect_test.bool) cannot produce iter.Seq[Value]", function() {
+    should_panic("reflect: func(func(int) reflect_test.Bool) cannot produce iter.Seq[Value]", function() {
         v.seq()
     })
-    let v2 = value_of(function(_: (integer, integer) -> boolean) {
+    let v2 = value_of(function(_: (integer, integer) -> Bool) {
     })
     if v2.type().can_seq() {
         t.fatal("got true, want false")
     }
-    should_panic("func(func(int, int) reflect_test.bool) cannot produce iter.Seq2[Value, Value]", function() {
+    should_panic("func(func(int, int) reflect_test.Bool) cannot produce iter.Seq2[Value, Value]", function() {
         v2.seq2()
     })
 }

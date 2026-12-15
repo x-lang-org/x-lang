@@ -871,7 +871,7 @@ function minit() {
     let base = mbi.allocation_base + (16 << 10)
     let mutable g0 = getg_inner()
     if base > g0.stack.hi or g0.stack.hi - base > 64 << 20 {
-        print("runtime: g0 stack [", base as Hex, ",", g0.stack.hi as Hex, ")\n")
+        print("runtime: g0 stack [", base as hex, ",", g0.stack.hi as hex, ")\n")
         throw("bad g0 stack")
     }
     g0.stack.lo = base

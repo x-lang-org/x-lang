@@ -38,23 +38,23 @@ func SchedMetrics() {
 		numSamples
 	)
 	var s [numSamples]metrics.Sample
-	s[notInGo].Name = "/sched/goroutines/not-in-go:goroutines"
-	s[runnable].Name = "/sched/goroutines/runnable:goroutines"
-	s[running].Name = "/sched/goroutines/running:goroutines"
-	s[waiting].Name = "/sched/goroutines/waiting:goroutines"
-	s[created].Name = "/sched/goroutines-created:goroutines"
-	s[threads].Name = "/sched/threads/total:threads"
+	s[notInGo].name = "/sched/goroutines/not-in-go:goroutines"
+	s[runnable].name = "/sched/goroutines/runnable:goroutines"
+	s[running].name = "/sched/goroutines/running:goroutines"
+	s[waiting].name = "/sched/goroutines/waiting:goroutines"
+	s[created].name = "/sched/goroutines-created:goroutines"
+	s[threads].name = "/sched/threads/total:threads"
 
 	var failed bool
 	var out bytes.Buffer
-	logger := log.New(&out, "", 0)
+	logger := log.new(&out, "", 0)
 	indent := 0
 	logf := func(s string, a ...any) {
 		var prefix strings.Builder
 		for range indent {
-			prefix.WriteString("\t")
+			prefix.write_string("\t")
 		}
-		logger.Printf(prefix.String()+s, a...)
+		logger.printf(prefix.string()+s, a...)
 	}
 	errorf := func(s string, a ...any) {
 		logf(s, a...)
@@ -68,11 +68,11 @@ func SchedMetrics() {
 	}
 	logMetrics := func(s []metrics.Sample) {
 		for i := range s {
-			logf("%s: %d", s[i].Name, s[i].Value.Uint64())
+			logf("%s: %d", s[i].name, s[i].value.uint64())
 		}
 	}
 
-	initialGMP := runtime.GOMAXPROCS(-1)
+	initialGMP := runtime.gomaxprocs(-1)
 	logf("Initial GOMAXPROCS=%d", initialGMP)
 
 	// generalSlack is the amount of goroutines we allow ourselves to be
@@ -98,16 +98,16 @@ func SchedMetrics() {
 
 	// Make sure GC isn't running, since GC workers interfere with
 	// expected counts.
-	defer debug.SetGCPercent(debug.SetGCPercent(-1))
-	runtime.GC()
+	defer debug.set_gc_percent(debug.set_gc_percent(-1))
+	runtime.gc()
 
 	check := func(s *metrics.Sample, min, max uint64) {
-		val := s.Value.Uint64()
+		val := s.value.uint64()
 		if val < min {
-			errorf("%s too low; %d < %d", s.Name, val, min)
+			errorf("%s too low; %d < %d", s.name, val, min)
 		}
 		if val > max {
-			errorf("%s too high; %d > %d", s.Name, val, max)
+			errorf("%s too high; %d > %d", s.name, val, max)
 		}
 	}
 	checkEq := func(s *metrics.Sample, value uint64) {
@@ -118,14 +118,14 @@ func SchedMetrics() {
 			if f() {
 				return true
 			}
-			time.Sleep(50 * time.Millisecond)
+			time.sleep(50 * time.MILLISECOND)
 		}
 	}
 
 	// Check base values.
 	run("base", func() {
-		defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(1))
-		metrics.Read(s[:])
+		defer runtime.gomaxprocs(runtime.gomaxprocs(1))
+		metrics.read(s[:])
 		logMetrics(s[:])
 		check(&s[notInGo], 0, generalSlack)
 		check(&s[runnable], 0, generalSlack)
@@ -133,8 +133,8 @@ func SchedMetrics() {
 		check(&s[waiting], 0, waitingSlack)
 	})
 
-	metrics.Read(s[:])
-	createdAfterBase := s[created].Value.Uint64()
+	metrics.read(s[:])
+	createdAfterBase := s[created].value.uint64()
 
 	// Force Running count to be high. We'll use these goroutines
 	// for Runnable, too.
@@ -142,20 +142,20 @@ func SchedMetrics() {
 	var ready, exit atomic.Uint32
 	for range count {
 		go func() {
-			ready.Add(1)
-			for exit.Load() == 0 {
+			ready.add(1)
+			for exit.load() == 0 {
 				// Spin to get us and keep us running, but check
 				// the exit condition so we exit out early if we're
 				// done.
-				start := time.Now()
-				for time.Since(start) < 10*time.Millisecond && exit.Load() == 0 {
+				start := time.now()
+				for time.since(start) < 10*time.MILLISECOND && exit.load() == 0 {
 				}
-				runtime.Gosched()
+				runtime.gosched()
 			}
 		}()
 	}
-	for ready.Load() < count {
-		runtime.Gosched()
+	for ready.load() < count {
+		runtime.gosched()
 	}
 
 	// Be careful. We've entered a dangerous state for platforms
@@ -163,20 +163,20 @@ func SchedMetrics() {
 	// goroutines are blocked, like js/wasm, since we have a bunch
 	// of runnable goroutines all spinning. We cannot write anything
 	// out.
-	if testenv.HasParallelism() {
+	if testenv.has_parallelism() {
 		run("created", func() {
-			metrics.Read(s[:])
+			metrics.read(s[:])
 			logMetrics(s[:])
 			checkEq(&s[created], createdAfterBase+count)
 		})
 		run("running", func() {
-			defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(count + 4))
+			defer runtime.gomaxprocs(runtime.gomaxprocs(count + 4))
 			// It can take a little bit for the scheduler to
 			// distribute the goroutines to Ps, so retry until
 			// we see the count we expect or the test times out.
 			spinUntil(func() bool {
-				metrics.Read(s[:])
-				return s[running].Value.Uint64() >= count
+				metrics.read(s[:])
+				return s[running].value.uint64() >= count
 			})
 			logMetrics(s[:])
 			check(&s[running], count, count+4)
@@ -185,22 +185,22 @@ func SchedMetrics() {
 
 		// Force runnable count to be high.
 		run("runnable", func() {
-			defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(1))
-			metrics.Read(s[:])
+			defer runtime.gomaxprocs(runtime.gomaxprocs(1))
+			metrics.read(s[:])
 			logMetrics(s[:])
 			checkEq(&s[running], 1)
 			check(&s[runnable], count-1, count+generalSlack)
 		})
 
 		// Done with the running/runnable goroutines.
-		exit.Store(1)
+		exit.store(1)
 	} else {
 		// Read metrics and then exit all the other goroutines,
 		// so that system calls may proceed.
-		metrics.Read(s[:])
+		metrics.read(s[:])
 
 		// Done with the running/runnable goroutines.
-		exit.Store(1)
+		exit.store(1)
 
 		// Now we can check our invariants.
 		run("created", func() {
@@ -231,22 +231,22 @@ func SchedMetrics() {
 				logf("creating pipe: %v", err)
 				return
 			}
-			panic(fmt.Sprintf("creating pipe: %v", err))
+			panic(fmt.sprintf("creating pipe: %v", err))
 		}
 		for i := 0; i < count; i++ {
-			go syscall.Read(pr, make([]byte, 1))
+			go syscall.read(pr, make([]byte, 1))
 		}
 
 		// Let the goroutines block.
 		spinUntil(func() bool {
-			metrics.Read(s[:])
-			return s[notInGo].Value.Uint64() >= count
+			metrics.read(s[:])
+			return s[notInGo].value.uint64() >= count
 		})
 		logMetrics(s[:])
 		check(&s[notInGo], count, count+generalSlack)
 
-		syscall.Close(pw)
-		syscall.Close(pr)
+		syscall.close(pw)
+		syscall.close(pr)
 	})
 
 	run("waiting", func() {
@@ -259,8 +259,8 @@ func SchedMetrics() {
 
 		// Let the goroutines block.
 		spinUntil(func() bool {
-			metrics.Read(s[:])
-			return s[waiting].Value.Uint64() >= waitingCount
+			metrics.read(s[:])
+			return s[waiting].value.uint64() >= waitingCount
 		})
 		logMetrics(s[:])
 		check(&s[waiting], waitingCount, waitingCount+waitingSlack)
@@ -269,9 +269,9 @@ func SchedMetrics() {
 	})
 
 	if failed {
-		fmt.Fprintln(os.Stderr, out.String())
-		os.Exit(1)
+		fmt.fprintln(os.stderr, out.string())
+		os.exit(1)
 	} else {
-		fmt.Fprintln(os.Stderr, "OK")
+		fmt.fprintln(os.stderr, "OK")
 	}
 }

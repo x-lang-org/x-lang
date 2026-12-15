@@ -423,11 +423,13 @@ function (mutable r: &Reader).struct_type() -> &types::Struct {
     let mutable tags: [string] = nil
     for i in 0..<fields.length() {
         let pos = r.pos()
-        let (pkg, name) = r.selector()
+        let (pkg, name, exported) = r.selector()
         let ftyp = r.typ()
         let tag = r.decoder.string()
         let embedded = r.decoder.bool()
-        fields[i] = types::new_field(pos, pkg, name, ftyp, embedded)
+        let fld = types::new_field(pos, pkg, name, ftyp, embedded)
+        types::set_object_exported(fld, exported)
+        fields[i] = fld
         if tag != "" {
             while tags.length() < i {
                 tags = tags.appending("")
@@ -452,9 +454,11 @@ function (mutable r: &Reader).interface_type() -> &types::Interface {
     let implicit = methods.length() == 0 and embeddeds.length() == 1 and r.decoder.bool()
     for i in 0..<methods.length() {
         let pos = r.pos()
-        let (pkg, name) = r.selector()
+        let (pkg, name, exported) = r.selector()
         let mtyp = r.signature(nil, nil, nil)
-        methods[i] = types::new_func(pos, pkg, name, mtyp)
+        let fn = types::new_func(pos, pkg, name, mtyp)
+        types::set_object_exported(fn, exported)
+        methods[i] = fn
     }
     for i in 0..<embeddeds.length() {
         embeddeds[i] = r.typ()
@@ -512,13 +516,16 @@ function (mutable pr: &PkgReader).obj_idx(idx: pkgbits::Index) -> (&types::Packa
     let mutable obj_pkg: &types::Package = nil
     let mutable obj_name: string = ""
     let mutable tag: pkgbits::CodeObj = 0
+    let mutable obj_exported = false
+    let mutable has_obj_exported = false
     {
         let mutable rname = pr.temp_reader(pkgbits::SECTION_NAME, idx, pkgbits::SYNC_OBJECT1)
         (obj_pkg, obj_name) = rname.qualified_ident()
         assert(obj_name != "")
         tag = rname.decoder.code(pkgbits::SYNC_CODE_OBJ) as pkgbits::CodeObj
         if rname.decoder.version().has(pkgbits::EXPLICIT_EXPORT) {
-            _ = rname.decoder.bool()
+            obj_exported = rname.decoder.bool()
+            has_obj_exported = true
         }
         pr.retire_reader(rname)
     }
@@ -540,6 +547,9 @@ function (mutable pr: &PkgReader).obj_idx(idx: pkgbits::Index) -> (&types::Packa
         let mutable r = pr.new_reader(pkgbits::SECTION_OBJ, idx, pkgbits::SYNC_OBJECT1)
         r.dict = dict
         let declare = function(obj: types::Object) {
+            if has_obj_exported {
+                types::set_object_exported(obj, obj_exported)
+            }
             obj_pkg.scope().insert(obj)
         }
         when tag is {
@@ -583,7 +593,9 @@ function (mutable pr: &PkgReader).obj_idx(idx: pkgbits::Index) -> (&types::Packa
                             let mutable sig = fn.signature()
                             let mutable recv = types::new_var(fn.pos(), fn.pkg(), "", named)
                             recv.set_kind(types::RECV_VAR)
-                            methods[i] = types::new_func(fn.pos(), fn.pkg(), fn.name(), types::new_signature(recv, sig.params(), sig.results(), sig.variadic()))
+                            let m = types::new_func(fn.pos(), fn.pkg(), fn.name(), types::new_signature(recv, sig.params(), sig.results(), sig.variadic()))
+                            types::set_object_exported(m, fn.exported())
+                            methods[i] = m
                         }
                         let mutable embeds = ([types::Type])::with_length(iface.num_embeddeds())
                         for i in 0..<embeds.length() {
@@ -616,7 +628,7 @@ function (mutable pr: &PkgReader).obj_idx(idx: pkgbits::Index) -> (&types::Packa
                         r.dict = pr.obj_dict_idx(idx)
                         let pos = r.pos()
                         assert(r.decoder.bool())
-                        let (pkg, name) = r.selector()
+                        let (pkg, name, exported) = r.selector()
                         let rtparams = r.type_param_names(true)
                         let recv = r.param(types::RECV_VAR)
                         let mutable method_idx = -1
@@ -626,7 +638,9 @@ function (mutable pr: &PkgReader).obj_idx(idx: pkgbits::Index) -> (&types::Packa
                         let tparams = r.type_param_names(false)
                         let sig = r.signature(recv, rtparams, tparams)
                         pr.retire_reader(r)
-                        methods = methods.appending(IndexedMethod { index: method_idx, fn: types::new_func(pos, pkg, name, sig) })
+                        let fn = types::new_func(pos, pkg, name, sig)
+                        types::set_object_exported(fn, exported)
+                        methods = methods.appending(IndexedMethod { index: method_idx, fn: fn })
                     }
                     if r.decoder.version().has(pkgbits::PRESERVE_METHOD_ORDER) {
                         slices::sort_func(methods, function(a: IndexedMethod, b: IndexedMethod) -> integer {
@@ -733,11 +747,13 @@ function (mutable r: &Reader).method() -> (integer, &types::Func) {
         idx = r.decoder.len()
     }
     let pos = r.pos()
-    let (pkg, name) = r.selector()
+    let (pkg, name, exported) = r.selector()
     let rparams = r.type_param_names(false)
     let sig = r.signature(r.param(types::RECV_VAR), rparams, nil)
     _ = r.pos()
-    return (idx, types::new_func(pos, pkg, name, sig))
+    let fn = types::new_func(pos, pkg, name, sig)
+    types::set_object_exported(fn, exported)
+    return (idx, fn)
 }
 
 function (mutable r: &Reader).qualified_ident() -> (&types::Package, string) {
@@ -748,12 +764,13 @@ function (mutable r: &Reader).local_ident() -> (&types::Package, string) {
     return r.ident(pkgbits::SYNC_LOCAL_IDENT)
 }
 
-function (mutable r: &Reader).selector() -> (&types::Package, string) {
+function (mutable r: &Reader).selector() -> (&types::Package, string, boolean) {
     let (pkg, name) = r.ident(pkgbits::SYNC_SELECTOR)
     if r.decoder.version().has(pkgbits::EXPLICIT_EXPORT) {
-        _ = r.decoder.bool()
+        let exported = r.decoder.bool()
+        return (pkg, name, exported)
     }
-    return (pkg, name)
+    return (pkg, name, token::is_exported(name))
 }
 
 function (mutable r: &Reader).ident(marker: pkgbits::SyncMarker) -> (&types::Package, string) {
