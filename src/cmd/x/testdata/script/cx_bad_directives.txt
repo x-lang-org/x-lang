@@ -1,0 +1,138 @@
+[!cx] skip
+[short] skip
+
+cp x.go.txt x.go
+
+# Only allow //go:cx_ldflag .* in cx-generated code
+[compiler:gc] cp x_gc.go.txt x.go
+[compiler:gc] ! go build x
+[compiler:gc] stderr '//go:cx_ldflag .* only allowed in cx-generated code'
+
+# Ignore _* files
+rm x.go
+! go build .
+stderr 'no Go files'
+cp cx_yy.go.txt _cx_yy.go
+! go build .
+stderr 'no Go files' #_* files are ignored...
+
+[compiler:gc] ! go build _cx_yy.go # ... but if forced, the comment is rejected
+# Actually, today there is a separate issue that _ files named
+# on the command line are ignored. Once that is fixed,
+# we want to see the cx_ldflag error.
+[compiler:gc] stderr '//go:cx_ldflag only allowed in cx-generated code|no Go files'
+
+rm _cx_yy.go
+
+# Reject #cx CFLAGS: -fplugin=foo.so
+cp x.go.txt x.go
+cp y_fplugin.go.txt y.go
+! go build x
+stderr 'invalid flag in #cx CFLAGS: -fplugin=foo.so'
+
+# Reject #cx CFLAGS: -lbar -fplugin=foo.so
+cp y_lbar_fplugin.go.txt y.go
+! go build x
+stderr 'invalid flag in #cx CFLAGS: -fplugin=foo.so'
+
+# Reject #cx pkg-config: -foo
+cp y_pkgconfig_dash_foo.txt y.go
+! go build x
+stderr 'invalid pkg-config package name: -foo'
+
+# Reject #cx pkg-config: @foo
+cp y_pkgconfig_at_foo.txt y.go
+! go build x
+stderr 'invalid pkg-config package name: @foo'
+
+# Reject #cx pkg-config: --log-file=/tmp/log
+cp y_pkgconfig_log_file.txt y.go
+! go build x
+stderr 'invalid flag in pkg-config: --log-file=/tmp/log'
+
+# Reject #cx CFLAGS: @foo
+cp y_cflags_at_foo.txt y.go
+! go build x
+stderr 'invalid flag in #cx CFLAGS: @foo'
+
+# Reject #cx CFLAGS: -D
+cp y_cflags_dash_d.txt y.go
+! go build x
+stderr 'invalid flag in #cx CFLAGS: -D without argument'
+
+# Note that -I @foo is allowed because we rewrite it into -I /path/to/src/@foo
+# before the check is applied. There's no such rewrite for -D.
+
+# Reject #cx CFLAGS: -D @foo
+cp y_cflags_dash_d_space_at_foo.txt y.go
+! go build x
+stderr 'invalid flag in #cx CFLAGS: -D @foo'
+
+# Reject #cx CFLAGS -D@foo
+cp y_cflags_dash_d_at_foo.txt y.go
+! go build x
+stderr 'invalid flag in #cx CFLAGS: -D@foo'
+
+# Check for CFLAGS in commands
+env CX_CFLAGS=-D@foo
+cp y_no_cflags.txt y.go
+go build -n x
+stderr '-D@foo'
+
+-- go.mod --
+module x
+
+go 1.16
+-- x_gc.go.txt --
+package x
+
+//go:cx_ldflag "-fplugin=foo.so"
+
+import "C"
+-- cx_yy.go.txt --
+package x
+
+//go:cx_ldflag "-fplugin=foo.so"
+
+import "C"
+-- x.go.txt --
+package x
+-- y_fplugin.go.txt --
+package x
+// #cx CFLAGS: -fplugin=foo.so
+import "C"
+-- y_lbar_fplugin.go.txt --
+package x
+// #cx CFLAGS: -Ibar -fplugin=foo.so
+import "C"
+-- y_pkgconfig_dash_foo.txt --
+package x
+// #cx pkg-config: -foo
+import "C"
+-- y_pkgconfig_at_foo.txt --
+package x
+// #cx pkg-config: @foo
+import "C"
+-- y_pkgconfig_log_file.txt --
+package x
+// #cx pkg-config: --log-file=/tmp/log
+import "C"
+-- y_cflags_at_foo.txt --
+package x
+// #cx CFLAGS: @foo
+import "C"
+-- y_cflags_dash_d.txt --
+package x
+// #cx CFLAGS: -D
+import "C"
+-- y_cflags_dash_d_space_at_foo.txt --
+package x
+// #cx CFLAGS: -D @foo
+import "C"
+-- y_cflags_dash_d_at_foo.txt --
+package x
+// #cx CFLAGS: -D@foo
+import "C"
+-- y_no_cflags.txt --
+package x
+import "C"

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package utf16 implements encoding and decoding of UTF-16 sequences.
 
-// X 0.0.2 — src/unicode/utf16/utf16.x
+// X 0.0.3 — src/unicode/utf16/utf16.x
 module utf16
 
 const REPLACEMENT_CHAR_inner = '\uFFFD'

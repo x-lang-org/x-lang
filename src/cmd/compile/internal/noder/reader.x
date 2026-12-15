@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/compile/internal/noder/reader.x
+// X 0.0.3 — src/cmd/compile/internal/noder/reader.x
 module noder
 
 import encoding.hex
@@ -3018,11 +3018,11 @@ function (mutable r: &Reader).op() -> ir::Op {
 }
 
 function (mutable r: &Reader).pkg_init(self: &types::Pkg, mutable target: &ir::Package) {
-    let mutable cgo_pragmas = ([[string]])::with_length(r.decoder.len())
-    for i in 0..<cgo_pragmas.length() {
-        cgo_pragmas[i] = r.decoder.strings()
+    let mutable cx_pragmas = ([[string]])::with_length(r.decoder.len())
+    for i in 0..<cx_pragmas.length() {
+        cx_pragmas[i] = r.decoder.strings()
     }
-    target.cgo_pragmas = cgo_pragmas
+    target.cx_pragmas = cx_pragmas
     r.pkg_init_order(target)
     r.pkg_decls(target)
     r.decoder.sync(pkgbits::SYNC_EOF)

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build linux || netbsd
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/mremap.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/sys/unix/mremap.x
 module unix
 
 import unsafe

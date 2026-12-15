@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/internal/sync/hashtriemap.x
+// X 0.0.3 — src/internal/sync/hashtriemap.x
 module sync
 
 import internal.abi
@@ -149,7 +149,7 @@ function (ht: &HashTrieMap<K, V>).expand(mutable old_entry: &Entry<K, V>, mutabl
     let mutable top = new_indirect
     loop {
         if hash_shift == 0 {
-            panic("internal/sync.HashTrieMap: ran out of hash bits while inserting (incorrect use of unsafe or cgo, or data race?)")
+            panic("internal/sync.HashTrieMap: ran out of hash bits while inserting (incorrect use of unsafe or cx, or data race?)")
         }
         hash_shift -= N_CHILDREN_LOG2
         let oi = (old_hash >> hash_shift) & N_CHILDREN_MASK

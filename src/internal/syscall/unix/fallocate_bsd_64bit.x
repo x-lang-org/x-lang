@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (freebsd || netbsd) && (amd64 || arm64 || riscv64)
 
-// X 0.0.2 — src/internal/syscall/unix/fallocate_bsd_64bit.x
+// X 0.0.3 — src/internal/syscall/unix/fallocate_bsd_64bit.x
 module unix
 
 import syscall

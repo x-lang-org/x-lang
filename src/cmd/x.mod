@@ -1,6 +1,6 @@
 module cmd
 
-x 0.0.2
+x 0.0.3
 
 require (
 	github.com/google/pprof v0.0.0-20260507013755-92041b743c96

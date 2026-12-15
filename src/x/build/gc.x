@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build gc
 
-// X 0.0.2 — src/x/build/gc.x
+// X 0.0.3 — src/x/build/gc.x
 module build
 
 import path.filepath

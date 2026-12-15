@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package quoted provides string manipulation utilities.
 
-// X 0.0.2 — src/cmd/internal/quoted/quoted.x
+// X 0.0.3 — src/cmd/internal/quoted/quoted.x
 module quoted
 
 import fmt

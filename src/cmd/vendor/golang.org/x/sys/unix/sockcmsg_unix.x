@@ -4,7 +4,7 @@
 //x:build aix || darwin || dragonfly || freebsd || linux || netbsd || openbsd || solaris || zos
 // Socket control messages
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/sockcmsg_unix.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/sys/unix/sockcmsg_unix.x
 module unix
 
 import unsafe

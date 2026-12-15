@@ -1,7 +1,7 @@
-// created by cgo -cdefs and then converted to Go
-// cgo -cdefs defs_solaris.go defs_solaris_amd64.go
+// created by cx -cdefs and then converted to Go
+// cx -cdefs defs_solaris.go defs_solaris_amd64.go
 
-// X 0.0.2 — src/runtime/defs1_solaris_amd64.x
+// X 0.0.3 — src/runtime/defs1_solaris_amd64.x
 module runtime
 
 const EINTR = 0x4
@@ -190,7 +190,7 @@ struct Stackt {
     ss_sp: &byte,
     ss_size: uintptr,
     ss_flags: int32,
-    pad_cgo_0: [byte; 4],
+    pad_cx_0: [byte; 4],
 }
 
 struct Siginfo_inner {
@@ -203,7 +203,7 @@ struct Siginfo_inner {
 
 struct Sigactiont {
     sa_flags: int32,
-    pad_cgo_0: [byte; 4],
+    pad_cx_0: [byte; 4],
     funcptr: [byte; 8],
     sa_mask: Sigset,
 }
@@ -222,10 +222,10 @@ struct Ucontext {
     uc_link: &Ucontext,
     uc_sigmask: Sigset,
     uc_stack: Stackt,
-    pad_cgo_0: [byte; 8],
+    pad_cx_0: [byte; 8],
     uc_mcontext: Mcontext,
     uc_filler: [int64; 5],
-    pad_cgo_1: [byte; 8],
+    pad_cx_1: [byte; 8],
 }
 
 struct Timespec {
@@ -280,7 +280,7 @@ struct Stat {
     st_mtim: Timespec,
     st_ctim: Timespec,
     st_blksize: int32,
-    pad_cgo_0: [byte; 4],
+    pad_cx_0: [byte; 4],
     st_blocks: int64,
     st_fstype: [int8; 16],
 }

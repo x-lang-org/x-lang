@@ -4,7 +4,6 @@
 
 #include "asm_riscv64.h"
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 
 // TODO(mzh): use Zvkb if possible
@@ -39,7 +38,7 @@ TEXT ·block<ABIInternal>(SB), NOSPLIT, $0
 	// counter in X12
 
 #ifndef hasV
-	MOVB	internal∕cpu·RISCV64+const_offsetRISCV64HasV(SB), X13
+	MOVB	internal∕cpu·RISCV64+const_OFFSET_RISCV64_HAS_V(SB), X13
 	BNEZ	X13, vector_chacha8
 	JMP	·block_generic<ABIInternal>(SB)
 #endif

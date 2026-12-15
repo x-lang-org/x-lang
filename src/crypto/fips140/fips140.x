@@ -8,7 +8,7 @@
 //
 // [FIPS 140-3 documentation]: https://go.dev/doc/security/fips140
 
-// X 0.0.2 — src/crypto/fips140/fips140.x
+// X 0.0.3 — src/crypto/fips140/fips140.x
 module fips140
 
 import crypto.internal.fips140

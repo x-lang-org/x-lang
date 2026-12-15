@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build linux
 
-// X 0.0.2 — src/syscall/exec_linux.x
+// X 0.0.3 — src/syscall/exec_linux.x
 module syscall
 
 import errors as errpkg

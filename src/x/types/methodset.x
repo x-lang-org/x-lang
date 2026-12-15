@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements method sets.
 
-// X 0.0.2 — src/x/types/methodset.x
+// X 0.0.3 — src/x/types/methodset.x
 module types
 
 import fmt

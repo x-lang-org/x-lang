@@ -244,7 +244,7 @@
 // [Working with JSON]: https://go.dev/doc/tutorial/json
 // [For example, suppose we have two micro-services.]: https://www.youtube.com/watch?v=avilmOcHKHE&t=1057s
 
-// X 0.0.2 — src/encoding/json/v2/doc.x
+// X 0.0.3 — src/encoding/json/v2/doc.x
 module json
 
 // RequireKeyedLiterals can be embedded in a struct to require keyed literals.

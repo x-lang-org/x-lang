@@ -1,7 +1,7 @@
-// Created by cgo -cdefs and converted (by hand) to Go
-// ../cmd/cgo/cgo -cdefs defs_linux.go defs1_linux.go defs2_linux.go
+// Created by cx -cdefs and converted (by hand) to Go
+// ../cmd/cx/cx -cdefs defs_linux.go defs1_linux.go defs2_linux.go
 
-// X 0.0.2 — src/runtime/defs_linux_arm64.x
+// X 0.0.3 — src/runtime/defs_linux_arm64.x
 module runtime
 
 import unsafe
@@ -232,7 +232,7 @@ struct Usigset {
 struct Stackt {
     ss_sp: &byte,
     ss_flags: int32,
-    pad_cgo_0: [byte; 4],
+    pad_cx_0: [byte; 4],
     ss_size: uintptr,
 }
 

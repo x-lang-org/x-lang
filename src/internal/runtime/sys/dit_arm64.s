@@ -3,7 +3,6 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 
 TEXT ·EnableDIT(SB),$0-1
@@ -19,7 +18,7 @@ TEXT ·EnableDIT(SB),$0-1
     // aren't cheap, so only use them on Apple silicon for now.
     //
     // See go.dev/issue/77776.
-    MOVBU internal∕cpu·ARM64+const_offsetARM64HasSB(SB), R2
+    MOVBU internal∕cpu·ARM64+const_OFFSET_ARM64_HAS_SB(SB), R2
     TBZ $0, R2, sbFallback
     SB
 #endif

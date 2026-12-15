@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/syscall_solaris.x
+// X 0.0.3 — src/runtime/syscall_solaris.x
 module runtime
 
 import unsafe
@@ -45,21 +45,21 @@ let mutable libc_wait4: LibcFunc
 
 //x:nosplit
 //x:linkname syscall_sysvicall6 runtime.syscall_sysvicall6
-//x:cgo_unsafe_args
+//x:cx_unsafe_args
 function syscall_sysvicall6(fn: uintptr, nargs: uintptr, mutable a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, uintptr) {
     let mutable call = Libcall { fn: fn, n: nargs, args: (&a1) as unsafe::Pointer as uintptr }
     entersyscallblock()
-    asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
+    asmcxcall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
     exitsyscall_inner()
     return (call.r1, call.r2, call.err)
 }
 
 //x:nosplit
 //x:linkname syscall_rawsysvicall6 runtime.syscall_rawsysvicall6
-//x:cgo_unsafe_args
+//x:cx_unsafe_args
 function syscall_rawsysvicall6(fn: uintptr, nargs: uintptr, mutable a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, uintptr) {
     let mutable call = Libcall { fn: fn, n: nargs, args: (&a1) as unsafe::Pointer as uintptr }
-    asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
+    asmcxcall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
     return (call.r1, call.r2, call.err)
 }
 
@@ -67,7 +67,7 @@ function syscall_rawsysvicall6(fn: uintptr, nargs: uintptr, mutable a1: uintptr,
 //x:linkname syscall_chdir runtime.syscall_chdir
 function syscall_chdir(mutable path: uintptr) -> uintptr {
     let mutable call = Libcall { fn: (&libc_chdir) as unsafe::Pointer as uintptr, n: 1, args: (&path) as unsafe::Pointer as uintptr }
-    asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
+    asmcxcall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
     return call.err
 }
 
@@ -75,7 +75,7 @@ function syscall_chdir(mutable path: uintptr) -> uintptr {
 //x:linkname syscall_chroot runtime.syscall_chroot
 function syscall_chroot(mutable path: uintptr) -> uintptr {
     let mutable call = Libcall { fn: (&libc_chroot) as unsafe::Pointer as uintptr, n: 1, args: (&path) as unsafe::Pointer as uintptr }
-    asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
+    asmcxcall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
     return call.err
 }
 
@@ -96,10 +96,10 @@ function syscall_dup2(oldfd: uintptr, newfd: uintptr) -> (uintptr, uintptr) {
 
 //x:nosplit
 //x:linkname syscall_execve runtime.syscall_execve
-//x:cgo_unsafe_args
+//x:cx_unsafe_args
 function syscall_execve(mutable path: uintptr, argv: uintptr, envp: uintptr) -> uintptr {
     let mutable call = Libcall { fn: (&libc_execve) as unsafe::Pointer as uintptr, n: 3, args: (&path) as unsafe::Pointer as uintptr }
-    asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
+    asmcxcall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
     return call.err
 }
 
@@ -112,10 +112,10 @@ function syscall_exit_inner(code: uintptr) {
 
 //x:nosplit
 //x:linkname syscall_fcntl runtime.syscall_fcntl
-//x:cgo_unsafe_args
+//x:cx_unsafe_args
 function syscall_fcntl(mutable fd: uintptr, cmd: uintptr, arg: uintptr) -> (uintptr, uintptr) {
     let mutable call = Libcall { fn: (&libc_fcntl) as unsafe::Pointer as uintptr, n: 3, args: (&fd) as unsafe::Pointer as uintptr }
-    asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
+    asmcxcall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
     return (call.r1, call.err)
 }
 
@@ -123,7 +123,7 @@ function syscall_fcntl(mutable fd: uintptr, cmd: uintptr, arg: uintptr) -> (uint
 //x:linkname syscall_forkx runtime.syscall_forkx
 function syscall_forkx(mutable flags: uintptr) -> (uintptr, uintptr) {
     let mutable call = Libcall { fn: (&libc_forkx) as unsafe::Pointer as uintptr, n: 1, args: (&flags) as unsafe::Pointer as uintptr }
-    asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
+    asmcxcall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
     if call.r1 as integer != -1 {
         call.err = 0
     }
@@ -136,7 +136,7 @@ function syscall_gethostname() -> (string, uintptr) {
     let mutable args = ([uintptr; 2]) { (&cname[0]) as unsafe::Pointer as uintptr, MAXHOSTNAMELEN }
     let mutable call = Libcall { fn: (&libc_gethostname) as unsafe::Pointer as uintptr, n: 2, args: (&args[0]) as unsafe::Pointer as uintptr }
     entersyscallblock()
-    asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
+    asmcxcall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
     exitsyscall_inner()
     if call.r1 != 0 {
         return ("", call.err)
@@ -149,16 +149,16 @@ function syscall_gethostname() -> (string, uintptr) {
 //x:linkname syscall_getpid runtime.syscall_getpid
 function syscall_getpid() -> (uintptr, uintptr) {
     let mutable call = Libcall { fn: (&libc_getpid) as unsafe::Pointer as uintptr, n: 0, args: (&libc_getpid) as unsafe::Pointer as uintptr }
-    asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
+    asmcxcall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
     return (call.r1, call.err)
 }
 
 //x:nosplit
 //x:linkname syscall_ioctl runtime.syscall_ioctl
-//x:cgo_unsafe_args
+//x:cx_unsafe_args
 function syscall_ioctl(mutable fd: uintptr, req: uintptr, arg: uintptr) -> uintptr {
     let mutable call = Libcall { fn: (&libc_ioctl) as unsafe::Pointer as uintptr, n: 3, args: (&fd) as unsafe::Pointer as uintptr }
-    asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
+    asmcxcall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
     return call.err
 }
 
@@ -180,25 +180,25 @@ function syscall_rawsyscall6(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintpt
 //x:linkname syscall_setgid runtime.syscall_setgid
 function syscall_setgid(mutable gid: uintptr) -> uintptr {
     let mutable call = Libcall { fn: (&libc_setgid) as unsafe::Pointer as uintptr, n: 1, args: (&gid) as unsafe::Pointer as uintptr }
-    asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
+    asmcxcall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
     return call.err
 }
 
 //x:nosplit
 //x:linkname syscall_setgroups runtime.syscall_setgroups
-//x:cgo_unsafe_args
+//x:cx_unsafe_args
 function syscall_setgroups(mutable ngid: uintptr, gid: uintptr) -> uintptr {
     let mutable call = Libcall { fn: (&libc_setgroups) as unsafe::Pointer as uintptr, n: 2, args: (&ngid) as unsafe::Pointer as uintptr }
-    asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
+    asmcxcall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
     return call.err
 }
 
 //x:nosplit
 //x:linkname syscall_setrlimit runtime.syscall_setrlimit
-//x:cgo_unsafe_args
+//x:cx_unsafe_args
 function syscall_setrlimit(mutable which: uintptr, lim: unsafe::Pointer) -> uintptr {
     let mutable call = Libcall { fn: (&libc_setrlimit) as unsafe::Pointer as uintptr, n: 2, args: (&which) as unsafe::Pointer as uintptr }
-    asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
+    asmcxcall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
     return call.err
 }
 
@@ -206,7 +206,7 @@ function syscall_setrlimit(mutable which: uintptr, lim: unsafe::Pointer) -> uint
 //x:linkname syscall_setsid runtime.syscall_setsid
 function syscall_setsid() -> (uintptr, uintptr) {
     let mutable call = Libcall { fn: (&libc_setsid) as unsafe::Pointer as uintptr, n: 0, args: (&libc_setsid) as unsafe::Pointer as uintptr }
-    asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
+    asmcxcall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
     return (call.r1, call.err)
 }
 
@@ -214,35 +214,35 @@ function syscall_setsid() -> (uintptr, uintptr) {
 //x:linkname syscall_setuid runtime.syscall_setuid
 function syscall_setuid(mutable uid: uintptr) -> uintptr {
     let mutable call = Libcall { fn: (&libc_setuid) as unsafe::Pointer as uintptr, n: 1, args: (&uid) as unsafe::Pointer as uintptr }
-    asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
+    asmcxcall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
     return call.err
 }
 
 //x:nosplit
 //x:linkname syscall_setpgid runtime.syscall_setpgid
-//x:cgo_unsafe_args
+//x:cx_unsafe_args
 function syscall_setpgid(mutable pid: uintptr, pgid: uintptr) -> uintptr {
     let mutable call = Libcall { fn: (&libc_setpgid) as unsafe::Pointer as uintptr, n: 2, args: (&pid) as unsafe::Pointer as uintptr }
-    asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
+    asmcxcall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
     return call.err
 }
 
 //x:linkname syscall_syscall runtime.syscall_syscall
-//x:cgo_unsafe_args
+//x:cx_unsafe_args
 function syscall_syscall(mutable trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, uintptr, uintptr) {
     let mutable call = Libcall { fn: (&libc_syscall) as unsafe::Pointer as uintptr, n: 4, args: (&trap) as unsafe::Pointer as uintptr }
     entersyscallblock()
-    asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
+    asmcxcall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
     exitsyscall_inner()
     return (call.r1, call.r2, call.err)
 }
 
 //x:linkname syscall_wait4 runtime.syscall_wait4
-//x:cgo_unsafe_args
+//x:cx_unsafe_args
 function syscall_wait4(mutable pid: uintptr, wstatus: &uint32, options: uintptr, rusage: unsafe::Pointer) -> (integer, uintptr) {
     let mutable call = Libcall { fn: (&libc_wait4) as unsafe::Pointer as uintptr, n: 4, args: (&pid) as unsafe::Pointer as uintptr }
     entersyscallblock()
-    asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
+    asmcxcall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
     exitsyscall_inner()
     keep_alive(wstatus)
     keep_alive(rusage)
@@ -251,9 +251,9 @@ function syscall_wait4(mutable pid: uintptr, wstatus: &uint32, options: uintptr,
 
 //x:nosplit
 //x:linkname syscall_write runtime.syscall_write
-//x:cgo_unsafe_args
+//x:cx_unsafe_args
 function syscall_write(mutable fd: uintptr, buf: uintptr, nbyte: uintptr) -> (uintptr, uintptr) {
     let mutable call = Libcall { fn: (&libc_write) as unsafe::Pointer as uintptr, n: 3, args: (&fd) as unsafe::Pointer as uintptr }
-    asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
+    asmcxcall((&asmsysvicall6x) as unsafe::Pointer, (&call) as unsafe::Pointer)
     return (call.r1, call.err)
 }

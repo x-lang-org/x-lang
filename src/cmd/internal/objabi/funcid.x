@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/internal/objabi/funcid.x
+// X 0.0.3 — src/cmd/internal/objabi/funcid.x
 module objabi
 
 import internal.abi
@@ -10,9 +10,9 @@ import strings
 
 let func_i_ds: {string: abi::FuncID} = {
     "abort": abi::FUNC_ID_ABORT,
-    "asmcgocall": abi::FUNC_ID_ASMCGOCALL,
+    "asmcxcall": abi::FUNC_ID_ASMCXCALL,
     "asyncPreempt": abi::FUNC_ID_ASYNC_PREEMPT,
-    "cgocallback": abi::FUNC_ID_CGOCALLBACK,
+    "cxcallback": abi::FUNC_ID_CXCALLBACK,
     "corostart": abi::FUNC_ID_COROSTART,
     "debugCallV2": abi::FUNC_ID_DEBUG_CALL_V2,
     "gcBgMarkWorker": abi::FUNC_ID_GC_BG_MARK_WORKER,

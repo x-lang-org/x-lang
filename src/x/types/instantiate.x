@@ -6,7 +6,7 @@
 // This file implements instantiation of generic types
 // through substitution of type parameters by type arguments.
 
-// X 0.0.2 — src/x/types/instantiate.x
+// X 0.0.3 — src/x/types/instantiate.x
 module types
 
 import errors

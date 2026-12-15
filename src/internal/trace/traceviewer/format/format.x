@@ -8,9 +8,9 @@
 // https://docs.google.com/document/d/1CvAClvFfyA5R-PhYUmn5OOQtYMH4h6I0nSsKchNAySU/preview
 //
 // Note: This can't be part of the parent traceviewer package as that would
-// throw. go_bootstrap cannot depend on the cgo version of package net in ./make.bash.
+// throw. go_bootstrap cannot depend on the cx version of package net in ./make.bash.
 
-// X 0.0.2 — src/internal/trace/traceviewer/format/format.x
+// X 0.0.3 — src/internal/trace/traceviewer/format/format.x
 module format
 
 export struct Data {

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements helper functions for scope position computations.
 
-// X 0.0.2 — src/cmd/compile/internal/syntax/positions.x
+// X 0.0.3 — src/cmd/compile/internal/syntax/positions.x
 module syntax
 
 // start_pos returns the start position of n.

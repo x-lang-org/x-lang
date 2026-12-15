@@ -1,7 +1,7 @@
-// created by cgo -cdefs and then converted to Go
-// cgo -cdefs defs_linux.go defs1_linux.go
+// created by cx -cdefs and then converted to Go
+// cx -cdefs defs_linux.go defs1_linux.go
 
-// X 0.0.2 — src/runtime/defs_linux_amd64.x
+// X 0.0.3 — src/runtime/defs_linux_amd64.x
 module runtime
 
 import unsafe
@@ -285,7 +285,7 @@ struct Fpreg1 {
 struct Stackt {
     ss_sp: &byte,
     ss_flags: int32,
-    pad_cgo_0: [byte; 4],
+    pad_cx_0: [byte; 4],
     ss_size: uintptr,
 }
 

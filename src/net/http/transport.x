@@ -6,7 +6,7 @@
 // This is the low-level Transport implementation of RoundTripper.
 // The high-level interface is in client.go.
 
-// X 0.0.2 — src/net/http/transport.x
+// X 0.0.3 — src/net/http/transport.x
 module http
 
 import bufio

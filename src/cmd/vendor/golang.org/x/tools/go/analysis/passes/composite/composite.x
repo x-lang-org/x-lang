@@ -4,7 +4,7 @@
 // Package composite defines an Analyzer that checks for unkeyed
 // composite literals.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/composite/composite.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/composite/composite.x
 module composite
 
 import fmt

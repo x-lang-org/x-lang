@@ -5,7 +5,6 @@
 //go:build asan
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 
 // Called from instrumented code.
@@ -79,16 +78,16 @@ TEXT	runtime·lsandoleakcheck(SB), NOSPLIT, $0-0
 TEXT	asancall<>(SB), NOSPLIT, $0-0
 	MOV	X2, X8		// callee-saved
 	BEQZ	g, call		// no g, still on a system stack
-	MOV	g_m(g), X21
+	MOV	G_inner_m(g), X21
 
 	// Switch to g0 stack if we aren't already on g0 or gsignal.
-	MOV	m_gsignal(X21), X22
+	MOV	M_inner_gsignal(X21), X22
 	BEQ	X22, g, call
 
-	MOV	m_g0(X21), X22
+	MOV	M_inner_g0(X21), X22
 	BEQ	X22, g, call
 
-	MOV	(g_sched+gobuf_sp)(X22), X2
+	MOV	(G_inner_sched+Gobuf_sp)(X22), X2
 
 call:
 	JALR	RA, X14

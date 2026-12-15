@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build aix
 
-// X 0.0.2 — src/runtime/defs_aix_ppc64.x
+// X 0.0.3 — src/runtime/defs_aix_ppc64.x
 module runtime
 
 const EPERM = 0x1
@@ -206,7 +206,7 @@ function (mutable ts: &Timespec).set_nsec(ns: int64) {
 struct Timeval {
     tv_sec: int64,
     tv_usec: int32,
-    pad_cgo_0: [byte; 4],
+    pad_cx_0: [byte; 4],
 }
 
 function (mutable tv: &Timeval).set_usec(x: int32) {
@@ -223,12 +223,12 @@ struct Stackt {
     ss_size: uintptr,
     ss_flags: int32,
     pad: [int32; 4],
-    pas_cgo_0: [byte; 4],
+    pas_cx_0: [byte; 4],
 }
 
 struct Sigcontext {
     sc_onstack: int32,
-    pad_cgo_0: [byte; 4],
+    pad_cx_0: [byte; 4],
     sc_mask: Sigset,
     sc_uerror: int32,
     sc_jmpbuf: Context64,
@@ -236,10 +236,10 @@ struct Sigcontext {
 
 struct Ucontext {
     sc_onstack: int32,
-    pad_cgo_0: [byte; 4],
+    pad_cx_0: [byte; 4],
     uc_sigmask: Sigset,
     sc_error: int32,
-    pad_cgo_1: [byte; 4],
+    pad_cx_1: [byte; 4],
     uc_mcontext: Context64,
     uc_link: &Ucontext,
     uc_stack: Stackt,
@@ -271,7 +271,7 @@ struct Sigactiont {
     sa_handler: uintptr,
     sa_mask: Sigset,
     sa_flags: int32,
-    pad_cgo_0: [byte; 4],
+    pad_cx_0: [byte; 4],
 }
 
 type Pthread = uint32

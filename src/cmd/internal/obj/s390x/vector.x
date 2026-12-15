@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/internal/obj/s390x/vector.x
+// X 0.0.3 — src/cmd/internal/obj/s390x/vector.x
 module s390x
 
 import cmd.internal.obj

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/reflect/value.x
+// X 0.0.3 — src/reflect/value.x
 module reflect
 
 import errors
@@ -3004,7 +3004,7 @@ export function new(typ: Type) -> Value {
     let t = &(assert_as<&Rtype>(typ)).t
     let mutable pt = ptr_to_inner(t)
     if not pt.is_direct_iface() {
-        panic("reflect: New of type that may not be allocated in heap (possibly undefined cgo C type)")
+        panic("reflect: New of type that may not be allocated in heap (possibly undefined cx C type)")
     }
     let ptr = unsafe_new(t)
     let fl = POINTER as Flag

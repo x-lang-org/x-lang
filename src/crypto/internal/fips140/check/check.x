@@ -10,7 +10,7 @@
 // (If necessary, we could have check call a PostCheck function in those packages
 // after the check has completed.)
 
-// X 0.0.2 — src/crypto/internal/fips140/check/check.x
+// X 0.0.3 — src/crypto/internal/fips140/check/check.x
 module check
 
 import crypto.internal.fips140

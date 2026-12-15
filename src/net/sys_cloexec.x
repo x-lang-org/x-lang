@@ -5,7 +5,7 @@
 // for setting SetNonblock and CloseOnExec.
 //x:build aix || darwin
 
-// X 0.0.2 — src/net/sys_cloexec.x
+// X 0.0.3 — src/net/sys_cloexec.x
 module net
 
 import internal.poll

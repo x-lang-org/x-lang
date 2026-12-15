@@ -373,7 +373,7 @@ while(<>) {
 			if ($darwin) {
 				$libc = "/usr/lib/libSystem.B.dylib";
 			}
-			$text .= "//go:cgo_import_dynamic $funcname $basename \"$libc\"\n\n";
+			$text .= "//go:cx_import_dynamic $funcname $basename \"$libc\"\n\n";
 		}
 	}
 }

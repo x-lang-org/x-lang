@@ -215,7 +215,7 @@
 //		a build will run as if the disk file path exists with the contents
 //		given by the backing file paths, or as if the disk file path does not
 //		exist if its backing file path is empty. Support for the -overlay flag
-//		has some limitations: importantly, cgo files included from outside the
+//		has some limitations: importantly, cx files included from outside the
 //		include path must be in the same directory as the Go package they are
 //		included from, overlays will not appear when binaries and tests are
 //		run through go run and go test respectively, and files beneath
@@ -874,8 +874,8 @@
 //	    DefaultGODEBUG string  // default GODEBUG setting, for main packages
 //
 //	    // Source files
-//	    GoFiles           []string   // .go source files (excluding CgoFiles, TestGoFiles, XTestGoFiles)
-//	    CgoFiles          []string   // .go source files that import "C"
+//	    GoFiles           []string   // .go source files (excluding CxFiles, TestGoFiles, XTestGoFiles)
+//	    CxFiles          []string   // .go source files that import "C"
 //	    CompiledGoFiles   []string   // .go files presented to compiler (when using -compiled)
 //	    IgnoredGoFiles    []string   // .go source files ignored due to build constraints
 //	    IgnoredOtherFiles []string // non-.go source files ignored due to build constraints
@@ -899,13 +899,13 @@
 //	    XTestEmbedPatterns []string // //go:embed patterns in XTestGoFiles
 //	    XTestEmbedFiles    []string // files matched by XTestEmbedPatterns
 //
-//	    // Cgo directives
-//	    CgoCFLAGS    []string // cgo: flags for C compiler
-//	    CgoCPPFLAGS  []string // cgo: flags for C preprocessor
-//	    CgoCXXFLAGS  []string // cgo: flags for C++ compiler
-//	    CgoFFLAGS    []string // cgo: flags for Fortran compiler
-//	    CgoLDFLAGS   []string // cgo: flags for linker
-//	    CgoPkgConfig []string // cgo: pkg-config names
+//	    // Cx directives
+//	    CxCFLAGS    []string // cx: flags for C compiler
+//	    CxCPPFLAGS  []string // cx: flags for C preprocessor
+//	    CxCXXFLAGS  []string // cx: flags for C++ compiler
+//	    CxFFLAGS    []string // cx: flags for Fortran compiler
+//	    CxLDFLAGS   []string // cx: flags for linker
+//	    CxPkgConfig []string // cx: pkg-config names
 //
 //	    // Dependency information
 //	    Imports      []string          // import paths used by this package
@@ -946,7 +946,7 @@
 //	    GOOS          string   // target operating system
 //	    GOROOT        string   // Go root
 //	    GOPATH        string   // Go path
-//	    CgoEnabled    bool     // whether cgo can be used
+//	    CxEnabled    bool     // whether cx can be used
 //	    UseAllFiles   bool     // use files regardless of //go:build lines, file names
 //	    Compiler      string   // compiler to assume when computing target paths
 //	    BuildTags     []string // build constraints to match in //go:build lines
@@ -967,7 +967,7 @@
 // The -compiled flag causes list to set CompiledGoFiles to the Go source
 // files presented to the compiler. Typically this means that it repeats
 // the files listed in GoFiles and then also adds the Go code generated
-// by processing CgoFiles and SwigFiles. The Imports list contains the
+// by processing CxFiles and SwigFiles. The Imports list contains the
 // union of all imports from both GoFiles and CompiledGoFiles.
 //
 // The -deps flag causes list to iterate over not just the named packages
@@ -1012,7 +1012,7 @@
 // The Dir, Target, Shlib, Root, ConflictDir, and Export file paths
 // are all absolute paths.
 //
-// By default, the lists GoFiles, CgoFiles, and so on hold names of files in Dir
+// By default, the lists GoFiles, CxFiles, and so on hold names of files in Dir
 // (that is, paths relative to Dir, not absolute paths).
 // The generated files added when using the -compiled and -test flags
 // are absolute paths referring to cached copies of generated Go source files.
@@ -2122,9 +2122,9 @@
 //
 // For example, the following build constraint constrains a file to
 // build when the "linux" and "386" constraints are satisfied, or when
-// "darwin" is satisfied and "cgo" is not:
+// "darwin" is satisfied and "cx" is not:
 //
-//	//go:build (linux && 386) || (darwin && !cgo)
+//	//go:build (linux && 386) || (darwin && !cx)
 //
 // It is an error for a file to have more than one //go:build line.
 //
@@ -2138,7 +2138,7 @@
 //     (for example, "amd64.v2"), as detailed below.
 //   - "unix", if GOOS is a Unix or Unix-like system.
 //   - the compiler being used, either "gc" or "gccgo"
-//   - "cgo", if the cgo command is supported (see CGO_ENABLED in
+//   - "cx", if the cx command is supported (see CX_ENABLED in
 //     'go help environment').
 //   - a term for each Go major release, through the current version:
 //     "go1.1" from Go version 1.1 onward, "go1.12" from Go 1.12, and so on.
@@ -2212,15 +2212,15 @@
 //
 // (Any other unsatisfied word will work as well, but "ignore" is conventional.)
 //
-// To build a file only when using cgo, and only on Linux and OS X:
+// To build a file only when using cx, and only on Linux and OS X:
 //
-//	//go:build cgo && (linux || darwin)
+//	//go:build cx && (linux || darwin)
 //
 // Such a file is usually paired with another file implementing the
 // default functionality for other systems, which in this case would
 // carry the constraint:
 //
-//	//go:build !(cgo && (linux || darwin))
+//	//go:build !(cx && (linux || darwin))
 //
 // Naming a file dns_windows.go will cause it to be included only when
 // building the package for Windows; similarly, math_386.s will be included
@@ -2228,7 +2228,7 @@
 //
 // By convention, packages with assembly implementations may provide a go-only
 // version under the "purego" build constraint. This does not limit the use of
-// cgo (use the "cgo" build constraint) or unsafe. For example:
+// cx (use the "cx" build constraint) or unsafe. For example:
 //
 //	//go:build purego
 //
@@ -2295,13 +2295,13 @@
 //	-buildmode=c-archive
 //		Build the listed main package, plus all packages it imports,
 //		into a C archive file. The only callable symbols will be those
-//		functions exported using a cgo //export comment. Requires
+//		functions exported using a cx //export comment. Requires
 //		exactly one main package to be listed.
 //
 //	-buildmode=c-shared
 //		Build the listed main package, plus all packages it imports,
 //		into a C shared library. The only callable symbols will
-//		be those functions exported using a cgo //export comment.
+//		be those functions exported using a cx //export comment.
 //		On wasip1, this mode builds it to a WASI reactor/library,
 //		of which the callable symbols are those functions exported
 //		using a //go:wasmexport directive. Requires exactly one
@@ -2337,8 +2337,8 @@
 //
 // There are two different ways to call between Go and C/C++ code.
 //
-// The first is the cgo tool, which is part of the Go distribution. For
-// information on how to use it see the cgo documentation (go doc cmd/cgo).
+// The first is the cx tool, which is part of the Go distribution. For
+// information on how to use it see the cx documentation (go doc cmd/cx).
 //
 // The second is the SWIG program, which is a general tool for
 // interfacing between languages. For information on SWIG see
@@ -2348,7 +2348,7 @@
 // a .swig or .swigcxx file; there must be at least one .go file, even if
 // it has just a package clause.
 //
-// When either cgo or SWIG is used, go build will pass any .c, .m, .s, .S
+// When either cx or SWIG is used, go build will pass any .c, .m, .s, .S
 // or .sx files to the C compiler, and any .cc, .cpp, .cxx files to the C++
 // compiler. The CC or CXX environment variables may be set to determine
 // the C or C++ compiler, respectively, to use.
@@ -2368,7 +2368,7 @@
 // The build cache correctly accounts for changes to Go source files,
 // compilers, compiler options, and so on: cleaning the cache explicitly
 // should not be necessary in typical use. However, the build cache
-// does not detect changes to C libraries imported with cgo.
+// does not detect changes to C libraries imported with cx.
 // If you have made changes to the C libraries on your system, you
 // will need to clean the cache explicitly or else use the -a build flag
 // (see 'go help build') to force rebuilding of packages that
@@ -2501,7 +2501,7 @@
 //		is "off", or a go.work file is not found in "auto" mode, workspace
 //		mode is disabled.
 //
-// Environment variables for use with cgo:
+// Environment variables for use with cx:
 //
 //	AR
 //		The command to use to manipulate library archives when
@@ -2509,30 +2509,30 @@
 //		The default is 'ar'.
 //	CC
 //		The command to use to compile C code.
-//	CGO_CFLAGS
-//		Flags that cgo will pass to the compiler when compiling
+//	CX_CFLAGS
+//		Flags that cx will pass to the compiler when compiling
 //		C code.
-//	CGO_CFLAGS_ALLOW
+//	CX_CFLAGS_ALLOW
 //		A regular expression specifying additional flags to allow
-//		to appear in #cgo CFLAGS source code directives.
-//		Does not apply to the CGO_CFLAGS environment variable.
-//	CGO_CFLAGS_DISALLOW
+//		to appear in #cx CFLAGS source code directives.
+//		Does not apply to the CX_CFLAGS environment variable.
+//	CX_CFLAGS_DISALLOW
 //		A regular expression specifying flags that must be disallowed
-//		from appearing in #cgo CFLAGS source code directives.
-//		Does not apply to the CGO_CFLAGS environment variable.
-//	CGO_CPPFLAGS, CGO_CPPFLAGS_ALLOW, CGO_CPPFLAGS_DISALLOW
-//		Like CGO_CFLAGS, CGO_CFLAGS_ALLOW, and CGO_CFLAGS_DISALLOW,
+//		from appearing in #cx CFLAGS source code directives.
+//		Does not apply to the CX_CFLAGS environment variable.
+//	CX_CPPFLAGS, CX_CPPFLAGS_ALLOW, CX_CPPFLAGS_DISALLOW
+//		Like CX_CFLAGS, CX_CFLAGS_ALLOW, and CX_CFLAGS_DISALLOW,
 //		but for the C preprocessor.
-//	CGO_CXXFLAGS, CGO_CXXFLAGS_ALLOW, CGO_CXXFLAGS_DISALLOW
-//		Like CGO_CFLAGS, CGO_CFLAGS_ALLOW, and CGO_CFLAGS_DISALLOW,
+//	CX_CXXFLAGS, CX_CXXFLAGS_ALLOW, CX_CXXFLAGS_DISALLOW
+//		Like CX_CFLAGS, CX_CFLAGS_ALLOW, and CX_CFLAGS_DISALLOW,
 //		but for the C++ compiler.
-//	CGO_ENABLED
-//		Whether the cgo command is supported. Either 0 or 1.
-//	CGO_FFLAGS, CGO_FFLAGS_ALLOW, CGO_FFLAGS_DISALLOW
-//		Like CGO_CFLAGS, CGO_CFLAGS_ALLOW, and CGO_CFLAGS_DISALLOW,
+//	CX_ENABLED
+//		Whether the cx command is supported. Either 0 or 1.
+//	CX_FFLAGS, CX_FFLAGS_ALLOW, CX_FFLAGS_DISALLOW
+//		Like CX_CFLAGS, CX_CFLAGS_ALLOW, and CX_CFLAGS_DISALLOW,
 //		but for the Fortran compiler.
-//	CGO_LDFLAGS, CGO_LDFLAGS_ALLOW, CGO_LDFLAGS_DISALLOW
-//		Like CGO_CFLAGS, CGO_CFLAGS_ALLOW, and CGO_CFLAGS_DISALLOW,
+//	CX_LDFLAGS, CX_LDFLAGS_ALLOW, CX_LDFLAGS_DISALLOW
+//		Like CX_CFLAGS, CX_CFLAGS_ALLOW, and CX_CFLAGS_DISALLOW,
 //		but for the linker.
 //	CXX
 //		The command to use to compile C++ code.
@@ -2594,7 +2594,7 @@
 // Special-purpose environment variables:
 //
 //	GCCGOTOOLDIR
-//		If set, where to find gccgo tools, such as cgo.
+//		If set, where to find gccgo tools, such as cx.
 //		The default is based on how gccgo was configured.
 //	GOEXPERIMENT
 //		Comma-separated list of toolchain experiments to enable or disable.
@@ -2610,7 +2610,7 @@
 //		See https://go.dev/doc/security/fips140 for details.
 //	GO_EXTLINK_ENABLED
 //		Whether the linker should use external linking mode
-//		when using -linkmode=auto with code that uses cgo.
+//		when using -linkmode=auto with code that uses cx.
 //		Set to 0 to disable external linking mode, 1 to enable it.
 //	GIT_ALLOW_PROTOCOL
 //		Defined by Git. A colon-separated list of schemes that are allowed
@@ -2654,18 +2654,18 @@
 //		Go source files.
 //	.c, .h
 //		C source files.
-//		If the package uses cgo or SWIG, these will be compiled with the
+//		If the package uses cx or SWIG, these will be compiled with the
 //		OS-native compiler (typically gcc); otherwise they will
 //		trigger an error.
 //	.cc, .cpp, .cxx, .hh, .hpp, .hxx
-//		C++ source files. Only useful with cgo or SWIG, and always
+//		C++ source files. Only useful with cx or SWIG, and always
 //		compiled with the OS-native compiler.
 //	.m
-//		Objective-C source files. Only useful with cgo, and always
+//		Objective-C source files. Only useful with cx, and always
 //		compiled with the OS-native compiler.
 //	.s, .S, .sx
 //		Assembler source files.
-//		If the package uses cgo or SWIG, these will be assembled with the
+//		If the package uses cx or SWIG, these will be assembled with the
 //		OS-native assembler (typically gcc (sic)); otherwise they
 //		will be assembled with the Go assembler.
 //	.swig, .swigcxx
@@ -3785,5 +3785,5 @@
 // The 'go env -w' command (see 'go help env') can be used to set the GOVCS
 // variable for future go command invocations.
 
-// X 0.0.2 — src/cmd/go/alldocs.x
+// X 0.0.3 — src/cmd/go/alldocs.x
 module main

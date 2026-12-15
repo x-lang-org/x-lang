@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build linux && race
 
-// X 0.0.2 — src/runtime/race/race_linux_test.x
+// X 0.0.3 — src/runtime/race/race_linux_test.x
 module race_test
 
 import sync.atomic

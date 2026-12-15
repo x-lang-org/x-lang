@@ -4,7 +4,7 @@
 // This is a fork of internal/gover for use by x/tools until
 // go1.21 and earlier are no longer supported by x/tools.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/internal/versions/gover.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/tools/internal/versions/gover.x
 module versions
 
 import strings

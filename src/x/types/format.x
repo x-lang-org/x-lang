@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements (error and trace) message formatting support.
 
-// X 0.0.2 — src/x/types/format.x
+// X 0.0.3 — src/x/types/format.x
 module types
 
 import bytes

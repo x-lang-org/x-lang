@@ -28,7 +28,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-// X 0.0.2 — src/cmd/internal/obj/arm/asm5.x
+// X 0.0.3 — src/cmd/internal/obj/arm/asm5.x
 module arm
 
 import cmd.internal.obj

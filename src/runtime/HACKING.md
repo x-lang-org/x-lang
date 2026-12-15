@@ -72,11 +72,11 @@ Every M has a *system stack* associated with it (also known as the M's
 "g0" stack because it's implemented as a stub G) and, on Unix
 platforms, a *signal stack* (also known as the M's "gsignal" stack).
 System and signal stacks cannot grow, but are large enough to execute
-runtime and cgo code (8K in a pure Go binary; system-allocated in a
-cgo binary).
+runtime and cx code (8K in a pure Go binary; system-allocated in a
+cx binary).
 
 Runtime code often temporarily switches to the system stack using
-`systemstack`, `mcall`, or `asmcgocall` to perform tasks that must not
+`systemstack`, `mcall`, or `asmcxcall` to perform tasks that must not
 be preempted, that must not grow the user stack, or that switch user
 goroutines. Code running on the system stack is implicitly
 non-preemptible and the garbage collector does not scan system stacks.
@@ -102,7 +102,7 @@ uses:
 
 - Functions that may run without a valid G. For example, functions
   that run in early runtime start-up, or that may be entered from C
-  code such as cgo callbacks or the signal handler.
+  code such as cx callbacks or the signal handler.
 
 Splittable functions ensure there's some amount of space on the stack
 for nosplit functions to run in and the linker checks that any static

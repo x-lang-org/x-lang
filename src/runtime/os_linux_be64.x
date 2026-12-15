@@ -4,7 +4,7 @@
 // The standard Linux sigset type on big-endian 64-bit machines.
 //x:build linux && (ppc64 || s390x)
 
-// X 0.0.2 — src/runtime/os_linux_be64.x
+// X 0.0.3 — src/runtime/os_linux_be64.x
 module runtime
 
 const SS_DISABLE = 2

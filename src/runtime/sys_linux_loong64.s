@@ -7,10 +7,9 @@
 //
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "textflag.h"
-#include "cgo/abi_loong64.h"
+#include "cx/abi_loong64.h"
 
 #define AT_FDCWD	-100
 #define CLOCK_REALTIME	0
@@ -207,25 +206,25 @@ TEXT runtime·mincore<ABIInternal>(SB),NOSPLIT,$0
 TEXT runtime·walltime<ABIInternal>(SB),NOSPLIT,$24
 	MOVV	R3, R23	// R23 is unchanged by C code
 
-	MOVV	g_m(g), R24	// R24 = m
+	MOVV	G_inner_m(g), R24	// R24 = m
 
 	// Set vdsoPC and vdsoSP for SIGPROF traceback.
 	// Save the old values on stack and restore them on exit,
 	// so this function is reentrant.
-	MOVV	m_vdsoPC(R24), R11
-	MOVV	m_vdsoSP(R24), R7
+	MOVV	M_inner_vdso_pc(R24), R11
+	MOVV	M_inner_vdso_sp(R24), R7
 	MOVV	R11, 8(R3)
 	MOVV	R7, 16(R3)
 
 	MOVV    $ret-8(FP), R11 // caller's SP
-	MOVV	R1, m_vdsoPC(R24)
-	MOVV	R11, m_vdsoSP(R24)
+	MOVV	R1, M_inner_vdso_pc(R24)
+	MOVV	R11, M_inner_vdso_sp(R24)
 
-	MOVV	m_curg(R24), R4
+	MOVV	M_inner_curg(R24), R4
 	BNE	R4, g, noswitch
 
-	MOVV	m_g0(R24), R4
-	MOVV	(g_sched+gobuf_sp)(R4), R3	// Set SP to g0 stack
+	MOVV	M_inner_g0(R24), R4
+	MOVV	(G_inner_sched+Gobuf_sp)(R4), R3	// Set SP to g0 stack
 
 noswitch:
 	SUBV	$16, R3
@@ -238,14 +237,14 @@ noswitch:
 	BEQ	R20, fallback
 
 	// Store g on gsignal's stack, see sys_linux_arm64.s for detail
-	MOVBU	runtime·iscgo(SB), R25
+	MOVBU	runtime·iscx(SB), R25
 	BNE	R25, nosaveg
 
-	MOVV	m_gsignal(R24), R25	// g.m.gsignal
+	MOVV	M_inner_gsignal(R24), R25	// g.m.gsignal
 	BEQ	R25, nosaveg
 	BEQ	g, R25, nosaveg
 
-	MOVV	(g_stack+stack_lo)(R25), R25	// g.m.gsignal.stack.lo
+	MOVV	(G_inner_stack+Stack_lo)(R25), R25	// g.m.gsignal.stack.lo
 	MOVV	g, (R25)
 
 	JAL	(R20)
@@ -267,9 +266,9 @@ finish:
 	// and no one will care about vdsoPC. If we are in a signal handler,
 	// we cannot receive another signal.
 	MOVV	16(R3), R25
-	MOVV	R25, m_vdsoSP(R24)
+	MOVV	R25, M_inner_vdso_sp(R24)
 	MOVV	8(R3), R25
-	MOVV	R25, m_vdsoPC(R24)
+	MOVV	R25, M_inner_vdso_pc(R24)
 
 	RET
 
@@ -282,25 +281,25 @@ fallback:
 TEXT runtime·nanotime1<ABIInternal>(SB),NOSPLIT,$24
 	MOVV	R3, R23	// R23 is unchanged by C code
 
-	MOVV	g_m(g), R24	// R24 = m
+	MOVV	G_inner_m(g), R24	// R24 = m
 
 	// Set vdsoPC and vdsoSP for SIGPROF traceback.
 	// Save the old values on stack and restore them on exit,
 	// so this function is reentrant.
-	MOVV	m_vdsoPC(R24), R11
-	MOVV	m_vdsoSP(R24), R7
+	MOVV	M_inner_vdso_pc(R24), R11
+	MOVV	M_inner_vdso_sp(R24), R7
 	MOVV	R11, 8(R3)
 	MOVV	R7, 16(R3)
 
 	MOVV    $ret-8(FP), R11 // caller's SP
-	MOVV	R1, m_vdsoPC(R24)
-	MOVV	R11, m_vdsoSP(R24)
+	MOVV	R1, M_inner_vdso_pc(R24)
+	MOVV	R11, M_inner_vdso_sp(R24)
 
-	MOVV	m_curg(R24), R4
+	MOVV	M_inner_curg(R24), R4
 	BNE	R4, g, noswitch
 
-	MOVV	m_g0(R24), R4
-	MOVV	(g_sched+gobuf_sp)(R4), R3	// Set SP to g0 stack
+	MOVV	M_inner_g0(R24), R4
+	MOVV	(G_inner_sched+Gobuf_sp)(R4), R3	// Set SP to g0 stack
 
 noswitch:
 	SUBV	$16, R3
@@ -313,14 +312,14 @@ noswitch:
 	BEQ	R20, fallback
 
 	// Store g on gsignal's stack, see sys_linux_arm64.s for detail
-	MOVBU	runtime·iscgo(SB), R25
+	MOVBU	runtime·iscx(SB), R25
 	BNE	R25, nosaveg
 
-	MOVV	m_gsignal(R24), R25	// g.m.gsignal
+	MOVV	M_inner_gsignal(R24), R25	// g.m.gsignal
 	BEQ	R25, nosaveg
 	BEQ	g, R25, nosaveg
 
-	MOVV	(g_stack+stack_lo)(R25), R25	// g.m.gsignal.stack.lo
+	MOVV	(G_inner_stack+Stack_lo)(R25), R25	// g.m.gsignal.stack.lo
 	MOVV	g, (R25)
 
 	JAL	(R20)
@@ -342,9 +341,9 @@ finish:
 	// and no one will care about vdsoPC. If we are in a signal handler,
 	// we cannot receive another signal.
 	MOVV	16(R3), R25
-	MOVV	R25, m_vdsoSP(R24)
+	MOVV	R25, M_inner_vdso_sp(R24)
 	MOVV	8(R3), R25
-	MOVV	R25, m_vdsoPC(R24)
+	MOVV	R25, M_inner_vdso_pc(R24)
 
 	// sec is in R7, nsec in R5
 	// return nsec in R7
@@ -373,10 +372,10 @@ TEXT runtime·rt_sigaction<ABIInternal>(SB),NOSPLIT,$0
 	SYSCALL
 	RET
 
-// Call the function stored in _cgo_sigaction using the GCC calling convention.
-TEXT runtime·callCgoSigaction<ABIInternal>(SB),NOSPLIT,$0
+// Call the function stored in _cx_sigaction using the GCC calling convention.
+TEXT runtime·callCxSigaction<ABIInternal>(SB),NOSPLIT,$0
 	// R4: sig, R5: new, R6: old
-	MOVV    _cgo_sigaction(SB), R7
+	MOVV    _cx_sigaction(SB), R7
 	SUBV    $16, R3 // reserve 16 bytes for sp-8 where fp may be saved.
 	JAL     (R7)
 	ADDV    $16, R3
@@ -406,7 +405,7 @@ TEXT runtime·sigtramp(SB),NOSPLIT|TOPFRAME,$168
 
 	// this might be called in external code context,
 	// where g is not set.
-	MOVB	runtime·iscgo(SB), R7
+	MOVB	runtime·iscx(SB), R7
 	BEQ	R7, 2(PC)
 	JAL	runtime·load_g(SB)
 
@@ -435,7 +434,7 @@ TEXT runtime·sigprofNonGoWrapper<>(SB),NOSPLIT,$168
 	RET
 
 // Called from c-abi, R4: sig, R5: info, R6: cxt
-TEXT runtime·cgoSigtramp(SB),NOSPLIT|NOFRAME,$0
+TEXT runtime·cxSigtramp(SB),NOSPLIT|NOFRAME,$0
 	// The stack unwinder, presumably written in C, may not be able to
 	// handle Go frame correctly. So, this function is NOFRAME, and we
 	// save/restore LR manually.
@@ -446,40 +445,40 @@ TEXT runtime·cgoSigtramp(SB),NOSPLIT|NOFRAME,$0
 	MOVV	g, R14
 
 	// If no traceback function, do usual sigtramp.
-	MOVV	runtime·cgoTraceback(SB), R15
+	MOVV	runtime·cxTraceback(SB), R15
 	BEQ	R15, sigtramp
 
 	// If no traceback support function, which means that
-	// runtime/cgo was not linked in, do usual sigtramp.
-	MOVV	_cgo_callers(SB), R15
+	// runtime/cx was not linked in, do usual sigtramp.
+	MOVV	_cx_callers(SB), R15
 	BEQ	R15, sigtramp
 
-	// Figure out if we are currently in a cgo call.
+	// Figure out if we are currently in a cx call.
 	// If not, just do usual sigtramp.
 	CALL	runtime·load_g(SB)
 	BEQ	g, sigtrampnog // g == nil
 
-	MOVV	g_m(g), R15
+	MOVV	G_inner_m(g), R15
 	BEQ	R15, sigtramp    // g.m == nil
-	MOVW	m_ncgo(R15), R16
-	BEQ	R16, sigtramp    // g.m.ncgo = 0
-	MOVV	m_curg(R15), R16
+	MOVW	M_inner_ncx(R15), R16
+	BEQ	R16, sigtramp    // g.m.ncx = 0
+	MOVV	M_inner_curg(R15), R16
 	BEQ	R16, sigtramp    // g.m.curg == nil
-	MOVV	g_syscallsp(R16), R17
+	MOVV	G_inner_syscallsp(R16), R17
 	BEQ     R17, sigtramp    // g.m.curg.syscallsp == 0
-	MOVV	m_cgoCallers(R15), R8 // R8 is the fifth arg in C calling convention.
-	BEQ	R8, sigtramp    // g.m.cgoCallers == nil
-	MOVW	m_cgoCallersUse(R15), R16
-	BNE	R16, sigtramp    // g.m.cgoCallersUse != 0
+	MOVV	M_inner_cx_callers(R15), R8 // R8 is the fifth arg in C calling convention.
+	BEQ	R8, sigtramp    // g.m.cxCallers == nil
+	MOVW	M_inner_cx_callers_use(R15), R16
+	BNE	R16, sigtramp    // g.m.cxCallersUse != 0
 
-	// Jump to a function in runtime/cgo.
+	// Jump to a function in runtime/cx.
 	// That function, written in C, will call the user's traceback
 	// function with proper unwind info, and will then call back here.
 	// The first three arguments, and the fifth, are already in registers.
 	// Set the two remaining arguments now.
-	MOVV	runtime·cgoTraceback(SB), R7
+	MOVV	runtime·cxTraceback(SB), R7
 	MOVV	$runtime·sigtramp(SB), R9
-	MOVV	_cgo_callers(SB), R15
+	MOVV	_cx_callers(SB), R15
 	MOVV	R12, R1 // restore
 	MOVV	R13, R30
 	MOVV	R14, g
@@ -507,14 +506,14 @@ cas_again:
 	BEQ	R15, cas_again
 	DBAR    $0x14
 
-	// Jump to the traceback function in runtime/cgo.
+	// Jump to the traceback function in runtime/cx.
 	// It will call back to sigprofNonGo, which will ignore the
 	// arguments passed in registers.
 	// First three arguments to traceback function are in registers already.
-	MOVV	runtime·cgoTraceback(SB), R7
+	MOVV	runtime·cxTraceback(SB), R7
 	MOVV	$runtime·sigprofCallers(SB), R8
 	MOVV	$runtime·sigprofNonGoWrapper<>(SB), R9
-	MOVV	_cgo_callers(SB), R15
+	MOVV	_cx_callers(SB), R15
 	MOVV	R12, R1 // restore
 	MOVV	R13, R30
 	MOVV	R14, g
@@ -537,11 +536,11 @@ ok:
 	MOVV	$0, R5
 	RET
 
-// Call the function stored in _cgo_mmap using the GCC calling convention.
+// Call the function stored in _cx_mmap using the GCC calling convention.
 // This must be called on the system stack.
-// func callCgoMmap(addr unsafe.Pointer, n uintptr, prot, flags, fd int32, off uint32) uintptr
-TEXT runtime·callCgoMmap<ABIInternal>(SB),NOSPLIT,$0
-	MOVV	_cgo_mmap(SB), R13
+// func callCxMmap(addr unsafe.Pointer, n uintptr, prot, flags, fd int32, off uint32) uintptr
+TEXT runtime·callCxMmap<ABIInternal>(SB),NOSPLIT,$0
+	MOVV	_cx_mmap(SB), R13
 	SUBV	$16, R3		// reserve 16 bytes for sp-8 where fp may be saved.
 	JAL	(R13)
 	ADDV	$16, R3
@@ -557,11 +556,11 @@ TEXT runtime·sysMunmap<ABIInternal>(SB),NOSPLIT,$0
 	MOVV	R0, 0xf3(R0)	// crash
 	RET
 
-// Call the function stored in _cgo_munmap using the GCC calling convention.
+// Call the function stored in _cx_munmap using the GCC calling convention.
 // This must be called on the system stack.
-// func callCgoMunmap(addr unsafe.Pointer, n uintptr)
-TEXT runtime·callCgoMunmap<ABIInternal>(SB),NOSPLIT,$0
-	MOVV	_cgo_munmap(SB), R13
+// func callCxMunmap(addr unsafe.Pointer, n uintptr)
+TEXT runtime·callCxMunmap<ABIInternal>(SB),NOSPLIT,$0
+	MOVV	_cx_munmap(SB), R13
 	SUBV	$16, R3		// reserve 16 bytes for sp-8 where fp may be saved.
 	JAL	(R13)
 	ADDV	$16, R3
@@ -617,12 +616,12 @@ TEXT runtime·clone<ABIInternal>(SB),NOSPLIT,$0
 	BEQ	R23, nog
 	BEQ	R24, nog
 
-	MOVV	R4, m_procid(R23)
+	MOVV	R4, M_inner_procid(R23)
 
 	// TODO: setup TLS.
 
 	// In child, set up new stack
-	MOVV	R23, g_m(R24)
+	MOVV	R23, G_inner_m(R24)
 	MOVV	R24, g
 	//CALL	runtime·stackcheck(SB)
 
@@ -689,24 +688,24 @@ TEXT runtime·vgetrandom1<ABIInternal>(SB),NOSPLIT,$16
 
 	MOVV	runtime·vdsoGetrandomSym(SB), R12
 
-	MOVV	g_m(g), R24
+	MOVV	G_inner_m(g), R24
 
-	MOVV	m_vdsoPC(R24), R13
+	MOVV	M_inner_vdso_pc(R24), R13
 	MOVV	R13, 8(R3)
-	MOVV	m_vdsoSP(R24), R13
+	MOVV	M_inner_vdso_sp(R24), R13
 	MOVV	R13, 16(R3)
-	MOVV	R1, m_vdsoPC(R24)
+	MOVV	R1, M_inner_vdso_pc(R24)
 	MOVV    $buf-8(FP), R13
-	MOVV	R13, m_vdsoSP(R24)
+	MOVV	R13, M_inner_vdso_sp(R24)
 
 	AND	$~15, R3
 
-	MOVBU	runtime·iscgo(SB), R13
+	MOVBU	runtime·iscx(SB), R13
 	BNE	R13, nosaveg
-	MOVV	m_gsignal(R24), R13
+	MOVV	M_inner_gsignal(R24), R13
 	BEQ	R13, nosaveg
 	BEQ	g, R13, nosaveg
-	MOVV	(g_stack+stack_lo)(R13), R25
+	MOVV	(G_inner_stack+Stack_lo)(R13), R25
 	MOVV	g, (R25)
 
 	JAL	(R12)
@@ -720,8 +719,8 @@ nosaveg:
 restore:
 	MOVV	R23, R3
 	MOVV	16(R3), R25
-	MOVV	R25, m_vdsoSP(R24)
+	MOVV	R25, M_inner_vdso_sp(R24)
 	MOVV	8(R3), R25
-	MOVV	R25, m_vdsoPC(R24)
+	MOVV	R25, M_inner_vdso_pc(R24)
 	NOP	R4 // Satisfy go vet, since the return value comes from the vDSO function.
 	RET

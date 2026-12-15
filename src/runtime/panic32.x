@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build 386 || arm || mips || mipsle || (gccgo && (ppc || s390))
 
-// X 0.0.2 — src/runtime/panic32.x
+// X 0.0.3 — src/runtime/panic32.x
 module runtime
 
 import internal.abi

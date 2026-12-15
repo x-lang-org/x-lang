@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/vendor/golang.org/x/net/internal/http3/settings.x
+// X 0.0.3 — src/vendor/golang.org/x/net/internal/http3/settings.x
 module http3
 
 // https://www.rfc-editor.org/rfc/rfc9114.html#section-7.2.4.1

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build linux && (mips64 || mips64le)
 
-// X 0.0.2 — src/internal/runtime/syscall/linux/defs_linux_mips64x.x
+// X 0.0.3 — src/internal/runtime/syscall/linux/defs_linux_mips64x.x
 module linux
 
 export const SYS_CLOSE = 5003
@@ -38,6 +38,6 @@ export const O_LARGEFILE = 0x0
 
 export struct EpollEvent {
     export events: uint32,
-    pad_cgo_0: uint32,
+    pad_cx_0: uint32,
     export data: uint64,
 }

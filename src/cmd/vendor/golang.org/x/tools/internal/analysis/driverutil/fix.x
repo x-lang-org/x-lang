@@ -5,7 +5,7 @@
 // analysis drivers such as unitchecker, {single,multi}checker, and
 // analysistest.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/internal/analysis/driverutil/fix.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/tools/internal/analysis/driverutil/fix.x
 module driverutil
 
 import bytes

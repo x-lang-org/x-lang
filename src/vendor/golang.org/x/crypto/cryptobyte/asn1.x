@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/vendor/golang.org/x/crypto/cryptobyte/asn1.x
+// X 0.0.3 — src/vendor/golang.org/x/crypto/cryptobyte/asn1.x
 module cryptobyte
 
 import encoding.asn1 as encoding_asn1

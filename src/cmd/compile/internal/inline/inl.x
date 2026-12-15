@@ -24,7 +24,7 @@
 // The Debug.m flag enables diagnostic output.  a single -m is useful for verifying
 // which calls get inlined or not, more is for debugging, and may go away at any point.
 
-// X 0.0.2 — src/cmd/compile/internal/inline/inl.x
+// X 0.0.3 — src/cmd/compile/internal/inline/inl.x
 module inline
 
 import fmt
@@ -328,8 +328,8 @@ export function inline_impossible(fn: &ir::Func) -> string {
         reason = "marked go:nocheckptr"
         return reason
     }
-    if fn.pragma & ir::CGO_UNSAFE_ARGS != 0 {
-        reason = "marked go:cgo_unsafe_args"
+    if fn.pragma & ir::CX_UNSAFE_ARGS != 0 {
+        reason = "marked go:cx_unsafe_args"
         return reason
     }
     if fn.pragma & ir::UINTPTR_KEEP_ALIVE != 0 {

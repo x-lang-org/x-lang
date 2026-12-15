@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !race
 
-// X 0.0.2 — src/vendor/golang.org/x/net/quic/race_disabled.x
+// X 0.0.3 — src/vendor/golang.org/x/net/quic/race_disabled.x
 module quic
 
 function race_acquire() {

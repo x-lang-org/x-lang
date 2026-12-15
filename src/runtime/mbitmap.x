@@ -52,7 +52,7 @@
 // The bitmap for small unallocated objects in scannable spans is not maintained
 // (can be junk).
 
-// X 0.0.2 — src/runtime/mbitmap.x
+// X 0.0.3 — src/runtime/mbitmap.x
 module runtime
 
 import internal.abi
@@ -280,7 +280,7 @@ function (mutable span: &Mspan).obj_base(addr: uintptr) -> uintptr {
 // calling memmove(dst, src, size). This function is marked nosplit
 // to avoid being preempted; the GC must not stop the task
 // between the memmove and the execution of the barriers.
-// The caller is also responsible for cgo pointer checks if this
+// The caller is also responsible for cx pointer checks if this
 // may be writing Go pointers into non-Go memory.
 // Pointer data is not maintained for allocations containing
 // no pointers at all; any caller of bulkBarrierPreWrite must first
@@ -298,7 +298,7 @@ function (mutable span: &Mspan).obj_base(addr: uintptr) -> uintptr {
 // precondition is not followed, this function will fail to scan the
 // right pointers.
 // When in doubt, pass nil for typ. That is safe and will always work.
-// Callers must perform cgo checks if goexperiment.CgoCheck2.
+// Callers must perform cx checks if goexperiment.CxCheck2.
 //x:nosplit
 function bulk_barrier_pre_write(dst: uintptr, src: uintptr, size: uintptr, typ: &abi::Type) {
     if (dst | src | size) & (goarch::PTR_SIZE - 1) != 0 {
@@ -1087,7 +1087,7 @@ function bad_pointer(mutable s: &Mspan, p: uintptr, ref_base: uintptr, ref_off: 
         gc_dump_object("object", ref_base, ref_off)
     }
     getg_inner().m.traceback = 2
-    throw("found bad pointer in Go heap (incorrect use of unsafe or cgo?)")
+    throw("found bad pointer in Go heap (incorrect use of unsafe or cx?)")
 }
 
 // find_object returns the base address for the heap object containing
@@ -1195,7 +1195,7 @@ function bulk_barrier_bitmap(dst: uintptr, src: uintptr, size: uintptr, mask_off
 // dst, src, and size must be pointer-aligned.
 // Must not be preempted because it typically runs right before memmove,
 // and the GC must observe them as an atomic action.
-// Callers must perform cgo checks if goexperiment.CgoCheck2.
+// Callers must perform cx checks if goexperiment.CxCheck2.
 //x:nosplit
 function type_bits_bulk_barrier(typ: &Type, dst: uintptr, src: uintptr, size: uintptr) {
     if typ == nil {

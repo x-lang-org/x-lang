@@ -3,12 +3,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 // Test write barrier elimination for notinheap.
-//x:build cgo
+//x:build cx
 
 // X 0.0.1 — test/fixedbugs/notinheap3.x
 module p
 
-import runtime.cgo
+import runtime.cx
 
 struct T1 {
     x: &Nih,
@@ -23,7 +23,7 @@ struct T2 {
 }
 
 struct Nih {
-    _incomplete: cgo::Incomplete,
+    _incomplete: cx::Incomplete,
     x: uintptr,
 }
 

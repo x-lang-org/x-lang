@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/runtime1.x
+// X 0.0.3 — src/runtime/runtime1.x
 module runtime
 
 import internal.abi
@@ -288,12 +288,12 @@ struct DbgVar {
 // except for "memprofilerate" since there is an
 // existing int var for that value, which may
 // already have an initial value.
-let mutable debug: struct { cgocheck: int32, clobberfree: int32, containermaxprocs: int32, decoratemappings: int32, disablethp: int32, dontfreezetheworld: int32, efence: int32, gccheckmark: int32, gcpacertrace: int32, gcshrinkstackoff: int32, gcstoptheworld: int32, gctrace: int32, invalidptr: int32, madvdontneed: int32, scavtrace: int32, scheddetail: int32, schedtrace: int32, tracebackancestors: int32, updatemaxprocs: int32, asyncpreemptoff: int32, harddecommit: int32, adaptivestackstart: int32, tracefpunwindoff: int32, traceadvanceperiod: int32, trace_check_stack_ownership: int32, profstackdepth: int32, dataindependenttiming: int32, malloc: boolean, inittrace: int32, sbrk: int32, checkfinalizers: int32, traceallocfree: atomic::Int32, panicnil: atomic::Int32, tracebacklabels: atomic::Int32 }
+let mutable debug: struct { cxcheck: int32, clobberfree: int32, containermaxprocs: int32, decoratemappings: int32, disablethp: int32, dontfreezetheworld: int32, efence: int32, gccheckmark: int32, gcpacertrace: int32, gcshrinkstackoff: int32, gcstoptheworld: int32, gctrace: int32, invalidptr: int32, madvdontneed: int32, scavtrace: int32, scheddetail: int32, schedtrace: int32, tracebackancestors: int32, updatemaxprocs: int32, asyncpreemptoff: int32, harddecommit: int32, adaptivestackstart: int32, tracefpunwindoff: int32, traceadvanceperiod: int32, trace_check_stack_ownership: int32, profstackdepth: int32, dataindependenttiming: int32, malloc: boolean, inittrace: int32, sbrk: int32, checkfinalizers: int32, traceallocfree: atomic::Int32, panicnil: atomic::Int32, tracebacklabels: atomic::Int32 }
 
 let dbgvars: [&DbgVar] = [
     &DbgVar { name: "adaptivestackstart", value: &debug.adaptivestackstart },
     &DbgVar { name: "asyncpreemptoff", value: &debug.asyncpreemptoff },
-    &DbgVar { name: "cgocheck", value: &debug.cgocheck },
+    &DbgVar { name: "cxcheck", value: &debug.cxcheck },
     &DbgVar { name: "clobberfree", value: &debug.clobberfree },
     &DbgVar { name: "containermaxprocs", value: &debug.containermaxprocs, def: 1 },
     &DbgVar { name: "dataindependenttiming", value: &debug.dataindependenttiming },
@@ -328,7 +328,7 @@ let dbgvars: [&DbgVar] = [
 
 //x:linkname parse_runtime_debug_vars runtime.parseRuntimeDebugVars
 function parse_runtime_debug_vars(godebug: string) {
-    debug.cgocheck = 1
+    debug.cxcheck = 1
     debug.invalidptr = 1
     debug.adaptivestackstart = 1
     if GOOS == "linux" {
@@ -464,8 +464,8 @@ function parsegodebug(godebug: string, mutable seen: {string: boolean}) {
             }
         }
     }
-    if debug.cgocheck > 1 {
-        throw("cgocheck > 1 mode is no longer supported at runtime. Use GOEXPERIMENT=cgocheck2 at build time instead.")
+    if debug.cxcheck > 1 {
+        throw("cxcheck > 1 mode is no longer supported at runtime. Use GOEXPERIMENT=cxcheck2 at build time instead.")
     }
 }
 

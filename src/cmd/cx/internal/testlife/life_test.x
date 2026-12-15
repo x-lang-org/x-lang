@@ -1,0 +1,69 @@
+// Copyright 2019 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
+// X 0.0.3 — src/cmd/cx/internal/testlife/life_test.x
+module life_test
+
+import bytes
+import cmd.cx.internal.cxtest
+import internal.testenv
+import log
+import os
+import os.exec
+import path.filepath
+import testing
+
+export function test_main(m: &testing::M) {
+    log::set_flags(log::LSHORTFILE)
+    os::exit(test_main_inner(m))
+}
+
+function test_main_inner(mutable m: &testing::M) -> integer {
+    let (gopath, err) = os::mkdir_temp("", "cxlife")
+    if err != nil {
+        log::panic(err)
+    }
+    defer os::remove_all(gopath)
+    os::setenv("GOPATH", gopath)
+    let mod_root = filepath::join(gopath, "src", "cxlife")
+    {
+        let err = cxtest::overlay_dir(mod_root, "testdata")
+        if err != nil {
+            log::panic(err)
+        }
+    }
+    {
+        let err = os::chdir(mod_root)
+        if err != nil {
+            log::panic(err)
+        }
+    }
+    os::setenv("PWD", mod_root)
+    {
+        let err = os::write_file("go.mod", "module cxlife\n" as [byte], 0o666)
+        if err != nil {
+            log::panic(err)
+        }
+    }
+    return m.run()
+}
+
+// test_test_run runs a test case for cx //export.
+export function test_test_run(mutable t: &testing::T) {
+    testenv::must_have_go_run(t)
+    testenv::must_have_cx(t)
+    let mutable cmd = exec::command(testenv::go_tool_path(t), "run", "main.go")
+    let (got, mutable err) = cmd.combined_output()
+    if err != nil {
+        t.fatalf("%v: %s\n%s", cmd, err, got)
+    }
+    let (want, _re_0_1) = os::read_file("main.out")
+    err = _re_0_1
+    if err != nil {
+        t.fatal("reading golden output:", err)
+    }
+    if not bytes::equal(got, want) {
+        t.errorf("'%v' output does not match expected in main.out. Instead saw:\n%s", cmd, got)
+    }
+}

@@ -39,7 +39,7 @@
 // Package pgoir associates a PGO profile with the IR of the current package
 // compilation.
 
-// X 0.0.2 — src/cmd/compile/internal/pgoir/irgraph.x
+// X 0.0.3 — src/cmd/compile/internal/pgoir/irgraph.x
 module pgoir
 
 import bufio

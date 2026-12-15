@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package load loads packages.
 
-// X 0.0.2 — src/cmd/go/internal/load/pkg.x
+// X 0.0.3 — src/cmd/go/internal/load/pkg.x
 module load
 
 import bytes
@@ -81,7 +81,7 @@ export struct PackagePublic {
     export stale: boolean,
     export stale_reason: string,
     export go_files: [string],
-    export cgo_files: [string],
+    export cx_files: [string],
     export compiled_go_files: [string],
     export ignored_go_files: [string],
     export invalid_go_files: [string],
@@ -97,12 +97,12 @@ export struct PackagePublic {
     export syso_files: [string],
     export embed_patterns: [string],
     export embed_files: [string],
-    export cgo_cflags: [string],
-    export cgo_cppflags: [string],
-    export cgo_cxxflags: [string],
-    export cgo_fflags: [string],
-    export cgo_ldflags: [string],
-    export cgo_pkg_config: [string],
+    export cx_cflags: [string],
+    export cx_cppflags: [string],
+    export cx_cxxflags: [string],
+    export cx_fflags: [string],
+    export cx_ldflags: [string],
+    export cx_pkg_config: [string],
     export imports: [string],
     export import_map: {string: string},
     export deps: [string],
@@ -124,7 +124,7 @@ export struct PackagePublic {
 // The go/build package filtered others out (like foo_wrongGOARCH.s)
 // and that's OK.
 export function (p: &Package).all_files() -> [string] {
-    let mutable files = str::string_list(p.package_public.go_files, p.package_public.cgo_files, p.package_public.ignored_go_files, p.package_public.ignored_other_files, p.package_public.c_files, p.package_public.cxx_files, p.package_public.m_files, p.package_public.h_files, p.package_public.f_files, p.package_public.s_files, p.package_public.swig_files, p.package_public.swig_cxx_files, p.package_public.syso_files, p.package_public.test_go_files, p.package_public.x_test_go_files)
+    let mutable files = str::string_list(p.package_public.go_files, p.package_public.cx_files, p.package_public.ignored_go_files, p.package_public.ignored_other_files, p.package_public.c_files, p.package_public.cxx_files, p.package_public.m_files, p.package_public.h_files, p.package_public.f_files, p.package_public.s_files, p.package_public.swig_files, p.package_public.swig_cxx_files, p.package_public.syso_files, p.package_public.test_go_files, p.package_public.x_test_go_files)
     let mutable have: {string: boolean} = nil
     for file in p.package_public.embed_files {
         if not strings::contains(file, "/") {
@@ -160,7 +160,7 @@ export function (p: &Package).desc() -> string {
 // - is a synthesized "main" package for a test binary, or
 // - contains only _test.go files.
 export function (p: &Package).is_test_only() -> boolean {
-    return p.package_public.for_test != "" or p.internal.testmain_go != nil or (p.package_public.test_go_files.length() + p.package_public.x_test_go_files.length() > 0 and p.package_public.go_files.length() + p.package_public.cgo_files.length() == 0)
+    return p.package_public.for_test != "" or p.internal.testmain_go != nil or (p.package_public.test_go_files.length() + p.package_public.x_test_go_files.length() > 0 and p.package_public.go_files.length() + p.package_public.cx_files.length() == 0)
 }
 
 export struct PackageInternal {
@@ -310,7 +310,7 @@ function (mutable p: &Package).copy_build(opts: PackageOpts, mutable pp: &build:
     p.package_public.goroot = pp.goroot or (fips140::snapshot() and str::has_file_path_prefix(p.package_public.dir, fips140::dir()))
     p.package_public.standard = p.package_public.goroot and p.package_public.import_path != "" and search::is_standard_import_path(p.package_public.import_path)
     p.package_public.go_files = pp.go_files
-    p.package_public.cgo_files = pp.cgo_files
+    p.package_public.cx_files = pp.cx_files
     p.package_public.ignored_go_files = pp.ignored_go_files
     p.package_public.invalid_go_files = pp.invalid_go_files
     p.package_public.ignored_other_files = pp.ignored_other_files
@@ -326,12 +326,12 @@ function (mutable p: &Package).copy_build(opts: PackageOpts, mutable pp: &build:
     if cfg::build_m_san {
         p.package_public.syso_files = nil
     }
-    p.package_public.cgo_cflags = pp.cgo_cflags
-    p.package_public.cgo_cppflags = pp.cgo_cppflags
-    p.package_public.cgo_cxxflags = pp.cgo_cxxflags
-    p.package_public.cgo_fflags = pp.cgo_fflags
-    p.package_public.cgo_ldflags = pp.cgo_ldflags
-    p.package_public.cgo_pkg_config = pp.cgo_pkg_config
+    p.package_public.cx_cflags = pp.cx_cflags
+    p.package_public.cx_cppflags = pp.cx_cppflags
+    p.package_public.cx_cxxflags = pp.cx_cxxflags
+    p.package_public.cx_fflags = pp.cx_fflags
+    p.package_public.cx_ldflags = pp.cx_ldflags
+    p.package_public.cx_pkg_config = pp.cx_pkg_config
     p.package_public.imports = ([string])::with_length(pp.imports.length())
     p.package_public.imports.copy_from(pp.imports)
     p.internal.raw_imports = pp.imports
@@ -1424,9 +1424,9 @@ export function install_target_dir(p: &Package) -> TargetDir {
     return TO_BIN
 }
 
-let cgo_exclude: {string: boolean} = { "runtime/cgo": true }
+let cx_exclude: {string: boolean} = { "runtime/cx": true }
 
-let cgo_syscall_exclude: {string: boolean} = { "runtime/cgo": true, "runtime/race": true, "runtime/msan": true, "runtime/asan": true }
+let cx_syscall_exclude: {string: boolean} = { "runtime/cx": true, "runtime/race": true, "runtime/msan": true, "runtime/asan": true }
 
 let mutable fold_path = ({string: string})::new()
 
@@ -1448,14 +1448,14 @@ function (p: &Package).exe_from_import_path() -> string {
 }
 
 // Package.exe_from_files returns an executable name for a package
-// using the first element in GoFiles or CgoFiles collections without the prefix.
+// using the first element in GoFiles or CxFiles collections without the prefix.
 // Returns empty string in case of empty collection.
 function (p: &Package).exe_from_files() -> string {
     let mutable src: string = ""
     if p.package_public.go_files.length() > 0 {
         src = p.package_public.go_files[0]
-    } else if p.package_public.cgo_files.length() > 0 {
-        src = p.package_public.cgo_files[0]
+    } else if p.package_public.cx_files.length() > 0 {
+        src = p.package_public.cx_files[0]
     } else {
         return ""
     }
@@ -1601,19 +1601,19 @@ function (mutable p: &Package).load(mutable ld: &modload::Loader, ctx: context::
         }
     }
     if not opts.ignore_imports {
-        if p.uses_cgo() {
+        if p.uses_cx() {
             add_import("unsafe", true)
         }
-        if p.uses_cgo() and (not p.package_public.standard or not cgo_exclude[p.package_public.import_path]) and cfg::build_context.compiler != "gccgo" {
-            add_import("runtime/cgo", true)
+        if p.uses_cx() and (not p.package_public.standard or not cx_exclude[p.package_public.import_path]) and cfg::build_context.compiler != "gccgo" {
+            add_import("runtime/cx", true)
         }
-        if p.uses_cgo() and (not p.package_public.standard or not cgo_syscall_exclude[p.package_public.import_path]) {
+        if p.uses_cx() and (not p.package_public.standard or not cx_syscall_exclude[p.package_public.import_path]) {
             add_import("syscall", true)
         }
         if p.uses_swig() {
             add_import("unsafe", true)
             if cfg::build_context.compiler != "gccgo" {
-                add_import("runtime/cgo", true)
+                add_import("runtime/cx", true)
             }
             add_import("syscall", true)
             add_import("sync", true)
@@ -1669,7 +1669,7 @@ function (mutable p: &Package).load(mutable ld: &modload::Loader, ctx: context::
         return
     }
     for file in inputs {
-        if not safe_arg(file) or strings::has_prefix(file, "_cgo_") {
+        if not safe_arg(file) or strings::has_prefix(file, "_cx_") {
             set_error(fmt::errorf("invalid input file name %q", file))
             return
         }
@@ -1709,27 +1709,27 @@ function (mutable p: &Package).load(mutable ld: &modload::Loader, ctx: context::
     if p.package_public.error == nil and p.package_public.name == "main" and not p.internal.force_library and not p.package_public.incomplete and not opts.suppress_build_info {
         p.set_build_info(ctx, ld.fetcher(), opts.auto_vcs)
     }
-    if not cfg::build_context.cgo_enabled {
+    if not cfg::build_context.cx_enabled {
         p.package_public.c_files = nil
         p.package_public.cxx_files = nil
         p.package_public.m_files = nil
         p.package_public.swig_files = nil
         p.package_public.swig_cxx_files = nil
     }
-    if p.package_public.c_files.length() > 0 and not p.uses_cgo() and not p.uses_swig() and cfg::build_context.compiler == "gc" {
-        set_error(fmt::errorf("C source files not allowed when not using cgo or SWIG: %s", strings::join(p.package_public.c_files, " ")))
+    if p.package_public.c_files.length() > 0 and not p.uses_cx() and not p.uses_swig() and cfg::build_context.compiler == "gc" {
+        set_error(fmt::errorf("C source files not allowed when not using cx or SWIG: %s", strings::join(p.package_public.c_files, " ")))
         return
     }
-    if p.package_public.cxx_files.length() > 0 and not p.uses_cgo() and not p.uses_swig() {
-        set_error(fmt::errorf("C++ source files not allowed when not using cgo or SWIG: %s", strings::join(p.package_public.cxx_files, " ")))
+    if p.package_public.cxx_files.length() > 0 and not p.uses_cx() and not p.uses_swig() {
+        set_error(fmt::errorf("C++ source files not allowed when not using cx or SWIG: %s", strings::join(p.package_public.cxx_files, " ")))
         return
     }
-    if p.package_public.m_files.length() > 0 and not p.uses_cgo() and not p.uses_swig() {
-        set_error(fmt::errorf("Objective-C source files not allowed when not using cgo or SWIG: %s", strings::join(p.package_public.m_files, " ")))
+    if p.package_public.m_files.length() > 0 and not p.uses_cx() and not p.uses_swig() {
+        set_error(fmt::errorf("Objective-C source files not allowed when not using cx or SWIG: %s", strings::join(p.package_public.m_files, " ")))
         return
     }
-    if p.package_public.f_files.length() > 0 and not p.uses_cgo() and not p.uses_swig() {
-        set_error(fmt::errorf("Fortran source files not allowed when not using cgo or SWIG: %s", strings::join(p.package_public.f_files, " ")))
+    if p.package_public.f_files.length() > 0 and not p.uses_cx() and not p.uses_swig() {
+        set_error(fmt::errorf("Fortran source files not allowed when not using cx or SWIG: %s", strings::join(p.package_public.f_files, " ")))
         return
     }
 }
@@ -2087,13 +2087,13 @@ function (mutable p: &Package).set_build_info(ctx: context::Context, mutable f: 
     if p.package_public.default_godebug != "" {
         append_setting("DefaultGODEBUG", p.package_public.default_godebug)
     }
-    let mutable cgo = "0"
-    if cfg::build_context.cgo_enabled {
-        cgo = "1"
+    let mutable cx = "0"
+    if cfg::build_context.cx_enabled {
+        cx = "1"
     }
-    append_setting("CGO_ENABLED", cgo)
-    if cfg::build_context.cgo_enabled and not cfg::build_trimpath {
-        for name in ([string]) { "CGO_CFLAGS", "CGO_CPPFLAGS", "CGO_CXXFLAGS", "CGO_LDFLAGS" } {
+    append_setting("CX_ENABLED", cx)
+    if cfg::build_context.cx_enabled and not cfg::build_trimpath {
+        for name in ([string]) { "CX_CFLAGS", "CX_CPPFLAGS", "CX_CXXFLAGS", "CX_LDFLAGS" } {
             append_setting(name, cfg::getenv(name))
         }
     }
@@ -2248,10 +2248,10 @@ export function linker_deps(s: &modload::Loader, p: &Package) -> ([string], Erro
     {
         let what = external_linking_reason(s, p)
         if what != "" and cfg::build_context.compiler != "gccgo" {
-            if not cfg::build_context.cgo_enabled {
-                return (nil, fmt::errorf("%s requires external (cgo) linking, but cgo is not enabled", what))
+            if not cfg::build_context.cx_enabled {
+                return (nil, fmt::errorf("%s requires external (cx) linking, but cx is not enabled", what))
             }
-            deps = deps.appending("runtime/cgo")
+            deps = deps.appending("runtime/cx")
         }
     }
     if cfg::goarch == "arm" {
@@ -2273,7 +2273,7 @@ export function linker_deps(s: &modload::Loader, p: &Package) -> ([string], Erro
 }
 
 // external_linking_reason reports the reason external linking is required
-// even for programs that do not use cgo, or the empty string if external
+// even for programs that do not use cx, or the empty string if external
 // linking is not required.
 function external_linking_reason(s: &modload::Loader, p: &Package) -> string {
     if platform::must_link_external(cfg::goos, cfg::goarch, false) {
@@ -2339,7 +2339,7 @@ function (p: &Package).mk_abs(mutable list: [string]) -> [string] {
 // Package.internal_go_files returns the list of Go files being built for the package,
 // using absolute paths.
 export function (mutable p: &Package).internal_go_files() -> [string] {
-    return p.mk_abs(str::string_list(p.package_public.go_files, p.package_public.cgo_files, p.package_public.test_go_files))
+    return p.mk_abs(str::string_list(p.package_public.go_files, p.package_public.cx_files, p.package_public.test_go_files))
 }
 
 // Package.internal_x_go_files returns the list of Go files being built for the XTest package,
@@ -2352,7 +2352,7 @@ export function (mutable p: &Package).internal_x_go_files() -> [string] {
 // using absolute paths. "Possibly relevant" means that files are not excluded
 // due to build tags, but files with names beginning with . or _ are still excluded.
 export function (mutable p: &Package).internal_all_go_files() -> [string] {
-    return p.mk_abs(str::string_list(p.package_public.ignored_go_files, p.package_public.go_files, p.package_public.cgo_files, p.package_public.test_go_files, p.package_public.x_test_go_files))
+    return p.mk_abs(str::string_list(p.package_public.ignored_go_files, p.package_public.go_files, p.package_public.cx_files, p.package_public.test_go_files, p.package_public.x_test_go_files))
 }
 
 // Package.uses_swig reports whether the package needs to run SWIG.
@@ -2360,9 +2360,9 @@ export function (p: &Package).uses_swig() -> boolean {
     return p.package_public.swig_files.length() > 0 or p.package_public.swig_cxx_files.length() > 0
 }
 
-// Package.uses_cgo reports whether the package needs to run cgo
-export function (p: &Package).uses_cgo() -> boolean {
-    return p.package_public.cgo_files.length() > 0
+// Package.uses_cx reports whether the package needs to run cx
+export function (p: &Package).uses_cx() -> boolean {
+    return p.package_public.cx_files.length() > 0
 }
 
 // package_list returns the list of packages in the dag rooted at roots
@@ -3004,7 +3004,7 @@ export function select_cover_packages(s: &modload::Loader, roots: [&Package], ma
         if p.package_public.import_path == "unsafe" {
             continue
         }
-        if p.package_public.go_files.length() + p.package_public.cgo_files.length() == 0 {
+        if p.package_public.go_files.length() + p.package_public.cx_files.length() == 0 {
             continue
         }
         if cfg::build_cover_mode == "atomic" and p.package_public.standard and (p.package_public.import_path == "sync/atomic" or p.package_public.import_path == "internal/runtime/atomic") {

@@ -40,7 +40,7 @@
 // The code used in builds to interpret the GOEXPERIMENT variable
 // is in the separate package [internal/buildcfg].
 
-// X 0.0.2 — src/internal/goexperiment/flags.x
+// X 0.0.3 — src/internal/goexperiment/flags.x
 module goexperiment
 
 // Flags is the set of experiments that can be enabled or disabled in
@@ -59,7 +59,7 @@ export struct Flags {
     export regabi_args: boolean,
     export heap_minimum512_ki_b: boolean,
     export arenas: boolean,
-    export cgo_check2: boolean,
+    export cx_check2: boolean,
     export loop_var: boolean,
     export new_inliner: boolean,
     export dwarf5: boolean,

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/complex.x
+// X 0.0.3 — src/runtime/complex.x
 module runtime
 
 // inf2one returns a signed 1 if f is an infinity and a signed 0 otherwise.

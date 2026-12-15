@@ -8,7 +8,7 @@
 // Go 1 compatibility guidelines.
 // 
 
-// X 0.0.2 — src/unsafe/unsafe.x
+// X 0.0.3 — src/unsafe/unsafe.x
 module unsafe
 
 // ArbitraryType is here for the purposes of documentation only and is not actually

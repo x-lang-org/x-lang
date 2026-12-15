@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/link/internal/ld/config.x
+// X 0.0.3 — src/cmd/link/internal/ld/config.x
 module ld
 
 import fmt
@@ -155,8 +155,8 @@ function must_link_external(mutable ctxt: &Link) -> (mutable res: boolean, mutab
     if *flag_asan {
         return (true, "asan")
     }
-    if iscgo and platform::must_link_external(buildcfg::goos, buildcfg::goarch, true) {
-        return (true, buildcfg::goarch + " does not support internal cgo")
+    if iscx and platform::must_link_external(buildcfg::goos, buildcfg::goarch, true) {
+        return (true, buildcfg::goarch + " does not support internal cx")
     }
     when ctxt.target.build_mode is {
         BUILD_MODE_C_ARCHIVE => {
@@ -195,7 +195,7 @@ function must_link_external(mutable ctxt: &Link) -> (mutable res: boolean, mutab
 // determine_link_mode sets ctxt.LinkMode.
 // It is called after flags are processed and inputs are processed,
 // so the ctxt.LinkMode variable has an initial value from the -linkmode
-// flag and the iscgo, externalobj, and unknownObjFormat variables are set.
+// flag and the iscx, externalobj, and unknownObjFormat variables are set.
 function determine_link_mode(mutable ctxt: &Link) {
     let (ext_needed, ext_reason) = must_link_external(ctxt)
     let mutable via = ""
@@ -214,7 +214,7 @@ function determine_link_mode(mutable ctxt: &Link) {
                 if prefer_external and ctxt.debugvlog > 0 {
                     ctxt.logf("external linking prefer list is %v\n", preferlinkext)
                 }
-                if ext_needed or (iscgo and (externalobj or prefer_external)) {
+                if ext_needed or (iscx and (externalobj or prefer_external)) {
                     ctxt.target.link_mode = LINK_EXTERNAL
                 } else {
                     ctxt.target.link_mode = LINK_INTERNAL

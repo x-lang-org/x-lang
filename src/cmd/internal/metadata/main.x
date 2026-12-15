@@ -8,7 +8,7 @@
 // is not installed. cmd/dist does "go run main.go" directly.
 //x:build ignore
 
-// X 0.0.2 — src/cmd/internal/metadata/main.x
+// X 0.0.3 — src/cmd/internal/metadata/main.x
 module main
 
 import cmd.internal.osinfo

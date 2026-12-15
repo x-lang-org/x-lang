@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/defs_openbsd_riscv64.x
+// X 0.0.3 — src/runtime/defs_openbsd_riscv64.x
 module runtime
 
 import unsafe
@@ -187,7 +187,7 @@ struct Siginfo_inner {
     si_signo: int32,
     si_code: int32,
     si_errno: int32,
-    pad_cgo_0: [byte; 4],
+    pad_cx_0: [byte; 4],
     data: [byte; 120],
 }
 
@@ -195,7 +195,7 @@ struct Stackt {
     ss_sp: uintptr,
     ss_size: uintptr,
     ss_flags: int32,
-    pad_cgo_0: [byte; 4],
+    pad_cx_0: [byte; 4],
 }
 
 struct Timespec {

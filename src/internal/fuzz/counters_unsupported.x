@@ -9,7 +9,7 @@
 //
 //x:build !((darwin || linux || windows || freebsd || openbsd) && (amd64 || arm64 || loong64))
 
-// X 0.0.2 — src/internal/fuzz/counters_unsupported.x
+// X 0.0.3 — src/internal/fuzz/counters_unsupported.x
 module fuzz
 
 // coverage returns a [byte] containing unique 8-bit counters for each edge of

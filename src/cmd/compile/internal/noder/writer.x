@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/compile/internal/noder/writer.x
+// X 0.0.3 — src/cmd/compile/internal/noder/writer.x
 module noder
 
 import fmt
@@ -45,7 +45,7 @@ struct PkgWriter {
     typ_decls: {&types2::TypeName: TypeDeclGen},
     method_idx: {&types2::Func: integer},
     linknames: {types2::Object: struct { remote: string, std: boolean }},
-    cgo_pragmas: [[string]],
+    cx_pragmas: [[string]],
 }
 
 export function (self_recv: &PkgWriter).dump_to(out0: io::Writer) -> [byte; 8] {
@@ -2769,7 +2769,7 @@ function (mutable pw: &PkgWriter).collect_decls(noders: [&Noder]) {
     for p in noders {
         let mutable file = FileImports {}
         syntax::walk(p.file, &DeclCollector { pw: pw, typegen: &typegen, file: &file })
-        pw.cgo_pragmas = pw.cgo_pragmas.extend(p.pragcgobuf)
+        pw.cx_pragmas = pw.cx_pragmas.extend(p.pragcxbuf)
         for l in p.linknames {
             let mutable directive = "go:linkname"
             if l.std {
@@ -2822,9 +2822,9 @@ function (mutable pw: &PkgWriter).check_pragmas(p: syntax::Pragma, allowed: ir::
 }
 
 function (mutable w: &Writer).pkg_init(noders: [&Noder]) {
-    w.encoder.len(w.p.cgo_pragmas.length())
-    for cgo_pragma in w.p.cgo_pragmas {
-        w.encoder.strings(cgo_pragma)
+    w.encoder.len(w.p.cx_pragmas.length())
+    for cx_pragma in w.p.cx_pragmas {
+        w.encoder.strings(cx_pragma)
     }
     w.pkg_init_order()
     w.encoder.sync(pkgbits::SYNC_DECLS)

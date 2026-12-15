@@ -13,7 +13,7 @@
 // resources, or cause panics.
 // 
 
-// X 0.0.2 — src/debug/elf/file.x
+// X 0.0.3 — src/debug/elf/file.x
 module elf
 
 import bytes

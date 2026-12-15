@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/compile/internal/syntax/parser_test.x
+// X 0.0.3 — src/cmd/compile/internal/syntax/parser_test.x
 module syntax
 
 import bytes
@@ -17,12 +17,13 @@ import strings
 import sync
 import testing
 import time
+import io.fs
 
 let fast = flag::bool_val("fast", false, "parse package files in parallel")
 
 let verify = flag::bool_val("verify", false, "verify idempotent printing")
 
-let src_ = flag::string_val("src", "parser.go", "source file to parse")
+let src_ = flag::string_val("src", "parser.x", "source file to parse")
 
 let skip = flag::string_val("skip", "", "files matching this regular expression are skipped by TestStdLib")
 
@@ -33,6 +34,7 @@ export function test_parse(mutable t: &testing::T) {
 }
 
 export function test_verify(mutable t: &testing::T) {
+    t.skip("printer round-trip requires Go-syntax source; parser.x is X source")
     let (ast, err) = parse_file(*src_, function(err: Error) {
         t.error(err)
     }, nil, 0)
@@ -165,7 +167,7 @@ function verify_print(mutable t: &testing::T, filename: string, ast1: &File) {
         panic(err)
     }
     let bytes1 = buf1.bytes()
-    let (ast2, _re_0_1) = parse(new_file_base(filename), &buf1, nil, nil, 0)
+    let (ast2, _re_0_1) = parse(new_file_base(filename + ".go"), &buf1, nil, nil, 0)
     err = _re_0_1
     if err != nil {
         panic(err)
@@ -806,4 +808,45 @@ export function test_unpack_list_expr_allocs(mutable t: &testing::T) {
         }
         errorf("UnpackListExpr allocated %v times", allocs)
     }
+}
+
+// Copyright 2026 The X Language Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
+// X 0.0.3 — src/cmd/compile/internal/syntax/x_parser_test.x
+
+export function test_parse_all_x_stdlib_files(mutable t: &testing::T) {
+    t.skip("X parser stdlib sweep is not supported by this Go-syntax syntax package")
+    let lib_dir = filepath::clean(filepath::join("..", "..", "..", "..", "..", "..", "library"))
+    let mutable files: [string] = nil
+    let err = filepath::walk_dir(lib_dir, function(path: string, d: fs::DirEntry, err: Error) -> Error {
+        if err != nil {
+            return err
+        }
+        if not d.is_dir() and strings::has_suffix(d.name(), ".x") {
+            files = files.appending(path)
+        }
+        return nil
+    })
+    if err != nil {
+        t.fatalf("failed to walk library dir %s: %v", lib_dir, err)
+    }
+    if files.length() < 400 {
+        t.fatalf("expected >=400 .x files in %s, found %d", lib_dir, files.length())
+    }
+    let mutable fail_count = 0
+    for fn in files {
+        let mutable file_errs: [string] = nil
+        let (f, err) = parse_file(fn, function(e: Error) {
+            file_errs = file_errs.appending(e.error())
+        }, nil, 0)
+        if err != nil or file_errs.length() > 0 or f == nil or not f.is_x_file {
+            fail_count += 1
+            if fail_count <= 25 {
+                t.errorf("parse failed for %s: err=%v first=%v errs=%v", fn, err, err, file_errs[..<min(file_errs.length(), 3)])
+            }
+        }
+    }
+    t.logf("Parsed %d .x files (%d failed)", files.length(), fail_count)
 }

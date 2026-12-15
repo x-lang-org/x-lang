@@ -3,7 +3,7 @@
 # See issue 33139.
 
 [!compiler:gc] skip
-[!cgo] skip
+[!cx] skip
 [short] skip 'invokes system C compiler'
 
 # External linking is not supported on linux/ppc64.

@@ -5,7 +5,7 @@
 //
 // The PNG specification is at https://www.w3.org/TR/PNG/.
 
-// X 0.0.2 — src/image/png/reader.x
+// X 0.0.3 — src/image/png/reader.x
 module png
 
 import compress.zlib

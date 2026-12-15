@@ -10,7 +10,7 @@
 //
 // Each level includes the earlier output as well.
 
-// X 0.0.2 — src/cmd/compile/internal/liveness/plive.x
+// X 0.0.3 — src/cmd/compile/internal/liveness/plive.x
 module liveness
 
 import cmp
@@ -710,7 +710,7 @@ function (mutable lv: &Liveness).enable_clobber() {
     if not base::flag.clobber_dead {
         return
     }
-    if lv.fn.pragma & ir::CGO_UNSAFE_ARGS != 0 {
+    if lv.fn.pragma & ir::CX_UNSAFE_ARGS != 0 {
         return
     }
     if lv.vars.length() > 10000 or lv.f.blocks.length() > 10000 {

@@ -10,7 +10,7 @@ mkdir $NEWGOROOT $NEWGOROOT/bin $NEWTOOLDIR
 [symlink] symlink $NEWGOROOT/pkg/include -> $GOROOT/pkg/include
 [symlink] symlink $NEWGOROOT/bin/go -> $GOROOT/bin/go
 [symlink] symlink $NEWTOOLDIR/compile$GOEXE -> $TOOLDIR/compile$GOEXE
-[symlink] symlink $NEWTOOLDIR/cgo$GOEXE -> $TOOLDIR/cgo$GOEXE
+[symlink] symlink $NEWTOOLDIR/cx$GOEXE -> $TOOLDIR/cx$GOEXE
 [symlink] symlink $NEWTOOLDIR/link$GOEXE -> $TOOLDIR/link$GOEXE
 [symlink] symlink $NEWTOOLDIR/asm$GOEXE -> $TOOLDIR/asm$GOEXE
 [symlink] symlink $NEWTOOLDIR/pack$GOEXE -> $TOOLDIR/pack$GOEXE

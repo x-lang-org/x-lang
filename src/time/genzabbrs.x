@@ -8,7 +8,7 @@
 // go run genzabbrs.go -output zoneinfo_abbrs_windows.go
 //
 
-// X 0.0.2 — src/time/genzabbrs.x
+// X 0.0.3 — src/time/genzabbrs.x
 module main
 
 import bytes

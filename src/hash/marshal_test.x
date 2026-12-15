@@ -5,7 +5,7 @@
 // BinaryMarshaler, BinaryUnmarshaler,
 // and lock in the current representations.
 
-// X 0.0.2 — src/hash/marshal_test.x
+// X 0.0.3 — src/hash/marshal_test.x
 module hash_test
 
 import bytes

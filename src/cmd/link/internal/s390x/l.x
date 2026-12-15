@@ -28,7 +28,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-// X 0.0.2 — src/cmd/link/internal/s390x/l.x
+// X 0.0.3 — src/cmd/link/internal/s390x/l.x
 module s390x
 
 const MAX_ALIGN = 32

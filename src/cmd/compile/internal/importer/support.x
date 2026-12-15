@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements support functionality for iimport.go.
 
-// X 0.0.2 — src/cmd/compile/internal/importer/support.x
+// X 0.0.3 — src/cmd/compile/internal/importer/support.x
 module importer
 
 import cmd.compile.internal.base

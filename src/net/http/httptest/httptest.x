@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package httptest provides utilities for HTTP testing.
 
-// X 0.0.2 — src/net/http/httptest/httptest.x
+// X 0.0.3 — src/net/http/httptest/httptest.x
 module httptest
 
 import bufio

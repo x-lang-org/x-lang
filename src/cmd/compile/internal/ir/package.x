@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/compile/internal/ir/package.x
+// X 0.0.3 — src/cmd/compile/internal/ir/package.x
 module ir
 
 import cmd.compile.internal.types
@@ -14,7 +14,7 @@ export struct Package {
     export funcs: [&Func],
     export externs: [&Name],
     export asm_hdr_decls: [&Name],
-    export cgo_pragmas: [[string]],
+    export cx_pragmas: [[string]],
     export embeds: [&Name],
     export plugin_exports: [&Name],
 }

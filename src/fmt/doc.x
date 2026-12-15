@@ -406,5 +406,5 @@
 // [bufio.NewReader].
 // 
 
-// X 0.0.2 — src/fmt/doc.x
+// X 0.0.3 — src/fmt/doc.x
 module fmt

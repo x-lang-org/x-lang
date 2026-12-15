@@ -18,7 +18,7 @@
 // the package aims to apply consistent validation rules across operating
 // systems.
 
-// X 0.0.2 — src/crypto/x509/x509.x
+// X 0.0.3 — src/crypto/x509/x509.x
 module x509
 
 import bytes

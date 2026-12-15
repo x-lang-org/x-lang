@@ -9,7 +9,7 @@
 // The slicing-by-8 algorithm is a faster implementation that uses a bigger
 // table (8*256*4 bytes).
 
-// X 0.0.2 — src/hash/crc32/crc32_generic.x
+// X 0.0.3 — src/hash/crc32/crc32_generic.x
 module crc32
 
 import internal.byteorder

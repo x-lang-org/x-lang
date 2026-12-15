@@ -28,17 +28,17 @@ exec ./print_trimpath_gccgo$GOEXE
 stdout ^\.[/\\]printpath[/\\]main.go
 
 
-go build -compiler=gccgo  -overlay overlay.json -o main_cgo_replace_gccgo$GOEXE ./cgo_hello_replace
-exec ./main_cgo_replace_gccgo$GOEXE
-stdout '^hello cgo\r?\n'
+go build -compiler=gccgo  -overlay overlay.json -o main_cx_replace_gccgo$GOEXE ./cx_hello_replace
+exec ./main_cx_replace_gccgo$GOEXE
+stdout '^hello cx\r?\n'
 
-go build -compiler=gccgo  -overlay overlay.json -o main_cgo_quote_gccgo$GOEXE ./cgo_hello_quote
-exec ./main_cgo_quote_gccgo$GOEXE
-stdout '^hello cgo\r?\n'
+go build -compiler=gccgo  -overlay overlay.json -o main_cx_quote_gccgo$GOEXE ./cx_hello_quote
+exec ./main_cx_quote_gccgo$GOEXE
+stdout '^hello cx\r?\n'
 
-go build -compiler=gccgo  -overlay overlay.json -o main_cgo_angle_gccgo$GOEXE ./cgo_hello_angle
-exec ./main_cgo_angle_gccgo$GOEXE
-stdout '^hello cgo\r?\n'
+go build -compiler=gccgo  -overlay overlay.json -o main_cx_angle_gccgo$GOEXE ./cx_hello_angle
+exec ./main_cx_angle_gccgo$GOEXE
+stdout '^hello cx\r?\n'
 
 go build -compiler=gccgo -overlay overlay.json -o main_call_asm_gccgo$GOEXE ./call_asm
 exec ./main_call_asm_gccgo$GOEXE
@@ -73,31 +73,31 @@ the actual code is in the overlay
 		"call_asm/asm_gc.s": "overlay/asm_gc.s",
 		"call_asm/asm_gccgo.s": "overlay/asm_gccgo.s",
 		"test_cache/main.go": "overlay/test_cache.go",
-		"cgo_hello_replace/cgo_header.h": "overlay/cgo_head.h",
-		"cgo_hello_replace/hello.c": "overlay/hello.c",
-		"cgo_hello_quote/cgo_hello.go": "overlay/cgo_hello_quote.go",
-		"cgo_hello_quote/cgo_header.h": "overlay/cgo_head.h",
-		"cgo_hello_angle/cgo_hello.go": "overlay/cgo_hello_angle.go",
-		"cgo_hello_angle/cgo_header.h": "overlay/cgo_head.h"
+		"cx_hello_replace/cx_header.h": "overlay/cx_head.h",
+		"cx_hello_replace/hello.c": "overlay/hello.c",
+		"cx_hello_quote/cx_hello.go": "overlay/cx_hello_quote.go",
+		"cx_hello_quote/cx_header.h": "overlay/cx_head.h",
+		"cx_hello_angle/cx_hello.go": "overlay/cx_hello_angle.go",
+		"cx_hello_angle/cx_header.h": "overlay/cx_head.h"
 	}
 }
--- m/cgo_hello_replace/cgo_hello_replace.go --
+-- m/cx_hello_replace/cx_hello_replace.go --
 package main
 
-// #include "cgo_header.h"
+// #include "cx_header.h"
 import "C"
 
 func main() {
 	C.say_hello()
 }
--- m/cgo_hello_replace/cgo_header.h --
+-- m/cx_hello_replace/cx_header.h --
  // Test that this header is replaced with one that has the proper declaration.
 void say_goodbye();
 
--- m/cgo_hello_replace/hello.c --
+-- m/cx_hello_replace/hello.c --
 #include <stdio.h>
 
-void say_goodbye() { puts("goodbye cgo\n"); fflush(stdout); }
+void say_goodbye() { puts("goodbye cx\n"); fflush(stdout); }
 
 -- m/overlay/f.go --
 package main
@@ -161,30 +161,30 @@ import "m/dir"
 func printMessage() {
 	dir.PrintMessage()
 }
--- m/overlay/cgo_hello_quote.go --
+-- m/overlay/cx_hello_quote.go --
 package main
 
-// #include "cgo_header.h"
+// #include "cx_header.h"
 import "C"
 
 func main() {
 	C.say_hello()
 }
--- m/overlay/cgo_hello_angle.go --
+-- m/overlay/cx_hello_angle.go --
 package main
 
-// #include <cgo_header.h>
+// #include <cx_header.h>
 import "C"
 
 func main() {
 	C.say_hello()
 }
--- m/overlay/cgo_head.h --
+-- m/overlay/cx_head.h --
 void say_hello();
 -- m/overlay/hello.c --
 #include <stdio.h>
 
-void say_hello() { puts("hello cgo\n"); fflush(stdout); }
+void say_hello() { puts("hello cx\n"); fflush(stdout); }
 -- m/overlay/asm_gc.s --
 // +build gc
 
@@ -199,11 +199,11 @@ TEXT ·foo(SB),0,$0
 main.foo:
 	ret
 
--- m/cgo_hello_quote/hello.c --
+-- m/cx_hello_quote/hello.c --
 #include <stdio.h>
 
-void say_hello() { puts("hello cgo\n"); fflush(stdout); }
--- m/cgo_hello_angle/hello.c --
+void say_hello() { puts("hello cx\n"); fflush(stdout); }
+-- m/cx_hello_angle/hello.c --
 #include <stdio.h>
 
-void say_hello() { puts("hello cgo\n"); fflush(stdout); }
+void say_hello() { puts("hello cx\n"); fflush(stdout); }

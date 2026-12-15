@@ -14,13 +14,13 @@ env GOCACHE=$WORK/gocache
 # each package once, and link the main package once.
 # Don't check the entire output at once, because the order in which the tools
 # are run is irrelevant here.
-# Finally, note that asm and cgo are run twice.
+# Finally, note that asm and cx are run twice.
 
 go build -toolexec=$PWD/mytool
 [GOARCH:amd64] stderr -count=2 '^asm'${GOEXE}' TOOLEXEC_IMPORTPATH="test/main/withasm"$'
 stderr -count=1 '^compile'${GOEXE}' TOOLEXEC_IMPORTPATH="test/main/withasm"$'
-[cgo] stderr -count=2 '^cgo'${GOEXE}' TOOLEXEC_IMPORTPATH="test/main/withcgo"$'
-[cgo] stderr -count=1 '^compile'${GOEXE}' TOOLEXEC_IMPORTPATH="test/main/withcgo"$'
+[cx] stderr -count=2 '^cx'${GOEXE}' TOOLEXEC_IMPORTPATH="test/main/withcx"$'
+[cx] stderr -count=1 '^compile'${GOEXE}' TOOLEXEC_IMPORTPATH="test/main/withcx"$'
 stderr -count=1 '^compile'${GOEXE}' TOOLEXEC_IMPORTPATH="test/main"$'
 stderr -count=1 '^link'${GOEXE}' TOOLEXEC_IMPORTPATH="test/main"$'
 
@@ -54,12 +54,12 @@ module test/main
 -- foo.go --
 // Simple package so we can test a program build with -toolexec.
 // With a dummy import, to test different TOOLEXEC_IMPORTPATH values.
-// Includes dummy uses of cgo and asm, to cover those tools as well.
+// Includes dummy uses of cx and asm, to cover those tools as well.
 package main
 
 import (
 	_ "test/main/withasm"
-	_ "test/main/withcgo"
+	_ "test/main/withcx"
 )
 
 func main() {}
@@ -75,18 +75,18 @@ package main_test
 import "testing"
 
 func TestSeparateFoo(t *testing.T) {}
--- withcgo/withcgo.go --
-package withcgo
+-- withcx/withcx.go --
+package withcx
 
 // int fortytwo()
 // {
 //     return 42;
 // }
 import "C"
--- withcgo/stub.go --
-package withcgo
+-- withcx/stub.go --
+package withcx
 
-// Stub file to ensure we build without cgo too.
+// Stub file to ensure we build without cx too.
 -- withasm/withasm.go --
 package withasm
 

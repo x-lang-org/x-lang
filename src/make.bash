@@ -22,12 +22,12 @@
 # GO_LDFLAGS: Additional go tool link arguments to use when
 # building the commands.
 #
-# CGO_ENABLED: Controls cgo usage during the build. Set it to 1
-# to include all cgo related files, .c and .go file with "cgo"
+# CX_ENABLED: Controls cx usage during the build. Set it to 1
+# to include all cx related files, .c and .go file with "cx"
 # build directive, in the build. Set it to 0 to ignore them.
 #
 # GO_EXTLINK_ENABLED: Set to 1 to invoke the host linker when building
-# packages that use cgo.  Set to 0 to do all linking internally.  This
+# packages that use cx.  Set to 0 to do all linking internally.  This
 # controls the default behavior of the linker's -linkmode option.  The
 # default value depends on the system.
 #
@@ -38,14 +38,14 @@
 # Default is "gcc". Also supported: "clang".
 #
 # CC_FOR_TARGET: Command line to run to compile C code for GOARCH.
-# This is used by cgo. Default is CC.
+# This is used by cx. Default is CC.
 #
 # CC_FOR_${GOOS}_${GOARCH}: Command line to run to compile C code for specified ${GOOS} and ${GOARCH}.
 # (for example, CC_FOR_linux_arm)
 # If this is not set, the build will use CC_FOR_TARGET if appropriate, or CC.
 #
 # CXX_FOR_TARGET: Command line to run to compile C++ code for GOARCH.
-# This is used by cgo. Default is CXX, or, if that is not set,
+# This is used by cx. Default is CXX, or, if that is not set,
 # "g++" or "clang++".
 #
 # CXX_FOR_${GOOS}_${GOARCH}: Command line to run to compile C++ code for specified ${GOOS} and ${GOARCH}.
@@ -53,7 +53,7 @@
 # If this is not set, the build will use CXX_FOR_TARGET if appropriate, or CXX.
 #
 # FC: Command line to run to compile Fortran code for GOARCH.
-# This is used by cgo. Default is "gfortran".
+# This is used by cx. Default is "gfortran".
 #
 # PKG_CONFIG: Path to pkg-config tool. Default is "pkg-config".
 #

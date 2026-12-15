@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Action graph creation (planning).
 
-// X 0.0.2 — src/cmd/go/internal/work/action.x
+// X 0.0.3 — src/cmd/go/internal/work/action.x
 module work
 
 import bufio
@@ -528,8 +528,8 @@ struct CheckCacheProvider {
 // in the cache, so the cover and compile actions know what to do.
 // Currently, we don't cache the outputs of the individual actions composing the build
 // for a single package (such as the output of the cover actor) separately from the
-// output of the final build, but if we start doing so, we could schedule the run cgo
-// and cgo compile actions earlier because they wouldn't depend on the builds of the
+// output of the final build, but if we start doing so, we could schedule the run cx
+// and cx compile actions earlier because they wouldn't depend on the builds of the
 // dependencies of the package they belong to.
 struct CheckCacheActor {
     cov_meta_file_name: string,
@@ -551,7 +551,7 @@ export function (cca: &CheckCacheActor).act(mutable b: &Builder, ctx: context::C
 
 struct CoverProvider {
     go_sources: [string],
-    cgo_sources: [string],
+    cx_sources: [string],
 }
 
 // The actor to run the cover tool to produce instrumented source files for cover
@@ -563,7 +563,7 @@ struct CoverActor {
 }
 
 export function (ca: &CoverActor).act(mutable b: &Builder, ctx: context::Context, mutable a: &Action) -> Error {
-    let (pr, err) = b.run_cover(a, ca.build_action, a.objdir, a.package.package_public.go_files, a.package.package_public.cgo_files)
+    let (pr, err) = b.run_cover(a, ca.build_action, a.objdir, a.package.package_public.go_files, a.package.package_public.cx_files)
     if err != nil {
         return err
     }
@@ -571,10 +571,10 @@ export function (ca: &CoverActor).act(mutable b: &Builder, ctx: context::Context
     return nil
 }
 
-// RunCgoActor implements the Actor interface for running the cgo command for the package.
-struct RunCgoActor {}
+// RunCxActor implements the Actor interface for running the cx command for the package.
+struct RunCxActor {}
 
-export function (c: RunCgoActor).act(mutable b: &Builder, ctx: context::Context, a: &Action) -> Error {
+export function (c: RunCxActor).act(mutable b: &Builder, ctx: context::Context, a: &Action) -> Error {
     let mutable cache_provider: &CheckCacheProvider = nil
     for a1 in a.deps {
         {
@@ -590,24 +590,24 @@ export function (c: RunCgoActor).act(mutable b: &Builder, ctx: context::Context,
     if need == 0 {
         return nil
     }
-    return b.run_cgo(ctx, a)
+    return b.run_cx(ctx, a)
 }
 
-struct CgoCompileActor {
+struct CxCompileActor {
     file: string,
     compile_func: (&Action, string, string, [string], string) -> Error,
-    get_flags_func: (&RunCgoProvider) -> [string],
+    get_flags_func: (&RunCxProvider) -> [string],
     flags: &[string],
 }
 
-export function (c: CgoCompileActor).act(b: &Builder, ctx: context::Context, mutable a: &Action) -> Error {
-    let (pr, ok) = try_as<&RunCgoProvider>(a.deps[0].provider)
+export function (c: CxCompileActor).act(b: &Builder, ctx: context::Context, mutable a: &Action) -> Error {
+    let (pr, ok) = try_as<&RunCxProvider>(a.deps[0].provider)
     if not ok {
         return nil
     }
     a.non_go_overlay = pr.non_go_overlay
     let build_action = a.triggers[0].triggers[0]
-    a.action_id = cache::subkey(build_action.action_id, "cgo compile " + c.file)
+    a.action_id = cache::subkey(build_action.action_id, "cx compile " + c.file)
     return c.compile_func(a, a.objdir, a.target, c.get_flags_func(pr), c.file)
 }
 
@@ -680,12 +680,12 @@ export function (mutable b: &Builder).compile_action(mutable mode: BuildMode, de
             })
             a.deps = a.deps.appending(cover_action)
         }
-        if p.uses_cgo() or p.uses_swig() {
+        if p.uses_cx() or p.uses_swig() {
             let mutable deps: [&Action] = [cache_action]
             if cover_action != nil {
                 deps = deps.appending(cover_action)
             }
-            a.deps = a.deps.appending(b.cgo_action(p, a.objdir, deps, cover_action != nil))
+            a.deps = a.deps.appending(b.cx_action(p, a.objdir, deps, cover_action != nil))
         }
         return a
     })
@@ -707,10 +707,10 @@ export function (mutable b: &Builder).compile_action(mutable mode: BuildMode, de
     return a
 }
 
-function (mutable b: &Builder).cgo_action(p: &load::Package, objdir: string, deps: [&Action], has_cover: boolean) -> &Action {
-    let cgo_collect_action = b.cache_action("cgo collect", p, function() -> &Action {
-        let run_cgo = b.cache_action("cgo run", p, function() -> &Action {
-            return &Action { package: p, mode: "cgo run", actor: &RunCgoActor {}, objdir: objdir, deps: deps }
+function (mutable b: &Builder).cx_action(p: &load::Package, objdir: string, deps: [&Action], has_cover: boolean) -> &Action {
+    let cx_collect_action = b.cache_action("cx collect", p, function() -> &Action {
+        let run_cx = b.cache_action("cx run", p, function() -> &Action {
+            return &Action { package: p, mode: "cx run", actor: &RunCxActor {}, objdir: objdir, deps: deps }
         })
         let (swig_go, swig_c, swig_cxx) = b.swig_outputs(p, objdir)
         let mutable oseq = 0
@@ -718,36 +718,36 @@ function (mutable b: &Builder).cgo_action(p: &load::Package, objdir: string, dep
             oseq += 1
             return objdir + fmt::sprintf("_x%03d.o", oseq)
         }
-        let compile_action = function(file: string, get_flags_func: (&RunCgoProvider) -> [string], compile_func: (&Action, string, string, [string], string) -> Error) -> &Action {
-            let mode = "cgo compile " + file
+        let compile_action = function(file: string, get_flags_func: (&RunCxProvider) -> [string], compile_func: (&Action, string, string, [string], string) -> Error) -> &Action {
+            let mode = "cx compile " + file
             return b.cache_action(mode, p, function() -> &Action {
                 return &Action {
                     package: p,
                     mode: mode,
-                    actor: &CgoCompileActor { file: file, get_flags_func: get_flags_func, compile_func: compile_func },
-                    deps: [run_cgo],
+                    actor: &CxCompileActor { file: file, get_flags_func: get_flags_func, compile_func: compile_func },
+                    deps: [run_cx],
                     objdir: objdir,
                     target: next_ofile(),
                 }
             })
         }
         let mutable collect_deps: [&Action] = nil
-        let mutable cgo_files = p.package_public.cgo_files
+        let mutable cx_files = p.package_public.cx_files
         if has_cover {
-            cgo_files = slices::clone(cgo_files)
-            for i in 0..<cgo_files.length() {
-                cgo_files[i] = strings::trim_suffix(cgo_files[i], ".go") + ".cover.go"
+            cx_files = slices::clone(cx_files)
+            for i in 0..<cx_files.length() {
+                cx_files[i] = strings::trim_suffix(cx_files[i], ".go") + ".cover.go"
             }
         }
-        let mutable cfiles = ["_cgo_export.c"]
-        for fn in slices::concat(cgo_files, swig_go) {
-            cfiles = cfiles.appending(strings::trim_suffix(filepath::base(fn), ".go") + ".cgo2.c")
+        let mutable cfiles = ["_cx_export.c"]
+        for fn in slices::concat(cx_files, swig_go) {
+            cfiles = cfiles.appending(strings::trim_suffix(filepath::base(fn), ".go") + ".cx2.c")
         }
         for f in cfiles {
-            collect_deps = collect_deps.appending(compile_action(objdir + f, (&RunCgoProvider)::cflags_inner, b.gcc))
+            collect_deps = collect_deps.appending(compile_action(objdir + f, (&RunCxProvider)::cflags_inner, b.gcc))
         }
         let mutable sfiles: [string] = nil
-        if p.package_public.standard and p.package_public.import_path == "runtime/cgo" {
+        if p.package_public.standard and p.package_public.import_path == "runtime/cx" {
             for f in p.package_public.s_files {
                 if strings::has_prefix(f, "gcc_") {
                     sfiles = sfiles.appending(f)
@@ -757,19 +757,19 @@ function (mutable b: &Builder).cgo_action(p: &load::Package, objdir: string, dep
             sfiles = p.package_public.s_files
         }
         for f in sfiles {
-            collect_deps = collect_deps.appending(compile_action(f, (&RunCgoProvider)::cflags_inner, b.gas))
+            collect_deps = collect_deps.appending(compile_action(f, (&RunCxProvider)::cflags_inner, b.gas))
         }
         for f in slices::concat(p.package_public.c_files, p.package_public.m_files, swig_c) {
-            collect_deps = collect_deps.appending(compile_action(f, (&RunCgoProvider)::cflags_inner, b.gcc))
+            collect_deps = collect_deps.appending(compile_action(f, (&RunCxProvider)::cflags_inner, b.gcc))
         }
         for f in slices::concat(p.package_public.cxx_files, swig_cxx) {
-            collect_deps = collect_deps.appending(compile_action(f, (&RunCgoProvider)::cxxflags_inner, b.gxx))
+            collect_deps = collect_deps.appending(compile_action(f, (&RunCxProvider)::cxxflags_inner, b.gxx))
         }
         for f in p.package_public.f_files {
-            collect_deps = collect_deps.appending(compile_action(f, (&RunCgoProvider)::fflags_inner, b.gfortran))
+            collect_deps = collect_deps.appending(compile_action(f, (&RunCxProvider)::fflags_inner, b.gfortran))
         }
         return &Action {
-            mode: "collect cgo",
+            mode: "collect cx",
             actor: function(b: &Builder, ctx: context::Context, mutable a: &Action) -> Error {
                 a.provider = a.deps[0].deps[0].provider
                 return nil
@@ -778,7 +778,7 @@ function (mutable b: &Builder).cgo_action(p: &load::Package, objdir: string, dep
             objdir: objdir,
         }
     })
-    return cgo_collect_action
+    return cx_collect_action
 }
 
 // Builder.vet_action returns the action for running go vet on package p.
@@ -925,7 +925,7 @@ function (mutable b: &Builder).add_transitive_link_deps(s: &modload::Loader, mut
 // and so a.Deps[0] is the corresponding build action.
 function (b: &Builder).add_install_header_action(mutable a: &Action) {
     let mutable p = a.package
-    if p.uses_cgo() and (cfg::build_buildmode == "c-archive" or cfg::build_buildmode == "c-shared") {
+    if p.uses_cx() and (cfg::build_buildmode == "c-archive" or cfg::build_buildmode == "c-shared") {
         let mutable hdr_target = a.target[..<a.target.length() - filepath::ext(a.target).length()] + ".h"
         if cfg::build_context.compiler == "gccgo" and cfg::build_o == "" {
             let (dir, mutable file) = filepath::split(hdr_target)
@@ -997,7 +997,7 @@ function (mutable b: &Builder).link_shared_action(s: &modload::Loader, mode: Bui
                     a1.deps = a1.deps.appending(b.compile_action(dep_mode, dep_mode, p))
                 }
             }
-            add(a1, "runtime/cgo", false)
+            add(a1, "runtime/cx", false)
             if cfg::goarch == "arm" {
                 add(a1, "math", false)
             }

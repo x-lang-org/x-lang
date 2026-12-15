@@ -4,7 +4,7 @@
 // Package sha256 implements the SHA224 and SHA256 hash algorithms as defined
 // in FIPS 180-4.
 
-// X 0.0.2 — src/crypto/sha256/sha256.x
+// X 0.0.3 — src/crypto/sha256/sha256.x
 module sha256
 
 import crypto

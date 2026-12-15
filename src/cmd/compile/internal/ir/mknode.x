@@ -5,7 +5,7 @@
 // Note: this program must be run in this directory.
 //   go run mknode.go
 
-// X 0.0.2 — src/cmd/compile/internal/ir/mknode.x
+// X 0.0.3 — src/cmd/compile/internal/ir/mknode.x
 module main
 
 import bytes

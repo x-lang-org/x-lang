@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !windows
 
-// X 0.0.2 — src/internal/filepathlite/path_nonwindows.x
+// X 0.0.3 — src/internal/filepathlite/path_nonwindows.x
 module filepathlite
 
 function post_clean(out: &Lazybuf) {

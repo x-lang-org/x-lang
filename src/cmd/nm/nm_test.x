@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/nm/nm_test.x
+// X 0.0.3 — src/cmd/nm/nm_test.x
 module main
 
 import internal.obscuretestdata
@@ -55,7 +55,7 @@ export function test_non_go_execs(mutable t: &testing::T) {
     }
 }
 
-function test_go_exec_inner(mutable t: &testing::T, iscgo: boolean, isexternallinker: boolean) {
+function test_go_exec_inner(mutable t: &testing::T, iscx: boolean, isexternallinker: boolean) {
     t.parallel()
     let tmpdir = t.temp_dir()
     let src = filepath::join(tmpdir, "a.go")
@@ -63,7 +63,7 @@ function test_go_exec_inner(mutable t: &testing::T, iscgo: boolean, isexternalli
     if err != nil {
         t.fatal(err)
     }
-    err = template::must(template::new("main").parse(TESTEXEC)).execute(file, iscgo)
+    err = template::must(template::new("main").parse(TESTEXEC)).execute(file, iscx)
     {
         let e = file.close()
         if err == nil {
@@ -75,7 +75,7 @@ function test_go_exec_inner(mutable t: &testing::T, iscgo: boolean, isexternalli
     }
     let exe = filepath::join(tmpdir, "a.exe")
     let mutable args = ["build", "-o", exe]
-    if iscgo {
+    if iscx {
         let mutable linkmode = "internal"
         if isexternallinker {
             linkmode = "external"
@@ -121,7 +121,7 @@ function test_go_exec_inner(mutable t: &testing::T, iscgo: boolean, isexternalli
         if runtime::GOOS == "aix" {
             when code is {
                 "T" | "t" | "R" | "r" => {
-                    return iscgo
+                    return iscx
                 }
                 "D" | "d" | "B" | "b" => {
                     return true
@@ -194,7 +194,7 @@ export function test_go_exec(t: &testing::T) {
     test_go_exec_inner(t, false, false)
 }
 
-function test_go_lib_inner(mutable t: &testing::T, iscgo: boolean) {
+function test_go_lib_inner(mutable t: &testing::T, iscx: boolean) {
     t.parallel()
     let tmpdir = t.temp_dir()
     let gopath = filepath::join(tmpdir, "gopath")
@@ -209,7 +209,7 @@ function test_go_lib_inner(mutable t: &testing::T, iscgo: boolean) {
     if err != nil {
         t.fatal(err)
     }
-    err = template::must(template::new("mylib").parse(TESTLIB)).execute(file, iscgo)
+    err = template::must(template::new("mylib").parse(TESTLIB)).execute(file, iscx)
     {
         let e = file.close()
         if err == nil {
@@ -242,18 +242,18 @@ function test_go_lib_inner(mutable t: &testing::T, iscgo: boolean) {
         export found: boolean,
     }
     let mutable syms: [SymType] = [SymType { type: "B", name: "mylib.Testdata", c_sym: false, found: false }, SymType { type: "T", name: "mylib.Testfunc", c_sym: false, found: false }]
-    if iscgo {
-        syms = syms.appending(SymType { type: "B", name: "mylib.TestCgodata", c_sym: false, found: false })
-        syms = syms.appending(SymType { type: "T", name: "mylib.TestCgofunc", c_sym: false, found: false })
+    if iscx {
+        syms = syms.appending(SymType { type: "B", name: "mylib.TestCxdata", c_sym: false, found: false })
+        syms = syms.appending(SymType { type: "T", name: "mylib.TestCxfunc", c_sym: false, found: false })
         if runtime::GOOS == "darwin" or runtime::GOOS == "ios" or (runtime::GOOS == "windows" and runtime::GOARCH == "386") {
-            syms = syms.appending(SymType { type: "D", name: "_cgodata", c_sym: true, found: false })
-            syms = syms.appending(SymType { type: "T", name: "_cgofunc", c_sym: true, found: false })
+            syms = syms.appending(SymType { type: "D", name: "_cxdata", c_sym: true, found: false })
+            syms = syms.appending(SymType { type: "T", name: "_cxfunc", c_sym: true, found: false })
         } else if runtime::GOOS == "aix" {
-            syms = syms.appending(SymType { type: "D", name: "cgodata", c_sym: true, found: false })
-            syms = syms.appending(SymType { type: "T", name: ".cgofunc", c_sym: true, found: false })
+            syms = syms.appending(SymType { type: "D", name: "cxdata", c_sym: true, found: false })
+            syms = syms.appending(SymType { type: "T", name: ".cxfunc", c_sym: true, found: false })
         } else {
-            syms = syms.appending(SymType { type: "D", name: "cgodata", c_sym: true, found: false })
-            syms = syms.appending(SymType { type: "T", name: "cgofunc", c_sym: true, found: false })
+            syms = syms.appending(SymType { type: "D", name: "cxdata", c_sym: true, found: false })
+            syms = syms.appending(SymType { type: "T", name: "cxfunc", c_sym: true, found: false })
         }
     }
     for line in strings::split(out as string, "\n") {
@@ -261,7 +261,7 @@ function test_go_lib_inner(mutable t: &testing::T, iscgo: boolean) {
         let mutable typ: string = ""
         let mutable name: string = ""
         let mutable csym: boolean = false
-        if iscgo {
+        if iscx {
             if f.length() < 4 {
                 continue
             }
@@ -298,4 +298,4 @@ export function test_go_lib(t: &testing::T) {
 
 const TESTEXEC = "\npackage main\n\nimport \"fmt\"\n{{if .}}import \"C\"\n{{end}}\n\nfunc main() {\n\ttestfunc()\n}\n\nvar testdata uint32\n\nfunc testfunc() {\n\tfmt.Printf(\"main=%p\\n\", main)\n\tfmt.Printf(\"testfunc=%p\\n\", testfunc)\n\tfmt.Printf(\"testdata=%p\\n\", &testdata)\n}\n"
 
-const TESTLIB = "\npackage mylib\n\n{{if .}}\n// int cgodata = 5;\n// void cgofunc(void) {}\nimport \"C\"\n\nvar TestCgodata = C.cgodata\n\nfunc TestCgofunc() {\n\tC.cgofunc()\n}\n{{end}}\n\nvar Testdata uint32\n\nfunc Testfunc() {}\n"
+const TESTLIB = "\npackage mylib\n\n{{if .}}\n// int cxdata = 5;\n// void cxfunc(void) {}\nimport \"C\"\n\nvar TestCxdata = C.cxdata\n\nfunc TestCxfunc() {\n\tC.cxfunc()\n}\n{{end}}\n\nvar Testdata uint32\n\nfunc Testfunc() {}\n"

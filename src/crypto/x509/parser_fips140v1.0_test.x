@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build fips140v1.0
 
-// X 0.0.2 — src/crypto/x509/parser_fips140v1.0_test.x
+// X 0.0.3 — src/crypto/x509/parser_fips140v1.0_test.x
 module x509
 
 import testing

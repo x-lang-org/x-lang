@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package fmtcmd implements the “go fmt” command.
 
-// X 0.0.2 — src/cmd/go/internal/fmtcmd/fmt.x
+// X 0.0.3 — src/cmd/go/internal/fmtcmd/fmt.x
 module fmtcmd
 
 import context

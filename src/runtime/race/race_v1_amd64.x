@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (linux && !amd64.v3) || darwin || freebsd || netbsd || openbsd || windows
 
-// X 0.0.2 — src/runtime/race/race_v1_amd64.x
+// X 0.0.3 — src/runtime/race/race_v1_amd64.x
 module race
 
 import runtime.race.internal.amd64v1 as _

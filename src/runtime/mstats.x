@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Memory statistics
 
-// X 0.0.2 — src/runtime/mstats.x
+// X 0.0.3 — src/runtime/mstats.x
 module runtime
 
 import internal.runtime.atomic

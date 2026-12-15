@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/symtab.x
+// X 0.0.3 — src/runtime/symtab.x
 module runtime
 
 import internal.abi
@@ -64,8 +64,8 @@ export function (mutable ci: &Frames).next() -> (Frame, boolean) {
         }
         let func_info = findfunc(pc)
         if not func_info.valid() {
-            if cgo_symbolizer_available() {
-                ci.frames = ci.frames.extend(expand_cgo_frames(pc))
+            if cx_symbolizer_available() {
+                ci.frames = ci.frames.extend(expand_cx_frames(pc))
             }
             continue
         }
@@ -196,14 +196,14 @@ function runtime_expand_final_inline_frame(mutable stk: [uintptr]) -> [uintptr] 
     return stk
 }
 
-//x:linkname expand_cgo_frames runtime.expandCgoFrames
-// expand_cgo_frames expands frame information for pc, known to be
-// a non-Go function, using the cgoSymbolizer hook. expandCgoFrames
+//x:linkname expand_cx_frames runtime.expandCxFrames
+// expand_cx_frames expands frame information for pc, known to be
+// a non-Go function, using the cxSymbolizer hook. expandCxFrames
 // returns nil if pc could not be expanded.
-// Preconditions: cgoSymbolizerAvailable returns true.
-function expand_cgo_frames(pc: uintptr) -> [Frame] {
-    let mutable arg = CgoSymbolizerArg { pc: pc }
-    call_cgo_symbolizer(&arg)
+// Preconditions: cxSymbolizerAvailable returns true.
+function expand_cx_frames(pc: uintptr) -> [Frame] {
+    let mutable arg = CxSymbolizerArg { pc: pc }
+    call_cx_symbolizer(&arg)
     if arg.file == nil and arg.func_name == nil {
         return nil
     }
@@ -220,10 +220,10 @@ function expand_cgo_frames(pc: uintptr) -> [Frame] {
         if arg.more == 0 {
             break
         }
-        call_cgo_symbolizer(&arg)
+        call_cx_symbolizer(&arg)
     }
     arg.pc = 0
-    call_cgo_symbolizer(&arg)
+    call_cx_symbolizer(&arg)
     return frames
 }
 
@@ -389,7 +389,7 @@ let mutable modules_slice: &[&Moduledata]
 // A module is active once its gcdatamask and gcbssmask have been
 // assembled and it is usable by the GC.
 // This is nosplit/nowritebarrier because it is called by the
-// cgo pointer checking code.
+// cx pointer checking code.
 //x:nosplit
 //x:nowritebarrier
 function active_modules() -> [&Moduledata] {

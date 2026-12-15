@@ -5,7 +5,7 @@
 // license that can be found in the LICENSE file.
 // This file implements typechecking of literals.
 
-// X 0.0.2 — src/x/types/literals.x
+// X 0.0.3 — src/x/types/literals.x
 module types
 
 import x.ast

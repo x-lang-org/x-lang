@@ -5,7 +5,6 @@
 //go:build libfuzzer
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 
 // Based on race_arm64.s; see commentary there.
@@ -33,14 +32,14 @@ TEXT	runtime·libfuzzerCallTraceIntCmp(SB), NOSPLIT, $8-32
 	// Save the original return address in a local variable
 	MOVD	R30, savedRetAddr-8(SP)
 
-	MOVD	g_m(g), R10
+	MOVD	G_inner_m(g), R10
 
 	// Switch to g0 stack.
 	MOVD	RSP, R19	// callee-saved, preserved across the CALL
-	MOVD	m_g0(R10), R11
+	MOVD	M_inner_g0(R10), R11
 	CMP	R11, g
 	BEQ	call	// already on g0
-	MOVD	(g_sched+gobuf_sp)(R11), R12
+	MOVD	(G_inner_sched+Gobuf_sp)(R11), R12
 	MOVD	R12, RSP
 call:
 	// Load address of the ret sled into the default register for the return
@@ -80,14 +79,14 @@ TEXT	runtime·libfuzzerCall4(SB), NOSPLIT, $0-40
 	MOVD	s2+24(FP), RARG2
 	MOVD	result+32(FP), RARG3
 
-	MOVD	g_m(g), R10
+	MOVD	G_inner_m(g), R10
 
 	// Switch to g0 stack.
 	MOVD	RSP, R19	// callee-saved, preserved across the CALL
-	MOVD	m_g0(R10), R11
+	MOVD	M_inner_g0(R10), R11
 	CMP	R11, g
 	BEQ	call	// already on g0
-	MOVD	(g_sched+gobuf_sp)(R11), R12
+	MOVD	(G_inner_sched+Gobuf_sp)(R11), R12
 	MOVD	R12, RSP
 call:
 	BL	R9
@@ -101,14 +100,14 @@ TEXT	runtime·libfuzzerCallWithTwoByteBuffers(SB), NOSPLIT, $0-24
 	MOVD	start+8(FP), R0
 	MOVD	end+16(FP), R1
 
-	MOVD	g_m(g), R10
+	MOVD	G_inner_m(g), R10
 
 	// Switch to g0 stack.
 	MOVD	RSP, R19	// callee-saved, preserved across the CALL
-	MOVD	m_g0(R10), R11
+	MOVD	M_inner_g0(R10), R11
 	CMP	R11, g
 	BEQ	call	// already on g0
-	MOVD	(g_sched+gobuf_sp)(R11), R12
+	MOVD	(G_inner_sched+Gobuf_sp)(R11), R12
 	MOVD	R12, RSP
 call:
 	BL	R9

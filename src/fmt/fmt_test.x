@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/fmt/fmt_test.x
+// X 0.0.3 — src/fmt/fmt_test.x
 module fmt_test
 
 import bytes
@@ -869,13 +869,13 @@ export function (p: PanicS).string() -> string {
     panic(p.message)
 }
 
-// PanicGo is a type that panics in GoString.
-export struct PanicGo {
+// Panicx is a type that panics in GoString.
+export struct Panicx {
     message: any,
 }
 
 // Value receiver.
-export function (p: PanicGo).go_string() -> string {
+export function (p: Panicx).go_string() -> string {
     panic(p.message)
 }
 
@@ -893,10 +893,10 @@ let panictests: [struct { fmt: string, in: any, out: string }] = [
     struct { fmt: string, in: any, out: string } { fmt: "%s", in: nil as &PanicS, out: "<nil>" },
     struct { fmt: string, in: any, out: string } { fmt: "%s", in: PanicS { message: io::err_unexpected_eof }, out: "%!s(PANIC=String method: unexpected EOF)" },
     struct { fmt: string, in: any, out: string } { fmt: "%s", in: PanicS { message: 3 }, out: "%!s(PANIC=String method: 3)" },
-    struct { fmt: string, in: any, out: string } { fmt: "%#v", in: nil as &PanicGo, out: "<nil>" },
-    struct { fmt: string, in: any, out: string } { fmt: "%#v", in: PanicGo { message: io::err_unexpected_eof }, out: "%!v(PANIC=GoString method: unexpected EOF)" },
-    struct { fmt: string, in: any, out: string } { fmt: "%#v", in: PanicGo { message: 3 }, out: "%!v(PANIC=GoString method: 3)" },
-    struct { fmt: string, in: any, out: string } { fmt: "%#v", in: ([any]) { PanicGo { message: 3 }, PanicGo { message: 3 } }, out: "[]interface {}{%!v(PANIC=GoString method: 3), %!v(PANIC=GoString method: 3)}" },
+    struct { fmt: string, in: any, out: string } { fmt: "%#v", in: nil as &Panicx, out: "<nil>" },
+    struct { fmt: string, in: any, out: string } { fmt: "%#v", in: Panicx { message: io::err_unexpected_eof }, out: "%!v(PANIC=GoString method: unexpected EOF)" },
+    struct { fmt: string, in: any, out: string } { fmt: "%#v", in: Panicx { message: 3 }, out: "%!v(PANIC=GoString method: 3)" },
+    struct { fmt: string, in: any, out: string } { fmt: "%#v", in: ([any]) { Panicx { message: 3 }, Panicx { message: 3 } }, out: "[]interface {}{%!v(PANIC=GoString method: 3), %!v(PANIC=GoString method: 3)}" },
     struct { fmt: string, in: any, out: string } { fmt: "%s", in: nil as &PanicF, out: "<nil>" },
     struct { fmt: string, in: any, out: string } { fmt: "%s", in: PanicF { message: io::err_unexpected_eof }, out: "%!s(PANIC=Format method: unexpected EOF)" },
     struct { fmt: string, in: any, out: string } { fmt: "%s", in: PanicF { message: 3 }, out: "%!s(PANIC=Format method: 3)" }

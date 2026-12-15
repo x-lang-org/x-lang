@@ -9,7 +9,7 @@
 // it in our own nicer implementation, either here or in
 // syscall_bsd.go or syscall_unix.go.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/syscall_darwin.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/sys/unix/syscall_darwin.x
 module unix
 
 import fmt
@@ -542,4 +542,4 @@ export function connectx(fd: integer, src_if: uint32, src_addr: Sockaddr, dst_ad
     return (n, err)
 }
 
-//x:cgo_import_dynamic libc_fdopendir fdopendir "/usr/lib/libSystem.B.dylib"
+//x:cx_import_dynamic libc_fdopendir fdopendir "/usr/lib/libSystem.B.dylib"

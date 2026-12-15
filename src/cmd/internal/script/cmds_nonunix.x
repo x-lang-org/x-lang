@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !unix
 
-// X 0.0.2 — src/cmd/internal/script/cmds_nonunix.x
+// X 0.0.3 — src/cmd/internal/script/cmds_nonunix.x
 module script
 
 function is_etxtbsy(err: Error) -> boolean {

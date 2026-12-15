@@ -4,7 +4,6 @@
 
 #include "asm_riscv64.h"
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 
 #define	CTXT	S10
@@ -31,7 +30,7 @@ length_check:
 	BLT	X12, X23, loop4_check
 
 #ifndef hasV
-	MOVB	internal∕cpu·RISCV64+const_offsetRISCV64HasV(SB), X5
+	MOVB	internal∕cpu·RISCV64+const_OFFSET_RISCV64_HAS_V(SB), X5
 	BEQZ	X5, equal_scalar
 #endif
 

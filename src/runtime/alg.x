@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/alg.x
+// X 0.0.3 — src/runtime/alg.x
 module runtime
 
 import internal.abi
@@ -86,7 +86,7 @@ function memhash32(p: unsafe::Pointer, seed: uintptr) -> uintptr {
 // - github.com/aristanetworks/goarista
 // - github.com/bytedance/sonic
 // - github.com/bytedance/go-tagexpr/v2
-// - github.com/cloudwego/dynamicgo
+// - github.com/cloudwego/dynamicx
 // - github.com/v2fly/v2ray-core/v5
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.

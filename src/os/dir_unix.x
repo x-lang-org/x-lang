@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build aix || dragonfly || freebsd || (js && wasm) || wasip1 || linux || netbsd || openbsd || solaris
 
-// X 0.0.2 — src/os/dir_unix.x
+// X 0.0.3 — src/os/dir_unix.x
 module os
 
 import internal.byteorder

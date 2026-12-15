@@ -1,6 +1,6 @@
 // Code generated from _gen/386.rules using 'go generate'; DO NOT EDIT.
 
-// X 0.0.2 — src/cmd/compile/internal/ssa/rewrite386.x
+// X 0.0.3 — src/cmd/compile/internal/ssa/rewrite386.x
 module ssa
 
 import math

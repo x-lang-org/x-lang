@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build gccgo
 
-// X 0.0.2 — src/cmd/dist/util_gccgo.x
+// X 0.0.3 — src/cmd/dist/util_gccgo.x
 module main
 
 import unsafe as _

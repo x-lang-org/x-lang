@@ -4,7 +4,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/x/types/package.x
+// X 0.0.3 — src/x/types/package.x
 module types
 
 import fmt
@@ -17,7 +17,7 @@ export struct Package {
     imports_field: [&Package],
     complete_field: boolean,
     fake: boolean,
-    cgo: boolean,
+    cx: boolean,
     go_version_field: string,
 }
 
@@ -78,7 +78,7 @@ export function (mutable pkg: &Package).mark_complete() {
 // If pkg was loaded from export data, Imports includes packages that
 // provide package-level objects referenced by pkg. This may be more or
 // less than the set of packages directly imported by pkg's source code.
-// If pkg uses cgo and the FakeImportC configuration option
+// If pkg uses cx and the FakeImportC configuration option
 // was enabled, the imports list may contain a fake "C" package.
 export function (pkg: &Package).imports() -> [&Package] {
     return pkg.imports_field

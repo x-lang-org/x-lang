@@ -106,7 +106,7 @@
 // will have no use (so don't run deadcode after regalloc!).
 // TODO: maybe we should introduce these extra phis?
 
-// X 0.0.2 — src/cmd/compile/internal/ssa/regalloc.x
+// X 0.0.3 — src/cmd/compile/internal/ssa/regalloc.x
 module ssa
 
 import cmd.compile.internal.base

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // NOTE: This currently only supports the advsimd (NEON) instruction class.
 
-// X 0.0.2 — src/simd/archsimd/_gen/simdgen/arm64/load.x
+// X 0.0.3 — src/simd/archsimd/_gen/simdgen/arm64/load.x
 module arm64
 
 import sort

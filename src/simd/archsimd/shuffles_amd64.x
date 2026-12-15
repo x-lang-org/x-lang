@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build goexperiment.simd && amd64
 
-// X 0.0.2 — src/simd/archsimd/shuffles_amd64.x
+// X 0.0.3 — src/simd/archsimd/shuffles_amd64.x
 module archsimd
 
 const LLLL_inner = 0

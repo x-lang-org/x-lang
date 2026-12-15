@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/net/http/pprof/testdata/delta_mutex.x
+// X 0.0.3 — src/net/http/pprof/testdata/delta_mutex.x
 // This binary collects a 1s delta mutex profile and dumps it to os.Stdout.
 //
 // This is in a subprocess because we want the base mutex profile to be empty

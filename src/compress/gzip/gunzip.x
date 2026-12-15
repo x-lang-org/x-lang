@@ -4,7 +4,7 @@
 // Package gzip implements reading and writing of gzip format compressed files,
 // as specified in RFC 1952.
 
-// X 0.0.2 — src/compress/gzip/gunzip.x
+// X 0.0.3 — src/compress/gzip/gunzip.x
 module gzip
 
 import bufio

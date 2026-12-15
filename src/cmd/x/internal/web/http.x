@@ -4,10 +4,10 @@
 //x:build !cmd_go_bootstrap
 // This code is compiled into the real 'go' binary, but it is not
 // compiled into the binary that is built during all.bash, so as
-// to avoid needing to build net (and thus use cgo) during the
+// to avoid needing to build net (and thus use cx) during the
 // bootstrap process.
 
-// X 0.0.2 — src/cmd/go/internal/web/http.x
+// X 0.0.3 — src/cmd/go/internal/web/http.x
 module web
 
 import crypto.tls

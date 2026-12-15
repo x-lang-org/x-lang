@@ -5,7 +5,6 @@
 //go:build (ppc64 || ppc64le) && linux
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 #include "asm_ppc64x.h"
 
@@ -53,7 +52,7 @@ TEXT _main<>(SB),NOSPLIT,$-8
 	CMP	R13, $0
 	BNE	tls_and_argcv_in_reg
 
-	MOVD	$runtime·m0+m_tls(SB), R13 // TLS
+	MOVD	$runtime·m0+M_inner_tls(SB), R13 // TLS
 	ADD	$0x7000, R13
 
 tls_and_argcv_in_reg:

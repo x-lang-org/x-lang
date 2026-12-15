@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements support functionality for ureader.go.
 
-// X 0.0.2 — src/x/internal/gcimporter/support.x
+// X 0.0.3 — src/x/internal/gcimporter/support.x
 module gcimporter
 
 import fmt

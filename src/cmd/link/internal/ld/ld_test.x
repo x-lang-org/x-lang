@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/link/internal/ld/ld_test.x
+// X 0.0.3 — src/cmd/link/internal/ld/ld_test.x
 module ld
 
 import bytes
@@ -69,7 +69,7 @@ const CARCHIVE_SRC_TEXT = "\npackage main\n\n//export GoFunc\nfunc GoFunc() {\n\
 export function test_archive_build_invoke_with_exec(mutable t: &testing::T) {
     t.parallel()
     testenv::must_have_go_build(t)
-    testenv::must_have_cgo(t)
+    testenv::must_have_cx(t)
     let pair = runtime::GOOS + "-" + runtime::GOARCH
     when pair is {
         "darwin-amd64" | "darwin-arm64" | "linux-amd64" | "freebsd-amd64" => {
@@ -128,7 +128,7 @@ export function test_large_text_section_splitting(mutable t: &testing::T) {
         }
     }
     testenv::must_have_go_build(t)
-    testenv::must_have_cgo(t)
+    testenv::must_have_cx(t)
     t.parallel()
     let dir = t.temp_dir()
     let exe = filepath::join(dir, "go.exe")
@@ -158,7 +158,7 @@ export function test_windows_buildmode_c_shared_aslr(mutable t: &testing::T) {
             t.skip("skipping windows amd64/386 only test")
         }
     }
-    testenv::must_have_cgo(t)
+    testenv::must_have_cx(t)
     t.run("aslr", function(t: &testing::T) {
         test_windows_buildmode_c_shared_aslr_inner(t, true)
     })
@@ -173,7 +173,7 @@ export function test_windows_buildmode_c_shared_trailing_dot_output(mutable t: &
     }
     t.parallel()
     testenv::must_have_go_build(t)
-    testenv::must_have_cgo(t)
+    testenv::must_have_cx(t)
     testenv::must_have_build_mode(t, "c-shared")
     let dir = t.temp_dir()
     let srcfile = filepath::join(dir, "test.go")

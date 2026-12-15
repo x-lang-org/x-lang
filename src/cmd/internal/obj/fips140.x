@@ -131,7 +131,7 @@
 // see ../../link/internal/ld/fips.go for those details.
 // 
 
-// X 0.0.2 — src/cmd/internal/obj/fips140.x
+// X 0.0.3 — src/cmd/internal/obj/fips140.x
 module obj
 
 import cmd.internal.objabi

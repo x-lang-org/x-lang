@@ -1,6 +1,6 @@
 // Code generated from _gen/divisible.rules using 'go generate'; DO NOT EDIT.
 
-// X 0.0.2 — src/cmd/compile/internal/ssa/rewritedivisible.x
+// X 0.0.3 — src/cmd/compile/internal/ssa/rewritedivisible.x
 module ssa
 
 import unsafe as _

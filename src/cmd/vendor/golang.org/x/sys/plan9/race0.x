@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build plan9 && !race
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/plan9/race0.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/sys/plan9/race0.x
 module plan9
 
 import unsafe

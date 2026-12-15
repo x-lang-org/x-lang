@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/x/types/decl.x
+// X 0.0.3 — src/x/types/decl.x
 module types
 
 import fmt

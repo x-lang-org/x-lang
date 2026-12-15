@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/internal/syscall/unix/at_openbsd.x
+// X 0.0.3 — src/internal/syscall/unix/at_openbsd.x
 module unix
 
 import internal.abi
@@ -135,10 +135,10 @@ export function symlinkat(oldpath: string, newdirfd: integer, newpath: string) -
     return nil
 }
 
-//x:cgo_import_dynamic libc_readlinkat readlinkat "libc.so"
-//x:cgo_import_dynamic libc_mkdirat mkdirat "libc.so"
-//x:cgo_import_dynamic libc_fchmodat fchmodat "libc.so"
-//x:cgo_import_dynamic libc_fchownat fchownat "libc.so"
-//x:cgo_import_dynamic libc_renameat renameat "libc.so"
-//x:cgo_import_dynamic libc_linkat linkat "libc.so"
-//x:cgo_import_dynamic libc_symlinkat symlinkat "libc.so"
+//x:cx_import_dynamic libc_readlinkat readlinkat "libc.so"
+//x:cx_import_dynamic libc_mkdirat mkdirat "libc.so"
+//x:cx_import_dynamic libc_fchmodat fchmodat "libc.so"
+//x:cx_import_dynamic libc_fchownat fchownat "libc.so"
+//x:cx_import_dynamic libc_renameat renameat "libc.so"
+//x:cx_import_dynamic libc_linkat linkat "libc.so"
+//x:cx_import_dynamic libc_symlinkat symlinkat "libc.so"

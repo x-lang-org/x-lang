@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/internal/trace/trace_test.x
+// X 0.0.3 — src/internal/trace/trace_test.x
 module trace_test
 
 import bufio
@@ -22,7 +22,7 @@ import strings
 import testing
 
 export function test_trace_annotations(t: &testing::T) {
-    test_trace_prog(t, "annotations.go", function(mutable t: &testing::T, tb: [byte], _: [byte], _: string) {
+    test_trace_prog(t, "annotations.x", function(mutable t: &testing::T, tb: [byte], _: [byte], _: string) {
         struct EvDesc {
             kind: trace::EventKind,
             task: trace::TaskID,
@@ -85,21 +85,21 @@ export function test_trace_annotations(t: &testing::T) {
 }
 
 export function test_trace_annotations_stress(t: &testing::T) {
-    test_trace_prog(t, "annotations-stress.go", nil)
+    test_trace_prog(t, "annotations-stress.x", nil)
 }
 
-export function test_trace_cgo_callback(mutable t: &testing::T) {
-    testenv::must_have_cgo(t)
+export function test_trace_cx_callback(mutable t: &testing::T) {
+    testenv::must_have_cx(t)
     when runtime::GOOS is {
         "plan9" | "windows" => {
-            t.skipf("cgo callback test requires pthreads and is not supported on %s", runtime::GOOS)
+            t.skipf("cx callback test requires pthreads and is not supported on %s", runtime::GOOS)
         }
     }
-    test_trace_prog(t, "cgo-callback.go", nil)
+    test_trace_prog(t, "cx-callback.x", nil)
 }
 
 export function test_trace_cpu_profile(t: &testing::T) {
-    test_trace_prog(t, "cpu-profile.go", function(mutable t: &testing::T, tb: [byte], stderr: [byte], _: string) {
+    test_trace_prog(t, "cpu-profile.x", function(mutable t: &testing::T, tb: [byte], stderr: [byte], _: string) {
         let mutable scanner = bufio::new_scanner(bytes::new_reader(stderr))
         let mutable pprof_samples = 0
         let mutable pprof_stacks = ({string: integer})::new()
@@ -199,7 +199,7 @@ export function test_trace_cpu_profile(t: &testing::T) {
 }
 
 export function test_trace_futile_wakeup(t: &testing::T) {
-    test_trace_prog(t, "futile-wakeup.go", function(mutable t: &testing::T, tb: [byte], _: [byte], _: string) {
+    test_trace_prog(t, "futile-wakeup.x", function(mutable t: &testing::T, tb: [byte], _: [byte], _: string) {
         const ENTERED = 0
         const BLOCKED = 1
         const RUNNABLE = 2
@@ -277,15 +277,15 @@ export function test_trace_futile_wakeup(t: &testing::T) {
 }
 
 export function test_trace_gc_stress(t: &testing::T) {
-    test_trace_prog(t, "gc-stress.go", nil)
+    test_trace_prog(t, "gc-stress.x", nil)
 }
 
 export function test_trace_gomaxprocs(t: &testing::T) {
-    test_trace_prog(t, "gomaxprocs.go", nil)
+    test_trace_prog(t, "gomaxprocs.x", nil)
 }
 
 export function test_trace_stacks(t: &testing::T) {
-    test_trace_prog(t, "stacks.go", function(mutable t: &testing::T, tb: [byte], _: [byte], godebug: string) {
+    test_trace_prog(t, "stacks.x", function(mutable t: &testing::T, tb: [byte], _: [byte], godebug: string) {
         struct Frame {
             fn: string,
             line: integer,
@@ -295,11 +295,11 @@ export function test_trace_stacks(t: &testing::T) {
             match: string,
             frames: [Frame],
         }
-        // MAIN_LINE is the line number of `func main()` in testprog/stacks.go.
-        const MAIN_LINE = 21
+        // MAIN_LINE is the line number of `function main()` in testprog/stacks.x.
+        const MAIN_LINE = 19
         let mutable want: [EvDesc] = [
             EvDesc { kind: trace::EVENT_STATE_TRANSITION, match: "Goroutine Running->Runnable", frames: [Frame { fn: "runtime.Gosched", line: 0 }, Frame { fn: "main.main", line: MAIN_LINE + 87 }] },
-            EvDesc { kind: trace::EVENT_STATE_TRANSITION, match: "Goroutine NotExist->Runnable", frames: [Frame { fn: "main.main", line: MAIN_LINE + 11 }] },
+            EvDesc { kind: trace::EVENT_STATE_TRANSITION, match: "Goroutine NotExist->Runnable", frames: [Frame { fn: "main.main", line: MAIN_LINE + 8 }] },
             EvDesc { kind: trace::EVENT_STATE_TRANSITION, match: "Goroutine Running->Waiting", frames: [Frame { fn: "runtime.block", line: 0 }, Frame { fn: "main.main.func1", line: 0 }] },
             EvDesc { kind: trace::EVENT_STATE_TRANSITION, match: "Goroutine Running->Waiting", frames: [Frame { fn: "runtime.chansend1", line: 0 }, Frame { fn: "main.main.func2", line: 0 }] },
             EvDesc { kind: trace::EVENT_STATE_TRANSITION, match: "Goroutine Running->Waiting", frames: [Frame { fn: "runtime.chanrecv1", line: 0 }, Frame { fn: "main.main.func3", line: 0 }] },
@@ -312,7 +312,7 @@ export function test_trace_stacks(t: &testing::T) {
             EvDesc { kind: trace::EVENT_STATE_TRANSITION, match: "Goroutine Running->Waiting", frames: [Frame { fn: "sync.(*Mutex).lock", line: 0 }, Frame { fn: "main.main.func7", line: 0 }] },
             EvDesc { kind: trace::EVENT_STATE_TRANSITION, match: "Goroutine Waiting->Runnable", frames: [Frame { fn: "sync.(*Mutex).Unlock", line: 0 }, Frame { fn: "main.main", line: 0 }] },
             EvDesc { kind: trace::EVENT_STATE_TRANSITION, match: "Goroutine Running->Waiting", frames: [Frame { fn: "sync.(*WaitGroup).wait", line: 0 }, Frame { fn: "main.main.func8", line: 0 }] },
-            EvDesc { kind: trace::EVENT_STATE_TRANSITION, match: "Goroutine Waiting->Runnable", frames: [Frame { fn: "sync.(*WaitGroup).Add", line: 0 }, Frame { fn: "sync.(*WaitGroup).Done", line: 0 }, Frame { fn: "main.main", line: MAIN_LINE + 96 }] },
+            EvDesc { kind: trace::EVENT_STATE_TRANSITION, match: "Goroutine Waiting->Runnable", frames: [Frame { fn: "sync.(*WaitGroup).Add", line: 0 }, Frame { fn: "sync.(*WaitGroup).Done", line: 0 }, Frame { fn: "main.main", line: MAIN_LINE + 98 }] },
             EvDesc { kind: trace::EVENT_STATE_TRANSITION, match: "Goroutine Running->Waiting", frames: [Frame { fn: "sync.(*Cond).wait", line: 0 }, Frame { fn: "main.main.func9", line: 0 }] },
             EvDesc { kind: trace::EVENT_STATE_TRANSITION, match: "Goroutine Waiting->Runnable", frames: [Frame { fn: "sync.(*Cond).Signal", line: 0 }, Frame { fn: "main.main", line: 0 }] },
             EvDesc { kind: trace::EVENT_STATE_TRANSITION, match: "Goroutine Running->Waiting", frames: [Frame { fn: "time.Sleep", line: 0 }, Frame { fn: "main.main", line: 0 }] },
@@ -320,7 +320,7 @@ export function test_trace_stacks(t: &testing::T) {
         ]
         let async_preempt_off = strings::contains(godebug, "asyncpreemptoff=1")
         if async_preempt_off {
-            let sync_preempt_ev = EvDesc { kind: trace::EVENT_STATE_TRANSITION, match: "Goroutine Running->Runnable", frames: [Frame { fn: "main.syncPreemptPoint", line: 0 }, Frame { fn: "main.main.func12", line: 0 }] }
+            let sync_preempt_ev = EvDesc { kind: trace::EVENT_STATE_TRANSITION, match: "Goroutine Running->Runnable", frames: [Frame { fn: "main.sync_preempt_point", line: 0 }, Frame { fn: "main.main.func12", line: 0 }] }
             want = want.appending(sync_preempt_ev)
         }
         let stress = strings::contains(godebug, "traceadvanceperiod=0")
@@ -420,7 +420,7 @@ export function test_trace_stress(mutable t: &testing::T) {
             t.skip("no os.Pipe on " + runtime::GOOS)
         }
     }
-    test_trace_prog(t, "stress.go", check_reader_determinism)
+    test_trace_prog(t, "stress.x", check_reader_determinism)
 }
 
 export function test_trace_stress_start_stop(mutable t: &testing::T) {
@@ -429,17 +429,17 @@ export function test_trace_stress_start_stop(mutable t: &testing::T) {
             t.skip("no os.Pipe on " + runtime::GOOS)
         }
     }
-    test_trace_prog(t, "stress-start-stop.go", nil)
+    test_trace_prog(t, "stress-start-stop.x", nil)
 }
 
 export function test_trace_many_start_stop(t: &testing::T) {
-    test_trace_prog(t, "many-start-stop.go", nil)
+    test_trace_prog(t, "many-start-stop.x", nil)
 }
 
 export function test_trace_wait_on_pipe(mutable t: &testing::T) {
     when runtime::GOOS is {
         "dragonfly" | "freebsd" | "linux" | "netbsd" | "openbsd" | "solaris" => {
-            test_trace_prog(t, "wait-on-pipe.go", nil)
+            test_trace_prog(t, "wait-on-pipe.x", nil)
             return
         }
     }
@@ -447,7 +447,7 @@ export function test_trace_wait_on_pipe(mutable t: &testing::T) {
 }
 
 export function test_trace_iter_pull(t: &testing::T) {
-    test_trace_prog(t, "iter-pull.go", nil)
+    test_trace_prog(t, "iter-pull.x", nil)
 }
 
 function check_reader_determinism(mutable t: &testing::T, tb: [byte], _: [byte], _: string) {
@@ -495,7 +495,7 @@ function test_trace_prog(mutable t: &testing::T, prog_name: string, extra: (&tes
     testenv::must_have_go_run(t)
     let on_builder = testenv::builder() != ""
     let on_old_builder = not strings::contains(testenv::builder(), "gotip") and not strings::contains(testenv::builder(), "go1")
-    if prog_name == "cgo-callback.go" and on_builder and not on_old_builder and runtime::GOOS == "freebsd" and runtime::GOARCH == "amd64" and race::ENABLED {
+    if prog_name == "cx-callback.x" and on_builder and not on_old_builder and runtime::GOOS == "freebsd" and runtime::GOARCH == "amd64" and race::ENABLED {
         t.skip("test fails on freebsd-amd64-race in LUCI; see go.dev/issue/71556")
     }
     let test_path = filepath::join("./testdata/testprog", prog_name)

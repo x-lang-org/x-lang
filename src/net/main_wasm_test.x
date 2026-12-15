@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build wasip1 || js
 
-// X 0.0.2 — src/net/main_wasm_test.x
+// X 0.0.3 — src/net/main_wasm_test.x
 module net
 
 import os.exec

@@ -7,7 +7,7 @@
 // pointer always has its top 32 bits as zero, so the effective heap address
 // space is only 2^32 bytes in size (see heapAddrBits).
 
-// X 0.0.2 — src/runtime/mpagealloc_32bit.x
+// X 0.0.3 — src/runtime/mpagealloc_32bit.x
 module runtime
 
 import unsafe

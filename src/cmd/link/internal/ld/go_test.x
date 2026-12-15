@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/link/internal/ld/go_test.x
+// X 0.0.3 — src/cmd/link/internal/ld/go_test.x
 module ld
 
 import internal.testenv
@@ -53,11 +53,11 @@ export function test_dedup_libraries_open_bsd_link(mutable t: &testing::T) {
         t.skip("test only useful on openbsd")
     }
     testenv::must_have_go_build(t)
-    testenv::must_have_cgo(t)
+    testenv::must_have_cx(t)
     t.parallel()
     let dir = t.temp_dir()
     let src_file = filepath::join(dir, "x.go")
-    let src = "package main\n\nimport (\n\t_ \"net\"\n)\n\n//go:cgo_import_dynamic _ _ \"libc.so\"\n\nfunc main() {}"
+    let src = "package main\n\nimport (\n\t_ \"net\"\n)\n\n//go:cx_import_dynamic _ _ \"libc.so\"\n\nfunc main() {}"
     {
         let err = os::write_file(src_file, src as [byte], 0o644)
         if err != nil {
@@ -80,7 +80,7 @@ export function test_dedup_libraries_open_bsd_link(mutable t: &testing::T) {
 export function test_ldobj_rejects_go_object_and_unknown_syso(mutable t: &testing::T) {
     let dir = t.temp_dir()
     let go_syso = filepath::join(dir, "inject.syso")
-    let payload = want_hdr + "\n\n$$  // cgo\n[[\"cgo_ldflag\", \"-Wl,-plugin,/tmp/pwn.so\"]]\n$$\n!\n"
+    let payload = want_hdr + "\n\n$$  // cx\n[[\"cx_ldflag\", \"-Wl,-plugin,/tmp/pwn.so\"]]\n$$\n!\n"
     {
         let err = os::write_file(go_syso, payload as [byte], 0o644)
         if err != nil {
@@ -112,8 +112,8 @@ export function test_ldobj_rejects_go_object_and_unknown_syso(mutable t: &testin
         }()
         ldobj(ctxt, f, lib, payload.length() as int64, "pkg.a(inject.syso)", "pkg.a")
     }()
-    if ctxt.cgodata.length() != 0 {
-        t.errorf("ldobj loaded cgo directives from .syso disguised as Go object: %+v", ctxt.cgodata)
+    if ctxt.cxdata.length() != 0 {
+        t.errorf("ldobj loaded cx directives from .syso disguised as Go object: %+v", ctxt.cxdata)
     }
     let unknown_syso = filepath::join(dir, "unknown.syso")
     let unknown_payload = "BC\xc0\xde20140000"
@@ -136,7 +136,7 @@ export function test_ldobj_rejects_go_object_and_unknown_syso(mutable t: &testin
     }
 }
 
-export function test_set_cgo_attr_validates_extname_and_dynlinker(mutable t: &testing::T) {
+export function test_set_cx_attr_validates_extname_and_dynlinker(mutable t: &testing::T) {
     let old_errors = nerrors
     let old_interp = interpreter
     defer function() {
@@ -146,45 +146,45 @@ export function test_set_cgo_attr_validates_extname_and_dynlinker(mutable t: &te
     let mutable er = loader::ErrorReporter {}
     let mutable ctxt = &Link { loader: loader::new_loader(0, &er) }
     let host_obj_syms = ({loader::Sym: struct {}})::new()
-    let s = ctxt.loader.lookup_or_create_sym("_cgo_panic", 0)
+    let s = ctxt.loader.lookup_or_create_sym("_cx_panic", 0)
     let mutable su = ctxt.loader.make_symbol_updater(s)
     su.set_type(sym::SBSS)
-    set_cgo_attr(ctxt, "test.a", "runtime/cgo", [["cgo_export_dynamic", "_cgo_panic", "_cgo_panic"], ["cgo_import_dynamic", "_cgo_panic", "overwritten_panic"]], host_obj_syms)
+    set_cx_attr(ctxt, "test.a", "runtime/cx", [["cx_export_dynamic", "_cx_panic", "_cx_panic"], ["cx_import_dynamic", "_cx_panic", "overwritten_panic"]], host_obj_syms)
     {
         let got = ctxt.loader.sym_extname(s)
-        if got != "_cgo_panic" {
-            t.errorf("cgo_import_dynamic overwrote exported symbol SymExtname: got %q, want %q", got, "_cgo_panic")
+        if got != "_cx_panic" {
+            t.errorf("cx_import_dynamic overwrote exported symbol SymExtname: got %q, want %q", got, "_cx_panic")
         }
     }
-    let s2 = ctxt.loader.lookup_or_create_sym("_cgo_export_after_import", 0)
-    set_cgo_attr(ctxt, "test.a", "runtime/cgo", [["cgo_import_dynamic", "_cgo_export_after_import", "imported_name"], ["cgo_export_dynamic", "_cgo_export_after_import", "_cgo_export_after_import"]], host_obj_syms)
+    let s2 = ctxt.loader.lookup_or_create_sym("_cx_export_after_import", 0)
+    set_cx_attr(ctxt, "test.a", "runtime/cx", [["cx_import_dynamic", "_cx_export_after_import", "imported_name"], ["cx_export_dynamic", "_cx_export_after_import", "_cx_export_after_import"]], host_obj_syms)
     {
         let got = ctxt.loader.sym_extname(s2)
-        if got != "_cgo_export_after_import" {
-            t.errorf("cgo_export_dynamic did not override prior cgo_import_dynamic SymExtname: got %q, want %q", got, "_cgo_export_after_import")
+        if got != "_cx_export_after_import" {
+            t.errorf("cx_export_dynamic did not override prior cx_import_dynamic SymExtname: got %q, want %q", got, "_cx_export_after_import")
         }
     }
     {
         let got = ctxt.loader.sym_type(s2)
         if got == sym::SDYNIMPORT {
-            t.errorf("cgo_export_dynamic did not clear SDYNIMPORT from prior cgo_import_dynamic")
+            t.errorf("cx_export_dynamic did not clear SDYNIMPORT from prior cx_import_dynamic")
         }
     }
     nerrors = 0
     interpreter = ""
-    set_cgo_attr(ctxt, "test.a", "main", [["cgo_import_dynamic", "foo", "foo,--plugin=/tmp/pwn.so"]], host_obj_syms)
+    set_cx_attr(ctxt, "test.a", "main", [["cx_import_dynamic", "foo", "foo,--plugin=/tmp/pwn.so"]], host_obj_syms)
     if nerrors == 0 {
-        t.errorf("expected error for comma in cgo_import_dynamic remote symbol, got nerrors=0")
+        t.errorf("expected error for comma in cx_import_dynamic remote symbol, got nerrors=0")
     }
     nerrors = 0
-    set_cgo_attr(ctxt, "test.a", "main", [["cgo_export_dynamic", "bar", "bar,--plugin=/tmp/pwn.so"]], host_obj_syms)
+    set_cx_attr(ctxt, "test.a", "main", [["cx_export_dynamic", "bar", "bar,--plugin=/tmp/pwn.so"]], host_obj_syms)
     if nerrors == 0 {
-        t.errorf("expected error for comma in cgo_export_dynamic remote symbol, got nerrors=0")
+        t.errorf("expected error for comma in cx_export_dynamic remote symbol, got nerrors=0")
     }
     nerrors = 0
-    set_cgo_attr(ctxt, "test.a", "main", [["cgo_dynamic_linker", "/lib64/ld.so,--plugin=/tmp/pwn.so"]], host_obj_syms)
+    set_cx_attr(ctxt, "test.a", "main", [["cx_dynamic_linker", "/lib64/ld.so,--plugin=/tmp/pwn.so"]], host_obj_syms)
     if nerrors == 0 or interpreter != "" {
-        t.errorf("expected error for comma in cgo_dynamic_linker, got nerrors=%d interpreter=%q", nerrors, interpreter)
+        t.errorf("expected error for comma in cx_dynamic_linker, got nerrors=%d interpreter=%q", nerrors, interpreter)
     }
 }
 

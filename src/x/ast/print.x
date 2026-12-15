@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file contains printing support for ASTs.
 
-// X 0.0.2 — src/x/ast/print.x
+// X 0.0.3 — src/x/ast/print.x
 module ast
 
 import fmt

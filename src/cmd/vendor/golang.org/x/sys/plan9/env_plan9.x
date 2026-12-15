@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Plan 9 environment variables.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/plan9/env_plan9.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/sys/plan9/env_plan9.x
 module plan9
 
 import syscall as syscall_pkg

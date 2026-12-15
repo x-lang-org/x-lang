@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix || (js && wasm) || wasip1
 
-// X 0.0.2 — src/mime/type_unix.x
+// X 0.0.3 — src/mime/type_unix.x
 module mime
 
 import bufio

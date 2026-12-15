@@ -9,7 +9,7 @@
 //     conditional direct call to the hottest concrete callee from a profile, as
 //     well as a fallback using the original indirect call.
 
-// X 0.0.2 — src/cmd/compile/internal/devirtualize/devirtualize.x
+// X 0.0.3 — src/cmd/compile/internal/devirtualize/devirtualize.x
 module devirtualize
 
 import cmd.compile.internal.base

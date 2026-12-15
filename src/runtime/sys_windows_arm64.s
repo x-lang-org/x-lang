@@ -3,12 +3,11 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "textflag.h"
 #include "funcdata.h"
 #include "time_windows.h"
-#include "cgo/abi_arm64.h"
+#include "cx/abi_arm64.h"
 
 // Offsets into Thread Environment Block (pointer in R18)
 #define TEB_error 0x68
@@ -65,15 +64,15 @@ TEXT runtime·sigresume(SB),NOSPLIT|NOFRAME,$0
 	B	(R1)
 
 TEXT runtime·exceptiontramp(SB),NOSPLIT|NOFRAME,$0
-	MOVD	$const_callbackVEH, R1
+	MOVD	$const_CALLBACK_VEH, R1
 	B	sigtramp<>(SB)
 
 TEXT runtime·firstcontinuetramp(SB),NOSPLIT|NOFRAME,$0
-	MOVD	$const_callbackFirstVCH, R1
+	MOVD	$const_CALLBACK_FIRST_VCH, R1
 	B	sigtramp<>(SB)
 
 TEXT runtime·lastcontinuetramp(SB),NOSPLIT|NOFRAME,$0
-	MOVD	$const_callbackLastVCH, R1
+	MOVD	$const_CALLBACK_LAST_VCH, R1
 	B	sigtramp<>(SB)
 
 TEXT runtime·callbackasm1(SB),NOSPLIT,$208-0
@@ -99,24 +98,24 @@ TEXT runtime·callbackasm1(SB),NOSPLIT,$208-0
 	SAVE_R19_TO_R28(8*9)
 
 	// Create a struct callbackArgs on our stack.
-	MOVD	$cbargs-(18*8+callbackArgs__size)(SP), R13
-	MOVD	R12, callbackArgs_index(R13)	// callback index
+	MOVD	$cbargs-(18*8+CallbackArgs__size)(SP), R13
+	MOVD	R12, CallbackArgs_index(R13)	// callback index
 	MOVD	R14, R0
-	MOVD	R0, callbackArgs_args(R13)		// address of args vector
+	MOVD	R0, CallbackArgs_args(R13)		// address of args vector
 	MOVD	$0, R0
-	MOVD	R0, callbackArgs_result(R13)	// result
+	MOVD	R0, CallbackArgs_result(R13)	// result
 
-	// Call cgocallback, which will call callbackWrap(frame).
-	MOVD	$·callbackWrap<ABIInternal>(SB), R0	// PC of function to call, cgocallback takes an ABIInternal entry-point
+	// Call cxcallback, which will call callbackWrap(frame).
+	MOVD	$·callbackWrap<ABIInternal>(SB), R0	// PC of function to call, cxcallback takes an ABIInternal entry-point
 	MOVD	R13, R1	// frame (&callbackArgs{...})
 	MOVD	$0, R2	// context
 	STP	(R0, R1), (1*8)(RSP)
 	MOVD	R2, (3*8)(RSP)
-	BL	runtime·cgocallback(SB)
+	BL	runtime·cxcallback(SB)
 
 	// Get callback result.
-	MOVD	$cbargs-(18*8+callbackArgs__size)(SP), R13
-	MOVD	callbackArgs_result(R13), R0
+	MOVD	$cbargs-(18*8+CallbackArgs__size)(SP), R13
+	MOVD	CallbackArgs_result(R13), R0
 
 	RESTORE_R19_TO_R28(8*9)
 
@@ -126,17 +125,17 @@ TEXT runtime·callbackasm1(SB),NOSPLIT,$208-0
 TEXT runtime·tstart_stdcall(SB),NOSPLIT,$96-0
 	SAVE_R19_TO_R28(8*3)
 
-	MOVD	m_g0(R0), g
-	MOVD	R0, g_m(g)
+	MOVD	M_inner_g0(R0), g
+	MOVD	R0, G_inner_m(g)
 	BL	runtime·save_g(SB)
 
 	// Set up stack guards for OS stack.
 	MOVD	RSP, R0
-	MOVD	R0, g_stack+stack_hi(g)
+	MOVD	R0, G_inner_stack+Stack_hi(g)
 	SUB	$(64*1024), R0
-	MOVD	R0, (g_stack+stack_lo)(g)
-	MOVD	R0, g_stackguard0(g)
-	MOVD	R0, g_stackguard1(g)
+	MOVD	R0, (G_inner_stack+Stack_lo)(g)
+	MOVD	R0, G_inner_stackguard0(g)
+	MOVD	R0, G_inner_stackguard1(g)
 
 	BL	runtime·emptyfunc(SB)	// fault if stack check is wrong
 	BL	runtime·mstart(SB)

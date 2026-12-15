@@ -88,7 +88,7 @@
 // On older Windows versions, the default resolution is ~16ms, but
 // a higher resolution may be requested using [golang.org/x/sys/windows.TimeBeginPeriod].
 
-// X 0.0.2 — src/time/time.x
+// X 0.0.3 — src/time/time.x
 module time
 
 import errors

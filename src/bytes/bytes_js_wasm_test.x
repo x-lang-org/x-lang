@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build js && wasm
 
-// X 0.0.2 — src/bytes/bytes_js_wasm_test.x
+// X 0.0.3 — src/bytes/bytes_js_wasm_test.x
 module bytes_test
 
 import bytes

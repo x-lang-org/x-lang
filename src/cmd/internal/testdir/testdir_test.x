@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package testdir_test runs tests in the GOROOT/test directory.
 
-// X 0.0.2 — src/cmd/internal/testdir/testdir_test.x
+// X 0.0.3 — src/cmd/internal/testdir/testdir_test.x
 module testdir_test
 
 import bytes
@@ -67,7 +67,7 @@ let mutable goos: string
 
 let mutable goarch: string
 
-let mutable cgo_enabled: boolean
+let mutable cx_enabled: boolean
 
 let mutable go_experiment: string
 
@@ -106,7 +106,7 @@ export function test(mutable t: &testing::T) {
             t.fatal("Start:", err)
         }
     }
-    let mutable env = struct { export goos: string, export goarch: string, export goexperiment: string, export godebug: string, export cgo_enabled: string } {}
+    let mutable env = struct { export goos: string, export goarch: string, export goexperiment: string, export godebug: string, export cx_enabled: string } {}
     {
         let err = json::new_decoder(stdout).decode(&env)
         if err != nil {
@@ -121,7 +121,7 @@ export function test(mutable t: &testing::T) {
     }
     goos = env.goos
     goarch = env.goarch
-    (cgo_enabled, _) = strconv::parse_bool(env.cgo_enabled)
+    (cx_enabled, _) = strconv::parse_bool(env.cx_enabled)
     go_experiment = env.goexperiment
     go_debug = env.godebug
     tmp_dir = t.temp_dir()
@@ -468,7 +468,7 @@ struct Context {
     export goos: string,
     export goarch: string,
     all_goarch: boolean,
-    cgo_enabled: boolean,
+    cx_enabled: boolean,
     no_opt_env: boolean,
 }
 
@@ -494,7 +494,7 @@ function should_test(src: string, goos: string, goarch: string) -> (boolean, str
                     goos: goos,
                     goarch: goarch,
                     all_goarch: all_goarch,
-                    cgo_enabled: cgo_enabled,
+                    cx_enabled: cx_enabled,
                     no_opt_env: strings::contains(gc_flags, "-N") or strings::contains(gc_flags, "-l"),
                 }
                 if not expr.eval(ctxt.match) {
@@ -521,7 +521,7 @@ function (ctxt: &Context).match(name: string) -> boolean {
     if strings::has_prefix(name, "goexperiment.") {
         return slices::contains(build::default.tool_tags, name)
     }
-    if name == "cgo" and ctxt.cgo_enabled {
+    if name == "cx" and ctxt.cx_enabled {
         return true
     }
     if name == ctxt.goos or name == "gc" {
@@ -824,7 +824,7 @@ function (mutable t: Test).run() -> Error {
                 let mutable cmd = exec::command(go_tool, cmdline...)
                 cmd.env = os::environ().extend(env.environ())
                 if flags.length() > 0 and flags[0] == "-race" {
-                    cmd.env = cmd.env.appending("CGO_ENABLED=1")
+                    cmd.env = cmd.env.appending("CX_ENABLED=1")
                 }
                 let mutable buf = bytes::Buffer {}
                 (cmd.stdout, cmd.stderr) = (&buf, &buf)

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/net/lookup_test.x
+// X 0.0.3 — src/net/lookup_test.x
 module net
 
 import context
@@ -577,7 +577,7 @@ export function test_lookup_dots_with_local_source(mutable t: &testing::T) {
     }
     must_have_external_network(t)
     defer dns_wait_group.wait()
-    for (i, fn) in (([() -> () -> unit]) { force_go_dns, force_cgo_dns }) {
+    for (i, fn) in (([() -> () -> unit]) { force_go_dns, force_cx_dns }) {
         let fixup = fn()
         if fixup == nil {
             continue
@@ -590,7 +590,7 @@ export function test_lookup_dots_with_local_source(mutable t: &testing::T) {
         }
         let mutable mode = "netgo"
         if i == 1 {
-            mode = "netcgo"
+            mode = "netcx"
         }
         label 'loop:
         for (i, name) in names {
@@ -632,9 +632,9 @@ export function test_lookup_dots_with_remote_source(mutable t: &testing::T) {
         }
     }
     {
-        let fixup = force_cgo_dns()
+        let fixup = force_cx_dns()
         if fixup != nil {
-            test_dots(t, "cgo")
+            test_dots(t, "cx")
             fixup()
         }
     }
@@ -770,7 +770,7 @@ export function test_lookup_port(mutable t: &testing::T) {
     when runtime::GOOS is {
         "android" => {
             if NET_GO_BUILD_TAG {
-                t.skipf("not supported on %s without cgo; see golang.org/issues/14576", runtime::GOOS)
+                t.skipf("not supported on %s without cx; see golang.org/issues/14576", runtime::GOOS)
             }
         }
         _ => {
@@ -1255,7 +1255,7 @@ export function test_resolver_lookup_ip(mutable t: &testing::T) {
     let v4_ok = supports_i_pv4() and *test_i_pv4
     let v6_ok = supports_i_pv6() and *test_i_pv6
     defer dns_wait_group.wait()
-    for impl in (([struct { name: string, fn: () -> () -> unit }]) { struct { name: string, fn: () -> () -> unit } { name: "go", fn: force_go_dns }, struct { name: string, fn: () -> () -> unit } { name: "cgo", fn: force_cgo_dns } }) {
+    for impl in (([struct { name: string, fn: () -> () -> unit }]) { struct { name: string, fn: () -> () -> unit } { name: "go", fn: force_go_dns }, struct { name: string, fn: () -> () -> unit } { name: "cx", fn: force_cx_dns } }) {
         t.run("implementation: " + impl.name, function(mutable t: &testing::T) {
             let fixup = impl.fn()
             if fixup == nil {
@@ -1405,8 +1405,8 @@ export function test_lookup_no_data(mutable t: &testing::T) {
         test_lookup_no_data_inner(t, "forced go resolver")
     }()
     function() {
-        defer force_cgo_dns()()
-        test_lookup_no_data_inner(t, "forced cgo resolver")
+        defer force_cx_dns()()
+        test_lookup_no_data_inner(t, "forced cx resolver")
     }()
 }
 

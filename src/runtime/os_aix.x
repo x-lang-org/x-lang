@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build aix
 
-// X 0.0.2 — src/runtime/os_aix.x
+// X 0.0.3 — src/runtime/os_aix.x
 module runtime
 
 import internal.abi

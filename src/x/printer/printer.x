@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package printer implements printing of AST nodes.
 
-// X 0.0.2 — src/x/printer/printer.x
+// X 0.0.3 — src/x/printer/printer.x
 module printer
 
 import fmt

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build s390x && linux
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/syscall_linux_s390x.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/sys/unix/syscall_linux_s390x.x
 module unix
 
 import unsafe

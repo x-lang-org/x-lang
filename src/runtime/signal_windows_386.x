@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/signal_windows_386.x
+// X 0.0.3 — src/runtime/signal_windows_386.x
 module runtime
 
 import internal.runtime.syscall.windows

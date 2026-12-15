@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/os3_solaris.x
+// X 0.0.3 — src/runtime/os3_solaris.x
 module runtime
 
 import internal.abi
@@ -90,7 +90,7 @@ function get_page_size() -> uintptr {
 }
 
 function osinit() {
-    asmcgocall(abi::func_pcabi0(miniterrno) as unsafe::Pointer, (&libc_errno) as unsafe::Pointer)
+    asmcxcall(abi::func_pcabi0(miniterrno) as unsafe::Pointer, (&libc_errno) as unsafe::Pointer)
     num_cpu_startup = get_cpu_count()
     if phys_page_size_inner == 0 {
         phys_page_size_inner = get_page_size()
@@ -166,7 +166,7 @@ extern function miniterrno()
 // Called to initialize a new m (including the bootstrap m).
 // Called on the new thread, cannot allocate memory.
 function minit() {
-    asmcgocall(abi::func_pcabi0(miniterrno) as unsafe::Pointer, (&libc_errno) as unsafe::Pointer)
+    asmcxcall(abi::func_pcabi0(miniterrno) as unsafe::Pointer, (&libc_errno) as unsafe::Pointer)
     minit_signals()
     getg_inner().m.procid = pthread_self() as uint64
 }
@@ -267,7 +267,7 @@ function semacreate(mutable mp: &M_inner) {
     mp.m_os.scratch = Mscratch {}
     mp.m_os.scratch.v[0] = unsafe::sizeof(*sem)
     mp.m_os.libcall.args = (&mp.m_os.scratch) as unsafe::Pointer as uintptr
-    asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&mp.m_os.libcall) as unsafe::Pointer)
+    asmcxcall((&asmsysvicall6x) as unsafe::Pointer, (&mp.m_os.libcall) as unsafe::Pointer)
     sem = mp.m_os.libcall.r1 as unsafe::Pointer as &Semt
     if sem_init(sem, 0, 0) != 0 {
         throw("sem_init")
@@ -287,7 +287,7 @@ function semasleep(ns: int64) -> int32 {
         mp.m_os.scratch.v[0] = mp.m_os.waitsema
         mp.m_os.scratch.v[1] = (&mp.m_os.ts) as unsafe::Pointer as uintptr
         mp.m_os.libcall.args = (&mp.m_os.scratch) as unsafe::Pointer as uintptr
-        asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&mp.m_os.libcall) as unsafe::Pointer)
+        asmcxcall((&asmsysvicall6x) as unsafe::Pointer, (&mp.m_os.libcall) as unsafe::Pointer)
         if *mp.m_os.perrno != 0 {
             if *mp.m_os.perrno == ETIMEDOUT or *mp.m_os.perrno == EAGAIN or *mp.m_os.perrno == EINTR {
                 return -1
@@ -302,7 +302,7 @@ function semasleep(ns: int64) -> int32 {
         mp.m_os.scratch = Mscratch {}
         mp.m_os.scratch.v[0] = mp.m_os.waitsema
         mp.m_os.libcall.args = (&mp.m_os.scratch) as unsafe::Pointer as uintptr
-        asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&mp.m_os.libcall) as unsafe::Pointer)
+        asmcxcall((&asmsysvicall6x) as unsafe::Pointer, (&mp.m_os.libcall) as unsafe::Pointer)
         if mp.m_os.libcall.r1 == 0 {
             break
         }
@@ -353,13 +353,13 @@ function mmap_inner(addr: unsafe::Pointer, n: uintptr, prot: int32, flags: int32
 
 //x:linkname do_mmap runtime.doMmap
 //x:nosplit
-//x:cgo_unsafe_args
+//x:cx_unsafe_args
 function do_mmap(mutable addr: uintptr, n: uintptr, prot: uintptr, flags: uintptr, fd: uintptr, off: uintptr) -> (uintptr, uintptr) {
     let mutable libcall = Libcall {}
     libcall.fn = (&libc_mmap) as unsafe::Pointer as uintptr
     libcall.n = 6
     libcall.args = noescape((&addr) as unsafe::Pointer) as uintptr
-    asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&libcall) as unsafe::Pointer)
+    asmcxcall((&asmsysvicall6x) as unsafe::Pointer, (&libcall) as unsafe::Pointer)
     return (libcall.r1, libcall.err)
 }
 
@@ -607,43 +607,43 @@ function newosproc0(stacksize: uintptr, fn: unsafe::Pointer) {
     throw("bad newosproc0")
 }
 
-//x:cgo_export_dynamic runtime.end _end
-//x:cgo_export_dynamic runtime.etext _etext
-//x:cgo_export_dynamic runtime.edata _edata
-//x:cgo_import_dynamic libc____errno ___errno "libc.so"
-//x:cgo_import_dynamic libc_clock_gettime clock_gettime "libc.so"
-//x:cgo_import_dynamic libc_exit _exit "libc.so"
-//x:cgo_import_dynamic libc_getcontext getcontext "libc.so"
-//x:cgo_import_dynamic libc_kill kill "libc.so"
-//x:cgo_import_dynamic libc_madvise madvise "libc.so"
-//x:cgo_import_dynamic libc_malloc malloc "libc.so"
-//x:cgo_import_dynamic libc_mmap mmap "libc.so"
-//x:cgo_import_dynamic libc_munmap munmap "libc.so"
-//x:cgo_import_dynamic libc_open open "libc.so"
-//x:cgo_import_dynamic libc_pthread_attr_destroy pthread_attr_destroy "libc.so"
-//x:cgo_import_dynamic libc_pthread_attr_getstack pthread_attr_getstack "libc.so"
-//x:cgo_import_dynamic libc_pthread_attr_init pthread_attr_init "libc.so"
-//x:cgo_import_dynamic libc_pthread_attr_setdetachstate pthread_attr_setdetachstate "libc.so"
-//x:cgo_import_dynamic libc_pthread_attr_setstack pthread_attr_setstack "libc.so"
-//x:cgo_import_dynamic libc_pthread_create pthread_create "libc.so"
-//x:cgo_import_dynamic libc_pthread_self pthread_self "libc.so"
-//x:cgo_import_dynamic libc_pthread_kill pthread_kill "libc.so"
-//x:cgo_import_dynamic libc_raise raise "libc.so"
-//x:cgo_import_dynamic libc_read read "libc.so"
-//x:cgo_import_dynamic libc_select select "libc.so"
-//x:cgo_import_dynamic libc_sched_yield sched_yield "libc.so"
-//x:cgo_import_dynamic libc_sem_init sem_init "libc.so"
-//x:cgo_import_dynamic libc_sem_post sem_post "libc.so"
-//x:cgo_import_dynamic libc_sem_reltimedwait_np sem_reltimedwait_np "libc.so"
-//x:cgo_import_dynamic libc_sem_wait sem_wait "libc.so"
-//x:cgo_import_dynamic libc_setitimer setitimer "libc.so"
-//x:cgo_import_dynamic libc_sigaction sigaction "libc.so"
-//x:cgo_import_dynamic libc_sigaltstack sigaltstack "libc.so"
-//x:cgo_import_dynamic libc_sigprocmask sigprocmask "libc.so"
-//x:cgo_import_dynamic libc_sysconf sysconf "libc.so"
-//x:cgo_import_dynamic libc_usleep usleep "libc.so"
-//x:cgo_import_dynamic libc_write write "libc.so"
-//x:cgo_import_dynamic libc_pipe2 pipe2 "libc.so"
+//x:cx_export_dynamic runtime.end _end
+//x:cx_export_dynamic runtime.etext _etext
+//x:cx_export_dynamic runtime.edata _edata
+//x:cx_import_dynamic libc____errno ___errno "libc.so"
+//x:cx_import_dynamic libc_clock_gettime clock_gettime "libc.so"
+//x:cx_import_dynamic libc_exit _exit "libc.so"
+//x:cx_import_dynamic libc_getcontext getcontext "libc.so"
+//x:cx_import_dynamic libc_kill kill "libc.so"
+//x:cx_import_dynamic libc_madvise madvise "libc.so"
+//x:cx_import_dynamic libc_malloc malloc "libc.so"
+//x:cx_import_dynamic libc_mmap mmap "libc.so"
+//x:cx_import_dynamic libc_munmap munmap "libc.so"
+//x:cx_import_dynamic libc_open open "libc.so"
+//x:cx_import_dynamic libc_pthread_attr_destroy pthread_attr_destroy "libc.so"
+//x:cx_import_dynamic libc_pthread_attr_getstack pthread_attr_getstack "libc.so"
+//x:cx_import_dynamic libc_pthread_attr_init pthread_attr_init "libc.so"
+//x:cx_import_dynamic libc_pthread_attr_setdetachstate pthread_attr_setdetachstate "libc.so"
+//x:cx_import_dynamic libc_pthread_attr_setstack pthread_attr_setstack "libc.so"
+//x:cx_import_dynamic libc_pthread_create pthread_create "libc.so"
+//x:cx_import_dynamic libc_pthread_self pthread_self "libc.so"
+//x:cx_import_dynamic libc_pthread_kill pthread_kill "libc.so"
+//x:cx_import_dynamic libc_raise raise "libc.so"
+//x:cx_import_dynamic libc_read read "libc.so"
+//x:cx_import_dynamic libc_select select "libc.so"
+//x:cx_import_dynamic libc_sched_yield sched_yield "libc.so"
+//x:cx_import_dynamic libc_sem_init sem_init "libc.so"
+//x:cx_import_dynamic libc_sem_post sem_post "libc.so"
+//x:cx_import_dynamic libc_sem_reltimedwait_np sem_reltimedwait_np "libc.so"
+//x:cx_import_dynamic libc_sem_wait sem_wait "libc.so"
+//x:cx_import_dynamic libc_setitimer setitimer "libc.so"
+//x:cx_import_dynamic libc_sigaction sigaction "libc.so"
+//x:cx_import_dynamic libc_sigaltstack sigaltstack "libc.so"
+//x:cx_import_dynamic libc_sigprocmask sigprocmask "libc.so"
+//x:cx_import_dynamic libc_sysconf sysconf "libc.so"
+//x:cx_import_dynamic libc_usleep usleep "libc.so"
+//x:cx_import_dynamic libc_write write "libc.so"
+//x:cx_import_dynamic libc_pipe2 pipe2 "libc.so"
 //x:linkname libc_errno libc____errno
 //x:linkname libc_clock_gettime libc_clock_gettime
 //x:linkname libc_exit libc_exit

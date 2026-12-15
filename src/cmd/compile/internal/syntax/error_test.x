@@ -25,7 +25,7 @@
 // token. If multiple error comments appear before a token, only
 // the last one is considered.
 
-// X 0.0.2 — src/cmd/compile/internal/syntax/error_test.x
+// X 0.0.3 — src/cmd/compile/internal/syntax/error_test.x
 module syntax
 
 import flag
@@ -104,6 +104,14 @@ function declared_errors(mutable t: &testing::T, filename: string) -> {Position:
 }
 
 function test_syntax_errors_inner(mutable t: &testing::T, filename: string) {
+    let (src_data, rerr) = os::read_file(filename)
+    if rerr != nil {
+        t.fatal(rerr)
+    }
+    if strings::contains(src_data as string, "\nmodule ") {
+        t.logf("skipping X-only syntax-error fixture %s", filename)
+        return
+    }
     let declared = declared_errors(t, filename)
     if *print {
         fmt::println("Declared errors:")
@@ -118,7 +126,7 @@ function test_syntax_errors_inner(mutable t: &testing::T, filename: string) {
         t.fatal(err)
     }
     defer f.close()
-    parse_file(filename, function(err: Error) {
+    parse(new_file_base(filename + ".go"), f, function(err: Error) {
         let (e, ok) = try_as<ErrorValue>(err)
         if not ok {
             return

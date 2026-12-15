@@ -4,7 +4,7 @@
 // Package goplsexport provides various backdoors to not-yet-published
 // parts of x/tools that are needed by gopls.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/internal/goplsexport/export.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/tools/internal/goplsexport/export.x
 module goplsexport
 
 import "golang.org/x/tools/go/analysis"

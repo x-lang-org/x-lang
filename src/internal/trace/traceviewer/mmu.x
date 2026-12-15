@@ -21,7 +21,7 @@
 // could potentially put confidence intervals on these estimates and
 // render this progressively as we refine the distributions.
 
-// X 0.0.2 — src/internal/trace/traceviewer/mmu.x
+// X 0.0.3 — src/internal/trace/traceviewer/mmu.x
 module traceviewer
 
 import encoding.json

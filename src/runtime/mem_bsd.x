@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build dragonfly || freebsd || netbsd || openbsd || solaris
 
-// X 0.0.2 — src/runtime/mem_bsd.x
+// X 0.0.3 — src/runtime/mem_bsd.x
 module runtime
 
 import unsafe

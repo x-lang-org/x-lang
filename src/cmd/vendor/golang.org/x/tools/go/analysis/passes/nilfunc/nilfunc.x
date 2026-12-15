@@ -4,7 +4,7 @@
 // Package nilfunc defines an Analyzer that checks for useless
 // comparisons against nil.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/nilfunc/nilfunc.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/nilfunc/nilfunc.x
 module nilfunc
 
 import embed as _

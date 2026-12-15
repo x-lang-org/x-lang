@@ -12,7 +12,7 @@
 // customized to recognize only a subset of those literals and to recognize
 // different identifier and white space characters.
 
-// X 0.0.2 — src/text/scanner/scanner.x
+// X 0.0.3 — src/text/scanner/scanner.x
 module scanner
 
 import bytes

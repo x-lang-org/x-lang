@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package objfile implements portable access to OS-specific executable files.
 
-// X 0.0.2 — src/cmd/internal/objfile/objfile.x
+// X 0.0.3 — src/cmd/internal/objfile/objfile.x
 module objfile
 
 import cmd.internal.archive
@@ -176,7 +176,7 @@ export function (e: &Entry).load_address() -> (uint64, Error) {
 }
 
 // Entry.dwarf returns DWARF debug data for the file, if any.
-// This is for cmd/pprof to locate cgo functions.
+// This is for cmd/pprof to locate cx functions.
 export function (e: &Entry).dwarf() -> (&dwarf::Data, Error) {
     return e.raw.dwarf()
 }

@@ -4,7 +4,7 @@
 // TODO(61395): move these tests to atomic_test.go once And/Or have
 // implementations for all architectures.
 
-// X 0.0.2 — src/internal/runtime/atomic/atomic_andor_test.x
+// X 0.0.3 — src/internal/runtime/atomic/atomic_andor_test.x
 module atomic_test
 
 import internal.runtime.atomic

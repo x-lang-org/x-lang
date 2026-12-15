@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/compile/internal/test/inl_test.x
+// X 0.0.3 — src/cmd/compile/internal/test/inl_test.x
 module test
 
 import bufio
@@ -30,7 +30,7 @@ export function test_intended_inlining(mutable t: &testing::T) {
             "heapSetTypeNoHeader", "heapSetTypeSmallHeader", "itabHashFunc", "nextslicecap",
             "noescape", "pcvalueCacheKey", "rand32", "readUnaligned64", "releasem", "roundupsize",
             "stackmapdata", "stringStructOf", "subtract1", "subtractb", "(*waitq).enqueue",
-            "funcInfo.entry", "cgoInRange", "gclinkptr.ptr", "gcUsesSpanInlineMarkBits",
+            "funcInfo.entry", "cxInRange", "gclinkptr.ptr", "gcUsesSpanInlineMarkBits",
             "guintptr.ptr", "heapBitsSlice", "markBits.isMarked", "muintptr.ptr", "puintptr.ptr",
             "spanHeapBitsRange", "spanOf", "spanOfUnchecked", "typePointers.nextFast",
             "(*gcWork).putObjFast", "(*gcWork).tryGetObjFast", "(*guintptr).set",

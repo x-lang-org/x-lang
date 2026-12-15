@@ -5,7 +5,7 @@
 // mkasm.go generates assembly trampolines to call library routines from Go.
 // This program must be run after mksyscall.pl.
 
-// X 0.0.2 — src/syscall/mkasm.x
+// X 0.0.3 — src/syscall/mkasm.x
 module main
 
 import bytes

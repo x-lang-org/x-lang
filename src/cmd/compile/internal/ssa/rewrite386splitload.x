@@ -1,6 +1,6 @@
 // Code generated from _gen/386splitload.rules using 'go generate'; DO NOT EDIT.
 
-// X 0.0.2 — src/cmd/compile/internal/ssa/rewrite386splitload.x
+// X 0.0.3 — src/cmd/compile/internal/ssa/rewrite386splitload.x
 module ssa
 
 import unsafe as _

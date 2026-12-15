@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build armbe || arm64be || m68k || mips || mips64 || mips64p32 || ppc || ppc64 || s390 || s390x || shbe || sparc || sparc64
 
-// X 0.0.2 — src/encoding/binary/native_endian_big.x
+// X 0.0.3 — src/encoding/binary/native_endian_big.x
 module binary
 
 struct NativeEndian {

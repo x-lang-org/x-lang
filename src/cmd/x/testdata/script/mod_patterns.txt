@@ -19,8 +19,8 @@ cd m
 go list -f '{{.ImportPath}}: {{.Match}}' all ... example.com/m/... ./... ./xyz...
 stdout 'example.com/m/useunicode: \[all \.\.\. example.com/m/... ./...\]'
 stdout 'example.com/m/useunsafe: \[all \.\.\. example.com/m/... ./...\]'
-[cgo] stdout 'example.com/m/useC: \[all \.\.\. example.com/m/... ./...\]'
-[!cgo] ! stdout example.com/m/useC
+[cx] stdout 'example.com/m/useC: \[all \.\.\. example.com/m/... ./...\]'
+[!cx] ! stdout example.com/m/useC
 stdout 'example.com/unused/useerrors: \[\.\.\.\]' # but not "all"
 stdout 'example.com/m/nested/useencoding: \[\.\.\. example.com/m/...\]' # but NOT "all" or "./..."
 stdout '^unicode: \[all \.\.\.\]'
@@ -37,9 +37,9 @@ go list -deps ./...
 ! stderr 'finding'
 stderr -count=1 '^go: warning: "./..." matched no packages'
 
-# disabling cgo should drop useC
+# disabling cx should drop useC
 [short] skip
-env CGO_ENABLED=0
+env CX_ENABLED=0
 go list -f '{{.ImportPath}}: {{.Match}}' all ... example.com/m/... ./... ./xyz...
 ! stdout example.com/m/useC
 

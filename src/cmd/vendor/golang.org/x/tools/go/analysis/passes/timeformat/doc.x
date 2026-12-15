@@ -12,5 +12,5 @@
 // format. Internationally, "yyyy-dd-mm" does not occur in common calendar date
 // standards, and so it is more likely that 2006-01-02 (yyyy-mm-dd) was intended.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/timeformat/doc.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/timeformat/doc.x
 module timeformat

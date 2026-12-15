@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package flags implements top-level flags and the usage message for the assembler.
 
-// X 0.0.2 — src/cmd/asm/internal/flags/flags.x
+// X 0.0.3 — src/cmd/asm/internal/flags/flags.x
 module flags
 
 import cmd.internal.obj

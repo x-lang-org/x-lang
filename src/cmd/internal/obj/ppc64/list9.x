@@ -27,7 +27,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-// X 0.0.2 — src/cmd/internal/obj/ppc64/list9.x
+// X 0.0.3 — src/cmd/internal/obj/ppc64/list9.x
 module ppc64
 
 import cmd.internal.obj

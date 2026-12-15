@@ -1,9 +1,9 @@
-# Test that #cgo LDFLAGS are properly quoted.
-# The #cgo LDFLAGS below should pass a string with spaces to -L,
+# Test that #cx LDFLAGS are properly quoted.
+# The #cx LDFLAGS below should pass a string with spaces to -L,
 # as though searching a directory with a space in its name.
 # It should not pass --nosuchoption to the external linker.
 
-[!cgo] skip
+[!cx] skip
 
 go build
 
@@ -16,8 +16,8 @@ go build -compiler gccgo
 
 -- go.mod --
 module m
--- cgo.go --
+-- cx.go --
 package main
-// #cgo LDFLAGS: -L "./ -Wl,--nosuchoption"
+// #cx LDFLAGS: -L "./ -Wl,--nosuchoption"
 import "C"
 func main() {}

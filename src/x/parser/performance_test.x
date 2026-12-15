@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/x/parser/performance_test.x
+// X 0.0.3 — src/x/parser/performance_test.x
 module parser
 
 import x.token
 import os
 import testing
 
-let src = read_file("../printer/testdata/parser.go")
+let src = read_file("../printer/testdata/parser.x")
 
 function read_file(filename: string) -> [byte] {
     let (data, err) = os::read_file(filename)

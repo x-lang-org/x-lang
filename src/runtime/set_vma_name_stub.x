@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !linux
 
-// X 0.0.2 — src/runtime/set_vma_name_stub.x
+// X 0.0.3 — src/runtime/set_vma_name_stub.x
 module runtime
 
 import unsafe

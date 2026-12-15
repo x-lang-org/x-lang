@@ -13,7 +13,7 @@
 // resources, or cause panics.
 // 
 
-// X 0.0.2 — src/debug/macho/file.x
+// X 0.0.3 — src/debug/macho/file.x
 module macho
 
 import bytes

@@ -6,7 +6,7 @@
 // out this code allows more of the rest of the code
 // to be shared.
 
-// X 0.0.2 — src/cmd/compile/internal/types2/util.x
+// X 0.0.3 — src/cmd/compile/internal/types2/util.x
 module types2
 
 import cmd.compile.internal.syntax

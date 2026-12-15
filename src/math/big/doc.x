@@ -95,5 +95,5 @@
 // and (except for *[Rat]) the Formatter interface for formatted printing.
 // 
 
-// X 0.0.2 — src/math/big/doc.x
+// X 0.0.3 — src/math/big/doc.x
 module big

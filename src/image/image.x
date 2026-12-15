@@ -37,7 +37,7 @@
 //
 // [Go Security Policy]: https://go.dev/security/policy
 
-// X 0.0.2 — src/image/image.x
+// X 0.0.3 — src/image/image.x
 module image
 
 import image.color

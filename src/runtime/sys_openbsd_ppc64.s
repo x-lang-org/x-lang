@@ -9,7 +9,6 @@
 //
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "textflag.h"
 
@@ -28,7 +27,7 @@ TEXT runtime·mstart_stub(SB),NOSPLIT,$32
 
 	// TODO(jsing): Save callee-save registers (R14-R31, F14-F31, V20-V31).
 
-	MOVD    m_g0(R3), g
+	MOVD    M_inner_g0(R3), g
 	BL	runtime·save_g(SB)
 
 	BL	runtime·mstart(SB)
@@ -69,7 +68,7 @@ TEXT runtime·sigtramp(SB),NOSPLIT|TOPFRAME,$16
 	RET
 
 // These trampolines help convert from Go calling convention to C calling convention.
-// They should be called with asmcgocall.
+// They should be called with asmcxcall.
 // A pointer to the arguments is passed in R3.
 // A single int32 result is returned in R3.
 // (For more results, make an args/results structure.)

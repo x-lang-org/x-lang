@@ -5,7 +5,6 @@
 //go:build !faketime
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "textflag.h"
 
@@ -16,7 +15,7 @@ TEXT time·now<ABIInternal>(SB),NOSPLIT,$16-24
 #ifdef GOEXPERIMENT_runtimesecret
 	// The kernel might spill our secrets onto g0
 	// erase our registers here.
-	CMPL	g_secret(R14), $0
+	CMPL	G_inner_secret(R14), $0
 	JEQ	nosecret
 	CALL	·secretEraseRegisters(SB)
 
@@ -25,26 +24,26 @@ nosecret:
 
 	MOVQ	SP, R12 // Save old SP; R12 unchanged by C code.
 
-	MOVQ	g_m(R14), BX // BX unchanged by C code.
+	MOVQ	G_inner_m(R14), BX // BX unchanged by C code.
 
 	// Set vdsoPC and vdsoSP for SIGPROF traceback.
 	// Save the old values on stack and restore them on exit,
 	// so this function is reentrant.
-	MOVQ	m_vdsoPC(BX), CX
-	MOVQ	m_vdsoSP(BX), DX
+	MOVQ	M_inner_vdso_pc(BX), CX
+	MOVQ	M_inner_vdso_sp(BX), DX
 	MOVQ	CX, 0(SP)
 	MOVQ	DX, 8(SP)
 
 	LEAQ	sec+0(FP), DX
 	MOVQ	-8(DX), CX	// Sets CX to function return address.
-	MOVQ	CX, m_vdsoPC(BX)
-	MOVQ	DX, m_vdsoSP(BX)
+	MOVQ	CX, M_inner_vdso_pc(BX)
+	MOVQ	DX, M_inner_vdso_sp(BX)
 
-	CMPQ	R14, m_curg(BX)	// Only switch if on curg.
+	CMPQ	R14, M_inner_curg(BX)	// Only switch if on curg.
 	JNE	noswitch
 
-	MOVQ	m_g0(BX), DX
-	MOVQ	(g_sched+gobuf_sp)(DX), SP	// Set SP to g0 stack
+	MOVQ	M_inner_g0(BX), DX
+	MOVQ	(G_inner_sched+Gobuf_sp)(DX), SP	// Set SP to g0 stack
 
 noswitch:
 	SUBQ	$32, SP		// Space for two time results
@@ -77,9 +76,9 @@ ret:
 	// and no one will care about vdsoPC. If we are in a signal handler,
 	// we cannot receive another signal.
 	MOVQ	8(SP), SI
-	MOVQ	SI, m_vdsoSP(BX)
+	MOVQ	SI, M_inner_vdso_sp(BX)
 	MOVQ	0(SP), SI
-	MOVQ	SI, m_vdsoPC(BX)
+	MOVQ	SI, M_inner_vdso_pc(BX)
 
 	// set result registers; AX is already correct
 	MOVQ	DI, BX

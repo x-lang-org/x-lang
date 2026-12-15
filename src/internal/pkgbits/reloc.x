@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/internal/pkgbits/reloc.x
+// X 0.0.3 — src/internal/pkgbits/reloc.x
 module pkgbits
 
 // A SectionKind indicates a section, as well as the ordering of sections within

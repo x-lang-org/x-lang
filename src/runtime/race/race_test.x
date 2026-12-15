@@ -8,7 +8,7 @@
 // it merely verifies that if a test is expected to be racy
 // then the race is detected.
 
-// X 0.0.2 — src/runtime/race/race_test.x
+// X 0.0.3 — src/runtime/race/race_test.x
 module race_test
 
 import bufio

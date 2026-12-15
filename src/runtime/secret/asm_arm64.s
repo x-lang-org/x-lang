@@ -12,7 +12,6 @@
 // rely on the linker to prune these away in regular builds
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "funcdata.h"
 
 TEXT ·loadRegisters(SB),0,$0-8

@@ -8,7 +8,7 @@
 //   go run generrordocs.go <dir>
 //x:generate go run generrordocs.go errors_markdown
 
-// X 0.0.2 — src/internal/types/errors/generrordocs.x
+// X 0.0.3 — src/internal/types/errors/generrordocs.x
 module main
 
 import bytes

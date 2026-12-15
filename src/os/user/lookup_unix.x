@@ -1,9 +1,9 @@
 // Copyright 2016 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//x:build ((unix && !android) || (js && wasm) || wasip1) && ((!cgo && !darwin) || osusergo)
+//x:build ((unix && !android) || (js && wasm) || wasip1) && ((!cx && !darwin) || osusergo)
 
-// X 0.0.2 — src/os/user/lookup_unix.x
+// X 0.0.3 — src/os/user/lookup_unix.x
 module user
 
 import bufio

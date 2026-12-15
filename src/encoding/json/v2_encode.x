@@ -18,7 +18,7 @@
 //
 // [JSON and Go]: https://go.dev/blog/json
 
-// X 0.0.2 — src/encoding/json/v2_encode.x
+// X 0.0.3 — src/encoding/json/v2_encode.x
 module json
 
 import reflect

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (!386 && !amd64 && !arm && !arm64 && !loong64 && !riscv64 && !s390x) || purego
 
-// X 0.0.2 — src/crypto/sha1/sha1block_generic.x
+// X 0.0.3 — src/crypto/sha1/sha1block_generic.x
 module sha1
 
 function block(dig: &Digest, p: [byte]) {

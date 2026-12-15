@@ -5,7 +5,7 @@
 // setting SetNonblock and CloseOnExec.
 //x:build aix || darwin || (js && wasm) || wasip1
 
-// X 0.0.2 — src/internal/poll/sys_cloexec.x
+// X 0.0.3 — src/internal/poll/sys_cloexec.x
 module poll
 
 import syscall

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/x/build/build.x
+// X 0.0.3 — src/x/build/build.x
 module build
 
 import bytes
@@ -39,7 +39,7 @@ export struct Context {
     export goroot: string,
     export gopath: string,
     export dir: string,
-    export cgo_enabled: boolean,
+    export cx_enabled: boolean,
     export use_all_files: boolean,
     export compiler: string,
     export build_tags: [string],
@@ -300,23 +300,23 @@ function default_context() -> Context {
         }
     }
     default_release_tags = ([string])::with_length(0).extend(c.release_tags)
-    let mutable env = os::getenv("CGO_ENABLED")
+    let mutable env = os::getenv("CX_ENABLED")
     if env == "" {
-        env = buildcfg::DEFAULT_CGO_ENABLED
+        env = buildcfg::DEFAULT_CX_ENABLED
     }
     when env is {
         "1" => {
-            c.cgo_enabled = true
+            c.cx_enabled = true
         }
         "0" => {
-            c.cgo_enabled = false
+            c.cx_enabled = false
         }
         _ => {
             if runtime::GOARCH == c.goarch and runtime::GOOS == c.goos {
-                c.cgo_enabled = platform::cgo_supported(c.goos, c.goarch)
+                c.cx_enabled = platform::cx_supported(c.goos, c.goarch)
                 break
             }
-            c.cgo_enabled = false
+            c.cx_enabled = false
         }
     }
     return c
@@ -391,7 +391,7 @@ export struct Package {
     export conflict_dir: string,
     export binary_only: boolean,
     export go_files: [string],
-    export cgo_files: [string],
+    export cx_files: [string],
     export ignored_go_files: [string],
     export invalid_go_files: [string],
     export ignored_other_files: [string],
@@ -404,12 +404,12 @@ export struct Package {
     export swig_files: [string],
     export swig_cxx_files: [string],
     export syso_files: [string],
-    export cgo_cflags: [string],
-    export cgo_cppflags: [string],
-    export cgo_cxxflags: [string],
-    export cgo_fflags: [string],
-    export cgo_ldflags: [string],
-    export cgo_pkg_config: [string],
+    export cx_cflags: [string],
+    export cx_cppflags: [string],
+    export cx_cxxflags: [string],
+    export cx_fflags: [string],
+    export cx_ldflags: [string],
+    export cx_pkg_config: [string],
     export test_go_files: [string],
     export x_test_go_files: [string],
     export directives: [Directive],
@@ -848,17 +848,17 @@ export function (mutable ctxt: &Context).import(path: string, src_dir: string, m
                 }
             }
         }
-        let mutable is_cgo = false
+        let mutable is_cx = false
         for imp in info.imports {
             if imp.path == "C" {
                 if is_test {
-                    bad_go_file(name, fmt::errorf("use of cgo in test %s not supported", filename))
+                    bad_go_file(name, fmt::errorf("use of cx in test %s not supported", filename))
                     continue
                 }
-                is_cgo = true
+                is_cx = true
                 if imp.doc != nil {
                     {
-                        let err = ctxt.save_cgo(filename, p, imp.doc)
+                        let err = ctxt.save_cx(filename, p, imp.doc)
                         if err != nil {
                             bad_go_file(name, err)
                         }
@@ -871,10 +871,10 @@ export function (mutable ctxt: &Context).import(path: string, src_dir: string, m
         let mutable embed_map: {string: [token::Position]} = nil
         let mutable directives: &[Directive] = nil
         when {
-            is_cgo => {
-                all_tags["cgo"] = true
-                if ctxt.cgo_enabled {
-                    file_list = &p.cgo_files
+            is_cx => {
+                all_tags["cx"] = true
+                if ctxt.cx_enabled {
+                    file_list = &p.cx_files
                     import_map = import_pos
                     embed_map = embed_pos
                     directives = &p.directives
@@ -926,7 +926,7 @@ export function (mutable ctxt: &Context).import(path: string, src_dir: string, m
     (p.imports, p.import_pos) = clean_decls(import_pos)
     (p.test_imports, p.test_import_pos) = clean_decls(test_import_pos)
     (p.x_test_imports, p.x_test_import_pos) = clean_decls(x_test_import_pos)
-    if p.cgo_files.length() > 0 {
+    if p.cx_files.length() > 0 {
         p.s_files = p.s_files.extend(sfiles)
         slices::sort(p.s_files)
     } else {
@@ -936,7 +936,7 @@ export function (mutable ctxt: &Context).import(path: string, src_dir: string, m
     if bad_go_error != nil {
         return (p, bad_go_error)
     }
-    if p.go_files.length() + p.cgo_files.length() + p.test_go_files.length() + p.x_test_go_files.length() == 0 {
+    if p.go_files.length() + p.cx_files.length() + p.test_go_files.length() + p.x_test_go_files.length() == 0 {
         return (p, &NoGoError { dir: p.dir })
     }
     return (p, pkgerr)
@@ -1091,13 +1091,13 @@ function (mutable ctxt: &Context).import_go(mutable p: &Package, path: string, s
     let mutable stderr = strings::Builder {}
     cmd.stdout = &stdout
     cmd.stderr = &stderr
-    let mutable cgo = "0"
-    if ctxt.cgo_enabled {
-        cgo = "1"
+    let mutable cx = "0"
+    if ctxt.cx_enabled {
+        cx = "1"
     }
     cmd.env = cmd.environ().appending_all([
         "GOOS=" + ctxt.goos, "GOARCH=" + ctxt.goarch, "GOROOT=" + ctxt.goroot,
-        "GOPATH=" + ctxt.gopath, "CGO_ENABLED=" + cgo
+        "GOPATH=" + ctxt.gopath, "CX_ENABLED=" + cx
     ])
     {
         let err = cmd.run()
@@ -1533,15 +1533,15 @@ function parse_file_header(content: [byte]) -> ([byte], [byte], boolean, Error) 
     return (content[..<end], go_build, saw_binary_only, nil)
 }
 
-// Context.save_cgo saves the information from the #cgo lines in the import "C" comment.
+// Context.save_cx saves the information from the #cx lines in the import "C" comment.
 // These lines set CFLAGS, CPPFLAGS, CXXFLAGS and LDFLAGS and pkg-config directives
-// that affect the way cgo's C code is built.
-function (mutable ctxt: &Context).save_cgo(filename: string, mutable di: &Package, mutable cg: &ast::CommentGroup) -> Error {
+// that affect the way cx's C code is built.
+function (mutable ctxt: &Context).save_cx(filename: string, mutable di: &Package, mutable cg: &ast::CommentGroup) -> Error {
     let text = cg.text()
     for line in strings::split_seq(text, "\n") {
         let orig = line
         line = strings::trim_space(line)
-        if line.length() < 5 or line[..<4] != "#cgo" or (line[4] != ' ' and line[4] != '\t') {
+        if line.length() < 5 or line[..<4] != "#cx" or (line[4] != ' ' and line[4] != '\t') {
             continue
         }
         {
@@ -1552,11 +1552,11 @@ function (mutable ctxt: &Context).save_cgo(filename: string, mutable di: &Packag
         }
         let (line, argstr, mutable ok) = strings::cut(strings::trim_space(line[4..]), ":")
         if not ok {
-            return fmt::errorf("%s: invalid #cgo line: %s", filename, orig)
+            return fmt::errorf("%s: invalid #cx line: %s", filename, orig)
         }
         let f = strings::fields(line)
         if f.length() < 1 {
-            return fmt::errorf("%s: invalid #cgo line: %s", filename, orig)
+            return fmt::errorf("%s: invalid #cx line: %s", filename, orig)
         }
         let cond = f[..<f.length() - 1]
         let verb = f[f.length() - 1]
@@ -1574,13 +1574,13 @@ function (mutable ctxt: &Context).save_cgo(filename: string, mutable di: &Packag
         }
         let (mutable args, err) = split_quoted(argstr)
         if err != nil {
-            return fmt::errorf("%s: invalid #cgo line: %s", filename, orig)
+            return fmt::errorf("%s: invalid #cx line: %s", filename, orig)
         }
         for (i, arg) in args {
             {
                 (arg, ok) = expand_src_dir(arg, di.dir)
                 if not ok {
-                    return fmt::errorf("%s: malformed #cgo argument: %s", filename, arg)
+                    return fmt::errorf("%s: malformed #cx argument: %s", filename, arg)
                 }
             }
             args[i] = arg
@@ -1592,25 +1592,25 @@ function (mutable ctxt: &Context).save_cgo(filename: string, mutable di: &Packag
         }
         when verb is {
             "CFLAGS" => {
-                di.cgo_cflags = di.cgo_cflags.extend(args)
+                di.cx_cflags = di.cx_cflags.extend(args)
             }
             "CPPFLAGS" => {
-                di.cgo_cppflags = di.cgo_cppflags.extend(args)
+                di.cx_cppflags = di.cx_cppflags.extend(args)
             }
             "CXXFLAGS" => {
-                di.cgo_cxxflags = di.cgo_cxxflags.extend(args)
+                di.cx_cxxflags = di.cx_cxxflags.extend(args)
             }
             "FFLAGS" => {
-                di.cgo_fflags = di.cgo_fflags.extend(args)
+                di.cx_fflags = di.cx_fflags.extend(args)
             }
             "LDFLAGS" => {
-                di.cgo_ldflags = di.cgo_ldflags.extend(args)
+                di.cx_ldflags = di.cx_ldflags.extend(args)
             }
             "pkg-config" => {
-                di.cgo_pkg_config = di.cgo_pkg_config.extend(args)
+                di.cx_pkg_config = di.cx_pkg_config.extend(args)
             }
             _ => {
-                return fmt::errorf("%s: invalid #cgo verb: %s", filename, orig)
+                return fmt::errorf("%s: invalid #cx verb: %s", filename, orig)
             }
         }
     }
@@ -1624,13 +1624,13 @@ function expand_src_dir(str: string, mutable srcdir: string) -> (string, boolean
     srcdir = filepath::to_slash(srcdir)
     let chunks = strings::split(str, "${SRCDIR}")
     if chunks.length() < 2 {
-        return (str, safe_cgo_name(str))
+        return (str, safe_cx_name(str))
     }
     let mutable ok = true
     for chunk in chunks {
-        ok = ok and (chunk == "" or safe_cgo_name(chunk))
+        ok = ok and (chunk == "" or safe_cx_name(chunk))
     }
-    ok = ok and (srcdir == "" or safe_cgo_name(srcdir))
+    ok = ok and (srcdir == "" or safe_cx_name(srcdir))
     let res = strings::join(chunks, srcdir)
     return (res, ok and res != "")
 }
@@ -1674,8 +1674,8 @@ function (ctxt: &Context).make_paths_absolute(mutable args: [string], src_dir: s
 // The ~ and ^ are for sr.ht. See golang.org/issue/32260.
 const SAFE_STRING = "+-.,/0123456789=ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz:$@%! ~^"
 
-//x:linkname safe_cgo_name go/build.safeCgoName
-function safe_cgo_name(s: string) -> boolean {
+//x:linkname safe_cx_name go/build.safeCxName
+function safe_cx_name(s: string) -> boolean {
     if s == "" {
         return false
     }
@@ -1760,7 +1760,7 @@ function split_quoted(s: string) -> ([string], Error) {
 // Context.match_auto interprets text as either a +build or //go:build expression (whichever works),
 // reporting whether the expression matches the build context.
 // matchAuto is only used for testing of tag evaluation
-// and in #cgo lines, which accept either syntax.
+// and in #cx lines, which accept either syntax.
 function (mutable ctxt: &Context).match_auto(mutable text: string, all_tags: {string: boolean}) -> boolean {
     if strings::contains_any(text, "&|()") {
         text = "//go:build " + text
@@ -1781,7 +1781,7 @@ function (mutable ctxt: &Context).eval(x: constraint::Expr, all_tags: {string: b
 }
 
 // Context.match_tag reports whether the name is one of:
-// cgo (if cgo is enabled)
+// cx (if cx is enabled)
 // $GOOS
 // $GOARCH
 // ctxt.Compiler
@@ -1796,7 +1796,7 @@ function (ctxt: &Context).match_tag(mutable name: string, mutable all_tags: {str
     if all_tags != nil {
         all_tags[name] = true
     }
-    if ctxt.cgo_enabled and name == "cgo" {
+    if ctxt.cx_enabled and name == "cx" {
         return true
     }
     if name == ctxt.goos or name == ctxt.goarch or name == ctxt.compiler {

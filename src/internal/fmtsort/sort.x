@@ -6,7 +6,7 @@
 // It is not guaranteed to be efficient and works only for types
 // that are valid map keys.
 
-// X 0.0.2 — src/internal/fmtsort/sort.x
+// X 0.0.3 — src/internal/fmtsort/sort.x
 module fmtsort
 
 import cmp

@@ -8,7 +8,7 @@
 // used as input to mksyscall which parses the //sys
 // lines and generates system call stubs.
 
-// X 0.0.2 — src/syscall/syscall_bsd.x
+// X 0.0.3 — src/syscall/syscall_bsd.x
 module syscall
 
 import runtime

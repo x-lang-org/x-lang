@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !netgo
 
-// X 0.0.2 — src/net/netgo_off.x
+// X 0.0.3 — src/net/netgo_off.x
 module net
 
 const NET_GO_BUILD_TAG = false

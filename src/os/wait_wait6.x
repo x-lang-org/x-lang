@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build dragonfly || freebsd || netbsd
 
-// X 0.0.2 — src/os/wait_wait6.x
+// X 0.0.3 — src/os/wait_wait6.x
 module os
 
 import runtime

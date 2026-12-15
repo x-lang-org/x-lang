@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package run implements the “go run” command.
 
-// X 0.0.2 — src/cmd/go/internal/run/run.x
+// X 0.0.3 — src/cmd/go/internal/run/run.x
 module run
 
 import context
@@ -98,12 +98,12 @@ function run_run(ctx: context::Context, cmd: &base::Command, args: [string]) {
         let mutable src: string = ""
         if p.package_public.go_files.length() > 0 {
             src = p.package_public.go_files[0]
-        } else if p.package_public.cgo_files.length() > 0 {
-            src = p.package_public.cgo_files[0]
+        } else if p.package_public.cx_files.length() > 0 {
+            src = p.package_public.cx_files[0]
         } else {
             let mutable hint = ""
-            if not cfg::build_context.cgo_enabled {
-                hint = " (cgo is disabled)"
+            if not cfg::build_context.cx_enabled {
+                hint = " (cx is disabled)"
             }
             base::fatalf("go: no suitable source files%s", hint)
         }

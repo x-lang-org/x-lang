@@ -11,7 +11,7 @@
 // long-running server. This package is intended primarily for
 // compatibility with existing systems.
 
-// X 0.0.2 — src/net/http/cgi/host.x
+// X 0.0.3 — src/net/http/cgi/host.x
 module cgi
 
 import bufio

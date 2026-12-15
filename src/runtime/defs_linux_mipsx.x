@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (mips || mipsle) && linux
 
-// X 0.0.2 — src/runtime/defs_linux_mipsx.x
+// X 0.0.3 — src/runtime/defs_linux_mipsx.x
 module runtime
 
 import unsafe
@@ -273,7 +273,7 @@ struct Ucontext {
     uc_flags: uint32,
     uc_link: &Ucontext,
     uc_stack: Stackt,
-    export pad_cgo_0: [byte; 4],
+    export pad_cx_0: [byte; 4],
     uc_mcontext: Sigcontext,
     uc_sigmask: [uint32; 4],
 }

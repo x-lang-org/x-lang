@@ -1,0 +1,36 @@
+// Copyright 2022 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+// Stress test setgid and thread creation. A thread
+// can get a SIGSETXID signal early on at thread
+// initialization, causing crash. See issue 53374.
+
+// X 0.0.3 — src/cmd/cx/internal/test/setgid2_linux.x
+module cxtest
+
+import "C" as c
+import runtime
+import testing
+
+function test_setgid_stress_inner(t: &testing::T) {
+    const N = 50
+    let ch = Channel<integer>::new(N)
+    {
+        let mutable i = 0
+        while i < N {
+            concurrently { function() {
+                c::setgid(0)
+                ch.send(1)
+                runtime::lock_os_thread()
+            }() }
+            i += 1
+        }
+    }
+    {
+        let mutable i = 0
+        while i < N {
+            ch.receive()
+            i += 1
+        }
+    }
+}

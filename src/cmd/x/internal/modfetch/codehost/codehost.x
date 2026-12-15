@@ -4,7 +4,7 @@
 // Package codehost defines the interface implemented by a code hosting source,
 // along with support code for use by implementations.
 
-// X 0.0.2 — src/cmd/go/internal/modfetch/codehost/codehost.x
+// X 0.0.3 — src/cmd/go/internal/modfetch/codehost/codehost.x
 module codehost
 
 import bytes

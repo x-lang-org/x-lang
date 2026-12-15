@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package par implements parallel execution helpers.
 
-// X 0.0.2 — src/cmd/internal/par/work.x
+// X 0.0.3 — src/cmd/internal/par/work.x
 module par
 
 import errors

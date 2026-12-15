@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/syscall/syscall_windows_test.x
+// X 0.0.3 — src/syscall/syscall_windows_test.x
 module syscall_test
 
 import fmt
@@ -116,7 +116,7 @@ export function test_token_all_access(mutable t: &testing::T) {
 
 export function test_stdio_are_inheritable(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
-    testenv::must_have_cgo(t)
+    testenv::must_have_cx(t)
     testenv::must_have_exec_path(t, "gcc")
     let tmpdir = t.temp_dir()
     // build go dll

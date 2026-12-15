@@ -32,7 +32,7 @@
 //
 // For a tutorial, see https://go.dev/s/types-tutorial.
 
-// X 0.0.2 — src/x/types/api.x
+// X 0.0.3 — src/x/types/api.x
 module types
 
 import bytes
@@ -102,7 +102,7 @@ export struct Config {
     export go_version: string,
     export ignore_func_bodies: boolean,
     export fake_import_c: boolean,
-    go115_uses_cgo: boolean,
+    go115_uses_cx: boolean,
     trace: boolean,
     export error: (Error) -> unit,
     export importer: Importer,
@@ -111,8 +111,8 @@ export struct Config {
     error_url: string,
 }
 
-function srcimporter_set_uses_cgo(mutable conf: &Config) {
-    conf.go115_uses_cgo = true
+function srcimporter_set_uses_cx(mutable conf: &Config) {
+    conf.go115_uses_cx = true
 }
 
 // Info holds result type information for a type-checked package.
@@ -297,4 +297,4 @@ export function (conf: &Config).check(path: string, fset: &token::FileSet, files
     return (pkg, new_checker(conf, fset, pkg, info).files(files))
 }
 
-//x:linkname srcimporter_set_uses_cgo go/types.srcimporter_setUsesCgo
+//x:linkname srcimporter_set_uses_cx go/types.srcimporter_setUsesCx

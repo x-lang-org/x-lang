@@ -1,0 +1,22 @@
+// Copyright 2015 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//x:build cx && !((ppc64 || ppc64le) && internal)
+// Test that we can link together two different cx packages that both
+// use the same libgcc function.
+
+// X 0.0.3 — src/cmd/cx/internal/test/issue9510.x
+module cxtest
+
+import runtime
+import testing
+import cmd.cx.internal.test.issue9510a
+import cmd.cx.internal.test.issue9510b
+
+function test9510_inner(mutable t: &testing::T) {
+    if runtime::GOARCH == "arm" {
+        t.skip("skipping because libgcc may be a Thumb library")
+    }
+    issue9510a::f(1, 1)
+    issue9510b::f(1, 1)
+}

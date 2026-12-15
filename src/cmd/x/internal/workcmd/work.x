@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package workcmd implements the “go work” command.
 
-// X 0.0.2 — src/cmd/go/internal/workcmd/work.x
+// X 0.0.3 — src/cmd/go/internal/workcmd/work.x
 module workcmd
 
 import cmd.x.internal.base

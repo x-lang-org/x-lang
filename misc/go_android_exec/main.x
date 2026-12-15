@@ -8,7 +8,7 @@
 // This program can be used as go_android_GOARCH_exec by the Go tool.
 // It executes binaries on an android device using adb.
 
-// X 0.0.2 — misc/go_android_exec/main.x
+// X 0.0.3 — misc/go_android_exec/main.x
 module main
 
 import bytes
@@ -172,7 +172,7 @@ function run_main() -> (integer, Error) {
             adb("exec-out", "killall -QUIT " + bin_name)
         }
     }() }
-    let cmd = "export TMPDIR=\"" + device_gotmp + "\"" + "; export GOROOT=\"" + DEVICE_GOROOT + "\"" + "; export GOPATH=\"" + device_gopath + "\"" + "; export CGO_ENABLED=0" + "; export GOPROXY=" + os::getenv("GOPROXY") + "; export GOCACHE=\"" + DEVICE_ROOT + "/gocache\"" + "; export PATH=\"" + DEVICE_GOROOT + "/bin\":$PATH" + "; export HOME=\"" + DEVICE_ROOT + "/home\"" + "; cd \"" + device_cwd + "\"" + "; '" + device_bin + "' " + strings::join(os::args[2..], " ")
+    let cmd = "export TMPDIR=\"" + device_gotmp + "\"" + "; export GOROOT=\"" + DEVICE_GOROOT + "\"" + "; export GOPATH=\"" + device_gopath + "\"" + "; export CX_ENABLED=0" + "; export GOPROXY=" + os::getenv("GOPROXY") + "; export GOCACHE=\"" + DEVICE_ROOT + "/gocache\"" + "; export PATH=\"" + DEVICE_GOROOT + "/bin\":$PATH" + "; export HOME=\"" + DEVICE_ROOT + "/home\"" + "; cd \"" + device_cwd + "\"" + "; '" + device_bin + "' " + strings::join(os::args[2..], " ")
     let (code, _re_2_1) = adb_run(cmd)
     err = _re_2_1
     signal::reset(syscall::SIGQUIT)

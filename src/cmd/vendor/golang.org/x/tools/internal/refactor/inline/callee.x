@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/internal/refactor/inline/callee.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/tools/internal/refactor/inline/callee.x
 module inline
 
 import bytes
@@ -283,7 +283,7 @@ export function analyze_callee(logf: (string, [any]...) -> unit, mutable fset: &
     })
     for obj in free_objs {
         if strings::has_prefix(obj.name, "_Cfunc_") or strings::has_prefix(obj.name, "_Ctype_") or strings::has_prefix(obj.name, "_Cvar_") {
-            return (nil, fmt::errorf("cannot inline cgo-generated functions"))
+            return (nil, fmt::errorf("cannot inline cx-generated functions"))
         }
     }
     content = ("package _\n" as [byte]).extend(content[offset_of(fset, decl.pos())..<offset_of(fset, decl.end())])

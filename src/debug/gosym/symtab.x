@@ -5,7 +5,7 @@
 // and line number tables embedded in Go binaries generated
 // by the gc compilers.
 
-// X 0.0.2 — src/debug/gosym/symtab.x
+// X 0.0.3 — src/debug/gosym/symtab.x
 module gosym
 
 import bytes

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build solaris
 
-// X 0.0.2 — src/syscall/exec_solaris_test.x
+// X 0.0.3 — src/syscall/exec_solaris_test.x
 module syscall
 
 import unsafe
@@ -49,7 +49,7 @@ export function tcsetpgrp(fd: integer, mutable pgid: int32) -> Error {
     return ioctl_ptr(fd as uintptr, TIOCSPGRP, (&pgid) as unsafe::Pointer)
 }
 
-//x:cgo_import_dynamic libc_Getpgid getpgid "libc.so"
-//x:cgo_import_dynamic libc_Getpgrp getpgrp "libc.so"
+//x:cx_import_dynamic libc_Getpgid getpgid "libc.so"
+//x:cx_import_dynamic libc_Getpgrp getpgrp "libc.so"
 //x:linkname libc_getpgid libc_Getpgid
 //x:linkname libc_getpgrp libc_Getpgrp

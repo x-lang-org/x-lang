@@ -19,7 +19,7 @@
 // linker gets more efficient about this, we should revisit this
 // approach.
 
-// X 0.0.2 — src/runtime/debuglog_test.x
+// X 0.0.3 — src/runtime/debuglog_test.x
 module runtime_test
 
 import fmt

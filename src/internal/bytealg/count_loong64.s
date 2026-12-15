@@ -3,7 +3,6 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 
 TEXT ·Count<ABIInternal>(SB),NOSPLIT,$0-40
@@ -37,7 +36,7 @@ TEXT countbody<>(SB),NOSPLIT,$0
 
 	// Implemented using 256-bit SMID instructions
 lasxCountBody:
-	MOVBU	internal∕cpu·Loong64+const_offsetLOONG64HasLASX(SB), R8
+	MOVBU	internal∕cpu·Loong64+const_OFFSET_LOONG64_HAS_LASX(SB), R8
 	BEQ	R8, lsxCountBody
 	XVMOVQ	R6, X0.B32
 
@@ -124,7 +123,7 @@ lasx8Loop:
 
 	// Implemented using 128-bit SMID instructions
 lsxCountBody:
-	MOVBU	internal∕cpu·Loong64+const_offsetLOONG64HasLSX(SB), R8
+	MOVBU	internal∕cpu·Loong64+const_OFFSET_LOONG64_HAS_LSX(SB), R8
 	BEQ	R8, genericCountBody
 	VMOVQ	R6, V0.B16
 

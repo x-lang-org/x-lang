@@ -5,7 +5,6 @@
 //go:build msan
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 
 #define RARG0 R0
@@ -60,18 +59,18 @@ TEXT	runtime·msanmove(SB), NOSPLIT, $0-24
 TEXT	msancall<>(SB), NOSPLIT, $0-0
 	MOVD	RSP, R19                  // callee-saved
 	CBZ	g, call                   // no g, still on a system stack
-	MOVD	g_m(g), R10
+	MOVD	G_inner_m(g), R10
 
 	// Switch to g0 stack if we aren't already on g0 or gsignal.
-	MOVD	m_gsignal(R10), R11
+	MOVD	M_inner_gsignal(R10), R11
 	CMP	R11, g
 	BEQ	call
 
-	MOVD	m_g0(R10), R11
+	MOVD	M_inner_g0(R10), R11
 	CMP	R11, g
 	BEQ	call
 
-	MOVD	(g_sched+gobuf_sp)(R11), R4
+	MOVD	(G_inner_sched+Gobuf_sp)(R11), R4
 	MOVD	R4, RSP
 
 call:

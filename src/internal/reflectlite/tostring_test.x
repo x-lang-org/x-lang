@@ -5,7 +5,7 @@
 // Not defined as methods so they do not need to be linked into most binaries;
 // the functions are not used by the library itself, only in tests.
 
-// X 0.0.2 — src/internal/reflectlite/tostring_test.x
+// X 0.0.3 — src/internal/reflectlite/tostring_test.x
 module reflectlite_test
 
 import internal.reflectlite as .

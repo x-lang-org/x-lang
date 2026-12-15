@@ -8,7 +8,7 @@
 // Note that sometimes we use a lowercase //sys name and
 // wrap it in our own nicer implementation.
 
-// X 0.0.2 — src/syscall/syscall_aix.x
+// X 0.0.3 — src/syscall/syscall_aix.x
 module syscall
 
 import unsafe

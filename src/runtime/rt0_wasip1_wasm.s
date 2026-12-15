@@ -3,11 +3,10 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 
 TEXT _rt0_wasm_wasip1(SB),NOSPLIT,$0
-	MOVD $runtime·wasmStack+(m0Stack__size-16)(SB), SP
+	MOVD $runtime·wasmStack+(M0Stack__size-16)(SB), SP
 
 	I32Const $0 // entry PC_B
 	Call runtime·rt0_go(SB)

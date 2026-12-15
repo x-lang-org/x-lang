@@ -8,7 +8,7 @@
 // generated .go code to avoid the standard library taking a direct
 // dependency on the c2sp/wycheproof or atombender/go-jsonschema modules.
 
-// X 0.0.2 — src/crypto/internal/cryptotest/wycheproof/_schema/schema_gen.x
+// X 0.0.3 — src/crypto/internal/cryptotest/wycheproof/_schema/schema_gen.x
 module main
 
 import bufio

@@ -1,0 +1,50 @@
+name: X vulnerability management - bugs and feature requests
+description: Issues or feature requests about X vulnerability management
+title: "vuln: issue title"
+labels: ["security"]
+body:
+  - type: markdown
+    attributes:
+      value: "Please answer these questions before submitting your issue. Thanks! For reporting a new security vulnerability, please follow [SECURITY.md](https://github.com/x-lang-org/x-lang/blob/master/SECURITY.md) instead of opening a public issue."
+  - type: textarea
+    id: tool-version
+    attributes:
+      label: Vulnerability tooling version
+      description: What version of the vulnerability tooling and X toolchain are you using (`x version`)?
+      placeholder: |
+        X: x version x0.0.3 darwin/arm64
+        Scanner: <tool>@<version>
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce-latest-version
+    attributes:
+      label: "Does this issue reproduce at the latest version of the X toolchain?"
+    validations:
+      required: true
+  - type: textarea
+    id: x-env
+    attributes:
+      label: "Output of `x env` in your module/workspace:"
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: what-did-you-do
+    attributes:
+      label: "What did you do?"
+      description: "If possible, provide a recipe for reproducing the error. A complete runnable .x program is good."
+    validations:
+      required: true
+  - type: textarea
+    id: actual-behavior
+    attributes:
+      label: "What did you see happen?"
+    validations:
+      required: true
+  - type: textarea
+    id: expected-behavior
+    attributes:
+      label: "What did you expect to see?"
+    validations:
+      required: true

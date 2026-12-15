@@ -36,7 +36,7 @@
 //
 //                            if x1 & (2^384-1) < 2^383 then x1 & (2^384-1) else (x1 & (2^384-1)) - 2^384
 
-// X 0.0.2 — src/crypto/internal/fips140/nistec/fiat/p384_fiat64.x
+// X 0.0.3 — src/crypto/internal/fips140/nistec/fiat/p384_fiat64.x
 module fiat
 
 import math.bits

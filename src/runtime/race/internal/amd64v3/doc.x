@@ -5,5 +5,5 @@
 // amd64 architectures with GOAMD64>=v3.
 //x:build amd64 && linux && amd64.v3
 
-// X 0.0.2 — src/runtime/race/internal/amd64v3/doc.x
+// X 0.0.3 — src/runtime/race/internal/amd64v3/doc.x
 module amd64v3

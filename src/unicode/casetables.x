@@ -6,7 +6,7 @@
 // and be generated automatically, but that requires some API
 // development first.
 
-// X 0.0.2 — src/unicode/casetables.x
+// X 0.0.3 — src/unicode/casetables.x
 module unicode
 
 export let turkish_case: SpecialCase = turkish_case_inner

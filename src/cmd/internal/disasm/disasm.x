@@ -6,7 +6,7 @@
 // It is broken out from cmd/internal/objfile so tools that don't need
 // disassembling don't need to depend on x/arch disassembler code.
 
-// X 0.0.2 — src/cmd/internal/disasm/disasm.x
+// X 0.0.3 — src/cmd/internal/disasm/disasm.x
 module disasm
 
 import bufio

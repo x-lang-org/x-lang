@@ -363,7 +363,7 @@
 // element types.
 // 
 
-// X 0.0.2 — src/cmd/compile/doc.x
+// X 0.0.3 — src/cmd/compile/doc.x
 module main
 
 import unsafe as _

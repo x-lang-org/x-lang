@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // OFB (Output Feedback) Mode.
 
-// X 0.0.2 — src/crypto/cipher/ofb.x
+// X 0.0.3 — src/crypto/cipher/ofb.x
 module cipher
 
 import crypto.internal.fips140.alias

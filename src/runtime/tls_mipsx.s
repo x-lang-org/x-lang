@@ -5,22 +5,21 @@
 //go:build mips || mipsle
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "funcdata.h"
 #include "textflag.h"
 
-// If !iscgo, this is a no-op.
+// If !iscx, this is a no-op.
 // NOTE: gogo assumes load_g only clobers g (R30) and REGTMP (R23)
 TEXT runtime·save_g(SB),NOSPLIT|NOFRAME,$0-0
-	MOVB	runtime·iscgo(SB), R23
-	BEQ	R23, nocgo
+	MOVB	runtime·iscx(SB), R23
+	BEQ	R23, nocx
 
 	MOVW	R3, R23
 	MOVW	g, runtime·tls_g(SB) // TLS relocation clobbers R3
 	MOVW	R23, R3
 
-nocgo:
+nocx:
 	RET
 
 TEXT runtime·load_g(SB),NOSPLIT|NOFRAME,$0-0

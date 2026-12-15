@@ -1,7 +1,7 @@
-// created by cgo -cdefs and then converted to Go
-// cgo -cdefs defs_netbsd.go defs_netbsd_amd64.go
+// created by cx -cdefs and then converted to Go
+// cx -cdefs defs_netbsd.go defs_netbsd_amd64.go
 
-// X 0.0.2 — src/runtime/defs1_netbsd_amd64.x
+// X 0.0.3 — src/runtime/defs1_netbsd_amd64.x
 module runtime
 
 const EINTR = 0x4
@@ -178,7 +178,7 @@ struct Stackt {
     ss_sp: uintptr,
     ss_size: uintptr,
     ss_flags: int32,
-    pad_cgo_0: [byte; 4],
+    pad_cx_0: [byte; 4],
 }
 
 struct Timespec {
@@ -195,7 +195,7 @@ function (mutable ts: &Timespec).set_nsec(ns: int64) {
 struct Timeval {
     tv_sec: int64,
     tv_usec: int32,
-    pad_cgo_0: [byte; 4],
+    pad_cx_0: [byte; 4],
 }
 
 function (mutable tv: &Timeval).set_usec(x: int32) {
@@ -215,7 +215,7 @@ struct Mcontextt {
 
 struct Ucontextt {
     uc_flags: uint32,
-    pad_cgo_0: [byte; 4],
+    pad_cx_0: [byte; 4],
     uc_link: &Ucontextt,
     uc_sigmask: Sigset,
     uc_stack: Stackt,
@@ -227,7 +227,7 @@ struct Keventt {
     filter: uint32,
     flags: uint32,
     fflags: uint32,
-    pad_cgo_0: [byte; 4],
+    pad_cx_0: [byte; 4],
     data: int64,
     udata: &byte,
 }

@@ -4,7 +4,7 @@
 // Package mvs implements Minimal Version Selection.
 // See https://research.swtch.com/vgo-mvs.
 
-// X 0.0.2 — src/cmd/go/internal/mvs/mvs.x
+// X 0.0.3 — src/cmd/go/internal/mvs/mvs.x
 module mvs
 
 import fmt

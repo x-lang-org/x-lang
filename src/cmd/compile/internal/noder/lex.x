@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/compile/internal/noder/lex.x
+// X 0.0.3 — src/cmd/compile/internal/noder/lex.x
 module noder
 
 import fmt
@@ -20,7 +20,7 @@ function is_quoted(s: string) -> boolean {
     return s.length() >= 2 and s[0] == '"' and s[s.length() - 1] == '"'
 }
 
-const FUNC_PRAGMAS = ir::NOINTERFACE | ir::NOESCAPE | ir::NORACE | ir::NOSPLIT | ir::NOINLINE | ir::NO_CHECK_PTR | ir::REGISTER_PARAMS | ir::CGO_UNSAFE_ARGS | ir::UINTPTR_KEEP_ALIVE | ir::UINTPTR_ESCAPES | ir::SYSTEMSTACK | ir::NOWRITEBARRIER | ir::NOWRITEBARRIERREC | ir::YESWRITEBARRIERREC
+const FUNC_PRAGMAS = ir::NOINTERFACE | ir::NOESCAPE | ir::NORACE | ir::NOSPLIT | ir::NOINLINE | ir::NO_CHECK_PTR | ir::REGISTER_PARAMS | ir::CX_UNSAFE_ARGS | ir::UINTPTR_KEEP_ALIVE | ir::UINTPTR_ESCAPES | ir::SYSTEMSTACK | ir::NOWRITEBARRIER | ir::NOWRITEBARRIERREC | ir::YESWRITEBARRIERREC
 
 function pragma_flag(verb: string) -> ir::PragmaFlag {
     when verb is {
@@ -59,8 +59,8 @@ function pragma_flag(verb: string) -> ir::PragmaFlag {
         "go:yeswritebarrierrec" => {
             return ir::YESWRITEBARRIERREC
         }
-        "go:cgo_unsafe_args" => {
-            return ir::CGO_UNSAFE_ARGS | ir::NO_CHECK_PTR
+        "go:cx_unsafe_args" => {
+            return ir::CX_UNSAFE_ARGS | ir::NO_CHECK_PTR
         }
         "go:uintptrkeepalive" => {
             return ir::UINTPTR_KEEP_ALIVE
@@ -75,13 +75,13 @@ function pragma_flag(verb: string) -> ir::PragmaFlag {
     return 0
 }
 
-// Noder.pragcgo is called concurrently if files are parsed concurrently.
-function (mutable p: &Noder).pragcgo(pos: syntax::Pos, text: string) {
+// Noder.pragcx is called concurrently if files are parsed concurrently.
+function (mutable p: &Noder).pragcx(pos: syntax::Pos, text: string) {
     let mutable f = pragma_fields(text)
     let verb = strings::trim_prefix(f[0], "go:")
     f[0] = verb
     when verb is {
-        "cgo_export_static" | "cgo_export_dynamic" => {
+        "cx_export_static" | "cx_export_dynamic" => {
             when {
                 f.length() == 2 and not is_quoted(f[1]) => {
                 }
@@ -99,7 +99,7 @@ function (mutable p: &Noder).pragcgo(pos: syntax::Pos, text: string) {
                 }
             }
         }
-        "cgo_import_dynamic" => {
+        "cx_import_dynamic" => {
             when {
                 f.length() == 2 and not is_quoted(f[1]) => {
                 }
@@ -109,19 +109,19 @@ function (mutable p: &Noder).pragcgo(pos: syntax::Pos, text: string) {
                     let mutable err: Error = nil
                     (f[3], err) = strconv::unquote(f[3])
                     if err != nil {
-                        p.error(syntax::ErrorValue { pos: pos, msg: "usage: //go:cgo_import_dynamic local [remote [\"library\"]]" })
+                        p.error(syntax::ErrorValue { pos: pos, msg: "usage: //go:cx_import_dynamic local [remote [\"library\"]]" })
                         return
                     }
                     if buildcfg::goos == "aix" and f[3] != "" {
                         let n = strings::split(f[3], "/")
                         if n.length() != 2 or not strings::has_suffix(n[0], ".a") or (not strings::has_suffix(n[1], ".o") and not strings::contains(n[1], ".so.")) {
-                            p.error(syntax::ErrorValue { pos: pos, msg: "usage: //go:cgo_import_dynamic local [remote [\"lib.a/object.o\"]]" })
+                            p.error(syntax::ErrorValue { pos: pos, msg: "usage: //go:cx_import_dynamic local [remote [\"lib.a/object.o\"]]" })
                             return
                         }
                     }
                 }
                 _ => {
-                    p.error(syntax::ErrorValue { pos: pos, msg: "usage: //go:cgo_import_dynamic local [remote [\"library\"]]" })
+                    p.error(syntax::ErrorValue { pos: pos, msg: "usage: //go:cx_import_dynamic local [remote [\"library\"]]" })
                     return
                 }
             }
@@ -136,12 +136,12 @@ function (mutable p: &Noder).pragcgo(pos: syntax::Pos, text: string) {
                 }
             }
         }
-        "cgo_import_static" => {
+        "cx_import_static" => {
             when {
                 f.length() == 2 and not is_quoted(f[1]) => {
                 }
                 _ => {
-                    p.error(syntax::ErrorValue { pos: pos, msg: "usage: //go:cgo_import_static local" })
+                    p.error(syntax::ErrorValue { pos: pos, msg: "usage: //go:cx_import_static local" })
                     return
                 }
             }
@@ -150,18 +150,18 @@ function (mutable p: &Noder).pragcgo(pos: syntax::Pos, text: string) {
                 return
             }
         }
-        "cgo_dynamic_linker" => {
+        "cx_dynamic_linker" => {
             when {
                 f.length() == 2 and is_quoted(f[1]) => {
                     let mutable err: Error = nil
                     (f[1], err) = strconv::unquote(f[1])
                     if err != nil {
-                        p.error(syntax::ErrorValue { pos: pos, msg: "usage: //go:cgo_dynamic_linker \"path\"" })
+                        p.error(syntax::ErrorValue { pos: pos, msg: "usage: //go:cx_dynamic_linker \"path\"" })
                         return
                     }
                 }
                 _ => {
-                    p.error(syntax::ErrorValue { pos: pos, msg: "usage: //go:cgo_dynamic_linker \"path\"" })
+                    p.error(syntax::ErrorValue { pos: pos, msg: "usage: //go:cx_dynamic_linker \"path\"" })
                     return
                 }
             }
@@ -170,18 +170,18 @@ function (mutable p: &Noder).pragcgo(pos: syntax::Pos, text: string) {
                 return
             }
         }
-        "cgo_ldflag" => {
+        "cx_ldflag" => {
             when {
                 f.length() == 2 and is_quoted(f[1]) => {
                     let mutable err: Error = nil
                     (f[1], err) = strconv::unquote(f[1])
                     if err != nil {
-                        p.error(syntax::ErrorValue { pos: pos, msg: "usage: //go:cgo_ldflag \"arg\"" })
+                        p.error(syntax::ErrorValue { pos: pos, msg: "usage: //go:cx_ldflag \"arg\"" })
                         return
                     }
                 }
                 _ => {
-                    p.error(syntax::ErrorValue { pos: pos, msg: "usage: //go:cgo_ldflag \"arg\"" })
+                    p.error(syntax::ErrorValue { pos: pos, msg: "usage: //go:cx_ldflag \"arg\"" })
                     return
                 }
             }
@@ -190,7 +190,7 @@ function (mutable p: &Noder).pragcgo(pos: syntax::Pos, text: string) {
             return
         }
     }
-    p.pragcgobuf = p.pragcgobuf.appending(f)
+    p.pragcxbuf = p.pragcxbuf.appending(f)
 }
 
 // pragma_fields is similar to strings.FieldsFunc(s, isSpace)

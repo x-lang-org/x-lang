@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build arm64 && freebsd
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/syscall_freebsd_arm64.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/sys/unix/syscall_freebsd_arm64.x
 module unix
 
 import syscall as syscall_pkg

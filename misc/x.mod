@@ -3,4 +3,4 @@
 // tests and tools.
 module misc
 
-x 0.0.2
+x 0.0.3

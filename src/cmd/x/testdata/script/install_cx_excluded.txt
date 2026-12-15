@@ -1,0 +1,15 @@
+env CX_ENABLED=0
+
+! go install cxtest
+stderr 'build constraints exclude all Go files'
+
+-- go.mod --
+module cxtest
+
+go 1.16
+-- m.go --
+package cxtest
+
+import "C"
+
+var _ C.int

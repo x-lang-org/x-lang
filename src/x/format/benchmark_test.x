@@ -4,7 +4,7 @@
 // This file provides a simple framework to add benchmarks
 // based on generated input (source) files.
 
-// X 0.0.2 — src/x/format/benchmark_test.x
+// X 0.0.3 — src/x/format/benchmark_test.x
 module format_test
 
 import bytes

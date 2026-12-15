@@ -1,6 +1,6 @@
 // Code generated from _gen/RISCV64.rules using 'go generate'; DO NOT EDIT.
 
-// X 0.0.2 — src/cmd/compile/internal/ssa/rewriteRISCV64.x
+// X 0.0.3 — src/cmd/compile/internal/ssa/rewriteRISCV64.x
 module ssa
 
 import internal.buildcfg

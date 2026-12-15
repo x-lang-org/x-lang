@@ -9,7 +9,7 @@
 // are identified by their unique id, instead of their
 // object name.
 
-// X 0.0.2 — src/x/types/objset.x
+// X 0.0.3 — src/x/types/objset.x
 module types
 
 // An objset is a set of objects identified by their unique id.

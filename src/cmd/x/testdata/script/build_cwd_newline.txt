@@ -11,28 +11,28 @@ cd $DIR
 exec pwd
 cp $WORK/go.mod ./go.mod
 cp $WORK/main.go ./main.go
-cp $WORK/main_nocgo.go ./main_nocgo.go
+cp $WORK/main_nocx.go ./main_nocx.go
 cp $WORK/main_test.go ./main_test.go
 
 ! go build -o $devnull .
 stderr 'package example: invalid package directory .*uh-oh'
 
-[cgo] ! go build -o $devnull main.go
-[!cgo] ! go build -o $devnull main_nocgo.go
+[cx] ! go build -o $devnull main.go
+[!cx] ! go build -o $devnull main_nocx.go
 stderr 'package command-line-arguments: invalid package directory .*uh-oh'
 
 ! go run .
 stderr 'package example: invalid package directory .*uh-oh'
 
-[cgo] ! go run main.go
-[!cgo] ! go run main_nocgo.go
+[cx] ! go run main.go
+[!cx] ! go run main_nocx.go
 stderr 'package command-line-arguments: invalid package directory .*uh-oh'
 
 ! go test .
 stderr 'package example: invalid package directory .*uh-oh'
 
-[cgo] ! go test -v main.go main_test.go
-[!cgo] ! go test -v main_nocgo.go main_test.go
+[cx] ! go test -v main.go main_test.go
+[!cx] ! go test -v main_nocx.go main_test.go
 stderr 'package command-line-arguments: invalid package directory .*uh-oh'
 
 go list -compiled -e -f '{{with .CompiledGoFiles}}{{.}}{{end}}' .
@@ -41,17 +41,17 @@ go list -compiled -e -f '{{with .CompiledGoFiles}}{{.}}{{end}}' .
 ! exists obj_
 
 
-# The cgo tool should only accept the source file if the working directory
+# The cx tool should only accept the source file if the working directory
 # is not written in line directives in the resulting files.
 
-[cgo] ! go tool cgo main.go
-[cgo] stderr 'cgo: input path contains newline character: .*uh-oh'
-[cgo] ! exists _obj
+[cx] ! go tool cx main.go
+[cx] stderr 'cx: input path contains newline character: .*uh-oh'
+[cx] ! exists _obj
 
-[cgo] go tool cgo -trimpath=$PWD main.go
-[cgo] grep '//line main\.go:1:1' _obj/main.cgo1.go
-[cgo] ! grep 'uh-oh' _obj/main.cgo1.go
-[cgo] rm _obj
+[cx] go tool cx -trimpath=$PWD main.go
+[cx] grep '//line main\.go:1:1' _obj/main.cx1.go
+[cx] ! grep 'uh-oh' _obj/main.cx1.go
+[cx] rm _obj
 
 
 # Since we do preserve $PWD (or set it appropriately) for commands, and we do
@@ -64,22 +64,22 @@ go list -compiled -e -f '{{with .CompiledGoFiles}}{{.}}{{end}}' .
 
 symlink $WORK${/}link -> $DIR
 
-[cgo] go run $WORK${/}link${/}main.go
-[!cgo] go run $WORK${/}link${/}main_nocgo.go
+[cx] go run $WORK${/}link${/}main.go
+[!cx] go run $WORK${/}link${/}main_nocx.go
 ! stdout panic
 ! stderr panic
 stderr '^ok$'
 
-[cgo] go test -v $WORK${/}link${/}main.go $WORK${/}link${/}main_test.go
-[!cgo] go test -v $WORK${/}link${/}main_nocgo.go $WORK${/}link${/}main_test.go
+[cx] go test -v $WORK${/}link${/}main.go $WORK${/}link${/}main_test.go
+[!cx] go test -v $WORK${/}link${/}main_nocx.go $WORK${/}link${/}main_test.go
 ! stdout panic
 ! stderr panic
 stdout '^ok$'   # 'go test' combines the test's stdout into stderr
 
 cd $WORK/link
 
-[cgo] ! go run $DIR${/}main.go
-[!cgo] ! go run $DIR${/}main_nocgo.go
+[cx] ! go run $DIR${/}main.go
+[!cx] ! go run $DIR${/}main_nocx.go
 stderr 'package command-line-arguments: invalid package directory .*uh-oh'
 
 go run .
@@ -87,8 +87,8 @@ go run .
 ! stderr panic
 stderr '^ok$'
 
-[cgo] go run main.go
-[!cgo] go run main_nocgo.go
+[cx] go run main.go
+[!cx] go run main_nocx.go
 ! stdout panic
 ! stderr panic
 stderr '^ok$'
@@ -103,9 +103,9 @@ go test -v .
 ! stderr panic
 stdout '^ok$'  # 'go test' combines the test's stdout into stderr
 
-[cgo] go tool cgo main.go
-[cgo] grep '//line .*'${/}'link'${/}'main\.go:1:1' _obj/main.cgo1.go
-[cgo] ! grep 'uh-oh' _obj/main.cgo1.go
+[cx] go tool cx main.go
+[cx] grep '//line .*'${/}'link'${/}'main\.go:1:1' _obj/main.cx1.go
+[cx] ! grep 'uh-oh' _obj/main.cx1.go
 
 -- $WORK/go.mod --
 module example
@@ -119,8 +119,8 @@ func main() {
 	/* nothing here */
 	println("ok")
 }
--- $WORK/main_nocgo.go --
-//go:build !cgo
+-- $WORK/main_nocx.go --
+//go:build !cx
 
 package main
 

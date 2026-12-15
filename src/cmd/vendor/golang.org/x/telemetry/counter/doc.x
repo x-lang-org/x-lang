@@ -55,5 +55,5 @@
 // of a process using counters causes the x/telemetry/counter package to log
 // counter information to stderr.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/telemetry/counter/doc.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/telemetry/counter/doc.x
 module counter

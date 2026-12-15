@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build race
 
-// X 0.0.2 — src/runtime/race.x
+// X 0.0.3 — src/runtime/race.x
 module runtime
 
 import internal.abi
@@ -403,8 +403,8 @@ function raceinit() -> (uintptr, uintptr) {
     let mutable gctx: uintptr = 0
     let mutable pctx: uintptr = 0
     lock_init(&race_fini_lock, lock_rank_race_fini)
-    if not iscgo and goos != "darwin" {
-        throw("raceinit: race build must use cgo")
+    if not iscx and goos != "darwin" {
+        throw("raceinit: race build must use cx")
     }
     racecall(&tsan_init, (&gctx) as unsafe::Pointer as uintptr, (&pctx) as unsafe::Pointer as uintptr, abi::func_pcabi0(racecallbackthunk), 0)
     let mutable start = ~(0 as uintptr)
@@ -707,42 +707,42 @@ extern function abigen_sync_atomic_compare_and_swap_uint32(addr: &uint32, old: u
 //x:linkname abigen_sync_atomic_compare_and_swap_uint64 sync/atomic.CompareAndSwapUint64
 extern function abigen_sync_atomic_compare_and_swap_uint64(addr: &uint64, old: uint64, new: uint64) -> boolean
 
-//x:cgo_import_static __tsan_init
-//x:cgo_import_static __tsan_fini
-//x:cgo_import_static __tsan_proc_create
-//x:cgo_import_static __tsan_proc_destroy
-//x:cgo_import_static __tsan_map_shadow
-//x:cgo_import_static __tsan_finalizer_goroutine
-//x:cgo_import_static __tsan_go_start
-//x:cgo_import_static __tsan_go_end
-//x:cgo_import_static __tsan_malloc
-//x:cgo_import_static __tsan_free
-//x:cgo_import_static __tsan_acquire
-//x:cgo_import_static __tsan_release
-//x:cgo_import_static __tsan_release_acquire
-//x:cgo_import_static __tsan_release_merge
-//x:cgo_import_static __tsan_go_ignore_sync_begin
-//x:cgo_import_static __tsan_go_ignore_sync_end
-//x:cgo_import_static __tsan_report_count
-//x:cgo_import_static __tsan_read
-//x:cgo_import_static __tsan_read_pc
-//x:cgo_import_static __tsan_read_range
-//x:cgo_import_static __tsan_write
-//x:cgo_import_static __tsan_write_pc
-//x:cgo_import_static __tsan_write_range
-//x:cgo_import_static __tsan_func_enter
-//x:cgo_import_static __tsan_func_exit
-//x:cgo_import_static __tsan_go_atomic32_load
-//x:cgo_import_static __tsan_go_atomic64_load
-//x:cgo_import_static __tsan_go_atomic32_store
-//x:cgo_import_static __tsan_go_atomic64_store
-//x:cgo_import_static __tsan_go_atomic32_exchange
-//x:cgo_import_static __tsan_go_atomic64_exchange
-//x:cgo_import_static __tsan_go_atomic32_fetch_add
-//x:cgo_import_static __tsan_go_atomic64_fetch_add
-//x:cgo_import_static __tsan_go_atomic32_fetch_and
-//x:cgo_import_static __tsan_go_atomic64_fetch_and
-//x:cgo_import_static __tsan_go_atomic32_fetch_or
-//x:cgo_import_static __tsan_go_atomic64_fetch_or
-//x:cgo_import_static __tsan_go_atomic32_compare_exchange
-//x:cgo_import_static __tsan_go_atomic64_compare_exchange
+//x:cx_import_static __tsan_init
+//x:cx_import_static __tsan_fini
+//x:cx_import_static __tsan_proc_create
+//x:cx_import_static __tsan_proc_destroy
+//x:cx_import_static __tsan_map_shadow
+//x:cx_import_static __tsan_finalizer_goroutine
+//x:cx_import_static __tsan_go_start
+//x:cx_import_static __tsan_go_end
+//x:cx_import_static __tsan_malloc
+//x:cx_import_static __tsan_free
+//x:cx_import_static __tsan_acquire
+//x:cx_import_static __tsan_release
+//x:cx_import_static __tsan_release_acquire
+//x:cx_import_static __tsan_release_merge
+//x:cx_import_static __tsan_go_ignore_sync_begin
+//x:cx_import_static __tsan_go_ignore_sync_end
+//x:cx_import_static __tsan_report_count
+//x:cx_import_static __tsan_read
+//x:cx_import_static __tsan_read_pc
+//x:cx_import_static __tsan_read_range
+//x:cx_import_static __tsan_write
+//x:cx_import_static __tsan_write_pc
+//x:cx_import_static __tsan_write_range
+//x:cx_import_static __tsan_func_enter
+//x:cx_import_static __tsan_func_exit
+//x:cx_import_static __tsan_go_atomic32_load
+//x:cx_import_static __tsan_go_atomic64_load
+//x:cx_import_static __tsan_go_atomic32_store
+//x:cx_import_static __tsan_go_atomic64_store
+//x:cx_import_static __tsan_go_atomic32_exchange
+//x:cx_import_static __tsan_go_atomic64_exchange
+//x:cx_import_static __tsan_go_atomic32_fetch_add
+//x:cx_import_static __tsan_go_atomic64_fetch_add
+//x:cx_import_static __tsan_go_atomic32_fetch_and
+//x:cx_import_static __tsan_go_atomic64_fetch_and
+//x:cx_import_static __tsan_go_atomic32_fetch_or
+//x:cx_import_static __tsan_go_atomic64_fetch_or
+//x:cx_import_static __tsan_go_atomic32_compare_exchange
+//x:cx_import_static __tsan_go_atomic64_compare_exchange

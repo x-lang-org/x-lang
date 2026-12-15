@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package cmdflag handles flag processing common to several go tools.
 
-// X 0.0.2 — src/cmd/go/internal/cmdflag/flag.x
+// X 0.0.3 — src/cmd/go/internal/cmdflag/flag.x
 module cmdflag
 
 import errors

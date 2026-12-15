@@ -95,5 +95,5 @@
 // [Import] and [ImportDir] will still set the BinaryOnly flag in packages
 // containing these comments for use in tools and error messages.
 
-// X 0.0.2 — src/x/build/doc.x
+// X 0.0.3 — src/x/build/doc.x
 module build

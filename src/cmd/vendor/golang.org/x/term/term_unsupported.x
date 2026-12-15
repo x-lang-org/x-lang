@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !aix && !darwin && !dragonfly && !freebsd && !linux && !netbsd && !openbsd && !zos && !windows && !solaris && !plan9
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/term/term_unsupported.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/term/term_unsupported.x
 module term
 
 import fmt

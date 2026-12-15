@@ -5,7 +5,7 @@
 //
 //x:build !race && !asan && !msan
 
-// X 0.0.2 — src/runtime/nosan_linux_test.x
+// X 0.0.3 — src/runtime/nosan_linux_test.x
 module runtime_test
 
 import internal.abi

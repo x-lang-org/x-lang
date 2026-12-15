@@ -5,7 +5,7 @@
 //
 //x:build !plan9 && !js && !wasip1
 
-// X 0.0.2 — src/os/rawconn_test.x
+// X 0.0.3 — src/os/rawconn_test.x
 module os_test
 
 import os

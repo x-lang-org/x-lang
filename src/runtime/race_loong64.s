@@ -5,15 +5,14 @@
 //go:build race
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "funcdata.h"
 #include "textflag.h"
-#include "cgo/abi_loong64.h"
+#include "cx/abi_loong64.h"
 
 // The following thunks allow calling the gcc-compiled race runtime directly
-// from Go code without going all the way through cgo.
+// from Go code without going all the way through cx.
 // First, it's much faster (up to 50% speedup for real Go programs).
-// Second, it eliminates race-related special cases from cgocall and scheduler.
+// Second, it eliminates race-related special cases from cxcall and scheduler.
 // Third, in long-term it will allow to remove cyclic runtime/race dependency on cmd/go.
 
 // A brief recap of the loong64 calling convention.
@@ -143,7 +142,7 @@ TEXT	runtime·racewriterangepc1(SB), NOSPLIT, $0-24
 // Call a __tsan function from Go code.
 //
 // RCALL = tsan function address
-// RARG0 = *ThreadState a.k.a. g_racectx from g
+// RARG0 = *ThreadState a.k.a. G_inner_racectx from g
 // RARG1 = addr passed to __tsan function
 //
 // If addr (RARG1) is out of range, do nothing. Otherwise, setup goroutine
@@ -161,7 +160,7 @@ data:
 	BGE	RARG1, R12, ret
 call:
 	load_g
-	MOVV	g_racectx(g), RARG0
+	MOVV	G_inner_racectx(g), RARG0
 	JMP	racecall<>(SB)
 ret:
 	RET
@@ -176,7 +175,7 @@ TEXT	runtime·racefuncenter<ABIInternal>(SB), NOSPLIT, $0-8
 // RCALL = caller's return address
 TEXT	racefuncenter<>(SB), NOSPLIT, $0-0
 	load_g
-	MOVV	g_racectx(g), RARG0	// goroutine racectx
+	MOVV	G_inner_racectx(g), RARG0	// goroutine racectx
 	MOVV	RCALL, RARG1
 	// void __tsan_func_enter(ThreadState *thr, void *pc);
 	MOVV	$__tsan_func_enter(SB), RCALL
@@ -187,7 +186,7 @@ TEXT	racefuncenter<>(SB), NOSPLIT, $0-0
 // Called from instrumented code.
 TEXT	runtime·racefuncexit<ABIInternal>(SB), NOSPLIT, $0-0
 	load_g
-	MOVV	g_racectx(g), RARG0	// race context
+	MOVV	G_inner_racectx(g), RARG0	// race context
 	// void __tsan_func_exit(ThreadState *thr);
 	MOVV	$__tsan_func_exit(SB), RCALL
 	JMP	racecall<>(SB)
@@ -412,7 +411,7 @@ racecallatomic_data:
 racecallatomic_ok:
 	// Addr is within the good range, call the atomic function.
 	load_g
-	MOVV	g_racectx(g), RARG0	// goroutine context
+	MOVV	G_inner_racectx(g), RARG0	// goroutine context
 	MOVV	8(R3), RARG1	// caller pc
 	MOVV	RCALL, RARG2	// pc
 	ADDV	$24, R3, RARG3
@@ -426,14 +425,14 @@ racecallatomic_ignore:
 	MOVV	RCALL, R25	// remember the original function
 	MOVV	$__tsan_go_ignore_sync_begin(SB), RCALL
 	load_g
-	MOVV	g_racectx(g), RARG0	// goroutine context
+	MOVV	G_inner_racectx(g), RARG0	// goroutine context
 	JAL	racecall<>(SB)
 	MOVV	R25, RCALL	// restore the original function
 
 	// Call the atomic function.
 	// racecall will call LLVM race code which might clobber R22 (g)
 	load_g
-	MOVV	g_racectx(g), RARG0	// goroutine context
+	MOVV	G_inner_racectx(g), RARG0	// goroutine context
 	MOVV	8(R3), RARG1	// caller pc
 	MOVV	RCALL, RARG2	// pc
 	ADDV	$24, R3, RARG3	// arguments
@@ -441,7 +440,7 @@ racecallatomic_ignore:
 
 	// Call __tsan_go_ignore_sync_end.
 	MOVV	$__tsan_go_ignore_sync_end(SB), RCALL
-	MOVV	g_racectx(g), RARG0	// goroutine context
+	MOVV	G_inner_racectx(g), RARG0	// goroutine context
 	JAL	racecall<>(SB)
 	RET
 
@@ -458,18 +457,18 @@ TEXT	runtime·racecall(SB), NOSPLIT, $0-0
 
 // Switches SP to g0 stack and calls (RCALL). Arguments already set.
 TEXT	racecall<>(SB), NOSPLIT|NOFRAME, $0-0
-	MOVV	g_m(g), R12
+	MOVV	G_inner_m(g), R12
 	// Switch to g0 stack.
 	MOVV	R3, R23	// callee-saved, preserved across the CALL
 	MOVV	R1, R24	// callee-saved, preserved across the CALL
 
 	// Switch to g0 stack if we aren't already on g0 or gsignal.
-	MOVV	m_gsignal(R12), R13
+	MOVV	M_inner_gsignal(R12), R13
 	BEQ	R13, g, call
 
-	MOVV	m_g0(R12), R13
+	MOVV	M_inner_g0(R12), R13
 	BEQ	R13, g, call
-	MOVV	(g_sched+gobuf_sp)(R13), R3
+	MOVV	(G_inner_sched+Gobuf_sp)(R13), R3
 call:
 	JAL	(RCALL)
 	MOVV	R23, R3
@@ -489,9 +488,9 @@ TEXT	runtime·racecallbackthunk(SB), NOSPLIT|NOFRAME, $0
 	BNE	RARG0, R0, rest
 	MOVV	g, R15
 	load_g
-	MOVV	g_m(g), RARG0
-	MOVV	m_p(RARG0), RARG0
-	MOVV	p_raceprocctx(RARG0), RARG0
+	MOVV	G_inner_m(g), RARG0
+	MOVV	M_inner_p(RARG0), RARG0
+	MOVV	P_raceprocctx(RARG0), RARG0
 	MOVV	RARG0, (RARG1)
 	MOVV	R15, g
 	JMP	(R1)
@@ -505,15 +504,15 @@ rest:
 	SAVE_F24_TO_F31(8*13)
 	// Set g = g0.
 	load_g
-	MOVV	g_m(g), R15
-	MOVV	m_g0(R15), R14
+	MOVV	G_inner_m(g), R15
+	MOVV	M_inner_g0(R15), R14
 	BEQ	R14, g, noswitch	// branch if already on g0
 	MOVV	R14, g
 
 	JAL	runtime·racecallback<ABIInternal>(SB)
 	// All registers are smashed after Go code, reload.
-	MOVV	g_m(g), R15
-	MOVV	m_curg(R15), g	// g = m->curg
+	MOVV	G_inner_m(g), R15
+	MOVV	M_inner_curg(R15), g	// g = m->curg
 ret:
 	// Restore callee-saved registers.
 	MOVV	0(R3), R1

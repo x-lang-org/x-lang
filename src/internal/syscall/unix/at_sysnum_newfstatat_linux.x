@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build amd64 || mips64 || mips64le || ppc64 || ppc64le || s390x
 
-// X 0.0.2 — src/internal/syscall/unix/at_sysnum_newfstatat_linux.x
+// X 0.0.3 — src/internal/syscall/unix/at_sysnum_newfstatat_linux.x
 module unix
 
 import syscall

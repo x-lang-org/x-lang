@@ -5,7 +5,7 @@
 // fact mechanism to propagate this information, so we can provide diagnostics
 // for user-supplied wrappers.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/slog/slog.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/slog/slog.x
 module slog
 
 import embed as _

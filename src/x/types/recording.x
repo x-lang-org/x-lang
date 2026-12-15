@@ -6,7 +6,7 @@
 // This file implements recording of type information
 // in the types2.Info maps.
 
-// X 0.0.2 — src/x/types/recording.x
+// X 0.0.3 — src/x/types/recording.x
 module types
 
 import x.ast

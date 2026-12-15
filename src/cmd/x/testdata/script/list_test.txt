@@ -25,8 +25,8 @@ stdout '^cmd/gofmt\.test$' # cmd/gofmt test
 ! stdout '^cmd/buildid\.test$' # should not have cmd/buildid test
 ! stdout '^testing' # should not have real testing
 
-go list -test runtime/cgo
-stdout '^runtime/cgo$' # runtime/cgo
+go list -test runtime/cx
+stdout '^runtime/cx$' # runtime/cx
 
 go list -deps -f '{{if .DepOnly}}{{.ImportPath}}{{end}}' sort
 stdout '^internal/reflectlite$' # internal/reflectlite

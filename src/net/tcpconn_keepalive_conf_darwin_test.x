@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build darwin
 
-// X 0.0.2 — src/net/tcpconn_keepalive_conf_darwin_test.x
+// X 0.0.3 — src/net/tcpconn_keepalive_conf_darwin_test.x
 module net
 
 import syscall

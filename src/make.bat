@@ -19,18 +19,18 @@
 :: GO_LDFLAGS: Additional go tool link arguments to use when
 :: building the commands.
 ::
-:: CGO_ENABLED: Controls cgo usage during the build. Set it to 1
-:: to include all cgo related files, .c and .go file with "cgo"
+:: CX_ENABLED: Controls cx usage during the build. Set it to 1
+:: to include all cx related files, .c and .go file with "cx"
 :: build directive, in the build. Set it to 0 to ignore them.
 ::
 :: CC: Command line to run to compile C code for GOHOSTARCH.
 :: Default is "gcc".
 ::
 :: CC_FOR_TARGET: Command line to run compile C code for GOARCH.
-:: This is used by cgo. Default is CC.
+:: This is used by cx. Default is CC.
 ::
 :: FC: Command line to run to compile Fortran code.
-:: This is used by cgo. Default is "gfortran".
+:: This is used by cx. Default is "gfortran".
 
 @echo off
 

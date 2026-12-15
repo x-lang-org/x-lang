@@ -36,7 +36,7 @@
 //
 //                            if x1 & (2^576-1) < 2^575 then x1 & (2^576-1) else (x1 & (2^576-1)) - 2^576
 
-// X 0.0.2 — src/crypto/internal/fips140/nistec/fiat/p521_fiat64.x
+// X 0.0.3 — src/crypto/internal/fips140/nistec/fiat/p521_fiat64.x
 module fiat
 
 import math.bits

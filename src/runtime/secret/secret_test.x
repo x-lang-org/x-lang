@@ -9,7 +9,7 @@
 // under validation
 //x:build goexperiment.runtimesecret && (arm64 || amd64) && linux && !race && !asan && !msan
 
-// X 0.0.2 — src/runtime/secret/secret_test.x
+// X 0.0.3 — src/runtime/secret/secret_test.x
 module secret
 
 import encoding.hex

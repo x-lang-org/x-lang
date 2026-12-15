@@ -26,7 +26,7 @@
 // So out of paranoia, we reject @ at the beginning of every
 // flag argument that might be split into its own argument.
 
-// X 0.0.2 — src/cmd/go/internal/work/security.x
+// X 0.0.3 — src/cmd/go/internal/work/security.x
 module work
 
 import bytes
@@ -175,7 +175,7 @@ let valid_pkg_config_flags: [&lazyregexp::Regexp] = [
 function has_gcc_spec_flags(list: [string]) -> boolean {
     let mutable allow: &regexp::Regexp = nil
     {
-        let env = cfg::getenv("CGO_LDFLAGS_ALLOW")
+        let env = cfg::getenv("CX_LDFLAGS_ALLOW")
         if env != "" {
             (allow, _) = regexp::compile(env)
         }
@@ -222,11 +222,11 @@ function check_linker_flags(name: string, source: string, list: [string]) -> Err
     }
     let mutable allow: &regexp::Regexp = nil
     {
-        let env = cfg::getenv("CGO_" + name + "_ALLOW")
+        let env = cfg::getenv("CX_" + name + "_ALLOW")
         if env != "" {
             let (r, err) = regexp::compile(env)
             if err != nil {
-                return fmt::errorf("parsing $CGO_%s_ALLOW: %v", name, err)
+                return fmt::errorf("parsing $CX_%s_ALLOW: %v", name, err)
             }
             allow = r
         }
@@ -529,7 +529,7 @@ function is_local_linker_path(path: string) -> boolean {
 function check_linker_spec_dir(source: string, dir: string) -> Error {
     let mutable allow: &regexp::Regexp = nil
     {
-        let env = cfg::getenv("CGO_LDFLAGS_ALLOW")
+        let env = cfg::getenv("CX_LDFLAGS_ALLOW")
         if env != "" {
             (allow, _) = regexp::compile(env)
         }
@@ -1517,21 +1517,21 @@ function check_flags(name: string, source: string, list: [string], invalid: [&la
     let mutable disallow: &regexp::Regexp = nil
     if check_overrides {
         {
-            let env = cfg::getenv("CGO_" + name + "_ALLOW")
+            let env = cfg::getenv("CX_" + name + "_ALLOW")
             if env != "" {
                 let (r, err) = regexp::compile(env)
                 if err != nil {
-                    return fmt::errorf("parsing $CGO_%s_ALLOW: %v", name, err)
+                    return fmt::errorf("parsing $CX_%s_ALLOW: %v", name, err)
                 }
                 allow = r
             }
         }
         {
-            let env = cfg::getenv("CGO_" + name + "_DISALLOW")
+            let env = cfg::getenv("CX_" + name + "_DISALLOW")
             if env != "" {
                 let (r, err) = regexp::compile(env)
                 if err != nil {
-                    return fmt::errorf("parsing $CGO_%s_DISALLOW: %v", name, err)
+                    return fmt::errorf("parsing $CX_%s_DISALLOW: %v", name, err)
                 }
                 disallow = r
             }

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !asan
 
-// X 0.0.2 — src/internal/asan/noasan.x
+// X 0.0.3 — src/internal/asan/noasan.x
 module asan
 
 import unsafe

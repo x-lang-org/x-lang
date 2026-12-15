@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build aix || darwin || dragonfly || freebsd || linux || openbsd || solaris || wasip1
 
-// X 0.0.2 — src/os/eloop_other.x
+// X 0.0.3 — src/os/eloop_other.x
 module os
 
 import runtime

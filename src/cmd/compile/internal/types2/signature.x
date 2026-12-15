@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/compile/internal/types2/signature.x
+// X 0.0.3 — src/cmd/compile/internal/types2/signature.x
 module types2
 
 import cmd.compile.internal.syntax
@@ -406,7 +406,7 @@ function (mutable check: &Checker).valid_recv(pos: Poser, recv: &Var) {
     }
 }
 
-// is_c_go_type_obj reports whether the given type name was created by cgo.
+// is_c_go_type_obj reports whether the given type name was created by cx.
 function is_c_go_type_obj(obj: &TypeName) -> boolean {
-    return strings::has_prefix(obj.object.name_field, "_Ctype_") or strings::has_prefix(filepath::base(obj.object.pos_field.file_base().filename()), "_cgo_")
+    return strings::has_prefix(obj.object.name_field, "_Ctype_") or strings::has_prefix(filepath::base(obj.object.pos_field.file_base().filename()), "_cx_")
 }

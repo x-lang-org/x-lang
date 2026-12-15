@@ -5,7 +5,7 @@
 // Functions to access/create device major and minor numbers matching the
 // encoding used by AIX.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/dev_aix_ppc.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/sys/unix/dev_aix_ppc.x
 module unix
 
 import unsafe as _

@@ -1,7 +1,7 @@
-// created by cgo -cdefs and then converted to Go
-// cgo -cdefs defs_dragonfly.go
+// created by cx -cdefs and then converted to Go
+// cx -cdefs defs_dragonfly.go
 
-// X 0.0.2 — src/runtime/defs_dragonfly_amd64.x
+// X 0.0.3 — src/runtime/defs_dragonfly_amd64.x
 module runtime
 
 import unsafe
@@ -187,7 +187,7 @@ struct Stackt {
     ss_sp: uintptr,
     ss_size: uintptr,
     ss_flags: int32,
-    pad_cgo_0: [byte; 4],
+    pad_cx_0: [byte; 4],
 }
 
 struct Siginfo_inner {
@@ -201,7 +201,7 @@ struct Siginfo_inner {
     si_value: [byte; 8],
     si_band: int64,
     spare: [int32; 7],
-    pad_cgo_0: [byte; 4],
+    pad_cx_0: [byte; 4],
 }
 
 struct Mcontext {
@@ -241,7 +241,7 @@ struct Mcontext {
 
 struct Ucontext {
     uc_sigmask: Sigset,
-    pad_cgo_0: [byte; 48],
+    pad_cx_0: [byte; 48],
     uc_mcontext: Mcontext,
     uc_link: &Ucontext,
     uc_stack: Stackt,

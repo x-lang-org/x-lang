@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build 386 && netbsd
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/syscall_netbsd_386.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/sys/unix/syscall_netbsd_386.x
 module unix
 
 import unsafe as _

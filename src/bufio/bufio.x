@@ -5,7 +5,7 @@
 // object, creating another object (Reader or Writer) that also implements
 // the interface but provides buffering and some help for textual I/O.
 
-// X 0.0.2 — src/bufio/bufio.x
+// X 0.0.3 — src/bufio/bufio.x
 module bufio
 
 import bytes

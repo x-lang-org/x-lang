@@ -3,7 +3,6 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 
 // Offsets into Thread Environment Block (pointer in R18)
@@ -19,10 +18,10 @@ TEXT ·asmstdcall(SB),NOSPLIT,$16
 
 	// SetLastError(0)
 	MOVD	$0,	TEB_error(R18_PLATFORM)
-	MOVD	StdCallInfo_Args(R19), R12
+	MOVD	StdCallInfo_args(R19), R12
 
 	// Do we have more than 8 arguments?
-	MOVD	StdCallInfo_N(R19), R0
+	MOVD	StdCallInfo_n(R19), R0
 	CMP	$0,	R0; BEQ	_0args
 	CMP	$1,	R0; BEQ	_1args
 	CMP	$2,	R0; BEQ	_2args
@@ -75,12 +74,12 @@ _1args:
 	MOVD	(0*8)(R12), R0
 _0args:
 
-	MOVD	StdCallInfo_Fn(R19), R12
+	MOVD	StdCallInfo_fn(R19), R12
 	BL	(R12)
 
 	MOVD	R20, RSP			// free stack space
-	MOVD	R0, StdCallInfo_R1(R19)		// save return value
-	// TODO(rsc) floating point like amd64 in StdCallInfo_R2?
+	MOVD	R0, StdCallInfo_r1(R19)		// save return value
+	// TODO(rsc) floating point like amd64 in StdCallInfo_r2?
 
 	// GetLastError
 	MOVD	TEB_error(R18_PLATFORM), R0

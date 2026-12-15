@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Extract example functions from file ASTs.
 
-// X 0.0.2 — src/x/doc/example.x
+// X 0.0.3 — src/x/doc/example.x
 module doc
 
 import cmp

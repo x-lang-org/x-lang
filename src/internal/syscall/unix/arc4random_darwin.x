@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/internal/syscall/unix/arc4random_darwin.x
+// X 0.0.3 — src/internal/syscall/unix/arc4random_darwin.x
 module unix
 
 import internal.abi
@@ -19,4 +19,4 @@ export function arc4_random(p: [byte]) {
     syscall_syscall(abi::func_pcabi0(libc_arc4random_buf_trampoline), unsafe::slice_data(p) as unsafe::Pointer as uintptr, p.length() as uintptr, 0)
 }
 
-//x:cgo_import_dynamic libc_arc4random_buf arc4random_buf "/usr/lib/libSystem.B.dylib"
+//x:cx_import_dynamic libc_arc4random_buf arc4random_buf "/usr/lib/libSystem.B.dylib"

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/crash_test.x
+// X 0.0.3 — src/runtime/crash_test.x
 module runtime_test
 
 import bytes
@@ -195,16 +195,16 @@ export function test_vdso(mutable t: &testing::T) {
     }
 }
 
-function test_crash_handler_inner(mutable t: &testing::T, cgo: boolean) {
+function test_crash_handler_inner(mutable t: &testing::T, cx: boolean) {
     struct CrashTest {
-        export cgo: boolean,
+        export cx: boolean,
     }
     let mutable output: string = ""
-    if cgo {
+    if cx {
         if runtime::GOOS == "freebsd" and race::ENABLED {
-            t.skipf("race + cgo freebsd not supported. See https://go.dev/issue/73788.")
+            t.skipf("race + cx freebsd not supported. See https://go.dev/issue/73788.")
         }
-        output = run_test_prog(t, "testprogcgo", "Crash")
+        output = run_test_prog(t, "testprogcx", "Crash")
     } else {
         output = run_test_prog(t, "testprog", "Crash")
     }
@@ -218,7 +218,7 @@ export function test_crash_handler(t: &testing::T) {
     test_crash_handler_inner(t, false)
 }
 
-let deadlock_build_types = testenv::SpecialBuildTypes { cgo: false, asan: asan::ENABLED, msan: msan::ENABLED, race: race::ENABLED }
+let deadlock_build_types = testenv::SpecialBuildTypes { cx: false, asan: asan::ENABLED, msan: msan::ENABLED, race: race::ENABLED }
 
 function test_deadlock(mutable t: &testing::T, name: string) {
     testenv::must_internal_link(t, deadlock_build_types)
@@ -582,8 +582,8 @@ export function test_mem_pprof(mutable t: &testing::T) {
             t.logf("%s:\n%s", cmd.args, top)
             if err != nil {
                 t.error(err)
-            } else if not bytes::contains(top, "MemProf" as [byte]) {
-                t.error("missing MemProf in pprof output")
+            } else if not bytes::contains(top, "mem_prof" as [byte]) {
+                t.error("missing mem_prof in pprof output")
             }
             try += 1
         }
@@ -717,7 +717,7 @@ export function test_panic_race(mutable t: &testing::T) {
             t.logf("try %d:\n", i + 1)
         }
         t.logf("%s\n", got)
-        let wants = ["panic: crash", "PanicRace", "created by "]
+        let wants = ["panic: crash", "panic_race", "created by "]
         for want in wants {
             if not bytes::contains(got, want as [byte]) {
                 t.logf("did not find expected string %q", want)
@@ -736,7 +736,7 @@ export function test_bad_traceback(mutable t: &testing::T) {
         t.skip("skipped test: checkptr mode catches the corruption")
     }
     let output = run_test_prog(t, "testprog", "BadTraceback")
-    for want in (([string]) { "unexpected return pc", "called from 0xbad", "00000bad", "<main.badLR" }) {
+    for want in (([string]) { "unexpected return pc", "called from 0xbad", "00000bad", "<main.bad_lr" }) {
         if not strings::contains(output, want) {
             t.errorf("output does not contain %q:\n%s", want, output)
         }

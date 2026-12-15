@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file is a copy of golang.org/x/tools/internal/astutil/clone.go
 
-// X 0.0.2 — src/runtime/_mkmalloc/astutil/clone.x
+// X 0.0.3 — src/runtime/_mkmalloc/astutil/clone.x
 module astutil
 
 import x.ast

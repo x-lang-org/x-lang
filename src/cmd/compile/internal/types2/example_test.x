@@ -6,7 +6,7 @@
 //
 //x:build !android && !ios && !js && !wasip1
 
-// X 0.0.2 — src/cmd/compile/internal/types2/example_test.x
+// X 0.0.3 — src/cmd/compile/internal/types2/example_test.x
 module types2_test
 
 import cmd.compile.internal.syntax

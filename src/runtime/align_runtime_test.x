@@ -5,7 +5,7 @@
 // so we can get access to the runtime guts.
 // The rest of the implementation of this test is in align_test.go.
 
-// X 0.0.2 — src/runtime/align_runtime_test.x
+// X 0.0.3 — src/runtime/align_runtime_test.x
 module runtime
 
 import unsafe
@@ -35,7 +35,7 @@ export let atomic_fields: [uintptr] = [
 // atomic_variables is the set of global variables on which we perform
 // 64-bit atomic operations.
 export let atomic_variables: [unsafe::Pointer] = [
-    (&ncgocall) as unsafe::Pointer, (&test_z64) as unsafe::Pointer,
+    (&ncxcall) as unsafe::Pointer, (&test_z64) as unsafe::Pointer,
     (&blockprofilerate) as unsafe::Pointer, (&mutexprofilerate) as unsafe::Pointer,
     (&gc_controller) as unsafe::Pointer, (&memstats) as unsafe::Pointer,
     (&sched) as unsafe::Pointer, (&ticks) as unsafe::Pointer, (&work) as unsafe::Pointer

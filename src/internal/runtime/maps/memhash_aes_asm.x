@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (amd64 && !goexperiment.simd) || arm64 || 386
 
-// X 0.0.2 — src/internal/runtime/maps/memhash_aes_asm.x
+// X 0.0.3 — src/internal/runtime/maps/memhash_aes_asm.x
 module maps
 
 import unsafe

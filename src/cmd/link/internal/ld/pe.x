@@ -4,7 +4,7 @@
 // PE (Portable Executable) file writing
 // https://docs.microsoft.com/en-us/windows/win32/debug/pe-format
 
-// X 0.0.2 — src/cmd/link/internal/ld/pe.x
+// X 0.0.3 — src/cmd/link/internal/ld/pe.x
 module ld
 
 import bytes
@@ -810,7 +810,7 @@ function (mutable f: &PeFile).write_symbols(mutable ctxt: &Link) {
             return
         }
         let mutable name = ldr.sym_name(s)
-        if ctxt.target.is386() and ctxt.target.is_external() and (t == sym::SHOSTOBJ or t == sym::SUNDEFEXT or ldr.attr_cgo_export(s) or name == "go:buildid" or name == "type:*") {
+        if ctxt.target.is386() and ctxt.target.is_external() and (t == sym::SHOSTOBJ or t == sym::SUNDEFEXT or ldr.attr_cx_export(s) or name == "go:buildid" or name == "type:*") {
             name = "_" + name
         }
         name = mangle_abi_name(ctxt, ldr, s, name)
@@ -1026,13 +1026,13 @@ function (f: &PeFile).write_optional_header(ctxt: &Link) {
         oh64.dll_characteristics |= pe::IMAGE_DLLCHARACTERISTICS_HIGH_ENTROPY_VA
     }
     oh64.size_of_stack_reserve = 0x00200000
-    if not iscgo {
+    if not iscx {
         oh64.size_of_stack_commit = 0x00001000
     } else {
         oh64.size_of_stack_commit = 0x00200000 - 0x2000
     }
     oh.size_of_stack_reserve = 0x00100000
-    if not iscgo {
+    if not iscx {
         oh.size_of_stack_commit = 0x00001000
     } else {
         oh.size_of_stack_commit = 0x00100000 - 0x2000
@@ -1381,7 +1381,7 @@ function initdynexport(mutable ctxt: &Link) {
     {
         let mutable s = 1 as loader::Sym
         while s < ldr.n_sym() as loader::Sym {
-            if not ldr.attr_reachable(s) or not ldr.attr_cgo_export_dynamic(s) {
+            if not ldr.attr_reachable(s) or not ldr.attr_cx_export_dynamic(s) {
                 s += 1
                 continue
             }
@@ -1714,9 +1714,9 @@ function pe_create_export_file(ctxt: &Link, lib_name: string) -> string {
     buf.write_string("EXPORTS\n")
     let mutable ldr = ctxt.loader
     let mutable exports: [string] = nil
-    for s in ldr.for_all_cgo_export_static() {
+    for s in ldr.for_all_cx_export_static() {
         let extname = ldr.sym_extname(s)
-        if not strings::has_prefix(extname, "_cgoexp_") {
+        if not strings::has_prefix(extname, "_cxexp_") {
             continue
         }
         if ldr.is_file_local(s) {
@@ -1726,7 +1726,7 @@ function pe_create_export_file(ctxt: &Link, lib_name: string) -> string {
         exports = exports.appending(name)
     }
     if exports.length() == 0 {
-        exports = exports.appending("_cgo_stub_export")
+        exports = exports.appending("_cx_stub_export")
     }
     sort::strings(exports)
     buf.write_string(strings::join(exports, "\n"))

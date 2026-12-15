@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // go work edit
 
-// X 0.0.2 — src/cmd/go/internal/workcmd/edit.x
+// X 0.0.3 — src/cmd/go/internal/workcmd/edit.x
 module workcmd
 
 import cmd.x.internal.base

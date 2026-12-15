@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (unix && !dragonfly && !freebsd && !netbsd) || wasip1
 
-// X 0.0.2 — src/internal/syscall/unix/nofollow_posix.x
+// X 0.0.3 — src/internal/syscall/unix/nofollow_posix.x
 module unix
 
 import syscall

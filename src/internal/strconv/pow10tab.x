@@ -5,7 +5,7 @@
 //
 //x:generate go run pow10gen.go
 
-// X 0.0.2 — src/internal/strconv/pow10tab.x
+// X 0.0.3 — src/internal/strconv/pow10tab.x
 module strconv
 
 const POW10_MIN = -348

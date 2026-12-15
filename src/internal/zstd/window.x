@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/internal/zstd/window.x
+// X 0.0.3 — src/internal/zstd/window.x
 module zstd
 
 // Window stores up to size bytes of data.

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/debug/pe/section.x
+// X 0.0.3 — src/debug/pe/section.x
 module pe
 
 import encoding.binary

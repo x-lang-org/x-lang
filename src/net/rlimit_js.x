@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build js
 
-// X 0.0.2 — src/net/rlimit_js.x
+// X 0.0.3 — src/net/rlimit_js.x
 module net
 
 // concurrent_threads_limit returns the number of threads we permit to

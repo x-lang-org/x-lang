@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Tests that involve both reading and writing.
 
-// X 0.0.2 — src/archive/zip/zip_test.x
+// X 0.0.3 — src/archive/zip/zip_test.x
 module zip
 
 import bytes

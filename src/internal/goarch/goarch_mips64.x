@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/internal/goarch/goarch_mips64.x
+// X 0.0.3 — src/internal/goarch/goarch_mips64.x
 module goarch
 
 const ARCH_FAMILY_inner = MIPS64

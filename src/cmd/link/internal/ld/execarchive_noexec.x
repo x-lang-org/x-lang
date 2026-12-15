@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build wasm || windows
 
-// X 0.0.2 — src/cmd/link/internal/ld/execarchive_noexec.x
+// X 0.0.3 — src/cmd/link/internal/ld/execarchive_noexec.x
 module ld
 
 const SYSCALL_EXEC_SUPPORTED = false

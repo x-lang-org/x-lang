@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix
 
-// X 0.0.2 — src/os/exec_unix_test.x
+// X 0.0.3 — src/os/exec_unix_test.x
 module os_test
 
 import errors

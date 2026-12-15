@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/go/internal/web/url_windows_test.x
+// X 0.0.3 — src/cmd/go/internal/web/url_windows_test.x
 module web
 
 let url_tests: [struct { url: string, file_path: string, canonical_url: string, want_err: string }] = [

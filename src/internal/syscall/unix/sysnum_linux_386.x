@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/internal/syscall/unix/sysnum_linux_386.x
+// X 0.0.3 — src/internal/syscall/unix/sysnum_linux_386.x
 module unix
 
 const GETRANDOM_TRAP: uintptr = 355

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build dragonfly || netbsd || openbsd
 
-// X 0.0.2 — src/net/interface_bsdvar.x
+// X 0.0.3 — src/net/interface_bsdvar.x
 module net
 
 import internal.routebsd

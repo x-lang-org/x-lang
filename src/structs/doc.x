@@ -7,5 +7,5 @@
 // By convention, a marker type should be used as the type of a field
 // named "_", placed at the beginning of a struct type definition.
 
-// X 0.0.2 — src/structs/doc.x
+// X 0.0.3 — src/structs/doc.x
 module structs

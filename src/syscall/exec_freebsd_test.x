@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build freebsd
 
-// X 0.0.2 — src/syscall/exec_freebsd_test.x
+// X 0.0.3 — src/syscall/exec_freebsd_test.x
 module syscall_test
 
 import fmt
@@ -67,7 +67,7 @@ export function test_jail_attach(mutable t: &testing::T) {
     let (jid, root) = prepare_jail(t)
     let x = filepath::join(root, "syscall.test")
     let mutable cmd = exec::command(testenv::go_tool_path(t), "test", "-c", "-o", x, "syscall")
-    cmd.env = os::environ().appending("CGO_ENABLED=0")
+    cmd.env = os::environ().appending("CX_ENABLED=0")
     {
         let (o, err) = cmd.combined_output()
         if err != nil {

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !ppc64 && !ppc64le && !riscv64 && !s390x
 
-// X 0.0.2 — src/reflect/float32reg_generic.x
+// X 0.0.3 — src/reflect/float32reg_generic.x
 module reflect
 
 import unsafe

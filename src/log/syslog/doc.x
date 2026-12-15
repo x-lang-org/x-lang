@@ -14,5 +14,5 @@
 //
 //	https://godoc.org/?q=syslog
 
-// X 0.0.2 — src/log/syslog/doc.x
+// X 0.0.3 — src/log/syslog/doc.x
 module syslog

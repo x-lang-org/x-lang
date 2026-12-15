@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file contains the code to handle template options.
 
-// X 0.0.2 — src/text/template/option.x
+// X 0.0.3 — src/text/template/option.x
 module template
 
 import strings

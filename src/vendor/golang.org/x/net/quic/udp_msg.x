@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !quicbasicnet && (darwin || linux)
 
-// X 0.0.2 — src/vendor/golang.org/x/net/quic/udp_msg.x
+// X 0.0.3 — src/vendor/golang.org/x/net/quic/udp_msg.x
 module quic
 
 import encoding.binary

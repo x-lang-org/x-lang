@@ -11,7 +11,7 @@
 // On such systems, when the result of NewCipher is passed to cipher.NewGCM,
 // the GHASH operation used by GCM is also constant-time.
 
-// X 0.0.2 — src/crypto/aes/aes.x
+// X 0.0.3 — src/crypto/aes/aes.x
 module aes
 
 import crypto.cipher

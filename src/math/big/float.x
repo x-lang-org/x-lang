@@ -8,7 +8,7 @@
 // rounding mode of the result operand determines the rounding
 // mode of an operation. This is a from-scratch implementation.
 
-// X 0.0.2 — src/math/big/float.x
+// X 0.0.3 — src/math/big/float.x
 module big
 
 import fmt

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/internal/archive/archive_test.x
+// X 0.0.3 — src/cmd/internal/archive/archive_test.x
 module archive
 
 import bytes
@@ -88,7 +88,7 @@ struct GoobjPaths {
     go1obj: string,
     go2obj: string,
     goarchive: string,
-    cgoarchive: string,
+    cxarchive: string,
 }
 
 function build_goobj(mutable t: &testing::T) -> GoobjPaths {
@@ -102,7 +102,7 @@ function build_goobj(mutable t: &testing::T) -> GoobjPaths {
             let go1obj = filepath::join(build_dir, "go1.o")
             let go2obj = filepath::join(build_dir, "go2.o")
             let goarchive = filepath::join(build_dir, "go.a")
-            let mutable cgoarchive = ""
+            let mutable cxarchive = ""
             let (gotool, _re_1_1) = testenv::go_tool()
             err = _re_1_1
             if err != nil {
@@ -125,25 +125,25 @@ function build_goobj(mutable t: &testing::T) -> GoobjPaths {
             if err != nil {
                 return fmt::errorf("go tool pack c %s %s %s: %v\n%s", goarchive, go1obj, go2obj, err, out)
             }
-            if testenv::has_cgo() {
-                cgoarchive = filepath::join(build_dir, "mycgo.a")
+            if testenv::has_cx() {
+                cxarchive = filepath::join(build_dir, "mycx.a")
                 let gopath = filepath::join(build_dir, "gopath")
-                err = copy_dir(filepath::join(gopath, "src", "mycgo"), filepath::join("testdata", "mycgo"))
+                err = copy_dir(filepath::join(gopath, "src", "mycx"), filepath::join("testdata", "mycx"))
                 if err == nil {
-                    err = os::write_file(filepath::join(gopath, "src", "mycgo", "go.mod"), "module mycgo\n" as [byte], 0o666)
+                    err = os::write_file(filepath::join(gopath, "src", "mycx", "go.mod"), "module mycx\n" as [byte], 0o666)
                 }
                 if err != nil {
                     return err
                 }
-                let mutable cmd = testenv::command(t, gotool, "build", "-buildmode=archive", "-o", cgoarchive, "-gcflags=all=" + os::getenv("GO_GCFLAGS"), "mycgo")
-                cmd.dir = filepath::join(gopath, "src", "mycgo")
+                let mutable cmd = testenv::command(t, gotool, "build", "-buildmode=archive", "-o", cxarchive, "-gcflags=all=" + os::getenv("GO_GCFLAGS"), "mycx")
+                cmd.dir = filepath::join(gopath, "src", "mycx")
                 cmd.env = os::environ().appending("GOPATH=" + gopath)
                 (out, err) = cmd.combined_output()
                 if err != nil {
-                    return fmt::errorf("go install mycgo: %v\n%s", err, out)
+                    return fmt::errorf("go install mycx: %v\n%s", err, out)
                 }
             }
-            built_goobjs = GoobjPaths { go1obj: go1obj, go2obj: go2obj, goarchive: goarchive, cgoarchive: cgoarchive }
+            built_goobjs = GoobjPaths { go1obj: go1obj, go2obj: go2obj, goarchive: goarchive, cxarchive: cxarchive }
             return nil
         }()
     })
@@ -224,9 +224,9 @@ export function test_parse_archive(mutable t: &testing::T) {
     }
 }
 
-export function test_parse_cgo_archive(mutable t: &testing::T) {
-    testenv::must_have_cgo(t)
-    let path = build_goobj(t).cgoarchive
+export function test_parse_cx_archive(mutable t: &testing::T) {
+    testenv::must_have_cx(t)
+    let path = build_goobj(t).cxarchive
     let (mutable f, mutable err) = os::open(path)
     if err != nil {
         t.fatal(err)

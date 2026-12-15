@@ -5,7 +5,7 @@
 // the binary.
 //x:build timetzdata
 
-// X 0.0.2 — src/time/embed.x
+// X 0.0.3 — src/time/embed.x
 module time
 
 import time.tzdata as _

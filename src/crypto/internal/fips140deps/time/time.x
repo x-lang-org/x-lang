@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !windows
 
-// X 0.0.2 — src/crypto/internal/fips140deps/time/time.x
+// X 0.0.3 — src/crypto/internal/fips140deps/time/time.x
 module time
 
 import unsafe as _

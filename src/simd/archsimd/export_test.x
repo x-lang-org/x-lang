@@ -4,7 +4,7 @@
 //x:build goexperiment.simd && amd64
 // This exposes some internal interfaces to simd_test.
 
-// X 0.0.2 — src/simd/archsimd/export_test.x
+// X 0.0.3 — src/simd/archsimd/export_test.x
 module archsimd
 
 import unsafe as _

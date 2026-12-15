@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/stubs_386.x
+// X 0.0.3 — src/runtime/stubs_386.x
 module runtime
 
 import unsafe
@@ -20,7 +20,7 @@ extern function setldt(slot: uintptr, base: unsafe::Pointer, size: uintptr)
 extern function emptyfunc()
 
 //x:noescape
-extern function asmcgocall_no_g(fn: unsafe::Pointer, arg: unsafe::Pointer)
+extern function asmcxcall_no_g(fn: unsafe::Pointer, arg: unsafe::Pointer)
 
 // getfp returns the frame pointer register of its caller or 0 if not implemented.
 // TODO: Make this a compiler intrinsic

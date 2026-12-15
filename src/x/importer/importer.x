@@ -10,7 +10,7 @@
 // loading of type information, use the packages.Load function from
 // golang.org/x/tools/go/packages.
 
-// X 0.0.2 — src/x/importer/importer.x
+// X 0.0.3 — src/x/importer/importer.x
 module importer
 
 import x.build
@@ -31,7 +31,7 @@ export type Lookup = (string) -> (io::ReadCloser, Error)
 // from the source if the compiler argument is "source". In this
 // latter case, importing may fail under circumstances where the
 // exported API is not entirely defined in pure Go source code
-// (if the package API depends on cgo-defined entities, the type
+// (if the package API depends on cx-defined entities, the type
 // checker won't have access to those).
 // The lookup function is called each time the resulting importer needs
 // to resolve an import path. In this mode the importer can only be

@@ -5,7 +5,7 @@
 //
 // [RFC 6265]: https://www.rfc-editor.org/info/rfc6265
 
-// X 0.0.2 — src/net/http/cookiejar/jar.x
+// X 0.0.3 — src/net/http/cookiejar/jar.x
 module cookiejar
 
 import cmp

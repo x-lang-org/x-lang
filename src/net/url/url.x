@@ -8,7 +8,7 @@
 // it deviates for compatibility reasons.
 // RFC 6874 followed for IPv6 zone literals.
 
-// X 0.0.2 — src/net/url/url.x
+// X 0.0.3 — src/net/url/url.x
 module url
 
 import bytes

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/go/internal/modindex/scan.x
+// X 0.0.3 — src/cmd/go/internal/modindex/scan.x
 module modindex
 
 import cmd.x.internal.base
@@ -156,7 +156,7 @@ struct RawFile {
     pkg_name: string,
     ignore_file: boolean,
     binary_only: boolean,
-    cgo_directives: string,
+    cx_directives: string,
     go_build_constraint: string,
     plus_build_constraints: [string],
     imports: [RawImport],
@@ -233,14 +233,14 @@ function import_raw(modroot: string, reldir: string) -> &RawPackage {
         if info.parsed != nil and info.parsed.doc != nil {
             rf.synopsis = doc::synopsis(info.parsed.doc.text())
         }
-        let mutable cgo_directives: [string] = nil
+        let mutable cx_directives: [string] = nil
         for imp in info.imports {
             if imp.path == "C" {
-                cgo_directives = cgo_directives.extend(extract_cgo_directives(imp.doc.text()))
+                cx_directives = cx_directives.extend(extract_cx_directives(imp.doc.text()))
             }
             rf.imports = rf.imports.appending(RawImport { path: imp.path, position: fset.position(imp.pos) })
         }
-        rf.cgo_directives = strings::join(cgo_directives, "\n")
+        rf.cx_directives = strings::join(cx_directives, "\n")
         for emb in info.embeds {
             rf.embeds = rf.embeds.appending(Embed { pattern: emb.pattern, position: emb.pos })
         }
@@ -248,13 +248,13 @@ function import_raw(modroot: string, reldir: string) -> &RawPackage {
     return p
 }
 
-// extract_cgo_directives filters only the lines containing #cgo directives from the input,
+// extract_cx_directives filters only the lines containing #cx directives from the input,
 // which is the comment on import "C".
-function extract_cgo_directives(doc: string) -> [string] {
+function extract_cx_directives(doc: string) -> [string] {
     let mutable out: [string] = nil
     for line in strings::split_seq(doc, "\n") {
         line = strings::trim_space(line)
-        if line.length() < 5 or line[..<4] != "#cgo" or (line[4] != ' ' and line[4] != '\t') {
+        if line.length() < 5 or line[..<4] != "#cx" or (line[4] != ' ' and line[4] != '\t') {
             continue
         }
         out = out.appending(line)

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build ppc64 || ppc64le
 
-// X 0.0.2 — src/internal/cpu/cpu_ppc64x_aix.x
+// X 0.0.3 — src/internal/cpu/cpu_ppc64x_aix.x
 module cpu
 
 // getsystemcfg constants

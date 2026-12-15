@@ -6,7 +6,7 @@
 // standard library, along with the version at which they first
 // appeared. It also provides the import graph of std packages.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/internal/stdlib/stdlib.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/tools/internal/stdlib/stdlib.x
 module stdlib
 
 import fmt

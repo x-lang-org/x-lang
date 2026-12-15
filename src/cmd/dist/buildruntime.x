@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/dist/buildruntime.x
+// X 0.0.3 — src/cmd/dist/buildruntime.x
 module main
 
 import fmt
@@ -55,7 +55,7 @@ function mkbuildcfg(file: string) {
     fmt::fprintf(&buf, "const defaultGOOS = runtime.GOOS\n")
     fmt::fprintf(&buf, "const defaultGOARCH = runtime.GOARCH\n")
     fmt::fprintf(&buf, "const DefaultGOFIPS140 = `%s`\n", gofips140)
-    fmt::fprintf(&buf, "const DefaultCGO_ENABLED = %s\n", quote(os::getenv("CGO_ENABLED")))
+    fmt::fprintf(&buf, "const DefaultCX_ENABLED = %s\n", quote(os::getenv("CX_ENABLED")))
     writefile(buf.string(), file, WRITE_SKIP_SAME)
 }
 

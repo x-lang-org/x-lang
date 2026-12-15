@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build gccgo
 
-// X 0.0.2 — src/internal/goroot/gccgo.x
+// X 0.0.3 — src/internal/goroot/gccgo.x
 module goroot
 
 import os

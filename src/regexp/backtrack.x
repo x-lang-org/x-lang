@@ -11,7 +11,7 @@
 // backtrack is a fast replacement for the NFA code on small
 // regexps when onepass cannot be used.
 
-// X 0.0.2 — src/regexp/backtrack.x
+// X 0.0.3 — src/regexp/backtrack.x
 module regexp
 
 import regexp.syntax

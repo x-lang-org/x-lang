@@ -5,7 +5,7 @@
 //
 //x:build ignore
 
-// X 0.0.2 — src/encoding/gob/debug.x
+// X 0.0.3 — src/encoding/gob/debug.x
 module gob
 
 import bytes

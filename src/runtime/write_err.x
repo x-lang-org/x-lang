@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !android
 
-// X 0.0.2 — src/runtime/write_err.x
+// X 0.0.3 — src/runtime/write_err.x
 module runtime
 
 import unsafe as _

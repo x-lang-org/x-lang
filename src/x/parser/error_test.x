@@ -19,7 +19,7 @@
 //		_ = x /* ERROR "not declared" */ + 1
 //	}
 
-// X 0.0.2 — src/x/parser/error_test.x
+// X 0.0.3 — src/x/parser/error_test.x
 module parser
 
 import flag

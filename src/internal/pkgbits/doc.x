@@ -103,5 +103,5 @@
 // The details of mapping high-level Go constructs to primitives are left to
 // other packages.
 
-// X 0.0.2 — src/internal/pkgbits/doc.x
+// X 0.0.3 — src/internal/pkgbits/doc.x
 module pkgbits

@@ -14,7 +14,7 @@
 // Package report summarizes a performance profile into a
 // human-readable report.
 
-// X 0.0.2 — src/cmd/vendor/github.com/google/pprof/internal/report/report.x
+// X 0.0.3 — src/cmd/vendor/github.com/google/pprof/internal/report/report.x
 module report
 
 import fmt

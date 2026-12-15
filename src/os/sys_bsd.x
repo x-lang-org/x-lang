@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build darwin || dragonfly || freebsd || (js && wasm) || netbsd || openbsd || wasip1
 
-// X 0.0.2 — src/os/sys_bsd.x
+// X 0.0.3 — src/os/sys_bsd.x
 module os
 
 import syscall

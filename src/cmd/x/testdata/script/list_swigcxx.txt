@@ -2,13 +2,13 @@
 
 [!exec:swig] skip
 [!exec:g++] skip
-[!cgo] skip
+[!cx] skip
 
 # CompiledGoFiles should contain 4 files:
 #  a.go
-#  _cgo_import.go [gc only]
-#  _cgo_gotypes.go
-#  a.cgo1.go
+#  _cx_import.go [gc only]
+#  _cx_gotypes.go
+#  a.cx1.go
 #
 # These names we see here, other than a.go, will be from the build cache,
 # so we just count them.

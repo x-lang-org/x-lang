@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package mlkemtest provides testing functions for the ML-KEM algorithm.
 
-// X 0.0.2 — src/crypto/mlkem/mlkemtest/mlkemtest.x
+// X 0.0.3 — src/crypto/mlkem/mlkemtest/mlkemtest.x
 module mlkemtest
 
 import crypto.internal.fips140.mlkem as fips140mlkem

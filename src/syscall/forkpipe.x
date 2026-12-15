@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build aix || darwin
 
-// X 0.0.2 — src/syscall/forkpipe.x
+// X 0.0.3 — src/syscall/forkpipe.x
 module syscall
 
 import unsafe as _

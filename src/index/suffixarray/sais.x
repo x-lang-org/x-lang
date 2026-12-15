@@ -116,7 +116,7 @@
 // That line runs for 0.23s on the Go text and 2.02s on random text.
 //x:generate go run gen.go
 
-// X 0.0.2 — src/index/suffixarray/sais.x
+// X 0.0.3 — src/index/suffixarray/sais.x
 module suffixarray
 
 // text_32 returns the suffix array for the input text.

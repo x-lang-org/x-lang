@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build linux
 
-// X 0.0.2 — src/runtime/stubs_linux.x
+// X 0.0.3 — src/runtime/stubs_linux.x
 module runtime
 
 import unsafe

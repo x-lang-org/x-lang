@@ -6,5 +6,5 @@
 // comparable values.
 // 
 
-// X 0.0.2 — src/unique/doc.x
+// X 0.0.3 — src/unique/doc.x
 module unique

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/x/types/resolver.x
+// X 0.0.3 — src/x/types/resolver.x
 module types
 
 import cmp
@@ -129,13 +129,13 @@ function (mutable check: &Checker).import_package(at: Positioner, path: string, 
     if imp != nil {
         return imp
     }
-    if path == "C" and (check.conf.fake_import_c or check.conf.go115_uses_cgo) {
-        if check.conf.fake_import_c and check.conf.go115_uses_cgo {
-            check.error(at, BAD_IMPORT_PATH, "cannot use FakeImportC and go115UsesCgo together")
+    if path == "C" and (check.conf.fake_import_c or check.conf.go115_uses_cx) {
+        if check.conf.fake_import_c and check.conf.go115_uses_cx {
+            check.error(at, BAD_IMPORT_PATH, "cannot use FakeImportC and go115UsesCx together")
         }
         imp = new_package("C", "C")
         imp.fake = true
-        imp.cgo = check.conf.go115_uses_cgo
+        imp.cx = check.conf.go115_uses_cx
     } else {
         let mutable err: Error = nil
         {

@@ -11,11 +11,11 @@ stdout m/want
 go list -e -deps ./constraint
 stdout m/want
 
-[cgo] go list -e -test -deps ./cgotest
-[cgo] stdout m/want
+[cx] go list -e -test -deps ./cxtest
+[cx] stdout m/want
 
-[cgo] go list -e -deps ./cgoflag
-[cgo] stdout m/want
+[cx] go list -e -deps ./cxflag
+[cx] stdout m/want
 
 
 # go list -e should include files with errors in GoFiles, TestGoFiles, and
@@ -32,11 +32,11 @@ stdout '^good.go,$'
 go list -e -f '{{range .IgnoredGoFiles}}{{.}},{{end}}' ./constraint
 stdout '^constraint.go,$'
 
-[cgo] go list -e -f '{{range .XTestGoFiles}}{{.}},{{end}}' ./cgotest
-[cgo] stdout '^cgo_test.go,$'
+[cx] go list -e -f '{{range .XTestGoFiles}}{{.}},{{end}}' ./cxtest
+[cx] stdout '^cx_test.go,$'
 
-[cgo] go list -e -f '{{range .GoFiles}}{{.}},{{end}}' ./cgoflag
-[cgo] stdout '^cgoflag.go,$'
+[cx] go list -e -f '{{range .GoFiles}}{{.}},{{end}}' ./cxflag
+[cx] stdout '^cxflag.go,$'
 
 -- go.mod --
 module m
@@ -73,10 +73,10 @@ package constraint
 
 import _ "m/want"
 
--- cgotest/cgo_test.go --
-package cgo_test
+-- cxtest/cx_test.go --
+package cx_test
 
-// cgo is not allowed in tests.
+// cx is not allowed in tests.
 // See golang.org/issue/18647
 
 import "C"
@@ -87,9 +87,9 @@ import (
 
 func Test(t *testing.T) {}
 
--- cgoflag/cgoflag.go --
-package cgoflag
+-- cxflag/cxflag.go --
+package cxflag
 
-// #cgo ʕ◔ϖ◔ʔ:
+// #cx ʕ◔ϖ◔ʔ:
 
 import _ "m/want"

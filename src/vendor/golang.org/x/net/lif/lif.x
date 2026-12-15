@@ -7,7 +7,7 @@
 //
 // The package supports Solaris 11 or above.
 
-// X 0.0.2 — src/vendor/golang.org/x/net/lif/lif.x
+// X 0.0.3 — src/vendor/golang.org/x/net/lif/lif.x
 module lif
 
 import syscall

@@ -8,7 +8,7 @@
 // invoke the Go bootstrap toolchains go command to build those sources,
 // and then copy the binaries back.
 
-// X 0.0.2 — src/cmd/dist/buildtool.x
+// X 0.0.3 — src/cmd/dist/buildtool.x
 module main
 
 import fmt
@@ -31,7 +31,7 @@ import unsafe as _
 // include all packages within subdirectories as well.
 // These will be imported during bootstrap as bootstrap/name, like bootstrap/math/big.
 let bootstrap_dirs = [
-    "cmp", "cmd/asm", "cmd/asm/internal/...", "cmd/cgo", "cmd/compile",
+    "cmp", "cmd/asm", "cmd/asm/internal/...", "cmd/cx", "cmd/compile",
     "cmd/compile/internal/...", "cmd/internal/archive", "cmd/internal/bio",
     "cmd/internal/codesign", "cmd/internal/dwarf", "cmd/internal/edit", "cmd/internal/gcprog",
     "cmd/internal/goobj", "cmd/internal/hash", "cmd/internal/macho", "cmd/internal/obj/...",
@@ -111,7 +111,7 @@ function bootstrap_build_tools() {
                     return filepath::skip_dir
                 }
                 xmkdirall(dst)
-                if path == "cmd/cgo" {
+                if path == "cmd/cx" {
                     mkzdefaultcc("", pathf("%s/zdefaultcc.go", src))
                     mkzdefaultcc("", pathf("%s/zdefaultcc.go", dst))
                 }

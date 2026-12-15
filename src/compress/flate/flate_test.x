@@ -5,7 +5,7 @@
 // The tests in package compress/gzip serve as the
 // end-to-end test of the decompressor.
 
-// X 0.0.2 — src/compress/flate/flate_test.x
+// X 0.0.3 — src/compress/flate/flate_test.x
 module flate
 
 import bytes

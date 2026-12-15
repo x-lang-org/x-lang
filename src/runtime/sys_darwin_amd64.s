@@ -7,10 +7,9 @@
 // trampolines that convert from Go to C calling convention.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "textflag.h"
-#include "cgo/abi_amd64.h"
+#include "cx/abi_amd64.h"
 
 #define CLOCK_REALTIME		0
 
@@ -86,27 +85,27 @@ TEXT runtime·madvise_trampoline(SB), NOSPLIT, $0
 TEXT runtime·mlock_trampoline(SB), NOSPLIT, $0
 	UNDEF // unimplemented
 
-GLOBL timebase<>(SB),NOPTR,$(machTimebaseInfo__size)
+GLOBL timebase<>(SB),NOPTR,$(MachTimebaseInfo__size)
 
 TEXT runtime·nanotime_trampoline(SB),NOSPLIT,$0
 	MOVQ	DI, BX
 	CALL	libc_mach_absolute_time(SB)
 	MOVQ	AX, 0(BX)
-	MOVL	timebase<>+machTimebaseInfo_numer(SB), SI
-	MOVL	timebase<>+machTimebaseInfo_denom(SB), DI // atomic read
+	MOVL	timebase<>+MachTimebaseInfo_numer(SB), SI
+	MOVL	timebase<>+MachTimebaseInfo_denom(SB), DI // atomic read
 	TESTL	DI, DI
 	JNE	initialized
 
-	SUBQ	$(machTimebaseInfo__size+15)/16*16, SP
+	SUBQ	$(MachTimebaseInfo__size+15)/16*16, SP
 	MOVQ	SP, DI
 	CALL	libc_mach_timebase_info(SB)
-	MOVL	machTimebaseInfo_numer(SP), SI
-	MOVL	machTimebaseInfo_denom(SP), DI
-	ADDQ	$(machTimebaseInfo__size+15)/16*16, SP
+	MOVL	MachTimebaseInfo_numer(SP), SI
+	MOVL	MachTimebaseInfo_denom(SP), DI
+	ADDQ	$(MachTimebaseInfo__size+15)/16*16, SP
 
-	MOVL	SI, timebase<>+machTimebaseInfo_numer(SB)
+	MOVL	SI, timebase<>+MachTimebaseInfo_numer(SB)
 	MOVL	DI, AX
-	XCHGL	AX, timebase<>+machTimebaseInfo_denom(SB) // atomic write
+	XCHGL	AX, timebase<>+MachTimebaseInfo_denom(SB) // atomic write
 
 initialized:
 	MOVL	SI, 8(BX)
@@ -211,53 +210,53 @@ TEXT runtime·sigprofNonGoWrapper<>(SB),NOSPLIT|NOFRAME,$0
 	POP_REGS_HOST_TO_ABI0()
 	RET
 
-// Used instead of sigtramp in programs that use cgo.
+// Used instead of sigtramp in programs that use cx.
 // Arguments from kernel are in DI, SI, DX.
-TEXT runtime·cgoSigtramp(SB),NOSPLIT,$0
+TEXT runtime·cxSigtramp(SB),NOSPLIT,$0
 	// If no traceback function, do usual sigtramp.
-	MOVQ	runtime·cgoTraceback(SB), AX
+	MOVQ	runtime·cxTraceback(SB), AX
 	TESTQ	AX, AX
 	JZ	sigtramp
 
 	// If no traceback support function, which means that
-	// runtime/cgo was not linked in, do usual sigtramp.
-	MOVQ	_cgo_callers(SB), AX
+	// runtime/cx was not linked in, do usual sigtramp.
+	MOVQ	_cx_callers(SB), AX
 	TESTQ	AX, AX
 	JZ	sigtramp
 
-	// Figure out if we are currently in a cgo call.
+	// Figure out if we are currently in a cx call.
 	// If not, just do usual sigtramp.
 	get_tls(CX)
 	MOVQ	g(CX),AX
 	TESTQ	AX, AX
 	JZ	sigtrampnog     // g == nil
-	MOVQ	g_m(AX), AX
+	MOVQ	G_inner_m(AX), AX
 	TESTQ	AX, AX
 	JZ	sigtramp        // g.m == nil
-	MOVL	m_ncgo(AX), CX
+	MOVL	M_inner_ncx(AX), CX
 	TESTL	CX, CX
-	JZ	sigtramp        // g.m.ncgo == 0
-	MOVQ	m_curg(AX), CX
+	JZ	sigtramp        // g.m.ncx == 0
+	MOVQ	M_inner_curg(AX), CX
 	TESTQ	CX, CX
 	JZ	sigtramp        // g.m.curg == nil
-	MOVQ	g_syscallsp(CX), CX
+	MOVQ	G_inner_syscallsp(CX), CX
 	TESTQ	CX, CX
 	JZ	sigtramp        // g.m.curg.syscallsp == 0
-	MOVQ	m_cgoCallers(AX), R8
+	MOVQ	M_inner_cx_callers(AX), R8
 	TESTQ	R8, R8
-	JZ	sigtramp        // g.m.cgoCallers == nil
-	MOVL	m_cgoCallersUse(AX), CX
+	JZ	sigtramp        // g.m.cxCallers == nil
+	MOVL	M_inner_cx_callers_use(AX), CX
 	TESTL	CX, CX
-	JNZ	sigtramp	// g.m.cgoCallersUse != 0
+	JNZ	sigtramp	// g.m.cxCallersUse != 0
 
-	// Jump to a function in runtime/cgo.
+	// Jump to a function in runtime/cx.
 	// That function, written in C, will call the user's traceback
 	// function with proper unwind info, and will then call back here.
 	// The first three arguments, and the fifth, are already in registers.
 	// Set the two remaining arguments now.
-	MOVQ	runtime·cgoTraceback(SB), CX
+	MOVQ	runtime·cxTraceback(SB), CX
 	MOVQ	$runtime·sigtramp(SB), R9
-	MOVQ	_cgo_callers(SB), AX
+	MOVQ	_cx_callers(SB), AX
 	JMP	AX
 
 sigtramp:
@@ -277,14 +276,14 @@ sigtrampnog:
 	CMPXCHGL	CX, 0(R11)
 	JNZ	sigtramp  // Skip stack trace if already locked.
 
-	// Jump to the traceback function in runtime/cgo.
+	// Jump to the traceback function in runtime/cx.
 	// It will call back to sigprofNonGo, via sigprofNonGoWrapper, to convert
 	// the arguments to the Go calling convention.
 	// First three arguments to traceback function are in registers already.
-	MOVQ	runtime·cgoTraceback(SB), CX
+	MOVQ	runtime·cxTraceback(SB), CX
 	MOVQ	$runtime·sigprofCallers(SB), R8
 	MOVQ	$runtime·sigprofNonGoWrapper<>(SB), R9
-	MOVQ	_cgo_callers(SB), AX
+	MOVQ	_cx_callers(SB), AX
 	JMP	AX
 
 TEXT runtime·mmap_trampoline(SB),NOSPLIT,$0
@@ -392,7 +391,7 @@ TEXT runtime·mstart_stub(SB),NOSPLIT|NOFRAME,$0
 	// Transition from C ABI to Go ABI.
 	PUSH_REGS_HOST_TO_ABI0()
 
-	MOVQ	m_g0(DI), DX // g
+	MOVQ	M_inner_g0(DI), DX // g
 
 	// Initialize TLS entry.
 	// See cmd/link/internal/ld/sym.go:computeTLSOffset.
@@ -409,7 +408,7 @@ TEXT runtime·mstart_stub(SB),NOSPLIT|NOFRAME,$0
 	RET
 
 // These trampolines help convert from Go calling convention to C calling convention.
-// They should be called with asmcgocall.
+// They should be called with asmcxcall.
 // A pointer to the arguments is passed in DI.
 // A single int32 result is returned in AX.
 // (For more results, make an args/results structure.)
@@ -513,9 +512,9 @@ TEXT runtime·syscallN_trampoline(SB),NOSPLIT,$0
 	MOVQ	DI, R13
 	MOVQ	SP, R14
 
-	MOVQ	libcCallInfo_fn(R13), R11
-	MOVQ	libcCallInfo_n(R13), CX
-	MOVQ	libcCallInfo_args(R13), R10
+	MOVQ	LibcCallInfo_fn(R13), R11
+	MOVQ	LibcCallInfo_n(R13), CX
+	MOVQ	LibcCallInfo_args(R13), R10
 
 	// Fast version, do not store args on the stack.
 	CMPL	CX, $0; JE _0args
@@ -566,8 +565,8 @@ _0args:
 	MOVQ	R14, SP	// free stack space
 
 	// Return result.
-	MOVQ	AX, libcCallInfo_r1(R13)
-	MOVQ	DX, libcCallInfo_r2(R13)
+	MOVQ	AX, LibcCallInfo_r1(R13)
+	MOVQ	DX, LibcCallInfo_r2(R13)
 
 	CALL	libc_error(SB)
 	MOVL	(AX), AX	// errno

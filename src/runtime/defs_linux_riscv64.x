@@ -1,8 +1,8 @@
-// Generated using cgo, then manually converted into appropriate naming and code
+// Generated using cx, then manually converted into appropriate naming and code
 // for the Go runtime.
-// go tool cgo -godefs defs_linux.go defs1_linux.go defs2_linux.go
+// go tool cx -godefs defs_linux.go defs1_linux.go defs2_linux.go
 
-// X 0.0.2 — src/runtime/defs_linux_riscv64.x
+// X 0.0.3 — src/runtime/defs_linux_riscv64.x
 module runtime
 
 import unsafe
@@ -282,6 +282,6 @@ struct Ucontext {
     uc_stack: Stackt,
     uc_sigmask: Usigset,
     uc_x_unused: [uint8; 0],
-    uc_pad_cgo_0: [byte; 8],
+    uc_pad_cx_0: [byte; 8],
     uc_mcontext: Sigcontext,
 }

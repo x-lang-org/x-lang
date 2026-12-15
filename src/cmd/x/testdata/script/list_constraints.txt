@@ -1,22 +1,22 @@
 # Check that files and their imports are not included in 'go list' output
 # when they are excluded by build constraints.
 
-# Linux and cgo files should be included when building in that configuration.
+# Linux and cx files should be included when building in that configuration.
 env GOOS=linux
 env GOARCH=amd64
-env CGO_ENABLED=1
+env CX_ENABLED=1
 go list -f '{{range .GoFiles}}{{.}} {{end}}'
-stdout '^cgotag.go empty.go suffix_linux.go tag.go $'
-go list -f '{{range .CgoFiles}}{{.}} {{end}}'
-stdout '^cgoimport.go $'
+stdout '^cxtag.go empty.go suffix_linux.go tag.go $'
+go list -f '{{range .CxFiles}}{{.}} {{end}}'
+stdout '^cximport.go $'
 go list -f '{{range .Imports}}{{.}} {{end}}'
-stdout '^C cgoimport cgotag suffix tag $'
+stdout '^C cximport cxtag suffix tag $'
 
-# Disabling cgo should exclude cgo files and their imports.
-env CGO_ENABLED=0
+# Disabling cx should exclude cx files and their imports.
+env CX_ENABLED=0
 go list -f '{{range .GoFiles}}{{.}} {{end}}'
 stdout 'empty.go suffix_linux.go tag.go'
-go list -f '{{range .CgoFiles}}{{.}} {{end}}'
+go list -f '{{range .CxFiles}}{{.}} {{end}}'
 ! stdout .
 go list -f '{{range .Imports}}{{.}} {{end}}'
 stdout '^suffix tag $'
@@ -66,19 +66,19 @@ package p
 
 import _ "tag"
 
--- cgotag.go --
-// +build cgo
+-- cxtag.go --
+// +build cx
 
 package p
 
-import _ "cgotag"
+import _ "cxtag"
 
--- cgoimport.go --
+-- cximport.go --
 package p
 
 import "C"
 
-import _ "cgoimport"
+import _ "cximport"
 
 -- tagonly/tagonly.go --
 // +build extra

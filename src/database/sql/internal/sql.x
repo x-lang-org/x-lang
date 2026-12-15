@@ -4,7 +4,7 @@
 // Package internal contains internal symbols shared between
 // database/sql and database/sql/driver.
 
-// X 0.0.2 — src/database/sql/internal/sql.x
+// X 0.0.3 — src/database/sql/internal/sql.x
 module internal
 
 // ScanContext is database/sql/driver.ScanContext.

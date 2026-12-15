@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build darwin || dragonfly || freebsd || netbsd || openbsd
 
-// X 0.0.2 — src/internal/syscall/unix/tcsetpgrp_bsd.x
+// X 0.0.3 — src/internal/syscall/unix/tcsetpgrp_bsd.x
 module unix
 
 import syscall

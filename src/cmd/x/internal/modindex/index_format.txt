@@ -28,7 +28,7 @@ for each rawPackage:
 		pkgName - string offset
 		ignoreFile - int32 bool // report the file in Ignored(Go|Other)Files because there was an error reading it or parsing its build constraints.
 		binaryOnly uint32 bool
-		cgoDirectives string offset // the #cgo directive lines in the comment on import "C"
+		cxDirectives string offset // the #cx directive lines in the comment on import "C"
 		goBuildConstraint  - string offset
 		len(plusBuildConstraints) - uint32
 		plusBuildConstraints - [n]uint32 (string offsets)

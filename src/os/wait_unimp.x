@@ -5,7 +5,7 @@
 // waitid/wait6.
 //x:build aix || darwin || (js && wasm) || openbsd || solaris || wasip1
 
-// X 0.0.2 — src/os/wait_unimp.x
+// X 0.0.3 — src/os/wait_unimp.x
 module os
 
 // Process.block_until_waitable attempts to block until a call to p.Wait will

@@ -3,7 +3,6 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 
 // Register map
@@ -70,9 +69,9 @@ tail:
 	SGTU	$17, R5, R7
 	BNE	R7, clr_9through16
 
-	MOVBU	internal∕cpu·Loong64+const_offsetLOONG64HasLASX(SB), R7
+	MOVBU	internal∕cpu·Loong64+const_OFFSET_LOONG64_HAS_LASX(SB), R7
 	BNE	R7, lasx_tail
-	MOVBU	internal∕cpu·Loong64+const_offsetLOONG64HasLSX(SB), R7
+	MOVBU	internal∕cpu·Loong64+const_OFFSET_LOONG64_HAS_LSX(SB), R7
 	BNE	R7, lsx_tail
 
 	SGTU	$33, R5, R7

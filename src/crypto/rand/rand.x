@@ -4,7 +4,7 @@
 // Package rand implements a cryptographically secure
 // random number generator.
 
-// X 0.0.2 — src/crypto/rand/rand.x
+// X 0.0.3 — src/crypto/rand/rand.x
 module rand
 
 import crypto.internal.boring

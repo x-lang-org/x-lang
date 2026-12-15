@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/netpoll_aix.x
+// X 0.0.3 — src/runtime/netpoll_aix.x
 module runtime
 
 import internal.runtime.atomic
@@ -213,5 +213,5 @@ function netpoll_inner(delay: int64) -> (GList, int32) {
     return (to_run, delta)
 }
 
-//x:cgo_import_dynamic libc_poll poll "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_poll poll "libc.a/shr_64.o"
 //x:linkname libc_poll libc_poll

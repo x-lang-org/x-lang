@@ -9,7 +9,7 @@
 // with the log, those writes will be recorded as a count of lost records.
 // The actual profile buffer is in profbuf.go.
 
-// X 0.0.2 — src/runtime/cpuprof.x
+// X 0.0.3 — src/runtime/cpuprof.x
 module runtime
 
 import internal.abi

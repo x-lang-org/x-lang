@@ -4,7 +4,7 @@
 // Indexed package import.
 // See iexport.go for the export data format.
 
-// X 0.0.2 — src/cmd/compile/internal/typecheck/iimport.x
+// X 0.0.3 — src/cmd/compile/internal/typecheck/iimport.x
 module typecheck
 
 import cmd.compile.internal.base

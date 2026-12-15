@@ -23,7 +23,7 @@
 // and most new code should prefer that package where possible.
 // See https://golang.org/s/go1.4-syscall for more information.
 
-// X 0.0.2 — src/syscall/syscall.x
+// X 0.0.3 — src/syscall/syscall.x
 module syscall
 
 import internal.bytealg

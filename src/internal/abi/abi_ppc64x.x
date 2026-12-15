@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build ppc64 || ppc64le
 
-// X 0.0.2 — src/internal/abi/abi_ppc64x.x
+// X 0.0.3 — src/internal/abi/abi_ppc64x.x
 module abi
 
 // R3 - R10, R14 - R17.

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !aix && !darwin && !js && !((linux && (amd64 || arm64 || loong64)) || (freebsd && amd64)) && !openbsd && !plan9 && !solaris && !windows
 
-// X 0.0.2 — src/runtime/mmap.x
+// X 0.0.3 — src/runtime/mmap.x
 module runtime
 
 import unsafe

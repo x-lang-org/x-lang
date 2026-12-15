@@ -4,7 +4,7 @@
 //x:build aix || darwin || dragonfly || freebsd || linux || netbsd || openbsd
 // TODO: test on Windows?
 
-// X 0.0.2 — src/runtime/debug/panic_test.x
+// X 0.0.3 — src/runtime/debug/panic_test.x
 module debug_test
 
 import runtime

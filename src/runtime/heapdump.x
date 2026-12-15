@@ -7,7 +7,7 @@
 // The format of the dumped file is described at
 // https://golang.org/s/go15heapdump.
 
-// X 0.0.2 — src/runtime/heapdump.x
+// X 0.0.3 — src/runtime/heapdump.x
 module runtime
 
 import internal.abi

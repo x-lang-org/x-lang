@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/os_freebsd.x
+// X 0.0.3 — src/runtime/os_freebsd.x
 module runtime
 
 import internal.abi
@@ -417,10 +417,10 @@ function sys_sigaction(sig: uint32, new: &Sigactiont, old: &Sigactiont) {
     }
 }
 
-//x:linkname fix_sigaction_for_cgo runtime.fixSigactionForCgo
-// fix_sigaction_for_cgo is needed for Linux.
+//x:linkname fix_sigaction_for_cx runtime.fixSigactionForCx
+// fix_sigaction_for_cx is needed for Linux.
 //x:nosplit
-function fix_sigaction_for_cgo(new: &Sigactiont) {
+function fix_sigaction_for_cx(new: &Sigactiont) {
 }
 
 //x:linkname asm_sigaction runtime.asmSigaction

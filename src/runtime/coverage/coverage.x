@@ -4,7 +4,7 @@
 // Package coverage contains APIs for writing coverage profile data at runtime
 // from long-running and/or server programs that do not terminate via [os.Exit].
 
-// X 0.0.2 — src/runtime/coverage/coverage.x
+// X 0.0.3 — src/runtime/coverage/coverage.x
 module coverage
 
 import internal.coverage.cfile

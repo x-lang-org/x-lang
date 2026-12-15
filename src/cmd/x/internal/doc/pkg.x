@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/go/internal/doc/pkg.x
+// X 0.0.3 — src/cmd/go/internal/doc/pkg.x
 module doc
 
 import bufio
@@ -232,7 +232,7 @@ export function (pkg: &Package).fatalf(format: string, args: [any]...) {
 // we can then use to generate documentation.
 function parse_package(writer: io::Writer, pkg: &load::Package, user_path: string) -> &Package {
     let include = function(info: fs::FileInfo) -> boolean {
-        let files: [[string]] = [pkg.package_public.go_files, pkg.package_public.cgo_files, pkg.package_public.test_go_files, pkg.package_public.x_test_go_files]
+        let files: [[string]] = [pkg.package_public.go_files, pkg.package_public.cx_files, pkg.package_public.test_go_files, pkg.package_public.x_test_go_files]
         for f in files {
             for name in f {
                 if name == info.name() {

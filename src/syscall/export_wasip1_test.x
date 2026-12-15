@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build wasip1
 
-// X 0.0.2 — src/syscall/export_wasip1_test.x
+// X 0.0.3 — src/syscall/export_wasip1_test.x
 module syscall
 
 import unsafe as _

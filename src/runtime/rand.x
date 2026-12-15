@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Random number generation
 
-// X 0.0.2 — src/runtime/rand.x
+// X 0.0.3 — src/runtime/rand.x
 module runtime
 
 import internal.byteorder

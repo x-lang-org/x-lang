@@ -5,7 +5,6 @@
 //go:build mips64 || mips64le
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 
 // See memclrNoHeapPointers Go doc for important implementation constraints.
@@ -19,7 +18,7 @@ TEXT runtime·memclrNoHeapPointers(SB),NOSPLIT,$0-16
 	// if less than 16 bytes or no MSA, do words check
 	SGTU	$16, R2, R3
 	BNE	R3, no_msa
-	MOVBU	internal∕cpu·MIPS64X+const_offsetMIPS64XHasMSA(SB), R3
+	MOVBU	internal∕cpu·MIPS64X+const_OFFSET_MIPS64_X_HAS_MSA(SB), R3
 	BEQ	R3, R0, no_msa
 
 	VMOVB	$0, W0

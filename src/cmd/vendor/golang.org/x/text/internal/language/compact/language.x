@@ -4,7 +4,7 @@
 //x:generate go run gen.go gen_index.go -output tables.go
 //x:generate go run gen_parents.go
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/text/internal/language/compact/language.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/text/internal/language/compact/language.x
 module compact
 
 import strings

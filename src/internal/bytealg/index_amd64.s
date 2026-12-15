@@ -3,7 +3,6 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 
 TEXT ·Index(SB),NOSPLIT,$0-56
@@ -236,7 +235,7 @@ success_avx2:
 	JMP success
 sse42:
 #ifndef hasSSE42
-	CMPB internal∕cpu·X86+const_offsetX86HasSSE42(SB), $1
+	CMPB internal∕cpu·X86+const_OFFSET_X86_HAS_SSE42(SB), $1
 	JNE no_sse42
 #endif
 	CMPQ AX, $12

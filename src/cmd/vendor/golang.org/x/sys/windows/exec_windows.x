@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Fork, exec, wait, etc.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/windows/exec_windows.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/sys/windows/exec_windows.x
 module windows
 
 import errors as errorspkg

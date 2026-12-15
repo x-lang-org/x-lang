@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/arch/arm64/arm64asm/condition_util.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/arch/arm64/arm64asm/condition_util.x
 module arm64asm
 
 function extract_bit(value: uint32, bit: uint32) -> uint32 {

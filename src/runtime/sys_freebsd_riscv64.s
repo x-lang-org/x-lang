@@ -8,7 +8,6 @@
 //
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "textflag.h"
 
@@ -78,8 +77,8 @@ ok:
 // func thr_start()
 TEXT runtime·thr_start(SB),NOSPLIT,$0
 	// set up g
-	MOV	m_g0(A0), g
-	MOV	A0, g_m(g)
+	MOV	M_inner_g0(A0), g
+	MOV	A0, G_inner_m(g)
 	CALL	emptyfunc<>(SB)	 // fault if stack check is wrong
 	CALL	runtime·mstart(SB)
 
@@ -279,7 +278,7 @@ TEXT runtime·sigtramp(SB),NOSPLIT,$64
 
 	// this might be called in external code context,
 	// where g is not set.
-	MOVBU	runtime·iscgo(SB), A0
+	MOVBU	runtime·iscx(SB), A0
 	BEQ	A0, ZERO, ok
 	CALL	runtime·load_g(SB)
 ok:

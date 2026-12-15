@@ -8,7 +8,6 @@
 
 #include "textflag.h"
 #include "go_asm.h"
-#include "go_asm_compat.h"
 
 #define AT_FDCWD -100
 #define CLOCK_REALTIME 0
@@ -206,23 +205,23 @@ TEXT runtime·walltime(SB),NOSPLIT,$40-12
 	MOV	runtime·vdsoClockgettimeSym(SB), A7
 	BEQZ	A7, fallback
 	MOV	X2, S2 // S2,S3,S4 is unchanged by C code
-	MOV	g_m(g), S3 // S3 = m
+	MOV	G_inner_m(g), S3 // S3 = m
 
 	// Save the old values on stack for reentrant
-	MOV	m_vdsoPC(S3), T0
+	MOV	M_inner_vdso_pc(S3), T0
 	MOV	T0, 24(X2)
-	MOV	m_vdsoSP(S3), T0
+	MOV	M_inner_vdso_sp(S3), T0
 	MOV	T0, 32(X2)
 
-	MOV	RA, m_vdsoPC(S3)
+	MOV	RA, M_inner_vdso_pc(S3)
 	MOV	$ret-8(FP), T1 // caller's SP
-	MOV	T1, m_vdsoSP(S3)
+	MOV	T1, M_inner_vdso_sp(S3)
 
-	MOV	m_curg(S3), T1
+	MOV	M_inner_curg(S3), T1
 	BNE	g, T1, noswitch
 
-	MOV	m_g0(S3), T1
-	MOV	(g_sched+gobuf_sp)(T1), X2
+	MOV	M_inner_g0(S3), T1
+	MOV	(G_inner_sched+Gobuf_sp)(T1), X2
 
 noswitch:
 	SUB	$24, X2 // Space for result
@@ -230,12 +229,12 @@ noswitch:
 	MOV	$8(X2), A1
 
 	// Store g on gsignal's stack, see sys_linux_arm64.s for detail
-	MOVBU	runtime·iscgo(SB), S4
+	MOVBU	runtime·iscx(SB), S4
 	BNEZ	S4, nosaveg
-	MOV	m_gsignal(S3), S4 // g.m.gsignal
+	MOV	M_inner_gsignal(S3), S4 // g.m.gsignal
 	BEQZ	S4, nosaveg
 	BEQ	g, S4, nosaveg
-	MOV	(g_stack+stack_lo)(S4), S4 // g.m.gsignal.stack.lo
+	MOV	(G_inner_stack+Stack_lo)(S4), S4 // g.m.gsignal.stack.lo
 	MOV	g, (S4)
 
 	JALR	RA, A7
@@ -252,10 +251,10 @@ finish:
 
 	MOV	S2, X2	// restore stack
 	MOV	24(X2), A2
-	MOV	A2, m_vdsoPC(S3)
+	MOV	A2, M_inner_vdso_pc(S3)
 
 	MOV	32(X2), A3
-	MOV	A3, m_vdsoSP(S3)
+	MOV	A3, M_inner_vdso_sp(S3)
 
 	MOV	T0, sec+0(FP)
 	MOVW	T1, nsec+8(FP)
@@ -279,22 +278,22 @@ TEXT runtime·nanotime1(SB),NOSPLIT,$40-8
 	BEQZ	A7, fallback
 
 	MOV	X2, S2 // S2 = RSP, S2 is unchanged by C code
-	MOV	g_m(g), S3 // S3 = m
+	MOV	G_inner_m(g), S3 // S3 = m
 	// Save the old values on stack for reentrant
-	MOV	m_vdsoPC(S3), T0
+	MOV	M_inner_vdso_pc(S3), T0
 	MOV	T0, 24(X2)
-	MOV	m_vdsoSP(S3), T0
+	MOV	M_inner_vdso_sp(S3), T0
 	MOV	T0, 32(X2)
 
-	MOV	RA, m_vdsoPC(S3)
+	MOV	RA, M_inner_vdso_pc(S3)
 	MOV	$ret-8(FP), T0 // caller's SP
-	MOV	T0, m_vdsoSP(S3)
+	MOV	T0, M_inner_vdso_sp(S3)
 
-	MOV	m_curg(S3), T1
+	MOV	M_inner_curg(S3), T1
 	BNE	g, T1, noswitch
 
-	MOV	m_g0(S3), T1
-	MOV	(g_sched+gobuf_sp)(T1), X2
+	MOV	M_inner_g0(S3), T1
+	MOV	(G_inner_sched+Gobuf_sp)(T1), X2
 
 noswitch:
 	SUB	$24, X2 // Space for result
@@ -302,12 +301,12 @@ noswitch:
 	MOV	$8(X2), A1
 
 	// Store g on gsignal's stack, see sys_linux_arm64.s for detail
-	MOVBU	runtime·iscgo(SB), S4
+	MOVBU	runtime·iscx(SB), S4
 	BNEZ	S4, nosaveg
-	MOV	m_gsignal(S3), S4 // g.m.gsignal
+	MOV	M_inner_gsignal(S3), S4 // g.m.gsignal
 	BEQZ	S4, nosaveg
 	BEQ	g, S4, nosaveg
-	MOV	(g_stack+stack_lo)(S4), S4 // g.m.gsignal.stack.lo
+	MOV	(G_inner_stack+Stack_lo)(S4), S4 // g.m.gsignal.stack.lo
 	MOV	g, (S4)
 
 	JALR	RA, A7
@@ -324,10 +323,10 @@ finish:
 	// restore stack
 	MOV	S2, X2
 	MOV	24(X2), T2
-	MOV	T2, m_vdsoPC(S3)
+	MOV	T2, M_inner_vdso_pc(S3)
 
 	MOV	32(X2), T2
-	MOV	T2, m_vdsoSP(S3)
+	MOV	T2, M_inner_vdso_sp(S3)
 	// sec is in T0, nsec in T1
 	// return nsec in T0
 	MOV	$1000000000, T2
@@ -384,7 +383,7 @@ TEXT runtime·sigtramp(SB),NOSPLIT|TOPFRAME,$64
 
 	// this might be called in external code context,
 	// where g is not set.
-	MOVBU	runtime·iscgo(SB), A0
+	MOVBU	runtime·iscx(SB), A0
 	BEQ	A0, ZERO, 2(PC)
 	CALL	runtime·load_g(SB)
 
@@ -392,8 +391,8 @@ TEXT runtime·sigtramp(SB),NOSPLIT|TOPFRAME,$64
 	JALR	RA, A0
 	RET
 
-// func cgoSigtramp()
-TEXT runtime·cgoSigtramp(SB),NOSPLIT,$0
+// func cxSigtramp()
+TEXT runtime·cxSigtramp(SB),NOSPLIT,$0
 	MOV	$runtime·sigtramp(SB), T1
 	JALR	ZERO, T1
 
@@ -484,10 +483,10 @@ good:
 	BEQ	ZERO, T0, nog
 	BEQ	ZERO, T1, nog
 
-	MOV	A0, m_procid(T0)
+	MOV	A0, M_inner_procid(T0)
 
 	// In child, set up new stack
-	MOV	T0, g_m(T1)
+	MOV	T0, G_inner_m(T1)
 	MOV	T1, g
 
 nog:

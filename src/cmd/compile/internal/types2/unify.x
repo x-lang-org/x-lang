@@ -29,7 +29,7 @@
 // Whether they indeed are identical or assignable is determined
 // upon instantiation and function argument passing.
 
-// X 0.0.2 — src/cmd/compile/internal/types2/unify.x
+// X 0.0.3 — src/cmd/compile/internal/types2/unify.x
 module types2
 
 import bytes

@@ -3,16 +3,15 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "funcdata.h"
 #include "textflag.h"
 
 TEXT runtime·rt0_go(SB), NOSPLIT|NOFRAME|TOPFRAME, $0
 	// save m->g0 = g0
-	MOVD $runtime·g0(SB), runtime·m0+m_g0(SB)
+	MOVD $runtime·g0(SB), runtime·m0+M_inner_g0(SB)
 	// save m0 to g0->m
-	MOVD $runtime·m0(SB), runtime·g0+g_m(SB)
+	MOVD $runtime·m0(SB), runtime·g0+G_inner_m(SB)
 	// set g to g0
 	MOVD $runtime·g0(SB), g
 	CALLNORESUME runtime·check(SB)
@@ -35,22 +34,22 @@ GLOBL runtime·mainPC(SB),RODATA,$8
 
 TEXT runtime·gogo(SB), NOSPLIT, $0-8
 	MOVD buf+0(FP), R0
-	MOVD gobuf_g(R0), R1
+	MOVD Gobuf_g(R0), R1
 	MOVD 0(R1), R2	// make sure g != nil
 	MOVD R1, g
-	MOVD gobuf_sp(R0), SP
+	MOVD Gobuf_sp(R0), SP
 
 	// Put target PC at -8(SP), wasm_pc_f_loop will pick it up
 	Get SP
 	I32Const $8
 	I32Sub
-	I64Load gobuf_pc(R0)
+	I64Load Gobuf_pc(R0)
 	I64Store $0
 
-	MOVD gobuf_ctxt(R0), CTXT
+	MOVD Gobuf_ctxt(R0), CTXT
 	// clear to help garbage collector
-	MOVD $0, gobuf_sp(R0)
-	MOVD $0, gobuf_ctxt(R0)
+	MOVD $0, Gobuf_sp(R0)
+	MOVD $0, Gobuf_ctxt(R0)
 
 	I32Const $1
 	Return
@@ -63,13 +62,13 @@ TEXT runtime·mcall(SB), NOSPLIT, $0-8
 	// CTXT = fn
 	MOVD fn+0(FP), CTXT
 	// R1 = g.m
-	MOVD g_m(g), R1
+	MOVD G_inner_m(g), R1
 	// R2 = g0
-	MOVD m_g0(R1), R2
+	MOVD M_inner_g0(R1), R2
 
 	// save state in g->sched
-	MOVD 0(SP), g_sched+gobuf_pc(g)     // caller's PC
-	MOVD $fn+0(FP), g_sched+gobuf_sp(g) // caller's SP
+	MOVD 0(SP), G_inner_sched+Gobuf_pc(g)     // caller's PC
+	MOVD $fn+0(FP), G_inner_sched+Gobuf_sp(g) // caller's SP
 
 	// if g == g0 call badmcall
 	Get g
@@ -80,7 +79,7 @@ TEXT runtime·mcall(SB), NOSPLIT, $0-8
 	End
 
 	// switch to g0's stack
-	I64Load (g_sched+gobuf_sp)(R2)
+	I64Load (G_inner_sched+Gobuf_sp)(R2)
 	I64Const $8
 	I64Sub
 	I32WrapI64
@@ -110,9 +109,9 @@ TEXT runtime·systemstack(SB), NOSPLIT, $0-8
 	// R0 = fn
 	MOVD fn+0(FP), R0
 	// R1 = g.m
-	MOVD g_m(g), R1
+	MOVD G_inner_m(g), R1
 	// R2 = g0
-	MOVD m_g0(R1), R2
+	MOVD M_inner_g0(R1), R2
 
 	// if g == g0
 	Get g
@@ -130,7 +129,7 @@ TEXT runtime·systemstack(SB), NOSPLIT, $0-8
 
 	// if g != m.curg
 	Get g
-	I64Load m_curg(R1)
+	I64Load M_inner_curg(R1)
 	I64Ne
 	If
 		CALLNORESUME runtime·badsystemstack(SB)
@@ -141,15 +140,15 @@ TEXT runtime·systemstack(SB), NOSPLIT, $0-8
 
 	// save state in g->sched. Pretend to
 	// be systemstack_switch if the G stack is scanned.
-	MOVD $runtime·systemstack_switch(SB), g_sched+gobuf_pc(g)
+	MOVD $runtime·systemstack_switch(SB), G_inner_sched+Gobuf_pc(g)
 
-	MOVD SP, g_sched+gobuf_sp(g)
+	MOVD SP, G_inner_sched+Gobuf_sp(g)
 
 	// switch to g0
 	MOVD R2, g
 
 	// make it look like mstart called systemstack on g0, to stop traceback
-	I64Load (g_sched+gobuf_sp)(R2)
+	I64Load (G_inner_sched+Gobuf_sp)(R2)
 	I64Const $8
 	I64Sub
 	Set R3
@@ -166,11 +165,11 @@ TEXT runtime·systemstack(SB), NOSPLIT, $0-8
 	CALL
 
 	// switch back to g
-	MOVD g_m(g), R1
-	MOVD m_curg(R1), R2
+	MOVD G_inner_m(g), R1
+	MOVD M_inner_curg(R1), R2
 	MOVD R2, g
-	MOVD g_sched+gobuf_sp(R2), SP
-	MOVD $0, g_sched+gobuf_sp(R2)
+	MOVD G_inner_sched+Gobuf_sp(R2), SP
+	MOVD $0, G_inner_sched+Gobuf_sp(R2)
 	RET
 
 TEXT runtime·systemstack_switch(SB), NOSPLIT, $0-0
@@ -195,15 +194,15 @@ TEXT runtime·breakpoint(SB), NOSPLIT, $0-0
 // func switchToCrashStack0(fn func())
 TEXT runtime·switchToCrashStack0(SB), NOSPLIT, $0-8
 	MOVD fn+0(FP), CTXT	// context register
-	MOVD	g_m(g), R2	// curm
+	MOVD	G_inner_m(g), R2	// curm
 
 	// set g to gcrash
 	MOVD	$runtime·gcrash(SB), g	// g = &gcrash
-	MOVD	R2, g_m(g)	// g.m = curm
-	MOVD	g, m_g0(R2)	// curm.g0 = g
+	MOVD	R2, G_inner_m(g)	// g.m = curm
+	MOVD	g, M_inner_g0(R2)	// curm.g0 = g
 
 	// switch to crashstack
-	I64Load (g_stack+stack_hi)(g)
+	I64Load (G_inner_stack+Stack_hi)(g)
 	I64Const $(-4*8)
 	I64Add
 	I32WrapI64
@@ -227,16 +226,16 @@ TEXT runtime·switchToCrashStack0(SB), NOSPLIT, $0-8
 // record an argument size. For that purpose, it has no arguments.
 TEXT runtime·morestack(SB), NOSPLIT, $0-0
 	// R1 = g.m
-	MOVD g_m(g), R1
+	MOVD G_inner_m(g), R1
 
 	// R2 = g0
-	MOVD m_g0(R1), R2
+	MOVD M_inner_g0(R1), R2
 
 	// Set g->sched to context in f.
 	NOP	SP	// tell vet SP changed - stop checking offsets
-	MOVD 0(SP), g_sched+gobuf_pc(g)
-	MOVD $8(SP), g_sched+gobuf_sp(g) // f's SP
-	MOVD CTXT, g_sched+gobuf_ctxt(g)
+	MOVD 0(SP), G_inner_sched+Gobuf_pc(g)
+	MOVD $8(SP), G_inner_sched+Gobuf_sp(g) // f's SP
+	MOVD CTXT, G_inner_sched+Gobuf_ctxt(g)
 
 	// Cannot grow scheduler stack (m->g0).
 	Get g
@@ -249,7 +248,7 @@ TEXT runtime·morestack(SB), NOSPLIT, $0-0
 
 	// Cannot grow signal stack (m->gsignal).
 	Get g
-	I64Load m_gsignal(R1)
+	I64Load M_inner_gsignal(R1)
 	I64Eq
 	If
 		CALLNORESUME runtime·badmorestackgsignal(SB)
@@ -258,13 +257,13 @@ TEXT runtime·morestack(SB), NOSPLIT, $0-0
 
 	// Called from f.
 	// Set m->morebuf to f's caller.
-	MOVD 8(SP), m_morebuf+gobuf_pc(R1)
-	MOVD $16(SP), m_morebuf+gobuf_sp(R1) // f's caller's SP
-	MOVD g, m_morebuf+gobuf_g(R1)
+	MOVD 8(SP), M_inner_morebuf+Gobuf_pc(R1)
+	MOVD $16(SP), M_inner_morebuf+Gobuf_sp(R1) // f's caller's SP
+	MOVD g, M_inner_morebuf+Gobuf_g(R1)
 
 	// Call newstack on m->g0's stack.
 	MOVD R2, g
-	MOVD g_sched+gobuf_sp(R2), SP
+	MOVD G_inner_sched+Gobuf_sp(R2), SP
 	CALL runtime·newstack(SB)
 	UNDEF // crash if newstack returns
 
@@ -273,7 +272,7 @@ TEXT runtime·morestack_noctxt(SB),NOSPLIT,$0
 	MOVD $0, CTXT
 	JMP runtime·morestack(SB)
 
-TEXT ·asmcgocall(SB), NOSPLIT, $0-0
+TEXT ·asmcxcall(SB), NOSPLIT, $0-0
 	UNDEF
 
 #define DISPATCH(NAME, MAXSIZE) \
@@ -416,7 +415,7 @@ TEXT runtime·goexit(SB), NOSPLIT|TOPFRAME, $0-0
 	CALL runtime·goexit1(SB) // does not return
 	UNDEF
 
-TEXT runtime·cgocallback(SB), NOSPLIT, $0-24
+TEXT runtime·cxcallback(SB), NOSPLIT, $0-24
 	UNDEF
 
 // gcWriteBarrier informs the GC about heap pointer writes.
@@ -430,11 +429,11 @@ TEXT runtime·cgocallback(SB), NOSPLIT, $0-24
 TEXT gcWriteBarrier<>(SB), NOSPLIT, $0
 	Loop
 		// R3 = g.m
-		MOVD g_m(g), R3
+		MOVD G_inner_m(g), R3
 		// R4 = p
-		MOVD m_p(R3), R4
+		MOVD M_inner_p(R3), R4
 		// R5 = wbBuf.next
-		MOVD p_wbBuf+wbBuf_next(R4), R5
+		MOVD P_wb_buf+WbBuf_next(R4), R5
 
 		// Increment wbBuf.next
 		Get R5
@@ -444,11 +443,11 @@ TEXT gcWriteBarrier<>(SB), NOSPLIT, $0
 
 		// Is the buffer full?
 		Get R5
-		I64Load (p_wbBuf+wbBuf_end)(R4)
+		I64Load (P_wb_buf+WbBuf_end)(R4)
 		I64LeU
 		If
 			// Commit to the larger buffer.
-			MOVD R5, p_wbBuf+wbBuf_next(R4)
+			MOVD R5, P_wb_buf+WbBuf_next(R4)
 
 			// Make return value (the original next position)
 			Get R5
@@ -597,7 +596,7 @@ TEXT runtime·pause(SB), NOSPLIT, $0-8
 
 // Called if a wasmexport function is called before runtime initialization
 TEXT runtime·notInitialized(SB), NOSPLIT, $0
-	MOVD $runtime·wasmStack+(m0Stack__size-16-8)(SB), SP
+	MOVD $runtime·wasmStack+(M0Stack__size-16-8)(SB), SP
 	I32Const $0 // entry PC_B
 	Call runtime·notInitialized1(SB)
 	Drop

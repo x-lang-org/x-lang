@@ -6,7 +6,7 @@
 // imports can sign certificates without errors resulting from missing hash
 // functions.
 
-// X 0.0.2 — src/crypto/x509/x509_test_import.x
+// X 0.0.3 — src/crypto/x509/x509_test_import.x
 module main
 
 import crypto.rand

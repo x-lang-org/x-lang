@@ -1,8 +1,8 @@
 [short] skip 'links and runs binaries'
 
-# This test requires external linking. Assume that if cgo is supported
+# This test requires external linking. Assume that if cx is supported
 # then external linking works.
-[!cgo] skip 'requires a C linker'
+[!cx] skip 'requires a C linker'
 
 # Only run on Unix systems.
 [GOOS:windows] skip
@@ -14,9 +14,9 @@ exec ./hello
 stdout Hello
 
 # Building with -linkmode=external should not say anything about
-# runtime/cgo (issue #31544).
+# runtime/cx (issue #31544).
 go build -ldflags=-linkmode=external
-! stderr runtime/cgo
+! stderr runtime/cx
 exec ./hello
 stdout Hello
 
@@ -26,7 +26,7 @@ stdout Hello
 
 # Building with -linkmode=external -extldflags=-static should work.
 go build -ldflags='-linkmode=external -extldflags=-static'
-! stderr runtime/cgo
+! stderr runtime/cx
 exec ./hello
 stdout Hello
 

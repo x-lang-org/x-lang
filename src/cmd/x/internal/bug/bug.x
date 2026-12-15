@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package bug implements the “go bug” command.
 
-// X 0.0.2 — src/cmd/go/internal/bug/bug.x
+// X 0.0.3 — src/cmd/go/internal/bug/bug.x
 module bug
 
 import bytes

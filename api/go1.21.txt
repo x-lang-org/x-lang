@@ -404,15 +404,15 @@ pkg strings, func ContainsFunc(string, func(int32) bool) bool #54386
 pkg sync, func OnceFunc(func()) func() #56102
 pkg sync, func OnceValue[$0 interface{}](func() $0) func() $0 #56102
 pkg sync, func OnceValues[$0 interface{}, $1 interface{}](func() ($0, $1)) func() ($0, $1) #56102
-pkg syscall (freebsd-386-cgo), type SysProcAttr struct, Jail int #46259
+pkg syscall (freebsd-386-cx), type SysProcAttr struct, Jail int #46259
 pkg syscall (freebsd-386), type SysProcAttr struct, Jail int #46259
-pkg syscall (freebsd-amd64-cgo), type SysProcAttr struct, Jail int #46259
+pkg syscall (freebsd-amd64-cx), type SysProcAttr struct, Jail int #46259
 pkg syscall (freebsd-amd64), type SysProcAttr struct, Jail int #46259
-pkg syscall (freebsd-arm64-cgo), type SysProcAttr struct, Jail int #46259
+pkg syscall (freebsd-arm64-cx), type SysProcAttr struct, Jail int #46259
 pkg syscall (freebsd-arm64), type SysProcAttr struct, Jail int #46259
-pkg syscall (freebsd-arm-cgo), type SysProcAttr struct, Jail int #46259
+pkg syscall (freebsd-arm-cx), type SysProcAttr struct, Jail int #46259
 pkg syscall (freebsd-arm), type SysProcAttr struct, Jail int #46259
-pkg syscall (freebsd-riscv64-cgo), type SysProcAttr struct, Jail int #46259
+pkg syscall (freebsd-riscv64-cx), type SysProcAttr struct, Jail int #46259
 pkg syscall (freebsd-riscv64), type SysProcAttr struct, Jail int #46259
 pkg testing, func Testing() bool #52600
 pkg testing/slogtest, func TestHandler(slog.Handler, func() []map[string]interface{}) error #56345

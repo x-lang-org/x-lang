@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !js
 
-// X 0.0.2 — src/runtime/note_other.x
+// X 0.0.3 — src/runtime/note_other.x
 module runtime
 
 // sleep and wakeup on one-time events.

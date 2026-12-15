@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build linux && (mips || mipsle || mips64 || mips64le)
 
-// X 0.0.2 — src/internal/syscall/unix/siginfo_linux_mipsx.x
+// X 0.0.3 — src/internal/syscall/unix/siginfo_linux_mipsx.x
 module unix
 
 struct SiErrnoCode {

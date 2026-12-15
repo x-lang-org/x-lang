@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/link/internal/ld/xcoff.x
+// X 0.0.3 — src/cmd/link/internal/ld/xcoff.x
 module ld
 
 import bytes
@@ -1244,12 +1244,12 @@ function (mutable ctxt: &Link).doxcoff() {
         {
             let mutable s = 1 as loader::Sym
             while s < nsym {
-                if not ldr.attr_cgo_export(s) {
+                if not ldr.attr_cx_export(s) {
                     s += 1
                     continue
                 }
                 if ldr.is_file_local(s) {
-                    panic("cgo_export on static symbol")
+                    panic("cx_export on static symbol")
                 }
                 if ldr.sym_type(s).is_text() {
                     let name = ldr.sym_extname(s)
@@ -1601,9 +1601,9 @@ function xcoff_create_export_file(ctxt: &Link) -> string {
     fname = filepath::join(*flag_tmpdir, "export_file.exp")
     let mutable buf = bytes::Buffer {}
     let mutable ldr = ctxt.loader
-    for s in ldr.for_all_cgo_export_static() {
+    for s in ldr.for_all_cx_export_static() {
         let extname = ldr.sym_extname(s)
-        if not strings::has_prefix(extname, "._cgoexp_") {
+        if not strings::has_prefix(extname, "._cxexp_") {
             continue
         }
         if ldr.is_file_local(s) {

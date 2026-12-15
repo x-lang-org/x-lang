@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // To avoid a cyclic dependency with go/parser, this file is in a separate package.
 
-// X 0.0.2 — src/x/ast/commentmap_test.x
+// X 0.0.3 — src/x/ast/commentmap_test.x
 module ast_test
 
 import fmt

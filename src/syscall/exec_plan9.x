@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Fork, exec, wait, etc.
 
-// X 0.0.2 — src/syscall/exec_plan9.x
+// X 0.0.3 — src/syscall/exec_plan9.x
 module syscall
 
 import internal.strconv

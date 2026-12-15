@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build linux
 
-// X 0.0.2 — src/syscall/exec_linux_test.x
+// X 0.0.3 — src/syscall/exec_linux_test.x
 module syscall_test
 
 import bytes
@@ -260,7 +260,7 @@ export function test_unshare_mount_name_space_chroot(mutable t: &testing::T) {
         }
     })
     let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "test", "-c", "-o", x, "syscall")
-    cmd.env = cmd.environ().appending("CGO_ENABLED=0")
+    cmd.env = cmd.environ().appending("CX_ENABLED=0")
     {
         let (o, err) = cmd.combined_output()
         if err != nil {

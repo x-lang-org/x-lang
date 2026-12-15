@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/internal/obj/x86/seh.x
+// X 0.0.3 — src/cmd/internal/obj/x86/seh.x
 module x86
 
 import cmd.internal.obj
@@ -82,7 +82,7 @@ function populate_seh(mutable ctxt: &obj::Link, mutable s: &obj::LSym) -> &obj::
     const UNW_FLAG_EHANDLER = 1 << 3
     let mutable exception_handler: &obj::LSym = nil
     let mutable flags: uint8 = 0
-    if s.name == "runtime.asmcgocall_landingpad" {
+    if s.name == "runtime.asmcxcall_landingpad" {
         exception_handler = ctxt.lookup("runtime.sehtramp")
         if exception_handler == nil {
             ctxt.diag("missing runtime.sehtramp\n")

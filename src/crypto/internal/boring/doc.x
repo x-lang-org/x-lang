@@ -5,7 +5,7 @@
 // Check the constant Enabled to find out whether BoringCrypto is available.
 // If BoringCrypto is not available, the functions in this package all panic.
 
-// X 0.0.2 — src/crypto/internal/boring/doc.x
+// X 0.0.3 — src/crypto/internal/boring/doc.x
 module boring
 
 // ENABLED reports whether BoringCrypto is available.

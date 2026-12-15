@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/link/internal/ld/issue33808_test.x
+// X 0.0.3 — src/cmd/link/internal/ld/issue33808_test.x
 module ld
 
 import internal.testenv
@@ -17,7 +17,7 @@ export function test_issue33808(mutable t: &testing::T) {
         return
     }
     testenv::must_have_go_build(t)
-    testenv::must_have_cgo(t)
+    testenv::must_have_cx(t)
     t.parallel()
     let dir = t.temp_dir()
     let mutable f = gobuild(t, dir, PROG, "-ldflags=-linkmode=external")

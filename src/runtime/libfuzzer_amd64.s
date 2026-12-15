@@ -5,7 +5,6 @@
 //go:build libfuzzer
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "textflag.h"
 
@@ -34,14 +33,14 @@ TEXT	runtime·libfuzzerCall4(SB), NOSPLIT, $0-40
 
 	get_tls(R12)
 	MOVQ	g(R12), R14
-	MOVQ	g_m(R14), R13
+	MOVQ	G_inner_m(R14), R13
 
 	// Switch to g0 stack.
 	MOVQ	SP, R12		// callee-saved, preserved across the CALL
-	MOVQ	m_g0(R13), R10
+	MOVQ	M_inner_g0(R13), R10
 	CMPQ	R10, R14
 	JE	call	// already on g0
-	MOVQ	(g_sched+gobuf_sp)(R10), SP
+	MOVQ	(G_inner_sched+Gobuf_sp)(R10), SP
 call:
 	ANDQ	$~15, SP	// alignment for gcc ABI
 	CALL	AX
@@ -84,14 +83,14 @@ TEXT	runtime·libfuzzerCallTraceIntCmp(SB), NOSPLIT, $0-32
 
 	get_tls(R12)
 	MOVQ	g(R12), R14
-	MOVQ	g_m(R14), R13
+	MOVQ	G_inner_m(R14), R13
 
 	// Switch to g0 stack.
 	MOVQ	SP, R12		// callee-saved, preserved across the CALL
-	MOVQ	m_g0(R13), R10
+	MOVQ	M_inner_g0(R13), R10
 	CMPQ	R10, R14
 	JE	call	// already on g0
-	MOVQ	(g_sched+gobuf_sp)(R10), SP
+	MOVQ	(G_inner_sched+Gobuf_sp)(R10), SP
 call:
 	ANDQ	$~15, SP	// alignment for gcc ABI
 	SUBQ	$8, SP
@@ -144,14 +143,14 @@ TEXT	runtime·libfuzzerCallWithTwoByteBuffers(SB), NOSPLIT, $0-24
 
 	get_tls(R12)
 	MOVQ	g(R12), R14
-	MOVQ	g_m(R14), R13
+	MOVQ	G_inner_m(R14), R13
 
 	// Switch to g0 stack.
 	MOVQ	SP, R12		// callee-saved, preserved across the CALL
-	MOVQ	m_g0(R13), R10
+	MOVQ	M_inner_g0(R13), R10
 	CMPQ	R10, R14
 	JE	call	// already on g0
-	MOVQ	(g_sched+gobuf_sp)(R10), SP
+	MOVQ	(G_inner_sched+Gobuf_sp)(R10), SP
 call:
 	ANDQ	$~15, SP	// alignment for gcc ABI
 	CALL	AX

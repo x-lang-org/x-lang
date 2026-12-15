@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/telemetry/types_alias.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/telemetry/types_alias.x
 module telemetry
 
 import "golang.org/x/telemetry/internal/telemetry"

@@ -10,7 +10,7 @@
 // assembly. This file contains write barrier entry points for bulk
 // operations. See also mwbbuf.go.
 
-// X 0.0.2 — src/runtime/mbarrier.x
+// X 0.0.3 — src/runtime/mbarrier.x
 module runtime
 
 import internal.abi
@@ -40,8 +40,8 @@ function typedmemmove(mutable typ: &abi::Type, dst: unsafe::Pointer, src: unsafe
         bulk_barrier_pre_write(dst as uintptr, src as uintptr, typ.ptr_bytes, typ)
     }
     memmove_inner(dst, src, typ.size_)
-    if goexperiment::CGO_CHECK2 {
-        cgo_check_memmove2(typ, dst, src, 0, typ.size_)
+    if goexperiment::CX_CHECK2 {
+        cx_check_memmove2(typ, dst, src, 0, typ.size_)
     }
 }
 
@@ -152,8 +152,8 @@ function typedslicecopy(typ: &Type, dst_ptr: unsafe::Pointer, dst_len: integer, 
         asanwrite(dst_ptr, (n as uintptr) * typ.size_)
         asanread(src_ptr, (n as uintptr) * typ.size_)
     }
-    if goexperiment::CGO_CHECK2 {
-        cgo_check_slice_copy(typ, dst_ptr, src_ptr, n)
+    if goexperiment::CX_CHECK2 {
+        cx_check_slice_copy(typ, dst_ptr, src_ptr, n)
     }
     if dst_ptr == src_ptr {
         return n

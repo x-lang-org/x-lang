@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/go/scriptconds_test.x
+// X 0.0.3 — src/cmd/go/scriptconds_test.x
 module main_test
 
 import cmd.x.internal.cfg
@@ -43,7 +43,7 @@ function script_conditions(t: &testing::T) -> {string: script::Cond} {
     add("git", lazy_bool("the 'git' executable exists and provides the standard CLI", has_working_git))
     add("git-sha256", script::once_condition("the local 'git' version is recent enough to support sha256 object/commit hashes", git_supports_sha256))
     add("trimpath", script::once_condition("test binary was built with -trimpath", is_trimpath))
-    add("default-cgo", lazy_bool("when CGO_ENABLED=1|0 was set in make.bash", default_cgo))
+    add("default-cx", lazy_bool("when CX_ENABLED=1|0 was set in make.bash", default_cx))
     return conds
 }
 
@@ -148,6 +148,6 @@ function git_supports_sha256() -> (boolean, Error) {
     return has_at_least_git_version("v2.29")
 }
 
-function default_cgo() -> boolean {
-    return buildcfg::DEFAULT_CGO_ENABLED == "1" or buildcfg::DEFAULT_CGO_ENABLED == "0"
+function default_cx() -> boolean {
+    return buildcfg::DEFAULT_CX_ENABLED == "1" or buildcfg::DEFAULT_CX_ENABLED == "0"
 }

@@ -3,7 +3,6 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "asm_amd64.h"
 #include "textflag.h"
 
@@ -47,7 +46,7 @@ TEXT cmpbody<>(SB),NOSPLIT,$0-0
 	CMPQ	R8, $63
 	JBE	loop
 #ifndef hasAVX2
-	CMPB	internal∕cpu·X86+const_offsetX86HasAVX2(SB), $1
+	CMPB	internal∕cpu·X86+const_OFFSET_X86_HAS_AVX2(SB), $1
 	JEQ     big_loop_avx2
 	JMP	big_loop
 #else

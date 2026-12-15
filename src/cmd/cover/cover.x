@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/cover/cover.x
+// X 0.0.3 — src/cmd/cover/cover.x
 module main
 
 import bytes
@@ -28,6 +28,8 @@ import strings
 import cmd.internal.edit
 import cmd.internal.objabi
 import cmd.internal.telemetry.counter
+import unicode
+import unicode.utf8
 
 const USAGE_MESSAGE = "" + "Usage of 'go tool cover':\nGiven a coverage profile produced by 'go test':\n\tgo test -coverprofile=c.out\n\nOpen a web browser displaying annotated source code:\n\tgo tool cover -html=c.out\n\nWrite out an HTML file instead of launching a web browser:\n\tgo tool cover -html=c.out -o coverage.html\n\nDisplay coverage percentages to stdout for each function:\n\tgo tool cover -func=c.out\n\nFinally, to generate modified source code with coverage annotations\nfor a package (what go test -cover does):\n\tgo tool cover -mode=set -var=CoverageVariableName \\\n\t\t-pkgcfg=<config> -outfilelist=<file> file1.go ... fileN.go\n\nwhere -pkgcfg points to a file containing the package path,\npackage name, module path, and related info from \"go build\",\nand -outfilelist points to a file containing the filenames\nof the instrumented output files (one per input file).\nSee https://pkg.go.dev/cmd/internal/cov/covcmd#CoverPkgConfig for\nmore on the package config.\n"
 
@@ -1173,5 +1175,714 @@ function (mutable p: &Package).emit_meta_file(outpath: string) {
         if err != nil {
             log::fatalf("closing meta-data file: %v", err)
         }
+    }
+}
+
+// Copyright 2026 The X Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
+
+type XTokKind = integer
+
+const XTOK_EOF: XTokKind = 0
+const XTOK_IDENT: XTokKind = 1
+const XTOK_STRING: XTokKind = 2
+const XTOK_CHAR: XTokKind = 3
+const XTOK_NUMBER: XTokKind = 4
+const XTOK_SEMI: XTokKind = 5
+const XTOK_LBRACE: XTokKind = 6
+const XTOK_RBRACE: XTokKind = 7
+const XTOK_LPAREN: XTokKind = 8
+const XTOK_RPAREN: XTokKind = 9
+const XTOK_DOT: XTokKind = 10
+const XTOK_COLON_COLON: XTokKind = 11
+const XTOK_ARROW: XTokKind = 12
+const XTOK_OTHER: XTokKind = 13
+
+struct XTok {
+    kind: XTokKind,
+    lit: string,
+    start: integer,
+    end: integer,
+    line: integer,
+    col: integer,
+}
+
+struct XLineIndex {
+    line_starts: [integer],
+}
+
+function newx_line_index(mutable src: [byte]) -> &XLineIndex {
+    let mutable starts = ([integer]) { 0 }
+    for (i, b) in src {
+        if b == '\n' {
+            starts = starts.appending(i + 1)
+        }
+    }
+    return &XLineIndex { line_starts: starts }
+}
+
+function (mutable li: &XLineIndex).pos(mutable off: integer) -> (integer, integer) {
+    let (mutable lo, mutable hi) = (0, li.line_starts.length() - 1)
+    while lo <= hi {
+        let mutable mid = (lo + hi) / 2
+        if li.line_starts[mid] <= off {
+            lo = mid + 1
+        } else {
+            hi = mid - 1
+        }
+    }
+    let mutable idx = lo - 1
+    if idx < 0 {
+        idx = 0
+    }
+    return (idx + 1, (off - li.line_starts[idx]) + 1)
+}
+
+function scanx_tokens(mutable src: [byte]) -> ([XTok], &XLineIndex) {
+    let mutable li = newx_line_index(src)
+    let mutable toks: [XTok] = nil
+    let mutable n = src.length()
+    let mutable i = 0
+    let mutable add = function(mutable kind: XTokKind, mutable start: integer, mutable end: integer, mutable lit: string) {
+        let (mutable l, mutable c) = li.pos(start)
+        toks = toks.appending(XTok { kind: kind, lit: lit, start: start, end: end, line: l, col: c })
+    }
+    while i < n {
+        let mutable b = src[i]
+        if (((b == ' ') or (b == '\t')) or (b == '\r')) or (b == '\n') {
+            i += 1
+            continue
+        }
+        if ((b == '/') and ((i + 1) < n)) and (src[i + 1] == '/') {
+            i += 2
+            while (i < n) and (src[i] != '\n') {
+                i += 1
+            }
+            continue
+        }
+        if ((b == '/') and ((i + 1) < n)) and (src[i + 1] == '*') {
+            i += 2
+            while ((i + 1) < n) and not ((src[i] == '*') and (src[i + 1] == '/')) {
+                i += 1
+            }
+            if (i + 1) < n {
+                i += 2
+            } else {
+                i = n
+            }
+            continue
+        }
+        if b == '"' {
+            let mutable start_1 = i
+            i += 1
+            while i < n {
+                if (src[i] == '\\') and ((i + 1) < n) {
+                    i += 2
+                    continue
+                }
+                if src[i] == '"' {
+                    i += 1
+                    break
+                }
+                i += 1
+            }
+            add(XTOK_STRING, start_1, i, (src[start_1..<i] as string))
+            continue
+        }
+        if b == '`' {
+            let mutable start_2 = i
+            i += 1
+            while (i < n) and (src[i] != '`') {
+                i += 1
+            }
+            if i < n {
+                i += 1
+            }
+            add(XTOK_STRING, start_2, i, (src[start_2..<i] as string))
+            continue
+        }
+        if b == '\'' {
+            let (mutable r2, mutable w2) = utf8::decode_rune(src[i + 1..])
+            if ((i + 1) < n) and ((r2 == '_') or unicode::is_letter(r2)) {
+                let mutable j = (i + 1) + w2
+                while j < n {
+                    let (mutable rj, mutable wj) = utf8::decode_rune(src[j..])
+                    if ((rj == '_') or unicode::is_letter(rj)) or unicode::is_digit(rj) {
+                        j += wj
+                    } else {
+                        break
+                    }
+                }
+                if (j >= n) or (src[j] != '\'') {
+                    add(XTOK_OTHER, i, i + 1, "'")
+                    i += 1
+                    continue
+                }
+            }
+            let mutable start_3 = i
+            i += 1
+            while i < n {
+                if (src[i] == '\\') and ((i + 1) < n) {
+                    i += 2
+                    continue
+                }
+                if src[i] == '\'' {
+                    i += 1
+                    break
+                }
+                i += 1
+            }
+            add(XTOK_CHAR, start_3, i, (src[start_3..<i] as string))
+            continue
+        }
+        if b == ';' {
+            add(XTOK_SEMI, i, i + 1, ";")
+            i += 1
+            continue
+        }
+        if b == '{' {
+            add(XTOK_LBRACE, i, i + 1, "{")
+            i += 1
+            continue
+        }
+        if b == '}' {
+            add(XTOK_RBRACE, i, i + 1, "}")
+            i += 1
+            continue
+        }
+        if b == '(' {
+            add(XTOK_LPAREN, i, i + 1, "(")
+            i += 1
+            continue
+        }
+        if b == ')' {
+            add(XTOK_RPAREN, i, i + 1, ")")
+            i += 1
+            continue
+        }
+        if b == '.' {
+            add(XTOK_DOT, i, i + 1, ".")
+            i += 1
+            continue
+        }
+        if ((b == ':') and ((i + 1) < n)) and (src[i + 1] == ':') {
+            add(XTOK_COLON_COLON, i, i + 2, "::")
+            i += 2
+            continue
+        }
+        if ((b == '-') and ((i + 1) < n)) and (src[i + 1] == '>') {
+            add(XTOK_ARROW, i, i + 2, "->")
+            i += 2
+            continue
+        }
+        let (mutable r, mutable w) = utf8::decode_rune(src[i..])
+        if (r == '_') or unicode::is_letter(r) {
+            let mutable start_4 = i
+            i += w
+            while i < n {
+                let (mutable r2_1, mutable w2_1) = utf8::decode_rune(src[i..])
+                if ((r2_1 == '_') or unicode::is_letter(r2_1)) or unicode::is_digit(r2_1) {
+                    i += w2_1
+                } else {
+                    break
+                }
+            }
+            add(XTOK_IDENT, start_4, i, (src[start_4..<i] as string))
+            continue
+        }
+        if (r >= '0') and (r <= '9') {
+            let mutable start_5 = i
+            i += 1
+            while (i < n) and (((((src[i] == '_') or ((src[i] >= '0') and (src[i] <= '9'))) or ((src[i] >= 'a') and (src[i] <= 'z'))) or ((src[i] >= 'A') and (src[i] <= 'Z'))) or (src[i] == '.')) {
+                i += 1
+            }
+            add(XTOK_NUMBER, start_5, i, (src[start_5..<i] as string))
+            continue
+        }
+        add(XTOK_OTHER, i, i + w, (src[i..<i + w] as string))
+        i += w
+    }
+    return (toks, li)
+}
+
+function find_x_funcs(mutable name: string) -> ([&FuncExtent], string) {
+    let (mutable content, mutable err) = os::read_file(name)
+    if err != nil {
+        return (nil, fmt::sprintf("%v", err))
+    }
+    let (mutable toks, _) = scanx_tokens((content as [byte]))
+    let mutable funcs: [&FuncExtent] = nil
+    let mutable brace_depth = 0
+    {
+        let mutable i = 0
+        while i < toks.length() {
+            let mutable t = toks[i]
+            if t.kind == XTOK_LBRACE {
+                brace_depth += 1
+                i += 1
+                continue
+            }
+            if t.kind == XTOK_RBRACE {
+                if brace_depth > 0 {
+                    brace_depth -= 1
+                }
+                i += 1
+                continue
+            }
+            if brace_depth != 0 {
+                i += 1
+                continue
+            }
+            if (t.kind != XTOK_IDENT) or (t.lit != "function") {
+                i += 1
+                continue
+            }
+            if ((i > 0) and (toks[i - 1].kind == XTOK_IDENT)) and (toks[i - 1].lit == "extern") {
+                i += 1
+                continue
+            }
+            if ((i > 0) and not ((toks[i - 1].kind == XTOK_IDENT) and (toks[i - 1].lit == "export"))) and (i > 1) {
+                if ((toks[i - 1].kind == XTOK_OTHER) or (toks[i - 1].kind == XTOK_LPAREN)) or (toks[i - 1].kind == XTOK_COLON_COLON) {
+                    i += 1
+                    continue
+                }
+            }
+            let mutable j = i + 1
+            if j >= toks.length() {
+                i += 1
+                continue
+            }
+            let mutable fname = "func"
+            if toks[j].kind == XTOK_LPAREN {
+                let mutable pdepth = 1
+                j += 1
+                while (j < toks.length()) and (pdepth > 0) {
+                    if toks[j].kind == XTOK_LPAREN {
+                        pdepth += 1
+                    } else if toks[j].kind == XTOK_RPAREN {
+                        pdepth -= 1
+                    }
+                    j += 1
+                }
+                if (((j + 1) < toks.length()) and (toks[j].kind == XTOK_DOT)) and (toks[j + 1].kind == XTOK_IDENT) {
+                    fname = toks[j + 1].lit
+                    j += 2
+                }
+            } else if toks[j].kind == XTOK_IDENT {
+                fname = toks[j].lit
+                j += 1
+            }
+            let mutable pdepth_1 = 0
+            let mutable bdepth = 0
+            let mutable gdepth = 0
+            let mutable body_lbrace_idx = -1
+            while j < toks.length() {
+                if (toks[j].kind == XTOK_OTHER) and (toks[j].lit == "<") {
+                    gdepth += 1
+                    j += 1
+                    continue
+                } else if (toks[j].kind == XTOK_OTHER) and (toks[j].lit == ">") {
+                    if gdepth > 0 {
+                        gdepth -= 1
+                    }
+                    j += 1
+                    continue
+                }
+                if toks[j].kind == XTOK_LPAREN {
+                    pdepth_1 += 1
+                } else if toks[j].kind == XTOK_RPAREN {
+                    if pdepth_1 > 0 {
+                        pdepth_1 -= 1
+                    }
+                } else if (toks[j].kind == XTOK_OTHER) and (toks[j].lit == "[") {
+                    bdepth += 1
+                } else if (toks[j].kind == XTOK_OTHER) and (toks[j].lit == "]") {
+                    if bdepth > 0 {
+                        bdepth -= 1
+                    }
+                } else if (((pdepth_1 == 0) and (bdepth == 0)) and (gdepth == 0)) and (toks[j].kind == XTOK_LBRACE) {
+                    let mutable is_type_brace = false
+                    if j > 0 {
+                        let mutable prev = toks[j - 1]
+                        if ((prev.kind == XTOK_IDENT) and ((prev.lit == "struct") or (prev.lit == "interface"))) or (prev.kind == XTOK_ARROW) {
+                            is_type_brace = true
+                        }
+                    }
+                    if is_type_brace {
+                        let mutable bd = 1
+                        j += 1
+                        while (j < toks.length()) and (bd > 0) {
+                            if toks[j].kind == XTOK_LBRACE {
+                                bd += 1
+                            } else if toks[j].kind == XTOK_RBRACE {
+                                bd -= 1
+                            }
+                            j += 1
+                        }
+                        continue
+                    }
+                    body_lbrace_idx = j
+                    break
+                }
+                j += 1
+            }
+            if body_lbrace_idx < 0 {
+                i += 1
+                continue
+            }
+            let mutable bd_1 = 1
+            let mutable k = body_lbrace_idx + 1
+            while (k < toks.length()) and (bd_1 > 0) {
+                if toks[k].kind == XTOK_LBRACE {
+                    bd_1 += 1
+                } else if toks[k].kind == XTOK_RBRACE {
+                    bd_1 -= 1
+                    if bd_1 == 0 {
+                        break
+                    }
+                }
+                k += 1
+            }
+            if (k >= toks.length()) or (toks[k].kind != XTOK_RBRACE) {
+                break
+            }
+            i = k
+            let mutable lbrace = toks[body_lbrace_idx]
+            let mutable rbrace = toks[k]
+            funcs = funcs.appending(&FuncExtent { name: fname, start_line: lbrace.line, start_col: lbrace.col, end_line: rbrace.line, end_col: rbrace.col })
+            i += 1
+        }
+    }
+    return (funcs, "")
+}
+
+function x_counter_stmt_text(mutable counter: string) -> string {
+    when *mode is {
+        "set" => {
+            return fmt::sprintf("%s = 1", counter)
+        }
+        "count" => {
+            return fmt::sprintf("%s += 1", counter)
+        }
+        "atomic" => {
+            let mutable prefix = ""
+            if not atomic_on_atomic() {
+                prefix = atomic_package_name + "::"
+            }
+            return fmt::sprintf("%sadd_uint32(&%s, 1)", prefix, counter)
+        }
+        _ => {
+            return fmt::sprintf("%s = 1", counter)
+        }
+    }
+}
+
+function x_hook_write_text(mutable cv: string, mutable which: integer, mutable val: string) -> string {
+    if *mode == "atomic" {
+        let mutable prefix = ""
+        if not atomic_on_atomic() {
+            prefix = atomic_package_name + "::"
+        }
+        return fmt::sprintf("%sstore_uint32(&%s[%d], %s)", prefix, cv, which, val)
+    }
+    return fmt::sprintf("%s[%d] = %s", cv, which, val)
+}
+
+function (mutable p: &Package).annotate_x_file(mutable name: string, mutable content: [byte], mutable fd: io::Writer) {
+    let (mutable toks, _) = scanx_tokens(content)
+    let mutable ed = edit::new_buffer(content)
+    let mutable module_end_off = -1
+    {
+        let mutable i = 0
+        while i < toks.length() {
+            if (toks[i].kind == XTOK_IDENT) and (toks[i].lit == "module") {
+                let mutable j = i + 1
+                while j < toks.length() {
+                    if toks[j].kind == XTOK_IDENT {
+                        module_end_off = toks[j].end
+                        if ((j + 1) < toks.length()) and (toks[j + 1].kind == XTOK_DOT) {
+                            j += 2
+                            continue
+                        }
+                    }
+                    break
+                }
+                break
+            }
+            i += 1
+        }
+    }
+    if module_end_off >= 0 {
+        let mutable extra_imports: bytes::Buffer = bytes::Buffer {}
+        if (*mode == "atomic") and (pkgconfig.pkg_path != "sync/atomic") {
+            fmt::fprintf(&extra_imports, "\nimport sync.atomic as %s", atomic_package_name)
+        }
+        if pkgconfig.pkg_name == "main" {
+            extra_imports.write_string("\nimport runtime.coverage as _")
+        }
+        if extra_imports.len() > 0 {
+            ed.insert(module_end_off, extra_imports.string())
+        }
+    }
+    struct XBlock {
+        st_line: integer,
+        st_col: integer,
+        en_line: integer,
+        en_col: integer,
+    }
+    let mutable standalone_blocks: [XBlock] = nil
+    let mutable brace_depth = 0
+    {
+        let mutable i_1 = 0
+        while i_1 < toks.length() {
+            let mutable t = toks[i_1]
+            if t.kind == XTOK_LBRACE {
+                brace_depth += 1
+                i_1 += 1
+                continue
+            }
+            if t.kind == XTOK_RBRACE {
+                if brace_depth > 0 {
+                    brace_depth -= 1
+                }
+                i_1 += 1
+                continue
+            }
+            if brace_depth != 0 {
+                i_1 += 1
+                continue
+            }
+            if (t.kind != XTOK_IDENT) or (t.lit != "function") {
+                i_1 += 1
+                continue
+            }
+            if ((i_1 > 0) and (toks[i_1 - 1].kind == XTOK_IDENT)) and (toks[i_1 - 1].lit == "extern") {
+                i_1 += 1
+                continue
+            }
+            if ((i_1 > 0) and not ((toks[i_1 - 1].kind == XTOK_IDENT) and (toks[i_1 - 1].lit == "export"))) and (i_1 > 1) {
+                if ((toks[i_1 - 1].kind == XTOK_OTHER) or (toks[i_1 - 1].kind == XTOK_LPAREN)) or (toks[i_1 - 1].kind == XTOK_COLON_COLON) {
+                    i_1 += 1
+                    continue
+                }
+            }
+            let mutable j_1 = i_1 + 1
+            if j_1 >= toks.length() {
+                i_1 += 1
+                continue
+            }
+            let mutable fname = "func"
+            if toks[j_1].kind == XTOK_LPAREN {
+                let mutable pdepth = 1
+                j_1 += 1
+                while (j_1 < toks.length()) and (pdepth > 0) {
+                    if toks[j_1].kind == XTOK_LPAREN {
+                        pdepth += 1
+                    } else if toks[j_1].kind == XTOK_RPAREN {
+                        pdepth -= 1
+                    }
+                    j_1 += 1
+                }
+                if (((j_1 + 1) < toks.length()) and (toks[j_1].kind == XTOK_DOT)) and (toks[j_1 + 1].kind == XTOK_IDENT) {
+                    fname = toks[j_1 + 1].lit
+                    j_1 += 2
+                }
+            } else if toks[j_1].kind == XTOK_IDENT {
+                fname = toks[j_1].lit
+                j_1 += 1
+            }
+            let mutable pdepth_1 = 0
+            let mutable bdepth = 0
+            let mutable gdepth = 0
+            let mutable body_lbrace_idx = -1
+            while j_1 < toks.length() {
+                if (toks[j_1].kind == XTOK_OTHER) and (toks[j_1].lit == "<") {
+                    gdepth += 1
+                    j_1 += 1
+                    continue
+                } else if (toks[j_1].kind == XTOK_OTHER) and (toks[j_1].lit == ">") {
+                    if gdepth > 0 {
+                        gdepth -= 1
+                    }
+                    j_1 += 1
+                    continue
+                }
+                if toks[j_1].kind == XTOK_LPAREN {
+                    pdepth_1 += 1
+                } else if toks[j_1].kind == XTOK_RPAREN {
+                    if pdepth_1 > 0 {
+                        pdepth_1 -= 1
+                    }
+                } else if (toks[j_1].kind == XTOK_OTHER) and (toks[j_1].lit == "[") {
+                    bdepth += 1
+                } else if (toks[j_1].kind == XTOK_OTHER) and (toks[j_1].lit == "]") {
+                    if bdepth > 0 {
+                        bdepth -= 1
+                    }
+                } else if (((pdepth_1 == 0) and (bdepth == 0)) and (gdepth == 0)) and (toks[j_1].kind == XTOK_LBRACE) {
+                    let mutable is_type_brace = false
+                    if j_1 > 0 {
+                        let mutable prev = toks[j_1 - 1]
+                        if ((prev.kind == XTOK_IDENT) and ((prev.lit == "struct") or (prev.lit == "interface"))) or (prev.kind == XTOK_ARROW) {
+                            is_type_brace = true
+                        }
+                    }
+                    if is_type_brace {
+                        let mutable bd = 1
+                        j_1 += 1
+                        while (j_1 < toks.length()) and (bd > 0) {
+                            if toks[j_1].kind == XTOK_LBRACE {
+                                bd += 1
+                            } else if toks[j_1].kind == XTOK_RBRACE {
+                                bd -= 1
+                            }
+                            j_1 += 1
+                        }
+                        continue
+                    }
+                    body_lbrace_idx = j_1
+                    break
+                }
+                j_1 += 1
+            }
+            if body_lbrace_idx < 0 {
+                i_1 += 1
+                continue
+            }
+            let mutable bd_1 = 1
+            let mutable k = body_lbrace_idx + 1
+            while (k < toks.length()) and (bd_1 > 0) {
+                if toks[k].kind == XTOK_LBRACE {
+                    bd_1 += 1
+                } else if toks[k].kind == XTOK_RBRACE {
+                    bd_1 -= 1
+                    if bd_1 == 0 {
+                        break
+                    }
+                }
+                k += 1
+            }
+            if (k >= toks.length()) or (toks[k].kind != XTOK_RBRACE) {
+                break
+            }
+            let mutable body_rbrace_idx = k
+            i_1 = body_rbrace_idx
+            if counter_stmt != nil {
+                let mutable fn_tok = t
+                let mutable lbrace = toks[body_lbrace_idx]
+                let mutable rbrace = toks[body_rbrace_idx]
+                let mutable st_pos = token::Position { line: lbrace.line, column: lbrace.col }
+                let mutable en_pos = token::Position { line: rbrace.line, column: rbrace.col }
+                (st_pos, en_pos) = dedup(st_pos, en_pos)
+                struct XInnerBlock {
+                    lbrace_idx: integer,
+                    rbrace_idx: integer,
+                    st_pos: token::Position,
+                    en_pos: token::Position,
+                }
+                let mutable inner_blocks: [XInnerBlock] = nil
+                let mutable bi = body_lbrace_idx + 1
+                while bi < body_rbrace_idx {
+                    if toks[bi].kind != XTOK_LBRACE {
+                        bi += 1
+                        continue
+                    }
+                    let mutable bj = bi + 1
+                    let mutable bd2 = 1
+                    while (bj < body_rbrace_idx) and (bd2 > 0) {
+                        if toks[bj].kind == XTOK_LBRACE {
+                            bd2 += 1
+                        } else if toks[bj].kind == XTOK_RBRACE {
+                            bd2 -= 1
+                            if bd2 == 0 {
+                                break
+                            }
+                        }
+                        bj += 1
+                    }
+                    if (bj >= body_rbrace_idx) or (toks[bj].kind != XTOK_RBRACE) {
+                        break
+                    }
+                    let mutable prev_line = -1
+                    if bi > 0 {
+                        prev_line = toks[bi - 1].line
+                    }
+                    if toks[bi].line != prev_line {
+                        let mutable bs_pos = token::Position { line: toks[bi].line, column: toks[bi].col }
+                        let mutable be_pos = token::Position { line: toks[bj].line, column: toks[bj].col }
+                        (bs_pos, be_pos) = dedup(bs_pos, be_pos)
+                        inner_blocks = inner_blocks.appending(XInnerBlock { lbrace_idx: bi, rbrace_idx: bj, st_pos: bs_pos, en_pos: be_pos })
+                    }
+                    bi = bj + 1
+                }
+                if ((*pkgcfg != "") and (p != nil)) and (p.mdb != nil) {
+                    let mutable cv = mk_counter_var_name(p.counter_lengths.length())
+                    let mutable slot = coverage::FIRST_CTR_OFFSET
+                    let mutable units = ([coverage::CoverableUnit]) { coverage::CoverableUnit { st_line: (st_pos.line as uint32), st_col: (st_pos.column as uint32), en_line: (en_pos.line as uint32), en_col: (en_pos.column as uint32), nx_stmts: 1 } }
+                    for ib in inner_blocks {
+                        units = units.appending(coverage::CoverableUnit { st_line: (ib.st_pos.line as uint32), st_col: (ib.st_pos.column as uint32), en_line: (ib.en_pos.line as uint32), en_col: (ib.en_pos.column as uint32), nx_stmts: 1 })
+                    }
+                    p.counter_lengths = p.counter_lengths.appending(units.length() + coverage::FIRST_CTR_OFFSET)
+                    let mutable ppath = pkgconfig.pkg_path
+                    let mutable filename = (ppath + "/") + filepath::base(name)
+                    if pkgconfig.local {
+                        filename = name
+                    }
+                    let mutable func_id = p.mdb.add_func(coverage::FuncDesc { funcname: fname, srcfile: filename, units: units, lit: false })
+                    let mutable reg_hook = (((x_hook_write_text(cv, 0, strconv::itoa(units.length())) + " ; ") + x_hook_write_text(cv, 1, mk_package_id_expression())) + " ; ") + x_hook_write_text(cv, 2, strconv::itoa((func_id as integer)))
+                    let mutable ctr_stmt = x_counter_stmt_text(fmt::sprintf("%s[%d]", cv, slot))
+                    ed.insert(lbrace.end, (((" " + reg_hook) + " ; ") + ctr_stmt) + " ; ")
+                    for (i_2, ib_1) in inner_blocks {
+                        let mutable bctr = x_counter_stmt_text(fmt::sprintf("%s[%d]", cv, (slot + 1) + i_2))
+                        ed.insert(toks[ib_1.lbrace_idx].end, (" " + bctr) + " ; ")
+                    }
+                } else {
+                    _ = fn_tok
+                    let mutable ctr_idx = standalone_blocks.length()
+                    standalone_blocks = standalone_blocks.appending(XBlock { st_line: st_pos.line, st_col: st_pos.column, en_line: en_pos.line, en_col: en_pos.column })
+                    let mutable ctr_stmt_1 = x_counter_stmt_text(fmt::sprintf("%s.count[%d]", *var_var, ctr_idx))
+                    ed.insert(lbrace.end, (" " + ctr_stmt_1) + " ; ")
+                    for ib_2 in inner_blocks {
+                        let mutable b_idx = standalone_blocks.length()
+                        standalone_blocks = standalone_blocks.appending(XBlock { st_line: ib_2.st_pos.line, st_col: ib_2.st_pos.column, en_line: ib_2.en_pos.line, en_col: ib_2.en_pos.column })
+                        let mutable bctr_1 = x_counter_stmt_text(fmt::sprintf("%s.count[%d]", *var_var, b_idx))
+                        ed.insert(toks[ib_2.lbrace_idx].end, (" " + bctr_1) + " ; ")
+                    }
+                }
+            }
+            i_1 += 1
+        }
+    }
+    let mutable new_content = ed.bytes()
+    if strings::contains_any(name, "\r\n") {
+        panic(fmt::sprintf("annotate_x_file: name contains unexpected newline character: %q", name))
+    }
+    fmt::fprintf(fd, "//line %s:1:1\n", name)
+    fd.write(new_content)
+    if *pkgcfg == "" {
+        fmt::fprintf(fd, "\nlet mutable %s = struct {\n", *var_var)
+        fmt::fprintf(fd, "\tcount: [uint32; %d],\n", standalone_blocks.length())
+        fmt::fprintf(fd, "\tpos: [uint32; %d],\n", 3 * standalone_blocks.length())
+        fmt::fprintf(fd, "\tnum_stmt: [uint16; %d],\n", standalone_blocks.length())
+        fmt::fprintf(fd, "} {\n")
+        fmt::fprintf(fd, "\tpos: ([uint32; %d]) {\n", 3 * standalone_blocks.length())
+        for (i_3, blk) in standalone_blocks {
+            fmt::fprintf(fd, "\t\t%d, %d, %#x, // [%d]\n", blk.st_line, blk.en_line, ((blk.en_col & 0xFFFF) << 16) | (blk.st_col & 0xFFFF), i_3)
+        }
+        fmt::fprintf(fd, "\t},\n")
+        fmt::fprintf(fd, "\tnum_stmt: ([uint16; %d]) {\n", standalone_blocks.length())
+        for i_4 in 0..<standalone_blocks.length() {
+            fmt::fprintf(fd, "\t\t1, // %d\n", i_4)
+        }
+        fmt::fprintf(fd, "\t},\n}\n")
+    }
+    if *mode == "atomic" {
+        let mutable prefix = ""
+        if not atomic_on_atomic() {
+            prefix = atomic_package_name + "::"
+        }
+        fmt::fprintf(fd, "\nlet _ = %sload_uint32\n", prefix)
     }
 }

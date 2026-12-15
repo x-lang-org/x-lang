@@ -1,0 +1,12 @@
+// Copyright 2019 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
+// X 0.0.3 — src/runtime/cx/callbacks_aix.x
+module cx
+
+import unsafe as _
+
+//x:cx_export_static __cx_topofstack
+//x:cx_export_static runtime.rt0_go
+//x:cx_export_static _rt0_ppc64_aix_lib

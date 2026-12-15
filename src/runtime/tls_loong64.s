@@ -3,21 +3,20 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "funcdata.h"
 #include "textflag.h"
 
-// If !iscgo, this is a no-op.
+// If !iscx, this is a no-op.
 //
 // NOTE: mcall() assumes this clobbers only R30 (REGTMP).
 TEXT runtime·save_g(SB),NOSPLIT|NOFRAME,$0-0
-	MOVB	runtime·iscgo(SB), R30
-	BEQ	R30, nocgo
+	MOVB	runtime·iscx(SB), R30
+	BEQ	R30, nocx
 
 	MOVV	g, runtime·tls_g(SB)
 
-nocgo:
+nocx:
 	RET
 
 TEXT runtime·load_g(SB),NOSPLIT|NOFRAME,$0-0

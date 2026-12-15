@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Run all SIMD-related code generators.
 
-// X 0.0.2 — src/simd/archsimd/_gen/main.x
+// X 0.0.3 — src/simd/archsimd/_gen/main.x
 module main
 
 import flag

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build arm64
 
-// X 0.0.2 — src/internal/runtime/atomic/atomic_arm64.x
+// X 0.0.3 — src/internal/runtime/atomic/atomic_arm64.x
 module atomic
 
 import internal.cpu

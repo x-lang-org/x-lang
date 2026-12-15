@@ -3,7 +3,7 @@
 ! go test -x coverbad
 ! stderr '[\\/]coverbad\.test( |$)' # 'go test' should not claim to have run the test.
 stderr 'undefined: g'
-[cgo] stderr 'undefined: j'
+[cx] stderr 'undefined: j'
 
 -- go.mod --
 module coverbad

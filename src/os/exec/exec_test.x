@@ -2,9 +2,9 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 // Use an external test to avoid os/exec -> net/http -> crypto/x509 -> os/exec
-// circular dependency on non-cgo darwin.
+// circular dependency on non-cx darwin.
 
-// X 0.0.2 — src/os/exec/exec_test.x
+// X 0.0.3 — src/os/exec/exec_test.x
 module exec_test
 
 import bufio
@@ -699,7 +699,7 @@ export function test_extra_files(mutable t: &testing::T) {
     let tempdir = t.temp_dir()
     let exe = filepath::join(tempdir, "read3.exe")
     let mutable c = testenv::command(t, testenv::go_tool_path(t), "build", "-o", exe, "read3.x")
-    c.env = os::environ().appending("CGO_ENABLED=0")
+    c.env = os::environ().appending("CX_ENABLED=0")
     {
         let (output, err) = c.combined_output()
         if err != nil {

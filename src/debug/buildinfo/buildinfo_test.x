@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/debug/buildinfo/buildinfo_test.x
+// X 0.0.3 — src/debug/buildinfo/buildinfo_test.x
 module buildinfo_test
 
 import bytes
@@ -55,7 +55,7 @@ export function test_read_file(mutable t: &testing::T) {
         platforms = platforms.appending(runtime_platform)
     }
     let mutable build_modes = ["pie", "exe"]
-    if testenv::has_cgo() {
+    if testenv::has_cx() {
         build_modes = build_modes.appending("c-shared")
     }
     let badmode = function(goos: string, goarch: string, buildmode: string) -> string {

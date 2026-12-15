@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/image/png/example_test.x
+// X 0.0.3 — src/image/png/example_test.x
 module png_test
 
 import encoding.base64

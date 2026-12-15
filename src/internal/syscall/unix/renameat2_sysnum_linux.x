@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build linux && (loong64 || riscv64)
 
-// X 0.0.2 — src/internal/syscall/unix/renameat2_sysnum_linux.x
+// X 0.0.3 — src/internal/syscall/unix/renameat2_sysnum_linux.x
 module unix
 
 import syscall

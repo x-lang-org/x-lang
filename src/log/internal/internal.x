@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package internal contains definitions used by both log and log/slog.
 
-// X 0.0.2 — src/log/internal/internal.x
+// X 0.0.3 — src/log/internal/internal.x
 module internal
 
 // default_output holds a function which calls the default log.Logger's

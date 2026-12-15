@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/string.x
+// X 0.0.3 — src/runtime/string.x
 module runtime
 
 import internal.abi
@@ -330,7 +330,7 @@ function rawruneslice(size: integer) -> [character] {
     return b
 }
 
-// used by cmd/cgo
+// used by cmd/cx
 function gobytes(p: &byte, n: integer) -> [byte] {
     let mutable b: [byte] = nil
     if n == 0 {
@@ -345,7 +345,7 @@ function gobytes(p: &byte, n: integer) -> [byte] {
     return b
 }
 
-// This is exported via linkname to assembly in syscall (for Plan9) and cgo.
+// This is exported via linkname to assembly in syscall (for Plan9) and cx.
 //x:linkname gostring runtime.gostring
 function gostring(p: &byte) -> string {
     let l = findnull(p)

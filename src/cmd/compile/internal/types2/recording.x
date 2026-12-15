@@ -4,7 +4,7 @@
 // This file implements recording of type information
 // in the types2.Info maps.
 
-// X 0.0.2 — src/cmd/compile/internal/types2/recording.x
+// X 0.0.3 — src/cmd/compile/internal/types2/recording.x
 module types2
 
 import cmd.compile.internal.syntax

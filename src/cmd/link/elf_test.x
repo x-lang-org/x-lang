@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build dragonfly || freebsd || linux || netbsd || openbsd || solaris
 
-// X 0.0.2 — src/cmd/link/elf_test.x
+// X 0.0.3 — src/cmd/link/elf_test.x
 module main
 
 import cmd.internal.buildid
@@ -54,7 +54,7 @@ let go_source_with_data = "\npackage main\nvar globalVar = 42\nfunc main() { pri
 // with the same name.
 export function test_sections_with_same_name(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
-    testenv::must_have_cgo(t)
+    testenv::must_have_cx(t)
     t.parallel()
     let (objcopy, err) = exec::look_path("objcopy")
     if err != nil {
@@ -132,7 +132,7 @@ let c_sources35779 = ["\nstatic int blah() { return 42; }\nint Cfunc1() { return
 // both main(.text) and main(.text)'. See issue #35779.
 export function test_minus_r_syms_with_same_name(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
-    testenv::must_have_cgo(t)
+    testenv::must_have_cx(t)
     t.parallel()
     let dir = t.temp_dir()
     let gopath = filepath::join(dir, "GOPATH")
@@ -223,7 +223,7 @@ export function test_gnu_build_id(mutable t: &testing::T) {
     let h = hash::sum32(GOBUILDID as [byte])
     let gobuildid_hash = h[..<20] as string
     let mutable tests: [struct { name: string, ldflags: string, expect: string }] = [struct { name: string, ldflags: string, expect: string } { name: "default", ldflags: "", expect: gobuildid_hash }, struct { name: string, ldflags: string, expect: string } { name: "gobuildid", ldflags: "-B=gobuildid", expect: gobuildid_hash }, struct { name: string, ldflags: string, expect: string } { name: "specific", ldflags: "-B=0x0123456789abcdef", expect: "\x01\x23\x45\x67\x89\xab\xcd\xef" }, struct { name: string, ldflags: string, expect: string } { name: "none", ldflags: "-B=none", expect: "" }]
-    if testenv::has_cgo() and runtime::GOOS != "solaris" and runtime::GOOS != "illumos" {
+    if testenv::has_cx() and runtime::GOOS != "solaris" and runtime::GOOS != "illumos" {
         for test in tests {
             let mutable t1 = test
             t1.name += "_external"
@@ -312,7 +312,7 @@ const PIE_SOURCE_TEMPLATE = "\npackage main\n\nimport \"fmt\"\n\n// Force the cr
 
 export function test_pie_size(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
-    testenv::must_have_cgo(t)
+    testenv::must_have_cx(t)
     if not platform::build_mode_supported(runtime::COMPILER, "pie", runtime::GOOS, runtime::GOARCH) {
         t.skip("-buildmode=pie not supported")
     }

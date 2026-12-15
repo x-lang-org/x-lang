@@ -6,7 +6,7 @@
 // [runtime/pprof.LabelSet]. The type is duplicated due to go.dev/issue/65437
 // preventing the use of a type-alias in an existing public interface.
 
-// X 0.0.2 — src/internal/runtime/pprof/label/labelset.x
+// X 0.0.3 — src/internal/runtime/pprof/label/labelset.x
 module label
 
 import unsafe as _

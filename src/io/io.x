@@ -10,7 +10,7 @@
 // various implementations, unless otherwise informed clients should not
 // assume they are safe for parallel execution.
 
-// X 0.0.2 — src/io/io.x
+// X 0.0.3 — src/io/io.x
 module io
 
 import errors

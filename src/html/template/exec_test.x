@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Tests for template execution, copied from text/template.
 
-// X 0.0.2 — src/html/template/exec_test.x
+// X 0.0.3 — src/html/template/exec_test.x
 module template
 
 import bytes

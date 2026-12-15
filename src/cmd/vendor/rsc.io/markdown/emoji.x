@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:generate go run emoji2go.go -o emoji.go
 
-// X 0.0.2 — src/cmd/vendor/rsc.io/markdown/emoji.x
+// X 0.0.3 — src/cmd/vendor/rsc.io/markdown/emoji.x
 module markdown
 
 // emoji maps known emoji names to their UTF-8 emoji forms.

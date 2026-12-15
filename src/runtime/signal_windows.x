@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/signal_windows.x
+// X 0.0.3 — src/runtime/signal_windows.x
 module runtime
 
 import internal.abi
@@ -263,8 +263,8 @@ function winthrow(info: &windows::ExceptionRecord, mutable r: &windows::Context,
     g0.stackguard1 = g0.stackguard0
     print("Exception ", info.exception_code as hex, " ", info.exception_information[0] as hex, " ", info.exception_information[1] as hex, " ", r.pc() as hex, "\n")
     print("PC=", r.pc() as hex, "\n")
-    if g0.m.incgo and gp == g0.m.g0 and g0.m.curg != nil {
-        if iscgo {
+    if g0.m.incx and gp == g0.m.g0 and g0.m.curg != nil {
+        if iscx {
             print("signal arrived during external code execution\n")
         }
         gp = g0.m.curg

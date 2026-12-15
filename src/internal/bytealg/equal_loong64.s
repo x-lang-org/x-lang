@@ -3,7 +3,6 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 
 #define	REGCTXT	R29
@@ -104,7 +103,7 @@ not_equal:
 
 	// Implemented using 256-bit SIMD instructions
 lasx:
-	MOVBU   internal∕cpu·Loong64+const_offsetLOONG64HasLASX(SB), R7
+	MOVBU   internal∕cpu·Loong64+const_OFFSET_LOONG64_HAS_LASX(SB), R7
 	BEQ	R7, lsx
 
 lasx256:
@@ -172,7 +171,7 @@ lasx64_loop:
 
 	// Implemented using 128-bit SIMD instructions
 lsx:
-	MOVBU	internal∕cpu·Loong64+const_offsetLOONG64HasLSX(SB), R7
+	MOVBU	internal∕cpu·Loong64+const_OFFSET_LOONG64_HAS_LSX(SB), R7
 	BEQ	R7, generic64_loop
 
 lsx128:

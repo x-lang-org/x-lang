@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/go/go_test.x
+// X 0.0.3 — src/cmd/go/go_test.x
 module main_test
 
 import bytes
@@ -57,7 +57,7 @@ let mutable go_host_os: string
 
 let mutable go_host_arch: string
 
-let mutable cgo_enabled: string
+let mutable cx_enabled: string
 
 // net_test_sem is a semaphore limiting the number of tests that may use the
 // external network in parallel. If non-nil, it contains one buffer slot per
@@ -216,7 +216,7 @@ export function test_main(mutable m: &testing::M) {
         os::setenv("TESTGO_GOHOSTOS", go_host_os)
         go_host_arch = go_env("GOHOSTARCH")
         os::setenv("TESTGO_GOHOSTARCH", go_host_arch)
-        cgo_enabled = go_env("CGO_ENABLED")
+        cx_enabled = go_env("CX_ENABLED")
         let mutable test_exe: string = ""
         (test_exe, err) = os::executable()
         if err != nil {
@@ -254,9 +254,9 @@ export function test_main(mutable m: &testing::M) {
             os::exit(2)
         }
         test_gocache = strings::trim_space(out as string)
-        can_m_san = testenv::has_cgo() and platform::m_san_supported(runtime::GOOS, runtime::GOARCH)
-        can_a_san = testenv::has_cgo() and platform::a_san_supported(runtime::GOOS, runtime::GOARCH)
-        can_race = testenv::has_cgo() and platform::race_detector_supported(runtime::GOOS, runtime::GOARCH)
+        can_m_san = testenv::has_cx() and platform::m_san_supported(runtime::GOOS, runtime::GOARCH)
+        can_a_san = testenv::has_cx() and platform::a_san_supported(runtime::GOOS, runtime::GOARCH)
+        can_race = testenv::has_cx() and platform::race_detector_supported(runtime::GOOS, runtime::GOARCH)
         if is_alpine_linux() or runtime::COMPILER == "gccgo" {
             can_race = false
         }
@@ -1010,19 +1010,19 @@ export function test_go_list_deps(mutable t: &testing::T) {
     }
 }
 
-export function test_go_list_compiled_cgo(mutable t: &testing::T) {
-    too_slow(t, "compiles cgo files")
+export function test_go_list_compiled_cx(mutable t: &testing::T) {
+    too_slow(t, "compiles cx files")
     let mutable tg = testgo(t)
     defer tg.cleanup()
     tg.parallel()
     tg.make_tempdir()
     tg.setenv("GOCACHE", tg.tempdir)
-    tg.run("list", "-f", "{{join .CgoFiles \"\\n\"}}", "net")
+    tg.run("list", "-f", "{{join .CxFiles \"\\n\"}}", "net")
     if tg.stdout.string() == "" {
-        t.skip("net does not use cgo")
+        t.skip("net does not use cx")
     }
     if strings::contains(tg.stdout.string(), tg.tempdir) {
-        t.fatalf(".CgoFiles unexpectedly mentioned cache %s", tg.tempdir)
+        t.fatalf(".CxFiles unexpectedly mentioned cache %s", tg.tempdir)
     }
     tg.run("list", "-compiled", "-f", "{{.Dir}}{{\"\\n\"}}{{join .CompiledGoFiles \"\\n\"}}", "net")
     if not strings::contains(tg.stdout.string(), tg.tempdir) {
@@ -1312,8 +1312,8 @@ export function test_symlink_warning(mutable t: &testing::T) {
     tg.grep_stderr("ignoring symlink", "list should have reported symlink")
 }
 
-export function test_cgo_shows_full_path_names(t: &testing::T) {
-    testenv::must_have_cgo(t)
+export function test_cx_shows_full_path_names(t: &testing::T) {
+    testenv::must_have_cx(t)
     let mutable tg = testgo(t)
     defer tg.cleanup()
     tg.parallel()
@@ -1323,20 +1323,20 @@ export function test_cgo_shows_full_path_names(t: &testing::T) {
     tg.grep_both("x/y/dirname", "error did not use full path")
 }
 
-export function test_cgo_handles_wl_origin(t: &testing::T) {
-    too_slow(t, "compiles cgo files")
-    testenv::must_have_cgo(t)
+export function test_cx_handles_wl_origin(t: &testing::T) {
+    too_slow(t, "compiles cx files")
+    testenv::must_have_cx(t)
     let mutable tg = testgo(t)
     defer tg.cleanup()
     tg.parallel()
-    tg.temp_file("src/origin/origin.go", "package origin\n\t\t// #cgo !darwin,!windows LDFLAGS: -Wl,-rpath,$ORIGIN\n\t\t// void f(void) {}\n\t\timport \"C\"\n\t\tfunc f() { C.f() }")
+    tg.temp_file("src/origin/origin.go", "package origin\n\t\t// #cx !darwin,!windows LDFLAGS: -Wl,-rpath,$ORIGIN\n\t\t// void f(void) {}\n\t\timport \"C\"\n\t\tfunc f() { C.f() }")
     tg.setenv("GOPATH", tg.path("."))
     tg.run("build", "origin")
 }
 
-export function test_cgo_pkg_config(mutable t: &testing::T) {
-    too_slow(t, "compiles cgo files")
-    testenv::must_have_cgo(t)
+export function test_cx_pkg_config(mutable t: &testing::T) {
+    too_slow(t, "compiles cx files")
+    testenv::must_have_cx(t)
     let mutable tg = testgo(t)
     defer tg.cleanup()
     tg.parallel()
@@ -1350,7 +1350,7 @@ export function test_cgo_pkg_config(mutable t: &testing::T) {
         }
     }
     tg.temp_file("foo.pc", "\nName: foo\nDescription: The foo library\nVersion: 1.0.0\nCflags: -Dhello=10 -Dworld=+32 -DDEFINED_FROM_PKG_CONFIG=hello\\ world\n")
-    tg.temp_file("foo.go", "package main\n\n/*\n#cgo pkg-config: foo\nint value() {\n\treturn DEFINED_FROM_PKG_CONFIG;\n}\n*/\nimport \"C\"\nimport \"os\"\n\nfunc main() {\n\tif C.value() != 42 {\n\t\tprintln(\"value() =\", C.value(), \"wanted 42\")\n\t\tos.Exit(1)\n\t}\n}\n")
+    tg.temp_file("foo.go", "package main\n\n/*\n#cx pkg-config: foo\nint value() {\n\treturn DEFINED_FROM_PKG_CONFIG;\n}\n*/\nimport \"C\"\nimport \"os\"\n\nfunc main() {\n\tif C.value() != 42 {\n\t\tprintln(\"value() =\", C.value(), \"wanted 42\")\n\t\tos.Exit(1)\n\t}\n}\n")
     tg.setenv("PKG_CONFIG_PATH", tg.path("."))
     tg.run("run", tg.path("foo.go"))
     let mutable libs = "Libs: -Wl,-rpath=/path\\ with\\ spaces/bin"
@@ -1358,7 +1358,7 @@ export function test_cgo_pkg_config(mutable t: &testing::T) {
         libs = ""
     }
     tg.temp_file("bar.pc", "\nName: bar\nDescription: The bar library\nVersion: 1.0.0\n" + libs + "\n")
-    tg.temp_file("bar.go", "package main\n/*\n#cgo pkg-config: bar\n*/\nimport \"C\"\nfunc main() {}\n")
+    tg.temp_file("bar.go", "package main\n/*\n#cx pkg-config: bar\n*/\nimport \"C\"\nfunc main() {}\n")
     tg.run("run", tg.path("bar.go"))
 }
 
@@ -1428,8 +1428,8 @@ export function test_import_local(t: &testing::T) {
 
 export function test_go_install_pkgdir(t: &testing::T) {
     skip_if_gccgo(t, "gccgo has no standard packages")
-    too_slow(t, "builds a package with cgo dependencies")
-    testenv::must_have_cgo(t)
+    too_slow(t, "builds a package with cx dependencies")
+    testenv::must_have_cx(t)
     let mutable tg = testgo(t)
     tg.parallel()
     tg.setenv("GODEBUG", "installgoroot=all")
@@ -1438,7 +1438,7 @@ export function test_go_install_pkgdir(t: &testing::T) {
     let pkg = tg.path(".")
     tg.run("install", "-pkgdir", pkg, "net")
     tg.must_exist(filepath::join(pkg, "net.a"))
-    tg.must_not_exist(filepath::join(pkg, "runtime/cgo.a"))
+    tg.must_not_exist(filepath::join(pkg, "runtime/cx.a"))
 }
 
 // For issue 14337.
@@ -1496,13 +1496,13 @@ export function test_link_syso_files(mutable t: &testing::T) {
     tg.temp_file("src/syso/a.syso", "")
     tg.temp_file("src/syso/b.go", "package syso")
     tg.setenv("GOPATH", tg.path("."))
-    tg.setenv("CGO_ENABLED", "1")
+    tg.setenv("CX_ENABLED", "1")
     tg.run("list", "-f", "{{.SysoFiles}}", "syso")
-    tg.grep_stdout("a.syso", "missing syso file with CGO_ENABLED=1")
-    tg.setenv("CGO_ENABLED", "0")
+    tg.grep_stdout("a.syso", "missing syso file with CX_ENABLED=1")
+    tg.setenv("CX_ENABLED", "0")
     tg.run("list", "-f", "{{.SysoFiles}}", "syso")
-    tg.grep_stdout("a.syso", "missing syso file with CGO_ENABLED=0")
-    tg.setenv("CGO_ENABLED", "1")
+    tg.grep_stdout("a.syso", "missing syso file with CX_ENABLED=0")
+    tg.setenv("CX_ENABLED", "1")
     tg.run("list", "-msan", "-f", "{{.SysoFiles}}", "syso")
     tg.grep_stdout_not("a.syso", "unexpected syso file with -msan")
 }
@@ -1538,11 +1538,11 @@ export function test_go_env(mutable t: &testing::T) {
     tg.grep_stdout("^arm$", "GOARCH not honored")
     tg.run("env", "GCCGO")
     tg.grep_stdout(".", "GCCGO unexpectedly empty")
-    tg.run("env", "CGO_CFLAGS")
-    tg.grep_stdout(".", "default CGO_CFLAGS unexpectedly empty")
-    tg.setenv("CGO_CFLAGS", "-foobar")
-    tg.run("env", "CGO_CFLAGS")
-    tg.grep_stdout("^-foobar$", "CGO_CFLAGS not honored")
+    tg.run("env", "CX_CFLAGS")
+    tg.grep_stdout(".", "default CX_CFLAGS unexpectedly empty")
+    tg.setenv("CX_CFLAGS", "-foobar")
+    tg.run("env", "CX_CFLAGS")
+    tg.grep_stdout("^-foobar$", "CX_CFLAGS not honored")
     tg.setenv("CC", "gcc -fmust -fgo -ffaster")
     tg.run("env", "CC")
     tg.grep_stdout("gcc", "CC not found")
@@ -1587,11 +1587,11 @@ export function test_concurrent_asm(t: &testing::T) {
 
 // Issue 18975.
 export function test_fflags(t: &testing::T) {
-    testenv::must_have_cgo(t)
+    testenv::must_have_cx(t)
     let mutable tg = testgo(t)
     defer tg.cleanup()
     tg.parallel()
-    tg.temp_file("p/src/p/main.go", "package main\n\t\t// #cgo FFLAGS: -no-such-fortran-flag\n\t\timport \"C\"\n\t\tfunc main() {}\n\t")
+    tg.temp_file("p/src/p/main.go", "package main\n\t\t// #cx FFLAGS: -no-such-fortran-flag\n\t\timport \"C\"\n\t\tfunc main() {}\n\t")
     tg.temp_file("p/src/p/a.f", "! comment")
     tg.setenv("GOPATH", tg.path("p"))
     tg.do_run(["build", "-x", "p"])
@@ -1602,11 +1602,11 @@ export function test_fflags(t: &testing::T) {
 // This is really a cmd/link issue but this is a convenient place to test it.
 export function test_duplicate_global_asm_symbols(mutable t: &testing::T) {
     skip_if_gccgo(t, "gccgo does not use cmd/asm")
-    too_slow(t, "links a binary with cgo dependencies")
+    too_slow(t, "links a binary with cx dependencies")
     if runtime::GOARCH != "386" and runtime::GOARCH != "amd64" {
         t.skipf("skipping test on %s", runtime::GOARCH)
     }
-    testenv::must_have_cgo(t)
+    testenv::must_have_cx(t)
     let mutable tg = testgo(t)
     defer tg.cleanup()
     tg.parallel()
@@ -1662,11 +1662,11 @@ export function test_buildmode_pie(mutable t: &testing::T) {
     if strings::has_suffix(testenv::builder(), "-alpine") {
         t.skip("skipping PIE tests on alpine; see https://go.dev/issues/54354")
     }
-    t.run("non-cgo", function(t: &testing::T) {
+    t.run("non-cx", function(t: &testing::T) {
         test_buildmode_pie_inner(t, false, true)
     })
-    t.run("cgo", function(t: &testing::T) {
-        testenv::must_have_cgo(t)
+    t.run("cx", function(t: &testing::T) {
+        testenv::must_have_cx(t)
         test_buildmode_pie_inner(t, true, true)
     })
 }
@@ -1677,21 +1677,21 @@ export function test_windows_default_buildmod_is_pie(mutable t: &testing::T) {
     }
     too_slow(t, "links binaries")
     t.parallel()
-    t.run("non-cgo", function(t: &testing::T) {
+    t.run("non-cx", function(t: &testing::T) {
         test_buildmode_pie_inner(t, false, false)
     })
-    t.run("cgo", function(t: &testing::T) {
-        testenv::must_have_cgo(t)
+    t.run("cx", function(t: &testing::T) {
+        testenv::must_have_cx(t)
         test_buildmode_pie_inner(t, true, false)
     })
 }
 
-function test_buildmode_pie_inner(mutable t: &testing::T, use_cgo: boolean, set_buildmode_to_pie: boolean) {
+function test_buildmode_pie_inner(mutable t: &testing::T, use_cx: boolean, set_buildmode_to_pie: boolean) {
     let mutable tg = testgo(t)
     defer tg.cleanup()
     tg.parallel()
     let mutable s: string = ""
-    if use_cgo {
+    if use_cx {
         s = "import \"C\";"
     }
     tg.temp_file("main.go", fmt::sprintf("package main;%s func main() { print(\"hello\") }", s))
@@ -2066,16 +2066,16 @@ export function test_bad_command_lines(t: &testing::T) {
 }
 
 export function test_two_pkg_configs(mutable t: &testing::T) {
-    testenv::must_have_cgo(t)
+    testenv::must_have_cx(t)
     if runtime::GOOS == "windows" or runtime::GOOS == "plan9" {
         t.skipf("no shell scripts on %s", runtime::GOOS)
     }
-    too_slow(t, "builds a package with cgo dependencies")
+    too_slow(t, "builds a package with cx dependencies")
     let mutable tg = testgo(t)
     defer tg.cleanup()
     tg.parallel()
-    tg.temp_file("src/x/a.go", "package x\n\t\t// #cgo pkg-config: --static a\n\t\timport \"C\"\n\t")
-    tg.temp_file("src/x/b.go", "package x\n\t\t// #cgo pkg-config: --static a\n\t\timport \"C\"\n\t")
+    tg.temp_file("src/x/a.go", "package x\n\t\t// #cx pkg-config: --static a\n\t\timport \"C\"\n\t")
+    tg.temp_file("src/x/b.go", "package x\n\t\t// #cx pkg-config: --static a\n\t\timport \"C\"\n\t")
     tg.temp_file("pkg-config.sh", "#!/bin/sh\necho $* >>" + tg.path("pkg-config.out"))
     tg.must(os::chmod(tg.path("pkg-config.sh"), 0o755))
     tg.setenv("GOPATH", tg.path("."))
@@ -2090,9 +2090,9 @@ export function test_two_pkg_configs(mutable t: &testing::T) {
     }
 }
 
-export function test_cgo_cache(t: &testing::T) {
-    testenv::must_have_cgo(t)
-    too_slow(t, "builds a package with cgo dependencies")
+export function test_cx_cache(t: &testing::T) {
+    testenv::must_have_cx(t)
+    too_slow(t, "builds a package with cx dependencies")
     let mutable tg = testgo(t)
     defer tg.cleanup()
     tg.parallel()
@@ -2100,9 +2100,9 @@ export function test_cgo_cache(t: &testing::T) {
     tg.setenv("GOPATH", tg.path("."))
     let exe = tg.path("x.exe")
     tg.run("build", "-o", exe, "x")
-    tg.setenv("CGO_LDFLAGS", "-lnosuchlibraryexists")
+    tg.setenv("CX_LDFLAGS", "-lnosuchlibraryexists")
     tg.run_fail("build", "-o", exe, "x")
-    tg.grep_stderr("nosuchlibraryexists", "did not run linker with changed CGO_LDFLAGS")
+    tg.grep_stderr("nosuchlibraryexists", "did not run linker with changed CX_LDFLAGS")
 }
 
 // Issue 23982
@@ -2131,8 +2131,8 @@ export function test_dont_report_remove_of_empty_dir(mutable t: &testing::T) {
 // Issue 24704.
 export function test_linker_tmp_dir_is_deleted(mutable t: &testing::T) {
     skip_if_gccgo(t, "gccgo does not use cmd/link")
-    testenv::must_have_cgo(t)
-    too_slow(t, "builds a package with cgo dependencies")
+    testenv::must_have_cx(t)
+    too_slow(t, "builds a package with cx dependencies")
     let mutable tg = testgo(t)
     defer tg.cleanup()
     tg.parallel()

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/link/internal/ld/dwarf_test.x
+// X 0.0.3 — src/cmd/link/internal/ld/dwarf_test.x
 module ld
 
 import debug.dwarf
@@ -698,10 +698,10 @@ export function test_runtime_type_attr_internal(t: &testing::T) {
     test_runtime_type_attr(t, "-ldflags=-linkmode=internal")
 }
 
-// External linking requires a host linker (https://golang.org/src/cmd/cgo/doc.go l.732)
+// External linking requires a host linker (https://golang.org/src/cmd/cx/doc.go l.732)
 export function test_runtime_type_attr_external(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
-    testenv::must_have_cgo(t)
+    testenv::must_have_cx(t)
     must_have_dwarf(t)
     if runtime::GOOS == "aix" {
         t.skip("-linkmode=external not supported on aix")
@@ -963,7 +963,7 @@ export function test_package_name_attr(mutable t: &testing::T) {
 
 export function test_macho_issue32233(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
-    testenv::must_have_cgo(t)
+    testenv::must_have_cx(t)
     if runtime::GOOS != "darwin" {
         t.skip("skipping; test only interesting on darwin")
     }

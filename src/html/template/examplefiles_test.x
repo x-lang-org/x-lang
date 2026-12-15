@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/html/template/examplefiles_test.x
+// X 0.0.3 — src/html/template/examplefiles_test.x
 module template_test
 
 import io

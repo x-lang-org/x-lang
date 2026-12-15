@@ -5,7 +5,7 @@
 // These hashes are recorded in go.sum files and in the Go checksum database,
 // to allow verifying that a newly-downloaded module has the expected content.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/mod/sumdb/dirhash/hash.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/mod/sumdb/dirhash/hash.x
 module dirhash
 
 import archive.zip

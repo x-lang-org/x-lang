@@ -1,7 +1,7 @@
-// created by cgo -cdefs and then converted to Go
-// cgo -cdefs defs_freebsd.go
+// created by cx -cdefs and then converted to Go
+// cx -cdefs defs_freebsd.go
 
-// X 0.0.2 — src/runtime/defs_freebsd_riscv64.x
+// X 0.0.3 — src/runtime/defs_freebsd_riscv64.x
 module runtime
 
 import unsafe
@@ -203,7 +203,7 @@ struct Thrparam {
     child_tid: unsafe::Pointer,
     parent_tid: &int64,
     flags: int32,
-    pad_cgo_0: [byte; 4],
+    pad_cx_0: [byte; 4],
     rtp: &Rtprio,
     spare: [uintptr; 3],
 }
@@ -218,7 +218,7 @@ struct Stackt {
     ss_sp: uintptr,
     ss_size: uintptr,
     ss_flags: int32,
-    pad_cgo_0: [byte; 4],
+    pad_cx_0: [byte; 4],
 }
 
 struct Siginfo_inner {
@@ -267,7 +267,7 @@ struct Ucontext {
     uc_stack: Stackt,
     uc_flags: int32,
     spare: [int32; 4],
-    pad_cgo_0: [byte; 12],
+    pad_cx_0: [byte; 12],
 }
 
 struct Timespec {
@@ -332,7 +332,7 @@ struct VdsoTimekeep {
     ver: uint32,
     enabled: uint32,
     current: uint32,
-    pad_cgo_0: [byte; 4],
+    pad_cx_0: [byte; 4],
 }
 
 const VDSO_TK_VER_CURR = 0x1

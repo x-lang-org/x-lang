@@ -18,5 +18,5 @@
 //	test [-h]      run Go test(s)
 //	version        print Go version
 
-// X 0.0.2 — src/cmd/dist/doc.x
+// X 0.0.3 — src/cmd/dist/doc.x
 module main

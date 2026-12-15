@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file is a lightly modified copy go/build/syslist_test.go.
 
-// X 0.0.2 — src/cmd/go/internal/modindex/syslist_test.x
+// X 0.0.3 — src/cmd/go/internal/modindex/syslist_test.x
 module modindex
 
 import x.build

@@ -26,7 +26,6 @@
 //go:build !plan9
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 
 // See memmove Go doc for important implementation constraints.
@@ -75,7 +74,7 @@ tail:
 
 	MOVB	runtime·memmoveBits(SB), AX
 	// We have AVX but we don't want to use REP MOVSx.
-	CMPB	AX, $const_avxSupported
+	CMPB	AX, $const_AVX_SUPPORTED
 	JEQ	avxUnaligned
 /*
  * check and set for backwards
@@ -92,11 +91,11 @@ forward:
 	// REP MOVSx is slow if destination address is unaligned.
 	TESTQ	$15,DI
 	JNZ	check_avx
-	TESTB	$const_repmovsPreferred, AX
+	TESTB	$const_REPMOVS_PREFERRED, AX
 	JNZ	fwdBy8
 	// For backward copy, REP MOVSx performs worse than avx.
 check_avx:
-	TESTB	$const_avxSupported, AX
+	TESTB	$const_AVX_SUPPORTED, AX
 	JNZ	avxUnaligned
 
 	CMPQ	BX, $2048
@@ -133,7 +132,7 @@ back:
 	CMPQ	CX, DI
 	JLS	forward
 
-	TESTB	$const_avxSupported, AX
+	TESTB	$const_AVX_SUPPORTED, AX
 	JNZ	avxUnaligned
 /*
  * whole thing backwards has

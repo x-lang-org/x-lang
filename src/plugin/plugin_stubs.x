@@ -1,9 +1,9 @@
 // Copyright 2016 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//x:build (!linux && !freebsd && !darwin) || !cgo
+//x:build (!linux && !freebsd && !darwin) || !cx
 
-// X 0.0.2 — src/plugin/plugin_stubs.x
+// X 0.0.3 — src/plugin/plugin_stubs.x
 module plugin
 
 import errors

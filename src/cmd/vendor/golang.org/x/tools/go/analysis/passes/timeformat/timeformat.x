@@ -4,7 +4,7 @@
 // Package timeformat defines an Analyzer that checks for the use
 // of time.Format or time.Parse calls with a bad format.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/timeformat/timeformat.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/timeformat/timeformat.x
 module timeformat
 
 import embed as _

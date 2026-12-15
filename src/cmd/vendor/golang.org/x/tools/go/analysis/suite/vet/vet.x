@@ -10,7 +10,7 @@
 // If you need a different suite, define your own tool
 // and run "go vet -vettool=mytool".
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/suite/vet/vet.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/tools/go/analysis/suite/vet/vet.x
 module vet
 
 import "golang.org/x/tools/go/analysis"
@@ -20,7 +20,7 @@ import "golang.org/x/tools/go/analysis/passes/assign"
 import "golang.org/x/tools/go/analysis/passes/atomic"
 import "golang.org/x/tools/go/analysis/passes/bools"
 import "golang.org/x/tools/go/analysis/passes/buildtag"
-import "golang.org/x/tools/go/analysis/passes/cgocall"
+import "golang.org/x/tools/go/analysis/passes/cxcall"
 import "golang.org/x/tools/go/analysis/passes/composite"
 import "golang.org/x/tools/go/analysis/passes/copylock"
 import "golang.org/x/tools/go/analysis/passes/defers"
@@ -56,7 +56,7 @@ import "golang.org/x/tools/go/analysis/passes/waitgroup"
 // suggest fixes, and fixes are not necessarily safe to apply.)
 export let suite: [&analysis::Analyzer] = [
     appends::analyzer, asmdecl::analyzer, assign::analyzer, atomic::analyzer, bools::analyzer,
-    buildtag::analyzer, cgocall::analyzer, composite::analyzer, copylock::analyzer,
+    buildtag::analyzer, cxcall::analyzer, composite::analyzer, copylock::analyzer,
     defers::analyzer, directive::analyzer, errorsas::analyzer, framepointer::analyzer,
     httpresponse::analyzer, hostport::analyzer, ifaceassert::analyzer, loopclosure::analyzer,
     lostcancel::analyzer, nilfunc::analyzer, printf::analyzer, shift::analyzer,

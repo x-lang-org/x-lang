@@ -4,7 +4,7 @@
 // Functions to access/create device major and minor numbers matching the
 // encoding used in OpenBSD's sys/types.h header.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/dev_openbsd.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/sys/unix/dev_openbsd.x
 module unix
 
 import unsafe as _

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !unix
 
-// X 0.0.2 — src/cmd/internal/bio/buf_nommap.x
+// X 0.0.3 — src/cmd/internal/bio/buf_nommap.x
 module bio
 
 function (r: &Reader).slice_os(length: uint64) -> ([byte], boolean) {

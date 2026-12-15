@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build goexperiment.runtimesecret && (arm64 || amd64) && linux
 
-// X 0.0.2 — src/runtime/secret/alloc_test.x
+// X 0.0.3 — src/runtime/secret/alloc_test.x
 module secret_test
 
 import runtime

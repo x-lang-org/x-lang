@@ -27,5 +27,5 @@
 //	UnmarshalJSON UnreadByte UnreadRune WriteByte
 //	WriteTo
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/stdmethods/doc.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/stdmethods/doc.x
 module stdmethods

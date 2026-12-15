@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build 386 || amd64p32 || (amd64 && (!darwin || !gc))
 
-// X 0.0.2 — src/vendor/golang.org/x/sys/cpu/cpu_other_x86.x
+// X 0.0.3 — src/vendor/golang.org/x/sys/cpu/cpu_other_x86.x
 module cpu
 
 import unsafe as _

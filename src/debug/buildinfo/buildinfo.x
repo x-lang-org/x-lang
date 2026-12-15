@@ -8,7 +8,7 @@
 // Build information is available for the currently running binary in
 // runtime/debug.ReadBuildInfo.
 
-// X 0.0.2 — src/debug/buildinfo/buildinfo.x
+// X 0.0.3 — src/debug/buildinfo/buildinfo.x
 module buildinfo
 
 import bytes

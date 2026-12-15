@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build nethttpomithttp2
 
-// X 0.0.2 — src/net/http/omithttp2.x
+// X 0.0.3 — src/net/http/omithttp2.x
 module http
 
 import context

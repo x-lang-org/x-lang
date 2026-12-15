@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:generate go test . -run=^TestGenerated$ -fix
 
-// X 0.0.2 — src/internal/platform/supported.x
+// X 0.0.3 — src/internal/platform/supported.x
 module platform
 
 // An OSArch is a pair of GOOS and GOARCH values indicating a platform.
@@ -107,9 +107,9 @@ export function fuzz_instrumented(goos: string, goarch: string) -> boolean {
 }
 
 // must_link_external reports whether goos/goarch requires external linking
-// with or without cgo dependencies.
-export function must_link_external(goos: string, goarch: string, with_cgo: boolean) -> boolean {
-    if with_cgo {
+// with or without cx dependencies.
+export function must_link_external(goos: string, goarch: string, with_cx: boolean) -> boolean {
+    if with_cx {
         when goarch is {
             "mips" | "mipsle" | "mips64" | "mips64le" => {
                 return true
@@ -271,14 +271,14 @@ export function executable_has_dwarf(goos: string, goarch: string) -> boolean {
 // OsArchInfo describes information about an OSArch extracted from cmd/dist and
 // stored in the generated distInfo map.
 struct OsArchInfo {
-    export cgo_supported: boolean,
+    export cx_supported: boolean,
     export first_class: boolean,
     export broken: boolean,
 }
 
-// cgo_supported reports whether goos/goarch supports cgo.
-export function cgo_supported(goos: string, goarch: string) -> boolean {
-    return dist_info[OSArch { goos: goos, goarch: goarch }].cgo_supported
+// cx_supported reports whether goos/goarch supports cx.
+export function cx_supported(goos: string, goarch: string) -> boolean {
+    return dist_info[OSArch { goos: goos, goarch: goarch }].cx_supported
 }
 
 // first_class reports whether goos/goarch is considered a “first class” port.

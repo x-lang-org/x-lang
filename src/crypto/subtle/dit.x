@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/crypto/subtle/dit.x
+// X 0.0.3 — src/crypto/subtle/dit.x
 module subtle
 
 import internal.runtime.sys
@@ -14,10 +14,10 @@ import unsafe as _
 // before executing f. On f returning it disables these features.
 // Any task spawned by f will also have data independent timing enabled for
 // its lifetime, as well as any of their descendant tasks.
-// Any C code called via cgo from within f, or from a task spawned by f, will
+// Any C code called via cx from within f, or from a task spawned by f, will
 // also have data independent timing enabled for the duration of the call. If the
 // C code disables data independent timing, it will be re-enabled on return to Go.
-// If C code called via cgo, from f or elsewhere, enables or disables data
+// If C code called via cx, from f or elsewhere, enables or disables data
 // independent timing then calling into Go will preserve that state for the
 // duration of the call.
 // WithDataIndependentTiming should only be used when f is written to make use

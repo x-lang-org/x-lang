@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/internal/fuzz/mutators_byteslice.x
+// X 0.0.3 — src/internal/fuzz/mutators_byteslice.x
 module fuzz
 
 // byte_slice_remove_bytes removes a random chunk of bytes from b.

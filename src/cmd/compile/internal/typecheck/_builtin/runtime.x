@@ -7,7 +7,7 @@
 // to avoid depending on having a working compiler binary.
 //x:build ignore
 
-// X 0.0.2 — src/cmd/compile/internal/typecheck/_builtin/runtime.x
+// X 0.0.3 — src/cmd/compile/internal/typecheck/_builtin/runtime.x
 module runtime
 
 import unsafe
@@ -305,7 +305,7 @@ extern function chanlen(hchan: any) -> integer
 extern function chancap(hchan: any) -> integer
 
 //x:linkname write_barrier cmd/compile/internal/typecheck/_builtin.writeBarrier
-let mutable write_barrier: struct { enabled: boolean, pad: [byte; 3], cgo: boolean, alignme: uint64 }
+let mutable write_barrier: struct { enabled: boolean, pad: [byte; 3], cx: boolean, alignme: uint64 }
 
 // *byte is really *runtime.Type
 extern function typedmemmove(typ: &byte, dst: &any, src: &any)

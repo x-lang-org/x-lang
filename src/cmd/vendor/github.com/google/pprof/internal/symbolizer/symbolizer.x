@@ -15,7 +15,7 @@
 // symbol, file and line number information. It relies on the
 // addr2liner and demangle packages to do the actual work.
 
-// X 0.0.2 — src/cmd/vendor/github.com/google/pprof/internal/symbolizer/symbolizer.x
+// X 0.0.3 — src/cmd/vendor/github.com/google/pprof/internal/symbolizer/symbolizer.x
 module symbolizer
 
 import fmt

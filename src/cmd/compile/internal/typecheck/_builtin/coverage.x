@@ -7,7 +7,7 @@
 // to avoid depending on having a working compiler binary.
 //x:build ignore
 
-// X 0.0.2 — src/cmd/compile/internal/typecheck/_builtin/coverage.x
+// X 0.0.3 — src/cmd/compile/internal/typecheck/_builtin/coverage.x
 module coverage
 
 import unsafe as _

@@ -1,7 +1,7 @@
-// created by cgo -cdefs and then converted to Go
-// cgo -cdefs defs_openbsd.go
+// created by cx -cdefs and then converted to Go
+// cx -cdefs defs_openbsd.go
 
-// X 0.0.2 — src/runtime/defs_openbsd_386.x
+// X 0.0.3 — src/runtime/defs_openbsd_386.x
 module runtime
 
 import unsafe

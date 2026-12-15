@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package gcimporter implements Import for gc-generated object files.
 
-// X 0.0.2 — src/x/internal/gcimporter/gcimporter.x
+// X 0.0.3 — src/x/internal/gcimporter/gcimporter.x
 module gcimporter
 
 import bufio

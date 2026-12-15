@@ -17,7 +17,7 @@
 // for architecture-specific comments.
 // mkduff generates duff_*.s.
 
-// X 0.0.2 — src/runtime/mkduff.x
+// X 0.0.3 — src/runtime/mkduff.x
 module main
 
 import bytes

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/go/internal/work/shell.x
+// X 0.0.3 — src/cmd/go/internal/work/shell.x
 module work
 
 import bytes
@@ -401,7 +401,7 @@ export function (mutable sh: &Shell).show_cmd(dir: string, format: string, args:
 // /usr/gopher/go/src/fmt/print.go:1090: undefined: asdf
 // $
 // reportCmd also replaces references to the work directory with $WORK, replaces
-// cgo file paths with the original file path, and replaces cgo-mangled names
+// cx file paths with the original file path, and replaces cx-mangled names
 // with "C.name".
 // desc is optional. If "", a.Package.Desc() is used.
 // dir is optional. If "", a.Package.Dir is used.

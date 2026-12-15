@@ -6,7 +6,7 @@
 // (See golang.org/issue/32102)
 //x:build aix && ppc64 && gc
 
-// X 0.0.2 — src/vendor/golang.org/x/sys/cpu/syscall_aix_ppc64_gc.x
+// X 0.0.3 — src/vendor/golang.org/x/sys/cpu/syscall_aix_ppc64_gc.x
 module cpu
 
 import syscall
@@ -31,5 +31,5 @@ function callgetsystemcfg(label: integer) -> (uintptr, Errno) {
     return (r1, e1)
 }
 
-//x:cgo_import_dynamic libc_getsystemcfg getsystemcfg "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_getsystemcfg getsystemcfg "libc.a/shr_64.o"
 //x:linkname libc_getsystemcfg libc_getsystemcfg

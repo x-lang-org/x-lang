@@ -3,20 +3,20 @@
 // license that can be found in the LICENSE file.
 //x:build linux
 
-// X 0.0.2 — src/runtime/runtime_clearenv.x
+// X 0.0.3 — src/runtime/runtime_clearenv.x
 module runtime
 
 import unsafe
 
-//x:linkname cgo_clearenv runtime._cgo_clearenv
-let mutable cgo_clearenv: unsafe::Pointer
+//x:linkname cx_clearenv runtime._cx_clearenv
+let mutable cx_clearenv: unsafe::Pointer
 
-// Clear the C environment if cgo is loaded.
+// Clear the C environment if cx is loaded.
 function clearenv_c() {
-    if cgo_clearenv == nil {
+    if cx_clearenv == nil {
         return
     }
-    asmcgocall(cgo_clearenv, nil)
+    asmcxcall(cx_clearenv, nil)
 }
 
 //x:linkname syscall_runtime_clearenv syscall.runtimeClearenv

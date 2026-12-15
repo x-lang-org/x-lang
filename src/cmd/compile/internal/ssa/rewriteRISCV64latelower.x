@@ -1,6 +1,6 @@
 // Code generated from _gen/RISCV64latelower.rules using 'go generate'; DO NOT EDIT.
 
-// X 0.0.2 — src/cmd/compile/internal/ssa/rewriteRISCV64latelower.x
+// X 0.0.3 — src/cmd/compile/internal/ssa/rewriteRISCV64latelower.x
 module ssa
 
 import unsafe as _

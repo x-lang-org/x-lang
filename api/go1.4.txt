@@ -396,36 +396,36 @@ pkg syscall (linux-386), type SysProcIDMap struct
 pkg syscall (linux-386), type SysProcIDMap struct, ContainerID int
 pkg syscall (linux-386), type SysProcIDMap struct, HostID int
 pkg syscall (linux-386), type SysProcIDMap struct, Size int
-pkg syscall (linux-386-cgo), type SysProcAttr struct, GidMappings []SysProcIDMap
-pkg syscall (linux-386-cgo), type SysProcAttr struct, UidMappings []SysProcIDMap
-pkg syscall (linux-386-cgo), type SysProcIDMap struct
-pkg syscall (linux-386-cgo), type SysProcIDMap struct, ContainerID int
-pkg syscall (linux-386-cgo), type SysProcIDMap struct, HostID int
-pkg syscall (linux-386-cgo), type SysProcIDMap struct, Size int
+pkg syscall (linux-386-cx), type SysProcAttr struct, GidMappings []SysProcIDMap
+pkg syscall (linux-386-cx), type SysProcAttr struct, UidMappings []SysProcIDMap
+pkg syscall (linux-386-cx), type SysProcIDMap struct
+pkg syscall (linux-386-cx), type SysProcIDMap struct, ContainerID int
+pkg syscall (linux-386-cx), type SysProcIDMap struct, HostID int
+pkg syscall (linux-386-cx), type SysProcIDMap struct, Size int
 pkg syscall (linux-amd64), type SysProcAttr struct, GidMappings []SysProcIDMap
 pkg syscall (linux-amd64), type SysProcAttr struct, UidMappings []SysProcIDMap
 pkg syscall (linux-amd64), type SysProcIDMap struct
 pkg syscall (linux-amd64), type SysProcIDMap struct, ContainerID int
 pkg syscall (linux-amd64), type SysProcIDMap struct, HostID int
 pkg syscall (linux-amd64), type SysProcIDMap struct, Size int
-pkg syscall (linux-amd64-cgo), type SysProcAttr struct, GidMappings []SysProcIDMap
-pkg syscall (linux-amd64-cgo), type SysProcAttr struct, UidMappings []SysProcIDMap
-pkg syscall (linux-amd64-cgo), type SysProcIDMap struct
-pkg syscall (linux-amd64-cgo), type SysProcIDMap struct, ContainerID int
-pkg syscall (linux-amd64-cgo), type SysProcIDMap struct, HostID int
-pkg syscall (linux-amd64-cgo), type SysProcIDMap struct, Size int
+pkg syscall (linux-amd64-cx), type SysProcAttr struct, GidMappings []SysProcIDMap
+pkg syscall (linux-amd64-cx), type SysProcAttr struct, UidMappings []SysProcIDMap
+pkg syscall (linux-amd64-cx), type SysProcIDMap struct
+pkg syscall (linux-amd64-cx), type SysProcIDMap struct, ContainerID int
+pkg syscall (linux-amd64-cx), type SysProcIDMap struct, HostID int
+pkg syscall (linux-amd64-cx), type SysProcIDMap struct, Size int
 pkg syscall (linux-arm), type SysProcAttr struct, GidMappings []SysProcIDMap
 pkg syscall (linux-arm), type SysProcAttr struct, UidMappings []SysProcIDMap
 pkg syscall (linux-arm), type SysProcIDMap struct
 pkg syscall (linux-arm), type SysProcIDMap struct, ContainerID int
 pkg syscall (linux-arm), type SysProcIDMap struct, HostID int
 pkg syscall (linux-arm), type SysProcIDMap struct, Size int
-pkg syscall (linux-arm-cgo), type SysProcAttr struct, GidMappings []SysProcIDMap
-pkg syscall (linux-arm-cgo), type SysProcAttr struct, UidMappings []SysProcIDMap
-pkg syscall (linux-arm-cgo), type SysProcIDMap struct
-pkg syscall (linux-arm-cgo), type SysProcIDMap struct, ContainerID int
-pkg syscall (linux-arm-cgo), type SysProcIDMap struct, HostID int
-pkg syscall (linux-arm-cgo), type SysProcIDMap struct, Size int
+pkg syscall (linux-arm-cx), type SysProcAttr struct, GidMappings []SysProcIDMap
+pkg syscall (linux-arm-cx), type SysProcAttr struct, UidMappings []SysProcIDMap
+pkg syscall (linux-arm-cx), type SysProcIDMap struct
+pkg syscall (linux-arm-cx), type SysProcIDMap struct, ContainerID int
+pkg syscall (linux-arm-cx), type SysProcIDMap struct, HostID int
+pkg syscall (linux-arm-cx), type SysProcIDMap struct, Size int
 
 # CL 122200043 net: fix CNAME resolving on Windows, Egon Elbre <egonelbre@gmail.com>
 pkg syscall (windows-386), const DNS_INFO_NO_RECORDS = 9501

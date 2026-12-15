@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/pprof/proto_test.x
+// X 0.0.3 — src/runtime/pprof/proto_test.x
 module pprof
 
 import bytes
@@ -237,13 +237,13 @@ export function test_proc_self_maps(mutable t: &testing::T) {
 // that the runtime can't symbolize. See ./testdata/mappingtest.
 export function test_mapping(mutable t: &testing::T) {
     testenv::must_have_go_run(t)
-    testenv::must_have_cgo(t)
+    testenv::must_have_cx(t)
     let prog = "./testdata/mappingtest/main.go"
     for traceback in (([string]) { "GoOnly", "Go+C" }) {
         t.run("traceback" + traceback, function(mutable t: &testing::T) {
             let mutable cmd = exec::command(testenv::go_tool_path(t), "run", prog)
             if traceback != "GoOnly" {
-                cmd.env = os::environ().appending("SETCGOTRACEBACK=1")
+                cmd.env = os::environ().appending("SETCXTRACEBACK=1")
             }
             cmd.stderr = &bytes::Buffer {}
             let (out, mutable err) = cmd.output()

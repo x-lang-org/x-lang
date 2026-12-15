@@ -9,7 +9,7 @@
 // that always use forward slashes regardless of the operating
 // system, see the [path] package.
 
-// X 0.0.2 — src/path/filepath/path.x
+// X 0.0.3 — src/path/filepath/path.x
 module filepath
 
 import errors

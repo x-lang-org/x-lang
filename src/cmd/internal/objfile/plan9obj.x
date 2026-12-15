@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Parsing of Plan 9 a.out executables.
 
-// X 0.0.2 — src/cmd/internal/objfile/plan9obj.x
+// X 0.0.3 — src/cmd/internal/objfile/plan9obj.x
 module objfile
 
 import debug.dwarf

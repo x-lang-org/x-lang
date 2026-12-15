@@ -5,7 +5,6 @@
 //go:build !plan9
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 #include "asm_amd64.h"
 
@@ -42,7 +41,7 @@ tail:
 	CMPQ	BX, $256
 	JBE	_129through256
 
-	CMPB	internal∕cpu·X86+const_offsetX86HasERMS(SB), $1 // enhanced REP MOVSB/STOSB
+	CMPB	internal∕cpu·X86+const_OFFSET_X86_HAS_ERMS(SB), $1 // enhanced REP MOVSB/STOSB
 	JNE	skip_erms
 
 	// If the size is less than 2kb, do not use ERMS as it has a big start-up cost.
@@ -54,7 +53,7 @@ tail:
 
 skip_erms:
 #ifndef hasAVX2
-	CMPB	internal∕cpu·X86+const_offsetX86HasAVX2(SB), $1
+	CMPB	internal∕cpu·X86+const_OFFSET_X86_HAS_AVX2(SB), $1
 	JE	loop_preheader_avx2
 	// TODO: for really big clears, use MOVNTDQ, even without AVX2.
 
@@ -108,7 +107,7 @@ loop_avx2:
 
 loop_preheader_erms:
 #ifndef hasAVX2
-	CMPB	internal∕cpu·X86+const_offsetX86HasAVX2(SB), $1
+	CMPB	internal∕cpu·X86+const_OFFSET_X86_HAS_AVX2(SB), $1
 	JNE	loop_erms
 #endif
 

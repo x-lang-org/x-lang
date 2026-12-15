@@ -4,7 +4,7 @@
 // illumos system calls not present on Solaris.
 //x:build amd64 && illumos
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/syscall_illumos.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/sys/unix/syscall_illumos.x
 module unix
 
 import unsafe

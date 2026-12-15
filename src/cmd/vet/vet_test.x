@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/vet/vet_test.x
+// X 0.0.3 — src/cmd/vet/vet_test.x
 module main
 
 import bytes
@@ -43,10 +43,10 @@ function vet_cmd(t: &testing::T, arg: string, pkg: string) -> &exec::Cmd {
 
 export function test_vet(mutable t: &testing::T) {
     t.parallel()
-    for pkg in (([string]) { "appends", "asm", "assign", "atomic", "bool", "buildtag", "cgo", "composite", "copylock", "deadcode", "directive", "hostport", "httpresponse", "lostcancel", "method", "nilfunc", "print", "shift", "slog", "structtag", "testingpkg", "unmarshal", "unsafeptr", "unused", "waitgroup" }) {
+    for pkg in (([string]) { "appends", "asm", "assign", "atomic", "bool", "buildtag", "cx", "composite", "copylock", "deadcode", "directive", "hostport", "httpresponse", "lostcancel", "method", "nilfunc", "print", "shift", "slog", "structtag", "testingpkg", "unmarshal", "unsafeptr", "unused", "waitgroup" }) {
         t.run(pkg, function(mutable t: &testing::T) {
             t.parallel()
-            if pkg == "cgo" and not cgo_enabled(t) {
+            if pkg == "cx" and not cx_enabled(t) {
                 return
             }
             let mutable cmd = vet_cmd(t, "-printfuncs=Warn,Warnf", pkg)
@@ -105,8 +105,8 @@ export function test_vet(mutable t: &testing::T) {
     })
 }
 
-function cgo_enabled(t: &testing::T) -> boolean {
-    let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "list", "-f", "{{context.CgoEnabled}}")
+function cx_enabled(t: &testing::T) -> boolean {
+    let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "list", "-f", "{{context.CxEnabled}}")
     let (out, _) = cmd.combined_output()
     return out as string == "true\n"
 }

@@ -5,7 +5,7 @@
 // * Plan 9 a.out constants and data structures
 // 
 
-// X 0.0.2 — src/debug/plan9obj/plan9obj.x
+// X 0.0.3 — src/debug/plan9obj/plan9obj.x
 module plan9obj
 
 // Plan 9 Program header.

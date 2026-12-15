@@ -4,7 +4,7 @@
 // This file implements instantiation of generic types
 // through substitution of type parameters by type arguments.
 
-// X 0.0.2 — src/cmd/compile/internal/types2/instantiate.x
+// X 0.0.3 — src/cmd/compile/internal/types2/instantiate.x
 module types2
 
 import cmd.compile.internal.syntax

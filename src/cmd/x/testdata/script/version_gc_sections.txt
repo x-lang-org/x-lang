@@ -1,7 +1,7 @@
 # This test checks that external linking with --gc-sections does not strip version information.
 
 [short] skip
-[!cgo] skip
+[!cx] skip
 [GOOS:aix] skip  # no --gc-sections
 [GOOS:darwin] skip  # no --gc-sections
 

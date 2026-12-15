@@ -23,7 +23,7 @@ aarch64) export GOARCH=arm64 ;;
 	exit 2
 esac
 
-export CGO_ENABLED=0
+export CX_ENABLED=0
 
 # Build and run test C++ program to make sure goboringcrypto.h matches openssl/*.h.
 # Also collect list of checked symbols in syms.txt

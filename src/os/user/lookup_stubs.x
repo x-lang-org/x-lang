@@ -1,9 +1,9 @@
 // Copyright 2011 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//x:build (!cgo && !darwin && !windows && !plan9) || android || (osusergo && !windows && !plan9)
+//x:build (!cx && !darwin && !windows && !plan9) || android || (osusergo && !windows && !plan9)
 
-// X 0.0.2 — src/os/user/lookup_stubs.x
+// X 0.0.3 — src/os/user/lookup_stubs.x
 module user
 
 import fmt
@@ -12,7 +12,7 @@ import runtime
 import strconv
 
 // unused variables (in this implementation)
-// modified during test to exercise code paths in the cgo implementation.
+// modified during test to exercise code paths in the cx implementation.
 let user_buffer = 0
 
 let group_buffer = 0
@@ -48,7 +48,7 @@ function current_inner() -> (&User, Error) {
         }
         missing += "$HOME"
     }
-    return (u, fmt::errorf("user: Current requires cgo or %s set in environment", missing))
+    return (u, fmt::errorf("user: Current requires cx or %s set in environment", missing))
 }
 
 function current_uid() -> string {

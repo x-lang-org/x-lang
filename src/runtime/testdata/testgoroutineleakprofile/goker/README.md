@@ -2,7 +2,7 @@
 
 The following examples are obtained from the publication
 "GoBench: A Benchmark Suite of Real-World Go Concurrency Bugs"
-(doi:10.1109/CGO51591.2021.9370317).
+(doi:10.1109/CX51591.2021.9370317).
 
 **Authors**
 Ting Yuan (yuanting@ict.ac.cn):

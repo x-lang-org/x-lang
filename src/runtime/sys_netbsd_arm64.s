@@ -7,10 +7,9 @@
 //
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "textflag.h"
-#include "cgo/abi_arm64.h"
+#include "cx/abi_arm64.h"
 
 #define CLOCK_REALTIME		0
 #define CLOCK_MONOTONIC		3
@@ -66,7 +65,7 @@ TEXT runtime·lwp_tramp(SB),NOSPLIT,$0
 	CMP	$0, R2
 	BEQ	nog
 
-	MOVD	R0, g_m(R1)
+	MOVD	R0, G_inner_m(R1)
 	MOVD	R1, g
 nog:
 	CALL	(R2)
@@ -299,7 +298,7 @@ TEXT runtime·sigtramp(SB),NOSPLIT|TOPFRAME,$176
 	SAVE_F8_TO_F15(8*14)
 	// Unclobber g for now (kernel uses it as ucontext ptr)
 	// See https://github.com/golang/go/issues/30824#issuecomment-492772426
-	// This is only correct in the non-cgo case.
+	// This is only correct in the non-cx case.
 	// XXX should use lwp_getprivate as suggested.
 	// 8*36 is ucontext.uc_mcontext.__gregs[_REG_X28]
 	MOVD	8*36(g), g
@@ -308,7 +307,7 @@ TEXT runtime·sigtramp(SB),NOSPLIT|TOPFRAME,$176
 	// where g is not set.
 	// first save R0, because runtime·load_g will clobber it
 	MOVD	R0, 8(RSP)		// signum
-	MOVB	runtime·iscgo(SB), R0
+	MOVB	runtime·iscx(SB), R0
 	CMP 	$0, R0
 	// XXX branch destination
 	BEQ	2(PC)

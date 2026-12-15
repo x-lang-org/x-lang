@@ -76,7 +76,7 @@
 // echo "package foo" | gotype
 // 
 
-// X 0.0.2 — src/x/types/gotype.x
+// X 0.0.3 — src/x/types/gotype.x
 module main
 
 import flag
@@ -227,7 +227,7 @@ function parse_dir(dir: string) -> ([&ast::File], Error) {
     if *xtest_files {
         return parse_files(dir, pkginfo.x_test_go_files)
     }
-    let mutable filenames = pkginfo.go_files.extend(pkginfo.cgo_files)
+    let mutable filenames = pkginfo.go_files.extend(pkginfo.cx_files)
     if *test_files {
         filenames = filenames.extend(pkginfo.test_go_files)
     }

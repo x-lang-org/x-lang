@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix && !darwin
 
-// X 0.0.2 — src/syscall/rlimit_stub.x
+// X 0.0.3 — src/syscall/rlimit_stub.x
 module syscall
 
 import unsafe as _

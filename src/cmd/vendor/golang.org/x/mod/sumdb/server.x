@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package sumdb implements the HTTP protocols for serving or accessing a module checksum database.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/mod/sumdb/server.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/mod/sumdb/server.x
 module sumdb
 
 import bytes

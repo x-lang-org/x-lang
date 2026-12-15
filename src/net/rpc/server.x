@@ -126,7 +126,7 @@
 // client.
 // 
 
-// X 0.0.2 — src/net/rpc/server.x
+// X 0.0.3 — src/net/rpc/server.x
 module rpc
 
 import bufio

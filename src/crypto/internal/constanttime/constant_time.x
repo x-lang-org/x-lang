@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/crypto/internal/constanttime/constant_time.x
+// X 0.0.3 — src/crypto/internal/constanttime/constant_time.x
 module constanttime
 
 // select returns x if v == 1 and y if v == 0.

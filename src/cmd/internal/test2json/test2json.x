@@ -6,7 +6,7 @@
 //
 // See the cmd/test2json documentation for details of the JSON encoding.
 
-// X 0.0.2 — src/cmd/internal/test2json/test2json.x
+// X 0.0.3 — src/cmd/internal/test2json/test2json.x
 module test2json
 
 import bytes

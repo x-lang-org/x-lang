@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/gc_test.x
+// X 0.0.3 — src/runtime/gc_test.x
 module runtime_test
 
 import fmt
@@ -859,7 +859,7 @@ export function test_detect_finalizer_and_cleanup_leaks(mutable t: &testing::T) 
         }
         want_symbolized_locations += 1
     }
-    if strings::count(sp[0], "main.DetectFinalizerAndCleanupLeaks()") != want_symbolized_locations {
+    if strings::count(sp[0], "main.detect_finalizer_and_cleanup_leaks()") != want_symbolized_locations {
         t.fatalf("expected %d symbolized locations, got:\n%s", want_symbolized_locations, got)
     }
 }

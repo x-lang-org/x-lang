@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/mgcpacer.x
+// X 0.0.3 — src/runtime/mgcpacer.x
 module runtime
 
 import internal.cpu
@@ -20,12 +20,12 @@ import unsafe as _
 const GC_GOAL_UTILIZATION_inner = GC_BACKGROUND_UTILIZATION_inner
 
 // GC_BACKGROUND_UTILIZATION_inner is the fixed CPU utilization for background
-// marking. It must be <= gcGoalUtilization. The difference between
-// gcGoalUtilization and gcBackgroundUtilization will be made up by
+// marking. It must be <= gcxalUtilization. The difference between
+// gcxalUtilization and gcBackgroundUtilization will be made up by
 // mark assists. The scheduler will aim to use within 50% of this
 // goal.
 // As a general rule, there's little reason to set gcBackgroundUtilization
-// < gcGoalUtilization. One reason might be in mostly idle applications,
+// < gcxalUtilization. One reason might be in mostly idle applications,
 // where tasks are unlikely to assist at all, so the actual
 // utilization will be lower than the goal. But this is moot point
 // because the idle mark workers already soak up idle CPU resources.

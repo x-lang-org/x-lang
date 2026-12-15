@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !amd64 && !arm && !arm64 && !loong64 && !mips64le && !mips64 && !ppc64le && !ppc64 && !riscv64 && !s390x
 
-// X 0.0.2 — src/internal/bytealg/count_generic.x
+// X 0.0.3 — src/internal/bytealg/count_generic.x
 module bytealg
 
 import unsafe as _

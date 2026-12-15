@@ -9,7 +9,7 @@
 // be obtained by following the instructions at
 // https://github.com/libimobiledevice/libimobiledevice.
 
-// X 0.0.2 — misc/ios/detect.x
+// X 0.0.3 — misc/ios/detect.x
 module main
 
 import bytes

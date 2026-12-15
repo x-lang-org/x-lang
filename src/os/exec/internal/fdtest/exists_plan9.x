@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build plan9
 
-// X 0.0.2 — src/os/exec/internal/fdtest/exists_plan9.x
+// X 0.0.3 — src/os/exec/internal/fdtest/exists_plan9.x
 module fdtest
 
 import syscall

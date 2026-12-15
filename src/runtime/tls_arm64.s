@@ -3,7 +3,6 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "funcdata.h"
 #include "textflag.h"
@@ -13,8 +12,8 @@ TEXT runtime·load_g(SB),NOSPLIT,$0
 #ifndef GOOS_darwin
 #ifndef GOOS_openbsd
 #ifndef GOOS_windows
-	MOVB	runtime·iscgo(SB), R0
-	CBZ	R0, nocgo
+	MOVB	runtime·iscx(SB), R0
+	CBZ	R0, nocx
 #endif
 #endif
 #endif
@@ -27,15 +26,15 @@ TEXT runtime·load_g(SB),NOSPLIT,$0
 	MOVD	runtime·tls_g(SB), R27
 	MOVD	(R0)(R27), g
 
-nocgo:
+nocx:
 	RET
 
 TEXT runtime·save_g(SB),NOSPLIT,$0
 #ifndef GOOS_darwin
 #ifndef GOOS_openbsd
 #ifndef GOOS_windows
-	MOVB	runtime·iscgo(SB), R0
-	CBZ	R0, nocgo
+	MOVB	runtime·iscx(SB), R0
+	CBZ	R0, nocx
 #endif
 #endif
 #endif
@@ -48,7 +47,7 @@ TEXT runtime·save_g(SB),NOSPLIT,$0
 	MOVD	runtime·tls_g(SB), R27
 	MOVD	g, (R0)(R27)
 
-nocgo:
+nocx:
 	RET
 
 #ifdef TLSG_IS_VARIABLE

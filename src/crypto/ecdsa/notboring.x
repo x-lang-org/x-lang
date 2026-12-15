@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !boringcrypto
 
-// X 0.0.2 — src/crypto/ecdsa/notboring.x
+// X 0.0.3 — src/crypto/ecdsa/notboring.x
 module ecdsa
 
 import crypto.internal.boring

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/internal/obj/x86/ytab.x
+// X 0.0.3 — src/cmd/internal/obj/x86/ytab.x
 module x86
 
 // ARG_LIST_MAX specifies upper arg count limit expected to be carried by obj.Prog.

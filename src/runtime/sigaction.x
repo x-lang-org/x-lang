@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (linux && !386 && !amd64 && !arm64 && !loong64 && !ppc64 && !ppc64le) || (freebsd && !amd64)
 
-// X 0.0.2 — src/runtime/sigaction.x
+// X 0.0.3 — src/runtime/sigaction.x
 module runtime
 
 //x:nosplit

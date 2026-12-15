@@ -1,0 +1,26 @@
+name: X Telemetry Proposals
+description: Changes to the telemetry upload configuration
+title: "telemetry/config: proposal title"
+labels: ["Telemetry-Proposal"]
+body:
+- type: textarea
+  attributes:
+    label: Summary
+    description: >
+      What change are you proposing to the upload configuration, and why?
+      For new upload configuration, which new counters will be collected, what
+      do they measure, and why is it important to collect them?
+      Note that uploaded data must not carry sensitive user information.
+      See [CONTRIBUTING.md](https://github.com/x-lang-org/x-lang/blob/master/CONTRIBUTING.md)
+      for more details on contributing to X.
+  validations:
+    required: true
+- type: input
+  attributes:
+    label: Proposed Config Change
+    description: >
+      A change containing proposed updates to the telemetry chart configuration.
+      Please describe the format of the configuration change and link to the
+      relevant files or discussion.
+  validations:
+    required: true

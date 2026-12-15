@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !aix && !linux && (ppc64 || ppc64le)
 
-// X 0.0.2 — src/vendor/golang.org/x/sys/cpu/cpu_other_ppc64x.x
+// X 0.0.3 — src/vendor/golang.org/x/sys/cpu/cpu_other_ppc64x.x
 module cpu
 
 import unsafe as _

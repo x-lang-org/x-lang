@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !ios && !android
 
-// X 0.0.2 — src/time/zoneinfo_goroot.x
+// X 0.0.3 — src/time/zoneinfo_goroot.x
 module time
 
 import unsafe as _

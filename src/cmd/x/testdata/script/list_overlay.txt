@@ -20,7 +20,7 @@ go list -overlay overlay.json -f '{{.GoFiles}}' ./dir3 # overlay removes that fi
 go list -overlay overlay.json ./...
 cmp stdout want-list.txt
 
-# TODO(#39958): assembly files, C files, files that require cgo preprocessing
+# TODO(#39958): assembly files, C files, files that require cx preprocessing
 
 -- want-list.txt --
 m

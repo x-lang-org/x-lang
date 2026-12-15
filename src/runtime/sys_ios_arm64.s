@@ -3,10 +3,9 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "textflag.h"
-#include "cgo/abi_arm64.h"
+#include "cx/abi_arm64.h"
 
 TEXT runtime·chdir_trampoline(SB),NOSPLIT,$0
 	MOVD	0(R0), R0	// arg 1 path

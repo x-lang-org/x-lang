@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Constants
 
-// X 0.0.2 — src/debug/dwarf/const.x
+// X 0.0.3 — src/debug/dwarf/const.x
 module dwarf
 
 // An Attr identifies the attribute type in a DWARF `Entry.field`.

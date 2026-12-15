@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/runtime2.x
+// X 0.0.3 — src/runtime/runtime2.x
 module runtime
 
 import internal.abi
@@ -75,7 +75,7 @@ const GPREEMPTED = 9
 const GLEAKED = 10
 
 // GDEADEXTRA is a _Gdead task that's attached to an extra M
-// used for cgo callbacks.
+// used for cx callbacks.
 const GDEADEXTRA = 11
 
 // GSCAN combined with one of the above states other than
@@ -422,7 +422,7 @@ struct G_inner {
     in_mark_assist: boolean,
     coroexit: boolean,
     raceignore: int8,
-    nocgocallback: boolean,
+    nocxcallback: boolean,
     tracking: boolean,
     tracking_seq: uint8,
     tracking_stamp: int64,
@@ -445,7 +445,7 @@ struct G_inner {
     startpc: uintptr,
     racectx: uintptr,
     waiting: &Sudog,
-    cgo_ctxt: [uintptr],
+    cx_ctxt: [uintptr],
     labels: unsafe::Pointer,
     timer: &Timer,
     sleep_when: int64,
@@ -502,7 +502,7 @@ struct M_inner {
     blocked: boolean,
     new_sigstack: boolean,
     printlock: int8,
-    incgo: boolean,
+    incx: boolean,
     isextra: boolean,
     is_extra_in_c: boolean,
     is_extra_in_sig: boolean,
@@ -511,10 +511,10 @@ struct M_inner {
     g0_stack_accurate: boolean,
     traceback: uint8,
     allp_snapshot: [&P],
-    ncgocall: uint64,
-    ncgo: int32,
-    cgo_callers_use: atomic::Uint32,
-    cgo_callers: &CgoCallers,
+    ncxcall: uint64,
+    ncx: int32,
+    cx_callers_use: atomic::Uint32,
+    cx_callers: &CxCallers,
     park: Note,
     alllink: &M_inner,
     schedlink: Muintptr,
@@ -568,8 +568,8 @@ function (self_recv: &MPadded).clear_allp_snapshot() {
     self_recv.m.clear_allp_snapshot()
 }
 
-function (self_recv: &MPadded).has_cgo_on_stack() -> boolean {
-    return self_recv.m.has_cgo_on_stack()
+function (self_recv: &MPadded).has_cx_on_stack() -> boolean {
+    return self_recv.m.has_cx_on_stack()
 }
 
 function (self_recv: &MPadded).snapshot_allp() -> [&P] {

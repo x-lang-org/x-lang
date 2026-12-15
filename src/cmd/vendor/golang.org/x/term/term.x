@@ -14,7 +14,7 @@
 //
 // Note that on non-Unix systems os.Stdin.Fd() may not be 0.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/term/term.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/term/term.x
 module term
 
 // State contains the state of a terminal.

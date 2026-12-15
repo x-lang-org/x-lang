@@ -3,7 +3,6 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 
 // See memmove Go doc for important implementation constraints.
@@ -281,7 +280,7 @@ backward_move_64loop:
 // use simd 128 instructions to implement memmove
 // n >= 256 bytes, check 16-byte alignment
 lsx_move_large:
-	MOVBU	internal∕cpu·Loong64+const_offsetLOONG64HasLSX(SB), R9
+	MOVBU	internal∕cpu·Loong64+const_OFFSET_LOONG64_HAS_LSX(SB), R9
 	BEQ	R9, move_large
 
 	// if (dst > src) && (dst < (src + count))
@@ -411,7 +410,7 @@ lsx_backward_move_tail:
 // use simd 256 instructions to implement memmove
 // n >= 256 bytes, check 32-byte alignment
 lasx_move_large:
-	MOVBU	internal∕cpu·Loong64+const_offsetLOONG64HasLASX(SB), R9
+	MOVBU	internal∕cpu·Loong64+const_OFFSET_LOONG64_HAS_LASX(SB), R9
 	BEQ	R9, lsx_move_large
 
 	// if (dst > src) && (dst < (src + count))

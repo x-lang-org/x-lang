@@ -1,4 +1,4 @@
-// X 0.0.2 — src/cmd/vendor/github.com/google/pprof/internal/driver/settings.x
+// X 0.0.3 — src/cmd/vendor/github.com/google/pprof/internal/driver/settings.x
 module driver
 
 import encoding.json

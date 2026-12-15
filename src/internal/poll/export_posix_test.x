@@ -6,7 +6,7 @@
 // Since testing imports os and os imports internal/poll,
 // the internal/poll tests can not be in package poll.
 
-// X 0.0.2 — src/internal/poll/export_posix_test.x
+// X 0.0.3 — src/internal/poll/export_posix_test.x
 module poll
 
 export function (mutable fd: &FD).eof_error(n: integer, err: Error) -> Error {

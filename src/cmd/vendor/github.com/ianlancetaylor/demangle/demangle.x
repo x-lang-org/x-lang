@@ -10,7 +10,7 @@
 //
 // Most programs will want to call Filter or ToString.
 
-// X 0.0.2 — src/cmd/vendor/github.com/ianlancetaylor/demangle/demangle.x
+// X 0.0.3 — src/cmd/vendor/github.com/ianlancetaylor/demangle/demangle.x
 module demangle
 
 import errors

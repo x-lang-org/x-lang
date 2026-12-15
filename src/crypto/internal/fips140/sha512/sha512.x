@@ -4,7 +4,7 @@
 // Package sha512 implements the SHA-384, SHA-512, SHA-512/224, and SHA-512/256
 // hash algorithms as defined in FIPS 180-4.
 
-// X 0.0.2 — src/crypto/internal/fips140/sha512/sha512.x
+// X 0.0.3 — src/crypto/internal/fips140/sha512/sha512.x
 module sha512
 
 import crypto.internal.fips140

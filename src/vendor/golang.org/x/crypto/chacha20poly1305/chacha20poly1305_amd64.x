@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build gc && !purego
 
-// X 0.0.2 — src/vendor/golang.org/x/crypto/chacha20poly1305/chacha20poly1305_amd64.x
+// X 0.0.3 — src/vendor/golang.org/x/crypto/chacha20poly1305/chacha20poly1305_amd64.x
 module chacha20poly1305
 
 import encoding.binary

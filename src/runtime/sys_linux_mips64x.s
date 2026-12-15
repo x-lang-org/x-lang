@@ -9,7 +9,6 @@
 //
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "textflag.h"
 
@@ -231,26 +230,26 @@ TEXT runtime·walltime(SB),NOSPLIT,$16-12
 	MOVV	R29, R16	// R16 is unchanged by C code
 	MOVV	R29, R1
 
-	MOVV	g_m(g), R17	// R17 = m
+	MOVV	G_inner_m(g), R17	// R17 = m
 
 	// Set vdsoPC and vdsoSP for SIGPROF traceback.
 	// Save the old values on stack and restore them on exit,
 	// so this function is reentrant.
-	MOVV	m_vdsoPC(R17), R2
-	MOVV	m_vdsoSP(R17), R3
+	MOVV	M_inner_vdso_pc(R17), R2
+	MOVV	M_inner_vdso_sp(R17), R3
 	MOVV	R2, 8(R29)
 	MOVV	R3, 16(R29)
 
 	MOVV	$ret-8(FP), R2 // caller's SP
-	MOVV	R31, m_vdsoPC(R17)
-	MOVV	R2, m_vdsoSP(R17)
+	MOVV	R31, M_inner_vdso_pc(R17)
+	MOVV	R2, M_inner_vdso_sp(R17)
 
-	MOVV	m_curg(R17), R4
+	MOVV	M_inner_curg(R17), R4
 	MOVV	g, R5
 	BNE	R4, R5, noswitch
 
-	MOVV	m_g0(R17), R4
-	MOVV	(g_sched+gobuf_sp)(R4), R1	// Set SP to g0 stack
+	MOVV	M_inner_g0(R17), R4
+	MOVV	(G_inner_sched+Gobuf_sp)(R4), R1	// Set SP to g0 stack
 
 noswitch:
 	SUBV	$16, R1
@@ -284,9 +283,9 @@ finish:
 	// and no one will care about vdsoPC. If we are in a signal handler,
 	// we cannot receive another signal.
 	MOVV	16(R29), R1
-	MOVV	R1, m_vdsoSP(R17)
+	MOVV	R1, M_inner_vdso_sp(R17)
 	MOVV	8(R29), R1
-	MOVV	R1, m_vdsoPC(R17)
+	MOVV	R1, M_inner_vdso_pc(R17)
 
 	MOVV	R3, sec+0(FP)
 	MOVW	R5, nsec+8(FP)
@@ -301,26 +300,26 @@ TEXT runtime·nanotime1(SB),NOSPLIT,$16-8
 	MOVV	R29, R16	// R16 is unchanged by C code
 	MOVV	R29, R1
 
-	MOVV	g_m(g), R17	// R17 = m
+	MOVV	G_inner_m(g), R17	// R17 = m
 
 	// Set vdsoPC and vdsoSP for SIGPROF traceback.
 	// Save the old values on stack and restore them on exit,
 	// so this function is reentrant.
-	MOVV	m_vdsoPC(R17), R2
-	MOVV	m_vdsoSP(R17), R3
+	MOVV	M_inner_vdso_pc(R17), R2
+	MOVV	M_inner_vdso_sp(R17), R3
 	MOVV	R2, 8(R29)
 	MOVV	R3, 16(R29)
 
 	MOVV	$ret-8(FP), R2 // caller's SP
-	MOVV	R31, m_vdsoPC(R17)
-	MOVV	R2, m_vdsoSP(R17)
+	MOVV	R31, M_inner_vdso_pc(R17)
+	MOVV	R2, M_inner_vdso_sp(R17)
 
-	MOVV	m_curg(R17), R4
+	MOVV	M_inner_curg(R17), R4
 	MOVV	g, R5
 	BNE	R4, R5, noswitch
 
-	MOVV	m_g0(R17), R4
-	MOVV	(g_sched+gobuf_sp)(R4), R1	// Set SP to g0 stack
+	MOVV	M_inner_g0(R17), R4
+	MOVV	(G_inner_sched+Gobuf_sp)(R4), R1	// Set SP to g0 stack
 
 noswitch:
 	SUBV	$16, R1
@@ -352,9 +351,9 @@ finish:
 	// and no one will care about vdsoPC. If we are in a signal handler,
 	// we cannot receive another signal.
 	MOVV	16(R29), R1
-	MOVV	R1, m_vdsoSP(R17)
+	MOVV	R1, M_inner_vdso_sp(R17)
 	MOVV	8(R29), R1
-	MOVV	R1, m_vdsoPC(R17)
+	MOVV	R1, M_inner_vdso_pc(R17)
 
 	// sec is in R3, nsec in R5
 	// return nsec in R3
@@ -409,7 +408,7 @@ TEXT runtime·sigtramp(SB),NOSPLIT|TOPFRAME,$64
 
 	// this might be called in external code context,
 	// where g is not set.
-	MOVB	runtime·iscgo(SB), R1
+	MOVB	runtime·iscx(SB), R1
 	BEQ	R1, 2(PC)
 	JAL	runtime·load_g(SB)
 
@@ -420,7 +419,7 @@ TEXT runtime·sigtramp(SB),NOSPLIT|TOPFRAME,$64
 	JAL	(R1)
 	RET
 
-TEXT runtime·cgoSigtramp(SB),NOSPLIT,$0
+TEXT runtime·cxSigtramp(SB),NOSPLIT,$0
 	JMP	runtime·sigtramp(SB)
 
 TEXT runtime·mmap(SB),NOSPLIT|NOFRAME,$0
@@ -520,12 +519,12 @@ TEXT runtime·clone(SB),NOSPLIT|NOFRAME,$0
 	BEQ	R16, nog
 	BEQ	R17, nog
 
-	MOVV	R2, m_procid(R16)
+	MOVV	R2, M_inner_procid(R16)
 
 	// TODO: setup TLS.
 
 	// In child, set up new stack
-	MOVV	R16, g_m(R17)
+	MOVV	R16, G_inner_m(R17)
 	MOVV	R17, g
 	//CALL	runtime·stackcheck(SB)
 

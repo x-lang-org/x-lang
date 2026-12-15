@@ -9,7 +9,7 @@
 // mechanism to see if the function exists on a given system. Then execution
 // is branched to either continue the function call, or return an error.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/syscall_zos_s390x.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/sys/unix/syscall_zos_s390x.x
 module unix
 
 import bytes

@@ -2,5 +2,5 @@
 
 ### Go command {#go-command}
 
-### Cgo {#cgo}
+### Cx {#cx}
 

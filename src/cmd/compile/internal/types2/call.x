@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements typechecking of call and selector expressions.
 
-// X 0.0.2 — src/cmd/compile/internal/types2/call.x
+// X 0.0.3 — src/cmd/compile/internal/types2/call.x
 module types2
 
 import cmd.compile.internal.syntax
@@ -212,7 +212,7 @@ function (mutable check: &Checker).call_expr(mutable x: &Operand, call: &syntax:
             return predeclared_funcs[id].kind
         }
     }
-    let cgocall = x.mode() == CGOFUNC
+    let cxcall = x.mode() == CXFUNC
     let (u, mutable err) = common_under(x.typ(), function(t: Type, u: Type) -> &TypeError {
         {
             let (_, ok) = try_as<&Signature>(u)
@@ -274,7 +274,7 @@ function (mutable check: &Checker).call_expr(mutable x: &Operand, call: &syntax:
             x.mode_ = NOVALUE
         }
         1 => {
-            if cgocall {
+            if cxcall {
                 x.mode_ = COMMAERR
             } else {
                 x.mode_ = VALUE
@@ -551,7 +551,7 @@ function (mutable check: &Checker).arguments(mutable call: &syntax::CallExpr, mu
     return rsig
 }
 
-let cgo_prefixes = ([string; 8]) { "_Ciconst_", "_Cfconst_", "_Csconst_", "_Ctype_", "_Cvar_", "_Cfpvar_fp_", "_Cfunc_", "_Cmacro_" }
+let cx_prefixes = ([string; 8]) { "_Ciconst_", "_Cfconst_", "_Csconst_", "_Ctype_", "_Cvar_", "_Cfpvar_fp_", "_Cfunc_", "_Cmacro_" }
 
 function (mutable check: &Checker).selector(mutable x: &Operand, mutable e: &syntax::SelectorExpr, want_type: boolean) {
     let mutable obj: Object = nil
@@ -571,13 +571,13 @@ function (mutable check: &Checker).selector(mutable x: &Operand, mutable e: &syn
                     let mutable pkg = pname.imported_field
                     let mutable exp: Object = nil
                     let mutable func_mode = VALUE
-                    if pkg.cgo {
+                    if pkg.cx {
                         if sel == "malloc" {
                             sel = "_CMalloc"
                         } else {
-                            func_mode = CGOFUNC
+                            func_mode = CXFUNC
                         }
-                        for prefix in cgo_prefixes {
+                        for prefix in cx_prefixes {
                             exp = check.environment.lookup(prefix + sel)
                             if exp != nil {
                                 break
@@ -624,14 +624,14 @@ function (mutable check: &Checker).selector(mutable x: &Operand, mutable e: &syn
                             &Var as exp => {
                                 x.mode_ = VARIABLE
                                 x.typ_ = exp.object.typ
-                                if pkg.cgo and strings::has_prefix(exp.object.name_field, "_Cvar_") {
+                                if pkg.cx and strings::has_prefix(exp.object.name_field, "_Cvar_") {
                                     x.typ_ = (assert_as<&Pointer>(x.typ())).base
                                 }
                             }
                             &Func as exp => {
                                 x.mode_ = func_mode
                                 x.typ_ = exp.object.typ
-                                if pkg.cgo and strings::has_prefix(exp.object.name_field, "_Cmacro_") {
+                                if pkg.cx and strings::has_prefix(exp.object.name_field, "_Cmacro_") {
                                     x.mode_ = VALUE
                                     x.typ_ = (assert_as<&Signature>(x.typ())).results_field.vars[0].object.typ
                                 }

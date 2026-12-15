@@ -8,7 +8,7 @@
 // implement encoding.BinaryMarshaler and encoding.BinaryUnmarshaler to
 // marshal and unmarshal the internal state of the hash.
 
-// X 0.0.2 — src/crypto/sha512/sha512.x
+// X 0.0.3 — src/crypto/sha512/sha512.x
 module sha512
 
 import crypto

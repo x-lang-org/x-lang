@@ -4,7 +4,7 @@
 //x:build !race
 // Dummy race detection API, used when not built with -race.
 
-// X 0.0.2 — src/runtime/race0.x
+// X 0.0.3 — src/runtime/race0.x
 module runtime
 
 import unsafe

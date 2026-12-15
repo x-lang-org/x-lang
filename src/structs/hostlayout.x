@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/structs/hostlayout.x
+// X 0.0.3 — src/structs/hostlayout.x
 module structs
 
 // HostLayout marks a struct as using host memory layout. A struct with a

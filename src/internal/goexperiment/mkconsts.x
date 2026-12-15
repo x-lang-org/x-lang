@@ -4,7 +4,7 @@
 //x:build ignore
 // mkconsts generates const definition files for each GOEXPERIMENT.
 
-// X 0.0.2 — src/internal/goexperiment/mkconsts.x
+// X 0.0.3 — src/internal/goexperiment/mkconsts.x
 module main
 
 import bytes

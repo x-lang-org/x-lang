@@ -3,7 +3,6 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 
 // _rt0_wasm_js is not used itself. It only exists to mark the exported functions as alive.
@@ -20,7 +19,7 @@ TEXT _rt0_wasm_js(SB),NOSPLIT,$0
 // R0: argc (i32)
 // R1: argv (i32)
 TEXT wasm_export_run(SB),NOSPLIT,$0
-	MOVD $runtime·wasmStack+(m0Stack__size-16)(SB), SP
+	MOVD $runtime·wasmStack+(M0Stack__size-16)(SB), SP
 
 	Get SP
 	Get R0 // argc

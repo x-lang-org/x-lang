@@ -5,7 +5,7 @@
 // license that can be found in the LICENSE file.
 // This file implements Sizes.
 
-// X 0.0.2 — src/x/types/sizes.x
+// X 0.0.3 — src/x/types/sizes.x
 module types
 
 // Sizes defines the sizing functions for package unsafe.

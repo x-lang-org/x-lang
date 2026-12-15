@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/compress/lzw/writer_test.x
+// X 0.0.3 — src/compress/lzw/writer_test.x
 module lzw
 
 import bytes

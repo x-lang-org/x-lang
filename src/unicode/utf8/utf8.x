@@ -5,7 +5,7 @@
 // UTF-8. It includes functions to translate between runes and UTF-8 byte sequences.
 // See https://en.wikipedia.org/wiki/UTF-8
 
-// X 0.0.2 — src/unicode/utf8/utf8.x
+// X 0.0.3 — src/unicode/utf8/utf8.x
 module utf8
 
 export const RUNE_ERROR = '\uFFFD'

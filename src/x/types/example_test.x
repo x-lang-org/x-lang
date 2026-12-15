@@ -6,7 +6,7 @@
 //
 //x:build !android && !ios && !js && !wasip1
 
-// X 0.0.2 — src/x/types/example_test.x
+// X 0.0.3 — src/x/types/example_test.x
 module types_test
 
 import fmt

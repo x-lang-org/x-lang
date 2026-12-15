@@ -495,7 +495,7 @@
 // usual long division proofs apply essentially unaltered.
 // 
 
-// X 0.0.2 — src/math/big/natdiv.x
+// X 0.0.3 — src/math/big/natdiv.x
 module big
 
 import math.bits

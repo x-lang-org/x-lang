@@ -7,7 +7,6 @@
 //
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "textflag.h"
 
@@ -66,9 +65,9 @@ TEXT runtime·thr_new(SB),NOSPLIT,$-4
 TEXT runtime·thr_start(SB),NOSPLIT,$0
 	NOP	SP	// tell vet SP changed - stop checking offsets
 	MOVL	4(SP), AX // m
-	MOVL	m_g0(AX), BX
-	LEAL	m_tls(AX), BP
-	MOVL	m_id(AX), DI
+	MOVL	M_inner_g0(AX), BX
+	LEAL	M_inner_tls(AX), BP
+	MOVL	M_inner_id(AX), DI
 	ADDL	$7, DI
 	PUSHAL
 	PUSHL	$32
@@ -82,7 +81,7 @@ TEXT runtime·thr_start(SB),NOSPLIT,$0
 	get_tls(CX)
 	MOVL	BX, g(CX)
 
-	MOVL	AX, g_m(BX)
+	MOVL	AX, G_inner_m(BX)
 	CALL	runtime·stackcheck(SB)		// smashes AX
 	CALL	runtime·mstart(SB)
 

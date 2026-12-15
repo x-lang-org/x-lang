@@ -227,13 +227,13 @@ pkg syscall (darwin-386), func Mprotect([]uint8, int) error
 pkg syscall (darwin-386), func Munlock([]uint8) error
 pkg syscall (darwin-386), func Munlockall() error
 pkg syscall (darwin-386), func SendmsgN(int, []uint8, []uint8, Sockaddr, int) (int, error)
-pkg syscall (darwin-386-cgo), func FcntlFlock(uintptr, int, *Flock_t) error
-pkg syscall (darwin-386-cgo), func Mlock([]uint8) error
-pkg syscall (darwin-386-cgo), func Mlockall(int) error
-pkg syscall (darwin-386-cgo), func Mprotect([]uint8, int) error
-pkg syscall (darwin-386-cgo), func Munlock([]uint8) error
-pkg syscall (darwin-386-cgo), func Munlockall() error
-pkg syscall (darwin-386-cgo), func SendmsgN(int, []uint8, []uint8, Sockaddr, int) (int, error)
+pkg syscall (darwin-386-cx), func FcntlFlock(uintptr, int, *Flock_t) error
+pkg syscall (darwin-386-cx), func Mlock([]uint8) error
+pkg syscall (darwin-386-cx), func Mlockall(int) error
+pkg syscall (darwin-386-cx), func Mprotect([]uint8, int) error
+pkg syscall (darwin-386-cx), func Munlock([]uint8) error
+pkg syscall (darwin-386-cx), func Munlockall() error
+pkg syscall (darwin-386-cx), func SendmsgN(int, []uint8, []uint8, Sockaddr, int) (int, error)
 pkg syscall (darwin-amd64), func FcntlFlock(uintptr, int, *Flock_t) error
 pkg syscall (darwin-amd64), func Mlock([]uint8) error
 pkg syscall (darwin-amd64), func Mlockall(int) error
@@ -241,13 +241,13 @@ pkg syscall (darwin-amd64), func Mprotect([]uint8, int) error
 pkg syscall (darwin-amd64), func Munlock([]uint8) error
 pkg syscall (darwin-amd64), func Munlockall() error
 pkg syscall (darwin-amd64), func SendmsgN(int, []uint8, []uint8, Sockaddr, int) (int, error)
-pkg syscall (darwin-amd64-cgo), func FcntlFlock(uintptr, int, *Flock_t) error
-pkg syscall (darwin-amd64-cgo), func Mlock([]uint8) error
-pkg syscall (darwin-amd64-cgo), func Mlockall(int) error
-pkg syscall (darwin-amd64-cgo), func Mprotect([]uint8, int) error
-pkg syscall (darwin-amd64-cgo), func Munlock([]uint8) error
-pkg syscall (darwin-amd64-cgo), func Munlockall() error
-pkg syscall (darwin-amd64-cgo), func SendmsgN(int, []uint8, []uint8, Sockaddr, int) (int, error)
+pkg syscall (darwin-amd64-cx), func FcntlFlock(uintptr, int, *Flock_t) error
+pkg syscall (darwin-amd64-cx), func Mlock([]uint8) error
+pkg syscall (darwin-amd64-cx), func Mlockall(int) error
+pkg syscall (darwin-amd64-cx), func Mprotect([]uint8, int) error
+pkg syscall (darwin-amd64-cx), func Munlock([]uint8) error
+pkg syscall (darwin-amd64-cx), func Munlockall() error
+pkg syscall (darwin-amd64-cx), func SendmsgN(int, []uint8, []uint8, Sockaddr, int) (int, error)
 pkg syscall (freebsd-386), const AF_INET6_SDP = 42
 pkg syscall (freebsd-386), const AF_INET6_SDP ideal-int
 pkg syscall (freebsd-386), const AF_INET_SDP = 40
@@ -321,79 +321,79 @@ pkg syscall (freebsd-386), type Termios struct, Ispeed uint32
 pkg syscall (freebsd-386), type Termios struct, Lflag uint32
 pkg syscall (freebsd-386), type Termios struct, Oflag uint32
 pkg syscall (freebsd-386), type Termios struct, Ospeed uint32
-pkg syscall (freebsd-386-cgo), const AF_INET6_SDP = 42
-pkg syscall (freebsd-386-cgo), const AF_INET6_SDP ideal-int
-pkg syscall (freebsd-386-cgo), const AF_INET_SDP = 40
-pkg syscall (freebsd-386-cgo), const AF_INET_SDP ideal-int
-pkg syscall (freebsd-386-cgo), const AF_MAX = 42
-pkg syscall (freebsd-386-cgo), const DLT_MATCHING_MAX = 246
-pkg syscall (freebsd-386-cgo), const DLT_MPEG_2_TS = 243
-pkg syscall (freebsd-386-cgo), const DLT_MPEG_2_TS ideal-int
-pkg syscall (freebsd-386-cgo), const DLT_NFC_LLCP = 245
-pkg syscall (freebsd-386-cgo), const DLT_NFC_LLCP ideal-int
-pkg syscall (freebsd-386-cgo), const DLT_NG40 = 244
-pkg syscall (freebsd-386-cgo), const DLT_NG40 ideal-int
-pkg syscall (freebsd-386-cgo), const ELAST = 96
-pkg syscall (freebsd-386-cgo), const ENOTRECOVERABLE = 95
-pkg syscall (freebsd-386-cgo), const ENOTRECOVERABLE Errno
-pkg syscall (freebsd-386-cgo), const EOWNERDEAD = 96
-pkg syscall (freebsd-386-cgo), const EOWNERDEAD Errno
-pkg syscall (freebsd-386-cgo), const EV_DROP = 4096
-pkg syscall (freebsd-386-cgo), const EV_DROP ideal-int
-pkg syscall (freebsd-386-cgo), const IPPROTO_MPLS = 137
-pkg syscall (freebsd-386-cgo), const IPPROTO_MPLS ideal-int
-pkg syscall (freebsd-386-cgo), const MAP_ALIGNED_SUPER = 16777216
-pkg syscall (freebsd-386-cgo), const MAP_ALIGNED_SUPER ideal-int
-pkg syscall (freebsd-386-cgo), const MAP_ALIGNMENT_MASK = -16777216
-pkg syscall (freebsd-386-cgo), const MAP_ALIGNMENT_MASK ideal-int
-pkg syscall (freebsd-386-cgo), const MAP_ALIGNMENT_SHIFT = 24
-pkg syscall (freebsd-386-cgo), const MAP_ALIGNMENT_SHIFT ideal-int
-pkg syscall (freebsd-386-cgo), const MSG_CMSG_CLOEXEC = 262144
-pkg syscall (freebsd-386-cgo), const MSG_CMSG_CLOEXEC ideal-int
-pkg syscall (freebsd-386-cgo), const NAME_MAX = 255
-pkg syscall (freebsd-386-cgo), const NAME_MAX ideal-int
-pkg syscall (freebsd-386-cgo), const O_CLOEXEC = 1048576
-pkg syscall (freebsd-386-cgo), const RTF_GWFLAG_COMPAT = 2147483648
-pkg syscall (freebsd-386-cgo), const RTF_GWFLAG_COMPAT ideal-int
-pkg syscall (freebsd-386-cgo), const RT_NORTREF = 2
-pkg syscall (freebsd-386-cgo), const RT_NORTREF ideal-int
-pkg syscall (freebsd-386-cgo), const SIGLIBRT = 33
-pkg syscall (freebsd-386-cgo), const SIGLIBRT Signal
-pkg syscall (freebsd-386-cgo), const SOCK_CLOEXEC = 268435456
-pkg syscall (freebsd-386-cgo), const SOCK_CLOEXEC ideal-int
-pkg syscall (freebsd-386-cgo), const SOCK_NONBLOCK = 536870912
-pkg syscall (freebsd-386-cgo), const SOCK_NONBLOCK ideal-int
-pkg syscall (freebsd-386-cgo), const SO_VENDOR = 2147483648
-pkg syscall (freebsd-386-cgo), const SO_VENDOR ideal-int
-pkg syscall (freebsd-386-cgo), const SYS_ACCEPT4 = 541
-pkg syscall (freebsd-386-cgo), const SYS_ACCEPT4 ideal-int
-pkg syscall (freebsd-386-cgo), const SYS_BINDAT = 538
-pkg syscall (freebsd-386-cgo), const SYS_BINDAT ideal-int
-pkg syscall (freebsd-386-cgo), const SYS_CHFLAGSAT = 540
-pkg syscall (freebsd-386-cgo), const SYS_CHFLAGSAT ideal-int
-pkg syscall (freebsd-386-cgo), const SYS_CONNECTAT = 539
-pkg syscall (freebsd-386-cgo), const SYS_CONNECTAT ideal-int
-pkg syscall (freebsd-386-cgo), const SYS_PIPE2 = 542
-pkg syscall (freebsd-386-cgo), const SYS_PIPE2 ideal-int
-pkg syscall (freebsd-386-cgo), const SYS_PROCCTL = 544
-pkg syscall (freebsd-386-cgo), const SYS_PROCCTL ideal-int
-pkg syscall (freebsd-386-cgo), const TCP_VENDOR = 2147483648
-pkg syscall (freebsd-386-cgo), const TCP_VENDOR ideal-int
-pkg syscall (freebsd-386-cgo), const WEXITED = 16
-pkg syscall (freebsd-386-cgo), const WEXITED ideal-int
-pkg syscall (freebsd-386-cgo), const WTRAPPED = 32
-pkg syscall (freebsd-386-cgo), const WTRAPPED ideal-int
-pkg syscall (freebsd-386-cgo), func Accept4(int, int) (int, Sockaddr, error)
-pkg syscall (freebsd-386-cgo), func FcntlFlock(uintptr, int, *Flock_t) error
-pkg syscall (freebsd-386-cgo), func SendmsgN(int, []uint8, []uint8, Sockaddr, int) (int, error)
-pkg syscall (freebsd-386-cgo), type Termios struct
-pkg syscall (freebsd-386-cgo), type Termios struct, Cc [20]uint8
-pkg syscall (freebsd-386-cgo), type Termios struct, Cflag uint32
-pkg syscall (freebsd-386-cgo), type Termios struct, Iflag uint32
-pkg syscall (freebsd-386-cgo), type Termios struct, Ispeed uint32
-pkg syscall (freebsd-386-cgo), type Termios struct, Lflag uint32
-pkg syscall (freebsd-386-cgo), type Termios struct, Oflag uint32
-pkg syscall (freebsd-386-cgo), type Termios struct, Ospeed uint32
+pkg syscall (freebsd-386-cx), const AF_INET6_SDP = 42
+pkg syscall (freebsd-386-cx), const AF_INET6_SDP ideal-int
+pkg syscall (freebsd-386-cx), const AF_INET_SDP = 40
+pkg syscall (freebsd-386-cx), const AF_INET_SDP ideal-int
+pkg syscall (freebsd-386-cx), const AF_MAX = 42
+pkg syscall (freebsd-386-cx), const DLT_MATCHING_MAX = 246
+pkg syscall (freebsd-386-cx), const DLT_MPEG_2_TS = 243
+pkg syscall (freebsd-386-cx), const DLT_MPEG_2_TS ideal-int
+pkg syscall (freebsd-386-cx), const DLT_NFC_LLCP = 245
+pkg syscall (freebsd-386-cx), const DLT_NFC_LLCP ideal-int
+pkg syscall (freebsd-386-cx), const DLT_NG40 = 244
+pkg syscall (freebsd-386-cx), const DLT_NG40 ideal-int
+pkg syscall (freebsd-386-cx), const ELAST = 96
+pkg syscall (freebsd-386-cx), const ENOTRECOVERABLE = 95
+pkg syscall (freebsd-386-cx), const ENOTRECOVERABLE Errno
+pkg syscall (freebsd-386-cx), const EOWNERDEAD = 96
+pkg syscall (freebsd-386-cx), const EOWNERDEAD Errno
+pkg syscall (freebsd-386-cx), const EV_DROP = 4096
+pkg syscall (freebsd-386-cx), const EV_DROP ideal-int
+pkg syscall (freebsd-386-cx), const IPPROTO_MPLS = 137
+pkg syscall (freebsd-386-cx), const IPPROTO_MPLS ideal-int
+pkg syscall (freebsd-386-cx), const MAP_ALIGNED_SUPER = 16777216
+pkg syscall (freebsd-386-cx), const MAP_ALIGNED_SUPER ideal-int
+pkg syscall (freebsd-386-cx), const MAP_ALIGNMENT_MASK = -16777216
+pkg syscall (freebsd-386-cx), const MAP_ALIGNMENT_MASK ideal-int
+pkg syscall (freebsd-386-cx), const MAP_ALIGNMENT_SHIFT = 24
+pkg syscall (freebsd-386-cx), const MAP_ALIGNMENT_SHIFT ideal-int
+pkg syscall (freebsd-386-cx), const MSG_CMSG_CLOEXEC = 262144
+pkg syscall (freebsd-386-cx), const MSG_CMSG_CLOEXEC ideal-int
+pkg syscall (freebsd-386-cx), const NAME_MAX = 255
+pkg syscall (freebsd-386-cx), const NAME_MAX ideal-int
+pkg syscall (freebsd-386-cx), const O_CLOEXEC = 1048576
+pkg syscall (freebsd-386-cx), const RTF_GWFLAG_COMPAT = 2147483648
+pkg syscall (freebsd-386-cx), const RTF_GWFLAG_COMPAT ideal-int
+pkg syscall (freebsd-386-cx), const RT_NORTREF = 2
+pkg syscall (freebsd-386-cx), const RT_NORTREF ideal-int
+pkg syscall (freebsd-386-cx), const SIGLIBRT = 33
+pkg syscall (freebsd-386-cx), const SIGLIBRT Signal
+pkg syscall (freebsd-386-cx), const SOCK_CLOEXEC = 268435456
+pkg syscall (freebsd-386-cx), const SOCK_CLOEXEC ideal-int
+pkg syscall (freebsd-386-cx), const SOCK_NONBLOCK = 536870912
+pkg syscall (freebsd-386-cx), const SOCK_NONBLOCK ideal-int
+pkg syscall (freebsd-386-cx), const SO_VENDOR = 2147483648
+pkg syscall (freebsd-386-cx), const SO_VENDOR ideal-int
+pkg syscall (freebsd-386-cx), const SYS_ACCEPT4 = 541
+pkg syscall (freebsd-386-cx), const SYS_ACCEPT4 ideal-int
+pkg syscall (freebsd-386-cx), const SYS_BINDAT = 538
+pkg syscall (freebsd-386-cx), const SYS_BINDAT ideal-int
+pkg syscall (freebsd-386-cx), const SYS_CHFLAGSAT = 540
+pkg syscall (freebsd-386-cx), const SYS_CHFLAGSAT ideal-int
+pkg syscall (freebsd-386-cx), const SYS_CONNECTAT = 539
+pkg syscall (freebsd-386-cx), const SYS_CONNECTAT ideal-int
+pkg syscall (freebsd-386-cx), const SYS_PIPE2 = 542
+pkg syscall (freebsd-386-cx), const SYS_PIPE2 ideal-int
+pkg syscall (freebsd-386-cx), const SYS_PROCCTL = 544
+pkg syscall (freebsd-386-cx), const SYS_PROCCTL ideal-int
+pkg syscall (freebsd-386-cx), const TCP_VENDOR = 2147483648
+pkg syscall (freebsd-386-cx), const TCP_VENDOR ideal-int
+pkg syscall (freebsd-386-cx), const WEXITED = 16
+pkg syscall (freebsd-386-cx), const WEXITED ideal-int
+pkg syscall (freebsd-386-cx), const WTRAPPED = 32
+pkg syscall (freebsd-386-cx), const WTRAPPED ideal-int
+pkg syscall (freebsd-386-cx), func Accept4(int, int) (int, Sockaddr, error)
+pkg syscall (freebsd-386-cx), func FcntlFlock(uintptr, int, *Flock_t) error
+pkg syscall (freebsd-386-cx), func SendmsgN(int, []uint8, []uint8, Sockaddr, int) (int, error)
+pkg syscall (freebsd-386-cx), type Termios struct
+pkg syscall (freebsd-386-cx), type Termios struct, Cc [20]uint8
+pkg syscall (freebsd-386-cx), type Termios struct, Cflag uint32
+pkg syscall (freebsd-386-cx), type Termios struct, Iflag uint32
+pkg syscall (freebsd-386-cx), type Termios struct, Ispeed uint32
+pkg syscall (freebsd-386-cx), type Termios struct, Lflag uint32
+pkg syscall (freebsd-386-cx), type Termios struct, Oflag uint32
+pkg syscall (freebsd-386-cx), type Termios struct, Ospeed uint32
 pkg syscall (freebsd-amd64), const AF_INET6_SDP = 42
 pkg syscall (freebsd-amd64), const AF_INET6_SDP ideal-int
 pkg syscall (freebsd-amd64), const AF_INET_SDP = 40
@@ -469,81 +469,81 @@ pkg syscall (freebsd-amd64), type Termios struct, Ispeed uint32
 pkg syscall (freebsd-amd64), type Termios struct, Lflag uint32
 pkg syscall (freebsd-amd64), type Termios struct, Oflag uint32
 pkg syscall (freebsd-amd64), type Termios struct, Ospeed uint32
-pkg syscall (freebsd-amd64-cgo), const AF_INET6_SDP = 42
-pkg syscall (freebsd-amd64-cgo), const AF_INET6_SDP ideal-int
-pkg syscall (freebsd-amd64-cgo), const AF_INET_SDP = 40
-pkg syscall (freebsd-amd64-cgo), const AF_INET_SDP ideal-int
-pkg syscall (freebsd-amd64-cgo), const AF_MAX = 42
-pkg syscall (freebsd-amd64-cgo), const DLT_MATCHING_MAX = 246
-pkg syscall (freebsd-amd64-cgo), const DLT_MPEG_2_TS = 243
-pkg syscall (freebsd-amd64-cgo), const DLT_MPEG_2_TS ideal-int
-pkg syscall (freebsd-amd64-cgo), const DLT_NFC_LLCP = 245
-pkg syscall (freebsd-amd64-cgo), const DLT_NFC_LLCP ideal-int
-pkg syscall (freebsd-amd64-cgo), const DLT_NG40 = 244
-pkg syscall (freebsd-amd64-cgo), const DLT_NG40 ideal-int
-pkg syscall (freebsd-amd64-cgo), const ELAST = 96
-pkg syscall (freebsd-amd64-cgo), const ENOTRECOVERABLE = 95
-pkg syscall (freebsd-amd64-cgo), const ENOTRECOVERABLE Errno
-pkg syscall (freebsd-amd64-cgo), const EOWNERDEAD = 96
-pkg syscall (freebsd-amd64-cgo), const EOWNERDEAD Errno
-pkg syscall (freebsd-amd64-cgo), const EV_DROP = 4096
-pkg syscall (freebsd-amd64-cgo), const EV_DROP ideal-int
-pkg syscall (freebsd-amd64-cgo), const IPPROTO_MPLS = 137
-pkg syscall (freebsd-amd64-cgo), const IPPROTO_MPLS ideal-int
-pkg syscall (freebsd-amd64-cgo), const MAP_32BIT = 524288
-pkg syscall (freebsd-amd64-cgo), const MAP_32BIT ideal-int
-pkg syscall (freebsd-amd64-cgo), const MAP_ALIGNED_SUPER = 16777216
-pkg syscall (freebsd-amd64-cgo), const MAP_ALIGNED_SUPER ideal-int
-pkg syscall (freebsd-amd64-cgo), const MAP_ALIGNMENT_MASK = -16777216
-pkg syscall (freebsd-amd64-cgo), const MAP_ALIGNMENT_MASK ideal-int
-pkg syscall (freebsd-amd64-cgo), const MAP_ALIGNMENT_SHIFT = 24
-pkg syscall (freebsd-amd64-cgo), const MAP_ALIGNMENT_SHIFT ideal-int
-pkg syscall (freebsd-amd64-cgo), const MSG_CMSG_CLOEXEC = 262144
-pkg syscall (freebsd-amd64-cgo), const MSG_CMSG_CLOEXEC ideal-int
-pkg syscall (freebsd-amd64-cgo), const NAME_MAX = 255
-pkg syscall (freebsd-amd64-cgo), const NAME_MAX ideal-int
-pkg syscall (freebsd-amd64-cgo), const O_CLOEXEC = 1048576
-pkg syscall (freebsd-amd64-cgo), const RTF_GWFLAG_COMPAT = 2147483648
-pkg syscall (freebsd-amd64-cgo), const RTF_GWFLAG_COMPAT ideal-int
-pkg syscall (freebsd-amd64-cgo), const RT_NORTREF = 2
-pkg syscall (freebsd-amd64-cgo), const RT_NORTREF ideal-int
-pkg syscall (freebsd-amd64-cgo), const SIGLIBRT = 33
-pkg syscall (freebsd-amd64-cgo), const SIGLIBRT Signal
-pkg syscall (freebsd-amd64-cgo), const SOCK_CLOEXEC = 268435456
-pkg syscall (freebsd-amd64-cgo), const SOCK_CLOEXEC ideal-int
-pkg syscall (freebsd-amd64-cgo), const SOCK_NONBLOCK = 536870912
-pkg syscall (freebsd-amd64-cgo), const SOCK_NONBLOCK ideal-int
-pkg syscall (freebsd-amd64-cgo), const SO_VENDOR = 2147483648
-pkg syscall (freebsd-amd64-cgo), const SO_VENDOR ideal-int
-pkg syscall (freebsd-amd64-cgo), const SYS_ACCEPT4 = 541
-pkg syscall (freebsd-amd64-cgo), const SYS_ACCEPT4 ideal-int
-pkg syscall (freebsd-amd64-cgo), const SYS_BINDAT = 538
-pkg syscall (freebsd-amd64-cgo), const SYS_BINDAT ideal-int
-pkg syscall (freebsd-amd64-cgo), const SYS_CHFLAGSAT = 540
-pkg syscall (freebsd-amd64-cgo), const SYS_CHFLAGSAT ideal-int
-pkg syscall (freebsd-amd64-cgo), const SYS_CONNECTAT = 539
-pkg syscall (freebsd-amd64-cgo), const SYS_CONNECTAT ideal-int
-pkg syscall (freebsd-amd64-cgo), const SYS_PIPE2 = 542
-pkg syscall (freebsd-amd64-cgo), const SYS_PIPE2 ideal-int
-pkg syscall (freebsd-amd64-cgo), const SYS_PROCCTL = 544
-pkg syscall (freebsd-amd64-cgo), const SYS_PROCCTL ideal-int
-pkg syscall (freebsd-amd64-cgo), const TCP_VENDOR = 2147483648
-pkg syscall (freebsd-amd64-cgo), const TCP_VENDOR ideal-int
-pkg syscall (freebsd-amd64-cgo), const WEXITED = 16
-pkg syscall (freebsd-amd64-cgo), const WEXITED ideal-int
-pkg syscall (freebsd-amd64-cgo), const WTRAPPED = 32
-pkg syscall (freebsd-amd64-cgo), const WTRAPPED ideal-int
-pkg syscall (freebsd-amd64-cgo), func Accept4(int, int) (int, Sockaddr, error)
-pkg syscall (freebsd-amd64-cgo), func FcntlFlock(uintptr, int, *Flock_t) error
-pkg syscall (freebsd-amd64-cgo), func SendmsgN(int, []uint8, []uint8, Sockaddr, int) (int, error)
-pkg syscall (freebsd-amd64-cgo), type Termios struct
-pkg syscall (freebsd-amd64-cgo), type Termios struct, Cc [20]uint8
-pkg syscall (freebsd-amd64-cgo), type Termios struct, Cflag uint32
-pkg syscall (freebsd-amd64-cgo), type Termios struct, Iflag uint32
-pkg syscall (freebsd-amd64-cgo), type Termios struct, Ispeed uint32
-pkg syscall (freebsd-amd64-cgo), type Termios struct, Lflag uint32
-pkg syscall (freebsd-amd64-cgo), type Termios struct, Oflag uint32
-pkg syscall (freebsd-amd64-cgo), type Termios struct, Ospeed uint32
+pkg syscall (freebsd-amd64-cx), const AF_INET6_SDP = 42
+pkg syscall (freebsd-amd64-cx), const AF_INET6_SDP ideal-int
+pkg syscall (freebsd-amd64-cx), const AF_INET_SDP = 40
+pkg syscall (freebsd-amd64-cx), const AF_INET_SDP ideal-int
+pkg syscall (freebsd-amd64-cx), const AF_MAX = 42
+pkg syscall (freebsd-amd64-cx), const DLT_MATCHING_MAX = 246
+pkg syscall (freebsd-amd64-cx), const DLT_MPEG_2_TS = 243
+pkg syscall (freebsd-amd64-cx), const DLT_MPEG_2_TS ideal-int
+pkg syscall (freebsd-amd64-cx), const DLT_NFC_LLCP = 245
+pkg syscall (freebsd-amd64-cx), const DLT_NFC_LLCP ideal-int
+pkg syscall (freebsd-amd64-cx), const DLT_NG40 = 244
+pkg syscall (freebsd-amd64-cx), const DLT_NG40 ideal-int
+pkg syscall (freebsd-amd64-cx), const ELAST = 96
+pkg syscall (freebsd-amd64-cx), const ENOTRECOVERABLE = 95
+pkg syscall (freebsd-amd64-cx), const ENOTRECOVERABLE Errno
+pkg syscall (freebsd-amd64-cx), const EOWNERDEAD = 96
+pkg syscall (freebsd-amd64-cx), const EOWNERDEAD Errno
+pkg syscall (freebsd-amd64-cx), const EV_DROP = 4096
+pkg syscall (freebsd-amd64-cx), const EV_DROP ideal-int
+pkg syscall (freebsd-amd64-cx), const IPPROTO_MPLS = 137
+pkg syscall (freebsd-amd64-cx), const IPPROTO_MPLS ideal-int
+pkg syscall (freebsd-amd64-cx), const MAP_32BIT = 524288
+pkg syscall (freebsd-amd64-cx), const MAP_32BIT ideal-int
+pkg syscall (freebsd-amd64-cx), const MAP_ALIGNED_SUPER = 16777216
+pkg syscall (freebsd-amd64-cx), const MAP_ALIGNED_SUPER ideal-int
+pkg syscall (freebsd-amd64-cx), const MAP_ALIGNMENT_MASK = -16777216
+pkg syscall (freebsd-amd64-cx), const MAP_ALIGNMENT_MASK ideal-int
+pkg syscall (freebsd-amd64-cx), const MAP_ALIGNMENT_SHIFT = 24
+pkg syscall (freebsd-amd64-cx), const MAP_ALIGNMENT_SHIFT ideal-int
+pkg syscall (freebsd-amd64-cx), const MSG_CMSG_CLOEXEC = 262144
+pkg syscall (freebsd-amd64-cx), const MSG_CMSG_CLOEXEC ideal-int
+pkg syscall (freebsd-amd64-cx), const NAME_MAX = 255
+pkg syscall (freebsd-amd64-cx), const NAME_MAX ideal-int
+pkg syscall (freebsd-amd64-cx), const O_CLOEXEC = 1048576
+pkg syscall (freebsd-amd64-cx), const RTF_GWFLAG_COMPAT = 2147483648
+pkg syscall (freebsd-amd64-cx), const RTF_GWFLAG_COMPAT ideal-int
+pkg syscall (freebsd-amd64-cx), const RT_NORTREF = 2
+pkg syscall (freebsd-amd64-cx), const RT_NORTREF ideal-int
+pkg syscall (freebsd-amd64-cx), const SIGLIBRT = 33
+pkg syscall (freebsd-amd64-cx), const SIGLIBRT Signal
+pkg syscall (freebsd-amd64-cx), const SOCK_CLOEXEC = 268435456
+pkg syscall (freebsd-amd64-cx), const SOCK_CLOEXEC ideal-int
+pkg syscall (freebsd-amd64-cx), const SOCK_NONBLOCK = 536870912
+pkg syscall (freebsd-amd64-cx), const SOCK_NONBLOCK ideal-int
+pkg syscall (freebsd-amd64-cx), const SO_VENDOR = 2147483648
+pkg syscall (freebsd-amd64-cx), const SO_VENDOR ideal-int
+pkg syscall (freebsd-amd64-cx), const SYS_ACCEPT4 = 541
+pkg syscall (freebsd-amd64-cx), const SYS_ACCEPT4 ideal-int
+pkg syscall (freebsd-amd64-cx), const SYS_BINDAT = 538
+pkg syscall (freebsd-amd64-cx), const SYS_BINDAT ideal-int
+pkg syscall (freebsd-amd64-cx), const SYS_CHFLAGSAT = 540
+pkg syscall (freebsd-amd64-cx), const SYS_CHFLAGSAT ideal-int
+pkg syscall (freebsd-amd64-cx), const SYS_CONNECTAT = 539
+pkg syscall (freebsd-amd64-cx), const SYS_CONNECTAT ideal-int
+pkg syscall (freebsd-amd64-cx), const SYS_PIPE2 = 542
+pkg syscall (freebsd-amd64-cx), const SYS_PIPE2 ideal-int
+pkg syscall (freebsd-amd64-cx), const SYS_PROCCTL = 544
+pkg syscall (freebsd-amd64-cx), const SYS_PROCCTL ideal-int
+pkg syscall (freebsd-amd64-cx), const TCP_VENDOR = 2147483648
+pkg syscall (freebsd-amd64-cx), const TCP_VENDOR ideal-int
+pkg syscall (freebsd-amd64-cx), const WEXITED = 16
+pkg syscall (freebsd-amd64-cx), const WEXITED ideal-int
+pkg syscall (freebsd-amd64-cx), const WTRAPPED = 32
+pkg syscall (freebsd-amd64-cx), const WTRAPPED ideal-int
+pkg syscall (freebsd-amd64-cx), func Accept4(int, int) (int, Sockaddr, error)
+pkg syscall (freebsd-amd64-cx), func FcntlFlock(uintptr, int, *Flock_t) error
+pkg syscall (freebsd-amd64-cx), func SendmsgN(int, []uint8, []uint8, Sockaddr, int) (int, error)
+pkg syscall (freebsd-amd64-cx), type Termios struct
+pkg syscall (freebsd-amd64-cx), type Termios struct, Cc [20]uint8
+pkg syscall (freebsd-amd64-cx), type Termios struct, Cflag uint32
+pkg syscall (freebsd-amd64-cx), type Termios struct, Iflag uint32
+pkg syscall (freebsd-amd64-cx), type Termios struct, Ispeed uint32
+pkg syscall (freebsd-amd64-cx), type Termios struct, Lflag uint32
+pkg syscall (freebsd-amd64-cx), type Termios struct, Oflag uint32
+pkg syscall (freebsd-amd64-cx), type Termios struct, Ospeed uint32
 pkg syscall (freebsd-arm), const AF_INET6_SDP = 42
 pkg syscall (freebsd-arm), const AF_INET6_SDP ideal-int
 pkg syscall (freebsd-arm), const AF_INET_SDP = 40
@@ -608,9 +608,9 @@ pkg syscall (freebsd-arm), func Accept4(int, int) (int, Sockaddr, error)
 pkg syscall (freebsd-arm), func Fchflags(int, int) error
 pkg syscall (freebsd-arm), func FcntlFlock(uintptr, int, *Flock_t) error
 pkg syscall (freebsd-arm), func SendmsgN(int, []uint8, []uint8, Sockaddr, int) (int, error)
-pkg syscall (freebsd-arm), type BpfHdr struct, Pad_cgo_0 [6]uint8
-pkg syscall (freebsd-arm), type Flock_t struct, Pad_cgo_0 [4]uint8
-pkg syscall (freebsd-arm), type IfData struct, Pad_cgo_0 [4]uint8
+pkg syscall (freebsd-arm), type BpfHdr struct, Pad_cx_0 [6]uint8
+pkg syscall (freebsd-arm), type Flock_t struct, Pad_cx_0 [4]uint8
+pkg syscall (freebsd-arm), type IfData struct, Pad_cx_0 [4]uint8
 pkg syscall (freebsd-arm), type Termios struct
 pkg syscall (freebsd-arm), type Termios struct, Cc [20]uint8
 pkg syscall (freebsd-arm), type Termios struct, Cflag uint32
@@ -619,85 +619,85 @@ pkg syscall (freebsd-arm), type Termios struct, Ispeed uint32
 pkg syscall (freebsd-arm), type Termios struct, Lflag uint32
 pkg syscall (freebsd-arm), type Termios struct, Oflag uint32
 pkg syscall (freebsd-arm), type Termios struct, Ospeed uint32
-pkg syscall (freebsd-arm), type Timespec struct, Pad_cgo_0 [4]uint8
-pkg syscall (freebsd-arm), type Timeval struct, Pad_cgo_0 [4]uint8
-pkg syscall (freebsd-arm-cgo), const AF_INET6_SDP = 42
-pkg syscall (freebsd-arm-cgo), const AF_INET6_SDP ideal-int
-pkg syscall (freebsd-arm-cgo), const AF_INET_SDP = 40
-pkg syscall (freebsd-arm-cgo), const AF_INET_SDP ideal-int
-pkg syscall (freebsd-arm-cgo), const AF_MAX = 42
-pkg syscall (freebsd-arm-cgo), const BIOCGRTIMEOUT = 1074807406
-pkg syscall (freebsd-arm-cgo), const BIOCSRTIMEOUT = 2148549229
-pkg syscall (freebsd-arm-cgo), const ELAST = 96
-pkg syscall (freebsd-arm-cgo), const ENOTRECOVERABLE = 95
-pkg syscall (freebsd-arm-cgo), const ENOTRECOVERABLE Errno
-pkg syscall (freebsd-arm-cgo), const EOWNERDEAD = 96
-pkg syscall (freebsd-arm-cgo), const EOWNERDEAD Errno
-pkg syscall (freebsd-arm-cgo), const EV_DROP = 4096
-pkg syscall (freebsd-arm-cgo), const EV_DROP ideal-int
-pkg syscall (freebsd-arm-cgo), const IFT_CARP = 248
-pkg syscall (freebsd-arm-cgo), const IFT_CARP ideal-int
-pkg syscall (freebsd-arm-cgo), const MAP_ALIGNED_SUPER = 16777216
-pkg syscall (freebsd-arm-cgo), const MAP_ALIGNED_SUPER ideal-int
-pkg syscall (freebsd-arm-cgo), const MAP_ALIGNMENT_MASK = -16777216
-pkg syscall (freebsd-arm-cgo), const MAP_ALIGNMENT_MASK ideal-int
-pkg syscall (freebsd-arm-cgo), const MAP_ALIGNMENT_SHIFT = 24
-pkg syscall (freebsd-arm-cgo), const MAP_ALIGNMENT_SHIFT ideal-int
-pkg syscall (freebsd-arm-cgo), const MSG_CMSG_CLOEXEC = 262144
-pkg syscall (freebsd-arm-cgo), const MSG_CMSG_CLOEXEC ideal-int
-pkg syscall (freebsd-arm-cgo), const NAME_MAX = 255
-pkg syscall (freebsd-arm-cgo), const NAME_MAX ideal-int
-pkg syscall (freebsd-arm-cgo), const O_CLOEXEC = 1048576
-pkg syscall (freebsd-arm-cgo), const RTF_GWFLAG_COMPAT = 2147483648
-pkg syscall (freebsd-arm-cgo), const RTF_GWFLAG_COMPAT ideal-int
-pkg syscall (freebsd-arm-cgo), const SIOCAIFADDR = 2151704858
-pkg syscall (freebsd-arm-cgo), const SIOCGIFSTATUS = 3274795323
-pkg syscall (freebsd-arm-cgo), const SIOCSIFPHYADDR = 2151704902
-pkg syscall (freebsd-arm-cgo), const SOCK_CLOEXEC = 268435456
-pkg syscall (freebsd-arm-cgo), const SOCK_CLOEXEC ideal-int
-pkg syscall (freebsd-arm-cgo), const SOCK_NONBLOCK = 536870912
-pkg syscall (freebsd-arm-cgo), const SOCK_NONBLOCK ideal-int
-pkg syscall (freebsd-arm-cgo), const SO_VENDOR = 2147483648
-pkg syscall (freebsd-arm-cgo), const SO_VENDOR ideal-int
-pkg syscall (freebsd-arm-cgo), const SYS_ACCEPT4 = 541
-pkg syscall (freebsd-arm-cgo), const SYS_ACCEPT4 ideal-int
-pkg syscall (freebsd-arm-cgo), const SYS_BINDAT = 538
-pkg syscall (freebsd-arm-cgo), const SYS_BINDAT ideal-int
-pkg syscall (freebsd-arm-cgo), const SYS_CAP_GETRIGHTS = 515
-pkg syscall (freebsd-arm-cgo), const SYS_CAP_GETRIGHTS ideal-int
-pkg syscall (freebsd-arm-cgo), const SYS_CHFLAGSAT = 540
-pkg syscall (freebsd-arm-cgo), const SYS_CHFLAGSAT ideal-int
-pkg syscall (freebsd-arm-cgo), const SYS_CONNECTAT = 539
-pkg syscall (freebsd-arm-cgo), const SYS_CONNECTAT ideal-int
-pkg syscall (freebsd-arm-cgo), const SYS_PIPE2 = 542
-pkg syscall (freebsd-arm-cgo), const SYS_PIPE2 ideal-int
-pkg syscall (freebsd-arm-cgo), const SYS_PROCCTL = 544
-pkg syscall (freebsd-arm-cgo), const SYS_PROCCTL ideal-int
-pkg syscall (freebsd-arm-cgo), const SizeofBpfHdr = 32
-pkg syscall (freebsd-arm-cgo), const SizeofIfData = 96
-pkg syscall (freebsd-arm-cgo), const SizeofIfMsghdr = 112
-pkg syscall (freebsd-arm-cgo), const SizeofSockaddrDatalink = 54
-pkg syscall (freebsd-arm-cgo), const SizeofSockaddrUnix = 106
-pkg syscall (freebsd-arm-cgo), const TCP_VENDOR = 2147483648
-pkg syscall (freebsd-arm-cgo), const TCP_VENDOR ideal-int
-pkg syscall (freebsd-arm-cgo), const TIOCTIMESTAMP = 1074820185
-pkg syscall (freebsd-arm-cgo), func Accept4(int, int) (int, Sockaddr, error)
-pkg syscall (freebsd-arm-cgo), func Fchflags(int, int) error
-pkg syscall (freebsd-arm-cgo), func FcntlFlock(uintptr, int, *Flock_t) error
-pkg syscall (freebsd-arm-cgo), func SendmsgN(int, []uint8, []uint8, Sockaddr, int) (int, error)
-pkg syscall (freebsd-arm-cgo), type BpfHdr struct, Pad_cgo_0 [6]uint8
-pkg syscall (freebsd-arm-cgo), type Flock_t struct, Pad_cgo_0 [4]uint8
-pkg syscall (freebsd-arm-cgo), type IfData struct, Pad_cgo_0 [4]uint8
-pkg syscall (freebsd-arm-cgo), type Termios struct
-pkg syscall (freebsd-arm-cgo), type Termios struct, Cc [20]uint8
-pkg syscall (freebsd-arm-cgo), type Termios struct, Cflag uint32
-pkg syscall (freebsd-arm-cgo), type Termios struct, Iflag uint32
-pkg syscall (freebsd-arm-cgo), type Termios struct, Ispeed uint32
-pkg syscall (freebsd-arm-cgo), type Termios struct, Lflag uint32
-pkg syscall (freebsd-arm-cgo), type Termios struct, Oflag uint32
-pkg syscall (freebsd-arm-cgo), type Termios struct, Ospeed uint32
-pkg syscall (freebsd-arm-cgo), type Timespec struct, Pad_cgo_0 [4]uint8
-pkg syscall (freebsd-arm-cgo), type Timeval struct, Pad_cgo_0 [4]uint8
+pkg syscall (freebsd-arm), type Timespec struct, Pad_cx_0 [4]uint8
+pkg syscall (freebsd-arm), type Timeval struct, Pad_cx_0 [4]uint8
+pkg syscall (freebsd-arm-cx), const AF_INET6_SDP = 42
+pkg syscall (freebsd-arm-cx), const AF_INET6_SDP ideal-int
+pkg syscall (freebsd-arm-cx), const AF_INET_SDP = 40
+pkg syscall (freebsd-arm-cx), const AF_INET_SDP ideal-int
+pkg syscall (freebsd-arm-cx), const AF_MAX = 42
+pkg syscall (freebsd-arm-cx), const BIOCGRTIMEOUT = 1074807406
+pkg syscall (freebsd-arm-cx), const BIOCSRTIMEOUT = 2148549229
+pkg syscall (freebsd-arm-cx), const ELAST = 96
+pkg syscall (freebsd-arm-cx), const ENOTRECOVERABLE = 95
+pkg syscall (freebsd-arm-cx), const ENOTRECOVERABLE Errno
+pkg syscall (freebsd-arm-cx), const EOWNERDEAD = 96
+pkg syscall (freebsd-arm-cx), const EOWNERDEAD Errno
+pkg syscall (freebsd-arm-cx), const EV_DROP = 4096
+pkg syscall (freebsd-arm-cx), const EV_DROP ideal-int
+pkg syscall (freebsd-arm-cx), const IFT_CARP = 248
+pkg syscall (freebsd-arm-cx), const IFT_CARP ideal-int
+pkg syscall (freebsd-arm-cx), const MAP_ALIGNED_SUPER = 16777216
+pkg syscall (freebsd-arm-cx), const MAP_ALIGNED_SUPER ideal-int
+pkg syscall (freebsd-arm-cx), const MAP_ALIGNMENT_MASK = -16777216
+pkg syscall (freebsd-arm-cx), const MAP_ALIGNMENT_MASK ideal-int
+pkg syscall (freebsd-arm-cx), const MAP_ALIGNMENT_SHIFT = 24
+pkg syscall (freebsd-arm-cx), const MAP_ALIGNMENT_SHIFT ideal-int
+pkg syscall (freebsd-arm-cx), const MSG_CMSG_CLOEXEC = 262144
+pkg syscall (freebsd-arm-cx), const MSG_CMSG_CLOEXEC ideal-int
+pkg syscall (freebsd-arm-cx), const NAME_MAX = 255
+pkg syscall (freebsd-arm-cx), const NAME_MAX ideal-int
+pkg syscall (freebsd-arm-cx), const O_CLOEXEC = 1048576
+pkg syscall (freebsd-arm-cx), const RTF_GWFLAG_COMPAT = 2147483648
+pkg syscall (freebsd-arm-cx), const RTF_GWFLAG_COMPAT ideal-int
+pkg syscall (freebsd-arm-cx), const SIOCAIFADDR = 2151704858
+pkg syscall (freebsd-arm-cx), const SIOCGIFSTATUS = 3274795323
+pkg syscall (freebsd-arm-cx), const SIOCSIFPHYADDR = 2151704902
+pkg syscall (freebsd-arm-cx), const SOCK_CLOEXEC = 268435456
+pkg syscall (freebsd-arm-cx), const SOCK_CLOEXEC ideal-int
+pkg syscall (freebsd-arm-cx), const SOCK_NONBLOCK = 536870912
+pkg syscall (freebsd-arm-cx), const SOCK_NONBLOCK ideal-int
+pkg syscall (freebsd-arm-cx), const SO_VENDOR = 2147483648
+pkg syscall (freebsd-arm-cx), const SO_VENDOR ideal-int
+pkg syscall (freebsd-arm-cx), const SYS_ACCEPT4 = 541
+pkg syscall (freebsd-arm-cx), const SYS_ACCEPT4 ideal-int
+pkg syscall (freebsd-arm-cx), const SYS_BINDAT = 538
+pkg syscall (freebsd-arm-cx), const SYS_BINDAT ideal-int
+pkg syscall (freebsd-arm-cx), const SYS_CAP_GETRIGHTS = 515
+pkg syscall (freebsd-arm-cx), const SYS_CAP_GETRIGHTS ideal-int
+pkg syscall (freebsd-arm-cx), const SYS_CHFLAGSAT = 540
+pkg syscall (freebsd-arm-cx), const SYS_CHFLAGSAT ideal-int
+pkg syscall (freebsd-arm-cx), const SYS_CONNECTAT = 539
+pkg syscall (freebsd-arm-cx), const SYS_CONNECTAT ideal-int
+pkg syscall (freebsd-arm-cx), const SYS_PIPE2 = 542
+pkg syscall (freebsd-arm-cx), const SYS_PIPE2 ideal-int
+pkg syscall (freebsd-arm-cx), const SYS_PROCCTL = 544
+pkg syscall (freebsd-arm-cx), const SYS_PROCCTL ideal-int
+pkg syscall (freebsd-arm-cx), const SizeofBpfHdr = 32
+pkg syscall (freebsd-arm-cx), const SizeofIfData = 96
+pkg syscall (freebsd-arm-cx), const SizeofIfMsghdr = 112
+pkg syscall (freebsd-arm-cx), const SizeofSockaddrDatalink = 54
+pkg syscall (freebsd-arm-cx), const SizeofSockaddrUnix = 106
+pkg syscall (freebsd-arm-cx), const TCP_VENDOR = 2147483648
+pkg syscall (freebsd-arm-cx), const TCP_VENDOR ideal-int
+pkg syscall (freebsd-arm-cx), const TIOCTIMESTAMP = 1074820185
+pkg syscall (freebsd-arm-cx), func Accept4(int, int) (int, Sockaddr, error)
+pkg syscall (freebsd-arm-cx), func Fchflags(int, int) error
+pkg syscall (freebsd-arm-cx), func FcntlFlock(uintptr, int, *Flock_t) error
+pkg syscall (freebsd-arm-cx), func SendmsgN(int, []uint8, []uint8, Sockaddr, int) (int, error)
+pkg syscall (freebsd-arm-cx), type BpfHdr struct, Pad_cx_0 [6]uint8
+pkg syscall (freebsd-arm-cx), type Flock_t struct, Pad_cx_0 [4]uint8
+pkg syscall (freebsd-arm-cx), type IfData struct, Pad_cx_0 [4]uint8
+pkg syscall (freebsd-arm-cx), type Termios struct
+pkg syscall (freebsd-arm-cx), type Termios struct, Cc [20]uint8
+pkg syscall (freebsd-arm-cx), type Termios struct, Cflag uint32
+pkg syscall (freebsd-arm-cx), type Termios struct, Iflag uint32
+pkg syscall (freebsd-arm-cx), type Termios struct, Ispeed uint32
+pkg syscall (freebsd-arm-cx), type Termios struct, Lflag uint32
+pkg syscall (freebsd-arm-cx), type Termios struct, Oflag uint32
+pkg syscall (freebsd-arm-cx), type Termios struct, Ospeed uint32
+pkg syscall (freebsd-arm-cx), type Timespec struct, Pad_cx_0 [4]uint8
+pkg syscall (freebsd-arm-cx), type Timeval struct, Pad_cx_0 [4]uint8
 pkg syscall (linux-386), func FcntlFlock(uintptr, int, *Flock_t) error
 pkg syscall (linux-386), func SendmsgN(int, []uint8, []uint8, Sockaddr, int) (int, error)
 pkg syscall (linux-386), type Flock_t struct
@@ -706,54 +706,54 @@ pkg syscall (linux-386), type Flock_t struct, Pid int32
 pkg syscall (linux-386), type Flock_t struct, Start int64
 pkg syscall (linux-386), type Flock_t struct, Type int16
 pkg syscall (linux-386), type Flock_t struct, Whence int16
-pkg syscall (linux-386-cgo), func FcntlFlock(uintptr, int, *Flock_t) error
-pkg syscall (linux-386-cgo), func SendmsgN(int, []uint8, []uint8, Sockaddr, int) (int, error)
-pkg syscall (linux-386-cgo), type Flock_t struct
-pkg syscall (linux-386-cgo), type Flock_t struct, Len int64
-pkg syscall (linux-386-cgo), type Flock_t struct, Pid int32
-pkg syscall (linux-386-cgo), type Flock_t struct, Start int64
-pkg syscall (linux-386-cgo), type Flock_t struct, Type int16
-pkg syscall (linux-386-cgo), type Flock_t struct, Whence int16
+pkg syscall (linux-386-cx), func FcntlFlock(uintptr, int, *Flock_t) error
+pkg syscall (linux-386-cx), func SendmsgN(int, []uint8, []uint8, Sockaddr, int) (int, error)
+pkg syscall (linux-386-cx), type Flock_t struct
+pkg syscall (linux-386-cx), type Flock_t struct, Len int64
+pkg syscall (linux-386-cx), type Flock_t struct, Pid int32
+pkg syscall (linux-386-cx), type Flock_t struct, Start int64
+pkg syscall (linux-386-cx), type Flock_t struct, Type int16
+pkg syscall (linux-386-cx), type Flock_t struct, Whence int16
 pkg syscall (linux-amd64), func FcntlFlock(uintptr, int, *Flock_t) error
 pkg syscall (linux-amd64), func SendmsgN(int, []uint8, []uint8, Sockaddr, int) (int, error)
 pkg syscall (linux-amd64), type Flock_t struct
 pkg syscall (linux-amd64), type Flock_t struct, Len int64
-pkg syscall (linux-amd64), type Flock_t struct, Pad_cgo_0 [4]uint8
-pkg syscall (linux-amd64), type Flock_t struct, Pad_cgo_1 [4]uint8
+pkg syscall (linux-amd64), type Flock_t struct, Pad_cx_0 [4]uint8
+pkg syscall (linux-amd64), type Flock_t struct, Pad_cx_1 [4]uint8
 pkg syscall (linux-amd64), type Flock_t struct, Pid int32
 pkg syscall (linux-amd64), type Flock_t struct, Start int64
 pkg syscall (linux-amd64), type Flock_t struct, Type int16
 pkg syscall (linux-amd64), type Flock_t struct, Whence int16
-pkg syscall (linux-amd64-cgo), func FcntlFlock(uintptr, int, *Flock_t) error
-pkg syscall (linux-amd64-cgo), func SendmsgN(int, []uint8, []uint8, Sockaddr, int) (int, error)
-pkg syscall (linux-amd64-cgo), type Flock_t struct
-pkg syscall (linux-amd64-cgo), type Flock_t struct, Len int64
-pkg syscall (linux-amd64-cgo), type Flock_t struct, Pad_cgo_0 [4]uint8
-pkg syscall (linux-amd64-cgo), type Flock_t struct, Pad_cgo_1 [4]uint8
-pkg syscall (linux-amd64-cgo), type Flock_t struct, Pid int32
-pkg syscall (linux-amd64-cgo), type Flock_t struct, Start int64
-pkg syscall (linux-amd64-cgo), type Flock_t struct, Type int16
-pkg syscall (linux-amd64-cgo), type Flock_t struct, Whence int16
+pkg syscall (linux-amd64-cx), func FcntlFlock(uintptr, int, *Flock_t) error
+pkg syscall (linux-amd64-cx), func SendmsgN(int, []uint8, []uint8, Sockaddr, int) (int, error)
+pkg syscall (linux-amd64-cx), type Flock_t struct
+pkg syscall (linux-amd64-cx), type Flock_t struct, Len int64
+pkg syscall (linux-amd64-cx), type Flock_t struct, Pad_cx_0 [4]uint8
+pkg syscall (linux-amd64-cx), type Flock_t struct, Pad_cx_1 [4]uint8
+pkg syscall (linux-amd64-cx), type Flock_t struct, Pid int32
+pkg syscall (linux-amd64-cx), type Flock_t struct, Start int64
+pkg syscall (linux-amd64-cx), type Flock_t struct, Type int16
+pkg syscall (linux-amd64-cx), type Flock_t struct, Whence int16
 pkg syscall (linux-arm), func FcntlFlock(uintptr, int, *Flock_t) error
 pkg syscall (linux-arm), func SendmsgN(int, []uint8, []uint8, Sockaddr, int) (int, error)
 pkg syscall (linux-arm), type Flock_t struct
 pkg syscall (linux-arm), type Flock_t struct, Len int64
-pkg syscall (linux-arm), type Flock_t struct, Pad_cgo_0 [4]uint8
-pkg syscall (linux-arm), type Flock_t struct, Pad_cgo_1 [4]uint8
+pkg syscall (linux-arm), type Flock_t struct, Pad_cx_0 [4]uint8
+pkg syscall (linux-arm), type Flock_t struct, Pad_cx_1 [4]uint8
 pkg syscall (linux-arm), type Flock_t struct, Pid int32
 pkg syscall (linux-arm), type Flock_t struct, Start int64
 pkg syscall (linux-arm), type Flock_t struct, Type int16
 pkg syscall (linux-arm), type Flock_t struct, Whence int16
-pkg syscall (linux-arm-cgo), func FcntlFlock(uintptr, int, *Flock_t) error
-pkg syscall (linux-arm-cgo), func SendmsgN(int, []uint8, []uint8, Sockaddr, int) (int, error)
-pkg syscall (linux-arm-cgo), type Flock_t struct
-pkg syscall (linux-arm-cgo), type Flock_t struct, Len int64
-pkg syscall (linux-arm-cgo), type Flock_t struct, Pad_cgo_0 [4]uint8
-pkg syscall (linux-arm-cgo), type Flock_t struct, Pad_cgo_1 [4]uint8
-pkg syscall (linux-arm-cgo), type Flock_t struct, Pid int32
-pkg syscall (linux-arm-cgo), type Flock_t struct, Start int64
-pkg syscall (linux-arm-cgo), type Flock_t struct, Type int16
-pkg syscall (linux-arm-cgo), type Flock_t struct, Whence int16
+pkg syscall (linux-arm-cx), func FcntlFlock(uintptr, int, *Flock_t) error
+pkg syscall (linux-arm-cx), func SendmsgN(int, []uint8, []uint8, Sockaddr, int) (int, error)
+pkg syscall (linux-arm-cx), type Flock_t struct
+pkg syscall (linux-arm-cx), type Flock_t struct, Len int64
+pkg syscall (linux-arm-cx), type Flock_t struct, Pad_cx_0 [4]uint8
+pkg syscall (linux-arm-cx), type Flock_t struct, Pad_cx_1 [4]uint8
+pkg syscall (linux-arm-cx), type Flock_t struct, Pid int32
+pkg syscall (linux-arm-cx), type Flock_t struct, Start int64
+pkg syscall (linux-arm-cx), type Flock_t struct, Type int16
+pkg syscall (linux-arm-cx), type Flock_t struct, Whence int16
 pkg syscall (netbsd-386), const CLONE_CSIGNAL = 255
 pkg syscall (netbsd-386), const CLONE_CSIGNAL ideal-int
 pkg syscall (netbsd-386), const CLONE_FILES = 1024
@@ -862,114 +862,114 @@ pkg syscall (netbsd-386), type Termios struct, Ispeed int32
 pkg syscall (netbsd-386), type Termios struct, Lflag uint32
 pkg syscall (netbsd-386), type Termios struct, Oflag uint32
 pkg syscall (netbsd-386), type Termios struct, Ospeed int32
-pkg syscall (netbsd-386-cgo), const CLONE_CSIGNAL = 255
-pkg syscall (netbsd-386-cgo), const CLONE_CSIGNAL ideal-int
-pkg syscall (netbsd-386-cgo), const CLONE_FILES = 1024
-pkg syscall (netbsd-386-cgo), const CLONE_FILES ideal-int
-pkg syscall (netbsd-386-cgo), const CLONE_FS = 512
-pkg syscall (netbsd-386-cgo), const CLONE_FS ideal-int
-pkg syscall (netbsd-386-cgo), const CLONE_PID = 4096
-pkg syscall (netbsd-386-cgo), const CLONE_PID ideal-int
-pkg syscall (netbsd-386-cgo), const CLONE_PTRACE = 8192
-pkg syscall (netbsd-386-cgo), const CLONE_PTRACE ideal-int
-pkg syscall (netbsd-386-cgo), const CLONE_SIGHAND = 2048
-pkg syscall (netbsd-386-cgo), const CLONE_SIGHAND ideal-int
-pkg syscall (netbsd-386-cgo), const CLONE_VFORK = 16384
-pkg syscall (netbsd-386-cgo), const CLONE_VFORK ideal-int
-pkg syscall (netbsd-386-cgo), const CLONE_VM = 256
-pkg syscall (netbsd-386-cgo), const CLONE_VM ideal-int
-pkg syscall (netbsd-386-cgo), const MADV_DONTNEED = 4
-pkg syscall (netbsd-386-cgo), const MADV_DONTNEED ideal-int
-pkg syscall (netbsd-386-cgo), const MADV_FREE = 6
-pkg syscall (netbsd-386-cgo), const MADV_FREE ideal-int
-pkg syscall (netbsd-386-cgo), const MADV_NORMAL = 0
-pkg syscall (netbsd-386-cgo), const MADV_NORMAL ideal-int
-pkg syscall (netbsd-386-cgo), const MADV_RANDOM = 1
-pkg syscall (netbsd-386-cgo), const MADV_RANDOM ideal-int
-pkg syscall (netbsd-386-cgo), const MADV_SEQUENTIAL = 2
-pkg syscall (netbsd-386-cgo), const MADV_SEQUENTIAL ideal-int
-pkg syscall (netbsd-386-cgo), const MADV_SPACEAVAIL = 5
-pkg syscall (netbsd-386-cgo), const MADV_SPACEAVAIL ideal-int
-pkg syscall (netbsd-386-cgo), const MADV_WILLNEED = 3
-pkg syscall (netbsd-386-cgo), const MADV_WILLNEED ideal-int
-pkg syscall (netbsd-386-cgo), const MAP_ALIGNMENT_16MB = 402653184
-pkg syscall (netbsd-386-cgo), const MAP_ALIGNMENT_16MB ideal-int
-pkg syscall (netbsd-386-cgo), const MAP_ALIGNMENT_1TB = 671088640
-pkg syscall (netbsd-386-cgo), const MAP_ALIGNMENT_1TB ideal-int
-pkg syscall (netbsd-386-cgo), const MAP_ALIGNMENT_256TB = 805306368
-pkg syscall (netbsd-386-cgo), const MAP_ALIGNMENT_256TB ideal-int
-pkg syscall (netbsd-386-cgo), const MAP_ALIGNMENT_4GB = 536870912
-pkg syscall (netbsd-386-cgo), const MAP_ALIGNMENT_4GB ideal-int
-pkg syscall (netbsd-386-cgo), const MAP_ALIGNMENT_64KB = 268435456
-pkg syscall (netbsd-386-cgo), const MAP_ALIGNMENT_64KB ideal-int
-pkg syscall (netbsd-386-cgo), const MAP_ALIGNMENT_64PB = 939524096
-pkg syscall (netbsd-386-cgo), const MAP_ALIGNMENT_64PB ideal-int
-pkg syscall (netbsd-386-cgo), const MAP_ALIGNMENT_MASK = -16777216
-pkg syscall (netbsd-386-cgo), const MAP_ALIGNMENT_MASK ideal-int
-pkg syscall (netbsd-386-cgo), const MAP_ALIGNMENT_SHIFT = 24
-pkg syscall (netbsd-386-cgo), const MAP_ALIGNMENT_SHIFT ideal-int
-pkg syscall (netbsd-386-cgo), const MAP_ANON = 4096
-pkg syscall (netbsd-386-cgo), const MAP_ANON ideal-int
-pkg syscall (netbsd-386-cgo), const MAP_FILE = 0
-pkg syscall (netbsd-386-cgo), const MAP_FILE ideal-int
-pkg syscall (netbsd-386-cgo), const MAP_FIXED = 16
-pkg syscall (netbsd-386-cgo), const MAP_FIXED ideal-int
-pkg syscall (netbsd-386-cgo), const MAP_HASSEMAPHORE = 512
-pkg syscall (netbsd-386-cgo), const MAP_HASSEMAPHORE ideal-int
-pkg syscall (netbsd-386-cgo), const MAP_INHERIT = 128
-pkg syscall (netbsd-386-cgo), const MAP_INHERIT ideal-int
-pkg syscall (netbsd-386-cgo), const MAP_INHERIT_COPY = 1
-pkg syscall (netbsd-386-cgo), const MAP_INHERIT_COPY ideal-int
-pkg syscall (netbsd-386-cgo), const MAP_INHERIT_DEFAULT = 1
-pkg syscall (netbsd-386-cgo), const MAP_INHERIT_DEFAULT ideal-int
-pkg syscall (netbsd-386-cgo), const MAP_INHERIT_DONATE_COPY = 3
-pkg syscall (netbsd-386-cgo), const MAP_INHERIT_DONATE_COPY ideal-int
-pkg syscall (netbsd-386-cgo), const MAP_INHERIT_NONE = 2
-pkg syscall (netbsd-386-cgo), const MAP_INHERIT_NONE ideal-int
-pkg syscall (netbsd-386-cgo), const MAP_INHERIT_SHARE = 0
-pkg syscall (netbsd-386-cgo), const MAP_INHERIT_SHARE ideal-int
-pkg syscall (netbsd-386-cgo), const MAP_NORESERVE = 64
-pkg syscall (netbsd-386-cgo), const MAP_NORESERVE ideal-int
-pkg syscall (netbsd-386-cgo), const MAP_PRIVATE = 2
-pkg syscall (netbsd-386-cgo), const MAP_PRIVATE ideal-int
-pkg syscall (netbsd-386-cgo), const MAP_RENAME = 32
-pkg syscall (netbsd-386-cgo), const MAP_RENAME ideal-int
-pkg syscall (netbsd-386-cgo), const MAP_SHARED = 1
-pkg syscall (netbsd-386-cgo), const MAP_SHARED ideal-int
-pkg syscall (netbsd-386-cgo), const MAP_STACK = 8192
-pkg syscall (netbsd-386-cgo), const MAP_STACK ideal-int
-pkg syscall (netbsd-386-cgo), const MAP_TRYFIXED = 1024
-pkg syscall (netbsd-386-cgo), const MAP_TRYFIXED ideal-int
-pkg syscall (netbsd-386-cgo), const MAP_WIRED = 2048
-pkg syscall (netbsd-386-cgo), const MAP_WIRED ideal-int
-pkg syscall (netbsd-386-cgo), const MCL_CURRENT = 1
-pkg syscall (netbsd-386-cgo), const MCL_CURRENT ideal-int
-pkg syscall (netbsd-386-cgo), const MCL_FUTURE = 2
-pkg syscall (netbsd-386-cgo), const MCL_FUTURE ideal-int
-pkg syscall (netbsd-386-cgo), const MS_ASYNC = 1
-pkg syscall (netbsd-386-cgo), const MS_ASYNC ideal-int
-pkg syscall (netbsd-386-cgo), const MS_INVALIDATE = 2
-pkg syscall (netbsd-386-cgo), const MS_INVALIDATE ideal-int
-pkg syscall (netbsd-386-cgo), const MS_SYNC = 4
-pkg syscall (netbsd-386-cgo), const MS_SYNC ideal-int
-pkg syscall (netbsd-386-cgo), const PROT_EXEC = 4
-pkg syscall (netbsd-386-cgo), const PROT_EXEC ideal-int
-pkg syscall (netbsd-386-cgo), const PROT_NONE = 0
-pkg syscall (netbsd-386-cgo), const PROT_NONE ideal-int
-pkg syscall (netbsd-386-cgo), const PROT_READ = 1
-pkg syscall (netbsd-386-cgo), const PROT_READ ideal-int
-pkg syscall (netbsd-386-cgo), const PROT_WRITE = 2
-pkg syscall (netbsd-386-cgo), const PROT_WRITE ideal-int
-pkg syscall (netbsd-386-cgo), func FcntlFlock(uintptr, int, *Flock_t) error
-pkg syscall (netbsd-386-cgo), func SendmsgN(int, []uint8, []uint8, Sockaddr, int) (int, error)
-pkg syscall (netbsd-386-cgo), type Termios struct
-pkg syscall (netbsd-386-cgo), type Termios struct, Cc [20]uint8
-pkg syscall (netbsd-386-cgo), type Termios struct, Cflag uint32
-pkg syscall (netbsd-386-cgo), type Termios struct, Iflag uint32
-pkg syscall (netbsd-386-cgo), type Termios struct, Ispeed int32
-pkg syscall (netbsd-386-cgo), type Termios struct, Lflag uint32
-pkg syscall (netbsd-386-cgo), type Termios struct, Oflag uint32
-pkg syscall (netbsd-386-cgo), type Termios struct, Ospeed int32
+pkg syscall (netbsd-386-cx), const CLONE_CSIGNAL = 255
+pkg syscall (netbsd-386-cx), const CLONE_CSIGNAL ideal-int
+pkg syscall (netbsd-386-cx), const CLONE_FILES = 1024
+pkg syscall (netbsd-386-cx), const CLONE_FILES ideal-int
+pkg syscall (netbsd-386-cx), const CLONE_FS = 512
+pkg syscall (netbsd-386-cx), const CLONE_FS ideal-int
+pkg syscall (netbsd-386-cx), const CLONE_PID = 4096
+pkg syscall (netbsd-386-cx), const CLONE_PID ideal-int
+pkg syscall (netbsd-386-cx), const CLONE_PTRACE = 8192
+pkg syscall (netbsd-386-cx), const CLONE_PTRACE ideal-int
+pkg syscall (netbsd-386-cx), const CLONE_SIGHAND = 2048
+pkg syscall (netbsd-386-cx), const CLONE_SIGHAND ideal-int
+pkg syscall (netbsd-386-cx), const CLONE_VFORK = 16384
+pkg syscall (netbsd-386-cx), const CLONE_VFORK ideal-int
+pkg syscall (netbsd-386-cx), const CLONE_VM = 256
+pkg syscall (netbsd-386-cx), const CLONE_VM ideal-int
+pkg syscall (netbsd-386-cx), const MADV_DONTNEED = 4
+pkg syscall (netbsd-386-cx), const MADV_DONTNEED ideal-int
+pkg syscall (netbsd-386-cx), const MADV_FREE = 6
+pkg syscall (netbsd-386-cx), const MADV_FREE ideal-int
+pkg syscall (netbsd-386-cx), const MADV_NORMAL = 0
+pkg syscall (netbsd-386-cx), const MADV_NORMAL ideal-int
+pkg syscall (netbsd-386-cx), const MADV_RANDOM = 1
+pkg syscall (netbsd-386-cx), const MADV_RANDOM ideal-int
+pkg syscall (netbsd-386-cx), const MADV_SEQUENTIAL = 2
+pkg syscall (netbsd-386-cx), const MADV_SEQUENTIAL ideal-int
+pkg syscall (netbsd-386-cx), const MADV_SPACEAVAIL = 5
+pkg syscall (netbsd-386-cx), const MADV_SPACEAVAIL ideal-int
+pkg syscall (netbsd-386-cx), const MADV_WILLNEED = 3
+pkg syscall (netbsd-386-cx), const MADV_WILLNEED ideal-int
+pkg syscall (netbsd-386-cx), const MAP_ALIGNMENT_16MB = 402653184
+pkg syscall (netbsd-386-cx), const MAP_ALIGNMENT_16MB ideal-int
+pkg syscall (netbsd-386-cx), const MAP_ALIGNMENT_1TB = 671088640
+pkg syscall (netbsd-386-cx), const MAP_ALIGNMENT_1TB ideal-int
+pkg syscall (netbsd-386-cx), const MAP_ALIGNMENT_256TB = 805306368
+pkg syscall (netbsd-386-cx), const MAP_ALIGNMENT_256TB ideal-int
+pkg syscall (netbsd-386-cx), const MAP_ALIGNMENT_4GB = 536870912
+pkg syscall (netbsd-386-cx), const MAP_ALIGNMENT_4GB ideal-int
+pkg syscall (netbsd-386-cx), const MAP_ALIGNMENT_64KB = 268435456
+pkg syscall (netbsd-386-cx), const MAP_ALIGNMENT_64KB ideal-int
+pkg syscall (netbsd-386-cx), const MAP_ALIGNMENT_64PB = 939524096
+pkg syscall (netbsd-386-cx), const MAP_ALIGNMENT_64PB ideal-int
+pkg syscall (netbsd-386-cx), const MAP_ALIGNMENT_MASK = -16777216
+pkg syscall (netbsd-386-cx), const MAP_ALIGNMENT_MASK ideal-int
+pkg syscall (netbsd-386-cx), const MAP_ALIGNMENT_SHIFT = 24
+pkg syscall (netbsd-386-cx), const MAP_ALIGNMENT_SHIFT ideal-int
+pkg syscall (netbsd-386-cx), const MAP_ANON = 4096
+pkg syscall (netbsd-386-cx), const MAP_ANON ideal-int
+pkg syscall (netbsd-386-cx), const MAP_FILE = 0
+pkg syscall (netbsd-386-cx), const MAP_FILE ideal-int
+pkg syscall (netbsd-386-cx), const MAP_FIXED = 16
+pkg syscall (netbsd-386-cx), const MAP_FIXED ideal-int
+pkg syscall (netbsd-386-cx), const MAP_HASSEMAPHORE = 512
+pkg syscall (netbsd-386-cx), const MAP_HASSEMAPHORE ideal-int
+pkg syscall (netbsd-386-cx), const MAP_INHERIT = 128
+pkg syscall (netbsd-386-cx), const MAP_INHERIT ideal-int
+pkg syscall (netbsd-386-cx), const MAP_INHERIT_COPY = 1
+pkg syscall (netbsd-386-cx), const MAP_INHERIT_COPY ideal-int
+pkg syscall (netbsd-386-cx), const MAP_INHERIT_DEFAULT = 1
+pkg syscall (netbsd-386-cx), const MAP_INHERIT_DEFAULT ideal-int
+pkg syscall (netbsd-386-cx), const MAP_INHERIT_DONATE_COPY = 3
+pkg syscall (netbsd-386-cx), const MAP_INHERIT_DONATE_COPY ideal-int
+pkg syscall (netbsd-386-cx), const MAP_INHERIT_NONE = 2
+pkg syscall (netbsd-386-cx), const MAP_INHERIT_NONE ideal-int
+pkg syscall (netbsd-386-cx), const MAP_INHERIT_SHARE = 0
+pkg syscall (netbsd-386-cx), const MAP_INHERIT_SHARE ideal-int
+pkg syscall (netbsd-386-cx), const MAP_NORESERVE = 64
+pkg syscall (netbsd-386-cx), const MAP_NORESERVE ideal-int
+pkg syscall (netbsd-386-cx), const MAP_PRIVATE = 2
+pkg syscall (netbsd-386-cx), const MAP_PRIVATE ideal-int
+pkg syscall (netbsd-386-cx), const MAP_RENAME = 32
+pkg syscall (netbsd-386-cx), const MAP_RENAME ideal-int
+pkg syscall (netbsd-386-cx), const MAP_SHARED = 1
+pkg syscall (netbsd-386-cx), const MAP_SHARED ideal-int
+pkg syscall (netbsd-386-cx), const MAP_STACK = 8192
+pkg syscall (netbsd-386-cx), const MAP_STACK ideal-int
+pkg syscall (netbsd-386-cx), const MAP_TRYFIXED = 1024
+pkg syscall (netbsd-386-cx), const MAP_TRYFIXED ideal-int
+pkg syscall (netbsd-386-cx), const MAP_WIRED = 2048
+pkg syscall (netbsd-386-cx), const MAP_WIRED ideal-int
+pkg syscall (netbsd-386-cx), const MCL_CURRENT = 1
+pkg syscall (netbsd-386-cx), const MCL_CURRENT ideal-int
+pkg syscall (netbsd-386-cx), const MCL_FUTURE = 2
+pkg syscall (netbsd-386-cx), const MCL_FUTURE ideal-int
+pkg syscall (netbsd-386-cx), const MS_ASYNC = 1
+pkg syscall (netbsd-386-cx), const MS_ASYNC ideal-int
+pkg syscall (netbsd-386-cx), const MS_INVALIDATE = 2
+pkg syscall (netbsd-386-cx), const MS_INVALIDATE ideal-int
+pkg syscall (netbsd-386-cx), const MS_SYNC = 4
+pkg syscall (netbsd-386-cx), const MS_SYNC ideal-int
+pkg syscall (netbsd-386-cx), const PROT_EXEC = 4
+pkg syscall (netbsd-386-cx), const PROT_EXEC ideal-int
+pkg syscall (netbsd-386-cx), const PROT_NONE = 0
+pkg syscall (netbsd-386-cx), const PROT_NONE ideal-int
+pkg syscall (netbsd-386-cx), const PROT_READ = 1
+pkg syscall (netbsd-386-cx), const PROT_READ ideal-int
+pkg syscall (netbsd-386-cx), const PROT_WRITE = 2
+pkg syscall (netbsd-386-cx), const PROT_WRITE ideal-int
+pkg syscall (netbsd-386-cx), func FcntlFlock(uintptr, int, *Flock_t) error
+pkg syscall (netbsd-386-cx), func SendmsgN(int, []uint8, []uint8, Sockaddr, int) (int, error)
+pkg syscall (netbsd-386-cx), type Termios struct
+pkg syscall (netbsd-386-cx), type Termios struct, Cc [20]uint8
+pkg syscall (netbsd-386-cx), type Termios struct, Cflag uint32
+pkg syscall (netbsd-386-cx), type Termios struct, Iflag uint32
+pkg syscall (netbsd-386-cx), type Termios struct, Ispeed int32
+pkg syscall (netbsd-386-cx), type Termios struct, Lflag uint32
+pkg syscall (netbsd-386-cx), type Termios struct, Oflag uint32
+pkg syscall (netbsd-386-cx), type Termios struct, Ospeed int32
 pkg syscall (netbsd-amd64), const CLONE_CSIGNAL = 255
 pkg syscall (netbsd-amd64), const CLONE_CSIGNAL ideal-int
 pkg syscall (netbsd-amd64), const CLONE_FILES = 1024
@@ -1078,114 +1078,114 @@ pkg syscall (netbsd-amd64), type Termios struct, Ispeed int32
 pkg syscall (netbsd-amd64), type Termios struct, Lflag uint32
 pkg syscall (netbsd-amd64), type Termios struct, Oflag uint32
 pkg syscall (netbsd-amd64), type Termios struct, Ospeed int32
-pkg syscall (netbsd-amd64-cgo), const CLONE_CSIGNAL = 255
-pkg syscall (netbsd-amd64-cgo), const CLONE_CSIGNAL ideal-int
-pkg syscall (netbsd-amd64-cgo), const CLONE_FILES = 1024
-pkg syscall (netbsd-amd64-cgo), const CLONE_FILES ideal-int
-pkg syscall (netbsd-amd64-cgo), const CLONE_FS = 512
-pkg syscall (netbsd-amd64-cgo), const CLONE_FS ideal-int
-pkg syscall (netbsd-amd64-cgo), const CLONE_PID = 4096
-pkg syscall (netbsd-amd64-cgo), const CLONE_PID ideal-int
-pkg syscall (netbsd-amd64-cgo), const CLONE_PTRACE = 8192
-pkg syscall (netbsd-amd64-cgo), const CLONE_PTRACE ideal-int
-pkg syscall (netbsd-amd64-cgo), const CLONE_SIGHAND = 2048
-pkg syscall (netbsd-amd64-cgo), const CLONE_SIGHAND ideal-int
-pkg syscall (netbsd-amd64-cgo), const CLONE_VFORK = 16384
-pkg syscall (netbsd-amd64-cgo), const CLONE_VFORK ideal-int
-pkg syscall (netbsd-amd64-cgo), const CLONE_VM = 256
-pkg syscall (netbsd-amd64-cgo), const CLONE_VM ideal-int
-pkg syscall (netbsd-amd64-cgo), const MADV_DONTNEED = 4
-pkg syscall (netbsd-amd64-cgo), const MADV_DONTNEED ideal-int
-pkg syscall (netbsd-amd64-cgo), const MADV_FREE = 6
-pkg syscall (netbsd-amd64-cgo), const MADV_FREE ideal-int
-pkg syscall (netbsd-amd64-cgo), const MADV_NORMAL = 0
-pkg syscall (netbsd-amd64-cgo), const MADV_NORMAL ideal-int
-pkg syscall (netbsd-amd64-cgo), const MADV_RANDOM = 1
-pkg syscall (netbsd-amd64-cgo), const MADV_RANDOM ideal-int
-pkg syscall (netbsd-amd64-cgo), const MADV_SEQUENTIAL = 2
-pkg syscall (netbsd-amd64-cgo), const MADV_SEQUENTIAL ideal-int
-pkg syscall (netbsd-amd64-cgo), const MADV_SPACEAVAIL = 5
-pkg syscall (netbsd-amd64-cgo), const MADV_SPACEAVAIL ideal-int
-pkg syscall (netbsd-amd64-cgo), const MADV_WILLNEED = 3
-pkg syscall (netbsd-amd64-cgo), const MADV_WILLNEED ideal-int
-pkg syscall (netbsd-amd64-cgo), const MAP_ALIGNMENT_16MB = 402653184
-pkg syscall (netbsd-amd64-cgo), const MAP_ALIGNMENT_16MB ideal-int
-pkg syscall (netbsd-amd64-cgo), const MAP_ALIGNMENT_1TB = 671088640
-pkg syscall (netbsd-amd64-cgo), const MAP_ALIGNMENT_1TB ideal-int
-pkg syscall (netbsd-amd64-cgo), const MAP_ALIGNMENT_256TB = 805306368
-pkg syscall (netbsd-amd64-cgo), const MAP_ALIGNMENT_256TB ideal-int
-pkg syscall (netbsd-amd64-cgo), const MAP_ALIGNMENT_4GB = 536870912
-pkg syscall (netbsd-amd64-cgo), const MAP_ALIGNMENT_4GB ideal-int
-pkg syscall (netbsd-amd64-cgo), const MAP_ALIGNMENT_64KB = 268435456
-pkg syscall (netbsd-amd64-cgo), const MAP_ALIGNMENT_64KB ideal-int
-pkg syscall (netbsd-amd64-cgo), const MAP_ALIGNMENT_64PB = 939524096
-pkg syscall (netbsd-amd64-cgo), const MAP_ALIGNMENT_64PB ideal-int
-pkg syscall (netbsd-amd64-cgo), const MAP_ALIGNMENT_MASK = -16777216
-pkg syscall (netbsd-amd64-cgo), const MAP_ALIGNMENT_MASK ideal-int
-pkg syscall (netbsd-amd64-cgo), const MAP_ALIGNMENT_SHIFT = 24
-pkg syscall (netbsd-amd64-cgo), const MAP_ALIGNMENT_SHIFT ideal-int
-pkg syscall (netbsd-amd64-cgo), const MAP_ANON = 4096
-pkg syscall (netbsd-amd64-cgo), const MAP_ANON ideal-int
-pkg syscall (netbsd-amd64-cgo), const MAP_FILE = 0
-pkg syscall (netbsd-amd64-cgo), const MAP_FILE ideal-int
-pkg syscall (netbsd-amd64-cgo), const MAP_FIXED = 16
-pkg syscall (netbsd-amd64-cgo), const MAP_FIXED ideal-int
-pkg syscall (netbsd-amd64-cgo), const MAP_HASSEMAPHORE = 512
-pkg syscall (netbsd-amd64-cgo), const MAP_HASSEMAPHORE ideal-int
-pkg syscall (netbsd-amd64-cgo), const MAP_INHERIT = 128
-pkg syscall (netbsd-amd64-cgo), const MAP_INHERIT ideal-int
-pkg syscall (netbsd-amd64-cgo), const MAP_INHERIT_COPY = 1
-pkg syscall (netbsd-amd64-cgo), const MAP_INHERIT_COPY ideal-int
-pkg syscall (netbsd-amd64-cgo), const MAP_INHERIT_DEFAULT = 1
-pkg syscall (netbsd-amd64-cgo), const MAP_INHERIT_DEFAULT ideal-int
-pkg syscall (netbsd-amd64-cgo), const MAP_INHERIT_DONATE_COPY = 3
-pkg syscall (netbsd-amd64-cgo), const MAP_INHERIT_DONATE_COPY ideal-int
-pkg syscall (netbsd-amd64-cgo), const MAP_INHERIT_NONE = 2
-pkg syscall (netbsd-amd64-cgo), const MAP_INHERIT_NONE ideal-int
-pkg syscall (netbsd-amd64-cgo), const MAP_INHERIT_SHARE = 0
-pkg syscall (netbsd-amd64-cgo), const MAP_INHERIT_SHARE ideal-int
-pkg syscall (netbsd-amd64-cgo), const MAP_NORESERVE = 64
-pkg syscall (netbsd-amd64-cgo), const MAP_NORESERVE ideal-int
-pkg syscall (netbsd-amd64-cgo), const MAP_PRIVATE = 2
-pkg syscall (netbsd-amd64-cgo), const MAP_PRIVATE ideal-int
-pkg syscall (netbsd-amd64-cgo), const MAP_RENAME = 32
-pkg syscall (netbsd-amd64-cgo), const MAP_RENAME ideal-int
-pkg syscall (netbsd-amd64-cgo), const MAP_SHARED = 1
-pkg syscall (netbsd-amd64-cgo), const MAP_SHARED ideal-int
-pkg syscall (netbsd-amd64-cgo), const MAP_STACK = 8192
-pkg syscall (netbsd-amd64-cgo), const MAP_STACK ideal-int
-pkg syscall (netbsd-amd64-cgo), const MAP_TRYFIXED = 1024
-pkg syscall (netbsd-amd64-cgo), const MAP_TRYFIXED ideal-int
-pkg syscall (netbsd-amd64-cgo), const MAP_WIRED = 2048
-pkg syscall (netbsd-amd64-cgo), const MAP_WIRED ideal-int
-pkg syscall (netbsd-amd64-cgo), const MCL_CURRENT = 1
-pkg syscall (netbsd-amd64-cgo), const MCL_CURRENT ideal-int
-pkg syscall (netbsd-amd64-cgo), const MCL_FUTURE = 2
-pkg syscall (netbsd-amd64-cgo), const MCL_FUTURE ideal-int
-pkg syscall (netbsd-amd64-cgo), const MS_ASYNC = 1
-pkg syscall (netbsd-amd64-cgo), const MS_ASYNC ideal-int
-pkg syscall (netbsd-amd64-cgo), const MS_INVALIDATE = 2
-pkg syscall (netbsd-amd64-cgo), const MS_INVALIDATE ideal-int
-pkg syscall (netbsd-amd64-cgo), const MS_SYNC = 4
-pkg syscall (netbsd-amd64-cgo), const MS_SYNC ideal-int
-pkg syscall (netbsd-amd64-cgo), const PROT_EXEC = 4
-pkg syscall (netbsd-amd64-cgo), const PROT_EXEC ideal-int
-pkg syscall (netbsd-amd64-cgo), const PROT_NONE = 0
-pkg syscall (netbsd-amd64-cgo), const PROT_NONE ideal-int
-pkg syscall (netbsd-amd64-cgo), const PROT_READ = 1
-pkg syscall (netbsd-amd64-cgo), const PROT_READ ideal-int
-pkg syscall (netbsd-amd64-cgo), const PROT_WRITE = 2
-pkg syscall (netbsd-amd64-cgo), const PROT_WRITE ideal-int
-pkg syscall (netbsd-amd64-cgo), func FcntlFlock(uintptr, int, *Flock_t) error
-pkg syscall (netbsd-amd64-cgo), func SendmsgN(int, []uint8, []uint8, Sockaddr, int) (int, error)
-pkg syscall (netbsd-amd64-cgo), type Termios struct
-pkg syscall (netbsd-amd64-cgo), type Termios struct, Cc [20]uint8
-pkg syscall (netbsd-amd64-cgo), type Termios struct, Cflag uint32
-pkg syscall (netbsd-amd64-cgo), type Termios struct, Iflag uint32
-pkg syscall (netbsd-amd64-cgo), type Termios struct, Ispeed int32
-pkg syscall (netbsd-amd64-cgo), type Termios struct, Lflag uint32
-pkg syscall (netbsd-amd64-cgo), type Termios struct, Oflag uint32
-pkg syscall (netbsd-amd64-cgo), type Termios struct, Ospeed int32
+pkg syscall (netbsd-amd64-cx), const CLONE_CSIGNAL = 255
+pkg syscall (netbsd-amd64-cx), const CLONE_CSIGNAL ideal-int
+pkg syscall (netbsd-amd64-cx), const CLONE_FILES = 1024
+pkg syscall (netbsd-amd64-cx), const CLONE_FILES ideal-int
+pkg syscall (netbsd-amd64-cx), const CLONE_FS = 512
+pkg syscall (netbsd-amd64-cx), const CLONE_FS ideal-int
+pkg syscall (netbsd-amd64-cx), const CLONE_PID = 4096
+pkg syscall (netbsd-amd64-cx), const CLONE_PID ideal-int
+pkg syscall (netbsd-amd64-cx), const CLONE_PTRACE = 8192
+pkg syscall (netbsd-amd64-cx), const CLONE_PTRACE ideal-int
+pkg syscall (netbsd-amd64-cx), const CLONE_SIGHAND = 2048
+pkg syscall (netbsd-amd64-cx), const CLONE_SIGHAND ideal-int
+pkg syscall (netbsd-amd64-cx), const CLONE_VFORK = 16384
+pkg syscall (netbsd-amd64-cx), const CLONE_VFORK ideal-int
+pkg syscall (netbsd-amd64-cx), const CLONE_VM = 256
+pkg syscall (netbsd-amd64-cx), const CLONE_VM ideal-int
+pkg syscall (netbsd-amd64-cx), const MADV_DONTNEED = 4
+pkg syscall (netbsd-amd64-cx), const MADV_DONTNEED ideal-int
+pkg syscall (netbsd-amd64-cx), const MADV_FREE = 6
+pkg syscall (netbsd-amd64-cx), const MADV_FREE ideal-int
+pkg syscall (netbsd-amd64-cx), const MADV_NORMAL = 0
+pkg syscall (netbsd-amd64-cx), const MADV_NORMAL ideal-int
+pkg syscall (netbsd-amd64-cx), const MADV_RANDOM = 1
+pkg syscall (netbsd-amd64-cx), const MADV_RANDOM ideal-int
+pkg syscall (netbsd-amd64-cx), const MADV_SEQUENTIAL = 2
+pkg syscall (netbsd-amd64-cx), const MADV_SEQUENTIAL ideal-int
+pkg syscall (netbsd-amd64-cx), const MADV_SPACEAVAIL = 5
+pkg syscall (netbsd-amd64-cx), const MADV_SPACEAVAIL ideal-int
+pkg syscall (netbsd-amd64-cx), const MADV_WILLNEED = 3
+pkg syscall (netbsd-amd64-cx), const MADV_WILLNEED ideal-int
+pkg syscall (netbsd-amd64-cx), const MAP_ALIGNMENT_16MB = 402653184
+pkg syscall (netbsd-amd64-cx), const MAP_ALIGNMENT_16MB ideal-int
+pkg syscall (netbsd-amd64-cx), const MAP_ALIGNMENT_1TB = 671088640
+pkg syscall (netbsd-amd64-cx), const MAP_ALIGNMENT_1TB ideal-int
+pkg syscall (netbsd-amd64-cx), const MAP_ALIGNMENT_256TB = 805306368
+pkg syscall (netbsd-amd64-cx), const MAP_ALIGNMENT_256TB ideal-int
+pkg syscall (netbsd-amd64-cx), const MAP_ALIGNMENT_4GB = 536870912
+pkg syscall (netbsd-amd64-cx), const MAP_ALIGNMENT_4GB ideal-int
+pkg syscall (netbsd-amd64-cx), const MAP_ALIGNMENT_64KB = 268435456
+pkg syscall (netbsd-amd64-cx), const MAP_ALIGNMENT_64KB ideal-int
+pkg syscall (netbsd-amd64-cx), const MAP_ALIGNMENT_64PB = 939524096
+pkg syscall (netbsd-amd64-cx), const MAP_ALIGNMENT_64PB ideal-int
+pkg syscall (netbsd-amd64-cx), const MAP_ALIGNMENT_MASK = -16777216
+pkg syscall (netbsd-amd64-cx), const MAP_ALIGNMENT_MASK ideal-int
+pkg syscall (netbsd-amd64-cx), const MAP_ALIGNMENT_SHIFT = 24
+pkg syscall (netbsd-amd64-cx), const MAP_ALIGNMENT_SHIFT ideal-int
+pkg syscall (netbsd-amd64-cx), const MAP_ANON = 4096
+pkg syscall (netbsd-amd64-cx), const MAP_ANON ideal-int
+pkg syscall (netbsd-amd64-cx), const MAP_FILE = 0
+pkg syscall (netbsd-amd64-cx), const MAP_FILE ideal-int
+pkg syscall (netbsd-amd64-cx), const MAP_FIXED = 16
+pkg syscall (netbsd-amd64-cx), const MAP_FIXED ideal-int
+pkg syscall (netbsd-amd64-cx), const MAP_HASSEMAPHORE = 512
+pkg syscall (netbsd-amd64-cx), const MAP_HASSEMAPHORE ideal-int
+pkg syscall (netbsd-amd64-cx), const MAP_INHERIT = 128
+pkg syscall (netbsd-amd64-cx), const MAP_INHERIT ideal-int
+pkg syscall (netbsd-amd64-cx), const MAP_INHERIT_COPY = 1
+pkg syscall (netbsd-amd64-cx), const MAP_INHERIT_COPY ideal-int
+pkg syscall (netbsd-amd64-cx), const MAP_INHERIT_DEFAULT = 1
+pkg syscall (netbsd-amd64-cx), const MAP_INHERIT_DEFAULT ideal-int
+pkg syscall (netbsd-amd64-cx), const MAP_INHERIT_DONATE_COPY = 3
+pkg syscall (netbsd-amd64-cx), const MAP_INHERIT_DONATE_COPY ideal-int
+pkg syscall (netbsd-amd64-cx), const MAP_INHERIT_NONE = 2
+pkg syscall (netbsd-amd64-cx), const MAP_INHERIT_NONE ideal-int
+pkg syscall (netbsd-amd64-cx), const MAP_INHERIT_SHARE = 0
+pkg syscall (netbsd-amd64-cx), const MAP_INHERIT_SHARE ideal-int
+pkg syscall (netbsd-amd64-cx), const MAP_NORESERVE = 64
+pkg syscall (netbsd-amd64-cx), const MAP_NORESERVE ideal-int
+pkg syscall (netbsd-amd64-cx), const MAP_PRIVATE = 2
+pkg syscall (netbsd-amd64-cx), const MAP_PRIVATE ideal-int
+pkg syscall (netbsd-amd64-cx), const MAP_RENAME = 32
+pkg syscall (netbsd-amd64-cx), const MAP_RENAME ideal-int
+pkg syscall (netbsd-amd64-cx), const MAP_SHARED = 1
+pkg syscall (netbsd-amd64-cx), const MAP_SHARED ideal-int
+pkg syscall (netbsd-amd64-cx), const MAP_STACK = 8192
+pkg syscall (netbsd-amd64-cx), const MAP_STACK ideal-int
+pkg syscall (netbsd-amd64-cx), const MAP_TRYFIXED = 1024
+pkg syscall (netbsd-amd64-cx), const MAP_TRYFIXED ideal-int
+pkg syscall (netbsd-amd64-cx), const MAP_WIRED = 2048
+pkg syscall (netbsd-amd64-cx), const MAP_WIRED ideal-int
+pkg syscall (netbsd-amd64-cx), const MCL_CURRENT = 1
+pkg syscall (netbsd-amd64-cx), const MCL_CURRENT ideal-int
+pkg syscall (netbsd-amd64-cx), const MCL_FUTURE = 2
+pkg syscall (netbsd-amd64-cx), const MCL_FUTURE ideal-int
+pkg syscall (netbsd-amd64-cx), const MS_ASYNC = 1
+pkg syscall (netbsd-amd64-cx), const MS_ASYNC ideal-int
+pkg syscall (netbsd-amd64-cx), const MS_INVALIDATE = 2
+pkg syscall (netbsd-amd64-cx), const MS_INVALIDATE ideal-int
+pkg syscall (netbsd-amd64-cx), const MS_SYNC = 4
+pkg syscall (netbsd-amd64-cx), const MS_SYNC ideal-int
+pkg syscall (netbsd-amd64-cx), const PROT_EXEC = 4
+pkg syscall (netbsd-amd64-cx), const PROT_EXEC ideal-int
+pkg syscall (netbsd-amd64-cx), const PROT_NONE = 0
+pkg syscall (netbsd-amd64-cx), const PROT_NONE ideal-int
+pkg syscall (netbsd-amd64-cx), const PROT_READ = 1
+pkg syscall (netbsd-amd64-cx), const PROT_READ ideal-int
+pkg syscall (netbsd-amd64-cx), const PROT_WRITE = 2
+pkg syscall (netbsd-amd64-cx), const PROT_WRITE ideal-int
+pkg syscall (netbsd-amd64-cx), func FcntlFlock(uintptr, int, *Flock_t) error
+pkg syscall (netbsd-amd64-cx), func SendmsgN(int, []uint8, []uint8, Sockaddr, int) (int, error)
+pkg syscall (netbsd-amd64-cx), type Termios struct
+pkg syscall (netbsd-amd64-cx), type Termios struct, Cc [20]uint8
+pkg syscall (netbsd-amd64-cx), type Termios struct, Cflag uint32
+pkg syscall (netbsd-amd64-cx), type Termios struct, Iflag uint32
+pkg syscall (netbsd-amd64-cx), type Termios struct, Ispeed int32
+pkg syscall (netbsd-amd64-cx), type Termios struct, Lflag uint32
+pkg syscall (netbsd-amd64-cx), type Termios struct, Oflag uint32
+pkg syscall (netbsd-amd64-cx), type Termios struct, Ospeed int32
 pkg syscall (netbsd-arm), const MADV_DONTNEED = 4
 pkg syscall (netbsd-arm), const MADV_DONTNEED ideal-int
 pkg syscall (netbsd-arm), const MADV_FREE = 6
@@ -1262,10 +1262,10 @@ pkg syscall (netbsd-arm), const SizeofIfData = 136
 pkg syscall (netbsd-arm), func Fchflags(int, int) error
 pkg syscall (netbsd-arm), func FcntlFlock(uintptr, int, *Flock_t) error
 pkg syscall (netbsd-arm), func SendmsgN(int, []uint8, []uint8, Sockaddr, int) (int, error)
-pkg syscall (netbsd-arm), type Kevent_t struct, Pad_cgo_0 [4]uint8
-pkg syscall (netbsd-arm), type Stat_t struct, Pad_cgo_0 [4]uint8
-pkg syscall (netbsd-arm), type Stat_t struct, Pad_cgo_1 [4]uint8
-pkg syscall (netbsd-arm), type Stat_t struct, Pad_cgo_2 [4]uint8
+pkg syscall (netbsd-arm), type Kevent_t struct, Pad_cx_0 [4]uint8
+pkg syscall (netbsd-arm), type Stat_t struct, Pad_cx_0 [4]uint8
+pkg syscall (netbsd-arm), type Stat_t struct, Pad_cx_1 [4]uint8
+pkg syscall (netbsd-arm), type Stat_t struct, Pad_cx_2 [4]uint8
 pkg syscall (netbsd-arm), type Termios struct
 pkg syscall (netbsd-arm), type Termios struct, Cc [20]uint8
 pkg syscall (netbsd-arm), type Termios struct, Cflag uint32
@@ -1274,98 +1274,98 @@ pkg syscall (netbsd-arm), type Termios struct, Ispeed int32
 pkg syscall (netbsd-arm), type Termios struct, Lflag uint32
 pkg syscall (netbsd-arm), type Termios struct, Oflag uint32
 pkg syscall (netbsd-arm), type Termios struct, Ospeed int32
-pkg syscall (netbsd-arm), type Timespec struct, Pad_cgo_0 [4]uint8
-pkg syscall (netbsd-arm), type Timeval struct, Pad_cgo_0 [4]uint8
-pkg syscall (netbsd-arm-cgo), const MADV_DONTNEED = 4
-pkg syscall (netbsd-arm-cgo), const MADV_DONTNEED ideal-int
-pkg syscall (netbsd-arm-cgo), const MADV_FREE = 6
-pkg syscall (netbsd-arm-cgo), const MADV_FREE ideal-int
-pkg syscall (netbsd-arm-cgo), const MADV_NORMAL = 0
-pkg syscall (netbsd-arm-cgo), const MADV_NORMAL ideal-int
-pkg syscall (netbsd-arm-cgo), const MADV_RANDOM = 1
-pkg syscall (netbsd-arm-cgo), const MADV_RANDOM ideal-int
-pkg syscall (netbsd-arm-cgo), const MADV_SEQUENTIAL = 2
-pkg syscall (netbsd-arm-cgo), const MADV_SEQUENTIAL ideal-int
-pkg syscall (netbsd-arm-cgo), const MADV_SPACEAVAIL = 5
-pkg syscall (netbsd-arm-cgo), const MADV_SPACEAVAIL ideal-int
-pkg syscall (netbsd-arm-cgo), const MADV_WILLNEED = 3
-pkg syscall (netbsd-arm-cgo), const MADV_WILLNEED ideal-int
-pkg syscall (netbsd-arm-cgo), const MAP_ALIGNMENT_16MB = 402653184
-pkg syscall (netbsd-arm-cgo), const MAP_ALIGNMENT_16MB ideal-int
-pkg syscall (netbsd-arm-cgo), const MAP_ALIGNMENT_1TB = 671088640
-pkg syscall (netbsd-arm-cgo), const MAP_ALIGNMENT_1TB ideal-int
-pkg syscall (netbsd-arm-cgo), const MAP_ALIGNMENT_256TB = 805306368
-pkg syscall (netbsd-arm-cgo), const MAP_ALIGNMENT_256TB ideal-int
-pkg syscall (netbsd-arm-cgo), const MAP_ALIGNMENT_4GB = 536870912
-pkg syscall (netbsd-arm-cgo), const MAP_ALIGNMENT_4GB ideal-int
-pkg syscall (netbsd-arm-cgo), const MAP_ALIGNMENT_64KB = 268435456
-pkg syscall (netbsd-arm-cgo), const MAP_ALIGNMENT_64KB ideal-int
-pkg syscall (netbsd-arm-cgo), const MAP_ALIGNMENT_64PB = 939524096
-pkg syscall (netbsd-arm-cgo), const MAP_ALIGNMENT_64PB ideal-int
-pkg syscall (netbsd-arm-cgo), const MAP_ALIGNMENT_MASK = -16777216
-pkg syscall (netbsd-arm-cgo), const MAP_ALIGNMENT_MASK ideal-int
-pkg syscall (netbsd-arm-cgo), const MAP_ALIGNMENT_SHIFT = 24
-pkg syscall (netbsd-arm-cgo), const MAP_ALIGNMENT_SHIFT ideal-int
-pkg syscall (netbsd-arm-cgo), const MAP_ANON = 4096
-pkg syscall (netbsd-arm-cgo), const MAP_ANON ideal-int
-pkg syscall (netbsd-arm-cgo), const MAP_FILE = 0
-pkg syscall (netbsd-arm-cgo), const MAP_FILE ideal-int
-pkg syscall (netbsd-arm-cgo), const MAP_FIXED = 16
-pkg syscall (netbsd-arm-cgo), const MAP_FIXED ideal-int
-pkg syscall (netbsd-arm-cgo), const MAP_HASSEMAPHORE = 512
-pkg syscall (netbsd-arm-cgo), const MAP_HASSEMAPHORE ideal-int
-pkg syscall (netbsd-arm-cgo), const MAP_INHERIT = 128
-pkg syscall (netbsd-arm-cgo), const MAP_INHERIT ideal-int
-pkg syscall (netbsd-arm-cgo), const MAP_INHERIT_COPY = 1
-pkg syscall (netbsd-arm-cgo), const MAP_INHERIT_COPY ideal-int
-pkg syscall (netbsd-arm-cgo), const MAP_INHERIT_DEFAULT = 1
-pkg syscall (netbsd-arm-cgo), const MAP_INHERIT_DEFAULT ideal-int
-pkg syscall (netbsd-arm-cgo), const MAP_INHERIT_DONATE_COPY = 3
-pkg syscall (netbsd-arm-cgo), const MAP_INHERIT_DONATE_COPY ideal-int
-pkg syscall (netbsd-arm-cgo), const MAP_INHERIT_NONE = 2
-pkg syscall (netbsd-arm-cgo), const MAP_INHERIT_NONE ideal-int
-pkg syscall (netbsd-arm-cgo), const MAP_INHERIT_SHARE = 0
-pkg syscall (netbsd-arm-cgo), const MAP_INHERIT_SHARE ideal-int
-pkg syscall (netbsd-arm-cgo), const MAP_NORESERVE = 64
-pkg syscall (netbsd-arm-cgo), const MAP_NORESERVE ideal-int
-pkg syscall (netbsd-arm-cgo), const MAP_PRIVATE = 2
-pkg syscall (netbsd-arm-cgo), const MAP_PRIVATE ideal-int
-pkg syscall (netbsd-arm-cgo), const MAP_RENAME = 32
-pkg syscall (netbsd-arm-cgo), const MAP_RENAME ideal-int
-pkg syscall (netbsd-arm-cgo), const MAP_SHARED = 1
-pkg syscall (netbsd-arm-cgo), const MAP_SHARED ideal-int
-pkg syscall (netbsd-arm-cgo), const MAP_STACK = 8192
-pkg syscall (netbsd-arm-cgo), const MAP_STACK ideal-int
-pkg syscall (netbsd-arm-cgo), const MAP_TRYFIXED = 1024
-pkg syscall (netbsd-arm-cgo), const MAP_TRYFIXED ideal-int
-pkg syscall (netbsd-arm-cgo), const MAP_WIRED = 2048
-pkg syscall (netbsd-arm-cgo), const MAP_WIRED ideal-int
-pkg syscall (netbsd-arm-cgo), const PROT_EXEC = 4
-pkg syscall (netbsd-arm-cgo), const PROT_EXEC ideal-int
-pkg syscall (netbsd-arm-cgo), const PROT_NONE = 0
-pkg syscall (netbsd-arm-cgo), const PROT_NONE ideal-int
-pkg syscall (netbsd-arm-cgo), const PROT_READ = 1
-pkg syscall (netbsd-arm-cgo), const PROT_READ ideal-int
-pkg syscall (netbsd-arm-cgo), const PROT_WRITE = 2
-pkg syscall (netbsd-arm-cgo), const PROT_WRITE ideal-int
-pkg syscall (netbsd-arm-cgo), const SizeofIfData = 136
-pkg syscall (netbsd-arm-cgo), func Fchflags(int, int) error
-pkg syscall (netbsd-arm-cgo), func FcntlFlock(uintptr, int, *Flock_t) error
-pkg syscall (netbsd-arm-cgo), func SendmsgN(int, []uint8, []uint8, Sockaddr, int) (int, error)
-pkg syscall (netbsd-arm-cgo), type Kevent_t struct, Pad_cgo_0 [4]uint8
-pkg syscall (netbsd-arm-cgo), type Stat_t struct, Pad_cgo_0 [4]uint8
-pkg syscall (netbsd-arm-cgo), type Stat_t struct, Pad_cgo_1 [4]uint8
-pkg syscall (netbsd-arm-cgo), type Stat_t struct, Pad_cgo_2 [4]uint8
-pkg syscall (netbsd-arm-cgo), type Termios struct
-pkg syscall (netbsd-arm-cgo), type Termios struct, Cc [20]uint8
-pkg syscall (netbsd-arm-cgo), type Termios struct, Cflag uint32
-pkg syscall (netbsd-arm-cgo), type Termios struct, Iflag uint32
-pkg syscall (netbsd-arm-cgo), type Termios struct, Ispeed int32
-pkg syscall (netbsd-arm-cgo), type Termios struct, Lflag uint32
-pkg syscall (netbsd-arm-cgo), type Termios struct, Oflag uint32
-pkg syscall (netbsd-arm-cgo), type Termios struct, Ospeed int32
-pkg syscall (netbsd-arm-cgo), type Timespec struct, Pad_cgo_0 [4]uint8
-pkg syscall (netbsd-arm-cgo), type Timeval struct, Pad_cgo_0 [4]uint8
+pkg syscall (netbsd-arm), type Timespec struct, Pad_cx_0 [4]uint8
+pkg syscall (netbsd-arm), type Timeval struct, Pad_cx_0 [4]uint8
+pkg syscall (netbsd-arm-cx), const MADV_DONTNEED = 4
+pkg syscall (netbsd-arm-cx), const MADV_DONTNEED ideal-int
+pkg syscall (netbsd-arm-cx), const MADV_FREE = 6
+pkg syscall (netbsd-arm-cx), const MADV_FREE ideal-int
+pkg syscall (netbsd-arm-cx), const MADV_NORMAL = 0
+pkg syscall (netbsd-arm-cx), const MADV_NORMAL ideal-int
+pkg syscall (netbsd-arm-cx), const MADV_RANDOM = 1
+pkg syscall (netbsd-arm-cx), const MADV_RANDOM ideal-int
+pkg syscall (netbsd-arm-cx), const MADV_SEQUENTIAL = 2
+pkg syscall (netbsd-arm-cx), const MADV_SEQUENTIAL ideal-int
+pkg syscall (netbsd-arm-cx), const MADV_SPACEAVAIL = 5
+pkg syscall (netbsd-arm-cx), const MADV_SPACEAVAIL ideal-int
+pkg syscall (netbsd-arm-cx), const MADV_WILLNEED = 3
+pkg syscall (netbsd-arm-cx), const MADV_WILLNEED ideal-int
+pkg syscall (netbsd-arm-cx), const MAP_ALIGNMENT_16MB = 402653184
+pkg syscall (netbsd-arm-cx), const MAP_ALIGNMENT_16MB ideal-int
+pkg syscall (netbsd-arm-cx), const MAP_ALIGNMENT_1TB = 671088640
+pkg syscall (netbsd-arm-cx), const MAP_ALIGNMENT_1TB ideal-int
+pkg syscall (netbsd-arm-cx), const MAP_ALIGNMENT_256TB = 805306368
+pkg syscall (netbsd-arm-cx), const MAP_ALIGNMENT_256TB ideal-int
+pkg syscall (netbsd-arm-cx), const MAP_ALIGNMENT_4GB = 536870912
+pkg syscall (netbsd-arm-cx), const MAP_ALIGNMENT_4GB ideal-int
+pkg syscall (netbsd-arm-cx), const MAP_ALIGNMENT_64KB = 268435456
+pkg syscall (netbsd-arm-cx), const MAP_ALIGNMENT_64KB ideal-int
+pkg syscall (netbsd-arm-cx), const MAP_ALIGNMENT_64PB = 939524096
+pkg syscall (netbsd-arm-cx), const MAP_ALIGNMENT_64PB ideal-int
+pkg syscall (netbsd-arm-cx), const MAP_ALIGNMENT_MASK = -16777216
+pkg syscall (netbsd-arm-cx), const MAP_ALIGNMENT_MASK ideal-int
+pkg syscall (netbsd-arm-cx), const MAP_ALIGNMENT_SHIFT = 24
+pkg syscall (netbsd-arm-cx), const MAP_ALIGNMENT_SHIFT ideal-int
+pkg syscall (netbsd-arm-cx), const MAP_ANON = 4096
+pkg syscall (netbsd-arm-cx), const MAP_ANON ideal-int
+pkg syscall (netbsd-arm-cx), const MAP_FILE = 0
+pkg syscall (netbsd-arm-cx), const MAP_FILE ideal-int
+pkg syscall (netbsd-arm-cx), const MAP_FIXED = 16
+pkg syscall (netbsd-arm-cx), const MAP_FIXED ideal-int
+pkg syscall (netbsd-arm-cx), const MAP_HASSEMAPHORE = 512
+pkg syscall (netbsd-arm-cx), const MAP_HASSEMAPHORE ideal-int
+pkg syscall (netbsd-arm-cx), const MAP_INHERIT = 128
+pkg syscall (netbsd-arm-cx), const MAP_INHERIT ideal-int
+pkg syscall (netbsd-arm-cx), const MAP_INHERIT_COPY = 1
+pkg syscall (netbsd-arm-cx), const MAP_INHERIT_COPY ideal-int
+pkg syscall (netbsd-arm-cx), const MAP_INHERIT_DEFAULT = 1
+pkg syscall (netbsd-arm-cx), const MAP_INHERIT_DEFAULT ideal-int
+pkg syscall (netbsd-arm-cx), const MAP_INHERIT_DONATE_COPY = 3
+pkg syscall (netbsd-arm-cx), const MAP_INHERIT_DONATE_COPY ideal-int
+pkg syscall (netbsd-arm-cx), const MAP_INHERIT_NONE = 2
+pkg syscall (netbsd-arm-cx), const MAP_INHERIT_NONE ideal-int
+pkg syscall (netbsd-arm-cx), const MAP_INHERIT_SHARE = 0
+pkg syscall (netbsd-arm-cx), const MAP_INHERIT_SHARE ideal-int
+pkg syscall (netbsd-arm-cx), const MAP_NORESERVE = 64
+pkg syscall (netbsd-arm-cx), const MAP_NORESERVE ideal-int
+pkg syscall (netbsd-arm-cx), const MAP_PRIVATE = 2
+pkg syscall (netbsd-arm-cx), const MAP_PRIVATE ideal-int
+pkg syscall (netbsd-arm-cx), const MAP_RENAME = 32
+pkg syscall (netbsd-arm-cx), const MAP_RENAME ideal-int
+pkg syscall (netbsd-arm-cx), const MAP_SHARED = 1
+pkg syscall (netbsd-arm-cx), const MAP_SHARED ideal-int
+pkg syscall (netbsd-arm-cx), const MAP_STACK = 8192
+pkg syscall (netbsd-arm-cx), const MAP_STACK ideal-int
+pkg syscall (netbsd-arm-cx), const MAP_TRYFIXED = 1024
+pkg syscall (netbsd-arm-cx), const MAP_TRYFIXED ideal-int
+pkg syscall (netbsd-arm-cx), const MAP_WIRED = 2048
+pkg syscall (netbsd-arm-cx), const MAP_WIRED ideal-int
+pkg syscall (netbsd-arm-cx), const PROT_EXEC = 4
+pkg syscall (netbsd-arm-cx), const PROT_EXEC ideal-int
+pkg syscall (netbsd-arm-cx), const PROT_NONE = 0
+pkg syscall (netbsd-arm-cx), const PROT_NONE ideal-int
+pkg syscall (netbsd-arm-cx), const PROT_READ = 1
+pkg syscall (netbsd-arm-cx), const PROT_READ ideal-int
+pkg syscall (netbsd-arm-cx), const PROT_WRITE = 2
+pkg syscall (netbsd-arm-cx), const PROT_WRITE ideal-int
+pkg syscall (netbsd-arm-cx), const SizeofIfData = 136
+pkg syscall (netbsd-arm-cx), func Fchflags(int, int) error
+pkg syscall (netbsd-arm-cx), func FcntlFlock(uintptr, int, *Flock_t) error
+pkg syscall (netbsd-arm-cx), func SendmsgN(int, []uint8, []uint8, Sockaddr, int) (int, error)
+pkg syscall (netbsd-arm-cx), type Kevent_t struct, Pad_cx_0 [4]uint8
+pkg syscall (netbsd-arm-cx), type Stat_t struct, Pad_cx_0 [4]uint8
+pkg syscall (netbsd-arm-cx), type Stat_t struct, Pad_cx_1 [4]uint8
+pkg syscall (netbsd-arm-cx), type Stat_t struct, Pad_cx_2 [4]uint8
+pkg syscall (netbsd-arm-cx), type Termios struct
+pkg syscall (netbsd-arm-cx), type Termios struct, Cc [20]uint8
+pkg syscall (netbsd-arm-cx), type Termios struct, Cflag uint32
+pkg syscall (netbsd-arm-cx), type Termios struct, Iflag uint32
+pkg syscall (netbsd-arm-cx), type Termios struct, Ispeed int32
+pkg syscall (netbsd-arm-cx), type Termios struct, Lflag uint32
+pkg syscall (netbsd-arm-cx), type Termios struct, Oflag uint32
+pkg syscall (netbsd-arm-cx), type Termios struct, Ospeed int32
+pkg syscall (netbsd-arm-cx), type Timespec struct, Pad_cx_0 [4]uint8
+pkg syscall (netbsd-arm-cx), type Timeval struct, Pad_cx_0 [4]uint8
 pkg syscall (openbsd-386), const BIOCGRTIMEOUT = 1074545262
 pkg syscall (openbsd-386), const BIOCSRTIMEOUT = 2148287085
 pkg syscall (openbsd-386), const IPPROTO_DIVERT_INIT = 2
@@ -1520,7 +1520,7 @@ pkg syscall (openbsd-386), type RtMetrics struct, Pad uint32
 pkg syscall (openbsd-386), type Stat_t struct, Ino uint64
 pkg syscall (openbsd-386), type Statfs_t struct, F_ctime uint64
 pkg syscall (openbsd-386), type Statfs_t struct, F_mntfromspec [90]int8
-pkg syscall (openbsd-386), type Statfs_t struct, Pad_cgo_0 [2]uint8
+pkg syscall (openbsd-386), type Statfs_t struct, Pad_cx_0 [2]uint8
 pkg syscall (openbsd-386), type Termios struct
 pkg syscall (openbsd-386), type Termios struct, Cc [20]uint8
 pkg syscall (openbsd-386), type Termios struct, Cflag uint32
@@ -1531,171 +1531,171 @@ pkg syscall (openbsd-386), type Termios struct, Oflag uint32
 pkg syscall (openbsd-386), type Termios struct, Ospeed int32
 pkg syscall (openbsd-386), type Timespec struct, Sec int64
 pkg syscall (openbsd-386), type Timeval struct, Sec int64
-pkg syscall (openbsd-386-cgo), const BIOCGRTIMEOUT = 1074545262
-pkg syscall (openbsd-386-cgo), const BIOCSRTIMEOUT = 2148287085
-pkg syscall (openbsd-386-cgo), const IPPROTO_DIVERT_INIT = 2
-pkg syscall (openbsd-386-cgo), const IPPROTO_DIVERT_INIT ideal-int
-pkg syscall (openbsd-386-cgo), const IPPROTO_DIVERT_RESP = 1
-pkg syscall (openbsd-386-cgo), const IPPROTO_DIVERT_RESP ideal-int
-pkg syscall (openbsd-386-cgo), const IPV6_RECVDSTPORT = 64
-pkg syscall (openbsd-386-cgo), const IPV6_RECVDSTPORT ideal-int
-pkg syscall (openbsd-386-cgo), const IP_DIVERTFL = 4130
-pkg syscall (openbsd-386-cgo), const IP_DIVERTFL ideal-int
-pkg syscall (openbsd-386-cgo), const MADV_DONTNEED = 4
-pkg syscall (openbsd-386-cgo), const MADV_DONTNEED ideal-int
-pkg syscall (openbsd-386-cgo), const MADV_FREE = 6
-pkg syscall (openbsd-386-cgo), const MADV_FREE ideal-int
-pkg syscall (openbsd-386-cgo), const MADV_NORMAL = 0
-pkg syscall (openbsd-386-cgo), const MADV_NORMAL ideal-int
-pkg syscall (openbsd-386-cgo), const MADV_RANDOM = 1
-pkg syscall (openbsd-386-cgo), const MADV_RANDOM ideal-int
-pkg syscall (openbsd-386-cgo), const MADV_SEQUENTIAL = 2
-pkg syscall (openbsd-386-cgo), const MADV_SEQUENTIAL ideal-int
-pkg syscall (openbsd-386-cgo), const MADV_SPACEAVAIL = 5
-pkg syscall (openbsd-386-cgo), const MADV_SPACEAVAIL ideal-int
-pkg syscall (openbsd-386-cgo), const MADV_WILLNEED = 3
-pkg syscall (openbsd-386-cgo), const MADV_WILLNEED ideal-int
-pkg syscall (openbsd-386-cgo), const MAP_ANON = 4096
-pkg syscall (openbsd-386-cgo), const MAP_ANON ideal-int
-pkg syscall (openbsd-386-cgo), const MAP_COPY = 4
-pkg syscall (openbsd-386-cgo), const MAP_COPY ideal-int
-pkg syscall (openbsd-386-cgo), const MAP_FILE = 0
-pkg syscall (openbsd-386-cgo), const MAP_FILE ideal-int
-pkg syscall (openbsd-386-cgo), const MAP_FIXED = 16
-pkg syscall (openbsd-386-cgo), const MAP_FIXED ideal-int
-pkg syscall (openbsd-386-cgo), const MAP_FLAGMASK = 8183
-pkg syscall (openbsd-386-cgo), const MAP_FLAGMASK ideal-int
-pkg syscall (openbsd-386-cgo), const MAP_HASSEMAPHORE = 512
-pkg syscall (openbsd-386-cgo), const MAP_HASSEMAPHORE ideal-int
-pkg syscall (openbsd-386-cgo), const MAP_INHERIT = 128
-pkg syscall (openbsd-386-cgo), const MAP_INHERIT ideal-int
-pkg syscall (openbsd-386-cgo), const MAP_INHERIT_COPY = 1
-pkg syscall (openbsd-386-cgo), const MAP_INHERIT_COPY ideal-int
-pkg syscall (openbsd-386-cgo), const MAP_INHERIT_DONATE_COPY = 3
-pkg syscall (openbsd-386-cgo), const MAP_INHERIT_DONATE_COPY ideal-int
-pkg syscall (openbsd-386-cgo), const MAP_INHERIT_NONE = 2
-pkg syscall (openbsd-386-cgo), const MAP_INHERIT_NONE ideal-int
-pkg syscall (openbsd-386-cgo), const MAP_INHERIT_SHARE = 0
-pkg syscall (openbsd-386-cgo), const MAP_INHERIT_SHARE ideal-int
-pkg syscall (openbsd-386-cgo), const MAP_NOEXTEND = 256
-pkg syscall (openbsd-386-cgo), const MAP_NOEXTEND ideal-int
-pkg syscall (openbsd-386-cgo), const MAP_NORESERVE = 64
-pkg syscall (openbsd-386-cgo), const MAP_NORESERVE ideal-int
-pkg syscall (openbsd-386-cgo), const MAP_PRIVATE = 2
-pkg syscall (openbsd-386-cgo), const MAP_PRIVATE ideal-int
-pkg syscall (openbsd-386-cgo), const MAP_RENAME = 32
-pkg syscall (openbsd-386-cgo), const MAP_RENAME ideal-int
-pkg syscall (openbsd-386-cgo), const MAP_SHARED = 1
-pkg syscall (openbsd-386-cgo), const MAP_SHARED ideal-int
-pkg syscall (openbsd-386-cgo), const MAP_TRYFIXED = 1024
-pkg syscall (openbsd-386-cgo), const MAP_TRYFIXED ideal-int
-pkg syscall (openbsd-386-cgo), const MCL_CURRENT = 1
-pkg syscall (openbsd-386-cgo), const MCL_CURRENT ideal-int
-pkg syscall (openbsd-386-cgo), const MCL_FUTURE = 2
-pkg syscall (openbsd-386-cgo), const MCL_FUTURE ideal-int
-pkg syscall (openbsd-386-cgo), const MS_ASYNC = 1
-pkg syscall (openbsd-386-cgo), const MS_ASYNC ideal-int
-pkg syscall (openbsd-386-cgo), const MS_INVALIDATE = 4
-pkg syscall (openbsd-386-cgo), const MS_INVALIDATE ideal-int
-pkg syscall (openbsd-386-cgo), const MS_SYNC = 2
-pkg syscall (openbsd-386-cgo), const MS_SYNC ideal-int
-pkg syscall (openbsd-386-cgo), const PROT_EXEC = 4
-pkg syscall (openbsd-386-cgo), const PROT_EXEC ideal-int
-pkg syscall (openbsd-386-cgo), const PROT_NONE = 0
-pkg syscall (openbsd-386-cgo), const PROT_NONE ideal-int
-pkg syscall (openbsd-386-cgo), const PROT_READ = 1
-pkg syscall (openbsd-386-cgo), const PROT_READ ideal-int
-pkg syscall (openbsd-386-cgo), const PROT_WRITE = 2
-pkg syscall (openbsd-386-cgo), const PROT_WRITE ideal-int
-pkg syscall (openbsd-386-cgo), const RTF_FMASK = 1112072
-pkg syscall (openbsd-386-cgo), const RTM_VERSION = 5
-pkg syscall (openbsd-386-cgo), const SIOCBRDGDADDR = 2166909255
-pkg syscall (openbsd-386-cgo), const SIOCBRDGGPARAM = 3225184600
-pkg syscall (openbsd-386-cgo), const SIOCBRDGSADDR = 3240651076
-pkg syscall (openbsd-386-cgo), const SIOCGETVLAN = 3223349648
-pkg syscall (openbsd-386-cgo), const SIOCGETVLAN ideal-int
-pkg syscall (openbsd-386-cgo), const SIOCGIFHARDMTU = 3223349669
-pkg syscall (openbsd-386-cgo), const SIOCGIFHARDMTU ideal-int
-pkg syscall (openbsd-386-cgo), const SIOCGLIFPHYTTL = 3223349673
-pkg syscall (openbsd-386-cgo), const SIOCGLIFPHYTTL ideal-int
-pkg syscall (openbsd-386-cgo), const SIOCGSPPPPARAMS = 3223349652
-pkg syscall (openbsd-386-cgo), const SIOCGSPPPPARAMS ideal-int
-pkg syscall (openbsd-386-cgo), const SIOCGVNETID = 3223349671
-pkg syscall (openbsd-386-cgo), const SIOCGVNETID ideal-int
-pkg syscall (openbsd-386-cgo), const SIOCSETVLAN = 2149607823
-pkg syscall (openbsd-386-cgo), const SIOCSETVLAN ideal-int
-pkg syscall (openbsd-386-cgo), const SIOCSLIFPHYTTL = 2149607848
-pkg syscall (openbsd-386-cgo), const SIOCSLIFPHYTTL ideal-int
-pkg syscall (openbsd-386-cgo), const SIOCSSPPPPARAMS = 2149607827
-pkg syscall (openbsd-386-cgo), const SIOCSSPPPPARAMS ideal-int
-pkg syscall (openbsd-386-cgo), const SIOCSVNETID = 2149607846
-pkg syscall (openbsd-386-cgo), const SIOCSVNETID ideal-int
-pkg syscall (openbsd-386-cgo), const SYS_CLOCK_GETRES = 89
-pkg syscall (openbsd-386-cgo), const SYS_CLOCK_GETTIME = 87
-pkg syscall (openbsd-386-cgo), const SYS_CLOCK_SETTIME = 88
-pkg syscall (openbsd-386-cgo), const SYS_FHSTATFS = 65
-pkg syscall (openbsd-386-cgo), const SYS_FSTAT = 53
-pkg syscall (openbsd-386-cgo), const SYS_FSTATAT = 42
-pkg syscall (openbsd-386-cgo), const SYS_FSTATFS = 64
-pkg syscall (openbsd-386-cgo), const SYS_FUTIMENS = 85
-pkg syscall (openbsd-386-cgo), const SYS_FUTIMES = 77
-pkg syscall (openbsd-386-cgo), const SYS_GETDENTS = 99
-pkg syscall (openbsd-386-cgo), const SYS_GETDENTS ideal-int
-pkg syscall (openbsd-386-cgo), const SYS_GETFSSTAT = 62
-pkg syscall (openbsd-386-cgo), const SYS_GETITIMER = 70
-pkg syscall (openbsd-386-cgo), const SYS_GETRUSAGE = 19
-pkg syscall (openbsd-386-cgo), const SYS_GETTIMEOFDAY = 67
-pkg syscall (openbsd-386-cgo), const SYS_KEVENT = 72
-pkg syscall (openbsd-386-cgo), const SYS_LSTAT = 40
-pkg syscall (openbsd-386-cgo), const SYS_NANOSLEEP = 91
-pkg syscall (openbsd-386-cgo), const SYS_PPOLL = 109
-pkg syscall (openbsd-386-cgo), const SYS_PPOLL ideal-int
-pkg syscall (openbsd-386-cgo), const SYS_PSELECT = 110
-pkg syscall (openbsd-386-cgo), const SYS_PSELECT ideal-int
-pkg syscall (openbsd-386-cgo), const SYS_SELECT = 71
-pkg syscall (openbsd-386-cgo), const SYS_SETITIMER = 69
-pkg syscall (openbsd-386-cgo), const SYS_SETTIMEOFDAY = 68
-pkg syscall (openbsd-386-cgo), const SYS_STAT = 38
-pkg syscall (openbsd-386-cgo), const SYS_STATFS = 63
-pkg syscall (openbsd-386-cgo), const SYS_UTIMENSAT = 84
-pkg syscall (openbsd-386-cgo), const SYS_UTIMES = 76
-pkg syscall (openbsd-386-cgo), const SYS_UTRACE = 209
-pkg syscall (openbsd-386-cgo), const SYS_UTRACE ideal-int
-pkg syscall (openbsd-386-cgo), const SYS_WAIT4 = 11
-pkg syscall (openbsd-386-cgo), const SYS___THRSLEEP = 94
-pkg syscall (openbsd-386-cgo), const SizeofIfData = 212
-pkg syscall (openbsd-386-cgo), const SizeofIfMsghdr = 236
-pkg syscall (openbsd-386-cgo), const SizeofRtMetrics = 56
-pkg syscall (openbsd-386-cgo), const SizeofRtMsghdr = 96
-pkg syscall (openbsd-386-cgo), const TCP_NOPUSH = 16
-pkg syscall (openbsd-386-cgo), const TCP_NOPUSH ideal-int
-pkg syscall (openbsd-386-cgo), const TIOCGSID = 1074033763
-pkg syscall (openbsd-386-cgo), const TIOCGSID ideal-int
-pkg syscall (openbsd-386-cgo), const TIOCGTSTAMP = 1074558043
-pkg syscall (openbsd-386-cgo), func FcntlFlock(uintptr, int, *Flock_t) error
-pkg syscall (openbsd-386-cgo), func SendmsgN(int, []uint8, []uint8, Sockaddr, int) (int, error)
-pkg syscall (openbsd-386-cgo), type Dirent struct, Fileno uint64
-pkg syscall (openbsd-386-cgo), type Dirent struct, Off int64
-pkg syscall (openbsd-386-cgo), type Dirent struct, X__d_padding [4]uint8
-pkg syscall (openbsd-386-cgo), type FdSet struct, Bits [32]uint32
-pkg syscall (openbsd-386-cgo), type Kevent_t struct, Data int64
-pkg syscall (openbsd-386-cgo), type Mclpool struct, Grown int32
-pkg syscall (openbsd-386-cgo), type RtMetrics struct, Expire int64
-pkg syscall (openbsd-386-cgo), type RtMetrics struct, Pad uint32
-pkg syscall (openbsd-386-cgo), type Stat_t struct, Ino uint64
-pkg syscall (openbsd-386-cgo), type Statfs_t struct, F_ctime uint64
-pkg syscall (openbsd-386-cgo), type Statfs_t struct, F_mntfromspec [90]int8
-pkg syscall (openbsd-386-cgo), type Statfs_t struct, Pad_cgo_0 [2]uint8
-pkg syscall (openbsd-386-cgo), type Termios struct
-pkg syscall (openbsd-386-cgo), type Termios struct, Cc [20]uint8
-pkg syscall (openbsd-386-cgo), type Termios struct, Cflag uint32
-pkg syscall (openbsd-386-cgo), type Termios struct, Iflag uint32
-pkg syscall (openbsd-386-cgo), type Termios struct, Ispeed int32
-pkg syscall (openbsd-386-cgo), type Termios struct, Lflag uint32
-pkg syscall (openbsd-386-cgo), type Termios struct, Oflag uint32
-pkg syscall (openbsd-386-cgo), type Termios struct, Ospeed int32
-pkg syscall (openbsd-386-cgo), type Timespec struct, Sec int64
-pkg syscall (openbsd-386-cgo), type Timeval struct, Sec int64
+pkg syscall (openbsd-386-cx), const BIOCGRTIMEOUT = 1074545262
+pkg syscall (openbsd-386-cx), const BIOCSRTIMEOUT = 2148287085
+pkg syscall (openbsd-386-cx), const IPPROTO_DIVERT_INIT = 2
+pkg syscall (openbsd-386-cx), const IPPROTO_DIVERT_INIT ideal-int
+pkg syscall (openbsd-386-cx), const IPPROTO_DIVERT_RESP = 1
+pkg syscall (openbsd-386-cx), const IPPROTO_DIVERT_RESP ideal-int
+pkg syscall (openbsd-386-cx), const IPV6_RECVDSTPORT = 64
+pkg syscall (openbsd-386-cx), const IPV6_RECVDSTPORT ideal-int
+pkg syscall (openbsd-386-cx), const IP_DIVERTFL = 4130
+pkg syscall (openbsd-386-cx), const IP_DIVERTFL ideal-int
+pkg syscall (openbsd-386-cx), const MADV_DONTNEED = 4
+pkg syscall (openbsd-386-cx), const MADV_DONTNEED ideal-int
+pkg syscall (openbsd-386-cx), const MADV_FREE = 6
+pkg syscall (openbsd-386-cx), const MADV_FREE ideal-int
+pkg syscall (openbsd-386-cx), const MADV_NORMAL = 0
+pkg syscall (openbsd-386-cx), const MADV_NORMAL ideal-int
+pkg syscall (openbsd-386-cx), const MADV_RANDOM = 1
+pkg syscall (openbsd-386-cx), const MADV_RANDOM ideal-int
+pkg syscall (openbsd-386-cx), const MADV_SEQUENTIAL = 2
+pkg syscall (openbsd-386-cx), const MADV_SEQUENTIAL ideal-int
+pkg syscall (openbsd-386-cx), const MADV_SPACEAVAIL = 5
+pkg syscall (openbsd-386-cx), const MADV_SPACEAVAIL ideal-int
+pkg syscall (openbsd-386-cx), const MADV_WILLNEED = 3
+pkg syscall (openbsd-386-cx), const MADV_WILLNEED ideal-int
+pkg syscall (openbsd-386-cx), const MAP_ANON = 4096
+pkg syscall (openbsd-386-cx), const MAP_ANON ideal-int
+pkg syscall (openbsd-386-cx), const MAP_COPY = 4
+pkg syscall (openbsd-386-cx), const MAP_COPY ideal-int
+pkg syscall (openbsd-386-cx), const MAP_FILE = 0
+pkg syscall (openbsd-386-cx), const MAP_FILE ideal-int
+pkg syscall (openbsd-386-cx), const MAP_FIXED = 16
+pkg syscall (openbsd-386-cx), const MAP_FIXED ideal-int
+pkg syscall (openbsd-386-cx), const MAP_FLAGMASK = 8183
+pkg syscall (openbsd-386-cx), const MAP_FLAGMASK ideal-int
+pkg syscall (openbsd-386-cx), const MAP_HASSEMAPHORE = 512
+pkg syscall (openbsd-386-cx), const MAP_HASSEMAPHORE ideal-int
+pkg syscall (openbsd-386-cx), const MAP_INHERIT = 128
+pkg syscall (openbsd-386-cx), const MAP_INHERIT ideal-int
+pkg syscall (openbsd-386-cx), const MAP_INHERIT_COPY = 1
+pkg syscall (openbsd-386-cx), const MAP_INHERIT_COPY ideal-int
+pkg syscall (openbsd-386-cx), const MAP_INHERIT_DONATE_COPY = 3
+pkg syscall (openbsd-386-cx), const MAP_INHERIT_DONATE_COPY ideal-int
+pkg syscall (openbsd-386-cx), const MAP_INHERIT_NONE = 2
+pkg syscall (openbsd-386-cx), const MAP_INHERIT_NONE ideal-int
+pkg syscall (openbsd-386-cx), const MAP_INHERIT_SHARE = 0
+pkg syscall (openbsd-386-cx), const MAP_INHERIT_SHARE ideal-int
+pkg syscall (openbsd-386-cx), const MAP_NOEXTEND = 256
+pkg syscall (openbsd-386-cx), const MAP_NOEXTEND ideal-int
+pkg syscall (openbsd-386-cx), const MAP_NORESERVE = 64
+pkg syscall (openbsd-386-cx), const MAP_NORESERVE ideal-int
+pkg syscall (openbsd-386-cx), const MAP_PRIVATE = 2
+pkg syscall (openbsd-386-cx), const MAP_PRIVATE ideal-int
+pkg syscall (openbsd-386-cx), const MAP_RENAME = 32
+pkg syscall (openbsd-386-cx), const MAP_RENAME ideal-int
+pkg syscall (openbsd-386-cx), const MAP_SHARED = 1
+pkg syscall (openbsd-386-cx), const MAP_SHARED ideal-int
+pkg syscall (openbsd-386-cx), const MAP_TRYFIXED = 1024
+pkg syscall (openbsd-386-cx), const MAP_TRYFIXED ideal-int
+pkg syscall (openbsd-386-cx), const MCL_CURRENT = 1
+pkg syscall (openbsd-386-cx), const MCL_CURRENT ideal-int
+pkg syscall (openbsd-386-cx), const MCL_FUTURE = 2
+pkg syscall (openbsd-386-cx), const MCL_FUTURE ideal-int
+pkg syscall (openbsd-386-cx), const MS_ASYNC = 1
+pkg syscall (openbsd-386-cx), const MS_ASYNC ideal-int
+pkg syscall (openbsd-386-cx), const MS_INVALIDATE = 4
+pkg syscall (openbsd-386-cx), const MS_INVALIDATE ideal-int
+pkg syscall (openbsd-386-cx), const MS_SYNC = 2
+pkg syscall (openbsd-386-cx), const MS_SYNC ideal-int
+pkg syscall (openbsd-386-cx), const PROT_EXEC = 4
+pkg syscall (openbsd-386-cx), const PROT_EXEC ideal-int
+pkg syscall (openbsd-386-cx), const PROT_NONE = 0
+pkg syscall (openbsd-386-cx), const PROT_NONE ideal-int
+pkg syscall (openbsd-386-cx), const PROT_READ = 1
+pkg syscall (openbsd-386-cx), const PROT_READ ideal-int
+pkg syscall (openbsd-386-cx), const PROT_WRITE = 2
+pkg syscall (openbsd-386-cx), const PROT_WRITE ideal-int
+pkg syscall (openbsd-386-cx), const RTF_FMASK = 1112072
+pkg syscall (openbsd-386-cx), const RTM_VERSION = 5
+pkg syscall (openbsd-386-cx), const SIOCBRDGDADDR = 2166909255
+pkg syscall (openbsd-386-cx), const SIOCBRDGGPARAM = 3225184600
+pkg syscall (openbsd-386-cx), const SIOCBRDGSADDR = 3240651076
+pkg syscall (openbsd-386-cx), const SIOCGETVLAN = 3223349648
+pkg syscall (openbsd-386-cx), const SIOCGETVLAN ideal-int
+pkg syscall (openbsd-386-cx), const SIOCGIFHARDMTU = 3223349669
+pkg syscall (openbsd-386-cx), const SIOCGIFHARDMTU ideal-int
+pkg syscall (openbsd-386-cx), const SIOCGLIFPHYTTL = 3223349673
+pkg syscall (openbsd-386-cx), const SIOCGLIFPHYTTL ideal-int
+pkg syscall (openbsd-386-cx), const SIOCGSPPPPARAMS = 3223349652
+pkg syscall (openbsd-386-cx), const SIOCGSPPPPARAMS ideal-int
+pkg syscall (openbsd-386-cx), const SIOCGVNETID = 3223349671
+pkg syscall (openbsd-386-cx), const SIOCGVNETID ideal-int
+pkg syscall (openbsd-386-cx), const SIOCSETVLAN = 2149607823
+pkg syscall (openbsd-386-cx), const SIOCSETVLAN ideal-int
+pkg syscall (openbsd-386-cx), const SIOCSLIFPHYTTL = 2149607848
+pkg syscall (openbsd-386-cx), const SIOCSLIFPHYTTL ideal-int
+pkg syscall (openbsd-386-cx), const SIOCSSPPPPARAMS = 2149607827
+pkg syscall (openbsd-386-cx), const SIOCSSPPPPARAMS ideal-int
+pkg syscall (openbsd-386-cx), const SIOCSVNETID = 2149607846
+pkg syscall (openbsd-386-cx), const SIOCSVNETID ideal-int
+pkg syscall (openbsd-386-cx), const SYS_CLOCK_GETRES = 89
+pkg syscall (openbsd-386-cx), const SYS_CLOCK_GETTIME = 87
+pkg syscall (openbsd-386-cx), const SYS_CLOCK_SETTIME = 88
+pkg syscall (openbsd-386-cx), const SYS_FHSTATFS = 65
+pkg syscall (openbsd-386-cx), const SYS_FSTAT = 53
+pkg syscall (openbsd-386-cx), const SYS_FSTATAT = 42
+pkg syscall (openbsd-386-cx), const SYS_FSTATFS = 64
+pkg syscall (openbsd-386-cx), const SYS_FUTIMENS = 85
+pkg syscall (openbsd-386-cx), const SYS_FUTIMES = 77
+pkg syscall (openbsd-386-cx), const SYS_GETDENTS = 99
+pkg syscall (openbsd-386-cx), const SYS_GETDENTS ideal-int
+pkg syscall (openbsd-386-cx), const SYS_GETFSSTAT = 62
+pkg syscall (openbsd-386-cx), const SYS_GETITIMER = 70
+pkg syscall (openbsd-386-cx), const SYS_GETRUSAGE = 19
+pkg syscall (openbsd-386-cx), const SYS_GETTIMEOFDAY = 67
+pkg syscall (openbsd-386-cx), const SYS_KEVENT = 72
+pkg syscall (openbsd-386-cx), const SYS_LSTAT = 40
+pkg syscall (openbsd-386-cx), const SYS_NANOSLEEP = 91
+pkg syscall (openbsd-386-cx), const SYS_PPOLL = 109
+pkg syscall (openbsd-386-cx), const SYS_PPOLL ideal-int
+pkg syscall (openbsd-386-cx), const SYS_PSELECT = 110
+pkg syscall (openbsd-386-cx), const SYS_PSELECT ideal-int
+pkg syscall (openbsd-386-cx), const SYS_SELECT = 71
+pkg syscall (openbsd-386-cx), const SYS_SETITIMER = 69
+pkg syscall (openbsd-386-cx), const SYS_SETTIMEOFDAY = 68
+pkg syscall (openbsd-386-cx), const SYS_STAT = 38
+pkg syscall (openbsd-386-cx), const SYS_STATFS = 63
+pkg syscall (openbsd-386-cx), const SYS_UTIMENSAT = 84
+pkg syscall (openbsd-386-cx), const SYS_UTIMES = 76
+pkg syscall (openbsd-386-cx), const SYS_UTRACE = 209
+pkg syscall (openbsd-386-cx), const SYS_UTRACE ideal-int
+pkg syscall (openbsd-386-cx), const SYS_WAIT4 = 11
+pkg syscall (openbsd-386-cx), const SYS___THRSLEEP = 94
+pkg syscall (openbsd-386-cx), const SizeofIfData = 212
+pkg syscall (openbsd-386-cx), const SizeofIfMsghdr = 236
+pkg syscall (openbsd-386-cx), const SizeofRtMetrics = 56
+pkg syscall (openbsd-386-cx), const SizeofRtMsghdr = 96
+pkg syscall (openbsd-386-cx), const TCP_NOPUSH = 16
+pkg syscall (openbsd-386-cx), const TCP_NOPUSH ideal-int
+pkg syscall (openbsd-386-cx), const TIOCGSID = 1074033763
+pkg syscall (openbsd-386-cx), const TIOCGSID ideal-int
+pkg syscall (openbsd-386-cx), const TIOCGTSTAMP = 1074558043
+pkg syscall (openbsd-386-cx), func FcntlFlock(uintptr, int, *Flock_t) error
+pkg syscall (openbsd-386-cx), func SendmsgN(int, []uint8, []uint8, Sockaddr, int) (int, error)
+pkg syscall (openbsd-386-cx), type Dirent struct, Fileno uint64
+pkg syscall (openbsd-386-cx), type Dirent struct, Off int64
+pkg syscall (openbsd-386-cx), type Dirent struct, X__d_padding [4]uint8
+pkg syscall (openbsd-386-cx), type FdSet struct, Bits [32]uint32
+pkg syscall (openbsd-386-cx), type Kevent_t struct, Data int64
+pkg syscall (openbsd-386-cx), type Mclpool struct, Grown int32
+pkg syscall (openbsd-386-cx), type RtMetrics struct, Expire int64
+pkg syscall (openbsd-386-cx), type RtMetrics struct, Pad uint32
+pkg syscall (openbsd-386-cx), type Stat_t struct, Ino uint64
+pkg syscall (openbsd-386-cx), type Statfs_t struct, F_ctime uint64
+pkg syscall (openbsd-386-cx), type Statfs_t struct, F_mntfromspec [90]int8
+pkg syscall (openbsd-386-cx), type Statfs_t struct, Pad_cx_0 [2]uint8
+pkg syscall (openbsd-386-cx), type Termios struct
+pkg syscall (openbsd-386-cx), type Termios struct, Cc [20]uint8
+pkg syscall (openbsd-386-cx), type Termios struct, Cflag uint32
+pkg syscall (openbsd-386-cx), type Termios struct, Iflag uint32
+pkg syscall (openbsd-386-cx), type Termios struct, Ispeed int32
+pkg syscall (openbsd-386-cx), type Termios struct, Lflag uint32
+pkg syscall (openbsd-386-cx), type Termios struct, Oflag uint32
+pkg syscall (openbsd-386-cx), type Termios struct, Ospeed int32
+pkg syscall (openbsd-386-cx), type Timespec struct, Sec int64
+pkg syscall (openbsd-386-cx), type Timeval struct, Sec int64
 pkg syscall (openbsd-amd64), const IPPROTO_DIVERT_INIT = 2
 pkg syscall (openbsd-amd64), const IPPROTO_DIVERT_INIT ideal-int
 pkg syscall (openbsd-amd64), const IPPROTO_DIVERT_RESP = 1
@@ -1843,10 +1843,10 @@ pkg syscall (openbsd-amd64), type Mclpool struct, Grown int32
 pkg syscall (openbsd-amd64), type RtMetrics struct, Expire int64
 pkg syscall (openbsd-amd64), type RtMetrics struct, Pad uint32
 pkg syscall (openbsd-amd64), type Stat_t struct, Ino uint64
-pkg syscall (openbsd-amd64), type Stat_t struct, Pad_cgo_0 [4]uint8
+pkg syscall (openbsd-amd64), type Stat_t struct, Pad_cx_0 [4]uint8
 pkg syscall (openbsd-amd64), type Statfs_t struct, F_ctime uint64
 pkg syscall (openbsd-amd64), type Statfs_t struct, F_mntfromspec [90]int8
-pkg syscall (openbsd-amd64), type Statfs_t struct, Pad_cgo_1 [2]uint8
+pkg syscall (openbsd-amd64), type Statfs_t struct, Pad_cx_1 [2]uint8
 pkg syscall (openbsd-amd64), type Termios struct
 pkg syscall (openbsd-amd64), type Termios struct, Cc [20]uint8
 pkg syscall (openbsd-amd64), type Termios struct, Cflag uint32
@@ -1856,166 +1856,166 @@ pkg syscall (openbsd-amd64), type Termios struct, Lflag uint32
 pkg syscall (openbsd-amd64), type Termios struct, Oflag uint32
 pkg syscall (openbsd-amd64), type Termios struct, Ospeed int32
 pkg syscall (openbsd-amd64), type Timespec struct, Sec int64
-pkg syscall (openbsd-amd64-cgo), const IPPROTO_DIVERT_INIT = 2
-pkg syscall (openbsd-amd64-cgo), const IPPROTO_DIVERT_INIT ideal-int
-pkg syscall (openbsd-amd64-cgo), const IPPROTO_DIVERT_RESP = 1
-pkg syscall (openbsd-amd64-cgo), const IPPROTO_DIVERT_RESP ideal-int
-pkg syscall (openbsd-amd64-cgo), const IPV6_RECVDSTPORT = 64
-pkg syscall (openbsd-amd64-cgo), const IPV6_RECVDSTPORT ideal-int
-pkg syscall (openbsd-amd64-cgo), const IP_DIVERTFL = 4130
-pkg syscall (openbsd-amd64-cgo), const IP_DIVERTFL ideal-int
-pkg syscall (openbsd-amd64-cgo), const MADV_DONTNEED = 4
-pkg syscall (openbsd-amd64-cgo), const MADV_DONTNEED ideal-int
-pkg syscall (openbsd-amd64-cgo), const MADV_FREE = 6
-pkg syscall (openbsd-amd64-cgo), const MADV_FREE ideal-int
-pkg syscall (openbsd-amd64-cgo), const MADV_NORMAL = 0
-pkg syscall (openbsd-amd64-cgo), const MADV_NORMAL ideal-int
-pkg syscall (openbsd-amd64-cgo), const MADV_RANDOM = 1
-pkg syscall (openbsd-amd64-cgo), const MADV_RANDOM ideal-int
-pkg syscall (openbsd-amd64-cgo), const MADV_SEQUENTIAL = 2
-pkg syscall (openbsd-amd64-cgo), const MADV_SEQUENTIAL ideal-int
-pkg syscall (openbsd-amd64-cgo), const MADV_SPACEAVAIL = 5
-pkg syscall (openbsd-amd64-cgo), const MADV_SPACEAVAIL ideal-int
-pkg syscall (openbsd-amd64-cgo), const MADV_WILLNEED = 3
-pkg syscall (openbsd-amd64-cgo), const MADV_WILLNEED ideal-int
-pkg syscall (openbsd-amd64-cgo), const MAP_ANON = 4096
-pkg syscall (openbsd-amd64-cgo), const MAP_ANON ideal-int
-pkg syscall (openbsd-amd64-cgo), const MAP_COPY = 4
-pkg syscall (openbsd-amd64-cgo), const MAP_COPY ideal-int
-pkg syscall (openbsd-amd64-cgo), const MAP_FILE = 0
-pkg syscall (openbsd-amd64-cgo), const MAP_FILE ideal-int
-pkg syscall (openbsd-amd64-cgo), const MAP_FIXED = 16
-pkg syscall (openbsd-amd64-cgo), const MAP_FIXED ideal-int
-pkg syscall (openbsd-amd64-cgo), const MAP_FLAGMASK = 8183
-pkg syscall (openbsd-amd64-cgo), const MAP_FLAGMASK ideal-int
-pkg syscall (openbsd-amd64-cgo), const MAP_HASSEMAPHORE = 512
-pkg syscall (openbsd-amd64-cgo), const MAP_HASSEMAPHORE ideal-int
-pkg syscall (openbsd-amd64-cgo), const MAP_INHERIT = 128
-pkg syscall (openbsd-amd64-cgo), const MAP_INHERIT ideal-int
-pkg syscall (openbsd-amd64-cgo), const MAP_INHERIT_COPY = 1
-pkg syscall (openbsd-amd64-cgo), const MAP_INHERIT_COPY ideal-int
-pkg syscall (openbsd-amd64-cgo), const MAP_INHERIT_DONATE_COPY = 3
-pkg syscall (openbsd-amd64-cgo), const MAP_INHERIT_DONATE_COPY ideal-int
-pkg syscall (openbsd-amd64-cgo), const MAP_INHERIT_NONE = 2
-pkg syscall (openbsd-amd64-cgo), const MAP_INHERIT_NONE ideal-int
-pkg syscall (openbsd-amd64-cgo), const MAP_INHERIT_SHARE = 0
-pkg syscall (openbsd-amd64-cgo), const MAP_INHERIT_SHARE ideal-int
-pkg syscall (openbsd-amd64-cgo), const MAP_NOEXTEND = 256
-pkg syscall (openbsd-amd64-cgo), const MAP_NOEXTEND ideal-int
-pkg syscall (openbsd-amd64-cgo), const MAP_NORESERVE = 64
-pkg syscall (openbsd-amd64-cgo), const MAP_NORESERVE ideal-int
-pkg syscall (openbsd-amd64-cgo), const MAP_PRIVATE = 2
-pkg syscall (openbsd-amd64-cgo), const MAP_PRIVATE ideal-int
-pkg syscall (openbsd-amd64-cgo), const MAP_RENAME = 32
-pkg syscall (openbsd-amd64-cgo), const MAP_RENAME ideal-int
-pkg syscall (openbsd-amd64-cgo), const MAP_SHARED = 1
-pkg syscall (openbsd-amd64-cgo), const MAP_SHARED ideal-int
-pkg syscall (openbsd-amd64-cgo), const MAP_TRYFIXED = 1024
-pkg syscall (openbsd-amd64-cgo), const MAP_TRYFIXED ideal-int
-pkg syscall (openbsd-amd64-cgo), const MCL_CURRENT = 1
-pkg syscall (openbsd-amd64-cgo), const MCL_CURRENT ideal-int
-pkg syscall (openbsd-amd64-cgo), const MCL_FUTURE = 2
-pkg syscall (openbsd-amd64-cgo), const MCL_FUTURE ideal-int
-pkg syscall (openbsd-amd64-cgo), const MS_ASYNC = 1
-pkg syscall (openbsd-amd64-cgo), const MS_ASYNC ideal-int
-pkg syscall (openbsd-amd64-cgo), const MS_INVALIDATE = 4
-pkg syscall (openbsd-amd64-cgo), const MS_INVALIDATE ideal-int
-pkg syscall (openbsd-amd64-cgo), const MS_SYNC = 2
-pkg syscall (openbsd-amd64-cgo), const MS_SYNC ideal-int
-pkg syscall (openbsd-amd64-cgo), const PROT_EXEC = 4
-pkg syscall (openbsd-amd64-cgo), const PROT_EXEC ideal-int
-pkg syscall (openbsd-amd64-cgo), const PROT_NONE = 0
-pkg syscall (openbsd-amd64-cgo), const PROT_NONE ideal-int
-pkg syscall (openbsd-amd64-cgo), const PROT_READ = 1
-pkg syscall (openbsd-amd64-cgo), const PROT_READ ideal-int
-pkg syscall (openbsd-amd64-cgo), const PROT_WRITE = 2
-pkg syscall (openbsd-amd64-cgo), const PROT_WRITE ideal-int
-pkg syscall (openbsd-amd64-cgo), const RTF_FMASK = 1112072
-pkg syscall (openbsd-amd64-cgo), const RTM_VERSION = 5
-pkg syscall (openbsd-amd64-cgo), const SIOCBRDGDADDR = 2166909255
-pkg syscall (openbsd-amd64-cgo), const SIOCBRDGSADDR = 3240651076
-pkg syscall (openbsd-amd64-cgo), const SIOCGETVLAN = 3223349648
-pkg syscall (openbsd-amd64-cgo), const SIOCGETVLAN ideal-int
-pkg syscall (openbsd-amd64-cgo), const SIOCGIFHARDMTU = 3223349669
-pkg syscall (openbsd-amd64-cgo), const SIOCGIFHARDMTU ideal-int
-pkg syscall (openbsd-amd64-cgo), const SIOCGLIFPHYTTL = 3223349673
-pkg syscall (openbsd-amd64-cgo), const SIOCGLIFPHYTTL ideal-int
-pkg syscall (openbsd-amd64-cgo), const SIOCGSPPPPARAMS = 3223349652
-pkg syscall (openbsd-amd64-cgo), const SIOCGSPPPPARAMS ideal-int
-pkg syscall (openbsd-amd64-cgo), const SIOCGVNETID = 3223349671
-pkg syscall (openbsd-amd64-cgo), const SIOCGVNETID ideal-int
-pkg syscall (openbsd-amd64-cgo), const SIOCSETVLAN = 2149607823
-pkg syscall (openbsd-amd64-cgo), const SIOCSETVLAN ideal-int
-pkg syscall (openbsd-amd64-cgo), const SIOCSLIFPHYTTL = 2149607848
-pkg syscall (openbsd-amd64-cgo), const SIOCSLIFPHYTTL ideal-int
-pkg syscall (openbsd-amd64-cgo), const SIOCSSPPPPARAMS = 2149607827
-pkg syscall (openbsd-amd64-cgo), const SIOCSSPPPPARAMS ideal-int
-pkg syscall (openbsd-amd64-cgo), const SIOCSVNETID = 2149607846
-pkg syscall (openbsd-amd64-cgo), const SIOCSVNETID ideal-int
-pkg syscall (openbsd-amd64-cgo), const SYS_CLOCK_GETRES = 89
-pkg syscall (openbsd-amd64-cgo), const SYS_CLOCK_GETTIME = 87
-pkg syscall (openbsd-amd64-cgo), const SYS_CLOCK_SETTIME = 88
-pkg syscall (openbsd-amd64-cgo), const SYS_FHSTATFS = 65
-pkg syscall (openbsd-amd64-cgo), const SYS_FSTAT = 53
-pkg syscall (openbsd-amd64-cgo), const SYS_FSTATAT = 42
-pkg syscall (openbsd-amd64-cgo), const SYS_FSTATFS = 64
-pkg syscall (openbsd-amd64-cgo), const SYS_FUTIMENS = 85
-pkg syscall (openbsd-amd64-cgo), const SYS_FUTIMES = 77
-pkg syscall (openbsd-amd64-cgo), const SYS_GETDENTS = 99
-pkg syscall (openbsd-amd64-cgo), const SYS_GETDENTS ideal-int
-pkg syscall (openbsd-amd64-cgo), const SYS_GETFSSTAT = 62
-pkg syscall (openbsd-amd64-cgo), const SYS_GETITIMER = 70
-pkg syscall (openbsd-amd64-cgo), const SYS_GETRUSAGE = 19
-pkg syscall (openbsd-amd64-cgo), const SYS_GETTIMEOFDAY = 67
-pkg syscall (openbsd-amd64-cgo), const SYS_KEVENT = 72
-pkg syscall (openbsd-amd64-cgo), const SYS_LSTAT = 40
-pkg syscall (openbsd-amd64-cgo), const SYS_NANOSLEEP = 91
-pkg syscall (openbsd-amd64-cgo), const SYS_PPOLL = 109
-pkg syscall (openbsd-amd64-cgo), const SYS_PPOLL ideal-int
-pkg syscall (openbsd-amd64-cgo), const SYS_PSELECT = 110
-pkg syscall (openbsd-amd64-cgo), const SYS_PSELECT ideal-int
-pkg syscall (openbsd-amd64-cgo), const SYS_SELECT = 71
-pkg syscall (openbsd-amd64-cgo), const SYS_SETITIMER = 69
-pkg syscall (openbsd-amd64-cgo), const SYS_SETTIMEOFDAY = 68
-pkg syscall (openbsd-amd64-cgo), const SYS_STAT = 38
-pkg syscall (openbsd-amd64-cgo), const SYS_STATFS = 63
-pkg syscall (openbsd-amd64-cgo), const SYS_UTIMENSAT = 84
-pkg syscall (openbsd-amd64-cgo), const SYS_UTIMES = 76
-pkg syscall (openbsd-amd64-cgo), const SYS_UTRACE = 209
-pkg syscall (openbsd-amd64-cgo), const SYS_UTRACE ideal-int
-pkg syscall (openbsd-amd64-cgo), const SYS_WAIT4 = 11
-pkg syscall (openbsd-amd64-cgo), const SYS___THRSLEEP = 94
-pkg syscall (openbsd-amd64-cgo), const SizeofRtMetrics = 56
-pkg syscall (openbsd-amd64-cgo), const SizeofRtMsghdr = 96
-pkg syscall (openbsd-amd64-cgo), const TCP_NOPUSH = 16
-pkg syscall (openbsd-amd64-cgo), const TCP_NOPUSH ideal-int
-pkg syscall (openbsd-amd64-cgo), const TIOCGSID = 1074033763
-pkg syscall (openbsd-amd64-cgo), const TIOCGSID ideal-int
-pkg syscall (openbsd-amd64-cgo), func FcntlFlock(uintptr, int, *Flock_t) error
-pkg syscall (openbsd-amd64-cgo), func SendmsgN(int, []uint8, []uint8, Sockaddr, int) (int, error)
-pkg syscall (openbsd-amd64-cgo), type Dirent struct, Fileno uint64
-pkg syscall (openbsd-amd64-cgo), type Dirent struct, Off int64
-pkg syscall (openbsd-amd64-cgo), type Dirent struct, X__d_padding [4]uint8
-pkg syscall (openbsd-amd64-cgo), type FdSet struct, Bits [32]uint32
-pkg syscall (openbsd-amd64-cgo), type Kevent_t struct, Data int64
-pkg syscall (openbsd-amd64-cgo), type Kevent_t struct, Ident uint64
-pkg syscall (openbsd-amd64-cgo), type Mclpool struct, Grown int32
-pkg syscall (openbsd-amd64-cgo), type RtMetrics struct, Expire int64
-pkg syscall (openbsd-amd64-cgo), type RtMetrics struct, Pad uint32
-pkg syscall (openbsd-amd64-cgo), type Stat_t struct, Ino uint64
-pkg syscall (openbsd-amd64-cgo), type Stat_t struct, Pad_cgo_0 [4]uint8
-pkg syscall (openbsd-amd64-cgo), type Statfs_t struct, F_ctime uint64
-pkg syscall (openbsd-amd64-cgo), type Statfs_t struct, F_mntfromspec [90]int8
-pkg syscall (openbsd-amd64-cgo), type Statfs_t struct, Pad_cgo_1 [2]uint8
-pkg syscall (openbsd-amd64-cgo), type Termios struct
-pkg syscall (openbsd-amd64-cgo), type Termios struct, Cc [20]uint8
-pkg syscall (openbsd-amd64-cgo), type Termios struct, Cflag uint32
-pkg syscall (openbsd-amd64-cgo), type Termios struct, Iflag uint32
-pkg syscall (openbsd-amd64-cgo), type Termios struct, Ispeed int32
-pkg syscall (openbsd-amd64-cgo), type Termios struct, Lflag uint32
-pkg syscall (openbsd-amd64-cgo), type Termios struct, Oflag uint32
-pkg syscall (openbsd-amd64-cgo), type Termios struct, Ospeed int32
-pkg syscall (openbsd-amd64-cgo), type Timespec struct, Sec int64
+pkg syscall (openbsd-amd64-cx), const IPPROTO_DIVERT_INIT = 2
+pkg syscall (openbsd-amd64-cx), const IPPROTO_DIVERT_INIT ideal-int
+pkg syscall (openbsd-amd64-cx), const IPPROTO_DIVERT_RESP = 1
+pkg syscall (openbsd-amd64-cx), const IPPROTO_DIVERT_RESP ideal-int
+pkg syscall (openbsd-amd64-cx), const IPV6_RECVDSTPORT = 64
+pkg syscall (openbsd-amd64-cx), const IPV6_RECVDSTPORT ideal-int
+pkg syscall (openbsd-amd64-cx), const IP_DIVERTFL = 4130
+pkg syscall (openbsd-amd64-cx), const IP_DIVERTFL ideal-int
+pkg syscall (openbsd-amd64-cx), const MADV_DONTNEED = 4
+pkg syscall (openbsd-amd64-cx), const MADV_DONTNEED ideal-int
+pkg syscall (openbsd-amd64-cx), const MADV_FREE = 6
+pkg syscall (openbsd-amd64-cx), const MADV_FREE ideal-int
+pkg syscall (openbsd-amd64-cx), const MADV_NORMAL = 0
+pkg syscall (openbsd-amd64-cx), const MADV_NORMAL ideal-int
+pkg syscall (openbsd-amd64-cx), const MADV_RANDOM = 1
+pkg syscall (openbsd-amd64-cx), const MADV_RANDOM ideal-int
+pkg syscall (openbsd-amd64-cx), const MADV_SEQUENTIAL = 2
+pkg syscall (openbsd-amd64-cx), const MADV_SEQUENTIAL ideal-int
+pkg syscall (openbsd-amd64-cx), const MADV_SPACEAVAIL = 5
+pkg syscall (openbsd-amd64-cx), const MADV_SPACEAVAIL ideal-int
+pkg syscall (openbsd-amd64-cx), const MADV_WILLNEED = 3
+pkg syscall (openbsd-amd64-cx), const MADV_WILLNEED ideal-int
+pkg syscall (openbsd-amd64-cx), const MAP_ANON = 4096
+pkg syscall (openbsd-amd64-cx), const MAP_ANON ideal-int
+pkg syscall (openbsd-amd64-cx), const MAP_COPY = 4
+pkg syscall (openbsd-amd64-cx), const MAP_COPY ideal-int
+pkg syscall (openbsd-amd64-cx), const MAP_FILE = 0
+pkg syscall (openbsd-amd64-cx), const MAP_FILE ideal-int
+pkg syscall (openbsd-amd64-cx), const MAP_FIXED = 16
+pkg syscall (openbsd-amd64-cx), const MAP_FIXED ideal-int
+pkg syscall (openbsd-amd64-cx), const MAP_FLAGMASK = 8183
+pkg syscall (openbsd-amd64-cx), const MAP_FLAGMASK ideal-int
+pkg syscall (openbsd-amd64-cx), const MAP_HASSEMAPHORE = 512
+pkg syscall (openbsd-amd64-cx), const MAP_HASSEMAPHORE ideal-int
+pkg syscall (openbsd-amd64-cx), const MAP_INHERIT = 128
+pkg syscall (openbsd-amd64-cx), const MAP_INHERIT ideal-int
+pkg syscall (openbsd-amd64-cx), const MAP_INHERIT_COPY = 1
+pkg syscall (openbsd-amd64-cx), const MAP_INHERIT_COPY ideal-int
+pkg syscall (openbsd-amd64-cx), const MAP_INHERIT_DONATE_COPY = 3
+pkg syscall (openbsd-amd64-cx), const MAP_INHERIT_DONATE_COPY ideal-int
+pkg syscall (openbsd-amd64-cx), const MAP_INHERIT_NONE = 2
+pkg syscall (openbsd-amd64-cx), const MAP_INHERIT_NONE ideal-int
+pkg syscall (openbsd-amd64-cx), const MAP_INHERIT_SHARE = 0
+pkg syscall (openbsd-amd64-cx), const MAP_INHERIT_SHARE ideal-int
+pkg syscall (openbsd-amd64-cx), const MAP_NOEXTEND = 256
+pkg syscall (openbsd-amd64-cx), const MAP_NOEXTEND ideal-int
+pkg syscall (openbsd-amd64-cx), const MAP_NORESERVE = 64
+pkg syscall (openbsd-amd64-cx), const MAP_NORESERVE ideal-int
+pkg syscall (openbsd-amd64-cx), const MAP_PRIVATE = 2
+pkg syscall (openbsd-amd64-cx), const MAP_PRIVATE ideal-int
+pkg syscall (openbsd-amd64-cx), const MAP_RENAME = 32
+pkg syscall (openbsd-amd64-cx), const MAP_RENAME ideal-int
+pkg syscall (openbsd-amd64-cx), const MAP_SHARED = 1
+pkg syscall (openbsd-amd64-cx), const MAP_SHARED ideal-int
+pkg syscall (openbsd-amd64-cx), const MAP_TRYFIXED = 1024
+pkg syscall (openbsd-amd64-cx), const MAP_TRYFIXED ideal-int
+pkg syscall (openbsd-amd64-cx), const MCL_CURRENT = 1
+pkg syscall (openbsd-amd64-cx), const MCL_CURRENT ideal-int
+pkg syscall (openbsd-amd64-cx), const MCL_FUTURE = 2
+pkg syscall (openbsd-amd64-cx), const MCL_FUTURE ideal-int
+pkg syscall (openbsd-amd64-cx), const MS_ASYNC = 1
+pkg syscall (openbsd-amd64-cx), const MS_ASYNC ideal-int
+pkg syscall (openbsd-amd64-cx), const MS_INVALIDATE = 4
+pkg syscall (openbsd-amd64-cx), const MS_INVALIDATE ideal-int
+pkg syscall (openbsd-amd64-cx), const MS_SYNC = 2
+pkg syscall (openbsd-amd64-cx), const MS_SYNC ideal-int
+pkg syscall (openbsd-amd64-cx), const PROT_EXEC = 4
+pkg syscall (openbsd-amd64-cx), const PROT_EXEC ideal-int
+pkg syscall (openbsd-amd64-cx), const PROT_NONE = 0
+pkg syscall (openbsd-amd64-cx), const PROT_NONE ideal-int
+pkg syscall (openbsd-amd64-cx), const PROT_READ = 1
+pkg syscall (openbsd-amd64-cx), const PROT_READ ideal-int
+pkg syscall (openbsd-amd64-cx), const PROT_WRITE = 2
+pkg syscall (openbsd-amd64-cx), const PROT_WRITE ideal-int
+pkg syscall (openbsd-amd64-cx), const RTF_FMASK = 1112072
+pkg syscall (openbsd-amd64-cx), const RTM_VERSION = 5
+pkg syscall (openbsd-amd64-cx), const SIOCBRDGDADDR = 2166909255
+pkg syscall (openbsd-amd64-cx), const SIOCBRDGSADDR = 3240651076
+pkg syscall (openbsd-amd64-cx), const SIOCGETVLAN = 3223349648
+pkg syscall (openbsd-amd64-cx), const SIOCGETVLAN ideal-int
+pkg syscall (openbsd-amd64-cx), const SIOCGIFHARDMTU = 3223349669
+pkg syscall (openbsd-amd64-cx), const SIOCGIFHARDMTU ideal-int
+pkg syscall (openbsd-amd64-cx), const SIOCGLIFPHYTTL = 3223349673
+pkg syscall (openbsd-amd64-cx), const SIOCGLIFPHYTTL ideal-int
+pkg syscall (openbsd-amd64-cx), const SIOCGSPPPPARAMS = 3223349652
+pkg syscall (openbsd-amd64-cx), const SIOCGSPPPPARAMS ideal-int
+pkg syscall (openbsd-amd64-cx), const SIOCGVNETID = 3223349671
+pkg syscall (openbsd-amd64-cx), const SIOCGVNETID ideal-int
+pkg syscall (openbsd-amd64-cx), const SIOCSETVLAN = 2149607823
+pkg syscall (openbsd-amd64-cx), const SIOCSETVLAN ideal-int
+pkg syscall (openbsd-amd64-cx), const SIOCSLIFPHYTTL = 2149607848
+pkg syscall (openbsd-amd64-cx), const SIOCSLIFPHYTTL ideal-int
+pkg syscall (openbsd-amd64-cx), const SIOCSSPPPPARAMS = 2149607827
+pkg syscall (openbsd-amd64-cx), const SIOCSSPPPPARAMS ideal-int
+pkg syscall (openbsd-amd64-cx), const SIOCSVNETID = 2149607846
+pkg syscall (openbsd-amd64-cx), const SIOCSVNETID ideal-int
+pkg syscall (openbsd-amd64-cx), const SYS_CLOCK_GETRES = 89
+pkg syscall (openbsd-amd64-cx), const SYS_CLOCK_GETTIME = 87
+pkg syscall (openbsd-amd64-cx), const SYS_CLOCK_SETTIME = 88
+pkg syscall (openbsd-amd64-cx), const SYS_FHSTATFS = 65
+pkg syscall (openbsd-amd64-cx), const SYS_FSTAT = 53
+pkg syscall (openbsd-amd64-cx), const SYS_FSTATAT = 42
+pkg syscall (openbsd-amd64-cx), const SYS_FSTATFS = 64
+pkg syscall (openbsd-amd64-cx), const SYS_FUTIMENS = 85
+pkg syscall (openbsd-amd64-cx), const SYS_FUTIMES = 77
+pkg syscall (openbsd-amd64-cx), const SYS_GETDENTS = 99
+pkg syscall (openbsd-amd64-cx), const SYS_GETDENTS ideal-int
+pkg syscall (openbsd-amd64-cx), const SYS_GETFSSTAT = 62
+pkg syscall (openbsd-amd64-cx), const SYS_GETITIMER = 70
+pkg syscall (openbsd-amd64-cx), const SYS_GETRUSAGE = 19
+pkg syscall (openbsd-amd64-cx), const SYS_GETTIMEOFDAY = 67
+pkg syscall (openbsd-amd64-cx), const SYS_KEVENT = 72
+pkg syscall (openbsd-amd64-cx), const SYS_LSTAT = 40
+pkg syscall (openbsd-amd64-cx), const SYS_NANOSLEEP = 91
+pkg syscall (openbsd-amd64-cx), const SYS_PPOLL = 109
+pkg syscall (openbsd-amd64-cx), const SYS_PPOLL ideal-int
+pkg syscall (openbsd-amd64-cx), const SYS_PSELECT = 110
+pkg syscall (openbsd-amd64-cx), const SYS_PSELECT ideal-int
+pkg syscall (openbsd-amd64-cx), const SYS_SELECT = 71
+pkg syscall (openbsd-amd64-cx), const SYS_SETITIMER = 69
+pkg syscall (openbsd-amd64-cx), const SYS_SETTIMEOFDAY = 68
+pkg syscall (openbsd-amd64-cx), const SYS_STAT = 38
+pkg syscall (openbsd-amd64-cx), const SYS_STATFS = 63
+pkg syscall (openbsd-amd64-cx), const SYS_UTIMENSAT = 84
+pkg syscall (openbsd-amd64-cx), const SYS_UTIMES = 76
+pkg syscall (openbsd-amd64-cx), const SYS_UTRACE = 209
+pkg syscall (openbsd-amd64-cx), const SYS_UTRACE ideal-int
+pkg syscall (openbsd-amd64-cx), const SYS_WAIT4 = 11
+pkg syscall (openbsd-amd64-cx), const SYS___THRSLEEP = 94
+pkg syscall (openbsd-amd64-cx), const SizeofRtMetrics = 56
+pkg syscall (openbsd-amd64-cx), const SizeofRtMsghdr = 96
+pkg syscall (openbsd-amd64-cx), const TCP_NOPUSH = 16
+pkg syscall (openbsd-amd64-cx), const TCP_NOPUSH ideal-int
+pkg syscall (openbsd-amd64-cx), const TIOCGSID = 1074033763
+pkg syscall (openbsd-amd64-cx), const TIOCGSID ideal-int
+pkg syscall (openbsd-amd64-cx), func FcntlFlock(uintptr, int, *Flock_t) error
+pkg syscall (openbsd-amd64-cx), func SendmsgN(int, []uint8, []uint8, Sockaddr, int) (int, error)
+pkg syscall (openbsd-amd64-cx), type Dirent struct, Fileno uint64
+pkg syscall (openbsd-amd64-cx), type Dirent struct, Off int64
+pkg syscall (openbsd-amd64-cx), type Dirent struct, X__d_padding [4]uint8
+pkg syscall (openbsd-amd64-cx), type FdSet struct, Bits [32]uint32
+pkg syscall (openbsd-amd64-cx), type Kevent_t struct, Data int64
+pkg syscall (openbsd-amd64-cx), type Kevent_t struct, Ident uint64
+pkg syscall (openbsd-amd64-cx), type Mclpool struct, Grown int32
+pkg syscall (openbsd-amd64-cx), type RtMetrics struct, Expire int64
+pkg syscall (openbsd-amd64-cx), type RtMetrics struct, Pad uint32
+pkg syscall (openbsd-amd64-cx), type Stat_t struct, Ino uint64
+pkg syscall (openbsd-amd64-cx), type Stat_t struct, Pad_cx_0 [4]uint8
+pkg syscall (openbsd-amd64-cx), type Statfs_t struct, F_ctime uint64
+pkg syscall (openbsd-amd64-cx), type Statfs_t struct, F_mntfromspec [90]int8
+pkg syscall (openbsd-amd64-cx), type Statfs_t struct, Pad_cx_1 [2]uint8
+pkg syscall (openbsd-amd64-cx), type Termios struct
+pkg syscall (openbsd-amd64-cx), type Termios struct, Cc [20]uint8
+pkg syscall (openbsd-amd64-cx), type Termios struct, Cflag uint32
+pkg syscall (openbsd-amd64-cx), type Termios struct, Iflag uint32
+pkg syscall (openbsd-amd64-cx), type Termios struct, Ispeed int32
+pkg syscall (openbsd-amd64-cx), type Termios struct, Lflag uint32
+pkg syscall (openbsd-amd64-cx), type Termios struct, Oflag uint32
+pkg syscall (openbsd-amd64-cx), type Termios struct, Ospeed int32
+pkg syscall (openbsd-amd64-cx), type Timespec struct, Sec int64
 pkg syscall (windows-386), const ERROR_MORE_DATA = 234
 pkg syscall (windows-386), const ERROR_MORE_DATA Errno
 pkg syscall (windows-386), const ERROR_NETNAME_DELETED = 64

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (!amd64 && !arm64 && !s390x) || purego
 
-// X 0.0.2 — src/crypto/internal/fips140/sha3/sha3_noasm.x
+// X 0.0.3 — src/crypto/internal/fips140/sha3/sha3_noasm.x
 module sha3
 
 import unsafe as _

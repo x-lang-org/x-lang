@@ -5,7 +5,6 @@
 //go:build ppc64 || ppc64le
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 
 // Helper names for x-form loads in BE ordering.

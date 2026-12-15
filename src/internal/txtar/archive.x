@@ -29,7 +29,7 @@
 //
 // There are no possible syntax errors in a txtar archive.
 
-// X 0.0.2 — src/internal/txtar/archive.x
+// X 0.0.3 — src/internal/txtar/archive.x
 module txtar
 
 import bytes

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements encoding/decoding of Ints.
 
-// X 0.0.2 — src/math/big/intmarsh.x
+// X 0.0.3 — src/math/big/intmarsh.x
 module big
 
 import bytes

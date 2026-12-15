@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !fips140v1.0
 
-// X 0.0.2 — src/testing/cryptotest/rand_test.x
+// X 0.0.3 — src/testing/cryptotest/rand_test.x
 module cryptotest
 
 import bytes

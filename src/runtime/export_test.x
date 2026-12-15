@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Export guts for testing.
 
-// X 0.0.2 — src/runtime/export_test.x
+// X 0.0.3 — src/runtime/export_test.x
 module runtime
 
 import internal.abi
@@ -93,8 +93,8 @@ export let memmove = memmove_inner
 //x:linkname memclr_no_heap_pointers runtime.MemclrNoHeapPointers
 export let memclr_no_heap_pointers = memclr_no_heap_pointers_inner
 
-//x:linkname cgo_check_pointer runtime.CgoCheckPointer
-export let cgo_check_pointer = cgo_check_pointer_inner
+//x:linkname cx_check_pointer runtime.CxCheckPointer
+export let cx_check_pointer = cx_check_pointer_inner
 
 export const CRASH_STACK_IMPLEMENTED = CRASH_STACK_IMPLEMENTED_inner
 

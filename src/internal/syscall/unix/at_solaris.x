@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/internal/syscall/unix/at_solaris.x
+// X 0.0.3 — src/internal/syscall/unix/at_solaris.x
 module unix
 
 import syscall
@@ -25,15 +25,15 @@ export const AT_SYMLINK_NOFOLLOW = 0x1000
 
 export const UTIME_OMIT = -0x2
 
-//x:cgo_import_dynamic libc_faccessat faccessat "libc.so"
-//x:cgo_import_dynamic libc_fchmodat fchmodat "libc.so"
-//x:cgo_import_dynamic libc_fchownat fchownat "libc.so"
-//x:cgo_import_dynamic libc_fstatat fstatat "libc.so"
-//x:cgo_import_dynamic libc_linkat linkat "libc.so"
-//x:cgo_import_dynamic libc_openat openat "libc.so"
-//x:cgo_import_dynamic libc_renameat renameat "libc.so"
-//x:cgo_import_dynamic libc_symlinkat symlinkat "libc.so"
-//x:cgo_import_dynamic libc_unlinkat unlinkat "libc.so"
-//x:cgo_import_dynamic libc_readlinkat readlinkat "libc.so"
-//x:cgo_import_dynamic libc_mkdirat mkdirat "libc.so"
-//x:cgo_import_dynamic libc_uname uname "libc.so"
+//x:cx_import_dynamic libc_faccessat faccessat "libc.so"
+//x:cx_import_dynamic libc_fchmodat fchmodat "libc.so"
+//x:cx_import_dynamic libc_fchownat fchownat "libc.so"
+//x:cx_import_dynamic libc_fstatat fstatat "libc.so"
+//x:cx_import_dynamic libc_linkat linkat "libc.so"
+//x:cx_import_dynamic libc_openat openat "libc.so"
+//x:cx_import_dynamic libc_renameat renameat "libc.so"
+//x:cx_import_dynamic libc_symlinkat symlinkat "libc.so"
+//x:cx_import_dynamic libc_unlinkat unlinkat "libc.so"
+//x:cx_import_dynamic libc_readlinkat readlinkat "libc.so"
+//x:cx_import_dynamic libc_mkdirat mkdirat "libc.so"
+//x:cx_import_dynamic libc_uname uname "libc.so"

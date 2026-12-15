@@ -3,7 +3,6 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "textflag.h"
 #include "time_windows.h"
@@ -67,7 +66,7 @@ TEXT runtime·sigresume(SB),NOSPLIT,$0
 
 TEXT runtime·exceptiontramp(SB),NOSPLIT,$0
 	MOVL	argframe+0(FP), AX
-	MOVL	$const_callbackVEH, CX
+	MOVL	$const_CALLBACK_VEH, CX
 	JMP	sigtramp<>(SB)
 
 TEXT runtime·firstcontinuetramp(SB),NOSPLIT,$0-0
@@ -76,7 +75,7 @@ TEXT runtime·firstcontinuetramp(SB),NOSPLIT,$0-0
 
 TEXT runtime·lastcontinuetramp(SB),NOSPLIT,$0-0
 	MOVL	argframe+0(FP), AX
-	MOVL	$const_callbackLastVCH, CX
+	MOVL	$const_CALLBACK_LAST_VCH, CX
 	JMP	sigtramp<>(SB)
 
 TEXT runtime·callbackasm1(SB),NOSPLIT,$0
@@ -105,24 +104,24 @@ TEXT runtime·callbackasm1(SB),NOSPLIT,$0
 	SUBL	$1, AX	// subtract 1 because return PC is to the next slot
 
 	// Create a struct callbackArgs on our stack.
-	SUBL	$(12+callbackArgs__size), SP
-	MOVL	AX, (12+callbackArgs_index)(SP)		// callback index
-	MOVL	CX, (12+callbackArgs_args)(SP)		// address of args vector
-	MOVL	$0, (12+callbackArgs_result)(SP)	// result
+	SUBL	$(12+CallbackArgs__size), SP
+	MOVL	AX, (12+CallbackArgs_index)(SP)		// callback index
+	MOVL	CX, (12+CallbackArgs_args)(SP)		// address of args vector
+	MOVL	$0, (12+CallbackArgs_result)(SP)	// result
 	LEAL	12(SP), AX	// AX = &callbackArgs{...}
 
-	// Call cgocallback, which will call callbackWrap(frame).
+	// Call cxcallback, which will call callbackWrap(frame).
 	MOVL	$0, 8(SP)	// context
 	MOVL	AX, 4(SP)	// frame (address of callbackArgs)
 	LEAL	·callbackWrap(SB), AX
 	MOVL	AX, 0(SP)	// PC of function to call
-	CALL	runtime·cgocallback(SB)
+	CALL	runtime·cxcallback(SB)
 
 	// Get callback result.
-	MOVL	(12+callbackArgs_result)(SP), AX
+	MOVL	(12+CallbackArgs_result)(SP), AX
 	// Get popRet.
-	MOVL	(12+callbackArgs_retPop)(SP), CX	// Can't use a callee-save register
-	ADDL	$(12+callbackArgs__size), SP
+	MOVL	(12+CallbackArgs_ret_pop)(SP), CX	// Can't use a callee-save register
+	ADDL	$(12+CallbackArgs__size), SP
 
 	// restore registers as required for windows callback
 	POPL	BX
@@ -142,20 +141,20 @@ TEXT runtime·callbackasm1(SB),NOSPLIT,$0
 // void tstart(M *newm);
 TEXT tstart<>(SB),NOSPLIT,$8-4
 	MOVL	newm+0(FP), CX		// m
-	MOVL	m_g0(CX), DX		// g
+	MOVL	M_inner_g0(CX), DX		// g
 
 	// Layout new m scheduler stack on os stack.
 	MOVL	SP, AX
-	MOVL	AX, (g_stack+stack_hi)(DX)
+	MOVL	AX, (G_inner_stack+Stack_hi)(DX)
 	SUBL	$(64*1024), AX		// initial stack size (adjusted later)
-	MOVL	AX, (g_stack+stack_lo)(DX)
-	ADDL	$const_stackGuard, AX
-	MOVL	AX, g_stackguard0(DX)
-	MOVL	AX, g_stackguard1(DX)
+	MOVL	AX, (G_inner_stack+Stack_lo)(DX)
+	ADDL	$const_STACK_GUARD, AX
+	MOVL	AX, G_inner_stackguard0(DX)
+	MOVL	AX, G_inner_stackguard1(DX)
 
 	// Set up tls.
-	LEAL	m_tls(CX), DI
-	MOVL	CX, g_m(DX)
+	LEAL	M_inner_tls(CX), DI
+	MOVL	CX, G_inner_m(DX)
 	MOVL	DX, g(DI)
 	MOVL	DI, 4(SP)
 	CALL	runtime·setldt(SB) // clobbers CX and DX

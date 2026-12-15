@@ -2,13 +2,13 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/internal/syscall/unix/ioctl_aix.x
+// X 0.0.3 — src/internal/syscall/unix/ioctl_aix.x
 module unix
 
 import syscall
 import unsafe
 
-//x:cgo_import_dynamic libc_ioctl ioctl "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_ioctl ioctl "libc.a/shr_64.o"
 //x:linkname libc_ioctl libc_ioctl
 let mutable libc_ioctl: uintptr
 

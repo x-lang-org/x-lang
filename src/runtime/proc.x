@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/proc.x
+// X 0.0.3 — src/runtime/proc.x
 module runtime
 
 import internal.abi
@@ -37,13 +37,13 @@ let mutable race_fini_lock: Mutex_inner
 let mutable runtime_inittasks: [&InitTask]
 
 //x:linkname main_init_done runtime.mainInitDone
-// main_init_done is a signal used by cgocallbackg that initialization
+// main_init_done is a signal used by cxcallbackg that initialization
 // has been completed. If this is false, wait on mainInitDoneChan.
 let mutable main_init_done: atomic::Bool
 
 //x:linkname main_init_done_chan runtime.mainInitDoneChan
 // main_init_done_chan is closed after initialization has been completed.
-// It is made before _cgo_notify_runtime_init_done, so all cgo
+// It is made before _cx_notify_runtime_init_done, so all cx
 // calls can rely on it existing.
 let mutable main_init_done_chan: Channel<boolean>
 
@@ -108,30 +108,30 @@ function main() {
         }
     }
     main_init_done_chan = Channel<boolean>::new()
-    if iscgo {
-        if cgo_pthread_key_created == nil {
-            throw("_cgo_pthread_key_created missing")
+    if iscx {
+        if cx_pthread_key_created == nil {
+            throw("_cx_pthread_key_created missing")
         }
         if GOOS != "windows" {
-            if cgo_thread_start == nil {
-                throw("_cgo_thread_start missing")
+            if cx_thread_start == nil {
+                throw("_cx_thread_start missing")
             }
-            if cgo_setenv == nil {
-                throw("_cgo_setenv missing")
+            if cx_setenv == nil {
+                throw("_cx_setenv missing")
             }
-            if cgo_unsetenv == nil {
-                throw("_cgo_unsetenv missing")
+            if cx_unsetenv == nil {
+                throw("_cx_unsetenv missing")
             }
         }
-        if cgo_notify_runtime_init_done == nil {
-            throw("_cgo_notify_runtime_init_done missing")
+        if cx_notify_runtime_init_done == nil {
+            throw("_cx_notify_runtime_init_done missing")
         }
         if set_crosscall2 == nil {
             throw("set_crosscall2 missing")
         }
         set_crosscall2()
         start_template_thread()
-        cgocall(cgo_notify_runtime_init_done, nil)
+        cxcall(cx_notify_runtime_init_done, nil)
     }
     let last = lastmoduledatap
     {
@@ -159,7 +159,7 @@ function main() {
     let fn = main_main
     fn()
     let mutable exit_hooks_run = false
-    if ASANENABLED and (isarchive or islibrary or num_cgo_call() > 1) {
+    if ASANENABLED and (isarchive or islibrary or num_cx_call() > 1) {
         run_exit_hooks(0)
         exit_hooks_run = true
         lsandoleakcheck()
@@ -199,7 +199,7 @@ function os_before_exit(exit_code: integer) {
     if exit_code == 0 and RACEENABLED_inner {
         racefini()
     }
-    if exit_code == 0 and ASANENABLED and (isarchive or islibrary or num_cgo_call() > 1) {
+    if exit_code == 0 and ASANENABLED and (isarchive or islibrary or num_cx_call() > 1) {
         lsandoleakcheck()
     }
 }
@@ -790,8 +790,8 @@ function mcommoninit(mutable mp: &M_inner, id: int64) {
     mp.alllink = allm
     atomicstorep((&allm) as unsafe::Pointer, mp as unsafe::Pointer)
     unlock_inner(&sched.lock)
-    if iscgo or GOOS == "solaris" or GOOS == "illumos" or GOOS == "windows" {
-        mp.cgo_callers = &CgoCallers::zero()
+    if iscx or GOOS == "solaris" or GOOS == "illumos" or GOOS == "windows" {
+        mp.cx_callers = &CxCallers::zero()
     }
     m_prof_stack_init(mp)
 }
@@ -853,8 +853,8 @@ function (mutable mp: &M_inner).clear_allp_snapshot() {
     mp.allp_snapshot = nil
 }
 
-function (mp: &M_inner).has_cgo_on_stack() -> boolean {
-    return mp.ncgo > 0 or mp.isextra
+function (mp: &M_inner).has_cx_on_stack() -> boolean {
+    return mp.ncx > 0 or mp.isextra
 }
 
 // OS_HAS_LOW_RES_TIMER indicates that the platform's internal timer system has a low resolution,
@@ -1520,8 +1520,8 @@ function mstart1() {
 // running yet, so they'll be no-ops.
 //x:yeswritebarrierrec
 function mstartm0() {
-    if (iscgo or GOOS == "windows") and not cgo_has_extra_m {
-        cgo_has_extra_m = true
+    if (iscx or GOOS == "windows") and not cx_has_extra_m {
+        cx_has_extra_m = true
         newextram()
     }
     initsig(false)
@@ -1586,7 +1586,7 @@ function mexit(os_stack: boolean) {
     mp.freelink = sched.freem
     sched.freem = mp
     unlock_inner(&sched.lock)
-    atomic::xadd64(&ncgocall, mp.ncgocall as int64)
+    atomic::xadd64(&ncxcall, mp.ncxcall as int64)
     sched.total_runtime_lock_wait_time.add(mp.m_lock_profile.wait_time.load())
     handoffp(releasep())
     lock_inner(&sched.lock)
@@ -1721,13 +1721,13 @@ function run_safe_point_fn() {
     unlock_inner(&sched.lock)
 }
 
-//x:linkname cgo_thread_start_inner runtime.cgoThreadStart
-// When running with cgo, we call _cgo_thread_start
+//x:linkname cx_thread_start_inner runtime.cxThreadStart
+// When running with cx, we call _cx_thread_start
 // to start threads for us so that we can play nicely with
 // foreign code.
-let mutable cgo_thread_start_inner: unsafe::Pointer
+let mutable cx_thread_start_inner: unsafe::Pointer
 
-struct Cgothreadstart {
+struct Cxthreadstart {
     g: Guintptr,
     tls: &uint64,
     fn: unsafe::Pointer,
@@ -1785,7 +1785,7 @@ function allocm(pp: &P, fn: () -> unit, id: int64) -> &M_inner {
     let mutable mp = &(&MPadded {}).m
     mp.mstartfn = fn
     mcommoninit(mp, id)
-    if iscgo or m_stack_is_system_allocated() {
+    if iscx or m_stack_is_system_allocated() {
         mp.g0 = malg(-1)
     } else {
         mp.g0 = malg(16384 * sys::STACK_GUARD_MULTIPLIER)
@@ -1799,7 +1799,7 @@ function allocm(pp: &P, fn: () -> unit, id: int64) -> &M_inner {
     return mp
 }
 
-// needm is called when a cgo callback happens on a
+// needm is called when a cx callback happens on a
 // thread without an m (a thread not created by Go).
 // In this case, needm is expected to find an m to use
 // and return with m, g initialized correctly.
@@ -1819,13 +1819,13 @@ function allocm(pp: &P, fn: () -> unit, id: int64) -> &M_inner {
 // In order to make sure that there is always an m structure
 // available to be stolen, we maintain the invariant that there
 // is always one more than needed. At the beginning of the
-// program (if cgo is in use) the list is seeded with a single m.
+// program (if cx is in use) the list is seeded with a single m.
 // If needm finds that it has taken the last m off the list, its job
 // is - once it has installed its own m so that it can do things like
 // allocate memory - to create a spare m and put it on the list.
 // Each of these extra m's also has a g0 and a curg that are
 // pressed into service as the scheduling stack and current
-// task for the duration of the cgo callback.
+// task for the duration of the cx callback.
 // It calls dropm to put the m back on the list,
 // 1. when the callback is done with the m in non-pthread platforms,
 // 2. or when the C thread exiting on pthread platforms.
@@ -1833,8 +1833,8 @@ function allocm(pp: &P, fn: () -> unit, id: int64) -> &M_inner {
 // handler.
 //x:nosplit
 function needm(signal: boolean) {
-    if (iscgo or GOOS == "windows") and not cgo_has_extra_m {
-        write_err_str("fatal error: cgo callback before cgo call\n")
+    if (iscx or GOOS == "windows") and not cx_has_extra_m {
+        write_err_str("fatal error: cx callback before cx call\n")
         exit(1)
     }
     let mutable sigmask: Sigset = Sigset::zero()
@@ -1871,8 +1871,8 @@ function needm(signal: boolean) {
 //x:nosplit
 function need_and_bind_m() {
     needm(false)
-    if cgo_pthread_key_created != nil and *(cgo_pthread_key_created as &uintptr) != 0 {
-        cgo_bind_m()
+    if cx_pthread_key_created != nil and *(cx_pthread_key_created as &uintptr) != 0 {
+        cx_bind_m()
     }
 }
 
@@ -1926,7 +1926,7 @@ function one_new_extra_m() {
 
 // dropm puts the current m back onto the extra list.
 // 1. On systems without pthreads, like Windows
-// dropm is called when a cgo callback has called needm but is now
+// dropm is called when a cx callback has called needm but is now
 // done with the callback and returning back into the non-Go thread.
 // The main expense here is the call to signalstack to release the
 // m's signal stack, and then the call to needm on the next callback
@@ -1989,7 +1989,7 @@ function dropm() {
     msigrestore(sigmask)
 }
 
-//x:linkname cgo_bind_m runtime.cgoBindM
+//x:linkname cx_bind_m runtime.cxBindM
 // bindm store the g0 of the current m into a thread-specific value.
 // We allocate a pthread per-thread variable using pthread_key_create,
 // to register a thread-exit-time destructor.
@@ -1999,12 +1999,12 @@ function dropm() {
 // since the g stored in the TLS by Go might be cleared in some platforms,
 // before the destructor invoked, so, we restore g by the stored g, before dropm.
 // We store g0 instead of m, to make the assembly code simpler,
-// since we need to restore g0 in runtime.cgocallback.
+// since we need to restore g0 in runtime.cxcallback.
 // On systems without pthreads, like Windows, bindm shouldn't be used.
 // NOTE: this always runs without a P, so, nowritebarrierrec required.
 //x:nosplit
 //x:nowritebarrierrec
-function cgo_bind_m() {
+function cx_bind_m() {
     if GOOS == "windows" or GOOS == "plan9" {
         fatal("bindm in unexpected GOOS")
     }
@@ -2012,8 +2012,8 @@ function cgo_bind_m() {
     if g.m.g0 != g {
         fatal("the current g is not g0")
     }
-    if cgo_bindm != nil {
-        asmcgocall(cgo_bindm, g as unsafe::Pointer)
+    if cx_bindm != nil {
+        asmcxcall(cx_bindm, g as unsafe::Pointer)
     }
 }
 
@@ -2151,7 +2151,7 @@ function newm(fn: () -> unit, pp: &P, id: int64) {
     mp.sigmask = init_sigmask
     {
         let gp = getg_inner()
-        if gp != nil and gp.m != nil and (gp.m.locked_ext != 0 or gp.m.incgo) and GOOS != "plan9" {
+        if gp != nil and gp.m != nil and (gp.m.locked_ext != 0 or gp.m.incx) and GOOS != "plan9" {
             lock_inner(&newm_handoff.lock)
             if newm_handoff.have_template_thread == 0 {
                 throw("on a locked thread with no template thread")
@@ -2172,8 +2172,8 @@ function newm(fn: () -> unit, pp: &P, id: int64) {
 }
 
 function newm1(mutable mp: &M_inner) {
-    if iscgo and cgo_thread_start != nil {
-        let mutable ts = Cgothreadstart {}
+    if iscx and cx_thread_start != nil {
+        let mutable ts = Cxthreadstart {}
         ts.g.set(mp.g0)
         ts.tls = (&mp.tls[0]) as unsafe::Pointer as &uint64
         ts.fn = abi::func_pcabi0(mstart) as unsafe::Pointer
@@ -2184,7 +2184,7 @@ function newm1(mutable mp: &M_inner) {
             asanwrite((&ts) as unsafe::Pointer, unsafe::sizeof(ts))
         }
         exec_lock.rlock()
-        asmcgocall(cgo_thread_start, (&ts) as unsafe::Pointer)
+        asmcxcall(cx_thread_start, (&ts) as unsafe::Pointer)
         exec_lock.runlock()
         return
     }
@@ -2589,8 +2589,8 @@ function find_runnable() -> (&G_inner, boolean, boolean) {
     if gc_cleanups.needs_wake() {
         gc_cleanups.wake()
     }
-    if *cgo_yield_inner != nil {
-        asmcgocall(*cgo_yield_inner, nil)
+    if *cx_yield_inner != nil {
+        asmcxcall(*cx_yield_inner, nil)
     }
     {
         let (gp, inherit_time) = runqget(pp)
@@ -3092,8 +3092,8 @@ function schedule() {
         stoplockedm()
         execute(mp.lockedg.ptr(), false)
     }
-    if mp.incgo {
-        throw("schedule: in cgo")
+    if mp.incx {
+        throw("schedule: in cx")
     }
     label 'top:
     let mutable pp = mp.p.ptr()
@@ -3408,7 +3408,7 @@ function save(pc: uintptr, sp: uintptr, bp: uintptr) {
 
 // The task g is about to enter a system call.
 // Record that it's not using the cpu anymore.
-// This is called only from the go syscall library and cgocall,
+// This is called only from the go syscall library and cxcall,
 // not from the low-level system calls used by the runtime.
 // Entersyscall cannot split the stack: the save must
 // make g->sched refer to the caller's stack segment, because
@@ -3420,7 +3420,7 @@ function save(pc: uintptr, sp: uintptr, bp: uintptr) {
 // In practice, this means that we make the fast path run through
 // entersyscall doing no-split things, and the slow path has to use systemstack
 // to run bigger things on the system stack.
-// reentersyscall is the entry point used by cgo callbacks, where explicitly
+// reentersyscall is the entry point used by cx callbacks, where explicitly
 // saved SP and PC are restored. This is needed when exitsyscall will be called
 // from a function further up in the call stack than the parent, as g->syscallsp
 // must always point to a valid stack frame. entersyscall below is the normal
@@ -3490,7 +3490,7 @@ function reentersyscall(pc: uintptr, sp: uintptr, bp: uintptr) {
 // assuming this state is impossible.
 const DEBUG_EXTEND_GRUNNING_NO_P = false
 
-// Standard syscall entry used by the go syscall library and normal cgo calls.
+// Standard syscall entry used by the go syscall library and normal cx calls.
 // This is exported via linkname to assembly in the syscall package and x/sys.
 // Other packages should not be accessing entersyscall directly,
 // but widely used packages access it using linkname.
@@ -4351,14 +4351,14 @@ function sigprof(mutable pc: uintptr, sp: uintptr, lr: uintptr, mutable gp: &G_i
     let mutable u = Unwinder {}
     let mutable stk: [uintptr; MAX_CPU_PROF_STACK] = ([uintptr; 64])::zero()
     let mutable n = 0
-    if mp.ncgo > 0 and mp.curg != nil and mp.curg.syscallpc != 0 and mp.curg.syscallsp != 0 {
-        let mutable cgo_off = 0
-        if mp.cgo_callers_use.load() == 0 and mp.cgo_callers != nil and mp.cgo_callers[0] != 0 {
-            while cgo_off < mp.cgo_callers.length() and mp.cgo_callers[cgo_off] != 0 {
-                cgo_off += 1
+    if mp.ncx > 0 and mp.curg != nil and mp.curg.syscallpc != 0 and mp.curg.syscallsp != 0 {
+        let mutable cx_off = 0
+        if mp.cx_callers_use.load() == 0 and mp.cx_callers != nil and mp.cx_callers[0] != 0 {
+            while cx_off < mp.cx_callers.length() and mp.cx_callers[cx_off] != 0 {
+                cx_off += 1
             }
-            n += stk[..].copy_from(mp.cgo_callers[..<cgo_off])
-            mp.cgo_callers[0] = 0
+            n += stk[..].copy_from(mp.cx_callers[..<cx_off])
+            mp.cx_callers[0] = 0
         }
         u.init_at(mp.curg.syscallpc, mp.curg.syscallsp, 0, mp.curg, UNWIND_SILENT_ERRORS)
     } else if uses_libcall() and mp.libcallg != 0 and mp.libcallpc != 0 and mp.libcallsp != 0 {
@@ -4790,7 +4790,7 @@ function checkdead() {
         return
     }
     let mutable run0: int32 = 0
-    if not iscgo and cgo_has_extra_m and extra_m_length.load() > 0 {
+    if not iscx and cx_has_extra_m and extra_m_length.load() > 0 {
         run0 = 1
     }
     let run = mcount() - sched.nmidle - sched.nmidlelocked - sched.nmsys
@@ -4920,8 +4920,8 @@ function sysmon() {
         }
         lock_inner(&sched.sysmonlock)
         now = nanotime_inner()
-        if *cgo_yield_inner != nil {
-            asmcgocall(*cgo_yield_inner, nil)
+        if *cx_yield_inner != nil {
+            asmcxcall(*cx_yield_inner, nil)
         }
         let lastpoll = sched.lastpoll.load()
         if netpollinited() and lastpoll != 0 and lastpoll + 10 * 1000 * 1000 < now {

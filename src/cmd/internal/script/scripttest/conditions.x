@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/internal/script/scripttest/conditions.x
+// X 0.0.3 — src/cmd/internal/script/scripttest/conditions.x
 module scripttest
 
 import cmd.internal.script
@@ -16,7 +16,7 @@ import testing
 
 // add_tool_chain_script_conditions accepts a `script::Cond` map and adds into it a
 // set of commonly used conditions for doing toolchains testing,
-// including whether the platform supports cgo, a buildmode condition,
+// including whether the platform supports cx, a buildmode condition,
 // support for GOEXPERIMENT testing, etc. Callers must also pass in
 // current GOHOSTOOS/GOHOSTARCH settings, since some of the conditions
 // introduced can be influenced by them.
@@ -37,8 +37,8 @@ export function add_tool_chain_script_conditions(mutable t: &testing::T, mutable
     }
     add("asan", sys_condition("-asan", platform::a_san_supported, true, go_host_os, go_host_arch))
     add("buildmode", script::prefix_condition("go supports -buildmode=<suffix>", has_buildmode))
-    add("cgo", script::bool_condition("host CGO_ENABLED", testenv::has_cgo()))
-    add("cgolinkext", script::condition("platform requires external linking for cgo", cgo_link_ext))
+    add("cx", script::bool_condition("host CX_ENABLED", testenv::has_cx()))
+    add("cxlinkext", script::condition("platform requires external linking for cx", cx_link_ext))
     add("cross", script::bool_condition("cmd/go GOOS/GOARCH != GOHOSTOS/GOHOSTARCH", go_host_os != runtime::GOOS or go_host_arch != runtime::GOARCH))
     add("fuzz", sys_condition("-fuzz", platform::fuzz_supported, false, go_host_os, go_host_arch))
     add("fuzz-instrumented", sys_condition("-fuzz with instrumentation", platform::fuzz_instrumented, false, go_host_os, go_host_arch))
@@ -53,12 +53,12 @@ export function add_tool_chain_script_conditions(mutable t: &testing::T, mutable
     add("symlink", lazy_bool("testenv.HasSymlink()", testenv::has_symlink))
 }
 
-function sys_condition(flag: string, f: (string, string) -> boolean, needs_cgo: boolean, go_host_os: string, go_host_arch: string) -> script::Cond {
+function sys_condition(flag: string, f: (string, string) -> boolean, needs_cx: boolean, go_host_os: string, go_host_arch: string) -> script::Cond {
     return script::condition("GOOS/GOARCH supports " + flag, function(mutable s: &script::State) -> (boolean, Error) {
         let (goos, _) = s.lookup_env("GOOS")
         let (goarch, _) = s.lookup_env("GOARCH")
         let cross = go_host_os != goos or go_host_arch != goarch
-        return ((not needs_cgo or (testenv::has_cgo() and not cross)) and f(goos, goarch), nil)
+        return ((not needs_cx or (testenv::has_cx() and not cross)) and f(goos, goarch), nil)
     })
 }
 
@@ -68,7 +68,7 @@ function has_buildmode(mutable s: &script::State, mode: string) -> (boolean, Err
     return (platform::build_mode_supported(runtime::COMPILER, mode, goos, goarch), nil)
 }
 
-function cgo_link_ext(mutable s: &script::State) -> (boolean, Error) {
+function cx_link_ext(mutable s: &script::State) -> (boolean, Error) {
     let (goos, _) = s.lookup_env("GOOS")
     let (goarch, _) = s.lookup_env("GOARCH")
     return (platform::must_link_external(goos, goarch, true), nil)

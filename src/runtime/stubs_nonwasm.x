@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !wasm
 
-// X 0.0.2 — src/runtime/stubs_nonwasm.x
+// X 0.0.3 — src/runtime/stubs_nonwasm.x
 module runtime
 
 // pause is only used on wasm.

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !gccgo
 
-// X 0.0.2 — src/internal/abi/funcpc.x
+// X 0.0.3 — src/internal/abi/funcpc.x
 module abi
 
 import unsafe as _

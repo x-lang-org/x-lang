@@ -4,7 +4,7 @@
 // Package debug contains facilities for programs to debug themselves while
 // they are running.
 
-// X 0.0.2 — src/runtime/debug/stack.x
+// X 0.0.3 — src/runtime/debug/stack.x
 module debug
 
 import internal.poll

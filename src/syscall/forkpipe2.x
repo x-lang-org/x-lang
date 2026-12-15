@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build dragonfly || freebsd || linux || netbsd || openbsd || solaris
 
-// X 0.0.2 — src/syscall/forkpipe2.x
+// X 0.0.3 — src/syscall/forkpipe2.x
 module syscall
 
 import sync as sync_pkg

@@ -16,5 +16,5 @@
 // other build systems.
 // 
 
-// X 0.0.2 — src/cmd/buildid/doc.x
+// X 0.0.3 — src/cmd/buildid/doc.x
 module main

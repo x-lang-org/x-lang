@@ -41,7 +41,7 @@
 // number should be high, but exceeding it may degrade performance or
 // cause other issues.
 
-// X 0.0.2 — src/os/file.x
+// X 0.0.3 — src/os/file.x
 module os
 
 import errors

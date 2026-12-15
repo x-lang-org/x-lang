@@ -3,11 +3,11 @@
 // license that can be found in the LICENSE file.
 // Generated from:
 //
-//   GOARCH=ppc64 go tool cgo -godefs defs_openbsd.go
+//   GOARCH=ppc64 go tool cx -godefs defs_openbsd.go
 //
 // Then converted to the form used by the runtime.
 
-// X 0.0.2 — src/runtime/defs_openbsd_ppc64.x
+// X 0.0.3 — src/runtime/defs_openbsd_ppc64.x
 module runtime
 
 import unsafe
@@ -183,7 +183,7 @@ struct Sigcontext {
     sc_pc: uint64,
     sc_ps: uint64,
     sc_vrsave: uint64,
-    pad_cgo_0: [byte; 8],
+    pad_cx_0: [byte; 8],
     sc_vsx: [[uint8; 16]; 64],
     sc_fpscr: uint64,
     sc_vscr: uint64,
@@ -193,7 +193,7 @@ struct Siginfo_inner {
     si_signo: int32,
     si_code: int32,
     si_errno: int32,
-    pad_cgo_0: [byte; 4],
+    pad_cx_0: [byte; 4],
     data: [byte; 120],
 }
 
@@ -201,7 +201,7 @@ struct Stackt {
     ss_sp: uintptr,
     ss_size: uintptr,
     ss_flags: int32,
-    pad_cgo_0: [byte; 4],
+    pad_cx_0: [byte; 4],
 }
 
 struct Timespec {

@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/internal/syscall/unix/user_darwin.x
+// X 0.0.3 — src/internal/syscall/unix/user_darwin.x
 module unix
 
 import internal.abi
 import syscall
 import unsafe
 
-//x:cgo_import_dynamic libc_getgrouplist getgrouplist "/usr/lib/libSystem.B.dylib"
+//x:cx_import_dynamic libc_getgrouplist getgrouplist "/usr/lib/libSystem.B.dylib"
 extern function libc_getgrouplist_trampoline()
 
 //x:linkname getgrouplist internal/syscall/unix.Getgrouplist
@@ -45,7 +45,7 @@ export struct Group {
     export mem: &&byte,
 }
 
-//x:cgo_import_dynamic libc_getpwnam_r getpwnam_r  "/usr/lib/libSystem.B.dylib"
+//x:cx_import_dynamic libc_getpwnam_r getpwnam_r  "/usr/lib/libSystem.B.dylib"
 extern function libc_getpwnam_r_trampoline()
 
 //x:linkname getpwnam internal/syscall/unix.Getpwnam
@@ -54,7 +54,7 @@ export function getpwnam(name: &byte, pwd: &Passwd, buf: &byte, size: uintptr, r
     return errno as syscall::Errno
 }
 
-//x:cgo_import_dynamic libc_getpwuid_r getpwuid_r  "/usr/lib/libSystem.B.dylib"
+//x:cx_import_dynamic libc_getpwuid_r getpwuid_r  "/usr/lib/libSystem.B.dylib"
 extern function libc_getpwuid_r_trampoline()
 
 //x:linkname getpwuid internal/syscall/unix.Getpwuid
@@ -63,7 +63,7 @@ export function getpwuid(uid: uint32, pwd: &Passwd, buf: &byte, size: uintptr, r
     return errno as syscall::Errno
 }
 
-//x:cgo_import_dynamic libc_getgrnam_r getgrnam_r  "/usr/lib/libSystem.B.dylib"
+//x:cx_import_dynamic libc_getgrnam_r getgrnam_r  "/usr/lib/libSystem.B.dylib"
 extern function libc_getgrnam_r_trampoline()
 
 //x:linkname getgrnam internal/syscall/unix.Getgrnam
@@ -72,7 +72,7 @@ export function getgrnam(name: &byte, grp: &Group, buf: &byte, size: uintptr, re
     return errno as syscall::Errno
 }
 
-//x:cgo_import_dynamic libc_getgrgid_r getgrgid_r  "/usr/lib/libSystem.B.dylib"
+//x:cx_import_dynamic libc_getgrgid_r getgrgid_r  "/usr/lib/libSystem.B.dylib"
 extern function libc_getgrgid_r_trampoline()
 
 //x:linkname getgrgid internal/syscall/unix.Getgrgid
@@ -81,7 +81,7 @@ export function getgrgid(gid: uint32, grp: &Group, buf: &byte, size: uintptr, re
     return errno as syscall::Errno
 }
 
-//x:cgo_import_dynamic libc_sysconf sysconf "/usr/lib/libSystem.B.dylib"
+//x:cx_import_dynamic libc_sysconf sysconf "/usr/lib/libSystem.B.dylib"
 extern function libc_sysconf_trampoline()
 
 //x:linkname sysconf internal/syscall/unix.Sysconf

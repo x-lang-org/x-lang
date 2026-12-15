@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build freebsd
 
-// X 0.0.2 — src/syscall/syscall_freebsd_test.x
+// X 0.0.3 — src/syscall/syscall_freebsd_test.x
 module syscall_test
 
 import os

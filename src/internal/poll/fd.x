@@ -7,7 +7,7 @@
 // It uses a poller built into the runtime, with support from the
 // runtime scheduler.
 
-// X 0.0.2 — src/internal/poll/fd.x
+// X 0.0.3 — src/internal/poll/fd.x
 module poll
 
 import errors

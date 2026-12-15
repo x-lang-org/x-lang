@@ -1,14 +1,14 @@
 # Issue #42565
 
-[!cgo] skip
+[!cx] skip
 
-# We can't build package bad, which uses #cgo LDFLAGS.
+# We can't build package bad, which uses #cx LDFLAGS.
 cd bad
 ! go build
 stderr no-such-warning
 
-# We can build package ok with the same flags in CGO_LDFLAGS.
-env CGO_LDFLAGS=-Wno-such-warning -Wno-unknown-warning-option
+# We can build package ok with the same flags in CX_LDFLAGS.
+env CX_LDFLAGS=-Wno-such-warning -Wno-unknown-warning-option
 cd ../ok
 go build
 
@@ -17,7 +17,7 @@ cd ..
 go build -ldflags=-v
 
 # Because we passed -v the Go linker should print the external linker
-# command which should include the flag we passed in CGO_LDFLAGS.
+# command which should include the flag we passed in CX_LDFLAGS.
 stderr no-such-warning
 
 -- go.mod --
@@ -26,7 +26,7 @@ module ldflag
 -- bad/bad.go --
 package bad
 
-// #cgo LDFLAGS: -Wno-such-warning -Wno-unknown-warning
+// #cx LDFLAGS: -Wno-such-warning -Wno-unknown-warning
 import "C"
 
 func F() {}

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package loadxcoff implements a XCOFF file reader.
 
-// X 0.0.2 — src/cmd/link/internal/loadxcoff/ldxcoff.x
+// X 0.0.3 — src/cmd/link/internal/loadxcoff/ldxcoff.x
 module loadxcoff
 
 import cmd.internal.bio
@@ -116,7 +116,7 @@ export function load(mutable l: &loader::Loader, arch: &sys::Arch, local_sym_ver
         }
         let mutable sb = l.make_symbol_updater(sect.sym)
         for rx in sect.section.relocs {
-            let r_sym = l.lookup_or_create_cgo_export(rx.symbol.name, 0)
+            let r_sym = l.lookup_or_create_cx_export(rx.symbol.name, 0)
             if rx.virtual_address as int32 as uint64 != rx.virtual_address {
                 return errorf("virtual address of a relocation is too big: 0x%x", rx.virtual_address)
             }

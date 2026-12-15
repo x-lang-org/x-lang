@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build s390x
 
-// X 0.0.2 — src/reflect/stubs_s390x.x
+// X 0.0.3 — src/reflect/stubs_s390x.x
 module reflect
 
 import unsafe as _

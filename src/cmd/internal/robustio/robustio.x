@@ -12,7 +12,7 @@
 // The functions in this package do not completely eliminate spurious errors,
 // but substantially reduce their rate of occurrence in practice.
 
-// X 0.0.2 — src/cmd/internal/robustio/robustio.x
+// X 0.0.3 — src/cmd/internal/robustio/robustio.x
 module robustio
 
 // rename is like os.Rename, but on Windows retries errors that may occur if the

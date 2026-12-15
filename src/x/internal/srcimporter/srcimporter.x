@@ -4,7 +4,7 @@
 // Package srcimporter implements importing directly
 // from source files rather than installed packages.
 
-// X 0.0.2 — src/x/internal/srcimporter/srcimporter.x
+// X 0.0.3 — src/x/internal/srcimporter/srcimporter.x
 module srcimporter
 
 import fmt
@@ -55,7 +55,7 @@ export function (mutable p: &Importer).import(path: string) -> (&types::Package,
 // package. Package path resolution and file system operations are controlled by the context
 // maintained with the importer. The import mode must be zero but is otherwise ignored.
 // Packages that are not comprised entirely of pure Go files may fail to import because the
-// type checker may not be able to determine all exported entities (e.g. due to cgo dependencies).
+// type checker may not be able to determine all exported entities (e.g. due to cx dependencies).
 export function (mutable p: &Importer).import_from(path: string, mutable src_dir: string, mode: types::ImportMode) -> (&types::Package, Error) {
     if mode != 0 {
         panic("non-zero import mode")
@@ -91,7 +91,7 @@ export function (mutable p: &Importer).import_from(path: string, mutable src_dir
     }()
     let mutable filenames: [string] = nil
     filenames = filenames.extend(bp.go_files)
-    filenames = filenames.extend(bp.cgo_files)
+    filenames = filenames.extend(bp.cx_files)
     let (mutable files, _re_0_1) = p.parse_files(bp.dir, filenames)
     err = _re_0_1
     if err != nil {
@@ -108,14 +108,14 @@ export function (mutable p: &Importer).import_from(path: string, mutable src_dir
         importer: p,
         sizes: p.sizes,
     }
-    if bp.cgo_files.length() > 0 {
+    if bp.cx_files.length() > 0 {
         if p.ctxt.open_file != nil {
             conf.fake_import_c = true
         } else {
-            set_uses_cgo(&conf)
-            let (file, err) = p.cgo(bp)
+            set_uses_cx(&conf)
+            let (file, err) = p.cx(bp)
             if err != nil {
-                return (nil, fmt::errorf("error processing cgo for package %q: %w", bp.import_path, err))
+                return (nil, fmt::errorf("error processing cx for package %q: %w", bp.import_path, err))
             }
             files = files.appending(file)
         }
@@ -167,7 +167,7 @@ function (mutable p: &Importer).parse_files(dir: string, filenames: [string]) ->
     return (files, nil)
 }
 
-function (p: &Importer).cgo(bp: &build::Package) -> (&ast::File, Error) {
+function (p: &Importer).cx(bp: &build::Package) -> (&ast::File, Error) {
     let (tmpdir, err) = os::mkdir_temp("", "srcimporter")
     if err != nil {
         return (nil, err)
@@ -180,11 +180,11 @@ function (p: &Importer).cgo(bp: &build::Package) -> (&ast::File, Error) {
     if p.ctxt.goroot != "" {
         go_cmd = filepath::join(p.ctxt.goroot, "bin", go_cmd)
     }
-    let mutable args = [go_cmd, "tool", "cgo", "-objdir", tmpdir]
+    let mutable args = [go_cmd, "tool", "cx", "-objdir", tmpdir]
     if bp.goroot {
         when bp.import_path is {
-            "runtime/cgo" => {
-                args = args.appending_all(["-import_runtime_cgo=false", "-import_syscall=false"])
+            "runtime/cx" => {
+                args = args.appending_all(["-import_runtime_cx=false", "-import_syscall=false"])
             }
             "runtime/race" => {
                 args = args.appending("-import_syscall=false")
@@ -192,10 +192,10 @@ function (p: &Importer).cgo(bp: &build::Package) -> (&ast::File, Error) {
         }
     }
     args = args.appending("--")
-    args = args.extend(strings::fields(os::getenv("CGO_CPPFLAGS")))
-    args = args.extend(bp.cgo_cppflags)
-    if bp.cgo_pkg_config.length() > 0 {
-        let mutable cmd = exec::command("pkg-config", ([string]) { "--cflags" }.extend(bp.cgo_pkg_config)...)
+    args = args.extend(strings::fields(os::getenv("CX_CPPFLAGS")))
+    args = args.extend(bp.cx_cppflags)
+    if bp.cx_pkg_config.length() > 0 {
+        let mutable cmd = exec::command("pkg-config", ([string]) { "--cflags" }.extend(bp.cx_pkg_config)...)
         let (out, err) = cmd.output()
         if err != nil {
             return (nil, fmt::errorf("pkg-config --cflags: %w", err))
@@ -203,18 +203,18 @@ function (p: &Importer).cgo(bp: &build::Package) -> (&ast::File, Error) {
         args = args.extend(strings::fields(out as string))
     }
     args = args.appending_all(["-I", tmpdir])
-    args = args.extend(strings::fields(os::getenv("CGO_CFLAGS")))
-    args = args.extend(bp.cgo_cflags)
-    args = args.extend(bp.cgo_files)
+    args = args.extend(strings::fields(os::getenv("CX_CFLAGS")))
+    args = args.extend(bp.cx_cflags)
+    args = args.extend(bp.cx_files)
     let mutable cmd = exec::command(args[0], args[1..]...)
     cmd.dir = bp.dir
     {
         let err = cmd.run()
         if err != nil {
-            return (nil, fmt::errorf("go tool cgo: %w", err))
+            return (nil, fmt::errorf("go tool cx: %w", err))
         }
     }
-    return parser::parse_file(p.fset, filepath::join(tmpdir, "_cgo_gotypes.go"), nil, parser::SKIP_OBJECT_RESOLUTION)
+    return parser::parse_file(p.fset, filepath::join(tmpdir, "_cx_gotypes.go"), nil, parser::SKIP_OBJECT_RESOLUTION)
 }
 
 function (p: &Importer).abs_path(path: string) -> (string, Error) {
@@ -241,5 +241,5 @@ function (p: &Importer).join_path(elem: [string]...) -> string {
     return filepath::join(elem...)
 }
 
-//x:linkname set_uses_cgo go/types.srcimporter_setUsesCgo
-extern function set_uses_cgo(conf: &types::Config)
+//x:linkname set_uses_cx go/types.srcimporter_setUsesCx
+extern function set_uses_cx(conf: &types::Config)

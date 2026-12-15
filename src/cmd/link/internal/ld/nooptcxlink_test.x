@@ -1,0 +1,27 @@
+// Copyright 2017 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
+// X 0.0.3 — src/cmd/link/internal/ld/nooptcxlink_test.x
+module ld
+
+import internal.testenv
+import path.filepath
+import testing
+
+export function test_noopt_cx_build(mutable t: &testing::T) {
+    if testing::short() {
+        t.skip("skipping test in short mode.")
+    }
+    t.parallel()
+    testenv::must_have_go_build(t)
+    testenv::must_have_cx(t)
+    let dir = t.temp_dir()
+    let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "build", "-gcflags=-N -l", "-o", filepath::join(dir, "a.out"))
+    cmd.dir = filepath::join(testenv::goroot(t), "src", "runtime", "testdata", "testprogcx")
+    let (out, err) = cmd.combined_output()
+    if err != nil {
+        t.logf("go build output: %s", out)
+        t.fatal(err)
+    }
+}

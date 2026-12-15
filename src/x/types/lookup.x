@@ -5,7 +5,7 @@
 // license that can be found in the LICENSE file.
 // This file implements various field and method lookup functions.
 
-// X 0.0.2 — src/x/types/lookup.x
+// X 0.0.3 — src/x/types/lookup.x
 module types
 
 import bytes

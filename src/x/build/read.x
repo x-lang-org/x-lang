@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/x/build/read.x
+// X 0.0.3 — src/x/build/read.x
 module build
 
 import bufio
@@ -498,6 +498,12 @@ function read_x_info(f: io::Reader, mutable info: &FileInfo) -> Error {
             }
             if trimmed == "" {
                 hdr.write_byte('\n')
+                continue
+            }
+            if strings::has_prefix(trimmed, "package ") or strings::has_prefix(trimmed, "package\t") {
+                hdr.write_string(line)
+                hdr.write_byte('\n')
+                pkg_emitted = true
                 continue
             }
             if strings::has_prefix(trimmed, "module ") or strings::has_prefix(trimmed, "module\t") {

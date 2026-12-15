@@ -7,16 +7,16 @@
 // For most Unix systems, this package has two internal implementations of
 // resolving user and group ids to names, and listing supplementary group IDs.
 // One is written in pure Go and parses /etc/passwd and /etc/group. The other
-// is cgo-based and relies on the standard C library (libc) routines such as
+// is cx-based and relies on the standard C library (libc) routines such as
 // getpwuid_r, getgrnam_r, and getgrouplist.
 // 
-// When cgo is available, and the required routines are implemented in libc
-// for a particular platform, cgo-based (libc-backed) code is used.
+// When cx is available, and the required routines are implemented in libc
+// for a particular platform, cx-based (libc-backed) code is used.
 // This can be overridden by using osusergo build tag, which enforces
 // the pure Go implementation.
 // 
 
-// X 0.0.2 — src/os/user/user.x
+// X 0.0.3 — src/os/user/user.x
 module user
 
 import strconv

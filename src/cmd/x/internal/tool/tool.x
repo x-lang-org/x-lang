@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package tool implements the “go tool” command.
 
-// X 0.0.2 — src/cmd/go/internal/tool/tool.x
+// X 0.0.3 — src/cmd/go/internal/tool/tool.x
 module tool
 
 import cmd.internal.telemetry.counter
@@ -44,7 +44,7 @@ let mutable tool_n: boolean
 // show those with the 'go tool' command.
 function is_gccgo_tool(tool: string) -> boolean {
     when tool is {
-        "cgo" | "fix" | "cover" | "godoc" | "vet" => {
+        "cx" | "fix" | "cover" | "godoc" | "vet" => {
             return true
         }
     }
@@ -173,7 +173,7 @@ function impersonate_dist_list(args: [string]) -> boolean {
     struct JsonResult {
         export goos: string,
         export goarch: string,
-        export cgo_supported: boolean,
+        export cx_supported: boolean,
         export first_class: boolean,
         export broken: boolean,
     }
@@ -187,7 +187,7 @@ function impersonate_dist_list(args: [string]) -> boolean {
             results = results.appending(JsonResult {
                 goos: p.goos,
                 goarch: p.goarch,
-                cgo_supported: platform::cgo_supported(p.goos, p.goarch),
+                cx_supported: platform::cx_supported(p.goos, p.goarch),
                 first_class: platform::first_class(p.goos, p.goarch),
                 broken: broken,
             })

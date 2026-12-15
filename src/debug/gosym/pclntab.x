@@ -5,7 +5,7 @@
 // * Line tables
 // 
 
-// X 0.0.2 — src/debug/gosym/pclntab.x
+// X 0.0.3 — src/debug/gosym/pclntab.x
 module gosym
 
 import bytes
@@ -139,7 +139,7 @@ export function (mutable t: &LineTable).line_to_pc(line: integer, maxpc: uint64)
 // value stored in the 'runtime.text' symbol.
 // This value may differ from the start
 // address of the text segment if
-// binary was built with cgo enabled.
+// binary was built with cx enabled.
 export function new_line_table(data: [byte], text: uint64) -> &LineTable {
     return &LineTable { data: data, pc: text, line: 0, func_names: ({uint32: string})::new(), strings: ({uint32: string})::new() }
 }

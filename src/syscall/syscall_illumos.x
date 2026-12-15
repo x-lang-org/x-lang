@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build illumos
 
-// X 0.0.2 — src/syscall/syscall_illumos.x
+// X 0.0.3 — src/syscall/syscall_illumos.x
 module syscall
 
 import unsafe
@@ -22,5 +22,5 @@ export function flock(fd: integer, how: integer) -> Error {
     return nil
 }
 
-//x:cgo_import_dynamic libc_flock flock "libc.so"
+//x:cx_import_dynamic libc_flock flock "libc.so"
 //x:linkname proc_flock libc_flock

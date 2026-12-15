@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Supporting definitions for os_uname.go on Solaris.
 
-// X 0.0.2 — src/cmd/internal/osinfo/os_solaris.x
+// X 0.0.3 — src/cmd/internal/osinfo/os_solaris.x
 module osinfo
 
 import syscall
@@ -30,5 +30,5 @@ function uname(buf: &Utsname) -> Error {
     return nil
 }
 
-//x:cgo_import_dynamic libc_uname uname "libc.so"
+//x:cx_import_dynamic libc_uname uname "libc.so"
 //x:linkname proc_uname libc_uname

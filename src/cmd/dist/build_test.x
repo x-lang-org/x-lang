@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/dist/build_test.x
+// X 0.0.3 — src/cmd/dist/build_test.x
 module main
 
 import internal.platform
@@ -15,11 +15,11 @@ import unsafe as _
 export function test_must_link_external(mutable t: &testing::T) {
     for goos in okgoos {
         for goarch in okgoarch {
-            for cgo_enabled in (([boolean]) { true, false }) {
-                let got = must_link_external(goos, goarch, cgo_enabled)
-                let want = platform::must_link_external(goos, goarch, cgo_enabled)
+            for cx_enabled in (([boolean]) { true, false }) {
+                let got = must_link_external(goos, goarch, cx_enabled)
+                let want = platform::must_link_external(goos, goarch, cx_enabled)
                 if got != want {
-                    t.errorf("mustLinkExternal(%q, %q, %v) = %v; want %v", goos, goarch, cgo_enabled, got, want)
+                    t.errorf("mustLinkExternal(%q, %q, %v) = %v; want %v", goos, goarch, cx_enabled, got, want)
                 }
             }
         }

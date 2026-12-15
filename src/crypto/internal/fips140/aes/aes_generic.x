@@ -33,7 +33,7 @@
 //	https://csrc.nist.gov/csrc/media/publications/fips/197/final/documents/fips-197.pdf
 //	https://csrc.nist.gov/archive/aes/rijndael/Rijndael-ammended.pdf
 
-// X 0.0.2 — src/crypto/internal/fips140/aes/aes_generic.x
+// X 0.0.3 — src/crypto/internal/fips140/aes/aes_generic.x
 module aes
 
 import crypto.internal.fips140deps.byteorder

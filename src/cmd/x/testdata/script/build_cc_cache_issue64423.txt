@@ -8,7 +8,7 @@
 # this test, we instead simulate it by injecting a fake "clang"
 # binary that runs the real one as a subprocess.
 
-[!cgo] skip
+[!cx] skip
 [short] skip 'builds and links a fake clang binary'
 [!cc:clang] skip 'test is specific to clang version parsing'
 
@@ -22,9 +22,9 @@ go build -o $WORK/bin/clang$GOEXE ./fakeclang
 [!GOOS:plan9] env PATH=$WORK${/}bin
 [GOOS:plan9] env path=$WORK${/}bin
 
-# Force CGO_ENABLED=1 so that the following commands should error
+# Force CX_ENABLED=1 so that the following commands should error
 # out if the fake clang doesn't work.
-env CGO_ENABLED=1
+env CX_ENABLED=1
 
 # The bug in https://go.dev/issue/64423 resulted in cache keys that
 # didn't contain any information about the C compiler.
@@ -35,15 +35,15 @@ env CGO_ENABLED=1
 env GOCACHE=$WORK${/}.cache
 mkdir $GOCACHE
 
-go build -x runtime/cgo
+go build -x runtime/cx
 
 	# Tell our fake clang to stop working.
-	# Previously, 'go build -x runtime/cgo' would continue to
+	# Previously, 'go build -x runtime/cx' would continue to
 	# succeed because both the broken clang and the non-broken one
 	# resulted in a cache key with no clang version information.
 env GO_BREAK_CLANG=1
-! go build -x runtime/cgo
-stderr '# runtime/cgo\nGO_BREAK_CLANG is set'
+! go build -x runtime/cx
+stderr '# runtime/cx\nGO_BREAK_CLANG is set'
 
 -- go.mod --
 module example/issue64423

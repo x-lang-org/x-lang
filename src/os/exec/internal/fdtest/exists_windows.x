@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build windows
 
-// X 0.0.2 — src/os/exec/internal/fdtest/exists_windows.x
+// X 0.0.3 — src/os/exec/internal/fdtest/exists_windows.x
 module fdtest
 
 // exists is not implemented on windows and panics.

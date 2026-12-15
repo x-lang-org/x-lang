@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (js && wasm) || wasip1 || plan9
 
-// X 0.0.2 — src/cmd/go/internal/mmap/mmap_other.x
+// X 0.0.3 — src/cmd/go/internal/mmap/mmap_other.x
 module mmap
 
 import io

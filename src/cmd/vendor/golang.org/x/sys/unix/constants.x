@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build aix || darwin || dragonfly || freebsd || linux || netbsd || openbsd || solaris || zos
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/constants.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/sys/unix/constants.x
 module unix
 
 export const R_OK = 0x4

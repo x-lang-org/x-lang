@@ -39,7 +39,7 @@
 // nor abnormal control flow caused by panic.  If you need this
 // information, use golang.org/x/tools/go/ssa instead.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/cfg/cfg.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/tools/go/cfg/cfg.x
 module cfg
 
 import bytes

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package scripttest adapts the script engine for use in tests.
 
-// X 0.0.2 — src/cmd/internal/script/scripttest/scripttest.x
+// X 0.0.3 — src/cmd/internal/script/scripttest/scripttest.x
 module scripttest
 
 import bufio

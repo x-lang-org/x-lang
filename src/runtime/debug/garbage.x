@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/debug/garbage.x
+// X 0.0.3 — src/runtime/debug/garbage.x
 module debug
 
 import runtime
@@ -122,7 +122,7 @@ export function set_max_stack(bytes: integer) -> integer {
 // The initial setting is 10,000 threads.
 // The limit controls the number of operating system threads, not the number
 // of tasks. A Go program creates a new thread only when a task
-// is ready to run but all the existing threads are blocked in system calls, cgo calls,
+// is ready to run but all the existing threads are blocked in system calls, cx calls,
 // or are locked to other tasks due to use of `runtime::lock_os_thread`.
 // SetMaxThreads is useful mainly for limiting the damage done by
 // programs that create an unbounded number of threads. The idea is

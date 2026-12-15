@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !compiler_bootstrap
 
-// X 0.0.2 — src/strconv/bytealg.x
+// X 0.0.3 — src/strconv/bytealg.x
 module strconv
 
 import internal.bytealg

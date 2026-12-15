@@ -13,7 +13,7 @@
 // limitations under the License.
 // Package elfexec provides utility routines to examine ELF binaries.
 
-// X 0.0.2 — src/cmd/vendor/github.com/google/pprof/internal/elfexec/elfexec.x
+// X 0.0.3 — src/cmd/vendor/github.com/google/pprof/internal/elfexec/elfexec.x
 module elfexec
 
 import bufio

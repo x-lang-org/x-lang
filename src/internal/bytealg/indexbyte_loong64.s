@@ -3,7 +3,6 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 
 // input:
@@ -118,7 +117,7 @@ notfound:
 	RET
 
 lasx:
-	MOVBU   internal∕cpu·Loong64+const_offsetLOONG64HasLASX(SB), R9
+	MOVBU   internal∕cpu·Loong64+const_OFFSET_LOONG64_HAS_LASX(SB), R9
 	BEQ     R9, lsx
 	XVMOVQ	R7, X0.B32
 
@@ -207,7 +206,7 @@ lasx_index_cal:
 	JMP	index_cal
 
 lsx:
-	MOVBU   internal∕cpu·Loong64+const_offsetLOONG64HasLSX(SB), R9
+	MOVBU   internal∕cpu·Loong64+const_OFFSET_LOONG64_HAS_LSX(SB), R9
 	BEQ     R9, tail
 	VMOVQ	R7, V0.B16
 

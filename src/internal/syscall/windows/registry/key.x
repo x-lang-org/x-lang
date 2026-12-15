@@ -21,7 +21,7 @@
 // NOTE: This package is a copy of golang.org/x/sys/windows/registry
 // with KeyInfo.ModTime removed to prevent dependency cycles.
 
-// X 0.0.2 — src/internal/syscall/windows/registry/key.x
+// X 0.0.3 — src/internal/syscall/windows/registry/key.x
 module registry
 
 import runtime

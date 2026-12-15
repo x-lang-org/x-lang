@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build goexperiment.simd
 
-// X 0.0.2 — src/simd/archsimd/clmul_arm64.x
+// X 0.0.3 — src/simd/archsimd/clmul_arm64.x
 module archsimd
 
 // Uint64x2.carryless_multiply_even computes the carryless

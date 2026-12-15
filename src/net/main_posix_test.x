@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !plan9
 
-// X 0.0.2 — src/net/main_posix_test.x
+// X 0.0.3 — src/net/main_posix_test.x
 module net
 
 import net.internal.socktest

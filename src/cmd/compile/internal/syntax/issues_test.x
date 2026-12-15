@@ -4,7 +4,7 @@
 // This file holds test cases for individual issues
 // for which there is (currently) no better location.
 
-// X 0.0.2 — src/cmd/compile/internal/syntax/issues_test.x
+// X 0.0.3 — src/cmd/compile/internal/syntax/issues_test.x
 module syntax
 
 import strings

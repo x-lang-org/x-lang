@@ -9,7 +9,7 @@
 // layout differences between e.g. a 64 bit compiler and 32 bit
 // target.
 
-// X 0.0.2 — src/cmd/compile/internal/rttype/rttype.x
+// X 0.0.3 — src/cmd/compile/internal/rttype/rttype.x
 module rttype
 
 import cmd.compile.internal.base

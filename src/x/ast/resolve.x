@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements NewPackage.
 
-// X 0.0.2 — src/x/ast/resolve.x
+// X 0.0.3 — src/x/ast/resolve.x
 module ast
 
 import fmt

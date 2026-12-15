@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix || js || wasip1
 
-// X 0.0.2 — src/cmd/test2json/signal_unix.x
+// X 0.0.3 — src/cmd/test2json/signal_unix.x
 module main
 
 import os

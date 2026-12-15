@@ -7,7 +7,6 @@
 //
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "textflag.h"
 
@@ -152,7 +151,7 @@ TEXT runtime·lwp_self(SB),NOSPLIT,$0
 	RET
 
 TEXT runtime·lwp_tramp(SB),NOSPLIT,$0
-	MOVW R0, g_m(R1)
+	MOVW R0, G_inner_m(R1)
 	MOVW R1, g
 
 	BL runtime·emptyfunc(SB) // fault if stack check is wrong
@@ -297,7 +296,7 @@ TEXT runtime·sigtramp(SB),NOSPLIT|TOPFRAME,$0
 	// where g is not set.
 	// first save R0, because runtime·load_g will clobber it
 	MOVW	R0, 4(R13) // signum
-	MOVB	runtime·iscgo(SB), R0
+	MOVB	runtime·iscx(SB), R0
 	CMP 	$0, R0
 	BL.NE	runtime·load_g(SB)
 

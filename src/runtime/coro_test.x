@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/coro_test.x
+// X 0.0.3 — src/runtime/coro_test.x
 module runtime_test
 
 import internal.race
@@ -19,17 +19,17 @@ export function test_coro_lock_os_thread(mutable t: &testing::T) {
     }
 }
 
-export function test_coro_cgo_callback(mutable t: &testing::T) {
-    testenv::must_have_cgo(t)
+export function test_coro_cx_callback(mutable t: &testing::T) {
+    testenv::must_have_cx(t)
     if runtime::GOOS == "windows" {
-        t.skip("coro cgo callback tests not supported on Windows")
+        t.skip("coro cx callback tests not supported on Windows")
     }
     if runtime::GOOS == "freebsd" and race::ENABLED {
-        t.skipf("race + cgo freebsd not supported. See https://go.dev/issue/73788.")
+        t.skipf("race + cx freebsd not supported. See https://go.dev/issue/73788.")
     }
-    for test in (([string]) { "CoroCgoIterCallback", "CoroCgoIterCallbackYield", "CoroCgoCallback", "CoroCgoCallbackIterNested", "CoroCgoCallbackIterCallback", "CoroCgoCallbackIterCallbackYield", "CoroCgoCallbackAfterPull", "CoroCgoStopCallback", "CoroCgoStopCallbackIterNested" }) {
+    for test in (([string]) { "CoroCxIterCallback", "CoroCxIterCallbackYield", "CoroCxCallback", "CoroCxCallbackIterNested", "CoroCxCallbackIterCallback", "CoroCxCallbackIterCallbackYield", "CoroCxCallbackAfterPull", "CoroCxStopCallback", "CoroCxStopCallbackIterNested" }) {
         t.run(test, function(t: &testing::T) {
-            check_coro_test_prog_output(t, run_test_prog(t, "testprogcgo", test))
+            check_coro_test_prog_output(t, run_test_prog(t, "testprogcx", test))
         })
     }
 }

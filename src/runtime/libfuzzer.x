@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build libfuzzer
 
-// X 0.0.2 — src/runtime/libfuzzer.x
+// X 0.0.3 — src/runtime/libfuzzer.x
 module runtime
 
 import unsafe
@@ -118,39 +118,39 @@ function libfuzzer_hook_equal_fold(s1: string, s2: string, fake_pc: integer) {
 }
 
 //x:linkname sanitizer_cov_trace_cmp1 __sanitizer_cov_trace_cmp1
-//x:cgo_import_static __sanitizer_cov_trace_cmp1
+//x:cx_import_static __sanitizer_cov_trace_cmp1
 let mutable sanitizer_cov_trace_cmp1: byte
 
 //x:linkname sanitizer_cov_trace_cmp2 __sanitizer_cov_trace_cmp2
-//x:cgo_import_static __sanitizer_cov_trace_cmp2
+//x:cx_import_static __sanitizer_cov_trace_cmp2
 let mutable sanitizer_cov_trace_cmp2: byte
 
 //x:linkname sanitizer_cov_trace_cmp4 __sanitizer_cov_trace_cmp4
-//x:cgo_import_static __sanitizer_cov_trace_cmp4
+//x:cx_import_static __sanitizer_cov_trace_cmp4
 let mutable sanitizer_cov_trace_cmp4: byte
 
 //x:linkname sanitizer_cov_trace_cmp8 __sanitizer_cov_trace_cmp8
-//x:cgo_import_static __sanitizer_cov_trace_cmp8
+//x:cx_import_static __sanitizer_cov_trace_cmp8
 let mutable sanitizer_cov_trace_cmp8: byte
 
 //x:linkname sanitizer_cov_trace_const_cmp1 __sanitizer_cov_trace_const_cmp1
-//x:cgo_import_static __sanitizer_cov_trace_const_cmp1
+//x:cx_import_static __sanitizer_cov_trace_const_cmp1
 let mutable sanitizer_cov_trace_const_cmp1: byte
 
 //x:linkname sanitizer_cov_trace_const_cmp2 __sanitizer_cov_trace_const_cmp2
-//x:cgo_import_static __sanitizer_cov_trace_const_cmp2
+//x:cx_import_static __sanitizer_cov_trace_const_cmp2
 let mutable sanitizer_cov_trace_const_cmp2: byte
 
 //x:linkname sanitizer_cov_trace_const_cmp4 __sanitizer_cov_trace_const_cmp4
-//x:cgo_import_static __sanitizer_cov_trace_const_cmp4
+//x:cx_import_static __sanitizer_cov_trace_const_cmp4
 let mutable sanitizer_cov_trace_const_cmp4: byte
 
 //x:linkname sanitizer_cov_trace_const_cmp8 __sanitizer_cov_trace_const_cmp8
-//x:cgo_import_static __sanitizer_cov_trace_const_cmp8
+//x:cx_import_static __sanitizer_cov_trace_const_cmp8
 let mutable sanitizer_cov_trace_const_cmp8: byte
 
 //x:linkname sanitizer_cov_8bit_counters_init __sanitizer_cov_8bit_counters_init
-//x:cgo_import_static __sanitizer_cov_8bit_counters_init
+//x:cx_import_static __sanitizer_cov_8bit_counters_init
 let mutable sanitizer_cov_8bit_counters_init: byte
 
 //x:linkname start_sancov_cntrs runtime.__start___sancov_cntrs
@@ -161,9 +161,9 @@ let mutable start_sancov_cntrs: byte
 let mutable stop_sancov_cntrs: byte
 
 //x:linkname sanitizer_cov_pcs_init __sanitizer_cov_pcs_init
-//x:cgo_import_static __sanitizer_cov_pcs_init
+//x:cx_import_static __sanitizer_cov_pcs_init
 let mutable sanitizer_cov_pcs_init: byte
 
 //x:linkname sanitizer_weak_hook_strcmp __sanitizer_weak_hook_strcmp
-//x:cgo_import_static __sanitizer_weak_hook_strcmp
+//x:cx_import_static __sanitizer_weak_hook_strcmp
 let mutable sanitizer_weak_hook_strcmp: byte

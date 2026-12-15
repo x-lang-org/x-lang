@@ -1,0 +1,18 @@
+[!cx] skip
+
+# Test that -g3 works with cx.
+env CX_CFLAGS=-g3
+go build
+
+-- go.mod --
+module cxg3
+
+go 1.25
+-- m.go --
+package main
+
+import "os/user"
+
+func main() {
+	user.Current()
+}

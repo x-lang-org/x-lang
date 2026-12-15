@@ -143,7 +143,7 @@
 // checking [Matcher.Verbose] can help the avoid that expense
 // in most runs.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/internal/bisect/bisect.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/tools/internal/bisect/bisect.x
 module bisect
 
 // new creates and returns a new Matcher implementing the given pattern.

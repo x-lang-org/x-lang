@@ -7,7 +7,7 @@
 //   2) shift decimal by exponent
 //   3) read digits out & format
 
-// X 0.0.2 — src/internal/strconv/ftoa.x
+// X 0.0.3 — src/internal/strconv/ftoa.x
 module strconv
 
 import math.bits

@@ -5,7 +5,6 @@
 //go:build asan
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 
 #define RARG0 R4
@@ -85,16 +84,16 @@ TEXT	runtime·lsandoleakcheck(SB), NOSPLIT, $0-0
 TEXT	asancall<>(SB), NOSPLIT, $0-0
 	MOVV	R3, R23         // callee-saved
 	BEQ	g, call         // no g, still on a system stack
-	MOVV	g_m(g), R14
+	MOVV	G_inner_m(g), R14
 
 	// Switch to g0 stack if we aren't already on g0 or gsignal.
-	MOVV	m_gsignal(R14), R15
+	MOVV	M_inner_gsignal(R14), R15
 	BEQ	R15, g, call
 
-	MOVV	m_g0(R14), R15
+	MOVV	M_inner_g0(R14), R15
 	BEQ	R15, g, call
 
-	MOVV	(g_sched+gobuf_sp)(R15), R9
+	MOVV	(G_inner_sched+Gobuf_sp)(R15), R9
 	MOVV	R9, R3
 
 call:

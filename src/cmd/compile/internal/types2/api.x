@@ -21,7 +21,7 @@
 // and checks for compliance with the language specification.
 // Use Info.Types[expr].Type for the results of type inference.
 
-// X 0.0.2 — src/cmd/compile/internal/types2/api.x
+// X 0.0.3 — src/cmd/compile/internal/types2/api.x
 module types2
 
 import cmd.compile.internal.syntax
@@ -95,7 +95,7 @@ export struct Config {
     export ignore_func_bodies: boolean,
     export fake_import_c: boolean,
     export ignore_branch_errors: boolean,
-    go115_uses_cgo: boolean,
+    go115_uses_cx: boolean,
     export trace: boolean,
     export error: (Error) -> unit,
     export importer: Importer,

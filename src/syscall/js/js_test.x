@@ -11,7 +11,7 @@
 //
 // See -exec in "go help test", and "go help run" for details.
 
-// X 0.0.2 — src/syscall/js/js_test.x
+// X 0.0.3 — src/syscall/js/js_test.x
 module js_test
 
 import fmt

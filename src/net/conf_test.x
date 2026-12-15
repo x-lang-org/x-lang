@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix
 
-// X 0.0.2 — src/net/conf_test.x
+// X 0.0.3 — src/net/conf_test.x
 module net
 
 import io.fs
@@ -44,15 +44,15 @@ export function test_conf_host_lookup_order(mutable t: &testing::T) {
     if NET_GO_BUILD_TAG {
         t.skip("skipping test because net package built with netgo tag")
     }
-    if not CGO_AVAILABLE {
-        t.skip("skipping test because cgo resolver not available")
+    if not CX_AVAILABLE {
+        t.skip("skipping test because cx resolver not available")
     }
     let tests: [struct { name: string, c: &Conf, nss: &NssConf, resolver: &Resolver, resolv: &DnsConfig, host_tests: [NssHostTest] }] = [struct { name: string, c: &Conf, nss: &NssConf, resolver: &Resolver, resolv: &DnsConfig, host_tests: [NssHostTest] } {
         name: "force",
-        c: &Conf { prefer_cgo: true, net_cgo: true },
+        c: &Conf { prefer_cx: true, net_cx: true },
         resolv: default_resolv_conf,
         nss: nss_str(t, "foo: bar"),
-        host_tests: [NssHostTest { host: "foo.local", localhost: "myhostname", want: HOST_LOOKUP_CGO }, NssHostTest { host: "google.com", localhost: "myhostname", want: HOST_LOOKUP_CGO }],
+        host_tests: [NssHostTest { host: "foo.local", localhost: "myhostname", want: HOST_LOOKUP_CX }, NssHostTest { host: "google.com", localhost: "myhostname", want: HOST_LOOKUP_CX }],
     }, struct { name: string, c: &Conf, nss: &NssConf, resolver: &Resolver, resolv: &DnsConfig, host_tests: [NssHostTest] } {
         name: "netgo_dns_before_files",
         c: &Conf { net_go: true },
@@ -60,7 +60,7 @@ export function test_conf_host_lookup_order(mutable t: &testing::T) {
         nss: nss_str(t, "hosts: dns files"),
         host_tests: [NssHostTest { host: "x.com", localhost: "myhostname", want: HOST_LOOKUP_DNS_FILES }],
     }, struct { name: string, c: &Conf, nss: &NssConf, resolver: &Resolver, resolv: &DnsConfig, host_tests: [NssHostTest] } {
-        name: "netgo_fallback_on_cgo",
+        name: "netgo_fallback_on_cx",
         c: &Conf { net_go: true },
         resolv: default_resolv_conf,
         nss: nss_str(t, "hosts: dns files something_custom"),
@@ -71,10 +71,10 @@ export function test_conf_host_lookup_order(mutable t: &testing::T) {
         resolv: default_resolv_conf,
         nss: nss_str(t, "hosts: files mdns4_minimal [NOTFOUND=return] dns mdns4"),
         host_tests: [
-            NssHostTest { host: "foo.local", localhost: "myhostname", want: HOST_LOOKUP_CGO },
-            NssHostTest { host: "foo.local.", localhost: "myhostname", want: HOST_LOOKUP_CGO },
-            NssHostTest { host: "foo.LOCAL", localhost: "myhostname", want: HOST_LOOKUP_CGO },
-            NssHostTest { host: "foo.LOCAL.", localhost: "myhostname", want: HOST_LOOKUP_CGO },
+            NssHostTest { host: "foo.local", localhost: "myhostname", want: HOST_LOOKUP_CX },
+            NssHostTest { host: "foo.local.", localhost: "myhostname", want: HOST_LOOKUP_CX },
+            NssHostTest { host: "foo.LOCAL", localhost: "myhostname", want: HOST_LOOKUP_CX },
+            NssHostTest { host: "foo.LOCAL.", localhost: "myhostname", want: HOST_LOOKUP_CX },
             NssHostTest { host: "google.com", localhost: "myhostname", want: HOST_LOOKUP_FILES_DNS }
         ],
     }, struct { name: string, c: &Conf, nss: &NssConf, resolver: &Resolver, resolv: &DnsConfig, host_tests: [NssHostTest] } {
@@ -93,7 +93,7 @@ export function test_conf_host_lookup_order(mutable t: &testing::T) {
         c: &Conf { goos: "solaris" },
         resolv: default_resolv_conf,
         nss: &NssConf { err: fs::err_not_exist },
-        host_tests: [NssHostTest { host: "google.com", localhost: "myhostname", want: HOST_LOOKUP_CGO }],
+        host_tests: [NssHostTest { host: "google.com", localhost: "myhostname", want: HOST_LOOKUP_CX }],
     }, struct { name: string, c: &Conf, nss: &NssConf, resolver: &Resolver, resolv: &DnsConfig, host_tests: [NssHostTest] } {
         name: "openbsd_lookup_bind_file",
         c: &Conf { goos: "openbsd" },
@@ -118,12 +118,12 @@ export function test_conf_host_lookup_order(mutable t: &testing::T) {
         name: "openbsd_lookup_yp",
         c: &Conf { goos: "openbsd" },
         resolv: &DnsConfig { servers: default_ns, lookup: ["file", "bind", "yp"] },
-        host_tests: [NssHostTest { host: "google.com", localhost: "myhostname", want: HOST_LOOKUP_CGO }],
+        host_tests: [NssHostTest { host: "google.com", localhost: "myhostname", want: HOST_LOOKUP_CX }],
     }, struct { name: string, c: &Conf, nss: &NssConf, resolver: &Resolver, resolv: &DnsConfig, host_tests: [NssHostTest] } {
         name: "openbsd_lookup_two",
         c: &Conf { goos: "openbsd" },
         resolv: &DnsConfig { servers: default_ns, lookup: ["file", "foo"] },
-        host_tests: [NssHostTest { host: "google.com", localhost: "myhostname", want: HOST_LOOKUP_CGO }],
+        host_tests: [NssHostTest { host: "google.com", localhost: "myhostname", want: HOST_LOOKUP_CX }],
     }, struct { name: string, c: &Conf, nss: &NssConf, resolver: &Resolver, resolv: &DnsConfig, host_tests: [NssHostTest] } {
         name: "openbsd_lookup_empty",
         c: &Conf { goos: "openbsd" },
@@ -146,19 +146,19 @@ export function test_conf_host_lookup_order(mutable t: &testing::T) {
         c: &Conf { mdns_test: MDNS_ASSUME_DOES_NOT_EXIST },
         resolv: default_resolv_conf,
         nss: nss_str(t, "hosts: files mdns dns"),
-        host_tests: [NssHostTest { host: "x.com", localhost: "myhostname", want: HOST_LOOKUP_FILES_DNS }, NssHostTest { host: "x.local", localhost: "myhostname", want: HOST_LOOKUP_CGO }],
+        host_tests: [NssHostTest { host: "x.com", localhost: "myhostname", want: HOST_LOOKUP_FILES_DNS }, NssHostTest { host: "x.local", localhost: "myhostname", want: HOST_LOOKUP_CX }],
     }, struct { name: string, c: &Conf, nss: &NssConf, resolver: &Resolver, resolv: &DnsConfig, host_tests: [NssHostTest] } {
         name: "dns_special_hostnames",
         c: &Conf {},
         resolv: default_resolv_conf,
         nss: nss_str(t, "hosts: dns"),
-        host_tests: [NssHostTest { host: "x.com", localhost: "myhostname", want: HOST_LOOKUP_DNS }, NssHostTest { host: "x\\.com", localhost: "myhostname", want: HOST_LOOKUP_CGO }, NssHostTest { host: "foo.com%en0", localhost: "myhostname", want: HOST_LOOKUP_CGO }],
+        host_tests: [NssHostTest { host: "x.com", localhost: "myhostname", want: HOST_LOOKUP_DNS }, NssHostTest { host: "x\\.com", localhost: "myhostname", want: HOST_LOOKUP_CX }, NssHostTest { host: "foo.com%en0", localhost: "myhostname", want: HOST_LOOKUP_CX }],
     }, struct { name: string, c: &Conf, nss: &NssConf, resolver: &Resolver, resolv: &DnsConfig, host_tests: [NssHostTest] } {
         name: "mdns_allow",
         c: &Conf { mdns_test: MDNS_ASSUME_EXISTS },
         resolv: default_resolv_conf,
         nss: nss_str(t, "hosts: files mdns dns"),
-        host_tests: [NssHostTest { host: "x.com", localhost: "myhostname", want: HOST_LOOKUP_CGO }, NssHostTest { host: "x.local", localhost: "myhostname", want: HOST_LOOKUP_CGO }],
+        host_tests: [NssHostTest { host: "x.com", localhost: "myhostname", want: HOST_LOOKUP_CX }, NssHostTest { host: "x.local", localhost: "myhostname", want: HOST_LOOKUP_CX }],
     }, struct { name: string, c: &Conf, nss: &NssConf, resolver: &Resolver, resolv: &DnsConfig, host_tests: [NssHostTest] } {
         name: "files_dns",
         c: &Conf {},
@@ -176,7 +176,7 @@ export function test_conf_host_lookup_order(mutable t: &testing::T) {
         c: &Conf {},
         resolv: default_resolv_conf,
         nss: nss_str(t, "hosts: dns files something_custom"),
-        host_tests: [NssHostTest { host: "x.com", localhost: "myhostname", want: HOST_LOOKUP_CGO }],
+        host_tests: [NssHostTest { host: "x.com", localhost: "myhostname", want: HOST_LOOKUP_CX }],
     }, struct { name: string, c: &Conf, nss: &NssConf, resolver: &Resolver, resolv: &DnsConfig, host_tests: [NssHostTest] } {
         name: "myhostname",
         c: &Conf {},
@@ -184,22 +184,22 @@ export function test_conf_host_lookup_order(mutable t: &testing::T) {
         nss: nss_str(t, "hosts: files dns myhostname"),
         host_tests: [
             NssHostTest { host: "x.com", localhost: "myhostname", want: HOST_LOOKUP_FILES_DNS },
-            NssHostTest { host: "myhostname", localhost: "myhostname", want: HOST_LOOKUP_CGO },
-            NssHostTest { host: "myHostname", localhost: "myhostname", want: HOST_LOOKUP_CGO },
-            NssHostTest { host: "myhostname.dot", localhost: "myhostname.dot", want: HOST_LOOKUP_CGO },
-            NssHostTest { host: "myHostname.dot", localhost: "myhostname.dot", want: HOST_LOOKUP_CGO },
-            NssHostTest { host: "_gateway", localhost: "myhostname", want: HOST_LOOKUP_CGO },
-            NssHostTest { host: "_Gateway", localhost: "myhostname", want: HOST_LOOKUP_CGO },
-            NssHostTest { host: "_outbound", localhost: "myhostname", want: HOST_LOOKUP_CGO },
-            NssHostTest { host: "_Outbound", localhost: "myhostname", want: HOST_LOOKUP_CGO },
-            NssHostTest { host: "localhost", localhost: "myhostname", want: HOST_LOOKUP_CGO },
-            NssHostTest { host: "Localhost", localhost: "myhostname", want: HOST_LOOKUP_CGO },
-            NssHostTest { host: "anything.localhost", localhost: "myhostname", want: HOST_LOOKUP_CGO },
-            NssHostTest { host: "Anything.localhost", localhost: "myhostname", want: HOST_LOOKUP_CGO },
-            NssHostTest { host: "localhost.localdomain", localhost: "myhostname", want: HOST_LOOKUP_CGO },
-            NssHostTest { host: "Localhost.Localdomain", localhost: "myhostname", want: HOST_LOOKUP_CGO },
-            NssHostTest { host: "anything.localhost.localdomain", localhost: "myhostname", want: HOST_LOOKUP_CGO },
-            NssHostTest { host: "Anything.Localhost.Localdomain", localhost: "myhostname", want: HOST_LOOKUP_CGO },
+            NssHostTest { host: "myhostname", localhost: "myhostname", want: HOST_LOOKUP_CX },
+            NssHostTest { host: "myHostname", localhost: "myhostname", want: HOST_LOOKUP_CX },
+            NssHostTest { host: "myhostname.dot", localhost: "myhostname.dot", want: HOST_LOOKUP_CX },
+            NssHostTest { host: "myHostname.dot", localhost: "myhostname.dot", want: HOST_LOOKUP_CX },
+            NssHostTest { host: "_gateway", localhost: "myhostname", want: HOST_LOOKUP_CX },
+            NssHostTest { host: "_Gateway", localhost: "myhostname", want: HOST_LOOKUP_CX },
+            NssHostTest { host: "_outbound", localhost: "myhostname", want: HOST_LOOKUP_CX },
+            NssHostTest { host: "_Outbound", localhost: "myhostname", want: HOST_LOOKUP_CX },
+            NssHostTest { host: "localhost", localhost: "myhostname", want: HOST_LOOKUP_CX },
+            NssHostTest { host: "Localhost", localhost: "myhostname", want: HOST_LOOKUP_CX },
+            NssHostTest { host: "anything.localhost", localhost: "myhostname", want: HOST_LOOKUP_CX },
+            NssHostTest { host: "Anything.localhost", localhost: "myhostname", want: HOST_LOOKUP_CX },
+            NssHostTest { host: "localhost.localdomain", localhost: "myhostname", want: HOST_LOOKUP_CX },
+            NssHostTest { host: "Localhost.Localdomain", localhost: "myhostname", want: HOST_LOOKUP_CX },
+            NssHostTest { host: "anything.localhost.localdomain", localhost: "myhostname", want: HOST_LOOKUP_CX },
+            NssHostTest { host: "Anything.Localhost.Localdomain", localhost: "myhostname", want: HOST_LOOKUP_CX },
             NssHostTest { host: "somehostname", localhost: "myhostname", want: HOST_LOOKUP_FILES_DNS }
         ],
     }, struct { name: string, c: &Conf, nss: &NssConf, resolver: &Resolver, resolv: &DnsConfig, host_tests: [NssHostTest] } {
@@ -207,7 +207,7 @@ export function test_conf_host_lookup_order(mutable t: &testing::T) {
         c: &Conf { mdns_test: MDNS_ASSUME_DOES_NOT_EXIST },
         resolv: default_resolv_conf,
         nss: nss_str(t, "hosts: files myhostname mdns4_minimal [NOTFOUND=return] dns mdns4"),
-        host_tests: [NssHostTest { host: "x.com", localhost: "myhostname", want: HOST_LOOKUP_FILES_DNS }, NssHostTest { host: "somehostname", localhost: "myhostname", want: HOST_LOOKUP_FILES_DNS }, NssHostTest { host: "myhostname", localhost: "myhostname", want: HOST_LOOKUP_CGO }],
+        host_tests: [NssHostTest { host: "x.com", localhost: "myhostname", want: HOST_LOOKUP_FILES_DNS }, NssHostTest { host: "somehostname", localhost: "myhostname", want: HOST_LOOKUP_FILES_DNS }, NssHostTest { host: "myhostname", localhost: "myhostname", want: HOST_LOOKUP_CX }],
     }, struct { name: string, c: &Conf, nss: &NssConf, resolver: &Resolver, resolv: &DnsConfig, host_tests: [NssHostTest] } {
         name: "debian_squeeze",
         c: &Conf {},
@@ -219,11 +219,11 @@ export function test_conf_host_lookup_order(mutable t: &testing::T) {
         c: &Conf {},
         resolv: &DnsConfig { servers: default_ns, ndots: 1, timeout: 5, attempts: 2, unknown_opt: true },
         nss: nss_str(t, "foo: bar"),
-        host_tests: [NssHostTest { host: "google.com", localhost: "myhostname", want: HOST_LOOKUP_CGO }],
+        host_tests: [NssHostTest { host: "google.com", localhost: "myhostname", want: HOST_LOOKUP_CX }],
     }, struct { name: string, c: &Conf, nss: &NssConf, resolver: &Resolver, resolv: &DnsConfig, host_tests: [NssHostTest] } {
         name: "resolver-prefergo",
         resolver: &Resolver { prefer_go: true },
-        c: &Conf { prefer_cgo: true, net_cgo: true },
+        c: &Conf { prefer_cx: true, net_cx: true },
         resolv: default_resolv_conf,
         nss: nss_str(t, ""),
         host_tests: [NssHostTest { host: "localhost", localhost: "myhostname", want: HOST_LOOKUP_FILES_DNS }],
@@ -280,8 +280,8 @@ export function test_addr_lookup_order(mutable t: &testing::T) {
     if NET_GO_BUILD_TAG {
         t.skip("skipping test because net package built with netgo tag")
     }
-    if not CGO_AVAILABLE {
-        t.skip("skipping test because cgo resolver not available")
+    if not CX_AVAILABLE {
+        t.skip("skipping test because cx resolver not available")
     }
     defer set_system_nss(get_system_nss(), 0)
     let (mutable c, err) = new_resolv_conf_test()
@@ -295,13 +295,13 @@ export function test_addr_lookup_order(mutable t: &testing::T) {
     set_system_nss(nss_str(t, "hosts: files myhostname dns"), time::HOUR)
     let mutable cnf = &Conf {}
     let (mutable order, _) = cnf.addr_lookup_order(nil, "192.0.2.1")
-    if order != HOST_LOOKUP_CGO {
-        t.errorf("addrLookupOrder returned: %v, want cgo", order)
+    if order != HOST_LOOKUP_CX {
+        t.errorf("addrLookupOrder returned: %v, want cx", order)
     }
     set_system_nss(nss_str(t, "hosts: files mdns4 dns"), time::HOUR)
     (order, _) = cnf.addr_lookup_order(nil, "192.0.2.1")
-    if order != HOST_LOOKUP_CGO {
-        t.errorf("addrLookupOrder returned: %v, want cgo", order)
+    if order != HOST_LOOKUP_CX {
+        t.errorf("addrLookupOrder returned: %v, want cx", order)
     }
 }
 

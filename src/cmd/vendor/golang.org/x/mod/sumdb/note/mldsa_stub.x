@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !go1.27 || fips140v1.0
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/mod/sumdb/note/mldsa_stub.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/mod/sumdb/note/mldsa_stub.x
 module note
 
 function mldsa44_verify(name: string, key: [byte]) -> (([byte], [byte]) -> boolean, Error) {

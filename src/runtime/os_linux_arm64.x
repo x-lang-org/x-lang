@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build arm64
 
-// X 0.0.2 — src/runtime/os_linux_arm64.x
+// X 0.0.3 — src/runtime/os_linux_arm64.x
 module runtime
 
 import internal.cpu

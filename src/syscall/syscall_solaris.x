@@ -9,7 +9,7 @@
 // it in our own nicer implementation, either here or in
 // syscall_solaris.go or syscall_unix.go.
 
-// X 0.0.2 — src/syscall/syscall_solaris.x
+// X 0.0.3 — src/syscall/syscall_solaris.x
 module syscall
 
 import unsafe
@@ -507,5 +507,5 @@ export function utimes(path: string, mutable tv: [Timeval]) -> Error {
     return utimes_inner(path, (&tv[0]) as unsafe::Pointer as &[Timeval; 2])
 }
 
-//x:cgo_ldflag "-lxnet"
-//x:cgo_ldflag "-lsocket"
+//x:cx_ldflag "-lxnet"
+//x:cx_ldflag "-lsocket"

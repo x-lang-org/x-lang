@@ -7,7 +7,6 @@
 //
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "textflag.h"
 
@@ -36,7 +35,7 @@ TEXT runtime·mstart_stub(SB),NOSPLIT,$0
 	// Save callee-save registers.
 	MOVM.DB.W [R4-R11], (R13)
 
-	MOVW	m_g0(R0), g
+	MOVW	M_inner_g0(R0), g
 	BL	runtime·save_g(SB)
 
 	BL	runtime·mstart(SB)
@@ -96,7 +95,7 @@ TEXT runtime·read_tls_fallback(SB),NOSPLIT|NOFRAME,$0
 	RET
 
 // These trampolines help convert from Go calling convention to C calling convention.
-// They should be called with asmcgocall - note that while asmcgocall does
+// They should be called with asmcxcall - note that while asmcxcall does
 // stack alignment, creation of a frame undoes it again.
 // A pointer to the arguments is passed in R0.
 // A single int32 result is returned in R0.

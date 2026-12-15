@@ -3,13 +3,13 @@
 // license that can be found in the LICENSE file.
 //x:build ppc64le || ppc64
 
-// X 0.0.2 — src/runtime/stubs_ppc64x.x
+// X 0.0.3 — src/runtime/stubs_ppc64x.x
 module runtime
 
 import unsafe
 
 // Called from assembly only; declared for go vet.
-// load_g is also called from runtime/cgo.
+// load_g is also called from runtime/cx.
 // load_g should be an internal detail,
 // but widely used packages access it using linkname.
 // Notable members of the hall of shame include:
@@ -22,7 +22,7 @@ extern function save_g()
 extern function reginit()
 
 //x:noescape
-extern function asmcgocall_no_g(fn: unsafe::Pointer, arg: unsafe::Pointer)
+extern function asmcxcall_no_g(fn: unsafe::Pointer, arg: unsafe::Pointer)
 
 // Used by reflectcall and the reflect package.
 // Spills/loads arguments in registers to/from an internal/abi.RegArgs

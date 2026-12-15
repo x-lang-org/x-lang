@@ -3,13 +3,12 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "asm_amd64.h"
 #include "textflag.h"
 
 TEXT ·Count(SB),NOSPLIT,$0-40
 #ifndef hasPOPCNT
-	CMPB	internal∕cpu·X86+const_offsetX86HasPOPCNT(SB), $1
+	CMPB	internal∕cpu·X86+const_OFFSET_X86_HAS_POPCNT(SB), $1
 	JEQ	2(PC)
 	JMP	·countGeneric(SB)
 #endif
@@ -21,7 +20,7 @@ TEXT ·Count(SB),NOSPLIT,$0-40
 
 TEXT ·CountString(SB),NOSPLIT,$0-32
 #ifndef hasPOPCNT
-	CMPB	internal∕cpu·X86+const_offsetX86HasPOPCNT(SB), $1
+	CMPB	internal∕cpu·X86+const_OFFSET_X86_HAS_POPCNT(SB), $1
 	JEQ	2(PC)
 	JMP	·countGenericString(SB)
 #endif
@@ -159,7 +158,7 @@ endofpage:
 
 avx2:
 #ifndef hasAVX2
-	CMPB   internal∕cpu·X86+const_offsetX86HasAVX2(SB), $1
+	CMPB   internal∕cpu·X86+const_OFFSET_X86_HAS_AVX2(SB), $1
 	JNE sse
 #endif
 	MOVD AX, X0

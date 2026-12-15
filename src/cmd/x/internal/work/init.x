@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Build initialization (after flag parsing).
 
-// X 0.0.2 — src/cmd/go/internal/work/init.x
+// X 0.0.3 — src/cmd/go/internal/work/init.x
 module work
 
 import bytes
@@ -178,11 +178,11 @@ function instrument_init() {
         mode = "asan"
     }
     let mode_flag = "-" + mode
-    if not cfg::build_context.cgo_enabled and (cfg::goos != "darwin" or cfg::build_a_san or cfg::build_m_san) {
+    if not cfg::build_context.cx_enabled and (cfg::goos != "darwin" or cfg::build_a_san or cfg::build_m_san) {
         if runtime::GOOS != cfg::goos or runtime::GOARCH != cfg::goarch {
-            fmt::fprintf(os::stderr, "go: %s requires cgo\n", mode_flag)
+            fmt::fprintf(os::stderr, "go: %s requires cx\n", mode_flag)
         } else {
-            fmt::fprintf(os::stderr, "go: %s requires cgo; enable cgo by setting CGO_ENABLED=1\n", mode_flag)
+            fmt::fprintf(os::stderr, "go: %s requires cx; enable cx by setting CX_ENABLED=1\n", mode_flag)
         }
         base::set_exit_status(2)
         base::exit()
@@ -415,7 +415,7 @@ function compiler_version() -> (Version, Error) {
 }
 
 // compiler_required_asan_version is a copy of the function defined in
-// cmd/cgo/internal/testsanitizers/cc_test.go
+// cmd/cx/internal/testsanitizers/cc_test.go
 // compilerRequiredAsanVersion reports whether the compiler is the version
 // required by Asan.
 function compiler_required_asan_version() -> Error {

@@ -4,7 +4,7 @@
 //
 //x:build linux
 
-// X 0.0.2 — src/bytes/boundary_test.x
+// X 0.0.3 — src/bytes/boundary_test.x
 module bytes_test
 
 import bytes as .

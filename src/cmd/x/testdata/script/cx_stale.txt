@@ -1,0 +1,39 @@
+# golang.org/issue/46347: a stale runtime/cx should only force a single rebuild
+
+[!cx] skip
+[short] skip
+
+
+# If we set a unique CX_CFLAGS, the installed copy of runtime/cx
+# should be reported as stale.
+
+env CX_CFLAGS=-DTestScript_cx_stale=true
+stale runtime/cx
+
+
+# If we then build a package that uses cx, runtime/cx should be rebuilt and
+# cached with the new flag, but not installed to GOROOT.
+# It has no install target, and thus is never stale.
+
+env GOCACHE=$WORK/cache  # Use a fresh cache to avoid interference between runs.
+
+go build -x .
+stderr '[/\\]cx'$GOEXE'["]? .* -importpath runtime/cx'
+! stale runtime/cx
+
+
+# After runtime/cx has been rebuilt and cached, it should not be rebuilt again.
+
+go build -x .
+! stderr '[/\\]cx'$GOEXE'["]? .* -importpath runtime/cx'
+! stale runtime/cx
+
+
+-- go.mod --
+module example.com/m
+
+go 1.17
+-- m.go --
+package m
+
+import "C"

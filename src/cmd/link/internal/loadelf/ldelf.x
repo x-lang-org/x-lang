@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package loadelf implements an ELF file reader.
 
-// X 0.0.2 — src/cmd/link/internal/loadelf/ldelf.x
+// X 0.0.3 — src/cmd/link/internal/loadelf/ldelf.x
 module loadelf
 
 import bytes
@@ -486,7 +486,7 @@ export function load(mutable l: &loader::Loader, arch: &sys::Arch, local_sym_ver
                 name = fmt::sprintf("%s(%s%d)", pkg, sect.name, counter)
             }
             sectsym_names[name] = true
-            let mutable sb = l.make_symbol_updater(l.lookup_or_create_cgo_export(name, local_sym_version))
+            let mutable sb = l.make_symbol_updater(l.lookup_or_create_cx_export(name, local_sym_version))
             when sect.flags & (elf::SHF_ALLOC | elf::SHF_WRITE | elf::SHF_EXECINSTR) is {
                 elf::SHF_ALLOC => {
                     sb.set_type(sym::SRODATA)
@@ -608,7 +608,7 @@ export function load(mutable l: &loader::Loader, arch: &sys::Arch, local_sym_ver
             let mutable sb = l.make_symbol_updater(s)
             sb.set_type(sectsb.type())
             sectsb.add_interior_sym(s)
-            if not l.attr_cgo_export_dynamic(s) {
+            if not l.attr_cx_export_dynamic(s) {
                 sb.set_dynimplib("")
             }
             sb.set_value(elfsym.value as int64)
@@ -875,7 +875,7 @@ function readelfsym(mutable l: &loader::Loader, arch: &sys::Arch, elfobj: &ElfOb
             when elfsym.bind is {
                 elf::STB_GLOBAL => {
                     if need_sym != 0 {
-                        s = l.lookup_or_create_cgo_export(elfsym.name, 0)
+                        s = l.lookup_or_create_cx_export(elfsym.name, 0)
                         if s != 0 and elfsym.other == 2 {
                             if not l.is_external(s) {
                                 l.make_symbol_updater(s)
@@ -891,7 +891,7 @@ function readelfsym(mutable l: &loader::Loader, arch: &sys::Arch, elfobj: &ElfOb
                     }
                     if elfsym.name == ".TOC." {
                         if need_sym != 0 {
-                            s = l.lookup_or_create_cgo_export(elfsym.name, local_sym_version)
+                            s = l.lookup_or_create_cx_export(elfsym.name, local_sym_version)
                             l.set_attr_visibility_hidden(s, true)
                         }
                         break
@@ -903,7 +903,7 @@ function readelfsym(mutable l: &loader::Loader, arch: &sys::Arch, elfobj: &ElfOb
                 }
                 elf::STB_WEAK => {
                     if need_sym != 0 {
-                        s = l.lookup_or_create_cgo_export(elfsym.name, 0)
+                        s = l.lookup_or_create_cx_export(elfsym.name, 0)
                         if elfsym.other == 2 {
                             l.set_attr_visibility_hidden(s, true)
                         }

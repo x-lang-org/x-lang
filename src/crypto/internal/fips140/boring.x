@@ -2,9 +2,9 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 // Keep in sync with notboring.go and crypto/internal/boring/boring.go.
-//x:build boringcrypto && linux && (amd64 || arm64) && !android && !msan && cgo
+//x:build boringcrypto && linux && (amd64 || arm64) && !android && !msan && cx
 
-// X 0.0.2 — src/crypto/internal/fips140/boring.x
+// X 0.0.3 — src/crypto/internal/fips140/boring.x
 module fips140
 
 const BORING_ENABLED = true

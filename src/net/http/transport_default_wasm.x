@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (js && wasm) || wasip1
 
-// X 0.0.2 — src/net/http/transport_default_wasm.x
+// X 0.0.3 — src/net/http/transport_default_wasm.x
 module http
 
 import context

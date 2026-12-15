@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build 386
 
-// X 0.0.2 — src/internal/runtime/atomic/atomic_386.x
+// X 0.0.3 — src/internal/runtime/atomic/atomic_386.x
 module atomic
 
 import unsafe

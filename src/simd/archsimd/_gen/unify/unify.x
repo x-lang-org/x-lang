@@ -50,7 +50,7 @@
 // bound to all values of the sum. That is !sum [a, b] is actually $var (where
 // var is some fresh name), closed under the environment $var=a | $var=b.
 
-// X 0.0.2 — src/simd/archsimd/_gen/unify/unify.x
+// X 0.0.3 — src/simd/archsimd/_gen/unify/unify.x
 module unify
 
 import errors

@@ -4,7 +4,7 @@
 // Package interleaved implements the interleaved devirtualization and
 // inlining pass.
 
-// X 0.0.2 — src/cmd/compile/internal/inline/interleaved/interleaved.x
+// X 0.0.3 — src/cmd/compile/internal/inline/interleaved/interleaved.x
 module interleaved
 
 import cmd.compile.internal.base

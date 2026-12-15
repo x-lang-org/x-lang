@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build darwin || dragonfly || freebsd || netbsd || openbsd
 
-// X 0.0.2 — src/cmd/internal/osinfo/os_sysctl.x
+// X 0.0.3 — src/cmd/internal/osinfo/os_sysctl.x
 module osinfo
 
 import strings

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix || wasip1
 
-// X 0.0.2 — src/internal/syscall/unix/constants.x
+// X 0.0.3 — src/internal/syscall/unix/constants.x
 module unix
 
 export const R_OK = 0x4

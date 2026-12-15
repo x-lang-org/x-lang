@@ -4,7 +4,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/x/types/chan.x
+// X 0.0.3 — src/x/types/chan.x
 module types
 
 // A Chan represents a channel type.

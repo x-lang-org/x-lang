@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/syscall_windows_test.x
+// X 0.0.3 — src/runtime/syscall_windows_test.x
 module runtime_test
 
 import fmt
@@ -1058,7 +1058,7 @@ export function test_dll_preload_mitigation(mutable t: &testing::T) {
 
 // Test that C code called via a DLL can use large Windows thread
 // stacks and call back in to Go without crashing. See issue #20975.
-// See also TestBigStackCallbackCgo.
+// See also TestBigStackCallbackCx.
 export function test_big_stack_callback_syscall(mutable t: &testing::T) {
     {
         let (_, err) = exec::look_path("gcc")
@@ -1066,7 +1066,7 @@ export function test_big_stack_callback_syscall(mutable t: &testing::T) {
             t.skip("skipping test: gcc is missing")
         }
     }
-    let (srcname, mutable err) = filepath::abs("testdata/testprogcgo/bigstack_windows.c")
+    let (srcname, mutable err) = filepath::abs("testdata/testprogcx/bigstack_windows.c")
     if err != nil {
         t.fatal("Abs failed: ", err)
     }

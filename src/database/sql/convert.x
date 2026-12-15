@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Type conversions for Scan.
 
-// X 0.0.2 — src/database/sql/convert.x
+// X 0.0.3 — src/database/sql/convert.x
 module sql
 
 import bytes

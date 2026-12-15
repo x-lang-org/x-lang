@@ -249,10 +249,10 @@ The available conditions are:
 	GOOS/GOARCH supports -asan
 [buildmode:*]
 	go supports -buildmode=<suffix>
-[cgo]
-	host CGO_ENABLED
-[cgolinkext]
-	platform requires external linking for cgo
+[cx]
+	host CX_ENABLED
+[cxlinkext]
+	platform requires external linking for cx
 [compiler:*]
 	runtime.Compiler == <suffix>
 [cross]

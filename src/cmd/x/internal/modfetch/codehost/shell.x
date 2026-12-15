@@ -4,7 +4,7 @@
 //x:build ignore
 // Interactive debugging shell for codehost.Repo implementations.
 
-// X 0.0.2 — src/cmd/go/internal/modfetch/codehost/shell.x
+// X 0.0.3 — src/cmd/go/internal/modfetch/codehost/shell.x
 module main
 
 import archive.zip

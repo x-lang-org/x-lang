@@ -18,10 +18,10 @@ go vet -printf=false m/vetpkg
 go vet m/onlytest
 ! stderr .
 
-# With only cgo files (tests issue #24193)
-[!cgo] skip
+# With only cx files (tests issue #24193)
+[!cx] skip
 [short] skip
-go vet m/onlycgo
+go vet m/onlycx
 ! stderr .
 
 -- go.mod --
@@ -54,7 +54,7 @@ package p
 import "testing"
 
 func TestMe(*testing.T) {}
--- onlycgo/p.go --
+-- onlycx/p.go --
 package p
 
 import "C"

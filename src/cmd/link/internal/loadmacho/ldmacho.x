@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package loadmacho implements a Mach-O file reader.
 
-// X 0.0.2 — src/cmd/link/internal/loadmacho/ldmacho.x
+// X 0.0.3 — src/cmd/link/internal/loadmacho/ldmacho.x
 module loadmacho
 
 import bytes
@@ -595,7 +595,7 @@ export function load(mutable l: &loader::Loader, arch: &sys::Arch, local_sym_ver
             if machsym.type_ & N_EXT == 0 {
                 v = local_sym_version
             }
-            let s = l.lookup_or_create_cgo_export(name, v)
+            let s = l.lookup_or_create_cx_export(name, v)
             if machsym.type_ & N_EXT == 0 {
                 l.set_attr_duplicate_ok(s, true)
             }
@@ -635,7 +635,7 @@ export function load(mutable l: &loader::Loader, arch: &sys::Arch, local_sym_ver
                 l.add_interior_sym(outer, s)
             }
             bld.set_value((machsym.value - sect.addr) as int64)
-            if not l.attr_cgo_export_dynamic(s) {
+            if not l.attr_cx_export_dynamic(s) {
                 bld.set_dynimplib("")
             }
             if l.sym_type(outer).is_text() {

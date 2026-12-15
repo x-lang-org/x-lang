@@ -15,7 +15,7 @@
 // resources, or cause panics.
 // 
 
-// X 0.0.2 — src/debug/dwarf/open.x
+// X 0.0.3 — src/debug/dwarf/open.x
 module dwarf
 
 import encoding.binary

@@ -4,7 +4,7 @@
 //x:build aix || darwin || dragonfly || freebsd || linux || netbsd || openbsd || solaris || zos
 // Unix environment variables.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/env_unix.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/sys/unix/env_unix.x
 module unix
 
 import syscall as syscall_pkg

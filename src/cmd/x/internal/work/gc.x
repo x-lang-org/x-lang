@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/go/internal/work/gc.x
+// X 0.0.3 — src/cmd/go/internal/work/gc.x
 module work
 
 import bufio
@@ -82,7 +82,7 @@ function (GcToolchain).gc(mutable b: &Builder, mutable a: &Action, archive: stri
     if p.package_public.standard {
         default_gc_flags = default_gc_flags.appending("-std")
     }
-    let mutable ext_files = p.package_public.cgo_files.length() + p.package_public.c_files.length() + p.package_public.cxx_files.length() + p.package_public.m_files.length() + p.package_public.f_files.length() + p.package_public.s_files.length() + p.package_public.syso_files.length() + p.package_public.swig_files.length() + p.package_public.swig_cxx_files.length()
+    let mutable ext_files = p.package_public.cx_files.length() + p.package_public.c_files.length() + p.package_public.cxx_files.length() + p.package_public.m_files.length() + p.package_public.f_files.length() + p.package_public.s_files.length() + p.package_public.syso_files.length() + p.package_public.swig_files.length() + p.package_public.swig_cxx_files.length()
     if p.package_public.standard {
         when p.package_public.import_path is {
             "bytes" | "internal/poll" | "net" | "os" => {
@@ -230,12 +230,12 @@ function (mutable a: &Action).trimpath() -> string {
         }
         rewrite += a.package.package_public.dir + "=>" + rewrite_dir + ";"
     }
-    let mutable cgo_files = ({string: boolean})::new()
-    for f in a.package.package_public.cgo_files {
-        cgo_files[f] = true
+    let mutable cx_files = ({string: boolean})::new()
+    for f in a.package.package_public.cx_files {
+        cx_files[f] = true
     }
     let mutable overlay_non_go_rewrites: string = ""
-    let mutable has_cgo_overlay = false
+    let mutable has_cx_overlay = false
     if fsys::overlay_file != "" {
         for filename in a.package.all_files() {
             let mutable path = filename
@@ -244,21 +244,21 @@ function (mutable a: &Action).trimpath() -> string {
             }
             let base = filepath::base(path)
             let is_go = strings::has_suffix(filename, ".go") or strings::has_suffix(filename, ".x") or strings::has_suffix(filename, ".s")
-            let is_cgo = cgo_files[filename] or not is_go
+            let is_cx = cx_files[filename] or not is_go
             if fsys::replaced(path) {
-                if is_cgo {
-                    has_cgo_overlay = true
+                if is_cx {
+                    has_cx_overlay = true
                 } else {
                     rewrite += fsys::actual(path) + "=>" + filepath::join(rewrite_dir, base) + ";"
                 }
-            } else if is_cgo {
+            } else if is_cx {
                 if filepath::dir(path) == a.package.package_public.dir {
                     overlay_non_go_rewrites += filepath::join(objdir, base) + "=>" + filepath::join(rewrite_dir, base) + ";"
                 }
             }
         }
     }
-    if has_cgo_overlay {
+    if has_cx_overlay {
         rewrite += overlay_non_go_rewrites
     }
     rewrite += objdir + "=>"
@@ -375,7 +375,7 @@ function (GcToolchain).symabis(mutable b: &Builder, a: &Action, sfiles: [string]
         let mutable args = asm_args(a, p)
         args = args.appending_all(["-gensymabis", "-o", path])
         for sfile in sfiles {
-            if p.package_public.import_path == "runtime/cgo" and strings::has_prefix(sfile, "gcc_") {
+            if p.package_public.import_path == "runtime/cx" and strings::has_prefix(sfile, "gcc_") {
                 continue
             }
             args = args.appending(fsys::actual(mk_abs(p.package_public.dir, sfile)))
@@ -520,7 +520,7 @@ function plugin_path(a: &Action) -> string {
         build_id = id[1] + BUILD_ID_SEPARATOR + id[1]
     }
     fmt::fprintf(h, "build ID: %s\n", build_id)
-    for file in str::string_list(p.package_public.go_files, p.package_public.cgo_files, p.package_public.s_files) {
+    for file in str::string_list(p.package_public.go_files, p.package_public.cx_files, p.package_public.s_files) {
         let (data, err) = os::read_file(filepath::join(p.package_public.dir, file))
         if err != nil {
             base::fatalf("go: %s", err)
@@ -622,5 +622,5 @@ function (GcToolchain).ld_shared(mutable b: &Builder, root: &Action, toplevelact
 }
 
 function (GcToolchain).cc(b: &Builder, a: &Action, ofile: string, cfile: string) -> Error {
-    return fmt::errorf("%s: C source files not supported without cgo", mk_abs(a.package.package_public.dir, cfile))
+    return fmt::errorf("%s: C source files not supported without cx", mk_abs(a.package.package_public.dir, cfile))
 }

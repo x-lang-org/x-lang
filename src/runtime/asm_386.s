@@ -3,7 +3,6 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "funcdata.h"
 #include "textflag.h"
@@ -70,13 +69,13 @@ TEXT runtime·rt0_go(SB),NOSPLIT|NOFRAME|TOPFRAME,$0
 	MOVL	BX, 124(SP)
 
 	// set default stack bounds.
-	// _cgo_init may update stackguard.
+	// _cx_init may update stackguard.
 	MOVL	$runtime·g0(SB), BP
 	LEAL	(-64*1024+104)(SP), BX
-	MOVL	BX, g_stackguard0(BP)
-	MOVL	BX, g_stackguard1(BP)
-	MOVL	BX, (g_stack+stack_lo)(BP)
-	MOVL	SP, (g_stack+stack_hi)(BP)
+	MOVL	BX, G_inner_stackguard0(BP)
+	MOVL	BX, G_inner_stackguard1(BP)
+	MOVL	BX, (G_inner_stack+Stack_lo)(BP)
+	MOVL	SP, (G_inner_stack+Stack_hi)(BP)
 
 	// find out information about the processor we're on
 	// first see if CPUID instruction is supported.
@@ -127,10 +126,10 @@ notintel:
 	JZ	bad_proc
 
 nocpuinfo:
-	// if there is an _cgo_init, call it to let it
+	// if there is an _cx_init, call it to let it
 	// initialize and to set up GS.  if not,
 	// we set up GS ourselves.
-	MOVL	_cgo_init(SB), AX
+	MOVL	_cx_init(SB), AX
 	TESTL	AX, AX
 	JZ	needtls
 #ifdef GOOS_android
@@ -153,15 +152,15 @@ nocpuinfo:
 	MOVL	BP, 0(SP)	// arg 1: g0
 	CALL	AX
 
-	// update stackguard after _cgo_init
+	// update stackguard after _cx_init
 	MOVL	$runtime·g0(SB), CX
-	MOVL	(g_stack+stack_lo)(CX), AX
-	ADDL	$const_stackGuard, AX
-	MOVL	AX, g_stackguard0(CX)
-	MOVL	AX, g_stackguard1(CX)
+	MOVL	(G_inner_stack+Stack_lo)(CX), AX
+	ADDL	$const_STACK_GUARD, AX
+	MOVL	AX, G_inner_stackguard0(CX)
+	MOVL	AX, G_inner_stackguard1(CX)
 
 #ifndef GOOS_windows
-	// skip runtime·ldt0setup(SB) and tls test after _cgo_init for non-windows
+	// skip runtime·ldt0setup(SB) and tls test after _cx_init for non-windows
 	JMP ok
 #endif
 needtls:
@@ -180,7 +179,7 @@ needtls:
 	// store through it, to make sure it works
 	get_tls(BX)
 	MOVL	$0x123, g(BX)
-	MOVL	runtime·m0+m_tls(SB), AX
+	MOVL	runtime·m0+M_inner_tls(SB), AX
 	CMPL	AX, $0x123
 	JEQ	ok
 	MOVL	AX, 0	// abort
@@ -192,9 +191,9 @@ ok:
 	LEAL	runtime·m0(SB), AX
 
 	// save m->g0 = g0
-	MOVL	DX, m_g0(AX)
+	MOVL	DX, M_inner_g0(AX)
 	// save g0->m = m0
-	MOVL	AX, g_m(DX)
+	MOVL	AX, G_inner_m(DX)
 
 	CALL	runtime·emptyfunc(SB)	// fault if stack check is wrong
 
@@ -253,18 +252,18 @@ TEXT runtime·mstart(SB),NOSPLIT|TOPFRAME,$0
 // restore state from Gobuf; longjmp
 TEXT runtime·gogo(SB), NOSPLIT, $0-4
 	MOVL	buf+0(FP), BX		// gobuf
-	MOVL	gobuf_g(BX), DX
+	MOVL	Gobuf_g(BX), DX
 	MOVL	0(DX), CX		// make sure g != nil
 	JMP	gogo<>(SB)
 
 TEXT gogo<>(SB), NOSPLIT, $0
 	get_tls(CX)
 	MOVL	DX, g(CX)
-	MOVL	gobuf_sp(BX), SP	// restore SP
-	MOVL	gobuf_ctxt(BX), DX
-	MOVL	$0, gobuf_sp(BX)	// clear to help garbage collector
-	MOVL	$0, gobuf_ctxt(BX)
-	MOVL	gobuf_pc(BX), BX
+	MOVL	Gobuf_sp(BX), SP	// restore SP
+	MOVL	Gobuf_ctxt(BX), DX
+	MOVL	$0, Gobuf_sp(BX)	// clear to help garbage collector
+	MOVL	$0, Gobuf_ctxt(BX)
+	MOVL	Gobuf_pc(BX), BX
 	JMP	BX
 
 // func mcall(fn func(*g))
@@ -277,20 +276,20 @@ TEXT runtime·mcall(SB), NOSPLIT, $0-4
 	get_tls(DX)
 	MOVL	g(DX), AX	// save state in g->sched
 	MOVL	0(SP), BX	// caller's PC
-	MOVL	BX, (g_sched+gobuf_pc)(AX)
+	MOVL	BX, (G_inner_sched+Gobuf_pc)(AX)
 	LEAL	fn+0(FP), BX	// caller's SP
-	MOVL	BX, (g_sched+gobuf_sp)(AX)
+	MOVL	BX, (G_inner_sched+Gobuf_sp)(AX)
 
 	// switch to m->g0 & its stack, call fn
 	MOVL	g(DX), BX
-	MOVL	g_m(BX), BX
-	MOVL	m_g0(BX), SI
+	MOVL	G_inner_m(BX), BX
+	MOVL	M_inner_g0(BX), SI
 	CMPL	SI, AX	// if g == m->g0 call badmcall
 	JNE	3(PC)
 	MOVL	$runtime·badmcall(SB), AX
 	JMP	AX
 	MOVL	SI, g(DX)	// g = m->g0
-	MOVL	(g_sched+gobuf_sp)(SI), SP	// sp = m->g0->sched.sp
+	MOVL	(G_inner_sched+Gobuf_sp)(SI), SP	// sp = m->g0->sched.sp
 	PUSHL	AX
 	MOVL	DI, DX
 	MOVL	0(DI), DI
@@ -313,16 +312,16 @@ TEXT runtime·systemstack(SB), NOSPLIT, $0-4
 	MOVL	fn+0(FP), DI	// DI = fn
 	get_tls(CX)
 	MOVL	g(CX), AX	// AX = g
-	MOVL	g_m(AX), BX	// BX = m
+	MOVL	G_inner_m(AX), BX	// BX = m
 
-	CMPL	AX, m_gsignal(BX)
+	CMPL	AX, M_inner_gsignal(BX)
 	JEQ	noswitch
 
-	MOVL	m_g0(BX), DX	// DX = g0
+	MOVL	M_inner_g0(BX), DX	// DX = g0
 	CMPL	AX, DX
 	JEQ	noswitch
 
-	CMPL	AX, m_curg(BX)
+	CMPL	AX, M_inner_curg(BX)
 	JNE	bad
 
 	// switch stacks
@@ -333,7 +332,7 @@ TEXT runtime·systemstack(SB), NOSPLIT, $0-4
 	// switch to g0
 	get_tls(CX)
 	MOVL	DX, g(CX)
-	MOVL	(g_sched+gobuf_sp)(DX), BX
+	MOVL	(G_inner_sched+Gobuf_sp)(DX), BX
 	MOVL	BX, SP
 
 	// call target function
@@ -344,11 +343,11 @@ TEXT runtime·systemstack(SB), NOSPLIT, $0-4
 	// switch back to g
 	get_tls(CX)
 	MOVL	g(CX), AX
-	MOVL	g_m(AX), BX
-	MOVL	m_curg(BX), AX
+	MOVL	G_inner_m(AX), BX
+	MOVL	M_inner_curg(BX), AX
 	MOVL	AX, g(CX)
-	MOVL	(g_sched+gobuf_sp)(AX), SP
-	MOVL	$0, (g_sched+gobuf_sp)(AX)
+	MOVL	(G_inner_sched+Gobuf_sp)(AX), SP
+	MOVL	$0, (G_inner_sched+Gobuf_sp)(AX)
 	RET
 
 noswitch:
@@ -372,17 +371,17 @@ TEXT runtime·switchToCrashStack0(SB), NOSPLIT, $0-4
 
 	get_tls(CX)
 	MOVL	g(CX), BX	// BX = g
-	MOVL	g_m(BX), DX	// DX = curm
+	MOVL	G_inner_m(BX), DX	// DX = curm
 
 	// set g to gcrash
 	LEAL	runtime·gcrash(SB), BX // g = &gcrash
-	MOVL	DX, g_m(BX)            // g.m = curm
-	MOVL	BX, m_g0(DX)           // curm.g0 = g
+	MOVL	DX, G_inner_m(BX)            // g.m = curm
+	MOVL	BX, M_inner_g0(DX)           // curm.g0 = g
 	get_tls(CX)
 	MOVL	BX, g(CX)
 
 	// switch to crashstack
-	MOVL	(g_stack+stack_hi)(BX), DX
+	MOVL	(G_inner_stack+Stack_hi)(BX), DX
 	SUBL	$(4*8), DX
 	MOVL	DX, SP
 
@@ -409,23 +408,23 @@ TEXT runtime·morestack(SB),NOSPLIT|NOFRAME,$0-0
 	// Cannot grow scheduler stack (m->g0).
 	get_tls(CX)
 	MOVL	g(CX), DI
-	MOVL	g_m(DI), BX
+	MOVL	G_inner_m(DI), BX
 
 	// Set g->sched to context in f.
 	MOVL	0(SP), AX	// f's PC
-	MOVL	AX, (g_sched+gobuf_pc)(DI)
+	MOVL	AX, (G_inner_sched+Gobuf_pc)(DI)
 	LEAL	4(SP), AX	// f's SP
-	MOVL	AX, (g_sched+gobuf_sp)(DI)
-	MOVL	DX, (g_sched+gobuf_ctxt)(DI)
+	MOVL	AX, (G_inner_sched+Gobuf_sp)(DI)
+	MOVL	DX, (G_inner_sched+Gobuf_ctxt)(DI)
 
-	MOVL	m_g0(BX), SI
+	MOVL	M_inner_g0(BX), SI
 	CMPL	g(CX), SI
 	JNE	3(PC)
 	CALL	runtime·badmorestackg0(SB)
 	CALL	runtime·abort(SB)
 
 	// Cannot grow signal stack.
-	MOVL	m_gsignal(BX), SI
+	MOVL	M_inner_gsignal(BX), SI
 	CMPL	g(CX), SI
 	JNE	3(PC)
 	CALL	runtime·badmorestackgsignal(SB)
@@ -435,17 +434,17 @@ TEXT runtime·morestack(SB),NOSPLIT|NOFRAME,$0-0
 	// Set m->morebuf to f's caller.
 	NOP	SP	// tell vet SP changed - stop checking offsets
 	MOVL	4(SP), DI	// f's caller's PC
-	MOVL	DI, (m_morebuf+gobuf_pc)(BX)
+	MOVL	DI, (M_inner_morebuf+Gobuf_pc)(BX)
 	LEAL	8(SP), CX	// f's caller's SP
-	MOVL	CX, (m_morebuf+gobuf_sp)(BX)
+	MOVL	CX, (M_inner_morebuf+Gobuf_sp)(BX)
 	get_tls(CX)
 	MOVL	g(CX), SI
-	MOVL	SI, (m_morebuf+gobuf_g)(BX)
+	MOVL	SI, (M_inner_morebuf+Gobuf_g)(BX)
 
 	// Call newstack on m->g0's stack.
-	MOVL	m_g0(BX), BP
+	MOVL	M_inner_g0(BX), BP
 	MOVL	BP, g(CX)
-	MOVL	(g_sched+gobuf_sp)(BP), AX
+	MOVL	(G_inner_sched+Gobuf_sp)(BP), AX
 	MOVL	-4(AX), BX	// fault if CALL would, before smashing SP
 	MOVL	AX, SP
 	CALL	runtime·newstack(SB)
@@ -593,11 +592,11 @@ TEXT gosave_systemstack_switch<>(SB),NOSPLIT,$0
 	get_tls(BX)
 	MOVL	g(BX), BX
 	LEAL	arg+0(FP), AX
-	MOVL	AX, (g_sched+gobuf_sp)(BX)
+	MOVL	AX, (G_inner_sched+Gobuf_sp)(BX)
 	MOVL	$runtime·systemstack_switch(SB), AX
-	MOVL	AX, (g_sched+gobuf_pc)(BX)
+	MOVL	AX, (G_inner_sched+Gobuf_pc)(BX)
 	// Assert ctxt is zero. See func save.
-	MOVL	(g_sched+gobuf_ctxt)(BX), AX
+	MOVL	(G_inner_sched+Gobuf_ctxt)(BX), AX
 	TESTL	AX, AX
 	JZ	2(PC)
 	CALL	runtime·abort(SB)
@@ -605,10 +604,10 @@ TEXT gosave_systemstack_switch<>(SB),NOSPLIT,$0
 	POPL	AX
 	RET
 
-// func asmcgocall_no_g(fn, arg unsafe.Pointer)
+// func asmcxcall_no_g(fn, arg unsafe.Pointer)
 // Call fn(arg) aligned appropriately for the gcc ABI.
 // Called on a system stack, and there may be no g yet (during needm).
-TEXT ·asmcgocall_no_g(SB),NOSPLIT,$0-8
+TEXT ·asmcxcall_no_g(SB),NOSPLIT,$0-8
 	MOVL	fn+0(FP), AX
 	MOVL	arg+4(FP), BX
 	MOVL	SP, DX
@@ -621,11 +620,11 @@ TEXT ·asmcgocall_no_g(SB),NOSPLIT,$0-8
 	MOVL	DX, SP
 	RET
 
-// func asmcgocall(fn, arg unsafe.Pointer) int32
+// func asmcxcall(fn, arg unsafe.Pointer) int32
 // Call fn(arg) on the scheduler stack,
 // aligned appropriately for the gcc ABI.
-// See cgocall.go for more details.
-TEXT ·asmcgocall(SB),NOSPLIT,$0-12
+// See cxcall.go for more details.
+TEXT ·asmcxcall(SB),NOSPLIT,$0-12
 	MOVL	fn+0(FP), AX
 	MOVL	arg+4(FP), BX
 
@@ -646,23 +645,23 @@ TEXT ·asmcgocall(SB),NOSPLIT,$0-12
 	MOVL	g(CX), DI
 	CMPL	DI, $0
 	JEQ	nosave	// Don't even have a G yet.
-	MOVL	g_m(DI), BP
-	CMPL	DI, m_gsignal(BP)
+	MOVL	G_inner_m(DI), BP
+	CMPL	DI, M_inner_gsignal(BP)
 	JEQ	noswitch
-	MOVL	m_g0(BP), SI
+	MOVL	M_inner_g0(BP), SI
 	CMPL	DI, SI
 	JEQ	noswitch
 	CALL	gosave_systemstack_switch<>(SB)
 	get_tls(CX)
 	MOVL	SI, g(CX)
-	MOVL	(g_sched+gobuf_sp)(SI), SP
+	MOVL	(G_inner_sched+Gobuf_sp)(SI), SP
 
 noswitch:
 	// Now on a scheduling stack (a pthread-created stack).
 	SUBL	$32, SP
 	ANDL	$~15, SP	// alignment, perhaps unnecessary
 	MOVL	DI, 8(SP)	// save g
-	MOVL	(g_stack+stack_hi)(DI), DI
+	MOVL	(G_inner_stack+Stack_hi)(DI), DI
 	SUBL	DX, DI
 	MOVL	DI, 4(SP)	// save depth in stack (can't just save SP, as stack might be copied during a callback)
 	MOVL	BX, 0(SP)	// first argument in x86-32 ABI
@@ -671,7 +670,7 @@ noswitch:
 	// Restore registers, g, stack pointer.
 	get_tls(CX)
 	MOVL	8(SP), DI
-	MOVL	(g_stack+stack_hi)(DI), SI
+	MOVL	(G_inner_stack+Stack_hi)(DI), SI
 	SUBL	4(SP), SI
 	MOVL	DI, g(CX)
 	MOVL	SI, SP
@@ -691,12 +690,12 @@ nosave:
 	MOVL	AX, ret+8(FP)
 	RET
 
-// cgocallback(fn, frame unsafe.Pointer, ctxt uintptr)
-// See cgocall.go for more details.
-TEXT ·cgocallback(SB),NOSPLIT,$12-12  // Frame size must match commented places below
+// cxcallback(fn, frame unsafe.Pointer, ctxt uintptr)
+// See cxcall.go for more details.
+TEXT ·cxcallback(SB),NOSPLIT,$12-12  // Frame size must match commented places below
 	NO_LOCAL_POINTERS
 
-	// Skip cgocallbackg, just dropm when fn is nil, and frame is the saved g.
+	// Skip cxcallbackg, just dropm when fn is nil, and frame is the saved g.
 	// It is used to dropm while thread is exiting.
 	MOVL	fn+0(FP), AX
 	CMPL	AX, $0
@@ -723,7 +722,7 @@ loadg:
 	MOVL	g(CX), BP
 	CMPL	BP, $0
 	JEQ	needm
-	MOVL	g_m(BP), BP
+	MOVL	G_inner_m(BP), BP
 	MOVL	BP, savedm-4(SP) // saved copy of oldm
 	JMP	havem
 needm:
@@ -732,7 +731,7 @@ needm:
 	MOVL	$0, savedm-4(SP)
 	get_tls(CX)
 	MOVL	g(CX), BP
-	MOVL	g_m(BP), BP
+	MOVL	G_inner_m(BP), BP
 
 	// Set m->sched.sp = SP, so that if a panic happens
 	// during the function we are about to execute, it will
@@ -745,8 +744,8 @@ needm:
 	// and then systemstack will try to use it. If we don't set it here,
 	// that restored SP will be uninitialized (typically 0) and
 	// will not be usable.
-	MOVL	m_g0(BP), SI
-	MOVL	SP, (g_sched+gobuf_sp)(SI)
+	MOVL	M_inner_g0(BP), SI
+	MOVL	SP, (G_inner_sched+Gobuf_sp)(SI)
 
 havem:
 	// Now there's a valid m, and we're running on its m->g0.
@@ -754,26 +753,26 @@ havem:
 	// Save current sp in m->g0->sched.sp in preparation for
 	// switch back to m->curg stack.
 	// NOTE: unwindm knows that the saved g->sched.sp is at 0(SP).
-	MOVL	m_g0(BP), SI
-	MOVL	(g_sched+gobuf_sp)(SI), AX
+	MOVL	M_inner_g0(BP), SI
+	MOVL	(G_inner_sched+Gobuf_sp)(SI), AX
 	MOVL	AX, 0(SP)
-	MOVL	SP, (g_sched+gobuf_sp)(SI)
+	MOVL	SP, (G_inner_sched+Gobuf_sp)(SI)
 
-	// Switch to m->curg stack and call runtime.cgocallbackg.
+	// Switch to m->curg stack and call runtime.cxcallbackg.
 	// Because we are taking over the execution of m->curg
 	// but *not* resuming what had been running, we need to
 	// save that information (m->curg->sched) so we can restore it.
 	// We can restore m->curg->sched.sp easily, because calling
-	// runtime.cgocallbackg leaves SP unchanged upon return.
+	// runtime.cxcallbackg leaves SP unchanged upon return.
 	// To save m->curg->sched.pc, we push it onto the curg stack and
-	// open a frame the same size as cgocallback's g0 frame.
+	// open a frame the same size as cxcallback's g0 frame.
 	// Once we switch to the curg stack, the pushed PC will appear
-	// to be the return PC of cgocallback, so that the traceback
+	// to be the return PC of cxcallback, so that the traceback
 	// will seamlessly trace back into the earlier calls.
-	MOVL	m_curg(BP), SI
+	MOVL	M_inner_curg(BP), SI
 	MOVL	SI, g(CX)
-	MOVL	(g_sched+gobuf_sp)(SI), DI // prepare stack as DI
-	MOVL	(g_sched+gobuf_pc)(SI), BP
+	MOVL	(G_inner_sched+Gobuf_sp)(SI), DI // prepare stack as DI
+	MOVL	(G_inner_sched+Gobuf_pc)(SI), BP
 	MOVL	BP, -4(DI)  // "push" return PC on the g stack
 	// Gather our arguments into registers.
 	MOVL	fn+0(FP), AX
@@ -783,26 +782,26 @@ havem:
 	MOVL	AX, 0(SP)
 	MOVL	BX, 4(SP)
 	MOVL	CX, 8(SP)
-	CALL	runtime·cgocallbackg(SB)
+	CALL	runtime·cxcallbackg(SB)
 
 	// Restore g->sched (== m->curg->sched) from saved values.
 	get_tls(CX)
 	MOVL	g(CX), SI
 	MOVL	12(SP), BP  // Must match declared frame size
-	MOVL	BP, (g_sched+gobuf_pc)(SI)
+	MOVL	BP, (G_inner_sched+Gobuf_pc)(SI)
 	LEAL	(12+4)(SP), DI  // Must match declared frame size
-	MOVL	DI, (g_sched+gobuf_sp)(SI)
+	MOVL	DI, (G_inner_sched+Gobuf_sp)(SI)
 
 	// Switch back to m->g0's stack and restore m->g0->sched.sp.
 	// (Unlike m->curg, the g0 goroutine never uses sched.pc,
 	// so we do not have to restore it.)
 	MOVL	g(CX), BP
-	MOVL	g_m(BP), BP
-	MOVL	m_g0(BP), SI
+	MOVL	G_inner_m(BP), BP
+	MOVL	M_inner_g0(BP), SI
 	MOVL	SI, g(CX)
-	MOVL	(g_sched+gobuf_sp)(SI), SP
+	MOVL	(G_inner_sched+Gobuf_sp)(SI), SP
 	MOVL	0(SP), AX
-	MOVL	AX, (g_sched+gobuf_sp)(SI)
+	MOVL	AX, (G_inner_sched+Gobuf_sp)(SI)
 
 	// If the m on entry was nil, we called needm above to borrow an m,
 	// 1. for the duration of the call on non-pthread platforms,
@@ -816,8 +815,8 @@ havem:
 	JNE	droppedm
 
 	// Skip dropm to reuse it in the next call, when a pthread key has been created.
-	MOVL	_cgo_pthread_key_created(SB), DX
-	// It means cgo is disabled when _cgo_pthread_key_created is a nil pointer, need dropm.
+	MOVL	_cx_pthread_key_created(SB), DX
+	// It means cx is disabled when _cx_pthread_key_created is a nil pointer, need dropm.
 	CMPL	DX, $0
 	JEQ	dropm
 	CMPL	(DX), $0
@@ -841,8 +840,8 @@ TEXT runtime·setg(SB), NOSPLIT, $0-4
 	MOVL	$0, 0(CX)(FS)
 	RET
 settls:
-	MOVL	g_m(BX), AX
-	LEAL	m_tls(AX), AX
+	MOVL	G_inner_m(BX), AX
+	LEAL	M_inner_tls(AX), AX
 	MOVL	AX, 0(CX)(FS)
 #endif
 	get_tls(CX)
@@ -865,10 +864,10 @@ loop:
 TEXT runtime·stackcheck(SB), NOSPLIT, $0-0
 	get_tls(CX)
 	MOVL	g(CX), AX
-	CMPL	(g_stack+stack_hi)(AX), SP
+	CMPL	(G_inner_stack+Stack_hi)(AX), SP
 	JHI	2(PC)
 	CALL	runtime·abort(SB)
-	CMPL	SP, (g_stack+stack_lo)(AX)
+	CMPL	SP, (G_inner_stack+Stack_lo)(AX)
 	JHI	2(PC)
 	CALL	runtime·abort(SB)
 	RET
@@ -882,7 +881,7 @@ TEXT runtime·cputicks(SB),NOSPLIT,$0-8
 #ifdef GO386_softfloat
 	JMP	rdtsc  // no fence instructions available
 #endif
-	CMPB	internal∕cpu·X86+const_offsetX86HasRDTSCP(SB), $1
+	CMPB	internal∕cpu·X86+const_OFFSET_X86_HAS_RDTSCP(SB), $1
 	JNE	fences
 	// Instruction stream serializing RDTSCP is supported.
 	// RDTSCP is supported by Intel Nehalem (2008) and
@@ -915,7 +914,7 @@ TEXT ldt0setup<>(SB),NOSPLIT,$16-0
 	// ldt 1 would be fine on Linux, but on OS X, 7 is as low as we can go.
 	// the entry number is just a hint.  setldt will set up GS with what it used.
 	MOVL	$7, 0(SP)
-	LEAL	runtime·m0+m_tls(SB), AX
+	LEAL	runtime·m0+M_inner_tls(SB), AX
 	MOVL	AX, 4(SP)
 	MOVL	$32, 8(SP)	// sizeof(tls array)
 	CALL	runtime·setldt(SB)
@@ -924,14 +923,14 @@ TEXT ldt0setup<>(SB),NOSPLIT,$16-0
 TEXT runtime·emptyfunc(SB),0,$0-0
 	RET
 
-// Called from cgo wrappers, this function returns g->m->curg.stack.hi.
+// Called from cx wrappers, this function returns g->m->curg.stack.hi.
 // Must obey the gcc calling convention.
-TEXT _cgo_topofstack(SB),NOSPLIT,$0
+TEXT _cx_topofstack(SB),NOSPLIT,$0
 	get_tls(CX)
 	MOVL	g(CX), AX
-	MOVL	g_m(AX), AX
-	MOVL	m_curg(AX), AX
-	MOVL	(g_stack+stack_hi)(AX), AX
+	MOVL	G_inner_m(AX), AX
+	MOVL	M_inner_curg(AX), AX
+	MOVL	(G_inner_stack+Stack_hi)(AX), AX
 	RET
 
 // The top-most function running on a goroutine
@@ -949,7 +948,7 @@ TEXT runtime·goexit(SB),NOSPLIT|TOPFRAME,$0-0
 // instead the pointer to the moduledata is passed in AX.
 TEXT runtime·addmoduledata(SB),NOSPLIT,$0-0
 	MOVL	runtime·lastmoduledatap(SB), DX
-	MOVL	AX, moduledata_next(DX)
+	MOVL	AX, Moduledata_next(DX)
 	MOVL	AX, runtime·lastmoduledatap(SB)
 	RET
 
@@ -999,16 +998,16 @@ retry:
 	// across a sequence of write barriers.
 	get_tls(BX)
 	MOVL	g(BX), BX
-	MOVL	g_m(BX), BX
-	MOVL	m_p(BX), BX
+	MOVL	G_inner_m(BX), BX
+	MOVL	M_inner_p(BX), BX
 	// Get current buffer write position.
-	MOVL	(p_wbBuf+wbBuf_next)(BX), CX	// original next position
+	MOVL	(P_wb_buf+WbBuf_next)(BX), CX	// original next position
 	ADDL	DI, CX				// new next position
 	// Is the buffer full?
-	CMPL	CX, (p_wbBuf+wbBuf_end)(BX)
+	CMPL	CX, (P_wb_buf+WbBuf_end)(BX)
 	JA	flush
 	// Commit to the larger buffer.
-	MOVL	CX, (p_wbBuf+wbBuf_next)(BX)
+	MOVL	CX, (P_wb_buf+WbBuf_next)(BX)
 	// Make return value (the original next position)
 	SUBL	DI, CX
 	MOVL	CX, DI

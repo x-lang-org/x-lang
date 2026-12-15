@@ -46,7 +46,7 @@
 // We are simply locked in to preserving the 4-way interlacing
 // in any future optimizations.
 
-// X 0.0.2 — src/internal/chacha8rand/chacha8_generic.x
+// X 0.0.3 — src/internal/chacha8rand/chacha8_generic.x
 module chacha8rand
 
 import internal.goarch

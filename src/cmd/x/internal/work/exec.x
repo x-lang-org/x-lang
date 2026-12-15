@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Action graph execution.
 
-// X 0.0.2 — src/cmd/go/internal/work/exec.x
+// X 0.0.3 — src/cmd/go/internal/work/exec.x
 module work
 
 import bytes
@@ -254,8 +254,8 @@ function (mutable b: &Builder).build_action_id(a: &Action) -> cache::ActionID {
     if p.internal.force_library {
         fmt::fprintf(h, "forcelibrary\n")
     }
-    if p.package_public.cgo_files.length() + p.package_public.swig_files.length() + p.package_public.swig_cxx_files.length() > 0 {
-        fmt::fprintf(h, "cgo %q\n", b.tool_id("cgo"))
+    if p.package_public.cx_files.length() + p.package_public.swig_files.length() + p.package_public.swig_cxx_files.length() > 0 {
+        fmt::fprintf(h, "cx %q\n", b.tool_id("cx"))
         let (cppflags, cflags, cxxflags, fflags, ldflags, _) = b.c_flags(p)
         let cc_exe = b.cc_exe()
         fmt::fprintf(h, "CC=%q %q %q %q\n", cc_exe, cppflags, cflags, ldflags)
@@ -344,7 +344,7 @@ function (mutable b: &Builder).build_action_id(a: &Action) -> cache::ActionID {
             base::fatalf("buildActionID: unknown build toolchain %q", cfg::build_toolchain_name)
         }
     }
-    let input_files = str::string_list(p.package_public.go_files, p.package_public.cgo_files, p.package_public.c_files, p.package_public.cxx_files, p.package_public.f_files, p.package_public.m_files, p.package_public.h_files, p.package_public.s_files, p.package_public.syso_files, p.package_public.swig_files, p.package_public.swig_cxx_files, p.package_public.embed_files)
+    let input_files = str::string_list(p.package_public.go_files, p.package_public.cx_files, p.package_public.c_files, p.package_public.cxx_files, p.package_public.f_files, p.package_public.m_files, p.package_public.h_files, p.package_public.s_files, p.package_public.syso_files, p.package_public.swig_files, p.package_public.swig_cxx_files, p.package_public.embed_files)
     for file in input_files {
         fmt::fprintf(h, "file %s %s\n", file, b.file_hash(filepath::join(p.package_public.dir, file)))
     }
@@ -360,10 +360,10 @@ function (mutable b: &Builder).build_action_id(a: &Action) -> cache::ActionID {
     return h.sum()
 }
 
-// Builder.need_cgo_hdr reports whether the actions triggered by this one
-// expect to be able to access the cgo-generated header file.
-function (b: &Builder).need_cgo_hdr(mutable a: &Action) -> boolean {
-    if not b.is_cmd_list and (a.package.uses_cgo() or a.package.uses_swig()) and (cfg::build_buildmode == "c-archive" or cfg::build_buildmode == "c-shared") {
+// Builder.need_cx_hdr reports whether the actions triggered by this one
+// expect to be able to access the cx-generated header file.
+function (b: &Builder).need_cx_hdr(mutable a: &Action) -> boolean {
+    if not b.is_cmd_list and (a.package.uses_cx() or a.package.uses_swig()) and (cfg::build_buildmode == "c-archive" or cfg::build_buildmode == "c-shared") {
         for t1 in a.triggers {
             if t1.mode == "install header" {
                 return true
@@ -426,7 +426,7 @@ function (b: &Builder).needs_build(a: &Action) -> boolean {
 
 const NEED_BUILD: uint32 = 1
 
-const NEED_CGO_HDR: uint32 = 2
+const NEED_CX_HDR: uint32 = 2
 
 const NEED_VET: uint32 = 4
 
@@ -451,7 +451,7 @@ function (mutable b: &Builder).check_cache_for_build(a: &Action, mutable build_a
     }
     let mutable cached_build = false
     let need_cov_meta = p.internal.cover.gen_meta
-    let mutable need = bit(NEED_BUILD, (not b.is_cmd_list and build_action.need_build) or b.need_export) | bit(NEED_CGO_HDR, b.need_cgo_hdr(build_action)) | bit(NEED_VET, build_action.need_vet) | bit(NEED_COV_META_FILE, need_cov_meta) | bit(NEED_COMPILED_GO_FILES, b.need_compiled_go_files)
+    let mutable need = bit(NEED_BUILD, (not b.is_cmd_list and build_action.need_build) or b.need_export) | bit(NEED_CX_HDR, b.need_cx_hdr(build_action)) | bit(NEED_VET, build_action.need_vet) | bit(NEED_COV_META_FILE, need_cov_meta) | bit(NEED_COMPILED_GO_FILES, b.need_compiled_go_files)
     if not p.package_public.binary_only {
         if b.use_cache(build_action, b.build_action_id(a), p.package_public.target, need & NEED_BUILD != 0) {
             cached_build = true
@@ -514,11 +514,11 @@ function (mutable b: &Builder).check_cache_for_build(a: &Action, mutable build_a
             return (nil, err)
         }
     }
-    if cached_build and need & NEED_CGO_HDR != 0 {
+    if cached_build and need & NEED_CX_HDR != 0 {
         {
-            let err = b.load_cached_cgo_hdr(build_action)
+            let err = b.load_cached_cx_hdr(build_action)
             if err == nil {
-                need &= ~(NEED_CGO_HDR as uint32)
+                need &= ~(NEED_CX_HDR as uint32)
             }
         }
     }
@@ -541,7 +541,7 @@ function (mutable b: &Builder).check_cache_for_build(a: &Action, mutable build_a
     return (&CheckCacheProvider { need: need }, nil)
 }
 
-function (mutable b: &Builder).run_cover(a: &Action, build_action: &Action, objdir: string, mutable gofiles: [string], mutable cgofiles: [string]) -> (&CoverProvider, Error) {
+function (mutable b: &Builder).run_cover(a: &Action, build_action: &Action, objdir: string, mutable gofiles: [string], mutable cxfiles: [string]) -> (&CoverProvider, Error) {
     let p = a.package
     let mutable sh = b.shell(a)
     let mutable cache_provider: &CheckCacheProvider = nil
@@ -567,21 +567,21 @@ function (mutable b: &Builder).run_cover(a: &Action, build_action: &Action, objd
         }
     }
     gofiles = slices::clone(gofiles)
-    cgofiles = slices::clone(cgofiles)
+    cxfiles = slices::clone(cxfiles)
     let mutable outfiles: [string] = []
     let mutable infiles: [string] = []
-    for (i, file) in str::string_list(gofiles, cgofiles) {
+    for (i, file) in str::string_list(gofiles, cxfiles) {
         if base::is_test_file(file) {
             continue
         }
         let mutable source_file: string = ""
         let mutable cover_file: string = ""
         {
-            let (mutable base, found) = strings::cut_suffix(file, ".cgo1.go")
+            let (mutable base, found) = strings::cut_suffix(file, ".cx1.go")
             if found {
                 base = filepath::base(base)
                 source_file = file
-                cover_file = objdir + base + ".cgo1.go"
+                cover_file = objdir + base + ".cx1.go"
             } else {
                 source_file = filepath::join(p.package_public.dir, file)
                 cover_file = objdir + file
@@ -593,7 +593,7 @@ function (mutable b: &Builder).run_cover(a: &Action, build_action: &Action, objd
         if i < gofiles.length() {
             gofiles[i] = cover_file
         } else {
-            cgofiles[i - gofiles.length()] = cover_file
+            cxfiles[i - gofiles.length()] = cover_file
         }
     }
     if infiles.length() != 0 {
@@ -619,7 +619,7 @@ function (mutable b: &Builder).run_cover(a: &Action, build_action: &Action, objd
             }
         }
     }
-    return (&CoverProvider { go_sources: gofiles, cgo_sources: cgofiles }, nil)
+    return (&CoverProvider { go_sources: gofiles, cx_sources: cxfiles }, nil)
 }
 
 // Builder.build is the action for building a single package.
@@ -630,7 +630,7 @@ function (mutable b: &Builder).build(ctx: context::Context, mutable a: &Action) 
     let mutable sh = b.shell(a)
     let mutable cache_provider: &CheckCacheProvider = nil
     let mutable cover_pr: &CoverProvider = nil
-    let mutable run_cgo_pr: &RunCgoProvider = nil
+    let mutable run_cx_pr: &RunCxProvider = nil
     for dep in a.deps {
         when dep.provider is {
             &CoverProvider as pr => {
@@ -639,8 +639,8 @@ function (mutable b: &Builder).build(ctx: context::Context, mutable a: &Action) 
             &CheckCacheProvider as pr => {
                 cache_provider = pr
             }
-            &RunCgoProvider as pr => {
-                run_cgo_pr = pr
+            &RunCxProvider as pr => {
+                run_cx_pr = pr
             }
         }
     }
@@ -649,7 +649,7 @@ function (mutable b: &Builder).build(ctx: context::Context, mutable a: &Action) 
     }
     let mutable need = cache_provider.need
     need &= ~(NEED_COV_META_FILE as uint32)
-    need &= ~(NEED_CGO_HDR as uint32)
+    need &= ~(NEED_CX_HDR as uint32)
     if need == 0 {
         return err
     }
@@ -680,16 +680,16 @@ function (mutable b: &Builder).build(ctx: context::Context, mutable a: &Action) 
     let mutable cfiles = str::string_list(p.package_public.c_files)
     let mutable sfiles = str::string_list(p.package_public.s_files)
     let mutable objects: [string] = nil
-    let mutable cgo_objects: [string] = nil
+    let mutable cx_objects: [string] = nil
     if p.internal.cover.mode != "" {
         gofiles = cover_pr.go_sources
     }
-    if p.uses_cgo() or p.uses_swig() {
-        if run_cgo_pr == nil {
-            base::fatalf("internal error: could not find runCgoProvider")
+    if p.uses_cx() or p.uses_swig() {
+        if run_cx_pr == nil {
+            base::fatalf("internal error: could not find runCxProvider")
         }
         cfiles = nil
-        if p.package_public.standard and p.package_public.import_path == "runtime/cgo" {
+        if p.package_public.standard and p.package_public.import_path == "runtime/cx" {
             let mutable i = 0
             for f in sfiles {
                 if not strings::has_prefix(f, "gcc_") {
@@ -701,18 +701,18 @@ function (mutable b: &Builder).build(ctx: context::Context, mutable a: &Action) 
         } else {
             sfiles = nil
         }
-        let (out_go, out_obj, err) = b.process_cgo_outputs(a, run_cgo_pr, base::tool("cgo"), objdir)
+        let (out_go, out_obj, err) = b.process_cx_outputs(a, run_cx_pr, base::tool("cx"), objdir)
         if err != nil {
             return err
         }
         if cfg::build_toolchain_name == "gccgo" {
-            cgo_objects = cgo_objects.appending(a.objdir + "_cgo_flags")
+            cx_objects = cx_objects.appending(a.objdir + "_cx_flags")
         }
-        cgo_objects = cgo_objects.extend(out_obj)
+        cx_objects = cx_objects.extend(out_obj)
         gofiles = gofiles.extend(out_go)
         when cfg::build_buildmode is {
             "c-archive" | "c-shared" => {
-                b.cache_cgo_hdr(a)
+                b.cache_cx_hdr(a)
             }
         }
     }
@@ -800,8 +800,8 @@ function (mutable b: &Builder).build(ctx: context::Context, mutable a: &Action) 
     let mutable ofile: string = ""
     let mutable out: [byte] = nil
     (ofile, out, err) = build_toolchain.gc(b, a, objpkg, icfg.bytes(), embedcfg, symabis, sfiles.length() > 0, pgo_profile, gofiles)
-    if out.length() > 0 and (p.uses_cgo() or p.uses_swig()) and not cfg::build_x {
-        out = cgo_type_sig_re.replace_all(out, "C." as [byte])
+    if out.length() > 0 and (p.uses_cx() or p.uses_swig()) and not cfg::build_x {
+        out = cx_type_sig_re.replace_all(out, "C." as [byte])
     }
     {
         let err = sh.report_cmd("", "", out, err)
@@ -886,7 +886,7 @@ function (mutable b: &Builder).build(ctx: context::Context, mutable a: &Action) 
             }
         }
     }
-    objects = objects.extend(cgo_objects)
+    objects = objects.extend(cx_objects)
     for syso in p.package_public.syso_files {
         let syso_path = filepath::join(p.package_public.dir, syso)
         if not cfg::build_n {
@@ -917,7 +917,7 @@ function (mutable b: &Builder).build(ctx: context::Context, mutable a: &Action) 
     return nil
 }
 
-let mutable cgo_type_sig_re = lazyregexp::new("\\b_C2?(type|func|var|macro)_\\B")
+let mutable cx_type_sig_re = lazyregexp::new("\\b_C2?(type|func|var|macro)_\\B")
 
 function (mutable b: &Builder).check_directives(a: &Action) -> Error {
     let mutable msg: [byte] = nil
@@ -976,14 +976,14 @@ function (mutable b: &Builder).load_cached_objdir_file(a: &Action, c: cache::Cac
     return b.shell(a).copy_file(a.objdir + name, cached, 0o666, true)
 }
 
-function (mutable b: &Builder).cache_cgo_hdr(a: &Action) {
+function (mutable b: &Builder).cache_cx_hdr(a: &Action) {
     let c = cache::default()
-    b.cache_objdir_file(a, c, "_cgo_install.h")
+    b.cache_objdir_file(a, c, "_cx_install.h")
 }
 
-function (mutable b: &Builder).load_cached_cgo_hdr(a: &Action) -> Error {
+function (mutable b: &Builder).load_cached_cx_hdr(a: &Action) -> Error {
     let c = cache::default()
-    return b.load_cached_objdir_file(a, c, "_cgo_install.h")
+    return b.load_cached_objdir_file(a, c, "_cx_install.h")
 }
 
 function (mutable b: &Builder).cache_src_files(a: &Action, srcfiles: [string]) {
@@ -1582,7 +1582,7 @@ function (mutable b: &Builder).get_pkg_config_flags(a: &Action, p: &load::Packag
     let mutable err: Error = nil
     let mutable sh = b.shell(a)
     {
-        let pcargs = p.package_public.cgo_pkg_config
+        let pcargs = p.package_public.cx_pkg_config
         if pcargs.length() > 0 {
             let mutable pcflags: [string] = nil
             let mutable pkgs: [string] = nil
@@ -1814,10 +1814,10 @@ function (mutable b: &Builder).cleanup(a: &Action) {
     }
 }
 
-// Install the cgo export header file, if there is one.
+// Install the cx export header file, if there is one.
 function (mutable b: &Builder).install_header(ctx: context::Context, a: &Action) -> Error {
     let mutable sh = b.shell(a)
-    let src = a.objdir + "_cgo_install.h"
+    let src = a.objdir + "_cx_install.h"
     {
         let (_, err) = os::stat(src)
         if os::is_not_exist(err) {
@@ -1941,7 +1941,7 @@ function is_object(s: string) -> boolean {
 
 // Builder.c_compiler_env returns environment variables to set when running the
 // C compiler. This is needed to disable escape codes in clang error
-// messages that confuse tools like cgo.
+// messages that confuse tools like cx.
 function (b: &Builder).c_compiler_env() -> [string] {
     return ["TERM=dumb"]
 }
@@ -2027,7 +2027,7 @@ function (mutable b: &Builder).gas(a: &Action, workdir: string, out: string, fla
     let (data, err) = os::read_file(filepath::join(p.package_public.dir, sfile))
     if err == nil {
         if bytes::has_prefix(data, "TEXT" as [byte]) or bytes::contains(data, "\nTEXT" as [byte]) or bytes::has_prefix(data, "DATA" as [byte]) or bytes::contains(data, "\nDATA" as [byte]) or bytes::has_prefix(data, "GLOBL" as [byte]) or bytes::contains(data, "\nGLOBL" as [byte]) {
-            return fmt::errorf("package using cgo has Go assembly file %s", sfile)
+            return fmt::errorf("package using cx has Go assembly file %s", sfile)
         }
     }
     return b.ccompile(a, out, flags, sfile, b.gcc_cmd(p.package_public.dir, workdir))
@@ -2184,7 +2184,7 @@ function (mutable b: &Builder).compiler_cmd(compiler: [string], incdir: string, 
         a = a.appending("-fPIC")
     }
     a = a.extend(b.gcc_arch_args())
-    if cfg::build_context.cgo_enabled {
+    if cfg::build_context.cx_enabled {
         a = a.appending("-pthread")
     }
     if cfg::goos == "aix" {
@@ -2465,7 +2465,7 @@ function env_list(key: string, def: string) -> [string] {
     return args
 }
 
-// Builder.c_flags returns the flags to use when invoking the C, C++ or Fortran compilers, or cgo.
+// Builder.c_flags returns the flags to use when invoking the C, C++ or Fortran compilers, or cx.
 export function (b: &Builder).c_flags(p: &load::Package) -> ([string], [string], [string], [string], [string], Error) {
     let mutable cppflags: [string] = nil
     let mutable cflags: [string] = nil
@@ -2474,38 +2474,38 @@ export function (b: &Builder).c_flags(p: &load::Package) -> ([string], [string],
     let mutable ldflags: [string] = nil
     let mutable err: Error = nil
     {
-        (cppflags, err) = build_flags("CPPFLAGS", "", p.package_public.cgo_cppflags, check_compiler_flags)
+        (cppflags, err) = build_flags("CPPFLAGS", "", p.package_public.cx_cppflags, check_compiler_flags)
         if err != nil {
             return (cppflags, cflags, cxxflags, fflags, ldflags, err)
         }
     }
     {
-        (cflags, err) = build_flags("CFLAGS", DEFAULT_C_FLAGS, p.package_public.cgo_cflags, check_compiler_flags)
+        (cflags, err) = build_flags("CFLAGS", DEFAULT_C_FLAGS, p.package_public.cx_cflags, check_compiler_flags)
         if err != nil {
             return (cppflags, cflags, cxxflags, fflags, ldflags, err)
         }
     }
     {
-        (cxxflags, err) = build_flags("CXXFLAGS", DEFAULT_C_FLAGS, p.package_public.cgo_cxxflags, check_compiler_flags)
+        (cxxflags, err) = build_flags("CXXFLAGS", DEFAULT_C_FLAGS, p.package_public.cx_cxxflags, check_compiler_flags)
         if err != nil {
             return (cppflags, cflags, cxxflags, fflags, ldflags, err)
         }
     }
     {
-        (fflags, err) = build_flags("FFLAGS", DEFAULT_C_FLAGS, p.package_public.cgo_fflags, check_compiler_flags)
+        (fflags, err) = build_flags("FFLAGS", DEFAULT_C_FLAGS, p.package_public.cx_fflags, check_compiler_flags)
         if err != nil {
             return (cppflags, cflags, cxxflags, fflags, ldflags, err)
         }
     }
     {
-        (ldflags, err) = build_flags("LDFLAGS", DEFAULT_C_FLAGS, p.package_public.cgo_ldflags, check_linker_flags)
+        (ldflags, err) = build_flags("LDFLAGS", DEFAULT_C_FLAGS, p.package_public.cx_ldflags, check_linker_flags)
         if err != nil {
             return (cppflags, cflags, cxxflags, fflags, ldflags, err)
         }
     }
-    if p.package_public.dir != "" and has_gcc_spec_flags(p.package_public.cgo_ldflags) {
+    if p.package_public.dir != "" and has_gcc_spec_flags(p.package_public.cx_ldflags) {
         {
-            err = check_linker_spec_dir("#cgo LDFLAGS", p.package_public.dir)
+            err = check_linker_spec_dir("#cx LDFLAGS", p.package_public.dir)
             if err != nil {
                 return (cppflags, cflags, cxxflags, fflags, ldflags, err)
             }
@@ -2516,17 +2516,17 @@ export function (b: &Builder).c_flags(p: &load::Package) -> ([string], [string],
 
 function build_flags(name: string, defaults: string, from_package: [string], check: (string, string, [string]) -> Error) -> ([string], Error) {
     {
-        let err = check(name, "#cgo " + name, from_package)
+        let err = check(name, "#cx " + name, from_package)
         if err != nil {
             return (nil, err)
         }
     }
-    return (str::string_list(env_list("CGO_" + name, defaults), from_package), nil)
+    return (str::string_list(env_list("CX_" + name, defaults), from_package), nil)
 }
 
-let cgo_re = lazyregexp::new("[/\\\\:]")
+let cx_re = lazyregexp::new("[/\\\\:]")
 
-struct RunCgoProvider {
+struct RunCxProvider {
     export cflags: [string],
     export cxxflags: [string],
     export fflags: [string],
@@ -2536,19 +2536,19 @@ struct RunCgoProvider {
     go_files: [string],
 }
 
-function (pr: &RunCgoProvider).cflags_inner() -> [string] {
+function (pr: &RunCxProvider).cflags_inner() -> [string] {
     return pr.cflags
 }
 
-function (pr: &RunCgoProvider).cxxflags_inner() -> [string] {
+function (pr: &RunCxProvider).cxxflags_inner() -> [string] {
     return pr.cxxflags
 }
 
-function (pr: &RunCgoProvider).fflags_inner() -> [string] {
+function (pr: &RunCxProvider).fflags_inner() -> [string] {
     return pr.fflags
 }
 
-function (pr: &RunCgoProvider).ldflags_inner() -> [string] {
+function (pr: &RunCxProvider).ldflags_inner() -> [string] {
     return pr.ldflags
 }
 
@@ -2562,7 +2562,7 @@ function must_get_cover_info(a: &Action) -> &CoverProvider {
     panic("unreachable")
 }
 
-function (mutable b: &Builder).run_cgo(ctx: context::Context, mutable a: &Action) -> Error {
+function (mutable b: &Builder).run_cx(ctx: context::Context, mutable a: &Action) -> Error {
     let mutable p = a.package
     let mutable sh = b.shell(a)
     let objdir = a.objdir
@@ -2582,10 +2582,10 @@ function (mutable b: &Builder).run_cgo(ctx: context::Context, mutable a: &Action
             return err
         }
     }
-    let mutable cgofiles = slices::clip(p.package_public.cgo_files)
+    let mutable cxfiles = slices::clip(p.package_public.cx_files)
     if a.package.internal.cover.mode != "" {
         let cp = must_get_cover_info(a)
-        cgofiles = cp.cgo_sources
+        cxfiles = cp.cx_sources
     }
     let (pc_cflags, pc_ldflags, mutable err) = b.get_pkg_config_flags(a, p)
     if err != nil {
@@ -2599,23 +2599,23 @@ function (mutable b: &Builder).run_cgo(ctx: context::Context, mutable a: &Action
             }
         }
         let (out_go, _, _) = b.swig_outputs(p, objdir)
-        cgofiles = cgofiles.extend(out_go)
+        cxfiles = cxfiles.extend(out_go)
     }
-    let cgo_exe = base::tool("cgo")
-    cgofiles = mk_abs_files(p.package_public.dir, cgofiles)
-    let mutable cgo_cppflags: [string] = nil
-    let mutable cgo_cflags: [string] = nil
-    let mutable cgo_cxxflags: [string] = nil
-    let mutable cgo_fflags: [string] = nil
-    let mutable cgo_ldflags: [string] = nil
-    (cgo_cppflags, cgo_cflags, cgo_cxxflags, cgo_fflags, cgo_ldflags, err) = b.c_flags(p)
+    let cx_exe = base::tool("cx")
+    cxfiles = mk_abs_files(p.package_public.dir, cxfiles)
+    let mutable cx_cppflags: [string] = nil
+    let mutable cx_cflags: [string] = nil
+    let mutable cx_cxxflags: [string] = nil
+    let mutable cx_fflags: [string] = nil
+    let mutable cx_ldflags: [string] = nil
+    (cx_cppflags, cx_cflags, cx_cxxflags, cx_fflags, cx_ldflags, err) = b.c_flags(p)
     if err != nil {
         return err
     }
-    cgo_cppflags = cgo_cppflags.extend(pc_cflags)
-    cgo_ldflags = cgo_ldflags.extend(pc_ldflags)
+    cx_cppflags = cx_cppflags.extend(pc_cflags)
+    cx_ldflags = cx_ldflags.extend(pc_ldflags)
     if p.package_public.m_files.length() > 0 {
-        cgo_ldflags = cgo_ldflags.appending("-lobjc")
+        cx_ldflags = cx_ldflags.appending("-lobjc")
     }
     if p.package_public.f_files.length() > 0 {
         let mutable fc = cfg::getenv("FC")
@@ -2623,97 +2623,97 @@ function (mutable b: &Builder).run_cgo(ctx: context::Context, mutable a: &Action
             fc = "gfortran"
         }
         if strings::contains(fc, "gfortran") {
-            cgo_ldflags = cgo_ldflags.appending("-lgfortran")
+            cx_ldflags = cx_ldflags.appending("-lgfortran")
         }
     }
-    let flag_sources = ["CGO_CPPFLAGS", "CGO_CFLAGS", "CGO_CXXFLAGS", "CGO_FFLAGS"]
-    let flag_lists: [[string]] = [cgo_cppflags, cgo_cflags, cgo_cxxflags, cgo_fflags]
+    let flag_sources = ["CX_CPPFLAGS", "CX_CFLAGS", "CX_CXXFLAGS", "CX_FFLAGS"]
+    let flag_lists: [[string]] = [cx_cppflags, cx_cflags, cx_cxxflags, cx_fflags]
     let mutable not_compatible_with_internal_linking = flags_not_compatible_with_internal_linking(flag_sources, flag_lists)
     if not not_compatible_with_internal_linking {
         {
-            let err = check_linker_flags_for_internal_link("CGO_LDFLAGS", "CGO_LDFLAGS", cgo_ldflags)
+            let err = check_linker_flags_for_internal_link("CX_LDFLAGS", "CX_LDFLAGS", cx_ldflags)
             if err != nil {
                 not_compatible_with_internal_linking = true
             }
         }
     }
     if cfg::build_m_san {
-        cgo_cflags = ([string]) { "-fsanitize=memory" }.extend(cgo_cflags)
-        cgo_ldflags = ([string]) { "-fsanitize=memory" }.extend(cgo_ldflags)
+        cx_cflags = ([string]) { "-fsanitize=memory" }.extend(cx_cflags)
+        cx_ldflags = ([string]) { "-fsanitize=memory" }.extend(cx_ldflags)
     }
     if cfg::build_a_san {
-        cgo_cflags = ([string]) { "-fsanitize=address" }.extend(cgo_cflags)
-        cgo_ldflags = ([string]) { "-fsanitize=address" }.extend(cgo_ldflags)
+        cx_cflags = ([string]) { "-fsanitize=address" }.extend(cx_cflags)
+        cx_ldflags = ([string]) { "-fsanitize=address" }.extend(cx_ldflags)
     }
-    cgo_cppflags = cgo_cppflags.appending_all(["-I", objdir])
-    let mutable gofiles = [objdir + "_cgo_gotypes.go"]
-    let mutable cfiles = [objdir + "_cgo_export.c"]
-    for fn in cgofiles {
+    cx_cppflags = cx_cppflags.appending_all(["-I", objdir])
+    let mutable gofiles = [objdir + "_cx_gotypes.go"]
+    let mutable cfiles = [objdir + "_cx_export.c"]
+    for fn in cxfiles {
         let f = strings::trim_suffix(filepath::base(fn), ".go")
-        gofiles = gofiles.appending(objdir + f + ".cgo1.go")
-        cfiles = cfiles.appending(objdir + f + ".cgo2.c")
+        gofiles = gofiles.appending(objdir + f + ".cx1.go")
+        cfiles = cfiles.appending(objdir + f + ".cx2.c")
     }
-    let mutable cgoflags: [string] = []
-    if p.package_public.standard and p.package_public.import_path == "runtime/cgo" {
-        cgoflags = cgoflags.appending("-import_runtime_cgo=false")
+    let mutable cxflags: [string] = []
+    if p.package_public.standard and p.package_public.import_path == "runtime/cx" {
+        cxflags = cxflags.appending("-import_runtime_cx=false")
     }
-    if p.package_public.standard and (p.package_public.import_path == "runtime/race" or p.package_public.import_path == "runtime/msan" or p.package_public.import_path == "runtime/cgo" or p.package_public.import_path == "runtime/asan") {
-        cgoflags = cgoflags.appending("-import_syscall=false")
+    if p.package_public.standard and (p.package_public.import_path == "runtime/race" or p.package_public.import_path == "runtime/msan" or p.package_public.import_path == "runtime/cx" or p.package_public.import_path == "runtime/asan") {
+        cxflags = cxflags.appending("-import_syscall=false")
     }
-    let mutable cgoenv = b.c_compiler_env()
-    cgoenv = cgoenv.extend(cfg_changed_env)
+    let mutable cxenv = b.c_compiler_env()
+    cxenv = cxenv.extend(cfg_changed_env)
     let mutable ldflags_option: [string] = nil
-    if cgo_ldflags.length() > 0 {
-        let mutable flags = ([string])::with_length(cgo_ldflags.length())
-        for (i, f) in cgo_ldflags {
+    if cx_ldflags.length() > 0 {
+        let mutable flags = ([string])::with_length(cx_ldflags.length())
+        for (i, f) in cx_ldflags {
             flags[i] = strconv::quote(f)
         }
         ldflags_option = ["-ldflags=" + strings::join(flags, " ")]
-        cgoenv = cgoenv.appending("CGO_LDFLAGS=")
+        cxenv = cxenv.appending("CX_LDFLAGS=")
     }
     if cfg::build_toolchain_name == "gccgo" {
         if b.gcc_supports_flag([build_toolchain.compiler()], "-fsplit-stack") {
-            cgo_cflags = cgo_cflags.appending("-fsplit-stack")
+            cx_cflags = cx_cflags.appending("-fsplit-stack")
         }
-        cgoflags = cgoflags.appending("-gccgo")
+        cxflags = cxflags.appending("-gccgo")
         {
             let pkgpath = gccgo_pkgpath(p)
             if pkgpath != "" {
-                cgoflags = cgoflags.appending("-gccgopkgpath=" + pkgpath)
+                cxflags = cxflags.appending("-gccgopkgpath=" + pkgpath)
             }
         }
-        if not (assert_as<GccgoToolchain>(build_toolchain)).supports_cgo_incomplete(b, a) {
-            cgoflags = cgoflags.appending("-gccgo_define_cgoincomplete")
+        if not (assert_as<GccgoToolchain>(build_toolchain)).supports_cx_incomplete(b, a) {
+            cxflags = cxflags.appending("-gccgo_define_cxincomplete")
         }
     }
     when cfg::build_buildmode is {
         "c-archive" | "c-shared" => {
-            cgoflags = cgoflags.appending("-exportheader=" + objdir + "_cgo_install.h")
+            cxflags = cxflags.appending("-exportheader=" + objdir + "_cx_install.h")
         }
     }
     let mutable trimpath: [string] = nil
-    for i in 0..<cgofiles.length() {
-        let path = mk_abs(p.package_public.dir, cgofiles[i])
+    for i in 0..<cxfiles.length() {
+        let path = mk_abs(p.package_public.dir, cxfiles[i])
         if fsys::replaced(path) {
             let actual = fsys::actual(path)
-            cgofiles[i] = actual
+            cxfiles[i] = actual
             trimpath = trimpath.appending(actual + "=>" + path)
         }
     }
     if trimpath.length() > 0 {
-        cgoflags = cgoflags.appending_all(["-trimpath", strings::join(trimpath, ";")])
+        cxflags = cxflags.appending_all(["-trimpath", strings::join(trimpath, ";")])
     }
     {
-        let err = sh.run(p.package_public.dir, p.package_public.import_path, cgoenv, cfg::build_toolexec, cgo_exe, "-objdir", objdir, "-importpath", p.package_public.import_path, cgoflags, ldflags_option, "--", cgo_cppflags, cgo_cflags, cgofiles)
+        let err = sh.run(p.package_public.dir, p.package_public.import_path, cxenv, cfg::build_toolexec, cx_exe, "-objdir", objdir, "-importpath", p.package_public.import_path, cxflags, ldflags_option, "--", cx_cppflags, cx_cflags, cxfiles)
         if err != nil {
             return err
         }
     }
-    a.provider = &RunCgoProvider {
-        cflags: str::string_list(cgo_cppflags, cgo_cflags),
-        cxxflags: str::string_list(cgo_cppflags, cgo_cxxflags),
-        fflags: str::string_list(cgo_cppflags, cgo_fflags),
-        ldflags: cgo_ldflags,
+    a.provider = &RunCxProvider {
+        cflags: str::string_list(cx_cppflags, cx_cflags),
+        cxxflags: str::string_list(cx_cppflags, cx_cxxflags),
+        fflags: str::string_list(cx_cppflags, cx_fflags),
+        ldflags: cx_ldflags,
         not_compatible_for_internal_linking: not_compatible_with_internal_linking,
         non_go_overlay: a.non_go_overlay,
         go_files: gofiles,
@@ -2721,12 +2721,12 @@ function (mutable b: &Builder).run_cgo(ctx: context::Context, mutable a: &Action
     return nil
 }
 
-function (mutable b: &Builder).process_cgo_outputs(a: &Action, run_cgo_provider: &RunCgoProvider, cgo_exe: string, objdir: string) -> ([string], [string], Error) {
+function (mutable b: &Builder).process_cx_outputs(a: &Action, run_cx_provider: &RunCxProvider, cx_exe: string, objdir: string) -> ([string], [string], Error) {
     let mutable out_go: [string] = nil
     let mutable out_obj: [string] = nil
-    out_go = slices::clip(run_cgo_provider.go_files)
+    out_go = slices::clip(run_cx_provider.go_files)
     let mutable sh = b.shell(a)
-    if run_cgo_provider.not_compatible_for_internal_linking {
+    if run_cx_provider.not_compatible_for_internal_linking {
         let token_file = objdir + "preferlinkext"
         {
             let err = sh.write_file(token_file, nil)
@@ -2738,20 +2738,20 @@ function (mutable b: &Builder).process_cgo_outputs(a: &Action, run_cgo_provider:
     }
     let mutable collect_action: &Action = nil
     for dep in a.deps {
-        if dep.mode == "collect cgo" {
+        if dep.mode == "collect cx" {
             collect_action = dep
         }
     }
     if collect_action == nil {
-        base::fatalf("internal error: no cgo collect action")
+        base::fatalf("internal error: no cx collect action")
     }
     for dep in collect_action.deps {
         out_obj = out_obj.appending(dep.target)
     }
     when cfg::build_toolchain_name is {
         "gc" => {
-            let import_go = objdir + "_cgo_import.go"
-            let (dyn_out_go, dyn_out_obj, err) = b.dynimport(a, objdir, import_go, cgo_exe, run_cgo_provider.cflags, run_cgo_provider.ldflags, out_obj)
+            let import_go = objdir + "_cx_import.go"
+            let (dyn_out_go, dyn_out_obj, err) = b.dynimport(a, objdir, import_go, cx_exe, run_cx_provider.cflags, run_cx_provider.ldflags, out_obj)
             if err != nil {
                 return (nil, nil, err)
             }
@@ -2763,8 +2763,8 @@ function (mutable b: &Builder).process_cgo_outputs(a: &Action, run_cgo_provider:
             }
         }
         "gccgo" => {
-            let defun_c = objdir + "_cgo_defun.c"
-            let defun_obj = objdir + "_cgo_defun.o"
+            let defun_c = objdir + "_cx_defun.c"
+            let defun_obj = objdir + "_cx_defun.o"
             {
                 let err = build_toolchain.cc(b, a, defun_obj, defun_c)
                 if err != nil {
@@ -2780,15 +2780,15 @@ function (mutable b: &Builder).process_cgo_outputs(a: &Action, run_cgo_provider:
     if cfg::build_toolchain_name == "gc" and not cfg::build_n {
         let mutable flags: [string] = nil
         for f in out_go {
-            if not strings::has_prefix(filepath::base(f), "_cgo_") {
+            if not strings::has_prefix(filepath::base(f), "_cx_") {
                 continue
             }
             let (mutable src, mutable err) = os::read_file(f)
             if err != nil {
                 return (nil, nil, err)
             }
-            const CGO_LDFLAG = "//go:cgo_ldflag"
-            let mutable idx = bytes::index(src, CGO_LDFLAG as [byte])
+            const CX_LDFLAG = "//go:cx_ldflag"
+            let mutable idx = bytes::index(src, CX_LDFLAG as [byte])
             while idx >= 0 {
                 let mutable start = bytes::last_index(src[..<idx], "\n" as [byte])
                 if start == -1 {
@@ -2802,8 +2802,8 @@ function (mutable b: &Builder).process_cgo_outputs(a: &Action, run_cgo_provider:
                 }
                 let mutable comment_start = bytes::index(src[start..], "//" as [byte])
                 comment_start += start
-                if bytes::has_prefix(src[comment_start..], CGO_LDFLAG as [byte]) {
-                    let mutable flag = src[idx + CGO_LDFLAG.length()..<end] as string
+                if bytes::has_prefix(src[comment_start..], CX_LDFLAG as [byte]) {
+                    let mutable flag = src[idx + CX_LDFLAG.length()..<end] as string
                     flag = strings::trim_space(flag)
                     (flag, err) = strconv::unquote(flag)
                     if err != nil {
@@ -2812,16 +2812,16 @@ function (mutable b: &Builder).process_cgo_outputs(a: &Action, run_cgo_provider:
                     flags = flags.appending(flag)
                 }
                 src = src[end..]
-                idx = bytes::index(src, CGO_LDFLAG as [byte])
+                idx = bytes::index(src, CX_LDFLAG as [byte])
             }
         }
         {
-            let n = run_cgo_provider.ldflags.length()
+            let n = run_cx_provider.ldflags.length()
             if n > 0 {
                 label 'outer:
                 let mutable i = 0
                 while i + n <= flags.length() {
-                    for (j, f) in run_cgo_provider.ldflags {
+                    for (j, f) in run_cx_provider.ldflags {
                         if f != flags[i + j] {
                             i += 1
                             continue 'outer
@@ -2834,7 +2834,7 @@ function (mutable b: &Builder).process_cgo_outputs(a: &Action, run_cgo_provider:
             }
         }
         {
-            let err = check_linker_flags("LDFLAGS", "go:cgo_ldflag", flags)
+            let err = check_linker_flags("LDFLAGS", "go:cx_ldflag", flags)
             if err != nil {
                 return (nil, nil, err)
             }
@@ -2843,7 +2843,7 @@ function (mutable b: &Builder).process_cgo_outputs(a: &Action, run_cgo_provider:
     return (out_go, out_obj, nil)
 }
 
-// flags_not_compatible_with_internal_linking scans the list of cgo
+// flags_not_compatible_with_internal_linking scans the list of cx
 // compiler flags (C/C++/Fortran) looking for flags that might cause
 // problems if the build in question uses internal linking. The
 // primary culprits are use of plugins or use of LTO, but we err on
@@ -2865,16 +2865,16 @@ function flags_not_compatible_with_internal_linking(source_list: [string], flag_
 }
 
 // Builder.dynimport creates a Go source file named importGo containing
-// //go:cgo_import_dynamic directives for each symbol or library
+// //go:cx_import_dynamic directives for each symbol or library
 // dynamically imported by the object files outObj.
 // dynOutGo, if not empty, is a new Go file to build as part of the package.
 // dynOutObj, if not empty, is a new file to add to the generated archive.
-function (mutable b: &Builder).dynimport(a: &Action, objdir: string, import_go: string, cgo_exe: string, cflags: [string], cgo_ldflags: [string], out_obj: [string]) -> (string, string, Error) {
+function (mutable b: &Builder).dynimport(a: &Action, objdir: string, import_go: string, cx_exe: string, cflags: [string], cx_ldflags: [string], out_obj: [string]) -> (string, string, Error) {
     let mutable err: Error = nil
     let p = a.package
     let mutable sh = b.shell(a)
-    let cfile = objdir + "_cgo_main.c"
-    let ofile = objdir + "_cgo_main.o"
+    let cfile = objdir + "_cx_main.c"
+    let ofile = objdir + "_cx_main.o"
     {
         let err = b.gcc(a, objdir, ofile, cflags, cfile)
         if err != nil {
@@ -2913,8 +2913,8 @@ function (mutable b: &Builder).dynimport(a: &Action, objdir: string, import_go: 
         }
     }
     let linkobj = str::string_list(ofile, out_obj, syso)
-    let dynobj = objdir + "_cgo_.o"
-    let mutable ldflags = cgo_ldflags
+    let dynobj = objdir + "_cx_.o"
+    let mutable ldflags = cx_ldflags
     if (cfg::goarch == "arm" and cfg::goos == "linux") or cfg::goos == "android" {
         if not slices::contains(ldflags, "-no-pie") {
             ldflags = ldflags.appending("-pie")
@@ -2942,11 +2942,11 @@ function (mutable b: &Builder).dynimport(a: &Action, objdir: string, import_go: 
             return ("", fail, nil)
         }
     }
-    let mutable cgoflags: [string] = nil
-    if p.package_public.standard and p.package_public.import_path == "runtime/cgo" {
-        cgoflags = ["-dynlinker"]
+    let mutable cxflags: [string] = nil
+    if p.package_public.standard and p.package_public.import_path == "runtime/cx" {
+        cxflags = ["-dynlinker"]
     }
-    err = sh.run(base::cwd(), p.package_public.import_path, b.c_compiler_env(), cfg::build_toolexec, cgo_exe, "-dynpackage", p.package_public.name, "-dynimport", dynobj, "-dynout", import_go, cgoflags)
+    err = sh.run(base::cwd(), p.package_public.import_path, b.c_compiler_env(), cfg::build_toolexec, cx_exe, "-dynpackage", p.package_public.name, "-dynimport", dynobj, "-dynout", import_go, cxflags)
     if err != nil {
         return ("", "", err)
     }
@@ -3105,25 +3105,25 @@ function (mutable b: &Builder).swig_int_size(objdir: string) -> (string, Error) 
 
 // Run SWIG on one SWIG input file.
 function (mutable b: &Builder).swig_one(a: &Action, file: string, objdir: string, pc_cflags: [string], cxx: boolean, intgosize: string) -> Error {
-    if strings::has_prefix(file, "cgo") {
-        return errors::new("SWIG file must not use prefix 'cgo'")
+    if strings::has_prefix(file, "cx") {
+        return errors::new("SWIG file must not use prefix 'cx'")
     }
     let p = a.package
     let mutable sh = b.shell(a)
-    let (cgo_cppflags, cgo_cflags, cgo_cxxflags, _, _, mutable err) = b.c_flags(p)
+    let (cx_cppflags, cx_cflags, cx_cxxflags, _, _, mutable err) = b.c_flags(p)
     if err != nil {
         return err
     }
     let mutable cflags: [string] = nil
     if cxx {
-        cflags = str::string_list(cgo_cppflags, pc_cflags, cgo_cxxflags)
+        cflags = str::string_list(cx_cppflags, pc_cflags, cx_cxxflags)
     } else {
-        cflags = str::string_list(cgo_cppflags, pc_cflags, cgo_cflags)
+        cflags = str::string_list(cx_cppflags, pc_cflags, cx_cflags)
     }
     let base = swig_base(file, cxx)
     let (new_go_file, out_c) = swig_one_outputs(file, objdir, cxx)
     let gccgo = cfg::build_toolchain_name == "gccgo"
-    let mutable args = ["-go", "-cgo", "-intgosize", intgosize, "-module", base, "-o", out_c, "-outdir", objdir]
+    let mutable args = ["-go", "-cx", "-intgosize", intgosize, "-module", base, "-o", out_c, "-outdir", objdir]
     for f in cflags {
         if f.length() > 3 and f[..<2] == "-I" {
             args = args.appending(f)
@@ -3143,7 +3143,7 @@ function (mutable b: &Builder).swig_one(a: &Action, file: string, objdir: string
     }
     let mutable out: [byte] = nil
     (out, err) = sh.run_out(p.package_public.dir, nil, "swig", args, file)
-    if err != nil and (bytes::contains(out, "-intgosize" as [byte]) or bytes::contains(out, "-cgo" as [byte])) {
+    if err != nil and (bytes::contains(out, "-intgosize" as [byte]) or bytes::contains(out, "-cx" as [byte])) {
         return errors::new("must have SWIG version >= 3.0.6")
     }
     {
@@ -3279,7 +3279,7 @@ function pass_long_args_in_response_files(mutable cmd: &exec::Cmd) -> () -> unit
 function use_response_file(path: string, arg_len: integer) -> boolean {
     let prog = strings::trim_suffix(filepath::base(path), ".exe")
     when prog is {
-        "compile" | "link" | "cgo" | "asm" | "cover" | "pack" => {
+        "compile" | "link" | "cx" | "asm" | "cover" | "pack" => {
         }
         _ => {
             return false

@@ -8,7 +8,7 @@
 // go run makeisprint.go -output isprint.go
 //
 
-// X 0.0.2 — src/strconv/makeisprint.x
+// X 0.0.3 — src/strconv/makeisprint.x
 module main
 
 import bytes

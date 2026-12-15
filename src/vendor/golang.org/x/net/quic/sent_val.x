@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/vendor/golang.org/x/net/quic/sent_val.x
+// X 0.0.3 — src/vendor/golang.org/x/net/quic/sent_val.x
 module quic
 
 // A sentVal tracks sending some piece of information to the peer.

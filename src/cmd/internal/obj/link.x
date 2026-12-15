@@ -28,7 +28,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-// X 0.0.2 — src/cmd/internal/obj/link.x
+// X 0.0.3 — src/cmd/internal/obj/link.x
 module obj
 
 import bufio
@@ -911,7 +911,7 @@ export const ATTR_REFLECT_METHOD: Attribute = 1024
 // default. "local" here means in the sense of the dynamic linker, i.e. not
 // visible outside of the module (shared library or executable) that contains its
 // definition. (When not compiling to support Go shared libraries, all symbols are
-// local in this sense unless there is a cgo_export_* directive).
+// local in this sense unless there is a cx_export_* directive).
 export const ATTR_LOCAL: Attribute = 2048
 
 // For function symbols; indicates that the specified function was the

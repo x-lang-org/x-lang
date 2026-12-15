@@ -7,7 +7,7 @@
 // This package parses both the original “// +build” syntax and the “//go:build” syntax that was added in Go 1.17.
 // See https://golang.org/design/draft-gobuild for details about the “//go:build” syntax.
 
-// X 0.0.2 — src/x/build/constraint/expr.x
+// X 0.0.3 — src/x/build/constraint/expr.x
 module constraint
 
 import errors

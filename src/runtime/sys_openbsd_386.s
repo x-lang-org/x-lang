@@ -9,7 +9,6 @@
 //
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "textflag.h"
 
@@ -34,7 +33,7 @@ TEXT runtime·mstart_stub(SB),NOSPLIT,$28
 	MOVL	DI, di-16(SP)
 
 	MOVL	32(SP), AX	// m
-	MOVL	m_g0(AX), DX
+	MOVL	M_inner_g0(AX), DX
 	get_tls(CX)
 	MOVL	DX, g(CX)
 
@@ -95,7 +94,7 @@ TEXT runtime·sigtramp(SB),NOSPLIT|TOPFRAME,$28
 	RET
 
 // These trampolines help convert from Go calling convention to C calling convention.
-// They should be called with asmcgocall - note that while asmcgocall does
+// They should be called with asmcxcall - note that while asmcxcall does
 // stack alignment, creation of a frame undoes it again.
 // A pointer to the arguments is passed on the stack.
 // A single int32 result is returned in AX.

@@ -3,7 +3,6 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "funcdata.h"
 #include "textflag.h"
@@ -18,18 +17,18 @@
 // thread-local memory, so that we can call externally compiled
 // s390x code that will overwrite this register.
 //
-// If !iscgo, this is a no-op.
+// If !iscx, this is a no-op.
 //
 // NOTE: setg_gcc<> and mcall assume this clobbers only R10 and R11.
 TEXT runtime·save_g(SB),NOSPLIT|NOFRAME,$0-0
-	MOVB	runtime·iscgo(SB),  R10
-	CMPBEQ	R10, $0, nocgo
+	MOVB	runtime·iscx(SB),  R10
+	CMPBEQ	R10, $0, nocx
 	MOVW	AR0, R11
 	SLD	$32, R11
 	MOVW	AR1, R11
 	MOVD	runtime·tls_g(SB), R10
 	MOVD	g, 0(R10)(R11*1)
-nocgo:
+nocx:
 	RET
 
 // load_g loads the g register from pthread-provided
@@ -40,7 +39,7 @@ nocgo:
 // follow the C ABI), but it may be called from a C context, where the
 // usual Go registers aren't set up.
 //
-// NOTE: _cgo_topofstack assumes this only clobbers g (R13), R10 and R11.
+// NOTE: _cx_topofstack assumes this only clobbers g (R13), R10 and R11.
 TEXT runtime·load_g(SB),NOSPLIT|NOFRAME,$0-0
 	MOVW	AR0, R11
 	SLD	$32, R11

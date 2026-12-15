@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (386 || arm || loong64 || riscv64) && !purego
 
-// X 0.0.2 — src/crypto/sha1/sha1block_decl.x
+// X 0.0.3 — src/crypto/sha1/sha1block_decl.x
 module sha1
 
 //x:noescape

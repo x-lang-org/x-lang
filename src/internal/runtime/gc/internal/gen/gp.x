@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/internal/runtime/gc/internal/gen/gp.x
+// X 0.0.3 — src/internal/runtime/gc/internal/gen/gp.x
 module gen
 
 import io

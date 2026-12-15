@@ -4,7 +4,7 @@
 // Package exportdata implements common utilities for finding
 // and reading gc-generated object files.
 
-// X 0.0.2 — src/internal/exportdata/exportdata.x
+// X 0.0.3 — src/internal/exportdata/exportdata.x
 module exportdata
 
 import bufio

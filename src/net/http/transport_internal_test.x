@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // White-box tests for transport.go (in package http instead of http_test).
 
-// X 0.0.2 — src/net/http/transport_internal_test.x
+// X 0.0.3 — src/net/http/transport_internal_test.x
 module http
 
 import bytes

@@ -4,7 +4,7 @@
 //x:build goexperiment.jsonv2
 // Package jsonwire implements stateless functionality for handling JSON text.
 
-// X 0.0.2 — src/encoding/json/internal/jsonwire/wire.x
+// X 0.0.3 — src/encoding/json/internal/jsonwire/wire.x
 module jsonwire
 
 import cmp

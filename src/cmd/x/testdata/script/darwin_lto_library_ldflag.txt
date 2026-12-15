@@ -1,8 +1,8 @@
 [!GOOS:darwin] skip
-[!cgo] skip
+[!cx] skip
 
 ! go build
-stderr 'invalid flag in #cgo LDFLAGS: -lto_library'
+stderr 'invalid flag in #cx LDFLAGS: -lto_library'
 
 -- go.mod --
 module ldflag
@@ -10,8 +10,8 @@ module ldflag
 -- main.go --
 package main
 
-// #cgo CFLAGS: -flto
-// #cgo LDFLAGS: -lto_library bad.dylib
+// #cx CFLAGS: -flto
+// #cx LDFLAGS: -lto_library bad.dylib
 import "C"
 
 func main() {}

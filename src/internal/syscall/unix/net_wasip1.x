@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build wasip1
 
-// X 0.0.2 — src/internal/syscall/unix/net_wasip1.x
+// X 0.0.3 — src/internal/syscall/unix/net_wasip1.x
 module unix
 
 import syscall

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build 386 || amd64 || arm64 || loong64 || ppc64 || ppc64le || riscv64 || s390x || wasm
 
-// X 0.0.2 — src/math/floor_asm.x
+// X 0.0.3 — src/math/floor_asm.x
 module math
 
 import unsafe as _

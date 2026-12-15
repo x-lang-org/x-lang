@@ -4,7 +4,7 @@
 // This file implements a simple printer performance benchmark:
 // go test -bench=BenchmarkPrint
 
-// X 0.0.2 — src/x/printer/performance_test.x
+// X 0.0.3 — src/x/printer/performance_test.x
 module printer
 
 import bytes
@@ -35,7 +35,7 @@ function testprint(out: io::Writer, node: ast::Node) {
 
 // cannot initialize in init because (printer) Fprint launches tasks.
 function initialize() {
-    const FILENAME = "testdata/parser.go"
+    const FILENAME = "testdata/parser.x"
     let (src, mutable err) = os::read_file(FILENAME)
     if err != nil {
         log::fatalf("%s", err)

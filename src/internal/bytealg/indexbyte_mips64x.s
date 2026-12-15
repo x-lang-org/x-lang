@@ -5,7 +5,6 @@
 //go:build mips64 || mips64le
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 
 TEXT ·IndexByte(SB),NOSPLIT,$0-40

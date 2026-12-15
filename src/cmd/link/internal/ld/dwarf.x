@@ -10,7 +10,7 @@
 //   - file:line info for variables
 //   - make strings a typedef so prettyprinters can see the underlying string type
 
-// X 0.0.2 — src/cmd/link/internal/ld/dwarf.x
+// X 0.0.3 — src/cmd/link/internal/ld/dwarf.x
 module ld
 
 import cmd.internal.dwarf

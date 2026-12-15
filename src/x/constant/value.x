@@ -9,7 +9,7 @@
 // values produce unknown values unless specified
 // otherwise.
 
-// X 0.0.2 — src/x/constant/value.x
+// X 0.0.3 — src/x/constant/value.x
 module constant
 
 import fmt

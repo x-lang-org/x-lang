@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (js && wasm) || plan9
 
-// X 0.0.2 — src/os/statat_other.x
+// X 0.0.3 — src/os/statat_other.x
 module os
 
 function (f: &File).lstatat_nolog(name: string) -> (FileInfo, Error) {

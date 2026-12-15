@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !wasm && !windows
 
-// X 0.0.2 — src/cmd/link/internal/ld/execarchive.x
+// X 0.0.3 — src/cmd/link/internal/ld/execarchive.x
 module ld
 
 import os

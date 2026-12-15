@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/x/internal/srcimporter/srcimporter_test.x
+// X 0.0.3 — src/x/internal/srcimporter/srcimporter_test.x
 module srcimporter
 
 import flag
@@ -216,12 +216,12 @@ export function test_issue24392(t: &testing::T) {
     test_import_path(t, "x/internal/srcimporter/testdata/issue24392")
 }
 
-export function test_cgo(mutable t: &testing::T) {
+export function test_cx(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
-    testenv::must_have_cgo(t)
+    testenv::must_have_cx(t)
     let mutable build_ctx = build::default
     let mutable importer = new(&build_ctx, token::new_file_set(), ({string: &types::Package})::new())
-    let (_, err) = importer.import_from("cmd/cgo/internal/test", build_ctx.dir, 0)
+    let (_, err) = importer.import_from("cmd/cx/internal/test", build_ctx.dir, 0)
     if err != nil {
         t.fatalf("Import failed: %v", err)
     }

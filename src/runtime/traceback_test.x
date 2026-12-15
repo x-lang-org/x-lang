@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/traceback_test.x
+// X 0.0.3 — src/runtime/traceback_test.x
 module runtime_test
 
 import bytes
@@ -778,11 +778,11 @@ export function test_traceback_generic(mutable t: &testing::T) {
     }
 }
 
-export function test_set_cgo_traceback_no_cgo(mutable t: &testing::T) {
+export function test_set_cx_traceback_no_cx(mutable t: &testing::T) {
     if asan::ENABLED or msan::ENABLED or race::ENABLED {
-        t.skip("skipped test: sanitizer builds use cgo")
+        t.skip("skipped test: sanitizer builds use cx")
     }
-    let output = run_test_prog(t, "testprog", "SetCgoTracebackNoCgo")
+    let output = run_test_prog(t, "testprog", "SetCxTracebackNoCx")
     let want = "OK\n"
     if output != want {
         t.fatalf("want %s, got %s\n", want, output)

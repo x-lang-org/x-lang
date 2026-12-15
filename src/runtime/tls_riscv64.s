@@ -3,21 +3,20 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "funcdata.h"
 #include "textflag.h"
 
-// If !iscgo, this is a no-op.
+// If !iscx, this is a no-op.
 //
 // NOTE: mcall() assumes this clobbers only X31 (REG_TMP).
 TEXT runtime·save_g(SB),NOSPLIT|NOFRAME,$0-0
 #ifndef GOOS_openbsd
-	MOVB	runtime·iscgo(SB), X31
-	BEQZ	X31, nocgo
+	MOVB	runtime·iscx(SB), X31
+	BEQZ	X31, nocx
 #endif
 	MOV	g, runtime·tls_g(SB)
-nocgo:
+nocx:
 	RET
 
 TEXT runtime·load_g(SB),NOSPLIT|NOFRAME,$0-0

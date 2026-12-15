@@ -28,7 +28,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-// X 0.0.2 — src/cmd/link/internal/ld/link.x
+// X 0.0.3 — src/cmd/link/internal/ld/link.x
 module ld
 
 import bufio
@@ -95,7 +95,7 @@ export struct Link {
     comp_units: [&sym::CompilationUnit],
     runtime_cu: &sym::CompilationUnit,
     loader: &loader::Loader,
-    cgodata: [Cgodata],
+    cxdata: [Cxdata],
     datap: [loader::Sym],
     dynexp: [loader::Sym],
     numelfsym: integer,
@@ -238,7 +238,7 @@ function (self_recv: &Link).must_set_head_type() {
     self_recv.target.must_set_head_type()
 }
 
-struct Cgodata {
+struct Cxdata {
     file: string,
     pkg: string,
     directives: [[string]],

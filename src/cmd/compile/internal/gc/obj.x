@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/compile/internal/gc/obj.x
+// X 0.0.3 — src/cmd/compile/internal/gc/obj.x
 module gc
 
 import cmd.compile.internal.base
@@ -114,13 +114,13 @@ function dumpdata() {
 
 function dump_linker_obj(bout: &bio::Writer) {
     print_obj_header(bout)
-    if typecheck::target.cgo_pragmas.length() != 0 {
+    if typecheck::target.cx_pragmas.length() != 0 {
         fmt::fprintf(bout, "\n$$\n\n$$\n\n")
-        fmt::fprintf(bout, "\n$$  // cgo\n")
+        fmt::fprintf(bout, "\n$$  // cx\n")
         {
-            let err = json::new_encoder(bout).encode(typecheck::target.cgo_pragmas)
+            let err = json::new_encoder(bout).encode(typecheck::target.cx_pragmas)
             if err != nil {
-                base::fatalf("serializing pragcgobuf: %v", err)
+                base::fatalf("serializing pragcxbuf: %v", err)
             }
         }
         fmt::fprintf(bout, "\n$$\n\n")

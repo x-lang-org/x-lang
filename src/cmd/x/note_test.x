@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/go/note_test.x
+// X 0.0.3 — src/cmd/go/note_test.x
 module main_test
 
 import internal.testenv
@@ -26,8 +26,8 @@ export function test_note_reading(mutable t: &testing::T) {
         t.fatalf("buildID in hello binary = %q, want %q", id, BUILD_ID)
     }
     when {
-        not testenv::has_cgo() => {
-            t.skipf("skipping - no cgo, so assuming external linking not available")
+        not testenv::has_cx() => {
+            t.skipf("skipping - no cx, so assuming external linking not available")
         }
         runtime::GOOS == "plan9" => {
             t.skipf("skipping - external linking not supported")

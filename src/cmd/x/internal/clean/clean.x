@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package clean implements the “go clean” command.
 
-// X 0.0.2 — src/cmd/go/internal/clean/clean.x
+// X 0.0.3 — src/cmd/go/internal/clean/clean.x
 module clean
 
 import context
@@ -236,7 +236,7 @@ function clean(mutable p: &load::Package) {
             }
         }
         keep(p.package_public.go_files)
-        keep(p.package_public.cgo_files)
+        keep(p.package_public.cx_files)
         keep(p.package_public.test_go_files)
         keep(p.package_public.x_test_go_files)
     }

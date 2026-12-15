@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Deep equality test via reflection
 
-// X 0.0.2 — src/reflect/deepequal.x
+// X 0.0.3 — src/reflect/deepequal.x
 module reflect
 
 import internal.bytealg

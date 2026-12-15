@@ -8,7 +8,7 @@
 //
 // Values containing the types defined in this package should not be copied.
 
-// X 0.0.2 — src/sync/mutex.x
+// X 0.0.3 — src/sync/mutex.x
 module sync
 
 import internal.sync as isync

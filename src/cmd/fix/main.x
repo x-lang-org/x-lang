@@ -17,7 +17,7 @@
 // an analyzer that can suggest fixes.
 // 
 
-// X 0.0.2 — src/cmd/fix/main.x
+// X 0.0.3 — src/cmd/fix/main.x
 module main
 
 import cmd.internal.objabi

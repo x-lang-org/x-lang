@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/internal/syscall/unix/kernel_version_ge.x
+// X 0.0.3 — src/internal/syscall/unix/kernel_version_ge.x
 module unix
 
 import unsafe as _

@@ -9,10 +9,9 @@
 //
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "textflag.h"
-#include "cgo/abi_arm64.h"
+#include "cx/abi_arm64.h"
 
 #define CLOCK_REALTIME	$0
 #define	CLOCK_MONOTONIC	$3
@@ -28,7 +27,7 @@ TEXT runtime·mstart_stub(SB),NOSPLIT,$144
 	SAVE_R19_TO_R28(8)
 	SAVE_F8_TO_F15(88)
 
-	MOVD    m_g0(R0), g
+	MOVD    M_inner_g0(R0), g
 	BL	runtime·save_g(SB)
 
 	BL	runtime·mstart(SB)
@@ -76,7 +75,7 @@ TEXT runtime·sigtramp(SB),NOSPLIT|TOPFRAME,$192
 
 //
 // These trampolines help convert from Go calling convention to C calling convention.
-// They should be called with asmcgocall.
+// They should be called with asmcxcall.
 // A pointer to the arguments is passed in R0.
 // A single int32 result is returned in R0.
 // (For more results, make an args/results structure.)

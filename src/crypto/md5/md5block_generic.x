@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (!386 && !amd64 && !arm && !arm64 && !loong64 && !ppc64 && !ppc64le && !riscv64 && !s390x) || purego
 
-// X 0.0.2 — src/crypto/md5/md5block_generic.x
+// X 0.0.3 — src/crypto/md5/md5block_generic.x
 module md5
 
 const HAVE_ASM = false

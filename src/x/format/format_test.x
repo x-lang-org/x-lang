@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/x/format/format_test.x
+// X 0.0.3 — src/x/format/format_test.x
 module format
 
 import bytes
@@ -13,7 +13,7 @@ import os
 import strings
 import testing
 
-const TESTFILE = "../printer/testdata/parser.go"
+const TESTFILE = "../printer/testdata/parser.x"
 
 function diff(mutable t: &testing::T, dst: [byte], src: [byte]) {
     let mutable line = 1

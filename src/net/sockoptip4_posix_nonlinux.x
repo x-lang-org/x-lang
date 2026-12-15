@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (unix && !linux) || windows
 
-// X 0.0.2 — src/net/sockoptip4_posix_nonlinux.x
+// X 0.0.3 — src/net/sockoptip4_posix_nonlinux.x
 module net
 
 import internal.bytealg

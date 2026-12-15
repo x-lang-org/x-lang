@@ -29,7 +29,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-// X 0.0.2 — src/cmd/link/internal/ld/data.x
+// X 0.0.3 — src/cmd/link/internal/ld/data.x
 module ld
 
 import bytes
@@ -919,7 +919,7 @@ function windynrelocsym(mutable ctxt: &Link, mutable rel: &loader::SymbolBuilder
 // Link.windynrelocsyms generates jump table to C library functions that will be
 // added later. windynrelocsyms writes the table into .rel symbol.
 function (mutable ctxt: &Link).windynrelocsyms() {
-    if not (ctxt.target.is_windows() and iscgo and ctxt.target.is_internal()) {
+    if not (ctxt.target.is_windows() and iscx and ctxt.target.is_internal()) {
         return
     }
     let mutable rel = ctxt.loader.create_sym_for_update(".rel", 0)

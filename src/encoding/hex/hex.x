@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package hex implements hexadecimal encoding and decoding.
 
-// X 0.0.2 — src/encoding/hex/hex.x
+// X 0.0.3 — src/encoding/hex/hex.x
 module hex
 
 import errors

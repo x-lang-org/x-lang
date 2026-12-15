@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/os_illumos.x
+// X 0.0.3 — src/runtime/os_illumos.x
 module runtime
 
 import unsafe
@@ -97,11 +97,11 @@ function rctlblk_size() -> uintptr {
     return sysvicall0(&libc_rctlblk_size)
 }
 
-//x:cgo_import_dynamic libc_getrctl getrctl "libc.so"
-//x:cgo_import_dynamic libc_rctlblk_get_local_action rctlblk_get_local_action "libc.so"
-//x:cgo_import_dynamic libc_rctlblk_get_local_flags rctlblk_get_local_flags "libc.so"
-//x:cgo_import_dynamic libc_rctlblk_get_value rctlblk_get_value "libc.so"
-//x:cgo_import_dynamic libc_rctlblk_size rctlblk_size "libc.so"
+//x:cx_import_dynamic libc_getrctl getrctl "libc.so"
+//x:cx_import_dynamic libc_rctlblk_get_local_action rctlblk_get_local_action "libc.so"
+//x:cx_import_dynamic libc_rctlblk_get_local_flags rctlblk_get_local_flags "libc.so"
+//x:cx_import_dynamic libc_rctlblk_get_value rctlblk_get_value "libc.so"
+//x:cx_import_dynamic libc_rctlblk_size rctlblk_size "libc.so"
 //x:linkname libc_getrctl libc_getrctl
 //x:linkname libc_rctlblk_get_local_action libc_rctlblk_get_local_action
 //x:linkname libc_rctlblk_get_local_flags libc_rctlblk_get_local_flags

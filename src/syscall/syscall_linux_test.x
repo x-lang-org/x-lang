@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/syscall/syscall_linux_test.x
+// X 0.0.3 — src/syscall/syscall_linux_test.x
 module syscall_test
 
 import fmt
@@ -239,7 +239,7 @@ export function test_all_threads_syscall(mutable t: &testing::T) {
     {
         let (_, _, err) = syscall::all_threads_syscall(syscall::SYS_PRCTL, PR_SET_KEEPCAPS, 0, 0)
         if err == syscall::ENOTSUP {
-            t.skip("AllThreadsSyscall disabled with cgo")
+            t.skip("AllThreadsSyscall disabled with cx")
         }
     }
     let fns: [struct { label: string, fn: (uintptr) -> Error }] = [struct { label: string, fn: (uintptr) -> Error } { label: "prctl<3-args>", fn: function(v: uintptr) -> Error {
@@ -388,9 +388,9 @@ function kill_a_thread(c: Channel<struct {}>) {
 // test_setuid_etc performs tests on all of the wrapped system calls
 // that mirror to the 9 glibc syscalls with POSIX semantics. The test
 // here is considered authoritative and should compile and run
-// CGO_ENABLED=0 or 1. Note, there is an extended copy of this same
-// test in ../../misc/cgo/test/issue1435.go which requires
-// CGO_ENABLED=1 and launches pthreads from C that run concurrently
+// CX_ENABLED=0 or 1. Note, there is an extended copy of this same
+// test in ../../misc/cx/test/issue1435.go which requires
+// CX_ENABLED=1 and launches pthreads from C that run concurrently
 // with the Go code of the test - and the test validates that these
 // pthreads are also kept in sync with the security state changed with
 // the syscalls. Care should be taken to mirror any enhancements to
@@ -584,7 +584,7 @@ export function test_setuid_etc(mutable t: &testing::T) {
 export function test_all_threads_syscall_error(mutable t: &testing::T) {
     let (r1, r2, err) = syscall::all_threads_syscall(syscall::SYS_CAPGET, 0, 0, 0)
     if err == syscall::ENOTSUP {
-        t.skip("AllThreadsSyscall disabled with cgo")
+        t.skip("AllThreadsSyscall disabled with cx")
     }
     if err != syscall::EFAULT {
         t.errorf("AllThreadSyscall(SYS_CAPGET) got %d, %d, %v, want err %v", r1, r2, err, syscall::EFAULT)
@@ -598,7 +598,7 @@ export function test_all_threads_syscall_blocked_syscall(mutable t: &testing::T)
     {
         let (_, _, err) = syscall::all_threads_syscall(syscall::SYS_PRCTL, PR_SET_KEEPCAPS, 0, 0)
         if err == syscall::ENOTSUP {
-            t.skip("AllThreadsSyscall disabled with cgo")
+            t.skip("AllThreadsSyscall disabled with cx")
         }
     }
     let (mutable rd, mutable wr, err) = os::pipe()

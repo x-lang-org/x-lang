@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/link/internal/ld/macho.x
+// X 0.0.3 — src/cmd/link/internal/ld/macho.x
 module ld
 
 import bytes
@@ -581,14 +581,14 @@ function (mutable ctxt: &Link).domacho() {
         sb.add_uint8(0)
     }
     if ctxt.target.build_mode == BUILD_MODE_PLUGIN {
-        for name in (([string]) { "_cgo_topofstack", "__cgo_topofstack", "_cgo_panic", "crosscall2" }) {
+        for name in (([string]) { "_cx_topofstack", "__cx_topofstack", "_cx_panic", "crosscall2" }) {
             let mutable ver = 0
-            if name == "_cgo_panic" {
+            if name == "_cx_panic" {
                 ver = abi_internal_ver
             }
             let s = ctxt.loader.lookup(name, ver)
             if s != 0 {
-                ctxt.loader.set_attr_cgo_export_dynamic(s, false)
+                ctxt.loader.set_attr_cx_export_dynamic(s, false)
             }
         }
     }
@@ -858,7 +858,7 @@ function symkind(mutable ldr: &loader::Loader, s: loader::Sym) -> integer {
             return SYM_KIND_UNDEF
         }
     }
-    if ldr.attr_cgo_export(s) {
+    if ldr.attr_cx_export(s) {
         return SYM_KIND_EXTDEF
     }
     return SYM_KIND_LOCAL
@@ -893,7 +893,7 @@ function collectmachosyms(mutable ctxt: &Link) {
         }
     }
     for s in ctxt.textp {
-        if *flag_s and not ldr.attr_cgo_export_dynamic(s) {
+        if *flag_s and not ldr.attr_cx_export_dynamic(s) {
             continue
         }
         addsym(s)
@@ -925,7 +925,7 @@ function collectmachosyms(mutable ctxt: &Link) {
                     s += 1
                     continue
                 }
-                if *flag_s and not ldr.attr_cgo_export_dynamic(s) {
+                if *flag_s and not ldr.attr_cx_export_dynamic(s) {
                     s += 1
                     continue
                 }
@@ -1041,9 +1041,9 @@ function machosymtab(ctxt: &Link) {
                 symtab.add_uint16(ctxt.target.arch, 0)
                 symtab.add_uint_xx(ctxt.target.arch, 0, ctxt.target.arch.ptr_size)
             } else {
-                if export_item or ldr.attr_cgo_export_dynamic(s) {
+                if export_item or ldr.attr_cx_export_dynamic(s) {
                     symtab.add_uint8(0x0f)
-                } else if ldr.attr_cgo_export_static(s) {
+                } else if ldr.attr_cx_export_static(s) {
                     symtab.add_uint8(0x1f)
                 } else {
                     symtab.add_uint8(0x0e)

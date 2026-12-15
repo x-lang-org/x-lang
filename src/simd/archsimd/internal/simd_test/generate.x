@@ -3,5 +3,5 @@
 // license that can be found in the LICENSE file.
 //x:build goexperiment.simd
 
-// X 0.0.2 — src/simd/archsimd/internal/simd_test/generate.x
+// X 0.0.3 — src/simd/archsimd/internal/simd_test/generate.x
 module simd

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build asan
 
-// X 0.0.2 — src/runtime/asan.x
+// X 0.0.3 — src/runtime/asan.x
 module runtime
 
 import internal.runtime.sys
@@ -68,11 +68,11 @@ extern function lsanunregisterrootregion(addr: unsafe::Pointer, n: uintptr)
 
 extern function lsandoleakcheck()
 
-//x:cgo_import_static __asan_read_go
-//x:cgo_import_static __asan_write_go
-//x:cgo_import_static __asan_unpoison_go
-//x:cgo_import_static __asan_poison_go
-//x:cgo_import_static __asan_register_globals_go
-//x:cgo_import_static __lsan_register_root_region_go
-//x:cgo_import_static __lsan_unregister_root_region_go
-//x:cgo_import_static __lsan_do_leak_check_go
+//x:cx_import_static __asan_read_go
+//x:cx_import_static __asan_write_go
+//x:cx_import_static __asan_unpoison_go
+//x:cx_import_static __asan_poison_go
+//x:cx_import_static __asan_register_globals_go
+//x:cx_import_static __lsan_register_root_region_go
+//x:cx_import_static __lsan_unregister_root_region_go
+//x:cx_import_static __lsan_do_leak_check_go

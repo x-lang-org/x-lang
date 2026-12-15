@@ -3,15 +3,15 @@
 // license that can be found in the LICENSE file.
 //x:build ignore
 // 
-// Input to cgo.
+// Input to cx.
 // 
-// GOARCH=amd64 go tool cgo -cdefs defs_netbsd.go defs_netbsd_amd64.go >defs_netbsd_amd64.h
-// GOARCH=386 go tool cgo -cdefs defs_netbsd.go defs_netbsd_386.go >defs_netbsd_386.h
-// GOARCH=arm go tool cgo -cdefs defs_netbsd.go defs_netbsd_arm.go >defs_netbsd_arm.h
+// GOARCH=amd64 go tool cx -cdefs defs_netbsd.go defs_netbsd_amd64.go >defs_netbsd_amd64.h
+// GOARCH=386 go tool cx -cdefs defs_netbsd.go defs_netbsd_386.go >defs_netbsd_386.h
+// GOARCH=arm go tool cx -cdefs defs_netbsd.go defs_netbsd_arm.go >defs_netbsd_arm.h
 // 
 // +godefs map __fpregset_t [644]byte
 
-// X 0.0.2 — src/runtime/defs_netbsd.x
+// X 0.0.3 — src/runtime/defs_netbsd.x
 module runtime
 
 import "C" as c

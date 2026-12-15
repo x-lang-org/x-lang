@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/debug/pe/file_test.x
+// X 0.0.3 — src/debug/pe/file_test.x
 module pe
 
 import bytes
@@ -1026,13 +1026,13 @@ export function test_open_failure(mutable t: &testing::T) {
     }
 }
 
-const LINK_NO_CGO = 0
+const LINK_NO_CX = 0
 
-const LINK_CGO_DEFAULT = 1
+const LINK_CX_DEFAULT = 1
 
-const LINK_CGO_INTERNAL = 2
+const LINK_CX_INTERNAL = 2
 
-const LINK_CGO_EXTERNAL = 3
+const LINK_CX_EXTERNAL = 3
 
 function get_image_base(f: &File) -> uintptr {
     when f.optional_header is {
@@ -1059,7 +1059,7 @@ function test_dwarf_inner(mutable t: &testing::T, linktype: integer) {
     if err != nil {
         t.fatal(err)
     }
-    err = template::must(template::new("main").parse(TESTPROG)).execute(file, linktype != LINK_NO_CGO)
+    err = template::must(template::new("main").parse(TESTPROG)).execute(file, linktype != LINK_NO_CX)
     if err != nil {
         {
             let err = file.close()
@@ -1078,14 +1078,14 @@ function test_dwarf_inner(mutable t: &testing::T, linktype: integer) {
     let exe = filepath::join(tmpdir, "a.exe")
     let mutable args = ["build", "-o", exe]
     when linktype is {
-        LINK_NO_CGO => {
+        LINK_NO_CX => {
         }
-        LINK_CGO_DEFAULT => {
+        LINK_CX_DEFAULT => {
         }
-        LINK_CGO_INTERNAL => {
+        LINK_CX_INTERNAL => {
             args = args.appending_all(["-ldflags", "-linkmode=internal"])
         }
-        LINK_CGO_EXTERNAL => {
+        LINK_CX_EXTERNAL => {
             args = args.appending_all(["-ldflags", "-linkmode=external"])
         }
         _ => {
@@ -1209,7 +1209,7 @@ export function test_bss_has_zeros(mutable t: &testing::T) {
 }
 
 export function test_dwarf(t: &testing::T) {
-    test_dwarf_inner(t, LINK_NO_CGO)
+    test_dwarf_inner(t, LINK_NO_CX)
 }
 
 const TESTPROG = "module main\n\nimport fmt\nimport syscall\nimport unsafe\n\nstruct module_info {\n    base_of_dll: uintptr,\n    size_of_image: uint32,\n    entry_point: uintptr,\n}\n\nfunction add(p: unsafe::Pointer, x: uintptr) -> unsafe::Pointer {\n    return unsafe::Pointer((p as uintptr) + x)\n}\n\nfunction func_pc(f: any) -> uintptr {\n    let mutable a: uintptr\n    return **((add((&f) as unsafe::Pointer, unsafe::sizeof(a))) as &&uintptr)\n}\n\nfunction main() {\n    let kernel32 = syscall::must_load_dll(\"kernel32.dll\")\n    let psapi = syscall::must_load_dll(\"psapi.dll\")\n    let get_module_handle = kernel32.must_find_proc(\"GetModuleHandleW\")\n    let get_current_process = kernel32.must_find_proc(\"GetCurrentProcess\")\n    let get_module_information = psapi.must_find_proc(\"GetModuleInformation\")\n\n    let (mutable proc_handle, _, _) = get_current_process.call()\n    let (mutable module_handle, _, mutable err) = get_module_handle.call(0)\n    if module_handle == 0 {\n        panic(fmt::sprintf(\"GetModuleHandle() failed: %d\", err))\n    }\n\n    let mutable info: module_info\n    let (mutable ret, _, err) = get_module_information.call(proc_handle, module_handle, uintptr((&info) as unsafe::Pointer), unsafe::sizeof(info))\n\n    if ret == 0 {\n        panic(fmt::sprintf(\"GetModuleInformation() failed: %d\", err))\n    }\n\n    let offset = func_pc(main) - info.base_of_dll\n    fmt::printf(\"base=0x%x\\n\", info.base_of_dll)\n    fmt::printf(\"main=%p\\n\", main)\n    fmt::printf(\"offset=0x%x\\n\", offset)\n}\n"

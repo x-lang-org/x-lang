@@ -3,15 +3,15 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 // Test type-checking errors for not-in-heap types.
-//x:build cgo
+//x:build cx
 
 // X 0.0.1 — test/fixedbugs/notinheap.x
 module p
 
-import runtime.cgo
+import runtime.cx
 
 struct Nih {
-    _incomplete: cgo::Incomplete,
+    _incomplete: cx::Incomplete,
 }
 
 type Embed4 = {Nih: integer}

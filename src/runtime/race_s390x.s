@@ -5,14 +5,13 @@
 //go:build race
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "funcdata.h"
 #include "textflag.h"
 
 // The following thunks allow calling the gcc-compiled race runtime directly
-// from Go code without going all the way through cgo.
+// from Go code without going all the way through cx.
 // First, it's much faster (up to 50% speedup for real Go programs).
-// Second, it eliminates race-related special cases from cgocall and scheduler.
+// Second, it eliminates race-related special cases from cxcall and scheduler.
 // Third, in long-term it will allow to remove cyclic runtime/race dependency on cmd/go.
 
 // A brief recap of the s390x C calling convention.
@@ -129,7 +128,7 @@ data:
 	MOVD	runtime·racedataend(SB), R0
 	CMPUBGE	R3, R0, ret			// At or after racedata end?
 call:
-	MOVD	g_racectx(g), R2
+	MOVD	G_inner_racectx(g), R2
 	JMP	racecall<>(SB)
 ret:
 	RET
@@ -145,7 +144,7 @@ TEXT	runtime·racefuncenter(SB), NOSPLIT, $0-8
 TEXT	racefuncenter<>(SB), NOSPLIT, $0-0
 	// void __tsan_func_enter(ThreadState *thr, void *pc);
 	MOVD	$__tsan_func_enter(SB), R1
-	MOVD	g_racectx(g), R2
+	MOVD	G_inner_racectx(g), R2
 	BL	racecall<>(SB)
 	RET
 
@@ -154,7 +153,7 @@ TEXT	racefuncenter<>(SB), NOSPLIT, $0-0
 TEXT	runtime·racefuncexit(SB), NOSPLIT, $0-0
 	// void __tsan_func_exit(ThreadState *thr);
 	MOVD	$__tsan_func_exit(SB), R1
-	MOVD	g_racectx(g), R2
+	MOVD	G_inner_racectx(g), R2
 	JMP	racecall<>(SB)
 
 // Atomic operations for sync/atomic package.
@@ -369,7 +368,7 @@ racecallatomic_data:
 	MOVD	runtime·racedataend(SB), R0
 	CMPUBGE	R5, R0,	racecallatomic_ignore	// At or after racearena end?
 racecallatomic_ok:
-	MOVD	g_racectx(g), R2		// ThreadState *.
+	MOVD	G_inner_racectx(g), R2		// ThreadState *.
 	MOVD	8(R15), R3			// Caller PC.
 	MOVD	R14, R4				// PC.
 	ADD	$24, R15, R5			// Arguments.
@@ -383,16 +382,16 @@ racecallatomic_ignore:
 	MOVD	R1, R6				// Save target function.
 	MOVD	R14, R7				// Save PC.
 	MOVD	$__tsan_go_ignore_sync_begin(SB), R1
-	MOVD	g_racectx(g), R2		// ThreadState *.
+	MOVD	G_inner_racectx(g), R2		// ThreadState *.
 	BL	racecall<>(SB)
 	MOVD	R6, R1				// Restore target function.
-	MOVD	g_racectx(g), R2		// ThreadState *.
+	MOVD	G_inner_racectx(g), R2		// ThreadState *.
 	MOVD	8(R15), R3			// Caller PC.
 	MOVD	R7, R4				// PC.
 	ADD	$24, R15, R5			// Arguments.
 	BL	racecall<>(SB)
 	MOVD	$__tsan_go_ignore_sync_end(SB), R1
-	MOVD	g_racectx(g), R2		// ThreadState *.
+	MOVD	G_inner_racectx(g), R2		// ThreadState *.
 	BL	racecall<>(SB)
 	RET
 
@@ -412,16 +411,16 @@ TEXT	runtime·racecall(SB), NOSPLIT, $0-0
 TEXT	racecall<>(SB), NOSPLIT, $0-0
 	BL	runtime·save_g(SB)		// Save g for callbacks.
 	MOVD	R15, R7				// Save SP.
-	MOVD	g_m(g), R8			// R8 = thread.
+	MOVD	G_inner_m(g), R8			// R8 = thread.
 
 	// Switch to g0 stack if we aren't already on g0 or gsignal.
-	MOVD	m_gsignal(R8), R9
+	MOVD	M_inner_gsignal(R8), R9
 	CMPBEQ	R9, g, call
 
-	MOVD	m_g0(R8), R9
+	MOVD	M_inner_g0(R8), R9
 	CMPBEQ	R9, g, call
 
-	MOVD	(g_sched+gobuf_sp)(R9), R15	// Switch SP to g0.
+	MOVD	(G_inner_sched+Gobuf_sp)(R9), R15	// Switch SP to g0.
 
 call:	SUB	$160, R15			// Allocate C frame.
 	BL	R1				// Call C code.
@@ -436,13 +435,13 @@ TEXT	runtime·racecallbackthunk(SB), NOSPLIT|NOFRAME, $0
 	STMG	R6, R15, 48(R15)		// Save non-volatile regs.
 	BL	runtime·load_g(SB)		// Saved by racecall.
 	CMPBNE	R2, $0, rest			// raceGetProcCmd?
-	MOVD	g_m(g), R2			// R2 = thread.
-	MOVD	m_p(R2), R2			// R2 = processor.
-	MVC	$8, p_raceprocctx(R2), (R3)	// *R3 = ThreadState *.
+	MOVD	G_inner_m(g), R2			// R2 = thread.
+	MOVD	M_inner_p(R2), R2			// R2 = processor.
+	MVC	$8, P_raceprocctx(R2), (R3)	// *R3 = ThreadState *.
 	LMG	48(R15), R6, R15		// Restore non-volatile regs.
 	BR	R14				// Return to C.
-rest:	MOVD	g_m(g), R4			// R4 = current thread.
-	MOVD	m_g0(R4), g			// Switch to g0.
+rest:	MOVD	G_inner_m(g), R4			// R4 = current thread.
+	MOVD	M_inner_g0(R4), g			// Switch to g0.
 	SUB	$24, R15			// Allocate Go argument slots.
 	STMG	R2, R3, 8(R15)			// Fill Go frame.
 	BL	runtime·racecallback(SB)	// Call Go code.

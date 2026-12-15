@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build illumos
 
-// X 0.0.2 — src/net/tcpconn_keepalive_illumos_test.x
+// X 0.0.3 — src/net/tcpconn_keepalive_illumos_test.x
 module net
 
 import syscall

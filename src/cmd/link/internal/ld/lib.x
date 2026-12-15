@@ -28,7 +28,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-// X 0.0.2 — src/cmd/link/internal/ld/lib.x
+// X 0.0.3 — src/cmd/link/internal/ld/lib.x
 module ld
 
 import bytes
@@ -210,7 +210,7 @@ let mutable havedynamic: integer
 
 export let mutable funcalign: integer
 
-let mutable iscgo: boolean
+let mutable iscx: boolean
 
 let mutable elfglobalsymndx: integer
 
@@ -253,7 +253,7 @@ const PKGDEF = "__.PKGDEF"
 let mutable externalobj = false
 
 // dynimportfail is a list of packages for which generating
-// the dynimport file, _cgo_import.go, failed. If there are
+// the dynimport file, _cx_import.go, failed. If there are
 // any of these objects, we must link externally. Issue 52863.
 let mutable dynimportfail: [string]
 
@@ -487,15 +487,15 @@ function (mutable ctxt: &Link).loadlib() {
         }
         i += 1
     }
-    iscgo = ctxt.library_by_pkg["runtime/cgo"] != nil
-    ctxt.target.can_use_plugins_field = ctxt.library_by_pkg["plugin"] != nil and iscgo and platform::build_mode_supported("gc", "plugin", buildcfg::goos, buildcfg::goarch)
+    iscx = ctxt.library_by_pkg["runtime/cx"] != nil
+    ctxt.target.can_use_plugins_field = ctxt.library_by_pkg["plugin"] != nil and iscx and platform::build_mode_supported("gc", "plugin", buildcfg::goos, buildcfg::goarch)
     determine_link_mode(ctxt)
-    if ctxt.target.link_mode == LINK_EXTERNAL and not iscgo and not (buildcfg::goos == "darwin" and ctxt.target.build_mode != BUILD_MODE_PLUGIN and ctxt.target.arch.family == sys::AMD64) {
+    if ctxt.target.link_mode == LINK_EXTERNAL and not iscx and not (buildcfg::goos == "darwin" and ctxt.target.build_mode != BUILD_MODE_PLUGIN and ctxt.target.arch.family == sys::AMD64) {
         {
-            let lib = loadinternal(ctxt, "runtime/cgo")
+            let lib = loadinternal(ctxt, "runtime/cx")
             if lib != nil and lib.shlib == "" {
                 if ctxt.target.build_mode == BUILD_MODE_SHARED or ctxt.target.link_shared {
-                    exitf("cannot implicitly include runtime/cgo in a shared library")
+                    exitf("cannot implicitly include runtime/cx in a shared library")
                 }
                 while i < ctxt.library.length() {
                     let lib = ctxt.library[i]
@@ -516,7 +516,7 @@ function (mutable ctxt: &Link).loadlib() {
             ldshlibsyms(ctxt, lib.shlib)
         }
     }
-    ctxt.loadcgodirectives()
+    ctxt.loadcxdirectives()
     hostobjs(ctxt)
     hostlinksetup(ctxt)
     if ctxt.target.link_mode == LINK_INTERNAL and hostobj.length() != 0 {
@@ -643,20 +643,20 @@ function load_windows_host_archives(mutable ctxt: &Link) {
     }
 }
 
-// Link.loadcgodirectives reads the previously discovered cgo directives, creating
+// Link.loadcxdirectives reads the previously discovered cx directives, creating
 // symbols in preparation for host object loading or use later in the link.
-function (mutable ctxt: &Link).loadcgodirectives() {
+function (mutable ctxt: &Link).loadcxdirectives() {
     let mutable l = ctxt.loader
     let host_obj_syms = ({loader::Sym: struct {}})::new()
-    for d in ctxt.cgodata {
-        set_cgo_attr(ctxt, d.file, d.pkg, d.directives, host_obj_syms)
+    for d in ctxt.cxdata {
+        set_cx_attr(ctxt, d.file, d.pkg, d.directives, host_obj_syms)
     }
-    ctxt.cgodata = nil
+    ctxt.cxdata = nil
     if ctxt.target.link_mode == LINK_INTERNAL {
         for sym_idx in host_obj_syms.keys() {
             if l.sym_type(sym_idx) == sym::SHOSTOBJ {
                 let mutable su = l.make_symbol_updater(sym_idx)
-                if l.sym_extname(sym_idx) != "" and l.sym_dynimplib(sym_idx) != "" and not (l.attr_cgo_export_static(sym_idx) or l.attr_cgo_export_dynamic(sym_idx)) {
+                if l.sym_extname(sym_idx) != "" and l.sym_dynimplib(sym_idx) != "" and not (l.attr_cx_export_static(sym_idx) or l.attr_cx_export_dynamic(sym_idx)) {
                     su.set_type(sym::SDYNIMPORT)
                 } else {
                     su.set_type(0)
@@ -962,7 +962,7 @@ let mutable hostobj: [Hostobj]
 // Others trigger external mode.
 let internalpkg = [
     "crypto/internal/boring", "crypto/internal/boring/syso", "crypto/x509", "net", "os/user",
-    "runtime/cgo", "runtime/race", "runtime/race/internal/amd64v1",
+    "runtime/cx", "runtime/race", "runtime/race/internal/amd64v1",
     "runtime/race/internal/amd64v3", "runtime/msan", "runtime/asan"
 ]
 
@@ -1485,7 +1485,7 @@ function (mutable ctxt: &Link).hostlink() {
                 argv = argv.appending("-rdynamic")
             } else {
                 let mutable exports: [string] = nil
-                ctxt.loader.for_all_cgo_export_dynamic(function(s: loader::Sym) {
+                ctxt.loader.for_all_cx_export_dynamic(function(s: loader::Sym) {
                     let extname = ctxt.loader.sym_extname(s)
                     if strings::contains(extname, ",") {
                         exitf("invalid exported symbol name %q", extname)
@@ -2642,7 +2642,7 @@ let mutable hostobjcounter: integer
 // an archive or loaded from a *.o file directly) to a directory
 // specified via the linker's "-capturehostobjs" debugging flag. This
 // is intended to make it easier for a developer to inspect the actual
-// object feeding into "CGO internal" link step.
+// object feeding into "CX internal" link step.
 function capture_host_obj(h: &Hostobj) {
     let ofile = fmt::sprintf("captured-obj-%d.o", hostobjcounter)
     let ifile = fmt::sprintf("captured-obj-%d.txt", hostobjcounter)

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/metrics/description_test.x
+// X 0.0.3 — src/runtime/metrics/description_test.x
 module metrics_test
 
 import flag
@@ -96,7 +96,7 @@ export function test_docs(mutable t: &testing::T) {
         if line == prose {
             prose_idx = i
         }
-        if strings::has_prefix(line, "// X 0.0.2") {
+        if strings::has_prefix(line, "// X 0.0.3") {
             banner = i
         }
     }

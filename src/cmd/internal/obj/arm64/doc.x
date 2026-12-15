@@ -293,5 +293,5 @@
 // VST1.P [V14.D1, V15.D1], (R7)(R23)            <=>    st1 {v14.1d, v15.1d}, [x7], x23
 // 
 
-// X 0.0.2 — src/cmd/internal/obj/arm64/doc.x
+// X 0.0.3 — src/cmd/internal/obj/arm64/doc.x
 module arm64

@@ -396,7 +396,7 @@
 // [go help test]: https://pkg.go.dev/cmd/go#hdr-Test_packages
 // [go help testflag]: https://pkg.go.dev/cmd/go#hdr-Testing_flags
 
-// X 0.0.2 — src/testing/testing.x
+// X 0.0.3 — src/testing/testing.x
 module testing
 
 import bytes

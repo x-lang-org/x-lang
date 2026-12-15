@@ -3,7 +3,6 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 
 // condition code masks
@@ -54,7 +53,7 @@ TEXT ·CountString(SB), NOSPLIT|NOFRAME, $0-32
 // R_CHAR = byte value to count zero (extended to register width)
 // R_RET  = address of return value
 TEXT countbytebody<>(SB), NOSPLIT|NOFRAME, $0-0
-	MOVD  $internal∕cpu·S390X+const_offsetS390xHasVX(SB), R_TMP
+	MOVD  $internal∕cpu·S390X+const_OFFSET_S390X_HAS_VX(SB), R_TMP
 	MOVD  $countbytemask<>(SB), R_MPTR
 	CGIJ  $EQ, R_LEN, $0, ret0 // return if length is 0.
 	SRD   $4, R_LEN, R_ITER    // R_ITER is the number of 16-byte chunks

@@ -8,7 +8,7 @@
 // This package is EXPERIMENTAL. Its current scope is only to allow tests to run, but not yet to provide a
 // comprehensive API for users. It is exempt from the Go compatibility promise.
 
-// X 0.0.2 — src/syscall/js/js.x
+// X 0.0.3 — src/syscall/js/js.x
 module js
 
 import runtime

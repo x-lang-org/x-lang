@@ -3,16 +3,16 @@
 // license that can be found in the LICENSE file.
 //x:build ignore
 // 
-// * Input to cgo -cdefs
+// * Input to cx -cdefs
 // 
-// GOARCH=386 go tool cgo -cdefs defs2_linux.go >defs_linux_386.h
+// GOARCH=386 go tool cx -cdefs defs2_linux.go >defs_linux_386.h
 // 
 // The asm header tricks we have to use for Linux on amd64
 // (see defs.c and defs1.c) don't work here, so this is yet another
 // file.  Sigh.
 // 
 
-// X 0.0.2 — src/runtime/defs2_linux.x
+// X 0.0.3 — src/runtime/defs2_linux.x
 module runtime
 
 import "C" as c

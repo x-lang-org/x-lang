@@ -4,7 +4,7 @@
 // Test that Resolver.Dial can be a func returning an in-memory net.Conn
 // speaking DNS.
 
-// X 0.0.2 — src/net/resolverdialfunc_test.x
+// X 0.0.3 — src/net/resolverdialfunc_test.x
 module net
 
 import bytes

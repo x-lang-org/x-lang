@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Flow control
 
-// X 0.0.2 — src/net/http/internal/http2/flow.x
+// X 0.0.3 — src/net/http/internal/http2/flow.x
 module http2
 
 // INFLOW_MIN_REFRESH_inner is the minimum number of bytes we'll send for a

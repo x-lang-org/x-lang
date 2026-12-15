@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/compile/internal/types2/basic.x
+// X 0.0.3 — src/cmd/compile/internal/types2/basic.x
 module types2
 
 // BasicKind describes the kind of basic type.

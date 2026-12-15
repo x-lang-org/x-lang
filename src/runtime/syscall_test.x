@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/syscall_test.x
+// X 0.0.3 — src/runtime/syscall_test.x
 module runtime_test
 
 import internal.testenv
@@ -13,7 +13,7 @@ export function test_syscall_args(mutable t: &testing::T) {
     if runtime::GOOS != "darwin" {
         t.skipf("skipping test: GOARCH=%s", runtime::GOARCH)
     }
-    testenv::must_have_cgo(t)
+    testenv::must_have_cx(t)
     let (exe, err) = build_test_prog(t, "testsyscall")
     if err != nil {
         t.fatal(err)

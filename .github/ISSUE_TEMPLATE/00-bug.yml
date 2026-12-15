@@ -1,0 +1,84 @@
+# https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/configuring-issue-templates-for-your-repository#creating-issue-forms
+# https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-githubs-form-schema
+name: Bugs
+description: The x command, standard library, or anything else
+title: "import/path: issue title"
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping us improve! 🙏 Please answer these questions and provide as much information as possible about your problem.
+
+  - type: input
+    id: x-version
+    attributes:
+      label: X version
+      description: |
+        What version of X are you using (`x version`)?
+
+        Note: we only support the active X release branch.
+      placeholder: ex. x version x0.0.3 darwin/arm64
+    validations:
+      required: true
+
+  - type: textarea
+    id: x-env
+    attributes:
+      label: "Output of `x env` in your module/workspace:"
+      placeholder: |
+        X111MODULE=""
+        XARCH="arm64"
+        XBIN="/Users/user/x/bin"
+        XCACHE="/Users/user/Library/Caches/x-build"
+        XENV="/Users/user/Library/Application Support/x/env"
+        XEXE=""
+        XEXPERIMENT=""
+        XFLAGS=""
+        XHOSTARCH="arm64"
+        XHOSTOS="darwin"
+        XINSECURE=""
+        XMODCACHE="/Users/user/x/pkg/mod"
+        XNOPROXY=""
+        XNOSUMDB=""
+        XOS="darwin"
+        XPATH="/Users/user/x"
+        XPRIVATE=""
+        XPROXY="https://proxy.golang.org,direct"
+        XROOT="/usr/local/x"
+        XSUMDB="sum.golang.org"
+        XTMPDIR=""
+        XTOOLDIR="/usr/local/x/pkg/tool/darwin_arm64"
+        XVCS=""
+        XVERSION="x0.0.3"
+        CC="clang"
+        CX_ENABLED="1"
+        XMOD="/dev/null"
+        XWORK=""
+      render: shell
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-did-you-do
+    attributes:
+      label: "What did you do?"
+      description: "If possible, provide a recipe for reproducing the error. A complete runnable .x program is good. A minimal reproducer with an x.mod is best."
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual-behavior
+    attributes:
+      label: "What did you see happen?"
+      description: Command invocations and their associated output, functions with their arguments and return results, full stacktraces for panics (upload a file if it is very long), etc. Prefer copying text output over using screenshots.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected-behavior
+    attributes:
+      label: "What did you expect to see?"
+      description: Why is the current output incorrect, and any additional context we may need to understand the issue.
+    validations:
+      required: true

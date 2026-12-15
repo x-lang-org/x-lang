@@ -4,7 +4,7 @@
 //x:build ignore
 // This program generates bits_tables.go.
 
-// X 0.0.2 — src/math/bits/make_tables.x
+// X 0.0.3 — src/math/bits/make_tables.x
 module main
 
 import bytes

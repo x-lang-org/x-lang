@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/internal/coverage/cfile/emitdata_test.x
+// X 0.0.3 — src/internal/coverage/cfile/emitdata_test.x
 module cfile
 
 import fmt
@@ -443,8 +443,8 @@ export function test_issue56006_emit_data_race_cover_running_goroutine(mutable t
         t.skipf("skipping test: too long for short mode")
     }
     testenv::must_have_go_run(t)
-    if not platform::race_detector_supported(runtime::GOOS, runtime::GOARCH) or not testenv::has_cgo() {
-        t.skip("skipped due to lack of race detector support / CGO")
+    if not platform::race_detector_supported(runtime::GOOS, runtime::GOARCH) or not testenv::has_cx() {
+        t.skip("skipped due to lack of race detector support / CX")
     }
     let mutable cmd = exec::command(testenv::go_tool_path(t), "test", "-cover", "-race")
     cmd.dir = filepath::join("testdata", "issue56006")

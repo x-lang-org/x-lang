@@ -2,13 +2,13 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 //x:build ignore
-// mkpost processes the output of cgo -godefs to
+// mkpost processes the output of cx -godefs to
 // modify the generated types. It is used to clean up
 // the syscall API in an architecture specific manner.
 //
-// mkpost is run after cgo -godefs by mkall.sh.
+// mkpost is run after cx -godefs by mkall.sh.
 
-// X 0.0.2 — src/syscall/mkpost.x
+// X 0.0.3 — src/syscall/mkpost.x
 module main
 
 import fmt
@@ -31,7 +31,7 @@ function main() {
         goarch == "s390x" and goos == "linux" => {
             let mutable re = regexp::must_compile("ptrace(Psw|Fpregs|Per)")
             s = re.replace_all_string(s, "Ptrace$1")
-            re = regexp::must_compile("Pad_cgo[A-Za-z0-9_]*")
+            re = regexp::must_compile("Pad_cx[A-Za-z0-9_]*")
             s = re.replace_all_string(s, "_")
             s = strings::replace(s, "X__val", "MKPOSTFSIDVAL", 1)
             s = strings::replace(s, "X__ifi_pad", "MKPOSTIFIPAD", 1)
@@ -53,7 +53,7 @@ function main() {
     if err != nil {
         log::fatal(err)
     }
-    let mutable re = regexp::must_compile("(cgo -godefs [a-zA-Z0-9_]+\\.go.*)")
+    let mutable re = regexp::must_compile("(cx -godefs [a-zA-Z0-9_]+\\.go.*)")
     s = re.replace_all_string(b as string, "$1 | go run mkpost.go")
     fmt::print(s)
 }

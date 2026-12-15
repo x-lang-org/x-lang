@@ -20,7 +20,7 @@
 // Both algorithms ultimately call mspan.sweep, which sweeps a single
 // heap span.
 
-// X 0.0.2 — src/runtime/mgcsweep.x
+// X 0.0.3 — src/runtime/mgcsweep.x
 module runtime
 
 import internal.runtime.atomic

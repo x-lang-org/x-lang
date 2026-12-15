@@ -15,5 +15,5 @@
 // will always be observed to happen in exactly that order by another thread.
 // 
 
-// X 0.0.2 — src/internal/runtime/atomic/doc.x
+// X 0.0.3 — src/internal/runtime/atomic/doc.x
 module atomic

@@ -4,7 +4,7 @@
 // Package unicode provides data and functions to test some properties of
 // Unicode code points.
 
-// X 0.0.2 — src/unicode/letter.x
+// X 0.0.3 — src/unicode/letter.x
 module unicode
 
 export const MAX_RUNE = '\U0010FFFF'

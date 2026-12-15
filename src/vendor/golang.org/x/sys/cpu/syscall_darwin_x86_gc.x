@@ -5,7 +5,7 @@
 // system call on Darwin without depending on x/sys/unix.
 //x:build darwin && amd64 && gc
 
-// X 0.0.2 — src/vendor/golang.org/x/sys/cpu/syscall_darwin_x86_gc.x
+// X 0.0.3 — src/vendor/golang.org/x/sys/cpu/syscall_darwin_x86_gc.x
 module cpu
 
 import syscall
@@ -77,6 +77,6 @@ function sysctlbyname(name: &byte, old: &byte, oldlen: &uintptr, new: &byte, new
 // Implemented in the runtime package (runtime/sys_darwin.go)
 extern function syscall_syscall6(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, Errno)
 
-//x:cgo_import_dynamic libc_sysctl sysctl "/usr/lib/libSystem.B.dylib"
-//x:cgo_import_dynamic libc_sysctlbyname sysctlbyname "/usr/lib/libSystem.B.dylib"
+//x:cx_import_dynamic libc_sysctl sysctl "/usr/lib/libSystem.B.dylib"
+//x:cx_import_dynamic libc_sysctlbyname sysctlbyname "/usr/lib/libSystem.B.dylib"
 //x:linkname syscall_syscall6 syscall.syscall6

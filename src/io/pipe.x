@@ -4,7 +4,7 @@
 // Pipe adapter to connect code expecting an io.Reader
 // with code expecting an io.Writer.
 
-// X 0.0.2 — src/io/pipe.x
+// X 0.0.3 — src/io/pipe.x
 module io
 
 import errors

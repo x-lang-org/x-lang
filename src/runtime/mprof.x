@@ -4,7 +4,7 @@
 // Malloc profiling.
 // Patterned after tcmalloc's algorithms; shorter code.
 
-// X 0.0.2 — src/runtime/mprof.x
+// X 0.0.3 — src/runtime/mprof.x
 module runtime
 
 import internal.abi
@@ -455,7 +455,7 @@ function saveblockevent(cycles: int64, rate: int64, mutable skip: integer, which
     let mutable gp = getg_inner()
     let mutable mp = acquirem_inner()
     let mutable nstk: integer = 0
-    if tracefpunwindoff() or gp.m.has_cgo_on_stack() {
+    if tracefpunwindoff() or gp.m.has_cx_on_stack() {
         if gp.m.curg == nil or gp.m.curg == gp {
             nstk = callers_inner(skip, mp.prof_stack)
         } else {

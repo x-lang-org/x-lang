@@ -15,7 +15,7 @@
 // using the sources in the named branch (default origin/master,
 // to avoid accidentally including local commits).
 
-// X 0.0.2 — src/cmd/go/internal/fips140/mkzip.x
+// X 0.0.3 — src/cmd/go/internal/fips140/mkzip.x
 module main
 
 import archive.zip

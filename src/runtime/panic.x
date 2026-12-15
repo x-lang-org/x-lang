@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/panic.x
+// X 0.0.3 — src/runtime/panic.x
 module runtime
 
 import internal.abi
@@ -1356,7 +1356,7 @@ function should_push_sigpanic(gp: &G_inner, pc: uintptr, lr: uintptr) -> boolean
     if pc == 0 {
         return false
     }
-    if gp.m.incgo or findfunc(pc).valid() {
+    if gp.m.incx or findfunc(pc).valid() {
         return true
     }
     if findfunc(lr).valid() {

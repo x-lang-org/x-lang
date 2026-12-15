@@ -9,7 +9,7 @@
 // it in our own nicer implementation, either here or in
 // syscall_solaris.go or syscall_unix.go.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/syscall_solaris.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/sys/unix/syscall_solaris.x
 module unix
 
 import fmt
@@ -792,7 +792,7 @@ export function (mutable e: &EventPort).get_one(t: &Timespec) -> (&PortEvent, Er
     return (p, nil)
 }
 
-// EventPort.pe_int_to_ext converts a cgo portEvent struct into the friendlier PortEvent
+// EventPort.pe_int_to_ext converts a cx portEvent struct into the friendlier PortEvent
 // NOTE: Always call this function while holding the e.mu mutex
 function (e: &EventPort).pe_int_to_ext(pe_int: &PortEvent_inner, mutable pe_ext: &PortEvent) -> Error {
     if e.cookies == nil {

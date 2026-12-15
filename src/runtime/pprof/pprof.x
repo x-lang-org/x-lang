@@ -73,7 +73,7 @@
 // For more information about pprof, see
 // https://github.com/google/pprof/blob/main/doc/README.md.
 
-// X 0.0.2 — src/runtime/pprof/pprof.x
+// X 0.0.3 — src/runtime/pprof/pprof.x
 module pprof
 
 import bufio

@@ -5,7 +5,7 @@
 //
 // See the testing/synctest package for function documentation.
 
-// X 0.0.2 — src/internal/synctest/synctest.x
+// X 0.0.3 — src/internal/synctest/synctest.x
 module synctest
 
 import internal.abi

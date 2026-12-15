@@ -12,7 +12,7 @@
 //
 // See calibrate.md for more details.
 
-// X 0.0.2 — src/math/big/calibrate_graph.x
+// X 0.0.3 — src/math/big/calibrate_graph.x
 module main
 
 import bytes

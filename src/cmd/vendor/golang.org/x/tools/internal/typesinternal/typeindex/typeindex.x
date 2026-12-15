@@ -6,7 +6,7 @@
 // is referenced and, if so, where from; or of the [inspector.Cursor] for
 // the declaration of a particular [types.Object] symbol.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/internal/typesinternal/typeindex/typeindex.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/tools/internal/typesinternal/typeindex/typeindex.x
 module typeindex
 
 import encoding.binary

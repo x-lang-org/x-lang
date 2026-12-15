@@ -32,7 +32,7 @@
 // atomic           check for common mistakes using the sync/atomic package
 // bools            check for common mistakes involving boolean operators
 // buildtag         check //go:build and // +build directives
-// cgocall          detect some violations of the cgo pointer passing rules
+// cxcall          detect some violations of the cx pointer passing rules
 // composites       check for unkeyed composite literals
 // copylocks        check for locks erroneously passed by value
 // defers           report common mistakes in defer statements
@@ -80,5 +80,5 @@
 // emit analysis diagnostics (and errors) in JSON format
 // 
 
-// X 0.0.2 — src/cmd/vet/doc.x
+// X 0.0.3 — src/cmd/vet/doc.x
 module main

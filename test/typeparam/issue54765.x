@@ -4,14 +4,14 @@
 // license that can be found in the LICENSE file.
 // Test that not-in-heap types cannot be used as type
 // arguments. (pointer-to-nih types are okay though.)
-//x:build cgo
+//x:build cx
 
 // X 0.0.1 — test/typeparam/issue54765.x
 module p
 
-import runtime.cgo
+import runtime.cx
 
-function implicit(mutable ptr: &cgo::Incomplete) {
+function implicit(mutable ptr: &cx::Incomplete) {
     g(ptr)
     g(&ptr)
 }

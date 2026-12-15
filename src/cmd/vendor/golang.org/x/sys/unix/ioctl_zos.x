@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build zos && s390x
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/ioctl_zos.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/sys/unix/ioctl_zos.x
 module unix
 
 import runtime

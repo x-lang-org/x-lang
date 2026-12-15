@@ -5,7 +5,7 @@
 // mkpreempt generates the asyncPreempt functions for each
 // architecture.
 
-// X 0.0.2 — src/runtime/mkpreempt.x
+// X 0.0.3 — src/runtime/mkpreempt.x
 module main
 
 import bytes

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/link/internal/loader/symbolbuilder.x
+// X 0.0.3 — src/cmd/link/internal/loader/symbolbuilder.x
 module loader
 
 import cmd.internal.goobj
@@ -107,8 +107,8 @@ export function (mutable sb: &SymbolBuilder).extname() -> string {
     return sb.l.sym_extname(sb.sym_idx)
 }
 
-export function (mutable sb: &SymbolBuilder).cgo_export_dynamic() -> boolean {
-    return sb.l.attr_cgo_export_dynamic(sb.sym_idx)
+export function (mutable sb: &SymbolBuilder).cx_export_dynamic() -> boolean {
+    return sb.l.attr_cx_export_dynamic(sb.sym_idx)
 }
 
 export function (mutable sb: &SymbolBuilder).dynimplib() -> string {

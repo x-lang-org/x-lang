@@ -4,10 +4,10 @@
 // This file contains main runtime AIX syscalls.
 // Pollset syscalls are in netpoll_aix.go.
 // The implementation is based on Solaris and Windows.
-// Each syscall is made by calling its libc symbol using asmcgocall and asmsyscall6
+// Each syscall is made by calling its libc symbol using asmcxcall and asmsyscall6
 // assembly functions.
 
-// X 0.0.2 — src/runtime/os2_aix.x
+// X 0.0.3 — src/runtime/os2_aix.x
 module runtime
 
 import internal.runtime.sys
@@ -122,7 +122,7 @@ function syscall0(mutable fn: &LibFunc) -> (uintptr, uintptr) {
         reset_libcall = false
     }
     let mutable c = Libcall { fn: fn as unsafe::Pointer as uintptr, n: 0, args: (&fn) as unsafe::Pointer as uintptr }
-    asmcgocall((&asmsyscall6) as unsafe::Pointer, (&c) as unsafe::Pointer)
+    asmcxcall((&asmsyscall6) as unsafe::Pointer, (&c) as unsafe::Pointer)
     if reset_libcall {
         mp.libcallsp = 0
     }
@@ -143,7 +143,7 @@ function syscall1(fn: &LibFunc, mutable a0: uintptr) -> (uintptr, uintptr) {
         reset_libcall = false
     }
     let mutable c = Libcall { fn: fn as unsafe::Pointer as uintptr, n: 1, args: (&a0) as unsafe::Pointer as uintptr }
-    asmcgocall((&asmsyscall6) as unsafe::Pointer, (&c) as unsafe::Pointer)
+    asmcxcall((&asmsyscall6) as unsafe::Pointer, (&c) as unsafe::Pointer)
     if reset_libcall {
         mp.libcallsp = 0
     }
@@ -152,7 +152,7 @@ function syscall1(fn: &LibFunc, mutable a0: uintptr) -> (uintptr, uintptr) {
 
 //x:nowritebarrier
 //x:nosplit
-//x:cgo_unsafe_args
+//x:cx_unsafe_args
 function syscall2(fn: &LibFunc, mutable a0: uintptr, a1: uintptr) -> (uintptr, uintptr) {
     let gp = getg_inner()
     let mutable mp = gp.m
@@ -165,7 +165,7 @@ function syscall2(fn: &LibFunc, mutable a0: uintptr, a1: uintptr) -> (uintptr, u
         reset_libcall = false
     }
     let mutable c = Libcall { fn: fn as unsafe::Pointer as uintptr, n: 2, args: (&a0) as unsafe::Pointer as uintptr }
-    asmcgocall((&asmsyscall6) as unsafe::Pointer, (&c) as unsafe::Pointer)
+    asmcxcall((&asmsyscall6) as unsafe::Pointer, (&c) as unsafe::Pointer)
     if reset_libcall {
         mp.libcallsp = 0
     }
@@ -174,7 +174,7 @@ function syscall2(fn: &LibFunc, mutable a0: uintptr, a1: uintptr) -> (uintptr, u
 
 //x:nowritebarrier
 //x:nosplit
-//x:cgo_unsafe_args
+//x:cx_unsafe_args
 function syscall3(fn: &LibFunc, mutable a0: uintptr, a1: uintptr, a2: uintptr) -> (uintptr, uintptr) {
     let gp = getg_inner()
     let mutable mp = gp.m
@@ -187,7 +187,7 @@ function syscall3(fn: &LibFunc, mutable a0: uintptr, a1: uintptr, a2: uintptr) -
         reset_libcall = false
     }
     let mutable c = Libcall { fn: fn as unsafe::Pointer as uintptr, n: 3, args: (&a0) as unsafe::Pointer as uintptr }
-    asmcgocall((&asmsyscall6) as unsafe::Pointer, (&c) as unsafe::Pointer)
+    asmcxcall((&asmsyscall6) as unsafe::Pointer, (&c) as unsafe::Pointer)
     if reset_libcall {
         mp.libcallsp = 0
     }
@@ -196,7 +196,7 @@ function syscall3(fn: &LibFunc, mutable a0: uintptr, a1: uintptr, a2: uintptr) -
 
 //x:nowritebarrier
 //x:nosplit
-//x:cgo_unsafe_args
+//x:cx_unsafe_args
 function syscall4(fn: &LibFunc, mutable a0: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, uintptr) {
     let gp = getg_inner()
     let mutable mp = gp.m
@@ -209,7 +209,7 @@ function syscall4(fn: &LibFunc, mutable a0: uintptr, a1: uintptr, a2: uintptr, a
         reset_libcall = false
     }
     let mutable c = Libcall { fn: fn as unsafe::Pointer as uintptr, n: 4, args: (&a0) as unsafe::Pointer as uintptr }
-    asmcgocall((&asmsyscall6) as unsafe::Pointer, (&c) as unsafe::Pointer)
+    asmcxcall((&asmsyscall6) as unsafe::Pointer, (&c) as unsafe::Pointer)
     if reset_libcall {
         mp.libcallsp = 0
     }
@@ -218,7 +218,7 @@ function syscall4(fn: &LibFunc, mutable a0: uintptr, a1: uintptr, a2: uintptr, a
 
 //x:nowritebarrier
 //x:nosplit
-//x:cgo_unsafe_args
+//x:cx_unsafe_args
 function syscall5(fn: &LibFunc, mutable a0: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr) -> (uintptr, uintptr) {
     let gp = getg_inner()
     let mutable mp = gp.m
@@ -231,7 +231,7 @@ function syscall5(fn: &LibFunc, mutable a0: uintptr, a1: uintptr, a2: uintptr, a
         reset_libcall = false
     }
     let mutable c = Libcall { fn: fn as unsafe::Pointer as uintptr, n: 5, args: (&a0) as unsafe::Pointer as uintptr }
-    asmcgocall((&asmsyscall6) as unsafe::Pointer, (&c) as unsafe::Pointer)
+    asmcxcall((&asmsyscall6) as unsafe::Pointer, (&c) as unsafe::Pointer)
     if reset_libcall {
         mp.libcallsp = 0
     }
@@ -240,7 +240,7 @@ function syscall5(fn: &LibFunc, mutable a0: uintptr, a1: uintptr, a2: uintptr, a
 
 //x:nowritebarrier
 //x:nosplit
-//x:cgo_unsafe_args
+//x:cx_unsafe_args
 function syscall6(fn: &LibFunc, mutable a0: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr) -> (uintptr, uintptr) {
     let gp = getg_inner()
     let mutable mp = gp.m
@@ -253,7 +253,7 @@ function syscall6(fn: &LibFunc, mutable a0: uintptr, a1: uintptr, a2: uintptr, a
         reset_libcall = false
     }
     let mutable c = Libcall { fn: fn as unsafe::Pointer as uintptr, n: 6, args: (&a0) as unsafe::Pointer as uintptr }
-    asmcgocall((&asmsyscall6) as unsafe::Pointer, (&c) as unsafe::Pointer)
+    asmcxcall((&asmsyscall6) as unsafe::Pointer, (&c) as unsafe::Pointer)
     if reset_libcall {
         mp.libcallsp = 0
     }
@@ -595,52 +595,52 @@ function signal_m(mp: &M_inner, sig: integer) {
     syscall2(&libpthread_kill, mp.procid as Pthread as uintptr, sig as uintptr)
 }
 
-//x:cgo_import_dynamic libc___n_pthreads __n_pthreads "libpthread.a/shr_xpg5_64.o"
-//x:cgo_import_dynamic libc___mod_init __mod_init "libc.a/shr_64.o"
+//x:cx_import_dynamic libc___n_pthreads __n_pthreads "libpthread.a/shr_xpg5_64.o"
+//x:cx_import_dynamic libc___mod_init __mod_init "libc.a/shr_64.o"
 //x:linkname libc_n_pthreads libc___n_pthreads
 //x:linkname libc_mod_init libc___mod_init
-//x:cgo_import_dynamic libc__Errno _Errno "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_clock_gettime clock_gettime "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_close close "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_exit _exit "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_getpid getpid "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_getsystemcfg getsystemcfg "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_kill kill "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_madvise madvise "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_malloc malloc "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_mmap mmap "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_mprotect mprotect "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_munmap munmap "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_open open "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_pipe pipe "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_raise raise "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_read read "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_sched_yield sched_yield "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_sem_init sem_init "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_sem_post sem_post "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_sem_timedwait sem_timedwait "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_sem_wait sem_wait "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_setitimer setitimer "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_sigaction sigaction "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_sigaltstack sigaltstack "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_sysconf sysconf "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_usleep usleep "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_write write "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_getuid getuid "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_geteuid geteuid "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_getgid getgid "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_getegid getegid "libc.a/shr_64.o"
-//x:cgo_import_dynamic libpthread___pth_init __pth_init "libpthread.a/shr_xpg5_64.o"
-//x:cgo_import_dynamic libpthread_attr_destroy pthread_attr_destroy "libpthread.a/shr_xpg5_64.o"
-//x:cgo_import_dynamic libpthread_attr_init pthread_attr_init "libpthread.a/shr_xpg5_64.o"
-//x:cgo_import_dynamic libpthread_attr_getstacksize pthread_attr_getstacksize "libpthread.a/shr_xpg5_64.o"
-//x:cgo_import_dynamic libpthread_attr_setstacksize pthread_attr_setstacksize "libpthread.a/shr_xpg5_64.o"
-//x:cgo_import_dynamic libpthread_attr_setdetachstate pthread_attr_setdetachstate "libpthread.a/shr_xpg5_64.o"
-//x:cgo_import_dynamic libpthread_attr_setstackaddr pthread_attr_setstackaddr "libpthread.a/shr_xpg5_64.o"
-//x:cgo_import_dynamic libpthread_create pthread_create "libpthread.a/shr_xpg5_64.o"
-//x:cgo_import_dynamic libpthread_sigthreadmask sigthreadmask "libpthread.a/shr_xpg5_64.o"
-//x:cgo_import_dynamic libpthread_self pthread_self "libpthread.a/shr_xpg5_64.o"
-//x:cgo_import_dynamic libpthread_kill pthread_kill "libpthread.a/shr_xpg5_64.o"
+//x:cx_import_dynamic libc__Errno _Errno "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_clock_gettime clock_gettime "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_close close "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_exit _exit "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_getpid getpid "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_getsystemcfg getsystemcfg "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_kill kill "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_madvise madvise "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_malloc malloc "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_mmap mmap "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_mprotect mprotect "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_munmap munmap "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_open open "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_pipe pipe "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_raise raise "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_read read "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_sched_yield sched_yield "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_sem_init sem_init "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_sem_post sem_post "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_sem_timedwait sem_timedwait "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_sem_wait sem_wait "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_setitimer setitimer "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_sigaction sigaction "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_sigaltstack sigaltstack "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_sysconf sysconf "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_usleep usleep "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_write write "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_getuid getuid "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_geteuid geteuid "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_getgid getgid "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_getegid getegid "libc.a/shr_64.o"
+//x:cx_import_dynamic libpthread___pth_init __pth_init "libpthread.a/shr_xpg5_64.o"
+//x:cx_import_dynamic libpthread_attr_destroy pthread_attr_destroy "libpthread.a/shr_xpg5_64.o"
+//x:cx_import_dynamic libpthread_attr_init pthread_attr_init "libpthread.a/shr_xpg5_64.o"
+//x:cx_import_dynamic libpthread_attr_getstacksize pthread_attr_getstacksize "libpthread.a/shr_xpg5_64.o"
+//x:cx_import_dynamic libpthread_attr_setstacksize pthread_attr_setstacksize "libpthread.a/shr_xpg5_64.o"
+//x:cx_import_dynamic libpthread_attr_setdetachstate pthread_attr_setdetachstate "libpthread.a/shr_xpg5_64.o"
+//x:cx_import_dynamic libpthread_attr_setstackaddr pthread_attr_setstackaddr "libpthread.a/shr_xpg5_64.o"
+//x:cx_import_dynamic libpthread_create pthread_create "libpthread.a/shr_xpg5_64.o"
+//x:cx_import_dynamic libpthread_sigthreadmask sigthreadmask "libpthread.a/shr_xpg5_64.o"
+//x:cx_import_dynamic libpthread_self pthread_self "libpthread.a/shr_xpg5_64.o"
+//x:cx_import_dynamic libpthread_kill pthread_kill "libpthread.a/shr_xpg5_64.o"
 //x:linkname libc_errno libc__Errno
 //x:linkname libc_clock_gettime libc_clock_gettime
 //x:linkname libc_close libc_close

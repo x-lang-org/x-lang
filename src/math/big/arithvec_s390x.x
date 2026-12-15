@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !math_big_pure_go
 
-// X 0.0.2 — src/math/big/arithvec_s390x.x
+// X 0.0.3 — src/math/big/arithvec_s390x.x
 module big
 
 import internal.cpu

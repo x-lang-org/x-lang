@@ -4,7 +4,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/x/types/tuple.x
+// X 0.0.3 — src/x/types/tuple.x
 module types
 
 // A Tuple represents an ordered list of variables; a nil *Tuple is a valid (empty) tuple.

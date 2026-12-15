@@ -6,7 +6,6 @@
 
 #include "textflag.h"
 #include "go_asm.h"
-#include "go_asm_compat.h"
 
 DATA p256<>+0x00(SB)/8, $0xffffffff00000001 // P256
 DATA p256<>+0x08(SB)/8, $0x0000000000000000 // P256

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build dragonfly || freebsd || linux
 
-// X 0.0.2 — src/runtime/lock_futex.x
+// X 0.0.3 — src/runtime/lock_futex.x
 module runtime
 
 import internal.runtime.atomic
@@ -35,14 +35,14 @@ function notesleep(mutable n: &Note) {
         throw("notesleep not on g0")
     }
     let mutable ns = (-1) as int64
-    if *cgo_yield_inner != nil {
+    if *cx_yield_inner != nil {
         ns = 10e6
     }
     while atomic::load(key32(&n.key)) == 0 {
         gp.m.blocked = true
         futexsleep(key32(&n.key), 0, ns)
-        if *cgo_yield_inner != nil {
-            asmcgocall(*cgo_yield_inner, nil)
+        if *cx_yield_inner != nil {
+            asmcxcall(*cx_yield_inner, nil)
         }
         gp.m.blocked = false
     }
@@ -55,14 +55,14 @@ function notesleep(mutable n: &Note) {
 function notetsleep_internal(mutable n: &Note, mutable ns: int64) -> boolean {
     let mutable gp = getg_inner()
     if ns < 0 {
-        if *cgo_yield_inner != nil {
+        if *cx_yield_inner != nil {
             ns = 10e6
         }
         while atomic::load(key32(&n.key)) == 0 {
             gp.m.blocked = true
             futexsleep(key32(&n.key), 0, ns)
-            if *cgo_yield_inner != nil {
-                asmcgocall(*cgo_yield_inner, nil)
+            if *cx_yield_inner != nil {
+                asmcxcall(*cx_yield_inner, nil)
             }
             gp.m.blocked = false
         }
@@ -73,13 +73,13 @@ function notetsleep_internal(mutable n: &Note, mutable ns: int64) -> boolean {
     }
     let deadline = nanotime_inner() + ns
     loop {
-        if *cgo_yield_inner != nil and ns > 10e6 {
+        if *cx_yield_inner != nil and ns > 10e6 {
             ns = 10e6
         }
         gp.m.blocked = true
         futexsleep(key32(&n.key), 0, ns)
-        if *cgo_yield_inner != nil {
-            asmcgocall(*cgo_yield_inner, nil)
+        if *cx_yield_inner != nil {
+            asmcxcall(*cx_yield_inner, nil)
         }
         gp.m.blocked = false
         if atomic::load(key32(&n.key)) != 0 {

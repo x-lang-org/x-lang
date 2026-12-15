@@ -20,7 +20,7 @@
 // The numbers n and c, when they follow a code, are encoded as varints
 // using the same encoding as encoding/binary's Uvarint.
 
-// X 0.0.2 — src/cmd/internal/gcprog/gcprog.x
+// X 0.0.3 — src/cmd/internal/gcprog/gcprog.x
 module gcprog
 
 import fmt

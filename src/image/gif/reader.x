@@ -9,7 +9,7 @@
 // calling [Decode] or [DecodeAll]; see those functions and the "Security
 // Considerations" section in the [image] package documentation.
 
-// X 0.0.2 — src/image/gif/reader.x
+// X 0.0.3 — src/image/gif/reader.x
 module gif
 
 import bufio

@@ -5,7 +5,7 @@
 // It takes a []byte as source which can then be tokenized
 // through repeated calls to the Scan method.
 
-// X 0.0.2 — src/x/scanner/scanner.x
+// X 0.0.3 — src/x/scanner/scanner.x
 module scanner
 
 import bytes

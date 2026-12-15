@@ -8,7 +8,7 @@
 // intended to be used as a helper by other analyzers; it reports no
 // diagnostics of its own.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/internal/analysis/typeindex/typeindex.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/tools/internal/analysis/typeindex/typeindex.x
 module typeindex
 
 import reflect

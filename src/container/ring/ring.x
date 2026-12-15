@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package ring implements operations on circular lists.
 
-// X 0.0.2 — src/container/ring/ring.x
+// X 0.0.3 — src/container/ring/ring.x
 module ring
 
 // A Ring is an element of a circular list, or ring.

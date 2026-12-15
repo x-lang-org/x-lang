@@ -28,7 +28,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-// X 0.0.2 — src/cmd/link/internal/ld/symtab.x
+// X 0.0.3 — src/cmd/link/internal/ld/symtab.x
 module ld
 
 import cmd.internal.obj
@@ -102,7 +102,7 @@ function putelfsym(mutable ctxt: &Link, x: loader::Sym, typ: elf::SymType, curbi
     if (ldr.is_file_local(x) and not is_static_tmp(sname)) or ldr.attr_visibility_hidden(x) or ldr.attr_local(x) or (ldr.is_content_hashed(x) and ldr.sym_type(x).is_text()) {
         bind = elf::STB_LOCAL
     }
-    if not ctxt.dynlinking_go() and ctxt.target.is_external() and not ldr.attr_cgo_export_static(x) and elfshnum != elf::SHN_UNDEF {
+    if not ctxt.dynlinking_go() and ctxt.target.is_external() and not ldr.attr_cx_export_static(x) and elfshnum != elf::SHN_UNDEF {
         bind = elf::STB_LOCAL
     }
     if ctxt.target.link_mode == LINK_EXTERNAL and elfshnum != elf::SHN_UNDEF {
@@ -667,7 +667,7 @@ function mangle_abi_name(mutable ctxt: &Link, mutable ldr: &loader::Loader, x: l
         }
     }
     if ctxt.target.is_shared() {
-        if ldr.sym_type(x).is_text() and ldr.sym_version(x) == sym::SYM_VER_ABI_INTERNAL and not ldr.attr_cgo_export(x) and not strings::has_prefix(name, "type:") {
+        if ldr.sym_type(x).is_text() and ldr.sym_version(x) == sym::SYM_VER_ABI_INTERNAL and not ldr.attr_cx_export(x) and not strings::has_prefix(name, "type:") {
             name = fmt::sprintf("%s.abiinternal", name)
         }
     }

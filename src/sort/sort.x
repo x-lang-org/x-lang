@@ -4,7 +4,7 @@
 //x:generate go run gen_sort_variants.go
 // Package sort provides primitives for sorting slices and user-defined collections.
 
-// X 0.0.2 — src/sort/sort.x
+// X 0.0.3 — src/sort/sort.x
 module sort
 
 import math.bits

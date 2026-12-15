@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Netlink sockets and messages
 
-// X 0.0.2 — src/syscall/netlink_linux.x
+// X 0.0.3 — src/syscall/netlink_linux.x
 module syscall
 
 import sync as sync_pkg

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !purego
 
-// X 0.0.2 — src/crypto/internal/fips140/ecdsa/ecdsa_s390x.x
+// X 0.0.3 — src/crypto/internal/fips140/ecdsa/ecdsa_s390x.x
 module ecdsa
 
 import crypto.internal.fips140.bigmod

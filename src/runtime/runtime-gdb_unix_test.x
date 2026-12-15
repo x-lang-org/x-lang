@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix
 
-// X 0.0.2 — src/runtime/runtime-gdb_unix_test.x
+// X 0.0.3 — src/runtime/runtime-gdb_unix_test.x
 module runtime_test
 
 import bytes
@@ -174,7 +174,7 @@ export function test_gdb_core_signal_backtrace(mutable t: &testing::T) {
     }
 }
 
-const CORE_CRASH_THREAD_SOURCE = "\npackage main\n\n/*\n#cgo CFLAGS: -g -O0\n#include <stdio.h>\n#include <stddef.h>\nvoid trigger_crash()\n{\n\tint* ptr = NULL;\n\t*ptr = 1024;\n}\n*/\nimport \"C\"\nimport (\n\t\"flag\"\n\t\"fmt\"\n\t\"os\"\n\t\"runtime/debug\"\n\t\"syscall\"\n)\n\nfunc enableCore() {\n\tdebug.SetTraceback(\"crash\")\n\n\tvar lim syscall.Rlimit\n\terr := syscall.Getrlimit(syscall.RLIMIT_CORE, &lim)\n\tif err != nil {\n\t\tpanic(fmt.Sprintf(\"error getting rlimit: %v\", err))\n\t}\n\tlim.Cur = lim.Max\n\tfmt.Fprintf(os.Stderr, \"Setting RLIMIT_CORE = %+#v\\n\", lim)\n\terr = syscall.Setrlimit(syscall.RLIMIT_CORE, &lim)\n\tif err != nil {\n\t\tpanic(fmt.Sprintf(\"error setting rlimit: %v\", err))\n\t}\n}\n\nfunc main() {\n\tflag.Parse()\n\n\tenableCore()\n\n\tC.trigger_crash()\n}\n"
+const CORE_CRASH_THREAD_SOURCE = "\npackage main\n\n/*\n#cx CFLAGS: -g -O0\n#include <stdio.h>\n#include <stddef.h>\nvoid trigger_crash()\n{\n\tint* ptr = NULL;\n\t*ptr = 1024;\n}\n*/\nimport \"C\"\nimport (\n\t\"flag\"\n\t\"fmt\"\n\t\"os\"\n\t\"runtime/debug\"\n\t\"syscall\"\n)\n\nfunc enableCore() {\n\tdebug.SetTraceback(\"crash\")\n\n\tvar lim syscall.Rlimit\n\terr := syscall.Getrlimit(syscall.RLIMIT_CORE, &lim)\n\tif err != nil {\n\t\tpanic(fmt.Sprintf(\"error getting rlimit: %v\", err))\n\t}\n\tlim.Cur = lim.Max\n\tfmt.Fprintf(os.Stderr, \"Setting RLIMIT_CORE = %+#v\\n\", lim)\n\terr = syscall.Setrlimit(syscall.RLIMIT_CORE, &lim)\n\tif err != nil {\n\t\tpanic(fmt.Sprintf(\"error setting rlimit: %v\", err))\n\t}\n}\n\nfunc main() {\n\tflag.Parse()\n\n\tenableCore()\n\n\tC.trigger_crash()\n}\n"
 
 // test_gdb_core_crash_thread_backtrace tests that runtime could let the fault thread to crash process
 // and make fault thread as number one thread while gdb in a core file
@@ -186,7 +186,7 @@ export function test_gdb_core_crash_thread_backtrace(mutable t: &testing::T) {
         t.skip("Backtrace through signal handler only works on 386 and amd64")
     }
     testenv::skip_flaky(t, 65138)
-    testenv::must_have_cgo(t)
+    testenv::must_have_cx(t)
     check_gdb_environment(t)
     t.parallel()
     check_gdb_version(t)

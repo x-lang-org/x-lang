@@ -5,7 +5,7 @@
 // See “Floating-Point Printing and Parsing Can Be Simple And Fast”,
 // https://research.swtch.com/fp
 
-// X 0.0.2 — src/internal/strconv/uscale.x
+// X 0.0.3 — src/internal/strconv/uscale.x
 module strconv
 
 import math.bits

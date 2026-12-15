@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // go mod edit
 
-// X 0.0.2 — src/cmd/go/internal/modcmd/edit.x
+// X 0.0.3 — src/cmd/go/internal/modcmd/edit.x
 module modcmd
 
 import bytes

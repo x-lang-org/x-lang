@@ -5,7 +5,6 @@
 //go:build asan
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 
 #define RARG0 R3
@@ -87,19 +86,19 @@ TEXT	asancall<>(SB), NOSPLIT, $0-0
 	// Get info from the current goroutine
 	MOVD	runtime·tls_g(SB), R10  // g offset in TLS
 	MOVD	0(R10), g
-	MOVD	g_m(g), R7		// m for g
+	MOVD	G_inner_m(g), R7		// m for g
 	MOVD	R1, R16			// callee-saved, preserved across C call
 
 	// Switch to g0 stack if we aren't already on g0 or gsignal.
-	MOVD	m_gsignal(R7), R10
+	MOVD	M_inner_gsignal(R7), R10
 	CMP	R10, g
 	BEQ	call
 
-	MOVD	m_g0(R7), R10
+	MOVD	M_inner_g0(R7), R10
 	CMP	R10, g
 	BEQ	call
 
-	MOVD	(g_sched+gobuf_sp)(R10), R1 // switch R1
+	MOVD	(G_inner_sched+Gobuf_sp)(R10), R1 // switch R1
 
 call:
 	// prepare frame for C ABI

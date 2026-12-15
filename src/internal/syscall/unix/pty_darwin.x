@@ -2,13 +2,13 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/internal/syscall/unix/pty_darwin.x
+// X 0.0.3 — src/internal/syscall/unix/pty_darwin.x
 module unix
 
 import internal.abi
 import unsafe
 
-//x:cgo_import_dynamic libc_grantpt grantpt "/usr/lib/libSystem.B.dylib"
+//x:cx_import_dynamic libc_grantpt grantpt "/usr/lib/libSystem.B.dylib"
 extern function libc_grantpt_trampoline()
 
 //x:linkname grantpt internal/syscall/unix.Grantpt
@@ -20,7 +20,7 @@ export function grantpt(fd: integer) -> Error {
     return nil
 }
 
-//x:cgo_import_dynamic libc_unlockpt unlockpt "/usr/lib/libSystem.B.dylib"
+//x:cx_import_dynamic libc_unlockpt unlockpt "/usr/lib/libSystem.B.dylib"
 extern function libc_unlockpt_trampoline()
 
 //x:linkname unlockpt internal/syscall/unix.Unlockpt
@@ -32,7 +32,7 @@ export function unlockpt(fd: integer) -> Error {
     return nil
 }
 
-//x:cgo_import_dynamic libc_ptsname_r ptsname_r "/usr/lib/libSystem.B.dylib"
+//x:cx_import_dynamic libc_ptsname_r ptsname_r "/usr/lib/libSystem.B.dylib"
 extern function libc_ptsname_r_trampoline()
 
 //x:linkname ptsname internal/syscall/unix.Ptsname
@@ -51,7 +51,7 @@ export function ptsname(fd: integer) -> (string, Error) {
     return (buf as string, nil)
 }
 
-//x:cgo_import_dynamic libc_posix_openpt posix_openpt "/usr/lib/libSystem.B.dylib"
+//x:cx_import_dynamic libc_posix_openpt posix_openpt "/usr/lib/libSystem.B.dylib"
 extern function libc_posix_openpt_trampoline()
 
 //x:linkname posix_openpt internal/syscall/unix.PosixOpenpt

@@ -3,11 +3,10 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "textflag.h"
 #include "time_windows.h"
-#include "cgo/abi_amd64.h"
+#include "cx/abi_amd64.h"
 
 // Offsets into Thread Environment Block (pointer in GS)
 #define TEB_TlsSlots 0x1480
@@ -65,17 +64,17 @@ TEXT runtime·sigresume(SB),NOSPLIT|NOFRAME,$0
 
 TEXT runtime·exceptiontramp(SB),NOSPLIT|NOFRAME,$0
 	// PExceptionPointers already on CX
-	MOVQ	$const_callbackVEH, DX
+	MOVQ	$const_CALLBACK_VEH, DX
 	JMP	sigtramp<>(SB)
 
 TEXT runtime·firstcontinuetramp(SB),NOSPLIT|NOFRAME,$0-0
 	// PExceptionPointers already on CX
-	MOVQ	$const_callbackFirstVCH, DX
+	MOVQ	$const_CALLBACK_FIRST_VCH, DX
 	JMP	sigtramp<>(SB)
 
 TEXT runtime·lastcontinuetramp(SB),NOSPLIT|NOFRAME,$0-0
 	// PExceptionPointers already on CX
-	MOVQ	$const_callbackLastVCH, DX
+	MOVQ	$const_CALLBACK_LAST_VCH, DX
 	JMP	sigtramp<>(SB)
 
 TEXT runtime·sehtramp(SB),NOSPLIT,$40-0
@@ -111,7 +110,7 @@ TEXT runtime·sehtramp(SB),NOSPLIT,$40-0
 	RET
 
 TEXT runtime·callbackasm1(SB),NOSPLIT|NOFRAME,$0
-	// Construct args vector for cgocallback().
+	// Construct args vector for cxcallback().
 	// By windows/amd64 calling convention first 4 args are in CX, DX, R8, R9
 	// args from the 5th on are on the stack.
 	// In any case, even if function has 0,1,2,3,4 args, there is reserved
@@ -140,21 +139,21 @@ TEXT runtime·callbackasm1(SB),NOSPLIT|NOFRAME,$0
 	PUSH_REGS_HOST_TO_ABI0()
 
 	// Create a struct callbackArgs on our stack to be passed as
-	// the "frame" to cgocallback and on to callbackWrap.
-	SUBQ	$(24+callbackArgs__size), SP
-	MOVQ	AX, (24+callbackArgs_index)(SP) 	// callback index
-	MOVQ	R8, (24+callbackArgs_args)(SP)  	// address of args vector
-	MOVQ	$0, (24+callbackArgs_result)(SP)	// result
+	// the "frame" to cxcallback and on to callbackWrap.
+	SUBQ	$(24+CallbackArgs__size), SP
+	MOVQ	AX, (24+CallbackArgs_index)(SP) 	// callback index
+	MOVQ	R8, (24+CallbackArgs_args)(SP)  	// address of args vector
+	MOVQ	$0, (24+CallbackArgs_result)(SP)	// result
 	LEAQ	24(SP), AX
-	// Call cgocallback, which will call callbackWrap(frame).
+	// Call cxcallback, which will call callbackWrap(frame).
 	MOVQ	$0, 16(SP)	// context
 	MOVQ	AX, 8(SP)	// frame (address of callbackArgs)
-	LEAQ	·callbackWrap<ABIInternal>(SB), BX	// cgocallback takes an ABIInternal entry-point
+	LEAQ	·callbackWrap<ABIInternal>(SB), BX	// cxcallback takes an ABIInternal entry-point
 	MOVQ	BX, 0(SP)	// PC of function value to call (callbackWrap)
-	CALL	·cgocallback(SB)
+	CALL	·cxcallback(SB)
 	// Get callback result.
-	MOVQ	(24+callbackArgs_result)(SP), AX
-	ADDQ	$(24+callbackArgs__size), SP
+	MOVQ	(24+CallbackArgs_result)(SP), AX
+	ADDQ	$(24+CallbackArgs__size), SP
 
 	POP_REGS_HOST_TO_ABI0()
 
@@ -167,20 +166,20 @@ TEXT runtime·tstart_stdcall(SB),NOSPLIT|NOFRAME,$0
 	PUSH_REGS_HOST_TO_ABI0()
 
 	// CX contains first arg newm
-	MOVQ	m_g0(CX), DX		// g
+	MOVQ	M_inner_g0(CX), DX		// g
 
 	// Layout new m scheduler stack on os stack.
 	MOVQ	SP, AX
-	MOVQ	AX, (g_stack+stack_hi)(DX)
+	MOVQ	AX, (G_inner_stack+Stack_hi)(DX)
 	SUBQ	$(64*1024), AX		// initial stack size (adjusted later)
-	MOVQ	AX, (g_stack+stack_lo)(DX)
-	ADDQ	$const_stackGuard, AX
-	MOVQ	AX, g_stackguard0(DX)
-	MOVQ	AX, g_stackguard1(DX)
+	MOVQ	AX, (G_inner_stack+Stack_lo)(DX)
+	ADDQ	$const_STACK_GUARD, AX
+	MOVQ	AX, G_inner_stackguard0(DX)
+	MOVQ	AX, G_inner_stackguard1(DX)
 
 	// Set up tls.
-	LEAQ	m_tls(CX), DI
-	MOVQ	CX, g_m(DX)
+	LEAQ	M_inner_tls(CX), DI
+	MOVQ	CX, G_inner_m(DX)
 	MOVQ	DX, g(DI)
 	CALL	runtime·settls(SB) // clobbers CX
 
@@ -209,7 +208,7 @@ TEXT runtime·nanotime1(SB),NOSPLIT,$0-8
 // Setup TLS. for use by needm on Windows.
 TEXT runtime·osSetupTLS(SB),NOSPLIT,$0-8
 	MOVQ	mp+0(FP), AX
-	LEAQ	m_tls(AX), DI
+	LEAQ	M_inner_tls(AX), DI
 	CALL	runtime·settls(SB)
 	RET
 

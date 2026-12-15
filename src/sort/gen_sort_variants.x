@@ -7,7 +7,7 @@
 // When passed the -generic flag it generates generic variants of sorting;
 // otherwise it generates the non-generic variants used by the sort package.
 
-// X 0.0.2 — src/sort/gen_sort_variants.x
+// X 0.0.3 — src/sort/gen_sort_variants.x
 module main
 
 import bytes

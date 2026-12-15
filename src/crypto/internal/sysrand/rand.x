@@ -4,7 +4,7 @@
 // Package rand provides cryptographically secure random bytes from the
 // operating system.
 
-// X 0.0.2 — src/crypto/internal/sysrand/rand.x
+// X 0.0.3 — src/crypto/internal/sysrand/rand.x
 module sysrand
 
 import os

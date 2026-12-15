@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Tests of generated equality functions.
 
-// X 0.0.2 — src/cmd/compile/internal/test/eq_test.x
+// X 0.0.3 — src/cmd/compile/internal/test/eq_test.x
 module test
 
 import reflect

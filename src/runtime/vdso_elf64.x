@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build linux && (amd64 || arm64 || loong64 || mips64 || mips64le || ppc64 || ppc64le || riscv64 || s390x)
 
-// X 0.0.2 — src/runtime/vdso_elf64.x
+// X 0.0.3 — src/runtime/vdso_elf64.x
 module runtime
 
 struct ElfSym {

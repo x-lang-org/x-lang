@@ -32,7 +32,7 @@
 // end of the span).
 //x:build goexperiment.greenteagc
 
-// X 0.0.2 — src/runtime/mgcmark_greenteagc.x
+// X 0.0.3 — src/runtime/mgcmark_greenteagc.x
 module runtime
 
 import internal.goarch

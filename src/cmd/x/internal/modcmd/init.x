@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // go mod init
 
-// X 0.0.2 — src/cmd/go/internal/modcmd/init.x
+// X 0.0.3 — src/cmd/go/internal/modcmd/init.x
 module modcmd
 
 import cmd.x.internal.base

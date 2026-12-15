@@ -4,7 +4,7 @@
 // Package byteorder provides functions for decoding and encoding
 // little and big endian integer types from/to byte slices.
 
-// X 0.0.2 — src/internal/byteorder/byteorder.x
+// X 0.0.3 — src/internal/byteorder/byteorder.x
 module byteorder
 
 export function le_uint16(b: [byte]) -> uint16 {

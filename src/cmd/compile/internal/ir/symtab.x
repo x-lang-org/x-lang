@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/compile/internal/ir/symtab.x
+// X 0.0.3 — src/cmd/compile/internal/ir/symtab.x
 module ir
 
 import cmd.compile.internal.types
@@ -16,8 +16,8 @@ struct SymsStruct {
     export assert_e2_i2: &obj::LSym,
     export asanread: &obj::LSym,
     export asanwrite: &obj::LSym,
-    export cgo_check_memmove: &obj::LSym,
-    export cgo_check_ptr_write: &obj::LSym,
+    export cx_check_memmove: &obj::LSym,
+    export cx_check_ptr_write: &obj::LSym,
     export check_ptr_alignment: &obj::LSym,
     export deferproc: &obj::LSym,
     export deferprocat: &obj::LSym,

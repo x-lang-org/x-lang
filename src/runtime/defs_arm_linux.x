@@ -3,13 +3,13 @@
 // license that can be found in the LICENSE file.
 //x:build ignore
 // 
-// Input to cgo.
+// Input to cx.
 // On a Debian Lenny arm linux distribution:
 // 
-// cgo -cdefs defs_arm.c >arm/defs.h
+// cx -cdefs defs_arm.c >arm/defs.h
 // 
 
-// X 0.0.2 — src/runtime/defs_arm_linux.x
+// X 0.0.3 — src/runtime/defs_arm_linux.x
 module runtime
 
 import "C" as c

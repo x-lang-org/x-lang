@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/compile/internal/inline/inlheur/function_properties.x
+// X 0.0.3 — src/cmd/compile/internal/inline/inlheur/function_properties.x
 module inlheur
 
 // FuncProps describes a set of function or method properties that may

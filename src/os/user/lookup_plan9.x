@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/os/user/lookup_plan9.x
+// X 0.0.3 — src/os/user/lookup_plan9.x
 module user
 
 import fmt
@@ -16,7 +16,7 @@ function init() {
 }
 
 // unused variables (in this implementation)
-// modified during test to exercise code paths in the cgo implementation.
+// modified during test to exercise code paths in the cx implementation.
 let user_buffer = 0
 
 let group_buffer = 0

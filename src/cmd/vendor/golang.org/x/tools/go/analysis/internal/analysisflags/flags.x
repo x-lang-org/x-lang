@@ -5,7 +5,7 @@
 // -json, -fix, -diff, etc) common to unitchecker and
 // {single,multi}checker. It is not intended for broader use.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/internal/analysisflags/flags.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/tools/go/analysis/internal/analysisflags/flags.x
 module analysisflags
 
 import crypto.sha256

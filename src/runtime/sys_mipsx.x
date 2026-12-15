@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build mips || mipsle
 
-// X 0.0.2 — src/runtime/sys_mipsx.x
+// X 0.0.3 — src/runtime/sys_mipsx.x
 module runtime
 
 import unsafe

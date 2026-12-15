@@ -9,6 +9,6 @@ module main
 
 import unsafe as _
 
-//x:cgo_ldflag // ERROR "usage: //go:cgo_ldflag"
+//x:cx_ldflag // ERROR "usage: //go:cx_ldflag"
 function main() {
 }

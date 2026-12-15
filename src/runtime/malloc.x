@@ -95,7 +95,7 @@
 // attempts to keep arenas contiguous so that large spans (and hence
 // large objects) can cross arenas.
 
-// X 0.0.2 — src/runtime/malloc.x
+// X 0.0.3 — src/runtime/malloc.x
 module runtime
 
 import internal.goarch
@@ -1754,7 +1754,7 @@ function persistentalloc1(size: uintptr, mutable align: uintptr, mutable sys_sta
 //x:linkname in_persistent_alloc runtime.inPersistentAlloc
 // in_persistent_alloc reports whether p points to memory allocated by
 // persistentalloc. This must be nosplit because it is called by the
-// cgo checker code, which is called by the write barrier code.
+// cx checker code, which is called by the write barrier code.
 //x:nosplit
 function in_persistent_alloc(p: uintptr) -> boolean {
     let mutable chunk = atomic::loaduintptr((&persistent_chunks) as unsafe::Pointer as &uintptr)

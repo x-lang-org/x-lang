@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/syscall/syscall_darwin_amd64.x
+// X 0.0.3 — src/syscall/syscall_darwin_amd64.x
 module syscall
 
 import internal.abi
@@ -54,4 +54,4 @@ extern function libc_sendfile_trampoline()
 
 export extern function syscall9(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr, a7: uintptr, a8: uintptr, a9: uintptr) -> (uintptr, uintptr, Errno)
 
-//x:cgo_import_dynamic libc_sendfile sendfile "/usr/lib/libSystem.B.dylib"
+//x:cx_import_dynamic libc_sendfile sendfile "/usr/lib/libSystem.B.dylib"

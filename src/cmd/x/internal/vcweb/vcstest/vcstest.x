@@ -4,7 +4,7 @@
 // Package vcstest serves the repository scripts in cmd/go/testdata/vcstest
 // using the [vcweb] script engine.
 
-// X 0.0.2 — src/cmd/go/internal/vcweb/vcstest/vcstest.x
+// X 0.0.3 — src/cmd/go/internal/vcweb/vcstest/vcstest.x
 module vcstest
 
 import bytes

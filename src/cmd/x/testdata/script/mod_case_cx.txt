@@ -1,0 +1,11 @@
+[!cx] skip
+
+env GO111MODULE=on
+
+go get rsc.io/CX
+[short] stop
+
+go build rsc.io/CX
+
+-- go.mod --
+module x

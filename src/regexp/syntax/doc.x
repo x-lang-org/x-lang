@@ -139,5 +139,5 @@
 // [unicode.CategoryAliases], and [unicode.Scripts].
 // 
 
-// X 0.0.2 — src/regexp/syntax/doc.x
+// X 0.0.3 — src/regexp/syntax/doc.x
 module syntax

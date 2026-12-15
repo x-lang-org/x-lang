@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package tag contains functionality handling tags and related data.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/text/internal/tag/tag.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/text/internal/tag/tag.x
 module tag
 
 import sort

@@ -15,7 +15,7 @@
 // want to move the core parts of go/build into a top-level internal package.
 // These details change very infrequently, so the copy is fine.
 
-// X 0.0.2 — src/cmd/go/internal/imports/build.x
+// X 0.0.3 — src/cmd/go/internal/imports/build.x
 module imports
 
 import bytes

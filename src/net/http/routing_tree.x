@@ -15,7 +15,7 @@
 // we will first try to match the path "/a/b/c" with /a/b/z, and
 // when that fails we will try against /a/{x}/c.
 
-// X 0.0.2 — src/net/http/routing_tree.x
+// X 0.0.3 — src/net/http/routing_tree.x
 module http
 
 import strings

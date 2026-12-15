@@ -78,7 +78,7 @@ let packages = [
     "net/http/cookiejar", "net/http/fcgi", "net/http/httptest", "net/http/httputil",
     "net/http/pprof", "net/mail", "net/rpc", "net/rpc/jsonrpc", "net/smtp", "net/textproto",
     "net/url", "os", "os/exec", "os/signal", "os/user", "path", "path/filepath", "reflect",
-    "regexp", "regexp/syntax", "runtime", "runtime/cgo", "runtime/debug", "runtime/pprof",
+    "regexp", "regexp/syntax", "runtime", "runtime/cx", "runtime/debug", "runtime/pprof",
     "runtime/race", "sort", "strconv", "strings", "sync", "sync/atomic", "syscall", "testing",
     "testing/iotest", "testing/quick", "text", "text/scanner", "text/tabwriter",
     "text/template", "text/template/parse", "time", "unicode", "unicode/utf16", "unicode/utf8",

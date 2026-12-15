@@ -6,7 +6,7 @@
 // This file exports various functionality of util.go
 // so that it can be used in (package-external) tests.
 
-// X 0.0.2 — src/x/types/util_test.x
+// X 0.0.3 — src/x/types/util_test.x
 module types
 
 import x.token

@@ -29,7 +29,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-// X 0.0.2 — src/cmd/link/internal/ld/ld.x
+// X 0.0.3 — src/cmd/link/internal/ld/ld.x
 module ld
 
 import log

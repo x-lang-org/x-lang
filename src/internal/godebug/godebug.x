@@ -42,7 +42,7 @@
 // various tables in other packages. See the [Setting.IncNonDefault]
 // documentation for details.
 
-// X 0.0.2 — src/internal/godebug/godebug.x
+// X 0.0.3 — src/internal/godebug/godebug.x
 module godebug
 
 import internal.bisect

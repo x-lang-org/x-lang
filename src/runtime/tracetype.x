@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Trace type table.
 
-// X 0.0.2 — src/runtime/tracetype.x
+// X 0.0.3 — src/runtime/tracetype.x
 module runtime
 
 import internal.abi

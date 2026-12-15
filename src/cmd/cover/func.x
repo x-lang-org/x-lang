@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements the visitor that computes the (line, column)-(line-column) range for each function.
 
-// X 0.0.2 — src/cmd/cover/func.x
+// X 0.0.3 — src/cmd/cover/func.x
 module main
 
 import bufio

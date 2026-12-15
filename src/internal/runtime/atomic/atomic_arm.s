@@ -3,7 +3,6 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 #include "funcdata.h"
 
@@ -32,7 +31,7 @@ casl:
 	BNE	casfail
 
 #ifndef GOARM_7
-	MOVB	internal∕cpu·ARM+const_offsetARMHasV7Atomics(SB), R11
+	MOVB	internal∕cpu·ARM+const_OFFSET_ARM_HAS_V7_ATOMICS(SB), R11
 	CMP	$0, R11
 	BEQ	2(PC)
 #endif
@@ -307,7 +306,7 @@ TEXT ·Cas64(SB),NOSPLIT,$-4-21
 	CHECK_ALIGN
 
 #ifndef GOARM_7
-	MOVB	internal∕cpu·ARM+const_offsetARMHasV7Atomics(SB), R11
+	MOVB	internal∕cpu·ARM+const_OFFSET_ARM_HAS_V7_ATOMICS(SB), R11
 	CMP	$1, R11
 	BEQ	2(PC)
 	JMP	·goCas64(SB)
@@ -320,7 +319,7 @@ TEXT ·Xadd64(SB),NOSPLIT,$-4-20
 	CHECK_ALIGN
 
 #ifndef GOARM_7
-	MOVB	internal∕cpu·ARM+const_offsetARMHasV7Atomics(SB), R11
+	MOVB	internal∕cpu·ARM+const_OFFSET_ARM_HAS_V7_ATOMICS(SB), R11
 	CMP	$1, R11
 	BEQ	2(PC)
 	JMP	·goXadd64(SB)
@@ -333,7 +332,7 @@ TEXT ·Xchg64(SB),NOSPLIT,$-4-20
 	CHECK_ALIGN
 
 #ifndef GOARM_7
-	MOVB	internal∕cpu·ARM+const_offsetARMHasV7Atomics(SB), R11
+	MOVB	internal∕cpu·ARM+const_OFFSET_ARM_HAS_V7_ATOMICS(SB), R11
 	CMP	$1, R11
 	BEQ	2(PC)
 	JMP	·goXchg64(SB)
@@ -346,7 +345,7 @@ TEXT ·Load64(SB),NOSPLIT,$-4-12
 	CHECK_ALIGN
 
 #ifndef GOARM_7
-	MOVB	internal∕cpu·ARM+const_offsetARMHasV7Atomics(SB), R11
+	MOVB	internal∕cpu·ARM+const_OFFSET_ARM_HAS_V7_ATOMICS(SB), R11
 	CMP	$1, R11
 	BEQ	2(PC)
 	JMP	·goLoad64(SB)
@@ -359,7 +358,7 @@ TEXT ·Store64(SB),NOSPLIT,$-4-12
 	CHECK_ALIGN
 
 #ifndef GOARM_7
-	MOVB	internal∕cpu·ARM+const_offsetARMHasV7Atomics(SB), R11
+	MOVB	internal∕cpu·ARM+const_OFFSET_ARM_HAS_V7_ATOMICS(SB), R11
 	CMP	$1, R11
 	BEQ	2(PC)
 	JMP	·goStore64(SB)
@@ -373,7 +372,7 @@ TEXT ·And8(SB),NOSPLIT,$-4-5
 // Uses STREXB/LDREXB that is armv6k or later.
 // For simplicity we only enable this on armv7.
 #ifndef GOARM_7
-	MOVB	internal∕cpu·ARM+const_offsetARMHasV7Atomics(SB), R11
+	MOVB	internal∕cpu·ARM+const_OFFSET_ARM_HAS_V7_ATOMICS(SB), R11
 	CMP	$1, R11
 	BEQ	2(PC)
 	JMP	·goAnd8(SB)
@@ -387,7 +386,7 @@ TEXT ·Or8(SB),NOSPLIT,$-4-5
 // Uses STREXB/LDREXB that is armv6k or later.
 // For simplicity we only enable this on armv7.
 #ifndef GOARM_7
-	MOVB	internal∕cpu·ARM+const_offsetARMHasV7Atomics(SB), R11
+	MOVB	internal∕cpu·ARM+const_OFFSET_ARM_HAS_V7_ATOMICS(SB), R11
 	CMP	$1, R11
 	BEQ	2(PC)
 	JMP	·goOr8(SB)
@@ -401,7 +400,7 @@ TEXT ·Xchg8(SB),NOSPLIT,$-4-9
 	// Uses STREXB/LDREXB that is armv6k or later.
 	// For simplicity we only enable this on armv7.
 #ifndef GOARM_7
-	MOVB	internal∕cpu·ARM+const_offsetARMHasV7Atomics(SB), R11
+	MOVB	internal∕cpu·ARM+const_OFFSET_ARM_HAS_V7_ATOMICS(SB), R11
 	CMP	$1, R11
 	BEQ	2(PC)
 	JMP	·goXchg8(SB)

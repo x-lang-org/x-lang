@@ -4,7 +4,7 @@
 //x:build cmd_go_bootstrap
 // Don't build the pkgsite code into go_bootstrap because it depends on net.
 
-// X 0.0.2 — src/cmd/go/internal/doc/pkgsite_bootstrap.x
+// X 0.0.3 — src/cmd/go/internal/doc/pkgsite_bootstrap.x
 module doc
 
 import context

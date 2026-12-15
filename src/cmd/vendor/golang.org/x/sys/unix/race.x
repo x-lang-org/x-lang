@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (darwin && race) || (linux && race) || (freebsd && race)
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/race.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/sys/unix/race.x
 module unix
 
 import runtime

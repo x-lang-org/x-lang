@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/dist/build.x
+// X 0.0.3 — src/cmd/dist/build.x
 module main
 
 import bytes
@@ -453,7 +453,7 @@ function is_jj_repo() -> boolean {
 // The old tools that no longer live in $GOBIN or $GOROOT/bin.
 let oldtool = [
     "5a", "5c", "5g", "5l", "6a", "6c", "6g", "6l", "8a", "8c", "8g", "8l", "9a", "9c", "9g",
-    "9l", "6cov", "6nm", "6prof", "cgo", "ebnflint", "goapi", "gofix", "goinstall", "gomake",
+    "9l", "6cov", "6nm", "6prof", "cx", "ebnflint", "goapi", "gofix", "goinstall", "gomake",
     "gopack", "gopprof", "gotest", "gotype", "govet", "goyacc", "quietgcc"
 ]
 
@@ -542,8 +542,8 @@ function setup() {
 // must_link_external is a copy of internal/platform.MustLinkExternal,
 // duplicated here to avoid version skew in the MustLinkExternal function
 // during bootstrapping.
-function must_link_external(goos: string, goarch: string, cgo_enabled: boolean) -> boolean {
-    if cgo_enabled {
+function must_link_external(goos: string, goarch: string, cx_enabled: boolean) -> boolean {
+    if cx_enabled {
         when goarch is {
             "mips" | "mipsle" | "mips64" | "mips64le" => {
                 return true
@@ -614,7 +614,7 @@ function start_install(dir: string) -> Channel<struct {}> {
 // which is relative to $GOROOT/src.
 function run_install(pkg: string, ch: Channel<struct {}>) {
     if pkg == "net" or pkg == "os/user" or pkg == "crypto/x509" {
-        fatalf("go_bootstrap cannot depend on cgo package %s", pkg)
+        fatalf("go_bootstrap cannot depend on cx package %s", pkg)
     }
     defer ch.close()
     if pkg == "unsafe" {
@@ -995,7 +995,7 @@ function shouldbuild(file: string, pkg: string) -> boolean {
         if code == "package documentation" {
             return false
         }
-        if code == "package main" and pkg != "cmd/go" and pkg != "cmd/cgo" {
+        if code == "package main" and pkg != "cmd/go" and pkg != "cmd/cx" {
             return false
         }
         if not strings::has_prefix(p, "//") {
@@ -1213,7 +1213,7 @@ function timelog(op: string, name: string) {
 function toolenv() -> [string] {
     let mutable env: [string] = nil
     if not must_link_external(goos, goarch, false) {
-        env = env.appending("CGO_ENABLED=0")
+        env = env.appending("CX_ENABLED=0")
     }
     if is_release or os::getenv("GO_BUILDER_NAME") != "" {
         env = env.appending("GOFLAGS=-trimpath -ldflags=-w -gcflags=cmd/...=-dwarf=false")
@@ -1221,7 +1221,7 @@ function toolenv() -> [string] {
     return env
 }
 
-let toolchain = ["cmd/asm", "cmd/cgo", "cmd/compile", "cmd/link", "cmd/preprofile"]
+let toolchain = ["cmd/asm", "cmd/cx", "cmd/compile", "cmd/link", "cmd/preprofile"]
 
 //x:linkname bin_exes_included_in_distpack cmd/dist.binExesIncludedInDistpack
 // Keep in sync with binExes in cmd/distpack/pack.go.
@@ -1230,7 +1230,7 @@ let bin_exes_included_in_distpack = ["cmd/go", "cmd/gofmt"]
 //x:linkname tools_included_in_distpack cmd/dist.toolsIncludedInDistpack
 // Keep in sync with the filter in cmd/distpack/pack.go.
 let tools_included_in_distpack = [
-    "cmd/asm", "cmd/cgo", "cmd/compile", "cmd/cover", "cmd/fix", "cmd/link", "cmd/preprofile",
+    "cmd/asm", "cmd/cx", "cmd/compile", "cmd/cover", "cmd/fix", "cmd/link", "cmd/preprofile",
     "cmd/vet"
 ]
 
@@ -1493,14 +1493,14 @@ function check_not_stale(env: [string], go_binary: string, targets: [string]...)
     }
 }
 
-//x:linkname cgo_enabled cmd/dist.cgoEnabled
+//x:linkname cx_enabled cmd/dist.cxEnabled
 // Cannot use go/build directly because cmd/dist for a new release
 // builds against an old release's go/build, which may be out of sync.
 // To reduce duplication, we generate the list for go/build from this.
 // We list all supported platforms in this list, so that this is the
 // single point of truth for supported platforms. This list is used
 // by 'go tool dist list'.
-let cgo_enabled: {string: boolean} = {
+let cx_enabled: {string: boolean} = {
     "aix/ppc64": true,
     "darwin/amd64": true,
     "darwin/arm64": true,
@@ -1554,7 +1554,7 @@ let cgo_enabled: {string: boolean} = {
 
 // List of platforms that are marked as broken ports.
 // These require -force flag to build, and also
-// get filtered out of cgoEnabled for 'dist list'.
+// get filtered out of cxEnabled for 'dist list'.
 // See go.dev/issue/56679.
 let broken: {string: boolean} = { "freebsd/riscv64": true, "linux/sparc64": true }
 
@@ -1572,10 +1572,10 @@ let first_class: {string: boolean} = {
 }
 
 //x:linkname need_cc cmd/dist.needCC
-// We only need CC if cgo is forced on, or if the platform requires external linking.
+// We only need CC if cx is forced on, or if the platform requires external linking.
 // Otherwise the go command will automatically disable it.
 function need_cc() -> boolean {
-    return os::getenv("CGO_ENABLED") == "1" or must_link_external(gohostos, gohostarch, false)
+    return os::getenv("CX_ENABLED") == "1" or must_link_external(gohostos, gohostarch, false)
 }
 
 //x:linkname check_cc cmd/dist.checkCC
@@ -1605,7 +1605,7 @@ function check_cc() {
             if output.length() > 0 {
                 output_hdr = "\nCommand output:\n\n"
             }
-            fatalf("cannot invoke C compiler %q: %v\n\n" + "Go needs a system C compiler for use with cgo.\n" + "To set a C compiler, set CC=the-compiler.\n" + "To disable cgo, set CGO_ENABLED=0.\n%s%s", cc, err, output_hdr, output)
+            fatalf("cannot invoke C compiler %q: %v\n\n" + "Go needs a system C compiler for use with cx.\n" + "To set a C compiler, set CC=the-compiler.\n" + "To disable cx, set CX_ENABLED=0.\n%s%s", cc, err, output_hdr, output)
         }
     }
 }
@@ -1688,7 +1688,7 @@ function cmdlist() {
     let broken_flag = flag::bool_val("broken", false, "include broken ports")
     xflagparse(0)
     let mutable plats: [string] = nil
-    for p in cgo_enabled.keys() {
+    for p in cx_enabled.keys() {
         if broken[p] and not (*broken_flag) {
             continue
         }
@@ -1704,7 +1704,7 @@ function cmdlist() {
     struct JsonResult {
         export goos: string,
         export goarch: string,
-        export cgo_supported: boolean,
+        export cx_supported: boolean,
         export first_class: boolean,
         export broken: boolean `json:",omitempty"`,
     }
@@ -1714,7 +1714,7 @@ function cmdlist() {
         results = results.appending(JsonResult {
             goos: fields[0],
             goarch: fields[1],
-            cgo_supported: cgo_enabled[p],
+            cx_supported: cx_enabled[p],
             first_class: first_class[p],
             broken: broken[p],
         })

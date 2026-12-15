@@ -9,11 +9,10 @@
 //
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "textflag.h"
 #include "asm_ppc64x.h"
-#include "cgo/abi_ppc64x.h"
+#include "cx/abi_ppc64x.h"
 
 #define SYS_exit		  1
 #define SYS_read		  3
@@ -207,7 +206,7 @@ TEXT runtime·mincore(SB),NOSPLIT|NOFRAME,$0-28
 // func walltime() (sec int64, nsec int32)
 TEXT runtime·walltime(SB),NOSPLIT,$16-12
 	MOVD	R1, R15		// R15 is unchanged by C code
-	MOVD	g_m(g), R21	// R21 = m
+	MOVD	G_inner_m(g), R21	// R21 = m
 
 	MOVD	$0, R3		// CLOCK_REALTIME
 
@@ -218,22 +217,22 @@ TEXT runtime·walltime(SB),NOSPLIT,$16-12
 	// Set vdsoPC and vdsoSP for SIGPROF traceback.
 	// Save the old values on stack and restore them on exit,
 	// so this function is reentrant.
-	MOVD	m_vdsoPC(R21), R4
-	MOVD	m_vdsoSP(R21), R5
+	MOVD	M_inner_vdso_pc(R21), R4
+	MOVD	M_inner_vdso_sp(R21), R5
 	MOVD	R4, 32(R1)
 	MOVD	R5, 40(R1)
 
 	MOVD	LR, R14
 	MOVD	$ret-FIXED_FRAME(FP), R5 // caller's SP
-	MOVD	R14, m_vdsoPC(R21)
-	MOVD	R5, m_vdsoSP(R21)
+	MOVD	R14, M_inner_vdso_pc(R21)
+	MOVD	R5, M_inner_vdso_sp(R21)
 
-	MOVD	m_curg(R21), R6
+	MOVD	M_inner_curg(R21), R6
 	CMP	g, R6
 	BNE	noswitch
 
-	MOVD	m_g0(R21), R7
-	MOVD	(g_sched+gobuf_sp)(R7), R1	// Set SP to g0 stack
+	MOVD	M_inner_g0(R21), R7
+	MOVD	(G_inner_sched+Gobuf_sp)(R7), R1	// Set SP to g0 stack
 
 noswitch:
 	SUB	$16, R1                 // Space for results
@@ -245,20 +244,20 @@ noswitch:
 	// during VDSO code we can find the g.
 	// If we don't have a signal stack, we won't receive signal,
 	// so don't bother saving g.
-	// When using cgo, we already saved g on TLS, also don't save
+	// When using cx, we already saved g on TLS, also don't save
 	// g here.
 	// Also don't save g if we are already on the signal stack.
 	// We won't get a nested signal.
-	MOVBZ	runtime·iscgo(SB), R22
+	MOVBZ	runtime·iscx(SB), R22
 	CMP	R22, $0
 	BNE	nosaveg
-	MOVD	m_gsignal(R21), R22	// g.m.gsignal
+	MOVD	M_inner_gsignal(R21), R22	// g.m.gsignal
 	CMP	R22, $0
 	BEQ	nosaveg
 
 	CMP	g, R22
 	BEQ	nosaveg
-	MOVD	(g_stack+stack_lo)(R22), R22 // g.m.gsignal.stack.lo
+	MOVD	(G_inner_stack+Stack_lo)(R22), R22 // g.m.gsignal.stack.lo
 	MOVD	g, (R22)
 
 	BL	(CTR)	// Call from VDSO
@@ -282,9 +281,9 @@ finish:
 	// and no one will care about vdsoPC. If we are in a signal handler,
 	// we cannot receive another signal.
 	MOVD	40(R1), R6
-	MOVD	R6, m_vdsoSP(R21)
+	MOVD	R6, M_inner_vdso_sp(R21)
 	MOVD	32(R1), R6
-	MOVD	R6, m_vdsoPC(R21)
+	MOVD	R6, M_inner_vdso_pc(R21)
 
 return:
 	MOVD	R3, sec+0(FP)
@@ -303,7 +302,7 @@ TEXT runtime·nanotime1(SB),NOSPLIT,$16-8
 	MOVD	$1, R3		// CLOCK_MONOTONIC
 
 	MOVD	R1, R15		// R15 is unchanged by C code
-	MOVD	g_m(g), R21	// R21 = m
+	MOVD	G_inner_m(g), R21	// R21 = m
 
 	MOVD	runtime·vdsoClockgettimeSym(SB), R12	// Check for VDSO availability
 	CMP	R12, $0
@@ -312,22 +311,22 @@ TEXT runtime·nanotime1(SB),NOSPLIT,$16-8
 	// Set vdsoPC and vdsoSP for SIGPROF traceback.
 	// Save the old values on stack and restore them on exit,
 	// so this function is reentrant.
-	MOVD	m_vdsoPC(R21), R4
-	MOVD	m_vdsoSP(R21), R5
+	MOVD	M_inner_vdso_pc(R21), R4
+	MOVD	M_inner_vdso_sp(R21), R5
 	MOVD	R4, 32(R1)
 	MOVD	R5, 40(R1)
 
 	MOVD	LR, R14				// R14 is unchanged by C code
 	MOVD	$ret-FIXED_FRAME(FP), R5	// caller's SP
-	MOVD	R14, m_vdsoPC(R21)
-	MOVD	R5, m_vdsoSP(R21)
+	MOVD	R14, M_inner_vdso_pc(R21)
+	MOVD	R5, M_inner_vdso_sp(R21)
 
-	MOVD	m_curg(R21), R6
+	MOVD	M_inner_curg(R21), R6
 	CMP	g, R6
 	BNE	noswitch
 
-	MOVD	m_g0(R21), R7
-	MOVD	(g_sched+gobuf_sp)(R7), R1	// Set SP to g0 stack
+	MOVD	M_inner_g0(R21), R7
+	MOVD	(G_inner_sched+Gobuf_sp)(R7), R1	// Set SP to g0 stack
 
 noswitch:
 	SUB	$16, R1			// Space for results
@@ -339,20 +338,20 @@ noswitch:
 	// during VDSO code we can find the g.
 	// If we don't have a signal stack, we won't receive signal,
 	// so don't bother saving g.
-	// When using cgo, we already saved g on TLS, also don't save
+	// When using cx, we already saved g on TLS, also don't save
 	// g here.
 	// Also don't save g if we are already on the signal stack.
 	// We won't get a nested signal.
-	MOVBZ	runtime·iscgo(SB), R22
+	MOVBZ	runtime·iscx(SB), R22
 	CMP	R22, $0
 	BNE	nosaveg
-	MOVD	m_gsignal(R21), R22	// g.m.gsignal
+	MOVD	M_inner_gsignal(R21), R22	// g.m.gsignal
 	CMP	R22, $0
 	BEQ	nosaveg
 
 	CMP	g, R22
 	BEQ	nosaveg
-	MOVD	(g_stack+stack_lo)(R22), R22 // g.m.gsignal.stack.lo
+	MOVD	(G_inner_stack+Stack_lo)(R22), R22 // g.m.gsignal.stack.lo
 	MOVD	g, (R22)
 
 	BL	(CTR)	// Call from VDSO
@@ -376,9 +375,9 @@ finish:
 	// and no one will care about vdsoPC. If we are in a signal handler,
 	// we cannot receive another signal.
 	MOVD	40(R1), R6
-	MOVD	R6, m_vdsoSP(R21)
+	MOVD	R6, M_inner_vdso_sp(R21)
 	MOVD	32(R1), R6
-	MOVD	R6, m_vdsoPC(R21)
+	MOVD	R6, M_inner_vdso_pc(R21)
 
 return:
 	// sec is in R3, nsec in R5
@@ -418,12 +417,12 @@ TEXT runtime·rt_sigaction(SB),NOSPLIT|NOFRAME,$0-36
 	MOVW	R3, ret+32(FP)
 	RET
 
-// Call the function stored in _cgo_sigaction using the GCC calling convention.
-TEXT runtime·callCgoSigaction(SB),NOSPLIT,$0
+// Call the function stored in _cx_sigaction using the GCC calling convention.
+TEXT runtime·callCxSigaction(SB),NOSPLIT,$0
 	MOVD    sig+0(FP), R3
 	MOVD    new+8(FP), R4
 	MOVD    old+16(FP), R5
-	MOVD     _cgo_sigaction(SB), R12
+	MOVD     _cx_sigaction(SB), R12
 	MOVD    R12, CTR                // R12 should contain the function address
 	MOVD    R1, R15                 // Save R1
 	MOVD    R2, 24(R1)              // Save R2
@@ -459,7 +458,7 @@ TEXT runtime·sigtramp(SB),NOSPLIT|NOFRAME,$0
 
 	// this might be called in external code context,
 	// where g is not set.
-	MOVBZ	runtime·iscgo(SB), R6
+	MOVBZ	runtime·iscx(SB), R6
 	CMP	R6, $0
 	BEQ	2(PC)
 	BL	runtime·load_g(SB)
@@ -479,7 +478,7 @@ TEXT runtime·sigtramp(SB),NOSPLIT|NOFRAME,$0
 	UNSTACK_AND_RESTORE_GO_TO_HOST_ABI(32)
 	RET
 
-TEXT runtime·cgoSigtramp(SB),NOSPLIT|NOFRAME,$0
+TEXT runtime·cxSigtramp(SB),NOSPLIT|NOFRAME,$0
 	// The stack unwinder, presumably written in C, may not be able to
 	// handle Go frame correctly. So, this function is NOFRAME, and we
 	// save/restore LR manually, and obey ELFv2 calling conventions.
@@ -489,13 +488,13 @@ TEXT runtime·cgoSigtramp(SB),NOSPLIT|NOFRAME,$0
 	MOVD	$0, R0
 
 	// If no traceback function, do usual sigtramp.
-	MOVD	runtime·cgoTraceback(SB), R6
+	MOVD	runtime·cxTraceback(SB), R6
 	CMP	$0, R6
 	BEQ	sigtramp
 
 	// If no traceback support function, which means that
-	// runtime/cgo was not linked in, do usual sigtramp.
-	MOVD	_cgo_callers(SB), R6
+	// runtime/cx was not linked in, do usual sigtramp.
+	MOVD	_cx_callers(SB), R6
 	CMP	$0, R6
 	BEQ	sigtramp
 
@@ -503,40 +502,40 @@ TEXT runtime·cgoSigtramp(SB),NOSPLIT|NOFRAME,$0
 	MOVD	runtime·tls_g(SB), R9
 	MOVD	0(R9), R9
 
-	// Figure out if we are currently in a cgo call.
+	// Figure out if we are currently in a cx call.
 	// If not, just do usual sigtramp.
 	// compared to ARM64 and others.
 	CMP	$0, R9
 	BEQ	sigtrampnog // g == nil
 
 	// g is not nil. Check further.
-	MOVD	g_m(R9), R6
+	MOVD	G_inner_m(R9), R6
 	CMP	$0, R6
 	BEQ	sigtramp    // g.m == nil
-	MOVW	m_ncgo(R6), R7
+	MOVW	M_inner_ncx(R6), R7
 	CMPW	$0, R7
-	BEQ	sigtramp    // g.m.ncgo = 0
-	MOVD	m_curg(R6), R7
+	BEQ	sigtramp    // g.m.ncx = 0
+	MOVD	M_inner_curg(R6), R7
 	CMP	$0, R7
 	BEQ	sigtramp    // g.m.curg == nil
-	MOVD	g_syscallsp(R7), R7
+	MOVD	G_inner_syscallsp(R7), R7
 	CMP	$0, R7
 	BEQ	sigtramp    // g.m.curg.syscallsp == 0
-	MOVD	m_cgoCallers(R6), R7 // R7 is the fifth arg in C calling convention.
+	MOVD	M_inner_cx_callers(R6), R7 // R7 is the fifth arg in C calling convention.
 	CMP	$0, R7
-	BEQ	sigtramp    // g.m.cgoCallers == nil
-	MOVW	m_cgoCallersUse(R6), R8
+	BEQ	sigtramp    // g.m.cxCallers == nil
+	MOVW	M_inner_cx_callers_use(R6), R8
 	CMPW	$0, R8
-	BNE	sigtramp    // g.m.cgoCallersUse != 0
+	BNE	sigtramp    // g.m.cxCallersUse != 0
 
-	// Jump to a function in runtime/cgo.
+	// Jump to a function in runtime/cx.
 	// That function, written in C, will call the user's traceback
 	// function with proper unwind info, and will then call back here.
 	// The first three arguments, and the fifth, are already in registers.
 	// Set the two remaining arguments now.
-	MOVD	runtime·cgoTraceback(SB), R6
+	MOVD	runtime·cxTraceback(SB), R6
 	MOVD	$runtime·sigtramp(SB), R8
-	MOVD	_cgo_callers(SB), R12
+	MOVD	_cx_callers(SB), R12
 	MOVD	R12, CTR
 	MOVD	R10, LR // restore LR
 	JMP	(CTR)
@@ -562,19 +561,19 @@ sigtrampnog:
 	BNE     -4(PC)
 	ISYNC
 
-	// Jump to the traceback function in runtime/cgo.
+	// Jump to the traceback function in runtime/cx.
 	// It will call back to sigprofNonGo, which will ignore the
 	// arguments passed in registers.
 	// First three arguments to traceback function are in registers already.
-	MOVD	runtime·cgoTraceback(SB), R6
+	MOVD	runtime·cxTraceback(SB), R6
 	MOVD	$runtime·sigprofCallers(SB), R7
 	MOVD	$runtime·sigprofNonGoWrapper<>(SB), R8
-	MOVD	_cgo_callers(SB), R12
+	MOVD	_cx_callers(SB), R12
 	MOVD	R12, CTR
 	MOVD	R10, LR // restore LR
 	JMP	(CTR)
 
-// Used by cgoSigtramp to inspect without clobbering R30/R31 via runtime.load_g.
+// Used by cxSigtramp to inspect without clobbering R30/R31 via runtime.load_g.
 GLOBL runtime·tls_g+0(SB), TLSBSS+DUPOK, $8
 
 TEXT runtime·sigprofNonGoWrapper<>(SB),NOSPLIT|NOFRAME,$0
@@ -683,12 +682,12 @@ TEXT runtime·clone(SB),NOSPLIT|NOFRAME,$0
 	CMP	R8, $0
 	BEQ	nog
 
-	MOVD	R3, m_procid(R7)
+	MOVD	R3, M_inner_procid(R7)
 
 	// TODO: setup TLS.
 
 	// In child, set up new stack
-	MOVD	R7, g_m(R8)
+	MOVD	R7, G_inner_m(R8)
 	MOVD	R8, g
 	//CALL	runtime·stackcheck(SB)
 
@@ -753,27 +752,27 @@ TEXT runtime·vgetrandom1<ABIInternal>(SB),NOSPLIT,$16-48
 
 	MOVD	runtime·vdsoGetrandomSym(SB), R12
 	MOVD	R12, CTR
-	MOVD	g_m(g), R21
+	MOVD	G_inner_m(g), R21
 
-	MOVD	m_vdsoPC(R21), R22
+	MOVD	M_inner_vdso_pc(R21), R22
 	MOVD	R22, 32(R1)
-	MOVD	m_vdsoSP(R21), R22
+	MOVD	M_inner_vdso_sp(R21), R22
 	MOVD	R22, 40(R1)
-	MOVD	LR, m_vdsoPC(R21)
+	MOVD	LR, M_inner_vdso_pc(R21)
 	MOVD	$buf-FIXED_FRAME(FP), R22
-	MOVD	R22, m_vdsoSP(R21)
+	MOVD	R22, M_inner_vdso_sp(R21)
 
 	RLDICR  $0, R1, $59, R1
 
-	MOVBZ	runtime·iscgo(SB), R22
+	MOVBZ	runtime·iscx(SB), R22
 	CMP	R22, $0
 	BNE	nosaveg
-	MOVD	m_gsignal(R21), R22
+	MOVD	M_inner_gsignal(R21), R22
 	CMP	R22, $0
 	BEQ	nosaveg
 	CMP	R22, g
 	BEQ	nosaveg
-	MOVD	(g_stack+stack_lo)(R22), R22
+	MOVD	(G_inner_stack+Stack_lo)(R22), R22
 	MOVD	g, (R22)
 
 	BL	(CTR)
@@ -788,9 +787,9 @@ restore:
 	MOVD	$0, R0
 	MOVD	R15, R1
 	MOVD	40(R1), R22
-	MOVD	R22, m_vdsoSP(R21)
+	MOVD	R22, M_inner_vdso_sp(R21)
 	MOVD	32(R1), R22
-	MOVD	R22, m_vdsoPC(R21)
+	MOVD	R22, M_inner_vdso_pc(R21)
 
 	BVC	out
 	NEG	R3, R3

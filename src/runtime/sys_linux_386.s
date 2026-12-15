@@ -7,7 +7,6 @@
 //
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "textflag.h"
 
@@ -257,26 +256,26 @@ TEXT runtime·walltime(SB), NOSPLIT, $8-12
 
 	get_tls(CX)
 	MOVL	g(CX), AX
-	MOVL	g_m(AX), SI // SI unchanged by C code.
+	MOVL	G_inner_m(AX), SI // SI unchanged by C code.
 
 	// Set vdsoPC and vdsoSP for SIGPROF traceback.
 	// Save the old values on stack and restore them on exit,
 	// so this function is reentrant.
-	MOVL	m_vdsoPC(SI), CX
-	MOVL	m_vdsoSP(SI), DX
+	MOVL	M_inner_vdso_pc(SI), CX
+	MOVL	M_inner_vdso_sp(SI), DX
 	MOVL	CX, 0(SP)
 	MOVL	DX, 4(SP)
 
 	LEAL	sec+0(FP), DX
 	MOVL	-4(DX), CX
-	MOVL	CX, m_vdsoPC(SI)
-	MOVL	DX, m_vdsoSP(SI)
+	MOVL	CX, M_inner_vdso_pc(SI)
+	MOVL	DX, M_inner_vdso_sp(SI)
 
-	CMPL	AX, m_curg(SI)	// Only switch if on curg.
+	CMPL	AX, M_inner_curg(SI)	// Only switch if on curg.
 	JNE	noswitch
 
-	MOVL	m_g0(SI), DX
-	MOVL	(g_sched+gobuf_sp)(DX), SP	// Set SP to g0 stack
+	MOVL	M_inner_g0(SI), DX
+	MOVL	(G_inner_sched+Gobuf_sp)(DX), SP	// Set SP to g0 stack
 
 noswitch:
 	SUBL	$16, SP		// Space for results
@@ -316,9 +315,9 @@ finish:
 	// and no one will care about vdsoPC. If we are in a signal handler,
 	// we cannot receive another signal.
 	MOVL	4(SP), CX
-	MOVL	CX, m_vdsoSP(SI)
+	MOVL	CX, M_inner_vdso_sp(SI)
 	MOVL	0(SP), CX
-	MOVL	CX, m_vdsoPC(SI)
+	MOVL	CX, M_inner_vdso_pc(SI)
 
 	// sec is in AX, nsec in BX
 	MOVL	AX, sec_lo+0(FP)
@@ -335,26 +334,26 @@ TEXT runtime·nanotime1(SB), NOSPLIT, $8-8
 
 	get_tls(CX)
 	MOVL	g(CX), AX
-	MOVL	g_m(AX), SI // SI unchanged by C code.
+	MOVL	G_inner_m(AX), SI // SI unchanged by C code.
 
 	// Set vdsoPC and vdsoSP for SIGPROF traceback.
 	// Save the old values on stack and restore them on exit,
 	// so this function is reentrant.
-	MOVL	m_vdsoPC(SI), CX
-	MOVL	m_vdsoSP(SI), DX
+	MOVL	M_inner_vdso_pc(SI), CX
+	MOVL	M_inner_vdso_sp(SI), DX
 	MOVL	CX, 0(SP)
 	MOVL	DX, 4(SP)
 
 	LEAL	ret+0(FP), DX
 	MOVL	-4(DX), CX
-	MOVL	CX, m_vdsoPC(SI)
-	MOVL	DX, m_vdsoSP(SI)
+	MOVL	CX, M_inner_vdso_pc(SI)
+	MOVL	DX, M_inner_vdso_sp(SI)
 
-	CMPL	AX, m_curg(SI)	// Only switch if on curg.
+	CMPL	AX, M_inner_curg(SI)	// Only switch if on curg.
 	JNE	noswitch
 
-	MOVL	m_g0(SI), DX
-	MOVL	(g_sched+gobuf_sp)(DX), SP	// Set SP to g0 stack
+	MOVL	M_inner_g0(SI), DX
+	MOVL	(G_inner_sched+Gobuf_sp)(DX), SP	// Set SP to g0 stack
 
 noswitch:
 	SUBL	$16, SP		// Space for results
@@ -387,9 +386,9 @@ finish:
 	// and no one will care about vdsoPC. If we are in a signal handler,
 	// we cannot receive another signal.
 	MOVL	4(SP), CX
-	MOVL	CX, m_vdsoSP(SI)
+	MOVL	CX, M_inner_vdso_sp(SI)
 	MOVL	0(SP), CX
-	MOVL	CX, m_vdsoPC(SI)
+	MOVL	CX, M_inner_vdso_pc(SI)
 
 	// sec is in AX, nsec in BX
 	// convert to DX:AX nsec
@@ -424,9 +423,9 @@ TEXT runtime·rt_sigaction(SB),NOSPLIT,$0
 	MOVL	AX, ret+16(FP)
 	RET
 
-// Call the function stored in _cgo_sigaction using the GCC calling convention.
-TEXT runtime·callCgoSigaction(SB),NOSPLIT,$0-16
-	MOVL	_cgo_sigaction(SB), AX
+// Call the function stored in _cx_sigaction using the GCC calling convention.
+TEXT runtime·callCxSigaction(SB),NOSPLIT,$0-16
+	MOVL	_cx_sigaction(SB), AX
 	MOVL	sig+0(FP), BX
 	MOVL	new+4(FP), CX
 	MOVL	old+8(FP), DX
@@ -484,10 +483,10 @@ TEXT runtime·sigtramp(SB),NOSPLIT|TOPFRAME,$28
 	MOVL	bx-4(SP),  BX
 	RET
 
-TEXT runtime·cgoSigtramp(SB),NOSPLIT,$0
+TEXT runtime·cxSigtramp(SB),NOSPLIT,$0
 	JMP	runtime·sigtramp(SB)
 
-// For cgo unwinding to work, this function must look precisely like
+// For cx unwinding to work, this function must look precisely like
 // the one in glibc. The glibc source code is:
 // https://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/i386/libc_sigaction.c;h=0665b41bbcd0986f0b33bf19a7ecbcedf9961d0a#l59
 // The code that cares about the precise instructions used is:
@@ -625,11 +624,11 @@ TEXT runtime·clone(SB),NOSPLIT,$0
 	CMPL	DX, $0
 	JEQ	nog
 
-	MOVL	AX, m_procid(BX)	// save tid as m->procid
+	MOVL	AX, M_inner_procid(BX)	// save tid as m->procid
 
 	// set up ldt 7+id to point at m->tls.
-	LEAL	m_tls(BX), BP
-	MOVL	m_id(BX), DI
+	LEAL	M_inner_tls(BX), BP
+	MOVL	M_inner_id(BX), DI
 	ADDL	$7, DI	// m0 is LDT#7. count up.
 	// setldt(tls#, &tls, sizeof tls)
 	PUSHAL	// save registers
@@ -645,7 +644,7 @@ TEXT runtime·clone(SB),NOSPLIT,$0
 	// Now segment is established. Initialize m, g.
 	get_tls(AX)
 	MOVL	DX, g(AX)
-	MOVL	BX, g_m(DX)
+	MOVL	BX, G_inner_m(DX)
 
 	CALL	runtime·stackcheck(SB)	// smashes AX, CX
 	MOVL	0(DX), DX	// paranoia; check they are not nil

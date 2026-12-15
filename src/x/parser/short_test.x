@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file contains test cases for short valid and invalid programs.
 
-// X 0.0.2 — src/x/parser/short_test.x
+// X 0.0.3 — src/x/parser/short_test.x
 module parser
 
 import testing

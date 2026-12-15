@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix || wasip1 || windows
 
-// X 0.0.2 — src/os/removeall_at.x
+// X 0.0.3 — src/os/removeall_at.x
 module os
 
 import io

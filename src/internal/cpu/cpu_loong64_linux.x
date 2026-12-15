@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build loong64 && linux
 
-// X 0.0.2 — src/internal/cpu/cpu_loong64_linux.x
+// X 0.0.3 — src/internal/cpu/cpu_loong64_linux.x
 module cpu
 
 import unsafe as _

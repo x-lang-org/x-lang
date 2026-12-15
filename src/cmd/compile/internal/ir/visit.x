@@ -10,7 +10,7 @@
 // Although these are both useful directly, two simpler patterns
 // are fairly common and also provided: Visit and Any.
 
-// X 0.0.2 — src/cmd/compile/internal/ir/visit.x
+// X 0.0.3 — src/cmd/compile/internal/ir/visit.x
 module ir
 
 // do_children calls do(x) on each of n's non-nil child nodes x.

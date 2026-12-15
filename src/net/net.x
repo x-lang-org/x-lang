@@ -42,12 +42,12 @@
 // 
 // On Unix systems, the resolver has two options for resolving names.
 // It can use a pure Go resolver that sends DNS requests directly to the servers
-// listed in /etc/resolv.conf, or it can use a cgo-based resolver that calls C
+// listed in /etc/resolv.conf, or it can use a cx-based resolver that calls C
 // library routines such as getaddrinfo and getnameinfo.
 // 
-// On Unix the pure Go resolver is preferred over the cgo resolver, because a blocked DNS
+// On Unix the pure Go resolver is preferred over the cx resolver, because a blocked DNS
 // request consumes only a goroutine, while a blocked C call consumes an operating system thread.
-// When cgo is available, the cgo-based resolver is used instead under a variety of
+// When cx is available, the cx-based resolver is used instead under a variety of
 // conditions: on systems that do not let programs make direct DNS requests (OS X),
 // when the LOCALDOMAIN environment variable is present (even if empty),
 // when the RES_OPTIONS or HOSTALIASES environment variable is non-empty,
@@ -55,23 +55,23 @@
 // when /etc/resolv.conf or /etc/nsswitch.conf specify the use of features that the
 // Go resolver does not implement.
 // 
-// On all systems (except Plan 9), when the cgo resolver is being used
-// this package applies a concurrent cgo lookup limit to prevent the system
+// On all systems (except Plan 9), when the cx resolver is being used
+// this package applies a concurrent cx lookup limit to prevent the system
 // from running out of system threads. Currently, it is limited to 500 concurrent lookups.
 // 
 // The resolver decision can be overridden by setting the netdns value of the
-// GODEBUG environment variable (see package runtime) to go or cgo, as in:
+// GODEBUG environment variable (see package runtime) to go or cx, as in:
 // 
 // export GODEBUG=netdns=go    # force pure Go resolver
-// export GODEBUG=netdns=cgo   # force native resolver (cgo, win32)
+// export GODEBUG=netdns=cx   # force native resolver (cx, win32)
 // 
 // The decision can also be forced while building the Go source tree
-// by setting the netgo or netcgo build tag.
-// The netgo build tag disables entirely the use of the native (CGO) resolver,
+// by setting the netgo or netcx build tag.
+// The netgo build tag disables entirely the use of the native (CX) resolver,
 // meaning the Go resolver is the only one that can be used.
-// With the netcgo build tag the native and the pure Go resolver are compiled into the binary,
-// but the native (CGO) resolver is preferred over the Go resolver.
-// With netcgo, the Go resolver can still be forced at runtime with GODEBUG=netdns=go.
+// With the netcx build tag the native and the pure Go resolver are compiled into the binary,
+// but the native (CX) resolver is preferred over the Go resolver.
+// With netcx, the Go resolver can still be forced at runtime with GODEBUG=netdns=go.
 // 
 // A numeric netdns setting, as in GODEBUG=netdns=1, causes the resolver
 // to print debugging information about its decisions.
@@ -94,7 +94,7 @@
 // library functions, such as GetAddrInfo and DnsQuery.
 // 
 
-// X 0.0.2 — src/net/net.x
+// X 0.0.3 — src/net/net.x
 module net
 
 import context

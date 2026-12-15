@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !(fips140v1.0 || fips140v1.26)
 
-// X 0.0.2 — src/crypto/internal/rand/random_fips140v1.28.x
+// X 0.0.3 — src/crypto/internal/rand/random_fips140v1.28.x
 module rand
 
 import crypto.internal.fips140.drbg

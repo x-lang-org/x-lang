@@ -10,7 +10,7 @@
 // If you need a different suite, define your own tool
 // and run "go vet -vettool=mytool".
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/suite/fix/fix.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/tools/go/analysis/suite/fix/fix.x
 module fix
 
 import slices

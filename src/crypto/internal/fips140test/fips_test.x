@@ -11,7 +11,7 @@
 //
 // Also, this package includes the ACVP and functional testing harnesses.
 
-// X 0.0.2 — src/crypto/internal/fips140test/fips_test.x
+// X 0.0.3 — src/crypto/internal/fips140test/fips_test.x
 module fipstest
 
 import bytes

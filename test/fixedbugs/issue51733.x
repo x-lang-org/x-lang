@@ -2,17 +2,17 @@
 // Copyright 2022 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//x:build cgo
+//x:build cx
 
 // X 0.0.1 — test/fixedbugs/issue51733.x
 module main
 
 import log
-import runtime.cgo
+import runtime.cx
 import unsafe
 
 export struct S {
-    _incomplete: cgo::Incomplete,
+    _incomplete: cx::Incomplete,
 }
 
 function main() {

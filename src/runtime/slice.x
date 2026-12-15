@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/slice.x
+// X 0.0.3 — src/runtime/slice.x
 module runtime
 
 import internal.abi
@@ -136,7 +136,7 @@ function makeslice64(et: &Type, len64: int64, cap64: int64) -> unsafe::Pointer {
 // Notable members of the hall of shame include:
 // - github.com/bytedance/sonic
 // - github.com/chenzhuoyu/iasm
-// - github.com/cloudwego/dynamicgo
+// - github.com/cloudwego/dynamicx
 // - github.com/ugorji/go/codec
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
@@ -272,7 +272,7 @@ function nextslicecap(new_len: integer, old_cap: integer) -> integer {
 // reflect_growslice should be an internal detail,
 // but widely used packages access it using linkname.
 // Notable members of the hall of shame include:
-// - github.com/cloudwego/dynamicgo
+// - github.com/cloudwego/dynamicx
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
 //x:linkname reflect_growslice reflect.growslice

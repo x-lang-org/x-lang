@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements export filtering of an AST.
 
-// X 0.0.2 — src/x/doc/exports.x
+// X 0.0.3 — src/x/doc/exports.x
 module doc
 
 import x.ast

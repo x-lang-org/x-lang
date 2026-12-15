@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package hash implements hash functions used in the compiler toolchain.
 
-// X 0.0.2 — src/cmd/internal/hash/hash.x
+// X 0.0.3 — src/cmd/internal/hash/hash.x
 module hash
 
 import crypto.sha256

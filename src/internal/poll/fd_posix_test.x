@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix || windows
 
-// X 0.0.2 — src/internal/poll/fd_posix_test.x
+// X 0.0.3 — src/internal/poll/fd_posix_test.x
 module poll_test
 
 import internal.poll as .

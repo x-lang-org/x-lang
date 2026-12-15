@@ -7,7 +7,7 @@
 // are identified by their unique id, instead of their
 // object name.
 
-// X 0.0.2 — src/cmd/compile/internal/types2/objset.x
+// X 0.0.3 — src/cmd/compile/internal/types2/objset.x
 module types2
 
 // An objset is a set of objects identified by their unique id.

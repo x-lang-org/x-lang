@@ -3,7 +3,6 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 
 DATA	·chachaConst+0x00(SB)/4, $0x61707865
@@ -40,7 +39,7 @@ TEXT ·block<ABIInternal>(SB), NOSPLIT, $0
 	// blocks in R5
 	// counter in R6
 
-	MOVBU	internal∕cpu·Loong64+const_offsetLOONG64HasLSX(SB), R7
+	MOVBU	internal∕cpu·Loong64+const_OFFSET_LOONG64_HAS_LSX(SB), R7
 	BNE	R7, lsx_chacha8
 	JMP	·block_generic<ABIInternal>(SB)
 	RET

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build darwin
 
-// X 0.0.2 — src/cmd/link/internal/ld/macho_test.x
+// X 0.0.3 — src/cmd/link/internal/ld/macho_test.x
 module ld
 
 import debug.macho
@@ -18,39 +18,39 @@ export function test_macho_sections_read_only(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     const PROG = "package main; func main() {}"
     const PROG_C = "package main; import \"C\"; func main() {}"
-    let tests: [struct { name: string, args: [string], prog: string, want_secs_ro: [string], must_have_cgo: boolean, must_internal_link: boolean }] = [struct { name: string, args: [string], prog: string, want_secs_ro: [string], must_have_cgo: boolean, must_internal_link: boolean } {
+    let tests: [struct { name: string, args: [string], prog: string, want_secs_ro: [string], must_have_cx: boolean, must_internal_link: boolean }] = [struct { name: string, args: [string], prog: string, want_secs_ro: [string], must_have_cx: boolean, must_internal_link: boolean } {
         name: "linkmode-internal",
         args: ["-ldflags", "-linkmode=internal"],
         prog: PROG,
         must_internal_link: true,
         want_secs_ro: ["__got", "__rodata"],
-    }, struct { name: string, args: [string], prog: string, want_secs_ro: [string], must_have_cgo: boolean, must_internal_link: boolean } {
+    }, struct { name: string, args: [string], prog: string, want_secs_ro: [string], must_have_cx: boolean, must_internal_link: boolean } {
         name: "linkmode-external",
         args: ["-ldflags", "-linkmode=external"],
         prog: PROG,
-        must_have_cgo: true,
+        must_have_cx: true,
         want_secs_ro: ["__got", "__rodata"],
-    }, struct { name: string, args: [string], prog: string, want_secs_ro: [string], must_have_cgo: boolean, must_internal_link: boolean } {
-        name: "cgo-linkmode-internal",
+    }, struct { name: string, args: [string], prog: string, want_secs_ro: [string], must_have_cx: boolean, must_internal_link: boolean } {
+        name: "cx-linkmode-internal",
         args: ["-ldflags", "-linkmode=external"],
         prog: PROG_C,
-        must_have_cgo: true,
+        must_have_cx: true,
         must_internal_link: true,
         want_secs_ro: ["__got", "__rodata"],
-    }, struct { name: string, args: [string], prog: string, want_secs_ro: [string], must_have_cgo: boolean, must_internal_link: boolean } {
-        name: "cgo-linkmode-external",
+    }, struct { name: string, args: [string], prog: string, want_secs_ro: [string], must_have_cx: boolean, must_internal_link: boolean } {
+        name: "cx-linkmode-external",
         args: ["-ldflags", "-linkmode=external"],
         prog: PROG_C,
-        must_have_cgo: true,
+        must_have_cx: true,
         want_secs_ro: ["__got", "__rodata"],
     }]
     for test in tests {
         t.run(test.name, function(mutable t: &testing::T) {
             if test.must_internal_link {
-                testenv::must_internal_link(t, testenv::SpecialBuildTypes { cgo: test.must_have_cgo })
+                testenv::must_internal_link(t, testenv::SpecialBuildTypes { cx: test.must_have_cx })
             }
-            if test.must_have_cgo {
-                testenv::must_have_cgo(t)
+            if test.must_have_cx {
+                testenv::must_have_cx(t)
             }
             let dir = t.temp_dir()
             let src = filepath::join(dir, fmt::sprintf("macho_%s.go", test.name))

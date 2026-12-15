@@ -2,19 +2,19 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/linkname.x
+// X 0.0.3 — src/runtime/linkname.x
 module runtime
 
 import unsafe as _
 
 //x:linkname write_inner runtime.write
-//x:linkname cgo_panic_internal runtime._cgo_panic_internal
-//x:linkname cgo_always_false runtime.cgoAlwaysFalse
-//x:linkname cgo_use runtime.cgoUse
-//x:linkname cgo_keep_alive runtime.cgoKeepAlive
-//x:linkname cgo_check_pointer_inner runtime.cgoCheckPointer
-//x:linkname cgo_check_result runtime.cgoCheckResult
-//x:linkname cgo_no_callback runtime.cgoNoCallback
+//x:linkname cx_panic_internal runtime._cx_panic_internal
+//x:linkname cx_always_false runtime.cxAlwaysFalse
+//x:linkname cx_use runtime.cxUse
+//x:linkname cx_keep_alive runtime.cxKeepAlive
+//x:linkname cx_check_pointer_inner runtime.cxCheckPointer
+//x:linkname cx_check_result runtime.cxCheckResult
+//x:linkname cx_no_callback runtime.cxNoCallback
 //x:linkname gobytes runtime.gobytes
 //x:linkname gostringn runtime.gostringn
 //x:linkname do_init runtime.doInit

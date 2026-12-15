@@ -2,29 +2,29 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/syscall2_solaris.x
+// X 0.0.3 — src/runtime/syscall2_solaris.x
 module runtime
 
 import unsafe as _
 
-//x:cgo_import_dynamic libc_chdir chdir "libc.so"
-//x:cgo_import_dynamic libc_chroot chroot "libc.so"
-//x:cgo_import_dynamic libc_close close "libc.so"
-//x:cgo_import_dynamic libc_execve execve "libc.so"
-//x:cgo_import_dynamic libc_fcntl fcntl "libc.so"
-//x:cgo_import_dynamic libc_forkx forkx "libc.so"
-//x:cgo_import_dynamic libc_gethostname gethostname "libc.so"
-//x:cgo_import_dynamic libc_getpid getpid "libc.so"
-//x:cgo_import_dynamic libc_ioctl ioctl "libc.so"
-//x:cgo_import_dynamic libc_setgid setgid "libc.so"
-//x:cgo_import_dynamic libc_setgroups setgroups "libc.so"
-//x:cgo_import_dynamic libc_setrlimit setrlimit "libc.so"
-//x:cgo_import_dynamic libc_setsid setsid "libc.so"
-//x:cgo_import_dynamic libc_setuid setuid "libc.so"
-//x:cgo_import_dynamic libc_setpgid setpgid "libc.so"
-//x:cgo_import_dynamic libc_syscall syscall "libc.so"
-//x:cgo_import_dynamic libc_wait4 wait4 "libc.so"
-//x:cgo_import_dynamic libc_issetugid issetugid "libc.so"
+//x:cx_import_dynamic libc_chdir chdir "libc.so"
+//x:cx_import_dynamic libc_chroot chroot "libc.so"
+//x:cx_import_dynamic libc_close close "libc.so"
+//x:cx_import_dynamic libc_execve execve "libc.so"
+//x:cx_import_dynamic libc_fcntl fcntl "libc.so"
+//x:cx_import_dynamic libc_forkx forkx "libc.so"
+//x:cx_import_dynamic libc_gethostname gethostname "libc.so"
+//x:cx_import_dynamic libc_getpid getpid "libc.so"
+//x:cx_import_dynamic libc_ioctl ioctl "libc.so"
+//x:cx_import_dynamic libc_setgid setgid "libc.so"
+//x:cx_import_dynamic libc_setgroups setgroups "libc.so"
+//x:cx_import_dynamic libc_setrlimit setrlimit "libc.so"
+//x:cx_import_dynamic libc_setsid setsid "libc.so"
+//x:cx_import_dynamic libc_setuid setuid "libc.so"
+//x:cx_import_dynamic libc_setpgid setpgid "libc.so"
+//x:cx_import_dynamic libc_syscall syscall "libc.so"
+//x:cx_import_dynamic libc_wait4 wait4 "libc.so"
+//x:cx_import_dynamic libc_issetugid issetugid "libc.so"
 //x:linkname libc_chdir libc_chdir
 //x:linkname libc_chroot libc_chroot
 //x:linkname libc_close libc_close

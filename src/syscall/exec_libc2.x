@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build darwin || openbsd
 
-// X 0.0.2 — src/syscall/exec_libc2.x
+// X 0.0.3 — src/syscall/exec_libc2.x
 module syscall
 
 import internal.abi

@@ -43,7 +43,7 @@
 // Note that this package does not provide hashing functionality. See
 // [golang.org/x/mod/sumdb/dirhash].
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/mod/zip/zip.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/mod/zip/zip.x
 module zip
 
 import archive.zip

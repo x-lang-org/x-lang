@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // “Abstract” syntax representation.
 
-// X 0.0.2 — src/cmd/compile/internal/ir/node.x
+// X 0.0.3 — src/cmd/compile/internal/ir/node.x
 module ir
 
 import fmt
@@ -554,7 +554,7 @@ export const NOINLINE: PragmaFlag = 16
 
 export const NO_CHECK_PTR: PragmaFlag = 32
 
-export const CGO_UNSAFE_ARGS: PragmaFlag = 64
+export const CX_UNSAFE_ARGS: PragmaFlag = 64
 
 export const UINTPTR_KEEP_ALIVE: PragmaFlag = 128
 

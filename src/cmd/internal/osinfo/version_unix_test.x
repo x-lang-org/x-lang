@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix
 
-// X 0.0.2 — src/cmd/internal/osinfo/version_unix_test.x
+// X 0.0.3 — src/cmd/internal/osinfo/version_unix_test.x
 module osinfo
 
 import strings

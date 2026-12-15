@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/go/internal/modload/search.x
+// X 0.0.3 — src/cmd/go/internal/modload/search.x
 module modload
 
 import context
@@ -59,8 +59,8 @@ function match_packages(mutable ld: &Loader, mutable ctx: context::Context, muta
         m.pkgs = m.pkgs.appending(p)
         mu.unlock()
     }
-    if not cfg::build_context.cgo_enabled {
-        have["runtime/cgo"] = true
+    if not cfg::build_context.cx_enabled {
+        have["runtime/cx"] = true
     }
     type Pruning = int8
     const PRUNE_VENDOR = 1

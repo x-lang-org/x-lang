@@ -5,7 +5,7 @@
 // license that can be found in the LICENSE file.
 // This file implements type parameter substitution.
 
-// X 0.0.2 — src/x/types/subst.x
+// X 0.0.3 — src/x/types/subst.x
 module types
 
 import x.token

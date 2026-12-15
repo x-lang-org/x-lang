@@ -4,7 +4,7 @@
 // Package hostport defines an analyzer for calls to net.Dial with
 // addresses of the form "%s:%d" or "%s:%s", which work only with IPv4.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/hostport/hostport.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/hostport/hostport.x
 module hostport
 
 import fmt

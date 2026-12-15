@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/link/internal/loader/loader.x
+// X 0.0.3 — src/cmd/link/internal/loader/loader.x
 module loader
 
 import bytes
@@ -444,8 +444,8 @@ export struct Loader {
     attr_external_field: Bitmap,
     generated_syms: Bitmap,
     attr_read_only_field: {Sym: boolean},
-    attr_cgo_export_dynamic_field: {Sym: struct {}},
-    attr_cgo_export_static_field: {Sym: struct {}},
+    attr_cx_export_dynamic_field: {Sym: struct {}},
+    attr_cx_export_static_field: {Sym: struct {}},
     outer: [Sym],
     sub: {Sym: Sym},
     dynimplib: {Sym: string},
@@ -463,7 +463,7 @@ export struct Loader {
     content_hashed: {Sym: boolean},
     reloc_variant_field: {RelocId: sym::RelocVariant},
     export reachparent: [Sym],
-    export cgo_exports: {string: Sym},
+    export cx_exports: {string: Sym},
     export wasm_exports: [Sym],
     size_fixups: [SymAndSize],
     flags: uint32,
@@ -530,8 +530,8 @@ export function new_loader(flags: uint32, mutable reporter: &ErrorReporter) -> &
         got: ({Sym: int32})::new(),
         dynid: ({Sym: int32})::new(),
         weak_binding: ({Sym: boolean})::new(),
-        attr_cgo_export_dynamic_field: ({Sym: struct {}})::new(),
-        attr_cgo_export_static_field: ({Sym: struct {}})::new(),
+        attr_cx_export_dynamic_field: ({Sym: struct {}})::new(),
+        attr_cx_export_static_field: ({Sym: struct {}})::new(),
         defer_return_tramp: ({Sym: boolean})::new(),
         content_hashed: ({Sym: boolean})::new(),
         ext_static_syms: ({NameVer: Sym})::new(),
@@ -712,21 +712,21 @@ export function (mutable l: &Loader).lookup_or_create_sym(name: string, ver: int
     return i
 }
 
-// Loader.add_cgo_export records a cgo-exported symbol in l.CgoExports.
+// Loader.add_cx_export records a cx-exported symbol in l.CxExports.
 // This table is used to identify the correct Go symbol ABI to use
 // to resolve references from host objects (which don't have ABIs).
-export function (mutable l: &Loader).add_cgo_export(s: Sym) {
-    if l.cgo_exports == nil {
-        l.cgo_exports = ({string: Sym})::new()
+export function (mutable l: &Loader).add_cx_export(s: Sym) {
+    if l.cx_exports == nil {
+        l.cx_exports = ({string: Sym})::new()
     }
-    l.cgo_exports[l.sym_name(s)] = s
+    l.cx_exports[l.sym_name(s)] = s
 }
 
-// Loader.lookup_or_create_cgo_export is like LookupOrCreateSym, but if ver
-// indicates a global symbol, it uses the CgoExport table to determine
+// Loader.lookup_or_create_cx_export is like LookupOrCreateSym, but if ver
+// indicates a global symbol, it uses the CxExport table to determine
 // the appropriate symbol version (ABI) to use. ver must be either 0
 // or a static symbol version.
-export function (mutable l: &Loader).lookup_or_create_cgo_export(name: string, ver: integer) -> Sym {
+export function (mutable l: &Loader).lookup_or_create_cx_export(name: string, ver: integer) -> Sym {
     if ver >= sym::SYM_VER_STATIC {
         return l.lookup_or_create_sym(name, ver)
     }
@@ -734,7 +734,7 @@ export function (mutable l: &Loader).lookup_or_create_cgo_export(name: string, v
         panic("ver must be 0 or a static version")
     }
     {
-        let (s, ok) = l.cgo_exports[name]
+        let (s, ok) = l.cx_exports[name]
         if ok {
             return s
         }
@@ -1216,55 +1216,55 @@ export function (l: &Loader).set_attr_special(i: Sym, v: boolean) {
     }
 }
 
-// Loader.attr_cgo_export_dynamic returns true for a symbol that has been
-// specially marked via the "cgo_export_dynamic" compiler directive
-// written by cgo (in response to //export directives in the source).
-export function (l: &Loader).attr_cgo_export_dynamic(i: Sym) -> boolean {
-    let (_, ok) = l.attr_cgo_export_dynamic_field[i]
+// Loader.attr_cx_export_dynamic returns true for a symbol that has been
+// specially marked via the "cx_export_dynamic" compiler directive
+// written by cx (in response to //export directives in the source).
+export function (l: &Loader).attr_cx_export_dynamic(i: Sym) -> boolean {
+    let (_, ok) = l.attr_cx_export_dynamic_field[i]
     return ok
 }
 
-// Loader.set_attr_cgo_export_dynamic sets the "cgo_export_dynamic" for a symbol
-// (see AttrCgoExportDynamic).
-export function (mutable l: &Loader).set_attr_cgo_export_dynamic(i: Sym, v: boolean) {
+// Loader.set_attr_cx_export_dynamic sets the "cx_export_dynamic" for a symbol
+// (see AttrCxExportDynamic).
+export function (mutable l: &Loader).set_attr_cx_export_dynamic(i: Sym, v: boolean) {
     if v {
-        l.attr_cgo_export_dynamic_field[i] = struct {}
+        l.attr_cx_export_dynamic_field[i] = struct {}
     } else {
-        l.attr_cgo_export_dynamic_field.remove(i)
+        l.attr_cx_export_dynamic_field.remove(i)
     }
 }
 
-// Loader.for_all_cgo_export_dynamic calls f for every symbol that has been
-// marked with the "cgo_export_dynamic" compiler directive.
-export function (l: &Loader).for_all_cgo_export_dynamic(f: (Sym) -> unit) {
-    for s in l.attr_cgo_export_dynamic_field.keys() {
+// Loader.for_all_cx_export_dynamic calls f for every symbol that has been
+// marked with the "cx_export_dynamic" compiler directive.
+export function (l: &Loader).for_all_cx_export_dynamic(f: (Sym) -> unit) {
+    for s in l.attr_cx_export_dynamic_field.keys() {
         f(s)
     }
 }
 
-// Loader.attr_cgo_export_static returns true for a symbol that has been
-// specially marked via the "cgo_export_static" directive
-// written by cgo.
-export function (l: &Loader).attr_cgo_export_static(i: Sym) -> boolean {
-    let (_, ok) = l.attr_cgo_export_static_field[i]
+// Loader.attr_cx_export_static returns true for a symbol that has been
+// specially marked via the "cx_export_static" directive
+// written by cx.
+export function (l: &Loader).attr_cx_export_static(i: Sym) -> boolean {
+    let (_, ok) = l.attr_cx_export_static_field[i]
     return ok
 }
 
-// Loader.set_attr_cgo_export_static sets the "cgo_export_static" for a symbol
-// (see AttrCgoExportStatic).
-export function (mutable l: &Loader).set_attr_cgo_export_static(i: Sym, v: boolean) {
+// Loader.set_attr_cx_export_static sets the "cx_export_static" for a symbol
+// (see AttrCxExportStatic).
+export function (mutable l: &Loader).set_attr_cx_export_static(i: Sym, v: boolean) {
     if v {
-        l.attr_cgo_export_static_field[i] = struct {}
+        l.attr_cx_export_static_field[i] = struct {}
     } else {
-        l.attr_cgo_export_static_field.remove(i)
+        l.attr_cx_export_static_field.remove(i)
     }
 }
 
-// Loader.for_all_cgo_export_static returns an iterator over all symbols
-// marked with the "cgo_export_static" compiler directive.
-export function (l: &Loader).for_all_cgo_export_static() -> iter::Seq<Sym> {
+// Loader.for_all_cx_export_static returns an iterator over all symbols
+// marked with the "cx_export_static" compiler directive.
+export function (l: &Loader).for_all_cx_export_static() -> iter::Seq<Sym> {
     return function(yield: (Sym) -> boolean) {
-        for s in l.attr_cgo_export_static_field.keys() {
+        for s in l.attr_cx_export_static_field.keys() {
             if not yield(s) {
                 break
             }
@@ -1296,8 +1296,8 @@ export function (mutable l: &Loader).set_is_generated_sym(i: Sym, v: boolean) {
     }
 }
 
-export function (mutable l: &Loader).attr_cgo_export(i: Sym) -> boolean {
-    return l.attr_cgo_export_dynamic(i) or l.attr_cgo_export_static(i)
+export function (mutable l: &Loader).attr_cx_export(i: Sym) -> boolean {
+    return l.attr_cx_export_dynamic(i) or l.attr_cx_export_static(i)
 }
 
 // Loader.attr_read_only returns true for a symbol whose underlying data
@@ -1502,7 +1502,7 @@ export function (mutable l: &Loader).new_section() -> &sym::Section {
 
 // Loader.sym_dynimplib returns the "dynimplib" attribute for the specified
 // symbol, making up a portion of the info for a symbol specified
-// on a "cgo_import_dynamic" compiler directive.
+// on a "cx_import_dynamic" compiler directive.
 export function (l: &Loader).sym_dynimplib(i: Sym) -> string {
     return l.dynimplib[i]
 }
@@ -1521,7 +1521,7 @@ export function (mutable l: &Loader).set_sym_dynimplib(i: Sym, value: string) {
 
 // Loader.sym_dynimpvers returns the "dynimpvers" attribute for the specified
 // symbol, making up a portion of the info for a symbol specified
-// on a "cgo_import_dynamic" compiler directive.
+// on a "cx_import_dynamic" compiler directive.
 export function (l: &Loader).sym_dynimpvers(i: Sym) -> string {
     return l.dynimpvers[i]
 }
@@ -2819,7 +2819,7 @@ export function (l: &Loader).reloc_variant(s: Sym, ri: integer) -> sym::RelocVar
 // space, looking for symbols with relocations targeting undefined
 // references. The linker's loadlib method uses this to determine if
 // there are unresolved references to functions in system libraries
-// (for example, libgcc.a), presumably due to CGO code. Return value
+// (for example, libgcc.a), presumably due to CX code. Return value
 // is a pair of lists of loader.Sym's. First list corresponds to the
 // corresponding to the undefined symbols themselves, the second list
 // is the symbol that is making a reference to the undef. The "limit"

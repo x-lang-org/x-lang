@@ -24,7 +24,6 @@
 // THE SOFTWARE.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "funcdata.h"
 #include "textflag.h"
@@ -43,7 +42,7 @@
 // Be careful: Ra == R11 will be used by the linker for synthesized instructions.
 // Note: this function does not have a frame.
 TEXT runtime·udiv(SB),NOSPLIT|NOFRAME,$0
-	MOVBU	internal∕cpu·ARM+const_offsetARMHasIDIVA(SB), Ra
+	MOVBU	internal∕cpu·ARM+const_OFFSET_ARM_HAS_IDIVA(SB), Ra
 	CMP	$0, Ra
 	BNE	udiv_hardware
 
@@ -163,8 +162,8 @@ TEXT runtime·_divu(SB), NOSPLIT, $16-0
 	MOVW	RM, 16(R13)
 
 	MOVW	Rn, Rr			/* numerator */
-	MOVW	g_m(g), Rq
-	MOVW	m_divmod(Rq), Rq	/* denominator */
+	MOVW	G_inner_m(g), Rq
+	MOVW	M_inner_divmod(Rq), Rq	/* denominator */
 	BL  	runtime·udiv(SB)
 	MOVW	Rq, RTMP
 	MOVW	4(R13), Rq
@@ -181,8 +180,8 @@ TEXT runtime·_modu(SB), NOSPLIT, $16-0
 	MOVW	RM, 16(R13)
 
 	MOVW	Rn, Rr			/* numerator */
-	MOVW	g_m(g), Rq
-	MOVW	m_divmod(Rq), Rq	/* denominator */
+	MOVW	G_inner_m(g), Rq
+	MOVW	M_inner_divmod(Rq), Rq	/* denominator */
 	BL  	runtime·udiv(SB)
 	MOVW	Rr, RTMP
 	MOVW	4(R13), Rq
@@ -198,8 +197,8 @@ TEXT runtime·_div(SB),NOSPLIT,$16-0
 	MOVW	Rs, 12(R13)
 	MOVW	RM, 16(R13)
 	MOVW	Rn, Rr			/* numerator */
-	MOVW	g_m(g), Rq
-	MOVW	m_divmod(Rq), Rq	/* denominator */
+	MOVW	G_inner_m(g), Rq
+	MOVW	M_inner_divmod(Rq), Rq	/* denominator */
 	CMP 	$0, Rr
 	BGE 	d1
 	RSB 	$0, Rr, Rr
@@ -231,8 +230,8 @@ TEXT runtime·_mod(SB),NOSPLIT,$16-0
 	MOVW	Rs, 12(R13)
 	MOVW	RM, 16(R13)
 	MOVW	Rn, Rr			/* numerator */
-	MOVW	g_m(g), Rq
-	MOVW	m_divmod(Rq), Rq	/* denominator */
+	MOVW	G_inner_m(g), Rq
+	MOVW	M_inner_divmod(Rq), Rq	/* denominator */
 	CMP 	$0, Rq
 	RSB.LT	$0, Rq, Rq
 	CMP 	$0, Rr

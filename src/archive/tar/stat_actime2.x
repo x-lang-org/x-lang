@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build darwin || freebsd || netbsd
 
-// X 0.0.2 — src/archive/tar/stat_actime2.x
+// X 0.0.3 — src/archive/tar/stat_actime2.x
 module tar
 
 import syscall

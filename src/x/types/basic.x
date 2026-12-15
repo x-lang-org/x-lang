@@ -4,7 +4,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/x/types/basic.x
+// X 0.0.3 — src/x/types/basic.x
 module types
 
 // BasicKind describes the kind of basic type.

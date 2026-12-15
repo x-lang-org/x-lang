@@ -8,7 +8,7 @@
 // because 2 divides 10; cannot do decimal floating point
 // in multiprecision binary precisely.
 
-// X 0.0.2 — src/internal/strconv/decimal.x
+// X 0.0.3 — src/internal/strconv/decimal.x
 module strconv
 
 struct Decimal {

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/pinner_test.x
+// X 0.0.3 — src/runtime/pinner_test.x
 module runtime_test
 
 import runtime
@@ -43,13 +43,13 @@ function assert_did_panic(mutable t: &testing::T) {
     }
 }
 
-function assert_cgo_check_panics(mutable t: &testing::T, p: any) {
+function assert_cx_check_panics(mutable t: &testing::T, p: any) {
     defer function() {
         if recover() == nil {
-            t.fatal("cgoCheckPointer() did not panic, make sure the tests run with cgocheck=1")
+            t.fatal("cxCheckPointer() did not panic, make sure the tests run with cxcheck=1")
         }
     }()
-    runtime::cgo_check_pointer(p, true)
+    runtime::cx_check_pointer(p, true)
 }
 
 export function test_pinner_simple(mutable t: &testing::T) {
@@ -269,13 +269,13 @@ export function test_pinner_reuse(t: &testing::T) {
     let mutable pinner = runtime::Pinner {}
     let mutable p = &Obj {}
     let p2 = &p
-    assert_cgo_check_panics(t, p2)
+    assert_cx_check_panics(t, p2)
     pinner.pin(p)
-    runtime::cgo_check_pointer(p2, true)
+    runtime::cx_check_pointer(p2, true)
     pinner.unpin()
-    assert_cgo_check_panics(t, p2)
+    assert_cx_check_panics(t, p2)
     pinner.pin(p)
-    runtime::cgo_check_pointer(p2, true)
+    runtime::cx_check_pointer(p2, true)
     pinner.unpin()
 }
 
@@ -313,94 +313,94 @@ export function test_pinner_leak_panics(mutable t: &testing::T) {
     runtime::set_pinner_leak_panic(old)
 }
 
-export function test_pinner_cgo_check_ptr2_ptr(t: &testing::T) {
+export function test_pinner_cx_check_ptr2_ptr(t: &testing::T) {
     let mutable pinner = runtime::Pinner {}
     defer pinner.unpin()
     let p = &Obj {}
     let p2 = &ObjWith<&Obj> { o: p }
-    assert_cgo_check_panics(t, p2)
+    assert_cx_check_panics(t, p2)
     pinner.pin(p)
-    runtime::cgo_check_pointer(p2, true)
+    runtime::cx_check_pointer(p2, true)
 }
 
-export function test_pinner_cgo_check_ptr2_unsafe_ptr(t: &testing::T) {
+export function test_pinner_cx_check_ptr2_unsafe_ptr(t: &testing::T) {
     let mutable pinner = runtime::Pinner {}
     defer pinner.unpin()
     let p = (&Obj {}) as unsafe::Pointer
     let p2 = &ObjWith<unsafe::Pointer> { o: p }
-    assert_cgo_check_panics(t, p2)
+    assert_cx_check_panics(t, p2)
     pinner.pin(p)
-    runtime::cgo_check_pointer(p2, true)
+    runtime::cx_check_pointer(p2, true)
 }
 
-export function test_pinner_cgo_check_ptr2_unknown_ptr(t: &testing::T) {
+export function test_pinner_cx_check_ptr2_unknown_ptr(t: &testing::T) {
     let mutable pinner = runtime::Pinner {}
     defer pinner.unpin()
     let mutable p = (&Obj {}) as unsafe::Pointer
     let p2 = &p
     function() {
         defer assert_did_panic(t)
-        runtime::cgo_check_pointer(p2, nil)
+        runtime::cx_check_pointer(p2, nil)
     }()
     pinner.pin(p)
-    runtime::cgo_check_pointer(p2, nil)
+    runtime::cx_check_pointer(p2, nil)
 }
 
-export function test_pinner_cgo_check_interface(t: &testing::T) {
+export function test_pinner_cx_check_interface(t: &testing::T) {
     let mutable pinner = runtime::Pinner {}
     defer pinner.unpin()
     let mutable ifc: any = nil
     let mutable o = Obj {}
     ifc = &o
     let p = &ifc
-    assert_cgo_check_panics(t, p)
+    assert_cx_check_panics(t, p)
     pinner.pin(&o)
-    runtime::cgo_check_pointer(p, true)
+    runtime::cx_check_pointer(p, true)
 }
 
-export function test_pinner_cgo_check_slice(t: &testing::T) {
+export function test_pinner_cx_check_slice(t: &testing::T) {
     let mutable pinner = runtime::Pinner {}
     defer pinner.unpin()
     let mutable sl = [1, 2, 3]
-    assert_cgo_check_panics(t, &sl)
+    assert_cx_check_panics(t, &sl)
     pinner.pin(&sl[0])
-    runtime::cgo_check_pointer(&sl, true)
+    runtime::cx_check_pointer(&sl, true)
 }
 
-export function test_pinner_cgo_check_string(t: &testing::T) {
+export function test_pinner_cx_check_string(t: &testing::T) {
     let mutable pinner = runtime::Pinner {}
     defer pinner.unpin()
     let mutable b = "foobar" as [byte]
     let mutable str = unsafe::string(&b[0], 6)
-    assert_cgo_check_panics(t, &str)
+    assert_cx_check_panics(t, &str)
     pinner.pin(&b[0])
-    runtime::cgo_check_pointer(&str, true)
+    runtime::cx_check_pointer(&str, true)
 }
 
-export function test_pinner_cgo_check_pinned2_unpinned_panics(t: &testing::T) {
+export function test_pinner_cx_check_pinned2_unpinned_panics(t: &testing::T) {
     let mutable pinner = runtime::Pinner {}
     defer pinner.unpin()
     let p = &Obj {}
     let p2 = &ObjWith<&Obj> { o: p }
-    assert_cgo_check_panics(t, p2)
+    assert_cx_check_panics(t, p2)
     pinner.pin(p2)
-    assert_cgo_check_panics(t, p2)
+    assert_cx_check_panics(t, p2)
 }
 
-export function test_pinner_cgo_check_ptr2_pinned2_unpinned(t: &testing::T) {
+export function test_pinner_cx_check_ptr2_pinned2_unpinned(t: &testing::T) {
     let mutable pinner = runtime::Pinner {}
     defer pinner.unpin()
     let p = &Obj {}
     let p2 = &ObjWith<&Obj> { o: p }
     let p3 = &ObjWith<&ObjWith<&Obj>> { o: p2 }
-    assert_cgo_check_panics(t, p2)
-    assert_cgo_check_panics(t, p3)
+    assert_cx_check_panics(t, p2)
+    assert_cx_check_panics(t, p3)
     pinner.pin(p2)
-    assert_cgo_check_panics(t, p2)
-    assert_cgo_check_panics(t, p3)
+    assert_cx_check_panics(t, p2)
+    assert_cx_check_panics(t, p3)
     pinner.pin(p)
-    runtime::cgo_check_pointer(p2, true)
-    runtime::cgo_check_pointer(p3, true)
+    runtime::cx_check_pointer(p2, true)
+    runtime::cx_check_pointer(p3, true)
 }
 
 export function benchmark_pinner_pin_unpin_batch(mutable b: &testing::B) {

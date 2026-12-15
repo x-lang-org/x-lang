@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !js && !plan9 && !wasip1 && !windows
 
-// X 0.0.2 — src/net/internal/socktest/main_unix_test.x
+// X 0.0.3 — src/net/internal/socktest/main_unix_test.x
 module socktest_test
 
 import syscall

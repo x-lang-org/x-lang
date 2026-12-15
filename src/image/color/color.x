@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package color implements a basic color library.
 
-// X 0.0.2 — src/image/color/color.x
+// X 0.0.3 — src/image/color/color.x
 module color
 
 // Color can convert itself to alpha-premultiplied 16-bits per channel RGBA.

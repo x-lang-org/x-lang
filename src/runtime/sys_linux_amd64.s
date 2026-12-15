@@ -7,10 +7,9 @@
 //
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "textflag.h"
-#include "cgo/abi_amd64.h"
+#include "cx/abi_amd64.h"
 
 #define AT_FDCWD -100
 
@@ -234,7 +233,7 @@ TEXT runtime·nanotime1(SB),NOSPLIT,$16-8
 	// erase our registers here.
 	// TODO(dmo): what is the ABI guarantee here? we use
 	// R14 later, but the function is ABI0
-	CMPL	g_secret(R14), $0
+	CMPL	G_inner_secret(R14), $0
 	JEQ	nosecret
 	CALL	·secretEraseRegisters(SB)
 
@@ -243,26 +242,26 @@ nosecret:
 
 	MOVQ	SP, R12	// Save old SP; R12 unchanged by C code.
 
-	MOVQ	g_m(R14), BX // BX unchanged by C code.
+	MOVQ	G_inner_m(R14), BX // BX unchanged by C code.
 
 	// Set vdsoPC and vdsoSP for SIGPROF traceback.
 	// Save the old values on stack and restore them on exit,
 	// so this function is reentrant.
-	MOVQ	m_vdsoPC(BX), CX
-	MOVQ	m_vdsoSP(BX), DX
+	MOVQ	M_inner_vdso_pc(BX), CX
+	MOVQ	M_inner_vdso_sp(BX), DX
 	MOVQ	CX, 0(SP)
 	MOVQ	DX, 8(SP)
 
 	LEAQ	ret+0(FP), DX
 	MOVQ	-8(DX), CX
-	MOVQ	CX, m_vdsoPC(BX)
-	MOVQ	DX, m_vdsoSP(BX)
+	MOVQ	CX, M_inner_vdso_pc(BX)
+	MOVQ	DX, M_inner_vdso_sp(BX)
 
-	CMPQ	R14, m_curg(BX)	// Only switch if on curg.
+	CMPQ	R14, M_inner_curg(BX)	// Only switch if on curg.
 	JNE	noswitch
 
-	MOVQ	m_g0(BX), DX
-	MOVQ	(g_sched+gobuf_sp)(DX), SP	// Set SP to g0 stack
+	MOVQ	M_inner_g0(BX), DX
+	MOVQ	(G_inner_sched+Gobuf_sp)(DX), SP	// Set SP to g0 stack
 
 noswitch:
 	SUBQ	$16, SP		// Space for results
@@ -284,9 +283,9 @@ ret:
 	// and no one will care about vdsoPC. If we are in a signal handler,
 	// we cannot receive another signal.
 	MOVQ	8(SP), CX
-	MOVQ	CX, m_vdsoSP(BX)
+	MOVQ	CX, M_inner_vdso_sp(BX)
 	MOVQ	0(SP), CX
-	MOVQ	CX, m_vdsoPC(BX)
+	MOVQ	CX, M_inner_vdso_pc(BX)
 	// sec is in AX, nsec in DX
 	// return nsec in AX
 	IMULQ	$1000000000, AX
@@ -320,12 +319,12 @@ TEXT runtime·rt_sigaction(SB),NOSPLIT,$0-36
 	MOVL	AX, ret+32(FP)
 	RET
 
-// Call the function stored in _cgo_sigaction using the GCC calling convention.
-TEXT runtime·callCgoSigaction(SB),NOSPLIT,$16
+// Call the function stored in _cx_sigaction using the GCC calling convention.
+TEXT runtime·callCxSigaction(SB),NOSPLIT,$16
 	MOVQ	sig+0(FP), DI
 	MOVQ	new+8(FP), SI
 	MOVQ	old+16(FP), DX
-	MOVQ	_cgo_sigaction(SB), AX
+	MOVQ	_cx_sigaction(SB), AX
 	MOVQ	SP, BX	// callee-saved
 	ANDQ	$~15, SP	// alignment as per amd64 psABI
 	CALL	AX
@@ -394,53 +393,53 @@ TEXT runtime·sigprofNonGoWrapper<>(SB),NOSPLIT|NOFRAME,$0
 	POP_REGS_HOST_TO_ABI0()
 	RET
 
-// Used instead of sigtramp in programs that use cgo.
+// Used instead of sigtramp in programs that use cx.
 // Arguments from kernel are in DI, SI, DX.
-TEXT runtime·cgoSigtramp(SB),NOSPLIT,$0
+TEXT runtime·cxSigtramp(SB),NOSPLIT,$0
 	// If no traceback function, do usual sigtramp.
-	MOVQ	runtime·cgoTraceback(SB), AX
+	MOVQ	runtime·cxTraceback(SB), AX
 	TESTQ	AX, AX
 	JZ	sigtramp
 
 	// If no traceback support function, which means that
-	// runtime/cgo was not linked in, do usual sigtramp.
-	MOVQ	_cgo_callers(SB), AX
+	// runtime/cx was not linked in, do usual sigtramp.
+	MOVQ	_cx_callers(SB), AX
 	TESTQ	AX, AX
 	JZ	sigtramp
 
-	// Figure out if we are currently in a cgo call.
+	// Figure out if we are currently in a cx call.
 	// If not, just do usual sigtramp.
 	get_tls(CX)
 	MOVQ	g(CX),AX
 	TESTQ	AX, AX
 	JZ	sigtrampnog     // g == nil
-	MOVQ	g_m(AX), AX
+	MOVQ	G_inner_m(AX), AX
 	TESTQ	AX, AX
 	JZ	sigtramp        // g.m == nil
-	MOVL	m_ncgo(AX), CX
+	MOVL	M_inner_ncx(AX), CX
 	TESTL	CX, CX
-	JZ	sigtramp        // g.m.ncgo == 0
-	MOVQ	m_curg(AX), CX
+	JZ	sigtramp        // g.m.ncx == 0
+	MOVQ	M_inner_curg(AX), CX
 	TESTQ	CX, CX
 	JZ	sigtramp        // g.m.curg == nil
-	MOVQ	g_syscallsp(CX), CX
+	MOVQ	G_inner_syscallsp(CX), CX
 	TESTQ	CX, CX
 	JZ	sigtramp        // g.m.curg.syscallsp == 0
-	MOVQ	m_cgoCallers(AX), R8
+	MOVQ	M_inner_cx_callers(AX), R8
 	TESTQ	R8, R8
-	JZ	sigtramp        // g.m.cgoCallers == nil
-	MOVL	m_cgoCallersUse(AX), CX
+	JZ	sigtramp        // g.m.cxCallers == nil
+	MOVL	M_inner_cx_callers_use(AX), CX
 	TESTL	CX, CX
-	JNZ	sigtramp	// g.m.cgoCallersUse != 0
+	JNZ	sigtramp	// g.m.cxCallersUse != 0
 
-	// Jump to a function in runtime/cgo.
+	// Jump to a function in runtime/cx.
 	// That function, written in C, will call the user's traceback
 	// function with proper unwind info, and will then call back here.
 	// The first three arguments, and the fifth, are already in registers.
 	// Set the two remaining arguments now.
-	MOVQ	runtime·cgoTraceback(SB), CX
+	MOVQ	runtime·cxTraceback(SB), CX
 	MOVQ	$runtime·sigtramp(SB), R9
-	MOVQ	_cgo_callers(SB), AX
+	MOVQ	_cx_callers(SB), AX
 	JMP	AX
 
 sigtramp:
@@ -460,17 +459,17 @@ sigtrampnog:
 	CMPXCHGL	CX, 0(R11)
 	JNZ	sigtramp  // Skip stack trace if already locked.
 
-	// Jump to the traceback function in runtime/cgo.
+	// Jump to the traceback function in runtime/cx.
 	// It will call back to sigprofNonGo, via sigprofNonGoWrapper, to convert
 	// the arguments to the Go calling convention.
 	// First three arguments to traceback function are in registers already.
-	MOVQ	runtime·cgoTraceback(SB), CX
+	MOVQ	runtime·cxTraceback(SB), CX
 	MOVQ	$runtime·sigprofCallers(SB), R8
 	MOVQ	$runtime·sigprofNonGoWrapper<>(SB), R9
-	MOVQ	_cgo_callers(SB), AX
+	MOVQ	_cx_callers(SB), AX
 	JMP	AX
 
-// For cgo unwinding to work, this function must look precisely like
+// For cx unwinding to work, this function must look precisely like
 // the one in glibc. The glibc source code is:
 // https://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/x86_64/libc_sigaction.c;h=afdce87381228f0cf32fa9fa6c8c4efa5179065c#l80
 // The code that cares about the precise instructions used is:
@@ -513,16 +512,16 @@ ok:
 	MOVQ	$0, err+40(FP)
 	RET
 
-// Call the function stored in _cgo_mmap using the GCC calling convention.
+// Call the function stored in _cx_mmap using the GCC calling convention.
 // This must be called on the system stack.
-TEXT runtime·callCgoMmap(SB),NOSPLIT,$16
+TEXT runtime·callCxMmap(SB),NOSPLIT,$16
 	MOVQ	addr+0(FP), DI
 	MOVQ	n+8(FP), SI
 	MOVL	prot+16(FP), DX
 	MOVL	flags+20(FP), CX
 	MOVL	fd+24(FP), R8
 	MOVL	off+28(FP), R9
-	MOVQ	_cgo_mmap(SB), AX
+	MOVQ	_cx_mmap(SB), AX
 	MOVQ	SP, BX
 	ANDQ	$~15, SP	// alignment as per amd64 psABI
 	MOVQ	BX, 0(SP)
@@ -541,12 +540,12 @@ TEXT runtime·sysMunmap(SB),NOSPLIT,$0
 	MOVL	$0xf1, 0xf1  // crash
 	RET
 
-// Call the function stored in _cgo_munmap using the GCC calling convention.
+// Call the function stored in _cx_munmap using the GCC calling convention.
 // This must be called on the system stack.
-TEXT runtime·callCgoMunmap(SB),NOSPLIT,$16-16
+TEXT runtime·callCxMunmap(SB),NOSPLIT,$16-16
 	MOVQ	addr+0(FP), DI
 	MOVQ	n+8(FP), SI
-	MOVQ	_cgo_munmap(SB), AX
+	MOVQ	_cx_munmap(SB), AX
 	MOVQ	SP, BX
 	ANDQ	$~15, SP	// alignment as per amd64 psABI
 	MOVQ	BX, 0(SP)
@@ -593,7 +592,7 @@ TEXT runtime·clone(SB),NOSPLIT|NOFRAME,$0
 	JEQ	nog1
 	CMPQ	R9, $0    // g
 	JEQ	nog1
-	LEAQ	m_tls(R13), R8
+	LEAQ	M_inner_tls(R13), R8
 #ifdef GOOS_android
 	// Android stores the TLS offset in runtime·tls_g.
 	SUBQ	runtime·tls_g(SB), R8
@@ -623,11 +622,11 @@ nog1:
 	// Initialize m->procid to Linux tid
 	MOVL	$SYS_gettid, AX
 	SYSCALL
-	MOVQ	AX, m_procid(R13)
+	MOVQ	AX, M_inner_procid(R13)
 
 	// In child, set up new stack
 	get_tls(CX)
-	MOVQ	R13, g_m(R9)
+	MOVQ	R13, G_inner_m(R9)
 	MOVQ	R9, g(CX)
 	MOVQ	R9, R14 // set g register
 	CALL	runtime·stackcheck(SB)
@@ -735,16 +734,16 @@ TEXT runtime·vgetrandom1<ABIInternal>(SB),NOSPLIT,$16-48
 	MOVQ	SP, R12
 
 	MOVQ	runtime·vdsoGetrandomSym(SB), AX
-	MOVQ	g_m(R14), BX
+	MOVQ	G_inner_m(R14), BX
 
-	MOVQ	m_vdsoPC(BX), R9
+	MOVQ	M_inner_vdso_pc(BX), R9
 	MOVQ	R9, 0(SP)
-	MOVQ	m_vdsoSP(BX), R9
+	MOVQ	M_inner_vdso_sp(BX), R9
 	MOVQ	R9, 8(SP)
 	LEAQ	buf+0(FP), R9
-	MOVQ	R9, m_vdsoSP(BX)
+	MOVQ	R9, M_inner_vdso_sp(BX)
 	MOVQ	-8(R9), R9
-	MOVQ	R9, m_vdsoPC(BX)
+	MOVQ	R9, M_inner_vdso_pc(BX)
 
 	ANDQ	$~15, SP
 
@@ -752,7 +751,7 @@ TEXT runtime·vgetrandom1<ABIInternal>(SB),NOSPLIT,$16-48
 
 	MOVQ	R12, SP
 	MOVQ	8(SP), R9
-	MOVQ	R9, m_vdsoSP(BX)
+	MOVQ	R9, M_inner_vdso_sp(BX)
 	MOVQ	0(SP), R9
-	MOVQ	R9, m_vdsoPC(BX)
+	MOVQ	R9, M_inner_vdso_pc(BX)
 	RET

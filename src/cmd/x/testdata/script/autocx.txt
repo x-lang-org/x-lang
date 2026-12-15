@@ -1,0 +1,29 @@
+# Test automatic setting of CX_ENABLED based on $CC and what's in $PATH.
+
+[!cx] skip
+[default-cx] skip
+
+# Assume we're on a system that can enable cx normally.
+env CX_ENABLED=
+go env CX_ENABLED
+stdout 1
+
+# Clearing CC and removing everything but Go from the PATH should usually
+# disable cx: no C compiler anymore (unless the baked-in defaultCC is an
+# absolute path and exists.
+env CC=
+env PATH=$GOROOT/bin
+go env CX_ENABLED
+[!abscc] stdout 0
+[abscc] stdout 1
+
+# Setting CC should re-enable cx.
+env CC=cc
+go env CX_ENABLED
+stdout 1
+
+# So should setting CX_ENABLED.
+env CC=
+env CX_ENABLED=1
+go env CX_ENABLED
+stdout 1

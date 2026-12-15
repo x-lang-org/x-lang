@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package buffer provides a pool-allocated byte buffer.
 
-// X 0.0.2 — src/log/slog/internal/buffer/buffer.x
+// X 0.0.3 — src/log/slog/internal/buffer/buffer.x
 module buffer
 
 import sync

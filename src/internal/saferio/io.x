@@ -7,7 +7,7 @@
 // data but the input may be corrupt, or may be provided by an
 // untrustworthy attacker.
 
-// X 0.0.2 — src/internal/saferio/io.x
+// X 0.0.3 — src/internal/saferio/io.x
 module saferio
 
 import io

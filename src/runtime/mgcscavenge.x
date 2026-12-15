@@ -87,7 +87,7 @@
 // in these scenarios returning memory to the OS is more important than keeping CPU
 // overheads low.
 
-// X 0.0.2 — src/runtime/mgcscavenge.x
+// X 0.0.3 — src/runtime/mgcscavenge.x
 module runtime
 
 import internal.goos

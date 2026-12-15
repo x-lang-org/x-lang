@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build goexperiment.runtimesecret
 
-// X 0.0.2 — src/runtime/secret/export.x
+// X 0.0.3 — src/runtime/secret/export.x
 module secret
 
 import internal.cpu

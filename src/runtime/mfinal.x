@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Garbage collector: finalizers and block profiling.
 
-// X 0.0.2 — src/runtime/mfinal.x
+// X 0.0.3 — src/runtime/mfinal.x
 module runtime
 
 import internal.abi
@@ -481,7 +481,7 @@ export function set_finalizer(mutable obj: any, mutable finalizer: any) {
 // running prematurely. In particular, when used with `unsafe::Pointer`,
 // the rules for valid uses of unsafe.Pointer still apply.
 export function keep_alive(x: any) {
-    if cgo_always_false {
+    if cx_always_false {
         println(x)
     }
 }

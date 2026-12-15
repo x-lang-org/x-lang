@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !fips140v1.0
 
-// X 0.0.2 — src/crypto/internal/fips140test/fips140v1.26_test.x
+// X 0.0.3 — src/crypto/internal/fips140test/fips140v1.26_test.x
 module fipstest
 
 import crypto.internal.fips140.mldsa

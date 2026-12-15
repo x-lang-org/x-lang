@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/crypto/internal/fips140/edwards25519/tables.x
+// X 0.0.3 — src/crypto/internal/fips140/edwards25519/tables.x
 module edwards25519
 
 import crypto.internal.constanttime

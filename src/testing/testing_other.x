@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !windows
 
-// X 0.0.2 — src/testing/testing_other.x
+// X 0.0.3 — src/testing/testing_other.x
 module testing
 
 import time

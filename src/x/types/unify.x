@@ -31,7 +31,7 @@
 // Whether they indeed are identical or assignable is determined
 // upon instantiation and function argument passing.
 
-// X 0.0.2 — src/x/types/unify.x
+// X 0.0.3 — src/x/types/unify.x
 module types
 
 import bytes

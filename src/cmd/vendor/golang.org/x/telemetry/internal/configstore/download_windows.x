@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build windows
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/telemetry/internal/configstore/download_windows.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/telemetry/internal/configstore/download_windows.x
 module configstore
 
 import os.exec

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package doc extracts source code documentation from a Go AST.
 
-// X 0.0.2 — src/x/doc/doc.x
+// X 0.0.3 — src/x/doc/doc.x
 module doc
 
 import fmt

@@ -4,7 +4,7 @@
 // This file tests types.Check by using it to
 // typecheck the standard library and tests.
 
-// X 0.0.2 — src/x/types/stdlib_test.x
+// X 0.0.3 — src/x/types/stdlib_test.x
 module types_test
 
 import errors
@@ -328,7 +328,7 @@ function typecheck_files(path: string, filenames: [string], importer: Importer) 
 // pkg_filenames returns the list of package filenames for the given directory.
 function pkg_filenames(dir: string, include_test: boolean) -> ([string], Error) {
     let mutable ctxt = build::default
-    ctxt.cgo_enabled = false
+    ctxt.cx_enabled = false
     let (pkg, err) = ctxt.import_dir(dir, 0)
     if err != nil {
         {

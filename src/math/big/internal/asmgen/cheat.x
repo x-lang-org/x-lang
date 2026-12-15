@@ -10,7 +10,7 @@
 //
 //	GOOS=linux GOARCH=TARGET go build -gcflags='-p=cheat -S' cheat.go
 
-// X 0.0.2 — src/math/big/internal/asmgen/cheat.x
+// X 0.0.3 — src/math/big/internal/asmgen/cheat.x
 module p
 
 import math.bits

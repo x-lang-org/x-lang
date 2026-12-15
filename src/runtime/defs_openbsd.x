@@ -3,15 +3,15 @@
 // license that can be found in the LICENSE file.
 //x:build ignore
 // 
-// Input to cgo.
+// Input to cx.
 // 
-// GOARCH=amd64 go tool cgo -godefs defs_openbsd.go
-// GOARCH=386 go tool cgo -godefs defs_openbsd.go
-// GOARCH=arm go tool cgo -godefs defs_openbsd.go
-// GOARCH=arm64 go tool cgo -godefs defs_openbsd.go
+// GOARCH=amd64 go tool cx -godefs defs_openbsd.go
+// GOARCH=386 go tool cx -godefs defs_openbsd.go
+// GOARCH=arm go tool cx -godefs defs_openbsd.go
+// GOARCH=arm64 go tool cx -godefs defs_openbsd.go
 // 
 
-// X 0.0.2 — src/runtime/defs_openbsd.x
+// X 0.0.3 — src/runtime/defs_openbsd.x
 module runtime
 
 import "C" as c

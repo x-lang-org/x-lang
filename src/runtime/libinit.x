@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build 386 || amd64 || arm || arm64 || loong64 || ppc64 || ppc64le || riscv64 || s390x
 
-// X 0.0.2 — src/runtime/libinit.x
+// X 0.0.3 — src/runtime/libinit.x
 module runtime
 
 import internal.abi
@@ -29,8 +29,8 @@ function lib_init() {
     if fn == nil {
         fn = abi::func_pcabi_internal(rt0_lib_go) as unsafe::Pointer
     }
-    if cgo_sys_thread_create != nil {
-        asmcgocall_no_g(cgo_sys_thread_create, fn)
+    if cx_sys_thread_create != nil {
+        asmcxcall_no_g(cx_sys_thread_create, fn)
     } else {
         const STACK_SIZE = 0x800000
         newosproc0(STACK_SIZE, fn)

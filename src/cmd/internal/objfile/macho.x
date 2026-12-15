@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Parsing of Mach-O executables (OS X).
 
-// X 0.0.2 — src/cmd/internal/objfile/macho.x
+// X 0.0.3 — src/cmd/internal/objfile/macho.x
 module objfile
 
 import debug.dwarf

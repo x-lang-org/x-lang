@@ -5,7 +5,7 @@
 // license that can be found in the LICENSE file.
 // This file implements type parameter inference.
 
-// X 0.0.2 — src/x/types/infer.x
+// X 0.0.3 — src/x/types/infer.x
 module types
 
 import fmt

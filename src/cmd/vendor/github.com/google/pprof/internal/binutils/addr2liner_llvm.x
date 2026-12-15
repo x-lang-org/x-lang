@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// X 0.0.2 — src/cmd/vendor/github.com/google/pprof/internal/binutils/addr2liner_llvm.x
+// X 0.0.3 — src/cmd/vendor/github.com/google/pprof/internal/binutils/addr2liner_llvm.x
 module binutils
 
 import bufio

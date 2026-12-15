@@ -3,7 +3,6 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "asm_amd64.h"
 #include "textflag.h"
 
@@ -49,7 +48,7 @@ TEXT memeqbody<>(SB),NOSPLIT,$0-0
 	CMPQ	BX, $64
 	JB	bigloop
 #ifndef hasAVX2
-	CMPB	internal∕cpu·X86+const_offsetX86HasAVX2(SB), $1
+	CMPB	internal∕cpu·X86+const_OFFSET_X86_HAS_AVX2(SB), $1
 	JE	hugeloop_avx2
 
 	// 64 bytes at a time using xmm registers

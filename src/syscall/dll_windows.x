@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/syscall/dll_windows.x
+// X 0.0.3 — src/syscall/dll_windows.x
 module syscall
 
 import internal.syscall.windows.sysdll
@@ -334,5 +334,5 @@ export function (mutable p: &LazyProc).call(a: [uintptr]...) -> (uintptr, uintpt
     return p.proc.call(a...)
 }
 
-//x:cgo_import_dynamic syscall.__LoadLibraryExW LoadLibraryExW%3 "kernel32.dll"
-//x:cgo_import_dynamic syscall.__GetProcAddress GetProcAddress%2 "kernel32.dll"
+//x:cx_import_dynamic syscall.__LoadLibraryExW LoadLibraryExW%3 "kernel32.dll"
+//x:cx_import_dynamic syscall.__GetProcAddress GetProcAddress%2 "kernel32.dll"

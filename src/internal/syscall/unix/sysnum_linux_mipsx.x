@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build mips || mipsle
 
-// X 0.0.2 — src/internal/syscall/unix/sysnum_linux_mipsx.x
+// X 0.0.3 — src/internal/syscall/unix/sysnum_linux_mipsx.x
 module unix
 
 const GETRANDOM_TRAP: uintptr = 4353

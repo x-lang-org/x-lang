@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !linux || !go1.24
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/vgetrandom_unsupported.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/sys/unix/vgetrandom_unsupported.x
 module unix
 
 function vgetrandom(p: [byte], flags: uint32) -> (integer, boolean) {

@@ -5,7 +5,7 @@
 // instruction set, to minimize its interaction with the core of the
 // assembler.
 
-// X 0.0.2 — src/cmd/asm/internal/arch/arm.x
+// X 0.0.3 — src/cmd/asm/internal/arch/arm.x
 module arch
 
 import strings

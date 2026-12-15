@@ -4,7 +4,7 @@
 // See import_test.go. This is the half that lives in the runtime package.
 // TODO: Generate this
 
-// X 0.0.2 — src/runtime/importx_test.x
+// X 0.0.3 — src/runtime/importx_test.x
 module runtime
 
 import unsafe as _

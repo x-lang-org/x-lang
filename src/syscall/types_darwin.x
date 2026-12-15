@@ -3,12 +3,12 @@
 // license that can be found in the LICENSE file.
 //x:build ignore
 // 
-// Input to cgo -godefs.  See also mkerrors.sh and mkall.sh
+// Input to cx -godefs.  See also mkerrors.sh and mkall.sh
 // 
 // +godefs map struct_in_addr [4]byte /* in_addr */
 // +godefs map struct_in6_addr [16]byte /* in6_addr */
 
-// X 0.0.2 — src/syscall/types_darwin.x
+// X 0.0.3 — src/syscall/types_darwin.x
 module syscall
 
 import "C" as c

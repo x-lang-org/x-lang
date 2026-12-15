@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file defines operands and associated operations.
 
-// X 0.0.2 — src/cmd/compile/internal/types2/operand.x
+// X 0.0.3 — src/cmd/compile/internal/types2/operand.x
 module types2
 
 import bytes
@@ -37,9 +37,9 @@ const COMMAOK: OperandMode = 9
 
 const COMMAERR: OperandMode = 10
 
-const CGOFUNC: OperandMode = 11
+const CXFUNC: OperandMode = 11
 
-let operand_mode_string = ([string; 12]) { "invalid operand", "no value", "built-in", "type", "constant", "variable", "map index expression", "value", "nil", "comma, ok expression", "comma, error expression", "cgo function" }
+let operand_mode_string = ([string; 12]) { "invalid operand", "no value", "built-in", "type", "constant", "variable", "map index expression", "value", "nil", "comma, ok expression", "comma, error expression", "cx function" }
 
 // An operand represents an intermediate value during type checking.
 // Operands have an (addressing) mode, the expression evaluating to
@@ -103,8 +103,8 @@ export function (x: &Operand).pos() -> syntax::Pos {
 // commaok    <expr> (               <mode>       of type <typ>)
 // commaerr   <expr> (<untyped kind> <mode>                    )
 // commaerr   <expr> (               <mode>       of type <typ>)
-// cgofunc    <expr> (<untyped kind> <mode>                    )
-// cgofunc    <expr> (               <mode>       of type <typ>)
+// cxfunc    <expr> (<untyped kind> <mode>                    )
+// cxfunc    <expr> (               <mode>       of type <typ>)
 function operand_string(mutable x: &Operand, qf: Qualifier) -> string {
     if IS_TYPES2 {
         if x.mode() == NILVALUE {

@@ -26,7 +26,7 @@
 //		_ = x /* ERROR "undeclared" */ + 1
 //	}
 
-// X 0.0.2 — src/x/types/check_test.x
+// X 0.0.3 — src/x/types/check_test.x
 module types_test
 
 import bytes
@@ -333,7 +333,7 @@ function set_goexperiment(goexperiment: string) -> () -> unit {
 // (and a separating "--"). For instance, to test the package made
 // of the files foo.go and bar.go, use:
 // go test -run Manual -- foo.go bar.go
-// If no source arguments are provided, the file testdata/manual.go
+// If no source arguments are provided, the file testdata/manual.x
 // is used instead.
 // Provide the -verify flag to verify errors against ERROR comments
 // in the input files rather than having a list of errors reported.
@@ -343,7 +343,7 @@ export function test_manual(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     let mutable filenames = flag::args()
     if filenames.length() == 0 {
-        filenames = [filepath::from_slash("testdata/manual.go")]
+        filenames = [filepath::from_slash("testdata/manual.x")]
     }
     let (info, err) = os::stat(filenames[0])
     if err != nil {
@@ -454,6 +454,12 @@ function test_pkg(mutable t: &testing::T, filenames: [string], manual: boolean) 
         }
         if not should_test(src) {
             continue
+        }
+        {
+            let text = src as string
+            if strings::contains(text, "\nmodule ") and not strings::contains(text, "\npackage ") {
+                continue
+            }
         }
         fs = fs.appending(filename)
         srcs = srcs.appending(src)

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/os_solaris.x
+// X 0.0.3 — src/runtime/os_solaris.x
 module runtime
 
 import internal.runtime.sys
@@ -50,7 +50,7 @@ function sysvicall0(fn: &LibcFunc) -> uintptr {
     libcall.fn = fn as unsafe::Pointer as uintptr
     libcall.n = 0
     libcall.args = fn as unsafe::Pointer as uintptr
-    asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&libcall) as unsafe::Pointer)
+    asmcxcall((&asmsysvicall6x) as unsafe::Pointer, (&libcall) as unsafe::Pointer)
     if mp != nil {
         mp.libcallsp = 0
     }
@@ -84,7 +84,7 @@ function sysvicall1_err(fn: &LibcFunc, mutable a1: uintptr) -> (uintptr, uintptr
     libcall.fn = fn as unsafe::Pointer as uintptr
     libcall.n = 1
     libcall.args = noescape((&a1) as unsafe::Pointer) as uintptr
-    asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&libcall) as unsafe::Pointer)
+    asmcxcall((&asmsysvicall6x) as unsafe::Pointer, (&libcall) as unsafe::Pointer)
     if mp != nil {
         mp.libcallsp = 0
     }
@@ -117,7 +117,7 @@ function sysvicall2_err(fn: &LibcFunc, mutable a1: uintptr, a2: uintptr) -> (uin
     libcall.fn = fn as unsafe::Pointer as uintptr
     libcall.n = 2
     libcall.args = noescape((&a1) as unsafe::Pointer) as uintptr
-    asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&libcall) as unsafe::Pointer)
+    asmcxcall((&asmsysvicall6x) as unsafe::Pointer, (&libcall) as unsafe::Pointer)
     if mp != nil {
         mp.libcallsp = 0
     }
@@ -150,7 +150,7 @@ function sysvicall3_err(fn: &LibcFunc, mutable a1: uintptr, a2: uintptr, a3: uin
     libcall.fn = fn as unsafe::Pointer as uintptr
     libcall.n = 3
     libcall.args = noescape((&a1) as unsafe::Pointer) as uintptr
-    asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&libcall) as unsafe::Pointer)
+    asmcxcall((&asmsysvicall6x) as unsafe::Pointer, (&libcall) as unsafe::Pointer)
     if mp != nil {
         mp.libcallsp = 0
     }
@@ -158,7 +158,7 @@ function sysvicall3_err(fn: &LibcFunc, mutable a1: uintptr, a2: uintptr, a3: uin
 }
 
 //x:nosplit
-//x:cgo_unsafe_args
+//x:cx_unsafe_args
 function sysvicall4(fn: &LibcFunc, mutable a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr) -> uintptr {
     let gp = getg_inner()
     let mutable mp: &M_inner = nil
@@ -176,7 +176,7 @@ function sysvicall4(fn: &LibcFunc, mutable a1: uintptr, a2: uintptr, a3: uintptr
     libcall.fn = fn as unsafe::Pointer as uintptr
     libcall.n = 4
     libcall.args = noescape((&a1) as unsafe::Pointer) as uintptr
-    asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&libcall) as unsafe::Pointer)
+    asmcxcall((&asmsysvicall6x) as unsafe::Pointer, (&libcall) as unsafe::Pointer)
     if mp != nil {
         mp.libcallsp = 0
     }
@@ -184,7 +184,7 @@ function sysvicall4(fn: &LibcFunc, mutable a1: uintptr, a2: uintptr, a3: uintptr
 }
 
 //x:nosplit
-//x:cgo_unsafe_args
+//x:cx_unsafe_args
 function sysvicall5(fn: &LibcFunc, mutable a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr) -> uintptr {
     let gp = getg_inner()
     let mutable mp: &M_inner = nil
@@ -202,7 +202,7 @@ function sysvicall5(fn: &LibcFunc, mutable a1: uintptr, a2: uintptr, a3: uintptr
     libcall.fn = fn as unsafe::Pointer as uintptr
     libcall.n = 5
     libcall.args = noescape((&a1) as unsafe::Pointer) as uintptr
-    asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&libcall) as unsafe::Pointer)
+    asmcxcall((&asmsysvicall6x) as unsafe::Pointer, (&libcall) as unsafe::Pointer)
     if mp != nil {
         mp.libcallsp = 0
     }
@@ -210,7 +210,7 @@ function sysvicall5(fn: &LibcFunc, mutable a1: uintptr, a2: uintptr, a3: uintptr
 }
 
 //x:nosplit
-//x:cgo_unsafe_args
+//x:cx_unsafe_args
 function sysvicall6(fn: &LibcFunc, mutable a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> uintptr {
     let gp = getg_inner()
     let mutable mp: &M_inner = nil
@@ -228,7 +228,7 @@ function sysvicall6(fn: &LibcFunc, mutable a1: uintptr, a2: uintptr, a3: uintptr
     libcall.fn = fn as unsafe::Pointer as uintptr
     libcall.n = 6
     libcall.args = noescape((&a1) as unsafe::Pointer) as uintptr
-    asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&libcall) as unsafe::Pointer)
+    asmcxcall((&asmsysvicall6x) as unsafe::Pointer, (&libcall) as unsafe::Pointer)
     if mp != nil {
         mp.libcallsp = 0
     }
@@ -239,5 +239,5 @@ function issetugid() -> int32 {
     return sysvicall0(&libc_issetugid) as int32
 }
 
-//x:cgo_unsafe_args
-//x:cgo_unsafe_args
+//x:cx_unsafe_args
+//x:cx_unsafe_args

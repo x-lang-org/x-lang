@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build boringcrypto
 
-// X 0.0.2 — src/crypto/boring/boring_test.x
+// X 0.0.3 — src/crypto/boring/boring_test.x
 module boring_test
 
 import crypto.boring

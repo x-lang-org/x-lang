@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/go/internal/test/test.x
+// X 0.0.3 — src/cmd/go/internal/test/test.x
 module test
 
 import bytes
@@ -660,7 +660,7 @@ function builder_test(ld: &modload::Loader, mutable b: &work::Builder, ctx: cont
             ignore_fail: true,
         }
     }
-    if ptest.package_public.go_files.length() + ptest.package_public.cgo_files.length() > 0 {
+    if ptest.package_public.go_files.length() + ptest.package_public.cx_files.length() > 0 {
         add_test_vet(ld, b, ptest, vet_run_action, install_action)
     }
     if pxtest != nil {

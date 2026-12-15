@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build goexperiment.simd && wasm
 
-// X 0.0.2 — src/simd/archsimd/internal/simd_test/shift_wasm_test.x
+// X 0.0.3 — src/simd/archsimd/internal/simd_test/shift_wasm_test.x
 module simd_test
 
 import testing

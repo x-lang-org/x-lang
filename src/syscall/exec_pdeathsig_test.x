@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build freebsd || linux
 
-// X 0.0.2 — src/syscall/exec_pdeathsig_test.x
+// X 0.0.3 — src/syscall/exec_pdeathsig_test.x
 module syscall_test
 
 import bufio

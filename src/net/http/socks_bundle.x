@@ -7,7 +7,7 @@
 // RFC 1929.
 //
 
-// X 0.0.2 — src/net/http/socks_bundle.x
+// X 0.0.3 — src/net/http/socks_bundle.x
 module http
 
 import context

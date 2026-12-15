@@ -30,7 +30,7 @@
 //
 // There is no support for groups, message sets, or "has" bits.
 
-// X 0.0.2 — src/cmd/vendor/github.com/google/pprof/profile/proto.x
+// X 0.0.3 — src/cmd/vendor/github.com/google/pprof/profile/proto.x
 module profile
 
 import errors

@@ -10,7 +10,7 @@
 // Any time the Go+BoringCrypto toolchain is used, the "boringcrypto" build tag
 // is satisfied, so that applications can tag files that use this package.
 
-// X 0.0.2 — src/crypto/boring/boring.x
+// X 0.0.3 — src/crypto/boring/boring.x
 module boring
 
 import crypto.internal.boring

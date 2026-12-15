@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build aix || darwin || freebsd || solaris
 
-// X 0.0.2 — src/net/unixsock_readmsg_cloexec.x
+// X 0.0.3 — src/net/unixsock_readmsg_cloexec.x
 module net
 
 import syscall

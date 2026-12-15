@@ -7,10 +7,9 @@
 //
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "textflag.h"
-#include "cgo/abi_amd64.h"
+#include "cx/abi_amd64.h"
 
 TEXT runtime·sys_umtx_sleep(SB),NOSPLIT,$0
 	MOVQ addr+0(FP), DI		// arg 1 - ptr
@@ -44,13 +43,13 @@ TEXT runtime·lwp_start(SB),NOSPLIT,$0
 	MOVQ	DI, R13 // m
 
 	// set up FS to point at m->tls
-	LEAQ	m_tls(R13), DI
+	LEAQ	M_inner_tls(R13), DI
 	CALL	runtime·settls(SB)	// smashes DI
 
 	// set up m, g
 	get_tls(CX)
-	MOVQ	m_g0(R13), DI
-	MOVQ	R13, g_m(DI)
+	MOVQ	M_inner_g0(R13), DI
+	MOVQ	R13, G_inner_m(DI)
 	MOVQ	DI, g(CX)
 
 	CALL	runtime·stackcheck(SB)

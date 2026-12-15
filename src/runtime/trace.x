@@ -140,9 +140,9 @@
 //
 // ## Select corner cases
 //
-// ### CGO calls / system calls
+// ### CX calls / system calls
 //
-// CGO calls and system calls are mostly straightforward, except for P stealing. For historical
+// CX calls and system calls are mostly straightforward, except for P stealing. For historical
 // reasons, this introduces a new trace-level P state called ProcSyscall which used to model
 // _Psyscall (now _Psyscall_unused). This state is used to indicate in the trace that a P
 // is eligible for stealing as part of the parser's ordering logic.
@@ -161,7 +161,7 @@
 //
 // Both ProcSyscall and ProcSyscallAbandoned are likely no longer be necessary.
 //
-// ### CGO callbacks
+// ### CX callbacks
 //
 // When a C thread calls into Go, the execution tracer models that as the creation of a new
 // goroutine. When the thread exits back into C, that is modeled as the destruction of that
@@ -178,7 +178,7 @@
 // we must behave as if the P was at some point stolen by the runtime, if the C thread
 // reenters Go with the same M (and thus, same P) once more.
 
-// X 0.0.2 — src/runtime/trace.x
+// X 0.0.3 — src/runtime/trace.x
 module runtime
 
 import internal.runtime.atomic

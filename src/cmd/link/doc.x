@@ -102,7 +102,7 @@
 // Set to "none" to use no support library.
 // -linkmode mode
 // Set link mode (internal, external, auto).
-// This sets the linking mode as described in cmd/cgo/doc.go.
+// This sets the linking mode as described in cmd/cx/doc.go.
 // -linkshared
 // Link against installed Go shared libraries (experimental).
 // -memprofile file
@@ -131,7 +131,7 @@
 // Omit the DWARF symbol table.
 // 
 
-// X 0.0.2 — src/cmd/link/doc.x
+// X 0.0.3 — src/cmd/link/doc.x
 module main
 
 import unsafe as _

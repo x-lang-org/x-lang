@@ -4,7 +4,6 @@
 
 #include "textflag.h"
 #include "go_asm.h"
-#include "go_asm_compat.h"
 
 // castagnoliSSE42 updates the (non-inverted) crc with the given buffer.
 //
@@ -169,7 +168,7 @@ TEXT ·ieeeCLMUL(SB),NOSPLIT,$0
 	MOVQ   p_len+16(FP), CX          // len(p)
 
 	// Check feature support and length to be >= 1024 bytes.
-	CMPB internal∕cpu·X86+const_offsetX86HasAVX512VPCLMULQDQL(SB), $1
+	CMPB internal∕cpu·X86+const_OFFSET_X86_HAS_AVX512_VPCLMULQDQL(SB), $1
 	JNE  useSSE42
 	CMPQ CX, $1024
 	JL   useSSE42

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // These tests are carried forward from the old go/doc implementation.
 
-// X 0.0.2 — src/x/doc/comment/old_test.x
+// X 0.0.3 — src/x/doc/comment/old_test.x
 module comment
 
 import testing

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package iotest implements Readers and Writers useful mainly for testing.
 
-// X 0.0.2 — src/testing/iotest/reader.x
+// X 0.0.3 — src/testing/iotest/reader.x
 module iotest
 
 import bytes

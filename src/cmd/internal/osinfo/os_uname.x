@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build aix || linux || solaris
 
-// X 0.0.2 — src/cmd/internal/osinfo/os_uname.x
+// X 0.0.3 — src/cmd/internal/osinfo/os_uname.x
 module osinfo
 
 import bytes

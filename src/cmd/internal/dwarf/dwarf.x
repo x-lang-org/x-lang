@@ -5,7 +5,7 @@
 // DWARF generation is split between the compiler and the linker,
 // this package contains the shared code.
 
-// X 0.0.2 — src/cmd/internal/dwarf/dwarf.x
+// X 0.0.3 — src/cmd/internal/dwarf/dwarf.x
 module dwarf
 
 import bytes

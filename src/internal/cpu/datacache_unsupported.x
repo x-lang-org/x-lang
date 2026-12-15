@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !386 && !amd64
 
-// X 0.0.2 — src/internal/cpu/datacache_unsupported.x
+// X 0.0.3 — src/internal/cpu/datacache_unsupported.x
 module cpu
 
 import unsafe as _

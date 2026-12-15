@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Parse Plan 9 timezone(2) files.
 
-// X 0.0.2 — src/time/zoneinfo_plan9.x
+// X 0.0.3 — src/time/zoneinfo_plan9.x
 module time
 
 import syscall

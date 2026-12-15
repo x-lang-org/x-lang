@@ -11,7 +11,7 @@
 // uses normal / high-level Go code as opposed to one of the more
 // restricted dialects used for the trickier parts of the runtime.
 
-// X 0.0.2 — src/internal/runtime/exithook/hooks.x
+// X 0.0.3 — src/internal/runtime/exithook/hooks.x
 module exithook
 
 import internal.runtime.atomic

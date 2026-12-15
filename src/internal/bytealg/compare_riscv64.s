@@ -4,7 +4,6 @@
 
 #include "asm_riscv64.h"
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 
 TEXT ·Compare<ABIInternal>(SB),NOSPLIT|NOFRAME,$0-56
@@ -41,7 +40,7 @@ TEXT compare<>(SB),NOSPLIT|NOFRAME,$0
 	BLT	X5, X6, check8_unaligned
 
 #ifndef hasV
-	MOVB	internal∕cpu·RISCV64+const_offsetRISCV64HasV(SB), X6
+	MOVB	internal∕cpu·RISCV64+const_OFFSET_RISCV64_HAS_V(SB), X6
 	BEQZ	X6, compare_scalar
 #endif
 

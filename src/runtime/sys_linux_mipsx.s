@@ -9,7 +9,6 @@
 //
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "textflag.h"
 
@@ -323,7 +322,7 @@ TEXT runtime·sigfwd(SB),NOSPLIT,$0-16
 TEXT runtime·sigtramp(SB),NOSPLIT|TOPFRAME,$12
 	// this might be called in external code context,
 	// where g is not set.
-	MOVB	runtime·iscgo(SB), R1
+	MOVB	runtime·iscx(SB), R1
 	BEQ	R1, 2(PC)
 	JAL	runtime·load_g(SB)
 
@@ -334,7 +333,7 @@ TEXT runtime·sigtramp(SB),NOSPLIT|TOPFRAME,$12
 	JAL	(R1)
 	RET
 
-TEXT runtime·cgoSigtramp(SB),NOSPLIT,$0
+TEXT runtime·cxSigtramp(SB),NOSPLIT,$0
 	JMP	runtime·sigtramp(SB)
 
 TEXT runtime·mmap(SB),NOSPLIT,$20-32
@@ -474,10 +473,10 @@ TEXT runtime·clone(SB),NOSPLIT|NOFRAME,$0-24
 	BEQ	R16, nog
 	BEQ	R17, nog
 
-	MOVW	R2, m_procid(R16)
+	MOVW	R2, M_inner_procid(R16)
 
 	// In child, set up new stack
-	MOVW	R16, g_m(R17)
+	MOVW	R16, G_inner_m(R17)
 	MOVW	R17, g
 
 // TODO(mips32): doesn't have runtime·stackcheck(SB)

@@ -5,7 +5,7 @@
 // license that can be found in the LICENSE file.
 // This file implements initialization and assignment checks.
 
-// X 0.0.2 — src/x/types/assignments.x
+// X 0.0.3 — src/x/types/assignments.x
 module types
 
 import fmt

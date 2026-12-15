@@ -146,7 +146,7 @@ while(<>) {
 
 	# Runtime import of function to allow cross-platform builds.
 	if($dynimports !~ /\s+${sysvarname}\s+/) {
-		$dynimports .= "//go:cgo_import_dynamic ${sysvarname} ${sysname} \"$modname\"\n";
+		$dynimports .= "//go:cx_import_dynamic ${sysvarname} ${sysname} \"$modname\"\n";
 		# Link symbol to proc address variable.
 		$linknames .= "//go:linkname ${sysvarname} ${sysvarname}\n";
 		# Library proc address variable.

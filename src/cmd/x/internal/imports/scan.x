@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/go/internal/imports/scan.x
+// X 0.0.3 — src/cmd/go/internal/imports/scan.x
 module imports
 
 import fmt
@@ -57,7 +57,7 @@ function scan_files_inner(files: [string], tags: {string: boolean}, explicit_fil
             return (nil, nil, fmt::errorf("reading %s: %v", name, err))
         }
         for path in list {
-            if path == "\"C\"" and not tags["cgo"] and not tags["*"] {
+            if path == "\"C\"" and not tags["cx"] and not tags["*"] {
                 continue 'files
             }
         }

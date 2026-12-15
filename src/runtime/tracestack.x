@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Trace stack table and acquisition.
 
-// X 0.0.2 — src/runtime/tracestack.x
+// X 0.0.3 — src/runtime/tracestack.x
 module runtime
 
 import internal.abi
@@ -55,7 +55,7 @@ function trace_stack_inner(skip: integer, mutable gp: &G_inner, mutable tab: &Tr
         mp = gp.lockedm.ptr()
     }
     let mutable nstk = 1
-    if tracefpunwindoff() or (mp != nil and mp.has_cgo_on_stack()) {
+    if tracefpunwindoff() or (mp != nil and mp.has_cx_on_stack()) {
         pc_buf[0] = LOGICAL_STACK_SENTINEL
         if getg_inner() == gp {
             nstk += callers_inner(skip + 1, pc_buf[1..])

@@ -8,10 +8,10 @@ env GOTOOLCHAIN=local
 env GOSUMDB=nodefault
 env GOPROXY=nodefault
 env GO111MODULE=auto
-env CGO_CFLAGS=nodefault
-env CGO_CPPFLAGS=nodefault
+env CX_CFLAGS=nodefault
+env CX_CPPFLAGS=nodefault
 env GOFIPS140=latest
-[cgo] env CGO_ENABLED=0
+[cx] env CX_ENABLED=0
 env GCCGO=nodefault
 
 go env -changed
@@ -21,10 +21,10 @@ stdout 'GOTOOLCHAIN=''?local''?'
 stdout 'GOSUMDB=''?nodefault''?'
 stdout 'GOPROXY=''?nodefault''?'
 stdout 'GO111MODULE=''?auto''?'
-stdout 'CGO_CFLAGS=''?nodefault''?'
-stdout 'CGO_CPPFLAGS=''?nodefault''?'
+stdout 'CX_CFLAGS=''?nodefault''?'
+stdout 'CX_CPPFLAGS=''?nodefault''?'
 stdout 'GOFIPS140=''?latest''?'
-[cgo] stdout 'CGO_ENABLED=''?0''?'
+[cx] stdout 'CX_ENABLED=''?0''?'
 stdout 'GCCGO=''?nodefault''?'
 
 go env -changed -json
@@ -32,10 +32,10 @@ stdout '"GOTOOLCHAIN": "local"'
 stdout '"GOSUMDB": "nodefault"'
 stdout '"GOPROXY": "nodefault"'
 stdout '"GO111MODULE": "auto"'
-stdout '"CGO_CFLAGS": "nodefault"'
-stdout '"CGO_CPPFLAGS": "nodefault"'
+stdout '"CX_CFLAGS": "nodefault"'
+stdout '"CX_CPPFLAGS": "nodefault"'
 stdout '"GOFIPS140": "latest"'
-[cgo] stdout '"CGO_ENABLED": "0"'
+[cx] stdout '"CX_ENABLED": "0"'
 stdout '"GCCGO": "nodefault"'
 
 [GOOS:windows] env GOOS=linux

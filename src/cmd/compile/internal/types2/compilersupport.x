@@ -4,7 +4,7 @@
 // Helper functions exported for the compiler.
 // Do not use internally.
 
-// X 0.0.2 — src/cmd/compile/internal/types2/compilersupport.x
+// X 0.0.3 — src/cmd/compile/internal/types2/compilersupport.x
 module types2
 
 // If t is a pointer, AsPointer returns that type, otherwise it returns nil.

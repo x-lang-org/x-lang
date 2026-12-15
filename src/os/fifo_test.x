@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build darwin || dragonfly || freebsd || (linux && !android) || netbsd || openbsd
 
-// X 0.0.2 — src/os/fifo_test.x
+// X 0.0.3 — src/os/fifo_test.x
 module os_test
 
 import errors

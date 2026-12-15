@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/internal/syscall/unix/net_darwin.x
+// X 0.0.3 — src/internal/syscall/unix/net_darwin.x
 module unix
 
 import internal.abi
@@ -44,7 +44,7 @@ export struct Addrinfo {
     export next: &Addrinfo,
 }
 
-//x:cgo_import_dynamic libc_getaddrinfo getaddrinfo "/usr/lib/libSystem.B.dylib"
+//x:cx_import_dynamic libc_getaddrinfo getaddrinfo "/usr/lib/libSystem.B.dylib"
 extern function libc_getaddrinfo_trampoline()
 
 //x:linkname getaddrinfo internal/syscall/unix.Getaddrinfo
@@ -57,7 +57,7 @@ export function getaddrinfo(hostname: &byte, servname: &byte, hints: &Addrinfo, 
     return (gerrno as integer, err)
 }
 
-//x:cgo_import_dynamic libc_freeaddrinfo freeaddrinfo "/usr/lib/libSystem.B.dylib"
+//x:cx_import_dynamic libc_freeaddrinfo freeaddrinfo "/usr/lib/libSystem.B.dylib"
 extern function libc_freeaddrinfo_trampoline()
 
 //x:linkname freeaddrinfo internal/syscall/unix.Freeaddrinfo
@@ -65,7 +65,7 @@ export function freeaddrinfo(ai: &Addrinfo) {
     syscall_syscall6(abi::func_pcabi0(libc_freeaddrinfo_trampoline), ai as unsafe::Pointer as uintptr, 0, 0, 0, 0, 0)
 }
 
-//x:cgo_import_dynamic libc_getnameinfo getnameinfo "/usr/lib/libSystem.B.dylib"
+//x:cx_import_dynamic libc_getnameinfo getnameinfo "/usr/lib/libSystem.B.dylib"
 extern function libc_getnameinfo_trampoline()
 
 //x:linkname getnameinfo internal/syscall/unix.Getnameinfo
@@ -78,7 +78,7 @@ export function getnameinfo(sa: &syscall::RawSockaddr, salen: integer, host: &by
     return (gerrno as integer, err)
 }
 
-//x:cgo_import_dynamic libc_gai_strerror gai_strerror "/usr/lib/libSystem.B.dylib"
+//x:cx_import_dynamic libc_gai_strerror gai_strerror "/usr/lib/libSystem.B.dylib"
 extern function libc_gai_strerror_trampoline()
 
 //x:linkname gai_strerror internal/syscall/unix.GaiStrerror
@@ -114,7 +114,7 @@ export struct ResState {
     unexported: [uintptr; 69],
 }
 
-//x:cgo_import_dynamic libresolv_res_9_ninit res_9_ninit "/usr/lib/libresolv.9.dylib"
+//x:cx_import_dynamic libresolv_res_9_ninit res_9_ninit "/usr/lib/libresolv.9.dylib"
 extern function libresolv_res_9_ninit_trampoline()
 
 //x:linkname res_ninit internal/syscall/unix.ResNinit
@@ -126,7 +126,7 @@ export function res_ninit(state: &ResState) -> Error {
     return nil
 }
 
-//x:cgo_import_dynamic libresolv_res_9_nclose res_9_nclose "/usr/lib/libresolv.9.dylib"
+//x:cx_import_dynamic libresolv_res_9_nclose res_9_nclose "/usr/lib/libresolv.9.dylib"
 extern function libresolv_res_9_nclose_trampoline()
 
 //x:linkname res_nclose internal/syscall/unix.ResNclose
@@ -134,7 +134,7 @@ export function res_nclose(state: &ResState) {
     syscall_syscall(abi::func_pcabi0(libresolv_res_9_nclose_trampoline), state as unsafe::Pointer as uintptr, 0, 0)
 }
 
-//x:cgo_import_dynamic libresolv_res_9_nsearch res_9_nsearch "/usr/lib/libresolv.9.dylib"
+//x:cx_import_dynamic libresolv_res_9_nsearch res_9_nsearch "/usr/lib/libresolv.9.dylib"
 extern function libresolv_res_9_nsearch_trampoline()
 
 //x:linkname res_nsearch internal/syscall/unix.ResNsearch
@@ -146,4 +146,4 @@ export function res_nsearch(state: &ResState, dname: &byte, class_val: integer, 
     return (r1 as int32 as integer, nil)
 }
 
-//x:cgo_ldflag "-lresolv"
+//x:cx_ldflag "-lresolv"

@@ -7,7 +7,6 @@
 //
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "textflag.h"
 
@@ -19,15 +18,15 @@ TEXT runtime·settls(SB),NOSPLIT,$8
 //
 // Set the TLS errno pointer in M.
 //
-// Called using runtime·asmcgocall from os_solaris.c:/minit.
+// Called using runtime·asmcxcall from os_solaris.c:/minit.
 // NOT USING GO CALLING CONVENTION.
 TEXT runtime·miniterrno(SB),NOSPLIT,$0
-	// asmcgocall will put first argument into DI.
+	// asmcxcall will put first argument into DI.
 	CALL	DI	// SysV ABI so returns in AX
 	get_tls(CX)
 	MOVQ	g(CX), BX
-	MOVQ	g_m(BX), BX
-	MOVQ	AX,	(m_mOS+mOS_perrno)(BX)
+	MOVQ	G_inner_m(BX), BX
+	MOVQ	AX,	(M_inner_m_os+MOS_perrno)(BX)
 	RET
 
 // Call a library function with SysV calling conventions.
@@ -38,21 +37,21 @@ TEXT runtime·miniterrno(SB),NOSPLIT,$0
 //   AMD64 Architecture Processor Supplement
 // section 3.2.3.
 //
-// Called by runtime·asmcgocall or runtime·cgocall.
+// Called by runtime·asmcxcall or runtime·cxcall.
 // NOT USING GO CALLING CONVENTION.
 TEXT runtime·asmsysvicall6(SB),NOSPLIT,$0
-	// asmcgocall will put first argument into DI.
+	// asmcxcall will put first argument into DI.
 	PUSHQ	DI			// save for later
-	MOVQ	libcall_fn(DI), AX
-	MOVQ	libcall_args(DI), R11
-	MOVQ	libcall_n(DI), R10
+	MOVQ	Libcall_fn(DI), AX
+	MOVQ	Libcall_args(DI), R11
+	MOVQ	Libcall_n(DI), R10
 
 	get_tls(CX)
 	MOVQ	g(CX), BX
 	CMPQ	BX, $0
 	JEQ	skiperrno1
-	MOVQ	g_m(BX), BX
-	MOVQ	(m_mOS+mOS_perrno)(BX), DX
+	MOVQ	G_inner_m(BX), BX
+	MOVQ	(M_inner_m_os+MOS_perrno)(BX), DX
 	CMPQ	DX, $0
 	JEQ	skiperrno1
 	MOVL	$0, 0(DX)
@@ -74,19 +73,19 @@ skipargs:
 
 	// Return result
 	POPQ	DI
-	MOVQ	AX, libcall_r1(DI)
-	MOVQ	DX, libcall_r2(DI)
+	MOVQ	AX, Libcall_r1(DI)
+	MOVQ	DX, Libcall_r2(DI)
 
 	get_tls(CX)
 	MOVQ	g(CX), BX
 	CMPQ	BX, $0
 	JEQ	skiperrno2
-	MOVQ	g_m(BX), BX
-	MOVQ	(m_mOS+mOS_perrno)(BX), AX
+	MOVQ	G_inner_m(BX), BX
+	MOVQ	(M_inner_m_os+MOS_perrno)(BX), AX
 	CMPQ	AX, $0
 	JEQ	skiperrno2
 	MOVL	0(AX), AX
-	MOVQ	AX, libcall_err(DI)
+	MOVQ	AX, Libcall_err(DI)
 
 skiperrno2:
 	RET
@@ -94,21 +93,21 @@ skiperrno2:
 // uint32 tstart_sysvicall(M *newm);
 TEXT runtime·tstart_sysvicall(SB),NOSPLIT,$0
 	// DI contains first arg newm
-	MOVQ	m_g0(DI), DX		// g
+	MOVQ	M_inner_g0(DI), DX		// g
 
 	// Make TLS entries point at g and m.
 	get_tls(BX)
 	MOVQ	DX, g(BX)
-	MOVQ	DI, g_m(DX)
+	MOVQ	DI, G_inner_m(DX)
 
 	// Layout new m scheduler stack on os stack.
 	MOVQ	SP, AX
-	MOVQ	AX, (g_stack+stack_hi)(DX)
+	MOVQ	AX, (G_inner_stack+Stack_hi)(DX)
 	SUBQ	$(0x100000), AX		// stack size
-	MOVQ	AX, (g_stack+stack_lo)(DX)
-	ADDQ	$const_stackGuard, AX
-	MOVQ	AX, g_stackguard0(DX)
-	MOVQ	AX, g_stackguard1(DX)
+	MOVQ	AX, (G_inner_stack+Stack_lo)(DX)
+	ADDQ	$const_STACK_GUARD, AX
+	MOVQ	AX, G_inner_stackguard0(DX)
+	MOVQ	AX, G_inner_stackguard1(DX)
 
 	// Someday the convention will be D is always cleared.
 	CLD
@@ -152,24 +151,24 @@ TEXT runtime·sigtramp(SB),NOSPLIT|TOPFRAME|NOFRAME,$0
 
 allgood:
 	// Save m->libcall and m->scratch. We need to do this because we
-	// might get interrupted by a signal in runtime·asmcgocall.
+	// might get interrupted by a signal in runtime·asmcxcall.
 
 	// save m->libcall
-	MOVQ	g_m(R10), BP
-	LEAQ	(m_mOS+mOS_libcall)(BP), R11
-	MOVQ	libcall_fn(R11), R10
+	MOVQ	G_inner_m(R10), BP
+	LEAQ	(M_inner_m_os+MOS_libcall)(BP), R11
+	MOVQ	Libcall_fn(R11), R10
 	MOVQ	R10, 72(SP)
-	MOVQ	libcall_args(R11), R10
+	MOVQ	Libcall_args(R11), R10
 	MOVQ	R10, 80(SP)
-	MOVQ	libcall_n(R11), R10
+	MOVQ	Libcall_n(R11), R10
 	MOVQ	R10, 88(SP)
-	MOVQ    libcall_r1(R11), R10
+	MOVQ    Libcall_r1(R11), R10
 	MOVQ    R10, 152(SP)
-	MOVQ    libcall_r2(R11), R10
+	MOVQ    Libcall_r2(R11), R10
 	MOVQ    R10, 160(SP)
 
 	// save m->scratch
-	LEAQ	(m_mOS+mOS_scratch)(BP), R11
+	LEAQ	(M_inner_m_os+MOS_scratch)(BP), R11
 	MOVQ	0(R11), R10
 	MOVQ	R10, 96(SP)
 	MOVQ	8(R11), R10
@@ -184,7 +183,7 @@ allgood:
 	MOVQ	R10, 136(SP)
 
 	// save errno, it might be EINTR; stuff we do here might reset it.
-	MOVQ	(m_mOS+mOS_perrno)(BP), R10
+	MOVQ	(M_inner_m_os+MOS_perrno)(BP), R10
 	MOVL	0(R10), R10
 	MOVQ	R10, 144(SP)
 
@@ -196,22 +195,22 @@ allgood:
 
 	get_tls(BX)
 	MOVQ	g(BX), BP
-	MOVQ	g_m(BP), BP
+	MOVQ	G_inner_m(BP), BP
 	// restore libcall
-	LEAQ	(m_mOS+mOS_libcall)(BP), R11
+	LEAQ	(M_inner_m_os+MOS_libcall)(BP), R11
 	MOVQ	72(SP), R10
-	MOVQ	R10, libcall_fn(R11)
+	MOVQ	R10, Libcall_fn(R11)
 	MOVQ	80(SP), R10
-	MOVQ	R10, libcall_args(R11)
+	MOVQ	R10, Libcall_args(R11)
 	MOVQ	88(SP), R10
-	MOVQ	R10, libcall_n(R11)
+	MOVQ	R10, Libcall_n(R11)
 	MOVQ    152(SP), R10
-	MOVQ    R10, libcall_r1(R11)
+	MOVQ    R10, Libcall_r1(R11)
 	MOVQ    160(SP), R10
-	MOVQ    R10, libcall_r2(R11)
+	MOVQ    R10, Libcall_r2(R11)
 
 	// restore scratch
-	LEAQ	(m_mOS+mOS_scratch)(BP), R11
+	LEAQ	(M_inner_m_os+MOS_scratch)(BP), R11
 	MOVQ	96(SP), R10
 	MOVQ	R10, 0(R11)
 	MOVQ	104(SP), R10
@@ -226,7 +225,7 @@ allgood:
 	MOVQ	R10, 40(R11)
 
 	// restore errno
-	MOVQ	(m_mOS+mOS_perrno)(BP), R11
+	MOVQ	(M_inner_m_os+MOS_perrno)(BP), R11
 	MOVQ	144(SP), R10
 	MOVL	R10, 0(R11)
 
@@ -253,7 +252,7 @@ TEXT runtime·sigfwd(SB),NOSPLIT,$0-32
 	RET
 
 // Called from runtime·usleep (Go). Can be called on Go stack, on OS stack,
-// can also be called in cgo callback path without a g->m.
+// can also be called in cx callback path without a g->m.
 TEXT runtime·usleep1(SB),NOSPLIT,$0
 	MOVL	usec+0(FP), DI
 	MOVQ	$usleep2<>(SB), AX // to hide from 6l
@@ -266,12 +265,12 @@ TEXT runtime·usleep1(SB),NOSPLIT,$0
 	MOVQ	g(R15), R13
 	CMPQ	R13, $0
 	JE	noswitch
-	MOVQ	g_m(R13), R13
+	MOVQ	G_inner_m(R13), R13
 	CMPQ	R13, $0
 	JE	noswitch
 	// TODO(aram): do something about the cpu profiler here.
 
-	MOVQ	m_g0(R13), R14
+	MOVQ	M_inner_g0(R13), R14
 	CMPQ	g(R15), R14
 	JNE	switch
 	// executing on m->g0 already
@@ -280,7 +279,7 @@ TEXT runtime·usleep1(SB),NOSPLIT,$0
 
 switch:
 	// Switch to m->g0 stack and back.
-	MOVQ	(g_sched+gobuf_sp)(R14), R14
+	MOVQ	(G_inner_sched+Gobuf_sp)(R14), R14
 	MOVQ	SP, -8(R14)
 	LEAQ	-8(R14), SP
 	CALL	AX

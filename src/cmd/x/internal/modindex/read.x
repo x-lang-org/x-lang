@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/go/internal/modindex/read.x
+// X 0.0.3 — src/cmd/go/internal/modindex/read.x
 module modindex
 
 import bytes
@@ -525,22 +525,22 @@ export function (rp: &IndexPackage).import(mutable bctxt: build::Context, mode: 
                 }
             }
         }
-        let mutable is_cgo = false
+        let mutable is_cx = false
         let imports = tf.imports()
         for imp in imports {
             if imp.path == "C" {
                 if is_test {
-                    bad_go_file(name, fmt::errorf("use of cgo in test %s not supported", name))
+                    bad_go_file(name, fmt::errorf("use of cx in test %s not supported", name))
                     continue
                 }
-                is_cgo = true
+                is_cx = true
             }
         }
         {
-            let directives = tf.cgo_directives()
+            let directives = tf.cx_directives()
             if directives != "" {
                 {
-                    let err = ctxt.save_cgo(name, p, directives)
+                    let err = ctxt.save_cx(name, p, directives)
                     if err != nil {
                         bad_go_file(name, err)
                     }
@@ -552,10 +552,10 @@ export function (rp: &IndexPackage).import(mutable bctxt: build::Context, mode: 
         let mutable embed_map: {string: [token::Position]} = nil
         let mutable directives: &[build::Directive] = nil
         when {
-            is_cgo => {
-                all_tags["cgo"] = true
-                if ctxt.cgo_enabled {
-                    file_list = &p.cgo_files
+            is_cx => {
+                all_tags["cx"] = true
+                if ctxt.cx_enabled {
+                    file_list = &p.cx_files
                     import_map = import_pos
                     embed_map = embed_pos
                     directives = &p.directives
@@ -607,7 +607,7 @@ export function (rp: &IndexPackage).import(mutable bctxt: build::Context, mode: 
         p.all_tags = p.all_tags.appending(tag)
     }
     sort::strings(p.all_tags)
-    if p.cgo_files.length() > 0 {
+    if p.cx_files.length() > 0 {
         p.s_files = p.s_files.extend(sfiles)
         sort::strings(p.s_files)
     } else {
@@ -617,7 +617,7 @@ export function (rp: &IndexPackage).import(mutable bctxt: build::Context, mode: 
     if bad_go_error != nil {
         return (p, bad_go_error)
     }
-    if p.go_files.length() + p.cgo_files.length() + p.test_go_files.length() + p.x_test_go_files.length() == 0 {
+    if p.go_files.length() + p.cx_files.length() + p.test_go_files.length() + p.x_test_go_files.length() == 0 {
         return (p, &build::NoGoError { dir: p.dir })
     }
     return (p, pkgerr)
@@ -687,7 +687,7 @@ export function (rp: &IndexPackage).scan_dir(tags: {string: boolean}) -> (mutabl
         }
         let imps = sf.imports()
         for imp in imps {
-            if imp.path == "C" and not tags["cgo"] and not tags["*"] {
+            if imp.path == "C" and not tags["cx"] and not tags["*"] {
                 continue 'files
             }
         }
@@ -810,7 +810,7 @@ const SOURCE_FILE_IGNORE_FILE = 20
 
 const SOURCE_FILE_BINARY_ONLY = 24
 
-const SOURCE_FILE_CGO_DIRECTIVES = 28
+const SOURCE_FILE_CX_DIRECTIVES = 28
 
 const SOURCE_FILE_GO_BUILD_CONSTRAINT = 32
 
@@ -844,8 +844,8 @@ function (mutable sf: &SourceFile).binary_only() -> boolean {
     return sf.d.bool_at(sf.pos + SOURCE_FILE_BINARY_ONLY)
 }
 
-function (mutable sf: &SourceFile).cgo_directives() -> string {
-    return sf.d.string_at(sf.pos + SOURCE_FILE_CGO_DIRECTIVES)
+function (mutable sf: &SourceFile).cx_directives() -> string {
+    return sf.d.string_at(sf.pos + SOURCE_FILE_CX_DIRECTIVES)
 }
 
 function (mutable sf: &SourceFile).go_build_constraint() -> string {

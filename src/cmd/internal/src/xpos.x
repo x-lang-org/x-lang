@@ -4,7 +4,7 @@
 // This file implements the compressed encoding of source
 // positions using a lookup table.
 
-// X 0.0.2 — src/cmd/internal/src/xpos.x
+// X 0.0.3 — src/cmd/internal/src/xpos.x
 module src
 
 import fmt

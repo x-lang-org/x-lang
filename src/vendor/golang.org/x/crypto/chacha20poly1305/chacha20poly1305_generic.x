@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/vendor/golang.org/x/crypto/chacha20poly1305/chacha20poly1305_generic.x
+// X 0.0.3 — src/vendor/golang.org/x/crypto/chacha20poly1305/chacha20poly1305_generic.x
 module chacha20poly1305
 
 import encoding.binary

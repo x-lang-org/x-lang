@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build linux && (arm64 || loong64 || riscv64)
 
-// X 0.0.2 — src/internal/syscall/unix/sysnum_linux_generic.x
+// X 0.0.3 — src/internal/syscall/unix/sysnum_linux_generic.x
 module unix
 
 const GETRANDOM_TRAP: uintptr = 278

@@ -4,7 +4,7 @@
 // Package sha3 implements the SHA-3 hash algorithms and the SHAKE extendable
 // output functions defined in FIPS 202.
 
-// X 0.0.2 — src/crypto/sha3/sha3.x
+// X 0.0.3 — src/crypto/sha3/sha3.x
 module sha3
 
 import crypto

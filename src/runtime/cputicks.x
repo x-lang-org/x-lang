@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !arm && !arm64 && !mips64 && !mips64le && !mips && !mipsle && !wasm
 
-// X 0.0.2 — src/runtime/cputicks.x
+// X 0.0.3 — src/runtime/cputicks.x
 module runtime
 
 // careful: cputicks is not guaranteed to be monotonic! In particular, we have

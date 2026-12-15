@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/vendor/golang.org/x/sys/cpu/cpu_windows.x
+// X 0.0.3 — src/vendor/golang.org/x/sys/cpu/cpu_windows.x
 module cpu
 
 const PF_ARM_V8_CRYPTO_INSTRUCTIONS_AVAILABLE = 30

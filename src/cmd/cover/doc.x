@@ -19,9 +19,9 @@
 // and can be mildly confused by single statements with multiple function
 // literals.
 // 
-// When computing coverage of a package that uses cgo, the cover tool
-// must be applied to the output of cgo preprocessing, not the input,
-// because cover deletes comments that are significant to cgo.
+// When computing coverage of a package that uses cx, the cover tool
+// must be applied to the output of cx preprocessing, not the input,
+// because cover deletes comments that are significant to cx.
 // 
 // For usage information, please see:
 // 
@@ -29,5 +29,5 @@
 // go tool cover -help
 // 
 
-// X 0.0.2 — src/cmd/cover/doc.x
+// X 0.0.3 — src/cmd/cover/doc.x
 module main

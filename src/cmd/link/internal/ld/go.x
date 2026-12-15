@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // go-specific code shared across loaders (5l, 6l, 8l).
 
-// X 0.0.2 — src/cmd/link/internal/ld/go.x
+// X 0.0.3 — src/cmd/link/internal/ld/go.x
 module ld
 
 import cmd.internal.bio
@@ -48,13 +48,13 @@ function ldpkg(ctxt: &Link, f: &bio::Reader, mutable lib: &sym::Library, length:
             break
         }
     }
-    let mutable p0 = strings::index(data, "\n$$  // cgo")
+    let mutable p0 = strings::index(data, "\n$$  // cx")
     let mutable p1: integer = 0
     if p0 >= 0 {
         p0 += p1
         let i = strings::index_byte(data[p0 + 1..], '\n')
         if i < 0 {
-            fmt::fprintf(os::stderr, "%s: found $$ // cgo but no newline in %s\n", os::args[0], filename)
+            fmt::fprintf(os::stderr, "%s: found $$ // cx but no newline in %s\n", os::args[0], filename)
             return
         }
         p0 += 1 + i
@@ -63,34 +63,34 @@ function ldpkg(ctxt: &Link, f: &bio::Reader, mutable lib: &sym::Library, length:
             p1 = strings::index(data[p0..], "\n!\n")
         }
         if p1 < 0 {
-            fmt::fprintf(os::stderr, "%s: cannot find end of // cgo section in %s\n", os::args[0], filename)
+            fmt::fprintf(os::stderr, "%s: cannot find end of // cx section in %s\n", os::args[0], filename)
             return
         }
         p1 += p0
-        loadcgo(ctxt, filename, objabi::path_to_prefix(lib.pkg), data[p0..<p1])
+        loadcx(ctxt, filename, objabi::path_to_prefix(lib.pkg), data[p0..<p1])
     }
 }
 
-function loadcgo(mutable ctxt: &Link, file: string, pkg: string, p: string) {
+function loadcx(mutable ctxt: &Link, file: string, pkg: string, p: string) {
     let mutable directives: [[string]] = nil
     {
         let err = json::new_decoder(strings::new_reader(p)).decode(&directives)
         if err != nil {
-            fmt::fprintf(os::stderr, "%s: %s: failed decoding cgo directives: %v\n", os::args[0], file, err)
+            fmt::fprintf(os::stderr, "%s: %s: failed decoding cx directives: %v\n", os::args[0], file, err)
             nerrors += 1
             return
         }
     }
-    ctxt.cgodata = ctxt.cgodata.appending(Cgodata { file: file, pkg: pkg, directives: directives })
+    ctxt.cxdata = ctxt.cxdata.appending(Cxdata { file: file, pkg: pkg, directives: directives })
 }
 
-// Set symbol attributes or flags based on cgo directives.
+// Set symbol attributes or flags based on cx directives.
 // Any newly discovered HOSTOBJ syms are added to 'hostObjSyms'.
-function set_cgo_attr(mutable ctxt: &Link, file: string, pkg: string, directives: [[string]], mutable host_obj_syms: {loader::Sym: struct {}}) {
+function set_cx_attr(mutable ctxt: &Link, file: string, pkg: string, directives: [[string]], mutable host_obj_syms: {loader::Sym: struct {}}) {
     let mutable l = ctxt.loader
     for f in directives {
         when f[0] is {
-            "cgo_import_dynamic" => {
+            "cx_import_dynamic" => {
                 if f.length() < 2 or f.length() > 4 {
                     break
                 }
@@ -104,7 +104,7 @@ function set_cgo_attr(mutable ctxt: &Link, file: string, pkg: string, directives
                     lib = f[3]
                 }
                 if strings::contains(local, ",") or strings::contains(remote, ",") {
-                    fmt::fprintf(os::stderr, "%s: %s: invalid symbol in cgo_import_dynamic directive: %q\n", os::args[0], file, f)
+                    fmt::fprintf(os::stderr, "%s: %s: invalid symbol in cx_import_dynamic directive: %q\n", os::args[0], file, f)
                     nerrors += 1
                     return
                 }
@@ -130,7 +130,7 @@ function set_cgo_attr(mutable ctxt: &Link, file: string, pkg: string, directives
                     }
                 }
                 let s = l.lookup_or_create_sym(local, 0)
-                if l.attr_cgo_export_static(s) or l.attr_cgo_export_dynamic(s) {
+                if l.attr_cx_export_static(s) or l.attr_cx_export_dynamic(s) {
                     continue
                 }
                 let st = l.sym_type(s)
@@ -151,13 +151,13 @@ function set_cgo_attr(mutable ctxt: &Link, file: string, pkg: string, directives
                 }
                 continue
             }
-            "cgo_import_static" => {
+            "cx_import_static" => {
                 if f.length() != 2 {
                     break
                 }
                 let local = f[1]
                 if strings::contains(local, ",") {
-                    fmt::fprintf(os::stderr, "%s: %s: invalid symbol in cgo_import_static directive: %q\n", os::args[0], file, f)
+                    fmt::fprintf(os::stderr, "%s: %s: invalid symbol in cx_import_static directive: %q\n", os::args[0], file, f)
                     nerrors += 1
                     return
                 }
@@ -168,7 +168,7 @@ function set_cgo_attr(mutable ctxt: &Link, file: string, pkg: string, directives
                 host_obj_syms[s] = struct {}
                 continue
             }
-            "cgo_export_static" | "cgo_export_dynamic" => {
+            "cx_export_static" | "cx_export_dynamic" => {
                 if f.length() < 2 or f.length() > 4 {
                     break
                 }
@@ -187,7 +187,7 @@ function set_cgo_attr(mutable ctxt: &Link, file: string, pkg: string, directives
                     let mutable ok: boolean = false
                     (abi, ok) = obj::parse_abi(f[3])
                     if not ok {
-                        fmt::fprintf(os::stderr, "%s: bad ABI in cgo_export directive %s\n", os::args[0], f)
+                        fmt::fprintf(os::stderr, "%s: bad ABI in cx_export directive %s\n", os::args[0], f)
                         nerrors += 1
                         return
                     }
@@ -211,35 +211,35 @@ function set_cgo_attr(mutable ctxt: &Link, file: string, pkg: string, directives
                     su = l.make_symbol_updater(s)
                     su.set_type(0)
                 }
-                if not (l.attr_cgo_export_static(s) or l.attr_cgo_export_dynamic(s)) {
+                if not (l.attr_cx_export_static(s) or l.attr_cx_export_dynamic(s)) {
                     l.set_sym_extname(s, remote)
                 } else if l.sym_extname(s) != remote {
-                    fmt::fprintf(os::stderr, "%s: conflicting cgo_export directives: %s as %s and %s\n", os::args[0], l.sym_name(s), l.sym_extname(s), remote)
+                    fmt::fprintf(os::stderr, "%s: conflicting cx_export directives: %s as %s and %s\n", os::args[0], l.sym_name(s), l.sym_extname(s), remote)
                     nerrors += 1
                     return
                 }
-                if f[0] == "cgo_export_static" {
-                    if ctxt.target.link_mode == LINK_EXTERNAL and not l.attr_cgo_export_static(s) {
+                if f[0] == "cx_export_static" {
+                    if ctxt.target.link_mode == LINK_EXTERNAL and not l.attr_cx_export_static(s) {
                         ctxt.dynexp = ctxt.dynexp.appending(s)
                     }
                     if ctxt.target.link_mode == LINK_INTERNAL {
-                        l.add_cgo_export(s)
+                        l.add_cx_export(s)
                     }
-                    l.set_attr_cgo_export_static(s, true)
+                    l.set_attr_cx_export_static(s, true)
                 } else {
-                    if ctxt.target.link_mode == LINK_INTERNAL and not l.attr_cgo_export_dynamic(s) {
+                    if ctxt.target.link_mode == LINK_INTERNAL and not l.attr_cx_export_dynamic(s) {
                         ctxt.dynexp = ctxt.dynexp.appending(s)
                     }
-                    l.set_attr_cgo_export_dynamic(s, true)
+                    l.set_attr_cx_export_dynamic(s, true)
                 }
                 continue
             }
-            "cgo_dynamic_linker" => {
+            "cx_dynamic_linker" => {
                 if f.length() != 2 {
                     break
                 }
                 if strings::contains(f[1], ",") {
-                    fmt::fprintf(os::stderr, "%s: %s: invalid path in cgo_dynamic_linker directive: %q\n", os::args[0], file, f[1])
+                    fmt::fprintf(os::stderr, "%s: %s: invalid path in cx_dynamic_linker directive: %q\n", os::args[0], file, f[1])
                     nerrors += 1
                     return
                 }
@@ -253,7 +253,7 @@ function set_cgo_attr(mutable ctxt: &Link, file: string, pkg: string, directives
                 }
                 continue
             }
-            "cgo_ldflag" => {
+            "cx_ldflag" => {
                 if f.length() != 2 {
                     break
                 }
@@ -261,7 +261,7 @@ function set_cgo_attr(mutable ctxt: &Link, file: string, pkg: string, directives
                 continue
             }
         }
-        fmt::fprintf(os::stderr, "%s: %s: invalid cgo directive: %q\n", os::args[0], file, f)
+        fmt::fprintf(os::stderr, "%s: %s: invalid cx directive: %q\n", os::args[0], file, f)
         nerrors += 1
     }
     return
@@ -296,7 +296,7 @@ function openbsd_trim_lib_version(lib: string) -> (string, boolean) {
 // dedup_libraries_open_bsd dedups a list of shared libraries, treating versioned
 // and unversioned libraries as equivalents. Versioned libraries are preferred
 // and retained over unversioned libraries. This avoids the situation where
-// the use of cgo results in a DT_NEEDED for a versioned library (for example,
+// the use of cx results in a DT_NEEDED for a versioned library (for example,
 // libc.so.96.1), while a dynamic import specifies an unversioned library (for
 // example, libc.so) - this would otherwise result in two DT_NEEDED entries
 // for the same library, resulting in a failure when ld.so attempts to load

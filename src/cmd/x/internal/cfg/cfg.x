@@ -4,7 +4,7 @@
 // Package cfg holds configuration shared by multiple parts
 // of the go command.
 
-// X 0.0.2 — src/cmd/go/internal/cfg/cfg.x
+// X 0.0.3 — src/cmd/go/internal/cfg/cfg.x
 module cfg
 
 import bytes
@@ -130,7 +130,7 @@ export let mutable go_path_error: string
 
 export let mutable gopath_changed: boolean
 
-export let mutable cgo_changed: boolean
+export let mutable cx_changed: boolean
 
 function default_context() -> build::Context {
     let mutable ctxt = build::default
@@ -145,32 +145,32 @@ function default_context() -> build::Context {
         }
     }
     ctxt.tool_tags = save
-    let mutable default_cgo_enabled = false
-    if buildcfg::DEFAULT_CGO_ENABLED == "1" {
-        default_cgo_enabled = true
-    } else if buildcfg::DEFAULT_CGO_ENABLED == "0" {
+    let mutable default_cx_enabled = false
+    if buildcfg::DEFAULT_CX_ENABLED == "1" {
+        default_cx_enabled = true
+    } else if buildcfg::DEFAULT_CX_ENABLED == "0" {
     } else if runtime::GOARCH == ctxt.goarch and runtime::GOOS == ctxt.goos {
-        default_cgo_enabled = platform::cgo_supported(ctxt.goos, ctxt.goarch)
-        if ctxt.cgo_enabled {
+        default_cx_enabled = platform::cx_supported(ctxt.goos, ctxt.goarch)
+        if ctxt.cx_enabled {
             if os::getenv("CC") == "" {
                 let cc = default_cc(ctxt.goos, ctxt.goarch)
                 {
                     let (_, err) = pathcache::look_path(cc)
                     if err != nil {
-                        default_cgo_enabled = false
+                        default_cx_enabled = false
                     }
                 }
             }
         }
     }
-    ctxt.cgo_enabled = default_cgo_enabled
+    ctxt.cx_enabled = default_cx_enabled
     {
-        let v = getenv("CGO_ENABLED")
+        let v = getenv("CX_ENABLED")
         if v == "0" or v == "1" {
-            ctxt.cgo_enabled = v[0] == '1'
+            ctxt.cx_enabled = v[0] == '1'
         }
     }
-    cgo_changed = ctxt.cgo_enabled != default_cgo_enabled
+    cx_changed = ctxt.cx_enabled != default_cx_enabled
     ctxt.open_file = function(path: string) -> (io::ReadCloser, Error) {
         return fsys::open(path)
     }
@@ -472,7 +472,7 @@ export function getenv(mutable key: string) -> string {
     key = canonical_env_key(key)
     if not can_getenv(key) {
         when key is {
-            "CGO_TEST_ALLOW" | "CGO_TEST_DISALLOW" | "CGO_test_ALLOW" | "CGO_test_DISALLOW" => {
+            "CX_TEST_ALLOW" | "CX_TEST_DISALLOW" | "CX_test_ALLOW" | "CX_test_DISALLOW" => {
             }
             _ => {
                 panic("internal error: invalid Getenv " + key)

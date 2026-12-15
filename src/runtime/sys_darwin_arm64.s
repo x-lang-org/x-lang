@@ -7,10 +7,9 @@
 // trampolines that convert from Go to C calling convention.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "textflag.h"
-#include "cgo/abi_arm64.h"
+#include "cx/abi_arm64.h"
 
 #define CLOCK_REALTIME		0
 
@@ -141,27 +140,27 @@ TEXT runtime·walltime_trampoline(SB),NOSPLIT,$0
 	BL	libc_clock_gettime(SB)
 	RET
 
-GLOBL timebase<>(SB),NOPTR,$(machTimebaseInfo__size)
+GLOBL timebase<>(SB),NOPTR,$(MachTimebaseInfo__size)
 
 TEXT runtime·nanotime_trampoline(SB),NOSPLIT,$40
 	MOVD	R0, R19
 	BL	libc_mach_absolute_time(SB)
 	MOVD	R0, 0(R19)
-	MOVW	timebase<>+machTimebaseInfo_numer(SB), R20
-	MOVD	$timebase<>+machTimebaseInfo_denom(SB), R21
+	MOVW	timebase<>+MachTimebaseInfo_numer(SB), R20
+	MOVD	$timebase<>+MachTimebaseInfo_denom(SB), R21
 	LDARW	(R21), R21	// atomic read
 	CMP	$0, R21
 	BNE	initialized
 
-	SUB	$(machTimebaseInfo__size+15)/16*16, RSP
+	SUB	$(MachTimebaseInfo__size+15)/16*16, RSP
 	MOVD	RSP, R0
 	BL	libc_mach_timebase_info(SB)
-	MOVW	machTimebaseInfo_numer(RSP), R20
-	MOVW	machTimebaseInfo_denom(RSP), R21
-	ADD	$(machTimebaseInfo__size+15)/16*16, RSP
+	MOVW	MachTimebaseInfo_numer(RSP), R20
+	MOVW	MachTimebaseInfo_denom(RSP), R21
+	ADD	$(MachTimebaseInfo__size+15)/16*16, RSP
 
-	MOVW	R20, timebase<>+machTimebaseInfo_numer(SB)
-	MOVD	$timebase<>+machTimebaseInfo_denom(SB), R22
+	MOVW	R20, timebase<>+MachTimebaseInfo_numer(SB)
+	MOVD	$timebase<>+MachTimebaseInfo_denom(SB), R22
 	STLRW	R21, (R22)	// atomic write
 
 initialized:
@@ -198,9 +197,9 @@ TEXT runtime·sigtramp(SB),NOSPLIT|TOPFRAME,$176
 	BEQ	nog
 	// iOS always use the main stack to run the signal handler.
 	// We need to switch to gsignal ourselves.
-	MOVD	g_m(g), R11
-	MOVD	m_gsignal(R11), R5
-	MOVD	(g_stack+stack_hi)(R5), R6
+	MOVD	G_inner_m(g), R11
+	MOVD	M_inner_gsignal(R11), R5
+	MOVD	(G_inner_stack+Stack_hi)(R5), R6
 
 nog:
 	// Restore arguments.
@@ -239,7 +238,7 @@ nog:
 
 	RET
 
-TEXT runtime·cgoSigtramp(SB),NOSPLIT,$0
+TEXT runtime·cxSigtramp(SB),NOSPLIT,$0
 	JMP	runtime·sigtramp(SB)
 
 TEXT runtime·sigprocmask_trampoline(SB),NOSPLIT,$0
@@ -358,7 +357,7 @@ TEXT runtime·mstart_stub(SB),NOSPLIT,$160
 	SAVE_R19_TO_R28(8)
 	SAVE_F8_TO_F15(88)
 
-	MOVD	m_g0(R0), g
+	MOVD	M_inner_g0(R0), g
 	BL	·save_g(SB)
 
 	BL	runtime·mstart(SB)
@@ -488,9 +487,9 @@ TEXT runtime·syscallN_trampoline(SB),NOSPLIT,$16
 	MOVD	RSP, R20	// save stack pointer
 	SUB	$16, RSP	// reserve 16 bytes for sp-8 where fp may be saved.
 
-	MOVD	libcCallInfo_args(R19), R12
+	MOVD	LibcCallInfo_args(R19), R12
 	// Do we have more than 8 arguments?
-	MOVD	libcCallInfo_n(R19), R0
+	MOVD	LibcCallInfo_n(R19), R0
 	CMP	$0, R0; BEQ _0args
 	CMP	$1, R0; BEQ _1args
 	CMP	$2, R0; BEQ _2args
@@ -550,7 +549,7 @@ _0args:
 	// So we just need to put the  3rd and the 4th arg on the stack as well.
 	// Note that historically openat has been called with syscall6, so we need to handle that case too.
 	// If we ever have other vararg libSystem calls, we might need to handle more cases.
-	MOVD	libcCallInfo_n(R19), R12
+	MOVD	LibcCallInfo_n(R19), R12
 	CMP	$3, R12; BNE 2(PC);
 	MOVD	R2, (RSP)
 	CMP $4, R12; BNE 2(PC);
@@ -558,13 +557,13 @@ _0args:
 	CMP $6, R12; BNE 2(PC);
 	MOVD	R3, (RSP)
 
-	MOVD	libcCallInfo_fn(R19), R12
+	MOVD	LibcCallInfo_fn(R19), R12
 	BL	(R12)
 
 	MOVD	R20, RSP	// free stack space
 
-	MOVD	R0, libcCallInfo_r1(R19)
-	MOVD	R1, libcCallInfo_r2(R19)
+	MOVD	R0, LibcCallInfo_r1(R19)
+	MOVD	R1, LibcCallInfo_r2(R19)
 
 	BL	libc_error(SB)
 	MOVW	(R0), R0	// errno

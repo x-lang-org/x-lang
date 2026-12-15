@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/os_linux.x
+// X 0.0.3 — src/runtime/os_linux.x
 module runtime
 
 import internal.abi
@@ -13,7 +13,7 @@ import internal.strconv
 import unsafe
 
 // SIG_PER_THREAD_SYSCALL is the same signal (SIGSETXID) used by glibc for
-// per-thread syscalls on Linux. We use it for the same purpose in non-cgo
+// per-thread syscalls on Linux. We use it for the same purpose in non-cx
 // binaries.
 const SIG_PER_THREAD_SYSCALL = SIGRTMIN + 1
 
@@ -364,8 +364,8 @@ extern function sigreturn_sigaction()
 
 extern function sigtramp()
 
-//x:linkname cgo_sigtramp runtime.cgoSigtramp
-extern function cgo_sigtramp()
+//x:linkname cx_sigtramp runtime.cxSigtramp
+extern function cx_sigtramp()
 
 //x:noescape
 extern function sigaltstack(new: &Stackt, old: &Stackt)
@@ -424,8 +424,8 @@ function setsig(i: uint32, mutable fn: uintptr) {
         sa.sa_restorer = abi::func_pcabi0(sigreturn_sigaction)
     }
     if fn == abi::func_pcabi_internal(sighandler) {
-        if iscgo {
-            fn = abi::func_pcabi0(cgo_sigtramp)
+        if iscx {
+            fn = abi::func_pcabi0(cx_sigtramp)
         } else {
             fn = abi::func_pcabi0(sigtramp)
         }
@@ -482,15 +482,15 @@ function sys_sigaction(sig: uint32, new: &Sigactiont, old: &Sigactiont) {
 //x:noescape
 extern function rt_sigaction(sig: uintptr, new: &Sigactiont, old: &Sigactiont, size: uintptr) -> int32
 
-//x:linkname fix_sigaction_for_cgo runtime.fixSigactionForCgo
-// fix_sigaction_for_cgo is called when we are using cgo to call the
+//x:linkname fix_sigaction_for_cx runtime.fixSigactionForCx
+// fix_sigaction_for_cx is called when we are using cx to call the
 // C sigaction function. On 386 the C function does not expect the
 // SA_RESTORER flag to be set, and in some cases will fail if it is set:
 // it will pass the SA_RESTORER flag to the kernel without passing
 // the sa_restorer field. Since the C function will handle SA_RESTORER
 // for us, we need not pass it. See issue #75253.
 //x:nosplit
-function fix_sigaction_for_cgo(mutable new: &Sigactiont) {
+function fix_sigaction_for_cx(mutable new: &Sigactiont) {
     if GOARCH == "386" and new != nil {
         new.sa_flags &= ~(SA_RESTORER as uint64)
         new.sa_restorer = 0
@@ -603,8 +603,8 @@ let mutable per_thread_syscall: PerThreadSyscallArgs
 function syscall_runtime_do_all_threads_syscall(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, uintptr) {
     let mutable r1: uintptr = 0
     let mutable r2: uintptr = 0
-    if iscgo {
-        panic("doAllThreadsSyscall not supported with cgo enabled")
+    if iscx {
+        panic("doAllThreadsSyscall not supported with cx enabled")
     }
     let stw = stop_the_world(STW_ALL_THREADS_SYSCALL)
     allocm_lock.lock()

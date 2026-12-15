@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix
 
-// X 0.0.2 — src/syscall/rlimit.x
+// X 0.0.3 — src/syscall/rlimit.x
 module syscall
 
 import sync.atomic

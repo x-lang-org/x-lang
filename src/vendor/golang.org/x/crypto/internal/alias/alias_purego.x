@@ -4,7 +4,7 @@
 //x:build purego
 // Package alias implements memory aliasing tests.
 
-// X 0.0.2 — src/vendor/golang.org/x/crypto/internal/alias/alias_purego.x
+// X 0.0.3 — src/vendor/golang.org/x/crypto/internal/alias/alias_purego.x
 module alias
 
 import reflect

@@ -4,7 +4,7 @@
 // Package pkgpath determines the package path used by gccgo/GoLLVM symbols.
 // This package is not used for the gc compiler.
 
-// X 0.0.2 — src/cmd/internal/pkgpath/pkgpath.x
+// X 0.0.3 — src/cmd/internal/pkgpath/pkgpath.x
 module pkgpath
 
 import bytes

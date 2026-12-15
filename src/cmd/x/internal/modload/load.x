@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/go/internal/modload/load.x
+// X 0.0.3 — src/cmd/go/internal/modload/load.x
 module modload
 
 import context
@@ -1603,7 +1603,7 @@ function (mutable pld: &PackageLoader).check_tidy_compatibility(mutable ld: &Loa
 
 // scan_dir is like imports.ScanDir but elides known magic imports from the list,
 // so that we do not go looking for packages that don't really exist.
-// The standard magic import is "C", for cgo.
+// The standard magic import is "C", for cx.
 // The only other known magic imports are appengine and appengine/*.
 // These are so old that they predate "go get" and did not use URL-like paths.
 // Most code today now uses google.golang.org/appengine instead,

@@ -25,7 +25,6 @@
 //go:build ppc64 || ppc64le
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 
 // Needed to swap LXVD2X loads to the correct
@@ -54,7 +53,7 @@ TEXT ·Index<ABIInternal>(SB),NOSPLIT|NOFRAME,$0-56
 	MOVD R7, R6             // R6 = separator length
 
 #ifdef GOARCH_ppc64le
-	MOVBZ internal∕cpu·PPC64+const_offsetPPC64HasPOWER9(SB), R7
+	MOVBZ internal∕cpu·PPC64+const_OFFSET_PPC64_HAS_POWER9(SB), R7
 	CMP   R7, $1
 	BNE   power8
 	BR    indexbodyp9<>(SB)
@@ -69,7 +68,7 @@ TEXT ·IndexString<ABIInternal>(SB),NOSPLIT|NOFRAME,$0-40
 	// R6 = separator length
 
 #ifdef GOARCH_ppc64le
-	MOVBZ internal∕cpu·PPC64+const_offsetPPC64HasPOWER9(SB), R7
+	MOVBZ internal∕cpu·PPC64+const_OFFSET_PPC64_HAS_POWER9(SB), R7
 	CMP   R7, $1
 	BNE   power8
 	BR    indexbodyp9<>(SB)

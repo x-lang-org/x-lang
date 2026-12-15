@@ -12,7 +12,7 @@
 // By default, the $GOROOT/src directory is scanned.
 // 
 
-// X 0.0.2 — src/x/doc/headscan.x
+// X 0.0.3 — src/x/doc/headscan.x
 module main
 
 import flag

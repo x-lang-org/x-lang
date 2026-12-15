@@ -9,7 +9,7 @@
 // For cloned PDF see:
 // https://github.com/aidansteele/osx-abi-macho-file-format-reference
 
-// X 0.0.2 — src/debug/macho/macho.x
+// X 0.0.3 — src/debug/macho/macho.x
 module macho
 
 import strconv

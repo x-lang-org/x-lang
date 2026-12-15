@@ -714,7 +714,7 @@ in some cases as the function address when doing an indirect call.
 
 The register R2 contains the address of the TOC (table of contents) which
 contains data or code addresses used when generating position independent
-code. Non-Go code generated when using cgo contains TOC-relative addresses
+code. Non-Go code generated when using cx contains TOC-relative addresses
 which depend on R2 holding a valid TOC. Go code compiled with -shared or
 -dynlink initializes and maintains R2 and uses it in some cases for
 function calls; Go code compiled without these options does not modify R2.
@@ -738,7 +738,7 @@ Registers R18 - R29 and F13 - F31 are considered scratch registers.
 #### Stack layout
 
 The stack pointer, R1, grows down and is aligned to 8 bytes in Go, but changed
-to 16 bytes when calling cgo.
+to 16 bytes when calling cx.
 
 A function's stack frame, after the frame is created, is laid out as
 follows:

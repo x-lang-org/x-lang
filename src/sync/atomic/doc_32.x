@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build 386 || arm || mips || mipsle
 
-// X 0.0.2 — src/sync/atomic/doc_32.x
+// X 0.0.3 — src/sync/atomic/doc_32.x
 module atomic
 
 import unsafe as _

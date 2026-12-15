@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build linux && arm64
 
-// X 0.0.2 — src/vendor/golang.org/x/sys/cpu/proc_cpuinfo_linux.x
+// X 0.0.3 — src/vendor/golang.org/x/sys/cpu/proc_cpuinfo_linux.x
 module cpu
 
 import errors

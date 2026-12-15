@@ -14,7 +14,7 @@
 //
 // [FIPS 186-5]: https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.186-5.pdf
 
-// X 0.0.2 — src/crypto/ecdsa/ecdsa.x
+// X 0.0.3 — src/crypto/ecdsa/ecdsa.x
 module ecdsa
 
 import crypto

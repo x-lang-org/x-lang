@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/internal/abi/symtab.x
+// X 0.0.3 — src/internal/abi/symtab.x
 module abi
 
 // PCLnTabMagic is the version at the start of the PC/line table.
@@ -68,11 +68,11 @@ export const FUNC_ID_NORMAL: FuncID = 0
 
 export const FUNC_ID_ABORT: FuncID = 1
 
-export const FUNC_ID_ASMCGOCALL: FuncID = 2
+export const FUNC_ID_ASMCXCALL: FuncID = 2
 
 export const FUNC_ID_ASYNC_PREEMPT: FuncID = 3
 
-export const FUNC_ID_CGOCALLBACK: FuncID = 4
+export const FUNC_ID_CXCALLBACK: FuncID = 4
 
 export const FUNC_ID_COROSTART: FuncID = 5
 

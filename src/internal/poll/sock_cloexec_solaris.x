@@ -7,7 +7,7 @@
 // release. Thus, on releases prior to 11.4, we fall back to the combination
 // of accept(3c) and fcntl(2).
 
-// X 0.0.2 — src/internal/poll/sock_cloexec_solaris.x
+// X 0.0.3 — src/internal/poll/sock_cloexec_solaris.x
 module poll
 
 import internal.syscall.unix

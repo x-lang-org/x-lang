@@ -7,7 +7,7 @@
 // a 64bit and a 63bit version of the array is printed to
 // the standard output.
 
-// X 0.0.2 — src/math/rand/gen_cooked.x
+// X 0.0.3 — src/math/rand/gen_cooked.x
 module main
 
 import fmt

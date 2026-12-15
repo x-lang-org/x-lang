@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build linux && s390x
 
-// X 0.0.2 — src/runtime/vdso_linux_s390x.x
+// X 0.0.3 — src/runtime/vdso_linux_s390x.x
 module runtime
 
 import unsafe as _

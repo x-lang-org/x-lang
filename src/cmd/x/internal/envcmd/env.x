@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package envcmd implements the “go env” command.
 
-// X 0.0.2 — src/cmd/go/internal/envcmd/env.x
+// X 0.0.3 — src/cmd/go/internal/envcmd/env.x
 module envcmd
 
 import bytes
@@ -106,10 +106,10 @@ export function mk_env() -> [cfg::EnvVar] {
     env = env.appending(cfg::EnvVar { name: "AR", value: ar, changed: ar_changed })
     env = env.appending(cfg::EnvVar { name: "CC", value: cc, changed: cc_changed })
     env = env.appending(cfg::EnvVar { name: "CXX", value: cxx, changed: cxx_changed })
-    if cfg::build_context.cgo_enabled {
-        env = env.appending(cfg::EnvVar { name: "CGO_ENABLED", value: "1", changed: cfg::cgo_changed })
+    if cfg::build_context.cx_enabled {
+        env = env.appending(cfg::EnvVar { name: "CX_ENABLED", value: "1", changed: cfg::cx_changed })
     } else {
-        env = env.appending(cfg::EnvVar { name: "CGO_ENABLED", value: "0", changed: cfg::cgo_changed })
+        env = env.appending(cfg::EnvVar { name: "CX_ENABLED", value: "0", changed: cfg::cx_changed })
     }
     return env
 }
@@ -187,11 +187,11 @@ export function extra_env_vars_costly(ld: &modload::Loader) -> [cfg::EnvVar] {
         return q
     }
     let mutable ret: [cfg::EnvVar] = [
-        cfg::EnvVar { name: "CGO_CFLAGS", value: join(cflags) },
-        cfg::EnvVar { name: "CGO_CPPFLAGS", value: join(cppflags) },
-        cfg::EnvVar { name: "CGO_CXXFLAGS", value: join(cxxflags) },
-        cfg::EnvVar { name: "CGO_FFLAGS", value: join(fflags) },
-        cfg::EnvVar { name: "CGO_LDFLAGS", value: join(ldflags) },
+        cfg::EnvVar { name: "CX_CFLAGS", value: join(cflags) },
+        cfg::EnvVar { name: "CX_CPPFLAGS", value: join(cppflags) },
+        cfg::EnvVar { name: "CX_CXXFLAGS", value: join(cxxflags) },
+        cfg::EnvVar { name: "CX_FFLAGS", value: join(fflags) },
+        cfg::EnvVar { name: "CX_LDFLAGS", value: join(ldflags) },
         cfg::EnvVar { name: "PKG_CONFIG", value: b.pkgconfig_cmd() },
         cfg::EnvVar { name: "GOGCCFLAGS", value: join(cmd[3..]) }
     ]
@@ -200,13 +200,13 @@ export function extra_env_vars_costly(ld: &modload::Loader) -> [cfg::EnvVar] {
         when ev.name is {
             "GOGCCFLAGS" => {
             }
-            "CGO_CPPFLAGS" => {
+            "CX_CPPFLAGS" => {
                 ev.changed = ev.value != ""
             }
             "PKG_CONFIG" => {
                 ev.changed = ev.value != cfg::DEFAULT_PKG_CONFIG
             }
-            "CGO_CXXFLAGS" | "CGO_CFLAGS" | "CGO_FFLAGS" | "CGO_LDFLAGS" => {
+            "CX_CXXFLAGS" | "CX_CFLAGS" | "CX_FFLAGS" | "CX_LDFLAGS" => {
                 ev.changed = ev.value != work::DEFAULT_C_FLAGS
             }
         }
@@ -267,7 +267,7 @@ function run_env(ctx: context::Context, cmd: &base::Command, args: [string]) {
         label 'check_costly:
         for arg in args {
             when arg_key(arg) is {
-                "CGO_CFLAGS" | "CGO_CPPFLAGS" | "CGO_CXXFLAGS" | "CGO_FFLAGS" | "CGO_LDFLAGS" | "PKG_CONFIG" | "GOGCCFLAGS" => {
+                "CX_CFLAGS" | "CX_CPPFLAGS" | "CX_CXXFLAGS" | "CX_FFLAGS" | "CX_LDFLAGS" | "PKG_CONFIG" | "GOGCCFLAGS" => {
                     need_costly = true
                     break 'check_costly
                 }

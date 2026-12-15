@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/dist/test.x
+// X 0.0.3 — src/cmd/dist/test.x
 module main
 
 import bytes
@@ -59,7 +59,7 @@ struct Tester {
     keep_going: boolean,
     compile_only: boolean,
     short: boolean,
-    cgo_enabled: boolean,
+    cx_enabled: boolean,
     asmflags: string,
     json: boolean,
     run_rx_str: string,
@@ -116,7 +116,7 @@ function (mutable t: &Tester).run() {
             t.short = short
         }
     }
-    let mutable cmd = exec::command(goroot_bin_go, "env", "CGO_ENABLED")
+    let mutable cmd = exec::command(goroot_bin_go, "env", "CX_ENABLED")
     cmd.stderr = &bytes::Buffer {}
     let (slurp, mutable err) = cmd.output()
     if err != nil {
@@ -129,7 +129,7 @@ function (mutable t: &Tester).run() {
             fatalf("Error running %s: output contains <1 lines\n%s", cmd, cmd.stderr)
         }
     }
-    (t.cgo_enabled, _) = strconv::parse_bool(parts[0])
+    (t.cx_enabled, _) = strconv::parse_bool(parts[0])
     if flag::n_arg() > 0 and t.run_rx_str != "" {
         fatalf("the -run regular expression flag is mutually exclusive with test name arguments")
     }
@@ -512,7 +512,7 @@ function (mutable t: &Tester).register_std_test(pkg: string) {
                 "cmd/go" => {
                     timeout_sec *= 3
                 }
-                "cmd/cgo/internal/testshared" => {
+                "cmd/cx/internal/testshared" => {
                     timeout_sec = 0
                 }
                 "internal/godebugs" => {
@@ -627,12 +627,12 @@ function (mutable t: &Tester).register_tests() {
             t.register_test("GOEXPERIMENT=simd go test simd/archsimd/...", &GoTest { variant: "simd", env: ["GOEXPERIMENT=" + goexperiments("simd")], pkg: "simd/archsimd/..." })
         }
     }
-    if goos == "darwin" and goarch == "amd64" and t.cgo_enabled {
+    if goos == "darwin" and goarch == "amd64" and t.cx_enabled {
         t.register_test("GOOS=ios on darwin/amd64", &GoTest {
             variant: "amd64ios",
             timeout: 300 * time::SECOND,
             run_tests: "SystemRoots",
-            env: ["GOOS=ios", "CGO_ENABLED=1"],
+            env: ["GOOS=ios", "CX_ENABLED=1"],
             pkg: "crypto/x509",
         })
     }
@@ -688,7 +688,7 @@ function (mutable t: &Tester).register_tests() {
             })
         }
     }
-    for pkg in cgo_packages {
+    for pkg in cx_packages {
         if not t.internal_link() {
             break
         }
@@ -709,7 +709,7 @@ function (mutable t: &Tester).register_tests() {
             timeout: 60 * time::SECOND,
             buildmode: "pie",
             ldflags: "-linkmode=internal",
-            env: ["CGO_ENABLED=0"],
+            env: ["CX_ENABLED=0"],
             pkg: "reflect",
         })
         t.register_test("internal linking, -buildmode=pie", &GoTest {
@@ -717,11 +717,11 @@ function (mutable t: &Tester).register_tests() {
             timeout: 60 * time::SECOND,
             buildmode: "pie",
             ldflags: "-linkmode=internal",
-            env: ["CGO_ENABLED=0"],
+            env: ["CX_ENABLED=0"],
             pkg: "crypto/internal/fips140test",
             run_tests: "TestFIPSCheck",
         })
-        if t.cgo_enabled and t.internal_link() and not disable_pie {
+        if t.cx_enabled and t.internal_link() and not disable_pie {
             t.register_test("internal linking, -buildmode=pie", &GoTest {
                 variant: "pie_internal",
                 timeout: 60 * time::SECOND,
@@ -738,7 +738,7 @@ function (mutable t: &Tester).register_tests() {
                 timeout: 60 * time::SECOND,
                 buildmode: "exe",
                 ldflags: "-linkmode=external",
-                env: ["CGO_ENABLED=1"],
+                env: ["CX_ENABLED=1"],
                 pkg: "crypto/internal/fips140test",
                 run_tests: "TestFIPSCheck",
             })
@@ -749,7 +749,7 @@ function (mutable t: &Tester).register_tests() {
                 timeout: 60 * time::SECOND,
                 buildmode: "pie",
                 ldflags: "-linkmode=external",
-                env: ["CGO_ENABLED=1"],
+                env: ["CX_ENABLED=1"],
                 pkg: "crypto/internal/fips140test",
                 run_tests: "TestFIPSCheck",
             })
@@ -758,9 +758,9 @@ function (mutable t: &Tester).register_tests() {
     if t.has_parallelism() {
         t.register_test("sync -cpu=10", &GoTest { variant: "cpu10", timeout: 120 * time::SECOND, cpu: "10", pkg: "sync" })
     }
-    const CGO_HEADING = "Testing cgo"
-    if t.cgo_enabled {
-        t.register_cgo_tests(CGO_HEADING)
+    const CX_HEADING = "Testing cx"
+    if t.cx_enabled {
+        t.register_cx_tests(CX_HEADING)
     }
     if goos == "wasip1" {
         t.register_test("wasip1 host tests", &GoTest { variant: "host", pkg: "internal/runtime/wasitest", timeout: 1 * time::MINUTE, run_on_host: true })
@@ -960,7 +960,7 @@ function (t: &Tester).out(v: string) {
 // Tester.ext_link reports whether the current goos/goarch supports
 // external linking.
 function (t: &Tester).ext_link() -> boolean {
-    if not cgo_enabled[goos + "/" + goarch] {
+    if not cx_enabled[goos + "/" + goarch] {
         return false
     }
     if goarch == "ppc64" and goos != "aix" and goos != "linux" {
@@ -1020,9 +1020,9 @@ function (t: &Tester).supported_buildmode(mode: string) -> boolean {
     return build_mode_supported("gc", mode, goos, goarch)
 }
 
-function (mutable t: &Tester).register_cgo_tests(heading: string) {
-    let cgo_test = function(variant: string, subdir: string, linkmode: string, buildmode: string, opts: [RegisterTestOpt]...) -> &GoTest {
-        let mutable gt = &GoTest { variant: variant, pkg: "cmd/cgo/internal/" + subdir, buildmode: buildmode }
+function (mutable t: &Tester).register_cx_tests(heading: string) {
+    let cx_test = function(variant: string, subdir: string, linkmode: string, buildmode: string, opts: [RegisterTestOpt]...) -> &GoTest {
+        let mutable gt = &GoTest { variant: variant, pkg: "cmd/cx/internal/" + subdir, buildmode: buildmode }
         let mutable ldflags: [string] = nil
         if linkmode != "auto" {
             ldflags = ldflags.appending("-linkmode=" + linkmode)
@@ -1040,7 +1040,7 @@ function (mutable t: &Tester).register_cgo_tests(heading: string) {
                     ldflags = ldflags.appending("-extldflags \"-static -pthread\"")
                 }
                 "auto" => {
-                    gt.env = gt.env.appending("CGO_LDFLAGS=-static -pthread")
+                    gt.env = gt.env.appending("CX_LDFLAGS=-static -pthread")
                 }
                 _ => {
                     panic("unknown linkmode with static build: " + linkmode)
@@ -1055,7 +1055,7 @@ function (mutable t: &Tester).register_cgo_tests(heading: string) {
     let builder_name = os::getenv("GO_BUILDER_NAME")
     let disable_pie = strings::has_suffix(builder_name, "-alpine")
     if t.internal_link() {
-        cgo_test("internal", "test", "internal", "")
+        cx_test("internal", "test", "internal", "")
     }
     let os = gohostos
     let p = gohostos + "/" + goarch
@@ -1064,20 +1064,20 @@ function (mutable t: &Tester).register_cgo_tests(heading: string) {
             if not t.ext_link() {
                 break
             }
-            cgo_test("external", "test", "external", "")
-            let mutable gt = cgo_test("external-s", "test", "external", "")
+            cx_test("external", "test", "external", "")
+            let mutable gt = cx_test("external-s", "test", "external", "")
             gt.ldflags += " -s"
             if t.supported_buildmode("pie") and not disable_pie {
-                cgo_test("auto-pie", "test", "auto", "pie")
+                cx_test("auto-pie", "test", "auto", "pie")
                 if t.internal_link() and t.internal_link_pie() {
-                    cgo_test("internal-pie", "test", "internal", "pie")
+                    cx_test("internal-pie", "test", "internal", "pie")
                 }
             }
         }
         "aix" | "android" | "dragonfly" | "freebsd" | "linux" | "netbsd" | "openbsd" => {
-            let mutable gt = cgo_test("external-g0", "test", "external", "")
-            gt.env = gt.env.appending("CGO_CFLAGS=-g0 -fdiagnostics-color")
-            cgo_test("external", "testtls", "external", "")
+            let mutable gt = cx_test("external-g0", "test", "external", "")
+            gt.env = gt.env.appending("CX_CFLAGS=-g0 -fdiagnostics-color")
+            cx_test("external", "testtls", "external", "")
             when {
                 os == "aix" => {
                 }
@@ -1089,17 +1089,17 @@ function (mutable t: &Tester).register_cgo_tests(heading: string) {
                     let (cc, err) = exec::look_path(cc_name)
                     if err != nil {
                         static_check.skip = function(_: &DistTest) -> (string, boolean) {
-                            return (fmt::sprintf("$CC (%q) not found, skip cgo static linking test.", cc_name), true)
+                            return (fmt::sprintf("$CC (%q) not found, skip cx static linking test.", cc_name), true)
                         }
                     } else {
-                        let mutable cmd = t.dir_cmd("src/cmd/cgo/internal/test", cc, "-xc", "-o", "/dev/null", "-static", "-")
+                        let mutable cmd = t.dir_cmd("src/cmd/cx/internal/test", cc, "-xc", "-o", "/dev/null", "-static", "-")
                         cmd.stdin = strings::new_reader("int main() {}")
                         (cmd.stdout, cmd.stderr) = (nil, nil)
                         {
                             let err = cmd.run()
                             if err != nil {
                                 static_check.skip = function(_: &DistTest) -> (string, boolean) {
-                                    return ("No support for static linking found (lacks libc.a?), skip cgo static linking test.", true)
+                                    return ("No support for static linking found (lacks libc.a?), skip cx static linking test.", true)
                                 }
                             }
                         }
@@ -1110,23 +1110,23 @@ function (mutable t: &Tester).register_cgo_tests(heading: string) {
                         }
                     }
                     if goos != "android" and p != "netbsd/arm" and not t.msan and not t.asan {
-                        cgo_test("static", "testtls", "external", "static", static_check)
+                        cx_test("static", "testtls", "external", "static", static_check)
                     }
-                    cgo_test("external", "testnocgo", "external", "", static_check)
+                    cx_test("external", "testnocx", "external", "", static_check)
                     if goos != "android" and not t.msan and not t.asan {
-                        cgo_test("static", "testnocgo", "external", "static", static_check)
-                        cgo_test("static", "test", "external", "static", static_check)
+                        cx_test("static", "testnocx", "external", "static", static_check)
+                        cx_test("static", "test", "external", "static", static_check)
                         if goarch != "loong64" and not t.msan and not t.asan {
-                            cgo_test("auto-static", "test", "auto", "static", static_check)
+                            cx_test("auto-static", "test", "auto", "static", static_check)
                         }
                     }
                     if t.supported_buildmode("pie") and not disable_pie {
-                        cgo_test("auto-pie", "test", "auto", "pie")
+                        cx_test("auto-pie", "test", "auto", "pie")
                         if t.internal_link() and t.internal_link_pie() {
-                            cgo_test("internal-pie", "test", "internal", "pie")
+                            cx_test("internal-pie", "test", "internal", "pie")
                         }
-                        cgo_test("auto-pie", "testtls", "auto", "pie")
-                        cgo_test("auto-pie", "testnocgo", "auto", "pie")
+                        cx_test("auto-pie", "testtls", "auto", "pie")
+                        cx_test("auto-pie", "testnocx", "auto", "pie")
                     }
                 }
             }
@@ -1247,7 +1247,7 @@ function (t: &Tester).race_detector_supported() -> boolean {
     if gohostos != goos {
         return false
     }
-    if not t.cgo_enabled {
+    if not t.cx_enabled {
         return false
     }
     if not race_detector_supported(goos, goarch) {
@@ -1280,7 +1280,7 @@ function (mutable t: &Tester).register_race_tests() {
         run_tests: "TestParse|TestEcho|TestStdinCloseRace|TestClosedPipeRace|TestTypeRace|TestFdRace|TestFdReadRace|TestFileCloseRace",
         pkgs: ["flag", "net", "os", "os/exec", "encoding/gob"],
     })
-    if t.cgo_enabled {
+    if t.cx_enabled {
     }
     if t.ext_link() {
         t.register_test(hdr, &GoTest {
@@ -1293,9 +1293,9 @@ function (mutable t: &Tester).register_race_tests() {
     }
 }
 
-//x:linkname cgo_packages cmd/dist.cgoPackages
-// cgo_packages is the standard packages that use cgo.
-let cgo_packages = ["net", "os/user"]
+//x:linkname cx_packages cmd/dist.cxPackages
+// cx_packages is the standard packages that use cx.
+let cx_packages = ["net", "os/user"]
 
 //x:linkname func_benchmark cmd/dist.funcBenchmark
 let func_benchmark = "\nfunc Benchmark" as [byte]

@@ -5,7 +5,7 @@
 // This provides common support for architectures that DO NOT use extended
 // register state in asynchronous preemption.
 
-// X 0.0.2 — src/runtime/preempt_noxreg.x
+// X 0.0.3 — src/runtime/preempt_noxreg.x
 module runtime
 
 import unsafe as _

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (freebsd && (386 || amd64 || arm || arm64 || riscv64)) || (linux && (386 || amd64 || arm || arm64 || loong64 || mips64 || mips64le || ppc64 || ppc64le || riscv64 || s390x))
 
-// X 0.0.2 — src/runtime/vdso_test.x
+// X 0.0.3 — src/runtime/vdso_test.x
 module runtime_test
 
 import bytes
@@ -122,9 +122,9 @@ export function test_using_vdso(mutable t: &testing::T) {
                 t.skipf("can't verify VDSO status, C program failed: %v", err)
             }
             {
-                let cgot = bytes::count(out, "gettime" as [byte])
-                if cgot >= 100 {
-                    t.logf("found %d gettime calls, want < %d", cgot, 100)
+                let cxt = bytes::count(out, "gettime" as [byte])
+                if cxt >= 100 {
+                    t.logf("found %d gettime calls, want < %d", cxt, 100)
                     t.log("C program does not use VDSO either")
                     return
                 }

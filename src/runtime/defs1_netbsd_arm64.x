@@ -1,7 +1,7 @@
-// created by cgo -cdefs and then converted to Go
-// cgo -cdefs defs_netbsd.go defs_netbsd_arm.go
+// created by cx -cdefs and then converted to Go
+// cx -cdefs defs_netbsd.go defs_netbsd_arm.go
 
-// X 0.0.2 — src/runtime/defs1_netbsd_arm64.x
+// X 0.0.3 — src/runtime/defs1_netbsd_arm64.x
 module runtime
 
 const EINTR = 0x4
@@ -226,7 +226,7 @@ struct Keventt {
     filter: uint32,
     flags: uint32,
     fflags: uint32,
-    pad_cgo_0: [byte; 4],
+    pad_cx_0: [byte; 4],
     data: int64,
     udata: &byte,
 }

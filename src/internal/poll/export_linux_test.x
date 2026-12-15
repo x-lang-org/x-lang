@@ -5,7 +5,7 @@
 // Since testing imports os and os imports internal/poll,
 // the internal/poll tests can not be in package poll.
 
-// X 0.0.2 — src/internal/poll/export_linux_test.x
+// X 0.0.3 — src/internal/poll/export_linux_test.x
 module poll
 
 import unsafe as _

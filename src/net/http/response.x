@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // HTTP Response reading and parsing.
 
-// X 0.0.2 — src/net/http/response.x
+// X 0.0.3 — src/net/http/response.x
 module http
 
 import bufio

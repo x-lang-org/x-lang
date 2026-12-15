@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !js && !plan9 && !wasip1
 
-// X 0.0.2 — src/cmd/go/internal/lockedfile/internal/filelock/filelock_test.x
+// X 0.0.3 — src/cmd/go/internal/lockedfile/internal/filelock/filelock_test.x
 module filelock_test
 
 import fmt

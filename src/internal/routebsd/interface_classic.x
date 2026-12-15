@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build darwin || dragonfly || netbsd
 
-// X 0.0.2 — src/internal/routebsd/interface_classic.x
+// X 0.0.3 — src/internal/routebsd/interface_classic.x
 module routebsd
 
 import runtime

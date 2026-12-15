@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build js || wasip1
 
-// X 0.0.2 — src/net/interface_stub.x
+// X 0.0.3 — src/net/interface_stub.x
 module net
 
 // If the ifindex is zero, interfaceTable returns mappings of all

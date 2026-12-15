@@ -8,7 +8,7 @@
 // Note that sometimes we use a lowercase //sys name and
 // wrap it in our own nicer implementation.
 
-// X 0.0.2 — src/syscall/syscall_linux.x
+// X 0.0.3 — src/syscall/syscall_linux.x
 module syscall
 
 import internal.runtime.syscall.linux
@@ -356,14 +356,14 @@ export function getgroups() -> ([integer], Error) {
     return (gids, err)
 }
 
-let mutable cgo_libc_setgroups: unsafe::Pointer
+let mutable cx_libc_setgroups: unsafe::Pointer
 
 //x:linkname setgroups syscall.Setgroups
 export function setgroups(gids: [integer]) -> Error {
     let mutable err: Error = nil
     let n = gids.length() as uintptr
     if n == 0 {
-        if cgo_libc_setgroups == nil {
+        if cx_libc_setgroups == nil {
             {
                 let (_, _, e1) = all_threads_syscall(SYS_SETGROUPS_inner, 0, 0, 0)
                 if e1 != 0 {
@@ -373,7 +373,7 @@ export function setgroups(gids: [integer]) -> Error {
             return err
         }
         {
-            let ret = cgocaller(cgo_libc_setgroups, 0, 0)
+            let ret = cxcaller(cx_libc_setgroups, 0, 0)
             if ret != 0 {
                 err = errno_err(ret as Errno)
             }
@@ -384,7 +384,7 @@ export function setgroups(gids: [integer]) -> Error {
     for (i, v) in gids {
         a[i] = v as Gid_t
     }
-    if cgo_libc_setgroups == nil {
+    if cx_libc_setgroups == nil {
         {
             let (_, _, e1) = all_threads_syscall(SYS_SETGROUPS_inner, n, (&a[0]) as unsafe::Pointer as uintptr, 0)
             if e1 != 0 {
@@ -394,7 +394,7 @@ export function setgroups(gids: [integer]) -> Error {
         return err
     }
     {
-        let ret = cgocaller(cgo_libc_setgroups, n, (&a[0]) as unsafe::Pointer as uintptr)
+        let ret = cxcaller(cx_libc_setgroups, n, (&a[0]) as unsafe::Pointer as uintptr)
         if ret != 0 {
             err = errno_err(ret as Errno)
         }
@@ -1039,13 +1039,13 @@ extern function runtime_do_all_threads_syscall(trap: uintptr, a1: uintptr, a2: u
 // process-wide state changes that require consistently modifying
 // per-thread state of the Go runtime.
 // AllThreadsSyscall is unaware of any threads that are launched
-// explicitly by cgo linked code, so the function always returns
-// `ENOTSUP` in binaries that use cgo.
+// explicitly by cx linked code, so the function always returns
+// `ENOTSUP` in binaries that use cx.
 //x:uintptrescapes
 export function all_threads_syscall(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable r2: uintptr = 0
-    if cgo_libc_setegid != nil {
+    if cx_libc_setegid != nil {
         return (MINUS1, MINUS1, ENOTSUP)
     }
     let (_re_3_0, _re_4_1, errno) = runtime_do_all_threads_syscall(trap, a1, a2, a3, 0, 0, 0)
@@ -1061,7 +1061,7 @@ export function all_threads_syscall(trap: uintptr, a1: uintptr, a2: uintptr, a3:
 export function all_threads_syscall6(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, Errno) {
     let mutable r1: uintptr = 0
     let mutable r2: uintptr = 0
-    if cgo_libc_setegid != nil {
+    if cx_libc_setegid != nil {
         return (MINUS1, MINUS1, ENOTSUP)
     }
     let (_re_5_0, _re_6_1, errno) = runtime_do_all_threads_syscall(trap, a1, a2, a3, a4, a5, a6)
@@ -1070,18 +1070,18 @@ export function all_threads_syscall6(trap: uintptr, a1: uintptr, a2: uintptr, a3
     return (r1, r2, errno as Errno)
 }
 
-// linked by runtime.cgocall.go
+// linked by runtime.cxcall.go
 //x:uintptrescapes
-extern function cgocaller(_: unsafe::Pointer, _: [uintptr]...) -> uintptr
+extern function cxcaller(_: unsafe::Pointer, _: [uintptr]...) -> uintptr
 
-let mutable cgo_libc_setegid: unsafe::Pointer
+let mutable cx_libc_setegid: unsafe::Pointer
 
 const MINUS1 = ~(0 as uintptr)
 
 //x:linkname setegid syscall.Setegid
 export function setegid(egid: integer) -> Error {
     let mutable err: Error = nil
-    if cgo_libc_setegid == nil {
+    if cx_libc_setegid == nil {
         {
             let (_, _, e1) = all_threads_syscall(SYS_SETRESGID, MINUS1, egid as uintptr, MINUS1)
             if e1 != 0 {
@@ -1090,7 +1090,7 @@ export function setegid(egid: integer) -> Error {
         }
     } else {
         {
-            let ret = cgocaller(cgo_libc_setegid, egid as uintptr)
+            let ret = cxcaller(cx_libc_setegid, egid as uintptr)
             if ret != 0 {
                 err = errno_err(ret as Errno)
             }
@@ -1099,12 +1099,12 @@ export function setegid(egid: integer) -> Error {
     return err
 }
 
-let mutable cgo_libc_seteuid: unsafe::Pointer
+let mutable cx_libc_seteuid: unsafe::Pointer
 
 //x:linkname seteuid syscall.Seteuid
 export function seteuid(euid: integer) -> Error {
     let mutable err: Error = nil
-    if cgo_libc_seteuid == nil {
+    if cx_libc_seteuid == nil {
         {
             let (_, _, e1) = all_threads_syscall(SYS_SETRESUID, MINUS1, euid as uintptr, MINUS1)
             if e1 != 0 {
@@ -1113,7 +1113,7 @@ export function seteuid(euid: integer) -> Error {
         }
     } else {
         {
-            let ret = cgocaller(cgo_libc_seteuid, euid as uintptr)
+            let ret = cxcaller(cx_libc_seteuid, euid as uintptr)
             if ret != 0 {
                 err = errno_err(ret as Errno)
             }
@@ -1122,12 +1122,12 @@ export function seteuid(euid: integer) -> Error {
     return err
 }
 
-let mutable cgo_libc_setgid: unsafe::Pointer
+let mutable cx_libc_setgid: unsafe::Pointer
 
 //x:linkname setgid syscall.Setgid
 export function setgid(gid: integer) -> Error {
     let mutable err: Error = nil
-    if cgo_libc_setgid == nil {
+    if cx_libc_setgid == nil {
         {
             let (_, _, e1) = all_threads_syscall(SYS_SETGID_inner, gid as uintptr, 0, 0)
             if e1 != 0 {
@@ -1136,7 +1136,7 @@ export function setgid(gid: integer) -> Error {
         }
     } else {
         {
-            let ret = cgocaller(cgo_libc_setgid, gid as uintptr)
+            let ret = cxcaller(cx_libc_setgid, gid as uintptr)
             if ret != 0 {
                 err = errno_err(ret as Errno)
             }
@@ -1145,12 +1145,12 @@ export function setgid(gid: integer) -> Error {
     return err
 }
 
-let mutable cgo_libc_setregid: unsafe::Pointer
+let mutable cx_libc_setregid: unsafe::Pointer
 
 //x:linkname setregid syscall.Setregid
 export function setregid(rgid: integer, egid: integer) -> Error {
     let mutable err: Error = nil
-    if cgo_libc_setregid == nil {
+    if cx_libc_setregid == nil {
         {
             let (_, _, e1) = all_threads_syscall(SYS_SETREGID_inner, rgid as uintptr, egid as uintptr, 0)
             if e1 != 0 {
@@ -1159,7 +1159,7 @@ export function setregid(rgid: integer, egid: integer) -> Error {
         }
     } else {
         {
-            let ret = cgocaller(cgo_libc_setregid, rgid as uintptr, egid as uintptr)
+            let ret = cxcaller(cx_libc_setregid, rgid as uintptr, egid as uintptr)
             if ret != 0 {
                 err = errno_err(ret as Errno)
             }
@@ -1168,12 +1168,12 @@ export function setregid(rgid: integer, egid: integer) -> Error {
     return err
 }
 
-let mutable cgo_libc_setresgid: unsafe::Pointer
+let mutable cx_libc_setresgid: unsafe::Pointer
 
 //x:linkname setresgid syscall.Setresgid
 export function setresgid(rgid: integer, egid: integer, sgid: integer) -> Error {
     let mutable err: Error = nil
-    if cgo_libc_setresgid == nil {
+    if cx_libc_setresgid == nil {
         {
             let (_, _, e1) = all_threads_syscall(SYS_SETRESGID_inner, rgid as uintptr, egid as uintptr, sgid as uintptr)
             if e1 != 0 {
@@ -1182,7 +1182,7 @@ export function setresgid(rgid: integer, egid: integer, sgid: integer) -> Error 
         }
     } else {
         {
-            let ret = cgocaller(cgo_libc_setresgid, rgid as uintptr, egid as uintptr, sgid as uintptr)
+            let ret = cxcaller(cx_libc_setresgid, rgid as uintptr, egid as uintptr, sgid as uintptr)
             if ret != 0 {
                 err = errno_err(ret as Errno)
             }
@@ -1191,12 +1191,12 @@ export function setresgid(rgid: integer, egid: integer, sgid: integer) -> Error 
     return err
 }
 
-let mutable cgo_libc_setresuid: unsafe::Pointer
+let mutable cx_libc_setresuid: unsafe::Pointer
 
 //x:linkname setresuid syscall.Setresuid
 export function setresuid(ruid: integer, euid: integer, suid: integer) -> Error {
     let mutable err: Error = nil
-    if cgo_libc_setresuid == nil {
+    if cx_libc_setresuid == nil {
         {
             let (_, _, e1) = all_threads_syscall(SYS_SETRESUID_inner, ruid as uintptr, euid as uintptr, suid as uintptr)
             if e1 != 0 {
@@ -1205,7 +1205,7 @@ export function setresuid(ruid: integer, euid: integer, suid: integer) -> Error 
         }
     } else {
         {
-            let ret = cgocaller(cgo_libc_setresuid, ruid as uintptr, euid as uintptr, suid as uintptr)
+            let ret = cxcaller(cx_libc_setresuid, ruid as uintptr, euid as uintptr, suid as uintptr)
             if ret != 0 {
                 err = errno_err(ret as Errno)
             }
@@ -1214,12 +1214,12 @@ export function setresuid(ruid: integer, euid: integer, suid: integer) -> Error 
     return err
 }
 
-let mutable cgo_libc_setreuid: unsafe::Pointer
+let mutable cx_libc_setreuid: unsafe::Pointer
 
 //x:linkname setreuid syscall.Setreuid
 export function setreuid(ruid: integer, euid: integer) -> Error {
     let mutable err: Error = nil
-    if cgo_libc_setreuid == nil {
+    if cx_libc_setreuid == nil {
         {
             let (_, _, e1) = all_threads_syscall(SYS_SETREUID_inner, ruid as uintptr, euid as uintptr, 0)
             if e1 != 0 {
@@ -1228,7 +1228,7 @@ export function setreuid(ruid: integer, euid: integer) -> Error {
         }
     } else {
         {
-            let ret = cgocaller(cgo_libc_setreuid, ruid as uintptr, euid as uintptr)
+            let ret = cxcaller(cx_libc_setreuid, ruid as uintptr, euid as uintptr)
             if ret != 0 {
                 err = errno_err(ret as Errno)
             }
@@ -1237,12 +1237,12 @@ export function setreuid(ruid: integer, euid: integer) -> Error {
     return err
 }
 
-let mutable cgo_libc_setuid: unsafe::Pointer
+let mutable cx_libc_setuid: unsafe::Pointer
 
 //x:linkname setuid syscall.Setuid
 export function setuid(uid: integer) -> Error {
     let mutable err: Error = nil
-    if cgo_libc_setuid == nil {
+    if cx_libc_setuid == nil {
         {
             let (_, _, e1) = all_threads_syscall(SYS_SETUID_inner, uid as uintptr, 0, 0)
             if e1 != 0 {
@@ -1251,7 +1251,7 @@ export function setuid(uid: integer) -> Error {
         }
     } else {
         {
-            let ret = cgocaller(cgo_libc_setuid, uid as uintptr)
+            let ret = cxcaller(cx_libc_setuid, uid as uintptr)
             if ret != 0 {
                 err = errno_err(ret as Errno)
             }

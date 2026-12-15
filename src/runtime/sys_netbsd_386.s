@@ -7,7 +7,6 @@
 //
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "textflag.h"
 
@@ -333,7 +332,7 @@ TEXT runtime·lwp_create(SB),NOSPLIT,$16
 TEXT runtime·lwp_tramp(SB),NOSPLIT,$0
 
 	// Set FS to point at m->tls
-	LEAL	m_tls(BX), BP
+	LEAL	M_inner_tls(BX), BP
 	PUSHAL				// save registers
 	PUSHL	BP
 	CALL	lwp_setprivate<>(SB)
@@ -343,7 +342,7 @@ TEXT runtime·lwp_tramp(SB),NOSPLIT,$0
 	// Now segment is established. Initialize m, g.
 	get_tls(AX)
 	MOVL	DX, g(AX)
-	MOVL	BX, g_m(DX)
+	MOVL	BX, G_inner_m(DX)
 
 	CALL	runtime·stackcheck(SB)	// smashes AX, CX
 	MOVL	0(DX), DX		// paranoia; check they are not nil

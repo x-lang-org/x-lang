@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/debug/gosym/pclntab_test.x
+// X 0.0.3 — src/debug/gosym/pclntab_test.x
 module gosym
 
 import bytes
@@ -168,7 +168,7 @@ export function test_line_aline(mutable t: &testing::T) {
                 if path == "" {
                     break
                 }
-                if path.length() > 4 and path[path.length() - 4..] == ".cgo" {
+                if path.length() > 4 and path[path.length() - 4..] == ".cx" {
                     i += 1
                     continue
                 }

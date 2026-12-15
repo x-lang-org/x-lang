@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build ignore
 
-// X 0.0.2 — src/image/color/palette/gen.x
+// X 0.0.3 — src/image/color/palette/gen.x
 module main
 
 import bytes

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/telemetry/internal/mmap/mmap_unix.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/telemetry/internal/mmap/mmap_unix.x
 module mmap
 
 import fmt

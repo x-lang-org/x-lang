@@ -9,7 +9,7 @@
 // gofixdirective is separate from gofix to avoid depending on refactor/inline,
 // which is large.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/internal/gofixdirective/gofixdirective.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/internal/gofixdirective/gofixdirective.x
 module gofixdirective
 
 import x.ast

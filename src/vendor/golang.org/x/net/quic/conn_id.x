@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/vendor/golang.org/x/net/quic/conn_id.x
+// X 0.0.3 — src/vendor/golang.org/x/net/quic/conn_id.x
 module quic
 
 import bytes

@@ -5,7 +5,7 @@
 // Only referred to (and thus linked in) by softfloat targets
 // and by tests in this directory.
 
-// X 0.0.2 — src/runtime/softfloat64.x
+// X 0.0.3 — src/runtime/softfloat64.x
 module runtime
 
 import unsafe as _

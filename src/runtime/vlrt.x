@@ -24,7 +24,7 @@
 // THE SOFTWARE.
 //x:build arm || 386 || mips || mipsle
 
-// X 0.0.2 — src/runtime/vlrt.x
+// X 0.0.3 — src/runtime/vlrt.x
 module runtime
 
 import unsafe

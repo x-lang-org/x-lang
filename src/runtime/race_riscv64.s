@@ -5,15 +5,14 @@
 //go:build race
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "funcdata.h"
 #include "textflag.h"
-#include "cgo/abi_riscv64.h"
+#include "cx/abi_riscv64.h"
 
 // The following thunks allow calling the gcc-compiled race runtime directly
-// from Go code without going all the way through cgo.
+// from Go code without going all the way through cx.
 // First, it's much faster (up to 50% speedup for real Go programs).
-// Second, it eliminates race-related special cases from cgocall and scheduler.
+// Second, it eliminates race-related special cases from cxcall and scheduler.
 // Third, in long-term it will allow to remove cyclic runtime/race dependency on cmd/go.
 
 // A brief recap of the riscv C calling convention.
@@ -139,7 +138,7 @@ data:
 	MOV	runtime·racedataend(SB), X7
 	BGE	X11, X7, ret			// At or after racedata end?
 call:
-	MOV	g_racectx(g), X10
+	MOV	G_inner_racectx(g), X10
 	JMP	racecall<>(SB)
 ret:
 	RET
@@ -149,7 +148,7 @@ ret:
 TEXT	runtime·racefuncenter<ABIInternal>(SB), NOSPLIT, $0-8
 	MOV	$__tsan_func_enter(SB), X23
 	MOV	X10, X11
-	MOV	g_racectx(g), X10
+	MOV	G_inner_racectx(g), X10
 	JMP	racecall<>(SB)
 
 // Common code for racefuncenter
@@ -157,7 +156,7 @@ TEXT	runtime·racefuncenter<ABIInternal>(SB), NOSPLIT, $0-8
 TEXT	racefuncenter<>(SB), NOSPLIT, $0-0
 	// void __tsan_func_enter(ThreadState *thr, void *pc);
 	MOV	$__tsan_func_enter(SB), X23
-	MOV	g_racectx(g), X10
+	MOV	G_inner_racectx(g), X10
 	MOV	X1, X11
 	JMP	racecall<>(SB)
 
@@ -166,7 +165,7 @@ TEXT	racefuncenter<>(SB), NOSPLIT, $0-0
 TEXT	runtime·racefuncexit<ABIInternal>(SB), NOSPLIT, $0-0
 	// void __tsan_func_exit(ThreadState *thr);
 	MOV	$__tsan_func_exit(SB), X23
-	MOV	g_racectx(g), X10
+	MOV	G_inner_racectx(g), X10
 	JMP	racecall<>(SB)
 
 // Atomic operations for sync/atomic package.
@@ -389,7 +388,7 @@ racecallatomic_data:
 	BGE	X6, X7, racecallatomic_ignore
 racecallatomic_ok:
 	// Addr is within the good range, call the atomic function.
-	MOV	g_racectx(g), X10	// goroutine context
+	MOV	G_inner_racectx(g), X10	// goroutine context
 	MOV	8(X2), X11		// caller pc
 	MOV	X1, X12			// pc
 	ADD	$24, X2, X13
@@ -402,18 +401,18 @@ racecallatomic_ignore:
 	MOV	X1, X20			// save PC
 	MOV	X23, X21			// save target function
 	MOV	$__tsan_go_ignore_sync_begin(SB), X23
-	MOV	g_racectx(g), X10	// goroutine context
+	MOV	G_inner_racectx(g), X10	// goroutine context
 	CALL	racecall<>(SB)
 	MOV	X21, X23			// restore the target function
 	// Call the atomic function.
-	MOV	g_racectx(g), X10	// goroutine context
+	MOV	G_inner_racectx(g), X10	// goroutine context
 	MOV	8(X2), X11		// caller pc
 	MOV	X20, X12		// pc
 	ADD	$24, X2, X13		// arguments
 	CALL	racecall<>(SB)
 	// Call __tsan_go_ignore_sync_end.
 	MOV	$__tsan_go_ignore_sync_end(SB), X23
-	MOV	g_racectx(g), X10	// goroutine context
+	MOV	G_inner_racectx(g), X10	// goroutine context
 	CALL	racecall<>(SB)
 	RET
 
@@ -435,15 +434,15 @@ TEXT	racecall<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOV	X2, X19				// Save SP in callee save register
 	CALL	runtime·save_g(SB)	// Save g for callbacks
 
-	MOV	g_m(g), X6
+	MOV	G_inner_m(g), X6
 
 	// Switch to g0 stack if we aren't already on g0 or gsignal.
-	MOV	m_gsignal(X6), X7
+	MOV	M_inner_gsignal(X6), X7
 	BEQ	X7, g, call
-	MOV	m_g0(X6), X7
+	MOV	M_inner_g0(X6), X7
 	BEQ	X7, g, call
 
-	MOV	(g_sched+gobuf_sp)(X7), X2	// Switch to g0 stack
+	MOV	(G_inner_sched+Gobuf_sp)(X7), X2	// Switch to g0 stack
 call:
 	JALR	RA, (X23)			// Call C function
 	MOV	X19, X2				// Restore SP
@@ -463,9 +462,9 @@ TEXT	runtime·racecallbackthunk(SB), NOSPLIT|NOFRAME, $0
 	MOV	X1, X23
 	MOV	g, X6
 	CALL	runtime·load_g(SB)
-	MOV	g_m(g), X7
-	MOV	m_p(X7), X7
-	MOV	p_raceprocctx(X7), X7
+	MOV	G_inner_m(g), X7
+	MOV	M_inner_p(X7), X7
+	MOV	P_raceprocctx(X7), X7
 	MOV	X7, (X11)
 	MOV	X6, g
 	JMP	(X23)
@@ -480,8 +479,8 @@ rest:
 
 	// Set g = g0.
 	CALL	runtime·load_g(SB)
-	MOV	g_m(g), X5
-	MOV	m_g0(X5), X6
+	MOV	G_inner_m(g), X5
+	MOV	M_inner_g0(X5), X6
 	BEQ	X6, g, noswitch	// branch if already on g0
 	MOV	X6, g
 
@@ -490,8 +489,8 @@ rest:
 	CALL	runtime·racecallback(SB)
 
 	// All registers are smashed after Go code, reload.
-	MOV	g_m(g), X5
-	MOV	m_curg(X5), g	// g = m->curg
+	MOV	G_inner_m(g), X5
+	MOV	M_inner_curg(X5), g	// g = m->curg
 ret:
 	// Restore callee-save registers.
 	MOV	(0*8)(X2), X1

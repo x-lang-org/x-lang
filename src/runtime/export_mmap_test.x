@@ -4,7 +4,7 @@
 //x:build unix
 // Export guts for testing.
 
-// X 0.0.2 — src/runtime/export_mmap_test.x
+// X 0.0.3 — src/runtime/export_mmap_test.x
 module runtime
 
 import unsafe as _

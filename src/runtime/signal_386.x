@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build dragonfly || freebsd || linux || netbsd || openbsd
 
-// X 0.0.2 — src/runtime/signal_386.x
+// X 0.0.3 — src/runtime/signal_386.x
 module runtime
 
 import internal.abi

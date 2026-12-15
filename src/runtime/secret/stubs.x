@@ -9,7 +9,7 @@
 // crashing binary that tries to leave secrets in places where
 // they are supposed to be erased. see crash_test.go for more info
 
-// X 0.0.2 — src/runtime/secret/stubs.x
+// X 0.0.3 — src/runtime/secret/stubs.x
 module secret
 
 import unsafe

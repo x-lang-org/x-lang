@@ -7,7 +7,6 @@
 //
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "textflag.h"
 
@@ -288,27 +287,27 @@ TEXT runtime·vdsoCall(SB),NOSPLIT,$8-0
 	// Save old SP. Use R13 instead of SP to avoid linker rewriting the offsets.
 	MOVW	R13, R5
 
-	MOVW	g_m(g), R6
+	MOVW	G_inner_m(g), R6
 
 	// Set vdsoPC and vdsoSP for SIGPROF traceback.
 	// Save the old values on stack and restore them on exit,
 	// so this function is reentrant.
-	MOVW	m_vdsoPC(R6), R7
-	MOVW	m_vdsoSP(R6), R8
+	MOVW	M_inner_vdso_pc(R6), R7
+	MOVW	M_inner_vdso_sp(R6), R8
 	MOVW	R7, 4(R13)
 	MOVW	R8, 8(R13)
 
 	MOVW	$sp-4(FP), R7 // caller's SP
-	MOVW	LR, m_vdsoPC(R6)
-	MOVW	R7, m_vdsoSP(R6)
+	MOVW	LR, M_inner_vdso_pc(R6)
+	MOVW	R7, M_inner_vdso_sp(R6)
 
-	MOVW	m_curg(R6), R7
+	MOVW	M_inner_curg(R6), R7
 
 	CMP	g, R7		// Only switch if on curg.
 	B.NE	noswitch
 
-	MOVW	m_g0(R6), R7
-	MOVW	(g_sched+gobuf_sp)(R7), R13	 // Set SP to g0 stack
+	MOVW	M_inner_g0(R6), R7
+	MOVW	(G_inner_sched+Gobuf_sp)(R7), R13	 // Set SP to g0 stack
 
 noswitch:
 	BIC	$0x7, R13	// Align for C code
@@ -316,13 +315,13 @@ noswitch:
 	// Store g on gsignal's stack, so if we receive a signal
 	// during VDSO code we can find the g.
 
-	// When using cgo, we already saved g on TLS, also don't save g here.
-	MOVB	runtime·iscgo(SB), R7
+	// When using cx, we already saved g on TLS, also don't save g here.
+	MOVB	runtime·iscx(SB), R7
 	CMP	$0, R7
 	BNE	nosaveg
 	// If we don't have a signal stack, we won't receive signal, so don't
 	// bother saving g.
-	MOVW	m_gsignal(R6), R7          // g.m.gsignal
+	MOVW	M_inner_gsignal(R6), R7          // g.m.gsignal
 	CMP	$0, R7
 	BEQ	nosaveg
 	// Don't save g if we are already on the signal stack, as we won't get
@@ -331,7 +330,7 @@ noswitch:
 	BEQ	nosaveg
 	// If we don't have a signal stack, we won't receive signal, so don't
 	// bother saving g.
-	MOVW	(g_stack+stack_lo)(R7), R7 // g.m.gsignal.stack.lo
+	MOVW	(G_inner_stack+Stack_lo)(R7), R7 // g.m.gsignal.stack.lo
 	CMP	$0, R7
 	BEQ	nosaveg
 	MOVW	g, (R7)
@@ -354,9 +353,9 @@ finish:
 	// and no one will care about vdsoPC. If we are in a signal handler,
 	// we cannot receive another signal.
 	MOVW	8(R13), R7
-	MOVW	R7, m_vdsoSP(R6)
+	MOVW	R7, M_inner_vdso_sp(R6)
 	MOVW	4(R13), R7
-	MOVW	R7, m_vdsoPC(R6)
+	MOVW	R7, M_inner_vdso_pc(R6)
 	RET
 
 TEXT runtime·walltime(SB),NOSPLIT,$12-12
@@ -492,7 +491,7 @@ TEXT runtime·clone(SB),NOSPLIT,$0
 	BEQ	nog
 
 	MOVW	R0, g
-	MOVW	R8, g_m(g)
+	MOVW	R8, G_inner_m(g)
 
 	// paranoia; check they are not nil
 	MOVW	0(R8), R0
@@ -503,8 +502,8 @@ TEXT runtime·clone(SB),NOSPLIT,$0
 	// Initialize m->procid to Linux tid
 	MOVW	$SYS_gettid, R7
 	SWI	$0
-	MOVW	g_m(g), R8
-	MOVW	R0, m_procid(R8)
+	MOVW	G_inner_m(g), R8
+	MOVW	R0, M_inner_procid(R8)
 
 nog:
 	// Call fn
@@ -554,7 +553,7 @@ TEXT runtime·sigtramp(SB),NOSPLIT|TOPFRAME,$0
 	// where g is not set.
 	// first save R0, because runtime·load_g will clobber it
 	MOVW	R0, 4(R13)
-	MOVB	runtime·iscgo(SB), R0
+	MOVB	runtime·iscx(SB), R0
 	CMP 	$0, R0
 	BL.NE	runtime·load_g(SB)
 
@@ -569,7 +568,7 @@ TEXT runtime·sigtramp(SB),NOSPLIT|TOPFRAME,$0
 
 	RET
 
-TEXT runtime·cgoSigtramp(SB),NOSPLIT,$0
+TEXT runtime·cxSigtramp(SB),NOSPLIT,$0
 	MOVW  	$runtime·sigtramp(SB), R11
 	B	(R11)
 

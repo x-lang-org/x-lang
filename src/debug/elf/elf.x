@@ -42,7 +42,7 @@
 // * SUCH DAMAGE.
 // 
 
-// X 0.0.2 — src/debug/elf/elf.x
+// X 0.0.3 — src/debug/elf/elf.x
 module elf
 
 import strconv

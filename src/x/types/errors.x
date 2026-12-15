@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements error reporting.
 
-// X 0.0.2 — src/x/types/errors.x
+// X 0.0.3 — src/x/types/errors.x
 module types
 
 import fmt

@@ -5,7 +5,7 @@
 // See testdata/script/README for an overview.
 //x:generate go test cmd/go -v -run=TestScript/README --fixreadme
 
-// X 0.0.2 — src/cmd/go/script_test.x
+// X 0.0.3 — src/cmd/go/script_test.x
 module main_test
 
 import bufio
@@ -217,8 +217,8 @@ function script_env(srv: &vcstest::Server, srv_cert_file: string) -> ([string], 
     if testing::short() {
         env = env.appending("TESTGOVCSREMOTE=panic")
     }
-    if os::getenv("CGO_ENABLED") != "" or runtime::GOOS != go_host_os or runtime::GOARCH != go_host_arch {
-        env = env.appending("CGO_ENABLED=" + cgo_enabled)
+    if os::getenv("CX_ENABLED") != "" or runtime::GOOS != go_host_os or runtime::GOARCH != go_host_arch {
+        env = env.appending("CX_ENABLED=" + cx_enabled)
     }
     for key in extra_env_keys {
         {

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package loadpe implements a PE/COFF file reader.
 
-// X 0.0.2 — src/cmd/link/internal/loadpe/ldpe.x
+// X 0.0.3 — src/cmd/link/internal/loadpe/ldpe.x
 module loadpe
 
 import bytes
@@ -354,7 +354,7 @@ export function load(mutable l: &loader::Loader, arch: &sys::Arch, local_sym_ver
             continue
         }
         let name = fmt::sprintf("%s(%s)", pkg, sect.section_header.name)
-        let s = state.l.lookup_or_create_cgo_export(name, local_sym_version)
+        let s = state.l.lookup_or_create_cx_export(name, local_sym_version)
         let mutable bld = l.make_symbol_updater(s)
         when sect.section_header.characteristics & (pe::IMAGE_SCN_CNT_UNINITIALIZED_DATA | pe::IMAGE_SCN_CNT_INITIALIZED_DATA | pe::IMAGE_SCN_MEM_READ | pe::IMAGE_SCN_MEM_WRITE | pe::IMAGE_SCN_CNT_CODE | pe::IMAGE_SCN_MEM_EXECUTE) is {
             (pe::IMAGE_SCN_CNT_INITIALIZED_DATA | pe::IMAGE_SCN_MEM_READ) => {
@@ -810,10 +810,10 @@ function (mutable state: &PeLoaderState).readpesym(mutable pesym: &pe::COFFSymbo
         IMAGE_SYM_DTYPE_FUNCTION | IMAGE_SYM_DTYPE_NULL => {
             when pesym.storage_class is {
                 IMAGE_SYM_CLASS_EXTERNAL => {
-                    s = state.l.lookup_or_create_cgo_export(name, 0)
+                    s = state.l.lookup_or_create_cx_export(name, 0)
                 }
                 IMAGE_SYM_CLASS_NULL | IMAGE_SYM_CLASS_STATIC | IMAGE_SYM_CLASS_LABEL => {
-                    s = state.l.lookup_or_create_cgo_export(name, state.local_sym_version)
+                    s = state.l.lookup_or_create_cx_export(name, state.local_sym_version)
                     bld = make_updater(state.l, bld, s)
                     bld.set_duplicate_ok(true)
                 }

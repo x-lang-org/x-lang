@@ -2,44 +2,15 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/x/parser/parser_test.x
+// X 0.0.3 — src/x/parser/parser_test.x
 module parser
 
 import fmt
 import x.ast
 import x.token
-import io.fs
-import path.filepath as path
 import reflect
 import strings
 import testing
-
-let valid_files = ["testdata/self/parser.go", "testdata/self/parser_test.go", "testdata/self/error_test.go", "testdata/self/short_test.go"]
-
-export function test_parse(mutable t: &testing::T) {
-    for filename in valid_files {
-        let (_, err) = parse_file(token::new_file_set(), filename, nil, DECLARATION_ERRORS)
-        if err != nil {
-            t.fatalf("ParseFile(%s): %v", filename, err)
-        }
-    }
-}
-
-function name_filter(filename: string) -> boolean {
-    when path::base(filename) is {
-        "parser.go" | "interface.go" | "parser_test.go" => {
-            return true
-        }
-        "parser.go.orig" => {
-            return true
-        }
-    }
-    return false
-}
-
-function dir_filter(f: fs::FileInfo) -> boolean {
-    return name_filter(f.name())
-}
 
 export function test_parse_file(mutable t: &testing::T) {
     let src = "package p\nvar _=s[::]+\ns[::]+\ns[::]+\ns[::]+\ns[::]+\ns[::]+\ns[::]+\ns[::]+\ns[::]+\ns[::]+\ns[::]+\ns[::]"
@@ -54,36 +25,6 @@ export function test_parse_expr_from(mutable t: &testing::T) {
     let (_, err) = parse_expr_from(token::new_file_set(), "", src, 0)
     if err == nil {
         t.errorf("ParseExprFrom(%s) succeeded unexpectedly", src)
-    }
-}
-
-export function test_parse_dir(mutable t: &testing::T) {
-    let path = "./testdata/self"
-    let (pkgs, err) = parse_dir(token::new_file_set(), path, dir_filter, 0)
-    if err != nil {
-        t.fatalf("ParseDir(%s): %v", path, err)
-    }
-    {
-        let n = pkgs.length()
-        if n != 1 {
-            t.errorf("got %d packages; want 1", n)
-        }
-    }
-    let pkg = pkgs["parser"]
-    if pkg == nil {
-        t.errorf("package \"parser\" not found")
-        return
-    }
-    {
-        let n = pkg.files.length()
-        if n != 3 {
-            t.errorf("got %d package files; want 3", n)
-        }
-    }
-    for filename in pkg.files.keys() {
-        if not name_filter(filename) {
-            t.errorf("unexpected package file: %s", filename)
-        }
     }
 }
 

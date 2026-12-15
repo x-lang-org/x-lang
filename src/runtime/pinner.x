@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/pinner.x
+// X 0.0.3 — src/runtime/pinner.x
 module runtime
 
 import internal.abi
@@ -14,14 +14,14 @@ import unsafe
 // objects.
 // The purpose of a Pinner is two-fold.
 // First, it allows C code to safely use Go pointers that have not been passed
-// explicitly to the C code via a cgo call.
+// explicitly to the C code via a cx call.
 // For example, for safely interacting with a pointer stored inside of a struct
 // whose pointer is passed to a C function.
 // Second, it allows C memory to safely retain that Go pointer even after the
-// cgo call returns, provided the object remains pinned.
+// cx call returns, provided the object remains pinned.
 // A Pinner arranges for its objects to be automatically unpinned some time after
 // it becomes unreachable, so its referents will not leak. However, this means the
-// Pinner itself must be kept alive across a cgo call, or as long as C retains a
+// Pinner itself must be kept alive across a cx call, or as long as C retains a
 // reference to the pinned Go pointers.
 // Reusing a Pinner is safe, and in fact encouraged, to avoid the cost of
 // initializing new Pinners on first use.
@@ -122,7 +122,7 @@ function pinner_get_ptr(i: &any) -> unsafe::Pointer {
 
 //x:linkname is_pinned_inner runtime.isPinned
 // is_pinned_inner checks if a Go pointer is pinned.
-// nosplit, because it's called from nosplit code in cgocheck.
+// nosplit, because it's called from nosplit code in cxcheck.
 //x:nosplit
 function is_pinned_inner(ptr: unsafe::Pointer) -> boolean {
     let mutable span = span_of_heap(ptr as uintptr)

@@ -1,12 +1,12 @@
 # Test that we pass -arch flag to C compiler on Darwin (issue 43692).
 
 [!GOOS:darwin] skip
-[!cgo] skip
+[!cx] skip
 
 # clear CC, in case user sets it
 env CC=
 
-env CGO_ENABLED=1
+env CX_ENABLED=1
 
 env GOARCH=amd64
 go build -n -x c.go

@@ -4,7 +4,7 @@
 // Package errorsas defines an Analyzer that checks that the second argument to
 // [errors.As] is a pointer to a type implementing error.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/errorsas/errorsas.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/errorsas/errorsas.x
 module errorsas
 
 import errors

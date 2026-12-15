@@ -7,7 +7,6 @@
 //
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "textflag.h"
 #include "asm_ppc64x.h"
@@ -23,9 +22,9 @@ TEXT callCfunction<>(SB),	NOSPLIT|NOFRAME,$0
 
 
 // asmsyscall6 calls a library function with a function descriptor
-// stored in libcall_fn and store the results in libcall structure
+// stored in Libcall_fn and store the results in libcall structure
 // Up to 6 arguments can be passed to this C function
-// Called by runtime.asmcgocall
+// Called by runtime.asmcxcall
 // It reserves a stack of 288 bytes for the C function. It must
 // follow AIX convention, thus the first local variable must
 // be stored at the offset 112, after the linker area (48 bytes)
@@ -42,8 +41,8 @@ GLOBL	runtime·asmsyscall6(SB), NOPTR, $24
 TEXT asmsyscall6<>(SB),NOSPLIT,$256
 	// Save libcall for later
 	MOVD	R3, 112(R1)
-	MOVD	libcall_fn(R3), R12
-	MOVD	libcall_args(R3), R9
+	MOVD	Libcall_fn(R3), R12
+	MOVD	Libcall_args(R3), R9
 	MOVD	0(R9), R3
 	MOVD	8(R9), R4
 	MOVD	16(R9), R5
@@ -58,21 +57,21 @@ TEXT asmsyscall6<>(SB),NOSPLIT,$256
 
 	// Store result in libcall
 	MOVD	112(R1), R5
-	MOVD	R3, (libcall_r1)(R5)
+	MOVD	R3, (Libcall_r1)(R5)
 	MOVD	$-1, R6
 	CMP	R6, R3
 	BNE	skiperrno
 
 	// Save errno in libcall
 	BL	runtime·load_g(SB)
-	MOVD	g_m(g), R4
-	MOVD	(m_mOS + mOS_perrno)(R4), R9
+	MOVD	G_inner_m(g), R4
+	MOVD	(M_inner_m_os + MOS_perrno)(R4), R9
 	MOVW	0(R9), R9
-	MOVD	R9, (libcall_err)(R5)
+	MOVD	R9, (Libcall_err)(R5)
 	RET
 skiperrno:
 	// Reset errno if no error has been returned
-	MOVD	R0, (libcall_err)(R5)
+	MOVD	R0, (Libcall_err)(R5)
 	RET
 
 
@@ -101,7 +100,7 @@ GLOBL	runtime·sigtramp(SB), NOPTR, $24
 
 // This function must not have any frame as we want to control how
 // every registers are used.
-// TODO(aix): Implement SetCgoTraceback handler.
+// TODO(aix): Implement SetCxTraceback handler.
 TEXT sigtramp<>(SB),NOSPLIT|NOFRAME|TOPFRAME,$0
 	MOVD	LR, R0
 	MOVD	R0, 16(R1)
@@ -125,25 +124,25 @@ TEXT sigtramp<>(SB),NOSPLIT|NOFRAME|TOPFRAME,$0
 
 	CMP	$0, g
 	BEQ	sigtramp // g == nil
-	MOVD	g_m(g), R6
+	MOVD	G_inner_m(g), R6
 	CMP	$0, R6
 	BEQ	sigtramp	// g.m == nil
 
 	// Save m->libcall. We need to do this because we
-	// might get interrupted by a signal in runtime·asmcgocall.
-	MOVD	(m_mOS+mOS_libcall+libcall_fn)(R6), R7
+	// might get interrupted by a signal in runtime·asmcxcall.
+	MOVD	(M_inner_m_os+MOS_libcall+Libcall_fn)(R6), R7
 	MOVD	R7, 96(R1)
-	MOVD	(m_mOS+mOS_libcall+libcall_args)(R6), R7
+	MOVD	(M_inner_m_os+MOS_libcall+Libcall_args)(R6), R7
 	MOVD	R7, 104(R1)
-	MOVD	(m_mOS+mOS_libcall+libcall_n)(R6), R7
+	MOVD	(M_inner_m_os+MOS_libcall+Libcall_n)(R6), R7
 	MOVD	R7, 112(R1)
-	MOVD	(m_mOS+mOS_libcall+libcall_r1)(R6), R7
+	MOVD	(M_inner_m_os+MOS_libcall+Libcall_r1)(R6), R7
 	MOVD	R7, 120(R1)
-	MOVD	(m_mOS+mOS_libcall+libcall_r2)(R6), R7
+	MOVD	(M_inner_m_os+MOS_libcall+Libcall_r2)(R6), R7
 	MOVD	R7, 128(R1)
 
 	// save errno, it might be EINTR; stuff we do here might reset it.
-	MOVD	(m_mOS+mOS_perrno)(R6), R8
+	MOVD	(M_inner_m_os+MOS_perrno)(R6), R8
 	MOVD	0(R8), R8
 	MOVD	R8, 136(R1)
 
@@ -157,24 +156,24 @@ sigtramp:
 
 	CMP	$0, g
 	BEQ	exit // g == nil
-	MOVD	g_m(g), R6
+	MOVD	G_inner_m(g), R6
 	CMP	$0, R6
 	BEQ	exit	// g.m == nil
 
 	// restore libcall
 	MOVD	96(R1), R7
-	MOVD	R7, (m_mOS+mOS_libcall+libcall_fn)(R6)
+	MOVD	R7, (M_inner_m_os+MOS_libcall+Libcall_fn)(R6)
 	MOVD	104(R1), R7
-	MOVD	R7, (m_mOS+mOS_libcall+libcall_args)(R6)
+	MOVD	R7, (M_inner_m_os+MOS_libcall+Libcall_args)(R6)
 	MOVD	112(R1), R7
-	MOVD	R7, (m_mOS+mOS_libcall+libcall_n)(R6)
+	MOVD	R7, (M_inner_m_os+MOS_libcall+Libcall_n)(R6)
 	MOVD	120(R1), R7
-	MOVD	R7, (m_mOS+mOS_libcall+libcall_r1)(R6)
+	MOVD	R7, (M_inner_m_os+MOS_libcall+Libcall_r1)(R6)
 	MOVD	128(R1), R7
-	MOVD	R7, (m_mOS+mOS_libcall+libcall_r2)(R6)
+	MOVD	R7, (M_inner_m_os+MOS_libcall+Libcall_r2)(R6)
 
 	// restore errno
-	MOVD	(m_mOS+mOS_perrno)(R6), R7
+	MOVD	(M_inner_m_os+MOS_perrno)(R6), R7
 	MOVD	136(R1), R8
 	MOVD	R8, 0(R7)
 
@@ -211,18 +210,18 @@ TEXT tstart<>(SB),NOSPLIT,$0
 	XOR	 R0, R0 // reset R0
 
 	// set g
-	MOVD	m_g0(R3), g
+	MOVD	M_inner_g0(R3), g
 	BL	runtime·save_g(SB)
-	MOVD	R3, g_m(g)
+	MOVD	R3, G_inner_m(g)
 
 	// Layout new m scheduler stack on os stack.
 	MOVD	R1, R3
-	MOVD	R3, (g_stack+stack_hi)(g)
-	SUB	$(const_threadStackSize), R3		// stack size
-	MOVD	R3, (g_stack+stack_lo)(g)
-	ADD	$const_stackGuard, R3
-	MOVD	R3, g_stackguard0(g)
-	MOVD	R3, g_stackguard1(g)
+	MOVD	R3, (G_inner_stack+Stack_hi)(g)
+	SUB	$(const_THREAD_STACK_SIZE), R3		// stack size
+	MOVD	R3, (G_inner_stack+Stack_lo)(g)
+	ADD	$const_STACK_GUARD, R3
+	MOVD	R3, G_inner_stackguard0(g)
+	MOVD	R3, G_inner_stackguard1(g)
 
 	BL	runtime·mstart(SB)
 

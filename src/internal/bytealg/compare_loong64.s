@@ -3,7 +3,6 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 
 TEXT ·Compare<ABIInternal>(SB),NOSPLIT,$0-56
@@ -169,7 +168,7 @@ ret:
 
 lasx:
 	MOVV	$64, R20
-	MOVBU	internal∕cpu·Loong64+const_offsetLOONG64HasLASX(SB), R9
+	MOVBU	internal∕cpu·Loong64+const_OFFSET_LOONG64_HAS_LASX(SB), R9
 	BEQ	R9, lsx
 
 	MOVV	$128, R15
@@ -257,7 +256,7 @@ lasx_find_byte:
 	JMP	find_byte
 
 lsx:
-	MOVBU	internal∕cpu·Loong64+const_offsetLOONG64HasLSX(SB), R9
+	MOVBU	internal∕cpu·Loong64+const_OFFSET_LOONG64_HAS_LSX(SB), R9
 	BEQ	R9, generic32_loop
 
 	MOVV	$64, R15

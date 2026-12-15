@@ -2,9 +2,9 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 // Package testpty is a simple pseudo-terminal package for Unix systems,
-// implemented by calling C functions via cgo.
+// implemented by calling C functions via cx.
 
-// X 0.0.2 — src/internal/testpty/pty.x
+// X 0.0.3 — src/internal/testpty/pty.x
 module testpty
 
 import errors

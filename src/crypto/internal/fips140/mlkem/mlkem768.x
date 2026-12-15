@@ -6,7 +6,7 @@
 //
 // [NIST FIPS 203]: https://doi.org/10.6028/NIST.FIPS.203
 
-// X 0.0.2 — src/crypto/internal/fips140/mlkem/mlkem768.x
+// X 0.0.3 — src/crypto/internal/fips140/mlkem/mlkem768.x
 module mlkem
 
 import bytes

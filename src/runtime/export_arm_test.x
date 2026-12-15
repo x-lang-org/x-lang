@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Export guts for testing.
 
-// X 0.0.2 — src/runtime/export_arm_test.x
+// X 0.0.3 — src/runtime/export_arm_test.x
 module runtime
 
 import unsafe as _

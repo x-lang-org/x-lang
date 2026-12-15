@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Implements methods to remove frames from profiles.
 
-// X 0.0.2 — src/internal/profile/prune.x
+// X 0.0.3 — src/internal/profile/prune.x
 module profile
 
 import fmt

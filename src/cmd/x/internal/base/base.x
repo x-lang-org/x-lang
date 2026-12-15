@@ -4,7 +4,7 @@
 // Package base defines shared basic pieces of the go command,
 // in particular logging and the Command structure.
 
-// X 0.0.2 — src/cmd/go/internal/base/base.x
+// X 0.0.3 — src/cmd/go/internal/base/base.x
 module base
 
 import context

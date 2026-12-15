@@ -3,11 +3,11 @@
 // license that can be found in the LICENSE file.
 //x:build js || wasip1
 
-// X 0.0.2 — src/cmd/go/internal/toolchain/exec_stub.x
+// X 0.0.3 — src/cmd/go/internal/toolchain/exec_stub.x
 module toolchain
 
 import cmd.x.internal.base
 
 function exec_go_toolchain(gotoolchain: string, dir: string, exe: string) {
-    base::fatalf("execGoToolchain unsupported")
+    base::fatalf("execxToolchain unsupported")
 }

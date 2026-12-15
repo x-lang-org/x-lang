@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build aix || dragonfly || freebsd || linux || netbsd || openbsd
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/readdirent_getdents.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/sys/unix/readdirent_getdents.x
 module unix
 
 import unsafe as _

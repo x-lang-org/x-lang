@@ -25,7 +25,7 @@
 // [Conn], a convenient packaging of [Reader], [Writer], and [Pipeline] for use
 // with a single network connection.
 
-// X 0.0.2 — src/net/textproto/textproto.x
+// X 0.0.3 — src/net/textproto/textproto.x
 module textproto
 
 import bufio

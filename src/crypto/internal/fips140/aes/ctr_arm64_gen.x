@@ -4,7 +4,7 @@
 //x:build ignore
 // Generate Go assembly for XORing CTR output to n blocks at once with one key.
 
-// X 0.0.2 — src/crypto/internal/fips140/aes/ctr_arm64_gen.x
+// X 0.0.3 — src/crypto/internal/fips140/aes/ctr_arm64_gen.x
 module main
 
 import fmt

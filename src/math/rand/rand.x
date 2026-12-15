@@ -15,7 +15,7 @@
 // seeded. For random numbers suitable for security-sensitive work, see the
 // crypto/rand package.
 
-// X 0.0.2 — src/math/rand/rand.x
+// X 0.0.3 — src/math/rand/rand.x
 module rand
 
 import internal.godebug

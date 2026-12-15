@@ -5,17 +5,16 @@
 //go:build race
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "funcdata.h"
 #include "textflag.h"
 #include "asm_ppc64x.h"
-#include "cgo/abi_ppc64x.h"
+#include "cx/abi_ppc64x.h"
 
 // The following functions allow calling the clang-compiled race runtime directly
-// from Go code without going all the way through cgo.
+// from Go code without going all the way through cx.
 // First, it's much faster (up to 50% speedup for real Go programs).
-// Second, it eliminates race-related special cases from cgocall and scheduler.
+// Second, it eliminates race-related special cases from cxcall and scheduler.
 // Third, in long-term it will allow to remove cyclic runtime/race dependency on cmd/go.
 
 // A brief recap of the ppc64le calling convention.
@@ -40,7 +39,7 @@
 // The sequence used to get the race ctx:
 //    MOVD    runtime·tls_g(SB), R10 // Address of TLS variable
 //    MOVD    0(R10), g              // g = R30
-//    MOVD    g_racectx(g), R3       // racectx == ThreadState
+//    MOVD    G_inner_racectx(g), R3       // racectx == ThreadState
 
 // func runtime·RaceRead(addr uintptr)
 // Called from instrumented Go code
@@ -133,14 +132,14 @@ TEXT	runtime·racewriterangepc1(SB), NOSPLIT, $0-24
 
 // Call a __tsan function from Go code.
 // R8 = tsan function address
-// R3 = *ThreadState a.k.a. g_racectx from g
+// R3 = *ThreadState a.k.a. G_inner_racectx from g
 // R4 = addr passed to __tsan function
 //
 // Otherwise, setup goroutine context and invoke racecall. Other arguments already set.
 TEXT	racecalladdr<>(SB), NOSPLIT, $0-0
 	MOVD    runtime·tls_g(SB), R10
 	MOVD	0(R10), g
-	MOVD	g_racectx(g), R3	// goroutine context
+	MOVD	G_inner_racectx(g), R3	// goroutine context
 	// Check that addr is within [arenastart, arenaend) or within [racedatastart, racedataend).
 	MOVD	runtime·racearenastart(SB), R9
 	CMP	R4, R9
@@ -176,7 +175,7 @@ TEXT	runtime·racefuncenter(SB), NOSPLIT, $0-8
 TEXT	racefuncenter<>(SB), NOSPLIT, $0-0
 	MOVD    runtime·tls_g(SB), R10
 	MOVD    0(R10), g
-	MOVD    g_racectx(g), R3        // goroutine racectx aka *ThreadState
+	MOVD    G_inner_racectx(g), R3        // goroutine racectx aka *ThreadState
 	MOVD	R8, R4			// caller pc set by caller in R8
 	// void __tsan_func_enter(ThreadState *thr, void *pc);
 	MOVD	$__tsan_func_enter(SB), R8
@@ -188,7 +187,7 @@ TEXT	racefuncenter<>(SB), NOSPLIT, $0-0
 TEXT	runtime·racefuncexit(SB), NOSPLIT, $0-0
 	MOVD    runtime·tls_g(SB), R10
 	MOVD    0(R10), g
-	MOVD    g_racectx(g), R3        // goroutine racectx aka *ThreadState
+	MOVD    G_inner_racectx(g), R3        // goroutine racectx aka *ThreadState
 	// void __tsan_func_exit(ThreadState *thr);
 	MOVD	$__tsan_func_exit(SB), R8
 	BR	racecall<>(SB)
@@ -433,7 +432,7 @@ racecallatomic_ok:
 	// Addr is within the good range, call the atomic function.
 	MOVD    runtime·tls_g(SB), R10
 	MOVD    0(R10), g
-	MOVD    g_racectx(g), R3        // goroutine racectx aka *ThreadState
+	MOVD    G_inner_racectx(g), R3        // goroutine racectx aka *ThreadState
 	MOVD	R8, R5			// pc is the function called
 	MOVD	(R1), R4		// caller pc from stack
 	BL	racecall<>(SB)		// BL needed to maintain stack consistency
@@ -447,7 +446,7 @@ racecallatomic_ignore:
 	MOVD	$__tsan_go_ignore_sync_begin(SB), R8 // func addr to call
 	MOVD    runtime·tls_g(SB), R10
 	MOVD    0(R10), g
-	MOVD    g_racectx(g), R3        // goroutine context
+	MOVD    G_inner_racectx(g), R3        // goroutine context
 	BL	racecall<>(SB)
 	MOVD	R15, R8	// restore the original function
 	MOVD	R17, R6 // restore arg list addr
@@ -456,13 +455,13 @@ racecallatomic_ignore:
 	MOVD	runtime·tls_g(SB), R10
 	MOVD	0(R10), g
 
-	MOVD	g_racectx(g), R3
+	MOVD	G_inner_racectx(g), R3
 	MOVD	R8, R4		// pc being called same TODO as above
 	MOVD	(R1), R5	// caller pc from latest LR
 	BL	racecall<>(SB)
 	// Call __tsan_go_ignore_sync_end.
 	MOVD	$__tsan_go_ignore_sync_end(SB), R8
-	MOVD	g_racectx(g), R3	// goroutine context g should still be good?
+	MOVD	G_inner_racectx(g), R3	// goroutine context g should still be good?
 	BL	racecall<>(SB)
 	RET
 
@@ -487,19 +486,19 @@ TEXT	racecall<>(SB), NOSPLIT, $0-0
 	// Get info from the current goroutine
 	MOVD    runtime·tls_g(SB), R10	// g offset in TLS
 	MOVD    0(R10), g
-	MOVD	g_m(g), R7		// m for g
+	MOVD	G_inner_m(g), R7		// m for g
 	MOVD	R1, R16			// callee-saved, preserved across C call
 
 	// Switch to g0 stack if we aren't already on g0 or gsignal.
-	MOVD	m_gsignal(R7), R10
+	MOVD	M_inner_gsignal(R7), R10
 	CMP	R10, g
 	BEQ	call
 
-	MOVD	m_g0(R7), R10
+	MOVD	M_inner_g0(R7), R10
 	CMP	R10, g
 	BEQ	call
 
-	MOVD	(g_sched+gobuf_sp)(R10), R1 // switch R1
+	MOVD	(G_inner_sched+Gobuf_sp)(R10), R1 // switch R1
 call:
 	// prepare frame for C ABI
 	SUB	$32, R1			// create frame for callee saving LR, CR, R2 etc.
@@ -531,9 +530,9 @@ TEXT	runtime·racecallbackthunk(SB), NOSPLIT|NOFRAME, $0
 	// Inline raceGetProdCmd without clobbering callee-save registers.
 	MOVD	runtime·tls_g(SB), R10
 	MOVD	0(R10), R11
-	MOVD	g_m(R11), R3
-	MOVD	m_p(R3), R3
-	MOVD	p_raceprocctx(R3), R3
+	MOVD	G_inner_m(R11), R3
+	MOVD	M_inner_p(R3), R3
+	MOVD	P_raceprocctx(R3), R3
 	MOVD	R3, (R4)
 	RET
 
@@ -546,8 +545,8 @@ rest:
 	MOVD	runtime·tls_g(SB), R10
 	MOVD	0(R10), g
 
-	MOVD	g_m(g), R7
-	MOVD	m_g0(R7), R8
+	MOVD	G_inner_m(g), R7
+	MOVD	M_inner_g0(R7), R8
 	CMP	g, R8
 	BEQ	noswitch
 

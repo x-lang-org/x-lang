@@ -109,10 +109,10 @@
 // typical Unix command line programs, while other programs will not
 // crash with SIGPIPE when writing to a closed network connection.
 // 
-// # Go programs that use cgo or SWIG
+// # Go programs that use cx or SWIG
 // 
 // In a Go program that includes non-Go code, typically C/C++ code
-// accessed using cgo or SWIG, Go's startup code normally runs first. It
+// accessed using cx or SWIG, Go's startup code normally runs first. It
 // configures the signal handlers as expected by the Go runtime, before
 // the non-Go startup code runs. If the non-Go startup code wishes to
 // install its own signal handlers, it must take certain steps to keep Go
@@ -175,7 +175,7 @@
 // When Go code is built with options like -buildmode=c-shared, it will
 // be run as part of an existing non-Go program. The non-Go code may
 // have already installed signal handlers when the Go code starts (that
-// may also happen in unusual cases when using cgo or SWIG; in that case,
+// may also happen in unusual cases when using cx or SWIG; in that case,
 // the discussion here applies).  For -buildmode=c-archive the Go runtime
 // will initialize signals at global constructor time.  For
 // -buildmode=c-shared the Go runtime will initialize signals when the
@@ -231,5 +231,5 @@
 // channel when that string is posted as a note.
 // 
 
-// X 0.0.2 — src/os/signal/doc.x
+// X 0.0.3 — src/os/signal/doc.x
 module signal

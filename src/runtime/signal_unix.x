@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix
 
-// X 0.0.2 — src/runtime/signal_unix.x
+// X 0.0.3 — src/runtime/signal_unix.x
 module runtime
 
 import internal.abi
@@ -146,7 +146,7 @@ function sig_install_go_handler(sig: uint32) -> boolean {
             }
         }
     }
-    if (GOOS == "linux" or GOOS == "android") and not iscgo and sig == SIG_PER_THREAD_SYSCALL {
+    if (GOOS == "linux" or GOOS == "android") and not iscx and sig == SIG_PER_THREAD_SYSCALL {
         return true
     }
     let t = &sigtable[sig]
@@ -335,7 +335,7 @@ function preempt_m(mutable mp: &M_inner) {
 function sig_fetch_g(mutable c: &Sigctxt) -> &G_inner {
     when GOARCH is {
         "arm" | "arm64" | "loong64" | "ppc64" | "ppc64le" | "riscv64" | "s390x" => {
-            if not iscgo and in_vdso_page(c.sigpc()) {
+            if not iscx and in_vdso_page(c.sigpc()) {
                 let sp = sys::get_caller_sp()
                 let mutable s = span_of(sp)
                 if s != nil and s.state.get() == M_SPAN_MANUAL and s.base() < sp and sp < s.limit {
@@ -412,7 +412,7 @@ function sigtrampgo(sig: uint32, info: &Siginfo_inner, ctx: unsafe::Pointer) {
 // If the signal handler receives a SIGPROF signal on a non-Go thread,
 // it tries to collect a traceback into sigprofCallers.
 // sigprofCallersUse is set to non-zero while sigprofCallers holds a traceback.
-let mutable sigprof_callers: CgoCallers
+let mutable sigprof_callers: CxCallers
 
 //x:linkname sigprof_callers_use runtime.sigprofCallersUse
 let mutable sigprof_callers_use: uint32
@@ -423,7 +423,7 @@ let mutable sigprof_callers_use: uint32
 // When this is called, sigprofCallersUse will be non-zero.
 // g is nil, and what we can do is very limited.
 // It is called from the signal handling functions written in assembly code that
-// are active for cgo programs, cgoSigtramp and sigprofNonGoWrapper, which have
+// are active for cx programs, cxSigtramp and sigprofNonGoWrapper, which have
 // not verified that the SIGPROF delivery corresponds to the best available
 // profiling source for this thread.
 //x:nosplit
@@ -540,7 +540,7 @@ function sighandler(sig: uint32, info: &Siginfo_inner, ctxt: unsafe::Pointer, mu
     let gsignal = getg_inner()
     let mutable mp = gsignal.m
     let mutable c = &Sigctxt { info: info, ctxt: ctxt }
-    let delayed_signal = *cgo_yield_inner != nil and mp != nil and gsignal.stack == mp.g0.stack
+    let delayed_signal = *cx_yield_inner != nil and mp != nil and gsignal.stack == mp.g0.stack
     if sig == SIGPROF {
         if not delayed_signal and valid_sigprof(mp, c) {
             sigprof(c.sigpc(), c.sigsp(), c.siglr(), gp, mp)
@@ -671,8 +671,8 @@ function fatalsignal(sig: uint32, mutable c: &Sigctxt, mutable gp: &G_inner, mp:
         print(" addr=", c.fault() as hex)
     }
     print("\n")
-    if mp.incgo and gp == mp.g0 and mp.curg != nil {
-        print("signal arrived during cgo execution\n")
+    if mp.incx and gp == mp.g0 and mp.curg != nil {
+        print("signal arrived during cx execution\n")
         gp = mp.curg
     }
     if sig == SIGILL or sig == SIGFPE {
@@ -712,7 +712,7 @@ function fatalsignal(sig: uint32, mutable c: &Sigctxt, mutable gp: &G_inner, mp:
 // sigpanic calls can be injected.
 // The signal handler must not inject a call to sigpanic if
 // getg().throwsplit, since sigpanic may need to grow the stack.
-// This is exported via linkname to assembly in runtime/cgo.
+// This is exported via linkname to assembly in runtime/cx.
 //x:linkname sigpanic runtime.sigpanic
 function sigpanic() {
     let gp = getg_inner()
@@ -891,7 +891,7 @@ function signal_during_fork(sig: uint32) {
 //x:norace
 //x:nowritebarrierrec
 function badsignal(sig: uintptr, c: &Sigctxt) {
-    if not iscgo and not cgo_has_extra_m {
+    if not iscx and not cx_has_extra_m {
         write_err_str("fatal: bad g in signal handler\n")
         exit(2)
         *(123 as uintptr as unsafe::Pointer as &uintptr) = 2
@@ -941,7 +941,7 @@ function sigfwdgo(sig: uint32, info: &Siginfo_inner, ctx: unsafe::Pointer) -> bo
         return false
     }
     let gp = sig_fetch_g(c)
-    if gp != nil and gp.m != nil and gp.m.curg != nil and not gp.m.is_extra_in_c and not gp.m.incgo {
+    if gp != nil and gp.m != nil and gp.m.curg != nil and not gp.m.is_extra_in_c and not gp.m.incx {
         return false
     }
     if fwd_fn != SIG_IGN {
@@ -977,7 +977,7 @@ function msigrestore(mutable sigmask: Sigset) {
 // exiting.
 let mutable sigset_all_exiting = function() -> Sigset {
     let mutable res = sigset_all
-    if GOOS == "linux" and iscgo {
+    if GOOS == "linux" and iscx {
         sigdelset(&res, 32)
         sigdelset(&res, 33)
         sigdelset(&res, 34)
@@ -1030,14 +1030,14 @@ function minit_signals() {
 // for the thread (the case when a non-Go thread sets the alternate
 // signal stack and then calls a Go function) then set the gsignal
 // stack to the alternate signal stack. We also set the alternate
-// signal stack to the gsignal stack if cgo is not used (regardless
+// signal stack to the gsignal stack if cx is not used (regardless
 // of whether it is already set). Record which choice was made in
 // newSigstack, so that it can be undone in unminit.
 function minit_signal_stack() {
     let mutable mp = getg_inner().m
     let mutable st = Stackt {}
     sigaltstack(nil, &st)
-    if st.ss_flags & SS_DISABLE != 0 or not iscgo {
+    if st.ss_flags & SS_DISABLE != 0 or not iscx {
         signalstack(&mp.gsignal.stack)
         mp.new_sigstack = true
     } else {
@@ -1156,7 +1156,7 @@ function signalstack(s: &Stack) {
 }
 
 // setsigsegv is used on darwin/arm64 to fake a segmentation fault.
-// This is exported via linkname to assembly in runtime/cgo.
+// This is exported via linkname to assembly in runtime/cx.
 //x:nosplit
 //x:linkname setsigsegv runtime.setsigsegv
 function setsigsegv(pc: uintptr) {

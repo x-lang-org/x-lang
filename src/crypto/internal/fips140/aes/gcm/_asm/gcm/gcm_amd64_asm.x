@@ -8,7 +8,7 @@
 // [2] Gueron, S., Krasnov, V.: Speeding up Counter Mode in Software and
 //     Hardware
 
-// X 0.0.2 — src/crypto/internal/fips140/aes/gcm/_asm/gcm/gcm_amd64_asm.x
+// X 0.0.3 — src/crypto/internal/fips140/aes/gcm/_asm/gcm/gcm_amd64_asm.x
 module main
 
 import "github.com/mmcloughlin/avo/build" as .

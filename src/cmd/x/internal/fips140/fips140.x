@@ -82,7 +82,7 @@
 // symbols; if it's in any snapshots, it has to list the specific snapshot symbols
 // in addition to the “normal” symbol.)
 
-// X 0.0.2 — src/cmd/go/internal/fips140/fips140.x
+// X 0.0.3 — src/cmd/go/internal/fips140/fips140.x
 module fips140
 
 import context

@@ -5,7 +5,7 @@
 // waitid returns if the process is stopped, even when using WEXITED.
 //x:build linux
 
-// X 0.0.2 — src/os/wait_waitid.x
+// X 0.0.3 — src/os/wait_waitid.x
 module os
 
 import internal.syscall.unix

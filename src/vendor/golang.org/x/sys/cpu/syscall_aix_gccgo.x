@@ -5,10 +5,10 @@
 // using the one provided by x/sys/unix to avoid having
 // the dependency between them. (See golang.org/issue/32102)
 // Moreover, this file will be used during the building of
-// gccgo's libgo and thus must not used a CGo method.
+// gccgo's libgo and thus must not used a Cx method.
 //x:build aix && gccgo
 
-// X 0.0.2 — src/vendor/golang.org/x/sys/cpu/syscall_aix_gccgo.x
+// X 0.0.3 — src/vendor/golang.org/x/sys/cpu/syscall_aix_gccgo.x
 module cpu
 
 import syscall

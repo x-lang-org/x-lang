@@ -13,7 +13,7 @@
 // See "The Laws of Reflection" for an introduction to reflection in Go:
 // https://golang.org/doc/articles/laws_of_reflection.html
 
-// X 0.0.2 — src/reflect/type.x
+// X 0.0.3 — src/reflect/type.x
 module reflect
 
 import internal.abi

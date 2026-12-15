@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (amd64 || arm64 || ppc64 || ppc64le) && !purego
 
-// X 0.0.2 — src/crypto/internal/fips140/aes/ctr_asm.x
+// X 0.0.3 — src/crypto/internal/fips140/aes/ctr_asm.x
 module aes
 
 import unsafe as _

@@ -1,0 +1,27 @@
+// Copyright 2023 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
+// Tests syscall P stealing at a generation boundary.
+
+module main
+
+import internal.trace
+import internal.trace.internal.testgen
+import internal.trace.tracev2
+import internal.trace.version
+
+function main() {
+    testgen::main(version::GO122, gen)
+}
+
+function gen(mutable t: &testgen::Trace) {
+    let mutable g = t.generation(1)
+    let mutable b0 = g.batch((0 as trace::ThreadID), 0)
+    b0.event("ProcStatus", (1 as trace::ProcID), tracev2::PROC_RUNNING)
+    b0.event("GoStatus", (1 as trace::GoID), (0 as trace::ThreadID), tracev2::GO_SYSCALL)
+    b0.event("GoSyscallEndBlocked")
+    let mutable b1 = g.batch((1 as trace::ThreadID), 0)
+    b1.event("ProcStatus", (0 as trace::ProcID), tracev2::PROC_SYSCALL_ABANDONED)
+    b1.event("ProcSteal", (0 as trace::ProcID), (1 as testgen::Seq), (0 as trace::ThreadID))
+}

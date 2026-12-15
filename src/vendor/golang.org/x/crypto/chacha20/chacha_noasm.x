@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (!arm64 && !s390x && !ppc64 && !ppc64le) || !gc || purego
 
-// X 0.0.2 — src/vendor/golang.org/x/crypto/chacha20/chacha_noasm.x
+// X 0.0.3 — src/vendor/golang.org/x/crypto/chacha20/chacha_noasm.x
 module chacha20
 
 const BUF_SIZE = BLOCK_SIZE

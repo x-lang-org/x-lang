@@ -5,7 +5,7 @@
 // jsonflags implements all the optional boolean flags.
 // These flags are shared across both "json", "jsontext", and "jsonopts".
 
-// X 0.0.2 — src/encoding/json/internal/jsonflags/flags.x
+// X 0.0.3 — src/encoding/json/internal/jsonflags/flags.x
 module jsonflags
 
 import encoding.json.internal

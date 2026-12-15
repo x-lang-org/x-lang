@@ -4,7 +4,7 @@
 // Package reflectlite implements lightweight version of reflect, not using
 // any package except for "runtime", "unsafe", and "internal/abi"
 
-// X 0.0.2 — src/internal/reflectlite/type.x
+// X 0.0.3 — src/internal/reflectlite/type.x
 module reflectlite
 
 import internal.abi

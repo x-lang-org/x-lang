@@ -53,9 +53,6 @@
 // 
 // Below is the full list of supported metrics, ordered lexicographically.
 // 
-// /cgo/go-to-c-calls:calls
-// Count of calls made from Go to C by the current process.
-// 
 // /cpu/classes/gc/mark/assist:cpu-seconds
 // Estimated total CPU time goroutines spent performing GC
 // tasks to assist the GC and prevent it from falling behind the
@@ -134,6 +131,9 @@
 // This metric is an overestimate, and not directly comparable
 // to system CPU time measurements. Compare only with other
 // /cpu/classes metrics.
+// 
+// /cx/go-to-c-calls:calls
+// Count of calls made from Go to C by the current process.
 // 
 // /gc/cleanups/executed:cleanups
 // Approximate total count of cleanup functions (created
@@ -462,8 +462,8 @@
 // /memory/classes/heap/stacks:bytes
 // Memory allocated from the heap that is reserved for stack space,
 // whether or not it is currently in-use. Currently, this
-// represents all stack memory for goroutines. It also includes all
-// OS thread stacks in non-cgo programs. Note that stacks may be
+// represents all stack memory for goroutines. It also includes
+// all OS thread stacks in non-cx programs. Note that stacks may be
 // allocated differently in the future, and this may change.
 // 
 // /memory/classes/heap/unused:bytes
@@ -491,9 +491,9 @@
 // 
 // /memory/classes/os-stacks:bytes
 // Stack memory allocated by the underlying operating system.
-// In non-cgo programs this metric is currently zero. This may
-// change in the future.In cgo programs this metric includes
-// OS thread stacks allocated directly from the OS. Currently,
+// In non-cx programs this metric is currently zero. This may
+// change in the future.In cx programs this metric includes OS
+// thread stacks allocated directly from the OS. Currently,
 // this only accounts for one stack in c-shared and c-archive build
 // modes, and other sources of stacks from the OS are not measured.
 // This too may change in the future.
@@ -509,7 +509,7 @@
 // /memory/classes/total:bytes
 // All memory mapped by the Go runtime into the current process
 // as read-write. Note that this does not include memory mapped
-// by code called via cgo or via the syscall package. Sum of all
+// by code called via cx or via the syscall package. Sum of all
 // metrics in /memory/classes.
 // 
 // /sched/gomaxprocs:threads
@@ -522,7 +522,7 @@
 // 
 // /sched/goroutines/not-in-go:goroutines
 // Approximate count of goroutines running or blocked in
-// a system call or cgo call. Not guaranteed to add up to
+// a system call or cx call. Not guaranteed to add up to
 // /sched/goroutines:goroutines with other goroutine metrics.
 // 
 // /sched/goroutines/runnable:goroutines
@@ -591,6 +591,7 @@
 // Collect a mutex or block profile using the runtime/pprof package
 // for more detailed contention data.
 // 
+// 
 
-// X 0.0.2 — src/runtime/metrics/doc.x
+// X 0.0.3 — src/runtime/metrics/doc.x
 module metrics

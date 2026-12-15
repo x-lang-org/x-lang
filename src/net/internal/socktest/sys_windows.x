@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/net/internal/socktest/sys_windows.x
+// X 0.0.3 — src/net/internal/socktest/sys_windows.x
 module socktest
 
 import internal.syscall.windows

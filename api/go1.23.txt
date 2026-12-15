@@ -125,13 +125,13 @@ pkg syscall (openbsd-386), const ENOTRECOVERABLE Errno #67998
 pkg syscall (openbsd-386), const EOWNERDEAD = 94 #67998
 pkg syscall (openbsd-386), const EOWNERDEAD Errno #67998
 pkg syscall (openbsd-386), const EPROTO = 95 #67998
-pkg syscall (openbsd-386-cgo), const EBADMSG = 92 #67998
-pkg syscall (openbsd-386-cgo), const ELAST = 95 #67998
-pkg syscall (openbsd-386-cgo), const ENOTRECOVERABLE = 93 #67998
-pkg syscall (openbsd-386-cgo), const ENOTRECOVERABLE Errno #67998
-pkg syscall (openbsd-386-cgo), const EOWNERDEAD = 94 #67998
-pkg syscall (openbsd-386-cgo), const EOWNERDEAD Errno #67998
-pkg syscall (openbsd-386-cgo), const EPROTO = 95 #67998
+pkg syscall (openbsd-386-cx), const EBADMSG = 92 #67998
+pkg syscall (openbsd-386-cx), const ELAST = 95 #67998
+pkg syscall (openbsd-386-cx), const ENOTRECOVERABLE = 93 #67998
+pkg syscall (openbsd-386-cx), const ENOTRECOVERABLE Errno #67998
+pkg syscall (openbsd-386-cx), const EOWNERDEAD = 94 #67998
+pkg syscall (openbsd-386-cx), const EOWNERDEAD Errno #67998
+pkg syscall (openbsd-386-cx), const EPROTO = 95 #67998
 pkg syscall (openbsd-amd64), const EBADMSG = 92 #67998
 pkg syscall (openbsd-amd64), const ELAST = 95 #67998
 pkg syscall (openbsd-amd64), const ENOTRECOVERABLE = 93 #67998
@@ -139,13 +139,13 @@ pkg syscall (openbsd-amd64), const ENOTRECOVERABLE Errno #67998
 pkg syscall (openbsd-amd64), const EOWNERDEAD = 94 #67998
 pkg syscall (openbsd-amd64), const EOWNERDEAD Errno #67998
 pkg syscall (openbsd-amd64), const EPROTO = 95 #67998
-pkg syscall (openbsd-amd64-cgo), const EBADMSG = 92 #67998
-pkg syscall (openbsd-amd64-cgo), const ELAST = 95 #67998
-pkg syscall (openbsd-amd64-cgo), const ENOTRECOVERABLE = 93 #67998
-pkg syscall (openbsd-amd64-cgo), const ENOTRECOVERABLE Errno #67998
-pkg syscall (openbsd-amd64-cgo), const EOWNERDEAD = 94 #67998
-pkg syscall (openbsd-amd64-cgo), const EOWNERDEAD Errno #67998
-pkg syscall (openbsd-amd64-cgo), const EPROTO = 95 #67998
+pkg syscall (openbsd-amd64-cx), const EBADMSG = 92 #67998
+pkg syscall (openbsd-amd64-cx), const ELAST = 95 #67998
+pkg syscall (openbsd-amd64-cx), const ENOTRECOVERABLE = 93 #67998
+pkg syscall (openbsd-amd64-cx), const ENOTRECOVERABLE Errno #67998
+pkg syscall (openbsd-amd64-cx), const EOWNERDEAD = 94 #67998
+pkg syscall (openbsd-amd64-cx), const EOWNERDEAD Errno #67998
+pkg syscall (openbsd-amd64-cx), const EPROTO = 95 #67998
 pkg syscall (windows-386), const WSAENOPROTOOPT = 10042 #62254
 pkg syscall (windows-386), const WSAENOPROTOOPT Errno #62254
 pkg syscall (windows-amd64), const WSAENOPROTOOPT = 10042 #62254

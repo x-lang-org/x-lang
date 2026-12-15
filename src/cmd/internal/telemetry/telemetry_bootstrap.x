@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build cmd_go_bootstrap || compiler_bootstrap
 
-// X 0.0.2 — src/cmd/internal/telemetry/telemetry_bootstrap.x
+// X 0.0.3 — src/cmd/internal/telemetry/telemetry_bootstrap.x
 module telemetry
 
 export function maybe_parent() {

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements typechecking of conversions.
 
-// X 0.0.2 — src/cmd/compile/internal/types2/conversions.x
+// X 0.0.3 — src/cmd/compile/internal/types2/conversions.x
 module types2
 
 import x.constant

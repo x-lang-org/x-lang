@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file contains tests of the GobEncoder/GobDecoder support.
 
-// X 0.0.2 — src/encoding/gob/gobencdec_test.x
+// X 0.0.3 — src/encoding/gob/gobencdec_test.x
 module gob
 
 import bytes

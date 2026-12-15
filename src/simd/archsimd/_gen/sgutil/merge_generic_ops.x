@@ -10,7 +10,7 @@
 // - naming conventions and templates for the
 //   bitwise vector reinterpretation no-op methods.
 
-// X 0.0.2 — src/simd/archsimd/_gen/sgutil/merge_generic_ops.x
+// X 0.0.3 — src/simd/archsimd/_gen/sgutil/merge_generic_ops.x
 module sgutil
 
 import bufio

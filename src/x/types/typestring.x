@@ -5,7 +5,7 @@
 // license that can be found in the LICENSE file.
 // This file implements printing of types.
 
-// X 0.0.2 — src/x/types/typestring.x
+// X 0.0.3 — src/x/types/typestring.x
 module types
 
 import bytes

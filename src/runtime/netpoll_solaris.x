@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/netpoll_solaris.x
+// X 0.0.3 — src/runtime/netpoll_solaris.x
 module runtime
 
 import internal.goarch
@@ -231,11 +231,11 @@ function netpoll_inner(delay: int64) -> (GList, int32) {
     return (to_run, delta)
 }
 
-//x:cgo_import_dynamic libc_port_create port_create "libc.so"
-//x:cgo_import_dynamic libc_port_associate port_associate "libc.so"
-//x:cgo_import_dynamic libc_port_dissociate port_dissociate "libc.so"
-//x:cgo_import_dynamic libc_port_getn port_getn "libc.so"
-//x:cgo_import_dynamic libc_port_alert port_alert "libc.so"
+//x:cx_import_dynamic libc_port_create port_create "libc.so"
+//x:cx_import_dynamic libc_port_associate port_associate "libc.so"
+//x:cx_import_dynamic libc_port_dissociate port_dissociate "libc.so"
+//x:cx_import_dynamic libc_port_getn port_getn "libc.so"
+//x:cx_import_dynamic libc_port_alert port_alert "libc.so"
 //x:linkname libc_port_create libc_port_create
 //x:linkname libc_port_associate libc_port_associate
 //x:linkname libc_port_dissociate libc_port_dissociate

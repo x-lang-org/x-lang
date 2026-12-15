@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/internal/syscall/unix/at_aix.x
+// X 0.0.3 — src/internal/syscall/unix/at_aix.x
 module unix
 
 import unsafe as _
@@ -17,13 +17,13 @@ export const AT_SYMLINK_NOFOLLOW = 0x1
 
 export const UTIME_OMIT = -0x3
 
-//x:cgo_import_dynamic libc_fchmodat fchmodat "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_fchownat fchownat "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_fstatat fstatat "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_linkat linkat "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_openat openat "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_renameat renameat "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_symlinkat symlinkat "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_unlinkat unlinkat "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_readlinkat readlinkat "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_mkdirat mkdirat "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_fchmodat fchmodat "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_fchownat fchownat "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_fstatat fstatat "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_linkat linkat "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_openat openat "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_renameat renameat "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_symlinkat symlinkat "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_unlinkat unlinkat "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_readlinkat readlinkat "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_mkdirat mkdirat "libc.a/shr_64.o"

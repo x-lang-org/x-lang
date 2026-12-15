@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build aix || linux
 
-// X 0.0.2 — src/internal/syscall/unix/faccessat_syscall.x
+// X 0.0.3 — src/internal/syscall/unix/faccessat_syscall.x
 module unix
 
 import syscall

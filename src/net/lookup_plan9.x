@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/net/lookup_plan9.x
+// X 0.0.3 — src/net/lookup_plan9.x
 module net
 
 import context
@@ -13,10 +13,10 @@ import internal.stringslite
 import io
 import os
 
-// CGO_AVAILABLE set to true to indicate that the cgo resolver
-// is available on Plan 9. Note that on Plan 9 the cgo resolver
-// does not actually use cgo.
-const CGO_AVAILABLE = true
+// CX_AVAILABLE set to true to indicate that the cx resolver
+// is available on Plan 9. Note that on Plan 9 the cx resolver
+// does not actually use cx.
+const CX_AVAILABLE = true
 
 function query(ctx: context::Context, filename: string, query: string, buf_size: integer) -> ([string], Error) {
     let query_addrs = function() -> ([string], Error) {
@@ -205,7 +205,7 @@ function (mutable r: &Resolver).lookup_ip_inner(ctx: context::Context, network: 
     let mutable err: Error = nil
     {
         let (order, conf) = system_conf().host_lookup_order(r, host)
-        if order != HOST_LOOKUP_CGO {
+        if order != HOST_LOOKUP_CX {
             return r.go_lookup_ip(ctx, network, host, order, conf)
         }
     }
@@ -288,7 +288,7 @@ function (mutable r: &Resolver).lookup_cname_inner(ctx: context::Context, name: 
     let mutable err: Error = nil
     {
         let (order, conf) = system_conf().host_lookup_order(r, name)
-        if order != HOST_LOOKUP_CGO {
+        if order != HOST_LOOKUP_CX {
             return r.go_lookup_cname(ctx, name, order, conf)
         }
     }
@@ -422,7 +422,7 @@ function (mutable r: &Resolver).lookup_addr_inner(ctx: context::Context, addr: s
     let mutable err: Error = nil
     {
         let (order, conf) = system_conf().addr_lookup_order(r, addr)
-        if order != HOST_LOOKUP_CGO {
+        if order != HOST_LOOKUP_CX {
             return r.go_lookup_ptr(ctx, addr, order, conf)
         }
     }

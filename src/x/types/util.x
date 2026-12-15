@@ -6,7 +6,7 @@
 // out this code allows more of the rest of the code
 // to be shared.
 
-// X 0.0.2 — src/x/types/util.x
+// X 0.0.3 — src/x/types/util.x
 module types
 
 import x.ast

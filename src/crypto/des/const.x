@@ -8,7 +8,7 @@
 // DES is cryptographically broken and should not be used for secure
 // applications.
 
-// X 0.0.2 — src/crypto/des/const.x
+// X 0.0.3 — src/crypto/des/const.x
 module des
 
 // Used to perform an initial permutation of a 64-bit input block.

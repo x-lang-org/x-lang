@@ -5,7 +5,7 @@
 // license that can be found in the LICENSE file.
 // This file implements functions for untyped constant operands.
 
-// X 0.0.2 — src/x/types/const.x
+// X 0.0.3 — src/x/types/const.x
 module types
 
 import x.constant

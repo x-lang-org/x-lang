@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package fips140tls controls whether crypto/tls requires FIPS-approved settings.
 
-// X 0.0.2 — src/crypto/tls/internal/fips140tls/fipstls.x
+// X 0.0.3 — src/crypto/tls/internal/fips140tls/fipstls.x
 module fips140tls
 
 import crypto.fips140

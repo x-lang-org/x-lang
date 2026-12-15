@@ -4,7 +4,7 @@
 // Package lockedfile creates and manipulates files whose contents should only
 // change atomically.
 
-// X 0.0.2 — src/cmd/go/internal/lockedfile/lockedfile.x
+// X 0.0.3 — src/cmd/go/internal/lockedfile/lockedfile.x
 module lockedfile
 
 import fmt

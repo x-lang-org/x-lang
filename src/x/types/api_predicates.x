@@ -5,7 +5,7 @@
 // license that can be found in the LICENSE file.
 // This file implements exported type predicates.
 
-// X 0.0.2 — src/x/types/api_predicates.x
+// X 0.0.3 — src/x/types/api_predicates.x
 module types
 
 // assertable_to reports whether a value of type V can be asserted to have type T.

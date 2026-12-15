@@ -6,7 +6,6 @@
 // /usr/include/asm/unistd.h for the syscall number definitions.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "textflag.h"
 
@@ -216,28 +215,28 @@ TEXT runtime·walltime(SB),NOSPLIT,$32-12
 	MOVW	$0, R2			// CLOCK_REALTIME
 	MOVD	R15, R7			// Backup stack pointer
 
-	MOVD	g_m(g), R6		//m
+	MOVD	G_inner_m(g), R6		//m
 
 	MOVD	runtime·vdsoClockgettimeSym(SB), R9	// Check for VDSO availability
 	CMPBEQ	R9, $0, fallback
 
-	MOVD	m_vdsoPC(R6), R4
+	MOVD	M_inner_vdso_pc(R6), R4
 	MOVD	R4, 16(R15)
-	MOVD	m_vdsoSP(R6), R4
+	MOVD	M_inner_vdso_sp(R6), R4
 	MOVD	R4, 24(R15)
 
 	MOVD	R14, R8 		// Backup return address
 	MOVD	$ret-8(FP), R4 	// caller's SP
 
-	MOVD	R8, m_vdsoPC(R6)
-	MOVD	R4, m_vdsoSP(R6)
+	MOVD	R8, M_inner_vdso_pc(R6)
+	MOVD	R4, M_inner_vdso_sp(R6)
 
-	MOVD	m_curg(R6), R5
+	MOVD	M_inner_curg(R6), R5
 	CMP		g, R5
 	BNE		noswitch
 
-	MOVD	m_g0(R6), R4
-	MOVD	(g_sched+gobuf_sp)(R4), R15	// Set SP to g0 stack
+	MOVD	M_inner_g0(R6), R4
+	MOVD	(G_inner_sched+Gobuf_sp)(R4), R15	// Set SP to g0 stack
 
 noswitch:
 	SUB		$16, R15		// reserve 2x 8 bytes for parameters
@@ -245,14 +244,14 @@ noswitch:
 	AND		R4, R15
 	MOVD	R15, R3			// R15 needs to be in R3 as expected by kernel_clock_gettime
 
-	MOVB	runtime·iscgo(SB),R12
+	MOVB	runtime·iscx(SB),R12
 	CMPBNE	R12, $0, nosaveg
 
-	MOVD	m_gsignal(R6), R12	// g.m.gsignal
+	MOVD	M_inner_gsignal(R6), R12	// g.m.gsignal
 	CMPBEQ	R12, $0, nosaveg
 
 	CMPBEQ	g, R12, nosaveg
-	MOVD	(g_stack+stack_lo)(R12), R12 // g.m.gsignal.stack.lo
+	MOVD	(G_inner_stack+Stack_lo)(R12), R12 // g.m.gsignal.stack.lo
 	MOVD	g, (R12)
 
 	BL	R9 // to vdso lookup
@@ -275,9 +274,9 @@ finish:
 	// and no one will care about vdsoPC. If we are in a signal handler,
 	// we cannot receive another signal.
 	MOVD	24(R15), R12
-	MOVD	R12, m_vdsoSP(R6)
+	MOVD	R12, M_inner_vdso_sp(R6)
 	MOVD	16(R15), R12
-	MOVD	R12, m_vdsoPC(R6)
+	MOVD	R12, M_inner_vdso_pc(R6)
 
 return:
 	// sec is in R3, nsec in R5
@@ -302,28 +301,28 @@ TEXT runtime·nanotime1(SB),NOSPLIT,$32-8
 
 	MOVD	R15, R7			// Backup stack pointer
 
-	MOVD	g_m(g), R6		//m
+	MOVD	G_inner_m(g), R6		//m
 
 	MOVD	runtime·vdsoClockgettimeSym(SB), R9	// Check for VDSO availability
 	CMPBEQ	R9, $0, fallback
 
-	MOVD	m_vdsoPC(R6), R4
+	MOVD	M_inner_vdso_pc(R6), R4
 	MOVD	R4, 16(R15)
-	MOVD	m_vdsoSP(R6), R4
+	MOVD	M_inner_vdso_sp(R6), R4
 	MOVD	R4, 24(R15)
 
 	MOVD	R14, R8			// Backup return address
 	MOVD	$ret-8(FP), R4	// caller's SP
 
-	MOVD	R8, m_vdsoPC(R6)
-	MOVD	R4, m_vdsoSP(R6)
+	MOVD	R8, M_inner_vdso_pc(R6)
+	MOVD	R4, M_inner_vdso_sp(R6)
 
-	MOVD	m_curg(R6), R5
+	MOVD	M_inner_curg(R6), R5
 	CMP		g, R5
 	BNE		noswitch
 
-	MOVD	m_g0(R6), R4
-	MOVD	(g_sched+gobuf_sp)(R4), R15	// Set SP to g0 stack
+	MOVD	M_inner_g0(R6), R4
+	MOVD	(G_inner_sched+Gobuf_sp)(R4), R15	// Set SP to g0 stack
 
 noswitch:
 	SUB		$16, R15		// reserve 2x 8 bytes for parameters
@@ -331,14 +330,14 @@ noswitch:
 	AND		R4, R15
 	MOVD	R15, R3			// R15 needs to be in R3 as expected by kernel_clock_gettime
 
-	MOVB	runtime·iscgo(SB),R12
+	MOVB	runtime·iscx(SB),R12
 	CMPBNE	R12, $0, nosaveg
 
-	MOVD	m_gsignal(R6), R12	// g.m.gsignal
+	MOVD	M_inner_gsignal(R6), R12	// g.m.gsignal
 	CMPBEQ	R12, $0, nosaveg
 
 	CMPBEQ	g, R12, nosaveg
-	MOVD	(g_stack+stack_lo)(R12), R12	// g.m.gsignal.stack.lo
+	MOVD	(G_inner_stack+Stack_lo)(R12), R12	// g.m.gsignal.stack.lo
 	MOVD	g, (R12)
 
 	BL	R9 					// to vdso lookup
@@ -362,9 +361,9 @@ finish:
 	// we cannot receive another signal.
 
 	MOVD	24(R15), R12
-	MOVD	R12, m_vdsoSP(R6)
+	MOVD	R12, M_inner_vdso_sp(R6)
 	MOVD	16(R15), R12
-	MOVD	R12, m_vdsoPC(R6)
+	MOVD	R12, M_inner_vdso_pc(R6)
 
 return:
 	// sec is in R3, nsec in R5
@@ -420,7 +419,7 @@ TEXT runtime·sigtramp(SB),NOSPLIT|TOPFRAME,$64
 
 	// this might be called in external code context,
 	// where g is not set.
-	MOVB	runtime·iscgo(SB), R6
+	MOVB	runtime·iscx(SB), R6
 	CMPBEQ	R6, $0, 2(PC)
 	BL	runtime·load_g(SB)
 
@@ -431,7 +430,7 @@ TEXT runtime·sigtramp(SB),NOSPLIT|TOPFRAME,$64
 	BL	R5
 	RET
 
-TEXT runtime·cgoSigtramp(SB),NOSPLIT,$0
+TEXT runtime·cxSigtramp(SB),NOSPLIT,$0
 	BR	runtime·sigtramp(SB)
 
 // func mmap(addr unsafe.Pointer, n uintptr, prot, flags, fd int32, off uint32) unsafe.Pointer
@@ -542,10 +541,10 @@ TEXT runtime·clone(SB),NOSPLIT|NOFRAME,$0
 	CMP	R8, $0
 	BEQ	nog
 
-	MOVD	R2, m_procid(R7)
+	MOVD	R2, M_inner_procid(R7)
 
 	// In child, set up new stack
-	MOVD	R7, g_m(R8)
+	MOVD	R7, G_inner_m(R8)
 	MOVD	R8, g
 	//CALL	runtime·stackcheck(SB)
 
@@ -618,26 +617,26 @@ TEXT runtime·vgetrandom1(SB),NOSPLIT,$16-48
 	MOVD	R15, R7
 
 	MOVD	runtime·vdsoGetrandomSym(SB), R1
-	MOVD	g_m(g), R9
+	MOVD	G_inner_m(g), R9
 
-	MOVD	m_vdsoPC(R9), R12
+	MOVD	M_inner_vdso_pc(R9), R12
 	MOVD	R12, 8(R15)
-	MOVD	m_vdsoSP(R9), R12
+	MOVD	M_inner_vdso_sp(R9), R12
 	MOVD	R12, 16(R15)
-	MOVD	R14, m_vdsoPC(R9)
+	MOVD	R14, M_inner_vdso_pc(R9)
 	MOVD	$buf+0(FP), R12
-	MOVD	R12, m_vdsoSP(R9)
+	MOVD	R12, M_inner_vdso_sp(R9)
 
 	SUB	$160, R15
 	MOVD	$~7, R12
 	AND	R12, R15
 
-	MOVB	runtime·iscgo(SB), R12
+	MOVB	runtime·iscx(SB), R12
 	CMPBNE	R12, $0, nosaveg
-	MOVD	m_gsignal(R9), R12
+	MOVD	M_inner_gsignal(R9), R12
 	CMPBEQ	R12, $0, nosaveg
 	CMPBEQ	g, R12, nosaveg
-	MOVD	(g_stack+stack_lo)(R12), R12
+	MOVD	(G_inner_stack+Stack_lo)(R12), R12
 	MOVD	g, (R12)
 
 	BL	R1
@@ -651,8 +650,8 @@ nosaveg:
 restore:
 	MOVD	R7, R15
 	MOVD	16(R15), R12
-	MOVD	R12, m_vdsoSP(R9)
+	MOVD	R12, M_inner_vdso_sp(R9)
 	MOVD	8(R15), R12
-	MOVD	R12, m_vdsoPC(R9)
+	MOVD	R12, M_inner_vdso_pc(R9)
 	MOVD	R2, ret+40(FP)
 	RET

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build dragonfly || freebsd || linux || netbsd || openbsd || solaris
 
-// X 0.0.2 — src/runtime/nbpipe_pipe2.x
+// X 0.0.3 — src/runtime/nbpipe_pipe2.x
 module runtime
 
 import unsafe as _

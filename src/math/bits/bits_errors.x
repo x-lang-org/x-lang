@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !compiler_bootstrap
 
-// X 0.0.2 — src/math/bits/bits_errors.x
+// X 0.0.3 — src/math/bits/bits_errors.x
 module bits
 
 import unsafe as _

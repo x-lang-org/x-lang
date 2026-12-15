@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/dist/supported_test.x
+// X 0.0.3 — src/cmd/dist/supported_test.x
 module main
 
 import internal.platform
@@ -24,7 +24,7 @@ export function test_supported(mutable t: &testing::T) {
         goarch = a
         for o in okgoos {
             {
-                let (_, ok) = cgo_enabled[o + "/" + a]
+                let (_, ok) = cx_enabled[o + "/" + a]
                 if not ok {
                     continue
                 }

@@ -4,7 +4,7 @@
 // Package macho provides functionalities to handle Mach-O
 // beyond the debug/macho package, for the toolchain.
 
-// X 0.0.2 — src/cmd/internal/macho/macho.x
+// X 0.0.3 — src/cmd/internal/macho/macho.x
 module macho
 
 import debug.macho

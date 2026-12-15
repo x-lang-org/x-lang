@@ -9,7 +9,7 @@
 // mode that retraverses the object graph with the world stopped, to make
 // sure that everything that should be marked is marked.
 
-// X 0.0.2 — src/runtime/mcheckmark.x
+// X 0.0.3 — src/runtime/mcheckmark.x
 module runtime
 
 import internal.goarch

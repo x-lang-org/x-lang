@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/go/internal/load/test.x
+// X 0.0.3 — src/cmd/go/internal/load/test.x
 module load
 
 import bytes
@@ -329,7 +329,7 @@ export function test_packages_and_errors(mutable ld: &modload::Loader, mutable c
             pmain.set_load_package_data_error(err, p.package_public.import_path, &stk, nil)
         }
         t.cover = cover
-        if ptest.package_public.go_files.length() + ptest.package_public.cgo_files.length() > 0 {
+        if ptest.package_public.go_files.length() + ptest.package_public.cx_files.length() > 0 {
             pmain.internal.imports = pmain.internal.imports.appending(ptest)
             pmain.package_public.imports = pmain.package_public.imports.appending(ptest.package_public.import_path)
             t.import_test = true

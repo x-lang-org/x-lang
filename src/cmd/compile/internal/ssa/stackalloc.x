@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // TODO: live at start of block instead?
 
-// X 0.0.2 — src/cmd/compile/internal/ssa/stackalloc.x
+// X 0.0.3 — src/cmd/compile/internal/ssa/stackalloc.x
 module ssa
 
 import cmd.compile.internal.ir

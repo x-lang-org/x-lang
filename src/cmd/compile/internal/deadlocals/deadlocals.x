@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // The deadlocals pass removes assignments to unused local variables.
 
-// X 0.0.2 — src/cmd/compile/internal/deadlocals/deadlocals.x
+// X 0.0.3 — src/cmd/compile/internal/deadlocals/deadlocals.x
 module deadlocals
 
 import cmd.compile.internal.base

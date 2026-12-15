@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/os/user/user_test.x
+// X 0.0.3 — src/os/user/user_test.x
 module user
 
 import os
 import slices
 import testing
 
-let has_cgo = false
+let has_cx = false
 
 let has_user = os::getenv("USER") != ""
 
@@ -30,7 +30,7 @@ export function test_current(mutable t: &testing::T) {
     user_buffer = 1
     let (u, err) = current()
     if err != nil {
-        if has_cgo or (has_user and has_home) {
+        if has_cx or (has_user and has_home) {
             t.fatalf("Current: %v (got %#v)", err, u)
         } else {
             t.skipf("skipping: %v", err)
@@ -76,7 +76,7 @@ export function test_lookup(mutable t: &testing::T) {
     check_user(t)
     let (want, mutable err) = current()
     if err != nil {
-        if has_cgo or (has_user and has_home) {
+        if has_cx or (has_user and has_home) {
             t.fatalf("Current: %v", err)
         } else {
             t.skipf("skipping: %v", err)
@@ -94,7 +94,7 @@ export function test_lookup_id(mutable t: &testing::T) {
     check_user(t)
     let (want, mutable err) = current()
     if err != nil {
-        if has_cgo or (has_user and has_home) {
+        if has_cx or (has_user and has_home) {
             t.fatalf("Current: %v", err)
         } else {
             t.skipf("skipping: %v", err)
@@ -124,7 +124,7 @@ export function test_lookup_group(mutable t: &testing::T) {
     check_group(t)
     let (user, mutable err) = current()
     if err != nil {
-        if has_cgo or (has_user and has_home) {
+        if has_cx or (has_user and has_home) {
             t.fatalf("Current: %v", err)
         } else {
             t.skipf("skipping: %v", err)
@@ -160,7 +160,7 @@ export function test_group_ids(mutable t: &testing::T) {
     check_group_list(t)
     let (mutable user, mutable err) = current()
     if err != nil {
-        if has_cgo or (has_user and has_home) {
+        if has_cx or (has_user and has_home) {
             t.fatalf("Current: %v", err)
         } else {
             t.skipf("skipping: %v", err)

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // SHA256 hash algorithm. See FIPS 180-2.
 
-// X 0.0.2 — src/crypto/sha256/sha256_test.x
+// X 0.0.3 — src/crypto/sha256/sha256_test.x
 module sha256
 
 import bytes
@@ -397,13 +397,13 @@ export function test_allocations(mutable t: &testing::T) {
     }
 }
 
-struct CgoData {
+struct CxData {
     export data: [byte; 16],
-    export ptr: &CgoData,
+    export ptr: &CxData,
 }
 
-export function test_cgo(t: &testing::T) {
-    let mutable d = &CgoData {}
+export function test_cx(t: &testing::T) {
+    let mutable d = &CxData {}
     d.ptr = d
     _ = d.ptr
     let h = new()

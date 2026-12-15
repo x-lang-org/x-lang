@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/go/internal/imports/tags.x
+// X 0.0.3 — src/cmd/go/internal/imports/tags.x
 module imports
 
 import cmd.x.internal.cfg
 import sync
 
 // tags returns a set of build tags that are true for the target platform.
-// It includes GOOS, GOARCH, the compiler, possibly "cgo",
+// It includes GOOS, GOARCH, the compiler, possibly "cx",
 // release tags like "go1.13", and user-specified build tags.
 export function tags() -> {string: boolean} {
     return load_tags_once()
@@ -23,8 +23,8 @@ function load_tags() -> {string: boolean} {
         cfg::build_context.goarch: true,
         cfg::build_context.compiler: true,
     }
-    if cfg::build_context.cgo_enabled {
-        tags["cgo"] = true
+    if cfg::build_context.cx_enabled {
+        tags["cx"] = true
     }
     for tag in cfg::build_context.build_tags {
         tags[tag] = true

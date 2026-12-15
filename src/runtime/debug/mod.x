@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/debug/mod.x
+// X 0.0.3 — src/runtime/debug/mod.x
 module debug
 
 import fmt
@@ -53,11 +53,11 @@ export struct Module {
 // Defined keys include:
 // - -buildmode: the buildmode flag used (typically "exe")
 // - -compiler: the compiler toolchain flag used (typically "gc")
-// - CGO_ENABLED: the effective CGO_ENABLED environment variable
-// - CGO_CFLAGS: the effective CGO_CFLAGS environment variable
-// - CGO_CPPFLAGS: the effective CGO_CPPFLAGS environment variable
-// - CGO_CXXFLAGS:  the effective CGO_CXXFLAGS environment variable
-// - CGO_LDFLAGS: the effective CGO_LDFLAGS environment variable
+// - CX_ENABLED: the effective CX_ENABLED environment variable
+// - CX_CFLAGS: the effective CX_CFLAGS environment variable
+// - CX_CPPFLAGS: the effective CX_CPPFLAGS environment variable
+// - CX_CXXFLAGS:  the effective CX_CXXFLAGS environment variable
+// - CX_LDFLAGS: the effective CX_LDFLAGS environment variable
 // - DefaultGODEBUG: the effective GODEBUG settings
 // - GOARCH: the architecture target
 // - GOAMD64/GOARM/GO386/etc: the architecture feature level for GOARCH

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !arm64
 
-// X 0.0.2 — src/internal/runtime/sys/no_dit.x
+// X 0.0.3 — src/internal/runtime/sys/no_dit.x
 module sys
 
 import unsafe as _

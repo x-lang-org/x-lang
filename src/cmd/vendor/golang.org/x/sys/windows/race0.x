@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build windows && !race
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/windows/race0.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/sys/windows/race0.x
 module windows
 
 import unsafe

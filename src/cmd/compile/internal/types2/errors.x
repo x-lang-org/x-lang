@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements error reporting.
 
-// X 0.0.2 — src/cmd/compile/internal/types2/errors.x
+// X 0.0.3 — src/cmd/compile/internal/types2/errors.x
 module types2
 
 import cmd.compile.internal.syntax

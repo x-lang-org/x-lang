@@ -7,7 +7,7 @@
 // translating the Stdout and Stderr handles into FDs 1 and 2.
 // (See CL 192739 PS 3.)
 
-// X 0.0.2 — src/runtime/time_fake.x
+// X 0.0.3 — src/runtime/time_fake.x
 module runtime
 
 import unsafe

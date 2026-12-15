@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/runtime-gdb_test.x
+// X 0.0.3 — src/runtime/runtime-gdb_test.x
 module runtime_test
 
 import bytes
@@ -180,16 +180,16 @@ export function test_gdb_python(t: &testing::T) {
     test_gdb_python_inner(t, false)
 }
 
-export function test_gdb_python_cgo(t: &testing::T) {
+export function test_gdb_python_cx(t: &testing::T) {
     if strings::has_prefix(runtime::GOARCH, "mips") {
         testenv::skip_flaky(t, 37794)
     }
     test_gdb_python_inner(t, true)
 }
 
-function test_gdb_python_inner(mutable t: &testing::T, cgo: boolean) {
-    if cgo {
-        testenv::must_have_cgo(t)
+function test_gdb_python_inner(mutable t: &testing::T, cx: boolean) {
+    if cx {
+        testenv::must_have_cx(t)
     }
     check_gdb_environment(t)
     t.parallel()
@@ -199,7 +199,7 @@ function test_gdb_python_inner(mutable t: &testing::T, cgo: boolean) {
     let dir = t.temp_dir()
     let mutable buf = bytes::Buffer {}
     buf.write_string("package main\n")
-    if cgo {
+    if cx {
         buf.write_string("import \"C\"" + "\n")
     }
     buf.write_string(hello_source)
@@ -229,7 +229,7 @@ function test_gdb_python_inner(mutable t: &testing::T, cgo: boolean) {
         "add-auto-load-safe-path " + filepath::join(testenv::goroot(t), "src", "runtime"), "-ex",
         "set startup-with-shell off", "-ex", "set print thread-events off"
     ]
-    if cgo {
+    if cx {
         args = args.appending_all(["-ex", "source " + filepath::join(testenv::goroot(t), "src", "runtime", "runtime-gdb.py")])
     } else {
         args = args.appending_all(["-ex", "info auto-load python-scripts"])
@@ -563,12 +563,12 @@ export function test_gdb_panic(mutable t: &testing::T) {
 
 export const INF_CALLSTACK_SOURCE = "\npackage main\nimport \"C\"\nimport \"time\"\n\nfunc loop() {\n        for i := 0; i < 1000; i++ {\n                time.Sleep(time.Millisecond*5)\n        }\n}\n\nfunc main() {\n        go loop()\n        time.Sleep(time.Second * 1)\n}\n"
 
-// test_gdb_inf_callstack tests that gdb can unwind the callstack of cgo programs
+// test_gdb_inf_callstack tests that gdb can unwind the callstack of cx programs
 // on arm64 platforms without endless frames of function 'crossfunc1'.
 // https://golang.org/issue/37238
 export function test_gdb_inf_callstack(mutable t: &testing::T) {
     check_gdb_environment(t)
-    testenv::must_have_cgo(t)
+    testenv::must_have_cx(t)
     if runtime::GOARCH != "arm64" {
         t.skip("skipping infinite callstack test on non-arm64 arches")
     }

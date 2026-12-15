@@ -6,7 +6,7 @@
 // one without the other. Determine if we can factor out functionality
 // in a public API. See also #11844 for context.
 
-// X 0.0.2 — src/x/format/internal.x
+// X 0.0.3 — src/x/format/internal.x
 module format
 
 import bytes

@@ -3,5 +3,5 @@
 // license that can be found in the LICENSE file.
 // Package ppc64asm implements decoding of 64-bit PowerPC machine code.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/arch/ppc64/ppc64asm/doc.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/arch/ppc64/ppc64asm/doc.x
 module ppc64asm

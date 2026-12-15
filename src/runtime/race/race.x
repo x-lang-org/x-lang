@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build race && ((linux && (amd64 || arm64 || loong64 || ppc64le || riscv64 || s390x)) || ((freebsd || netbsd || openbsd || windows) && amd64))
 
-// X 0.0.2 — src/runtime/race/race.x
+// X 0.0.3 — src/runtime/race/race.x
 module race
 
 import "C" as c

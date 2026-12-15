@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements runtime support for signal handling.
 
-// X 0.0.2 — src/runtime/sigqueue_plan9.x
+// X 0.0.3 — src/runtime/sigqueue_plan9.x
 module runtime
 
 import unsafe as _

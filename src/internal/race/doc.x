@@ -8,5 +8,5 @@
 // this package exports them unconditionally but without the "race" build tag they are no-ops.
 // 
 
-// X 0.0.2 — src/internal/race/doc.x
+// X 0.0.3 — src/internal/race/doc.x
 module race

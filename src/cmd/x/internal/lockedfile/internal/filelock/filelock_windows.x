@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build windows
 
-// X 0.0.2 — src/cmd/go/internal/lockedfile/internal/filelock/filelock_windows.x
+// X 0.0.3 — src/cmd/go/internal/lockedfile/internal/filelock/filelock_windows.x
 module filelock
 
 import internal.syscall.windows

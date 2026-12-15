@@ -7,7 +7,7 @@
 // MD5 is cryptographically broken and should not be used for secure
 // applications.
 
-// X 0.0.2 — src/crypto/md5/md5.x
+// X 0.0.3 — src/crypto/md5/md5.x
 module md5
 
 import crypto

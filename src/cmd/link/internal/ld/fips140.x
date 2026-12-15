@@ -93,7 +93,7 @@
 // compare /tmp/fips.o and /tmp/fipscheck.o to find the differences.
 // 
 
-// X 0.0.2 — src/cmd/link/internal/ld/fips140.x
+// X 0.0.3 — src/cmd/link/internal/ld/fips140.x
 module ld
 
 import bufio

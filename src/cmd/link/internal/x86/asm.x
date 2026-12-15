@@ -28,7 +28,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-// X 0.0.2 — src/cmd/link/internal/x86/asm.x
+// X 0.0.3 — src/cmd/link/internal/x86/asm.x
 module x86
 
 import cmd.internal.objabi

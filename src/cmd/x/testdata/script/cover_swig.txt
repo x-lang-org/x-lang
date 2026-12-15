@@ -4,7 +4,7 @@
 # for "go test -cover" runs on packages that have *.swig source files.
 
 [!exec:swig] skip
-[!cgo] skip
+[!cx] skip
 
 go test -v -count=1 -coverprofile=foo.p
 stdout 'coverage: 100.0% of statements'

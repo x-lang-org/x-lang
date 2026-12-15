@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !cmd_go_bootstrap
 
-// X 0.0.2 — src/cmd/go/internal/telemetrystats/telemetrystats.x
+// X 0.0.3 — src/cmd/go/internal/telemetrystats/telemetrystats.x
 module telemetrystats
 
 import cmd.x.internal.base
@@ -33,10 +33,10 @@ function increment_config() {
             }
         }
     }
-    if cfg::build_context.cgo_enabled {
-        counter::inc("go/cgo:enabled")
+    if cfg::build_context.cx_enabled {
+        counter::inc("go/cx:enabled")
     } else {
-        counter::inc("go/cgo:disabled")
+        counter::inc("go/cx:disabled")
     }
     counter::inc("go/platform/target/goos:" + cfg::goos)
     counter::inc("go/platform/target/goarch:" + cfg::goarch)

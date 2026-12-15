@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Tests for client.go
 
-// X 0.0.2 — src/net/http/client_test.x
+// X 0.0.3 — src/net/http/client_test.x
 module http_test
 
 import bytes

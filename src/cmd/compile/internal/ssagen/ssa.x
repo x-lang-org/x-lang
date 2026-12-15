@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/compile/internal/ssagen/ssa.x
+// X 0.0.3 — src/cmd/compile/internal/ssagen/ssa.x
 module ssagen
 
 import bufio
@@ -102,8 +102,8 @@ export function init_config() {
     ssa_caches = ([ssa::Cache])::with_length(base::flag.lower_c)
     ir::syms.assert_e2_i = typecheck::lookup_runtime_func("assertE2I")
     ir::syms.assert_e2_i2 = typecheck::lookup_runtime_func("assertE2I2")
-    ir::syms.cgo_check_memmove = typecheck::lookup_runtime_func("cgoCheckMemmove")
-    ir::syms.cgo_check_ptr_write = typecheck::lookup_runtime_func("cgoCheckPtrWrite")
+    ir::syms.cx_check_memmove = typecheck::lookup_runtime_func("cxCheckMemmove")
+    ir::syms.cx_check_ptr_write = typecheck::lookup_runtime_func("cxCheckPtrWrite")
     ir::syms.check_ptr_alignment = typecheck::lookup_runtime_func("checkptrAlignment")
     ir::syms.deferproc = typecheck::lookup_runtime_func("deferproc")
     ir::syms.deferprocat = typecheck::lookup_runtime_func("deferprocat")
@@ -318,8 +318,8 @@ function buildssa(mutable fn: &ir::Func, worker: integer, is_pgo_hot: boolean) -
     s.push_line(fn.pos())
     defer s.pop_line()
     s.hasdefer = fn.has_defer()
-    if fn.pragma & ir::CGO_UNSAFE_ARGS != 0 {
-        s.cgo_unsafe_args = true
+    if fn.pragma & ir::CX_UNSAFE_ARGS != 0 {
+        s.cx_unsafe_args = true
     }
     s.check_ptr_enabled = ir::should_check_ptr(fn, 1)
     if base::flag.cfg.instrumenting and fn.pragma & ir::NORACE == 0 and not fn.linksym().attribute.abi_wrapper() {
@@ -880,7 +880,7 @@ struct State_inner {
     line: [src::XPos],
     last_pos: src::XPos,
     panics: {FuncLine: &ssa::Block},
-    cgo_unsafe_args: boolean,
+    cx_unsafe_args: boolean,
     hasdefer: boolean,
     soft_float: boolean,
     has_open_defers: boolean,
@@ -4696,7 +4696,7 @@ function (s: &State_inner).can_ssa_name(mutable name: &ir::Name) -> boolean {
             if s.hasdefer {
                 return false
             }
-            if s.cgo_unsafe_args {
+            if s.cx_unsafe_args {
                 return false
             }
         }
@@ -6965,11 +6965,11 @@ export function (mutable e: &Ssafn).syslook(name: string) -> &obj::LSym {
         "wbMove" => {
             return ir::syms.wb_move
         }
-        "cgoCheckMemmove" => {
-            return ir::syms.cgo_check_memmove
+        "cxCheckMemmove" => {
+            return ir::syms.cx_check_memmove
         }
-        "cgoCheckPtrWrite" => {
-            return ir::syms.cgo_check_ptr_write
+        "cxCheckPtrWrite" => {
+            return ir::syms.cx_check_ptr_write
         }
     }
     e.fatalf(src::no_x_pos, "unknown Syslook func %v", name)

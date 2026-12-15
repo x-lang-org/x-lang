@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/metrics_test.x
+// X 0.0.3 — src/runtime/metrics_test.x
 module runtime_test
 
 import bytes
@@ -64,8 +64,8 @@ export function test_read_metrics(mutable t: &testing::T) {
         {
             let name = samples[i].name
             when name is {
-                "/cgo/go-to-c-calls:calls" => {
-                    check_uint64(t, name, samples[i].value.uint64(), runtime::num_cgo_call() as uint64)
+                "/cx/go-to-c-calls:calls" => {
+                    check_uint64(t, name, samples[i].value.uint64(), runtime::num_cx_call() as uint64)
                 }
                 "/memory/classes/heap/free:bytes" => {
                     check_uint64(t, name, samples[i].value.uint64(), mstats.heap_idle - mstats.heap_released)

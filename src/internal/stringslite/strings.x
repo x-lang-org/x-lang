@@ -6,7 +6,7 @@
 //
 // Tests for these functions are in the strings package.
 
-// X 0.0.2 — src/internal/stringslite/strings.x
+// X 0.0.3 — src/internal/stringslite/strings.x
 module stringslite
 
 import internal.bytealg

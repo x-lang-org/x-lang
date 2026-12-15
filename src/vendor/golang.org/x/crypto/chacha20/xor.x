@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found src the LICENSE file.
 
-// X 0.0.2 — src/vendor/golang.org/x/crypto/chacha20/xor.x
+// X 0.0.3 — src/vendor/golang.org/x/crypto/chacha20/xor.x
 module chacha20
 
 import runtime

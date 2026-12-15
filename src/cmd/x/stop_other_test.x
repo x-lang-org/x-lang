@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !(unix || (js && wasm))
 
-// X 0.0.2 — src/cmd/go/stop_other_test.x
+// X 0.0.3 — src/cmd/go/stop_other_test.x
 module main_test
 
 import os

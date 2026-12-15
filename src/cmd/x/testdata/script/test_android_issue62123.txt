@@ -1,19 +1,19 @@
-env GOOS=android GOARCH=amd64 CGO_ENABLED=0
+env GOOS=android GOARCH=amd64 CX_ENABLED=0
 
 ! go build -o $devnull cmd/buildid
-stderr 'android/amd64 requires external \(cgo\) linking, but cgo is not enabled'
-! stderr 'cannot find runtime/cgo'
+stderr 'android/amd64 requires external \(cx\) linking, but cx is not enabled'
+! stderr 'cannot find runtime/cx'
 
 ! go test -c -o $devnull os
-stderr '# os\nandroid/amd64 requires external \(cgo\) linking, but cgo is not enabled'
-! stderr 'cannot find runtime/cgo'
+stderr '# os\nandroid/amd64 requires external \(cx\) linking, but cx is not enabled'
+! stderr 'cannot find runtime/cx'
 
-env GOOS=ios GOARCH=arm64 CGO_ENABLED=0
+env GOOS=ios GOARCH=arm64 CX_ENABLED=0
 
 ! go build -o $devnull cmd/buildid
-stderr 'ios/arm64 requires external \(cgo\) linking, but cgo is not enabled'
-! stderr 'cannot find runtime/cgo'
+stderr 'ios/arm64 requires external \(cx\) linking, but cx is not enabled'
+! stderr 'cannot find runtime/cx'
 
 ! go test -c -o $devnull os
-stderr '# os\nios/arm64 requires external \(cgo\) linking, but cgo is not enabled'
-! stderr 'cannot find runtime/cgo'
+stderr '# os\nios/arm64 requires external \(cx\) linking, but cx is not enabled'
+! stderr 'cannot find runtime/cx'

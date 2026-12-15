@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/go/internal/work/gccgo.x
+// X 0.0.3 — src/cmd/go/internal/work/gccgo.x
 module work
 
 import bytes
@@ -285,8 +285,8 @@ function (tools: GccgoToolchain).link(mutable b: &Builder, root: &Action, mutabl
     let mutable afiles: [string] = []
     let mutable shlibs: [string] = []
     let mutable ldflags = b.gcc_arch_args()
-    let mutable cgoldflags: [string] = []
-    let mutable uses_cgo = false
+    let mutable cxldflags: [string] = []
+    let mutable uses_cx = false
     let mutable cxx = false
     let mutable objc = false
     let mutable fortran = false
@@ -295,17 +295,17 @@ function (tools: GccgoToolchain).link(mutable b: &Builder, root: &Action, mutabl
         objc = root.package.package_public.m_files.length() > 0
         fortran = root.package.package_public.f_files.length() > 0
     }
-    let read_cgo_flags = function(flags_file: string) -> Error {
+    let read_cx_flags = function(flags_file: string) -> Error {
         let (flags, err) = os::read_file(flags_file)
         if err != nil {
             return err
         }
-        const LDFLAGS_PREFIX = "_CGO_LDFLAGS="
+        const LDFLAGS_PREFIX = "_CX_LDFLAGS="
         for line in strings::split_seq(flags as string, "\n") {
             if strings::has_prefix(line, LDFLAGS_PREFIX) {
                 let flag = line[LDFLAGS_PREFIX.length()..]
                 if flag != "-g" and not strings::has_prefix(flag, "-O") {
-                    cgoldflags = cgoldflags.appending(flag)
+                    cxldflags = cxldflags.appending(flag)
                 }
             }
         }
@@ -316,7 +316,7 @@ function (tools: GccgoToolchain).link(mutable b: &Builder, root: &Action, mutabl
         ar_args = ["-X64"]
     }
     let mutable new_id = 0
-    let read_and_remove_cgo_flags = function(archive: string) -> (string, Error) {
+    let read_and_remove_cx_flags = function(archive: string) -> (string, Error) {
         new_id += 1
         let new_archive = root.objdir + fmt::sprintf("_pkg%d_.a", new_id)
         {
@@ -326,20 +326,20 @@ function (tools: GccgoToolchain).link(mutable b: &Builder, root: &Action, mutabl
             }
         }
         if cfg::build_n or cfg::build_x {
-            sh.show_cmd("", "ar d %s _cgo_flags", new_archive)
+            sh.show_cmd("", "ar d %s _cx_flags", new_archive)
             if cfg::build_n {
                 return ("", nil)
             }
         }
-        let mutable err = sh.run(root.objdir, desc, nil, tools.ar(), ar_args, "x", new_archive, "_cgo_flags")
+        let mutable err = sh.run(root.objdir, desc, nil, tools.ar(), ar_args, "x", new_archive, "_cx_flags")
         if err != nil {
             return ("", err)
         }
-        err = sh.run(".", desc, nil, tools.ar(), ar_args, "d", new_archive, "_cgo_flags")
+        err = sh.run(".", desc, nil, tools.ar(), ar_args, "d", new_archive, "_cx_flags")
         if err != nil {
             return ("", err)
         }
-        err = read_cgo_flags(filepath::join(root.objdir, "_cgo_flags"))
+        err = read_cx_flags(filepath::join(root.objdir, "_cx_flags"))
         if err != nil {
             return ("", err)
         }
@@ -374,9 +374,9 @@ function (tools: GccgoToolchain).link(mutable b: &Builder, root: &Action, mutabl
         }
         if p != nil {
             let mutable target = a.built
-            if p.uses_cgo() or p.uses_swig() {
+            if p.uses_cx() or p.uses_swig() {
                 let mutable err: Error = nil
-                (target, err) = read_and_remove_cgo_flags(target)
+                (target, err) = read_and_remove_cx_flags(target)
                 if err != nil {
                     continue
                 }
@@ -388,11 +388,11 @@ function (tools: GccgoToolchain).link(mutable b: &Builder, root: &Action, mutabl
         if a.package == nil {
             continue
         }
-        if a.package.package_public.cgo_files.length() > 0 {
-            uses_cgo = true
+        if a.package.package_public.cx_files.length() > 0 {
+            uses_cx = true
         }
         if a.package.uses_swig() {
-            uses_cgo = true
+            uses_cx = true
         }
         if a.package.package_public.cxx_files.length() > 0 or a.package.package_public.swig_cxx_files.length() > 0 {
             cxx = true
@@ -413,8 +413,8 @@ function (tools: GccgoToolchain).link(mutable b: &Builder, root: &Action, mutabl
     ldflags = ldflags.extend(whole_archive)
     ldflags = ldflags.extend(afiles)
     ldflags = ldflags.extend(no_whole_archive)
-    ldflags = ldflags.extend(cgoldflags)
-    ldflags = ldflags.extend(env_list("CGO_LDFLAGS", ""))
+    ldflags = ldflags.extend(cxldflags)
+    ldflags = ldflags.extend(env_list("CX_LDFLAGS", ""))
     if cfg::goos != "aix" {
         ldflags = str::string_list("-Wl,-(", ldflags, "-Wl,-)")
     }
@@ -438,7 +438,7 @@ function (tools: GccgoToolchain).link(mutable b: &Builder, root: &Action, mutabl
     let go_lib_begin = str::string_list(whole_archive, "-lgolibbegin", no_whole_archive)
     when buildmode is {
         "exe" => {
-            if uses_cgo and cfg::goos == "linux" {
+            if uses_cx and cfg::goos == "linux" {
                 ldflags = ldflags.appending("-Wl,-E")
             }
         }
@@ -588,18 +588,18 @@ function (tools: GccgoToolchain).gccgo_clean_pkgpath(b: &Builder, p: &load::Pack
     return gccgo_to_symbol_func(gccgo_pkgpath(p))
 }
 
-let mutable gccgo_supports_cgo_incomplete_once: sync::Once
+let mutable gccgo_supports_cx_incomplete_once: sync::Once
 
-let mutable gccgo_supports_cgo_incomplete: boolean
+let mutable gccgo_supports_cx_incomplete: boolean
 
-const GCCGO_SUPPORTS_CGO_INCOMPLETE_CODE = "\npackage p\n\nimport \"runtime/cgo\"\n\ntype I cgo.Incomplete\n"
+const GCCGO_SUPPORTS_CX_INCOMPLETE_CODE = "\npackage p\n\nimport \"runtime/cx\"\n\ntype I cx.Incomplete\n"
 
-// GccgoToolchain.supports_cgo_incomplete reports whether the gccgo/GoLLVM compiler
-// being used supports cgo.Incomplete, which was added in GCC 13.
+// GccgoToolchain.supports_cx_incomplete reports whether the gccgo/GoLLVM compiler
+// being used supports cx.Incomplete, which was added in GCC 13.
 // This takes an Action only for output reporting purposes.
 // The result value is unrelated to the Action.
-function (tools: GccgoToolchain).supports_cgo_incomplete(mutable b: &Builder, a: &Action) -> boolean {
-    gccgo_supports_cgo_incomplete_once.do(function() {
+function (tools: GccgoToolchain).supports_cx_incomplete(mutable b: &Builder, a: &Action) -> boolean {
+    gccgo_supports_cx_incomplete_once.do(function() {
         let mutable sh = b.shell(a)
         let fail = function(err: Error) {
             fmt::fprintf(os::stderr, "cmd/go: %v\n", err)
@@ -610,7 +610,7 @@ function (tools: GccgoToolchain).supports_cgo_incomplete(mutable b: &Builder, a:
         if cfg::build_n {
             tmpdir = os::temp_dir()
         }
-        let (mutable f, mutable err) = os::create_temp(tmpdir, "*_gccgo_cgoincomplete.go")
+        let (mutable f, mutable err) = os::create_temp(tmpdir, "*_gccgo_cxincomplete.go")
         if err != nil {
             fail(err)
         }
@@ -618,7 +618,7 @@ function (tools: GccgoToolchain).supports_cgo_incomplete(mutable b: &Builder, a:
         f.close()
         defer os::remove(fn)
         {
-            let err = os::write_file(fn, GCCGO_SUPPORTS_CGO_INCOMPLETE_CODE as [byte], 0o644)
+            let err = os::write_file(fn, GCCGO_SUPPORTS_CX_INCOMPLETE_CODE as [byte], 0o644)
             if err != nil {
                 fail(err)
             }
@@ -633,11 +633,11 @@ function (tools: GccgoToolchain).supports_cgo_incomplete(mutable b: &Builder, a:
         cmd.stdout = &buf
         cmd.stderr = &buf
         err = cmd.run()
-        gccgo_supports_cgo_incomplete = err == nil
+        gccgo_supports_cx_incomplete = err == nil
         if cfg::build_n or cfg::build_x {
             let desc = sh.fmt_cmd(tmpdir, "%s -c -o %s %s", tools.compiler(), on, fn)
             sh.report_cmd(desc, tmpdir, buf.bytes(), nil)
         }
     })
-    return gccgo_supports_cgo_incomplete
+    return gccgo_supports_cx_incomplete
 }

@@ -7,7 +7,7 @@
 // Ideas stolen from the Swift Java compiler:
 // https://bitsavers.org/pdf/dec/tech_reports/WRL-2000-2.pdf
 
-// X 0.0.2 — src/cmd/compile/internal/ssa/_gen/rulegen.x
+// X 0.0.3 — src/cmd/compile/internal/ssa/_gen/rulegen.x
 module main
 
 import bufio

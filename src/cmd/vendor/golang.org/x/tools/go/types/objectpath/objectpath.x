@@ -21,7 +21,7 @@
 // The For(obj) function always returns one of these paths, arbitrarily
 // but consistently.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/types/objectpath/objectpath.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/tools/go/types/objectpath/objectpath.x
 module objectpath
 
 import encoding.binary

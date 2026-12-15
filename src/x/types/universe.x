@@ -5,7 +5,7 @@
 // license that can be found in the LICENSE file.
 // This file sets up the universe scope and the unsafe package.
 
-// X 0.0.2 — src/x/types/universe.x
+// X 0.0.3 — src/x/types/universe.x
 module types
 
 import x.constant

@@ -6,7 +6,7 @@
 //
 // This package should not use features of the analysis API other than [Edit].
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/internal/refactor/refactor.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/tools/internal/refactor/refactor.x
 module refactor
 
 import fmt

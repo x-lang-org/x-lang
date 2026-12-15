@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix || windows || wasip1
 
-// X 0.0.2 — src/os/root_openat.x
+// X 0.0.3 — src/os/root_openat.x
 module os
 
 import io.fs

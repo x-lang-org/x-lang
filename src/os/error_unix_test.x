@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix || (js && wasm) || wasip1
 
-// X 0.0.2 — src/os/error_unix_test.x
+// X 0.0.3 — src/os/error_unix_test.x
 module os_test
 
 import io.fs

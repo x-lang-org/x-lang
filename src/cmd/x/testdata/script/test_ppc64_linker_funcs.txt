@@ -7,7 +7,7 @@
 # Verifies golang.org/issue/52366 for linux/ppc64le
 [!GOOS:linux] skip
 [!compiler:gc] skip
-[!cgo] skip
+[!cx] skip
 [!GOARCH:ppc64le] skip
 
 go build -ldflags='-linkmode=internal'
@@ -25,7 +25,7 @@ module abitest
 package main
 
 /*
-#cgo CFLAGS: -Os
+#cx CFLAGS: -Os
 
 int foo_fpr() {
         asm volatile("":::"fr31","fr30","fr29","fr28");

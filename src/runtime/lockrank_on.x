@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build goexperiment.staticlockranking
 
-// X 0.0.2 — src/runtime/lockrank_on.x
+// X 0.0.3 — src/runtime/lockrank_on.x
 module runtime
 
 import internal.runtime.atomic

@@ -101,7 +101,7 @@
 // by a final event with Action == "bench" or "fail".
 // Benchmarks have no events with Action == "pause".
 
-// X 0.0.2 — src/cmd/test2json/main.x
+// X 0.0.3 — src/cmd/test2json/main.x
 module main
 
 import flag

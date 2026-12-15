@@ -5,7 +5,7 @@
 // MIPS (MIPS64) instruction set, to minimize its interaction
 // with the core of the assembler.
 
-// X 0.0.2 — src/cmd/asm/internal/arch/mips.x
+// X 0.0.3 — src/cmd/asm/internal/arch/mips.x
 module arch
 
 import cmd.internal.obj

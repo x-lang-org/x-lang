@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build darwin || openbsd
 
-// X 0.0.2 — src/runtime/sys_libc.x
+// X 0.0.3 — src/runtime/sys_libc.x
 module runtime
 
 import internal.runtime.sys
@@ -28,7 +28,7 @@ function libc_call(fn: unsafe::Pointer, arg: unsafe::Pointer) -> int32 {
     } else {
         mp = nil
     }
-    let res = asmcgocall(fn, arg)
+    let res = asmcxcall(fn, arg)
     if mp != nil {
         mp.libcallsp = 0
     }

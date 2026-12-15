@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // These examples demonstrate more intricate uses of the flag package.
 
-// X 0.0.2 — src/flag/example_test.x
+// X 0.0.3 — src/flag/example_test.x
 module flag_test
 
 import errors

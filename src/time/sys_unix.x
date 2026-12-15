@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix || (js && wasm) || wasip1
 
-// X 0.0.2 — src/time/sys_unix.x
+// X 0.0.3 — src/time/sys_unix.x
 module time
 
 import errors

@@ -8,7 +8,7 @@
 // Translated from Perl generating GNU assembly into
 // #defines generating 6a assembly by the Go Authors.
 
-// X 0.0.2 — src/crypto/md5/_asm/md5block_amd64_asm.x
+// X 0.0.3 — src/crypto/md5/_asm/md5block_amd64_asm.x
 module main
 
 import "github.com/mmcloughlin/avo/build" as .

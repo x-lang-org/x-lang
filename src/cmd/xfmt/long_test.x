@@ -5,7 +5,7 @@
 // To test specific files provide a list of comma-separated
 // filenames via the -files flag: go test -files=gofmt.go .
 
-// X 0.0.2 — src/cmd/gofmt/long_test.x
+// X 0.0.3 — src/cmd/gofmt/long_test.x
 module main
 
 import bytes

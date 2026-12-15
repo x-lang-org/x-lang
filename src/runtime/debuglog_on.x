@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build debuglog
 
-// X 0.0.2 — src/runtime/debuglog_on.x
+// X 0.0.3 — src/runtime/debuglog_on.x
 module runtime
 
 import unsafe as _

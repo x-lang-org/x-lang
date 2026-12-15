@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/net/conf.x
+// X 0.0.3 — src/net/conf.x
 module net
 
 import errors
@@ -17,9 +17,9 @@ import sync
 // Conf is used to determine name resolution configuration.
 struct Conf {
     net_go: boolean,
-    net_cgo: boolean,
+    net_cx: boolean,
     dns_debug_level: integer,
-    prefer_cgo: boolean,
+    prefer_cx: boolean,
     goos: string,
     mdns_test: MdnsTest,
 }
@@ -48,36 +48,36 @@ function system_conf() -> &Conf {
 function init_conf_val() {
     let (dns_mode, debug_level) = go_debug_net_dns()
     conf_val.net_go = NET_GO_BUILD_TAG or dns_mode == "go"
-    conf_val.net_cgo = NET_CGO_BUILD_TAG or dns_mode == "cgo"
+    conf_val.net_cx = NET_CX_BUILD_TAG or dns_mode == "cx"
     conf_val.dns_debug_level = debug_level
     if conf_val.dns_debug_level > 0 {
         defer function() {
             if conf_val.dns_debug_level > 1 {
-                println("go package net: confVal.netCgo =", conf_val.net_cgo, " netGo =", conf_val.net_go)
+                println("go package net: confVal.netCx =", conf_val.net_cx, " netGo =", conf_val.net_go)
             }
-            if dns_mode != "go" and dns_mode != "cgo" and dns_mode != "" {
+            if dns_mode != "go" and dns_mode != "cx" and dns_mode != "" {
                 println("go package net: GODEBUG=netdns contains an invalid dns mode, ignoring it")
             }
             when {
-                NET_GO_BUILD_TAG or not CGO_AVAILABLE => {
-                    if dns_mode == "cgo" {
-                        println("go package net: ignoring GODEBUG=netdns=cgo as the binary was compiled without support for the cgo resolver")
+                NET_GO_BUILD_TAG or not CX_AVAILABLE => {
+                    if dns_mode == "cx" {
+                        println("go package net: ignoring GODEBUG=netdns=cx as the binary was compiled without support for the cx resolver")
                     } else {
                         println("go package net: using the Go DNS resolver")
                     }
                 }
-                NET_CGO_BUILD_TAG => {
+                NET_CX_BUILD_TAG => {
                     if dns_mode == "go" {
                         println("go package net: GODEBUG setting forcing use of the Go resolver")
                     } else {
-                        println("go package net: using the cgo DNS resolver")
+                        println("go package net: using the cx DNS resolver")
                     }
                 }
                 _ => {
                     if dns_mode == "go" {
                         println("go package net: GODEBUG setting forcing use of the Go resolver")
-                    } else if dns_mode == "cgo" {
-                        println("go package net: GODEBUG setting forcing use of the cgo resolver")
+                    } else if dns_mode == "cx" {
+                        println("go package net: GODEBUG setting forcing use of the cx resolver")
                     } else {
                         println("go package net: dynamic selection of DNS resolver")
                     }
@@ -85,12 +85,12 @@ function init_conf_val() {
             }
         }()
     }
-    conf_val.prefer_cgo = false
-    if not CGO_AVAILABLE {
+    conf_val.prefer_cx = false
+    if not CX_AVAILABLE {
         return
     }
-    if goos_prefers_cgo() {
-        conf_val.prefer_cgo = true
+    if goos_prefers_cx() {
+        conf_val.prefer_cx = true
         return
     }
     when runtime::GOOS is {
@@ -100,18 +100,18 @@ function init_conf_val() {
     }
     let (_, local_domain_defined) = os::lookup_env("LOCALDOMAIN")
     if local_domain_defined or os::getenv("RES_OPTIONS") != "" or os::getenv("HOSTALIASES") != "" {
-        conf_val.prefer_cgo = true
+        conf_val.prefer_cx = true
         return
     }
     if runtime::GOOS == "openbsd" and os::getenv("ASR_CONFIG") != "" {
-        conf_val.prefer_cgo = true
+        conf_val.prefer_cx = true
         return
     }
 }
 
-// goos_prefers_cgo reports whether the GOOS value passed in prefers
-// the cgo resolver.
-function goos_prefers_cgo() -> boolean {
+// goos_prefers_cx reports whether the GOOS value passed in prefers
+// the cx resolver.
+function goos_prefers_cx() -> boolean {
     when runtime::GOOS is {
         "windows" | "plan9" => {
             return true
@@ -130,9 +130,9 @@ function goos_prefers_cgo() -> boolean {
 
 // Conf.must_use_go_resolver reports whether a DNS lookup of any sort is
 // required to use the go resolver. The provided Resolver is optional.
-// This will report true if the cgo resolver is not available.
+// This will report true if the cx resolver is not available.
 function (c: &Conf).must_use_go_resolver(mutable r: &Resolver) -> boolean {
-    if not CGO_AVAILABLE {
+    if not CX_AVAILABLE {
         return true
     }
     if runtime::GOOS == "plan9" {
@@ -170,20 +170,20 @@ function (mutable c: &Conf).host_lookup_order(r: &Resolver, hostname: string) ->
 function (mutable c: &Conf).lookup_order(r: &Resolver, mutable hostname: string) -> (HostLookupOrder, &DnsConfig) {
     let mutable dns_conf: &DnsConfig = nil
     let mutable fallback_order: HostLookupOrder = 0
-    let mutable can_use_cgo: boolean = false
+    let mutable can_use_cx: boolean = false
     if c.must_use_go_resolver(r) {
         fallback_order = HOST_LOOKUP_FILES_DNS
-        can_use_cgo = false
-    } else if c.net_cgo {
-        return (HOST_LOOKUP_CGO, nil)
-    } else if c.prefer_cgo {
-        return (HOST_LOOKUP_CGO, nil)
+        can_use_cx = false
+    } else if c.net_cx {
+        return (HOST_LOOKUP_CX, nil)
+    } else if c.prefer_cx {
+        return (HOST_LOOKUP_CX, nil)
     } else {
         if bytealg::index_byte_string(hostname, '\\') != -1 or bytealg::index_byte_string(hostname, '%') != -1 {
-            return (HOST_LOOKUP_CGO, nil)
+            return (HOST_LOOKUP_CX, nil)
         }
-        fallback_order = HOST_LOOKUP_CGO
-        can_use_cgo = true
+        fallback_order = HOST_LOOKUP_CX
+        can_use_cx = true
     }
     when c.goos is {
         "windows" | "plan9" | "android" | "ios" => {
@@ -191,11 +191,11 @@ function (mutable c: &Conf).lookup_order(r: &Resolver, mutable hostname: string)
         }
     }
     dns_conf = get_system_dns_config()
-    if can_use_cgo and dns_conf.err != nil and not errors::is(dns_conf.err, fs::err_not_exist) and not errors::is(dns_conf.err, fs::err_permission) {
-        return (HOST_LOOKUP_CGO, dns_conf)
+    if can_use_cx and dns_conf.err != nil and not errors::is(dns_conf.err, fs::err_not_exist) and not errors::is(dns_conf.err, fs::err_permission) {
+        return (HOST_LOOKUP_CX, dns_conf)
     }
-    if can_use_cgo and dns_conf.unknown_opt {
-        return (HOST_LOOKUP_CGO, dns_conf)
+    if can_use_cx and dns_conf.unknown_opt {
+        return (HOST_LOOKUP_CX, dns_conf)
     }
     if c.goos == "openbsd" {
         if errors::is(dns_conf.err, fs::err_not_exist) {
@@ -236,8 +236,8 @@ function (mutable c: &Conf).lookup_order(r: &Resolver, mutable hostname: string)
     let nss = get_system_nss()
     let srcs = nss.sources["hosts"]
     if errors::is(nss.err, fs::err_not_exist) or (nss.err == nil and srcs.length() == 0) {
-        if can_use_cgo and c.goos == "solaris" {
-            return (HOST_LOOKUP_CGO, dns_conf)
+        if can_use_cx and c.goos == "solaris" {
+            return (HOST_LOOKUP_CX, dns_conf)
         }
         return (HOST_LOOKUP_FILES_DNS, dns_conf)
     }
@@ -251,8 +251,8 @@ function (mutable c: &Conf).lookup_order(r: &Resolver, mutable hostname: string)
     let mutable first: string = ""
     for (i, src) in srcs {
         if src.source == "files" or src.source == "dns" {
-            if can_use_cgo and not src.standard_criteria() {
-                return (HOST_LOOKUP_CGO, dns_conf)
+            if can_use_cx and not src.standard_criteria() {
+                return (HOST_LOOKUP_CX, dns_conf)
             }
             if src.source == "files" {
                 files_source = true
@@ -266,28 +266,28 @@ function (mutable c: &Conf).lookup_order(r: &Resolver, mutable hostname: string)
             }
             continue
         }
-        if can_use_cgo {
+        if can_use_cx {
             when {
                 hostname != "" and src.source == "myhostname" => {
                     if is_localhost(hostname) or is_gateway(hostname) or is_outbound(hostname) {
-                        return (HOST_LOOKUP_CGO, dns_conf)
+                        return (HOST_LOOKUP_CX, dns_conf)
                     }
                     let (hn, err) = get_hostname()
                     if err != nil or strings_equal_fold(hostname, hn) {
-                        return (HOST_LOOKUP_CGO, dns_conf)
+                        return (HOST_LOOKUP_CX, dns_conf)
                     }
                     continue
                 }
                 hostname != "" and stringslite::has_prefix(src.source, "mdns") => {
                     if strings_has_suffix_fold(hostname, ".local") {
-                        return (HOST_LOOKUP_CGO, dns_conf)
+                        return (HOST_LOOKUP_CX, dns_conf)
                     }
                     let mutable have_mdns_allow: boolean = false
                     when c.mdns_test is {
                         MDNS_FROM_SYSTEM => {
                             let (_, err) = os::stat("/etc/mdns.allow")
                             if err != nil and not errors::is(err, fs::err_not_exist) {
-                                return (HOST_LOOKUP_CGO, dns_conf)
+                                return (HOST_LOOKUP_CX, dns_conf)
                             }
                             have_mdns_allow = err == nil
                         }
@@ -299,12 +299,12 @@ function (mutable c: &Conf).lookup_order(r: &Resolver, mutable hostname: string)
                         }
                     }
                     if have_mdns_allow {
-                        return (HOST_LOOKUP_CGO, dns_conf)
+                        return (HOST_LOOKUP_CX, dns_conf)
                     }
                     continue
                 }
                 _ => {
-                    return (HOST_LOOKUP_CGO, dns_conf)
+                    return (HOST_LOOKUP_CX, dns_conf)
                 }
             }
         }
@@ -348,11 +348,11 @@ let mutable netdns = godebug::new("netdns")
 // The netdns value can be of the form:
 // 1       // debug level 1
 // 2       // debug level 2
-// cgo     // use cgo for DNS lookups
+// cx     // use cx for DNS lookups
 // go      // use go for DNS lookups
-// cgo+1   // use cgo for DNS lookups + debug level 1
-// 1+cgo   // same
-// cgo+2   // same, but debug level 2
+// cx+1   // use cx for DNS lookups + debug level 1
+// 1+cx   // same
+// cx+2   // same, but debug level 2
 // etc.
 function go_debug_net_dns() -> (string, integer) {
     let mutable dns_mode: string = ""

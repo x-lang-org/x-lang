@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build aix || darwin || netbsd || openbsd || plan9 || solaris || windows
 
-// X 0.0.2 — src/runtime/lock_sema.x
+// X 0.0.3 — src/runtime/lock_sema.x
 module runtime
 
 import internal.runtime.atomic
@@ -49,14 +49,14 @@ function notesleep(mutable n: &Note) {
         return
     }
     gp.m.blocked = true
-    if *cgo_yield_inner == nil {
+    if *cx_yield_inner == nil {
         semasleep(-1)
     } else {
         // Sleep for an arbitrary-but-moderate interval to poll libc interceptors.
         const NS = 10e6
         while atomic::loaduintptr(&n.key) == 0 {
             semasleep(NS)
-            asmcgocall(*cgo_yield_inner, nil)
+            asmcxcall(*cx_yield_inner, nil)
         }
     }
     gp.m.blocked = false
@@ -73,13 +73,13 @@ function notetsleep_internal(mutable n: &Note, mutable ns: int64, mutable gp: &G
     }
     if ns < 0 {
         gp.m.blocked = true
-        if *cgo_yield_inner == nil {
+        if *cx_yield_inner == nil {
             semasleep(-1)
         } else {
             // Sleep in arbitrary-but-moderate intervals to poll libc interceptors.
             const NS = 10e6
             while semasleep(NS) < 0 {
-                asmcgocall(*cgo_yield_inner, nil)
+                asmcxcall(*cx_yield_inner, nil)
             }
         }
         gp.m.blocked = false
@@ -88,15 +88,15 @@ function notetsleep_internal(mutable n: &Note, mutable ns: int64, mutable gp: &G
     deadline = nanotime_inner() + ns
     loop {
         gp.m.blocked = true
-        if *cgo_yield_inner != nil and ns > 10e6 {
+        if *cx_yield_inner != nil and ns > 10e6 {
             ns = 10e6
         }
         if semasleep(ns) >= 0 {
             gp.m.blocked = false
             return true
         }
-        if *cgo_yield_inner != nil {
-            asmcgocall(*cgo_yield_inner, nil)
+        if *cx_yield_inner != nil {
+            asmcxcall(*cx_yield_inner, nil)
         }
         gp.m.blocked = false
         ns = deadline - nanotime_inner()

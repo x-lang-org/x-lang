@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/net/lookup_windows.x
+// X 0.0.3 — src/net/lookup_windows.x
 module net
 
 import context
@@ -13,10 +13,10 @@ import syscall
 import time
 import unsafe
 
-// CGO_AVAILABLE set to true to indicate that the cgo resolver
-// is available on Windows. Note that on Windows the cgo resolver
-// does not actually use cgo.
-const CGO_AVAILABLE = true
+// CX_AVAILABLE set to true to indicate that the cx resolver
+// is available on Windows. Note that on Windows the cx resolver
+// does not actually use cx.
+const CX_AVAILABLE = true
 
 const DNS_ERROR_RCODE_NAME_ERROR = 9003 as syscall::Errno
 
@@ -104,7 +104,7 @@ function (mutable r: &Resolver).lookup_host_inner(ctx: context::Context, name: s
 function (mutable r: &Resolver).lookup_ip_inner(ctx: context::Context, network: string, name: string) -> ([IPAddr], Error) {
     {
         let (order, conf) = system_conf().host_lookup_order(r, name)
-        if order != HOST_LOOKUP_CGO {
+        if order != HOST_LOOKUP_CX {
             return r.go_lookup_ip(ctx, network, name, order, conf)
         }
     }
@@ -265,7 +265,7 @@ function (r: &Resolver).lookup_port_inner(ctx: context::Context, network: string
 function (mutable r: &Resolver).lookup_cname_inner(ctx: context::Context, name: string) -> (string, Error) {
     {
         let (order, conf) = system_conf().host_lookup_order(r, name)
-        if order != HOST_LOOKUP_CGO {
+        if order != HOST_LOOKUP_CX {
             return r.go_lookup_cname(ctx, name, order, conf)
         }
     }
@@ -417,7 +417,7 @@ function (mutable r: &Resolver).lookup_txt_inner(ctx: context::Context, name: st
 function (mutable r: &Resolver).lookup_addr_inner(ctx: context::Context, addr: string) -> ([string], Error) {
     {
         let (order, conf) = system_conf().addr_lookup_order(r, addr)
-        if order != HOST_LOOKUP_CGO {
+        if order != HOST_LOOKUP_CX {
             return r.go_lookup_ptr(ctx, addr, order, conf)
         }
     }

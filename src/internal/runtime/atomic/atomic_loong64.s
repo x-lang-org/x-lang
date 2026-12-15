@@ -3,7 +3,6 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 
 // func Cas(ptr *int32, old, new int32) bool
@@ -19,7 +18,7 @@ TEXT ·Cas(SB), NOSPLIT, $0-17
 	MOVW	old+8(FP), R5
 	MOVW	new+12(FP), R6
 
-	MOVBU	internal∕cpu·Loong64+const_offsetLOONG64HasLAMCAS(SB), R8
+	MOVBU	internal∕cpu·Loong64+const_OFFSET_LOONG64_HAS_LAMCAS(SB), R8
 	BEQ	R8, ll_sc
 	MOVV	R5, R7  // backup old value
 	AMCASDBW	R6, (R4), R5
@@ -61,7 +60,7 @@ TEXT ·Cas64(SB), NOSPLIT, $0-25
 	MOVV	old+8(FP), R5
 	MOVV	new+16(FP), R6
 
-	MOVBU	internal∕cpu·Loong64+const_offsetLOONG64HasLAMCAS(SB), R8
+	MOVBU	internal∕cpu·Loong64+const_OFFSET_LOONG64_HAS_LAMCAS(SB), R8
 	BEQ	R8, ll_sc_64
 	MOVV	R5, R7  // backup old value
 	AMCASDBV	R6, (R4), R5
@@ -244,7 +243,7 @@ TEXT ·Store8(SB), NOSPLIT, $0-9
 TEXT ·Store(SB), NOSPLIT, $0-12
 	MOVV	ptr+0(FP), R4
 	MOVW	val+8(FP), R5
-	MOVBU	internal∕cpu·Loong64+const_offsetLoong64HasDBAR_HINTS(SB), R6
+	MOVBU	internal∕cpu·Loong64+const_OFFSET_LOONG64_HAS_DBAR_HINTS(SB), R6
 	BEQ	R6, _variant_
 	// StoreRelease barrier
 	DBAR	$0x12
@@ -258,7 +257,7 @@ _variant_:
 TEXT ·Store64(SB), NOSPLIT, $0-16
 	MOVV	ptr+0(FP), R4
 	MOVV	val+8(FP), R5
-	MOVBU	internal∕cpu·Loong64+const_offsetLoong64HasDBAR_HINTS(SB), R6
+	MOVBU	internal∕cpu·Loong64+const_OFFSET_LOONG64_HAS_DBAR_HINTS(SB), R6
 	BEQ	R6, _variant_
 	// StoreRelease barrier
 	DBAR	$0x12

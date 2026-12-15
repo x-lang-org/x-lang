@@ -3,7 +3,6 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 
 TEXT ·Casint32(SB), NOSPLIT, $0-17
@@ -130,7 +129,7 @@ TEXT ·Xchg8(SB), NOSPLIT, $0-17
 	MOVD	ptr+0(FP), R0
 	MOVB	new+8(FP), R1
 #ifndef GOARM64_LSE
-	MOVBU	internal∕cpu·ARM64+const_offsetARM64HasATOMICS(SB), R4
+	MOVBU	internal∕cpu·ARM64+const_OFFSET_ARM64_HAS_ATOMICS(SB), R4
 	CBZ 	R4, load_store_loop
 #endif
 	SWPALB	R1, (R0), R2
@@ -154,7 +153,7 @@ TEXT ·Xchg(SB), NOSPLIT, $0-20
 	MOVD	ptr+0(FP), R0
 	MOVW	new+8(FP), R1
 #ifndef GOARM64_LSE
-	MOVBU	internal∕cpu·ARM64+const_offsetARM64HasATOMICS(SB), R4
+	MOVBU	internal∕cpu·ARM64+const_OFFSET_ARM64_HAS_ATOMICS(SB), R4
 	CBZ 	R4, load_store_loop
 #endif
 	SWPALW	R1, (R0), R2
@@ -178,7 +177,7 @@ TEXT ·Xchg64(SB), NOSPLIT, $0-24
 	MOVD	ptr+0(FP), R0
 	MOVD	new+8(FP), R1
 #ifndef GOARM64_LSE
-	MOVBU	internal∕cpu·ARM64+const_offsetARM64HasATOMICS(SB), R4
+	MOVBU	internal∕cpu·ARM64+const_OFFSET_ARM64_HAS_ATOMICS(SB), R4
 	CBZ 	R4, load_store_loop
 #endif
 	SWPALD	R1, (R0), R2
@@ -206,7 +205,7 @@ TEXT ·Cas(SB), NOSPLIT, $0-17
 	MOVW	old+8(FP), R1
 	MOVW	new+12(FP), R2
 #ifndef GOARM64_LSE
-	MOVBU	internal∕cpu·ARM64+const_offsetARM64HasATOMICS(SB), R4
+	MOVBU	internal∕cpu·ARM64+const_OFFSET_ARM64_HAS_ATOMICS(SB), R4
 	CBZ 	R4, load_store_loop
 #endif
 	MOVD	R1, R3
@@ -241,7 +240,7 @@ TEXT ·Cas64(SB), NOSPLIT, $0-25
 	MOVD	old+8(FP), R1
 	MOVD	new+16(FP), R2
 #ifndef GOARM64_LSE
-	MOVBU	internal∕cpu·ARM64+const_offsetARM64HasATOMICS(SB), R4
+	MOVBU	internal∕cpu·ARM64+const_OFFSET_ARM64_HAS_ATOMICS(SB), R4
 	CBZ 	R4, load_store_loop
 #endif
 	MOVD	R1, R3
@@ -271,7 +270,7 @@ TEXT ·Xadd(SB), NOSPLIT, $0-20
 	MOVD	ptr+0(FP), R0
 	MOVW	delta+8(FP), R1
 #ifndef GOARM64_LSE
-	MOVBU	internal∕cpu·ARM64+const_offsetARM64HasATOMICS(SB), R4
+	MOVBU	internal∕cpu·ARM64+const_OFFSET_ARM64_HAS_ATOMICS(SB), R4
 	CBZ 	R4, load_store_loop
 #endif
 	LDADDALW	R1, (R0), R2
@@ -296,7 +295,7 @@ TEXT ·Xadd64(SB), NOSPLIT, $0-24
 	MOVD	ptr+0(FP), R0
 	MOVD	delta+8(FP), R1
 #ifndef GOARM64_LSE
-	MOVBU	internal∕cpu·ARM64+const_offsetARM64HasATOMICS(SB), R4
+	MOVBU	internal∕cpu·ARM64+const_OFFSET_ARM64_HAS_ATOMICS(SB), R4
 	CBZ 	R4, load_store_loop
 #endif
 	LDADDALD	R1, (R0), R2
@@ -326,7 +325,7 @@ TEXT ·And8(SB), NOSPLIT, $0-9
 	MOVD	ptr+0(FP), R0
 	MOVB	val+8(FP), R1
 #ifndef GOARM64_LSE
-	MOVBU	internal∕cpu·ARM64+const_offsetARM64HasATOMICS(SB), R4
+	MOVBU	internal∕cpu·ARM64+const_OFFSET_ARM64_HAS_ATOMICS(SB), R4
 	CBZ 	R4, load_store_loop
 #endif
 	MVN 	R1, R2
@@ -345,7 +344,7 @@ TEXT ·Or8(SB), NOSPLIT, $0-9
 	MOVD	ptr+0(FP), R0
 	MOVB	val+8(FP), R1
 #ifndef GOARM64_LSE
-	MOVBU	internal∕cpu·ARM64+const_offsetARM64HasATOMICS(SB), R4
+	MOVBU	internal∕cpu·ARM64+const_OFFSET_ARM64_HAS_ATOMICS(SB), R4
 	CBZ 	R4, load_store_loop
 #endif
 	LDORALB	R1, (R0), R2
@@ -364,7 +363,7 @@ TEXT ·And(SB), NOSPLIT, $0-12
 	MOVD	ptr+0(FP), R0
 	MOVW	val+8(FP), R1
 #ifndef GOARM64_LSE
-	MOVBU	internal∕cpu·ARM64+const_offsetARM64HasATOMICS(SB), R4
+	MOVBU	internal∕cpu·ARM64+const_OFFSET_ARM64_HAS_ATOMICS(SB), R4
 	CBZ 	R4, load_store_loop
 #endif
 	MVN 	R1, R2
@@ -384,7 +383,7 @@ TEXT ·Or(SB), NOSPLIT, $0-12
 	MOVD	ptr+0(FP), R0
 	MOVW	val+8(FP), R1
 #ifndef GOARM64_LSE
-	MOVBU	internal∕cpu·ARM64+const_offsetARM64HasATOMICS(SB), R4
+	MOVBU	internal∕cpu·ARM64+const_OFFSET_ARM64_HAS_ATOMICS(SB), R4
 	CBZ 	R4, load_store_loop
 #endif
 	LDORALW	R1, (R0), R2
@@ -403,7 +402,7 @@ TEXT ·Or32(SB), NOSPLIT, $0-20
 	MOVD	ptr+0(FP), R0
 	MOVW	val+8(FP), R1
 #ifndef GOARM64_LSE
-	MOVBU	internal∕cpu·ARM64+const_offsetARM64HasATOMICS(SB), R4
+	MOVBU	internal∕cpu·ARM64+const_OFFSET_ARM64_HAS_ATOMICS(SB), R4
 	CBZ 	R4, load_store_loop
 #endif
 	LDORALW	R1, (R0), R2
@@ -424,7 +423,7 @@ TEXT ·And32(SB), NOSPLIT, $0-20
 	MOVD	ptr+0(FP), R0
 	MOVW	val+8(FP), R1
 #ifndef GOARM64_LSE
-	MOVBU	internal∕cpu·ARM64+const_offsetARM64HasATOMICS(SB), R4
+	MOVBU	internal∕cpu·ARM64+const_OFFSET_ARM64_HAS_ATOMICS(SB), R4
 	CBZ 	R4, load_store_loop
 #endif
 	MVN 	R1, R2
@@ -446,7 +445,7 @@ TEXT ·Or64(SB), NOSPLIT, $0-24
 	MOVD	ptr+0(FP), R0
 	MOVD	val+8(FP), R1
 #ifndef GOARM64_LSE
-	MOVBU	internal∕cpu·ARM64+const_offsetARM64HasATOMICS(SB), R4
+	MOVBU	internal∕cpu·ARM64+const_OFFSET_ARM64_HAS_ATOMICS(SB), R4
 	CBZ 	R4, load_store_loop
 #endif
 	LDORALD	R1, (R0), R2
@@ -467,7 +466,7 @@ TEXT ·And64(SB), NOSPLIT, $0-24
 	MOVD	ptr+0(FP), R0
 	MOVD	val+8(FP), R1
 #ifndef GOARM64_LSE
-	MOVBU	internal∕cpu·ARM64+const_offsetARM64HasATOMICS(SB), R4
+	MOVBU	internal∕cpu·ARM64+const_OFFSET_ARM64_HAS_ATOMICS(SB), R4
 	CBZ 	R4, load_store_loop
 #endif
 	MVN 	R1, R2

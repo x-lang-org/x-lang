@@ -34,7 +34,7 @@ go version -m m$GOEXE
 ! stdout gccgoflags
 
 # Build and tool tags are added but not release tags.
-# "race" is included with build tags but not "cgo".
+# "race" is included with build tags but not "cx".
 go build -tags=a,b
 go version -m m$GOEXE
 stdout '^\tbuild\t-tags=a,b$'
@@ -43,41 +43,41 @@ stdout '^\tbuild\t-tags=a,b$'
 [race] ! stdout '^\tbuild\t-tags='
 [race] stdout '^\tbuild\t-race=true$'
 
-# CGO flags are separate settings.
-# CGO_ENABLED is always present.
-# Other flags are added if CGO_ENABLED is true.
-env CGO_ENABLED=0
+# CX flags are separate settings.
+# CX_ENABLED is always present.
+# Other flags are added if CX_ENABLED is true.
+env CX_ENABLED=0
 go build
 go version -m m$GOEXE
-stdout '^\tbuild\tCGO_ENABLED=0$'
-! stdout CGO_CPPFLAGS|CGO_CFLAGS|CGO_CXXFLAGS|CGO_LDFLAGS
+stdout '^\tbuild\tCX_ENABLED=0$'
+! stdout CX_CPPFLAGS|CX_CFLAGS|CX_CXXFLAGS|CX_LDFLAGS
 
-[cgo] env CGO_ENABLED=1
-[cgo] env CGO_CPPFLAGS=-DFROM_CPPFLAGS=1
-[cgo] env CGO_CFLAGS=-DFROM_CFLAGS=1
-[cgo] env CGO_CXXFLAGS=-DFROM_CXXFLAGS=1
-[cgo] env CGO_LDFLAGS=-L/extra/dir/does/not/exist
-[cgo] go build '-ldflags=all=-linkmode=external -extldflags=-L/bonus/dir/does/not/exist'
-[cgo] go version -m m$GOEXE
-[cgo] stdout '^\tbuild\t-ldflags="all=-linkmode=external -extldflags=-L/bonus/dir/does/not/exist"$'
-[cgo] stdout '^\tbuild\tCGO_ENABLED=1$'
-[cgo] stdout '^\tbuild\tCGO_CPPFLAGS=-DFROM_CPPFLAGS=1$'
-[cgo] stdout '^\tbuild\tCGO_CFLAGS=-DFROM_CFLAGS=1$'
-[cgo] stdout '^\tbuild\tCGO_CXXFLAGS=-DFROM_CXXFLAGS=1$'
-[cgo] stdout '^\tbuild\tCGO_LDFLAGS=-L/extra/dir/does/not/exist$'
+[cx] env CX_ENABLED=1
+[cx] env CX_CPPFLAGS=-DFROM_CPPFLAGS=1
+[cx] env CX_CFLAGS=-DFROM_CFLAGS=1
+[cx] env CX_CXXFLAGS=-DFROM_CXXFLAGS=1
+[cx] env CX_LDFLAGS=-L/extra/dir/does/not/exist
+[cx] go build '-ldflags=all=-linkmode=external -extldflags=-L/bonus/dir/does/not/exist'
+[cx] go version -m m$GOEXE
+[cx] stdout '^\tbuild\t-ldflags="all=-linkmode=external -extldflags=-L/bonus/dir/does/not/exist"$'
+[cx] stdout '^\tbuild\tCX_ENABLED=1$'
+[cx] stdout '^\tbuild\tCX_CPPFLAGS=-DFROM_CPPFLAGS=1$'
+[cx] stdout '^\tbuild\tCX_CFLAGS=-DFROM_CFLAGS=1$'
+[cx] stdout '^\tbuild\tCX_CXXFLAGS=-DFROM_CXXFLAGS=1$'
+[cx] stdout '^\tbuild\tCX_LDFLAGS=-L/extra/dir/does/not/exist$'
 
-# https://go.dev/issue/52372: a cgo-enabled binary should not be stamped with
-# CGO_ flags that contain paths.
-[cgo] env CGO_ENABLED=1
-[cgo] env CGO_CPPFLAGS=-DFROM_CPPFLAGS=1
-[cgo] env CGO_CFLAGS=-DFROM_CFLAGS=1
-[cgo] env CGO_CXXFLAGS=-DFROM_CXXFLAGS=1
-[cgo] env CGO_LDFLAGS=-L/extra/dir/does/not/exist
-[cgo] go build -trimpath '-ldflags=all=-linkmode=external -extldflags=-L/bonus/dir/does/not/exist'
-[cgo] go version -m m$GOEXE
-[cgo] ! stdout '/extra/dir/does/not/exist'
-[cgo] ! stdout '/bonus/dir/does/not/exist'
-[cgo] stdout '^\tbuild\tCGO_ENABLED=1$'
+# https://go.dev/issue/52372: a cx-enabled binary should not be stamped with
+# CX_ flags that contain paths.
+[cx] env CX_ENABLED=1
+[cx] env CX_CPPFLAGS=-DFROM_CPPFLAGS=1
+[cx] env CX_CFLAGS=-DFROM_CFLAGS=1
+[cx] env CX_CXXFLAGS=-DFROM_CXXFLAGS=1
+[cx] env CX_LDFLAGS=-L/extra/dir/does/not/exist
+[cx] go build -trimpath '-ldflags=all=-linkmode=external -extldflags=-L/bonus/dir/does/not/exist'
+[cx] go version -m m$GOEXE
+[cx] ! stdout '/extra/dir/does/not/exist'
+[cx] ! stdout '/bonus/dir/does/not/exist'
+[cx] stdout '^\tbuild\tCX_ENABLED=1$'
 
 -- go.mod --
 module example.com/m

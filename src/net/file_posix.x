@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix || windows
 
-// X 0.0.2 — src/net/file_posix.x
+// X 0.0.3 — src/net/file_posix.x
 module net
 
 import internal.poll

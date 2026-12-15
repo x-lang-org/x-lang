@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/compile/internal/ssa/writebarrier.x
+// X 0.0.3 — src/cmd/compile/internal/ssa/writebarrier.x
 module ssa
 
 import cmd.compile.internal.reflectdata
@@ -160,8 +160,8 @@ function writebarrier(mutable f: &Func) {
     let mutable sp: &Value = nil
     let mutable wbaddr: &Value = nil
     let mutable const0: &Value = nil
-    let mutable cgo_check_ptr_write: &obj::LSym = nil
-    let mutable cgo_check_memmove: &obj::LSym = nil
+    let mutable cx_check_ptr_write: &obj::LSym = nil
+    let mutable cx_check_memmove: &obj::LSym = nil
     let mutable wb_zero: &obj::LSym = nil
     let mutable wb_move: &obj::LSym = nil
     let mutable stores: [&Value] = nil
@@ -217,9 +217,9 @@ function writebarrier(mutable f: &Func) {
             wbaddr = f.entry.new_value1_a(initpos, OP_ADDR, f.config.types.u_int32_ptr, wbsym, sb)
             wb_zero = f.fe.syslook("wbZero")
             wb_move = f.fe.syslook("wbMove")
-            if buildcfg::experiment.flags.cgo_check2 {
-                cgo_check_ptr_write = f.fe.syslook("cgoCheckPtrWrite")
-                cgo_check_memmove = f.fe.syslook("cgoCheckMemmove")
+            if buildcfg::experiment.flags.cx_check2 {
+                cx_check_ptr_write = f.fe.syslook("cxCheckPtrWrite")
+                cx_check_memmove = f.fe.syslook("cxCheckMemmove")
             }
             const0 = f.const_int32(f.config.types.u_int32, 0)
             sset = f.new_sparse_set(f.num_values())
@@ -455,8 +455,8 @@ function writebarrier(mutable f: &Func) {
             when w.op is {
                 OP_STORE_WB => {
                     let val = w.args[1]
-                    if buildcfg::experiment.flags.cgo_check2 {
-                        mem = wbcall(pos, b_end, cgo_check_ptr_write, sp, mem, dst, val)
+                    if buildcfg::experiment.flags.cx_check2 {
+                        mem = wbcall(pos, b_end, cx_check_ptr_write, sp, mem, dst, val)
                     }
                     mem = b_end.new_value3_a(pos, OP_STORE, types::type_mem, w.aux, dst, val, mem)
                 }
@@ -474,10 +474,10 @@ function writebarrier(mutable f: &Func) {
                             }
                         }
                     }
-                    if buildcfg::experiment.flags.cgo_check2 {
+                    if buildcfg::experiment.flags.cx_check2 {
                         let typ = reflectdata::type_linksym(assert_as<&types::Type>(w.aux))
                         let taddr = b.new_value1_a(pos, OP_ADDR, b.func.config.types.uintptr, typ, sb)
-                        mem = wbcall(pos, b_end, cgo_check_memmove, sp, mem, taddr, dst, src)
+                        mem = wbcall(pos, b_end, cx_check_memmove, sp, mem, taddr, dst, src)
                     }
                     mem = b_end.new_value3_i(pos, OP_MOVE, types::type_mem, w.aux_int, dst, src, mem)
                     mem.aux = w.aux

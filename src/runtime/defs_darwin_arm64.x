@@ -1,7 +1,7 @@
-// created by cgo -cdefs and then converted to Go
-// cgo -cdefs defs_darwin.go
+// created by cx -cdefs and then converted to Go
+// cx -cdefs defs_darwin.go
 
-// X 0.0.2 — src/runtime/defs_darwin_arm64.x
+// X 0.0.3 — src/runtime/defs_darwin_arm64.x
 module runtime
 
 import unsafe
@@ -188,7 +188,7 @@ struct Stackt {
     ss_sp: &byte,
     ss_size: uintptr,
     ss_flags: int32,
-    pad_cgo_0: [byte; 4],
+    pad_cx_0: [byte; 4],
 }
 
 struct Sigactiont {
@@ -220,7 +220,7 @@ struct Siginfo_inner {
 struct Timeval {
     tv_sec: int64,
     tv_usec: int32,
-    pad_cgo_0: [byte; 4],
+    pad_cx_0: [byte; 4],
 }
 
 function (mutable tv: &Timeval).set_usec(x: int32) {

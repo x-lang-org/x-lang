@@ -5,7 +5,7 @@
 // functions) don't do unaligned reads on architectures
 // that can't do unaligned reads. See issue 46283.
 
-// X 0.0.2 — src/cmd/compile/internal/test/align_test.x
+// X 0.0.3 — src/cmd/compile/internal/test/align_test.x
 module test
 
 import testing

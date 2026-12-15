@@ -4,7 +4,7 @@
 // Package httptrace provides mechanisms to trace the events within
 // HTTP client requests.
 
-// X 0.0.2 — src/net/http/httptrace/trace.x
+// X 0.0.3 — src/net/http/httptrace/trace.x
 module httptrace
 
 import context

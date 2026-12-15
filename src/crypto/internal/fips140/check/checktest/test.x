@@ -4,7 +4,7 @@
 // Package checktest defines some code and data for use in
 // the crypto/internal/fips140/check test.
 
-// X 0.0.2 — src/crypto/internal/fips140/check/checktest/test.x
+// X 0.0.3 — src/crypto/internal/fips140/check/checktest/test.x
 module checktest
 
 import crypto.internal.fips140.check as _

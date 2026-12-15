@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // package importer implements package reading for gc-generated object files.
 
-// X 0.0.2 — src/cmd/compile/internal/importer/ureader.x
+// X 0.0.3 — src/cmd/compile/internal/importer/ureader.x
 module importer
 
 import cmp

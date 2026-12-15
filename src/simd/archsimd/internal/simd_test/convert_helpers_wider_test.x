@@ -4,7 +4,7 @@
 // Each function in this file is specialized for a
 // particular simd type <BaseType><Width>x<Count>.
 
-// X 0.0.2 — src/simd/archsimd/internal/simd_test/convert_helpers_wider_test.x
+// X 0.0.3 — src/simd/archsimd/internal/simd_test/convert_helpers_wider_test.x
 module simd_test
 
 import simd.archsimd

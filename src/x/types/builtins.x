@@ -5,7 +5,7 @@
 // license that can be found in the LICENSE file.
 // This file implements typechecking of builtin function calls.
 
-// X 0.0.2 — src/x/types/builtins.x
+// X 0.0.3 — src/x/types/builtins.x
 module types
 
 import x.ast

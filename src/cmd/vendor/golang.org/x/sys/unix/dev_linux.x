@@ -14,7 +14,7 @@
 // backward compatible with the Linux kernel, which for some architectures uses
 // 32-bit dev_t, encoded as mmmM MMmm.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/dev_linux.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/sys/unix/dev_linux.x
 module unix
 
 import unsafe as _

@@ -4,7 +4,7 @@
 //x:generate go run gen.go gen_trieval.go
 // Package cases provides general and language-specific case mappers.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/text/cases/cases.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/text/cases/cases.x
 module cases
 
 import "golang.org/x/text/language"

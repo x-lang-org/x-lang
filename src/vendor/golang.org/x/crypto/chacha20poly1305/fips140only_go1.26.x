@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build go1.26
 
-// X 0.0.2 — src/vendor/golang.org/x/crypto/chacha20poly1305/fips140only_go1.26.x
+// X 0.0.3 — src/vendor/golang.org/x/crypto/chacha20poly1305/fips140only_go1.26.x
 module chacha20poly1305
 
 import crypto.fips140

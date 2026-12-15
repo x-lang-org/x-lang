@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/stack_test.x
+// X 0.0.3 — src/runtime/stack_test.x
 module runtime_test
 
 import fmt
@@ -929,7 +929,7 @@ export function test_traceback_ancestors(mutable t: &testing::T) {
         if matches.length() != 2 {
             t.fatalf("want 2 goroutines, got:\n%s", output)
         }
-        let fns = ["main.recurseThenCallGo", "main.main", "main.printStack", "main.TracebackAncestors"]
+        let fns = ["main.recurse_then_call_go", "main.main", "main.print_stack", "main.traceback_ancestors"]
         for fn in fns {
             if not strings::contains(output, "\n" + fn + "(") {
                 t.fatalf("expected %q function in traceback:\n%s", fn, output)
@@ -943,14 +943,14 @@ export function test_traceback_ancestors(mutable t: &testing::T) {
             }
         }
         {
-            let want = "main.recurseThenCallGo(...)"
+            let want = "main.recurse_then_call_go(...)"
             let count = ancestors_expected * (num_frames + 1)
             if strings::count(output, want) != count {
                 t.errorf("output does not contain %d instances of %q:\n%s", count, want, output)
             }
         }
         {
-            let want = "main.recurseThenCallGo(0x"
+            let want = "main.recurse_then_call_go(0x"
             let count = 1
             if strings::count(output, want) != count {
                 t.errorf("output does not contain %d instances of %q:\n%s", count, want, output)

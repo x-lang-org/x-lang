@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build aix || darwin || dragonfly || freebsd || linux || netbsd || openbsd || solaris || zos
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/dirent.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/sys/unix/dirent.x
 module unix
 
 import unsafe

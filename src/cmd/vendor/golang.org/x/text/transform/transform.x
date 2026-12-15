@@ -6,7 +6,7 @@
 // transformations provided by other packages include normalization and
 // conversion between character sets.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/text/transform/transform.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/text/transform/transform.x
 module transform
 
 import bytes as bytes_pkg

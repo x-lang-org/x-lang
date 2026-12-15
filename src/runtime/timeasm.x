@@ -4,7 +4,7 @@
 // Declarations for operating systems implementing time.now directly in assembly.
 //x:build !faketime && (windows || (linux && amd64))
 
-// X 0.0.2 — src/runtime/timeasm.x
+// X 0.0.3 — src/runtime/timeasm.x
 module runtime
 
 import unsafe as _

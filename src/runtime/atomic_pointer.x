@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/atomic_pointer.x
+// X 0.0.3 — src/runtime/atomic_pointer.x
 module runtime
 
 import internal.goexperiment
@@ -33,8 +33,8 @@ function atomicstorep(ptr: unsafe::Pointer, new: unsafe::Pointer) {
     if write_barrier.enabled {
         atomicwb(ptr as &unsafe::Pointer, new)
     }
-    if goexperiment::CGO_CHECK2 {
-        cgo_check_ptr_write(ptr as &unsafe::Pointer, new)
+    if goexperiment::CX_CHECK2 {
+        cx_check_ptr_write(ptr as &unsafe::Pointer, new)
     }
     atomic::storep_no_wb(noescape(ptr), new)
 }
@@ -55,8 +55,8 @@ function atomic_cas_pointer(ptr: &unsafe::Pointer, old: unsafe::Pointer, new: un
     if write_barrier.enabled {
         atomicwb(ptr, new)
     }
-    if goexperiment::CGO_CHECK2 {
-        cgo_check_ptr_write(ptr, new)
+    if goexperiment::CX_CHECK2 {
+        cx_check_ptr_write(ptr, new)
     }
     return atomic::casp1(ptr, old, new)
 }
@@ -70,8 +70,8 @@ function sync_atomic_store_pointer(ptr: &unsafe::Pointer, new: unsafe::Pointer) 
     if write_barrier.enabled {
         atomicwb(ptr, new)
     }
-    if goexperiment::CGO_CHECK2 {
-        cgo_check_ptr_write(ptr, new)
+    if goexperiment::CX_CHECK2 {
+        cx_check_ptr_write(ptr, new)
     }
     sync_atomic_store_uintptr(ptr as unsafe::Pointer as &uintptr, new as uintptr)
 }
@@ -85,8 +85,8 @@ function sync_atomic_swap_pointer(ptr: &unsafe::Pointer, new: unsafe::Pointer) -
     if write_barrier.enabled {
         atomicwb(ptr, new)
     }
-    if goexperiment::CGO_CHECK2 {
-        cgo_check_ptr_write(ptr, new)
+    if goexperiment::CX_CHECK2 {
+        cx_check_ptr_write(ptr, new)
     }
     let old = sync_atomic_swap_uintptr(noescape(ptr as unsafe::Pointer) as &uintptr, new as uintptr) as unsafe::Pointer
     return old
@@ -101,8 +101,8 @@ function sync_atomic_compare_and_swap_pointer(ptr: &unsafe::Pointer, old: unsafe
     if write_barrier.enabled {
         atomicwb(ptr, new)
     }
-    if goexperiment::CGO_CHECK2 {
-        cgo_check_ptr_write(ptr, new)
+    if goexperiment::CX_CHECK2 {
+        cx_check_ptr_write(ptr, new)
     }
     return sync_atomic_compare_and_swap_uintptr(noescape(ptr as unsafe::Pointer) as &uintptr, old as uintptr, new as uintptr)
 }

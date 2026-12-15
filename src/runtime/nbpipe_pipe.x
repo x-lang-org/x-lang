@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build aix || darwin
 
-// X 0.0.2 — src/runtime/nbpipe_pipe.x
+// X 0.0.3 — src/runtime/nbpipe_pipe.x
 module runtime
 
 import unsafe as _

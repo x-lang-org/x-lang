@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements isTerminating.
 
-// X 0.0.2 — src/x/types/return.x
+// X 0.0.3 — src/x/types/return.x
 module types
 
 import x.ast

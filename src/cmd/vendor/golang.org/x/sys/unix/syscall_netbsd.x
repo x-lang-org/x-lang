@@ -9,7 +9,7 @@
 // it in our own nicer implementation, either here or in
 // syscall_bsd.go or syscall_unix.go.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/syscall_netbsd.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/sys/unix/syscall_netbsd.x
 module unix
 
 import syscall as syscall_pkg

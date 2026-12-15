@@ -4,7 +4,7 @@
 //x:build ignore
 // Generate builtinlist.go from cmd/compile/internal/typecheck/_builtin/runtime.go.
 
-// X 0.0.2 — src/cmd/internal/goobj/mkbuiltin.x
+// X 0.0.3 — src/cmd/internal/goobj/mkbuiltin.x
 module main
 
 import bytes

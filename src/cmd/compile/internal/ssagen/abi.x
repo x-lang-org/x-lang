@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/compile/internal/ssagen/abi.x
+// X 0.0.3 — src/cmd/compile/internal/ssagen/abi.x
 module ssagen
 
 import fmt
@@ -103,13 +103,13 @@ export function (mutable s: &SymABIs).has_def(sym: &types::Sym) -> boolean {
 // SymABIs.gen_abi_wrappers applies ABI information to Funcs and generates ABI
 // wrapper functions where necessary.
 export function (mutable s: &SymABIs).gen_abi_wrappers() {
-    let mutable cgo_exports = ({string: [&[string]]})::new()
-    for (i, prag) in typecheck::target.cgo_pragmas {
+    let mutable cx_exports = ({string: [&[string]]})::new()
+    for (i, prag) in typecheck::target.cx_pragmas {
         when prag[0] is {
-            "cgo_export_static" | "cgo_export_dynamic" => {
+            "cx_export_static" | "cx_export_dynamic" => {
                 let sym_name = s.canonicalize(prag[1])
-                let pprag = &typecheck::target.cgo_pragmas[i]
-                cgo_exports[sym_name] = cgo_exports[sym_name].appending(pprag)
+                let pprag = &typecheck::target.cx_pragmas[i]
+                cx_exports[sym_name] = cx_exports[sym_name].appending(pprag)
             }
         }
     }
@@ -131,7 +131,7 @@ export function (mutable s: &SymABIs).gen_abi_wrappers() {
             }
             fn.abi = def_abi
         }
-        if fn.pragma & ir::CGO_UNSAFE_ARGS != 0 {
+        if fn.pragma & ir::CX_UNSAFE_ARGS != 0 {
             fn.abi = obj::ABI0
             if sym.linksym().attribute.is_linkname() {
                 sym.linksym_abi(fn.abi).attribute.set(obj::ATTR_LINKNAME, true)
@@ -140,8 +140,8 @@ export function (mutable s: &SymABIs).gen_abi_wrappers() {
                 sym.linksym_abi(fn.abi).attribute.set(obj::ATTR_LINKNAME_STD, true)
             }
         }
-        let cgo_export = cgo_exports[sym_name]
-        for pprag in cgo_export {
+        let cx_export = cx_exports[sym_name]
+        for pprag in cx_export {
             if (*pprag).length() == 2 {
                 *pprag = (*pprag).appending((*pprag)[1])
             }
@@ -155,11 +155,11 @@ export function (mutable s: &SymABIs).gen_abi_wrappers() {
         }
         fn.abi_refs.set(obj::ABI_INTERNAL, true)
         let has_body = fn.body.length() != 0
-        if sym.linkname != "" and (has_body or has_def_abi) and cgo_export.length() == 0 {
+        if sym.linkname != "" and (has_body or has_def_abi) and cx_export.length() == 0 {
             fn.abi_refs |= obj::ABI_SET_CALLABLE
         }
-        if cgo_export.length() > 0 and fn.abi_refs & ~obj::abi_set_of(fn.abi) != 0 {
-            base::fatalf("cgo exported function %v cannot have ABI wrappers", fn)
+        if cx_export.length() > 0 and fn.abi_refs & ~obj::abi_set_of(fn.abi) != 0 {
+            base::fatalf("cx exported function %v cannot have ABI wrappers", fn)
         }
         if not buildcfg::experiment.flags.regabi_wrappers {
             continue

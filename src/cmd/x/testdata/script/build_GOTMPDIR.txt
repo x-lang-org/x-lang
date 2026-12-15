@@ -37,7 +37,7 @@ go clean -x -modcache
 ! stderr 'creating work dir'
 
 # 'go env' should not fail for specific variables.
-# Without arguments, it needs to initialize a builder to load cgo flags, and
+# Without arguments, it needs to initialize a builder to load cx flags, and
 # that uses a temporary directory.
 ! go env
 stderr '^go: creating work dir: \w+ '$GOTMPDIR

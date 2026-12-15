@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/link/dwarf_test.x
+// X 0.0.3 — src/cmd/link/dwarf_test.x
 module main
 
 import bytes
@@ -21,15 +21,15 @@ import strings
 import testing
 
 function test_dwarf_inner(mutable t: &testing::T, buildmode: string, expect_dwarf: boolean, env: [string]...) {
-    testenv::must_have_cgo(t)
+    testenv::must_have_cx(t)
     testenv::must_have_go_build(t)
     if not platform::executable_has_dwarf(runtime::GOOS, runtime::GOARCH) {
         t.skipf("skipping on %s/%s: no DWARF symbol table in executables", runtime::GOOS, runtime::GOARCH)
     }
     t.parallel()
-    for prog in (([string]) { "testprog", "testprogcgo" }) {
+    for prog in (([string]) { "testprog", "testprogcx" }) {
         let mutable expect_dwarf = expect_dwarf
-        if runtime::GOOS == "aix" and prog == "testprogcgo" {
+        if runtime::GOOS == "aix" and prog == "testprogcx" {
             let mutable extld = os::getenv("CC")
             if extld == "" {
                 extld = "gcc"
@@ -54,7 +54,7 @@ function test_dwarf_inner(mutable t: &testing::T, buildmode: string, expect_dwar
             }
             cmd.args = cmd.args.appending(dir)
             cmd.env = cmd.env.extend(env)
-            cmd.env = cmd.env.appending("CGO_CFLAGS=")
+            cmd.env = cmd.env.appending("CX_CFLAGS=")
             let (mutable out, mutable err) = cmd.combined_output()
             if err != nil {
                 t.fatalf("go build -o %v %v: %v\n%s", exe, dir, err, out)
@@ -287,10 +287,10 @@ export function test_dwar_fi_os(mutable t: &testing::T) {
     }
     let cc = "CC=" + runtime::goroot() + "/misc/ios/clangwrap.sh"
     t.run("exe", function(t: &testing::T) {
-        test_dwarf_inner(t, "", false, cc, "CGO_ENABLED=1", "GOOS=ios", "GOARCH=arm64")
+        test_dwarf_inner(t, "", false, cc, "CX_ENABLED=1", "GOOS=ios", "GOARCH=arm64")
     })
     t.run("c-archive", function(t: &testing::T) {
-        test_dwarf_inner(t, "c-archive", true, cc, "CGO_ENABLED=1", "GOOS=ios", "GOARCH=arm64")
+        test_dwarf_inner(t, "c-archive", true, cc, "CX_ENABLED=1", "GOOS=ios", "GOARCH=arm64")
     })
 }
 
@@ -305,7 +305,7 @@ export function test_dwarf_location_list(mutable t: &testing::T) {
     if runtime::GOOS != "linux" {
         t.skip("skipping test on non-linux OS")
     }
-    testenv::must_have_cgo(t)
+    testenv::must_have_cx(t)
     testenv::must_have_go_build(t)
     if not platform::executable_has_dwarf(runtime::GOOS, runtime::GOARCH) {
         t.skipf("skipping on %s/%s: no DWARF symbol table in executables", runtime::GOOS, runtime::GOARCH)
@@ -315,7 +315,7 @@ export function test_dwarf_location_list(mutable t: &testing::T) {
     let exe = filepath::join(tmp_dir, "issue65405.exe")
     let dir = "./testdata/dwarf/issue65405"
     let mutable cmd = go_cmd(t, "build", "-gcflags=all=-N -l", "-o", exe, dir)
-    cmd.env = cmd.env.appending("CGO_CFLAGS=")
+    cmd.env = cmd.env.appending("CX_CFLAGS=")
     let (out, mutable err) = cmd.combined_output()
     if err != nil {
         t.fatalf("go build -o %v %v: %v\n%s", exe, dir, err, out)
@@ -409,7 +409,7 @@ export function test_flag_w(mutable t: &testing::T) {
         want_dwarf: boolean,
     }
     let mutable tests: [TestCase] = [TestCase { flag: "-w", want_dwarf: false }, TestCase { flag: "-s", want_dwarf: false }, TestCase { flag: "-s -w=0", want_dwarf: true }]
-    if testenv::has_cgo() and runtime::GOOS != "solaris" and runtime::GOOS != "illumos" {
+    if testenv::has_cx() and runtime::GOOS != "solaris" and runtime::GOOS != "illumos" {
         tests = tests.appending_all([TestCase { flag: "-w -linkmode=external", want_dwarf: false }, TestCase { flag: "-s -linkmode=external", want_dwarf: false }])
     }
     for test in tests {

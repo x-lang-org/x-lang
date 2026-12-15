@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:generate go run makeisprint.go -output isprint.go
 
-// X 0.0.2 — src/strconv/quote.x
+// X 0.0.3 — src/strconv/quote.x
 module strconv
 
 import unicode.utf8

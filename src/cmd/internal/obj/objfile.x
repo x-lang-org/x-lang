@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Writing Go object files.
 
-// X 0.0.2 — src/cmd/internal/obj/objfile.x
+// X 0.0.3 — src/cmd/internal/obj/objfile.x
 module obj
 
 import bytes

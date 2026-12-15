@@ -4,7 +4,6 @@
 
 #include "asm_riscv64.h"
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 
 TEXT ·IndexByte<ABIInternal>(SB),NOSPLIT,$0-40
@@ -73,7 +72,7 @@ TEXT indexByteBig<>(SB),NOSPLIT|NOFRAME,$0
 	MOV	X10, X13		// store base for later
 
 #ifndef hasV
-	MOVB	internal∕cpu·RISCV64+const_offsetRISCV64HasV(SB), X5
+	MOVB	internal∕cpu·RISCV64+const_OFFSET_RISCV64_HAS_V(SB), X5
 	BEQZ	X5, indexbyte_scalar
 #endif
 

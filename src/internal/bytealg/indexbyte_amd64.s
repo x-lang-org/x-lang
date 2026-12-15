@@ -5,7 +5,6 @@
 //go:build !plan9
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 
 TEXT	·IndexByte(SB), NOSPLIT, $0-40
@@ -120,7 +119,7 @@ endofpage:
 
 avx2:
 #ifndef hasAVX2
-	CMPB   internal∕cpu·X86+const_offsetX86HasAVX2(SB), $1
+	CMPB   internal∕cpu·X86+const_OFFSET_X86_HAS_AVX2(SB), $1
 	JNE sse
 #endif
 	MOVD AX, X0

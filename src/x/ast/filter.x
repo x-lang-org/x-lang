@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/x/ast/filter.x
+// X 0.0.3 — src/x/ast/filter.x
 module ast
 
 import x.token

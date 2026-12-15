@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build aix || darwin || dragonfly || freebsd || netbsd || openbsd || solaris
 
-// X 0.0.2 — src/net/sockoptip4_bsdvar.x
+// X 0.0.3 — src/net/sockoptip4_bsdvar.x
 module net
 
 import runtime

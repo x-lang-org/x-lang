@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/stubs_amd64.x
+// X 0.0.3 — src/runtime/stubs_amd64.x
 module runtime
 
 import unsafe
@@ -82,10 +82,10 @@ extern function retpoline_r14()
 extern function retpoline_r15()
 
 //x:noescape
-extern function asmcgocall_no_g(fn: unsafe::Pointer, arg: unsafe::Pointer)
+extern function asmcxcall_no_g(fn: unsafe::Pointer, arg: unsafe::Pointer)
 
 //x:systemstack
-extern function asmcgocall_landingpad()
+extern function asmcxcall_landingpad()
 
 // Used by reflectcall and the reflect package.
 // Spills/loads arguments in registers to/from an internal/abi.RegArgs

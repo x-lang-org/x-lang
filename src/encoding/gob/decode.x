@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:generate go run decgen.go -output dec_helpers.go
 
-// X 0.0.2 — src/encoding/gob/decode.x
+// X 0.0.3 — src/encoding/gob/decode.x
 module gob
 
 import encoding

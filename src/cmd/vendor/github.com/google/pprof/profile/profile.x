@@ -14,7 +14,7 @@
 // Package profile provides a representation of profile.proto and
 // methods to encode/decode profiles in this format.
 
-// X 0.0.2 — src/cmd/vendor/github.com/google/pprof/profile/profile.x
+// X 0.0.3 — src/cmd/vendor/github.com/google/pprof/profile/profile.x
 module profile
 
 import bytes

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package mime implements parts of the MIME spec.
 
-// X 0.0.2 — src/mime/type.x
+// X 0.0.3 — src/mime/type.x
 module mime
 
 import fmt

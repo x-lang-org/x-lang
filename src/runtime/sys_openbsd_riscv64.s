@@ -8,7 +8,6 @@
 //
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "textflag.h"
 
@@ -48,7 +47,7 @@ TEXT runtime·mstart_stub(SB),NOSPLIT,$200
 	MOVF	F26, (23*8)(X2)
 	MOVF	F27, (24*8)(X2)
 
-	MOV	m_g0(X10), g
+	MOV	M_inner_g0(X10), g
 	CALL	runtime·save_g(SB)
 
 	CALL	runtime·mstart(SB)
@@ -161,7 +160,7 @@ TEXT runtime·sigtramp(SB),NOSPLIT|TOPFRAME,$224
 
 //
 // These trampolines help convert from Go calling convention to C calling convention.
-// They should be called with asmcgocall.
+// They should be called with asmcxcall.
 // A pointer to the arguments is passed in R0.
 // A single int32 result is returned in R0.
 // (For more results, make an args/results structure.)

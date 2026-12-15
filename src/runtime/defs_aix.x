@@ -3,8 +3,8 @@
 // license that can be found in the LICENSE file.
 //x:build ignore
 // 
-// Input to cgo -godefs
-// GOARCH=ppc64 go tool cgo -godefs defs_aix.go > defs_aix_ppc64_tmp.go
+// Input to cx -godefs
+// GOARCH=ppc64 go tool cx -godefs defs_aix.go > defs_aix_ppc64_tmp.go
 // 
 // This is only a helper to create defs_aix_ppc64.go
 // Go runtime functions require the "linux" name of fields (ss_sp, si_addr, etc)
@@ -28,7 +28,7 @@
 // 
 // 
 
-// X 0.0.2 — src/runtime/defs_aix.x
+// X 0.0.3 — src/runtime/defs_aix.x
 module runtime
 
 import "C" as c

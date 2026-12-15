@@ -5,8 +5,8 @@
 go list -find -f {{.Deps}} ./cmd
 stdout '\[\]'
 
-# Cgo translation may add imports of "unsafe", "runtime/cgo" and "syscall"
-go list -find -f {{.Deps}} ./cgo
+# Cx translation may add imports of "unsafe", "runtime/cx" and "syscall"
+go list -find -f {{.Deps}} ./cx
 stdout '\[\]'
 
 # SWIG adds imports of some standard packages
@@ -21,8 +21,8 @@ package main
 
 func main() {}
 
--- cgo/pkg.go --
-package cgopkg
+-- cx/pkg.go --
+package cxpkg
 
 /*
 #include <limits.h>
@@ -33,11 +33,11 @@ func F() {
     println(C.INT_MAX)
 }
 
--- cgo/pkg_notcgo.go --
-//go:build !cgo
-// +build !cgo
+-- cx/pkg_notcx.go --
+//go:build !cx
+// +build !cx
 
-package cgopkg
+package cxpkg
 
 func F() {
     println(0)

@@ -4,7 +4,7 @@
 //x:build aix || darwin || dragonfly || freebsd || linux || netbsd || openbsd || solaris || zos
 // For Unix, get the pagesize from the runtime.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/pagesize_unix.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/sys/unix/pagesize_unix.x
 module unix
 
 import syscall as syscall_pkg

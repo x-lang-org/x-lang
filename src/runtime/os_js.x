@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build js && wasm
 
-// X 0.0.2 — src/runtime/os_js.x
+// X 0.0.3 — src/runtime/os_js.x
 module runtime
 
 import unsafe

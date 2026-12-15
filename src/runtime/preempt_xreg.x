@@ -15,7 +15,7 @@
 // definition of an xRegState type for storing the state, and its asyncPreempt
 // implementation must write this register state to p.xRegs.scratch.
 
-// X 0.0.2 — src/runtime/preempt_xreg.x
+// X 0.0.3 — src/runtime/preempt_xreg.x
 module runtime
 
 import internal.abi

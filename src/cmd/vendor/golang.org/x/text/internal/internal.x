@@ -4,7 +4,7 @@
 // Package internal contains non-exported functionality that are used by
 // packages in the text repository.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/text/internal/internal.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/text/internal/internal.x
 module internal
 
 import sort

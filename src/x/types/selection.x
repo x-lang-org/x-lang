@@ -5,7 +5,7 @@
 // license that can be found in the LICENSE file.
 // This file implements Selections.
 
-// X 0.0.2 — src/x/types/selection.x
+// X 0.0.3 — src/x/types/selection.x
 module types
 
 import bytes

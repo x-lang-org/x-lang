@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/compile/internal/types2/api_test.x
+// X 0.0.3 — src/cmd/compile/internal/types2/api_test.x
 module types2_test
 
 import cmd.compile.internal.syntax
@@ -915,9 +915,9 @@ export function test_generic_method_info(mutable t: &testing::T) {
 export function test_implicits_info(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     let tests: [struct { src: string, want: string }] = [
-        struct { src: string, want: string } { src: "package p2; import . \"fmt\"; var _ = Println", want: "" },
-        struct { src: string, want: string } { src: "package p0; import local \"fmt\"; var _ = local.Println", want: "" },
-        struct { src: string, want: string } { src: "package p1; import \"fmt\"; var _ = fmt.Println", want: "importSpec: package fmt" },
+        struct { src: string, want: string } { src: "package p2; import . \"fmt\"; var _ = println", want: "" },
+        struct { src: string, want: string } { src: "package p0; import local \"fmt\"; var _ = local.println", want: "" },
+        struct { src: string, want: string } { src: "package p1; import \"fmt\"; var _ = fmt.println", want: "importSpec: package fmt" },
         struct { src: string, want: string } { src: "package p3; func f(x interface{}) { switch x.(type) { case int: } }", want: "" },
         struct { src: string, want: string } { src: "package p4; func f(x interface{}) { switch t := x.(type) { case int: _ = t } }", want: "caseClause: var t int" },
         struct { src: string, want: string } { src: "package p5; func f(x interface{}) { switch t := x.(type) { case int, uint: _ = t } }", want: "caseClause: var t interface{}" },
@@ -972,7 +972,7 @@ export function test_implicits_info(mutable t: &testing::T) {
 
 export function test_pkg_name_of(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
-    const SRC = "\npackage p\n\nimport (\n\t. \"os\"\n\t_ \"io\"\n\t\"math\"\n\t\"path/filepath\"\n\tsnort \"sort\"\n)\n\n// avoid imported and not used errors\nvar (\n\t_ = Open // os.Open\n\t_ = math.Sin\n\t_ = filepath.Abs\n\t_ = snort.Ints\n)\n"
+    const SRC = "\npackage p\n\nimport (\n\t. \"os\"\n\t_ \"io\"\n\t\"math\"\n\t\"path/filepath\"\n\tsnort \"sort\"\n)\n\n// avoid imported and not used errors\nvar (\n\t_ = open // os.open\n\t_ = math.sin\n\t_ = filepath.abs\n\t_ = snort.ints\n)\n"
     let tests: [struct { path: string, want: string }] = [
         struct { path: string, want: string } { path: "\"os\"", want: "." },
         struct { path: string, want: string } { path: "\"io\"", want: "_" },
@@ -1075,8 +1075,8 @@ export function test_predicates_info(mutable t: &testing::T) {
         struct { src: string, expr: string, pred: string } { src: "package s1; var (m map[int]int; _, _ = m[0])", expr: "m[0]", pred: "value, assignable, hasOk" },
         struct { src: string, expr: string, pred: string } { src: "package k0; var (ch chan int; _ = <-ch)", expr: "<-ch", pred: "value, hasOk" },
         struct { src: string, expr: string, pred: string } { src: "package k1; var (ch chan int; _, _ = <-ch)", expr: "<-ch", pred: "value, hasOk" },
-        struct { src: string, expr: string, pred: string } { src: "package m0; import \"os\"; func _() { _ = os.Stdout }", expr: "os", pred: "<missing>" },
-        struct { src: string, expr: string, pred: string } { src: "package m1; import p \"os\"; func _() { _ = p.Stdout }", expr: "p", pred: "<missing>" },
+        struct { src: string, expr: string, pred: string } { src: "package m0; import \"os\"; func _() { _ = os.stdout }", expr: "os", pred: "<missing>" },
+        struct { src: string, expr: string, pred: string } { src: "package m1; import p \"os\"; func _() { _ = p.stdout }", expr: "p", pred: "<missing>" },
         struct { src: string, expr: string, pred: string } { src: "package m2; const c = 0", expr: "c", pred: "<missing>" },
         struct { src: string, expr: string, pred: string } { src: "package m3; type T int", expr: "T", pred: "<missing>" },
         struct { src: string, expr: string, pred: string } { src: "package m4; var v int", expr: "v", pred: "<missing>" },
@@ -1105,7 +1105,7 @@ export function test_scopes_info(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     let tests: [struct { src: string, scopes: [string] }] = [
         struct { src: string, scopes: [string] } { src: "package p0", scopes: ["file:"] },
-        struct { src: string, scopes: [string] } { src: "package p1; import ( \"fmt\"; m \"math\"; _ \"os\" ); var ( _ = fmt.Println; _ = m.Pi )", scopes: ["file:fmt m"] },
+        struct { src: string, scopes: [string] } { src: "package p1; import ( \"fmt\"; m \"math\"; _ \"os\" ); var ( _ = fmt.println; _ = m.PI )", scopes: ["file:fmt m"] },
         struct { src: string, scopes: [string] } { src: "package p2; func _() {}", scopes: ["file:", "func:"] },
         struct { src: string, scopes: [string] } { src: "package p3; func _(x, y int) {}", scopes: ["file:", "func:x y"] },
         struct { src: string, scopes: [string] } { src: "package p4; func _(x, y int) { x, z := 1, 2; _ = z }", scopes: ["file:", "func:x y z"] },

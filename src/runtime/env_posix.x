@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/env_posix.x
+// X 0.0.3 — src/runtime/env_posix.x
 module runtime
 
 import unsafe
@@ -51,40 +51,40 @@ function lower_ascii(c: byte) -> byte {
     return c
 }
 
-// cgo_setenv should be an internal detail,
+// cx_setenv should be an internal detail,
 // but widely used packages access it using linkname.
 // Notable members of the hall of shame include:
 // - github.com/ebitengine/purego
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//x:linkname cgo_setenv runtime._cgo_setenv
-let mutable cgo_setenv: unsafe::Pointer
+//x:linkname cx_setenv runtime._cx_setenv
+let mutable cx_setenv: unsafe::Pointer
 
-// cgo_unsetenv should be an internal detail,
+// cx_unsetenv should be an internal detail,
 // but widely used packages access it using linkname.
 // Notable members of the hall of shame include:
 // - github.com/ebitengine/purego
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//x:linkname cgo_unsetenv runtime._cgo_unsetenv
-let mutable cgo_unsetenv: unsafe::Pointer
+//x:linkname cx_unsetenv runtime._cx_unsetenv
+let mutable cx_unsetenv: unsafe::Pointer
 
-// Update the C environment if cgo is loaded.
+// Update the C environment if cx is loaded.
 function setenv_c(k: string, v: string) {
-    if cgo_setenv == nil {
+    if cx_setenv == nil {
         return
     }
     let mutable arg = ([unsafe::Pointer; 2]) { cstring(k), cstring(v) }
-    asmcgocall(cgo_setenv, (&arg) as unsafe::Pointer)
+    asmcxcall(cx_setenv, (&arg) as unsafe::Pointer)
 }
 
-// Update the C environment if cgo is loaded.
+// Update the C environment if cx is loaded.
 function unsetenv_c(k: string) {
-    if cgo_unsetenv == nil {
+    if cx_unsetenv == nil {
         return
     }
     let mutable arg = ([unsafe::Pointer; 1]) { cstring(k) }
-    asmcgocall(cgo_unsetenv, (&arg) as unsafe::Pointer)
+    asmcxcall(cx_unsetenv, (&arg) as unsafe::Pointer)
 }
 
 function cstring(s: string) -> unsafe::Pointer {

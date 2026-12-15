@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Reverse proxy tests.
 
-// X 0.0.2 — src/net/http/httputil/reverseproxy_test.x
+// X 0.0.3 — src/net/http/httputil/reverseproxy_test.x
 module httputil
 
 import bufio

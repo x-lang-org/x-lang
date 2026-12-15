@@ -6,7 +6,7 @@
 
 #include "textflag.h"
 
-// Instead of using cgo and using the Valgrind macros, we just emit the special client request
+// Instead of using cx and using the Valgrind macros, we just emit the special client request
 // assembly ourselves. The client request mechanism is basically the same across all architectures,
 // with the notable difference being the special preamble that lets Valgrind know we want to do
 // a client request.

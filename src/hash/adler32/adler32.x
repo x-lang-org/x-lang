@@ -11,7 +11,7 @@
 //	Adler-32 checksum is stored as s2*65536 + s1 in most-
 //	significant-byte first (network) order.
 
-// X 0.0.2 — src/hash/adler32/adler32.x
+// X 0.0.3 — src/hash/adler32/adler32.x
 module adler32
 
 import errors

@@ -4,5 +4,5 @@
 // package lcs contains code to find longest-common-subsequences
 // (and diffs)
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/internal/diff/lcs/doc.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/tools/internal/diff/lcs/doc.x
 module lcs

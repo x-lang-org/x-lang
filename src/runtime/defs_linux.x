@@ -3,12 +3,12 @@
 // license that can be found in the LICENSE file.
 //x:build ignore
 // 
-// Input to cgo -cdefs
+// Input to cx -cdefs
 // 
-// GOARCH=amd64 go tool cgo -cdefs defs_linux.go defs1_linux.go >defs_linux_amd64.h
+// GOARCH=amd64 go tool cx -cdefs defs_linux.go defs1_linux.go >defs_linux_amd64.h
 // 
 
-// X 0.0.2 — src/runtime/defs_linux.x
+// X 0.0.3 — src/runtime/defs_linux.x
 module runtime
 
 import "C" as c

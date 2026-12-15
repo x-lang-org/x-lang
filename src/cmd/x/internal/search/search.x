@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/go/internal/search/search.x
+// X 0.0.3 — src/cmd/go/internal/search/search.x
 module search
 
 import cmd.x.internal.base
@@ -111,8 +111,8 @@ export function (mutable m: &Match).match_packages() {
         tree_can_match = pkgpattern::tree_can_match_pattern(m.pattern_field)
     }
     let mutable have: {string: boolean} = { "builtin": true }
-    if not cfg::build_context.cgo_enabled {
-        have["runtime/cgo"] = true
+    if not cfg::build_context.cx_enabled {
+        have["runtime/cx"] = true
     }
     for src in cfg::build_context.src_dirs() {
         if (m.pattern_field == "std" or m.pattern_field == "cmd") and src != cfg::goroo_tsrc {

@@ -9,7 +9,7 @@
 //
 // It requires well-typed inputs.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/refactor/satisfy/find.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/tools/refactor/satisfy/find.x
 module satisfy
 
 import fmt

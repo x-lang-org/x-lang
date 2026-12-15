@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/dist/buildgo.x
+// X 0.0.3 — src/cmd/dist/buildgo.x
 module main
 
 import fmt
@@ -34,7 +34,7 @@ function write_header(w: io::Writer) {
 // const defaultCXX = <defaultcxx>
 // const defaultPkgConfig = <defaultpkgconfig>
 // It is invoked to write cmd/go/internal/cfg/zdefaultcc.go
-// but we also write cmd/cgo/zdefaultcc.go
+// but we also write cmd/cx/zdefaultcc.go
 function mkzdefaultcc(dir: string, file: string) {
     if strings::contains(file, filepath::from_slash("go/internal/cfg")) {
         let mutable buf = strings::Builder {}

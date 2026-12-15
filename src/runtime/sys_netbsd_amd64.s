@@ -7,10 +7,9 @@
 //
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "textflag.h"
-#include "cgo/abi_amd64.h"
+#include "cx/abi_amd64.h"
 
 #define CLOCK_REALTIME		0
 #define CLOCK_MONOTONIC		3
@@ -62,12 +61,12 @@ TEXT runtime·lwp_create(SB),NOSPLIT,$0
 TEXT runtime·lwp_tramp(SB),NOSPLIT,$0
 
 	// Set FS to point at m->tls.
-	LEAQ	m_tls(R8), DI
+	LEAQ	M_inner_tls(R8), DI
 	CALL	runtime·settls(SB)
 
 	// Set up new stack.
 	get_tls(CX)
-	MOVQ	R8, g_m(R9)
+	MOVQ	R8, G_inner_m(R9)
 	MOVQ	R9, g(CX)
 	CALL	runtime·stackcheck(SB)
 

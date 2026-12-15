@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/internal/trace/export_test.x
+// X 0.0.3 — src/internal/trace/export_test.x
 module trace
 
 export let bands_per_series = bands_per_series_inner

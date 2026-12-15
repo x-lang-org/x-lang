@@ -57,7 +57,7 @@
 //
 // because the former will succeed if err wraps an [*io/fs.PathError].
 
-// X 0.0.2 — src/errors/errors.x
+// X 0.0.3 — src/errors/errors.x
 module errors
 
 // new returns an error that formats as the given text.

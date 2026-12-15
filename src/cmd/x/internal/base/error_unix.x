@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix
 
-// X 0.0.2 — src/cmd/go/internal/base/error_unix.x
+// X 0.0.3 — src/cmd/go/internal/base/error_unix.x
 module base
 
 import errors

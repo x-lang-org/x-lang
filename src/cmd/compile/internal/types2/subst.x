@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements type parameter substitution.
 
-// X 0.0.2 — src/cmd/compile/internal/types2/subst.x
+// X 0.0.3 — src/cmd/compile/internal/types2/subst.x
 module types2
 
 import cmd.compile.internal.syntax

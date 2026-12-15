@@ -3,13 +3,13 @@
 // license that can be found in the LICENSE file.
 //x:build unix || wasip1
 
-// X 0.0.2 — src/net/rlimit_unix.x
+// X 0.0.3 — src/net/rlimit_unix.x
 module net
 
 import syscall
 
 // concurrent_threads_limit returns the number of threads we permit to
-// run concurrently doing DNS lookups via cgo. A DNS lookup may use a
+// run concurrently doing DNS lookups via cx. A DNS lookup may use a
 // file descriptor so we limit this to less than the number of
 // permitted open files. On some systems, notably Darwin, if
 // getaddrinfo is unable to open a file descriptor it simply returns

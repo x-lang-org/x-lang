@@ -112,5 +112,5 @@
 // See the documentation for the gofix analyzer for more about "/go:fix inline".
 // 
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/inline/doc.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/inline/doc.x
 module inline

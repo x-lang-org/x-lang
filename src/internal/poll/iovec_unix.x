@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build aix || darwin || dragonfly || freebsd || linux || netbsd || openbsd
 
-// X 0.0.2 — src/internal/poll/iovec_unix.x
+// X 0.0.3 — src/internal/poll/iovec_unix.x
 module poll
 
 import syscall

@@ -8,7 +8,7 @@
 //	Random UDP source port (net.Dial should do that for us).
 //	Random request IDs.
 
-// X 0.0.2 — src/net/dnsclient_unix.x
+// X 0.0.3 — src/net/dnsclient_unix.x
 module net
 
 import context
@@ -542,8 +542,8 @@ function (conf: &DnsConfig).name_list(mutable name: string) -> [string] {
 // "files" means /etc/hosts.
 type HostLookupOrder = integer
 
-// HOST_LOOKUP_CGO means defer to cgo.
-const HOST_LOOKUP_CGO: HostLookupOrder = 0
+// HOST_LOOKUP_CX means defer to cx.
+const HOST_LOOKUP_CX: HostLookupOrder = 0
 
 const HOST_LOOKUP_FILES_DNS: HostLookupOrder = 1
 
@@ -554,7 +554,7 @@ const HOST_LOOKUP_FILES: HostLookupOrder = 3
 const HOST_LOOKUP_DNS: HostLookupOrder = 4
 
 let lookup_order_name: {HostLookupOrder: string} = {
-    HOST_LOOKUP_CGO: "cgo",
+    HOST_LOOKUP_CX: "cx",
     HOST_LOOKUP_FILES_DNS: "files,dns",
     HOST_LOOKUP_DNS_FILES: "dns,files",
     HOST_LOOKUP_FILES: "files",
@@ -616,7 +616,7 @@ function go_lookup_ip_files(name: string) -> ([IPAddr], string) {
 }
 
 // Resolver.go_lookup_ip is the native Go implementation of LookupIP.
-// The libc versions are in cgo_*.go.
+// The libc versions are in cx_*.go.
 function (mutable r: &Resolver).go_lookup_ip(ctx: context::Context, network: string, host: string, order: HostLookupOrder, conf: &DnsConfig) -> ([IPAddr], Error) {
     let mutable addrs: [IPAddr] = nil
     let mutable err: Error = nil
@@ -800,7 +800,7 @@ function (mutable r: &Resolver).go_lookup_ipcname_order(ctx: context::Context, n
     return (addrs, cname, nil)
 }
 
-// Resolver.go_lookup_cname is the native Go (non-cgo) implementation of LookupCNAME.
+// Resolver.go_lookup_cname is the native Go (non-cx) implementation of LookupCNAME.
 function (mutable r: &Resolver).go_lookup_cname(ctx: context::Context, host: string, order: HostLookupOrder, conf: &DnsConfig) -> (string, Error) {
     let (_, cname, err) = r.go_lookup_ipcname_order(ctx, "CNAME", host, order, conf)
     return (cname.string(), err)

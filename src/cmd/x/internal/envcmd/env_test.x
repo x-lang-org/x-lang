@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix || windows
 
-// X 0.0.2 — src/cmd/go/internal/envcmd/env_test.x
+// X 0.0.3 — src/cmd/go/internal/envcmd/env_test.x
 module envcmd
 
 import bytes

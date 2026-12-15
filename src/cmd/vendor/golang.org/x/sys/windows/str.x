@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build windows
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/windows/str.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/sys/windows/str.x
 module windows
 
 function itoa(mutable val: integer) -> string {

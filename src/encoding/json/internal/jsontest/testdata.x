@@ -4,7 +4,7 @@
 //x:build goexperiment.jsonv2
 // Package jsontest contains functionality to assist in testing JSON.
 
-// X 0.0.2 — src/encoding/json/internal/jsontest/testdata.x
+// X 0.0.3 — src/encoding/json/internal/jsontest/testdata.x
 module jsontest
 
 import bytes

@@ -4,5 +4,5 @@
 //x:generate go run gen.go -output palette.go
 // Package palette provides standard color palettes.
 
-// X 0.0.2 — src/image/color/palette/generate.x
+// X 0.0.3 — src/image/color/palette/generate.x
 module palette

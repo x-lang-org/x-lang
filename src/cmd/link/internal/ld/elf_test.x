@@ -1,9 +1,9 @@
 // Copyright 2019 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//x:build cgo && (dragonfly || freebsd || linux || netbsd || openbsd || solaris)
+//x:build cx && (dragonfly || freebsd || linux || netbsd || openbsd || solaris)
 
-// X 0.0.2 — src/cmd/link/internal/ld/elf_test.x
+// X 0.0.3 — src/cmd/link/internal/ld/elf_test.x
 module ld
 
 import debug.elf
@@ -70,7 +70,7 @@ export function test_dyn_sym_sh_info(mutable t: &testing::T) {
 
 export function test_no_duplicate_needed_entries(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
-    testenv::must_have_cgo(t)
+    testenv::must_have_cx(t)
     let pair = runtime::GOOS + "-" + runtime::GOARCH
     when pair is {
         "linux-amd64" | "linux-arm64" | "freebsd-amd64" | "openbsd-amd64" => {
@@ -166,9 +166,9 @@ export function test_elf_bind_now(mutable t: &testing::T) {
     t.parallel()
     testenv::must_have_go_build(t)
     const PROG = "package main; func main() {}"
-    // with default buildmode code compiles in a statically linked binary, hence CGO
+    // with default buildmode code compiles in a statically linked binary, hence CX
     const PROG_C = "package main; import \"C\"; func main() {}"
-    let tests: [struct { name: string, args: [string], prog: string, want_secs_ro: [string], want_secs_ro_if_present: [string], must_have_build_mode_pie: boolean, must_have_cgo: boolean, must_internal_link: boolean, want_df_bind_now: boolean, want_df1_now: boolean, want_df1_pie: boolean }] = [struct { name: string, args: [string], prog: string, want_secs_ro: [string], want_secs_ro_if_present: [string], must_have_build_mode_pie: boolean, must_have_cgo: boolean, must_internal_link: boolean, want_df_bind_now: boolean, want_df1_now: boolean, want_df1_pie: boolean } { name: "default", prog: PROG }, struct { name: string, args: [string], prog: string, want_secs_ro: [string], want_secs_ro_if_present: [string], must_have_build_mode_pie: boolean, must_have_cgo: boolean, must_internal_link: boolean, want_df_bind_now: boolean, want_df1_now: boolean, want_df1_pie: boolean } {
+    let tests: [struct { name: string, args: [string], prog: string, want_secs_ro: [string], want_secs_ro_if_present: [string], must_have_build_mode_pie: boolean, must_have_cx: boolean, must_internal_link: boolean, want_df_bind_now: boolean, want_df1_now: boolean, want_df1_pie: boolean }] = [struct { name: string, args: [string], prog: string, want_secs_ro: [string], want_secs_ro_if_present: [string], must_have_build_mode_pie: boolean, must_have_cx: boolean, must_internal_link: boolean, want_df_bind_now: boolean, want_df1_now: boolean, want_df1_pie: boolean } { name: "default", prog: PROG }, struct { name: string, args: [string], prog: string, want_secs_ro: [string], want_secs_ro_if_present: [string], must_have_build_mode_pie: boolean, must_have_cx: boolean, must_internal_link: boolean, want_df_bind_now: boolean, want_df1_now: boolean, want_df1_pie: boolean } {
         name: "pie-linkmode-internal",
         args: ["-buildmode=pie", "-ldflags", "-linkmode=internal"],
         prog: PROG,
@@ -177,15 +177,15 @@ export function test_elf_bind_now(mutable t: &testing::T) {
         want_df1_pie: true,
         want_secs_ro: [".dynamic"],
         want_secs_ro_if_present: [".got"],
-    }, struct { name: string, args: [string], prog: string, want_secs_ro: [string], want_secs_ro_if_present: [string], must_have_build_mode_pie: boolean, must_have_cgo: boolean, must_internal_link: boolean, want_df_bind_now: boolean, want_df1_now: boolean, want_df1_pie: boolean } {
+    }, struct { name: string, args: [string], prog: string, want_secs_ro: [string], want_secs_ro_if_present: [string], must_have_build_mode_pie: boolean, must_have_cx: boolean, must_internal_link: boolean, want_df_bind_now: boolean, want_df1_now: boolean, want_df1_pie: boolean } {
         name: "bindnow-linkmode-internal",
         args: ["-ldflags", "-bindnow -linkmode=internal"],
         prog: PROG_C,
-        must_have_cgo: true,
+        must_have_cx: true,
         must_internal_link: true,
         want_df_bind_now: true,
         want_df1_now: true,
-    }, struct { name: string, args: [string], prog: string, want_secs_ro: [string], want_secs_ro_if_present: [string], must_have_build_mode_pie: boolean, must_have_cgo: boolean, must_internal_link: boolean, want_df_bind_now: boolean, want_df1_now: boolean, want_df1_pie: boolean } {
+    }, struct { name: string, args: [string], prog: string, want_secs_ro: [string], want_secs_ro_if_present: [string], must_have_build_mode_pie: boolean, must_have_cx: boolean, must_internal_link: boolean, want_df_bind_now: boolean, want_df1_now: boolean, want_df1_pie: boolean } {
         name: "bindnow-pie-linkmode-internal",
         args: ["-buildmode=pie", "-ldflags", "-bindnow -linkmode=internal"],
         prog: PROG,
@@ -196,12 +196,12 @@ export function test_elf_bind_now(mutable t: &testing::T) {
         want_df1_pie: true,
         want_secs_ro: [".dynamic"],
         want_secs_ro_if_present: [".got", ".got.plt"],
-    }, struct { name: string, args: [string], prog: string, want_secs_ro: [string], want_secs_ro_if_present: [string], must_have_build_mode_pie: boolean, must_have_cgo: boolean, must_internal_link: boolean, want_df_bind_now: boolean, want_df1_now: boolean, want_df1_pie: boolean } {
+    }, struct { name: string, args: [string], prog: string, want_secs_ro: [string], want_secs_ro_if_present: [string], must_have_build_mode_pie: boolean, must_have_cx: boolean, must_internal_link: boolean, want_df_bind_now: boolean, want_df1_now: boolean, want_df1_pie: boolean } {
         name: "bindnow-pie-linkmode-external",
         args: ["-buildmode=pie", "-ldflags", "-bindnow -linkmode=external"],
         prog: PROG,
         must_have_build_mode_pie: true,
-        must_have_cgo: true,
+        must_have_cx: true,
         want_df_bind_now: true,
         want_df1_now: true,
         want_df1_pie: true,
@@ -224,10 +224,10 @@ export function test_elf_bind_now(mutable t: &testing::T) {
     for test in tests {
         t.run(test.name, function(mutable t: &testing::T) {
             if test.must_internal_link {
-                testenv::must_internal_link(t, testenv::SpecialBuildTypes { cgo: test.must_have_cgo })
+                testenv::must_internal_link(t, testenv::SpecialBuildTypes { cx: test.must_have_cx })
             }
-            if test.must_have_cgo {
-                testenv::must_have_cgo(t)
+            if test.must_have_cx {
+                testenv::must_have_cx(t)
             }
             if test.must_have_build_mode_pie {
                 testenv::must_have_build_mode(t, "pie")
@@ -416,7 +416,7 @@ export function test_relro_section_overlap_issue67261(mutable t: &testing::T) {
             fmt::printf(" | %2d: ad=0x%08x en=0x%08x sz=0x%08x t=%s %q\n", i, s.section_header.addr, s.section_header.addr + s.section_header.size, s.section_header.size, s.section_header.type, s.section_header.name)
         }
     }
-    testenv::must_have_cgo(t)
+    testenv::must_have_cx(t)
     let mutable strip_execs = ([string])::with_length(0)
     let mutable ecmd = testenv::command(t, testenv::go_tool_path(t), "env", "CC")
     {

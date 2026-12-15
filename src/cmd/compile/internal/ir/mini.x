@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:generate go run mknode.go
 
-// X 0.0.2 — src/cmd/compile/internal/ir/mini.x
+// X 0.0.3 — src/cmd/compile/internal/ir/mini.x
 module ir
 
 import cmd.compile.internal.types

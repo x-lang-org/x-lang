@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !linux && !darwin
 
-// X 0.0.2 — src/crypto/internal/cryptotest/boundary_compat.x
+// X 0.0.3 — src/crypto/internal/cryptotest/boundary_compat.x
 module cryptotest
 
 import testing

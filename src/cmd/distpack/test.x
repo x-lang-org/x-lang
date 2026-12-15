@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file contains tests applied to the archives before they are written.
 
-// X 0.0.2 — src/cmd/distpack/test.x
+// X 0.0.3 — src/cmd/distpack/test.x
 module main
 
 import bytes

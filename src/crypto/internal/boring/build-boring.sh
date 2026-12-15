@@ -11,7 +11,7 @@ id
 date
 cd /boring
 
-# Go requires -fPIC for linux/amd64 cgo builds.
+# Go requires -fPIC for linux/amd64 cx builds.
 # Setting -fPIC only affects the compilation of the non-module code in libcrypto.a,
 # because the FIPS module itself is already built with -fPIC.
 echo '#!/bin/bash
@@ -22,8 +22,8 @@ exec clang++-'$ClangV' -DGOBORING -fPIC "$@"
 ' >/usr/local/bin/clang++
 chmod +x /usr/local/bin/clang /usr/local/bin/clang++
 
-# The BoringSSL tests use Go, and cgo would look for gcc.
-export CGO_ENABLED=0
+# The BoringSSL tests use Go, and cx would look for gcc.
+export CX_ENABLED=0
 
 # Modify the support code crypto/mem.c (outside the FIPS module)
 # to not try to use weak symbols, because they don't work with some

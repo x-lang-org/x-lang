@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package vet implements the “go vet” and “go fix” commands.
 
-// X 0.0.2 — src/cmd/go/internal/vet/vet.x
+// X 0.0.3 — src/cmd/go/internal/vet/vet.x
 module vet
 
 import archive.zip
@@ -143,11 +143,11 @@ function run(mutable ctx: context::Context, mutable cmd: &base::Command, args: [
             base::errorf("%v", perr.package_public.error)
             continue
         }
-        if ptest.package_public.go_files.length() == 0 and ptest.package_public.cgo_files.length() == 0 and pxtest == nil {
+        if ptest.package_public.go_files.length() == 0 and ptest.package_public.cx_files.length() == 0 and pxtest == nil {
             base::errorf("go: can't %s %s: no Go files in %s", cmd.name(), p.package_public.import_path, p.package_public.dir)
             continue
         }
-        if ptest.package_public.go_files.length() > 0 or ptest.package_public.cgo_files.length() > 0 {
+        if ptest.package_public.go_files.length() > 0 or ptest.package_public.cx_files.length() > 0 {
             add_vet_action(ptest)
         }
         if pxtest != nil {

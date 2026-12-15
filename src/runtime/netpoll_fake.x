@@ -5,7 +5,7 @@
 // Should never be used, because js/wasm network connections do not honor "SetNonblock".
 //x:build js && wasm
 
-// X 0.0.2 — src/runtime/netpoll_fake.x
+// X 0.0.3 — src/runtime/netpoll_fake.x
 module runtime
 
 import unsafe as _

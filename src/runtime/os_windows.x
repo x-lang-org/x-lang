@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/os_windows.x
+// X 0.0.3 — src/runtime/os_windows.x
 module runtime
 
 import internal.abi
@@ -178,7 +178,7 @@ let mutable process_prng: StdFunction
 
 //x:linkname nt_create_wait_completion_packet runtime._NtCreateWaitCompletionPacket
 // Load ntdll.dll manually during startup, otherwise Mingw
-// links wrong printf function to cgo executable (see issue
+// links wrong printf function to cx executable (see issue
 // 12030 for details).
 let mutable nt_create_wait_completion_packet: StdFunction
 
@@ -955,7 +955,7 @@ function stdcall(fn: StdFunction, mutable args: [uintptr]...) -> uintptr {
         mp.libcallsp = sys::get_caller_sp()
         reset_libcall = true
     }
-    asmcgocall(asmstdcall_addr, (&mp.m_os.std_call_info) as unsafe::Pointer)
+    asmcxcall(asmstdcall_addr, (&mp.m_os.std_call_info) as unsafe::Pointer)
     if reset_libcall {
         mp.libcallsp = 0
     }
@@ -1229,54 +1229,54 @@ function os_preempt_ext_exit(mutable mp: &M_inner) {
     atomic::store(&mp.m_os.preempt_ext_lock, 0)
 }
 
-//x:cgo_import_dynamic runtime._AddVectoredContinueHandler AddVectoredContinueHandler%2 "kernel32.dll"
-//x:cgo_import_dynamic runtime._AddVectoredExceptionHandler AddVectoredExceptionHandler%2 "kernel32.dll"
-//x:cgo_import_dynamic runtime._CloseHandle CloseHandle%1 "kernel32.dll"
-//x:cgo_import_dynamic runtime._CreateEventA CreateEventA%4 "kernel32.dll"
-//x:cgo_import_dynamic runtime._CreateIoCompletionPort CreateIoCompletionPort%4 "kernel32.dll"
-//x:cgo_import_dynamic runtime._CreateThread CreateThread%6 "kernel32.dll"
-//x:cgo_import_dynamic runtime._CreateWaitableTimerA CreateWaitableTimerA%3 "kernel32.dll"
-//x:cgo_import_dynamic runtime._CreateWaitableTimerExW CreateWaitableTimerExW%4 "kernel32.dll"
-//x:cgo_import_dynamic runtime._DuplicateHandle DuplicateHandle%7 "kernel32.dll"
-//x:cgo_import_dynamic runtime._ExitProcess ExitProcess%1 "kernel32.dll"
-//x:cgo_import_dynamic runtime._FreeEnvironmentStringsW FreeEnvironmentStringsW%1 "kernel32.dll"
-//x:cgo_import_dynamic runtime._GetConsoleMode GetConsoleMode%2 "kernel32.dll"
-//x:cgo_import_dynamic runtime._GetCurrentThreadId GetCurrentThreadId%0 "kernel32.dll"
-//x:cgo_import_dynamic runtime._GetEnvironmentStringsW GetEnvironmentStringsW%0 "kernel32.dll"
-//x:cgo_import_dynamic runtime._GetErrorMode GetErrorMode%0 "kernel32.dll"
-//x:cgo_import_dynamic runtime._GetProcAddress GetProcAddress%2 "kernel32.dll"
-//x:cgo_import_dynamic runtime._GetProcessAffinityMask GetProcessAffinityMask%3 "kernel32.dll"
-//x:cgo_import_dynamic runtime._GetQueuedCompletionStatusEx GetQueuedCompletionStatusEx%6 "kernel32.dll"
-//x:cgo_import_dynamic runtime._GetStdHandle GetStdHandle%1 "kernel32.dll"
-//x:cgo_import_dynamic runtime._GetSystemDirectoryA GetSystemDirectoryA%2 "kernel32.dll"
-//x:cgo_import_dynamic runtime._GetSystemInfo GetSystemInfo%1 "kernel32.dll"
-//x:cgo_import_dynamic runtime._GetThreadContext GetThreadContext%2 "kernel32.dll"
-//x:cgo_import_dynamic runtime._IsProcessorFeaturePresent IsProcessorFeaturePresent%1 "kernel32.dll"
-//x:cgo_import_dynamic runtime._SetThreadContext SetThreadContext%2 "kernel32.dll"
-//x:cgo_import_dynamic runtime._LoadLibraryExW LoadLibraryExW%3 "kernel32.dll"
-//x:cgo_import_dynamic runtime._PostQueuedCompletionStatus PostQueuedCompletionStatus%4 "kernel32.dll"
-//x:cgo_import_dynamic runtime._QueryPerformanceCounter QueryPerformanceCounter%1 "kernel32.dll"
-//x:cgo_import_dynamic runtime._QueryPerformanceFrequency QueryPerformanceFrequency%1 "kernel32.dll"
-//x:cgo_import_dynamic runtime._RaiseFailFastException RaiseFailFastException%3 "kernel32.dll"
-//x:cgo_import_dynamic runtime._ResumeThread ResumeThread%1 "kernel32.dll"
-//x:cgo_import_dynamic runtime._RtlLookupFunctionEntry RtlLookupFunctionEntry%3 "kernel32.dll"
-//x:cgo_import_dynamic runtime._RtlVirtualUnwind  RtlVirtualUnwind%8 "kernel32.dll"
-//x:cgo_import_dynamic runtime._SetConsoleCtrlHandler SetConsoleCtrlHandler%2 "kernel32.dll"
-//x:cgo_import_dynamic runtime._SetErrorMode SetErrorMode%1 "kernel32.dll"
-//x:cgo_import_dynamic runtime._SetEvent SetEvent%1 "kernel32.dll"
-//x:cgo_import_dynamic runtime._SetProcessPriorityBoost SetProcessPriorityBoost%2 "kernel32.dll"
-//x:cgo_import_dynamic runtime._SetThreadPriority SetThreadPriority%2 "kernel32.dll"
-//x:cgo_import_dynamic runtime._SetUnhandledExceptionFilter SetUnhandledExceptionFilter%1 "kernel32.dll"
-//x:cgo_import_dynamic runtime._SetWaitableTimer SetWaitableTimer%6 "kernel32.dll"
-//x:cgo_import_dynamic runtime._SuspendThread SuspendThread%1 "kernel32.dll"
-//x:cgo_import_dynamic runtime._SwitchToThread SwitchToThread%0 "kernel32.dll"
-//x:cgo_import_dynamic runtime._TlsAlloc TlsAlloc%0 "kernel32.dll"
-//x:cgo_import_dynamic runtime._VirtualAlloc VirtualAlloc%4 "kernel32.dll"
-//x:cgo_import_dynamic runtime._VirtualFree VirtualFree%3 "kernel32.dll"
-//x:cgo_import_dynamic runtime._VirtualQuery VirtualQuery%3 "kernel32.dll"
-//x:cgo_import_dynamic runtime._WaitForSingleObject WaitForSingleObject%2 "kernel32.dll"
-//x:cgo_import_dynamic runtime._WaitForMultipleObjects WaitForMultipleObjects%4 "kernel32.dll"
-//x:cgo_import_dynamic runtime._WerGetFlags WerGetFlags%2 "kernel32.dll"
-//x:cgo_import_dynamic runtime._WerSetFlags WerSetFlags%1 "kernel32.dll"
-//x:cgo_import_dynamic runtime._WriteConsoleW WriteConsoleW%5 "kernel32.dll"
-//x:cgo_import_dynamic runtime._WriteFile WriteFile%5 "kernel32.dll"
+//x:cx_import_dynamic runtime._AddVectoredContinueHandler AddVectoredContinueHandler%2 "kernel32.dll"
+//x:cx_import_dynamic runtime._AddVectoredExceptionHandler AddVectoredExceptionHandler%2 "kernel32.dll"
+//x:cx_import_dynamic runtime._CloseHandle CloseHandle%1 "kernel32.dll"
+//x:cx_import_dynamic runtime._CreateEventA CreateEventA%4 "kernel32.dll"
+//x:cx_import_dynamic runtime._CreateIoCompletionPort CreateIoCompletionPort%4 "kernel32.dll"
+//x:cx_import_dynamic runtime._CreateThread CreateThread%6 "kernel32.dll"
+//x:cx_import_dynamic runtime._CreateWaitableTimerA CreateWaitableTimerA%3 "kernel32.dll"
+//x:cx_import_dynamic runtime._CreateWaitableTimerExW CreateWaitableTimerExW%4 "kernel32.dll"
+//x:cx_import_dynamic runtime._DuplicateHandle DuplicateHandle%7 "kernel32.dll"
+//x:cx_import_dynamic runtime._ExitProcess ExitProcess%1 "kernel32.dll"
+//x:cx_import_dynamic runtime._FreeEnvironmentStringsW FreeEnvironmentStringsW%1 "kernel32.dll"
+//x:cx_import_dynamic runtime._GetConsoleMode GetConsoleMode%2 "kernel32.dll"
+//x:cx_import_dynamic runtime._GetCurrentThreadId GetCurrentThreadId%0 "kernel32.dll"
+//x:cx_import_dynamic runtime._GetEnvironmentStringsW GetEnvironmentStringsW%0 "kernel32.dll"
+//x:cx_import_dynamic runtime._GetErrorMode GetErrorMode%0 "kernel32.dll"
+//x:cx_import_dynamic runtime._GetProcAddress GetProcAddress%2 "kernel32.dll"
+//x:cx_import_dynamic runtime._GetProcessAffinityMask GetProcessAffinityMask%3 "kernel32.dll"
+//x:cx_import_dynamic runtime._GetQueuedCompletionStatusEx GetQueuedCompletionStatusEx%6 "kernel32.dll"
+//x:cx_import_dynamic runtime._GetStdHandle GetStdHandle%1 "kernel32.dll"
+//x:cx_import_dynamic runtime._GetSystemDirectoryA GetSystemDirectoryA%2 "kernel32.dll"
+//x:cx_import_dynamic runtime._GetSystemInfo GetSystemInfo%1 "kernel32.dll"
+//x:cx_import_dynamic runtime._GetThreadContext GetThreadContext%2 "kernel32.dll"
+//x:cx_import_dynamic runtime._IsProcessorFeaturePresent IsProcessorFeaturePresent%1 "kernel32.dll"
+//x:cx_import_dynamic runtime._SetThreadContext SetThreadContext%2 "kernel32.dll"
+//x:cx_import_dynamic runtime._LoadLibraryExW LoadLibraryExW%3 "kernel32.dll"
+//x:cx_import_dynamic runtime._PostQueuedCompletionStatus PostQueuedCompletionStatus%4 "kernel32.dll"
+//x:cx_import_dynamic runtime._QueryPerformanceCounter QueryPerformanceCounter%1 "kernel32.dll"
+//x:cx_import_dynamic runtime._QueryPerformanceFrequency QueryPerformanceFrequency%1 "kernel32.dll"
+//x:cx_import_dynamic runtime._RaiseFailFastException RaiseFailFastException%3 "kernel32.dll"
+//x:cx_import_dynamic runtime._ResumeThread ResumeThread%1 "kernel32.dll"
+//x:cx_import_dynamic runtime._RtlLookupFunctionEntry RtlLookupFunctionEntry%3 "kernel32.dll"
+//x:cx_import_dynamic runtime._RtlVirtualUnwind  RtlVirtualUnwind%8 "kernel32.dll"
+//x:cx_import_dynamic runtime._SetConsoleCtrlHandler SetConsoleCtrlHandler%2 "kernel32.dll"
+//x:cx_import_dynamic runtime._SetErrorMode SetErrorMode%1 "kernel32.dll"
+//x:cx_import_dynamic runtime._SetEvent SetEvent%1 "kernel32.dll"
+//x:cx_import_dynamic runtime._SetProcessPriorityBoost SetProcessPriorityBoost%2 "kernel32.dll"
+//x:cx_import_dynamic runtime._SetThreadPriority SetThreadPriority%2 "kernel32.dll"
+//x:cx_import_dynamic runtime._SetUnhandledExceptionFilter SetUnhandledExceptionFilter%1 "kernel32.dll"
+//x:cx_import_dynamic runtime._SetWaitableTimer SetWaitableTimer%6 "kernel32.dll"
+//x:cx_import_dynamic runtime._SuspendThread SuspendThread%1 "kernel32.dll"
+//x:cx_import_dynamic runtime._SwitchToThread SwitchToThread%0 "kernel32.dll"
+//x:cx_import_dynamic runtime._TlsAlloc TlsAlloc%0 "kernel32.dll"
+//x:cx_import_dynamic runtime._VirtualAlloc VirtualAlloc%4 "kernel32.dll"
+//x:cx_import_dynamic runtime._VirtualFree VirtualFree%3 "kernel32.dll"
+//x:cx_import_dynamic runtime._VirtualQuery VirtualQuery%3 "kernel32.dll"
+//x:cx_import_dynamic runtime._WaitForSingleObject WaitForSingleObject%2 "kernel32.dll"
+//x:cx_import_dynamic runtime._WaitForMultipleObjects WaitForMultipleObjects%4 "kernel32.dll"
+//x:cx_import_dynamic runtime._WerGetFlags WerGetFlags%2 "kernel32.dll"
+//x:cx_import_dynamic runtime._WerSetFlags WerSetFlags%1 "kernel32.dll"
+//x:cx_import_dynamic runtime._WriteConsoleW WriteConsoleW%5 "kernel32.dll"
+//x:cx_import_dynamic runtime._WriteFile WriteFile%5 "kernel32.dll"

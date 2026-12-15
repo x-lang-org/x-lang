@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // HTTP file system request handler
 
-// X 0.0.2 — src/net/http/fs.x
+// X 0.0.3 — src/net/http/fs.x
 module http
 
 import errors

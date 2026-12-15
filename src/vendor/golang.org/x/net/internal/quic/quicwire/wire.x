@@ -4,7 +4,7 @@
 // Package quicwire encodes and decode QUIC/HTTP3 wire encoding types,
 // particularly variable-length integers.
 
-// X 0.0.2 — src/vendor/golang.org/x/net/internal/quic/quicwire/wire.x
+// X 0.0.3 — src/vendor/golang.org/x/net/internal/quic/quicwire/wire.x
 module quicwire
 
 import encoding.binary

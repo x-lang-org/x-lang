@@ -1,0 +1,14 @@
+// Copyright 2010 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
+// This file contains the code to check canonical methods.
+
+module method
+
+import fmt
+
+export type MethodTest = integer
+
+export function (mutable t: &MethodTest).scan(mutable x: fmt::ScanState, mutable c: byte) {
+}

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/math/rand/export_test.x
+// X 0.0.3 — src/math/rand/export_test.x
 module rand
 
 export function int31n_for_test(mutable r: &Rand, n: int32) -> int32 {

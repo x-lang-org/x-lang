@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix && !linux
 
-// X 0.0.2 — src/runtime/os_unix_nonlinux.x
+// X 0.0.3 — src/runtime/os_unix_nonlinux.x
 module runtime
 
 // Sigctxt.sig_from_user reports whether the signal was sent because of a call

@@ -25,7 +25,7 @@
 // It just can't be the one make.bash built, because it knows it is already that
 // version and will skip the download.
 
-// X 0.0.2 — src/cmd/distpack/pack.x
+// X 0.0.3 — src/cmd/distpack/pack.x
 module main
 
 import archive.tar
@@ -103,9 +103,9 @@ function main() {
     }
     base.set_time(version_time)
     base.set_mode(mode)
-    base.remove(".git/**", ".gitattributes", ".github/**", ".gitignore", ".jj/**", "VERSION.cache", "misc/cgo/*/_obj/**", "**/.DS_Store", "**/*.exe~", "src/cmd/dist/dist", "src/cmd/dist/dist.exe")
+    base.remove(".git/**", ".gitattributes", ".github/**", ".gitignore", ".jj/**", "VERSION.cache", "misc/cx/*/_obj/**", "**/.DS_Store", "**/*.exe~", "src/cmd/dist/dist", "src/cmd/dist/dist.exe")
     let mutable src_arch = base.clone()
-    src_arch.remove("bin/**", "pkg/**", "src/cmd/go/internal/cfg/zdefaultcc.go", "src/go/build/zcgo.go", "src/internal/runtime/sys/zversion.go", "src/time/tzdata/zzipdata.go", "src/cmd/cgo/zdefaultcc.go", "src/cmd/internal/objabi/zbootstrap.go", "src/internal/buildcfg/zbootstrap.go", "src/cmd/go/internal/cfg/zosarch.go")
+    src_arch.remove("bin/**", "pkg/**", "src/cmd/go/internal/cfg/zdefaultcc.go", "src/go/build/zcx.go", "src/internal/runtime/sys/zversion.go", "src/time/tzdata/zzipdata.go", "src/cmd/cx/zdefaultcc.go", "src/cmd/internal/objabi/zbootstrap.go", "src/internal/buildcfg/zbootstrap.go", "src/cmd/go/internal/cfg/zosarch.go")
     src_arch.add_prefix("go")
     test_src(src_arch)
     let mutable bin_arch = base.clone()
@@ -124,7 +124,7 @@ function main() {
                 return false
             }
             when strings::trim_suffix(path::base(name), ".exe") is {
-                "asm" | "cgo" | "compile" | "cover" | "fix" | "link" | "preprofile" | "vet" => {
+                "asm" | "cx" | "compile" | "cover" | "fix" | "link" | "preprofile" | "vet" => {
                 }
                 _ => {
                     return false

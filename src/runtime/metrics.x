@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/metrics.x
+// X 0.0.3 — src/runtime/metrics.x
 module runtime
 
 import internal.godebugs
@@ -69,9 +69,9 @@ function init_metrics() {
     size_class_buckets = size_class_buckets.appending(float64_inf())
     time_hist_buckets = time_histogram_metrics_buckets_inner()
     metrics = {
-        "/cgo/go-to-c-calls:calls": MetricData { compute: function(_: &StatAggregate, mutable out: &MetricValue) {
+        "/cx/go-to-c-calls:calls": MetricData { compute: function(_: &StatAggregate, mutable out: &MetricValue) {
             out.kind = METRIC_KIND_UINT64
-            out.scalar = num_cgo_call() as uint64
+            out.scalar = num_cx_call() as uint64
         } },
         "/cpu/classes/gc/mark/assist:cpu-seconds": MetricData { deps: make_stat_dep_set(CPU_STATS_DEP), compute: function(in: &StatAggregate, mutable out: &MetricValue) {
             out.kind = METRIC_KIND_FLOAT64

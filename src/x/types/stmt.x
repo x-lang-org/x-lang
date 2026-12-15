@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements typechecking of statements.
 
-// X 0.0.2 — src/x/types/stmt.x
+// X 0.0.3 — src/x/types/stmt.x
 module types
 
 import x.ast

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build solaris
 
-// X 0.0.2 — src/vendor/golang.org/x/net/lif/syscall.x
+// X 0.0.3 — src/vendor/golang.org/x/net/lif/syscall.x
 module lif
 
 import syscall
@@ -21,5 +21,5 @@ function ioctl(s: uintptr, ioc: uintptr, arg: unsafe::Pointer) -> Error {
     return nil
 }
 
-//x:cgo_import_dynamic libc_ioctl ioctl "libc.so"
+//x:cx_import_dynamic libc_ioctl ioctl "libc.so"
 //x:linkname proc_ioctl libc_ioctl

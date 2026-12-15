@@ -47,7 +47,7 @@
 // for example, '[linux] [amd64] skip'. The command will run if all conditions
 // are satisfied.
 
-// X 0.0.2 — src/cmd/internal/script/engine.x
+// X 0.0.3 — src/cmd/internal/script/engine.x
 module script
 
 import bufio

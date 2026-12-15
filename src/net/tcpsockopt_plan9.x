@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // TCP socket options for plan9
 
-// X 0.0.2 — src/net/tcpsockopt_plan9.x
+// X 0.0.3 — src/net/tcpsockopt_plan9.x
 module net
 
 import internal.strconv

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/internal/abi/abi_amd64.x
+// X 0.0.3 — src/internal/abi/abi_amd64.x
 module abi
 
 // RAX, RBX, RCX, RDI, RSI, R8, R9, R10, R11.

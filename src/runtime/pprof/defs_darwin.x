@@ -1,12 +1,12 @@
 // Copyright 2023 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-// This file is used as input to cgo --godefs (GOOS=arm64 or amd64) to
+// This file is used as input to cx --godefs (GOOS=arm64 or amd64) to
 // generate the types used in viminfo_darwin_{arm64,amd64}.go which are
 // hand edited as appropriate, primarily to avoid exporting the types.
 //x:build ignore
 
-// X 0.0.2 — src/runtime/pprof/defs_darwin.x
+// X 0.0.3 — src/runtime/pprof/defs_darwin.x
 module pprof
 
 import "C" as c

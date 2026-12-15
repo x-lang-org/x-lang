@@ -1,7 +1,7 @@
-# Test that syso in deps is available to cgo.
+# Test that syso in deps is available to cx.
 
 [!compiler:gc] skip 'requires syso support'
-[!cgo] skip
+[!cx] skip
 [short] skip 'invokes system C compiler'
 
 # External linking is not supported on linux/ppc64.
@@ -10,14 +10,14 @@
 
 cc -c -o syso/x.syso syso/x.c
 cc -c -o syso2/x.syso syso2/x.c
-go build m/cgo
+go build m/cx
 
 -- go.mod --
 module m
 
 go 1.18
--- cgo/x.go --
-package cgo
+-- cx/x.go --
+package cx
 
 // extern void f(void);
 // extern void g(void);
@@ -31,8 +31,8 @@ func G() {
 	C.g()
 }
 
--- cgo/x2.go --
-package cgo
+-- cx/x2.go --
+package cx
 
 import _ "m/syso"
 

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/compress/flate/level5.x
+// X 0.0.3 — src/compress/flate/level5.x
 module flate
 
 // Level 5 is similar to level 4, but for long matches two candidates are tested.

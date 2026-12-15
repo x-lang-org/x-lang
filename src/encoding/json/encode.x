@@ -41,7 +41,7 @@
 //   - Large JSON number integers will lose precision when unmarshaled into
 //     floating-point types.
 
-// X 0.0.2 — src/encoding/json/encode.x
+// X 0.0.3 — src/encoding/json/encode.x
 module json
 
 import bytes

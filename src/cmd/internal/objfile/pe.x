@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Parsing of PE executables (Microsoft Windows).
 
-// X 0.0.2 — src/cmd/internal/objfile/pe.x
+// X 0.0.3 — src/cmd/internal/objfile/pe.x
 module objfile
 
 import debug.dwarf

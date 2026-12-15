@@ -8,7 +8,7 @@
 // in the underlying code, find ways to fix them that do not affect the
 // outputs.
 
-// X 0.0.2 — src/math/rand/regress_test.x
+// X 0.0.3 — src/math/rand/regress_test.x
 module rand_test
 
 import flag

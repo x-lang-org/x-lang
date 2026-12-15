@@ -14,7 +14,7 @@
 // external zip tool is used or the ordering of file names in a directory
 // or the current time.
 
-// X 0.0.2 — lib/time/mkzip.x
+// X 0.0.3 — lib/time/mkzip.x
 module main
 
 import archive.zip

@@ -10,7 +10,7 @@
 //
 // This package only exists when using Go compiled with GOEXPERIMENT=boringcrypto.
 
-// X 0.0.2 — src/crypto/tls/fipsonly/fipsonly.x
+// X 0.0.3 — src/crypto/tls/fipsonly/fipsonly.x
 module fipsonly
 
 import crypto.internal.boring.sig

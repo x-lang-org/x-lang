@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions
+    about: Please use the X repository discussions for questions or general discussions
+    url: https://github.com/x-lang-org/x-lang/discussions

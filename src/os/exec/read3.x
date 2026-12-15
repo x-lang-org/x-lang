@@ -5,11 +5,11 @@
 // This is a test program that verifies that it can read from
 // descriptor 3 and that no other descriptors are open.
 // This is not done via TestHelperProcess and GO_EXEC_TEST_PID
-// because we want to ensure that this program does not use cgo,
+// because we want to ensure that this program does not use cx,
 // because C libraries can open file descriptors behind our backs
 // and confuse the test. See issue 25628.
 
-// X 0.0.2 — src/os/exec/read3.x
+// X 0.0.3 — src/os/exec/read3.x
 module main
 
 import fmt

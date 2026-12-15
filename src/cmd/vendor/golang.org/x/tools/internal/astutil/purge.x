@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package astutil provides various AST utility functions for gopls.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/internal/astutil/purge.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/tools/internal/astutil/purge.x
 module astutil
 
 import bytes

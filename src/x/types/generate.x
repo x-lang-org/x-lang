@@ -4,5 +4,5 @@
 // This file exists only to drive go:generate.
 //x:generate go test -run=Generate -write=all
 
-// X 0.0.2 — src/x/types/generate.x
+// X 0.0.3 — src/x/types/generate.x
 module types

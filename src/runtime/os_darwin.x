@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/os_darwin.x
+// X 0.0.3 — src/runtime/os_darwin.x
 module runtime
 
 import internal.abi
@@ -369,8 +369,8 @@ function setsig(i: uint32, mutable fn: uintptr) {
     sa.sa_flags = SA_SIGINFO | SA_ONSTACK | SA_RESTART
     sa.sa_mask = ~(0 as uint32)
     if fn == abi::func_pcabi_internal(sighandler) {
-        if iscgo {
-            fn = abi::func_pcabi0(cgo_sigtramp)
+        if iscx {
+            fn = abi::func_pcabi0(cx_sigtramp)
         } else {
             fn = abi::func_pcabi0(sigtramp)
         }
@@ -383,8 +383,8 @@ function setsig(i: uint32, mutable fn: uintptr) {
 // It is called with the C calling convention.
 extern function sigtramp()
 
-//x:linkname cgo_sigtramp runtime.cgoSigtramp
-extern function cgo_sigtramp()
+//x:linkname cx_sigtramp runtime.cxSigtramp
+extern function cx_sigtramp()
 
 //x:nosplit
 //x:nowritebarrierrec

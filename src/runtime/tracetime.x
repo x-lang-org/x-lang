@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Trace time and clock.
 
-// X 0.0.2 — src/runtime/tracetime.x
+// X 0.0.3 — src/runtime/tracetime.x
 module runtime
 
 import internal.goarch

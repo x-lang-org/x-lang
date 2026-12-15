@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build plan9
 
-// X 0.0.2 — src/runtime/netpoll_stub.x
+// X 0.0.3 — src/runtime/netpoll_stub.x
 module runtime
 
 import internal.runtime.atomic

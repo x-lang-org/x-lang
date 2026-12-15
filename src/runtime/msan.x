@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build msan
 
-// X 0.0.2 — src/runtime/msan.x
+// X 0.0.3 — src/runtime/msan.x
 module runtime
 
 import unsafe
@@ -55,8 +55,8 @@ extern function msanfree(addr: unsafe::Pointer, sz: uintptr)
 //x:noescape
 extern function msanmove(dst: unsafe::Pointer, src: unsafe::Pointer, sz: uintptr)
 
-//x:cgo_import_static __msan_read_go
-//x:cgo_import_static __msan_write_go
-//x:cgo_import_static __msan_malloc_go
-//x:cgo_import_static __msan_free_go
-//x:cgo_import_static __msan_memmove_go
+//x:cx_import_static __msan_read_go
+//x:cx_import_static __msan_write_go
+//x:cx_import_static __msan_malloc_go
+//x:cx_import_static __msan_free_go
+//x:cx_import_static __msan_memmove_go

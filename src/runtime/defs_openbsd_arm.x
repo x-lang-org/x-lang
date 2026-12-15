@@ -1,7 +1,7 @@
-// created by cgo -cdefs and then converted to Go
-// cgo -cdefs defs_openbsd.go
+// created by cx -cdefs and then converted to Go
+// cx -cdefs defs_openbsd.go
 
-// X 0.0.2 — src/runtime/defs_openbsd_arm.x
+// X 0.0.3 — src/runtime/defs_openbsd_arm.x
 module runtime
 
 import unsafe
@@ -196,7 +196,7 @@ struct Siginfo_inner {
     si_signo: int32,
     si_code: int32,
     si_errno: int32,
-    pad_cgo_0: [byte; 4],
+    pad_cx_0: [byte; 4],
     data: [byte; 120],
 }
 
@@ -209,7 +209,7 @@ struct Stackt {
 struct Timespec {
     tv_sec: int64,
     tv_nsec: int32,
-    pad_cgo_0: [byte; 4],
+    pad_cx_0: [byte; 4],
 }
 
 //x:nosplit
@@ -221,7 +221,7 @@ function (mutable ts: &Timespec).set_nsec(ns: int64) {
 struct Timeval {
     tv_sec: int64,
     tv_usec: int32,
-    pad_cgo_0: [byte; 4],
+    pad_cx_0: [byte; 4],
 }
 
 function (mutable tv: &Timeval).set_usec(x: int32) {
@@ -238,10 +238,10 @@ struct Keventt {
     filter: int16,
     flags: uint16,
     fflags: uint32,
-    pad_cgo_0: [byte; 4],
+    pad_cx_0: [byte; 4],
     data: int64,
     udata: &byte,
-    pad_cgo_1: [byte; 4],
+    pad_cx_1: [byte; 4],
 }
 
 type Pthread = uintptr

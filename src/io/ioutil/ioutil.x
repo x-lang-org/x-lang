@@ -8,7 +8,7 @@
 // should be preferred in new code.
 // See the specific function documentation for details.
 
-// X 0.0.2 — src/io/ioutil/ioutil.x
+// X 0.0.3 — src/io/ioutil/ioutil.x
 module ioutil
 
 import io

@@ -5,7 +5,7 @@
 // Generate a self-signed X.509 certificate for a TLS server. Outputs to
 // 'cert.pem' and 'key.pem' and will overwrite existing files.
 
-// X 0.0.2 — src/crypto/tls/generate_cert.x
+// X 0.0.3 — src/crypto/tls/generate_cert.x
 module main
 
 import crypto.ecdsa

@@ -4,7 +4,7 @@
 //x:build unix
 // Socket control messages
 
-// X 0.0.2 — src/syscall/sockcmsg_unix.x
+// X 0.0.3 — src/syscall/sockcmsg_unix.x
 module syscall
 
 import unsafe

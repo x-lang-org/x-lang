@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build linux
 
-// X 0.0.2 — src/os/signal/signal_linux_test.x
+// X 0.0.3 — src/os/signal/signal_linux_test.x
 module signal
 
 import os
@@ -16,14 +16,14 @@ const PR_SET_KEEP_CAPS = 8
 
 //x:linkname test_all_threads_syscall_signals os/signal.TestAllThreadsSyscallSignals
 // This test validates that syscall.AllThreadsSyscall() can reliably
-// reach all 'm' (threads) of the nocgo runtime even when one thread
+// reach all 'm' (threads) of the nocx runtime even when one thread
 // is blocked waiting to receive signals from the kernel. This monitors
 // for a regression vs. the fix for #43149.
 export function test_all_threads_syscall_signals(mutable t: &testing::T) {
     {
         let (_, _, err) = syscall::all_threads_syscall(syscall::SYS_PRCTL, PR_SET_KEEP_CAPS, 0, 0)
         if err == syscall::ENOTSUP {
-            t.skip("AllThreadsSyscall disabled with cgo")
+            t.skip("AllThreadsSyscall disabled with cx")
         }
     }
     let sig = Channel<os::Signal>::new(1)

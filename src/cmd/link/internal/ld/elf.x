@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/link/internal/ld/elf.x
+// X 0.0.3 — src/cmd/link/internal/ld/elf.x
 module ld
 
 import cmd.internal.hash
@@ -2064,13 +2064,13 @@ function elfadddynsym(mutable ldr: &loader::Loader, target: &Target, syms: &Arch
     let name = ldr.sym_extname(s)
     let mutable dstru = ldr.make_symbol_updater(syms.dyn_str)
     let st = ldr.sym_type(s)
-    let cgoe_static = ldr.attr_cgo_export_static(s)
-    let cgoe_dynamic = ldr.attr_cgo_export_dynamic(s)
-    let cgoexp = cgoe_static or cgoe_dynamic
+    let cxe_static = ldr.attr_cx_export_static(s)
+    let cxe_dynamic = ldr.attr_cx_export_dynamic(s)
+    let cxexp = cxe_static or cxe_dynamic
     d.add_uint32(target.arch, dstru.addstring(name) as uint32)
     if elf64 {
         let mutable t: uint8 = 0
-        if cgoexp and st.is_text() {
+        if cxexp and st.is_text() {
             t = elf::st_info(elf::STB_GLOBAL, elf::STT_FUNC)
         } else {
             t = elf::st_info(elf::STB_GLOBAL, elf::STT_OBJECT)
@@ -2089,7 +2089,7 @@ function elfadddynsym(mutable ldr: &loader::Loader, target: &Target, syms: &Arch
         }
         d.add_uint64(target.arch, ldr.data(s).length() as uint64)
         let dil = ldr.sym_dynimplib(s)
-        if not cgoe_dynamic and dil != "" and not seenlib[dil] {
+        if not cxe_dynamic and dil != "" and not seenlib[dil] {
             let du = ldr.make_symbol_updater(syms.dynamic)
             elfwritedynent(target.arch, du, elf::DT_NEEDED, dstru.addstring(dil) as uint64)
             seenlib[dil] = true
@@ -2102,9 +2102,9 @@ function elfadddynsym(mutable ldr: &loader::Loader, target: &Target, syms: &Arch
         }
         d.add_uint32(target.arch, ldr.data(s).length() as uint32)
         let mutable t: uint8 = 0
-        if target.arch.family == sys::I386 and cgoexp and st.is_text() {
+        if target.arch.family == sys::I386 and cxexp and st.is_text() {
             t = elf::st_info(elf::STB_GLOBAL, elf::STT_FUNC)
-        } else if target.arch.family == sys::ARM and cgoe_dynamic and st.is_text() {
+        } else if target.arch.family == sys::ARM and cxe_dynamic and st.is_text() {
             t = elf::st_info(elf::STB_GLOBAL, elf::STT_FUNC)
         } else {
             t = elf::st_info(elf::STB_GLOBAL, elf::STT_OBJECT)

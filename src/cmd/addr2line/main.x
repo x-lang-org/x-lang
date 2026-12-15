@@ -16,7 +16,7 @@
 // This tool is intended for use only by pprof; its interface may change or
 // it may be deleted entirely in future releases.
 
-// X 0.0.2 — src/cmd/addr2line/main.x
+// X 0.0.3 — src/cmd/addr2line/main.x
 module main
 
 import bufio

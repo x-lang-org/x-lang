@@ -9,7 +9,7 @@
 // NOTE: UNDER CONSTRUCTION. This API may change in backwards incompatible ways
 // and without notice.
 
-// X 0.0.2 — src/vendor/golang.org/x/text/unicode/bidi/bidi.x
+// X 0.0.3 — src/vendor/golang.org/x/text/unicode/bidi/bidi.x
 module bidi
 
 import bytes

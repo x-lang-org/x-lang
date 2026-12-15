@@ -4,7 +4,7 @@
 // This package computes the exported API of a set of Go packages.
 // It is only a test, not a command, nor a usefully importable package.
 
-// X 0.0.2 — src/cmd/api/main_test.x
+// X 0.0.3 — src/cmd/api/main_test.x
 module main
 
 import bufio
@@ -50,46 +50,46 @@ function go_cmd() -> string {
 
 // contexts are the default contexts which are scanned.
 let contexts: [&build::Context] = [
-    &build::Context { goos: "linux", goarch: "386", cgo_enabled: true },
+    &build::Context { goos: "linux", goarch: "386", cx_enabled: true },
     &build::Context { goos: "linux", goarch: "386" },
-    &build::Context { goos: "linux", goarch: "amd64", cgo_enabled: true },
+    &build::Context { goos: "linux", goarch: "amd64", cx_enabled: true },
     &build::Context { goos: "linux", goarch: "amd64" },
-    &build::Context { goos: "linux", goarch: "arm", cgo_enabled: true },
+    &build::Context { goos: "linux", goarch: "arm", cx_enabled: true },
     &build::Context { goos: "linux", goarch: "arm" },
-    &build::Context { goos: "darwin", goarch: "amd64", cgo_enabled: true },
+    &build::Context { goos: "darwin", goarch: "amd64", cx_enabled: true },
     &build::Context { goos: "darwin", goarch: "amd64" },
-    &build::Context { goos: "darwin", goarch: "arm64", cgo_enabled: true },
+    &build::Context { goos: "darwin", goarch: "arm64", cx_enabled: true },
     &build::Context { goos: "darwin", goarch: "arm64" },
     &build::Context { goos: "windows", goarch: "amd64" },
     &build::Context { goos: "windows", goarch: "386" },
-    &build::Context { goos: "freebsd", goarch: "386", cgo_enabled: true },
+    &build::Context { goos: "freebsd", goarch: "386", cx_enabled: true },
     &build::Context { goos: "freebsd", goarch: "386" },
-    &build::Context { goos: "freebsd", goarch: "amd64", cgo_enabled: true },
+    &build::Context { goos: "freebsd", goarch: "amd64", cx_enabled: true },
     &build::Context { goos: "freebsd", goarch: "amd64" },
-    &build::Context { goos: "freebsd", goarch: "arm", cgo_enabled: true },
+    &build::Context { goos: "freebsd", goarch: "arm", cx_enabled: true },
     &build::Context { goos: "freebsd", goarch: "arm" },
-    &build::Context { goos: "freebsd", goarch: "arm64", cgo_enabled: true },
+    &build::Context { goos: "freebsd", goarch: "arm64", cx_enabled: true },
     &build::Context { goos: "freebsd", goarch: "arm64" },
-    &build::Context { goos: "freebsd", goarch: "riscv64", cgo_enabled: true },
+    &build::Context { goos: "freebsd", goarch: "riscv64", cx_enabled: true },
     &build::Context { goos: "freebsd", goarch: "riscv64" },
-    &build::Context { goos: "netbsd", goarch: "386", cgo_enabled: true },
+    &build::Context { goos: "netbsd", goarch: "386", cx_enabled: true },
     &build::Context { goos: "netbsd", goarch: "386" },
-    &build::Context { goos: "netbsd", goarch: "amd64", cgo_enabled: true },
+    &build::Context { goos: "netbsd", goarch: "amd64", cx_enabled: true },
     &build::Context { goos: "netbsd", goarch: "amd64" },
-    &build::Context { goos: "netbsd", goarch: "arm", cgo_enabled: true },
+    &build::Context { goos: "netbsd", goarch: "arm", cx_enabled: true },
     &build::Context { goos: "netbsd", goarch: "arm" },
-    &build::Context { goos: "netbsd", goarch: "arm64", cgo_enabled: true },
+    &build::Context { goos: "netbsd", goarch: "arm64", cx_enabled: true },
     &build::Context { goos: "netbsd", goarch: "arm64" },
-    &build::Context { goos: "openbsd", goarch: "386", cgo_enabled: true },
+    &build::Context { goos: "openbsd", goarch: "386", cx_enabled: true },
     &build::Context { goos: "openbsd", goarch: "386" },
-    &build::Context { goos: "openbsd", goarch: "amd64", cgo_enabled: true },
+    &build::Context { goos: "openbsd", goarch: "amd64", cx_enabled: true },
     &build::Context { goos: "openbsd", goarch: "amd64" }
 ]
 
 function context_name(c: &build::Context) -> string {
     let mutable s = c.goos + "-" + c.goarch
-    if c.cgo_enabled {
-        s += "-cgo"
+    if c.cx_enabled {
+        s += "-cx"
     }
     if c.dir != "" {
         s += fmt::sprintf(" [%s]", c.dir)
@@ -227,7 +227,7 @@ function feature_without_context(f: string) -> string {
 // port_removed reports whether the given port-specific API feature is
 // okay to no longer exist because its port was removed.
 function port_removed(feature: string) -> boolean {
-    return strings::contains(feature, "(darwin-386)") or strings::contains(feature, "(darwin-386-cgo)")
+    return strings::contains(feature, "(darwin-386)") or strings::contains(feature, "(darwin-386-cx)")
 }
 
 function compare_api(w: io::Writer, mutable features: [string], mutable required: [string], exception: [string]) -> boolean {
@@ -398,8 +398,8 @@ let mutable pkg_tags = ({string: [string]})::new()
 // is known to be sorted.
 function tag_key(dir: string, context: &build::Context, mutable tags: [string]) -> string {
     let mutable ctags: {string: boolean} = { context.goos: true, context.goarch: true }
-    if context.cgo_enabled {
-        ctags["cgo"] = true
+    if context.cx_enabled {
+        ctags["cx"] = true
     }
     for tag in context.build_tags {
         ctags[tag] = true
@@ -508,10 +508,10 @@ function list_env(c: &build::Context) -> [string] {
         return os::environ()
     }
     let mutable environ = os::environ().appending_all(["GOOS=" + c.goos, "GOARCH=" + c.goarch])
-    if c.cgo_enabled {
-        environ = environ.appending("CGO_ENABLED=1")
+    if c.cx_enabled {
+        environ = environ.appending("CX_ENABLED=1")
     } else {
-        environ = environ.appending("CGO_ENABLED=0")
+        environ = environ.appending("CX_ENABLED=0")
     }
     return environ
 }
@@ -648,7 +648,7 @@ function (mutable w: &Walker).import_from_inner(from_path: string, from_dir: str
             }
         }
     }
-    let filenames = ([string])::with_length(0).extend(info.go_files).extend(info.cgo_files)
+    let filenames = ([string])::with_length(0).extend(info.go_files).extend(info.cx_files)
     let mutable files: [&ast::File] = nil
     for file in filenames {
         let (f, err) = w.parse_file(dir, file)

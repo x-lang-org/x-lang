@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build darwin
 
-// X 0.0.2 — src/cmd/link/internal/ld/msync_darwin_libc.x
+// X 0.0.3 — src/cmd/link/internal/ld/msync_darwin_libc.x
 module ld
 
 import unsafe as _

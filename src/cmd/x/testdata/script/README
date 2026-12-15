@@ -381,16 +381,16 @@ The available conditions are:
 	$WORK filesystem is case-sensitive
 [cc:*]
 	go env CC = <suffix> (ignoring the go/env file)
-[cgo]
-	host CGO_ENABLED
-[cgolinkext]
-	platform requires external linking for cgo
+[cx]
+	host CX_ENABLED
+[cxlinkext]
+	platform requires external linking for cx
 [compiler:*]
 	runtime.Compiler == <suffix>
 [cross]
 	cmd/go GOOS/GOARCH != GOHOSTOS/GOHOSTARCH
-[default-cgo]
-	when CGO_ENABLED=1|0 was set in make.bash
+[default-cx]
+	when CX_ENABLED=1|0 was set in make.bash
 [exec:*]
 	<suffix> names an executable in the test binary's PATH
 [fuzz]

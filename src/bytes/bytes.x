@@ -4,7 +4,7 @@
 // Package bytes implements functions for the manipulation of byte slices.
 // It is analogous to the facilities of the [strings] package.
 
-// X 0.0.2 — src/bytes/bytes.x
+// X 0.0.3 — src/bytes/bytes.x
 module bytes
 
 import internal.bytealg

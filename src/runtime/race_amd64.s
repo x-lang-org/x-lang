@@ -5,16 +5,15 @@
 //go:build race
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "funcdata.h"
 #include "textflag.h"
-#include "cgo/abi_amd64.h"
+#include "cx/abi_amd64.h"
 
 // The following thunks allow calling the gcc-compiled race runtime directly
-// from Go code without going all the way through cgo.
+// from Go code without going all the way through cx.
 // First, it's much faster (up to 50% speedup for real Go programs).
-// Second, it eliminates race-related special cases from cgocall and scheduler.
+// Second, it eliminates race-related special cases from cxcall and scheduler.
 // Third, in long-term it will allow to remove cyclic runtime/race dependency on cmd/go.
 
 // A brief recap of the amd64 calling convention.
@@ -150,7 +149,7 @@ TEXT	runtime·racewriterangepc1(SB), NOSPLIT, $0-24
 // If addr (RARG1) is out of range, do nothing.
 // Otherwise, setup goroutine context and invoke racecall. Other arguments already set.
 TEXT	racecalladdr<>(SB), NOSPLIT, $0-0
-	MOVQ	g_racectx(R14), RARG0	// goroutine context
+	MOVQ	G_inner_racectx(R14), RARG0	// goroutine context
 	// Check that addr is within [arenastart, arenaend) or within [racedatastart, racedataend).
 	CMPQ	RARG1, runtime·racearenastart(SB)
 	JB	data
@@ -177,7 +176,7 @@ TEXT	runtime·racefuncenter(SB), NOSPLIT, $0-8
 // R11 = caller's return address
 TEXT	racefuncenter<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ	DX, BX		// save function entry context (for closures)
-	MOVQ	g_racectx(R14), RARG0	// goroutine context
+	MOVQ	G_inner_racectx(R14), RARG0	// goroutine context
 	MOVQ	R11, RARG1
 	// void __tsan_func_enter(ThreadState *thr, void *pc);
 	MOVQ	$__tsan_func_enter(SB), AX
@@ -189,7 +188,7 @@ TEXT	racefuncenter<>(SB), NOSPLIT|NOFRAME, $0-0
 // func runtime·racefuncexit()
 // Called from instrumented code.
 TEXT	runtime·racefuncexit(SB), NOSPLIT, $0-0
-	MOVQ	g_racectx(R14), RARG0	// goroutine context
+	MOVQ	G_inner_racectx(R14), RARG0	// goroutine context
 	// void __tsan_func_exit(ThreadState *thr);
 	MOVQ	$__tsan_func_exit(SB), AX
 	JMP	racecall<>(SB)
@@ -398,7 +397,7 @@ racecallatomic_data:
 	JAE	racecallatomic_ignore
 racecallatomic_ok:
 	// Addr is within the good range, call the atomic function.
-	MOVQ	g_racectx(R14), RARG0	// goroutine context
+	MOVQ	G_inner_racectx(R14), RARG0	// goroutine context
 	MOVQ	8(SP), RARG1	// caller pc
 	MOVQ	(SP), RARG2	// pc
 	LEAQ	16(SP), RARG3	// arguments
@@ -409,18 +408,18 @@ racecallatomic_ignore:
 	// An attempt to synchronize on the address would cause crash.
 	MOVQ	AX, BX	// remember the original function
 	MOVQ	$__tsan_go_ignore_sync_begin(SB), AX
-	MOVQ	g_racectx(R14), RARG0	// goroutine context
+	MOVQ	G_inner_racectx(R14), RARG0	// goroutine context
 	CALL	racecall<>(SB)
 	MOVQ	BX, AX	// restore the original function
 	// Call the atomic function.
-	MOVQ	g_racectx(R14), RARG0	// goroutine context
+	MOVQ	G_inner_racectx(R14), RARG0	// goroutine context
 	MOVQ	8(SP), RARG1	// caller pc
 	MOVQ	(SP), RARG2	// pc
 	LEAQ	16(SP), RARG3	// arguments
 	CALL	racecall<>(SB)
 	// Call __tsan_go_ignore_sync_end.
 	MOVQ	$__tsan_go_ignore_sync_end(SB), AX
-	MOVQ	g_racectx(R14), RARG0	// goroutine context
+	MOVQ	G_inner_racectx(R14), RARG0	// goroutine context
 	JMP	racecall<>(SB)
 
 // void runtime·racecall(void(*f)(...), ...)
@@ -436,20 +435,20 @@ TEXT	runtime·racecall(SB), NOSPLIT, $0-0
 
 // Switches SP to g0 stack and calls (AX). Arguments already set.
 TEXT	racecall<>(SB), NOSPLIT|NOFRAME, $0-0
-	MOVQ	g_m(R14), R13
+	MOVQ	G_inner_m(R14), R13
 	// Switch to g0 stack.
 	MOVQ	SP, R12		// callee-saved, preserved across the CALL
 
 	// Switch to g0 stack if we aren't already on g0 or gsignal.
-	MOVQ	m_gsignal(R13), R10
+	MOVQ	M_inner_gsignal(R13), R10
 	CMPQ	R10, R14
 	JE	call	// already on gsignal
 
-	MOVQ	m_g0(R13), R10
+	MOVQ	M_inner_g0(R13), R10
 	CMPQ	R10, R14
 	JE	call	// already on g0
 
-	MOVQ	(g_sched+gobuf_sp)(R10), SP
+	MOVQ	(G_inner_sched+Gobuf_sp)(R10), SP
 call:
 	ANDQ	$~15, SP	// alignment for gcc ABI
 	CALL	AX
@@ -473,9 +472,9 @@ TEXT	runtime·racecallbackthunk(SB), NOSPLIT|NOFRAME, $0-0
 	JNE	rest
 	get_tls(RARG0)
 	MOVQ	g(RARG0), RARG0
-	MOVQ	g_m(RARG0), RARG0
-	MOVQ	m_p(RARG0), RARG0
-	MOVQ	p_raceprocctx(RARG0), RARG0
+	MOVQ	G_inner_m(RARG0), RARG0
+	MOVQ	M_inner_p(RARG0), RARG0
+	MOVQ	P_raceprocctx(RARG0), RARG0
 	MOVQ	RARG0, (RARG1)
 	RET
 
@@ -485,8 +484,8 @@ rest:
 	// Set g = g0.
 	get_tls(R12)
 	MOVQ	g(R12), R14
-	MOVQ	g_m(R14), R13
-	MOVQ	m_g0(R13), R15
+	MOVQ	G_inner_m(R14), R13
+	MOVQ	M_inner_g0(R13), R15
 	CMPQ	R14, R15
 	JEQ	noswitch	// branch if already on g0
 	MOVQ	R15, g(R12)	// g = m->g0
@@ -499,8 +498,8 @@ rest:
 	// All registers are smashed after Go code, reload.
 	get_tls(R12)
 	MOVQ	g(R12), R13
-	MOVQ	g_m(R13), R13
-	MOVQ	m_curg(R13), R14
+	MOVQ	G_inner_m(R13), R13
+	MOVQ	M_inner_curg(R13), R14
 	MOVQ	R14, g(R12)	// g = m->curg
 ret:
 	POP_REGS_HOST_TO_ABI0()

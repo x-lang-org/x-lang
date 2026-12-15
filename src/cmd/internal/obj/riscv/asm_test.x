@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/internal/obj/riscv/asm_test.x
+// X 0.0.3 — src/cmd/internal/obj/riscv/asm_test.x
 module riscv
 
 import bytes
@@ -152,7 +152,7 @@ export function test_large_call(mutable t: &testing::T) {
             t.errorf("Got test output %q, want \"2\"", out as string)
         }
     }
-    if runtime::GOARCH == "riscv64" and testenv::has_cgo() {
+    if runtime::GOARCH == "riscv64" and testenv::has_cx() {
         let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "build", "-o", "x.exe", "-ldflags=-linkmode=external")
         cmd.dir = dir
         cmd.env = os::environ().appending_all(["GOARCH=riscv64", "GOOS=linux"])

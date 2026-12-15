@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build js && wasm
 
-// X 0.0.2 — src/os/sys_js.x
+// X 0.0.3 — src/os/sys_js.x
 module os
 
 // SUPPORTS_CLOSE_ON_EXEC reports whether the platform supports the

@@ -4,7 +4,7 @@
 //x:build ignore
 // Generate Windows callback assembly file.
 
-// X 0.0.2 — src/runtime/wincallback.x
+// X 0.0.3 — src/runtime/wincallback.x
 module main
 
 import bytes

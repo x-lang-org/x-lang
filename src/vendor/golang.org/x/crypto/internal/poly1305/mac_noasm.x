@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (!amd64 && !loong64 && !ppc64le && !ppc64 && !s390x) || !gc || purego
 
-// X 0.0.2 — src/vendor/golang.org/x/crypto/internal/poly1305/mac_noasm.x
+// X 0.0.3 — src/vendor/golang.org/x/crypto/internal/poly1305/mac_noasm.x
 module poly1305
 
 struct Mac {

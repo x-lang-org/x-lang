@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Serving of pprof-like profiles.
 
-// X 0.0.2 — src/cmd/trace/pprof.x
+// X 0.0.3 — src/cmd/trace/pprof.x
 module main
 
 import cmp

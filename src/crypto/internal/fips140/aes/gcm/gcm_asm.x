@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (amd64 || arm64) && !purego
 
-// X 0.0.2 — src/crypto/internal/fips140/aes/gcm/gcm_asm.x
+// X 0.0.3 — src/crypto/internal/fips140/aes/gcm/gcm_asm.x
 module gcm
 
 import crypto.internal.fips140.aes

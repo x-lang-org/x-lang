@@ -25,7 +25,7 @@
 // setting.
 // 
 
-// X 0.0.2 — src/mime/multipart/multipart.x
+// X 0.0.3 — src/mime/multipart/multipart.x
 module multipart
 
 import bufio

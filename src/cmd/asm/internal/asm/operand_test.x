@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/asm/internal/asm/operand_test.x
+// X 0.0.3 — src/cmd/asm/internal/asm/operand_test.x
 module asm
 
 import internal.buildcfg
@@ -255,7 +255,7 @@ let amd64_operand_tests: [OperandTest] = [
     OperandTest { input: "_seek<>(SB)", output: "_seek<>(SB)" },
     OperandTest { input: "a2+16(FP)", output: "a2+16(FP)" },
     OperandTest { input: "addr2+24(FP)", output: "addr2+24(FP)" },
-    OperandTest { input: "asmcgocall<>(SB)", output: "asmcgocall<>(SB)" },
+    OperandTest { input: "asmcxcall<>(SB)", output: "asmcxcall<>(SB)" },
     OperandTest { input: "b+24(FP)", output: "b+24(FP)" },
     OperandTest { input: "b_len+32(FP)", output: "b_len+32(FP)" },
     OperandTest { input: "racecall<>(SB)", output: "racecall<>(SB)" },
@@ -333,7 +333,7 @@ let x86_operand_tests: [OperandTest] = [
     OperandTest { input: "X2", output: "X2" }, OperandTest { input: "X3", output: "X3" },
     OperandTest { input: "X4", output: "X4" }, OperandTest { input: "X5", output: "X5" },
     OperandTest { input: "X6", output: "X6" }, OperandTest { input: "X7", output: "X7" },
-    OperandTest { input: "asmcgocall<>(SB)", output: "asmcgocall<>(SB)" },
+    OperandTest { input: "asmcxcall<>(SB)", output: "asmcxcall<>(SB)" },
     OperandTest { input: "ax+4(FP)", output: "ax+4(FP)" },
     OperandTest { input: "ptime-12(SP)", output: "ptime-12(SP)" },
     OperandTest { input: "runtime·_NtWaitForSingleObject(SB)", output: "runtime._NtWaitForSingleObject(SB)" },
@@ -376,7 +376,7 @@ let arm_operand_tests: [OperandTest] = [
     OperandTest { input: "[R0]", output: "[R0]" },
     OperandTest { input: "[R1-R12]", output: "[R1,R2,R3,R4,R5,R6,R7,R8,R9,g,R11,R12]" },
     OperandTest { input: "armCAS64(SB)", output: "armCAS64(SB)" },
-    OperandTest { input: "asmcgocall<>(SB)", output: "asmcgocall<>(SB)" },
+    OperandTest { input: "asmcxcall<>(SB)", output: "asmcxcall<>(SB)" },
     OperandTest { input: "c+28(FP)", output: "c+28(FP)" },
     OperandTest { input: "g", output: "g" },
     OperandTest { input: "gosave<>(SB)", output: "gosave<>(SB)" },
@@ -555,7 +555,7 @@ let arm64_operand_tests: [OperandTest] = [
     OperandTest { input: "·AddInt32(SB)", output: "pkg.AddInt32(SB)" },
     OperandTest { input: "runtime·divWVW(SB)", output: "runtime.divWVW(SB)" },
     OperandTest { input: "$argframe+0(FP)", output: "$argframe(FP)" },
-    OperandTest { input: "$asmcgocall<>(SB)", output: "$asmcgocall<>(SB)" },
+    OperandTest { input: "$asmcxcall<>(SB)", output: "$asmcxcall<>(SB)" },
     OperandTest { input: "EQ", output: "EQ" }, OperandTest { input: "F29", output: "F29" },
     OperandTest { input: "F3", output: "F3" }, OperandTest { input: "F30", output: "F30" },
     OperandTest { input: "g", output: "g" }, OperandTest { input: "LR", output: "R30" },

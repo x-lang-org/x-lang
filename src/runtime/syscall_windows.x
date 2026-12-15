@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/syscall_windows.x
+// X 0.0.3 — src/runtime/syscall_windows.x
 module runtime
 
 import internal.abi
@@ -320,7 +320,7 @@ function syscall_syscalln(fn: uintptr, n: uintptr, mutable args: [uintptr]...) -
     if c.n != 0 {
         c.args = noescape((&args[0]) as unsafe::Pointer) as uintptr
     }
-    let errno = cgocall(asmstdcall_addr, c as unsafe::Pointer)
+    let errno = cxcall(asmstdcall_addr, c as unsafe::Pointer)
     c = &getg_inner().m.winsyscall
     return (c.r1, c.r2, errno as uint32 as uintptr)
 }

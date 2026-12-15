@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/x/printer/printer_test.x
+// X 0.0.3 — src/x/printer/printer_test.x
 module printer
 
 import bytes
@@ -466,7 +466,7 @@ export function test_base_indent(mutable t: &testing::T) {
     // The testfile must not contain multi-line raw strings since those
     // are not indented (because their values must not change) and make
     // this test fail.
-    const FILENAME = "testdata/parser.go"
+    const FILENAME = "testdata/parser.x"
     let (src, mutable err) = os::read_file(FILENAME)
     if err != nil {
         panic(err)
@@ -566,7 +566,7 @@ export function (mutable l: &LimitWriter).write(buf: [byte]) -> (integer, Error)
 // Test whether the printer stops writing after the first error
 export function test_write_errors(mutable t: &testing::T) {
     t.parallel()
-    const FILENAME = "testdata/parser.go"
+    const FILENAME = "testdata/parser.x"
     let (src, mutable err) = os::read_file(FILENAME)
     if err != nil {
         panic(err)

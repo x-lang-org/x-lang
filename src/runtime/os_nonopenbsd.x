@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !openbsd
 
-// X 0.0.2 — src/runtime/os_nonopenbsd.x
+// X 0.0.3 — src/runtime/os_nonopenbsd.x
 module runtime
 
 import unsafe as _

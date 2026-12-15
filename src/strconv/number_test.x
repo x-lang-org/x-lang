@@ -5,7 +5,7 @@
 // The extensive numerical tests are in ../internal/strconv.
 // Add new tests there instead of here whenever possible.
 
-// X 0.0.2 — src/strconv/number_test.x
+// X 0.0.3 — src/strconv/number_test.x
 module strconv_test
 
 import bytes

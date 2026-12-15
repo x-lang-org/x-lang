@@ -35,8 +35,8 @@ env GO111MODULE=on
 # Check that very basic version lookup succeeds.
 go build empty.go
 go version empty$GOEXE
-[cgo] go build -ldflags=-linkmode=external empty.go
-[cgo] go version empty$GOEXE
+[cx] go build -ldflags=-linkmode=external empty.go
+[cx] go version empty$GOEXE
 
 # Skip the remaining builds if we are running in short mode.
 [short] skip
@@ -78,7 +78,7 @@ stderr 'with -json flag requires -m flag'
 
 # Repeat the test with -buildmode=pie and default linking.
 [!buildmode:pie] stop
-[pielinkext] [!cgo] stop
+[pielinkext] [!cx] stop
 go build -buildmode=pie -o external.exe rsc.io/fortune
 go version external.exe
 stdout '^external.exe: .+'

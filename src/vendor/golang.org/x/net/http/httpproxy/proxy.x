@@ -8,7 +8,7 @@
 // The API is not subject to the Go 1 compatibility promise and may change at
 // any time.
 
-// X 0.0.2 — src/vendor/golang.org/x/net/http/httpproxy/proxy.x
+// X 0.0.3 — src/vendor/golang.org/x/net/http/httpproxy/proxy.x
 module httpproxy
 
 import errors

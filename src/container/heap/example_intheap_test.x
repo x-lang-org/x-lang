@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This example demonstrates an integer heap built using the heap interface.
 
-// X 0.0.2 — src/container/heap/example_intheap_test.x
+// X 0.0.3 — src/container/heap/example_intheap_test.x
 module heap_test
 
 import container.heap

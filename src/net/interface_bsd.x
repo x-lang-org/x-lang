@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build darwin || dragonfly || freebsd || netbsd || openbsd
 
-// X 0.0.2 — src/net/interface_bsd.x
+// X 0.0.3 — src/net/interface_bsd.x
 module net
 
 import internal.routebsd

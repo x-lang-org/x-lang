@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/link/internal/ld/inittask.x
+// X 0.0.3 — src/cmd/link/internal/ld/inittask.x
 module ld
 
 import cmd.internal.objabi

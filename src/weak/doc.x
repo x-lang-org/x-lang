@@ -6,5 +6,5 @@
 // that is, without preventing its reclamation.
 // 
 
-// X 0.0.2 — src/weak/doc.x
+// X 0.0.3 — src/weak/doc.x
 module weak

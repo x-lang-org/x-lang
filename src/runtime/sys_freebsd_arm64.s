@@ -8,10 +8,9 @@
 //
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "textflag.h"
-#include "cgo/abi_arm64.h"
+#include "cx/abi_arm64.h"
 
 #define CLOCK_REALTIME		0
 #define CLOCK_MONOTONIC		4
@@ -79,8 +78,8 @@ ok:
 // func thr_start()
 TEXT runtime·thr_start(SB),NOSPLIT,$0
 	// set up g
-	MOVD	m_g0(R0), g
-	MOVD	R0, g_m(g)
+	MOVD	M_inner_g0(R0), g
+	MOVD	R0, G_inner_m(g)
 	BL	emptyfunc<>(SB)	 // fault if stack check is wrong
 	BL	runtime·mstart(SB)
 
@@ -287,7 +286,7 @@ TEXT runtime·sigtramp(SB),NOSPLIT|TOPFRAME,$176
 	// where g is not set.
 	// first save R0, because runtime·load_g will clobber it
 	MOVW	R0, 8(RSP)
-	MOVBU	runtime·iscgo(SB), R0
+	MOVBU	runtime·iscx(SB), R0
 	CMP	$0, R0
 	BEQ	2(PC)
 	BL	runtime·load_g(SB)

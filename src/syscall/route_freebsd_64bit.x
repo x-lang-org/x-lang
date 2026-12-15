@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (freebsd && amd64) || (freebsd && arm64) || (freebsd && riscv64)
 
-// X 0.0.2 — src/syscall/route_freebsd_64bit.x
+// X 0.0.3 — src/syscall/route_freebsd_64bit.x
 module syscall
 
 import unsafe

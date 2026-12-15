@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !linux && !darwin && !dragonfly && !freebsd && !netbsd && !solaris
 
-// X 0.0.2 — src/runtime/auxv_none.x
+// X 0.0.3 — src/runtime/auxv_none.x
 module runtime
 
 function sysargs(argc: int32, argv: &&byte) {

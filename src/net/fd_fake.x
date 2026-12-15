@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build js || wasip1
 
-// X 0.0.2 — src/net/fd_fake.x
+// X 0.0.3 — src/net/fd_fake.x
 module net
 
 import internal.poll

@@ -7,7 +7,7 @@
 //
 //	go run gen.go -output md5block.go
 
-// X 0.0.2 — src/crypto/md5/gen.x
+// X 0.0.3 — src/crypto/md5/gen.x
 module main
 
 import bytes

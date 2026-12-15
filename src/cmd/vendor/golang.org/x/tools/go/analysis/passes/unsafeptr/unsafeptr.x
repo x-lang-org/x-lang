@@ -4,7 +4,7 @@
 // Package unsafeptr defines an Analyzer that checks for invalid
 // conversions of uintptr to unsafe.Pointer.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/unsafeptr/unsafeptr.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/unsafeptr/unsafeptr.x
 module unsafeptr
 
 import embed as _

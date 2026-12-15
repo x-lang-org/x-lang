@@ -44,11 +44,11 @@
 // as listed in internal/cpu package. As an example cpu.avx=off disables runtime detection
 // and thereby use of AVX instructions.
 // 
-// cgocheck: setting cgocheck=0 disables all checks for packages
-// using cgo to incorrectly pass Go pointers to non-Go code.
-// Setting cgocheck=1 (the default) enables relatively cheap
+// cxcheck: setting cxcheck=0 disables all checks for packages
+// using cx to incorrectly pass Go pointers to non-Go code.
+// Setting cxcheck=1 (the default) enables relatively cheap
 // checks that may miss some errors. A more complete, but slow,
-// cgocheck mode can be enabled using GOEXPERIMENT (which
+// cxcheck mode can be enabled using GOEXPERIMENT (which
 // requires a rebuild), see https://pkg.go.dev/internal/goexperiment for details.
 // 
 // checkfinalizers: setting checkfinalizers=1 causes the garbage collector to run
@@ -294,7 +294,7 @@
 // [Race Detector article]: https://go.dev/doc/articles/race_detector
 // 
 
-// X 0.0.2 — src/runtime/extern.x
+// X 0.0.3 — src/runtime/extern.x
 module runtime
 
 import internal.goarch

@@ -4,7 +4,7 @@
 // Package sigchanyzer defines an Analyzer that detects
 // misuse of unbuffered signal as argument to signal.Notify.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/sigchanyzer/sigchanyzer.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/sigchanyzer/sigchanyzer.x
 module sigchanyzer
 
 import bytes

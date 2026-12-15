@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/debug.x
+// X 0.0.3 — src/runtime/debug.x
 module runtime
 
 import internal.runtime.atomic
@@ -110,14 +110,14 @@ export function num_cpu() -> integer {
     return num_cpu_startup as integer
 }
 
-//x:linkname num_cgo_call runtime.NumCgoCall
-// num_cgo_call returns the number of cgo calls made by the current process.
-export function num_cgo_call() -> int64 {
-    let mutable n = atomic::load64(&ncgocall) as int64
+//x:linkname num_cx_call runtime.NumCxCall
+// num_cx_call returns the number of cx calls made by the current process.
+export function num_cx_call() -> int64 {
+    let mutable n = atomic::load64(&ncxcall) as int64
     {
         let mutable mp = atomic::loadp((&allm) as unsafe::Pointer) as &M_inner
         while mp != nil {
-            n += mp.ncgocall as int64
+            n += mp.ncxcall as int64
             mp = mp.alllink
         }
     }

@@ -4,7 +4,7 @@
 // package config provides methods for loading and querying a
 // telemetry upload config file.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/telemetry/internal/config/config.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/telemetry/internal/config/config.x
 module config
 
 import encoding.json

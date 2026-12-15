@@ -122,7 +122,7 @@
 // object, it scans only the first oblet and enqueues the remaining
 // oblets as new scan jobs.
 
-// X 0.0.2 — src/runtime/mgc.x
+// X 0.0.3 — src/runtime/mgc.x
 module runtime
 
 import internal.cpu

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build darwin || zos
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/readdirent_getdirentries.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/sys/unix/readdirent_getdirentries.x
 module unix
 
 import unsafe

@@ -7,5 +7,5 @@
 // asan build; this package exports them unconditionally but without the
 // "asan" build tag they are no-ops.
 
-// X 0.0.2 — src/internal/asan/doc.x
+// X 0.0.3 — src/internal/asan/doc.x
 module asan

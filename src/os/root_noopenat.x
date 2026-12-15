@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (js && wasm) || plan9
 
-// X 0.0.2 — src/os/root_noopenat.x
+// X 0.0.3 — src/os/root_noopenat.x
 module os
 
 import errors

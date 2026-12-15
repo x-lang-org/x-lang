@@ -8,7 +8,7 @@
 // This package aims to cover most variations of the format,
 // including those produced by GNU and BSD tar tools.
 
-// X 0.0.2 — src/archive/tar/common.x
+// X 0.0.3 — src/archive/tar/common.x
 module tar
 
 import errors

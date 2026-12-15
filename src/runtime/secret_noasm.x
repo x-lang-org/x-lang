@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !arm64 && !amd64
 
-// X 0.0.2 — src/runtime/secret_noasm.x
+// X 0.0.3 — src/runtime/secret_noasm.x
 module runtime
 
 import unsafe as _

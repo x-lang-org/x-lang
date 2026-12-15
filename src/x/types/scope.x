@@ -5,7 +5,7 @@
 // license that can be found in the LICENSE file.
 // This file implements Scopes.
 
-// X 0.0.2 — src/x/types/scope.x
+// X 0.0.3 — src/x/types/scope.x
 module types
 
 import fmt

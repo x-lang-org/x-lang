@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build js || wasip1
 
-// X 0.0.2 — src/net/net_fake_test.x
+// X 0.0.3 — src/net/net_fake_test.x
 module net
 
 import errors

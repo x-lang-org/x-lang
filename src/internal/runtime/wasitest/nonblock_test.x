@@ -4,7 +4,7 @@
 // Not all systems have syscall.Mkfifo.
 //x:build !aix && !plan9 && !solaris && !wasm && !windows
 
-// X 0.0.2 — src/internal/runtime/wasitest/nonblock_test.x
+// X 0.0.3 — src/internal/runtime/wasitest/nonblock_test.x
 module wasi_test
 
 import bufio

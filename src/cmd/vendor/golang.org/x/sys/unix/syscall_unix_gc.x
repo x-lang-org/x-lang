@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build (darwin || dragonfly || freebsd || (linux && !ppc64 && !ppc64le) || netbsd || openbsd || solaris) && gc
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/syscall_unix_gc.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/sys/unix/syscall_unix_gc.x
 module unix
 
 import syscall as syscall_pkg

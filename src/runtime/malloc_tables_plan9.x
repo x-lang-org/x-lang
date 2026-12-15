@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build plan9
 
-// X 0.0.2 — src/runtime/malloc_tables_plan9.x
+// X 0.0.3 — src/runtime/malloc_tables_plan9.x
 module runtime
 
 import unsafe

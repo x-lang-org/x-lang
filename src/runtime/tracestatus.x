@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Trace goroutine and P status management.
 
-// X 0.0.2 — src/runtime/tracestatus.x
+// X 0.0.3 — src/runtime/tracestatus.x
 module runtime
 
 import internal.runtime.atomic
@@ -81,7 +81,7 @@ function (mutable w: TraceWriter).write_proc_status(pid: uint64, status: tracev2
 }
 
 //x:linkname go_status_to_trace_go_status runtime.goStatusToTraceGoStatus
-// go_status_to_trace_go_status translates the internal status to tracGoStatus.
+// go_status_to_trace_go_status translates the internal status to tracxStatus.
 // status must not be _Gdead or any status whose name has the suffix "_unused."
 // nosplit because it's part of writing an event for an M, which must not
 // have any stack growth.

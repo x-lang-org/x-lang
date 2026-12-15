@@ -3,7 +3,6 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 
 TEXT ·StdCall<ABIInternal>(SB),NOSPLIT,$4-8
@@ -20,7 +19,7 @@ TEXT ·asmstdcall(SB),NOSPLIT,$0-4
 	// SetLastError(0).
 	MOVL	$0, 0x34(FS)
 
-	MOVL	StdCallInfo_N(BX), CX
+	MOVL	StdCallInfo_n(BX), CX
 
 	// Fast version, do not store args on the stack.
 	CMPL	CX, $0
@@ -31,20 +30,20 @@ TEXT ·asmstdcall(SB),NOSPLIT,$0-4
 	SALL	$2, AX
 	SUBL	AX, SP			// room for args
 	MOVL	SP, DI
-	MOVL	StdCallInfo_Args(BX), SI
+	MOVL	StdCallInfo_args(BX), SI
 	CLD
 	REP; MOVSL
 
 docall:
 	// Call stdcall or cdecl function.
 	// DI SI BP BX are preserved, SP is not
-	CALL	StdCallInfo_Fn(BX)
+	CALL	StdCallInfo_fn(BX)
 	MOVL	BP, SP
 
 	// Return result.
 	MOVL	fn+0(FP), BX
-	MOVL	AX, StdCallInfo_R1(BX)
-	MOVL	DX, StdCallInfo_R2(BX)
+	MOVL	AX, StdCallInfo_r1(BX)
+	MOVL	DX, StdCallInfo_r2(BX)
 
 	// GetLastError().
 	MOVL	0x34(FS), AX

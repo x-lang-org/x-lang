@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/compile/internal/ssa/deadstore.x
+// X 0.0.3 — src/cmd/compile/internal/ssa/deadstore.x
 module ssa
 
 import cmd.compile.internal.ir
@@ -420,9 +420,9 @@ function elim_unread_autos(f: &Func) {
 // function. For dead store elimination, we can treat parameters the same
 // way as autos. Storing to a parameter can be removed if it is not read
 // or address-taken.
-// We check ABI here because for a cgo_unsafe_arg function (which is ABI0),
+// We check ABI here because for a cx_unsafe_arg function (which is ABI0),
 // all the args are effectively address-taken, but not necessarily have
-// an Addr or LocalAddr op. We could probably just check for cgo_unsafe_arg,
+// an Addr or LocalAddr op. We could probably just check for cx_unsafe_arg,
 // but ABIInternal is mostly what matters.
 function is_abi_internal_param(mutable f: &Func, n: &ir::Name) -> boolean {
     return n.class == ir::PPARAM and f.abi_self.which() == obj::ABI_INTERNAL

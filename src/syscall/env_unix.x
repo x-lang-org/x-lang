@@ -4,7 +4,7 @@
 //x:build unix || (js && wasm) || plan9 || wasip1
 // Unix environment variables.
 
-// X 0.0.2 — src/syscall/env_unix.x
+// X 0.0.3 — src/syscall/env_unix.x
 module syscall
 
 import runtime

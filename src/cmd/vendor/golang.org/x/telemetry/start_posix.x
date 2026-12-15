@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build darwin || dragonfly || freebsd || linux || netbsd || openbsd || solaris
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/telemetry/start_posix.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/telemetry/start_posix.x
 module telemetry
 
 import os.exec

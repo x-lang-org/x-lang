@@ -6,7 +6,7 @@
 // in the architecture support for obj.
 // This version just generates the slice of strings, not the String method.
 
-// X 0.0.2 — src/cmd/internal/obj/stringer.x
+// X 0.0.3 — src/cmd/internal/obj/stringer.x
 module main
 
 import bufio

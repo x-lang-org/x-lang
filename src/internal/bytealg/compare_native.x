@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build 386 || amd64 || s390x || arm || arm64 || loong64 || ppc64 || ppc64le || mips || mipsle || wasm || mips64 || mips64le || riscv64
 
-// X 0.0.2 — src/internal/bytealg/compare_native.x
+// X 0.0.3 — src/internal/bytealg/compare_native.x
 module bytealg
 
 import unsafe as _

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/objdump/objdump_test.x
+// X 0.0.3 — src/cmd/objdump/objdump_test.x
 module main
 
 import cmd.internal.hash
@@ -178,28 +178,28 @@ function test_disasm_inner(mutable t: &testing::T, srcfname: string, print_code:
     }
 }
 
-function test_go_and_cgo_disasm(mutable t: &testing::T, print_code: boolean, print_gnu_asm: boolean) {
+function test_go_and_cx_disasm(mutable t: &testing::T, print_code: boolean, print_gnu_asm: boolean) {
     t.parallel()
     test_disasm_inner(t, "fmthello.go", print_code, print_gnu_asm)
-    if testenv::has_cgo() {
-        test_disasm_inner(t, "fmthellocgo.go", print_code, print_gnu_asm)
+    if testenv::has_cx() {
+        test_disasm_inner(t, "fmthellocx.go", print_code, print_gnu_asm)
     }
 }
 
 export function test_disasm(t: &testing::T) {
-    test_go_and_cgo_disasm(t, false, false)
+    test_go_and_cx_disasm(t, false, false)
 }
 
 export function test_disasm_code(t: &testing::T) {
-    test_go_and_cgo_disasm(t, true, false)
+    test_go_and_cx_disasm(t, true, false)
 }
 
 export function test_disasm_gnu_asm(t: &testing::T) {
-    test_go_and_cgo_disasm(t, false, true)
+    test_go_and_cx_disasm(t, false, true)
 }
 
 export function test_disasm_extld(mutable t: &testing::T) {
-    testenv::must_have_cgo(t)
+    testenv::must_have_cx(t)
     when runtime::GOOS is {
         "plan9" => {
             t.skipf("skipping on %s", runtime::GOOS)
@@ -214,7 +214,7 @@ export function test_disasm_pie(mutable t: &testing::T) {
         t.skipf("skipping on %s/%s, PIE buildmode not supported", runtime::GOOS, runtime::GOARCH)
     }
     if not platform::internal_link_pie_supported(runtime::GOOS, runtime::GOARCH) {
-        testenv::must_have_cgo(t)
+        testenv::must_have_cx(t)
     }
     t.parallel()
     test_disasm_inner(t, "fmthello.go", false, false, "-buildmode=pie")

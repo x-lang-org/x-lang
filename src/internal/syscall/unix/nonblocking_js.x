@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build js && wasm
 
-// X 0.0.2 — src/internal/syscall/unix/nonblocking_js.x
+// X 0.0.3 — src/internal/syscall/unix/nonblocking_js.x
 module unix
 
 import unsafe as _

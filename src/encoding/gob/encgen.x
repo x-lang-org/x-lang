@@ -6,7 +6,7 @@
 // used with go generate; see the invocation in encode.go.
 // TODO: We could do more by being unsafe. Add a -unsafe flag?
 
-// X 0.0.2 — src/encoding/gob/encgen.x
+// X 0.0.3 — src/encoding/gob/encgen.x
 module main
 
 import bytes

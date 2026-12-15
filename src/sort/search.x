@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements binary search.
 
-// X 0.0.2 — src/sort/search.x
+// X 0.0.3 — src/sort/search.x
 module sort
 
 // search uses binary search to find and return the smallest index i

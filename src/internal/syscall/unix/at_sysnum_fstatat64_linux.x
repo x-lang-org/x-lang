@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build arm || mips || mipsle || 386
 
-// X 0.0.2 — src/internal/syscall/unix/at_sysnum_fstatat64_linux.x
+// X 0.0.3 — src/internal/syscall/unix/at_sysnum_fstatat64_linux.x
 module unix
 
 import syscall

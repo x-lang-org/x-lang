@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build linux && (ppc64 || ppc64le)
 
-// X 0.0.2 — src/syscall/syscall_linux_ppc64x.x
+// X 0.0.3 — src/syscall/syscall_linux_ppc64x.x
 module syscall
 
 import unsafe as _

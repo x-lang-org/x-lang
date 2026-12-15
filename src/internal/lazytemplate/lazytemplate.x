@@ -4,7 +4,7 @@
 // Package lazytemplate is a thin wrapper over text/template, allowing the use
 // of global template variables without forcing them to be parsed at init.
 
-// X 0.0.2 — src/internal/lazytemplate/lazytemplate.x
+// X 0.0.3 — src/internal/lazytemplate/lazytemplate.x
 module lazytemplate
 
 import io

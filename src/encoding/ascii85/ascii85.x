@@ -4,7 +4,7 @@
 // Package ascii85 implements the ascii85 data encoding
 // as used in the btoa tool and Adobe's PostScript and PDF document formats.
 
-// X 0.0.2 — src/encoding/ascii85/ascii85.x
+// X 0.0.3 — src/encoding/ascii85/ascii85.x
 module ascii85
 
 import io

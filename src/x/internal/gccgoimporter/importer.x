@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package gccgoimporter implements Import for gccgo-generated object files.
 
-// X 0.0.2 — src/x/internal/gccgoimporter/importer.x
+// X 0.0.3 — src/x/internal/gccgoimporter/importer.x
 module gccgoimporter
 
 import bytes

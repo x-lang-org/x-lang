@@ -10,5 +10,5 @@
 //
 // A useless comparison is one like f == nil as opposed to f() == nil.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/nilfunc/doc.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/nilfunc/doc.x
 module nilfunc

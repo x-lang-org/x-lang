@@ -3,7 +3,6 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "textflag.h"
 
@@ -131,20 +130,20 @@ TEXT runtime·rfork(SB),NOSPLIT,$0
 
 TEXT runtime·tstart_plan9(SB),NOSPLIT,$4
 	MOVL	newm+0(FP), CX
-	MOVL	m_g0(CX), DX
+	MOVL	M_inner_g0(CX), DX
 
 	// Layout new m scheduler stack on os stack.
 	MOVL	SP, AX
-	MOVL	AX, (g_stack+stack_hi)(DX)
+	MOVL	AX, (G_inner_stack+Stack_hi)(DX)
 	SUBL	$(64*1024), AX		// stack size
-	MOVL	AX, (g_stack+stack_lo)(DX)
-	MOVL	AX, g_stackguard0(DX)
-	MOVL	AX, g_stackguard1(DX)
+	MOVL	AX, (G_inner_stack+Stack_lo)(DX)
+	MOVL	AX, G_inner_stackguard0(DX)
+	MOVL	AX, G_inner_stackguard1(DX)
 
 	// Initialize procid from TOS struct.
 	MOVL	_tos(SB), AX
 	MOVL	48(AX), AX
-	MOVL	AX, m_procid(CX)	// save pid as m->procid
+	MOVL	AX, M_inner_procid(CX)	// save pid as m->procid
 
 	// Finally, initialize g.
 	get_tls(BX)
@@ -174,9 +173,9 @@ TEXT runtime·sigtramp(SB),NOSPLIT,$0
 	MOVL	note+4(FP), DX
 
 	// change stack
-	MOVL	g_m(BX), BX
-	MOVL	m_gsignal(BX), BP
-	MOVL	(g_stack+stack_hi)(BP), BP
+	MOVL	G_inner_m(BX), BX
+	MOVL	M_inner_gsignal(BX), BP
+	MOVL	(G_inner_stack+Stack_hi)(BP), BP
 	MOVL	BP, SP
 
 	// make room for args and g
@@ -187,7 +186,7 @@ TEXT runtime·sigtramp(SB),NOSPLIT,$0
 	MOVL	BP, 20(SP)
 
 	// g = m->gsignal
-	MOVL	m_gsignal(BX), DI
+	MOVL	M_inner_gsignal(BX), DI
 	MOVL	DI, g(AX)
 
 	// load args and call sighandler
@@ -229,8 +228,8 @@ TEXT errstr<>(SB),NOSPLIT,$0
 TEXT runtime·errstr(SB),NOSPLIT,$8-8
 	get_tls(AX)
 	MOVL	g(AX), BX
-	MOVL	g_m(BX), BX
-	MOVL	(m_mOS+mOS_errstr)(BX), CX
+	MOVL	G_inner_m(BX), BX
+	MOVL	(M_inner_m_os+MOS_errstr)(BX), CX
 	MOVL	CX, 0(SP)
 	MOVL	$ERRMAX, 4(SP)
 	CALL	errstr<>(SB)

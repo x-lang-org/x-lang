@@ -8,7 +8,7 @@
 //   - functions for converting types to strings or syntax (e.g. [TypeExpr], FileQualifier]);
 //   - helpers for working with the [go/types] API (e.g. [NewTypesInfo]);
 //   - access to internal go/types APIs that are not yet
-//     exported (e.g. [SetUsesCgo], [ErrorCodeStartEnd], [VarKind]); and
+//     exported (e.g. [SetUsesCx], [ErrorCodeStartEnd], [VarKind]); and
 //   - common algorithms related to types (e.g. [TooNewStdSymbols]).
 //
 // See also:
@@ -16,7 +16,7 @@
 //   - [golang.org/x/tools/internal/analysisinernal], for helpers for analyzers;
 //   - [golang.org/x/tools/internal/refactor], for operators to compute text edits.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/tools/internal/typesinternal/types.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/tools/internal/typesinternal/types.x
 module typesinternal
 
 import x.ast
@@ -25,11 +25,11 @@ import x.types
 import reflect
 import "golang.org/x/tools/go/ast/inspector"
 
-export function set_uses_cgo(conf: &types::Config) -> boolean {
+export function set_uses_cx(conf: &types::Config) -> boolean {
     let v = reflect::value_of(conf).elem()
-    let mutable f = v.field_by_name("go115UsesCgo")
+    let mutable f = v.field_by_name("go115UsesCx")
     if not f.is_valid() {
-        f = v.field_by_name("UsesCgo")
+        f = v.field_by_name("UsesCx")
         if not f.is_valid() {
             return false
         }

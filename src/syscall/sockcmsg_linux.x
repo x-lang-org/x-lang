@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Socket control messages
 
-// X 0.0.2 — src/syscall/sockcmsg_linux.x
+// X 0.0.3 — src/syscall/sockcmsg_linux.x
 module syscall
 
 import unsafe

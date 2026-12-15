@@ -5,7 +5,7 @@
 // Further, the two programs are the same binary, just checking
 // their environment to figure out what mode to run in.
 
-// X 0.0.2 — src/net/http/cgi/integration_test.x
+// X 0.0.3 — src/net/http/cgi/integration_test.x
 module cgi
 
 import bytes

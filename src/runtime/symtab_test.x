@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/symtab_test.x
+// X 0.0.3 — src/runtime/symtab_test.x
 module runtime_test
 
 import runtime
@@ -174,8 +174,8 @@ function traceback_func(mutable t: &testing::T) -> uintptr {
 // Test that CallersFrames handles PCs in the alignment region between
 // functions (int 3 on amd64) without crashing.
 // Go will never generate a stack trace containing such an address, as it is
-// not a valid call site. However, the cgo traceback function passed to
-// runtime.SetCgoTraceback may not be completely accurate and may incorrect
+// not a valid call site. However, the cx traceback function passed to
+// runtime.SetCxTraceback may not be completely accurate and may incorrect
 // provide PCs in Go code or the alignment region between functions.
 // Go obviously doesn't easily expose the problematic PCs to running programs,
 // so this test is a bit fragile. Some details:

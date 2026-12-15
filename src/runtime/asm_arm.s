@@ -3,7 +3,6 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "funcdata.h"
 #include "textflag.h"
@@ -113,17 +112,17 @@ TEXT runtime·rt0_go(SB),NOSPLIT|NOFRAME|TOPFRAME,$0
 	MOVW	$runtime·m0(SB), R8
 
 	// save m->g0 = g0
-	MOVW	g, m_g0(R8)
+	MOVW	g, M_inner_g0(R8)
 	// save g->m = m0
-	MOVW	R8, g_m(g)
+	MOVW	R8, G_inner_m(g)
 
 	// create istack out of the OS stack
 	// (1MB of system stack is available on iOS and Android)
 	MOVW	$(-64*1024+104)(R13), R0
-	MOVW	R0, g_stackguard0(g)
-	MOVW	R0, g_stackguard1(g)
-	MOVW	R0, (g_stack+stack_lo)(g)
-	MOVW	R13, (g_stack+stack_hi)(g)
+	MOVW	R0, G_inner_stackguard0(g)
+	MOVW	R0, G_inner_stackguard1(g)
+	MOVW	R0, (G_inner_stack+Stack_lo)(g)
+	MOVW	R13, (G_inner_stack+Stack_hi)(g)
 
 	BL	runtime·emptyfunc(SB)	// fault if stack check is wrong
 
@@ -132,13 +131,13 @@ TEXT runtime·rt0_go(SB),NOSPLIT|NOFRAME|TOPFRAME,$0
 	BL	runtime·save_g(SB)
 #endif
 
-	BL	runtime·_initcgo(SB)	// will clobber R0-R3
+	BL	runtime·_initcx(SB)	// will clobber R0-R3
 
-	// update stackguard after _cgo_init
-	MOVW	(g_stack+stack_lo)(g), R0
-	ADD	$const_stackGuard, R0
-	MOVW	R0, g_stackguard0(g)
-	MOVW	R0, g_stackguard1(g)
+	// update stackguard after _cx_init
+	MOVW	(G_inner_stack+Stack_lo)(g), R0
+	ADD	$const_STACK_GUARD, R0
+	MOVW	R0, G_inner_stackguard0(g)
+	MOVW	R0, G_inner_stackguard1(g)
 
 	BL	runtime·check(SB)
 
@@ -203,20 +202,20 @@ TEXT runtime·mstart(SB),NOSPLIT|TOPFRAME,$0
 // restore state from Gobuf; longjmp
 TEXT runtime·gogo(SB),NOSPLIT|NOFRAME,$0-4
 	MOVW	buf+0(FP), R1
-	MOVW	gobuf_g(R1), R0
+	MOVW	Gobuf_g(R1), R0
 	MOVW	0(R0), R2	// make sure g != nil
 	B	gogo<>(SB)
 
 TEXT gogo<>(SB),NOSPLIT|NOFRAME,$0
 	BL	setg<>(SB)
-	MOVW	gobuf_sp(R1), R13	// restore SP==R13
-	MOVW	gobuf_lr(R1), LR
-	MOVW	gobuf_ctxt(R1), R7
+	MOVW	Gobuf_sp(R1), R13	// restore SP==R13
+	MOVW	Gobuf_lr(R1), LR
+	MOVW	Gobuf_ctxt(R1), R7
 	MOVW	$0, R11
-	MOVW	R11, gobuf_sp(R1)	// clear to help garbage collector
-	MOVW	R11, gobuf_lr(R1)
-	MOVW	R11, gobuf_ctxt(R1)
-	MOVW	gobuf_pc(R1), R11
+	MOVW	R11, Gobuf_sp(R1)	// clear to help garbage collector
+	MOVW	R11, Gobuf_lr(R1)
+	MOVW	R11, Gobuf_ctxt(R1)
+	MOVW	Gobuf_pc(R1), R11
 	CMP	R11, R11 // set condition codes for == test, needed by stack split
 	B	(R11)
 
@@ -226,21 +225,21 @@ TEXT gogo<>(SB),NOSPLIT|NOFRAME,$0
 // to keep running g.
 TEXT runtime·mcall(SB),NOSPLIT|NOFRAME,$0-4
 	// Save caller state in g->sched.
-	MOVW	R13, (g_sched+gobuf_sp)(g)
-	MOVW	LR, (g_sched+gobuf_pc)(g)
+	MOVW	R13, (G_inner_sched+Gobuf_sp)(g)
+	MOVW	LR, (G_inner_sched+Gobuf_pc)(g)
 	MOVW	$0, R11
-	MOVW	R11, (g_sched+gobuf_lr)(g)
+	MOVW	R11, (G_inner_sched+Gobuf_lr)(g)
 
 	// Switch to m->g0 & its stack, call fn.
 	MOVW	g, R1
-	MOVW	g_m(g), R8
-	MOVW	m_g0(R8), R0
+	MOVW	G_inner_m(g), R8
+	MOVW	M_inner_g0(R8), R0
 	BL	setg<>(SB)
 	CMP	g, R1
 	B.NE	2(PC)
 	B	runtime·badmcall(SB)
 	MOVW	fn+0(FP), R0
-	MOVW	(g_sched+gobuf_sp)(g), R13
+	MOVW	(G_inner_sched+Gobuf_sp)(g), R13
 	SUB	$8, R13
 	MOVW	R1, 4(R13)
 	MOVW	R0, R7
@@ -262,17 +261,17 @@ TEXT runtime·systemstack_switch(SB),NOSPLIT,$0-0
 // func systemstack(fn func())
 TEXT runtime·systemstack(SB),NOSPLIT,$0-4
 	MOVW	fn+0(FP), R0	// R0 = fn
-	MOVW	g_m(g), R1	// R1 = m
+	MOVW	G_inner_m(g), R1	// R1 = m
 
-	MOVW	m_gsignal(R1), R2	// R2 = gsignal
+	MOVW	M_inner_gsignal(R1), R2	// R2 = gsignal
 	CMP	g, R2
 	B.EQ	noswitch
 
-	MOVW	m_g0(R1), R2	// R2 = g0
+	MOVW	M_inner_g0(R1), R2	// R2 = g0
 	CMP	g, R2
 	B.EQ	noswitch
 
-	MOVW	m_curg(R1), R3
+	MOVW	M_inner_curg(R1), R3
 	CMP	g, R3
 	B.EQ	switch
 
@@ -292,7 +291,7 @@ switch:
 	MOVW	R2, R0
 	BL	setg<>(SB)
 	MOVW	R5, R0
-	MOVW	(g_sched+gobuf_sp)(R2), R13
+	MOVW	(G_inner_sched+Gobuf_sp)(R2), R13
 
 	// call target function
 	MOVW	R0, R7
@@ -300,12 +299,12 @@ switch:
 	BL	(R0)
 
 	// switch back to g
-	MOVW	g_m(g), R1
-	MOVW	m_curg(R1), R0
+	MOVW	G_inner_m(g), R1
+	MOVW	M_inner_curg(R1), R0
 	BL	setg<>(SB)
-	MOVW	(g_sched+gobuf_sp)(g), R13
+	MOVW	(G_inner_sched+Gobuf_sp)(g), R13
 	MOVW	$0, R3
-	MOVW	R3, (g_sched+gobuf_sp)(g)
+	MOVW	R3, (G_inner_sched+Gobuf_sp)(g)
 	RET
 
 noswitch:
@@ -319,16 +318,16 @@ noswitch:
 // func switchToCrashStack0(fn func())
 TEXT runtime·switchToCrashStack0(SB), NOSPLIT, $0-4
 	MOVW	fn+0(FP), R7 // context register
-	MOVW	g_m(g), R1 // curm
+	MOVW	G_inner_m(g), R1 // curm
 
 	// set g to gcrash
 	MOVW	$runtime·gcrash(SB), R0
 	BL	setg<>(SB)	// g = &gcrash
-	MOVW	R1, g_m(g)	// g.m = curm
-	MOVW	g, m_g0(R1)	// curm.g0 = g
+	MOVW	R1, G_inner_m(g)	// g.m = curm
+	MOVW	g, M_inner_g0(R1)	// curm.g0 = g
 
 	// switch to crashstack
-	MOVW	(g_stack+stack_hi)(g), R1
+	MOVW	(G_inner_stack+Stack_hi)(g), R1
 	SUB	$(4*8), R1
 	MOVW	R1, R13
 
@@ -354,15 +353,15 @@ TEXT runtime·switchToCrashStack0(SB), NOSPLIT, $0-4
 // record an argument size. For that purpose, it has no arguments.
 TEXT runtime·morestack(SB),NOSPLIT|NOFRAME,$0-0
 	// Cannot grow scheduler stack (m->g0).
-	MOVW	g_m(g), R8
-	MOVW	m_g0(R8), R4
+	MOVW	G_inner_m(g), R8
+	MOVW	M_inner_g0(R8), R4
 
 	// Called from f.
 	// Set g->sched to context in f.
-	MOVW	R13, (g_sched+gobuf_sp)(g)
-	MOVW	LR, (g_sched+gobuf_pc)(g)
-	MOVW	R3, (g_sched+gobuf_lr)(g)
-	MOVW	R7, (g_sched+gobuf_ctxt)(g)
+	MOVW	R13, (G_inner_sched+Gobuf_sp)(g)
+	MOVW	LR, (G_inner_sched+Gobuf_pc)(g)
+	MOVW	R3, (G_inner_sched+Gobuf_lr)(g)
+	MOVW	R7, (G_inner_sched+Gobuf_ctxt)(g)
 
 	CMP	g, R4
 	BNE	3(PC)
@@ -370,7 +369,7 @@ TEXT runtime·morestack(SB),NOSPLIT|NOFRAME,$0-0
 	B	runtime·abort(SB)
 
 	// Cannot grow signal stack (m->gsignal).
-	MOVW	m_gsignal(R8), R4
+	MOVW	M_inner_gsignal(R8), R4
 	CMP	g, R4
 	BNE	3(PC)
 	BL	runtime·badmorestackgsignal(SB)
@@ -378,14 +377,14 @@ TEXT runtime·morestack(SB),NOSPLIT|NOFRAME,$0-0
 
 	// Called from f.
 	// Set m->morebuf to f's caller.
-	MOVW	R3, (m_morebuf+gobuf_pc)(R8)	// f's caller's PC
-	MOVW	R13, (m_morebuf+gobuf_sp)(R8)	// f's caller's SP
-	MOVW	g, (m_morebuf+gobuf_g)(R8)
+	MOVW	R3, (M_inner_morebuf+Gobuf_pc)(R8)	// f's caller's PC
+	MOVW	R13, (M_inner_morebuf+Gobuf_sp)(R8)	// f's caller's SP
+	MOVW	g, (M_inner_morebuf+Gobuf_g)(R8)
 
 	// Call newstack on m->g0's stack.
-	MOVW	m_g0(R8), R0
+	MOVW	M_inner_g0(R8), R0
 	BL	setg<>(SB)
-	MOVW	(g_sched+gobuf_sp)(g), R13
+	MOVW	(G_inner_sched+Gobuf_sp)(g), R13
 	MOVW	$0, R0
 	MOVW.W  R0, -4(R13)	// create a call frame on g0 (saved LR)
 	BL	runtime·newstack(SB)
@@ -529,21 +528,21 @@ CALLFN(·call1073741824, 1073741824)
 TEXT gosave_systemstack_switch<>(SB),NOSPLIT|NOFRAME,$0
 	MOVW	$runtime·systemstack_switch(SB), R11
 	ADD	$4, R11 // get past push {lr}
-	MOVW	R11, (g_sched+gobuf_pc)(g)
-	MOVW	R13, (g_sched+gobuf_sp)(g)
+	MOVW	R11, (G_inner_sched+Gobuf_pc)(g)
+	MOVW	R13, (G_inner_sched+Gobuf_sp)(g)
 	MOVW	$0, R11
-	MOVW	R11, (g_sched+gobuf_lr)(g)
+	MOVW	R11, (G_inner_sched+Gobuf_lr)(g)
 	// Assert ctxt is zero. See func save.
-	MOVW	(g_sched+gobuf_ctxt)(g), R11
+	MOVW	(G_inner_sched+Gobuf_ctxt)(g), R11
 	TST	R11, R11
 	B.EQ	2(PC)
 	BL	runtime·abort(SB)
 	RET
 
-// func asmcgocall_no_g(fn, arg unsafe.Pointer)
+// func asmcxcall_no_g(fn, arg unsafe.Pointer)
 // Call fn(arg) aligned appropriately for the gcc ABI.
 // Called on a system stack, and there may be no g yet (during needm).
-TEXT ·asmcgocall_no_g(SB),NOSPLIT,$0-8
+TEXT ·asmcxcall_no_g(SB),NOSPLIT,$0-8
 	MOVW	fn+0(FP), R1
 	MOVW	arg+4(FP), R0
 	MOVW	R13, R2
@@ -555,11 +554,11 @@ TEXT ·asmcgocall_no_g(SB),NOSPLIT,$0-8
 	MOVW	R2, R13
 	RET
 
-// func asmcgocall(fn, arg unsafe.Pointer) int32
+// func asmcxcall(fn, arg unsafe.Pointer) int32
 // Call fn(arg) on the scheduler stack,
 // aligned appropriately for the gcc ABI.
-// See cgocall.go for more details.
-TEXT ·asmcgocall(SB),NOSPLIT,$0-12
+// See cxcall.go for more details.
+TEXT ·asmcxcall(SB),NOSPLIT,$0-12
 	MOVW	fn+0(FP), R1
 	MOVW	arg+4(FP), R0
 
@@ -572,11 +571,11 @@ TEXT ·asmcgocall(SB),NOSPLIT,$0-12
 	// We get called to create new OS threads too, and those
 	// come in on the m->g0 stack already. Or we might already
 	// be on the m->gsignal stack.
-	MOVW	g_m(g), R8
-	MOVW	m_gsignal(R8), R3
+	MOVW	G_inner_m(g), R8
+	MOVW	M_inner_gsignal(R8), R3
 	CMP	R3, g
 	BEQ	nosave
-	MOVW	m_g0(R8), R3
+	MOVW	M_inner_g0(R8), R3
 	CMP	R3, g
 	BEQ	nosave
 	BL	gosave_systemstack_switch<>(SB)
@@ -584,13 +583,13 @@ TEXT ·asmcgocall(SB),NOSPLIT,$0-12
 	MOVW	R3, R0
 	BL	setg<>(SB)
 	MOVW	R5, R0
-	MOVW	(g_sched+gobuf_sp)(g), R13
+	MOVW	(G_inner_sched+Gobuf_sp)(g), R13
 
 	// Now on a scheduling stack (a pthread-created stack).
 	SUB	$24, R13
 	BIC	$0x7, R13	// alignment for gcc ABI
 	MOVW	R4, 20(R13) // save old g
-	MOVW	(g_stack+stack_hi)(R4), R4
+	MOVW	(G_inner_stack+Stack_hi)(R4), R4
 	SUB	R2, R4
 	MOVW	R4, 16(R13)	// save depth in stack (can't just save SP, as stack might be copied during a callback)
 	BL	(R1)
@@ -599,7 +598,7 @@ TEXT ·asmcgocall(SB),NOSPLIT,$0-12
 	MOVW	R0, R5
 	MOVW	20(R13), R0
 	BL	setg<>(SB)
-	MOVW	(g_stack+stack_hi)(g), R1
+	MOVW	(G_inner_stack+Stack_hi)(g), R1
 	MOVW	16(R13), R2
 	SUB	R2, R1
 	MOVW	R5, R0
@@ -628,12 +627,12 @@ nosave:
 	MOVW	R0, ret+8(FP)
 	RET
 
-// cgocallback(fn, frame unsafe.Pointer, ctxt uintptr)
-// See cgocall.go for more details.
-TEXT	·cgocallback(SB),NOSPLIT,$12-12
+// cxcallback(fn, frame unsafe.Pointer, ctxt uintptr)
+// See cxcall.go for more details.
+TEXT	·cxcallback(SB),NOSPLIT,$12-12
 	NO_LOCAL_POINTERS
 
-	// Skip cgocallbackg, just dropm when fn is nil, and frame is the saved g.
+	// Skip cxcallbackg, just dropm when fn is nil, and frame is the saved g.
 	// It is used to dropm while thread is exiting.
 	MOVW	fn+0(FP), R1
 	CMP	$0, R1
@@ -647,7 +646,7 @@ loadg:
 #ifdef GOOS_openbsd
 	BL	runtime·load_g(SB)
 #else
-	MOVB	runtime·iscgo(SB), R0
+	MOVB	runtime·iscx(SB), R0
 	CMP	$0, R0
 	BL.NE	runtime·load_g(SB)
 #endif
@@ -661,7 +660,7 @@ loadg:
 	CMP	$0, g
 	B.EQ	needm
 
-	MOVW	g_m(g), R8
+	MOVW	G_inner_m(g), R8
 	MOVW	R8, savedm-4(SP)
 	B	havem
 
@@ -681,9 +680,9 @@ needm:
 	// and then systemstack will try to use it. If we don't set it here,
 	// that restored SP will be uninitialized (typically 0) and
 	// will not be usable.
-	MOVW	g_m(g), R8
-	MOVW	m_g0(R8), R3
-	MOVW	R13, (g_sched+gobuf_sp)(R3)
+	MOVW	G_inner_m(g), R8
+	MOVW	M_inner_g0(R8), R3
+	MOVW	R13, (G_inner_sched+Gobuf_sp)(R3)
 
 havem:
 	// Now there's a valid m, and we're running on its m->g0.
@@ -691,26 +690,26 @@ havem:
 	// Save current sp in m->g0->sched.sp in preparation for
 	// switch back to m->curg stack.
 	// NOTE: unwindm knows that the saved g->sched.sp is at 4(R13) aka savedsp-12(SP).
-	MOVW	m_g0(R8), R3
-	MOVW	(g_sched+gobuf_sp)(R3), R4
+	MOVW	M_inner_g0(R8), R3
+	MOVW	(G_inner_sched+Gobuf_sp)(R3), R4
 	MOVW	R4, savedsp-12(SP)	// must match frame size
-	MOVW	R13, (g_sched+gobuf_sp)(R3)
+	MOVW	R13, (G_inner_sched+Gobuf_sp)(R3)
 
-	// Switch to m->curg stack and call runtime.cgocallbackg.
+	// Switch to m->curg stack and call runtime.cxcallbackg.
 	// Because we are taking over the execution of m->curg
 	// but *not* resuming what had been running, we need to
 	// save that information (m->curg->sched) so we can restore it.
 	// We can restore m->curg->sched.sp easily, because calling
-	// runtime.cgocallbackg leaves SP unchanged upon return.
+	// runtime.cxcallbackg leaves SP unchanged upon return.
 	// To save m->curg->sched.pc, we push it onto the curg stack and
-	// open a frame the same size as cgocallback's g0 frame.
+	// open a frame the same size as cxcallback's g0 frame.
 	// Once we switch to the curg stack, the pushed PC will appear
-	// to be the return PC of cgocallback, so that the traceback
+	// to be the return PC of cxcallback, so that the traceback
 	// will seamlessly trace back into the earlier calls.
-	MOVW	m_curg(R8), R0
+	MOVW	M_inner_curg(R8), R0
 	BL	setg<>(SB)
-	MOVW	(g_sched+gobuf_sp)(g), R4 // prepare stack as R4
-	MOVW	(g_sched+gobuf_pc)(g), R5
+	MOVW	(G_inner_sched+Gobuf_sp)(g), R4 // prepare stack as R4
+	MOVW	(G_inner_sched+Gobuf_pc)(g), R5
 	MOVW	R5, -(12+4)(R4)	// "saved LR"; must match frame size
 	// Gather our arguments into registers.
 	MOVW	fn+0(FP), R1
@@ -720,23 +719,23 @@ havem:
 	MOVW	R1, 4(R13)
 	MOVW	R2, 8(R13)
 	MOVW	R3, 12(R13)
-	BL	runtime·cgocallbackg(SB)
+	BL	runtime·cxcallbackg(SB)
 
 	// Restore g->sched (== m->curg->sched) from saved values.
 	MOVW	0(R13), R5
-	MOVW	R5, (g_sched+gobuf_pc)(g)
+	MOVW	R5, (G_inner_sched+Gobuf_pc)(g)
 	MOVW	$(12+4)(R13), R4	// must match frame size
-	MOVW	R4, (g_sched+gobuf_sp)(g)
+	MOVW	R4, (G_inner_sched+Gobuf_sp)(g)
 
 	// Switch back to m->g0's stack and restore m->g0->sched.sp.
 	// (Unlike m->curg, the g0 goroutine never uses sched.pc,
 	// so we do not have to restore it.)
-	MOVW	g_m(g), R8
-	MOVW	m_g0(R8), R0
+	MOVW	G_inner_m(g), R8
+	MOVW	M_inner_g0(R8), R0
 	BL	setg<>(SB)
-	MOVW	(g_sched+gobuf_sp)(g), R13
+	MOVW	(G_inner_sched+Gobuf_sp)(g), R13
 	MOVW	savedsp-12(SP), R4	// must match frame size
-	MOVW	R4, (g_sched+gobuf_sp)(g)
+	MOVW	R4, (G_inner_sched+Gobuf_sp)(g)
 
 	// If the m on entry was nil, we called needm above to borrow an m,
 	// 1. for the duration of the call on non-pthread platforms,
@@ -750,8 +749,8 @@ havem:
 	B.NE	done
 
 	// Skip dropm to reuse it in the next call, when a pthread key has been created.
-	MOVW	_cgo_pthread_key_created(SB), R6
-	// It means cgo is disabled when _cgo_pthread_key_created is a nil pointer, need dropm.
+	MOVW	_cx_pthread_key_created(SB), R6
+	// It means cx is disabled when _cx_pthread_key_created is a nil pointer, need dropm.
 	CMP	$0, R6
 	B.EQ	dropm
 	MOVW	(R6), R6
@@ -778,7 +777,7 @@ TEXT setg<>(SB),NOSPLIT|NOFRAME,$0-0
 #ifdef GOOS_openbsd
 	B	runtime·save_g(SB)
 #else
-	MOVB	runtime·iscgo(SB), R0
+	MOVB	runtime·iscx(SB), R0
 	CMP	$0, R0
 	B.EQ	2(PC)
 	B	runtime·save_g(SB)
@@ -821,18 +820,18 @@ yieldloop:
 	SUB	$1, R1
 	B yieldloop
 
-// Called from cgo wrappers, this function returns g->m->curg.stack.hi.
+// Called from cx wrappers, this function returns g->m->curg.stack.hi.
 // Must obey the gcc calling convention.
-TEXT _cgo_topofstack(SB),NOSPLIT,$8
+TEXT _cx_topofstack(SB),NOSPLIT,$8
 	// R11 and g register are clobbered by load_g. They are
 	// callee-save in the gcc calling convention, so save them here.
 	MOVW	R11, saveR11-4(SP)
 	MOVW	g, saveG-8(SP)
 
 	BL	runtime·load_g(SB)
-	MOVW	g_m(g), R0
-	MOVW	m_curg(R0), R0
-	MOVW	(g_stack+stack_hi)(R0), R0
+	MOVW	G_inner_m(g), R0
+	MOVW	M_inner_curg(R0), R0
+	MOVW	(G_inner_stack+Stack_hi)(R0), R0
 
 	MOVW	saveG-8(SP), g
 	MOVW	saveR11-4(SP), R11
@@ -872,7 +871,7 @@ TEXT runtime·addmoduledata(SB),NOSPLIT,$0-0
 	MOVW	R9, saver9-4(SP) // The access to global variables below implicitly uses R9, which is callee-save
 	MOVW	R11, saver11-8(SP) // Likewise, R11 is the temp register, but callee-save in C ABI
 	MOVW	runtime·lastmoduledatap(SB), R1
-	MOVW	R0, moduledata_next(R1)
+	MOVW	R0, Moduledata_next(R1)
 	MOVW	R0, runtime·lastmoduledatap(SB)
 	MOVW	saver11-8(SP), R11
 	MOVW	saver9-4(SP), R9
@@ -891,17 +890,17 @@ TEXT gcWriteBarrier<>(SB),NOSPLIT|NOFRAME,$0
 	// Save the registers clobbered by the fast path.
 	MOVM.DB.W	[R0,R1], (R13)
 retry:
-	MOVW	g_m(g), R0
-	MOVW	m_p(R0), R0
-	MOVW	(p_wbBuf+wbBuf_next)(R0), R1
-	MOVW	(p_wbBuf+wbBuf_end)(R0), R11
+	MOVW	G_inner_m(g), R0
+	MOVW	M_inner_p(R0), R0
+	MOVW	(P_wb_buf+WbBuf_next)(R0), R1
+	MOVW	(P_wb_buf+WbBuf_end)(R0), R11
 	// Increment wbBuf.next position.
 	ADD	R8, R1
 	// Is the buffer full?
 	CMP	R11, R1
 	BHI	flush
 	// Commit to the larger buffer.
-	MOVW	R1, (p_wbBuf+wbBuf_next)(R0)
+	MOVW	R1, (P_wb_buf+WbBuf_next)(R0)
 	// Make return value (the original next position)
 	SUB	R8, R1, R8
 	// Restore registers.

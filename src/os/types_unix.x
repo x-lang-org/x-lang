@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !windows && !plan9
 
-// X 0.0.2 — src/os/types_unix.x
+// X 0.0.3 — src/os/types_unix.x
 module os
 
 import syscall

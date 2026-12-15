@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Benchmark for accessing Value values.
 
-// X 0.0.2 — src/log/slog/value_access_benchmark_test.x
+// X 0.0.3 — src/log/slog/value_access_benchmark_test.x
 module slog
 
 import testing

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !windows
 
-// X 0.0.2 — src/cmd/go/internal/web/url_other.x
+// X 0.0.3 — src/cmd/go/internal/web/url_other.x
 module web
 
 import errors

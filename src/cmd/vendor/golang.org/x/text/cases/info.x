@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/text/cases/info.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/text/cases/info.x
 module cases
 
 function (c: Info).ccc_val() -> Info {

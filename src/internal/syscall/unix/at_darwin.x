@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build darwin
 
-// X 0.0.2 — src/internal/syscall/unix/at_darwin.x
+// X 0.0.3 — src/internal/syscall/unix/at_darwin.x
 module unix
 
 import internal.abi
@@ -136,10 +136,10 @@ export function symlinkat(oldpath: string, newdirfd: integer, newpath: string) -
     return nil
 }
 
-//x:cgo_import_dynamic libc_readlinkat readlinkat "/usr/lib/libSystem.B.dylib"
-//x:cgo_import_dynamic libc_mkdirat mkdirat "/usr/lib/libSystem.B.dylib"
-//x:cgo_import_dynamic libc_fchmodat fchmodat "/usr/lib/libSystem.B.dylib"
-//x:cgo_import_dynamic libc_fchownat fchownat "/usr/lib/libSystem.B.dylib"
-//x:cgo_import_dynamic libc_renameat renameat "/usr/lib/libSystem.B.dylib"
-//x:cgo_import_dynamic libc_linkat linkat "/usr/lib/libSystem.B.dylib"
-//x:cgo_import_dynamic libc_symlinkat symlinkat "/usr/lib/libSystem.B.dylib"
+//x:cx_import_dynamic libc_readlinkat readlinkat "/usr/lib/libSystem.B.dylib"
+//x:cx_import_dynamic libc_mkdirat mkdirat "/usr/lib/libSystem.B.dylib"
+//x:cx_import_dynamic libc_fchmodat fchmodat "/usr/lib/libSystem.B.dylib"
+//x:cx_import_dynamic libc_fchownat fchownat "/usr/lib/libSystem.B.dylib"
+//x:cx_import_dynamic libc_renameat renameat "/usr/lib/libSystem.B.dylib"
+//x:cx_import_dynamic libc_linkat linkat "/usr/lib/libSystem.B.dylib"
+//x:cx_import_dynamic libc_symlinkat symlinkat "/usr/lib/libSystem.B.dylib"

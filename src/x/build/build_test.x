@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/x/build/build_test.x
+// X 0.0.3 — src/x/build/build_test.x
 module build
 
 import fmt
@@ -108,7 +108,7 @@ export function test_multiple_package_import(mutable t: &testing::T) {
     if not ok {
         t.fatal("Import(\"testdata/multi\") did not return MultiplePackageError.")
     }
-    let want = &MultiplePackageError { dir: filepath::from_slash("testdata/multi"), packages: ["main", "test_package"], files: ["file.go", "file_appengine.go"] }
+    let want = &MultiplePackageError { dir: filepath::from_slash("testdata/multi"), packages: ["main", "test_package"], files: ["file.x", "file_appengine.x"] }
     if not reflect::deep_equal(mpe, want) {
         t.errorf("err = %#v; want %#v", mpe, want)
     }
@@ -119,13 +119,13 @@ export function test_multiple_package_import(mutable t: &testing::T) {
         }
     }
     {
-        let want_go_files = ["file.go", "file_appengine.go"]
+        let want_go_files = ["file.x", "file_appengine.x"]
         if not slices::equal(pkg.go_files, want_go_files) {
             t.errorf("pkg.GoFiles = %q; want %q", pkg.go_files, want_go_files)
         }
     }
     {
-        let want_invalid_files = ["file_appengine.go"]
+        let want_invalid_files = ["file_appengine.x"]
         if not slices::equal(pkg.invalid_go_files, want_invalid_files) {
             t.errorf("pkg.InvalidGoFiles = %q; want %q", pkg.invalid_go_files, want_invalid_files)
         }
@@ -181,14 +181,14 @@ let should_build_tests: [struct { name: string, content: string, tags: {string: 
     tags: { "yes": true, "no": true },
     should_build: false,
 }, struct { name: string, content: string, tags: {string: boolean}, binary_only: boolean, should_build: boolean, err: Error } {
-    name: "Cgo",
-    content: "// +build cgo\n\n" + "// Copyright The Go Authors.\n\n" + "// This package implements parsing of tags like\n" + "// +build tag1\n" + "package build",
-    tags: { "cgo": true },
+    name: "Cx",
+    content: "// +build cx\n\n" + "// Copyright The Go Authors.\n\n" + "// This package implements parsing of tags like\n" + "// +build tag1\n" + "package build",
+    tags: { "cx": true },
     should_build: false,
 }, struct { name: string, content: string, tags: {string: boolean}, binary_only: boolean, should_build: boolean, err: Error } {
-    name: "Cgo2",
-    content: "//go:build cgo\n" + "// Copyright The Go Authors.\n\n" + "// This package implements parsing of tags like\n" + "// +build tag1\n" + "package build",
-    tags: { "cgo": true },
+    name: "Cx2",
+    content: "//go:build cx\n" + "// Copyright The Go Authors.\n\n" + "// This package implements parsing of tags like\n" + "// +build tag1\n" + "package build",
+    tags: { "cx": true },
     should_build: false,
 }, struct { name: string, content: string, tags: {string: boolean}, binary_only: boolean, should_build: boolean, err: Error } {
     name: "AfterPackage",
@@ -729,19 +729,19 @@ export function test_missing_import_error_repetition(mutable t: &testing::T) {
     }
 }
 
-// test_cgo_imports_ignored checks that imports in cgo files are not included
-// in the imports list when cgo is disabled.
+// test_cx_imports_ignored checks that imports in cx files are not included
+// in the imports list when cx is disabled.
 // Verifies golang.org/issue/35946.
-export function test_cgo_imports_ignored(mutable t: &testing::T) {
+export function test_cx_imports_ignored(mutable t: &testing::T) {
     let mutable ctxt = default
-    ctxt.cgo_enabled = false
-    let (p, err) = ctxt.import_dir("testdata/cgo_disabled", 0)
+    ctxt.cx_enabled = false
+    let (p, err) = ctxt.import_dir("testdata/cx_disabled", 0)
     if err != nil {
         t.fatal(err)
     }
     for path in p.imports {
         if path == "should/be/ignored" {
-            t.errorf("found import %q in ignored cgo file", path)
+            t.errorf("found import %q in ignored cx file", path)
         }
     }
 }
@@ -762,7 +762,7 @@ export function test_all_tags(mutable t: &testing::T) {
     if not slices::equal(p.all_tags, want) {
         t.errorf("AllTags = %v, want %v", p.all_tags, want)
     }
-    let mutable want_files = ["alltags.go", "x_netbsd_arm.go"]
+    let mutable want_files = ["alltags.x", "x_netbsd_arm.x"]
     if not slices::equal(p.go_files, want_files) {
         t.errorf("GoFiles = %v, want %v", p.go_files, want_files)
     }
@@ -775,7 +775,7 @@ export function test_all_tags(mutable t: &testing::T) {
     if not slices::equal(p.all_tags, want) {
         t.errorf("AllTags = %v, want %v", p.all_tags, want)
     }
-    want_files = ["alltags.go"]
+    want_files = ["alltags.x"]
     if not slices::equal(p.go_files, want_files) {
         t.errorf("GoFiles = %v, want %v", p.go_files, want_files)
     }
@@ -806,9 +806,9 @@ export function test_directives(mutable t: &testing::T) {
             t.errorf("%s = %s, want %s", name, s, want)
         }
     }
-    check("Directives", p.directives, "[{\"//go:main1\" \"testdata/directives/a.go:1:1\"} {\"//go:plant\" \"testdata/directives/eve.go:1:1\"}]")
-    check("TestDirectives", p.test_directives, "[{\"//go:test1\" \"testdata/directives/a_test.go:1:1\"} {\"//go:test2\" \"testdata/directives/b_test.go:1:1\"}]")
-    check("XTestDirectives", p.x_test_directives, "[{\"//go:xtest1\" \"testdata/directives/c_test.go:1:1\"} {\"//go:xtest2\" \"testdata/directives/d_test.go:1:1\"} {\"//go:xtest3\" \"testdata/directives/d_test.go:2:1\"}]")
+    check("Directives", p.directives, "[{\"//go:main1\" \"testdata/directives/a.x:1:1\"} {\"//go:plant\" \"testdata/directives/eve.x:1:1\"}]")
+    check("TestDirectives", p.test_directives, "[{\"//go:test1\" \"testdata/directives/a_test.x:1:1\"} {\"//go:test2\" \"testdata/directives/b_test.x:1:1\"}]")
+    check("XTestDirectives", p.x_test_directives, "[{\"//go:xtest1\" \"testdata/directives/c_test.x:1:1\"} {\"//go:xtest2\" \"testdata/directives/d_test.x:1:1\"} {\"//go:xtest3\" \"testdata/directives/d_test.x:2:1\"}]")
 }
 
 // test_context_import_go_with_use_all_files ensures that when Context.UseAllFiles is set,

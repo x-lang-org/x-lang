@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !compiler_bootstrap
 
-// X 0.0.2 — src/cmd/compile/internal/base/bootstrap_false.x
+// X 0.0.3 — src/cmd/compile/internal/base/bootstrap_false.x
 module base
 
 // COMPILER_BOOTSTRAP reports whether the current compiler binary was

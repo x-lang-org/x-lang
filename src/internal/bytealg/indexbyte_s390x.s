@@ -3,7 +3,6 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 
 
@@ -45,7 +44,7 @@ notfound:
         RET
 
 large:
-        MOVBZ   internal∕cpu·S390X+const_offsetS390xHasVX(SB), R1
+        MOVBZ   internal∕cpu·S390X+const_OFFSET_S390X_HAS_VX(SB), R1
         CMPBNE  R1, $0, vectorimpl
 
 srstimpl:                       // no vector facility

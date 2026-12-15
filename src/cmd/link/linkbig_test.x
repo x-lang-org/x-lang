@@ -5,7 +5,7 @@
 // successfully linked even when there are very large text
 // sections present.
 
-// X 0.0.2 — src/cmd/link/linkbig_test.x
+// X 0.0.3 — src/cmd/link/linkbig_test.x
 module main
 
 import bytes

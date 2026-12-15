@@ -3,7 +3,6 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 
 TEXT ·Index<ABIInternal>(SB),NOSPLIT,$0-56
@@ -162,7 +161,7 @@ loop_17_24:
 len_gt_or_eq_25:
 	MOVV	$33, R5
 	BGE	R7, R5, len_gt_or_eq_33
-	MOVBU   internal∕cpu·Loong64+const_offsetLOONG64HasLSX(SB), R10
+	MOVBU   internal∕cpu·Loong64+const_OFFSET_LOONG64_HAS_LSX(SB), R10
 	BNE	R10, lsx_len_25_32
 len_25_32:
 	MOVV	0(R6), R10
@@ -206,7 +205,7 @@ lsx_loop_25_32:
 	JMP	found
 
 len_gt_or_eq_33:
-	MOVBU   internal∕cpu·Loong64+const_offsetLOONG64HasLASX(SB), R10
+	MOVBU   internal∕cpu·Loong64+const_OFFSET_LOONG64_HAS_LASX(SB), R10
 	MOVV	$49, R5
 	BGE	R7, R5, len_gt_or_eq_49
 len_33_48:

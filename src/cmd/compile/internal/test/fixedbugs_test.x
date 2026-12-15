@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/compile/internal/test/fixedbugs_test.x
+// X 0.0.3 — src/cmd/compile/internal/test/fixedbugs_test.x
 module test
 
 import bytes
@@ -93,7 +93,7 @@ export function test_issue77597(mutable t: &testing::T) {
     }
     testenv::must_have_go_build(t)
     testenv::must_have_go_run(t)
-    testenv::must_have_cgo(t)
+    testenv::must_have_cx(t)
     let dir = t.temp_dir()
     let src = filepath::join(dir, "main.go")
     let mutable err = os::write_file(src, issue77597src as [byte], 0o644)

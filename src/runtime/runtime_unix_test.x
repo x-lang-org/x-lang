@@ -6,7 +6,7 @@
 // and Close(-1) is nearly universally fast.
 //x:build aix || darwin || dragonfly || freebsd || linux || netbsd || openbsd || plan9
 
-// X 0.0.2 — src/runtime/runtime_unix_test.x
+// X 0.0.3 — src/runtime/runtime_unix_test.x
 module runtime_test
 
 import runtime

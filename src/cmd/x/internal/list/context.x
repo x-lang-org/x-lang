@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/go/internal/list/context.x
+// X 0.0.3 — src/cmd/go/internal/list/context.x
 module list
 
 import x.build
@@ -12,7 +12,7 @@ export struct Context {
     export goos: string,
     export goroot: string,
     export gopath: string,
-    export cgo_enabled: boolean,
+    export cx_enabled: boolean,
     export use_all_files: boolean,
     export compiler: string,
     export build_tags: [string],
@@ -27,7 +27,7 @@ function new_context(c: &build::Context) -> &Context {
         goos: c.goos,
         goroot: c.goroot,
         gopath: c.gopath,
-        cgo_enabled: c.cgo_enabled,
+        cx_enabled: c.cx_enabled,
         use_all_files: c.use_all_files,
         compiler: c.compiler,
         build_tags: c.build_tags,

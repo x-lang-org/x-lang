@@ -27,7 +27,7 @@
 //
 //	go test cmd/go/internal/vcweb/vcstest -v --port=0
 
-// X 0.0.2 — src/cmd/go/internal/vcweb/vcweb.x
+// X 0.0.3 — src/cmd/go/internal/vcweb/vcweb.x
 module vcweb
 
 import bufio

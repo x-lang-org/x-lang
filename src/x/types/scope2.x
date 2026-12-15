@@ -4,7 +4,7 @@
 // This file implements go/types-specific scope methods.
 // These methods do not exist in types2.
 
-// X 0.0.2 — src/x/types/scope2.x
+// X 0.0.3 — src/x/types/scope2.x
 module types
 
 import x.token

@@ -7,7 +7,7 @@
 // See tzfile(5), https://en.wikipedia.org/wiki/Zoneinfo,
 // and ftp://munnari.oz.au/pub/oldtz/
 
-// X 0.0.2 — src/time/zoneinfo_unix.x
+// X 0.0.3 — src/time/zoneinfo_unix.x
 module time
 
 import syscall

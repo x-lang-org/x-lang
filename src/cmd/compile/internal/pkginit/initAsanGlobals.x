@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/compile/internal/pkginit/initAsanGlobals.x
+// X 0.0.3 — src/cmd/compile/internal/pkginit/initAsanGlobals.x
 module pkginit
 
 import strings
@@ -152,7 +152,7 @@ function can_instrument_global(g: ir::Node) -> boolean {
     if n.sym().pkg != types::local_pkg {
         return false
     }
-    if strings::contains(n.sym().name, "cgo") {
+    if strings::contains(n.sym().name, "cx") {
         return false
     }
     if n.sym().pkg.path == "internal/fuzz" and (n.sym().name == "_counters" or n.sym().name == "_ecounters") {

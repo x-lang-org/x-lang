@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/link/link_test.x
+// X 0.0.3 — src/cmd/link/link_test.x
 module main
 
 import bufio
@@ -204,8 +204,8 @@ export function test_unresolved(mutable t: &testing::T) {
 
 export function test_issue33979(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
-    testenv::must_have_cgo(t)
-    testenv::must_internal_link(t, testenv::SpecialBuildTypes { cgo: true })
+    testenv::must_have_cx(t)
+    testenv::must_internal_link(t, testenv::SpecialBuildTypes { cx: true })
     t.parallel()
     let tmpdir = t.temp_dir()
     let write = function(name: string, content: string) {
@@ -251,7 +251,7 @@ export function test_issue33979(mutable t: &testing::T) {
 }
 
 export function test_build_for_tv_os(mutable t: &testing::T) {
-    testenv::must_have_cgo(t)
+    testenv::must_have_cx(t)
     testenv::must_have_go_build(t)
     if runtime::GOOS != "darwin" {
         t.skip("skipping on non-darwin platform")
@@ -274,14 +274,14 @@ export function test_build_for_tv_os(mutable t: &testing::T) {
         "clang", "-arch", "arm64", "-isysroot", strings::trim_space(sdk_path as string),
         "-mtvos-version-min=12.0", "-fembed-bitcode"
     ]
-    let cgo_ldflags = ["-framework", "CoreFoundation"]
+    let cx_ldflags = ["-framework", "CoreFoundation"]
     let lib = filepath::join("testdata", "testBuildFortvOS", "lib.go")
     let tmp_dir = t.temp_dir()
     let ar = filepath::join(tmp_dir, "lib.a")
     let mutable cmd = go_cmd(t, "build", "-buildmode=c-archive", "-o", ar, lib)
     let env = [
-        "CGO_ENABLED=1", "GOOS=ios", "GOARCH=arm64", "CC=" + strings::join(cc, " "), "CGO_CFLAGS=",
-        "CGO_LDFLAGS=" + strings::join(cgo_ldflags, " ")
+        "CX_ENABLED=1", "GOOS=ios", "GOARCH=arm64", "CC=" + strings::join(cc, " "), "CX_CFLAGS=",
+        "CX_LDFLAGS=" + strings::join(cx_ldflags, " ")
     ]
     cmd.env = cmd.env.extend(env)
     t.logf("%q %v", env, cmd)
@@ -292,7 +292,7 @@ export function test_build_for_tv_os(mutable t: &testing::T) {
         }
     }
     let mutable link = testenv::command(t, cc[0], cc[1..]...)
-    link.args = link.args.extend(cgo_ldflags)
+    link.args = link.args.extend(cx_ldflags)
     link.args = link.args.appending_all(["-o", filepath::join(tmp_dir, "a.out")])
     link.args = link.args.appending_all([ar, filepath::join("testdata", "testBuildFortvOS", "main.m")])
     t.log(link)
@@ -340,7 +340,7 @@ export function test_mach_o_build_version(mutable t: &testing::T) {
     }
     let exe = filepath::join(tmpdir, "main")
     let mutable cmd = go_cmd(t, "build", "-ldflags=-linkmode=internal", "-o", exe, src)
-    cmd.env = cmd.env.appending("CGO_ENABLED=0")
+    cmd.env = cmd.env.appending("CX_ENABLED=0")
     {
         let (out, err) = cmd.combined_output()
         if err != nil {
@@ -414,7 +414,7 @@ export function test_mach_ouuid(mutable t: &testing::T) {
         return ""
     }
     let mutable tests: [struct { name: string, ldflags: string, expect: string }] = [struct { name: string, ldflags: string, expect: string } { name: "default", ldflags: "", expect: "gobuildid" }, struct { name: string, ldflags: string, expect: string } { name: "gobuildid", ldflags: "-B=gobuildid", expect: "gobuildid" }, struct { name: string, ldflags: string, expect: string } { name: "specific", ldflags: "-B=0x0123456789ABCDEF0123456789ABCDEF", expect: "\x01\x23\x45\x67\x89\xAB\xCD\xEF\x01\x23\x45\x67\x89\xAB\xCD\xEF" }, struct { name: string, ldflags: string, expect: string } { name: "none", ldflags: "-B=none", expect: "" }]
-    if testenv::has_cgo() {
+    if testenv::has_cx() {
         for test in tests {
             let mutable t1 = test
             t1.name += "_external"
@@ -709,9 +709,9 @@ export function test_trampoline(mutable t: &testing::T) {
     }
 }
 
-const TEST_TRAMP_CGO_SRC = "\npackage main\n\n// #include <stdio.h>\n// void CHello() { printf(\"hello\\n\"); fflush(stdout); }\nimport \"C\"\n\nfunc main() {\n\tC.CHello()\n}\n"
+const TEST_TRAMP_CX_SRC = "\npackage main\n\n// #include <stdio.h>\n// void CHello() { printf(\"hello\\n\"); fflush(stdout); }\nimport \"C\"\n\nfunc main() {\n\tC.CHello()\n}\n"
 
-export function test_trampoline_cgo(mutable t: &testing::T) {
+export function test_trampoline_cx(mutable t: &testing::T) {
     let mutable buildmodes = ["default"]
     when runtime::GOARCH is {
         "arm" | "arm64" | "loong64" => {
@@ -724,11 +724,11 @@ export function test_trampoline_cgo(mutable t: &testing::T) {
         }
     }
     testenv::must_have_go_build(t)
-    testenv::must_have_cgo(t)
+    testenv::must_have_cx(t)
     t.parallel()
     let tmpdir = t.temp_dir()
     let src = filepath::join(tmpdir, "hello.go")
-    let err = os::write_file(src, TEST_TRAMP_CGO_SRC as [byte], 0o666)
+    let err = os::write_file(src, TEST_TRAMP_CX_SRC as [byte], 0o666)
     if err != nil {
         t.fatal(err)
     }
@@ -973,7 +973,7 @@ export function test_large_reloc(mutable t: &testing::T) {
     if err != nil {
         t.errorf("build failed: %v. output:\n%s", err, out)
     }
-    if testenv::has_cgo() {
+    if testenv::has_cx() {
         cmd = go_cmd(t, "run", "-ldflags=-linkmode=external", src)
         (out, err) = cmd.combined_output()
         if err != nil {
@@ -1042,7 +1042,7 @@ export function test_unlinkable_obj(mutable t: &testing::T) {
 
 export function test_ext_link_cmdline_determinism(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
-    testenv::must_have_cgo(t)
+    testenv::must_have_cx(t)
     t.parallel()
     let test_src = "\npackage main\nimport \"C\"\n//export F1\nfunc F1() {}\n//export F2\nfunc F2() {}\n//export F3\nfunc F3() {}\nfunc main() {}\n"
     let tmpdir = t.temp_dir()
@@ -1116,7 +1116,7 @@ export function test_ext_link_cmdline_determinism(mutable t: &testing::T) {
 export function test_response_file(mutable t: &testing::T) {
     t.parallel()
     testenv::must_have_go_build(t)
-    testenv::must_have_cgo(t)
+    testenv::must_have_cx(t)
     let tmpdir = t.temp_dir()
     let src = filepath::join(tmpdir, "x.go")
     {
@@ -1156,7 +1156,7 @@ export function test_dynimport_var(mutable t: &testing::T) {
         t.skip("skip on non-darwin platform")
     }
     testenv::must_have_go_build(t)
-    testenv::must_have_cgo(t)
+    testenv::must_have_cx(t)
     t.parallel()
     let tmpdir = t.temp_dir()
     let exe = filepath::join(tmpdir, "a.exe")
@@ -1188,7 +1188,7 @@ export function test_flag_s(mutable t: &testing::T) {
         t.fatal(err)
     }
     let mutable modes = ["auto"]
-    if testenv::has_cgo() {
+    if testenv::has_cx() {
         modes = modes.appending("external")
     }
     let syms = ["main.main", "main.X", "main.Y"]

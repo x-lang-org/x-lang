@@ -10,7 +10,7 @@
 //
 //x:build !wasm
 
-// X 0.0.2 — src/crypto/internal/fips140/drbg/entropy_fips140.x
+// X 0.0.3 — src/crypto/internal/fips140/drbg/entropy_fips140.x
 module drbg
 
 import "crypto/internal/entropy/v1.0.0" as entropy

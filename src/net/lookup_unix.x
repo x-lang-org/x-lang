@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix || js || wasip1
 
-// X 0.0.2 — src/net/lookup_unix.x
+// X 0.0.3 — src/net/lookup_unix.x
 module net
 
 import context
@@ -65,8 +65,8 @@ function lookup_protocol(_: context::Context, name: string) -> (integer, Error) 
 
 function (mutable r: &Resolver).lookup_host_inner(ctx: context::Context, host: string) -> ([string], Error) {
     let (order, conf) = system_conf().host_lookup_order(r, host)
-    if order == HOST_LOOKUP_CGO {
-        return cgo_lookup_host(ctx, host)
+    if order == HOST_LOOKUP_CX {
+        return cx_lookup_host(ctx, host)
     }
     return r.go_lookup_host_order(ctx, host, order, conf)
 }
@@ -74,8 +74,8 @@ function (mutable r: &Resolver).lookup_host_inner(ctx: context::Context, host: s
 function (mutable r: &Resolver).lookup_ip_inner(ctx: context::Context, network: string, host: string) -> ([IPAddr], Error) {
     let mutable err: Error = nil
     let (order, conf) = system_conf().host_lookup_order(r, host)
-    if order == HOST_LOOKUP_CGO {
-        return cgo_lookup_ip(ctx, network, host)
+    if order == HOST_LOOKUP_CX {
+        return cx_lookup_ip(ctx, network, host)
     }
     let (ips, _, _re_0_2) = r.go_lookup_ipcname_order(ctx, network, host, order, conf)
     err = _re_0_2
@@ -84,7 +84,7 @@ function (mutable r: &Resolver).lookup_ip_inner(ctx: context::Context, network: 
 
 function (r: &Resolver).lookup_port_inner(ctx: context::Context, network: string, service: string) -> (integer, Error) {
     if not system_conf().must_use_go_resolver(r) {
-        let (port, err) = cgo_lookup_port(ctx, network, service)
+        let (port, err) = cx_lookup_port(ctx, network, service)
         if err != nil {
             {
                 let (port, err) = go_lookup_port(network, service)
@@ -100,9 +100,9 @@ function (r: &Resolver).lookup_port_inner(ctx: context::Context, network: string
 
 function (mutable r: &Resolver).lookup_cname_inner(ctx: context::Context, name: string) -> (string, Error) {
     let (order, conf) = system_conf().host_lookup_order(r, name)
-    if order == HOST_LOOKUP_CGO {
+    if order == HOST_LOOKUP_CX {
         {
-            let (cname, err) = cgo_lookup_cname(ctx, name)
+            let (cname, err) = cx_lookup_cname(ctx, name)
             if err == nil {
                 return (cname, nil)
             }
@@ -129,8 +129,8 @@ function (mutable r: &Resolver).lookup_txt_inner(ctx: context::Context, name: st
 
 function (mutable r: &Resolver).lookup_addr_inner(ctx: context::Context, addr: string) -> ([string], Error) {
     let (order, conf) = system_conf().addr_lookup_order(r, addr)
-    if order == HOST_LOOKUP_CGO {
-        return cgo_lookup_ptr(ctx, addr)
+    if order == HOST_LOOKUP_CX {
+        return cx_lookup_ptr(ctx, addr)
     }
     return r.go_lookup_ptr(ctx, addr, order, conf)
 }

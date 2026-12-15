@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Serving of pprof-like profiles.
 
-// X 0.0.2 — src/internal/trace/traceviewer/pprof.x
+// X 0.0.3 — src/internal/trace/traceviewer/pprof.x
 module traceviewer
 
 import bufio

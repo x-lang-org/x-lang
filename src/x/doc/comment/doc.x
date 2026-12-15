@@ -33,5 +33,5 @@
 // and links to additional types.
 // 
 
-// X 0.0.2 — src/x/doc/comment/doc.x
+// X 0.0.3 — src/x/doc/comment/doc.x
 module comment

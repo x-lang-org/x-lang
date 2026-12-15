@@ -9,7 +9,7 @@
 // it in our own nicer implementation, either here or in
 // syscall_bsd.go or syscall_unix.go.
 
-// X 0.0.2 — src/syscall/syscall_darwin.x
+// X 0.0.3 — src/syscall/syscall_darwin.x
 module syscall
 
 import internal.abi
@@ -353,7 +353,7 @@ extern function syscalln(fn: uintptr, args: [uintptr]...) -> (uintptr, uintptr, 
 //x:noescape
 extern function rawsyscalln(fn: uintptr, args: [uintptr]...) -> (uintptr, uintptr, Errno)
 
-//x:cgo_import_dynamic libc_getfsstat getfsstat "/usr/lib/libSystem.B.dylib"
+//x:cx_import_dynamic libc_getfsstat getfsstat "/usr/lib/libSystem.B.dylib"
 //x:linkname utimensat syscall.utimensat
-//x:cgo_import_dynamic libc_fdopendir fdopendir "/usr/lib/libSystem.B.dylib"
-//x:cgo_import_dynamic libc_error __error "/usr/lib/libSystem.B.dylib"
+//x:cx_import_dynamic libc_fdopendir fdopendir "/usr/lib/libSystem.B.dylib"
+//x:cx_import_dynamic libc_error __error "/usr/lib/libSystem.B.dylib"

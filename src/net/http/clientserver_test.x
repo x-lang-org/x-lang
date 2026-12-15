@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Tests that use both the client & server, in both HTTP/1 and HTTP/2 mode.
 
-// X 0.0.2 — src/net/http/clientserver_test.x
+// X 0.0.3 — src/net/http/clientserver_test.x
 module http_test
 
 import bytes

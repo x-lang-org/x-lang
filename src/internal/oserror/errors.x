@@ -5,7 +5,7 @@
 //
 // These types are defined here to permit the syscall package to reference them.
 
-// X 0.0.2 — src/internal/oserror/errors.x
+// X 0.0.3 — src/internal/oserror/errors.x
 module oserror
 
 import errors

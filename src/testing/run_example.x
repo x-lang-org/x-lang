@@ -6,7 +6,7 @@
 // example.go when js/wasm gets an os.Pipe implementation
 // and no longer needs this separation.
 
-// X 0.0.2 — src/testing/run_example.x
+// X 0.0.3 — src/testing/run_example.x
 module testing
 
 import fmt

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/signal_windows_test.x
+// X 0.0.3 — src/runtime/signal_windows_test.x
 module runtime_test
 
 import bufio
@@ -24,7 +24,7 @@ export function test_vectored_handler_exception_in_non_go_thread(mutable t: &tes
         testenv::skip_flaky(t, 49681)
     }
     testenv::must_have_go_build(t)
-    testenv::must_have_cgo(t)
+    testenv::must_have_cx(t)
     testenv::must_have_exec_path(t, "gcc")
     testprog.mutex.lock()
     defer testprog.mutex.unlock()
@@ -36,7 +36,7 @@ export function test_vectored_handler_exception_in_non_go_thread(mutable t: &tes
         t.fatalf("failed to build c exe: %s\n%s", err, out)
     }
     let exe = filepath::join(dir, "test.exe")
-    cmd = exec::command(testenv::go_tool_path(t), "build", "-o", exe, "testdata/testwinlibthrow/main.go")
+    cmd = exec::command(testenv::go_tool_path(t), "build", "-o", exe, "testdata/testwinlibthrow/main.x")
     (out, err) = testenv::clean_cmd_env(cmd).combined_output()
     if err != nil {
         t.fatalf("failed to build go library: %s\n%s", err, out)
@@ -78,13 +78,13 @@ export function test_vectored_handler_dont_crash_on_library(mutable t: &testing:
         t.skip("-quick")
     }
     testenv::must_have_go_build(t)
-    testenv::must_have_cgo(t)
+    testenv::must_have_cx(t)
     testenv::must_have_exec_path(t, "gcc")
     testprog.mutex.lock()
     defer testprog.mutex.unlock()
     let dir = t.temp_dir()
     let dll = filepath::join(dir, "testwinlib.dll")
-    let mutable cmd = exec::command(testenv::go_tool_path(t), "build", "-o", dll, "-buildmode", "c-shared", "testdata/testwinlib/main.go")
+    let mutable cmd = exec::command(testenv::go_tool_path(t), "build", "-o", dll, "-buildmode", "c-shared", "testdata/testwinlib/main.x")
     let (mutable out, mutable err) = testenv::clean_cmd_env(cmd).combined_output()
     if err != nil {
         t.fatalf("failed to build go library: %s\n%s", err, out)
@@ -136,7 +136,7 @@ export function test_ctrl_handler(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     t.parallel()
     let exe = filepath::join(t.temp_dir(), "test.exe")
-    let mutable cmd = exec::command(testenv::go_tool_path(t), "build", "-o", exe, "testdata/testwinsignal/main.go")
+    let mutable cmd = exec::command(testenv::go_tool_path(t), "build", "-o", exe, "testdata/testwinsignal/main.x")
     let (out, mutable err) = testenv::clean_cmd_env(cmd).combined_output()
     if err != nil {
         t.fatalf("failed to build go exe: %v\n%s", err, out)
@@ -190,13 +190,13 @@ export function test_library_ctrl_handler(mutable t: &testing::T) {
         t.skip("this test can only run on windows/amd64")
     }
     testenv::must_have_go_build(t)
-    testenv::must_have_cgo(t)
+    testenv::must_have_cx(t)
     testenv::must_have_exec_path(t, "gcc")
     testprog.mutex.lock()
     defer testprog.mutex.unlock()
     let dir = t.temp_dir()
     let dll = filepath::join(dir, "dummy.dll")
-    let mutable cmd = exec::command(testenv::go_tool_path(t), "build", "-o", dll, "-buildmode", "c-shared", "testdata/testwinlibsignal/dummy.go")
+    let mutable cmd = exec::command(testenv::go_tool_path(t), "build", "-o", dll, "-buildmode", "c-shared", "testdata/testwinlibsignal/dummy.x")
     let (mutable out, mutable err) = testenv::clean_cmd_env(cmd).combined_output()
     if err != nil {
         t.fatalf("failed to build go library: %s\n%s", err, out)
@@ -258,7 +258,7 @@ export function test_issue59213(mutable t: &testing::T) {
         t.skip("-quick")
     }
     testenv::must_have_go_build(t)
-    testenv::must_have_cgo(t)
+    testenv::must_have_cx(t)
     let go_env = function(arg: string) -> string {
         let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "env", arg)
         cmd.stderr = &bytes::Buffer {}
@@ -271,19 +271,19 @@ export function test_issue59213(mutable t: &testing::T) {
         return out
     }
     let cc = go_env("CC")
-    let cgo_cflags = go_env("CGO_CFLAGS")
+    let cx_cflags = go_env("CX_CFLAGS")
     t.parallel()
     let tmpdir = t.temp_dir()
     let dllfile = filepath::join(tmpdir, "test.dll")
     let exefile = filepath::join(tmpdir, "gotest.exe")
-    let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "build", "-o", dllfile, "-buildmode", "c-shared", "testdata/testwintls/main.go")
+    let mutable cmd = testenv::command(t, testenv::go_tool_path(t), "build", "-o", dllfile, "-buildmode", "c-shared", "testdata/testwintls/main.x")
     let (mutable out, mutable err) = testenv::clean_cmd_env(cmd).combined_output()
     if err != nil {
         t.fatalf("failed to build go library: %s\n%s", err, out)
     }
     cmd = testenv::command(t, cc, "-o", exefile, "testdata/testwintls/main.c")
     testenv::clean_cmd_env(cmd)
-    cmd.env = cmd.env.appending("CGO_CFLAGS=" + cgo_cflags)
+    cmd.env = cmd.env.appending("CX_CFLAGS=" + cx_cflags)
     (out, err) = cmd.combined_output()
     if err != nil {
         t.fatalf("failed to build c exe: %s\n%s", err, out)

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build unix
 
-// X 0.0.2 — src/os/sys_unix.x
+// X 0.0.3 — src/os/sys_unix.x
 module os
 
 // SUPPORTS_CLOSE_ON_EXEC reports whether the platform supports the

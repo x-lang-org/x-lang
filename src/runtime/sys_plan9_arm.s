@@ -3,7 +3,6 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "go_tls.h"
 #include "textflag.h"
 
@@ -201,20 +200,20 @@ TEXT runtime·rfork(SB),NOSPLIT,$0-8
 //func tstart_plan9(newm *m)
 TEXT runtime·tstart_plan9(SB),NOSPLIT,$4-4
 	MOVW	newm+0(FP), R1
-	MOVW	m_g0(R1), g
+	MOVW	M_inner_g0(R1), g
 
 	// Layout new m scheduler stack on os stack.
 	MOVW	R13, R0
-	MOVW	R0, g_stack+stack_hi(g)
+	MOVW	R0, G_inner_stack+Stack_hi(g)
 	SUB	$(64*1024), R0
-	MOVW	R0, (g_stack+stack_lo)(g)
-	MOVW	R0, g_stackguard0(g)
-	MOVW	R0, g_stackguard1(g)
+	MOVW	R0, (G_inner_stack+Stack_lo)(g)
+	MOVW	R0, G_inner_stackguard0(g)
+	MOVW	R0, G_inner_stackguard1(g)
 
 	// Initialize procid from TOS struct.
 	MOVW	_tos(SB), R0
 	MOVW	48(R0), R0
-	MOVW	R0, m_procid(R1)	// save pid as m->procid
+	MOVW	R0, M_inner_procid(R1)	// save pid as m->procid
 
 	BL	runtime·mstart(SB)
 
@@ -229,7 +228,7 @@ TEXT runtime·sigtramp(SB),NOSPLIT,$0-8
 	// check that g and m exist
 	CMP	$0, g
 	BEQ	4(PC)
-	MOVW	g_m(g), R0
+	MOVW	G_inner_m(g), R0
 	CMP 	$0, R0
 	BNE	2(PC)
 	BL	runtime·badsignal2(SB)	// will exit
@@ -239,8 +238,8 @@ TEXT runtime·sigtramp(SB),NOSPLIT,$0-8
 	MOVW	note+4(FP), R2
 
 	// change stack
-	MOVW	m_gsignal(R0), R3
-	MOVW	(g_stack+stack_hi)(R3), R13
+	MOVW	M_inner_gsignal(R0), R3
+	MOVW	(G_inner_stack+Stack_hi)(R3), R13
 
 	// make room for args, retval and g
 	SUB	$24, R13
@@ -250,7 +249,7 @@ TEXT runtime·sigtramp(SB),NOSPLIT,$0-8
 	MOVW	R3, 20(R13)
 
 	// g = m->gsignal
-	MOVW	m_gsignal(R0), g
+	MOVW	M_inner_gsignal(R0), g
 
 	// load args and call sighandler
 	ADD	$4,R13,R5
@@ -285,8 +284,8 @@ TEXT runtime·setfpmasks(SB),NOSPLIT,$0
 // through the allocator (issue 4994).
 // See ../syscall/asm_plan9_arm.s:/·Syscall/
 TEXT runtime·errstr(SB),NOSPLIT,$0-8
-	MOVW	g_m(g), R0
-	MOVW	(m_mOS+mOS_errstr)(R0), R1
+	MOVW	G_inner_m(g), R0
+	MOVW	(M_inner_m_os+MOS_errstr)(R0), R1
 	MOVW	R1, ret_base+0(FP)
 	MOVW	$ERRMAX, R2
 	MOVW	R2, ret_len+4(FP)
@@ -305,7 +304,7 @@ TEXT runtime·errstr(SB),NOSPLIT,$0-8
 TEXT ·publicationBarrier(SB),NOSPLIT|NOFRAME,$0-0
 	B	runtime·armPublicationBarrier(SB)
 
-// never called (cgo not supported)
+// never called (cx not supported)
 TEXT runtime·read_tls_fallback(SB),NOSPLIT|NOFRAME,$0
 	MOVW	$0, R0
 	MOVW	R0, (R0)

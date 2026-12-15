@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/os_workdir_ios_arm64.x
+// X 0.0.3 — src/runtime/os_workdir_ios_arm64.x
 module runtime
 
 import unsafe
@@ -17,7 +17,7 @@ const K_CF_STRING_ENCODING_UTF8 = 0x08000100
 function init_working_dir() {
     let bundle = cf_bundle_get_main_bundle()
     if bundle == 0 {
-        write_err_str("runtime/cgo: no main bundle\n")
+        write_err_str("runtime/cx: no main bundle\n")
         return
     }
     if not bundle_has_info_plist(bundle) {
@@ -32,18 +32,18 @@ function init_working_dir() {
     let ok = cf_url_get_file_system_representation(url, true, path, buf.length() as uintptr)
     cf_release(url)
     if not ok {
-        write_err_str("runtime/cgo: cannot get bundle URL path\n")
+        write_err_str("runtime/cx: cannot get bundle URL path\n")
         return
     }
     if chdir(path) != 0 {
-        write_err_str("runtime/cgo: chdir(")
+        write_err_str("runtime/cx: chdir(")
         write_err_data(path, findnull(path) as int32)
         write_err_str(") failed\n")
     }
     const GO_EXEC_WRAPPER_WORKING_DIRECTORY_KEY = "GoExecWrapperWorkingDirectory\x00"
     let key = cf_string_create_with_c_string(0, unsafe::string_data(GO_EXEC_WRAPPER_WORKING_DIRECTORY_KEY), K_CF_STRING_ENCODING_UTF8)
     if key == 0 {
-        write_err_str("runtime/cgo: cannot create GoExecWrapperWorkingDirectory string\n")
+        write_err_str("runtime/cx: cannot create GoExecWrapperWorkingDirectory string\n")
         return
     }
     let wd = cf_bundle_get_value_for_info_dictionary_key(bundle, key)
@@ -52,11 +52,11 @@ function init_working_dir() {
         return
     }
     if not cf_string_get_c_string(wd, path, buf.length() as uintptr, K_CF_STRING_ENCODING_UTF8) {
-        write_err_str("runtime/cgo: cannot get GoExecWrapperWorkingDirectory string\n")
+        write_err_str("runtime/cx: cannot get GoExecWrapperWorkingDirectory string\n")
         return
     }
     if chdir(path) != 0 {
-        write_err_str("runtime/cgo: chdir(")
+        write_err_str("runtime/cx: chdir(")
         write_err_data(path, findnull(path) as int32)
         write_err_str(") failed\n")
     }
@@ -72,13 +72,13 @@ function bundle_has_info_plist(bundle: uintptr) -> boolean {
     const INFO_TYPE = "plist\x00"
     let name = cf_string_create_with_c_string(0, unsafe::string_data(INFO_NAME), K_CF_STRING_ENCODING_UTF8)
     if name == 0 {
-        write_err_str("runtime/cgo: cannot create Info.plist strings\n")
+        write_err_str("runtime/cx: cannot create Info.plist strings\n")
         return false
     }
     let typ = cf_string_create_with_c_string(0, unsafe::string_data(INFO_TYPE), K_CF_STRING_ENCODING_UTF8)
     if typ == 0 {
         cf_release(name)
-        write_err_str("runtime/cgo: cannot create Info.plist strings\n")
+        write_err_str("runtime/cx: cannot create Info.plist strings\n")
         return false
     }
     let url = cf_bundle_copy_resource_url(bundle, name, typ, 0)

@@ -12,7 +12,7 @@
 // It avoids doing any high-level Go operations so it's safe
 // to use even in sensitive contexts.
 
-// X 0.0.2 — src/runtime/tracemap.x
+// X 0.0.3 — src/runtime/tracemap.x
 module runtime
 
 import internal.cpu

@@ -8,7 +8,7 @@
 // to the Go team's test setup (on build.golang.org) and not
 // fundamental to tests in general.
 
-// X 0.0.2 — src/internal/testenv/testenv.x
+// X 0.0.3 — src/internal/testenv/testenv.x
 module testenv
 
 import bytes
@@ -294,17 +294,17 @@ export function must_have_external_network(t: testing::TB) {
     }
 }
 
-// has_cgo reports whether the current system can use cgo.
-export function has_cgo() -> boolean {
-    return has_cgo_inner()
+// has_cx reports whether the current system can use cx.
+export function has_cx() -> boolean {
+    return has_cx_inner()
 }
 
-let has_cgo_inner = sync::once_value(function() -> boolean {
+let has_cx_inner = sync::once_value(function() -> boolean {
     let (go_tool, mutable err) = go_tool_inner()
     if err != nil {
         return false
     }
-    let mutable cmd = exec::command(go_tool, "env", "CGO_ENABLED")
+    let mutable cmd = exec::command(go_tool, "env", "CX_ENABLED")
     cmd.env = orig_env
     let (out, _re_2_1) = cmd.output()
     err = _re_2_1
@@ -319,29 +319,29 @@ let has_cgo_inner = sync::once_value(function() -> boolean {
     return ok
 })
 
-// must_have_cgo calls t.Skip if cgo is not available.
-export function must_have_cgo(t: testing::TB) {
-    if not has_cgo() {
+// must_have_cx calls t.Skip if cx is not available.
+export function must_have_cx(t: testing::TB) {
+    if not has_cx() {
         t.helper()
-        t.skipf("skipping test: no cgo")
+        t.skipf("skipping test: no cx")
     }
 }
 
 // can_internal_link reports whether the current system can link programs with
 // internal linking.
-export function can_internal_link(with_cgo: boolean) -> boolean {
-    return not platform::must_link_external(runtime::GOOS, runtime::GOARCH, with_cgo)
+export function can_internal_link(with_cx: boolean) -> boolean {
+    return not platform::must_link_external(runtime::GOOS, runtime::GOARCH, with_cx)
 }
 
 // SpecialBuildTypes are interesting build types that may affect linking.
 export struct SpecialBuildTypes {
-    export cgo: boolean,
+    export cx: boolean,
     export asan: boolean,
     export msan: boolean,
     export race: boolean,
 }
 
-// no_special_build_types indicates a standard, no cgo go build.
+// no_special_build_types indicates a standard, no cx go build.
 export let mutable no_special_build_types: SpecialBuildTypes
 
 // must_internal_link checks that the current system can link programs with internal
@@ -351,10 +351,10 @@ export function must_internal_link(t: testing::TB, with_val: SpecialBuildTypes) 
     if with_val.asan or with_val.msan or with_val.race {
         t.skipf("skipping test: internal linking with sanitizers is not supported")
     }
-    if not can_internal_link(with_val.cgo) {
+    if not can_internal_link(with_val.cx) {
         t.helper()
-        if with_val.cgo and can_internal_link(false) {
-            t.skipf("skipping test: internal linking on %s/%s is not supported with cgo", runtime::GOOS, runtime::GOARCH)
+        if with_val.cx and can_internal_link(false) {
+            t.skipf("skipping test: internal linking on %s/%s is not supported with cx", runtime::GOOS, runtime::GOARCH)
         }
         t.skipf("skipping test: internal linking on %s/%s is not supported", runtime::GOOS, runtime::GOARCH)
     }

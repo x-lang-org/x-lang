@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build linux && gccgo && 386
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/syscall_linux_gccgo_386.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/sys/unix/syscall_linux_gccgo_386.x
 module unix
 
 import syscall

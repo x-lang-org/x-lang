@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/cmd/go/internal/modindex/write.x
+// X 0.0.3 — src/cmd/go/internal/modindex/write.x
 module modindex
 
 import cmd.x.internal.base
@@ -64,7 +64,7 @@ function encode_file(mutable e: &Encoder, f: &RawFile) {
     e.string(f.pkg_name)
     e.bool(f.ignore_file)
     e.bool(f.binary_only)
-    e.string(f.cgo_directives)
+    e.string(f.cx_directives)
     e.string(f.go_build_constraint)
     e.int(f.plus_build_constraints.length())
     for s in f.plus_build_constraints {

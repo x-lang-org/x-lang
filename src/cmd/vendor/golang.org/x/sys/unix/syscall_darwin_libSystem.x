@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build darwin
 
-// X 0.0.2 — src/cmd/vendor/golang.org/x/sys/unix/syscall_darwin_libSystem.x
+// X 0.0.3 — src/cmd/vendor/golang.org/x/sys/unix/syscall_darwin_libSystem.x
 module unix
 
 import unsafe as _

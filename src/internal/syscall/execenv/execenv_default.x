@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build !windows
 
-// X 0.0.2 — src/internal/syscall/execenv/execenv_default.x
+// X 0.0.3 — src/internal/syscall/execenv/execenv_default.x
 module execenv
 
 import syscall

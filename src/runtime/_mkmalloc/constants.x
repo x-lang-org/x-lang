@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/_mkmalloc/constants.x
+// X 0.0.3 — src/runtime/_mkmalloc/constants.x
 module main
 
 // Constants that we use and will transfer to the runtime.

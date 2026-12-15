@@ -8,7 +8,7 @@
 // depend on net (which is a dependency of golang.org/x/telemetry/counter
 // on Windows).
 
-// X 0.0.2 — src/cmd/internal/telemetry/telemetry.x
+// X 0.0.3 — src/cmd/internal/telemetry/telemetry.x
 module telemetry
 
 import os

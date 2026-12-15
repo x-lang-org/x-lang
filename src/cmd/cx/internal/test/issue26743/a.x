@@ -1,0 +1,10 @@
+// Copyright 2018 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
+// X 0.0.3 — src/cmd/cx/internal/test/issue26743/a.x
+module issue26743
+
+import "C" as c
+
+export let v1 = c::c1(0)

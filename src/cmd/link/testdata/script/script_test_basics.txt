@@ -2,7 +2,7 @@
 # Test of the linker's script test harness.
 
 go build
-[!cgo] skip
+[!cx] skip
 cc -c testdata/mumble.c
 
 -- go.mod --

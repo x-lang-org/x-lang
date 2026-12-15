@@ -3,5 +3,5 @@
 // license that can be found in the LICENSE file.
 //x:build generate
 
-// X 0.0.2 — src/cmd/compile/internal/ssa/generate.x
+// X 0.0.3 — src/cmd/compile/internal/ssa/generate.x
 module ssa

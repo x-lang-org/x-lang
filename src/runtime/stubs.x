@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/stubs.x
+// X 0.0.3 — src/runtime/stubs.x
 module runtime
 
 import internal.abi
@@ -111,7 +111,7 @@ function reflect_memclr_no_heap_pointers(ptr: unsafe::Pointer, n: uintptr) {
 // but widely used packages access it using linkname.
 // Notable members of the hall of shame include:
 // - github.com/bytedance/sonic
-// - github.com/cloudwego/dynamicgo
+// - github.com/cloudwego/dynamicx
 // - github.com/ebitengine/purego
 // - github.com/tetratelabs/wazero
 // - github.com/ugorji/go/codec
@@ -172,20 +172,20 @@ function no_escape_ptr<T>(p: &T) -> &T {
     return (x ^ 0) as unsafe::Pointer as &T
 }
 
-// Not all cgocallback frames are actually cgocallback,
+// Not all cxcallback frames are actually cxcallback,
 // so not all have these arguments. Mark them uintptr so that the GC
 // does not misinterpret memory when the arguments are not present.
-// cgocallback is not called from Go, only from crosscall2 in runtime/cgo.
-// This in turn calls cgocallbackg, which is where we'll find
+// cxcallback is not called from Go, only from crosscall2 in runtime/cx.
+// This in turn calls cxcallbackg, which is where we'll find
 // pointer-declared arguments.
 // When fn is nil (frame is saved g), call dropm instead,
 // this is used when the C thread is exiting.
-// cgocallback should be an internal detail,
+// cxcallback should be an internal detail,
 // but widely used packages access it using linkname.
 // Notable members of the hall of shame include:
 // - github.com/ebitengine/purego
-//x:linkname cgocallback runtime.cgocallback
-extern function cgocallback(fn: uintptr, frame: uintptr, ctxt: uintptr)
+//x:linkname cxcallback runtime.cxcallback
+extern function cxcallback(fn: uintptr, frame: uintptr, ctxt: uintptr)
 
 extern function gogo(buf: &Gobuf)
 
@@ -285,7 +285,7 @@ extern function goexit_inner(_: NeverCallThisFunction)
 extern function publication_barrier()
 
 //x:noescape
-extern function asmcgocall(fn: unsafe::Pointer, arg: unsafe::Pointer) -> int32
+extern function asmcxcall(fn: unsafe::Pointer, arg: unsafe::Pointer) -> int32
 
 extern function morestack()
 

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/runtime/syscall_aix.x
+// X 0.0.3 — src/runtime/syscall_aix.x
 module runtime
 
 import unsafe
@@ -53,23 +53,23 @@ function syscall_raw_syscall(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintpt
 
 // This is exported via linkname to assembly in the syscall package.
 //x:nosplit
-//x:cgo_unsafe_args
+//x:cx_unsafe_args
 //x:linkname syscall_syscall6 runtime.syscall_syscall6
 function syscall_syscall6(fn: uintptr, nargs: uintptr, mutable a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, uintptr) {
     let mutable c = Libcall { fn: fn, n: nargs, args: (&a1) as unsafe::Pointer as uintptr }
     entersyscallblock()
-    asmcgocall((&asmsyscall6) as unsafe::Pointer, (&c) as unsafe::Pointer)
+    asmcxcall((&asmsyscall6) as unsafe::Pointer, (&c) as unsafe::Pointer)
     exitsyscall_inner()
     return (c.r1, 0, c.err)
 }
 
 // This is exported via linkname to assembly in the syscall package.
 //x:nosplit
-//x:cgo_unsafe_args
+//x:cx_unsafe_args
 //x:linkname syscall_raw_syscall6 runtime.syscall_rawSyscall6
 function syscall_raw_syscall6(fn: uintptr, nargs: uintptr, mutable a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, uintptr) {
     let mutable c = Libcall { fn: fn, n: nargs, args: (&a1) as unsafe::Pointer as uintptr }
-    asmcgocall((&asmsyscall6) as unsafe::Pointer, (&c) as unsafe::Pointer)
+    asmcxcall((&asmsyscall6) as unsafe::Pointer, (&c) as unsafe::Pointer)
     return (c.r1, 0, c.err)
 }
 
@@ -214,19 +214,19 @@ function syscall_write1(fd: uintptr, buf: uintptr, nbyte: uintptr) -> (uintptr, 
     return (n, err)
 }
 
-//x:cgo_import_dynamic libc_chdir chdir "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_chroot chroot "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_dup2 dup2 "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_execve execve "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_fcntl fcntl "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_fork fork "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_ioctl ioctl "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_setgid setgid "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_setgroups setgroups "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_setrlimit setrlimit "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_setsid setsid "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_setuid setuid "libc.a/shr_64.o"
-//x:cgo_import_dynamic libc_setpgid setpgid "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_chdir chdir "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_chroot chroot "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_dup2 dup2 "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_execve execve "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_fcntl fcntl "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_fork fork "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_ioctl ioctl "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_setgid setgid "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_setgroups setgroups "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_setrlimit setrlimit "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_setsid setsid "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_setuid setuid "libc.a/shr_64.o"
+//x:cx_import_dynamic libc_setpgid setpgid "libc.a/shr_64.o"
 //x:linkname libc_chdir libc_chdir
 //x:linkname libc_chroot libc_chroot
 //x:linkname libc_dup2 libc_dup2

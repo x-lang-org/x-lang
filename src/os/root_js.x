@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build js && wasm
 
-// X 0.0.2 — src/os/root_js.x
+// X 0.0.3 — src/os/root_js.x
 module os
 
 import errors

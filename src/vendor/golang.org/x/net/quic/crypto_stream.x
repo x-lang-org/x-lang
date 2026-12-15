@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// X 0.0.2 — src/vendor/golang.org/x/net/quic/crypto_stream.x
+// X 0.0.3 — src/vendor/golang.org/x/net/quic/crypto_stream.x
 module quic
 
 // "Implementations MUST support buffering at least 4096 bytes of data

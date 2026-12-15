@@ -3,7 +3,6 @@
 // license that can be found in the LICENSE file.
 
 #include "go_asm.h"
-#include "go_asm_compat.h"
 #include "textflag.h"
 
 TEXT ·StdCall<ABIInternal>(SB),NOSPLIT,$0
@@ -14,11 +13,11 @@ TEXT ·asmstdcall(SB),NOSPLIT,$16
 	MOVQ	SP, AX
 	ANDQ	$~15, SP	// alignment as per Windows requirement
 	MOVQ	AX, 8(SP)
-	MOVQ	CX, 0(SP)	// asmcgocall will put first argument into CX.
+	MOVQ	CX, 0(SP)	// asmcxcall will put first argument into CX.
 
-	MOVQ	StdCallInfo_Fn(CX), AX
-	MOVQ	StdCallInfo_Args(CX), SI
-	MOVQ	StdCallInfo_N(CX), CX
+	MOVQ	StdCallInfo_fn(CX), AX
+	MOVQ	StdCallInfo_args(CX), SI
+	MOVQ	StdCallInfo_n(CX), CX
 
 	// SetLastError(0).
 	MOVQ	0x30(GS), DI
@@ -74,11 +73,11 @@ _0args:
 	// Return result.
 	MOVQ	0(SP), CX
 	MOVQ	8(SP), SP
-	MOVQ	AX, StdCallInfo_R1(CX)
+	MOVQ	AX, StdCallInfo_r1(CX)
 	// Floating point return values are returned in XMM0. Setting r2 to this
 	// value in case this call returned a floating point value. For details,
 	// see https://docs.microsoft.com/en-us/cpp/build/x64-calling-convention
-	MOVQ    X0, StdCallInfo_R2(CX)
+	MOVQ    X0, StdCallInfo_r2(CX)
 
 	// GetLastError().
 	MOVQ	0x30(GS), DI

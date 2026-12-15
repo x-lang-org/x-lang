@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements scopes and the objects they contain.
 
-// X 0.0.2 — src/x/ast/scope.x
+// X 0.0.3 — src/x/ast/scope.x
 module ast
 
 import fmt

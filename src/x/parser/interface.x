@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file contains the exported entry points for invoking the parser.
 
-// X 0.0.2 — src/x/parser/interface.x
+// X 0.0.3 — src/x/parser/interface.x
 module parser
 
 import bytes
@@ -119,11 +119,11 @@ export function parse_file(mutable fset: &token::FileSet, filename: string, src:
     return
 }
 
-// parse_dir calls `parse_file` for all files with names ending in ".go" in the
+// parse_dir calls `parse_file` for all files with names ending in ".x" in the
 // directory specified by path and returns a map of package name -> package
 // AST with all the packages found.
 // If filter != nil, only the files with `fs::FileInfo` entries passing through
-// the filter (and ending in ".go") are considered. The mode bits are passed
+// the filter (and ending in ".x") are considered. The mode bits are passed
 // to `parse_file` unchanged. Position information is recorded in fset, which
 // must not be nil.
 // If the directory couldn't be read, a nil map and the respective error are
@@ -142,7 +142,7 @@ export function parse_dir(fset: &token::FileSet, path: string, filter: (fs::File
     }
     pkgs = ({string: &ast::Package})::new()
     for d in list {
-        if d.is_dir() or not strings::has_suffix(d.name(), ".go") {
+        if d.is_dir() or not strings::has_suffix(d.name(), ".x") {
             continue
         }
         if filter != nil {

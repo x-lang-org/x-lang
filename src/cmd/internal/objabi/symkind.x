@@ -28,7 +28,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-// X 0.0.2 — src/cmd/internal/objabi/symkind.x
+// X 0.0.3 — src/cmd/internal/objabi/symkind.x
 module objabi
 
 // A SymKind describes the kind of memory represented by a symbol.

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements isTerminating.
 
-// X 0.0.2 — src/cmd/compile/internal/types2/return.x
+// X 0.0.3 — src/cmd/compile/internal/types2/return.x
 module types2
 
 import cmd.compile.internal.syntax

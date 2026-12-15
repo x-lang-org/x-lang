@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 //x:build windows
 
-// X 0.0.2 — src/internal/syscall/windows/registry/export_test.x
+// X 0.0.3 — src/internal/syscall/windows/registry/export_test.x
 module registry
 
 export function (k: Key).set_value(name: string, valtype: uint32, data: [byte]) -> Error {
