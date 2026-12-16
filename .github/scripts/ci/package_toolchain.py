@@ -58,6 +58,8 @@ def main() -> int:
     ap.add_argument("--repo-root", type=Path, default=ROOT)
     ap.add_argument("--out-dir", type=Path, required=True)
     args = ap.parse_args()
+    if not version_number(args.version):
+        raise SystemExit("--version must not be empty")
 
     root = args.repo_root.resolve()
     out_dir = args.out_dir.resolve()
