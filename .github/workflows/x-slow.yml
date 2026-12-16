@@ -25,7 +25,7 @@ jobs:
       matrix:
         include:
           - name: windows-amd64
-            os: windows-latest
+            os: windows-2022
             platform: windows-amd64
             xbin: x.exe
             timeout_scale: "2"
