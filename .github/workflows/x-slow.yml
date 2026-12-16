@@ -72,4 +72,4 @@ jobs:
           set -euo pipefail
           mkdir -p .xcache .xmodcache
           cd src
-          ../bin/${{ matrix.xbin }} test -count=1 all
+          ../bin/${{ matrix.xbin }} test -count=1 -timeout=30m all

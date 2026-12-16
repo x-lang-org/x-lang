@@ -82,7 +82,7 @@ jobs:
           set -euo pipefail
           mkdir -p .xcache .xmodcache
           cd src
-          ../bin/${{ matrix.xbin }} test -short all
+          ../bin/${{ matrix.xbin }} test -short -timeout=5m all
       - name: Upload stage1 toolchain
         uses: actions/upload-artifact@v4
         with:
