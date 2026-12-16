@@ -121,9 +121,9 @@ export function test_crash_dumps_all_threads(mutable t: &testing::T) {
     }
     cmd.wait()
     let out = outbuf.bytes()
-    let n = bytes::count(out, "main.crashDumpsAllThreadsLoop(" as [byte])
+    let n = bytes::count(out, "main.crash_dumps_all_threads_loop(" as [byte])
     if n != 4 {
-        t.errorf("found %d instances of main.crashDumpsAllThreadsLoop; expected 4", n)
+        t.errorf("found %d instances of main.crash_dumps_all_threads_loop; expected 4", n)
         t.logf("%s", out)
     }
 }

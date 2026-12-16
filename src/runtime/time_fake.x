@@ -30,7 +30,6 @@ function time_now() -> (int64, int32, int64) {
     return (faketime / 1e9, (faketime % 1e9) as int32, faketime)
 }
 
-//x:linkname write_inner runtime.write
 // write_inner is like the Unix write system call.
 // We have to avoid write barriers to avoid potential deadlock
 // on write calls.

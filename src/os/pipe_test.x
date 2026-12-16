@@ -153,7 +153,7 @@ export function test_std_pipe(mutable t: &testing::T) {
             }
         }
     }
-    let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run", "TestStdPipe")
+    let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run", "test_std_pipe")
     cmd.stdout = w
     let mutable stderr = bytes::Buffer {}
     cmd.stderr = &stderr

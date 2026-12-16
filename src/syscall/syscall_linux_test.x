@@ -222,8 +222,8 @@ function filesystem_is_no_suid(path: string) -> boolean {
 }
 
 function syscall_no_error() {
-    let (euid1, _, e) = syscall::raw_syscall(syscall::SYS_GETEUID_inner, 0, 0, 0)
-    let (euid2, _) = syscall::raw_syscall_no_error(syscall::SYS_GETEUID_inner, 0, 0, 0)
+    let (euid1, _, e) = syscall::raw_syscall(syscall::SYS_GETEUID_TEST, 0, 0, 0)
+    let (euid2, _) = syscall::raw_syscall_no_error(syscall::SYS_GETEUID_TEST, 0, 0, 0)
     fmt::println(euid1 as uintptr, "/", e as integer, "/", euid2 as uintptr)
     os::exit(0)
 }
