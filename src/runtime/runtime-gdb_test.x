@@ -50,6 +50,14 @@ function check_gdb_environment(mutable t: &testing::T) {
         "plan9" => {
             t.skip("there is no gdb on Plan 9")
         }
+        "windows" => {
+            if runtime::GOARCH == "arm64" {
+                let (out, err) = exec::command("gdb", "-configuration").combined_output()
+                if err != nil or not strings::contains(strings::to_lower(out as string), "arm64") {
+                    t.skip("skipping gdb tests on windows/arm64 without an arm64 gdb")
+                }
+            }
+        }
     }
 }
 
