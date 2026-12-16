@@ -74,7 +74,7 @@ export function test_jail_attach(mutable t: &testing::T) {
             t.fatalf("Build of syscall in jail root failed, output %v, err %v", o, err)
         }
     }
-    cmd = exec::command("/syscall.test", "-test.run=^TestJailAttach$", "/")
+    cmd = exec::command("/syscall.test", "-test.run=^test_jail_attach$", "/")
     cmd.env = os::environ().appending("GO_WANT_HELPER_PROCESS=1")
     cmd.sys_proc_attr = &syscall::SysProcAttr { jail: jid }
     let (out, err) = cmd.combined_output()

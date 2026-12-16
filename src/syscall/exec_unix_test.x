@@ -252,7 +252,7 @@ export function test_invalid_exec(mutable t: &testing::T) {
 
 // test_exec is for issue #41702.
 export function test_exec(mutable t: &testing::T) {
-    let mutable cmd = exec::command(testenv::executable(t), "-test.run=^TestExecHelper$")
+    let mutable cmd = exec::command(testenv::executable(t), "-test.run=^test_exec_helper$")
     cmd.env = os::environ().appending("GO_WANT_HELPER_PROCESS=2")
     let (o, err) = cmd.combined_output()
     if err != nil {
@@ -282,7 +282,7 @@ export function test_exec_helper(mutable t: &testing::T) {
         }
     }
     time::sleep(10 * time::MILLISECOND)
-    let argv = [os::args[0], "-test.run=^TestExecHelper$"]
+    let argv = [os::args[0], "-test.run=^test_exec_helper$"]
     syscall::exec(os::args[0], argv, os::environ())
     t.error("syscall.Exec returned")
 }
@@ -298,7 +298,7 @@ export function test_rlimit_restored(mutable t: &testing::T) {
         t.skip("skipping test because rlimit not adjusted at startup")
     }
     let exe = testenv::executable(t)
-    let mutable cmd = testenv::command(t, exe, "-test.run=^TestRlimitRestored$")
+    let mutable cmd = testenv::command(t, exe, "-test.run=^test_rlimit_restored$")
     cmd = testenv::clean_cmd_env(cmd)
     cmd.env = cmd.env.appending("GO_WANT_HELPER_PROCESS=1")
     let (out, mutable err) = cmd.combined_output()
