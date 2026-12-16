@@ -535,6 +535,13 @@ export function test_stdcall_and_c_decl_callbacks(mutable t: &testing::T) {
             t.skip("skipping test: gcc is missing")
         }
     }
+    if runtime::GOARCH == "arm64" {
+        let (out, err) = exec::command("gcc", "-dumpmachine").output()
+        let target = strings::to_lower(out as string)
+        if err != nil or not strings::contains(target, "aarch64") {
+            t.skip("skipping test: gcc does not target windows/arm64")
+        }
+    }
     let tmp = t.temp_dir()
     let old_regs = runtime::set_int_arg_regs(abi::INT_ARG_REGS)
     defer runtime::set_int_arg_regs(old_regs)

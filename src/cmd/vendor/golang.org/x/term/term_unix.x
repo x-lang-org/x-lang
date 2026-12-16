@@ -23,10 +23,10 @@ function make_raw_inner(fd: integer) -> (&State, Error) {
         return (nil, err)
     }
     let mutable old_state = State { state: State_inner { termios: *termios } }
-    termios.iflag &= ~((unix::IGNBRK | unix::BRKINT | unix::PARMRK | unix::ISTRIP | unix::INLCR | unix::IGNCR | unix::ICRNL | unix::IXON) as uint32)
-    termios.oflag &= ~(unix::OPOST as uint32)
-    termios.lflag &= ~((unix::ECHO | unix::ECHONL | unix::ICANON | unix::ISIG | unix::IEXTEN) as uint32)
-    termios.cflag &= ~((unix::CSIZE | unix::PARENB) as uint32)
+    termios.iflag &= ~((unix::IGNBRK | unix::BRKINT | unix::PARMRK | unix::ISTRIP | unix::INLCR | unix::IGNCR | unix::ICRNL | unix::IXON) as termios_flag)
+    termios.oflag &= ~(unix::OPOST as termios_flag)
+    termios.lflag &= ~((unix::ECHO | unix::ECHONL | unix::ICANON | unix::ISIG | unix::IEXTEN) as termios_flag)
+    termios.cflag &= ~((unix::CSIZE | unix::PARENB) as termios_flag)
     termios.cflag |= unix::CS8
     termios.cc[unix::VMIN] = 1
     termios.cc[unix::VTIME] = 0
@@ -74,7 +74,7 @@ function read_password_inner(fd: integer) -> ([byte], Error) {
         return (nil, err)
     }
     let mutable new_state = *termios
-    new_state.lflag &= ~(unix::ECHO as uint32)
+    new_state.lflag &= ~(unix::ECHO as termios_flag)
     new_state.lflag |= unix::ICANON | unix::ISIG
     new_state.iflag |= unix::ICRNL
     {

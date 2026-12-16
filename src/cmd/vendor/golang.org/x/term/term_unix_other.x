@@ -11,3 +11,6 @@ import "golang.org/x/sys/unix"
 const IOCTL_READ_TERMIOS = unix::TCGETS
 
 const IOCTL_WRITE_TERMIOS = unix::TCSETS
+
+// termios_flag matches the flag word width of unix.Termios on other hosts.
+type termios_flag = uint32
