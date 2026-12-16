@@ -50,11 +50,11 @@ export function test_cmd_go_no_http_server(mutable t: &testing::T) {
         t.fatalf("go tool nm: %v: %s", err, out)
     }
     let want_sym: {string: boolean} = {
-        "net/http.(*Client).do": true,
-        "net/http.(*Transport).RoundTrip": true,
-        "net/http.http2Server": false,
-        "net/http.(*Server).Serve": false,
-        "net/http.(*ServeMux).ServeHTTP": false,
+        "net/http.(*Client).do_inner": true,
+        "net/http.(*Transport).round_trip": true,
+        "net/http/internal/http2.(*Server).serve_conn": false,
+        "net/http.(*Server).serve": false,
+        "net/http.(*ServeMux).serve_http": false,
         "net/http.DefaultServeMux": false,
     }
     for (sym, want) in want_sym {

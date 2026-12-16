@@ -22,7 +22,7 @@ export function (fp: &FuncProps).to_string(prefix: string) -> string {
     return sb.string()
 }
 
-function flag_slice_to_sb<T: interface { function string() -> string }>(mutable sb: &strings::Builder, sl: [T], prefix: string, tag: string) {
+function flag_slice_to_sb<T: interface { uint32; function string() -> string }>(mutable sb: &strings::Builder, sl: [T], prefix: string, tag: string) {
     let mutable sb2 = strings::Builder {}
     let mutable foundnz = false
     fmt::fprintf(&sb2, "%s%s\n", prefix, tag)

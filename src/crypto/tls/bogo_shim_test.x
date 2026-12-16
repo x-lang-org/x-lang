@@ -84,6 +84,28 @@ let expected_peer_sig_alg = flag_int_slice("expect-peer-verify-pref", "")
 
 let shim_id = flag::uint64_val("shim-id", 0, "")
 
+let flag_ipv6 = flag::bool_val("ipv6", false, "")
+
+let flag_expect_no_ech_name_override = flag::bool_val("expect-no-ech-name-override", false, "")
+
+let flag_expect_ech_name_override = flag::string_val("expect-ech-name-override", "", "")
+
+let flag_reverify_on_resume = flag::bool_val("reverify-on-resume", false, "")
+
+let flag_on_resume_expect_reject_early_data = flag::bool_val("on-resume-expect-reject-early-data", false, "")
+
+let flag_on_resume_expect_no_ech_name_override = flag::bool_val("on-resume-expect-no-ech-name-override", false, "")
+
+let flag_enable_early_data = flag::bool_val("enable-early-data", false, "")
+
+let flag_on_resume_expect_accept_early_data = flag::bool_val("on-resume-expect-accept-early-data", false, "")
+
+let flag_expect_ticket_supports_early_data = flag::bool_val("expect-ticket-supports-early-data", false, "")
+
+let flag_on_resume_shim_writes_first = flag::bool_val("on-resume-shim-writes-first", false, "")
+
+let flag_use_custom_verify_callback = flag::bool_val("use-custom-verify-callback", false, "")
+
 let ech_config_list = flag_base64("ech-config-list", "")
 
 let expect_ech_accepted = flag::bool_val("expect-ech-accept", false, "")
@@ -517,6 +539,15 @@ export function test_bogo_suite(mutable t: &testing::T) {
     }
     if testenv::builder() != "" and runtime::GOOS == "windows" {
         t.skip("#66913: windows network connections are flakey on builders")
+    }
+    {
+        let (c, probe_err) = net::dial("tcp", "[::1]:1")
+        if c != nil {
+            c.close()
+        }
+        if probe_err != nil and errors::is(probe_err, os::err_permission) {
+            t.skip("skipping: IPv6 loopback connections are blocked by the environment")
+        }
     }
     skip_fips(t)
     let (go_tool, mutable go_err) = exec::look_path("go")

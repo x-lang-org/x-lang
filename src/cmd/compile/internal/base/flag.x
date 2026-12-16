@@ -311,6 +311,28 @@ export function parse_flags() {
 
 // register_flags adds flag registrations for all the fields in Flag.
 // See the comment on type CmdFlags for the rules.
+function flag_field_name(name: string) -> string {
+    if name.length() == 1 {
+        return strings::to_upper(name)
+    }
+    if name.length() == 7 and strings::has_prefix(name, "lower_") {
+        return name[6..]
+    }
+    let mutable b = strings::Builder {}
+    for i in 0..<name.length() {
+        let c = name[i]
+        if c == '_' {
+            continue
+        }
+        if 'A' <= c and c <= 'Z' {
+            b.write_byte(c - 'A' + 'a')
+        } else {
+            b.write_byte(c)
+        }
+    }
+    return b.string()
+}
+
 function register_flags() {
     let bool_type = reflect::type_for<boolean>()
     let int_type = reflect::type_for<integer>()
@@ -326,18 +348,11 @@ function register_flags() {
         let mutable i = 0
         while i < t.num_field() {
             let f = t.field(i)
-            if f.name == "Cfg" {
+            if f.name == "Cfg" or f.name == "cfg" {
                 i += 1
                 continue
             }
-            let mutable name: string = ""
-            if f.name.length() == 1 {
-                name = f.name
-            } else if f.name.length() == 6 and f.name[..<5] == "Lower" and 'A' <= f.name[5] and f.name[5] <= 'Z' {
-                name = (f.name[5] + 'a' - 'A') as character as string
-            } else {
-                name = strings::to_lower(f.name)
-            }
+            let mutable name = flag_field_name(f.name)
             {
                 let tag = f.tag.get("flag")
                 if tag != "" {

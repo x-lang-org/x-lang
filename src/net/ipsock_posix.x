@@ -9,6 +9,7 @@ module net
 import context
 import internal.poll
 import net.netip
+import os
 import runtime
 import syscall
 import unsafe as _
@@ -67,6 +68,18 @@ function (mutable p: &IpStackCapabilities).probe() {
             }
         }
         if i == 0 {
+            let (cs, cerr) = sys_socket(syscall::AF_INET6, syscall::SOCK_STREAM, syscall::IPPROTO_TCP)
+            if cerr == nil {
+                defer poll::close_func(cs)
+                syscall::setsockopt_int(cs, syscall::IPPROTO_IPV6, syscall::IPV6_V6_ONLY, 1)
+                let (csa, caerr) = (&TCPAddr { ip: parse_ip("::1"), port: 1 }).sockaddr(syscall::AF_INET6)
+                if caerr == nil {
+                    let cerr2 = syscall::connect(cs, csa)
+                    if cerr2 != nil and os::is_permission(cerr2) {
+                        continue
+                    }
+                }
+            }
             p.ipv6_enabled = true
         } else {
             p.ipv4_mapped_i_pv6_enabled = true

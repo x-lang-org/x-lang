@@ -772,6 +772,12 @@ export function test_mkmalloc(mutable t: &testing::T) {
     if go_err != nil {
         t.skip("skipping: mkmalloc generator tests require the Go toolchain and Go-syntax generated files")
     }
+    {
+        let (_, stat_err) = os::stat("_mkmalloc/go.mod")
+        if stat_err != nil {
+            t.skip("skipping: mkmalloc generator tests require Go-syntax generated files")
+        }
+    }
     let (output, err) = exec::command("go", "-C", "_mkmalloc", "test").combined_output()
     t.logf("test output:\n%s", output)
     if err != nil {

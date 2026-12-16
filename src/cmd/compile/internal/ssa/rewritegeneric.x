@@ -36891,7 +36891,7 @@ function rewrite_valuegeneric_op_static_le_call(mutable v: &Value) -> boolean {
         let ptr = sbts.args[1]
         let len = sbts.args[2]
         let m = v.args[2]
-        if m.op != OP_SELECT_N or aux_int_to_int64(m.aux_int) != 1 or sbts != m.args[0] or not (is_same_call(f, "unique.Make[go.shape.string]") and is_same_call(g, "runtime.slicebytetostring") and key.uses == 1 and sbts.uses == 2 and reset_copy(m, mem) and clobber(sbts) and clobber(key)) {
+        if m.op != OP_SELECT_N or aux_int_to_int64(m.aux_int) != 1 or sbts != m.args[0] or not ((is_same_call(f, "unique.Make[go.shape.string]") or is_same_call(f, "unique.make[go.shape.string]")) and is_same_call(g, "runtime.slicebytetostring") and key.uses == 1 and sbts.uses == 2 and reset_copy(m, mem) and clobber(sbts) and clobber(key)) {
             break
         }
         v.reset(OP_STATIC_LE_CALL)

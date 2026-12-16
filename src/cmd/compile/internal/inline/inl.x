@@ -438,7 +438,7 @@ function (mutable v: &HairyVisitor).do_node(n: ir::Node) -> boolean {
                                     cheap = true
                                 }
                             }
-                            if strings::has_prefix(fn, "EscapeNonString[") {
+                            if strings::has_prefix(fn, "EscapeNonString[") or strings::has_prefix(fn, "escape_non_string[") {
                                 cheap = true
                             }
                         }
@@ -484,7 +484,7 @@ function (mutable v: &HairyVisitor).do_node(n: ir::Node) -> boolean {
                                 }
                                 if base::ctxt.arch.arch.can_merge_loads and s.pkg.path == "encoding/binary" {
                                     when s.name is {
-                                        "littleEndian.Uint64" | "littleEndian.Uint32" | "littleEndian.Uint16" | "bigEndian.Uint64" | "bigEndian.Uint32" | "bigEndian.Uint16" | "littleEndian.PutUint64" | "littleEndian.PutUint32" | "littleEndian.PutUint16" | "bigEndian.PutUint64" | "bigEndian.PutUint32" | "bigEndian.PutUint16" | "littleEndian.AppendUint64" | "littleEndian.AppendUint32" | "littleEndian.AppendUint16" | "bigEndian.AppendUint64" | "bigEndian.AppendUint32" | "bigEndian.AppendUint16" => {
+                                        "littleEndian.Uint64" | "littleEndian.Uint32" | "littleEndian.Uint16" | "bigEndian.Uint64" | "bigEndian.Uint32" | "bigEndian.Uint16" | "littleEndian.PutUint64" | "littleEndian.PutUint32" | "littleEndian.PutUint16" | "bigEndian.PutUint64" | "bigEndian.PutUint32" | "bigEndian.PutUint16" | "littleEndian.AppendUint64" | "littleEndian.AppendUint32" | "littleEndian.AppendUint16" | "bigEndian.AppendUint64" | "bigEndian.AppendUint32" | "bigEndian.AppendUint16" | "little_endian.uint64" | "little_endian.uint32" | "little_endian.uint16" | "big_endian.uint64" | "big_endian.uint32" | "big_endian.uint16" | "little_endian.put_uint64" | "little_endian.put_uint32" | "little_endian.put_uint16" | "big_endian.put_uint64" | "big_endian.put_uint32" | "big_endian.put_uint16" | "little_endian.append_uint64" | "little_endian.append_uint32" | "little_endian.append_uint16" | "big_endian.append_uint64" | "big_endian.append_uint32" | "big_endian.append_uint16" => {
                                             cheap = true
                                         }
                                     }
@@ -500,7 +500,7 @@ function (mutable v: &HairyVisitor).do_node(n: ir::Node) -> boolean {
                 if name.class == ir::PFUNC {
                     if base::ctxt.arch.arch.can_merge_loads and name.sym().pkg.path == "internal/byteorder" {
                         when name.sym().name is {
-                            "LEUint64" | "LEUint32" | "LEUint16" | "BEUint64" | "BEUint32" | "BEUint16" | "LEPutUint64" | "LEPutUint32" | "LEPutUint16" | "BEPutUint64" | "BEPutUint32" | "BEPutUint16" | "LEAppendUint64" | "LEAppendUint32" | "LEAppendUint16" | "BEAppendUint64" | "BEAppendUint32" | "BEAppendUint16" => {
+                            "LEUint64" | "LEUint32" | "LEUint16" | "BEUint64" | "BEUint32" | "BEUint16" | "LEPutUint64" | "LEPutUint32" | "LEPutUint16" | "BEPutUint64" | "BEPutUint32" | "BEPutUint16" | "LEAppendUint64" | "LEAppendUint32" | "LEAppendUint16" | "BEAppendUint64" | "BEAppendUint32" | "BEAppendUint16" | "le_uint64" | "le_uint32" | "le_uint16" | "be_uint64" | "be_uint32" | "be_uint16" | "le_put_uint64" | "le_put_uint32" | "le_put_uint16" | "be_put_uint64" | "be_put_uint32" | "be_put_uint16" | "le_append_uint64" | "le_append_uint32" | "le_append_uint16" | "be_append_uint64" | "be_append_uint32" | "be_append_uint16" => {
                                 cheap = true
                             }
                         }

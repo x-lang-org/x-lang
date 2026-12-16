@@ -151,9 +151,9 @@ function (f: &FuncExtent).coverage(profile: &cover::Profile) -> (int64, int64) {
 
 // Pkg describes a single package, compatible with the JSON output from 'go list'; see 'go help list'.
 export struct Pkg {
-    export import_path: string `json:"ImportPath"`,
-    export dir: string `json:"Dir"`,
-    export error: &struct { export err: string `json:"Err"` } `json:"Error"`,
+    export import_path: string `json:"import_path"`,
+    export dir: string `json:"dir"`,
+    export error: &struct { export err: string `json:"err"` } `json:"error"`,
 }
 
 function find_pkgs(profiles: [&cover::Profile]) -> ({string: &Pkg}, Error) {

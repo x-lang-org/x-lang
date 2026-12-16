@@ -186,7 +186,7 @@ const ERROR_CALL_NOT_IMPLEMENTED = 120 as Errno
 export function (e: Errno).is(target: Error) -> boolean {
     when target is {
         oserror::err_permission => {
-            return e == ERROR_ACCESS_DENIED or e == EACCES or e == EPERM
+            return e == ERROR_ACCESS_DENIED or e == EACCES or e == EPERM or e == WSAEACCES
         }
         oserror::err_exist => {
             return e == ERROR_ALREADY_EXISTS or e == ERROR_DIR_NOT_EMPTY or e == ERROR_FILE_EXISTS or e == EEXIST or e == ENOTEMPTY

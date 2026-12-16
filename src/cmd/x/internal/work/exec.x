@@ -587,7 +587,11 @@ function (mutable b: &Builder).run_cover(a: &Action, build_action: &Action, objd
                 cover_file = objdir + file
             }
         }
-        cover_file = strings::trim_suffix(cover_file, ".go") + ".cover.go"
+        if strings::has_suffix(cover_file, ".x") {
+            cover_file += ".cover.x"
+        } else {
+            cover_file = strings::trim_suffix(cover_file, ".go") + ".cover.go"
+        }
         infiles = infiles.appending(source_file)
         outfiles = outfiles.appending(cover_file)
         if i < gofiles.length() {
@@ -1065,24 +1069,24 @@ function (mutable b: &Builder).load_cached_compiled_go_files(mutable a: &Action)
 
 // VetConfig is the configuration passed to vet describing a single package.
 struct VetConfig {
-    export id: string,
-    export compiler: string,
-    export dir: string,
-    export import_path: string,
-    export go_files: [string],
-    export non_go_files: [string],
-    export ignored_files: [string],
-    export module: &analysis::Module,
-    export import_map: {string: string},
-    export package_file: {string: string},
-    export standard: {string: boolean},
-    export package_vetx: {string: string},
-    export vetx_only: boolean,
-    export vetx_output: string,
-    export stdout: string,
-    export go_version: string,
-    export fix_archive: string,
-    export succeed_on_typecheck_failure: boolean,
+    export id: string `json:"ID"`,
+    export compiler: string `json:"Compiler"`,
+    export dir: string `json:"Dir"`,
+    export import_path: string `json:"ImportPath"`,
+    export go_files: [string] `json:"GoFiles"`,
+    export non_go_files: [string] `json:"NonGoFiles"`,
+    export ignored_files: [string] `json:"IgnoredFiles"`,
+    export module: &analysis::Module `json:"Module"`,
+    export import_map: {string: string} `json:"ImportMap"`,
+    export package_file: {string: string} `json:"PackageFile"`,
+    export standard: {string: boolean} `json:"Standard"`,
+    export package_vetx: {string: string} `json:"PackageVetx"`,
+    export vetx_only: boolean `json:"VetxOnly"`,
+    export vetx_output: string `json:"VetxOutput"`,
+    export stdout: string `json:"Stdout"`,
+    export go_version: string `json:"GoVersion"`,
+    export fix_archive: string `json:"FixArchive"`,
+    export succeed_on_typecheck_failure: boolean `json:"SucceedOnTypecheckFailure"`,
 }
 
 // analysis_module_from_module_public converts a modinfo.ModulePublic to a analysis.Module.

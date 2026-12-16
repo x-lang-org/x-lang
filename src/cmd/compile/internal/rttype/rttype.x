@@ -18,6 +18,7 @@ import cmd.compile.internal.types
 import cmd.internal.obj
 import internal.abi
 import reflect
+import strings
 
 // The type structures shared with the runtime.
 export let mutable type_val: &types::Type
@@ -323,12 +324,28 @@ export function (mutable c: Cursor).reloc(mutable rel: obj::Reloc) {
 }
 
 // Cursor.field selects the field with the given name from the struct pointed to by c.
+function normalize_field_name(name: string) -> string {
+    let mutable b = strings::Builder {}
+    for i in 0..<name.length() {
+        let c = name[i]
+        if c == '_' {
+            continue
+        }
+        if 'A' <= c and c <= 'Z' {
+            b.write_byte(c - 'A' + 'a')
+        } else {
+            b.write_byte(c)
+        }
+    }
+    return b.string()
+}
+
 export function (mutable c: Cursor).field(name: string) -> Cursor {
     if c.typ.kind() != types::TSTRUCT {
         base::fatalf("can't call Field on non-struct %v", c.typ)
     }
     for f in c.typ.fields() {
-        if f.sym.name == name {
+        if f.sym.name == name or normalize_field_name(f.sym.name) == normalize_field_name(name) {
             return Cursor { lsym: c.lsym, offset: c.offset + f.offset, typ: f.type }
         }
     }

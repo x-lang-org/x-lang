@@ -157,9 +157,9 @@ function known_bits(mutable f: &Func) {
     defer f.cache.free_known_bits_entries_slice(kb.entries)
     defer f.cache.free_bitset(kb.seen_values)
     defer f.cache.free_bitset(kb.reachable_blocks)
-    kb.seen_values.clear()
-    kb.entries.clear()
-    kb.reachable_blocks.clear()
+    clear(kb.seen_values)
+    clear(kb.entries)
+    clear(kb.reachable_blocks)
     let blocks = f.postorder_inner()
     for b in blocks {
         kb.reachable_blocks.set(b.id as uint32)

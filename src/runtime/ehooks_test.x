@@ -17,7 +17,7 @@ export function test_exit_hooks(mutable t: &testing::T) {
         struct { mode: string, expected: string, musthave: [string] } { mode: "simple", expected: "bar foo" },
         struct { mode: string, expected: string, musthave: [string] } { mode: "goodexit", expected: "orange apple" },
         struct { mode: string, expected: string, musthave: [string] } { mode: "badexit", expected: "blub blix" },
-        struct { mode: string, expected: string, musthave: [string] } { mode: "panics", musthave: ["fatal error: exit hook invoked panic", "main.testPanics"] },
+        struct { mode: string, expected: string, musthave: [string] } { mode: "panics", musthave: ["fatal error: exit hook invoked panic", "main.test_panics"] },
         struct { mode: string, expected: string, musthave: [string] } { mode: "callsexit", musthave: ["fatal error: exit hook invoked exit"] },
         struct { mode: string, expected: string, musthave: [string] } { mode: "exit2", expected: "" }
     ]

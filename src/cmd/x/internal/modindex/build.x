@@ -39,7 +39,7 @@ export struct Context {
     export tool_tags: [string],
     export release_tags: [string],
     export install_suffix: string,
-    export join_path: ([string]) -> string,
+    export join_path: ([string]...) -> string,
     export split_path_list: (string) -> [string],
     export is_abs_path: (string) -> boolean,
     export is_dir: (string) -> boolean,

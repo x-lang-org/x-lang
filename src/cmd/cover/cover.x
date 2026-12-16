@@ -1569,7 +1569,7 @@ function x_counter_stmt_text(mutable counter: string) -> string {
         "atomic" => {
             let mutable prefix = ""
             if not atomic_on_atomic() {
-                prefix = atomic_package_name + "::"
+                prefix = ATOMIC_PACKAGE_NAME + "::"
             }
             return fmt::sprintf("%sadd_uint32(&%s, 1)", prefix, counter)
         }
@@ -1583,7 +1583,7 @@ function x_hook_write_text(mutable cv: string, mutable which: integer, mutable v
     if *mode == "atomic" {
         let mutable prefix = ""
         if not atomic_on_atomic() {
-            prefix = atomic_package_name + "::"
+            prefix = ATOMIC_PACKAGE_NAME + "::"
         }
         return fmt::sprintf("%sstore_uint32(&%s[%d], %s)", prefix, cv, which, val)
     }
@@ -1617,7 +1617,7 @@ function (mutable p: &Package).annotate_x_file(mutable name: string, mutable con
     if module_end_off >= 0 {
         let mutable extra_imports: bytes::Buffer = bytes::Buffer {}
         if (*mode == "atomic") and (pkgconfig.pkg_path != "sync/atomic") {
-            fmt::fprintf(&extra_imports, "\nimport sync.atomic as %s", atomic_package_name)
+            fmt::fprintf(&extra_imports, "\nimport sync.atomic as %s", ATOMIC_PACKAGE_NAME)
         }
         if pkgconfig.pkg_name == "main" {
             extra_imports.write_string("\nimport runtime.coverage as _")
@@ -1881,7 +1881,7 @@ function (mutable p: &Package).annotate_x_file(mutable name: string, mutable con
     if *mode == "atomic" {
         let mutable prefix = ""
         if not atomic_on_atomic() {
-            prefix = atomic_package_name + "::"
+            prefix = ATOMIC_PACKAGE_NAME + "::"
         }
         fmt::fprintf(fd, "\nlet _ = %sload_uint32\n", prefix)
     }

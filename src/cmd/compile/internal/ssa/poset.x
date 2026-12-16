@@ -38,7 +38,7 @@ function (mutable c: &Cache).free_bitset(bs: Bitset) {
 }
 
 export function (bs: Bitset).reset() {
-    bs.clear()
+    clear(bs)
 }
 
 export function (mutable bs: Bitset).set(idx: uint32) {

@@ -22,7 +22,7 @@ const LEAK_CALLEE = 2
 
 const LEAK_RESULT0 = 3
 
-const NUM_ESC_RESULTS = Leaks::zero().length() - LEAK_RESULT0
+const NUM_ESC_RESULTS = 8 - LEAK_RESULT0
 
 // Leaks.heap returns the minimum deref count of any assignment flow from l
 // to the heap. If no such flows exist, Heap returns -1.

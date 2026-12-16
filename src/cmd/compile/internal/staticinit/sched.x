@@ -335,7 +335,6 @@ export function (mutable s: &Schedule).static_assign(mutable l: &ir::Name, mutab
                 if disable_global_addrs {
                     return false
                 }
-                let r = assert_as<&ir::AddrExpr>(r)
                 when r.x.op() is {
                     ir::OARRAYLIT | ir::OSLICELIT | ir::OMAPLIT | ir::OSTRUCTLIT => {
                         let mutable a = static_name(r.x.type())
@@ -387,7 +386,6 @@ export function (mutable s: &Schedule).static_assign(mutable l: &ir::Name, mutab
             l = a
             loff = 0
             {
-                let r = assert_as<&ir::CompLitExpr>(r)
                 s.initplan(r)
                 let mutable p = s.plans[r]
                 for i in 0..<p.e.length() {

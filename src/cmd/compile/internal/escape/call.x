@@ -378,7 +378,7 @@ function resolve_assigned_callees(assigns: [&ir::AssignStmt]) -> [&ir::Name] {
 }
 
 function is_escape_non_string(mutable fns: [&ir::Name], mutable fntype: &types::Type) -> boolean {
-    return fns.length() == 1 and fns[0].sym().pkg.path == "internal/abi" and strings::has_prefix(fns[0].sym().name, "EscapeNonString[") and fntype.params().length() == 2 and fntype.params()[1].type.is_shape()
+    return fns.length() == 1 and fns[0].sym().pkg.path == "internal/abi" and (strings::has_prefix(fns[0].sym().name, "EscapeNonString[") or strings::has_prefix(fns[0].sym().name, "escape_non_string[")) and fntype.params().length() == 2 and fntype.params()[1].type.is_shape()
 }
 
 function has_non_string_pointers(mutable t: &types::Type) -> boolean {

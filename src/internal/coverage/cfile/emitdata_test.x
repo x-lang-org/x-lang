@@ -487,7 +487,7 @@ export function test_issue59563_truncated_cover_pkg_all(mutable t: &testing::T) 
         if f.length() == 0 {
             continue
         }
-        if not (strings::has_prefix(f[0], "internal/coverage/cfile/testdata/issue59563/repro.go") and strings::contains(line, "large")) {
+        if not (strings::has_prefix(f[0], "internal/coverage/cfile/testdata/issue59563/repro.x") and strings::contains(line, "large")) {
             continue
         }
         nfound += 1

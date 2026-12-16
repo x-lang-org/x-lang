@@ -1037,13 +1037,15 @@ function str_to_fold(s: string) -> string {
         while i < s.length() {
             let c = s[i]
             if c >= utf8::RUNE_SELF or ('A' <= c and c <= 'Z') {
-                jump 'slow
+                return str_to_fold_slow(s)
             }
             i += 1
         }
     }
     return s
-    label 'slow:
+}
+
+function str_to_fold_slow(s: string) -> string {
     let mutable buf = bytes::Buffer {}
     for r in s {
         loop {

@@ -1340,7 +1340,7 @@ function run_test_traces_stw(mutable t: &testing::T, run: integer, name: string,
                 let (from, to) = st.goroutine()
                 if from == trace::GO_NOT_EXIST {
                     for sf in st.stack.frames() {
-                        if sf.func == "main.traceSTWTarget" {
+                        if sf.func == "main.trace_stw_target" {
                             target_goroutines = target_goroutines.appending(new_goroutine_state(goid))
                             t.logf("Identified target goroutine id %d", goid)
                         }

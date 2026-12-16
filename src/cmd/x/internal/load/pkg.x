@@ -2942,7 +2942,8 @@ export function ensure_import(s: &modload::Loader, mutable p: &Package, pkg: str
             return
         }
     }
-    let (p1, err) = load_import(s, context::todo(), PackageOpts {}, nil, pkg, p.package_public.dir, p, &(nil as ImportStack), nil, 0)
+    let mutable stk: ImportStack = nil
+    let (p1, err) = load_import(s, context::todo(), PackageOpts {}, nil, pkg, p.package_public.dir, p, &stk, nil, 0)
     if err != nil {
         base::fatalf("load %s: %v", pkg, err)
     }

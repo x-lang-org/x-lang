@@ -3372,6 +3372,28 @@ function (mutable p: &XParser).parse_struct_decl(flag: uint8) -> &TypeDecl {
     }
 }
 
+function mark_embedded_export(t: Expr, flag: uint8) {
+    when t is {
+        &Name as n => {
+            n.export_flag = flag
+        }
+        &Operation as op => {
+            mark_embedded_export(op.x, flag)
+        }
+        &IndexExpr as ix => {
+            mark_embedded_export(ix.x, flag)
+        }
+        &ListExpr as lx => {
+            for e in lx.elem_list {
+                mark_embedded_export(e, flag)
+            }
+        }
+        &SelectorExpr as se => {
+            se.sel.export_flag = flag
+        }
+    }
+}
+
 function (mutable p: &XParser).parse_struct_body() -> &StructType {
     let pos = p.pos()
     p.want(XT_LBRACE)
@@ -3391,10 +3413,19 @@ function (mutable p: &XParser).parse_struct_body() -> &StructType {
                 }
             }
         }
-        let mutable fname = p.parse_member_ident()
-        fname.export_flag = fflag
-        p.want(XT_COLON)
+        let mutable embedded = false
+        let mutable fname: &Name = nil
+        if not p.is_member_name() or p.peek_tok(1).tok != XT_COLON {
+            embedded = true
+        } else {
+            fname = p.parse_member_ident()
+            fname.export_flag = fflag
+            p.want(XT_COLON)
+        }
         let ftype = p.parse_type()
+        if embedded {
+            mark_embedded_export(ftype, fflag)
+        }
         let mutable tag: &BasicLit = nil
         if p.tok == XT_LIT and p.kind == STRING_LIT {
             tag = &BasicLit { value: p.lit, kind: STRING_LIT, bad: p.bad, expr: Expr_inner { node: Node_inner { pos_field: p.pos() } } }

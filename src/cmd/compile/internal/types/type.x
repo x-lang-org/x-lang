@@ -10,6 +10,7 @@ import cmd.internal.objabi
 import cmd.internal.src
 import fmt
 import internal.types.errors
+import strings
 import sync
 
 // Object represents an ir.Node, but without needing to import cmd/compile/internal/ir,
@@ -1552,12 +1553,28 @@ export function (mutable t: &Type).field_name(i: integer) -> string {
 
 // Type.offset_of reports the offset of the field of a struct.
 // The field is looked up by name.
+function normalize_field_name(name: string) -> string {
+    let mutable b = strings::Builder {}
+    for i in 0..<name.length() {
+        let c = name[i]
+        if c == '_' {
+            continue
+        }
+        if 'A' <= c and c <= 'Z' {
+            b.write_byte(c - 'A' + 'a')
+        } else {
+            b.write_byte(c)
+        }
+    }
+    return b.string()
+}
+
 export function (mutable t: &Type).offset_of(name: string) -> int64 {
     if t.kind_field != TSTRUCT {
         base::fatalf("can't call OffsetOf on non-struct %v", t)
     }
     for f in t.fields() {
-        if f.sym.name == name {
+        if f.sym.name == name or normalize_field_name(f.sym.name) == normalize_field_name(name) {
             return f.offset
         }
     }

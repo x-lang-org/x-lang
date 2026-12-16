@@ -199,7 +199,7 @@ function match_packages(mutable ld: &Loader, mutable ctx: context::Context, muta
                 m.add_error(err)
             }
         }
-        let mutable prune = PRUNE_VENDOR
+        let mutable prune: Pruning = PRUNE_VENDOR
         if is_local {
             prune |= PRUNE_GO_MOD
         }

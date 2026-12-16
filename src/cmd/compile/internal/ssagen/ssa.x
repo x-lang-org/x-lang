@@ -1467,7 +1467,6 @@ function (mutable s: &State_inner).stmt(n: ir::Node) {
                 return
             }
             {
-                let mutable n = assert_as<&ir::CallExpr>(n)
                 s.call_result(n, CALL_NORMAL)
                 if n.op() == ir::OCALLFUNC and n.fun.op() == ir::ONAME and (assert_as<&ir::Name>(n.fun)).class == ir::PFUNC {
                     {
@@ -3273,7 +3272,6 @@ function (mutable s: &State_inner).expr_check_ptr(n: ir::Node, check_ptr_ok: boo
                 return s.intrinsic_call(n)
             }
             {
-                let n = assert_as<&ir::CallExpr>(n)
                 return s.call_result(n, CALL_NORMAL)
             }
         }

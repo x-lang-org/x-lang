@@ -337,7 +337,7 @@ let installgoroot_all = godebug::new("installgoroot").value() == "all"
 // IndexPackage.import is the equivalent of build.Import given the information in Module.
 export function (rp: &IndexPackage).import(mutable bctxt: build::Context, mode: build::ImportMode) -> (mutable p: &build::Package, mutable err: Error) {
     defer unprotect(protect(), &err)
-    let mutable ctxt = (&bctxt) as &Context
+    let mutable ctxt = ((&bctxt) as unsafe::Pointer) as &Context
     p = &build::Package {}
     p.import_path = "."
     p.dir = filepath::join(rp.modroot, rp.dir)

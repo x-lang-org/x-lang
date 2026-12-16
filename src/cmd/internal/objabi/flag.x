@@ -312,6 +312,22 @@ export type DebugSSA = (string, string, integer, string) -> string
 // Each setting is name=value; for ints, name is short for name=1.
 // If debugSSA is non-nil, any debug flags of the form ssa/... will be
 // passed to debugSSA for processing.
+function debug_field_name(name: string) -> string {
+    let mutable b = strings::Builder {}
+    for i in 0..<name.length() {
+        let c = name[i]
+        if c == '_' {
+            continue
+        }
+        if 'A' <= c and c <= 'Z' {
+            b.write_byte(c - 'A' + 'a')
+        } else {
+            b.write_byte(c)
+        }
+    }
+    return b.string()
+}
+
 export function new_debug_flag(debug: any, debug_ssa: DebugSSA) -> &DebugFlag {
     let mutable flag = &DebugFlag { tab: ({string: DebugField})::new(), debug_ssa: debug_ssa }
     let v = reflect::value_of(debug).elem()
@@ -321,7 +337,7 @@ export function new_debug_flag(debug: any, debug_ssa: DebugSSA) -> &DebugFlag {
         while i < t.num_field() {
             let f = t.field(i)
             let ptr = v.field(i).addr().interface()
-            if f.name == "ConcurrentOk" {
+            if f.name == "ConcurrentOk" or f.name == "concurrent_ok" {
                 when ptr is {
                     _ => {
                         panic("debug.ConcurrentOk must have type bool")
@@ -333,7 +349,7 @@ export function new_debug_flag(debug: any, debug_ssa: DebugSSA) -> &DebugFlag {
                 i += 1
                 continue
             }
-            let name = strings::to_lower(f.name)
+            let name = debug_field_name(f.name)
             let help = f.tag.get("help")
             if help == "" {
                 panic(fmt::sprintf("debug.%s is missing help text", f.name))

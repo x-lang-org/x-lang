@@ -46,13 +46,15 @@ export function to_fold(s: string) -> string {
         while i < s.length() {
             let c = s[i]
             if c >= utf8::RUNE_SELF or ('A' <= c and c <= 'Z') {
-                jump 'slow
+                return to_fold_slow(s)
             }
             i += 1
         }
     }
     return s
-    label 'slow:
+}
+
+function to_fold_slow(s: string) -> string {
     let mutable b = strings::Builder {}
     for r in s {
         loop {

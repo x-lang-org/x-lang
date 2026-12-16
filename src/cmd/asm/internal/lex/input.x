@@ -38,6 +38,10 @@ export function (self_recv: &Input).base() -> &src::PosBase {
 export function (self_recv: &Input).col() -> integer {
     return self_recv.stack.col()
 }
+export function (self_recv: &Input).line() -> integer {
+    return self_recv.stack.line()
+}
+
 
 export function (self_recv: &Input).file() -> string {
     return self_recv.stack.file()
@@ -193,7 +197,7 @@ function (mutable in: &Input).hash() -> boolean {
             in.include()
         }
         "line" => {
-            in.line()
+            in.line_directive()
         }
         "undef" => {
             in.undef()
@@ -439,7 +443,7 @@ function (mutable in: &Input).include() {
 }
 
 // #line processing.
-function (mutable in: &Input).line() {
+function (mutable in: &Input).line_directive() {
     let mutable tok = in.stack.next()
     if tok != scanner::INT {
         in.expect_text("expected line number after #line")

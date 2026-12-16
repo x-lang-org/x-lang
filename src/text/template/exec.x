@@ -700,6 +700,29 @@ function (mutable s: &State).eval_function(dot: reflect::Value, node: &parse::Id
     return s.eval_call(dot, func_val, is_builtin, cmd, name, args, final)
 }
 
+// go_field_to_snake maps Go-style CamelCase template field/method names to
+// X snake_case names, so Go templates translated without rewriting field
+// references keep working against X structs.
+function go_field_to_snake(name: string) -> string {
+    let mutable b = strings::Builder {}
+    let mutable prev_lower_or_digit = false
+    for i in 0..<name.length() {
+        let c = name[i]
+        if 'A' <= c and c <= 'Z' {
+            let next_lower = i + 1 < name.length() and ('a' <= name[i + 1] and name[i + 1] <= 'z')
+            if i > 0 and (prev_lower_or_digit or next_lower) {
+                b.write_byte('_')
+            }
+            b.write_byte(c - 'A' + 'a')
+            prev_lower_or_digit = false
+        } else {
+            b.write_byte(c)
+            prev_lower_or_digit = ('a' <= c and c <= 'z') or ('0' <= c and c <= '9')
+        }
+    }
+    return b.string()
+}
+
 // State.eval_field evaluates an expression like (.Field) or (.Field arg1 arg2).
 // The 'final' argument represents the return value from the preceding
 // value of the pipeline, if any.
@@ -721,8 +744,12 @@ function (mutable s: &State).eval_field(dot: reflect::Value, field_name: string,
     if ptr.kind() != reflect::INTERFACE and ptr.kind() != reflect::POINTER and ptr.can_addr() {
         ptr = ptr.addr()
     }
+    let snake_name = go_field_to_snake(field_name)
     {
-        let method = ptr.method_by_name(field_name)
+        let mutable method = ptr.method_by_name(field_name)
+        if not method.is_valid() and snake_name != field_name {
+            method = ptr.method_by_name(snake_name)
+        }
         if method.is_valid() {
             return s.eval_call(dot, method, false, node, field_name, args, final)
         }
@@ -730,7 +757,10 @@ function (mutable s: &State).eval_field(dot: reflect::Value, field_name: string,
     let has_args = args.length() > 1 or not is_missing(final)
     when receiver.kind() is {
         reflect::STRUCT => {
-            let (t_field, ok) = receiver.type().field_by_name(field_name)
+            let (mutable t_field, mutable ok) = receiver.type().field_by_name(field_name)
+            if not ok and snake_name != field_name {
+                (t_field, ok) = receiver.type().field_by_name(snake_name)
+            }
             if ok {
                 let (field, err) = receiver.field_by_index_err(t_field.index)
                 if not t_field.is_exported() {
@@ -771,7 +801,10 @@ function (mutable s: &State).eval_field(dot: reflect::Value, field_name: string,
             let etyp = receiver.type().elem()
             if etyp.kind() == reflect::STRUCT {
                 {
-                    let (_, ok) = etyp.field_by_name(field_name)
+                    let (_, mutable ok) = etyp.field_by_name(field_name)
+                    if not ok and snake_name != field_name {
+                        (_, ok) = etyp.field_by_name(snake_name)
+                    }
                     if not ok {
                         break
                     }

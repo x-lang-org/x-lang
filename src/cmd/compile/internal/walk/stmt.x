@@ -68,7 +68,6 @@ function walk_stmt(mutable n: ir::Node) -> ir::Node {
                 ir::cur_func.set_open_coded_defer_disallowed(true)
             }
             {
-                let n = assert_as<&ir::GoDeferStmt>(n)
                 return walk_go_defer(n)
             }
         }
