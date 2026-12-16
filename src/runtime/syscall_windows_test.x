@@ -522,6 +522,24 @@ function (mutable d: &CbDLL).build(mutable t: &testing::T, dir: string) -> strin
     return filepath::join(dir, outname)
 }
 
+// require_dll_gcc skips the test unless gcc can build DLLs for this process's
+// architecture. On windows/arm64 the installed gcc is often an x86_64 build
+// whose DLLs cannot be loaded by an arm64 process.
+function require_dll_gcc(t: &testing::T) {
+    {
+        let (_, err) = exec::look_path("gcc")
+        if err != nil {
+            t.skip("skipping test: gcc is missing")
+        }
+    }
+    if runtime::GOARCH == "arm64" {
+        let (out, err) = exec::command("gcc", "-dumpmachine").output()
+        if err != nil or not strings::contains(strings::to_lower(out as string), "aarch64") {
+            t.skip("skipping test: gcc does not target windows/arm64")
+        }
+    }
+}
+
 let cb_dl_ls: [CbDLL] = [CbDLL { name: "test", build_args: function(out: string, src: string) -> [string] {
     return ["gcc", "-shared", "-s", "-Werror", "-o", out, src]
 } }, CbDLL { name: "testO2", build_args: function(out: string, src: string) -> [string] {
@@ -529,12 +547,7 @@ let cb_dl_ls: [CbDLL] = [CbDLL { name: "test", build_args: function(out: string,
 } }]
 
 export function test_stdcall_and_c_decl_callbacks(mutable t: &testing::T) {
-    {
-        let (_, err) = exec::look_path("gcc")
-        if err != nil {
-            t.skip("skipping test: gcc is missing")
-        }
-    }
+    require_dll_gcc(t)
     let tmp = t.temp_dir()
     let old_regs = runtime::set_int_arg_regs(abi::INT_ARG_REGS)
     defer runtime::set_int_arg_regs(old_regs)
@@ -681,12 +694,7 @@ function force_stack_copy() -> integer {
 }
 
 export function test_return_after_stack_grow_in_callback(mutable t: &testing::T) {
-    {
-        let (_, err) = exec::look_path("gcc")
-        if err != nil {
-            t.skip("skipping test: gcc is missing")
-        }
-    }
+    require_dll_gcc(t)
     const SRC = "\n#include <stdint.h>\n#include <windows.h>\n\ntypedef uintptr_t __stdcall (*callback)(uintptr_t);\n\nuintptr_t cfunc(callback f, uintptr_t n) {\n   uintptr_t r;\n   r = f(n);\n   SetLastError(333);\n   return r;\n}\n"
     let tmpdir = t.temp_dir()
     let srcname = "mydll.c"
@@ -730,12 +738,7 @@ export function test_return_after_stack_grow_in_callback(mutable t: &testing::T)
 }
 
 export function test_syscall_n(mutable t: &testing::T) {
-    {
-        let (_, err) = exec::look_path("gcc")
-        if err != nil {
-            t.skip("skipping test: gcc is missing")
-        }
-    }
+    require_dll_gcc(t)
     let mutable nargs = 64
     if testing::short() {
         nargs = 16
@@ -781,12 +784,7 @@ export function test_syscall_n(mutable t: &testing::T) {
 }
 
 export function test_float_args(mutable t: &testing::T) {
-    {
-        let (_, err) = exec::look_path("gcc")
-        if err != nil {
-            t.skip("skipping test: gcc is missing")
-        }
-    }
+    require_dll_gcc(t)
     if runtime::GOARCH != "amd64" {
         t.skipf("skipping test: GOARCH=%s", runtime::GOARCH)
     }
@@ -817,12 +815,7 @@ export function test_float_args(mutable t: &testing::T) {
 }
 
 export function test_float_return(mutable t: &testing::T) {
-    {
-        let (_, err) = exec::look_path("gcc")
-        if err != nil {
-            t.skip("skipping test: gcc is missing")
-        }
-    }
+    require_dll_gcc(t)
     if runtime::GOARCH != "amd64" {
         t.skipf("skipping test: GOARCH=%s", runtime::GOARCH)
     }
@@ -1016,12 +1009,7 @@ export function test_num_cpu(mutable t: &testing::T) {
 
 // See Issue 14959
 export function test_dll_preload_mitigation(mutable t: &testing::T) {
-    {
-        let (_, err) = exec::look_path("gcc")
-        if err != nil {
-            t.skip("skipping test: gcc is missing")
-        }
-    }
+    require_dll_gcc(t)
     let tmpdir = t.temp_dir()
     const SRC = "\n#include <stdint.h>\n#include <windows.h>\n\nuintptr_t cfunc(void) {\n   SetLastError(123);\n   return 0;\n}\n"
     let srcname = "nojack.c"
@@ -1060,12 +1048,7 @@ export function test_dll_preload_mitigation(mutable t: &testing::T) {
 // stacks and call back in to Go without crashing. See issue #20975.
 // See also TestBigStackCallbackCx.
 export function test_big_stack_callback_syscall(mutable t: &testing::T) {
-    {
-        let (_, err) = exec::look_path("gcc")
-        if err != nil {
-            t.skip("skipping test: gcc is missing")
-        }
-    }
+    require_dll_gcc(t)
     let (srcname, mutable err) = filepath::abs("testdata/testprogcx/bigstack_windows.c")
     if err != nil {
         t.fatal("Abs failed: ", err)

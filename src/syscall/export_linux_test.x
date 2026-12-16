@@ -16,7 +16,7 @@ export let force_clone3 = &force_clone3_inner
 //x:linkname prlimit syscall.Prlimit
 export let prlimit = prlimit_inner
 
-export const SYS_GETEUID_inner = SYS_GETEUID_inner_2
+export const SYS_GETEUID_TEST = SYS_GETEUID_inner
 
 //x:linkname tcgetpgrp syscall.Tcgetpgrp
 export function tcgetpgrp(fd: integer) -> (int32, Error) {

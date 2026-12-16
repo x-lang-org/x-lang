@@ -1,0 +1,149 @@
+name: X Upstream Sync
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'golang/go ref to translate (locked default: go1.27.5)'
+        required: true
+        default: 'go1.27.5'
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: x-upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: translate upstream with go2x and open PR
+    runs-on: ubuntu-26.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - name: Checkout public go2x
+        uses: actions/checkout@v4
+        with:
+          repository: xiongdi/go2x
+          ref: master
+          path: go2x
+      - name: Prepare generated X sources
+        run: python .github/scripts/ci/prepare_x_source.py
+      - name: Build go2x with Go 1.27.5
+        working-directory: go2x
+        env:
+          GOTOOLCHAIN: local
+        run: go build -o ../go2x-bin .
+      - name: Fetch upstream Go source
+        shell: bash
+        env:
+          UPSTREAM_REF: ${{ inputs.ref }}
+        run: |
+          set -euo pipefail
+          mkdir -p upstream-go
+          curl -fsSL -H "User-Agent: x-lang-upstream-sync" \
+            "https://api.github.com/repos/golang/go/tarball/${UPSTREAM_REF}" \
+            | tar -xz --strip-components=1 -C upstream-go
+      - name: Translate upstream with go2x
+        shell: bash
+        env:
+          UPSTREAM_REF: ${{ inputs.ref }}
+        run: |
+          set -euo pipefail
+          ./go2x-bin translate upstream-go x-out --xroot "${GITHUB_WORKSPACE}" > sync.log 2>&1
+      - name: Create sync branch and overlay translated tree
+        shell: bash
+        env:
+          UPSTREAM_REF: ${{ inputs.ref }}
+        run: |
+          set -euo pipefail
+          BRANCH="sync/upstream-$(printf '%s' "${UPSTREAM_REF}" | tr -c 'A-Za-z0-9._-' '-')"
+          echo "BRANCH=${BRANCH}" >> "$GITHUB_ENV"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git switch -c "${BRANCH}"
+          rsync -a --delete \
+            --exclude='.git' \
+            --exclude='.github/workflows' \
+            --exclude='.github/scripts' \
+            --exclude='VERSION' \
+            --exclude='.gitignore' \
+            x-out/ ./
+          # Preserve X module directives in the three toolchain modules.
+          python - <<'PY'
+          import re, pathlib
+          version = pathlib.Path("VERSION").read_text(encoding="utf-8").splitlines()[0].strip()
+          if version.startswith("x"):
+              version = version[1:]
+          for rel in ("src/x.mod", "src/cmd/x.mod", "misc/x.mod"):
+              p = pathlib.Path(rel)
+              if not p.is_file():
+                  continue
+              text = p.read_text(encoding="utf-8")
+              text = re.sub(r"(?m)^go\s+[0-9][^\n]*$", f"x {version}", text, count=1)
+              text = re.sub(r"(?m)^toolchain\s+.*\n?", "", text)
+              p.write_text(text, encoding="utf-8", newline="\n")
+          PY
+          rm -rf go2x go2x-bin upstream-go x-out .bootstrap-download
+          git add -A
+      - name: Check formal layout against upstream ref
+        shell: bash
+        env:
+          UPSTREAM_REF: ${{ inputs.ref }}
+        run: python .github/scripts/ci/check_layout.py --upstream-ref "${UPSTREAM_REF}"
+      - name: Fetch previous bootstrap toolchain
+        run: python .github/scripts/ci/fetch_toolchain.py --platform linux-amd64 --dest .bootstrap-download/stage0
+      - name: Bootstrap stage1 with previous toolchain
+        run: python .github/scripts/ci/bootstrap_toolchain.py --bootstrap .bootstrap-download/stage0
+      - name: Run short tests
+        shell: bash
+        env:
+          XROOT: ${{ github.workspace }}
+          XTOOLCHAIN: local
+          CGO_ENABLED: "0"
+          XCACHE: ${{ github.workspace }}/.xcache
+          XMODCACHE: ${{ github.workspace }}/.xmodcache
+        run: |
+          set -euo pipefail
+          mkdir -p .xcache .xmodcache
+          cd src
+          ../bin/x test -short -count=1 all
+      - name: Commit, push branch, and open PR
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          UPSTREAM_REF: ${{ inputs.ref }}
+        run: |
+          set -euo pipefail
+          if git diff --cached --quiet; then
+            echo "no changes after translating ${UPSTREAM_REF}"
+            exit 0
+          fi
+          git commit -m "sync: translate upstream ${UPSTREAM_REF} with go2x"
+          git push origin "${BRANCH}"
+          if ! gh pr view "${BRANCH}" --json number >/dev/null 2>&1; then
+            gh pr create --base master --head "${BRANCH}" \
+              --title "sync: upstream ${UPSTREAM_REF} via go2x" \
+              --body "Automated go2x translation and layout/test validation for \`${UPSTREAM_REF}\`."
+          fi
+      - name: Upload sync log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: upstream-sync-log
+          path: sync.log
+          if-no-files-found: ignore

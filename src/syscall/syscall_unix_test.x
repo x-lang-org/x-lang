@@ -43,7 +43,7 @@ export function test_fcntl_flock(mutable t: &testing::T) {
     let mutable flock = syscall::Flock_t { type: syscall::F_WRLCK, start: 31415, len: 271828, whence: 1 }
     if os::getenv("GO_WANT_HELPER_PROCESS") == "" {
         let temp_dir = t.temp_dir()
-        let name = filepath::join(temp_dir, "TestFcntlFlock")
+        let name = filepath::join(temp_dir, "test_fcntl_flock")
         let (fd, mutable err) = syscall::open(name, syscall::O_CREAT | syscall::O_RDWR | syscall::O_CLOEXEC, 0)
         if err != nil {
             t.fatalf("Open failed: %v", err)
@@ -62,7 +62,7 @@ export function test_fcntl_flock(mutable t: &testing::T) {
                 t.fatalf("FcntlFlock(F_SETLK) failed: %v", err)
             }
         }
-        let mutable cmd = exec::command(testenv::executable(t), "-test.run=^TestFcntlFlock$")
+        let mutable cmd = exec::command(testenv::executable(t), "-test.run=^test_fcntl_flock$")
         cmd.env = os::environ().appending("GO_WANT_HELPER_PROCESS=1")
         cmd.extra_files = [f]
         let (out, _re_0_1) = cmd.combined_output()
@@ -93,7 +93,7 @@ export function test_fcntl_flock(mutable t: &testing::T) {
 // This test involved both a parent and child process. The parent
 // process is invoked as a normal test, with "go test", which then
 // runs the child process by running the current test binary with args
-// "-test.run=^TestPassFD$" and an environment variable used to signal
+// "-test.run=^test_pass_fd$" and an environment variable used to signal
 // that the test should become the child process instead.
 export function test_pass_fd(mutable t: &testing::T) {
     testenv::must_have_exec(t)
@@ -128,7 +128,7 @@ export function test_pass_fd(mutable t: &testing::T) {
     let mutable read_file = os::new_file(fds[1] as uintptr, "parent-reads")
     defer write_file.close()
     defer read_file.close()
-    let mutable cmd = exec::command(testenv::executable(t), "-test.run=^TestPassFD$", "--", temp_dir)
+    let mutable cmd = exec::command(testenv::executable(t), "-test.run=^test_pass_fd$", "--", temp_dir)
     cmd.env = os::environ().appending("GO_WANT_HELPER_PROCESS=1")
     cmd.extra_files = [write_file]
     let (out, _re_2_1) = cmd.combined_output()
@@ -185,7 +185,7 @@ export function test_pass_fd(mutable t: &testing::T) {
     }
 }
 
-// pass_fd_child is the child process used by TestPassFD.
+// pass_fd_child is the child process used by test_pass_fd.
 function pass_fd_child() {
     defer os::exit(0)
     let mutable uc: &net::UnixConn = nil

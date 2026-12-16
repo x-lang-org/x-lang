@@ -208,7 +208,7 @@ export function test_unshare_mount_name_space(mutable t: &testing::T) {
             }
         }
     })
-    let mutable cmd = testenv::command(t, exe, "-test.run=^TestUnshareMountNameSpace$", d)
+    let mutable cmd = testenv::command(t, exe, "-test.run=^test_unshare_mount_name_space$", d)
     cmd.env = cmd.environ().appending("GO_WANT_HELPER_PROCESS=1")
     cmd.sys_proc_attr = &syscall::SysProcAttr { unshareflags: syscall::CLONE_NEWNS }
     let (out, err) = cmd.combined_output()
@@ -267,7 +267,7 @@ export function test_unshare_mount_name_space_chroot(mutable t: &testing::T) {
             t.fatalf("%v: %v\n%s", cmd, err, o)
         }
     }
-    cmd = testenv::command(t, "/syscall.test", "-test.run=^TestUnshareMountNameSpaceChroot$", "/")
+    cmd = testenv::command(t, "/syscall.test", "-test.run=^test_unshare_mount_name_space_chroot$", "/")
     cmd.env = cmd.environ().appending("GO_WANT_HELPER_PROCESS=1")
     cmd.sys_proc_attr = &syscall::SysProcAttr { chroot: d, unshareflags: syscall::CLONE_NEWNS }
     let (out, err) = cmd.combined_output()
@@ -315,7 +315,7 @@ export function test_unshare_uid_gid_mapping(mutable t: &testing::T) {
         t.skip("test exercises unprivileged user namespace, fails with privileges")
     }
     let exe = testenv::executable(t)
-    let mutable cmd = testenv::command(t, exe, "-test.run=^TestUnshareUidGidMapping$")
+    let mutable cmd = testenv::command(t, exe, "-test.run=^test_unshare_uid_gid_mapping$")
     cmd.env = cmd.environ().appending("GO_WANT_HELPER_PROCESS=1")
     cmd.sys_proc_attr = &syscall::SysProcAttr {
         unshareflags: syscall::CLONE_NEWNS | syscall::CLONE_NEWUSER,
@@ -385,7 +385,7 @@ export function test_use_cgroup_fd(mutable t: &testing::T) {
     }
     let exe = testenv::executable(t)
     let (fd, suffix) = prepare_cgroup_fd(t)
-    let mutable cmd = testenv::command(t, exe, "-test.run=^TestUseCgroupFD$")
+    let mutable cmd = testenv::command(t, exe, "-test.run=^test_use_cgroup_fd$")
     cmd.env = cmd.environ().appending("GO_WANT_HELPER_PROCESS=1")
     cmd.sys_proc_attr = &syscall::SysProcAttr { use_cgroup_fd: true, cgroup_fd: fd }
     let (out, err) = cmd.combined_output()
@@ -411,7 +411,7 @@ export function test_clone_time_namespace(mutable t: &testing::T) {
         os::exit(0)
     }
     let exe = testenv::executable(t)
-    let mutable cmd = testenv::command(t, exe, "-test.run=^TestCloneTimeNamespace$")
+    let mutable cmd = testenv::command(t, exe, "-test.run=^test_clone_time_namespace$")
     cmd.env = cmd.environ().appending("GO_WANT_HELPER_PROCESS=1")
     cmd.sys_proc_attr = &syscall::SysProcAttr { cloneflags: syscall::CLONE_NEWTIME }
     let (out, mutable err) = cmd.combined_output()
@@ -439,7 +439,7 @@ function test_pid_fd_inner(mutable t: &testing::T, userns: boolean) -> Error {
     }
     let exe = testenv::executable(t)
     let mutable pidfd: integer = 0
-    let mutable cmd = testenv::command(t, exe, "-test.run=^TestPidFD$")
+    let mutable cmd = testenv::command(t, exe, "-test.run=^test_pid_fd$")
     cmd.env = cmd.environ().appending("GO_WANT_HELPER_PROCESS=1")
     cmd.sys_proc_attr = &syscall::SysProcAttr { pid_fd: &pidfd }
     if userns {

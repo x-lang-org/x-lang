@@ -37,8 +37,8 @@ export function test_siginfo_child_layout(mutable t: &testing::T) {
     let of_status = of_pid + 8
     let offsets: [struct { name: string, got: uintptr, want: integer }] = [
         struct { name: string, got: uintptr, want: integer } { name: "Signo", got: unsafe::offsetof(si.signo), want: of_signo },
-        struct { name: string, got: uintptr, want: integer } { name: "Errno", got: unsafe::offsetof(si.si_errno_code.errno), want: of_errno },
-        struct { name: string, got: uintptr, want: integer } { name: "Code", got: unsafe::offsetof(si.si_errno_code.code), want: of_code },
+        struct { name: string, got: uintptr, want: integer } { name: "Errno", got: unsafe::offsetof(si.si_errno_code) + unsafe::offsetof(si.si_errno_code.errno), want: of_errno },
+        struct { name: string, got: uintptr, want: integer } { name: "Code", got: unsafe::offsetof(si.si_errno_code) + unsafe::offsetof(si.si_errno_code.code), want: of_code },
         struct { name: string, got: uintptr, want: integer } { name: "Pid", got: unsafe::offsetof(si.pid), want: of_pid },
         struct { name: string, got: uintptr, want: integer } { name: "Uid", got: unsafe::offsetof(si.uid), want: of_uid },
         struct { name: string, got: uintptr, want: integer } { name: "Status", got: unsafe::offsetof(si.status), want: of_status }

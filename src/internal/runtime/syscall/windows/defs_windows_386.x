@@ -54,6 +54,11 @@ export function (c: &Context).pc() -> uintptr {
     return c.eip as uintptr
 }
 
+// pc_inner is the name used by shared Windows code; see defs_windows_arm64.x.
+export function (c: &Context).pc_inner() -> uintptr {
+    return c.pc()
+}
+
 export function (c: &Context).sp() -> uintptr {
     return c.esp as uintptr
 }

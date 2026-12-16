@@ -19,7 +19,7 @@ export function test_open_file_limit(mutable t: &testing::T) {
     {
         let mutable i = 0
         while i < file_count {
-            let (f, err) = os::open("rlimit.go")
+            let (f, err) = os::open("rlimit.x")
             if err != nil {
                 t.error(err)
                 break

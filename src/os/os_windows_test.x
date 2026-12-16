@@ -488,6 +488,15 @@ export function test_stat_lx_sym_link(mutable t: &testing::T) {
             t.skip("skipping: WSL not detected")
         }
     }
+    // Check that WSL actually runs before changing into the temporary
+    // directory: a broken WSL can leave a process holding that directory
+    // and make the TempDir cleanup fail.
+    {
+        let (_, err) = testenv::command(t, "wsl", "-e", "/bin/true").output()
+        if err != nil {
+            t.skipf("skipping: WSL is not correctly installed: %v", err)
+        }
+    }
     t.chdir(t.temp_dir())
     const TARGET = "target"
     const LINK = "link"

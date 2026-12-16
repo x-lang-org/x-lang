@@ -11,3 +11,9 @@ import "golang.org/x/sys/unix"
 const IOCTL_READ_TERMIOS = unix::TCGETS
 
 const IOCTL_WRITE_TERMIOS = unix::TCSETS
+
+// termios_mask converts the unix flag constants to the width unix.Termios
+// uses on these hosts.
+function termios_mask(v: integer) -> uint32 {
+    return v as uint32
+}

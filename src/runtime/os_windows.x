@@ -1029,12 +1029,12 @@ let mutable profiletimer: uintptr
 
 function profilem(mp: &M_inner, thread: uintptr) {
     let mutable c: &windows::Context = nil
-    let mutable cbuf: [byte; unsafe::sizeof(*c) + 15] = ([byte; 1247])::zero()
+    let mutable cbuf: [byte; unsafe::sizeof(*c) + 15] = ([byte; unsafe::sizeof(*c) + 15])::zero()
     c = (((&cbuf[15]) as unsafe::Pointer as uintptr) & ~(15 as uintptr)) as unsafe::Pointer as &windows::Context
     c.context_flags = windows::CONTEXT_CONTROL
     stdcall(get_thread_context, thread, c as unsafe::Pointer as uintptr)
     let gp = g_from_sp(mp, c.sp())
-    sigprof(c.pc(), c.sp(), c.lr(), gp, mp)
+    sigprof(c.pc_inner(), c.sp(), c.lr(), gp, mp)
 }
 
 //x:linkname g_from_sp runtime.gFromSP
@@ -1175,7 +1175,7 @@ function preempt_m(mutable mp: &M_inner) {
     }
     unlock_inner(&mp.m_os.thread_lock)
     let mutable c: &windows::Context = nil
-    let mutable cbuf: [byte; unsafe::sizeof(*c) + 15] = ([byte; 1247])::zero()
+    let mutable cbuf: [byte; unsafe::sizeof(*c) + 15] = ([byte; unsafe::sizeof(*c) + 15])::zero()
     c = (((&cbuf[15]) as unsafe::Pointer as uintptr) & ~(15 as uintptr)) as unsafe::Pointer as &windows::Context
     c.context_flags = windows::CONTEXT_CONTROL
     lock_inner(&suspend_lock)
@@ -1193,7 +1193,7 @@ function preempt_m(mutable mp: &M_inner) {
     let gp = g_from_sp(mp, c.sp())
     if gp != nil and want_async_preempt(gp) {
         {
-            let (ok, resume_pc) = is_async_safe_point(gp, c.pc(), c.sp(), c.lr())
+            let (ok, resume_pc) = is_async_safe_point(gp, c.pc_inner(), c.sp(), c.lr())
             if ok {
                 let target_pc = abi::func_pcabi0(async_preempt)
                 c.push_call(target_pc, resume_pc)
